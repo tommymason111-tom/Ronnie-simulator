@@ -488,7 +488,15 @@ export function rebuildFingers(geo, digits, mask, which, map, o = {}) {
         const Rb = Math.max(R0, Math.min(1.5 * R0, gb(-0.05, 0.12) * 1.02 || R0));
         const rad = (s) => (R0 * (1.02 - 0.1 * Math.max(0, s)) * (1 + 0.05 * bump(s, 0.53, 0.07) - 0.03 * bump(s, 0.3, 0.08) + 0.04 * bump(s, 0.8, 0.07))) + (Rb - R0) * (1 - sm(s / 0.32));
         const cen = (s) => { const c = [cx(s), cy(s)]; return [0, 1, 2].map(q => th.mcp[q] + td[q] * s * tL + tx[q] * c[0] + ty[q] * c[1]); };
-        const at = (s, x, y) => { const c = cen(s); return [0, 1, 2].map(q => c[q] + tx[q] * x + ty[q] * y); };
+        // (and never further out of the palm, round its root, than his own skin there was: a round thumb's root, as broad as
+        // his, stood 1.5cm proud of the ball of his thumb, and a burger or a phone rested on it, off his palm (Alfie's))
+        const hW = fr.wrist, hB = 0.02 * HL, hMap = new Map(), acF = cross3(fr.along, fr.palm), hk = (a, c) => a * 4096 + c;
+        for (let i = 0; i < n; i++) { if (mask ? !mask[i] : false) continue; const v = [P.getX(i) - hW[0], P.getY(i) - hW[1], P.getZ(i) - hW[2]], a = Math.round(dot3(v, fr.along) / hB), c = Math.round(dot3(v, acF) / hB), z = dot3(v, fr.palm);
+          if (Math.abs(a) > 80 || Math.abs(c) > 80) continue; const k = hk(a, c); if (!(hMap.get(k) >= z)) hMap.set(k, z); }
+        const capH = (p, s) => { const k = 1 - sm((s - (o.thumbRootS ?? 0.4)) / 0.15); if (!(k > 0)) return p; const v = sub3(p, hW), a = Math.round(dot3(v, fr.along) / hB), c = Math.round(dot3(v, acF) / hB);
+          let H = -Infinity; for (let da = -1; da <= 1; da++) for (let dc = -1; dc <= 1; dc++) { const h0 = hMap.get(hk(a + da, c + dc)); if (h0 > H) H = h0; }
+          const over = dot3(v, fr.palm) - H - 0.005 * HL; if (!(H > -Infinity) || !(over > 0)) return p; return [0, 1, 2].map(q => p[q] - fr.palm[q] * over * k); };
+        const at = (s, x, y) => { const c = cen(s); return capH([0, 1, 2].map(q => c[q] + tx[q] * x + ty[q] * y), s); };
         const sEnd = 1 - rad(1) / tL, rings = [];
         for (let j = 5; j >= 1; j--) { const a = j / 6 * Math.PI / 2, r0 = rad(0); rings.push([-Math.sin(a) * r0 / tL, Math.cos(a) * r0, -Math.sin(a)]); }
         for (let j = 0; j <= 22; j++) { const s = sEnd * j / 22; rings.push([s, rad(s), 0]); }
@@ -564,7 +572,13 @@ export function rebuildFingers(geo, digits, mask, which, map, o = {}) {
         const wT = new Uint8Array(NWb), wF = new Uint8Array(NWb); for (let w = 0; w < NWb; w++) for (const i of wMem[w]) { if (thL[i]) wT[w] = 1; if (lab[i] >= 0 || fw(i) >= 0.3) wF[w] = 1; }
         const dist = new Float64Array(NWb).fill(Infinity), hp = []; for (let w = 0; w < NWb; w++) if (!wF[w] && ((wT[w] && wMem[w].some(i => thS.get(i) < 0.35)) || (!wT[w] && tSh(wMem[w][0]) > 0.05))) { dist[w] = 0; hp.push([0, w]); }
         const pop = () => { let b = 0; for (let k = 1; k < hp.length; k++) if (hp[k][0] < hp[b][0]) b = k; const r = hp[b]; hp[b] = hp[hp.length - 1]; hp.pop(); return r; };
-        while (hp.length) { const [d, x] = pop(); if (d > dist[x]) continue; for (const [y, l] of wNb[x]) { if (wF[y]) continue; const nd = d + l; if (nd < WW && nd < dist[y]) { dist[y] = nd; hp.push([nd, y]); } } }
+        // (narrower on the palm's face by the wrist: the ball of the thumb there keeps its own, the palm's (a phone or a burger
+        // rests on it as on the palm; given the thumb's share, it went with the thumb as that tucked in, 7-12mm off a phone:
+        // Dylan's, Ronnie's))
+        const lim = (w) => { const y = wMem[w][0], al = ((wP[w * 3] - fr.wrist[0]) * fr.along[0] + (wP[w * 3 + 1] - fr.wrist[1]) * fr.along[1] + (wP[w * 3 + 2] - fr.wrist[2]) * fr.along[2]) / HL;
+          const kp = (NA ? sm((NA.getX(y) * fr.palm[0] + NA.getY(y) * fr.palm[1] + NA.getZ(y) * fr.palm[2] - 0.2) / 0.4) : 0) * (1 - sm((al - (o.ballAl ?? 0.24)) / 0.08));
+          return WW - (WW - (o.ballW ?? 0.08) * HL) * kp; };
+        while (hp.length) { const [d, x] = pop(); if (d > dist[x]) continue; for (const [y, l] of wNb[x]) { if (wF[y]) continue; const nd = d + l; if (nd < lim(y) && nd < dist[y]) { dist[y] = nd; hp.push([nd, y]); } } }
         webZ = { wT, wF, dist, wNb, wMem, NWb, tSh }; }
       // (the scan's skin wrapped onto a finger's base that it painted dark (the shadow in the crease between two fingers:
       // Noah's little finger's base, Ronnie's smudges): painted instead from his own clean skin nearest it there, the back
@@ -577,13 +591,14 @@ export function rebuildFingers(geo, digits, mask, which, map, o = {}) {
       if (thb) for (let i = 0; i < n; i++) if (thL[i]) { thb.pull(i); pulled++; }
       // (the web's blend, solved now the thumb's own skin has its weights)
       // (two blends: how much is the thumb's, and how much of that its knuckle's on (thumb1, as its own skin is), so the
-      // web turns from the hand's root of the thumb to its knuckle as smoothly as from the palm to the thumb: Connor's web)
+      // web turns from the hand's root of the thumb to its knuckle as smoothly as from the palm to the thumb: Connor's web.
+      // Back from its knuckle towards the wrist, none of it the knuckle's: there the thumb's skin is its root's (thumb0))
       if (webZ) { const { wT, wF, dist, wNb, wMem, NWb, tSh } = webZ, free = [], u = new Float64Array(NWb), u1 = new Float64Array(NWb);
         const t0 = h.roles.thumb0, t1 = h.roles.thumb1, t12 = new Set([t1, h.roles.thumb2]);
         const tSh1 = (y) => { let s = 0; for (let c = 0; c < 4; c++) if (t12.has(SI.getComponent(y, c))) s += SW.getComponent(y, c); return s; };
         for (let w = 0; w < NWb; w++) { u[w] = tSh(wMem[w][0]); u1[w] = tSh1(wMem[w][0]); if (!wF[w] && !wT[w] && dist[w] < Infinity) free.push(w); }
         for (let it = 0; it < 120; it++) for (const w of free) { let a = 0, a1 = 0, s = 0; for (const [y, l] of wNb[w]) { const k = 1 / Math.max(l, 1e-4); a += k * u[y]; a1 += k * u1[y]; s += k; } if (s > 0) { u[w] = a / s; u1[w] = Math.min(a1 / s, u[w]); } }
-        for (const w of free) for (const y of wMem[w]) { const tw = tSh(y), f = Math.min(0.95, u[w]), f1 = Math.min(f, u1[w]); if (Math.abs(f - tw) < 0.005 && Math.abs(f1 - tSh1(y)) < 0.005) continue;
+        for (const w of free) for (const y of wMem[w]) { const tw = tSh(y), f = Math.min(0.95, u[w]), f1 = Math.min(f, u1[w]) * sm((thb.near([P.getX(y), P.getY(y), P.getZ(y)]).sB + (o.webT1 ?? 0.3)) / (o.webT1 ?? 0.3)); if (Math.abs(f - tw) < 0.005 && Math.abs(f1 - tSh1(y)) < 0.005) continue;
           const k = (1 - f) / Math.max(1e-6, 1 - tw), mm = new Map();
           for (let c = 0; c < 4; c++) { const bb = SI.getComponent(y, c), ww = SW.getComponent(y, c); if (ww > 0 && !thumbB.has(bb)) mm.set(bb, (mm.get(bb) || 0) + ww * k); }
           if (f - f1 > 0) mm.set(t0, (mm.get(t0) || 0) + f - f1); if (f1 > 0) mm.set(t1, (mm.get(t1) || 0) + f1);
