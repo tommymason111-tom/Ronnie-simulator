@@ -8,15 +8,16 @@ import { launch, newPage, startGame, checker } from './lib/game.mjs';
 // engine's fault, not the game's: the kernel log's segfault, 2026-12-14); after a lighter place has loaded once, never)
 const GAMES = { bedroom: ['everyone', 'bulkoff', 'bulkoff2', 'roam', 'roam0'], pub: ['everyone', 'runpub', 'boss', 'snd', 'bulkoff', 'bulkoff2', 'roam', 'roam0'], shop: ['sweep', 'snd', 'roam', 'roam0'], garden: ['bbq', 'boss', 'snd', 'roam', 'roam0'], restaurant: ['date', 'roam', 'roam0'], grid: ['roam'] };
 const ONLY = process.env.PLACES ? process.env.PLACES.split(',') : null;
+if (process.env.PUBFIRST) { const pub = GAMES.pub; delete GAMES.pub; const rest = { ...GAMES }; for (const k of Object.keys(GAMES)) delete GAMES[k]; Object.assign(GAMES, { pub }, rest); }      // (CI diagnostics: the old order)
 
 export default async function () {
   const C = checker('places'), b = await launch();
   try {
     for (const [place, modes] of Object.entries(GAMES)) for (const mode of modes) {
       if (ONLY && !ONLY.includes(place)) continue;
-      const p = await newPage(b, { width: 640, height: 400 });
+      const p = await newPage(b, { width: 640, height: 400 }); const T0 = Date.now(); console.log('  START', place + '/' + mode, new Date().toISOString().slice(11, 19));
       try {
-        await startGame(p, { place, mode, dev: place === 'grid' });
+        await startGame(p, { place, mode, dev: place === 'grid' }); console.log('  READY', place + '/' + mode, Math.round((Date.now() - T0) / 1000) + 's');
         const r = await p.evaluate(() => { RS.renderer.setAnimationLoop(null); const t0 = performance.now(); for (let i = 0; i < 4; i++) { RS.sim(5, 1 / 30); RS.shot(); }
           const bad = []; RS.scene.traverse(o => { if (o.position && !(isFinite(o.position.x) && isFinite(o.position.y) && isFinite(o.position.z))) bad.push(o.name || o.type); });
           return { ms: Math.round(performance.now() - t0), nan: bad.slice(0, 5), mode: RS.director.mode }; });
@@ -24,7 +25,7 @@ export default async function () {
         const crashes = p.crashes.filter(c => c.k !== 'start' && c.k !== 'hang');
         C.ok(!p.errors.length, `${place}/${mode}: page errors: ${[...new Set(p.errors)].slice(0, 3).join(' | ')}`);
         C.ok(!crashes.length, `${place}/${mode}: crash reports: ${crashes.slice(0, 3).map(c => c.k + ' ' + c.m + ' @' + c.s).join(' | ')}`);
-      } catch (e) { C.ok(false, `${place}/${mode}: ${e.message.slice(0, 200)}`); }
+      } catch (e) { C.ok(false, `${place}/${mode}: ${e.message.slice(0, 200)}`); console.log('  FAIL', place + '/' + mode, Math.round((Date.now() - T0) / 1000) + 's', e.message.slice(0, 100).replace(/\n/g, ' ')); }
       await p.context().close();
     }
     if (!ONLY || ONLY.includes('crash')) {
