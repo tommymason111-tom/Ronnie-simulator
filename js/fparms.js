@@ -90,6 +90,7 @@ const SIDE = { R: 'lArmR', L: 'lArmL' };
 const _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _m3 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion();
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _v4 = new THREE.Vector3(), _s = new THREE.Vector3(), _tp = new THREE.Vector3();
 const I = new THREE.Quaternion(), _e = new THREE.Euler();
+const wrapPi = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
 // a rotation taking the frame (a0, b0) to (a1, b1) (each pair: two directions at right angles)
 const _fa = new THREE.Vector3(), _fb = new THREE.Vector3(), _fc = new THREE.Vector3(), _fd = new THREE.Vector3(), _fm = new THREE.Matrix4(), _fn = new THREE.Matrix4();
 function frameTurn(a0, b0, a1, b1, out) {
@@ -155,7 +156,15 @@ class Body {
       let h0 = new THREE.Vector3().crossVectors(u0, f0);
       if (u0.angleTo(f0) < 0.45 || h0.lengthSq() < 1e-6) { const fw = new THREE.Vector3(0, 0, 1); fw.addScaledVector(u0, -fw.dot(u0)).normalize(); h0.crossVectors(u0, fw); }
       h0.normalize();
-      this.arm[S] = { sh, el, wr, u0, f0, h0, Lu: sh.distanceTo(el), Lf: el.distanceTo(wr), U, F, ax, H: an && an.hands[S], side: 'lArm' + S, hc: rag.handC['lArm' + S].clone(), reach: 0, miss: 0 };
+      // (a forearm's roll is measured from the palm down, the arm straight out: half way between turned palm up and palm
+      // down, as a forearm hangs by your side, thumb forward; not from however the scan held its hand. r0: the scan's
+      // palm from there, round the forearm. The rebuilt hands (2.31.413) are palm forward in Ronnie's scan, palm down in
+      // the old: measured from each scan, every arm's roll moved 55-70 degrees, the same arm in the same pose. 'Down' is
+      // turned with the arm from straight out to however the model's bind has it: an arm bound hanging, palm to the thigh)
+      const pa = (an && an.hands[S] ? an.hands[S].palm : ax.palm).clone(), dn = new THREE.Vector3(0, -1, 0).applyQuaternion(_q.setFromUnitVectors(_v.set(S === 'L' ? 1 : -1, 0, 0), f0));
+      pa.addScaledVector(f0, -pa.dot(f0)).normalize(); dn.addScaledVector(f0, -dn.dot(f0)).normalize();
+      const r0 = Math.atan2(_v.crossVectors(dn, pa).dot(f0), dn.dot(pa));
+      this.arm[S] = { sh, el, wr, u0, f0, h0, r0, Lu: sh.distanceTo(el), Lf: el.distanceTo(wr), U, F, ax, H: an && an.hands[S], side: 'lArm' + S, hc: rag.handC['lArm' + S].clone(), reach: 0, miss: 0 };
     }
     // (the hands' own shape, in a few numbers: a kept fit is only for these hands)
     const D = rag.digits || {}; this.sig = hashStr([mf.url, ...['L', 'R'].flatMap(S => { const A = this.arm[S], d = D[SIDE[S]]; return [A.Lu, A.Lf, ...A.wr.toArray(), ...A.hc.toArray(), d ? d.HL || 0 : 0]; })].map(v => typeof v === 'number' ? r4(v) : v).join(','));
@@ -342,7 +351,8 @@ export class FPArms {
     // forearm then make one straight line, never a kink, however bent the elbow is. Unless the wrist would bend too far
     // for it: then as far round as keeps the wrist in its range (the hand's turn is the hold's; how the arm brings it
     // there is what makes it look natural). Followed at most 4 radians a second, so it moves on smoothly, never jumps.
-    // A forearm rolled past 80 degrees costs as much as a wrist bent past 43 (a real arm turns at the shoulder instead:
+    // A forearm rolled past 80 degrees from the palm down (r0: whatever way the model's scan holds its palm) costs as much
+    // as a wrist bent past 43 (a real arm turns at the shoulder instead:
     // the elbow swung down): a gun's right forearm was wrung round 110-150 degrees, flattened, its elbow stuck out to the
     // side, till 2.31.390. The wrist's kept clear of its limit (69 degrees at most), so a sway or a kick never takes it over)
     const sd = _sS.crossVectors(dn, perp), at = (th, out) => out.copy(sh).addScaledVector(dn, a).addScaledVector(perp, hh * Math.cos(th)).addScaledVector(sd, hh * Math.sin(th));
@@ -350,12 +360,18 @@ export class FPArms {
     A.tE = tE;
     const bend = (th) => { at(th, _sE); _su.subVectors(_sE, sh).normalize(); _sf.subVectors(Wc, _sE).normalize(); _sh.crossVectors(_su, _sf); if (_sh.lengthSq() < 1e-5) _sh.crossVectors(perp, _su); _sh.normalize();
       const q0 = frameTurn(A.f0, A.h0, _sf, _sh, _sq).invert().multiply(Rh), dd = q0.x * A.f0.x + q0.y * A.f0.y + q0.z * A.f0.z, tw = _sq2.set(A.f0.x * dd, A.f0.y * dd, A.f0.z * dd, q0.w).normalize();
-      let g = 2 * Math.atan2(Math.hypot(tw.x, tw.y, tw.z), tw.w); if (dd < 0) g = -g; while (g > Math.PI) g -= 2 * Math.PI; while (g < -Math.PI) g += 2 * Math.PI;
-      const wq = _sq2.setFromAxisAngle(A.f0, THREE.MathUtils.clamp(g, -2.4, 2.4)).invert().multiply(q0); const wb = 2 * Math.acos(Math.min(1, Math.abs(wq.w))); return 0.6 * Math.abs(th - tE) + 4 * Math.max(0, wb - 0.75) + 20 * Math.max(0, wb - 1.2) + 4 * Math.max(0, Math.abs(g) - 1.4); };
+      let g = 2 * Math.atan2(Math.hypot(tw.x, tw.y, tw.z), tw.w); if (dd < 0) g = -g; g = wrapPi(g + A.r0);      // (from the palm down)
+      const wq = _sq2.setFromAxisAngle(A.f0, THREE.MathUtils.clamp(g, -2.4, 2.4) - A.r0).invert().multiply(q0); const wb = 2 * Math.acos(Math.min(1, Math.abs(wq.w))); return 0.6 * Math.abs(th - tE) + 4 * Math.max(0, wb - 0.75) + 20 * Math.max(0, wb - 1.2) + 4 * Math.max(0, Math.abs(g) - 1.4); };
+    // (the whole swing looked over too, coarsely: when a hollow elsewhere is clearly better than the one the elbow's in,
+    // it heads there instead, at the same pace. Found only near where it was, a new hold could leave it stuck: the
+    // corner hand's can, picked up after a burger, had the elbow stay out to the right, the wrist bent 102 degrees and
+    // the can off where it was seen, when swung the other way the wrist's 70)
     let th = A.swv ?? tE;
-    if (hh > 0.005) { const t0 = th; let lo = Math.max(-1.2, t0 - 0.3), hi = Math.min(1.2, t0 + 0.3);
-      for (let i = 0; i < 6; i++) { const m1 = lo + (hi - lo) * 0.382, m2 = lo + (hi - lo) * 0.618; if (bend(m1) < bend(m2)) hi = m2; else lo = m1; }
-      const st = 4 * Math.max(1 / 120, Math.min(0.1, rag.lastDt || 1 / 30)); th = t0 + THREE.MathUtils.clamp((lo + hi) / 2 - t0, -st, st); }
+    if (hh > 0.005) { const t0 = th, gs = (c) => { let lo = Math.max(-1.2, c - 0.3), hi = Math.min(1.2, c + 0.3);
+        for (let i = 0; i < 6; i++) { const m1 = lo + (hi - lo) * 0.382, m2 = lo + (hi - lo) * 0.618; if (bend(m1) < bend(m2)) hi = m2; else lo = m1; } return (lo + hi) / 2; };
+      let tt = gs(t0), kb = tt, kc = bend(tt) - 1; for (let k = -1.2; k <= 1.2001; k += 0.3) { const c = bend(k); if (c < kc) { kc = c; kb = k; } }
+      if (kb !== tt) tt = gs(kb);
+      const st = 4 * Math.max(1 / 120, Math.min(0.1, rag.lastDt || 1 / 30)); th = t0 + THREE.MathUtils.clamp(tt - t0, -st, st); }
     A.swv = th; const E = at(th, _v4);
     const u1 = new THREE.Vector3().subVectors(E, sh).normalize(), f1 = new THREE.Vector3().subVectors(Wc, E).normalize();
     const h1 = new THREE.Vector3().crossVectors(u1, f1); if (h1.lengthSq() < 1e-5) h1.crossVectors(perp, u1); h1.normalize();
@@ -364,8 +380,8 @@ export class FPArms {
     const qh = frameTurn(A.f0, A.h0, f1, h1, new THREE.Quaternion());
     const q0 = qh.clone().invert().multiply(Rh);      // (the hand's turn against the forearm, no roll)
     const dd = q0.x * A.f0.x + q0.y * A.f0.y + q0.z * A.f0.z, tw = new THREE.Quaternion(A.f0.x * dd, A.f0.y * dd, A.f0.z * dd, q0.w).normalize();
-    let ang = 2 * Math.atan2(Math.hypot(tw.x, tw.y, tw.z), tw.w); if (dd < 0) ang = -ang; while (ang > Math.PI) ang -= 2 * Math.PI; while (ang < -Math.PI) ang += 2 * Math.PI;
-    const roll = THREE.MathUtils.clamp(ang, -2.4, 2.4), qr = new THREE.Quaternion().setFromAxisAngle(A.f0, roll), qf = qh.clone().multiply(qr);
+    let ang = 2 * Math.atan2(Math.hypot(tw.x, tw.y, tw.z), tw.w); if (dd < 0) ang = -ang; ang = wrapPi(ang + A.r0);      // (from the palm down: r0)
+    const roll = THREE.MathUtils.clamp(ang, -2.4, 2.4) - A.r0, qr = new THREE.Quaternion().setFromAxisAngle(A.f0, roll), qf = qh.clone().multiply(qr);
     const wq = qr.clone().invert().multiply(q0);      // (what's left for the wrist: a bend, 75 degrees at most)
     const wa = 2 * Math.acos(Math.min(1, Math.abs(wq.w))); if (wa > 1.31) wq.slerp(I, 1 - 1.31 / wa); A.wa = wa; A.tw = ang;      // (kept: the wrist's bend and the forearm's roll asked for)
     U.quaternion.set(qu.x, qu.y, qu.z, qu.w); _s.copy(A.U.center).sub(A.sh).applyQuaternion(qu).add(sh); U.position.set(_s.x, _s.y, _s.z);

@@ -38,7 +38,9 @@ const SLEEVE = { R: 0xff5a3d, B: 0x3da5ff };
 const FPG = {};
 const FP_TYPE = [1, 6, 3, 0, 5, 2, 7], FP_LEAN = [0.6, 2];      // (planting: the keys typed, the last the red one; the finger's lean along the arm, the palm's to the left: fpHands; window.__fplean for tuning)
 const FP_ST_LONG = { blade: 0.65, lean: 0.12, shrug: { R: [0.04, 0.1, 0.14] } }, FP_ST_PIS = { blade: 0.1, lean: 0.06, shrug: { R: [0, 0, 0.14] } };      // (first person's stances: fpStance)
-const GRIP_R = defineGrip('fp_sd_R', 'trigger', { abs: [0, 0, 0], m1: ['+y', 'w'], m2: ['+x', '-n'], spread: [0, 0, 1, 2] });
+// (the firing hand tipped 20 degrees, its fingers up the grip a little: with the forearm's roll measured from the palm
+// down (fparms.js, 2.31.425), square on the grip it had every right arm rolled 80 degrees, the wrist bent 55-70)
+const GRIP_R = defineGrip('fp_sd_R', 'trigger', { abs: [0, 0, 0], m1: ['+y', 'w'], m2: ['+x', '-n'], spread: [0, 0, 1, 2], tilt: 20 });
 function fpGrips(id) {
   const tw = window.__fpgrip || null, fk = id + (foodGuns() ? ':f' : ':r') + (tw ? JSON.stringify(tw) : ''); if (FPG[fk]) return FPG[fk];      // (__fpgrip: { L, R } spec changes, for tuning)
   const M = gunModel(id), g0 = newGun(id), N = g0.userData.nodes || {}, nL = N.grip_L, kind = nL && nL.userData.kind;
@@ -55,12 +57,14 @@ function fpGrips(id) {
     // (the palm on the grip's left side, the thumb bent onto its top by the rail. Round a handguard or a pump too, the
     // fingers up and forward over it: the forearm then rises to it from under the gun, one straight line like a
     // pistol's other arm, hardly rolled. Held from under, palm up, the forearm came in flat from the left, rolled
-    // 145 degrees so its skin twisted, the owner's 'bent and squiggly' arm, 2.31.363). Tipped 55 degrees, a vertical grip
-    // 20 (till 2.31.423 20 and none): the rebuilt hands (2.31.413) are palm forward in their scans, so the forearm was
-    // rolled to its limit and the wrist bent 55-70. A pump held 3cm back of its middle (tipped, the wrist's further back:
-    // on a wide screen the gun came in to 40cm). A vertical grip right by the trigger (the minigun's, the machine
-    // pistol's): the hand round its front, palm back, the forearm across from the left (from its side the wrist bent 90-105)
-    const sp = { abs: [0, 0, kind === 'pump' ? 0.03 : 0], m1: ['+y', 'w'], m2: [near ? '-z' : '-x', '-n'], spread: [0, 0, 1, 2], dig: ['top', 'close', 'close', 'close', 'close'], ...(near ? {} : { tilt: v ? 20 : 55 }) };
+    // 145 degrees so its skin twisted, the owner's 'bent and squiggly' arm, 2.31.363). Tipped 62 degrees, a pump 55, a
+    // vertical grip 30 (till 2.31.423 20 and none: the rebuilt hands (2.31.413) are palm forward in their scans, so the
+    // forearm was rolled to its limit and the wrist bent 55-70; till 2.31.425 55 and 20, which bent Tommy's left arm
+    // 46-47 degrees at the elbow on the screen, Ian's 47-49). A pump held 3cm back of its middle (tipped, the wrist's
+    // further back: on a wide screen the gun came in to 40cm). A vertical grip right by the trigger (the minigun's, the
+    // machine pistol's): the hand round its front, palm back, the forearm across from the left (from its side the wrist
+    // bent 90-105), tipped 20 (square on, the forearm was rolled 73-80 degrees on Aidan W, Oliver and Connor)
+    const sp = { abs: [0, 0, kind === 'pump' ? 0.03 : 0], m1: ['+y', 'w'], m2: [near ? '-z' : '-x', '-n'], spread: [0, 0, 1, 2], dig: ['top', 'close', 'close', 'close', 'close'], tilt: near ? 20 : v ? 30 : kind === 'pump' ? 55 : 62 };
     L = makeGrip('sd:' + fk + ':L', defineGrip('fp_sd_L_' + fk, (tw && tw.L && tw.L.fam) || 'wrap', { ...sp, ...(tw && tw.L) }), surf(fL, true), fL); }
   return (FPG[fk] = { R, L, long });
 }
@@ -71,7 +75,7 @@ const BOMB_FP_S = 0.9;
 function bombGrip() { return BG || (BG = makeGrip('sd:bomb:L', defineGrip('fp_bomb_L', 'sphere', { abs: [0, 0.11, 0], m1: ['+y', 'w'], m2: ['-x', '-n'], spread: [-10, -2, 6, 12] }), () => { const w = new THREE.Group(), b = itemMesh('bomb', 0); b.scale.setScalar(BOMB_FP_S); w.add(b); w.updateMatrixWorld(true); return w; })); }
 const _aimRc = new THREE.Raycaster(), _aimXY = new THREE.Vector2(), _q = new THREE.Quaternion(), _qi = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), _m4 = new THREE.Matrix4(), _up = new THREE.Vector3(0, 1, 0);
 let flashMat = null, fGeo = null, pliers = null, bombG = null;
-const _fpOff = new THREE.Vector3(), FP_CUP = [-0.032, -0.052, 0.004];      // (a pistol's other hand round the firing hand, gun space)
+const _hs = new THREE.Vector3(), _fpOff = new THREE.Vector3(), FP_CUP = [-0.032, -0.052, 0.004];      // (a pistol's other hand round the firing hand, gun space)
 // (your own arms, fparms.js) the gun's own shape as points in its space: every part's corners and the middles of its
 // edges (once per gun model)
 function gunPts(g) {
@@ -480,9 +484,13 @@ export const GUNSYS = {
     const hry = V.ry ?? (fpOn ? (pis ? (por ? 0.45 : 0.25) : por ? 0.12 : 0.05) : 0.1), hrz = V.rz ?? (pis ? (por ? -0.15 : -0.1) : -0.06);
     // (as far out as that, or as far as your arms reach: a long gun's front further out than your other hand reaches is
     // brought in along the same line, so it's where it was on the screen, a little bigger)
-    const hip = fpOn ? this.fpHip(U, g, gq, M, 0.55, (hu - 0.5) * 2 * th, -(hv - 0.5) * 2 * tv, V.rx ?? (gq.long ? -0.03 : 0.02), hry, hrz, tv, th) : null, hd = fpOn ? (V.hd ?? hip.d) : 0;
-    const hx = fpOn ? (hu - 0.5) * 2 * th * hd - M.sight.x : V.hx ?? (por ? 0.07 : 0.12), hy = fpOn ? -(hv - 0.5) * 2 * tv * hd - M.sight.y : V.hy ?? (por ? -0.15 : -0.13);
-    const hz = fpOn ? -hd - M.sight.z : (V.hz ?? (por ? -0.2 : -0.2)) - Math.max(0, M.rear) * sc;
+    // (a scope's eye end well behind the grip (the sniper's, the crossbow's: 13cm): at the hip the gun's placed by the
+    // spot over its grip instead, as every other gun is, so it's held as far out and as low. Placed by the eye end it
+    // came up by your shoulder, 25cm from your eye, the right forearm wrung round 95-135 degrees, the wrist at its limit)
+    const hs = fpOn && M.sight.z > 0.05 ? _hs.set(M.sight.x, M.sight.y, 0) : M.sight, MH = hs === M.sight ? M : Object.assign(Object.create(M), { sight: hs });
+    const hip = fpOn ? this.fpHip(U, g, gq, MH, 0.55, (hu - 0.5) * 2 * th, -(hv - 0.5) * 2 * tv, V.rx ?? (gq.long ? -0.03 : 0.02), hry, hrz, tv, th) : null, hd = fpOn ? (V.hd ?? hip.d) : 0;
+    const hx = fpOn ? (hu - 0.5) * 2 * th * hd - hs.x : V.hx ?? (por ? 0.07 : 0.12), hy = fpOn ? -(hv - 0.5) * 2 * tv * hd - hs.y : V.hy ?? (por ? -0.15 : -0.13);
+    const hz = fpOn ? -hd - hs.z : (V.hz ?? (por ? -0.2 : -0.2)) - Math.max(0, M.rear) * sc;
     // (aimed, the gun's tipped up a touch round its sight, so the stock drops away under your chin)
     const arx = V.arx ?? (G.scope ? 0.1 : 0), so = _w.copy(M.sight).multiplyScalar(sc).applyEuler(_e.set(arx, 0, 0)), ax = -so.x, az = -(G.scope ? (fpOn ? 0.12 : 0.3) : V.az ?? (fpOn ? (gq.long ? 0.17 : 0.42) : 0.1)) - so.z;
     // (aimed, nothing of the gun is ever in the middle of the view: it sits just low enough that the top of every part
@@ -563,7 +571,10 @@ export const GUNSYS = {
   // and the gun tipped down just enough that none of it is over the crosshair (a long barrel heads for the middle of
   // the view). Worked out once per gun and screen, from its own shape
   fpHip(U, g, gq, M, d0, u, v, rx0, ry, rz, tv, th) {
-    const key = [this.my.gun, fpArms.ch, u.toFixed(3), v.toFixed(3), d0, rx0, ry, rz, tv.toFixed(3), th.toFixed(3)].join('|'); if (U.hipKey === key) return U.hip;
+    // (worked out again once your arms are loaded and the hands fitted to this gun: worked out before, with no shoulders
+    // or wrists to reach from, it stayed at 55cm out, both hands 5-27cm short of the gun, till the gun was changed)
+    const B = fpArms.bodies.get(fpArms.ch), rdy = (B && B.ready ? 1 : 0) + (gq.R && fpArms.fitted('R', gq.R) ? 2 : 0) + (gq.L && fpArms.fitted('L', gq.L) ? 4 : 0);
+    const key = [this.my.gun, fpArms.ch, rdy, u.toFixed(3), v.toFixed(3), d0, rx0, ry, rz, tv.toFixed(3), th.toFixed(3)].join('|'); if (U.hipKey === key) return U.hip;
     let rx = rx0, d = this.fpReach(gq, M, d0, u, v, rx, ry, rz);
     for (let i = 0; i < 2; i++) { rx = rx0 - fpClear(g, M, d, u, v, rx0, ry, rz, tv, th); d = this.fpReach(gq, M, d0, u, v, rx, ry, rz); }
     U.hipKey = key; return (U.hip = { d, rx });
