@@ -5,7 +5,7 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 - Code map: `docs/WHERE.md` (grep it).
 - Live branch: `claude/ronnie-webxr-quest-x7q4x5`.
 
-**Last updated:** 2026-12-14. **Live:** 2.31.398.
+**Last updated:** 2026-12-14. **Live:** 2.31.405.
 
 ## In progress (one agent per area; briefs are condensed in the session scratchpad: brief_*.md)
 | Area | Scope | Shared dependency |
@@ -17,16 +17,16 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 
 - **S&D (2.31.376-.383):** shop fixes, pick-ups cut, armour gone (.378), explosions js/sndblast.js (.380: kill 10 m bomb / 2.6 m rocket / 1.8 m grenade, falloff, walls save you), SHOP+EMOTE both fit (.383). Explosion look done (.386: layered fireball, smoke, dust ring, debris, wall light; one instanced draw). Not measured on a real phone. Flaky: snd 'hit reactions'; perfsnd over its limit on the busy machine.
 
-- **Hands (2.31.379 fists, .381 leg tone; queued to continue):** fists closer to real on each own palm, Harry's flipped left hand fixed. Left: Tommy's index-knuckle crease tear (skin weights), grips (26 wrong holds: Oliver 8, Noah 6, Aidan O 4, Harry 3, Chloe 2, Connor 2, Lewis 1; 26 slow fits), sleeve stretch.
+- **Hands (.393-.404; running):** fists closer to real on each own palm, Harry's flipped left hand fixed. Left: Tommy's index-knuckle crease tear (skin weights), grips (26 wrong holds: Oliver 8, Noah 6, Aidan O 4, Harry 3, Chloe 2, Connor 2, Lewis 1; 26 slow fits), sleeve stretch.
 
 - **Third person (paused for usage, 2.31.373):** get-up slide, stall lunge, leg flick fixed. Open: tphold bot walk-then-plant within 0.5 s throws an arm (test now waits 1.5 s, cause not found); snd guns test unconfirmed.
 
 - **Weapons & items (paused, 2.31.370/.372/.374):** tracers, bullet holes, dust, muzzle smoke; THE VINDALOO and laptop rebuilt; soda gun, shake, dart detailed up close. Left: carried bomb has no hand on it (grip nodes ready), ping-pong bat, glasses and wine still opaque white; 20-player stress not run.
 
-- **FP arms (2.31.375-.390):** straight left arm; own hand for Whole Squad food, Prop Hunt gun, Run the Pub plate; smaller long guns on PC; reads anatomy hands; less forearm roll. Running: Chloe's long-gun forearm/wrist, keypad finger, then root-causing the flaky tests (shaderburst, snd hit reactions, sndshop EQUIP, RPG splash, gravy/RPG aim ray, carrier never planted, Prop Hunt CARL/HOSTY).
+- **FP arms (2.31.375-.400; done):** .395 Chloe long-gun shoulder, .396 keypad finger, .397 shader warm-up batching, .400 S&D fall-back on death; 6 flaky tests fixed (test bugs). Left: Chloe L hand 33 mm off bomb, Ronnie sausage roll angle. CI: Firefox/WebKit test-side noise fixed; WebKit pub crash + netfuzz `tr` under diagnosis (scratch branch claude/ci-diag-a775, to delete). Earlier: straight left arm; own hand for Whole Squad food, Prop Hunt gun, Run the Pub plate; smaller long guns on PC; reads anatomy hands; less forearm roll. Running: Chloe's long-gun forearm/wrist, keypad finger, then root-causing the flaky tests (shaderburst, snd hit reactions, sndshop EQUIP, RPG splash, gravy/RPG aim ray, carrier never planted, Prop Hunt CARL/HOSTY).
 
-- **Hands (.393 fingers rebuilt for 8, .394 built offline into .hands files, .398 Oliver remade + web wrapped + finger texture; running):** anatomy passes all 15. Next: claw-like fists (Tommy, Chloe, Ian, Alfie, Connor), then grips regressions (22 wrong, was 17: small palm offsets).
-- **UI look (2.31.388):** shared style tokens from the Settings card applied to pause, leaderboards, friends, chat, corner buttons, notes, READY. Running now: per-username stats leaderboard (server change needs the owner's OK before deploy), pause toggles as switches.
+- **Hands (.393 fingers rebuilt for 8, .394 built offline into .hands files, .398 Oliver remade + web wrapped + finger texture; running):** anatomy passes all 15. Then .399 fists knuckle-first, .402 grips 16 wrong (target met), .404 thumb across the fist (all within 2 mm). Next: stage 3 thickness + §10 checks, stage 6 weights (Ian shards, Chloe L web, Ben spike); Alfie little finger 12 mm off.
+- **UI (2.31.401 perfsnd :has() fix, .403 HUD overlaps fixed, .405 quality tiers were all HIGH since .350 — fixed):** running: boss.test (bot loses to Lewis, 6 shaders in fight), leaderboard ranked-check timing. Stats server NOT deployed (awaiting owner). Earlier look (.388): shared style tokens from the Settings card applied to pause, leaderboards, friends, chat, corner buttons, notes, READY. Running now: per-username stats leaderboard (server change needs the owner's OK before deploy), pause toggles as switches.
 - **Queued (max 3 agents):** a leaderboard of stats per username (server change needs the owner's OK before deploy).
 
 ## Awaiting the owner
