@@ -11,8 +11,24 @@ const TYPES = { '.js': 'application/javascript', '.mjs': 'application/javascript
 export const BROWSER = process.env.BROWSER || 'chromium';
 export async function launch({ args = [] } = {}) {
   if (BROWSER === 'firefox') return firefox.launch({ headless: !process.env.HEADED, firefoxUserPrefs: { 'webgl.force-enabled': true, 'media.autoplay.default': 0 } });      // (headless Firefox has no WebGL on Linux: run it on a virtual screen, HEADED=1 under xvfb-run)
-  if (BROWSER === 'webkit') return webkit.launch();
+  if (BROWSER === 'webkit') return warmWebKit(await webkit.launch());
   return chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-precise-memory-info', '--disable-features=BlockInsecurePrivateNetworkRequests,PrivateNetworkAccessSendPreflights,LocalNetworkAccessChecks', '--no-proxy-server', ...args] });
+}
+// (WebKit, as Playwright runs it on Linux, on a fresh machine: its compositor thread crashed (a null pointer inside
+// libWPEWebKit, the kernel log's segfault) on the first page or two it loaded, whatever they were, the pub or the
+// bedroom: 7 GitHub machines out of 7, and never on a later page (2026-12-14). The engine's fault, not the game's. Two
+// pages of the game first, crashed or not, so the tests' own pages start on a WebKit that's past it. NOWARM=1 skips it)
+async function warmWebKit(b) {
+  if (process.env.NOWARM) return b;
+  const t0 = Date.now(); let crashed = 0;
+  for (let i = 0; i < 2; i++) {
+    const p = await newPage(b, { width: 640, height: 400 }); let gone = false; p.on('crash', () => { gone = true; crashed++; });
+    await p.goto('http://game.local/index.html?go=1&place=bedroom&mode=roam', { timeout: 90000 }).catch(() => {});
+    if (!gone) await p.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 90000 }).catch(() => {});
+    await p.context().close().catch(() => {});
+  }
+  console.log(`  (WebKit warmed up on two pages of the game first, ${crashed} of them crashed, ${Math.round((Date.now() - t0) / 1000)}s)`);
+  return b;
 }
 // VR is PAUSED (js/config.js VR_ENABLED, owner 2026-12-03): the headset-only tests (vr, vrroom) skip with a note, unless
 // VR=1, which runs them with the rs_vr dev toggle on. A page made with { xr: true } (the emulated Quest) always has the toggle on.
