@@ -114,6 +114,9 @@ export function skinOf(gltf, old) {
       t.colorSpace = THREE.SRGBColorSpace; t.flipY = m.flipY; t.wrapS = m.wrapS; t.wrapT = m.wrapT; t.channel = m.channel;
       t.offset.copy(m.offset); t.repeat.copy(m.repeat); t.rotation = m.rotation; t.center.copy(m.center);
       t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4;
+      { const lw = Math.min(256, w), lh = Math.max(1, Math.round(h * lw / w)), L = new Uint8Array(lw * lh);      // (its brightness, small, kept: handmesh.js picks the fingers' skin by it, after the picture's gone to the chip)
+        for (let y = 0; y < lh; y++) for (let x = 0; x < lw; x++) { const o = (Math.floor(y * h / lh) * w + Math.floor(x * w / lw)) * 4; L[y * lw + x] = 0.299 * px[o] + 0.587 * px[o + 1] + 0.114 * px[o + 2]; }
+        t.userData.lum = { w: lw, h: lh, data: L }; }
       t.userData.keep = true; t.userData.thumb = out.thumb; t.needsUpdate = true;
       t.onUpdate = () => { t.image = { data: null, width: w, height: h }; };      // (on the chip: the spare copy goes)
       out = { map: t, alphaMap: null, packed: true, thumb: out.thumb };
@@ -447,7 +450,7 @@ export class Ragdoll {
     charMat(mat);      // (ULTRA's skin and cloth detail: quality.js)
     // a model with its own skeleton (tools/rig: smooth weights, twist bones): no cutting into pieces, its bones ride on
     // the parts (rig.js)
-    const rig = rigOf(src); if (rig) { bindRig(this, rig, geo); this.rigged = true; let geoH = geo; if (!HANDMESH_OFF()) try { geoH = handMesh(this, rig, geo, { rebuild: this.remakeFingers, pre: handsPre, url }); } catch (e) { console.warn('handmesh', e); } this.finishModel(geoH, mat, false); { const T = skinTone(this); if (T) { paint.uToneGain.value.fromArray(T.gain); if (T.gainL) paint.uToneGainL.value.fromArray(T.gainL); if (T.gainP) paint.uToneGainP.value.fromArray(T.gainP); } } return; }
+    const rig = rigOf(src); if (rig) { bindRig(this, rig, geo); this.rigged = true; let geoH = geo; if (!HANDMESH_OFF()) try { geoH = handMesh(this, rig, geo, { rebuild: this.remakeFingers, pre: handsPre, url, map: mat.map }); } catch (e) { console.warn('handmesh', e); } this.finishModel(geoH, mat, false); { const T = skinTone(this); if (T) { paint.uToneGain.value.fromArray(T.gain); if (T.gainL) paint.uToneGainL.value.fromArray(T.gainL); if (T.gainP) paint.uToneGainP.value.fromArray(T.gainP); } } return; }
 
     // ---- automatic skinning: weight each vertex by closeness to each bone segment ----
     const pos = geo.attributes.position, n = pos.count;

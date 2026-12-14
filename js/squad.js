@@ -150,7 +150,7 @@ export const SQUAD = {
   },
   oliver: {
     name: 'Oliver', color: '#00B8D4', voicePitch: 1.1,
-    model: './assets/squad/oliver.glb', modelBody: { h: 1.75, girth: 1.15, bind: { sh: [0.21, 1.43, 0], el: [0.30, 1.17, 0], ha: [0.30, 0.70, 0.05], hipX: 0.11, hipY: 0.88, kneeY: 0.48, neckY: 1.50, topY: 1.75, headZ: 0.04, chestW: 0.20, chestD: 0.13, pelvisW: 0.17, arm: 0.06, leg: 0.08 } },
+    model: './assets/squad/oliver.glb', modelBody: { h: 1.75, remakeFingers: true, girth: 1.15, bind: { sh: [0.21, 1.43, 0], el: [0.30, 1.17, 0], ha: [0.30, 0.70, 0.05], hipX: 0.11, hipY: 0.88, kneeY: 0.48, neckY: 1.50, topY: 1.75, headZ: 0.04, chestW: 0.20, chestD: 0.13, pelvisW: 0.17, arm: 0.06, leg: 0.08 } },
     // the detailed rig (tools/rig: autojoints.py, detail.py; js/rig.js), its bind = the rig's joints (tools/rig/chars.json)
     rig: { on: true, model: './assets/squad/oliver_rig.glb', bind: { sh: [0.21, 1.43, -0.026], el: [0.253, 1.167, -0.046], ha: [0.262, 0.696, 0.067], hipX: 0.11, hipY: 0.88, kneeY: 0.48, kneeZ: -0.016, kneeX: 0.13, ankX: 0.172, neckY: 1.52, topY: 1.75, headZ: 0.015, zOff: 0.001, chestW: 0.20, chestD: 0.13, pelvisW: 0.17, arm: 0.06, leg: 0.08 } },
     body: { h: 1.75, sw: 1.0, girth: 1.0, limb: 0.95 },

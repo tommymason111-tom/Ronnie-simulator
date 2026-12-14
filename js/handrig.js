@@ -208,6 +208,37 @@ export function analyseHand(M, S, over = {}) {
     // (spreading the fingers: about the palm's facing, at the knuckle)
     fingers[name] = { k, d, L, mcp, pip: add(mcp, mul(d, A.pip * L)), dip: add(mcp, mul(d, A.dip * L)), fx, tip: add(mcp, mul(d, L)), n: far.length };
   });
+  // ---- a hand whose fingers are made again (js/handmesh.js rebuildFingers; over.regular), and whose scan's finger lines
+  // make no hand (2.31.395: Oliver's left little finger's knuckle between his middle and ring fingers', his fingers fanned
+  // out 59 degrees and curled 20-50 degrees in the scan, Noah's middle and ring knuckles 2mm apart): the four lines laid
+  // out again from his own hand: its breadth at the knuckles (split in the fingers' own widths, index to little), its
+  // knuckle line and thickness there, and each finger's tip where the scan has it when that's a real finger's
+  if (over.regular) {
+    const bad = []; const order = ['index', 'middle', 'ring', 'little'], u = order.map(f => tuv(fingers[f].mcp)[1]);
+    for (let k = 0; k < 3; k++) if (u[k] - u[k + 1] < 0.04) bad.push('order ' + order[k]);
+    for (const f of order) { const F = fingers[f], fan = Math.atan2(dot(F.d, w), dot(F.d, a)) * 57.3, el = Math.asin(clamp(dot(F.d, n), -1, 1)) * 57.3;
+      if (fan > 20 || fan < -28 || Math.abs(el) > 22) bad.push(f + ' ' + Math.round(fan) + '/' + Math.round(el)); }
+    if (bad.length || over.regular === 'always') {
+      const near = []; for (let v = 0; v < NW; v++) { if (!live(v) || inThumb[v]) continue; const c = C[v]; if (Math.abs(c[0] - kline(c[1])) < 0.035) near.push(c); }
+      const us = near.map(c => c[1]).sort((x, y) => x - y), qu = (t) => us[clamp(Math.round(t * (us.length - 1)), 0, us.length - 1)];
+      const uMin = qu(0.03), B = clamp(qu(0.97) - uMin, 0.33, 0.40), uMax = uMin + B, wide = order.map(f => FINGER[f].wide), tw = wide.reduce((x, y) => x + y, 0);
+      const ARC = { index: -0.012, middle: 0, ring: -0.014, little: -0.05 }, FAN = { index: 3, middle: -1, ring: -6, little: -12 }, TIP = { index: 0.935, middle: 1, ring: 0.955, little: 0.8 }, EL = 5;
+      let cum = 0; const uc = order.map((f, k) => { const x = uMax - B * (cum + wide[k] / 2) / tw; cum += wide[k]; return x; });
+      // (breadth measured from the little finger's edge (the thumb's web is no knuckle), held to a real hand's 0.33-0.40 of its
+      // length; each knuckle half way through the hand's thickness there, the four on one smooth line across)
+      const a0 = kline(uc[1]), zc0 = order.map((f, k) => { const bw = B * wide[k] / tw, zs = near.filter(c => Math.abs(c[1] - uc[k]) < 0.3 * bw).map(c => c[2]).sort((x, y) => x - y);
+        return zs.length > 4 ? (zs[Math.floor(zs.length * 0.05)] + zs[Math.floor(zs.length * 0.95)]) / 2 : tuv(fingers[f].mcp)[2]; });
+      const um = uc.reduce((x, y) => x + y, 0) / 4, zm = zc0.reduce((x, y) => x + y, 0) / 4; let suz = 0, suu = 0; uc.forEach((x, k) => { suz += (x - um) * (zc0[k] - zm); suu += (x - um) ** 2; });
+      const zk = clamp(suu > 1e-9 ? suz / suu : 0, -0.6, 0.6);
+      order.forEach((f, k) => { const F = fingers[f], A = FINGER[f], zc = zm + zk * (uc[k] - um);
+        const al = a0 + ARC[f], mcp = add(Wr, add(mul(a, al * HL), add(mul(w, uc[k] * HL), mul(n, zc * HL))));
+        const fr = FAN[f] / 57.3 * (k === 0 || k === 3 ? 1 : 1), er = EL / 57.3, d = nrm(add(add(mul(a, Math.cos(fr) * Math.cos(er)), mul(w, Math.sin(fr) * Math.cos(er))), mul(n, Math.sin(er))));
+        const scanTip = tuv(F.tip)[0], tipA = Math.abs(scanTip / TIP[f] - 1) < 0.08 ? scanTip : TIP[f], L = Math.max(0.2, tipA - al) * HL / (Math.cos(fr) * Math.cos(er));
+        let fx = nrm(cross(d, n)); { const tl = A.tilt * (dot(cross(a, w), n) > 0 ? 1 : -1), c = Math.cos(tl), sn = Math.sin(tl); fx = nrm(add(mul(fx, c), mul(cross(n, fx), sn))); }
+        if (dot(cross(fx, d), n) < 0) fx = mul(fx, -1);
+        fingers[f] = { ...F, scan: { d: F.d, mcp: F.mcp, L: F.L }, d, L, mcp, pip: add(mcp, mul(d, A.pip * L)), dip: add(mcp, mul(d, A.dip * L)), fx, tip: add(mcp, mul(d, L)), regular: bad.join(', ') || 'always' }; });
+    }
+  }
   // ---- the thumb's axes: CMC (out of the palm, across it, turning the pad to face the fingers), MCP and IP bend
   const thD = nrm(sub(tipP, thMCP));
   let thFx = nrm(cross(thD, n)); if (dot(cross(thFx, thD), n) < 0) thFx = mul(thFx, -1);
@@ -245,7 +276,7 @@ export function analyseHand(M, S, over = {}) {
       const c = C[v];
       if (!inThumb[v] && c[0] >= kline(c[1]) - 0.1) {      // a finger
         const m = shareV(v);
-        ['little', 'ring', 'middle', 'index'].forEach((name, k) => { if (!m[k]) return; const F = fingers[name], A = FINGER[name], sv = dot(sub(p, F.mcp), F.d) / F.L;
+        ['little', 'ring', 'middle', 'index'].forEach((name, k) => { if (!m[k]) return; const F = fingers[name], A = FINGER[name], sv = dot(sub(p, (F.scan || F).mcp), (F.scan || F).d) / (F.scan || F).L;
           const w3 = segW(sv, A.pip, A.dip, 0.045), into = smooth((sv + 0.1) / 0.17);      // (into the palm below the knuckle)
           for (let sg = 0; sg < 3; sg++) put(roles[name + sg], m[k] * w3[sg] * into); });
         let tf = 0; for (const x of inf.values()) tf += x; if (tf > 0.02) digit = 1;
@@ -302,7 +333,7 @@ export function analyseHand(M, S, over = {}) {
       for (const dn of DIGITS) { let tot = 0; for (let sg = 0; sg < 3; sg++) tot += m.get(roles[dn + sg]) || 0; if (!(tot > 0)) continue;
         let w3;
         if (dn === 'thumb') { if (palmy.has(id)) w3 = [1, 0, 0]; else { const sv = dot(sub(p, thMCP), thD) / Math.max(1e-4, thLen), s3 = segW(sv, 0.53, 9, 0.1), bs = smooth((sv + 0.08) / 0.16); w3 = [1 - bs, s3[0] * bs, (s3[1] + s3[2]) * bs]; } }
-        else { const F = fingers[dn], A = FINGER[dn], sv = dot(sub(p, F.mcp), F.d) / F.L; w3 = palmy.has(id) && sv < 0.3 ? [1, 0, 0] : segW(sv, A.pip, A.dip, 0.045); }
+        else { const F = fingers[dn], A = FINGER[dn], sv = dot(sub(p, (F.scan || F).mcp), (F.scan || F).d) / (F.scan || F).L; w3 = palmy.has(id) && sv < 0.3 ? [1, 0, 0] : segW(sv, A.pip, A.dip, 0.045); }
         for (let sg = 0; sg < 3; sg++) if (w3[sg] > 1e-4) out.set(roles[dn + sg], (out.get(roles[dn + sg]) || 0) + tot * w3[sg]); }
       const L4 = [...out.entries()].sort((x, y) => y[1] - x[1]).slice(0, 4); let t4 = 0; for (const [, w] of L4) t4 += w; W.set(id, new Map(L4.map(([b2, w]) => [b2, w / t4]))); }
     for (const id of zone) { const m = [...W.get(id).entries()]; for (const j of J.get(id) || []) for (let c = 0; c < 4; c++) { fixI[j * 4 + c] = m[c] ? m[c][0] : 0; fixW[j * 4 + c] = m[c] ? m[c][1] : 0; } }

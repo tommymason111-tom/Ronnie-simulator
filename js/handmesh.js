@@ -21,6 +21,7 @@ import * as THREE from 'three';
 const sm = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 const segW = (sv, pip, dip, bl) => { const w3 = [0, 0, 0]; if (sv < pip - bl) w3[0] = 1; else if (sv < pip + bl) { const t = sm((sv - pip + bl) / (2 * bl)); w3[0] = 1 - t; w3[1] = t; }
   else if (sv < dip - bl) w3[1] = 1; else if (sv < dip + bl) { const t = sm((sv - dip + bl) / (2 * bl)); w3[1] = 1 - t; w3[2] = t; } else w3[2] = 1; return w3; };
+const cross3 = (u, v) => [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
 const sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 // (a point's place to a twentieth of a millimetre as one number: copies of a point on a texture seam share it. A number,
 // not a string: a whole body's points are looked up, and strings made a model's load a second slower)
@@ -274,40 +275,62 @@ export function isoSplit(geo, digits) {
 // texture of the back of the scan's own finger unrolled round it. The scan's own finger skin past the knuckle is drawn in
 // inside the new one (still there, out of sight, nothing left open); the palm's skin is the scan's, as it was. The hand's
 // marked remade (rig.js digitPose then poses its fingers from straight). Returns { geo, mask, made }
-export function rebuildFingers(geo, digits, mask, which) {
+// (the skin's picture read back as brightness at a texture point: the packed DataTexture's own pixels, or the picture drawn
+// once onto a canvas)
+function texLum(map) { const lum = map && map.userData && map.userData.lum;
+  if (lum) return (u, v) => { u -= Math.floor(u); v -= Math.floor(v); const x = Math.min(lum.w - 1, Math.floor(u * lum.w)), y = Math.min(lum.h - 1, Math.floor((map.flipY ? 1 - v : v) * lum.h)); return lum.data[y * lum.w + x]; };
+  const im = map && map.image; if (!im || !im.width) return null; let data = im.data, w = im.width, h = im.height;
+  if (!data) { if (typeof document === 'undefined') return null; try { const c = document.createElement('canvas'); w = c.width = Math.min(im.width, 1024); h = c.height = Math.max(1, Math.round(im.height * w / im.width));
+    const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, w, h); data = g.getImageData(0, 0, w, h).data; c.width = c.height = 1; } catch (e) { return null; } }
+  return (u, v) => { u -= Math.floor(u); v -= Math.floor(v); const x = Math.min(w - 1, Math.floor(u * w)), y = Math.min(h - 1, Math.floor((map.flipY ? 1 - v : v) * h)), o = (y * w + x) * 4; return 0.299 * data[o] + 0.587 * data[o + 1] + 0.114 * data[o + 2]; }; }
+export function rebuildFingers(geo, digits, mask, which, map) {
+  const lumAt = texLum(map);
   if (!which) return { geo, mask };
   const P = geo.attributes.position, NA = geo.attributes.normal, UV = geo.attributes.uv, SI = geo.attributes.skinIndex, SW = geo.attributes.skinWeight;
   const n = P.count, idx = Array.from(geo.index.array), FN = ['index', 'middle', 'ring', 'little'];
-  const A = 16, sCut = 0.06, tube = [];      // (points round a finger; where its own skin is drawn in from)
+  const A = 16, sCut = 0.06, tube = []; let pulled = 0;      // (points round a finger; where its own skin is drawn in from)
   for (const key of Object.keys(digits)) { const D = digits[key], h = D.h, S = key.slice(-1), list = which === true ? FN : (which[S] || []); if (!list.length) continue;
-    const fr = h.frame, HL = fr.HL;
-    for (const f of list) { const F = h.fingers[f]; if (!F) continue; const ids = new Set([h.roles[f + '0'], h.roles[f + '1'], h.roles[f + '2']]), d = F.d, L = F.L;
-      let up = fr.palm.slice(); { const k = up[0] * d[0] + up[1] * d[1] + up[2] * d[2]; up = [up[0] - k * d[0], up[1] - k * d[1], up[2] - k * d[2]]; const l = Math.hypot(...up); up = up.map(x => x / l); }
-      const ac = [d[1] * up[2] - d[2] * up[1], d[2] * up[0] - d[0] * up[2], d[0] * up[1] - d[1] * up[0]];
+    const fr = h.frame, HL = fr.HL, fins = []; let goodTris = null;
+    // (the back of his hand's own skin, how bright it is: a finger's texture is never taken from a patch much darker (the
+    // scan's shadow between joined fingers: Noah's and Lewis's dark fingers, Ronnie's smudges))
+    let refL = 0; if (lumAt && UV) { const Ls = [], sk = new Set(h.skin); for (let t = 0; t < idx.length; t += 3) { const a = idx[t], b = idx[t + 1], c = idx[t + 2]; if (!sk.has(a) || !sk.has(b) || !sk.has(c)) continue;
+      const cen = [0, 1, 2].map(q => (P.getComponent(a, q) + P.getComponent(b, q) + P.getComponent(c, q)) / 3), al = dot3(sub3(cen, fr.wrist), fr.along) / HL; if (al < 0.3 || al > 0.55) continue;
+      const nn = cross3(sub3([P.getX(b), P.getY(b), P.getZ(b)], [P.getX(a), P.getY(a), P.getZ(a)]), sub3([P.getX(c), P.getY(c), P.getZ(c)], [P.getX(a), P.getY(a), P.getZ(a)])); if (dot3(nn, fr.palm) > -0.4 * Math.hypot(...nn)) continue;
+      Ls.push(lumAt((UV.getX(a) + UV.getX(b) + UV.getX(c)) / 3, (UV.getY(a) + UV.getY(b) + UV.getY(c)) / 3)); }
+      Ls.sort((x, y) => x - y); refL = Ls.length > 10 ? Ls[Ls.length >> 1] : 0; }
+    for (const f of list) { const F = h.fingers[f]; if (!F) continue; const ids = new Set([h.roles[f + '0'], h.roles[f + '1'], h.roles[f + '2']]);
+      // (two frames: the scan's own finger line, where its skin, thickness and texture are measured (Fm), and the line the
+      // new finger is made along (F): the same unless handrig.js laid the hand's lines out again (F.scan, over.regular))
+      const frameOf = (G) => { const d = G.d; let up = fr.palm.slice(); { const k = up[0] * d[0] + up[1] * d[1] + up[2] * d[2]; up = [up[0] - k * d[0], up[1] - k * d[1], up[2] - k * d[2]]; const l = Math.hypot(...up); up = up.map(x => x / l); }
+        return { d, up, ac: [d[1] * up[2] - d[2] * up[1], d[2] * up[0] - d[0] * up[2], d[0] * up[1] - d[1] * up[0]], mcp: G.mcp, L: G.L }; };
+      const Fm = F.scan || F, M0 = frameOf(Fm), B0 = frameOf(F), regular = !!F.scan;
+      let { d, up, ac } = M0; const L = Fm.L;
       // (its skin: the points mostly this finger's, in its own frame (along it, across it, out of the palm))
       const own = []; for (let i = 0; i < n; i++) { if (mask && !mask[i]) continue; let s = 0; for (let c = 0; c < 4; c++) if (ids.has(SI.getComponent(i, c))) s += SW.getComponent(i, c); if (s < 0.5) continue;
-        const v = [P.getX(i) - F.mcp[0], P.getY(i) - F.mcp[1], P.getZ(i) - F.mcp[2]]; own.push([i, (v[0] * d[0] + v[1] * d[1] + v[2] * d[2]) / L, v[0] * ac[0] + v[1] * ac[1] + v[2] * ac[2], v[0] * up[0] + v[1] * up[1] + v[2] * up[2]]); }
+        const v = [P.getX(i) - Fm.mcp[0], P.getY(i) - Fm.mcp[1], P.getZ(i) - Fm.mcp[2]]; own.push([i, (v[0] * d[0] + v[1] * d[1] + v[2] * d[2]) / L, v[0] * ac[0] + v[1] * ac[1] + v[2] * ac[2], v[0] * up[0] + v[1] * up[1] + v[2] * up[2]]); }
       if (own.length < 8) continue;
       // (its middle: a straight line fitted through its skin's middle along it, from the web to near the tip)
       const mid = own.filter(o => o[1] > 0.25 && o[1] < 0.9); let sx = 0, sy = 0, ss = 0, sss = 0, sxs = 0, sys = 0; for (const o of mid) { sx += o[2]; sy += o[3]; ss += o[1]; sss += o[1] * o[1]; sxs += o[2] * o[1]; sys += o[3] * o[1]; }
       const m = mid.length || 1, den = m * sss - ss * ss, bx = den > 1e-9 ? (m * sxs - ss * sx) / den : 0, by = den > 1e-9 ? (m * sys - ss * sy) / den : 0, ax0 = (sx - bx * ss) / m, ay0 = (sy - by * ss) / m;
       const cx = (s) => ax0 + bx * s, cy = (s) => ay0 + by * s;
       const rr = mid.map(o => Math.hypot(o[2] - cx(o[1]), o[3] - cy(o[1]))).sort((a, b) => a - b), R0 = Math.max(0.036 * HL, Math.min(0.052 * HL, (rr[rr.length >> 1] || 0.045 * HL) * 1.1)) * (f === 'little' ? 0.88 : 1);
-      const world = (s, x, y) => [F.mcp[0] + d[0] * s * L + ac[0] * x + up[0] * y, F.mcp[1] + d[1] * s * L + ac[1] * x + up[1] * y, F.mcp[2] + d[2] * s * L + ac[2] * x + up[2] * y];
+      const frW = (Q) => (s, x, y) => [Q.mcp[0] + Q.d[0] * s * Q.L + Q.ac[0] * x + Q.up[0] * y, Q.mcp[1] + Q.d[1] * s * Q.L + Q.ac[1] * x + Q.up[1] * y, Q.mcp[2] + Q.d[2] * s * Q.L + Q.ac[2] * x + Q.up[2] * y];
+      const worldM = frW(M0), world = frW(B0), cxB = regular ? () => 0 : cx, cyB = regular ? () => 0 : cy, upM = up;
+      ({ d, up, ac } = B0);
       const rad = (s) => R0 * (1.04 - 0.14 * Math.max(0, s));
       // (the rings: from just inside the knuckle to where the tip's rounding starts, then the rounded tip)
-      const sEnd = 1 - rad(1) / L, rings = [];
+      const sEnd = 1 - rad(1) / F.L, rings = [];
       // (and rounded at its base too, out of sight in the knuckle straight, and no open end to it as it curls)
-      const s0 = 0; for (let j = 5; j >= 1; j--) { const a = j / 6 * Math.PI / 2, r0 = rad(s0); rings.push([s0 - Math.sin(a) * r0 / L, Math.cos(a) * r0, -Math.sin(a)]); }
+      const s0 = 0; for (let j = 5; j >= 1; j--) { const a = j / 6 * Math.PI / 2, r0 = rad(s0); rings.push([s0 - Math.sin(a) * r0 / F.L, Math.cos(a) * r0, -Math.sin(a)]); }
       for (let j = 0; j <= 22; j++) { const s = s0 + (sEnd - s0) * j / 22; rings.push([s, rad(s), 0]); }
-      for (let j = 1; j <= 5; j++) { const a = j / 6 * Math.PI / 2, rt = rad(sEnd); rings.push([sEnd + Math.sin(a) * rt / L, Math.cos(a) * rt, Math.sin(a)]); }
+      for (let j = 1; j <= 5; j++) { const a = j / 6 * Math.PI / 2, rt = rad(sEnd); rings.push([sEnd + Math.sin(a) * rt / F.L, Math.cos(a) * rt, Math.sin(a)]); }
       const pts = [], nor = [], meta = [];
       for (const [s, r, k] of rings) { const row = [], nrow = [], mrow = [], c = Math.sqrt(Math.max(0, 1 - k * k));
         for (let a = 0; a < A; a++) { const t = a / A * Math.PI * 2, x = Math.cos(t) * r * 1.08, y = Math.sin(t) * r * 0.92;
-          row.push(world(s, cx(s) + x, cy(s) + y)); mrow.push([s, Math.cos(t) * r / (rad(Math.max(s, s0)) || 1)]);
+          row.push(world(s, cxB(s) + x, cyB(s) + y)); mrow.push([s, Math.cos(t) * r / (rad(Math.max(s, s0)) || 1)]);
           const nn = [ac[0] * Math.cos(t) * c + up[0] * Math.sin(t) * c + d[0] * k, ac[1] * Math.cos(t) * c + up[1] * Math.sin(t) * c + d[1] * k, ac[2] * Math.cos(t) * c + up[2] * Math.sin(t) * c + d[2] * k];
           const l = Math.hypot(...nn); nrow.push(nn.map(q => q / l)); } pts.push(row); nor.push(nrow); meta.push(mrow); }
-      const tipP = world(sEnd + rad(sEnd) / L, cx(sEnd), cy(sEnd)), baseP = world(s0 - rad(s0) / L, cx(s0), cy(s0)), dn = d.map(x => -x);
+      const tipP = world(sEnd + rad(sEnd) / F.L, cxB(sEnd), cyB(sEnd)), baseP = world(s0 - rad(s0) / F.L, cxB(s0), cyB(s0)), dn = d.map(x => -x);
       // (each new point's texture from the nearest of the scan's own skin of this finger that faces its way)
       // (each new point's texture: from the finger's own biggest patch of texture (one piece, so no seam runs through the
       // new skin), at the nearest point of its nearest triangle that faces the same way)
@@ -321,8 +344,11 @@ export function rebuildFingers(geo, digits, mask, which) {
       // (from the back of it only, its biggest patch: the scan's sides of joined fingers are the shadow between them,
       // painted in, and two patches meet in a jagged seam. The new finger's texture is its back's, unrolled round it)
       let tris = ftri.map(t => { const a = V(idx[t]), b = V(idx[t + 1]), c = V(idx[t + 2]), q = cr(a, b, c), l = Math.hypot(...q) || 1; return { t, a, b, c, nn: q.map(x => x / l), isl: root(idx[t]), ar: l }; });
-      { const back = tris.filter(T0 => dot3(T0.nn, up) < -0.4), area = new Map(); for (const T0 of back) area.set(T0.isl, (area.get(T0.isl) || 0) + T0.ar);
-        let big = null, ba = -1; for (const [k, a] of area) if (a > ba) { ba = a; big = k; } if (big !== null) tris = back.filter(T0 => T0.isl === big); }
+      { const lt = (T0) => { if (!refL) return true; const ia = idx[T0.t], ib = idx[T0.t + 1], ic = idx[T0.t + 2], l0 = lumAt((UV.getX(ia) + UV.getX(ib) + UV.getX(ic)) / 3, (UV.getY(ia) + UV.getY(ib) + UV.getY(ic)) / 3), x = l0 / refL; return x >= 0.85 && x <= 1.2; };
+        let back = tris.filter(T0 => dot3(T0.nn, upM) < -0.4 && lt(T0));
+        // (a finger whose back is all shadow in the scan (Noah's and Lewis's little fingers): the finger before it's, his own skin)
+        if (back.length < 6 && goodTris) { tris = goodTris; back = null; } else if (back.length < 6) back = tris.filter(T0 => dot3(T0.nn, upM) < -0.4); const area = new Map(); if (back) { for (const T0 of back) area.set(T0.isl, (area.get(T0.isl) || 0) + T0.ar);
+        let big = null, ba = -1; for (const [k, a] of area) if (a > ba) { ba = a; big = k; } if (big !== null) tris = back.filter(T0 => T0.isl === big); goodTris = tris; } }
       const uvAt = (p, nn, isl) => { let best = null, bd = Infinity, bw = null;
         for (const T0 of tris) { if (isl !== undefined && T0.isl !== isl) continue; if (nn && T0.nn[0] * nn[0] + T0.nn[1] * nn[1] + T0.nn[2] * nn[2] < 0.1) continue;
           // (the nearest point of it: the point's barycentric coordinates in its plane, clamped)
@@ -335,7 +361,7 @@ export function rebuildFingers(geo, digits, mask, which) {
       // (a point of the new finger, by how far along it is and how far round: the point on its back as far along and as far
       // across, and the texture there)
       const memo = new Map(), uvOf = (m) => { const key = m[0].toFixed(4) + ',' + m[1].toFixed(3); let r = memo.get(key); if (r) return r;
-        const sc = Math.min(Math.max(m[0], 0.08), 0.97); r = uvAt(world(sc, cx(sc) + m[1] * rad(sc) * 1.08, cy(sc) - rad(sc) * 0.92), null) || { src: own[0][0], uv: null }; memo.set(key, r); return r; };
+        const sc = Math.min(Math.max(m[0], 0.08), 0.97); r = uvAt(worldM(sc, cx(sc) + m[1] * rad(sc) * 1.08, cy(sc) - rad(sc) * 0.92), null) || { src: own[0][0], uv: null }; memo.set(key, r); return r; };
       const tri = (pa, pb, pc) => { for (const pn of [pa, pb, pc]) { const r = uvOf(pn[2]); tube.push([pn, r.src, h.roles[f + '0'], r.uv]); } };
       // (winding: outward, as the scan's)
       const flip = (() => { const nn = cr(pts[8][0], pts[8][1], pts[9][0]); return nn[0] * nor[8][0][0] + nn[1] * nor[8][0][1] + nn[2] * nor[8][0][2] < 0; })();
@@ -344,26 +370,58 @@ export function rebuildFingers(geo, digits, mask, which) {
       for (let j = 0; j + 1 < pts.length; j++) for (let a = 0; a < A; a++) { const a2 = (a + 1) % A, p00 = Q(j, a), p01 = Q(j, a2), p10 = Q(j + 1, a), p11 = Q(j + 1, a2);
         T(p00, p01, p10); T(p01, p11, p10); }
       { const j = pts.length - 1; for (let a = 0; a < A; a++) { const a2 = (a + 1) % A; T(Q(j, a), Q(j, a2), [tipP, d, [1, 0]]); T(Q(0, a2), Q(0, a), [baseP, dn, [0, 0]]); } }
-      // (and the scan's own skin of it past the web drawn in inside the new finger, all of it on the finger)
-      for (const o of own) { const [i, s] = o; if (s < sCut) continue; const k = sm((s - sCut) / 0.12), sc = Math.min(Math.max(s, 0.02), sEnd), r = rad(sc) * 0.7;
-        let x = o[2] - cx(sc), y = o[3] - cy(sc); const l = Math.hypot(x, y); if (l > r) { x *= r / l; y *= r / l; }
-        const q = world(sc, cx(sc) + x, cy(sc) + y), p0 = [P.getX(i), P.getY(i), P.getZ(i)];
-        P.setXYZ(i, p0[0] + (q[0] - p0[0]) * k, p0[1] + (q[1] - p0[1]) * k, p0[2] + (q[2] - p0[2]) * k);
-        if (k > 0.5) { SI.setXYZW(i, h.roles[f + '0'], 0, 0, 0); SW.setXYZW(i, 1, 0, 0, 0); } }
-    } }
+      // (and the scan's own skin of it: round the knuckle and the web, laid onto the new finger's surface, so the hand runs
+      // on into it with no step or flap (2.31.395: the scan's finger bases hung down between the new fingers as torn flaps,
+      // Noah's with the scan's dark crevice on them); past that, drawn in inside it, all of it on the finger. Its bones: the
+      // palm's at the knuckle, the finger's from just past it, blended)
+      const b0 = h.roles[f + '0'], ex = 1.08, ey = 0.92;
+      fins.push({ F, own: new Map(own.map(o => [o[0], o])), sEnd, rad, b0, frame: B0, near: (p0) => { const v = sub3(p0, F.mcp), sB = dot3(v, d) / F.L, sc = Math.min(Math.max(sB, 0), sEnd), xB = dot3(v, ac), yB = dot3(v, up); return { sB, e: Math.hypot(xB / ex, yB / ey) / rad(sc) }; },
+        pull: (i, o) => { const p0 = [P.getX(i), P.getY(i), P.getZ(i)], v = [p0[0] - F.mcp[0], p0[1] - F.mcp[1], p0[2] - F.mcp[2]];
+        if (!o) { const u = sub3(p0, Fm.mcp); o = [i, dot3(u, M0.d) / Fm.L, dot3(u, M0.ac), dot3(u, M0.up)]; }
+        const sB = dot3(v, d) / F.L; if (sB < -0.07) return;      // (by where it is along the new finger: never a point of the palm dragged out to it)
+        const w1 = sm((sB + 0.07) / 0.1); if (!(w1 > 0)) return;
+        const sc = Math.min(Math.max(sB, 0), sEnd), xB = dot3(v, ac), yB = dot3(v, up), r = rad(sc), e = Math.hypot(xB / ex, yB / ey);
+        const dark = refL && lumAt(UV.getX(i), UV.getY(i)) < 0.8 * refL, rk = dark ? 0.8 : 0.97;      // (the scan's shadow in the web: under the new finger's skin, not on it)
+        const ux = e > 1e-6 ? xB / ex / e : 0, uy = e > 1e-6 ? yB / ey / e : -1, surf = world(sB, ux * r * ex * rk, uy * r * ey * rk);
+        const sc2 = Math.min(Math.max(o[1], 0.02), sEnd), ri = rad(sc2) * 0.7; let x = o[2] - cx(sc2), y = o[3] - cy(sc2); const l = Math.hypot(x, y); if (l > ri) { x *= ri / l; y *= ri / l; }
+        const inner = world(sc2, cxB(sc2) + x, cyB(sc2) + y), k2 = sm((sB - 0.16) / 0.1), q = [0, 1, 2].map(c => surf[c] + (inner[c] - surf[c]) * k2);
+        P.setXYZ(i, p0[0] + (q[0] - p0[0]) * w1, p0[1] + (q[1] - p0[1]) * w1, p0[2] + (q[2] - p0[2]) * w1);
+        const t = Math.min(w1, sm((sB + 0.01) / 0.07)); if (t > 0.98) { SI.setXYZW(i, b0, 0, 0, 0); SW.setXYZW(i, 1, 0, 0, 0); return; }
+        if (t > 0.01) { const m = new Map(); for (let c = 0; c < 4; c++) { const bb = SI.getComponent(i, c), ww = SW.getComponent(i, c) * (1 - t); if (ww > 0) m.set(bb, (m.get(bb) || 0) + ww); } m.set(b0, (m.get(b0) || 0) + t);
+          const L4 = [...m.entries()].sort((a2, b2) => b2[1] - a2[1]).slice(0, 4), tot = L4.reduce((z, e2) => z + e2[1], 0);
+          SI.setXYZW(i, ...[0, 1, 2, 3].map(c => (L4[c] ? L4[c][0] : 0))); SW.setXYZW(i, ...[0, 1, 2, 3].map(c => (L4[c] ? L4[c][1] / tot : 0))); } } });
+    }
+    // (every point of this hand's skin past its knuckles: its own finger's if it's mostly one's, else the web between two,
+    // laid onto the nearest new finger (2.31.395: Noah's scan's web ran half way up his fused fingers, left hanging between
+    // the new ones as flaps with the scan's dark crevice on them). Not the thumb's skin)
+    if (fins.length) { const thumbB = new Set([h.roles.thumb0, h.roles.thumb1, h.roles.thumb2]), W = fr.wrist;
+      // (each point goes with the finger whose skin it is joined to: its own, else the nearest one's along the skin (a
+      // point given to the nearest finger in space instead made sheets: one triangle's corners on two fingers))
+      const lab = new Int8Array(n).fill(-1), inH = new Uint8Array(n), nb = new Map(), qu = [];
+      for (let i = 0; i < n; i++) { if (Math.hypot(P.getX(i) - W[0], P.getY(i) - W[1], P.getZ(i) - W[2]) > 1.3 * HL) continue; inH[i] = 1;      // (the mask too: some of the scan's finger skin hangs off it)
+        fins.forEach((Fi, k) => { if (Fi.own.has(i) && lab[i] < 0) { lab[i] = k; qu.push(i); } }); }
+      for (let t = 0; t < idx.length; t += 3) for (let c = 0; c < 3; c++) { const x = idx[t + c], y = idx[t + (c + 1) % 3]; if (!inH[x] || !inH[y]) continue;
+        if (!nb.has(x)) nb.set(x, []); if (!nb.has(y)) nb.set(y, []); nb.get(x).push(y); nb.get(y).push(x); }
+      // (spread only out past the knuckle: never into the palm (Oliver's, joined to his curled fingers in the scan, went with
+      // them, and his hand had no palm left to hold anything with))
+      for (let q = 0; q < qu.length; q++) { const x = qu[q]; for (const y of nb.get(x) || []) if (lab[y] < 0) { let tw = 0; for (let c = 0; c < 4; c++) if (thumbB.has(SI.getComponent(y, c))) tw += SW.getComponent(y, c);
+        if (tw > 0.3) continue; const q2 = fins[lab[x]].near([P.getX(y), P.getY(y), P.getZ(y)]); if (q2.sB < 0.02) continue; lab[y] = lab[x]; qu.push(y); } }
+      for (let i = 0; i < n; i++) if (lab[i] >= 0) { const fo = fins[lab[i]]; fo.pull(i, fo.own.get(i)); pulled++; } }
+  }
   if (!tube.length) return { geo, mask };
+  const made0 = tube.length;
   const M = tube.length, total = n + M, g = new THREE.BufferGeometry();
   for (const name of Object.keys(geo.attributes)) { const at = geo.attributes[name], k = at.itemSize, arr = new at.array.constructor(total * k); arr.set(at.array.subarray(0, n * k));
     for (let t = 0; t < M; t++) { const [pn, src, bone] = tube[t], o = (n + t) * k;
       if (name === 'position') arr.set(pn[0], o); else if (name === 'normal') arr.set(pn[1], o);
-      else if (name === 'skinIndex') { arr[o] = bone; arr[o + 1] = arr[o + 2] = arr[o + 3] = 0; } else if (name === 'skinWeight') { arr[o] = 1; arr[o + 1] = arr[o + 2] = arr[o + 3] = 0; }
+      else if (name === 'skinIndex' && bone >= 0) { arr[o] = bone; arr[o + 1] = arr[o + 2] = arr[o + 3] = 0; } else if (name === 'skinWeight' && bone >= 0) { arr[o] = 1; arr[o + 1] = arr[o + 2] = arr[o + 3] = 0; }
       else if (name === 'uv' && tube[t][3]) arr.set(tube[t][3], o);
       else for (let c = 0; c < k; c++) arr[o + c] = at.array[src * k + c]; }
     g.setAttribute(name, new THREE.BufferAttribute(arr, k, at.normalized)); }
   for (let t = 0; t < M; t++) idx.push(n + t);
   g.setIndex(new THREE.BufferAttribute(total > 65535 ? new Uint32Array(idx) : new Uint16Array(idx), 1)); g.userData = geo.userData;
   const mask2 = new Uint8Array(total); if (mask) mask2.set(mask.subarray(0, n)); else mask2.fill(1, 0, n); mask2.fill(1, n);
-  return { geo: g, mask: mask2, made: M / 3 };
+  return { geo: g, mask: mask2, made: made0 / 3, pulled };
 }
 
 // THE HAND js/grips.js FITS A HOLD TO (rig.js bindDigits h.model: points with the parts they move with), made again from
@@ -411,13 +469,13 @@ export function handMesh(rag, rig, geo, o = {}) {
   const iso = o.iso === false ? null : isoSplit(geo, rag.digits), g0 = iso ? iso.geo : geo;
   const sep = o.sep === false ? null : separateFingers(g0, rag.digits, { ...o, hOf: iso && iso.hOf });
   const mask = sep ? sep.mask : iso ? Uint8Array.from(iso.hOf, x => (x >= 0 ? 1 : 0)) : null;
-  const rb = rebuildFingers(sep ? sep.geo : g0, rag.digits, mask, o.rebuild);
+  const rb = rebuildFingers(sep ? sep.geo : g0, rag.digits, mask, o.rebuild, o.map);
   // (the heel of the hand left as the scan has it: only what bends is made finer, and the skin round the wrist, which the
   // wrist's own turn stretches, keeps its long triangles (split, one small one was pulled 2.8 times its length as he walked))
   const fm = rb.mask ? rb.mask.slice() : null; if (fm) { const P = rb.geo.attributes.position;
     for (const D of Object.values(rag.digits)) { const F = D.h.frame, W = F.wrist, a = F.along; for (const v of D.h.skin) if (((P.getX(v) - W[0]) * a[0] + (P.getY(v) - W[1]) * a[1] + (P.getZ(v) - W[2]) * a[2]) < 0.3 * F.HL) fm[v] = 0; } }
   const g = weldNew(refineBound(rb.geo, rag.digits, { ...o, mask: fm }), geo.attributes.position.count);
-  g.userData = { ...geo.userData, handN0: geo.attributes.position.count }; const stats = { iso: iso && iso.split, ...(sep && sep.stats), rebuilt: rb.made || 0, tris: [geo.index.count / 3, g.index.count / 3], ms: Math.round(performance.now() - t0) };
+  g.userData = { ...geo.userData, handN0: geo.attributes.position.count }; const stats = { iso: iso && iso.split, ...(sep && sep.stats), rebuilt: rb.made || 0, pulled: rb.pulled || 0, tris: [geo.index.count / 3, g.index.count / 3], ms: Math.round(performance.now() - t0) };
   handModels(rag.digits, g, geo.attributes.position.count);
   if (B && o.url) { const bytes = packHands(geo0, g, print, { stats, who: rag.modelKey || '' }), back = unpackHands(THREE, geo0, readHands(bytes), print);      // (read back at once: the same skin, bit for bit)
     let same = !!back && back.index.count === g.index.count; if (same) for (const k in g.attributes) { const a = g.attributes[k].array, b = back.attributes[k] && back.attributes[k].array; if (!b || a.length !== b.length || a.some((x, i) => x !== b[i])) { same = false; break; } }

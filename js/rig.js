@@ -261,7 +261,7 @@ function bindDigits(rag, rig, geo, k) {
   if (ss('rs_digits') === '0' || !geo || !geo.index) return;
   const names = rig.bones.map(b => b.name), ND = k.ND;
   let A = HANDS.get(rig);
-  if (!A) { A = analyseHands({ pos: geo.attributes.position.array, idx: geo.index.array, si: geo.attributes.skinIndex.array, sw: geo.attributes.skinWeight.array, names, heads: rig.bones.map(b => b.head), joints: rig.joints }); HANDS.set(rig, A); }
+  if (!A) { A = analyseHands({ pos: geo.attributes.position.array, idx: geo.index.array, si: geo.attributes.skinIndex.array, sw: geo.attributes.skinWeight.array, names, heads: rig.bones.map(b => b.head), joints: rig.joints }, rag.remakeFingers ? { L: { regular: true }, R: { regular: true } } : {}); HANDS.set(rig, A); }      // (fingers made again: their lines laid out again where the scan's make no hand, handrig.js over.regular)
   const si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight;
   rag.digits = {}; rag.modelKey = rig.who || names.length + ':' + rig.joints.tip.join(',');
   for (const S of ['L', 'R']) {

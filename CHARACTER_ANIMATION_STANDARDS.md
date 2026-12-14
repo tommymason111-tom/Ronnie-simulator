@@ -37,3 +37,19 @@ facts (each hand's wrist, axes, size, girth, sleeves) are in `js/anatomy.js`; `d
     drive the same bone (walking never pulls a hand off a hold; a finger gesture never changes forearm thickness).
 14. **Future development compliance.** New characters, emotes and interactions follow these rules and pass
     `tests/anatomy.test.mjs`. Look at the result (front, side, back, hand close-up) before calling it done.
+
+## Hands (the owner's hand rework brief, 2026-12-13, §9: permanent)
+
+15. **Own hands, always.** Every character's hands are their own (size, proportions, finger lengths and thickness, skin,
+    look), in first and third person alike (the FP arms are the same model's hands). Never a generic hand. Geometry may
+    be repaired or rebuilt (2026-12-13), always from that person's own scan and measurements.
+16. **One skin.** Hand and finger skin tone matches the face and body; wrist and forearm run on seamlessly; wrists are never
+    thin or stretched.
+17. **One hand framework.** `js/handrig.js` (finger IDs, bone roles, joints, curl axes, mirrored hands), `js/handmesh.js`
+    (geometry, weights), `js/anatomy.js` (shapes, `poseHand`), `js/rig.js` (`digitPose`, `fistFit`): every animation poses
+    hands through it, so a shared gesture is the same gesture on every character. No animation may break a finger, bend
+    one the wrong way or sideways, or change a hand's proportions.
+18. **Made beforehand, checked.** After changing the hand code or a model, run `node tools/hands/build.mjs` (the game's
+    hands come from `assets/squad/*_rig.hands`; `tests/lint.test.mjs` fails on stale ones). A new character passes
+    `tests/anatomy.test.mjs` and `tests/grips.test.mjs` and gets a look in the same-format hand video (open, curl, fist,
+    palm and back) before it ships.
