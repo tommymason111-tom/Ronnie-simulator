@@ -88,7 +88,7 @@ const ARM_PARTS = ['upper arm L', 'upper arm R', 'forearm L', 'forearm R', 'hand
 const defOf = (ch) => ch === 'tommy' ? TOMMY_DEF : SQUAD[ch];
 const SIDE = { R: 'lArmR', L: 'lArmL' };
 const _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _m3 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion();
-const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _v4 = new THREE.Vector3(), _s = new THREE.Vector3();
+const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _v4 = new THREE.Vector3(), _s = new THREE.Vector3(), _tp = new THREE.Vector3();
 const I = new THREE.Quaternion(), _e = new THREE.Euler();
 // a rotation taking the frame (a0, b0) to (a1, b1) (each pair: two directions at right angles)
 const _fa = new THREE.Vector3(), _fb = new THREE.Vector3(), _fc = new THREE.Vector3(), _fd = new THREE.Vector3(), _fm = new THREE.Matrix4(), _fn = new THREE.Matrix4();
@@ -378,12 +378,15 @@ export class FPArms {
       // the bind pose, which swung the palm round a wide arc, 35cm off for a frame or two, 2.31.375)
       const hc = b.arm[S].hc; _v.copy(hc).applyMatrix4(Am).lerp(_v2.copy(hc).applyMatrix4(B), k); Am.decompose(_v3, _q, _s); B.decompose(_v3, _q2, _s); _q.slerp(_q2, k);
       return Am.compose(_v.sub(_v3.copy(hc).applyQuaternion(_q)), _q, _s.set(1, 1, 1)); }
-    // (a hand put somewhere: the palm's middle at pos, the fingers along `along` and the palm facing `palm`, camera space)
+    // (a hand put somewhere: the palm's middle at pos, the fingers along `along` and the palm facing `palm`, camera space.
+    // w.tip ('index', ...): that finger's tip at pos instead, as its own hand has it straight (a hand shape's 0 curl: a
+    // key pressed by the first finger of a pointing hand)
     if (w.pos) { const A = b.arm[S], D = b.rag.digits && b.rag.digits[A.side], al0 = A.H ? A.H.along : D ? D.along : A.ax.along, pa0 = A.H ? A.H.palm : D ? D.palm : A.ax.palm, cw = this.camera.matrixWorld;
       _v.copy(w.pos).applyMatrix4(cw).applyMatrix4(gInv); _v2.copy(w.along).transformDirection(cw).transformDirection(gInv); _v3.copy(w.palm).transformDirection(cw).transformDirection(gInv);
       // (w.grip: the fingers as that grip, fitted, has them on its thing (gw of the way), once it's fitted: never fitted here)
       if (w.grip && (w.gw ?? 1) > 0) { const f = FITS.get(this.ch + '|' + S + '|' + w.grip.key); if (f) w.fit = f; }
-      const R = frameTurn(al0, pa0, _v2, _v3, _q); _v4.copy(A.hc).applyQuaternion(R); return new THREE.Matrix4().compose(_v.sub(_v4), R, _s.set(1, 1, 1)); }
+      const R = frameTurn(al0, pa0, _v2, _v3, _q), fg = w.tip && D && D.h && D.h.fingers && D.h.fingers[w.tip];
+      _v4.copy(fg ? _tp.fromArray(fg.tip) : A.hc).applyQuaternion(R); return new THREE.Matrix4().compose(_v.sub(_v4), R, _s.set(1, 1, 1)); }
     if (!w.obj || !w.grip) return null;
     const fit = w.fit = fitFor(b, S, w.grip); if (!fit) return null;
     w.obj.updateWorldMatrix(true, false);

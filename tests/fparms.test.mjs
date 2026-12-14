@@ -129,11 +129,22 @@ export default async function () {
         for (let i = 0; i < 40; i++) { if (s.my.act) s.my.act.t0 = s.clock - 0.5; RS.sim(1 / 30); }
         const B = F.body, hp = B.rag.handPose.lArmR, an = A.anatomy(B.rag), pt = A.HAND_SHAPES.point, want = [pt.thumb, pt.index, pt.middle, pt.ring, pt.pinky];
         const out = { put: s.vmPut || 0, fc: hp.fc ? Array.from(hp.fc) : null, want, missR: B.arm.R.miss, missL: B.arm.L.miss, wa: B.arm.R.wa || 0, anat: !!an && B.arm.R.H === an.hands.R && B.arm.L.H === an.hands.L };
+        // (the first finger's tip as drawn: the arms' own skin nearest its bind tip, the furthest out along it; on the
+        // keys (items.js BOMB_PTS.keys) as it presses one, over 15 frames: a press or more)
+        const T = RS.THREE, KS = (await import('./js/weapons/items.js')).BOMB_PTS.keys, fi = B.rag.digits.lArmR.h.fingers.index, m = B.mesh, Pp = m.geometry.attributes.position, tb = new T.Vector3().fromArray(fi.tip), fd = new T.Vector3().fromArray(fi.d);
+        let vi = -1, vs = -1e9; { const v = new T.Vector3(); for (let i = 0; i < Pp.count; i++) { v.fromBufferAttribute(Pp, i); if (v.distanceTo(tb) < 0.012 && v.dot(fd) > vs) { vs = v.dot(fd); vi = i; } } }
+        out.press = null; out.deep = 9; if (KS && vi >= 0) for (let f = 0; f < 15; f++) { if (s.my.act) s.my.act.t0 = s.clock - 0.5; RS.sim(1 / 30); m.updateMatrixWorld(true); m.skeleton.update();
+          const U = s.vm.userData, tl = m.getVertexPosition(vi, new T.Vector3()).applyMatrix4(m.matrixWorld).applyMatrix4(U.bomb.matrixWorld.clone().invert()), off = tl.z - KS[0][2];
+          if (off < out.deep) { out.deep = off; out.press = Math.min(...KS.map(k => Math.hypot(tl.x - k[0], tl.y - k[1]))); } }
         delete s.endAct; delete s.actWhat; s.my.act = null; for (let i = 0; i < 20; i++) RS.sim(1 / 30); return out; });
       console.log(`  planting: right hand's curls ${r.fc && r.fc.map(v => v.toFixed(2))} (anatomy's point ${r.want}), misses R ${(r.missR * 1000).toFixed(0)} L ${(r.missL * 1000).toFixed(0)}mm, wrist ${(r.wa * 57.3).toFixed(0)} degrees`);
       C.ok(r.put > 0.9 && r.fc && r.fc.every((v, i) => Math.abs(v - r.want[i]) < 1e-3), `planting: the keypad finger isn't the character's own pointing hand (anatomy.js HAND_SHAPES.point): ${r.fc}`);
       C.ok(r.anat, 'first person: the hands not measured as js/anatomy.js measures them (fparms.js: anatomy(rag).hands)');
-      C.ok(r.missR < 0.002 && r.missL < HOLD_MM / 1000 && r.wa <= WRIST, `planting: a hand off the bomb (R ${(r.missR * 1000).toFixed(0)}mm, L ${(r.missL * 1000).toFixed(0)}mm) or the wrist bent ${(r.wa * 57.3).toFixed(0)} degrees`); }
+      C.ok(r.missR < 0.002 && r.missL < HOLD_MM / 1000 && r.wa <= WRIST, `planting: a hand off the bomb (R ${(r.missR * 1000).toFixed(0)}mm, L ${(r.missL * 1000).toFixed(0)}mm) or the wrist bent ${(r.wa * 57.3).toFixed(0)} degrees`);
+      // (the fingertip on a key, pressing it: till 2.31.396 the palm went where the stand-in hand had been and the finger
+      // pointed up under the panel, at the chilli, 3-4cm from the nearest key)
+      console.log(`  planting: the first finger's tip ${r.press == null ? 'not found' : (r.press * 1000).toFixed(1) + 'mm from a key\'s middle'} at its deepest, ${(r.deep * 1000).toFixed(1)}mm off its face`);
+      C.ok(r.press != null && r.press <= 0.004 && r.deep <= 0.002 && r.deep >= -0.004, `planting: the finger's not on a key (its tip ${r.press == null ? '?' : (r.press * 1000).toFixed(0)}mm from the nearest key's middle, ${(r.deep * 1000).toFixed(0)}mm off the keypad at its deepest: sndguns.js fpHands, fparms.js hold's tip)`); }
     C.ok(!p.errors.length, 'page errors: ' + [...new Set(p.errors)].slice(0, 3).join(' | '));
     await p.close();
     // ---- someone else (Chloe), on a wide screen

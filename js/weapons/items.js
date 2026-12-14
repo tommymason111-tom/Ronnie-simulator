@@ -21,6 +21,7 @@ export const BOMB_PTS = {
   leds: [[-0.054, 0.1562, 0.121], [0.054, 0.1562, 0.121]],      // the two lights, on top of the box
   spark: [0.047, 0.309, 0.004],      // the fuse's burning end
   key: [0.033, 0.084, FZ + 0.003],      // the keypad's middle
+  keys: Array.from({ length: 8 }, (_, i) => [0.0105 + (i & 3) * 0.015, 0.0899 - (i >> 2) * 0.0118, FZ + 0.0038]),      // each key's face (as bomb() lays them: two rows of four, the last one red)
 };
 const fusePath = [[0, 0.253, 0], [0.001, 0.266, 0.002], [0.007, 0.279, 0.004], [0.019, 0.287, 0.004], [0.032, 0.288, 0.001], [0.041, 0.293, -0.002], [0.045, 0.302, 0.001], [0.046, 0.306, 0.003]];
 

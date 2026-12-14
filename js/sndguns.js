@@ -36,6 +36,7 @@ const SLEEVE = { R: 0xff5a3d, B: 0x3da5ff };
 // Each grip is fitted in its grip node's own frame (js/weapons: grip_R up the grip, raked like it; grip_L on the front,
 // a vertical grip held like the pistol grip, a handguard or pump from underneath), so a remodelled gun brings its own.
 const FPG = {};
+const FP_TYPE = [1, 6, 3, 0, 5, 2, 7], FP_LEAN = [0.6, 0.5];      // (planting: the keys typed, the last the red one; the finger's lean along the arm, the palm's to the left: fpHands)
 const FP_ST_LONG = { blade: 0.65, lean: 0.12, shrug: { R: [0.04, 0.1, 0.05] } }, FP_ST_PIS = { blade: 0.1, lean: 0.06 };      // (first person's stances: fpStance)
 const GRIP_R = defineGrip('fp_sd_R', 'trigger', { abs: [0, 0, 0], m1: ['+y', 'w'], m2: ['+x', '-n'], spread: [0, 0, 1, 2] });
 function fpGrips(id) {
@@ -575,8 +576,15 @@ export const GUNSYS = {
     const cp = (x, y, z) => new THREE.Vector3(x, y, z).applyMatrix4(gm), cd = (x, y, z) => new THREE.Vector3(x, y, z).applyQuaternion(gr).normalize();
     if (A.visible && this.vmPut > 0.5) {      // (planting: a finger on the keypad, the other hand holding the bomb's side)
       A.updateMatrix(); const am = new THREE.Matrix4().multiplyMatrices(vm.matrix, A.matrix), aq = new THREE.Quaternion().setFromRotationMatrix(am);
-      const k = U.aH.position.clone().applyMatrix4(am), b = U.bomb.position.clone().add(new THREE.Vector3(-0.13, 0.02, 0.02)).applyMatrix4(am);
-      fpArms.hold('R', { pos: k.add(new THREE.Vector3(0, 0.02, 0.05).applyQuaternion(aq)), along: new THREE.Vector3(0, -0.35, -1).applyQuaternion(aq).normalize(), palm: new THREE.Vector3(0, -1, 0.2).applyQuaternion(aq).normalize(), shape: 'point', on: true });
+      const b = U.bomb.position.clone().add(new THREE.Vector3(-0.13, 0.02, 0.02)).applyMatrix4(am);
+      // (the first finger's tip on the keys (items.js BOMB_PTS.keys), one after another, three a second: in to touch
+      // each, a centimetre off it on the way to the next; pointing into the keypad, leant the way the arm comes from.
+      // Till 2.31.396 the palm went where the stand-in hand had been, and the finger pointed up under the panel)
+      U.bomb.updateMatrix(); const bm = am.clone().multiply(U.bomb.matrix), bq = new THREE.Quaternion().setFromRotationMatrix(bm), KS = BOMB_PTS.keys, n = FP_TYPE.length;
+      const kt = this.clock * 3, i = Math.floor(kt), ph = kt - i, kA = KS[FP_TYPE[(i + n - 1) % n]], kB = KS[FP_TYPE[i % n]], e = smooth(clamp(ph * 2, 0, 1)), lift = 0.01 * (1 - Math.sin(Math.PI * ph) ** 2);
+      const tip = new THREE.Vector3(kA[0] + (kB[0] - kA[0]) * e, kA[1] + (kB[1] - kA[1]) * e, kA[2] + lift).applyMatrix4(bm), sR = fpArms.shoulder('R');
+      const along = new THREE.Vector3(0, 0, -1).applyQuaternion(bq); if (sR) along.addScaledVector(_v.copy(tip).sub(sR).normalize(), FP_LEAN[0]).normalize();
+      fpArms.hold('R', { pos: tip, tip: 'index', along, palm: new THREE.Vector3(-FP_LEAN[1], -1, 0).normalize(), shape: 'point', on: true });
       fpArms.hold('L', { pos: b, along: new THREE.Vector3(0.2, 0, -1).applyQuaternion(aq).normalize(), palm: new THREE.Vector3(1, 0, 0).applyQuaternion(aq).normalize(), curl: 0.45, on: true });
       return;
     }
