@@ -152,7 +152,7 @@ export function openBoards(first = 'eatoff') {
   list.addEventListener('click', (e) => { const r = e.target.closest('button.row[data-id]'); if (r) page(r.dataset.id); });
   head.addEventListener('click', (e) => { if (e.target.closest('.sp-back')) board(sb); });
   you.addEventListener('click', (e) => { if (e.target.closest('.mine')) page(''); });
-  const bye = () => { if (el.classList.contains('bye')) return; el.classList.add('bye'); setTimeout(() => el.remove(), 170); };      // (it fades out first)
+  const bye = () => { if (el.classList.contains('bye')) return; el.classList.add('bye'); try { window.__menuModal && window.__menuModal(); } catch (e) {} setTimeout(() => el.remove(), 170); };      // (it fades out first; the title shows again under it at once: menu.js __menuModal)
   el.querySelector('.close').addEventListener('click', bye); el.addEventListener('click', (e) => { if (e.target === el) bye(); });
   el.__open = { show, board, page };
   if (first === 'stats' || (typeof first === 'string' && ST_GROUPS.some(G => G[2].some(y => y[0] === first)))) board(first === 'stats' ? 'wins' : first);
