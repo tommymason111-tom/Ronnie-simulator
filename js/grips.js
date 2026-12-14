@@ -120,7 +120,7 @@ export const GRIPS = {
   pretzel: H('pinch', { pf: P1, lat: true, pre: [50, 65, 30], pt: [1, 0.5, 0.5], depth: 0.012, up: '+y', bite: [0, 0.5, 0.5], dig: ['lateral', 'pinch', 'loose', 'loose', 'loose'] }),
   crisps: H('pinch', { pf: P4, pre: [22, 28, 10], face: '-z', into: '+y', pt: [0.5, 0.25, 0.5], depth: 0, up: '+y', bite: [0.5, 1, 0.5], spread: [-2, 0, 3, 6] }),      // (the bag in the hand: thumb on the front, fingers behind)
   dart: H('pinch', { pf: P2, pre: [40, 45, 18], face: '+y', into: '+z', pt: [0.5, 0.5, 0.45], depth: 0, dig: ['pinch', 'pinch', 'pinch', 'loose', 'loose'] }),      // (tripod, a pen's grip)
-  sausageroll: H('pinch', { pf: P3, pre: [30, 30, 12], pt: [1, 0.5, 0.5], depth: 0.03, up: '+y', bite: [0, 0.5, 0.5] }),
+  sausageroll: H('cradle', { pt: [0.5, 0.35, 0.5], up: '+y', bite: [1, 0.6, 0.5] }),      // (along the fingers like a hot dog, the thumb on its near side: pinched by its end the forearm was rolled 91 degrees in first person)
   pasty: H('pinch', { pf: P2, pre: [40, 45, 18], face: '-z', into: '-y', pt: [0.5, 0.94, 0.5], depth: 0, up: '+y', bite: [1, 0.5, 0.5] }),      // (by its crimp, the old miner's handle)
   // ---- CRADLED along the fingers: the fingers up round its far side, the thumb on the near side
   hotdog: H('cradle', { pt: [0.5, 0.35, 0.5], up: '+y', bite: [1, 0.6, 0.5] }),
