@@ -326,6 +326,14 @@ function bindDigits(rag, rig, geo, k) {
   }
   if (!Object.keys(rag.digits).length) rag.digits = null;
 }
+// the shortest distance between two line segments a0-a1, b0-b1 (THREE.Vector3s)
+const _sd = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+function segDist(a0, a1, b0, b1) {
+  const u = _sd[0].subVectors(a1, a0), v = _sd[1].subVectors(b1, b0), w = _sd[2].subVectors(a0, b0), a = u.dot(u), b = u.dot(v), c = v.dot(v), d = u.dot(w), e = v.dot(w), D = a * c - b * b;
+  let s = D > 1e-12 ? Math.max(0, Math.min(1, (b * e - c * d) / D)) : 0, t = c > 1e-12 ? (b * s + e) / c : 0;
+  if (t < 0) { t = 0; s = a > 1e-12 ? Math.max(0, Math.min(1, -d / a)) : 0; } else if (t > 1) { t = 1; s = a > 1e-12 ? Math.max(0, Math.min(1, (b - d) / a)) : 0; }
+  return _sd[3].copy(a0).addScaledVector(u, s).distanceTo(_sd[4].copy(b0).addScaledVector(v, t));
+}
 // A fist fitted to one hand (bind space; see above): per finger [knuckle, middle, end joint] degrees, or null (no palm found)
 function fistFit(h, geo, tune) {
   const M = h.model, nA = geo.attributes.normal, fr = h.frame, HL = fr.HL; if (!M || !nA) return null;
@@ -333,53 +341,82 @@ function fistFit(h, geo, tune) {
   const dom = (q) => { let bp = 0, bw = -1; for (let c = 0; c < 4; c++) if (M.pw[q * 4 + c] > bw) { bw = M.pw[q * 4 + c]; bp = M.pi[q * 4 + c]; } return bp; };
   const palm = [], pn = []; for (let q = 0; q < M.n; q++) { if (dom(q) !== 0) continue; N.fromBufferAttribute(nA, h.skin[q]); if (N.dot(n) > 0.3) { palm.push(new THREE.Vector3(M.P[q * 3], M.P[q * 3 + 1], M.P[q * 3 + 2])); pn.push(N.clone()); } }
   if (palm.length < 20) return null;
-  const st = Math.max(1, Math.floor(palm.length / 800)), pal = palm.filter((x, i) => i % st === 0), pnl = pn.filter((x, i) => i % st === 0);
+  // (the palm as a surface: its own triangles (the hand's skin all round, facing the palm's way), not only its points: the
+  // scans' palms are big coarse triangles with few points between the knuckles and the heel, so a fingertip on the palm
+  // was 'nowhere near it' and every fit fell back to the plain shape (2026-12-14))
+  const qOf = new Map(); for (let q = 0; q < M.n; q++) qOf.set(h.skin[q], q);
+  const ia = geo.index ? geo.index.array : null, nT = ia ? ia.length / 3 : geo.attributes.position.count / 3, ptri = [], NA = new THREE.Vector3();
+  for (let t = 0; t < nT; t++) { const vs = ia ? [ia[t * 3], ia[t * 3 + 1], ia[t * 3 + 2]] : [t * 3, t * 3 + 1, t * 3 + 2], qs = vs.map(v => qOf.get(v));
+    if (qs.some(q => q == null || dom(q) !== 0)) continue; NA.set(0, 0, 0); for (const v of vs) NA.add(N.fromBufferAttribute(nA, v)); if (NA.normalize().dot(n) < 0.2) continue;
+    const [A, B, C] = qs.map(q => new THREE.Vector3(M.P[q * 3], M.P[q * 3 + 1], M.P[q * 3 + 2])); ptri.push({ T: new THREE.Triangle(A, B, C), n: NA.clone(), c: A.clone().add(B).add(C).divideScalar(3) }); }
+  const _cp = new THREE.Vector3();
   let ix = null; const geo4 = [], out = [null], alg0 = v3(fr.along), rest = (d) => Math.atan2(d.dot(n), d.dot(alg0)) * 180 / Math.PI;
   ['index', 'middle', 'ring', 'little'].forEach((fn, k) => { const f = h.fingers[fn], d = k + 1, mcp = v3(f.mcp), e1 = v3(f.d).normalize(), e2 = new THREE.Vector3().crossVectors(v3(f.fx), e1).normalize();
     const l1 = mcp.distanceTo(v3(f.pip)), l2 = v3(f.pip).distanceTo(v3(f.dip)), l3 = v3(f.dip).distanceTo(v3(f.tip)), ac0 = mcp.clone().sub(wr).dot(acr);
     // (the finger's thickness: its skin's distance from its line)
     let rs = 0, rn = 0; for (let q = 0; q < M.n; q++) { const b = dom(q); if (b < 1 + d * 3 || b > 3 + d * 3) continue; P.set(M.P[q * 3], M.P[q * 3 + 1], M.P[q * 3 + 2]).sub(mcp); const t = P.dot(e1); if (t < 0.2 * f.L || t > 0.85 * f.L) continue; rs += P.addScaledVector(e1, -t).length(); rn++; }
     const r = Math.min(0.06 * HL, Math.max(0.035 * HL, rn ? rs / rn : 0.045 * HL));
-    // (searched near a real fist's shape for this finger as the scan has it (its knuckle bent that much less for the bend
-    // it already has), the middle and end joints together: a free search let neighbours settle on different shapes and
-    // left holes between them (Tommy's by his first knuckle). Each shape's tip against the palm's own skin, in 3D: its
-    // nearest point, and which side of it (a profile of the palm under the finger missed Harry's, bent at the knuckle))
-    const near = (x, y) => { P.copy(mcp).addScaledVector(e1, x).addScaledVector(e2, y); let bd = Infinity, bi = 0; for (let i = 0; i < pal.length; i++) { const q = pal[i].distanceToSquared(P); if (q < bd) { bd = q; bi = i; } } return [Math.sqrt(bd), N.copy(P).sub(pal[bi]).dot(pnl[bi])]; };
-    const deg = CURL_DEG[fn], R = Math.PI / 180, pr = [Math.max(20, deg[0] + 8 - rest(e1)), deg[1] + 5, deg[2]]; let best = null, bc = Infinity;
-    for (let a1 = pr[0] - 24; a1 <= pr[0] + 9; a1 += 3) for (let ks = 0.75; ks <= 1.301; ks += 0.05) { const a2 = pr[1] * ks, a3 = pr[2] * ks;
-      const u = (t) => [Math.cos(t * R), Math.sin(t * R)], U1 = u(a1), U2 = u(a1 + a2), U3 = u(a1 + a2 + a3);
-      const J2 = [l1 * U1[0], l1 * U1[1]], J3 = [J2[0] + l2 * U2[0], J2[1] + l2 * U2[1]], Tp = [J3[0] + l3 * U3[0], J3[1] + l3 * U3[1]];
-      const [gT] = near(Tp[0], Tp[1]); let pen = 0;
-      for (const s of [0.5, 1]) for (const [A, B] of [[J2, J3], [J3, Tp]]) { const [g, sd] = near(A[0] + (B[0] - A[0]) * s, A[1] + (B[1] - A[1]) * s); if (g < 2 * r) pen += Math.max(0, 0.8 * r - sd); }
-      // (and the middle bone close in over the palm: a fist, not a ring round air)
-      const [gM] = near((J2[0] + J3[0]) / 2, (J2[1] + J3[1]) / 2);
-      const c = Math.abs(gT - r) + 3 * pen + Math.max(0, gM - 1.3 * r) + 0.0005 * HL * (Math.abs(a1 - pr[0]) + 60 * Math.abs(ks - 1));
-      if (c < bc) { bc = c; best = [a1, a2, a3]; } }
-    // (no good fit (a palm too odd under this finger to come down on): that real fist's shape as it is)
-    if (!best || bc > 0.35 * r + 0.006) best = pr;
+    // (the palm's own triangles near this finger's line; the nearest point of them to a point of the curl, and which side of it)
+    const fxv = v3(f.fx), band = ptri.filter(o => Math.abs(o.c.clone().sub(mcp).dot(fxv)) < 2.5 * r + 0.04 * HL);
+    const near = (x, y) => { P.copy(mcp).addScaledVector(e1, x).addScaledVector(e2, y); let bd = Infinity, bs = 0; for (const o of band) { o.T.closestPointToPoint(P, _cp); const q = _cp.distanceToSquared(P); if (q < bd) { bd = q; bs = N.copy(P).sub(_cp).dot(o.n); } } return [Math.sqrt(bd), bs]; };
+    // (curled until it touches, as a real fist closes: the knuckle to a real fist's right angle from the hand's own line
+    // (a little more each finger out to the little one), then the middle and end joints together (the end joint about
+    // two thirds of the middle one) on to a real fist's, short of where the fingertip would sink into the palm's skin
+    // further than its pad gives (four tenths of its thickness: hidden in the palm, as a real fist's pads press in) or the
+    // middle bone would go into it.
+    // The old search for the nearest palm point fell back to one fixed shape on nearly every hand, and on the hands with
+    // thick palms below a high knuckle (Alfie, Connor, Ian) its fingers hung in loops under the palm: claws)
+    const R = Math.PI / 180, MCP = { index: 84, middle: 88, ring: 91, little: 94 }[fn], a1 = Math.max(20, MCP - rest(e1));
+    const u = (t) => [Math.cos(t * R), Math.sin(t * R)], U1 = u(a1), J2 = [l1 * U1[0], l1 * U1[1]];
+    const shape = (a2) => { const a3 = 0.64 * a2, U2 = u(a1 + a2), U3 = u(a1 + a2 + a3), J3 = [J2[0] + l2 * U2[0], J2[1] + l2 * U2[1]]; return [J3, [J3[0] + l3 * U3[0], J3[1] + l3 * U3[1]], a3]; };
+    const inside = (A, B) => { let w = -Infinity; for (const s of [0.35, 0.7, 1]) { const [g, sd] = near(A[0] + (B[0] - A[0]) * s, A[1] + (B[1] - A[1]) * s); w = Math.max(w, sd < 0 && g < 2 * r ? r + g : r * 0.85 - g); } return w; };
+    let best = null;
+    for (let a2 = 80; a2 <= 104; a2 += 2) { const [J3, Tp, a3] = shape(a2), [gT, sT] = near(Tp[0], Tp[1]);
+      if ((sT < 0 && gT > 0.4 * r && gT < 2 * r) || inside(J2, J3) > 0.2 * r) break;
+      best = [a1, a2, a3]; }
+    if (!best) best = [a1, 80, 0.64 * 80];
     // (a hand set by eye where this still came out wrong (js/anatomy.js FIST_POSE): its knuckle bend from the hand's line)
     if (tune && tune[k]) best = [tune[k][0] - rest(e1), tune[k][1], tune[k][2]];
     const ok = !!best; out.push(ok ? best : null);
     // (the thumb's place in this fist: over the first finger's middle bone, on its outside: a real fist's thumb lies
     // across it and shuts the curl from the side)
-    geo4[d] = { mcp, e1, e2, l1, l2, r, fx: v3(f.fx) }; if (k === 0) ix = geo4[d]; });
+    geo4[d] = { mcp, pip: v3(f.pip), dip: v3(f.dip), e1, e2, l1, l2, r, fx: v3(f.fx) }; if (k === 0) ix = geo4[d]; });
   // (neighbours closed alike, as a real fist's are: each finger's bends a half its own and a quarter each neighbour's)
   const sm = out.map((b, d) => { if (!b || !d) return b; const nb = [out[d - 1], out[d + 1]].filter(x => x && x !== out[0]);
     return b.map((a, j) => nb.length ? a * 0.5 + nb.reduce((t, x) => t + x[j], 0) * 0.5 / nb.length : a); });
   for (let d = 1; d < sm.length; d++) out[d] = sm[d];
-  // (and pressed together side by side, as a real fist's fingers are: each finger turned in across the palm (before it
-  // curls, so it stays turned all the way round) until it lies against the next one, out from the middle finger (the
-  // first finger left where it is: the thumb comes down on it, and turned in it went from under the thumb). The
-  // scans' fingers are parted at the web, and curled as they were they sat apart in a row of separate sausages)
-  out.pack = [0, 0, 0, 0, 0];
-  if (out[2] && geo4[2]) { const R = Math.PI / 180, nrm = v3(fr.palm), W = new THREE.Vector3();
-    const lat = (d) => { const g = geo4[d], [a1, a2] = out[d], t = g.l1 + 0.25 * g.l2, u = (a) => g.e1.clone().applyAxisAngle(g.fx, a * R);
-      const P = g.mcp.clone().addScaledVector(u(a1), g.l1).addScaledVector(u(a1 + a2), 0.25 * g.l2); return { s: P.dot(acr), t, gd: W.crossVectors(nrm, g.e1).dot(acr) }; };
-    const L = [1, 2, 3, 4].map(d => out[d] && geo4[d] ? lat(d) : null); L.unshift(null);
-    // (only ever closed up: fingers already lying against each other (or over) are left where they are)
-    const put = (d, target, ref) => { const x = L[d]; if (!x || Math.abs(x.gd) < 0.3 || Math.abs(target - ref) >= Math.abs(x.s - ref)) return; out.pack[d] = Math.max(-0.3, Math.min(0.3, (target - x.s) / (x.t * x.gd))); };
-    const side = (d) => Math.sign(L[d].s - L[2].s) || 1;
-    if (L[3]) { const sg = side(3), t3 = L[2].s + sg * (geo4[2].r + geo4[3].r); put(3, t3, L[2].s); const r3 = out.pack[3] ? t3 : L[3].s; if (L[4]) put(4, r3 + sg * (geo4[3].r + geo4[4].r), r3); } }
+  // (and pressed together side by side, as a real fist's fingers are: each finger turned in or out across the palm (about
+  // the palm's normal at its knuckle, before it curls, so it stays turned all the way round) until its skin touches the
+  // next finger's over its middle bone (the fist's face), no further than their thicknesses (as capsules) let them into
+  // each other, out from the middle finger. The scans' fingers are parted at the web and fan out, and curled as they were they sat apart
+  // in a row of separate sausages with gaps (Tommy, Alfie, Ian, Connor); one closed only from the ring finger on, never
+  // apart, and the first finger never (Chloe's hooked out from the rest). Hands rework stage 5, 2026-12-14)
+  out.pack = [0, 0, 0, 0, 0]; out.gap = [0, 0, 0, 0, 0];
+  if (out[2] && geo4[2]) { const R = Math.PI / 180, nrm = v3(fr.palm), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), qc = new THREE.Quaternion();
+    // (each finger's own skin over its middle bone, as it is in the bind: the face of the fist, where they press together)
+    const pts = [null, [], [], [], []]; for (let q = 0; q < M.n; q++) { const b = dom(q), d = Math.floor((b - 1) / 3), sg = (b - 1) % 3; if (b < 4 || sg !== 1 || !geo4[d]) continue;
+      pts[d].push(new THREE.Vector3(M.P[q * 3], M.P[q * 3 + 1], M.P[q * 3 + 2])); }
+    for (let d = 1; d <= 4; d++) { const st = Math.max(1, Math.ceil(pts[d].length / 220)); pts[d] = pts[d].filter((x, i) => i % st === 0); }
+    const buf = [null, [], [], [], []].map((a, d) => d && pts[d].map(() => new THREE.Vector3()));
+    // (that skin as the closed finger has it, turned pk across the palm: the bones' turns as digitPose makes them)
+    const pose = (d, pk) => { const g = geo4[d], [a1, a2] = out[d]; qa.setFromAxisAngle(g.fx, a1 * R).multiply(qb.setFromAxisAngle(nrm, pk)); qc.copy(qa).multiply(qb.setFromAxisAngle(g.fx, a2 * R));
+      const J1 = g.pip.clone().sub(g.mcp).applyQuaternion(qa).add(g.mcp), o = buf[d];
+      pts[d].forEach((p, i) => o[i].copy(p).sub(g.pip).applyQuaternion(qc).add(J1));
+      return o; };
+    const cap = (d, pk) => { const g = geo4[d], [a1, a2] = out[d]; qa.setFromAxisAngle(g.fx, a1 * R).multiply(qb.setFromAxisAngle(nrm, pk)); qc.copy(qa).multiply(qb.setFromAxisAngle(g.fx, a2 * R));
+      const J1 = g.pip.clone().sub(g.mcp).applyQuaternion(qa).add(g.mcp); return [g.mcp.clone().lerp(J1, 0.45), J1, g.dip.clone().sub(g.pip).applyQuaternion(qc).add(J1)]; };
+    const capGap = (A, B, rr) => Math.min(segDist(A[0], A[1], B[0], B[1]), segDist(A[1], A[2], B[1], B[2]), segDist(A[0], A[1], B[1], B[2]), segDist(A[1], A[2], B[0], B[1])) - rr;
+    const near = (A, B) => { let m = Infinity; for (const a of A) for (const b of B) { const q = a.distanceToSquared(b); if (q < m) m = q; } return Math.sqrt(m); };
+    const fit = (d, ref) => { if (!out[d] || !geo4[d] || !out[ref] || !pts[d].length || !pts[ref].length) return;
+      const B = pose(ref, out.pack[ref]).map(v => v.clone()), CB = cap(ref, out.pack[ref]), rr = geo4[d].r + geo4[ref].r, touch = 0.012 * HL, deep = -0.3 * rr;
+      const gap = (pk) => near(pose(d, pk), B), over = (pk) => capGap(cap(d, pk), CB, rr);
+      // (towards the next finger: the way its skin comes nearer; no more than a real fist's fingers turn in, a sixth of a right angle: one that still isn't touching there is left
+      // where it was (its skin's nearest the other finger somewhere else: turned on it'd cross over))
+      const dir = gap(0.05) < gap(-0.05) ? 1 : -1, MAXP = 0.3; let pk = 0;
+      if (gap(0) > touch) { while (Math.abs(pk) < MAXP && gap(pk) > touch && over(pk) > deep) pk += 0.02 * dir; if (gap(pk) > touch && over(pk) > deep) pk = 0; }
+      else while (Math.abs(pk) < MAXP && over(pk) < deep) pk -= 0.02 * dir;
+      out.pack[d] = pk; out.gap[d] = gap(pk) / HL; };
+    fit(1, 2); fit(3, 2); fit(4, 3); }
   // (worked out with the first finger as it's closed in the end (after its neighbours', and turned in against the next), turned about its own bending axis)
   if (ix) { const R = Math.PI / 180, [a1, a2] = out[1] || CURL_DEG.index, pk = (out.pack && out.pack[1]) || 0, pn = v3(fr.palm), u = (t) => ix.e1.clone().applyAxisAngle(pn, pk).applyAxisAngle(ix.fx, t * R);
     out.thumbAt = ix.mcp.clone().addScaledVector(u(a1), ix.l1).addScaledVector(u(a1 + a2), ix.l2 * 0.55).addScaledVector(ix.e2.clone().applyAxisAngle(pn, pk), ix.r + 0.05 * HL); }
@@ -392,6 +429,7 @@ const I4 = new THREE.Matrix4(), _dq = new THREE.Quaternion(), _dq2 = new THREE.Q
 // (a plain curl c of each joint: degrees at a full curl; the little finger curls a little more than the index, the
 // thumb comes across the palm)
 const OPEN_DEG = [14, 6, 3];      // (a hand opened wide: each finger's knuckle, middle and end joints back past straight)
+const CURL_POW = [0.8, 1, 1.35];      // (how each joint's share of a curl goes with it: knuckle first, end joint last)
 const CURL_DEG = { thumb: [28, 30, 35], index: [72, 90, 55], middle: [78, 95, 60], ring: [82, 98, 62], little: [86, 100, 64] };
 export function digitPose(rag, side, out) {
   const D = rag.digits[side], hp = rag.handPose && rag.handPose[side]; if (!hp) return out.fill(0);
@@ -405,7 +443,9 @@ export function digitPose(rag, side, out) {
       if (dn === 'thumb' && sg === 0) _dq.identity().slerp(D.thumbFist, (c < 0 ? Math.max(-0.3, c) : smooth((c - 0.35) / 0.65)) * 0.85);
       // (and a finger a little straighter than its share of a fist while it's only half closed (a hand at rest bent a
       // sixth less), a fist the same: the scans' coarse fingers bent further fold their palm side's skin inside out)
-      else _dq.setFromAxisAngle(D.ax[d * 3 + sg], (c > 0 ? c * (0.75 + 0.25 * Math.min(1, c)) : c) * deg[sg] * Math.PI / 180 - (sg === 0 && D.restF && !own && c > 0 ? Math.max(0, Math.min(0.26, D.restF[d])) * Math.min(1, c) : 0));
+      // (closing, the knuckle leads and the end joint follows (each joint's share of the curl a power of it): all three
+      // in step left a half-shut hand hooked at the ends round air, a claw (hands rework stage 5, 2026-12-14))
+      else _dq.setFromAxisAngle(D.ax[d * 3 + sg], (c > 0 ? Math.pow(Math.min(1, c) * (0.75 + 0.25 * Math.min(1, c)), CURL_POW[sg]) * Math.max(1, c) : c) * deg[sg] * Math.PI / 180 - (sg === 0 && D.restF && !own && c > 0 ? Math.max(0, Math.min(0.26, D.restF[d])) * Math.min(1, c) : 0));
       // (and turned in against the next finger as it closes (D.pack, above): a fist, not a row of fingers apart)
       if (sg === 0 && d > 0 && D.pack && D.pack[d] && c > 0) _dq.multiply(_dq3.setFromAxisAngle(D.palm, D.pack[d] * smooth(Math.min(1, c))));
       // (opened, taking hold of something (js/grips.js): the fingers straight and a little back, the thumb already
