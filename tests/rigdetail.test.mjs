@@ -32,7 +32,9 @@ export default async function () {
       out.bones = rag.bones.length; out.oldBones = old.c.rag.bones.length; out.oldRig = !!old.c.rag.rig;
       const has = (re) => names.filter(n => re.test(n)).length;
       out.groups = { jaw: has(/^jaw$/), chin: has(/^chin_/), lips: has(/^lip_/), corners: has(/^mouth_corner/), cheeks: has(/^cheek_/), lids: has(/^lid_/), brows: has(/^brow_/), tongue: has(/^tongue_/),
-        fingers: ['index', 'middle', 'ring', 'little'].map(f => has(new RegExp('^' + f + '_0[123]_[lr]$'))), thumb: has(/^thumb_/),
+        // (each finger's three joints on both hands: the bones the hand's rig gave them (handrig.js roles; Ronnie's new model
+        // has no index_03_l or middle_02_l by name, its pad or joint bones take those), by name on a body without them)
+        fingers: ['index', 'middle', 'ring', 'little'].map(f => rag.digits ? new Set(['lArmL', 'lArmR'].flatMap(S => rag.digits[S] ? [0, 1, 2].map(k => rag.digits[S].h.roles[f + k]) : []).filter(i => i != null)).size : has(new RegExp('^' + f + '_0[123]_[lr]$'))), thumb: has(/^thumb_/),
         trunk: has(/^trunk_/), neck: has(/^neck_/), limbs: ['upperarm', 'forearm', 'thigh', 'shin'].map(l => has(new RegExp('^' + l + '_[lr]_'))),
         corr: ['shoulder', 'elbow', 'wrist', 'hip', 'knee'].map(j => has(new RegExp('^' + j + '_corr_'))) };
       const K = rag.rig && rag.rig.skin;
@@ -74,7 +76,10 @@ export default async function () {
       const rq = (m) => new T.Quaternion().setFromRotationMatrix(new T.Matrix4().extractRotation(m)), hi = names.indexOf('hand_l'), hb = rag.bones[hi], c0 = rag.rig.centre[hi];
       const H = new T.Matrix4().compose(hb.position, hb.quaternion, new T.Vector3(1, 1, 1)).multiply(new T.Matrix4().makeTranslation(-c0.x, -c0.y, -c0.z)).premultiply(rag.group.matrixWorld);
       const seg = (n) => rq(new T.Matrix4().fromArray(bone(n).matrixWorld.elements)), turn = (a, b) => a.angleTo(b) * 57.3;
-      out.fist = ['index', 'ring'].map(f => { const q = [rq(H), seg(f + '_01_l'), seg(f + '_02_l'), seg(f + '_03_l')], j = [1, 2, 3].map(i => turn(q[i - 1], q[i])); return [+j[0].toFixed(1), +(j[0] + j[1] + j[2]).toFixed(1)]; });
+      // (each segment's bone as the hand's rig chose it (handrig.js roles): Ronnie's new model has no index_03_l or
+      // middle_02_l, its pad or joint bones do those segments' jobs)
+      const D = rag.digits && rag.digits.lArmL, segR = (f, k) => (D && D.h.roles[f + k] != null ? rq(new T.Matrix4().fromArray(rag.bones[D.h.roles[f + k]].matrixWorld.elements)) : seg(f + '_0' + (k + 1) + '_l'));
+      out.fist = ['index', 'ring'].map(f => { const q = [rq(H), segR(f, 0), segR(f, 1), segR(f, 2)], j = [1, 2, 3].map(i => turn(q[i - 1], q[i])); return [+j[0].toFixed(1), +(j[0] + j[1] + j[2]).toFixed(1)]; });
       hp.curl = 0; hp.mid = 0;
       // ---- volume at the elbow and the knee: their correctives push out when bent
       const corrAt = (re, joint) => { const n = names.find(x => re.test(x)); const j = names.indexOf(n) - K.ND; return n ? +(K.gain[j] * K.jang[K.corrJ[j]] * 1000).toFixed(1) : -1; };

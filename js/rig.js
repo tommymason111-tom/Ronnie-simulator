@@ -642,6 +642,10 @@ function limbSpecs(rag, names, ND) {
   }
   return out;
 }
+// (each body's geometry is a clone of the model's, done once each: a mark in its userData was the model's own (three.js
+// shares userData between a geometry and its clones), so only the first body made from a model had its limbs' weights
+// worked out and every later one kept the model's (2.31.429; hidden while the hands were made: those come from the first))
+const LIMB_DONE = new WeakSet();
 function limbRigid(rag, k, names, geo) {
   const DI = k.di, DW = k.dw, H = k.head, d = [], nw = new Map(), K = k.K, ND = k.ND, specs = limbSpecs(rag, names, ND);
   for (const sp of specs) {
@@ -692,7 +696,7 @@ function limbRigid(rag, k, names, geo) {
     Object.assign(sp, { L, dir, at, upAt, v0, v1, shU, shH, mine });
   }
   // ---- the skin's points on each limb (once a model: the same weights for every body made from it)
-  if (!geo || !geo.attributes.skinIndex || geo.userData.limbRigid) return; geo.userData.limbRigid = true;
+  if (!geo || !geo.attributes.skinIndex || LIMB_DONE.has(geo)) return; LIMB_DONE.add(geo);
   const P = geo.attributes.position, SI = geo.attributes.skinIndex, SW = geo.attributes.skinWeight, n4 = P.count * 4;
   const si = new Int32Array(n4), sw = new Float32Array(n4), was = new Uint8Array(P.count);      // (as numbers: a glTF's weights may be stored as bytes)
   for (let v = 0; v < P.count; v++) for (let q = 0; q < 4; q++) { si[v * 4 + q] = SI.getComponent(v, q); sw[v * 4 + q] = SW.getComponent(v, q); }
