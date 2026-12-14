@@ -15,11 +15,12 @@ import { jagged } from '../tools/rig/cutcheck.mjs';
 
 // (limits: fractions of the body as seen; mm. The old body: 3-9% torn standing to running, 13% in a fall, 0.4-0.7% inside
 // showing; the rigged one at 2.31.x: 0.3-1.2%, 2.7% in a fall, 0.1-0.2%)
+// (the owner, 2026-12-12: any stretch under 1%, a fall too)
 const SHAKE_1PC = ['ronnie', 'connor'], MAX_SKIN99 = 2.0;
 // (jagged joins: sharp turns a metre of join, and spikes (triangles with two edges on a join). Uncut, the rigs had
 // 21-46 a metre and 440-1000 spikes; cut smooth (2.31.x), 3.5-8.6 and 6-77)
 const MAX_CORNERS_M = 12, MAX_TEETH = 120;
-const STRETCH = 2.5, MAX_TORN = 0.015, MAX_TORN_FALL = 0.04, MAX_INSIDE = 0.004, MAX_JITTER = 3.0, MOUTH = 0.27;
+const STRETCH = 2.5, MAX_TORN = 0.0099, MAX_TORN_FALL = 0.0099, MAX_INSIDE = 0.004, MAX_JITTER = 3.0, MOUTH = 0.27;
 // (every squad member with a rig, one after another; RIG_WHO=ronnie,ethan for some. Ronnie is also checked against his
 // 32-bone trial; everyone else against their old body: the detailed rig must beat it in every pose)
 // (RIG_WHERE=1: where the worst points and the shakiest driving bones are; RIG_TRACE=toe_r: that bone's shake frame by
@@ -111,7 +112,7 @@ export default async function () {
         let stretched = 0, worst = 0; his.forEach((k, t) => { const e = k / med; if (e > STRETCH) { stretched++; torn.push(tri[t]); if (SHOW) flagged.push(tri[t], 0); const w = nm(MAIN[ix[tri[t]]]); where.stretched[w] = (where.stretched[w] || 0) + 1; } worst = Math.max(worst, e); });
         const best = (o) => Object.entries(o).sort((x, y) => y[1] - x[1]).slice(0, 4).map(([k, v]) => k + ':' + v).join(' ');
         if (SHOW) show(av, m, X, ix, flagged);
-        last = { X, ix, torn, mw: m.matrixWorld.clone() };
+        last = { X, ix, torn, mw: m.matrixWorld.clone(), dump: globalThis.__RIGTRIS ? { B: Array.from(BA, v => +v.toFixed(5)), ix: Array.from(ix), si: Array.from(si.array), sw: Array.from(sw.array, v => +v.toFixed(3)), names: sk.bones.map(b => b.name), his: his.map(h => +(h / med).toFixed(2)), tri } : null };
         return { tornTris: stretched / counted, folded: folded / counted, worst: +worst.toFixed(2), where: 'stretched ' + best(where.stretched) + ' / folded ' + best(where.folded) };
       };
       // (RIG_SHOT=<folder>: pictures of each pose with the stretched triangles red and the turned-over ones blue)
@@ -175,7 +176,7 @@ export default async function () {
           for (const a of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) { const yaw = rag.yaw + a, cm = new T.PerspectiveCamera(30, 240 / 520, 0.05, 50); cm.position.set(tg.x + Math.sin(yaw) * 4.2, tg.y + 0.4, tg.z + Math.cos(yaw) * 4.2); cm.lookAt(tg);
             RS.renderer.setRenderTarget(rt); RS.renderer.setClearColor(0x000000, 0); RS.renderer.clear(); RS.renderer.render(sc2, cm); RS.renderer.readRenderTargetPixels(rt, 0, 0, 240, 520, px); RS.renderer.setRenderTarget(null);
             for (let i = 0; i < px.length; i += 4) { if (px[i + 3] < 128) continue; const k = px[i] + px[i + 1] * 256 + px[i + 2] * 65536; cnt[k] = (cnt[k] || 0) + 1; } }
-          tg2.dispose(); tm.dispose(); insideTris = { tris: Object.entries(cnt).map(([k, c]) => [+k, c]), torn: last.torn.map(t3 => t3 / 3), X: Array.from(X, v => +v.toFixed(4)), mw: mw.elements, yaw: rag.yaw }; }
+          tg2.dispose(); tm.dispose(); insideTris = { tris: Object.entries(cnt).map(([k, c]) => [+k, c]), torn: last.torn.map(t3 => t3 / 3), X: Array.from(X, v => +v.toFixed(4)), mw: mw.elements, yaw: rag.yaw, dump: last.dump }; }
         return { inside: back / Math.max(1, body), torn: red / Math.max(1, body), insideWhere, insideTris }; };
       const pose = (name) => { poseName = name; out.poses[name] = list.map(av => { const k = skin(av); return Object.assign(k, seeThrough(av)); }); };
       step(40); pose('stand');
@@ -223,8 +224,11 @@ export default async function () {
       seed(1206);
       for (const av of list) { av.down = 3; av.c.rag.setMode('ragdoll'); av.c.rag.parts.chest.body.velocity.set(fw.x * 3, 1, fw.z * 3); }
       step(45); pose('fall');
+      { const sk = list[1].c.rag.mesh.skeleton, wp = (n) => sk.getBoneByName(n).getWorldPosition(new T.Vector3()); const ang = (a, b, c) => { const u = wp(a).sub(wp(b)).normalize(), v = wp(c).sub(wp(b)).normalize(); return +(180 - Math.acos(u.dot(v)) * 180 / Math.PI).toFixed(0); };
+        out.fallAngles = { kneeL: ang('thigh_l', 'shin_l', 'foot_l'), kneeR: ang('thigh_r', 'shin_r', 'foot_r'), hipL: +(wp('chest').sub(wp('hips')).normalize().angleTo(wp('shin_l').sub(wp('thigh_l')).normalize()) * 57.3).toFixed(0), hipR: +(wp('chest').sub(wp('hips')).normalize().angleTo(wp('shin_r').sub(wp('thigh_r')).normalize()) * 57.3).toFixed(0), spine: +(wp('chest').sub(wp('hips')).normalize().angleTo(wp('neck').sub(wp('chest')).normalize()) * 57.3).toFixed(0), elbowL: ang('upperarm_l', 'forearm_l', 'hand_l') }; }
       return out;
     }, [STRETCH, !!process.env.RIG_SHOT, WHO, TRIAL, process.env.RIG_TRACE || '', !!process.env.RIG_WHERE, !!process.env.RIG_ZOOM]);
+    if (r.fallAngles) console.log('  fall angles (bend, deg) ' + JSON.stringify(r.fallAngles));
     if (r.trace) console.log('  trace ' + r.trace.map(x => x.join(':')).join(' ') + '\n  gait ' + (r.g || []).join(' '));
     console.log(`  loaded ${r.loaded} rigged ${r.rigged}`);
     if (process.env.RIG_SHOT) { fs.mkdirSync(process.env.RIG_SHOT, { recursive: true }); for (const [n, u] of r.shots || []) fs.writeFileSync(`${process.env.RIG_SHOT}/${TRIAL ? '' : WHO + '_'}${n}.png`, Buffer.from(u.split(',')[1], 'base64')); }

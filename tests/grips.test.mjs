@@ -111,6 +111,8 @@ export default async function () {
   try {
     const p = await newPage(b, { width: 390, height: 844, mobile: true });
     const errs = []; p.on('pageerror', e => errs.push(e.message));
+    if (process.env.GRIP_FORE) await p.addInitScript((v) => { try { sessionStorage.setItem('rs_foreroll', v); } catch (e) {} }, process.env.GRIP_FORE);
+    if (process.env.GRIP_THUMBMAX) await p.addInitScript((v) => { try { sessionStorage.setItem('rs_thumbmax', v); } catch (e) {} }, process.env.GRIP_THUMBMAX);
     await startGame(p, { place: 'grid', mode: 'roam', dev: true });
     await p.evaluate(`window.__sd = (${surfaceTools.toString()})()`);
     let worst = { pen: 0 }, fails = 0, n = 0, nf = 0, slow = 0, msT = 0, wGap = { gap: 0 };
@@ -340,7 +342,7 @@ export default async function () {
           }
           return out; }, old);
         await p2.close();
-        const wrong = (s) => [s.err, s.pen > MAX_IN && `${s.pen}mm inside it`, s.gap[0] > MAX_GAP && `palm ${s.gap[0]}mm off`, s.faces < 0.5 && `the palm faces ${s.faces}`,
+        const wrong = (s) => s.err ? [s.err] : [s.err, s.pen > MAX_IN && `${s.pen}mm inside it`, s.gap[0] > MAX_GAP && `palm ${s.gap[0]}mm off`, s.faces < 0.5 && `the palm faces ${s.faces}`,
           ...s.gap.slice(1).map((x, i) => x > MAX_GAP && `${['thumb', 'index', 'middle', 'ring', 'little'][i]} ${x}mm off`)].filter(Boolean);
         console.log(`  the squad's pints (${old ? 'the old way' : 'now'}):`, sq.map(s => s.err ? `${s.id}: ${s.err}` : `${s.id} ${s.pen}mm in, palm ${s.gap[0]}mm off (faces ${s.faces}), digits ${s.gap.slice(1).join('/')}mm`).join('; '));
         return sq.map(s => ({ id: s.id, wrong: wrong(s) }));

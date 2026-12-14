@@ -52,7 +52,7 @@ def main():
     shY, hipY, kneeY, neckY, topY = bind['sh'][1], bind['hipY'], bind['kneeY'], bind['neckY'], bind['topY']
     # ---- the arm (his left, +x): centre of each slice across it, above the waist
     arm = (y > hipY + 0.3) & (x > 0)
-    def sl(X, w=0.006):
+    def sl(X, w=0.02):
         m = arm & (np.abs(x - X) < w)
         return ((y[m].min() + y[m].max()) / 2, float(np.median(z[m])), np.ptp(z[m]), m.sum()) if m.sum() > 4 else None
     tipX = x[arm].max() - 0.004

@@ -2485,7 +2485,12 @@ class SquadPuppet {
         // (the arm the spring had already brought up handed over to the clip as it fades in (0.35s), not dropped: switched
         // off the frame the clip started, with the clip still fading in, it fell 15-48cm in a frame and came back up, 2.31.282)
         if (r.clips.busy()) { const w0 = this.armW[side] = Math.min(this.armW[side], 1 - r.clips.curW); if (this.armV) this.armV[side] = 0;
-          const k = Math.max(r.clips.reach(), w0); if (k > 0.01) { this.ikDt = dt; this.reachArm(side, this.p.self && atMouth ? h : this.mouth(_b, pose), k, 1.5); } continue; } }
+          // (and how far out its elbow goes eased over with the clip's own fade-in: the frame before the clip the spring's arm
+          // reached with the elbow in (0.6); put out to 1.5 all at once, the forearm jumped 8-10cm in a frame. The target
+          // itself goes straight to the mouth: eased there from the hand too, it passed by the chin and the arm flipped
+          // over, 12-29cm, 2026-12-13)
+          const k = Math.max(r.clips.reach(), w0), e = THREE.MathUtils.smoothstep(r.clips.curW, 0, 1);
+          if (k > 0.01) { this.ikDt = dt; this.reachArm(side, this.p.self && atMouth ? h : this.mouth(_b, pose), k, 0.6 + 0.9 * e); } continue; } }
       const punching = this.swingT > 0 && (side === (this.swingSide || 'R') || !pose.flat);
       // (and up to carry what they're holding (mpsync.js placeHeld: it's in this hand), not hung at their side)
       // (a gun their body holds (tphold.js) is its own business: with it hidden (an emote, getting up, a plant) the arm hangs.

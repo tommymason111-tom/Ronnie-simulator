@@ -481,6 +481,41 @@ export function digitPose(rag, side, out) {
   if (hp.thumbAt && rag.holds && rag.holds[side] && rag.holds[side].bake) thumbIK(D, rag.holds[side].bake.T, hp.thumbAt, hp.thumbW ?? 1, out);
   return out;
 }
+// ---- FACE EXPRESSIONS (2.31.378): smile, sad, angry, surprise and talking, on the face's own skin bones (mouth corners,
+// lips, cheeks, lids, brows, forehead: tools/rig/detail.py lays them out on every rigged face). Each expression moves each
+// of those bones a few millimetres in its own way (EXPR below: up, out to its side, forwards), worked out once per body
+// from the bones' names and scaled by the face's size; at run time they're eased in and out and added in the face's pass
+// (syncSkin step 2), so the skin between follows smoothly. A few multiply-adds for ~55 bones, only on faces in view.
+//   setFace(rag, { smile, sad, angry, surprise, talk, jaw, brow, shut }, secs)   (0..1 each; talk: how hard he's talking;
+//                                 secs: how long it holds before easing back out, or until clearFace / the next setFace)
+//   clearFace(rag)
+// An emote's own face (rag.emoteFace: emotekit face()) can carry the same keys; the stronger of the two wins each key.
+const EXPR = {      // per bone name prefix: [up, out, forward] in mm for each expression at 1 (kept natural: a real face moves a few mm)
+  smile: { mouth_corner: [4.5, 2.6, -0.8], lip_upper_02: [0.6, 0.6, 0], lip_upper_03: [1.3, 1.2, -0.2], lip_lower_02: [0.4, 0.5, 0], lip_lower_03: [1.3, 1.2, -0.2],
+    cheek_01: [1.6, 0.6, 0.6], cheek_02: [1, 0.4, 0.4], cheek_03: [2.4, 1.3, 0.6], cheek_04: [1, 0.6, 0], lid_lower: [0.8, 0, 0.1], nostril: [0.3, 0.3, 0] },
+  sad: { mouth_corner: [-5, -0.8, -0.4], lip_upper_03: [-1.2, -0.2, 0], lip_lower_01: [0.6, 0, 0.9], lip_lower_02: [-0.4, 0, 0.6], lip_lower_03: [-2.2, -0.2, 0],
+    cheek_03: [-1.4, -0.4, 0], cheek_04: [-1.1, 0, 0], brow_01: [3.4, -0.8, 0.4], brow_02: [1.1, 0, 0], brow_03: [-1, 0, 0], forehead_01: [1.1, 0, 0], lid_upper: [-0.6, 0, 0] },
+  angry: { brow_01: [-2.4, -3, 1], brow_02: [-1.2, -1.3, 0.4], brow_03: [0.5, -0.2, 0], forehead_01: [-0.8, 0, 0], forehead_02: [-0.6, -0.5, 0], lid_upper: [-0.4, 0, 0],
+    lid_lower: [0.6, 0, 0], mouth_corner: [-3.2, -1, -0.4], lip_upper_01: [-0.4, 0, -0.3], lip_upper_02: [-0.3, 0.1, -0.1], lip_upper_03: [-0.7, 0, -0.1], lip_lower_01: [0.7, 0, -0.3],
+    lip_lower_02: [0.6, 0, -0.2], lip_lower_03: [-0.1, 0, 0], nostril: [0.6, 0.7, 0], cheek_01: [1.3, 0.2, 0.2], cheek_03: [-0.8, 0, 0], cheek_04: [-0.8, 0, 0] },
+  surprise: { brow_01: [3.6, 0, 0.3], brow_02: [4.4, 0, 0.4], brow_03: [3.8, 0, 0], forehead_01: [1.4, 0, 0], forehead_02: [1.9, 0, 0], lid_upper: [1.6, 0, 0.1],
+    lid_lower: [-0.8, 0, 0], nostril: [0.3, 0.2, 0], cheek_03: [-0.4, -0.7, 0], cheek_04: [-0.7, -0.4, 0],
+    // (the mouth an 'O': the corners drawn in and forward, the lips rounded and pushed forward a little)
+    mouth_corner: [0.3, -3.6, 1.3], lip_upper_01: [1, 0, 1.2], lip_upper_02: [0.9, -0.9, 1.1], lip_upper_03: [0.4, -1.3, 0.8],
+    lip_lower_01: [-0.6, 0, 1.2], lip_lower_02: [-0.5, -0.9, 1.1], lip_lower_03: [-0.2, -1.3, 0.8] },
+};
+const EXN = Object.keys(EXPR), EX_SURPRISE = EXN.indexOf('surprise');
+function faceExpressions(k, names, B, ND, J) {
+  const K = k.K, fs = Math.min(1.1, Math.max(0.85, (J.top[1] - J.head[1]) / 0.25)) * 0.001 * 2.0;      // (mm, by the face's size; x2: each bone carries only part of the skin round it, so the skin moves about 40% of its bones' way)
+  k.ex = new Float32Array(K * 3 * EXN.length); k.exOn = false;
+  for (let j = 0; j < K; j++) {
+    const nm = names[ND + j]; if (k.kind[j] !== DQ.face) continue; const side = nm.endsWith('_l') ? 1 : nm.endsWith('_r') ? -1 : 0;      // (by name: a face sits a little off the model's middle line)
+    EXN.forEach((e, q) => { const T = EXPR[e]; const key = Object.keys(T).find(p => nm === p || nm.startsWith(p + '_')); if (!key) return;
+      const [u, o, f] = T[key], at = (q * K + j) * 3; k.ex[at] = o * side * fs; k.ex[at + 1] = u * fs; k.ex[at + 2] = f * fs; k.exOn = true; });
+  }
+}
+export function setFace(rag, f, secs) { rag.faceExpr = { ...f, left: secs || 0 }; }      // (for secs of the game's own time (0: until cleared))
+export function clearFace(rag) { rag.faceExpr = null; }
 function bindSkin(rag, rig, geo) {
   const B = rig.bones, ND = rig.drivers, K = B.length - ND, names = B.map(b => b.name), J = rig.joints;
   const k = { K, ND, head: new Float32Array(K * 3), n: new Float32Array(K * 3), di: new Int16Array(K * 4), dw: new Float32Array(K * 4), kind: new Uint8Array(K),
@@ -500,6 +535,7 @@ function bindSkin(rag, rig, geo) {
     if (b.kind === 'finger') { k.fseg[j] = p.seg; k.fmid[j] = p.mid ? 1 : 0; k.fside[j] = 'lArm' + (p.side === 'l' ? 'L' : 'R'); k.fm[j] = k.fmid[j] * 3 + k.fseg[j]; }
   }
   faceRigid(k, names, J, geo);
+  faceExpressions(k, names, B, ND, J);
   limbRigid(rag, k, names, geo);
   bindDigits(rag, rig, geo, k);
   // (the bones by the work they need: syncSkin runs one tight pass for each)
@@ -521,7 +557,7 @@ function bindSkin(rag, rig, geo) {
   // the drivers' moves this frame: as dual quaternions (8 numbers) and as matrices (for the scaled ones)
   k.dq = new Float32Array(ND * 8); k.dm = new Float32Array(ND * 16); k.scaled = new Uint8Array(ND);
   k.local = new Float32Array(K * 12);       // each skin bone's move (3x3 + where its head goes), the body's own space
-  k.face = { jaw: 0, blink: 0, lids: 0, nextBlink: 2 + Math.random() * 3, bt: -1, chew: 0, brow: 0 };
+  k.face = { jaw: 0, blink: 0, lids: 0, nextBlink: 2 + Math.random() * 3, bt: -1, chew: 0, brow: 0, ex: new Float32Array(EXN.length), talkT: Math.random() * 9, talkJ: 0 };
   k.breath0 = { ph: Math.random() * 6, e: 0, last: null };
   rag.rig.skin = k;
 }
@@ -579,7 +615,7 @@ function cutChin(geo, P, J) {
 // (Lewis's, Aidan's, Oliver's) has the inside of its upper arm, by the crook of the elbow, a few cm along the forearm's
 // line and off it (taken as forearm, it was torn off the arm above it). Every rigged body, at load (tests/forearm.test.mjs)
 const ELB_A = 0.04, ELB_B = 0.035, ELB_RAMP = 0.035, WRI_A = 0.035, WRI_RAMP = 0.04, ARM_R = 0.1;
-const KNE_A = 0.05, KNE_B = 0.04, KNE_RAMP = 0.04, ANK_A = 0.04, ANK_RAMP = 0.04, SHIN_R = 0.12;
+const KNE_A = 0.07, KNE_B = 0.06, KNE_RAMP = 0.04, ANK_A = 0.04, ANK_RAMP = 0.04, SHIN_R = 0.12;
 // (the shoulder's skin eased onto the upper arm over the deltoid's length (14cm) where the arm's long enough to keep some
 // of it whole above the elbow's band, else over 8cm: eased in over 8cm, Tommy's arm raised to his mouth folded the top of
 // its sleeve inside out)
@@ -728,13 +764,26 @@ function syncSkin(rag, cheap) {
   const F = k.face, cl = rag.clips; let jawT = 0;
   if (cl && cl.cur === 'eat') { const f = cl.curT / cl.curDur; jawT = smooth((f - 0.08) / 0.2) * 0.85; if (f > 0.5) { F.chew = 1.6; jawT = 0.35 + 0.3 * Math.sin(cl.curT * 13.8); } }
   else if (F.chew > 0) { F.chew -= dt; jawT = Math.max(0, 0.3 + 0.3 * Math.sin(F.chew * 13.8)) * Math.min(1, F.chew / 0.4); }
-  const EF = rag.emoteFace; if (EF) jawT = Math.max(jawT, Math.min(2.2, EF.jaw || 0));      // (an emote's own face: shouting, singing, a wince (emotes.js, emotekit/): jaw 1 a bite, 2 wide)
+  let EF = rag.emoteFace; if (EF) jawT = Math.max(jawT, Math.min(2.2, EF.jaw || 0));      // (an emote's own face: shouting, singing, a wince (emotes.js, emotekit/): jaw 1 a bite, 2 wide)
+  // (expressions: the stronger of the emote's and setFace's each, eased in over ~0.15s and out over ~0.3s)
+  let FX = rag.faceExpr; if (FX && FX.left) { FX.left -= dt; if (FX.left <= 0) FX = rag.faceExpr = null; }
+  for (let q = 0; q < EXN.length; q++) { const e = EXN[q], tgt = Math.min(1.2, Math.max(EF ? EF[e] || 0 : 0, FX ? FX[e] || 0 : 0)), cur = F.ex[q];
+    F.ex[q] = cur + (tgt - cur) * Math.min(1, dt * (tgt > cur ? 7 : 4)); }
+  jawT = Math.max(jawT, 0.6 * F.ex[EX_SURPRISE]);      // (surprise drops the jaw: the mouth an 'O')
+  if (FX) { jawT = Math.max(jawT, Math.min(2.2, FX.jaw || 0)); if (FX.brow || FX.shut) EF = { ...(EF || {}), brow: Math.max(EF ? EF.brow || 0 : 0, FX.brow || 0), shut: Math.max(EF ? EF.shut || 0 : 0, FX.shut || 0) }; }
+  // (talking: the jaw opens and closes on syllables, ~4-6 a second, uneven like speech, with short pauses between phrases)
+  const talk = Math.max(EF ? EF.talk || 0 : 0, FX ? FX.talk || 0 : 0);
+  if (talk > 0) { F.talkT += dt; const t = F.talkT, ph = t * 5.3 + 1.7 * Math.sin(t * 1.3) + 0.8 * Math.sin(t * 2.9);
+    const syl = Math.max(0, Math.sin(ph * Math.PI)) ** 1.4, pause = smooth((Math.sin(t * 0.9 + 1.1) + 0.82) * 3);
+    const amp = 0.35 + 0.35 * (0.5 + 0.5 * Math.sin(t * 2.1 + Math.sin(t * 0.7)));
+    F.talkJ = talk * syl * pause * amp; jawT = Math.max(jawT, F.talkJ * 2.3); } else F.talkJ = 0;
   if (rag.mode === 'ragdoll') jawT = 0.5;      // (out cold: the mouth falls open)
   F.jaw += (jawT - F.jaw) * Math.min(1, dt * (EF ? 24 : 16)); F.brow = EF ? THREE.MathUtils.clamp(F.jaw * 0.4 + (EF.brow || 0), -1, 1.5) : F.jaw * 0.4;      // (quicker for an emote's talking or singing)
   F.nextBlink -= dt; if (F.nextBlink <= 0) { F.bt = 0; F.nextBlink = 2.5 + Math.random() * 3.5; }
   if (F.bt >= 0) { F.bt += dt; F.blink = F.bt < 0.07 ? smooth(F.bt / 0.07) : smooth(1 - (F.bt - 0.07) / 0.11); if (F.bt > 0.18) { F.bt = -1; F.blink = 0; } }
   if (rag.mode === 'ragdoll') F.blink = 1;
   F.lids = Math.max(F.blink, EF && EF.shut || 0);      // (eyes screwed shut / half shut for an emote, never kept after it)
+  F.lids = Math.max(F.lids, 0.12 * F.ex[0] + 0.15 * F.ex[2]);      // (a smile and a glare narrow the eyes a little)
   k.jawA = F.jaw * 0.09;
   // ---- breathing: about 14 a minute standing, quicker and deeper after running (how hard he's been going, eased)
   const Bz = k.breath0, pb = rag.bones[0].position; let sp = 0;
@@ -808,7 +857,9 @@ function syncSkin(rag, cheap) {
   // 2. the face's own moves, in the bind pose: the jaw turns about its hinge (x axis), lids and brows slide
   const IF = k.iFace, hy0 = k.hinge.y, hz0 = k.hinge.z;
   if (!cheap) for (let ii = 0; ii < IF.length; ii++) {
-    const j = IF[ii], o = j * 12, h3 = j * 3, hx = H[h3], hy = H[h3 + 1], hz = H[h3 + 2];
+    const j = IF[ii], o = j * 12, h3 = j * 3; let hx = H[h3], hy = H[h3 + 1], hz = H[h3 + 2];
+    if (k.exOn) { const EX = k.ex, FE = F.ex; for (let q = 0; q < FE.length; q++) { const w = FE[q]; if (w > 0.001) { const at = (q * k.K + j) * 3; hx += w * EX[at]; hy += w * EX[at + 1]; hz += w * EX[at + 2]; } }
+      if (F.talkJ > 0.01 && EX.length) { const at = j * 3; hx += F.talkJ * 0.25 * EX[at]; hy -= F.talkJ * 0.15 * Math.abs(EX[at + 1]) * (k.jaw[j] > 0.3 ? 1 : 0); } }      // (talking: the corners move a touch with the jaw)
     let py = hy, pz = hz; const f = k.jaw[j];
     if (f && jawA) { const a = jawA * f, c = Math.cos(a), sn = Math.sin(a), dy = hy - hy0, dz = hz - hz0; py = hy0 + dy * c - dz * sn; pz = hz0 + dy * sn + dz * c;
       // (its turn: A x the jaw's, about x)

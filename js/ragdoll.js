@@ -103,12 +103,17 @@ export function skinOf(gltf, old) {
     if (mi && mi.width) { const th = document.createElement('canvas'); th.width = th.height = 128; const tg = ctx2d(th); if (tg) { tg.drawImage(mi, 0, 0, 128, 128); out.thumb = th; } }      // (a little copy: emotes read skin colour from it)
     const same = m && a && a.image && a.image.width && a.channel === m.channel      // (m: a model whose picture didn't decode (out of memory) has none, 2.31.224)
       && a.offset.equals(m.offset) && a.repeat.equals(m.repeat) && a.rotation === m.rotation;
-    if (mi && mi.width && same) {
+    // (a model with no mask at all (the new-head models, 2026-12-13: colour and surface detail only) packed too: its
+    // colour alone, made phone-sized. Left out, each held its full-size decoded picture (a 4096 one is 64MB) all through
+    // the level's build, the whole squad ~450MB on an iPhone: the crash the packing was made for)
+    const bare = m && !a;
+    if (mi && mi.width && (same || bare)) {
       const k = Math.min(1, SKIN_MAX() / Math.max(mi.width, mi.height)), w = Math.round(mi.width * k), h = Math.round(mi.height * k), c = document.createElement('canvas'); c.width = w; c.height = h;
       const g = ctx2d(c, { willReadFrequently: true }); if (!g) { c.width = c.height = 1; throw new Error('canvas refused'); }      // (the originals, unpacked: never a blank, see-through body)
       g.drawImage(mi, 0, 0, w, h); const px = g.getImageData(0, 0, w, h).data;
-      g.clearRect(0, 0, w, h); g.drawImage(a.image, 0, 0, w, h); const al = g.getImageData(0, 0, w, h).data;
-      for (let i = 3; i < px.length; i += 4) px[i] = al[i - 2];                  // (the mask's green, as three.js reads it)
+      if (!bare) { g.clearRect(0, 0, w, h); g.drawImage(a.image, 0, 0, w, h); const al = g.getImageData(0, 0, w, h).data;
+        for (let i = 3; i < px.length; i += 4) px[i] = al[i - 2]; }              // (the mask's green, as three.js reads it)
+      else for (let i = 3; i < px.length; i += 4) px[i] = 255;
       c.width = c.height = 1;
       const t = new THREE.DataTexture(px, w, h, THREE.RGBAFormat);
       t.colorSpace = THREE.SRGBColorSpace; t.flipY = m.flipY; t.wrapS = m.wrapS; t.wrapT = m.wrapT; t.channel = m.channel;
@@ -122,7 +127,7 @@ export function skinOf(gltf, old) {
       t.userData.keep = true; t.userData.thumb = out.thumb; t.needsUpdate = true;
       t.onUpdate = () => { t.image = { data: null, width: w, height: h }; };      // (on the chip: the spare copy goes)
       out = { map: t, alphaMap: null, packed: true, thumb: out.thumb };
-      for (const im of [mi, a.image]) try { im.close && im.close(); } catch (e) {}
+      for (const im of bare ? [mi] : [mi, a.image]) try { im.close && im.close(); } catch (e) {}
     }
   } catch (e) { console.warn('skin', e); }
   if (out.map) out.map.userData.thumb = out.thumb;

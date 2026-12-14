@@ -118,7 +118,8 @@ export const GRIP = {
 // ---------------------------------------------------------------- the face
 // set every frame the emote wants it: { jaw: 0..1 open, shut: 0..1 eyes closed, brow: -1..1 (down: frown, up: surprise) }
 export function face(em, f) { const r = em.c.rag; if (!em._faced) { em._faced = true; em.onStop(() => { r.emoteFace = null; em._faced = false; }); }
-  const w = em.w == null ? 1 : em.w; r.emoteFace = { jaw: (f.jaw || 0) * w, shut: (f.shut || 0) * w, brow: (f.brow || 0) * w }; }
+  const w = em.w == null ? 1 : em.w; const br = f.brow || 0;      // (no mood given: brows up reads as pleased, brows down as fierce; lightly)
+  r.emoteFace = { jaw: (f.jaw || 0) * w, shut: (f.shut || 0) * w, brow: br * w, smile: (f.smile ?? (br > 0.2 ? 0.35 : 0)) * w, sad: (f.sad || 0) * w, angry: (f.angry ?? (br < -0.3 ? 0.35 : 0)) * w, surprise: (f.surprise || 0) * w, talk: (f.talk || 0) * w }; }
 // a line being said: the jaw going (syllables) from t0 for dur seconds
 export const talk = (t, t0, dur, open = 0.55) => (t < t0 || t > t0 + dur) ? 0 : open * (0.35 + 0.65 * Math.abs(Math.sin((t - t0) * 11.5))) * Math.min(1, (t - t0) / 0.06, (t0 + dur - t) / 0.08);
 

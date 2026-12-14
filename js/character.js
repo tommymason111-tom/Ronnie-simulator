@@ -19,7 +19,8 @@ import { TUNING } from './config.js';
 import { Item } from './foods.js';
 import { holdItem, holding } from './grips.js';      // (the thing wound up to throw, held in the fingers)
 import { MODE_LINES, modeGroup, modeBank, STRICT } from './modelines.js';
-import { toYou } from './youname.js';      // (lines to Ron, when you're playing as someone else: your name)
+import { toYou } from './youname.js';
+import { setFace } from './rig.js';      // (the face as they talk: the mouth moving, and the mood of the line)      // (lines to Ron, when you're playing as someone else: your name)
 const PHONE_UI = typeof navigator !== 'undefined' && (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent)));
 
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _vTop = new THREE.Vector3(), _WUP = new THREE.Vector3(0, 1, 0), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
@@ -187,6 +188,13 @@ export class Character {
   get busy() { return this.down || this.state === 'act' || this.state === 'windup' || this.state === 'throw'; }
 
   // ---------------- speech ----------------
+  // the face that goes with a line (rig.js setFace: the mouth talks while the bubble's up, the face takes the line's mood).
+  // Kept light: a look, not a pantomime
+  static MOOD = { hit: ['angry', 0.55], slap: ['angry', 0.6], vegHit: ['angry', 0.5], vegSwat: ['angry', 0.4], hitYou: ['angry', 0.45], knocked: ['angry', 0.5], tackled: ['angry', 0.5], angry: ['angry', 0.6],
+    grabbed: ['surprise', 0.6], caught: ['surprise', 0.5], boing: ['surprise', 0.5], cling: ['surprise', 0.4], launched: ['surprise', 0.7],
+    greet: ['smile', 0.5], thanks: ['smile', 0.6], win: ['smile', 0.7], viral: ['smile', 0.6], combo: ['smile', 0.5], bigcombo: ['smile', 0.7], eat: ['smile', 0.4], drink: ['smile', 0.4], vegEaten: ['smile', 0.3],
+    lose: ['sad', 0.6], tired: ['sad', 0.4], guilt: ['sad', 0.5] };
+  talkFace(dur) { if (!this.rag) return; const m = this.lineMood; this.lineMood = null; setFace(this.rag, m ? { talk: 1, [m[0]]: m[1] } : { talk: 1 }, dur); }
   pickFrom(list) { const fresh = list.filter(l => !this.dialogue.recent.includes(l)), pool = fresh.length ? fresh : list, l = pool[Math.floor(Math.random() * pool.length)];
     this.dialogue.recent.push(l); if (this.dialogue.recent.length > 8) this.dialogue.recent.shift(); return l; }
   line(bank) {
@@ -227,6 +235,7 @@ export class Character {
     if (pri < 4 && !this.mpPuppet && !this.canChat(this.headPos(_v))) return false;
     const raw = isBank ? this.line(bankOrText) : (BANKS[bankOrText] || this.banks[bankOrText] ? null : bankOrText);
     if (!raw) return false;
+    this.lineMood = isBank ? Character.MOOD[bankOrText] || null : null;
     const text = this.mpPuppet ? raw : toYou(raw);      // (the squad's lines to Ron: to whoever you're playing as. A player's own body says what they said)
     this.lineRaw = raw;      // (what's sent to the room: each player puts their own name in, mpsync.js)
     this.speakPri = pri; this.quietT = 0;
@@ -260,6 +269,7 @@ export class Character {
     this.speakT = Math.max(2.2 + text.length * 0.055, dur + 0.6);
     this.speakPri = pri;
     this.quietT = 0;
+    this.talkFace(dur > 0 ? dur : Math.min(this.speakT - 0.6, 0.9 + text.length * 0.05));      // (talking for as long as the voice, or about as long as the words would take)
   }
 
   // a player's typed chat (a room): a dark bubble over them, above their name tag (main.js SquadPuppet), shown, hidden
@@ -268,6 +278,7 @@ export class Character {
     if (globalThis.RS_ATKSCENE) { (globalThis.RS_ATKWAIT || (globalThis.RS_ATKWAIT = [])).push(() => this.showChat(text, dur)); return; }
     this.bubbleStyle = 'chat'; this.drawBubble(text); this.bubble.visible = true; this.bubble.userData.recheck = true;
     this.speakT = Math.max(2.5 + text.length * 0.07, dur + 0.6); this.speakPri = 3; this.quietT = 0;
+    this.lineMood = null; this.talkFace(dur > 0 ? dur : Math.min(this.speakT - 0.6, 0.9 + text.length * 0.05));
   }
   // the bubble's time running out, for a body nothing else runs (a player's, a host's character on a joining player's game)
   tickBubble(dt) {
@@ -349,6 +360,7 @@ export class Character {
     this.rag.moveVel.set(0, 0, 0);
     this.pendingLine = line;
     this.bubble.visible = false; this.speakT = 0; if (this.voicePending) { this.voicePending = false; cancelLine('npc_' + this.id); }      // (a line still getting ready isn't said now)
+    setFace(this.rag, { surprise: 0.7 }, 0.9);      // (the shock of it, a moment)
     sfx('ko', this.headPos(_v), 1);
     this.onEvent && this.onEvent('ko', this);
   }
@@ -388,6 +400,7 @@ export class Character {
     const wx = _v.normalize().x, wz = _v.z;      // (the world's way, for the step back)
     _v.applyAxisAngle(_v2.set(0, 1, 0), -this.rag.yaw);     // into their own frame
     this.flinchDir = { x: _v.x, z: _v.z, wx, wz, amount, t: 0, extra };
+    if (!(this.speakT > 0) && !this.voicePending) setFace(this.rag, { surprise: 0.35 + 0.25 * Math.min(1, amount), angry: 0.2 }, 0.6);      // (a wince)
   }
   applyFlinch(dt) {
     const f = this.flinchDir;
@@ -630,7 +643,10 @@ export class Character {
     }
     // animated characters walk by moving their feet (root); ragdolls are left to physics
     if (r.mode !== 'ragdoll') {
+      this.faceTheWay(dt);
       r.root.x += r.moveVel.x * dt; r.root.z += r.moveVel.z * dt;
+      if (this._lastRoot) { this._lastRoot.x = r.root.x - r.moveVel.x * dt; this._lastRoot.z = r.root.z - r.moveVel.z * dt; }
+      this._yawLast = r.yaw; this._lastMv = { x: r.moveVel.x, z: r.moveVel.z };
       r.animate(dt);
     }
     r.sync();
@@ -641,6 +657,38 @@ export class Character {
     { const top = this.headTop(_vTop); top.y = Math.max(top.y, 0.3); this.bubble.userData.head.copy(top); this.bubble.position.copy(top); }
     this.updateStars(this.state === 'ko' || (this.state === 'recover' && this.stateT < 0.6), head);
     if (this.heldItem && this.heldItem.visible && !holding(r, 'lArmR')) r.grip('lArmR', this.heldItem.position);
+  }
+
+  // WALKING THE WAY THEY FACE. Whatever set where they're going (a path, a chase, avoiding someone) and whatever turned
+  // them (often towards you as they came), a body walking along turns into its path, as people do, and its path never
+  // runs more than ~20 degrees off the way it faces: no crabbing along at 45 degrees with the legs going one way and the
+  // body another. A turn sharper than that slows them while they come round. Walking backwards on purpose (a step back,
+  // the path behind them) is left alone, and so is a slow shuffle (a sidestep, edging round someone)
+  faceTheWay(dt) {
+    const r = this.rag, mv = r.moveVel, sp = Math.hypot(mv.x, mv.z);
+    // (where they really went, smoothed over ~0.3s: walking into a table or a wall, or along it, they're pushed round it,
+    // and slid along sideways while still facing into it. Going that way, they face that way)
+    const lp = this._lastRoot || (this._lastRoot = { x: r.root.x, z: r.root.z }), av = this._actV || (this._actV = { x: 0, z: 0 });
+    if (dt > 0) { const jx = (r.root.x - lp.x) / dt, jz = (r.root.z - lp.z) / dt, ok = Math.hypot(jx, jz) < 8, k = ok ? 1 - Math.exp(-dt / 0.3) : 1;
+      av.x += ((ok ? jx : 0) - av.x) * k; av.z += ((ok ? jz : 0) - av.z) * k;
+      const af = this._actF || (this._actF = { x: 0, z: 0 }), kf = ok ? 1 - Math.exp(-dt / 0.08) : 1; af.x += ((ok ? jx : 0) - af.x) * kf; af.z += ((ok ? jz : 0) - af.z) * kf;
+      // (held up: last frame's step came out well short of what was asked, or off to one side of it; for how long)
+      const im = this._lastMv, il = im ? Math.hypot(im.x, im.z) : 0, held = ok && il > 0.4 && (Math.hypot(jx, jz) < 0.7 * il || (jx * im.x + jz * im.z) / (il * Math.max(1e-3, Math.hypot(jx, jz))) < 0.85);
+      this._blocked = held ? (this._blocked || 0) + dt : Math.max(0, (this._blocked || 0) - dt * 0.5); }
+    // (a body on the move turns no faster than its feet can step round with it: ~200 degrees a second. Swung round faster
+    // (a quick turn towards you, a new path behind them), the foot on the floor was left out to the side, the leg splayed
+    // and its knee twisted. Stood still they can snap round (their feet are put under them: gait.js))
+    { const yl = this._yawLast, as0 = Math.hypot(av.x, av.z);
+      if (yl != null && !this.down && (sp > 0.45 || as0 > 0.45)) { const d = wrapAngle(r.yaw - yl), cap = 3.5 * dt; if (Math.abs(d) > cap) r.yaw = yl + Math.sign(d) * cap; } }
+    if (sp < 0.45 || this.down || this.seated) return;
+    let want = Math.atan2(mv.x, mv.z); const as = Math.hypot(av.x, av.z);
+    const bl = this._blocked || 0, af = this._actF; if (bl > 0.1 && af && Math.hypot(af.x, af.z) > 0.3) { const aw = Math.atan2(af.x, af.z), off = wrapAngle(aw - want); if (Math.abs(off) > 0.3 && Math.abs(off) < 2.4) want = aw; }      // (held up and pushed off their line for a while, a wall or a table in the way: the way they're really going)
+    const err = wrapAngle(want - r.yaw); if (globalThis.RS_FTWDBG) this._ftw = { want, err, sp, yaw: r.yaw }; if (Math.abs(err) > 2.6) return;      // (backwards: ~150 degrees or more)
+    const k = THREE.MathUtils.smoothstep(sp, 0.45, 0.9), rate = 3 + 4 * k;      // (up to ~400 degrees a second: a quick turn of the body, as you'd turn walking)
+    r.yaw += THREE.MathUtils.clamp(err, -rate * dt, rate * dt);
+    { const yl = this._yawLast; if (yl != null) { const d = wrapAngle(r.yaw - yl), cap = 3.5 * dt; if (Math.abs(d) > cap) r.yaw = yl + Math.sign(d) * cap; } }
+    const e2 = wrapAngle(want - r.yaw), lim = 0.35 + (1 - k) * 0.2;
+    if (Math.abs(e2) > lim) { const a = r.yaw + Math.sign(e2) * lim, s2 = sp * Math.max(0.4, Math.cos(Math.abs(e2) - lim)); mv.set(Math.sin(a) * s2, mv.y, Math.cos(a) * s2); }
   }
 
   // Local avoidance: people (and Ronnie) just ahead push the walking direction sideways, so two people meeting in a

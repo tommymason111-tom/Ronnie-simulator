@@ -1,138 +1,138 @@
 {
  "files": {
   "assets/squad/tommy_rig.hands": {
-   "print": 3592585656,
-   "kb": 376,
-   "ms": 555,
+   "print": 4056650518,
+   "kb": 630,
+   "ms": 977,
    "tris": [
-    42856,
-    63838
+    59616,
+    85825
    ]
   },
   "assets/squad/harry_rig.hands": {
-   "print": 2839582262,
-   "kb": 444,
-   "ms": 375,
+   "print": 2485461270,
+   "kb": 962,
+   "ms": 663,
    "tris": [
-    31585,
-    60509
+    49597,
+    98766
    ]
   },
   "assets/squad/oliver_rig.hands": {
-   "print": 3756356033,
-   "kb": 337,
-   "ms": 311,
+   "print": 3055729344,
+   "kb": 433,
+   "ms": 571,
    "tris": [
-    30048,
-    52627
+    44738,
+    67172
    ]
   },
   "assets/squad/dylan_rig.hands": {
-   "print": 1934057801,
-   "kb": 411,
-   "ms": 473,
+   "print": 511896711,
+   "kb": 798,
+   "ms": 534,
    "tris": [
-    29174,
-    55283
+    50004,
+    93141
    ]
   },
   "assets/squad/lewis_rig.hands": {
-   "print": 1253039075,
-   "kb": 460,
-   "ms": 521,
+   "print": 621335010,
+   "kb": 949,
+   "ms": 858,
    "tris": [
-    28272,
-    59094
+    41296,
+    88967
    ]
   },
   "assets/squad/ian_rig.hands": {
-   "print": 1338966485,
-   "kb": 429,
-   "ms": 560,
+   "print": 3998271495,
+   "kb": 1105,
+   "ms": 944,
    "tris": [
-    24705,
-    50920
+    44391,
+    95546
    ]
   },
   "assets/squad/ethan_rig.hands": {
-   "print": 34039068,
-   "kb": 391,
-   "ms": 310,
+   "print": 171340058,
+   "kb": 469,
+   "ms": 478,
    "tris": [
-    24652,
-    50946
+    45289,
+    68605
    ]
   },
   "assets/squad/connor_rig.hands": {
-   "print": 13453965,
-   "kb": 351,
-   "ms": 309,
+   "print": 3858957613,
+   "kb": 837,
+   "ms": 1101,
    "tris": [
-    24730,
-    48789
+    47686,
+    95419
    ]
   },
   "assets/squad/aidan_rig.hands": {
-   "print": 92940818,
-   "kb": 444,
-   "ms": 395,
+   "print": 1007973356,
+   "kb": 373,
+   "ms": 838,
    "tris": [
-    35086,
-    63484
+    50613,
+    68462
    ]
   },
   "assets/squad/alfie_rig.hands": {
-   "print": 1622142480,
-   "kb": 389,
-   "ms": 264,
+   "print": 4038929458,
+   "kb": 908,
+   "ms": 799,
    "tris": [
-    24778,
-    49987
+    43059,
+    91702
    ]
   },
   "assets/squad/aidanw_rig.hands": {
-   "print": 3203416083,
-   "kb": 445,
-   "ms": 308,
+   "print": 855761335,
+   "kb": 982,
+   "ms": 1266,
    "tris": [
-    24773,
-    50671
+    46677,
+    92103
    ]
   },
   "assets/squad/chloe_rig.hands": {
-   "print": 228191042,
-   "kb": 523,
-   "ms": 258,
+   "print": 4224931735,
+   "kb": 791,
+   "ms": 665,
    "tris": [
-    24598,
-    53098
+    53456,
+    96366
    ]
   },
   "assets/squad/ben_rig.hands": {
-   "print": 2415196488,
-   "kb": 317,
-   "ms": 401,
+   "print": 160902257,
+   "kb": 813,
+   "ms": 923,
    "tris": [
-    24790,
-    47309
+    50121,
+    95191
    ]
   },
   "assets/squad/noah_rig.hands": {
-   "print": 1578032165,
-   "kb": 467,
-   "ms": 389,
+   "print": 2233485403,
+   "kb": 753,
+   "ms": 1250,
    "tris": [
-    28207,
-    57020
+    43902,
+    83976
    ]
   },
   "assets/squad/ronnie_rig.hands": {
-   "print": 187774639,
-   "kb": 944,
-   "ms": 987,
+   "print": 1929439143,
+   "kb": 705,
+   "ms": 1189,
    "tris": [
-    70637,
-    116458
+    46837,
+    83618
    ]
   }
  },

@@ -273,6 +273,15 @@ def weights(P, idx, bones, J):
     bl = lambda p: (p[0], -p[2], p[1])                     # game (Y up, +Z forward) -> Blender (Z up, -Y forward)
     me = bpy.data.meshes.new('body'); me.from_pydata([bl(p) for p in W], [], [tuple(int(i) for i in t) for t in tris]); me.update()
     ob = bpy.data.objects.new('body', me); bpy.context.scene.collection.objects.link(ob)
+    # (scratch: a scan in many overlapping shells defeats bone heat: weigh a closed voxel copy, carry its weights back)
+    _orig_me = me
+    import os as _os
+    _vx = float(_os.environ.get('RS_VOXEL', '0'))
+    if _vx > 0:
+        bpy.context.view_layer.objects.active = ob; ob.select_set(True)
+        md = ob.modifiers.new('rm', 'REMESH'); md.mode = 'VOXEL'; md.voxel_size = _vx; md.adaptivity = 0
+        bpy.ops.object.modifier_apply(modifier='rm'); me = ob.data; ob.select_set(False)
+        print('voxel proxy: %d points' % len(me.vertices))
     arm = bpy.data.armatures.new('rig'); ao = bpy.data.objects.new('rig', arm); bpy.context.scene.collection.objects.link(ao)
     bpy.context.view_layer.objects.active = ao; ao.select_set(True)
     bpy.ops.object.mode_set(mode='EDIT')
@@ -287,9 +296,21 @@ def weights(P, idx, bones, J):
     for o in bpy.context.selected_objects: o.select_set(False)
     ob.select_set(True); ao.select_set(True); bpy.context.view_layer.objects.active = ao
     bpy.ops.object.parent_set(type='ARMATURE_AUTO')
+    if _os.environ.get('RS_SAVE'): bpy.ops.wm.save_as_mainfile(filepath=_os.environ['RS_SAVE'])
     names = [b['name'] for b in bones]; ix = {n: i for i, n in enumerate(names)}
     n = len(W); M = np.zeros((n, len(names)))
-    for v in me.vertices:
+    if _vx > 0:
+        Mp = np.zeros((len(me.vertices), len(names)))
+        for v in me.vertices:
+            for g in v.groups:
+                nm = ob.vertex_groups[g.group].name
+                if nm in ix: Mp[v.index, ix[nm]] = g.weight
+        PP = np.array([(v.co.x, v.co.z, -v.co.y) for v in me.vertices])
+        from scipy.spatial import cKDTree
+        d, k = cKDTree(PP).query(W, k=4); w = 1.0 / np.maximum(d, 1e-5) ** 2; w /= w.sum(1, keepdims=True)
+        M = (Mp[k] * w[:, :, None]).sum(1)
+    else:
+      for v in me.vertices:
         for g in v.groups:
             nm = ob.vertex_groups[g.group].name
             if nm in ix: M[v.index, ix[nm]] = g.weight

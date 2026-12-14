@@ -60,6 +60,7 @@ def main():
     DRV_MIN = float(os.environ.get('DRV_MIN', C.get('drv_min', 0.01)))
     global LAMBDA; LAMBDA = float(os.environ.get('LAMBDA', C.get('lambda', LAMBDA)))
     global SMOOTH_C; SMOOTH_C = float(os.environ.get('SMOOTH_C', C.get('smooth_c', SMOOTH_C)))      # (how far round a skin bone its drivers are averaged)
+    global SMOOTH_LEGS; SMOOTH_LEGS = float(os.environ.get('SMOOTH_LEGS', C.get('smooth_legs', SMOOTH_LEGS)))
     global SCAP; SCAP = float(os.environ.get('SCAP', C.get('scap', SCAP)))      # (arms down: bones over the shoulder blade, this much the arm's)
     global REACH; REACH = float(os.environ.get('REACH', C.get('reach', REACH)))      # (a loose open shirt hangs over the T-shirt, joined to it only up at the shoulders: Tommy's)
     RING_SHARE = float(os.environ.get('RING_SHARE', C.get('ring_share', 0)))      # (an arm's ring bones only on points that are at least this much the arm's (0: mostly))
@@ -96,7 +97,42 @@ def main():
     W = np.zeros((nw, 3)); np.add.at(W, winv, Pa); W /= np.bincount(winv, minlength=nw)[:, None]
     WN = np.zeros((nw, 3)); np.add.at(WN, winv, Na); WN /= np.maximum(1e-9, np.linalg.norm(WN, axis=1))[:, None]
     CW = np.zeros((nw, ND)); np.add.at(CW, (np.repeat(winv, 4), J4.reshape(-1)), W4.reshape(-1)); CW /= np.maximum(1e-9, CW.sum(1, keepdims=True))
+    # (a T-posed arm: the body's side under the armpit is the trunk's, however the coarse weights spilled the arm down it
+    # (Noah's: arm on points 25cm under the arm's line). From 1.6 arm radii below the arm's line near the shoulder the arm's
+    # share fades out by 2.0, handed to the trunk's bones the point already has (else the chest/spine by height))
+    ARMPIT_CLIP = float(os.environ.get('ARMPIT_CLIP', C.get('armpit_clip', 1.6)))
+    if RC.is_tpose(J) and ARMPIT_CLIP > 0:
+        ACm = np.array([nm.startswith(RC.ARM_CHAIN) for nm in names]); nfix = 0
+        for sx in (1, -1):
+            sh = np.array(J['shoulder']) * [sx, 1, 1]; el = np.array(J['elbow']) * [sx, 1, 1]; La = np.linalg.norm(el - sh); ax = unit(el - sh)
+            q = W - sh; t = q @ ax; perp = q - t[:, None] * ax[None]; below = -perp[:, 1]; r = np.linalg.norm(perp, axis=1)
+            arm = CW[:, ACm].sum(1); mid = (t > 0.35 * La) & (t < 0.7 * La) & (arm > 0.9)
+            if mid.sum() < 20: continue
+            Ra = float(np.median(r[mid])); side_ok = (W[:, 0] * sx > 0.03)
+            keep = np.clip((ARMPIT_CLIP + 0.4 - below / Ra) / 0.4, 0, 1); keep = keep * keep * (3 - 2 * keep)
+            keep = np.maximum(keep, np.clip((t - 0.2 * La) / (0.1 * La), 0, 1))      # (only by the shoulder: the arm itself further out stays)
+            m = side_ok & (keep < 1) & (arm > 0.01)
+            if not m.any(): continue
+            rest = CW[m] * ~ACm; rs = rest.sum(1)
+            fb = np.zeros((m.sum(), ND)); hy = W[m, 1]
+            for nm_, lo_, hi_ in (('spine_01', -9, J['spine2'][1]), ('spine_02', J['spine2'][1], 9)):
+                if nm_ in ix: fb[(hy >= lo_) & (hy < hi_), ix[nm_]] = 1
+            rest = np.where(rs[:, None] > 0.05, rest / np.maximum(1e-9, rs)[:, None], fb)
+            k_ = keep[m][:, None]; new = CW[m] * ACm * k_ + rest * (1 - (CW[m] * ACm * k_).sum(1, keepdims=True))
+            CW[m] = new / new.sum(1, keepdims=True); nfix += m.sum()
+        print('armpit: %d points under T-posed arms handed from the arm to the trunk' % nfix)
     main_ = CW.argmax(1)
+    if os.environ.get('ARMDBG'):
+        ACm = np.array([nm.startswith(RC.ARM_CHAIN) for nm in names]); arm = CW[:, ACm].sum(1)
+        for sx in (1, -1):
+            sh = np.array(J['shoulder']) * [sx, 1, 1]; el = np.array(J['elbow']) * [sx, 1, 1]; ax = unit(el - sh)
+            q = W - sh; t = q @ ax; perp = q - t[:, None] * ax[None]; below = -perp[:, 1]; r = np.linalg.norm(perp, axis=1)
+            mid = (t > 0.35 * np.linalg.norm(el - sh)) & (t < 0.7 * np.linalg.norm(el - sh)) & (arm > 0.9); Ra = np.median(r[mid])
+            print('side', sx, 'arm radius %.3f' % Ra)
+            for lo_ in np.arange(0.5, 3.01, 0.25):
+                m = (t > -0.1) & (t < 0.12) & (below > lo_ * Ra) & (below < (lo_ + 0.25) * Ra)
+                if m.sum(): print('   below %.2f-%.2f R: %d pts, arm share mean %.2f, >0.5: %d' % (lo_, lo_ + 0.25, m.sum(), arm[m].mean(), (arm[m] > 0.5).sum()))
+        raise SystemExit
     wt = winv[T2]; e = np.concatenate([wt[:, [0, 1]], wt[:, [1, 2]], wt[:, [2, 0]]]); e = e[e[:, 0] != e[:, 1]]
     if not RC.is_tpose(J):          # (arms down: the arm and the body it touches are apart)
         sm = RC.arm_seam(CW, e, names); top = sm & ~(W[e, 1] < J['shoulder'][1] - RC.CUT_BELOW).all(1)
@@ -105,6 +141,12 @@ def main():
     # (a patch (rig_character.fill_patches) is joined to the skin it's tucked under: each point to the one it's carried as)
     if ex is not None and (ex['src'] >= 0).any():
         pi = np.where(ex['src'] >= 0)[0]; e = np.concatenate([e, np.stack([winv[len(P) + pi], winv[ex['src'][pi]]], 1)])
+    if float(os.environ.get('RS_JOIN', '0')) > 0:      # (scratch: a model in separate pieces (clothes, arms, legs): pieces joined where they touch)
+        from scipy.spatial import cKDTree as _KD
+        pr = cKDTree_pairs = _KD(W).query_pairs(float(os.environ['RS_JOIN']), output_type='ndarray')
+        _st = winv[T.reshape(-1)].reshape(-1, 3); _se = np.concatenate([_st[:, [0, 1]], _st[:, [1, 2]]])
+        _nc, _cp = connected_components(coo_matrix((np.ones(len(_se)), (_se[:, 0], _se[:, 1])), shape=(nw, nw)), directed=False)
+        pr = pr[_cp[pr[:, 0]] != _cp[pr[:, 1]]]; e = np.concatenate([e, pr]); print('joined pieces: %d edges across %d pieces' % (len(pr), _nc))
     el = np.linalg.norm(W[e[:, 0]] - W[e[:, 1]], axis=1) + 1e-7
     G = coo_matrix((np.concatenate([el, el]), (np.concatenate([e[:, 0], e[:, 1]]), np.concatenate([e[:, 1], e[:, 0]]))), shape=(nw, nw)).tocsr()
     # ---- the skin bones, part by part
@@ -123,6 +165,7 @@ def main():
     st = winv[T.reshape(-1)].reshape(-1, 3); se = np.concatenate([st[:, [0, 1]], st[:, [1, 2]]])
     ncomp, comp = connected_components(coo_matrix((np.ones(len(se)), (se[:, 0], se[:, 1])), shape=(nw, nw)), directed=False)
     big = np.bincount(comp[winv[:len(P)]]).argmax(); body_w = np.ones(nw, bool); body_w[winv[:len(P)]] = comp[winv[:len(P)]] == big
+    if float(os.environ.get('RS_JOIN', '0')) > 0: body_w[:] = True      # (scratch: every piece is his skin)
     def in_set(nms): return np.isin(main_, [ix[x] for x in nms if x in ix]) & ~hem_w & body_w
     def ring(name, a, b, ts, M, nms, up=(0, 1, 0), skip=None, tagf=None, h=None, sx=1):
         a, b = np.array(a, float), np.array(b, float); u = unit(b - a); L = np.linalg.norm(b - a)
@@ -148,11 +191,20 @@ def main():
                 v = sel[np.argmax(score)]
                 kind, p = (tagf(th, t, k) if tagf else ('blend', {}))
                 add('%s_%02d_%02d' % (name, ti + 1, k + 1), v, kind, **p)
+    # (chars.json face_skip: a file of points (glasses fused onto the face's shell) the face's bones never sit on: they
+    # sit on the skin behind)
+    SKIP = np.zeros(len(W), bool); LMK = {}
+    if C.get('face_skip'):
+        from scipy.spatial import cKDTree
+        d, _ = cKDTree(np.load(os.path.join(ROOT, C['face_skip']))).query(W); SKIP = d < 1e-4; print('face_skip: %d points' % SKIP.sum())
     def front(x, y, nms=('head', 'neck'), r=0.006):      # the front-most point near (x, y)
-        m = in_set(nms) & (np.abs(W[:, 0] - x) < r) & (np.abs(W[:, 1] - y) < r)
-        if not m.any(): m = in_set(nms) & (np.abs(W[:, 0] - x) < 2 * r) & (np.abs(W[:, 1] - y) < 2 * r)
+        m = in_set(nms) & ~SKIP & (np.abs(W[:, 0] - x) < r) & (np.abs(W[:, 1] - y) < r)
+        if not m.any(): m = in_set(nms) & ~SKIP & (np.abs(W[:, 0] - x) < 2 * r) & (np.abs(W[:, 1] - y) < 2 * r)
         if not m.any(): return -1
-        i = np.where(m)[0]; return i[np.argmax(W[i, 2])]
+        i = np.where(m)[0]
+        if not LMK: return i[np.argmax(W[i, 2])]
+        # (on landmarks: of the skin facing out there (within 4mm of the front-most), the point nearest the landmark)
+        i = i[W[i, 2] > W[i, 2].max() - 0.004]; return i[np.argmin((W[i, 0] - x) ** 2 + (W[i, 1] - y) ** 2)]
     def towards(c, d, nms):              # the point furthest out from c along d
         m = np.where(in_set(nms))[0]; r = W[m] - np.array(c); d = unit(d)
         rl = np.linalg.norm(r, axis=1) + 1e-9; s = (r @ d) / rl
@@ -186,10 +238,18 @@ def main():
     ring('skull', [0, hy + 0.05, zs], [0, J['top'][1], zs], [0.45, 0.7, 0.9], 8, ['head'], up=(0, 0, 1), skip=lambda th, t: math.cos(th) > 0.5 and t < 0.8, h=0.015)
     # ======== the face (front view: x his left, y up). The jaw hinges below the ears
     F = []
+    # (chars.json face_lmk: the face's 68 landmarks (tools/rig/face_lmk.py), found on a straight-on picture of the head:
+    # the bones go on his own brows, lids, lips; without, Ronnie's places scaled by the head's size)
+    LMK, LDY, LXM = {}, 0.0, 0.0
+    if C.get('face_lmk'):
+        import face_lmk; LMK, LDY, LXM = face_lmk.layout(json.load(open(os.path.join(ROOT, C['face_lmk']))), FS, FY, json.load(open(os.path.join(ROOT, C['face_seam'])))['seam'] if C.get('face_seam') else None)
     def face(name, x, y, kind='face', **p):
         for s, sx in (SIDES if x else (('', 1),)):
             nm = name + ('_' + s if s else '')
-            F.append((nm, front(x * sx * FS, FY(y)), kind, p))
+            if name in LMK: px, py = LXM + LMK[name][0] * sx, LMK[name][1]
+            else: px, py = LXM + x * sx * FS, FY(y) + LDY
+            F.append((nm, front(px, py, r=0.004 if LMK else 0.006), kind, p))
+            if os.environ.get('RS_FDBG'): print('face', nm, round(px, 4), round(py, 4), F[-1][1], W[F[-1][1]].round(4), SKIP[F[-1][1]])
     face('jaw', 0, 1.575, jaw=1.0)
     for row, (y, f) in enumerate(((1.535, 0.45), (1.55, 0.7), (1.565, 0.9))):
         face('chin_%02d' % (row + 1), 0, y, jaw=f, tag='chin')
@@ -211,7 +271,7 @@ def main():
     # (the face's heights are Ronnie's, scaled) still goes with the head)
     for nm, v, kind, p in F:
         p = {q: x for q, x in p.items() if q != 'tag'}
-        add(nm, v, kind, gap=0.005, **p)
+        add(nm, v, kind, gap=0.003 if LMK else 0.005, **p)
     hc = [0, FY(1.665), hz - 0.005]
     for s, sx in SIDES:
         add('ear_01_' + s, towards(hc, [sx, 0.15, -0.1], ['head']), 'blend'); add('ear_02_' + s, towards(hc, [sx, -0.25, -0.1], ['head']), 'blend')
@@ -309,7 +369,17 @@ def main():
     print('skin bones: %d (%s)' % (len(sk), ', '.join('%s %d' % (k, sum(1 for b in sk if b['kind'] == k)) for k in ('blend', 'soft', 'corr', 'face', 'finger'))))
     # (the tongue: a chain inside the mouth, no skin on it in the scan: there for the mouth's shapes)
     tongue = [dict(name='tongue_%02d' % (i + 1), head=[0.0, FY(1.603), hz + 0.085 * FS - 0.018 * i], tail=[0.0, FY(1.603), hz + 0.07 * FS - 0.018 * i], parent='head', kind='face', c=[[ix['head'], 1.0]], n=[0, 1, 0], p={'jaw': 0.8 - 0.15 * i}, v=-1) for i in range(4)]
-    allb = sk + tongue
+    # (each digit's joints: a bone at each that turns half as far as the joint (js/rig.js, js/handrig.js), the skin across a
+    # bent knuckle shared between the bone before it, this one and the bone after: a smooth arc round the joint, never the
+    # straight blend of two bones that folds the inside of a bent finger into itself. Their skin is given by js/handrig.js)
+    joints_ = []
+    for s in ('l', 'r'):
+        if ('hand_' + s) not in ix: continue
+        hc = [float(x) for x in np.array(J['knuckle']) * [1 if s == 'l' else -1, 1, 1]]
+        for dn in ('thumb', 'index', 'middle', 'ring', 'little'):
+            for k_ in range(3):
+                joints_.append(dict(name='%s_j%d_%s' % (dn, k_ + 1, s), head=hc, tail=[hc[0], hc[1] + 0.01, hc[2]], parent='hand_' + s, kind='finger', c=[[ix['hand_' + s], 1.0]], n=[0, 1, 0], p={'joint': 1, 'side': s, 'seg': k_, 'mid': 0}, v=-1))
+    allb = sk + tongue + joints_
     # ---- the skin's weights: the four nearest skin bones along the surface (and by how different their drivers are)
     src_v = np.array([b['v'] for b in sk]); K = len(sk)
     D = dijkstra(G, indices=src_v, limit=REACH, directed=False)          # (K, nw), inf past REACH
