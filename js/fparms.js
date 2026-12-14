@@ -271,7 +271,7 @@ export class FPArms {
     if (!w) {      // (nothing in it: down by your side, out of view)
       _q.setFromUnitVectors(A.u0, _v.set(0, -1, 0)); U.quaternion.set(_q.x, _q.y, _q.z, _q.w); _v.copy(A.U.center).sub(A.sh).applyQuaternion(_q).add(A.S); U.position.set(_v.x, _v.y, _v.z);
       _q2.setFromUnitVectors(A.f0, _v.set(0, -1, 0)); _v.copy(A.F.center).sub(A.el).applyQuaternion(_q2).add(_v2.copy(A.el).sub(A.sh).applyQuaternion(_q).add(A.S)); F.quaternion.set(_q2.x, _q2.y, _q2.z, _q2.w); F.position.set(_v.x, _v.y, _v.z);
-      hp.q.identity(); hp.grip = null; hp.gw = null; hp.fc = null; hp.curl = 0.3; hp.mid = 0.3; hp.open = 0; return;
+      (hp.rest ? hp.q.copy(hp.rest) : hp.q.identity()); hp.grip = null; hp.gw = null; hp.fc = null; hp.curl = 0.3; hp.mid = 0.3; hp.open = 0; return;
     }
     // the hand's move in the body's frame
     const H = this.handMove(b, S, w, gInv); if (!H) return;

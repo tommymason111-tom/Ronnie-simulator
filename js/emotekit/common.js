@@ -168,7 +168,8 @@ export function under(em, col, y0, y1, k = 1) {
 export function face(em, f) {
   if (em.warm) return; const r = em.c.rag, w = em.w ?? 1;
   if (!em._faced) { em._faced = true; em.onStop(() => { r.emoteFace = null; em._faced = false; }); }      // (rig.js emoteFace, shared with kitb.js face)
-  r.emoteFace = { jaw: (f.jaw || 0) * w, shut: (f.blink || 0) * w, brow: (f.brow || 0) * w };
+  const br = f.brow || 0;      // (no mood given: brows up reads as pleased, brows down as fierce; lightly)
+  r.emoteFace = { jaw: (f.jaw || 0) * w, shut: (f.blink || 0) * w, brow: br * w, smile: (f.smile ?? (br > 0.2 ? 0.35 : 0)) * w, sad: (f.sad || 0) * w, angry: (f.angry ?? (br < -0.3 ? 0.35 : 0)) * w, surprise: (f.surprise || 0) * w, talk: (f.talk || 0) * w };
 }
 // ================================================================ ON THE BODY
 // the body's bind pose: each part's two ends and centre (metres, the model's own frame: +x its left, +y up, +z ahead)

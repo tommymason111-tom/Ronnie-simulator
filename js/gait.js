@@ -96,7 +96,7 @@ const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _v = new THREE.
 const _H = new THREE.Vector3(), _T = new THREE.Vector3(), _K = new THREE.Vector3(), _P = new THREE.Vector3(), _n = new THREE.Vector3(), _u = new THREE.Vector3(), _s = new THREE.Vector3();
 const _X = new THREE.Vector3(1, 0, 0), _Y = new THREE.Vector3(0, 1, 0), _Z = new THREE.Vector3(0, 0, 1);
 const _F = new THREE.Quaternion(), _qi = new THREE.Quaternion();
-const _rk = { x: 0, y: 0, z: 0 }, _fk = { al: 0, up: 0 };
+const _rk = { x: 0, y: 0, z: 0 }, _rk2 = { x: 0, y: 0, z: 0, yaw: 0 }, _fk = { al: 0, up: 0 };
 const LEG = ['uLegL', 'lLegL', 'uLegR', 'lLegR'], SIDES = ['L', 'R'], FOREARMS = ['lArmL', 'lArmR'], SHINS = ['lLegL', 'lLegR'];
 
 // q: turn bind direction `from` onto `to`, then twist about `to` so the bind's forward (+Z: the front of the knee) faces
@@ -258,6 +258,10 @@ export class Gait {
     let f = ev(CADENCE, vn) / 120 * (1 + 0.2 * h);
     this.duty = clamp(ev(DUTY, vn) + 0.05 * h * this.run, 0.25, 0.7);
     const feet = this.feet, anySwing = !feet[0].stance || !feet[1].stance;
+    // (a planted foot pivots on its ball as the body turns over it: never more than ~40 degrees off the way the body faces.
+    // Left where it was through a quick turn (or a body turned round on the spot by whatever it's doing), it pointed
+    // back the way they'd come and its knee, which follows the foot, twisted round behind the leg)
+    for (const ft of feet) if (ft.stance) { const tw = wrap(ft.pyaw - r.yaw); if (Math.abs(tw) > 0.7) { ft.pyaw = r.yaw + Math.sign(tw) * 0.7; ft.tyaw = ft.pyaw; } }
     // stood still: only step when a foot's been left behind (turning on the spot, a shove) or one's still in the air
     let err = 0;
     if (vb < 0.3) for (const ft of feet) { const n = this.neutral(ft, root.x, root.z, r.yaw, _rk); err = Math.max(err, Math.hypot(n.x - ft.px, n.z - ft.pz) / sx / this.kH, Math.abs(wrap(n.yaw - ft.pyaw)) * 0.25); }
@@ -281,7 +285,12 @@ export class Gait {
         // at full stretch behind (the hips would have to drop to keep it down) or left behind altogether: up it comes now,
         // as a real leg does when it runs out of reach (so a fast run spends less of its stride on the ground)
         const far = ft.stretch || Math.hypot(ft.px - root.x, ft.pz - root.z) / sx > (this.leg[0].L1 + this.leg[0].L2) * 1.05;
-        if (this.need && (phf >= this.duty || far)) this.lift(ft, phf);
+        // (a planted foot the body has turned well away from (over ~60 degrees: a sharp turn) is stepped round now, while
+        // the other's down, never left pointing back with its knee twisted round behind)
+        // (or one left out to the side of where it belongs, the body having turned or been pushed off it: the leg splayed)
+        const nn = this.neutral(ft, root.x, root.z, r.yaw, _rk2), lat = ((ft.px - nn.x) * Math.cos(r.yaw) - (ft.pz - nn.z) * Math.sin(r.yaw)) / sx;
+        const other = feet[ft.side > 0 ? 1 : 0], twisted = other.stance && (Math.abs(wrap(ft.pyaw - r.yaw)) > 1.05 || Math.abs(lat) > 0.16 * this.kH);
+        if ((this.need || twisted) && (phf >= this.duty || far || twisted)) this.lift(ft, phf);
       } else {
         const wrapped = phf < prev - 0.3;
         ft.w = wrapped ? 1 : Math.max(ft.w, clamp((phf - ft.phL) / Math.max(0.05, 1 - ft.phL), 0, 1));
@@ -460,7 +469,7 @@ export class Gait {
         let pitch = pu * (1 - this.idleW) * Math.min(1, this.moveW * 2 + 0.3);
         if (!leg.foot) pitch = clamp(ft.rigid, -0.5, 0.6);        // (no ankle in this body: the whole foot rolls as the shin tips)
         this.rocker(ft, leg, ft.px, ft.py, ft.pz, ft.pyaw, pitch, _rk);
-        ft.ax = _rk.x; ft.ay = _rk.y; ft.az = _rk.z; ft.pitch = pitch; ft.fyaw = ft.pyaw;
+        ft.ax = _rk.x; ft.ay = _rk.y; ft.az = _rk.z; ft.pitch = pitch; ft.fyaw = ft.pyaw; { const tw = wrap(ft.fyaw - r.yaw); if (Math.abs(tw) > 0.75) ft.fyaw = r.yaw + Math.sign(tw) * 0.75; }
       } else {
         // in the air: the hip's own swing (the hip and knee curves, so it's always in reach: the heel kicks up behind, the
         // knee drives through), carried along with the hips, eased from where it took off to where it'll land
@@ -484,7 +493,7 @@ export class Gait {
         // way it lands passed half a turn from the way it lifted, the shortest way flipped to the other side mid-swing, the
         // foot's yaw jumped ~170 degrees and the knee that points with it swung round: the leg popped 40cm in a frame)
         ft.dyw = ft.dyw == null ? wrap(ft.tyaw - ft.pyaw) : ft.dyw + wrap(ft.tyaw - ft.pyaw - ft.dyw);
-        ft.fyaw = ft.pyaw + ft.dyw * s;
+        ft.fyaw = ft.pyaw + ft.dyw * s; { const tw = wrap(ft.fyaw - r.yaw); if (Math.abs(tw) > 0.8) ft.fyaw = r.yaw + Math.sign(tw) * 0.8; }      // (a foot in the air points near the way the body faces too)
       }
     }
   }

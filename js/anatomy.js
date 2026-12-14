@@ -186,7 +186,7 @@ export function poseHand(rag, side, shape, w = 1, along = null, back = null) {
   for (let d = 0; d < 5; d++) fc[d] = (c[DIG[d]] ?? (d === 4 ? c.little : 0) ?? 0) * w;
   hp.ownPose = rag.frameNo || 0;
   // the wrist: turned so the fingers point along `along` and the back of the hand faces `back` (world)
-  if (!along && !back) { hp.q.identity(); return; }
+  if (!along && !back) { (hp.rest ? hp.q.copy(hp.rest) : hp.q.identity()); return; }
   const part = rag.parts[side], body = part.body; rag.group && rag.group.updateWorldMatrix(true, false);
   const bq = (rag.group ? rag.group.getWorldQuaternion(_gq) : _gq.identity()).multiply(_q.set(body.quaternion.x, body.quaternion.y, body.quaternion.z, body.quaternion.w));
   const inv = _q2.copy(bq).invert();
@@ -205,7 +205,7 @@ export function poseHand(rag, side, shape, w = 1, along = null, back = null) {
   if (bone && rag.rig) { const cc = rag.rig.centre[li], dv = _e.copy(part.def.a).sub(cc);
     bone.position.add(dv.sub(_f.copy(dv).applyQuaternion(tw)).applyQuaternion(bone.quaternion)); bone.quaternion.multiply(tw); }
 }
-export function releaseHand(rag, side) { const hp = rag && rag.handPose && rag.handPose[side]; if (!hp) return; hp.fc = null; hp.curl = 0; hp.mid = 0; hp.q.identity(); hp.ownPose = 0; hp.thumbAt = null; }
+export function releaseHand(rag, side) { const hp = rag && rag.handPose && rag.handPose[side]; if (!hp || (!hp.ownPose && !hp.fc && !hp.thumbAt)) return; /* (nothing of ours on it: left as the game has it (an emote put away every frame wiped Ronnie's wrist turn and finger curl from the clips)) */ hp.fc = null; hp.curl = 0; hp.mid = 0; (hp.rest ? hp.q.copy(hp.rest) : hp.q.identity()); hp.ownPose = 0; hp.thumbAt = null; }
 // the thumb's tip put on a point of the thing the hand holds (js/grips.js: its own frame, e.g. a spot on a phone's screen),
 // over whatever the grip did with it, w of the way: a thumb swiping (Harry's SWIPE RIGHT). Its two joints bend as far as
 // takes the tip that far from its root, then the root swings it there. null lets it go. Set before the body's placed

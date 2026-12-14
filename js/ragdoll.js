@@ -14,6 +14,7 @@
 // The visual model can be Tommy's scanned mesh (auto-skinned to one bone per
 // body) or a procedural character built from shapes (see squad.js).
 import * as THREE from 'three';
+const FORE_OFF = (() => { try { return sessionStorage.getItem('rs_foreroll') === '0'; } catch (e) { return false; } })();
 const _hm = new THREE.Matrix4(), _hm2 = new THREE.Matrix4(), _hm3 = new THREE.Matrix4(), _hp = new THREE.Vector3(), _hq = new THREE.Quaternion(), _hq2 = new THREE.Quaternion(), _hs = new THREE.Vector3();
 // a rotation q about the point p, as a matrix
 const _pmR = new THREE.Matrix4(), _pmT = new THREE.Matrix4();
@@ -101,12 +102,17 @@ export function skinOf(gltf, old) {
     if (mi && mi.width) { const th = document.createElement('canvas'); th.width = th.height = 128; const tg = ctx2d(th); if (tg) { tg.drawImage(mi, 0, 0, 128, 128); out.thumb = th; } }      // (a little copy: emotes read skin colour from it)
     const same = m && a && a.image && a.image.width && a.channel === m.channel      // (m: a model whose picture didn't decode (out of memory) has none, 2.31.224)
       && a.offset.equals(m.offset) && a.repeat.equals(m.repeat) && a.rotation === m.rotation;
-    if (mi && mi.width && same) {
+    // (a model with no mask at all (the new-head models, 2026-12-13: colour and surface detail only) packed too: its
+    // colour alone, made phone-sized. Left out, each held its full-size decoded picture (a 4096 one is 64MB) all through
+    // the level's build, the whole squad ~450MB on an iPhone: the crash the packing was made for)
+    const bare = m && !a;
+    if (mi && mi.width && (same || bare)) {
       const k = Math.min(1, SKIN_MAX() / Math.max(mi.width, mi.height)), w = Math.round(mi.width * k), h = Math.round(mi.height * k), c = document.createElement('canvas'); c.width = w; c.height = h;
       const g = ctx2d(c, { willReadFrequently: true }); if (!g) { c.width = c.height = 1; throw new Error('canvas refused'); }      // (the originals, unpacked: never a blank, see-through body)
       g.drawImage(mi, 0, 0, w, h); const px = g.getImageData(0, 0, w, h).data;
-      g.clearRect(0, 0, w, h); g.drawImage(a.image, 0, 0, w, h); const al = g.getImageData(0, 0, w, h).data;
-      for (let i = 3; i < px.length; i += 4) px[i] = al[i - 2];                  // (the mask's green, as three.js reads it)
+      if (!bare) { g.clearRect(0, 0, w, h); g.drawImage(a.image, 0, 0, w, h); const al = g.getImageData(0, 0, w, h).data;
+        for (let i = 3; i < px.length; i += 4) px[i] = al[i - 2]; }              // (the mask's green, as three.js reads it)
+      else for (let i = 3; i < px.length; i += 4) px[i] = 255;
       c.width = c.height = 1;
       const t = new THREE.DataTexture(px, w, h, THREE.RGBAFormat);
       t.colorSpace = THREE.SRGBColorSpace; t.flipY = m.flipY; t.wrapS = m.wrapS; t.wrapT = m.wrapT; t.channel = m.channel;
@@ -115,7 +121,7 @@ export function skinOf(gltf, old) {
       t.userData.keep = true; t.userData.thumb = out.thumb; t.needsUpdate = true;
       t.onUpdate = () => { t.image = { data: null, width: w, height: h }; };      // (on the chip: the spare copy goes)
       out = { map: t, alphaMap: null, packed: true, thumb: out.thumb };
-      for (const im of [mi, a.image]) try { im.close && im.close(); } catch (e) {}
+      for (const im of bare ? [mi] : [mi, a.image]) try { im.close && im.close(); } catch (e) {}
     }
   } catch (e) { console.warn('skin', e); }
   if (out.map) out.map.userData.thumb = out.thumb;
@@ -1059,14 +1065,52 @@ export class Ragdoll {
 
   // Forward kinematics: world transform of every part for the current pose,
   // root (feet) position and yaw.
+  // Every hand at the same turn (the owner, 2026-12-12: "Ronnie's [hand] is tilted slightly whereas everyone else is
+  // normal"): a scan's hands are held however the person stood (Ronnie's palms face forward, 65 degrees round from
+  // everyone else's facing down), and the game's poses turn the forearm from that, so his hands hung and held things
+  // turned round. Each forearm is rolled about its own line from the model's turn to the squad's (palm down, arms out),
+  // as a forearm turns (the radius over the ulna: the skin rolls from the elbow to the wrist, rig.js), and its elbow's
+  // hinge is told (the physics' axis on the forearm turned back the same: no snap back as it goes limp)
+  foreRolls() {      // (off with sessionStorage rs_foreroll = '0')
+    const key = this.digits ? 'd' : this.handAxes && Object.keys(this.handAxes).length ? 'h' : ''; if (this._frKey === key) return this.foreRoll; this._frKey = key;
+    this.foreRoll = null; if (!key || FORE_OFF) return null;
+    for (const name of ['lArmL', 'lArmR']) {
+      const part = this.parts[name]; if (!part) continue;
+      const D = this.digits && this.digits[name], hp = this.handPose && this.handPose[name], ax = part.def.dir.clone().normalize();
+      // (the hand's own frame from its skin: the palm's middle to the four fingers' (the scan's fingers, however curled), the
+      // little finger's to the first's across, the palm's facing from those two (its side the rig's palm))
+      let hl = null, palm = null;
+      try { const H = D && D.h && D.h.skin, M = D && D.h && D.h.model, g = this.qlod ? this.qlod.base : this.mesh && this.mesh.geometry, P = g && g.attributes.position;
+        if (H && M && P) { const c = [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector3()), n = [0, 0, 0, 0, 0, 0], t = new THREE.Vector3();
+          Array.from(H).forEach((v, q) => { let bp = 0, bw = 0; for (let k = 0; k < 4; k++) if (M.pw[q * 4 + k] > bw) { bw = M.pw[q * 4 + k]; bp = M.pi[q * 4 + k]; }
+            const dg = bp ? Math.floor((bp - 1) / 3) : -1, slot = dg < 0 || dg > 4 ? 5 : dg; c[slot].add(t.fromBufferAttribute(P, v)); n[slot]++; });
+          if (n[5] && n[1] && n[2] && n[3] && n[4]) { const cp = c[5].divideScalar(n[5]), cf = c[1].clone().add(c[2]).add(c[3]).add(c[4]).divideScalar(n[1] + n[2] + n[3] + n[4]);
+            const ci = c[1].divideScalar(n[1]), cl = c[4].divideScalar(n[4]); hl = cf.sub(cp).normalize(); const ac = ci.sub(cl).normalize();
+            palm = hl.clone().cross(ac).normalize(); const ref = D.palm || (this.handAxes[name] && this.handAxes[name].palm); if (ref && palm.dot(ref) < 0) palm.negate(); } } } catch (e) { hl = palm = null; }
+      if (!palm) palm = (D && D.palm && D.palm.clone()) || (this.handAxes[name] && this.handAxes[name].palm && this.handAxes[name].palm.clone()); if (!palm) continue;
+      // the hand's rest at the wrist: its fingers along the forearm's line, however the scan's wrist was bent (Ronnie's tipped
+      // up 13 degrees). A pose that turns the wrist (a hold, an emote) sets its own; let go, it's back to this
+      const rest = new THREE.Quaternion().setFromUnitVectors((hl || (D && D.along && D.along.clone()) || ax.clone()).normalize(), ax);
+      palm.applyQuaternion(rest);
+      // the forearm's roll: the palm (rested) round to the squad's, palm down with the arms out
+      const want = Math.abs(ax.y) < 0.7 ? new THREE.Vector3(0, -1, 0) : new THREE.Vector3(-Math.sign(part.def.center.x) || 1, 0, 0);
+      const p0 = palm.addScaledVector(ax, -palm.dot(ax)), p1 = want.addScaledVector(ax, -want.dot(ax)); if (p0.lengthSq() < 1e-4 || p1.lengthSq() < 1e-4) continue;
+      let a = p0.angleTo(p1); if (p0.clone().cross(p1).dot(ax) < 0) a = -a;
+      const q = new THREE.Quaternion().setFromAxisAngle(ax, Math.abs(a) < 0.03 ? 0 : a); (this.foreRoll = this.foreRoll || {})[name] = q;
+      if (hp) { const was = hp.rest; hp.rest = rest; if (!was || hp.q.angleTo(was) < 1e-4) hp.q.copy(rest); }
+      const j = this.joints && this.joints.find(x => x.def.name === name); if (j && j.c.axisB) { const v = new THREE.Vector3(...j.def.hinge[0]).applyQuaternion(q.clone().invert()); j.c.axisB.set(v.x, v.y, v.z); }
+    }
+    return this.foreRoll;
+  }
   computeFK(out) {
     this.yawQ.setFromAxisAngle(Y_AXIS, this.yaw);
+    const FR = this.foreRolls();
     const base = _v2.set(this.root.x, 0.02 + this.bob + (FLOOR.at ? FLOOR.at(this.root.x, this.root.z) : 0), this.root.z);
     if (this.shiftZ) { base.x += Math.sin(this.yaw) * this.shiftZ; base.z += Math.cos(this.yaw) * this.shiftZ; }
     if (this.swayX) { base.x += Math.cos(this.yaw) * this.swayX; base.z -= Math.sin(this.yaw) * this.swayX; }      // (the hips over the foot that's down: gait.js)
     this.defs.forEach((d, i) => {     // parents always come first in defs
       const o = out[i];
-      o.q.copy(this.yawQ).multiply(this.pose[d.name]);
+      o.q.copy(this.yawQ).multiply(this.pose[d.name]); if (FR && FR[d.name]) o.q.multiply(FR[d.name]);
       if (!d.parent) _v.copy(d.a).applyQuaternion(this.yawQ).add(base);
       else {
         const pi = this.defs.indexOf(this.parts[d.parent].def), pd = this.defs[pi];

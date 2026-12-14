@@ -1033,10 +1033,20 @@ export function holdItem(rag, side, obj, type, opts = {}) {
 function placed(rag, side, h) { const hb = rag.handBone ? rag.handBone[side] : -1; return !!(h && h.bake && hb >= 0 && rag.bones && rag.bones[hb]); }
 export function releaseItem(rag, side) { const h = rag && rag.holds && rag.holds[side]; if (h) h.out = h.out || 1e-6; }
 function endHold(rag, side, h) {
-  const hp = rag.handPose && rag.handPose[side]; if (hp) { hp.grip = null; hp.gw = null; hp.open = 0; if (h.bake && (h.spec.up || h.opts.aim || h.spec.bite || h.spec.drink)) hp.q.identity(); }
+  const hp = rag.handPose && rag.handPose[side]; if (hp) { hp.grip = null; hp.gw = null; hp.open = 0; if (h.bake && (h.spec.up || h.opts.aim || h.spec.bite || h.spec.drink)) (hp.rest ? hp.q.copy(hp.rest) : hp.q.identity()); }
   if (rag.holds) delete rag.holds[side];
 }
 // the thing's fitted place in this hand (worked out the first time, and again if it's been scaled)
+// (a real thumb's reach: its base (the CMC joint) turns about 60-70 degrees all told, its middle knuckle about 60, its end
+// about 80 (Hume et al. 1990; Cooney et al. 1981). A fit past that swung the thumb through the palm's skin: the web
+// between them pulled to 7-17 times its size round a pint (tests/fingers.test.mjs). Each turn kept to that, its axis as fitted)
+const THUMB_MAX = (() => { try { const v = sessionStorage.getItem('rs_thumbmax'); return v && v !== '0' ? v.split(',').map(Number) : [70, 60, 80]; } catch (e) { return [70, 60, 80]; } })();
+const THUMB_ON = (() => { try { const v = sessionStorage.getItem('rs_thumbmax'); return !!v && v !== '0'; } catch (e) { return false; } })();
+function thumbLimits(q) {
+  for (let k = 0; k < 3; k++) { const o = k * 4, w = Math.min(1, Math.abs(q[o + 3])), ang = 2 * Math.acos(w), mx = THUMB_MAX[k] * DEG; if (!(ang > mx)) continue;
+    const s0 = Math.sin(ang / 2), sg = q[o + 3] < 0 ? -1 : 1, ax = [q[o] * sg / s0, q[o + 1] * sg / s0, q[o + 2] * sg / s0], s1 = Math.sin(mx / 2);
+    q[o] = ax[0] * s1; q[o + 1] = ax[1] * s1; q[o + 2] = ax[2] * s1; q[o + 3] = Math.cos(mx / 2); }
+}
 function bakeFor(rag, side, h) {
   const s = Math.round(h.obj.scale.x * 20) / 20 || 1;
   if (h.bake && h.scale === s) return h.bake;
@@ -1044,7 +1054,9 @@ function bakeFor(rag, side, h) {
   const key = rag.modelKey + '|' + side + '|' + h.key + '|' + s;
   let b = BAKES.get(key);
   if (!b) { const S = surfaceOf(h.key, h.obj, h.spec.abs ? new THREE.Vector3(...h.spec.abs) : null); if (!S) return null; b = fitGrip(D, S, h.spec, s);
-    if (!b || !b.T.elements.every(Number.isFinite)) { console.warn('grips: no fit for', h.type); return null; } BAKES.set(key, b);
+    if (!b || !b.T.elements.every(Number.isFinite)) { console.warn('grips: no fit for', h.type); return null; }
+    if (b.q && THUMB_ON) thumbLimits(b.q);
+    BAKES.set(key, b);
     gripStats.bakes++; gripStats.ms += b.ms; gripStats.worst = Math.max(gripStats.worst, b.pen); }
   h.bake = b; h.scale = s; return b;
 }
