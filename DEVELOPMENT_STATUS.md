@@ -5,7 +5,7 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 - Code map: `docs/WHERE.md` (grep it).
 - Live branch: `claude/ronnie-webxr-quest-x7q4x5`.
 
-**Last updated:** 2026-12-14. **Live:** 2.31.410.
+**Last updated:** 2026-12-14. **Live:** 2.31.418.
 
 ## In progress (one agent per area; briefs are condensed in the session scratchpad: brief_*.md)
 | Area | Scope | Shared dependency |
@@ -17,11 +17,11 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 
 - **S&D (2.31.376-.383):** shop fixes, pick-ups cut, armour gone (.378), explosions js/sndblast.js (.380: kill 10 m bomb / 2.6 m rocket / 1.8 m grenade, falloff, walls save you), SHOP+EMOTE both fit (.383). Explosion look done (.386: layered fireball, smoke, dust ring, debris, wall light; one instanced draw). Not measured on a real phone. Flaky: snd 'hit reactions'; perfsnd over its limit on the busy machine.
 
-- **Hands (.393-.410; rework done, deliverables sent 12-14):** fists closer to real on each own palm, Harry's flipped left hand fixed. Left: Tommy's index-knuckle crease tear (skin weights), grips (26 wrong holds: Oliver 8, Noah 6, Aidan O 4, Harry 3, Chloe 2, Connor 2, Lewis 1; 26 slow fits), sleeve stretch.
+- **Hands (.393-.418; running: .417 new-head regressions, thumb remake):** fists closer to real on each own palm, Harry's flipped left hand fixed. Left: Tommy's index-knuckle crease tear (skin weights), grips (26 wrong holds: Oliver 8, Noah 6, Aidan O 4, Harry 3, Chloe 2, Connor 2, Lewis 1; 26 slow fits), sleeve stretch.
 
 - **Third person (paused for usage, 2.31.373):** get-up slide, stall lunge, leg flick fixed. Open: tphold bot walk-then-plant within 0.5 s throws an arm (test now waits 1.5 s, cause not found); snd guns test unconfirmed.
 
-- **Weapons & items (paused, 2.31.370/.372/.374):** tracers, bullet holes, dust, muzzle smoke; THE VINDALOO and laptop rebuilt; soda gun, shake, dart detailed up close. Left: carried bomb has no hand on it (grip nodes ready), ping-pong bat, glasses and wine still opaque white; 20-player stress not run.
+- **Weapons & items (.412 bomb in hand, .413 bat, .415 see-through glass/wine, .416 sausage roll; done):** left: FP bomb while carrying (left hand on gun). Earlier: tracers, bullet holes, dust, muzzle smoke; THE VINDALOO and laptop rebuilt; soda gun, shake, dart detailed up close. Left: carried bomb has no hand on it (grip nodes ready), ping-pong bat, glasses and wine still opaque white; 20-player stress not run.
 
 - **FP arms (2.31.375-.400; done):** .395 Chloe long-gun shoulder, .396 keypad finger, .397 shader warm-up batching, .400 S&D fall-back on death; 6 flaky tests fixed (test bugs). Left: Chloe L hand 33 mm off bomb, Ronnie sausage roll angle. CI: Firefox/WebKit test-side noise fixed; WebKit pub crash + netfuzz `tr` under diagnosis (scratch branch claude/ci-diag-a775, to delete). Earlier: straight left arm; own hand for Whole Squad food, Prop Hunt gun, Run the Pub plate; smaller long guns on PC; reads anatomy hands; less forearm roll. Running: Chloe's long-gun forearm/wrist, keypad finger, then root-causing the flaky tests (shaderburst, snd hit reactions, sndshop EQUIP, RPG splash, gravy/RPG aim ray, carrier never planted, Prop Hunt CARL/HOSTY).
 
