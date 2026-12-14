@@ -6,10 +6,15 @@
 import { launch, newPage, startGame, checker } from './lib/game.mjs';
 
 export default async function () {
-  const C = checker('netfuzz'), b = await launch();
+  const C = checker('netfuzz'); let b = null;
   try {
     // (and the BOSS FIGHT's own messages, in a boss fight, as its host and as a guest following someone else's boss)
+    // (each in a browser of its own: on GitHub's machines the software GPU (SwiftShader) blew up, +4.4GB and then gone (exit
+    // 133), building the shaders of a character that turned up after the fuzz for the second time in one browser, the
+    // guest's after the host's (2026-12-14). The game did as it should, the graphics back and the page started again,
+    // under the check of a try to get back in below: every run from 2.31.294 to .406)
     for (const [asHost, boss] of [[true, false], [false, false], [true, true], [false, true]]) {
+      if (b) await b.close(); b = await launch();
       const p = await newPage(b, { width: 640, height: 400 });
       p.navs = []; p.on('request', q => { if (q.isNavigationRequest() && q.frame() === p.mainFrame()) p.navs.push(q.url().slice(0, 140)); });      // (where the page went, if it went anywhere: below)
       if (process.env.VERBOSE) console.log('  loading', asHost ? 'host' : 'guest'); await startGame(p, { place: 'pub', mode: 'roam' }); if (process.env.VERBOSE) console.log('  loaded');
@@ -151,6 +156,6 @@ export default async function () {
       C.ok(!p.errors.length, `${label}: page errors: ` + [...new Set(p.errors)].slice(0, 4).join(' | '));
       await p.context().close();
     }
-  } finally { await b.close(); }
+  } finally { if (b) await b.close(); }
   return C.fails;
 }

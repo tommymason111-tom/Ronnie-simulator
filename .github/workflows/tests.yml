@@ -1,5 +1,5 @@
-# CI DIAGNOSTICS round 6 (scratch branch claude/ci-diag-a775, not the live game): the real netfuzz on two fresh machines with
-# Chromium's GPU watchdog off (the software GPU's long shader builds were killed as hangs), memory every 2s
+# CI DIAGNOSTICS round 7 (scratch branch claude/ci-diag-a775, not the live game): the real netfuzz on two fresh machines, each
+# of its four games in a browser of its own (the GPU watchdog as normal), memory every 2s
 name: tests
 on:
   push:
@@ -27,7 +27,7 @@ jobs:
           cache-dependency-path: tests/package-lock.json
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - name: netfuzz as CI runs it (cutscene and lint before it), Chromium without its GPU watchdog
+      - name: netfuzz as CI runs it (cutscene and lint before it), a browser per game
         run: |
           sh memwatch.sh 2 &
           node run.mjs cutscene lint netfuzz 2>&1 | tee /tmp/nf.log | grep -v -E "^\S+ pw:browser" ; test "${PIPESTATUS[0]}" = 0
