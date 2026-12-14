@@ -3,12 +3,8 @@
 // after the context comes back.
 import { launch, newPage, startGame, checker } from './lib/game.mjs';
 
-// (the bedroom first, the pub after it: in WebKit on a fresh GitHub machine the first page or two of the heavy pub, loaded
-// before anything else, crashed WebKit's own compositor thread about three runs in four (a null pointer in libWPEWebKit, the
-// engine's fault, not the game's: the kernel log's segfault, 2026-12-14); after a lighter place has loaded once, never)
-const GAMES = { bedroom: ['everyone', 'bulkoff', 'bulkoff2', 'roam', 'roam0'], pub: ['everyone', 'runpub', 'boss', 'snd', 'bulkoff', 'bulkoff2', 'roam', 'roam0'], shop: ['sweep', 'snd', 'roam', 'roam0'], garden: ['bbq', 'boss', 'snd', 'roam', 'roam0'], restaurant: ['date', 'roam', 'roam0'], grid: ['roam'] };
+const GAMES = { pub: ['everyone', 'runpub', 'boss', 'snd', 'bulkoff', 'bulkoff2', 'roam', 'roam0'], bedroom: ['everyone', 'bulkoff', 'bulkoff2', 'roam', 'roam0'], shop: ['sweep', 'snd', 'roam', 'roam0'], garden: ['bbq', 'boss', 'snd', 'roam', 'roam0'], restaurant: ['date', 'roam', 'roam0'], grid: ['roam'] };
 const ONLY = process.env.PLACES ? process.env.PLACES.split(',') : null;
-if (process.env.PUBFIRST) { const pub = GAMES.pub; delete GAMES.pub; const rest = { ...GAMES }; for (const k of Object.keys(GAMES)) delete GAMES[k]; Object.assign(GAMES, { pub }, rest); }      // (CI diagnostics: the old order)
 
 export default async function () {
   const C = checker('places'), b = await launch();

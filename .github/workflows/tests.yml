@@ -1,5 +1,5 @@
-# CI DIAGNOSTICS (scratch branch claude/ci-diag-a775d, not the live game): WebKit's places on fresh machines, the bedroom
-# first (the fix) three times, and the pub first (as it was) twice to show the crash still happens without it
+# CI DIAGNOSTICS (scratch branch claude/ci-diag-a775d, not the live game): WebKit's places on three fresh machines, the
+# pub first as on the live branch, with the harness's WebKit warm-up (two pages of the game first, crashed or not)
 name: tests
 on:
   push:
@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        order: [bedroom-first-1, bedroom-first-2, bedroom-first-3, pub-first-1, pub-first-2]
+        order: [warm-1, warm-2, warm-3]
     defaults:
       run:
         working-directory: tests
@@ -27,12 +27,11 @@ jobs:
           cache-dependency-path: tests/package-lock.json
       - run: npm ci
       - run: npx playwright install --with-deps webkit
-      - name: The bedroom and the pub in WebKit (${{ matrix.order }})
+      - name: The pub and the bedroom in WebKit (${{ matrix.order }})
         run: xvfb-run -a node run.mjs places
         env:
           BROWSER: webkit
-          PLACES: bedroom,pub
-          PUBFIRST: ${{ startsWith(matrix.order, 'pub') && '1' || '' }}
+          PLACES: pub,bedroom
       - name: Kernel log
         if: always()
         run: sudo dmesg -T | grep -i -E 'segfault|killed process|oom' | tail -10 || true
