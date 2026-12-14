@@ -947,10 +947,15 @@ export class SearchDestroy {
       // (the way they were going doesn't carry them at the shot: as it goes limp, no part of the body keeps any speed towards
       // whoever shot them, or more than a stride's worth sideways (a bot still catching up with where it is, its feet planted
       // and its body sliding on, or one running at you, fell on you), and the shot knocks every part back a step: the feet
-      // catch and over they go, backwards (the chest's push alone didn't tip a body leaning into its aim). Up and down's left)
+      // catch and over they go, backwards (the chest's push alone didn't tip a body leaning into its aim). Nor the way down
+      // much (a body shot coming down mid-stride, 2m/s and more, folded onto its knees and tipped over onto whoever shot it,
+      // one time in six or so: tests/snd "mid-stride"), and the higher a part, the harder it's knocked back: the top goes
+      // first, over from the feet
       // (a blast: thrown, off their feet and up a bit, whichever way they were going)
-      for (const q of r.list || []) { const w = q.body.velocity, a = w.x * dir.x + w.z * dir.z, sx = w.x - a * dir.x, sz = w.z - a * dir.z, sh = Math.hypot(sx, sz), sk = sh > 1.2 ? 1.2 / sh : 1, ka = blast ? Math.min(Math.max(a, 3.2), 5) : Math.min(Math.max(a, 1.2), 3);
-        w.x = ka * dir.x + sx * sk; w.z = ka * dir.z + sz * sk; if (blast) w.y = Math.max(w.y, 1.6); }
+      let lo = Infinity; for (const q of r.list || []) lo = Math.min(lo, q.body.position.y);
+      for (const q of r.list || []) { const w = q.body.velocity, a = w.x * dir.x + w.z * dir.z, sx = w.x - a * dir.x, sz = w.z - a * dir.z, sh = Math.hypot(sx, sz), sk = sh > 1.2 ? 1.2 / sh : 1;
+        const ka = blast ? Math.min(Math.max(a, 3.2), 5) : Math.min(Math.max(a, 1.2), 3) + 0.6 * (q.body.position.y - lo);
+        w.x = ka * dir.x + sx * sk; w.z = ka * dir.z + sz * sk; w.y = blast ? Math.max(w.y, 1.6) : Math.max(w.y, -0.3); }
       const part = r.parts[z === 1 ? 'head' : z === 2 ? 'uLegR' : 'chest'] || r.parts.chest, imp = dir.multiplyScalar(blast ? 8 : z === 1 ? 6 : 5); imp.y = blast ? 3.5 : 1.2; const p = part.body.position; r.hit(part, new THREE.Vector3(p.x, p.y, p.z), imp); return true; } catch (e) { return false; }
   }
   // the bomb: on the carrier's back, going down in front of them as they plant, on the floor where it was dropped,

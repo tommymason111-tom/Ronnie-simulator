@@ -47,16 +47,19 @@ const HELP = () => {
     press: (sel, up = true) => { const e = document.querySelector(sel); if (!e) return false; e.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 7, isPrimary: true })); if (up) e.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 7 })); return true; },
     release: (sel) => { const e = document.querySelector(sel); e && e.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 7 })); },
     // a free spot n metres away that I can see (no wall between): the way I'm looking if it's clear, otherwise round about
-    clear: (n) => { const s = RS.director.snd, P = RS.player, nav = RS.room.nav, Th = RS.THREE, yaw0 = Math.atan2(-P.fwd.x, -P.fwd.z);
+    // (none: straight ahead, seen or not; strict: null. Stood where a bot fell, in a corner of the garden, there was none
+    // round about at 6m, and the bot put straight ahead behind a hedge: no shot reached it, now and then)
+    clear: (n, strict) => { const s = RS.director.snd, P = RS.player, nav = RS.room.nav, Th = RS.THREE, yaw0 = Math.atan2(-P.fwd.x, -P.fwd.z);
       for (let k = 0; k < 24; k++) { const a = yaw0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.26, x = P.head.x - Math.sin(a) * n, z = P.head.z - Math.cos(a) * n, q = nav.nearestFree(x, z); if (q < 0) continue; const c = nav.center(q);
         if (Math.hypot(c.x - P.head.x, c.y - P.head.z) < n * 0.7) continue; const A = new Th.Vector3(P.head.x, P.head.y, P.head.z), Bv = new Th.Vector3(c.x, s.floor(c.x, c.y) + 1.1, c.y);
           const lo = (q) => new Th.Vector3(q.x, s.floor(q.x, q.z) + 0.35, q.z); if (!s.canSee(A, lo(Bv)) || !s.canSee(lo(A), lo(Bv))) continue;      // (all of them in sight: not behind a low wall or a hedge)
-          if (s.canSee(A, Bv) && s.glassOn(A, Bv.clone().sub(A).normalize(), A.distanceTo(Bv)) < 0) return [c.x, c.y]; } return T.ahead(n); },
+          if (s.canSee(A, Bv) && s.glassOn(A, Bv.clone().sub(A).normalize(), A.distanceTo(Bv)) < 0) return [c.x, c.y]; } return strict ? null : T.ahead(n); },
     ahead: (n) => { const P = RS.player, nav = RS.room.nav, f = P.fwd; const x = P.head.x + f.x / Math.hypot(f.x, f.z) * n, z = P.head.z + f.z / Math.hypot(f.x, f.z) * n; const k = nav.nearestFree(x, z), c = nav.center(k); return [c.x, c.y]; },
     enemies: () => { const s = RS.director.snd, me = s.mine(); return [...s.F.values()].filter(f => f.team !== me.team && f.alive); },
     mates: () => { const s = RS.director.snd, me = s.mine(); return [...s.F.values()].filter(f => f.team === me.team && f.alive && f.id !== s.me); },
     // an enemy bot stood still n metres in front of me, my aim on it (at y below its head)
-    target: (n = 6, dy = 0.5) => { const s = RS.director.snd, e = T.enemies().find(f => f.bot); if (!e) return null; const e0 = T.enemies().find(f => f.bot); for (const m of [...T.mates(), ...T.enemies()]) { if (e0 && m.id === e0.id) continue; const mb = s.bots && s.bots.get(m.id); if (mb && Math.abs(mb.x) < 100) mb.x += 200; }      /* (everyone but the target out of the line of fire: a shot stops at the first one) */ const b = s.bots.get(e.id), at = T.clear(n); b.x = at[0]; b.z = at[1]; e.hp = 100; e.ar = 0; RS.sim(1 / 30); const h = s.headOf(e.id, new RS.THREE.Vector3()); T.aim(h.x, h.y - dy, h.z); return e; },
+    target: (n = 6, dy = 0.5) => { const s = RS.director.snd, e = T.enemies().find(f => f.bot); if (!e) return null; const e0 = T.enemies().find(f => f.bot); for (const m of [...T.mates(), ...T.enemies()]) { if (e0 && m.id === e0.id) continue; const mb = s.bots && s.bots.get(m.id); if (mb && Math.abs(mb.x) < 100) mb.x += 200; }      /* (everyone but the target out of the line of fire: a shot stops at the first one) */ const b = s.bots.get(e.id); T.home = T.home || [RS.player.head.x, RS.player.head.z];
+      let at = T.clear(n, true); if (!at) { T.stand(T.home[0], T.home[1]); at = T.clear(n); }      /* (nowhere in sight from here: back where the first one was, in the open) */ b.x = at[0]; b.z = at[1]; e.hp = 100; e.ar = 0; RS.sim(1 / 30); const h = s.headOf(e.id, new RS.THREE.Vector3()); T.aim(h.x, h.y - dy, h.z); return e; },
     clearPops: () => { for (const id of ['sd-splash', 'sd-pop', 'sd-multi', 'sd-count']) { const e = document.getElementById(id); if (e) e.className = ''; } for (const e of document.querySelectorAll('.banner, #banner')) e.style.display = 'none'; },
     rich: () => { const s = RS.director.snd; s.cash[s.me] = 9000; if (s.H) s.H.cash[s.me] = 9000; },
   };
@@ -362,8 +365,23 @@ async function guns(b, C) {
       const run = (n) => { for (let i = 0; i < n; i++) { b.x += ux * 0.15; b.z += uz * 0.15; T.step(1 / 30); } };      // (at a sprint, straight at me)
       run(12); let fl = null; const of = av.c.flinch; av.c.flinch = function (d, a) { fl = a; return of.call(this, d, a); }; s.hostDamage(e.id, 'me', 20, false); run(2); av.c.flinch = of;
       const ch = () => { const r = av.c.rag && av.c.rag.parts && av.c.rag.parts.chest; return r ? Math.hypot(r.body.position.x - P.x, r.body.position.z - P.z) : -1; }, d0 = ch(); s.hostKill(e.id, 'me', false); T.step(0.8); const d1 = ch();
-      const me = s.mine(); me.hp = 10; T.step(0.1); const mk = s.muffK; me.hp = 150; T.step(0.1); return { fl, down: av.down > 1e5, d0: +d0.toFixed(2), d1: +d1.toFixed(2), mk, mk2: s.muffK }; });
+      const me = s.mine(); me.hp = 10; T.step(0.1); const mk = s.muffK; me.hp = 150; T.step(0.1); const mk2 = s.muffK;
+      // (and again, coming down as it's shot (a stride's way down, or a flinch's dip: a body coming down at 2m/s and more
+      // folded onto its knees and tipped over onto whoever shot it, one time in six or so). As it goes limp, every part's
+      // knocked back a step, the higher the harder (the top goes first, over from the feet), and nothing keeps coming down
+      // faster than a stumble: read straight after the shot, before the physics has a say)
+      const down = av.down > 1e5; s.F.get(e.id).alive = true; s.bots.get(e.id).alive = true; e.hp = 100; av.down = 0.001; T.step(1.5);
+      let drop = null; { const e2 = T.target(8), av2 = e2 && s.avatar(e2.id), R2 = av2 && av2.c && av2.c.rag;
+        if (R2 && R2.parts) { T.step(0.6); const b2 = s.bots.get(e2.id), L2 = Math.hypot(P.x - b2.x, P.z - b2.z), vx = (P.x - b2.x) / L2, vz = (P.z - b2.z) / L2; for (let i = 0; i < 12; i++) { b2.x += vx * 0.15; b2.z += vz * 0.15; T.step(1 / 30); }
+          const c2 = R2.parts.chest.body.position, Lc = Math.hypot(c2.x - P.x, c2.z - P.z), ox = (c2.x - P.x) / Lc, oz = (c2.z - P.z) / Lc;      // (the shot's way: from me to its chest)
+          for (const q of R2.list) q.body.velocity.y = -2.5; s.hostKill(e2.id, 'me', false);
+          const back = (q) => q.body.velocity.x * ox + q.body.velocity.z * oz, legs = ['lLegL', 'lLegR'].map(n => R2.parts[n]).filter(Boolean);
+          drop = { least: +Math.min(...R2.list.map(back)).toFixed(2), top: +(back(R2.parts.head) - Math.max(...legs.map(back))).toFixed(2), down: +Math.min(...R2.list.map(q => q.body.velocity.y)).toFixed(2) };
+          s.F.get(e2.id).alive = true; s.bots.get(e2.id).alive = true; e2.hp = 100; T.step(0.8); av2.down = 0.001; T.step(1.5); } }
+      if (s.phase === 'live') s.H.ends = s.clock + 100;      // (the round's clock put back: what's after has the time it had)
+      return { fl, down, d0: +d0.toFixed(2), d1: +d1.toFixed(2), mk, mk2, drop }; });
     C.ok(hr.fl > 0 && hr.down && hr.d1 > hr.d0 + 0.2 && hr.mk > 0.5 && !hr.mk2, `guns: hit reactions (a flinch, a fall away from the shot, muffled near death and back): ${JSON.stringify(hr)}`);
+    C.ok(hr.drop && hr.drop.least >= 1.19 && hr.drop.top > 0.4 && hr.drop.down >= -0.31, `guns: shot dead coming down mid-stride (every part knocked back, the head more than the feet, none still coming down fast): ${JSON.stringify(hr.drop)}`);
     // crouched (a bot planting): lower, knees bent; sprinting (a bot running, not shooting): its gun down
     const cs = await ev(p, () => { const s = T.s(); s.botsFrozen = true; const e = T.target(6); if (!e) return { err: 'no bot' }; const f = s.F.get(e.id), av = s.avatar(e.id), b = s.bots.get(e.id), hy = () => av.headPos ? av.headPos().y : -1;
       f.shotT = -99; T.step(0.5); const y0 = hy(); f.acting = 'plant'; T.step(0.8); const out = { ck: +(av.c.crouchK || 0).toFixed(2), drop: +(y0 - hy()).toFixed(2) }; f.acting = null; T.step(0.8);
@@ -413,7 +431,9 @@ async function guns(b, C) {
       const h = s.headOf(e.id, new Th.Vector3()), P = RS.player.head, dir = new Th.Vector3(P.x - h.x, 0, P.z - h.z).normalize(), fl = s.floor(h.x, h.z);
       const hit = (d) => { const at = new Th.Vector3(h.x + dir.x * d, fl + 0.3, h.z + dir.z * d); e.hp = 150; e.alive = true; s.F.get(e.id).alive = true; s.projHit({ G, owner: s.me, kind: 'rocket', v: new Th.Vector3() }, at, new Th.Vector3(0, 1, 0), null); T.step(0.1); return 150 - e.hp; };
       out.near = hit(1.5); out.far = hit(4.5); out.out = hit(8); const at = new Th.Vector3(h.x + dir.x * 1.5, fl + 0.3, h.z + dir.z * 1.5), mid = at.clone().lerp(new Th.Vector3(h.x, at.y, h.z), 0.5);
-      s.extraWalls = [new Th.Box3(new Th.Vector3(mid.x - 0.6, mid.y - 1.5, mid.z - 0.6), new Th.Vector3(mid.x + 0.6, mid.y + 3, mid.z + 0.6))]; s.grid = null; out.walled = hit(1.5); s.extraWalls = []; s.grid = null; return out; });
+      // (a pillar between, 60cm square: it was 1.2m, and with the bot off on a slant from me the blast's middle and the
+      // bot's head, 75cm either side of it, were both inside it, and a wall round where a line starts doesn't stop it)
+      s.extraWalls = [new Th.Box3(new Th.Vector3(mid.x - 0.3, mid.y - 1.5, mid.z - 0.3), new Th.Vector3(mid.x + 0.3, mid.y + 3, mid.z + 0.3))]; s.grid = null; out.walled = hit(1.5); s.extraWalls = []; s.grid = null; return out; });
     C.ok(rpg.mag === 1 && rpg.res === 2 && rpg.type === 'HEAVY' && rpg.flew && rpg.magAfter === 0 && rpg.near > 60 && rpg.near > rpg.far && rpg.far > 0 && rpg.out === 0 && rpg.walled === 0, `guns: the RPG (1+2 rockets, flies, splash falls off with distance, stopped by a wall): ${JSON.stringify(rpg)}`);
     // WHAT GOES OFF (sndblast.js): stood right by a rocket going off you're dead, whatever your health; a wall between, not a
     // scratch; further off, hurt, less the further; past its edge, nothing. THE BOMB's far bigger (and gets everyone). Its
