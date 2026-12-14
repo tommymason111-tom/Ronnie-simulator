@@ -93,6 +93,8 @@ export function createPhysics(room) {
   const addBox = (x0, x1, z0, z1, h = 0.5) => addStatic(new CANNON.Box(new CANNON.Vec3((x1 - x0) / 2, h / 2, (z1 - z0) / 2)), (x0 + x1) / 2, h / 2, (z0 + z1) / 2, null, true);
   return {
     world, removeBox, addBox,
+    // (where the walls, floor and ceiling above are: ragdoll.js intoRoom keeps a body going limp on this side of them)
+    walls: { x0: B.x0, x1: B.x1, z0: B.z0, z1: B.z1, y0: 0, y1: B.y1 },
     step(dt) {
       // fixed timestep so the ragdoll behaves the same at 72fps, 90fps or on a phone
       acc += Math.min(dt, 0.05);

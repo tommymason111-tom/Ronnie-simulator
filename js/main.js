@@ -2414,7 +2414,9 @@ class SquadPuppet {
       if (this.down <= 0) { c.state = 'idle'; c.setIdlePose(c.t); r.pose.head.identity(); r.getUp(0.9);
         // (up where they landed, then walking over to where they really are: the body was carried across the floor to its
         // spot as it got up, a knocked bot to wherever it had got to meanwhile, 2.31.373. Shot dead last round: up at the new
-        // round's spawn at once, not slid across the map. Thrown further than a walk back: carried there getting up, as before)
+        // round's spawn at once, not slid across the map. Further than a walk back: carried there getting up, as before. No hit
+        // throws anyone that far since 2.31.428 (ragdoll.js intoRoom: the 10-36m flights were the wall planes): it's for a bot
+        // that ran on 8m+ while its body lay)
         const dead = this.wasDead; this.wasDead = false;
         if (this.p.self) {} else if (!dead && Math.hypot(r.root.x - (tH.x - off.x), r.root.z - (tH.z - off.z)) < 8) { this.upHold = 0.9; this.upV = 0; this.upAt = { x: r.root.x, z: r.root.z }; this.pos.x = r.root.x; this.pos.z = r.root.z; }
         else if (dead) { r.setMode('anim'); this.first = true; this.upHold = null; } }

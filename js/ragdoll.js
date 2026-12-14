@@ -1103,7 +1103,7 @@ export class Ragdoll {
   setMode(mode, strength = 0) {
     this.strength = mode === 'ragdoll' ? strength : 0;
     if (mode === this.mode) return;
-    const dyn = mode === 'ragdoll'; if (dyn) { this._lastP = null; this.fkReady = false; }
+    const dyn = mode === 'ragdoll'; if (dyn) { this._lastP = null; this.fkReady = false; this.intoRoom(); }
     for (const p of this.list) {
       const b = p.body;
       b.type = dyn ? CANNON.Body.DYNAMIC : CANNON.Body.KINEMATIC;
@@ -1122,6 +1122,24 @@ export class Ragdoll {
       this._lowFrom = this.lowest(F);
     }
     this.mode = mode; this.syncJoints();
+  }
+
+  // Going limp, never inside the room's walls. The physics' walls, floor and ceiling are endless planes (physics.js), and
+  // a part that starts past one is pushed back out at ~20x its depth a second, however deep: an animated body that had
+  // walked or been put past a wall and went limp there was fired back across the map (0.6m past a wall: 20m, 5m past:
+  // 36m at 110m/s, 2.31.428). It starts against the wall instead: the whole body moved back in together, by as far as
+  // its furthest part was through, so no joint is pulled apart (nothing moves at all unless a part was through a wall)
+  intoRoom() {
+    const W = this.physics && this.physics.walls; if (!W) return;
+    let lx = Infinity, ly = Infinity, lz = Infinity, hx = -Infinity, hy = -Infinity, hz = -Infinity;
+    for (const p of this.list) { const b = p.body; b.updateAABB(); const lo = b.aabb.lowerBound, hi = b.aabb.upperBound;
+      if (lo.x < lx) lx = lo.x; if (lo.y < ly) ly = lo.y; if (lo.z < lz) lz = lo.z; if (hi.x > hx) hx = hi.x; if (hi.y > hy) hy = hi.y; if (hi.z > hz) hz = hi.z; }
+    const fit = (lo, hi, a, b) => lo < a ? a - lo : hi > b ? Math.max(b - hi, a - lo) : 0;      // (never past the other side: a body taller than the room stays on the floor)
+    const dx = fit(lx, hx, W.x0, W.x1), dy = fit(ly, hy, W.y0, W.y1 ?? Infinity), dz = fit(lz, hz, W.z0, W.z1);
+    if (!(dx || dy || dz) || !Number.isFinite(dx + dy + dz)) return;
+    for (const p of this.list) { const b = p.body; b.position.x += dx; b.position.y += dy; b.position.z += dz;
+      for (const o of [b.previousPosition, b.interpolatedPosition]) if (o) { o.x += dx; o.y += dy; o.z += dz; }
+      b.aabbNeedsUpdate = true; }
   }
 
   // Start getting up: stand where the hips landed, facing where the body faces.
