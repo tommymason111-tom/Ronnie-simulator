@@ -14,7 +14,9 @@
 //     75 degrees sharper than at rest, on each hand (the shards and spikes round the knuckles of 2.31.353: 7-17% and
 //     6-13% then; the hands made fine and the joined fingers parted, 1-5%);
 //   - his hands put together from the model's hands file, made beforehand (tools/hands/build.mjs, js/handdata.js; 2.31.394);
-//   - and after it: his hands let go (no curls, no wrist turn, no thumb target of the emote's), nothing left behind.
+//   - and after it: his hands let go (no curls, no wrist turn, no thumb target of the emote's), nothing left behind;
+//   - each finger curled alone (hands stage 6): its tip moves, the palm's and the other fingers' skin stays put, and no
+//     finger's bones reach far back into the palm.
 import { launch, newPage, startGame, checker } from './lib/game.mjs';
 
 const ALL = ['tommy', 'ronnie', 'ethan', 'ben', 'lewis', 'chloe', 'aidanw', 'aidan', 'dylan', 'ian', 'oliver', 'noah', 'harry', 'alfie', 'connor'];
@@ -167,6 +169,26 @@ export default async function () {
           ['L', 'R'].forEach((S, k) => { const hp = rag.handPose['lArm' + S], dq = hp.q.angleTo(q0[k]); if (hp.fc || hp.thumbAt || dq > 0.02) bad.push(`${id}: ${S} hand not let go after it (${JSON.stringify({ fc: !!hp.fc, thumb: !!hp.thumbAt, dq })})`); });
           if (rag.handsPre) bad.push(id + ': its hand hook left on the body');
         }
+        // (EACH FINGER ALONE, the owner's brief §4/§8 (hands stage 6): each finger curled on its own with the rest open, the
+        // skin measured in the hand's own frame: the curled finger's tip moves (over a quarter of the hand's length), every
+        // other finger's own skin and the palm's stay where they were (1.5mm), and no finger's bones reach more than 0.16
+        // of the hand's length back into the palm (the crease over its knuckle, not the palm pulled about))
+        { const mesh = rag.mesh, geo = mesh.geometry, pos = geo.attributes.position, SI = geo.attributes.skinIndex, SW = geo.attributes.skinWeight, DG = ['thumb', 'index', 'middle', 'ring', 'pinky'], FN = ['index', 'middle', 'ring', 'little'], v = new T.Vector3(), M = new T.Matrix4(); info.alone = {};
+          for (const S of ['L', 'R']) { const side = 'lArm' + S, D = rag.digits && rag.digits[side]; if (!D) continue; const h = D.h, F = h.frame, dOf = new Map(); ['thumb', ...FN].forEach((dn, d) => { for (let sg = 0; sg < 3; sg++) dOf.set(h.roles[dn + sg], d); });
+            const H = [], sh = []; for (let i = 0; i < pos.count; i++) { if (Math.hypot(pos.getX(i) - F.wrist[0], pos.getY(i) - F.wrist[1], pos.getZ(i) - F.wrist[2]) > 1.3 * F.HL) continue; const w5 = [0, 0, 0, 0, 0]; for (let c = 0; c < 4; c++) { const d = dOf.get(SI.getComponent(i, c)); if (d !== undefined) w5[d] += SW.getComponent(i, c); } H.push(i); sh.push(w5); }
+            let reach = 0; H.forEach((i, k) => { for (let d = 1; d < 5; d++) if (sh[k][d] > 0.05) { const Fi = h.fingers[FN[d - 1]]; reach = Math.max(reach, -((pos.getX(i) - Fi.mcp[0]) * Fi.d[0] + (pos.getY(i) - Fi.mcp[1]) * Fi.d[1] + (pos.getZ(i) - Fi.mcp[2]) * Fi.d[2]) / F.HL); } });
+            const z = { thumb: 0, index: 0, middle: 0, ring: 0, pinky: 0 }, hold = (shape) => { for (let i = 0; i < 20; i++) { A.poseHand(rag, side, shape, 1); step(1); } };
+            const snap = () => { RS.scene.updateMatrixWorld(true); mesh.skeleton.update(); M.copy(mesh.skeleton.bones[h.hand].matrixWorld).invert(); const o = new Float32Array(H.length * 3); H.forEach((i, k) => { mesh.getVertexPosition(i, v); v.applyMatrix4(mesh.matrixWorld).applyMatrix4(M); o.set([v.x, v.y, v.z], k * 3); }); return o; };
+            hold(z); const P0 = snap(), res = [];
+            for (let d = 1; d < 5; d++) { hold({ ...z, [DG[d]]: 1 }); const P1 = snap(); let tip = 0, oth = 0;
+              H.forEach((i, k) => { const m = Math.hypot(P1[k * 3] - P0[k * 3], P1[k * 3 + 1] - P0[k * 3 + 1], P1[k * 3 + 2] - P0[k * 3 + 2]), dig = sh[k][0] + sh[k][1] + sh[k][2] + sh[k][3] + sh[k][4];
+                if (sh[k][d] > 0.9) tip = Math.max(tip, m); else if (sh[k][d] < 0.01 && (dig > 0.9 || dig < 0.01)) oth = Math.max(oth, m); });
+              res.push([Math.round(tip * 1000), +(oth * 1000).toFixed(1)]);
+              if (!(tip > 0.25 * F.HL)) bad.push(`alone: ${S} ${FN[d - 1]} curled on its own moved its tip only ${Math.round(tip * 1000)}mm`);
+              if (!(oth < 0.0015)) bad.push(`alone: ${S} ${FN[d - 1]} curled on its own moved the palm's or another finger's skin ${(oth * 1000).toFixed(1)}mm`); }
+            if (reach > 0.16) bad.push(`alone: ${S} a finger's bones reach ${reach.toFixed(2)} of the hand back into the palm`);
+            info.alone[S] = { reach: +reach.toFixed(2), f: res }; A.releaseHand(rag, side); }
+          step(5); }
         pup.dispose(); step(2); return { bad, info };
       }, { ch, all });
       console.log(`  ${ch}: ${JSON.stringify(r.info || {})}${r.bad.length ? ' BAD ' + r.bad.join('; ') : ''}`);

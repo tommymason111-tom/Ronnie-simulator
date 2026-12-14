@@ -115,7 +115,9 @@ export function skinOf(gltf, old) {
       t.offset.copy(m.offset); t.repeat.copy(m.repeat); t.rotation = m.rotation; t.center.copy(m.center);
       t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4;
       { const lw = Math.min(256, w), lh = Math.max(1, Math.round(h * lw / w)), L = new Uint8Array(lw * lh);      // (its brightness, small, kept: handmesh.js picks the fingers' skin by it, after the picture's gone to the chip)
-        for (let y = 0; y < lh; y++) for (let x = 0; x < lw; x++) { const o = (Math.floor(y * h / lh) * w + Math.floor(x * w / lw)) * 4; L[y * lw + x] = 0.299 * px[o] + 0.587 * px[o + 1] + 0.114 * px[o + 2]; }
+        // (each small texel the darkest of the picture's under it: the scans' pictures are cut into small pieces, and a point
+        // on a piece's edge or on a dark fleck in it read as bright, and painted a remade finger dark (Noah's little finger))
+        for (let y = 0; y < lh; y++) for (let x = 0; x < lw; x++) { let m = 255; for (let yy = Math.floor(y * h / lh), y1 = Math.max(yy + 1, Math.floor((y + 1) * h / lh)); yy < y1; yy++) for (let xx = Math.floor(x * w / lw), x1 = Math.max(xx + 1, Math.floor((x + 1) * w / lw)); xx < x1; xx++) { const o = (yy * w + xx) * 4, l = 0.299 * px[o] + 0.587 * px[o + 1] + 0.114 * px[o + 2]; if (l < m) m = l; } L[y * lw + x] = m; }
         t.userData.lum = { w: lw, h: lh, data: L }; }
       t.userData.keep = true; t.userData.thumb = out.thumb; t.needsUpdate = true;
       t.onUpdate = () => { t.image = { data: null, width: w, height: h }; };      // (on the chip: the spare copy goes)
