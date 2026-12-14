@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Character, ballistic } from './character.js';
+import { keptShape } from './ragdoll.js';
 import { SONG } from './dylansong.js';
 import { Item } from './foods.js';
 import { pickVeg, pickJunk } from './config.js';
@@ -698,7 +699,9 @@ export class SquadMember extends Character {
     // punter's stylised body, buildBody) let go now, not whenever the browser next tidies up, or a game change builds the
     // next crowd on top of the last one's (~1.2MB a body: the Cup Final's 38 on a Friday's 32 was ~40MB at once)
     const q = this.rag.qlod, own = q ? [q.base, q.sub, ...q.dec.values()] : [this.rag.mesh && this.rag.mesh.geometry];
-    for (const g of new Set(own)) if (g) { g.dispose(); freeShape(g); for (const a of [...Object.values(g.attributes), g.index]) if (a && a.array && !a.isInterleavedBufferAttribute) { a.array = new a.array.constructor(0); a.count = 0; } }
+    // (but not the shape the hands keep for the model (ragdoll.js keptShape), the first body of a model's: every later body
+    // of it is a copy of that one, 2.31.419)
+    for (const g of new Set(own)) if (g) { g.dispose(); if (keptShape(g)) continue; freeShape(g); for (const a of [...Object.values(g.attributes), g.index]) if (a && a.array && !a.isInterleavedBufferAttribute) { a.array = new a.array.constructor(0); a.count = 0; } }
     if (this.extra) this.extra.forEach(o => this.scene.remove(o));
     if (this.clingJoint) { this.physics.world.removeConstraint(this.clingJoint); this.clingJoint = null; }
   }

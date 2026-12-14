@@ -33,6 +33,24 @@ export default async function () {
       } catch (e) { C.ok(false, `${place}: ${e.message.slice(0, 300)}`); }
       await p.context().close();
     }
+    // the squad in the second game and every one after (2.31.419): the hands (handmesh.js) keep the shape they make for each
+    // model and give every later body of it a copy, but the first body is given the kept one itself, and squad.js emptied
+    // it with that body when the game changed: every later body of the model was made from nothing (invisible, and
+    // "Computed min/max have NaN values": the chaos bot at the restaurant)
+    { const p = await newPage(b, { width: 640, height: 400 });
+      try { await startGame(p, { place: 'pub', mode: 'everyone' });
+        const r = await p.evaluate(async () => {
+          RS.renderer.setAnimationLoop(null); const nap = (ms) => new Promise(res => setTimeout(res, ms));
+          const bodies = () => { const n = []; RS.scene.traverse(o => { if (o.isSkinnedMesh && o.skeleton && o.skeleton.bones.length > 500) n.push(o.geometry.attributes.position.count); }); return n; };
+          const first = bodies().length; let got = [];
+          RS.newGame('everyone'); for (let i = 0; i < 300; i++) { RS.sim(1 / 30, 1 / 30); await nap(30); got = bodies(); if (got.length >= first) break; }
+          return { first, n: got.length, empty: got.filter(c => !c).length };
+        });
+        C.ok(r.first >= 6 && r.n >= r.first && !r.empty, `pub: the squad's bodies in a later game: ${r.empty} of ${r.n} made from nothing (${r.first} in the first game)`);
+        C.ok(!p.errors.length, `pub, the squad again: page errors: ` + [...new Set(p.errors)].slice(0, 3).join(' | '));
+      } catch (e) { C.ok(false, `pub, the squad again: ${e.message.slice(0, 300)}`); }
+      await p.context().close();
+    }
     // a game that doesn't belong here (another player's restart message, a stray call: Run the Pub in the bedroom crashed
     // its job board, looking for the pub's seats) starts this place's own game instead
     for (const [place, wrong] of [['bedroom', 'runpub'], ['garden', 'sweep'], ['shop', 'bbq'], ['restaurant', 'runpub'], ['shop', 'boss'], ['bedroom', 'boss']]) {

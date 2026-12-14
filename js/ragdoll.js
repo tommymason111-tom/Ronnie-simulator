@@ -38,6 +38,12 @@ const HANDMESH_OFF = () => { try { return sessionStorage.getItem('rs_handmesh') 
 // Every model is downloaded once (shared by every character that uses it), started as early as possible
 // (while you're still on the menu), and retried if the connection drops, so nobody turns up invisible.
 const MODELS = new Map();
+// the shape the hands keep for each model (handmesh.js keeps the one it makes for a model and gives every later body of it a
+// copy): the first body of a model is given the kept one itself, so it's never emptied when that body goes (squad.js
+// dispose). Emptied, every later body of that model was made from nothing: the squad invisible from the second game on
+// (tests/session; "Computed min/max have NaN values", the chaos bot at the restaurant, 2.31.367 to 2.31.418)
+const HANDS_KEPT = new WeakSet(), HANDS_SEEN = new WeakSet();
+export const keptShape = (g) => HANDS_KEPT.has(g);
 // raised floors: the level can tell the ragdolls how high the floor is at (x, z)
 export const FLOOR = { at: null };
 // Every model downloads at once, but only two are unpacked at a time (2.31.224): unpacking decodes a model's pictures at
@@ -457,7 +463,7 @@ export class Ragdoll {
     charMat(mat);      // (ULTRA's skin and cloth detail: quality.js)
     // a model with its own skeleton (tools/rig: smooth weights, twist bones): no cutting into pieces, its bones ride on
     // the parts (rig.js)
-    const rig = rigOf(src); if (rig) { bindRig(this, rig, geo); this.rigged = true; let geoH = geo; if (!HANDMESH_OFF()) try { geoH = handMesh(this, rig, geo, { rebuild: this.remakeFingers, pre: handsPre, url, map: mat.map }); } catch (e) { console.warn('handmesh', e); } this.finishModel(geoH, mat, false); { const T = skinTone(this); if (T) { paint.uToneGain.value.fromArray(T.gain); if (T.gainL) paint.uToneGainL.value.fromArray(T.gainL); if (T.gainP) paint.uToneGainP.value.fromArray(T.gainP); } } return; }
+    const rig = rigOf(src); if (rig) { bindRig(this, rig, geo); this.rigged = true; let geoH = geo; if (!HANDMESH_OFF()) try { geoH = handMesh(this, rig, geo, { rebuild: this.remakeFingers, pre: handsPre, url, map: mat.map }); if (geoH !== geo && !HANDS_SEEN.has(rig)) { HANDS_SEEN.add(rig); HANDS_KEPT.add(geoH); } } catch (e) { console.warn('handmesh', e); } this.finishModel(geoH, mat, false); { const T = skinTone(this); if (T) { paint.uToneGain.value.fromArray(T.gain); if (T.gainL) paint.uToneGainL.value.fromArray(T.gainL); if (T.gainP) paint.uToneGainP.value.fromArray(T.gainP); } } return; }
 
     // ---- automatic skinning: weight each vertex by closeness to each bone segment ----
     const pos = geo.attributes.position, n = pos.count;
