@@ -29,20 +29,23 @@ const BOT = () => {
     let mx = 0, mz = 0;
     for (const h of B.hazards) {
       if (h.kind !== 'tele') continue;
-      if (h.__skip === undefined) h.__skip = [3, 7, 11].includes(s.nTele = (s.nTele || 0) + 1);      // (a human misses one now and then: three warnings early on isn't dodged, so the boss's hits always get tested)
+      if (h.__skip === undefined) { const n = s.nTele = (s.nTele || 0) + 1; h.__skip = !s.knocks && n % 4 === 3; if (h.__skip) s.holdTo = s.frames + 105; }      // (a human misses one now and then: every 4th warning (the 3rd, 7th, 11th...) isn't dodged till one's knocked you down, and nothing else of the boss's for 3.5 s after it, so it lands whatever it was (a charge or a throw too) and the boss's hits always get tested)
       if (h.__skip) continue; const dx = me.x - B.x, dz = me.z - B.z, d = Math.hypot(dx, dz) || 1;
       if (h.a === 'slam' && d < h.r + 0.8) { mx += dx / d; mz += dz / d; }
       if (h.a === 'wave' && d > h.r0 - 0.7) { mx -= dx / d; mz -= dz / d; }
       if (h.a === 'charge' && B.lane) { const L = B.lane, lx = L.x1 - L.x0, lz = L.z1 - L.z0, ll = Math.hypot(lx, lz) || 1, ux = lx / ll, uz = lz / ll, px = me.x - L.x0, pz = me.z - L.z0, along = px * ux + pz * uz, side = px * -uz + pz * ux;
         if (along > -1 && along < ll + 1.5 && Math.abs(side) < L.w + 0.9) { const sg = side >= 0 ? 1 : -1; mx += -uz * sg * 1.5; mz += ux * sg * 1.5; } }
     }
-    if (B.st === 'charge' && B.lane) { const L = B.lane, lx = L.x1 - L.x0, lz = L.z1 - L.z0, ll = Math.hypot(lx, lz) || 1, side = ((me.x - L.x0) * -lz + (me.z - L.z0) * lx) / ll; if (Math.abs(side) < L.w + 0.9) { const sg = side >= 0 ? 1 : -1; mx += -lz / ll * sg * 1.5; mz += lx / ll * sg * 1.5; } }
-    for (const p of B.projs) { if (p.landed) continue; const dx = me.x - p.to.x, dz = me.z - p.to.z, d = Math.hypot(dx, dz) || 0.01; if (d < p.r + 0.7) { mx += dx / d * 1.3; mz += dz / d * 1.3; } }
+    const hold = !s.knocks && s.frames < (s.holdTo || 0);
+    if (!hold && B.st === 'charge' && B.lane) { const L = B.lane, lx = L.x1 - L.x0, lz = L.z1 - L.z0, ll = Math.hypot(lx, lz) || 1, side = ((me.x - L.x0) * -lz + (me.z - L.z0) * lx) / ll; if (Math.abs(side) < L.w + 0.9) { const sg = side >= 0 ? 1 : -1; mx += -lz / ll * sg * 1.5; mz += lx / ll * sg * 1.5; } }
+    if (!hold) for (const p of B.projs) { if (p.landed) continue; const dx = me.x - p.to.x, dz = me.z - p.to.z, d = Math.hypot(dx, dz) || 0.01; if (d < p.r + 0.7) { mx += dx / d * 1.3; mz += dz / d * 1.3; } }
+    for (const c of RS.cast) { if (!c.bossMinion || c.down || c.disposed || c.bossGone) continue; const dx = me.x - c.pos.x, dz = me.z - c.pos.z, d = Math.hypot(dx, dz) || 0.01; if (d < 2.2) { mx += dx / d * 1.2; mz += dz / d * 1.2; } }      // (and the lads it calls in: out of their reach, as anyone would (a third of its knock-downs in the beer garden were them, the boss tired and nothing else coming))
     const dodging = Math.hypot(mx, mz) > 0.01;
     // food: go and get some (or eat what you've got when you're hurt)
     let goal = null;
     if (!dodging && !held && !P.knock) {
-      let best = null, bd = 1e9; for (const it of items) { if (it.dead || it.heldBy || it.def.veg || it.def.prop || it.netMirror && it.ownerId) continue; const d = Math.hypot(it.pos.x - me.x, it.pos.z - me.z); if (d < bd && it.pos.y < 1.6) { bd = d; best = it; } }
+      let best = null, bd = 1e9; for (const it of items) { if (it.dead || it.heldBy || it.def.veg || it.def.prop || it.netMirror && it.ownerId || it.vel.lengthSq() > 4) continue;      // (not food still flying: it snatched its own throw back out of the air the next frame, 0.8m off and still under 1.6m, whenever nothing else was nearer, so a tired boss's chest throws, all of that height, went nowhere: the beer garden's losses)
+      const d = Math.hypot(it.pos.x - me.x, it.pos.z - me.z); if (d < bd && it.pos.y < 1.6) { bd = d; best = it; } }
       if (best && bd < 1.4) { P.flatGrab(best); s.grabs = (s.grabs || 0) + 1; } else if (best) goal = best.pos;
     }
     if (held && !o.noEat && B.hearts <= 3 && P.canEat && !held.def.drink) { P.flatEat(); }
@@ -55,6 +58,9 @@ const BOT = () => {
     }
     if (!dodging && !goal) { const dx = me.x - B.x, dz = me.z - B.z, d = Math.hypot(dx, dz) || 1; if (d < 4) { mx += dx / d * 0.6; mz += dz / d * 0.6; } }
     if (!dodging && goal) { const dx = goal.x - me.x, dz = goal.z - me.z, d = Math.hypot(dx, dz) || 1; mx = dx / d; mz = dz / d; }
+    // (and off the edges, towards open ground: backed into a corner of the beer garden it couldn't get out of a slam's way)
+    { const R = A.play, edge = 1.6, near = Math.min(me.x - R[0], R[1] - me.x, me.z - R[2], R[3] - me.z);
+      if (near < edge && (dodging || !goal)) { const dx = (R[0] + R[1]) / 2 - me.x, dz = (R[2] + R[3]) / 2 - me.z, d = Math.hypot(dx, dz) || 1, k = (edge - near) / edge * 1.2; mx += dx / d * k; mz += dz / d * k; } }
     const l = Math.hypot(mx, mz); if (l > 0.01 && !P.knock && !(P.fx.frozen > 0)) {
       const sp = (dodging ? 5.2 : 3.2) * dt, R = A.play, nav = RS.room.nav, ok = (x, z) => x > R[0] && x < R[1] && z > R[2] && z < R[3] && (!nav || (nav.idx(x, z) >= 0 && nav.free[nav.idx(x, z)]));
       let nx = me.x + mx / l * sp, nz = me.z + mz / l * sp;

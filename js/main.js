@@ -184,6 +184,7 @@ fpArms.attach(camera, renderer, scene);
 player.rig.position.set(room.start.x, 0, room.start.z);
 player.rig.rotation.y = room.start.yaw;
 const items = new ItemManager(scene, room);
+let warmGen = 0;      // (the warm-ups asked for, the last one's the one that counts: warmAll, below)
 { const before = scene.onBeforeRender; scene.onBeforeRender = function (r, sc, cam, ...a) { if (before) before.call(this, r, sc, cam, ...a); try { items.syncDraw(cam); } catch (e) { console.warn('food draw', e); } }; }      // (all the food drawn a shape at a time: foods.js syncDraw)
 { const t0 = performance.now(), n = items.densify(); console.log('food spots', room.spawns.length, '(+' + n + ')', Math.round(performance.now() - t0) + 'ms'); }
 player.items = items;
@@ -962,8 +963,15 @@ body.flat #warm-bar.on { display: flex; } body.gameover #warm-bar, body.paused #
 
 // once a game's people are in: build their shaders (and their shadows') now, not the first time each is seen (shaderwarm.js)
 // (a character's model has just loaded: once the last of a batch is in, build its shaders too)
-{ let t = null; window.__onModelReady = () => { clearTimeout(t); window.__shaderWarm = null; t = setTimeout(rewarm, 500); }; }
-function rewarm() { window.__shaderWarm = null; setTimeout(() => { if (renderer.xr.isPresenting || window.__glLost) { window.__shaderWarm = { skipped: true }; return; } warmShaders(renderer, scene, camera).then(r => { window.__shaderWarm = r; }).catch(() => {}); }, 300); }
+{ let t = null; window.__onModelReady = () => { clearTimeout(t); window.__shaderWarm = null; ++warmGen; t = setTimeout(rewarm, 500); }; }
+// (then your own first-person arms and what they'd hold through their lens (fparms.js warmUp): built with the level's,
+// not the first time a hand's wanted in play (food picked up, a knock-down), and counted in the same warm-up. The last
+// one asked for says when it's done (warmGen, up top): an earlier one's arms finishing later never says so for it)
+const fpWarm = () => { if (!player.flatMode || renderer.xr.isPresenting) return Promise.resolve();
+  const seen = new Set(), things = []; for (const it of items.items) { if (it.dead || !it.obj || seen.has(it.type)) continue; seen.add(it.type); things.push(it.obj); }
+  return fpArms.warmUp(net.char || 'ronnie', things).catch(() => {}); };
+function warmAll() { const gen = ++warmGen; return warmShaders(renderer, scene, camera).then(r => fpWarm().then(() => r)).then(r => { if (gen === warmGen) window.__shaderWarm = r; return r; }); }
+function rewarm() { window.__shaderWarm = null; ++warmGen; setTimeout(() => { if (renderer.xr.isPresenting || window.__glLost) { window.__shaderWarm = { skipped: true }; return; } warmAll().catch(() => {}); }, 300); }
 function chosenMode() { const m = ['classic', 'intervention', 'veggie', 'catch'].includes(SEL.mode) || !SEL.mode ? 'everyone' : SEL.mode; return /^(imposter|prophunt)/.test(m) && !(window.ronnieMP && window.ronnieMP.role) ? 'everyone' : m; }   // old links still work
 { const pf = document.getElementById('play-flat'); pf.addEventListener('click', startFlat); pf.disabled = false; pf.innerHTML = (window.PlayPoster ? window.PlayPoster.label('play') : 'PLAY'); }
 
@@ -1065,7 +1073,7 @@ function warmUpload() {
       if (ticks === 1 && !renderer.xr.isPresenting) warmUpload();
       // (every shader built a beat later, in the background (shaderwarm.js): not in the same moment as every picture and
       // shape going to the chip, with their spare copies still held. Both at once was the peak an iPhone closed the page at)
-      if (ticks === 2 && !renderer.xr.isPresenting) warmShaders(renderer, scene, camera).then(r => { window.__shaderWarm = r; }).catch(e => console.warn('shaders', e));
+      if (ticks === 2 && !renderer.xr.isPresenting) warmAll().catch(e => console.warn('shaders', e));      // (one asked for since, a game's start: that one says when it's all done)
       if (!released && ticks > 2) { if (!releaseLevelGeometry(levelMeshes, 150)) released = true; }
       { releaseTextures(renderer, scene); releaseLevelCanvases(renderer); }      // (from the first beat: what warmUpload just sent lets go of its spare copy now)
       sweep(scene);

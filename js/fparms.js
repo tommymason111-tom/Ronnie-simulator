@@ -248,6 +248,18 @@ export class FPArms {
       await waitReady(R); };
     return (this.wq = (this.wq || Promise.resolve()).then(run, run));
   }
+  // everything first person draws for this character, built with the level's own shaders (main.js rewarm, once the
+  // level's are done): the arms (their body loaded first) and the lens twins of what they'll hold (`things`: one of each
+  // kind of food in the level). Before, they were built the first time a hand was wanted (food picked up, a knock-down):
+  // 6 programs in the middle of the boss test's defeat fight. Resolves once all of it's built, or after maxMs if the
+  // body won't load (the game goes on without them, as before)
+  async warmUp(ch, things = [], maxMs = 20000) {
+    if (FP_OFF || !ch || !this.renderer) return false;
+    const b = this.use(ch); if (!b) return false; const t0 = performance.now();
+    while (!(b.ready && b.warm) && !b.failed && performance.now() - t0 < maxMs) await new Promise(r => setTimeout(r, 50));
+    for (const o of things) if (o) this.warmFor(o);
+    await this.wq; return !!(b.ready && b.warm);
+  }
   get ok() { const b = this.bodies.get(this.ch); return !!(b && b.ready && b.warm); }
   // grips likely to be needed soon, fitted in the background ([{ S, grip }])
   prefit(list, first = false) { if (!this.ch) return; const b = this.bodies.get(this.ch), add = [];
