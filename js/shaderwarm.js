@@ -10,7 +10,7 @@
 // Nothing here changes how anything looks.
 import * as THREE from 'three';
 
-const KEY = 'rs_shader_sigs', MAX_LEARNT = 80, BATCH = 4;
+const KEY = 'rs_shader_sigs', MAX_LEARNT = 80, BATCH = 4, NO_KIDS = Object.freeze([]);
 // first letter: the material (L Lambert, B Basic, P Phong, S sprite, K line); then m: picture, v: vertex colours,
 // d: two-sided, b: inside-out (back side), t: see-through, i: instanced (c: per-instance colour), a: alpha test,
 // f0: not in the haze, n: no tone mapping. (Each of these is a different program to the graphics chip)
@@ -53,6 +53,11 @@ async function waitReady(renderer, maxMs = 6000) {
     for (const p of renderer.info.programs || []) { try { if (p.isReady && !p.isReady()) pending++; } catch (e) {} }
     if (!pending || performance.now() - t0 > maxMs) return; await new Promise(r => setTimeout(r, 30)); }
 }
+// a breath, once the ones building are built, with nothing new made meanwhile by anyone else (the game's own frames build
+// programs too, a dozen in one when a game starts: never a batch straight after theirs, all in one go to the chip)
+async function calm(renderer) {
+  for (let i = 0; i < 5; i++) { const n = renderer.info.programs.length; await waitReady(renderer); await new Promise(r => setTimeout(r, 16)); if (renderer.info.programs.length === n) return; }
+}
 const learnt = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } };
 let KEEP = [];      // (the stand-ins' materials, held so their programs are never thrown away)
 // (a game on the same page after another (2.31.261 on: no reload between games): each warm-up's stand-ins take over from
@@ -64,7 +69,21 @@ const handOver = (now) => { for (const m of KEEP) if (!now.includes(m)) try { m.
 
 // build every shader the level and the game will need, without stopping the page. Resolves when done (or at once if
 // the browser can't do it in the background: then it's done the ordinary way, still before play)
-export async function warmShaders(renderer, scene, camera) {
+// One at a time: asked again while one's going (the level's, a game's start, a body just loaded: main.js rewarm), the
+// next goes once it's done, with a breath between (asked again for the same scene while it waits: that one does for
+// both). Each takes a few at a time, but up to three going at once took theirs side by side: 8 to 12 in one go, now and
+// then 16 or more with a frame's own (tests/shaderburst.test.mjs). Each one asked for resolves once all of them are done
+// (with the last one's result), so "warmed" still means everything's built
+let tail = Promise.resolve(), queued = null;
+export function warmShaders(renderer, scene, camera) {
+  const w = queued; if (w && w.renderer === renderer && w.scene === scene && w.camera === camera) return w.all;
+  const q = queued = { renderer, scene, camera };
+  q.p = tail.catch(() => {}).then(() => calm(renderer)).then(() => { if (queued === q) queued = null; return warmOnce(renderer, scene, camera); });
+  tail = q.p;
+  q.all = (async () => { let p = q.p, r = await p; while (tail !== p) { p = tail; r = await p.catch(() => r); } return r; })();
+  return q.all;
+}
+async function warmOnce(renderer, scene, camera) {
   const sigs = [...new Set([...SIGS, ...learnt()])];
   const grp = new THREE.Group(); grp.name = 'shader warm-up';
   const mine = [];
@@ -81,11 +100,16 @@ export async function warmShaders(renderer, scene, camera) {
   const one = new Map(); scene.traverse(o => { if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !o.material) return;
     const k = [].concat(o.material).map(m => m && m.id).join(',') + (o.isInstancedMesh ? 'i' : '') + (o.instanceColor ? 'c' : '') + (o.isSkinnedMesh ? 's' : '') + (o.isBatchedMesh ? 'b' : '') + (o.morphTargetInfluences ? 'm' : '') + (o.receiveShadow ? 'r' : '');
     if (!one.has(k)) one.set(k, o); });
+  // (each thing alone, a material at a time: renderer.compile builds everything under what it's handed, so a model's root
+  // took the whole model's programs in one go, 22 at once now and then on a first visit (whenever the level's first frame
+  // hadn't built them before the warm-up got there), and a thing with a list of materials all of them (12 at once). Its
+  // branch and the rest of its list are let go of just while it's built, and put straight back: compile doesn't wait)
   let made = 0;
-  for (const o of one.values()) { const n = renderer.info.programs.length;
-    try { renderer.compile(o, camera, scene); } catch (e) { console.warn('shader warm-up', e); }
+  for (const o of one.values()) for (const m of [].concat(o.material)) { if (!m) continue;
+    const n = renderer.info.programs.length, kids = o.children, mats = o.material; o.children = NO_KIDS; o.material = m;
+    try { renderer.compile(o, camera, scene); } catch (e) { console.warn('shader warm-up', e); } finally { o.children = kids; o.material = mats; }
     made += renderer.info.programs.length - n;
-    if (made >= BATCH) { made = 0; await waitReady(renderer); await new Promise(r => setTimeout(r, 16)); } }
+    if (made >= BATCH) { made = 0; await calm(renderer); } }
   await waitReady(renderer);
   // sunny places draw shadows too, with their own programs: one hidden 1-pixel frame with everything in it builds them
   if (renderer.shadowMap.enabled && !renderer.xr.isPresenting) {
