@@ -1,5 +1,5 @@
-# CI DIAGNOSTICS round 3 (scratch branch claude/ci-diag-a775, not the live game): netfuzz's host and guest configs with
-# every big WebGL allocation, the programs linked and any GL call that blocked, Chromium's own output and the kernel log
+# CI DIAGNOSTICS round 4 (scratch branch claude/ci-diag-a775, not the live game): netfuzz as host then guest, each hostile message type timed, the
+# GL work and 2D canvases per message type, any call that blocked, memory every second, Chromium's own output and the kernel log
 name: tests
 on:
   push:
@@ -25,7 +25,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: netfuzz probe as CI runs it (cutscene and lint before it)
         run: |
-          sh memwatch.sh 5 &
+          sh memwatch.sh 1 &
           node run.mjs cutscene lint nfprobe 2>&1 | grep -v -E "^\S+ pw:browser \[pid=[0-9]+\]\[err\] *$"
         env:
           DEBUG: pw:browser
