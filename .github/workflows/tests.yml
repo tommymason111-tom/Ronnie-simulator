@@ -1,5 +1,5 @@
-# CI DIAGNOSTICS round 7 (scratch branch claude/ci-diag-a775, not the live game): the real netfuzz on two fresh machines, each
-# of its four games in a browser of its own (the GPU watchdog as normal), memory every 2s
+# CI DIAGNOSTICS round 8 (scratch branch claude/ci-diag-a775, not the live game): netfuzz's guest fuzz with its message types
+# split between six machines (five groups and all of them), to find which ones leave the software GPU dying after it
 name: tests
 on:
   push:
@@ -10,11 +10,17 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        machine: [1, 2]
+        include:
+          - { group: A, types: 'def,snap,say,dir,woke' }
+          - { group: B, types: 'end,stun,announce,coming,hitby' }
+          - { group: C, types: 'restart,wx,pu,music,tv' }
+          - { group: D, types: 'setup,host,join,leave,welcome,endGame,giveHost,whatgame,rcheck,rready,rstat,rdone,rsay,pug' }
+          - { group: E-rest, types: '' }
+          - { group: ALL, types: 'ALL' }
     defaults:
       run:
         working-directory: tests
@@ -27,13 +33,12 @@ jobs:
           cache-dependency-path: tests/package-lock.json
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - name: netfuzz as CI runs it (cutscene and lint before it), a browser per game
+      - name: guest fuzz, group ${{ matrix.group }}
         run: |
-          sh memwatch.sh 2 &
-          node run.mjs cutscene lint netfuzz 2>&1 | tee /tmp/nf.log | grep -v -E "^\S+ pw:browser" ; test "${PIPESTATUS[0]}" = 0
-        shell: bash
+          sh memwatch.sh 2 > /tmp/mem.log &
+          node run.mjs cutscene lint nfprobe 2>&1 | grep -E 'RESULT|TIMELINE|ok  |FAIL|passed|failed' || true
+          grep -E 'gpu-process' /tmp/mem.log | awk '{for(i=1;i<=NF;i++) if ($i ~ /gpu-process/) {split($(i+1),a,"MB"); if (a[1]+0 > m) {m=a[1]+0; t=$2}}} END {print "PEAK GPU " m "MB at " t}'
         env:
-          DEBUG: pw:browser
-      - name: Did the graphics process die?
-        if: always()
-        run: grep -c -E 'GPU process exited unexpectedly' /tmp/nf.log || true; grep -E 'GPU process exited|CONTEXT_LOST|context lost' /tmp/nf.log | head -5 | cut -c1-200 || true; sudo dmesg -T | tail -5; free -m
+          GROUP: ${{ matrix.group }}
+          TYPES: ${{ matrix.types == 'ALL' && '' || matrix.types }}
+          GROUPED: ${{ matrix.types == 'ALL' && '' || 'def,snap,say,dir,woke,end,stun,announce,coming,hitby,restart,wx,pu,music,tv,setup,host,join,leave,welcome,endGame,giveHost,whatgame,rcheck,rready,rstat,rdone,rsay,pug' }}

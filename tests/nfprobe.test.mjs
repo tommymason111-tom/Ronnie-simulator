@@ -10,12 +10,12 @@ export default async function () {
   const C = checker('netfuzz'), b = await launch();
   try {
     // (and the BOSS FIGHT's own messages, in a boss fight, as its host and as a guest following someone else's boss)
-    for (const [asHost, boss] of [[true, false], [false, false]]) {      // (the host first, as netfuzz runs: the guest's page is the browser's second)
+    for (const [asHost, boss] of [[false, false]]) {      // (round 8: the guest only, its message types split between machines)
       const p = await newPage(b, { width: 640, height: 400 });
       p.navs = []; p.on('request', q => { if (q.isNavigationRequest() && q.frame() === p.mainFrame()) { p.navs.push(q.url().slice(0, 140)); console.log('  NAV', new Date().toISOString().slice(11, 23), q.url().slice(0, 140)); } });
       p.ring = []; p.on('console', m => { p.ring.push(new Date().toISOString().slice(11, 23) + ' ' + m.type() + ' ' + m.text().slice(0, 160)); if (p.ring.length > 40) p.ring.shift(); });
       await p.addInitScript(() => { addEventListener('webglcontextlost', () => console.log('DIAG context lost at ' + Math.round(performance.now())), true); addEventListener('webglcontextrestored', () => console.log('DIAG context restored at ' + Math.round(performance.now())), true); addEventListener('pagehide', () => console.log('DIAG pagehide at ' + Math.round(performance.now())), true); });      // (where the page went, if it went anywhere: below)
-      if (process.env.VERBOSE) console.log('  loading', asHost ? 'host' : 'guest'); await p.addInitScript({ path: ROOT + '/tests/bigalloc3.js' }); await startGame(p, { place: 'pub', mode: 'roam' });
+      if (process.env.VERBOSE) console.log('  loading', asHost ? 'host' : 'guest'); await p.addInitScript({ path: ROOT + '/tests/bigalloc3.js' }); await p.addInitScript(([t, g]) => { window.__TYPES = t; window.__GROUPED = g; }, [process.env.TYPES || '', process.env.GROUPED || '']); await startGame(p, { place: 'pub', mode: 'roam' });
       const BIG = async (lbl) => { const B = await p.evaluate(() => { const B = window.__big, L = {}; RS.scene.traverse(o => { if (o.isLight) L[o.type] = (L[o.type] || 0) + 1; });
           const top = (f) => Object.entries(B.byMsg).sort((a, b) => (f(b[1]) || 0) - (f(a[1]) || 0)).slice(0, 12).map(([k, o]) => k + ':' + Math.round(o.b / 1e6) + 'MB/' + o.n + (o.d ? ' d' + o.d + ' v' + Math.round((o.v || 0) / 1e3) + 'k' : ''));
           const r = { allocs: B.n, draws: B.draws, three: RS.renderer.info.programs.length, tex: RS.renderer.info.memory.textures, geo: RS.renderer.info.memory.geometries, lights: L, lost: RS.renderer.getContext().isContextLost(), canvases: document.querySelectorAll('canvas').length, byBytes: top(o => o.b), byVerts: top(o => o.v), big: B.list.splice(0), canv: B.canv.splice(0), slow: B.slow.splice(0) }; B.byMsg = {}; return r; }).catch(e => ({ err: e.message.slice(0, 80) }));
@@ -34,6 +34,7 @@ export default async function () {
         const types = boss ? BOSS_T : [...new Set(Object.getOwnPropertyNames(Object.getPrototypeOf(mp)).filter(k => k.startsWith('on_')).map(k => k.slice(3))
           .concat(['p', 'hi', 'chat', 'emote', 'char', 'setup', 'host', 'join', 'leave', 'welcome', 'pong', 'ver', 'pu', 'pug', 'restart', 'end', 'endGame', 'giveHost', 'grab', 'rel', 'save', 'imp', 'vote', 'kill', 'say', 'music', 'tv', 'wx', 'rcheck', 'rready', 'rstat', 'rdone', 'whatgame', 'rsay'].concat(BOSS_T)))];
         const fields = ['h', 'q', 'l', 'rh', 's', 'st', 'flat', 'c', 'e', 'id', 'it', 'k', 'v', 'p', 'm', 'at', 'to', 'name', 'text', 'side', 'target', 'ts', 'fc', 'pos', 'vel', 'place', 'mode', 'players', 'lines', 'who', 'n', 'x', 'y', 'z'];
+        { const G = (window.__TYPES || '').split(',').filter(Boolean), ALL = (window.__GROUPED || '').split(',').filter(Boolean); const keep = G.length ? types.filter(t => G.includes(t)) : types.filter(t => !ALL.includes(t)); types.length = 0; types.push(...keep); out.mine = keep.join(','); }
         const tl = out.tl = []; let lastT = null;
         const send = (m) => { if (m.t !== lastT) { lastT = m.t; tl.push([String(m.t), Date.now()]); } const fk = Object.keys(m).find(k => k !== 't' && k !== 'f'); window.__curMsg = m.t + '.' + fk + '=' + String(JSON.stringify(fk ? m[fk] : null)).slice(0, 24) + ' f=' + m.f;
           try { n.handle(JSON.parse(JSON.stringify(m))); } catch (e) { out.thrown.push(`${m.t}.${Object.keys(m).filter(k => k !== 't' && k !== 'f').join(',')}: ${e.message}`); } };
@@ -63,6 +64,9 @@ export default async function () {
         return out;
       }, [asHost, boss]);
       console.log('  TIMELINE ' + (asHost ? 'host ' : 'guest ') + (r.tl || []).map(([t, at]) => t + '@' + new Date(at).toISOString().slice(14, 23)).join(' '));
+      { const t0 = Date.now(); let lost = null; while (Date.now() - t0 < 100000) { const st = await p.evaluate(() => ({ lost: RS.renderer.getContext().isContextLost() || !!window.__glLost, need: window.__needReload || '' })).catch(e => ({ err: e.message.slice(0, 60) })); if (st.err || st.lost || st.need) { lost = st; break; } await new Promise(res => setTimeout(res, 2000)); }
+        console.log('  RESULT ' + process.env.GROUP + ' ' + (lost ? 'LOST ' + JSON.stringify(lost) + ' after ' + Math.round((Date.now() - t0) / 1000) + 's' : 'ok for 100s') + ' | types: ' + r.mine);
+        await p.context().close(); continue; }
       if (!boss) {
       // PROP HUNT: the same again with the game in Prop Hunt (its own messages), and a game dealt from nonsense
       await BIG('after fuzz');
