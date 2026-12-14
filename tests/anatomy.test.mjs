@@ -43,7 +43,25 @@ export default async function () {
           if (!(H.wristR > 0.018 && H.wristR < (an.sleeves === 'long' ? 0.07 : 0.05))) bad.push(`${S}: wrist radius ${H.wristR.toFixed(4)}m`);
           if (!(H.forearmR > 0.02)) bad.push(`${S}: no forearm measured (${H.forearmR})`);
           if (an.sleeves === 'short' && !(H.forearmR >= H.wristR * 0.95)) bad.push(`${S}: forearm (${H.forearmR.toFixed(4)}) thinner than the wrist (${H.wristR.toFixed(4)})`);
-          const ha = rag.handAxes[side]; if (D && ha.palm.dot(D.palm) < 0.9) bad.push(`${S}: handAxes palm ${ha.palm.toArray().map(x => x.toFixed(2))} isn't the scan's ${D.palm.toArray().map(x => x.toFixed(2))}`); }
+          const ha = rag.handAxes[side]; if (D && ha.palm.dot(D.palm) < 0.9) bad.push(`${S}: handAxes palm ${ha.palm.toArray().map(x => x.toFixed(2))} isn't the scan's ${D.palm.toArray().map(x => x.toFixed(2))}`);
+          // (the owner's hand brief §10, automated: the hand's skin weights normalised and each finger's skin on its own
+          // bones (no point pulled by two fingers), every digit's three joints in order along it and each bone a real
+          // length, both hands the same person's (finger lengths within a fifth of each other), and the fist fitted to
+          // this hand (all four fingers, turned in no further than a real fist's))
+          if (D && D.h.model) { const M = D.h.model, h = D.h, FN4 = ['index', 'middle', 'ring', 'little'], fin = (r) => r >= 4 ? Math.floor((r - 1) / 3) : -1; let unnorm = 0, cross = 0;
+            for (let q = 0; q < M.n; q++) { let t = 0; const per = [0, 0, 0, 0, 0]; for (let c = 0; c < 4; c++) { const w = M.pw[q * 4 + c]; t += w; const f = fin(M.pi[q * 4 + c]); if (f > 0) per[f] += w; }
+              if (Math.abs(t - 1) > 0.02) unnorm++;
+              // (the web between two fingers goes with both, as a real one does: counted only past it, along the finger itself)
+              const two = [1, 2, 3, 4].filter(f => per[f] > 0.15); if (two.length > 1 && two.every(f => { const F = h.fingers[FN4[f - 1]]; return ((M.P[q * 3] - F.mcp[0]) * F.d[0] + (M.P[q * 3 + 1] - F.mcp[1]) * F.d[1] + (M.P[q * 3 + 2] - F.mcp[2]) * F.d[2]) / F.L > 0.3; })) cross++; }
+            if (unnorm) bad.push(`${S}: ${unnorm} hand skin points' weights don't add up to 1`);
+            if (cross > 0.01 * M.n) bad.push(`${S}: ${cross} of ${M.n} hand skin points along a finger pulled by two fingers`);
+            const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+            for (const f of ['index', 'middle', 'ring', 'little']) { const F = h.fingers[f], l = [len(F.mcp, F.pip), len(F.pip, F.dip), len(F.dip, F.tip)];
+              if (!l.every(x => x > 0.03 * H.HL && x < 0.35 * H.HL)) bad.push(`${S}: ${f}'s bones ${l.map(x => (x / H.HL).toFixed(2))} of the hand`); }
+            const O = rag.digits['lArm' + (S === 'L' ? 'R' : 'L')];
+            if (O) for (const f of ['index', 'middle', 'ring', 'little']) { const a = h.fingers[f].L, b2 = O.h.fingers[f].L; if (Math.max(a, b2) / Math.min(a, b2) > 1.2) bad.push(`${S}: ${f} ${(a / b2).toFixed(2)}x the other hand's`); }
+            if (!D.fist || [1, 2, 3, 4].some(d => !D.fist[d])) bad.push(`${S}: no fist fitted to this hand`);
+            else if (D.fist.pack && D.fist.pack.some(x => Math.abs(x) > 0.31)) bad.push(`${S}: a fist's finger turned in ${D.fist.pack.map(x => x.toFixed(2))}`); } }
         // (one skin head to toe, js/anatomy.js skinTone: measured from his own texture, the arms' skin brought to the face's in his
         // material, nothing on the head touched, the change within what a scan's white balance can be out by)
         let toneInfo = null; { const T = A.skinTone(rag), at = rag.mesh.geometry.attributes.aTone, u = rag.paint && rag.paint.uToneGain;

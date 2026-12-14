@@ -317,7 +317,12 @@ export function rebuildFingers(geo, digits, mask, which, map) {
       const frW = (Q) => (s, x, y) => [Q.mcp[0] + Q.d[0] * s * Q.L + Q.ac[0] * x + Q.up[0] * y, Q.mcp[1] + Q.d[1] * s * Q.L + Q.ac[1] * x + Q.up[1] * y, Q.mcp[2] + Q.d[2] * s * Q.L + Q.ac[2] * x + Q.up[2] * y];
       const worldM = frW(M0), world = frW(B0), cxB = regular ? () => 0 : cx, cyB = regular ? () => 0 : cy, upM = up;
       ({ d, up, ac } = B0);
-      const rad = (s) => R0 * (1.04 - 0.14 * Math.max(0, s));
+      // (a real finger's thickness along it, not a plain taper: swollen a little over its middle and end joints, a waist
+      // between them, the pad of its end bone full before the tip rounds off (hands rework stage 3: Harry's and the other
+      // remade fingers read as even tubes, sausages))
+      const sJ = (P) => P ? ((P[0] - F.mcp[0]) * F.d[0] + (P[1] - F.mcp[1]) * F.d[1] + (P[2] - F.mcp[2]) * F.d[2]) / F.L : null, sP = sJ(F.pip) ?? 0.48, sD = sJ(F.dip) ?? 0.76;
+      const bump = (s, c, w) => Math.exp(-((s - c) / w) * ((s - c) / w));
+      const rad = (s) => R0 * (1.04 - 0.14 * Math.max(0, s)) * (1 + 0.07 * bump(s, sP, 0.07) + 0.05 * bump(s, sD, 0.06) - 0.03 * bump(s, (sP + sD) / 2, 0.06) + 0.03 * bump(s, (sD + 1) / 2 + 0.03, 0.06));
       // (the rings: from just inside the knuckle to where the tip's rounding starts, then the rounded tip)
       const sEnd = 1 - rad(1) / F.L, rings = [];
       // (and rounded at its base too, out of sight in the knuckle straight, and no open end to it as it curls)
@@ -344,7 +349,10 @@ export function rebuildFingers(geo, digits, mask, which, map) {
       // (from the back of it only, its biggest patch: the scan's sides of joined fingers are the shadow between them,
       // painted in, and two patches meet in a jagged seam. The new finger's texture is its back's, unrolled round it)
       let tris = ftri.map(t => { const a = V(idx[t]), b = V(idx[t + 1]), c = V(idx[t + 2]), q = cr(a, b, c), l = Math.hypot(...q) || 1; return { t, a, b, c, nn: q.map(x => x / l), isl: root(idx[t]), ar: l }; });
-      { const lt = (T0) => { if (!refL) return true; const ia = idx[T0.t], ib = idx[T0.t + 1], ic = idx[T0.t + 2], l0 = lumAt((UV.getX(ia) + UV.getX(ib) + UV.getX(ic)) / 3, (UV.getY(ia) + UV.getY(ib) + UV.getY(ic)) / 3), x = l0 / refL; return x >= 0.85 && x <= 1.2; };
+      // (its whole patch the back of the hand's own brightness, at its middle and every corner: one dark corner (a crease's
+      // shadow painted on) was spread along the new finger (Noah's little finger dark, Ronnie's orange band; stage 3))
+      { const lt = (T0) => { if (!refL) return true; const ia = idx[T0.t], ib = idx[T0.t + 1], ic = idx[T0.t + 2], ok = (x) => x >= 0.85 * refL && x <= 1.2 * refL;
+          return ok(lumAt((UV.getX(ia) + UV.getX(ib) + UV.getX(ic)) / 3, (UV.getY(ia) + UV.getY(ib) + UV.getY(ic)) / 3)) && [ia, ib, ic].every(v => ok(lumAt(UV.getX(v), UV.getY(v)))); };
         let back = tris.filter(T0 => dot3(T0.nn, upM) < -0.4 && lt(T0));
         // (a finger whose back is all shadow in the scan (Noah's and Lewis's little fingers): the finger before it's, his own skin)
         if (back.length < 6 && goodTris) { tris = goodTris; back = null; } else if (back.length < 6) back = tris.filter(T0 => dot3(T0.nn, upM) < -0.4); const area = new Map(); if (back) { for (const T0 of back) area.set(T0.isl, (area.get(T0.isl) || 0) + T0.ar);

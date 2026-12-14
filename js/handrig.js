@@ -46,6 +46,8 @@ export const FINGER = {
 };
 // (the thumb: metacarpal from the CMC joint at the wrist, then the proximal and distal phalanges)
 export const THUMB = { meta: 0.24, p1: 0.17, p2: 0.14 };
+// (where a finger laid out again ends, along the hand from the wrist, when the scan's own tip isn't a real finger's)
+const TIP = { index: 0.935, middle: 1, ring: 0.955, little: 0.8 };
 
 // Work out one model's hands. M: { pos (Float32Array, bind, x3), idx (triangles), si / sw (4 per vertex), names (bone
 // names), heads (bone heads, [x,y,z] each), joints (the rig's, left side), nd (how many drivers) }.
@@ -54,8 +56,15 @@ export const THUMB = { meta: 0.24, p1: 0.17, p2: 0.14 };
 // sessionStorage rs_handsmooth, 0 for none)
 const SMOOTH = (() => { try { const v = sessionStorage.getItem('rs_handsmooth'); return v == null ? 6 : +v || 0; } catch (e) { return 6; } })();
 export function analyseHands(M, over = {}) {
-  const out = {};
-  for (const S of ['L', 'R']) { try { out[S] = analyseHand(M, S, over[S] || {}); } catch (e) { out[S] = null; if (typeof console !== 'undefined') console.warn('handrig', S, e && e.message); } }
+  const out = {}, one = (S, o) => { try { return analyseHand(M, S, o); } catch (e) { if (typeof console !== 'undefined') console.warn('handrig', S, e && e.message); return null; } };
+  for (const S of ['L', 'R']) out[S] = one(S, over[S] || {});
+  // (both hands one person's: a finger laid out again (below) whose tip the scan has further along on one hand than the
+  // other by more than a twentieth of the hand takes, on both, the one nearer a real hand's (Connor's right first finger
+  // a fifth shorter than his left: its scan's tip taken as its end))
+  if (out.L && out.R) { const fix = { L: {}, R: {} };
+    for (const f of ['index', 'middle', 'ring', 'little']) { const a = out.L.fingers[f], b = out.R.fingers[f]; if (!a || !b || a.tipA == null || b.tipA == null || Math.abs(a.tipA - b.tipA) < 0.05) continue;
+      const t = Math.abs(a.tipA - TIP[f]) <= Math.abs(b.tipA - TIP[f]) ? a.tipA : b.tipA; if (a.tipA !== t) fix.L[f] = t; if (b.tipA !== t) fix.R[f] = t; }
+    for (const S of ['L', 'R']) if (Object.keys(fix[S]).length) { const h = one(S, { ...(over[S] || {}), tipFix: fix[S] }); if (h) out[S] = h; } }
   return out;
 }
 
@@ -222,7 +231,7 @@ export function analyseHand(M, S, over = {}) {
       const near = []; for (let v = 0; v < NW; v++) { if (!live(v) || inThumb[v]) continue; const c = C[v]; if (Math.abs(c[0] - kline(c[1])) < 0.035) near.push(c); }
       const us = near.map(c => c[1]).sort((x, y) => x - y), qu = (t) => us[clamp(Math.round(t * (us.length - 1)), 0, us.length - 1)];
       const uMin = qu(0.03), B = clamp(qu(0.97) - uMin, 0.33, 0.40), uMax = uMin + B, wide = order.map(f => FINGER[f].wide), tw = wide.reduce((x, y) => x + y, 0);
-      const ARC = { index: -0.012, middle: 0, ring: -0.014, little: -0.05 }, FAN = { index: 3, middle: -1, ring: -6, little: -12 }, TIP = { index: 0.935, middle: 1, ring: 0.955, little: 0.8 }, EL = 5;
+      const ARC = { index: -0.012, middle: 0, ring: -0.014, little: -0.05 }, FAN = { index: 3, middle: -1, ring: -6, little: -12 }, EL = 5;
       let cum = 0; const uc = order.map((f, k) => { const x = uMax - B * (cum + wide[k] / 2) / tw; cum += wide[k]; return x; });
       // (breadth measured from the little finger's edge (the thumb's web is no knuckle), held to a real hand's 0.33-0.40 of its
       // length; each knuckle half way through the hand's thickness there, the four on one smooth line across)
@@ -233,10 +242,10 @@ export function analyseHand(M, S, over = {}) {
       order.forEach((f, k) => { const F = fingers[f], A = FINGER[f], zc = zm + zk * (uc[k] - um);
         const al = a0 + ARC[f], mcp = add(Wr, add(mul(a, al * HL), add(mul(w, uc[k] * HL), mul(n, zc * HL))));
         const fr = FAN[f] / 57.3 * (k === 0 || k === 3 ? 1 : 1), er = EL / 57.3, d = nrm(add(add(mul(a, Math.cos(fr) * Math.cos(er)), mul(w, Math.sin(fr) * Math.cos(er))), mul(n, Math.sin(er))));
-        const scanTip = tuv(F.tip)[0], tipA = Math.abs(scanTip / TIP[f] - 1) < 0.08 ? scanTip : TIP[f], L = Math.max(0.2, tipA - al) * HL / (Math.cos(fr) * Math.cos(er));
+        const scanTip = tuv(F.tip)[0], tipA = over.tipFix && over.tipFix[f] != null ? over.tipFix[f] : Math.abs(scanTip / TIP[f] - 1) < 0.08 ? scanTip : TIP[f], L = Math.max(0.2, tipA - al) * HL / (Math.cos(fr) * Math.cos(er));
         let fx = nrm(cross(d, n)); { const tl = A.tilt * (dot(cross(a, w), n) > 0 ? 1 : -1), c = Math.cos(tl), sn = Math.sin(tl); fx = nrm(add(mul(fx, c), mul(cross(n, fx), sn))); }
         if (dot(cross(fx, d), n) < 0) fx = mul(fx, -1);
-        fingers[f] = { ...F, scan: { d: F.d, mcp: F.mcp, L: F.L }, d, L, mcp, pip: add(mcp, mul(d, A.pip * L)), dip: add(mcp, mul(d, A.dip * L)), fx, tip: add(mcp, mul(d, L)), regular: bad.join(', ') || 'always' }; });
+        fingers[f] = { ...F, scan: { d: F.d, mcp: F.mcp, L: F.L }, d, L, mcp, pip: add(mcp, mul(d, A.pip * L)), dip: add(mcp, mul(d, A.dip * L)), fx, tip: add(mcp, mul(d, L)), tipA, regular: bad.join(', ') || 'always' }; });
     }
   }
   // ---- the thumb's axes: CMC (out of the palm, across it, turning the pad to face the fingers), MCP and IP bend
