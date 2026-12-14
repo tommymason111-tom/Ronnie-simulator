@@ -96,6 +96,8 @@ export default async function () {
       C.ok(r.grow <= r.fist.grow + 1 && r.over <= r.fist.over + 0.01, `${r.id}'s fingers round the glass stretch his hand's skin more than his own fist does: a side ${r.grow}mm longer (a fist ${r.fist.grow}mm), ${(r.over * 100).toFixed(1)}% of it past 1.5x its area (a fist ${(r.fist.over * 100).toFixed(1)}%) (js/grips.js, js/handrig.js)`);
     }
     // ---- the emotes: Connor's round (upright, in both hands), Aidan's Guinness dream (tipped when he drinks, the level drops)
+    // (in the hand: its middle within 13cm of the wrist. Held round under the middle of his own palm (0.4 of his hand's length
+    // along it, js/emotekit/connor.js gAl, 2.31.353) and out past his fingers, a pint's middle is 11-12cm from his wrist)
     const e = await p.evaluate(async () => { const T = RS.THREE, P = RS.player, res = {};
       for (const [ch, em, secs] of [['connor', 'round', 2.4], ['aidan', 'guinness', 3.4]]) {
         const at = P.head.clone().add(new T.Vector3(P.fwd.x, 0, P.fwd.z).normalize().multiplyScalar(2.3)), pup = RS.net.makeAvatar({ id: 'pt_' + ch, name: ch, char: ch });
@@ -115,7 +117,7 @@ export default async function () {
         res[em] = Object.fromEntries(Object.entries(r).map(([k, v]) => [k, +(+v).toFixed(3)])); pup.dispose(); }
       return res; });
     console.log('  emotes:', JSON.stringify(e));
-    C.ok(e.round && e.round.n > 20 && e.round.far < 0.11 && e.round.tiltIdle < 0.2, `Connor's round: pints not in his hands / not upright (${JSON.stringify(e.round)})`);
+    C.ok(e.round && e.round.n > 20 && e.round.far < 0.13 && e.round.tiltIdle < 0.2, `Connor's round: pints not in his hands / not upright (${JSON.stringify(e.round)})`);
     C.ok(e.guinness && e.guinness.n > 20 && e.guinness.far < 0.11 && e.guinness.tiltDrink > 0.8 && e.guinness.minLvl < 0.3, `Aidan's Guinness dream: not held, tipped or drunk (${JSON.stringify(e.guinness)})`);
     // ---- Aidan's attack: the pint in his hand comes in, tips, drains; the moustache; the dizzy
     const a = await p.evaluate(async () => { const D = RS.director, A = RS.cast.find(c => c.id === 'aidan'), P = RS.player; if (!A) return { none: true };

@@ -24,7 +24,7 @@ const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new TH
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const ss = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)), ramp = (t, a, b) => ss((t - a) / (b - a)), bump = (t, a, b, c, d) => ramp(t, a, b) * (1 - ramp(t, c, d));
 const lerp = (a, b, k) => a + (b - a) * k;
-const _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _v4 = new THREE.Vector3(), _m = new THREE.Matrix4();
+const _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _v4 = new THREE.Vector3(), _v5 = new THREE.Vector3(), _m = new THREE.Matrix4();
 const std = (c, o) => K.mat.std(c, o);
 
 // a point in his own frame, turned by `yaw` (x his left, y up from the floor fy, z ahead; metres for a 1.68m body)
@@ -192,7 +192,10 @@ export function round(em, t) {
   // (each glass in its hand once the body's moved: on the wrist where it is now, never a frame behind; the thumb round it)
   KC.late(em, () => { for (const S of ['L', 'R']) { const g = em.props['pint' + S], F = GF[S]; if (!g || !g.parent) continue;
     // (on his own hand as it's turned now (js/anatomy.js): its wrist, its fingers' way, its palm; the glass up its width)
-    const Fh = KC.handFrame(em, S, _hfC[S]), al = Fh.along, pa = _v4.copy(Fh.back).negate(), A = S === 'R' ? _v3.crossVectors(al, pa).normalize() : _v3.crossVectors(pa, al).normalize();
+    // (the glass's axis as planned (upright, or tipped up to drink): his own hand turns most of the way to it but not all, and
+    // not at once as the emote starts, and a glass set by the hand alone leaned with it (up to 80 degrees in the first frames,
+    // 0.2-0.35 rad held up: pint.test's round). The palm and the fingers' way are the hand's own, squared to that axis)
+    const Fh = KC.handFrame(em, S, _hfC[S]), A = _v3.copy(F.A), pa = _v4.copy(Fh.back).negate().addScaledVector(A, Fh.back.dot(A)).normalize(), al = S === 'R' ? _v5.crossVectors(pa, A) : _v5.crossVectors(A, pa);
     g.position.copy(Fh.wr).addScaledVector(al, gAl(em, S)).addScaledVector(pa, G_OUT * kH).addScaledVector(A, G_UP * kH);
     _v2.crossVectors(A, pa).normalize(); g.quaternion.setFromRotationMatrix(_m.makeBasis(_v2, A, pa)); g.scale.setScalar(kH); oppose(em, S); } });
   em.at(t, 1.0, 'c', () => em.say('SLÁINTE!', null, 'clink'));
