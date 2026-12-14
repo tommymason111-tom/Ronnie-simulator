@@ -317,6 +317,27 @@ export function rebuildFingers(geo, digits, mask, which, map, o = {}) {
       const ar = new Map(); for (const T0 of dors) { T0.isl = rt(idx[T0.t]); ar.set(T0.isl, (ar.get(T0.isl) || 0) + T0.ar); }
       let big = null, ba = -1; for (const [k, v] of ar) if (v > ba) { ba = v; big = k; }
       const keep = dors.filter(T0 => T0.isl === big); dors.length = 0; dors.push(...keep); }
+    // (and one straight map from the back of the hand into the picture, fitted over its middle: each new point's texture
+    // from the nearest triangle jumped about the piece and clamped at its edges, so a finger came out in patches and pale
+    // bands, its tip a different tone from its base (2.31.422). A rectangle of it, shrunk until all of it is clean skin)
+    let lin = null;
+    if (dors.length >= 12 && UV) { const cen = (T0) => [0, 1, 2].map(q => (T0.a[q] + T0.b[q] + T0.c[q]) / 3), pc = [0, 1, 2].map(q => fr.wrist[q] + fr.along[q] * 0.45 * HL);
+      const clean = (uv) => { if (!lumAt) return true; const l = lumAt(uv[0], uv[1]); return l >= 0.88 * refL && l <= 1.15 * refL; };
+      const vOf = new Map(); for (const T0 of dors) for (let c = 0; c < 3; c++) vOf.set(idx[T0.t + c], [P.getX(idx[T0.t + c]), P.getY(idx[T0.t + c]), P.getZ(idx[T0.t + c])]);
+      const byD = dors.map(T0 => [T0, Math.hypot(...sub3(cen(T0), pc))]).sort((x, y) => x[1] - y[1]), step = Math.max(1, Math.floor(byD.length / 40));
+      const det3 = (M) => M[0][0] * (M[1][1] * M[2][2] - M[1][2] * M[2][1]) - M[0][1] * (M[1][0] * M[2][2] - M[1][2] * M[2][0]) + M[0][2] * (M[1][0] * M[2][1] - M[1][1] * M[2][0]);
+      let best = null;
+      for (let q = 0; q < byD.length; q += step) { const c0 = cen(byD[q][0]), S = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], Ru = [0, 0, 0], Rv = [0, 0, 0]; let nv = 0;      // (least squares round it: u, v = c + ka * along + kx * across)
+        for (const [v, p] of vOf) { const m = sub3(p, c0), A = dot3(m, fr.along), X = dot3(m, acH); if (Math.abs(A) > 0.12 * HL || Math.abs(X) > 0.12 * HL) continue; const r = [1, A, X]; nv++;
+          for (let i = 0; i < 3; i++) { for (let j = 0; j < 3; j++) S[i][j] += r[i] * r[j]; Ru[i] += r[i] * UV.getX(v); Rv[i] += r[i] * UV.getY(v); } }
+        const D = det3(S); if (nv < 8 || !(Math.abs(D) > 1e-30)) continue;
+        const solve = (R) => [0, 1, 2].map(k => det3(S.map((row, i) => row.map((x, j) => (j === k ? R[i] : x)))) / D), cu = solve(Ru), cv = solve(Rv);
+        const at = (A, X) => [cu[0] + cu[1] * A + cu[2] * X, cv[0] + cv[1] * A + cv[2] * X];
+        for (let k = 1; k >= 0.1 && !(best && k <= best.k); k *= 0.85) { const La = 0.3 * HL * k, Lx = 0.12 * HL * k; let ok = true;
+          for (let i = 0; i <= 36 && ok; i++) for (let j = 0; j <= 24 && ok; j++) ok = clean(at((i / 36 - 0.5) * 1.3 * La, (j / 24 - 0.5) * 2.6 * Lx));      // (close enough to catch a seam between two pieces, and a margin round it: the picture's coarser levels, seen from further off, bleed a seam just past its edge in (white specks at Noah's knuckles))
+          if (ok) { best = { k, f: (sc, x) => at((0.5 - sc) * La, x * Lx) }; break; } } }
+      // (no clean rectangle anywhere on it: the cleanest single spot of it, one even tone)
+      if (best) lin = best.f; else if (lumAt) { let bu = null, bd = Infinity; for (const T0 of dors) { const ia = idx[T0.t], ib = idx[T0.t + 1], ic = idx[T0.t + 2], uv = [(UV.getX(ia) + UV.getX(ib) + UV.getX(ic)) / 3, (UV.getY(ia) + UV.getY(ib) + UV.getY(ic)) / 3], d = Math.abs(lumAt(uv[0], uv[1]) - refL); if (d < bd) { bd = d; bu = uv; } } if (bu) lin = () => bu; } }
     for (const f of list) { const F = h.fingers[f]; if (!F) continue; const ids = new Set([h.roles[f + '0'], h.roles[f + '1'], h.roles[f + '2']]);
       // (two frames: the scan's own finger line, where its skin, thickness and texture are measured (Fm), and the line the
       // new finger is made along (F): the same unless handrig.js laid the hand's lines out again (F.scan, over.regular))
@@ -396,7 +417,7 @@ export function rebuildFingers(geo, digits, mask, which, map, o = {}) {
       const xF = dot3(sub3(Fm.mcp, fr.wrist), acH), dPt = (sc, x) => { const al = 0.66 - 0.4 * sc, xx = xF + x * rad(sc) * 1.08 * 0.6;
         return [0, 1, 2].map(q => fr.wrist[q] + fr.along[q] * al * HL + acH[q] * xx); };
       const memo = new Map(), uvOf = (m) => { const key = m[0].toFixed(4) + ',' + m[1].toFixed(3); let r = memo.get(key); if (r) return r;
-        const sc = Math.min(Math.max(m[0], 0.08), 0.97); r = uvAt(dors.length >= 12 ? dPt(sc, m[1]) : worldM(sc, cx(sc) + m[1] * rad(sc) * 1.08, cy(sc) - rad(sc) * 0.92), null) || { src: own[0][0], uv: null }; memo.set(key, r); return r; };
+        const sc = Math.min(Math.max(m[0], 0.08), 0.97); r = uvAt(dors.length >= 12 ? dPt(sc, m[1]) : worldM(sc, cx(sc) + m[1] * rad(sc) * 1.08, cy(sc) - rad(sc) * 0.92), null) || { src: own[0][0], uv: null }; if (lin) r = { ...r, uv: lin(Math.min(Math.max(m[0], 0), 1), m[1]) }; memo.set(key, r); return r; };
       const tri = (pa, pb, pc) => { for (const pn of [pa, pb, pc]) { const r = uvOf(pn[2]); tube.push([pn, r.src, h.roles[f + '0'], r.uv]); } };
       // (winding: outward, as the scan's)
       const flip = (() => { const nn = cr(pts[8][0], pts[8][1], pts[9][0]); return nn[0] * nor[8][0][0] + nn[1] * nor[8][0][1] + nn[2] * nor[8][0][2] < 0; })();
@@ -591,7 +612,7 @@ function fixBlack(g, digits, n0, o = {}) {
     for (let t = 0; t < T; t++) { const a = idx[t * 3], b = idx[t * 3 + 1], c = idx[t * 3 + 2]; if (!inr(a) || !inr(b) || !inr(c) || own(a) + own(b) + own(c) < 2) continue;
       const cx = (P.getX(a) + P.getX(b) + P.getX(c)) / 3, cy = (P.getY(a) + P.getY(b) + P.getY(c)) / 3, cz = (P.getZ(a) + P.getZ(b) + P.getZ(c)) / 3; if (al(cx, cy, cz) < 0.1) continue;
       const u = (UV.getX(a) + UV.getX(b) + UV.getX(c)) / 3, w = (UV.getY(a) + UV.getY(b) + UV.getY(c)) / 3, lc = lumAt(u, w);
-      let nd = 0; for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4 - i; j++) { const p = i / 4, q = j / 4, r = 1 - p - q; if (lumAt(UV.getX(a) * p + UV.getX(b) * q + UV.getX(c) * r, UV.getY(a) * p + UV.getY(b) * q + UV.getY(c) * r) < dark) nd++; }
+      let nd = 0; for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4 - i; j++) { const p = i / 4, q = j / 4, r = 1 - p - q, lq = lumAt(UV.getX(a) * p + UV.getX(b) * q + UV.getX(c) * r, UV.getY(a) * p + UV.getY(b) * q + UV.getY(c) * r); if (lq < dark) nd++; }
       if (nd >= (o.blackN ?? 2)) bad.push([t, cx, cy, cz]);
       else if (lc > 0.85 * ref && lc < 1.2 * ref && [a, b, c].every(v => { const l = lumAt(UV.getX(v), UV.getY(v)); return l > 0.8 * ref && l < 1.25 * ref; })) good.push([cx, cy, cz, u, w]); }
     if (!good.length) continue;
