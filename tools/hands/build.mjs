@@ -19,6 +19,7 @@ const made = {};
 try {
   const p = await newPage(b, { width: 390, height: 844, mobile: true });
   await p.addInitScript(() => { globalThis.__HANDS_BUILD = []; });
+  if (process.env.HB_INIT) await p.addInitScript(process.env.HB_INIT);
   await startGame(p, { place: 'grid', mode: 'roam', dev: true });
   await p.evaluate(() => RS.renderer.setAnimationLoop(null));
   for (const ch of chars) {

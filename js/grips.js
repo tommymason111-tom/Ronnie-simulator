@@ -724,6 +724,9 @@ export function fitGrip(D, S, spec, s = 1) {
         st.th = thumbStart(D); thumbAim(D, fit, spec, st, T, s, S); thumbOn(); settle(D, fit, S, T, s, st, spec, res); }
       // (nor anything else in it: brought in under the palm, the root of a finger can go into it (Aidan's little finger
       // into a cone) where no bending gets it out)
+      // (the thumb in it still, the palm on it: the thumb tucked in beside it instead, the palm left on it (a remade thumb's
+      // round over a burger or a phone: Alfie's palm was left 4mm off them))
+      if (thumbIn() && deepest() <= Math.max(0.001, pen0 + 0.0002)) { res.contact = res.contact.filter(c => c.d !== 0); st.th = thumbStart(D); tuckThumb(D, fit, S, T, s, st); (res.tuck || (res.tuck = [])).push(0); settle(D, fit, S, T, s, st, spec, res); }
       if (thumbIn() || deepest() > Math.max(0.001, pen0 + 0.0002)) { T.t = was.t; st.th = was.th; st.f = was.f; res.contact = was.contact; res.tuck = was.tuck; break; }
     }
   }
@@ -808,8 +811,11 @@ function tuckThumb(D, fit, S, T, s, st) {
   const inT = () => { const M2 = partMaps(D, jointQs(D, st, [])); return Math.min(...[1, 2, 3].map(p => minSD(D, S, T, s, M2, fit.byPart[p])), webGap(D, fit, S, T, s, st, M2)) < GAP; };
   // (stopped by the thing on the way: halved back to where it just touches it, so it's on it, not left in the air
   // beside it (Lewis's round a beer's neck, 6mm off it))
-  let prev = 0; for (let p = 0.1; p <= 1.0001; p += 0.1) { th.p = p; if (inT() || gap() < 0.003) { const hit = inT(); th.p = prev; if (hit) { let a = prev, b = p; for (let h = 0; h < 6; h++) { th.p = (a + b) / 2; if (inT()) b = th.p; else a = th.p; } th.p = a; return; } break; } prev = p; }
-  for (let it = 0; it < 16 && gap() > 0.003; it++) { const pb = th.b.slice(); th.b = [Math.min(50 * DEG, pb[0] + 4 * DEG), Math.min(70 * DEG, pb[1] + 5 * DEG)];
+  // (and where it comes to the first finger's side, left there: a swing back off it, then bent, carried a remade
+  // thumb's tip away from the finger, 3cm out in the air (Harry's with a pizza)); a bend that takes it further off is undone
+  let prev = 0; for (let p = 0.1; p <= 1.0001; p += 0.1) { th.p = p; if (inT() || gap() < 0.003) { const hit = inT(); th.p = prev; if (hit) { let a = prev, b = p; for (let h = 0; h < 6; h++) { th.p = (a + b) / 2; if (inT()) b = th.p; else a = th.p; } th.p = a; return; } th.p = p; break; } prev = p; }
+  for (let it = 0, g0 = gap(); it < 16 && g0 > 0.003; it++) { const pb = th.b.slice(); th.b = [Math.min(60 * DEG, pb[0] + 4 * DEG), Math.min(80 * DEG, pb[1] + 5 * DEG)];
+    const g1 = gap(); if (g1 > g0 + 1e-4) { th.b = pb; break; } g0 = g1;
     if (inT()) { const nb = th.b.slice(); let a = 0, b = 1; for (let h = 0; h < 6; h++) { const t = (a + b) / 2; th.b = [pb[0] + (nb[0] - pb[0]) * t, pb[1] + (nb[1] - pb[1]) * t]; if (inT()) b = t; else a = t; } th.b = [pb[0] + (nb[0] - pb[0]) * a, pb[1] + (nb[1] - pb[1]) * a]; break; } }
 }
 // the thumb, searched: swung from its rest line each of eight ways by four amounts, its pad turned to the nearest of the
