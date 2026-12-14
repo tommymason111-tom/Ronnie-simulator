@@ -150,8 +150,11 @@ export default async function () {
       C.ok(r.L && r.L.miss < 0.002 && r.R.miss < 0.002, `as Chloe on a wide screen, a hand can't reach its grip (${gun}): ${JSON.stringify(r.L)} ${JSON.stringify(r.R)}`);
       C.ok(r.mid === 0 && r.box[0] > 0.5, `on a wide screen the ${gun}'s not in the bottom right, off the crosshair: ${r.box} (${r.mid} in the middle)`);
       if (!PISTOLS.includes(gun)) C.ok(r.d >= 0.41, `on a wide screen the ${gun}'s held only ${(r.d * 100).toFixed(0)}cm out: too big on the screen (sndguns.js fpStance, fpReach)`);
-      // (the right forearm not wrung round past what a forearm turns: the elbow swung down instead, fparms.js arm)
-      C.ok(r.R && (Math.abs(r.R.roll) <= ROLL_OK || r.R.wrist >= WRIST_FULL) && r.R.wrist <= 1.25, `on a wide screen the ${gun}'s right forearm is rolled ${r.R && (r.R.roll * 57.3).toFixed(0)} degrees, the wrist bent ${r.R && (r.R.wrist * 57.3).toFixed(0)} (fparms.js arm: the elbow's swing)`);
+      // (the right forearm not wrung round past what a forearm turns: the elbow swung down instead, fparms.js arm). A long
+      // gun's grip, up by your shoulder, has the shoulder rise to it (fparms.js shrugOf): till 2.31.391 it didn't, and
+      // her forearm was wrung 100-135 degrees with her wrist at its limit (66), whichever way her elbow went
+      if (PISTOLS.includes(gun)) C.ok(r.R && (Math.abs(r.R.roll) <= ROLL_OK || r.R.wrist >= WRIST_FULL) && r.R.wrist <= 1.25, `on a wide screen the ${gun}'s right forearm is rolled ${r.R && (r.R.roll * 57.3).toFixed(0)} degrees, the wrist bent ${r.R && (r.R.wrist * 57.3).toFixed(0)} (fparms.js arm: the elbow's swing)`);
+      else C.ok(r.R && Math.abs(r.R.roll) <= 1.45 && r.R.wrist <= 1.2, `on a wide screen Chloe's right forearm is wrung round ${r.R && (r.R.roll * 57.3).toFixed(0)} degrees on the ${gun}, her wrist bent ${r.R && (r.R.wrist * 57.3).toFixed(0)} (fparms.js shrugOf: her shoulder rises to the grip; sndguns.js fpStance)`);
     }
     { const r = await q.evaluate(([M]) => { const s = RS.director.snd, m = (0, eval)('(' + M + ')'); s.giveGun('cheese', undefined, undefined, true); s.my.drawEnd = 0; RS.sim(0.4, 1 / 30);
         s.my.mag = 0; s.my.reserve = Math.max(s.my.reserve || 0, 60); s.doReload(true); let miss = 0, n = 0, on = 0;
@@ -160,6 +163,19 @@ export default async function () {
       C.ok(r.on >= 20 && r.n >= 50 && r.miss < 0.002, `cheese on a wide screen: reloading, the left hand left its arm (${(r.miss * 1000).toFixed(0)}mm; ${r.on} frames reloading)`); }
     C.ok(!q.errors.length, 'page errors (Chloe): ' + [...new Set(q.errors)].slice(0, 3).join(' | '));
     await q.close();
+    // ---- Chloe on a phone: her short arms hold a long gun's grip up by her shoulder, her wrist kept in its range.
+    // Till 2.31.391 her shoulder never rose to it (fparms.js shrugOf) and her wrist was bent 83-88 degrees
+    const m = await newPage(b, { width: 390, height: 844, mobile: true });
+    await m.addInitScript(() => { try { localStorage.setItem('rs_mp_char', 'chloe'); } catch (e) {} });
+    await startGame(m, { place: 'pub', mode: 'snd' }); await setup(m);
+    for (const gun of ['monstor', 'baguette']) {
+      const r = await m.evaluate(([gun, M]) => { const s = RS.director.snd; s.giveGun(gun, undefined, undefined, true); s.my.drawEnd = 0; s.my.adsK = 0; s.my.ads = false; RS.sim(0.5, 1 / 30); return (0, eval)('(' + M + ')')(); }, [gun, MEASURE.toString()]);
+      console.log(`  chloe, phone, ${gun}: reach R ${r.R && r.R.reach.toFixed(2)}, right forearm rolled ${r.R && (r.R.roll * 57.3).toFixed(0)} degrees, wrist ${r.R && (r.R.wrist * 57.3).toFixed(0)}`);
+      C.ok(r.fpOn && r.bodyCh === 'chloe' && r.R && r.R.miss < 0.002 && r.L.miss < 0.002, `as Chloe on a phone, the ${gun}'s not in her own hands: ${JSON.stringify(r.R)}`);
+      C.ok(r.R && r.R.wrist <= 1.2 && Math.abs(r.R.roll) <= 1.45, `as Chloe on a phone, her right wrist's bent ${r.R && (r.R.wrist * 57.3).toFixed(0)} degrees on the ${gun}, her forearm rolled ${r.R && (r.R.roll * 57.3).toFixed(0)} (fparms.js shrugOf)`);
+    }
+    C.ok(!m.errors.length, 'page errors (Chloe, phone): ' + [...new Set(m.errors)].slice(0, 3).join(' | '));
+    await m.close();
   } catch (e) { C.ok(false, e.message.slice(0, 400)); }
   finally { await b.close(); }
   return C.fails;

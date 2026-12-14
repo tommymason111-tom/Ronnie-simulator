@@ -98,6 +98,17 @@ function frameTurn(a0, b0, a1, b1, out) {
   return out.setFromRotationMatrix(_fn.multiply(_fm.transpose()));
 }
 
+// a shoulder moved by the stance (st.shrug: { R: [in, up, back] }, metres for an arm 48cm long; in: towards your
+// middle), as the collarbone lets a real one: a long gun's firing shoulder rises and draws back and in to the grip held
+// up by it (sndguns.js fpStance). All the way for a hand within 62% of the arm's length of it, none for one 90% out (an
+// arm stretched to a far grip needs no help, and how far out a gun can go (sndguns.js fpReach) stays as it was).
+// v: the shoulder in the body's frame (+x your left, +z forward), moved in place; Wt: the wrist's spot
+function shrugOf(A, S, st, v, Wt) {
+  const s = st && st.shrug && st.shrug[S]; if (!s) return v;
+  const L = A.Lu + A.Lf, k = THREE.MathUtils.smoothstep(0.9 - Wt.distanceTo(v) / L, 0, 0.28) * L / 0.48;
+  return v.set(v.x + (S === 'R' ? s[0] : -s[0]) * k, v.y + s[1] * k, v.z - s[2] * k);
+}
+
 class Body {
   constructor(ch) { this.ch = ch; this.ready = false; this.failed = false; }
   async load() {
@@ -283,7 +294,7 @@ export class FPArms {
     const st = W.stance || W.R?.stance || W.L?.stance || null, C = rag.parts.chest, ca = C.def.a;
     const cq = _q.setFromEuler(_e.set(-(st ? st.lean || 0 : 0), -(st ? st.blade || 0 : 0), 0, 'YXZ'));
     C.body.quaternion.set(cq.x, cq.y, cq.z, cq.w); _v.copy(C.def.center).sub(ca).applyQuaternion(cq).add(ca); C.body.position.set(_v.x, _v.y, _v.z);
-    for (const S of ['L', 'R']) { const A = b.arm[S]; A.S = (A.S || new THREE.Vector3()).copy(A.sh).sub(ca).applyQuaternion(cq).add(ca); }
+    for (const S of ['L', 'R']) { const A = b.arm[S]; A.S = (A.S || new THREE.Vector3()).copy(A.sh).sub(ca).applyQuaternion(cq).add(ca); A.st = st; }
     const gInv = _m.copy(rag.group.matrixWorld).invert();
     b.eyeB = (b.eyeB || new THREE.Vector3()).setFromMatrixPosition(cam.matrixWorld).applyMatrix4(gInv);      // (your eye, in the body's frame: arm)
     for (const S of ['L', 'R']) this.arm(b, S, W[S], gInv);
@@ -302,7 +313,7 @@ export class FPArms {
     }
     // the hand's move in the body's frame
     const H = this.handMove(b, S, w, gInv); if (!H) return;
-    const Rh = _q3.setFromRotationMatrix(_m3.extractRotation(H)), Wt = _v.copy(A.wr).applyMatrix4(H);
+    const Rh = _q3.setFromRotationMatrix(_m3.extractRotation(H)), Wt = _v.copy(A.wr).applyMatrix4(H); shrugOf(A, S, A.st, A.S, Wt);
     // (a hand that's only somewhere, not on a thing (a reload's magazine fetched from under the gun): as far that way as
     // the arm goes, the elbow still a little bent; never a hand left short of where its arm ends. w.on: it's on
     // something (round the other hand, on a keypad): exactly there. w.soft: on a thing, but it may slip off it a little

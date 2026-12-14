@@ -36,6 +36,7 @@ const SLEEVE = { R: 0xff5a3d, B: 0x3da5ff };
 // Each grip is fitted in its grip node's own frame (js/weapons: grip_R up the grip, raked like it; grip_L on the front,
 // a vertical grip held like the pistol grip, a handguard or pump from underneath), so a remodelled gun brings its own.
 const FPG = {};
+const FP_ST_LONG = { blade: 0.65, lean: 0.12, shrug: { R: [0.04, 0.1, 0.05] } }, FP_ST_PIS = { blade: 0.1, lean: 0.06 };      // (first person's stances: fpStance)
 const GRIP_R = defineGrip('fp_sd_R', 'trigger', { abs: [0, 0, 0], m1: ['+y', 'w'], m2: ['+x', '-n'], spread: [0, 0, 1, 2] });
 function fpGrips(id) {
   const tw = window.__fpgrip || null, fk = id + (foodGuns() ? ':f' : ':r') + (tw ? JSON.stringify(tw) : ''); if (FPG[fk]) return FPG[fk];      // (__fpgrip: { L, R } spec changes, for tuning)
@@ -535,7 +536,11 @@ export const GUNSYS = {
     return clamp((p.distanceTo(sL) - fpArms.reach('L') * 0.9) / 0.4, 0, 1);
   },
   fpStance(gq, k = 0) {
-    const s = (window.__fpst && window.__fpst[gq.long ? 1 : 0]) || (gq.long ? { blade: 0.65, lean: 0.12 } : { blade: 0.1, lean: 0.06 });
+    // (a long gun's held up by your shoulder, its sight by your eye: your firing shoulder rises to its grip, up to 10cm,
+    // and draws back 5 and in 4, as shouldering one does (fparms.js shrugOf). Till 2.31.391 it stayed put, the grip
+    // crammed against it, the elbow bent double: Chloe's right forearm was wrung round 135 degrees on a wide screen, her
+    // wrist bent 83 on a phone, and anyone's forearm 100 to 130 degrees)
+    const s = (window.__fpst && window.__fpst[gq.long ? 1 : 0]) || (gq.long ? FP_ST_LONG : FP_ST_PIS);
     // (your body's as far forward as the lens keeps your shoulders out of the picture: an upright phone's tall lens
     // (90 degrees) would show them past 28cm, a wide screen's shorter one (58) not till ~46cm; there it comes 42cm
     // forward, so your arms hold a long gun further out, and it's smaller on the screen, as it is on a phone)
