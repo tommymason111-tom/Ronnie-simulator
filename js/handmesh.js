@@ -299,6 +299,24 @@ export function rebuildFingers(geo, digits, mask, which, map, o = {}) {
       const nn = cross3(sub3([P.getX(b), P.getY(b), P.getZ(b)], [P.getX(a), P.getY(a), P.getZ(a)]), sub3([P.getX(c), P.getY(c), P.getZ(c)], [P.getX(a), P.getY(a), P.getZ(a)])); if (dot3(nn, fr.palm) > -0.4 * Math.hypot(...nn)) continue;
       Ls.push(lumAt((UV.getX(a) + UV.getX(b) + UV.getX(c)) / 3, (UV.getY(a) + UV.getY(b) + UV.getY(c)) / 3)); }
       Ls.sort((x, y) => x - y); refL = Ls.length > 10 ? Ls[Ls.length >> 1] : 0; }
+    // (the back of the hand's own skin, the patch a remade finger's texture can be unrolled from (FINGER_TEX 'dorsum'): the
+    // new models' fingers are each a ~60px scrap of the picture, half the scan's painted shadow, and a tube unrolled from
+    // one came out in pale and brown stripes; the back of the hand is the clean skin refL is measured on)
+    const acH = cross3(fr.along, fr.palm), dors = [];
+    if (FINGER_TEX === 'dorsum') { const sk = new Set(h.skin), ok = (x) => !refL || (x >= 0.85 * refL && x <= 1.2 * refL), lu = (v) => lumAt ? lumAt(UV.getX(v), UV.getY(v)) : 1;
+      for (let t = 0; t < idx.length; t += 3) { const a = idx[t], b = idx[t + 1], c = idx[t + 2]; if (!sk.has(a) || !sk.has(b) || !sk.has(c)) continue;
+        const A3 = [P.getX(a), P.getY(a), P.getZ(a)], B3 = [P.getX(b), P.getY(b), P.getZ(b)], C3 = [P.getX(c), P.getY(c), P.getZ(c)], nn = cross3(sub3(B3, A3), sub3(C3, A3)), l = Math.hypot(...nn) || 1;
+        const al = dot3(sub3([(A3[0] + B3[0] + C3[0]) / 3, (A3[1] + B3[1] + C3[1]) / 3, (A3[2] + B3[2] + C3[2]) / 3], fr.wrist), fr.along) / HL;
+        if (al < 0.22 || al > 0.7 || dot3(nn, fr.palm) > -0.5 * l || ![a, b, c].every(v => ok(lu(v)))) continue;
+        dors.push({ t, a: A3, b: B3, c: C3, nn: nn.map(x => x / l), isl: 0, ar: l }); }
+      // (one piece of the picture only, its biggest: triangles from two pieces under one new triangle paint it with the
+      // gap between them in the picture, jagged blue and black lines)
+      const pa = new Map(), rt = (x) => { while (pa.get(x) !== x) { pa.set(x, pa.get(pa.get(x))); x = pa.get(x); } return x; };
+      for (const T0 of dors) for (let c = 0; c < 3; c++) if (!pa.has(idx[T0.t + c])) pa.set(idx[T0.t + c], idx[T0.t + c]);
+      for (const T0 of dors) { const r = rt(idx[T0.t]); pa.set(rt(idx[T0.t + 1]), r); pa.set(rt(idx[T0.t + 2]), r); }
+      const ar = new Map(); for (const T0 of dors) { T0.isl = rt(idx[T0.t]); ar.set(T0.isl, (ar.get(T0.isl) || 0) + T0.ar); }
+      let big = null, ba = -1; for (const [k, v] of ar) if (v > ba) { ba = v; big = k; }
+      const keep = dors.filter(T0 => T0.isl === big); dors.length = 0; dors.push(...keep); }
     for (const f of list) { const F = h.fingers[f]; if (!F) continue; const ids = new Set([h.roles[f + '0'], h.roles[f + '1'], h.roles[f + '2']]);
       // (two frames: the scan's own finger line, where its skin, thickness and texture are measured (Fm), and the line the
       // new finger is made along (F): the same unless handrig.js laid the hand's lines out again (F.scan, over.regular))
@@ -356,7 +374,7 @@ export function rebuildFingers(geo, digits, mask, which, map, o = {}) {
           return ok(lumAt((UV.getX(ia) + UV.getX(ib) + UV.getX(ic)) / 3, (UV.getY(ia) + UV.getY(ib) + UV.getY(ic)) / 3)) && [ia, ib, ic].every(v => ok(lumAt(UV.getX(v), UV.getY(v)))); };
         let back = tris.filter(T0 => dot3(T0.nn, upM) < -0.4 && lt(T0));
         // (a finger whose back is all shadow in the scan (Noah's and Lewis's little fingers): the finger before it's, his own skin)
-        if (back.length < 6 && goodTris) { tris = goodTris; back = null; } else if (back.length < 6) back = tris.filter(T0 => dot3(T0.nn, upM) < -0.4); const area = new Map(); if (back) { for (const T0 of back) area.set(T0.isl, (area.get(T0.isl) || 0) + T0.ar);
+        if (dors.length >= 12) { tris = dors; back = null; } else if (back.length < 6 && goodTris) { tris = goodTris; back = null; } else if (back.length < 6) back = tris.filter(T0 => dot3(T0.nn, upM) < -0.4); const area = new Map(); if (back) { for (const T0 of back) area.set(T0.isl, (area.get(T0.isl) || 0) + T0.ar);
         let big = null, ba = -1; for (const [k, a] of area) if (a > ba) { ba = a; big = k; } if (big !== null) tris = back.filter(T0 => T0.isl === big); goodTris = tris; } }
       const uvAt = (p, nn, isl) => { let best = null, bd = Infinity, bw = null;
         for (const T0 of tris) { if (isl !== undefined && T0.isl !== isl) continue; if (nn && T0.nn[0] * nn[0] + T0.nn[1] * nn[1] + T0.nn[2] * nn[2] < 0.1) continue;
@@ -373,8 +391,12 @@ export function rebuildFingers(geo, digits, mask, which, map, o = {}) {
         return { isl: best.isl, src: bw[0] >= bw[1] && bw[0] >= bw[2] ? ia : bw[1] >= bw[2] ? ib : ic, uv: UV ? [UV.getX(ia) * bw[0] + UV.getX(ib) * bw[1] + UV.getX(ic) * bw[2], UV.getY(ia) * bw[0] + UV.getY(ib) * bw[1] + UV.getY(ic) * bw[2]] : null }; };
       // (a point of the new finger, by how far along it is and how far round: the point on its back as far along and as far
       // across, and the texture there)
+      // (on the back of the hand: the finger's base at the knuckles, its tip towards the wrist, in its own column across it,
+      // its width round it squeezed to fit between its neighbours')
+      const xF = dot3(sub3(Fm.mcp, fr.wrist), acH), dPt = (sc, x) => { const al = 0.66 - 0.4 * sc, xx = xF + x * rad(sc) * 1.08 * 0.6;
+        return [0, 1, 2].map(q => fr.wrist[q] + fr.along[q] * al * HL + acH[q] * xx); };
       const memo = new Map(), uvOf = (m) => { const key = m[0].toFixed(4) + ',' + m[1].toFixed(3); let r = memo.get(key); if (r) return r;
-        const sc = Math.min(Math.max(m[0], 0.08), 0.97); r = uvAt(worldM(sc, cx(sc) + m[1] * rad(sc) * 1.08, cy(sc) - rad(sc) * 0.92), null) || { src: own[0][0], uv: null }; memo.set(key, r); return r; };
+        const sc = Math.min(Math.max(m[0], 0.08), 0.97); r = uvAt(dors.length >= 12 ? dPt(sc, m[1]) : worldM(sc, cx(sc) + m[1] * rad(sc) * 1.08, cy(sc) - rad(sc) * 0.92), null) || { src: own[0][0], uv: null }; memo.set(key, r); return r; };
       const tri = (pa, pb, pc) => { for (const pn of [pa, pb, pc]) { const r = uvOf(pn[2]); tube.push([pn, r.src, h.roles[f + '0'], r.uv]); } };
       // (winding: outward, as the scan's)
       const flip = (() => { const nn = cr(pts[8][0], pts[8][1], pts[9][0]); return nn[0] * nor[8][0][0] + nn[1] * nor[8][0][1] + nn[2] * nor[8][0][2] < 0; })();
@@ -394,7 +416,7 @@ export function rebuildFingers(geo, digits, mask, which, map, o = {}) {
         const sB = dot3(v, d) / F.L; if (sB < -0.07) return;      // (by where it is along the new finger: never a point of the palm dragged out to it)
         const w1 = sm((sB + 0.07) / 0.1); if (!(w1 > 0)) return;
         const sc = Math.min(Math.max(sB, 0), sEnd), xB = dot3(v, ac), yB = dot3(v, up), r = rad(sc), e = Math.hypot(xB / ex, yB / ey);
-        const dark = refL && lumAt(UV.getX(i), UV.getY(i)) < 0.8 * refL, rk = dark ? 0.8 : 0.97;      // (the scan's shadow in the web: under the new finger's skin, not on it)
+        const dark = refL && lumAt(UV.getX(i), UV.getY(i)) < 0.8 * refL, rk = dark ? 0.8 : 0.97;
         const ux = e > 1e-6 ? xB / ex / e : 0, uy = e > 1e-6 ? yB / ey / e : -1, surf = world(sB, ux * r * ex * rk, uy * r * ey * rk);
         const sc2 = Math.min(Math.max(o[1], 0.02), sEnd), ri = rad(sc2) * 0.7; let x = o[2] - cx(sc2), y = o[3] - cy(sc2); const l = Math.hypot(x, y); if (l > ri) { x *= ri / l; y *= ri / l; }
         const inner = world(sc2, cxB(sc2) + x, cyB(sc2) + y), k2 = sm((sB - 0.16) / 0.1), q = [0, 1, 2].map(c => surf[c] + (inner[c] - surf[c]) * k2);
@@ -477,6 +499,8 @@ function handModels(digits, g, n0) {
 
 // The whole of it, once per body model (shared by everyone playing that character): joined fingers parted, the hand split
 // finer, its joints' bends spread. rag.digits (rig.js bindDigits) must be there. Plain geometry in, a new one out
+// (where a remade finger's texture comes from: 'back', the scan's own finger's back; 'dorsum', the back of the hand)
+const FINGER_TEX = 'dorsum';
 const MADE = new WeakMap();
 export function handMesh(rag, rig, geo, o = {}) {
   if (!rag.digits || !geo || !geo.index) return geo;
