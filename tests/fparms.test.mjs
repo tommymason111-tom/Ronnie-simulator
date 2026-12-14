@@ -71,8 +71,11 @@ export default async function () {
         C.ok(r[S].wrist <= WRIST, `${gun}: the ${S} wrist's bent ${(r[S].wrist * 57.3).toFixed(0)} degrees (more than a wrist goes: fparms.js arm, the elbow's swing)`);
       }
       // (the other arm comes in long and straight, like a pistol's, its skin never wrung: the owner, 2.31.363's long guns'
-      // left forearms came in flat from the side, rolled 145 degrees, kinked at the elbow on the screen)
-      if (!PISTOLS.includes(gun)) C.ok(Math.abs(r.L.roll) <= 1.2 && (!r.L.elbowOn || r.L.kink <= KINK), `${gun}: the left arm's rolled ${(r.L.roll * 57.3).toFixed(0)} degrees, bent ${r.L.kink.toFixed(0)} degrees on the screen (sndguns.js fpGrips, fparms.js arm)`);
+      // left forearms came in flat from the side, rolled 145 degrees, kinked at the elbow on the screen. Rolled up to 80,
+      // as the right arm: the rebuilt hands (2.31.413) are palm forward in their scans, the old ones palm down, so the
+      // same arm measures 50-60 degrees more roll than it did (69 was the old hands' limit). And the hand in line with the
+      // forearm: the old holds left the left wrist bent 55-70 degrees with the rebuilt hands, the minigun's 100)
+      if (!PISTOLS.includes(gun)) C.ok(Math.abs(r.L.roll) <= ROLL_OK && r.L.wrist <= 1.0 && (!r.L.elbowOn || r.L.kink <= KINK), `${gun}: the left arm's rolled ${(r.L.roll * 57.3).toFixed(0)} degrees, its wrist bent ${(r.L.wrist * 57.3).toFixed(0)}, bent ${r.L.kink.toFixed(0)} degrees on the screen (sndguns.js fpGrips, fparms.js arm)`);
       // (the right forearm not wrung round: the elbow swung down instead, as a real arm turns at the shoulder, till it's
       // rolled no more than 80 degrees or the wrist's bent as far as it's let (66+): fparms.js arm. Till 2.31.390 the elbow
       // stuck out sideways and the forearm was wrung 110-130 degrees with the wrist at 45-55)

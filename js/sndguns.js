@@ -36,8 +36,8 @@ const SLEEVE = { R: 0xff5a3d, B: 0x3da5ff };
 // Each grip is fitted in its grip node's own frame (js/weapons: grip_R up the grip, raked like it; grip_L on the front,
 // a vertical grip held like the pistol grip, a handguard or pump from underneath), so a remodelled gun brings its own.
 const FPG = {};
-const FP_TYPE = [1, 6, 3, 0, 5, 2, 7], FP_LEAN = [0.6, 0.5];      // (planting: the keys typed, the last the red one; the finger's lean along the arm, the palm's to the left: fpHands)
-const FP_ST_LONG = { blade: 0.65, lean: 0.12, shrug: { R: [0.04, 0.1, 0.05] } }, FP_ST_PIS = { blade: 0.1, lean: 0.06 };      // (first person's stances: fpStance)
+const FP_TYPE = [1, 6, 3, 0, 5, 2, 7], FP_LEAN = [0.6, 2];      // (planting: the keys typed, the last the red one; the finger's lean along the arm, the palm's to the left: fpHands; window.__fplean for tuning)
+const FP_ST_LONG = { blade: 0.65, lean: 0.12, shrug: { R: [0.04, 0.1, 0.14] } }, FP_ST_PIS = { blade: 0.1, lean: 0.06, shrug: { R: [0, 0, 0.14] } };      // (first person's stances: fpStance)
 const GRIP_R = defineGrip('fp_sd_R', 'trigger', { abs: [0, 0, 0], m1: ['+y', 'w'], m2: ['+x', '-n'], spread: [0, 0, 1, 2] });
 function fpGrips(id) {
   const tw = window.__fpgrip || null, fk = id + (foodGuns() ? ':f' : ':r') + (tw ? JSON.stringify(tw) : ''); if (FPG[fk]) return FPG[fk];      // (__fpgrip: { L, R } spec changes, for tuning)
@@ -51,12 +51,16 @@ function fpGrips(id) {
     F.clone().invert().decompose(g.position, g.quaternion, g.scale); w.add(g); w.updateMatrixWorld(true); return w; };
   const fR = frame(N.grip_R, new THREE.Vector3(0, -0.035, 0.008)), R = makeGrip('sd:' + fk + ':R', tw && tw.R ? defineGrip('fp_sd_R_' + fk, 'trigger', { ...GRIP_R, ...tw.R }) : GRIP_R, surf(fR), fR);
   let L = null;
-  if (long) { const fL = frame(nL, M.fore), v = kind === 'vgrip';
+  if (long) { const fL = frame(nL, M.fore), v = kind === 'vgrip', near = v && fR.elements[14] - fL.elements[14] < 0.18;
     // (the palm on the grip's left side, the thumb bent onto its top by the rail. Round a handguard or a pump too, the
     // fingers up and forward over it: the forearm then rises to it from under the gun, one straight line like a
     // pistol's other arm, hardly rolled. Held from under, palm up, the forearm came in flat from the left, rolled
-    // 145 degrees so its skin twisted, the owner's 'bent and squiggly' arm, 2.31.363)
-    const sp = { abs: [0, 0, 0], m1: ['+y', 'w'], m2: ['-x', '-n'], spread: [0, 0, 1, 2], dig: ['top', 'close', 'close', 'close', 'close'], ...(v ? {} : { tilt: 20 }) };
+    // 145 degrees so its skin twisted, the owner's 'bent and squiggly' arm, 2.31.363). Tipped 55 degrees, a vertical grip
+    // 20 (till 2.31.423 20 and none): the rebuilt hands (2.31.413) are palm forward in their scans, so the forearm was
+    // rolled to its limit and the wrist bent 55-70. A pump held 3cm back of its middle (tipped, the wrist's further back:
+    // on a wide screen the gun came in to 40cm). A vertical grip right by the trigger (the minigun's, the machine
+    // pistol's): the hand round its front, palm back, the forearm across from the left (from its side the wrist bent 90-105)
+    const sp = { abs: [0, 0, kind === 'pump' ? 0.03 : 0], m1: ['+y', 'w'], m2: [near ? '-z' : '-x', '-n'], spread: [0, 0, 1, 2], dig: ['top', 'close', 'close', 'close', 'close'], ...(near ? {} : { tilt: v ? 20 : 55 }) };
     L = makeGrip('sd:' + fk + ':L', defineGrip('fp_sd_L_' + fk, (tw && tw.L && tw.L.fam) || 'wrap', { ...sp, ...(tw && tw.L) }), surf(fL, true), fL); }
   return (FPG[fk] = { R, L, long });
 }
@@ -543,9 +547,11 @@ export const GUNSYS = {
   },
   fpStance(gq, k = 0) {
     // (a long gun's held up by your shoulder, its sight by your eye: your firing shoulder rises to its grip, up to 10cm,
-    // and draws back 5 and in 4, as shouldering one does (fparms.js shrugOf). Till 2.31.391 it stayed put, the grip
-    // crammed against it, the elbow bent double: Chloe's right forearm was wrung round 135 degrees on a wide screen, her
-    // wrist bent 83 on a phone, and anyone's forearm 100 to 130 degrees)
+    // and draws back 14 and in 4, as shouldering one does (fparms.js shrugOf); a pistol held in close, back 14. Till
+    // 2.31.391 it stayed put, the grip crammed against it, the elbow bent double: Chloe's right forearm was wrung round
+    // 135 degrees on a wide screen, her wrist bent 83 on a phone, and anyone's forearm 100 to 130 degrees. Back only 5
+    // (and a pistol's not at all) once her arm was rebuilt, 2.31.413, longer above the elbow and shorter below: her
+    // wrist bent 68-69 on a phone, her forearm rolled 90-130 on a wide screen)
     const s = (window.__fpst && window.__fpst[gq.long ? 1 : 0]) || (gq.long ? FP_ST_LONG : FP_ST_PIS);
     // (your body's as far forward as the lens keeps your shoulders out of the picture: an upright phone's tall lens
     // (90 degrees) would show them past 28cm, a wide screen's shorter one (58) not till ~46cm; there it comes 42cm
@@ -588,8 +594,8 @@ export const GUNSYS = {
       U.bomb.updateMatrix(); const bm = am.clone().multiply(U.bomb.matrix), bq = new THREE.Quaternion().setFromRotationMatrix(bm), KS = BOMB_PTS.keys, n = FP_TYPE.length;
       const kt = this.clock * 3, i = Math.floor(kt), ph = kt - i, kA = KS[FP_TYPE[(i + n - 1) % n]], kB = KS[FP_TYPE[i % n]], e = smooth(clamp(ph * 2, 0, 1)), lift = 0.01 * (1 - Math.sin(Math.PI * ph) ** 2);
       const tip = new THREE.Vector3(kA[0] + (kB[0] - kA[0]) * e, kA[1] + (kB[1] - kA[1]) * e, kA[2] + lift).applyMatrix4(bm), sR = fpArms.shoulder('R');
-      const along = new THREE.Vector3(0, 0, -1).applyQuaternion(bq); if (sR) along.addScaledVector(_v.copy(tip).sub(sR).normalize(), FP_LEAN[0]).normalize();
-      fpArms.hold('R', { pos: tip, tip: 'index', along, palm: new THREE.Vector3(-FP_LEAN[1], -1, 0).normalize(), shape: 'point', on: true });
+      const FL = window.__fplean || FP_LEAN, along = new THREE.Vector3(0, 0, -1).applyQuaternion(bq); if (sR) along.addScaledVector(_v.copy(tip).sub(sR).normalize(), FL[0]).normalize();
+      fpArms.hold('R', { pos: tip, tip: 'index', along, palm: new THREE.Vector3(-FL[1], -1, 0).normalize(), shape: 'point', on: true });
       // (the left hand on the bomb by its own hold once that's fitted (in the bomb's frame at its drawn size: actG's own scale left out); till then at its side)
       const bg = bombGrip(), pf = fpArms.palmOn('L', bg);
       if (pf) { const dp = new THREE.Vector3(), dq = new THREE.Quaternion(), ds = new THREE.Vector3(); bm.decompose(dp, dq, ds); const bm1 = new THREE.Matrix4().compose(dp, dq, new THREE.Vector3(1, 1, 1)), R = new THREE.Matrix4().makeRotationFromQuaternion(dq);
