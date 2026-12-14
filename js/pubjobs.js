@@ -238,6 +238,7 @@ body.rp-tight #rp-orders [data-min], body.rp-tight #rp-events [data-min] { white
     const esc = (t) => String(t).replace(/</g, '&lt;');
     this.pop.innerHTML = `<div class="top"><img src="${this.portrait(j.from)}" onerror="this.style.display='none'"><div><div class="who">${esc(j.from.name.toUpperCase())} NEEDS YOU</div><h3>${j.icon} ${j.title}</h3></div></div><div class="said">"${esc(j.said)}"</div><ol>${j.steps.map(s => `<li>${esc(s.text)}</li>`).join('')}</ol>`;
     this.pop.classList.add('on'); clearTimeout(this.popT); this.popT = setTimeout(() => this.pop.classList.remove('on'), 4200);
+    try { window.__layoutHud && window.__layoutHud(); } catch (e) {}      // (placed at once, under what's along the top: main.js layout())
     if (!this.g.player.flatMode) this.g.showBanner(`${j.from.name.toUpperCase()}: ${j.title}`, j.steps[0].text.toUpperCase());
   }
   showNote(lines, tbl) {

@@ -182,7 +182,9 @@ body.flat #boss-hud.on { display: block; } body.gameover #boss-hud, body.boss-ci
 #boss-hud .bh-head { display: flex; align-items: center; gap: 9px; margin-right: var(--bhr, 0px); }
 #boss-hud .bh-face { width: 46px; height: 46px; border-radius: 50%; border: 3px solid #ff3b3b; object-fit: cover; background: #2a3570; flex: none; box-shadow: 0 3px 0 #000, 0 0 12px rgba(255,59,59,.45); }
 #boss-hud .bh-main { flex: 1; min-width: 0; }
-#boss-hud .bh-nm { display: flex; align-items: baseline; gap: 8px; }
+/* (the name, its health and PHASE wrap when the head's too narrow for one line: in a room on a phone, PAUSE, CHAT and VOICE
+   along the top leave the head ~130px, and PHASE ran on under the VOICE button with the name squeezed to nothing; 2.31.403) */
+#boss-hud .bh-nm { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
 #boss-hud .bh-name { font-size: 18px; line-height: 1; letter-spacing: .5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 #boss-hud .bh-hp { font: 900 10px Arial, sans-serif; letter-spacing: 1px; color: #c9d3ff; white-space: nowrap; }
 #boss-hud .bh-ph { margin-left: auto; font-size: 11px; letter-spacing: 1px; color: #ff6b6b; white-space: nowrap; flex: none; }

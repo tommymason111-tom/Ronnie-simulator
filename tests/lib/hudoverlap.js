@@ -23,7 +23,9 @@ window.__hudBoxes = function (opt = {}) {
     const text = [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()), paint = text || /IMG|BUTTON|SVG|INPUT|VIDEO/i.test(el.tagName) || cs.backgroundImage !== 'none' || !/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor) || parseFloat(cs.borderTopWidth) > 0;
     if (paint && r.right > 0 && r.left < W && r.bottom > 0 && r.top < H) boxes.push({ k: name(el), rt, el, x0: r.left, y0: r.top, x1: r.right, y1: r.bottom });
   }
-  for (const n of (window.RS && RS.notes && !opt.noRS ? RS.notes() : [])) if (/^(banner|attack card|eat meter|countdown|receipt)/.test(n.k)) boxes.push({ k: n.k, rt: null, x0: n.x0, y0: n.y0, x1: n.x1, y1: n.y1 });
+  // (someone else's attack card in a room is the page's own #atk-mini, already in the list above: RS.notes() names it too
+  // (dom), and counted twice it 'overlapped' itself whenever a real attack on another player was up during a look)
+  for (const n of (window.RS && RS.notes && !opt.noRS ? RS.notes() : [])) if (/^(banner|attack card|eat meter|countdown|receipt)/.test(n.k) && !(n.dom && !opt.noDom)) boxes.push({ k: n.k, rt: null, x0: n.x0, y0: n.y0, x1: n.x1, y1: n.y1 });
   return { boxes, name };
 };
 window.__hudOverlap = function (opt = {}) {
@@ -59,9 +61,12 @@ window.__hudOnTop = function (opt = {}) {
   const cv = window.RS && RS.renderer && RS.renderer.domElement; if (!cv) return [];
   const { boxes, name } = window.__hudBoxes({ ...opt, noRS: true }), st = document.createElement('style'); st.textContent = '* { pointer-events: auto !important; }'; document.head.appendChild(st);
   const out = new Set();
-  try { for (const o of boxes) { if (!o.el) continue; const x = (o.x0 + o.x1) / 2, y = (o.y0 + o.y1) / 2; if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) continue;
-      const at = document.elementsFromPoint(x, y), c = at.indexOf(cv); if (c < 0) continue; const i = at.findIndex(e => e === o.el || o.el.contains(e));
-      if (i < 0 || i > c) out.add(name(o.rt) + '>' + o.k); } }
+  // (words that wrap onto a second line are two boxes, looked at one by one: the middle of the box round both was often
+  // on neither, and someone else's attack card with BOT LEWIS split over its lines was 'under the game', 2.31.403)
+  try { for (const o of boxes) { if (!o.el) continue; const fr = [...o.el.getClientRects()].filter(r => r.width >= 4 && r.height >= 4);
+      for (const q of fr.length > 1 ? fr : [{ left: o.x0, top: o.y0, right: o.x1, bottom: o.y1 }]) { const x = (q.left + q.right) / 2, y = (q.top + q.bottom) / 2; if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) continue;
+        const at = document.elementsFromPoint(x, y), c = at.indexOf(cv); if (c < 0) continue; const i = at.findIndex(e => e === o.el || o.el.contains(e));
+        if (i < 0 || i > c) { out.add(name(o.rt) + '>' + o.k); break; } } } }
   finally { st.remove(); }
   return [...out].slice(0, 8);
 };

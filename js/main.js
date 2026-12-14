@@ -891,6 +891,7 @@ function eatOffRows() { const d = director; if (d.mode !== 'bulkoffr' || !net.co
   return rows.sort((a, b) => b.s - a.s || (a.me ? -1 : 1)); }
 const eoHud = new EatOffHud();
 // THE TOP-LEFT BOX, game by game (tlhud.js, the owner's picks): what it shows, or null (the eat meter, or the game's own)
+// (window.__rpWaiting: tests/hudoverlap.test.mjs's customers waiting at the bar, RUN THE PUB's box at its widest)
 const tlHud = new TopLeftHud();
 function tlState() {
   const d = director; if (!player.flatMode || renderer.xr.isPresenting || warm || window.__devMode || window.__devPending || !d.running || G.over) return null;
@@ -902,7 +903,7 @@ function tlState() {
     if (c > (G.dnC ?? c)) G.dnBust = 1.6; G.dnC = c;
     return { kind: 'date', t, look: dn.look !== false, warn: !!dn.warned, bust: G.dnBust > 0, strikes: c, k: dn.look !== false ? Math.min(1, (c + 0.35) / 3) : Math.max(0, (dn.t || 0) / (dn.awayDur || 4)) }; }
   if (m === 'runpub' && d.runpub) { const rp = d.runpub, nm = PAUSE_MODES[d.fullMode] ? PAUSE_MODES[d.fullMode][1] : 'RUN THE PUB';
-    return { kind: 'pub', t, total, night: (nm.split(' · ')[1] || 'FRIDAY NIGHT'), money: G.moneyShown ?? rp.money, rating: rp.rating || 0, served: rp.served || 0, waiting: rp.punters ? rp.punters.filter(c => c.rp && c.rp.phase === 'waiting').length : 0, tab: rp.tab || [] }; }
+    return { kind: 'pub', t, total, night: (nm.split(' · ')[1] || 'FRIDAY NIGHT'), money: G.moneyShown ?? rp.money, rating: rp.rating || 0, served: rp.served || 0, waiting: window.__rpWaiting ?? (rp.punters ? rp.punters.filter(c => c.rp && c.rp.phase === 'waiting').length : 0), tab: rp.tab || [] }; }
   return null; }
 function hostNewGame(id) { if (window.RSLocks && window.RSLocks.blocks && !window.__devMode && window.RSLocks.blocks(id, room.placeId, !!net.connected)) { showBanner('LOCKED', 'that game is locked for now'); return; }      // (MODE LOCKS: menu.js)
   if (window.__rc && net.connected && net.host && net.players.size) { setPaused(false); window.__rc.begin(id); return; } startForAll(id); }
@@ -1245,7 +1246,9 @@ body.flat.mpon #chat-log { display: flex; }
     // middle (the top-left box and the buttons meet there), so it goes just under the buttons, in their corner
     // (RUN THE PUB in a room on an upright phone, the buttons stacked: its TO DO and ORDERS need the room under the box,
     // so the chip shrinks to its head count (the code's in its list) and goes down the edge with the buttons)
-    { const chip = $('mp-chip'), pop = $('roster-pop'), mini = !!chip && stack && !!m && !!R($('rp-orders'));
+    // (and anywhere else the place under the box would be down in the middle of the screen: the eat-off's tall box on a
+    // 375x667 phone put the chip at y 195-232, in the clear middle; 2.31.403)
+    { const chip = $('mp-chip'), pop = $('roster-pop'), mini = !!chip && stack && !!m && (!!R($('rp-orders')) || m.bottom + gap + chip.offsetHeight > innerHeight * 0.3);
       if (chip && chip.classList.contains('mini') !== mini) chip.classList.toggle('mini', mini);
       const cr0 = R(chip);
       if (chip && cr0 && chip.classList.contains('on')) {
@@ -1302,7 +1305,9 @@ body.flat.mpon #chat-log { display: flex; }
       else if (el && R(el)) { el.style.width = el.style.height = ''; put(el, x, y); let r2 = R(el); const ctl = ['btn-sprint', 'btn-emote', 'btn-crouch', 'knob'].map(i => R($(i))).filter(Boolean);
       if (r2 && m && ctl.some(c => over(r2, c))) { const sz = Math.round(Math.max(64, Math.min(r2.width, m.bottom - m.top))); el.style.width = el.style.height = sz + 'px'; put(el, Math.round(m.right + gap), Math.round(m.top)); r2 = R(el); if (r2) placed.push(r2); }
       else if (r2) { y = r2.bottom + gap; placed.push(r2); } } }
-    if (net.connected) { log.style.left = x + 'px'; log.style.top = y + 'px'; let lr = log.children.length ? drop(log) : null;
+    // (measured shown: R() can't see a hidden box, so a line hidden for want of room was found fitting the next time and
+    // shown, then hidden again: it blinked on and off in the middle of an upright phone, every other layout; 2.31.403)
+    if (net.connected) { log.style.left = x + 'px'; log.style.top = y + 'px'; if (log.style.visibility) log.style.visibility = ''; let lr = log.children.length ? drop(log) : null;
       // (never down into the touch controls: on a landscape phone there's little room, so the oldest lines go first)
       // (the touch buttons it would run into: a phone on its side has SPRINT up beside it, so the lines go below any it'd
       // start on, never on top of one; then only as many lines as fit above the next; none fit and it waits out of sight)
@@ -1325,6 +1330,15 @@ body.flat.mpon #chat-log { display: flex; }
         if (hit.length && at.right <= rightLeft - gap && !placed.some(p => over(at, p))) { el.style.left = x + 'px'; el.style.transform = 'none'; r = R(el); } }
       r = drop(el) || r; mid = r.bottom + gap; placed.push(r); };
     for (const id of ['warm-bar', 'nextAttack', 'imp-alert', 'hint', 'dev-tag']) lane($(id));      // (PROP HUNT's card is top left now, in the column above)
+    // RUN THE PUB's new job (pubjobs.js, up for 4s, the middle allowed): under everything already along the top. At its CSS
+    // place it sat on the NEXT ATTACK pill on a phone on its side and on TO DO and ORDERS on an upright one, whenever a job
+    // came up while they were there (2.31.403). Its box at full size (offsetWidth/Height: it pops in from 0.6 about its
+    // middle, so it's never bigger than that); left where it is while it fades out
+    { const jp = $('rp-jobpop');
+      if (jp && jp.classList.contains('on') && getComputedStyle(jp).display !== 'none') { if (jp.style.top) jp.style.top = '';
+        const w = jp.offsetWidth, h = jp.offsetHeight, x0 = innerWidth / 2 - w / 2; let top = Math.max(parseFloat(getComputedStyle(jp).top) || 0, mid);
+        for (let k = 0; k < 12; k++) { const b = { left: x0, right: x0 + w, top, bottom: top + h }, hit = placed.filter(p => over(b, p)); if (!hit.length) break; top = Math.max(...hit.map(p => p.bottom)) + gap; }
+        jp.style.top = Math.round(top) + 'px'; placed.push({ left: x0, right: x0 + w, top: Math.round(top), bottom: Math.round(top) + h }); } }
     // THE DEV PANEL (developer mode, over the game while you play) and its >_ DEV button, bottom middle: the button steps up
     // clear of the touch buttons (it sat on THROW above an iPhone's bottom inset); the panel goes between it (and any touch
     // button under it: THROW, on a phone on its side) and whatever's along the top
@@ -2762,7 +2776,7 @@ function noteRects() {
     out.push({ k, x0: c[0] - w * ppm / 2, x1: c[0] + w * ppm / 2, y0: c[1] - h * ppm / 2, y1: c[1] + h * ppm / 2 }); };
   const mesh = (k, m) => { if (!m || !visibleUp(m) || (m.material && m.material.opacity < 0.2)) return; const r = meshBox(m); if (r) out.push({ k, ...r }); };
   if (banner.visible) sprite('banner', banner, banner.scale.x, banner.scale.y);
-  mesh('attack card', attackFx.card); { const e = attackFx.miniEl; if (e && e.style.display !== 'none' && +e.style.opacity > 0.2) { const q = e.getBoundingClientRect(); out.push({ k: 'attack card', x0: q.left, y0: q.top, x1: q.right, y1: q.bottom }); } } if (attackFx.cdMesh && player.flatMode === false) mesh('countdown', attackFx.cdMesh);
+  mesh('attack card', attackFx.card); { const e = attackFx.miniEl; if (e && e.style.display !== 'none' && +e.style.opacity > 0.2) { const q = e.getBoundingClientRect(); out.push({ k: 'attack card', dom: 'atk-mini', x0: q.left, y0: q.top, x1: q.right, y1: q.bottom }); } } if (attackFx.cdMesh && player.flatMode === false) mesh('countdown', attackFx.cdMesh);
   for (const w of words.live) if (w.t / w.life < 0.85) sprite('word', w.s, w.s.scale.x * 0.92, w.s.scale.y * 0.8);      // (the text in the picture, not its empty margins)
   for (const c of Character.ALL) if (c.bubble && c.bubble.visible) sprite('speech ' + c.id, c.bubble, c.bubble.scale.x * BOX_FW, c.bubble.scale.y * BOX_FH);
   if (player.wrist && player.wrist.visible && player.flatMode && visibleUp(player.wrist)) { const r = wristBox(); if (r) out.push({ k: 'eat meter', ...r }); }

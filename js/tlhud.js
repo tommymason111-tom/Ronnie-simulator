@@ -100,6 +100,10 @@ body.flat:not(.in-vr):not(.gameover):not(.paused) #tl-hud.on { display: block; }
 #tl-hud .rp-clk.low { border-color: #ff5252; animation: tlGlow .5s ease-in-out infinite alternate; } #tl-hud .rp-clk.low .t { color: #ff8a80; }
 #tl-hud .rp-clk.tick .t { animation: tlPop .3s; }
 #tl-hud .rp-srv { left: 180px; top: 82px; }
+/* (customers waiting: SERVED and WAITING on two lines, the clock's width, and the box a little taller to hold them. On one
+   line it ran ~60px out of the box, under PAUSE/CHAT on a phone, where layout() couldn't see it; 2.31.403) */
+#tl-hud .rp-srv .tl-pl.two { max-width: 112px; box-sizing: border-box; border-radius: 12px; padding: 3px 8px; } #tl-hud .rp-srv .sv { display: flex; flex-direction: column; line-height: 13px; }
+#tl-hud.rp-two { min-height: 119px; }
 `;
 const I = () => window.Icons;
 export const ic = (k, col) => { const S = I(); return S && S.ICONS[k] ? `<span class="tl-ic">${S.svg(k, col || '#fff3d6')}</span>` : ''; };
@@ -141,7 +145,7 @@ export class TopLeftHud {
     else if (kind === 'pub') h = `<div class="tl-b rp-tab" data-k="tab"><div class="hd"><span data-k="night">TAB</span></div><hr><div data-k="lines"></div><hr><div class="tot"><span>TAKINGS</span><span data-k="money">£0.00</span></div><div class="st" data-k="stars"></div></div>
       <div class="tl-b rp-clk tl-pn" data-k="clk"><span class="tl-L" style="color:#f0b440">TIME LEFT</span><span class="t" data-k="clock">0:00</span><div class="tl-bar"><b data-k="tb" style="width:100%;background:#a8d08d"></b></div></div>
       <div class="tl-b rp-srv"><span class="tl-pl" data-k="srv"></span></div>`;
-    this.el.innerHTML = h;
+    this.el.innerHTML = h; this.el.classList.remove('rp-two');
     // (its size, for layout(): the boxes are absolutely placed, so the holder is sized to hold them)
     const S = { sweep: [282, 114], bbq: [302, 92], date: [290, 94], pub: [292, 0] }[kind] || [0, 0]; this.el.style.width = S[0] + 'px'; this.el.style.height = S[1] ? S[1] + 'px' : '';
   }
@@ -182,7 +186,8 @@ export class TopLeftHud {
       const sec = Math.ceil(Math.max(0, s.t)); if (first('sec', sec)) { this.txt('clock', clockText(s.t)); const c = this.q('clk'); if (c && sec <= 30 && sec > 0) { c.classList.remove('tick'); void c.offsetWidth; c.classList.add('tick'); } }
       this.cls('clk', 'low', s.t > 0 && s.t <= 30);
       const k = Math.max(0, Math.min(1, s.t / (s.total || 360))); this.css('tb', 'width', (k * 100).toFixed(1) + '%'); this.css('tb', 'background', s.t <= 30 ? '#ff5252' : k < 0.35 ? '#ffb020' : '#a8d08d');
-      this.html('srv', `${ic('pint', '#f0b440')}SERVED ${s.served}${s.waiting ? ` · ${s.waiting} WAITING` : ''}`);
+      const two = s.waiting > 0; this.html('srv', two ? `${ic('pint', '#f0b440')}<span class="sv"><span>SERVED ${s.served}</span><span>${s.waiting} WAITING</span></span>` : `${ic('pint', '#f0b440')}SERVED ${s.served}`);
+      this.cls('srv', 'two', two); if (this.el.classList.contains('rp-two') !== two) this.el.classList.toggle('rp-two', two);
     }
   }
 }

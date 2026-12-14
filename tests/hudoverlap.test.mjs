@@ -96,12 +96,26 @@ export default async function () {
     // phone too, the 320-wide iPhone SE, where SHOP has to make room for EMOTE (the owner, 2026-12-13))
     const sdPlay = async () => { await sdShut(p); await p.evaluate(() => { const s = RS.director.snd; if (s && RS.director.mode === 'snd' && s.H && s.phase === 'buy') s.H.ends = Math.max(s.H.ends, s.clock + 300); }); };
     const views = /snd/.test(what) && !process.env.VIEWS && !VIEWS.some(v => v.W === 320) ? [...VIEWS, { W: 320, H: 568, notch: false, tag: '320x568' }] : VIEWS;
+    // (RUN THE PUB with customers waiting at the bar (main.js __rpWaiting): its box at its widest, SERVED and WAITING on two
+    // lines; on one line the pill ran out of the box under CHAT whenever a game had people waiting, 2.31.403)
+    if (/runpub/.test(what)) await p.evaluate(() => { window.__rpWaiting = 3; });
     for (const v of views) { await view(p, cdp, v); await sdPlay();
       if (STATES.includes('quiet')) await look(p, `${what} quiet`, v);
+      // (and a new job's card (pubjobs.js popCard), up for 4s whenever a job comes up: it sat on the NEXT ATTACK pill on a phone
+      // on its side, and on TO DO and ORDERS on an upright one; main.js layout() puts it under them, 2.31.403)
+      if (STATES.includes('quiet') && /runpub/.test(what)) { const up = await p.evaluate(() => { const D = RS.director, J = D.runpub && D.runpub.jobs; if (!J) return false; try { D.g.fx.setCountdown('NEXT ATTACK IN 12'); } catch (e) {}
+          if (J.job) J.popCard(J.job); else J.start(); return !!J.job; });
+        if (up) { await sleep(900); await look(p, `${what} new job`, v); } else console.log(`  ${v.tag} ${what}: no job came up`);
+        await p.evaluate(() => { const e = document.getElementById('rp-jobpop'); if (e) e.classList.remove('on'); }); await sleep(500); }
       if (STATES.includes('room') && !room && !ROOMLESS.has(what)) await fakeRoom(p, what, v);
       if (STATES.includes('card') && !/boss|snd|prophunt|imposter/.test(what)) {
         await p.evaluate(() => { const D = RS.director, fx = D.g.fx; fx.removeAll(); fx.cardT = -1; D.showAnnounce({ id: 'tommy', name: 'Tommy' }, 'pepsi', null); fx.setCountdown('NEXT ATTACK IN 12'); });
-        await sleep(1800); await look(p, `${what} card`, v); await p.evaluate(() => { RS.director.g.fx.hideCard(); }); await sleep(800); }
+        await sleep(1800); await look(p, `${what} card`, v); await p.evaluate(() => { RS.director.g.fx.hideCard(); }); await sleep(800);
+        // (in a room, someone else's attack: the little card under the eat meter (attackfx.js showMini). It came up only when a
+        // real attack on another player happened to be on during a look, and the check counted it twice, as the page's
+        // #atk-mini and as RS.notes()'s 'attack card': it 'overlapped' itself; and BOT LEWIS split over two lines was 'under the game', 2.31.403)
+        if (room) { await p.evaluate(() => { const D = RS.director, fx = D.g.fx; fx.removeAll(); fx.cardT = -1; D.showAnnounce({ id: 'tommy', name: 'Tommy' }, 'pepsi', 'BOT LEWIS'); fx.setCountdown('NEXT ATTACK IN 12'); });
+          await sleep(1800); await look(p, `${what} their card`, v); await p.evaluate(() => { RS.director.g.fx.hideCard(); }); await sleep(800); } }
       if (STATES.includes('banner')) { await p.evaluate((sd) => { try { if (!sd) RS.director.g.fx.setCountdown('NEXT ATTACK IN 12'); } catch (e) {} RS.showBanner('TEST BANNER', 'IN THE MIDDLE'); }, /snd/.test(what)); await sleep(700); await look(p, `${what} banner`, v);      // (no NEXT ATTACK in Search & Destroy: it has no attacks)
         // (and gone before the next look: its 2.6s are the game's, which a busy machine runs slowly, so it was still up
         // three looks later, crowding them all)
