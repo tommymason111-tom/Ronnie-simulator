@@ -134,7 +134,7 @@ export const GRIPS = {
   // (a burger, one-handed: on the flat of the fingers, the bottom bun on them, the thumb along its side)
   burger: H('platform', { pt: [0.5, 0, 0.5], up: '+y', bite: [0.5, 0.5, 1], dig: ['side', 'close', 'close', 'close', 'close'], spread: [-10, -3, 6, 12] }),
   // ---- OTHER THINGS
-  bat: H('wrap', { pt: [0.5, 0.2, 0.5], m1: ['+y', 'w'], m2: ['+z', '-n'], tilt: 25, dig: ['wrap', 'along', 'close', 'close', 'close'] }),      // (the shakehand grip: the handle slantwise across the palm, the forefinger along the back of the blade)
+  bat: H('wrap', { pt: [0.5, 0.2, 0.5], up: '+y', m1: ['+y', 'w'], m2: ['+z', '-n'], tilt: 25, dig: ['wrap', 'along', 'close', 'close', 'close'] }),      // (the shakehand grip: the handle slantwise across the palm, the forefinger along the back of the blade)
   lidlbag: H('hook', { pt: [0.5, 0.983, 0.75], up: '+y', flip: 2 }),      // (its handles over the fingers, the bag hanging)
   chair: H('hook', { pt: [0.5, 1, 0.956], m1: ['+x', 'w'], m2: ['+y', '-a'] }),      // (by the top rail of its back)
   phone: H('slab', { abs: [0, -0.03, 0], tp: [0.012, 0.012, -0.006] }),      // (one-handed: the back on the fingers, the thumb free over the screen)
