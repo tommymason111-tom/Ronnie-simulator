@@ -148,8 +148,16 @@ function shellGeo() {
   const pts = []; for (let k = 0; k <= 12; k++) { const y = FLOOR + (HEAD1 - FLOOR) * k / 12; pts.push(new THREE.Vector2(pintRadius(y) - 0.0001, y)); }
   _shell = new THREE.LatheGeometry(pts, SEG); _shell.userData.shared = true; return _shell;
 }
+// (the see-through glass material: a pint's (0.2), and the empty pint glass's and the wine glass's (a little more there, to be seen
+// by their own shape, foods.js glassShell). All the same kind of shader, 'Ldt', so no new one is built)
+const GLASS_BY = new Map();
+export function glassMaterial(op = 0.2) {
+  let m = op === 0.2 ? GLASS_MAT : GLASS_BY.get(op);
+  if (!m) { m = new THREE.MeshLambertMaterial({ color: 0xe4f2f5, transparent: true, opacity: op, side: THREE.DoubleSide, depthWrite: false }); m.userData.keep = true; if (op === 0.2) GLASS_MAT = m; else GLASS_BY.set(op, m); }
+  return m;
+}
 export function pintModel() {
-  if (!GLASS_MAT) { GLASS_MAT = new THREE.MeshLambertMaterial({ color: 0xe4f2f5, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false }); GLASS_MAT.userData.keep = true; }
+  glassMaterial();
   const g = new THREE.Group(); g.name = 'pint';
   const stoutGeo = stoutBody(HEAD0, SEG); const P = stoutGeo.attributes.position, rest = _rest || (_rest = new Float32Array(P.array));      // (every pint's stout starts the same: one copy of it at rest)
   const stout = new THREE.Mesh(stoutGeo, vcLambert); stout.name = 'stout'; stout.userData.rest = rest; g.add(stout);

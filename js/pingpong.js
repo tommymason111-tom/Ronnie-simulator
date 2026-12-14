@@ -340,7 +340,9 @@ export function batMesh() {
   const blade = new THREE.Mesh(new THREE.CylinderGeometry(0.077, 0.077, 0.006, 28), wood); blade.rotation.x = Math.PI / 2; blade.position.y = 0.025; blade.scale.set(1, 1, 1.06); g.add(blade);
   const red = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.003, 28), new THREE.MeshLambertMaterial({ color: 0xc8102e })); red.rotation.x = Math.PI / 2; red.position.set(0, 0.025, 0.0045); red.scale.set(1, 1, 1.06); g.add(red);
   const blk = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.003, 28), new THREE.MeshLambertMaterial({ color: 0x151515 })); blk.rotation.x = Math.PI / 2; blk.position.set(0, 0.025, -0.0045); blk.scale.set(1, 1, 1.06); g.add(blk);
-  const handle = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.1, 0.022), wood); handle.position.y = -0.1; g.add(handle);
+  // (the handle: a flared, flattened wooden grip, narrower at the blade, a rounded butt, not a plain box; a thin black band at the throat)
+  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.0128, 0.0158, 0.1, 16), wood); handle.scale.z = 0.8; handle.position.y = -0.1; g.add(handle);
+  const throat = new THREE.Mesh(new THREE.CylinderGeometry(0.0136, 0.0136, 0.006, 16), new THREE.MeshLambertMaterial({ color: 0x151515 })); throat.scale.z = 0.8; throat.position.y = -0.0545; g.add(throat);
   g.traverse(o => { if (o.isMesh) o.castShadow = true; });
   return g;
 }

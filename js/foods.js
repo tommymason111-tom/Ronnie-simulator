@@ -9,7 +9,7 @@ import { batMesh } from './pingpong.js';
 import { HI, foodMat, foodPrintMat, PRINTED, noise, lumpy, paint, darken } from './foodmodels.js';
 import { HI2 } from './foodveg.js';
 import { roomNum } from './roomopts.js';
-import { pintGeo, pintGeoLow, pintMat } from './pint.js';
+import { pintGeo, pintGeoLow, pintMat, glassMaterial } from './pint.js';
 import { brandLambert, setPrintUV, atlasUV, NULL_UV, isNullUV } from './brands.js';
 import { loadSfx } from './audio.js';
 import { sp, bev, turned, surfMat, WOOD } from './levels/surface.js';
@@ -223,13 +223,24 @@ function ciderGeo() {
   p.push(part(cyl(0.0145, 0.0145, 0.01, 10), 0xc0c0c0, [0, 0.124, 0]));
   return merge(p);
 }
-function wineGeo(v = 0) {         // a glass of red (0) or white (1)
+function wineGeo(v = 0) {         // the drink in a glass of red (0) or white (1): the glass itself is wineGlassGeo, seen through
   const p = [];
-  p.push(part(cyl(0.032, 0.034, 0.004, 18), GLASSC, [0, -0.085, 0]), part(cyl(0.004, 0.004, 0.07, 8), GLASSC, [0, -0.05, 0]));
-  p.push(part(new THREE.LatheGeometry([[0.004, -0.015], [0.026, -0.005], [0.036, 0.02], [0.034, 0.05], [0.031, 0.065]].map(([x, y]) => new THREE.Vector2(x, y)), 20), GLASSC));
   p.push(part(new THREE.LatheGeometry([[0, -0.012], [0.024, -0.004], [0.033, 0.016], [0, 0.016]].map(([x, y]) => new THREE.Vector2(x, y)), 20), v ? 0xf2e2a0 : 0x7a0a24));
   return merge(p);
 }
+function wineGlassGeo() {
+  const p = [];
+  p.push(part(cyl(0.032, 0.034, 0.004, 18), GLASSC, [0, -0.085, 0]), part(cyl(0.004, 0.004, 0.07, 8), GLASSC, [0, -0.05, 0]));
+  p.push(part(new THREE.LatheGeometry([[0.004, -0.015], [0.026, -0.005], [0.036, 0.02], [0.034, 0.05], [0.031, 0.065]].map(([x, y]) => new THREE.Vector2(x, y)), 20), GLASSC));
+  return merge(p);
+}
+// (the see-through glass: the glass on its own, drawn through pint.js's glass material, after what's in it (the drink's
+// the item's own mesh, so it still goes down as it's drunk (levelGeo). Till 2.31.414 the whole glass was one opaque pale
+// blue shape with the wine hidden inside it)
+function glassShell(geo, op = 0.34) { const m = new THREE.Mesh(geo, glassMaterial(op)); m.name = 'glass'; m.renderOrder = 1; return m; }
+// (its edges: a thin bright rim and base ring, opaque, so an empty glass is seen by its shape, not just the hand through it)
+const RIMC = 0xf4fbff;
+function rimGeo(parts) { const p = parts.map(([r, y, t]) => part(new THREE.TorusGeometry(r, t, 5, 24), RIMC, [0, y, 0], [Math.PI / 2, 0, 0])); return merge(p); }
 function mugGeo(full) {      // (its handle a real one's size: room for two fingers through it, 20mm deep and 40mm tall inside)
   const p = [part(cyl(0.036, 0.033, 0.08, 18), 0xf6f6f2), part(new THREE.TorusGeometry(0.027, 0.0065, 8, 16, Math.PI), 0xf6f6f2, [0.034, 0, 0], [0, 0, -Math.PI / 2])];
   p.push(part(cyl(0.031, 0.031, 0.002, 18), full ? 0x6a3a1a : 0xe0e0dc, [0, full ? 0.034 : -0.035, 0]));
@@ -796,7 +807,10 @@ function meshFor(type, v = 0) {
   if (type === 'condiment') return new THREE.Mesh(condimentGeo(v), vcLambert);
   if (type === 'beermat') return new THREE.Mesh(beermatGeo(v), vcLambert);
   if (type === 'chair') return new THREE.Mesh(chairGeo(v), surfMat);
-  if (type === 'wine' || type === 'soft') { const k = type + v; if (!geoCache[k]) geoCache[k] = type === 'wine' ? wineGeo(v) : cupGeo(v); return new THREE.Mesh(geoCache[k], vcLambert); }
+  if (type === 'wine') { const g = new THREE.Group(), k = 'wine' + v; if (!geoCache[k]) geoCache[k] = wineGeo(v); if (!geoCache.wineGlass) { geoCache.wineGlass = wineGlassGeo(); geoCache.wineRim = rimGeo([[0.031, 0.065, 0.0011], [0.033, -0.083, 0.0013]]); }
+    g.add(new THREE.Mesh(geoCache[k], vcLambert), glassShell(geoCache.wineGlass, 0.3), new THREE.Mesh(geoCache.wineRim, vcLambert)); return g; }
+  if (type === 'glass') { const g = new THREE.Group(); if (!geoCache.glass) { geoCache.glass = glassGeo(); geoCache.glassRim = rimGeo([[0.0385, 0.0705, 0.0013], [0.03, -0.0665, 0.0013]]); } g.add(glassShell(geoCache.glass), new THREE.Mesh(geoCache.glassRim, vcLambert)); return g; }
+  if (type === 'soft') { const k = type + v; if (!geoCache[k]) geoCache[k] = cupGeo(v); return new THREE.Mesh(geoCache[k], vcLambert); }
   if (type === 'mug' || type === 'coffee') { if (!geoCache[type]) geoCache[type] = mugGeo(type === 'coffee'); return new THREE.Mesh(geoCache[type], vcLambert); }
   if (type === 'cup') { if (!geoCache.cup) geoCache.cup = cupGeo(-1); return new THREE.Mesh(geoCache.cup, vcLambert); }
   if (!geoCache[type]) geoCache[type] = { burger: burgerGeo, pizza: pizzaGeo, doughnut: doughnutGeo, broccoli: broccoliGeo, carrot: carrotGeo, celery: celeryGeo, sprout: sproutGeo, pint: pintGeoLow, shake: shakeGeo, poop: poopGeo,

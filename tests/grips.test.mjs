@@ -90,7 +90,7 @@ function surfaceTools() {
 
 // the props held in the game (not foods): how each is made, and the name its hold's fitted under there
 const PROPS = { phone: 'squad', rod: 'squad', jug: 'squad', bottle2l: 'attack', bowl: 'attack', mic: 'attack', tamb: 'attack',
-  phoneb: 'punter', note: 'punter', spatula: 'bbq', plate: 'bbq' };
+  phoneb: 'punter', note: 'punter', spatula: 'bbq', plate: 'bbq', bomb: 'snd' };
 const KEYS = { phoneb: 'phoneb#punter', plate: 'plate#burger' };
 const LEFT = ['pint', 'tamb', 'phoneb', 'note', 'mug'];      // (held in the left hand in the game, or a drink either way)
 
@@ -121,9 +121,9 @@ export default async function () {
       const r = await p.evaluate(async ([who, ITEMS, LEFTS, PROPS, KEYS, shots, walkOn]) => {
         RS.renderer.setAnimationLoop(null); sessionStorage.setItem('rs_rigall', '1'); sessionStorage.setItem('rs_rig', '1');
         const T = RS.THREE, P = RS.player, G = await import('./js/grips.js'), F = await import('./js/foods.js'), SQ = await import('./js/squad.js');
-        const PL = await import('./js/punterlife.js'), BB = await import('./js/bbqmode.js');
+        const PL = await import('./js/punterlife.js'), BB = await import('./js/bbqmode.js'), IT = await import('./js/weapons/items.js');
         const make = (type) => { const k = PROPS[type];
-          return k === 'squad' ? SQ.makeProp(type, 1) : k === 'attack' ? SQ.attackProp(type) : k === 'punter' ? PL.handProp(type === 'phoneb' ? 'phone' : 'note')
+          return k === 'squad' ? SQ.makeProp(type, 1) : k === 'attack' ? SQ.attackProp(type) : k === 'snd' ? IT.itemMesh(type) : k === 'punter' ? PL.handProp(type === 'phoneb' ? 'phone' : 'note')
             : type === 'spatula' ? BB.spatula() : type === 'plate' ? BB.healthyBurger() : new F.Item(type).obj; };
         const at = P.head.clone().add(new T.Vector3(P.fwd.x, 0, P.fwd.z).normalize().multiplyScalar(3)); at.y = 0;
         const av = RS.net.makeAvatar({ id: 'gt_' + who, name: who, char: who });
