@@ -222,7 +222,8 @@ export class Ragdoll {
     this.physics = physics;
     this.world = physics.world;
     this.defs = partDefs(bodyOpts);
-    this.remakeFingers = bodyOpts.remakeFingers || null;      // (a scan whose fingers came out as splinters: made again round, js/handmesh.js rebuildFingers)
+    { const rm = (() => { try { return sessionStorage.getItem('rs_remake'); } catch (e) { return null; } })();      // (sessionStorage rs_remake: '0' every scan's own fingers, '1' every hand's remade)
+      this.remakeFingers = rm === '0' ? null : rm === '1' ? true : bodyOpts.remakeFingers || null; }      // (a scan whose fingers came out as splinters: made again round, js/handmesh.js rebuildFingers)
     this.bindOpts = bodyOpts.bind || null;      // (a rigged body's joints: rig.js bindRig puts the elbow and wrist where the bind says)
     this.height = bodyOpts.h || 1.68;
     // (a scan made at any size and stood with its arms up, e.g. Tommy's: fit scales it to h, softShoulders blends the

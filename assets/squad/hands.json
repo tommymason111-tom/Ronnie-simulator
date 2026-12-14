@@ -3,7 +3,7 @@
   "assets/squad/tommy_rig.hands": {
    "print": 4056650518,
    "kb": 629,
-   "ms": 775,
+   "ms": 731,
    "tris": [
     59616,
     85827
@@ -12,7 +12,7 @@
   "assets/squad/harry_rig.hands": {
    "print": 2485461270,
    "kb": 958,
-   "ms": 574,
+   "ms": 1095,
    "tris": [
     49597,
     98680
@@ -21,7 +21,7 @@
   "assets/squad/oliver_rig.hands": {
    "print": 2719036502,
    "kb": 928,
-   "ms": 659,
+   "ms": 895,
    "tris": [
     44738,
     90248
@@ -30,7 +30,7 @@
   "assets/squad/dylan_rig.hands": {
    "print": 511896711,
    "kb": 793,
-   "ms": 680,
+   "ms": 703,
    "tris": [
     50004,
     93083
@@ -39,7 +39,7 @@
   "assets/squad/lewis_rig.hands": {
    "print": 621335010,
    "kb": 946,
-   "ms": 1205,
+   "ms": 692,
    "tris": [
     41296,
     88916
@@ -48,25 +48,25 @@
   "assets/squad/ian_rig.hands": {
    "print": 3998271495,
    "kb": 1100,
-   "ms": 852,
+   "ms": 1054,
    "tris": [
     44391,
     95779
    ]
   },
   "assets/squad/ethan_rig.hands": {
-   "print": 171340058,
-   "kb": 465,
-   "ms": 310,
+   "print": 3878333860,
+   "kb": 832,
+   "ms": 1064,
    "tris": [
-    45289,
-    68603
+    46330,
+    92918
    ]
   },
   "assets/squad/connor_rig.hands": {
    "print": 3858957613,
    "kb": 839,
-   "ms": 565,
+   "ms": 470,
    "tris": [
     47686,
     95573
@@ -75,7 +75,7 @@
   "assets/squad/aidan_rig.hands": {
    "print": 3484533674,
    "kb": 693,
-   "ms": 1138,
+   "ms": 509,
    "tris": [
     50613,
     85817
@@ -84,7 +84,7 @@
   "assets/squad/alfie_rig.hands": {
    "print": 4038929458,
    "kb": 906,
-   "ms": 1201,
+   "ms": 827,
    "tris": [
     43059,
     91739
@@ -93,7 +93,7 @@
   "assets/squad/aidanw_rig.hands": {
    "print": 855761335,
    "kb": 977,
-   "ms": 614,
+   "ms": 676,
    "tris": [
     46677,
     92102
@@ -102,7 +102,7 @@
   "assets/squad/chloe_rig.hands": {
    "print": 4224931735,
    "kb": 790,
-   "ms": 654,
+   "ms": 716,
    "tris": [
     53456,
     96360
@@ -111,7 +111,7 @@
   "assets/squad/ben_rig.hands": {
    "print": 160902257,
    "kb": 828,
-   "ms": 790,
+   "ms": 675,
    "tris": [
     50121,
     96177
@@ -120,7 +120,7 @@
   "assets/squad/noah_rig.hands": {
    "print": 2233485403,
    "kb": 751,
-   "ms": 597,
+   "ms": 901,
    "tris": [
     43902,
     84066
@@ -129,7 +129,7 @@
   "assets/squad/ronnie_rig.hands": {
    "print": 1929439143,
    "kb": 704,
-   "ms": 705,
+   "ms": 768,
    "tris": [
     46837,
     83627
