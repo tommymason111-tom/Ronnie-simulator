@@ -1,5 +1,5 @@
-# CI DIAGNOSTICS round 8 (scratch branch claude/ci-diag-a775, not the live game): netfuzz's guest fuzz with its message types
-# split between six machines (five groups and all of them), to find which ones leave the software GPU dying after it
+# CI DIAGNOSTICS round 9 (scratch branch claude/ci-diag-a775, not the live game): netfuzz's guest fuzz with one message type per
+# machine, the five of round 8's group B (end, stun, announce, coming, hitby: the software GPU died after them)
 name: tests
 on:
   push:
@@ -15,12 +15,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { group: A, types: 'def,snap,say,dir,woke' }
-          - { group: B, types: 'end,stun,announce,coming,hitby' }
-          - { group: C, types: 'restart,wx,pu,music,tv' }
-          - { group: D, types: 'setup,host,join,leave,welcome,endGame,giveHost,whatgame,rcheck,rready,rstat,rdone,rsay,pug' }
-          - { group: E-rest, types: '' }
-          - { group: ALL, types: 'ALL' }
+          - { group: end, types: 'end' }
+          - { group: stun, types: 'stun' }
+          - { group: announce, types: 'announce' }
+          - { group: coming, types: 'coming' }
+          - { group: hitby, types: 'hitby' }
     defaults:
       run:
         working-directory: tests
