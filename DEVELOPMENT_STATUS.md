@@ -5,7 +5,7 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 - Code map: `docs/WHERE.md` (grep it).
 - Live branch: `claude/ronnie-webxr-quest-x7q4x5`.
 
-**Last updated:** 2026-12-08. **Live:** 2.31.390.
+**Last updated:** 2026-12-14. **Live:** 2.31.398.
 
 ## In progress (one agent per area; briefs are condensed in the session scratchpad: brief_*.md)
 | Area | Scope | Shared dependency |
@@ -25,7 +25,7 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 
 - **FP arms (2.31.375-.390):** straight left arm; own hand for Whole Squad food, Prop Hunt gun, Run the Pub plate; smaller long guns on PC; reads anatomy hands; less forearm roll. Running: Chloe's long-gun forearm/wrist, keypad finger, then root-causing the flaky tests (shaderburst, snd hit reactions, sndshop EQUIP, RPG splash, gravy/RPG aim ray, carrier never planted, Prop Hunt CARL/HOSTY).
 
-- **Hands (2.31.389 right fists close in; running):** owner says fingers still wrong: open/close fist video of all 15, then rig pivots/curl axes, knuckle skinning, curl-until-contact, real-hand poses, hand-tuned per character.
+- **Hands (.393 fingers rebuilt for 8, .394 built offline into .hands files, .398 Oliver remade + web wrapped + finger texture; running):** anatomy passes all 15. Next: claw-like fists (Tommy, Chloe, Ian, Alfie, Connor), then grips regressions (22 wrong, was 17: small palm offsets).
 - **UI look (2.31.388):** shared style tokens from the Settings card applied to pause, leaderboards, friends, chat, corner buttons, notes, READY. Running now: per-username stats leaderboard (server change needs the owner's OK before deploy), pause toggles as switches.
 - **Queued (max 3 agents):** a leaderboard of stats per username (server change needs the owner's OK before deploy).
 
