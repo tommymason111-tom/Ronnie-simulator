@@ -189,7 +189,8 @@ async function onePlace(place, WHO) {
       await HP0.waitForFunction(() => RS.director.prophunt.mine().hp === 75, null, { timeout: 20000 }).catch(() => {});
       const st = await ev(HP0, () => { const m = RS.director.prophunt; return { hp: m.mine().hp, locked: !!m.mine().locked, run: RS.player.speedMul }; });
       C.ok(st.hp === 75 && !st.locked && st.run > 1, `a hit didn't take 25 health, unlock and speed up the hider: ${JSON.stringify(st)}`);
-      for (const p of pages) { const hp = await ev(p, (id) => RS.director.prophunt.players.get(id).hp, hid); C.ok(hp === 75, `${p.pname} sees the shot hider on ${hp} health`); }
+      for (const p of pages) { const hp = await p.waitForFunction((id) => { const q = RS.director.prophunt.players.get(id); return q && q.hp !== 100 && q.hp; }, hid, { timeout: 15000, polling: 200 }).then(h => h.jsonValue(), () => ev(p, (id) => RS.director.prophunt.players.get(id).hp, hid));      // (once the host's word gets to it, as below)
+        C.ok(hp === 75, `${p.pname} sees the shot hider on ${hp} health`); }
       await ev(H, (id) => { RS.director.prophunt.H.hitAt[id] = 0; }, hid);
       await ev(H, () => RS.sim(2, 1 / 30));      // (the host's game heals them, a frame at a time: a test page in the background gets few frames, or none, on a busy machine)
       await HP0.waitForFunction(() => RS.director.prophunt.mine().hp > 75, null, { timeout: 20000 }).catch(() => {});
@@ -202,7 +203,9 @@ async function onePlace(place, WHO) {
       const f = await ev(pages[i], () => ({ found: !!RS.director.prophunt.mine().found, ghost: !!RS.player.ghost, phase: RS.director.prophunt.phase }));
       const why = f.found ? '' : JSON.stringify(await ev(H, ([id, sid]) => { const m = RS.director.prophunt, a = m.posOf(id), b = m.posOf(sid), q = m.players.get(id); return { hider: a && [+a.x.toFixed(2), +a.z.toFixed(2)], seeker: b && [+b.x.toFixed(2), +b.z.toFixed(2)], locked: q && q.lp, phase: m.phase }; }, [id, sId])) + ' seeker sees ' + JSON.stringify(await ev(S, (id) => { const m = RS.director.prophunt, pr = m.props.get(id), P = RS.player; return { prop: pr && [+pr.pos.x.toFixed(2), +pr.pos.z.toFixed(2), pr.kind], me: [+P.head.x.toFixed(2), +P.head.z.toFixed(2)], hp: m.mine().hp }; }, id));
       C.ok(f.found && (f.ghost || f.phase !== 'seek'), `${pages[i].pname} was never found (or isn't a ghost): ${JSON.stringify(f)} host sees ${why}`);
-      for (const p of pages) { const seen = await ev(p, (id) => { const q = RS.director.prophunt.players.get(id); return !!(q && q.found); }, id); C.ok(seen, `${p.pname} didn't see ${pages[i].pname} found`); } }
+      // (each page as the host's word gets to it: the host's own page has it at once, so a found host was looked for on
+      // the others straight after, before it had reached them on a busy machine)
+      for (const p of pages) { const seen = await p.waitForFunction((id) => { const q = RS.director.prophunt.players.get(id); return !!(q && q.found); }, id, { timeout: 15000, polling: 200 }).then(() => true, () => false); C.ok(seen, `${p.pname} didn't see ${pages[i].pname} found`); } }
     for (const p of pages) await p.waitForFunction(() => RS.director.prophunt.phase === 'roundend', null, { timeout: 45000 }).catch(() => C.ok(false, `${p.pname}: the round didn't end when everyone was found`));
     const end1 = await ev(H, () => RS.director.prophunt.lastEnd); C.ok(end1 && end1.win === 'seekers', 'the seekers didn\'t win round 1: ' + JSON.stringify(end1 && end1.win));
     const sp = await ev(S, () => ({ panel: !!RS.director.prophunt.panel.cur })); await sleep(2200); const sp2 = await ev(S, () => !!RS.director.prophunt.panel.cur); C.ok(sp2, 'no round summary on the seeker\'s game');
