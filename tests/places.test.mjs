@@ -35,7 +35,10 @@ export default async function () {
       // the crash reporter: a thrown error is reported (with where), a lost 3D context is reported, and the game draws again
       const p = await newPage(b, { width: 640, height: 400 });
       await startGame(p, { place: 'bedroom', mode: 'roam' });
-      await p.evaluate(() => setTimeout(() => { throw new Error('test explosion'); }, 0)); await p.waitForTimeout(1500);
+      await p.evaluate(() => setTimeout(() => { throw new Error('test explosion'); }, 0));
+      // (its report, and its page error, both in before going on: WebKit on GitHub's machines often took longer than the 1.5s
+      // this waited, so the report was 'missed' and the error turned up in the next check as a drawing error)
+      for (let i = 0; i < 60 && !(p.crashes.some(c => c.k === 'error' && /test explosion/.test(c.m)) && p.errors.some(e => /test explosion/.test(e))); i++) await p.waitForTimeout(250);
       const boom = p.crashes.find(c => c.k === 'error' && /test explosion/.test(c.m));
       C.ok(boom, 'crash reporter missed a thrown error');
       C.ok(boom && boom.v && boom.d && boom.p === 'bedroom', 'crash report missing version/device/place: ' + JSON.stringify(boom));

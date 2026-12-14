@@ -29,8 +29,17 @@ export async function newPage(browser, { width = 900, height = 560, mobile = fal
   // (and the username prompt, js/friends.js: friends.test.mjs has it, with { uname: true })
   if (!uname) await page.addInitScript(() => { try { sessionStorage.setItem('rs_nouname', '1'); } catch (e) {} });
   if (xr || process.env.VR === '1') await page.addInitScript(() => { try { sessionStorage.setItem('rs_vr', '1'); } catch (e) {} });      // (VR's dev toggle: VR is paused)
-  page.on('pageerror', e => page.errors.push('pageerror: ' + e.message));
-  page.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/Failed to load resource|net::ERR|WebSocket connection|Navigated away from page/.test(t)) page.errors.push('console: ' + t.slice(0, 300)); });
+  // (a load that didn't finish is the browser's to report, not a page error: the game catches each. Chromium says "Failed to
+  // load resource"; Firefox "Cross-Origin Request Blocked ... (Reason: CORS request did not succeed)" for a request aborted
+  // here (the real server, below: nothing came back, so no CORS headers either); WebKit "Fetch API cannot load <url> due to
+  // access control checks." for one aborted here, or one of the game's own files stopped by the page going to another
+  // (WebKit stops a page's loads as the next page starts: the game's reload after the 3D context came back, held up by
+  // tests/places). Playwright hands WebKit's on as a page error, split at the first colon: put back together here)
+  page.aborted = new Set();
+  const unfinished = (t) => { const m = /at (\S+)\. \(Reason: CORS request did not succeed\)|Fetch API cannot load (\S+) due to access control checks\./.exec(t), u = m && (m[1] || m[2]);
+    return !!u && (page.aborted.has(u) || (!!m[2] && u.startsWith('http://game.local/'))); };
+  page.on('pageerror', e => { if (!(e.name && unfinished(e.name + ':/' + e.message))) page.errors.push('pageerror: ' + e.message); });
+  page.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/Failed to load resource|net::ERR|WebSocket connection|Navigated away from page/.test(t) && !unfinished(t)) page.errors.push('console: ' + t.slice(0, 300)); });
   await page.route('**/*', async (r) => {
     const u = r.request().url(); let f = null;
     if (u.startsWith('blob:') || u.startsWith('data:')) return r.fallback();
@@ -39,14 +48,14 @@ export async function newPage(browser, { width = 900, height = 560, mobile = fal
     else if (u.startsWith('https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/')) f = path.join(NM, 'cannon-es/dist/cannon-es.js');
     else if (/\/crash$/.test(u.split('?')[0]) && r.request().method() === 'POST') { try { page.crashes.push(JSON.parse(r.request().postData() || '{}')); } catch (e) {} return r.fulfill({ body: 'ok' }); }
     else if (u.startsWith('http://game.local/')) f = path.join(ROOT, decodeURIComponent(u.slice(18).split('?')[0].split('#')[0]) || 'index.html');
-    else if (/workers\.dev/.test(u)) return r.abort();      // (tests never touch the real server)
+    else if (/workers\.dev/.test(u)) { page.aborted.add(u); return r.abort(); }      // (tests never touch the real server)
     if (f && fs.existsSync(f) && fs.statSync(f).isFile()) {
       let body = fs.readFileSync(f);
       if (xr && f.endsWith('index.html')) body = Buffer.from(String(body).replace("<script type=\"module\">import './js/main.js';</script>", '<script type="module">import { XRDevice, metaQuest3 } from "/__iwer.js"; const d = new XRDevice(metaQuest3); d.installRuntime(); window.xrd = d; import("./js/main.js");</script>'));
       return r.fulfill({ body, contentType: TYPES[path.extname(f)] || 'application/octet-stream' });
     }
     if (xr && u === 'http://game.local/__iwer.js') return r.fulfill({ body: fs.readFileSync(path.join(NM, 'iwer/build/iwer.module.js')), contentType: 'application/javascript' });
-    return r.abort();
+    page.aborted.add(u); return r.abort();
   });
   return page;
 }

@@ -67,6 +67,10 @@ jobs:
         env:
           BROWSER: ${{ matrix.browser }}
           HEADED: ${{ matrix.browser == 'firefox' && '1' || '' }}
+          DEBUG: ${{ matrix.browser == 'webkit' && 'pw:browser' || '' }}      # (WebKit's own output: why a page crashed, the first loads in the pub)
+      - name: Out of memory? (after a failure)
+        if: failure()
+        run: sudo dmesg -T | grep -i -E 'killed process|out of memory|oom-kill' | tail -10 || true; free -m
       - name: Chaos bot (${{ matrix.browser }})
         run: xvfb-run -a node run.mjs chaos
         env:
