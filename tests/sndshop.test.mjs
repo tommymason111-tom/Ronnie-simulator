@@ -135,9 +135,12 @@ export default async function () {
 
       // ---- EQUIP: the SMG in your hands, shut, everything back; SHOP straight after is the same tap (not opened), later it opens.
       // The second tap is made straight after EQUIP but handled late, as a busy phone does (0.6s on, past the 450ms): the
-      // taps' own times are what count (it opened again under the finger when the time it was handled counted)
-      const eq = await ev(p, () => { const s = T.s(); T.q('.tab[data-t="SMG"]').click(); T.q('.card[data-g="cheese"]').click(); T.q('.acts .eq').click();
-        const dn = new PointerEvent('pointerdown', { bubbles: true, pointerId: 7, isPrimary: true }), up = new PointerEvent('pointerup', { bubbles: true, pointerId: 7, isPrimary: true }), t0 = performance.now();
+      // taps' own times are what count (it opened again under the finger when the time it was handled counted). The second
+      // tap's made as EQUIP's arrives, before EQUIP's handled: made after, a stall in EQUIP (a busy machine: GC, another
+      // test) made it a tap half a second later, and the shop rightly opened for it
+      const eq = await ev(p, () => { const s = T.s(); T.q('.tab[data-t="SMG"]').click(); T.q('.card[data-g="cheese"]').click(); let dn, up;
+        document.addEventListener('click', () => { dn = new PointerEvent('pointerdown', { bubbles: true, pointerId: 7, isPrimary: true }); up = new PointerEvent('pointerup', { bubbles: true, pointerId: 7, isPrimary: true }); }, { capture: true, once: true });
+        T.q('.acts .eq').click(); const t0 = performance.now();
         T.step(0.2); while (performance.now() - t0 < 600);
         const out = { gun: s.my.gun, P: s.mine().load.P, ...T.shown() }, g = document.querySelector('#sd-ui .guns'); g.dispatchEvent(dn); g.dispatchEvent(up); out.again = s.pickOpen; return out; });
       C.ok(eq.gun === 'cheese' && eq.P === 'cheese' && !eq.open && !eq.picking && eq.controls && !eq.lock, `EQUIP: the wrong gun, or the shop / controls not back: ${JSON.stringify(eq)}`);
