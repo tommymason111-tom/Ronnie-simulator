@@ -241,7 +241,7 @@ export function releaseHand(rag, side) { const hp = rag && rag.handPose && rag.h
 export function thumbOn(rag, side, at = null, w = 1) { const hp = rag && rag.handPose && rag.handPose[side]; if (hp) { hp.thumbAt = at; hp.thumbW = w; } }
 const _t0 = new THREE.Vector3(), _t1 = new THREE.Vector3(), _t2 = new THREE.Vector3(), _t3 = new THREE.Vector3(), _tq0 = new THREE.Quaternion(), _tq1 = new THREE.Quaternion(), _tq2 = new THREE.Quaternion(), _tq = new THREE.Quaternion();
 // (rig.js digitPose: D the hand's digits, T the held thing's place in the hand's bind, p the point on it, out the joint turns)
-export function thumbIK(D, T, p, w, out) {
+export function thumbIK(D, T, p, w, out, amax = 0.6) {
   if (!D || !D.h || !D.h.thumb || !(w > 0)) return; const th = D.h.thumb, C = D.piv[0], M = D.piv[1], Ij = D.piv[2], fx = D.ax[1];
   const tip = _t0.set(th.tip[0], th.tip[1], th.tip[2]), tgt = _t1.copy(p).applyMatrix4(T), want = tgt.distanceTo(C);
   // (how far the two joints bend: the one that puts the tip that far from the root, out of a few (-20 to 110 degrees: a fist's thumb bends far))
@@ -252,8 +252,10 @@ export function thumbIK(D, T, p, w, out) {
   _t2.copy(tip).sub(Ij).applyQuaternion(_tq2).add(Ij).sub(M).applyQuaternion(_tq1).add(M).sub(C).normalize();
   _tq0.setFromUnitVectors(_t2, _t3.copy(tgt).sub(C).normalize());
   // (the root swung no more than a real thumb's base swings across a fist: a target out of reach (Ben's short thumb, Lewis's
-  // long one) swung it on round the hand, stretching its web into a sheet or pointing it out in front)
-  { const a = 2 * Math.acos(Math.min(1, Math.abs(_tq0.w))); if (a > 0.6) { _tq.copy(_tq0); _tq0.identity().slerp(_tq, 0.6 / a); } }
+  // long one) swung it on round the hand, stretching its web into a sheet or pointing it out in front. A fist's (amax)
+  // swings further, to a target its bend reaches: held to the first, Alfie's, Connor's and Tommy's thumbs were left
+  // standing out beside the fist, a claw (hands rework, 2026-12-14))
+  { const a = 2 * Math.acos(Math.min(1, Math.abs(_tq0.w))), AM = bd < 0.008 ? amax : 0.6; if (a > AM) { _tq.copy(_tq0); _tq0.identity().slerp(_tq, AM / a); } }
   [_tq0, _tq1, _tq2].forEach((q, sg) => { const o = sg * 4; _tq.set(out[o], out[o + 1], out[o + 2], out[o + 3]).slerp(q, Math.min(1, w)); out[o] = _tq.x; out[o + 1] = _tq.y; out[o + 2] = _tq.z; out[o + 3] = _tq.w; });
 }
 

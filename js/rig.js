@@ -418,8 +418,21 @@ function fistFit(h, geo, tune) {
       out.pack[d] = pk; out.gap[d] = gap(pk) / HL; };
     fit(1, 2); fit(3, 2); fit(4, 3); }
   // (worked out with the first finger as it's closed in the end (after its neighbours', and turned in against the next), turned about its own bending axis)
-  if (ix) { const R = Math.PI / 180, [a1, a2] = out[1] || CURL_DEG.index, pk = (out.pack && out.pack[1]) || 0, pn = v3(fr.palm), u = (t) => ix.e1.clone().applyAxisAngle(pn, pk).applyAxisAngle(ix.fx, t * R);
-    out.thumbAt = ix.mcp.clone().addScaledVector(u(a1), ix.l1).addScaledVector(u(a1 + a2), ix.l2 * 0.55).addScaledVector(ix.e2.clone().applyAxisAngle(pn, pk), ix.r + 0.05 * HL); }
+  if (ix) { const R = Math.PI / 180, pn = v3(fr.palm);
+    const on = (d) => { const g = geo4[d], [a1, a2] = out[d] || CURL_DEG[DIGITS[d]], pk = (out.pack && out.pack[d]) || 0, u = (t) => g.e1.clone().applyAxisAngle(pn, pk).applyAxisAngle(g.fx, t * R);
+      return g.mcp.clone().addScaledVector(u(a1), g.l1).addScaledVector(u(a1 + a2), g.l2 * 0.55).addScaledVector(g.e2.clone().applyAxisAngle(pn, pk), g.r + 0.05 * HL); };
+    out.thumbAt = on(1);
+    // (where the thumb's own bend can't take its tip that near its root (js/anatomy.js thumbIK: its two joints together,
+    // as far as a fist's go), slid across the fist's face towards the middle finger, where a real thumb lies too, until it
+    // can: Chloe's, Lewis's and Harry's targets were nearer the root than their thumbs fold, and the thumb was left out beside the fist)
+    const th = h.thumb; if (th && geo4[2]) { const C = v3(th.cmc), Mj = v3(th.mcp), Ij = v3(th.ip), tp = v3(th.tip), fx = v3(th.fx), qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
+      let lo = Infinity, hi = 0; for (let i = 0; i <= 24; i++) { const f = -0.35 + 2.35 * i / 24; qa.setFromAxisAngle(fx, f * 0.55); qb.setFromAxisAngle(fx, f * 0.8);
+        const dd = tp.clone().sub(Ij).applyQuaternion(qb).add(Ij).sub(Mj).applyQuaternion(qa).add(Mj).distanceTo(C); lo = Math.min(lo, dd); hi = Math.max(hi, dd); }
+      const A = out.thumbAt, B = on(2), ok = (p) => { const dd = p.distanceTo(C); return dd > lo - 0.002 && dd < hi + 0.002; };
+      if (!ok(A)) { let got = false; for (let k = 0.25; k <= 1.001 && !got; k += 0.25) { const p = A.clone().lerp(B, k); if (ok(p)) { out.thumbAt = p; got = true; } }
+        // (none that near: the first finger's, out along the line from the root as far as the thumb folds: its pad just
+        // in front of the fist, not out beside it, and still over the first finger with the middle one up (the finger emote))
+        if (!got && lo + 0.002 < hi && A.distanceTo(C) < lo) out.thumbAt = C.clone().add(A.clone().sub(C).setLength(lo + 0.003)); } } }
   return out.some(x => x) ? out : null;
 }
 // A hand's fifteen joint turns (bind space, x y z w each; thumb CMC MCP IP, then each finger's MCP PIP DIP) as posed:
@@ -461,7 +474,7 @@ export function digitPose(rag, side, out) {
   // (the thumb's tip put on a point of what the hand holds: a phone's screen, swiped: js/anatomy.js thumbOn)
   // (a fist's thumb across the first finger's middle bone (above), as the two close together; not while it holds something)
   if (D.fist && D.fist.thumbAt && !(g && (gw && gw.length ? gw[0] : gw == null ? 1 : +gw) > 0) && !(op > 0)) { const cT = fc ? fc[0] : hp.curl, cI = fc ? fc[1] : hp.curl, w = smooth((Math.min(cT, cI) - 0.55) / 0.4);
-    if (w > 0) thumbIK(D, I4, D.fist.thumbAt, w, out); }
+    if (w > 0) thumbIK(D, I4, D.fist.thumbAt, w, out, 1.25); }
   if (hp.thumbAt && rag.holds && rag.holds[side] && rag.holds[side].bake) thumbIK(D, rag.holds[side].bake.T, hp.thumbAt, hp.thumbW ?? 1, out);
   return out;
 }
