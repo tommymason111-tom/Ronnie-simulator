@@ -108,11 +108,20 @@ function statTiles() {
   const t = Math.round(secs), tile = ['PLAYED', `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`];
   return secs >= 5 ? [...out.slice(0, 3), tile] : out.slice(0, 4);
 }
+// (the canvas's state is put back however the drawing ends. A receipt from a bad message (lines that weren't a list of
+// [label, figure] pairs: mpsync.js on_end) threw half way, after the torn-paper clip and before its restore, so the
+// canvas kept the clip, one more inside the last each time: 545 deep after a room's worth of them, every receipt after
+// drawn under all of them, and GitHub's software graphics went down under the pile (the page started again; netfuzz,
+// every run from 2.31.294 to .406, 2026-12-14). Only lists are drawn now, and the clip always goes)
 export function drawReceipt(c, w, h, lines, awards, shown, mode) {
+  lines = Array.isArray(lines) ? lines.filter(l => Array.isArray(l)) : [];
+  c.save(); try { return paintReceipt(c, w, h, lines, awards, shown, mode); } finally { c.restore(); }
+}
+function paintReceipt(c, w, h, lines, awards, shown, mode) {
   const T = RC[theme(mode)] || RC.roam, ink = '#161616';
   c.clearRect(0, 0, w, h);
   // the paper: torn top and bottom, a soft curl of shade down the sides, thermal-print speckle, a glass's ring on some
-  c.save(); c.beginPath(); c.moveTo(0, 9); for (let x = 0; x <= w; x += 16) c.lineTo(x, x / 16 % 2 ? 0 : 9); c.lineTo(w, h - 9); for (let x = w; x >= 0; x -= 16) c.lineTo(x, x / 16 % 2 ? h : h - 9); c.closePath(); c.clip();
+  c.beginPath(); c.moveTo(0, 9); for (let x = 0; x <= w; x += 16) c.lineTo(x, x / 16 % 2 ? 0 : 9); c.lineTo(w, h - 9); for (let x = w; x >= 0; x -= 16) c.lineTo(x, x / 16 % 2 ? h : h - 9); c.closePath(); c.clip();
   c.fillStyle = '#fbfaf5'; c.fillRect(0, 0, w, h); const sd = c.createLinearGradient(0, 0, w, 0); sd.addColorStop(0, 'rgba(120,100,60,0.16)'); sd.addColorStop(0.12, 'rgba(0,0,0,0)'); sd.addColorStop(0.88, 'rgba(0,0,0,0)'); sd.addColorStop(1, 'rgba(120,100,60,0.16)'); c.fillStyle = sd; c.fillRect(0, 0, w, h);
   grain(c, 0, 0, w, h, 0.8);
   if (T.stain) { c.strokeStyle = T.stain; c.globalAlpha = 0.16; c.lineWidth = 9; c.beginPath(); c.arc(w - 92, h * 0.42, 62, 0.3, Math.PI * 2 - 0.5); c.stroke(); c.lineWidth = 3; c.beginPath(); c.arc(w - 90, h * 0.42 + 3, 52, 1, Math.PI * 1.7); c.stroke(); c.globalAlpha = 1; }
@@ -161,6 +170,5 @@ export function drawReceipt(c, w, h, lines, awards, shown, mode) {
   let hs = 7; for (const [k, v] of lines) for (const ch of String(k) + String(v)) hs = (hs * 31 + ch.charCodeAt(0)) >>> 0;
   for (let x = 130; x < w - 130;) { hs = (hs * 1103515245 + 12345) >>> 0; const bw = 1 + ((hs >> 8) & 3); if ((hs >> 12) & 1) c.fillRect(x, h - 86, bw, 26); x += bw + 1; }
   c.font = '16px monospace'; c.fillText('Thank you for eating with us.', w / 2, h - 40); c.fillText('Tap PLAY AGAIN for another go.', w / 2, h - 20);
-  c.restore();
   return aw.length;
 }

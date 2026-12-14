@@ -11,6 +11,9 @@ export default async function () {
     // (and the BOSS FIGHT's own messages, in a boss fight, as its host and as a guest following someone else's boss)
     for (const [asHost, boss] of [[true, false], [false, false], [true, true], [false, true]]) {
       const p = await newPage(b, { width: 640, height: 400 });
+      // (every 2D canvas's saves not yet restored, counted: the receipt's below)
+      await p.addInitScript(() => { const P = CanvasRenderingContext2D.prototype, sv = P.save, rs = P.restore;
+        P.save = function () { this.__rsDepth = (this.__rsDepth || 0) + 1; return sv.call(this); }; P.restore = function () { if (this.__rsDepth) this.__rsDepth--; return rs.call(this); }; });
       p.navs = []; p.on('request', q => { if (q.isNavigationRequest() && q.frame() === p.mainFrame()) p.navs.push(q.url().slice(0, 140)); });      // (where the page went, if it went anywhere: below)
       if (process.env.VERBOSE) console.log('  loading', asHost ? 'host' : 'guest'); await startGame(p, { place: 'pub', mode: 'roam' }); if (process.env.VERBOSE) console.log('  loaded');
       const r = await p.evaluate(async ([asHost, boss]) => {
@@ -50,6 +53,7 @@ export default async function () {
         RS.scene.traverse(o => { if (o.position && !(isFinite(o.position.x) && isFinite(o.position.y) && isFinite(o.position.z))) out.nan.push(o.name || o.type); });
         const ph = RS.physics.world.bodies.filter(bd => !(isFinite(bd.position.x) && isFinite(bd.position.y) && isFinite(bd.position.z))).length;
         out.nanBodies = ph; out.player = [RS.player.head.x, RS.player.head.y, RS.player.head.z].every(isFinite); out.types = types.length; out.sent = steps;
+        out.rcDepth = RS.director.rc ? RS.director.rc.getContext('2d').__rsDepth || 0 : 0;
         return out;
       }, [asHost, boss]);
       if (!boss) {
@@ -148,6 +152,9 @@ export default async function () {
       C.ok(!r.thrown.length, `${label}: ${r.thrown.length} hostile messages threw: ` + [...new Set(r.thrown.map(x => x.replace(/: .*/, m => m.slice(0, 90))))].slice(0, 8).join(' | '));
       C.ok(!r.nan.length && !r.nanBodies, `${label}: NaN positions after the attack: ${r.nan.slice(0, 5).join(', ')} / ${r.nanBodies} physics bodies`);
       C.ok(r.player, `${label}: the player's own position went NaN`);
+      // (a bad 'end' threw half way through drawing the receipt, its clip never let go of: one more inside the last for each,
+      // every receipt after drawn under the lot, and GitHub's software graphics went down under it (awards.js drawReceipt))
+      C.ok(!r.rcDepth, `${label}: hostile messages left the receipt's canvas ${r.rcDepth} saves deep (each one's clip still on it)`);
       C.ok(!p.errors.length, `${label}: page errors: ` + [...new Set(p.errors)].slice(0, 4).join(' | '));
       await p.context().close();
     }
