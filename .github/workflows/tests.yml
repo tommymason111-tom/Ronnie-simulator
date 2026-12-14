@@ -8,28 +8,6 @@ concurrency:
   group: tests-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-    defaults:
-      run:
-        working-directory: tests
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: tests/package-lock.json
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - name: netfuzz as CI runs it (cutscene and lint before it)
-        run: |
-          sh memwatch.sh 5 &
-          node run.mjs cutscene lint netfuzz
-      - name: Kernel log and memory
-        if: always()
-        run: sudo dmesg -T | grep -i -E 'killed process|out of memory|oom|segfault|gpu' | tail -20 || true; free -m; nproc
   browsers:
     runs-on: ubuntu-latest
     timeout-minutes: 40
