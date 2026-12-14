@@ -60,6 +60,11 @@ function fpGrips(id) {
     L = makeGrip('sd:' + fk + ':L', defineGrip('fp_sd_L_' + fk, (tw && tw.L && tw.L.fam) || 'wrap', { ...sp, ...(tw && tw.L) }), surf(fL, true), fL); }
   return (FPG[fk] = { R, L, long });
 }
+// (THE BOMB in your left hand, planting: held by its own side hold (the palm on its left side, the fingers round the front), fitted to its own mesh as the guns' grips are, at
+// the size it's drawn (actG's 0.9), in its own frame. The planting hand used to go to a spot beside it, 33mm off on Chloe)
+let BG = null;
+const BOMB_FP_S = 0.9;
+function bombGrip() { return BG || (BG = makeGrip('sd:bomb:L', defineGrip('fp_bomb_L', 'sphere', { abs: [0, 0.11, 0], m1: ['+y', 'w'], m2: ['-x', '-n'], spread: [-10, -2, 6, 12] }), () => { const w = new THREE.Group(), b = itemMesh('bomb', 0); b.scale.setScalar(BOMB_FP_S); w.add(b); w.updateMatrixWorld(true); return w; })); }
 const _aimRc = new THREE.Raycaster(), _aimXY = new THREE.Vector2(), _q = new THREE.Quaternion(), _qi = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), _m4 = new THREE.Matrix4(), _up = new THREE.Vector3(0, 1, 0);
 let flashMat = null, fGeo = null, pliers = null, bombG = null;
 const _fpOff = new THREE.Vector3(), FP_CUP = [-0.032, -0.052, 0.004];      // (a pistol's other hand round the firing hand, gun space)
@@ -436,7 +441,7 @@ export const GUNSYS = {
   // (this gun's grips fitted: if not, first in the queue)
   fpReady() { const q = fpGrips(this.my.gun), ok = fpArms.fitted('R', q.R) && (!q.L || fpArms.fitted('L', q.L)); if (!ok) fpArms.prefit([{ S: 'R', grip: q.R }, q.L && { S: 'L', grip: q.L }], true); return ok; },
   // every gun's grips fitted in the background once your arms are built (yours first): never a stutter picking one up
-  fpPrefit() { if (FP_OFF) return; const ids = [...new Set([this.my.gun, ...GUNS.map(g => g.id)])]; fpArms.prefit(ids.flatMap(id => { const q = fpGrips(id); return [{ S: 'R', grip: q.R }, q.L && { S: 'L', grip: q.L }]; }));
+  fpPrefit() { if (FP_OFF) return; const ids = [...new Set([this.my.gun, ...GUNS.map(g => g.id)])]; fpArms.prefit([{ S: 'L', grip: bombGrip() }, ...ids.flatMap(id => { const q = fpGrips(id); return [{ S: 'R', grip: q.R }, q.L && { S: 'L', grip: q.L }]; })]);
     // (and every gun's shaders through the arms' lens, the real guns' as well as the food ones: switching is never a stutter)
     for (const id of ids) fpArms.warmFor(newGun(id)); const bx = new THREE.BoxGeometry(0.01, 0.01, 0.01); bx.setAttribute('color', new THREE.Float32BufferAttribute(new Array(bx.attributes.position.count * 3).fill(1), 3)); fpArms.warmFor(new THREE.Mesh(bx, wpnMaterial()));
     if (this.vm) fpArms.warmFor(this.vm);
@@ -585,7 +590,12 @@ export const GUNSYS = {
       const tip = new THREE.Vector3(kA[0] + (kB[0] - kA[0]) * e, kA[1] + (kB[1] - kA[1]) * e, kA[2] + lift).applyMatrix4(bm), sR = fpArms.shoulder('R');
       const along = new THREE.Vector3(0, 0, -1).applyQuaternion(bq); if (sR) along.addScaledVector(_v.copy(tip).sub(sR).normalize(), FP_LEAN[0]).normalize();
       fpArms.hold('R', { pos: tip, tip: 'index', along, palm: new THREE.Vector3(-FP_LEAN[1], -1, 0).normalize(), shape: 'point', on: true });
-      fpArms.hold('L', { pos: b, along: new THREE.Vector3(0.2, 0, -1).applyQuaternion(aq).normalize(), palm: new THREE.Vector3(1, 0, 0).applyQuaternion(aq).normalize(), curl: 0.45, on: true });
+      // (the left hand on the bomb by its own hold once that's fitted (in the bomb's frame at its drawn size: actG's own scale left out); till then at its side)
+      const bg = bombGrip(), pf = fpArms.palmOn('L', bg);
+      if (pf) { const dp = new THREE.Vector3(), dq = new THREE.Quaternion(), ds = new THREE.Vector3(); bm.decompose(dp, dq, ds); const bm1 = new THREE.Matrix4().compose(dp, dq, new THREE.Vector3(1, 1, 1)), R = new THREE.Matrix4().makeRotationFromQuaternion(dq);
+        fpArms.hold('L', { pos: pf.pos.applyMatrix4(bm1), along: pf.along.applyMatrix4(R).normalize(), palm: pf.palm.applyMatrix4(R).normalize(), grip: bg, gw: 1 }); }
+      else { if (!fpArms.fitted('L', bg)) fpArms.prefit([{ S: 'L', grip: bg }], true);
+        fpArms.hold('L', { pos: b, along: new THREE.Vector3(0.2, 0, -1).applyQuaternion(aq).normalize(), palm: new THREE.Vector3(1, 0, 0).applyQuaternion(aq).normalize(), curl: 0.45, on: true }); }
       return;
     }
     if (!g.visible || !vm.visible || !this.fpReady()) return;
@@ -679,11 +689,12 @@ export const GUNSYS = {
       const rl = f.rlT != null && this.clock - f.rlT < G.reload ? { k: G.rtype === 'shell' ? 'mag' : G.rtype, t0: f.rlT, T: G.rtype === 'shell' ? 1.6 : G.reload } : null;
       const pp = this.poseParts(gm, G, { rl, cyc: null, lastShot: f.shotT, mag: 1, spinK: k > 0 ? dt * 30 : 0 }), M = gm.userData.model;
       // the hands: the right on the grip; the left on the front (or the magazine, the pump, the cylinder), none for the revolver
+      const carrying = this.bomb.st === 'carried' && this.bomb.id === id && f.team === this.att && !f.acting;      // (the bomb's in their left hand: snd.js bombTick)
       const fh = base === 'one' && !pp.hand ? null : (f.leftV || (f.leftV = new THREE.Vector3())).set(...(pp.hand || [M.fore.x, M.fore.y, M.fore.z]));
       // their body holds it (tphold.js): placed from the chest as it's posed, both arms on its grips, in the same go. It used
       // to be placed here from their head and look, the arms reaching for it from a body turning and bobbing after them: it
       // swung round ahead of the body, rose to the face at a sprint and was carried behind the hips (2.31.348)
-      setHold(av, { gm, kind: base, run: rk, kick: k, left: fh, leftFore: !pp.hand, sw: f.swT != null ? Math.max(0, 1 - (this.clock - f.swT) / 0.35) : 0 });
+      setHold(av, { gm, kind: base, run: rk, kick: k, left: carrying ? null : fh, leftFore: !pp.hand, sw: f.swT != null ? Math.max(0, 1 - (this.clock - f.swT) / 0.35) : 0 });
       // (a body that hasn't placed it itself this frame (its first with it, or one that can't): from their head and look)
       if (!heldPlaced(av)) place(rk, k);
       if (!gm.visible) av.gunHold = null; }

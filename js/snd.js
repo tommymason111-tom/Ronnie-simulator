@@ -37,6 +37,7 @@ import { FX } from './sndfx.js';
 import { WORLD } from './sndworld.js';
 import { BLASTS } from './sndblast.js';      // (what goes off: THE BOMB, rockets, grenades)
 import { fpArms } from './fparms.js';      // (your own arms holding your guns)
+import { holdItem, holdsPost, releaseItem } from './grips.js';      // (the carried bomb, in its carrier's hand)
 import { itemMesh } from './weapons/items.js';      // (THE BOMB and the laptop, made like the guns)
 
 export const SD = {
@@ -965,9 +966,15 @@ export class SearchDestroy {
     const car = B.id ? this.F.get(B.id) : null, planting = B.st === 'carried' && car && car.alive && (B.id === this.me ? !!(this.my.act && this.my.act.k === 'plant') : car.acting === 'plant');
     if (B.st === 'carried' && B.id && this.inRound()) { const h = this.headOf(B.id, new THREE.Vector3());
       if (h && car && car.alive && B.id !== this.me) { const av = this.avatar(B.id), yaw = av && av.yaw != null ? av.yaw : (this.botPose.get(B.id) || (this.bots && this.bots.get(B.id)) || {}).yaw || 0;
-        if (planting) { const k = clamp((t - (car.actT || t)) / SD.PLANT_T, 0, 1); m.position.set(h.x - Math.sin(yaw) * 0.55, this.floor(h.x, h.z) + 0.25 * (1 - k) + 0.02, h.z - Math.cos(yaw) * 0.55); m.rotation.set(0, yaw + Math.PI, 0); m.scale.setScalar(1); }
-        else { m.position.set(h.x + Math.sin(yaw) * 0.32, h.y - 0.75, h.z + Math.cos(yaw) * 0.32); m.rotation.set(0, yaw, 0); m.scale.setScalar(0.7); } show = true; } }
+        // (in the carrier's own left hand, their body's fingers round it (grips.js 'bomb'): the arm carries it at their side, the
+        // gun in the right. Till 2.31.407 it floated at their hip with nobody holding it)
+        const rag = av && av.c && av.c.rag, now = performance.now(); m.scale.setScalar(planting ? 0.85 : 0.7);
+        if (this.bombRag && this.bombRag !== rag) { releaseItem(this.bombRag, 'lArmL'); this.bombRag = null; }
+        if (rag && rag.mode === 'anim' && holdItem(rag, 'lArmL', m, 'bomb')) { holdsPost(rag); av.carry = now; this.bombRag = rag; }
+        else if (planting) { const k = clamp((t - (car.actT || t)) / SD.PLANT_T, 0, 1); m.position.set(h.x - Math.sin(yaw) * 0.55, this.floor(h.x, h.z) + 0.25 * (1 - k) + 0.02, h.z - Math.cos(yaw) * 0.55); m.rotation.set(0, yaw + Math.PI, 0); m.scale.setScalar(1); }
+        else { m.position.set(h.x + Math.sin(yaw) * 0.32, h.y - 0.75, h.z + Math.cos(yaw) * 0.32); m.rotation.set(0, yaw, 0); } show = true; } }
     else if ((B.st === 'dropped' || B.st === 'planted' || B.st === 'defused') && B.p) { m.position.set(B.p[0], this.floor(B.p[0], B.p[1]) + 0.02, B.p[1]); m.scale.setScalar(1); if (B.st === 'dropped') m.rotation.set(0.3, t * 0.8, 0.2); else m.rotation.set(0, 0, 0); show = true; }
+    if (this.bombRag && !(show && B.st === 'carried')) { releaseItem(this.bombRag, 'lArmL'); this.bombRag = null; }      // (let go of: dropped, planted or dead: the fingers open off it)
     m.visible = show && B.st !== 'boom';
     // (a beam of light up from it once it's down: dropped (orange) or planted (red, pulsing))
     this.bombBeam.visible = show && (B.st === 'dropped' || B.st === 'planted');      // (no ring on the floor round it: the owner's call)

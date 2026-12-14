@@ -99,6 +99,8 @@ export const GRIPS = {
   // ---- ROUND THINGS
   apple: H('sphere', { up: '+y', pt: [0.5, 0.5, 0.5], bite: [0.5, 0.6, 0] }),      // (power sphere: the palm on it, fingers spread round)
   cauliflower: H('sphere', { up: '+y', pt: [0.5, 0.45, 0.5], m1: ['+x', 'w'], m2: ['-y', '-n'], bite: [0.5, 1, 0.5], spread: [-14, -4, 8, 18] }),      // (on the upturned palm, fingers up round it)
+  // (S&D's bomb, a cast-iron ball with a fuse and a timer box: on the upturned palm, the fingers up round its side, kept upright)
+  bomb: H('sphere', { up: '+y', abs: [0, 0.06, 0], m1: ['+x', 'w'], m2: ['-y', '-n'], spread: [-14, -4, 8, 18] }),
   orange: H('sphere', { up: '+y', pt: [0.5, 0.5, 0.5], bite: [0.5, 0.6, 0], off: 0.012, slide: 0.2, spread: [-10, -2, 8, 16] }),      // (precision sphere: the fingertips round it, the palm off it)
   tomato: H('sphere', { up: '+y', pt: [0.5, 0.45, 0.5], bite: [0.5, 0.6, 0], off: 0.014, slide: 0.28, dig: ['oppose', 'close', 'close', 'loose', 'loose'], spread: [-6, 0, 6, 12] }),      // (tripod: thumb, first and middle fingertips; the others curled by)
   pear: H('pinch', { pf: P3, pre: [28, 32, 14], face: '-z', into: '-y', depth: 0, pt: [0.5, 0.74, 0.5], up: '+y', bite: [0.5, 0.5, 0], spread: [-6, 0, 6, 12] }),      // (from above, round its narrow top)

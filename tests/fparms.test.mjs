@@ -185,6 +185,13 @@ export default async function () {
       C.ok(r.fpOn && r.bodyCh === 'chloe' && r.R && r.R.miss < 0.002 && r.L.miss < 0.002, `as Chloe on a phone, the ${gun}'s not in her own hands: ${JSON.stringify(r.R)}`);
       C.ok(r.R && r.R.wrist <= 1.2 && Math.abs(r.R.roll) <= 1.45, `as Chloe on a phone, her right wrist's bent ${r.R && (r.R.wrist * 57.3).toFixed(0)} degrees on the ${gun}, her forearm rolled ${r.R && (r.R.roll * 57.3).toFixed(0)} (fparms.js shrugOf)`);
     }
+    // ---- and planting: her left hand on the bomb's side by its own hold (sndguns.js bombGrip), not 33mm short of a spot beside it
+    { const r = await m.evaluate(async () => { const s = RS.director.snd, P = RS.player; s.giveGun('ketchup', undefined, undefined, true); s.endAct = () => {}; s.actWhat = () => ({ k: 'plant', s: 0 }); s.actHeld = true;
+        s.my.act = { k: 'plant', s: 0, t0: s.clock, T: 1000, x: P.head.x, z: P.head.z };
+        for (let i = 0; i < 60; i++) { if (s.my.act) s.my.act.t0 = s.clock - 0.5; RS.sim(1 / 30); }
+        const B = RS.fpArms.body; return { put: s.vmPut || 0, missL: B.arm.L.miss, missR: B.arm.R.miss, ch: B.ch }; });
+      console.log(`  chloe, phone, planting: misses R ${(r.missR * 1000).toFixed(0)} L ${(r.missL * 1000).toFixed(0)}mm`);
+      C.ok(r.put > 0.9 && r.ch === 'chloe' && r.missL < 0.002 && r.missR < 0.002, `as Chloe planting, a hand's off the bomb (R ${(r.missR * 1000).toFixed(0)}mm, L ${(r.missL * 1000).toFixed(0)}mm: sndguns.js fpHands, bombGrip)`); }
     C.ok(!m.errors.length, 'page errors (Chloe, phone): ' + [...new Set(m.errors)].slice(0, 3).join(' | '));
     await m.close();
   } catch (e) { C.ok(false, e.message.slice(0, 400)); }
