@@ -23,6 +23,7 @@
 import * as THREE from 'three';
 
 const DEG = Math.PI / 180;
+const PGAP = 0.0028;      // (a palm that bears a hold left further off it than this (metres) is a fault: rather a fit with it on)
 // ======================================================================= THE HOLDS
 // The hand's axes: a (wrist to fingertips), w (across the hand towards the thumb), n (out of the palm: '-n' is the side
 // of the thing that faces the palm). The thing's: x, y, z (its own).
@@ -366,12 +367,15 @@ function fitHand(D) {
   // (the palm (what bears a palm hold): the hand's own points on the palm side that move with the hand alone. Skin by
   // the wrist goes partly with the forearm (rig.js: model.fa, how much), so it moves against the hand as the wrist
   // bends: a palm fitted against that came off a kebab once it was lifted to the mouth)
+  // (nor the ball of the thumb: skin that goes partly with the thumb is carried off it as the thumb's put on (Noah's palm
+  // left 7mm off a cone, Dylan's and Ethan's off a rod's cork, once their thumbs were round it))
+  const thumbSkin = new Set(); for (let q = 0; q < n; q++) { let w = 0; for (let c = 0; c < 4; c++) if (M.pi[q * 4 + c] >= 1 && M.pi[q * 4 + c] <= 3) w += M.pw[q * 4 + c]; if (w > 0.12) thumbSkin.add(q); }
   const frame = (w, nn, along = D.along) => {
     const C = W0.clone().addScaledVector(D.along, 0.36 * F.HL); C.addScaledVector(w, kc.clone().sub(C).dot(w));
     const palm = [];
     for (let q = 0; q < n; q++) { if (main[q] !== 0) continue; const x = M.P[q * 3] - C.x, y = M.P[q * 3 + 1] - C.y, z = M.P[q * 3 + 2] - C.z;
       const al = (M.P[q * 3] - W0.x) * D.along.x + (M.P[q * 3 + 1] - W0.y) * D.along.y + (M.P[q * 3 + 2] - W0.z) * D.along.z;
-      if (x * nn.x + y * nn.y + z * nn.z > -0.005 && (FA ? FA[q] < 0.02 : al > 0.18 * F.HL)) palm.push(q); }
+      if (x * nn.x + y * nn.y + z * nn.z > -0.005 && (FA ? FA[q] < 0.02 : al > 0.18 * F.HL) && !thumbSkin.has(q)) palm.push(q); }
     return { along, across: w, palm: nn, C, sup: palm };
   };
   const frames = [frame(D.across, D.palm)]; if (gw.dot(D.across) < Math.cos(10 * DEG)) frames.push(frame(gw, gn));
@@ -440,24 +444,36 @@ function sdT(S, T, s, p) {      // T: { R (rows), t }: bind = R (s x) + t
   const R = T.R, dx = p[0] - T.t[0], dy = p[1] - T.t[1], dz = p[2] - T.t[2];
   return s * sd(S, (R[0] * dx + R[3] * dy + R[6] * dz) / s, (R[1] * dx + R[4] * dy + R[7] * dz) / s, (R[2] * dx + R[5] * dy + R[8] * dz) / s);
 }
-function minSD(D, S, T, s, Ms, list) { const Mod = D.h.model; let m = Infinity; for (const q of list) { const d = sdT(S, T, s, skinAt(Mod, Ms, q, _p3)); if (d < m) m = d; } return m; }
+// (how far a point is inside it, 0 if it isn't: a point outside its box can't be in it, so not measured (most of a hand
+// round something is nowhere near the inside of it: a fit measured each of them, every try))
+function penT(S, T, s, p) {
+  const R = T.R, dx = p[0] - T.t[0], dy = p[1] - T.t[1], dz = p[2] - T.t[2], b = S.box;
+  const x = (R[0] * dx + R[3] * dy + R[6] * dz) / s, y = (R[1] * dx + R[4] * dy + R[7] * dz) / s, z = (R[2] * dx + R[5] * dy + R[8] * dz) / s;
+  if (x < b.min.x || x > b.max.x || y < b.min.y || y > b.max.y || z < b.min.z || z > b.max.z) return 0;
+  return Math.min(0, s * sd(S, x, y, z));
+}
+function minSD(D, S, T, s, Ms, list, stop = -Infinity) { const Mod = D.h.model; let m = Infinity; for (const q of list) { const d = sdT(S, T, s, skinAt(Mod, Ms, q, _p3)); if (d < m) { m = d; if (m <= stop) break; } } return m; }
 // (the same, kept cheaply over many small moves: each point's last distance, less the most anything could have moved
 // since (moved()), is a floor under its distance now, and only the points whose floor is under the nearest so far are
 // measured again. Exact, at a fraction of the cost: most of a hand is well clear of what it holds)
 function tracker(D, S, T, s, list, R) {
-  const n = list.length, lb = new Float64Array(n).fill(-Infinity), seen = new Uint32Array(n), Mod = D.h.model; let drift = 0, stamp = 0;
+  const n = list.length, lb = new Float64Array(n).fill(-Infinity), fl = new Float64Array(n), ord = new Array(n), Mod = D.h.model; let drift = 0;
   // (R: each point's distance from each of three joints, and moved() given each joint's turn: a floor per point, the
   // distance at its last measure less its own most possible move since)
   const dj = [0, 0, 0], lo = (i) => (R ? lb[i] - (R[i * 3] * dj[0] + R[i * 3 + 1] * dj[1] + R[i * 3 + 2] * dj[2]) : lb[i] - drift);
   return {
     moved(d) { if (R) { dj[0] += d[0]; dj[1] += d[1]; dj[2] += d[2]; } else drift += d; },
+    // (nearest first by floor, and done once the next floor is past the nearest measured: the fewest measured for the exact least)
     min(Ms) {
-      let floor = Infinity; for (let i = 0; i < n; i++) { const f = lo(i); if (f < floor) floor = f; }
-      let best = Infinity, thr = floor + 0.001; stamp++;
-      for (let pass = 0; pass < 2; pass++) {
-        for (let i = 0; i < n; i++) { if (seen[i] === stamp || lo(i) >= thr) continue; seen[i] = stamp; const d = sdT(S, T, s, skinAt(Mod, Ms, list[i], _p3)); if (R) lb[i] = d + R[i * 3] * dj[0] + R[i * 3 + 1] * dj[1] + R[i * 3 + 2] * dj[2]; else lb[i] = d + drift; if (d < best) best = d; }
-        if (best <= thr) break; thr = best; }
-      return best; } };
+      for (let i = 0; i < n; i++) { fl[i] = lo(i); ord[i] = i; }
+      ord.sort((a, b) => fl[a] - fl[b]);
+      let best = Infinity;
+      for (let j = 0; j < n; j++) { const i = ord[j]; if (fl[i] >= best) break; const d = sdT(S, T, s, skinAt(Mod, Ms, list[i], _p3)); if (R) lb[i] = d + R[i * 3] * dj[0] + R[i * 3 + 1] * dj[1] + R[i * 3 + 2] * dj[2]; else lb[i] = d + drift; if (d < best) best = d; }
+      return best; },
+    // (only whether any of it is nearer than g: points whose floor is past g not measured, and done at the first that is)
+    below(Ms, g) {
+      for (let i = 0; i < n; i++) { if (lo(i) >= g) continue; const d = sdT(S, T, s, skinAt(Mod, Ms, list[i], _p3)); if (R) lb[i] = d + R[i * 3] * dj[0] + R[i * 3 + 1] * dj[1] + R[i * 3 + 2] * dj[2]; else lb[i] = d + drift; if (d < g) return true; }
+      return false; } };
 }
 // (each point of a finger's bone k: how far it is from each of the finger's three joints (bind space, a tenth over and
 // two millimetres more, for the bend changing it), nought for a joint past the one after its own bone, which can't move it)
@@ -561,12 +577,16 @@ export function fitGrip(D, S, spec, s = 1) {
       if (!moved) break; settle(D, fit, S, T, s, st, spec, res); }
     // (and how deep any of the hand bar the thumb (not on it yet) is inside it: where it's set, the root of a finger can
     // be (Connor's little finger in a hot dog's bun) where no bending gets it out)
-    const Ms3 = partMaps(D, jointQs(D, st, [])); let pen = 0; for (let p = 0; p < 16; p++) if (p < 1 || p > 3) for (const q of fit.byPart[p]) pen = Math.min(pen, sdT(S, T, s, skinAt(Mod, Ms3, q, _p3)));
-    return { T, st, res, Fr, shift, side, pen: -pen, missed: need.filter(d => (res.tuck || []).includes(d)).length, gapC: sdT(S, T, s, Fr.C.toArray()) };
+    const Ms3 = partMaps(D, jointQs(D, st, [])); let pen = 0; for (let p = 0; p < 16; p++) if (p < 1 || p > 3) for (const q of fit.byPart[p]) pen = Math.min(pen, penT(S, T, s, skinAt(Mod, Ms3, q, _p3)));
+    // (and whether the palm's own skin was left off it, when the palm bears it: only whether, so it stops at the first point on it)
+    const pgap = spec.site === 'palm' && !spec.off ? minSD(D, S, T, s, Ms3, Fr.sup, PGAP) : 0;
+    return { T, st, res, Fr, shift, side, pen: -pen, pgap, missed: need.filter(d => (res.tuck || []).includes(d)).length, gapC: sdT(S, T, s, Fr.C.toArray()) };
   };
   // (an attempt's faults: each finger left off it (shut beside it), and worse than two of those, skin more than 2mm
   // inside it (Oliver's beer was taken by three fingers with the root of the little one inside it, over two))
-  const bad = (X) => X.missed + (X.pen > 0.002 ? 2.5 : 0);
+  // (and a palm that bears it left off it by more than a touch (Noah's round a cone, Dylan's and Ethan's on a rod's cork,
+  // their fingers shut on it and the palm a few millimetres off): worse than a fit with the palm on it, better than a finger off)
+  const bad0 = (X) => X.missed + (X.pen > 0.002 ? 2.5 : 0), bad = (X) => bad0(X) + (X.pgap > PGAP ? 0.6 : 0);
   // ---- A PRECISION GRASP: the fingers shaped first (as a hand is on its way to something small), then the thing
   // brought onto their pads (or the side of the first finger, a key pinch): its face to them, its body out past the
   // fingertips, its edge (the hold point) a little short of them; the thumb onto the far face, where a line from the pads
@@ -628,17 +648,20 @@ export function fitGrip(D, S, spec, s = 1) {
     A = attempt(0, fit.frames[0]);
     const shifts = spec.site === 'palm' ? [0, 0.05, 0.1, 0.15] : [0];
     for (const sh of shifts) for (const Fr of fit.frames) {
-      if (!bad(A) || Fr.rest) break; if (!sh && Fr === fit.frames[0]) continue;
+      if (!bad0(A) || Fr.rest) break; if (!sh && Fr === fit.frames[0]) continue;
       const B = attempt(sh * HL, Fr, Math.ceil(bad(A)) + (sh ? 0 : 1)); if (bad(B) < bad(A) || (!sh && bad(B) === bad(A) && B.gapC < A.gapC - 0.002)) A = B; }
     // (still a finger off it: off its end (a big hand low on a soft drink's cup, the little finger under its bottom), or
     // the stalk held off the palm by what's beyond it (a broccoli's head against the first finger in Lewis's): slid
     // along its length across the hand, towards the fingers left off it first, then the other way)
     // (skin still inside it: tried once more with the hand opened flat first)
     if (A.pen > 0.002) { const B = attempt(A.shift, A.Fr, Math.ceil(bad(A)), A.side, true); if (bad(B) < bad(A)) A = B; }
+    // (all on it but the palm a few millimetres off (Noah's round a cone, Ethan's on a rod's cork): slid the way that most
+    // often put it on, then a little the other (Chloe's banana), no further once it's slid off its end (all six both ways
+    // made one fit in twenty a slow one, for a few more on))
     if (bad(A) && spec.m1[1] === 'w') {
-      const tk = A.res.tuck || [], lo = tk.some(d => d >= 3), hi = tk.some(d => d <= 2);
-      for (const sg of lo && !hi ? [-1, 1] : [1, -1]) for (const f of [0.07, 0.14, 0.21]) {
-        if (!bad(A)) break; const B = attempt(A.shift, A.Fr, Math.ceil(bad(A)), sg * f * HL); if (bad(B) < bad(A)) A = B; }
+      const tk = A.res.tuck || [], lo = tk.some(d => d >= 3), hi = tk.some(d => d <= 2), pal = !A.missed && A.pen <= 0.002;
+      for (const sg of pal ? [-1, 1] : lo && !hi ? [-1, 1] : [1, -1]) for (const f of (pal && sg > 0 ? [0.07] : [0.07, 0.14, 0.21])) {
+        if (!bad(A)) break; const B = attempt(A.shift, A.Fr, Math.ceil(bad(A)), sg * f * HL); if (pal && !B.T) break; if (bad(B) < bad(A)) A = B; }
     }
     // (last, with fewer than two fingers on it or two or more off it: the palm laid on it as the palm is, or the thing
     // tipped up off the wrist (fitHand: rest), kept for two more fingers on it (one more can cost the palm's touch).
@@ -650,7 +673,7 @@ export function fitGrip(D, S, spec, s = 1) {
   const { T, st, res } = A, job = spec.dig[0];
   const thumbAt = () => { const Ms2 = partMaps(D, jointQs(D, st, [])); return [minSD(D, S, T, s, Ms2, fit.byPart[1]), minSD(D, S, T, s, Ms2, fit.byPart[2]), minSD(D, S, T, s, Ms2, fit.byPart[3])]; };
   const thumbIn = () => Math.min(...thumbAt()) < -0.0005 || webGap(D, fit, S, T, s, st) < GAP;
-  const deepest = () => { const Ms2 = partMaps(D, jointQs(D, st, [])); let m = 0; for (let k = 0; k < fit.n; k++) m = Math.min(m, sdT(S, T, s, skinAt(Mod, Ms2, k, _p3))); return -m; };
+  const deepest = () => { const Ms2 = partMaps(D, jointQs(D, st, [])); let m = 0; for (let k = 0; k < fit.n; k++) m = Math.min(m, penT(S, T, s, skinAt(Mod, Ms2, k, _p3))); return -m; };
   // ---- the thumb: put where its job says, then bent onto it
   const thumbOn = () => {
     const aim = st.th.A;
@@ -705,7 +728,7 @@ export function fitGrip(D, S, spec, s = 1) {
   settle(D, fit, S, T, s, st, spec, res);
   const qs = jointQs(D, st, []), q = new Float32Array(60); qs.forEach((x, i) => { q[i * 4] = x.x; q[i * 4 + 1] = x.y; q[i * 4 + 2] = x.z; q[i * 4 + 3] = x.w; });
   // (how it came out: the deepest any skin is inside, over the whole hand)
-  const Ms = partMaps(D, qs); let pen = 0; for (let k = 0; k < fit.n; k++) pen = Math.min(pen, sdT(S, T, s, skinAt(Mod, Ms, k, _p3)));
+  const Ms = partMaps(D, qs); let pen = 0; for (let k = 0; k < fit.n; k++) pen = Math.min(pen, penT(S, T, s, skinAt(Mod, Ms, k, _p3)));
   const Rr = T.R, Tm = new THREE.Matrix4().set(Rr[0], Rr[1], Rr[2], T.t[0], Rr[3], Rr[4], Rr[5], T.t[1], Rr[6], Rr[7], Rr[8], T.t[2], 0, 0, 0, 1);
   return { q, T: Tm, pen: -pen, contact: res.contact, tuck: res.tuck || [], ms: performance.now() - t0, sds: SDN - n0, st, frame: fit.frames.indexOf(A.Fr) };
 }
@@ -828,21 +851,26 @@ function closeFinger(D, fit, S, T, s, st, d, mode, res) {
   // (each point's floor lowered by each joint's turn times its own distance from that joint: the skin by the knuckle
   // hardly moves as the finger bends, so it's measured again far less often)
   const trk = segs.map((L, k) => tracker(D, S, T, s, L, jointRad(D, fit, d, k, L))); let lastB = f.b.slice();
-  const qs = [], dj = [0, 0, 0], eval_ = () => { for (let k = 0; k < 3; k++) dj[k] = Math.abs(f.b[k] - lastB[k]); lastB = f.b.slice(); for (const t of trk) t.moved(dj);
-    qs.length = 0; const Ms = partMaps(D, jointQs(D, st, qs)); return trk.map(t => t.min(Ms)); };
+  // (a bone whose joint and those behind it have stopped doesn't move: its last measure kept, not measured again)
+  const locked = [false, false, false], free = () => { let k = 0; while (k < 3 && locked[k]) k++; return k; };
+  let m = null; const qs = [], dj = [0, 0, 0], pose = () => { for (let k = 0; k < 3; k++) dj[k] = Math.abs(f.b[k] - lastB[k]); lastB = f.b.slice(); for (const t of trk) t.moved(dj);
+    qs.length = 0; return partMaps(D, jointQs(D, st, qs)); };
+  const eval_ = () => { const Ms = pose(), k0 = free(); return trk.map((t, k) => (k < k0 && m ? m[k] : t.min(Ms))); };
+  // (whether any bone still moving is within GAP of it: the halving below asks only that)
+  const hits = () => { const Ms = pose(); for (let k = free(); k < 3; k++) if (trk[k].below(Ms, GAP)) return true; return false; };
   // (inside to begin with: straightened, back a little past straight if need be (a finger curled in the scan, as far
   // back as straight and a little past it: Aidan's first finger was left in a banana); still inside (a bag's body past
   // the fingers' ends): curled the other way until it's out of it)
-  const b0 = f.b.slice(); let m = eval_();
+  const b0 = f.b.slice(); m = eval_();
   if (mode.keep) { const k = m.indexOf(Math.min(...m)); if (m[k] > -0.0005 && m[k] < GAP + 0.0015) { res.contact.push({ d, seg: k }); return; } }
   // (a knuckle bent back in the scan bends that much further: its limits are from in line with the palm)
   const ln = Math.max(0, -fit.rc[d]) * DEG, full = [FULL[0] + ln, FULL[1], FULL[2]];
   const back = ln - Math.max(25, Math.min(50, fit.rc[d] + 12)) * DEG;
   for (let it = 0; it < 20 && Math.min(...m) < GAP; it++) { for (let k = 0; k < 3; k++) f.b[k] = Math.max(back, f.b[k] - 3 * DEG * mode.r[k]); m = eval_(); }
   if (Math.min(...m) < 0) { f.b = b0.slice(); m = eval_(); for (let it = 0; it < 40 && Math.min(...m) < GAP; it++) { for (let k = 0; k < 3; k++) f.b[k] = Math.min(full[k], f.b[k] + 3 * DEG * mode.r[k]); m = eval_(); } }
-  let lim = mode.lim.map(x => x * DEG), touched = false; lim[0] += ln; const locked = [false, false, false];
+  let lim = mode.lim.map(x => x * DEG), touched = false; lim[0] += ln;
   // (only the bones that move are tested: a bone stops moving once its joint and those behind it have stopped)
-  const free = () => { let k = 0; while (k < 3 && locked[k]) k++; return k; }, hitOf = (m) => { for (let k = free(); k < 3; k++) if (m[k] < GAP) return k; return -1; };
+  const hitOf = (m) => { for (let k = free(); k < 3; k++) if (m[k] < GAP) return k; return -1; };
   // (a finger that should end up on it and hasn't by the hold's own limits curls on as far as a finger goes: round a
   // thin thing, or shut into the palm beside it (tucked: never left out straight in the air))
   for (let it = 0; it < 200; it++) {
@@ -857,7 +885,7 @@ function closeFinger(D, fit, S, T, s, st, d, mode, res) {
     if (hit >= 0) {
       // (back to where it just touches: halving the step), then that bone and the joints behind it stop
       const now = f.b.slice(); let a = 0, b = 1;
-      for (let h = 0; h < 7; h++) { const t = (a + b) / 2; for (let k = 0; k < 3; k++) f.b[k] = prev[k] + (now[k] - prev[k]) * t; if (hitOf(eval_()) >= 0) b = t; else a = t; }
+      for (let h = 0; h < 7; h++) { const t = (a + b) / 2; for (let k = 0; k < 3; k++) f.b[k] = prev[k] + (now[k] - prev[k]) * t; if (hits()) b = t; else a = t; }
       for (let k = 0; k < 3; k++) f.b[k] = prev[k] + (now[k] - prev[k]) * a;
       m = eval_(); let deepest = hit; for (let k = free(); k < 3; k++) if (m[k] < GAP + 0.0005) deepest = Math.max(deepest, k);
       for (let k = 0; k <= deepest; k++) locked[k] = true;
