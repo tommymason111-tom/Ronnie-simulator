@@ -23,7 +23,14 @@ const KEEP = new WeakSet();
       if (v && this.__onRedraw) { const f = this.__onRedraw; this.__onRedraw = null; try { f(); } catch (e) {} }      // (a sign packed onto a shared sheet (perf.js) being drawn on: it comes back out as its own sign)
       d.set.call(this, v); if (v) SEEN.tex.add(this); } }); } }           // let go of the spare copy: never dispose these (they couldn't be sent again)
 // a level shape whose spare copy is gone can't be sent to the chip again, so it must never be let go of (by anything)
-{ const d = THREE.BufferGeometry.prototype.dispose; if (!d.__memSafe) { const f = function () { if (this.__cpuFreed) return; return d.call(this); }; f.__memSafe = true; f.__orig = d; THREE.BufferGeometry.prototype.dispose = f; } }
+// (and nothing at all is let go of while the 3D context is lost, or back but the page not started again yet (main.js
+// __glLost): what three.js would free there belongs to the old context, and freeing it on the new one is an error
+// (WebKit: "delete: object does not belong to this context", places.test's lost-context check, every WebKit run on GitHub
+// before 2.31.414; the shader warm-up's stand-ins and the food cuts). The page starts again anyway: textures and render
+// targets wait too)
+const glGone = () => globalThis.__glLost === true;
+for (const C of [THREE.Texture, THREE.RenderTarget]) { const d = C.prototype.dispose; if (d && !d.__glSafe) { const f = function () { if (glGone()) return; return d.call(this); }; f.__glSafe = true; C.prototype.dispose = f; } }
+{ const d = THREE.BufferGeometry.prototype.dispose; if (!d.__memSafe) { const f = function () { if (this.__cpuFreed || glGone()) return; return d.call(this); }; f.__memSafe = true; f.__orig = d; THREE.BufferGeometry.prototype.dispose = f; } }
 const texKeys = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'alphaMap', 'aoMap', 'bumpMap', 'lightMap', 'specularMap', 'displacementMap', 'envMap', 'gradientMap'];
 const each = (root, f) => root.traverse(o => { if (o.geometry) f('geo', o.geometry, o); const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
   for (const m of ms) { f('mat', m, o); for (const k of texKeys) if (m[k] && m[k].isTexture) f('tex', m[k], o); if (m.uniforms) for (const u of Object.values(m.uniforms)) if (u && u.value && u.value.isTexture) f('tex', u.value, o); } });

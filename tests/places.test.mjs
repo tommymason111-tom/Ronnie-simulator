@@ -49,11 +49,14 @@ export default async function () {
       // The reload is held back for 3s first (a 204 keeps the page where it is) so a slow test machine sees the frames a
       // fast phone would draw in that gap: this is what failed on GitHub's faster machines
       let held = 0, hold = true; await p.route('**/index.html*', r => { if (hold) { held++; return r.fulfill({ status: 204, body: '' }); } return r.fallback(); });
+      // (and nothing from the old context freed on the new one: an error to WebKit, a warning to Chromium (memory.js, __glLost))
+      const stale = [], onStale = (m) => { if (/does not belong to this context/.test(m.text())) stale.push(m.text().slice(0, 100)); }; p.on('console', onStale);
       const had = await p.evaluate(async () => { const gl = RS.renderer.getContext(), ext = gl.getExtension('WEBGL_lose_context'); if (!ext) return false;
         ext.loseContext(); await new Promise(r => setTimeout(r, 800)); ext.restoreContext(); await new Promise(r => setTimeout(r, 3000)); return true; });
       C.ok(had, 'no WEBGL_lose_context extension to test with');
       C.ok(held >= 1, 'the game did not ask to reload after the 3D context came back');
       C.ok(!p.errors.length, 'drawing errors after the 3D context came back (before the reload): ' + [...new Set(p.errors)].slice(0, 2).join(' | ').slice(0, 300));
+      p.off('console', onStale); C.ok(!stale.length, `after the 3D context came back, ${stale.length} things from the old one were freed on the new one: ${stale[0]}`);
       hold = false; p.errors.length = 0;
       const nav = p.waitForEvent('framenavigated', { timeout: 30000 }).catch(() => null);
       await p.evaluate(() => location.reload());
