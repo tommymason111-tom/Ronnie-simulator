@@ -1136,19 +1136,33 @@ export class Director {
     const net = this.mp && this.mp.net; if (!net || this.rkWired === net) return; this.rkWired = net;
     net.on.rkask = (m, p) => { if (p && p.host) net.send({ t: 'rk', to: p.id, s: Math.round(this.stats.bulk), pid: devicePid(), n: net.name || 'Ronnie', c: net.char || 'ronnie' }); };
     net.on.rkL = (m, p) => { if (p && Number.isFinite(+m.s)) (this.rkLive || (this.rkLive = new Map())).set(p.id, { n: String(p.name || 'Player').slice(0, 16), s: Math.max(0, Math.min(1e6, Math.round(+m.s))) }); };
-    net.on.rk = (m, p) => { if (this.rkRows && p && Number.isFinite(+m.s)) this.rkRows.set(p.id, { pid: String(m.pid || ''), n: String(m.n || 'Player').slice(0, 16), c: String(m.c || 'ronnie').slice(0, 12), s: Math.max(0, Math.round(+m.s)) }); };
-    net.on.rkres = (m, p) => { if (p && p.host && Array.isArray(m.rows)) this.showRanked(m.rows.slice(0, 20)); };
+    net.on.rk = (m, p) => { if (this.rkRows && p && Number.isFinite(+m.s)) { this.rkRows.set(p.id, { pid: String(m.pid || ''), n: String(m.n || 'Player').slice(0, 16), c: String(m.c || 'ronnie').slice(0, 12), s: Math.max(0, Math.round(+m.s)) }); this.rkCheck && this.rkCheck(); } };
+    net.on.rkres = (m, p) => { if (p && p.host && Array.isArray(m.rows)) { this.rkRows = null; this.showRanked(m.rows.slice(0, 20)); } };      // (the host's word: a guest's own wait ends)
   }
+  // The host's game waits for the answers themselves: from 3.5s on (the awards get their moment first, as before), it
+  // goes once everyone who was playing (they sent their score as it went, rkL: not fake players, or someone who came in
+  // after) and is still in the room has answered. It used to go at 3.5s whatever had come: a slow phone's answer can take
+  // seconds (4s seen), and the match went off with the host alone and no ratings. 10s at the most, for someone gone
+  // quiet. A guest's game waits for the host's placings (rkres); only if none come in 20s does it show its own idea of
+  // them (the scores as they went, no ratings). It used to show itself alone at 3.5s, first of one ("YOU WON THE RANKED
+  // EAT-OFF!"), until the host's word came
   rankedEnd(score) {
     const net = this.mp && this.mp.net; if (!net) return; this.rankedWire();
-    this.rkRows = new Map([[net.id, { pid: devicePid(), n: net.name || 'Ronnie', c: net.char || 'ronnie', s: score }]]); net.send({ t: 'rkask' });
-    setTimeout(async () => {
-      const rows = [...this.rkRows.values()]; this.rkRows = null;
-      const res = rows.length >= 2 ? await postRanked(rows, `${net.code}-${Math.round(performance.timeOrigin + performance.now())}`) : null;
+    const mine = new Map([[net.id, { pid: devicePid(), n: net.name || 'Ronnie', c: net.char || 'ronnie', s: score }]]); this.rkRows = mine; net.send({ t: 'rkask' });
+    const t0 = performance.now(), host = !!net.host, live = this.rkLive;
+    const waitFor = () => live ? [...live.keys()].filter(id => net.players.has(id)) : [];
+    const go = async () => {
+      if (this.rkRows !== mine) { clearInterval(iv); return; }      // (done already, the host's word came, or another game since)
+      const t = performance.now() - t0; if (host ? t < 3500 || (t < 10000 && !waitFor().every(id => mine.has(id))) : t < 20000) return;
+      clearInterval(iv); this.rkRows = null; this.rkCheck = null;
+      const rows = [...mine.values()];
+      if (!host && live) for (const [id, v] of live) if (id !== net.id && net.players.has(id)) rows.push({ pid: '', n: v.n, c: 'ronnie', s: v.s });
+      const res = host && rows.length >= 2 ? await postRanked(rows, `${net.code}-${Math.round(performance.timeOrigin + performance.now())}`) : null;
       const out = res && res.rows ? res.rows : rows.sort((a, b) => b.s - a.s).map((r, i) => ({ ...r, place: i + 1 }));
-      net.send({ t: 'rkres', rows: out }); this.showRanked(out);
-      reportGame(net, 'bulkoffr', out.map(r => ({ id: r.pid, w: r.place === 1 ? 1 : 0, e: r.s })));      // (PLAYER STATS: the host's game only, stats.js)
-    }, 3500);
+      if (host) net.send({ t: 'rkres', rows: out }); this.showRanked(out);
+      if (host) reportGame(net, 'bulkoffr', out.map(r => ({ id: r.pid, w: r.place === 1 ? 1 : 0, e: r.s })));      // (PLAYER STATS: the host's game only, stats.js)
+    };
+    const iv = setInterval(go, 250); this.rkCheck = host ? go : null;
   }
   // PLAYER STATS for a room's game that ends here (stats.js; S&D, Imposter, Prop Hunt and the ranked eat-off send their own,
   // with more in): the boss fight's damage and result, everything else a game played

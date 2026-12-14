@@ -50,6 +50,7 @@ export default async function () {
     await p.goto('http://game.local/index.html', { timeout: 120000, waitUntil: 'domcontentloaded' }); await p.waitForTimeout(2000);
     await p.evaluate(() => document.getElementById('lb-open').click()); await p.waitForFunction(() => { const l = document.querySelector('#lb-modal .list'); return l && !/Loading/.test(l.textContent); }, null, { timeout: 20000 });
     const off = await p.evaluate(() => document.querySelector('#lb-modal .list').textContent); C.ok(/switched on/.test(off), `with no server the boards should say so: ${off}`);
+    await p.context().close().catch(() => {});      // (done with: its title's 3D Ronnie would be drawn all through the two games below, on a busy machine the minutes they took to load. Its errors so far are kept)
     // ---- a ranked eat-off: two games
     const ev = (q, f, a) => q.evaluate(f, a), cl = (q, s) => ev(q, (s) => document.querySelector(s).click(), s);
     const H = await newPage(b, { width: 900, height: 600 }), G = await newPage(b, { width: 390, height: 844, mobile: true });
@@ -69,10 +70,15 @@ export default async function () {
     await sleep(2500);
     const modes = await Promise.all([H, G].map(q => ev(q, () => RS.director.mode)));
     await ev(G, () => { RS.director.stats.bulk = 180; }); await ev(H, () => { RS.director.stats.bulk = 140; RS.director.timeLeft = 0.1; });
-    let res = null; for (let i = 0; i < 40 && !res; i++) { await sleep(500); const r = await Promise.all([H, G].map(q => ev(q, () => (RS.director.lastLines || []).filter(l => l[2]).map(l => l[0] + ' ' + l[1])))); if (r.every(x => x.length >= 3)) res = r; }
+    // (the placings come once the host's game has the guest's answer and the server's ratings: waited for as they arrive,
+    // not for a fixed time (under load the guest's answer took 4s to get back, the old game went at 3.5s without it).
+    // Then read whatever's there, right or wrong: the check below fails on the wrong order, a missing player or no ratings)
+    const placings = async (q) => { await q.waitForFunction(() => (RS.director.lastLines || []).filter(l => l[2]).length >= 3, null, { timeout: 120000, polling: 250 }).catch(() => {});
+      return ev(q, () => (RS.director.lastLines || []).filter(l => l[2]).map(l => l[0] + ' ' + l[1])); };
+    const res = await Promise.all([H, G].map(placings));
     console.log(`  ranked game (${picked}, modes ${modes}): host ${JSON.stringify(res && res[0])} guest ${JSON.stringify(res && res[1])}`);
     C.ok(modes.every(m => m === 'bulkoffr'), `the ranked eat-off didn't start for both: ${modes}`);
-    C.ok(res && res.every(x => /1\. GUESTY/.test(x[1]) && /\(\+\d+\)/.test(x[1]) && /2\. HOSTY/.test(x[2]) && /\(-\d+\)/.test(x[2])), `both receipts should show GUESTY winning with ratings: ${JSON.stringify(res)}`);
+    C.ok(res.every(x => x.length === 3 && /1\. GUESTY/.test(x[1]) && /\(\+\d+\)/.test(x[1]) && /2\. HOSTY/.test(x[2]) && /\(-\d+\)/.test(x[2])), `both receipts should show GUESTY winning with ratings: ${JSON.stringify(res)}`);
     for (const [n, q] of [['solo', p], ['host', H], ['guest', G]]) C.ok(!q.errors.length, `${n} page errors: ` + [...new Set(q.errors)].slice(0, 3).join(' | '));
   } finally { await b.close(); await host.close(); }
   return C.fails;
