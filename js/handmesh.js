@@ -490,7 +490,7 @@ export function handMesh(rag, rig, geo, o = {}) {
   if (o.pre && !o.fresh && !B) { const g = unpackHands(THREE, geo, o.pre, print);
     if (g) { g.userData = { ...geo.userData, handN0: geo.attributes.position.count, handsPre: true }; const stats = { ...(o.pre.head.stats || {}), pre: true, ms: Math.round(performance.now() - t0) };
       handModels(rag.digits, g, geo.attributes.position.count); MADE.set(rig, { n: geo.attributes.position.count, geo: g, stats }); handMesh.last = stats; (handMesh.all || (handMesh.all = [])).push(stats);
-      return g; }
+      return g.clone(); }
     console.warn('handmesh: the hands file is not for this model (tools/hands/build.mjs); made here'); }
   for (const D of Object.values(rag.digits)) if (D.h.skin0) { D.h.skin = D.h.skin0; D.h.model = D.h.model0; D.h.modelMeshed = false; }      // (made again from the scan's)
   const iso = o.iso === false ? null : isoSplit(geo, rag.digits), g0 = iso ? iso.geo : geo;
@@ -508,7 +508,9 @@ export function handMesh(rag, rig, geo, o = {}) {
     let same = !!back && back.index.count === g.index.count; if (same) for (const k in g.attributes) { const a = g.attributes[k].array, b = back.attributes[k] && back.attributes[k].array; if (!b || a.length !== b.length || a.some((x, i) => x !== b[i])) { same = false; break; } }
     B.push({ url: o.url, print, stats, same, bytes }); }
   MADE.set(rig, { n: geo.attributes.position.count, geo: g, stats }); handMesh.last = stats; (handMesh.all || (handMesh.all = [])).push(stats);
-  return g;
+  // (every body a copy of the kept shape, the first too: a body's shape is emptied when it goes (squad.js dispose), and the
+  // kept one emptied made every later body of the model from nothing, 2.31.419)
+  return g.clone();
 }
 
 // (the new points that are one and the same point (every attribute equal: the remade fingers' tubes were built a corner

@@ -54,9 +54,21 @@ const TIP = { index: 0.935, middle: 1, ring: 0.955, little: 0.8 };
 // Returns { L: hand, R: hand } (null for a hand it couldn't make sense of: that hand keeps its old fingers).
 // (how many times the skin where the digits meet the palm and each other is evened out with its neighbours (below):
 // sessionStorage rs_handsmooth, 0 for none)
+const TB = (() => { try { const v = sessionStorage.getItem('rs_thumbband'); return v == null ? 0.16 : +v || 0.16; } catch (e) { return 0.16; } })();      // (the thumb's knuckle: its skin eased from the base bone onto the next over this share of the thumb's length)
+const THUMB_AX = (() => { try { const v = sessionStorage.getItem('rs_thax'); return v == null ? 0 : +v; } catch (e) { return 0; } })();
+// (the joints' half-turn bones (the head-swap session's, 2.31.378): off, js/rig.js doesn't drive them (driven, Alfie's palm
+// sat 5mm off what he held); sessionStorage rs_jointband=1.2 was theirs)
+const JOINT_BAND = (() => { try { const v = sessionStorage.getItem('rs_jointband'); return v == null ? 0 : +v; } catch (e) { return 0; } })();
+// (FAR_CUT and PALM_FACE: the head-swap session's (2.31.378) checks, made for its own hands; on the remade hands they
+// took two of Lewis's fingers for each other (his right hand's palm turned over, his left's fingers cut apart wrongly),
+// so off unless asked for: sessionStorage rs_farcut (0.14 was theirs), rs_palmface=1)
+const FAR_CUT = (() => { try { const v = sessionStorage.getItem('rs_farcut'); return v == null ? 9 : +v; } catch (e) { return 9; } })();
+const PALM_FACE = (() => { try { return sessionStorage.getItem('rs_palmface') === '1'; } catch (e) { return false; } })();
+const THENAR = (() => { try { const v = sessionStorage.getItem('rs_thenar'); return v == null ? 0.13 : +v || 0.13; } catch (e) { return 0.13; } })();
+const OWN_ON = (() => { try { return sessionStorage.getItem('rs_own') !== '0' && sessionStorage.getItem('rs_ownrig') !== '0'; } catch (e) { return true; } })();
 const SMOOTH = (() => { try { const v = sessionStorage.getItem('rs_handsmooth'); return v == null ? 6 : +v || 0; } catch (e) { return 6; } })();
 export function analyseHands(M, over = {}) {
-  const out = {}, one = (S, o) => { try { return analyseHand(M, S, o); } catch (e) { if (typeof console !== 'undefined') console.warn('handrig', S, e && e.message); return null; } };
+  const out = {}, one = (S, o) => { try { return analyseHand(M, S, o); } catch (e) { if (typeof console !== 'undefined') console.warn('handrig', M.who || '', S, e && e.message); try { (globalThis.RS_HANDERR = globalThis.RS_HANDERR || []).push((M.who || '') + ' ' + S + ': ' + (e && e.message) + (globalThis.HR_DBG2 ? ' ' + (e.stack || '').split('\n').slice(1, 3).join(' | ') : '')); } catch (e2) {} return null; } };
   for (const S of ['L', 'R']) out[S] = one(S, over[S] || {});
   // (both hands one person's: a finger laid out again (below) whose tip the scan has further along on one hand than the
   // other by more than a twentieth of the hand takes, on both, the one nearer a real hand's (Connor's right first finger
@@ -92,10 +104,13 @@ export function analyseHand(M, S, over = {}) {
   let w = nrm(cross(n, a)); if (thB.length && dot(sub(mean(thB), mean(wp)), w) < 0) w = mul(w, -1);
   if (over.flipW) w = mul(w, -1);
   const tuv = (p) => { const d = sub(p, Wr); return [dot(d, a) / HL, dot(d, w) / HL, dot(d, n) / HL]; };
-  const C = wp.map(tuv);
+  const C = wp.map((p) => tuv(p));
   // (only the piece that reaches out to the fingers: a cuff or a stray bit of the scan stays as it was)
   const comp = new Int32Array(NW).fill(-1); let nc = 0, best = -1, bestT = -Infinity;
-  for (let v = 0; v < NW; v++) { if (comp[v] >= 0) continue; const st = [v]; comp[v] = nc; let mt = -Infinity; while (st.length) { const x = st.pop(); mt = Math.max(mt, C[x][0]); for (const y of adj[x]) if (comp[y] < 0) { comp[y] = nc; st.push(y); } } if (mt > bestT) { bestT = mt; best = nc; } nc++; }
+  for (let v = 0; v < NW; v++) { if (comp[v] >= 0) continue; const st = [v]; comp[v] = nc; let mt = -Infinity; let sz = 0; while (st.length) { const x = st.pop(); sz++; mt = Math.max(mt, C[x][0]); for (const y of adj[x]) if (comp[y] < 0) { comp[y] = nc; st.push(y); } }
+    // (the biggest piece that reaches out past the palm: the new models (2.31.378) carry the odd loose crumb of skin, a nail's
+    // edge, further out than the hand itself (Aidan's right hand, Oliver's left: the hand taken for one point))
+    const sc = (mt > 0.6 ? 1e9 : 0) + (mt > 0.6 ? sz : mt); if (sc > bestT) { bestT = sc; best = nc; } nc++; }
   const live = (v) => comp[v] === best;
   // ---- how far along the skin each point is from the wrist
   const g = new Float64Array(NW).fill(Infinity), heap = [];
@@ -113,6 +128,20 @@ export function analyseHand(M, S, over = {}) {
   { const rs = new Set(order.map(find)); for (const r of rs) tips.push({ tip: r, pers: Infinity, sad: -1 }); }
   // (which branch each point came in on: its label is the tip of the branch it joined first)
   const branchOf = (v) => label[v];
+  // ---- the palm's facing checked against the hand's own shape (the owner, 2026-12-12: Lewis's hands "completely
+  // incorrect"): the palm and back-of-hand bones are laid on the scan as if its arms were out with the palms down, so a
+  // hand held otherwise (Lewis's reach forward, turned) had its palm taken for its back, and every finger bent the wrong
+  // way. A hand is a left hand (a right one here is mirrored into one): with its fingers along a and its thumb out to
+  // the side w, its palm faces a x w, whichever way it's held. The thumb: the branch that leaves the hand soonest and
+  // furthest out to the side (no facing needed to find it)
+  { let bt = -1, bs = -Infinity;
+    for (const T of tips) { if (!(T.pers >= 0.09) || !live(T.tip)) continue; const d = sub(wp[T.tip], Wr), t = dot(d, a) / HL, lat = len(sub(d, mul(a, dot(d, a)))) / HL;
+      if (t < 0.12 || t > 0.86) continue; const sc = lat - 0.6 * t; if (sc > bs) { bs = sc; bt = T.tip; } }
+    if (bt >= 0 && !over.flipW && PALM_FACE) { const d = sub(wp[bt], Wr), wt = nrm(sub(d, mul(a, dot(d, a)))), nc = mul(nrm(cross(a, wt)), S === 'R' ? -1 : 1);      /* (the points are where they are: a right hand is a left one mirrored) */
+      if (typeof globalThis !== 'undefined' && globalThis.HR_DBG) console.log('handrig', S, 'thumb tip', wp[bt].map(x => +x.toFixed(3)), 'palm bones say', n.map(x => +x.toFixed(2)), 'hand says', nc.map(x => +x.toFixed(2)));
+      // (and the thumb's side taken from the thumb itself, not the bones laid on it: Harry's right hand had its index
+      // finger's name on his little finger)
+      if (dot(nc, n) < 0 || dot(wt, w) < 0) { n = nc; w = nrm(cross(n, a)); if (dot(w, wt) < 0) w = mul(w, -1); for (let v = 0; v < NW; v++) C[v] = tuv(wp[v]); } } }
   // (the thumb's side checked on the skin itself: the thumb is the branch that leaves the hand nearest the wrist. A rig
   // whose thumb and palm bones sit the other way round from its skin (Harry's left hand: its thumb bones on the little
   // finger's side) gave a hand turned over, its fingers bent sideways and backwards; the frame is turned over to match)
@@ -187,6 +216,21 @@ export function analyseHand(M, S, over = {}) {
       const have = new Set(cand.map(lane));
       for (let k = 0; k < 4; k++) { if (have.has(k)) continue; let best = -1, bv = -Infinity; for (const v of D) { if (!live(v) || share(phi(C[v]))[k] < 0.99) continue; const c = C[v][0] - kline(C[v][1]); if (c > bv) { bv = c; best = v; } }
         if (best >= 0) { cand.push(best); have.add(k); } } }
+    // (the fingers as the scan has them apart: cut across the hand past the knuckles, each separate piece of skin out there
+    // is a finger, its tip its furthest point. Where the scan's four are apart, that's the four, whatever the merge tree
+    // made of nail edges and pads (Lewis's: two fingers taken for one and one for two))
+    { const far2 = new Uint8Array(NW); let nf = 0; for (const v of order) if (live(v) && !inThumb[v] && C[v][0] > tK + FAR_CUT) { far2[v] = 1; nf++; }
+      const lab2 = new Int32Array(NW).fill(-1), comps = []; for (let v = 0; v < NW; v++) { if (!far2[v] || lab2[v] >= 0) continue; const st = [v], mem2 = []; lab2[v] = comps.length;
+        while (st.length) { const x = st.pop(); mem2.push(x); for (const y of adj[x]) if (far2[y] && lab2[y] < 0) { lab2[y] = comps.length; st.push(y); } } comps.push(mem2); }
+      // (pieces a finger's width or less apart across the hand are one finger (a scan's finger split along its length))
+      const inf2 = comps.filter(c => c.length >= 5).map(c => { let mt = -9, su = 0; for (const v of c) { mt = Math.max(mt, C[v][0]); su += C[v][1]; } return { c, mt, u: su / c.length }; }).sort((x, y) => x.u - y.u);
+      const grp = []; for (const p2 of inf2) { const g2 = grp[grp.length - 1]; if (g2 && p2.u - g2.u1 < 0.07) { g2.c = g2.c.concat(p2.c); g2.u1 = p2.u; g2.mt = Math.max(g2.mt, p2.mt); } else grp.push({ c: p2.c.slice(), u1: p2.u, mt: p2.mt }); }
+      const big0 = grp.map(g2 => g2.c).filter(c => c.length >= Math.max(8, 0.04 * nf)).sort((x, y) => y.length - x.length);
+      const big = big0.length > 4 ? big0.slice(0, 4) : big0;
+      if (typeof globalThis !== 'undefined' && globalThis.HR_DBG) console.log('handrig', S, 'pieces past the knuckles:', comps.filter(c => c.length > 5).map(c => { let mt = -9, su = 0; for (const v of c) { mt = Math.max(mt, C[v][0]); su += C[v][1]; } return c.length + '@t' + mt.toFixed(2) + ',u' + (su / c.length).toFixed(2); }).join(' '), 'far points', nf);
+      if (big.length === 4) { const tipsC = big.map(c => { let bt2 = c[0]; for (const v of c) if (C[v][0] > C[bt2][0]) bt2 = v; return bt2; });
+        if (typeof globalThis !== 'undefined' && globalThis.HR_DBG) console.log('handrig', S, 'fingers apart in the scan: tips from its four pieces');
+        cand.length = 0; cand.push(...tipsC); } }
     cand.sort((x, y) => C[x][1] - C[y][1]);
     let ok = cand.length === 4 && C[cand[3]][1] - C[cand[0]][1] > 0.12;
     if (ok) {
@@ -251,6 +295,12 @@ export function analyseHand(M, S, over = {}) {
   // ---- the thumb's axes: CMC (out of the palm, across it, turning the pad to face the fingers), MCP and IP bend
   const thD = nrm(sub(tipP, thMCP));
   let thFx = nrm(cross(thD, n)); if (dot(cross(thFx, thD), n) < 0) thFx = mul(thFx, -1);
+  // (a thumb's nail faces out to the side, not up like a finger's: it bends across the palm towards the fingers as much as
+  // into it. Its joints' axis turned that way (THUMB_AX of the way from the palm's facing): bent straight into the palm, a
+  // thumb shut into a fist folded its own skin through the web beside it)
+  { const fc = mean(['index', 'middle', 'ring', 'little'].map(f => fingers[f].mcp)), to = nrm(sub(fc, thMCP)); let ax2 = nrm(cross(thD, to));
+    if (dot(cross(ax2, thD), to) < 0) ax2 = mul(ax2, -1);
+    const m = THUMB_AX; thFx = nrm(add(mul(thFx, 1 - m), mul(ax2, m))); }
   const thumb = { cmc: thCMC, mcp: thMCP, ip: thIP, tip: tipP, d: thD, fx: thFx, L: thLen + THUMB.meta * HL };
   // ---- which bone does each segment's job: a finger's own bones first, then any spare digit bone, then the back of the hand's
   const want = []; for (const dn of DIGITS) for (let sg = 0; sg < 3; sg++) want.push([dn, sg]);
@@ -259,7 +309,10 @@ export function analyseHand(M, S, over = {}) {
   const roles = {}, used = new Set();
   for (const [dn, sg] of want) { const i = byName.get(dn + sg); if (i != null) { roles[dn + sg] = i; used.add(i); } }
   for (const i of byName.values()) if (!used.has(i)) free.add(i);
-  const spare = [...free].filter(i => !used.has(i)).concat(names.map((nm, i) => (new RegExp(`^hand_02_\\d\\d_${s}$`).test(nm) ? i : -1)).filter(i => i >= 0), names.map((nm, i) => (new RegExp(`^hand_01_\\d\\d_${s}$`).test(nm) ? i : -1)).filter(i => i >= 0));
+  // (a hand the rig gave no finger bones (Ethan's right on the 2.31.378 model): a missing finger's three joints' half-turn
+  // bones do its segments' jobs, before the back of the hand's)
+  const jSpare = []; for (const dn of DIGITS) for (let sg = 0; sg < 3; sg++) if (!byName.has(dn + sg)) { const i = names.indexOf(`${dn}_j${sg + 1}_${s}`); if (i >= 0) jSpare.push(i); }
+  const spare = [...free].filter(i => !used.has(i)).concat(jSpare, names.map((nm, i) => (new RegExp(`^hand_02_\\d\\d_${s}$`).test(nm) ? i : -1)).filter(i => i >= 0), names.map((nm, i) => (new RegExp(`^hand_01_\\d\\d_${s}$`).test(nm) ? i : -1)).filter(i => i >= 0));
   for (const [dn, sg] of want) if (roles[dn + sg] == null) { const i = spare.shift(); if (i == null) throw new Error('not enough bones'); roles[dn + sg] = i; used.add(i); }
   const isRole = new Uint8Array(names.length); for (const k in roles) isRole[roles[k]] = 1;
   // every finger and thumb skin bone that isn't one of these now: a spare. Whatever pointed at one goes to the hand instead
@@ -276,12 +329,12 @@ export function analyseHand(M, S, over = {}) {
     const p = P(i), inf = new Map(), put = (b, ww) => { if (ww > 1e-4) inf.set(b, (inf.get(b) || 0) + ww); };
     let digit = 0;
     if (live(v) && inThumb[v]) {      // the free thumb: P1 and P2, into the metacarpal at its web
-      const sv = dot(sub(p, thMCP), thD) / Math.max(1e-4, thLen), w3 = segW(sv, 0.53, 9, 0.06), base = smooth((sv + 0.08) / 0.16);
+      const sv = dot(sub(p, thMCP), thD) / Math.max(1e-4, thLen), w3 = segW(sv, 0.53, 9, 0.06), base = smooth((sv + TB / 2) / TB);
       put(roles.thumb1, w3[0] * base); put(roles.thumb2, w3[1] * base + w3[2] * base); put(roles.thumb0, 1 - base); digit = 1;
     } else if (live(v)) {
       // the thenar: the fleshy base of the thumb goes partly with its metacarpal
       const seg = sub(thMCP, thCMC), tt = clamp(dot(sub(p, thCMC), seg) / (thMetaLen * thMetaLen), 0, 1), cl = add(thCMC, mul(seg, tt)), dd = len(sub(p, cl));
-      const rad = 0.13 * HL, th = dot(sub(p, cl), n) > -0.04 * HL ? smooth(1 - dd / rad) * smooth(tt * 1.6) * 0.85 : 0;
+      const rad = THENAR * HL, th = dot(sub(p, cl), n) > -0.04 * HL ? smooth(1 - dd / rad) * smooth(tt * 1.6) * 0.85 : 0;
       const c = C[v];
       if (!inThumb[v] && c[0] >= kline(c[1]) - 0.1) {      // a finger
         const m = shareV(v);
@@ -337,16 +390,52 @@ export function analyseHand(M, S, over = {}) {
     // both. The palm's own skin keeps its digits' shares on their base bones (but a fingertip the scan has curled in over
     // the palm, taken for palm, goes with its finger))
     const rep = new Map(); fixV.forEach((v, j) => { const id = wid[v]; if (id >= 0 && !rep.has(id)) rep.set(id, v); });
-    for (const id of zone) { const m = W.get(id), p = P(rep.get(id)), out = new Map();
-      for (const [b, w] of m) if (!TH.has(b)) out.set(b, w);
-      for (const dn of DIGITS) { let tot = 0; for (let sg = 0; sg < 3; sg++) tot += m.get(roles[dn + sg]) || 0; if (!(tot > 0)) continue;
+    // (and past a digit's base joint its skin is the digit's alone: the hand's share the evening-out carried up it handed
+    // to the digit's own bones, eased in over a short band past the joint. Left on the hand, a third of the thumb's end
+    // stayed with the palm as the thumb shut, and its tip pulled out to eight times its size (Tommy, Connor, 2026-12-13))
+    const along = (dn, p) => dn === 'thumb' ? dot(sub(p, thMCP), thD) / Math.max(1e-4, thLen) : dot(sub(p, fingers[dn].mcp), fingers[dn].d) / fingers[dn].L;
+    const OWN0 = { thumb: 0.05, finger: 0.06 }, OWNB = { thumb: 0.3, finger: 0.16 };
+    for (const id of zone) { const m = W.get(id), p = P(rep.get(id)), out = new Map(), add2 = new Map();
+      let dd = null, dt = 0; if (!palmy.has(id)) for (const dn of DIGITS) { let t = 0; for (let sg = 0; sg < 3; sg++) t += m.get(roles[dn + sg]) || 0; if (t > dt) { dt = t; dd = dn; } }
+      const kOwn = OWN_ON && dd && dt >= 0.3 ? smooth((along(dd, p) - OWN0[dd === 'thumb' ? 'thumb' : 'finger']) / OWNB[dd === 'thumb' ? 'thumb' : 'finger']) : 0;
+      for (const [b, w] of m) if (!TH.has(b)) { if (kOwn > 0 && inG[b]) { out.set(b, w * (1 - kOwn)); add2.set(dd, (add2.get(dd) || 0) + w * kOwn); } else out.set(b, w); }
+      for (const dn of DIGITS) { let tot = add2.get(dn) || 0; for (let sg = 0; sg < 3; sg++) tot += m.get(roles[dn + sg]) || 0; if (!(tot > 0)) continue;
         let w3;
-        if (dn === 'thumb') { if (palmy.has(id)) w3 = [1, 0, 0]; else { const sv = dot(sub(p, thMCP), thD) / Math.max(1e-4, thLen), s3 = segW(sv, 0.53, 9, 0.1), bs = smooth((sv + 0.08) / 0.16); w3 = [1 - bs, s3[0] * bs, (s3[1] + s3[2]) * bs]; } }
+        if (dn === 'thumb') { if (palmy.has(id)) w3 = [1, 0, 0]; else { const sv = dot(sub(p, thMCP), thD) / Math.max(1e-4, thLen), s3 = segW(sv, 0.53, 9, 0.1), bs = smooth((sv + TB / 2) / TB); w3 = [1 - bs, s3[0] * bs, (s3[1] + s3[2]) * bs]; } }
         else { const F = fingers[dn], A = FINGER[dn], sv = dot(sub(p, (F.scan || F).mcp), (F.scan || F).d) / (F.scan || F).L; w3 = palmy.has(id) && sv < 0.3 ? [1, 0, 0] : segW(sv, A.pip, A.dip, 0.045); }
         for (let sg = 0; sg < 3; sg++) if (w3[sg] > 1e-4) out.set(roles[dn + sg], (out.get(roles[dn + sg]) || 0) + tot * w3[sg]); }
       const L4 = [...out.entries()].sort((x, y) => y[1] - x[1]).slice(0, 4); let t4 = 0; for (const [, w] of L4) t4 += w; W.set(id, new Map(L4.map(([b2, w]) => [b2, w / t4]))); }
     for (const id of zone) { const m = [...W.get(id).entries()]; for (const j of J.get(id) || []) for (let c = 0; c < 4; c++) { fixI[j * 4 + c] = m[c] ? m[c][0] : 0; fixW[j * 4 + c] = m[c] ? m[c][1] : 0; } }
   }
+  // ---- THE JOINTS' HALF-TURN BONES (the owner, 2026-12-12: "appropriate weight painting around each joint ... no
+  // collapsing geometry"): the skin across each finger joint (and the thumb's two) shared three ways, by where it is
+  // across the joint: the bone before it, the joint's own bone (turned half as far: js/rig.js), the bone after. Bent, the
+  // skin follows an arc round the joint, instead of the straight blend of two bones that pulls the back of a knuckle thin
+  // and folds the inside of a bent finger into itself. Over a band a little wider than the finger is thick
+  { const jb = {}; for (const dn of DIGITS) for (let sg = 0; sg < 3; sg++) { const i = names.indexOf(`${dn}_j${sg + 1}_${s}`); if (i >= 0 && !isRole[i]) jb[dn + sg] = i; }
+    if (Object.keys(jb).length && JOINT_BAND > 0) {
+      const at = new Map(); fixV.forEach((v, j) => at.set(v, j));
+      const geom = (dn) => dn === 'thumb' ? { o: thMCP, d: thD, L: Math.max(1e-3, thLen), js: [[1, 0], [2, 0.53]], r: 0.05 * HL } : { o: fingers[dn].mcp, d: fingers[dn].d, L: fingers[dn].L, js: [[0, 0], [1, FINGER[dn].pip], [2, FINGER[dn].dip]], r: 0.042 * HL };
+      let nj = 0;
+      for (const dn of DIGITS) { const G2 = geom(dn), bone = (sg) => roles[dn + sg];
+        for (const [sg, f] of G2.js) { const hb2 = jb[dn + sg]; if (hb2 == null) continue;
+          const band = Math.max(0.05, JOINT_BAND * G2.r / G2.L);      // (a share of the digit's length)
+          for (const [v, j] of at) { const p = P(v), sv = dot(sub(p, G2.o), G2.d) / G2.L, x = (sv - f) / band; if (!(Math.abs(x) < 1)) continue;
+            // (only this digit's own skin: near its line, and already partly on its bones)
+            const off = sub(sub(p, G2.o), mul(G2.d, sv * G2.L)); if (len(off) > 1.7 * G2.r) continue;
+            let mine = 0; for (let c = 0; c < 4; c++) { const b = fixI[j * 4 + c]; if (fixW[j * 4 + c] > 0 && (b === bone(0) || b === bone(1) || b === bone(2))) mine += fixW[j * 4 + c]; } if (mine < 0.05) continue;
+            // (only skin already on this digit's bones either side of the joint (or the hand's, at the knuckle))
+            const m = new Map(); for (let c = 0; c < 4; c++) { const ww = fixW[j * 4 + c]; if (ww > 0) m.set(fixI[j * 4 + c], (m.get(fixI[j * 4 + c]) || 0) + ww); }
+            const next = bone(sg), prevs = sg ? [bone(sg - 1)] : null; let wn = m.get(next) || 0, wp2 = 0;
+            if (prevs) wp2 = m.get(prevs[0]) || 0; else for (const [b, ww] of m) if (b !== next && !isRole[b]) wp2 += ww;      // (at the knuckle: the hand's)
+            const T2 = wn + wp2; if (T2 < 0.5) continue;
+            // (piecewise: before the joint the bone before and the half-turn, after it the half-turn and the bone after)
+            const wh = T2 * (1 - Math.abs(x)), wN = x > 0 ? T2 * x : 0, wP = x < 0 ? T2 * -x : 0;
+            if (prevs) m.set(prevs[0], wP); else { const k0 = wp2 > 0 ? wP / wp2 : 0; for (const [b, ww] of m) if (b !== next && !isRole[b]) m.set(b, ww * k0); }
+            m.set(next, wN); m.set(hb2, (m.get(hb2) || 0) + wh);
+            const L4 = [...m.entries()].filter(e => e[1] > 1e-4).sort((p1, p2) => p2[1] - p1[1]).slice(0, 4); let t4 = 0; for (const [, ww] of L4) t4 += ww;
+            for (let c = 0; c < 4; c++) { fixI[j * 4 + c] = L4[c] ? L4[c][0] : 0; fixW[j * 4 + c] = L4[c] ? L4[c][1] / t4 : 0; } nj++; } } }
+      if (typeof globalThis !== 'undefined' && globalThis.HR_DBG) console.log('handrig', S, 'joint skin shared with half-turn bones:', nj); } }
   // ---- anything else on the body pointing at a bone that's changed job (a stray weight round the wrist): the hand's
   for (let i = 0; i < nv; i++) { if (wid[i] >= 0) continue; let hit = false; for (let k = 0; k < 4; k++) if (sw[i * 4 + k] > 0 && (isRole[si[i * 4 + k]] || retire[si[i * 4 + k]])) hit = true; if (!hit) continue;
     const L4 = []; let t = 0; for (let k = 0; k < 4; k++) { let b = si[i * 4 + k]; const ww = sw[i * 4 + k]; if (!(ww > 0)) continue; if (isRole[b] || retire[b]) b = handDrv; const e = L4.find(x => x[0] === b); if (e) e[1] += ww; else L4.push([b, ww]); t += ww; }
