@@ -412,9 +412,12 @@ function fistFit(h, geo, tune) {
       const gap = (pk) => near(pose(d, pk), B), over = (pk) => capGap(cap(d, pk), CB, rr);
       // (towards the next finger: the way its skin comes nearer; no more than a real fist's fingers turn in, a sixth of a right angle: one that still isn't touching there is left
       // where it was (its skin's nearest the other finger somewhere else: turned on it'd cross over))
-      const dir = gap(0.05) < gap(-0.05) ? 1 : -1, MAXP = 0.3; let pk = 0;
-      if (gap(0) > touch) { while (Math.abs(pk) < MAXP && gap(pk) > touch && over(pk) > deep) pk += 0.02 * dir; if (gap(pk) > touch && over(pk) > deep) pk = 0; }
-      else while (Math.abs(pk) < MAXP && over(pk) < deep) pk -= 0.02 * dir;
+      // (the little finger goes with the ring finger first (one turned in to the middle finger left it 7-15 mm out on its own: Alfie, Tommy, Ronnie,
+      // Ethan, Ben), and turns in further than the others: a real fist's little finger closes in most, about a quarter of a right angle)
+      const b0 = d === 4 ? out.pack[ref] : 0, dir = gap(b0 + 0.05) < gap(b0 - 0.05) ? 1 : -1, MAXP = d === 4 ? 0.4 : 0.3; let pk = b0;
+      if (gap(b0) > touch) { let best = b0, bg = gap(b0); while (Math.abs(pk - b0) < MAXP && gap(pk) > touch && over(pk) > deep) { pk += 0.02 * dir; const q = gap(pk); if (q < bg) { bg = q; best = pk; } }
+        if (gap(pk) > touch && over(pk) > deep) pk = d === 4 ? best : b0; }
+      else while (Math.abs(pk - b0) < MAXP && over(pk) < deep) pk -= 0.02 * dir;
       out.pack[d] = pk; out.gap[d] = gap(pk) / HL; };
     fit(1, 2); fit(3, 2); fit(4, 3); }
   // (worked out with the first finger as it's closed in the end (after its neighbours', and turned in against the next), turned about its own bending axis)

@@ -501,8 +501,8 @@ export function handMesh(rag, rig, geo, o = {}) {
   // wrist's own turn stretches, keeps its long triangles (split, one small one was pulled 2.8 times its length as he walked))
   const fm = rb.mask ? rb.mask.slice() : null; if (fm) { const P = rb.geo.attributes.position;
     for (const D of Object.values(rag.digits)) { const F = D.h.frame, W = F.wrist, a = F.along; for (const v of D.h.skin) if (((P.getX(v) - W[0]) * a[0] + (P.getY(v) - W[1]) * a[1] + (P.getZ(v) - W[2]) * a[2]) < 0.3 * F.HL) fm[v] = 0; } }
-  const g = dropShreds(weldNew(ownWeights(refineBound(rb.geo, rag.digits, { ...o, mask: fm }), rag.digits, o), geo.attributes.position.count), rag.digits, o);
-  g.userData = { ...geo.userData, handN0: geo.attributes.position.count }; const stats = { iso: iso && iso.split, ...(sep && sep.stats), rebuilt: rb.made || 0, pulled: rb.pulled || 0, strays: rb.strays || 0, recoloured: rb.recoloured || 0, tris: [geo.index.count / 3, g.index.count / 3], ms: Math.round(performance.now() - t0) };
+  const g = fixBlack(dropShreds(weldNew(ownWeights(refineBound(rb.geo, rag.digits, { ...o, mask: fm }), rag.digits, o), geo.attributes.position.count), rag.digits, o), rag.digits, geo.attributes.position.count, o);
+  const black = g.userData.black || 0; g.userData = { ...geo.userData, handN0: geo.attributes.position.count }; const stats = { iso: iso && iso.split, ...(sep && sep.stats), rebuilt: rb.made || 0, pulled: rb.pulled || 0, strays: rb.strays || 0, recoloured: rb.recoloured || 0, black, tris: [geo.index.count / 3, g.index.count / 3], ms: Math.round(performance.now() - t0) };
   handModels(rag.digits, g, geo.attributes.position.count);
   if (B && o.url) { const bytes = packHands(geo0, g, print, { stats, who: rag.modelKey || '' }), back = unpackHands(THREE, geo0, readHands(bytes), print);      // (read back at once: the same skin, bit for bit)
     let same = !!back && back.index.count === g.index.count; if (same) for (const k in g.attributes) { const a = g.attributes[k].array, b = back.attributes[k] && back.attributes[k].array; if (!b || a.length !== b.length || a.some((x, i) => x !== b[i])) { same = false; break; } }
@@ -549,6 +549,37 @@ function ownWeights(g, digits, o = {}) {
 
 // (scraps of the scan's skin left on their own in a hand, joined to nothing: a few triangles that floated off a finger as it
 // moved (Ben's left hand: a sliver by his first finger's tip, on the hand's bone). Taken out; their points are kept)
+// (the hand's triangles painted from the black between the picture's pieces (a scan's triangle whose corners sit on a
+// piece's edge, or a remade one's): a black slit over Tommy's first knuckle, open hand or fist. Each one made again on
+// points of its own (the same places and weights, the skin round it untouched) painted with the nearest of his own
+// skin that's the colour of the back of his hand. Hands rework stage 6)
+function fixBlack(g, digits, n0, o = {}) {
+  const lumAt = texLum(o.map), UV = g.attributes.uv; if (o.black === false || !lumAt || !UV) return g;
+  const P = g.attributes.position, n = P.count, idx = g.index.array, T = idx.length / 3, fix = [];
+  for (const D of Object.values(digits)) { const h = D.h, F = h.frame; if (!F) continue; const W = F.wrist, HL = F.HL, sk = new Set(h.skin);
+    const al = (x, y, z) => ((x - W[0]) * F.along[0] + (y - W[1]) * F.along[1] + (z - W[2]) * F.along[2]) / HL;
+    const inr = (v) => Math.hypot(P.getX(v) - W[0], P.getY(v) - W[1], P.getZ(v) - W[2]) < 1.3 * HL, own = (v) => sk.has(v) || v >= n0;
+    const Ls = []; for (const v of h.skin) { const a = al(P.getX(v), P.getY(v), P.getZ(v)); if (a > 0.3 && a < 0.55) Ls.push(lumAt(UV.getX(v), UV.getY(v))); }
+    if (Ls.length < 20) continue; Ls.sort((x, y) => x - y); const ref = Ls[Ls.length >> 1], dark = (o.blackK ?? 0.4) * ref;
+    const bad = [], good = [];
+    for (let t = 0; t < T; t++) { const a = idx[t * 3], b = idx[t * 3 + 1], c = idx[t * 3 + 2]; if (!inr(a) || !inr(b) || !inr(c) || own(a) + own(b) + own(c) < 2) continue;
+      const cx = (P.getX(a) + P.getX(b) + P.getX(c)) / 3, cy = (P.getY(a) + P.getY(b) + P.getY(c)) / 3, cz = (P.getZ(a) + P.getZ(b) + P.getZ(c)) / 3; if (al(cx, cy, cz) < 0.1) continue;
+      const u = (UV.getX(a) + UV.getX(b) + UV.getX(c)) / 3, w = (UV.getY(a) + UV.getY(b) + UV.getY(c)) / 3, lc = lumAt(u, w);
+      let nd = 0; for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4 - i; j++) { const p = i / 4, q = j / 4, r = 1 - p - q; if (lumAt(UV.getX(a) * p + UV.getX(b) * q + UV.getX(c) * r, UV.getY(a) * p + UV.getY(b) * q + UV.getY(c) * r) < dark) nd++; }
+      if (nd >= (o.blackN ?? 2)) bad.push([t, cx, cy, cz]);
+      else if (lc > 0.85 * ref && lc < 1.2 * ref && [a, b, c].every(v => { const l = lumAt(UV.getX(v), UV.getY(v)); return l > 0.8 * ref && l < 1.25 * ref; })) good.push([cx, cy, cz, u, w]); }
+    if (!good.length) continue;
+    for (const [t, x, y, z] of bad) { let bd = Infinity, bu = null; for (const q of good) { const d = (q[0] - x) ** 2 + (q[1] - y) ** 2 + (q[2] - z) ** 2; if (d < bd) { bd = d; bu = q; } } fix.push([t, bu[3], bu[4]]); } }
+  if (!fix.length) return g;
+  const m = n + fix.length * 3, out = new THREE.BufferGeometry(), I = Array.from(idx);
+  for (const k of Object.keys(g.attributes)) { const a = g.attributes[k], s = a.itemSize, arr = new a.array.constructor(m * s); arr.set(a.array.subarray(0, n * s));
+    fix.forEach(([t, u, w], j) => { for (let c = 0; c < 3; c++) { const src = idx[t * 3 + c], dst = n + j * 3 + c; if (k === 'uv') { arr[dst * 2] = u; arr[dst * 2 + 1] = w; } else for (let e = 0; e < s; e++) arr[dst * s + e] = a.array[src * s + e]; } });
+    out.setAttribute(k, new THREE.BufferAttribute(arr, s, a.normalized)); }
+  fix.forEach(([t], j) => { for (let c = 0; c < 3; c++) I[t * 3 + c] = n + j * 3 + c; });
+  out.setIndex(new THREE.BufferAttribute(m > 65535 ? new Uint32Array(I) : new Uint16Array(I), 1)); out.userData = { ...g.userData, black: fix.length };
+  return out;
+}
+
 function dropShreds(g, digits, o = {}) {
   if (o.shreds === false) return g;
   const P = g.attributes.position, n = P.count, idx = g.index.array, T = idx.length / 3, MAX = o.shredTris ?? 40;
