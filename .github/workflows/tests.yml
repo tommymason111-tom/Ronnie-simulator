@@ -1,5 +1,5 @@
-# CI DIAGNOSTICS round 4 (scratch branch claude/ci-diag-a775, not the live game): netfuzz as host then guest, each hostile message type timed, the
-# GL work and 2D canvases per message type, any call that blocked, memory every second, Chromium's own output and the kernel log
+# CI DIAGNOSTICS round 5 (scratch branch claude/ci-diag-a775, not the live game): netfuzz as host then guest, each hostile message type timed, the
+# first draw of each program after the fuzz finished and timed, memory every second, Chromium's own output and the kernel log
 name: tests
 on:
   push:
@@ -23,6 +23,8 @@ jobs:
           cache-dependency-path: tests/package-lock.json
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+      - name: The machine's processor
+        run: grep -m1 'model name' /proc/cpuinfo; grep -m1 flags /proc/cpuinfo | grep -o -E 'avx512[a-z]*|avx2' | sort -u | tr '\n' ' '; echo
       - name: netfuzz probe as CI runs it (cutscene and lint before it)
         run: |
           sh memwatch.sh 1 &

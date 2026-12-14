@@ -59,7 +59,7 @@ export default async function () {
         for (let i = 0; i < 60; i++) { send(pose({ ts: performance.now() + i * 50 })); try { RS.sim(0.05, 0.05); } catch (e) { out.thrown.push('sim at the end: ' + e.message); break; } }
         RS.scene.traverse(o => { if (o.position && !(isFinite(o.position.x) && isFinite(o.position.y) && isFinite(o.position.z))) out.nan.push(o.name || o.type); });
         const ph = RS.physics.world.bodies.filter(bd => !(isFinite(bd.position.x) && isFinite(bd.position.y) && isFinite(bd.position.z))).length;
-        out.nanBodies = ph; out.player = [RS.player.head.x, RS.player.head.y, RS.player.head.z].every(isFinite); out.types = types.length; out.sent = steps; window.__curMsg = 'after the main fuzz';
+        out.nanBodies = ph; out.player = [RS.player.head.x, RS.player.head.y, RS.player.head.z].every(isFinite); out.types = types.length; out.sent = steps; window.__curMsg = 'after the main fuzz'; window.__fdOn = true;
         return out;
       }, [asHost, boss]);
       console.log('  TIMELINE ' + (asHost ? 'host ' : 'guest ') + (r.tl || []).map(([t, at]) => t + '@' + new Date(at).toISOString().slice(14, 23)).join(' '));

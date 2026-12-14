@@ -35,3 +35,19 @@
   for (const f of ['fillText', 'strokeText', 'measureText', 'drawImage', 'fillRect', 'clearRect', 'getImageData', 'putImageData', 'fill', 'stroke', 'createPattern']) timed(C2, f);
   if (window.OffscreenCanvas) { const O = window.OffscreenCanvas; window.OffscreenCanvas = function (w, h) { if (w * h > 4e6 || w > 8192 || h > 8192) log(B.canv, { off: 1, w, h }); return new O(w, h); }; window.OffscreenCanvas.prototype = O.prototype; }
 })();
+// round 5: after the main fuzz (window.__fdOn), each program's FIRST draw is followed by gl.finish() and logged before and
+// after, so the draw the graphics process got stuck on is the last 'start' with no 'done'
+(() => {
+  const seen = new WeakSet(); let cur = null;
+  const desc = (gl, p) => { let name = '?', key = '', fs = 0, vs = 0;
+    try { const ps = (window.RS && RS.renderer && RS.renderer.info.programs) || []; const e = ps.find(x => x.program === p); if (e) { name = e.name + '/' + e.type; key = String(e.cacheKey || '').slice(0, 160); } } catch (er) {}
+    try { for (const s of gl.getAttachedShaders(p) || []) { const n = (gl.getShaderSource(s) || '').length; if (gl.getShaderParameter(s, gl.SHADER_TYPE) === gl.FRAGMENT_SHADER) fs = n; else vs = n; } } catch (er) {}
+    return name + ' vs' + vs + ' fs' + fs + ' key ' + key; };
+  for (const P of [WebGL2RenderingContext.prototype]) {
+    const up = P.useProgram; P.useProgram = function (p) { cur = p; return up.call(this, p); };
+    for (const f of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements']) { const o = P[f]; P[f] = function (...a) {
+      if (!window.__fdOn || !cur || seen.has(cur)) return o.apply(this, a);
+      seen.add(cur); const d = desc(this, cur), t = performance.now(); console.log('DIAG FIRSTDRAW start ' + new Date().toISOString().slice(11, 23) + ' ' + f + ' n' + a[2] + ' ' + d);
+      const r = o.apply(this, a); this.finish(); console.log('DIAG FIRSTDRAW done ' + new Date().toISOString().slice(11, 23) + ' ' + Math.round(performance.now() - t) + 'ms ' + d.slice(0, 60)); return r; }; }
+  }
+})();
