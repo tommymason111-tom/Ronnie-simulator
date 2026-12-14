@@ -11,9 +11,7 @@ export default async function () {
     // (and the BOSS FIGHT's own messages, in a boss fight, as its host and as a guest following someone else's boss)
     for (const [asHost, boss] of [[true, false], [false, false], [true, true], [false, true]]) {
       const p = await newPage(b, { width: 640, height: 400 });
-      p.navs = []; p.on('request', q => { if (q.isNavigationRequest() && q.frame() === p.mainFrame()) { p.navs.push(q.url().slice(0, 140)); console.log('  NAV', new Date().toISOString().slice(11, 23), q.url().slice(0, 140)); } });
-      p.ring = []; p.on('console', m => { p.ring.push(new Date().toISOString().slice(11, 23) + ' ' + m.type() + ' ' + m.text().slice(0, 160)); if (p.ring.length > 40) p.ring.shift(); });
-      await p.addInitScript(() => { addEventListener('webglcontextlost', () => console.log('DIAG context lost at ' + Math.round(performance.now())), true); addEventListener('webglcontextrestored', () => console.log('DIAG context restored at ' + Math.round(performance.now())), true); addEventListener('pagehide', () => console.log('DIAG pagehide at ' + Math.round(performance.now())), true); });      // (where the page went, if it went anywhere: below)
+      p.navs = []; p.on('request', q => { if (q.isNavigationRequest() && q.frame() === p.mainFrame()) p.navs.push(q.url().slice(0, 140)); });      // (where the page went, if it went anywhere: below)
       if (process.env.VERBOSE) console.log('  loading', asHost ? 'host' : 'guest'); await startGame(p, { place: 'pub', mode: 'roam' }); if (process.env.VERBOSE) console.log('  loaded');
       const r = await p.evaluate(async ([asHost, boss]) => {
         const n = RS.net, mp = RS.mp, out = { thrown: [], nan: [] };
@@ -131,7 +129,7 @@ export default async function () {
         C.ok(w.ownTry === 'reconnecting' && w.otherTab[0] === 'off' && !w.otherTab[1] && w.otherTab[2] === 'replaced', `taken over by another tab, or by its own try: ${JSON.stringify(w)}`);
         // a try to get back in that the page held up (loading a level: its timer comes late, its news queued behind) gets its
         // time again; one that's simply hanging is dropped after its time and a fresh one made (2.31.292)
-        const navs0 = p.navs.length; console.log('  TR START', new Date().toISOString().slice(11, 23), JSON.stringify(await p.evaluate(() => ({ heap: performance.memory && Math.round(performance.memory.usedJSHeapSize / 1e6), lost: RS.renderer.getContext().isContextLost(), upd: !!window.__updateReady, need: window.__needReload || '', mode: RS.director.mode }))));
+        const navs0 = p.navs.length;
         const tr = await p.evaluate(async () => {
           const n = RS.net, Real = window.WebSocket, c = { made: 0, closed: 0 };
           window.WebSocket = class { constructor(u) { this.url = u; this.readyState = 0; c.made++; } send() {} close() { this.readyState = 3; c.closed++; } };
@@ -143,7 +141,6 @@ export default async function () {
           } finally { window.WebSocket = Real; n.leave(); } })
           .catch(async (e) => {      // (the page went somewhere else meanwhile (GitHub's machines, every run since 2.31.294): where, and why the game says it started again)
             await p.waitForLoadState('domcontentloaded').catch(() => {}); const why = await p.evaluate(() => { try { return JSON.parse(sessionStorage.getItem('rs_seamless') || 'null'); } catch (er) { return null; } }).catch(() => null);
-            console.log('  TR FAILED', new Date().toISOString().slice(11, 23)); for (const l of p.ring) console.log('    | ' + l);
             return { err: e.message.split('\n')[0].slice(0, 120), to: p.navs.slice(navs0), why: why && why.why, crashes: p.crashes.map(c => c.k + ': ' + String(c.m || '').slice(0, 60)).slice(-6), held: {}, after: {} }; });
         C.ok(tr.held.closed === 0 && tr.after.closed >= 1 && tr.after.made >= 2, `a try to get back in that the page held up was dropped, or a hanging one never was: ${JSON.stringify(tr)}`);
       }
