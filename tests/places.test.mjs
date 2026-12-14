@@ -11,9 +11,9 @@ export default async function () {
   try {
     for (const [place, modes] of Object.entries(GAMES)) for (const mode of modes) {
       if (ONLY && !ONLY.includes(place)) continue;
-      const p = await newPage(b, { width: 640, height: 400 });
+      const p = await newPage(b, { width: 640, height: 400 }); const T0 = Date.now(); console.log('  START', place + '/' + mode, new Date().toISOString().slice(11, 19));
       try {
-        await startGame(p, { place, mode, dev: place === 'grid' });
+        await startGame(p, { place, mode, dev: place === 'grid' }); console.log('  READY', place + '/' + mode, Math.round((Date.now() - T0) / 1000) + 's');
         const r = await p.evaluate(() => { RS.renderer.setAnimationLoop(null); const t0 = performance.now(); for (let i = 0; i < 4; i++) { RS.sim(5, 1 / 30); RS.shot(); }
           const bad = []; RS.scene.traverse(o => { if (o.position && !(isFinite(o.position.x) && isFinite(o.position.y) && isFinite(o.position.z))) bad.push(o.name || o.type); });
           return { ms: Math.round(performance.now() - t0), nan: bad.slice(0, 5), mode: RS.director.mode }; });
@@ -21,7 +21,8 @@ export default async function () {
         const crashes = p.crashes.filter(c => c.k !== 'start' && c.k !== 'hang');
         C.ok(!p.errors.length, `${place}/${mode}: page errors: ${[...new Set(p.errors)].slice(0, 3).join(' | ')}`);
         C.ok(!crashes.length, `${place}/${mode}: crash reports: ${crashes.slice(0, 3).map(c => c.k + ' ' + c.m + ' @' + c.s).join(' | ')}`);
-      } catch (e) { C.ok(false, `${place}/${mode}: ${e.message.slice(0, 200)}`); }
+        console.log('  DONE', place + '/' + mode, Math.round((Date.now() - T0) / 1000) + 's', p.errors.length + ' errors');
+      } catch (e) { C.ok(false, `${place}/${mode}: ${e.message.slice(0, 200)}`); console.log('  FAIL', place + '/' + mode, Math.round((Date.now() - T0) / 1000) + 's', e.message.slice(0, 160).replace(/\n/g, ' ')); }
       await p.context().close();
     }
     if (!ONLY || ONLY.includes('crash')) {
