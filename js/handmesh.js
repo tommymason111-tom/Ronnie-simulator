@@ -300,7 +300,7 @@ export function rebuildFingers(geo, digits, mask, which, map, o = {}) {
   if (!which) return { geo, mask };
   const P = geo.attributes.position, NA = geo.attributes.normal, UV = geo.attributes.uv, SI = geo.attributes.skinIndex, SW = geo.attributes.skinWeight;
   const n = P.count, idx = Array.from(geo.index.array), FN = ['index', 'middle', 'ring', 'little'];
-  const A = 16, sCut = 0.06, tube = [], dropT = new Set(); let pulled = 0, thCut = 0, webbed = 0, flaps = 0, edged = 0;      // (points round a finger; where its own skin is drawn in from)
+  const A = 16, sCut = 0.06, tube = [], dropT = new Set(), FINS = []; let pulled = 0, thCut = 0, webbed = 0, flaps = 0, edged = 0;      // (points round a finger; where its own skin is drawn in from)
   for (const key of Object.keys(digits)) { const D = digits[key], h = D.h, S = key.slice(-1), list = which === true ? FN : (which[S] || []); if (!list.length) continue;
     const fr = h.frame, HL = fr.HL, fins = []; let goodTris = null;
     // (the back of his hand's own skin, how bright it is: a finger's texture is never taken from a patch much darker (the
@@ -446,6 +446,12 @@ export function rebuildFingers(geo, digits, mask, which, map, o = {}) {
         // (a point put just under the new finger's round at its own place along it, the same way round: the hand's free edge)
         sink: (p0, k) => { const v = sub3(p0, F.mcp), sB = dot3(v, d) / F.L, sc = Math.min(Math.max(sB, 0), sEnd), ox = CEN ? cxB(sc) : 0, oy = CEN ? cyB(sc) : 0, xB = dot3(v, ac) - ox, yB = dot3(v, up) - oy, e = Math.hypot(xB / ex, yB / ey);
           const ux = e > 1e-6 ? xB / ex / e : 0, uy = e > 1e-6 ? yB / ey / e : -1, r = rad(sc) * k; return world(Math.max(sB, 0), ox + ux * r * ex, oy + uy * r * ey); },
+        // (the same with its rounded base behind the knuckle (a ball round the knuckle's middle): how far out of its round a
+        // point is, and a point put at k of its round the nearest way, for knuckleBand)
+        round: (p0) => { const v = sub3(p0, F.mcp), sB = dot3(v, d) / F.L, sc = Math.min(Math.max(sB, 0), sEnd), xB = dot3(v, ac) - cxB(sc), yB = dot3(v, up) - cyB(sc), z = Math.min(sB, 0) * F.L;
+          return { sB, e: Math.hypot(xB / ex, yB / ey, z) / rad(sc) }; },
+        onRound: (p0, k) => { const v = sub3(p0, F.mcp), sB = dot3(v, d) / F.L, sc = Math.min(Math.max(sB, 0), sEnd), ox = cxB(sc), oy = cyB(sc), xB = dot3(v, ac) - ox, yB = dot3(v, up) - oy, z = Math.min(sB, 0) * F.L;
+          const e = Math.hypot(xB / ex, yB / ey, z); if (e < 1e-6) return p0; const r = rad(sc) * k / e; return world(sB < 0 ? z * r / F.L : sB, ox + xB * r, oy + yB * r); },
         pull: (i, o) => { const p0 = [P.getX(i), P.getY(i), P.getZ(i)], v = [p0[0] - F.mcp[0], p0[1] - F.mcp[1], p0[2] - F.mcp[2]];
         if (!o) { const u = sub3(p0, Fm.mcp); o = [i, dot3(u, M0.d) / Fm.L, dot3(u, M0.ac), dot3(u, M0.up)]; }
         const sB = dot3(v, d) / F.L; if (sB < -0.07) return;      // (by where it is along the new finger: never a point of the palm dragged out to it)
@@ -647,6 +653,7 @@ export function rebuildFingers(geo, digits, mask, which, map, o = {}) {
           for (const g of ring) for (const y of adj[g]) { if (disp.has(y) || free(y)) continue; (next.get(y) || next.set(y, []).get(y)).push(disp.get(g)); }
           ring = []; for (const [y, ds] of next) { const k = 1 - r / (K + 1), d = [0, 1, 2].map(c => ds.reduce((z, q) => z + q[c], 0) / ds.length * k); disp.set(y, d); ring.push(y);
             for (const x of mem[y]) P.setXYZ(x, P.getX(x) + d[0], P.getY(x) + d[1], P.getZ(x) + d[2]); edged++; } } }
+      FINS.push({ h, fins });      // (for knuckleBand, after the skin's made finer)
       // (where the scan has the thumb lying against the hand past its web (Alfie's against his palm, Aidan's and Ian's
       // against a finger), the skin joining them is no skin of a real hand: those triangles taken out (the thumb's side
       // of them is inside the new thumb), and the hand's side closed again over the gap, a fan of its own copies of the
@@ -679,9 +686,10 @@ export function rebuildFingers(geo, digits, mask, which, map, o = {}) {
       else for (let c = 0; c < k; c++) arr[o + c] = at.array[src * k + c]; }
     g.setAttribute(name, new THREE.BufferAttribute(arr, k, at.normalized)); }
   for (let t = 0; t < M; t++) idx.push(n + t);
+  { const hk = new Float32Array(total); for (let t = 0; t < M; t++) if (tube[t][2] >= 0) hk[n + t] = 1; g.setAttribute('handKeep', new THREE.BufferAttribute(hk, 1)); }      // (the new fingers and thumb: 1; the scan's skin, and the thumb cut's fans of it, 0)
   g.setIndex(new THREE.BufferAttribute(total > 65535 ? new Uint32Array(idx) : new Uint16Array(idx), 1)); g.userData = geo.userData;
   const mask2 = new Uint8Array(total); if (mask) mask2.set(mask.subarray(0, n)); else mask2.fill(1, 0, n); mask2.fill(1, n);
-  return { geo: g, mask: mask2, made: made0 / 3, pulled, strays, flaps, edged, recoloured, thCut, webbed };
+  return { geo: g, mask: mask2, made: made0 / 3, pulled, strays, flaps, edged, recoloured, thCut, webbed, fins: FINS };
 }
 
 // THE HAND js/grips.js FITS A HOLD TO (rig.js bindDigits h.model: points with the parts they move with), made again from
@@ -736,7 +744,7 @@ export function handMesh(rag, rig, geo, o = {}) {
   // wrist's own turn stretches, keeps its long triangles (split, one small one was pulled 2.8 times its length as he walked))
   const fm = rb.mask ? rb.mask.slice() : null; if (fm) { const P = rb.geo.attributes.position;
     for (const D of Object.values(rag.digits)) { const F = D.h.frame, W = F.wrist, a = F.along; for (const v of D.h.skin) if (((P.getX(v) - W[0]) * a[0] + (P.getY(v) - W[1]) * a[1] + (P.getZ(v) - W[2]) * a[2]) < 0.3 * F.HL) fm[v] = 0; } }
-  const g = fixBlack(dropShreds(weldNew(ownWeights(refineBound(rb.geo, rag.digits, { ...o, mask: fm }), rag.digits, o), geo.attributes.position.count), rag.digits, o), rag.digits, geo.attributes.position.count, o);
+  const g = fixBlack(dropShreds(weldNew(ownWeights(knuckleBand(refineBound(rb.geo, rag.digits, { ...o, mask: fm }), rb.fins, o), rag.digits, o), geo.attributes.position.count), rag.digits, o), rag.digits, geo.attributes.position.count, o);
   const black = g.userData.black || 0; g.userData = { ...geo.userData, handN0: geo.attributes.position.count }; const stats = { iso: iso && iso.split, ...(sep && sep.stats), rebuilt: rb.made || 0, thumbCut: rb.thCut || 0, webbed: rb.webbed || 0, pulled: rb.pulled || 0, strays: rb.strays || 0, flaps: rb.flaps || 0, edged: rb.edged || 0, recoloured: rb.recoloured || 0, black, tris: [geo.index.count / 3, g.index.count / 3], ms: Math.round(performance.now() - t0) };
   handModels(rag.digits, g, geo.attributes.position.count);
   if (B && o.url) { const bytes = packHands(geo0, g, print, { stats, who: rag.modelKey || '' }), back = unpackHands(THREE, geo0, readHands(bytes), print);      // (read back at once: the same skin, bit for bit)
@@ -746,6 +754,47 @@ export function handMesh(rag, rig, geo, o = {}) {
   // (every body a copy of the kept shape, the first too: a body's shape is emptied when it goes (squad.js dispose), and the
   // kept one emptied made every later body of the model from nothing, 2.31.419)
   return g.clone();
+}
+
+// THE KNUCKLE LINE, ON THE FINER SKIN (2.31.431): the hand's skin met each new finger at a slant, triangle by triangle, so
+// the line where it went in zig-zagged (teeth along the knuckles: Noah's, Ethan's, Aidan's), and the finger's rounded
+// base stood out through the hand between them. Done again once the hand's skin is made finer (refineBound), on its new
+// points too. The line is on the finger's rounded base behind the knuckle (sJ, -0.12 of its length: its round reaches
+// back about 0.2), not at the knuckle: the scan's own finger skin reached back past that, its edge with the hand's was
+// the teeth. Behind it the skin (the scan's finger skin and the hand's alike) is eased down onto the round, just clear
+// of it, so both meet it at one height; from it on it's drawn in just under it, onto the finger's bone, so it goes in
+// along one ring; the skin out between two fingers, too far from either, is drawn back to it (the web). A triangle
+// drawn into two fingers at once (a bridge across the gap) is taken out. The new fingers and thumb are left as they are
+// (handKeep, from rebuildFingers: the thumb cut's fans are the scan's skin, Noah's back of the hand)
+function knuckleBand(g, FINS, o = {}) {
+  const HK = g.attributes.handKeep; if (!HK) return g; g.deleteAttribute('handKeep');
+  if (o.band === false || !FINS || !FINS.length) return g;
+  const P = g.attributes.position, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight, n = P.count, sJ = o.bandS ?? -0.12, w = o.bandW ?? 0.04, E1 = o.bandE ?? 2, KO = o.bandOut ?? 1.03, KI = o.bandIn ?? 0.9;
+  const into = new Int16Array(n).fill(-1), amt = new Float32Array(n); let moved = 0;
+  FINS.forEach(({ h, fins }, hi) => { const F = h.frame, W = F.wrist, th = new Set([h.roles.thumb0, h.roles.thumb1, h.roles.thumb2]);
+    for (let i = 0; i < n; i++) { if (HK.getX(i) > 0.01) continue; let p = [P.getX(i), P.getY(i), P.getZ(i)]; if (Math.hypot(p[0] - W[0], p[1] - W[1], p[2] - W[2]) > 1.3 * F.HL) continue;
+      let tw = 0; for (let c = 0; c < 4; c++) if (th.has(SI.getComponent(i, c))) tw += SW.getComponent(i, c); if (tw > 0.3) continue;
+      let bq = null, bk = -1; fins.forEach((Fi, k) => { const q = Fi.round(p); if (q.sB > -0.4 && (!bq || q.e < bq.e)) { bq = q; bk = k; } }); if (!bq || bq.e > (o.bandWeb ?? 4)) continue;
+      // (the skin between two fingers out past the knuckles' line, too far from either to go into one (flaps hanging down
+      // between them, Noah's): drawn back to that line, as the web between them)
+      if (bq.e > 1 && bq.sB > sJ) { const Fi = fins[bk], B = Fi.frame, bw = (bq.sB - sJ) * B.L * (bq.e >= E1 ? 1 : 1 - sm((E1 - bq.e) / (E1 - 1))); if (bw > 1e-6) { p = p.map((x, c) => x - B.d[c] * bw); P.setXYZ(i, p[0], p[1], p[2]); moved++; bq = Fi.round(p); } }
+      if (bq.e > E1) continue;
+      // (u: eased down onto the round over the two widths behind the knuckle's line, so the scan's own finger skin and the
+      // hand's (at different heights there: the border between them was the teeth) both come to it; t: drawn in past it)
+      const Fi = fins[bk], u = sm((bq.sB - (sJ - 3 * w)) / (2 * w)), t = sm((bq.sB - (sJ - w)) / (2 * w)), f = bq.e <= 1 ? 1 : sm((E1 - bq.e) / (E1 - 1)), k = KO + (KI - KO) * t;
+      const m = bq.e < k ? (t > 0.999 ? 0 : 1) : u * f; if (!(m > 0.001)) continue;
+      const q = Fi.onRound(p, k); p = p.map((x, c) => x + (q[c] - x) * m); P.setXYZ(i, p[0], p[1], p[2]); moved++;
+      const a = t * f; if (a > 0.001) {      // (on the finger's bone as far as it's drawn in: left on the hand's, it stood out of a bent finger)
+        const mm = new Map(); for (let c = 0; c < 4; c++) { const bb = SI.getComponent(i, c), ww = SW.getComponent(i, c) * (1 - a); if (ww > 0) mm.set(bb, (mm.get(bb) || 0) + ww); } mm.set(Fi.b0, (mm.get(Fi.b0) || 0) + a);
+        const L4 = [...mm.entries()].sort((x, y) => y[1] - x[1]).slice(0, 4), tot = L4.reduce((z, e) => z + e[1], 0);
+        SI.setXYZW(i, ...[0, 1, 2, 3].map(c => (L4[c] ? L4[c][0] : 0))); SW.setXYZW(i, ...[0, 1, 2, 3].map(c => (L4[c] ? L4[c][1] / tot : 0))); }
+      if (a > 0.5) { into[i] = hi * 8 + bk; amt[i] = a; } } });
+  const idx = g.index.array, out = []; let dropped = 0;
+  for (let t = 0; t < idx.length; t += 3) { const a = into[idx[t]], b = into[idx[t + 1]], c = into[idx[t + 2]];
+    if (a >= 0 && b >= 0 && c >= 0 && (a !== b || b !== c)) { dropped++; continue; } out.push(idx[t], idx[t + 1], idx[t + 2]); }
+  if (dropped) g.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(out) : new Uint16Array(out), 1));
+  P.needsUpdate = SI.needsUpdate = SW.needsUpdate = true; g.userData.band = moved; g.userData.bandDropped = dropped;
+  return g;
 }
 
 // (the new points that are one and the same point (every attribute equal: the remade fingers' tubes were built a corner

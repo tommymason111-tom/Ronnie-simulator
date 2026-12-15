@@ -2,140 +2,140 @@
  "files": {
   "assets/squad/tommy_rig.hands": {
    "print": 4056650518,
-   "kb": 527,
-   "ms": 1139,
+   "kb": 506,
+   "ms": 1070,
    "tris": [
     59616,
-    78322
+    78302
    ]
   },
   "assets/squad/harry_rig.hands": {
    "print": 2485461270,
-   "kb": 664,
-   "ms": 568,
+   "kb": 663,
+   "ms": 894,
    "tris": [
     49597,
-    82875
+    82807
    ]
   },
   "assets/squad/oliver_rig.hands": {
    "print": 2719036502,
-   "kb": 621,
-   "ms": 882,
+   "kb": 622,
+   "ms": 948,
    "tris": [
     44738,
-    77037
+    76979
    ]
   },
   "assets/squad/dylan_rig.hands": {
    "print": 511896711,
-   "kb": 566,
-   "ms": 792,
+   "kb": 565,
+   "ms": 1022,
    "tris": [
     50004,
-    78421
+    78372
    ]
   },
   "assets/squad/lewis_rig.hands": {
    "print": 621335010,
    "kb": 710,
-   "ms": 580,
+   "ms": 652,
    "tris": [
     41296,
-    73813
+    73772
    ]
   },
   "assets/squad/ian_rig.hands": {
    "print": 3998271495,
    "kb": 735,
-   "ms": 970,
+   "ms": 845,
    "tris": [
     44391,
-    77935
+    77916
    ]
   },
   "assets/squad/ethan_rig.hands": {
    "print": 3878333860,
-   "kb": 571,
-   "ms": 765,
+   "kb": 575,
+   "ms": 947,
    "tris": [
     46330,
-    80322
+    80282
    ]
   },
   "assets/squad/connor_rig.hands": {
    "print": 3858957613,
    "kb": 619,
-   "ms": 824,
+   "ms": 586,
    "tris": [
     47686,
-    81016
+    80964
    ]
   },
   "assets/squad/aidan_rig.hands": {
    "print": 3484533674,
-   "kb": 456,
-   "ms": 882,
+   "kb": 458,
+   "ms": 751,
    "tris": [
     50613,
-    73603
+    73524
    ]
   },
   "assets/squad/alfie_rig.hands": {
    "print": 4038929458,
    "kb": 634,
-   "ms": 591,
+   "ms": 535,
    "tris": [
     43059,
-    75833
+    75761
    ]
   },
   "assets/squad/aidanw_rig.hands": {
    "print": 855761335,
-   "kb": 616,
-   "ms": 677,
+   "kb": 614,
+   "ms": 819,
    "tris": [
     46677,
-    75179
+    75153
    ]
   },
   "assets/squad/chloe_rig.hands": {
    "print": 4224931735,
-   "kb": 579,
-   "ms": 709,
+   "kb": 576,
+   "ms": 558,
    "tris": [
     53456,
-    83337
+    83209
    ]
   },
   "assets/squad/ben_rig.hands": {
    "print": 160902257,
-   "kb": 594,
-   "ms": 702,
+   "kb": 595,
+   "ms": 732,
    "tris": [
     50121,
-    79968
+    79904
    ]
   },
   "assets/squad/noah_rig.hands": {
    "print": 2233485403,
    "kb": 595,
-   "ms": 739,
+   "ms": 729,
    "tris": [
     43902,
-    72526
+    72490
    ]
   },
   "assets/squad/ronnie_rig.hands": {
    "print": 1929439143,
    "kb": 582,
-   "ms": 721,
+   "ms": 974,
    "tris": [
     46837,
-    73447
+    73397
    ]
   }
  },
- "src": "e10b70e55ba8",
+ "src": "0549323034ab",
  "note": "tools/hands/build.mjs: each model's finished hands (js/handdata.js). Run it again when js/handmesh.js, handrig.js, handdata.js or a model changes"
 }
