@@ -87,6 +87,7 @@ const NOPHYS = { world: { addBody() {}, removeBody() {}, addConstraint() {}, rem
 const ARM_PARTS = ['upper arm L', 'upper arm R', 'forearm L', 'forearm R', 'hand L', 'hand R', 'fingers L', 'fingers R'];
 const defOf = (ch) => ch === 'tommy' ? TOMMY_DEF : SQUAD[ch];
 const SIDE = { R: 'lArmR', L: 'lArmL' };
+const UPPER_TAKES = 1;      // (how much of a palm-forward scan's extra forearm turn the upper arm takes instead: arm(), below)
 const _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _m3 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion();
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _v4 = new THREE.Vector3(), _s = new THREE.Vector3(), _tp = new THREE.Vector3();
 const I = new THREE.Quaternion(), _e = new THREE.Euler();
@@ -384,6 +385,12 @@ export class FPArms {
     const roll = THREE.MathUtils.clamp(ang, -2.4, 2.4) - A.r0, qr = new THREE.Quaternion().setFromAxisAngle(A.f0, roll), qf = qh.clone().multiply(qr);
     const wq = qr.clone().invert().multiply(q0);      // (what's left for the wrist: a bend, 75 degrees at most)
     const wa = 2 * Math.acos(Math.min(1, Math.abs(wq.w))); if (wa > 1.31) wq.slerp(I, 1 - 1.31 / wa); A.wa = wa; A.tw = ang;      // (kept: the wrist's bend and the forearm's roll asked for)
+    // (a model whose scan holds its palm forward (Ronnie's, r0 past 30 degrees from palm down) has every hold's forearm
+    // turned that much further than a model held palm down: his forearm's skin was wrung round on every long gun. The upper
+    // arm takes that much more of the turn, round its own line (the elbow and the forearm, so the hand and the hold, stay
+    // where they are), and his forearm's skin is turned no more than anyone's, 2.31.430)
+    const xr = Math.sign(A.r0) * Math.max(0, Math.abs(A.r0) - 0.52), uR = -UPPER_TAKES * xr; A.uRoll = uR;
+    if (uR) qu.premultiply(_sq2.setFromAxisAngle(u1, uR));
     U.quaternion.set(qu.x, qu.y, qu.z, qu.w); _s.copy(A.U.center).sub(A.sh).applyQuaternion(qu).add(sh); U.position.set(_s.x, _s.y, _s.z);
     F.quaternion.set(qf.x, qf.y, qf.z, qf.w); _s.copy(A.F.center).sub(A.el).applyQuaternion(qf).add(E); F.position.set(_s.x, _s.y, _s.z);
     hp.q.copy(wq);
