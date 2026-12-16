@@ -13,7 +13,7 @@ const _v = new THREE.Vector3(), _q = new THREE.Quaternion();
 export const MODEL_URL = './assets/tommy.glb';
 // his model, and the detailed rig made from it (tools/rig: chars.json tommy; js/rig.js), its bind = the rig's joints. As a
 // squad member's def: sessionStorage rs_rig = '0' gives him the old body (the model cut into pieces at load)
-export const TOMMY_DEF = { model: MODEL_URL, modelBody: { h: 1.68, remakeFingers: true },
+export const TOMMY_DEF = { model: MODEL_URL, modelBody: { h: 1.68, remakeFingers: true, anim2: true },
   rig: { on: true, model: './assets/squad/tommy_rig.glb', bind: { sh: [0.18, 1.34, -0.005], el: [0.37, 1.316, -0.03], ha: [0.728, 1.335, -0.01], hipX: 0.1, hipY: 0.8, kneeY: 0.42, kneeX: 0.115, ankX: 0.134, neckY: 1.45, topY: 1.66, headZ: 0.025, zOff: 0.009, chestW: 0.17, chestD: 0.11, pelvisW: 0.16, arm: 0.052, leg: 0.078 } } };
 const ANNOY_LINES = ['Ronnie. Ronnie. Ronnie. Ronnie. Ronnie. RONNIE.', 'Ron, quick question. Come here. No, closer.', 'Ronnie, your shoelace is undone. Look down. LOOK DOWN.', 'Hey Ron, what\'s that behind you? Don\'t turn round. Do turn round.'];
 const BALL_LINES = ['THE FINAL BALL, RONNIE!', 'Catch, Ron! ...you didn\'t catch it.', 'Have a lie down, Ron! It\'s for your health!', 'BALLED. Absolutely balled.'];

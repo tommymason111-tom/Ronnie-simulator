@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { nearBlockers, NEAR_SAFE } from './perf.js';
 import { Ragdoll } from './ragdoll.js';
+import { Loco, anim2Wanted } from './tommyanim.js';
 import { Gait, netFeet } from './gait.js';
 import { canvasTex, roundRect, blobTex } from './textures.js';
 import { Dialogue, BANKS } from './dialogue.js';
@@ -61,6 +62,7 @@ export class Character {
     this.dialogue = new Dialogue();
     this.banks = cfg.banks || {};
     this.rag = new Ragdoll(scene, physics, cfg.body || {});
+    if (anim2Wanted(cfg.body)) this.rag.anim2 = true;      // (Tommy's redone movement: js/tommyanim.js)
     Character.ALL.add(this);
     this.koMul = cfg.koMul || 1;
 
@@ -644,7 +646,8 @@ export class Character {
     // animated characters walk by moving their feet (root); ragdolls are left to physics
     if (r.mode !== 'ragdoll') {
       this.faceTheWay(dt);
-      r.root.x += r.moveVel.x * dt; r.root.z += r.moveVel.z * dt;
+      if (r.anim2) (this.loco || (this.loco = new Loco())).step(this, dt);      // (speed and turning at a person's rate: js/tommyanim.js)
+      else { r.root.x += r.moveVel.x * dt; r.root.z += r.moveVel.z * dt; }
       if (this._lastRoot) { this._lastRoot.x = r.root.x - r.moveVel.x * dt; this._lastRoot.z = r.root.z - r.moveVel.z * dt; }
       this._yawLast = r.yaw; this._lastMv = { x: r.moveVel.x, z: r.moveVel.z };
       r.animate(dt);
@@ -683,11 +686,13 @@ export class Character {
     if (sp < 0.45 || this.down || this.seated) return;
     let want = Math.atan2(mv.x, mv.z); const as = Math.hypot(av.x, av.z);
     const bl = this._blocked || 0, af = this._actF; if (bl > 0.1 && af && Math.hypot(af.x, af.z) > 0.3) { const aw = Math.atan2(af.x, af.z), off = wrapAngle(aw - want); if (Math.abs(off) > 0.3 && Math.abs(off) < 2.4) want = aw; }      // (held up and pushed off their line for a while, a wall or a table in the way: the way they're really going)
-    const err = wrapAngle(want - r.yaw); if (globalThis.RS_FTWDBG) this._ftw = { want, err, sp, yaw: r.yaw }; if (Math.abs(err) > 2.6) return;      // (backwards: ~150 degrees or more)
+    let err = wrapAngle(want - r.yaw); if (r.anim2 && this.loco && Math.abs(err) > 2.4 && Math.abs(this.loco.yawV) > 0.3 && Math.sign(err) !== Math.sign(this.loco.yawV)) err += Math.sign(this.loco.yawV) * 2 * Math.PI;      // (Tommy turning round: the way he's already turning: tommyanim.js)
+    if (globalThis.RS_FTWDBG) this._ftw = { want, err, sp, yaw: r.yaw }; if (Math.abs(wrapAngle(err)) > 2.6 && !(r.anim2 && sp > 1.2)) return;      // (backwards: ~150 degrees or more) (Tommy at a run turns round instead: tommyanim.js)
     const k = THREE.MathUtils.smoothstep(sp, 0.45, 0.9), rate = 3 + 4 * k;      // (up to ~400 degrees a second: a quick turn of the body, as you'd turn walking)
-    r.yaw += THREE.MathUtils.clamp(err, -rate * dt, rate * dt);
-    { const yl = this._yawLast; if (yl != null) { const d = wrapAngle(r.yaw - yl), cap = 3.5 * dt; if (Math.abs(d) > cap) r.yaw = yl + Math.sign(d) * cap; } }
-    const e2 = wrapAngle(want - r.yaw), lim = 0.35 + (1 - k) * 0.2;
+    if (r.anim2) this.yawWant = r.yaw + err;
+    else r.yaw += THREE.MathUtils.clamp(err, -rate * dt, rate * dt);
+    if (!r.anim2) { const yl = this._yawLast; if (yl != null) { const d = wrapAngle(r.yaw - yl), cap = 3.5 * dt; if (Math.abs(d) > cap) r.yaw = yl + Math.sign(d) * cap; } }
+    let e2 = wrapAngle(want - r.yaw); const lim = 0.35 + (1 - k) * 0.2; if (r.anim2 && Math.abs(e2) > 2.4 && Math.sign(e2) !== Math.sign(err)) e2 += Math.sign(err) * 2 * Math.PI;
     if (Math.abs(e2) > lim) { const a = r.yaw + Math.sign(e2) * lim, s2 = sp * Math.max(0.4, Math.cos(Math.abs(e2) - lim)); mv.set(Math.sin(a) * s2, mv.y, Math.cos(a) * s2); }
   }
 
@@ -773,7 +778,8 @@ export class Character {
     const head = this.headPos(_v); { const top = this.headTop(_vTop); top.y = Math.max(top.y, 0.3); this.bubble.userData.head.copy(top); this.bubble.position.copy(top); }      // (the bubble's anchor too: it used to stay wherever it was last set)
     this.updateStars(this.netRag === 1, head);
   }
-  turnTo(yaw, dt, speed) { this.rag.yaw += wrapAngle(yaw - this.rag.yaw) * Math.min(1, dt * speed); }
+  turnTo(yaw, dt, speed) { if (this.rag.anim2 && this.rag.mode === 'anim') { this.yawWant = yaw; return; }      // (Tommy: where he's turning to; his movement controller turns him there at a person's rate, tommyanim.js)
+    this.rag.yaw += wrapAngle(yaw - this.rag.yaw) * Math.min(1, dt * speed); }
 
   yawFromBody() {
     const q = this.rag.parts.pelvis.body.quaternion; _q.set(q.x, q.y, q.z, q.w);

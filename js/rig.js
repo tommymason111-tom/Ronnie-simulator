@@ -158,7 +158,9 @@ export function syncRig(rag) {
       moveOf(rag, o.foot, M);
       // the toes stay flat on the floor when the heel comes up (the foot pitched toes-down about the ball)
       const fq = rag.bones[o.foot].quaternion; _v.set(0, 0, 1).applyQuaternion(fq);
-      if (_v.y < -0.02 && !(rag.mode === 'ragdoll')) { _v2.set(_v.x, 0, _v.z).normalize(); const lim = Math.min(1, 0.7 / Math.max(1e-3, _v.angleTo(_v2)));
+      if (_v.y < -0.02 && !(rag.mode === 'ragdoll')) { _v2.set(_v.x, 0, _v.z).normalize(); let lim = Math.min(1, 0.7 / Math.max(1e-3, _v.angleTo(_v2)));
+        // (Tommy getting up: the toes flatten as he comes up, not in the first frame off the floor: js/tommyanim.js)
+        if (rag.anim2 && rag.mode === 'blend') { const t = Math.min(1, (rag.blendT || 0) / (rag.blendDur || 1)); lim *= t * t * (3 - 2 * t); }
         _q.setFromUnitVectors(_v, _v2); if (lim < 1) _q.slerp(I, 1 - lim);
         _q2.copy(fq).invert(); _q.premultiply(_q2).multiply(fq);  // (into the foot's bind space)
         M.multiply(pivot(_mats[1] || (_mats[1] = new THREE.Matrix4()), o.ball, _q)); }
@@ -996,7 +998,10 @@ export class ClipLayer {
       const mw = g ? g.moveW || 0 : 0, v = g ? g.vb || 0 : 0;
       // the base: by speed (m/s, as gait.js measures it)
       const run = THREE.MathUtils.smoothstep(v, 3.4, 4.8), jog = THREE.MathUtils.smoothstep(v, 1.9, 2.8) * (1 - run), walk = (1 - jog - run);
-      const w = { idle: 1 - mw, walk: mw * walk, jog: mw * jog, run: mw * run };
+      let w = { idle: 1 - mw, walk: mw * walk, jog: mw * jog, run: mw * run };
+      // (Tommy's redone movement, js/tommyanim.js: the clips cross-faded over ~0.25s as his speed changes, never in the
+      // 2-3 frames a raw speed crossing the walk/jog line took (the arms jumped 20 degrees a frame))
+      if (r.anim2) { const s = this.ws || (this.ws = { ...w }), e = 1 - Math.exp(-Math.max(0, dt || 0) / 0.12); for (const n in w) s[n] += (w[n] - s[n]) * e; w = s; }
       for (const [n, k] of Object.entries(w)) { const a = this.acts[n], c = this.lib.clips[n]; if (!a) continue; a.setEffectiveWeight(k);
         if (n === 'idle') a.time = 0;      /* (held on its first frame: standing still, nobody rises, falls or sways, 2.31.246) */ else a.time = ((((g ? g.ph || 0 : 0) + (g && g.armOff != null ? c.armBack - g.armOff : c.land)) % 1) + 1) % 1 * c.dur; }
       // (each moving clip's time: its left arm furthest back when gait.js has it so, a touch after that leg's furthest

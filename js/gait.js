@@ -95,7 +95,7 @@ const CK_BACK = 0.1;
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3();
 const _H = new THREE.Vector3(), _T = new THREE.Vector3(), _K = new THREE.Vector3(), _P = new THREE.Vector3(), _n = new THREE.Vector3(), _u = new THREE.Vector3(), _s = new THREE.Vector3();
 const _X = new THREE.Vector3(1, 0, 0), _Y = new THREE.Vector3(0, 1, 0), _Z = new THREE.Vector3(0, 0, 1);
-const _F = new THREE.Quaternion(), _qi = new THREE.Quaternion();
+const _F = new THREE.Quaternion(), _qi = new THREE.Quaternion(), _qb = new THREE.Quaternion();
 const _rk = { x: 0, y: 0, z: 0 }, _rk2 = { x: 0, y: 0, z: 0, yaw: 0 }, _fk = { al: 0, up: 0 };
 const LEG = ['uLegL', 'lLegL', 'uLegR', 'lLegR'], SIDES = ['L', 'R'], FOREARMS = ['lArmL', 'lArmR'], SHINS = ['lLegL', 'lLegR'];
 
@@ -228,7 +228,7 @@ export class Gait {
     // how fast and which way: what they're asked to walk at (the squad), or else how far they really went (other players)
     // (what they're asked to walk at is exact, unless they're not really getting there: walking into a wall or a table,
     // where the feet would otherwise stride along on the spot)
-    let vx = this.vx, vz = this.vz; const mv = r.moveVel;
+    let vx = this.vx, vz = this.vz; const mv = r.anim2 && c.loco ? c.loco.mv : r.moveVel;      // (Tommy: how his movement controller really moves him, not what's asked of it: js/tommyanim.js)
     if (dt > 0) { vx = (root.x - this.lx) / dt; vz = (root.z - this.lz) / dt; }
     // (how fast they really went, smoothed over a few frames: one frame's movement over the next frame's time is noisy
     // when frame times vary)
@@ -261,7 +261,11 @@ export class Gait {
     // (a planted foot pivots on its ball as the body turns over it: never more than ~40 degrees off the way the body faces.
     // Left where it was through a quick turn (or a body turned round on the spot by whatever it's doing), it pointed
     // back the way they'd come and its knee, which follows the foot, twisted round behind the leg)
-    for (const ft of feet) if (ft.stance) { const tw = wrap(ft.pyaw - r.yaw); if (Math.abs(tw) > 0.7) { ft.pyaw = r.yaw + Math.sign(tw) * 0.7; ft.tyaw = ft.pyaw; } }
+    for (const ft of feet) if (ft.stance) { const tw = wrap(ft.pyaw - r.yaw); if (Math.abs(tw) > 0.7) { const ny = r.yaw + Math.sign(tw) * 0.7;
+      // (Tommy: round its ball, which stays put, as a real foot pivots; round the ankle the whole foot slid 1cm a frame)
+      if (r.anim2) { const bz = this.leg[ft.side > 0 ? 0 : 1].ball.z * (this._s || this.scales())[0];
+        ft.px += bz * (Math.sin(ft.pyaw) - Math.sin(ny)); ft.pz += bz * (Math.cos(ft.pyaw) - Math.cos(ny)); }
+      ft.pyaw = ny; ft.tyaw = ft.pyaw; } }
     // stood still: only step when a foot's been left behind (turning on the spot, a shove) or one's still in the air
     let err = 0;
     if (vb < 0.3) for (const ft of feet) { const n = this.neutral(ft, root.x, root.z, r.yaw, _rk); err = Math.max(err, Math.hypot(n.x - ft.px, n.z - ft.pz) / sx / this.kH, Math.abs(wrap(n.yaw - ft.pyaw)) * 0.25); }
@@ -289,8 +293,11 @@ export class Gait {
         // the other's down, never left pointing back with its knee twisted round behind)
         // (or one left out to the side of where it belongs, the body having turned or been pushed off it: the leg splayed)
         const nn = this.neutral(ft, root.x, root.z, r.yaw, _rk2), lat = ((ft.px - nn.x) * Math.cos(r.yaw) - (ft.pz - nn.z) * Math.sin(r.yaw)) / sx;
-        const other = feet[ft.side > 0 ? 1 : 0], twisted = other.stance && (Math.abs(wrap(ft.pyaw - r.yaw)) > 1.05 || Math.abs(lat) > 0.16 * this.kH);
-        if ((this.need || twisted) && (phf >= this.duty || far || twisted)) this.lift(ft, phf);
+        const other = feet[ft.side > 0 ? 1 : 0], twisted = other.stance && (Math.abs(wrap(ft.pyaw - r.yaw)) > (r.anim2 ? 0.5 : 1.05) || Math.abs(lat) > 0.16 * this.kH);
+        // (Tommy: never lifted with too little of the stride left to swing in (under ~0.15 of it): late in the stride it
+        // waits for the next one, unless it's at full stretch. Lifted at 0.96 the foot flew to where it lands in 2 frames)
+        const late = r.anim2 && phf > 0.85 && !far;
+        if ((this.need || twisted) && (phf >= this.duty || far || twisted) && !late) this.lift(ft, phf);
       } else {
         const wrapped = phf < prev - 0.3;
         ft.w = wrapped ? 1 : Math.max(ft.w, clamp((phf - ft.phL) / Math.max(0.05, 1 - ft.phL), 0, 1));
@@ -570,9 +577,15 @@ export class Gait {
       }
       ft.ankRel = ft.pitch - rigid;
       const fp = r.footPose && r.footPose['lLeg' + S];
-      if (fp) { _F.setFromAxisAngle(_Y, fy).multiply(_q.setFromAxisAngle(_X, ft.pitch));
+      if (fp) { let wasQ = null;
+        // (Tommy coming out of a fall: eased from how the foot lay, once a frame (the legs are solved twice a frame), by the
+        // frame's own time, never the 0.1s gap the gait saw across the fall)
+        if (r.anim2 && r.mode !== 'anim') { if (fp.f !== r.frameNo) { fp.f = r.frameNo; (fp.q0 || (fp.q0 = new THREE.Quaternion())).copy(fp.q); } wasQ = _qb.copy(fp.q0); } _F.setFromAxisAngle(_Y, fy).multiply(_q.setFromAxisAngle(_X, ft.pitch));
         fp.q.copy(P['lLeg' + S]).invert().multiply(_F);
-        const ang = 2 * Math.acos(clamp(Math.abs(fp.q.w), 0, 1)); if (ang > 0.85) fp.q.slerp(_qi.identity(), 1 - 0.85 / ang); }
+        const ang = 2 * Math.acos(clamp(Math.abs(fp.q.w), 0, 1)); if (ang > 0.85) fp.q.slerp(_qi.identity(), 1 - 0.85 / ang);
+        // (Tommy getting up: the ankle comes in with the rest of him, not set flat to the floor in one frame off a shin
+        // that's still lying down: his feet snapped ~50 degrees on the first frame up)
+        if (wasQ) fp.q.copy(wasQ.slerp(fp.q, 1 - Math.exp(-Math.min(1 / 30, r.lastDt || 1 / 60) / 0.12))); }
     }
   }
   // Called by the ragdoll just before it places the body (after the walking's moved it): the legs again, from where it

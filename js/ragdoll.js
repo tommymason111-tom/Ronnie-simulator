@@ -19,6 +19,7 @@ const _hm = new THREE.Matrix4(), _hm2 = new THREE.Matrix4(), _hm3 = new THREE.Ma
 const _pmR = new THREE.Matrix4(), _pmT = new THREE.Matrix4();
 const pivotM = (p, q) => _hm3.makeTranslation(p.x, p.y, p.z).multiply(_pmR.makeRotationFromQuaternion(q)).multiply(_pmT.makeTranslation(-p.x, -p.y, -p.z));
 import * as CANNON from 'cannon-es';
+import { animPost, selfContact } from './tommyanim.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 // (Tommy's scan is shipped compressed: meshopt, quantized ints. Every attribute is turned back into plain floats before the skinning works on it)
@@ -1165,6 +1166,7 @@ export class Ragdoll {
     if (this.constrain) this.constrain(this.root, false, true);
     // the legs again from where the body really is now it's moved this frame (gait.js: planted feet stay planted)
     if (this.legIK) this.legIK.late();
+    if (this.anim2 && !this.fp) animPost(this, dt);      // (Tommy: jumps eased, arms kept out of his torso: js/tommyanim.js)
     this.frameNo = (this.frameNo || 0) + 1;
     const fk = this.computeFK(this._fk);
     let k = 1;
@@ -1227,6 +1229,7 @@ export class Ragdoll {
     if (this.mode !== 'ragdoll') return;
     this.yawQ.setFromAxisAngle(Y_AXIS, this.yaw);
     this.limits();
+    if (this.anim2 && !this.fp) selfContact(this);      // (Tommy limp: his arms land against his torso, not through it)
     const s = this.strength;
     if (s <= 0.001) return;
     for (const p of this.list) {
