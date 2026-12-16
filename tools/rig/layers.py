@@ -82,8 +82,34 @@ def classify(F, P, UV, tex, C):
     for i in np.unique(isl):
         m = isl == i; vals, cnt = np.unique(lab[m], return_counts=True); top = vals[np.argmax(cnt)]
         if top == 'light': top = 'tee' if np.median(cen[m, 1]) > C['tee_low'] else 'feet'
+        # the T-shirt's hem: a thin band right round its bottom edge that the scan painted with the check above it (it
+        # crossed his front, where the overshirt is open: "the white shirt has some red bits at the bottom")
+        if top == 'over' and C.get('hem_band_y') and np.percentile(cen[m, 1], 95) < C['hem_band_y'] and np.median(cen[m, 1]) > C['tee_low']:
+            top = 'tee'; print('classify: a %d-triangle band round the hem, painted with the check, is the T-shirt\'s' % m.sum())
         out[m] = top
     return out, isl
+
+
+# each part's colours, and the ones that mustn't show on it (tests/colourbleed.test.mjs is the same in the browser):
+# (r-g, b-g, brightness) tell them apart: his skin is orange-pink (r-g ~0.44, b below g), the check red-purple (r-g ~0.18,
+# b-g ~0.09), the denim blue (r-g ~-0.11, b-g ~0.14, darker), the T-shirt, socks and shoes white with a little blue
+BLEED_BC = np.array([[1/3, 1/3, 1/3], [.6, .2, .2], [.2, .6, .2], [.2, .2, .6], [.45, .45, .1], [.1, .45, .45], [.45, .1, .45], [.8, .1, .1], [.1, .8, .1], [.1, .1, .8]])
+PART_CODE = {'head': 1, 'skin': 2, 'shorts': 3, 'feet': 4, 'tee': 5, 'over': 6, 'hidden': 7}
+FOREIGN = {'tee': ('check', 'skin', 'denim'), 'over': ('skin', 'denim'), 'shorts': ('skin', 'check', 'white'), 'skin': ('check', 'denim', 'white'), 'feet': ('check', 'skin', 'denim')}
+def colour_kind(c):
+    r, g, b = c[..., 0], c[..., 1], c[..., 2]; lum = .299 * r + .587 * g + .114 * b; k = np.full(r.shape, '', object)
+    k[(r - g > 0.25) & (b - g < 0.0) & (lum > 0.3)] = 'skin'
+    k[(r - g > 0.06) & (b - g > 0.0) & (lum < 0.75)] = 'check'
+    k[(r - g < -0.06) & (b - g > 0.05) & (lum < 0.75)] = 'denim'
+    k[(np.abs(r - g) < 0.04) & (b - g > -0.02) & (lum > 0.8)] = 'white'
+    return k
+def colour_bleed(tex, U, F, part):
+    """per triangle: how many of its 10 looks are another part's colour"""
+    H, W, _ = tex.shape; uvf = U[F]; n = np.zeros(len(F), int)
+    for w in BLEED_BC:
+        u = (uvf * w[None, :, None]).sum(1); k = colour_kind(tex[np.clip((u[:, 1] * H).astype(int), 0, H - 1), np.clip((u[:, 0] * W).astype(int), 0, W - 1)])
+        for pt, bad in FOREIGN.items(): m = part == pt; n[m] += np.isin(k[m], bad)
+    return n
 
 
 # ---------------------------------------------------------------- 2. the body under the clothes
@@ -328,22 +354,58 @@ def main(who='tommy'):
     torso_drv = np.array([names[d] in C['torso_bones'] for d in range(ND)] + [False] * (NB - ND))
     def torso_share(v):
         M = W0.M[v]; return np.asarray((M.multiply(torso_drv[drv][None, :].astype(float))).sum(1)).ravel()
-    sec = np.array(C['sections'], float)      # [y, cx, cz, half width, half depth front, half depth back]
+    # [y, cx, cz, half width, half depth front, half depth back, how loose (of what's outside the outline, the share kept)]
+    sec = np.array([r if len(r) > 6 else list(r) + [C['loose']] for r in C['sections']], float)
     def ell(y):
-        return [np.interp(y, sec[:, 0], sec[:, k]) for k in range(1, 6)]
+        return [np.interp(y, sec[:, 0], sec[:, k]) for k in range(1, 7)]
     def loosen(Q, share):
         out = Q.copy()
         for i, q in enumerate(Q):
             if share[i] <= 0 or q[1] < sec[0, 0] or q[1] > sec[-1, 0]: continue
-            cx, cz, a, bf, bb = ell(q[1]); dx, dz = q[0] - cx, q[2] - cz; b = bf if dz > 0 else bb
+            cx, cz, a, bf, bb, lo = ell(q[1]); dx, dz = q[0] - cx, q[2] - cz; b = bf if dz > 0 else bb
             rho = math.hypot(dx / a, dz / b)
             if rho <= 1: continue
             fade = min(1.0, (sec[-1, 0] - q[1]) / 0.08, (q[1] - sec[0, 0]) / 0.04)      # (eased out at the shoulders and the shorts)
-            k = 1 - (1 - C['loose']) * share[i] * fade * (1 - 1 / rho)      # (towards the body's own outline, not into it)
+            k = 1 - (1 - lo) * share[i] * fade * (1 - 1 / rho)      # (towards the body's own outline, not into it)
             out[i, 0] = cx + dx * k; out[i, 2] = cz + dz * k
         return out
+    # (and the sleeves in round his arms (the owner: "stocky and wide, particularly at the top"): what's more than `sleeve`
+    # r out from the arm's line keeps `keep` of it, from the real shoulder (`from_x`, eased in to `to_x`) on out)
+    def sleeves(Q, share):
+        S = C.get('sleeve')
+        if not S: return Q
+        out = Q.copy()
+        for i, q in enumerate(Q):
+            ax = abs(q[0] - mid); w = (1 - share[i]) * np.clip((ax - S['from_x']) / (S['to_x'] - S['from_x']), 0, 1)
+            if w <= 0 or q[1] < 1.1: continue
+            c = seg_closest(q, segs); o = q - c; d = np.linalg.norm(o)
+            if d <= S['r'] or abs(c[0] - mid) < S['from_x'] - 0.02: continue
+            out[i] = c + o / d * (d - w * (1 - S['keep']) * (d - S['r']))
+        return out
+    # (and down onto his shoulders: the scan's shirts stood flat across at the height of his collar, 3-4cm clear of the
+    # tops of his shoulders, a coat hanger's square shoulders. Each point on top (facing up) from `drape` x0 to x1 out
+    # from his middle comes down to the body under it plus `gap`, keeping `keep` of the space)
+    tree_hb = bvh(Pm, Fm)
+    def drape(Q, Fq, gap):
+        D = C.get('drape')
+        if not D: return Q
+        Nq = vnormals(Q, Fq); out = Q.copy()
+        for i, q in enumerate(Q):
+            ax = abs(q[0] - mid)
+            if q[1] < D['y0'] or ax < D['x0'] or ax > D['x1']: continue
+            if q[1] > C['collar_y'] and ax < C['collar_x'] + 0.03: continue      # (not the collar standing round his neck)
+            c = seg_closest(q, segs); n = Nq[i] if np.dot(Nq[i], q - c) >= 0 else -Nq[i]
+            if n[1] < 0.4: continue
+            h = tree_hb.ray_cast(Vector(q), Vector((0, -1, 0)), D['reach'])
+            if h[0] is None: continue
+            ex = q[1] - (h[0][1] + gap)
+            if ex <= 0: continue
+            w = min(1.0, (n[1] - 0.4) / 0.3) * np.clip((ax - D['x0']) / 0.03, 0, 1) * np.clip((D['x1'] - ax) / 0.04, 0, 1)
+            out[i, 1] -= w * (1 - D['keep']) * ex
+        return out
+    gT = C['gap_body'] + 0.004; gO = gT + C['gap_over'] + 0.004
     shO = torso_share(vO); shT = torso_share(vT)
-    PO = smooth_move(PO, loosen(PO, shO), FO, C.get('smooth_cloth', 0)); PT = smooth_move(PT, loosen(PT, shT), FT, C.get('smooth_cloth', 0))
+    PO = smooth_move(PO, drape(sleeves(loosen(PO, shO), shO), FO, gO), FO, C.get('smooth_cloth', 0)); PT = smooth_move(PT, drape(sleeves(loosen(PT, shT), shT), FT, gT), FT, C.get('smooth_cloth', 0))
     print('overshirt from y %.3f, the scan T-shirt from y %.3f' % (PO[:, 1].min(), PT[:, 1].min()))
     NO = vnormals(PO, FO); NT = vnormals(PT, FT)
     # ---- the T-shirt under the overshirt, where the scan saw nothing: the overshirt brought in under itself
@@ -441,6 +503,18 @@ def main(who='tommy'):
         tree_S = bvh(PS, FS)
         nO = push(PO, tree_S, C['gap_over']) + push(PO, tree_B, C['gap_body'] + C['gap_over'])
         print('gap pass %d: %d T-shirt points moved off the body (>1mm), %d overshirt points off the T-shirt/body' % (it, nS, nO))
+    # the hidden body brought in again under the clothes as they are now (they came in to his real shape: it's the body
+    # nobody sees that gives way, `gap_hidden` under the T-shirt, so the T-shirt never meets it as he moves)
+    if C.get('gap_hidden'):
+        tree_cl = bvh(np.concatenate([PS, PO]), np.concatenate([FS, FO + len(PS)])); n2 = 0
+        for it in range(2):
+            for i in range(len(Pm)):
+                h = tree_cl.ray_cast(Vector(Pm[i] + Nm[i] * 1e-4), Vector(Nm[i]), C['gap_hidden'])
+                if h[0] is not None:
+                    tgt = np.array(h[0][:]) - Nm[i] * C['gap_hidden']
+                    if np.linalg.norm(tgt - Pm[i]) <= C['tuck_max']: Pm[i] = tgt; n2 += 1
+            Nm = vnormals(Pm, Fm)
+        print('hidden body: %d points brought in %.1fcm under the clothes' % (n2, C['gap_hidden'] * 100))
     NS = vnormals(PS, FS); NO = vnormals(PO, FO)
     for Q, NQ in ((PS, NS), (PO, NO)):
         for i in range(len(Q)):
@@ -450,6 +524,20 @@ def main(who='tommy'):
     # ---- springs on the overshirt (hem, sides, back): new skin bones at the end of the rig, each hung from the drivers
     # its patch of the overshirt hangs from
     WO = Weights.of(W0.M[vO]); WS = Weights.of(W0.M[srcS])
+    # (the clothes on top of his shoulders stay on his shoulders: the scan's rig hung them from the upper arm as far in as
+    # his collar (its deltoid skin bones 70% upper arm, its shoulder corrective pushing them out), so as his arms came down
+    # from the T they rose and stood out in humps, square on top. Inside `cloth_arm_x` [from, to] from his middle that
+    # share goes to his collarbone, eased back in out to the real shoulder)
+    if C.get('cloth_arm_x'):
+        a0, a1 = C['cloth_arm_x']; armb = np.array([n.startswith(('upperarm_', 'deltoid_', 'shoulder_corr_')) for n in names])
+        def onshoulder(Wx, Q):
+            M = Wx.M.tocoo(); f = np.clip((np.abs(Q[M.row, 0] - mid) - a0) / (a1 - a0), 0, 1); hit = armb[M.col] & (Q[M.row, 1] > 1.2)
+            gone = np.where(hit, M.data * (1 - f), 0); d = M.data - gone
+            cl = np.where(Q[:, 0] > mid, names.index('clavicle_l'), names.index('clavicle_r'))
+            moved = np.bincount(M.row, gone, minlength=M.shape[0])
+            Wn = coo_matrix((np.r_[d, moved], (np.r_[M.row, np.arange(M.shape[0])], np.r_[M.col, cl])), shape=M.shape).tocsr()
+            return Weights.of(Wn)
+        WO = onshoulder(WO, PO); WS = onshoulder(WS, PS)
     nodes_w = node_world(js); node_of = {n['name']: i for i, n in enumerate(js['nodes'])}
     new_bones = []; skin_extra = []
     tag = C['spring_tag']; rig['soft'][tag] = C['spring']
@@ -504,21 +592,62 @@ def main(who='tommy'):
     rig['rest'] = {k: v for k, v in C['rest'].items() if k != 'note'}      # (his arms at rest: idle starts from these, js/rig.js restPose)
     rig['layers'] = {'v': 1, 'body': {'tris': int(len(Fbody)), 'hidden': int(len(Fm))}, 'shirt': {'tris': int(len(FS)), 'scan': int(len(FT))}, 'overshirt': {'tris': int(len(FO))},
                      'gap': {'body': C['gap_body'], 'over': C['gap_over']}, 'sections': C['sections'], 'caps': C['caps'], 'springs': [b['name'] for b in new_bones]}
-    # (the clothes' edges: a point whose texel is his skin (the scan's texture runs on past a hem, and the hem's inside
-    # showed orange as it swung up) takes the picture of the nearest point of the same cloth that isn't)
-    def unskin(Q, U, tag):
-        H, Wd, _ = tex.shape; x = np.clip((U[:, 0] * Wd).astype(int), 0, Wd - 1); y = np.clip((U[:, 1] * H).astype(int), 0, H - 1); c = tex[y, x]
-        bad = (c[:, 0] - c[:, 1] > 0.06) & (c[:, 1] - c[:, 2] > 0.02); good = np.where(~bad)[0]
-        if not bad.any() or not len(good): return U
-        kd = KDTree(len(good))
-        for k, i in enumerate(good): kd.insert(Vector(Q[i]), k)
-        kd.balance(); U = U.copy()
-        for i in np.where(bad)[0]: U[i] = U[good[kd.find(Vector(Q[i]))[1]]]
-        print('%s: %d points painted off his skin' % (tag, int(bad.sum()))); return U
-    UVS = unskin(PS, UVS, 'T-shirt'); UVO = unskin(PO, UV[vO], 'overshirt')
+    # ---- NO COLOUR FROM ANOTHER PART (the owner: "no colours overlap other parts, so the white shirt has some red bits at
+    # the bottom"). The scan painted one surface, so where two parts met its picture runs on across the join: the T-shirt's
+    # hem has the check's red and the denim's blue on it, the overshirt's collar his skin, the shorts' hem his legs, the
+    # socks the shoes' shadow. Each triangle is looked at in 10 places (colour_parts: the same as tests/colourbleed.test.mjs);
+    # a triangle with 2 or more of another part's colour has its points take the picture of the nearest point of the same
+    # part that's clean (its UVs moved, the picture itself never repainted). The head (eyes, lips, brows, hair) is left be.
+    def unbleed(Q, Fq, U, part, tag):
+        U = U.copy(); moved = set(); isl = islands(Fq, len(Q)); vis = np.full(len(Q), -1); vis[Fq.reshape(-1)] = np.repeat(isl, 3)
+        vpart = np.full(len(Q), '', object); vpart[Fq.reshape(-1)] = np.repeat(part, 3)
+        for _ in range(6):
+            bad = colour_bleed(tex, U, Fq, part) >= 2
+            if not bad.any(): break
+            badV = np.unique(Fq[bad]); isbad = np.zeros(len(Q), bool); isbad[badV] = True
+            # (the nearest clean point on the same piece of the picture, so the triangle stays small and on it; else
+            # anywhere on the same part)
+            for key in sorted(set(zip(vpart[badV], vis[badV]))):
+                pt, il = key; fix = badV[(vpart[badV] == pt) & (vis[badV] == il)]
+                good = np.where(~isbad & (vpart == pt) & (vis == il))[0]
+                if len(good) < 3: good = np.where(~isbad & (vpart == pt))[0]
+                if not len(good): continue
+                kd = KDTree(len(good))
+                for k, i in enumerate(good): kd.insert(Vector(Q[i]), k)
+                kd.balance()
+                for i in fix: U[i] = U[good[kd.find(Vector(Q[i]))[1]]]; moved.add(int(i))
+        left = int((colour_bleed(tex, U, Fq, part) >= 2).sum())
+        print('%s: %d points moved off another part\'s colours, %d triangles still showing one' % (tag, len(moved), left)); return U
+    nB = len(uB); partB = np.asarray(lab[keepB], object)
+    UVbody = np.concatenate([unbleed(Pbody[:nB], rB[bodyF], UVbody[:nB], partB, 'body'), UVbody[nB:]])
+    UVS = np.concatenate([unbleed(PT, FT, UVS[:len(PT)], np.full(len(FT), 'tee', object), 'T-shirt'), UVS[len(PT):]])
+    UVO = unbleed(PO, FO, UV[vO], np.full(len(FO), 'over', object), 'overshirt')
+    rig['layers']['parts'] = base64.b64encode(np.array([PART_CODE.get(k, 0) for k in partB] + [PART_CODE['hidden']] * len(Fm), np.uint8).tobytes()).decode()
     meshes = [{'name': who, 'layer': 'body', 'P': Pbody, 'N': Nbody, 'UV': UVbody, 'J': Jbody, 'W': Wbody, 'F': Fbody},
               {'name': who + '_shirt', 'layer': 'shirt', 'P': PS, 'N': NS, 'UV': UVS, 'J': JS, 'W': WSq, 'F': FS},
               {'name': who + '_overshirt', 'layer': 'overshirt', 'P': PO, 'N': NO, 'UV': UVO, 'J': JO, 'W': WOq, 'F': FO}]
+    # (what's left (a triangle whose clean corners still span a thread of another colour): it gets corners of its own,
+    # all on the one clean point nearest its middle, so nothing next to it moves)
+    def split_bleed(m, part):
+        bad = np.where(colour_bleed(tex, m['UV'], m['F'], part) >= 2)[0]
+        if not len(bad): return 0
+        F = m['F'].copy(); n0 = len(m['P']); isbad = np.zeros(n0, bool); isbad[F[bad].reshape(-1)] = True
+        vpart = np.full(n0, '', object); vpart[F.reshape(-1)] = np.repeat(part, 3); src = []; uvs = []
+        for f in bad:
+            good = np.where(~isbad & (vpart == part[f]))[0]
+            if len(good):
+                H, Wd, _ = tex.shape; U = m['UV'][good]; k = colour_kind(tex[np.clip((U[:, 1] * H).astype(int), 0, H - 1), np.clip((U[:, 0] * Wd).astype(int), 0, Wd - 1)])
+                good = good[~np.isin(k, FOREIGN.get(part[f], ()))]      # (its own texel clean too: the triangle's all of it)
+            if not len(good): continue
+            j = good[np.argmin(np.linalg.norm(m['P'][good] - m['P'][F[f]].mean(0), axis=1))]
+            for c in range(3): src.append(F[f, c]); uvs.append(m['UV'][j]); F[f, c] = n0 + len(src) - 1
+        src = np.array(src, int)
+        for k in ('P', 'N', 'J', 'W'): m[k] = np.concatenate([m[k], m[k][src]])
+        m['UV'] = np.concatenate([m['UV'], np.array(uvs)]); m['F'] = F
+        return len(bad)
+    nsplit = [split_bleed(meshes[0], np.concatenate([partB, np.full(len(Fm), 'hidden', object)])),
+              split_bleed(meshes[1], np.array(['tee'] * len(FT) + ['copy'] * (len(FS) - len(FT)), object)), split_bleed(meshes[2], np.full(len(FO), 'over', object))]
+    print('triangles given corners of their own, off another part\'s colours (body, T-shirt, overshirt):', nsplit)
     write(dst, js, view, meshes, skin_extra, rig, None)
     print('wrote', os.path.relpath(dst, ROOT), '%.0fKB' % (os.path.getsize(dst) / 1024), {m['layer']: len(m['F']) for m in meshes}, 'triangles; was', len(F))
 

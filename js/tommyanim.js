@@ -36,7 +36,7 @@ const sstep = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 // Per 2cm of height (bind pose, metres), the torso's outline round its middle as a radius every 15 degrees, taken from
 // the skin of the trunk's own skin bones (a robust outer edge: the 85th centile of each sector, less 4mm for flesh and
 // cloth giving); and each arm piece's thickness. Made once per model, on first use.
-const Y0 = 0.7, DY = 0.02, NB = 24, CLOTH_ROOM = 0.02;
+const Y0 = 0.7, DY = 0.02, NB = 24, CLOTH_ROOM = 0.014;
 const PROF = new WeakMap();
 export function torsoProfile(rag) {
   const m = rag.mesh; if (!m || !m.skeleton || !m.geometry) return null;
