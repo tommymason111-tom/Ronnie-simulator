@@ -242,3 +242,11 @@
 - The models are fine. The problem is animation: movement is jolty, and limbs clip through the torso when walking, turning and falling. It has come back after several fixes, so diagnose the root cause before changing anything.
 - Target: like a GTA V NPC. Clip-based state machine (idle/walk/run/turn/stop), 0.15-0.3 s cross-fades, speed-driven blend, dt smoothing, interpolated network positions, foot planting/IK, joint limits, per-limb capsules for falls.
 - Tommy ONLY until the owner approves; keep his own articulated hands. Clips must be authored or CC0/PD/CC-BY, never Mixamo. Proof: 5 captured tests (start/stop, 180 turn, wall, fall, arms close-up). Brief: scratchpad brief_anim.md.
+
+## 2026-12-16: Tommy rebuilt as layers (owner)
+- The owner asked for it, which overrides the earlier "model rework rejected" note for Tommy only. Tommy is slimmer than his merged clothed mesh, so: BODY (slim, own hands, new head) + SHIRT + OVERSHIRT, all on one skeleton.
+  - Layer gaps body < shirt < overshirt; spring bones on the hem, sides, back and sleeves.
+  - Light enough for 20 players on phones.
+  - Same textures and logos.
+- Tommy only, behind a switch defaulting off, until the owner approves the renders (front/side/back; stand, walk, run, turn). Reference photos stay in uploads and are never committed. Brief: scratchpad brief_layers.md.
+- 2026-12-16 note: 180 agent worktrees on disk (12 GB free) made worktree creation fail twice ("could not read git config"). Prune finished worktrees when convenient.
