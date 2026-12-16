@@ -21,7 +21,10 @@ const ss = (k) => { try { return sessionStorage.getItem(k); } catch (e) { return
 export function rigOn(def) { const s = ss('rs_rig'); if (s === '1' || s === '32') return !!(def && def.rig); if (s === '0') return false; return !!(def && def.rig && def.rig.on); }
 // the model and bind a squad def uses
 // (rs_rig = '32': the 32-bone trial a detailed rig was made from, kept beside it for tests/rig.test.mjs to measure against)
-export function modelFor(def) { return def.rig && rigOn(def) ? { url: ss('rs_rig') === '32' ? def.rig.model.replace('_rig.glb', '_rig32.glb') : def.rig.model, body: { ...def.modelBody, bind: def.rig.bind } } : { url: def.model, body: def.modelBody }; }
+// (a model in layers, body + shirt + overshirt on one skeleton (tools/rig/layers.py, js/layers.js), for a def with
+// `rig.layers`: Tommy's, behind sessionStorage rs_tommylayers = '1' until the owner approves)
+export const layersOn = (def) => !!(def && def.rig && def.rig.layers) && ss('rs_tommylayers') === '1' && ss('rs_rig') !== '32';
+export function modelFor(def) { return def.rig && rigOn(def) ? { url: layersOn(def) ? def.rig.layers : ss('rs_rig') === '32' ? def.rig.model.replace('_rig.glb', '_rig32.glb') : def.rig.model, body: { ...def.modelBody, bind: def.rig.bind } } : { url: def.model, body: def.modelBody }; }
 
 const V = (a) => new THREE.Vector3(a[0], a[1], a[2]);
 const _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _m3 = new THREE.Matrix4(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3();
@@ -55,6 +58,19 @@ const EXTRA = { hand_l: ['hand', 'lArmL'], hand_r: ['hand', 'lArmR'], fingers_l:
 
 export function rigOf(src) { return src && src.isSkinnedMesh && src.userData && src.userData.rig ? src.userData.rig : null; }
 
+const _rd = new THREE.Vector3(), _rq = new THREE.Quaternion();
+function restPose(rag, R) {
+  const D = (a) => a * Math.PI / 180, out = { dir: {}, q: {} };
+  for (const S of ['L', 'R']) { const sd = S === 'L' ? 1 : -1, a = D(R.uArmOut || 0), f = D(R.uArmFwd || 0), e = D(R.elbow || 0), pb = D(R.palmBack || 0);
+    const du = new THREE.Vector3(sd * Math.sin(a), -Math.cos(a) * Math.cos(f), Math.sin(f)).normalize();
+    const dl = new THREE.Vector3(sd * Math.sin(a) * 0.6, -Math.cos(e + f), Math.sin(e + f)).normalize();
+    out.dir['uArm' + S] = du; out.dir['lArm' + S] = dl;
+    for (const [p, d] of [['uArm' + S, du], ['lArm' + S, dl]]) { const def = rag.parts[p] && rag.parts[p].def; if (!def) continue;
+      // (the shortest turn from the T-pose's line to the hanging one leaves the palm facing in, to the thigh; then turned
+      // back a little about the arm's own line, as a relaxed arm hangs)
+      const q = new THREE.Quaternion().setFromUnitVectors(def.dir, d); q.premultiply(_rq.setFromAxisAngle(_rd.copy(d), -sd * pb)); out.q[p] = q; } }
+  return out;
+}
 // Set up a ragdoll from a rigged model: its bones, the hand and foot measurements the game uses, the mesh.
 // geo: the model's own geometry (bind pose, game frame) with its skinIndex/skinWeight in the rig's bone order
 export function bindRig(rag, rig, geo) {
@@ -77,6 +93,11 @@ export function bindRig(rag, rig, geo) {
   // ---- hands: what ragdoll.js measured from a scan (splitHands / splitFingers / measureHands), from the joints
   rag.handBone = {}; rag.handHide = { lArmL: false, lArmR: false }; rag.handAxes = {}; rag.handPose = {}; rag.handC = {};
   rag.extraBones = [];
+  // ---- THE ARMS AT REST (a model that says, tools/rig/layers.py `rest`: Tommy in layers): where his arms hang when
+  // nothing else poses them, stored with the model, not worked out each frame. Each arm piece's turn from its bind
+  // (T-pose) to hanging: the upper arm down at his side, out `uArmOut` and forward `uArmFwd` degrees, the forearm
+  // bent forward `elbow`, the palm to his thigh turned back `palmBack`. Idle starts from these (ClipLayer, setIdlePose)
+  rag.rest = rig.rest ? restPose(rag, rig.rest) : null;
   for (let i = D.length; i < names.length; i++) { const e = EXTRA[names[i]]; if (!e) break; rag.extraBones.push({ kind: e[0], name: e[1] }); }
   for (const S of ['L', 'R']) {
     const name = 'lArm' + S, wrist = mirror(J.wrist, S), knuckle = mirror(J.knuckle, S), tip = mirror(J.tip, S);
@@ -982,7 +1003,7 @@ export class ClipLayer {
     // the bind isn't always a T-pose (arms down in some scans): each limb first turned from its bind into the T-pose
     this.C = {}; for (const p of lib.parts) { const d = rag.parts[p] && rag.parts[p].def, t = T_DIR[p]; this.C[p] = d && t ? new THREE.Quaternion().setFromUnitVectors(d.dir, new THREE.Vector3(...t)) : new THREE.Quaternion(); }
     // a broad body: the arms held out round the belly (the clips are of slim people), more the broader
-    const ch = rag.parts.chest.def; this.out = THREE.MathUtils.clamp(((ch.half ? ch.half[0] : 0.17) - 0.15) * 2.2, 0, 0.3);
+    const ch = rag.parts.chest.def; this.out = rag.rest ? 0 : THREE.MathUtils.clamp(((ch.half ? ch.half[0] : 0.17) - 0.15) * 2.2, 0, 0.3);      // (a body with its arms' rest stored: none; its clothes aren't its body)
     this.mix = 1;           // how much the clips take over (1 = all of the chest, head and arms)
   }
   // a one-off: 'eat' or 'throw' (speed: how much faster than captured)
@@ -1018,8 +1039,12 @@ export class ClipLayer {
       // (arms held out round a broad body: turned out about the way the body faces)
       if (this.out && p.startsWith('uArm')) _q.premultiply(_q2.setFromAxisAngle(_v.set(0, 0, 1), p.endsWith('L') ? this.out : -this.out));
       return _q; };
+    // (stood still, a body with its arms' rest stored (rig.js restPose) hangs them there, not at the idle clip's bent
+    // elbows; walking, the clips swing them from it)
+    const rest = r.rest, wi = rest ? (this.ws ? this.ws.idle : 1 - mw) : 0;
     for (const p of UPPER) {
-      const kb = k * (part[p] ?? 1); if (kb >= 0.999) P[p].copy(target(this.baseRoot, p)); else if (kb > 0) P[p].slerp(target(this.baseRoot, p), kb);
+      let tq = target(this.baseRoot, p); if (wi > 0 && rest.q[p]) tq.slerp(rest.q[p], wi);
+      const kb = k * (part[p] ?? 1); if (kb >= 0.999) P[p].copy(tq); else if (kb > 0) P[p].slerp(tq, kb);
       if (this.curW > 0) P[p].slerp(target(this.oneRoot, p), this.curW * k);
     }
     // the hands' turn at the wrist (the fingers are left to gait.js / the game)

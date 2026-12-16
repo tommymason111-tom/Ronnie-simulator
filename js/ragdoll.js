@@ -33,7 +33,8 @@ import { rigOf, bindRig, syncRig, rigWorld } from './rig.js';      // (a model w
 import { holdsPre, holdsPost } from './grips.js';      // (things held in the hands: their fit and place)
 import { skinTone } from './anatomy.js';      // (one skin tone head to toe: the arms' brought to the face's)
 import { handMesh } from './handmesh.js';      // (each character's own hands made fine enough to bend: joined fingers parted, joints spread)
-import { fetchHands } from './handdata.js';      // (the finished hands, made beforehand)
+import { fetchHands } from './handdata.js';
+import { addLayers } from './layers.js';      // (a model in layers: its shirt and overshirt on the body's skeleton)      // (the finished hands, made beforehand)
 const HANDMESH_OFF = () => { try { return sessionStorage.getItem('rs_handmesh') === '0'; } catch (e) { return false; } };      // (sessionStorage rs_handmesh=0: the scans' hands as they were)
 
 // Every model is downloaded once (shared by every character that uses it), started as early as possible
@@ -459,7 +460,7 @@ export class Ragdoll {
     charMat(mat);      // (ULTRA's skin and cloth detail: quality.js)
     // a model with its own skeleton (tools/rig: smooth weights, twist bones): no cutting into pieces, its bones ride on
     // the parts (rig.js)
-    const rig = rigOf(src); if (rig) { bindRig(this, rig, geo); this.rigged = true; let geoH = geo; if (!HANDMESH_OFF()) try { geoH = handMesh(this, rig, geo, { rebuild: this.remakeFingers, pre: handsPre, url, map: mat.map }); } catch (e) { console.warn('handmesh', e); } this.finishModel(geoH, mat, false); { const T = skinTone(this); if (T) { paint.uToneGain.value.fromArray(T.gain); if (T.gainL) paint.uToneGainL.value.fromArray(T.gainL); if (T.gainP) paint.uToneGainP.value.fromArray(T.gainP); } } return; }
+    const rig = rigOf(src); if (rig) { bindRig(this, rig, geo); this.rigged = true; let geoH = geo; if (!HANDMESH_OFF()) try { geoH = handMesh(this, rig, geo, { rebuild: this.remakeFingers, pre: handsPre, url, map: mat.map }); } catch (e) { console.warn('handmesh', e); } this.finishModel(geoH, mat, false); if (rig.layers) try { addLayers(this, gltf, src, mat, rig, toFloat); } catch (e) { console.warn('layers', e); } { const T = skinTone(this); if (T) { paint.uToneGain.value.fromArray(T.gain); if (T.gainL) paint.uToneGainL.value.fromArray(T.gainL); if (T.gainP) paint.uToneGainP.value.fromArray(T.gainP); } } return; }
 
     // ---- automatic skinning: weight each vertex by closeness to each bone segment ----
     const pos = geo.attributes.position, n = pos.count;

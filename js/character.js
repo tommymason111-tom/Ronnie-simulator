@@ -429,8 +429,10 @@ export class Character {
     // weight, swing their arms or fidget. Arms hang, the feet stay planted, and the only life left is a chest breath too
     // small to move the head or the body)
     const hv = this.gait ? this.gait.heavy : 0, out = 0.12 + 0.42 * hv, rate = 1.35 + (ph % 1) * 0.4, breathe = Math.sin(t * rate + ph) * 0.0002;
-    r.aim('uArmL', out, -1, 0.04); r.aim('lArmL', out * 0.6, -1, 0.26);
-    r.aim('uArmR', -out, -1, 0.04); r.aim('lArmR', -out * 0.6, -1, 0.26);
+    // (a body with its arms' rest stored with its model (rig.js restPose: Tommy in layers): hung there, nothing added)
+    if (r.rest) for (const p of ['uArmL', 'lArmL', 'uArmR', 'lArmR']) r.pose[p].copy(r.rest.q[p]);
+    else { r.aim('uArmL', out, -1, 0.04); r.aim('lArmL', out * 0.6, -1, 0.26);
+      r.aim('uArmR', -out, -1, 0.04); r.aim('lArmR', -out * 0.6, -1, 0.26); }
     r.pose.chest.setFromAxisAngle(_v.set(1, 0, 0), breathe);
     // the legs and hips (gait.js): feet planted where they stand, the hip dropping on the relaxed side and the weight over
     // the other foot; still moving (slowing to a stop, being shoved, turning round) they step, and the arms and trunk ease
@@ -477,6 +479,9 @@ export class Character {
     const tuck = 0.1 + 0.32 * hv, M = (a, c, w) => a + (c - a) * w;
     const arm = (sd, w, gb, gg) => {      // sd: +1 left, -1 right
       const U = sd > 0 ? 'uArmL' : 'uArmR', Lo = sd > 0 ? 'lArmL' : 'lArmR';
+      // (a body with its arms' rest stored: the hands work low, in front of the belly from arms that stay by his sides,
+      // never raised to the chest: Tommy in layers)
+      if (r.rest) { const d = r.rest.dir[U]; r.aim(U, d.x + sd * 0.02 * w, d.y, d.z + M(0, 0.22, w)); r.aim(Lo, sd * M(0.05, 0.02 + gb * 0.25, w), M(-0.9, -0.5 + gg * 0.12, w), M(0.35, 0.8, w)); return; }
       r.aim(U, sd * (tuck + 0.04 * w + gg * 0.04 * w), M(-1, -0.82, w) + br, M(0.1, 0.42, w));
       r.aim(Lo, sd * M(0.06, 0.02 + gb * 0.4, w), M(-0.8, 0.02 + gg * 0.22, w), M(0.5, 1, w));
     };

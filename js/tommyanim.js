@@ -35,7 +35,7 @@ const sstep = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 // Per 2cm of height (bind pose, metres), the torso's outline round its middle as a radius every 15 degrees, taken from
 // the skin of the trunk's own skin bones (a robust outer edge: the 85th centile of each sector, less 4mm for flesh and
 // cloth giving); and each arm piece's thickness. Made once per model, on first use.
-const Y0 = 0.7, DY = 0.02, NB = 24;
+const Y0 = 0.7, DY = 0.02, NB = 24, CLOTH_ROOM = 0.02;
 const PROF = new WeakMap();
 export function torsoProfile(rag) {
   const m = rag.mesh; if (!m || !m.skeleton || !m.geometry) return null;
@@ -64,6 +64,9 @@ export function torsoProfile(rag) {
   const U = rag.parts.uArmL.def, F = rag.parts.lArmL.def, UR = rag.parts.uArmR.def, FR = rag.parts.lArmR.def;
   const side = (n, a, b, sel) => thick(sel.map((s, i) => s && (/_l(_|$)/.test(names[i]) ? n === 'L' : n === 'R')), a, b);
   p = { NS, cx, cz, R, top, pit2: (0.12 * rag.height / 1.68) ** 2, ru: 0.8 * Math.max(side('L', U.a, U.b, uarm), side('R', UR.a, UR.b, uarm)), rf: Math.max(side('L', F.a, F.b, farm), side('R', FR.a, FR.b, farm)), rh: Math.max(side('L', F.a, F.b, hand), side('R', FR.a, FR.b, hand)) };
+  // (a body in layers (js/layers.js): the profile is its real body's, and the arms keep room for the shirt and the
+  // overshirt between them and it, as an arm does on a person in two baggy layers)
+  p.cloth = rag.layers ? CLOTH_ROOM : 0;
   PROF.set(m.geometry, p); return p;
 }
 // how far a point (bind pose) is inside the torso grown by `rad` (m, 0 outside), and the way out (bind, x z)
@@ -169,7 +172,7 @@ function clearArms(rag, prof) {
       let best = 0, bl = 0;
       for (const [t, k] of TS) {
         if (k === 'u') _pt.copy(_Ju).lerp(_E, t); else _pt.copy(_E).lerp(_H, t);
-        const rad = k === 'u' ? prof.ru : k === 'f' ? prof.rf : prof.rh;
+        const rad = (k === 'u' ? prof.ru : k === 'f' ? prof.rf : prof.rh) + prof.cloth;
         if (_pt.distanceToSquared(_Ju) < prof.pit2) continue; toBind(rag, _pt, _bd); const o = torsoDepth(prof, _bd.x, _bd.y, _bd.z, rad);
         if (o.d > 0.006 && o.d > best) { best = o.d; _n.set(o.nx, 0, o.nz).applyQuaternion(_q); _d.copy(_pt).sub(_Ju); bl = _d.length(); _e.copy(_n); _c.copy(_d); }
       }
