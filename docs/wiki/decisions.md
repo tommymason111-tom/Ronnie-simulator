@@ -264,3 +264,8 @@
 
 ## 2026-12-16: Tommy in layers, stage 1 approved
 - Owner said "Yes" to 2.31.434 (layered Tommy, off by default via `rs_tommylayers`). Go ahead with the rest of the spec, still Tommy only: clip state machine, body rules a–e, proof shots + video, FP sleeves, far cloth LOD, tee flashing fix.
+
+## 2026-12-16 (later): Tommy body shape from visible features
+- Owner: the layered Tommy still looks stocky and wide, especially at the top (chest/shoulders). Work his body out from the visible features (head, neck, arms, legs), overlaying a body outline if useful. Fit the body to that, then put the clothes on top. Only the red overshirt needs to move separately.
+- No colour may bleed between parts: the white tee shows red bits at its bottom edge.
+- Not yet on for players; squad rollout not approved.
