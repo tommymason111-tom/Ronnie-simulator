@@ -261,3 +261,6 @@
   - (e) rework every animation that breaks the rules, and list them.
 - Animation: a real clip state machine (idle/walk/run/turn/stop/fall), retargeted pre-made clips preferred (CC0/PD/CC-BY, never Mixamo).
 - No "tommy game" repo exists (checked 2026-12-16), so the work is in Ronnie-simulator. Addendum: scratchpad brief_layers2.md.
+
+## 2026-12-16: Tommy in layers, stage 1 approved
+- Owner said "Yes" to 2.31.434 (layered Tommy, off by default via `rs_tommylayers`). Go ahead with the rest of the spec, still Tommy only: clip state machine, body rules a–e, proof shots + video, FP sleeves, far cloth LOD, tee flashing fix.
