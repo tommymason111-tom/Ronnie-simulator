@@ -250,3 +250,14 @@
   - Same textures and logos.
 - Tommy only, behind a switch defaulting off, until the owner approves the renders (front/side/back; stand, walk, run, turn). Reference photos stay in uploads and are never committed. Brief: scratchpad brief_layers.md.
 - 2026-12-16 note: 180 agent worktrees on disk (12 GB free) made worktree creation fail twice ("could not read git config"). Prune finished worktrees when convenient.
+
+## 2026-12-16 (later): full Tommy spec + permanent body rules (owner)
+- Rest pose: arms hang straight down, relaxed, fixed at rig/bind level (the owner's sketch: current = arms bent up and out; proposed = slim, arms down at the sides).
+- PERMANENT body rules for ALL characters (Tommy first, then the others after approval):
+  - (a) rigid limb bones, bending only at joints, no mid-bone bend/stretch/scale, no candy-wrapper;
+  - (b) no self-penetration: per-limb capsules, torso box/capsule, head sphere;
+  - (c) joint limits (elbows and knees bend one way);
+  - (d) self-collision, with the clothes on top;
+  - (e) rework every animation that breaks the rules, and list them.
+- Animation: a real clip state machine (idle/walk/run/turn/stop/fall), retargeted pre-made clips preferred (CC0/PD/CC-BY, never Mixamo).
+- No "tommy game" repo exists (checked 2026-12-16), so the work is in Ronnie-simulator. Addendum: scratchpad brief_layers2.md.
