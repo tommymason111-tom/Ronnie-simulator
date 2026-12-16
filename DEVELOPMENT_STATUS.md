@@ -5,7 +5,7 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 - Code map: `docs/WHERE.md` (grep it).
 - Live branch: `claude/ronnie-webxr-quest-x7q4x5`.
 
-**Last updated:** 2026-12-14. **Live:** 2.31.431.
+**Last updated:** 2026-12-14. **Live:** 2.31.433.
 
 ## In progress (one agent per area; briefs are condensed in the session scratchpad: brief_*.md)
 | Area | Scope | Shared dependency |
@@ -17,6 +17,7 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 
 - **S&D (2.31.376-.383):** shop fixes, pick-ups cut, armour gone (.378), explosions js/sndblast.js (.380: kill 10 m bomb / 2.6 m rocket / 1.8 m grenade, falloff, walls save you), SHOP+EMOTE both fit (.383). Explosion look done (.386: layered fireball, smoke, dust ring, debris, wall light; one instanced draw). Not measured on a real phone. Flaky: snd 'hit reactions'; perfsnd over its limit on the busy machine.
 
+- **Tommy animation (anim2, .433):** movement controller, eased pose blends, arm clearance from his torso, limp arm-torso contact; Tommy only (`modelBody.anim2`). Awaiting owner approval before the rest of the squad. Also .432 texpad (Tommy's lines at distance).
 - **Hands (.426 thumbs + palm repaint, .427 grips, .429 knuckle flaps + inside-out thumbs + rig.js weights, .430 Ronnie FP twist via upper arm, .431 knuckleBand (grips 8 holds); paused: close-up teeth left on Noah R, Aidan R palm, Ian R, Ethan, Tommy R small tear (fix = centre finger round on bone pivot); left: body tears (shoulder/elbow/neck/thigh), Ronnie 25/40 forearm rings), grips 10 holds, Ronnie FP twist via upper arm; running: subdivide knuckle band for the rest; left: body tears (shoulder/elbow/neck/thigh), Ronnie 25/40 forearm rings), Ronnie 25/40 forearm rings):** fists closer to real on each own palm, Harry's flipped left hand fixed. Left: Tommy's index-knuckle crease tear (skin weights), grips (26 wrong holds: Oliver 8, Noah 6, Aidan O 4, Harry 3, Chloe 2, Connor 2, Lewis 1; 26 slow fits), sleeve stretch.
 
 - **Third person (paused for usage, 2.31.373):** get-up slide, stall lunge, leg flick fixed. Open: tphold bot walk-then-plant within 0.5 s throws an arm (test now waits 1.5 s, cause not found); snd guns test unconfirmed.
