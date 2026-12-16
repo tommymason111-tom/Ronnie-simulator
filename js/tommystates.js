@@ -59,7 +59,10 @@ export class TommyStates {
     // what the clips get: each state's own clip mix, weighed by the state's weight
     const run = ss(v, 3.4, 4.8), jog = ss(v, 1.9, 2.8) * (1 - run), walk = 1 - jog - run, W = this.w, cw = this.clipW;
     const mv = W.walk + W.run;
-    cw.idle = W.idle + W.stop + W.land + W.turn * 0.55; cw.walk = mv * walk + W.turn * 0.45; cw.jog = mv * jog; cw.run = mv * run; cw.fall = W.fall;
+    // (getting up off the floor (the 'blend' back from limp) stays 'fall' till he's up, but on the standing clip's arms:
+    // the in-the-air clip had them flung out as he rose)
+    const up = r.mode === 'blend' ? W.fall : 0;
+    cw.idle = W.idle + W.stop + W.land + W.turn * 0.55 + up; cw.walk = mv * walk + W.turn * 0.45; cw.jog = mv * jog; cw.run = mv * run; cw.fall = W.fall - up;
     return this;
   }
   // after the clips: each state's own small move (the chest and head), weighed by the state's weight
