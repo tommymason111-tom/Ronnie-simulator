@@ -1007,7 +1007,7 @@ export class ClipLayer {
     this.mix = 1;           // how much the clips take over (1 = all of the chest, head and arms)
   }
   // a one-off: 'eat' or 'throw' (speed: how much faster than captured)
-  play(name, speed = 1, fadeIn = 0.18) { const c = this.lib.clips[name]; if (!c || c.loop) return false; this.cur = name; this.curT = 0; this.curW = 0; this.curIn = fadeIn; const a = this.acts[name]; a.reset(); a.timeScale = speed; a.setEffectiveWeight(1); a.play(); this.curDur = c.dur / speed; return true; }
+  play(name, speed = 1, fadeIn = 0.18, most = 1) { const c = this.lib.clips[name]; if (!c || c.loop) return false; this.cur = name; this.curT = 0; this.curW = 0; this.curIn = fadeIn; this.curMax = most; const a = this.acts[name]; a.reset(); a.timeScale = speed; a.setEffectiveWeight(1); a.play(); this.curDur = c.dur / speed; return true; }
   busy() { return !!this.cur; }
   // eating: how much the hand should be pinned at the mouth now (the clip lifts it there and holds it; the person it was
   // captured from was a different shape, so the game's arm reach puts the hand right on the mouth while it's up)
@@ -1022,15 +1022,16 @@ export class ClipLayer {
       let w = { idle: 1 - mw, walk: mw * walk, jog: mw * jog, run: mw * run };
       // (Tommy's redone movement, js/tommyanim.js: the clips cross-faded over ~0.25s as his speed changes, never in the
       // 2-3 frames a raw speed crossing the walk/jog line took (the arms jumped 20 degrees a frame))
-      if (r.anim2) { const s = this.ws || (this.ws = { ...w }), e = 1 - Math.exp(-Math.max(0, dt || 0) / 0.12); for (const n in w) s[n] += (w[n] - s[n]) * e; w = s; }
+      if (r.states) { r.states.tick(dt); w = this.ws = r.states.clipW; }      // (Tommy in layers: his states and their cross-fades, js/tommystates.js)
+      else if (r.anim2) { const s = this.ws || (this.ws = { ...w }), e = 1 - Math.exp(-Math.max(0, dt || 0) / 0.12); for (const n in w) s[n] += (w[n] - s[n]) * e; w = s; }
       for (const [n, k] of Object.entries(w)) { const a = this.acts[n], c = this.lib.clips[n]; if (!a) continue; a.setEffectiveWeight(k);
-        if (n === 'idle') a.time = 0;      /* (held on its first frame: standing still, nobody rises, falls or sways, 2.31.246) */ else a.time = ((((g ? g.ph || 0 : 0) + (g && g.armOff != null ? c.armBack - g.armOff : c.land)) % 1) + 1) % 1 * c.dur; }
+        if (n === 'idle') a.time = 0; else if (n === 'fall') a.time = (r.states ? r.states.t : 0) % c.dur;      /* (held on its first frame: standing still, nobody rises, falls or sways, 2.31.246) */ else a.time = ((((g ? g.ph || 0 : 0) + (g && g.armOff != null ? c.armBack - g.armOff : c.land)) % 1) + 1) % 1 * c.dur; }
       // (each moving clip's time: its left arm furthest back when gait.js has it so, a touch after that leg's furthest
       // forward. Timed by the left foot's landing instead, a sprint clip's arms (whose own timing against its legs is
       // loose) swung a third of a stride late, nearly in step with the legs)
       this.base.update(0);
       // (one-offs eased in and out: slow in, slow out)
-      if (this.cur) { this.curT += dt; const D = this.curDur, k = Math.min(1, this.curT / (this.curIn || 0.18), (D - this.curT) / 0.3); this.curW = smooth(k); this.one.update(dt); if (this.curT >= D) { this.acts[this.cur].stop(); this.cur = null; this.curW = 0; } }
+      if (this.cur) { this.curT += dt; const D = this.curDur, k = Math.min(1, this.curT / (this.curIn || 0.18), (D - this.curT) / 0.3); this.curW = smooth(k) * (this.curMax ?? 1); this.one.update(dt); if (this.curT >= D) { this.acts[this.cur].stop(); this.cur = null; this.curW = 0; } }
     }
     const k = this.mix; if (k <= 0) return;
     // (on the move the trunk is mostly gait.js's: the library's jog and sprint lean far more than real runners do)
@@ -1047,6 +1048,7 @@ export class ClipLayer {
       const kb = k * (part[p] ?? 1); if (kb >= 0.999) P[p].copy(tq); else if (kb > 0) P[p].slerp(tq, kb);
       if (this.curW > 0) P[p].slerp(target(this.oneRoot, p), this.curW * k);
     }
+    if (r.states) r.states.post(P);
     // the hands' turn at the wrist (the fingers are left to gait.js / the game)
     if (r.handPose) for (const S of ['L', 'R']) { const hp = r.handPose['lArm' + S]; if (!hp) continue; const b = this.baseRoot.getObjectByName('hand' + S).quaternion; _q.copy(b);
       if (this.curW > 0) _q.slerp(this.oneRoot.getObjectByName('hand' + S).quaternion, this.curW); hp.q.copy(I).slerp(_q, k * 0.7);

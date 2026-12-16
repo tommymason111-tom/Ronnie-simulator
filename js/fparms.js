@@ -53,6 +53,15 @@ export function fpApparent(cam, local, out = new THREE.Vector3()) {
 const MATS = new WeakMap();
 const FP_VERT = '#include <project_vertex>\n  if (rsFpOn > 0.5) { gl_Position = rsFpProj * mvPosition; gl_Position.z = 0.01 * gl_Position.z - 0.99 * gl_Position.w; }';
 // a material's first-person twin (made once, kept): the same in every way but drawn through the view model's lens
+// an arm's triangles of a skinned mesh by its bones: a point is an arm's if at least half its weight is on that arm's
+// bones, a triangle if all three are
+function armTris(geo, names) {
+  const SI = geo.attributes.skinIndex, SW = geo.attributes.skinWeight, np = geo.attributes.position.count, side = new Uint8Array(np), ix = geo.index.array, out = [];
+  const arm = names.map(n => { const m = /^(upperarm|elbow|forearm|hand|fingers|middle|thumb|index|ring|little|pinky|palm|wrist)/.test(n) && /(?:^|_)([lr])(?:_|$)/.exec(n); return m ? (m[1] === 'l' ? 1 : 2) : 0; });
+  for (let v = 0; v < np; v++) { let l = 0, r = 0; for (let c = 0; c < 4; c++) { const a = arm[SI.getComponent(v, c)], w = SW.getComponent(v, c); if (a === 1) l += w; else if (a === 2) r += w; } side[v] = l >= 0.5 ? 1 : r >= 0.5 ? 2 : 0; }
+  for (let t = 0; t < ix.length / 3; t++) { const a = side[ix[t * 3]]; if (a && a === side[ix[t * 3 + 1]] && a === side[ix[t * 3 + 2]]) out.push(ix[t * 3], ix[t * 3 + 1], ix[t * 3 + 2]); }
+  return out;
+}
 export function fpMat(m) {
   if (!m || (m.userData && m.userData.fpOf)) return m;
   let f = MATS.get(m); if (f) return f;
@@ -141,6 +150,13 @@ class Body {
     rag.group.add(mesh); mesh.bind(rag.mesh.skeleton, rag.mesh.bindMatrix);
     if (rag.mesh.morphTargetInfluences) { mesh.updateMorphTargets(); }
     rag.mesh.visible = false; rag.__rigHooked = null;      // (the rig hooks its skin work onto whatever of it is drawn: rig.js hookSkin, again with this one)
+    // (a body in layers (js/layers.js, Tommy in layers): its sleeves are the overshirt's and the T-shirt's, not its body's
+    // (under them its upper arms are the hidden body, bare): their arms' triangles too, through the same lens, and the
+    // rest of the clothes not drawn)
+    if (rag.layers) for (const m of rag.layers.meshes) { m.visible = false; const cg = m.geometry, sub = armTris(cg, R.names); if (!sub.length) continue;
+      const g2 = new THREE.BufferGeometry(); for (const k in cg.attributes) g2.setAttribute(k, cg.attributes[k]); g2.userData = cg.userData; g2.setIndex(sub); g2.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 3);
+      const sm = new THREE.SkinnedMesh(g2, fpMat(m.material)); sm.name = 'fp sleeves ' + m.userData.layer; sm.userData.layer = m.userData.layer; sm.frustumCulled = false; sm.castShadow = false; sm.renderOrder = 4;
+      rag.group.add(sm); sm.bind(rag.mesh.skeleton, rag.mesh.bindMatrix); sm.onBeforeRender = m.onBeforeRender; (this.sleeves || (this.sleeves = [])).push(sm); }
     rag.hideHead = true;
     // the eye: where the camera is in this body (its bind: facing +z, its left +x)
     const hd = rag.parts.head.def, kH = rag.height / 1.68;

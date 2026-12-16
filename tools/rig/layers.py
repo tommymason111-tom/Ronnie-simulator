@@ -260,6 +260,22 @@ def node_world(js):
     return W
 
 
+# ---------------------------------------------------------------- smoothing a move over a surface
+def smooth_move(P0, P1, F, it, freeze=None):
+    """the move P1 - P0 averaged over each point's neighbours `it` times (the points of a seam welded together first, so
+    the two sides move as one): no spikes or ragged hems from moves worked out point by point"""
+    key = np.round(P0 / 1e-5).astype(np.int64); _, wid = np.unique(key, axis=0, return_inverse=True); wid = wid.ravel(); nw = wid.max() + 1
+    e = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]); e = wid[e]; e = np.concatenate([e, e[:, ::-1]])
+    A = csr_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(nw, nw)); A.data[:] = 1; deg = np.asarray(A.sum(1)).ravel()
+    cnt = np.bincount(wid, minlength=nw).astype(float)
+    D = np.zeros((nw, 3)); np.add.at(D, wid, P1 - P0); D /= np.maximum(cnt, 1)[:, None]
+    hold = None
+    if freeze is not None: hold = np.zeros(nw, bool); hold[wid[freeze]] = True; D0 = D.copy()
+    for _ in range(it):
+        D = 0.5 * D + 0.5 * (A @ D) / np.maximum(deg, 1)[:, None]
+        if hold is not None: D[hold] = D0[hold]
+    return P0 + D[wid]
+
 # ---------------------------------------------------------------- the build
 def main(who='tommy'):
     chars = json.load(open(os.path.join(ROOT, 'tools/rig/chars.json'))); CH = chars[who]; C = CH['layers']
@@ -327,7 +343,7 @@ def main(who='tommy'):
             out[i, 0] = cx + dx * k; out[i, 2] = cz + dz * k
         return out
     shO = torso_share(vO); shT = torso_share(vT)
-    PO = loosen(PO, shO); PT = loosen(PT, shT)
+    PO = smooth_move(PO, loosen(PO, shO), FO, C.get('smooth_cloth', 0)); PT = smooth_move(PT, loosen(PT, shT), FT, C.get('smooth_cloth', 0))
     print('overshirt from y %.3f, the scan T-shirt from y %.3f' % (PO[:, 1].min(), PT[:, 1].min()))
     NO = vnormals(PO, FO); NT = vnormals(PT, FT)
     # ---- the T-shirt under the overshirt, where the scan saw nothing: the overshirt brought in under itself
@@ -372,21 +388,42 @@ def main(who='tommy'):
     corr = np.array([B[i].get('kind') == 'corr' for i in range(NB)])      # (and the joints' correctives: made to push the scan's own skin out along its normal, they threw the hidden shoulders into spikes)
     M = Wm.M.tocoo(); cols = np.where(cloth_soft[M.col] | corr[M.col], parent_of[M.col], M.col); Wm = Weights.of(coo_matrix((M.data, (M.row, cols)), shape=M.shape))
     Wm = smooth_weights(Wm, Fm, len(Pm), it=C['smooth'])
+    # (and no upper arm near his neck: the scan's skin just outside the collar is weighted to the arm, so the hidden body
+    # at the base of his neck took up to half its weight from the upper arm and stood up in spikes when his arms came down
+    # from the bind pose's T. Fades in from `arm_w_x` [from, to] metres out from his middle; what goes is shared by the rest)
+    if C.get('arm_w_x'):
+        a0, a1 = C['arm_w_x']; M = Wm.M.tocoo(); arm = np.array([n.startswith(('upperarm_', 'deltoid_')) for n in names])
+        f = np.clip((np.abs(Pm[M.row, 0] - mid) - a0) / (a1 - a0), 0, 1); d = np.where(arm[M.col], M.data * f, M.data)
+        Wn = coo_matrix((d, (M.row, M.col)), shape=M.shape).tocsr(); s = np.asarray(Wn.sum(1)).ravel()
+        cl = np.where(Pm[:, 0] > mid, names.index('clavicle_l'), names.index('clavicle_r'))
+        empty = s < 1e-6; Wn = Wn + csr_matrix((np.ones(int(empty.sum())), (np.where(empty)[0], cl[empty])), shape=M.shape); s[empty] = 1
+        Wm = Weights.of(csr_matrix(Wn.multiply(1 / s[:, None])))
+        print('hidden body: %d upper-arm weights near the neck faded' % int(((f < 1) & arm[M.col] & (M.data > 0.01)).sum()))
+    # (and low down, inside his shorts: exactly the shorts' own weights, their correctives and springs too, unsmoothed, so a stride
+    # can't bring it out through their seat; blended back in from `low_w_y` [to, from])
+    if C.get('low_w_y'):
+        l0, l1 = C['low_w_y']; W2 = project_weights(Pm, Nm, P, bodyF, W0, tree_b0)      # (their springs too: the scan's shorts ride the T-shirt hem's)
+        f = np.clip((Pm[:, 1] - l0) / (l1 - l0), 0, 1)
+        Wm = Weights.of(csr_matrix(Wm.M.multiply(f[:, None])) + csr_matrix(W2.M.multiply((1 - f)[:, None])))
+        print('hidden body: %d points low in his shorts on their own weights' % int((f < 1).sum()))
     Jm, Wmq = Wm.top4()
     # his skin's picture: a patch of his own skin (the largest skin piece's middle), laid flat across the hidden body
     skin_uv = np.array(C['skin_uv'], float); span = np.array(C['skin_uv_span'], float)
     UVm = np.stack([skin_uv[0] + span[0] * np.mod((Pm[:, 0] - mid) * 3 + Pm[:, 2] * 2, 1) - span[0] / 2, skin_uv[1] + span[1] * np.mod(Pm[:, 1] * 3, 1) - span[1] / 2], 1)
     UVm = np.repeat(skin_uv[None], len(Pm), 0) if C.get('skin_flat') else UVm
+    # (and below `tee_paint_y` it's the T-shirt's colour: his middle is always under the T-shirt, and where a running
+    # stride opens a chink between the T-shirt and the overshirt's swinging hem, a glimpse of white reads as the T-shirt)
+    if C.get('tee_paint_y'): UVm[Pm[:, 1] < C['tee_paint_y']] = np.array(C['tee_uv'], float)
     # ---- the gaps: body < T-shirt < overshirt, the T-shirt pushed off the body and the overshirt off both
     # (not the shorts: the T-shirt's hem hangs over their waistband as scanned)
     tree_B = bvh(np.concatenate([P, Pm]), np.concatenate([F[np.isin(lab, ['head', 'skin', 'feet'])], Fm + len(P)]))
     def radial(q):
         c = seg_closest(q, segs); o = q - c; return o / max(np.linalg.norm(o), 1e-9)
-    def push(Q, tree, gap, near=0.06):
+    def push(Q, tree, gap, near=0.06, ymin=-1):
         """each point out to `gap` off the surface, straight out from his skeleton (the collar, as scanned, stays put)"""
         n = 0
         for i in range(len(Q)):
-            fr = np.clip((C['freeze_y'] - Q[i, 1]) / 0.04, 0, 1)
+            fr = np.clip((C['freeze_y'] - Q[i, 1]) / 0.04, 0, 1) * np.clip((Q[i, 1] - ymin) / 0.03, 0, 1)
             if fr <= 0: continue
             d, nn, loc = signed_to(tree, Q[i], segs)
             if d < gap and d > -near:
@@ -396,8 +433,11 @@ def main(who='tommy'):
                 if mv > 1e-3: n += 1
                 Q[i] = Q[i] + r * mv
         return n
+    PS0, PO0 = PS.copy(), PO.copy()
     for it in range(C['gap_iters']):
-        nS = push(PS, tree_B, C['gap_body'])
+        if it == C['gap_iters'] - 1 and C.get('smooth_cloth'):      # (the pushes so far smoothed out, then one last pass)
+            PS[:] = smooth_move(PS0, PS, FS, C['smooth_cloth']); PO[:] = smooth_move(PO0, PO, FO, C['smooth_cloth'])
+        nS = push(PS, tree_B, C['gap_body'], ymin=C.get('tee_push_min_y', -1))      # (the T-shirt's hem below the overshirt's, over the shorts, as scanned)
         tree_S = bvh(PS, FS)
         nO = push(PO, tree_S, C['gap_over']) + push(PO, tree_B, C['gap_body'] + C['gap_over'])
         print('gap pass %d: %d T-shirt points moved off the body (>1mm), %d overshirt points off the T-shirt/body' % (it, nS, nO))
@@ -432,7 +472,17 @@ def main(who='tommy'):
     MO = WO.M.tocsr(); MO.resize((len(PO), NB2)); MO = csr_matrix(MO.multiply((1 - SW.sum(1))[:, None]))
     rows, cols = np.nonzero(SW); MO = MO + csr_matrix((SW[rows, cols], (rows, NB + cols)), shape=(len(PO), NB2))
     JO, WOq = Weights.of(MO).top4()
-    MS = WS.M.tocsr(); MS.resize((len(PS), NB2)); JS, WSq = Weights.of(MS).top4()
+    MS = WS.M.tocsr(); MS.resize((len(PS), NB2))
+    # (the T-shirt under the overshirt swings with it: each T-shirt point near it takes the overshirt springs' share of
+    # the overshirt point nearest it, fading out by `tee_follow` m away; so its hem never flashes out under a swinging hem)
+    kdO = KDTree(len(PO))
+    for i, q in enumerate(PO): kdO.insert(Vector(q), i)
+    kdO.balance(); SWS = np.zeros((len(PS), SW.shape[1]))
+    for i, q in enumerate(PS):
+        _, j, d = kdO.find(Vector(q)); f = max(0.0, 1 - d / C.get('tee_follow', 0.05)); SWS[i] = SW[j] * f
+    MS = csr_matrix(MS.multiply((1 - SWS.sum(1))[:, None])); rows, cols = np.nonzero(SWS); MS = MS + csr_matrix((SWS[rows, cols], (rows, NB + cols)), shape=(len(PS), NB2))
+    JS, WSq = Weights.of(MS).top4()
+    print('T-shirt on the overshirt springs: %d points' % int((SWS.sum(1) > 0.05).sum()))
     MB = W0.M.tocsr(); MB.resize((len(P), NB2))
     print('overshirt springs: %d bones, %d points on them' % (len(new_bones), int((SW.sum(1) > 0.05).sum())))
 
@@ -452,11 +502,23 @@ def main(who='tommy'):
     tpm = np.array([part_of.get(drv[Jm[f, 0]], 0) for f in Fm[:, 0]], np.uint8)
     rig['tpart'] = base64.b64encode(np.concatenate([tp[keepB], tpm]).tobytes()).decode()
     rig['rest'] = {k: v for k, v in C['rest'].items() if k != 'note'}      # (his arms at rest: idle starts from these, js/rig.js restPose)
-    rig['layers'] = {'v': 1, 'body': {'tris': int(len(Fbody)), 'hidden': int(len(Fm))}, 'shirt': {'tris': int(len(FS))}, 'overshirt': {'tris': int(len(FO))},
+    rig['layers'] = {'v': 1, 'body': {'tris': int(len(Fbody)), 'hidden': int(len(Fm))}, 'shirt': {'tris': int(len(FS)), 'scan': int(len(FT))}, 'overshirt': {'tris': int(len(FO))},
                      'gap': {'body': C['gap_body'], 'over': C['gap_over']}, 'sections': C['sections'], 'caps': C['caps'], 'springs': [b['name'] for b in new_bones]}
+    # (the clothes' edges: a point whose texel is his skin (the scan's texture runs on past a hem, and the hem's inside
+    # showed orange as it swung up) takes the picture of the nearest point of the same cloth that isn't)
+    def unskin(Q, U, tag):
+        H, Wd, _ = tex.shape; x = np.clip((U[:, 0] * Wd).astype(int), 0, Wd - 1); y = np.clip((U[:, 1] * H).astype(int), 0, H - 1); c = tex[y, x]
+        bad = (c[:, 0] - c[:, 1] > 0.06) & (c[:, 1] - c[:, 2] > 0.02); good = np.where(~bad)[0]
+        if not bad.any() or not len(good): return U
+        kd = KDTree(len(good))
+        for k, i in enumerate(good): kd.insert(Vector(Q[i]), k)
+        kd.balance(); U = U.copy()
+        for i in np.where(bad)[0]: U[i] = U[good[kd.find(Vector(Q[i]))[1]]]
+        print('%s: %d points painted off his skin' % (tag, int(bad.sum()))); return U
+    UVS = unskin(PS, UVS, 'T-shirt'); UVO = unskin(PO, UV[vO], 'overshirt')
     meshes = [{'name': who, 'layer': 'body', 'P': Pbody, 'N': Nbody, 'UV': UVbody, 'J': Jbody, 'W': Wbody, 'F': Fbody},
               {'name': who + '_shirt', 'layer': 'shirt', 'P': PS, 'N': NS, 'UV': UVS, 'J': JS, 'W': WSq, 'F': FS},
-              {'name': who + '_overshirt', 'layer': 'overshirt', 'P': PO, 'N': NO, 'UV': UV[vO], 'J': JO, 'W': WOq, 'F': FO}]
+              {'name': who + '_overshirt', 'layer': 'overshirt', 'P': PO, 'N': NO, 'UV': UVO, 'J': JO, 'W': WOq, 'F': FO}]
     write(dst, js, view, meshes, skin_extra, rig, None)
     print('wrote', os.path.relpath(dst, ROOT), '%.0fKB' % (os.path.getsize(dst) / 1024), {m['layer']: len(m['F']) for m in meshes}, 'triangles; was', len(F))
 

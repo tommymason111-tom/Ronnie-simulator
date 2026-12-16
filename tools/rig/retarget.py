@@ -2,6 +2,7 @@
 #
 #   python3 tools/rig/retarget.py <UAL .gltf> <CMU BVH release's data folder>          (the sources: docs/characters/plan.md)
 #   python3 tools/rig/retarget.py <UAL .gltf> <CMU BVH release's data folder> --probe   (prints hand heights over a CMU take, to pick a moment)
+#   python3 tools/rig/retarget.py <UAL .gltf> --only=fall,land                          (just those clips again, the rest kept)
 #
 # The sources (both free to use and share, assets/models/CREDITS.md):
 #   - Quaternius' Universal Animation Library (CC0): idle, walk, jog, sprint
@@ -40,6 +41,9 @@ CLIPS = {
     'run': ('ual', 'Sprint_Loop', None, None, True),
     'eat': ('cmu', '13_09', 1.0, 4.2, False),
     'throw': ('cmu', '34_01', 10.8, 12.1, False, True),      # (a left-handed overhand throw, mirrored to the right hand)
+    # (Tommy's state machine, js/tommystates.js: in the air, and landing)
+    'fall': ('ual', 'Jump_Loop', None, None, True),
+    'land': ('ual', 'Jump_Land', None, None, False),
 }
 
 # ---------------------------------------------------------------- quaternions (x, y, z, w)
@@ -160,7 +164,9 @@ def retarget(Wt, ref, MAP, loop, hipH):
 
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
-    gltf, cmu = args[0], args[1]
+    gltf, cmu = args[0], (args[1] if len(args) > 1 else None)
+    # (--only=a,b: just those clips made again, the rest kept as they are in assets/anim/clips.json; UAL clips need no CMU)
+    only = next((a.split('=', 1)[1].split(',') for a in sys.argv[1:] if a.startswith('--only=')), None)
     js, acc = load_gltf(gltf)
     refU, _ = ual_take(js, acc, 'A_TPose'); refU = {k: (v[0][:1], v[1][:1]) for k, v in refU.items()}
     # (the library's T-pose has the back arched: its trunk is taken as upright where it stands at rest, the idle's average,
@@ -180,7 +186,9 @@ def main():
             print(' '.join(f'{i * 0.1:.1f}:{rh[i, 1] - hd[i, 1]:+.0f}/{lh[i, 1] - hd[i, 1]:+.0f}/{sp[i]:.0f}' for i in range(len(hd))))
         return
     out = {'fps': FPS, 'parts': PARTS, 'clips': {}}
+    if only: out = json.load(open(os.path.join(ROOT, 'assets/anim/clips.json')))
     for name, (src, take, t0, t1, loop, *mir) in CLIPS.items():
+        if only and name not in only: continue
         if src == 'ual':
             W, nf = ual_take(js, acc, take); tr, root = retarget(W, refU, UAL_MAP, loop, hipU)
         else:

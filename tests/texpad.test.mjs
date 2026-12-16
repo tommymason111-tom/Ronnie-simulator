@@ -10,7 +10,7 @@ import path from 'path';
 import { launch, newPage, checker, ROOT } from './lib/game.mjs';
 
 const LIMIT = { 3: 0.01, 4: 0.02 };      // (share of mostly-used texels more than 24 of 255 off, at 1/8 and 1/16 size)
-const MODELS = [...fs.readdirSync(path.join(ROOT, 'assets/squad')).filter(f => /_rig\.glb$/.test(f) && f !== 'ronnie_rig32.glb').map(f => 'assets/squad/' + f), 'assets/tommy.glb'];
+const MODELS = [...fs.readdirSync(path.join(ROOT, 'assets/squad')).filter(f => /_rig\.glb$/.test(f) && f !== 'ronnie_rig32.glb').map(f => 'assets/squad/' + f), 'assets/tommy.glb', 'assets/squad/tommy_layers.glb'];      // (and Tommy in layers: his clothes' own pieces of the picture)
 
 export default async function () {
   const C = checker('texpad'), b = await launch();

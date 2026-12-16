@@ -22,6 +22,7 @@
 //   - `selfContact` (from Ragdoll.control, limp only): the same torso and arm shapes as contacts in the physics, so a
 //     falling arm lands against the body, never through it.
 import * as THREE from 'three';
+import { bodyRules, posePreset } from './bodyrules.js';
 
 const ss = (k) => { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
 export function anim2Wanted(body) { const s = ss('rs_anim2'); if (s === '0') return false; if (s === '1') return true; return !!(body && body.anim2); }
@@ -139,8 +140,11 @@ export function animPost(rag, dt) {
     if (o && st.t[n] < XF_T) { st.t[n] += dt; const w = 1 - sstep(st.t[n] / XF_T); if (w > 0.001) P[n].premultiply(_q2.copy(I).slerp(o, w)); else st.t[n] = XF_T; }
     N.copy(P[n]);
   }
+  if (rag.posePreset) posePreset(rag, rag.posePreset);      // (a test pose held: arms crossed, hands on hips: js/bodyrules.js)
   // b. the arms kept out of his own torso (a smooth function of the pose: it adds no jumps of its own)
   const prof = torsoProfile(rag); if (prof) clearArms(rag, prof);
+  // c. Tommy in layers: the body's rules (joint limits, the head, the forearms past each other: js/bodyrules.js)
+  if (rag.layers && !rag.noRules) for (let i = 0; i < 2; i++) { bodyRules(rag); if (prof) clearArms(rag, prof); }      // (and off the torso again after: twice, as each can undo the other a little)
 }
 // the arm as posed (body frame, no yaw): shoulder, elbow, hand; the torso's frames for the bind
 const _Cp = new THREE.Vector3(), _Cc = new THREE.Vector3(), _Ju = new THREE.Vector3(), _E = new THREE.Vector3(), _H = new THREE.Vector3(), _pt = new THREE.Vector3(), _bd = new THREE.Vector3(), _qc = new THREE.Quaternion(), _qp = new THREE.Quaternion();

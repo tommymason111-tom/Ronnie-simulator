@@ -82,7 +82,9 @@ vec3 rsMinOut(vec3 p, float mn, float hx) { if (mn <= -0.2 || hx <= 0.3) return 
   float l0 = length(bd); return (best < mn && l0 > 1e-5) ? p + bd / l0 * (mn - best) * smoothstep(0.3, 0.8, hx) : p; }
 #ifdef RS_UNDER
 // (the overshirt over the T-shirt: each overshirt point knows the T-shirt point under it (its rest place and skin), works
-// out where that is now, and stays at least its rest gap outside it, outwards from the nearest capsule's line)
+// out where that is now (its skin, its own pushes, not its pair's), and stays at least its rest gap outside it, outwards
+// from the nearest capsule's line (RS_SIGN 1); each T-shirt point under the overshirt the same, inside the overshirt
+// point over it (RS_SIGN -1): between them a point of either can't poke through the other between its pair's points)
 attribute vec4 aUnder; attribute vec4 aUIdx; attribute vec4 aUW; attribute vec2 aUClamp;
 vec3 rsOutDir(vec3 u, float hx) { float best = 1e3; vec3 bd = vec3(0.0, 0.0, 1.0);
   for (int i = 0; i < ${NCAP}; i++) { vec3 a = uTorA[i].xyz, ab = uTorB[i].xyz - a; float t = clamp(dot(u - a, ab) / max(dot(ab, ab), 1e-8), 0.0, 1.0); vec3 d = u - (a + ab * t); float l = length(d) - uTorA[i].w; if (l < best) { best = l; bd = d; } }
@@ -100,9 +102,9 @@ const VERT_PUSH = `
     if (aUnder.w > -0.5) { vec4 ub = bindMatrix * vec4(aUnder.xyz, 1.0);
       vec4 us = getBoneMatrix(aUIdx.x) * ub * aUW.x + getBoneMatrix(aUIdx.y) * ub * aUW.y + getBoneMatrix(aUIdx.z) * ub * aUW.z + getBoneMatrix(aUIdx.w) * ub * aUW.w;
       vec3 u = (bindMatrixInverse * us).xyz;
-      if (aUClamp.y > 0.01) { vec3 q = u; for (int i = 0; i < ${NCAP}; i++) q = rsCapOut(q, uArmA[i].xyz, uArmB[i].xyz, uArmA[i].w + ${PAD.shirt.arm.toFixed(4)}); u += (q - u) * smoothstep(0.5, 0.9, aUClamp.y); }
-      u = rsMinOut(u, aUClamp.x, aUClamp.y); vec3 n = rsOutDir(u, aUClamp.y); float d = dot(p - u, n);
-      if (d < aUnder.w) p += n * (aUnder.w - d); }
+      if (aUClamp.y > 0.01 && RS_UPAD >= 0.0) { vec3 q = u; for (int i = 0; i < ${NCAP}; i++) q = rsCapOut(q, uArmA[i].xyz, uArmB[i].xyz, uArmA[i].w + RS_UPAD); u += (q - u) * smoothstep(0.5, 0.9, aUClamp.y); }
+      u = rsMinOut(u, aUClamp.x, aUClamp.y); vec3 n = rsOutDir(u, aUClamp.y); float d = RS_SIGN * dot(p - u, n);
+      if (d < aUnder.w) p += RS_SIGN * n * (aUnder.w - d); }
 #endif
     transformed = p; }`;
 
@@ -117,26 +119,38 @@ function placeCaps(rag, st) {
   st.frame = rag.frameNo;
 }
 
-// (each overshirt point's T-shirt point: the one nearest the line out through it from the nearest capsule, within 3cm, and
-// the gap it keeps (its gap at rest, 2-6mm); aUnder.w -1 for a point with none under it)
+// (each point's partner on the other layer: the one nearest the line out through it from the nearest capsule, within
+// 3cm, and the gap the two keep (their gap at rest, 4-10mm); sign 1: the point stays outside its partner (the overshirt),
+// -1: inside it (the T-shirt); aUnder.w -1 for a point with no partner)
 const UNDER_MIN = 0.004, UNDER_MAX = 0.010;
 function outDir(C, u, n, hx) { let best = 1e3; const a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3();
   for (const c of hx < 0.5 ? [...C.torso, ...C.arms] : C.torso) { a.fromArray(c[1]); b.fromArray(c[2]).sub(a); const t = Math.min(1, Math.max(0, d.copy(u).sub(a).dot(b) / Math.max(b.lengthSq(), 1e-8))); d.copy(u).sub(a.addScaledVector(b, t)); const l = d.length() - c[3]; if (l < best) { best = l; n.copy(d); } }
   return n.lengthSq() > 1e-10 ? n.normalize() : n.set(0, 0, 1); }
-function underOf(go, gs, C) {
+function underOf(go, gs, C, sign) {
   const PO = go.attributes.position, PS = gs.attributes.position, nO = PO.count, CELL = 0.03, grid = new Map(), key = (x, y, z) => x + ',' + y + ',' + z;
   for (let v = 0; v < PS.count; v++) { const k = key(Math.floor(PS.getX(v) / CELL), Math.floor(PS.getY(v) / CELL), Math.floor(PS.getZ(v) / CELL)); (grid.get(k) || grid.set(k, []).get(k)).push(v); }
   const U = new Float32Array(nO * 4), UI = new Float32Array(nO * 4), UW = new Float32Array(nO * 4), UC = new Float32Array(nO * 2), idx = new Int32Array(nO).fill(-1);
   const p = new THREE.Vector3(), u = new THREE.Vector3(), n = new THREE.Vector3(), d = new THREE.Vector3(), SI = gs.attributes.skinIndex, SW = gs.attributes.skinWeight, MN = gs.attributes.aMin, HM = gs.attributes.aHome;
   for (let v = 0; v < nO; v++) { p.fromBufferAttribute(PO, v); U[v * 4 + 3] = -1; const cx = Math.floor(p.x / CELL), cy = Math.floor(p.y / CELL), cz = Math.floor(p.z / CELL); let best = 0.012, bi = -1, bg = 0;
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) for (const w of grid.get(key(cx + i, cy + j, cz + k)) || []) {
-      u.fromBufferAttribute(PS, w); if (u.distanceToSquared(p) > 0.0009) continue; outDir(C, u, n, HM.getX(w)); const g = d.copy(p).sub(u).dot(n); if (g < -0.008 || g > 0.04) continue;
-      const lat = d.addScaledVector(n, -g).length(); if (lat < best) { best = lat; bi = w; bg = g; } }
+      u.fromBufferAttribute(PS, w); if (u.distanceToSquared(p) > 0.0009) continue; outDir(C, u, n, HM.getX(w)); const g = sign * d.copy(p).sub(u).dot(n); if (g < -0.008 || g > 0.04) continue;
+      const lat = d.addScaledVector(n, -sign * g).length(); if (lat < best) { best = lat; bi = w; bg = g; } }
     if (bi < 0) continue; idx[v] = bi; U[v * 4] = PS.getX(bi); U[v * 4 + 1] = PS.getY(bi); U[v * 4 + 2] = PS.getZ(bi); U[v * 4 + 3] = Math.min(UNDER_MAX, Math.max(UNDER_MIN, bg));
     for (let k = 0; k < 4; k++) { UI[v * 4 + k] = SI.getComponent(bi, k); UW[v * 4 + k] = SW.getComponent(bi, k); } UC[v * 2] = MN.getX(bi); UC[v * 2 + 1] = HM.getX(bi); }
   go.setAttribute('aUnder', new THREE.BufferAttribute(U, 4)); go.setAttribute('aUIdx', new THREE.BufferAttribute(UI, 4)); go.setAttribute('aUW', new THREE.BufferAttribute(UW, 4)); go.setAttribute('aUClamp', new THREE.BufferAttribute(UC, 2));
   go.userData.under = idx;
 }
+
+// the cloth's level by its size on the screen (its distance, the camera's zoom): near within FAR_D (m at a 60 degree
+// view), a little either way of the line so it doesn't flick
+const FAR_D = 7, TAN30 = Math.tan(Math.PI / 6), _cw = new THREE.Vector3();      // (the body's own levels: quality.js updateLods)
+function farCloth(m, cam, rag) {
+  const k = cam.isPerspectiveCamera ? Math.min(1, Math.tan(cam.fov * Math.PI / 360) / TAN30) / (cam.zoom || 1) : 1, pb = rag.parts.pelvis && rag.parts.pelvis.body; if (!pb) return; const d = k * _cw.setFromMatrixPosition(cam.matrixWorld).distanceTo(pb.position);
+  const far = m.userData.isFar ? d > FAR_D * 0.92 : d > FAR_D * 1.08; if (far === !!m.userData.isFar && m.userData.lvSet) return; m.userData.isFar = far; m.userData.lvSet = true;
+  const L = far ? m.userData.far : m.userData.near; m.material = L.mat; m.geometry = L.geo;      // (from the next picture on)
+}
+// a geometry sharing another's points, with only its first n triangles
+function subGeo(geo, n) { const g = new THREE.BufferGeometry(); for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); g.setIndex(new THREE.BufferAttribute(geo.index.array.slice(0, n * 3), 1)); g.boundingSphere = geo.boundingSphere; g.userData = geo.userData; return g; }
 
 // called by ragdoll.js loadModel for a rigged model with layers, after the body's mesh is made
 export function addLayers(rag, gltf, src, mat, rig, toFloat) {
@@ -148,15 +162,20 @@ export function addLayers(rag, gltf, src, mat, rig, toFloat) {
   const out = [], geos = {};
   gltf.scene.traverse(o => { const lay = o.userData && o.userData.layer; if (!o.isMesh || !lay || !PAD[lay]) return;
     const geo = toFloat(o.geometry.clone()); geo.applyMatrix4(src.matrixWorld); homes(geo, names, coarse); restGap(geo, st.C.torso); geos[lay] = geo; });
-  if (geos.overshirt && geos.shirt) underOf(geos.overshirt, geos.shirt, st.C);
+  const partner = { overshirt: 'shirt', shirt: 'overshirt' }, sign = { overshirt: 1, shirt: -1 };
+  if (geos.overshirt && geos.shirt) { const pre = { overshirt: geos.overshirt.clone(), shirt: geos.shirt.clone() };      // (paired with each other's points as they are at rest)
+    for (const lay of ['overshirt', 'shirt']) { underOf(geos[lay], pre[partner[lay]], st.C, sign[lay]); geos[lay].userData.partner = partner[lay]; geos[lay].userData.sign = sign[lay]; } }
   for (const lay of Object.keys(geos)) { const geo = geos[lay], under = !!geo.attributes.aUnder;
     const cm = mat.clone(), base = mat.onBeforeCompile, pad = { value: new THREE.Vector2(PAD[lay].arm, PAD[lay].torso) };
     cm.onBeforeCompile = function (sh, r) { base.call(this, sh, r); Object.assign(sh.uniforms, st.U, { uPad: pad });
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + (under ? '\n#define RS_UNDER' : '') + VERT_HEAD).replace('#include <skinning_vertex>', '#include <skinning_vertex>' + VERT_PUSH); };
-    cm.customProgramCacheKey = () => (mat.customProgramCacheKey ? mat.customProgramCacheKey() : '') + '|rs-cloth' + (under ? '-u' : '');
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + (under ? `\n#define RS_UNDER\n#define RS_SIGN ${sign[lay].toFixed(1)}\n#define RS_UPAD ${PAD[partner[lay]].arm.toFixed(4)}` : '') + VERT_HEAD).replace('#include <skinning_vertex>', '#include <skinning_vertex>' + VERT_PUSH); };
+    cm.customProgramCacheKey = () => (mat.customProgramCacheKey ? mat.customProgramCacheKey() : '') + '|rs-cloth' + (under ? '-u' + lay : '');
     const m = new THREE.SkinnedMesh(geo, cm); m.name = lay; m.frustumCulled = false; m.userData.layer = lay;
     rag.group.add(m); m.bind(sk, rag.mesh.bindMatrix); m.castShadow = rag.mesh.castShadow; m.receiveShadow = rag.mesh.receiveShadow;
-    const ob = m.onBeforeRender; m.onBeforeRender = function (...a) { if (st.frame !== rag.frameNo || !st.ok) { placeCaps(rag, st); st.ok = true; } return ob.apply(this, a); };
+    const ob = m.onBeforeRender; m.onBeforeRender = function (r, sc, cam, ...a) { if (st.frame !== rag.frameNo || !st.ok) { placeCaps(rag, st); st.ok = true; } if (cam && !rag.fp) farCloth(this, cam, rag); return ob.call(this, r, sc, cam, ...a); };
+    // (far off: the body's own plain material (no cloth work in the shader: at that size the millimetres it keeps
+    // don't show) and, for the T-shirt, only what the scan saw of it (the copy under the overshirt can't be seen))
+    m.userData.near = { mat: cm, geo }; m.userData.far = { mat, geo: lay === 'shirt' && rig.layers && rig.layers.shirt && rig.layers.shirt.scan ? subGeo(geo, rig.layers.shirt.scan) : geo };
     out.push(m); }
   rag.layers = { meshes: out, caps: st, info: rig.layers };
   rag.__rigHooked = null;      // (rig.js hookSkin: the clothes drawn first in a frame work the skin out too)
@@ -168,7 +187,7 @@ const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3
 // (rsCapOut, on the CPU)
 function capOut(p, A, B, r) { _f.set(A.x, A.y, A.z); _g.set(B.x, B.y, B.z).sub(_f); const t = Math.min(1, Math.max(0, p.clone().sub(_f).dot(_g) / Math.max(_g.lengthSq(), 1e-8))); _f.addScaledVector(_g, t); const d = p.clone().sub(_f), l = d.length();
   if (l < r && l > 1e-5) p.copy(_f).addScaledVector(d, (r - SOFT * (1 - l / r)) / l); }
-export function clothAt(rag, mesh, v, out) {
+export function clothAt(rag, mesh, v, out, raw = false) {
   const st = rag.layers.caps; if (st.frame !== rag.frameNo || !st.ok) { placeCaps(rag, st); st.ok = true; }
   mesh.getVertexPosition(v, out); const g = mesh.geometry, aMin = g.attributes.aMin.getX(v), hx = g.attributes.aHome.getX(v);
   const pad = PAD[mesh.userData.layer].arm; if (hx > 0.01 && pad >= 0) { const AA = st.U.uArmA.value, AB = st.U.uArmB.value; _e.copy(out);
@@ -176,9 +195,9 @@ export function clothAt(rag, mesh, v, out) {
   if (aMin > -0.2 && hx > 0.3) { let best = 1e3; const A = st.U.uTorA.value, B = st.U.uTorB.value;
     for (let i = 0; i < NCAP; i++) { _a.set(A[i].x, A[i].y, A[i].z); _b.set(B[i].x, B[i].y, B[i].z).sub(_a); const t = Math.min(1, Math.max(0, _c.copy(out).sub(_a).dot(_b) / Math.max(_b.lengthSq(), 1e-8))); _c.copy(_a).addScaledVector(_b, t); const l = out.distanceTo(_c) - A[i].w; if (l < best) { best = l; _d.copy(out).sub(_c); } }
     const l0 = _d.length(), k = Math.min(1, Math.max(0, (hx - 0.3) / 0.5)), sk = k * k * (3 - 2 * k); if (best < aMin && l0 > 1e-5) out.addScaledVector(_d, (aMin - best) / l0 * sk); }
-  const U = g.userData.under; if (U && U[v] >= 0) { const sh = rag.layers.meshes.find(m => m.userData.layer === 'shirt'), u = clothAt(rag, sh, U[v], new THREE.Vector3()), n = new THREE.Vector3(), w = g.attributes.aUnder.getW(v);
+  const U = g.userData.under; if (!raw && U && U[v] >= 0) { const pm = rag.layers.meshes.find(m => m.userData.layer === g.userData.partner), sg = g.userData.sign, u = clothAt(rag, pm, U[v], new THREE.Vector3(), true), n = new THREE.Vector3(), w = g.attributes.aUnder.getW(v);
     const caps = { torso: [], arms: [] }, A = st.U.uTorA.value, B = st.U.uTorB.value, AA = st.U.uArmA.value, AB = st.U.uArmB.value;
     for (let i = 0; i < NCAP; i++) { caps.torso.push([0, [A[i].x, A[i].y, A[i].z], [B[i].x, B[i].y, B[i].z], A[i].w]); caps.arms.push([0, [AA[i].x, AA[i].y, AA[i].z], [AB[i].x, AB[i].y, AB[i].z], AA[i].w]); }
-    outDir(caps, u, n, sh.geometry.attributes.aHome.getX(U[v])); const dd = _d.copy(out).sub(u).dot(n); if (dd < w) out.addScaledVector(n, w - dd); }
+    outDir(caps, u, n, pm.geometry.attributes.aHome.getX(U[v])); const dd = sg * _d.copy(out).sub(u).dot(n); if (dd < w) out.addScaledVector(n, sg * (w - dd)); }
   return out;
 }

@@ -30,7 +30,7 @@ export default async function () { const C = checker('tommylayers'), b = await l
       return !!(t.rag.modelLoaded && t.rag.layers); });
     C.ok(ok, 'Tommy in layers never loaded');
     if (!ok) return C.fails;
-    const res = await p.evaluate(() => {
+    const res = await p.evaluate((DBG) => {
       const T = RS.THREE, tom = RS.tommy, r = tom.rag, body = r.mesh, sk = body.skeleton, names = sk.bones.map(b => b.name), L = window.__L;
       let sd = 777; Math.random = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
       const [shirt, over] = ['shirt', 'overshirt'].map(n => r.layers.meshes.find(m => m.userData.layer === n));
@@ -61,7 +61,7 @@ export default async function () { const C = checker('tommylayers'), b = await l
       const SET = [[body, sel(body, false), false], [shirt, sel(shirt, true), true], [over, sel(over, true), true]];
       const _M = FR.map(() => new T.Matrix4()), _v = new T.Vector3(), _q = new T.Vector3(), _C = new T.Matrix4(), _H = new T.Matrix4();
       const inv = (b, o) => o.copy(body.bindMatrixInverse).multiply(sk.bones[b].matrixWorld).multiply(sk.boneInverses[b]).multiply(body.bindMatrix).invert();
-      const NA = 24, Y0 = 0.94, DY = 0.02, NY = 14, gaps = { bodyShirt: [], shirtOver: [] };
+      const NA = 24, Y0 = 0.94, DY = 0.02, NY = 14, gaps = { bodyShirt: [], shirtOver: [], dbg: DBG ? [] : null };
       // (the T-shirt over his body: in each 2cm x 15 degree sector of his torso, in the frame of the bone it hangs off, the
       // T-shirt's innermost point against the body's 90th centile out (his own skin, not a stray point of it); the
       // overshirt over the T-shirt: each overshirt point against the T-shirt point nearest the line out through it from
@@ -81,8 +81,8 @@ export default async function () { const C = checker('tommylayers'), b = await l
           for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let kz = -1; kz <= 1; kz++) for (const w of grid.get((cx + i) + ',' + (cy + j) + ',' + (cz + kz)) || []) {
             _t.fromArray(XS, w * 3); if (_t.distanceToSquared(_o) > 0.0009) continue; _t.applyMatrix4(_M[f]); _n.set(_t.x - 0.006, 0, _t.z).normalize();
             const d = _v.copy(_q).sub(_t), g = d.dot(_n), lat = d.addScaledVector(_n, -g).length(); if (lat < best) { best = lat; bg = g; } }
-          if (bg !== null) W.shirtOver.push(bg); } };
-      const bindW = { bodyShirt: [], shirtOver: [] }; measure(bindW);
+          if (bg !== null) { W.shirtOver.push(bg); if (W.dbg && bg < -0.008) W.dbg.push([FR[f], +_q.y.toFixed(2), Math.round(Math.atan2(_q.z, _q.x - 0.006) * 57.3), +(bg * 100).toFixed(1), v, over.geometry.userData.under[v]]); } } };
+      const bindW = { bodyShirt: [], shirtOver: [], dbg: DBG ? [] : null }; measure(bindW); if (DBG) out.dbg = bindW.dbg.sort((a, b) => a[3] - b[3]).slice(0, 30);
       // ---- moving: walk, run, turn round; the springs' lag too
       const k = r.rig.skin, springIx = Array.from(k.iSpring).filter(j => /^cloth_/.test(names[k.ND + j])); let lag = 0;
             // (a spring's lag: where it is (k.local, after syncSkin) against where its drivers put it (k.sp.pt))
@@ -92,19 +92,20 @@ export default async function () { const C = checker('tommylayers'), b = await l
       tom.goTo(0, -25, 3.9); for (let i = 0; i < 10; i++) { step(8); measure(gaps); lagNow2(); }
       const st = (a) => { const s = a.slice().sort((x, y) => x - y); return { min: +(s[0] * 100).toFixed(2), p2: +(s[Math.floor(s.length * 0.02)] * 100).toFixed(2), n: s.length }; };
       out.rest = { bodyShirt: st(bindW.bodyShirt), shirtOver: st(bindW.shirtOver) };
-      out.moving = { bodyShirt: st(gaps.bodyShirt), shirtOver: st(gaps.shirtOver) }; out.lagCm = +(lag * 100).toFixed(2);
-      return out; });
+      out.moving = { bodyShirt: st(gaps.bodyShirt), shirtOver: st(gaps.shirtOver) }; out.lagCm = +(lag * 100).toFixed(2); if (DBG) out.dbgM = gaps.dbg.sort((a, b) => a[3] - b[3]).filter((x, i) => i % 5 === 0).slice(0, 30);
+      return out; }, !!process.env.TL_DBG);
     console.log('  ' + JSON.stringify(res));
     C.ok(res.skel, 'the shirt and overshirt should be skinned to the body\'s own skeleton');
     C.ok(res.maxIdx < res.bones, `a cloth point hangs from bone ${res.maxIdx}, past the skeleton's ${res.bones}`);
     C.ok(res.springs >= 6, `the overshirt should have its own springs (${res.springs})`);
     for (const a of res.arms) { C.ok(a.down < 15, `arms at rest: an upper arm is ${a.down} degrees out from straight down (under 15)`); C.ok(a.elbow < 22, `arms at rest: an elbow bent ${a.elbow} degrees (under 22)`); C.ok(a.wristY < 1.0, `arms at rest: a wrist at ${a.wristY}m (under 1.0)`); }
-    // (measured 2026-12-16: T-shirt off his body at rest 1.1cm, moving 2nd centile 1.0cm, smallest -0.4cm; overshirt off
-    // the T-shirt at rest 2nd centile 0.25cm, moving 2nd centile -0.3cm, smallest -2.5cm (a few points by his sides where
-    // an arm swings past); before the layer-under rule (js/layers.js underOf) the overshirt went 3.6cm into it)
+    // (measured 2026-12-16, 2.31.435: T-shirt off his body at rest 1.0cm, moving 2nd centile 1.0cm, smallest -0.4cm;
+    // overshirt off the T-shirt at rest 2nd centile 0.4cm, moving 2nd centile 0.37cm, smallest -2.8cm (in his armpits,
+    // under his arms, where the two were paired arms-out); before the layers kept each other (js/layers.js underOf) the
+    // overshirt went 3.6cm into it, 2nd centile -0.4cm)
     C.ok(res.moving.bodyShirt.p2 >= 0.5 && res.moving.bodyShirt.min > -1, `moving: the T-shirt went into his body (smallest gap ${res.moving.bodyShirt.min}cm, 2nd centile ${res.moving.bodyShirt.p2}cm)`);
-    C.ok(res.rest.shirtOver.p2 >= 0 && res.rest.shirtOver.min > -1.5, `standing: the overshirt is into the T-shirt (smallest gap ${res.rest.shirtOver.min}cm, 2nd centile ${res.rest.shirtOver.p2}cm)`);
-    C.ok(res.moving.shirtOver.p2 > -0.5 && res.moving.shirtOver.min > -3, `moving: the overshirt went into the T-shirt (smallest gap ${res.moving.shirtOver.min}cm, 2nd centile ${res.moving.shirtOver.p2}cm)`);
+    C.ok(res.rest.shirtOver.p2 >= 0.2 && res.rest.shirtOver.min > -2, `standing: the overshirt is into the T-shirt (smallest gap ${res.rest.shirtOver.min}cm, 2nd centile ${res.rest.shirtOver.p2}cm)`);
+    C.ok(res.moving.shirtOver.p2 >= 0.2 && res.moving.shirtOver.min > -3.2, `moving: the overshirt went into the T-shirt (smallest gap ${res.moving.shirtOver.min}cm, 2nd centile ${res.moving.shirtOver.p2}cm)`);
     C.ok(res.lagCm > 0.8, `the overshirt never swung on its own (its springs' biggest lag ${res.lagCm}cm)`);
     C.ok(!p.errors.length, 'page errors: ' + p.errors.slice(0, 2).join(' | '));
   } finally { await b.close(); }

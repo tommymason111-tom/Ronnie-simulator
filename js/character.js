@@ -656,7 +656,7 @@ export class Character {
       if (this._lastRoot) { this._lastRoot.x = r.root.x - r.moveVel.x * dt; this._lastRoot.z = r.root.z - r.moveVel.z * dt; }
       this._yawLast = r.yaw; this._lastMv = { x: r.moveVel.x, z: r.moveVel.z };
       r.animate(dt);
-    }
+    } else if (r.states) { r.states.tick(dt); r.frameNo = (r.frameNo || 0) + 1; }      // (Tommy in layers: his states know he's down)
     r.sync();
     this.afterUpdate && this.afterUpdate(dt, ctx);
 

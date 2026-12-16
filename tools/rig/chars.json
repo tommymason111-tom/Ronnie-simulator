@@ -2761,11 +2761,14 @@
    "rest": {
     "note": "his arms at rest (degrees): upper arm out from straight down and forward; the elbow bent forward; how far the palm turns back from facing his thigh",
     "uArmOut": 11,
-    "uArmFwd": 3,
-    "elbow": 10,
+    "uArmFwd": 1,
+    "elbow": 0,
     "palmBack": 10
    },
-   "tee_cut_y": 0.97
+   "tee_cut_y": -1,
+   "arm_w_x": [0.10, 0.16], "low_w_y": [0.92, 0.98], "tee_paint_y": 1.15, "smooth_cloth": 6,
+   "tee_follow": 0.05,
+   "tee_push_min_y": 0.89
   }
  }
 }
