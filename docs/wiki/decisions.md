@@ -274,3 +274,7 @@
 - Owner: the green outline is the right body shape. The hidden skin body looks strange: the shoulders dip far below the green line (neck-to-shoulder). Make the body follow the outline.
 - The shirts should be slightly BIGGER than in .437 (not slimmer).
 - The bottom curls up and shouldn't: the body/tee/overshirt bottoms must hang straight.
+
+## 2026-12-17: Tommy hand & finger overhaul
+- Owner: full inspection and overhaul of Tommy's hands (geometry, bones, axes, weights; not pose tweaks), tested through whole motions, before/after close-ups and a video, then a documented standard for the squad. Tommy only until approved. No generic or swapped hands. Brief: scratchpad brief_hands2.md. Kept off for players behind a switch until the owner approves.
+- Still unanswered: flatten Tommy's puffed sleeve tops or accept 2.31.438's shape.
