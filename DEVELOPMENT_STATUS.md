@@ -5,7 +5,7 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 - Code map: `docs/WHERE.md` (grep it).
 - Live branch: `claude/ronnie-webxr-quest-x7q4x5`.
 
-**Last updated:** 2026-12-16. **Live:** 2.31.438.
+**Last updated:** 2026-12-17. **Live:** 2.31.439.
 
 ## In progress (one agent per area; briefs are condensed in the session scratchpad: brief_*.md)
 | Area | Scope | Shared dependency |
@@ -17,6 +17,7 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 
 - **S&D (2.31.376-.383):** shop fixes, pick-ups cut, armour gone (.378), explosions js/sndblast.js (.380: kill 10 m bomb / 2.6 m rocket / 1.8 m grenade, falloff, walls save you), SHOP+EMOTE both fit (.383). Explosion look done (.386: layered fireball, smoke, dust ring, debris, wall light; one instanced draw). Not measured on a real phone. Flaky: snd 'hit reactions'; perfsnd over its limit on the busy machine.
 
+- **Tommy hands v2 (.439, off: `rs_tommyhands`):** everything past the wrist remade on his own scan as one skin (tools/hands/gen2.js, build2.mjs, js/hands2.js; method in docs/characters/hands.md). Round 2 running: rest pose, thumbs up, thumb shape, nails, web stretch, wrist line, all-15 unchanged proof. Awaiting owner approval before the squad.
 - **Tommy in layers (.434–.438, off: `rs_tommylayers`):** slim body + tee + overshirt, arms hang from rest data, states (js/tommystates.js), body rules (js/bodyrules.js), FP sleeves, far cloth LOD. Awaiting owner approval. Proof complete (39 s film). .437: body fitted to a visible-feature outline (chest 0.29, acromions 0.39), clothes ~3 cm narrower at the top, tee colour bleed fixed (tests/colourbleed). .438: hidden body on the green line (no shoulder dip), shirts roomier (halfway back to .436), hems straight. Owner to judge; sleeve caps still a little puffed. Left: crossed arms not fully tucked; one arm can trail ~0.3 s on get-up.
 - **Tommy animation (anim2, .433):** movement controller, eased pose blends, arm clearance from his torso, limp arm-torso contact; Tommy only (`modelBody.anim2`). Awaiting owner approval before the rest of the squad. Also .432 texpad (Tommy's lines at distance).
 - **Hands (.426 thumbs + palm repaint, .427 grips, .429 knuckle flaps + inside-out thumbs + rig.js weights, .430 Ronnie FP twist via upper arm, .431 knuckleBand (grips 8 holds); paused: close-up teeth left on Noah R, Aidan R palm, Ian R, Ethan, Tommy R small tear (fix = centre finger round on bone pivot); left: body tears (shoulder/elbow/neck/thigh), Ronnie 25/40 forearm rings), grips 10 holds, Ronnie FP twist via upper arm; running: subdivide knuckle band for the rest; left: body tears (shoulder/elbow/neck/thigh), Ronnie 25/40 forearm rings), Ronnie 25/40 forearm rings):** fists closer to real on each own palm, Harry's flipped left hand fixed. Left: Tommy's index-knuckle crease tear (skin weights), grips (26 wrong holds: Oliver 8, Noah 6, Aidan O 4, Harry 3, Chloe 2, Connor 2, Lewis 1; 26 slow fits), sleeve stretch.
