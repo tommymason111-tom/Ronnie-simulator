@@ -94,10 +94,11 @@ def classify(F, P, UV, tex, C):
 # (r-g, b-g, brightness) tell them apart: his skin is orange-pink (r-g ~0.44, b below g), the check red-purple (r-g ~0.18,
 # b-g ~0.09), the denim blue (r-g ~-0.11, b-g ~0.14, darker), the T-shirt, socks and shoes white with a little blue
 BLEED_BC = np.array([[1/3, 1/3, 1/3], [.6, .2, .2], [.2, .6, .2], [.2, .2, .6], [.45, .45, .1], [.1, .45, .45], [.45, .1, .45], [.8, .1, .1], [.1, .8, .1], [.1, .1, .8]])
-PART_CODE = {'head': 1, 'skin': 2, 'shorts': 3, 'feet': 4, 'tee': 5, 'over': 6, 'hidden': 7}
-FOREIGN = {'tee': ('check', 'skin', 'denim'), 'over': ('skin', 'denim'), 'shorts': ('skin', 'check', 'white'), 'skin': ('check', 'denim', 'white'), 'feet': ('check', 'skin', 'denim')}
+PART_CODE = {'head': 1, 'neck': 1, 'skin': 2, 'shorts': 3, 'feet': 4, 'tee': 5, 'over': 6, 'hidden': 7}
+FOREIGN = {'neck': ('check', 'denim', 'white', 'pale'), 'tee': ('check', 'skin', 'denim'), 'over': ('skin', 'denim'), 'shorts': ('skin', 'check', 'white'), 'skin': ('check', 'denim', 'white', 'pale'), 'feet': ('check', 'skin', 'denim')}
 def colour_kind(c):
     r, g, b = c[..., 0], c[..., 1], c[..., 2]; lum = .299 * r + .587 * g + .114 * b; k = np.full(r.shape, '', object)
+    k[(b - r > -0.04) & (r - g < 0.08) & (lum > 0.45)] = 'pale'      # (a cool light grey or blue: the T-shirt in shadow)
     k[(r - g > 0.25) & (b - g < 0.0) & (lum > 0.3)] = 'skin'
     k[(r - g > 0.06) & (b - g > 0.0) & (lum < 0.75)] = 'check'
     k[(r - g < -0.06) & (b - g > 0.05) & (lum < 0.75)] = 'denim'
@@ -151,6 +152,99 @@ def vnormals(P, F):
 
 
 def bvh(P, F): return BVHTree.FromPolygons([tuple(v) for v in P], F.tolist(), all_triangles=True)
+
+
+def taubin(P, F, it, fixed=None, lam=0.5, mu=-0.53):
+    """smoothed without shrinking (Taubin's two steps); `fixed` points stay"""
+    from scipy.sparse import coo_matrix as _coo
+    E = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]); E = np.concatenate([E, E[:, ::-1]])
+    A = _coo((np.ones(len(E)), (E[:, 0], E[:, 1])), shape=(len(P), len(P))).tocsr(); A.data[:] = 1
+    deg = np.maximum(np.asarray(A.sum(1)).ravel(), 1); Q = P.copy()
+    for _ in range(it):
+        for k in (lam, mu):
+            d = A @ Q / deg[:, None] - Q
+            if fixed is not None: d[fixed] = 0
+            Q = Q + k * d
+    return Q
+def boundary_points(F):
+    E = np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), 1); e, n = np.unique(E, axis=0, return_counts=True)
+    return np.unique(e[n == 1].ravel())
+def fit_body(Pm, Fm, Ph, Fh, C, mid):
+    """the hidden body laid on his outline (`body_fit`; the owner: "the shoulders have a massive dip compared to the green
+    line", the line right): the metaballs only start it. His torso's sections are the outline's (`sections`: half width,
+    depth in front and behind) as rounded rectangles (`pow`); his shoulders' tops the straight slope from his neck to the
+    point of his shoulder (`slope`), rounded front to back (`ridge`); his neck just inside the scan's own"""
+    B = C['body_fit']; sec = np.array([r[:6] for r in C['sections']], float); ip = lambda y, k: np.interp(y, sec[:, 0], sec[:, k])
+    fixed = boundary_points(Fm); fixed = fixed[Pm[fixed, 1] < B['shoulder_y']]      # (its cut edges stay, but not round its neck)
+    Q = taubin(Pm, Fm, B['smooth'], fixed)      # (the metaballs' lumps)
+    N = vnormals(Q, Fm); p = B['pow']; y0, y1 = B['torso_y']; n_t = n_s = n_n = 0
+    # his torso
+    for i, q in enumerate(Q):
+        wy = np.clip((q[1] - y0) / 0.04, 0, 1) * np.clip((y1 - q[1]) / 0.05, 0, 1)
+        if wy <= 0 or i in fixed: continue
+        cx, cz, a, bf, bb = (ip(q[1], k) for k in range(1, 6)); dx, dz = q[0] - cx, q[2] - cz; b = (bf if dz > 0 else bb) - B.get('inset_depth', 0)
+        w = wy * (np.clip((a + 0.045 - abs(dx)) / 0.03, 0, 1) if q[1] > 1.18 else 1.0)      # (not his arms, at the armpits)
+        if w <= 0: continue
+        sc = (abs(dx / a) ** p + abs(dz / b) ** p) ** (-1 / p); k = 1 + w * (sc - 1)
+        Q[i, 0] = cx + dx * k; Q[i, 2] = cz + dz * k; n_t += 1
+    # the tops of his shoulders, and his neck coming out of the scan's own at its edge (its lip), at the lip's size: both
+    # worked out point by point and the moves then smoothed over the surface (no spikes where they meet)
+    (sx0, sy0), (sx1, sy1) = B['slope']; R = B['ridge']; Q1 = Q.copy()
+    for i, q in enumerate(Q1):
+        ax = abs(q[0] - mid)
+        if q[1] < B['shoulder_y'] or N[i, 1] < 0.15 or ax < sx0 or ax > sx1 + 0.03 or i in fixed: continue
+        yt = sy0 + (sy1 - sy0) * np.clip((ax - sx0) / (sx1 - sx0), 0, 1); dz = min(abs(q[2] - B['ridge_z']), R)
+        yt -= R - math.sqrt(R * R - dz * dz)
+        w = np.clip((N[i, 1] - 0.15) / 0.35, 0, 1) * np.clip((ax - sx0) / 0.015, 0, 1) * np.clip((sx1 + 0.03 - ax) / 0.03, 0, 1)
+        Q[i, 1] += w * (yt - q[1]); n_s += 1
+    key = np.round(Ph / 1e-5).astype(np.int64); _, inv = np.unique(key, axis=0, return_inverse=True); inv = inv.ravel()
+    Pw = np.zeros((inv.max() + 1, 3)); Pw[inv] = Ph; lip = Pw[boundary_points(inv[Fh])]
+    lip = lip[(lip[:, 1] < B['neck_y']) & (np.hypot(lip[:, 0] - mid, lip[:, 2]) < 0.08)]
+    neck = np.zeros(len(Q), bool)
+    if len(lip) > 8:
+        ncz = (lip[:, 2].min() + lip[:, 2].max()) / 2; th = np.arctan2(lip[:, 2] - ncz, lip[:, 0] - mid); rl = np.hypot(lip[:, 0] - mid, lip[:, 2] - ncz); NBk = 24
+        bi = np.floor((th + np.pi) / (2 * np.pi) * NBk).astype(int) % NBk; cen = (np.arange(NBk) + 0.5) / NBk * 2 * np.pi - np.pi
+        LR, LY = np.full(NBk, np.nan), np.full(NBk, np.nan)
+        for k in range(NBk):
+            m = bi == k
+            if m.any(): j = np.where(m)[0][np.argmax(rl[m])]; LR[k], LY[k] = rl[j], lip[j, 1]
+        ok = ~np.isnan(LR)
+        for i, q in enumerate(Q):
+            t = math.atan2(q[2] - ncz, q[0] - mid); r = math.hypot(q[0] - mid, q[2] - ncz)
+            lr = np.interp(t, cen[ok], LR[ok], period=2 * np.pi) - B['neck_in']; ly = np.interp(t, cen[ok], LY[ok], period=2 * np.pi)
+            if r > lr * 1.9 or i in fixed or q[1] < ly - 0.035: continue
+            w = np.clip((q[1] - (ly - 0.035)) / 0.025, 0, 1) * np.clip((lr * 1.9 - r) / (lr * 0.5), 0, 1)
+            # (just below its lip a hair outside it, so the lip's edge is never seen; above it well inside his neck)
+            top = ly + B['neck_cover']; out = lr + 0.25 * B['neck_in']
+            tgt = out if q[1] < top else min(r, out * (1 - np.clip((q[1] - top) / 0.008, 0, 1) * 0.2))
+            neck[i] = True; k = 1 + w * (tgt / max(r, 1e-6) - 1); Q[i, 0] = mid + (q[0] - mid) * k; Q[i, 2] = ncz + (q[2] - ncz) * k; n_n += 1
+    Q = smooth_move(Q1, Q, Fm, B['blend'], freeze=fixed)
+    Q = taubin(Q, Fm, 2, fixed)
+    print('hidden body fitted to his outline: %d torso, %d shoulder-top, %d neck points' % (n_t, n_s, n_n))
+    return Q, neck
+def hang(Q, Fq, C, ref_extra=None):
+    """the hem hangs straight down (the owner: "it curls up at the bottom, but this shouldn't happen"): below `hang` y no
+    point stands further out from his middle than the cloth over his chest (`ref_y`) at that angle (`slack`), as a shirt
+    hangs from his chest, or further in than `in`; `ref_extra` (an angle's floor: the shorts' waistband it hangs over)"""
+    H = C.get('hang')
+    if not H: return Q
+    sec = np.array([r[:6] for r in C['sections']], float); cx, cz = np.interp(H['y'], sec[:, 0], sec[:, 1]), np.interp(H['y'], sec[:, 0], sec[:, 2])
+    th = np.arctan2(Q[:, 2] - cz, Q[:, 0] - cx); r = np.hypot(Q[:, 0] - cx, Q[:, 2] - cz); NB = 48
+    band = (Q[:, 1] >= H['ref_y'][0]) & (Q[:, 1] < H['ref_y'][1]); bi = np.floor((th + np.pi) / (2 * np.pi) * NB).astype(int) % NB
+    ref = np.full(NB, np.nan)
+    for k in range(NB):
+        m = band & (bi == k)
+        if m.sum() >= 2: ref[k] = np.percentile(r[m], 75)
+    ok = ~np.isnan(ref)
+    if ok.sum() < 3: return Q
+    cen = (np.arange(NB) + 0.5) / NB * 2 * np.pi - np.pi; ref = np.interp(cen, cen[ok], ref[ok], period=2 * np.pi)
+    ref = (np.roll(ref, 1) + 2 * ref + np.roll(ref, -1)) / 4
+    rr = np.interp(th, cen, ref, period=2 * np.pi)
+    if ref_extra is not None: rr = np.maximum(rr, ref_extra(th))
+    f = np.clip((H['y'] - Q[:, 1]) / 0.025, 0, 1)
+    nr = np.where(r > rr + H['slack'], r + f * (rr + H['slack'] - r), r); nr = np.where(nr < rr - H['in'], nr + f * (rr - H['in'] - nr), nr)
+    out = Q.copy(); out[:, 0] = cx + np.cos(th) * nr; out[:, 2] = cz + np.sin(th) * nr
+    print('hem hung straight: %d points moved' % int((np.abs(nr - r) > 1e-3).sum())); return out
 
 
 # ---------------------------------------------------------------- weights
@@ -317,6 +411,67 @@ def main(who='tommy'):
     for i in np.unique(isl[np.isin(lab, ['tee', 'over'])]):      # (cloth pieces left inside the new head: the old one's collar)
         m = isl == i
         if cenF[m, 1].mean() > C['inside_head_y']: lab[m] = 'gone'
+    # (and small bits of skin left floating on his torso, under where the T-shirt was: they stood out of the body below)
+    SS = C.get('stray_skin')
+    if SS:
+        for i in np.unique(isl[lab == 'skin']):
+            m = (isl == i) & (lab == 'skin'); c = cenF[m]
+            if m.sum() <= SS['max'] and SS['y'][0] < np.median(c[:, 1]) < SS['y'][1] and np.median(np.abs(c[:, 0] - mid)) < SS['x']:
+                lab[m] = 'gone'; print('a %d-triangle bit of skin floating on his torso dropped' % m.sum())
+    # (and the shorts' waistband straight up from the shorts below it: its corners stood out at his hips)
+    SWB = C.get('shorts_top')
+    if SWB:
+        vs = np.unique(F[lab == 'shorts']); q = P[vs]; th = np.arctan2(q[:, 2], q[:, 0] - mid); r = np.hypot(q[:, 0] - mid, q[:, 2]); NBn = 36
+        bi = np.floor((th + np.pi) / (2 * np.pi) * NBn).astype(int) % NBn; band = (q[:, 1] > SWB['y'] - SWB['band']) & (q[:, 1] < SWB['y'])
+        ref = np.array([np.percentile(r[band & (bi == k)], 90) if (band & (bi == k)).sum() > 2 else np.nan for k in range(NBn)]); ok = ~np.isnan(ref)
+        cen = (np.arange(NBn) + 0.5) / NBn * 2 * np.pi - np.pi; rr = np.interp(th, cen[ok], ref[ok], period=2 * np.pi) + SWB['slack']
+        top = (q[:, 1] >= SWB['y']) & (r > rr); f = np.clip((q[:, 1] - SWB['y']) / 0.01, 0, 1)
+        nr = np.where(top, r + f * (rr - r), r); P[vs, 0] = mid + np.cos(th) * nr; P[vs, 2] = np.sin(th) * nr
+        print('shorts waistband: %d points brought in over the shorts below' % int(top.sum()))
+        shorts_r = lambda t, c0=cen[ok], r0=ref[ok]: np.interp(t, c0, r0, period=2 * np.pi)
+    # (and the back of his neck as it goes down into the collar: the scan's flared out like a brim. In to his neck's size
+    # just above it, smoothed over the head; the front, his throat and chin, as scanned)
+    NF = C.get('neck_flare')
+    if NF:
+        vh = np.unique(F[lab == 'head']); q = P[vh]; r0 = np.hypot(q[:, 0] - mid, q[:, 2])
+        band = (q[:, 1] >= NF['y']) & (q[:, 1] < NF['y'] + NF['band']) & (r0 < 0.085); ncz = (q[band, 2].min() + q[band, 2].max()) / 2
+        th = np.arctan2(q[:, 2] - ncz, q[:, 0] - mid); r = np.hypot(q[:, 0] - mid, q[:, 2] - ncz); NBn = 24
+        bi = np.floor((th + np.pi) / (2 * np.pi) * NBn).astype(int) % NBn; cen = (np.arange(NBn) + 0.5) / NBn * 2 * np.pi - np.pi
+        ref = np.array([np.median(r[band & (bi == k)]) if (band & (bi == k)).sum() > 2 else np.nan for k in range(NBn)]); okk = ~np.isnan(ref)
+        rr = np.interp(th, cen[okk], ref[okk], period=2 * np.pi)
+        front = np.sin(th) > 0.5      # (his throat and chin: only below `front_y`)
+        ytop = np.where(front, NF['front_y'], NF['y'])
+        sel = (q[:, 1] < ytop) & (r < np.where(front, 0.085, 0.12)) & (r > rr + 0.002)
+        f = np.clip((ytop - q[:, 1]) / 0.01, 0, 1)
+        nr = np.where(sel, r + f * (rr + 0.002 - r), r); Q1 = P.copy(); Q1[vh, 0] = mid + np.cos(th) * nr; Q1[vh, 2] = ncz + np.sin(th) * nr
+        P[:] = smooth_move(P, Q1, F[lab == 'head'], 1, freeze=np.setdiff1d(vh, vh[q[:, 1] < ytop + 0.01]))
+        print('the back of his neck: %d points of the scan\'s brim brought in' % int(sel.sum()))
+        # (and the shelf it turned in on at the bottom, flat across inside the collar: seen edge-on as a brim. A neck's
+        # skin stands upright; flat triangles down there go, not his chin's)
+        hf = np.where(lab == 'head')[0]; fn = np.cross(P[F[hf, 1]] - P[F[hf, 0]], P[F[hf, 2]] - P[F[hf, 0]]); fn /= np.maximum(np.linalg.norm(fn, axis=1, keepdims=True), 1e-12)
+        c = P[F[hf]].mean(1); tf = np.arctan2(c[:, 2] - ncz, c[:, 0] - mid); rf = np.hypot(c[:, 0] - mid, c[:, 2] - ncz)
+        shelf = (np.abs(fn[:, 1]) > 0.6) & (c[:, 1] < np.where(np.sin(tf) > 0.5, NF['front_y'], NF['y'] - 0.02)) & (rf < 0.1)
+        lab[hf[shelf]] = 'gone'; print('the bottom of his neck: %d flat triangles of its shelf gone' % int(shelf.sum()))
+    # (and the scan's neck's bottom edge, painted with the collar's shadow: a thin ring round his neck. Each point within
+    # `neck_paint` of the edge takes the picture of the nearest point of his neck just above that)
+    if C.get('neck_paint'):
+        NP = C['neck_paint']; Fh0 = F[lab == 'head']; key = np.round(P / 1e-5).astype(np.int64); _, inv = np.unique(key, axis=0, return_inverse=True); inv = inv.ravel()
+        Pw = np.zeros((inv.max() + 1, 3)); Pw[inv] = P; bw = boundary_points(inv[Fh0])
+        bw = bw[(Pw[bw, 1] < C['body_fit']['neck_y']) & (np.hypot(Pw[bw, 0] - mid, Pw[bw, 2]) < 0.08)]
+        kd = KDTree(len(bw))
+        for k, i in enumerate(bw): kd.insert(Vector(Pw[i]), k)
+        kd.balance(); vh = np.unique(Fh0); d = np.array([kd.find(Vector(P[i]))[2] for i in vh])
+        nsrc = vh[(d > NP) & (d < NP + 0.012)]; ndst = vh[d <= NP]
+        visl = np.full(len(P), -1); visl[F.reshape(-1)] = np.repeat(isl, 3); moved_ = 0      # (from the same piece of the picture)
+        for il in np.unique(visl[ndst]):
+            sr = nsrc[visl[nsrc] == il]; ds = ndst[visl[ndst] == il]
+            if not len(sr): continue
+            kd2 = KDTree(len(sr))
+            for k, i in enumerate(sr): kd2.insert(Vector(P[i]), k)
+            kd2.balance()
+            for i in ds: UV[i] = UV[sr[kd2.find(Vector(P[i]))[1]]]; moved_ += 1
+        ndst = ndst[:moved_]
+        print('the bottom of his neck: %d points painted as his neck just above (the collar\'s shadow)' % len(ndst))
     counts = {k: int((lab == k).sum()) for k in ('head', 'skin', 'shorts', 'feet', 'tee', 'over', 'gone')}
     print('surfaces (triangles):', counts)
     W0 = Weights(Jt, Wt, NB)
@@ -332,10 +487,13 @@ def main(who='tommy'):
     cen = Pm[Fm].mean(1); cut = C['cut']
     drop = (cen[:, 1] < cut['y_min']) | (cen[:, 1] > cut['y_max']) | (np.abs(cen[:, 0] - mid) > cut['arm_x'])
     Fm = Fm[~drop]; used = np.unique(Fm); remap = -np.ones(len(Pm), int); remap[used] = np.arange(len(used)); Pm = Pm[used]; Fm = remap[Fm]
+    neckm = np.zeros(len(Pm), bool)
+    if C.get('body_fit'): Pm, neckm = fit_body(Pm, Fm, P, F[lab == 'head'], C, mid)
     Nm = vnormals(Pm, Fm)
     # where it meets his own neck, arms and shorts: kept just inside them (never showing through his own skin)
     bodyF = F[keepB]; tree_b0 = bvh(P, bodyF); moved = 0
     for i in range(len(Pm)):
+        if neckm[i]: continue      # (his neck: placed against the scan's by fit_body)
         h = tree_b0.ray_cast(Vector(Pm[i] + Nm[i] * 0.03), Vector(-Nm[i]), 0.03 + C['tuck'])
         if h[0] is not None:
             d = 0.03 - h[3]      # (how far outside his skin this point is)
@@ -406,6 +564,9 @@ def main(who='tommy'):
     gT = C['gap_body'] + 0.004; gO = gT + C['gap_over'] + 0.004
     shO = torso_share(vO); shT = torso_share(vT)
     PO = smooth_move(PO, drape(sleeves(loosen(PO, shO), shO), FO, gO), FO, C.get('smooth_cloth', 0)); PT = smooth_move(PT, drape(sleeves(loosen(PT, shT), shT), FT, gT), FT, C.get('smooth_cloth', 0))
+    if C.get('hang'):      # (over the shorts' waistband, if they're wider than the cloth above it)
+        floor = (lambda g: (lambda t: shorts_r(t) + g)) if SWB else (lambda g: None)
+        PT = hang(PT, FT, C, floor(C['gap_body'])); PO = hang(PO, FO, C, floor(C['gap_body'] + C['gap_over']))
     print('overshirt from y %.3f, the scan T-shirt from y %.3f' % (PO[:, 1].min(), PT[:, 1].min()))
     NO = vnormals(PO, FO); NT = vnormals(PT, FT)
     # ---- the T-shirt under the overshirt, where the scan saw nothing: the overshirt brought in under itself
@@ -455,12 +616,25 @@ def main(who='tommy'):
     # from the bind pose's T. Fades in from `arm_w_x` [from, to] metres out from his middle; what goes is shared by the rest)
     if C.get('arm_w_x'):
         a0, a1 = C['arm_w_x']; M = Wm.M.tocoo(); arm = np.array([n.startswith(('upperarm_', 'deltoid_')) for n in names])
-        f = np.clip((np.abs(Pm[M.row, 0] - mid) - a0) / (a1 - a0), 0, 1); d = np.where(arm[M.col], M.data * f, M.data)
+        f = np.clip((np.abs(Pm[M.row, 0] - mid) - a0) / (a1 - a0), 0, 1)
+        if C.get('arm_w_y'):      # (and none below his armpits: the sides of his torso follow his torso, not an arm's swing out through the T-shirt)
+            f = f * np.clip((Pm[M.row, 1] - C['arm_w_y'][0]) / (C['arm_w_y'][1] - C['arm_w_y'][0]), 0, 1)
+        d = np.where(arm[M.col], M.data * f, M.data)
         Wn = coo_matrix((d, (M.row, M.col)), shape=M.shape).tocsr(); s = np.asarray(Wn.sum(1)).ravel()
         cl = np.where(Pm[:, 0] > mid, names.index('clavicle_l'), names.index('clavicle_r'))
         empty = s < 1e-6; Wn = Wn + csr_matrix((np.ones(int(empty.sum())), (np.where(empty)[0], cl[empty])), shape=M.shape); s[empty] = 1
         Wm = Weights.of(csr_matrix(Wn.multiply(1 / s[:, None])))
         print('hidden body: %d upper-arm weights near the neck faded' % int(((f < 1) & arm[M.col] & (M.data > 0.01)).sum()))
+    # (and none from his neck or head on the tops of his shoulders, `neck_w_x` [from, to] out from his middle: a turn of
+    # his head lifted them up through the overshirt's collar; what goes is the collarbone's)
+    if C.get('neck_w_x'):
+        a0, a1 = C['neck_w_x']; M = Wm.M.tocoo(); nk = np.array([n.startswith(('neck', 'head')) for n in names])
+        f = 1 - np.clip((np.abs(Pm[M.row, 0] - mid) - a0) / (a1 - a0), 0, 1); d = np.where(nk[M.col], M.data * f, M.data)
+        Wn = coo_matrix((d, (M.row, M.col)), shape=M.shape).tocsr(); s_ = np.asarray(Wn.sum(1)).ravel(); lost = 1 - s_
+        cl = np.where(Pm[:, 0] > mid, names.index('clavicle_l'), names.index('clavicle_r'))
+        Wn = Wn + csr_matrix((np.maximum(lost, 0), (np.arange(len(Pm)), cl)), shape=M.shape)
+        Wm = Weights.of(csr_matrix(Wn.multiply(1 / np.asarray(Wn.sum(1)).ravel()[:, None])))
+        print('hidden body: %d neck and head weights off the tops of his shoulders' % int(((f < 1) & nk[M.col] & (M.data > 0.01)).sum()))
     # (and low down, inside his shorts: exactly the shorts' own weights, their correctives and springs too, unsmoothed, so a stride
     # can't bring it out through their seat; blended back in from `low_w_y` [to, from])
     if C.get('low_w_y'):
@@ -471,11 +645,23 @@ def main(who='tommy'):
     Jm, Wmq = Wm.top4()
     # his skin's picture: a patch of his own skin (the largest skin piece's middle), laid flat across the hidden body
     skin_uv = np.array(C['skin_uv'], float); span = np.array(C['skin_uv_span'], float)
-    UVm = np.stack([skin_uv[0] + span[0] * np.mod((Pm[:, 0] - mid) * 3 + Pm[:, 2] * 2, 1) - span[0] / 2, skin_uv[1] + span[1] * np.mod(Pm[:, 1] * 3, 1) - span[1] / 2], 1)
+    tw = lambda t: 1 - np.abs(2 * np.mod(t, 1) - 1)      # (back and forth over the patch, never jumping across it: no seams)
+    UVm = np.stack([skin_uv[0] + span[0] * tw((Pm[:, 0] - mid) * 3 + Pm[:, 2] * 2) - span[0] / 2, skin_uv[1] + span[1] * tw(Pm[:, 1] * 3) - span[1] / 2], 1)
     UVm = np.repeat(skin_uv[None], len(Pm), 0) if C.get('skin_flat') else UVm
     # (and below `tee_paint_y` it's the T-shirt's colour: his middle is always under the T-shirt, and where a running
     # stride opens a chink between the T-shirt and the overshirt's swinging hem, a glimpse of white reads as the T-shirt)
-    if C.get('tee_paint_y'): UVm[Pm[:, 1] < C['tee_paint_y']] = np.array(C['tee_uv'], float)
+    if C.get('tee_paint_y'):
+        low = Pm[:, 1] < C['tee_paint_y']; UVm[low] = np.array(C['tee_uv'], float)
+        # (a triangle across the line gets corners of its own, all one or the other by its middle: else its picture ran
+        # across the whole texture between the two, a grey band round him)
+        mixed = np.where(low[Fm].any(1) & ~low[Fm].all(1))[0]; src_ = Fm[mixed].reshape(-1); n0 = len(Pm)
+        paint = np.repeat(Pm[Fm[mixed]].mean(1)[:, 1] < C['tee_paint_y'], 3)
+        Fm[mixed] = (n0 + np.arange(len(src_))).reshape(-1, 3)
+        Pm = np.concatenate([Pm, Pm[src_]]); Nm = np.concatenate([Nm, Nm[src_]]); Jm = np.concatenate([Jm, Jm[src_]]); Wmq = np.concatenate([Wmq, Wmq[src_]])
+        newUV = np.where(paint[:, None], np.array(C['tee_uv'], float)[None], UVm[src_])
+        newUV[~paint] = np.stack([skin_uv[0] + span[0] * tw((Pm[n0:][~paint, 0] - mid) * 3 + Pm[n0:][~paint, 2] * 2) - span[0] / 2, skin_uv[1] + span[1] * tw(Pm[n0:][~paint, 1] * 3) - span[1] / 2], 1)
+        UVm = np.concatenate([UVm, newUV])
+        print('hidden body: the T-shirt\'s white below y %.2f (a gap under a swinging hem shows the T-shirt), %d triangles across the line split' % (C['tee_paint_y'], len(mixed)))
     # ---- the gaps: body < T-shirt < overshirt, the T-shirt pushed off the body and the overshirt off both
     # (not the shorts: the T-shirt's hem hangs over their waistband as scanned)
     tree_B = bvh(np.concatenate([P, Pm]), np.concatenate([F[np.isin(lab, ['head', 'skin', 'feet'])], Fm + len(P)]))
@@ -619,6 +805,8 @@ def main(who='tommy'):
         left = int((colour_bleed(tex, U, Fq, part) >= 2).sum())
         print('%s: %d points moved off another part\'s colours, %d triangles still showing one' % (tag, len(moved), left)); return U
     nB = len(uB); partB = np.asarray(lab[keepB], object)
+    if C.get('neck_y'):      # (his neck below `neck_y` is his skin: the scan painted the T-shirt's collar onto it in places)
+        partB[(partB == 'head') & (P[F[keepB]].mean(1)[:, 1] < C['neck_y'])] = 'neck'
     UVbody = np.concatenate([unbleed(Pbody[:nB], rB[bodyF], UVbody[:nB], partB, 'body'), UVbody[nB:]])
     UVS = np.concatenate([unbleed(PT, FT, UVS[:len(PT)], np.full(len(FT), 'tee', object), 'T-shirt'), UVS[len(PT):]])
     UVO = unbleed(PO, FO, UV[vO], np.full(len(FO), 'over', object), 'overshirt')

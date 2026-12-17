@@ -24,9 +24,10 @@ export default async function () {
       const rig = js.nodes[0].extras.rig, L = rig.layers;
       const parts = Uint8Array.from(atob(L.parts), c => c.charCodeAt(0));
       const NAME = { 1: 'head', 2: 'skin', 3: 'shorts', 4: 'feet', 5: 'tee', 6: 'over', 7: 'hidden' };
-      const FOREIGN = { tee: ['check', 'skin', 'denim'], over: ['skin', 'denim'], shorts: ['skin', 'check', 'white'], skin: ['check', 'denim', 'white'], feet: ['check', 'skin', 'denim'] };
+      const FOREIGN = { tee: ['check', 'skin', 'denim'], over: ['skin', 'denim'], shorts: ['skin', 'check', 'white'], skin: ['check', 'denim', 'white', 'pale'], feet: ['check', 'skin', 'denim'] };
       const BC = [[1/3, 1/3, 1/3], [.6, .2, .2], [.2, .6, .2], [.2, .2, .6], [.45, .45, .1], [.1, .45, .45], [.45, .1, .45], [.8, .1, .1], [.1, .8, .1], [.1, .1, .8]];
       const kind = (r, g, b) => { const lum = .299 * r + .587 * g + .114 * b; let k = '';
+        if (b - r > -0.04 && r - g < 0.08 && lum > 0.45) k = 'pale';
         if (r - g > 0.25 && b - g < 0 && lum > 0.3) k = 'skin';
         if (r - g > 0.06 && b - g > 0 && lum < 0.75) k = 'check';
         if (r - g < -0.06 && b - g > 0.05 && lum < 0.75) k = 'denim';
