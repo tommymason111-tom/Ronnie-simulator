@@ -60,6 +60,75 @@ it live for everyone once approved: have `hands2On` in `js/hands2.js` return tru
    knuckle's skin was 3 mm out and a glass sat that far inside the palm. A digit a hold has keeps the hold's own turns
    (the hold solver has its own limits, the squad's): `jointLimits` on top cut the thumb back into the glass or off it.
 
+## Natural still and in motion (2.31.441; what the second pass added)
+
+- **Rest is its own pose** (`spec.rest`, degrees a joint for the four fingers, more towards the little finger;
+  `spec.thumbPose.rest`): a hand nobody's posing is curled, the thumb in beside the first finger. `js/rig.js`
+  `digitPose` blends it in over a few frames when a pose lets go and drops it at once when one's asked for
+  (`js/anatomy.js` `poseHand` leaves the pose's weight on `hp.pw`). OPEN stays the flat hand.
+- **The thumb has places, not a swing** (`rebindDigits` `thumbSet`): open, rest, up, and a table for closing that goes
+  *beside the first finger, then across* the first and middle fingers. The fingers are shut by 0.9 of the way
+  (`spec.fistEnd`); the thumb comes over them last. Aimed at the fingers from the start, it went 18 mm through the
+  first finger at 0.6-0.8 of a fist. Thumbs up is set at the thumb's base (`thumbPose.up`: 22 out, its two joints bent
+  back 13 and 7 towards the forearm's line). A thumb straight from its base needs about 18 degrees out to clear the
+  shut first finger, so 12-13 degrees off the forearm's line is where his ends up (it was 45).
+- **Measure the scan's thumb before believing it's wrong** (`stats.LthumbScan`): length past the knuckle, half widths
+  and half depths. Tommy's is as long as the scan's; what read as flat was the width over the depth, now nearly round
+  (`thumb.hw` / `thumb.ht`), with a pad on the ball of the thumb (`thumb.pad`).
+- **Fingers drag their neighbours** (`spec.couple`, `digitPose`): the ring finger goes about 40% of the way with the
+  little finger, the middle a little with the ring, the first not at all. And a finger's side by the web takes a share
+  of the next finger's bones (`spec.webShare`), so the web's pull is over three lines of points, not one.
+- **Nails** (`spec.nails`): a raised plate on each end bone's back, a steep wall round it and a rounded root, coloured
+  from that digit's own skin lightened. Ten, counted by the test (closed pieces of skin all on one end bone).
+- **The skin's colour is a colour on each point**, not the scan's picture: every triangle of the new skin reads one
+  flat texel of his own skin picture (`rig.col.uv`) times a `color` attribute sampled from his picture where the scan's
+  skin was (evened along the arm near the cut). No picture seams, no blocks, no normal-map noise across the join. The
+  cut is at -0.32 of a hand up the forearm on both hands (above the scan's own grey seam on the left). The build needs
+  the picture's pixels: `tools/hands/build2.mjs` sets `__HANDS2_KEEPTEX` and `gen2.js` stops if there are none.
+- **Four bones a point** (`gen2.js` `top4`): by the wrist there are more (the scan's forearm, wrist and hand bones and
+  the thumb's). The thumb's two biggest are never the ones dropped: dropped, its share went all at once between two
+  points and the skin tore as the thumb came round a glass. The skin's share of the thumb then falls off evenly with
+  the distance (`thumb.thenarEase`), not as two S-curves one inside the other (twice as steep in the middle). The
+  wrist's weights are evened along the arm (`spec.wristEven`).
+- **A glass lies on the ball of the thumb** (`js/grips.js`, only for hands made again: `D.half`). `fit.bear` is the
+  palm and the ball; the thumb's sweep round a glass (`sweepThumb`) moves the thing off the ball as the ball comes
+  round with the thumb, a little at a time, brings it back when the thumb's placed and swings the thumb out until it's
+  clear again (`thumbOn`; `BALL_OUT` are the limits, past them the hold is as it was). Before, the ball stopped the
+  sweep at once and the thumb stood up behind the rim. `tests/grips.test.mjs` counts the ball as bearing for these hands.
+- **A punch is a fist** (`js/main.js`, the avatar's `swing(side, 'punch')` from `mpsync.js` `on_punch`): hands made
+  again shut as the arm's drawn back and let go after it. Everyone else's punch is as it was.
+- **The thumb's web is a curve you draw, and it closes like a fan** (`gen2.js`, `spec.web`). The owner circled a flap
+  with a notch beside the first finger's base, on the back. Cause: the scan's web was a V whose skin went with the
+  thumb; it spans only 16 degrees round the thumb's base joint, so a thumb brought in 17 (open) to 28 (rest) degrees
+  turned it into the hand's side, where it stood out as a fold. Smoothing its points and leaning its wall did nothing.
+  What works: the old line down the V's bottom is mapped by length onto one curve from the first knuckle to the thumb
+  (`dip`: how hollow), every point within `rad` of the old line moves with it and is thinned towards it (`thin`), and
+  each point's share of the thumb is its angle round the base joint between the knuckle's line (`w`) and the thumb's
+  (1), so the sheet shuts evenly like a fan. `fade`: the thumb's weight taken off the palm's edge above the web.
+  Check: `tommyhands` rasters the posed hand from the back in eight poses (open, half, thumb in, fist, thumbs up, rest
+  and between): the palm's edge may step back at most 3 cells (15 thousandths of the hand) going down from the knuckle
+  and there may be no pocket under the gap. Without the web the open hand steps back 7 and rest has a 76-cell pocket.
+- **A long gun lies in the left palm** (the owner, 2.31.441; only hands made again, `D.half`; everyone else's holds are
+  as they were and wait for the owner). First person (`js/sndguns.js` `fpGrips(id, under)`, `js/fparms.js` `under`):
+  the left grip on a handguard or pump is palm up (`m2: ['-y','-n']`), fingers across (`m1: ['-z','w']`), the thumb up
+  the near side; the forearm rolls 80 degrees and the wrist bends 38-48. A pistol's left hand cups the right from
+  below (`FP_CUP_U`). Third person (`js/tphold.js` `underOf`, `underHand`, `underAfter`): the palm's spot is found by a
+  ray up at the gun's own mesh, the arm reaches for the WRIST (main.js `reachArm`'s `l2`), the forearm rolls and the
+  wrist bends at most 65 degrees to turn the hand, and the fingers lie the way the forearm comes (not across it: that
+  broke the wrist). A gun with a grip standing under its front is held in the fist as before.
+- **Third person, three things that kept the hand off the gun** (measure in the gun's own frame before changing a
+  pose; `hands2/tpdbg.mjs` in the scratchpad did): (1) Tommy's own pass that keeps his arms out of his torso
+  (`js/tommyanim.js` `clearArms`) turned the whole arm out at the shoulder after the reach, the hand 10-19 cm off the
+  gun (on the live game too, with the old hands: not changed for them yet). A hand that's holding on tells it so
+  (`rag.armPin`, main.js `pinArm`): it swings the elbow round the line from the shoulder to the wrist instead. (2) His
+  arm is short (0.193 + 0.212 m to the wrist): the fore-end is out of reach square on, so the left shoulder comes
+  further forward while the hand's short of it (`holdAim` blade 24 to 41 degrees, `H.ub`). (3) Tommy in layers: the
+  body's rules read a forearm roll of -137 degrees as +223 and 'held' it to +95 the long way (the hand turned right
+  over: `js/bodyrules.js` `twistOf` now takes the short way), and turned two hands on one gun apart (not while both are
+  pinned). There the forearm keeps its 95 degrees and the wrist takes what's left.
+- **Tuning without a build:** `H2TUNE='{"thumbPose":{"up":{"out":20}}}' node run.mjs tommyhands` overrides the thumb's
+  places and `thumbOn`/`thumbOff`/`thumbLift`/`fistEnd` for a run (`globalThis.__HANDS2_TUNE`). Put what works in the spec.
+
 ## Limits (degrees; `spec.limits`)
 
 Finger knuckle -25..95 with 25 sideways; middle joint -3..112; end joint -8..85. Thumb: base inside a 55 cone, knuckle
@@ -72,7 +141,9 @@ Through every pose's whole motion, on the skin itself: no open edge past the wri
 hand carry skin; knuckles 7-16% of a hand back from the web; the thumb's base by the wrist; both hands the same
 lengths; one finger bent moves no other; no finger more than 3 mm into another or 4.5 mm under the palm; each finger
 keeps 80-115% of its volume bent; skin over the knuckles in a fist; three fists asked for stops at the limits; a held
-pint reaches the hand as fitted.
+pint reaches the hand as fitted. And what's natural: rest's joints in their ranges and more towards the little finger,
+the thumb in beside the first finger; thumbs up within 16 degrees of the forearm; the fist's thumb a smooth arc that
+ends over the first and middle fingers; the ring finger dragged by the little one; ten nails; colours on the points.
 Then `tests/anatomy`, `grips`, `tphold`, `fparms`, `tommylayers`, `bodyrules` (run with `RS_SS=rs_tommyhands=1` to
 put the switch on): the character's numbers the same or better, everyone else's unchanged.
 
@@ -87,19 +158,28 @@ alone, pointing, thumbs up, the middle finger, holding things, punching; a befor
 3. Build, run the test with their name, look at the pictures, fix the spec (not the poses), repeat.
 4. Ship off by default; the owner approves each one.
 
-## Tommy's numbers (2.31.439, new hands against old)
+## Tommy's numbers (2.31.441, new hands against old)
 
-`tommyhands`: passes (the old hands fail 60 of its checks). `anatomy`: 3 of his lines left (the old hands 11; the three
-are the scan's hand length and right forearm, not the hands' skin). `grips`: 132 holds right, deepest 1.5 mm in
-(old 0.9 mm, the limit 3); carrying things the wrist's skin stretches 1.5-2.2x at worst (old 1.8-3.2x, six triangles
-torn with two pints). `tphold`, `fparms`, `tommylayers`, `bodyrules` pass with the switch on. Ronnie's, Chloe's and
-Ian's hands (and Tommy's with the switch off) pose and hold to the same numbers as before the change.
+`tommyhands`: passes, live and layered (the old hands fail it). Rest: fingers 28/24/12 to 33/35/18 degrees, the thumb's
+tip 26 mm from the first finger (open: 48). Thumbs up 13 degrees off the forearm's line (it was 45). Closing: no
+sixteenth of the way moves the thumb more than 0.14 of its whole path, the last one 0.044; it ends 21 and 18 mm from
+the first and middle fingers' middle bones (over them). `grips`: 132 holds right, deepest 1.9 mm in (the limit 3);
+carrying two pints the skin by the thumb's base stretches 2.3x at worst (the old hands 3.2x, six triangles torn).
+The web (back view, cells of 5 thousandths of the hand): open steps back 1, rest 0, fist 0, thumbs up 3 with a
+3-cell pocket (the shut first finger's own outline); before, 7 in open and a 76-cell pocket in rest. First person the
+left forearm rolls 80 degrees under a long gun, the wrist 38-48; third person the wrist bends 19-37.
+With the switch off, all 15 characters' skin, poses and holds print the same as 2.31.438 (Dylan's phone print flips
+between two values from run to run on either version: a rounding edge), and the full `grips` run fails the same 8
+lines it did before.
 
-## Still imperfect (Tommy, 2.31.439)
+## Still imperfect (Tommy, 2.31.441)
 
-No fingernails (the scan has none to read). The skin's picture is the scan's low-detail one, in pieces whose edges can
-show as faint blocks close up. One finger bent right over alone stretches the web to its neighbour (edges to 20 mm).
-A closing fist's thumb crosses the fingers quickly at the end, and from the thumb's side a fist shows a small gap
-between the thumb and the curled first finger. The thumb is long and a little flat (the scan's own). Thumbs up holds
-the thumb where it rests (about 45 degrees out), not straight up. The palm's creases don't deepen in a fist. A faint
-line can show where the new skin meets the forearm.
+Thumbs up is 13 degrees off the forearm's line, not dead straight: straighter, the thumb's base goes into the shut
+first finger. The forearm's own picture starts 47 mm above the wrist with a soft change of tone, and the scan's seams
+beyond it are still there. The nails are colour and shape, no gloss. Round a pint the thumb's base turns over a right
+angle (the scan's thumb lies flat in the palm's plane) and the skin by it stretches 2.3x (the limit 2.5). A muffin's
+or a burger's thumb is the hold's own (out to the side under a burger). Under a long gun's fore-end the left
+fingers go straight up the far side more than they curl over it, and in third person the wrist sits 15 mm from where
+it's asked (the arm at full stretch). On the machine pistol he can't hold the grip under its front (the old hold, slid
+back to his reach). In rest the web keeps a small soft notch where the thumb meets the first finger. The palm's creases
+don't deepen in a fist.

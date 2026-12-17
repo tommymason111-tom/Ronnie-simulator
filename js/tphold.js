@@ -98,7 +98,9 @@ export function holdAim(av, dt) {
   H.pitch = H.pt;
   // the chest: turned to the aim (a rifle bladed, the left shoulder forward), bent a little with the aim, and its stride's
   // twist and swing softened (the gun's on it). On the sprint carry it runs as it would
-  const blade = (H.kind === 'rifle' || H.kind === 'shoulder' ? 0.42 : H.kind === 'hip' ? 0.3 : H.kind === 'one' ? 0.18 : 0) * (1 - run), keep = 0.35 + 0.65 * run;
+  // (the left hand under the gun (underOf, below) and short of its fore-end: the left shoulder further forward, as far as
+  // 41 degrees, as anyone with short arms stands to a rifle. H.ub: how short it was, eased, holdPlace)
+  const blade = ((H.kind === 'rifle' || H.kind === 'shoulder' ? 0.42 : H.kind === 'hip' ? 0.3 : H.kind === 'one' ? 0.18 : 0) + (H.kind === 'rifle' ? 0.3 * (H.ub || 0) : 0)) * (1 - run), keep = 0.35 + 0.65 * run;
   _q2.identity().slerp(P.chest, keep);
   _q3.setFromAxisAngle(_Y, wrap(tw - blade)).multiply(_q.setFromAxisAngle(_X, -H.pt * 0.22 * (1 - run))).multiply(_q2);
   if (w >= 0.999) P.chest.copy(_q3); else P.chest.slerp(_q3, w);
@@ -172,6 +174,7 @@ export function holdPlace(av, fk, dt) {
   if (left) { if (!H.lS || H.wL <= 0.001) { H.lS = (H.lS || new THREE.Vector3()).copy(left); H.lV.set(0, 0, 0); }
     else for (const a of AX) { const c = crit(H.lS[a], H.lV[a], left[a], 24, clamp(dt || 0, 0, 0.1)); H.lS[a] = c.x; H.lV[a] = c.v; } }
   H.wL = clamp(H.wL + (left ? 1 : -1) * clamp(dt || 0, 0, 0.1) / 0.18, 0, 1);
+  H.short = 0;
   if (H.wL > 0 && H.lS) { H.L.copy(H.lS).multiplyScalar(s).applyQuaternion(_qa).add(_Xa);
     // (resting on the front: slid back along it, towards the grip, to where this arm reaches. A shorter body's left hand
     // was 12cm short of a sniper's fore-end (Chloe), the arm out straight with the hand in the air, 2.31.348)
@@ -179,11 +182,75 @@ export function holdPlace(av, fk, dt) {
       _v.copy(H.L).sub(_sL); const d2 = _v.lengthSq();
       if (d2 > R * R) { _v2.set(0, 0, 1).applyQuaternion(_qa); const bd = _v.dot(_v2), disc = bd * bd - d2 + R * R;
         const tMax = Math.max(0, (gR.z - H.lS.z) * s - 0.1 * kH), t = clamp(disc >= 0 ? -bd - Math.sqrt(disc) : -bd, 0, tMax);
-        H.L.addScaledVector(_v2, t); } } }
+        H.L.addScaledVector(_v2, t); H.short = t; } } }
   H.lk = smooth(H.wL) * de * (one ? 1 - run : 1);
   const out = { R: H.R, L: H.wL > 0 && H.lS ? H.L : null, wR: 1, wL: H.lk, oR: K === 'pistol' ? 0.35 : 0.75, oL: K === 'rifle' ? 0.25 : 0.45 };
-  av.gunHold = { R: H.R, L: out.L };      // (as before: where the hands go)
+  // (hands made again as one skin (js/hands2.js: Tommy's, behind his switch) hold the gun from underneath: underOf)
+  // (not a gun with a grip standing under its front: that's held in the fist, as before. pin: main.js tells his own pass,
+  // that keeps his arms out of his torso, that these hands are holding on)
+  { const DL = r.digits && r.digits.lArmL, nL = gm.userData.nodes && gm.userData.nodes.grip_L, nk = nL && nL.userData && nL.userData.kind; out.pin = !!(DL && DL.half);
+    out.under = out.pin && out.L && H.leftFore && nk !== 'vgrip' && (K === 'rifle' || K === 'pistol') ? underOf(H, gm, s, K, DL, r, av, out.oL) : null; }
+  H.ub = clamp((H.ub || 0) + ((out.under && K === 'rifle' ? clamp((H.short || 0) / 0.06, 0, 1) : 0) - (H.ub || 0)) * Math.min(1, clamp(dt || 0, 0, 0.1) * 5), 0, 1);
+  av.gunHold = { R: H.R, L: out.L, under: out.under };      // (as before: where the hands go)
   return out;
+}
+
+// THE LEFT HAND UNDER THE GUN (the owner, 2.31.441; for now only hands made again as one skin: Tommy's, behind his
+// switch; everyone else's left hand is as it was, a fist put on the gun's middle line whichever way the arm's rolled).
+// A long gun's front rests in the upturned palm, the fingers curled up round the far side, the thumb up the near side;
+// an arm too short for the handguard (the hand's slid back to the magazine: Tommy's) holds the front of the magazine
+// from the left and below, the fingers round its front; a pistol's left hand cups the right hand's fingers from below.
+// Where the palm meets the gun is found on the gun's own mesh (a ray from where the palm comes from, kept per gun and
+// spot), so no fingers go through it. Gives the wrist's spot and the hand's turn (world): main.js reaches the arm to
+// the wrist (reachArm's l2), then underHand rolls the forearm and bends the wrist to it.
+const _ray = new THREE.Raycaster(), _uo = new THREE.Vector3(), _ud = new THREE.Vector3(), _un = new THREE.Vector3(), _ua = new THREE.Vector3(), _uw = new THREE.Vector3(), _uq = new THREE.Quaternion(), _um = new THREE.Matrix4(), _um0 = new THREE.Matrix4();
+const UNDER = { guard: { n: [0.35, 0.94, 0], a: [0.8, 0, -0.6], at: [0, 0, 0], off: 0.002 }, mag: { n: [0.75, 0.66, 0], a: [0.3, 0, -0.95], at: [0, -0.035, 0], off: 0.002 }, cup: { n: [0.8, 0.6, 0], a: [0.32, -0.2, -0.93], at: [0.012, -0.03, -0.012], off: 0.014 } };
+function underOf(H, gm, s, K, DL, r, av, oL) {
+  const U = gm.userData, N = U.nodes || {}, F = DL.h && DL.h.frame; if (!F) return null;
+  gm.updateMatrixWorld(true); const pl = _uo.copy(H.L).applyMatrix4(_um.copy(gm.matrixWorld).invert());      // (the hand's spot on the gun, in the gun's frame)
+  const mg = N.mag && N.mag.position, kind = K === 'pistol' ? 'cup' : !mg || pl.z <= mg.z - 0.075 ? 'guard' : 'mag', C = UNDER[kind];
+  const key = kind + '|' + Math.round(pl.y * 200) + '|' + Math.round(pl.z * 200), memo = U.__under || (U.__under = new Map()); let c = memo.get(key);
+  if (!c) { const n = _un.set(...C.n).normalize(), o = pl.clone().add(_v.set(...C.at)), from = o.clone().addScaledVector(n, -0.3);
+    _ray.set(from.clone().applyMatrix4(gm.matrixWorld), n.clone().transformDirection(gm.matrixWorld)); _ray.near = 0; _ray.far = 0.6 * s;
+    let hit = null; try { hit = _ray.intersectObject(gm, true).find(h => h.object.isMesh && !h.object.isSkinnedMesh) || null; } catch (e) {}
+    c = hit ? hit.point.clone().applyMatrix4(_um) : o.clone().addScaledVector(n, -0.03); c.addScaledVector(n, -C.off); if (memo.size > 400) memo.clear(); memo.set(key, c); }
+  // the hand's turn: its palm's normal towards the gun; its fingers, in the palm's own plane, mostly the way the forearm
+  // comes (the wrist only bent back to lay the palm on the gun, not twisted sideways to reach round it) and a little
+  // the way the hold wants them (across under the gun). The forearm's way: the arm solved as main.js reachArm will
+  // (the elbow down, out and back), twice, as the wrist's spot moves with the hand's turn
+  const gq = gm.getWorldQuaternion(_uq), n = _un.set(...C.n).normalize().applyQuaternion(gq), aw = _ua.set(...C.a).applyQuaternion(gq); aw.addScaledVector(n, -aw.dot(n)).normalize();
+  const kH = F.HL, Ld = r.parts.lArmL.def, Ud = r.parts.uArmL.def, l2 = Math.max(0.1, _v4.set(F.wrist[0], F.wrist[1], F.wrist[2]).sub(Ld.a).dot(Ld.dir)), L1 = Ud.a.distanceTo(Ud.b), cw = c.clone().applyMatrix4(gm.matrixWorld);
+  const yaw = av.yaw || 0, hint = new THREE.Vector3(Math.cos(yaw) * oL - Math.sin(yaw) * 0.35, -1, -Math.sin(yaw) * oL - Math.cos(yaw) * 0.35);      // (reachArm's: down, out (the left arm's +x turned by the yaw) and back)
+  const a = aw.clone(), wr = new THREE.Vector3(), f = new THREE.Vector3(), seen = H.uf && (r.frameNo || 0) - H.ufF <= 2;      // (seen: the forearm as it ended up last frame, underAfter)
+  if (seen) { f.copy(H.uf).applyQuaternion(gq); f.addScaledVector(n, -f.dot(n)); if (f.lengthSq() > 1e-4) a.copy(f.normalize()).lerp(aw, C.k ?? 0.3).normalize(); wr.copy(cw).addScaledVector(a, -0.5 * kH).addScaledVector(n, -0.085 * kH); }
+  else for (let it = 0; it < 3; it++) { wr.copy(cw).addScaledVector(a, -0.5 * kH).addScaledVector(n, -0.085 * kH); if (it === 2) break;
+    const to = _v.copy(wr).sub(_sL), D = clamp(to.length(), Math.abs(L1 - l2) + 0.02, L1 + l2 - 0.005), dir = to.normalize(), k = (L1 * L1 - l2 * l2 + D * D) / (2 * D), hh = Math.sqrt(Math.max(0, L1 * L1 - k * k));
+    const perp = _v2.copy(hint).addScaledVector(dir, -hint.dot(dir)).normalize(); f.copy(dir).multiplyScalar(D - k).addScaledVector(perp, -hh).normalize();      // (from the elbow to the wrist)
+    f.addScaledVector(n, -f.dot(n)); if (f.lengthSq() > 1e-4) a.copy(f.normalize()).lerp(aw, C.k ?? 0.3).normalize(); }
+  // (further than the arm reaches with the wrist where the hand's turn has it: back along the gun, to where it does)
+  { const zb = _v.set(0, 0, 1).applyQuaternion(gq), Rm = (L1 + l2) * 0.97; for (let it = 0; it < 2; it++) { const to = _v2.copy(wr).sub(_sL), e = to.length() - Rm; if (e <= 0) break; wr.addScaledVector(zb, Math.min(0.08, e / Math.max(0.35, -to.normalize().dot(zb)))); } }
+  const w = _uw.crossVectors(n, a), A0 = _v.set(F.along[0], F.along[1], F.along[2]), N0 = _v2.set(F.palm[0], F.palm[1], F.palm[2]); N0.addScaledVector(A0, -N0.dot(A0)).normalize(); const W0 = _v3.crossVectors(N0, A0);
+  _um0.makeBasis(A0, W0, N0); const q = new THREE.Quaternion().setFromRotationMatrix(_um.makeBasis(a, w, n).multiply(_um0.transpose()));
+  return { wrist: wr, q, l2, kind };
+}
+// after his own pass has kept the arm out of his torso (js/tommyanim.js clearArms; main.js has it call this): the hand
+// turned again if the elbow was swung, and the forearm's way kept, in the gun's frame, for the next frame's underOf
+export function underAfter(av, u, swung) {
+  const H = av.tpHold, r = av.c.rag; if (!H || !H.gm || !u) return; const ruled = !!(r.layers && !r.noRules); if (swung || ruled) underHand(av, u, 1, ruled);      // (the layered body's rules (js/bodyrules.js) hold the forearm's roll: what's left is the wrist's)
+  _v.copy(r.parts.lArmL.def.dir).applyQuaternion(r.pose.lArmL).applyAxisAngle(_Y, r.yaw).applyQuaternion(H.gm.getWorldQuaternion(_uq).invert());
+  if (H.uf && (r.frameNo || 0) - H.ufF <= 2) H.uf.lerp(_v, 0.3).normalize(); else H.uf = (H.uf || new THREE.Vector3()).copy(_v); H.ufF = r.frameNo || 0;
+}
+// the forearm rolled and the wrist bent so the hand's turned as underOf says (after main.js reachArm: the forearm's
+// aimed at the wrist's spot). The roll's the forearm's (round its own line, at most 125 degrees either way from how the
+// reach left it), what's left is the wrist's (at most 65 degrees); the fingers curled round what's in the palm
+export function underHand(av, u, w, wristOnly = false) {
+  const r = av.c.rag, hp = r.handPose && r.handPose.lArmL, P = r.pose, Ld = r.parts.lArmL.def; if (!hp || !u || !(w > 0)) return;
+  const d = Ld.dir, q0 = _q.setFromAxisAngle(_Y, r.yaw).invert().multiply(u.q); q0.premultiply(_q2.copy(P.lArmL).invert());      // (the hand against the forearm as it's aimed)
+  const dd = q0.x * d.x + q0.y * d.y + q0.z * d.z; let ang = 2 * Math.atan2(Math.abs(dd), q0.w) * Math.sign(dd || 1); ang = wristOnly ? 0 : clamp(wrap(ang), -2.2, 2.2);
+  const qr = _q3.setFromAxisAngle(d, ang), wq = _qc.copy(qr).invert().multiply(q0); if (wq.w < 0) wq.set(-wq.x, -wq.y, -wq.z, -wq.w);
+  const wa = 2 * Math.acos(Math.min(1, wq.w)); if (wa > 1.13) wq.slerp(_qd.identity(), 1 - 1.13 / wa);
+  if (w >= 0.999) P.lArmL.multiply(qr); else P.lArmL.multiply(_qd.identity().slerp(qr, w));
+  hp.q.slerp(wq, Math.min(1, w)); const c = u.kind === 'cup' ? 0.74 : u.kind === 'mag' ? 0.66 : 0.6; hp.curl += (c - hp.curl) * w; hp.mid += (c - hp.mid) * w; hp.netF = r.frameNo;
 }
 
 // the hands round what they hold: closed on the grip (the gait's walk and the clips' swing leave the wrists alone)

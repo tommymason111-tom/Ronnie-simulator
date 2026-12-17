@@ -53,6 +53,7 @@ export function makeHands2(G, hands, spec) {
   const n0 = G.pos.length / 3, NP = [], NT = [], gone = new Uint8Array(G.idx.length / 3), rig = {}, stats = {};
   // (a new point: where it is, its bones, what it reads the skin picture from, and for the extra attributes the scan's point it's nearest)
   const newV = (o) => { NP.push(o); return n0 + NP.length - 1; };
+  const TEXF = {};      // (the flat piece of his skin's picture the new hands are drawn over: { uv, rgb }, js/hands2.js texOf)
   const SCAN = {};      // (each hand's scan in its own frame, kept: one hand's shape can be taken from the other's, spec.shapeFrom)
   for (const S of Object.keys(hands)) {
     const H = hands[S], F = H.frame, HL = F.HL, W0 = F.wrist, U = norm(F.along), Wp = norm(sub(F.palm, mul(U, dot(F.palm, U)))), V = mul(cross(U, Wp), -F.thumbSign), hs = dot(cross(U, V), Wp) > 0 ? 1 : -1;
@@ -220,20 +221,25 @@ export function makeHands2(G, hands, spec) {
       for (let k = 1; k < st.length; k++) { const pts = fring(f, st[k]), cur = pts.map((c, j) => pv({ c, part: 'finger', f: i, t: st[k], j })); for (let j = 0; j < K; j++) quad(prev[j], prev[(j + 1) % K], cur[(j + 1) % K], cur[j], 'f' + i); prev = cur; }
       const tip = pv({ c: add(f.at(f.Lt), mul(f.p, -0.12 * f.s.ht[2])), part: 'finger', f: i, t: f.Lt, j: 0, pole: true }); for (let j = 0; j < K; j++) T.push([prev[j], prev[(j + 1) % K], tip, 'f' + i]);
       tubes.push({ part: 'f' + i, at: (c) => f.at(clamp(dot(sub(c, f.mcp), f.d), f.tw - 0.03, f.Lt - f.s.tip * 0.6)) }); });
-    // (the thumb: a loft from the hole's rim to its own round, then a tube as a finger's)
+    // (the scan's own thumb, measured: how far it goes past the knuckle, and how wide and deep it is a third and two thirds along)
+    { let far = 0; const at = [0.12, 0.25], w = [[0, 0], [0, 0]], d = [[0, 0], [0, 0]];
+      for (const tr of ST) if (tr.thumb) for (const q of tr.p) { const r = sub(q, TH.mcp), t = dot(r, tdir), b = dot(r, tbb), pp = dot(r, tpp); if (Math.hypot(b, pp) > 0.16) continue; if (t > far) far = t;
+        at.forEach((a, i) => { if (Math.abs(t - a) < 0.02) { w[i][0] = Math.min(w[i][0], b); w[i][1] = Math.max(w[i][1], b); d[i][0] = Math.min(d[i][0], pp); d[i][1] = Math.max(d[i][1], pp); } }); }
+      stats[S + 'thumbScan'] = [far, ...w.map(x => (x[1] - x[0]) / 2), ...d.map(x => (x[1] - x[0]) / 2)].map(x => +x.toFixed(3)); }
     { const rim = []; for (let r = hr0; r <= hr1; r++) rim.push(PI[r][50]); for (const c of [51, 0]) rim.push(PI[hr1][c]); for (let r = hr1; r >= hr0; r--) rim.push(PI[r][1]); for (const c of [0, 51]) rim.push(PI[hr0][c]);
       if (rim.length !== K || rim.some(x => x < 0)) throw new Error('gen2: the thumb hole rim is ' + rim.length);
       const tsh = (t) => { const tip0 = TH.Lt - TS.tip, hw = prof([[-0.2, TS.hw[0] * 1.25], [0, TS.hw[0]], [TS.l1 - 0.05, TS.hw[1] * 0.97], [TS.l1, TS.hw[1] * 1.05], [TS.l1 + 0.05, TS.hw[2]], [tip0, TS.hw[2] * 0.98]], t), ht = prof([[-0.2, TS.ht[0] * 1.3], [0, TS.ht[0]], [TS.l1, TS.ht[1]], [tip0, TS.ht[2]]], t);
         const hd = ht * prof([[TS.l1 - 0.05, 1], [TS.l1, 1.05], [TS.l1 + 0.05, 0.97]], t), hp = ht * prof([[0, 1.05], [TS.l1 - 0.07, 1.08], [TS.l1, 0.93], [TS.l1 + 0.075, 1.12]], t);
         if (t <= tip0) return [hw, hd, hp, 0]; const q = Math.min(0.995, (t - tip0) / TS.tip); return [hw * Math.pow(1 - Math.pow(q, 2.3), 0.5), hd * Math.pow(1 - Math.pow(q, 2.8), 0.55), hp * Math.pow(1 - q * q, 0.5), q]; };
       const tat = (t) => t >= 0 ? add(TH.mcp, mul(TH.d, t)) : add(TH.mcp, mul(tm, t)), tring = (t) => { const [hw, hd, hp, q] = tsh(t); return ring(add(tat(t), mul(TH.p, -0.12 * TS.ht[2] * q * q)), TH.b, TH.p, hw, hd, hp); };
+      TH.surfAt = (t) => { const [hw, hd, hp, q] = tsh(t); return { cen: add(tat(t), mul(TH.p, -0.12 * TS.ht[2] * q * q)), hw, hd, hp }; };
       // (the rim's points matched to the thumb's round: the turn and the way round that move them least)
       const R1 = tring(TS.loft[1]); let best = null; for (const dir of [1, -1]) for (let sh = 0; sh < K; sh++) { let s = 0; for (let j = 0; j < K; j++) s += len(sub(P[rim[j]].c, R1[(((sh + dir * j) % K) + K) % K])) ** 2; if (!best || s < best.s) best = { s, dir, sh }; }
       const jOf = (q) => (((best.sh + best.dir * q) % K) + K) % K; TH.rimJ = rim.map((v, q) => { P[v].rimJ = jOf(q); return jOf(q); });
       const NL = TS.loft[2]; let prev = rim.slice(); const ordered = Array(K); rim.forEach((v, q) => { ordered[jOf(q)] = v; }); prev = ordered;
       const rc = prev.reduce((s, v) => add(s, mul(P[v].c, 1 / K)), [0, 0, 0]);
       for (let k = 1; k <= NL; k++) { const e = k / NL, t = lerp(TS.loft[0], TS.loft[1], e), sec = tring(t), ee = sstep(0, 1, e), cen = lerp3(rc, tat(t), ee);
-        const cur = sec.map((c, j) => { const a = P[ordered[j]].c, x = lerp3(a, c, ee), out = sub(x, cen), b = 1 + TS.bulge * Math.sin(Math.PI * e) * (1 - 0.6 * ee); return pv({ c: add(cen, mul(out, b)), part: 'thumb', f: -1, t, j, loft: e }); });
+        const cur = sec.map((c, j) => { const a = P[ordered[j]].c, x = lerp3(a, c, ee), out = sub(x, cen), b = 1 + TS.bulge * Math.sin(Math.PI * e) * (1 - 0.6 * ee) * (1 + (TS.pad || 0) * Math.max(0, norm(out)[2])); return pv({ c: add(cen, mul(out, b)), part: 'thumb', f: -1, t, j, loft: e }); });
         for (let j = 0; j < K; j++) quad(prev[j], prev[(j + 1) % K], cur[(j + 1) % K], cur[j], 'th'); prev = cur; }
       const r = (TS.hw[1] + TS.ht[1]) / 2, st = stations(TS.loft[1], [TS.l1], r, TH.Lt, TS.tip, spec.step);
       for (let k = 1; k < st.length; k++) { const cur = tring(st[k]).map((c, j) => pv({ c, part: 'thumb', f: -1, t: st[k], j })); for (let j = 0; j < K; j++) quad(prev[j], prev[(j + 1) % K], cur[(j + 1) % K], cur[j], 'th'); prev = cur; }
@@ -246,6 +252,30 @@ export function makeHands2(G, hands, spec) {
       for (const t of T) if (tally[t[3]][1] > tally[t[3]][0]) { const x = t[1]; t[1] = t[2]; t[2] = x; }
       { let bad = 0; const ax = (c) => [c[0], cc[0], cc[1]]; for (const t of T) if (t[3] === 'wrist') { const A = P[t[0]].c, B = P[t[1]].c, C = P[t[2]].c, cen = mul(add(A, add(B, C)), 1 / 3), n = cross(sub(B, A), sub(C, A)); if (dot(n, sub(cen, ax(cen))) < 0) bad++; } stats[S + 'wristIn'] = bad; }
       stats[S + 'flip'] = Object.entries(tally).filter(([, v]) => v[1] > v[0]).map(([k]) => k).join(' '); }
+    // (the web between the thumb and the first finger (thumb.web). The thumb's round is lofted out of a hole in the palm's
+    // edge, and where its skin on the fingers' side met the thumb's own it turned back in a sharp V, less than a finger's
+    // width from the palm's edge: with the thumb brought in beside the first finger the V's bottom went into the side of
+    // the hand, and left a notch with a tooth of skin by the knuckle. A hand has a sheet of skin there. The line down
+    // the palm's edge from below the knuckle (top), round the V and up the thumb's side (to) is drawn out to one hollow
+    // curve (dip: how far it hangs below the straight line between its ends, towards the thumb's base), and the skin
+    // within rad of the line goes with it, thinner the nearer the curve (thin). Its share of the thumb is set along
+    // the sheet by the angle round the thumb's base joint (w: at the palm's end, to all of it at the thumb's side): as the
+    // thumb's brought in the whole curve closes evenly like a fan, and no part of it's pushed in under the palm's edge
+    // (a share set by the distance, or evenly along the curve, sent the bottom of it in under the knuckle: a tooth); fade: the palm's edge above the hole goes less with the thumb, the nearer the knuckle)
+    const WB = TS.web && !Array.isArray(TS.web) ? TS.web : null, WF = {};
+    if (WB) { const jA = P[PI[hr1][51]].rimJ, jB = P[PI[hr1][0]].rimJ, mid = (a, b) => lerp3(a, b, 0.5), line = [];
+      let rA = hr1; while (rA + 1 < PI.length && PI[rA + 1][51] >= 0 && PI[rA + 1][0] >= 0 && P[PI[rA + 1][51]].c[0] <= WB.top) rA++;
+      for (let r = rA; r >= hr1; r--) line.push(mid(P[PI[r][51]].c, P[PI[r][0]].c));
+      const th = P.filter(o => o.part === 'thumb' && !o.pole && o.t <= WB.to + 1e-6), ts = [...new Set(th.filter(o => o.j === jA).map(o => o.t))].sort((a, b) => a - b);
+      for (const t of ts) line.push(mid(th.find(o => o.j === jA && o.t === t).c, th.find(o => o.j === jB && o.t === t).c));
+      const cum = [0]; for (let i = 1; i < line.length; i++) cum.push(cum[i - 1] + len(sub(line[i], line[i - 1]))); const L = cum[cum.length - 1];
+      const A = line[0], Tn = line[line.length - 1], M = mid(A, Tn), C = add(M, mul(norm(sub([TH.cmc[0], TH.cmc[1], M[2]], M)), 2 * WB.dip));
+      const E = (s) => add(add(mul(A, (1 - s) ** 2), mul(C, 2 * s * (1 - s))), mul(Tn, s * s)), dl = line.map((q, i) => sub(E(cum[i] / L), q));
+      const mv = P.map((o) => { if (o.part === 'wrist') return null; let best = null; for (let i = 0; i + 1 < line.length; i++) { const ab = sub(line[i + 1], line[i]), t = clamp(dot(sub(o.c, line[i]), ab) / dot(ab, ab), 0, 1), d = len(sub(o.c, add(line[i], mul(ab, t)))); if (!best || d < best.d) best = { d, i, t }; }
+        if (best.d >= WB.rad) return null; const g = (1 - (best.d / WB.rad) ** 2) ** 2, sv = lerp(cum[best.i], cum[best.i + 1], best.t) / L; return { g, s: sv, d: mul(lerp3(dl[best.i], dl[best.i + 1], best.t), g) }; });
+      P.forEach((o, i) => { const m = mv[i]; if (!m) return; const c = add(o.c, m.d); o.c = [c[0], c[1], lerp(c[2], E(m.s)[2], (WB.thin || 0) * m.g * Math.sin(Math.PI * m.s))]; o.webG = m.g; o.webS = m.s; });
+      WF.phi = (c) => Math.atan2(c[1] - TH.cmc[1], c[0] - TH.cmc[0]); WF.A = WF.phi(E(0)); WF.T = WF.phi(E(1));
+      stats[S + 'web'] = { line: line.length, len: +L.toFixed(3), A: A.map(x => +x.toFixed(3)), T: Tn.map(x => +x.toFixed(3)), mid: E(0.5).map(x => +x.toFixed(3)), most: +Math.max(...dl.map(len)).toFixed(3) }; }
     // (the web between two fingers and the thumb's loft eased: no kinks where the parts meet)
     { const nb = P.map(() => new Set()); for (const t of T) for (let i = 0; i < 3; i++) { nb[t[i]].add(t[(i + 1) % 3]); nb[t[i]].add(t[(i + 2) % 3]); }
       const soft = (o) => o.part === 'web' ? 1 : o.part === 'thumb' && o.loft != null && o.loft < 1 ? 0.6 : o.part === 'palm' && (o.lam > rootFrom || (o.row >= hr0 - 1 && o.row <= hr1 + 1 && (o.col >= 48 || o.col <= 3))) && o.row > 0 ? 0.5 : o.part === 'finger' && o.t < fin[o.f].tw + 0.05 ? 0.35 : 0;
@@ -263,8 +293,15 @@ export function makeHands2(G, hands, spec) {
         ws[q] = was * a; if (hasH(d, q)) { hw[q] = was * h; ws[q + 1] = was * b; } else { ws[q] += was * h * 0.5; ws[q + 1] = was * (b + h * 0.5); } }
       addW(m, B.hand, ws[0] * share); for (let q = 0; q < 3; q++) { addW(m, B.role[d * 3 + q], ws[q + 1] * share); addW(m, B.half[d * 3 + q], hw[q] * share); } };
     const thSeg = [add(TH.cmc, mul(tm, 0.3 * len(sub(TH.mcp, TH.cmc)))), TH.mcp];
-    const thX = (c) => { const ab = sub(thSeg[1], thSeg[0]), t = clamp(dot(sub(c, thSeg[0]), ab) / dot(ab, ab), 0, 1), d = len(sub(c, add(thSeg[0], mul(ab, t)))); return sstep(TS.thenar[1], TS.thenar[0], d) * (TS.wristFade ? sstep(TS.wristFade[0], TS.wristFade[1], c[0]) : 1); };      // (and none of it at the wrist's own crease: the ball of the thumb starts there)
-    const thumbW = (m, c, share, t, full) => { const x = full ? 1 : thX(c), [a, h, b] = joint3(2 * x - 1), hh = hasH(0, 0);
+    // (thenarEase: how far the skin goes with the thumb then falls off evenly with the distance, not in two S-curves one
+    // inside the other (this one, then the half-turn bone's share in thumbW), which fell off twice as fast in the middle
+    // as a straight line does: the thumb's base turns over a right angle to come round a glass, and the skin on the back
+    // of the hand by it was pulled to three times its length across two lines of points. 0 = a straight line, 1 = an S)
+    const sInv = (y) => 0.5 - Math.sin(Math.asin(1 - 2 * clamp(y, 0, 1)) / 3);
+    const thX = (c, loft) => { const ab = sub(thSeg[1], thSeg[0]), t = clamp(dot(sub(c, thSeg[0]), ab) / dot(ab, ab), 0, 1), d = len(sub(c, add(thSeg[0], mul(ab, t)))), fade = (TS.wristFade ? sstep(TS.wristFade[0], TS.wristFade[1], c[0]) : 1) * (WB && WB.fade ? 1 - WB.fade[2] * sstep(WB.fade[0], WB.fade[1], c[0]) * (1 - (loft || 0)) : 1);
+      if (TS.thenarEase == null) return sstep(TS.thenar[1], TS.thenar[0], d) * fade;
+      const l = clamp((TS.thenar[1] - d) / (TS.thenar[1] - TS.thenar[0]), 0, 1), e = lerp(l, l * l * (3 - 2 * l), TS.thenarEase) * fade; return e < 0.5 ? sInv(2 * e) / 2 : 0.5 + sInv(2 * e - 1) / 2; };      // (and none of it at the wrist's own crease: the ball of the thumb starts there)
+    const thumbW = (m, c, share, t, full, loft, o) => { const x0 = full ? 1 : thX(c, loft), x = WB && o && o.webG ? lerp(x0, lerp(WB.w, 1, clamp((WF.phi(c) - WF.A) / (WF.T - WF.A), 0, 1)), 1 - (1 - o.webG) ** 3) : x0, [a, h, b] = joint3(2 * x - 1), hh = hasH(0, 0);
       addW(m, B.hand, (a + (hh ? 0 : h * 0.5)) * share); if (hh) addW(m, B.half[0], h * share);
       const rest = (b + (hh ? 0 : h * 0.5)) * share; if (rest > 0) chain2(m, t, rest); };      // (past the ball: the thumb's own two joints)
     const chain2 = (m, t, share) => { const bw = TS.band, x1 = (t - 0) / bw[0], x2 = (t - TS.l1) / bw[1]; let w0 = 1, w1 = 0, w2 = 0, h1 = 0, h2 = 0;
@@ -272,7 +309,13 @@ export function makeHands2(G, hands, spec) {
       if (x2 > -1) { const [a, h, b] = joint3(Math.min(1, x2)), was = w1; w1 = was * a; if (hasH(0, 2)) { h2 = was * h; w2 = was * b; } else { w1 += was * h * 0.5; w2 = was * (b + h * 0.5); } }
       addW(m, B.role[0], w0 * share); addW(m, B.role[1], w1 * share); addW(m, B.role[2], w2 * share); addW(m, B.half[1], h1 * share); addW(m, B.half[2], h2 * share); };
     const scanW = (mix) => { const m = new Map(); for (const [v, k] of mix) for (let q = 0; q < 4; q++) { const w = G.sw[v * 4 + q] * k; if (w > 0) { const b = G.si[v * 4 + q]; addW(m, B.role.includes(b) || (B.half || []).includes(b) ? B.hand : b, w); } } return m; };
-    const top4 = (m) => { const L = [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4), s = L.reduce((t, e) => t + e[1], 0) || 1; return L.map(([b, w]) => [b, w / s]); };
+    // (four bones a point at most. By the wrist there are more: the scan's own forearm, wrist and hand bones and the
+    // thumb's. The thumb's turn the furthest by far (round a glass its base turns over a right angle), so the thumb's
+    // share is never the one dropped: its two biggest are kept, whole. With the thumb's 0.17 dropped between two points
+    // side by side, the skin between them was pulled to three times its length as the thumb came round a pint)
+    const top4 = (m) => { const all = [...m.entries()].sort((a, b) => b[1] - a[1]), tot = all.reduce((t, e) => t + e[1], 0) || 1, keep = all.filter(e => thB.has(e[0])).slice(0, 2);
+      const R = all.filter(e => !keep.includes(e)).slice(0, 4 - keep.length), kS = keep.reduce((t, e) => t + e[1], 0) / tot, rS = R.reduce((t, e) => t + e[1], 0);
+      return rS > 0 ? [...keep.map(([b, w]) => [b, w / tot]), ...R.map(([b, w]) => [b, w / rS * (1 - kS)])] : keep.map(([b, w]) => [b, w / (kS * tot)]); };
     // (by the wrist: the scan's own weights there, so the wrist bends as it did. Of the share that isn't the thumb's: the
     // ball of the thumb comes down nearly to the wrist, and its skin goes with the thumb (thX: fading out at the wrist's
     // crease, where it turns about). With the palm's points by the wrist given up whole to the scan's and the thumb's
@@ -283,15 +326,28 @@ export function makeHands2(G, hands, spec) {
       const st = [...ms.values()].reduce((t, v) => t + v, 0) || 1; for (const [k, v] of ms) addW(m, k, v / st * kw * rest); };
     for (const o of P) { const m = new Map(), c = o.c;
       if (o.part === 'wrist') { o.w = null; continue; }      // (the cut edge's own: as the scan's side of it, to the bit)
-      if (o.part === 'finger') { const f = fin[o.f]; chain(m, o.f + 1, o.t, o.pole ? 0 : o.j * 2 * Math.PI / K - (o.j > 8 ? 2 * Math.PI : 0), [0, f.tP, f.tD], spec.bands.map((b, q) => b.map(x => x * (q ? f.s.ht[q] : 1))), 1); }
-      else if (o.part === 'thumb') { thumbW(m, c, 1, o.t, !(o.loft != null && o.loft < 1)); if (o.loft != null && o.loft < 1) byWrist(m, c); }
+      if (o.part === 'finger') { const f = fin[o.f], th = o.pole ? 0 : o.j * 2 * Math.PI / K - (o.j > 8 ? 2 * Math.PI : 0), WS = spec.webShare;
+        // (by the web, a finger's side goes a little with the finger next to it (the web's own point is half each's):
+        // one finger bent alone then pulls the skin between them out over three lines of points, not one)
+        let nbr = -1, sh = 0; if (WS && !o.pole) { const sd = Math.sin(th), k = Math.pow(Math.abs(sd), 2) * (1 - sstep(f.tw + WS[1] * 0.3, f.tw + WS[1], o.t)); nbr = sd > 0 ? o.f - 1 : o.f + 1; sh = nbr >= 0 && nbr < fin.length ? WS[0] * k : 0; }
+        chain(m, o.f + 1, o.t, th, [0, f.tP, f.tD], spec.bands.map((b, q) => b.map(x => x * (q ? f.s.ht[q] : 1))), 1 - sh);
+        if (sh > 0) { const g = fin[nbr]; chain(m, nbr + 1, dot(sub(c, g.mcp), g.d), 0.5 * Math.PI, [0, g.tP, g.tD], spec.bands.map((b, q) => b.map(x => x * (q ? g.s.ht[q] : 1))), sh); } }
+      else if (o.part === 'thumb') { thumbW(m, c, 1, o.t, !(o.loft != null && o.loft < 1), o.loft != null ? sstep(0.2, 1, o.loft) : 0, o); if (o.loft != null && o.loft < 1) byWrist(m, c); }
       else {      // (the palm and the webs: the fingers these lines run into, by how far along them; the ball of the thumb; the wrist's own bend off the scan)
         const fs = o.part === 'web' ? o.f2 : colF[o.col], kind = o.part === 'web' ? 'side' : colKind(o.col), th = kind === 'palm' || kind.startsWith('cornP') ? Math.PI : kind.startsWith('side') ? 0.5 * Math.PI : 0;
         const mf = new Map(); for (const i of fs) { const f = fin[i]; chain(mf, i + 1, dot(sub(c, f.mcp), f.d), th, [0, f.tP, f.tD], spec.bands.map((b, q) => b.map(x => x * (q ? f.s.ht[q] : 1))), 1 / fs.length); }
         const hShare = mf.get(B.hand) || 0; mf.delete(B.hand); for (const [k, v] of mf) addW(m, k, v);
-        thumbW(m, c, hShare, -1, false);
+        thumbW(m, c, hShare, -1, false, 0, o);
         byWrist(m, c); }
       o.w = top4(m); }
+    // (along the wrist the scan's own weights can change all at once from one line of points to the next (Tommy's left: the
+    // forearm's bones to the hand's in one step, and the skin between the two lines pulled to three times its length as
+    // the wrist turned with a glass): evened out along the arm, the first line (the scan's own, at the cut) left as it is)
+    if (spec.wristEven) { const [its, uMax] = spec.wristEven, rows = LEAD.concat(spec.palm.rowsU);
+      for (let it = 0; it < its; it++) { const nx = new Map();
+        for (let r = 1; r < NR - 1 && rows[r] <= uMax; r++) for (let c = 0; c < NC; c++) { const i = PI[r][c], a2 = PI[r - 1][c], b2 = PI[r + 1][c]; if (!(i >= 0) || !(a2 >= 0) || !(b2 >= 0) || !P[i].w || !P[a2].w || !P[b2].w) continue;
+          const m = new Map(); for (const [k, v] of P[i].w) addW(m, k, v * 0.5); for (const [k, v] of P[a2].w) addW(m, k, v * 0.25); for (const [k, v] of P[b2].w) addW(m, k, v * 0.25); nx.set(i, top4(m)); }
+        for (const [i, w] of nx) P[i].w = w; } }
 
     // ---- the skin picture: each point reads the scan's skin under a place of its own. The back and the palm read
     // straight down onto the scan; past a line behind the fingers' roots (where the scan's fingers are fused and
@@ -331,17 +387,53 @@ export function makeHands2(G, hands, spec) {
       for (let it = 0; it < 6; it++) { let n1 = 0; TI.forEach((x, q) => { const cnt = new Map(); for (const o of nbT[q]) cnt.set(TI[o].pick, (cnt.get(TI[o].pick) || 0) + 1);
         for (const [isl, n] of cnt) if (isl !== x.pick && n >= 2 && (cnt.get(x.pick) || 0) < n && x.isl.includes(isl)) { x.pick = isl; n1++; break; } }); moved += n1; if (!n1) break; }
       stats[S + 'isl'] = [new Set(TI.map(x => x.pick)).size, moved, m0, mixed()]; }
-    for (const { ids, cs, side, pick } of TI) {
-      const vs = ids.map((i, q) => { const o = cs[q], sd = side(o), k = i + ':' + pick + ':' + sd; let v = out.get(k); if (v != null) return v;
+    // ---- the skin's colour past the wrist's crease (G.tex: the scan's own picture, read by the builder): each point takes
+    // the colour of the scan's skin under it, evened out along the skin, and is drawn in that colour over one flat
+    // piece of his skin's picture (TEXF), not by stretching the scan's scraps of picture over it: those came out as
+    // blocks of different tone (the scan's own pieces are lit differently), a triangle each. Up to the crease the
+    // forearm's own picture stays (isTex); the crease's points are there twice, once each way
+    if (spec.tex.flat && !G.tex) throw new Error('gen2: no skin picture to read (' + S + ')');
+    const FLAT = !!(G.tex && spec.tex.flat), creaseRow = LEAD.length + spec.palm.rowsU.filter(u => u <= 1e-6).length - 1, seamRow = spec.tex.seamRow ?? LEAD.length + spec.palm.rowsU.filter(u => u <= (spec.tex.seamU ?? 0) + 1e-6).length - 1;
+    // (how far a point's colour is evened out: not at all where the picture stops, more and more up to the wrist's crease, all the way past it:
+    // the forearm's own blotches fade out along the wrist, and no line shows where the picture stops)
+    const evenK = (o) => o.part === 'palm' && o.row < creaseRow ? clamp((o.row - seamRow) / Math.max(1, creaseRow - seamRow), 0, 1) : 1;
+    const isTex = (o) => seamRow >= 0 && (o.part === 'wrist' || (o.part === 'palm' && o.row <= seamRow)), pinned = (o) => o.part === 'wrist' || isTex(o), colOf = new Map();      // (seamRow -1: no picture on the new skin at all, the cut's own points coloured as the picture is there)
+    if (FLAT) { const acc = new Map();
+      for (const { ids, cs, side } of TI) ids.forEach((i, q) => { const sd = side(cs[q]); let a = acc.get(i); if (!a) acc.set(i, a = new Map()); if (!a.has(sd)) { const h = hitOf(i, sd, null); a.set(sd, h ? G.tex(...uvAt(h)) : null); } });
+      for (const [i, a] of acc) { let c = [0, 0, 0], n = 0; for (const v of a.values()) if (v) { c = add(c, v); n++; } colOf.set(i, n ? mul(c, 1 / n) : null); }
+      const nb = new Map(); for (const t of T) for (let e = 0; e < 3; e++) { const a = t[e], b2 = t[(e + 1) % 3]; (nb.get(a) || nb.set(a, new Set()).get(a)).add(b2); (nb.get(b2) || nb.set(b2, new Set()).get(b2)).add(a); }
+      for (let it = 0; it < (spec.tex.even ?? 4); it++) { const nx = new Map(); for (const [i, c] of colOf) { if (c && pinned(P[i])) { nx.set(i, c); continue; } let sm = [0, 0, 0], n = 0; for (const j of nb.get(i) || []) { const cj = colOf.get(j); if (cj) { sm = add(sm, cj); n++; } } nx.set(i, !n ? c : c ? lerp3(c, mul(sm, 1 / n), 0.6 * evenK(P[i])) : mul(sm, 1 / n)); } for (const [i, c] of nx) colOf.set(i, c); }
+      if (!TEXF.uv) { let m = [0, 0, 0], n = 0; for (const c of colOf.values()) if (c) { m = add(m, c); n++; } Object.assign(TEXF, G.texFlat(mul(m, 1 / Math.max(1, n)))); } }
+    for (const { ids, cs, side, pick } of TI) { const fl = FLAT && !cs.every(isTex);
+      const vs = ids.map((i, q) => { const o = cs[q], sd = side(o), k = fl ? i + ':f' : i + ':' + pick + ':' + sd; let v = out.get(k); if (v != null) return v;
+        if (fl) { const h1 = hitOf(i, sd, null); v = newV({ c: o.c, n: o.n, w: o.w, mixW: o.part === 'wrist' ? o.mix : null, uv: TEXF.uv, col: colOf.get(i) || TEXF.rgb, src: h1 ? h1.T.v[0] : R0[0].mix[0][0], S, key: i }); out.set(k, v); return v; }
         const h0 = hitOf(i, sd, null), h = h0 && h0.T.isl === pick ? h0 : hitOf(i, sd, pick) || h0;
         v = newV({ c: o.c, n: o.n, w: o.w, mixW: o.part === 'wrist' ? o.mix : null, uv: h ? uvAt(h) : [0, 0], src: h ? h.T.v[0] : R0[0].mix[0][0], S, key: i }); out.set(k, v); return v; });
       NT.push(hs > 0 ? [vs[0], vs[1], vs[2], 1] : [vs[0], vs[2], vs[1], 1]); }
     for (const v of cutV.values()) NP[v - n0].S = S;
+    // ---- the nails: a thin plate on the back of each digit's end, its edges sunk in the skin, its own colour his skin's
+    // there lightened (a paler half-moon by the root, a pale free edge). Each closed underneath, all its end bone's
+    if (FLAT && spec.nails) { const NS = spec.nails, SA = [0, 0.08, 0.3, 0.55, 0.8, 0.93, 1], AA = [-1, -0.86, -0.5, 0, 0.5, 0.86, 1], NA = SA.length, NCn = AA.length, U2 = (th) => { const sn = Math.sin(th), cz = Math.cos(th); return [Math.sign(sn) * Math.pow(Math.abs(sn), 2 / 2.3), Math.pow(Math.abs(cz), 2 / 2.3) * Math.sign(cz)]; };
+      const digits = [{ d: 0, at: TH.surfAt, b: TH.b, p: TH.p, ax: TH.d, t0: TS.l1, Lt: TH.Lt, k: NS.thumb || {} }, ...fin.map((f, q) => ({ d: q + 1, at: (t) => { const [hw, hd, hp, qq] = shape(f, t); return { cen: add(f.at(t), mul(f.p, -0.12 * f.s.ht[2] * qq * qq)), hw, hd, hp }; }, b: f.b, p: f.p, ax: f.d, t0: f.tD, Lt: f.Lt, k: NS[f.fn] || {} }))];
+      for (const g of digits) { const L = g.Lt - g.t0, ta = g.t0 + (g.k.from ?? NS.from ?? 0.3) * L, tb = g.Lt - (g.k.end ?? NS.end ?? 0.1) * L, wide = (g.k.wide ?? NS.wide ?? 0.8), up = (NS.up ?? 0.003), down = (NS.down ?? 0.002);
+        const sk = []; for (const [i, c] of colOf) { const o = P[i]; if (c && ((g.d === 0 && o.part === 'thumb' && o.t > g.t0) || (g.d > 0 && o.part === 'finger' && o.f === g.d - 1 && o.t > g.t0))) sk.push(c); }
+        const skin = sk.length ? mul(sk.reduce((a, c) => add(a, c), [0, 0, 0]), 1 / sk.length) : TEXF.rgb, pale = (NS.pale || lerp3(skin, [1, 1, 1], 0.5)), nc = lerp3(skin, pale, NS.mix ?? 0.35), W8 = [[B.role[g.d * 3 + 2], 1]], grid = [];
+        const pt = (sa0, a) => { const sa = sa0 + (1 - sa0) * (NS.round ?? 0.24) * a * a - sa0 * 0.07 * a * a, t = lerp(ta, tb, sa), S2 = g.at(t), th = a * wide * (0.84 + 0.16 * Math.sin(Math.PI * Math.min(1, sa * 1.15))), [sx, sz] = U2(th), c = add(S2.cen, add(mul(g.b, S2.hw * sx), mul(g.p, -S2.hd * sz))), out2 = norm(sub(c, S2.cen)); return { c, out2 }; };
+        for (let ia = 0; ia < NA; ia++) { const row = []; for (let ic = 0; ic < NCn; ic++) { const sa = SA[ia], a = AA[ic], { c, out2 } = pt(sa, a), edge = ia === 0 || ic === 0 || ic === NCn - 1, tipE = ia === NA - 1;
+            const lift = tipE ? up * 0.6 : edge ? -down : up * (0.75 + 0.25 * Math.cos(a * Math.PI / 2)), moon = sa < 0.2 && Math.abs(a) < 0.62 ? (NS.moon ?? 0.12) : 0, col = tipE ? lerp3(nc, [1, 1, 1], NS.edge ?? 0.3) : lerp3(nc, [1, 1, 1], moon);
+            row.push(newV({ c: add(add(c, mul(out2, lift)), mul(g.ax, tipE ? (NS.over ?? 0.004) : 0)), n: tipE ? norm(add(out2, mul(g.ax, 0.6))) : edge ? norm(add(out2, mul(ia === 0 ? g.ax : g.b, ia === 0 ? -0.8 : (ic === 0 ? -0.8 : 0.8)))) : out2, w: W8, mixW: null, uv: TEXF.uv, col, src: R0[0].mix[0][0], S, key: -1 })); } grid.push(row); }
+        const mid = g.at(lerp(ta, tb, 0.5)), under = newV({ c: add(mid.cen, mul(g.p, -mid.hd * 0.4)), n: g.p, w: W8, mixW: null, uv: TEXF.uv, col: nc, src: R0[0].mix[0][0], S, key: -1 });
+        const tri = (a, b2, c) => { const A = NP[a - n0].c, Bp = NP[b2 - n0].c, Cp = NP[c - n0].c, n = cross(sub(Bp, A), sub(Cp, A)), cen = mul(add(A, add(Bp, Cp)), 1 / 3), o = dot(n, sub(cen, NP[under - n0].c)) > 0; const [x, y, z] = o ? [a, b2, c] : [a, c, b2]; NT.push(hs > 0 ? [x, y, z, 1] : [x, z, y, 1]); };
+        for (let ia = 0; ia < NA - 1; ia++) for (let ic = 0; ic < NCn - 1; ic++) { tri(grid[ia][ic], grid[ia][ic + 1], grid[ia + 1][ic + 1]); tri(grid[ia][ic], grid[ia + 1][ic + 1], grid[ia + 1][ic]); }
+        const loop = []; for (let ic = 0; ic < NCn; ic++) loop.push(grid[0][ic]); for (let ia = 1; ia < NA; ia++) loop.push(grid[ia][NCn - 1]); for (let ic = NCn - 2; ic >= 0; ic--) loop.push(grid[NA - 1][ic]); for (let ia = NA - 2; ia >= 1; ia--) loop.push(grid[ia][0]);
+        // (underneath: the rim to a point inside the finger, facing in)
+        for (let q = 0; q < loop.length; q++) { const a = loop[q], b2 = loop[(q + 1) % loop.length], A = NP[a - n0].c, Bp = NP[b2 - n0].c, Cp = NP[under - n0].c, n = cross(sub(Bp, A), sub(Cp, A)), top = NP[grid[2][3] - n0].c, o = dot(n, sub(top, mul(add(A, add(Bp, Cp)), 1 / 3))) < 0; const [x, y, z] = o ? [a, b2, under] : [a, under, b2]; NT.push(hs > 0 ? [x, y, z, 1] : [x, z, y, 1]); } }
+      stats[S + 'nails'] = digits.length; }
     // ---- the joints, in the body's own space (js/rig.js rebindDigits)
     const J = { fingers: {}, HL, half: B.half };
     fin.forEach((f) => { const d = dirB(f.d), pb = dirB(f.p), fx = norm(cross(d, pb)), mcp = toB(f.mcp); J.fingers[f.fn] = { mcp, pip: toB(f.at(f.tP)), dip: toB(f.at(f.tD)), tip: toB(f.at(f.Lt)), d, fx, L: f.Lt * HL, k: f.i, r: (f.s.hw[1] + f.s.ht[1]) / 2 * HL, web: toB(f.at(f.tw)), n: 0 }; });
     { const d = dirB(TH.d), pb = dirB(TH.p); J.thumb = { cmc: toB(TH.cmc), mcp: toB(TH.mcp), ip: toB(TH.ip), tip: toB(TH.tip), d, fx: norm(cross(d, pb)), pad: pb, L: TH.Lt * HL, r: (TS.hw[1] + TS.ht[1]) / 2 * HL }; }
-    if (spec.thumbOn != null) J.thumbOn = spec.thumbOn; if (spec.packDeep != null) J.packDeep = spec.packDeep;
+    for (const k of ['thumbOn', 'packDeep', 'thumbLift', 'thumbOff', 'thumbPose', 'thumbSide', 'fistEnd', 'rest', 'couple']) if (spec[k] != null) J[k] = spec[k];
     J.v = [Math.min(...out.values()), Math.max(...out.values()) + 1]; J.lim = spec.limits || null; J.fist = spec.fist || null; if (spec.thumbTurn != null) J.thumbTurn = spec.thumbTurn;
     rig[S] = J; stats[S] = { pts: P.length, tris: T.length, wrist: R0.length };
     for (const o of NP) if (o.S === S && o.c && !o.done) { o.done = true; o.pb = toB(o.c); if (o.n) o.nb = dirB(o.n); }
@@ -364,5 +456,8 @@ export function makeHands2(G, hands, spec) {
   const idx = new Uint32Array(keepT.length + NT.length * 3); idx.set(keepT); NT.forEach((t, q) => { idx[keepT.length + q * 3] = t[0]; idx[keepT.length + q * 3 + 1] = t[1]; idx[keepT.length + q * 3 + 2] = t[2]; });
   // (the new hand's points: which hand, and its own number there, for the tests and the finger models)
   const handOf = new Int8Array(n).fill(-1); NP.forEach((o, q) => { if (o.key != null) handOf[n0 + q] = o.S === 'L' ? 0 : 1; });
+  // (each new point's colour over that flat piece: 0..2 of its own, a byte each; js/hands2.js makes the skin's colours of them)
+  if (TEXF.uv) { const cb = new Uint8Array(NP.length * 3); NP.forEach((o, q) => { for (let c = 0; c < 3; c++) cb[q * 3 + c] = o.col ? Math.round(clamp(o.col[c] / Math.max(1e-4, TEXF.rgb[c]) / 2, 0, 1) * 255) : 128; });
+    let bs = ''; for (let i = 0; i < cb.length; i++) bs += String.fromCharCode(cb[i]); rig.col = { n: NP.length, b64: btoa(bs), uv: TEXF.uv }; }
   return { pos, nrm, uv, si, sw, extra, idx, n0, rig, stats, handOf };
 }

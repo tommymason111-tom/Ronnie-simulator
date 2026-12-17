@@ -20,6 +20,7 @@ import { SQUAD } from './squad.js';
 import { TOMMY_DEF } from './tommy.js';
 import { fitGrip, surfaceOf } from './grips.js';
 import { anatomy, poseHand } from './anatomy.js';
+import { hands2On } from './hands2.js';
 
 const ss = (k) => { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
 export const FP_OFF = ss('rs_fparms') === '0';      // (sessionStorage rs_fparms = '0': the old view models, for comparing)
@@ -287,6 +288,10 @@ export class FPArms {
     await this.wq; return !!(b.ready && b.warm);
   }
   get ok() { const b = this.bodies.get(this.ch); return !!(b && b.ready && b.warm); }
+  // (are these arms' hands the ones made again as one skin (js/hands2.js: Tommy's, behind his switch)? Asked before the
+  // body's loaded too: by its model's switch. sndguns.js fpGrips: they hold a long gun's front from underneath)
+  get under() { const b = this.bodies.get(this.ch); if (b && b.ready) { const D = b.rag.digits && b.rag.digits.lArmL; return !!(D && D.half); }
+    const def = this.ch && defOf(this.ch); try { return !!(def && def.model && hands2On(modelFor(def).url)); } catch (e) { return false; } }
   // grips likely to be needed soon, fitted in the background ([{ S, grip }])
   prefit(list, first = false) { if (!this.ch) return; const b = this.bodies.get(this.ch), add = [];
     for (const x of list) { if (!x || !x.grip) continue; const k = this.ch + '|' + x.S + '|' + x.grip.key; if (FITS.has(k)) continue;

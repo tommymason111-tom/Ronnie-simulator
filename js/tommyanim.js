@@ -166,12 +166,17 @@ function toBind(rag, x, out) {
   if (out.y < ch.a.y + 0.01) { out.copy(x).applyQuaternion(_q.copy(_qp).invert()).add(pe.a); _q.copy(_qp); } else _q.copy(_qc);
   return out;
 }
+const _pw = new THREE.Vector3();
 const TS = [[0.5, 'u'], [0.75, 'u'], [1, 'u'], [0.3, 'f'], [0.6, 'f'], [0.85, 'f'], [1, 'h']];
 function clearArms(rag, prof) {
   frames(rag);
   for (const S of ['L', 'R']) {
     if (rag.partHide && (rag.partHide['uArm' + S] || rag.partHide['lArm' + S])) continue;
-    for (let it = 0; it < 3; it++) {
+    // (a hand that's holding on (the new hands' left under a gun, main.js: rag.armPin): the wrist stays where it is and
+    // only the elbow's swung, round the line from the shoulder to the wrist, as far as that clears; what's left is the arm
+    // against the chest, as anyone's is with a gun held across it. Turned out at the shoulder, the hand left the gun)
+    const pin = rag.armPin && rag.armPin[S], pinned = !!pin && (rag.frameNo || 0) - pin.f <= 1; let sw = 0;
+    for (let it = 0; it < (pinned ? 6 : 3); it++) {
       armPts(rag, S);
       let best = 0, bl = 0;
       for (const [t, k] of TS) {
@@ -181,12 +186,17 @@ function clearArms(rag, prof) {
         if (o.d > 0.006 && o.d > best) { best = o.d; _n.set(o.nx, 0, o.nz).applyQuaternion(_q); _d.copy(_pt).sub(_Ju); bl = _d.length(); _e.copy(_n); _c.copy(_d); }
       }
       if (!best || bl < 0.05) break;
+      if (pinned) { const l = rag.parts['lArm' + S].def; _pw.copy(l.dir).applyQuaternion(rag.pose['lArm' + S]).multiplyScalar(pin.d).add(_E).sub(_Ju); const wl = _pw.length(); if (wl < 0.05) break; _pw.multiplyScalar(1 / wl);
+        const g = _a.crossVectors(_pw, _c).dot(_e); if (Math.abs(g) < 0.012) break;      // (the point's way per radian of swing, along the way out of the torso)
+        let ang = Math.max(-0.3, Math.min(0.3, (best - 0.004) / g)); if (Math.abs(sw + ang) > 1.1) ang = Math.sign(sw + ang) * 1.1 - sw; if (Math.abs(ang) < 1e-4) break; sw += ang;
+        _q2.setFromAxisAngle(_pw, ang); rag.pose['uArm' + S].premultiply(_q2); rag.pose['lArm' + S].premultiply(_q2); continue; }
       // turned out about the shoulder, just far enough (the elbow's bend kept)
       _a.crossVectors(_c, _e); if (_a.lengthSq() < 1e-10) break; _a.normalize();
       const ang = Math.atan2(best - 0.004, bl);
       _q2.setFromAxisAngle(_a, ang);
       rag.pose['uArm' + S].premultiply(_q2); rag.pose['lArm' + S].premultiply(_q2);
     }
+    if (pinned && pin.fix) pin.fix(sw !== 0);
   }
 }
 

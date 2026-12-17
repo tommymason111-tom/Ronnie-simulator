@@ -47,7 +47,9 @@ function twistOf(rag, S) {
   const D = rag.parts, P = rag.pose; _q.copy(P['uArm' + S]).invert().multiply(P['lArm' + S]);      // (the forearm's turn in the upper arm's frame, from the bind)
   // (its swing takes the bind's line to where the forearm points; what's left is the roll about the bind's line)
   const d = D['lArm' + S].def.dir; _f.copy(d).applyQuaternion(_q); _q2.setFromUnitVectors(d, _f).invert().multiply(_q);
-  return 2 * Math.atan2(_q2.x * d.x + _q2.y * d.y + _q2.z * d.z, _q2.w);
+  // (the short way round: a roll of 223 degrees is one of -137, and was 'held' to +95 the long way, the hand turned
+  // right over: his left hand palm up under a gun, 2.31.441)
+  const t = 2 * Math.atan2(_q2.x * d.x + _q2.y * d.y + _q2.z * d.z, _q2.w); return t > Math.PI ? t - 2 * Math.PI : t < -Math.PI ? t + 2 * Math.PI : t;
 }
 // the hand's roll at the wrist about the forearm's own line (its turn in the forearm's bind frame)
 function handTwist(rag, S, q) { const d = rag.parts['lArm' + S].def.dir; return 2 * Math.atan2(q.x * d.x + q.y * d.y + q.z * d.z, q.w); }
@@ -105,7 +107,10 @@ export function bodyRules(rag) {
     handTip(S, _hp); { const d = hr + prof.rh - _hp.distanceTo(_Hc); if (d > best) { best = d; bp = _c1.copy(_hp); } }
     if (!bp || best < 0.004) break; _n.copy(bp).sub(_Hc).normalize(); turnOut(rag, S, bp, _n, best); }
   // b. the forearms (and hands) past each other: each turned out half the overlap
-  for (let it = 0; it < 3; it++) { joints(rag); handTip('L', _b); const tL = _b.clone(); handTip('R', _b); const tR = _b.clone();
+  // (not while both hands hold the one thing (a gun in both: rag.armPin, main.js pinArm): they're meant to be together,
+  // and turned apart the left hand hung 4-5cm under the gun)
+  const pn = rag.armPin, fN = rag.frameNo || 0, both = !!(pn && pn.L && pn.R && fN - pn.L.f <= 1 && fN - pn.R.f <= 1);
+  for (let it = 0; it < (both ? 0 : 3); it++) { joints(rag); handTip('L', _b); const tL = _b.clone(); handTip('R', _b); const tR = _b.clone();
     const d = segSeg(J.L.E, tL, J.R.E, tR, _c1, _c2), want = 2 * prof.rf + 0.01;
     if (d >= want - 0.002) break; _n.copy(_c1).sub(_c2); if (_n.lengthSq() < 1e-10) _n.set(0, 0, 1); _n.normalize();
     const p1 = _c1.clone(), p2 = _c2.clone(), dep = (want - d) / 2;

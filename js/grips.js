@@ -166,6 +166,8 @@ const MODES = {
 // the thumb's job (where it goes: thumbAim), how far its pad turns to face the thing, and how far its two joints may bend
 const THUMB = { wrap: { roll: 1, lim: [45, 60] }, oppose: { roll: 1, lim: [45, 55] }, top: { roll: 0.6, lim: [35, 40] }, side: { roll: 0.3, lim: [25, 30] },
   pinch: { roll: 1, lim: [35, 45] }, lateral: { roll: 0.8, lim: [30, 40] }, rest: { roll: 0, lim: [12, 15] } };
+const BALL_OUT = [0.03, 0.014, 0.004];      // (hands made again: how far a thing held round is moved off the ball of the thumb as the thumb comes round it, at most; how far of that off the palm; and how far the rest of the palm may be left off it (a wide glass still lies on the palm's far side): past any, the hold's as it was)
+let _ballIn = 0, _shift = 0, _swept = null; const _at = new THREE.Vector3();
 const GAP = 0.0015;      // (skin to surface when touching: a millimetre and a half)
 export function gripOf(type) { return GRIPS[type] || null; }
 // which digits a hold puts on the thing (thumb, first .. little): the thumb unless it's at rest or alongside, each
@@ -409,7 +411,10 @@ function fitHand(D) {
   // Aidan's and Harry's fingers are a third of a right angle into a fist at rest)
   const rc = [0, 1, 2, 3, 4].map(d => { if (!d) return 0; const v = tipOf(D, d).sub(D.piv[d * 3]); return Math.asin(THREE.MathUtils.clamp(v.dot(D.palm) / v.length(), -1, 1)) / DEG; });
   const roots = [...byPart[4], ...byPart[7], ...byPart[10], ...byPart[13]];      // (the fingers' first bones)
-  D.fit = { n, main, byPart, thin, digit, frames, fing, pads, padN, web, rc, roots, all: [...Array(n).keys()] };
+  // (bear: what a thing held in the palm lies on. Hands made again: the ball of the thumb with the palm. Its skin goes
+  // with the thumb's base there (the scans' is mostly the hand's), and it stands proud of the palm's hollow as a real
+  // one does: left out, a thing was sat on the hollow with the ball 7mm inside it)
+  D.fit = { n, main, byPart, bear: D.half ? byPart[0].concat(byPart[1]) : byPart[0], thin, digit, frames, fing, pads, padN, web, rc, roots, all: [...Array(n).keys()] };
   return D.fit;
 }
 // the fifteen joint turns from the fit's numbers: each finger's spread and three bends, the thumb's swing, pad turn and two bends
@@ -566,7 +571,7 @@ export function fitGrip(D, S, spec, s = 1) {
   const attempt = (shift, Fr, bound = Infinity, side = 0, open = false) => {
     const Rr = rowsFrom(iAx(spec.m1[0]), tilted(Fr, hAx(Fr, spec.m1[1]), spec), iAx(spec.m2[0]), hAx(Fr, spec.m2[1])), rg = rowsMul(Rr, gp);
     const support = spec.site === 'palm' ? Fr.sup : fit.fing, T = { R: Rr, t: [0, 0, 0] }, N = Fr.palm;
-    const st = start(open), Ms = partMaps(D, jointQs(D, st, [])), trk = [tracker(D, S, T, s, support), tracker(D, S, T, s, fit.byPart[0])];
+    const st = start(open), Ms = partMaps(D, jointQs(D, st, [])), trk = [tracker(D, S, T, s, support), tracker(D, S, T, s, fit.bear)];
     if (open) trk.push(tracker(D, S, T, s, fit.roots));
     approach(T, (siteF || Fr.C).clone().addScaledVector(Fr.along, shift + (spec.slide || 0) * HL).addScaledVector(Fr.across, side).sub(rg), N, { Ms, list: trk }, GAP, (spec.off || 0) * s);
     thumbAim(D, fit, spec, st, T, s, S);
@@ -580,7 +585,7 @@ export function fitGrip(D, S, spec, s = 1) {
     // (and the other way: the fingers shut can draw the palm's skin by the knuckles into it (its skin goes partly with
     // them): taken back out along the palm's facing until none of the palm's inside it, the fingers shut on it again)
     if (spec.site === 'palm' && !spec.off) for (let round = 0; round < 3; round++) { let moved = 0;
-      for (let it = 0; it < 8; it++) { const Ms2 = partMaps(D, jointQs(D, st, [])), g = Math.min(minSD(D, S, T, s, Ms2, support), minSD(D, S, T, s, Ms2, fit.byPart[0])) - GAP;
+      for (let it = 0; it < 8; it++) { const Ms2 = partMaps(D, jointQs(D, st, [])), g = Math.min(minSD(D, S, T, s, Ms2, support), minSD(D, S, T, s, Ms2, fit.bear)) - GAP;
         if ((g >= 0 && g < 0.0002) || (g < 0 && g > -0.0003) || moved + g > 0.01) break; T.t[0] -= N.x * g; T.t[1] -= N.y * g; T.t[2] -= N.z * g; moved += g; }
       if (!moved) break; settle(D, fit, S, T, s, st, spec, res); }
     // (and how deep any of the hand bar the thumb (not on it yet) is inside it: where it's set, the root of a finger can
@@ -685,7 +690,22 @@ export function fitGrip(D, S, spec, s = 1) {
   // ---- the thumb: put where its job says, then bent onto it
   const thumbOn = () => {
     const aim = st.th.A;
-    closeThumb(D, fit, S, T, s, st, spec, res, A.u);
+    // (hands made again, round a glass: the ball of the thumb comes round with the thumb and would go into the glass. The
+    // glass is moved off it as the thumb's swept (sweepThumb: as it is in a real hand, on the ball of the thumb and the
+    // fingers), then the fingers shut on it again and the thumb's two joints bent onto it again. Something that would
+    // have to move more than BALL_OUT (in all, off the palm): held as it was, the sweep stopped by the ball)
+    const soft = D.half && job === 'wrap' && aim, was = soft ? { pg: minSD(D, S, T, s, partMaps(D, jointQs(D, st, [])), fit.byPart[0]), t: T.t.slice(), th: copyOf(st.th), f: st.f.map(copyOf), contact: res.contact.slice(), tuck: res.tuck && res.tuck.slice() } : null;
+    _ballIn = soft ? BALL_OUT[0] : 0; _shift = 0; _swept = null; closeThumb(D, fit, S, T, s, st, spec, res, A.u); _ballIn = 0;
+    if (soft && _shift > 0) { const N = A.Fr.palm; let M2 = partMaps(D, jointQs(D, st, []));
+      // (the ball of the thumb's furthest into the thing part of the way round, and the thing's moved for that: further
+      // than where the thumb ends up needs. Brought back towards where it was until the ball, the web or the palm's on
+      // it again; the thumb, put on it where it was, is then swung back out until it's clear of it again)
+      { const end = T.t.slice(), clear = (f) => { for (let k = 0; k < 3; k++) T.t[k] = end[k] + (was.t[k] - end[k]) * f; return Math.min(minSD(D, S, T, s, M2, fit.byPart[1]), webGap(D, fit, S, T, s, st, M2), minSD(D, S, T, s, M2, fit.byPart[0])) >= 0.7 * GAP; };
+        let lo = 0, hi = 1; if (clear(1)) lo = 1; else for (let it = 0; it < 9; it++) { const m = (lo + hi) / 2; if (clear(m)) lo = m; else hi = m; } clear(lo);
+        if (_swept) { for (let k = 0, psi = _swept.psi; k < 30 && _swept.at(psi) < GAP; k++) psi += 2 * DEG; M2 = partMaps(D, jointQs(D, st, [])); } }
+      const off = Math.abs((T.t[0] - was.t[0]) * N.x + (T.t[1] - was.t[1]) * N.y + (T.t[2] - was.t[2]) * N.z); _shift = Math.hypot(T.t[0] - was.t[0], T.t[1] - was.t[1], T.t[2] - was.t[2]);
+      if (_shift >= BALL_OUT[0] || off > BALL_OUT[1] || Math.min(minSD(D, S, T, s, M2, fit.byPart[1]), webGap(D, fit, S, T, s, st, M2)) < -0.001 || (spec.site === 'palm' && !spec.off && minSD(D, S, T, s, M2, fit.byPart[0]) > Math.max(GAP, was.pg) + BALL_OUT[2])) { T.t = was.t; st.th = was.th; st.f = was.f; res.contact = was.contact; res.tuck = was.tuck; closeThumb(D, fit, S, T, s, st, spec, res, A.u); }
+      else { res.out = _shift; res.contact = res.contact.filter(c => c.d !== 0); settle(D, fit, S, T, s, st, spec, res); st.th.b = [0, 0]; closeThumb(D, fit, S, T, s, st, spec, res, A.u, true); } }
     // (one that should be on it and isn't, or is on it a long way from where it should be, or is inside it (where it
     // started: the ball of the thumb in a broccoli's head): searched for, every way it can swing; failing that, shut
     // alongside the first finger (never left sticking out in the air))
@@ -713,8 +733,8 @@ export function fitGrip(D, S, spec, s = 1) {
   // (the ball of the thumb can be what the palm bore it on at first (its skin's mostly the hand's), then go with the
   // thumb as that's put on it: Ronnie's palm was left a centimetre off a broccoli's stalk. Brought in along the palm's
   // facing till the palm's on it again, the fingers shut on it again; kept only if the thumb's still clear of it)
-  if (spec.site === 'palm' && !spec.off) {
-    const sup = A.Fr.sup, N = A.Fr.palm, pg = () => { const M2 = partMaps(D, jointQs(D, st, [])); return Math.min(minSD(D, S, T, s, M2, sup), minSD(D, S, T, s, M2, fit.byPart[0])) - GAP; };
+  if (spec.site === 'palm' && !spec.off && !res.out) {      // (res.out: the thing's on the ball of the thumb, moved out to it above)
+    const sup = A.Fr.sup, N = A.Fr.palm, pg = () => { const M2 = partMaps(D, jointQs(D, st, [])); return Math.min(minSD(D, S, T, s, M2, sup), minSD(D, S, T, s, M2, fit.bear)) - GAP; };
     // (and if the thumb's then in it (round a pint, Aidan's: it was shut round where the glass was), put on it again
     // from where it started; still in it, all of it put back. Twice: the thumb put on again can take the ball of the
     // thumb off it again)
@@ -741,7 +761,7 @@ export function fitGrip(D, S, spec, s = 1) {
   // (how it came out: the deepest any skin is inside, over the whole hand)
   const Ms = partMaps(D, qs); let pen = 0; for (let k = 0; k < fit.n; k++) pen = Math.min(pen, penT(S, T, s, skinAt(Mod, Ms, k, _p3)));
   const Rr = T.R, Tm = new THREE.Matrix4().set(Rr[0], Rr[1], Rr[2], T.t[0], Rr[3], Rr[4], Rr[5], T.t[1], Rr[6], Rr[7], Rr[8], T.t[2], 0, 0, 0, 1);
-  return { q, T: Tm, pen: -pen, contact: res.contact, tuck: res.tuck || [], ms: performance.now() - t0, sds: SDN - n0, st, frame: fit.frames.indexOf(A.Fr) };
+  return { q, T: Tm, pen: -pen, out: res.out || 0, contact: res.contact, tuck: res.tuck || [], ms: performance.now() - t0, sds: SDN - n0, st, frame: fit.frames.indexOf(A.Fr) };
 }
 // (a copy of a joint state's part: its vectors and lists copied, not shared)
 const copyOf = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v && v.clone ? v.clone() : Array.isArray(v) ? v.slice() : v]));
@@ -976,13 +996,26 @@ function sweepThumb(D, fit, S, T, s, st, L, A, res) {
   const crossed = () => { if (!watch.length) return Infinity; const Ms = partMaps(D, jointQs(D, st, [])); for (const w of watch) if (segHits(S, T, s, w.p, skinAt(Mod, Ms, w.q, _p3))) return -1; return Infinity; };
   const at = (psi) => { const dir = eN.clone().multiplyScalar(Math.cos(psi)).addScaledVector(eA, Math.sin(psi)).multiplyScalar(Math.cos(el)).addScaledVector(L, Math.sin(el)).normalize();
     const mid = cmc.clone().addScaledVector(dir, 0.6 * Lt), nr = nearestOn(S, T, s, mid);
-    placeThumb(D, fit, st, cmc.clone().addScaledVector(dir, Lt), (nr || G).clone().sub(mid)); return Math.min(thumbGap(D, fit, S, T, s, st), webGap(D, fit, S, T, s, st), crossed()); };
-  let clear = 80 * DEG, g = at(clear); if (g < GAP) return false;
+    placeThumb(D, fit, st, cmc.clone().addScaledVector(dir, Lt), (nr || G).clone().sub(mid));
+    // (hands made again: the ball of the thumb is the palm's own pad, lies on the glass from the start (the palm's on
+    // it) and goes into it as the thumb comes round (it's swung with the thumb's base). Stopped by the ball at once, the
+    // thumb was left where the scan had it and shut from there: stood up behind a pint's rim. The sweep is to where the
+    // thumb's own two bones meet the glass; while fitHold's thumbOn allows it (_ballIn), the glass is moved off the ball
+    // as it comes in, a little at a time, square to its own face there)
+    if (D.half) { const Ms = partMaps(D, jointQs(D, st, []));
+      if (_ballIn > 0) for (let it = 0; it < 8 && _shift < _ballIn; it++) { let m = Infinity; for (const q of fit.byPart[1]) { const p = skinAt(Mod, Ms, q, _p3), d = sdT(S, T, s, p); if (d < m) { m = d; _at.set(p[0], p[1], p[2]); } }
+        if (m >= 0.6 * GAP) break; const n = normalAt(S, T, s, _at), e = Math.min(0.003, GAP - m); T.t[0] -= n.x * e; T.t[1] -= n.y * e; T.t[2] -= n.z * e; _shift += e; }
+      const near = Math.min(minSD(D, S, T, s, Ms, fit.byPart[1]), webGap(D, fit, S, T, s, st, Ms)); return near < -0.0005 ? near : Math.min(minSD(D, S, T, s, Ms, fit.byPart[2]), minSD(D, S, T, s, Ms, fit.byPart[3]), crossed()); }
+    return Math.min(thumbGap(D, fit, S, T, s, st), webGap(D, fit, S, T, s, st), crossed()); };
+  // (the thing's moved off the ball of the thumb only for a place the thumb's kept at: one tried and found to be in the
+  // thing leaves it where it was, or it ended up further out than the thumb it's left with needs: 5mm off the ball and the palm)
+  const at0 = at, tr = (psi) => { if (!(_ballIn > 0)) return at0(psi); const t0 = T.t.slice(), s0 = _shift, g1 = at0(psi); if (g1 < GAP) { T.t[0] = t0[0]; T.t[1] = t0[1]; T.t[2] = t0[2]; _shift = s0; } return g1; };
+  let clear = 80 * DEG, g = tr(clear); if (g < GAP) return false;
   let hit = null, best = clear, bg = g;
-  for (let p = clear - 6 * DEG; p >= -45 * DEG; p -= 6 * DEG) { g = at(p); if (g < GAP) { hit = p; break; } if (g < bg) { bg = g; best = p; } clear = p; }
+  for (let p = clear - 6 * DEG; p >= -45 * DEG; p -= 6 * DEG) { g = tr(p); if (g < GAP) { hit = p; break; } if (g < bg) { bg = g; best = p; } clear = p; }
   if (hit === null) { at(best); return true; }
-  for (let i = 0; i < 6; i++) { const m = (clear + hit) / 2; if (at(m) < GAP) hit = m; else clear = m; }
-  at(clear); res.contact.push({ d: 0, seg: 0 }); return true;
+  for (let i = 0; i < 6; i++) { const m = (clear + hit) / 2; if (tr(m) < GAP) hit = m; else clear = m; }
+  at(clear); if (_ballIn > 0) _swept = { at: at0, psi: clear }; res.contact.push({ d: 0, seg: 0 }); return true;
 }
 // the thumb's pad put on a point of a face (A), facing into it (-nrm), as a pinching thumb's is: its two joints bent a
 // little (more for a near point, less for a far one, within the job's limits), then the whole thumb turned at its base
@@ -1014,13 +1047,13 @@ function pressThumb(D, fit, S, T, s, st, A, nrm, res) {
   for (const h of [0.006, 0.011, 0.018, 0.027, 0.038, 0.052]) { placeThumb(D, fit, st, A.clone().addScaledVector(nrm, h), nrm.clone().negate()); if (thumbGap(D, fit, S, T, s, st) >= GAP && webGap(D, fit, S, T, s, st) >= GAP) return true; }
   return false;
 }
-function closeThumb(D, fit, S, T, s, st, spec, res, u) {
+function closeThumb(D, fit, S, T, s, st, spec, res, u, bendOnly = false) {
   const th = st.th, segs = [1, 2, 3].map(p => fit.byPart[p]), jn = spec.dig[0], job = THUMB[jn] || THUMB.rest;
   const eval_ = () => { const Ms = partMaps(D, jointQs(D, st, [])); return Math.min(...segs.map(L => minSD(D, S, T, s, Ms, L)), webGap(D, fit, S, T, s, st, Ms)); };
   // placed for its job: round a glass or a ball, swept in from round the near side to where it first meets it (its
   // line then lies along the side); onto a face (a pinch's far face, a handle's top), held just off it, its pad to it
-  let placed = false;
-  if (th.A && (jn === 'wrap' || jn === 'oppose')) placed = sweepThumb(D, fit, S, T, s, st, jn === 'wrap' && spec.m1 ? rowsMul(T.R, iAx(spec.m1[0])).normalize() : D.across.clone(), th.A, res);
+  let placed = bendOnly;      // (bendOnly: left where it's swung, its two joints bent on again)
+  if (bendOnly) {} else if (th.A && (jn === 'wrap' || jn === 'oppose')) placed = sweepThumb(D, fit, S, T, s, st, jn === 'wrap' && spec.m1 ? rowsMul(T.R, iAx(spec.m1[0])).normalize() : D.across.clone(), th.A, res);
   else if (th.A && jn !== 'rest') { const nrm = u || normalAt(S, T, s, th.A); placed = padThumb(D, fit, S, T, s, st, th.A, nrm, job.lim) || pressThumb(D, fit, S, T, s, st, th.A, nrm, res); }
   if (!placed) {
     // (inside from the start: left where it is, swung back out a little at most)

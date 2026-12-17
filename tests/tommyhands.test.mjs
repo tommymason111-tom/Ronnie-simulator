@@ -91,7 +91,9 @@ async function measure({ POSES, char }) {
   function vol(X, p, d, ref) { let v = 0; const a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(); for (const t of X.tris) { if (X.own[t[0]] !== d || X.own[t[1]] !== d || X.own[t[2]] !== d) continue; a.copy(p[t[0]]).sub(ref); b.copy(p[t[1]]).sub(ref); c.copy(p[t[2]]).sub(ref); v += a.dot(b.cross(c)) / 6; } return Math.abs(v); }
   // ---- every pose, all the way through its motion
   out.poses = {};
-  for (const [name, sh] of POSES) { const rec = out.poses[name] = {};
+  // (each digit's own skin measured with the fingers' drag on each other off: that's measured on its own, below)
+  for (const S of ['L', 'R']) { const D = H[S].D; D.coupleWas = D.couple; if (D.couple) D.couple = [0, 0, 0, 0]; }
+  for (const [name, sh] of POSES) { const rec = out.poses[name] = {}, shut = Math.min(sh.index, sh.middle, sh.ring, sh.pinky) > 0.4;      // (shut: a fist's thumb left open stands up, by design)
     for (const S of ['L', 'R']) rec[S] = { pen: 0, penAt: '', palm: 0, stretch: 0, stretch99: 0, twin: 0, vol: [], leak: 0, palmMove: 0, cover: [] };
     for (let k = 1; k <= 8; k++) { setPose(sh, k / 8);
       for (const S of ['L', 'R']) { const X = H[S], r = rec[S], p = skinned(X), C = DN.map((_, d) => chain(X, d)), mm = (x) => +(x * 1000).toFixed(2);
@@ -105,13 +107,57 @@ async function measure({ POSES, char }) {
         for (const g of X.twins) for (let j = 1; j < g.length; j++) r.twin = Math.max(r.twin, p[g[0]].distanceTo(p[g[j]]));
         if (k === 8) { r.vol = DN.map((_, d) => +(vol(X, p, d, C[d][0]) / Math.max(1e-12, X.vol0[d])).toFixed(3));
           // (a digit left open: its own points where they were; and the palm's, back from the knuckles)
-          DN.forEach((dn, d) => { const cv = sh[dn === 'little' ? 'pinky' : dn] || 0; if (cv !== 0) return; X.vs.forEach((v, i) => { if (X.own[i] === d && X.share[i] >= 0.9) { const mv = p[i].distanceTo(X.p0[i]); if (mv > r.leak) { r.leak = mv; r.leakAt = [v, geo.userData.handN0, dn, X.cR[i].map(x => +x.toFixed(2)), [0, 1, 2, 3].map(c => names[SI.getComponent(v, c)] + ':' + SW.getComponent(v, c).toFixed(2))]; } } }); });
+          DN.forEach((dn, d) => { const cv = sh[dn === 'little' ? 'pinky' : dn] || 0; if (cv !== 0 || (d === 0 && shut)) return; X.vs.forEach((v, i) => { if (X.own[i] === d && X.share[i] >= 0.9) { const mv = p[i].distanceTo(X.p0[i]); if (mv > r.leak) { r.leak = mv; r.leakAt = [v, geo.userData.handN0, dn, X.cR[i].map(x => +x.toFixed(2)), [0, 1, 2, 3].map(c => names[SI.getComponent(v, c)] + ':' + SW.getComponent(v, c).toFixed(2))]; } } }); });
           X.vs.forEach((_, i) => { if (X.own[i] < 0 && X.cR[i][0] < 0.3 && X.thumbW[i] < 0.01) r.palmMove = Math.max(r.palmMove, p[i].distanceTo(X.p0[i])); });
           // (the knuckle and the middle joint of each bent finger: the nearest skin on the back of them)
           for (let d = 1; d < 5; d++) { const cv = sh[DN[d] === 'little' ? 'pinky' : DN[d]] || 0; if (cv < 0.99) continue; let k0 = Infinity, k1 = Infinity; const back = X.W.clone().negate();
             p.forEach((q, i) => { const a0 = q.clone().sub(C[d][0]); if (a0.dot(back) > 0 || a0.dot(X.U) > 0) k0 = Math.min(k0, a0.length()); if (X.own[i] === d) k1 = Math.min(k1, q.distanceTo(C[d][1])); }); r.cover.push([mm(k0), mm(k1)]); }
           r.pen = mm(r.pen); r.palm = mm(r.palm); r.twin = mm(r.twin); r.leak = mm(r.leak); r.palmMove = mm(r.palmMove); r.stretch = mm(r.stretch); r.stretch99 = +r.stretch99.toFixed(2); } } }
     setPose(OPEN, 1); setPose(OPEN, 1); }
+  for (const S of ['L', 'R']) { const D = H[S].D; if (D.coupleWas) D.couple = D.coupleWas; }
+  // ---- natural, still and moving (round 2): the hand at rest, thumbs up, the fist's thumb, the fingers' drag, the nails
+  { const deg = (S) => { const D = H[S].D, q = new Float32Array(60), o = []; R.digitPose(rag, 'lArm' + S, q); for (let j = 0; j < 15; j++) { const a = D.ax[j], x = q[j * 4], y = q[j * 4 + 1], z = q[j * 4 + 2], w = q[j * 4 + 3]; o.push(Math.round(j === 0 ? 2 * Math.acos(Math.min(1, Math.abs(w))) * 180 / Math.PI : 2 * Math.atan2(x * a.x + y * a.y + z * a.z, w) * 180 / Math.PI)); } return o; };
+    const tips = (S) => DN.map((_, d) => chain(H[S], d)[3]), mm = (x) => +(x * 1000).toFixed(1), nat = out.nat = { L: {}, R: {} };
+    const settle = (n) => { step(n); RS.scene.updateMatrixWorld(true); mesh.skeleton.update(); };
+    setPose(OPEN, 1); const open = { L: tips('L'), R: tips('R') }, openDeg = { L: deg('L'), R: deg('R') };
+    // (let go: the hand nobody's posing)
+    for (const side of ['lArmL', 'lArmR']) A.releaseHand(rag, side); settle(40);
+    for (const S of ['L', 'R']) { const X = H[S], C = DN.map((_, d) => chain(X, d)); nat[S].rest = deg(S); nat[S].restThumb = mm(segD(C[0][3], C[1][0], C[1][2])[0]); nat[S].openThumb = mm(segD(open[S][0], C[1][0], C[1][2])[0]); }
+    // (thumbs up: the thumb's line from its knuckle to its tip against the hand's own, which is the forearm's with the wrist straight)
+    setPose(POSES.find(x => x[0] === 'thumbsup')[1], 1); setPose(POSES.find(x => x[0] === 'thumbsup')[1], 1);
+    for (const S of ['L', 'R']) { const X = H[S], C = chain(X, 0), d = C[3].clone().sub(C[1]).normalize(); nat[S].up = +(Math.acos(Math.max(-1, Math.min(1, d.dot(X.U)))) * 180 / Math.PI).toFixed(1); nat[S].upAcross = +(Math.asin(Math.max(-1, Math.min(1, d.dot(X.V)))) * 180 / Math.PI).toFixed(1); }
+    // (a fist made a sixteenth at a time: how far the thumb's tip goes each step, and where it ends)
+    setPose(OPEN, 1); setPose(OPEN, 1); const fist = POSES[0][1], path = { L: [tips('L')[0]], R: [tips('R')[0]] };
+    for (let k = 1; k <= 16; k++) { setPose(fist, k / 16); for (const S of ['L', 'R']) path[S].push(tips(S)[0]); }
+    for (const S of ['L', 'R']) { const X = H[S], C = DN.map((_, d) => chain(X, d)), st = path[S].slice(1).map((p, i) => p.distanceTo(path[S][i])), all = st.reduce((a, b) => a + b, 0);
+      nat[S].arc = { all: mm(all), most: +(Math.max(...st) / Math.max(1e-9, all)).toFixed(3), last: +(st[15] / Math.max(1e-9, all)).toFixed(3) };
+      nat[S].wrap = [mm(segD(C[0][3], C[1][1], C[1][2])[0]), mm(segD(C[0][3], C[2][1], C[2][2])[0])]; }      // (its tip from the first and the middle fingers' middle bones)
+    // (the little finger bent alone: the ring finger comes a little with it, the first finger not at all)
+    setPose(OPEN, 1); setPose(OPEN, 1); setPose(POSES.find(x => x[0] === 'pinky')[1], 1); setPose(POSES.find(x => x[0] === 'pinky')[1], 1);
+    for (const S of ['L', 'R']) { const t = tips(S); nat[S].drag = [mm(t[3].distanceTo(open[S][3])), mm(t[1].distanceTo(open[S][1])), mm(t[4].distanceTo(open[S][4]))]; }
+    // (the web between the thumb and the first finger, looked at from the back of the hand as a map half a hundredth of the
+    // hand's length a square: down from the first knuckle the palm's edge may only lean out towards the thumb, never
+    // back in under itself (back: a tooth of skin by the knuckle, with a notch under it), and below the bottom of the
+    // gap there's no hole left between the thumb and the hand (pocket). Open, at rest, half shut, a fist, thumbs up)
+    { const c = 0.005, u0 = 0.27, v0 = 0.08, NU = 40, NV = 84, web = out.web = { L: {}, R: {} };
+      const look = (X) => { const Pc = skinned(X).map(p => X.toC(p)), g = Array.from({ length: NU }, () => new Uint8Array(NV));
+        for (const [a, b, d] of X.tris) { const A = Pc[a], B = Pc[b], C = Pc[d]; if (Math.max(A[0], B[0], C[0]) < u0 || Math.min(A[0], B[0], C[0]) > u0 + NU * c || Math.max(A[1], B[1], C[1]) < v0) continue;
+          for (let i = 0; i <= 14; i++) for (let j = 0; j <= 14 - i; j++) { const k = 14 - i - j, gu = Math.floor(((A[0] * i + B[0] * j + C[0] * k) / 14 - u0) / c), gv = Math.floor(((A[1] * i + B[1] * j + C[1] * k) / 14 - v0) / c); if (gu >= 0 && gu < NU && gv >= 0 && gv < NV) g[gu][gv] = 1; } }
+        let most = 0, back = 0, pocket = 0, shut = false, bottom = null;
+        for (let r = NU - 1; r >= 0; r--) { let w = 0; while (w < NV && g[r][w]) w++; let e = w; while (e < NV && !g[r][e]) e++;
+          if (!shut && w < NV && e < NV) { most = Math.max(most, w); back = Math.max(back, most - w); bottom = +(u0 + r * c).toFixed(3); } else if (!shut && bottom != null) shut = true; else if (shut && w < NV && e < NV) pocket += e - w; }
+        return { back, pocket, bottom }; };
+      const shapes = [['open', OPEN, 1], ['half', { thumb: 0.5, index: 0.5, middle: 0.5, ring: 0.5, pinky: 0.5 }, 1], ['thumb in', POSES.find(x => x[0] === 'thumb')[1], 1], ['fist', fist, 1], ['thumbsup', POSES.find(x => x[0] === 'thumbsup')[1], 1], ['open again', OPEN, 1]];
+      for (const [n, sh, w] of shapes) { setPose(sh, w); setPose(sh, w); for (const S of ['L', 'R']) web[S][n] = look(H[S]); }
+      for (const side of ['lArmL', 'lArmR']) A.releaseHand(rag, side); settle(40); for (const S of ['L', 'R']) web[S].rest = look(H[S]);
+      for (const side of ['lArmL', 'lArmR']) A.releaseHand(rag, side); setPose(OPEN, 0.5); for (const S of ['L', 'R']) web[S]['rest to open'] = look(H[S]); }
+    setPose(OPEN, 1); setPose(OPEN, 1);
+    // (the nails: each a closed piece of its own, all on its digit's end bone)
+    const n0 = geo.userData.handN0 || 0, par = new Map(), find = (a) => { while (par.get(a) !== a) { par.set(a, par.get(par.get(a))); a = par.get(a); } return a; };
+    for (let t = 0; t < IX.length; t += 3) { const v = [IX[t], IX[t + 1], IX[t + 2]]; if (v.some(x => x < n0)) continue; for (const x of v) if (!par.has(x)) par.set(x, x); par.set(find(v[0]), find(v[1])); par.set(find(v[1]), find(v[2])); }
+    const comp = new Map(); for (const v of par.keys()) { const r = find(v); (comp.get(r) || comp.set(r, []).get(r)).push(v); }
+    out.nails = {}; for (const vs of comp.values()) { if (vs.length > 120) continue; const b = SI.getComponent(vs[0], 0); if (!vs.every(v => SI.getComponent(v, 0) === b && SW.getComponent(v, 0) > 0.99)) continue; for (const S of ['L', 'R']) { const d = H[S].role.indexOf(b); if (d >= 0 && d % 3 === 2) out.nails[S + DN[(d - 2) / 3]] = (out.nails[S + DN[(d - 2) / 3]] || 0) + 1; } }
+    out.colours = !!geo.attributes.color; }
   // ---- more than a hand can do: every joint's turn about its own axis, degrees
   out.limits = {};
   for (const [name, sh] of [['over', { thumb: 3, index: 3, middle: 3, ring: 3, pinky: 3 }], ['back', { thumb: -3, index: -3, middle: -3, ring: -3, pinky: -3 }]]) {
@@ -134,7 +180,8 @@ async function measure({ POSES, char }) {
 
 export default async function () { const C = checker('tommyhands'), b = await launch();
   const run = async (init) => { const p = await newPage(b, { width: 390, height: 844, mobile: true });
-    await p.addInitScript(init); await startGame(p, { place: 'grid', mode: 'roam', dev: true });
+    await p.addInitScript(init); if (process.env.H2TUNE) await p.addInitScript('globalThis.__HANDS2_TUNE = ' + process.env.H2TUNE + ';');      // (H2TUNE='{"thumbOff":0.04}': a spec's pose numbers tried without making the files again, js/rig.js rebindDigits)
+    await startGame(p, { place: 'grid', mode: 'roam', dev: true });
     const r = await p.evaluate(measure, { POSES, char: 'tommy' }); const errs = p.errors.slice(0, 3); await p.context().close(); return { r, errs }; };
   try {
     // ---- the switch off: his hands as they were (nothing changed for players)
@@ -142,7 +189,7 @@ export default async function () { const C = checker('tommyhands'), b = await la
     // ---- the switch on: the live Tommy, then the layered one
     for (const [what, init] of OLD ? [['old hands', () => {}]] : [['live Tommy', () => { try { sessionStorage.setItem('rs_tommyhands', '1'); } catch (e) {} }], ['layered Tommy', () => { try { sessionStorage.setItem('rs_tommyhands', '1'); sessionStorage.setItem('rs_tommylayers', '1'); sessionStorage.setItem('rs_rigall', '1'); } catch (e) {} }]]) {
       const { r, errs } = await run(init), ok = (c, m) => C.ok(c, what + ': ' + m);
-      if (DBG) { console.log(what, JSON.stringify({ hands2: r.hands2, layers: r.layers, hand: r.hand, limits: r.limits, hold: r.hold })); for (const [k, v] of Object.entries(r.poses)) console.log(' ', k, JSON.stringify(v)); }
+      if (DBG) { console.log(what, JSON.stringify({ hands2: r.hands2, layers: r.layers, hand: r.hand, limits: r.limits, hold: r.hold, nat: r.nat, web: r.web, nails: r.nails })); for (const [k, v] of Object.entries(r.poses)) console.log(' ', k, JSON.stringify(v)); }
       ok(!errs.length, 'page errors ' + errs.join(' | '));
       ok(r.hands2, 'the new hands should be on (geometry.userData.hands2)'); if (what === 'layered Tommy') ok(r.layers, 'should be the layered model');
       for (const S of ['L', 'R']) { const h = r.hand[S], t = (c, m) => ok(c, S + ' hand: ' + m);
@@ -159,7 +206,7 @@ export default async function () { const C = checker('tommyhands'), b = await la
         t(x.palm <= 4.5, 'a finger goes ' + x.palm + ' mm under the palm\'s face');
         t(x.twin <= 0.3, 'points that share a place come ' + x.twin + ' mm apart (a gap at the wrist or a seam)');
         t(x.stretch99 <= 2.8 && x.stretch <= 22, 'skin stretched (' + x.stretch99 + ' times at the 99.5th centile; the longest edge stretched to twice its length or more is ' + x.stretch + ' mm)');
-        t(x.leak <= 0.6, 'a finger left open moved ' + x.leak + ' mm with the others');
+        t(x.leak <= 4, 'a finger left open moved ' + x.leak + ' mm with the others (its neighbours\' drag off: only the web\'s share)');
         t(x.palmMove <= 1, 'the palm back from the knuckles (but for the ball of the thumb) moved ' + x.palmMove + ' mm');
         x.vol.forEach((v, d) => { if (d > 0) t(v > 0.8 && v < 1.15, 'finger ' + d + ' keeps ' + v + ' of its volume bent'); });
         x.cover.forEach((cv, q) => t(cv[0] < 16 && cv[1] > 2.5 && cv[1] < 14, 'bent finger ' + (q + 1) + ': skin ' + cv[0] + ' mm from its knuckle and ' + cv[1] + ' mm from its middle joint')); }
@@ -167,6 +214,22 @@ export default async function () { const C = checker('tommyhands'), b = await la
         for (let j = 0; j < 15; j++) { const d = Math.floor(j / 3), sg = j % 3, lim = j === 0 ? [0, L.thumb[0]] : d === 0 ? L.thumb[sg] : L.finger[sg];
           ok(ov[j] <= lim[1] + 1 && bk[j] >= lim[0] - 1 && ov[j] >= lim[0] - 1 && bk[j] <= lim[1] + 1 && (j < 3 || (ov[j] >= lim[1] - 2 && bk[j] <= lim[0] + 2)), S + ' joint ' + j + ' should stop at its limit, asked for three fists / bent back three times as far (' + ov[j] + ', ' + bk[j] + ' of ' + lim[0] + '..' + lim[1] + ' degrees)'); } }
       else ok(false, 'no joint limits on the hand');
+      // (round 2: natural, still and in motion)
+      for (const S of ['L', 'R']) { const n = (r.nat || {})[S] || {}, t = (c, m) => ok(c, S + ' hand: ' + m), rs = n.rest || [];
+        const fj = [1, 2, 3, 4].map(d => [rs[d * 3], rs[d * 3 + 1], rs[d * 3 + 2]]), sum = fj.map(a => a[0] + a[1] + a[2]);
+        t(fj.every(a => a[0] >= 14 && a[0] <= 38 && a[1] >= 18 && a[1] <= 40 && a[2] >= 8 && a[2] <= 24), 'at rest each finger should be curled a little at every joint (' + JSON.stringify(fj) + ' degrees)');
+        t(sum[0] < sum[1] && sum[1] < sum[2] && sum[2] < sum[3], 'at rest the fingers should curl more towards the little one (' + sum + ')');
+        t(n.restThumb < n.openThumb - 4 && n.restThumb < 34, 'at rest the thumb should lie in beside the first finger (' + n.restThumb + ' mm from it; ' + n.openThumb + ' open)');
+        t(n.up <= 16, 'thumbs up: the thumb should stand along the forearm\'s line (' + n.up + ' degrees off it, ' + n.upAcross + ' of them out to the side)');
+        t(n.arc && n.arc.most <= 0.2 && n.arc.last <= 0.12, 'closing a fist the thumb should come round in one even arc, not snap across (' + JSON.stringify(n.arc) + ': the most of its way in one sixteenth, and in the last)');
+        t(n.wrap && n.wrap[0] <= 30 && n.wrap[1] <= 24, 'a fist\'s thumb should end over the first and middle fingers (' + n.wrap + ' mm from their middle bones)');
+        t(n.drag && n.drag[0] >= 4 && n.drag[0] <= 0.45 * n.drag[2] && n.drag[1] <= 1, 'the little finger bent alone should bring the ring finger a little and the first finger not at all (' + n.drag + ' mm: ring, first, little)'); }
+      // (the web between the thumb and the first finger: one hollow curve, no tooth by the knuckle and no hole under it)
+      for (const S of ['L', 'R']) { const w = (r.web || {})[S] || {}, bad = Object.entries(w).filter(([, x]) => x.back > 3 || x.pocket > 6).map(([k, x]) => k + ': ' + (x.back * 0.74).toFixed(1) + ' mm back in, a hole of ' + x.pocket + ' squares');
+        ok(Object.keys(w).length >= 7 && !bad.length, S + ' hand: the skin between the thumb and the first finger should be one hollow curve from the knuckle down, with nothing poking out past it and no hole under it (' + (bad.join('; ') || 'not measured') + ')'); }
+      { const want = ['thumb', 'index', 'middle', 'ring', 'little'].flatMap(d => ['L', 'R'].map(s2 => s2 + d)), got = r.nails || {};
+        ok(want.every(k => got[k] === 1) && Object.keys(got).length === 10, 'a fingernail on each of the ten digits, each a closed piece on its end bone (' + JSON.stringify(got) + ')');
+        ok(r.colours, 'the new skin should carry its own colours (no picture pieces lit differently)'); }
       ok(r.hold && r.hold.held && r.hold.parts && r.hold.off < 0.02, 'a held pint: the hold reaches the hand as fitted, on a model with the half-turn bones (' + JSON.stringify(r.hold) + ')');
     }
   } finally { await b.close(); }

@@ -213,7 +213,7 @@ export function poseHand(rag, side, shape, w = 1, along = null, back = null) {
   const c = (typeof shape === 'object' && shape) ? shape : HAND_SHAPES[shape] || HAND_SHAPES.open;
   const fc = hp.fc && hp.fc.length === 5 ? hp.fc : (hp.fc = new Float32Array(5));
   for (let d = 0; d < 5; d++) fc[d] = (c[DIG[d]] ?? (d === 4 ? c.little : 0) ?? 0) * w;
-  hp.ownPose = rag.frameNo || 0;
+  hp.ownPose = rag.frameNo || 0; hp.pw = w; hp.pwFc = fc;      // (how much of the hand the pose has: the rest is at rest, js/rig.js digitPose)
   // the wrist: turned so the fingers point along `along` and the back of the hand faces `back` (world)
   if (!along && !back) { hp.q.identity(); return; }
   const part = rag.parts[side], body = part.body; rag.group && rag.group.updateWorldMatrix(true, false);

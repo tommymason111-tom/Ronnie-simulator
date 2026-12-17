@@ -21,7 +21,7 @@ for (const ch of chars) { const W = WHO[ch]; if (!W) { console.log('no spec for'
   const spec = JSON.parse(fs.readFileSync(path.join(ROOT, `tools/hands/spec/${ch}.json`), 'utf8'));
   for (const init of W.variants) { const b = await launch();
     try { const p = await newPage(b, { width: 390, height: 844, mobile: true });
-      await p.addInitScript(`sessionStorage.setItem('${W.sw}','1');${init}`);
+      await p.addInitScript(`globalThis.__HANDS2_KEEPTEX = 1; sessionStorage.setItem('${W.sw}','1');${init}`);
       await startGame(p, { place: 'grid', mode: 'roam', dev: true });
       const r = await p.evaluate(async ({ ch, spec }) => { RS.renderer.setAnimationLoop(null);
         const gen = await import('./tools/hands/gen2.js'); globalThis.__HANDS2_BUILD = { make: gen.makeHands2, spec: () => spec, out: [] };

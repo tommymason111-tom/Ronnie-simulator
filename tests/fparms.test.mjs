@@ -28,7 +28,7 @@ const setup = async (p) => {
 // (in the page) this frame's measures: each hand against where its grip puts it, the joints, the gun on the screen
 const MEASURE = () => {
   const s = RS.director.snd, F = RS.fpArms, B = F.body, T = RS.THREE, cam = RS.player.camera, out = { fpOn: !!(s.vm && s.vm.userData.fpOn), vis: F.root.visible, ch: F.ch, bodyCh: B && B.ch, d: s.vm && s.vm.userData.hip ? s.vm.userData.hip.d : 0 };
-  if (!B) return out; const rag = B.rag, g = s.vm.userData.g; cam.updateMatrixWorld(); rag.group.updateMatrixWorld(true);
+  if (!B) return out; const rag = B.rag, g = s.vm.userData.g; out.under = !!(rag.digits && rag.digits.lArmL && rag.digits.lArmL.half);      // (hands made again as one skin: the left holds a long gun from underneath, sndguns.js fpGrips) cam.updateMatrixWorld(); rag.group.updateMatrixWorld(true);
   const P = (part, pt) => { const i = rag.list.indexOf(rag.parts[part]), bone = rag.bones[i]; bone.updateMatrixWorld(true); return pt.clone().sub(rag.parts[part].def.center).applyMatrix4(bone.matrixWorld); };
   for (const S of ['L', 'R']) { const A = B.arm[S], U = rag.parts['uArm' + S].def, Fd = rag.parts['lArm' + S].def;
     // (the hand's bone: where it's drawn; the palm's middle from it, against the gun)
@@ -221,7 +221,10 @@ export default async function () {
           C.ok(r[S].miss < 0.002, `${at}: the ${S} hand can't reach its grip (${(r[S].miss * 1000).toFixed(0)}mm short: sndguns.js fpHip, fpReach)`);
           C.ok(r[S].elbowGap < JOINT_MM && r[S].wristGap < JOINT_MM, `${at}: the ${S} arm's come apart (elbow ${r[S].elbowGap.toFixed(1)}mm, wrist ${r[S].wristGap.toFixed(1)}mm)`);
         }
-        C.ok(Math.abs(r.L.roll) <= ROLL_L && r.L.wrist <= 1.0 && (!r.L.elbowOn || r.L.kink <= KINK), `${at}: the left forearm's rolled ${deg(r.L.roll)} degrees from the palm down, its wrist bent ${deg(r.L.wrist)}, the arm bent ${r.L.kink.toFixed(0)} degrees on the screen (sndguns.js fpGrips, fparms.js arm)`);
+        // (the left hand under the gun, palm up (the owner, 2.31.441: hands made again as one skin, Tommy's behind his switch):
+        // the forearm's rolled as far as the right one's let (81 degrees), and comes up to the gun from below, bent a little
+        // more on the screen)
+        C.ok(Math.abs(r.L.roll) <= (r.under ? ROLL_OK : ROLL_L) && r.L.wrist <= 1.0 && (!r.L.elbowOn || r.L.kink <= (r.under ? KINK + 7 : KINK)), `${at}: the left forearm's rolled ${deg(r.L.roll)} degrees from the palm down, its wrist bent ${deg(r.L.wrist)}, the arm bent ${r.L.kink.toFixed(0)} degrees on the screen (sndguns.js fpGrips, fparms.js arm)`);
         C.ok(Math.abs(r.R.roll) <= 1.45 && r.R.wrist <= 1.2, `${at}: the right forearm's wrung round ${deg(r.R.roll)} degrees from the palm down, the wrist bent ${deg(r.R.wrist)} (sndguns.js GRIP_R, poseVM; fparms.js arm)`);
         C.ok(r.box[1] < r.btnTop - 0.03 && r.mid === 0, `${at}: the gun's on the buttons or the crosshair (its top at ${r.box[1]}, the buttons from ${r.btnTop}; ${r.mid} in the middle)`);
       }

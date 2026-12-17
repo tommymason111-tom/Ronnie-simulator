@@ -41,8 +41,8 @@ const FP_ST_LONG = { blade: 0.65, lean: 0.12, shrug: { R: [0.04, 0.1, 0.14] } },
 // (the firing hand tipped 20 degrees, its fingers up the grip a little: with the forearm's roll measured from the palm
 // down (fparms.js, 2.31.425), square on the grip it had every right arm rolled 80 degrees, the wrist bent 55-70)
 const GRIP_R = defineGrip('fp_sd_R', 'trigger', { abs: [0, 0, 0], m1: ['+y', 'w'], m2: ['+x', '-n'], spread: [0, 0, 1, 2], tilt: 20 });
-function fpGrips(id) {
-  const tw = window.__fpgrip || null, fk = id + (foodGuns() ? ':f' : ':r') + (tw ? JSON.stringify(tw) : ''); if (FPG[fk]) return FPG[fk];      // (__fpgrip: { L, R } spec changes, for tuning)
+function fpGrips(id, under = false) {
+  const tw = window.__fpgrip || null, fk = id + (foodGuns() ? ':f' : ':r') + (under ? ':u' : '') + (tw ? JSON.stringify(tw) : ''); if (FPG[fk]) return FPG[fk];      // (__fpgrip: { L, R } spec changes, for tuning)
   const M = gunModel(id), g0 = newGun(id), N = g0.userData.nodes || {}, nL = N.grip_L, kind = nL && nL.userData.kind;
   const long = kind ? kind !== 'cup' : M.fore.z < -0.08;
   const frame = (o, at) => { if (o) { o.updateMatrix(); return o.matrix.clone(); } return new THREE.Matrix4().makeTranslation(at.x, at.y, at.z); };
@@ -64,7 +64,13 @@ function fpGrips(id) {
     // further back: on a wide screen the gun came in to 40cm). A vertical grip right by the trigger (the minigun's, the
     // machine pistol's): the hand round its front, palm back, the forearm across from the left (from its side the wrist
     // bent 90-105), tipped 20 (square on, the forearm was rolled 73-80 degrees on Aidan W, Oliver and Connor)
-    const sp = { abs: [0, 0, kind === 'pump' ? 0.03 : 0], m1: ['+y', 'w'], m2: [near ? '-z' : '-x', '-n'], spread: [0, 0, 1, 2], dig: ['top', 'close', 'close', 'close', 'close'], tilt: near ? 20 : v ? 30 : kind === 'pump' ? 55 : 62 };
+    // (under: the hands made again as one skin (js/hands2.js, Tommy's first: fparms.js `under`) hold a handguard or a pump
+    // from underneath, as the owner asked (2.31.441): the palm up under it with the gun's weight in it, the fingers curled
+    // up round the far side, the thumb up the near side, the hand turned 35 degrees so the forearm comes up to it from
+    // the left and behind (Tommy's forearm rolled 80 degrees, his wrist bent 38-48, on every long gun). Everyone else's
+    // hold is as it was, till the owner's seen this one)
+    const sp = under && !v ? { abs: [0, 0, kind === 'pump' ? 0.03 : 0], m1: ['-z', 'w'], m2: ['-y', '-n'], spread: [0, 0, 1, 2], dig: ['wrap', 'close', 'close', 'close', 'close'], tilt: 35 }
+      : { abs: [0, 0, kind === 'pump' ? 0.03 : 0], m1: ['+y', 'w'], m2: [near ? '-z' : '-x', '-n'], spread: [0, 0, 1, 2], dig: ['top', 'close', 'close', 'close', 'close'], tilt: near ? 20 : v ? 30 : kind === 'pump' ? 55 : 62 };
     L = makeGrip('sd:' + fk + ':L', defineGrip('fp_sd_L_' + fk, (tw && tw.L && tw.L.fam) || 'wrap', { ...sp, ...(tw && tw.L) }), surf(fL, true), fL); }
   return (FPG[fk] = { R, L, long });
 }
@@ -75,7 +81,7 @@ const BOMB_FP_S = 0.9;
 function bombGrip() { return BG || (BG = makeGrip('sd:bomb:L', defineGrip('fp_bomb_L', 'sphere', { abs: [0, 0.11, 0], m1: ['+y', 'w'], m2: ['-x', '-n'], spread: [-10, -2, 6, 12] }), () => { const w = new THREE.Group(), b = itemMesh('bomb', 0); b.scale.setScalar(BOMB_FP_S); w.add(b); w.updateMatrixWorld(true); return w; })); }
 const _aimRc = new THREE.Raycaster(), _aimXY = new THREE.Vector2(), _q = new THREE.Quaternion(), _qi = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), _m4 = new THREE.Matrix4(), _up = new THREE.Vector3(0, 1, 0);
 let flashMat = null, fGeo = null, pliers = null, bombG = null;
-const _hs = new THREE.Vector3(), _fpOff = new THREE.Vector3(), FP_CUP = [-0.032, -0.052, 0.004];      // (a pistol's other hand round the firing hand, gun space)
+const _hs = new THREE.Vector3(), _fpOff = new THREE.Vector3(), FP_CUP = [-0.032, -0.052, 0.004], FP_CUP_U = { pos: [-0.03, -0.068, 0.002], along: [0.3, -0.25, -0.92], palm: [0.85, 0.5, 0.1], curl: 0.8 };      // (a pistol's other hand round the firing hand, gun space)
 // (your own arms, fparms.js) the gun's own shape as points in its space: every part's corners and the middles of its
 // edges (once per gun model)
 function gunPts(g) {
@@ -447,9 +453,9 @@ export const GUNSYS = {
     this.fpSwitch();
   },
   // (this gun's grips fitted: if not, first in the queue)
-  fpReady() { const q = fpGrips(this.my.gun), ok = fpArms.fitted('R', q.R) && (!q.L || fpArms.fitted('L', q.L)); if (!ok) fpArms.prefit([{ S: 'R', grip: q.R }, q.L && { S: 'L', grip: q.L }], true); return ok; },
+  fpReady() { const q = fpGrips(this.my.gun, fpArms.under), ok = fpArms.fitted('R', q.R) && (!q.L || fpArms.fitted('L', q.L)); if (!ok) fpArms.prefit([{ S: 'R', grip: q.R }, q.L && { S: 'L', grip: q.L }], true); return ok; },
   // every gun's grips fitted in the background once your arms are built (yours first): never a stutter picking one up
-  fpPrefit() { if (FP_OFF) return; const ids = [...new Set([this.my.gun, ...GUNS.map(g => g.id)])]; fpArms.prefit([{ S: 'L', grip: bombGrip() }, ...ids.flatMap(id => { const q = fpGrips(id); return [{ S: 'R', grip: q.R }, q.L && { S: 'L', grip: q.L }]; })]);
+  fpPrefit() { if (FP_OFF) return; const ids = [...new Set([this.my.gun, ...GUNS.map(g => g.id)])]; fpArms.prefit([{ S: 'L', grip: bombGrip() }, ...ids.flatMap(id => { const q = fpGrips(id, fpArms.under); return [{ S: 'R', grip: q.R }, q.L && { S: 'L', grip: q.L }]; })]);
     // (and every gun's shaders through the arms' lens, the real guns' as well as the food ones: switching is never a stutter)
     for (const id of ids) fpArms.warmFor(newGun(id)); const bx = new THREE.BoxGeometry(0.01, 0.01, 0.01); bx.setAttribute('color', new THREE.Float32BufferAttribute(new Array(bx.attributes.position.count * 3).fill(1), 3)); fpArms.warmFor(new THREE.Mesh(bx, wpnMaterial()));
     if (this.vm) fpArms.warmFor(this.vm);
@@ -477,7 +483,7 @@ export const GUNSYS = {
     // (in your own hands, fparms.js: through their lens, at its real size: the sight a little right of and below the
     // middle at a forearm's reach, the stock back by your shoulder; aimed, a pistol out at arm's length, a long gun's
     // sight a hand's width from your eye)
-    const gq = fpOn ? fpGrips(my.gun) : null, tv = fpOn ? Math.tan(THREE.MathUtils.degToRad(L.fov) / 2) : 0, th = tv * asp;
+    const gq = fpOn ? fpGrips(my.gun, fpArms.under) : null, tv = fpOn ? Math.tan(THREE.MathUtils.degToRad(L.fov) / 2) : 0, th = tv * asp;
     // (in your own hands a pistol or a machine pistol is turned in further and canted, so you see its side, not just the
     // back of its slide; a long gun's barrel points at the middle, tipped down off the crosshair: fpHip)
     const pis = fpOn && M.muzzle.z > -0.25, hu = V.hu ?? (por ? (pis ? 0.7 : 0.66) : pis || !fpOn ? 0.72 : 0.68), hv = V.hv ?? (por ? (pis ? 0.64 : 0.68) : 0.72);
@@ -620,7 +626,9 @@ export const GUNSYS = {
     // (the reload's hand: where the gun's own animation has it this frame (poseParts' hand). Once a rocket or a bolt is
     // in, the hand's back on the gun's front, not left in the air while the reload ends)
     const M = g.userData.model, HM = U.heldMag, back = !!(HM && pp && pp.on === 'shell' && !pp.shell), free = !!(pp && pp.hand && pp.on !== 'pump') && !back;
+    const CU = !gq.long && fpArms.under ? window.__fpcup || FP_CUP_U : null;
     const lp = pp && pp.hand && !back ? _w.set(pp.hand[0], pp.hand[1], pp.hand[2]) : _w.set(M.fore.x, M.fore.y, M.fore.z), base = gq.long ? { obj: g, grip: gq.L, soft: !!(pp && pp.tilt > 0.02) }
+      : CU ? { pos: cp(...CU.pos), along: cd(...CU.along), palm: cd(...CU.palm), curl: CU.curl, on: true }      // (the hands made again: cupped under and round the right hand's fingers from below)
       : { pos: cp(...FP_CUP), along: cd(0.3, -0.32, -0.9), palm: cd(1, 0.3, 0.12), curl: 0.72, on: true };      // (a pistol: the left hand round the right one)
     // (the reload's hand can jump: from the gun's front to under the port for a round, from there to the next one, back to
     // the pump. Your own hand gets there in a blink instead: each jump eased out (a critically damped spring, a long way

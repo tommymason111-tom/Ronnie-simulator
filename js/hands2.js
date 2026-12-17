@@ -25,6 +25,20 @@ export async function fetchHands2(url) {
     return readHands(await gz(new Uint8Array(await res.arrayBuffer()), true)); }
   catch (e) { return null; }
 }
+// The scan's own skin picture, read for the maker (tools/hands/gen2.js G.tex, G.texFlat; only while the files are made):
+// the colour at a place of it (linear, a 5x5 mean), and the evenest piece of it nearest a colour (the new hands are
+// drawn over that one flat piece, each point in its own colour: the `color` the file's head carries)
+function texOf(map) { const im = map && map.image; if (!im || !im.width) return {}; const W = im.width, H = im.height; let px = im.data;
+  if (!px) try { const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(im, 0, 0); px = cx.getImageData(0, 0, W, H).data; } catch (e) { return {}; }
+  if (px.length < W * H * 4) return {};
+  const lin = (x) => { x /= 255; return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); };
+  const fy = (v) => (map.flipY ? 1 - v : v), avg = (x0, y0, r) => { const c = [0, 0, 0]; let n = 0; for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const x = Math.max(0, Math.min(W - 1, x0 + dx)), y = Math.max(0, Math.min(H - 1, y0 + dy)), i = (y * W + x) * 4; c[0] += lin(px[i]); c[1] += lin(px[i + 1]); c[2] += lin(px[i + 2]); n++; } return c.map(x => x / n); };
+  return { tex: (u, v) => avg(Math.floor(u * W), Math.floor(fy(v) * H), 2),
+    texFlat: (want) => { const BS = 24; let best = null; for (const tol of [8, 14, 24, 60]) { for (let y = 0; y + BS <= H; y += 8) for (let x = 0; x + BS <= W; x += 8) { let lo = 255, hi = 0, bad = false;
+          for (let yy = y; yy < y + BS && !bad; yy += 3) for (let xx = x; xx < x + BS; xx += 3) { const i = (yy * W + xx) * 4; for (let c = 0; c < 3; c++) { const d = px[i + c] - px[(y * W + x) * 4 + c]; if (d < lo) lo = d; if (d > hi) hi = d; } if (hi - lo > tol) { bad = true; break; } }
+          if (bad) continue; const m = avg(x + BS / 2, y + BS / 2, 4), d = Math.hypot(m[0] - want[0], m[1] - want[1], m[2] - want[2]); if (!best || d < best.d) best = { d, x, y, m }; }
+        if (best && best.d < 0.12) break; }
+      return best ? { uv: [(best.x + BS / 2 + 0.5) / W, fy((best.y + BS / 2 + 0.5) / H)], rgb: best.m } : { uv: [0.5, 0.5], rgb: avg(W >> 1, H >> 1, 4) }; } }; }
 const MADE = new WeakMap();      // (per body model: the finished skin, kept; every body gets a copy: ragdoll.js keptShape, 2.31.419)
 // The body's skin with the new hands on, or null (then js/handmesh.js makes the old ones). rag.digits must be bound.
 export function hands2(rag, rig, geo, pre, o = {}) {
@@ -37,7 +51,7 @@ export function hands2(rag, rig, geo, pre, o = {}) {
     for (const side of Object.keys(rag.digits)) { const S = side.slice(-1), s = S.toLowerCase(), h = rag.digits[side].h, DN = ['thumb', 'index', 'middle', 'ring', 'little'];
       hands[S] = { frame: h.frame, bones: { hand: names.indexOf('hand_' + s), role: DN.flatMap(d => [0, 1, 2].map(q => h.roles[d + q])), half: DN.flatMap(d => [1, 2, 3].map(q => names.indexOf(`${d}_j${q}_${s}`))) } }; }
     for (const k of Object.keys(A)) if (!std.includes(k)) extra[k] = { arr: A[k].array, s: A[k].itemSize };
-    const spec = B.spec(rig.who || rag.modelKey), r = B.make({ pos: A.position.array, nrm: A.normal.array, uv: A.uv.array, si: A.skinIndex.array, sw: A.skinWeight.array, idx: geo.index.array, extra }, hands, spec), g = new THREE.BufferGeometry();
+    const spec = B.spec(rig.who || rag.modelKey), r = B.make({ pos: A.position.array, nrm: A.normal.array, uv: A.uv.array, si: A.skinIndex.array, sw: A.skinWeight.array, idx: geo.index.array, extra, ...texOf(o.map) }, hands, spec), g = new THREE.BufferGeometry();
     const put = (k, arr) => g.setAttribute(k, new THREE.BufferAttribute(arr.constructor === A[k].array.constructor ? arr : A[k].array.constructor.from(arr), A[k].itemSize, A[k].normalized));
     put('position', r.pos); put('normal', r.nrm); put('uv', r.uv); put('skinIndex', r.si); put('skinWeight', r.sw); for (const k of Object.keys(extra)) put(k, r.extra[k].arr);
     g.setIndex(new THREE.BufferAttribute(r.pos.length / 3 > 65535 ? r.idx : Uint16Array.from(r.idx), 1));
@@ -48,6 +62,8 @@ export function hands2(rag, rig, geo, pre, o = {}) {
   if (!pre || !pre.head || !pre.head.rig) return null;
   if (!c || c.n !== geo.attributes.position.count) { const print = handsPrint(geo, rag.digits, o.rebuild), g = unpackHands(THREE, geo, pre, print);
     if (!g) { console.warn('hands2: the file is not for this model (tools/hands/build2.mjs); the old hands made'); return null; }
+    // (the new skin's own colours: the file's head has a byte a channel for each new point, 0..2 of the flat piece's)
+    const col = pre.head.rig.col; if (col && col.b64) { const n = g.attributes.position.count, arr = new Float32Array(n * 3).fill(1), bs = atob(col.b64), o0 = (n - col.n) * 3; for (let i = 0; i < bs.length; i++) arr[o0 + i] = bs.charCodeAt(i) / 127.5; g.setAttribute('color', new THREE.BufferAttribute(arr, 3)); }
     g.userData = { ...geo.userData, handN0: geo.attributes.position.count, handsPre: true, hands2: true }; c = { n: geo.attributes.position.count, geo: g }; MADE.set(rig, c); }
   if (!rebindDigits(rag, rig, c.geo, pre.head.rig, c.n)) return null;
   return c.geo.clone();

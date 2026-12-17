@@ -462,7 +462,7 @@ export class MPSync {
   on_punch(m, from) {
     if (!roomNum('pvp')) return;
     const v = new THREE.Vector3(m.v[0] || 0, 0, m.v[1] || 0);
-    if (from && from.avatar && from.avatar.swing) from.avatar.swing(m.side || 'R');          // the puncher throws the punch
+    if (from && from.avatar && from.avatar.swing) from.avatar.swing(m.side || 'R', 'punch');          // the puncher throws the punch
     if (m.target && m.target !== this.net.id) { const tp = this.net.players.get(m.target); if (tp && tp.pose && tp.pose.gd) return;      // (in their grace: they don't go over)
       this.knockAvatar(this.net.players.get(m.target), v, m.s || 3, m.at && new THREE.Vector3(...m.at)); return; }
     const P = this.player, s = m.s || 3, d = { x: m.v[0] || 0, z: m.v[1] || 0 };

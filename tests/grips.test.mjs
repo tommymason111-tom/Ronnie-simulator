@@ -176,6 +176,8 @@ export default async function () {
               // inside: the deepest; touching: each part's closest
               let pen = 0, penAt = -1; d.forEach((x, q) => { if (x < 0 && Math.min(0.05, -x) > pen) { pen = Math.min(0.05, -x); penAt = hd.part[q] * 10 + hd.seg[q] + 1; } });
               const gap = [Infinity, Infinity, Infinity, Infinity, Infinity, Infinity]; d.forEach((x, q) => { gap[hd.part[q]] = Math.min(gap[hd.part[q]], Math.abs(x)); });
+              // (hands made again: the ball of the thumb bears a thing with the palm (js/grips.js fit.bear: its skin's the thumb's first bone's there, and it stands proud of the palm's hollow as a real one does))
+              if (hd.D.half) d.forEach((x, q) => { if (hd.part[q] === 1 && hd.seg[q] === 0) gap[0] = Math.min(gap[0], Math.abs(x)); });
               // the palm: the middle of it (the hand bone's move of its bind), which way it faces and where the thing is from it
               const hq = new T.Quaternion(); hd.hb.getWorldQuaternion(hq); const D = hd.D, c0 = hd.c0, hb = hd.hb;
               const nW = D.palm.clone().applyQuaternion(hq), pc = D.wrist.clone().addScaledVector(D.along, 0.36 * D.HL);

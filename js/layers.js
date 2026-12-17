@@ -166,6 +166,8 @@ export function addLayers(rag, gltf, src, mat, rig, toFloat) {
   if (geos.overshirt && geos.shirt) { const pre = { overshirt: geos.overshirt.clone(), shirt: geos.shirt.clone() };      // (paired with each other's points as they are at rest)
     for (const lay of ['overshirt', 'shirt']) { underOf(geos[lay], pre[partner[lay]], st.C, sign[lay]); geos[lay].userData.partner = partner[lay]; geos[lay].userData.sign = sign[lay]; } }
   for (const lay of Object.keys(geos)) { const geo = geos[lay], under = !!geo.attributes.aUnder;
+    // (the body drawn in its points' own colours (new hands, js/hands2.js): the clothes share its material, so they carry plain white ones)
+    if (mat.vertexColors && !geo.attributes.color) geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 3).fill(1), 3));
     const cm = mat.clone(), base = mat.onBeforeCompile, pad = { value: new THREE.Vector2(PAD[lay].arm, PAD[lay].torso) };
     cm.onBeforeCompile = function (sh, r) { base.call(this, sh, r); Object.assign(sh.uniforms, st.U, { uPad: pad });
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + (under ? `\n#define RS_UNDER\n#define RS_SIGN ${sign[lay].toFixed(1)}\n#define RS_UPAD ${PAD[partner[lay]].arm.toFixed(4)}` : '') + VERT_HEAD).replace('#include <skinning_vertex>', '#include <skinning_vertex>' + VERT_PUSH); };

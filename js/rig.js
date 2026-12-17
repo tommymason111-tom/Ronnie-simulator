@@ -360,7 +360,7 @@ export function rebindDigits(rag, rig, geo, J2, n0) {
   const names = rig.bones.map(b => b.name), ND = k.ND, V3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
   let A = HANDS2.get(rig); if (!A) { A = {}; HANDS2.set(rig, A); }
   const P = geo.attributes.position, SI = geo.attributes.skinIndex, SW = geo.attributes.skinWeight;
-  for (const S of ['L', 'R']) { const side = 'lArm' + S, D0 = rag.digits[side], J = J2[S]; if (!D0 || !J) continue;
+  for (const S of ['L', 'R']) { const side = 'lArm' + S, D0 = rag.digits[side], J = J2[S] && globalThis.__HANDS2_TUNE ? { ...J2[S], ...globalThis.__HANDS2_TUNE } : J2[S]; if (!D0 || !J) continue;      // (__HANDS2_TUNE: a spec's pose numbers tried without making the files again)
     let h = A[S];
     if (!h) { const h0 = D0.h, fr = h0.frame, hd = names.indexOf('hand_' + S.toLowerCase());
       h = A[S] = { ...h0, fingers: J.fingers, thumb: J.thumb, fix: { v: [], i: [], w: [] }, hands2: true, half: J.half, lim: J.lim || null };
@@ -390,7 +390,7 @@ export function rebindDigits(rag, rig, geo, J2, n0) {
       const th = h.thumb, C = V3(th.cmc), M = V3(th.mcp), I = V3(th.ip), Tp = V3(th.tip), fx = V3(th.fx), pad = V3(th.pad), pn = V3(fr.palm), cone = (J.lim ? J.lim.thumb[0] : 55) * Math.PI / 180, RD = Math.PI / 180;
       const placeOn = (d, c) => { const f = h.fingers[DIGITS[d]], a = h.fist2 && h.fist2[d]; if (!f || !a) return null; const cc = Math.min(1, c) * (0.75 + 0.25 * Math.min(1, c)), a1 = Math.pow(cc, CURL_POW[0]) * a[0] * RD, a2 = cc * a[1] * RD, pk = ((h.fist2.pack && h.fist2.pack[d]) || 0) * smooth(Math.min(1, c));
         const ax = V3(f.fx), e1 = V3(f.pip).sub(V3(f.mcp)), l1 = e1.length(), l2 = V3(f.dip).distanceTo(V3(f.pip)), back = new THREE.Vector3().crossVectors(e1.normalize(), ax), u = (v, t) => v.clone().applyAxisAngle(pn, pk).applyAxisAngle(ax, t);
-        const nf = u(back, a1 + a2), at = V3(f.mcp).addScaledVector(u(e1, a1), l1).addScaledVector(u(e1, a1 + a2), l2 * 0.55).addScaledVector(nf, f.r + 0.05 * fr.HL); at.face = nf; return at; };      // (.face: the way that bone's back faces there)
+        const nf = u(back, a1 + a2), at = V3(f.mcp).addScaledVector(u(e1, a1), l1).addScaledVector(u(e1, a1 + a2), l2 * 0.55).addScaledVector(nf, f.r + (J.thumbOff ?? 0.05) * fr.HL); at.face = nf; return at; };      // (.face: the way that bone's back faces there)
       const solve = (tgt, near) => { if (!tgt) return null; const face = tgt.face || pn, q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), p = new THREE.Vector3(), want = tgt.distanceTo(C); let bf = 0, bd = Infinity;
         const tipAt = (f) => { q1.setFromAxisAngle(fx, f * 0.55); q2.setFromAxisAngle(fx, f * 0.8); return p.copy(Tp).sub(I).applyQuaternion(q2).add(I).sub(M).applyQuaternion(q1).add(M); };
         for (let i = 0; i <= 48; i++) { const f = -0.35 + 2.35 * i / 48, e = Math.abs(tipAt(f).distanceTo(C) - want); if (e < bd) { bd = e; bf = f; } }
@@ -398,18 +398,25 @@ export function rebindDigits(rag, rig, geo, J2, n0) {
         let best = sw, bs = -Infinity;
         for (let i = 0; i < 72; i++) { const q0 = new THREE.Quaternion().setFromAxisAngle(d1, i * Math.PI / 36).multiply(sw), ang = 2 * Math.acos(Math.min(1, Math.abs(q0.w))), sc = -padB.clone().applyQuaternion(q0).dot(face) - Math.max(0, ang - cone) * 4 - ang * 0.3 - (near ? q0.angleTo(near) * 0.6 : 0); if (sc > bs) { bs = sc; best = q0; } }
         return [best, q1.clone(), q2.clone()]; };
-      const TC = [0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1], mixOn = J.thumbOn ?? 0.5;
-      const table = (at) => { const r = []; let near = null; for (let i = TC.length - 1; i >= 0; i--) { const s = solve(at(TC[i]), near); if (!s) return null; near = s[0]; r[i] = s; } return r; };
-      const onI = table(c => placeOn(1, c)), onIM = table(c => { const a = placeOn(1, c), b = placeOn(2, c); if (!a || !b) return a; const r = a.clone().lerp(b, mixOn); r.face = a.face.clone().lerp(b.face, mixOn).normalize(); return r; }), onM = table(c => placeOn(2, c));
-      const wait = (set) => { if (!set) return null; const U = V3(fr.along), tipOf = (q0) => Tp.clone().sub(C).applyQuaternion(set[1]).applyQuaternion(q0), out = (sg) => new THREE.Quaternion().setFromAxisAngle(U, sg * 35 * RD).multiply(set[0]), ac = V3(fr.across);
-        const q0 = tipOf(out(1)).dot(ac) > tipOf(out(-1)).dot(ac) ? out(1) : out(-1); return [q0, new THREE.Quaternion().slerp(set[1], 0.6), new THREE.Quaternion().slerp(set[2], 0.5)]; };
-      h.thumbSet = onIM ? { TC, onI, onIM, onM, waitI: wait(onIM[TC.length - 1]), waitM: wait(onM && onM[TC.length - 1]) } : null;
+      // (the fingers come in from in front of where it ends up, so it can't be on their backs until they're nearly shut:
+      // it comes round beside the first finger as they close (its tip by the side of that finger's middle bone, its pad
+      // to it), then over the last of the closing slides across onto them, lifted over the first finger's corner. With it
+      // closing too the fingers are shut a little before the end (fEnd), so it lands on fingers that are there)
+      const fEnd = J.fistEnd ?? 0.9, fin2 = (c) => Math.min(1, c / fEnd), TC = [0.76, 0.78, 0.8, 0.82, 0.84, 0.86, 0.88, 0.9, 0.92, 0.94, 0.96, 0.98, 1], mixOn = J.thumbOn ?? 0.5, acT = V3(fr.across), offT = (J.thumbOff ?? 0.05) * fr.HL;
+      const sOf = (c) => smooth((c - TC[0]) / (1 - TC[0])), lift = (c) => (J.thumbLift ?? 0.06) * fr.HL * Math.pow(Math.sin(Math.PI * sOf(c)), 0.8);
+      const beside = (c, d) => { const a = placeOn(d, fin2(c)), f = h.fingers[DIGITS[d]]; if (!a) return null; const b = a.clone().addScaledVector(a.face, -(f.r + offT) + (J.thumbSide ? J.thumbSide[1] : 0) * fr.HL).addScaledVector(acT, f.r + th.r * (J.thumbSide ? J.thumbSide[0] : 0.9)); b.face = acT; return b; };
+      const table = (at0, d = 1) => { const at = (c) => { const t = at0(fin2(c)), b = beside(c, d); if (!t || !b) return t; const k = sOf(c), f = t.face, r = b.clone().lerp(t, k).addScaledVector(f, lift(c)); r.face = b.face.clone().lerp(f, k).normalize(); return r; }, r = []; let near = null; for (let i = TC.length - 1; i >= 0; i--) { const s = solve(at(TC[i]), near); if (!s) return null; near = s[0]; r[i] = s; } return r; };
+      const onI = table(c => placeOn(1, c)), onIM = table(c => { const a = placeOn(1, c), b = placeOn(2, c); if (!a || !b) return a; const r = a.clone().lerp(b, mixOn); r.face = a.face.clone().lerp(b.face, mixOn).normalize(); return r; }), onM = table(c => placeOn(2, c), 2);
+      // (its named places: a turn of its base from where the scan has it towards the hand's own line, and its two joints' bends)
+      const d0 = V3(th.d).normalize(), U = V3(fr.along), ac = V3(fr.across), TP = J.thumbPose || {}, bends = (b) => [new THREE.Quaternion().setFromAxisAngle(fx, (b ? b[0] : 0) * RD), new THREE.Quaternion().setFromAxisAngle(fx, (b ? b[1] : 0) * RD)];
+      const aimed = (p, dflt) => { p = p || dflt; const t = U.clone().multiplyScalar(Math.cos(p.out * RD)).addScaledVector(ac, Math.sin(p.out * RD)).addScaledVector(pn, Math.sin((p.fwd || 0) * RD)).normalize(), q = new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(d0, t), p.k ?? 1); return [q, ...bends(p.bend)]; };
+      h.thumbSet = onIM ? { TC, fEnd, onI, onIM, onM, open: aimed(TP.open, { out: 0, k: 0.4 }), rest: aimed(TP.rest, { out: 14, fwd: 12, bend: [10, 14] }), up: aimed(TP.up, { out: 23, fwd: -6, bend: [12, 6] }) } : null;
       h.thumbFist2 = onIM ? onIM[TC.length - 1][0].clone() : new THREE.Quaternion(); }
     DIGITS.forEach((dn, d) => { for (let sg = 0; sg < 3; sg++) { const j = J.half[d * 3 + sg] - ND; if (j < 0) continue; k.kind[j] = DQ.finger; k.fside[j] = side; k.fm[j] = 16 + d * 3 + sg; } });
     const th = h.thumb, fi = h.fingers, fr = h.frame, piv = [], ax = [];
     for (const dn of DIGITS) { if (dn === 'thumb') { piv.push(V3(th.cmc), V3(th.mcp), V3(th.ip)); ax.push(V3(th.fx), V3(th.fx), V3(th.fx)); } else { const f = fi[dn]; piv.push(V3(f.mcp), V3(f.pip), V3(f.dip)); ax.push(V3(f.fx), V3(f.fx), V3(f.fx)); } }
     const restF = [0].concat(['index', 'middle', 'ring', 'little'].map(f => { const d = fi[f].d; return Math.atan2(d[0] * fr.palm[0] + d[1] * fr.palm[1] + d[2] * fr.palm[2], d[0] * fr.along[0] + d[1] * fr.along[1] + d[2] * fr.along[2]); }));
-    rag.digits[side] = { ...D0, h, piv, ax, q: new Float32Array(60), thumbFist: h.thumbFist2, restF, fist: h.fist2, pack: h.fist2 && h.fist2.pack, thumbSet: h.thumbSet, remade: true, half: true, lim: h.lim, fit: null }; }
+    rag.digits[side] = { ...D0, h, piv, ax, q: new Float32Array(60), thumbFist: h.thumbFist2, restF, fist: h.fist2, pack: h.fist2 && h.fist2.pack, thumbSet: h.thumbSet, remade: true, half: true, lim: h.lim, rest: J.rest || [[18, 24, 12], [22, 27, 14], [27, 31, 16], [32, 35, 18]], couple: J.couple || null, restK: 1, fit: null }; }
   const ix = (f) => Int16Array.from([...Array(k.K).keys()].filter(f));
   k.iBlend = ix(j => k.kind[j] !== DQ.finger); k.iFace = ix(j => k.kind[j] === DQ.face); k.iFinger = ix(j => k.kind[j] === DQ.finger); k.fcN = 31; k.fc = null;
   return true;
@@ -534,16 +541,28 @@ function fistFit(h, geo, tune) {
 const I4 = new THREE.Matrix4(), _dq = new THREE.Quaternion(), _dq2 = new THREE.Quaternion(), _dq3 = new THREE.Quaternion();
 // (a plain curl c of each joint: degrees at a full curl; the little finger curls a little more than the index, the
 // thumb comes across the palm)
+const _cp = new Float32Array(5), COUPLE_AT = [1, 0.5, 0.2];      // (a dragged finger: its knuckle most)
 const OPEN_DEG = [14, 6, 3];      // (a hand opened wide: each finger's knuckle, middle and end joints back past straight)
 const CURL_POW = [0.8, 1, 1.35];      // (how each joint's share of a curl goes with it: knuckle first, end joint last)
 const CURL_DEG = { thumb: [28, 30, 35], index: [72, 90, 55], middle: [78, 95, 60], ring: [82, 98, 62], little: [86, 100, 64] };
 export function digitPose(rag, side, out) {
   const D = rag.digits[side], hp = rag.handPose && rag.handPose[side]; if (!hp) return out.fill(0);
   const fc = hp.fc, g = hp.grip, gw = hp.gw, op = hp.open || 0;
+  // (hands made again: a hand nobody's posing rests, its fingers curled a little and more towards the little one, the
+  // thumb in beside the first finger (D.rest, D.thumbSet.rest), eased in and out over a few frames; and the fingers
+  // drag their neighbours as a real hand's do (the ring and little fingers most, the first finger not at all): one bent
+  // right over alone pulled the web to its neighbour out to 20mm)
+  let rk = 0, cp = null;
+  if (D.rest) { const fn = rag.frameNo, df = fn == null ? 1 : D.restAt == null ? 60 : Math.max(0, Math.min(60, fn - D.restAt)), want = fc ? (hp.pwFc === fc ? 1 - hp.pw : 0) : 1; D.restAt = fn;
+    rk = D.restK = want < (D.restK ?? 1) ? want : (D.restK ?? 1) + (want - (D.restK ?? 1)) * (1 - Math.pow(0.8, df));      // (a pose takes the hand over as it's asked for; let go, the hand relaxes over a few frames)
+    const r = fc ? fc : [hp.curl, hp.curl, hp.mid, hp.curl, hp.curl], K = D.couple || [0.08, 0.12, 0.2, 0.22];
+    cp = _cp; cp[0] = 0; cp[1] = 0; cp[2] = Math.max(0, K[0] * r[3] - r[2]); cp[3] = Math.max(0, K[1] * r[2] - r[3], K[2] * r[4] - r[3]); cp[4] = Math.max(0, K[3] * r[3] - r[4]); for (let d = 2; d < 5; d++) cp[d] = Math.max(0, cp[d] + Math.min(0, r[d])); }
+  // (hands made again: with the thumb closing too, the fingers are shut a little before the end: it comes over them last)
+  const kEnd = D.thumbSet && !g ? smooth(((fc ? fc[0] : hp.curl) - 0.5) / 0.3) : 0;
   DIGITS.forEach((dn, d) => {
-    const c = fc ? fc[d] : d === 2 ? hp.mid : hp.curl, own = c > 0 && D.fist && D.fist[d], deg = own || CURL_DEG[dn];
+    const c0 = fc ? fc[d] : d === 2 ? hp.mid : hp.curl, own = (c0 > 0 || (cp && cp[d] > 0)) && D.fist && D.fist[d], deg = own || CURL_DEG[dn];
     for (let sg = 0; sg < 3; sg++) {
-      const o = (d * 3 + sg) * 4;
+      const o = (d * 3 + sg) * 4, c = cp && cp[d] > 0 ? Math.max(0, c0) + cp[d] * COUPLE_AT[sg] : kEnd > 0 && d > 0 && c0 > 0 && c0 < 1 ? c0 + (Math.min(1, c0 / D.thumbSet.fEnd) - c0) * kEnd : c0;
       // (the thumb swung across the palm only as the hand closes into a fist: a hand at rest (a walk's 0.3) leaves it where
       // the scan has it, lying along the side of the hand, joined to it by the skin between: swung, that skin's pulled out)
       if (dn === 'thumb' && sg === 0) _dq.identity().slerp(D.thumbFist, (c < 0 ? Math.max(-0.3, c) : smooth((c - 0.35) / 0.65)) * 0.85);
@@ -551,7 +570,9 @@ export function digitPose(rag, side, out) {
       // sixth less), a fist the same: the scans' coarse fingers bent further fold their palm side's skin inside out)
       // (closing, the knuckle leads and the end joint follows (each joint's share of the curl a power of it): all three
       // in step left a half-shut hand hooked at the ends round air, a claw (hands rework stage 5, 2026-12-14))
-      else _dq.setFromAxisAngle(D.ax[d * 3 + sg], inLimit(D, d, sg, (c > 0 ? Math.pow(Math.min(1, c) * (0.75 + 0.25 * Math.min(1, c)), CURL_POW[sg]) * Math.max(1, c) : c) * deg[sg] * Math.PI / 180 - (sg === 0 && D.restF && !own && c > 0 ? Math.max(0, Math.min(0.26, D.restF[d])) * Math.min(1, c) : 0)));
+      else { let a = (c > 0 ? Math.pow(Math.min(1, c) * (0.75 + 0.25 * Math.min(1, c)), CURL_POW[sg]) * Math.max(1, c) : c) * deg[sg] * Math.PI / 180 - (sg === 0 && D.restF && !own && c > 0 ? Math.max(0, Math.min(0.26, D.restF[d])) * Math.min(1, c) : 0);
+        if (rk > 0.001 && d > 0) a = Math.max(a, D.rest[d - 1][sg] * rk * Math.PI / 180);
+        _dq.setFromAxisAngle(D.ax[d * 3 + sg], inLimit(D, d, sg, a)); }
       // (and turned in against the next finger as it closes (D.pack, above): a fist, not a row of fingers apart)
       if (sg === 0 && d > 0 && D.pack && D.pack[d] && c > 0) _dq.multiply(_dq3.setFromAxisAngle(D.palm, D.pack[d] * smooth(Math.min(1, c))));
       // (opened, taking hold of something (js/grips.js): the fingers straight and a little back, the thumb already
@@ -568,15 +589,18 @@ export function digitPose(rag, side, out) {
   // (a fist's thumb across the first finger's middle bone (above), as the two close together; not while it holds something)
   if (D.fist && D.fist.thumbAt && !(g && (gw && gw.length ? gw[0] : gw == null ? 1 : +gw) > 0) && !(op > 0)) { const cT = fc ? fc[0] : hp.curl, cI = fc ? fc[1] : hp.curl, w = smooth((Math.min(cT, cI) - 0.55) / 0.4);
     // (hands made again: the thumb's own worked-out place on the fist (rebindDigits): on the middle finger while the first one points, across both in a fist)
-    if (D.thumbSet) { const TS = D.thumbSet, cM = fc ? fc[2] : hp.mid, n = TS.TC.length - 1;
+    if (D.thumbSet) { const TS = D.thumbSet, cM = fc ? fc[2] : hp.mid, n = TS.TC.length - 1, cAll = Math.min(cI, cM, fc ? Math.min(fc[3], fc[4]) : hp.curl);
       const to = (set, ws) => { if (!set || !(ws > 0)) return; for (let sg = 0; sg < 3; sg++) { const o = sg * 4; _dq.set(out[o], out[o + 1], out[o + 2], out[o + 3]).slerp(set[sg], Math.min(1, ws)); out[o] = _dq.x; out[o + 1] = _dq.y; out[o + 2] = _dq.z; out[o + 3] = _dq.w; } };
       const at = (tb, tb2, mix, cF, ws) => { if (!tb || !(ws > 0)) return; const x = Math.max(0, Math.min(n, (cF - TS.TC[0]) / (TS.TC[n] - TS.TC[0]) * n)), i = Math.min(n - 1, Math.floor(x)), f = x - i;
         for (let sg = 0; sg < 3; sg++) { const o = sg * 4; _dq2.copy(tb[i][sg]).slerp(tb[i + 1][sg], f); if (tb2 && mix > 0) _dq2.slerp(_dq3.copy(tb2[i][sg]).slerp(tb2[i + 1][sg], f), mix); _dq.set(out[o], out[o + 1], out[o + 2], out[o + 3]).slerp(_dq2, Math.min(1, ws)); out[o] = _dq.x; out[o + 1] = _dq.y; out[o + 2] = _dq.z; out[o + 3] = _dq.w; } };
-      // (it waits out past the fingers while they close (from three tenths shut), and lies on them over their last quarter)
-      // (across the first finger only once that's all but shut: sooner, the thumb would go through its middle joint on the
-      // way; on the middle finger alone (the first one open, pointing) as soon as that's three quarters shut)
-      for (const k of [1, 0]) { const cF = k ? cM : cI, gate = k ? 1 - smooth((cI - 0.2) / 0.3) : 1, wR = smooth((cT - 0.3) / 0.4) * smooth((cF - 0.25) / 0.3) * gate, wOn = (k ? smooth((Math.min(cT / 0.75, cF) - 0.72) / 0.13) : smooth((Math.min(cT / 0.75, cF) - 0.88) / 0.12)) * gate;
-        to(k ? TS.waitM : TS.waitI, wR); if (k) at(TS.onM, null, 0, cF, wOn); else at(TS.onI, TS.onIM, smooth((cM - 0.5) / 0.3), cF, wOn); } }
+      // (open, it sits a little in from where the scan has it; at rest, in beside the first finger; left open on a shut
+      // fist it stands up along the forearm's line (thumbs up): each a turn of its base inside what a real one's turns)
+      const wT = 1 - smooth(cT / 0.35), wUp = wT * smooth((cAll - 0.45) / 0.4);
+      to(TS.open, wT * (1 - rk)); to(TS.rest, rk * (1 - smooth((cT - 0.3) / 0.3))); to(TS.up, wUp);
+      // (closing with the fingers it comes over them in one arc: its place on the first two fingers' middle bones (on the
+      // middle finger alone while the first one points), held off them by less and less as they shut, down onto them at the end)
+      for (const k of [1, 0]) { const cF = Math.min(k ? cM : cI, cT / 0.6), gate = k ? 1 - smooth((cI - 0.2) / 0.3) : 1, wOn = smooth((cF - 0.35) / (TS.TC[0] - 0.35)) * gate;
+        if (k) at(TS.onM, null, 0, cF, wOn); else at(TS.onI, TS.onIM, smooth((cM - 0.5) / 0.3), cF, wOn); } }
     else if (w > 0) thumbIK(D, I4, D.fist.thumbAt, w, out, 1.25); }
   if (hp.thumbAt && rag.holds && rag.holds[side] && rag.holds[side].bake) thumbIK(D, rag.holds[side].bake.T, hp.thumbAt, hp.thumbW ?? 1, out);
   // (a real hand's limits on what a curl or an emote asks for; a digit a hold has, or the thumb opening to take one, keeps the

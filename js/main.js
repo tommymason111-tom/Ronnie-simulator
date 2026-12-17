@@ -58,7 +58,7 @@ import { Imposter } from './imposter.js';
 import { BossFight } from './boss.js';      // (BOSS FIGHT)
 import { PropHunt } from './prophunt.js';
 import { SearchDestroy } from './snd.js';      // (SEARCH AND DESTROY)
-import { holdAim, holdPlace, holdHands, holdLetGo } from './tphold.js';      // (a gun in someone else's hands: their body and it one thing)
+import { holdAim, holdPlace, holdHands, holdLetGo, underHand, underAfter } from './tphold.js';      // (a gun in someone else's hands: their body and it one thing)
 import { svg as iconSvg, theme as modeTheme } from './menuart.js';      // (the modes' own screens: drawn icons, each mode's look)
 import { createReadyCheck } from './readycheck.js';      // (READY CHECK before a room's new game)      // (PROP HUNT)
 import { TVs } from './tv.js';
@@ -2466,7 +2466,11 @@ class SquadPuppet {
     let held = null; if (hw > 0) { this.fkNow = r.computeFK(this.fkNow || r.defs.map(() => ({ p: new THREE.Vector3(), q: new THREE.Quaternion() }))); held = holdPlace(this, this.fkNow, dt); if (held) holdHands(this, 1); }      // (the hands on it whenever it's shown: only the chest eases into the hold)
     this.holdIK = !!held;
     for (const [side, h] of [['R', this.rh], ['L', this.lh]]) {
-      if (held) { const tg = held[side], wv = side === 'R' ? held.wR : held.wL; if (tg && wv > 0.001) { this.ikDt = dt; this.reachArm(side, tg, wv, side === 'R' ? held.oR : held.oL); continue; } }
+      if (held) { const tg = held[side], wv = side === 'R' ? held.wR : held.wL; if (tg && wv > 0.001) { this.ikDt = dt; const un = side === 'L' ? held.under : null;      // (the new hands' left: under the gun, tphold.js underOf)
+          // (his own pass that keeps his arms out of his torso (js/tommyanim.js clearArms) turned the whole arm out at the shoulder
+          // after this: the hand 10-19cm off the gun. Told the wrist's held (pinArm): it swings the elbow round instead, and the hand's turned again)
+          if (un) { this.reachArm(side, un.wrist, wv, held.oL, un.l2); underHand(this, un, wv); if (wv > 0.6) { this._pinUn = un; this.pinArm(side, un.l2, this._pinFix || (this._pinFix = (sw) => underAfter(this, this._pinUn, sw))); } }
+          else { this.reachArm(side, tg, wv, side === 'R' ? held.oR : held.oL); if (held.pin && wv > 0.6) this.pinArm(side, this._reachL2, null); } continue; } }
       if (pose.flat && side === 'L') continue;                 // (phone players only have the one hand)
       // a VR hand: smoothed, with a little dead zone (a still hand is a still arm: tracking jitter and the uneven updates
       // made the arms flap about), and nothing taken from a hand that isn't really there (an untracked controller sends
@@ -2520,6 +2524,10 @@ class SquadPuppet {
     // hand tracking: their real fingers (sent only by players using it): how bent the fingers are, and the middle one
     if (!em && pose.fc && r.handPose) for (const [side, o] of [['R', 0], ['L', 5]]) { const hp = r.handPose['lArm' + side], s5 = pose.fc.slice(o, o + 5); if (!hp || s5[1] === '-') continue;
       const d = (i) => pose.fcv && pose.fcv[o + i] != null ? pose.fcv[o + i] : (s5.charCodeAt(i) - 48) / 9, curl = (d(1) + d(3) + d(4)) / 3, mid = d(2); hp.curl += (curl - hp.curl) * Math.min(1, dt * 15); hp.mid += (mid - hp.mid) * Math.min(1, dt * 15); hp.netF = r.frameNo; }      // (netF: gait.js leaves these fingers alone)
+    // (a punch is thrown with a fist: hands made again (rig.js D.half) shut as the arm's drawn back and let go after it;
+    // not a hand that's holding something. netF: gait.js leaves these fingers alone meanwhile)
+    if (this.swingT > 0 && this.swingKind === 'punch' && !em && r.handPose && r.digits) { const n = 'lArm' + (this.swingSide || 'R'), hp = r.handPose[n], Dg = r.digits[n];
+      if (hp && Dg && Dg.half && !hp.fc && !(r.holds && r.holds[n])) { const k = Math.min(1, dt * 22); hp.curl += (1 - hp.curl) * k; hp.mid += (1 - hp.mid) * k; hp.netF = r.frameNo; } }
     r.animate(dt); r.sync(); if (this.emote.active) this.emote.place();      // (its last moment too, w at 0: what it holds stays in the hand)
     c.fx.position.set(this.pos.x, 0, this.pos.z); this.placeTag(dt);
   }
@@ -2532,7 +2540,9 @@ class SquadPuppet {
     return r.animPos('head', out).addScaledVector(this.fwd(), 0.12 * k).add(_c.set(0, -0.1 * k, 0)); }
   handPos() { return this.rh.clone(); }
   // two-bone reach: put the palm on the target, with the elbow bending down and out like a real arm
-  reachArm(side, target, w, out = 0.6) {
+  // this arm's hand is holding on to something this frame, d along the forearm from the elbow (rag.armPin: js/tommyanim.js clearArms)
+  pinArm(side, d, fix) { const r = this.c.rag, pn = r.armPin || (r.armPin = {}), p = pn[side] || (pn[side] = { f: -9, d: 0, fix: null }); p.f = r.frameNo || 0; p.d = d; p.fix = fix || null; }
+  reachArm(side, target, w, out = 0.6, l2 = 0) {
     const r = this.c.rag, U = r.parts['uArm' + side], L = r.parts['lArm' + side], kH = r.height / 1.68, Yax = new THREE.Vector3(0, 1, 0);
     // the shoulder: where the animation last put the upper arm (not where the physics has carried it on to since)
     // (holding the S&D gun: where this frame's pose puts it, as the gun's placed from this frame's chest (tphold.js). From
@@ -2540,7 +2550,7 @@ class SquadPuppet {
     const fi = this.holdIK && this.fkNow ? r.list.indexOf(U) : -1, F = fi >= 0 ? this.fkNow[fi] : null;
     const q = F ? F.q.clone() : r.animQuat('uArm' + side, new THREE.Quaternion());
     const S = U.def.a.clone().sub(U.def.center).applyQuaternion(q).add(F ? F.p : r.animPos('uArm' + side, new THREE.Vector3()));
-    const L1 = U.def.a.distanceTo(U.def.b), L2 = Math.max(0.12, L.def.a.distanceTo(L.def.b) - 0.085 * kH);     // upper arm; forearm to the palm
+    const L1 = U.def.a.distanceTo(U.def.b), L2 = l2 || Math.max(0.12, L.def.a.distanceTo(L.def.b) - 0.085 * kH); this._reachL2 = L2;     // upper arm; forearm to the palm (l2: to the wrist, when that's what's reached to)
     const toT = target.clone().sub(S), D = THREE.MathUtils.clamp(toT.length(), Math.abs(L1 - L2) + 0.02, L1 + L2 - 0.005), dir = toT.normalize();
     const a = (L1 * L1 - L2 * L2 + D * D) / (2 * D), hh = Math.sqrt(Math.max(0, L1 * L1 - a * a));
     const fwd = this.fwd(), outw = new THREE.Vector3(side === 'L' ? 1 : -1, 0, 0).applyAxisAngle(Yax, this.yaw);
@@ -2578,7 +2588,7 @@ class SquadPuppet {
       if (fresh && pt ? pt.dot(tg) < 0 : rest.dot(tg) < 0) tg.set(-tg.x, -tg.y, -tg.z, -tg.w);
       ik['r' + n] = rest.clone(); ik['t' + n] = tg.clone(); slerpAsIs(tg, rest, tg, w); }
   }
-  swing(side = 'R', kind = '') { this.swingT = 0.38; this.swingSide = side;
+  swing(side = 'R', kind = '') { this.swingT = 0.38; this.swingSide = side; this.swingKind = kind;
     // (a rigged body (js/rig.js) throws with a motion-captured overhand throw, its right arm: the clip is right-handed)
     if (kind === 'throw' && side === 'R' && this.c.rag.clips && this.c.rag.clips.play('throw', 1.15)) this.swingT = 0; }
   // NAME TAG: their character's face, their name, who they're playing as (and if they're the host), how big they've

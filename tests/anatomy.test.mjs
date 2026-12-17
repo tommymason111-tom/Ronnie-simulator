@@ -181,6 +181,9 @@ export default async function () {
             let reach = 0; H.forEach((i, k) => { for (let d = 1; d < 5; d++) if (sh[k][d] > 0.05) { const Fi = h.fingers[FN[d - 1]]; reach = Math.max(reach, -((pos.getX(i) - Fi.mcp[0]) * Fi.d[0] + (pos.getY(i) - Fi.mcp[1]) * Fi.d[1] + (pos.getZ(i) - Fi.mcp[2]) * Fi.d[2]) / F.HL); } });
             const z = { thumb: 0, index: 0, middle: 0, ring: 0, pinky: 0 }, hold = (shape) => { for (let i = 0; i < 20; i++) { A.poseHand(rag, side, shape, 1); step(1); } };
             const snap = () => { RS.scene.updateMatrixWorld(true); mesh.skeleton.update(); M.copy(mesh.skeleton.bones[h.hand].matrixWorld).invert(); const o = new Float32Array(H.length * 3); H.forEach((i, k) => { mesh.getVertexPosition(i, v); v.applyMatrix4(mesh.matrixWorld).applyMatrix4(M); o.set([v.x, v.y, v.z], k * 3); }); return o; };
+            // (hands whose fingers drag their neighbours (js/rig.js D.couple: the hands made again as one skin): the drag off for
+            // this, which is about one finger's own skin; the drag itself is tests/tommyhands.test.mjs's)
+            const cp0 = D.couple; if (D.rest) D.couple = [0, 0, 0, 0];
             hold(z); const P0 = snap(), res = [];
             for (let d = 1; d < 5; d++) { hold({ ...z, [DG[d]]: 1 }); const P1 = snap(); let tip = 0, oth = 0;
               H.forEach((i, k) => { const m = Math.hypot(P1[k * 3] - P0[k * 3], P1[k * 3 + 1] - P0[k * 3 + 1], P1[k * 3 + 2] - P0[k * 3 + 2]), dig = sh[k][0] + sh[k][1] + sh[k][2] + sh[k][3] + sh[k][4];
@@ -189,7 +192,7 @@ export default async function () {
               if (!(tip > 0.25 * F.HL)) bad.push(`alone: ${S} ${FN[d - 1]} curled on its own moved its tip only ${Math.round(tip * 1000)}mm`);
               if (!(oth < 0.0015)) bad.push(`alone: ${S} ${FN[d - 1]} curled on its own moved the palm's or another finger's skin ${(oth * 1000).toFixed(1)}mm`); }
             if (reach > 0.16) bad.push(`alone: ${S} a finger's bones reach ${reach.toFixed(2)} of the hand back into the palm`);
-            info.alone[S] = { reach: +reach.toFixed(2), f: res }; A.releaseHand(rag, side); }
+            info.alone[S] = { reach: +reach.toFixed(2), f: res }; A.releaseHand(rag, side); if (D.rest) D.couple = cp0; }
           step(5); }
         pup.dispose(); step(2); return { bad, info };
       }, { ch, all });
