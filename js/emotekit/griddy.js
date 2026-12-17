@@ -4,16 +4,19 @@
 // in the game.
 //
 // THE DANCE. 16 beats of 0.379 s (11.4 frames at 30 fps, ~158 beats a minute): one loop of 6.07 s. Every beat is a hop:
-//   IN beats (even): he lands on both feet, together, knees bent, hips turned to his right; both arms swung down and
-//     in, the hands coming together in front of him, chest and head down. Then a big two-footed hop (hips ~13 cm up).
-//   OUT beats (odd): he lands on his left foot, the right heel tapped out in front of him (toes up), hips squared up;
-//     both arms flung back and wide (the left the higher), chest up, head up. Then a small skip off the ball of the
-//     left foot while the right foot whips back under him.
-//   beat 7: the hunch. The arms go out as elbows: upper arms level, forearms hanging, shoulders up, head tucked down.
+//   IN beats (even): he lands on both feet, together, knees bent, hips turned well round to his right (40 degrees and
+//     more); leant forward, both arms hung down and in, all but straight, the fists coming together low in front of
+//     his hips. Then a big two-footed hop (hips ~12 cm up).
+//   OUT beats (odd): he lands on his left foot, standing tall, the right heel tapped out in front of him and to the
+//     side (toes up), hips squared up and over the left foot; both arms flung back and wide, some 40 degrees below
+//     level and not a pair (the left the higher and wider, the right further back). Then a small skip off the ball of
+//     the left foot while the right foot whips back under him.
+//   beat 7: the hunch. The arms go out as elbows, forearms hanging, shoulders up, head tucked down; he tips to his
+//     right, that arm dropped lower.
 //   beat 8: fists to his chest; beats 8.4 to 9.7: the goggles. Upright, a flat hand held up either side of his eyes,
 //     fingers up, PALMS OUT, lifting a little as he holds them; the feet keep hopping.
 //   beats 11 to 16: the shuffle again (the widest fling on 11), and round.
-//   All the while the way he faces drifts a little (up to 20 degrees to his right and back).
+//   All the while the way he faces drifts (up to 28 degrees to his right and back).
 //
 // HOW IT'S BUILT. All of it is a function of the emote's clock alone (the same on every screen: emote sync sends the
 // id and the start). The feet are KEYED ON THE FLOOR and the legs worked back from them (two-bone IK from the hips as
@@ -21,8 +24,10 @@
 // while it's planted, so nothing slides; it rolls about that pivot (heel up before a hop, toes up on the tap). The
 // hips' height is a curve through the lows and the tops of the hops, held under what the planted legs can reach.
 // Arms: the swing is a pendulum through three shapes (in front of him, down by his sides, out behind), the forearm a
-// little behind the upper arm; IN, his wrists go by IK to a point in front of his own belly (clear of it, a fist apart:
-// a big belly and short arms meet higher and wider than a thin dancer's). The fists to his chest and the goggles are IK
+// little behind the upper arm. IN, his wrists go by IK to a point low in front of him, hung off his leant-over
+// shoulders, which is what carries them past the front of his belly (his arms are short: his fingertips reach the top
+// of his thighs, a fist apart). Past his sides the arms are held as far out as his own trunk needs (tommyanim.js
+// clearArms would push them there otherwise, and then what's drawn isn't what was aimed). The fists to his chest and the goggles are IK
 // too, to points measured off his own chest and face (his eyes: common.js nose), the wrist carried there along a path;
 // there the arm's a real one (the elbow a hinge, the forearm rolled to turn the palm out, the wrist left straight: what
 // bodyrules.js asks of Tommy in layers). He hops into it and out of it, so his feet never slide as it's blended.
@@ -47,21 +52,21 @@ function evLoop(L, x) {
 }
 // the hips' height over the two beats of a cycle (metres for a 1.68 m body, from standing): the IN low, the big hop,
 // the OUT low (not as deep), the small skip
-const HIP = mkLoop([[0, -0.07], [0.1, -0.06], [0.42, 0.062], [0.9, -0.036], [1, -0.042], [1.1, -0.036], [1.46, 0.04], [1.88, -0.058]], 2);
+const HIP = mkLoop([[0, -0.05], [0.1, -0.043], [0.42, 0.07], [0.9, -0.02], [1, -0.026], [1.1, -0.02], [1.46, 0.045], [1.88, -0.04]], 2);
 // the way he faces over the loop (degrees to his right)
-const FACING = mkLoop([[0, 13], [2, 11], [4, 2], [6, -3], [8, 7], [10, 17], [11.5, 19], [13.5, 6], [15, 9]], 16);
+const FACING = mkLoop([[0, 22], [2, 20], [4, 5], [6, 0], [8, 20], [10, 28], [11.5, 28], [13.5, 10], [15, 18]], 16);
 // ---- the feet, keyed on the floor over a cycle. [beat in the cycle, x (to his left), z (ahead), toes turned (degrees to
 // his right), pitch (degrees: + toes up, on the heel; - heel up, on the ball), flight]. x, z: the point of the floor
 // under the ankle with the foot flat (metres for a 1.68 m body). A key with a flight is where the foot comes down, the
 // flight how it gets there from the key before ({ h: how high, via: [x, z] a bulge in its path, pm: extra pitch midway });
 // keys without are the same planted foot, rolling.
 const FEET = {
-  L: [[0, 0.056, 0.032, 30, 0], [0.12, 0.056, 0.032, 30, -5], [0.27, 0.056, 0.032, 30, -34],
-    [0.87, 0.108, -0.035, 2, -15, { h: 0.1, pm: -10 }], [1, 0.108, -0.035, 2, 0], [1.13, 0.108, -0.035, 2, -5], [1.3, 0.108, -0.035, 2, -30],
-    [1.86, 0.056, 0.032, 30, -13, { h: 0.03, pm: -5 }]],
-  R: [[0, -0.056, -0.032, 30, 0], [0.12, -0.056, -0.032, 30, -5], [0.27, -0.056, -0.032, 30, -34],
-    [0.85, -0.175, 0.16, 30, 15, { h: 0.09, pm: 4 }], [1, -0.175, 0.16, 30, 8], [1.16, -0.175, 0.16, 30, 6],
-    [1.86, -0.056, -0.032, 30, -13, { h: 0.1, via: [0.015, -0.125], pm: -46 }]],
+  L: [[0, 0.049, 0.041, 40, 0], [0.12, 0.049, 0.041, 40, -5], [0.27, 0.049, 0.041, 40, -34],
+    [0.87, 0.1, -0.04, 4, -15, { h: 0.12, pm: -10 }], [1, 0.1, -0.04, 4, 0], [1.13, 0.1, -0.04, 4, -5], [1.3, 0.1, -0.04, 4, -30],
+    [1.86, 0.049, 0.041, 40, -13, { h: 0.035, pm: -5 }]],
+  R: [[0, -0.049, -0.041, 40, 0], [0.12, -0.049, -0.041, 40, -5], [0.27, -0.049, -0.041, 40, -34],
+    [0.85, -0.25, 0.21, 32, 24, { h: 0.11, pm: 6 }], [1, -0.25, 0.21, 32, 14], [1.16, -0.25, 0.21, 32, 10],
+    [1.86, -0.049, -0.041, 40, -13, { h: 0.1, via: [0.015, -0.125], pm: -46 }]],
 };
 const groupOf = (c) => (c < 0.5 ? 0 : c < 1.5 ? 1 : 2);      // (which landing a key belongs to: this cycle's IN, its OUT, the next IN)
 // one foot at beat b: F { x, y, z: the ankle (his own frame, metres), yaw (to his right), th (the foot's turn about its
@@ -94,18 +99,12 @@ function measure(r) {
     G.leg[S] = { hip: u.a, L1: u.a.distanceTo(u.b), L2: l.a.distanceTo(ank), vT: u.b.clone().sub(u.a).normalize(), vS: ank.clone().sub(l.a).normalize(),
       foot: { A0: ank.y - sole, ball: (fa ? fa.ball : ank.z + 0.12 * k) - ank.z, heel: (fa ? fa.heel : ank.z - 0.055 * k) - ank.z }, sole, rest: ank };
     const ua = D['uArm' + S].def, la = D['lArm' + S].def;
-    G.arm[S] = { sh: ua.a, L1: ua.a.distanceTo(ua.b), L2: Math.max(0.1, la.a.distanceTo(la.b) - (r.handLen || 0.165 * k)) };
+    G.arm[S] = { sh: ua.a, L1: ua.a.distanceTo(ua.b), L2: Math.max(0.1, la.a.distanceTo(la.b) - (r.handLen || 0.165 * k)) }; G.arm[S].reach = G.arm[S].L1 + G.arm[S].L2;
   }
   // his eyes, off his own face (the tip of his nose: common.js), in the head's rest frame from its centre
   const nose = K.nose(r).p, hc = D.head.def.center; G.eye = new THREE.Vector3(0.031 * k, nose.y - hc.y + 0.04 * k, nose.z - hc.z - 0.026 * k);
-  // IN: where his wrists come in front of him (bind pose): a hand's breadth and a half clear of the front of his own
-  // belly and a fist apart, as low as his arms get there with the elbows still bent and out to the sides (a big belly
-  // and short arms bring them up in front of it: straighter arms would have to go through the sides of it)
-  { const sh = D.uArmL.def.a, reach = (G.arm.L.L1 + G.arm.L.L2) * 0.86, x = 0.155 * k; let y = D.pelvis.def.b.y, z = 0;
-    for (let i = 0; i < 40; i++, y += 0.01 * k) { z = K.surface(r, x, y, 0.03 * k).p.z + 0.14 * k; if (Math.hypot(sh.x - x, sh.y - y, z - sh.z) <= reach) break; }
-    G.inX = x; G.inY = y; G.inZ = z; }
-  // (and where his fists come to his chest before the goggles: two thirds of the way up it, a fist clear of it)
-  { const cd = D.chest.def, x = 0.13 * k, y = cd.a.y + 0.62 * (cd.b.y - cd.a.y); G.ch = new THREE.Vector3(x, y, K.surface(r, x, y, 0.03 * k).p.z + 0.075 * k); }
+  // (and where his fists come to his chest before the goggles: half way up it, his knuckles all but on it)
+  { const cd = D.chest.def, x = 0.115 * k, y = cd.a.y + 0.52 * (cd.b.y - cd.a.y); G.ch = new THREE.Vector3(x, y, K.surface(r, x, y, 0.03 * k).p.z + 0.05 * k); }
   try { r._griddy = G; } catch (e) { /* (a read-only stand-in) */ }
   return G;
 }
@@ -132,15 +131,15 @@ function twoBone(root, end, pole, L1, L2, d1, d2) {
 }
 
 // ---- the arms' shapes (the chest's own frame: x out to that side, y up, z ahead; [upper arm, forearm])
-const HANG = [[0.2, -0.97, 0.05], [0.14, -0.95, 0.28]];
-const OUT = { L: [[0.82, -0.36, -0.42], [0.9, -0.27, -0.3]], R: [[0.58, -0.62, -0.53], [0.66, -0.58, -0.4]] };      // (flung back and wide; the left the higher)
-const HUNCH = [[0.93, 0.03, 0.1], [0.1, -0.97, 0.22]];
-const AMP_OUT = [1, 1, 0.95, 1, 1, 1.08, 0.92, 1], AMP_IN = [0.6, 1, 0.62, 1, 1, 0.25, 1, 0.9];      // (how far each beat's swing goes: OUT beats 1, 3 ... 15; IN beats 0, 2 ... 14)
-const LOOSE = { thumb: 0.42, index: 0.5, middle: 0.56, ring: 0.6, pinky: 0.64 }, FIST = { thumb: 0.62, index: 0.74, middle: 0.78, ring: 0.8, pinky: 0.82 }, BEE = { thumb: 0.72, index: 0.05, middle: 0.04, ring: 0.06, pinky: 0.09 };      // (BEE: the flat hand of the goggles, fingers up and together)
+const HANG = [[0.74, -0.67, 0.02], [0.68, -0.7, 0.22]];      // (past his sides: held as far out as his own trunk needs, tommyanim.js clearArms, so nothing has to push them there)
+const OUT = { L: [[0.75, -0.54, -0.38], [0.83, -0.48, -0.28]], R: [[0.52, -0.71, -0.48], [0.6, -0.67, -0.38]] };      // (flung back and wide, some 40 degrees below level; the left the higher and wider, the right further back)
+const HUNCH = { L: [[0.93, 0.05, 0.1], [0.1, -0.97, 0.22]], R: [[0.8, -0.46, 0.1], [0.2, -0.95, 0.2]] };      // (elbows up and out, forearms hanging: his right arm dropped lower)
+const AMP_OUT = [1, 1, 0.95, 1, 1, 1.08, 0.92, 1], AMP_IN = [0.75, 1, 0.78, 1, 1, 0.25, 1, 0.9];      // (how far each beat's swing goes: OUT beats 1, 3 ... 15; IN beats 0, 2 ... 14)
+const LOOSE = { thumb: 0.42, index: 0.5, middle: 0.56, ring: 0.6, pinky: 0.64 }, FIST = { thumb: 1, index: 0.9, middle: 0.93, ring: 0.94, pinky: 0.95 }, BEE = { thumb: 0.86, index: 0.05, middle: 0.04, ring: 0.06, pinky: 0.09 };      // (BEE: the flat hand of the goggles, fingers up and together)
 const DIG = ['thumb', 'index', 'middle', 'ring', 'pinky'];
 const _F = { L: {}, R: {} }, _hip = new THREE.Vector3(), _ank = new THREE.Vector3(), _pole = new THREE.Vector3(), _d1 = new THREE.Vector3(), _d2 = new THREE.Vector3();
 const _pc = new THREE.Vector3(), _cc = new THREE.Vector3(), _hc = new THREE.Vector3(), _sh = new THREE.Vector3(), _w = new THREE.Vector3();
-const _qu = new THREE.Quaternion(), _qf = new THREE.Quaternion(), _p2 = new THREE.Vector3(), _p3 = new THREE.Vector3(), _qa = new THREE.Quaternion(), _iu = new THREE.Vector3(), _il = new THREE.Vector3(), _hu = new THREE.Vector3(), _hl = new THREE.Vector3(), _ou = new THREE.Vector3(), _ol = new THREE.Vector3();
+const _sb = new THREE.Quaternion(), _fb = new THREE.Quaternion(), _qy = new THREE.Quaternion(), _m = new THREE.Vector3(), _qu = new THREE.Quaternion(), _qf = new THREE.Quaternion(), _p2 = new THREE.Vector3(), _p3 = new THREE.Vector3(), _qa = new THREE.Quaternion(), _iu = new THREE.Vector3(), _il = new THREE.Vector3(), _hu = new THREE.Vector3(), _hl = new THREE.Vector3(), _ou = new THREE.Vector3(), _ol = new THREE.Vector3();
 const armDir = (v, sx, out) => out.set(sx * v[0], v[1], v[2]).normalize().applyQuaternion(_qa);
 const ARM_LEAD = 0.09, FORE_LAG = 0.07;
 // a turned towards b by t of the angle between them (in place; either may be any length, a comes out a unit long)
@@ -150,24 +149,27 @@ function turnTo(a, b, t) { if (a.lengthSq() < 1e-10) return a.copy(b).normalize(
 // out = the curve from p0 (s 0) to p2 (s 1) that passes through p1 half way
 function swing(out, p0, p1, p2, s) { const u = 1 - s, b0 = u * u - u * s, b1 = 4 * u * s, b2 = s * s - u * s;
   return out.set(p0.x * b0 + p1.x * b1 + p2.x * b2, p0.y * b0 + p1.y * b1 + p2.y * b2, p0.z * b0 + p1.z * b1 + p2.z * b2); }
-const _shape = { L: {}, R: {} }, _along = { L: [0, 0, 0], R: [0, 0, 0] }, _back = { L: [0, 0, 0], R: [0, 0, 0] }, _hand = { L: null, R: null }, _out = { hand: _hand, along: null, back: null, bob: 0 };
+const _shape = { L: {}, R: {} }, _along = { L: [0, 0, 0], R: [0, 0, 0] }, _back = { L: [0, 0, 0], R: [0, 0, 0] }, _hand = { L: null, R: null }, _oa = { L: null, R: null }, _ob = { L: null, R: null }, _out = { hand: _hand, along: _oa, back: _ob, bob: 0 };
 
 export function griddy2(em, t) {
   const r = em.c.rag, P = r.pose, D = r.parts, k = em.kH, w = em.w == null ? 1 : em.w, G = measure(r);
-  const b = (t - GRIDDY.t0) / GRIDDY.beat, n = ((b % 16) + 16) % 16, c = ((b % 2) + 2) % 2;
+  // (coming into it he goes straight to the first IN beat, by the player's own blend and the hop below: not half a
+  // beat of the dance on top of the blend, which threw his elbow round at 5 m/s)
+  const b = Math.max(0, t - GRIDDY.t0) / GRIDDY.beat, n = ((b % 16) + 16) % 16, c = ((b % 2) + 2) % 2;
   const a = 0.5 - 0.5 * Math.cos(Math.PI * c);      // (0 on an IN beat, 1 on an OUT beat)
   const hun = ramp(n, 6.3, 6.9) * (1 - ramp(n, 7.15, 7.75)), gog = ramp(n, 7.8, 8.36) * (1 - ramp(n, 9.66, 10.14));
   const carry = ramp(n, 7.35, 7.85) * (1 - ramp(n, 9.66, 10.3)), up = ramp(n, 7.9, 8.38);      // (his fists brought to his chest, then up to his eyes)
+  const cyc = Math.floor(b / 2), ampO = AMP_OUT[((cyc % 8) + 8) % 8], ampI = AMP_IN[((Math.round(b / 2) % 8) + 8) % 8] * (t < GRIDDY.t0 + GRIDDY.beat ? 0.8 : 1), deep = 0.55 + 0.45 * ampI;      // (the very first IN beat a little less, coming into it; deep: he folds less into an IN beat his arms make less of)
   // ---- the trunk: which way he faces (the slow drift, the hips turning into each IN beat), the lean, the head
   const face = evLoop(FACING, b), land = Math.exp(-((((c % 1) - 0.07) / 0.13) ** 2));      // (land: just after each landing, the weight coming down through him)
-  const yawP = (face + lerp(27, -4, a)) * DEG, yawC = (face + lerp(13, 3, a) + 5 * gog) * DEG;
-  let lean = lerp(17, 0, a) + 3 * land; lean = lerp(lean, 27, hun); lean = lerp(lean, 3 + 2 * land, gog);
-  let nod = lerp(24, 3, a) + 4 * land; nod = lerp(nod, 40, hun); nod = lerp(nod, -5 + 3 * land, gog);
-  P.pelvis.setFromAxisAngle(Y, -yawP).multiply(_q.setFromAxisAngle(X, (lerp(9, 3, a) + 4 * hun) * DEG)).multiply(_q.setFromAxisAngle(Z, 2.5 * a * DEG));
-  P.chest.setFromAxisAngle(Y, -yawC).multiply(_q.setFromAxisAngle(X, lean * DEG)).multiply(_q.setFromAxisAngle(Z, -4 * a * (1 - gog) * DEG));
+  const yawP = (face + lerp(28 * deep, -4, a)) * DEG, yawC = (face + lerp(20 * deep, 0, a) + 5 * gog) * DEG;
+  let lean = lerp(24 * deep, 0, a) + 3 * land; lean = lerp(lean, 27, hun); lean = lerp(lean, 3 + 2 * land, gog);
+  let nod = lerp(15, 3, a) + 4 * land; nod = lerp(nod, 40, hun); nod = lerp(nod, -5 + 3 * land, gog);
+  P.pelvis.setFromAxisAngle(Y, -yawP).multiply(_q.setFromAxisAngle(X, (lerp(13, 3, a) + 4 * hun) * DEG)).multiply(_q.setFromAxisAngle(Z, 4 * a * DEG));
+  P.chest.setFromAxisAngle(Y, -yawC).multiply(_q.setFromAxisAngle(X, lean * DEG)).multiply(_q.setFromAxisAngle(Z, (-6 * a * (1 - gog) + 7 * hun) * DEG));
   P.head.setFromAxisAngle(Y, -yawC * lerp(0.45, 0.9, gog)).multiply(_q.setFromAxisAngle(X, nod * DEG)).multiply(_q.setFromAxisAngle(Z, 3 * a * (1 - gog) * DEG));
   // ---- the hips: their height (the hops), over the left foot on an OUT beat and back from the heel that's out in front
-  let bob = (evLoop(HIP, c) - 0.02 * hun) * k; const sway = lerp(-0.012, 0.03, a) * k * w, shift = lerp(0.008, -0.03, a) * k * w;
+  let bob = (evLoop(HIP, c) - 0.02 * hun) * k; const sway = lerp(-0.015, 0.05, a) * k * w, shift = lerp(0.008, -0.03, a) * k * w;
   // ---- the feet on the floor, the hips held under what the planted legs reach, the legs worked back from the feet
   const pd = D.pelvis.def, base = r.bob || 0;
   // (coming into it and going out of it he's off the floor: a small hop carries his feet between where they stood and
@@ -182,15 +184,21 @@ export function griddy2(em, t) {
     _ank.set(F.x, L.sole + F.y, F.z);
     const ky = (F.yaw + yawP) / 2 + (S === 'L' ? -7 : 7) * DEG; _pole.set(-Math.sin(ky), 0, Math.cos(ky));      // (the knee: between where the foot and the hips point, out a little)
     twoBone(_hip, _ank, _pole, L.L1, L.L2, _d1, _d2);
-    limbQuat(P['uLeg' + S], L.vT, _d1, _pole); limbQuat(P['lLeg' + S], L.vS, _d2, _pole);
-    // the foot: turned and rolled as keyed whatever the shin's doing (the walking eases a posed foot a fifth of the way
-    // back each frame before it's drawn, gait.js relax: turned that much further here, as kitb.js flatFoot does)
+    _sb.copy(P['lLeg' + S]); limbQuat(P['uLeg' + S], L.vT, _d1, _pole); limbQuat(P['lLeg' + S], L.vS, _d2, _pole);
+    // the foot: turned and rolled as keyed whatever the shin's doing. Blended in and out as the player blends the
+    // shin (from how he stood to the dance, by the emote's weight) from the foot he stood on: flat on the floor as
+    // the walking left it this frame (gait.js), not straight on the end of a shin that leans as he stands, which dipped
+    // his toes into the floor as the emote ended. (The walking eases a posed foot a fifth of the way back each frame
+    // before it's drawn, gait.js relax: turned that much further here, as kitb.js flatFoot does)
     const fp = r.footPose && r.footPose['lLeg' + S];
-    if (fp && !em.warm) { _q.setFromAxisAngle(Y, -F.yaw).multiply(_q2.setFromAxisAngle(X, F.th)); _q2.copy(P['lLeg' + S]).invert().multiply(_q); if (_q2.w < 0) { _q2.x = -_q2.x; _q2.y = -_q2.y; _q2.z = -_q2.z; _q2.w = -_q2.w; }
-      const ang = 2 * Math.acos(Math.min(1, _q2.w)); if (ang < 1e-5) fp.q.identity(); else { const sn = Math.sin(ang / 2); fp.q.setFromAxisAngle(_v.set(_q2.x / sn, _q2.y / sn, _q2.z / sn), Math.min(1.05, ang) * w * (r.legIK ? 1.25 : 1)); } }
+    if (fp && !em.warm) { const gt = r.legIK;
+      if (gt && gt.written && gt.frame === r.frameNo) _fb.copy(_sb).multiply(fp.q); else { _v.set(0, 0, 1).applyQuaternion(_sb); _fb.setFromAxisAngle(Y, Math.atan2(_v.x, _v.z)); }
+      _fb.slerp(_q.setFromAxisAngle(Y, -F.yaw).multiply(_q2.setFromAxisAngle(X, F.th)), w); _sb.slerp(P['lLeg' + S], w);
+      _q2.copy(_sb).invert().multiply(_fb); if (_q2.w < 0) { _q2.x = -_q2.x; _q2.y = -_q2.y; _q2.z = -_q2.z; _q2.w = -_q2.w; }
+      const ang = 2 * Math.acos(Math.min(1, _q2.w)); if (ang < 1e-5) fp.q.identity(); else { const sn = Math.sin(ang / 2); fp.q.setFromAxisAngle(_v.set(_q2.x / sn, _q2.y / sn, _q2.z / sn), Math.min(1.05, ang) * (w > 0 && gt ? 1.25 : 1)); } }
   }
   if (!em.warm) { r.swayX = sway * (r.legIK ? 1.25 : 1); r.shiftZ = shift;
-    em.at(t, 0, 'g_end', () => em.onStop(() => { r.shiftZ = 0; if (r.footPose) for (const nm in r.footPose) r.footPose[nm].q.identity(); })); }
+    em.at(t, 0, 'g_end', () => em.onStop(() => { r.shiftZ = 0; })); }      // (his feet are left as they are: the walking has them from the next frame)
   // ---- the arms. Where the chest, the shoulders and the head are this frame (his own frame, from the hips up)
   const cd = D.chest.def, hd = D.head.def;
   _pc.copy(pd.center).sub(pd.a).applyQuaternion(P.pelvis).add(pd.a); _pc.x += sway; _pc.y += base + bob; _pc.z += shift;
@@ -198,47 +206,51 @@ export function griddy2(em, t) {
   _hc.copy(hd.a).sub(cd.center).applyQuaternion(P.chest).add(_cc).add(_v.copy(hd.center).sub(hd.a).applyQuaternion(P.head));
   // (the arms' own frame: the way the chest faces, and a third of its lean: they hang from the shoulders, not off the spine)
   _qa.setFromAxisAngle(Y, -yawC).multiply(_q.setFromAxisAngle(X, 0.35 * lean * DEG));
-  const cyc = Math.floor(b / 2), ampO = AMP_OUT[((cyc % 8) + 8) % 8], ampI = AMP_IN[((Math.round(b / 2) % 8) + 8) % 8];
   const aU = 0.5 - 0.5 * Math.cos(Math.PI * (c + ARM_LEAD)), aL = 0.5 - 0.5 * Math.cos(Math.PI * (c + ARM_LEAD - FORE_LAG));      // (the arms a little ahead of the feet, the forearm a little behind the upper arm)
-  const A = em.warm ? null : anatomy(r); let hands = true;
+  const A = em.warm ? null : anatomy(r);
+  _qy.setFromAxisAngle(Y, -yawC); _m.set(0, G.arm.L.sh.y, G.arm.L.sh.z).sub(cd.center).applyQuaternion(P.chest).add(_cc);      // (the way his chest faces; the middle of his shoulders)
   for (const S of ['L', 'R']) { const sx = S === 'L' ? 1 : -1, AR = G.arm[S];
     _sh.copy(AR.sh).sub(cd.center).applyQuaternion(P.chest).add(_cc);
-    // IN: the wrists brought together in front of his own belly, as low as his arms get there (elbows out to the sides)
-    _w.set(sx * G.inX, G.inY, G.inZ).sub(cd.center).applyQuaternion(P.chest).add(_cc); _pole.set(sx * 0.9, 0.3, 0).applyQuaternion(P.chest);
+    // IN: the arms hung down in front of him off his leant-over shoulders, all but straight, the hands coming in low in
+    // front of his hips: the wrist four fifths of the arm's reach below the shoulders and nearly half of it ahead of them (the
+    // way his chest faces), which carries it past the front of his own belly; the elbows a little out and forward
+    _w.set(sx * 0.13 * k, -0.8 * AR.reach, 0.46 * AR.reach).applyQuaternion(_qy).add(_m); _pole.set(sx * 0.8, 0.2, 0.5).applyQuaternion(_qy);
     twoBone(_sh, _w, _pole, AR.L1, AR.L2, _iu, _il);
     armDir(HANG[0], sx, _hu); armDir(HANG[1], sx, _hl); armDir(OUT[S][0], sx, _ou); armDir(OUT[S][1], sx, _ol);
     // (a pendulum: from in front of him, down past his sides, to out behind: a curve through all three)
     swing(_d1, _iu.lerp(_hu, 1 - ampI), _hu, _ou.lerp(_hu, 1 - ampO), aU); swing(_d2, _il.lerp(_hl, 1 - ampI), _hl, _ol.lerp(_hl, 1 - ampO), aL);
-    if (hun > 0) { _d1.lerp(armDir(HUNCH[0], sx, _v), hun); _d2.lerp(armDir(HUNCH[1], sx, _v), hun); }
+    if (hun > 0) { _d1.lerp(armDir(HUNCH[S][0], sx, _v), hun); _d2.lerp(armDir(HUNCH[S][1], sx, _v), hun); }
     _d1.normalize(); _d2.normalize();
     if (carry > 0) {
       // the goggles: a flat hand held up either side of his eyes, palm out, fingers up (his own face and hand: its
       // inner edge at the outer corner of that eye, its middle level with it, a little in front of his face; lifted a
       // touch through the hold); the elbow under the wrist, so the forearm carries straight on into the hand
       const hl = r.handLen || 0.165 * k;
-      _w.set(sx * (G.eye.x + 0.52 * hl), G.eye.y - (0.56 - 0.22 * ramp(n, 8.35, 9.4)) * hl, G.eye.z + 0.045 * k).applyQuaternion(P.head).add(_hc);
+      _w.set(sx * (G.eye.x + 0.57 * hl), G.eye.y - (0.56 - 0.22 * ramp(n, 8.35, 9.4)) * hl, G.eye.z + 0.045 * k).applyQuaternion(P.head).add(_hc);
       _p3.set(sx * 0.1, 1, 0.04).normalize().applyQuaternion(P.head).multiplyScalar(-AR.L2).add(_w).addScaledVector(_sh, -0.5).addScaledVector(_w, -0.5);      // (from the middle of shoulder to wrist to where the elbow would be)
       // (his wrist carried there, by his chest, from wherever the swing has it, and the elbow round with it: a path
       // through the air in front of him, not one arm shape faded into another)
       _v.copy(_sh).addScaledVector(_d1, AR.L1); _v2.copy(_v).addScaledVector(_d2, AR.L2); _v3.copy(_sh).add(_v2).multiplyScalar(-0.5).add(_v);
       // (the elbow under his fist at his chest, turned round to under his wrist at his eyes)
       turnTo(_pole.set(sx * 0.45, -1, 0.05).applyQuaternion(P.chest), _p3, up); _pole.multiplyScalar(0.5 * AR.L1).lerp(_v3, 1 - carry);
-      _w.lerp(_p2.set(sx * G.ch.x, G.ch.y, G.ch.z).sub(cd.center).applyQuaternion(P.chest).add(_cc), 1 - up).lerp(_v2, 1 - carry);
+      if (n < 9) _w.lerp(_p2.set(sx * G.ch.x, G.ch.y, G.ch.z).sub(cd.center).applyQuaternion(P.chest).add(_cc), 1 - up).lerp(_v2, 1 - carry);
+      // (and down again: swung out and down about his shoulder, at arm's length, not drawn straight back past it)
+      else { _p2.copy(_w).sub(_sh); _n.copy(_v2).sub(_sh); const l0 = _p2.length(), l1 = _n.length(); turnTo(_p2.normalize(), _n.normalize(), 1 - carry); _w.copy(_sh).addScaledVector(_p2, lerp(l0, l1, 1 - carry)); }
       twoBone(_sh, _w, _pole, AR.L1, AR.L2, _d1, _d2);
     }
     r.aim('uArm' + S, _d1.x, _d1.y, _d1.z); r.aim('lArm' + S, _d2.x, _d2.y, _d2.z);
     // his hands: loose fists (tighter on the IN beats and in the hunch), opened flat for the goggles: fingers up, the
     // back of the hand to his face
-    const sh = _shape[S], tight = clamp((1 - a) * 0.7 + hun, 0, 1), gh = ramp(n, 7.95, 8.36) * (1 - ramp(n, 9.68, 10.06));
+    const sh = _shape[S], tight = clamp((1 - a) * 0.95 + hun, 0, 1), gh = ramp(n, 7.95, 8.36) * (1 - ramp(n, 9.68, 10.06));
     for (const dname of DIG) sh[dname] = lerp(lerp(LOOSE[dname], FIST[dname], tight), BEE[dname], gh);
     _hand[S] = sh;
-    if (carry > 0.001) { const H = A && A.hands && A.hands[S], du = D['uArm' + S].def.dir, df = D['lArm' + S].def.dir;
+    const H = A && A.hands && A.hands[S]; let rest = 0;
+    if (carry > 0.001) { const du = D['uArm' + S].def.dir, df = D['lArm' + S].def.dir;
       // As his fists come up the arm's a real one, not two limbs aimed: the upper arm rolled about its own line so the
       // elbow bends to its front (a hinge: bodyrules.js), the forearm swung on from it with no roll of its own; then
       // the forearm rolled to bring the back of the hand round to his face (a wrist doesn't roll, the forearm does: a
       // quarter turn at most), and only what's left of it given to the wrist
       limbQuat(_qu, du, _d1, _d2); _n.copy(df).applyQuaternion(_qu); _qf.setFromUnitVectors(_n, _d2).multiply(_qu);
-      let rest = 0;
       if (H && gog > 0.001) {
         _v2.set(sx * 0.1, 0, -1).normalize().applyQuaternion(P.head); _v3.copy(H.palm).negate().applyQuaternion(_qf);
         _p2.copy(_v3).addScaledVector(_d2, -_v3.dot(_d2)); _p3.copy(_v2).addScaledVector(_d2, -_v2.dot(_d2));
@@ -246,15 +258,15 @@ export function griddy2(em, t) {
           const turn = Math.atan2(_n.crossVectors(_p2, _p3).dot(_d2), _p2.dot(_p3)), roll = clamp(turn, -1.57, 1.57); rest = turn - roll;
           _qf.premultiply(_q.setFromAxisAngle(_d2, roll * gog)); } }
       P['uArm' + S].slerp(_qu, carry); P['lArm' + S].slerp(_qf, carry);
-      if (H && gog > 0.001) {
-        _v.set(sx * 0.1, 1, 0.04).normalize().applyQuaternion(P.head).lerp(_d2, 1 - gog).normalize();      // (the fingers: from the forearm's line to up)
-        _v2.copy(H.palm).negate().applyQuaternion(P['lArm' + S]).applyQuaternion(_q.setFromAxisAngle(_d2, rest * gog));      // (the back of the hand)
-        _along[S][0] = _v.x; _along[S][1] = _v.y; _along[S][2] = _v.z; _back[S][0] = _v2.x; _back[S][1] = _v2.y; _back[S][2] = _v2.z;
-      } else if (gog > 0.001) hands = false;
+    }
+    // (the wrist: straight on from the forearm but for the goggles, the fingers turned up and what's left of the turn)
+    _oa[S] = _ob[S] = null;
+    if (H && gog > 0.001) {
+      _v.set(sx * 0.1, 1, 0.04).normalize().applyQuaternion(P.head).lerp(_d2, 1 - gog).normalize();      // (the fingers: from the forearm's line to up)
+      _v2.copy(H.palm).negate().applyQuaternion(P['lArm' + S]).applyQuaternion(_q.setFromAxisAngle(_d2, rest * gog));      // (the back of the hand)
+      _along[S][0] = _v.x; _along[S][1] = _v.y; _along[S][2] = _v.z; _back[S][0] = _v2.x; _back[S][1] = _v2.y; _back[S][2] = _v2.z; _oa[S] = _along[S]; _ob[S] = _back[S];
     }
   }
-  const turned = hands && gog > 0.001;
-  _out.along = turned ? _along : null; _out.back = turned ? _back : null;
   // (the hips' height: the player gives it by the emote's weight, and a leg half bent is only a quarter of the way down, so
   // the crouch comes in by the weight again: his feet stay on the floor through the blend; and the hop that carries it)
   _out.bob = (bob < 0 ? bob * w : bob) + (w > 0.02 ? 0.045 * k * hop / w : 0);

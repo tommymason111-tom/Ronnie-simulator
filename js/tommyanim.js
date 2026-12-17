@@ -135,9 +135,12 @@ export function animPost(rag, dt) {
     if (fresh) { st.t[n] = XF_T; V.identity(); R.copy(P[n]); N.copy(P[n]); continue; }
     _q.copy(V).multiply(R); const jump = qAng(P[n], _q), thr = Math.max(6 * Math.PI / 180, 30000 * dt * dt * Math.PI / 180);
     V.copy(P[n]).multiply(_qi.copy(R).invert()); R.copy(P[n]);
-    if (jump > thr) { (st.off[n] || (st.off[n] = new THREE.Quaternion())).copy(N).multiply(_qi.copy(P[n]).invert()); st.t[n] = 0; V.identity(); }
+    // (kept at unit length: a turn that's eased every frame (a pose written twice a frame, or a dance with big turns)
+    // fed its own rounding back in, and past 1.001 the chest's skin drivers count as scaled and their skin is blended
+    // as matrices, which squashes it: rig.js syncSkin; tests/bodyrules.test.mjs, emote griddy)
+    if (jump > thr) { (st.off[n] || (st.off[n] = new THREE.Quaternion())).copy(N).multiply(_qi.copy(P[n]).invert()).normalize(); st.t[n] = 0; V.identity(); }
     const o = st.off[n];
-    if (o && st.t[n] < XF_T) { st.t[n] += dt; const w = 1 - sstep(st.t[n] / XF_T); if (w > 0.001) P[n].premultiply(_q2.copy(I).slerp(o, w)); else st.t[n] = XF_T; }
+    if (o && st.t[n] < XF_T) { st.t[n] += dt; const w = 1 - sstep(st.t[n] / XF_T); if (w > 0.001) P[n].premultiply(_q2.copy(I).slerp(o, w)).normalize(); else st.t[n] = XF_T; }
     N.copy(P[n]);
   }
   if (rag.posePreset) posePreset(rag, rag.posePreset);      // (a test pose held: arms crossed, hands on hips: js/bodyrules.js)

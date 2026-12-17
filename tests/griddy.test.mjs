@@ -4,6 +4,7 @@
 //   - the beat: he lands every 11.4 frames (0.379 s: 16 beats in 182 frames), within a frame and a half
 //   - the loop: a whole turn later (182 frames) every bone is where it was and moving the same way: no seam at the wrap
 //   - his feet: never more than 1.2 cm through the floor; a planted foot doesn't slide (under 3 cm while it's down);
+//     back flat as he stood (within 3 mm) from the first frame after it ends;
 //     both feet leave the floor in every pair of beats (the hops), and one's always down as he lands
 //   - the goggles (beats 8.6 to 9.5): each flat hand's middle level with his own eyes, in front of his face, outside
 //     that eye, fingers up, palm out; and no arm or hand into his head, nor a forearm through the other, all the way through
@@ -87,7 +88,8 @@ async function variant(b, name, flag, C) {
       for (const i of lows) if (Math.min(F[i].feet.L.low - st.feet.L.low, F[i].feet.R.low - st.feet.R.low) > 0.015) { say(`he lands with both feet off the floor at frame ${i - PRE}`); break; } }
     // ---- the loop: a whole turn later, the same pose moving the same way
     { let wq = 0, wp = 0, wv = 0, where = '';
-      for (let i = A; i < A + LOOP - 6; i++) { const a = F[i], c = F[i + LOOP], a1 = F[i + 1], c1 = F[i + 1 + LOOP];
+      // (from the second beat: he comes into the very first IN beat a little less far, by design)
+      for (let i = at(t0) + Math.ceil(BEAT) + 1; i < A + LOOP - 6; i++) { const a = F[i], c = F[i + LOOP], a1 = F[i + 1], c1 = F[i + 1 + LOOP];
         for (const n in a.pose) { const d = qang(a.pose[n], c.pose[n]); if (d > wq) { wq = d; where = n + ' at frame ' + (i - PRE); } }
         for (const n of PTS) { wp = Math.max(wp, dist(a[n], c[n])); wv = Math.max(wv, 30 * dist(a1[n].map((x, j) => x - a[n][j]), c1[n].map((x, j) => x - c[n][j]))); } }
       if (wq > 3 || wp > 0.008 || wv > 0.25) say(`the loop has a seam: ${wq.toFixed(1)} degrees (${where}), ${(wp * 1000).toFixed(0)} mm, ${wv.toFixed(2)} m/s between one turn and the next`); }
@@ -97,6 +99,10 @@ async function variant(b, name, flag, C) {
         const k = f.heel[2] - st.feet[S].heel[2] < f.ball[2] - st.feet[S].ball[2] ? 'heel' : 'ball', down = f[k][2] - st.feet[S][k][2] < 0.012;
         if (down && run && run.k === k) { const d = Math.hypot(f[k][0] - run.p[0], f[k][1] - run.p[1]); if (d > slide) { slide = d; when = i - PRE; } } else run = down ? { k, p: f[k] } : null; }
       if (pen < -0.012) say(`his ${S} foot goes ${(-pen * 1000).toFixed(0)} mm through the floor`);
+      // (and once it's over his feet are as he stood on them, from the first frame: 2.31.440 left each foot straight on
+      // the end of its shin for a frame, which put his toes 9 mm into the floor)
+      { let dip = 0, when = 0; for (let i = END + 1; i < F.length; i++) { const d = Math.abs(F[i].feet[S].low - st.feet[S].low); if (d > dip) { dip = d; when = i - END; } }
+        if (dip > 0.003) say(`his ${S} foot is ${(dip * 1000).toFixed(1)} mm off the floor it stood on, ${when} frame(s) after the emote ended`); }
       if (slide > 0.03) say(`his ${S} foot slides ${(slide * 1000).toFixed(0)} mm while it's down (frame ${when})`); }
     for (let c = 0; c < 16; c++) { let up = 0; for (let i = at(t0) + Math.round(c * 2 * BEAT); i < at(t0) + Math.round((c + 1) * 2 * BEAT); i++) up = Math.max(up, Math.min(F[i].feet.L.low - st.feet.L.low, F[i].feet.R.low - st.feet.R.low));
       if (up < 0.03) { say(`no hop in beats ${c * 2} to ${c * 2 + 2}: his lower foot gets ${(up * 1000).toFixed(0)} mm off the floor`); break; } }
