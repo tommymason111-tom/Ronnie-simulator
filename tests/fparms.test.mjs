@@ -28,7 +28,7 @@ const setup = async (p) => {
 // (in the page) this frame's measures: each hand against where its grip puts it, the joints, the gun on the screen
 const MEASURE = () => {
   const s = RS.director.snd, F = RS.fpArms, B = F.body, T = RS.THREE, cam = RS.player.camera, out = { fpOn: !!(s.vm && s.vm.userData.fpOn), vis: F.root.visible, ch: F.ch, bodyCh: B && B.ch, d: s.vm && s.vm.userData.hip ? s.vm.userData.hip.d : 0 };
-  if (!B) return out; const rag = B.rag, g = s.vm.userData.g; out.under = !!(rag.digits && rag.digits.lArmL && rag.digits.lArmL.half);      // (hands made again as one skin: the left holds a long gun from underneath, sndguns.js fpGrips) cam.updateMatrixWorld(); rag.group.updateMatrixWorld(true);
+  if (!B) return out; const rag = B.rag, g = s.vm.userData.g; out.under = !!(rag.digits && rag.digits.lArmL && rag.digits.lArmL.half); /* (hands made again as one skin: the left holds a long gun from underneath, sndguns.js fpGrips) */ cam.updateMatrixWorld(); rag.group.updateMatrixWorld(true);
   const P = (part, pt) => { const i = rag.list.indexOf(rag.parts[part]), bone = rag.bones[i]; bone.updateMatrixWorld(true); return pt.clone().sub(rag.parts[part].def.center).applyMatrix4(bone.matrixWorld); };
   for (const S of ['L', 'R']) { const A = B.arm[S], U = rag.parts['uArm' + S].def, Fd = rag.parts['lArm' + S].def;
     // (the hand's bone: where it's drawn; the palm's middle from it, against the gun)
@@ -58,6 +58,7 @@ const MEASURE = () => {
 export default async function () {
   const C = checker('fparms'), b = await launch();
   try {
+    if (process.env.FP_ONLY !== 'chars') {
     // ---- on a phone held upright, as Ronnie
     const p = await newPage(b, { width: 390, height: 844, mobile: true });
     await startGame(p, { place: 'pub', mode: 'snd' }); await setup(p);
@@ -199,12 +200,13 @@ export default async function () {
       C.ok(r.put > 0.9 && r.ch === 'chloe' && r.missL < 0.002 && r.missR < 0.002, `as Chloe planting, a hand's off the bomb (R ${(r.missR * 1000).toFixed(0)}mm, L ${(r.missL * 1000).toFixed(0)}mm: sndguns.js fpHands, bombGrip)`); }
     C.ok(!m.errors.length, 'page errors (Chloe, phone): ' + [...new Set(m.errors)].slice(0, 3).join(' | '));
     await m.close();
+    }
     // ---- every character, every long gun, on a phone held upright: each model's own arms and hands, each scan holding
     // its palms its own way (the forearms' roll is measured from the palm down: fparms.js r0). Till 2.31.425 only Ronnie
     // and Chloe were tried here: her sniper and crossbow had her right forearm wrung round 123 and 96 degrees, the wrist
     // at its limit (the scope's eye end was put where a rifle's grip goes: sndguns.js poseVM), the minigun's left arm was
     // rolled 73-80 on three of the squad, and Ian's and Tommy's left elbows kinked 46-49 degrees on the screen
-    const a = await newPage(b, { width: 390, height: 844, mobile: true });
+    const a = await newPage(b, { width: 390, height: 844, mobile: true }); if (process.env.FPGRIP) await a.addInitScript('window.__fpgrip = ' + process.env.FPGRIP + ';');      // (FPGRIP='{"L":{"tilt":45},"roll":15}': a hold's numbers tried, sndguns.js fpGrips; FP_ONLY=chars: just this part)
     await startGame(a, { place: 'pub', mode: 'snd' }); await setup(a);
     const deg = (x) => (x * 57.3).toFixed(0);
     for (const ch of CHARS) {
@@ -224,7 +226,9 @@ export default async function () {
         // (the left hand under the gun, palm up (the owner, 2.31.441: hands made again as one skin, Tommy's behind his switch):
         // the forearm's rolled as far as the right one's let (81 degrees), and comes up to the gun from below, bent a little
         // more on the screen)
-        C.ok(Math.abs(r.L.roll) <= (r.under ? ROLL_OK : ROLL_L) && r.L.wrist <= 1.0 && (!r.L.elbowOn || r.L.kink <= (r.under ? KINK + 7 : KINK)), `${at}: the left forearm's rolled ${deg(r.L.roll)} degrees from the palm down, its wrist bent ${deg(r.L.wrist)}, the arm bent ${r.L.kink.toFixed(0)} degrees on the screen (sndguns.js fpGrips, fparms.js arm)`);
+        // (2.31.444: gripped, the palm turned up and a little across under the gun: the wrist's bent less (28-36 degrees, held
+        // to 40) and the elbow's line on the screen bends 53-58 at the very corner of it, the forearm one straight line up to the gun)
+        C.ok(Math.abs(r.L.roll) <= (r.under ? ROLL_OK : ROLL_L) && r.L.wrist <= 1.0 && (!r.L.elbowOn || r.L.kink <= (r.under && Math.abs(r.L.roll) > 1 ? KINK + 14 : KINK)) && (!(r.under && Math.abs(r.L.roll) > 1) || r.L.wrist <= 0.7), `${at}: the left forearm's rolled ${deg(r.L.roll)} degrees from the palm down, its wrist bent ${deg(r.L.wrist)}, the arm bent ${r.L.kink.toFixed(0)} degrees on the screen (sndguns.js fpGrips, fparms.js arm)`);
         C.ok(Math.abs(r.R.roll) <= 1.45 && r.R.wrist <= 1.2, `${at}: the right forearm's wrung round ${deg(r.R.roll)} degrees from the palm down, the wrist bent ${deg(r.R.wrist)} (sndguns.js GRIP_R, poseVM; fparms.js arm)`);
         C.ok(r.box[1] < r.btnTop - 0.03 && r.mid === 0, `${at}: the gun's on the buttons or the crosshair (its top at ${r.box[1]}, the buttons from ${r.btnTop}; ${r.mid} in the middle)`);
       }

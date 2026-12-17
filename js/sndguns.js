@@ -21,7 +21,7 @@ const fpFlash = (G) => flashSize(G.id, 0.75, 0.3) ?? (G.pellets > 1 || G.dmg > 4
 import { setHold, heldPlaced } from './tphold.js';      // (other people's guns: held by their bodies, js/tphold.js)
 import { wpnMaterial } from './weapons/mat.js';
 import { itemMesh, BOMB_PTS } from './weapons/items.js';      // (THE BOMB in your hands, made like the guns)
-import { fpArms, fpify, fpLens, fpApparent, makeGrip, FP_OFF } from './fparms.js';
+import { fpArms, fpify, fpLens, fpApparent, makeGrip, fitOther, FP_OFF } from './fparms.js';
 import { defineGrip } from './grips.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -41,8 +41,9 @@ const FP_ST_LONG = { blade: 0.65, lean: 0.12, shrug: { R: [0.04, 0.1, 0.14] } },
 // (the firing hand tipped 20 degrees, its fingers up the grip a little: with the forearm's roll measured from the palm
 // down (fparms.js, 2.31.425), square on the grip it had every right arm rolled 80 degrees, the wrist bent 55-70)
 const GRIP_R = defineGrip('fp_sd_R', 'trigger', { abs: [0, 0, 0], m1: ['+y', 'w'], m2: ['+x', '-n'], spread: [0, 0, 1, 2], tilt: 20 });
-function fpGrips(id, under = false) {
-  const tw = window.__fpgrip || null, fk = id + (foodGuns() ? ':f' : ':r') + (under ? ':u' : '') + (tw ? JSON.stringify(tw) : ''); if (FPG[fk]) return FPG[fk];      // (__fpgrip: { L, R } spec changes, for tuning)
+const UNDER_ROLL = 20;      // (degrees)
+function fpGrips(id, under = false, back = 0, tp = false) {
+  const tw = window.__fpgrip || null, fk = id + (foodGuns() ? ':f' : ':r') + (under ? ':u' : '') + (back ? ':b' + Math.round(back * 100) : '') + (tp ? ':t' : '') + (tw ? JSON.stringify(tw) : ''); if (FPG[fk]) return FPG[fk];      // (__fpgrip: { L, R } spec changes, for tuning)
   const M = gunModel(id), g0 = newGun(id), N = g0.userData.nodes || {}, nL = N.grip_L, kind = nL && nL.userData.kind;
   const long = kind ? kind !== 'cup' : M.fore.z < -0.08;
   const frame = (o, at) => { if (o) { o.updateMatrix(); return o.matrix.clone(); } return new THREE.Matrix4().makeTranslation(at.x, at.y, at.z); };
@@ -53,7 +54,9 @@ function fpGrips(id, under = false) {
     F.clone().invert().decompose(g.position, g.quaternion, g.scale); w.add(g); w.updateMatrixWorld(true); return w; };
   const fR = frame(N.grip_R, new THREE.Vector3(0, -0.035, 0.008)), R = makeGrip('sd:' + fk + ':R', tw && tw.R ? defineGrip('fp_sd_R_' + fk, 'trigger', { ...GRIP_R, ...tw.R }) : GRIP_R, surf(fR), fR);
   let L = null;
-  if (long) { const fL = frame(nL, M.fore), v = kind === 'vgrip', near = v && fR.elements[14] - fL.elements[14] < 0.18;
+  if (long) { const fL = frame(nL, M.fore), v = kind === 'vgrip', near = v && fR.elements[14] - fL.elements[14] < 0.18; if (back && !v) fL.elements[14] += back;
+    // (tp: on somebody else's body (js/tphold.js): the arm comes from the side, the palm on a front grip's left. back: the
+    // hold that far behind the gun's own spot for it: an arm too short for it)
     // (the palm on the grip's left side, the thumb bent onto its top by the rail. Round a handguard or a pump too, the
     // fingers up and forward over it: the forearm then rises to it from under the gun, one straight line like a
     // pistol's other arm, hardly rolled. Held from under, palm up, the forearm came in flat from the left, rolled
@@ -69,9 +72,13 @@ function fpGrips(id, under = false) {
     // up round the far side, the thumb up the near side, the hand turned 35 degrees so the forearm comes up to it from
     // the left and behind (Tommy's forearm rolled 80 degrees, his wrist bent 38-48, on every long gun). Everyone else's
     // hold is as it was, till the owner's seen this one)
-    const sp = under && !v ? { abs: [0, 0, kind === 'pump' ? 0.03 : 0], m1: ['-z', 'w'], m2: ['-y', '-n'], spread: [0, 0, 1, 2], dig: ['wrap', 'close', 'close', 'close', 'close'], tilt: 35 }
+    const sp = under && !v ? { abs: [0, 0, kind === 'pump' ? 0.03 : 0], m1: ['-z', 'w'], m2: ['-y', '-n'], spread: [0, 0, 1, 2], dig: ['wrap', 'close', 'close', 'close', 'close'], tilt: 35, slide: -0.1, pads: true }
       : { abs: [0, 0, kind === 'pump' ? 0.03 : 0], m1: ['+y', 'w'], m2: [near ? '-z' : '-x', '-n'], spread: [0, 0, 1, 2], dig: ['top', 'close', 'close', 'close', 'close'], tilt: near ? 20 : v ? 30 : kind === 'pump' ? 55 : 62 };
-    L = makeGrip('sd:' + fk + ':L', defineGrip('fp_sd_L_' + fk, (tw && tw.L && tw.L.fam) || 'wrap', { ...sp, ...(tw && tw.L) }), surf(fL, true), fL); }
+    // (under: the hold's own frame rolled round the barrel (UNDER_ROLL), so the palm faces up and a little across: the gun's
+    // near bottom edge lies in the palm's hollow with the ball of the thumb up its near side. Square under it the gun stood
+    // on the ball of the thumb, the palm 10mm clear of it)
+    const roll = under && !v ? (tw && tw.roll != null ? tw.roll : UNDER_ROLL) : 0, fU = roll ? fL.clone().multiply(new THREE.Matrix4().makeRotationZ(roll * Math.PI / 180)) : fL;
+    L = makeGrip('sd:' + fk + ':L', defineGrip('fp_sd_L_' + fk, (tw && tw.L && tw.L.fam) || 'wrap', { ...sp, ...(tw && tw.L) }), surf(fU, true), fU); }
   return (FPG[fk] = { R, L, long });
 }
 // (THE BOMB in your left hand, planting: held by its own side hold (the palm on its left side, the fingers round the front), fitted to its own mesh as the guns' grips are, at
@@ -719,7 +726,11 @@ export const GUNSYS = {
       // their body holds it (tphold.js): placed from the chest as it's posed, both arms on its grips, in the same go. It used
       // to be placed here from their head and look, the arms reaching for it from a body turning and bobbing after them: it
       // swung round ahead of the body, rose to the face at a sprint and was carried behind the hips (2.31.348)
-      setHold(av, { gm, kind: base, run: rk, kick: k, left: carrying ? null : fh, leftFore: !pp.hand, sw: f.swT != null ? Math.max(0, 1 - (this.clock - f.swT) / 0.35) : 0 });
+      // (hands made again as one skin (Tommy's, behind his switch): the left hand's hold fitted to the gun's own mesh, as
+      // first person's is (fpGrips: from underneath, or round a front grip), `back` metres behind the gun's own spot for it)
+      { const DL = av.c && av.c.rag && av.c.rag.digits && av.c.rag.digits.lArmL; if (!(DL && DL.half)) f.ufit = null;
+        else if (!f.ufit || f.ufitG !== gm) { f.ufitG = gm; const gid = gm.userData.gun; f.ufit = (back) => { const g = fpGrips(gid, true, back, true).L; return g ? { fit: fitOther(av.c.rag, 'L', g), frame: g.frame } : undefined; }; } }
+      setHold(av, { gm, kind: base, run: rk, kick: k, left: carrying ? null : fh, leftFore: !pp.hand, ufit: f.ufit, sw: f.swT != null ? Math.max(0, 1 - (this.clock - f.swT) / 0.35) : 0 });
       // (a body that hasn't placed it itself this frame (its first with it, or one that can't): from their head and look)
       if (!heldPlaced(av)) place(rk, k);
       if (!gm.visible) av.gunHold = null; }

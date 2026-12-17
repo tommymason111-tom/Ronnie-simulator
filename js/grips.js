@@ -167,7 +167,7 @@ const MODES = {
 const THUMB = { wrap: { roll: 1, lim: [45, 60] }, oppose: { roll: 1, lim: [45, 55] }, top: { roll: 0.6, lim: [35, 40] }, side: { roll: 0.3, lim: [25, 30] },
   pinch: { roll: 1, lim: [35, 45] }, lateral: { roll: 0.8, lim: [30, 40] }, rest: { roll: 0, lim: [12, 15] } };
 const BALL_OUT = [0.03, 0.014, 0.004];      // (hands made again: how far a thing held round is moved off the ball of the thumb as the thumb comes round it, at most; how far of that off the palm; and how far the rest of the palm may be left off it (a wide glass still lies on the palm's far side): past any, the hold's as it was)
-let _ballIn = 0, _shift = 0, _swept = null; const _at = new THREE.Vector3();
+let _ballIn = 0, _shift = 0, _swept = null, _pads = false; const _at = new THREE.Vector3();
 const GAP = 0.0015;      // (skin to surface when touching: a millimetre and a half)
 export function gripOf(type) { return GRIPS[type] || null; }
 // which digits a hold puts on the thing (thumb, first .. little): the thumb unless it's at rest or alongside, each
@@ -490,8 +490,8 @@ function tracker(D, S, T, s, list, R) {
 }
 // (each point of a finger's bone k: how far it is from each of the finger's three joints (bind space, a tenth over and
 // two millimetres more, for the bend changing it), nought for a joint past the one after its own bone, which can't move it)
-function jointRad(D, fit, d, k, L) {
-  const key = d * 3 + k, c = fit.rad || (fit.rad = {}); if (c[key]) return c[key];
+function jointRad(D, fit, d, k, L, tag = '') {
+  const key = d * 3 + k + tag, c = fit.rad || (fit.rad = {}); if (c[key]) return c[key];
   const P = D.h.model.P, R = new Float32Array(L.length * 3);
   for (let i = 0; i < L.length; i++) for (let j = 0; j < 3; j++) { if (j > k + 1) continue; const pv = D.piv[d * 3 + j], q = L[i];
     R[i * 3 + j] = Math.hypot(P[q * 3] - pv.x, P[q * 3 + 1] - pv.y, P[q * 3 + 2] - pv.z) * 1.1 + 0.002; }
@@ -541,6 +541,7 @@ const modeOf = (spec, d) => (spec.site === 'pinch' && (spec.pf || []).includes(d
 // (60 numbers), its place in the hand (bind space), and how well it sits (its deepest point in the thing, the fingers
 // left off it)
 export function fitGrip(D, S, spec, s = 1) {
+  _pads = !!spec.pads;
   const fit = fitHand(D), Mod = D.h.model, HL = D.HL, t0 = performance.now(), n0 = SDN;
   // (a hold on one side of something two-sided (a bag's two handles): the other side for the other hand)
   if (spec.flip != null && D.h.frame.thumbSign < 0) { spec = { ...spec, pt: spec.pt.slice() }; spec.pt[spec.flip] = 1 - spec.pt[spec.flip]; }
@@ -884,7 +885,14 @@ function closeFinger(D, fit, S, T, s, st, d, mode, res) {
   const reach = [0, 1, 2].map(k => D.piv[d * 3 + k].distanceTo(new THREE.Vector3(...D.h.fingers[DIGITS_F[d]].tip)) + 0.012);
   // (each point's floor lowered by each joint's turn times its own distance from that joint: the skin by the knuckle
   // hardly moves as the finger bends, so it's measured again far less often)
-  const trk = segs.map((L, k) => tracker(D, S, T, s, L, jointRad(D, fit, d, k, L))); let lastB = f.b.slice();
+  // (spec.pads, hands made again: the end bone goes on until its PAD is on the thing. Its skin by the end joint is on the
+  // thing as soon as the middle bone is, and stopped it there with the tip standing 14mm off a gun's fore-end, the finger
+  // straight: only the far 60% of it is asked)
+  if (_pads && D.half) { const c = fit.padL || (fit.padL = {}); if (!c[d]) { const P = D.h.model.P, a = D.piv[d * 3 + 2], t = D.h.fingers[DIGITS_F[d]].tip, ux = t[0] - a.x, uy = t[1] - a.y, uz = t[2] - a.z, l2 = ux * ux + uy * uy + uz * uz;
+      c[d] = segs[2].filter(q => ((P[q * 3] - a.x) * ux + (P[q * 3 + 1] - a.y) * uy + (P[q * 3 + 2] - a.z) * uz) / l2 >= 0.4); }
+    if (c[d].length >= 4) segs[2] = c[d]; }
+  const padded = _pads && D.half && fit.padL && segs[2] === fit.padL[d];
+  const trk = segs.map((L, k) => tracker(D, S, T, s, L, jointRad(D, fit, d, k, L, k === 2 && padded ? 'p' : ''))); let lastB = f.b.slice();
   // (a bone whose joint and those behind it have stopped doesn't move: its last measure kept, not measured again)
   const locked = [false, false, false], free = () => { let k = 0; while (k < 3 && locked[k]) k++; return k; };
   let m = null; const qs = [], dj = [0, 0, 0], pose = () => { for (let k = 0; k < 3; k++) dj[k] = Math.abs(f.b[k] - lastB[k]); lastB = f.b.slice(); for (const t of trk) t.moved(dj);

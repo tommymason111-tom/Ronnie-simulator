@@ -279,7 +279,10 @@ export function makeHands2(G, hands, spec) {
     // (the web between two fingers and the thumb's loft eased: no kinks where the parts meet)
     { const nb = P.map(() => new Set()); for (const t of T) for (let i = 0; i < 3; i++) { nb[t[i]].add(t[(i + 1) % 3]); nb[t[i]].add(t[(i + 2) % 3]); }
       const soft = (o) => o.part === 'web' ? 1 : o.part === 'thumb' && o.loft != null && o.loft < 1 ? 0.6 : o.part === 'palm' && (o.lam > rootFrom || (o.row >= hr0 - 1 && o.row <= hr1 + 1 && (o.col >= 48 || o.col <= 3))) && o.row > 0 ? 0.5 : o.part === 'finger' && o.t < fin[o.f].tw + 0.05 ? 0.35 : 0;
-      for (let it = 0; it < (spec.relax ?? 3); it++) { const Q = P.map(o => o.c); P.forEach((o, i) => { const k = soft(o); if (!k || !nb[i].size) return; let m = [0, 0, 0]; for (const j of nb[i]) m = add(m, P[j].c); Q[i] = lerp3(o.c, mul(m, 1 / nb[i].size), k * 0.5); }); P.forEach((o, i) => { o.c = Q[i]; }); } }
+      for (let it = 0; it < (spec.relax ?? 3); it++) { const Q = P.map(o => o.c); P.forEach((o, i) => { const k = soft(o); if (!k || !nb[i].size) return; let m = [0, 0, 0]; for (const j of nb[i]) m = add(m, P[j].c); Q[i] = lerp3(o.c, mul(m, 1 / nb[i].size), k * 0.5); }); P.forEach((o, i) => { o.c = Q[i]; }); }
+      // (the web between the thumb and the first finger eased again on its own (web.smooth: [times, share]): where the
+      // sheet met the palm's thick edge at the bottom of the curve there was a step, a soft notch seen from the back)
+      if (WB && WB.smooth) for (let it = 0; it < WB.smooth[0]; it++) { const Q = P.map(o => o.c); P.forEach((o, i) => { const k = o.webG ? WB.smooth[1] * Math.min(1, o.webG * 2) : 0; if (!k || !nb[i].size || o.part === 'wrist') return; let m = [0, 0, 0]; for (const j of nb[i]) m = add(m, P[j].c); Q[i] = lerp3(o.c, mul(m, 1 / nb[i].size), k); }); P.forEach((o, i) => { o.c = Q[i]; }); } }
 
     // ---- weights: each point's share of the hand, the digits' bones and the joints' half-turn bones
     const B = H.bones, hasH = (d, sg) => B.half && B.half[d * 3 + sg] >= 0;
@@ -404,9 +407,38 @@ export function makeHands2(G, hands, spec) {
       const nb = new Map(); for (const t of T) for (let e = 0; e < 3; e++) { const a = t[e], b2 = t[(e + 1) % 3]; (nb.get(a) || nb.set(a, new Set()).get(a)).add(b2); (nb.get(b2) || nb.set(b2, new Set()).get(b2)).add(a); }
       for (let it = 0; it < (spec.tex.even ?? 4); it++) { const nx = new Map(); for (const [i, c] of colOf) { if (c && pinned(P[i])) { nx.set(i, c); continue; } let sm = [0, 0, 0], n = 0; for (const j of nb.get(i) || []) { const cj = colOf.get(j); if (cj) { sm = add(sm, cj); n++; } } nx.set(i, !n ? c : c ? lerp3(c, mul(sm, 1 / n), 0.6 * evenK(P[i])) : mul(sm, 1 / n)); } for (const [i, c] of nx) colOf.set(i, c); }
       if (!TEXF.uv) { let m = [0, 0, 0], n = 0; for (const c of colOf.values()) if (c) { m = add(m, c); n++; } Object.assign(TEXF, G.texFlat(mul(m, 1 / Math.max(1, n)))); } }
-    for (const { ids, cs, side, pick } of TI) { const fl = FLAT && !cs.every(isTex);
-      const vs = ids.map((i, q) => { const o = cs[q], sd = side(o), k = fl ? i + ':f' : i + ':' + pick + ':' + sd; let v = out.get(k); if (v != null) return v;
-        if (fl) { const h1 = hitOf(i, sd, null); v = newV({ c: o.c, n: o.n, w: o.w, mixW: o.part === 'wrist' ? o.mix : null, uv: TEXF.uv, col: colOf.get(i) || TEXF.rgb, src: h1 ? h1.T.v[0] : R0[0].mix[0][0], S, key: i }); out.set(k, v); return v; }
+    // ---- one arm at the wrist (round 3, spec.tex.match, spec.tex.detail): the new skin was pinker than his forearm and
+    // smooth where the forearm's picture is mottled, a step where the picture stops.
+    // Its tone: the scan's own hand, evened (above), brought to the forearm's own at the cut (the mean of the cut's
+    // points, which are the picture's colour there): the whole hand by the same share, a channel each, so the back of
+    // the hand follows on from the forearm and the palm stays as much paler as the scan has it.
+    // Its fine detail: each side of the hand (back, palm) is drawn over a piece of his own forearm's picture on that side
+    // (the biggest upright rectangle inside one piece of the picture there: G.texPatch), laid flat over the hand at the
+    // picture's own size on the arm, mirrored back and forth where the hand's bigger than the piece; each point's own
+    // colour is its tone over the piece's tone there, so the piece gives the grain and the points the tone
+    let DET = null;
+    if (FLAT) { const ringC = [[], []], handC = [[], []], palK = (o) => clamp(0.5 + 0.5 * dot(o.n, Wp) / 0.5, 0, 1);      // (palK: 0 a point on the back of the arm or hand, 1 on the palm's side)
+      for (const [i, c] of colOf) if (c) { const o = P[i], k = palK(o); if (k < 0.25 || k > 0.75) (o.part === 'wrist' ? ringC : handC)[k > 0.5 ? 1 : 0].push(c); }
+      const meanOf = (L) => mul(L.reduce((a, c) => add(a, c), [0, 0, 0]), 1 / Math.max(1, L.length)), K = spec.tex.match ?? 0;
+      if (K > 0 && ringC.every(L => L.length) && handC.every(L => L.length)) { const ratio = [0, 1].map(sd => { const rc = meanOf(ringC[sd]), hc = meanOf(handC[sd]); return [0, 1, 2].map(q => Math.pow(clamp(rc[q] / Math.max(1e-4, hc[q]), 0.5, 2), K)); });
+        for (const [i, c] of colOf) { const o = P[i]; if (!c || o.part === 'wrist') continue; const w = o.part === 'palm' ? clamp((o.row + 1) / (spec.tex.matchRows ?? 3), 0, 1) : 1, k = palK(o); colOf.set(i, c.map((x, q) => x * Math.pow(lerp(ratio[0][q], ratio[1][q], k), w))); }
+        stats[S + 'tone'] = ratio.map(r => r.map(x => +x.toFixed(3))); }
+      if (spec.tex.detail && G.texPatch) { DET = {}; const DS = spec.tex.detail, uvT = (T2) => T2.v.map(vi => [G.uv[vi * 2], G.uv[vi * 2 + 1]]), a3 = (T2) => 0.5 * len(cross(sub(T2.p[1], T2.p[0]), sub(T2.p[2], T2.p[0]))) * HL * HL;
+        for (const pal of [0, 1]) { const by = new Map();
+          for (const T2 of ST) { if (T2.thumb || !T2.p.every(q => q[0] <= UC && q[0] >= UC - (DS.reach ?? 0.9)) || (pal ? T2.n[2] < 0.5 : T2.n[2] > -0.5)) continue; by.set(T2.isl, (by.get(T2.isl) || 0) + a3(T2)); }
+          let best = null;
+          for (const [isl] of [...by.entries()].sort((a, b) => b[1] - a[1]).slice(0, DS.try ?? 6)) { const L = ST.filter(T2 => T2.isl === isl), pt = G.texPatch(L.map(uvT)); if (!pt) continue;
+            let aUV = 0, aM = 0; for (const T2 of L) { const q = uvT(T2); aUV += 0.5 * Math.abs((q[1][0] - q[0][0]) * (q[2][1] - q[0][1]) - (q[1][1] - q[0][1]) * (q[2][0] - q[0][0])); aM += a3(T2); }
+            const ppm = Math.sqrt(aUV * pt.W * pt.H / Math.max(1e-9, aM)), sz = Math.min(pt.wpx, pt.hpx) / ppm; if (!best || sz > best.sz) best = { ...pt, ppm, sz, isl }; }
+          if (best) { const r = clamp(Math.round((DS.blur ?? 0.004) * best.ppm), 2, 14), tall = best.hpx > best.wpx, tri = (t, h) => { const m = (((t + h) % (4 * h)) + 4 * h) % (4 * h); return m < 2 * h ? m - h : 3 * h - m; }, sc = DS.scale ?? 1;
+            DET[pal] = { at: (c) => { const x = c[0] * HL * best.ppm * sc, y = (c[1] + (DS.skew ?? 0.7) * c[2]) * HL * best.ppm * sc, pu = (tall ? y : x) / best.W, pv = (tall ? x : y) / best.H; return [best.cu + tri(pu, best.hu), best.cv + tri(pv, best.hv)]; }, low: (uv2) => G.texR(uv2[0], uv2[1], r) };
+            stats[S + 'det' + pal] = [best.wpx, best.hpx, Math.round(best.ppm), +(best.sz * 1000).toFixed(0), r, best.isl]; } }
+        if (!DET[0] && !DET[1]) DET = null; else { DET[0] = DET[0] || DET[1]; DET[1] = DET[1] || DET[0]; } } }
+    for (const { ids, cs, side, pick } of TI) { const fl = FLAT && !cs.every(isTex), dp = fl && DET ? (cs.filter(o => side(o)).length >= 2 ? 1 : 0) : -1;      // (dp: which side's piece of the forearm's picture this triangle's drawn over)
+      const vs = ids.map((i, q) => { const o = cs[q], sd = side(o), k = fl ? i + ':f' + (dp >= 0 ? dp : '') : i + ':' + pick + ':' + sd; let v = out.get(k); if (v != null) return v;
+        if (fl) { const h1 = hitOf(i, sd, null), tone = colOf.get(i) || TEXF.rgb; let uv2 = TEXF.uv, col = tone;
+          if (dp >= 0) { uv2 = DET[dp].at(o.c); const lw = DET[dp].low(uv2); col = tone.map((x, c3) => x * TEXF.rgb[c3] / Math.max(1e-4, lw[c3])); }
+          v = newV({ c: o.c, n: o.n, w: o.w, mixW: o.part === 'wrist' ? o.mix : null, uv: uv2, col, src: h1 ? h1.T.v[0] : R0[0].mix[0][0], S, key: i }); out.set(k, v); return v; }
         const h0 = hitOf(i, sd, null), h = h0 && h0.T.isl === pick ? h0 : hitOf(i, sd, pick) || h0;
         v = newV({ c: o.c, n: o.n, w: o.w, mixW: o.part === 'wrist' ? o.mix : null, uv: h ? uvAt(h) : [0, 0], src: h ? h.T.v[0] : R0[0].mix[0][0], S, key: i }); out.set(k, v); return v; });
       NT.push(hs > 0 ? [vs[0], vs[1], vs[2], 1] : [vs[0], vs[2], vs[1], 1]); }

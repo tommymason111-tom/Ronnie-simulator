@@ -33,7 +33,22 @@ function texOf(map) { const im = map && map.image; if (!im || !im.width) return 
   if (px.length < W * H * 4) return {};
   const lin = (x) => { x /= 255; return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); };
   const fy = (v) => (map.flipY ? 1 - v : v), avg = (x0, y0, r) => { const c = [0, 0, 0]; let n = 0; for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const x = Math.max(0, Math.min(W - 1, x0 + dx)), y = Math.max(0, Math.min(H - 1, y0 + dy)), i = (y * W + x) * 4; c[0] += lin(px[i]); c[1] += lin(px[i + 1]); c[2] += lin(px[i + 2]); n++; } return c.map(x => x / n); };
-  return { tex: (u, v) => avg(Math.floor(u * W), Math.floor(fy(v) * H), 2),
+  // (texR: the same, over a wider square. texPatch: the biggest upright rectangle of the picture that lies wholly inside one
+  // of its pieces (tris: that piece's triangles, [[u, v] x 3] each): { cu, cv: its middle, hu, hv: half its size, wpx, hpx,
+  // W, H }. The new hands' fine detail is read from such a piece of his own forearm's skin, gen2.js detail)
+  const texPatch = (tris) => { let x0 = W, y0 = H, x1 = 0, y1 = 0; const Q = tris.map(t => t.map(([u, v]) => [u * W, fy(v) * H]));
+    for (const t of Q) for (const [x, y] of t) { x0 = Math.min(x0, Math.floor(x)); x1 = Math.max(x1, Math.ceil(x)); y0 = Math.min(y0, Math.floor(y)); y1 = Math.max(y1, Math.ceil(y)); }
+    x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(W - 1, x1); y1 = Math.min(H - 1, y1); const w = x1 - x0 + 1, h = y1 - y0 + 1; if (w < 8 || h < 8 || w * h > 4e6) return null; const mask = new Uint8Array(w * h);
+    for (const [a, b, c] of Q) { const ar = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); if (Math.abs(ar) < 1e-9) continue;
+      const tx0 = Math.max(x0, Math.floor(Math.min(a[0], b[0], c[0]))), tx1 = Math.min(x1, Math.ceil(Math.max(a[0], b[0], c[0]))), ty0 = Math.max(y0, Math.floor(Math.min(a[1], b[1], c[1]))), ty1 = Math.min(y1, Math.ceil(Math.max(a[1], b[1], c[1])));
+      for (let y = ty0; y <= ty1; y++) for (let x = tx0; x <= tx1; x++) { const px2 = x + 0.5, py = y + 0.5, e0 = ((b[0] - a[0]) * (py - a[1]) - (b[1] - a[1]) * (px2 - a[0])) / ar, e1 = ((c[0] - b[0]) * (py - b[1]) - (c[1] - b[1]) * (px2 - b[0])) / ar, e2 = ((a[0] - c[0]) * (py - c[1]) - (a[1] - c[1]) * (px2 - c[0])) / ar;
+        if (e0 >= 0 && e1 >= 0 && e2 >= 0) mask[(y - y0) * w + (x - x0)] = 1; } }
+    const hh = new Int32Array(w), st = []; let best = null;
+    for (let y = 0; y < h; y++) { for (let x = 0; x < w; x++) hh[x] = mask[y * w + x] ? hh[x] + 1 : 0; st.length = 0;
+      for (let x = 0; x <= w; x++) { const cur = x < w ? hh[x] : 0; let start = x; while (st.length && st[st.length - 1][1] >= cur) { const [sx, sh] = st.pop(); start = sx; const ww = x - sx, sc = Math.min(ww, sh) * Math.sqrt(ww * sh); if (!best || sc > best.sc) best = { sc, x: sx, y: y - sh + 1, w: ww, h: sh }; } st.push([start, cur]); } }
+    if (!best) return null; const m = 3, bw = best.w - 2 * m, bh = best.h - 2 * m; if (bw < 6 || bh < 6) return null; const cx = x0 + best.x + best.w / 2, cy = y0 + best.y + best.h / 2;
+    return { cu: cx / W, cv: fy(cy / H), hu: bw / 2 / W, hv: bh / 2 / H, wpx: bw, hpx: bh, W, H }; };
+  return { tex: (u, v) => avg(Math.floor(u * W), Math.floor(fy(v) * H), 2), texR: (u, v, r) => avg(Math.floor(u * W), Math.floor(fy(v) * H), r), texPatch,
     texFlat: (want) => { const BS = 24; let best = null; for (const tol of [8, 14, 24, 60]) { for (let y = 0; y + BS <= H; y += 8) for (let x = 0; x + BS <= W; x += 8) { let lo = 255, hi = 0, bad = false;
           for (let yy = y; yy < y + BS && !bad; yy += 3) for (let xx = x; xx < x + BS; xx += 3) { const i = (yy * W + xx) * 4; for (let c = 0; c < 3; c++) { const d = px[i + c] - px[(y * W + x) * 4 + c]; if (d < lo) lo = d; if (d > hi) hi = d; } if (hi - lo > tol) { bad = true; break; } }
           if (bad) continue; const m = avg(x + BS / 2, y + BS / 2, 4), d = Math.hypot(m[0] - want[0], m[1] - want[1], m[2] - want[2]); if (!best || d < best.d) best = { d, x, y, m }; }

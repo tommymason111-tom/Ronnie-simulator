@@ -14,10 +14,14 @@
 //  - nothing is stretched into a sheet, no finger loses its volume bent, the knuckles stay covered in a fist
 //  - no finger goes through another, nor through the palm, at any point of a pose's motion
 //  - asked for more than a hand can do (three times a fist, bent back), every joint stops at its limit
+//  - a gun's front is HELD (round 3): in his own arms and on his body as others see it, the left hand's fingers are curled
+//    up round the far side of a long gun's fore-end with their tips on it, the thumb up the near side, nothing through the
+//    gun, the wrist where the hold has it; the machine pistol's front grip is in his fist (the 2.31.441 hold lay open
+//    under the gun: a fingertip 11-14mm off it in first person, a flat hand 15mm off its spot in third)
 // HANDS=old measures the old hands with the same ruler (it fails: that's the point). DBG=1 prints the numbers.
 import { launch, newPage, startGame, checker } from './lib/game.mjs';
 
-const OLD = process.env.HANDS === 'old', DBG = process.env.DBG === '1';
+const OLD = process.env.HANDS === 'old', DBG = process.env.DBG === '1', ONLY = process.env.ONLY || '';      // (ONLY=guns: just the guns' holds; ONLY=hands: all but them)
 const POSES = [
   ['fist', { thumb: 1, index: 1, middle: 1, ring: 1, pinky: 1 }], ['point', { thumb: 0.75, index: 0, middle: 0.82, ring: 0.85, pinky: 0.88 }],
   ['finger', { thumb: 1, index: 1, middle: 0, ring: 1, pinky: 1 }], ['thumbsup', { thumb: 0, index: 1, middle: 1, ring: 1, pinky: 1 }],
@@ -178,6 +182,54 @@ async function measure({ POSES, char }) {
   return out;
 }
 
+// (in the page) a body's left hand on a gun: each finger's joints in the gun's grip_L frame (mm: x across to the far side,
+// y up, z back), each joint's bend (degrees), how far its tip is from the gun's skin, and how many times its bones' middle
+// lines cross that skin
+const onGun = (rag, g) => {
+  const T = RS.THREE, mesh = rag.mesh.isSkinnedMesh ? rag.mesh : rag.mesh.getObjectByProperty('isSkinnedMesh', true), D = rag.digits.lArmL, h = D.h, N = g.userData.nodes || {}, nL = N.grip_L || g;
+  RS.scene.updateMatrixWorld(true); g.updateMatrixWorld(true); mesh.skeleton.update(); const BM = mesh.skeleton.boneMatrices, M = new T.Matrix4(), pre = mesh.matrixWorld.clone().multiply(mesh.bindMatrixInverse);
+  const W = (pt, bone) => new T.Vector3(pt[0], pt[1], pt[2]).applyMatrix4(mesh.bindMatrix).applyMatrix4(M.fromArray(BM, bone * 16)).applyMatrix4(pre);
+  const inv = nL.matrixWorld.clone().invert(), loc = (v) => v.clone().applyMatrix4(inv), mm = (x) => Math.round(x * 1000);
+  const tris = []; g.traverse(o => { if (!o.isMesh || !o.geometry || o.isSkinnedMesh || o.visible === false || /flash/i.test(o.name)) return; const p = o.geometry.attributes.position, ix = o.geometry.index, n = ix ? ix.count : p.count;
+    for (let i = 0; i < n; i += 3) tris.push(new T.Triangle(...[0, 1, 2].map(k => new T.Vector3().fromBufferAttribute(p, ix ? ix.getX(i + k) : i + k).applyMatrix4(o.matrixWorld)))); });
+  const cp = new T.Vector3(), dist = (p) => { let d = Infinity; for (const t of tris) { t.closestPointToPoint(p, cp); const q = cp.distanceToSquared(p); if (q < d) d = q; } return Math.sqrt(d); };
+  const ray = new T.Ray(), hit = new T.Vector3(), cross = (a, b) => { const L = a.distanceTo(b); ray.origin.copy(a); ray.direction.copy(b).sub(a).normalize(); let n = 0; for (const t of tris) { const x = ray.intersectTriangle(t.a, t.b, t.c, false, hit); if (x && x.distanceTo(a) <= L) n++; } return n; };
+  const hand = W(h.frame.wrist, h.hand), al = W([0, 1, 2].map(i => h.frame.wrist[i] + h.frame.along[i]), h.hand).sub(hand), out = { fingers: {} };
+  const ang = (a, b) => Math.round(Math.acos(Math.max(-1, Math.min(1, a.clone().normalize().dot(b.clone().normalize())))) * 57.3);
+  for (const fn of ['index', 'middle', 'ring', 'little']) { const f = h.fingers[fn], J = [W(f.mcp, h.hand), W(f.pip, h.roles[fn + 0]), W(f.dip, h.roles[fn + 1]), W(f.tip, h.roles[fn + 2])], L = J.map(loc);
+    out.fingers[fn] = { flex: ang(al, J[1].clone().sub(J[0])) + ang(J[1].clone().sub(J[0]), J[2].clone().sub(J[1])) + ang(J[2].clone().sub(J[1]), J[3].clone().sub(J[2])), tip: mm(dist(J[3])), thru: cross(J[0], J[1]) + cross(J[1], J[2]) + cross(J[2], J[3]), x: mm(L[3].x), up: mm(L[3].y - L[0].y) }; }
+  { const f = h.thumb, J = [W(f.mcp, h.roles.thumb0), W(f.ip, h.roles.thumb1), W(f.tip, h.roles.thumb2)]; out.thumb = { tip: mm(dist(J[2])), thru: cross(J[0], J[1]) + cross(J[1], J[2]), x: mm(loc(J[2]).x), up: mm(loc(J[2]).y - loc(J[0]).y) }; }
+  out.wristAt = W(h.frame.wrist, h.hand).toArray(); { const m = new T.Matrix4().fromArray(BM, h.hand * 16).premultiply(pre).multiply(mesh.bindMatrix); out.turn = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().extractRotation(m)).toArray(); }
+  return out; };
+// his own arms (first person) on each gun
+async function gunsMine(p, guns, fn) {
+  await p.waitForFunction(() => RS.fpArms && RS.fpArms.ok && !RS.fpArms.pending, null, { timeout: 180000 });
+  await p.evaluate(() => { RS.renderer.setAnimationLoop(null); const s = RS.director.snd; s.startT = 0;
+    for (let i = 0; i < 600 && s.phase !== 'live'; i++) { if (s.phase === 'buy') { if (s.closePicker) s.closePicker(); if (s.H) s.H.ends = s.clock; } RS.sim(1 / 30); }
+    if (s.H) s.H.ends = s.clock + 900; s.botsFrozen = true; for (let i = 0; i < 30; i++) RS.sim(1 / 30); });
+  const out = {};
+  for (const gun of guns) { await p.evaluate((gun) => { const s = RS.director.snd; s.giveGun(gun, undefined, undefined, true); s.my.drawEnd = 0; s.my.adsK = 0; s.my.ads = false; RS.sim(0.3, 1 / 30); }, gun);
+    await p.waitForFunction(() => !RS.fpArms.pending, null, { timeout: 180000 }).catch(() => {});
+    out[gun] = await p.evaluate(([M]) => { const s = RS.director.snd, B = RS.fpArms.body; s.my.drawEnd = 0; RS.sim(0.5, 1 / 30); const o = (0, eval)('(' + M + ')')(B.rag, s.vm.userData.g); o.half = !!B.rag.digits.lArmL.half; return o; }, [fn]); }
+  return out;
+}
+// his body as the others see it (third person: a bot's body made again as him), holding each gun
+async function gunsSeen(p, guns, fn) {
+  await p.evaluate(async () => { const s = RS.director.snd; const id = [...s.puppets.keys()][0], f = s.F.get(id), old = s.puppets.get(id); if (old && old.dispose) old.dispose(); s.puppets.delete(id); f.char = 'tommy'; s.makePuppet(f);
+    for (let k = 0; k < 240; k++) { const av = s.puppets.get(id); if (av && av.c && av.c.rag && av.c.rag.mesh && av.c.rag.bones && av.c.rag.digits) break; await new Promise(res => setTimeout(res, 250)); RS.sim(1 / 60, 1 / 60); }
+    const bot = s.bots.get(id), other = [...s.bots.keys()].find(k => k !== id), o0 = s.puppetsUpdate.bind(s), x0 = bot.x, z0 = bot.z, yaw0 = bot.yaw || 0;
+    s.puppetsUpdate = (dt) => { if (s.bomb && s.bomb.id === id) s.bomb.id = other; bot.x = x0; bot.z = z0; bot.yaw = yaw0; bot.pitch = 0; f.shotT = s.clock; o0(dt); }; window.__id = id; });
+  const out = {};
+  for (const gun of guns) out[gun] = await p.evaluate(async ([gun, M]) => { const s = RS.director.snd, T = RS.THREE, id = window.__id, f = s.F.get(id), bot = s.bots.get(id); f.gun = bot.gun = gun; f.hp = 1e9; f.alive = bot.alive = true; for (let i = 0; i < 60; i++) RS.sim(1 / 60, 1 / 60);
+    // (the hold's fitted to the gun between frames, js/fparms.js fitOther: given a few seconds)
+    const av = s.puppets.get(id); for (let k = 0; k < 60; k++) { const u = av.gunHold && av.gunHold.under; if (u && u.fit) break; await new Promise(res => setTimeout(res, 200)); RS.sim(1 / 60, 1 / 60); }
+    for (let i = 0; i < 120; i++) RS.sim(1 / 60, 1 / 60);
+    const rag = av.c.rag, u = av.gunHold && av.gunHold.under, o = (0, eval)('(' + M + ')')(rag, s.rGuns.get(id)); o.half = !!rag.digits.lArmL.half; o.fit = !!(u && u.fit);
+    if (u) { o.off = +(new T.Vector3(...o.wristAt).distanceTo(u.wrist) * 1000).toFixed(1); o.turnOff = +(new T.Quaternion(...o.turn).angleTo(u.q) * 57.3).toFixed(1); const hq = rag.handPose.lArmL.q; o.bend = +(2 * Math.acos(Math.min(1, Math.abs(hq.w))) * 57.3).toFixed(1); }
+    return o; }, [gun, fn]);
+  return out;
+}
+
 export default async function () { const C = checker('tommyhands'), b = await launch();
   const run = async (init) => { const p = await newPage(b, { width: 390, height: 844, mobile: true });
     await p.addInitScript(init); if (process.env.H2TUNE) await p.addInitScript('globalThis.__HANDS2_TUNE = ' + process.env.H2TUNE + ';');      // (H2TUNE='{"thumbOff":0.04}': a spec's pose numbers tried without making the files again, js/rig.js rebindDigits)
@@ -185,9 +237,9 @@ export default async function () { const C = checker('tommyhands'), b = await la
     const r = await p.evaluate(measure, { POSES, char: 'tommy' }); const errs = p.errors.slice(0, 3); await p.context().close(); return { r, errs }; };
   try {
     // ---- the switch off: his hands as they were (nothing changed for players)
-    if (!OLD) { const { r, errs } = await run(() => {}); C.ok(!r.hands2 && !r.hand.L.hands2 && !r.hand.L.half, 'switch off: Tommy should have the hands he had (' + JSON.stringify({ hands2: r.hands2, half: r.hand.L.half }) + ')'); C.ok(!errs.length, 'switch off: page errors ' + errs.join(' | ')); }
+    if (!OLD && ONLY !== 'guns') { const { r, errs } = await run(() => {}); C.ok(!r.hands2 && !r.hand.L.hands2 && !r.hand.L.half, 'switch off: Tommy should have the hands he had (' + JSON.stringify({ hands2: r.hands2, half: r.hand.L.half }) + ')'); C.ok(!errs.length, 'switch off: page errors ' + errs.join(' | ')); }
     // ---- the switch on: the live Tommy, then the layered one
-    for (const [what, init] of OLD ? [['old hands', () => {}]] : [['live Tommy', () => { try { sessionStorage.setItem('rs_tommyhands', '1'); } catch (e) {} }], ['layered Tommy', () => { try { sessionStorage.setItem('rs_tommyhands', '1'); sessionStorage.setItem('rs_tommylayers', '1'); sessionStorage.setItem('rs_rigall', '1'); } catch (e) {} }]]) {
+    for (const [what, init] of ONLY === 'guns' ? [] : OLD ? [['old hands', () => {}]] : [['live Tommy', () => { try { sessionStorage.setItem('rs_tommyhands', '1'); } catch (e) {} }], ['layered Tommy', () => { try { sessionStorage.setItem('rs_tommyhands', '1'); sessionStorage.setItem('rs_tommylayers', '1'); sessionStorage.setItem('rs_rigall', '1'); } catch (e) {} }]]) {
       const { r, errs } = await run(init), ok = (c, m) => C.ok(c, what + ': ' + m);
       if (DBG) { console.log(what, JSON.stringify({ hands2: r.hands2, layers: r.layers, hand: r.hand, limits: r.limits, hold: r.hold, nat: r.nat, web: r.web, nails: r.nails })); for (const [k, v] of Object.entries(r.poses)) console.log(' ', k, JSON.stringify(v)); }
       ok(!errs.length, 'page errors ' + errs.join(' | '));
@@ -220,7 +272,7 @@ export default async function () { const C = checker('tommyhands'), b = await la
         t(fj.every(a => a[0] >= 14 && a[0] <= 38 && a[1] >= 18 && a[1] <= 40 && a[2] >= 8 && a[2] <= 24), 'at rest each finger should be curled a little at every joint (' + JSON.stringify(fj) + ' degrees)');
         t(sum[0] < sum[1] && sum[1] < sum[2] && sum[2] < sum[3], 'at rest the fingers should curl more towards the little one (' + sum + ')');
         t(n.restThumb < n.openThumb - 4 && n.restThumb < 34, 'at rest the thumb should lie in beside the first finger (' + n.restThumb + ' mm from it; ' + n.openThumb + ' open)');
-        t(n.up <= 16, 'thumbs up: the thumb should stand along the forearm\'s line (' + n.up + ' degrees off it, ' + n.upAcross + ' of them out to the side)');
+        t(n.up <= 6, 'thumbs up: the thumb should stand along the forearm\'s line (' + n.up + ' degrees off it, ' + n.upAcross + ' of them out to the side)');
         t(n.arc && n.arc.most <= 0.2 && n.arc.last <= 0.12, 'closing a fist the thumb should come round in one even arc, not snap across (' + JSON.stringify(n.arc) + ': the most of its way in one sixteenth, and in the last)');
         t(n.wrap && n.wrap[0] <= 30 && n.wrap[1] <= 24, 'a fist\'s thumb should end over the first and middle fingers (' + n.wrap + ' mm from their middle bones)');
         t(n.drag && n.drag[0] >= 4 && n.drag[0] <= 0.45 * n.drag[2] && n.drag[1] <= 1, 'the little finger bent alone should bring the ring finger a little and the first finger not at all (' + n.drag + ' mm: ring, first, little)'); }
@@ -232,6 +284,21 @@ export default async function () { const C = checker('tommyhands'), b = await la
         ok(r.colours, 'the new skin should carry its own colours (no picture pieces lit differently)'); }
       ok(r.hold && r.hold.held && r.hold.parts && r.hold.off < 0.02, 'a held pint: the hold reaches the hand as fitted, on a model with the half-turn bones (' + JSON.stringify(r.hold) + ')');
     }
+    // ---- a gun's front held, in his own arms and as the others see him (Search & Destroy, the switch on)
+    if (!OLD && ONLY !== 'hands') { const p = await newPage(b, { width: 390, height: 844, mobile: true });
+      await p.addInitScript(() => { try { sessionStorage.setItem('rs_tommyhands', '1'); localStorage.setItem('rs_mp_char', 'tommy'); localStorage.removeItem('rs_fpfits1'); } catch (e) {} });
+      await startGame(p, { place: 'garden', mode: 'snd' });
+      const LONG = ['cheese', 'baguette', 'beans'], mine = await gunsMine(p, [...LONG, 'brown'], onGun.toString()), seen = await gunsSeen(p, [...LONG, 'brown'], onGun.toString());
+      if (DBG) for (const [k, v] of [['mine', mine], ['seen', seen]]) for (const [g, o] of Object.entries(v)) console.log(k, g, JSON.stringify({ ...o, wristAt: undefined, turn: undefined }));
+      for (const [who, R] of [['his own arms', mine], ['as others see him', seen]]) for (const [g, o] of Object.entries(R)) { const t = (c, m) => C.ok(c, who + ', ' + g + ': ' + m), F = Object.entries(o.fingers), long = LONG.includes(g);
+        t(o.half, 'should be the new hands');
+        t(F.every(([, f]) => f.thru === 0) && o.thumb.thru === 0, 'no finger should go through the gun (' + F.map(([k, f]) => k + ' ' + f.thru).join(', ') + ', thumb ' + o.thumb.thru + ' crossings)');
+        t(F.every(([, f]) => f.tip <= 12), 'every fingertip should be on the gun (' + F.map(([k, f]) => k + ' ' + f.tip).join(', ') + ' mm off it)');
+        if (long) { t(F.every(([, f]) => f.flex >= 70 && f.up >= 30 && f.x > 0), 'the fingers should be curled up round the far side (' + F.map(([k, f]) => k + ': bent ' + f.flex + ' deg, its tip ' + f.up + ' mm above its knuckle, ' + f.x + ' mm across') .join('; ') + ')');
+          t(o.thumb.x < 0 && o.thumb.up >= 20 && o.thumb.tip <= 16, 'the thumb should lie up the near side (' + JSON.stringify(o.thumb) + ')'); }
+        else t(F.every(([, f]) => f.flex >= 90), 'the front grip should be in the fist (' + F.map(([k, f]) => k + ' bent ' + f.flex).join(', ') + ' deg)');
+        if (R === seen) { t(o.fit, 'the hold should be the one fitted to the gun'); t(o.off <= 6 && o.turnOff <= 4, 'the wrist should be where the hold has it (' + o.off + ' mm off, turned ' + o.turnOff + ' deg off)'); t(o.bend <= 60, 'the wrist bent ' + o.bend + ' deg'); } }
+      C.ok(!p.errors.length, 'guns: page errors ' + p.errors.slice(0, 3).join(' | ')); await p.context().close(); }
   } finally { await b.close(); }
   return C.fails;
 }

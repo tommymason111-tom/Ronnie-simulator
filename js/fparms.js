@@ -219,6 +219,21 @@ function fitFor(body, S, g) {
     if (b) b.Ti = b.T.clone().invert(); } catch (e) { console.warn('fparms grip', g.key, e); b = null; } }
   FITS.set(key, b); return b;
 }
+// A grip fitted to SOMEBODY ELSE'S hand (a body in the world, holding a gun: js/tphold.js through js/sndguns.js), kept per
+// hand (its digits) and grip. Never fitted in the frame that asks: null till it's done (one at a time, between frames),
+// and whoever asked holds it some plainer way till then. undefined: it can't be fitted
+const OFITS = new WeakMap(), OQ = [];
+export function fitOther(rag, S, g) {
+  const D = rag && rag.digits && rag.digits[SIDE[S]]; if (!D || !g) return undefined;
+  let m = OFITS.get(D); if (!m) OFITS.set(D, (m = new Map())); if (m.has(g.key)) return m.get(g.key);
+  m.set(g.key, null); OQ.push({ D, m, g }); if (OQ.length === 1) setTimeout(pumpOther, 0); return null;
+}
+function pumpOther() {
+  const x = OQ[0]; if (!x) return; let b;
+  try { const Sf = surfaceOf('fp|' + x.g.key, x.g.surf(), x.g.spec.abs ? new THREE.Vector3(...x.g.spec.abs) : null); if (Sf) b = fitGrip(x.D, Sf, x.g.spec, 1);
+    if (b && b.T.elements.every(Number.isFinite)) b.Ti = b.T.clone().invert(); else b = undefined; } catch (e) { console.warn('fparms grip (other)', x.g.key, e); b = undefined; }
+  x.m.set(x.g.key, b); OQ.shift(); if (OQ.length) setTimeout(pumpOther, 30);
+}
 // fitted in the background, one at a time while the page is idle: [{ S, grip }] for your arms as they are now
 const QUEUE = []; let qOn = false;
 function pump() {

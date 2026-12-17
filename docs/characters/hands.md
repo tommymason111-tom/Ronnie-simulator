@@ -126,6 +126,40 @@ it live for everyone once approved: have `hands2On` in `js/hands2.js` return tru
   body's rules read a forearm roll of -137 degrees as +223 and 'held' it to +95 the long way (the hand turned right
   over: `js/bodyrules.js` `twistOf` now takes the short way), and turned two hands on one gun apart (not while both are
   pinned). There the forearm keeps its 95 degrees and the wrist takes what's left.
+- **A gun's front is held, not rested on** (2.31.444; the owner: "under the gun holding it"). One fitted hold for
+  both views, made by `js/grips.js` `fitGrip` on the gun's own mesh (`js/sndguns.js` `fpGrips(id, under, back)`): the
+  hold's frame is rolled 20 degrees round the barrel (`UNDER_ROLL`: the gun's near bottom edge then lies in the palm's
+  hollow with the ball of the thumb up the near side; square under it the gun stood on the ball of the thumb, the palm
+  10 mm clear), the hand's slid a tenth of its length across (`slide`), and each finger's end bone closes until its PAD
+  touches (`spec.pads`, `closeFinger`: the far 60% of the end bone's skin; before, the bone stopped when its near end
+  touched and the tip stood 11-14 mm off). Third person uses the same fit (`js/fparms.js` `fitOther`: fitted between
+  frames, kept per hand and grip; `js/tphold.js` `underFit`): the hand's put where the fit has it on the gun, the arm
+  reaches for the wrist, the forearm rolls and the wrist bends to the hand's turn (`underHand`), the fingers take the
+  fit's own joint turns (`hp.grip`). Tommy's arm is too short for a rifle's handguard square on, so the hold slides
+  back along the gun 2 cm at a time (`back`, each its own fit) while the gun's the same shape under the hand and the
+  hand's in front of the magazine (`backMax`), and if that's still short the left shoulder comes further forward
+  (`H.ub2`, as far as 58 degrees of blade). The machine pistol's front grip is in his fist (the first-person hold,
+  `near`); at arm's length it's 10 cm past his left hand, so the pistol's held closer in, both elbows bent (`H.ub2`
+  again). Until a fit's made (a fraction of a second) the 2.31.441 hold stands in (`underOf`).
+- **The wrist isn't on the forearm's line** (2.31.444). `reachArm` puts the END OF THE FOREARM'S LINE on its target;
+  Tommy's wrist joint is 17 mm off that line, so the wrist sat 15-17 mm from where every hold asked. The offset as
+  the forearm's turned (kept in the gun's frame from the last frame, `underHand` / `wristOff`) is taken off the
+  target (`u.aim`): the wrist's now 0-4 mm from its spot. Measure the wrist's place itself, not the arm's.
+- **One arm at the wrist** (2.31.444, `gen2.js`, `spec.tex.match`, `spec.tex.detail`). The new skin was pinker than
+  the forearm (the scan's hand is: 13% more blue) and smooth where the forearm's picture is mottled, a step where the
+  picture stops. Tone: the hand's own evened colours are brought to the forearm's at the cut, a channel each, the back
+  and the palm side each to its own side of the forearm (so the palm stays paler). Grain: the hand is drawn over the
+  biggest upright rectangle inside one piece of his own forearm's picture (`js/hands2.js` `texPatch`: 96x76 pixels,
+  about 18x14 cm on the arm, since his picture has 1.9 mm to a pixel), laid over the hand at the picture's own size,
+  skewed a little by the hand's depth so its sides aren't streaked, mirrored where it runs out; each point's colour is
+  its tone over the piece's own tone there (`texR`, a 3 cm mean), so the piece gives the grain and the points the tone.
+  No other picture is used. The file grew from 169 to 227 KB.
+- **Thumbs up needs the thumb turned at its base** (2.31.444, `thumbPose.up.roll`, `js/rig.js` `aimed`). Aimed dead
+  along the forearm the thumb's ball went 5.5 mm into the shut first finger; aimed 22 degrees out it cleared but leaned
+  13 degrees. A real thumb's base also turns about its own line: turned 38 degrees there, its two joints bend in the
+  hand's own plane, so the base stays out clear of the finger and the two bones you see stand up the line (3 degrees).
+- **The web's bottom** (2.31.444, `web.smooth`, `web.dip` 0.045): where the web's sheet met the palm's thick edge there
+  was a step, a nick seen from the back. The web's own points are eased six more times after it's drawn.
 - **Tuning without a build:** `H2TUNE='{"thumbPose":{"up":{"out":20}}}' node run.mjs tommyhands` overrides the thumb's
   places and `thumbOn`/`thumbOff`/`thumbLift`/`fistEnd` for a run (`globalThis.__HANDS2_TUNE`). Put what works in the spec.
 
@@ -158,7 +192,16 @@ alone, pointing, thumbs up, the middle finger, holding things, punching; a befor
 3. Build, run the test with their name, look at the pictures, fix the spec (not the poses), repeat.
 4. Ship off by default; the owner approves each one.
 
-## Tommy's numbers (2.31.441, new hands against old)
+## Tommy's numbers (2.31.444)
+
+`tommyhands` passes, live and layered, and now holds guns too (it fails on 2.31.441: fingertips 11-14 mm off, fingers
+through the gun in third person, the wrist 17 mm off). Thumbs up 3 degrees off the forearm's line. The web: every pose
+0 cells back but thumbs up (0, a 4-cell pocket: the shut finger's own outline). First person, a long gun: fingertips
+1-10 mm from the far side, each finger bent 75-143 degrees in all, the wrist 28-36, the forearm rolled 80; the
+elbow's line on the screen bends 53-58 (it was 45-50; `fparms`' limit for this hold is 59). Third person: the wrist
+0-3 mm from its spot (layered 4), bent 15-21 (layered 57), the machine pistol's 56.
+
+## Tommy's numbers (2.31.441, new hands against old; kept for the record)
 
 `tommyhands`: passes, live and layered (the old hands fail it). Rest: fingers 28/24/12 to 33/35/18 degrees, the thumb's
 tip 26 mm from the first finger (open: 48). Thumbs up 13 degrees off the forearm's line (it was 45). Closing: no
@@ -172,14 +215,18 @@ With the switch off, all 15 characters' skin, poses and holds print the same as 
 between two values from run to run on either version: a rounding edge), and the full `grips` run fails the same 8
 lines it did before.
 
-## Still imperfect (Tommy, 2.31.441)
+## Still imperfect (Tommy, 2.31.444)
 
-Thumbs up is 13 degrees off the forearm's line, not dead straight: straighter, the thumb's base goes into the shut
-first finger. The forearm's own picture starts 47 mm above the wrist with a soft change of tone, and the scan's seams
-beyond it are still there. The nails are colour and shape, no gloss. Round a pint the thumb's base turns over a right
-angle (the scan's thumb lies flat in the palm's plane) and the skin by it stretches 2.3x (the limit 2.5). A muffin's
-or a burger's thumb is the hold's own (out to the side under a burger). Under a long gun's fore-end the left
-fingers go straight up the far side more than they curl over it, and in third person the wrist sits 15 mm from where
-it's asked (the arm at full stretch). On the machine pistol he can't hold the grip under its front (the old hold, slid
-back to his reach). In rest the web keeps a small soft notch where the thumb meets the first finger. The palm's creases
-don't deepen in a fist.
+Under a fore-end the first finger is the least curled (75 degrees in all, its tip 7-10 mm off the far side): the
+fingers lie up the gun's flat side, they don't hook over its top. On a rifle his left arm is at full stretch and the
+hold is 4-10 cm behind the gun's own spot for it; his chest blades as far as 58 degrees for the minigun and sniper.
+The pistol's cupped left hand is the 2.31.441 one (its fingers sink into the grip under the right hand's). The
+machine pistol's wrist bends 56 degrees. In first person the left elbow's line bends 53-58 degrees at the corner of
+the screen. The hold's fitted a fraction of a second after a gun first shows (the plainer hold till then). The hand's
+grain is the forearm's, so the back of the hand is as mottled as the arm and the knuckles and palm creases have no
+detail of their own; the right wrist has a slightly warmer band at the cut. The nails are colour and shape, no gloss.
+Round a pint the thumb's base turns over a right angle and the skin by it stretches 2.3x (the limit 2.5). The palm's
+creases don't deepen in a fist. Layered Tommy, hands switch off: `twistOf` taking the short way (2.31.441) changes the
+forearm's roll on some frames of six of his twenty animations (Griddy, 6-7, ball, older, help, ball throw); all still
+pass `bodyrules`.
+
