@@ -28,5 +28,10 @@ export default async function () {
   const src = crypto.createHash('sha1').update(['js/handmesh.js', 'js/handrig.js', 'js/handdata.js'].map(f => fs.readFileSync(path.join(ROOT, f))).join('\n')).digest('hex').slice(0, 12);
   C.ok(man.src === src, 'js/handmesh.js, handrig.js or handdata.js changed since the hands files were made: run node tools/hands/build.mjs');
   for (const f of Object.keys(man.files)) C.ok(fs.existsSync(path.join(ROOT, f)), 'hands file missing: ' + f);
+  // hands made again as one skin (tools/hands/build2.mjs; Tommy's, behind rs_tommyhands): made from the generator and spec as they are now
+  const man2 = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/squad/hands2.json'), 'utf8'));
+  for (const [f, e] of Object.entries(man2.files)) { C.ok(fs.existsSync(path.join(ROOT, f)), 'hands file missing: ' + f);
+    const src2 = crypto.createHash('sha1').update(['tools/hands/gen2.js', `tools/hands/spec/${e.who}.json`, 'js/handrig.js', 'js/handdata.js'].map(g => fs.readFileSync(path.join(ROOT, g))).join('\n')).digest('hex').slice(0, 12);
+    C.ok(e.src === src2, `${f}: tools/hands/gen2.js, the spec, js/handrig.js or js/handdata.js changed since it was made: run node tools/hands/build2.mjs`); }
   return C.fails;
 }

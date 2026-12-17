@@ -429,15 +429,21 @@ function jointQs(D, st, out) {
   return out;
 }
 // each part's map (bind space, the hand still)
+// (hands made again, js/hands2.js: each joint's half-turn bone a part of its own, 16 on, turned half as far about the
+// joint as rig.js syncSkin turns it; the model's xi/xw are a point's shares in those)
+const _hq = new THREE.Quaternion();
 function partMaps(D, qs) {
-  const M = Array.from({ length: 16 }, A3), t = A3(); aId(M[0]);
-  for (let d = 0; d < 5; d++) { const m = aId(A3()); for (let s = 0; s < 3; s++) { aMul(m, m, aRot(t, qs[d * 3 + s], D.piv[d * 3 + s])); M[1 + d * 3 + s].set(m); } }
+  const M = Array.from({ length: D.half ? 31 : 16 }, A3), t = A3(); aId(M[0]);
+  for (let d = 0; d < 5; d++) { const m = aId(A3()); for (let s = 0; s < 3; s++) {
+      if (D.half) { const q = qs[d * 3 + s], sn = q.w < 0 ? -1 : 1; _hq.set(q.x * sn, q.y * sn, q.z * sn, q.w * sn + 1).normalize(); aMul(M[16 + d * 3 + s], m, aRot(t, _hq, D.piv[d * 3 + s])); }
+      aMul(m, m, aRot(t, qs[d * 3 + s], D.piv[d * 3 + s])); M[1 + d * 3 + s].set(m); } }
   return M;
 }
 // where a skin point is with those maps, then the thing's signed distance to it (T: the thing's place, bind space)
 function skinAt(Mod, Ms, q, o) {
   let x = 0, y = 0, z = 0; const px = Mod.P[q * 3], py = Mod.P[q * 3 + 1], pz = Mod.P[q * 3 + 2];
-  for (let c = 0; c < 4; c++) { const w = Mod.pw[q * 4 + c]; if (!(w > 0)) continue; const m = Ms[Mod.pi[q * 4 + c]];
+  const PI = Mod.xi && Ms.length > 16 ? Mod.xi : Mod.pi, PW = PI === Mod.xi ? Mod.xw : Mod.pw;
+  for (let c = 0; c < 4; c++) { const w = PW[q * 4 + c]; if (!(w > 0)) continue; const m = Ms[PI[q * 4 + c]];
     x += w * (m[0] * px + m[1] * py + m[2] * pz + m[9]); y += w * (m[3] * px + m[4] * py + m[5] * pz + m[10]); z += w * (m[6] * px + m[7] * py + m[8] * pz + m[11]); }
   o[0] = x; o[1] = y; o[2] = z; return o;
 }

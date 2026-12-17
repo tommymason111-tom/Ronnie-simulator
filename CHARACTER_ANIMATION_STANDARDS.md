@@ -53,3 +53,10 @@ facts (each hand's wrist, axes, size, girth, sleeves) are in `js/anatomy.js`; `d
     hands come from `assets/squad/*_rig.hands`; `tests/lint.test.mjs` fails on stale ones). A new character passes
     `tests/anatomy.test.mjs` and `tests/grips.test.mjs` and gets a look in the same-format hand video (open, curl, fist,
     palm and back) before it ships.
+19. **Hands made again from the cause (the owner's overhaul brief, 2026-12-17; Tommy first, the others only once his
+    is approved).** A hand that looks wrong is fixed in its geometry, joint places, rotation axes and weights, never by
+    posing round it: the whole hand past the wrist made again as one skin on the person's own scan, knuckles back inside
+    the palm, the thumb's base by the wrist, three bones a joint, real joint limits, both hands the same. The method,
+    the numbers and the checks are in `docs/characters/hands.md` (`tools/hands/gen2.js`, `tools/hands/spec/<who>.json`,
+    `node tools/hands/build2.mjs`, `js/hands2.js`, `tests/tommyhands.test.mjs`). Each character's new hands stay off
+    behind their own switch until the owner approves them.

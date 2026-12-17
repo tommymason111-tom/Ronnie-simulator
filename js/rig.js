@@ -349,6 +349,71 @@ function bindDigits(rag, rig, geo, k) {
   }
   if (!Object.keys(rag.digits).length) rag.digits = null;
 }
+// HANDS MADE AGAIN AS ONE SKIN (js/hands2.js, tools/hands/gen2.js; Tommy first, 2026-12-17). The file brings the hand's
+// own joints (J2: each finger's knuckle a fifth of it back inside the palm, the thumb's base at the wrist end of its
+// ball): the digits are bound again to those and to the new skin (the hold model, the fist fitted to it), each joint's
+// half-turn bone (<digit>_j<n>_<side>) is driven (syncSkin: half its joint's turn, so a bent knuckle keeps its
+// thickness) and every joint gets a real hand's limits (digitPose). Bodies without such a file never come here.
+const HANDS2 = new WeakMap();
+export function rebindDigits(rag, rig, geo, J2, n0) {
+  const k = rag.rig && rag.rig.skin; if (!k || !rag.digits || !J2) return false;
+  const names = rig.bones.map(b => b.name), ND = k.ND, V3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
+  let A = HANDS2.get(rig); if (!A) { A = {}; HANDS2.set(rig, A); }
+  const P = geo.attributes.position, SI = geo.attributes.skinIndex, SW = geo.attributes.skinWeight;
+  for (const S of ['L', 'R']) { const side = 'lArm' + S, D0 = rag.digits[side], J = J2[S]; if (!D0 || !J) continue;
+    let h = A[S];
+    if (!h) { const h0 = D0.h, fr = h0.frame, hd = names.indexOf('hand_' + S.toLowerCase());
+      h = A[S] = { ...h0, fingers: J.fingers, thumb: J.thumb, fix: { v: [], i: [], w: [] }, hands2: true, half: J.half, lim: J.lim || null };
+      // (the hold model: the new skin's points, each with the parts it moves with (a joint's half-turn bone: half each of
+      // the two parts it joins), one a 5mm cell and part; and how much of each goes with the forearm, by the wrist)
+      const part = new Map(); DIGITS.forEach((dn, d) => { for (let sg = 0; sg < 3; sg++) { part.set(h0.roles[dn + sg], [[1 + d * 3 + sg, 1]]); if (J.half[d * 3 + sg] >= 0) part.set(J.half[d * 3 + sg], [[sg ? d * 3 + sg : 0, 0.5], [1 + d * 3 + sg, 0.5]]); } });
+      const handShare = (b) => { if (b < ND) return b === hd ? 1 : 0; const jj = b - ND; if (k.kind[jj] === DQ.finger) return 1; let t = 0, hw = 0; for (let c = 0; c < 4; c++) { const w = k.dw[jj * 4 + c]; if (w > 0) { t += w; if (k.di[jj * 4 + c] === hd) hw += w; } } return t > 0 ? hw / t : 1; };
+      const cell = new Set(), nw = () => ({ vs: [], P: [], pi: [], pw: [], fa: [], xi: [], xw: [] }), all = nw(), few = nw();
+      // (and each point's exact parts (xi, xw): a half-turn bone its own part, 16 on (js/grips.js partMaps makes its map as syncSkin does);
+      // read as half each of the two parts it sits between, a bent knuckle's skin came out up to 3mm nearer the joint than it is, and a held glass sat that far inside the palm)
+      const xpart = new Map(); DIGITS.forEach((dn, d) => { for (let sg = 0; sg < 3; sg++) { xpart.set(h0.roles[dn + sg], 1 + d * 3 + sg); if (J.half[d * 3 + sg] >= 0) xpart.set(J.half[d * 3 + sg], 16 + d * 3 + sg); } });
+      for (let v = J.v[0]; v < J.v[1]; v++) { const acc = new Map(), accX = new Map(); let f = 0;
+        for (let c = 0; c < 4; c++) { const w = SW.getComponent(v, c); if (!(w > 0)) continue; const b = SI.getComponent(v, c); accX.set(xpart.get(b) || 0, (accX.get(xpart.get(b) || 0) || 0) + w); f += w * (1 - (part.has(b) ? 1 : handShare(b))); for (const [r, q] of part.get(b) || [[0, 1]]) acc.set(r, (acc.get(r) || 0) + w * q); }
+        const L4 = [...acc.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4), key = L4[0][0] + ':' + Math.round(P.getX(v) / 0.005) + ',' + Math.round(P.getY(v) / 0.005) + ',' + Math.round(P.getZ(v) / 0.005);
+        const X4 = [...accX.entries()], xt = X4.reduce((t, e) => t + e[1], 0) || 1, tw = L4.reduce((t, e) => t + e[1], 0) || 1, put = (o) => { o.vs.push(v); o.P.push(P.getX(v), P.getY(v), P.getZ(v)); for (let c = 0; c < 4; c++) { o.pi.push(L4[c] ? L4[c][0] : 0); o.pw.push(L4[c] ? L4[c][1] / tw : 0); o.xi.push(X4[c] ? X4[c][0] : 0); o.xw.push(X4[c] ? X4[c][1] / xt : 0); } o.fa.push(f); };
+        put(all); if (!cell.has(key)) { cell.add(key); put(few); } }
+      // (the fist fitted on every point of the new skin, its palm's own triangles; holds fitted on the thinned ones)
+      const mk = (o) => ({ skin: Uint32Array.from(o.vs), model: { P: new Float32Array(o.P), pi: new Uint8Array(o.pi), pw: new Float32Array(o.pw), n: o.fa.length, fa: new Float32Array(o.fa), xi: new Uint8Array(o.xi), xw: new Float32Array(o.xw) } });
+      h.fist2 = fistFit({ ...h, ...mk(all) }, geo, Object.assign([], J.fist || [], { thumbOn: J.thumbOn ?? 0.5, deep: J.packDeep ?? 0.08 })); Object.assign(h, mk(few)); h.modelMeshed = true; h.skin0 = null;
+      // (the thumb's place on a closing fist: on the back of a finger's middle bone, wherever that finger's curl has it
+      // (digitPose's own turns), from seven tenths shut to shut: on the first finger alone, across the first and the
+      // middle, or on the middle finger alone (a hand that points). For each: its two joints bent until its tip is as far
+      // from its base as that place is, its base swung to put it there, and turned about that line until its pad lies on
+      // the fingers (facing the palm), inside what a real thumb's base turns and near the step before. And where it waits
+      // while the fingers close: that last place swung out past the first finger's side, half open, so it never crosses
+      // the fingers' way in. Worked out once, from the joints and the fist's own fit)
+      const th = h.thumb, C = V3(th.cmc), M = V3(th.mcp), I = V3(th.ip), Tp = V3(th.tip), fx = V3(th.fx), pad = V3(th.pad), pn = V3(fr.palm), cone = (J.lim ? J.lim.thumb[0] : 55) * Math.PI / 180, RD = Math.PI / 180;
+      const placeOn = (d, c) => { const f = h.fingers[DIGITS[d]], a = h.fist2 && h.fist2[d]; if (!f || !a) return null; const cc = Math.min(1, c) * (0.75 + 0.25 * Math.min(1, c)), a1 = Math.pow(cc, CURL_POW[0]) * a[0] * RD, a2 = cc * a[1] * RD, pk = ((h.fist2.pack && h.fist2.pack[d]) || 0) * smooth(Math.min(1, c));
+        const ax = V3(f.fx), e1 = V3(f.pip).sub(V3(f.mcp)), l1 = e1.length(), l2 = V3(f.dip).distanceTo(V3(f.pip)), back = new THREE.Vector3().crossVectors(e1.normalize(), ax), u = (v, t) => v.clone().applyAxisAngle(pn, pk).applyAxisAngle(ax, t);
+        const nf = u(back, a1 + a2), at = V3(f.mcp).addScaledVector(u(e1, a1), l1).addScaledVector(u(e1, a1 + a2), l2 * 0.55).addScaledVector(nf, f.r + 0.05 * fr.HL); at.face = nf; return at; };      // (.face: the way that bone's back faces there)
+      const solve = (tgt, near) => { if (!tgt) return null; const face = tgt.face || pn, q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), p = new THREE.Vector3(), want = tgt.distanceTo(C); let bf = 0, bd = Infinity;
+        const tipAt = (f) => { q1.setFromAxisAngle(fx, f * 0.55); q2.setFromAxisAngle(fx, f * 0.8); return p.copy(Tp).sub(I).applyQuaternion(q2).add(I).sub(M).applyQuaternion(q1).add(M); };
+        for (let i = 0; i <= 48; i++) { const f = -0.35 + 2.35 * i / 48, e = Math.abs(tipAt(f).distanceTo(C) - want); if (e < bd) { bd = e; bf = f; } }
+        const d0 = tipAt(bf).clone().sub(C).normalize(), d1 = tgt.clone().sub(C).normalize(), sw = new THREE.Quaternion().setFromUnitVectors(d0, d1), padB = pad.clone().applyQuaternion(q2).applyQuaternion(q1);
+        let best = sw, bs = -Infinity;
+        for (let i = 0; i < 72; i++) { const q0 = new THREE.Quaternion().setFromAxisAngle(d1, i * Math.PI / 36).multiply(sw), ang = 2 * Math.acos(Math.min(1, Math.abs(q0.w))), sc = -padB.clone().applyQuaternion(q0).dot(face) - Math.max(0, ang - cone) * 4 - ang * 0.3 - (near ? q0.angleTo(near) * 0.6 : 0); if (sc > bs) { bs = sc; best = q0; } }
+        return [best, q1.clone(), q2.clone()]; };
+      const TC = [0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1], mixOn = J.thumbOn ?? 0.5;
+      const table = (at) => { const r = []; let near = null; for (let i = TC.length - 1; i >= 0; i--) { const s = solve(at(TC[i]), near); if (!s) return null; near = s[0]; r[i] = s; } return r; };
+      const onI = table(c => placeOn(1, c)), onIM = table(c => { const a = placeOn(1, c), b = placeOn(2, c); if (!a || !b) return a; const r = a.clone().lerp(b, mixOn); r.face = a.face.clone().lerp(b.face, mixOn).normalize(); return r; }), onM = table(c => placeOn(2, c));
+      const wait = (set) => { if (!set) return null; const U = V3(fr.along), tipOf = (q0) => Tp.clone().sub(C).applyQuaternion(set[1]).applyQuaternion(q0), out = (sg) => new THREE.Quaternion().setFromAxisAngle(U, sg * 35 * RD).multiply(set[0]), ac = V3(fr.across);
+        const q0 = tipOf(out(1)).dot(ac) > tipOf(out(-1)).dot(ac) ? out(1) : out(-1); return [q0, new THREE.Quaternion().slerp(set[1], 0.6), new THREE.Quaternion().slerp(set[2], 0.5)]; };
+      h.thumbSet = onIM ? { TC, onI, onIM, onM, waitI: wait(onIM[TC.length - 1]), waitM: wait(onM && onM[TC.length - 1]) } : null;
+      h.thumbFist2 = onIM ? onIM[TC.length - 1][0].clone() : new THREE.Quaternion(); }
+    DIGITS.forEach((dn, d) => { for (let sg = 0; sg < 3; sg++) { const j = J.half[d * 3 + sg] - ND; if (j < 0) continue; k.kind[j] = DQ.finger; k.fside[j] = side; k.fm[j] = 16 + d * 3 + sg; } });
+    const th = h.thumb, fi = h.fingers, fr = h.frame, piv = [], ax = [];
+    for (const dn of DIGITS) { if (dn === 'thumb') { piv.push(V3(th.cmc), V3(th.mcp), V3(th.ip)); ax.push(V3(th.fx), V3(th.fx), V3(th.fx)); } else { const f = fi[dn]; piv.push(V3(f.mcp), V3(f.pip), V3(f.dip)); ax.push(V3(f.fx), V3(f.fx), V3(f.fx)); } }
+    const restF = [0].concat(['index', 'middle', 'ring', 'little'].map(f => { const d = fi[f].d; return Math.atan2(d[0] * fr.palm[0] + d[1] * fr.palm[1] + d[2] * fr.palm[2], d[0] * fr.along[0] + d[1] * fr.along[1] + d[2] * fr.along[2]); }));
+    rag.digits[side] = { ...D0, h, piv, ax, q: new Float32Array(60), thumbFist: h.thumbFist2, restF, fist: h.fist2, pack: h.fist2 && h.fist2.pack, thumbSet: h.thumbSet, remade: true, half: true, lim: h.lim, fit: null }; }
+  const ix = (f) => Int16Array.from([...Array(k.K).keys()].filter(f));
+  k.iBlend = ix(j => k.kind[j] !== DQ.finger); k.iFace = ix(j => k.kind[j] === DQ.face); k.iFinger = ix(j => k.kind[j] === DQ.finger); k.fcN = 31; k.fc = null;
+  return true;
+}
 // the shortest distance between two line segments a0-a1, b0-b1 (THREE.Vector3s)
 const _sd = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
 function segDist(a0, a1, b0, b1) {
@@ -431,7 +496,7 @@ function fistFit(h, geo, tune) {
     const capGap = (A, B, rr) => Math.min(segDist(A[0], A[1], B[0], B[1]), segDist(A[1], A[2], B[1], B[2]), segDist(A[0], A[1], B[1], B[2]), segDist(A[1], A[2], B[0], B[1])) - rr;
     const near = (A, B) => { let m = Infinity; for (const a of A) for (const b of B) { const q = a.distanceToSquared(b); if (q < m) m = q; } return Math.sqrt(m); };
     const fit = (d, ref) => { if (!out[d] || !geo4[d] || !out[ref] || !pts[d].length || !pts[ref].length) return;
-      const B = pose(ref, out.pack[ref]).map(v => v.clone()), CB = cap(ref, out.pack[ref]), rr = geo4[d].r + geo4[ref].r, touch = 0.012 * HL, deep = -0.3 * rr;
+      const B = pose(ref, out.pack[ref]).map(v => v.clone()), CB = cap(ref, out.pack[ref]), rr = geo4[d].r + geo4[ref].r, touch = 0.012 * HL, deep = -(tune && tune.deep != null ? tune.deep : 0.3) * rr;
       const gap = (pk) => near(pose(d, pk), B), over = (pk) => capGap(cap(d, pk), CB, rr);
       // (towards the next finger: the way its skin comes nearer; no more than a real fist's fingers turn in, a sixth of a right angle: one that still isn't touching there is left
       // where it was (its skin's nearest the other finger somewhere else: turned on it'd cross over))
@@ -448,6 +513,8 @@ function fistFit(h, geo, tune) {
     const on = (d) => { const g = geo4[d], [a1, a2] = out[d] || CURL_DEG[DIGITS[d]], pk = (out.pack && out.pack[d]) || 0, u = (t) => g.e1.clone().applyAxisAngle(pn, pk).applyAxisAngle(g.fx, t * R);
       return g.mcp.clone().addScaledVector(u(a1), g.l1).addScaledVector(u(a1 + a2), g.l2 * 0.55).addScaledVector(g.e2.clone().applyAxisAngle(pn, pk), g.r + 0.05 * HL); };
     out.thumbAt = on(1);
+    // (hands made again (js/hands2.js): the thumb's pad part way over to the middle finger, where a shut fist's lies; and its place on the middle finger alone, for a hand that points)
+    if (tune && tune.thumbOn != null && geo4[2]) { out.thumbAtM = on(2); out.thumbAt.lerp(out.thumbAtM, tune.thumbOn); }
     // (where the thumb's own bend can't take its tip that near its root (js/anatomy.js thumbIK: its two joints together,
     // as far as a fist's go), slid across the fist's face towards the middle finger, where a real thumb lies too, until it
     // can: Chloe's, Lewis's and Harry's targets were nearer the root than their thumbs fold, and the thumb was left out beside the fist)
@@ -484,7 +551,7 @@ export function digitPose(rag, side, out) {
       // sixth less), a fist the same: the scans' coarse fingers bent further fold their palm side's skin inside out)
       // (closing, the knuckle leads and the end joint follows (each joint's share of the curl a power of it): all three
       // in step left a half-shut hand hooked at the ends round air, a claw (hands rework stage 5, 2026-12-14))
-      else _dq.setFromAxisAngle(D.ax[d * 3 + sg], (c > 0 ? Math.pow(Math.min(1, c) * (0.75 + 0.25 * Math.min(1, c)), CURL_POW[sg]) * Math.max(1, c) : c) * deg[sg] * Math.PI / 180 - (sg === 0 && D.restF && !own && c > 0 ? Math.max(0, Math.min(0.26, D.restF[d])) * Math.min(1, c) : 0));
+      else _dq.setFromAxisAngle(D.ax[d * 3 + sg], inLimit(D, d, sg, (c > 0 ? Math.pow(Math.min(1, c) * (0.75 + 0.25 * Math.min(1, c)), CURL_POW[sg]) * Math.max(1, c) : c) * deg[sg] * Math.PI / 180 - (sg === 0 && D.restF && !own && c > 0 ? Math.max(0, Math.min(0.26, D.restF[d])) * Math.min(1, c) : 0)));
       // (and turned in against the next finger as it closes (D.pack, above): a fist, not a row of fingers apart)
       if (sg === 0 && d > 0 && D.pack && D.pack[d] && c > 0) _dq.multiply(_dq3.setFromAxisAngle(D.palm, D.pack[d] * smooth(Math.min(1, c))));
       // (opened, taking hold of something (js/grips.js): the fingers straight and a little back, the thumb already
@@ -500,9 +567,42 @@ export function digitPose(rag, side, out) {
   // (the thumb's tip put on a point of what the hand holds: a phone's screen, swiped: js/anatomy.js thumbOn)
   // (a fist's thumb across the first finger's middle bone (above), as the two close together; not while it holds something)
   if (D.fist && D.fist.thumbAt && !(g && (gw && gw.length ? gw[0] : gw == null ? 1 : +gw) > 0) && !(op > 0)) { const cT = fc ? fc[0] : hp.curl, cI = fc ? fc[1] : hp.curl, w = smooth((Math.min(cT, cI) - 0.55) / 0.4);
-    if (w > 0) thumbIK(D, I4, D.fist.thumbAt, w, out, 1.25); }
+    // (hands made again: the thumb's own worked-out place on the fist (rebindDigits): on the middle finger while the first one points, across both in a fist)
+    if (D.thumbSet) { const TS = D.thumbSet, cM = fc ? fc[2] : hp.mid, n = TS.TC.length - 1;
+      const to = (set, ws) => { if (!set || !(ws > 0)) return; for (let sg = 0; sg < 3; sg++) { const o = sg * 4; _dq.set(out[o], out[o + 1], out[o + 2], out[o + 3]).slerp(set[sg], Math.min(1, ws)); out[o] = _dq.x; out[o + 1] = _dq.y; out[o + 2] = _dq.z; out[o + 3] = _dq.w; } };
+      const at = (tb, tb2, mix, cF, ws) => { if (!tb || !(ws > 0)) return; const x = Math.max(0, Math.min(n, (cF - TS.TC[0]) / (TS.TC[n] - TS.TC[0]) * n)), i = Math.min(n - 1, Math.floor(x)), f = x - i;
+        for (let sg = 0; sg < 3; sg++) { const o = sg * 4; _dq2.copy(tb[i][sg]).slerp(tb[i + 1][sg], f); if (tb2 && mix > 0) _dq2.slerp(_dq3.copy(tb2[i][sg]).slerp(tb2[i + 1][sg], f), mix); _dq.set(out[o], out[o + 1], out[o + 2], out[o + 3]).slerp(_dq2, Math.min(1, ws)); out[o] = _dq.x; out[o + 1] = _dq.y; out[o + 2] = _dq.z; out[o + 3] = _dq.w; } };
+      // (it waits out past the fingers while they close (from three tenths shut), and lies on them over their last quarter)
+      // (across the first finger only once that's all but shut: sooner, the thumb would go through its middle joint on the
+      // way; on the middle finger alone (the first one open, pointing) as soon as that's three quarters shut)
+      for (const k of [1, 0]) { const cF = k ? cM : cI, gate = k ? 1 - smooth((cI - 0.2) / 0.3) : 1, wR = smooth((cT - 0.3) / 0.4) * smooth((cF - 0.25) / 0.3) * gate, wOn = (k ? smooth((Math.min(cT / 0.75, cF) - 0.72) / 0.13) : smooth((Math.min(cT / 0.75, cF) - 0.88) / 0.12)) * gate;
+        to(k ? TS.waitM : TS.waitI, wR); if (k) at(TS.onM, null, 0, cF, wOn); else at(TS.onI, TS.onIM, smooth((cM - 0.5) / 0.3), cF, wOn); } }
+    else if (w > 0) thumbIK(D, I4, D.fist.thumbAt, w, out, 1.25); }
   if (hp.thumbAt && rag.holds && rag.holds[side] && rag.holds[side].bake) thumbIK(D, rag.holds[side].bake.T, hp.thumbAt, hp.thumbW ?? 1, out);
+  // (a real hand's limits on what a curl or an emote asks for; a digit a hold has, or the thumb opening to take one, keeps the
+  // hold's own turns: js/grips.js fits those inside its own limits, to the thing's skin, and a turn changed here would leave the digit in it or off it)
+  if (D.lim) { for (let d = 0; d < 5; d++) _held[d] = g && ((gw && gw.length ? gw[d] : gw == null ? 1 : +gw) > 0 || (d === 0 && op > 0)) ? 1 : 0; jointLimits(D, out, _held); }
   return out;
+}
+// A real hand's limits on the fifteen turns (hands made again, js/hands2.js: D.lim, degrees): a finger's middle and end
+// joints are hinges (their turn about the joint's own axis only, held between its limits); its knuckle bends between
+// its limits and swings sideways no more than a real one's; the thumb's base swings inside a cone, its two joints hinges
+const _lq = new THREE.Quaternion(), _lq2 = new THREE.Quaternion();
+// (a plain curl's own turn held to the joint's limits before it's made: asked for three fists, a turn past half a circle
+// would read as one the other way)
+const inLimit = (D, d, sg, a) => { if (!D.lim) return a; const L = d ? D.lim.finger[sg] : D.lim.thumb[sg]; return Math.max(L[0] * Math.PI / 180, Math.min(L[1] * Math.PI / 180, a)); };
+const _held = new Uint8Array(5);
+function jointLimits(D, out, held) { const L = D.lim, R = Math.PI / 180;
+  for (let d = 0; d < 5; d++) for (let sg = 0; sg < 3; sg++) { if (held && held[d]) continue; const o = (d * 3 + sg) * 4, a = D.ax[d * 3 + sg]; let x = out[o], y = out[o + 1], z = out[o + 2], w = out[o + 3]; if (w < 0) { x = -x; y = -y; z = -z; w = -w; }
+    if (w > 0.9999999) continue;
+    if (d === 0 && sg === 0) { const max = L.thumb[0] * R, ang = 2 * Math.acos(Math.min(1, w)); if (ang > max) { _lq.set(x, y, z, w); _lq2.identity().slerp(_lq, max / ang); out[o] = _lq2.x; out[o + 1] = _lq2.y; out[o + 2] = _lq2.z; out[o + 3] = _lq2.w; } continue; }
+    const lim = d === 0 ? L.thumb[sg] : L.finger[sg], dv = x * a.x + y * a.y + z * a.z, th = 2 * Math.atan2(dv, w), tc = Math.max(lim[0] * R, Math.min(lim[1] * R, th));
+    _lq2.setFromAxisAngle(a, tc);
+    if (d > 0 && sg === 0) {      // (the knuckle's sideways swing: what's left of the turn once its bend is taken out)
+      _lq.setFromAxisAngle(a, -th); const sx = _lq.x, sy = _lq.y, sz = _lq.z, s0 = _lq.w; _lq.set(w * sx + x * s0 + y * sz - z * sy, w * sy - x * sz + y * s0 + z * sx, w * sz + x * sy - y * sx + z * s0, w * s0 - x * sx - y * sy - z * sz);
+      if (_lq.w < 0) _lq.set(-_lq.x, -_lq.y, -_lq.z, -_lq.w); const sa = 2 * Math.acos(Math.min(1, _lq.w)), sm = lim[2] * R; if (sa > sm) _lq.slerp(_lq2.identity(), 1 - sm / sa), _lq2.setFromAxisAngle(a, tc);
+      _lq.multiply(_lq2); out[o] = _lq.x; out[o + 1] = _lq.y; out[o + 2] = _lq.z; out[o + 3] = _lq.w; continue; }
+    out[o] = _lq2.x; out[o + 1] = _lq2.y; out[o + 2] = _lq2.z; out[o + 3] = _lq2.w; }
 }
 // ---- FACE EXPRESSIONS (2.31.378): smile, sad, angry, surprise and talking, on the face's own skin bones (mouth corners,
 // lips, cheeks, lids, brows, forehead: tools/rig/detail.py lays them out on every rigged face). Each expression moves each
@@ -769,7 +869,7 @@ function faceRigid(k, names, J, geo) {
   }
 }
 const _A = new Float32Array(9), _t = new Float32Array(3), _R2 = new Float32Array(9), _sm = new THREE.Matrix4(), _sp = new THREE.Vector3(), _sq = new THREE.Quaternion(), _ss = new THREE.Vector3();
-const _fq = new THREE.Quaternion(), _fm = new THREE.Matrix4(), _fm2 = new THREE.Matrix4();
+const _fq = new THREE.Quaternion(), _fq2 = new THREE.Quaternion(), _fm = new THREE.Matrix4(), _fm2 = new THREE.Matrix4();
 const smooth = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 function syncSkin(rag, cheap) {
   const k = rag.rig.skin, R = rag.rig, ND = k.ND, K = k.K, dq = k.dq, dm = k.dm, dt = Math.min(1 / 15, Math.max(0, rag.lastDt || 1 / 60));
@@ -820,7 +920,7 @@ function syncSkin(rag, cheap) {
   const F = k.face, jawA = k.jawA, breath = k.br;
   // ---- the fingers' moves: each hand's, then its curl over the three joints (the middle finger's own curl, the rest's):
   // twelve matrices a body, worked out once here, not once for every finger bone
-  const FC = k.fc || (k.fc = { lArmL: Array.from({ length: 16 }, () => new THREE.Matrix4()), lArmR: Array.from({ length: 16 }, () => new THREE.Matrix4()) });
+  const FC = k.fc || (k.fc = { lArmL: Array.from({ length: k.fcN || 16 }, () => new THREE.Matrix4()), lArmR: Array.from({ length: k.fcN || 16 }, () => new THREE.Matrix4()) });
   for (const side of ['lArmL', 'lArmR']) {
     const ax = rag.handAxes && rag.handAxes[side], hp = rag.handPose && rag.handPose[side], hb = k.hand[side], C6 = FC[side]; if (hb < 0) continue;
     moveOf(rag, hb, _fm);
@@ -828,7 +928,10 @@ function syncSkin(rag, cheap) {
     if (D) {      // (each digit down its own three joints, from the hand)
       C6[0].copy(_fm); const q = digitPose(rag, side, D.q);
       for (let d = 0; d < 5; d++) { _fm2.copy(_fm);
-        for (let sg = 0; sg < 3; sg++) { const o = (d * 3 + sg) * 4; _fq.set(q[o], q[o + 1], q[o + 2], q[o + 3]); if (_fq.w < 0.999999) _fm2.multiply(pivot(_sm, D.piv[d * 3 + sg], _fq)); C6[1 + d * 3 + sg].copy(_fm2); } }
+        for (let sg = 0; sg < 3; sg++) { const o = (d * 3 + sg) * 4; _fq.set(q[o], q[o + 1], q[o + 2], q[o + 3]);
+          // (hands made again, js/hands2.js: the joint's own bone, turned half as far about the same point)
+          if (D.half) { const H6 = C6[16 + d * 3 + sg].copy(_fm2); if (_fq.w < 0.999999) { const s = _fq.w < 0 ? -1 : 1; _fq2.set(_fq.x * s, _fq.y * s, _fq.z * s, _fq.w * s + 1).normalize(); H6.multiply(pivot(_sm, D.piv[d * 3 + sg], _fq2)); } }
+          if (_fq.w < 0.999999) _fm2.multiply(pivot(_sm, D.piv[d * 3 + sg], _fq)); C6[1 + d * 3 + sg].copy(_fm2); } }
       continue;
     }
     for (let mid = 0; mid < 2; mid++) { const curl = hp ? (mid ? hp.mid : hp.curl) : 0; _fm2.copy(_fm);

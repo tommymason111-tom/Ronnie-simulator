@@ -1,0 +1,97 @@
+{
+ "files": {
+  "assets/squad/tommy_rig.hands2": {
+   "who": "tommy",
+   "src": "b761d1a851ce",
+   "print": 203930314,
+   "kb": 200,
+   "stats": {
+    "Lcut": [
+     43,
+     0,
+     43
+    ],
+    "Lmiss": 9,
+    "LwristIn": 0,
+    "Lflip": "",
+    "Lisl": [
+     6,
+     186,
+     665,
+     665
+    ],
+    "L": {
+     "pts": 2627,
+     "tris": 5209,
+     "wrist": 43
+    },
+    "Rcut": [
+     43,
+     0,
+     43
+    ],
+    "Rmiss": 8,
+    "RwristIn": 0,
+    "Rflip": "",
+    "Risl": [
+     8,
+     245,
+     794,
+     794
+    ],
+    "R": {
+     "pts": 2835,
+     "tris": 5625,
+     "wrist": 43
+    }
+   }
+  },
+  "assets/squad/tommy_layers.hands2": {
+   "who": "tommy",
+   "src": "b761d1a851ce",
+   "print": 2570411709,
+   "kb": 200,
+   "stats": {
+    "Lcut": [
+     43,
+     0,
+     43
+    ],
+    "Lmiss": 9,
+    "LwristIn": 0,
+    "Lflip": "",
+    "Lisl": [
+     6,
+     186,
+     665,
+     665
+    ],
+    "L": {
+     "pts": 2627,
+     "tris": 5209,
+     "wrist": 43
+    },
+    "Rcut": [
+     43,
+     0,
+     43
+    ],
+    "Rmiss": 8,
+    "RwristIn": 0,
+    "Rflip": "",
+    "Risl": [
+     8,
+     245,
+     794,
+     794
+    ],
+    "R": {
+     "pts": 2835,
+     "tris": 5625,
+     "wrist": 43
+    }
+   }
+  }
+ },
+ "note": "tools/hands/build2.mjs: hands made again as one skin (tools/hands/gen2.js, tools/hands/spec/). Run it again when gen2.js, a spec, js/handrig.js, js/handdata.js or a model changes"
+}
