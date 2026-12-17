@@ -279,3 +279,4 @@
 - Owner: full inspection and overhaul of Tommy's hands (geometry, bones, axes, weights; not pose tweaks), tested through whole motions, before/after close-ups and a video, then a documented standard for the squad. Tommy only until approved. No generic or swapped hands. Brief: scratchpad brief_hands2.md. Kept off for players behind a switch until the owner approves.
 - Still unanswered: flatten Tommy's puffed sleeve tops or accept 2.31.438's shape.
 - 2026-12-17 (hands round 2, owner): first round "look a lot better". Remove the flap/notch of skin sticking out at the thumb web (between thumb and first finger, back views, both hands).
+- 2026-12-17 (guns, owner): on two-handed guns the left hand must be UNDER the gun holding it (palm up under the fore-end), not on top or beside. Tommy first with the new hands; a shared anchor change for the squad waits for approval.
