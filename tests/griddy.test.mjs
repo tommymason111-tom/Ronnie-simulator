@@ -15,6 +15,8 @@
 import { launch, newPage, startGame, checker } from './lib/game.mjs';
 
 const LOOP = 182, BEAT = LOOP / 16, PRE = 12, POST = 14;      // (frames, 30 a second)
+// the frame each of the dancer's 16 beats lands on (he's no metronome: up to 3 frames off an even beat; 2.31.443)
+const LANDS = [0, 11, 23, 32, 43, 54, 66, 77, 89, 100, 111, 123, 134, 145, 156, 168];
 const SETUP = async () => {
   RS.renderer.setAnimationLoop(null); const T = RS.THREE, dt = 1 / 30;
   let sd = 77; Math.random = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
@@ -80,10 +82,15 @@ async function variant(b, name, flag, C) {
     const at = (t) => PRE + Math.round(t * 30) - 1, A = at(t0 + 0.2), say = (m) => C.ok(false, `${name}: ${m}`), st = F[0];      // (A: the first frame it's all the way in)
     C.ok(END - PRE > 2 * LOOP, `${name}: the emote ended after ${END - PRE} frames (it was held for ${Math.round(hold * 30)})`);
     // ---- the beat: his hips' lows
-    { const y = F.map(f => f.pel[1]), lows = []; for (let i = A + 2; i < A + 2 * LOOP - 4; i++) if (y[i] <= y[i - 1] && y[i] < y[i + 1] && y[i] <= y[i - 2] && y[i] < y[i + 2] && y[i] < st.pel[1] - 0.01) lows.push(i);
+    { const y = F.map(f => f.pel[1]), lows = []; for (let i = A + 2; i < A + 2 * LOOP - 4; i++) if (y[i] <= y[i - 1] && y[i] < y[i + 1] && y[i] <= y[i - 2] && y[i] < y[i + 2] && y[i] < st.pel[1] - 0.01) { let j = i; while (j > A + 2 && y[j - 1] <= y[i] + 0.002) j--; lows.push(j); }      // (a landing: when his hips get to the bottom, however long they stay there)
       const gaps = lows.slice(1).map((x, i) => x - lows[i]), mean = gaps.length ? (lows[lows.length - 1] - lows[0]) / gaps.length : 0;
       if (Math.abs(mean - BEAT) > 1.5) say(`he lands every ${mean.toFixed(2)} frames (the dance: ${BEAT})`);
-      else if (gaps.some(g => Math.abs(g - BEAT) > 2.5)) say(`an uneven beat: ${gaps.join(' ')} frames between landings (the dance: ${BEAT})`);
+      else if (gaps.some(g => Math.abs(g - BEAT) > 3.5)) say(`an uneven beat: ${gaps.join(' ')} frames between landings (the dance: ${BEAT})`);
+      // (and each beat where the dancer's is, both turns: an even beat is up to 3 frames out by the end of a loop)
+      else { const off = []; for (let m = 1; m < 31; m++) { const want = at(t0) + LANDS[m % 16] + LOOP * Math.floor(m / 16), got = lows.reduce((b, i) => Math.abs(i - want) < Math.abs(b - want) ? i : b, -99);
+          if (Math.abs(got - want) > 1) off.push(`beat ${m} ${got < 0 ? 'missing' : (got > want ? '+' : '') + (got - want)}`); }
+        if (off.length) say(`his beats aren't the dancer's (frames late): ${off.join(', ')}`);
+        if (process.env.GRIDDY_LOG) console.log(`  ${name}: lows ${lows.map(i => i - at(t0)).join(' ')}`); }
       // (one foot down at each landing: not floating)
       for (const i of lows) if (Math.min(F[i].feet.L.low - st.feet.L.low, F[i].feet.R.low - st.feet.R.low) > 0.015) { say(`he lands with both feet off the floor at frame ${i - PRE}`); break; } }
     // ---- the loop: a whole turn later, the same pose moving the same way
@@ -125,7 +132,12 @@ async function variant(b, name, flag, C) {
       // and hands, elbow to fingertip, never nearer than 8 cm to each other: not through one another)
       const LIM = info.layers ? { torso: 0.01, head: 0.01, cross: 0.01, hyper: 5, side: 2, flex: 1, twist: 96, wrist: 61 } : { head: 0.01 };
       let near = 9, nw = 0; for (let i = PRE; i <= END; i++) { const d = segSeg(F[i].elL, F[i].tipL, F[i].elR, F[i].tipR); if (d < near) { near = d; nw = i - PRE; } }
-      if (near < 0.08) say(`his forearms or hands pass ${(near * 100).toFixed(1)} cm from each other (frame ${nw})`);
+      // (to the knuckles of a fist, four fifths of the way from elbow to fingertip, 8 cm: fists side by side; the whole
+      // line to a straight hand's fingertips, 5 cm)
+      const kn = (f, S) => f['el' + S].map((x, j) => x + 0.8 * (f['tip' + S][j] - x));
+      let nk = 9, nkw = 0; for (let i = PRE; i <= END; i++) { const d = segSeg(F[i].elL, kn(F[i], 'L'), F[i].elR, kn(F[i], 'R')); if (d < nk) { nk = d; nkw = i - PRE; } }
+      if (nk < 0.08) say(`his forearms or fists pass ${(nk * 100).toFixed(1)} cm from each other (frame ${nkw})`);
+      if (near < 0.05) say(`his forearms or hands pass ${(near * 100).toFixed(1)} cm from each other (frame ${nw})`);
       const br = Object.keys(LIM).filter(n => w[n] > LIM[n]).map(n => `${n} ${w[n]} (frame ${wh[n]})`); if (br.length) say(`his arms break the body's rules: ${br.join(', ')}`);
       if (process.env.GRIDDY_LOG) console.log(`  ${name}: rules ${JSON.stringify(w)} at ${JSON.stringify(wh)} wrist rolls ${F.slice(PRE, END).map((f, i) => Math.max(...f.tw.map(Math.abs)) > 61 ? i + ':' + f.tw : '').filter(Boolean).join(' ').slice(0, 700)}`); }
     // ---- no pops: speeds as it comes in and goes out, and all the way through; back as he stood

@@ -173,6 +173,9 @@ const _pw = new THREE.Vector3();
 const TS = [[0.5, 'u'], [0.75, 'u'], [1, 'u'], [0.3, 'f'], [0.6, 'f'], [0.85, 'f'], [1, 'h']];
 function clearArms(rag, prof) {
   frames(rag);
+  // (an emote keyed against his own body, emotekit/griddy.js: rag.armRoom = { f: the frame, u, l: metres }: this frame his
+  // upper arms / forearms may sit that much nearer his trunk than the profile's edge, as an arm presses into a side)
+  const room = rag.armRoom && (rag.frameNo || 0) - rag.armRoom.f <= 1 ? rag.armRoom : null;
   for (const S of ['L', 'R']) {
     if (rag.partHide && (rag.partHide['uArm' + S] || rag.partHide['lArm' + S])) continue;
     // (a hand that's holding on (the new hands' left under a gun, main.js: rag.armPin): the wrist stays where it is and
@@ -184,7 +187,7 @@ function clearArms(rag, prof) {
       let best = 0, bl = 0;
       for (const [t, k] of TS) {
         if (k === 'u') _pt.copy(_Ju).lerp(_E, t); else _pt.copy(_E).lerp(_H, t);
-        const rad = (k === 'u' ? prof.ru : k === 'f' ? prof.rf : prof.rh) + prof.cloth;
+        const rad = (k === 'u' ? prof.ru : k === 'f' ? prof.rf : prof.rh) + prof.cloth - (room ? (k === 'u' ? room.u : room.l) || 0 : 0);
         if (_pt.distanceToSquared(_Ju) < prof.pit2) continue; toBind(rag, _pt, _bd); const o = torsoDepth(prof, _bd.x, _bd.y, _bd.z, rad);
         if (o.d > 0.006 && o.d > best) { best = o.d; _n.set(o.nx, 0, o.nz).applyQuaternion(_q); _d.copy(_pt).sub(_Ju); bl = _d.length(); _e.copy(_n); _c.copy(_d); }
       }

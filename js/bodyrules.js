@@ -126,13 +126,14 @@ const toBindT = (rag, x, out) => { const D = rag.parts, ch = D.chest.def, pe = D
   if (out.y < ch.a.y + 0.01) out.copy(x).applyQuaternion(_q.copy(_qp).invert()).add(pe.a); return out; };
 export function bodyCheck(rag) {
   const prof = torsoProfile(rag); if (!prof) return null; const D = rag.parts; joints(rag);
-  const out = { torso: 0, head: 0, cross: 0, hyper: 0, side: 0, flex: 0, twist: 0, wrist: 0 }, hr = headR(rag);
+  const out = { torso: 0, head: 0, cross: 0, hyper: 0, side: 0, flex: 0, twist: 0, wrist: 0 }, hr = headR(rag), room = rag.armRoom && (rag.frameNo || 0) - rag.armRoom.f <= 1 ? rag.armRoom : null;
   for (const S of ['L', 'R']) { const j = J[S];
     for (const [t, k] of PTS) {
       if (k === 'u') _hp.copy(j.S).lerp(j.E, t); else _hp.copy(j.E).lerp(j.H, t);
       const rad = (k === 'u' ? prof.ru : k === 'f' ? prof.rf : prof.rh); if (_hp.distanceToSquared(j.S) < prof.pit2) continue;
       // (the torso here without the clothes' room: a point into his own body, not into his shirt)
-      const o = torsoDepth(prof, ...toBindT(rag, _hp, _bd).toArray(), rad); out.torso = Math.max(out.torso, o.d);
+      // (less what an emote keyed against his own body has allowed its arms this frame: tommyanim.js clearArms, rag.armRoom)
+      const o = torsoDepth(prof, ...toBindT(rag, _hp, _bd).toArray(), rad - (room ? (k === 'u' ? room.u : room.l) || 0 : 0)); out.torso = Math.max(out.torso, o.d);
       if (D.head) out.head = Math.max(out.head, hr + rad - _hp.distanceTo(_Hc)); }
     handTip(S, _hp); if (D.head) out.head = Math.max(out.head, hr + prof.rh - _hp.distanceTo(_Hc));
     const fl = elbowLocal(rag, S, _f), ax = D['uArm' + S].def.dir, ang = Math.acos(THREE.MathUtils.clamp(fl.dot(ax), -1, 1));
