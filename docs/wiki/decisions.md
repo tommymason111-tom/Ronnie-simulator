@@ -269,3 +269,8 @@
 - Owner: the layered Tommy still looks stocky and wide, especially at the top (chest/shoulders). Work his body out from the visible features (head, neck, arms, legs), overlaying a body outline if useful. Fit the body to that, then put the clothes on top. Only the red overshirt needs to move separately.
 - No colour may bleed between parts: the white tee shows red bits at its bottom edge.
 - Not yet on for players; squad rollout not approved.
+
+## 2026-12-17: Tommy body shape feedback (on 2.31.437)
+- Owner: the green outline is the right body shape. The hidden skin body looks strange: the shoulders dip far below the green line (neck-to-shoulder). Make the body follow the outline.
+- The shirts should be slightly BIGGER than in .437 (not slimmer).
+- The bottom curls up and shouldn't: the body/tee/overshirt bottoms must hang straight.
