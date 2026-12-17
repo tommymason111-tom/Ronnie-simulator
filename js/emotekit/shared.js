@@ -3,13 +3,14 @@
 // squat), the goggles round his own eyes.
 // MIDDLE FINGER (3.4s): a look round (anyone watching?), both hands snapped up, BLEEP; jabbed at you three times, a BLEEP
 // each, leaning in with his eyebrows up; a last little waggle.
-// THE GRIDDY (6.5s): as Fortnite's, keyed limb by limb (below); his heels tapping the floor on every step.
+// THE GRIDDY (6.5s): the dance, keyed limb by limb (below; Tommy's is made again from the dance itself, griddy.js); his heels tapping the floor on every step.
 // BACKFLIP (2.6s): the dip (arms swung back), the drive (arms up, chest and head back), off the floor under gravity,
 // tucked (hands on his shins) and over, opened out, landed into a deep bend (stomp), and up: arms in a V.
 // SIX SEVEN (4.0s): palms up, weighing it up (six on the right, seven on the left), his shoulders, head and knees going
 // with it.
 import * as THREE from 'three';
 import * as K from './common.js';
+import { griddy2 } from './griddy.js';      // (THE GRIDDY made again from the dance itself: whoever's in NEW_GRIDDY has it)
 
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1), TAU = Math.PI * 2;
 const ss = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)), ramp = (t, a, b) => ss((t - a) / (b - a)), bump = (t, a, b, c, d) => ramp(t, a, b) * (1 - ramp(t, c, d));
@@ -58,7 +59,7 @@ export function finger(em, t) {
 }
 
 // ===================================================================== THE GRIDDY
-// keyed limb by limb from the Fortnite "Get Griddy" emote (one 6.15 s loop):
+// keyed limb by limb from the dance (one 6.15 s loop):
 //   0.0-2.5 s  the shuffle: a step every 0.4 s, the right heel strikes at 0.2 s. The standing leg is bent (so the other
 //              heel reaches the floor) and springs a little hop every step; the other leg kicks its heel back (knee bent
 //              ~80°) then swings through to land HEEL FIRST out in front, leg nearly straight, in line, on the spot. Both
@@ -75,7 +76,10 @@ const GRIDDY = [[0, 0.5, 0.06], [0.22, 0.42, 0.1], [0.4, 0.14, 0.5], [0.5, 0.06,
 const griddyLeg = (q) => { let k = 0; while (k < GRIDDY.length - 2 && q > GRIDDY[k + 1][0]) k++; const [q0, a0, b0] = GRIDDY[k], [q1, a1, b1] = GRIDDY[k + 1], u = ss((q - q0) / (q1 - q0)); return [a0 + (a1 - a0) * u, b0 + (b1 - b0) * u]; };
 const G_UOUT = [0.95, -0.27, 0.16], G_LOUT = [0.5, -0.12, 0.86], G_UIN = [0.2, -0.95, 0.24], G_LIN = [-0.5, 0.14, 0.86], G_UHUN = [0.28, -0.9, 0.35], G_LHUN = [-0.2, -0.1, 0.97];
 const G_UGOG = [0.63, 0.33, 0.7], G_LGOG = [-0.94, 0.3, -0.16];      // (elbows out wide at shoulder height, forearms in across to the cheeks: the OK rings over the eyes)
+// (made again for Tommy first, js/emotekit/griddy.js: everyone else keeps this one until the owner's approved his)
+const NEW_GRIDDY = new Set(['tommy']);
 export function griddy(em, t) {
+  if (NEW_GRIDDY.has(em.c.id)) return griddy2(em, t);
   const r = em.c.rag, P = r.pose, kH = em.kH, [T1, T2] = legLen(r);
   const hunch = ramp(t, 2.45, 2.66) * (1 - ramp(t, 2.84, 3.0)), gog = ramp(t, 2.86, 3.04) * (1 - ramp(t, 3.48, 3.68));
   // ---- legs: each its own 0.8 s cycle; the body down onto the lower foot, a little hop off it once a step

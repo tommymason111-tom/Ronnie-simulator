@@ -11,5 +11,7 @@ const SPECS = {
   backflip: { mid: 0.9, feet: [{ from: 0.3, to: 0.54, max: 0.02 }, { from: 1.22, to: 2.2, max: 0.02 }] },
   sixseven: { mid: 2.0, feet: [{ from: 0.3, to: 3.6, max: 0.02 }] },
 };
-const tommy = kitTest('tommy', SPECS), ronnie = kitTest('ronnie', SPECS, { avatar: true });
+// (Tommy's griddy is the dance made again, js/emotekit/griddy.js: it hops right off the floor, and its feet are
+// measured in tests/griddy.test.mjs; everyone else's, Ronnie's here, is the old one and keeps its feet down)
+const tommy = kitTest('tommy', { ...SPECS, griddy: { mid: 2.2 } }), ronnie = kitTest('ronnie', SPECS, { avatar: true });
 export default async () => [...await tommy(), ...await ronnie()];

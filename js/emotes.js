@@ -6,7 +6,7 @@
 //
 //   MIDDLE FINGER  both hands up in front of the chest, backs of the hands out, middle fingers up. Chin up, cocky hip,
 //                  two little forward pumps with a nod.
-//   THE GRIDDY     the Fortnite emote, limb by limb: heel taps out in front while hopping on the other foot, both
+//   THE GRIDDY     the dance, limb by limb (Tommy has it made again: js/emotekit/griddy.js): heel taps out in front while hopping on the other foot, both
 //                  arms flaring out and tucking in together, a hunch, then the OK-sign goggles over the eyes (see griddy())
 //   SIX SEVEN      elbows tucked in, forearms out front palms up, see-sawing ("six" right hand, "seven" left hand)
 //   BACKFLIP       crouch, jump, tucked backwards somersault, land, arms up.
