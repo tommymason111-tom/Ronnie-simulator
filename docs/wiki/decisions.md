@@ -280,3 +280,6 @@
 - Still unanswered: flatten Tommy's puffed sleeve tops or accept 2.31.438's shape.
 - 2026-12-17 (hands round 2, owner): first round "look a lot better". Remove the flap/notch of skin sticking out at the thumb web (between thumb and first finger, back views, both hands).
 - 2026-12-17 (guns, owner): on two-handed guns the left hand must be UNDER the gun holding it (palm up under the fore-end), not on top or beside. Tommy first with the new hands; a shared anchor change for the squad waits for approval.
+
+## 2026-12-17: Griddy emote rebuilt from a reference video
+- Owner: completely redo the Griddy from their reference video (movement, timing, rhythm), rebuilt not tweaked; own models/skeletons/hands; no slide, seamless loop; Tommy first with front/side/rear videos compared against the reference, then every other character checked one by one. Brief: scratchpad brief_griddy.md. The reference video is never committed; no other game's assets, audio or name in the repo.
