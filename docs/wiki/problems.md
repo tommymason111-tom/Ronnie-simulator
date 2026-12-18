@@ -52,3 +52,5 @@
 
 ## 2026-12-18: `snd` guns test flaky with `rs_tommyhands` on
 - With the new hands switched on, the guns part of tests/snd failed 5 of 9 runs on varying lines (a shot bot's fall, shots through a wall, shaders built in play), even with no Tommy in the match; 6 of 6 pass with the switch off. Seen on .444 and .445. Untraced; the agent's guess is load timing from building the new-hands body. Trace before the hands are switched on for players.
+
+- 2026-12-18 (resolved, 2.31.446): the `snd` guns flake was NOT the new hands. Measured before any fix: 7 of 27 fail with `rs_tommyhands` on, 2 of 13 off; the earlier 5/9 against 0/6 was luck. Causes, all in the test: target bot placed inside the garden's house (fell against the door frame), standing on a health kit healed the counted hit, level shader warm-up counted as the blast's shaders. Lesson: compare flake rates over 10+ runs each side before blaming a switch. `RS_SEED=7` in `tests/lib/game.mjs` seeds the page's Math.random for repeatable runs.
