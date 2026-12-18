@@ -196,9 +196,13 @@ const onGun = (rag, g) => {
   const ray = new T.Ray(), hit = new T.Vector3(), cross = (a, b) => { const L = a.distanceTo(b); ray.origin.copy(a); ray.direction.copy(b).sub(a).normalize(); let n = 0; for (const t of tris) { const x = ray.intersectTriangle(t.a, t.b, t.c, false, hit); if (x && x.distanceTo(a) <= L) n++; } return n; };
   const hand = W(h.frame.wrist, h.hand), al = W([0, 1, 2].map(i => h.frame.wrist[i] + h.frame.along[i]), h.hand).sub(hand), out = { fingers: {} };
   const ang = (a, b) => Math.round(Math.acos(Math.max(-1, Math.min(1, a.clone().normalize().dot(b.clone().normalize())))) * 57.3);
+  // (the other hand's finger bones, for a pistol: how near each of this hand's bones' middle lines comes to them, mm; the
+  // end bone's far half left out: a fingertip pressed on the other hand's finger is half a finger from its middle line)
+  const hR = rag.digits.lArmR.h, RB = []; for (const fn of ['index', 'middle', 'ring', 'little']) { const f = hR.fingers[fn], J = [W(f.mcp, hR.hand), W(f.pip, hR.roles[fn + 0]), W(f.dip, hR.roles[fn + 1]), W(f.tip, hR.roles[fn + 2])]; for (let k = 0; k < 3; k++) RB.push(new T.Line3(J[k], J[k + 1])); }
+  const cq = new T.Vector3(), nearR = (J) => { let d = Infinity; for (let k = 0; k + 1 < J.length; k++) for (let i = 0; i <= (k + 2 === J.length ? 6 : 12); i++) { const pt = J[k].clone().lerp(J[k + 1], i / 12); for (const ln of RB) { ln.closestPointToPoint(pt, true, cq); d = Math.min(d, cq.distanceTo(pt)); } } return mm(d); };
   for (const fn of ['index', 'middle', 'ring', 'little']) { const f = h.fingers[fn], J = [W(f.mcp, h.hand), W(f.pip, h.roles[fn + 0]), W(f.dip, h.roles[fn + 1]), W(f.tip, h.roles[fn + 2])], L = J.map(loc);
-    out.fingers[fn] = { flex: ang(al, J[1].clone().sub(J[0])) + ang(J[1].clone().sub(J[0]), J[2].clone().sub(J[1])) + ang(J[2].clone().sub(J[1]), J[3].clone().sub(J[2])), tip: mm(dist(J[3])), thru: cross(J[0], J[1]) + cross(J[1], J[2]) + cross(J[2], J[3]), x: mm(L[3].x), up: mm(L[3].y - L[0].y) }; }
-  { const f = h.thumb, J = [W(f.mcp, h.roles.thumb0), W(f.ip, h.roles.thumb1), W(f.tip, h.roles.thumb2)]; out.thumb = { tip: mm(dist(J[2])), thru: cross(J[0], J[1]) + cross(J[1], J[2]), x: mm(loc(J[2]).x), up: mm(loc(J[2]).y - loc(J[0]).y) }; }
+    out.fingers[fn] = { near: nearR(J), z: mm(L[3].z), flex: ang(al, J[1].clone().sub(J[0])) + ang(J[1].clone().sub(J[0]), J[2].clone().sub(J[1])) + ang(J[2].clone().sub(J[1]), J[3].clone().sub(J[2])), tip: mm(dist(J[3])), thru: cross(J[0], J[1]) + cross(J[1], J[2]) + cross(J[2], J[3]), x: mm(L[3].x), up: mm(L[3].y - L[0].y) }; }
+  { const f = h.thumb, J = [W(f.mcp, h.roles.thumb0), W(f.ip, h.roles.thumb1), W(f.tip, h.roles.thumb2)]; out.thumb = { near: nearR(J), tip: mm(dist(J[2])), thru: cross(J[0], J[1]) + cross(J[1], J[2]), x: mm(loc(J[2]).x), up: mm(loc(J[2]).y - loc(J[0]).y) }; }
   out.wristAt = W(h.frame.wrist, h.hand).toArray(); { const m = new T.Matrix4().fromArray(BM, h.hand * 16).premultiply(pre).multiply(mesh.bindMatrix); out.turn = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().extractRotation(m)).toArray(); }
   return out; };
 // his own arms (first person) on each gun
@@ -288,15 +292,23 @@ export default async function () { const C = checker('tommyhands'), b = await la
     if (!OLD && ONLY !== 'hands') { const p = await newPage(b, { width: 390, height: 844, mobile: true });
       await p.addInitScript(() => { try { sessionStorage.setItem('rs_tommyhands', '1'); localStorage.setItem('rs_mp_char', 'tommy'); localStorage.removeItem('rs_fpfits1'); } catch (e) {} });
       await startGame(p, { place: 'garden', mode: 'snd' });
-      const LONG = ['cheese', 'baguette', 'beans'], mine = await gunsMine(p, [...LONG, 'brown'], onGun.toString()), seen = await gunsSeen(p, [...LONG, 'brown'], onGun.toString());
+      const LONG = ['cheese', 'baguette', 'beans'], GL = (process.env.TH_GUNS || [...LONG, 'brown', 'ketchup'].join(',')).split(','), mine = await gunsMine(p, GL, onGun.toString()), seen = await gunsSeen(p, GL, onGun.toString());
       if (DBG) for (const [k, v] of [['mine', mine], ['seen', seen]]) for (const [g, o] of Object.entries(v)) console.log(k, g, JSON.stringify({ ...o, wristAt: undefined, turn: undefined }));
       for (const [who, R] of [['his own arms', mine], ['as others see him', seen]]) for (const [g, o] of Object.entries(R)) { const t = (c, m) => C.ok(c, who + ', ' + g + ': ' + m), F = Object.entries(o.fingers), long = LONG.includes(g);
         t(o.half, 'should be the new hands');
         t(F.every(([, f]) => f.thru === 0) && o.thumb.thru === 0, 'no finger should go through the gun (' + F.map(([k, f]) => k + ' ' + f.thru).join(', ') + ', thumb ' + o.thumb.thru + ' crossings)');
-        t(F.every(([, f]) => f.tip <= 12), 'every fingertip should be on the gun (' + F.map(([k, f]) => k + ' ' + f.tip).join(', ') + ' mm off it)');
-        if (long) { t(F.every(([, f]) => f.flex >= 70 && f.up >= 30 && f.x > 0), 'the fingers should be curled up round the far side (' + F.map(([k, f]) => k + ': bent ' + f.flex + ' deg, its tip ' + f.up + ' mm above its knuckle, ' + f.x + ' mm across') .join('; ') + ')');
+        // (a pistol: the left hand's fingers round the front of the right hand's on the grip, or on the grip itself: on one or
+        // the other, through neither)
+        if (g === 'ketchup') { t(F.every(([, f]) => f.tip <= 12 || f.near <= 20), 'every finger should be on the gun or on the other hand\'s fingers (' + F.map(([k, f]) => k + ' ' + f.tip + '/' + f.near).join(', ') + ' mm off the gun / from the other hand\'s finger bones)');
+          t(F.every(([, f]) => f.near >= 9) && o.thumb.near >= 9, 'no finger should go through the other hand\'s fingers (' + F.map(([k, f]) => k + ' ' + f.near).join(', ') + ', thumb ' + o.thumb.near + ' mm from their bones)');
+          t(F.every(([, f]) => f.flex >= 70), 'the fingers should be wrapped round (' + F.map(([k, f]) => k + ' bent ' + f.flex).join(', ') + ' deg)'); }
+        else t(F.every(([, f]) => f.tip <= 12), 'every fingertip should be on the gun (' + F.map(([k, f]) => k + ' ' + f.tip).join(', ') + ' mm off it)');
+        // (a long gun: the fingers together up its far side, their tips no further apart than their knuckles are and a little: a
+        // cradle's fan was 24-26 mm from tip to tip)
+        if (long) { const zz = ['index', 'middle', 'ring'].map(k => o.fingers[k].z), sp = [Math.abs(zz[0] - zz[1]), Math.abs(zz[1] - zz[2])];
+          t(sp[0] <= 20 && sp[1] <= 22, 'the fingers should be together (their tips ' + sp.join(' and ') + ' mm apart)'); t(F.every(([, f]) => f.flex >= 70 && f.up >= 30 && f.x > 0), 'the fingers should be curled up round the far side (' + F.map(([k, f]) => k + ': bent ' + f.flex + ' deg, its tip ' + f.up + ' mm above its knuckle, ' + f.x + ' mm across') .join('; ') + ')');
           t(o.thumb.x < 0 && o.thumb.up >= 20 && o.thumb.tip <= 16, 'the thumb should lie up the near side (' + JSON.stringify(o.thumb) + ')'); }
-        else t(F.every(([, f]) => f.flex >= 90), 'the front grip should be in the fist (' + F.map(([k, f]) => k + ' bent ' + f.flex).join(', ') + ' deg)');
+        else if (g !== 'ketchup') t(F.every(([, f]) => f.flex >= 90), 'the front grip should be in the fist (' + F.map(([k, f]) => k + ' bent ' + f.flex).join(', ') + ' deg)');
         if (R === seen) { t(o.fit, 'the hold should be the one fitted to the gun'); t(o.off <= 6 && o.turnOff <= 4, 'the wrist should be where the hold has it (' + o.off + ' mm off, turned ' + o.turnOff + ' deg off)'); t(o.bend <= 60, 'the wrist bent ' + o.bend + ' deg'); } }
       C.ok(!p.errors.length, 'guns: page errors ' + p.errors.slice(0, 3).join(' | ')); await p.context().close(); }
   } finally { await b.close(); }

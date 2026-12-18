@@ -192,7 +192,13 @@ export function holdPlace(av, fk, dt) {
   // that keeps his arms out of his torso, that these hands are holding on)
   { const DL = r.digits && r.digits.lArmL, nL = gm.userData.nodes && gm.userData.nodes.grip_L, nk = nL && nL.userData && nL.userData.kind; out.pin = !!(DL && DL.half);
     const can = out.pin && out.L && H.leftFore && (K === 'rifle' || K === 'pistol');
-    out.under = can ? underFit(H, gm, s, DL, r, dt) || (nk !== 'vgrip' ? underOf(H, gm, s, K, DL, r, av, out.oL) : null) : null; if (!out.under || !out.under.fit) dropFit(av); }
+    out.under = can ? underFit(H, gm, s, DL, r, dt) || (nk !== 'vgrip' ? underOf(H, gm, s, K, DL, r, av, out.oL) : null) : null; if (!out.under || !out.under.fit) dropFit(av);
+    // (the fit's made between frames, a moment after the gun first shows (2.31.445): the hand goes from the plain hold to
+    // the fitted one over a quarter of a second, not in one frame)
+    if (H.easeG !== gm) { H.easeG = gm; H.easeN = 0; H.easeK = 1; }
+    if (out.under && !out.under.fit) { H.easeN++; H.easeK = 0; }
+    else if (out.under && H.easeK < 1 && H.easeN > 0) { H.easeK = Math.min(1, H.easeK + clamp(dt || 0, 0, 0.1) / 0.25); const p = nk !== 'vgrip' ? underOf(H, gm, s, K, DL, r, av, out.oL) : null, k = H.easeK * H.easeK * (3 - 2 * H.easeK), u = out.under;
+      if (p && k < 1) { u.wrist.lerpVectors(p.wrist, u.wrist, k); u.aim.lerpVectors(p.aim, u.aim, k); u.q = p.q.clone().slerp(u.q, k); u.gk = k; } } }
   H.ub = clamp((H.ub || 0) + ((out.under && K === 'rifle' ? clamp((H.short || 0) / 0.06, 0, 1) : 0) - (H.ub || 0)) * Math.min(1, clamp(dt || 0, 0, 0.1) * 5), 0, 1);
   av.gunHold = { R: H.R, L: out.L, under: out.under };      // (as before: where the hands go)
   return out;
@@ -298,7 +304,7 @@ export function underHand(av, u, w, wristOnly = false) {
     if (H && H.gm && F) { _v.set(F.wrist[0], F.wrist[1], F.wrist[2]).sub(Ld.a); _v.addScaledVector(d, -_v.dot(d)).applyQuaternion(P.lArmL).applyAxisAngle(_Y, r.yaw).applyQuaternion(H.gm.getWorldQuaternion(_uq).invert());
       if (H.wo && (r.frameNo || 0) - H.woF <= 2) H.wo.lerp(_v, 0.5); else H.wo = (H.wo || new THREE.Vector3()).copy(_v); H.woF = r.frameNo || 0; } }
   // (fitted: each joint as the fit has it on the gun, rig.js digitPose)
-  if (u.fit) { const H = av.tpHold; hp.grip = H.fq = u.fit.q; (hp.gw && hp.gw.length === 5 ? hp.gw : (hp.gw = new Float32Array(5))).fill(Math.min(1, w)); hp.open = 0; }
+  if (u.fit) { const H = av.tpHold; hp.grip = H.fq = u.fit.q; (hp.gw && hp.gw.length === 5 ? hp.gw : (hp.gw = new Float32Array(5))).fill(Math.min(1, w) * (u.gk ?? 1)); hp.open = 0; }
 }
 
 // the hands round what they hold: closed on the grip (the gait's walk and the clips' swing leave the wrists alone)

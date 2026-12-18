@@ -53,6 +53,7 @@ export function makeHands2(G, hands, spec) {
   const n0 = G.pos.length / 3, NP = [], NT = [], gone = new Uint8Array(G.idx.length / 3), rig = {}, stats = {};
   // (a new point: where it is, its bones, what it reads the skin picture from, and for the extra attributes the scan's point it's nearest)
   const newV = (o) => { NP.push(o); return n0 + NP.length - 1; };
+  const DETS = {};      // (each hand's pieces of forearm picture for its grain: one hand can be drawn over the other's, spec.tex.detail.from)
   const TEXF = {};      // (the flat piece of his skin's picture the new hands are drawn over: { uv, rgb }, js/hands2.js texOf)
   const SCAN = {};      // (each hand's scan in its own frame, kept: one hand's shape can be taken from the other's, spec.shapeFrom)
   for (const S of Object.keys(hands)) {
@@ -420,7 +421,29 @@ export function makeHands2(G, hands, spec) {
     if (FLAT) { const ringC = [[], []], handC = [[], []], palK = (o) => clamp(0.5 + 0.5 * dot(o.n, Wp) / 0.5, 0, 1);      // (palK: 0 a point on the back of the arm or hand, 1 on the palm's side)
       for (const [i, c] of colOf) if (c) { const o = P[i], k = palK(o); if (k < 0.25 || k > 0.75) (o.part === 'wrist' ? ringC : handC)[k > 0.5 ? 1 : 0].push(c); }
       const meanOf = (L) => mul(L.reduce((a, c) => add(a, c), [0, 0, 0]), 1 / Math.max(1, L.length)), K = spec.tex.match ?? 0;
-      if (K > 0 && ringC.every(L => L.length) && handC.every(L => L.length)) { const ratio = [0, 1].map(sd => { const rc = meanOf(ringC[sd]), hc = meanOf(handC[sd]); return [0, 1, 2].map(q => Math.pow(clamp(rc[q] / Math.max(1e-4, hc[q]), 0.5, 2), K)); });
+      // (round 4, spec.tex.ref: the tone's taken from the FOREARM'S OWN PICTURE just above the cut, not from the scan's skin
+      // between the cut and the wrist's crease: that stretch is the scan's blurred hand picture (on his right arm an orange
+      // band, on his left palm a pale one), and matching the hand to it carried the band's tone over the whole hand. The
+      // forearm's picture is read all round the arm above the cut (FS: each of the scan's triangles there, its colour a
+      // mean over a few pixels); a point of the new wrist takes the forearm's colour at its own place round the arm
+      // (refAt), easing to the forearm's mean (back's or palm side's) by the wrist's crease; the hand's own evened colours
+      // are brought to that mean and join it over the palm's first rows)
+      const RF = spec.tex.ref, FS = [];
+      if (K > 0 && RF) { const rr = RF.reach ?? 0.3, rpx = RF.px ?? 2, gap = RF.gap ?? 0.04;      // (gap: not the triangles at the very cut: that's the edge of the forearm's piece of picture, and a mean there takes in what's past the edge)
+        for (const T2 of ST) { if (T2.thumb || !T2.p.every(q => q[0] <= UC - gap && q[0] >= UC - rr)) continue; const u = (G.uv[T2.v[0] * 2] + G.uv[T2.v[1] * 2] + G.uv[T2.v[2] * 2]) / 3, v = (G.uv[T2.v[0] * 2 + 1] + G.uv[T2.v[1] * 2 + 1] + G.uv[T2.v[2] * 2 + 1]) / 3;
+          const a = 0.5 * len(cross(sub(T2.p[1], T2.p[0]), sub(T2.p[2], T2.p[0]))); if (!(a > 0)) continue; FS.push({ y: (T2.p[0][1] + T2.p[1][1] + T2.p[2][1]) / 3, z: (T2.p[0][2] + T2.p[1][2] + T2.p[2][2]) / 3, k: clamp(0.5 + T2.n[2], 0, 1), c: G.texR(u, v, rpx), a }); } }
+      const refM = [0, 1].map(sd => { let m = [0, 0, 0], n = 0; for (const f of FS) if (sd ? f.k > 0.75 : f.k < 0.25) { m = add(m, mul(f.c, f.a)); n += f.a; } return n > 0 ? mul(m, 1 / n) : null; });
+      if (K > 0 && FS.length && refM[0] && refM[1] && handC.every(L => L.length)) { const sg = RF.sig ?? 0.12, ratio = [0, 1].map(sd => { const hc = meanOf(handC[sd]); return [0, 1, 2].map(q => Math.pow(clamp(refM[sd][q] / Math.max(1e-4, hc[q]), 0.5, 2), K)); });
+        // (refAt: near it round the arm AND facing the way it does: the forearm's thumb side is lit warmer than its faces, and mustn't leak onto the wrist's)
+        const refAt = (o, k) => { let m = [0, 0, 0], n = 0; for (const f of FS) { const d2 = (f.y - o.c[1]) ** 2 + (f.z - o.c[2]) ** 2, w = f.a * Math.exp(-d2 / (sg * sg) - ((f.k - k) / (RF.face ?? 0.35)) ** 2); m = add(m, mul(f.c, w)); n += w; } return n > 1e-12 ? mul(m, 1 / n) : null; };
+        let off = 0, nOff = 0; const TO = RF.to || [-0.12, 0.12];
+        for (const [i, c] of colOf) { const o = P[i]; if (!c) continue; const k = palK(o), rm = lerp3(refM[0], refM[1], k);
+          // (by where it is along the arm, not by its row: up to ref.to[0] the forearm's colour, there to ref.to[1] easing into the hand's own)
+          const x = o.c[0], hm = c.map((v, q) => v * lerp(ratio[0][q], ratio[1][q], k));
+          if (x <= TO[0]) { const t = clamp((x - UC) / Math.max(1e-6, TO[0] - UC), 0, 1), ra = refAt(o, k) || rm; if (t < 0.15) { off += Math.abs(ra[0] - c[0]) + Math.abs(ra[1] - c[1]) + Math.abs(ra[2] - c[2]); nOff += 3; } colOf.set(i, lerp3(ra, rm, t * t * (3 - 2 * t))); }
+          else { const t = clamp((x - TO[0]) / Math.max(1e-6, TO[1] - TO[0]), 0, 1); colOf.set(i, lerp3(rm, hm, t * t * (3 - 2 * t))); } }
+        stats[S + 'tone'] = ratio.map(r => r.map(x => +x.toFixed(3))); stats[S + 'ref'] = [FS.length, ...refM.map(r => r.map(x => +x.toFixed(3))), +(off / Math.max(1, nOff)).toFixed(3)]; }
+      else if (K > 0 && ringC.every(L => L.length) && handC.every(L => L.length)) { const ratio = [0, 1].map(sd => { const rc = meanOf(ringC[sd]), hc = meanOf(handC[sd]); return [0, 1, 2].map(q => Math.pow(clamp(rc[q] / Math.max(1e-4, hc[q]), 0.5, 2), K)); });
         for (const [i, c] of colOf) { const o = P[i]; if (!c || o.part === 'wrist') continue; const w = o.part === 'palm' ? clamp((o.row + 1) / (spec.tex.matchRows ?? 3), 0, 1) : 1, k = palK(o); colOf.set(i, c.map((x, q) => x * Math.pow(lerp(ratio[0][q], ratio[1][q], k), w))); }
         stats[S + 'tone'] = ratio.map(r => r.map(x => +x.toFixed(3))); }
       if (spec.tex.detail && G.texPatch) { DET = {}; const DS = spec.tex.detail, uvT = (T2) => T2.v.map(vi => [G.uv[vi * 2], G.uv[vi * 2 + 1]]), a3 = (T2) => 0.5 * len(cross(sub(T2.p[1], T2.p[0]), sub(T2.p[2], T2.p[0]))) * HL * HL;
@@ -433,7 +456,10 @@ export function makeHands2(G, hands, spec) {
           if (best) { const r = clamp(Math.round((DS.blur ?? 0.004) * best.ppm), 2, 14), tall = best.hpx > best.wpx, tri = (t, h) => { const m = (((t + h) % (4 * h)) + 4 * h) % (4 * h); return m < 2 * h ? m - h : 3 * h - m; }, sc = DS.scale ?? 1;
             DET[pal] = { at: (c) => { const x = c[0] * HL * best.ppm * sc, y = (c[1] + (DS.skew ?? 0.7) * c[2]) * HL * best.ppm * sc, pu = (tall ? y : x) / best.W, pv = (tall ? x : y) / best.H; return [best.cu + tri(pu, best.hu), best.cv + tri(pv, best.hv)]; }, low: (uv2) => G.texR(uv2[0], uv2[1], r) };
             stats[S + 'det' + pal] = [best.wpx, best.hpx, Math.round(best.ppm), +(best.sz * 1000).toFixed(0), r, best.isl]; } }
-        if (!DET[0] && !DET[1]) DET = null; else { DET[0] = DET[0] || DET[1]; DET[1] = DET[1] || DET[0]; } } }
+        if (!DET[0] && !DET[1]) DET = null; else { DET[0] = DET[0] || DET[1]; DET[1] = DET[1] || DET[0]; }
+        // (round 4, detail.from { R: 'L' }: his right forearm's picture is veined and blotched, and the hand drawn over a piece
+        // of it read as a rash: the right hand's drawn over the left's pieces, its tone still its own arm's)
+        DETS[S] = DET; const fr = DS.from && DS.from[S]; if (fr && DETS[fr]) { DET = DETS[fr]; stats[S + 'detFrom'] = fr; } } }
     for (const { ids, cs, side, pick } of TI) { const fl = FLAT && !cs.every(isTex), dp = fl && DET ? (cs.filter(o => side(o)).length >= 2 ? 1 : 0) : -1;      // (dp: which side's piece of the forearm's picture this triangle's drawn over)
       const vs = ids.map((i, q) => { const o = cs[q], sd = side(o), k = fl ? i + ':f' + (dp >= 0 ? dp : '') : i + ':' + pick + ':' + sd; let v = out.get(k); if (v != null) return v;
         if (fl) { const h1 = hitOf(i, sd, null), tone = colOf.get(i) || TEXF.rgb; let uv2 = TEXF.uv, col = tone;

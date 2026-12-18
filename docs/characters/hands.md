@@ -160,6 +160,28 @@ it live for everyone once approved: have `hands2On` in `js/hands2.js` return tru
   hand's own plane, so the base stays out clear of the finger and the two bones you see stand up the line (3 degrees).
 - **The web's bottom** (2.31.444, `web.smooth`, `web.dip` 0.045): where the web's sheet met the palm's thick edge there
   was a step, a nick seen from the back. The web's own points are eased six more times after it's drawn.
+- **The tone comes from the forearm's picture, not from the scan's wrist** (2.31.445, `spec.tex.ref`). Between the cut
+  and the wrist's crease the scan's skin is its blurred hand picture (on his right arm an orange band, on his left
+  palm a pale one). 2.31.444 matched the hand to that stretch, so the band's tone went over the whole hand and the
+  band itself stayed. Now the forearm's own picture is read just above the cut, all round the arm (`gap` clear of the
+  picture's edge, `reach` up it), and the new skin is toned by where it is along the arm (`ref.to`): at the cut the
+  forearm's colour at that place round the arm, facing the same way (the thumb side of his forearm is lit warmer than
+  its faces: `sig`, `face`), by the first number the forearm's mean, and from there to the second the hand's own evened
+  colours brought to that mean. Find the rows by measuring: the stretch from the cut to the crease is palm rows, not the
+  one ring called `wrist`.
+- **One hand's grain can come from the other's forearm** (2.31.445, `detail.from: { R: 'L' }`). His right forearm's
+  picture is veined and blotched, and drawn over a piece of it the right hand read as a rash. It's drawn over the
+  left's piece; its tone is still its own arm's.
+- **A pistol's other hand is fitted round the firing hand's fingers** (2.31.445, `js/sndguns.js` `cupGrip`, `handCaps`).
+  The firing hand's finger bones are read as they are on the grip, each a capsule in the grip's frame, and stand in the
+  fitted surface with the gun: the palm on the grip's left side (15 degrees under), the fingers square to the grip round
+  its front, the thumb as it lies, forward beside the frame (wrapped, it went over the slide). Read them between
+  frames (in `othersGuns`), never inside the hold's own work: there the arm's half posed and a finger's first bone came
+  out 20 cm long. The hold's spot is on the gun (`CUP_AT`), not on the firing hand: as others see him that hand is
+  posed, not fitted, and its fingers lie elsewhere.
+- **Fingers together on a fore-end** (2.31.445, `UNDER_SPREAD`): as scanned they fan, a finger's width between the tips,
+  and under a gun the hand read as a cradle. +10 on the first finger, -8 and -20 on the last two closes them.
+- **From the plain hold to the fitted one in a quarter of a second** (2.31.445, `js/tphold.js` `H.easeK`), not in a frame.
 - **Tuning without a build:** `H2TUNE='{"thumbPose":{"up":{"out":20}}}' node run.mjs tommyhands` overrides the thumb's
   places and `thumbOn`/`thumbOff`/`thumbLift`/`fistEnd` for a run (`globalThis.__HANDS2_TUNE`). Put what works in the spec.
 
@@ -192,7 +214,15 @@ alone, pointing, thumbs up, the middle finger, holding things, punching; a befor
 3. Build, run the test with their name, look at the pictures, fix the spec (not the poses), repeat.
 4. Ship off by default; the owner approves each one.
 
-## Tommy's numbers (2.31.444)
+## Tommy's numbers (2.31.445)
+
+`tommyhands` now holds the pistol too and asks for the fingers together (it fails on 2.31.444: fingers through the
+pistol's grip 3-8 times, 1-2 mm from the other hand's bones; fore-end fingertips 21-24 mm apart). The pistol, first
+person: nothing through the gun, each finger's bones 13-18 mm from the firing hand's (lying on them), bent 79-116
+degrees; as others see him: fingertips 2-10 mm from the gun, 14-61 mm clear of the firing hand's bones, bent 116-160.
+Fore-end fingertips 12-21 mm apart. The forearm's colour against the new wrist's at the cut: 0.015-0.019 apart.
+
+## Tommy's numbers (2.31.444, kept for the record)
 
 `tommyhands` passes, live and layered, and now holds guns too (it fails on 2.31.441: fingertips 11-14 mm off, fingers
 through the gun in third person, the wrist 17 mm off). Thumbs up 3 degrees off the forearm's line. The web: every pose
@@ -215,8 +245,16 @@ With the switch off, all 15 characters' skin, poses and holds print the same as 
 between two values from run to run on either version: a rounding edge), and the full `grips` run fails the same 8
 lines it did before.
 
-## Still imperfect (Tommy, 2.31.444)
+## Still imperfect (Tommy, 2.31.445)
 
+The forearm's own mottle stops at the cut (the hand's grain is gentler than his right forearm's picture). The pistol
+hand's thumb is in the air beside the frame (4 cm off it), and seen from his left its fingers look long and loose
+before they turn round the front. In first person the pistol's fitted hold comes in half a second after the first
+time that pistol's drawn (the posed one till then); as others see him it eases in over a quarter of a second, and
+the machine pistol still changes in one frame. Fore-end fingers still lie up the gun's side, they don't hook over it.
+With the switch on, `snd`'s guns part fails about half its runs on one line or another (a shot bot's fall, shots
+through a wall, shaders built in play), with no Tommy in the match; switch off it passes every time. Not traced:
+the likeliest cause is his body with the new hands being built while the test has already started.
 Under a fore-end the first finger is the least curled (75 degrees in all, its tip 7-10 mm off the far side): the
 fingers lie up the gun's flat side, they don't hook over its top. On a rifle his left arm is at full stretch and the
 hold is 4-10 cm behind the gun's own spot for it; his chest blades as far as 58 degrees for the minigun and sniper.
