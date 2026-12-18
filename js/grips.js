@@ -156,6 +156,10 @@ const MODES = {
   // (a key pinch's first finger: shaped first and the thing brought onto its side, so left as it is)
   keep: { keep: true, lim: [62, 75, 45], r: [1, 0.9, 0.55], need: 1 },
   hook: { lim: [25, 100, 80], r: [0.3, 1.2, 0.95], need: 1 },
+  // (over the top of another hand's fingers, round a pistol's grip (sndguns.js cupGrip): the knuckle first, the finger
+  // swung in nearly straight until its first bone's on them, then the middle joint, then the end one. Shut all together
+  // (close) the fingertip met them first and stopped the lot: a wide, loose C standing 2cm off the front of the grip)
+  over: { lim: [90, 100, 75], r: [1, 1, 1], seq: true, need: 1 },
   tuck: { lim: [86, 100, 72], r: [1, 1.15, 0.8], need: 0, pre: [30, 40, 20] },
   loose: { lim: [50, 65, 35], r: [1, 1.1, 0.7], need: 0, pre: [28, 35, 15] },      // (alongside, a little more curled than the ones holding it)
   rest: { lim: [22, 30, 18], r: [1, 1.2, 0.8], need: 0 },
@@ -660,7 +664,10 @@ export function fitGrip(D, S, spec, s = 1) {
     // (and a finger left off it in the scan's own frame: tried in the knuckles' (fitHand))
     // (between the two frames' that leave as many off: the one with the palm's middle nearer it)
     A = attempt(0, fit.frames[0]);
-    const shifts = spec.site === 'palm' ? [0, 0.05, 0.1, 0.15] : [0];
+    // (fixed: the hand set where the hold says and nowhere else. A pistol's other hand goes round the firing hand's
+    // fingers (sndguns.js cupGrip): slid along or across the palm for one more finger on, it came up under the trigger
+    // guard in one view and not the other)
+    const shifts = spec.fixed ? [] : spec.site === 'palm' ? [0, 0.05, 0.1, 0.15] : [0];
     for (const sh of shifts) for (const Fr of fit.frames) {
       if (!bad0(A) || Fr.rest) break; if (!sh && Fr === fit.frames[0]) continue;
       const B = attempt(sh * HL, Fr, Math.ceil(bad(A)) + (sh ? 0 : 1)); if (bad(B) < bad(A) || (!sh && bad(B) === bad(A) && B.gapC < A.gapC - 0.002)) A = B; }
@@ -668,11 +675,11 @@ export function fitGrip(D, S, spec, s = 1) {
     // the stalk held off the palm by what's beyond it (a broccoli's head against the first finger in Lewis's): slid
     // along its length across the hand, towards the fingers left off it first, then the other way)
     // (skin still inside it: tried once more with the hand opened flat first)
-    if (A.pen > 0.002) { const B = attempt(A.shift, A.Fr, Math.ceil(bad(A)), A.side, true); if (bad(B) < bad(A)) A = B; }
+    if (A.pen > 0.002 && !spec.fixed) { const B = attempt(A.shift, A.Fr, Math.ceil(bad(A)), A.side, true); if (bad(B) < bad(A)) A = B; }
     // (all on it but the palm a few millimetres off (Noah's round a cone, Ethan's on a rod's cork): slid the way that most
     // often put it on, then a little the other (Chloe's banana), no further once it's slid off its end (all six both ways
     // made one fit in twenty a slow one, for a few more on))
-    if (bad(A) && spec.m1[1] === 'w') {
+    if (bad(A) && spec.m1[1] === 'w' && !spec.fixed) {
       const tk = A.res.tuck || [], lo = tk.some(d => d >= 3), hi = tk.some(d => d <= 2), pal = !A.missed && A.pen <= 0.002;
       for (const sg of pal ? [-1, 1] : lo && !hi ? [-1, 1] : [1, -1]) for (const f of (pal && sg > 0 ? [0.07] : [0.07, 0.14, 0.21])) {
         if (!bad(A)) break; const B = attempt(A.shift, A.Fr, Math.ceil(bad(A)), sg * f * HL); if (pal && !B.T) break; if (bad(B) < bad(A)) A = B; }
@@ -918,10 +925,13 @@ function closeFinger(D, fit, S, T, s, st, d, mode, res) {
   for (let it = 0; it < 200; it++) {
     // (each step no bigger than the skin's distance from the thing allows: never through a thin sheet (a kebab's paper)
     // between one step and the next)
-    let near = Infinity, sw = 0; for (let k = free(); k < 3; k++) near = Math.min(near, m[k]); for (let k = 0; k < 3; k++) if (!locked[k] && f.b[k] < lim[k]) sw += mode.r[k] * reach[k];
+    // (seq, one joint at a time: the first that's neither stopped nor as far as it goes, the ones after it waiting their turn)
+    let one = -1; if (mode.seq) for (let k = 0; k < 3; k++) if (!locked[k] && f.b[k] < lim[k]) { one = k; break; }
+    const goes = (k) => !locked[k] && f.b[k] < lim[k] && (!mode.seq || k === one);
+    let near = Infinity, sw = 0; for (let k = free(); k < 3; k++) near = Math.min(near, m[k]); for (let k = 0; k < 3; k++) if (goes(k)) sw += mode.r[k] * reach[k];
     const STEP = sw > 0 ? Math.min(10 * DEG, Math.max(0.4 * DEG, (near - 0.8 * GAP) / sw)) : 3 * DEG;
     const prev = f.b.slice(); let moved = false;
-    for (let k = 0; k < 3; k++) if (!locked[k] && f.b[k] < lim[k]) { f.b[k] = Math.min(lim[k], f.b[k] + STEP * mode.r[k]); moved = true; }
+    for (let k = 0; k < 3; k++) if (goes(k)) { f.b[k] = Math.min(lim[k], f.b[k] + STEP * mode.r[k]); moved = true; }
     if (!moved) { if (!touched && mode.need && lim !== full) { lim = full; continue; } break; }
     m = eval_(); const hit = hitOf(m);
     if (hit >= 0) {
@@ -930,6 +940,9 @@ function closeFinger(D, fit, S, T, s, st, d, mode, res) {
       for (let h = 0; h < 7; h++) { const t = (a + b) / 2; for (let k = 0; k < 3; k++) f.b[k] = prev[k] + (now[k] - prev[k]) * t; if (hits()) b = t; else a = t; }
       for (let k = 0; k < 3; k++) f.b[k] = prev[k] + (now[k] - prev[k]) * a;
       m = eval_(); let deepest = hit; for (let k = free(); k < 3; k++) if (m[k] < GAP + 0.0005) deepest = Math.max(deepest, k);
+      // (seq: the joint that was moving stops, whichever bone beyond it met the thing; the next one then has its turn, and
+      // stops where it is if any bending of it would push that bone in)
+      if (mode.seq) deepest = Math.max(one, 0);
       for (let k = 0; k <= deepest; k++) locked[k] = true;
       res.contact.push({ d, seg: deepest }); touched = true;
       if (locked[2]) break;

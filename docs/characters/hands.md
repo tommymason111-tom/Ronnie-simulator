@@ -174,11 +174,26 @@ it live for everyone once approved: have `hands2On` in `js/hands2.js` return tru
   left's piece; its tone is still its own arm's.
 - **A pistol's other hand is fitted round the firing hand's fingers** (2.31.445, `js/sndguns.js` `cupGrip`, `handCaps`).
   The firing hand's finger bones are read as they are on the grip, each a capsule in the grip's frame, and stand in the
-  fitted surface with the gun: the palm on the grip's left side (15 degrees under), the fingers square to the grip round
-  its front, the thumb as it lies, forward beside the frame (wrapped, it went over the slide). Read them between
-  frames (in `othersGuns`), never inside the hold's own work: there the arm's half posed and a finger's first bone came
-  out 20 cm long. The hold's spot is on the gun (`CUP_AT`), not on the firing hand: as others see him that hand is
-  posed, not fitted, and its fingers lie elsewhere.
+  fitted surface with the gun. The hold's spot is on the gun (`CUP_AT`), not on the firing hand: as others see him that
+  hand is posed, not fitted, and its fingers lie elsewhere.
+- **A normal two-handed hold: the palm first, then the fingers one joint at a time** (2.31.446). 2.31.445's cup was
+  loose because all three joints of a finger closed together: the fingertip met the firing hand first and stopped the
+  rest, a wide C with the knuckles 11-40 degrees bent, and the thumb just rested, 43 mm off the frame. Now:
+  - the palm is set against the grip's open left side and stays there (`fixed: true` in the hold's spec: the fitter
+    doesn't slide the hand to find more to hold; sliding took it up under the trigger guard);
+  - the hand's turned to lie along the firing hand's fingers (`CUP_YAW` -14, `CUP_ROLL` -10: rolled 15 degrees under,
+    its first finger ran into the firing hand's middle finger under the guard);
+  - the fingers close `over` (a new finger mode in `js/grips.js` `MODES`, `seq`: the knuckle first till it touches, then
+    the middle joint, then the end one), so each lies flat across the front of the firing hand's fingers and its end
+    turns round the far side;
+  - the thumb's pad goes to a spot on the frame's left side over the trigger guard (`CUP_THUMB`, the `top` job with
+    `tp`), under the firing thumb.
+- **Read a finger's knuckle from the finger's own first bone, never from the hand's** (2.31.446, `handCaps`). As others
+  see him (between frames, in `othersGuns`) the knuckle read from the hand's bone came out metres away: each finger's
+  first capsule then ran from there to its middle joint, across the front of the gun, and the left hand's fingers
+  stopped against it, straight. That was 2.31.445's long loose fingers in third person. The capsules are also refused
+  unless each is a finger bone's length and all are within a hand of the grip, and as others see him the fit waits
+  till two readings ten frames apart agree to 3 mm (the hand still on the grip, not on its way to it).
 - **Fingers together on a fore-end** (2.31.445, `UNDER_SPREAD`): as scanned they fan, a finger's width between the tips,
   and under a gun the hand read as a cradle. +10 on the first finger, -8 and -20 on the last two closes them.
 - **From the plain hold to the fitted one in a quarter of a second** (2.31.445, `js/tphold.js` `H.easeK`), not in a frame.
@@ -214,7 +229,18 @@ alone, pointing, thumbs up, the middle finger, holding things, punching; a befor
 3. Build, run the test with their name, look at the pictures, fix the spec (not the poses), repeat.
 4. Ship off by default; the owner approves each one.
 
-## Tommy's numbers (2.31.445)
+## Tommy's numbers (2.31.446)
+
+`tommyhands` asks more of the pistol's left hand, in first person and as others see him: every knuckle bent 55 degrees
+or more, every finger joint within 26 mm of the gun or of the firing hand's finger bones (lying on them), the thumb's
+tip within 14 mm of the gun and 20 mm or more in front of its base, the hand 60 mm or less along the barrel. 2.31.445
+fails it on every line: knuckles 9-40 degrees, joints 25-81 mm off, the thumb 43-44 mm off the frame, the hand 79 and
+115 mm long. Now: knuckles 65-90, joints 17-22 mm (on the firing hand's fingers), the thumb's tip 9 mm (first person)
+and 3 mm (others) from the frame, the hand 45 and 38 mm long, nothing through the gun or the other hand (9 mm and more
+from its bones). As others see him the pistol's held 3 cm closer in than before (`H.ub2` 0.13, was 0.05) so the left
+arm reaches round.
+
+## Tommy's numbers (2.31.445, kept for the record)
 
 `tommyhands` now holds the pistol too and asks for the fingers together (it fails on 2.31.444: fingers through the
 pistol's grip 3-8 times, 1-2 mm from the other hand's bones; fore-end fingertips 21-24 mm apart). The pistol, first
@@ -245,16 +271,32 @@ With the switch off, all 15 characters' skin, poses and holds print the same as 
 between two values from run to run on either version: a rounding edge), and the full `grips` run fails the same 8
 lines it did before.
 
-## Still imperfect (Tommy, 2.31.445)
+## Still imperfect (Tommy, 2.31.446)
 
 The forearm's own mottle stops at the cut (the hand's grain is gentler than his right forearm's picture). The pistol
-hand's thumb is in the air beside the frame (4 cm off it), and seen from his left its fingers look long and loose
-before they turn round the front. In first person the pistol's fitted hold comes in half a second after the first
-time that pistol's drawn (the posed one till then); as others see him it eases in over a quarter of a second, and
-the machine pistol still changes in one frame. Fore-end fingers still lie up the gun's side, they don't hook over it.
-With the switch on, `snd`'s guns part fails about half its runs on one line or another (a shot bot's fall, shots
-through a wall, shaders built in play), with no Tommy in the match; switch off it passes every time. Not traced:
-the likeliest cause is his body with the new hands being built while the test has already started.
+hand's fingers bend at the knuckle and lie nearly straight across the firing hand's (the far joints bend 0-54
+degrees): on a fist that wide there's little left to turn round the far side. As others see him the FIRING hand isn't
+turned to the pistol's grip (nobody's is: a posed fist, squad-wide; on Tommy it sits low on the grip, thumb down in
+the gun's frame), so the left hand wraps a fist that isn't quite where a fitted one would be. Waiting for the owner.
+In first person the pistol's fitted hold comes in half a second after the first time that pistol's drawn (the posed
+one till then); as others see him it eases in over a quarter of a second, and the machine pistol still changes in one
+frame. Fore-end fingers still lie up the gun's side, they don't hook over it.
+
+**`snd`'s guns part with the switch on (traced at 2.31.446: the test, not the hands).** It failed 7 runs in 27 with the
+switch on and 2 in 13 with it off: no real difference (the earlier 5 of 9 against 0 of 6 was luck), and no Tommy in
+any of the matches. Three causes, all in `tests/snd.test.mjs`, each seen with the switch off too:
+1. *Hit reactions* (`d1` no further than `d0`): with nowhere clear in sight the target bot was put "straight ahead,
+   seen or not", now and then inside the garden's house; it ran out through the doorway and, shot, fell back against
+   the door's frame. The target now needs open ground behind it and before it (`T.open`, `T.target(n, dy, room)`).
+2. *Shots through a wall* (`open.claim` 0): I stood on a health kit, and the 10 a hit took was eaten straight back.
+   Made on purpose with a kit put under me. `guns()` now switches the map's pick-ups off, as `solo()` does.
+3. *The bang built 4-6 shaders*: the level's own shader warm-up (`js/shaderwarm.js`, 17 s to 52-64 s into the run,
+   the same with the switch on or off) was still going at the blast check (53-60 s), and its batch was counted as
+   the bang's. The test now waits for `window.__shaderWarm` first, as `maps()` does.
+What the switch does change in a match with no Tommy: `tommy_rig.hands2` is fetched and the main Tommy body (every
+game builds one, `js/main.js`) gets the new hands; his body was ready at 14.2-17.1 s with it on and 15.0-17.1 s off.
+Nothing runs each frame for anyone else, and no other character's gun code takes the fitted path.
+
 Under a fore-end the first finger is the least curled (75 degrees in all, its tip 7-10 mm off the far side): the
 fingers lie up the gun's flat side, they don't hook over its top. On a rifle his left arm is at full stretch and the
 hold is 4-10 cm behind the gun's own spot for it; his chest blades as far as 58 degrees for the minigun and sniper.

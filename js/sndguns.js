@@ -84,35 +84,50 @@ function fpGrips(id, under = false, back = 0, tp = false) {
     L = makeGrip('sd:' + fk + ':L', defineGrip('fp_sd_L_' + fk, (tw && tw.L && tw.L.fam) || 'wrap', { ...sp, ...(tw && tw.L) }), surf(fU, true), fU); }
   return (FPG[fk] = { R, L, long });
 }
-// (a pistol's other hand, the hands made again (2.31.445): fitted like a long gun's front, round the pistol's grip WITH THE
-// FIRING HAND'S FINGERS ON IT: the palm on the grip's left side and a little under it, the fingers wrapped round the front
-// of the firing hand's, the thumb forward along the left side. The firing hand's fingers are read as they are on the
-// grip (each bone a capsule in the grip's frame, handCaps) and stand in the fitted surface with the gun, so nothing of
-// the left hand goes through either. Till 2.31.444 the hand was posed at a spot under the grip, its fingers sunk in it)
+// (a pistol's other hand, the hands made again: a normal two-handed hold, fitted round the pistol's grip WITH THE FIRING
+// HAND'S FINGERS ON IT (each of their bones read as it is on the grip, a capsule in the grip's frame, handCaps, standing
+// in the fitted surface with the gun, so nothing of the left hand goes through either). The palm's set against the
+// grip's open left side at a spot on the gun (CUP_AT, the hand turned CUP_YAW/CUP_ROLL to lie along the firing hand's
+// fingers) and stays there ('fixed': the fitter doesn't slide it to find more to hold, which took it up under the
+// trigger guard); the fingers close 'over' the firing hand's, the knuckle first and then one joint at a time, so each
+// lies flat across the front of them and its end turns round the far side; the thumb's pad goes to the frame's left side
+// over the trigger guard (CUP_THUMB), under the firing thumb. 2.31.445's cup closed all three joints together: the
+// fingertips met the firing hand first and stopped the rest, a wide loose C with the knuckles 11-40 deg bent, and its
+// thumb rested 43 mm off the frame. Till 2.31.444 the hand was posed at a spot under the grip, its fingers sunk in it)
 let CUP_ID = 0;
-const CUP_ROLL = 15, CUP_AT = [-0.005, -0.014, -0.026], CUPS = new Map(), _cm = new THREE.Matrix4(), _ca = new THREE.Vector3(), _cb = new THREE.Vector3(), _cs = new THREE.Vector3();
+const CUP_ROLL = -10, CUP_YAW = -14, CUP_AT = [-0.012, -0.032, -0.036], CUP_THUMB = [-0.012, 0.064, -0.055], CUPS = new Map(), _cm = new THREE.Matrix4(), _ca = new THREE.Vector3(), _cb = new THREE.Vector3(), _cs = new THREE.Vector3();
 function handCaps(rag, side, inv) {
   const D = rag && rag.digits && rag.digits[side], h = D && D.h, mesh = rag && rag.mesh && (rag.mesh.isSkinnedMesh ? rag.mesh : rag.mesh.getObjectByProperty('isSkinnedMesh', true)); if (!h || !h.fingers || !h.roles || !mesh) return null;
   mesh.updateMatrixWorld(true); mesh.skeleton.update(); const BM = mesh.skeleton.boneMatrices, pre = new THREE.Matrix4().copy(mesh.matrixWorld).multiply(mesh.bindMatrixInverse), sc = _cs.setFromMatrixScale(inv).x;
   const W = (pt, bone) => new THREE.Vector3(pt[0], pt[1], pt[2]).applyMatrix4(mesh.bindMatrix).applyMatrix4(_cm.fromArray(BM, bone * 16)).applyMatrix4(pre).applyMatrix4(inv), out = [], HL = h.frame.HL || D.HL || 0.15;
-  for (const fn of ['index', 'middle', 'ring', 'little']) { const f = h.fingers[fn], J = [W(f.mcp, h.hand), W(f.pip, h.roles[fn + 0]), W(f.dip, h.roles[fn + 1]), W(f.tip, h.roles[fn + 2])], r0 = HL * sc * (fn === 'little' ? 0.05 : 0.058);
+  // (the knuckle from the finger's own first bone: it's that bone's pivot, the same spot whichever of the two bones it's
+  // read from. Read from the hand's bone, as others see him (between frames, othersGuns), it came out metres away: the
+  // first capsule of each finger then ran from there to the middle joint, across the front of the gun, and the left
+  // hand's fingers stopped against it, straight (2.31.445's long loose fingers in third person))
+  for (const fn of ['index', 'middle', 'ring', 'little']) { const f = h.fingers[fn], J = [W(f.mcp, h.roles[fn + 0]), W(f.pip, h.roles[fn + 0]), W(f.dip, h.roles[fn + 1]), W(f.tip, h.roles[fn + 2])], r0 = HL * sc * (fn === 'little' ? 0.05 : 0.058);
     for (let k = 0; k < 3; k++) out.push({ a: J[k], b: J[k + 1], r: r0 * (1 - 0.1 * k), fn, k }); }
-  return out.every(c => Number.isFinite(c.a.x + c.b.x)) ? out : null;
+  // (and nothing that isn't a hand on this grip: every bone a finger bone's length, all of it within a hand of the grip)
+  return out.every(c => Number.isFinite(c.a.x + c.b.x) && c.a.distanceTo(c.b) < 0.45 * HL * sc && c.a.length() < 1.4 * HL * sc && c.b.length() < 1.4 * HL * sc) ? out : null;
 }
+// (the firing hand's fingers in the grip's own frame, as they are this moment: null if they can't be read, or aren't on it)
+function cupCaps(rag, g, gq) { g.updateMatrixWorld(true); return handCaps(rag, 'lArmR', new THREE.Matrix4().copy(g.matrixWorld).multiply(gq.R.frame).invert()); }
+// (how far any joint's moved between two readings: the hand's still on the grip once that's next to nothing)
+const capsMoved = (A, B) => { let m = 0; for (let i = 0; i < A.length; i++) m = Math.max(m, A[i].a.distanceTo(B[i].a), A[i].b.distanceTo(B[i].b)); return m; };
 function cupGrip(id, who, rag, g, gq) {
   const tw = window.__fpcup || null, key = id + (foodGuns() ? ':f' : ':r') + ':cup:' + who + (tw ? JSON.stringify(tw) : ''); if (CUPS.has(key)) return CUPS.get(key);
-  g.updateMatrixWorld(true); const F = gq.R.frame, inv = new THREE.Matrix4().copy(g.matrixWorld).multiply(F).invert(), caps = handCaps(rag, 'lArmR', inv); if (!caps) { CUPS.set(key, null); return null; }
+  const F = gq.R.frame, caps = cupCaps(rag, g, gq); if (!caps) return null;      // (not kept: asked again when the hand can be read)
   // (held by the grip's left side, a little below and in front of its middle: the palm there, the fingers round the front.
   // A spot on the gun, not on the firing hand: as the others see him that hand's fingers are posed, not fitted, and
   // lie differently on the grip)
   const at = new THREE.Vector3(...(tw && tw.at || CUP_AT));
-  const roll = tw && tw.roll != null ? tw.roll : CUP_ROLL, R = new THREE.Matrix4().makeRotationZ(roll * Math.PI / 180), fU = F.clone().multiply(R), Ri = R.clone().invert();
+  const roll = tw && tw.roll != null ? tw.roll : CUP_ROLL, yaw = tw && tw.yaw != null ? tw.yaw : CUP_YAW, R = new THREE.Matrix4().makeRotationY(yaw * Math.PI / 180).multiply(new THREE.Matrix4().makeRotationZ(roll * Math.PI / 180)), fU = F.clone().multiply(R), Ri = R.clone().invert();
   const surf = () => { const w = new THREE.Group(), gun = newGun(id); fU.clone().invert().decompose(gun.position, gun.quaternion, gun.scale); w.add(gun);
     for (const c of caps) { const a = _ca.copy(c.a).applyMatrix4(Ri), b = _cb.copy(c.b).applyMatrix4(Ri), L = a.distanceTo(b), m = new THREE.Mesh(new THREE.CapsuleGeometry(c.r, L, 3, 8));
       m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(_up, b.clone().sub(a).normalize()); w.add(m); }
     w.updateMatrixWorld(true); return w; };
   at.applyMatrix4(Ri);
-  const sp = { abs: [at.x, at.y, at.z], m1: ['+y', 'w'], m2: ['-x', '-n'], spread: [0, 0, 1, 2], dig: ['rest', 'close', 'close', 'close', 'close'], tilt: 0, pads: true, ...(tw && tw.L) };      // (the fingers square to the grip, as the firing hand's are; the thumb as it lies, forward beside the frame: wrapped, it went over the slide and through it)
+  const sp = { abs: [at.x, at.y, at.z], m1: ['+y', 'w'], m2: ['-x', '-n'], spread: [0, 0, 1, 2], dig: ['top', 'over', 'over', 'over', 'over'], tp: CUP_THUMB, fixed: true, tilt: 0, pads: true, ...(tw && tw.L) };
+  if (sp.tp) sp.tp = new THREE.Vector3(...sp.tp).applyMatrix4(Ri).toArray();      // (where the thumb goes: given on the gun, as the hold's spot is)
   const c = makeGrip('sd:' + key + ':L', defineGrip('fp_sd_cup_' + key, (tw && tw.L && tw.L.fam) || 'wrap', sp), surf, fU); c.caps = caps; CUPS.set(key, c); return c;
 }
 // (THE BOMB in your left hand, planting: held by its own side hold (the palm on its left side, the fingers round the front), fitted to its own mesh as the guns' grips are, at
@@ -772,11 +787,15 @@ export const GUNSYS = {
       { const DL = av.c && av.c.rag && av.c.rag.digits && av.c.rag.digits.lArmL; if (!(DL && DL.half)) f.ufit = null;
         else if (!f.ufit || f.ufitG !== gm) { f.ufitG = gm; const gid = gm.userData.gun; f.cupN = 0; f.ufit = (back) => { const q = fpGrips(gid, true, back, true), g = q.L; if (g) return { fit: fitOther(av.c.rag, 'L', g), frame: g.frame };
             // (a pistol: round the firing hand's fingers as they are on its grip, cupGrip below)
-            if (q.long || back) return undefined; return f.cup ? { fit: fitOther(av.c.rag, 'L', f.cup), frame: f.cup.frame } : f.cup === undefined ? undefined : null; }; f.cup = null; }
+            if (q.long || back) return undefined; return f.cup ? { fit: fitOther(av.c.rag, 'L', f.cup), frame: f.cup.frame } : f.cup === undefined ? undefined : null; }; f.cup = null; f.cupC = null; }
         // (the firing hand's fingers are read here, between frames, where every bone is as it was drawn (inside the hold's own
         // work the arm's half posed), once the pistol's been in both hands for 40 frames running)
         if (f.cup === null) { const u = av.gunHold && av.gunHold.under; f.cupN = u && u.kind === 'cup' ? f.cupN + 1 : 0;
-          if (f.cupN >= 40) { const q = fpGrips(gm.userData.gun, true, 0, true); f.cup = q.L || q.long ? undefined : cupGrip(gm.userData.gun, 'tp' + (av.c.rag.uid || (av.c.rag.uid = ++CUP_ID)), av.c.rag, gm, q) || undefined; } } }
+          // (and the firing hand still on it: read twice, ten frames apart, the same to 3mm. Read once as the arm was
+          // still coming up, the left hand was fitted round fingers that had since moved)
+          if (f.cupN >= 40) { const q = fpGrips(gm.userData.gun, true, 0, true); if (q.L || q.long) f.cup = undefined;
+            else if (f.cupN === 40 || !f.cupC) { f.cupC = cupCaps(av.c.rag, gm, q); if (!f.cupC) f.cupN = 30; }
+            else if (f.cupN >= 50) { const c2 = cupCaps(av.c.rag, gm, q); if (c2 && capsMoved(f.cupC, c2) < 0.003) { f.cup = cupGrip(gm.userData.gun, 'tp' + (av.c.rag.uid || (av.c.rag.uid = ++CUP_ID)), av.c.rag, gm, q) || undefined; f.cupC = null; } else { f.cupC = c2; f.cupN = c2 ? 40 : 30; } } } } }
       setHold(av, { gm, kind: base, run: rk, kick: k, left: carrying ? null : fh, leftFore: !pp.hand, ufit: f.ufit, sw: f.swT != null ? Math.max(0, 1 - (this.clock - f.swT) / 0.35) : 0 });
       // (a body that hasn't placed it itself this frame (its first with it, or one that can't): from their head and look)
       if (!heldPlaced(av)) place(rk, k);
