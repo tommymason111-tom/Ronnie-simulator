@@ -62,7 +62,7 @@ export class Character {
     this.dialogue = new Dialogue();
     this.banks = cfg.banks || {};
     this.rag = new Ragdoll(scene, physics, cfg.body || {});
-    if (anim2Wanted(cfg.body)) this.rag.anim2 = true;      // (Tommy's redone movement: js/tommyanim.js)
+    if (anim2Wanted(cfg.body)) { this.rag.anim2 = true; if (cfg.body && cfg.body.armGive != null) this.rag.armGive = cfg.body.armGive; }      // (Tommy's redone movement: js/tommyanim.js)
     Character.ALL.add(this);
     this.koMul = cfg.koMul || 1;
 

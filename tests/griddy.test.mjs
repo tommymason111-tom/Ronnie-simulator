@@ -14,17 +14,19 @@
 // The old griddy (everyone else's still) fails it: its feet go through the floor and it isn't that dance.
 import { launch, newPage, startGame, checker } from './lib/game.mjs';
 
+// who has this Griddy (js/emotekit/shared.js NEW_GRIDDY: the test fails if the two lists differ)
+export const HAVE = ['tommy'];
 const LOOP = 182, BEAT = LOOP / 16, PRE = 12, POST = 14;      // (frames, 30 a second)
 // the frame each of the dancer's 16 beats lands on (he's no metronome: up to 3 frames off an even beat; 2.31.443)
 const LANDS = [0, 11, 23, 32, 43, 54, 66, 77, 89, 100, 111, 123, 134, 145, 156, 168];
-const SETUP = async () => {
+const SETUP = async (CH) => {
   RS.renderer.setAnimationLoop(null); const T = RS.THREE, dt = 1 / 30;
   let sd = 77; Math.random = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   for (const c of [...RS.cast, RS.tommy]) if (c && c.rag) { c.active = false; c.rag.placeAt(30, 30 + Math.random() * 3, 0); }
   const sp = RS.player.rig.position.clone(), at = new T.Vector3(sp.x + 2, 0, sp.z), q = [0, 0, 0, 1];
   RS.player.rig.position.set(at.x, sp.y, at.z - 14);
-  const fy = () => (RS.floorAt ? RS.floorAt(at.x, at.z) || 0 : 0), pose = () => ({ t: 'p', c: 'tommy', h: [at.x, fy() + 1.62, at.z], q, l: [at.x + 0.25, fy() + 1.0, at.z + 0.1], rh: [at.x - 0.25, fy() + 1.05, at.z + 0.15], s: 1, st: 0, flat: 1 });
-  const pup = RS.net.makeAvatar({ id: 'griddy_t', name: '', char: 'tommy' }); pup.noTag = true;
+  const fy = () => (RS.floorAt ? RS.floorAt(at.x, at.z) || 0 : 0), pose = () => ({ t: 'p', c: CH, h: [at.x, fy() + 1.62, at.z], q, l: [at.x + 0.25, fy() + 1.0, at.z + 0.1], rh: [at.x - 0.25, fy() + 1.05, at.z + 0.15], s: 1, st: 0, flat: 1 });
+  const pup = RS.net.makeAvatar({ id: 'griddy_t', name: '', char: CH }); pup.noTag = true;
   for (let i = 0; i < 900; i++) { if (pup.c.rag && pup.c.rag.mesh && pup.c.rag.modelLoaded !== false) break; RS.sim(dt, dt); pup.update(dt, pose()); await new Promise(r => setTimeout(r, 20)); }
   for (let i = 0; i < 90; i++) { RS.sim(dt, dt); pup.update(dt, pose()); if (i % 10 === 0) await new Promise(r => setTimeout(r, 20)); }
   let n = 0; while (!RS.emoteStats.ready && n++ < 30 * 90) { RS.sim(dt, dt); pup.update(dt, pose()); }
@@ -67,12 +69,12 @@ function segSeg(p1, q1, p2, q2) { const sub = (a, b) => a.map((x, i) => x - b[i]
   return dist(p1.map((x, i) => x + d1[i] * s), p2.map((x, i) => x + d2[i] * t)); }
 const PTS = ['pel', 'head', 'tipL', 'tipR', 'elL', 'elR', 'anL', 'anR', 'knL', 'knR'];
 
-async function variant(b, name, flag, C) {
+async function variant(b, name, flag, C, ch = 'tommy') {
   const p = await newPage(b, { width: 390, height: 844, mobile: true });
   try {
     await p.addInitScript((f) => { try { sessionStorage.setItem('rs_rigall', '1'); if (f) sessionStorage.setItem(f, '1'); } catch (e) {} }, flag);
     await startGame(p, { place: 'grid', mode: 'roam', dev: true });
-    const info = await p.evaluate(SETUP); if (info.err) { C.ok(false, `${name}: ${info.err}`); return; }
+    const info = await p.evaluate(SETUP, ch); if (info.err) { C.ok(false, `${name}: ${info.err}`); return; }
     C.ok(info.beat > 0, `${name}: js/emotekit/griddy.js has no GRIDDY.beat`); C.ok(flag !== 'rs_tommylayers' || info.layers, `${name}: Tommy in layers never loaded`);
     const t0 = info.t0 || 0.2, hold = t0 + 2 * LOOP / 30 + 0.45, F = [];
     for (let i = 0; i < PRE; i++) F.push(await p.evaluate(STEP, {}));
@@ -159,7 +161,10 @@ async function variant(b, name, flag, C) {
 export default async function () { const C = checker('griddy'), b = await launch();
   const want = (process.env.VARIANTS || 'live,layers,hands').split(',');
   try {
-    for (const [name, flag] of [['live', null], ['layers', 'rs_tommylayers'], ['hands', 'rs_tommyhands']]) if (want.includes(name)) await variant(b, name, flag, C);
+    // (everyone who has it, each on their own body: CHARS=a,b for some of them. Tommy's other two builds are his alone)
+    for (const ch of (process.env.CHARS ? process.env.CHARS.split(',') : HAVE)) {
+      if (ch === 'tommy') { for (const [name, flag] of [['live', null], ['layers', 'rs_tommylayers'], ['hands', 'rs_tommyhands']]) if (want.includes(name)) await variant(b, name, flag, C); }
+      else if (want.includes('live')) await variant(b, ch, null, C, ch); }
   } finally { await b.close(); }
   return C.fails;
 }

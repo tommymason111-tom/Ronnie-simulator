@@ -68,9 +68,15 @@ const PARTS = ['pelvis', 'chest', 'uArmL', 'lArmL', 'uArmR', 'lArmR', 'uLegL', '
 export function smoothPose(c, dt, rate) {
   const r = c.rag, S = c._smooth || (c._smooth = { q: {}, bob: r.bob, shift: r.shiftZ || 0 });
   const k = 1 - Math.exp(-dt * rate);
+  // (a body on the redone movement (js/tommyanim.js) is still slowing down from its walk when it's told to stand: until it
+  // has stopped, its legs are the walk's own. Eased, the legs came off the walk's feet, which then weren't put back under
+  // the body as it moved on: the foot that landed as they stopped from a run slid 15-30cm. And once its legs have caught
+  // up with the walk's they stay the walk's while the walk has them: a step taken stood there (the feet brought level a
+  // second after stopping) turns a thigh further than that in a frame, and eased again its foot landed short and slid 5cm)
+  const a2 = !!r.anim2, coast = a2 && !!c.loco && c.loco.mv.x * c.loco.mv.x + c.loco.mv.z * c.loco.mv.z > 0.01, ok = S.ok || (S.ok = {});
   for (const n of PARTS) { const p = r.pose[n]; if (!p) continue; const q = S.q[n]; if (!q) { S.q[n] = p.clone(); continue; }
     // (legs on planted feet (gait.js) aren't eased once they've caught up: eased, a stepping foot slid over the floor)
-    if (c.gait && c.gait.owns(n) && q.angleTo(p) < 0.15) { q.copy(p); continue; }
+    if (c.gait && c.gait.owns(n)) { if (coast || ok[n] || q.angleTo(p) < 0.15) { q.copy(p); ok[n] = a2; continue; } } else ok[n] = false;
     q.slerp(p, k); p.copy(q); }
   S.bob += (r.bob - S.bob) * k; r.bob = S.bob;
   S.shift += ((r.shiftZ || 0) - S.shift) * k; r.shiftZ = S.shift;

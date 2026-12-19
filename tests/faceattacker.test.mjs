@@ -41,7 +41,10 @@ export default async function () {
     C.ok(!r.err, 'phone: ' + r.err);
     C.ok(r.announced, 'phone: the attack card never came up');
     C.ok(r.off < 10, `phone: the view is ${r.off?.toFixed(1)} degrees off the attacker's head (want under 10)`);
-    C.ok(r.speed > 2.5, `phone: the attacker came over at ${r.speed?.toFixed(2)} m/s (want faster than a walk)`);
+    // (from a standing start, turning to face you first: on the redone movement (js/tommyanim.js: they speed up as a person
+    // does, 5 m/s/s, and turn at a person's rate) the first 5m average 2.3 m/s, sprinting by the end of it (spr, above); it
+    // was 2.7 when they were at full speed from the first frame. A walk is 1.4)
+    C.ok(r.speed > 2.0, `phone: the attacker came over at ${r.speed?.toFixed(2)} m/s (want faster than a walk)`);
     C.ok(r.spr > 0.5, `phone: the attacker never got into a sprint from far off (sprint ${r.spr?.toFixed(2)})`);
     // Noah's tackle: his card's up before he appears (5m in front of you): the view finds him all the same
     const n = await p.evaluate(`(() => { const THREE = RS.THREE; return (${attack})('noah', 'tackle', false); })()`);

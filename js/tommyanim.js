@@ -68,6 +68,11 @@ export function torsoProfile(rag) {
   // (a body in layers (js/layers.js): the profile is its real body's, and the arms keep room for the shirt and the
   // overshirt between them and it, as an arm does on a person in two baggy layers)
   p.cloth = rag.layers ? CLOTH_ROOM : 0;
+  // (how far an arm may press into the trunk's side, as a real arm does against a chest and its clothes: a share of the
+  // arm's own thickness (modelBody.armGive; Tommy's is 0, his arms were tuned clear of him and approved that way). A
+  // body scanned arms-out in a loose top has that top's cloth webbed under the arm in its trunk's skin, and its sleeve
+  // hanging off the arm: held to none at all, a wide body carried its arms 50 degrees out to walk)
+  { const gk = rag.armGive ?? 0.6; p.give = { u: gk * p.ru, l: 0.5 * gk * p.rf }; }      // (the hand gets none: fingers in a hip show)
   PROF.set(m.geometry, p); return p;
 }
 // how far a point (bind pose) is inside the torso grown by `rad` (m, 0 outside), and the way out (bind, x z)
@@ -138,14 +143,21 @@ export function animPost(rag, dt) {
     // (kept at unit length: a turn that's eased every frame (a pose written twice a frame, or a dance with big turns)
     // fed its own rounding back in, and past 1.001 the chest's skin drivers count as scaled and their skin is blended
     // as matrices, which squashes it: rig.js syncSkin; tests/bodyrules.test.mjs, emote griddy)
-    if (jump > thr) { (st.off[n] || (st.off[n] = new THREE.Quaternion())).copy(N).multiply(_qi.copy(P[n]).invert()).normalize(); st.t[n] = 0; V.identity(); }
+    if (jump > thr) { const o = (st.off[n] || (st.off[n] = new THREE.Quaternion())).copy(N).multiply(_qi.copy(P[n]).invert()).normalize(); st.t[n] = 0; V.identity();
+      // (an arm turned more than a quarter of a turn (arms crossed to a walk's, a phone held up to hanging): eased as the
+      // way it points, along the shortest way there, and its roll about its own line, each on its own. As one turn, the
+      // straight way from one to the other took the forearm round the back: a hand through the middle of the chest)
+      const sw = st.sw || (st.sw = {}); sw[n] = null;
+      if (n !== 'chest' && n !== 'head' && Math.abs(o.w) < 0.7071) { const dir = rag.parts[n].def.dir, S = new THREE.Quaternion().setFromUnitVectors(_a.copy(dir).applyQuaternion(P[n]).normalize(), _b.copy(dir).applyQuaternion(N).normalize());
+        sw[n] = { S, T: _qi.copy(S).invert().multiply(o).normalize().clone() }; } }
     const o = st.off[n];
-    if (o && st.t[n] < XF_T) { st.t[n] += dt; const w = 1 - sstep(st.t[n] / XF_T); if (w > 0.001) P[n].premultiply(_q2.copy(I).slerp(o, w)).normalize(); else st.t[n] = XF_T; }
+    if (o && st.t[n] < XF_T) { st.t[n] += dt; const w = 1 - sstep(st.t[n] / XF_T); const two = st.sw && st.sw[n];
+      if (w <= 0.001) st.t[n] = XF_T; else if (two) P[n].premultiply(_q2.copy(I).slerp(two.T, w)).premultiply(_q2.copy(I).slerp(two.S, w)).normalize(); else P[n].premultiply(_q2.copy(I).slerp(o, w)).normalize(); }
     N.copy(P[n]);
   }
   if (rag.posePreset) posePreset(rag, rag.posePreset);      // (a test pose held: arms crossed, hands on hips: js/bodyrules.js)
   // b. the arms kept out of his own torso (a smooth function of the pose: it adds no jumps of its own)
-  const prof = torsoProfile(rag); if (prof) clearArms(rag, prof);
+  const prof = torsoProfile(rag); if (prof) clearArms(rag, prof, fresh || rag.layers ? 0 : dt);
   // c. Tommy in layers: the body's rules (joint limits, the head, the forearms past each other: js/bodyrules.js)
   if (rag.layers && !rag.noRules) for (let i = 0; i < 2; i++) { bodyRules(rag); if (prof) clearArms(rag, prof); }      // (and off the torso again after: twice, as each can undo the other a little)
 }
@@ -171,7 +183,9 @@ function toBind(rag, x, out) {
 }
 const _pw = new THREE.Vector3();
 const TS = [[0.5, 'u'], [0.75, 'u'], [1, 'u'], [0.3, 'f'], [0.6, 'f'], [0.85, 'f'], [1, 'h']];
-function clearArms(rag, prof) {
+// (dt: this frame's length, for how fast the turn it gives an arm may change, CLEAR_SLEW. None (0): as it comes)
+const CLEAR_SLEW = 7.5, _qu0 = new THREE.Quaternion(), _ql0 = new THREE.Quaternion(), _qt = new THREE.Quaternion();
+function clearArms(rag, prof, dt = 0) {
   frames(rag);
   // (an emote keyed against his own body, emotekit/griddy.js: rag.armRoom = { f: the frame, u, l: metres }: this frame his
   // upper arms / forearms may sit that much nearer his trunk than the profile's edge, as an arm presses into a side)
@@ -182,12 +196,13 @@ function clearArms(rag, prof) {
     // only the elbow's swung, round the line from the shoulder to the wrist, as far as that clears; what's left is the arm
     // against the chest, as anyone's is with a gun held across it. Turned out at the shoulder, the hand left the gun)
     const pin = rag.armPin && rag.armPin[S], pinned = !!pin && (rag.frameNo || 0) - pin.f <= 1; let sw = 0;
+    _qu0.copy(rag.pose['uArm' + S]); _ql0.copy(rag.pose['lArm' + S]);
     for (let it = 0; it < (pinned ? 6 : 3); it++) {
       armPts(rag, S);
       let best = 0, bl = 0;
       for (const [t, k] of TS) {
         if (k === 'u') _pt.copy(_Ju).lerp(_E, t); else _pt.copy(_E).lerp(_H, t);
-        const rad = (k === 'u' ? prof.ru : k === 'f' ? prof.rf : prof.rh) + prof.cloth - (room ? (k === 'u' ? room.u : room.l) || 0 : 0);
+        const rad = (k === 'u' ? prof.ru : k === 'f' ? prof.rf : prof.rh) + prof.cloth - (k === 'u' ? prof.give.u : k === 'f' ? prof.give.l : 0) - (room ? (k === 'u' ? room.u : room.l) || 0 : 0);
         if (_pt.distanceToSquared(_Ju) < prof.pit2) continue; toBind(rag, _pt, _bd); const o = torsoDepth(prof, _bd.x, _bd.y, _bd.z, rad);
         if (o.d > 0.006 && o.d > best) { best = o.d; _n.set(o.nx, 0, o.nz).applyQuaternion(_q); _d.copy(_pt).sub(_Ju); bl = _d.length(); _e.copy(_n); _c.copy(_d); }
       }
@@ -202,6 +217,16 @@ function clearArms(rag, prof) {
       _q2.setFromAxisAngle(_a, ang);
       rag.pose['uArm' + S].premultiply(_q2); rag.pose['lArm' + S].premultiply(_q2);
     }
+    // (the turn it's given this arm changes no faster than a person moves one, ~430 degrees a second: an arm brought
+    // across the chest (arms crossed, a phone held up) or away from there passes through where the way out of the torso
+    // flips from one side to the other, and the whole arm swung 50 degrees in a frame. A walk's or a run's never changes
+    // that fast (Tommy's: under 6 degrees a frame), so those are as they were. Not a hand that's holding on, nor an emote
+    // keyed against the body: theirs is exact)
+    { const cs = rag._clr || (rag._clr = {}), A = cs[S] || (cs[S] = new THREE.Quaternion());
+      _qt.copy(rag.pose['uArm' + S]).multiply(_q2.copy(_qu0).invert()).normalize();
+      if (dt > 0 && !pinned && !room) { const ang = A.angleTo(_qt), max = CLEAR_SLEW * dt;
+        if (ang > max) { A.slerp(_qt, max / ang).normalize(); rag.pose['uArm' + S].copy(A).multiply(_qu0); rag.pose['lArm' + S].copy(A).multiply(_ql0); } else A.copy(_qt); }
+      else A.copy(_qt); }
     if (pinned && pin.fix) pin.fix(sw !== 0);
   }
 }
