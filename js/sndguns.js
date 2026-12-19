@@ -793,19 +793,22 @@ export const GUNSYS = {
       // swung round ahead of the body, rose to the face at a sprint and was carried behind the hips (2.31.348)
       // (hands made again as one skin (Tommy's, behind his switch): the left hand's hold fitted to the gun's own mesh, as
       // first person's is (fpGrips: from underneath, or round a front grip), `back` metres behind the gun's own spot for it)
-      { const DL = av.c && av.c.rag && av.c.rag.digits && av.c.rag.digits.lArmL; if (!(DL && DL.half)) f.ufit = null;
+      { const DL = av.c && av.c.rag && av.c.rag.digits && av.c.rag.digits.lArmL; if (!(DL && DL.half)) f.ufit = f.rfit = null;
         else if (!f.ufit || f.ufitG !== gm) { f.ufitG = gm; const gid = gm.userData.gun; f.cupN = 0; f.ufit = (back) => { const q = fpGrips(gid, true, back, true), g = q.L; if (g) return { fit: fitOther(av.c.rag, 'L', g), frame: g.frame };
             // (a pistol: round the firing hand's fingers as they are on its grip, cupGrip below)
-            if (q.long || back) return undefined; return f.cup ? { fit: fitOther(av.c.rag, 'L', f.cup), frame: f.cup.frame } : f.cup === undefined ? undefined : null; }; f.cup = null; f.cupC = null; }
+            if (q.long || back) return undefined; return f.cup ? { fit: fitOther(av.c.rag, 'L', f.cup), frame: f.cup.frame } : f.cup === undefined ? undefined : null; }; f.cup = null; f.cupC = null;
+          // (the firing hand's: the same pistol grip as in their own view, tphold.js fireFit)
+          f.rfit = () => { const g = fpGrips(gid, true, 0, true).R; return g ? { fit: fitOther(av.c.rag, 'R', g), frame: g.frame } : null; }; }
         // (the firing hand's fingers are read here, between frames, where every bone is as it was drawn (inside the hold's own
         // work the arm's half posed), once the pistol's been in both hands for 40 frames running)
-        if (f.cup === null) { const u = av.gunHold && av.gunHold.under; f.cupN = u && u.kind === 'cup' ? f.cupN + 1 : 0;
+        // (and the firing hand fitted to its grip, all the way in: the fist it holds till then is somewhere else)
+        if (f.cup === null) { const u = av.gunHold && av.gunHold.under, fr = av.gunHold && av.gunHold.fire; f.cupN = u && u.kind === 'cup' && (!f.rfit || (fr && fr.fit && (fr.gk ?? 1) >= 1)) ? f.cupN + 1 : 0;
           // (and the firing hand still on it: read twice, ten frames apart, the same to 3mm. Read once as the arm was
           // still coming up, the left hand was fitted round fingers that had since moved)
           if (f.cupN >= 40) { const q = fpGrips(gm.userData.gun, true, 0, true); if (q.L || q.long) f.cup = undefined;
             else if (f.cupN === 40 || !f.cupC) { f.cupC = cupCaps(av.c.rag, gm, q); if (!f.cupC) f.cupN = 30; }
             else if (f.cupN >= 50) { const c2 = cupCaps(av.c.rag, gm, q); if (c2 && capsMoved(f.cupC, c2) < 0.003) { f.cup = cupGrip(gm.userData.gun, 'tp' + (av.c.rag.uid || (av.c.rag.uid = ++CUP_ID)), av.c.rag, gm, q) || undefined; f.cupC = null; } else { f.cupC = c2; f.cupN = c2 ? 40 : 30; } } } } }
-      setHold(av, { gm, kind: base, run: rk, kick: k, left: carrying ? null : fh, leftFore: !pp.hand, ufit: f.ufit, sw: f.swT != null ? Math.max(0, 1 - (this.clock - f.swT) / 0.35) : 0 });
+      setHold(av, { gm, kind: base, run: rk, kick: k, left: carrying ? null : fh, leftFore: !pp.hand, ufit: f.ufit, rfit: f.rfit, sw: f.swT != null ? Math.max(0, 1 - (this.clock - f.swT) / 0.35) : 0 });
       // (a body that hasn't placed it itself this frame (its first with it, or one that can't): from their head and look)
       if (!heldPlaced(av)) place(rk, k);
       if (!gm.visible) av.gunHold = null; }

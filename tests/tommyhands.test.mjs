@@ -235,9 +235,9 @@ async function gunsSeen(p, guns, fn) {
   const out = {};
   for (const gun of guns) out[gun] = await p.evaluate(async ([gun, M]) => { const s = RS.director.snd, T = RS.THREE, id = window.__id, f = s.F.get(id), bot = s.bots.get(id); f.gun = bot.gun = gun; f.hp = 1e9; f.alive = bot.alive = true; for (let i = 0; i < 60; i++) RS.sim(1 / 60, 1 / 60);
     // (the hold's fitted to the gun between frames, js/fparms.js fitOther: given a few seconds)
-    const av = s.puppets.get(id); for (let k = 0; k < 60; k++) { const u = av.gunHold && av.gunHold.under; if (u && u.fit) break; await new Promise(res => setTimeout(res, 200)); RS.sim(1 / 60, 1 / 60); }
+    const av = s.puppets.get(id); for (let k = 0; k < 60; k++) { const u = av.gunHold && av.gunHold.under, fr = av.gunHold && av.gunHold.fire; if (u && u.fit && (!f.rfit || (fr && fr.fit))) break; await new Promise(res => setTimeout(res, 200)); RS.sim(1 / 60, 1 / 60); }
     for (let i = 0; i < 120; i++) RS.sim(1 / 60, 1 / 60);
-    const rag = av.c.rag, u = av.gunHold && av.gunHold.under, o = (0, eval)('(' + M + ')')(rag, s.rGuns.get(id)); o.half = !!rag.digits.lArmL.half; o.fit = !!(u && u.fit);
+    const rag = av.c.rag, u = av.gunHold && av.gunHold.under, o = (0, eval)('(' + M + ')')(rag, s.rGuns.get(id)); o.half = !!rag.digits.lArmL.half; o.fit = !!(u && u.fit); { const fr = av.gunHold && av.gunHold.fire, hq = rag.handPose.lArmR.q; o.fireFit = !!(fr && fr.fit); o.fireNeed = fr && fr.need != null ? +(fr.need * 57.3).toFixed(1) : null; o.need = u && u.need != null ? +(u.need * 57.3).toFixed(1) : null; o.fireBend = +(2 * Math.acos(Math.min(1, Math.abs(hq.w))) * 57.3).toFixed(1); }
     if (u) { o.off = +(new T.Vector3(...o.wristAt).distanceTo(u.wrist) * 1000).toFixed(1); o.turnOff = +(new T.Quaternion(...o.turn).angleTo(u.q) * 57.3).toFixed(1); const hq = rag.handPose.lArmL.q; o.bend = +(2 * Math.acos(Math.min(1, Math.abs(hq.w))) * 57.3).toFixed(1); }
     return o; }, [gun, fn]);
   return out;

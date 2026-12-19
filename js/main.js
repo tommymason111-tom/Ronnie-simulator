@@ -2466,10 +2466,12 @@ class SquadPuppet {
     let held = null; if (hw > 0) { this.fkNow = r.computeFK(this.fkNow || r.defs.map(() => ({ p: new THREE.Vector3(), q: new THREE.Quaternion() }))); held = holdPlace(this, this.fkNow, dt); if (held) holdHands(this, 1); }      // (the hands on it whenever it's shown: only the chest eases into the hold)
     this.holdIK = !!held;
     for (const [side, h] of [['R', this.rh], ['L', this.lh]]) {
-      if (held) { const tg = held[side], wv = side === 'R' ? held.wR : held.wL; if (tg && wv > 0.001) { this.ikDt = dt; const un = side === 'L' ? held.under : null;      // (the new hands' left: under the gun, tphold.js underOf)
+      if (held) { const tg = held[side], wv = side === 'R' ? held.wR : held.wL; if (tg && wv > 0.001) { this.ikDt = dt; const un = side === 'L' ? held.under : held.fire || null;      // (the new hands' left: under the gun, tphold.js underOf)
           // (his own pass that keeps his arms out of his torso (js/tommyanim.js clearArms) turned the whole arm out at the shoulder
           // after this: the hand 10-19cm off the gun. Told the wrist's held (pinArm): it swings the elbow round instead, and the hand's turned again)
-          if (un) { this.reachArm(side, un.aim || un.wrist, wv, held.oL, un.l2); underHand(this, un, wv); if (wv > 0.6) { this._pinUn = un; this.pinArm(side, un.l2, this._pinFix || (this._pinFix = (sw) => underAfter(this, this._pinUn, sw))); } }
+          // (the firing hand fitted to the grip the same way, tphold.js fireFit: gk, its fit coming in)
+          if (un && side === 'R') { const k = wv * (un.gk ?? 1); this.reachArm(side, un.aim || un.wrist, wv, held.oR, un.l2); underHand(this, un, k); if (wv > 0.6) { this._pinUnR = un; this.pinArm(side, un.l2, this._pinFixR || (this._pinFixR = (sw) => underAfter(this, this._pinUnR, sw))); } }
+          else if (un) { this.reachArm(side, un.aim || un.wrist, wv, held.oL, un.l2); underHand(this, un, wv); if (wv > 0.6) { this._pinUn = un; this.pinArm(side, un.l2, this._pinFix || (this._pinFix = (sw) => underAfter(this, this._pinUn, sw))); } }
           else { this.reachArm(side, tg, wv, side === 'R' ? held.oR : held.oL); if (held.pin && wv > 0.6) this.pinArm(side, this._reachL2, null); } continue; } }
       if (pose.flat && side === 'L') continue;                 // (phone players only have the one hand)
       // a VR hand: smoothed, with a little dead zone (a still hand is a still arm: tracking jitter and the uneven updates
