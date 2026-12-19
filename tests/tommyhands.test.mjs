@@ -207,6 +207,11 @@ const onGun = (rag, g) => {
   { const f = h.thumb, J = [W(f.mcp, h.roles.thumb0), W(f.ip, h.roles.thumb1), W(f.tip, h.roles.thumb2)]; ALL.push(...J.map(loc)); out.thumb = { fwd: mm(loc(J[0]).z - loc(J[2]).z), near: nearR(J), tip: mm(dist(J[2])), thru: cross(J[0], J[1]) + cross(J[1], J[2]), x: mm(loc(J[2]).x), up: mm(loc(J[2]).y - loc(J[0]).y) }; }
   // (the hand's span along the barrel and up the gun, over every finger and thumb joint: a compact hold is a fist's worth)
   out.span = ['x', 'y', 'z'].map(k => mm(Math.max(...ALL.map(q => q[k])) - Math.min(...ALL.map(q => q[k]))));
+  // (the firing hand: each finger's whole bend, how far its tip is from the gun, how often its bones cross the gun's skin)
+  { const hF = rag.digits.lArmR.h, wr = W(hF.frame.wrist, hF.hand), aF = W([0, 1, 2].map(i => hF.frame.wrist[i] + hF.frame.along[i]), hF.hand).sub(wr), R = out.fire = { flex: [], tip: [], thru: 0 };
+    for (const fn of ['index', 'middle', 'ring', 'little']) { const f = hF.fingers[fn], J = [W(f.mcp, hF.roles[fn + 0]), W(f.pip, hF.roles[fn + 0]), W(f.dip, hF.roles[fn + 1]), W(f.tip, hF.roles[fn + 2])];
+      R.flex.push(ang(aF, J[1].clone().sub(J[0])) + ang(J[1].clone().sub(J[0]), J[2].clone().sub(J[1])) + ang(J[2].clone().sub(J[1]), J[3].clone().sub(J[2]))); R.tip.push(mm(dist(J[3]))); R.thru += cross(J[0], J[1]) + cross(J[1], J[2]) + cross(J[2], J[3]); }
+    const t = hF.thumb, Jt = [W(t.mcp, hF.roles.thumb0), W(t.ip, hF.roles.thumb1), W(t.tip, hF.roles.thumb2)]; R.thumb = mm(dist(Jt[2])); R.thru += cross(Jt[0], Jt[1]) + cross(Jt[1], Jt[2]); }
   out.wristAt = W(h.frame.wrist, h.hand).toArray(); { const m = new T.Matrix4().fromArray(BM, h.hand * 16).premultiply(pre).multiply(mesh.bindMatrix); out.turn = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().extractRotation(m)).toArray(); }
   return out; };
 // his own arms (first person) on each gun
@@ -297,6 +302,15 @@ export default async function () { const C = checker('tommyhands'), b = await la
       await p.addInitScript(() => { try { sessionStorage.setItem('rs_tommyhands', '1'); localStorage.setItem('rs_mp_char', 'tommy'); localStorage.removeItem('rs_fpfits1'); } catch (e) {} });
       await startGame(p, { place: 'garden', mode: 'snd' });
       const LONG = ['cheese', 'baguette', 'beans'], GL = (process.env.TH_GUNS || [...LONG, 'brown', 'ketchup'].join(',')).split(','), mine = await gunsMine(p, GL, onGun.toString()), seen = await gunsSeen(p, GL, onGun.toString());
+      // (THE FIRING HAND, his own arms, on every gun with a pistol grip under it (the minigun's is under its body: still
+      // to do): round the grip, the three fingers under the trigger guard wrapped to its far side, their tips on it. Till
+      // 2.31.446 it lay flat on the gun's right side, the fingers straight along it (bent 27-60 degrees in all on a long
+      // gun), the grip bare)
+      { const FL = (process.env.TH_FIRE || 'ketchup,brown,mustard,cheese,beans,monstor,baguette,sausage,scotch,rpg,flamer,xbow').split(',').filter(Boolean), more = FL.filter(g => !mine[g]), M2 = more.length ? await gunsMine(p, more, onGun.toString()) : {};
+        for (const g of FL) { const o = mine[g] || M2[g], R = o && o.fire; if (DBG) console.log('fire', g, JSON.stringify(R));
+          C.ok(R && R.flex.slice(1).every(x => x >= 100) && R.flex[0] >= 80, 'his own arms, ' + g + ': the firing hand should be wrapped round the grip (fingers bent ' + (R && R.flex.join(', ')) + ' deg)');
+          C.ok(R && R.tip.every(x => x <= 12) && R.thumb <= 18, 'his own arms, ' + g + ': the firing hand\'s fingertips should be on the gun (' + (R && R.tip.join(', ')) + ' mm off it, the thumb ' + (R && R.thumb) + ')');
+          C.ok(R && R.thru === 0, 'his own arms, ' + g + ': the firing hand shouldn\'t go through the gun (' + (R && R.thru) + ' crossings)'); } }
       if (DBG) for (const [k, v] of [['mine', mine], ['seen', seen]]) for (const [g, o] of Object.entries(v)) console.log(k, g, JSON.stringify({ ...o, wristAt: undefined, turn: undefined }));
       for (const [who, R] of [['his own arms', mine], ['as others see him', seen]]) for (const [g, o] of Object.entries(R)) { const t = (c, m) => C.ok(c, who + ', ' + g + ': ' + m), F = Object.entries(o.fingers), long = LONG.includes(g);
         t(o.half, 'should be the new hands');

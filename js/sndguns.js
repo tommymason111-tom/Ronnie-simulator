@@ -40,7 +40,15 @@ const FP_TYPE = [1, 6, 3, 0, 5, 2, 7], FP_LEAN = [0.6, 2];      // (planting: th
 const FP_ST_LONG = { blade: 0.65, lean: 0.12, shrug: { R: [0.04, 0.1, 0.14] } }, FP_ST_PIS = { blade: 0.1, lean: 0.06, shrug: { R: [0, 0, 0.14] } };      // (first person's stances: fpStance)
 // (the firing hand tipped 20 degrees, its fingers up the grip a little: with the forearm's roll measured from the palm
 // down (fparms.js, 2.31.425), square on the grip it had every right arm rolled 80 degrees, the wrist bent 55-70)
-const GRIP_R = defineGrip('fp_sd_R', 'trigger', { abs: [0, 0, 0], m1: ['+y', 'w'], m2: ['+x', '-n'], spread: [0, 0, 1, 2], tilt: 20 });
+const GRIP_R_O = { abs: [0, 0, 0], m1: ['+y', 'w'], m2: ['+x', '-n'], spread: [0, 0, 1, 2], tilt: 20 }, GRIP_R = defineGrip('fp_sd_R', 'trigger', GRIP_R_O);
+// (the firing hand, the hands made again (2.31.447): a real pistol grip. Till then the hand was laid flat on the gun's
+// right side, its fingers straight along it: shut from straight, their tips met the magazine or the trigger guard in
+// front of the grip and stopped there, the grip itself bare. Now the palm's set on the grip's right side a finger's
+// width lower (the middle finger under the trigger guard, the first in it), square to the grip (no tilt: tilted 20,
+// the fingers rose into the guard), and kept there (fixed); the three fingers hooked first and swung in round the
+// grip's front to its left side (grasp), the first finger hooked into the guard (pull), the thumb laid forward along
+// the gun's right side above the grip (top, tp: wrapped, it went looking behind the gun, over the stock or the slide)
+const GRIP_R2_O = { abs: [0, -0.022, 0], m1: ['+y', 'w'], m2: ['+x', '-n'], spread: [-6, 0, 1, 2], tilt: 0, dig: ['top', 'pull', 'grasp', 'grasp', 'grasp'], tp: [0.017, 0.045, -0.03], fixed: true }, GRIP_R2 = defineGrip('fp_sd_R2', 'trigger', GRIP_R2_O);
 const UNDER_ROLL = 20;      // (degrees)
 // (the fingers drawn together up the gun's far side (2.31.445): as the scan has them they fan out, a finger's width between
 // their tips, and the hand read as a cradle under the gun, not closed on it)
@@ -55,7 +63,8 @@ function fpGrips(id, under = false, back = 0, tp = false) {
   // box's far side, 17cm off the grip, the arm bent double)
   const surf = (F, noMag) => () => { const w = new THREE.Group(), g = newGun(id), pm = noMag && g.userData.parts && g.userData.parts.mag; if (pm) pm.removeFromParent();
     F.clone().invert().decompose(g.position, g.quaternion, g.scale); w.add(g); w.updateMatrixWorld(true); return w; };
-  const fR = frame(N.grip_R, new THREE.Vector3(0, -0.035, 0.008)), R = makeGrip('sd:' + fk + ':R', tw && tw.R ? defineGrip('fp_sd_R_' + fk, 'trigger', { ...GRIP_R, ...tw.R }) : GRIP_R, surf(fR), fR);
+  const fR = frame(N.grip_R, new THREE.Vector3(0, -0.035, 0.008)), oR = under ? GRIP_R2_O : GRIP_R_O;
+  const R = makeGrip('sd:' + fk + ':R', tw && tw.R ? defineGrip('fp_sd_R_' + fk, 'trigger', { ...oR, ...tw.R }) : under ? GRIP_R2 : GRIP_R, surf(fR), fR);
   let L = null;
   if (long) { const fL = frame(nL, M.fore), v = kind === 'vgrip', near = v && fR.elements[14] - fL.elements[14] < 0.18; if (back && !v) fL.elements[14] += back;
     // (tp: on somebody else's body (js/tphold.js): the arm comes from the side, the palm on a front grip's left. back: the

@@ -160,6 +160,13 @@ const MODES = {
   // swung in nearly straight until its first bone's on them, then the middle joint, then the end one. Shut all together
   // (close) the fingertip met them first and stopped the lot: a wide, loose C standing 2cm off the front of the grip)
   over: { lim: [90, 100, 75], r: [1, 1, 1], seq: true, need: 1 },
+  // (round a handle with something in front of it (a gun's grip: its magazine, its trigger guard): the finger hooked first
+  // (from: the middle and end joints bent, so its tip's clear of what's in front), then swung in at the knuckle until its
+  // first bone's on the handle's corner, the other two going on round it. Shut from straight (close) its tip met the
+  // magazine 6cm in front of the grip and stopped the lot there: a flat hand laid along the gun's side)
+  grasp: { lim: [86, 100, 80], r: [1, 0.3, 0.3], from: [0, 55, 40], need: 1 },
+  // (the first finger of that hand, into the trigger guard: hooked a little, swung in until it's on the trigger or the guard)
+  pull: { lim: [35, 80, 50], r: [1, 0.25, 0.25], from: [0, 60, 35], need: 0 },
   tuck: { lim: [86, 100, 72], r: [1, 1.15, 0.8], need: 0, pre: [30, 40, 20] },
   loose: { lim: [50, 65, 35], r: [1, 1.1, 0.7], need: 0, pre: [28, 35, 15] },      // (alongside, a little more curled than the ones holding it)
   rest: { lim: [22, 30, 18], r: [1, 1.2, 0.8], need: 0 },
@@ -583,7 +590,7 @@ export function fitGrip(D, S, spec, s = 1) {
     const res = { contact: [], pen: 0 };
     // (one that can't leave fewer off than the best so far: given up as soon as it can't. The first and little fingers
     // first: the ones most often off it)
-    let off = 0; for (const d of [1, 4, 2, 3]) { closeFinger(D, fit, S, T, s, st, d, modeOf(spec, d), res); if (need.includes(d) && res.tuck && res.tuck.includes(d) && ++off >= bound) return { missed: Infinity }; }
+    let off = 0; for (const d of [1, 4, 2, 3]) { const md = modeOf(spec, d); if (md.from) { const f = st.f[d - 1]; f.b[0] += md.from[0] * DEG; f.b[1] = md.from[1] * DEG; f.b[2] = md.from[2] * DEG; } closeFinger(D, fit, S, T, s, st, d, modeOf(spec, d), res); if (need.includes(d) && res.tuck && res.tuck.includes(d) && ++off >= bound) return { missed: Infinity }; }
     settle(D, fit, S, T, s, st, spec, res);
     // (the fingers shut draw the palm's skin by the knuckles with them, off a glass's side: the thing brought in again
     // until the palm, or any of the hand, touches, then the fingers shut on it again)

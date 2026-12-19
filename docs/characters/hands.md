@@ -194,6 +194,22 @@ it live for everyone once approved: have `hands2On` in `js/hands2.js` return tru
   stopped against it, straight. That was 2.31.445's long loose fingers in third person. The capsules are also refused
   unless each is a finger bone's length and all are within a hand of the grip, and as others see him the fit waits
   till two readings ten frames apart agree to 3 mm (the hand still on the grip, not on its way to it).
+- **The firing hand: a real pistol grip** (2.31.447, `js/sndguns.js` `GRIP_R2_O`, the new hands in first person). An
+  audit of all 13 guns (both hands, first person and as others see him; `scratchpad` numbers in the 2.31.447 list
+  below) found the worst fault wasn't the left hand: the firing hand lay FLAT on the gun's right side, its fingers
+  straight along it, the grip bare. Shut from straight, all joints together (`close`), a fingertip met the magazine
+  or the trigger guard 6 cm in front of the grip and stopped the whole finger there (bent 27-60 degrees in all).
+  - `grasp` (a new finger mode, `js/grips.js` `MODES`, `from`): the finger is hooked first (middle joint 55, end 40),
+    so its tip is clear of what's in front, then swung in at the knuckle until its first bone is on the grip's corner,
+    the other two going on round it. `pull` is the same for the trigger finger, into the guard.
+  - The hold is a finger's width lower than it was (`abs` y -22 mm: the middle finger under the trigger guard, the first
+    finger in it) and square to the grip (`tilt` 0: the grip's node is already raked; tilted 20 the fingers rose into
+    the guard), and `fixed`.
+  - The thumb lies forward along the gun's right side over the grip (`top` with `tp`). Asked to wrap, it went looking
+    behind the gun and ended over the stock or the slide, pointing back.
+  - What the palm's approach stops on, when a hold looks held off: the ball of the thumb (hands made again track it,
+    `fit.bear`), on whatever's above and behind the grip (a receiver's rear, the minigun's body). Probe it before
+    moving the hold (print the nearest of `Fr.sup`, `fit.byPart[0]`, `fit.byPart[1]` after `approach`).
 - **Fingers together on a fore-end** (2.31.445, `UNDER_SPREAD`): as scanned they fan, a finger's width between the tips,
   and under a gun the hand read as a cradle. +10 on the first finger, -8 and -20 on the last two closes them.
 - **From the plain hold to the fitted one in a quarter of a second** (2.31.445, `js/tphold.js` `H.easeK`), not in a frame.
@@ -228,6 +244,19 @@ alone, pointing, thumbs up, the middle finger, holding things, punching; a befor
 2. Add them to `WHO` in `tools/hands/build2.mjs` and `HANDS2` in `js/hands2.js` with a switch of their own.
 3. Build, run the test with their name, look at the pictures, fix the spec (not the poses), repeat.
 4. Ship off by default; the owner approves each one.
+
+## Tommy's numbers (2.31.447)
+
+The audit, before (2.31.446), new hands, his own arms: the firing hand's fingers bent 27-60 degrees in all on every
+long gun (81/57/135/152 on the pistol), its knuckles 24-40 mm off the gun; the minigun's two last fingers 64 and 83 mm
+off it. As others see him: the firing hand a posed fist on every gun, its fingers through the gun 4-13 times; the
+revolver one-handed; the minigun's and the rocket launcher's left hand posed, through the gun 8 times; the wrist bent
+56-65 degrees on the machine pistol, the egg launcher and the flamethrower. His own left hand on the revolver: a posed
+fist, through the gun 10 times.
+Now, his own arms, 12 guns: the firing hand's fingers bent 107-159 degrees, every tip 1-7 mm from the gun, the thumb
+1-15, no crossings. `tommyhands` asks for it on each of the 12 (bent 100 or more, the first finger 80; tips within
+12 mm; nothing through). The minigun's is still a fist beside the grip (its body over the grip stops the palm 4 cm
+out), and the third-person list above is still to do.
 
 ## Tommy's numbers (2.31.446)
 
