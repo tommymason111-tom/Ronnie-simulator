@@ -49,14 +49,18 @@ function rayTri(o, d, A, B, C) {
 // G: { pos, nrm, uv, si, sw (flat arrays), idx, extra: { name: { arr, s } } }: the body's skin as the game has it.
 // hands: { L|R: { frame: { wrist, along, palm, HL, thumbSign }, bones: { hand, role[15], half[15] } } }
 // Returns { pos, nrm, uv, si, sw, extra, idx, n0, rig: { L|R: joints in the body's own space }, stats }
-export function makeHands2(G, hands, spec) {
+// (a hand's own numbers laid over the spec's: spec.hand.L / .R, tools/hands/fit.py. A scan's two wrists are rarely alike: a
+// watch on one, a cuff on the other, so where each is cut, its rows and where its skin's tone comes from are its own)
+const laid = (a, b) => { if (!b || typeof b !== 'object' || Array.isArray(b) || !a || typeof a !== 'object' || Array.isArray(a)) return b === undefined ? a : b; const o = { ...a }; for (const k of Object.keys(b)) o[k] = laid(a[k], b[k]); return o; };
+export function makeHands2(G, hands, spec0) {
   const n0 = G.pos.length / 3, NP = [], NT = [], gone = new Uint8Array(G.idx.length / 3), rig = {}, stats = {};
   // (a new point: where it is, its bones, what it reads the skin picture from, and for the extra attributes the scan's point it's nearest)
   const newV = (o) => { NP.push(o); return n0 + NP.length - 1; };
   const DETS = {};      // (each hand's pieces of forearm picture for its grain: one hand can be drawn over the other's, spec.tex.detail.from)
   const TEXF = {};      // (the flat piece of his skin's picture the new hands are drawn over: { uv, rgb }, js/hands2.js texOf)
   const SCAN = {};      // (each hand's scan in its own frame, kept: one hand's shape can be taken from the other's, spec.shapeFrom)
-  for (const S of Object.keys(hands)) {
+  for (const S of (spec0.order || Object.keys(hands))) {      // (spec.order: which hand is made first: one that lends its shape or its grain to the other)
+    const spec = spec0.hand && spec0.hand[S] ? laid(spec0, spec0.hand[S]) : spec0;
     const H = hands[S], F = H.frame, HL = F.HL, W0 = F.wrist, U = norm(F.along), Wp = norm(sub(F.palm, mul(U, dot(F.palm, U)))), V = mul(cross(U, Wp), -F.thumbSign), hs = dot(cross(U, V), Wp) > 0 ? 1 : -1;
     const toC = (p) => { const q = sub(p, W0); return [dot(q, U) / HL, dot(q, V) / HL, dot(q, Wp) / HL]; }, toB = (c) => [W0[0] + HL * (c[0] * U[0] + c[1] * V[0] + c[2] * Wp[0]), W0[1] + HL * (c[0] * U[1] + c[1] * V[1] + c[2] * Wp[1]), W0[2] + HL * (c[0] * U[2] + c[1] * V[2] + c[2] * Wp[2])];
     const dirB = (c) => norm([c[0] * U[0] + c[1] * V[0] + c[2] * Wp[0], c[0] * U[1] + c[1] * V[1] + c[2] * Wp[1], c[0] * U[2] + c[1] * V[2] + c[2] * Wp[2]]);
@@ -195,6 +199,20 @@ export function makeHands2(G, hands, spec) {
         const m = nb.reduce((s, [a, b]) => add(s, PG[a][b]), [0, 0, 0]); Q[r][c] = lerp3(PG[r][c], mul(m, 1 / nb.length), 0.5); }
       for (let r = 1; r < NR - 1; r++) PG[r] = Q[r]; } };
     smooth(spec.palm.smooth ?? 2);
+    // (spec.collar [how far]: a hand cut PAST its wrist, where a watch, a band or a cuff ends. The cut then goes through the
+    // ball of the thumb, which the palm's lines leave out (the thumb's made again from the hole), and through whatever
+    // slope the scan has down from the strap: the scan's edge at the cut stood proud of the new skin's first row, a
+    // step with a slot under it. The first rows take the cut's own outline instead (round the arm's middle, by angle)
+    // and ease from it into the hand's own shape over the collar's length; the hole's rim goes out with them, so the
+    // ball of the thumb carries on from the scan's)
+    if (spec.collar) { const CL = spec.collar[0], ang = (p) => Math.atan2(p[2] - cc[1], p[1] - cc[0]);
+      const ringAt = (a) => { const d = [Math.cos(a), Math.sin(a)]; let best = null;
+        for (let i = 0; i < R0.length; i++) { const A = R0[i].c, B2 = R0[(i + 1) % R0.length].c, ax = A[1] - cc[0], ay = A[2] - cc[1], ex = B2[1] - A[1], ey = B2[2] - A[2], den = d[0] * ey - d[1] * ex; if (Math.abs(den) < 1e-12) continue;
+          const t = (ax * ey - ay * ex) / den, q = (ax * d[1] - ay * d[0]) / den; if (t > 0 && q >= -1e-6 && q <= 1 + 1e-6 && (best == null || t < best)) best = t; } return best; };      // (the nearest crossing: a flap of strap sticking out of the cut isn't the arm's outline)
+      const A0 = PG[0].map(ang), off = PG[0].map((p, c) => { const r = ringAt(A0[c]); return r == null ? 0 : r - Math.hypot(p[1] - cc[0], p[2] - cc[1]); });
+      for (let it = 0; it < (spec.collar[1] ?? 2); it++) { const q = off.slice(); for (let c = 0; c < NC; c++) off[c] = (q[(c + NC - 1) % NC] + 2 * q[c] + q[(c + 1) % NC]) / 4; }
+      for (let r = 0; r < NR - 1; r++) for (let c = 0; c < NC; c++) { if (inHole(r, c)) continue; const p = PG[r][c], k = 1 - sstep(0, CL, p[0] - UC); if (k > 0) PG[r][c] = [p[0], p[1] + Math.cos(A0[c]) * off[c] * k, p[2] + Math.sin(A0[c]) * off[c] * k]; }
+      stats[S + 'collar'] = [+Math.min(...off).toFixed(3), +Math.max(...off).toFixed(3)]; }
 
     // ---- the points and triangles
     const P = [], T = [];      // (this hand's own: { c, part, f (finger 0-3 or -1), t (along its finger from the knuckle), th (round it), ... }; triangles [a, b, c, part])
@@ -312,7 +330,7 @@ export function makeHands2(G, hands, spec) {
       if (x1 > -1) { const [a, h, b] = joint3(Math.min(1, x1)); w0 = a; if (hasH(0, 1)) { h1 = h; w1 = b; } else { w0 += h * 0.5; w1 = b + h * 0.5; } }
       if (x2 > -1) { const [a, h, b] = joint3(Math.min(1, x2)), was = w1; w1 = was * a; if (hasH(0, 2)) { h2 = was * h; w2 = was * b; } else { w1 += was * h * 0.5; w2 = was * (b + h * 0.5); } }
       addW(m, B.role[0], w0 * share); addW(m, B.role[1], w1 * share); addW(m, B.role[2], w2 * share); addW(m, B.half[1], h1 * share); addW(m, B.half[2], h2 * share); };
-    const scanW = (mix) => { const m = new Map(); for (const [v, k] of mix) for (let q = 0; q < 4; q++) { const w = G.sw[v * 4 + q] * k; if (w > 0) { const b = G.si[v * 4 + q]; addW(m, B.role.includes(b) || (B.half || []).includes(b) ? B.hand : b, w); } } return m; };
+    const scanW = (mix) => { const m = new Map(); for (const [v, k] of mix) for (let q = 0; q < 4; q++) { const w = G.sw[v * 4 + q] * k; if (w > 0) { const b = G.si[v * 4 + q]; addW(m, !spec.wristKeep && (B.role.includes(b) || (B.half || []).includes(b)) ? B.hand : b, w); } } return m; };      // (wristKeep: a hand cut past its wrist, at a cuff or a watch: the scan's skin at the cut has the thumb's own bone in it, and the new skin beside it keeps it)
     // (four bones a point at most. By the wrist there are more: the scan's own forearm, wrist and hand bones and the
     // thumb's. The thumb's turn the furthest by far (round a glass its base turns over a right angle), so the thumb's
     // share is never the one dropped: its two biggest are kept, whole. With the thumb's 0.17 dropped between two points
@@ -402,11 +420,20 @@ export function makeHands2(G, hands, spec) {
     // the forearm's own blotches fade out along the wrist, and no line shows where the picture stops)
     const evenK = (o) => o.part === 'palm' && o.row < creaseRow ? clamp((o.row - seamRow) / Math.max(1, creaseRow - seamRow), 0, 1) : 1;
     const isTex = (o) => seamRow >= 0 && (o.part === 'wrist' || (o.part === 'palm' && o.row <= seamRow)), pinned = (o) => o.part === 'wrist' || isTex(o), colOf = new Map();      // (seamRow -1: no picture on the new skin at all, the cut's own points coloured as the picture is there)
+    const notSkin = new Set(); let SKIN = null;
     if (FLAT) { const acc = new Map();
       for (const { ids, cs, side } of TI) ids.forEach((i, q) => { const sd = side(cs[q]); let a = acc.get(i); if (!a) acc.set(i, a = new Map()); if (!a.has(sd)) { const h = hitOf(i, sd, null); a.set(sd, h ? G.tex(...uvAt(h)) : null); } });
       for (const [i, a] of acc) { let c = [0, 0, 0], n = 0; for (const v of a.values()) if (v) { c = add(c, v); n++; } colOf.set(i, n ? mul(c, 1 / n) : null); }
+      // (spec.tex.skin [hue, darkest, lightest]: a point's colour is read from SKIN only. What the scan has under it can be
+      // a watch's strap, a cuff's shadow, a ring, a glint: anything too far in hue or brightness from the hand's own middle
+      // colour is left out and the point takes its neighbours'. The cut's own points keep the picture's colour (they're
+      // the scan's), but one that isn't skin gives nothing to the skin beside it)
+      if (spec.tex.skin) { const [hT, l0, l1] = spec.tex.skin, hue = (c) => { const t = c[0] + c[1] + c[2] + 1e-6; return [c[0] / t, c[1] / t, c[2] / t]; }, med = (L) => { const a = L.slice().sort((x, y) => x - y); return a[a.length >> 1] || 0; };
+        const all = [...colOf.entries()].filter(([i, c]) => c && P[i].part !== 'wrist' && P[i].c[0] > 0.15).map(e => e[1]), ref = [0, 1, 2].map(q => med(all.map(c => c[q]))), rh = hue(ref), rl = ref[0] + ref[1] + ref[2]; let out2 = 0;
+        SKIN = (c) => { const h = hue(c), l = (c[0] + c[1] + c[2]) / rl; return Math.hypot(h[0] - rh[0], h[1] - rh[1], h[2] - rh[2]) <= hT && l >= l0 && l <= l1; };
+        for (const [i, c] of colOf) if (c && !SKIN(c)) { out2++; if (pinned(P[i])) notSkin.add(i); else colOf.set(i, null); } stats[S + 'notSkin'] = [out2, notSkin.size, ref.map(x => +x.toFixed(3))]; }
       const nb = new Map(); for (const t of T) for (let e = 0; e < 3; e++) { const a = t[e], b2 = t[(e + 1) % 3]; (nb.get(a) || nb.set(a, new Set()).get(a)).add(b2); (nb.get(b2) || nb.set(b2, new Set()).get(b2)).add(a); }
-      for (let it = 0; it < (spec.tex.even ?? 4); it++) { const nx = new Map(); for (const [i, c] of colOf) { if (c && pinned(P[i])) { nx.set(i, c); continue; } let sm = [0, 0, 0], n = 0; for (const j of nb.get(i) || []) { const cj = colOf.get(j); if (cj) { sm = add(sm, cj); n++; } } nx.set(i, !n ? c : c ? lerp3(c, mul(sm, 1 / n), 0.6 * evenK(P[i])) : mul(sm, 1 / n)); } for (const [i, c] of nx) colOf.set(i, c); }
+      for (let it = 0; it < (spec.tex.even ?? 4); it++) { const nx = new Map(); for (const [i, c] of colOf) { if (c && pinned(P[i])) { nx.set(i, c); continue; } let sm = [0, 0, 0], n = 0; for (const j of nb.get(i) || []) { const cj = colOf.get(j); if (cj && !notSkin.has(j)) { sm = add(sm, cj); n++; } } nx.set(i, !n ? c : c ? lerp3(c, mul(sm, 1 / n), 0.6 * evenK(P[i])) : mul(sm, 1 / n)); } for (const [i, c] of nx) colOf.set(i, c); }
       if (!TEXF.uv) { let m = [0, 0, 0], n = 0; for (const c of colOf.values()) if (c) { m = add(m, c); n++; } Object.assign(TEXF, G.texFlat(mul(m, 1 / Math.max(1, n)))); } }
     // ---- one arm at the wrist (round 3, spec.tex.match, spec.tex.detail): the new skin was pinker than his forearm and
     // smooth where the forearm's picture is mottled, a step where the picture stops.
@@ -431,16 +458,25 @@ export function makeHands2(G, hands, spec) {
       const RF = spec.tex.ref, FS = [];
       if (K > 0 && RF) { const rr = RF.reach ?? 0.3, rpx = RF.px ?? 2, gap = RF.gap ?? 0.04;      // (gap: not the triangles at the very cut: that's the edge of the forearm's piece of picture, and a mean there takes in what's past the edge)
         for (const T2 of ST) { if (T2.thumb || !T2.p.every(q => q[0] <= UC - gap && q[0] >= UC - rr)) continue; const u = (G.uv[T2.v[0] * 2] + G.uv[T2.v[1] * 2] + G.uv[T2.v[2] * 2]) / 3, v = (G.uv[T2.v[0] * 2 + 1] + G.uv[T2.v[1] * 2 + 1] + G.uv[T2.v[2] * 2 + 1]) / 3;
-          const a = 0.5 * len(cross(sub(T2.p[1], T2.p[0]), sub(T2.p[2], T2.p[0]))); if (!(a > 0)) continue; FS.push({ y: (T2.p[0][1] + T2.p[1][1] + T2.p[2][1]) / 3, z: (T2.p[0][2] + T2.p[1][2] + T2.p[2][2]) / 3, k: clamp(0.5 + T2.n[2], 0, 1), c: G.texR(u, v, rpx), a }); } }
+          const a = 0.5 * len(cross(sub(T2.p[1], T2.p[0]), sub(T2.p[2], T2.p[0]))); if (!(a > 0)) continue; const xm = (T2.p[0][0] + T2.p[1][0] + T2.p[2][0]) / 3, col = G.texR(u, v, rpx); if (SKIN && !SKIN(col)) continue;      // (a strap's, a sleeve's, a tattoo's colour is not the arm's tone)
+          // (ref.along, the squad's: the forearm's colour NEAR the cut counts most (a bell that wide along the arm). A forearm that
+          // darkens towards the wrist (Alfie's, on its palm side) gave a mean paler than the arm at the cut: a straight step there)
+          FS.push({ y: (T2.p[0][1] + T2.p[1][1] + T2.p[2][1]) / 3, z: (T2.p[0][2] + T2.p[1][2] + T2.p[2][2]) / 3, k: clamp(0.5 + T2.n[2], 0, 1), c: col, a: a * (RF.along ? Math.exp(-(((UC - gap - xm) / RF.along) ** 2)) : 1) }); } }
       const refM = [0, 1].map(sd => { let m = [0, 0, 0], n = 0; for (const f of FS) if (sd ? f.k > 0.75 : f.k < 0.25) { m = add(m, mul(f.c, f.a)); n += f.a; } return n > 0 ? mul(m, 1 / n) : null; });
       if (K > 0 && FS.length && refM[0] && refM[1] && handC.every(L => L.length)) { const sg = RF.sig ?? 0.12, ratio = [0, 1].map(sd => { const hc = meanOf(handC[sd]); return [0, 1, 2].map(q => Math.pow(clamp(refM[sd][q] / Math.max(1e-4, hc[q]), 0.5, 2), K)); });
         // (refAt: near it round the arm AND facing the way it does: the forearm's thumb side is lit warmer than its faces, and mustn't leak onto the wrist's)
         const refAt = (o, k) => { let m = [0, 0, 0], n = 0; for (const f of FS) { const d2 = (f.y - o.c[1]) ** 2 + (f.z - o.c[2]) ** 2, w = f.a * Math.exp(-d2 / (sg * sg) - ((f.k - k) / (RF.face ?? 0.35)) ** 2); m = add(m, mul(f.c, w)); n += w; } return n > 1e-12 ? mul(m, 1 / n) : null; };
         let off = 0, nOff = 0; const TO = RF.to || [-0.12, 0.12];
+        // (ref.ring, the squad's: AT the cut the new skin is the forearm's picture as it is there, point for point round the arm
+        // (the cut's own points' colours, read off the picture), easing into the smoothed forearm colour over that share of
+        // the way to ref.to[0]. A patchy forearm (Aidan W's: white where the scan's light burnt out, pink beside it) had a
+        // straight edge all round the cut where the smoothed colour met the picture's patches)
+        const RING = RF.ring ? [...colOf].filter(([i, c]) => c && P[i].part === 'wrist').map(([i, c]) => ({ y: P[i].c[1], z: P[i].c[2], c })) : [];
+        const ringAt = (o) => { let m = [0, 0, 0], n = 0; for (const r of RING) { const w = 1 / (1e-5 + ((r.y - o.c[1]) ** 2 + (r.z - o.c[2]) ** 2) ** 2); m = add(m, mul(r.c, w)); n += w; } return n > 0 ? mul(m, 1 / n) : null; };
         for (const [i, c] of colOf) { const o = P[i]; if (!c) continue; const k = palK(o), rm = lerp3(refM[0], refM[1], k);
           // (by where it is along the arm, not by its row: up to ref.to[0] the forearm's colour, there to ref.to[1] easing into the hand's own)
           const x = o.c[0], hm = c.map((v, q) => v * lerp(ratio[0][q], ratio[1][q], k));
-          if (x <= TO[0]) { const t = clamp((x - UC) / Math.max(1e-6, TO[0] - UC), 0, 1), ra = refAt(o, k) || rm; if (t < 0.15) { off += Math.abs(ra[0] - c[0]) + Math.abs(ra[1] - c[1]) + Math.abs(ra[2] - c[2]); nOff += 3; } colOf.set(i, lerp3(ra, rm, t * t * (3 - 2 * t))); }
+          if (x <= TO[0]) { const t = clamp((x - UC) / Math.max(1e-6, TO[0] - UC), 0, 1), ra = refAt(o, k) || rm; if (t < 0.15) { off += Math.abs(ra[0] - c[0]) + Math.abs(ra[1] - c[1]) + Math.abs(ra[2] - c[2]); nOff += 3; } const rg = RING.length ? ringAt(o) : null, ra2 = rg ? lerp3(rg, ra, sstep(0, RF.ring, t)) : ra; colOf.set(i, lerp3(ra2, rm, t * t * (3 - 2 * t))); }
           else { const t = clamp((x - TO[0]) / Math.max(1e-6, TO[1] - TO[0]), 0, 1); colOf.set(i, lerp3(rm, hm, t * t * (3 - 2 * t))); } }
         stats[S + 'tone'] = ratio.map(r => r.map(x => +x.toFixed(3))); stats[S + 'ref'] = [FS.length, ...refM.map(r => r.map(x => +x.toFixed(3))), +(off / Math.max(1, nOff)).toFixed(3)]; }
       else if (K > 0 && ringC.every(L => L.length) && handC.every(L => L.length)) { const ratio = [0, 1].map(sd => { const rc = meanOf(ringC[sd]), hc = meanOf(handC[sd]); return [0, 1, 2].map(q => Math.pow(clamp(rc[q] / Math.max(1e-4, hc[q]), 0.5, 2), K)); });
@@ -448,9 +484,11 @@ export function makeHands2(G, hands, spec) {
         stats[S + 'tone'] = ratio.map(r => r.map(x => +x.toFixed(3))); }
       if (spec.tex.detail && G.texPatch) { DET = {}; const DS = spec.tex.detail, uvT = (T2) => T2.v.map(vi => [G.uv[vi * 2], G.uv[vi * 2 + 1]]), a3 = (T2) => 0.5 * len(cross(sub(T2.p[1], T2.p[0]), sub(T2.p[2], T2.p[0]))) * HL * HL;
         for (const pal of [0, 1]) { const by = new Map();
-          for (const T2 of ST) { if (T2.thumb || !T2.p.every(q => q[0] <= UC && q[0] >= UC - (DS.reach ?? 0.9)) || (pal ? T2.n[2] < 0.5 : T2.n[2] > -0.5)) continue; by.set(T2.isl, (by.get(T2.isl) || 0) + a3(T2)); }
+          const Z = DS.zone || [UC - (DS.reach ?? 0.9), UC];      // (zone: where along the arm the piece may be: above a watch or a band, where there's one)
+          for (const T2 of ST) { if (T2.thumb || !T2.p.every(q => q[0] <= Z[1] && q[0] >= Z[0]) || (pal ? T2.n[2] < 0.5 : T2.n[2] > -0.5)) continue; by.set(T2.isl, (by.get(T2.isl) || 0) + a3(T2)); }
           let best = null;
           for (const [isl] of [...by.entries()].sort((a, b) => b[1] - a[1]).slice(0, DS.try ?? 6)) { const L = ST.filter(T2 => T2.isl === isl), pt = G.texPatch(L.map(uvT)); if (!pt) continue;
+            if (SKIN && ![-0.85, -0.5, -0.17, 0.17, 0.5, 0.85].every(a => [-0.85, -0.5, -0.17, 0.17, 0.5, 0.85].every(b2 => SKIN(G.texR(pt.cu + a * pt.hu, pt.cv + b2 * pt.hv, 2))))) { stats[S + 'detNot' + pal] = (stats[S + 'detNot' + pal] || 0) + 1; continue; }      // (the piece must be skin all over: not a sleeve's, a strap's)
             let aUV = 0, aM = 0; for (const T2 of L) { const q = uvT(T2); aUV += 0.5 * Math.abs((q[1][0] - q[0][0]) * (q[2][1] - q[0][1]) - (q[1][1] - q[0][1]) * (q[2][0] - q[0][0])); aM += a3(T2); }
             const ppm = Math.sqrt(aUV * pt.W * pt.H / Math.max(1e-9, aM)), sz = Math.min(pt.wpx, pt.hpx) / ppm; if (!best || sz > best.sz) best = { ...pt, ppm, sz, isl }; }
           if (best) { const r = clamp(Math.round((DS.blur ?? 0.004) * best.ppm), 2, 14), tall = best.hpx > best.wpx, tri = (t, h) => { const m = (((t + h) % (4 * h)) + 4 * h) % (4 * h); return m < 2 * h ? m - h : 3 * h - m; }, sc = DS.scale ?? 1;

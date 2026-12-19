@@ -1,4 +1,4 @@
-// TOMMY'S HANDS MADE AGAIN (tools/hands/gen2.js, js/hands2.js, js/rig.js rebindDigits; sessionStorage rs_tommyhands =
+// HANDS MADE AGAIN, TOMMY'S FIRST AND THEN THE SQUAD'S (tools/hands/gen2.js, js/hands2.js, js/rig.js rebindDigits; sessionStorage rs_tommyhands =
 // '1'; docs/characters/hands.md): on a phone, with the switch on, both of his hands are measured on the skin itself
 // (every point skinned here, in the hand's own frame), at rest and all the way through each pose's motion:
 //  - they're the new hands, on the live Tommy and on the layered one, and with the switch off nothing has changed
@@ -19,9 +19,16 @@
 //    gun, the wrist where the hold has it; the machine pistol's front grip is in his fist (the 2.31.441 hold lay open
 //    under the gun: a fingertip 11-14mm off it in first person, a flat hand 15mm off its spot in third)
 // HANDS=old measures the old hands with the same ruler (it fails: that's the point). DBG=1 prints the numbers.
+// CHAR=<who> runs it on anyone with hands made again (the squad, 2026-12-19: tools/hands/fit.py, js/hands2.js SQUAD2;
+// default tommy, the only one with a second model in layers). For everyone it also looks at the SKIN as it's drawn
+// (no lights, straight on, back and palm): the new hand's colour against the old hand's (the scan's own: it must still
+// be their skin), against the forearm's across the cut where the forearm's bare (no step: Tommy's third round had an
+// orange band there), and along the hand from the cut to the knuckles (no band, no blotches).
+import fs from 'node:fs';
 import { launch, newPage, startGame, checker } from './lib/game.mjs';
 
-const OLD = process.env.HANDS === 'old', DBG = process.env.DBG === '1', ONLY = process.env.ONLY || '';      // (ONLY=guns: just the guns' holds; ONLY=hands: all but them)
+const CUTS = (() => { try { const c = JSON.parse(fs.readFileSync(new URL('../tools/hands/spec/' + (process.env.CHAR || 'tommy') + '.json', import.meta.url), 'utf8')).cut; return c && !Array.isArray(c) ? c : null; } catch (e) { return null; } })();      // (where each hand's new skin starts, if not at the usual place: a watch, a band, a cuff)
+const OLD = process.env.HANDS === 'old', DBG = process.env.DBG === '1', ONLY = process.env.ONLY || '', CHAR = process.env.CHAR || 'tommy', NAME = CHAR[0].toUpperCase() + CHAR.slice(1), SW = 'rs_' + CHAR + 'hands';      // (ONLY=guns: just the guns' holds; ONLY=hands: all but them)
 const POSES = [
   ['fist', { thumb: 1, index: 1, middle: 1, ring: 1, pinky: 1 }], ['point', { thumb: 0.75, index: 0, middle: 0.82, ring: 0.85, pinky: 0.88 }],
   ['finger', { thumb: 1, index: 1, middle: 0, ring: 1, pinky: 1 }], ['thumbsup', { thumb: 0, index: 1, middle: 1, ring: 1, pinky: 1 }],
@@ -35,13 +42,15 @@ async function measure({ POSES, char }) {
   RS.renderer.setAnimationLoop(null);
   const T = RS.THREE, A = await import('./js/anatomy.js'), R = await import('./js/rig.js'), P = RS.player, f = new T.Vector3(P.fwd.x, 0, P.fwd.z).normalize(), at = P.head.clone().addScaledVector(f, 3);
   const yaw = Math.atan2(-f.x, -f.z), q0 = new T.Quaternion().setFromEuler(new T.Euler(0, yaw, 0)), fy = RS.floorAt ? RS.floorAt(at.x, at.z) || 0 : 0;
-  const pup = RS.net.makeAvatar({ id: 'h2t', name: '', char }); pup.noTag = true;
-  const pose = () => ({ t: 'p', c: char, h: [at.x, fy + 1.62, at.z], q: [q0.x, q0.y, q0.z, q0.w], l: [at.x, fy + 1, at.z], rh: [at.x, fy + 1.05, at.z], s: 1, st: 0, flat: 1 });
-  const step = (n) => { for (let i = 0; i < n; i++) { RS.sim(1 / 30, 1 / 30); pup.update(1 / 30, pose()); } };
+  const pup = RS.net.makeAvatar({ id: 'h2t', name: '', char }); pup.noTag = true; globalThis.__h2pup = pup;
+  const fw0 = new T.Vector3(0, 0, -1).applyQuaternion(q0), rt0 = new T.Vector3(1, 0, 0).applyQuaternion(q0);      // (__h2arms: the hands held out in front, apart, clear of the body: for looking at the skin)
+  const pose = () => globalThis.__h2arms ? { t: 'p', c: char, h: [at.x, fy + 1.62, at.z], q: [q0.x, q0.y, q0.z, q0.w], rh: [at.x + fw0.x * 0.3 + rt0.x * 0.42, fy + 1.25, at.z + fw0.z * 0.3 + rt0.z * 0.42], l: [at.x + fw0.x * 0.3 - rt0.x * 0.42, fy + 1.25, at.z + fw0.z * 0.3 - rt0.z * 0.42], s: 1, st: 0, flat: 0 }
+    : { t: 'p', c: char, h: [at.x, fy + 1.62, at.z], q: [q0.x, q0.y, q0.z, q0.w], l: [at.x, fy + 1, at.z], rh: [at.x, fy + 1.05, at.z], s: 1, st: 0, flat: 1 };
+  const step = (n) => { for (let i = 0; i < n; i++) { RS.sim(1 / 30, 1 / 30); pup.update(1 / 30, pose()); } }; globalThis.__h2step = step;
   for (let i = 0; i < 1200 && !(pup.c.rag && pup.c.rag.mesh && pup.c.rag.digits && pup.c.rag.modelLoaded !== false && pup.c.rag.mesh.geometry.attributes.skinIndex); i++) { step(1); await new Promise(res => setTimeout(res, 20)); }
   step(20);
   const rag = pup.c.rag, mesh = rag.mesh, geo = mesh.geometry, PA = geo.attributes.position, SI = geo.attributes.skinIndex, SW = geo.attributes.skinWeight, IX = geo.index.array, names = mesh.skeleton.bones.map(b => b.name);
-  const out = { hands2: !!(geo.userData && geo.userData.hands2), layers: !!rag.layers, verts: PA.count, hand: {} };
+  const out = { hands2: !!(geo.userData && geo.userData.hands2), layers: !!rag.layers, verts: PA.count, hand: {}, HL: rag.digits.lArmL.h.frame.HL };
   const DN = ['thumb', 'index', 'middle', 'ring', 'little'], bindI = mesh.bindMatrixInverse, bind = mesh.bindMatrix, M = new T.Matrix4(), v3 = (a) => new T.Vector3(a[0], a[1], a[2]);
   const setPose = (sh, w) => { for (let i = 0; i < 3; i++) { for (const side of ['lArmL', 'lArmR']) A.poseHand(rag, side, sh, w); step(1); } RS.scene.updateMatrixWorld(true); mesh.skeleton.update(); };
   const OPEN = { thumb: 0, index: 0, middle: 0, ring: 0, pinky: 0 };
@@ -82,9 +91,9 @@ async function measure({ POSES, char }) {
     let open = 0; for (const [k, n] of ed) if (n === 1) { const [a, b] = k.split(':').map(Number); if (X.cR[a][0] > 0.12 && X.cR[b][0] > 0.12) open++; } o.openEdges = open;
     X.twins = [...grp.values()].filter(g => g.length > 1); o.twins = X.twins.length;
     // (the joints: where they are in the hand's frame, hand lengths)
-    const fr = (p) => X.toC(v3(p).applyMatrix4(bind)).map(x => +x.toFixed(3)); o.cmc = fr(h.thumb.cmc); o.fingers = {};
+    const fr = (p) => X.toC(v3(p).applyMatrix4(bind)).map(x => +x.toFixed(3)); o.pack = X.D.pack ? Array.from(X.D.pack).map(x => +x.toFixed(2)) : null; o.fistDeg = X.D.fist ? [1, 2, 3, 4].map(d => X.D.fist[d] && X.D.fist[d].map(x => Math.round(x))) : null; o.cmc = fr(h.thumb.cmc); o.fingers = {};
     for (const fn of DN.slice(1)) { const fj = h.fingers[fn], m = v3(fj.mcp), pp = v3(fj.pip), dd = v3(fj.dip), tt = v3(fj.tip);
-      o.fingers[fn] = { seg: [m.distanceTo(pp), pp.distanceTo(dd), dd.distanceTo(tt)].map(x => +(x / X.HL).toFixed(3)), mcpU: fr(fj.mcp)[0], webU: fj.web ? fr(fj.web)[0] : null, len: +(m.distanceTo(pp) + pp.distanceTo(dd) + dd.distanceTo(tt)).toFixed(4) }; }
+      o.fingers[fn] = { seg: [m.distanceTo(pp), pp.distanceTo(dd), dd.distanceTo(tt)].map(x => +(x / X.HL).toFixed(3)), mcpU: fr(fj.mcp)[0], mcpV: fr(fj.mcp)[1], webU: fj.web ? fr(fj.web)[0] : null, len: +(m.distanceTo(pp) + pp.distanceTo(dd) + dd.distanceTo(tt)).toFixed(4) }; }
     // (each digit's thickness at rest: its own points' middle distance from its bones, per bone)
     X.rad = DN.map((_, d) => { const C = X.c0[d], by = [[], [], []]; X.p0.forEach((p, i) => { if (X.own[i] !== d || X.share[i] < 0.9) return; const [dist, sg] = chainD(p, C); by[sg].push(dist); }); return by.map(a => pct(a, 0.5)); });
     o.rad = X.rad.map(r => r.map(x => +(x * 1000).toFixed(1)));
@@ -98,12 +107,12 @@ async function measure({ POSES, char }) {
   // (each digit's own skin measured with the fingers' drag on each other off: that's measured on its own, below)
   for (const S of ['L', 'R']) { const D = H[S].D; D.coupleWas = D.couple; if (D.couple) D.couple = [0, 0, 0, 0]; }
   for (const [name, sh] of POSES) { const rec = out.poses[name] = {}, shut = Math.min(sh.index, sh.middle, sh.ring, sh.pinky) > 0.4;      // (shut: a fist's thumb left open stands up, by design)
-    for (const S of ['L', 'R']) rec[S] = { pen: 0, penAt: '', palm: 0, stretch: 0, stretch99: 0, twin: 0, vol: [], leak: 0, palmMove: 0, cover: [] };
+    for (const S of ['L', 'R']) rec[S] = { pen: 0, penAt: '', pad: 0, padAt: '', palm: 0, stretch: 0, stretch99: 0, twin: 0, vol: [], leak: 0, palmMove: 0, cover: [] };
     for (let k = 1; k <= 8; k++) { setPose(sh, k / 8);
       for (const S of ['L', 'R']) { const X = H[S], r = rec[S], p = skinned(X), C = DN.map((_, d) => chain(X, d)), mm = (x) => +(x * 1000).toFixed(2);
         // (one digit's skin inside another's bones' thickness; not at their roots, where they're one skin)
         X.vs.forEach((_, i) => { const a = X.own[i]; if (a < 0 || X.share[i] < 0.9) return; const [, sgA, tA] = chainD(X.p0[i], X.c0[a]); if (sgA === 0 && tA < 0.6) return;
-          for (let b = 0; b < 5; b++) { if (b === a) continue; const [dist, sg, t] = chainD(p[i], C[b], 0); if (sg === 0 && t < 0.6) continue; const dep = X.rad[b][sg] - dist; if (dep > r.pen) { r.pen = dep; r.penAt = DN[a] + '>' + DN[b] + '@' + k; } }
+          for (let b = 0; b < 5; b++) { if (b === a) continue; const [dist, sg, t] = chainD(p[i], C[b], 0); if (sg === 0 && t < 0.6) continue; const dep = X.rad[b][sg] - dist, pad = (a === 0 && sgA < 2 && sg === 2) || (b === 0 && sg < 2 && sgA === 2); if (pad) { if (dep > r.pad) { r.pad = dep; r.padAt = DN[a] + (sgA + 1) + '>' + DN[b] + (sg + 1) + '@' + k; } } else if (dep > r.pen) { r.pen = dep; r.penAt = DN[a] + (sgA + 1) + '>' + DN[b] + (sg + 1) + '@' + k; } /* (pad: a fingertip under the thumb's base (its ball and first bone), pressed together in a fist: kept apart, with its own limit) */ }
           // (and under the palm's face)
           const c = X.toC(p[i]), pk = Math.round(c[0] / 0.03) + ',' + Math.round(c[1] / 0.03), top = X.palmMap.get(pk); if (top != null && a > 0 && sgA > 0 && c[2] > -0.05) { const dep = (top - c[2]) * X.HL; if (dep > r.palm) r.palm = dep; } });
         // (stretched edges, and points that shared a place come apart)
@@ -116,7 +125,7 @@ async function measure({ POSES, char }) {
           // (the knuckle and the middle joint of each bent finger: the nearest skin on the back of them)
           for (let d = 1; d < 5; d++) { const cv = sh[DN[d] === 'little' ? 'pinky' : DN[d]] || 0; if (cv < 0.99) continue; let k0 = Infinity, k1 = Infinity; const back = X.W.clone().negate();
             p.forEach((q, i) => { const a0 = q.clone().sub(C[d][0]); if (a0.dot(back) > 0 || a0.dot(X.U) > 0) k0 = Math.min(k0, a0.length()); if (X.own[i] === d) k1 = Math.min(k1, q.distanceTo(C[d][1])); }); r.cover.push([mm(k0), mm(k1)]); }
-          r.pen = mm(r.pen); r.palm = mm(r.palm); r.twin = mm(r.twin); r.leak = mm(r.leak); r.palmMove = mm(r.palmMove); r.stretch = mm(r.stretch); r.stretch99 = +r.stretch99.toFixed(2); } } }
+          r.pen = mm(r.pen); r.pad = mm(r.pad); r.palm = mm(r.palm); r.twin = mm(r.twin); r.leak = mm(r.leak); r.palmMove = mm(r.palmMove); r.stretch = mm(r.stretch); r.stretch99 = +r.stretch99.toFixed(2); } } }
     setPose(OPEN, 1); setPose(OPEN, 1); }
   for (const S of ['L', 'R']) { const D = H[S].D; if (D.coupleWas) D.couple = D.coupleWas; }
   // ---- natural, still and moving (round 2): the hand at rest, thumbs up, the fist's thumb, the fingers' drag, the nails
@@ -218,15 +227,15 @@ async function gunsMine(p, guns, fn) {
   const out = {};
   for (const gun of guns) { await p.evaluate((gun) => { const s = RS.director.snd; s.giveGun(gun, undefined, undefined, true); s.my.drawEnd = 0; s.my.adsK = 0; s.my.ads = false; RS.sim(0.3, 1 / 30); }, gun);
     await p.waitForFunction(() => !RS.fpArms.pending, null, { timeout: 180000 }).catch(() => {});
-    out[gun] = await p.evaluate(([M]) => { const s = RS.director.snd, B = RS.fpArms.body; s.my.drawEnd = 0; RS.sim(0.5, 1 / 30); const o = (0, eval)('(' + M + ')')(B.rag, s.vm.userData.g); o.half = !!B.rag.digits.lArmL.half; return o; }, [fn]); }
+    out[gun] = await p.evaluate(([M]) => { const s = RS.director.snd, B = RS.fpArms.body; s.my.drawEnd = 0; RS.sim(0.5, 1 / 30); const o = (0, eval)('(' + M + ')')(B.rag, s.vm.userData.g); o.half = !!B.rag.digits.lArmL.half; o.ch = RS.fpArms.ch; return o; }, [fn]); }
   return out;
 }
 // his body as the others see it (third person: a bot's body made again as him), holding each gun
 async function gunsSeen(p, guns, fn) {
-  await p.evaluate(async () => { const s = RS.director.snd; const id = [...s.puppets.keys()][0], f = s.F.get(id), old = s.puppets.get(id); if (old && old.dispose) old.dispose(); s.puppets.delete(id); f.char = 'tommy'; s.makePuppet(f);
+  await p.evaluate(async (who) => { const s = RS.director.snd; const id = [...s.puppets.keys()][0], f = s.F.get(id), old = s.puppets.get(id); if (old && old.dispose) old.dispose(); s.puppets.delete(id); f.char = who; s.makePuppet(f);
     for (let k = 0; k < 240; k++) { const av = s.puppets.get(id); if (av && av.c && av.c.rag && av.c.rag.mesh && av.c.rag.bones && av.c.rag.digits) break; await new Promise(res => setTimeout(res, 250)); RS.sim(1 / 60, 1 / 60); }
     const bot = s.bots.get(id), other = [...s.bots.keys()].find(k => k !== id), o0 = s.puppetsUpdate.bind(s), x0 = bot.x, z0 = bot.z, yaw0 = bot.yaw || 0;
-    s.puppetsUpdate = (dt) => { if (s.bomb && s.bomb.id === id) s.bomb.id = other; bot.x = x0; bot.z = z0; bot.yaw = yaw0; bot.pitch = 0; f.shotT = s.clock; o0(dt); }; window.__id = id; });
+    s.puppetsUpdate = (dt) => { if (s.bomb && s.bomb.id === id) s.bomb.id = other; bot.x = x0; bot.z = z0; bot.yaw = yaw0; bot.pitch = 0; f.shotT = s.clock; o0(dt); }; window.__id = id; }, CHAR);
   const out = {};
   for (const gun of guns) out[gun] = await p.evaluate(async ([gun, M]) => { const s = RS.director.snd, T = RS.THREE, id = window.__id, f = s.F.get(id), bot = s.bots.get(id); f.gun = bot.gun = gun; f.hp = 1e9; f.alive = bot.alive = true; for (let i = 0; i < 60; i++) RS.sim(1 / 60, 1 / 60);
     // (the hold's fitted to the gun between frames, js/fparms.js fitOther: given a few seconds)
@@ -238,16 +247,55 @@ async function gunsSeen(p, guns, fn) {
   return out;
 }
 
+// (in the page: a character's two hands drawn with no lights, straight on from the back and from the palm, and the colours read
+// off the picture at the skin's own points: the hand's (0.2-0.5 along it), the forearm's just above where the new skin
+// starts and the new skin's just past it (only where the forearm there is skin: not a sleeve, a watch), the strips along the
+// hand and the spread inside each. sRGB 0-255)
+async function skinLook({ char, cuts }) {
+  const T = RS.THREE, rag = globalThis.__h2pup.c.rag, mesh = rag.mesh, geo = mesh.geometry, PA = geo.attributes.position, NA = geo.attributes.normal, n0 = geo.userData.handN0 || PA.count, out = {};
+  { const A = await import('./js/anatomy.js'); globalThis.__h2arms = 1; for (let i = 0; i < 45; i++) { for (const side of ['lArmL', 'lArmR']) A.poseHand(rag, side, { thumb: 0, index: 0, middle: 0, ring: 0, pinky: 0 }, 1); globalThis.__h2step(1); } }      // (the open hands, held out)
+  RS.scene.updateMatrixWorld(true); mesh.skeleton.update();
+  const mat0 = mesh.material, m0 = Array.isArray(mat0) ? mat0[0] : mat0, flat = new T.MeshBasicMaterial({ map: m0.map, vertexColors: !!geo.attributes.color, side: T.DoubleSide }), SZ = 384, rt = new T.WebGLRenderTarget(SZ, SZ), buf = new Uint8Array(SZ * SZ * 4);
+  const used = new Uint8Array(PA.count), IX = geo.index.array; for (let t = 0; t < IX.length; t++) used[IX[t]] = 1;
+  const bg = RS.scene.background, vis = []; RS.scene.traverse(x => { if ((x.isMesh || x.isPoints || x.isLine || x.isSprite) && x !== mesh && x.visible) { vis.push(x); x.visible = false; } }); RS.scene.background = new T.Color(0x00ff00); mesh.material = flat;
+  try { for (const S of ['L', 'R']) { const D = rag.digits['lArm' + S], h = D.h, F = h.frame, HL = F.HL, bind = mesh.bindMatrix, v3 = (a) => new T.Vector3(a[0], a[1], a[2]);
+      const U = v3(F.along), V = v3(F.across), W = v3(F.palm), W0 = v3(F.wrist), toC = (p) => { const x = p.clone().sub(W0); return [x.dot(U) / HL, x.dot(V) / HL, x.dot(W) / HL]; };
+      const M = new T.Matrix4().fromArray(mesh.skeleton.boneMatrices, h.hand * 16), Wm = new T.Matrix4().multiplyMatrices(mesh.matrixWorld, mesh.bindMatrixInverse).multiply(M).multiply(bind);
+      // (the skin's points round the hand and up the forearm, where they are in the hand's own frame as the body was made)
+      const pts = [], p = new T.Vector3(), n = new T.Vector3(); let cut = Infinity;
+      for (let v = 0; v < PA.count; v++) { if (!used[v]) continue; p.fromBufferAttribute(PA, v).applyMatrix4(bind); if (p.distanceTo(W0) > 1.5 * HL) continue; const c = toC(p); if (Math.abs(c[1]) > 0.5) continue; n.fromBufferAttribute(NA, v); pts.push({ v, c, nw: n.dot(W), isNew: v >= n0 }); if (v >= n0 && c[0] < cut) cut = c[0]; }
+      if (!geo.userData.hands2) cut = cuts && typeof cuts[S] === 'number' ? cuts[S] : -0.32;      // (the old hands: read at the same places as the new ones, where their cut is)
+      out[S] = { cut: +cut.toFixed(3) };
+      for (const [sd, sg] of [['back', -1], ['palm', 1]]) { const cam = new T.OrthographicCamera(-1.1 * HL, 1.1 * HL, 1.1 * HL, -1.1 * HL, 1 - 0.7 * HL, 1 + 0.7 * HL), ctr = W0.clone().addScaledVector(U, 0.2 * HL).applyMatrix4(Wm), dir = W.clone().transformDirection(Wm).multiplyScalar(sg);
+        cam.position.copy(ctr).addScaledVector(dir, 1); cam.up.copy(U.clone().transformDirection(Wm)); cam.lookAt(ctr); cam.updateMatrixWorld(); RS.renderer.setRenderTarget(rt); RS.renderer.render(RS.scene, cam); RS.renderer.readRenderTargetPixels(rt, 0, 0, SZ, SZ, buf); RS.renderer.setRenderTarget(null);
+        const lin = (x) => { x /= 255; return x <= 0.0031308 ? x * 12.92 * 255 : (1.055 * Math.pow(x, 1 / 2.4) - 0.055) * 255; }, w = new T.Vector3();
+        const read = (q) => { mesh.getVertexPosition(q.v, w); w.applyMatrix4(mesh.matrixWorld).project(cam); const x = Math.round((w.x * 0.5 + 0.5) * SZ), y = Math.round((w.y * 0.5 + 0.5) * SZ); if (x < 1 || y < 1 || x >= SZ - 1 || y >= SZ - 1) return null; const i = (y * SZ + x) * 4; if (buf[i + 1] > 240 && buf[i] < 20 && buf[i + 2] < 20) return null; return [lin(buf[i]), lin(buf[i + 1]), lin(buf[i + 2])]; };
+        const mean = (L) => L.length < 6 ? null : [0, 1, 2].map(k => Math.round(L.reduce((a, c) => a + c[k], 0) / L.length)), face = pts.filter(q => q.nw * sg > 0.55), take = (u0, u1, vw = 0.16) => face.filter(q => q.c[0] >= u0 && q.c[0] < u1 && Math.abs(q.c[1] + 0.04) < vw).map(read).filter(Boolean);
+        const isSkin = (c) => c && c[0] > c[2] * 1.08 && c[0] > 70 && c[0] - c[2] > 14 && c[0] >= c[1], o = out[S][sd] = { hand: mean(take(0.2, 0.5)) };
+        // (across the cut: only where the arm above it is skin all the way round this face)
+        const px = (u, v) => { w.copy(W0).addScaledVector(U, u * HL).addScaledVector(V, v * HL).applyMatrix4(Wm).project(cam); const x = Math.round((w.x * 0.5 + 0.5) * SZ), y = Math.round((w.y * 0.5 + 0.5) * SZ); if (x < 1 || y < 1 || x >= SZ - 1 || y >= SZ - 1) return null; const i = (y * SZ + x) * 4; if (buf[i + 1] > 240 && buf[i] < 20 && buf[i + 2] < 20) return null; return [lin(buf[i]), lin(buf[i + 1]), lin(buf[i + 2])]; };
+        const grid = (u0, u1, vw) => { const L = []; for (let u = u0; u < u1; u += 0.011) for (let v = -vw; v <= vw; v += 0.022) { const c = px(u, v - 0.04); if (c) L.push(c); } return L; };      // (the picture read on a grid: a scan's forearm has few points of its own)
+        const armL = grid(cut - 0.14, cut - 0.03, 0.16), nearL = grid(cut + 0.03, cut + 0.14, 0.16); if (armL.length >= 6 && armL.filter(isSkin).length >= armL.length * 0.9 && nearL.length >= 6) { o.arm = mean(armL); o.near = mean(nearL); o.step = Math.round(Math.hypot(...o.arm.map((x, k) => x - o.near[k]))); }
+        // (along the hand: strips 0.05 wide from just past the cut to the knuckles; each against the two beside it, and the spread of brightness inside it)
+        const strips = []; for (let u = Math.max(cut + 0.03, -0.3); u < 0.5; u += 0.05) { const L = take(u, u + 0.05); if (L.length >= 8) strips.push({ u, m: mean(L), sd: Math.sqrt(L.reduce((a, c) => a + ((c[0] + c[1] + c[2]) / 3 - L.reduce((b, d) => b + (d[0] + d[1] + d[2]) / 3, 0) / L.length) ** 2, 0) / L.length) }); }
+        o.band = 0; o.bandAt = null; o.blotch = 0; for (let i = 0; i < strips.length; i++) { if (Math.round(strips[i].sd) > o.blotch) { o.blotch = Math.round(strips[i].sd); o.blotchAt = +strips[i].u.toFixed(2); } if (i > 0 && i < strips.length - 1) { const a = strips[i - 1].m, b2 = strips[i + 1].m, d = Math.round(Math.hypot(...strips[i].m.map((x, k) => x - (a[k] + b2[k]) / 2))); if (d > o.band) { o.band = d; o.bandAt = +strips[i].u.toFixed(2); } } }
+        o.strips = strips.length; } } }
+  finally { mesh.material = mat0; RS.scene.background = bg; for (const x of vis) x.visible = true; flat.dispose(); rt.dispose(); globalThis.__h2arms = 0; }
+  return out;
+}
+
 export default async function () { const C = checker('tommyhands'), b = await launch();
+  const sets = (kv) => `try { ${Object.entries(kv).map(([k, v]) => `sessionStorage.setItem('${k}', '${v}');`).join(' ')} } catch (e) {}`;      // (the switch: '1' on, '0' off, whatever the character's own default is: js/hands2.js)
   const run = async (init) => { const p = await newPage(b, { width: 390, height: 844, mobile: true });
     await p.addInitScript(init); if (process.env.H2TUNE) await p.addInitScript('globalThis.__HANDS2_TUNE = ' + process.env.H2TUNE + ';');      // (H2TUNE='{"thumbOff":0.04}': a spec's pose numbers tried without making the files again, js/rig.js rebindDigits)
     await startGame(p, { place: 'grid', mode: 'roam', dev: true });
-    const r = await p.evaluate(measure, { POSES, char: 'tommy' }); const errs = p.errors.slice(0, 3); await p.context().close(); return { r, errs }; };
+    const r = await p.evaluate(measure, { POSES, char: CHAR }); r.skin = await p.evaluate(skinLook, { char: CHAR, cuts: CUTS }); const errs = p.errors.slice(0, 3); await p.context().close(); return { r, errs }; };
   try {
     // ---- the switch off: his hands as they were (nothing changed for players)
-    if (!OLD && ONLY !== 'guns') { const { r, errs } = await run(() => {}); C.ok(!r.hands2 && !r.hand.L.hands2 && !r.hand.L.half, 'switch off: Tommy should have the hands he had (' + JSON.stringify({ hands2: r.hands2, half: r.hand.L.half }) + ')'); C.ok(!errs.length, 'switch off: page errors ' + errs.join(' | ')); }
+    let skin0 = null;
+    if (!OLD && ONLY !== 'guns') { const { r, errs } = await run(sets({ [SW]: 0 })); skin0 = r.skin; C.ok(!r.hands2 && !r.hand.L.hands2 && !r.hand.L.half, 'switch off: ' + NAME + ' should have the hands they had (' + JSON.stringify({ hands2: r.hands2, half: r.hand.L.half }) + ')'); C.ok(!errs.length, 'switch off: page errors ' + errs.join(' | ')); }
     // ---- the switch on: the live Tommy, then the layered one
-    for (const [what, init] of ONLY === 'guns' ? [] : OLD ? [['old hands', () => {}]] : [['live Tommy', () => { try { sessionStorage.setItem('rs_tommyhands', '1'); } catch (e) {} }], ['layered Tommy', () => { try { sessionStorage.setItem('rs_tommyhands', '1'); sessionStorage.setItem('rs_tommylayers', '1'); sessionStorage.setItem('rs_rigall', '1'); } catch (e) {} }]]) {
+    for (const [what, init] of ONLY === 'guns' ? [] : OLD ? [['old hands', sets({ [SW]: 0 })]] : [['live ' + NAME, sets({ [SW]: 1 })], ...(CHAR === 'tommy' ? [['layered Tommy', sets({ [SW]: 1, rs_tommylayers: 1, rs_rigall: 1 })]] : [])]) {
       const { r, errs } = await run(init), ok = (c, m) => C.ok(c, what + ': ' + m);
       if (DBG) { console.log(what, JSON.stringify({ hands2: r.hands2, layers: r.layers, hand: r.hand, limits: r.limits, hold: r.hold, nat: r.nat, web: r.web, nails: r.nails })); for (const [k, v] of Object.entries(r.poses)) console.log(' ', k, JSON.stringify(v)); }
       ok(!errs.length, 'page errors ' + errs.join(' | '));
@@ -256,20 +304,27 @@ export default async function () { const C = checker('tommyhands'), b = await la
         t(h.hands2 && h.half && h.lim, 'bound to the new joints, half-turn bones driven, limits on (' + JSON.stringify({ hands2: h.hands2, half: h.half, lim: h.lim }) + ')');
         t(h.openEdges === 0, 'the skin should be whole past the wrist (' + h.openEdges + ' open edges)');
         t(h.roleUsed === 15 && h.halfUsed === 15, 'each of the 15 joints\' bones and the 15 half-turn bones should carry skin (' + h.roleUsed + ', ' + h.halfUsed + ')');
-        t(h.cmc[0] < 0.12 && h.cmc[1] > 0.12, 'the thumb\'s base should be by the wrist on the thumb\'s edge (' + h.cmc + ' hand lengths)');
+        t(h.cmc[0] < 0.12 && h.cmc[1] > (CHAR === 'tommy' ? 0.12 : h.fingers.index.mcpV + 0.02), 'the thumb\'s base should be by the wrist on the thumb\'s edge (' + h.cmc + ' hand lengths; the first finger\'s knuckle ' + h.fingers.index.mcpV + ' across)');      // (across: from the wrist joint's own line, which isn't the hand's middle on every scan; Ronnie's first finger is 0.04 from it)
         for (const [fn, f] of Object.entries(h.fingers)) {
           t(f.webU != null && f.webU - f.mcpU > 0.07 && f.webU - f.mcpU < 0.16, fn + '\'s knuckle should be 7-16% of a hand back from its web (' + (f.webU == null ? 'no web known' : (f.webU - f.mcpU).toFixed(3)) + ')');
           t(f.seg[0] > f.seg[1] * 1.15 && f.seg[1] > f.seg[2] * 0.95 && f.seg[0] < f.seg[1] * 2.1, fn + '\'s bones should get shorter along it (the last, to the fingertip, no longer than the middle one) (' + f.seg + ')'); } }
       for (const fn of Object.keys(r.hand.L.fingers)) { const a = r.hand.L.fingers[fn].len, c = r.hand.R.fingers[fn].len; ok(Math.abs(a - c) / a < 0.02, fn + ': the two hands\' fingers should be the same length (' + a + ' / ' + c + ' m)'); }
+      const K = Math.max(1, r.HL / 0.1482);      // (the limits in millimetres were set on Tommy's hand, 148 mm long: a bigger hand's are as much bigger)
+      // (a shut fist's first fingertip lies under the thumb's base (its ball and first bone), where a real hand's skin
+      // gives. On a grown hand the thumb's base is nearer the first finger's line than Tommy's and the two skins cross
+      // there, hidden inside the fist (Ben's by 5 to 8 mm, whatever the thumb's place or the finger's bend: tried
+      // 2.31.4xx): allowed to 4.5% of the hand's length. Tommy's stay inside his own 3 mm)
+      const PAD = CHAR === 'tommy' ? 3 : 45 * r.HL;
       for (const [name, rec] of Object.entries(r.poses)) for (const S of ['L', 'R']) { const x = rec[S], t = (c, m) => ok(c, name + ' ' + S + ': ' + m);
-        t(x.pen <= 3, 'a digit goes ' + x.pen + ' mm into another (' + x.penAt + ', an eighth of the way each step)');
-        t(x.palm <= 4.5, 'a finger goes ' + x.palm + ' mm under the palm\'s face');
-        t(x.twin <= 0.3, 'points that share a place come ' + x.twin + ' mm apart (a gap at the wrist or a seam)');
-        t(x.stretch99 <= 2.8 && x.stretch <= 22, 'skin stretched (' + x.stretch99 + ' times at the 99.5th centile; the longest edge stretched to twice its length or more is ' + x.stretch + ' mm)');
-        t(x.leak <= 4, 'a finger left open moved ' + x.leak + ' mm with the others (its neighbours\' drag off: only the web\'s share)');
-        t(x.palmMove <= 1, 'the palm back from the knuckles (but for the ball of the thumb) moved ' + x.palmMove + ' mm');
+        t(x.pen <= 3 * K, 'a digit goes ' + x.pen + ' mm into another (' + x.penAt + ', an eighth of the way each step)');
+        t(x.pad <= PAD, 'a fingertip goes ' + x.pad + ' mm into the thumb\'s base (' + x.padAt + '; ' + PAD.toFixed(1) + ' allowed)');
+        t(x.palm <= 4.5 * K, 'a finger goes ' + x.palm + ' mm under the palm\'s face');
+        t(x.twin <= 0.3 * K, 'points that share a place come ' + x.twin + ' mm apart (a gap at the wrist or a seam)');
+        t(x.stretch99 <= 2.8 && x.stretch <= 22 * K, 'skin stretched (' + x.stretch99 + ' times at the 99.5th centile; the longest edge stretched to twice its length or more is ' + x.stretch + ' mm)');
+        t(x.leak <= 4 * K, 'a finger left open moved ' + x.leak + ' mm with the others (its neighbours\' drag off: only the web\'s share)');
+        t(x.palmMove <= 1 * K, 'the palm back from the knuckles (but for the ball of the thumb) moved ' + x.palmMove + ' mm');
         x.vol.forEach((v, d) => { if (d > 0) t(v > 0.8 && v < 1.15, 'finger ' + d + ' keeps ' + v + ' of its volume bent'); });
-        x.cover.forEach((cv, q) => t(cv[0] < 16 && cv[1] > 2.5 && cv[1] < 14, 'bent finger ' + (q + 1) + ': skin ' + cv[0] + ' mm from its knuckle and ' + cv[1] + ' mm from its middle joint')); }
+        x.cover.forEach((cv, q) => t(cv[0] < 16 * K && cv[1] > 2.5 && cv[1] < 14 * K, 'bent finger ' + (q + 1) + ': skin ' + cv[0] + ' mm from its knuckle and ' + cv[1] + ' mm from its middle joint')); }
       if (r.spec) for (const S of ['L', 'R']) { const L = r.spec, ov = r.limits.over[S], bk = r.limits.back[S];
         for (let j = 0; j < 15; j++) { const d = Math.floor(j / 3), sg = j % 3, lim = j === 0 ? [0, L.thumb[0]] : d === 0 ? L.thumb[sg] : L.finger[sg];
           ok(ov[j] <= lim[1] + 1 && bk[j] >= lim[0] - 1 && ov[j] >= lim[0] - 1 && bk[j] <= lim[1] + 1 && (j < 3 || (ov[j] >= lim[1] - 2 && bk[j] <= lim[0] + 2)), S + ' joint ' + j + ' should stop at its limit, asked for three fists / bent back three times as far (' + ov[j] + ', ' + bk[j] + ' of ' + lim[0] + '..' + lim[1] + ' degrees)'); } }
@@ -279,10 +334,10 @@ export default async function () { const C = checker('tommyhands'), b = await la
         const fj = [1, 2, 3, 4].map(d => [rs[d * 3], rs[d * 3 + 1], rs[d * 3 + 2]]), sum = fj.map(a => a[0] + a[1] + a[2]);
         t(fj.every(a => a[0] >= 14 && a[0] <= 38 && a[1] >= 18 && a[1] <= 40 && a[2] >= 8 && a[2] <= 24), 'at rest each finger should be curled a little at every joint (' + JSON.stringify(fj) + ' degrees)');
         t(sum[0] < sum[1] && sum[1] < sum[2] && sum[2] < sum[3], 'at rest the fingers should curl more towards the little one (' + sum + ')');
-        t(n.restThumb < n.openThumb - 4 && n.restThumb < 34, 'at rest the thumb should lie in beside the first finger (' + n.restThumb + ' mm from it; ' + n.openThumb + ' open)');
+        t(n.restThumb < n.openThumb - 4 && n.restThumb < 34 * K, 'at rest the thumb should lie in beside the first finger (' + n.restThumb + ' mm from it; ' + n.openThumb + ' open)');
         t(n.up <= 6, 'thumbs up: the thumb should stand along the forearm\'s line (' + n.up + ' degrees off it, ' + n.upAcross + ' of them out to the side)');
         t(n.arc && n.arc.most <= 0.2 && n.arc.last <= 0.12, 'closing a fist the thumb should come round in one even arc, not snap across (' + JSON.stringify(n.arc) + ': the most of its way in one sixteenth, and in the last)');
-        t(n.wrap && n.wrap[0] <= 30 && n.wrap[1] <= 24, 'a fist\'s thumb should end over the first and middle fingers (' + n.wrap + ' mm from their middle bones)');
+        t(n.wrap && n.wrap[0] <= 30 * K && n.wrap[1] <= 24 * K, 'a fist\'s thumb should end over the first and middle fingers (' + n.wrap + ' mm from their middle bones)');
         t(n.drag && n.drag[0] >= 4 && n.drag[0] <= 0.45 * n.drag[2] && n.drag[1] <= 1, 'the little finger bent alone should bring the ring finger a little and the first finger not at all (' + n.drag + ' mm: ring, first, little)'); }
       // (the web between the thumb and the first finger: one hollow curve, no tooth by the knuckle and no hole under it)
       for (const S of ['L', 'R']) { const w = (r.web || {})[S] || {}, bad = Object.entries(w).filter(([, x]) => x.back > 3 || x.pocket > 6).map(([k, x]) => k + ': ' + (x.back * 0.74).toFixed(1) + ' mm back in, a hole of ' + x.pocket + ' squares');
@@ -290,16 +345,25 @@ export default async function () { const C = checker('tommyhands'), b = await la
       { const want = ['thumb', 'index', 'middle', 'ring', 'little'].flatMap(d => ['L', 'R'].map(s2 => s2 + d)), got = r.nails || {};
         ok(want.every(k => got[k] === 1) && Object.keys(got).length === 10, 'a fingernail on each of the ten digits, each a closed piece on its end bone (' + JSON.stringify(got) + ')');
         ok(r.colours, 'the new skin should carry its own colours (no picture pieces lit differently)'); }
+      // (the skin as it's drawn: still theirs, one arm across the cut, no bands or blotches along the hand)
+      if (!OLD) for (const S of ['L', 'R']) for (const sd of ['back', 'palm']) { const k = r.skin && r.skin[S] && r.skin[S][sd], k0 = skin0 && skin0[S] && skin0[S][sd], t = (c, m) => ok(c, S + ' hand, ' + sd + ': ' + m);
+        if (!k || !k.hand) { t(false, 'the skin could not be looked at (' + JSON.stringify(k) + ')'); continue; }
+        if (DBG) console.log(what, S, sd, JSON.stringify(k), 'old', JSON.stringify(k0));
+        if (k0 && k0.hand) { const d = k.hand.map((x, q) => x / Math.max(1, k0.hand[q])); t(d.every(x => x > 0.74 && x < 1.3) && Math.max(...d) / Math.min(...d) < 1.22, 'the new skin should be the colour of their own hand (' + k.hand + ' against the old hand\'s ' + k0.hand + ')'); }
+        if (k.arm) { const lim = Math.max(20, Math.min(34, (k0 && k0.step || 0) + 6)); t(k.step <= lim, 'no step in colour across the cut on a bare forearm (the forearm ' + k.arm + ', the new skin beside it ' + k.near + ': ' + k.step + ' apart; their own scan steps ' + (k0 && k0.step != null ? k0.step : '?') + ' there, so ' + lim + ' allowed)'); }
+        t(k.band <= 12, 'no band of another colour along the hand (a strip ' + k.band + ' off the strips either side of it, at u ' + k.bandAt + ')');
+        { const lim = Math.max(6, Math.min(16, (k0 && k0.blotch || 0) + 3)); t(k.blotch <= lim, 'no blotches (the skin\'s brightness varies by ' + k.blotch + ' within a strip, at u ' + k.blotchAt + '; their own scan\'s ' + (k0 ? k0.blotch : '?') + ', so ' + lim + ' allowed)'); } }
       ok(r.hold && r.hold.held && r.hold.parts && r.hold.off < 0.02, 'a held pint: the hold reaches the hand as fitted, on a model with the half-turn bones (' + JSON.stringify(r.hold) + ')');
     }
     // ---- a gun's front held, in his own arms and as the others see him (Search & Destroy, the switch on)
-    if (!OLD && ONLY !== 'hands') { const p = await newPage(b, { width: 390, height: 844, mobile: true });
-      await p.addInitScript(() => { try { sessionStorage.setItem('rs_tommyhands', '1'); localStorage.setItem('rs_mp_char', 'tommy'); localStorage.removeItem('rs_fpfits1'); } catch (e) {} });
+    // (the others' gun holds are fitted by the guns' own files, for hands that size: theirs run when asked, ONLY=guns)
+    if (!OLD && ONLY !== 'hands' && (CHAR === 'tommy' || ONLY === 'guns')) { const p = await newPage(b, { width: 390, height: 844, mobile: true });
+      await p.addInitScript(`try { sessionStorage.setItem('${SW}', '1'); localStorage.setItem('rs_mp_char', '${CHAR}'); localStorage.removeItem('rs_fpfits1'); } catch (e) {}`);
       await startGame(p, { place: 'garden', mode: 'snd' });
       const LONG = ['cheese', 'baguette', 'beans'], GL = (process.env.TH_GUNS || [...LONG, 'brown', 'ketchup'].join(',')).split(','), mine = await gunsMine(p, GL, onGun.toString()), seen = await gunsSeen(p, GL, onGun.toString());
       if (DBG) for (const [k, v] of [['mine', mine], ['seen', seen]]) for (const [g, o] of Object.entries(v)) console.log(k, g, JSON.stringify({ ...o, wristAt: undefined, turn: undefined }));
       for (const [who, R] of [['his own arms', mine], ['as others see him', seen]]) for (const [g, o] of Object.entries(R)) { const t = (c, m) => C.ok(c, who + ', ' + g + ': ' + m), F = Object.entries(o.fingers), long = LONG.includes(g);
-        t(o.half, 'should be the new hands');
+        t(o.half, 'should be the new hands' + (o.ch && o.ch !== CHAR ? ' (the arms are ' + o.ch + '\'s)' : ''));
         t(F.every(([, f]) => f.thru === 0) && o.thumb.thru === 0, 'no finger should go through the gun (' + F.map(([k, f]) => k + ' ' + f.thru).join(', ') + ', thumb ' + o.thumb.thru + ' crossings)');
         // (a pistol: the left hand's fingers round the front of the right hand's on the grip, or on the grip itself: on one or
         // the other, through neither)

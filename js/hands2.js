@@ -15,8 +15,15 @@ import { rebindDigits } from './rig.js';
 const ss = (k) => { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
 // (the models with such hands, and the switch that puts them on)
 export const HANDS2 = { 'tommy_rig.glb': 'rs_tommyhands', 'tommy_layers.glb': 'rs_tommyhands' };
+// (the rest of the squad, 2026-12-19: each from their own scan and their own spec, tools/hands/fit.py; a switch each,
+// rs_<who>hands. SQUAD2: everyone with a file made. LIVE2: whose are on for players (their check passed and their
+// close-ups were looked at: docs/characters/hands.md); for them the switch turns the new hands OFF: rs_<who>hands = '0'.
+// sessionStorage rs_hands2 = '0' / '1' turns everyone's off / on at once, for tests)
+export const SQUAD2 = ['ben', 'ronnie', 'alfie', 'aidanw', 'noah'];
+export const LIVE2 = new Set([]);
+for (const w of SQUAD2) HANDS2[w + '_rig.glb'] = 'rs_' + w + 'hands';
 const fileOf = (url) => String(url || '').split('?')[0].split('/').pop();
-export const hands2On = (url) => { const k = HANDS2[fileOf(url)]; return !!k && ss(k) === '1'; };
+export const hands2On = (url) => { const f = fileOf(url), k = HANDS2[f]; if (!k) return false; const all = ss('rs_hands2'); if (all === '0' || all === '1') return all === '1'; const v = ss(k); return LIVE2.has(f.split('_')[0]) ? v !== '0' : v === '1'; };
 let VER = ''; try { VER = new URL(import.meta.url).search; } catch (e) {}      // (?v=<game version>: tools/stamp.py)
 // A model's new hands, fetched with it: the bytes read back, or null (not one of them, switched off, none, old)
 export async function fetchHands2(url) {
@@ -28,7 +35,7 @@ export async function fetchHands2(url) {
 // The scan's own skin picture, read for the maker (tools/hands/gen2.js G.tex, G.texFlat; only while the files are made):
 // the colour at a place of it (linear, a 5x5 mean), and the evenest piece of it nearest a colour (the new hands are
 // drawn over that one flat piece, each point in its own colour: the `color` the file's head carries)
-function texOf(map) { const im = map && map.image; if (!im || !im.width) return {}; const W = im.width, H = im.height; let px = im.data;
+export function texOf(map) { const im = map && map.image; if (!im || !im.width) return {}; const W = im.width, H = im.height; let px = im.data;
   if (!px) try { const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(im, 0, 0); px = cx.getImageData(0, 0, W, H).data; } catch (e) { return {}; }
   if (px.length < W * H * 4) return {};
   const lin = (x) => { x /= 255; return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); };
@@ -54,6 +61,14 @@ function texOf(map) { const im = map && map.image; if (!im || !im.width) return 
           if (bad) continue; const m = avg(x + BS / 2, y + BS / 2, 4), d = Math.hypot(m[0] - want[0], m[1] - want[1], m[2] - want[2]); if (!best || d < best.d) best = { d, x, y, m }; }
         if (best && best.d < 0.12) break; }
       return best ? { uv: [(best.x + BS / 2 + 0.5) / W, fy((best.y + BS / 2 + 0.5) / H)], rgb: best.m } : { uv: [0.5, 0.5], rgb: avg(W >> 1, H >> 1, 4) }; } }; }
+// The model's print for these files: the body's skin and each hand's frame, bones and finger lines, without the list of
+// the hand's own points. That list isn't the same on every load: the first body of a character whose old fingers are
+// made again (js/squad.js modelBody remakeFingers: everyone but Tommy) has the scan's, every later one the old remade
+// fingers' points too (js/handmesh.js adds them to the kept analysis), so a file made on one was 'not for this model' on
+// the other, and that body got the old hands (Ben's own arms in first person, 2.31.4xx). Tommy's two files, made
+// before this, carry the old print (print0): read too.
+const lite = (digits) => { const o = {}; for (const k of Object.keys(digits)) o[k] = { h: { ...digits[k].h, skin: [] } }; return o; };
+const print2 = (geo, digits) => handsPrint(geo, lite(digits), null), print0 = (geo, digits, rebuild) => handsPrint(geo, digits, rebuild);
 const MADE = new WeakMap();      // (per body model: the finished skin, kept; every body gets a copy: ragdoll.js keptShape, 2.31.419)
 // The body's skin with the new hands on, or null (then js/handmesh.js makes the old ones). rag.digits must be bound.
 export function hands2(rag, rig, geo, pre, o = {}) {
@@ -62,7 +77,7 @@ export function hands2(rag, rig, geo, pre, o = {}) {
   // (tools/hands/build2.mjs is making the file: it hands the maker and the character's measurements in (B.make, B.spec),
   // the hands are made here from the body's skin as the game has it at this moment, packed, and read straight back)
   const B = globalThis.__HANDS2_BUILD;
-  if (B && B.make && !c) { const names = rig.bones.map(b => b.name), hands = {}, A = geo.attributes, extra = {}, std = ['position', 'normal', 'uv', 'skinIndex', 'skinWeight'];
+  if (B && B.make && !(c && c.made)) { c = null;      /* (made here even if this page had already read the character's old file for another body: c.made) */  const names = rig.bones.map(b => b.name), hands = {}, A = geo.attributes, extra = {}, std = ['position', 'normal', 'uv', 'skinIndex', 'skinWeight'];
     for (const side of Object.keys(rag.digits)) { const S = side.slice(-1), s = S.toLowerCase(), h = rag.digits[side].h, DN = ['thumb', 'index', 'middle', 'ring', 'little'];
       hands[S] = { frame: h.frame, bones: { hand: names.indexOf('hand_' + s), role: DN.flatMap(d => [0, 1, 2].map(q => h.roles[d + q])), half: DN.flatMap(d => [1, 2, 3].map(q => names.indexOf(`${d}_j${q}_${s}`))) } }; }
     for (const k of Object.keys(A)) if (!std.includes(k)) extra[k] = { arr: A[k].array, s: A[k].itemSize };
@@ -70,16 +85,16 @@ export function hands2(rag, rig, geo, pre, o = {}) {
     const put = (k, arr) => g.setAttribute(k, new THREE.BufferAttribute(arr.constructor === A[k].array.constructor ? arr : A[k].array.constructor.from(arr), A[k].itemSize, A[k].normalized));
     put('position', r.pos); put('normal', r.nrm); put('uv', r.uv); put('skinIndex', r.si); put('skinWeight', r.sw); for (const k of Object.keys(extra)) put(k, r.extra[k].arr);
     g.setIndex(new THREE.BufferAttribute(r.pos.length / 3 > 65535 ? r.idx : Uint16Array.from(r.idx), 1));
-    const print = handsPrint(geo, rag.digits, o.rebuild), bytes = packHands(geo, g, print, { rig: r.rig, stats: r.stats, who: rig.who || '', spec: spec.who || '' }); pre = readHands(bytes);
+    const print = print2(geo, rag.digits), bytes = packHands(geo, g, print, { rig: r.rig, stats: r.stats, who: rig.who || '', spec: spec.who || '' }); pre = readHands(bytes);
     const back = unpackHands(THREE, geo, pre, print); let same = !!back && back.index.count === g.index.count;
     if (same) for (const k in g.attributes) { const a = g.attributes[k].array, b = back.attributes[k] && back.attributes[k].array; if (!b || a.length !== b.length || a.some((x, i) => x !== b[i])) { same = false; break; } }
     B.out.push({ url: o.url, print, stats: r.stats, same, bytes }); }
   if (!pre || !pre.head || !pre.head.rig) return null;
-  if (!c || c.n !== geo.attributes.position.count) { const print = handsPrint(geo, rag.digits, o.rebuild), g = unpackHands(THREE, geo, pre, print);
+  if (!c || c.n !== geo.attributes.position.count) { const g = unpackHands(THREE, geo, pre, print2(geo, rag.digits)) || unpackHands(THREE, geo, pre, print0(geo, rag.digits, o.rebuild));
     if (!g) { console.warn('hands2: the file is not for this model (tools/hands/build2.mjs); the old hands made'); return null; }
     // (the new skin's own colours: the file's head has a byte a channel for each new point, 0..2 of the flat piece's)
     const col = pre.head.rig.col; if (col && col.b64) { const n = g.attributes.position.count, arr = new Float32Array(n * 3).fill(1), bs = atob(col.b64), o0 = (n - col.n) * 3; for (let i = 0; i < bs.length; i++) arr[o0 + i] = bs.charCodeAt(i) / 127.5; g.setAttribute('color', new THREE.BufferAttribute(arr, 3)); }
-    g.userData = { ...geo.userData, handN0: geo.attributes.position.count, handsPre: true, hands2: true }; c = { n: geo.attributes.position.count, geo: g }; MADE.set(rig, c); }
+    g.userData = { ...geo.userData, handN0: geo.attributes.position.count, handsPre: true, hands2: true }; c = { n: geo.attributes.position.count, geo: g, made: !!(B && B.make) }; MADE.set(rig, c); }
   if (!rebindDigits(rag, rig, c.geo, pre.head.rig, c.n)) return null;
   return c.geo.clone();
 }
