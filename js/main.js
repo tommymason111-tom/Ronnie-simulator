@@ -1080,7 +1080,7 @@ function warmUpload() {
   setInterval(() => {
     if (!document.body.classList.contains('ready') || window.__glLost) return; ticks++;      // (nothing's let go of while the 3D context is lost: its objects belong to the old one)
     try {
-      if (ticks === 1) window.__ls && window.__ls('food');
+      if (ticks === 1 && loadShown) window.__ls && window.__ls('food');      // (not once the loading screen's gone: it put 'loading: food' over 'playing' in a crash report for the whole game)
       if (ticks === 1 && !renderer.xr.isPresenting) { window.__pm && window.__pm('upload0'); warmUpload(); window.__pm && window.__pm('upload'); }
       // (every shader built a beat later, in the background (shaderwarm.js): not in the same moment as every picture and
       // shape going to the chip, with their spare copies still held. Both at once was the peak an iPhone closed the page at)
