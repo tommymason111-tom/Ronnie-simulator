@@ -355,7 +355,7 @@ export class MPSync {
     const listed = new Set();
     for (const r of m.i) {
       const [nid, ti, v, x, y, z, qx, qy, qz, qw, s, empty, held, bl] = r; listed.add(nid);
-      if (this.dead.has(nid)) continue;
+      if (this.dead.has(nid) || !TYPES[ti]) continue;      // (a thing this game doesn't have: the new item models' pint of lager or crushed can, from a player with them switched on)
       let it = this.byNid.get(nid);
       if (!it || it.dead) { this.mirroring = true; try { it = this.items.spawn(TYPES[ti], new THREE.Vector3(x, y, z), null, v); } finally { this.mirroring = false; } it.netMirror = true; it.nid = nid; this.byNid.set(nid, it); it.obj.quaternion.set(qx, qy, qz, qw); it.resting = true; it.spawnScale = 1; }
       if (typeof bl === 'number' && bl < it.bitesLeft) it.setBites(bl);      // (someone's had a bite: only ever fewer, so a late snapshot never puts one back)

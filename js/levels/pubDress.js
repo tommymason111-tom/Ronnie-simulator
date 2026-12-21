@@ -10,6 +10,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { tag, bev, GLAZE, PAINT, FABRIC, METAL } from './surface.js';
 import { canvasTex, canvasGone } from '../textures.js';
 import { guinnessHarp } from '../brands.js';
+import { NEW_ON, footOf } from '../newitems.js';
 
 // a little random-number maker of its own, seeded by a place (so a table's state is the same on every device)
 export function seeded(x, z, salt = 0) {
@@ -172,7 +173,7 @@ function napkinGeo(rnd) {
 }
 // what's on a table (top at y, centre x, z, w along x, d along z): state from the place; `taken` holds the spots already
 // used ({x, z, r}) by the mats, the sauces and the menu, and the spots where food lands, so nothing is put through them
-export function dressTable(k, { x, z, w, d, y, taken = [], seats = null, salt = 0 }) {
+export function dressTable(k, { x, z, w, d, y, taken = [], seats = null, salt = 0, dorm = null }) {
   const r = seeded(x, z, salt), roll = r();
   const state = roll < 0.22 ? 'wiped' : roll < 0.45 ? 'set' : roll < 0.82 ? 'left' : 'busy';
   const free = (px, pz, rr) => Math.abs(px - x) < w / 2 - rr - 0.01 && Math.abs(pz - z) < d / 2 - rr - 0.01 && !taken.some(t => Math.hypot(t.x - px, t.z - pz) < t.r + rr);
@@ -193,7 +194,12 @@ export function dressTable(k, { x, z, w, d, y, taken = [], seats = null, salt = 
     const kind = r() < 0.55 ? 'pint' : r() < 0.35 ? 'half' : r() < 0.5 ? 'wine' : r() < 0.5 ? 'highball' : 'rocks', rr = kind === 'wine' ? 0.042 : 0.045;
     const p = spot(rr, order[i]); if (!p) continue;
     const level = state === 'busy' ? 0.25 + r() * 0.75 : r() < 0.6 ? 0 : 0.05 + r() * 0.35;
-    putGlass(k, kind, DRINK_FOR(kind, r), level, p[0], y, p[1], r() * 6.28, r);
+    const drink = DRINK_FOR(kind, r), a = r() * 6.28;
+    // (the new models, when they're on: a full pint is a real one, newitems.js's Guinness or a lager, standing on the table
+    //  and there to pick up; the drawn glass still made, unseen, so the table's other draws come out the same)
+    const nt = NEW_ON && dorm && kind === 'pint' && level > 0.7 ? (drink === 'stout' ? 'pint' : 'lager') : null, nv = nt === 'lager' ? Math.floor(a * 100) % 3 : 0;
+    if (nt && footOf(nt, nv)) { putGlass({ parts: [], colliders: [] }, kind, drink, level, p[0], y, p[1], a, r); dorm.add(nt, p[0], 0, p[1], a, nv, 0, 0, { r: 0.08, surf: y }); }
+    else putGlass(k, kind, drink, level, p[0], y, p[1], a, r);
     if (r() < 0.45) decal(k, ringTex(Math.floor(r() * 6)), 0.09, 0.09, p[0] + (r() - 0.5) * 0.05, yy, p[1] + (r() - 0.5) * 0.05, r() * 6.28);
   }
   if (r() < 0.55) { const p = spot(0.06); if (p) decal(k, spillTex(Math.floor(r() * 3)), 0.11 + r() * 0.08, 0.1 + r() * 0.06, p[0], yy, p[1], r() * 6.28); }

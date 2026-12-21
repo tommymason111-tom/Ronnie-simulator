@@ -19,6 +19,7 @@ import { part, merge, vcLambert, cyl as CYL, sealSolid } from '../geo.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { streetViewTex } from './kit.js';
 import { Dormant } from './dormant.js';
+import { NEW_ON, footOf, displayParts } from '../newitems.js';
 import { canGeo, canMat, CAN_R, CAN_H } from '../energycan.js';
 import { meshOf, sp, tag, tagRange, guessKind, reliefFromMaps, bev, moulding, turned as lathe, cushion, WOOD as KW, FABRIC as KF, LEATHER as KL, METAL as KM, GLAZE as KG, PAINT as KP, STONE as KS } from './surface.js';
 import { skyDome, waterMaterial, updateOutdoor, leafyHedge, leafyBall, pottedPlant, figTree, terrace, HAZE, grassTufts } from './outdoor.js';
@@ -193,7 +194,7 @@ export function buildPub(scene) {
     const p0 = k.parts.length, c0 = k.colliders.length, s0 = k.spawns.length, o0 = scene.children.length, d0 = dorm.entries.length, b0 = k.blockers.length;
     fn();
     for (let i = b0; i < k.blockers.length; i++) if ((k.blockers[i].y1 ?? 1) <= RAISE + 0.25) k.blockers[i].y1 += RAISE;      // (a bench seat up here would read as a step up from the raised floor: you'd walk into it)
-    for (let i = d0; i < dorm.entries.length; i++) dorm.entries[i].pos.y += RAISE;
+    for (let i = d0; i < dorm.entries.length; i++) { const e = dorm.entries[i]; e.pos.y += RAISE; if (e.surf !== undefined) { e.surf += RAISE; e.top += RAISE; } }
     for (let i = p0; i < k.parts.length; i++) k.parts[i].translate(0, RAISE, 0);
     for (let i = c0; i < k.colliders.length; i++) { k.colliders[i].min.y += RAISE; k.colliders[i].max.y += RAISE; }
     for (let i = s0; i < k.spawns.length; i++) k.spawns[i].y += RAISE;
@@ -429,15 +430,18 @@ export function buildPub(scene) {
       const b0 = Math.max(y + 0.0008, ...used.filter(u => matsTouch(u, me)).map(u => u.top + 0.0002)), yy = b0 + 0.0015;
       me.top = b0 + 0.0047; used.push(me);
       if (round) { put(CYL(0.05, 0.05, 0.003, 16), c1, mx, mz, 0, 0, yy, 0); put(CYL(0.038, 0.038, 0.002, 16), c2, mx, mz, 0, 0, yy + 0.0015, 0); put(CYL(0.03, 0.03, 0.0025, 16), c1, mx, mz, 0, 0, yy + 0.002, 0); }
-      else dorm.add('beermat', mx, yy + 0.0015, mz, a, MATS.findIndex(m => m[0] === c1 && m[1] === c2), 0, 0, { r: 0.08 });
+      else { const mv = MATS.findIndex(m => m[0] === c1 && m[1] === c2), nf = NEW_ON && footOf('beermat', mv);
+        if (nf) { const s0 = Math.max(y, ...used.filter(u => u !== me && u.topN !== undefined && matsTouch(u, me)).map(u => u.topN)); me.topN = s0 + nf.h; me.top = Math.max(me.top, me.topN);      // (a new mat: flat on the table, or on the mat it lies over)
+          dorm.add('beermat', mx, 0, mz, a, mv, 0, 0, { r: 0.08, surf: s0 }); }
+        else dorm.add('beermat', mx, yy + 0.0015, mz, a, mv, 0, 0, { r: 0.08 }); }
     }
     dorm.add('condiment', x - 0.03, y + 0.0375, z, 0, 3, 0, 0, { r: 0.07 }); dorm.add('condiment', x + 0.03, y + 0.0375, z, 0, 4, 0, 0, { r: 0.07 });       // salt and pepper
-    { const r3 = Math.random(); if (r3 < 0.6) dorm.add('condiment', x + 0.09, y + 0.035, z - 0.06, Math.random() * 6.28, r3 < 0.3 ? 0 : r3 < 0.45 ? 1 : 2, 0, 0, { r: 0.08 }); }   // ketchup, brown sauce or vinegar
+    { const r3 = Math.random(); if (r3 < 0.6) dorm.add('condiment', x + 0.09, y + 0.035, z - 0.06, Math.random() * 6.28, r3 < 0.3 ? 0 : r3 < 0.45 ? 1 : 2, 0, 0, { r: 0.08, surf: y }); }   // ketchup, brown sauce or vinegar
     tentCard(x - 0.12, y, z - 0.06, 0.3 + (x * 7) % 1);
     put(new RoundedBoxGeometry(0.1, 0.07, 0.06, 1, 0.006), 0x8a5a2a, x, z + 0.08, 0, 0, y + 0.035, 0); for (let i = 0; i < 4; i++) put(CYL(0.003, 0.003, 0.12, 4), 0xc8ccd0, x - 0.03 + i * 0.02, z + 0.08, 0, 0, y + 0.1, 0);
     k.spawns.push(new THREE.Vector3(x + w * 0.22, y + 0.08, z), new THREE.Vector3(x - w * 0.24, y + 0.08, z + 0.04));
     // (the AAA pass) and the table's own state: just wiped, set, just left or still going (pubDress.js), clear of all the above
-    dressTable(k, { x, z, w, d, y, taken: [...used.map(u => ({ x: u.x, z: u.z, r: 0.055 })), { x: x - 0.12, z: z - 0.06, r: 0.08 }, { x: x - 0.03, z, r: 0.04 }, { x: x + 0.03, z, r: 0.04 },
+    dressTable(k, { x, z, w, d, y, dorm, taken: [...used.map(u => ({ x: u.x, z: u.z, r: 0.055 })), { x: x - 0.12, z: z - 0.06, r: 0.08 }, { x: x - 0.03, z, r: 0.04 }, { x: x + 0.03, z, r: 0.04 },
       { x: x + 0.09, z: z - 0.06, r: 0.05 }, { x, z: z + 0.08, r: 0.07 }, { x: x + w * 0.22, z, r: 0.1 }, { x: x - w * 0.24, z: z + 0.04, r: 0.1 }] });
   };
   const table = (x, z, w = 1.2, d = 0.8, chairs = 1) => {
@@ -494,7 +498,7 @@ export function buildPub(scene) {
     k.spawns.push(new THREE.Vector3(x + 0.1, 1.14, z));
     for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2 + 0.4; barChair(x + Math.sin(a) * 0.62, z + Math.cos(a) * 0.62, a); }      // (facing in)
     // (and what's on it, as on the other tables: pubDress.js; in the square inside the round top, clear of the mat, the card and the food spot)
-    dressTable(k, { x, z, w: 0.42, d: 0.42, y: 1.06, salt: 3, taken: [{ x: x + 0.079, z: z - 0.12, r: 0.07 }, { x: x - 0.08, z: z + 0.06, r: 0.06 }, { x: x + 0.1, z, r: 0.1 }],
+    dressTable(k, { x, z, w: 0.42, d: 0.42, y: 1.06, salt: 3, dorm, taken: [{ x: x + 0.079, z: z - 0.12, r: 0.07 }, { x: x - 0.08, z: z + 0.06, r: 0.06 }, { x: x + 0.1, z, r: 0.1 }],
       seats: [0, 1, 2].map(i => { const a = i / 3 * Math.PI * 2 + 0.4; return [x + Math.sin(a) * 0.15, z + Math.cos(a) * 0.15]; }) });
     k.pool(x, 1.05, z, 1.0, 0xffd090);
   };
@@ -1120,7 +1124,7 @@ export function buildPub(scene) {
       for (const e of [-1, 1]) { const cs = new THREE.Shape(); cs.moveTo(0, 0); cs.lineTo(0.16, 0); cs.quadraticCurveTo(0.15, -0.05, 0.08, -0.07); cs.quadraticCurveTo(0.02, -0.09, 0, -0.15); cs.lineTo(0, 0);
         const g = new THREE.ExtrudeGeometry(cs, { depth: 0.024, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.003, bevelSegments: 1, curveSegments: 5 }); g.deleteAttribute('uv'); g.translate(-0.16, 0, -0.012);
         Pt(g, 0xece4d0, KP, 0.4, W - 0.03, 1.985, mz + e * (pw / 2 - 0.12)); }                                                            // scrolled brackets under it
-      for (let z = z0 + 0.25, i = b; z < z1 - 0.2; z += 0.11, i++) dorm.add('spirit', W - 0.1, 2.015 + 0.12, z, Math.PI / 2, (i * 5 + b) % 6, 0, 0, { r: 0.08 });   // (bottles you can take down)
+      for (let z = z0 + 0.25, i = b; z < z1 - 0.2; z += 0.11, i++) dorm.add('spirit', W - 0.1, 2.015 + 0.12, z, Math.PI / 2, (i * 5 + b) % 6, 0, 0, { r: 0.08, surf: 2.015 });   // (bottles you can take down)
       // the spotlight: a turned backplate, an arm, a brass shade with a lens, lighting the shelf
       Pt(lathe([[0.026, 0], [0.026, 0.006], [0.016, 0.012], [0.008, 0.014], [0, 0.014]], 12).rotateZ(Math.PI / 2), 0xc9a24a, KM, 0.75, W - 0.03, ys + 0.1, mz);
       Pt(rodX(0.005, 0.07, 6), 0xc9a24a, KM, 0.75, W - 0.075, ys + 0.1, mz);
@@ -1240,7 +1244,10 @@ export function buildPub(scene) {
           can(x + (rc() - 0.5) * 0.01, y + 0.004, fz0 + (front ? 0.36 : 0.21) + (rc() - 0.5) * 0.016, rc() < 0.05 ? Math.floor(rc() * 3) : f, (rc() - 0.5) * (front ? 1.0 : 0.5), false); }
         if (!n && !lying && li === 3 && Math.abs(x - fxc) > 0.15) { lying = true; can(x, y + 0.004, fz0 + 0.3, f, Math.PI / 2 + rc() * 0.2 - 0.1, true); } }
       k.spawns.push(new THREE.Vector3(fxc, y + 0.1, fz1 - 0.1)); (k.keepOut = k.keepOut || []).push(new THREE.Box3(new THREE.Vector3(fx0 + 0.06, y, fz0 + 0.1), new THREE.Vector3(fx1 - 0.06, y + 0.18, fz0 + 0.42))); });      // (in front of the cans, not dropped in among them)
-    CANM.forEach((ms, v) => { const im = new THREE.InstancedMesh(canGeo(true, 16, 1), canMat(v), ms.length); ms.forEach((m, i) => im.setMatrixAt(i, m)); im.computeBoundingSphere(); im.receiveShadow = true; scene.add(im); });
+    CANM.forEach((ms, v) => { const np = NEW_ON && displayParts('can', v), nf = np && footOf('can', v);
+      if (nf) { const up = new THREE.Matrix4().makeTranslation(0, nf.foot, 0);      // (the new models, when they're on: newitems.js; stood on the deck by their own foot)
+        for (const [geo, mat] of np) { const im = new THREE.InstancedMesh(geo, mat, ms.length); ms.forEach((m, i) => im.setMatrixAt(i, m.clone().multiply(up))); im.computeBoundingSphere(); im.receiveShadow = true; scene.add(im); } return; }
+      const im = new THREE.InstancedMesh(canGeo(true, 16, 1), canMat(v), ms.length); ms.forEach((m, i) => im.setMatrixAt(i, m)); im.computeBoundingSphere(); im.receiveShadow = true; scene.add(im); });
     for (const y of [0.45, 0.87, 1.29, 1.71]) k.lamp(fxc, y, fz0 + 0.1, 0x6aff4a, 0.05, false);
     // the doors: a glass pane each in a moulded frame, gasket, a bar handle on stand-offs by the middle, hinge pins
     const gl = new THREE.Mesh(new THREE.PlaneGeometry(FW - 0.1, FH - 0.25), fridgeGlass('middle', 0.16, THREE.DoubleSide));      // (fingerprints by the handles)

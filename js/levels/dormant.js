@@ -3,17 +3,22 @@
 // it turns into a real item you can eat, grab or throw.
 import * as THREE from 'three';
 import { itemParts, DISTANT_M } from '../foods.js';
+import { NEW_ON, footOf } from '../newitems.js';
 
 const _zero = new THREE.Matrix4().makeScale(0, 0, 0), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = new THREE.Vector3(1, 1, 1), _w = new THREE.Vector3();
 
 export class Dormant {
   constructor() { this.entries = []; }
   // an item of `type` (variant v) resting at (x, y, z) turned by yaw, optionally tipped (rx, rz)
-  add(type, x, y, z, yaw = 0, v = 0, rx = 0, rz = 0, extra = null) { const e = { type, v, pos: new THREE.Vector3(x, y, z), rot: [rx, yaw, rz], woken: false, r: 0.12 }; if (extra) Object.assign(e, extra); this.entries.push(e); return e; }
+  // (extra.surf: the top of what it stands on: a new model (newitems.js) is stood on it by its own foot, not where the old
+  //  one's middle was)
+  add(type, x, y, z, yaw = 0, v = 0, rx = 0, rz = 0, extra = null) { const e = { type, v, pos: new THREE.Vector3(x, y, z), rot: [rx, yaw, rz], woken: false, r: 0.12 }; if (extra) Object.assign(e, extra);
+    if (NEW_ON && e.surf !== undefined) { const f = footOf(type, v, rx, rz); if (f) { e.pos.y = e.surf + f.foot; e.top = e.surf + f.h; e.reach = f.r; } else delete e.surf; }
+    this.entries.push(e); return e; }
   build(scene) {
     const groups = new Map();
     for (const e of this.entries) {
-      const key = e.type + ':' + (['magazine', 'spirit', 'condiment', 'beermat', 'chair'].includes(e.type) ? e.v : 0) + ':' + Math.floor(e.pos.x / 5) + ',' + Math.floor(e.pos.z / 5);   // (5m patches: off-screen ones aren't drawn)
+      const key = e.type + ':' + (['magazine', 'spirit', 'condiment', 'beermat', 'chair', 'lager'].includes(e.type) ? e.v : 0) + ':' + Math.floor(e.pos.x / 5) + ',' + Math.floor(e.pos.z / 5);   // (5m patches: off-screen ones aren't drawn)
       if (!groups.has(key)) groups.set(key, { parts: itemParts(e.type, e.v), list: [] });
       const g = groups.get(key); e.group = g; e.index = g.list.length; g.list.push(e);
     }
@@ -32,6 +37,7 @@ export class Dormant {
     const it = items.spawn(e.type, e.pos, null, e.v);
     it.spawnScale = 1; it.obj.scale.setScalar(1); it.resting = true; it.shelf = true; it.fromClutter = true;
     it.obj.rotation.set(...e.rot);
+    if (e.surf !== undefined) { it.surf = e.surf; if (e.type === 'beermat') it.matTop = e.top; }      // (foods.js seat(): what it stands on)
     e.onWake && e.onWake(it, e);
     return it;
   }

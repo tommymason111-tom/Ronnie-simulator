@@ -8,6 +8,7 @@ import { canvasTex } from '../textures.js';
 import { label, walkersBag } from '../brands.js';
 import { canGeo as energyGeo, canMat, CAN_H } from '../energycan.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { NEW_ON, footOf, displayParts } from '../newitems.js';
 
 const BRANDS = [
   { energy: 0 }, { energy: 1 }, { energy: 2 },      // (MONSTER ENERGY: energycan.js's 500ml cans, the classic, JUICED MANGO LOCO, ULTRA WHITE)
@@ -144,6 +145,14 @@ function pizzaInsideTex() {
 const layDown = (radius, halfH) => new THREE.Matrix4().makeTranslation(0, radius, 0).multiply(new THREE.Matrix4().makeRotationZ(Math.PI / 2)).multiply(new THREE.Matrix4().makeTranslation(0, -halfH, 0));
 
 const WAKE = { can: 'can', canLying: 'can', bottle: 'beer', bottleLying: 'beer', crisps: 'crisps', pizza: 'pizza', pizzaOpen: 'pizza' };
+// (the new models, when they're on: newitems.js) which one each can and bottle here becomes: the cans by brand (the
+// Monsters as they are, the rest the nearest new can), the crushed ones crushed, the bottles a Corona or a Kopparberg
+const NEW_CAN = [0, 1, 2, 5, 3, 4, 3], NEW_CRUSHED = [0, 0, 0, 0, 2, 1, 2];
+function newOf(kind, v) {
+  if (!NEW_ON) return null; const b = v % BRANDS.length;
+  const n = kind === 'can' || kind === 'canLying' ? { type: 'can', v: NEW_CAN[b] } : kind === 'canCrushed' ? { type: 'crushed', v: NEW_CRUSHED[b] } : kind === 'bottle' || kind === 'bottleLying' ? { type: v % 2 ? 'cider' : 'beer', v: 0 } : null;
+  if (!n) return null; n.parts = displayParts(n.type, n.v); n.f = footOf(n.type, n.v); return n.parts && n.f ? n : null;
+}
 const _zero = new THREE.Matrix4().makeScale(0, 0, 0), _w = new THREE.Vector3();
 
 export class Clutter {
@@ -154,16 +163,20 @@ export class Clutter {
   wake(items, e) {
     e.woken = true;
     for (const [key, i] of e.parts) { const im = this.kinds[key].im; im.setMatrixAt(i, _zero); im.instanceMatrix.needsUpdate = true; }
+    if (e.nt) { const { type, v, f } = e.nt, lying = e.kind === 'canLying' || e.kind === 'bottleLying';      // (a new model: newitems.js)
+      const it = items.spawn(type, _w.copy(e.pos).add(new THREE.Vector3(0, lying ? f.r : f.foot, 0)), null, v);
+      it.spawnScale = 1; it.obj.scale.setScalar(1); it.resting = true; it.fromClutter = true; it.surf = e.pos.y; it.obj.rotation.set(0, e.yaw, lying ? Math.PI / 2 : 0);
+      return it; }
     const type = WAKE[e.kind]; if (!type) return null;
     const it = items.spawn(type, _w.copy(e.pos).add(new THREE.Vector3(0, type === 'pizza' ? 0.03 : type === 'crisps' ? 0.03 : type === 'can' && e.energy !== null && e.energy !== undefined ? CAN_H / 2 : 0.07, 0)), null, type === 'can' && e.energy !== null && e.energy !== undefined ? e.energy : null);      // (an energy can wakes as the same one)
     it.spawnScale = 1; it.obj.scale.setScalar(1); it.resting = true; it.fromClutter = true;
     if (e.kind === 'canLying' || e.kind === 'bottleLying') { it.obj.rotation.set(0, 0, Math.PI / 2); it.pos.y = e.pos.y + 0.035; }
     return it;
   }
-  wakeNear(items, p, r) { if (!this.kinds) return; for (const e of this.entries) if (!e.woken && WAKE[e.kind] && e.pos.distanceToSquared(p) < r * r) this.wake(items, e); }
+  wakeNear(items, p, r) { if (!this.kinds) return; for (const e of this.entries) if (!e.woken && (WAKE[e.kind] || e.nt) && e.pos.distanceToSquared(p) < r * r) this.wake(items, e); }
   wakeRay(items, ray, reach) {
     if (!this.kinds) return;
-    for (const e of this.entries) { if (e.woken || !WAKE[e.kind]) continue;
+    for (const e of this.entries) { if (e.woken || !(WAKE[e.kind] || e.nt)) continue;
       const along = _w.subVectors(e.pos, ray.origin).dot(ray.direction);
       if (along > 0 && along < reach && ray.distanceSqToPoint(e.pos) < 0.12 * 0.12) this.wake(items, e); }
   }
@@ -190,7 +203,10 @@ export class Clutter {
         M.compose(V.set(it.x, it.y, z), Q, scl || S); if (local) M.multiply(local);
         const pk = part(key, geo, mat); ent.parts.push([key, pk.m.length]); pk.m.push(M.clone());
       };
-      if (it.kind === 'can' || it.kind === 'canLying' || it.kind === 'canCrushed') {
+      const nt = newOf(it.kind, it.v);
+      if (nt) { ent.nt = nt; ent.yaw = it.yaw; const lying = it.kind === 'canLying' || it.kind === 'bottleLying', up = new THREE.Matrix4().makeTranslation(0, nt.f.foot, 0);
+        nt.parts.forEach(([geo, mat], i) => place('n' + nt.type + nt.v + '_' + i, geo, mat, lying ? layDown(nt.f.r, nt.f.h / 2).multiply(up) : up));
+      } else if (it.kind === 'can' || it.kind === 'canLying' || it.kind === 'canCrushed') {
         const b = it.v % BRANDS.length, e = BRANDS[b].energy !== undefined, geo = e ? NRG : CAN; ent.energy = e ? BRANDS[b].energy : null;      // (an energy can: its ring-pull is part of it)
         if (it.kind === 'can') { place('can' + b, geo, canMats[b]); if (!e) place('tab', TAB, tabMat); }
         else if (it.kind === 'canLying') { const lay = layDown(0.033, e ? CAN_H / 2 : 0.061);

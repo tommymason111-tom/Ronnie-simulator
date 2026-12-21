@@ -13,15 +13,15 @@
 //   lidlLogo(g, cx, cy, s): Lidl's square logo (the shop's signs, posters and bags)
 import * as THREE from 'three';
 
-export const SCRIPT = '"Brush Script MT", "Segoe Script", "Lucida Handwriting", "Apple Chancery", cursive';
-export const SERIF = 'Georgia, "Times New Roman", "Liberation Serif", serif';
-export const SANS = '"Arial Black", Impact, "Helvetica Neue", Arial, sans-serif';
-export function text(g, s, x, y, size, col, { font = SANS, weight = 900, style = '', max = 0, stroke = null, lw = 0, align = 'center' } = {}) {
+const SCRIPT = '"Brush Script MT", "Segoe Script", "Lucida Handwriting", "Apple Chancery", cursive';
+const SERIF = 'Georgia, "Times New Roman", "Liberation Serif", serif';
+const SANS = '"Arial Black", Impact, "Helvetica Neue", Arial, sans-serif';
+function text(g, s, x, y, size, col, { font = SANS, weight = 900, style = '', max = 0, stroke = null, lw = 0, align = 'center' } = {}) {
   g.font = `${style} ${weight} ${size}px ${font}`.trim(); g.textAlign = align; g.textBaseline = 'middle';
   if (stroke) { g.lineJoin = 'round'; g.lineWidth = lw; g.strokeStyle = stroke; max ? g.strokeText(s, x, y, max) : g.strokeText(s, x, y); }
   g.fillStyle = col; max ? g.fillText(s, x, y, max) : g.fillText(s, x, y);
 }
-export function star(g, x, y, r, col, pts = 5, inner = 0.42) {
+function star(g, x, y, r, col, pts = 5, inner = 0.42) {
   g.fillStyle = col; g.beginPath();
   for (let i = 0; i < pts * 2; i++) { const a = -Math.PI / 2 + i * Math.PI / pts, k = i % 2 ? r * inner : r; g.lineTo(x + Math.cos(a) * k, y + Math.sin(a) * k); }
   g.closePath(); g.fill();

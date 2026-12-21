@@ -13,7 +13,7 @@
 //  4. the PRINT (`print`): a can's, bottle's or pint's wrap (`wrap`: the band `y` (fractions of the height) all the way
 //     round, the front at +z, u 0..1 once round, v 0 at the top of the band) or a beer mat's two faces (`disc`: left half
 //     of the label picture the top face, right half the bottom one) cut out into a primitive of its own, `print`, with
-//     the label's uv: the game draws the label (js/labels.js) and lays it on there;
+//     the label's uv: tools/items/labels.mjs makes its labels from the reference pictures and the game lays them on there;
 //  5. GLASS (`glass`): a pint's drink (`liquid`: the shape moved in by the glass's wall, coloured from its picture, the
 //     baked-in print painted out with each height's own colour) and the glass round it (`shell`: see-through, the
 //     print on it, the top of the head left open); an empty glass (`liquid: false`) is all shell;
@@ -22,10 +22,10 @@
 //     (no background bleeding into the seams further away), as WebP; positions and the rest quantised and meshopt
 //     compressed;
 //  8. writes assets/items/<name>.glb and prints what it made (triangles, bytes, picture size).
-import { NodeIO } from '@gltf-transform/core';
-import { ALL_EXTENSIONS, EXTTextureWebP } from '@gltf-transform/extensions';
+import { EXTTextureWebP } from '@gltf-transform/extensions';
+import { shape, io } from './shape.mjs';
 import { meshopt, prune } from '@gltf-transform/functions';
-import { MeshoptEncoder, MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer';
+import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -35,8 +35,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(H
 const SPECS = JSON.parse(fs.readFileSync(path.join(HERE, 'items.json'), 'utf8'));
 const RAW = process.env.RAW || '';
 const OUT = process.env.OUT || path.join(ROOT, 'assets/items');
-await MeshoptEncoder.ready; await MeshoptDecoder.ready; await MeshoptSimplifier.ready;
-const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
+await MeshoptEncoder.ready; await MeshoptSimplifier.ready;
 
 const args = process.argv.slice(2);
 if (!args.length || args.includes('--list')) { console.log('items:', Object.keys(SPECS).filter(k => !k.startsWith('_')).join(' ')); process.exit(0); }
@@ -49,98 +48,55 @@ console.table(report);
 
 // ---------------------------------------------------------------------------------------------------------------
 async function build(name, spec) {
-  const src = path.join(RAW, spec.src), rawBytes = fs.statSync(src).size;
-  const doc = await io.read(src), root = doc.getRoot(), prim0 = root.listMeshes()[0].listPrimitives()[0];
-  const P = Float32Array.from(prim0.getAttribute('POSITION').getArray()), N = Float32Array.from(prim0.getAttribute('NORMAL').getArray());
-  const uvA = prim0.getAttribute('TEXCOORD_0'), UV = uvA ? Float32Array.from(uvA.getArray()) : null;
-  const I = prim0.getIndices() ? Uint32Array.from(prim0.getIndices().getArray()) : Uint32Array.from({ length: P.length / 3 }, (_, i) => i);
-  const n = P.length / 3, T = I.length / 3;
-  const tex0 = root.listMaterials()[0] && root.listMaterials()[0].getBaseColorTexture();
-  const img = tex0 ? await sharp(Buffer.from(tex0.getImage())).removeAlpha().raw().toBuffer({ resolveWithObject: true }) : null;
-
-  // 2. turned, sized, centred
-  if (spec.rot) { const [ax, ay, az] = spec.rot.map(d => d * Math.PI / 180); for (const A of [P, N]) for (let i = 0; i < n; i++) { let x = A[i * 3], y = A[i * 3 + 1], z = A[i * 3 + 2];
-    let t = y * Math.cos(ax) - z * Math.sin(ax); z = y * Math.sin(ax) + z * Math.cos(ax); y = t;
-    t = x * Math.cos(ay) + z * Math.sin(ay); z = -x * Math.sin(ay) + z * Math.cos(ay); x = t;
-    t = x * Math.cos(az) - y * Math.sin(az); y = x * Math.sin(az) + y * Math.cos(az); x = t; A[i * 3] = x; A[i * 3 + 1] = y; A[i * 3 + 2] = z; } }
-  const box = () => { const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity]; for (let i = 0; i < n; i++) for (let e = 0; e < 3; e++) { lo[e] = Math.min(lo[e], P[i * 3 + e]); hi[e] = Math.max(hi[e], P[i * 3 + e]); } return { lo, hi, size: hi.map((h, e) => h - lo[e]) }; };
-  let b = box(); const fit = spec.fit || {}, AX = { x: 0, y: 1, z: 2 };
-  let sc = [1, 1, 1];
-  if (fit.free) sc = [0, 1, 2].map(e => fit.size[e] ? fit.size[e] / b.size[e] : null);
-  const want = fit.axis === 'xz' ? Math.max(fit.size[0] || 0, fit.size[2] || 0) : fit.size[AX[fit.axis || 'y']], have = fit.axis === 'xz' ? Math.max(b.size[0], b.size[2]) : b.size[AX[fit.axis || 'y']];
-  const u = want / have; sc = sc.map(s => s === null || !fit.free ? u : s);
-  const cen = spec.centre || [0, 0, 0], mid = b.lo.map((l, e) => (l + b.hi[e]) / 2);
-  for (let i = 0; i < n; i++) for (let e = 0; e < 3; e++) P[i * 3 + e] = (P[i * 3 + e] - mid[e]) * sc[e] + cen[e];
-  if (fit.free) for (let i = 0; i < n; i++) { let x = N[i * 3] / sc[0], y = N[i * 3 + 1] / sc[1], z = N[i * 3 + 2] / sc[2]; const l = Math.hypot(x, y, z) || 1; N[i * 3] = x / l; N[i * 3 + 1] = y / l; N[i * 3 + 2] = z / l; }
-  b = box();
+  const rawBytes = fs.statSync(path.join(RAW, spec.src)).size;
+  // 1-2. read, turned, sized, centred; the print found (shape.mjs, shared with labels.mjs)
+  const { P, N, I, UV, n, T, img, tex0, doc, b, H, y0, fN, fy, rMax, pr, printTris, band, inBand, uvOf } = await shape(spec, RAW);
 
   // 3. a colour for every point: the picture softened (a 64 x 64 copy), sRGB to linear
   const C = new Float32Array(n * 3).fill(0.8);
-  let soft = null;
-  if (img && UV) { soft = await sharp(Buffer.from(tex0.getImage())).removeAlpha().resize(64, 64, { kernel: 'cubic' }).raw().toBuffer();
-    for (let i = 0; i < n; i++) { const c = sample(soft, 64, 64, 3, UV[i * 2], UV[i * 2 + 1]); for (let e = 0; e < 3; e++) C[i * 3 + e] = lin(c[e] / 255); } }
+  if (img && UV) { const soft = await sharp(Buffer.from(tex0.getImage())).removeAlpha().resize(64, 64, { kernel: 'cubic' }).raw().toBuffer();
+    for (let i = 0; i < n; i++) { const c = sample(soft, 64, 64, 3, UV[i * 2], UV[i * 2 + 1]); for (let e = 0; e < 3; e++) C[i * 3 + e] = lin(levels(c[e], spec.levels) / 255); } }
   else if (spec.colour) { const c = hex(spec.colour); for (let i = 0; i < n; i++) C.set(c, i * 3); }
 
-  // face normals, centroids (fractions of the height)
-  const fN = new Float32Array(T * 3), fy = new Float32Array(T), H = b.size[1], y0 = b.lo[1];
-  for (let t = 0; t < T; t++) { const [a, bb, c] = [I[t * 3], I[t * 3 + 1], I[t * 3 + 2]];
-    const ux = P[bb * 3] - P[a * 3], uy = P[bb * 3 + 1] - P[a * 3 + 1], uz = P[bb * 3 + 2] - P[a * 3 + 2], vx = P[c * 3] - P[a * 3], vy = P[c * 3 + 1] - P[a * 3 + 1], vz = P[c * 3 + 2] - P[a * 3 + 2];
-    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; fN[t * 3] = nx / l; fN[t * 3 + 1] = ny / l; fN[t * 3 + 2] = nz / l;
-    fy[t] = ((P[a * 3 + 1] + P[bb * 3 + 1] + P[c * 3 + 1]) / 3 - y0) / H; }
-  let bandLo = 0, bandHi = 1; const pr = spec.print || null, inBand = (t) => pr && pr.y && fy[t] >= pr.y[0] && fy[t] <= pr.y[1];
-  const rMax = Math.max(b.size[0], b.size[2]) / 2;
-
-  // the parts: [name, triangles, uv(t, k, i) -> [u, v] or null for the model's own, positions moved?]
-  const parts = [];
-  const wrapUV = (i) => { const x = P[i * 3], z = P[i * 3 + 2], yy = (P[i * 3 + 1] - y0) / H; let a = Math.atan2(x, z) / (2 * Math.PI) + 0.5 + (pr.turn || 0); a -= Math.floor(a); return [a, (bandHi - P[i * 3 + 1]) / (bandHi - bandLo)]; };
+  // the parts: { name, tris, uvs(t) -> its three print uvs, or none for the model's own picture, shrink/grow (metres) }
+  const parts = [], isP = new Uint8Array(T); for (const t of printTris) isP[t] = 1;
+  const all = [...Array(T).keys()], printUV = (t) => uvOf(t);
   if (spec.glass) {
-    // 5. glass: the drink inside it and the glass round it
-    const g = spec.glass, wall = g.wall || 0.0022, all = [...Array(T).keys()];
+    // 5. glass: the drink inside it (its print on it, at the label's own resolution) and the glass round it
+    const g = spec.glass, wall = g.wall || 0.0022;
     if (g.liquid !== false) {
-      // the baked-in print painted out: in the print's band each point takes the middle colour of its height's ring
-      const bins = 40, ring = Array.from({ length: bins }, () => []), binOf = (i) => Math.min(bins - 1, Math.max(0, Math.floor((P[i * 3 + 1] - y0) / H * bins)));
-      const side = (i) => Math.abs(N[i * 3 + 1]) < 0.6;
-      for (let i = 0; i < n; i++) if (side(i)) ring[binOf(i)].push(i);
-      const med = ring.map(l => { if (!l.length) return null; const lum = l.map(i => [C[i * 3] * 0.3 + C[i * 3 + 1] * 0.59 + C[i * 3 + 2] * 0.11, i]).sort((a, c) => a[0] - c[0]); const k = lum[lum.length >> 1][1]; return [C[k * 3], C[k * 3 + 1], C[k * 3 + 2]]; });
-      const band = g.paint || (pr && pr.y) || [0, 1];
-      for (let i = 0; i < n; i++) { const yy = (P[i * 3 + 1] - y0) / H; if (side(i) && yy >= band[0] && yy <= band[1] && med[binOf(i)] && !keepColour(C, i, g.keep)) C.set(med[binOf(i)], i * 3); }
-      parts.push({ name: 'liquid', tris: all, shrink: wall, uv: null, colours: true });
+      if (g.paint) {      // (the baked-in print painted out of the points' colours: each height's middle colour)
+        const bins = 40, ring = Array.from({ length: bins }, () => []), binOf = (i) => Math.min(bins - 1, Math.max(0, Math.floor((P[i * 3 + 1] - y0) / H * bins)));
+        const side = (i) => Math.abs(N[i * 3 + 1]) < 0.6;
+        for (let i = 0; i < n; i++) if (side(i)) ring[binOf(i)].push(i);
+        const med = ring.map(l => { if (!l.length) return null; const lum = l.map(i => [C[i * 3] * 0.3 + C[i * 3 + 1] * 0.59 + C[i * 3 + 2] * 0.11, i]).sort((a, c) => a[0] - c[0]); const k = lum[lum.length >> 1][1]; return [C[k * 3], C[k * 3 + 1], C[k * 3 + 2]]; });
+        for (let i = 0; i < n; i++) { const yy = (P[i * 3 + 1] - y0) / H; if (side(i) && yy >= g.paint[0] && yy <= g.paint[1] && med[binOf(i)] && !keepColour(C, i, g.keep)) C.set(med[binOf(i)], i * 3); } }
+      parts.push({ name: 'liquid', tris: all.filter(t => !isP[t]), shrink: wall });
+      if (printTris.length) parts.push({ name: 'print', tris: printTris, shrink: wall, uvs: printUV });
     }
-    const top = g.open === false ? [] : all.filter(t => fy[t] > (g.open || 0.9) && fN[t * 3 + 1] > 0.5);
-    const openSet = new Set(top);
-    parts.push({ name: 'shell', tris: all.filter(t => !openSet.has(t)), grow: g.liquid === false ? 0 : 0.0003, uv: pr ? (t, i) => inBand(t) ? wrapUV(i) : [0.002, 0.002] : () => [0.002, 0.002], wrapSeam: !!pr });
-  } else if (pr && pr.kind === 'wrap') {
-    const isP = (t) => inBand(t) && Math.abs(fN[t * 3 + 1]) < (pr.maxNy || 0.6);
-    const tp = [], tb = []; for (let t = 0; t < T; t++) (isP(t) ? tp : tb).push(t);
-    parts.push({ name: 'body', tris: tb, uv: null }, { name: 'print', tris: tp, uv: (t, i) => wrapUV(i), wrapSeam: true });
-  } else if (pr && pr.kind === 'disc') {
-    const isP = (t) => Math.abs(fN[t * 3 + 1]) > 0.7 && [0, 1, 2].every(k => { const i = I[t * 3 + k]; return Math.hypot(P[i * 3], P[i * 3 + 2]) < rMax * 1.001; });
-    const tp = [], tb = []; for (let t = 0; t < T; t++) (isP(t) ? tp : tb).push(t);
-    const discUV = (t, i) => { const x = P[i * 3] / rMax, z = P[i * 3 + 2] / rMax; return fN[t * 3 + 1] > 0 ? [0.25 + 0.25 * x, 0.5 + 0.5 * z] : [0.75 - 0.25 * x, 0.5 + 0.5 * z]; };
-    parts.push({ name: 'body', tris: tb, uv: null }, { name: 'print', tris: tp, uv: discUV });
-  } else parts.push({ name: 'body', tris: [...Array(T).keys()], uv: null });
+    const openSet = new Set(g.open === false ? [] : all.filter(t => fy[t] > (g.open || 0.9) && fN[t * 3 + 1] > 0.5));
+    parts.push({ name: 'shell', tris: all.filter(t => !openSet.has(t)), grow: g.liquid === false ? 0 : 0.0003, uvs: () => [[0.002, 0.002], [0.002, 0.002], [0.002, 0.002]] });
+  } else if (pr) parts.push({ name: 'body', tris: all.filter(t => !isP[t]) }, { name: 'print', tris: printTris, uvs: printUV });
+  else parts.push({ name: 'body', tris: all });
   // (parts by height, for a variant to colour separately: a squeeze bottle's cap)
   // ([name, lo, hi, rIn]: the triangles between those fractions of the height, and with rIn only those nearer the middle
   // than that fraction of the widest radius: a straw through a lid)
   if (spec.split) for (const [nm, lo, hi2, rIn] of spec.split) { const body = parts.find(p => p.name === 'body'); if (!body) break;
     let rW = 0; for (let i = 0; i < P.length; i += 3) rW = Math.max(rW, Math.hypot(P[i], P[i + 2]));
     const near = (t) => !rIn || [0, 1, 2].every(k => { const i = I[t * 3 + k]; return Math.hypot(P[i * 3], P[i * 3 + 2]) < rIn * rW; });
-    const take = body.tris.filter(t => fy[t] >= lo && fy[t] <= hi2 && near(t)); const s = new Set(take); body.tris = body.tris.filter(t => !s.has(t)); parts.push({ name: nm, tris: take, uv: null }); }
+    const take = body.tris.filter(t => fy[t] >= lo && fy[t] <= hi2 && near(t)); const s = new Set(take); body.tris = body.tris.filter(t => !s.has(t)); parts.push({ name: nm, tris: take }); }
 
   // the picture at the size the item needs, every texel told which triangle it's on and at what height
   let px = null, S = spec.tex || 1024, R = null; const ext = { box: null, print: pr ? pr.kind || 'wrap' : null };
-  if (img && UV && spec.tex !== 0) { px = await sharp(img.data, { raw: { width: img.info.width, height: img.info.height, channels: 3 } }).resize(S, S, { kernel: 'lanczos3' }).raw().toBuffer(); R = raster(S, I, UV, P, y0, H); }
-  // the print's band: where it is (metres), how far round (its radius), and the colour behind it at each height, top to
-  // bottom (the label's background: what the bottle or the drink looks like where there's no label)
-  const printTris = (parts.find(p => p.name === 'print' || p.name === 'shell') || {}).tris;
-  if (pr && pr.kind !== 'disc' && printTris) { let lo = Infinity, hi = -Infinity, rr = 0, k = 0; const bandT = printTris.filter(t => inBand(t));
-    for (const t of bandT) for (let q = 0; q < 3; q++) { const i = I[t * 3 + q], yy = P[i * 3 + 1]; lo = Math.min(lo, yy); hi = Math.max(hi, yy); rr += Math.hypot(P[i * 3], P[i * 3 + 2]); k++; }
-    ext.band = { y: [r5(lo), r5(hi)], r: r5(k ? rr / k : rMax) };
-    bandLo = lo; bandHi = hi;
-    if (px && R) { const set = new Uint8Array(T); for (const t of bandT) set[t] = 1; ext.band.prof = profile(px, R, (t) => set[t], lo, hi, 16).map(c => c ? '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('') : null); } }
-  if (spec.glass && spec.glass.liquid !== false && px && R) {
+  if (img && UV && spec.tex !== 0) { px = await sharp(img.data, { raw: { width: img.info.width, height: img.info.height, channels: 3 } }).resize(S, S, { kernel: 'lanczos3' }).raw().toBuffer(); R = raster(S, I, UV, P, y0, H);
+    if (spec.levels) for (let k = 0; k < px.length; k++) px[k] = Math.round(levels(px[k], spec.levels)); }
+  // the print's band: where it is (metres) and how far round (its radius); its label is made by labels.mjs
+  if (pr && pr.kind !== 'disc' && printTris.length) { let rr = 0, k = 0;
+    for (const t of printTris) for (let q = 0; q < 3; q++) { const i = I[t * 3 + q]; rr += Math.hypot(P[i * 3], P[i * 3 + 2]); k++; }
+    ext.band = { y: [r5(band.lo), r5(band.hi)], r: r5(k ? rr / k : rMax) }; }
+  if (spec.glass && spec.glass.paint && px && R) {
     // the drink's picture with the baked-in print painted out: each texel on the side, in the band, takes its height's colour
-    const band = spec.glass.paint || (pr && pr.y) || [0, 1], side = (t) => Math.abs(fN[t * 3 + 1]) < 0.6, lo = y0 + band[0] * H, hi = y0 + band[1] * H, bins = 24;
+    const side = (t) => Math.abs(fN[t * 3 + 1]) < 0.6, lo = y0 + spec.glass.paint[0] * H, hi = y0 + spec.glass.paint[1] * H, bins = 24;
     const prof = profile(px, R, side, lo, hi, bins);
     for (let k = 0; k < S * S; k++) { const t = R.tri[k]; if (t < 0 || !side(t)) continue; const yy = R.y[k]; if (yy < lo || yy > hi) continue; const c = prof[Math.min(bins - 1, Math.floor((hi - yy) / (hi - lo) * bins))]; if (!c || keepTexel(px, k, spec.glass.keep)) continue; for (let e = 0; e < 3; e++) px[k * 3 + e] = Math.round(c[e]); } }
   if (pr && pr.kind === 'disc') ext.disc = { r: r5(rMax), y: [r5(b.lo[1]), r5(b.hi[1])] };
@@ -162,7 +118,7 @@ async function build(name, spec) {
     // its points: one per (point, which side of the wrap's seam) used by its triangles
     const map = new Map(), pos = [], nor = [], col = [], uvs = [], idx = [];
     for (const t of part.tris) {
-      let us = null; if (part.uv) { us = [0, 1, 2].map(k => part.uv(t, I[t * 3 + k])); if (part.wrapSeam && us[0][1] >= -1) { const xs = us.map(q => q[0]); if (Math.max(...xs) - Math.min(...xs) > 0.5) for (const q of us) if (q[0] < 0.5) q[0] += 1; } }
+      const us = part.uvs ? part.uvs(t) : null;
       for (let k = 0; k < 3; k++) { const i = I[t * 3 + k], key = us ? i + ':' + us[k][0].toFixed(5) + ':' + us[k][1].toFixed(5) : i; let j = map.get(key);
         if (j === undefined) { j = pos.length / 3; map.set(key, j); const d = part.shrink ? -part.shrink : part.grow || 0;
           for (let e = 0; e < 3; e++) { pos.push(P[i * 3 + e] + N[i * 3 + e] * d); nor.push(N[i * 3 + e]); col.push(C[i * 3 + e]); }
@@ -193,6 +149,8 @@ async function build(name, spec) {
 // ---------------------------------------------------------------------------------------------------------------
 function sample(px, w, h, ch, u, v) { const x = Math.min(w - 1.001, Math.max(0, u * w - 0.5)), y = Math.min(h - 1.001, Math.max(0, v * h - 0.5)), x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0, o = [];
   for (let e = 0; e < ch; e++) { const at = (xx, yy) => px[(yy * w + xx) * ch + e]; o.push(at(x0, y0) * (1 - fx) * (1 - fy) + at(x0 + 1, y0) * fx * (1 - fy) + at(x0, y0 + 1) * (1 - fx) * fy + at(x0 + 1, y0 + 1) * fx * fy); } return o; }
+// a black point (0-255): everything below it black, the rest stretched (a stout's body near-black, its head still cream)
+function levels(c, bp) { return bp ? Math.max(0, (c - bp) / (255 - bp) * 255) : c; }
 function lin(c) { return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
 function hex(s) { const v = parseInt(s.replace('#', ''), 16); return [lin((v >> 16 & 255) / 255), lin((v >> 8 & 255) / 255), lin((v & 255) / 255)]; }
 function r5(x) { return Math.round(x * 1e5) / 1e5; }

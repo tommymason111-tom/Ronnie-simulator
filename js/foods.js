@@ -14,7 +14,7 @@ import { brandLambert, setPrintUV, atlasUV, NULL_UV, isNullUV } from './brands.j
 import { loadSfx } from './audio.js';
 import { sp, bev, turned, surfMat, WOOD } from './levels/surface.js';
 import { PROP, propGeo, addItemNodes } from './weapons/items.js';
-import { NEW_ON, newFood, itemObject, displayParts, whenReady, pickNew } from './newitems.js';
+import { NEW_ON, newFood, itemObject, displayParts, whenReady, pickNew, footOf } from './newitems.js';
 
 // ---------- geometry ----------
 function burgerGeo() {
@@ -1230,7 +1230,7 @@ export class ItemManager {
       const r = it.radius;
       let hit = false, impact = 0;
       // room shell
-      if (it.pos.y < r) { const vy = -it.vel.y; impact = Math.max(impact, vy); it.pos.y = r; it.vel.y = vy > 0.5 ? vy * fe.bounce : 0; groundRub(it, fe, vy, dt); hit = true; }
+      if (it.pos.y < r) { const vy = -it.vel.y; impact = Math.max(impact, vy); it.pos.y = r; it.vel.y = vy > 0.5 ? vy * fe.bounce : 0; groundRub(it, fe, vy, dt); hit = true; it.surf = 0; }
       if (it.pos.y > b.y1 - r) { it.pos.y = b.y1 - r; it.vel.y = -Math.abs(it.vel.y) * 0.3; }
       if (it.pos.x < b.x0 + r) { impact = Math.max(impact, -it.vel.x); it.pos.x = b.x0 + r; it.vel.x = Math.abs(it.vel.x) * 0.35; }
       if (it.pos.x > b.x1 - r) { impact = Math.max(impact, it.vel.x); it.pos.x = b.x1 - r; it.vel.x = -Math.abs(it.vel.x) * 0.35; }
@@ -1248,14 +1248,14 @@ export class ItemManager {
         it.pos.addScaledVector(_v, r - d);
         const vn = it.vel.dot(_v);
         if (vn < 0) { impact = Math.max(impact, -vn); it.vel.addScaledVector(_v, -vn * (1 + (_v.y > 0.7 && -vn < 0.5 ? 0 : fe.bounce))); if (_v.y > 0.7) groundRub(it, fe, -vn, dt); else it.vel.multiplyScalar(0.6 + 0.3 * fe.keep); }
-        if (_v.y > 0.7) onTop = true;
+        if (_v.y > 0.7) { onTop = true; it.surf = c.max.y; }      // (what it's on: seat() stands a new model on it)
         hit = true;
       }
       if (hit && impact > 0.6) { squashOn(it, impact); if (this.onLand) this.onLand(it, impact); }
       if (onTop) {
         if (fe.roll) { const rr = Math.max(0.02, r); it.spin.set(it.vel.z / rr, it.spin.y * 0.9, -it.vel.x / rr); }      // (fruit rolls the way it's going)
         else it.spin.multiplyScalar(0.9);
-        if (it.vel.lengthSq() < 0.02) { it.resting = true; it.vel.set(0, 0, 0); settle(it); }
+        if (it.vel.lengthSq() < 0.02) { it.resting = true; it.vel.set(0, 0, 0); settle(it); if (NEW_ON) seat(this, it); }
       }
     }
   }
@@ -1309,6 +1309,23 @@ function settle(it) {
   else { r.x = 0; r.z = 0; }
   // (it tips over onto its resting side in a moment rather than snapping there)
   const tx = r.x, tz = r.z; r.x = it._rx; r.z = it._rz; it.settleTo = [nearAngle(it._rx, tx), nearAngle(it._rz, tz)];
+}
+
+// (the new models: newitems.js) stand it on what it came to rest on, its own foot on the surface rather than its round
+// (the ball it flies as), so a pint doesn't sink 3cm into the table and a beer mat doesn't hover 3cm over it; a drink
+// (or anything else) set down on a beer mat stands on the mat's top, and a mat set down under one lifts it onto it
+export function seat(mgr, it) {
+  if (it.surf === undefined || it.obj.userData.nk !== '~new') return;
+  const t = it.settleTo || [it.obj.rotation.x, it.obj.rotation.z], f = footOf(it.type, it.variant, t[0], t[1]); if (!f) return;
+  const k = it.obj.scale.y || 1; let s = it.surf;
+  const onMat = it.type !== 'beermat';      // (anything stood on a mat: a drink, a crushed can, a bottle on its side)
+  if (onMat) for (const o of mgr.items) { if (o === it || o.type !== 'beermat' || !o.resting || o.heldBy || o.matTop === undefined) continue;
+    const m = footOf('beermat', o.variant); if (m && Math.abs(o.surf - it.surf) < 0.03 && Math.hypot(o.pos.x - it.pos.x, o.pos.z - it.pos.z) < m.r) s = Math.max(s, o.matTop); }
+  const D = mgr.room && mgr.room.dormant;      // (and the level's own mats, still built in)
+  if (onMat && D) for (const e of D.entries) if (!e.woken && e.type === 'beermat' && e.top !== undefined && Math.abs(e.surf - it.surf) < 0.03 && Math.hypot(e.pos.x - it.pos.x, e.pos.z - it.pos.z) < e.reach) s = Math.max(s, e.top);
+  it.pos.y = s + f.foot * k; it.netSent = false;
+  if (it.type === 'beermat') { it.matTop = s + f.h * k;
+    for (const o of mgr.items) if (o !== it && o.type !== 'beermat' && o.resting && !o.heldBy && o.surf !== undefined && Math.abs(o.surf - it.surf) < 0.03 && Math.hypot(o.pos.x - it.pos.x, o.pos.z - it.pos.z) < f.r) seat(mgr, o); }
 }
 
 function easeOutBack(t) { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); }
