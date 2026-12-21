@@ -159,6 +159,9 @@ export default async function () {
         Q.setChoice('auto'); Q.setHz(72); Q.resetWatch(); const d1 = Q.state.drops; run(4, 16.7); out.q72 = Q.state.drops - d1;
         // a manual choice is never changed
         Q.setChoice('high'); Q.setHz(60); Q.resetWatch(); const d2 = Q.state.drops; run(30, 50); out.manual = Q.state.tier; out.manualDrops = Q.state.drops - d2;
+        Q.setChoice('auto'); Q.resetWatch(); const d3 = Q.state.drops;
+        run(4,16.7); run(0.3,300); run(4,16.7); out.isolated = Q.state.drops-d3;
+        run(7,300); out.sustained = Q.state.drops-d3;
         Q.setClock(null); localStorage.setItem('rs_quality', 'auto');
         return out; });
       const order = ['ultra', 'high', 'medium', 'low'], i0 = order.indexOf(w.start);
@@ -169,6 +172,7 @@ export default async function () {
       c.ok(w.geo0 === w.geo2 && w.geo0 !== '[]', `AUTO's step down kept everyone's model detail (only resolution and shadows drop): ${w.geo0} -> ${w.geo2}`);
       c.ok(w.busyDrops === 0, `never while busy (${w.busyDrops})`);
       c.ok(w.q72 === 1, `on a 72Hz screen 60fps steps down (${w.q72})`);
+      c.ok(w.isolated === 0 && w.sustained === 1, 'AUTO distinguishes an isolated hitch from sustained stalls');
       c.ok(w.manual === 'high' && w.manualDrops === 0, `a manual choice is never changed (${w.manual}, ${w.manualDrops})`);
       c.ok(!p.errors.length, 'pause/auto page errors: ' + p.errors.slice(0, 3).join(' | '));
       await p.context().close(); }

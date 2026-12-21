@@ -349,7 +349,7 @@ let R = null;      // { renderer, scene, camera, room }
 // a game ending (2.31.261: one page plays game after game): let go of its world (its renderer is kept: the next game's)
 export function detach() { R = null; BLOB = null; relevel = []; RAGS.clear(); }
 export function attach(o) {
-  R = o; S.t0 = now(); S.grace = 8;
+  R = o; S.t0 = now(); S.grace = 8; resetWatch();
   makeDetail(o.renderer);
   if (!(o.room && o.room.shadows)) makeBlobs(o.scene);      // (every tier: one instanced draw, so nobody floats indoors)
   try { makeEnv(o.renderer, o.scene); } catch (e) { console.warn('quality: env', e); }
@@ -584,6 +584,9 @@ export function dropBelow(hz) { return hz >= 70 ? 72 * 0.94 : hz * 0.92; }
 const targetHz = () => { const r = R && R.renderer; if (r && r.xr.isPresenting) { const s = r.xr.getSession && r.xr.getSession(); return (s && s.frameRate) || 72; } return HZ.value; };
 const W = { last: 0, sum: 0, n: 0, list: [], nextCheck: 0, cool: 0 };
 const WINDOW = 3, COOLDOWN = 10;
+function resetWatch() {
+  W.grace = W.cool = W.sum = W.last = W.slow = W.list.length = 0;
+}
 export function frame(simDt, busy, cam) {
   if (!R) return;
   if (relevel.length) relevelStep();
@@ -591,12 +594,16 @@ export function frame(simDt, busy, cam) {
   updateLods(_cp, c); updateCasters(_cp); updateBlobs();
   if (simDt != null) return;      // (a test stepping the game by hand: no real frames to time)
   const t = now(), dt = W.last ? (t - W.last) / 1000 : 0; W.last = t;
-  if (S.choice !== 'auto' || busy || document.hidden) { W.list.length = 0; W.sum = 0; W.grace = Math.max(W.grace || 0, 2); return; }
+  if (S.choice !== 'auto' || busy || document.hidden) { W.slow = W.list.length = 0; W.sum = 0; W.grace = Math.max(W.grace || 0, 2); return; }
   if (S.grace > 0) { S.grace -= Math.min(dt, 0.25); return; }       // (the first seconds of play)
   if (W.grace > 0) { W.grace -= Math.min(dt, 0.25); return; }       // (and just after anything that isn't play)
   if (W.cool > 0) W.cool -= Math.min(dt, 0.25);
-  if (!dt || dt > 0.25) return;                                        // (a hitch: loading something, a tab switch)
-  W.list.push(dt); W.sum += dt; while (W.sum > WINDOW && W.list.length > 1) W.sum -= W.list.shift();
+  // Ignore isolated stalls. A device stuck below 4 FPS used to discard
+  // every frame forever. Count persistent stalls, capping each contribution.
+  W.slow = dt > 0.25 ? W.slow + 1 : 0;
+  if (dt <= 0 || (W.slow && W.slow < 3)) return;
+  const sample = Math.min(dt, 0.25);
+  W.list.push(sample); W.sum += sample; while (W.sum > WINDOW && W.list.length > 1) W.sum -= W.list.shift();
   if (W.sum < WINDOW * 0.95 || W.cool > 0) return;
   const fps = W.list.length / W.sum; W.fps = fps;
   if (fps < dropBelow(targetHz())) stepDown(fps);
@@ -664,7 +671,7 @@ const API = {
   setChoice, detectTier, dropBelow, estimateHz, frame, spec,
   setClock(f) { now = f || (() => performance.now()); W.last = 0; },
   setHz(h) { HZ.value = h; },
-  resetWatch() { S.grace = 0; W.grace = 0; W.cool = 0; W.list.length = 0; W.sum = 0; W.last = 0; },
+  resetWatch() { S.grace = 0; resetWatch(); },
   // every character's triangles (the level showing now, and each level)
   chars() { return [...RAGS].filter(r => r.qlod && r.mesh).map(r => ({ id: r.qlodId || '', tris: r.mesh.geometry.index.count / 3, levels: r.qlod.levels.map(l => ({ kind: l.kind, far: l.far, tris: l.geo.index.count / 3 })), cur: r.qlod.cur, base: r.qlod.base.index.count / 3 })); },
   detail: () => (DETAIL.value ? DETAIL.value.image.width || DETAIL.rt.width : 0),
