@@ -45,7 +45,7 @@
     try { if (navigator.sendBeacon && navigator.sendBeacon(API, json)) return; } catch (e) {}
     try { fetch(API, { method: 'POST', body: json, mode: 'no-cors', keepalive: true }).catch(function () {}); } catch (e) {}
   }
-  window.__crash = function (k, err, extra) { try { if (seen && err && typeof err === 'object') { if (seen.has(err)) return; seen.add(err); } send(k, err && err.message ? err.message : String(err), stack(err), extra); } catch (e) {} };
+  window.__crash = function (k, err, extra) { try { if (window.rsPerf) window.rsPerf.error(k + ": " + err); if (seen && err && typeof err === 'object') { if (seen.has(err)) return; seen.add(err); } send(k, err && err.message ? err.message : String(err), stack(err), extra); } catch (e) {} };
   // errors the game caught and logged so it could carry on (console.error / console.warn with an Error in it)
   ['error', 'warn'].forEach(function (lvl) { var o = console[lvl]; if (!o) return; console[lvl] = function () {
     try { for (var i = 0; i < arguments.length; i++) { var a = arguments[i]; if (a instanceof Error) { if (seen) { if (seen.has(a)) break; seen.add(a); } var label = typeof arguments[0] === 'string' ? arguments[0] + ': ' : ''; send('caught', label + a.message, stack(a)); break; } } } catch (e) {}

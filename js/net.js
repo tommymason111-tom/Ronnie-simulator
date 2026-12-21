@@ -128,6 +128,7 @@ export class Net {
   open() {
     // (c: this try's own mark. The room says which line took over from one it closes: one of ours, or another tab's)
     const pid = devicePid(), cn = Math.random().toString(36).slice(2, 10); (this.cns || (this.cns = [])).push(cn); if (this.cns.length > 16) this.cns.shift();
+    globalThis.rsPerf?.join();
     const ws = this.ws = new WebSocket(`${this.relay}/room/${this.code}?name=${encodeURIComponent(this.name)}${pid ? '&pid=' + pid : ''}&c=${cn}`);
     // getting back in after a drop: a try that's still not in after a few seconds (made while the line was down, it hangs on
     // the phone's own retries, the next one up to half a minute after the line's back) is dropped and a fresh one made
@@ -151,6 +152,7 @@ export class Net {
   // one message off the line. (A message passed on from a player starts {"f":"<who>": the room's own never do, so one of
   // those dressed up as the room's is someone's game passing itself off as the room, and goes)
   recv(data) {
+    globalThis.rsPerf?.bytes(data);
     this.lastMsg = performance.now(); let m; try { m = JSON.parse(data); } catch (e) { return; }
     if (m && typeof m === 'object' && typeof data === 'string' && data.startsWith('{"f":"')) { m.f = data.slice(6, data.indexOf('"', 6)); if (ROOM_ONLY.has(m.t)) { this.badMsgs = (this.badMsgs || 0) + 1; return; } }
     this.handle(m);
@@ -169,12 +171,12 @@ export class Net {
   }
   off() { this.status = 'off'; this.emit('status', 'disconnected'); for (const id of [...this.players.keys()]) this.drop(id); }
   leave() { for (const o of this.stale || []) try { o.close(); } catch (e) {} this.stale = []; this.wanted = false; clearTimeout(this.retryT); clearTimeout(this.openT); clearInterval(this.ping); if (this.ws) { const w = this.ws; this.ws = null; try { w.close(); } catch (e) {} } for (const id of [...this.players.keys()]) this.drop(id); this.status = 'off'; }
-  send(m) { if (this.connected) this.ws.send(JSON.stringify(m)); }
+  send(m) { if (this.connected) { const data = JSON.stringify(m); this.ws.send(data); globalThis.rsPerf?.bytes(data); } }
   // (a ping says while this page is loading a game: building a level holds the page up in one go (seconds on a phone), so
   // nothing at all is heard from it meanwhile, and a room that takes out lines silent for long leaves it be (busy: up to
   // that many seconds). Old rooms answer it as any ping)
   pingNow(now = performance.now()) { if (!this.connected) return; const busy = this.loading && now - this.loading < 300000;
-    this.ws.send(JSON.stringify(busy ? { t: 'ping', c: Math.round(now), busy: 180 } : { t: 'ping', c: Math.round(now) })); }
+    this.send(busy ? { t: 'ping', c: Math.round(now), busy: 180 } : { t: 'ping', c: Math.round(now) }); }
   loadingNow(on = true) { this.loading = on ? performance.now() : 0; this.pingNow(); }
   // (one message that trips a bug mustn't take the game down: it's caught, reported once, and the game carries on)
   emit(k, ...a) { const f = this.on[k]; if (!f) return; try { f(...a); } catch (e) { const n = (this.emitErrs = this.emitErrs || {}); if (!n[k]) { n[k] = 1; try { window.__crash && window.__crash('caught', e, { where: 'net ' + String(k).slice(0, 16) }); } catch (e2) {} } } }
@@ -184,7 +186,7 @@ export class Net {
   }
   handle1(m) {
     switch (m.t) {
-      case 'welcome': { const again = this.status === 'reconnecting', wasHost = this.host; this.id = m.id; this.host = m.host; this.hostId = m.hostId || (m.host ? m.id : null); this.hostName = m.hostName || ''; this.orig = m.orig || null; this.saved = m.saved || null; this.back = !!m.back; this.max = m.max || this.max; this.statsOk = !!m.stats; this.status = 'on'; this.tries = 0; for (const o of this.stale || []) try { o.close(); } catch (e) {} this.stale = [];
+      case 'welcome': { globalThis.rsPerf?.welcome(); const again = this.status === 'reconnecting', wasHost = this.host; this.id = m.id; this.host = m.host; this.hostId = m.hostId || (m.host ? m.id : null); this.hostName = m.hostName || ''; this.orig = m.orig || null; this.saved = m.saved || null; this.back = !!m.back; this.max = m.max || this.max; this.statsOk = !!m.stats; this.status = 'on'; this.tries = 0; for (const o of this.stale || []) try { o.close(); } catch (e) {} this.stale = [];
         const listed = new Set(m.players.map(p => p.id));
         for (const id of [...this.players.keys()]) if (!listed.has(id)) this.drop(id);      // (anyone who left while we were away)
         for (const p of m.players) { const o = this.players.get(p.id); if (o) Object.assign(o, { name: p.name, host: p.host, char: p.char || o.char }); else this.players.set(p.id, { id: p.id, name: p.name, host: p.host, char: p.char || undefined }); }

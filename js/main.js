@@ -75,7 +75,7 @@ import { preloadInkTurkey } from './inkfilm.js';      // (Ben's film: your body'
 
 // start downloading everyone's 3D model now, while the menu is still up
 const MEDIA_ON = false;      // the DJ booth / music and the TVs (off for now)
-const MODEL_LOAD = preloadModels([modelFor(TOMMY_DEF).url, ...Object.values(SQUAD).filter(d => !d.playerOnly && d.model).map(d => modelFor(d).url)], (k, n) => window.LoadArt && window.LoadArt.bar.step(0.04 + 0.34 * k / n, 0.04 + 0.34 * Math.min(1, (k + 1) / n), 4));   // (Ronnie's body only loads if someone plays as him)
+const MODEL_LOAD = preloadModels([modelFor(TOMMY_DEF).url, ...Object.values(SQUAD).filter(d => !d.playerOnly && d.model).map(d => modelFor(d).url)], (k, n) => { window.rsPerf?.models(k, n); if (window.LoadArt) window.LoadArt.bar.step(0.04 + 0.34 * k / n, 0.04 + 0.34 * Math.min(1, (k + 1) / n), 4); });   // (Ronnie's body only loads if someone plays as him)
 // ONE PAGE, GAME AFTER GAME (2.31.261, the owner: "everything stays within the game... like an app"). Everything below
 // runs once per game (runGame): leaving it (MAIN MENU, back to the room's lobby, CHANGE on the PLAY panel) takes it all
 // down again (teardown, at the bottom) and goes back to the menus on this same page, which never reloads. The renderer,
@@ -1953,6 +1953,8 @@ function frame(simDt) {
   try { quality.frame(simDt, !!(shopV || emoView || vrEC || paused || G.over || loadShown || cineC || dateC || attackFx.inCutscene || attackFx.cut || (director.imposter && (director.imposter.replay || director.imposter.film))), view); } catch (e) { console.warn('quality', e); }      // (levels of detail, and AUTO's frame-rate watch)      // (emoView, vrEC: watching your own emote is a shot, like a film: the frame-rate watch doesn't count it, so it never steps the game's quality down)
   if (simDt == null) { if (shopV < 1) { fpHide(view); bodyHide(view, Character.ALL, selfBody && selfBody.c); try { renderer.render(scene, view); } finally { fpShow(); bodyShow(); } } if (shopV > 0) try { director.snd.shopDraw(renderer, shopV < 1); } catch (e) { console.warn('shop', e); } }      /* (__devCam: developer mode MODELS camera) */      // (Imposter's replay, the BOSS FIGHT entrance and a PROP HUNT hider's view of their prop have their own cameras)
   for (const gr of cineHid) gr.visible = true;
+  if (simDt == null && window.rsPerf) window.rsPerf.frame((player.flatMode || xr) && director.running &&
+    !player.menuLock && !paused && !G.over && !loadShown && !shopV && !cineC && !dateC && !document.querySelector('#loadscreen.on'));
   learnShader();      // (a shader built during play: remember its kind, so next time it's built up front)
 }
 // your own emote, on a phone or a computer: the camera swings round in front of you so you can watch your character do
