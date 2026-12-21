@@ -112,9 +112,19 @@ export class Net {
   get connected() { return this.ws && this.ws.readyState === 1; }
   connect(code, name, relay = RELAY) {
     this.code = code.toUpperCase(); this.name = name; this.relay = relay; this.wanted = true; this.tries = 0; this.status = 'connecting';
-    if (!this.visHooked) { this.visHooked = true;      // (back from the background on a phone: check the line straight away)
-      document.addEventListener('visibilitychange', () => { if (document.hidden) return; const t = performance.now();
-        setTimeout(() => { if (this.wanted && this.id && this.status === 'on' && (!this.connected || (this.lastMsg || 0) < t)) { this.tries = 0; this.lost(true); } }, 1500); }); }      // (nothing at all in the 1.5s since: the line died while we were away)
+    if (!this.onVisible) {
+      this.onVisible = () => {
+        clearTimeout(this.resumeT);
+        if (document.hidden || !this.wanted) return;
+        const t = performance.now();
+        this.resumeT = setTimeout(() => {
+          if (this.wanted && this.id && this.status === 'on' && (!this.connected || (this.lastMsg || 0) < t)) {
+            this.tries = 0; this.lost(true);
+          }
+        }, 1500);
+      };
+      document.addEventListener('visibilitychange', this.onVisible);
+    }
     clearInterval(this.ping); this.ping = setInterval(() => {      // every 2s: the ping display, and a check the line's still alive
       const now = performance.now(), stalled = now - (this.lastTick || now) > 3500; this.lastTick = now;
       if (stalled) this.lastMsg = Math.max(this.lastMsg || 0, now - 2000);      // (this page was frozen, e.g. loading a level: that silence was ours, not the line's)
@@ -123,7 +133,7 @@ export class Net {
     this.open();
     // (given up on: the line is closed too. Left open, a slow line got in later anyway, and everyone in the room had a
     // player in their list who'd been told it failed: never there, never ready, holding up START)
-    return new Promise((res, rej) => { this.on.welcome = res; this.on.welcomeFail = rej; setTimeout(() => { if (this.status !== 'connecting') return; this.leave(); rej(new Error('timeout')); }, 8000); });
+    return new Promise((res, rej) => { this.on.welcome = res; this.on.welcomeFail = rej; clearTimeout(this.joinT); this.joinT = setTimeout(() => { if (this.status !== 'connecting') return; this.leave(); rej(new Error('timeout')); }, 8000); });
   }
   open() {
     // (c: this try's own mark. The room says which line took over from one it closes: one of ours, or another tab's)
@@ -169,8 +179,17 @@ export class Net {
     const wait = now ? 0 : [250, 600, 1200, 2000, 3000, 4000][Math.min(this.tries, 5)]; this.tries++;
     clearTimeout(this.retryT); this.retryT = setTimeout(() => { if (this.wanted && this.status === 'reconnecting') this.open(); }, wait);
   }
-  off() { this.status = 'off'; this.emit('status', 'disconnected'); for (const id of [...this.players.keys()]) this.drop(id); }
-  leave() { for (const o of this.stale || []) try { o.close(); } catch (e) {} this.stale = []; this.wanted = false; clearTimeout(this.retryT); clearTimeout(this.openT); clearInterval(this.ping); if (this.ws) { const w = this.ws; this.ws = null; try { w.close(); } catch (e) {} } for (const id of [...this.players.keys()]) this.drop(id); this.status = 'off'; }
+  // Only terminal paths. A reconnect still needs the ping and foreground checks.
+  stopChecks() {
+    if (this.onVisible) document.removeEventListener('visibilitychange', this.onVisible);
+    this.onVisible = null;
+    clearTimeout(this.resumeT); clearTimeout(this.joinT);
+    clearTimeout(this.retryT); clearTimeout(this.openT); clearInterval(this.ping);
+    for (const old of this.stale || []) try { old.close(); } catch {}
+    this.stale = [];
+  }
+  off() { this.stopChecks(); this.status = 'off'; this.emit('status', 'disconnected'); for (const id of [...this.players.keys()]) this.drop(id); }
+  leave() { this.wanted = false; this.stopChecks(); if (this.ws) { const w = this.ws; this.ws = null; try { w.close(); } catch (e) {} } for (const id of [...this.players.keys()]) this.drop(id); this.status = 'off'; }
   send(m) { if (this.connected) { const data = JSON.stringify(m); this.ws.send(data); globalThis.rsPerf?.bytes(data); } }
   // (a ping says while this page is loading a game: building a level holds the page up in one go (seconds on a phone), so
   // nothing at all is heard from it meanwhile, and a room that takes out lines silent for long leaves it be (busy: up to
@@ -186,7 +205,7 @@ export class Net {
   }
   handle1(m) {
     switch (m.t) {
-      case 'welcome': { globalThis.rsPerf?.welcome(); const again = this.status === 'reconnecting', wasHost = this.host; this.id = m.id; this.host = m.host; this.hostId = m.hostId || (m.host ? m.id : null); this.hostName = m.hostName || ''; this.orig = m.orig || null; this.saved = m.saved || null; this.back = !!m.back; this.max = m.max || this.max; this.statsOk = !!m.stats; this.status = 'on'; this.tries = 0; for (const o of this.stale || []) try { o.close(); } catch (e) {} this.stale = [];
+      case 'welcome': { clearTimeout(this.joinT); globalThis.rsPerf?.welcome(); const again = this.status === 'reconnecting', wasHost = this.host; this.id = m.id; this.host = m.host; this.hostId = m.hostId || (m.host ? m.id : null); this.hostName = m.hostName || ''; this.orig = m.orig || null; this.saved = m.saved || null; this.back = !!m.back; this.max = m.max || this.max; this.statsOk = !!m.stats; this.status = 'on'; this.tries = 0; for (const o of this.stale || []) try { o.close(); } catch (e) {} this.stale = [];
         const listed = new Set(m.players.map(p => p.id));
         for (const id of [...this.players.keys()]) if (!listed.has(id)) this.drop(id);      // (anyone who left while we were away)
         for (const p of m.players) { const o = this.players.get(p.id); if (o) Object.assign(o, { name: p.name, host: p.host, char: p.char || o.char }); else this.players.set(p.id, { id: p.id, name: p.name, host: p.host, char: p.char || undefined }); }
@@ -214,7 +233,7 @@ export class Net {
   bye(m) {
     if (m.why === 'replaced' && !(this.cns || []).includes(m.by)) {
       const w = this.ws; this.ws = null; if (w) { w.onclose = w.onmessage = w.onerror = null; try { w.close(); } catch (e) {} }
-      this.wanted = false; clearTimeout(this.retryT); clearTimeout(this.openT); clearInterval(this.ping); this.off(); this.emit('gone', 'replaced'); return; }
+      this.wanted = false; this.off(); this.emit('gone', 'replaced'); return; }
     if (this.wanted && this.id) { this.tries = 0; this.lost(true); }
   }
 
