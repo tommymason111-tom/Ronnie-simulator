@@ -722,14 +722,22 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   if (!GAME_IDS.includes(mode)) mode = 'everyone';      // old links to Classic / Squad Intervention / Catch
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   // settings cog (top corner of the title screen): shows the version you're playing
-  const when = (v) => { const w = GAME_WHEN[v]; if (!w) return ''; const d = new Date(w + ':00Z');
-    return d.toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Europe/London' }).replace(/ (am|pm)$/, '$1'); };
-  $('#set-version').textContent = 'v' + GAME_VERSION; $('#set-date').textContent = when(GAME_VERSION); $('#set-date-row').hidden = !when(GAME_VERSION);      // (no date, no row)
-  $('#set-updates').innerHTML = GAME_UPDATES.map(([v, list]) => `<div class="upd"><b>v${v}${when(v) ? ` <i>${when(v)}</i>` : ''}</b><ul>${list.map(t => `<li>${t}</li>`).join('')}</ul></div>`).join('');
+  const dateFormat = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Europe/London' });
+  const when = v => GAME_WHEN[v] ? dateFormat.format(new Date(GAME_WHEN[v] + ':00Z')).replace(/ (am|pm)$/, '$1') : '';
+  $('#set-version').textContent = 'v' + GAME_VERSION; $('#set-date').textContent = when(GAME_VERSION); $('#set-date-row').hidden = !when(GAME_VERSION);
+  function drawUpdates() {
+    const box = $('#set-updates');
+    if (box.childElementCount) return;
+    box.innerHTML = GAME_UPDATES.map(([v, list]) => {
+      const date = when(v);
+      return `<div class="upd"><b>v${v}${date ? ` <i>${date}</i>` : ''}</b><ul>${list.map(t => `<li>${t}</li>`).join('')}</ul></div>`;
+    }).join('');
+  }
   // (2.31.360) its pages: GAME, SOUND, ABOUT and DEV, one at a time under the tabs; it always opens on GAME. Each page's
   // switches are read again as it opens (the pause menu or a tap on the FPS readout may have changed them)
   const setSync = [], setTab = (k) => { for (const t of $$('#settings .set-tab')) { const on = t.dataset.tab === k; t.classList.toggle('on', on); t.setAttribute('aria-selected', on ? 'true' : 'false'); }
     for (const p of $$('#settings .set-pane')) p.hidden = p.id !== 'set-p-' + k;
+    if (k === 'about') drawUpdates();
     const bd = $('#settings .set-body'); if (bd) bd.scrollTop = 0; };
   $('#settings .set-tabs').addEventListener('click', (e) => { const t = e.target.closest('.set-tab'); if (t) setTab(t.dataset.tab); });
   const setOpen = () => { setTab('game'); for (const f of setSync) f(); $('#settings').hidden = false; }, setShut = () => { $('#settings').hidden = true; };
@@ -840,7 +848,15 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     if (id === 'title') heroAgain();      // (back on the title after a game: he's made again, index.html __heroStart)
     $$('.dots i').forEach((d, i) => d.classList.toggle('on', ['place', 'mode', 'ready'].indexOf(id) === i));
     $('.dots').classList.toggle('hide', id !== 'ready');   // (not on the pickers: the map picker has its own counter)
-    if (id === 'mode') { drawModes(); window.RSLocks.refresh(); }
+    if (id === 'place') {
+      for (const a of ARTS) if (a.kind === 'place' && a.dirty) artDraw(a, performance.now());
+      thumbs();
+    }
+    if (id === 'mode') {
+      drawModes();
+      for (const a of ARTS) if (a.kind === 'mode' && a.dirty && a.cv.isConnected) artDraw(a, performance.now());
+      window.RSLocks.refresh();
+    }
     if (id === 'ready') { drawReady(); goGate(); }
     if (id === 'place' || id === 'mode') artKick();      // (the picked card's picture moves again)
     blip(520, 0.06);
@@ -1010,7 +1026,10 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   // A picked card's picture moves gently; a tapped one plays its burst. One loop for them all, only while they're on screen
   // (a picture that's finished its burst bumps data-v, so the headset's panel takes a fresh picture of the page)
   const ARTS = new Set(); let artRaf = 0, artLast = 0;
-  const artDraw = (a, now) => { let p = 0; if (a.tap) { p = (now - a.tap) / 1100; if (p >= 1) { a.tap = 0; p = 0; a.cv.dataset.v = (+a.cv.dataset.v || 0) + 1; } }
+  const artDraw = (a, now) => {
+    if (a.kind === 'place' && current !== 'place') { a.dirty = true; return; }
+    a.dirty = false;
+    let p = 0; if (a.tap) { p = (now - a.tap) / 1100; if (p >= 1) { a.tap = 0; p = 0; a.cv.dataset.v = (+a.cv.dataset.v || 0) + 1; } }
     const sel = a.sel(); if (sel && !a.on) a.t0 = now; a.on = sel;      // (a game's picture is still until picked, then moves on from that same still)
     if (window.__howto && window.__howto.drawArt) window.__howto.drawArt(a.cv, a.kind, a.id, { t: a.kind === 'mode' ? (sel ? 1 + (now - a.t0) / 1000 : 1) : now / 1000 + a.seed, k: a.tap ? Math.sin(p * Math.PI) : 0, p, sel, v: a.v && a.v() }); };
   function artLoop(now) { artRaf = 0; if (now - artLast < 32) { artRaf = requestAnimationFrame(artLoop); return; } artLast = now; let live = false;
@@ -1019,7 +1038,10 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   const artKick = () => { if (!artRaf) artRaf = requestAnimationFrame(artLoop); };
   const artAdd = (cv, kind, id, sel, v) => { const a = cv.__art = { cv, kind, id, sel, v, tap: 0, seed: (ARTS.size * 2.3) % 9 }; ARTS.add(a); artDraw(a, performance.now()); };
   const artTap = (cv) => { const a = cv && cv.__art; if (a) { a.tap = performance.now(); artKick(); } };
-  window.addEventListener('inkfolk', () => { const now = performance.now(); for (const a of ARTS) if (a.cv.isConnected) artDraw(a, now); });      // (a squad member's sprite sheet arrived: draw them in)
+  window.addEventListener('inkfolk', () => { const now = performance.now(); for (const a of ARTS) if (a.cv.isConnected) {
+    if (a.kind === 'mode' && current !== 'mode') a.dirty = true;
+    else artDraw(a, now);
+  } });      // (a squad member's sprite sheet arrived: draw them in)
   const artRedraw = (cv) => { const a = cv && cv.__art; if (a) artDraw(a, performance.now()); };
 
   // ---------------------------------------------------------------- shared by the two pickers

@@ -54,8 +54,22 @@ try {
         await c.send('Emulation.setCPUThrottlingRate',{rate:Number(env.CPU||1)});
         if (env.MBPS) await c.send('Network.emulateNetworkConditions',{offline:false,latency:40,downloadThroughput:+env.MBPS*125000,uploadThroughput:1250000});
       }
-      for (const cache of ['cold','warm']) {
+      for (const cache of (env.COLD_ONLY ? ['cold'] : ['cold','warm'])) {
+        let profiler;
+        if (env.PROFILE) {
+          profiler = await p.context().newCDPSession(p);
+          await profiler.send('Profiler.enable');
+          await profiler.send('Profiler.start');
+        }
         await p.goto('http://127.0.0.1:'+server.address().port+(env.ASSETS?'/index.html?bench=':'/index.html?go=1&place=')+place+'&mode='+mode+(env.EXTRA||''));
+        if (profiler) {
+          const {profile} = await profiler.send('Profiler.stop');
+          fs.writeFileSync(env.PROFILE, JSON.stringify(profile));
+          console.log(JSON.stringify(await p.evaluate(()=>({
+            dom:performance.now(),resources:performance.getEntriesByType('resource').slice(-10).map(e=>[e.name,e.startTime,e.responseEnd])
+          }))));
+          if (env.PROFILE_ONLY) break;
+        }
         if (env.ASSETS) {
           const a=await p.evaluate(async()=>{
             const [{preloadModels},{TOMMY_DEF},{SQUAD},{modelFor}]=await Promise.all(['ragdoll','tommy','squad','rig'].map(x=>import('./js/'+x+'.js')));
