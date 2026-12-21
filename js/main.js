@@ -836,6 +836,7 @@ function respawnPlayer() {
 function newGame(id, why) {
   window.__crashStep = 'new game: ' + id;
   try { if (window.__crashBeat) window.__crashBeat(); } catch (e) {}      // (written down now: if the phone closes the game while this mode starts, the next load says so)
+  setTimeout(() => { if (window.__crashStep === 'new game: ' + id) window.__crashStep = 'playing ' + id; }, 6000);      // (started: from here on a kill is one in play. It said 'new game' for the whole game)
   // (only the games this place has: Run the Pub needs the pub's bar and seats, the sweep needs Lidl. A game from anywhere
   // else (another player's restart message, a stray call) starts this place's own first game instead of crashing)
   { const ok = PLACE_GAMES[room.placeId]; if (ok && !ok.includes(id)) { console.warn('not a game for ' + room.placeId + ': ' + id); id = ok[0]; } }
@@ -1757,7 +1758,7 @@ function frame(simDt) {
   time += dt;
   // (the game that's on, told to the menu when it changes, for the page's address or the room's mark: a page Safari loads
   // again comes back into this place and game, menu.js __gameNow. The warm-up counts as the game that's coming)
-  { const m = (warm && warm.mode) || director.fullMode || director.mode; if (m && m !== G.notedMode && director.running !== false) { G.notedMode = m; try { window.__gameNow && window.__gameNow(room.placeId, m); } catch (e) {} } }
+  { const m = (warm && warm.mode) || director.fullMode || director.mode; if (m && m !== G.notedMode && director.running !== false) { G.notedMode = m; if (/^playing/.test(window.__crashStep || '')) window.__crashStep = 'playing ' + m; try { window.__gameNow && window.__gameNow(room.placeId, m); } catch (e) {} } }
   for (const f of (window.RS && window.RS.onFrame) || []) try { f(dt); } catch (e) { console.warn('onFrame', e); }      // (developer mode's test bench)
   const xr = renderer.xr.isPresenting;
   if (loadShown && !G.lsFirst) { G.lsFirst = true; window.__pm && window.__pm('frame1'); const pa = window.__lsPlaceAt; if (pa) try { localStorage.setItem('rs_lsbuild', Math.min(30, (performance.now() - pa) / 1000).toFixed(1)); } catch (e) {} window.LoadArt && window.LoadArt.bar.step(0.9, 0.97, 0.6); }      // (the level's built and drawing: the pint's nearly full; how long the build took, for next time's pint)
