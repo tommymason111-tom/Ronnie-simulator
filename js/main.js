@@ -1,6 +1,7 @@
 // RONNIE SIMULATOR — Phase 1 (WebXR / three.js, runs in the Meta Quest 3 browser,
 // and on phones / tablets / computers with on-screen controls).
 import * as THREE from 'three';
+import { NEW_ON as NEW_ITEMS, preload as preloadItems } from './newitems.js';
 import { STAGES, FOODS, TUNING, JUNK_TYPES, pickJunk, heightOf, widthOf, vrOn } from './config.js';
 import { buildRoom } from './room.js';
 import { buildGrid } from './levels/grid.js';
@@ -138,6 +139,7 @@ async function runGame(SEL) {
   setTimeout(() => { if (!done && st) st.textContent = 'Getting the squad ready…'; }, 400);
   window.__ls && window.__ls('squad');
   await Promise.race([MODEL_LOAD, new Promise(r => setTimeout(r, 25000))]); done = true;
+  if (NEW_ITEMS) await Promise.race([preloadItems(SEL.place), new Promise(r => setTimeout(r, 15000))]);      // (the new item models a place shows from the start, when they're on: newitems.js)
   // (the place is built in one go next: tick the step and let it be drawn first. The loading animations keep going
   // while it builds; in the headset the page's frames are paused, so don't wait long for one)
   if (window.__ls) { window.__ls('place'); await new Promise(r => { let d = false; const go = () => { if (!d) { d = true; r(); } }; requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 60); }); } }
@@ -255,6 +257,8 @@ if (room.big) {
   for (let i = 0; i < 140; i++) items.spawn(JUNK_TYPES[i % JUNK_TYPES.length], i < spots.length && items.items.every(it => it.pos.distanceToSquared(spots[i]) > 0.3 * 0.3) ? spots[i] : items.freeSpawn());
   items.respawnDelay = 1.5;
   items.minFood = 150;
+  // (the new item models, when they're on: drinks on the pub's tables, a mix of every can, bottle and pint: newitems.js)
+  if (NEW_ITEMS && SEL.place === 'pub') { const D = ['can', 'can', 'beer', 'cider', 'pint', 'lager', 'lager', 'crushed']; for (let i = 0; i < 24; i++) items.spawn(D[i % D.length], items.freeSpawn()); }
 }
 else {
   [['burger', 0], ['pizza', 1], ['doughnut', 2], ['can', 3]].forEach(([t, i]) => items.spawn(t, room.spawns[i]));
@@ -288,10 +292,10 @@ items.onLand = (it, speed) => {
   if (time - G.lastLand < 0.08) return;
   G.lastLand = time;
   // what it's made of decides what it sounds like landing (a full drink sloshes; a glass hitting hard shatters)
-  const d = it.def, v = Math.min(1, speed / 4), glassy = /pint|glass|wine|beer|cider|spirit/.test(it.type);
+  const d = it.def, v = Math.min(1, speed / 4), glassy = /pint|glass|wine|beer|cider|spirit/.test(it.type) || !!d.lager;      // (lager: the new pints, newitems.js)
   if (glassy && speed > 6.5) sfx('shatter', it.pos, v);
-  else if (d.drink && !it.empty && speed > 2.5) { sfx(glassy ? 'hit_glass' : it.type === 'can' ? 'can' : 'hit_plastic', it.pos, v); sfx('slosh', it.pos, v * 0.8); }
-  else sfx(it.type === 'can' ? 'can' : glassy ? 'hit_glass' : it.type === 'mug' ? 'hit_ceramic' : d.chair ? 'hit_wood' : d.mag || d.bag || d.mat ? 'hit_cardboard' : d.condiment || it.type === 'cup' || it.type === 'soft' ? 'hit_plastic' : d.prop ? 'hit_metal' : 'hit_soft', it.pos, v);
+  else if (d.drink && !it.empty && speed > 2.5) { sfx(glassy ? 'hit_glass' : it.type === 'can' || d.crushed ? 'can' : 'hit_plastic', it.pos, v); sfx('slosh', it.pos, v * 0.8); }
+  else sfx(it.type === 'can' || d.crushed ? 'can' : glassy ? 'hit_glass' : it.type === 'mug' ? 'hit_ceramic' : d.chair ? 'hit_wood' : d.mag || d.bag || d.mat ? 'hit_cardboard' : d.condiment || it.type === 'cup' || it.type === 'soft' ? 'hit_plastic' : d.prop ? 'hit_metal' : 'hit_soft', it.pos, v);
 };
 // PHYSICS FEEL: a hard landing kicks up a little puff of dust ; a heavy one right by you jolts the view
 { const _land = items.onLand;
@@ -500,7 +504,7 @@ function drinkUpdate(it, hand, dt) {
   if (tilt < TUNING.chugTiltDeg) return;
   const before = it.chug;
   it.chug += dt;
-  if (Math.floor(before / 0.3) !== Math.floor(it.chug / 0.3)) { sfx(it.def.shake || it.type === 'soft' ? 'slurp' : 'glug', null, 0.9, 'drink_' + it.type);      // (a straw slurps; a can, a glass, a bottle glugs)
+  if (Math.floor(before / 0.3) !== Math.floor(it.chug / 0.3)) { sfx(it.def.shake || it.type === 'soft' ? 'slurp' : 'glug', null, 0.9, 'drink_' + (it.def.sfx || it.type));      // (a straw slurps; a can, a glass, a bottle glugs)
     hand && hand.pulse(0.4, 40); }
   it.setLevel(Math.floor(it.chug / TUNING.chugTime * 4));      // (a glass's level goes down as you drink it)
   if (it.chug >= TUNING.chugTime) finishDrink(it);
@@ -522,7 +526,7 @@ function finishDrink(it) {
     amount *= 1.5;
     words.show('BULKING!', at, '#e53935', 0.15 * player.scale, 1.6);
     say(it.placedBy || cast.find(c => c.id === 'lewis'), 'shake');
-  } else if (it.def.beer) {    // a lager from Lewis's mess
+  } else if (it.def.beer || it.def.lager) {    // a lager from Lewis's mess (or a pint of it: newitems.js)
     words.show(['CHEERS!', 'GET IT DOWN YA!', 'WARM. STILL GOOD.'][Math.floor(Math.random() * 3)], at, '#f0b440', 0.13 * player.scale, 1.4);
   } else {
     setTimeout(() => sfx('trumpet', null, 1), 250);

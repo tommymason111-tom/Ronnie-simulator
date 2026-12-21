@@ -54,7 +54,7 @@ const SHINE = { 0xff5a1f: [0.8, 0.05], 0xffb81a: [0.55, 0.1], 0xd32f2f: [0.6, 0.
   0xffcf1a: [0.82, 0.02], 0xd42a1e: [0.85, 0.02], 0xffc0d8: [0.45, 0.2], 0xfff3d6: [0.45, 0.2], 0xffb0d8: [0.5, 0.1], 0xc8102e: [0.95, 0], 0x5a2a12: [0.8, 0.1], 0x5a2e14: [0.35, 0.9] };
 export const merge = (ps) => merge0(ps.map(g => g.attributes.surf ? g : surf(g, ...(SHINE[g.userData.hex] || SURF))));
 export const foodMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0 });
-const foodPatch = (sh) => {
+export const foodPatch = (sh) => {
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 surf;\nvarying vec2 vSurf;\nvarying vec3 vFP;')
     .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSurf = surf; vFP = position;');
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>

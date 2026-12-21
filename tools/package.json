@@ -9,6 +9,7 @@
     "@gltf-transform/functions": "^4.2.1",
     "jpeg-js": "^0.4.4",
     "meshoptimizer": "^0.22.0",
+    "sharp": "^0.34.5",
     "three": "^0.170.0",
     "three-mesh-bvh": "^0.9.18",
     "xatlas-wasm": "^0.2.0"

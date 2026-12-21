@@ -96,6 +96,12 @@ export const FOODS = {
   sodagun:   { label: 'Soft-drink gun', bulk: 0, bites: 1, radius: 0.04, mass: 0.4, prop: true, gun: true },
 };
 
+// the new item models' new things (js/newitems.js), only while they're switched on (sessionStorage rs_newitems = '1'): a
+// pint of lager (Foster's, Corona, Madrí: its sounds a pint's), a crushed can (rubbish to throw)
+try { if (sessionStorage.getItem('rs_newitems') === '1') Object.assign(FOODS, {
+  lager: { label: 'Pint of lager', bulk: 15, bites: 1, radius: 0.045, mass: 0.6, drink: true, lager: true, booze: true, sfx: 'pint' },
+  crushed: { label: 'Crushed can', bulk: 0, bites: 1, radius: 0.04, mass: 0.05, prop: true, crushed: true, sfx: 'can' } }); } catch (e) {}
+
 export const TUNING = {
   gravity: -9.81,
   biteCooldown: 0.45,      // seconds between bites

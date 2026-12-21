@@ -1,0 +1,186 @@
+// THE NEW ITEM MODELS (the owner's 71 Tripo models, 2026-12-21). Behind a switch until the owner approves the pictures:
+// sessionStorage rs_newitems = '1' (or developer mode's 👥 MULTIPLAYER page) turns them on; off, nothing here runs and the
+// game is exactly as it was.
+//
+// Each model is made game-ready by tools/items/build.mjs (docs/remodel/items.md: the recipe) into assets/items/<name>.glb:
+// its picture sized for a phone (WebP), quantised and meshopt-compressed, a lighter level of detail in the same file
+// (the same points, fewer triangles), a cans's/bottle's/mat's/pint's print cut out with the label's uv. Here:
+//   ITEMS: which model (and label) each game item and variant gets. A food (burger, pizza, sausage roll) becomes the
+//     close-up shape foods.js bites and makes its far shapes from (foodGeo/foodMat); anything else is a whole item
+//     (itemObject: close up, then the lighter level past foods.js's HI_NEAR) or a shop/pub display (itemParts).
+//   Each model is downloaded only when something needs it (load), the ones a place shows from the start before it's built
+//   (preload: main.js, while the squad loads); an item made before its model came is made again when it does (whenReady).
+//   Labels: js/labels.js draws them (a pub table gets a mix: the variants below are picked at random per placement).
+//   Glass: a pint is its drink (the model shrunk by the glass's wall, its baked-in print painted out by the pipeline) inside
+//     a see-through glass with the print on it, the rim a fine bright ring; the empty tumbler is all glass.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { labelTexture } from './labels.js';
+import { foodPatch } from './foodmodels.js';
+import { NULL_UV } from './brands.js';
+import { defineGrip, GRIPS } from './grips.js';
+import { HOLD } from './hold.js';
+
+const ss = (k) => { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
+export const NEW_ON = ss('rs_newitems') === '1';
+const VER = 1;      // (bump when assets/items/*.glb change: the downloads' cache-buster)
+const ASSET = new URL('../assets/items/', import.meta.url).href;
+
+// ------------------------------------------------------------------------------------------- which model each item gets
+const MONSTER = ['monster0', 'monster1', 'monster2'], CAN330 = ['coke', 'cokelight', 'pepsimax', 'fanta'], CRUSHED = ['coke', 'pepsimax', 'fanta', 'cokelight'];
+const MATS = ['matcorona', 'matjubel', 'matguinness', 'matmadri', 'matfosters'];
+const LAGERS = [['pint_fosters', 'pintfosters'], ['pint_corona', 'pintcorona'], ['pint_madri', 'pintmadri']];
+//   food: the close-up model (surf: its shine and pores for foodMat); at(v): the model, label and any part's own colour for
+//   variant v (null: that variant keeps its old look); n: how many variants a random pick chooses from
+export const ITEMS = {
+  burger: { food: 'hamburger', surf: [0.35, 0.35] },
+  pizza: { food: 'pepperoni_pizza_slice', surf: [0.45, 0.3] },
+  sausageroll: { food: 'sausage_roll', surf: [0.4, 0.4] },
+  can: { n: 7, at: (v) => v < 3 ? { model: 'can_500', label: MONSTER[v] } : { model: 'can_330', label: CAN330[(v - 3) % 4] } },
+  crushed: { n: 4, at: (v) => ({ model: 'can_crushed', label: CRUSHED[v % 4] }) },
+  beer: { at: () => ({ model: 'bottle_long', label: 'corona' }) },
+  cider: { at: () => ({ model: 'bottle_long', label: 'kopparberg' }) },
+  spirit: { at: (v) => v % 6 === 1 ? { model: 'bottle_whiskey', label: 'jackdaniels' } : null },
+  condiment: { at: (v) => v === 0 ? { model: 'bottle_squeeze', label: 'heinz', tint: { body: '#b8121c', cap: '#f3f1ea' } } : v === 1 ? { model: 'bottle_squeeze', label: 'hellmanns' } : null },
+  shake: { at: () => ({ model: 'bottle_shaker', label: 'gymshark' }) },
+  beermat: { n: 5, at: (v) => ({ model: 'beer_mat', label: MATS[v % 5] }) },
+  pint: { at: () => ({ model: 'pint_guinness', label: 'pintguinness', deep: 2.2 }) },
+  lager: { n: 3, at: (v) => ({ model: LAGERS[v % 3][0], label: LAGERS[v % 3][1] }) },
+  glass: { at: () => ({ model: 'glass_tumbler' }) },
+  sodacup: { at: () => ({ model: 'red_soda_cup', tint: { body: '#b3121a', lid: '#f1f1ec', straw: '#f4f4f0' } }) },      // (ready, not in the game yet: the game's soft drink is a see-through tumbler whose level drops)
+};
+export function specOf(type, v = 0) { const I = ITEMS[type]; if (!NEW_ON || !I) return null; if (I.food) return { model: I.food, food: true, surf: I.surf }; return I.at ? I.at(v | 0) : null; }
+export const modelsOf = (type) => { const I = ITEMS[type]; if (!I) return []; if (I.food) return [I.food]; const s = new Set(); for (let v = 0; v < (I.n || 6); v++) { const x = I.at(v); if (x) s.add(x.model); } return [...s]; };
+// a random variant, for an item placed without one (a pub table gets a mix)
+export function pickNew(type) { const I = ITEMS[type]; return I && I.n ? Math.floor(Math.random() * I.n) : 0; }
+if (NEW_ON) {      // (their holds: a pint of lager round the glass like a pint, a crushed can like a can; a squeeze bottle stands on its cap, so it's held that way up)
+  defineGrip('lager', 'wrap', { pt: [0.5, 0.42, 0.5], up: '+y', drink: 62 }); defineGrip('crushed', 'wrap', { pt: [0.5, 0.5, 0.5], up: '+y', spread: [0, 0, 1, 2] });
+  if (GRIPS.condiment) GRIPS.condiment = { ...GRIPS.condiment, up: '+y' };
+  HOLD.lager = HOLD.pint; HOLD.crushed = HOLD.can;
+}
+
+// ------------------------------------------------------------------------------------------- loading
+const LOADS = new Map(), READY = new Map(), WAIT = new Map();
+export const stats = { loads: 0, bytes: 0, ms: 0, failed: 0 };
+let loader = null;
+export function load(name) {
+  if (!LOADS.has(name)) LOADS.set(name, (async () => {
+    if (!loader) { loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder); }
+    for (let i = 0; i < 3; i++) {
+      try { const t0 = performance.now(), res = await fetch(ASSET + name + '.glb?v=' + VER); if (!res.ok) throw new Error('item model ' + res.status + ' ' + name);
+        const buf = await res.arrayBuffer(), g = await loader.parseAsync(buf, ASSET), m = unpack(name, g);
+        stats.loads++; stats.bytes += buf.byteLength; stats.ms += performance.now() - t0; READY.set(name, m);
+        const w = WAIT.get(name); WAIT.delete(name); if (w) for (const f of w) { try { f(); } catch (e) { console.warn('newitems', e); } }
+        return m; }
+      catch (e) { if (i === 2) { stats.failed++; console.warn('newitems: no model', name, e); LOADS.delete(name); return null; } await new Promise(r => setTimeout(r, 500 * (i + 1))); } }
+    return null;
+  })());
+  return LOADS.get(name);
+}
+export const ready = (name) => READY.get(name) || null;
+export const allModels = () => [...READY.values()];      // (tests/items.test.mjs: what's loaded)
+// call f once this type's model for variant v is in (now, if it already is)
+export function whenReady(type, v, f) { const s = specOf(type, v); if (!s) return false; if (READY.has(s.model)) return false; load(s.model); if (!WAIT.has(s.model)) WAIT.set(s.model, []); WAIT.get(s.model).push(f); return true; }
+// what a place shows from the start (its tables, its displays) loaded before it's built; the rest as they're needed
+const EVERYWHERE = ['burger', 'pizza', 'sausageroll', 'can'], PLACES = { pub: ['beer', 'cider', 'spirit', 'condiment', 'beermat', 'pint', 'lager', 'glass', 'crushed'], garden: ['beer', 'shake', 'crushed'] };
+export function preload(place) { if (!NEW_ON) return Promise.resolve(); const names = new Set(); for (const t of [...EVERYWHERE, ...(PLACES[place] || [])]) for (const m of modelsOf(t)) names.add(m); return Promise.all([...names].map(load)); }
+
+// a downloaded model, unpacked: its parts (by material name) as plain float geometry in the item's frame, the lighter
+// level's parts (the same points, their own triangles), its picture and what the pipeline noted (box, band, disc, rim)
+function unpack(name, gltf) {
+  gltf.scene.updateMatrixWorld(true); const out = { name, ext: {}, hi: [], lod1: [], map: null };
+  gltf.scene.traverse(o => { if (o.userData && (o.userData.box || o.userData.band || o.userData.disc)) out.ext = o.userData; });
+  const GET = ['getX', 'getY', 'getZ', 'getW'], floatAttr = (a) => { const n = a.count, s = a.itemSize, f = new Float32Array(n * s); for (let i = 0; i < n; i++) for (let k = 0; k < s; k++) f[i * s + k] = a[GET[k]](i); return new THREE.BufferAttribute(f, s); };
+  const seen = new Map();      // (the lighter level shares the close-up's points)
+  gltf.scene.traverse(o => {
+    if (!o.isMesh) return; const lod = /_lod1/.test(o.name) || /_lod1/.test(o.parent && o.parent.name || ''), part = o.material.name || 'body';
+    let base = seen.get(part);
+    if (!base) { const src = o.geometry, g = new THREE.BufferGeometry();
+      for (const [k, a] of Object.entries(src.attributes)) g.setAttribute(k, floatAttr(a));
+      g.applyMatrix4(o.matrixWorld); seen.set(part, base = g); }
+    const g = lod ? new THREE.BufferGeometry() : base;
+    if (lod) for (const [k, a] of Object.entries(base.attributes)) g.setAttribute(k, a);
+    g.setIndex(o.geometry.index ? new THREE.BufferAttribute(Uint32Array.from(o.geometry.index.array), 1) : null);
+    g.computeBoundingSphere(); g.computeBoundingBox(); g.userData.keepCPU = true;
+    (lod ? out.lod1 : out.hi).push({ part, geo: g });
+    if (o.material.map && !out.map) { out.map = o.material.map; out.map.anisotropy = 8; out.map.userData.keepCPU = true; }
+  });
+  return out;
+}
+
+// ------------------------------------------------------------------------------------------- materials
+const MATS_BY = new Map();
+const KIND = (m) => /^can/.test(m) ? 'can' : /^bottle/.test(m) ? 'bottle' : /^beer_mat/.test(m) ? 'mat' : /^(pint|glass)/.test(m) ? 'glass' : 'other';
+function partMat(model, spec, part) {
+  const key = model.name + '|' + (spec.label || '') + '|' + part + '|' + JSON.stringify(spec.tint || {}); if (MATS_BY.has(key)) return MATS_BY.get(key);
+  const k = KIND(model.name), tint = spec.tint && spec.tint[part]; let m;
+  if (part === 'print') { const surf = k === 'can' ? { metalness: 0.45, roughness: 0.32 } : k === 'mat' ? { roughness: 0.88 } : { roughness: 0.22 };
+    m = new THREE.MeshStandardMaterial({ map: labelTexture(spec.label, model), ...surf }); }
+  else if (part === 'shell') m = glassMat(model, spec);
+  else if (part === 'liquid') { m = new THREE.MeshStandardMaterial({ map: model.map, roughness: 0.3 });
+    if (spec.deep) { const k = spec.deep.toFixed(2);      // (a stout: its dark body deeper, the head still white)
+      m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = pow(diffuseColor.rgb, vec3(' + k + '));'); };
+      m.customProgramCacheKey = () => 'new-liquid-' + k; } }
+  else { const surf = k === 'can' ? { metalness: 0.75, roughness: 0.3 } : k === 'bottle' ? { roughness: 0.18 } : k === 'mat' ? { roughness: 0.92 } : { roughness: 0.6 };
+    m = new THREE.MeshStandardMaterial(tint ? { color: tint, ...surf, roughness: 0.3 } : model.map ? { map: model.map, ...surf } : { vertexColors: true, ...surf }); }
+  m.userData.keep = true; m.userData.newItem = true; m.name = 'new item ' + part;
+  MATS_BY.set(key, m); return m;
+}
+// see-through glass with its print: the print opaque where it's drawn, the glass faint everywhere else; the room's light
+// on it (the scene's environment: quality.js) for its shine
+function glassMat(model, spec) {
+  const empty = !(model.hi || []).some(p => p.part === 'liquid');
+  const m = new THREE.MeshStandardMaterial({ color: 0xe8f4f7, roughness: 0.06, metalness: 0, transparent: true, opacity: empty ? 0.3 : 0.07, side: empty ? THREE.DoubleSide : THREE.FrontSide, depthWrite: false,
+    map: spec.label ? labelTexture(spec.label, model) : null });
+  m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#ifdef USE_MAP\n{ vec4 pt = texture2D(map, vMapUv); diffuseColor.rgb = mix(diffuseColor.rgb, pt.rgb, pt.a); diffuseColor.a = mix(diffuseColor.a, 1.0, pt.a); }\n#endif'); };
+  m.customProgramCacheKey = () => 'new-glass';
+  return m;
+}
+// the food's own material: its picture, with foodMat's pores and shine (foodmodels.js); a bite's cut face (its uv is
+// brands.js NULL_UV) takes the points' colour (the inside) instead of the picture
+const FOOD_MATS = new Map();
+function foodMaterial(model) {
+  if (FOOD_MATS.has(model.name)) return FOOD_MATS.get(model.name);
+  const m = new THREE.MeshStandardMaterial({ map: model.map, vertexColors: true, roughness: 0.8, metalness: 0 });
+  m.onBeforeCompile = (sh) => { foodPatch(sh); sh.fragmentShader = sh.fragmentShader
+    .replace('#include <map_fragment>', `float nIn = 0.0;\n#ifdef USE_MAP\nnIn = step(abs(vMapUv.x - ${NULL_UV[0].toFixed(7)}) + abs(vMapUv.y - ${NULL_UV[1].toFixed(7)}), 0.0002);\ndiffuseColor.rgb *= mix(texture2D(map, vMapUv).rgb, vec3(1.0), nIn);\n#endif`)
+    .replace('#include <color_fragment>', '#if defined( USE_COLOR )\ndiffuseColor.rgb *= mix(vec3(1.0), vColor, nIn);\n#endif'); };
+  m.customProgramCacheKey = () => 'food-surface-map'; m.userData.keep = true; m.userData.newFood = true; m.name = 'new food ' + model.name;
+  FOOD_MATS.set(model.name, m); return m;
+}
+
+// ------------------------------------------------------------------------------------------- what foods.js asks for
+// a food's close-up: { geo: () => a fresh copy of its shape (colour, uv, surf), mat } or null (not on / not loaded yet)
+export function newFood(type) {
+  const s = specOf(type); if (!s || !s.food) return null; const m = READY.get(s.model); if (!m) { load(s.model); return null; }
+  return { mat: foodMaterial(m), geo: () => { const src = m.hi[0].geo, g = src.clone(); g.setIndex(src.index.clone()); const n = g.attributes.position.count, sf = new Float32Array(n * 2);
+    for (let i = 0; i < n; i++) { sf[i * 2] = s.surf[0]; sf[i * 2 + 1] = s.surf[1]; } g.setAttribute('surf', new THREE.BufferAttribute(sf, 2)); g.userData.newModel = s.model; return g; } };
+}
+// a whole item (a drink, a mat, a bottle): a level of detail, the close-up's parts, then the lighter level past `far`
+// metres. null: not covered, not on, or not loaded yet
+export function itemObject(type, v, far) {
+  const s = specOf(type, v); if (!s || s.food) return null; const m = READY.get(s.model); if (!m) { load(s.model); return null; }
+  const lod = new THREE.LOD(), hi = group(m, s, m.hi), lo = group(m, s, m.lod1.length ? m.lod1 : m.hi);
+  hi.name = type + ' close up'; lod.addLevel(hi, 0); lod.addLevel(lo, far); lod.userData.newModel = s.model; return lod;
+}
+function group(m, s, parts) {
+  const g = new THREE.Group();
+  for (const p of parts) { const mesh = new THREE.Mesh(p.geo, partMat(m, s, p.part)); mesh.name = p.part; if (p.part === 'shell') mesh.renderOrder = 1; g.add(mesh); }
+  if (m.ext.rim && parts === m.hi) { const r = rimMesh(m); if (r) g.add(r); }
+  return g;
+}
+// the rim of a glass: a fine bright ring where it's open
+const RIMS = new Map(); let rimMat = null;
+function rimMesh(m) {
+  const [r, y] = m.ext.rim; if (!(r > 0)) return null;
+  if (!RIMS.has(m.name)) { const g = new THREE.TorusGeometry(r, 0.0011, 5, 40); g.rotateX(Math.PI / 2); g.translate(0, y, 0); g.userData.keepCPU = true; RIMS.set(m.name, g); }
+  if (!rimMat) { rimMat = new THREE.MeshStandardMaterial({ color: 0xf4fbff, roughness: 0.05, transparent: true, opacity: 0.55, depthWrite: false }); rimMat.userData.keep = true; }
+  const o = new THREE.Mesh(RIMS.get(m.name), rimMat); o.name = 'rim'; o.renderOrder = 1; return o;
+}
+// a display's parts (dormant.js instancing): [geometry, material] for each part of the close-up, its lighter level as
+// the far patch's shape (geo.userData.distant). null: not covered / not loaded
+export function displayParts(type, v) {
+  const s = specOf(type, v); if (!s || s.food) return null; const m = READY.get(s.model); if (!m) return null;
+  return m.hi.map((p, i) => { const lo = m.lod1[i]; if (lo) p.geo.userData.distant = lo.geo; return [p.geo, partMat(m, s, p.part)]; });
+}

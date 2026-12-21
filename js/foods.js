@@ -14,6 +14,7 @@ import { brandLambert, setPrintUV, atlasUV, NULL_UV, isNullUV } from './brands.j
 import { loadSfx } from './audio.js';
 import { sp, bev, turned, surfMat, WOOD } from './levels/surface.js';
 import { PROP, propGeo, addItemNodes } from './weapons/items.js';
+import { NEW_ON, newFood, itemObject, displayParts, whenReady, pickNew } from './newitems.js';
 
 // ---------- geometry ----------
 function burgerGeo() {
@@ -752,6 +753,8 @@ function* farSteps(hi, late, budget = FAR_TRIS) {
   return g;
 }
 const farQueued = new Set();
+// (a food's new close-up came in after its far shapes were made from the old one: newitems.js, Item.remodel)
+export function refar(type) { if (!farQueued.has(type)) return; farQueued.delete(type); if (geoCache[type]) geoCache[type].userData.fromClose = false; }
 function queueFar(type, hi) {
   if (farQueued.has(type) || !geoCache[type] || geoCache[type].userData.fromClose) return; farQueued.add(type);
   cutJobs.push({ make: () => farSteps(hi, late, RICH.has(type) ? FAR_RICH : FAR_TRIS), geo: null, done: (g) => {
@@ -799,8 +802,10 @@ export function levelGeo(type, geo, k) {
 }
 
 const geoCache = {};
+const OLD_OF = { lager: 'pint', crushed: 'can' };
 function meshFor(type, v = 0) {
-  if (type === 'can') return canMeshes(v);
+  if (NEW_ON && OLD_OF[type]) return meshFor(OLD_OF[type], 0);      // (the new things (newitems.js), till their model's in: their old cousin)
+  if (type === 'can') return canMeshes(NEW_ON ? v % 3 : v);
   if (type === 'magazine' || type === 'lidlbag') { const g = new THREE.Group(); for (const [geo, mat] of (type === 'magazine' ? magazineParts(v) : bagParts())) g.add(new THREE.Mesh(geo, mat)); return g; }
   if (type === 'bat') return batMesh();
   if (type === 'spirit') return new THREE.Mesh(spiritGeo(v), vcLambert);
@@ -825,6 +830,7 @@ function meshFor(type, v = 0) {
 // geometry + material pairs for showing an item without making it a real item (instanced shop displays)
 export function itemParts(type, v = 0) {
   let out;
+  if (NEW_ON) { const d = displayParts(type, v); if (d) return d; }      // (the new models, when they're on: newitems.js)
   if (type === 'magazine') out = magazineParts(v);
   else if (type === 'lidlbag') out = bagParts();
   else if (type === 'pint') out = [[pintGeo(), pintMat()]];      // (the detailed one: Prop Hunt's pint is seen up close)
@@ -901,7 +907,7 @@ export const HI_NEAR = 3.2;      // (metres: closer than this you see the detail
 // the detailed shapes: the fast food (foodmodels.js), the fruit, veg and bakery (foodveg.js). Drawn in foodMat (lit
 // like real food: pores, crumb, shine); far away the simple shape in the flat material, as before
 const HIALL = { ...HI, ...HI2 };
-const isFoodMat = (m) => m === vcLambert || m === foodMat || m === brandLambert() || m === foodPrintMat();      // (the printed ones too: brands.js)
+const isFoodMat = (m) => m === vcLambert || m === foodMat || m === brandLambert() || m === foodPrintMat() || !!(m && m.userData && m.userData.newFood);      // (the printed ones too: brands.js)
 // (foodMat's program built with the level, not when the first detailed food comes near: a stand-in of each kind
 // (one on its own, one in a batch) on a layer no camera draws, so the shader warm-up builds it: shaderwarm.js)
 function foodMatStandIns(scene) {
@@ -912,8 +918,11 @@ function foodMatStandIns(scene) {
   for (const o of all) { o.frustumCulled = false; o.raycast = () => {}; o.layers.set(31); o.name = 'food surface warm-up'; scene.add(o); }
 }
 const sizedMesh = (type, v) => {
+  if (NEW_ON) { const o = itemObject(type, v, HI_NEAR); if (o) { const k = bigFor(FOODS[type]); if (k !== 1) o.scale.multiplyScalar(k); return o; } }      // (a new model, when they're on and it's in: newitems.js)
   let m = meshFor(type, v);
-  if (HIALL[type]) { const lod = new THREE.LOD(); lod.addLevel(new THREE.Mesh(hiCache[type] || (hiCache[type] = sealSolid(solidOnly(HIALL[type](), type))), PRINTED.has(type) ? foodPrintMat() : foodMat), 0); lod.addLevel(m, HI_NEAR); m = lod; queueFar(type, hiCache[type]); }
+  const nf = NEW_ON && HIALL[type] ? newFood(type) : null;      // (a food's new close-up: newitems.js)
+  if (nf) { const lod = new THREE.LOD(), hk = '~' + type, hg = hiCache[hk] || (hiCache[hk] = sealSolid(solidOnly(nf.geo(), type))); lod.addLevel(new THREE.Mesh(hg, nf.mat), 0); lod.addLevel(m, HI_NEAR); lod.userData.newModel = type; m = lod; queueFar(type, hg); }
+  else if (HIALL[type]) { const lod = new THREE.LOD(); lod.addLevel(new THREE.Mesh(hiCache[type] || (hiCache[type] = sealSolid(solidOnly(HIALL[type](), type))), PRINTED.has(type) ? foodPrintMat() : foodMat), 0); lod.addLevel(m, HI_NEAR); m = lod; queueFar(type, hiCache[type]); }
   else if (type === 'pint') { const lod = new THREE.LOD(); lod.addLevel(new THREE.Mesh(pintGeo(), pintMat()), 0); lod.addLevel(m, HI_NEAR); m = lod; }
   else if (PROP[type]) { const lod = new THREE.LOD(), hi = new THREE.Mesh(propGeo(type), foodMat); hi.name = type + ' close up'; addItemNodes(hi, type); lod.addLevel(hi, 0); lod.addLevel(m, HI_NEAR); m = lod; }      // (the soda gun, shake and dart made like the guns close up, in the food look: weapons/items.js PROP; their hold on the close-up's nodes)      // (the detailed pint close up: pint.js)
   const k = bigFor(FOODS[type]); if (k !== 1) m.scale.multiplyScalar(k); return m; };
@@ -953,7 +962,7 @@ export class Item {
     this.def = FOODS[type];
     this.variant = v;
     this.obj = new THREE.Group(); this.obj.userData.variant = v;      // (js/grips.js: a hold fitted to this shape)
-    this.obj.add(sizedMesh(type, v)); this.findShapes();
+    this.obj.add(sizedMesh(type, v)); this.findShapes(); this.newModel();
     this.radius = this.def.radius * bigFor(this.def);
     // food you can pick up glows a little (a soft warm halo round it, gently pulsing) so it stands out
     if (bigFor(this.def) !== 1) this.halo = { visible: true, size: this.radius * 7 };      // (drawn by the manager's halo layer)
@@ -1012,7 +1021,12 @@ export class Item {
     this.vel.set(0, 0, 0); this.spin.set(0, 0, 0);
     this.obj.visible = true;
   }
-  setVariant(v) { if (this.variant === v) return; this.variant = v; this.obj.userData.variant = v; const s = this.obj.scale.x, lv = this.level; this.obj.clear(); this.obj.add(sizedMesh(this.type, v)); this.findShapes(); this.setBites(this.bitesLeft); this.setLevel(lv); this.obj.scale.setScalar(s); if (this.sizeK !== 1) { const k = this.sizeK; this.sizeK = 1; this.setSize(k); } }
+  setVariant(v) { if (this.variant === v) return; this.variant = v; this.obj.userData.variant = v; this.remodel(); }
+  remodel() { const v = this.variant, s = this.obj.scale.x, lv = this.level; this.obj.clear(); this.obj.add(sizedMesh(this.type, v)); this.findShapes(); this.setBites(this.bitesLeft); this.setLevel(lv); this.obj.scale.setScalar(s); if (this.sizeK !== 1) { const k = this.sizeK; this.sizeK = 1; this.setSize(k); } this.newModel(); }
+  // (the new models, when they're on (newitems.js): its hold's name says which shape it is (grips.js), and one still on its
+  // way swaps in when it comes)
+  newModel() { if (!NEW_ON) return; const m = this.obj.children[0]; this.obj.userData.nk = m && m.userData.newModel ? '~new' : '';
+    if (!this.obj.userData.nk) whenReady(this.type, this.variant, () => { if (HIALL[this.type]) refar(this.type); this.remodel(); }); }
   get pos() { return this.obj.position; }
   get eatFraction() { return this.bitesLeft / this.def.bites; }
 }
@@ -1080,8 +1094,9 @@ export class ItemManager {
 
   spawn(type, pos, vel = null, v = null) {
     if (this.drinksOnly && FOODS[type] && !FOODS[type].drink && !FOODS[type].prop) type = 'beer';      // (Run the Pub: anything that would turn up is a drink)
-    if (type === 'can' && (v === null || v === undefined)) v = pickVariant();      // (a natural mix of the three cans)
-    loadSfx('bite_' + type, 'drink_' + type, 'open_' + type);      // (its own recorded bites or glugs: fetched the first time one of them turns up, audio.js)
+    if (type === 'can' && (v === null || v === undefined)) v = NEW_ON ? pickNew('can') : pickVariant();      // (a natural mix of the three cans; the new models: the 330ml ones too)
+    else if (NEW_ON && (v === null || v === undefined) && (type === 'lager' || type === 'crushed')) v = pickNew(type);
+    { const sf = (FOODS[type] && FOODS[type].sfx) || type; loadSfx('bite_' + sf, 'drink_' + sf, 'open_' + sf); }      // (its own recorded bites or glugs: fetched the first time one of them turns up, audio.js)
     const pool = this.pool[type] || (this.pool[type] = []);
     const it = pool.pop() || new Item(type, v ?? 0);
     if (v !== null && v !== undefined) it.setVariant(v);

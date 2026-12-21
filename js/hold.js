@@ -121,3 +121,4 @@ export function holdTransform(type, side = 'right', bite = null) {
   const at = [cx, cy, ZC]; if (side === 'left') { p.x = -p.x; q.set(q.x, -q.y, -q.z, q.w); at[0] = -at[0]; }
   return (cache[key] = { p, q, curl, at });
 }
+export { SPEC as HOLD };      // (js/newitems.js: the new items' holds, when they're on)

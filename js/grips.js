@@ -1123,7 +1123,7 @@ export function holdItem(rag, side, obj, type, opts = {}) {
   const spec = GRIPS[type]; if (!rag || !obj || !spec || OFF) return null;
   const H = rag.holds || (rag.holds = {}); let h = H[side];
   // (its surface's name: the type, and its variant where it has one (a whisky bottle isn't a vodka bottle))
-  const v = obj.userData && obj.userData.variant, key = opts.key || (v ? type + '#' + v : type);
+  const v = obj.userData && obj.userData.variant, key = opts.key || (v ? type + '#' + v : type) + ((obj.userData && obj.userData.nk) || '');      // (nk: a new model's shape, newitems.js)
   if (!h || h.obj !== obj || h.type !== type || h.key !== key) { if (h) endHold(rag, side, h); h = H[side] = { obj, type, spec, key, t: 0, out: 0, opts, bake: null, scale: -1, fw: 0, fv: 0 }; }
   h.opts = opts; h.seen = (rag.frameNo || 0); h.out = 0;
   // (in the hand only once the hand can be fitted to it: till then (a body still loading its hands) the caller puts it at
