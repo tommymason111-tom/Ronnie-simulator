@@ -305,3 +305,4 @@
 
 - 2026-12-21: item batch 1 released as 2.31.448 behind rs_newitems (the Opus agent's report; proof in the chief of staff's scratchpad items/proof_b1). Owner not yet asked to approve it.
 - 2026-12-21 (owner, after seeing batch 1): labels on cans, bottles, mats and pints must come FROM THE REFERENCE IMAGES (each model's own Tripo texture where it has one; otherwise the reference picture projected onto the shared base shape), NOT drawn by the game. Supersedes the same day's 'game draws labels'. Same agent (Opus) is redoing them, plus the batch 1 rough edges.
+- 2026-12-21: 2.31.449 released behind rs_newitems: labels from the reference pictures, mats flat on tables with drinks standing on them (owner's ask), tested. Owner not yet asked to approve.
