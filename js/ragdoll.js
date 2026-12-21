@@ -34,6 +34,7 @@ import { rigOf, bindRig, syncRig, rigWorld } from './rig.js';      // (a model w
 import { holdsPre, holdsPost } from './grips.js';      // (things held in the hands: their fit and place)
 import { skinTone } from './anatomy.js';      // (one skin tone head to toe: the arms' brought to the face's)
 import { handMesh } from './handmesh.js';      // (each character's own hands made fine enough to bend: joined fingers parted, joints spread)
+import { PACKED } from './packed.js';
 import { fetchHands } from './handdata.js';
 import { fetchHands2, hands2, hands2On } from './hands2.js';      // (hands made again as one skin, behind a switch: Tommy first)
 import { addLayers } from './layers.js';      // (a model in layers: its shirt and overshirt on the body's skeleton)      // (the finished hands, made beforehand)
@@ -51,6 +52,14 @@ export const FLOOR = { at: null };
 const UNPACK = { busy: 0, wait: [] };
 const unpackSlot = () => new Promise(r => { if (UNPACK.busy < 2) { UNPACK.busy++; r(); } else UNPACK.wait.push(r); });
 const unpackDone = () => { const n = UNPACK.wait.shift(); if (n) n(); else UNPACK.busy--; };
+// Use a bounded preload queue to limit simultaneous inflations. A failed pack (including
+// corrupt gzip or a stale CDN) falls back to the original authoring asset.
+async function readModel(url, packed) {
+  const path = packed ? url.replace(/\.glb$/, '.pack') + '?v=' + PACKED[url] : url;
+  const res = await fetch(path);
+  if (!res.ok) throw new Error('model ' + res.status + ' ' + path);
+  return packed ? new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : res.arrayBuffer();
+}
 export function fetchModel(url) {
   if (!MODELS.has(url)) {
     const p = (async () => {
@@ -58,8 +67,8 @@ export function fetchModel(url) {
       for (let i = 0; i < 4; i++) {
         try {
           const hands = fetchHands(url);      // (its finished hands, made beforehand: js/handdata.js, tools/hands/build.mjs)
-          const res = await fetch(url); if (!res.ok) throw new Error('model ' + res.status + ' ' + url);
-          const data = await res.arrayBuffer();
+          const packed = i === 0 && Object.prototype.hasOwnProperty.call(PACKED, url) && typeof DecompressionStream !== 'undefined';
+          const data = await readModel(url, packed);
           await unpackSlot();
           try { const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder); const g = await ld.parseAsync(data, THREE.LoaderUtils.extractUrlBase(url)); g.parser = null; packPictures(g); g.__hands = hands; g.__hands2 = hands2On(url) ? fetchHands2(url) : null; return g; }      // (the loader keeps the whole download and its pieces too: only the model's needed)
           finally { unpackDone(); } }
@@ -147,7 +156,21 @@ function packPictures(gltf) {
     if (!m || Array.isArray(m) || !m.map) return;
     skinOf(gltf, m); phoneNormal(gltf, m.normalMap); } catch (e) { console.warn('pack pictures', e); }
 }
-export const preloadModels = (urls, each) => { let n = 0; return Promise.allSettled(urls.map(u => { const p = fetchModel(u); if (each) p.then(() => each(++n, urls.length), () => each(++n, urls.length)); return p; })); };      // (each: one more arrived, for the loading screen's pint)
+export async function preloadModels(urls, each) {
+  // Two parsers plus two downloads in flight. Share requests with live characters.
+  const results = [];
+  let next = 0, done = 0;
+  async function worker() {
+    while (next < urls.length) {
+      const i = next++;
+      try { results[i] = { status: 'fulfilled', value: await fetchModel(urls[i]) }; }
+      catch (reason) { results[i] = { status: 'rejected', reason }; }
+      if (each) each(++done, urls.length);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(4, urls.length) }, worker));
+  return results;
+}
 const legSide = (d) => d.name.includes('Leg') ? (d.name.endsWith('L') ? 1 : -1) : 0;
 
 // Bind pose (T-pose), measured from Tommy's model: metres, faces +Z, his left is +X.
