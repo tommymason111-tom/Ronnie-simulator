@@ -108,7 +108,7 @@ function okMessage(m) {
 export { okMessage };
 
 export class Net {
-  constructor() { this.ws = null; this.id = null; this.host = false; this.players = new Map(); this.on = {}; this.code = null; this.sendT = 0; this.status = 'off'; this.rtt = 0; this.lastSent = ''; this.lastSentAt = 0; this.max = 12; }
+  constructor() { this.ws = null; this.id = null; this.host = false; this.players = new Map(); this.on = {}; this.code = null; this.sendT = 0; this.status = 'off'; this.rtt = 0; this.lastSent = ''; this.lastSentAt = 0; this.max = 12; this.nUp = 0; this.bUp = 0; this.nDown = 0; this.bDown = 0; }
   get connected() { return this.ws && this.ws.readyState === 1; }
   connect(code, name, relay = RELAY) {
     this.code = code.toUpperCase(); this.name = name; this.relay = relay; this.wanted = true; this.tries = 0; this.status = 'connecting';
@@ -141,7 +141,7 @@ export class Net {
     // (who sent it is what the room put at the very front: {"f":"<their id>",... A message that carried its own "f" (the
     // Boss Fight's drops, Ian's food) came out as from someone who isn't here: a nameless extra player in everyone's game,
     // holding up every READY card, and the host's own word ignored as not the host's)
-    ws.onmessage = (ev) => { if (this.ws === ws) this.recv(ev.data); };
+    ws.onmessage = (ev) => { if (this.ws === ws) { this.nDown++; this.bDown += ev.data.length || 0; this.recv(ev.data); } };      // (counted: the perf dashboard's bandwidth, js/perfmon.js)
     ws.onclose = () => { if (this.ws !== ws) return;
       if (this.status === 'connecting') { const e = new Error(`The room is full (${this.max || 20} players) or couldn't be reached`); e.why = this.refused || ''; if (this.on.welcomeFail) this.on.welcomeFail(e); this.wanted = false; this.off(); return; }      // (why: the room said, e.g. 'full')
       if (this.wanted && this.id) { this.lost(); return; }      // dropped out mid-game (Wi-Fi to 4G, a tunnel, the phone slept): get back in
@@ -169,7 +169,7 @@ export class Net {
   }
   off() { this.status = 'off'; this.emit('status', 'disconnected'); for (const id of [...this.players.keys()]) this.drop(id); }
   leave() { for (const o of this.stale || []) try { o.close(); } catch (e) {} this.stale = []; this.wanted = false; clearTimeout(this.retryT); clearTimeout(this.openT); clearInterval(this.ping); if (this.ws) { const w = this.ws; this.ws = null; try { w.close(); } catch (e) {} } for (const id of [...this.players.keys()]) this.drop(id); this.status = 'off'; }
-  send(m) { if (this.connected) this.ws.send(JSON.stringify(m)); }
+  send(m) { if (this.connected) { const d = JSON.stringify(m); this.nUp++; this.bUp += d.length; this.ws.send(d); } }
   // (a ping says while this page is loading a game: building a level holds the page up in one go (seconds on a phone), so
   // nothing at all is heard from it meanwhile, and a room that takes out lines silent for long leaves it be (busy: up to
   // that many seconds). Old rooms answer it as any ping)

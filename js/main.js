@@ -118,6 +118,10 @@ window.__memNet = (room, place) => {
   else if (b && (out.geo > b.geo + 600 || out.tex > b.tex + 250 || prog > Math.max(b.prog, 250) + 150)) out.why = 'graphics memory up';      // (programs: a place's own lights and haze make its own set, ~65 to ~220 (shaderwarm.js): a ceiling, not the first game's)
   return out;
 };
+// DIAGNOSTICS / the dev perf dashboard (js/perfmon.js): the file's only fetched when one of them is switched on
+const perfMon = (dev) => { let d = false, pd = false; try { d = localStorage.getItem('rs_diag') === '1'; pd = dev && localStorage.getItem('rs_perfdash') === '1'; } catch (e) {}
+  if (d || pd) import('./perfmon.js').then(m => m.start()).catch(e => console.warn('perfmon', e)); else if (window.__perfmon && window.__perfmon.on) window.__perfmon.stop(); };
+perfMon(false);
 (async () => { for (;;) {
   // wait for the start screen: where are we playing, and what mode?
   const SEL = await (window.ronnieMenu || Promise.resolve({ place: 'pub', mode: 'everyone' }));
@@ -134,11 +138,12 @@ window.__memNet = (room, place) => {
   await left; GAME.exit = null;
 } })();
 async function runGame(SEL) {
+window.__pm && window.__pm('game');      // (the load timeline: js/perfmon.js, tests/bench)
 // ...and make sure everyone's actually arrived before the game starts (so nobody's invisible)
 { const st = document.getElementById('status'); let done = false;
   setTimeout(() => { if (!done && st) st.textContent = 'Getting the squad ready…'; }, 400);
   window.__ls && window.__ls('squad');
-  await Promise.race([MODEL_LOAD, new Promise(r => setTimeout(r, 25000))]); done = true;
+  await Promise.race([MODEL_LOAD, new Promise(r => setTimeout(r, 25000))]); done = true; window.__pm && window.__pm('models');
   if (NEW_ITEMS) await Promise.race([preloadItems(SEL.place), new Promise(r => setTimeout(r, 15000))]);      // (the new item models a place shows from the start, when they're on: newitems.js)
   // (the place is built in one go next: tick the step and let it be drawn first. The loading animations keep going
   // while it builds; in the headset the page's frames are paused, so don't wait long for one)
@@ -163,7 +168,8 @@ camera.position.set(0, 1.6, 0);
 const BUILD = { bedroom: buildRoom, pub: buildPub, shop: buildSupermarket, restaurant: buildRestaurant, garden: buildGarden, grid: buildGrid };
 drawLater(true); try { window.__howto && window.__howto.dropCache && window.__howto.dropCache(); } catch (e) {}      // (the level's signs drawn as they're needed, and the menu's place pictures let go: not held at the peak of the build (textures.js, howto.js))
 markGame();      // (what this game's level makes from here on is its own: memory.js freeGame lets it go when the game ends)
-const room = (BUILD[SEL.place] || buildRoom)(scene);
+window.__pm && window.__pm('build');
+const room = (BUILD[SEL.place] || buildRoom)(scene); window.__pm && window.__pm('built');
 const tvShows = new TVShows(scene, room);      // (the tellies show programmes: before the signs are packed, so their screens stay their own)
 revive(renderer, scene);      // (a picture a cache kept from the last game on this page, its canvas let go of: drawn again first, memory.js)
 atlasSigns(scene, { onSheet: (t) => uploadNow(renderer, t) }); drawLater(false); mergeMaterialGroups(scene);      // (fewer draws, same picture: see perf.js. Each sheet goes to the chip as it's made: memory.js)
@@ -974,7 +980,7 @@ body.flat #warm-bar.on { display: flex; } body.gameover #warm-bar, body.paused #
 const fpWarm = () => { if (!player.flatMode || renderer.xr.isPresenting) return Promise.resolve();
   const seen = new Set(), things = []; for (const it of items.items) { if (it.dead || !it.obj || seen.has(it.type)) continue; seen.add(it.type); things.push(it.obj); }
   return fpArms.warmUp(net.char || 'ronnie', things).catch(() => {}); };
-function warmAll() { const gen = ++warmGen; return warmShaders(renderer, scene, camera).then(r => fpWarm().then(() => r)).then(r => { if (gen === warmGen) window.__shaderWarm = r; return r; }); }
+function warmAll() { const gen = ++warmGen; window.__pm && window.__pm('shaders0'); return warmShaders(renderer, scene, camera).then(r => fpWarm().then(() => r)).then(r => { if (gen === warmGen) { window.__shaderWarm = r; window.__pm && window.__pm('shaders'); } return r; }); }
 function rewarm() { window.__shaderWarm = null; ++warmGen; setTimeout(() => { if (renderer.xr.isPresenting || window.__glLost) { window.__shaderWarm = { skipped: true }; return; } warmAll().catch(() => {}); }, 300); }
 function chosenMode() { const m = ['classic', 'intervention', 'veggie', 'catch'].includes(SEL.mode) || !SEL.mode ? 'everyone' : SEL.mode; return /^(imposter|prophunt)/.test(m) && !(window.ronnieMP && window.ronnieMP.role) ? 'everyone' : m; }   // old links still work
 { const pf = document.getElementById('play-flat'); pf.addEventListener('click', startFlat); pf.disabled = false; pf.innerHTML = (window.PlayPoster ? window.PlayPoster.label('play') : 'PLAY'); }
@@ -1074,7 +1080,7 @@ function warmUpload() {
     if (!document.body.classList.contains('ready') || window.__glLost) return; ticks++;      // (nothing's let go of while the 3D context is lost: its objects belong to the old one)
     try {
       if (ticks === 1) window.__ls && window.__ls('food');
-      if (ticks === 1 && !renderer.xr.isPresenting) warmUpload();
+      if (ticks === 1 && !renderer.xr.isPresenting) { window.__pm && window.__pm('upload0'); warmUpload(); window.__pm && window.__pm('upload'); }
       // (every shader built a beat later, in the background (shaderwarm.js): not in the same moment as every picture and
       // shape going to the chip, with their spare copies still held. Both at once was the peak an iPhone closed the page at)
       if (ticks === 2 && !renderer.xr.isPresenting) warmAll().catch(e => console.warn('shaders', e));      // (one asked for since, a game's start: that one says when it's all done)
@@ -1555,7 +1561,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && pla
 
 // the loading screen goes once the first frame of the level has been drawn
 let loadShown = true;
-function hideLoading() { window.__crashStep = 'playing ' + (director.fullMode || director.mode || ''); net.loading = 0;      /* (loaded: its pings stop saying so, net.js) */ if (!loadShown) return; loadShown = false; const ls = document.getElementById('loadscreen'); if (ls && ls.classList.contains('on')) { window.__ls && window.__ls('go'); setTimeout(() => { ls.classList.add('fade'); setTimeout(() => ls.classList.remove('on', 'fade'), 320); }, 220); } }
+function hideLoading() { const playing = 'playing ' + (director.fullMode || director.mode || ''); window.__crashStep = playing; net.loading = 0;      /* (loaded: its pings stop saying so, net.js) */ if (!loadShown) return; loadShown = false; window.__pm && window.__pm('shown'); const ls = document.getElementById('loadscreen'); if (ls && ls.classList.contains('on')) { window.__ls && window.__ls('go'); setTimeout(() => { ls.classList.add('fade'); setTimeout(() => { ls.classList.remove('on', 'fade'); if (window.__crashStep === 'loading: go') { window.__crashStep = playing; window.__crashBeat && window.__crashBeat(); } }, 320); }, 220); } }      /* (__ls('go') wrote 'loading: go' over 'playing', and it stayed for the whole game: every kill in play was reported as one in loading. It says so only while the loading screen fades now) */
 const menuCam = new THREE.PerspectiveCamera(70, 1, 0.05, 40), menuShot = { t: 0, yaw: 0, dir: 1 };
 // ---------------- the pause menu in the headset ----------------
 // The phone's pause menu, drawn on a panel that floats in front of you: point a controller (or your hand) at a
@@ -1754,7 +1760,7 @@ function frame(simDt) {
   { const m = (warm && warm.mode) || director.fullMode || director.mode; if (m && m !== G.notedMode && director.running !== false) { G.notedMode = m; try { window.__gameNow && window.__gameNow(room.placeId, m); } catch (e) {} } }
   for (const f of (window.RS && window.RS.onFrame) || []) try { f(dt); } catch (e) { console.warn('onFrame', e); }      // (developer mode's test bench)
   const xr = renderer.xr.isPresenting;
-  if (loadShown && !G.lsFirst) { G.lsFirst = true; const pa = window.__lsPlaceAt; if (pa) try { localStorage.setItem('rs_lsbuild', Math.min(30, (performance.now() - pa) / 1000).toFixed(1)); } catch (e) {} window.LoadArt && window.LoadArt.bar.step(0.9, 0.97, 0.6); }      // (the level's built and drawing: the pint's nearly full; how long the build took, for next time's pint)
+  if (loadShown && !G.lsFirst) { G.lsFirst = true; window.__pm && window.__pm('frame1'); const pa = window.__lsPlaceAt; if (pa) try { localStorage.setItem('rs_lsbuild', Math.min(30, (performance.now() - pa) / 1000).toFixed(1)); } catch (e) {} window.LoadArt && window.LoadArt.bar.step(0.9, 0.97, 0.6); }      // (the level's built and drawing: the pint's nearly full; how long the build took, for next time's pint)
   if (loadShown && time > 0.15) hideLoading();
   if (!xr) updateZoom();      // a couple of frames in: the level's there
 
@@ -2826,6 +2832,7 @@ window.RS.hint = (t) => touch.hint(t);      // (the game's hint along the middle
   // so it's there on the game's first frame. In the rare case the file's still on its way, the moment it lands)
   // (a dev game that came back in a mode of its own (the page started again, in Boss Fight say): it stays in that mode)
   if (dev && !/^roam/.test(SEL.mode || 'roam')) window.__devKeep = SEL.mode;
+  perfMon(dev);
   if (dev) { let on = false, M = null, want = false; const P = import('./devmode.js').then(m => { M = m; if (want) go(); }).catch(e => console.warn('dev', e));
     const go = () => { want = true; if (on || !M) return; on = true; try { M.startDev(window.RS); } catch (e) { console.warn('dev', e); } };
     window.__devReady = P;      // (tests)

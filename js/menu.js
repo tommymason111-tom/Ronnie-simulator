@@ -755,6 +755,12 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     { const fb = $('#set-food'), on = () => { try { return localStorage.getItem('rs_foodguns') === '1'; } catch (e) { return false; } }, lab = () => sw(fb, on());
       // (kept at once, so a quick second tap undoes it; the guns change when sndkit's loaded, if it's still what you picked)
       if (fb) { lab(); setSync.push(lab); fb.addEventListener('click', () => { const v = !on(); try { localStorage.setItem('rs_foodguns', v ? '1' : '0'); } catch (e) {} lab(); import('./sndkit.js').then(K => { if (on() === v) K.setFoodGuns(v); }).catch(() => {}); }); } }
+    // DIAGNOSTICS (js/perfmon.js, fetched only when it's on or the report's opened): records speed, memory and the last
+    // things the game did, kept through a page the phone kills; ?diag=1 in the address switches it on too (crash.js)
+    { const db = $('#set-diag'), on = () => { try { return localStorage.getItem('rs_diag') === '1'; } catch (e) { return false; } }, lab = () => sw(db, on());
+      if (db) { lab(); setSync.push(lab); db.addEventListener('click', () => { const v = !on(); try { localStorage.setItem('rs_diag', v ? '1' : '0'); } catch (e) {} lab();
+        import('./perfmon.js').then(M => { if (on() !== v) return; if (v) M.start(); else if (!window.__perfmon.wanted()) M.stop(); }).catch(() => {}); }); }
+      const ob = $('#set-diag-open'); if (ob) ob.addEventListener('click', () => { import('./perfmon.js').then(M => M.open()).catch(() => {}); }); }
     // FPS & PING: the pause menu's readout, from here too (main.js reads rs_stats2 as each game starts; it only shows in a game)
     { const sb = $('#set-stats'), on = () => { try { return localStorage.getItem('rs_stats2') === '1'; } catch (e) { return false; } }, lab = () => sw(sb, on());
       if (sb) { lab(); setSync.push(lab); sb.addEventListener('click', () => { try { localStorage.setItem('rs_stats2', on() ? '0' : '1'); } catch (e) {} lab(); }); } }
@@ -1639,6 +1645,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
       if (window.ronnieHero && window.ronnieHero.inVR && window.ronnieHero.handOff) window.ronnieHero.handOff();   // (in the headset: the game carries on in the same VR session)
       try { if (place !== 'grid' && !devWas) localStorage.setItem('rs_menu', JSON.stringify({ place, mode })); } catch (e) {}      // (developer mode's map isn't your pick)
       if (window.ronnieMP && window.ronnieMP.role && window.ronnieMP.net && window.ronnieMP.net.host) window.ronnieMP.net.send({ t: 'setup', place, mode });   // everyone waiting in the lobby comes too
+      window.__pm && window.__pm('go');      // (the load timeline starts at the tap: js/perfmon.js)
       let finished = false;
       const finish = () => { if (finished) return; finished = true;
         start.classList.add('gone');

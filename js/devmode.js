@@ -232,6 +232,13 @@ export function startDev(RS) {
         body += `<h5>TOMMY'S NEW HANDS (TEST)</h5><div class="dv-grid"><button class="dv-act dv-wide${on ? ' on' : ''}" data-thand="1">${on ? '\uE005 TOMMY\'S NEW HANDS: ON' : '\uE004 TOMMY\'S NEW HANDS: OFF'}</button></div><div class="dv-note">Tommy's hands made again from his own scan: a palm, knuckles, a thumb from the wrist and fingers that bend at real joints, on the live Tommy and the layered one. This tab only (it reloads the page).</div>`; }
       { const on = (() => { try { return sessionStorage.getItem('rs_newitems') === '1'; } catch (e) { return false; } })();      // (the owner's new item models, js/newitems.js: a test, off by default)
         body += `<h5>NEW ITEM MODELS (TEST)</h5><div class="dv-grid"><button class="dv-act dv-wide${on ? ' on' : ''}" data-nitems="1">${on ? '\uE005 NEW ITEM MODELS: ON' : '\uE004 NEW ITEM MODELS: OFF'}</button></div><div class="dv-note">The new burger, pizza slice, sausage roll, cans, bottles, beer mats and pint glasses (their labels drawn by the game). This tab only (it reloads the page).</div>`; }
+    } else if (tab === 'perf') {
+      // (the perf dashboard and the diagnostics recorder: js/perfmon.js, fetched the first time one's switched on)
+      const lsOn = (k) => { try { return localStorage.getItem(k) === '1'; } catch (e) { return false; } }, pd = lsOn('rs_perfdash'), dg = lsOn('rs_diag');
+      body += `<div class="dv-note">A readout along the bottom of the screen (fps, 1% low, frame time, draw calls, triangles, memory, players, ping, bandwidth). Tap it for the full report: load times, spikes, errors, export. Off, it costs nothing.</div><div class="dv-grid">` +
+        `<button class="dv-act${pd ? ' on' : ''}" data-pdash="1"><i>\uE055</i>Perf dashboard<small>${pd ? 'ON' : 'OFF'}</small></button>` +
+        `<button class="dv-act${dg ? ' on' : ''}" data-pdiag="1"><i>\uE055</i>Diagnostics recorder<small>${dg ? 'ON: kept through a killed page' : 'OFF'}</small></button>` +
+        `<button class="dv-act" data-prep="1"><i>\uE055</i>Open the report<small>COPY / SHARE / JSON</small></button></div>`;
     } else if (tab === 'locks') {
       const L = window.RSLocks, cur = L ? L.global() : [], cards = (L && L.cards) || [];
       body += `<div class="dv-note">Lock games for everyone (solo and every room): locked ones go to the end of the game picker, greyed, and can't be started.</div>`;
@@ -258,13 +265,16 @@ export function startDev(RS) {
       body += `</div><h5>SABOTAGE FIXES</h5><div class="dv-grid"><button class="dv-act" data-fix="lights"><i>\uE09B</i>Fix the lights<small>FUSE BOX</small></button><button class="dv-act" data-fix="valve"><i>\uE049</i>Release a keg valve<small>KEG PRESSURE</small></button></div>`;
       body += `<h5>SECURITY</h5><div class="dv-grid"><button class="dv-act" data-cams="1"><i>\uE070</i>Security cameras<small>STAFF ROOM</small></button></div>`;
     }
-    panel.innerHTML = `<div class="dv-tabs">${T('emotes', '\uE01C EMOTES')}${T('attacks', '\uE064 ATTACKS')}${T('imposter', '\uE019 IMPOSTER JOBS')}${T('power', '\uE063 POWER-UPS')}${T('sounds', '\uE008 SOUNDS')}${T('models', '\uE079 MODELS')}${T('mp', '\uE009 MULTIPLAYER')}${T('locks', '\uE05D MODE LOCKS')}</div><div class="dv-body">${body}</div>`;
+    panel.innerHTML = `<div class="dv-tabs">${T('emotes', '\uE01C EMOTES')}${T('attacks', '\uE064 ATTACKS')}${T('imposter', '\uE019 IMPOSTER JOBS')}${T('power', '\uE063 POWER-UPS')}${T('sounds', '\uE008 SOUNDS')}${T('models', '\uE079 MODELS')}${T('mp', '\uE009 MULTIPLAYER')}${T('locks', '\uE05D MODE LOCKS')}${T('perf', '\uE055 PERF')}</div><div class="dv-body">${body}</div>`;
     if (tab === 'sounds') { panel.querySelector('.dv-search').value = sq; filterSounds(); }
   };
   panel.addEventListener('input', (e) => { if (e.target.matches('.dv-search')) { sq = e.target.value; filterSounds(); } });
   panel.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
     if (d.tab) { tab = d.tab; render(); if (tab === 'locks') lockCheck(); return; }
     if (d.mlock) { lockSet(d.mlock); return; }
+    if (d.pdash || d.pdiag || d.prep) { const k = d.pdash ? 'rs_perfdash' : 'rs_diag'; let v = false;
+      if (!d.prep) { try { v = localStorage.getItem(k) !== '1'; localStorage.setItem(k, v ? '1' : '0'); } catch (er) {} render(); }
+      import('./perfmon.js').then(m => { if (d.prep) { open(false); m.open(); } else if (m.wanted()) m.start(); else m.stop(); }).catch(er => { console.warn('perfmon', er); toast('PERF FAILED'); }); return; }
     if (d.snd) { try { initAudio(); sfx(d.snd); } catch (err) { console.warn('dev sound', err); } b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 250); return; }
     if (d.ch) { sel = d.ch; render(); return; }
     if (d.mstep || d.msz || d.msn) { if (d.mstep) M.ch = mChars[(mChars.indexOf(M.ch) + +d.mstep + mChars.length) % mChars.length]; if (d.msz) M.size = Math.max(1, Math.min(10, M.size + +d.msz)); if (d.msn) M.size = +d.msn;

@@ -10,6 +10,10 @@
 (function () {
   'use strict';
   var Q = (function () { try { return new URLSearchParams(location.search); } catch (e) { return null; } })();
+  // (load timeline: main.js and menu.js mark each step (performance.mark 'rs:<step>'); read by js/perfmon.js and tests/bench)
+  window.__pm = function (n) { try { performance.mark('rs:' + n); } catch (e) {} };
+  // (DIAGNOSTICS: ?diag=1 switches the recorder on for this device, ?diag=0 off (js/perfmon.js); on, the browser keeps every download's timing)
+  try { var dg = Q && Q.get('diag'); if (dg) localStorage.setItem('rs_diag', dg === '0' ? '0' : '1'); if (localStorage.getItem('rs_diag') === '1' && performance.setResourceTimingBufferSize) performance.setResourceTimingBufferSize(2000); } catch (e) {}
   // (where it's got to, from the very start: a page killed before the menu or a loading step said anything was reported
   // as "while: unknown" (an iPhone, 2.31.210); a ?go= link says its place and mode)
   if (!window.__crashStep) window.__crashStep = 'starting' + (Q && Q.get('go') ? ' ' + (Q.get('place') || '') + ' ' + (Q.get('mode') || '') : '');
