@@ -117,6 +117,9 @@ export class Net {
         clearTimeout(this.resumeT);
         if (document.hidden || !this.wanted) return;
         const t = performance.now();
+        // A quiet room normally pings every two seconds. Ask now so the
+        // shorter foreground deadline cannot mistake silence for a dead socket.
+        if (this.connected && this.status === 'on') this.pingNow(t);
         this.resumeT = setTimeout(() => {
           if (this.wanted && this.id && this.status === 'on' && (!this.connected || (this.lastMsg || 0) < t)) {
             this.tries = 0; this.lost(true);
