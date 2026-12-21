@@ -249,7 +249,10 @@ export class MPSync {
       // there in one go, no slide. Older games read only bits 1 and 2)
       const a = [c.id, (c.rag.mode === 'ragdoll' ? 1 : 0) | (c.attackImmune ? 2 : 0) | (c.busyAttacking ? 4 : 0) | (c.netPop ? 8 : 0)]; c.netPop = false;
       for (const p of c.rag.list) { const b = p.body; a.push(q3(b.position.x), q3(b.position.y), q3(b.position.z), q2(b.quaternion.x), q2(b.quaternion.y), q2(b.quaternion.z), q2(b.quaternion.w)); }
-      const key = a.join(','); if (!full && this.lastChar.get(c.id) === key) continue; this.lastChar.set(c.id, key);      // (not moved: not sent)
+      // Compare the quantised snapshot directly. No string per bone on every tick.
+      const previous = this.lastChar.get(c.id);
+      if (!full && previous && previous.length === a.length && a.every((v, i) => v === previous[i])) continue;
+      this.lastChar.set(c.id, a);      // (not moved: not sent)
       chars.push(a);
     }
     const its = [];

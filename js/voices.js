@@ -1,7 +1,7 @@
 // REAL VOICES (ElevenLabs). A character with a voice here speaks their speech bubbles out loud, from where they stand,
 // for everyone (single player and every player in a lobby, since everyone draws the same bubbles).
 //   - Their written lines are made once (tools/voices.py) and shipped as little mp3s: assets/voices/<char>/<hash>.mp3,
-//     listed in assets/voices/manifest.json. They're all downloaded in the background as the game loads (a few MB),
+//     listed in assets/voices/manifest.json. A small selection downloads in the background,
 //     so a line is ready the moment it's said.
 //   - Only those: a line with no clip (typed chat, a name made up in play) is shown silently. Nothing is ever made
 //     on the fly (the owner: typed chat isn't spoken), so the game never asks the server for a voice.
@@ -24,19 +24,41 @@ export function lineHash(text) {
 // what actually gets read out: emoji and the like dropped, whitespace tidied (null if there's nothing to say)
 export function cleanLine(text) { const c = String(text).replace(/[^\p{L}\p{N}\p{P}\p{Zs}£$€%&+=@#]/gu, '').replace(/\s+/g, ' ').trim(); return c && /[\p{L}\p{N}]/u.test(c) ? c : null; }
 
-// ---- the clips: the list, then every clip's mp3 fetched in the background (kept as the small compressed files;
+// ---- the clips: the list, then recent clips (kept as the small compressed files;
 // a line's decoded only when it's said, which takes a few milliseconds), the last few decoded kept for repeats
 let MAN = {}, loaded = false;
 const RAW = new Map(), DEC = new Map(), DEC_MAX = 16;
 const ready = fetch('./assets/voices/manifest.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(j => { MAN = j || {}; loaded = true; preload(); });
 const has = (who, h) => !!(MAN[who] && MAN[who].lines && MAN[who].lines.includes(h));
 const clipURL = (who, h) => `./assets/voices/${who}/${h}.mp3?v=${(MAN[who] && MAN[who].v) || 1}`;
+// A shared promise also covers a line requested while it is being prefetched.
+// Bound compressed audio separately from decoded audio, and retry failed clips.
+const requests = new Map();
+function getClip(who, h, priority = 'auto') {
+  const key = who + '/' + h;
+  if (RAW.has(key)) {
+    const ab = RAW.get(key); RAW.delete(key); RAW.set(key, ab);
+    return Promise.resolve(ab);
+  }
+  if (!requests.has(key)) {
+    const p = fetch(clipURL(who, h), { priority }).then(r => r.ok ? r.arrayBuffer() : null)
+      .then(ab => {
+        if (ab) {
+          RAW.set(key, ab);
+          if (RAW.size > 48) RAW.delete(RAW.keys().next().value);
+        }
+        return ab;
+      }).finally(() => requests.delete(key));
+    requests.set(key, p);
+  }
+  return requests.get(key);
+}
 function preload() {
-  const todo = []; for (const who of VOICED) for (const h of (MAN[who] && MAN[who].lines) || []) todo.push([who, h]);
-  let i = 0; const next = () => { if (i >= todo.length) return; const [who, h] = todo[i++], k = who + '/' + h;
-    if (RAW.has(k)) return next(); fetch(clipURL(who, h)).then(r => r.ok ? r.arrayBuffer() : null).then(ab => { if (ab) RAW.set(k, ab); }).catch(() => {}).then(next); };
-  for (let n = 0; n < 4; n++) next();      // (four at a time)
-  songBuf(); for (const h of (MAN.ronnie && MAN.ronnie.retch) || []) retchFetch(h);      // (his retches: a few little clips, below)
+  for (const who of VOICED) {
+    const lines = MAN[who] && MAN[who].lines;
+    if (lines && lines.length) getClip(who, lines[0], 'low').catch(() => {});
+  }
+  for (const h of (MAN.ronnie && MAN.ronnie.retch) || []) retchFetch(h);
 }
 // ---- RONNIE'S RETCH (2.31.263): the gag when veg gets in is his real voice (his clone: assets/voices/ronnie/retch/, how
 // they were made: tools/voices.py's header). One of three at random, never the same one twice running, on the voice bus (the
@@ -71,8 +93,8 @@ function getBuffer(who, clean) {
     const ctx = audioCtx(); if (!ctx) return null;
     const h = lineHash(clean), k = who + '/' + h;
     if (DEC.has(k)) { const b = DEC.get(k); DEC.delete(k); DEC.set(k, b); return b; }
-    if (has(who, h)) { const raw = RAW.get(k);
-      return (raw ? Promise.resolve(raw) : fetch(clipURL(who, h)).then(r => r.ok ? r.arrayBuffer() : null).then(ab => { if (ab) RAW.set(k, ab); return ab; }))
+    if (has(who, h)) {
+      return getClip(who, h)
         .then(ab => ab ? decodeClip(ab.slice(0)) : null).then(b => b && remember(k, b)); }
     return null;
   }).catch(() => null);

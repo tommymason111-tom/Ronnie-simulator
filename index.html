@@ -247,7 +247,13 @@
   <title>RONNIE SIMULATOR</title>
   <meta name="description" content="RONNIE SIMULATOR — a WebXR comedy eating game for Meta Quest 3.">
   <!-- start fetching the 3D Ronnie straight away, alongside everything else -->
-  <link rel="preload" href="./assets/ronnie_head.glb" as="fetch" crossorigin>
+  <script>
+    if (!new URLSearchParams(location.search).get('go')) {
+      const link = document.createElement('link');
+      link.rel = 'preload'; link.as = 'fetch'; link.crossOrigin = 'anonymous';
+      link.href = './assets/ronnie_head.glb'; document.head.appendChild(link);
+    }
+  </script>
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" crossorigin>
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js" crossorigin>
   <style>
