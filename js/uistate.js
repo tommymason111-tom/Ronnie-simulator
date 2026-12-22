@@ -262,7 +262,7 @@ html:not([data-ui="title"]):not([data-ui="notifications"]) #fr-bell { display: n
   function notify(text, o = {}) {
     const cls = NOTE[o.cls] ? o.cls : 'info', K = NOTE[cls], now = performance.now();
     const n = { id: ++seq, cls, key: o.key ? String(o.key) : '', text: String(text == null ? '' : text), sub: o.sub ? String(o.sub) : '', ttl: o.ttl || K.ttl, stale: o.stale != null ? o.stale : K.stale, pri: K.pri + (o.pri || 0), t: now, count: 1, el: null, stay: !!o.stay,
-      game: !!(window.__life && window.__life.active && window.__life.gameCalls()) };      // (a game's notes go when it ends)
+      game: !!(window.__life && window.__life.active && window.__life.gameCalls(/\/js\/uistate\.js/)) };      // (a game's notes go when it ends)
     stats.notes++;
     // (the same again: one note with a count, its time starting again; a status's update doesn't count)
     const up = notes.find(a => !a.leaving && same(a, n));
@@ -419,7 +419,7 @@ html:not([data-ui="title"]):not([data-ui="notifications"]) #fr-bell { display: n
       if (typeof k === 'string' && k.startsWith('note:')) return r.notes.includes(k.slice(5));
       return false;
     },
-    on(fn) { subs.set(fn, !!(window.__life && window.__life.active && window.__life.gameCalls())); return () => subs.delete(fn); },
+    on(fn) { subs.set(fn, !!(window.__life && window.__life.active && window.__life.gameCalls(/\/js\/uistate\.js/))); return () => subs.delete(fn); },
     flag(name, on) { if (on) flags.add(name); else flags.delete(name); return sync(); },
     sync,
     NOTE, notify, clear, status, room, avoid,

@@ -16,12 +16,16 @@
   var LIB = /lifetime\.js|cdn\.jsdelivr|unpkg\.com|three\.module|\/three@|\/examples\/jsm\/|cannon-es|node_modules|\/vendor\//;
   // (the files whose hooks last for the whole visit: the menus and everything they use, and the services the game shares
   // with them: the room's connection, the sound, the voices, the crash reports)
-  var PERSIST = /\/js\/(crash|lifetime|uistate|icons|fasttap|playposter|howto|loadart|menu|inkfolk_data|inkfolk|ronnieHero|friends|homefun|net|audio|ambience|voices|leaderboard|mixui|fakeplayers|quality|haptics|roomopts|sndkit)\.js/;
+  // (shaderwarm, fparms: their queues work through timers and outlast a game. A game left while one was waiting had its
+  // timer cleared, and the queue never moved again: no later game on the page got its shaders built ahead of play)
+  var PERSIST = /\/js\/(crash|lifetime|uistate|icons|fasttap|playposter|howto|loadart|menu|inkfolk_data|inkfolk|ronnieHero|friends|homefun|net|audio|ambience|voices|leaderboard|mixui|fakeplayers|quality|haptics|roomopts|sndkit|shaderwarm|fparms)\.js/;
   var on = false, nest = 0;
   var L = [], T = new Map(), OBS = new Set(), ADDED = [], before = null, docAttrs = null;
   var stats = { listeners: 0, timers: 0, nodes: 0, globals: 0, observers: 0, ends: 0 };
   // is the code calling right now the game's own? (only asked while a game is on)
-  function gameCalls() {
+  // (skip: a service asking on its caller's behalf leaves its own file out: uistate.js on(), where every answer was 'not the
+  // game's', so a game's listeners there, and the whole game with them, were kept after it ended)
+  function gameCalls(skip) {
     if (!on || nest) return false;
     var lim = Error.stackTraceLimit; try { Error.stackTraceLimit = 24; } catch (e) {}
     var s = ''; try { s = new Error().stack || ''; } catch (e) {}
@@ -29,7 +33,7 @@
     var ls = s.split('\n');
     for (var i = 0; i < ls.length; i++) {
       var m = ls[i].match(/((?:https?|file|blob):\/\/[^\s()]+?):\d+:\d+/); if (!m) continue;
-      var u = m[1]; if (LIB.test(u)) continue;
+      var u = m[1]; if (LIB.test(u) || skip && skip.test(u)) continue;
       if (PERSIST.test(u)) return false;
       if (!/\.m?js(\?|#|$)/.test(u)) return false;      // (index.html's own scripts)
       return true;
@@ -136,7 +140,7 @@
       docAttrs = [document.documentElement, document.body].map(function (el) { var at = {}; for (var i = 0; i < el.attributes.length; i++) at[el.attributes[i].name] = el.attributes[i].value; return { el: el, at: at }; }); },      // (every attribute: class, style, data-*)
     // (code that runs during a game but whose hooks must outlast it)
     keep: function (fn) { nest++; try { return fn(); } finally { nest--; } },
-    gameCalls: function () { return gameCalls(); },
+    gameCalls: function (skip) { return gameCalls(skip); },
     snap: snap, rewind: rewind,
     end: function () {
       if (!on) return null; on = false; if (sweepT) { cI.call(W, sweepT); sweepT = null; } var got = { listeners: L.length, timers: T.size, observers: OBS.size, nodes: 0, globals: 0 };

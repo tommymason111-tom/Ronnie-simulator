@@ -333,7 +333,8 @@ export const UI = {
   },
   coverTick(xr) { const on = !!this.covering; if (this.teamsEl.classList.contains('on') !== (on && !xr)) { this.teamsEl.classList.toggle('on', on && !xr); document.body.classList.toggle('sd-teams', on && !xr); } this.coverVR.visible = on && xr; },
   coverOff() { this.covering = false; this.coverTick(false); },
-  disposeUI() {
+  disposeUI() { for (const c of CARD_ART.values()) c.remove();      // (the kept gun pictures come off this game's cards: one still on its card kept the whole game in memory)
+   
     if (this.map) { this.map.dispose(); this.map = null; }
     for (const e of [this.teamsEl, this.leftEl, this.hpEl, this.ui, this.style, this.topEl, this.crossEl, this.dirEl, this.vigEl, this.flashEl, this.deadEl, this.progEl, this.popEl, this.multiEl, this.countEl, this.feedEl, this.splashEl, this.tintEl, this.scopeEl, this.adotEl, this.marksEl, this.pickEl, this.boardEl, this.endEl, this.crouchEl, this.hmEl]) e && e.remove();
     if (this.onObs) { this.onObs.disconnect(); this.onObs = null; } document.body.classList.remove('snd', 'sd-touch', 'sd-alive', 'sd-over', 'sd-again', 'sd-picking', 'sd-teams', 'sd-scoped', 'sd-team-R', 'sd-team-B', 'sd-menu', 'sd-pick-on', 'sd-board-on', 'sd-splash-on'); clearInterval(this.againT); window.removeEventListener('keydown', this.onKey, true); window.removeEventListener('keyup', this.onKey, true);

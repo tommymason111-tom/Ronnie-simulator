@@ -75,6 +75,9 @@ const handOver = (now) => { for (const m of KEEP) if (!now.includes(m)) try { m.
 // then 16 or more with a frame's own (tests/shaderburst.test.mjs). Each one asked for resolves once all of them are done
 // (with the last one's result), so "warmed" still means everything's built
 let tail = Promise.resolve(), queued = null;
+// (the game's over: what's still to build for its world is dropped, and nothing of it is held here)
+const GONE = new WeakSet();
+export function warmGone(scene) { GONE.add(scene); if (queued && queued.scene === scene) queued = null; }
 export function warmShaders(renderer, scene, camera) {
   const w = queued; if (w && w.renderer === renderer && w.scene === scene && w.camera === camera) return w.all;
   const q = queued = { renderer, scene, camera };
@@ -83,7 +86,9 @@ export function warmShaders(renderer, scene, camera) {
   q.all = (async () => { let p = q.p, r = await p; while (tail !== p) { p = tail; r = await p.catch(() => r); } return r; })();
   return q.all;
 }
+const dropped = (grp, mine) => { grp.removeFromParent(); for (const o of grp.children) if (o.geometry) o.geometry.dispose(); for (const m of mine) try { m.dispose(); } catch (e) {} return { skipped: true }; };
 async function warmOnce(renderer, scene, camera) {
+  if (GONE.has(scene)) return { skipped: true };
   const sigs = [...new Set([...SIGS, ...learnt()])];
   const grp = new THREE.Group(); grp.name = 'shader warm-up';
   const mine = [];
@@ -109,8 +114,8 @@ async function warmOnce(renderer, scene, camera) {
     const n = renderer.info.programs.length, kids = o.children, mats = o.material; o.children = NO_KIDS; o.material = m;
     try { renderer.compile(o, camera, scene); } catch (e) { console.warn('shader warm-up', e); } finally { o.children = kids; o.material = mats; }
     made += renderer.info.programs.length - n;
-    if (made >= BATCH) { made = 0; await calm(renderer); } }
-  await waitReady(renderer);
+    if (made >= BATCH) { made = 0; await calm(renderer); if (GONE.has(scene)) return dropped(grp, mine); } }
+  await waitReady(renderer); if (GONE.has(scene)) return dropped(grp, mine);
   // sunny places draw shadows too, with their own programs: one hidden 1-pixel frame with everything in it builds them
   if (renderer.shadowMap.enabled && !renderer.xr.isPresenting) {
     // (stand-ins that cast shadows too, one for each kind of shadow program: plain, instanced, a body with a skeleton,
