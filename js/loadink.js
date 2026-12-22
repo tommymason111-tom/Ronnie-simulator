@@ -91,6 +91,7 @@
       if (p.k === 'who') size(win({ x: 0, y: 0, w: p.w, h: p.h })[1]);
       const [, a] = win(p.act), [k, T] = steps(p.act.cells, p.act.seq, D); size(a); go(a, k, T, { delay: -T * ((i * 0.37) % 1) * 0.5 });
       if (p.blink) { const [d, b] = win(p.blink), B = p.blink; size(b); b.style.transform = `translate3d(${-q(B.cell[0])}px,${-q(B.cell[1])}px,0)`; const t = 1 - 130 / B.ms; go(d, [{ offset: 0, opacity: 0 }, { offset: t, opacity: 0 }, { offset: t + 1e-6, opacity: 1 }, { offset: 1 - 1e-6, opacity: 1 }, { offset: 1, opacity: 0 }], B.ms, { delay: -i * 900 }); }
+      if (p.k === 'pet') go(inn, [{ transform: 'scale(1,1)' }, { transform: 'scale(1.004,1.014)' }], 700 + i * 90, { alt: true, ease: 'ease-in-out', delay: -i * 310 });      // (panting)
       if (p.k === 'who') { const ms = 4400 + i * 650; go(inn, [{ transform: 'scale(1,1)' }, { transform: 'scale(1.004,1.011)' }], ms / 3, { alt: true, ease: 'ease-in-out', delay: -i * 700 }); go(e, [{ transform: 'rotate(-0.35deg)' }, { transform: 'rotate(0.35deg)' }], ms, { alt: true, ease: 'ease-in-out', delay: -i * 1100 }); }
     });
     // the lamps and the lit windows, never quite steady
@@ -119,7 +120,7 @@
   // (all of it let go of: the pictures, their addresses, the worker, the animations; and the other time of day next time)
   function stop() { clearTimeout(warmT); clear(); const J = job; quit(); toss(J); hold = null; const l = ls(); if (l) { l.classList.remove('ink'); delete l.dataset.inkic; delete l.dataset.mood; } }
   let warmT = 0;
-  function warm(place, ms = 250) { clearTimeout(warmT); if (!PL[place] || on) return; warmT = later(() => { if (!on && !document.hidden && !(window.ronnieHero && window.ronnieHero.inVR)) make(place, moodFor(place)); }, ms); }
+  function warm(place, ms = 60) { clearTimeout(warmT); if (!PL[place] || on) return; warmT = later(() => { if (!on && !document.hidden && !(window.ronnieHero && window.ronnieHero.inVR)) make(place, moodFor(place)); }, ms); }
   // turned round, or another size: made again for the new shape, the one that's up stretched to fill till it's ready
   let rsz = 0; addEventListener('resize', () => { clearTimeout(rsz); rsz = later(() => { if (!on) return; const [w, h] = box(); if (on.J && on.J.w === w && on.J.h === h) return;
     const was = on; on = { place: was.place, mood: was.mood, old: [was.act, was.pic, ...(was.old || [])].filter(Boolean), oldJ: was.J.tossed ? null : was.J, at: was.at }; if (was.oldJ) toss(was.oldJ); if (was.act) K().drop(was.act), was.act.remove(); look(on.place, on.mood); show(); }, 160); });

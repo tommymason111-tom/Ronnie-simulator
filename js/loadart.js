@@ -505,5 +505,5 @@
     },
     done() { this.full = true; this.set(1, 0); },
   };
-  window.LoadArt = { start, stop, wake, bar, ready: () => window.LoadInk && window.LoadInk.on ? window.LoadInk.ready() : READY, warm: (place) => window.LoadInk && window.LoadInk.warm(place), kit: { go, puffs, glow, drop, sky: readSky }, places: ['pub', 'shop', 'garden', 'restaurant', 'bedroom', 'grid'], _frame: () => S && draw(performance.now()) };      // (_frame: tests)
+  window.LoadArt = { start, stop, wake, bar, ready: () => window.LoadInk && window.LoadInk.on ? window.LoadInk.ready() : READY, warm: (place, ms) => window.LoadInk && window.LoadInk.warm(place, ms), kit: { go, puffs, glow, drop, sky: readSky }, places: ['pub', 'shop', 'garden', 'restaurant', 'bedroom', 'grid'], _frame: () => S && draw(performance.now()) };      // (_frame: tests)
 })();

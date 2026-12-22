@@ -840,7 +840,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     if (id === 'title') heroAgain();      // (back on the title after a game: he's made again, index.html __heroStart)
     $$('.dots i').forEach((d, i) => d.classList.toggle('on', ['place', 'mode', 'ready'].indexOf(id) === i));
     $('.dots').classList.toggle('hide', id !== 'ready');   // (not on the pickers: the map picker has its own counter)
-    if (id === 'mode') { drawModes(); window.RSLocks.refresh(); }
+    if (id === 'mode') { drawModes(); window.RSLocks.refresh(); try { window.LoadArt.warm(place, 500); } catch (e) {} }      // (the place is picked: its loading picture's drawn now, off the page's thread, while you choose a game)
     if (id === 'ready') { drawReady(); goGate(); }
     if (id === 'place' || id === 'mode') artKick();      // (the picked card's picture moves again)
     blip(520, 0.06);
@@ -1665,8 +1665,8 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
       // VR. On a phone a frame can be held back too (Low Power Mode, a page that's just come back), so there's a backstop)
       if (window.ronnieHero && window.ronnieHero.inVR) setTimeout(finish, 60);
       // (and the loading screen's people ready to show first, js/loadart.js: once the level's being built nothing new gets drawn)
-      else { const shown = () => { let r = null; try { r = window.LoadArt && window.LoadArt.ready && window.LoadArt.ready(); } catch (e) {} return Promise.race([r || Promise.resolve(), new Promise((ok) => setTimeout(ok, 450))]); };
-        requestAnimationFrame(() => requestAnimationFrame(() => shown().then(() => setTimeout(finish, 60)))); setTimeout(finish, 700); }
+      else { const shown = () => { let r = null; try { r = window.LoadArt && window.LoadArt.ready && window.LoadArt.ready(); } catch (e) {} return Promise.race([r || Promise.resolve(), new Promise((ok) => setTimeout(ok, 600))]); };
+        requestAnimationFrame(() => requestAnimationFrame(() => shown().then(() => setTimeout(finish, 60)))); setTimeout(finish, 850); }
     };
     // DEVELOPER MODE from the settings cog: its free roam on the map picked, started here like any game (it used to load
     // the page again: on an iPhone a second's freeze and a fresh page). Out of a room first (developer mode is on your own;
