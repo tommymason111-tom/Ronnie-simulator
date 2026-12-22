@@ -452,7 +452,7 @@ export class SearchDestroy {
     // the bots carry on from where they were drawn
     this.bots = new Map(); for (const b of H.bots) { const f = this.F.get(b.id), bp = this.botPose.get(b.id); this.botSpawn(b.id, bp ? [bp.x, bp.z, bp.yaw] : null); const B = this.bots.get(b.id); if (B && f) B.alive = f.alive; }
     for (const [id, f] of this.F) if (!f.bot && id !== this.me && !this.net.players.has(id)) this.hostLeft(id);
-    if (this.phase === 'wait') this.holdStart(1);
+    if (this.phase === 'wait') { this.H = null; this.holdStart(1); }      // (the host left before the teams were dealt: dealt here. (H was left set, so hostUpdate never got to it and PICKING TEAMS stayed up for good))
   }
   becomeGuest() { this.host = false; this.H = null; this.bots = null; }
   hostUpdate(dt) {
