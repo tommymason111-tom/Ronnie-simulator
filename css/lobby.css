@@ -12,6 +12,8 @@
   --edge: linear-gradient(165deg, #ffe2a0, #d99a35 30%, #8a5a1c 62%, #e3a83f); --face: linear-gradient(#22358a, #172566); --gold: linear-gradient(#ffd987, #f3b947 46%, #e8a93a 54%, #d28f2a); }
 
 /* ---------------- the layer */
+/* (nothing of the lobby is drawn while the loading screen covers it, as for #start in index.html: drawn under there it can kill WebKit's Linux build, and it costs a phone for nothing. `*`: parts of it say `visible` themselves) */
+#loadscreen.on:not(.fade) ~ #lob, #loadscreen.on:not(.fade) ~ #lob * { visibility: hidden !important; }
 #lob { position: fixed; left: 0; top: 0; z-index: 41; overflow: hidden; transform-origin: 0 0; background: #0a1038; color: var(--cream); font: 500 14.5px/1.32 var(--tx); text-align: left; overscroll-behavior: none; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 #lob[hidden] { display: none; }
 #lob *, #lob *::before, #lob *::after { box-sizing: border-box; }

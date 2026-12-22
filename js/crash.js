@@ -33,19 +33,22 @@
     s.split('\n').forEach(function (l) { var m = l.match(/([\w.-]+\.m?js)(?:\?[^:]*)?:(\d+)(?::\d+)?/); if (m && out.length < 6) out.push(m[1] + ':' + m[2]); });
     return out.join(' < ');
   }
-  function send(k, msg, st, extra) {
+  function send(k, msg, st, extra, note) {
     msg = String(msg || '').slice(0, 220); var key = k + '|' + msg + '|' + (st || '').split(' < ')[0];
     if (sent[key] || nSent >= MAX) return; sent[key] = 1; nSent++;
-    var w = where(), body = { k: k, m: msg, s: st || '', v: window.GAME_BUILD || '?', d: device, b: browser, p: w.p, md: w.md, vr: w.vr, mp: w.mp, t: Math.round((Date.now() - started) / 1000), mem: mem(), f: crashed ? 0 : 1 };
-    if (k !== 'start') crashed = true;
+    var w = where(), body = { k: k, m: msg, s: st || '', v: window.GAME_BUILD || '?', d: device, b: browser, p: w.p, md: w.md, vr: w.vr, mp: w.mp, t: Math.round((Date.now() - started) / 1000), mem: mem(), f: crashed || note ? 0 : 1 };
+    if (k !== 'start' && !note) crashed = true;
     /* (the last real problem, kept on this device: the title screen shows it after the game closed on you) */
-    if (k !== 'start' && k !== 'hang') { try { localStorage.setItem('rs_lasterr', JSON.stringify({ at: Date.now(), k: k, m: msg, s: (st || '').split(' < ').slice(0, 3).join(' < '), p: w.p, md: w.md, v: window.GAME_BUILD })); } catch (e) {} }
+    if (k !== 'start' && k !== 'hang' && !note) { try { localStorage.setItem('rs_lasterr', JSON.stringify({ at: Date.now(), k: k, m: msg, s: (st || '').split(' < ').slice(0, 3).join(' < '), p: w.p, md: w.md, v: window.GAME_BUILD })); } catch (e) {} }
     if (extra) for (var x in extra) body[x] = extra[x];
     var json = JSON.stringify(body);
     try { if (navigator.sendBeacon && navigator.sendBeacon(API, json)) return; } catch (e) {}
     try { fetch(API, { method: 'POST', body: json, mode: 'no-cors', keepalive: true }).catch(function () {}); } catch (e) {}
   }
   window.__crash = function (k, err, extra) { try { if (seen && err && typeof err === 'object') { if (seen.has(err)) return; seen.add(err); } send(k, err && err.message ? err.message : String(err), stack(err), extra); } catch (e) {} };
+  // (something worth knowing that isn't a problem with the session: the sound falling behind, audio.js. Listed with the
+  // caught errors, but the session doesn't count as one that went wrong, and the title screen doesn't bring it up)
+  window.__crashNote = function (msg, extra) { try { send('caught', msg, '', extra, true); } catch (e) {} };
   // errors the game caught and logged so it could carry on (console.error / console.warn with an Error in it)
   ['error', 'warn'].forEach(function (lvl) { var o = console[lvl]; if (!o) return; console[lvl] = function () {
     try { for (var i = 0; i < arguments.length; i++) { var a = arguments[i]; if (a instanceof Error) { if (seen) { if (seen.has(a)) break; seen.add(a); } var label = typeof arguments[0] === 'string' ? arguments[0] + ': ' : ''; send('caught', label + a.message, stack(a)); break; } } } catch (e) {}
