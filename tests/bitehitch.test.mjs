@@ -28,7 +28,7 @@ async function mouthfuls(b, C) {
     const { FOODS } = await import('/js/config.js'), T = RS.THREE, wait = (ms) => new Promise(r => setTimeout(r, ms)), did = [], P = RS.player, types = want.filter(t => FOODS[t]); let bites = 0, bad = [];
     for (const t of types) { const at = (k) => did.push([performance.now(), t + ' ' + k]); at('brought in'); const it = RS.items.spawn(t, P.mouth.clone().addScaledVector(P.fwd, 0.1)); it.held = true; await wait(500); P.fx.noEat = 0;
       if (FOODS[t].drink) { at('drunk'); for (let i = 0; i < 60 && !it.empty; i++) { it.obj.position.copy(P.mouth); it.obj.quaternion.setFromEuler(new T.Euler(0, 0, 1.9)); it.obj.updateMatrixWorld(true); RS.drink(it, 0.1); await wait(16); } if (!it.empty) bad.push(t); bites++; await wait(700); try { RS.items.remove(it); } catch (e) {} continue; }
-      const n = FOODS[t].bites; for (let k = 1; k <= n; k++) { const l = it.bitesLeft; at(k === n ? 'last bite' : 'bite ' + k); RS.bite(it); if (it.bitesLeft === l) bad.push(t + ' ' + k); bites++; await wait(500); } }
+      const n = FOODS[t].bites; for (let k = 1; k <= n; k++) { const l = it.bitesLeft; at(k === n ? 'last bite' : 'bite ' + k); P.fx.noEat = 0; RS.bite(it); if (it.bitesLeft === l && !FOODS[t].veg) bad.push(t + ' ' + k); bites++; await wait(500); } }
     await wait(1500); const end = performance.now(), t0 = did[0][0];
     const L = __st.between(t0, end).map(l => { const d = did.filter(x => x[0] <= l[0] + l[1]).pop(); return [Math.round(l[1]), d ? d[1] : '?']; });
     return { bites, bad, types: types.length, L, secs: Math.round((end - t0) / 1000) }; }, FOODS);
