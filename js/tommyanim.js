@@ -158,7 +158,7 @@ function frames(rag) {
 }
 function armPts(rag, S) {
   const D = rag.parts, P = rag.pose, ch = D.chest.def, u = D['uArm' + S].def, l = D['lArm' + S].def;
-  _Ju.copy(u.a).sub(ch.center).applyQuaternion(_qc).add(_Cc);
+  rag.shoulderA(u, _qc, P['uArm' + S], _Ju).sub(ch.center).applyQuaternion(_qc).add(_Cc);      // (the shoulder as this arm has it: ragdoll.js girdle)
   _E.copy(u.b).sub(u.a).applyQuaternion(P['uArm' + S]).add(_Ju);
   _H.copy(l.b).sub(l.a).applyQuaternion(P['lArm' + S]).add(_E);
 }
@@ -169,7 +169,19 @@ function toBind(rag, x, out) {
   if (out.y < ch.a.y + 0.01) { out.copy(x).applyQuaternion(_q.copy(_qp).invert()).add(pe.a); _q.copy(_qp); } else _q.copy(_qc);
   return out;
 }
-const _pw = new THREE.Vector3();
+const _pw = new THREE.Vector3(), _w0 = new THREE.Vector3(), _e1 = new THREE.Vector3(), _f1 = new THREE.Vector3();
+// (the elbow swung, an arm on a girdle (ragdoll.js) has its shoulder a little higher or lower: the arm bent again, its elbow
+// still out the way it was swung, so the hand that's holding on is back where it was: 13mm off the grip on Oliver)
+function pinBack(rag, S, d) {
+  const u = rag.parts['uArm' + S].def, l = rag.parts['lArm' + S].def, P = rag.pose, L1 = u.a.distanceTo(u.b);
+  for (let n = 0; n < 4; n++) {
+    armPts(rag, S); _f1.copy(l.dir).applyQuaternion(P['lArm' + S]).multiplyScalar(d); if (_pt.copy(_E).add(_f1).distanceToSquared(_w0) < 2.5e-7) return;
+    _pw.copy(_w0).sub(_Ju); const D = Math.max(Math.abs(L1 - d) + 0.01, Math.min(L1 + d - 0.002, _pw.length())), a = (L1 * L1 - d * d + D * D) / (2 * D), h = Math.sqrt(Math.max(0, L1 * L1 - a * a)); _pw.normalize();
+    _e1.copy(_E).sub(_Ju); _d.copy(_e1).addScaledVector(_pw, -_e1.dot(_pw)); if (_d.lengthSq() < 1e-8) return; _d.normalize().multiplyScalar(h).addScaledVector(_pw, a);      // (the elbow, from the shoulder)
+    _pw.multiplyScalar(D).sub(_d).normalize();
+    P['uArm' + S].premultiply(_q2.setFromUnitVectors(_e1.normalize(), _d.normalize())).normalize(); P['lArm' + S].premultiply(_q2.setFromUnitVectors(_f1.normalize(), _pw)).normalize();
+  }
+}
 const TS = [[0.5, 'u'], [0.75, 'u'], [1, 'u'], [0.3, 'f'], [0.6, 'f'], [0.85, 'f'], [1, 'h']];
 function clearArms(rag, prof) {
   frames(rag);
@@ -182,6 +194,7 @@ function clearArms(rag, prof) {
     // only the elbow's swung, round the line from the shoulder to the wrist, as far as that clears; what's left is the arm
     // against the chest, as anyone's is with a gun held across it. Turned out at the shoulder, the hand left the gun)
     const pin = rag.armPin && rag.armPin[S], pinned = !!pin && (rag.frameNo || 0) - pin.f <= 1; let sw = 0;
+    if (pinned && rag.girdle) { armPts(rag, S); _w0.copy(rag.parts['lArm' + S].def.dir).applyQuaternion(rag.pose['lArm' + S]).multiplyScalar(pin.d).add(_E); }
     for (let it = 0; it < (pinned ? 6 : 3); it++) {
       armPts(rag, S);
       let best = 0, bl = 0;
@@ -202,6 +215,7 @@ function clearArms(rag, prof) {
       _q2.setFromAxisAngle(_a, ang);
       rag.pose['uArm' + S].premultiply(_q2); rag.pose['lArm' + S].premultiply(_q2);
     }
+    if (sw && rag.girdle) pinBack(rag, S, pin.d);
     if (pinned && pin.fix) pin.fix(sw !== 0);
   }
 }
