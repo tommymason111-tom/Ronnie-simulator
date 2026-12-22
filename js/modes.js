@@ -918,7 +918,7 @@ export class Director {
   // round a corner), and carry on as if they'd been there all along. One at a time: making a body is a moment's work
   // (by the clock on the wall when the game's slower than it: a game's moment is a twentieth of a second at the very most, so a phone
   // drawing a frame a second waited half a minute for each of them)
-  updateLate(dt) {
+  updateLate(dt) { if (this.lateHold) return;      // (another game's about to start: main.js newGame)
     const now = performance.now(), dtw = Math.max(dt, Math.min(2, (now - (this.lateAt || now)) / 1000)); this.lateAt = now; this.lateGone = (this.lateGone || 0) + dtw;
     if ((this.lateT -= dtw) > 0) return; this.lateT = 0.5; const gone = this.lateGone; this.lateGone = 0;
     const g = this.g, i = this.late.findIndex(squadIn); if (i < 0) return;

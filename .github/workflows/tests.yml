@@ -10,12 +10,18 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: stream-roam, t: "streamload", b: chromium, SL: "roam" }
-          - { n: stream-sweep-snd, t: "streamload", b: chromium, SL: "sweep,snd,sndlate" }
-          - { n: stream-join, t: "streamload", b: chromium, SL: "join" }
-          - { n: stream-change-pick, t: "streamload", b: chromium, SL: "change,pick" }
-          - { n: room-broke, t: "roomload", b: chromium, RL: "broke" }
-          - { n: room-gl, t: "roomload", b: chromium, RL: "gl" }
+          - { n: stream-change, t: "streamload", b: chromium, SL: "change" }
+          - { n: stream-pick-join, t: "streamload", b: chromium, SL: "pick,join" }
+          - { n: stream-roam-sweep, t: "streamload", b: chromium, SL: "roam,sweep" }
+          - { n: stream-snd, t: "streamload", b: chromium, SL: "snd,sndlate" }
+          - { n: netfuzz, t: "netfuzz", b: chromium }
+          - { n: squadmp, t: "squadmp", b: chromium }
+          - { n: roomchurn, t: "roomchurn", b: chromium }
+          - { n: lobby, t: "lobby", b: chromium }
+          - { n: films, t: "datenight.test", b: chromium, SIZES: "portrait" }
+          - { n: hostfreeze-1, t: "roomload", b: chromium, RL: "hostfreeze" }
+          - { n: hostfreeze-2, t: "roomload", b: chromium, RL: "hostfreeze" }
+          - { n: hostfreeze-3, t: "roomload", b: chromium, RL: "hostfreeze" }
     defaults:
       run:
         working-directory: tests
@@ -30,4 +36,5 @@ jobs:
         env:
           BROWSER: ${{ matrix.b }}
           RL: ${{ matrix.RL }}
+          SIZES: ${{ matrix.SIZES }}
           SL: ${{ matrix.SL }}

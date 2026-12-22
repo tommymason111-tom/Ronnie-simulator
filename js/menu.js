@@ -1268,7 +1268,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   drawPlace();
 
   // ---------------------------------------------------------------- MODE: the title menu's game picker
-  const menuPick = makePicker($('#mode-grid'), { room: mpOn, place: () => place, playing: () => null, getMode: () => mode, setMode: (id) => { mode = id; },
+  const menuPick = makePicker($('#mode-grid'), { room: mpOn, place: () => place, playing: () => null, getMode: () => mode, setMode: (id) => { mode = id; if (window.__castAhead) window.__castAhead(id, place); },
     canBots: () => !!(mp.net && mp.net.host), bots: () => (mp.RO ? mp.RO.roomOpts.botDiff : 'normal'),
     setBots: (v) => { if (!mp.RO || !mp.net || !mp.net.host) return; mp.RO.setOpts({ botDiff: v }); mp.net.send({ t: 'ropts', o: { ...mp.RO.roomOpts }, lock: mp.locked ? 1 : 0 }); } });
   function drawModes() {
@@ -1396,13 +1396,15 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   async function mpConnect(code, before) {      // (before: how this tab stood in the room when it closed, rejoin: net.js hostKnown)
     const { Net, RELAY } = await import('./net.js');
     if (mp.net) mp.net.leave();
-    const net = mp.net = new Net(); net.char = mpChar; net.before = before || null; net.stage = () => (going ? 1 : 0);      // (how far into a game this page is: who should be hosting, net.js)
+    const net = mp.net = new Net(); net.char = mpChar; net.before = before || null; net.stage = () => (going ? 1 : 0); net.game = () => ({ place, mode }); mp.roomGame = null;      // (how far into a game this page is: who should be hosting, net.js)
     { const leave0 = net.leave.bind(net); net.leave = () => { unmarkRoom(); return leave0(); }; }      // (out of the room on purpose)
     const relay = window.__relay || RELAY;
     mp.RO = mp.RO || await import('./roomopts.js');      // (fetched BEFORE connecting: while it loaded, the host's "we're playing X" could arrive with nobody listening, and a guest sat on "waiting for the host" for ever)
     // a guest hears which game to load (the host starting one, or one already going when you join or come back): one
     // handler from the moment the line's open, so it can't be missed
-    net.on.setup = (m, p) => { if (net.host || !p || !(p.host || String(p.id) === String(net.hostId)) || window.__setupSeen || !m || typeof m.place !== 'string' || typeof m.mode !== 'string' || !ALLPLACES.some(x => x.id === m.place) || !modeInfo(m.mode)) return; window.__setupSeen = true; window.__setupWarm = m.warm === undefined ? null : !!m.warm; /* (from a game already going: whether it is still the warm-up) */ place = m.place; mode = m.mode; const rm = $('#room-msg'); if (rm) rm.textContent = 'Off we go!'; window.__menuIntro(() => window.__menuGo(true)); };
+    const isGame = (m) => !!m && typeof m.place === 'string' && typeof m.mode === 'string' && ALLPLACES.some(x => x.id === m.place) && !!modeInfo(m.mode);
+    const goInto = (m) => { if (window.__setupSeen || going || !isGame(m)) return; window.__setupSeen = true; window.__setupWarm = m.warm === undefined ? null : !!m.warm; /* (from a game already going: whether it is still the warm-up) */ place = m.place; mode = m.mode; const rm = $('#room-msg'); if (rm) rm.textContent = 'Off we go!'; window.__menuIntro(() => window.__menuGo(true)); };
+    net.on.setup = (m, p) => { if (net.host || !p || !(p.host || String(p.id) === String(net.hostId))) return; goInto(m); };
     const w = await net.connect(code, nameOf(), relay);
     // everyone says who they're playing as; a new arrival gets told by everyone already in
     const hi = (to) => net.send({ t: 'hi', to, name: nameOf(), char: mpChar, v: window.GAME_BUILD, ...(window.RSFriends ? window.RSFriends.hiInfo() : {}) });      // (fc/fu/fp: your friends id, username and picture, for the lobby's ADD FRIEND: js/friends.js)
@@ -1418,9 +1420,11 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
         if (mp.locked || n > max) { net.send({ t: 'kick', to: m.id, why: mp.locked ? 'locked' : 'full' }); } else { sendOpts(m.id); tellPlace(m.id); if (mp.ready) net.send({ t: 'ready', r: 1, to: m.id }); } }
       else if (mp.ready) net.send({ t: 'ready', r: 1, to: m.id });
       sysChat(`${(m.name || 'Someone')} joined`); sndUI('join'); lobby(); };
-    net.on.leave = (m) => { sysChat('Someone left'); sndUI('leave'); lobby(); }; net.on.host = (m) => { if (mp.role) mp.role = net.host ? 'host' : 'join'; markRoom(going ? { g: 1, ...(mp.gameInfo || {}) } : { g: 0 }); lobby(); if (isBoss()) sendOpts(); };
+    net.on.leave = (m) => { sysChat('Someone left'); sndUI('leave'); lobby(); }; net.on.host = (m) => { if (mp.role) mp.role = net.host ? 'host' : 'join'; markRoom(going ? { g: 1, ...(mp.gameInfo || {}) } : { g: 0 }); lobby(); if (isBoss()) sendOpts(); if (!net.host && m && m.why === 'given' && m.from === net.id) { goInto(mp.gaveFor); mp.gaveFor = null; } };
     // (who should be the host after one dropped out: net.js hosting. Asked for hosting with a game of our own on its way: told which)
-    net.on.hostNo = (m, p) => { if (going) net.send({ t: 'setup', to: p.id, place, mode }); };
+    // (and handing it to someone in a game: straight in after them, without having to ask what's on)
+    net.on.hostNo = net.on.whatgame = (m, p) => { if (net.host && going && p && p.id) net.send({ t: 'setup', to: p.id, place, mode }); };
+    net.on.hostGave = (m) => { mp.gaveFor = isGame(m) ? m : null; };
     // the lobby: ready ticks, the host's room options, chat, the host removing someone (only the host's word counts)
     net.on.pcol = () => lobby();      // (the host's colours for everyone)
     net.on.ready = (m, p) => { if (p) { p.ready = !!m.r; if (m.r) sndUI('ready'); lobby(); } };
@@ -1432,7 +1436,10 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     net.on.gone = (why) => { if (mp.net !== net) return; unmarkRoom(); mp.net = null; mp.role = null; $('#mp-code-chip').textContent = ''; show('mp', -1);
       mpStatus(why === 'replaced' ? "You're in this room on another tab or device, so you've left it here." : "Lost the connection to the room. Check your internet, then join again."); sndUI('leave'); };
     net.on.chat = (m, p) => { const st = document.getElementById('start'); if (!st || st.classList.contains('gone')) return; addChat(p ? p.name : 'Someone', String(m.s || '').slice(0, 90)); };      // (in the menus: on the room screen or choosing the game; in the game it's the game's own chat)
-    clearInterval(mp.askT); mp.askT = setInterval(() => { if (mp.net !== net) { clearInterval(mp.askT); return; } markRoom(going ? { g: 1, ...(mp.gameInfo || {}) } : { g: 0 }); if (!net.connected) return; if (!isBoss() && !window.__setupSeen && document.querySelector('.screen.on[data-s="room"]')) net.send({ t: 'whatgame' }); }, 3000);      // (a guest waiting in the room keeps asking: a host already playing answers with the game, so nobody's left on "waiting" by a lost message)
+    clearInterval(mp.askT); mp.askT = setInterval(() => { if (mp.net !== net) { clearInterval(mp.askT); return; } markRoom(going ? { g: 1, over: net.stageNow() ? undefined : 1, ...(mp.gameInfo || {}) } : { g: 0 }); if (!net.connected) return; const inRoom = !window.__setupSeen && !going && document.querySelector('.screen.on[data-s="room"]'); if (!isBoss() && inRoom) net.send({ t: 'whatgame' });
+      // (left hosting in the lobby, when the room was in a game (this page closed in it): nobody's asked for it in five seconds, so there's nobody else running it. Ours to)
+      // (or whoever's the host hasn't said a word: held up, drawing the level. We load it meanwhile: they're there when we're in, or it's ours to run by then)
+      if (inRoom && mp.roomGame && (isBoss() ? net.spare && Date.now() - net.spare.at > 5000 : net.hostQuiet() > 5000)) goInto(mp.roomGame); }, 3000);      // (a guest waiting in the room keeps asking: a host already playing answers with the game, so nobody's left on "waiting" by a lost message)
     hi(); try { localStorage.setItem('rs_mp_last', JSON.stringify({ code, t: Date.now() })); } catch (e) {}      // (for the REJOIN button, if this page gets closed)
     markRoom({ g: 0 });
     return w;
@@ -1510,7 +1517,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     const sm = window.__seamless, lsOff = () => { if (!going) { const ls = document.getElementById('loadscreen'); if (ls) ls.classList.remove('on'); window.__seamless = null; } };
     if (sm) setTimeout(lsOff, 45000);
     let mark = null; try { mark = JSON.parse(sessionStorage.getItem('rs_inroom') || 'null'); if (mark && mark.code !== code) mark = null; } catch (e) {}
-    try { await mpConnect(code, { host: was, spare: was && mark && mark.host ? mark.spare || null : null }); const net = mp.net; mp.role = net.host ? 'host' : 'join'; $('#mp-code-chip').textContent = `ROOM ${code}`; show('room'); lobby();
+    try { await mpConnect(code, { host: was, spare: was && mark && mark.host ? mark.spare || null : null }); const net = mp.net; if (mark && mark.g && !mark.over) mp.roomGame = { place: mark.place, mode: mark.mode }; mp.role = net.host ? 'host' : 'join'; $('#mp-code-chip').textContent = `ROOM ${code}`; show('room'); lobby();
       // (hosting went to someone else while this page reloaded: it asks for it back, net.js hostKnown. Never just acting as
       // the host: two hosts in one room each started their own game)
       // (the host's page updated as it started a game (updateNow): once it's the host again, that game starts, for everyone)
@@ -1911,7 +1918,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
       try { $('#go').classList.remove('pressed'); document.getElementById('ui').classList.remove('howto'); } catch (e) {}
       try { if (q.get('go') || location.search) history.replaceState(history.state, '', location.pathname); } catch (e) {}
       if (o.leaveRoom && mp.net) { try { localStorage.removeItem('rs_mp_last'); sessionStorage.removeItem('rs_fakes'); } catch (e) {} if (window.__fakes) { window.__fakes.stop(); window.__fakes = null; drawFakes(); } mp.net.leave(); mp.net = null; mp.role = null; $('#mp-code-chip').textContent = ''; }
-      if (mp.net) { mp.net.loading = 0; markRoom({ g: 0 }); }
+      if (mp.net) { mp.net.loading = 0; mp.roomGame = null; markRoom({ g: 0 }); }
       // (the title's 3D Ronnie was stopped when the game started: let go of now, made again when the title shows, heroAgain)
       if (window.ronnieHero) { try { window.ronnieHero.stop(); } catch (e) {} window.ronnieHero = null; }
       start.classList.remove('gone');

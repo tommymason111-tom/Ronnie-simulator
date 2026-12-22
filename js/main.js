@@ -33,7 +33,8 @@ import { startAmbience, stopAmbience, ambience } from './ambience.js';
 import { buildPub } from './levels/pub.js';
 import { buildSupermarket } from './levels/supermarket.js';
 import { buildRestaurant } from './levels/restaurant.js';
-import { streamModels, wantModels, holdUnpack, unpacking, arriving, modelIn, FLOOR } from './ragdoll.js';
+import { streamModels, wantModels, holdUnpack, unpacking, arriving, modelIn, stirs, unstick, FLOOR } from './ragdoll.js';
+import { patience } from './castwait.js';
 import { SQUAD, neededFor, squadUrl } from './squad.js';
 import { modelFor } from './rig.js';
 import { buildGarden } from './levels/garden.js';
@@ -78,10 +79,13 @@ import { preloadInkTurkey } from './inkfilm.js';      // (Ben's film: your body'
 
 // start downloading everyone's 3D model now, while the menu is still up
 const MEDIA_ON = false;      // the DJ booth / music and the TVs (off for now)
-// waits for these models (ragdoll.js wantModels). Given up on once nothing's come for 25 seconds, a minute at the very most: a slow line that's
-// still bringing people is waited for. It was 25 seconds however it was going, and a 4G game could start with some of its people invisible
-const waitCast = (urls, o = {}) => { let on = true, last = performance.now(); const t0 = last, all = wantModels(urls, { ...o, each: (k, n) => { last = performance.now(); if (on && o.each) o.each(k, n); } });
-  return Promise.race([all, (async () => { while (on && performance.now() - last < 25000 && performance.now() - t0 < 60000) await new Promise(r => setTimeout(r, 500)); })()]).then(() => { on = false; }); };
+// waits for these models (ragdoll.js wantModels), for as long as castwait.js says. keep: never without them (a game already going carries on
+// meanwhile). On the loading screen it's a minute at most, and PLAY then brings you into Free Roam till they're here (startOnce)
+const waitCast = (urls, o = {}) => { let on = true; const P = patience({ keep: !!o.keep, now: performance.now(), stirs: stirs() }), all = wantModels(urls, { ...o, each: (k, n) => { if (on && o.each) o.each(k, n); } });
+  return Promise.race([all, (async () => { while (on) { await new Promise(r => setTimeout(r, 500)); const w = P.look(performance.now(), stirs(), unpacking()); if (w === 'again') unstick([...urls, ...(o.pool || [])]); else if (w === 'go') return; } })()]).then(() => { on = false; }); };
+// a game's been picked (the menus' and the pause menu's pickers, a room's READY card): whoever it can't start without comes down first, so
+// they're usually here by the time it's started. Not when it needs everyone: they're all on their way as it is, and all at once is no quicker
+const castAhead = window.__castAhead = (mode, place) => { try { const N = neededFor(mode, place, [], false), l = N.ids.map(squadUrl).filter(Boolean); if (l.length && l.length <= 8 && !l.every(modelIn)) wantModels(l); } catch (e) { console.warn('cast ahead', e); } };
 const roomChars = () => { const n = window.ronnieMP && window.ronnieMP.net; return n && n.connected ? [n.char, ...[...n.players.values()].map(p => p.char)].filter(Boolean).map(c => c === 'aidano' ? 'aidan' : c) : []; };
 wantModels([modelFor(TOMMY_DEF).url]); streamModels([...Object.values(SQUAD).filter(d => !d.playerOnly && d.model).map(d => modelFor(d).url)]);   // (Ronnie's body only loads if someone plays as him)
 // ONE PAGE, GAME AFTER GAME (2.31.261, the owner: "everything stays within the game... like an app"). Everything below
@@ -848,12 +852,17 @@ function respawnPlayer() {
 // (another game picked while its people are still on their way, a slow line and only just in: it starts once they're here, never with
 // empty chairs. With everyone in, as they are half a minute after a load, nothing's waited for)
 let castWait = null;
-const castFor = (id) => { const N = neededFor(id, room.placeId, roomChars(), roomChars().length > 0); return { must: N.ids.map(squadUrl).filter(Boolean), any: N.any, pool: N.pool.map(squadUrl) }; };
+// (the people the players are only count where a body's a player in the game: anywhere else someone whose model isn't in yet comes in when
+// it is, net.js bodyIn, and nobody else's game waits for them)
+const castFor = (id) => { const N = neededFor(id, room.placeId, /^(snd|prophunt|imposter)/.test(id) ? roomChars() : [], roomChars().length > 0); return { must: N.ids.map(squadUrl).filter(Boolean), any: N.any, pool: N.pool.map(squadUrl) }; };
 function castIn(id) { const N = castFor(id); return N.must.every(modelIn) && N.pool.filter(u => !N.must.includes(u) && modelIn(u)).length >= Math.min(N.any, N.pool.length - N.must.length); }
-function newGame(id, why, now = false) {
-  if (!now && !castIn(id)) { if (castWait === id) return; castWait = id; const N = castFor(id); showBanner('ONE MOMENT', 'THE SQUAD ARE ON THEIR WAY');
-    waitCast(N.must, { any: N.any, pool: N.pool }).then(() => { if (castWait !== id || !window.RS || window.RS.director !== director) return; newGame(id, why, true); }); return; }
-  castWait = null; window.__crashStep = 'new game: ' + id;
+// (begun: called once it's really started. now: they're in, or it's a game that can start without them)
+function newGame(id, why, now = false, begun = null) {
+  if (!now && !castIn(id)) { if (castWait === id) return; castWait = id; director.lateHold = true; const N = castFor(id), ran = net.connected && net.host, tell = () => { if (castWait === id) showBanner('ONE MOMENT', 'THE SQUAD ARE ON THEIR WAY'); }, again = setInterval(tell, 8000); if (!G.over) setPaused(false); tell();      // (the pause menu it was picked in goes: you play on. lateHold: nobody's brought into the game that's about to end, each one work the ones it needs would wait behind)
+    waitCast(N.must, { any: N.any, pool: N.pool, keep: !/^snd/.test(id) }).then(() => { clearInterval(again); if (castWait !== id || !window.RS || window.RS.director !== director) return;
+      if (ran && net.connected && !net.host) { castWait = null; director.lateHold = false; return; }      // (somebody else is the host by now: it's their game)
+      newGame(id, why, true, begun); }); return; }
+  castWait = null; director.lateHold = false; window.__crashStep = 'new game: ' + id;
   try { if (window.__crashBeat) window.__crashBeat(); } catch (e) {}      // (written down now: if the phone closes the game while this mode starts, the next load says so)
   // (only the games this place has: Run the Pub needs the pub's bar and seats, the sweep needs Lidl. A game from anywhere
   // else (another player's restart message, a stray call) starts this place's own first game instead of crashing)
@@ -868,6 +877,7 @@ function newGame(id, why, now = false) {
   sfxNewGame(); director.start(id); mpAfterStart(); rewarm(); if (director.imposter) director.imposter.needSpawn = 2; else { respawnPlayer(); if (director.snd) director.snd.toStart(); }      // (S&D: back to my team's start, never the pub door)
   setTimeout(() => { try { sweep(scene); } catch (e) {} }, 1500);      // (Imposter puts everyone round the bell)
   if (why) showBanner(why, (PAUSE_MODES[id] ? PAUSE_MODES[id][1] : id.toUpperCase()));
+  if (begun) begun();
 }
 // the host changes the game (or restarts it): everyone in the room starts the new one together, from the start
 // (in a room with other people, the host's new game waits for everyone to ready up first: readycheck.js)
@@ -937,7 +947,8 @@ function tlState() {
   return null; }
 function hostNewGame(id) { if (window.RSLocks && window.RSLocks.blocks && !window.__devMode && window.RSLocks.blocks(id, room.placeId, !!net.connected)) { showBanner('LOCKED', 'that game is locked for now'); return; }      // (MODE LOCKS: menu.js)
   if (window.__rc && net.connected && net.host && net.players.size) { setPaused(false); window.__rc.begin(id); return; } startForAll(id); }
-function startForAll(id) { warm = null; newGame(id); if (net.connected && net.host) net.send({ t: 'restart', mode: id }); warmUI.draw(); }
+// (the room's told as it starts, not as it's asked for: a guest who went first was fetched back into the old game by the host's next word, twice a second)
+function startForAll(id) { warm = null; newGame(id, undefined, false, () => { if (net.connected && net.host) net.send({ t: 'restart', mode: id }); }); warmUI.draw(); }
 function startFlat() {
   initAudio();
   player.enterFlat();
@@ -949,7 +960,10 @@ function startFlat() {
 // game already dealt would drop the host back to the lobby, still being asked to ring the bell)
 let gameBegun = false;
 function startOnce() { window.__gameOn = true; titleMusic(false, 0.8);      // (the menus' tune fades into the game's own sound: menu.js titleTune)
-  if (gameBegun && director.running) return; gameBegun = true; const m = isMode(window.__pendingWarm) ? window.__pendingWarm : chosenMode(); window.__pendingWarm = null; if (needsWarm(m)) { enterWarm(m); return; } director.start(m); mpAfterStart(); rewarm(); if (director.mode === 'runpub') respawnPlayer(); }
+  if (gameBegun && director.running) return; gameBegun = true; const m = isMode(window.__pendingWarm) ? window.__pendingWarm : chosenMode(); window.__pendingWarm = null; if (needsWarm(m)) { enterWarm(m); return; }
+  // (the loading screen gave up on a very slow line: never into a room of people who can't be seen. Free Roam till they're here, then it starts)
+  if (!director.remote && !/^(snd|roam|everyone|intervention)/.test(m) && !castIn(m)) { director.start('roam'); mpAfterStart(); rewarm(); newGame(m); return; }
+  director.start(m); mpAfterStart(); rewarm(); if (director.mode === 'runpub') respawnPlayer(); }
 // THE WARM-UP (multiplayer): everyone arrives in the map first and can walk about (free roam: no clock, no attacks, no
 // boss yet) until the host presses START on their screen; then the game begins for everyone together. Imposter and Prop
 // Hunt have their own START already, and free roam needs none. The host tells late arrivals with 'warm'.
@@ -1539,7 +1553,7 @@ let pausePick = null, pauseSel = null;
 function showPauseModes() {
   const guest = () => !!(net.connected && !net.host), nm = (id) => (PAUSE_MODES[id] ? PAUSE_MODES[id][1] : String(id).toUpperCase());
   if (!pausePick && window.__modePick) pausePick = window.__modePick.make(document.getElementById('pause-mode-list'), {
-    room: () => !!net.connected, place: () => room.placeId, playing: () => director.fullMode, getMode: () => pauseSel, setMode: (id) => { pauseSel = id; },
+    room: () => !!net.connected, place: () => room.placeId, playing: () => director.fullMode, getMode: () => pauseSel, setMode: (id) => { pauseSel = id; castAhead(id, room.placeId); },
     canBots: () => !!(net.connected && net.host), bots: () => (window.__roomOpts ? window.__roomOpts.botDiff : 'normal'),
     setBots: (v) => { if (!net.connected || !net.host) return; setOpts({ botDiff: v }); net.send({ t: 'ropts', o: { ...window.__roomOpts }, lock: window.ronnieMP && window.ronnieMP.locked ? 1 : 0 }); },
     goLabel: (id) => guest() ? 'ASK THE HOST FOR ' + nm(id) : (id === director.fullMode ? 'RESTART ' : 'PLAY ') + nm(id),
@@ -2085,7 +2099,7 @@ renderer.setAnimationLoop(() => { if (window.__glLost) return; try { frame(); } 
 // Debug handle for testing in a desktop browser console.
 // ---------------- multiplayer: the room was set up on the menu (SOLO / MULTIPLAYER), this carries it on ----------------
 const net = (window.ronnieMP && window.ronnieMP.net) || new Net();
-const NET_STAGE0 = net.stage; net.stage = () => { try { return G.over ? 0 : director.running && !mp.hollow ? 2 : 1; } catch (e) { return 1; } };      // (how far into the game this page is: who should be hosting, net.js)
+const NET_STAGE0 = net.stage, NET_GAME0 = net.game; net.stage = () => { try { return G.over ? 0 : director.running && !mp.hollow ? 2 : 1; } catch (e) { return 1; } };      // (how far into the game this page is: who should be hosting, net.js)
 const NET_ON0 = { ...net.on };      // (the menus' own handlers for the room: put back when this game ends, exitGame)
 function meterFace() { try { return net.connected && net.char ? net.char : 'ronnie'; } catch (e) { return 'ronnie'; } }      // (whose face the eat meter shows)
 const faceLanded = () => { G.wristDirty = true; }; onFaceLoad(faceLanded);
@@ -2111,13 +2125,14 @@ net.char = net.char || (window.ronnieMP && window.ronnieMP.char().id) || 'ronnie
   // 'classic', no game a guest can load (a guest whose page started again behind its loading screen comes back then))
   const hostMode = () => { const d = director.fullMode || director.mode; return (warm && warm.mode) || (d && d !== 'classic' ? d : SEL.mode); };
   net.on.join = (m) => { chip(); mp.sentDefs.clear(); if (m.quiet) { net.send({ t: 'hi', to: m.id, name: net.name, char: net.char, ...(window.RSFriends ? window.RSFriends.hiInfo() : {}) }); return; } if (!roomDoor(m)) return; if (net.host && !G.over) net.send({ t: 'setup', to: m.id, warm: warm ? 1 : 0, place: room.placeId, mode: hostMode() }); window.__rc && window.__rc.joined(m.id); words.show((m.name || 'A mate') + ' JOINED!', player.head.clone().addScaledVector(player.fwd, 1.2), '#f0b440', 0.12, 1.6); };
+  net.game = () => ({ place: room.placeId, mode: hostMode(), warm: warm ? 1 : 0 });      // (said when asking for hosting: net.js askHost)
   // someone waiting in the room asking what's on (they missed the start, or came back to the lobby): the host tells them
   // (not once the game's over: they'd load into a finished game on their own. They keep asking, and come in to the next one)
   net.on.whatgame = (m, p) => { if (net.host && p && p.id && !G.over) net.send({ t: 'setup', to: p.id, place: room.placeId, mode: hostMode(), warm: warm ? 1 : 0 }); };
   net.on.leave = () => { chip(); window.__rc && window.__rc.left(); }; net.on.status = () => chip();
   // (out of the room for good: the game carries on, on your own, and says so instead of the room chip just going)
   net.on.gone = (why) => { chip(); try { sessionStorage.removeItem('rs_inroom'); } catch (e) {} showBanner('\uE060 ' + (why === 'replaced' ? 'OPEN ON ANOTHER TAB' : 'LOST THE ROOM'), why === 'replaced' ? 'THIS ROOM IS OPEN SOMEWHERE ELSE' : 'PLAYING ON YOUR OWN NOW'); };
-  window.__rc = createReadyCheck({ net, start: (id) => startForAll(id), modeName: (id) => (PAUSE_MODES[id] ? PAUSE_MODES[id][1] : String(id).toUpperCase()), inVR: () => renderer.xr.isPresenting, portrait: (ch) => './assets/portraits/' + String(ch || 'ronnie').replace(/[^a-z0-9_]/gi, '') + '.webp' + (window.FACE_V || '') });
+  window.__rc = createReadyCheck({ net, start: (id) => startForAll(id), ahead: (id) => castAhead(id, room.placeId), modeName: (id) => (PAUSE_MODES[id] ? PAUSE_MODES[id][1] : String(id).toUpperCase()), inVR: () => renderer.xr.isPresenting, portrait: (ch) => './assets/portraits/' + String(ch || 'ronnie').replace(/[^a-z0-9_]/gi, '') + '.webp' + (window.FACE_V || '') });
   // a new host (the old one left, or handed it over): everyone's told who; if it's you, your game takes over running
   // everything (the squad, the food, the game) from exactly where it was
   const ownHost = () => !!(director.imposter || director.prophunt || director.snd);      // (these keep the match's own notebook, and hand it over themselves)
@@ -2132,7 +2147,7 @@ net.char = net.char || (window.ronnieMP && window.ronnieMP.char().id) || 'ronnie
     else if (was) { if (net.wantHost && m.why === 'back' && !ownHost()) mp.guestSoon = true; else mp.becomeGuest(); }
     // (hosting's come to us in a game whose host we never heard from: nobody in it, nothing to eat. If the old host isn't back
     // for it in a moment, it's started here)
-    if (m.id === net.id && !was && mp.hollow && gameBegun) setTimeout(() => { if (!mp.hollow || !net.host || !director.running || G.over) return; mp.hollow = false; if (ownHost()) return; if (warm) enterWarm(warm.mode); else startForAll(curMode()); }, 8000); };
+    if (m.id === net.id && !was && mp.hollow && gameBegun) setTimeout(() => { if (!mp.hollow || !net.host || !director.running || G.over) return; mp.hollow = false; if (ownHost()) return; if (warm) enterWarm(warm.mode); else startForAll(curMode()); }, net.gaveAt && Date.now() - net.gaveAt < 300000 ? 300 : 8000); };      // (given back once already, and they've been put out again: no more waiting for them)
   // your progress (how big you've got, what you've eaten), kept by the room: drop out and come back, and it's yours again
   // the host's phone locked or went to another app: a phone stops the page, so everyone's game would stop with it.
   // Hand hosting on to the next player before it does (the room tells everyone; it can be handed back later)
@@ -2144,7 +2159,7 @@ net.char = net.char || (window.ronnieMP && window.ronnieMP.char().id) || 'ronnie
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; const ask = () => { if (net.connected && !net.host && G.handedOffAt && performance.now() - G.handedOffAt < 120000) { net.wantHost = true; net.askHost(40); } };
     ask(); setTimeout(ask, 2500); });
   // (asked for hosting, but the game's running here: they're told which, as someone joining is)
-  net.on.hostNo = (m, p) => net.on.whatgame(m, p);
+  net.on.hostNo = (m, p) => net.on.whatgame(m, p); net.on.hostGave = () => {};
   document.addEventListener('visibilitychange', () => { if (document.hidden && !renderer.xr.isPresenting) handOff(); });
   window.addEventListener('pagehide', handOff);
   setInterval(() => { if (net.connected) try { localStorage.setItem('rs_mp_last', JSON.stringify({ code: net.code, t: Date.now() })); } catch (e) {} }, 5000);      // (the home screen's REJOIN button)
@@ -2231,7 +2246,7 @@ body.mpon #vc-list.any.many { display: grid; grid-template-columns: repeat(2, au
     if (!gameBegun) { SEL.mode = m.mode; window.__pendingWarm = null; window.__setupWarm = false; return; }
     newGame(m.mode, warm ? 'GO!' : 'NEW GAME'); };
   net.on.warm = (m, p) => { if (net.host || !p || !p.host || !isMode(m.mode)) return; mp.follow(); if (!gameBegun) { window.__pendingWarm = m.mode; return; } if (!warm && director.running) enterWarm(m.mode); else if (warm) warm.mode = m.mode; warmUI.draw(); };      // (still loading: remembered for when the game starts)
-  setInterval(() => { if (warm && net.host && net.connected) net.send({ t: 'warm', mode: warm.mode }); }, 1500);      // (on a timer, not the game's frames: it keeps going while the host's page is in the background)
+  setInterval(() => { if (warm && net.host && net.connected && !mp.hollow) net.send({ t: 'warm', mode: warm.mode }); }, 1500);      // (on a timer, not the game's frames: it keeps going while the host's page is in the background)
   if (net.connected) chip();
 }
 // the shared game (food and people): see mpsync.js
@@ -2898,7 +2913,7 @@ function exitGame(to = 'title', o = {}) {
   step('cast', () => { for (const c of cast.slice(1)) step('cast ' + c.id, () => c.dispose()); cast.length = 1; step('tommy', () => tommy.dispose()); Character.ALL.clear(); });
   step('self', () => { if (selfBody) { selfBody.dispose(); selfBody = null; } });
   step('room people', () => { for (const p of net.players.values()) if (p.avatar) { step('avatar', () => p.avatar.dispose()); p.avatar = null; } net.makeAvatar = null; net.bodyIn = null; });
-  step('room', () => { if (window.ronnieMP && window.ronnieMP.net === net) { for (const k of Object.keys(net.on)) if (!(k in NET_ON0)) delete net.on[k]; Object.assign(net.on, NET_ON0); net.stage = NET_STAGE0; } });
+  step('room', () => { if (window.ronnieMP && window.ronnieMP.net === net) { for (const k of Object.keys(net.on)) if (!(k in NET_ON0)) delete net.on[k]; Object.assign(net.on, NET_ON0); net.stage = NET_STAGE0; net.game = NET_GAME0; } });
   step('voice chat', () => { if (window.__voice) window.__voice.dispose(); });
   step('music', () => music.dispose());
   step('tvs', () => { if (tvs && tvs.el) { tvs.el.pause(); tvs.el.removeAttribute('src'); } });

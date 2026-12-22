@@ -88,6 +88,8 @@ export default async function () {
       for (const p of [P1, P2]) await tapIn(p);
       for (const p of [P1, P2]) await freeRun(p);
       const t0 = await ev(P2, () => RS.director.timeLeft); await sleep(5000);
+      // (the clock's the game's own time, a twentieth of a second a frame at most: on a page drawing three frames in five seconds it had moved 0.15)
+      await P2.waitForFunction((t) => RS.director.timeLeft < t - 1, t0, { timeout: 120000, polling: 500 }).catch(() => {});
       const s1 = await ev(P1, () => ({ remote: !!RS.director.remote, host: RS.net.host, mode: RS.director.mode, left: RS.director.timeLeft })), s2 = await ev(P2, () => ({ remote: !!RS.director.remote, host: RS.net.host, mode: RS.director.mode, left: RS.director.timeLeft }));
       C.ok(!s1.remote && s1.host && s1.mode === 'bulkoff', `the new host's game loaded as a guest's: ${JSON.stringify(s1)}`);
       C.ok(s2.remote && s2.mode === 'bulkoff' && s2.left < t0 - 1, `the guest's game isn't being run (the clock should go down from ${t0}): ${JSON.stringify(s2)}`);

@@ -21,7 +21,7 @@ export default async function () {
         // pretend we're in a room with one real mate (FRIEND), as host or guest
         n.ws = { readyState: 1, send() {}, close() {} }; n.status = 'on'; n.id = 'meeeeeee'; n.code = 'TEST'; n.host = asHost; n.hostId = asHost ? n.id : 'frienddd'; n.char = 'lewis';
         n.handle({ t: 'join', id: 'frienddd', name: 'FRIEND' });
-        if (boss) { if (!asHost) RS.director.remote = true; RS.newGame('boss'); RS.sim(0.5, 0.05); }
+        if (boss) { if (!asHost) RS.director.remote = true; RS.newGame('boss'); for (let i = 0; i < 1200 && !RS.director.boss; i++) await new Promise(r => setTimeout(r, 100)); RS.sim(0.5, 0.05); }
         const pose = (o) => Object.assign({ t: 'p', f: 'frienddd', c: 'chloe', h: [1, 1.6, -3], q: [0, 0, 0, 1], l: [1.2, 1.2, -3], rh: [0.8, 1.2, -3], s: 1, st: 0, flat: 0, ts: performance.now() }, o);
         for (let i = 0; i < 20; i++) { n.handle(pose({ ts: performance.now() + i * 50 })); RS.sim(0.05, 0.05); }
         const J = [null, undefined, NaN, Infinity, -Infinity, 1e308, -1, 0, '', 'x', 'x'.repeat(5000), [], [NaN, NaN, NaN], [1, 2], [1, 2, 3, 4, 5, 6, 7, 8], {}, { x: 1 }, true];
@@ -60,7 +60,8 @@ export default async function () {
       // PROP HUNT: the same again with the game in Prop Hunt (its own messages), and a game dealt from nonsense
       const ph = await p.evaluate(async () => {
         const n = RS.net, out = { thrown: [], nan: [], on: false };
-        RS.newGame('prophunt'); for (let i = 0; i < 10; i++) RS.sim(0.05, 0.05); out.on = !!RS.director.prophunt;
+        // (a mode waits for the people it can't start without, on a slow machine still coming in: newGame starts it when they're here)
+        RS.newGame('prophunt'); for (let i = 0; i < 1200 && !RS.director.prophunt; i++) await new Promise(r => setTimeout(r, 100)); for (let i = 0; i < 10; i++) RS.sim(0.05, 0.05); out.on = !!RS.director.prophunt;
         const J = [null, NaN, Infinity, -1, 0, 1e9, '', 'x', 'x'.repeat(3000), [], [NaN, NaN, NaN], [1, 2], [1, 2, 3], ['frienddd', 'meeeeeee'], [{ id: 'frienddd' }, { id: null }, 5], {}, { frienddd: 'keg', meeeeeee: 9 }, { x: [1, 2, 3] }, true];
         const types = ['warm', 'phFlash', 'phBang', 'phBots', 'phChk', 'phProp', 'phLock', 'phTaunt', 'phClue', 'phHello', 'phLobby', 'phRound', 'phGo', 'phClock', 'phFound', 'phHit', 'phHp', 'phShot', 'phMiss', 'phOut', 'phBack', 'phPts', 'phAuto', 'phEnd', 'phOver', 'phState'];
         const fields = ['v', 'p', 'k', 'id', 'y', 'on', 'i', 'n', 'list', 'seek', 'hide', 'lay', 'r', 'of', 'ht', 'st', 'tot', 'ph', 'left', 'by', 'hp', 'd', 't', 'why', 'rp', 'alive', 'stats', 'win', 'last', 'aw', 'round', 'kinds', 'locks', 'found', 'to'];
@@ -87,7 +88,7 @@ export default async function () {
       // SEARCH AND DESTROY: its own messages, with a round dealt by the host (us, or the friend)
       const sd = await p.evaluate(async () => {
         const n = RS.net, out = { thrown: [], nan: [], on: false };
-        RS.newGame('snd'); for (let i = 0; i < 10; i++) RS.sim(0.05, 0.05); out.on = !!RS.director.snd;
+        RS.newGame('snd'); for (let i = 0; i < 1200 && !RS.director.snd; i++) await new Promise(r => setTimeout(r, 100)); for (let i = 0; i < 10; i++) RS.sim(0.05, 0.05); out.on = !!RS.director.snd;
         const J = [null, NaN, Infinity, -1, 0, 1e9, '', 'x', 'constructor', '__proto__', 'x'.repeat(3000), [], [NaN, NaN, NaN], [1, 2], [1, 2, 3], ['frienddd', 'meeeeeee'], [['frienddd', 'F', 'chloe', 'B', 0], ['meeeeeee', 'ME', 'lewis', 'R', 0], 5, [null]], {}, { frienddd: [1, 2], meeeeeee: 9 }, { x: [1, 2, 3] }, true];
         const types = ['sdHello', 'sdGun', 'sdShot', 'sdHit', 'sdTake', 'sdPlant', 'sdDefuse', 'sdAct', 'sdWait', 'sdBuy', 'sdGrab', 'sdRound', 'sdGo', 'sdClock', 'sdDmg', 'sdKill', 'sdGot', 'sdPk', 'sdBomb', 'sdEnd', 'sdOver', 'sdState', 'sdBots', 'sdHp', 'sdLoad', 'sdCash', 'sdDrop', 'sdSmash', 'sdGlass', 'sdProj', 'end'];
         const fields = ['g', 'a', 'b', 'n', 'id', 'v', 'd', 'hs', 'z', 'wb', 'p', 'i', 's', 'k', 'on', 'list', 'r', 'win', 'half', 'sc', 'att', 'car', 'pk', 'sp', 'gn', 'ld', 'cash', 'hist', 'mv', 'bt', 'rt', 'sw', 'ph', 'left', 'bl', 'by', 'hp', 'ar', 'w', 'as', 'ds', 'st', 'why', 'mvp', 'mw', 'last', 'aw', 'round', 'fs', 'bomb', 'pkOn', 'over', 'drops', 'c', 'no', 'lines', 'to', 'gl'];
