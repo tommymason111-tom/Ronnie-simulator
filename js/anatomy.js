@@ -174,7 +174,9 @@ export function skinTone(rag) {
         // (the colour's balance in full (the scans' white balance: rosy hands under a grey face); its brightness only a
         // little (baked-in light and shade differ from part to part of a scan, and a face is lit from above))
         const lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2], lr = lum(F) / Math.max(1e-4, lum(Hd)), lk = Math.min(1.15, Math.max(0.87, lr));
-        const gain = F.map((x, k) => Math.min(1.25, Math.max(0.8, x / Math.max(1e-4, Hd[k]) / lr)) * lk);
+        // (arms evened out and given their tone in the model's own picture (tools/rig/armtone.py: Chloe, Ben, Dylan, Aidan W):
+        // no tint on top, which also took Ben's beige sleeves and Dylan's for skin and turned them pink)
+        const gain = rag.armsToned ? [1, 1, 1] : F.map((x, k) => Math.min(1.25, Math.max(0.8, x / Math.max(1e-4, Hd[k]) / lr)) * lk);
         // (the legs the same way, when enough bare leg shows (shorts): their points carry their share as a negative weight)
         // (only texels of the face's own hue: trousers can be skin-coloured enough (Ian's olive ones), and are left alone
         // unless most of what's on the legs is skin)
