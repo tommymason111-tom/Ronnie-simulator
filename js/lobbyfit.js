@@ -6,6 +6,7 @@
 //   choose(items, walls)                one place each: items [{ w, h, at: [{ x, y, c }] }] (c: how good it is, lowest best), walls: boxes
 //                                       nothing may touch. Returns a place each, null where there's none, at the lowest cost all told
 //   bubble(o)                           a bubble for a mouth at o.m: { x, y, w, h, s, tip, base } (s: which of o.shapes), or null
+//   talk(list, o)                       a few talking at once: a bubble each, budging up if somebody can't get a word in
 //   notice(o)                           a notice: { x, y, w, h, s }, as near the top as there's room, off everybody if it can be
 window.LobbyFit = (function () {
   'use strict';
@@ -31,7 +32,7 @@ window.LobbyFit = (function () {
   }
   // o: { m: their mouth, shapes: [{ w, h }], walls, faces: other people's (not theirs), bodies, W, H, was }
   function bubble(o) {
-    let best = null, bc = Infinity; const { m, W, H } = o, step = 6;
+    let best = null, bc = Infinity; const { m, W, H, step = 6 } = o;
     o.shapes.forEach((q, s) => { const x0 = Math.max(4, m.x - q.w - 130), x1 = Math.min(W - q.w - 4, m.x + 130), y0 = Math.max(4, m.y - q.h - 210), y1 = Math.min(H - q.h - 4, m.y + 200);
       for (let y = y0; y <= y1; y += step) for (let x = x0; x <= x1; x += step) {
         const b = { x, y, w: q.w, h: q.h }, gx = Math.max(b.x - m.x, 0, m.x - b.x - b.w), gy = Math.max(b.y - m.y, 0, m.y - b.y - b.h), gap = Math.hypot(gx, gy);
@@ -43,6 +44,13 @@ window.LobbyFit = (function () {
       } });
     return best;
   }
+  // list: [{ m, shapes, faces, was }], and o the rest of a bubble's (walls, bodies, W, H). Whoever can't find anywhere gets first pick next time round
+  function talk(list, o) {
+    let L = list.map((q, i) => i), best = null, bn = -1;
+    for (let k = 0; k < 4; k++) { const got = list.map(() => null), out = []; for (const i of L) { const q = bubble({ ...o, ...list[i], step: 8, walls: [...o.walls, ...got.filter(Boolean)] }); if (q) got[i] = q; else out.push(i); }
+      const n = list.length - out.length; if (n > bn) { bn = n; best = got; } if (!out.length) break; L = [...out, ...L.filter(i => !out.includes(i))]; }
+    return best;
+  }
   // o: { shapes, walls, bodies, W, H, top }
   function notice(o) {
     let best = null, bc = Infinity;
@@ -50,5 +58,5 @@ window.LobbyFit = (function () {
       const b = { x, y, w: q.w, h: q.h }; let c = y * 0.3 + Math.abs(x + q.w / 2 - o.W / 2) * 0.5 + s * 8; if (c >= bc || o.walls.some(k => hit(b, k, 3))) continue; for (const k of o.bodies || []) c += over(b, k) * 0.05; if (c < bc) { bc = c; best = { ...b, s }; } } });
     return best;
   }
-  return { hit, choose, bubble, notice, tail };
+  return { hit, choose, bubble, notice, tail, talk };
 })();

@@ -327,7 +327,7 @@
   function speak(id, t) {
     const o = ppl.get(id); if (!t || !o || !S.on || S.pg !== 'home') return; hush(id); const e = document.createElement('div'); e.className = 'bub'; e.setAttribute('role', 'status'); e.style.setProperty('--c', SO[o.f].c);
     e.innerHTML = `<svg aria-hidden="true"><polygon fill="${SO[o.f].c}"/><polygon fill="#fff"/></svg><p>${esc(t)}</p>`; const b = { id, e, t0: performance.now(), at: null, off: null }; said.set(id, b); $('#crowd').append(e);
-    b.shapes = [150, 118, 92].map(m => { e.style.maxWidth = m + 'px'; const w = Math.ceil(e.offsetWidth), h = Math.ceil(e.offsetHeight); return { m, w, h }; }).filter((q, i, A) => !i || q.w < A[i - 1].w); e.style.visibility = 'hidden';
+    b.shapes = [150, 118, 92, 205].map(m => { e.style.maxWidth = m + 'px'; const w = Math.ceil(e.offsetWidth), h = Math.ceil(e.offsetHeight); return { m, w, h }; }).filter((q, i, A) => !A.slice(0, i).some(a => a.w === q.w)); e.style.visibility = 'hidden';
     b.end = setTimeout(() => hush(id), Math.min(5200, 2300 + t.length * 45)); follow3(1);
   }
   function hush(id) { const b = said.get(id); if (!b) return; said.delete(id); clearTimeout(b.end); b.e.remove(); }
@@ -340,9 +340,16 @@
     const late = now || performance.now() - bubT > 150; let moved = 0;
     for (const b of said.values()) { const h = heads.get(b.id); if (!h) continue; const m = { x: h.x, y: h.y + h.b.h * 0.2 }, walls = [...stuck, ...[...heads.values()].map(f => f.b), ...[...said.values()].filter(q => q !== b && q.at).map(q => q.at)];
       let q = b.at && b.off ? { ...b.at, x: m.x + b.off.x, y: m.y + b.off.y } : null; if (q) { const T = FIT.tail(q, m, walls); if (q.x < 4 || q.y < 4 || q.x + q.w > S.w - 4 || q.y + q.h > S.h - 4 || T.n < 5 || walls.some(k => FIT.hit(q, k, 1))) q = null; else { q.tip = T.tip; q.base = T.base; } }
-      if (!q && !late) continue; if (!q) { moved = 1; q = FIT.bubble({ m, shapes: b.shapes, walls, faces: [...heads].filter(([k]) => k !== b.id).map(([, f]) => f.b), bodies: spots.bodies, W: S.w, H: S.h, was: b.at }); if (q) b.off = { x: q.x - m.x, y: q.y - m.y }; }
+      if (!q && !late) continue; if (!q) { moved = 1; const o = { bodies: spots.bodies, W: S.w, H: S.h }; q = FIT.bubble({ m, shapes: b.shapes, walls, faces: [...heads].filter(([k]) => k !== b.id).map(([, f]) => f.b), ...o, was: b.at });
+        if (!q && !b.shy && said.size > 1) { b.shy = 1; return budge(heads, stuck, o); } if (q) b.off = { x: q.x - m.x, y: q.y - m.y }; }
       b.at = q; show(b, q); }
     if (moved) bubT = performance.now();
+  }
+  // (somebody can't get a word in: everybody's bubble finds a place again, them first. Once a bubble, so two never take turns shoving)
+  function budge(heads, stuck, o) {
+    const B = [...said.values()].filter(b => heads.has(b.id)).sort((a, b) => (b.shy || 0) - (a.shy || 0)), M = B.map(b => { const h = heads.get(b.id); return { x: h.x, y: h.y + h.b.h * 0.2 }; });
+    const got = FIT.talk(B.map((b, i) => ({ m: M[i], shapes: b.shapes, was: b.at, faces: [...heads].filter(([k]) => k !== b.id).map(([, f]) => f.b) })), { ...o, walls: [...stuck, ...[...heads.values()].map(f => f.b)] });
+    B.forEach((b, i) => { const q = got[i]; b.at = q; b.off = q && { x: q.x - M[i].x, y: q.y - M[i].y }; show(b, q); }); bubT = performance.now();
   }
   function show(b, q) {
     b.e.style.visibility = q ? 'visible' : 'hidden'; if (!q) return; b.e.style.maxWidth = b.shapes[q.s].m + 'px'; b.e.style.transform = `translate(${(q.x - S.w / 2).toFixed(1)}px,${(q.y - S.h).toFixed(1)}px)`;
