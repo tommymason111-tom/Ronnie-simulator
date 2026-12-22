@@ -199,9 +199,8 @@ function goNow(kind, x) {
   const c = x.__cvRef && x.__cvRef.deref(); x.__cvRef = null;
   if (c && c.width && isCanvas(c)) { x.source.data = c; KEEP.delete(x.source); x.dispose(); return; }      // (its canvas is still here (a scoreboard, drawn on by its own code): it can be sent again like anything else)
   x.dispose(); if (!DOT) { DOT = document.createElement('canvas'); DOT.width = DOT.height = 1; } x.__gone = true; x.__was = x.image.width + 'x' + x.image.height; x.source.data = DOT;
-  x.onUpdate = () => { x.onUpdate = null; blank('drawn again after its game: ' + (x.name || '') + ' ' + x.__was);      // (after the level's built, that is: revive looks before. Made again if it's a canvasTex, and we're told)
-    try { window.__crash && window.__crash('caught', new Error('memory: a picture ' + REVIVED.last), { where: 'memory' }); } catch (e) {}
-    if (x.__again) queueMicrotask(() => { try { x.source.data = x.__again(); x.__gone = false; x.needsUpdate = true; } catch (e) { console.warn('drawn again', e); } }); };
+  x.onUpdate = () => { x.onUpdate = null; blank('drawn again after its game: ' + (x.name || '') + ' ' + x.__was);      // (after the level's built, that is: revive looks before. We're told, and the next game starts on a fresh page. It can't be drawn again here: a picture that remembers how it's drawn remembers the whole game it was drawn in)
+    try { window.__crash && window.__crash('caught', new Error('memory: a picture ' + REVIVED.last), { where: 'memory' }); window.__needReload = window.__needReload || 'memory'; } catch (e) {} };
 }
 // (one thing a cache has let go of for good: gone from the chip now)
 export function dropNow(x) { if (!x || x.__gone) return; for (let i = LIMBO.length - 1; i >= 0; i--) if (LIMBO[i].ref.deref() === x) LIMBO.splice(i, 1); goNow('tex', x); }
@@ -220,9 +219,8 @@ export const limboSize = () => LIMBO.length;
 // WHATEVER'S LEFT, SWEPT UP before the next world's built (behind its loading screen): the old game's things in the page itself,
 // and what waits in LIMBO, only go once the browser has swept, and a phone that's just sat in the lobby sees no reason to.
 // A backup: the big things have gone already (goNow, and main.js exitGame). old: WeakRefs to what should have gone. letgo.js
-export async function clearOut(renderer, old = []) {
-  if (typeof WeakRef === 'undefined') return -1; const olds = old.filter(w => w && w.deref()); let n = 0;
-  if (olds.length) n = await sweepNow(() => olds.every(w => !w.deref()));
+export async function clearOut(renderer, old = [], o = {}) {
+  if (typeof WeakRef === 'undefined') return -1; const n = await sweepNow(old, o);
   if (renderer) for (let i = 0; i < 2; i++) { try { reap(renderer); } catch (e) { /* the timer has it (main.js) */ } await new Promise(r => setTimeout(r, 0)); }      // (twice: a picture several things shared waits a turn for the last of them)
   return n;
 }

@@ -10,13 +10,21 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: noreload-flow, t: noreload, NR: flow, b: chromium }
-          - { n: noreload-mem, t: noreload, NR: mem, b: chromium }
-          - { n: gpumem, t: gpumem, b: chromium }
-          - { n: snd, t: snd.test, b: chromium }
-          - { n: blackbody, t: blackbody, BB: date, b: chromium }
-          - { n: mp, t: mp, b: chromium }
-          - { n: places-webkit, t: places, b: webkit }
+          - { n: noreload-flow, t: "noreload", b: chromium, NR: "flow" }
+          - { n: noreload-mem, t: "noreload", b: chromium, NR: "mem" }
+          - { n: noreload-net, t: "noreload", b: chromium, NR: "net" }
+          - { n: gpumem, t: "gpumem", b: chromium }
+          - { n: snd, t: "snd.test", b: chromium }
+          - { n: mp, t: "mp.test", b: chromium }
+          - { n: mpfirst, t: "mpfirst", b: chromium }
+          - { n: places-webkit, t: "places", b: webkit }
+          - { n: black-date-who, t: "blackbody", b: chromium, BB: "date,who" }
+          - { n: black-lost-net, t: "blackbody", b: chromium, BB: "lost,net" }
+          - { n: tour, t: "gamefree", b: chromium, GF: "tour" }
+          - { n: left-next, t: "gamefree", b: chromium, GF: "left,next" }
+          - { n: letgo-w1, t: "letgo", b: webkit }
+          - { n: letgo-w2, t: "letgo", b: webkit }
+          - { n: letgo-w3, t: "letgo", b: webkit }
     defaults:
       run:
         working-directory: tests
@@ -30,5 +38,6 @@ jobs:
       - run: xvfb-run -a node run.mjs ${{ matrix.t }}
         env:
           BROWSER: ${{ matrix.b }}
-          NR: ${{ matrix.NR }}
           BB: ${{ matrix.BB }}
+          GF: ${{ matrix.GF }}
+          NR: ${{ matrix.NR }}
