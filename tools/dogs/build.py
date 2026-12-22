@@ -56,7 +56,7 @@ def black():
     s = [
         # body: long, level, well covered
         ell('chest', (0, 0.212, 0.135), (0.079, 0.093, 0.105), 0.05), ell('chest', (0, 0.196, 0.195), (0.054, 0.066, 0.055), 0.04),
-        ell('spine', (0, 0.216, 0.02), (0.076, 0.083, 0.13), 0.05), ell('spine', (0, 0.222, -0.08), (0.072, 0.078, 0.11), 0.05),
+        ell('spine', (0, 0.216, 0.02), (0.076, 0.083, 0.13), 0.05), ell('spine', (0, 0.229, -0.08), (0.070, 0.071, 0.11), 0.05),
         ell('hips', (0, 0.224, -0.165), (0.074, 0.080, 0.085), 0.05), cone('spine', (0, 0.262, 0.12), (0, 0.262, -0.18), 0.045, 0.042, 0.05),
         # neck and its ruff
         cone('neck', (0, 0.245, 0.170), (0, 0.352, 0.258), 0.066, 0.052, 0.045), ell('neck', (0, 0.262, 0.222), (0.045, 0.062, 0.034), 0.035, rot=(-0.55, 0, 0)),
@@ -83,7 +83,7 @@ def black():
     s += toes('fpL', 0.060, 0.0125, 0.181, 0.0092) + toes('hpL', 0.060, 0.0125, -0.161, 0.0090)
     eyes = dict(at=(0.0290, 0.3925, 0.3245), r=0.0118, look=(0.52, 0.08, 0.85), iris=0x7a4216, lid=0x17141a, lift=0.34, rim=0x0d0b0c)
     nose = dict(at=(0, 0.3745, 0.4215), r=(0.0145, 0.0110, 0.0105))
-    return dict(name='black', bones=bones, shapes=s, eyes=eyes, nose=nose, h=0.0024, tufts=420, tris=7600, tris1=1800, tex=1024,
+    return dict(name='black', bones=bones, shapes=s, eyes=eyes, nose=nose, h=0.0024, tufts=460, tris=7600, tris1=1800, tex=1024,
         mouth=dict(z0=0.330, y0=0.3500, z1=0.415, y1=0.3425, open=0.0035, w=0.05), tongue=dict(a=(0, 0.3405, 0.345), b=(0, 0.3385, 0.405), r=0.0105))
 
 def curly():
@@ -132,7 +132,7 @@ def curly():
         elif q['bone'] == 'neck': q['b'] = mv(q['b'])
     eyes['at'] = mv(eyes['at']); nose['at'] = mv(nose['at'])
     return dict(name='curly', bones=bones, shapes=s, eyes=eyes, nose=nose, hs=HS, h=0.0026, tufts=440, tris=8400, tris1=2000, tex=1024,
-        mouth=dict(z0=0.274 + HS[2], y0=0.5655 + HS[1], z1=0.325 + HS[2], y1=0.5615 + HS[1], open=0.0015, w=0.05), tongue=dict(a=mv((0, 0.558, 0.272)), b=mv((0, 0.5570, 0.305)), r=0.0100),
+        mouth=dict(z0=0.274 + HS[2], y0=0.5655 + HS[1], z1=0.325 + HS[2], y1=0.5615 + HS[1], open=0.0024, w=0.05), tongue=dict(a=mv((0, 0.558, 0.272)), b=mv((0, 0.5570, 0.305)), r=0.0100),
         collar=dict(c=(0, 0.474, 0.1740), n=(0, 0.86, 0.51), r=0.0555, h=0.0205))
 
 # ------------------------------------------------------------------------------------------------ the shapes, as distances
@@ -231,12 +231,17 @@ class Coat:
             L = L * (1 - ear) + 0.044 * ear; Wd = Wd * (1 - ear) + 0.0100 * ear; H = H * (1 - ear) + 0.0095 * ear; bend = bend * (1 - 0.40 * ear) * (1 - 0.70 * muz); H *= 0.10 + 0.90 * near; L *= 0.55 + 0.45 * near; q = D['collar']; dc = pts - V(*q['c']); H *= 1 - 0.85 * w['neck'] * (1 - sst(np.abs(dc @ norm(V(*q['n']))), 0.008, 0.020))
             turn = rng.normal(0, 0.75, N) * (1 - 0.72 * ear) * (1 - 0.70 * muz)
         else:
-            L = np.full(N, 0.026); Wd = np.full(N, 0.0036); H = np.full(N, 0.0014); bend = np.full(N, 0.10)
+            L = np.full(N, 0.032); Wd = np.full(N, 0.0048); H = np.full(N, 0.0023); bend = np.full(N, 0.10)
             brk = sum(w[n] for n in ('huL', 'huR')) * np.clip((-pts[:, 2] - 0.19) / 0.03, 0, 1) + sum(w[n] for n in ('flL', 'flR')) * np.clip((0.120 - pts[:, 2]) / 0.012, 0, 1); fea = np.clip(tail * np.clip((-pts[:, 2] - 0.26) / 0.05, 0, 1) + 0.75 * brk + 0.55 * w['neck'] * np.clip((pts[:, 2] - 0.20) / 0.03, 0, 1) + 0.5 * ear * np.clip((0.40 - pts[:, 1]) / 0.03, 0, 1), 0, 1)
             L += 0.030 * fea; Wd += 0.0050 * fea; H += 0.0085 * fea; bend += 0.35 * fea; L *= 1 - 0.55 * hd * (1 - ear); Wd *= 1 - 0.35 * hd; H *= 1 - 0.35 * hd * (1 - ear); H *= 0.4 + 0.6 * near; L *= 1 - 0.4 * paw
             turn = rng.normal(0, 0.16, N) + rng.normal(0, 0.18, N) * fea
         c, sn = np.cos(turn)[:, None], np.sin(turn)[:, None]; Bn = np.cross(nrm, T); T2 = T * c + Bn * sn
-        s.c = pts; s.n = nrm; s.t = T2; s.b = np.cross(nrm, T2); s.L = L; s.W = Wd; s.H = H; s.bend = bend * rng.choice([-1, 1], N); s.lay = rng.random(N); s.ph = rng.random(N) * 6.283; s.tone = rng.normal(0, 1, N); s.R = np.where(rng.random(N) < (0.80 * (1 - 1.0 * ear) * (1 - 0.95 * muz) * (0.25 + 0.75 * near) if D['name'] == 'curly' else 0), rng.uniform(0.0062, 0.0105, N), 0); s.spin = rng.choice([-1, 1], N); s.tree = cKDTree(pts); s.K = 14 if D['name'] == 'curly' else 12
+        s.c = pts; s.n = nrm; s.t = T2; s.b = np.cross(nrm, T2); s.L = L; s.W = Wd; s.H = H; s.bend = bend * rng.choice([-1, 1], N); s.lay = rng.random(N); s.ph = rng.random(N) * 6.283; s.tone = rng.normal(0, 1, N); s.R = np.where(rng.random(N) < (0.80 * (1 - 1.0 * ear) * (1 - 0.95 * muz) * (0.25 + 0.75 * near) if D['name'] == 'curly' else 0), rng.uniform(0.0075, 0.0135, N), 0); s.spin = rng.choice([-1, 1], N); s.tree = cKDTree(pts); s.big = None
+        if D['name'] == 'curly':      # (the coat bunches into soft lumps, an inch or so across: the scalloped outline)
+            cell = np.unique(np.floor(pts / 0.0250).astype(int), axis=0, return_index=True)[1]; s.big = (cKDTree(pts[cell]), rng.uniform(0.0150, 0.0200, len(cell)), ((1 - 0.85 * muz) * (1 - 0.7 * ear) * (0.05 + 0.95 * near) * np.where(H < 0.004, 0.2, 1) * (1 - 0.35 * legs) * (1 - 0.7 * paw) * near ** 2 * (1 - 0.8 * w['neck']))[cell] * 0.0085, rng.normal(0, 1, len(cell)))
+        s.K = 14 if D['name'] == 'curly' else 12
+    def lumps(s, P):
+        d, I = s.big[0].query(P, k=5); h = s.big[2][I] * np.sqrt(np.clip(1 - (d / s.big[1][I]) ** 2, 0, 1)); j = h.argmax(1); r = np.arange(len(P)); return h[r, j], h[r, j] / np.maximum(s.big[2][I[r, j]], 1e-5), s.big[3][I[r, j]]
     def at(s, P, strands=True):
         d, I = s.tree.query(P, k=s.K); n = len(P); top = np.full(n, -1.0); sh = np.zeros(n); who = I[:, 0].copy(); e2 = np.zeros(n); curlyd = s.D['name'] == 'curly'
         for j in range(s.K):
@@ -244,17 +249,19 @@ class Coat:
             u0, v0 = u, v
             if curlyd: v = v - s.bend[i] * W * (1.25 * np.sin(x * 7.5 + s.ph[i]) + 1.2 * x * x)
             else: v = v - s.bend[i] * W * 2.0 * x * x
-            tap = np.clip(1 - np.abs(x * 1.55) ** 2.2, 0, 1) ** 0.75; ww = W * (0.25 + 0.75 * tap); y = v / ww; on = (np.abs(y) < 1) & (np.abs(x) < 0.64)
+            tap = np.clip(1 - np.abs(x * 1.55) ** 2.2, 0, 1) ** 0.75; ww = W * (0.25 + 0.75 * tap); y = v / ww; on = (np.abs(y) < 1) & (np.abs(x) < 0.64); flat = np.abs((q * s.n[i]).sum(-1)) < 0.007 + 0.25 * L; on = on & flat
             
             if curlyd:      # (most of his coat: ringlets. A lock wound round on itself, thinning to its end in the middle)
                 R = s.R[i]; g = R > 0; Rr = np.maximum(R, 1e-6); rad = np.hypot(u0, v0); a = np.mod(s.spin[i] * np.arctan2(v0, u0) + s.ph[i], 6.2832) / 6.2832; Rs = Rr * (1.0 - 0.62 * a); wr = Rr * (0.46 - 0.16 * a); y2 = (rad - Rs) / wr; far = (rad - Rs - Rr * 0.62) / wr
-                y = np.where(g, y2, y); tap = np.where(g, np.clip(a / 0.10, 0, 1) ** 0.6 * (1 - 0.35 * a), tap); on = np.where(g, np.abs(y2) < 1, on); x = np.where(g, (a - 0.5) * 0.9, x)
+                y = np.where(g, y2, y); tap = np.where(g, np.clip(a / 0.10, 0, 1) ** 0.6 * (1 - 0.35 * a), tap); on = np.where(g, (np.abs(y2) < 1) & flat, on); x = np.where(g, (a - 0.5) * 0.9, x)
             prof = np.sqrt(np.clip(1 - y * y, 0, 1)); h = s.H[i] * tap * (0.42 + 0.58 * prof) * (0.62 + 0.55 * s.lay[i])
             if strands:
-                st = np.sin(y * (7.5 if curlyd else 5.0) + s.ph[i] + np.sin(x * 4 + s.ph[i]) * 0.8); h = h + s.H[i] * (0.055 if curlyd else 0.16) * st * tap
+                st = np.sin(y * (8.5 if curlyd else 5.0) + s.ph[i] + np.sin(x * 4 + s.ph[i]) * 0.8) * (0.65 + 0.35 * np.sin(y * 17 + s.ph[i] * 3 + x * 6) if curlyd else 1); h = h + s.H[i] * (0.085 if curlyd else 0.16) * st * tap
             else: st = 0
-            h = np.where(on, h, 0); b = h > top; top = np.where(b, h, top); who = np.where(b, i, who); sh = np.where(b, (0.35 + 0.65 * prof) * (0.45 + 0.55 * tap) + 0.10 * st, sh); e2 = np.where(b, x, e2)
-        return np.maximum(top, 0), sh, who, e2
+            h = np.where(on, h, 0); b = h > top; top = np.where(b, h, top); who = np.where(b, i, who); sh = np.where(b, (0.35 + 0.65 * prof) * (0.45 + 0.55 * tap) + (0.17 if curlyd else 0.10) * st, sh); e2 = np.where(b, x, e2)
+        top = np.maximum(top, 0)
+        if curlyd: lh, lk, lt = s.lumps(P); top = np.maximum(top + lh - 0.0042 * (lh > 0), 0); sh = sh * (0.60 + 0.40 * lk) + 0.03 * lt
+        return top, sh, who, e2
 
 lerp = lambda a, b, t: a + (b - a) * np.asarray(t)[..., None]
 sst = lambda x, a, b: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
@@ -271,11 +278,11 @@ def paint(D, P, N, H, SH, who, x, coat, ao):
     nz = D['nose']; dn = np.linalg.norm((P - V(*nz['at'])) / V(*nz['r']), axis=1); nk = 1 - sst(dn, 1.12, 1.45)
     if D['name'] == 'curly':
         cb = c; c = c - D['hs']
-        root, mid, tip = rgb(0x7d4a1f), rgb(0xc98c47), rgb(0xe6b26c); t = np.clip(SH, 0, 1) ** 1.7 * np.clip(0.55 + 0.55 * H / np.maximum(coat.H[who], 1e-4), 0, 1.08) + coat.tone[who] * 0.055; t = np.clip(t + 0.04, 0, 1); C = np.where((t < 0.5)[:, None], lerp(root, mid, sst(t, 0.02, 0.5)), lerp(mid, tip, sst(t, 0.5, 1.0)))
-        er, em, et = rgb(0x4c220e), rgb(0x843f1c), rgb(0xae6532); E = np.where((t < 0.5)[:, None], lerp(er, em, sst(t, 0.02, 0.5)), lerp(em, et, sst(t, 0.5, 1.0)))
+        root, mid, tip = rgb(0x70401f), rgb(0xb5733f), rgb(0xd69a60); t = np.clip(SH, 0, 1) ** 1.35 + coat.tone[who] * 0.055; t = np.clip(t + 0.04, 0, 1); C = np.where((t < 0.5)[:, None], lerp(root, mid, sst(t, 0.02, 0.5)), lerp(mid, tip, sst(t, 0.5, 1.0)))
+        er, em, et = rgb(0x3c1b0d), rgb(0x6c3318), rgb(0x935128); E = np.where((t < 0.5)[:, None], lerp(er, em, sst(t, 0.02, 0.5)), lerp(em, et, sst(t, 0.5, 1.0)))
         ek = np.clip(sst(ear, 0.35, 0.65) * (0.72 + 0.4 * sst(c[:, 1], 0.625, 0.56)), 0, 1); C = lerp2(C, E, ek)
         # the muzzle: darker, redder, darkest under the nose and round the mouth
-        mz = np.clip(sst(c[:, 2], 0.262, 0.295) * hd * (0.55 + 0.45 * sst(c[:, 1], 0.612, 0.585)) + 0.55 * w['jaw'], 0, 1); mr, mm, mt = rgb(0x4a2612), rgb(0x8a4e27), rgb(0xb87c44); M_ = np.where((t < 0.5)[:, None], lerp(mr, mm, sst(t, 0.02, 0.5)), lerp(mm, mt, sst(t, 0.5, 1.0))); C = lerp2(C, M_, mz * 0.85)
+        mz = np.clip(sst(c[:, 2], 0.262, 0.295) * hd * (0.55 + 0.45 * sst(c[:, 1], 0.612, 0.585)) + 0.55 * w['jaw'], 0, 1); mr, mm, mt = rgb(0x3f2010), rgb(0x7a4222), rgb(0xa2683a); M_ = np.where((t < 0.5)[:, None], lerp(mr, mm, sst(t, 0.02, 0.5)), lerp(mm, mt, sst(t, 0.5, 1.0))); C = lerp2(C, M_, mz * 0.85)
         pale = np.clip(sst(c[:, 1], 0.628, 0.655) * hd * (1 - ear), 0, 1); C = lerp2(C, np.clip(C * 1.08 + 0.02, 0, 1), pale)
         ends = sum(w[n] for n in ('fpL', 'fpR', 'hpL', 'hpR')); C = lerp2(C, C * np.array([1.0, 0.95, 0.88]), ends * 0.6)
         C = C * (1 + 0.05 * noise3(c, 26, 5))[:, None]; rough = np.full(len(P), 0.86) - 0.10 * SH
@@ -433,17 +440,17 @@ def tufts(D, G, coat, rng):
     names = D['names']; W = weights(D, coat.c, names); w = {n: W[:, i] for i, n in enumerate(names)}; c, n = coat.c, coat.n; cur = D['name'] == 'curly'; ear = w['ear1L'] + w['ear2L'] + w['ear1R'] + w['ear2R']; hd = w['head'] + w['jaw']; S = lambda x, a, b: sst(x, a, b)
     ey = np.minimum(*[np.linalg.norm(c - V(D['eyes']['at'][0] * q, *D['eyes']['at'][1:]), axis=1) for q in (1, -1)])
     if cur:
-        h = c - D['hs']; mz = S(h[:, 2], 0.262, 0.300) * hd; p = 0.30 + 0.9 * hd * S(h[:, 1], 0.630, 0.660) + 0.5 * ear * S(h[:, 1], 0.57, 0.52) + 0.8 * (w['tail2'] + w['tail3']) + 0.3 * sum(w[k] for k in ('huL', 'huR', 'fuL', 'fuR')); p *= S(ey, 0.020, 0.030); q = D['collar']; p *= 1 - (w['neck'] > 0.3) * (np.abs((c - V(*q['c'])) @ norm(V(*q['n']))) < 0.026); p *= c[:, 1] > 0.02; p *= 1 - np.clip(1.2 * S(h[:, 2], 0.235, 0.262) * hd, 0, 1); p *= 1 - 0.6 * ear * S(h[:, 1], 0.575, 0.60); want = D['tufts']; Ln = 0.022 + 0.008 * ear; Wt = 0.0056 + 0 * ear; Lf = 0.55 - 0.25 * ear; bend = 1.0 - 0.4 * ear; ref = np.where(ear + 0.75 * mz > 0.5, 1, 0)
+        h = c - D['hs']; mz = S(h[:, 2], 0.262, 0.300) * hd; p = 0.30 + 0.9 * hd * S(h[:, 1], 0.630, 0.660) + 0.5 * ear * S(h[:, 1], 0.57, 0.52) + 0.8 * (w['tail2'] + w['tail3']) + 0.3 * sum(w[k] for k in ('huL', 'huR', 'fuL', 'fuR')); p *= S(ey, 0.020, 0.030); q = D['collar']; p *= 1 - (w['neck'] > 0.3) * (np.abs((c - V(*q['c'])) @ norm(V(*q['n']))) < 0.026); p *= c[:, 1] > 0.02; p *= 1 - np.clip(1.2 * S(h[:, 2], 0.235, 0.262) * hd, 0, 1); p *= 1 - 0.6 * ear * S(h[:, 1], 0.575, 0.60); want = D['tufts']; Ln = 0.022 + 0.008 * ear; Wt = 0.0046 + 0 * ear; Lf = 0.55 - 0.25 * ear; bend = 1.0 - 0.4 * ear; ref = np.where(ear + 0.75 * mz > 0.5, 1, 0)
     else:
-        z, y = c[:, 2], c[:, 1]; tl = w['tail1'] + w['tail2'] + w['tail3']; p = 1.6 * tl * S(-n[:, 2] - 0.2 * n[:, 1] + 0.35, 0, 0.6) * S(-z, 0.27, 0.32) + 0.4 * tl * S(y, 0.40, 0.46) + 0.55 * (w['huL'] + w['huR']) * S(-z, 0.185, 0.215) * S(-n[:, 2], 0.2, 0.7) + 0.5 * (w['flL'] + w['flR'] + w['fuL'] + w['fuR']) * S(-n[:, 2], 0.3, 0.8) * (y < 0.16) + 0.50 * (w['neck'] + w['chest']) * S(n[:, 2], 0.45, 0.8) * (z > 0.16) + 0.35 * ear * S(y, 0.385, 0.36) + 0.10 * (w['spine'] + w['chest']) * S(-n[:, 1], 0.7, 0.95)
+        z, y = c[:, 2], c[:, 1]; tl = w['tail1'] + w['tail2'] + w['tail3']; p = 1.6 * tl * S(-n[:, 2] - 0.2 * n[:, 1] + 0.35, 0, 0.6) * S(-z, 0.27, 0.32) + 0.4 * tl * S(y, 0.40, 0.46) + 0.55 * (w['huL'] + w['huR']) * S(-z, 0.185, 0.215) * S(-n[:, 2], 0.2, 0.7) + 0.5 * (w['flL'] + w['flR'] + w['fuL'] + w['fuR']) * S(-n[:, 2], 0.3, 0.8) * (y < 0.16) + 0.50 * (w['neck'] + w['chest']) * S(n[:, 2], 0.45, 0.8) * (z > 0.16) + 0.35 * ear * S(y, 0.385, 0.36) + 0.30 * (w['spine'] + w['chest']) * S(-n[:, 1], 0.55, 0.95)
         want = D['tufts']; Ln = 0.024 + 0.030 * tl; Wt = 0.0050 + 0.0036 * tl; Lf = 0.28 + 0.30 * tl; bend = np.full(len(c), 0.45); col = paint(D, c, n, coat.H, np.full(len(c), 0.7), np.arange(len(c)), 0 * y, coat, np.ones(len(c)))[0]; ref = np.where(col.mean(1) > 0.45, 1, 0)
     p = np.clip(p, 0, None); I = rng.choice(len(c), size=min(want, int((p > 0.02).sum())), replace=False, p=p / p.sum()); P = []; N = []; U = []; F = []; WW = []; nb = 0; seg = 3 if cur else 2
     for i in I:
-        L, wd, b, t, nn = Ln[i] * rng.uniform(0.8, 1.25), Wt[i] * rng.uniform(0.8, 1.2), coat.b[i], coat.t[i], n[i]; bs = bend[i] * rng.choice([-1, 1]) * rng.uniform(0.6, 1.2); root = c[i] + nn * coat.H[i] * 0.35; tone = rng.random(); lf = Lf[i] * rng.uniform(0.7, 1.25)
+        L, wd, b, t, nn = Ln[i] * rng.uniform(0.8, 1.25), Wt[i] * rng.uniform(0.8, 1.2), coat.b[i], coat.t[i], n[i]; bs = bend[i] * rng.choice([-1, 1]) * rng.uniform(0.6, 1.2); root = c[i] + nn * (coat.H[i] * 0.35 if not cur else coat.at(c[i:i + 1])[0][0] * 0.75); tone = rng.random(); lf = Lf[i] * rng.uniform(0.7, 1.25)
         for k in range(seg + 1):
             u = k / seg; x = root + t * L * (u - 0.2) + nn * (coat.H[i] * 0.4 * math.sin(math.pi * min(1, u * 1.2)) + L * lf * u ** 1.5) + b * bs * L * (0.55 * u * u if not cur else 0.45 * math.sin(u * 3.4)); hw = wd * (0.75 + 0.6 * u - 1.30 * u * u) if u < 1 else 0
             if cur and not ref[i]:      # (a loop of a ringlet, standing off the coat)
-                a = u * 2.5; R_ = 0.0088 * (0.8 + 0.5 * tone); out_ = norm(nn + t * 0.45); x = root + out_ * R_ * math.sin(min(a, 9)) * 1.25 + (b * bs * 0.8 + t * 0.5) * R_ * (1 - math.cos(a)); hw = wd * 1.15 * (1 - 0.60 * u * u) if u < 1 else 0
+                a = u * 2.5; R_ = 0.0080 * (0.7 + 0.5 * tone); out_ = norm(nn + t * 0.45); x = root + out_ * R_ * math.sin(min(a, 9)) * 1.25 + (b * bs * 0.8 + t * 0.5) * R_ * (1 - math.cos(a)); hw = wd * 1.15 * (1 - 0.60 * u * u) if u < 1 else 0
             if k == seg: P.append(x); N.append(norm(nn + t * 0.2)); U.append((ref[i], 0.5, 1.0, tone))
             else:
                 for j, o in enumerate((-1, 0, 1)): P.append(x + b * o * hw + nn * (0 if o else hw * 0.75)); N.append(norm(nn + b * o * 0.75)); U.append((ref[i], 0.5 + 0.46 * o, u, tone))
@@ -456,7 +463,7 @@ def strands(D, h, w, kind, tone):
     r = np.random.default_rng(3 + kind * 7 + tone); X, Y = np.meshgrid((np.arange(w) + 0.5) / w, (np.arange(h) + 0.5) / h); f = np.zeros((h, w))
     for k in range(5): f += np.sin(X * (14 + 9 * k) + r.random() * 6.3 + np.sin(Y * (2 + k) + r.random() * 6) * 0.9) / (1 + 0.4 * k)
     f = f / 3.0; t = np.clip((0.46 + 0.34 * Y if D['name'] == 'curly' else 0.30 + 0.50 * Y) + 0.20 * f + 0.10 * (tone - 1), 0, 1)
-    ramp = {'curly': ((0x7d4a1f, 0xc98c47, 0xe6b26c), (0x4c220e, 0x843f1c, 0xae6532)), 'black': ((0x070608, 0x18161a, 0x2e2b33), (0xa9a298, 0xe6e1d8, 0xfaf8f2))}[D['name']][kind]; a, b, c = map(rgb, ramp); C = np.where((t < 0.5)[..., None], lerp(a, b, t * 2), lerp(b, c, t * 2 - 1)); gx = np.gradient(f, axis=1) * w * 0.02; nn = norm(np.stack([-gx, 0 * gx, np.ones_like(gx)], -1)); return C, nn * 0.5 + 0.5
+    ramp = {'curly': ((0x84502a, 0xb8763f, 0xd2955a), (0x43200f, 0x713619, 0x94532a)), 'black': ((0x070608, 0x18161a, 0x2e2b33), (0xa9a298, 0xe6e1d8, 0xfaf8f2))}[D['name']][kind]; a, b, c = map(rgb, ramp); C = np.where((t < 0.5)[..., None], lerp(a, b, t * 2), lerp(b, c, t * 2 - 1)); gx = np.gradient(f, axis=1) * w * 0.02; nn = norm(np.stack([-gx, 0 * gx, np.ones_like(gx)], -1)); return C, nn * 0.5 + 0.5
 # ------------------------------------------------------------------------------------------------ all together
 def raster(uvpx, size):
     """for every texel: its triangle and where in it (each triangle grown a hair, so no edge is missed)"""
@@ -518,7 +525,7 @@ def finish(D, G, coat, lv, lf, uv, lv1, lf1, say, TF):
         tt, bb = t[q], b[q][..., None]; p = (P[F[tt]] * bb).sum(1); p0 = p.copy()
         for _ in range(4): p0 = p0 - G.grad(p0) * G.at(p0)[:, None]      # (down to the skin under it)
         n = G.grad(p0); up = np.where(np.abs(n[:, 1:2]) < 0.9, V(0, 1, 0), V(1, 0, 0)); a = norm(np.cross(up, n)); c = np.cross(n, a); e = 0.00055; H, SH, who, x = coat.at(p0)
-        ha, hc = coat.at(p0 + a * e)[0], coat.at(p0 + c * e)[0]; k = 0.85 if D['name'] == 'curly' else 0.9; g = np.clip(np.stack([(ha - H) / e, (hc - H) / e], -1) * k, -1.7, 1.7); nn = norm(n - a * g[:, :1] - c * g[:, 1:])
+        ha, hc = coat.at(p0 + a * e)[0], coat.at(p0 + c * e)[0]; k = 0.55 if D['name'] == 'curly' else 0.9; g = np.clip(np.stack([(ha - H) / e, (hc - H) / e], -1) * k, -1.7, 1.7); nn = norm(n - a * g[:, :1] - c * g[:, 1:])
         ao = 1.0
         for r, w in ((0.010, 0.30), (0.025, 0.35), (0.05, 0.25)): ao = ao - w * np.clip(1 - G.at(p0 + n * r) / r, 0, 1)
         col, ro = paint(D, p0, n, H, SH, who, x, coat, np.clip(ao, 0, 1)); vn = norm((Nv[F[tt]] * bb).sum(1)); tg = (Tg[F[tt]] * bb).sum(1); hh = hand[F[tt][:, 0]]; bn = np.cross(vn, tg) * hh[:, None]
