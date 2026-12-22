@@ -6,9 +6,12 @@
 // - as the level's build holds the page: it's up before that starts, and it's never bare at any look until it's put away;
 // - a guest in a room: the map the host's picked is ready before they start;
 // - the files missing, Safari's bars coming and going, the phone turned: still never bare; and it's all let go of after;
-// - a real game, opened straight from a link: never bare from the first frame to GO.
-// PART=cold,warm,guest,odd,real runs some of it, SIZE=1180x735 one size. SHOT_DIR= pictures of the first frames.
+// - a real game, opened straight from a link: never bare from the first frame to GO;
+// - out of a game (the phone's BACK, MAIN MENU; then a finished game's CHANGE) and straight into another map whose picture
+//   hasn't been fetched: its small copy in the first frame, never the last map's picture, then its own.
+// PART=cold,warm,guest,odd,real,next runs some of it, SIZE=1180x735 one size. SHOT_DIR= pictures of the first frames.
 import { launch, newPage, startGame, checker, sleep } from './lib/game.mjs';
+import { soloMenus } from './lib/memsweep.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';
 
 const PART = process.env.PART || '', part = (p) => !PART || PART.split(',').includes(p), SIZES = [[390, 844, 1], [1180, 735, 1], [820, 1106, 1], [844, 390, 1], [1280, 720, 0]].filter(s => !process.env.SIZE || process.env.SIZE.split(',').includes(s[0] + 'x' + s[1]));
@@ -17,6 +20,7 @@ const PART = process.env.PART || '', part = (p) => !PART || PART.split(',').incl
 function watch() {
   const seen = window.__seen = []; let on = false;
   window.__look = () => { const r = document.querySelector('#loadscreen .lsink'), ok = (i) => { if (!i.complete || !i.naturalWidth) return false; const b = i.getBoundingClientRect(); return b.left <= 1 && b.top <= 1 && b.right >= innerWidth - 1 && b.bottom >= innerHeight - 1; };
+    const T = window.LoadInk && LoadInk.on; if (r && T && [...r.querySelectorAll('img.lspic')].some(i => !i.dataset.n.startsWith(T.place + '_'))) return 'another map';
     return !r ? 'none' : [...r.querySelectorAll('img.lspic')].some(ok) ? 'picture' : [...r.querySelectorAll('img.lsblur')].some(ok) ? 'small' : 'bare'; };
   const tick = () => { const l = document.getElementById('loadscreen'), up = !!l && l.classList.contains('on') && !l.classList.contains('fade'); if (up) { const s = window.__look(); if (!on || seen[seen.length - 1][0] !== s) seen.push([s, Math.round(performance.now())]); } on = up; };
   const raf = window.requestAnimationFrame.bind(window), f = () => { tick(); raf(f); }; raf(f); window.__tick = tick; const si = window.setInterval.bind(window); si(tick, 30);
@@ -33,7 +37,7 @@ const detail = async (p, file) => { const buf = await p.screenshot(file ? { path
   for (let y = 0; y < 80; y++) { let s = 0, q = 0; for (let x = 0; x < 80; x++) { const v = d[(y * 80 + x) * 4 + 1]; s += v; q += v * v; } t += Math.sqrt(Math.max(0, q / 80 - (s / 80) ** 2)); } return t / 80; }, buf.toString('base64')); };
 const hold = (p, ms) => p.evaluate((ms) => { window.__tick(); const before = window.__look(), t = performance.now() + ms; while (performance.now() < t); return before; }, ms);
 const shot = (n) => process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/${n}.png` : null;
-const never = (C, seen, tag, first) => { const l = seen.map(s => s[0]); C.ok(l.length && l[0] !== 'bare' && l[0] !== 'none' && (!first || l[0] === first), `${tag}: the first frame ${l.length ? 'is ' + l[0] : 'never came'}${first ? `, not the ${first}` : ''}`); C.ok(!l.includes('bare') && !l.includes('none'), `${tag}: the picture's taken away (${seen.map(s => s.join(' at ')).join(', ')})`); };
+const never = (C, seen, tag, first) => { const l = seen.map(s => s[0]); C.ok(l.length && l[0] !== 'bare' && l[0] !== 'none' && (!first || l[0] === first), `${tag}: the first frame ${l.length ? 'is ' + l[0] : 'never came'}${first ? `, not the ${first}` : ''}`); C.ok(!l.includes('bare') && !l.includes('none') && !l.includes('another map'), `${tag}: the picture's taken away (${seen.map(s => s.join(' at ')).join(', ')})`); };
 const done = async (p, C, tag) => { const z = await p.evaluate(() => { LoadArt.stop(); document.getElementById('loadscreen').classList.remove('on'); return { left: document.querySelector('.lsink').children.length, job: !!LoadInk.job, kept: LoadInk.kept.length }; }); C.ok(!z.left && !z.job && !z.kept, `${tag}: not all let go of: ${JSON.stringify(z)}`); C.ok(!p.errors.length, `${tag}: page errors ${[...new Set(p.errors)].slice(0, 3).join(' | ')}`); await p.context().close(); };
 
 async function cold(b, C, sz) {
@@ -82,8 +86,21 @@ async function real(b, C) {
   console.log(`  a real game from a link: ${r.map(s => s.join(' at ')).join(', ')}`); never(C, r, 'a real game'); C.ok(r.length && r[r.length - 1][0] === 'picture', 'a real game: the picture never came'); C.ok(!p.errors.length, 'a real game: page errors ' + p.errors.slice(0, 3).join(' | ')); await p.context().close();
 }
 
+// (no time spent on the pickers: every tap in the same moment, so the map's picture is asked for as GO is pressed)
+async function next(b, C) {
+  const p = await newPage(b, { width: 390, height: 844, mobile: true }); await p.addInitScript(watch); await slow(p); await p.goto('http://game.local/index.html', { timeout: 180000, waitUntil: 'domcontentloaded' });
+  await p.waitForFunction(() => !!(document.querySelector('.playbtn') && window.ronnieMenu), null, { timeout: 120000 }); await sleep(1200); await p.keyboard.press('Shift'); await soloMenus(p, 'pub', 'roam');
+  const dash = async (place, tag) => { await p.evaluate(async (place) => { window.__seen.length = 0; const q = (s) => document.querySelector(s), t = () => new Promise(r => setTimeout(r, 30)); if (q('#start .screen.on').dataset.s === 'title') { q('.playbtn').click(); await t(); q('#pick-solo').click(); await t(); } q(`.scene[data-id="${place}"]`).click(); window.__menuShow('ready'); await t(); q('#go').click(); }, place);
+    await p.waitForFunction(() => window.__look() === 'picture' && window.__seen.length, null, { timeout: 120000 }).catch(() => {}); const at = await p.evaluate(() => window.LoadInk.on && LoadInk.on.place); return async () => { const r = await p.evaluate(() => window.__seen); console.log(`  ${tag}: ${r.map(s => s[0] + ' at ' + (s[1] - r[0][1])).join(', ')}`); never(C, r, tag); C.ok(at === place, `${tag}: it's showing ${at}`); C.ok(r.length && r[r.length - 1][0] === 'picture', `${tag}: its picture never came`); }; };
+  await p.evaluate(() => history.back()); await sleep(900); C.ok(await p.evaluate(() => document.getElementById('pause').classList.contains('on')), "the phone's BACK didn't open the pause menu"); await p.evaluate(() => document.getElementById('pause-quit').click());
+  await p.waitForFunction(() => { const s = document.querySelector('#start .screen.on'); return s && s.dataset.s === 'title' && !window.RS; }, null, { timeout: 60000, polling: 30 }); let look = await dash('garden', 'BACK, MAIN MENU, then another map');
+  await p.waitForFunction(() => window.RS && document.body.classList.contains('ready') && !document.querySelector('#loadscreen.on'), null, { timeout: 240000 }); await look(); await p.evaluate(() => document.getElementById('play-flat').click()); await sleep(1500);
+  await p.evaluate(() => document.getElementById('ui-change').click()); await p.waitForFunction(() => { const s = document.querySelector('#start .screen.on'); return s && s.dataset.s === 'place' && !window.RS; }, null, { timeout: 60000, polling: 30 }); look = await dash('shop', 'CHANGE, then another map'); await look();
+  C.ok(!p.errors.length, 'game to game: page errors ' + p.errors.slice(0, 3).join(' | ')); await p.context().close();
+}
+
 export default async function () {
   const C = checker('loadinstant'), b = await launch();
-  try { for (const s of SIZES) { if (part('cold')) await cold(b, C, s); if (part('warm')) await warm(b, C, s); } if (part('guest')) await guest(b, C); if (part('odd')) await odd(b, C); if (part('real')) await real(b, C); } finally { await b.close(); }
+  try { for (const s of SIZES) { if (part('cold')) await cold(b, C, s); if (part('warm')) await warm(b, C, s); } if (part('guest')) await guest(b, C); if (part('odd')) await odd(b, C); if (part('real')) await real(b, C); if (part('next')) await next(b, C); } finally { await b.close(); }
   return C.fails;
 }

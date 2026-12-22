@@ -29,6 +29,8 @@ jobs:
         run: node run.mjs lint server vr netfuzz talk cutscene perf sounds
       - name: Two games playing together
         run: node run.mjs mp
+      - name: The loading pictures (there from the first frame; their files and sizes)
+        run: node run.mjs loadinstant loadink
       - name: Every place and mode
         run: node run.mjs places session
       - name: Chaos bot (one seed per place)
@@ -62,7 +64,13 @@ jobs:
           cache-dependency-path: tests/package-lock.json
       - run: npm ci
       - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: The loading picture is there from the first frame (${{ matrix.browser }}; the owner's iPad is Safari)
+        run: xvfb-run -a node run.mjs loadinstant
+        env:
+          BROWSER: ${{ matrix.browser }}
+          HEADED: ${{ matrix.browser == 'firefox' && '1' || '' }}
       - name: Every place and mode (${{ matrix.browser }})
+        if: ${{ !cancelled() }}
         run: xvfb-run -a node run.mjs places
         env:
           BROWSER: ${{ matrix.browser }}
@@ -72,6 +80,7 @@ jobs:
         if: failure()
         run: sudo dmesg -T | grep -i -E 'killed process|out of memory|oom-kill' | tail -10 || true; free -m
       - name: Chaos bot (${{ matrix.browser }})
+        if: ${{ !cancelled() }}
         run: xvfb-run -a node run.mjs chaos
         env:
           BROWSER: ${{ matrix.browser }}
