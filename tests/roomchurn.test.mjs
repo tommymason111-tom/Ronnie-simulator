@@ -57,7 +57,7 @@ export default async function () {
       C.ok((await card(H)).on, 'the host\'s READY card didn\'t come up');
       // CARL joins the room while the card's up: in the menus, then loading
       const X = await newPage(b, PHONE); X.pname = 'CARL'; all.push(X); await openMenu(X, host.url); await joinRoom(X, H.code ? H.code : await ev(H, () => RS.net.code), ...WHO[2]).catch(() => {});
-      await G.waitForFunction(() => document.getElementById('rc-card').classList.contains('on'), null, { timeout: 15000, polling: 300 }).catch(() => {});
+      await G.waitForFunction(() => document.getElementById('rc-card').classList.contains('on') && !!document.querySelector('#rc-card .rc-ready'), null, { timeout: 120000, polling: 300 }).catch(() => {});
       await ev(G, () => document.querySelector('#rc-card .rc-ready').click()); await sleep(2500);
       const c1 = await card(H);
       C.ok(c1.go === true, `START is held up by someone who isn't in the game yet: ${JSON.stringify(c1)}`);

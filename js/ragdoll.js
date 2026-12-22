@@ -62,7 +62,16 @@ export const unpacking = () => UNPACK.busy + UNPACK.wait.length;      // (models
 const IN = new Set();      // (the models ready to use, and any that couldn't be had at all: their character has a stand-in body)
 export const modelIn = (url) => IN.has(url);
 const GOT = new Map();      // (and the models themselves, once they're in)
-const HEAR = new Set(), arrived = (url) => { IN.add(url); for (const f of [...HEAR]) f(); };
+// a model's download, a piece at a time: every piece is a sign it's still coming (stirs: castwait.js). unstick: these have stopped dead, ask again
+let stirred = 0; const PULLS = new Map(); export const stirs = () => stirred;
+export const unstick = (urls) => { for (const u of urls) { const c = PULLS.get(u); if (c && !IN.has(u)) c.abort(); } };
+async function pull(url) { const c = typeof AbortController === 'function' ? new AbortController() : null; if (c) PULLS.set(url, c);
+  try { const res = await fetch(url, c ? { signal: c.signal } : {}); if (!res.ok) throw new Error('model ' + res.status + ' ' + url); stirred++;
+    if (!res.body || !res.body.getReader) return await res.arrayBuffer();
+    const rd = res.body.getReader(), got = []; let n = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; got.push(value); n += value.length; stirred++; }
+    const all = new Uint8Array(n); let at = 0; while (got.length) { const g = got.shift(); all.set(g, at); at += g.length; } return all.buffer; }
+  finally { PULLS.delete(url); } }
+const HEAR = new Set(), arrived = (url) => { stirred++; IN.add(url); for (const f of [...HEAR]) f(); };
 export function fetchModel(url) {
   if (!MODELS.has(url)) {
     IN.delete(url);      // (one that couldn't be had, being tried again: waited for like any other)
@@ -71,8 +80,7 @@ export function fetchModel(url) {
       for (let i = 0; i < 4; i++) {
         try {
           const hands = fetchHands(url);      // (its finished hands, made beforehand: js/handdata.js, tools/hands/build.mjs)
-          const res = await fetch(url); if (!res.ok) throw new Error('model ' + res.status + ' ' + url);
-          const data = await res.arrayBuffer();
+          const data = await pull(url);
           await unpackSlot(url);
           try { const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder); const g = await ld.parseAsync(data, THREE.LoaderUtils.extractUrlBase(url)); g.parser = null; g.__url = url; packPictures(g); g.__hands = hands; g.__hands2 = hands2On(url) ? fetchHands2(url) : null; return g; }      // (the loader keeps the whole download and its pieces too: only the model's needed)
           finally { unpackDone(); } }
