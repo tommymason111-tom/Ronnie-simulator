@@ -171,7 +171,7 @@ export const BLASTS = {
     this.debM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.debM.setColorAt(0, _c.set(1, 1, 1)); grp.add(this.debM); this.debs = [];
     for (const t of [T.ring, T.glow, T.noise]) try { this.g.renderer.initTexture(t); } catch (e) {}
     this.blastLight = null; this.g.scene.traverse(o => { if (!this.blastLight && (o.isHemisphereLight || o.isAmbientLight)) this.blastLight = o; });      // (the light that flares up: one already in the level, so no new shaders)
-    this.lightSet = null; this.lamp = null; this.deafT = 0; this.deafK = 0;
+    this.lightSet = null; this.lamp = null; this.deafT = 0; this.deafK = 0; this.deafOn = 0;
   },
   allRigs() { return this.rigs ? [this.boom, ...this.rigs] : []; },
   // (going off: a flash, a shockwave or a light still going, or flame still burning. The smoke, dust and bits after it
@@ -197,7 +197,8 @@ export const BLASTS = {
     for (const h of P.hands || []) h.pulse && h.pulse(near, 250 + 120 * K.s);
     if (P.flatMode) this.shake = Math.max(this.shake || 0, K.shake * near);
     if (this.flashEl && d < K.near * 0.55 && this.canSee(at, P.head)) { this.flashEl.className = ''; void this.flashEl.offsetWidth; this.flashEl.className = 'boom'; }
-    const deaf = near * near; if (deaf > 0.15) { const was = this.deafT > this.clock ? this.deafK : 0; this.deafT = Math.max(this.deafT || 0, this.clock + 0.8 + 2.2 * deaf); this.deafK = Math.max(was, 0.75 * deaf); }
+    const deaf = near * near; if (deaf > 0.15) { const t = this.clock; if (!this.deafT || t > this.deafT + 4) this.deafOn = t; const end = Math.min(this.deafOn + 4, t + 0.8 + 2.2 * deaf);
+      if (end > t) { this.deafK = Math.max(this.deafT > t ? this.deafK : 0, 0.75 * deaf); this.deafT = Math.max(this.deafT || 0, end); } }      // (bang after bang: 4 seconds of it at the most, then 4 clear, not deaf for as long as they keep coming)
   },
   // how deaf the bang's left you right now (0..1: snd.js muffles the game's sound by it)
   deafNow() { const left = (this.deafT || 0) - this.clock; return left > 0 ? (this.deafK || 0) * Math.min(1, left / 1.2) : 0; },

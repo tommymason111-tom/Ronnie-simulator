@@ -33,6 +33,7 @@ async function left(C, b) {
 }
 async function tour(C, b) {
   const p = await phonePage(b); await p.addInitScript(WATCH); let loads = 0; p.on('load', () => loads++); await p.goto('http://game.local/index.html', { timeout: 240000 }); await sleep(2500);
+  await p.evaluate(() => { const f = window.__memNet; window.__memNet = (...a) => { const o = f(...a); window.__whyNet = o.why || window.__whyNet; o.why = ''; return o; }; });      // (the safety net, which starts the page again at a 4th place, held off: every change of place on the one page)
   const T = (process.env.TOUR || 'pub/everyone,pub/snd,garden/roam,shop/roam,restaurant/date,pub/roam,shop/everyone,garden/everyone,restaurant/roam,garden/prophunt,pub/date,restaurant/date,shop/snd,pub/everyone').split(',').map(x => x.split('/'));
   let k = 0, was = 'the menus'; for (const [pl, md] of T) { k++; const m = mark(p), at = `${k}. ${was} to ${pl} ${md}`; try { await soloMenus(p, pl, md); } catch (e) { C.ok(false, `${at}: never started: ${String(e).slice(0, 160)}`); break; }
     await p.evaluate(() => { for (let i = 0; i < 60; i++) RS.sim(1 / 30); }); await sleep(2500); const bl = await blanks(p), r = await leave(p), seen = new Set(); was = pl;
@@ -51,8 +52,8 @@ async function next(C, b) {
   const e = problems(p); C.ok(!e.length, e.join(' | ')); await p.context().close();
 }
 export default async function () {
-  const C = checker('gamefree'), b = await launch({ args: BROWSER === 'chromium' ? LAZY : [] });
-  try { for (const k of PARTS) { const f = { left, tour, next }[k]; if (!f) { C.ok(false, 'no part ' + k); continue; } try { await f(C, b); } catch (e) { C.ok(false, `${k}: ${String(e.stack || e).slice(0, 400)}`); } } }
-  finally { await b.close().catch(() => {}); }
+  const C = checker('gamefree');
+  for (const k of PARTS) { const b = await launch({ args: BROWSER === 'chromium' && k !== 'tour' ? LAZY : [] }); try { const f = { left, tour, next }[k]; if (!f) { C.ok(false, 'no part ' + k); continue; } try { await f(C, b); } catch (e) { C.ok(false, `${k}: ${String(e.stack || e).slice(0, 400)}`); } }
+  finally { await b.close().catch(() => {}); } }
   return C.fails;
 }
