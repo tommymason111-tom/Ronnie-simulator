@@ -18,6 +18,11 @@ jobs:
           - { n: town, t: "newlobby", b: chromium, NL: "town" }
           - { n: roads, t: "newlobby", b: chromium, NL: "roads" }
           - { n: pages, t: "newlobby", b: chromium, NL: "title,back,name,pages,you,room" }
+          - { n: friends-game, t: "newlobby", b: chromium, NL: "friends,game,bring" }
+          - { n: props, t: "newlobby", b: chromium, NL: "props" }
+          - { n: heads-bots, t: "newlobby", b: chromium, NL: "heads,bots" }
+          - { n: menus-friends, t: "menus friends portraits", b: chromium }
+          - { n: mpfirst, t: "mpfirst", b: chromium }
     defaults:
       run:
         working-directory: tests

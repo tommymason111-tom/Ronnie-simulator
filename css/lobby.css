@@ -126,7 +126,7 @@ html.lob #fr-bell { display: none !important; }      /* (the lobby has its own) 
 #lob .sh { position:absolute;border-radius:50%;background:radial-gradient(rgba(3,4,22,.62),rgba(3,4,22,.3) 55%,transparent 72%);pointer-events:none }
 #lob #lob-bg { position:absolute;inset:0;z-index:-2;transition:transform .9s cubic-bezier(.3,.9,.3,1) }
 /* more than four in: the same place from higher up (#lob-hi) comes in over the street, and only then does the street go */
-#lob #lob-bg .str { transition: opacity .3s, visibility .3s; } #lob .hi #lob-bg .str { opacity: 0; visibility: hidden; transition-delay: .45s; }
+#lob #lob-bg .str { transition: opacity .3s, visibility .3s, transform .9s cubic-bezier(.3,.9,.3,1); } #lob .hi #lob-bg .str { opacity: 0; visibility: hidden; transform: scale(.86); transition-delay: .45s, .45s, 0s; }
 #lob #lob-hi { position: absolute; inset: 0; z-index: -1; opacity: 0; visibility: hidden; pointer-events: none; transition: transform .9s cubic-bezier(.3,.9,.3,1), opacity .45s, visibility .45s; } #lob .hi #lob-hi { opacity: 1; visibility: visible; } #lob #lob-hi img, #lob #lob-was img { position: absolute; max-width: none; } #lob #lob-was { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 #lob .cut #lob-bg, #lob .cut #lob-bg .str, #lob .cut #lob-hi { transition: none; }
 #lob .hi .pl.on3 .sh { opacity: .8; } #lob .hi .pl .sh { height: 38px !important; bottom: -19px !important; }
@@ -284,7 +284,7 @@ html.lob #fr-bell { display: none !important; }      /* (the lobby has its own) 
 #lob .crn { width:64px;display:grid;place-items:center;flex:none }
 #lob .crn .ico { width:22px;height:22px }
 #lob .ol:disabled { opacity:.5 }
-@keyframes lobToast { 0%{opacity:0;transform:translateY(-14px)}9%,86%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-8px)} }
+@keyframes lobToast { 0%{opacity:0;transform:scale(.92)}9%,86%{opacity:1;transform:none}100%{opacity:0;transform:scale(.97)} }
 @keyframes lobSay { from{transform:scale(.7);opacity:0} }
 #lob .tile span { text-wrap:pretty }
 #lob .fill>.sla, #lob .fill>.pan { flex:1 0 auto;display:flex;flex-direction:column }
