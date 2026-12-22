@@ -69,7 +69,20 @@ function revive(tap) {
 let clock = null, stuck = 0, lastBuild = 0;
 const mayRebuild = () => rebuilt < 6 && performance.now() - lastBuild > 8000;
 export const soundState = () => ({ state: ctx ? ctx.state : null, away, rebuilt, master: master ? master.gain.value : null, muted });      // (the tests)
+// IS THE PHONE KEEPING UP WITH THE SOUND? Every two seconds the sound's clock is held against the real one: more than 4%
+// behind and the sound thread's too slow for what it's given, which is heard as breaking up. Fewer effects at once for
+// the next 30 seconds then (room), and the third time in a visit it's said once to the crash log (crash.js: how far
+// behind and how much was playing, nothing else), so an iPad can tell us. A short stutter it catches up from doesn't show
+let pace = null, slowTil = 0, slowN = 0, slowPc = 0;
+function keepingUp(now) {
+  const t = ctx.currentTime, was = pace; if (was && was.c === ctx && now - was.wall < 1900) return; pace = { c: ctx, wall: now, t };
+  if (!was || was.c !== ctx || now - was.wall > 6000) return;
+  const behind = 1 - (t - was.t) * 1000 / (now - was.wall); if (!(behind > 0.04)) return;
+  slowTil = now + 30000; slowN++; slowPc = Math.round(behind * 100);
+  if (slowN >= 3 && window.__crashNote) window.__crashNote('sound fell behind: ' + (behind > 0.25 ? 'over 25' : behind > 0.1 ? '10 to 25' : '4 to 10') + ' percent', { where: LIVE.size + ' sounds ' + liveCost + ' nodes' });
+}
 function watch() {
+  if (!ctx || away || document.hidden || ctx.state !== 'running') pace = null;
   if (!ctx || away || document.hidden) { clock = null; stuck = 0; return; }
   const now = performance.now();
   if (ctx.state === 'closed') { if (mayRebuild()) rebuild(); clock = null; return; }
@@ -77,11 +90,15 @@ function watch() {
   tapAt = 0;
   if (clock && now - clock.wall > 500) { stuck = ctx.currentTime - clock.t < 0.02 ? stuck + (now - clock.wall) : 0; if (stuck > 3000 && mayRebuild()) { stuck = 0; clock = null; rebuild(); return; } }
   clock = { wall: now, t: ctx.currentTime };
+  keepingUp(now);
   revive(false);
 }
 // everything muffled (0 none .. 1 as if underwater): near death in Search & Destroy, your ears ringing
-let muffleF = null;
-export function setMuffle(k) { if (!muffleF || !ctx) return; k = Math.max(0, Math.min(1, +k || 0)); muffleF.frequency.setTargetAtTime(20000 * Math.pow(500 / 20000, k), ctx.currentTime, 0.08); }
+// (a ramp that ends, so the filter rests once it's there: a setTargetAtTime never does, and the filter was worked out again
+// for every sample for the rest of the visit after the first one. Kept, for a new context to start from: rebuild)
+let muffleF = null, muffleK = 0;
+export function setMuffle(k) { muffleK = Math.max(0, Math.min(1, +k || 0)); if (!muffleF || !ctx) return;
+  const p = muffleF.frequency, t = ctx.currentTime, was = p.value; p.cancelScheduledValues(0); p.setValueAtTime(was, t); p.exponentialRampToValueAtTime(20000 * Math.pow(500 / 20000, muffleK), t + 0.2); }
 // OFF THE PAGE (the owner, 2026-12-04): switching app, going to the home screen or locking an iPhone silences everything
 // (the sounds, the player's own music, the TV, voice chat, the silent loop that keeps an iPhone's sound on) and it all
 // carries on by itself the moment the page is back. Every media element that has ever played is known (play is wrapped),
@@ -127,6 +144,7 @@ function wire(AC) {
   // the sound mix (Settings): every kind of sound has its own volume on the way to the master
   for (const k of ['music', 'voices', 'narrator', 'fx', 'ambience', 'chat']) { const b = BUS[k] = c.createGain(); b.connect(master); }
   applyMix();
+  if (muffleK) setMuffle(muffleK);
   musicGain = c.createGain(); musicGain.gain.value = 0.0; musicGain.connect(BUS.music);
   noiseBuf = c.createBuffer(1, c.sampleRate, c.sampleRate);
   const d = noiseBuf.getChannelData(0);
@@ -141,7 +159,7 @@ function rebuild() {
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
   const old = ctx; ctx = null; rebuilt++; lastBuild = performance.now(); tapAt = 0; everRan = false; pend = null;
   try { if (old && old.state !== 'closed') old.close().catch(() => {}); } catch (e) {}
-  VPLAY.clear(); for (const k in _recent) delete _recent[k]; for (const k in _choke) delete _choke[k]; _comboT = -9;
+  VPLAY.clear(); LIVE.clear(); liveCost = 0; for (const k in _recent) delete _recent[k]; for (const k in _choke) delete _choke[k]; _comboT = -9;
   ambGain = null; songOut = null; wx = null; clearTimeout(bossTimer); bossTimer = null; bossOut = null; clearTimeout(musicTimer); musicTimer = null; clearTimeout(tuneTimer); tuneTimer = null;
   const tw = titleWant; titleStop(0); titleWant = tw;
   wire(AC); startAmbience();
@@ -152,7 +170,8 @@ function rebuild() {
 function unlockIOS() {
   if (silentLoop) { silentLoop.play().catch(() => {}); return; }
   try {
-    const n = 800, b = new Uint8Array(44 + n); const v = new DataView(b.buffer);
+    const n = 80000, b = new Uint8Array(44 + n);      // (10 seconds: at a tenth of one, the phone was sent back to its start ten times a second for the whole visit)
+    const v = new DataView(b.buffer);
     const w = (o, s) => { for (let i = 0; i < s.length; i++) b[o + i] = s.charCodeAt(i); };
     w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
     v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true); b.fill(128, 44);
@@ -181,14 +200,23 @@ export function musicBus() { if (!ctx || !master) return null; if (!songOut) { s
 
 export function setListener(pos, fwd, up) {
   if (!ctx) return;
-  const l = ctx.listener, t = ctx.currentTime;
+  const l = ctx.listener; _ear.x = pos.x; _ear.y = pos.y; _ear.z = pos.z;
   if (l.positionX) {
-    l.positionX.setValueAtTime(pos.x, t); l.positionY.setValueAtTime(pos.y, t); l.positionZ.setValueAtTime(pos.z, t);
-    l.forwardX.setValueAtTime(fwd.x, t); l.forwardY.setValueAtTime(fwd.y, t); l.forwardZ.setValueAtTime(fwd.z, t);
-    l.upX.setValueAtTime(up.x, t); l.upY.setValueAtTime(up.y, t); l.upZ.setValueAtTime(up.z, t);
+    put(l.positionX, pos.x, 0.01); put(l.positionY, pos.y, 0.01); put(l.positionZ, pos.z, 0.01);
+    put(l.forwardX, fwd.x, 0.004); put(l.forwardY, fwd.y, 0.004); put(l.forwardZ, fwd.z, 0.004);
+    put(l.upX, up.x, 0.004); put(l.upY, up.y, 0.004); put(l.upZ, up.z, 0.004);
   } else if (l.setPosition) {
     l.setPosition(pos.x, pos.y, pos.z); l.setOrientation(fwd.x, fwd.y, fwd.z, up.x, up.y, up.z);
   }
+}
+const _ear = { x: 0, y: 0, z: 0 };      // (where you're listening from: the voice budget)
+// A VALUE THAT'S FOLLOWED FRAME BY FRAME (where you are, where a speaker is): written only when it's really moved, and what
+// was written before is cleared first, so a value never has more than the one event waiting. Each write is an event the
+// sound thread has to go through, and the block after one works out where a placed sound is sample by sample instead of
+// once; the list was only cleared as sounds played, so it was written to 540 times a second standing still (2.31.456)
+export function put(param, v, eps = 0) {
+  if (!isFinite(v) || (param.__at !== undefined && Math.abs(param.__at - v) <= eps)) return;
+  param.__at = v; param.cancelScheduledValues(0); param.setValueAtTime(v, ctx ? ctx.currentTime : 0);
 }
 
 // Output node: spatial (PannerNode) when a world position is given.
@@ -197,7 +225,7 @@ export function setListener(pos, fwd, up) {
 // pub should still be heard).
 export const HEAR_RANGE = 14;
 function out(pos, vol = 1, voice = false) {
-  const g = ctx.createGain(); g.gain.value = vol;
+  const g = ctx.createGain(); g.gain.value = vol; _cost += pos ? 2 : 1;
   if (pos) {
     const p = ctx.createPanner();
     p.panningModel = 'equalpower';
@@ -212,8 +240,36 @@ function out(pos, vol = 1, voice = false) {
 // when a sound's last note has finished, unplug its output (Safari never lets go of nodes still plugged into the
 // speakers: hundreds of sounds an hour piled up until the iPhone ran out of memory)
 let _endT = 0;
-function release(g) { const ms = Math.max(0.1, _endT - ctx.currentTime + 0.4) * 1000;
-  setTimeout(() => { try { g.disconnect(); if (g._p) g._p.disconnect(); } catch (e) {} }, ms); }
+function release(g, v = null) { const ms = Math.max(0.1, _endT - ctx.currentTime + 0.4) * 1000;
+  setTimeout(() => { unplug(g); if (v) gone(v); }, ms); }
+function unplug(g) { try { g.disconnect(); if (g._p) g._p.disconnect(); } catch (e) {} }
+
+// THE VOICE BUDGET (the owner's iPad, 2026-12-22: in Search & Destroy all the sound went jittery, then broke up). An
+// iPhone or iPad gives the sound thread under 3 thousandths of a second for each block, and a block that's late is a hole
+// in everything playing at once. Twenty people shooting asked for far more sounds than anyone can hear apart. So there's
+// a most at once: past it the least of them makes way, faded out over a few hundredths of a second (never cut: a click),
+// or the new one isn't started if it's the least. What counts is how loud it reaches you now: near over far, one just
+// starting over one's tail. Never dropped or faded: your own (no place in the world: your gun, a hit on you; or right by
+// your head: what you're eating, what's in your hand) and what the round hangs on (KEY: the bomb). Voices, music and the background aren't in it at all: they always play
+const LIVE = new Set(), MAX_LIVE = 28, MAX_NODES = 200, KEY = new Set(['sd_beep', 'sd_boom', 'sd_planting', 'sd_planted', 'sd_defusing', 'sd_defused']);
+let _cost = 0, liveCost = 0;
+const SHED = {}, shed = (n, k) => { (SHED[n] || (SHED[n] = { refused: 0, faded: 0 }))[k]++; };
+export const soundLoad = () => ({ live: LIVE.size, nodes: liveCost, max: mostNow(), maxNodes: MAX_NODES, slow: slowN, behind: slowPc, shed: SHED });      // (the FPS readout, the tests)
+const mostNow = () => performance.now() < slowTil ? 16 : MAX_LIVE;      // (the phone's fallen behind: keepingUp)
+const reach = (name, pos, lvl) => { if (!pos || KEY.has(name)) return Infinity; const d = Math.hypot(pos.x - _ear.x, pos.y - _ear.y, pos.z - _ear.z);
+  return d < 0.8 ? Infinity : lvl / (1 + 0.6 * Math.max(0, d - 1)); };      // (the panner's own fall-off: out)
+const worth = (v, now) => now > v.end ? 0 : (v.choked && v.lvl === Infinity ? 0.3 : v.lvl * (v.choked ? 0.3 : 1)) * Math.max(0.05, 1 - (now - v.t0) / Math.max(0.05, v.end - v.t0));
+// a shot's tail as the same gun's next one starts: down to 0.3 of it at once, then away to nothing in a quarter of a second
+// (it used to carry on at 0.3 to the recording's end: a fast gun had 6 going at once, and the difference is 35 dB under it)
+function hushTail(v, t) { if (v.choked) return; v.choked = true; if (v.end > t + 0.25) { v.end = t + 0.25; setTimeout(() => { unplug(v.o); gone(v); }, 340); }
+  try { const g = v.o.gain, k = g.value; g.cancelScheduledValues(t); g.setValueAtTime(k, t); g.linearRampToValueAtTime(k * 0.3, t + 0.04); g.linearRampToValueAtTime(0, t + 0.25); v.src.stop(t + 0.26); } catch (e) {} }
+function gone(v) { if (LIVE.delete(v)) liveCost -= v.cost; }
+function room(name, lvl, now) {
+  const most = mostNow(); while (LIVE.size >= most || liveCost >= MAX_NODES) { let w = null, wk = Infinity; for (const v of LIVE) { const k = worth(v, now); if (k < wk) { wk = k; w = v; } }
+    if (!w) { if (lvl !== Infinity) shed(name, 'refused'); return lvl === Infinity; } if (wk >= lvl) { shed(name, 'refused'); return false; } const g = w.o; gone(w); if (!w.choked && w.end > now + 0.05) shed(w.name, 'faded');
+    try { g.gain.cancelScheduledValues(now); g.gain.setValueAtTime(g.gain.value, now); g.gain.linearRampToValueAtTime(0, now + 0.03); if (w.src) w.src.stop(now + 0.04); } catch (e) {}
+    setTimeout(() => unplug(g), 80); }
+  return true; }
 
 function env(g, t, a, peak, dec) {
   g.gain.setValueAtTime(0.0001, t);
@@ -222,7 +278,7 @@ function env(g, t, a, peak, dec) {
 }
 
 function noise(dest, t, dur, type, freq, q, peak, attack = 0.005) {
-  const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;      // (looped: the buffer's only a second long, and a long hiss used to stop dead part-way through)
+  _cost += 3; const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;      // (looped: the buffer's only a second long, and a long hiss used to stop dead part-way through)
   src.playbackRate.value = 0.7 + Math.random() * 0.6;
   const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
   const g = ctx.createGain(); env(g, t, attack, peak, dur);
@@ -233,7 +289,7 @@ function noise(dest, t, dur, type, freq, q, peak, attack = 0.005) {
 }
 
 function tone(dest, t, type, f0, f1, dur, peak, attack = 0.005) {
-  const o = ctx.createOscillator(); o.type = type; f0 *= _pv; f1 *= _pv; _endT = Math.max(_endT, t + attack + dur + 0.05);
+  _cost += 2; const o = ctx.createOscillator(); o.type = type; f0 *= _pv; f1 *= _pv; _endT = Math.max(_endT, t + attack + dur + 0.05);
   o.frequency.setValueAtTime(f0, t);
   if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(f1, 1), t + attack + dur);
   const g = ctx.createGain(); env(g, t, attack, peak, dur);
@@ -866,10 +922,10 @@ function bell(d, t, f, dur, peak) { tone(d, t, 'sine', f, f * 0.998, dur, peak, 
 // shake an oscillator's pitch (a growl, a rev, a vibrato)
 function wobble(o, t, dur, rate, depth) { const l = ctx.createOscillator(); l.frequency.value = rate; const g = ctx.createGain(); g.gain.value = depth; l.connect(g); g.connect(o.frequency); l.start(t); l.stop(t + dur); }
 // a filter on the way out, for shaping a whole sound (a mute, a mouth, a tinny speaker)
-function filt(d, type, f, q = 1) { const x = ctx.createBiquadFilter(); x.type = type; x.frequency.value = f * _pv; x.Q.value = q; x.connect(d); return x; }
+function filt(d, type, f, q = 1) { _cost++; const x = ctx.createBiquadFilter(); x.type = type; x.frequency.value = f * _pv; x.Q.value = q; x.connect(d); return x; }
 // a held note that bends through several pitches ([[seconds in, Hz], ...]): voices, wails
 function bend(d, t, type, pts, peak, attack = 0.02, rel = 0.1) {
-  const o = ctx.createOscillator(); o.type = type; const g = ctx.createGain(), end = t + pts[pts.length - 1][0];
+  _cost += 2; const o = ctx.createOscillator(); o.type = type; const g = ctx.createGain(), end = t + pts[pts.length - 1][0];
   o.frequency.setValueAtTime(pts[0][1] * _pv, t); for (const [dt, f] of pts.slice(1)) o.frequency.linearRampToValueAtTime(f * _pv, t + dt);
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + attack); g.gain.setValueAtTime(peak, Math.max(t + attack, end - rel)); g.gain.exponentialRampToValueAtTime(0.0001, end);
   o.connect(g); g.connect(d); o.start(t); o.stop(end + 0.05); _endT = Math.max(_endT, end + 0.05); return o;
@@ -958,20 +1014,22 @@ export function sfx(name, pos = null, vol = 1, id = null, opts = null) {
   const key = SMP[id] ? id : name, S = SMP[key], k = S ? smpPick(S) : -1;
   if (k < 0 && !SOUNDS[name]) return;
   // (a busy moment can fire dozens at once: the same sound more than 6 times in a quarter second is just noise)
-  const rk = id && SMP[id] ? id : name, now = ctx.currentTime, h = (_recent[rk] = (_recent[rk] || []).filter(x => now - x < 0.25)); if (h.length >= 6) return; h.push(now);
-  const t = now + 0.005, o = out(pos, vol); _endT = t; _pv = (NOVARY.has(name) ? 1 : 0.92 + Math.random() * 0.16) * rushK;
+  const rk = id && SMP[id] ? id : name, now = ctx.currentTime, h = (_recent[rk] = (_recent[rk] || []).filter(x => now - x < 0.25)); if (h.length >= 6) return;
+  const lvl = reach(name, pos, vol * (k >= 0 ? S.g : 1) * SMP_GAIN); if (!room(key, lvl, now)) return; h.push(now);
+  _cost = 0; const t = now + 0.005, o = out(pos, vol), v = { name: key, o, src: null, lvl, t0: now, end: now, cost: 0, choked: false }; _endT = t; _pv = (NOVARY.has(name) ? 1 : 0.92 + Math.random() * 0.16) * rushK;
   if (k >= 0) {      // (eating gets deeper as Ronnie grows, like the synthesised bites, but only half as far: it's a real mouth)
-    const src = ctx.createBufferSource(), rate = _pv * (S.grp === 'food' || S.grp === 'eat' ? Math.sqrt(pitchScale) : 1); _pv = 1;
+    const src = v.src = ctx.createBufferSource(), rate = _pv * (S.grp === 'food' || S.grp === 'eat' ? Math.sqrt(pitchScale) : 1); _pv = 1;
     const late = opts && opts.endIn ? Math.max(0, opts.endIn - S.bufs[k].duration / rate) : 0; src.startDelay = late;
     src.buffer = S.bufs[k]; src.playbackRate.value = rate; o.gain.value = vol * S.g * SMP_GAIN * (opts && opts.vv ? 1 + (Math.random() - 0.5) * opts.vv : 1);
     if (opts && opts.lp > 0 && opts.lp < 18000) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = opts.lp; f.Q.value = 0.6; src.connect(f); f.connect(o); } else src.connect(o);
-    if (opts && opts.choke) { const was = _choke[opts.choke]; if (was && was !== o) { try { const gg = was.gain; gg.cancelScheduledValues(t); gg.setValueAtTime(gg.value, t); gg.setTargetAtTime(gg.value * 0.3, t, 0.012); } catch (e) {} } _choke[opts.choke] = o; }
+    if (opts && opts.choke) { const was = _choke[opts.choke]; if (was && was !== v && LIVE.has(was)) hushTail(was, t); _choke[opts.choke] = v; }
     src.start(t + late);
-    _endT = t + late + src.buffer.duration / rate; release(o); if (window.__smpLog) window.__smpLog.push(`${key}_${k + 1}`);
+    _endT = t + late + src.buffer.duration / rate; _cost += opts && opts.lp ? 2 : 1; hold(v); release(o, v); if (window.__smpLog) window.__smpLog.push(`${key}_${k + 1}`);
     return src;
   }
-  try { SOUNDS[name](o, t); } finally { _pv = 1; release(o); }
+  try { SOUNDS[name](o, t); } finally { _pv = 1; hold(v); release(o, v); }
 }
+function hold(v) { v.end = _endT; v.cost = _cost; liveCost += _cost; LIVE.add(v); }
 const _recent = {}, _choke = {};
 // every sound by name (the dev sound board, the tests), in groups for the board; anything not in a group is listed
 // under the rest
