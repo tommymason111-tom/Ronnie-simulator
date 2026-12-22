@@ -38,7 +38,7 @@ export default async function () {
     await ev(() => { localStorage.setItem('rs_uname', 'TOMMY'); }); await sleep(900);
     const broken = await ev(() => [...document.querySelectorAll('#char-grid .mate img, #roster .mate img')].filter(i => !(i.complete && i.naturalWidth > 0)).map(i => i.alt + ' ' + i.getAttribute('src')));
     const n = await ev(() => document.querySelectorAll('#char-grid .mate').length);
-    C.ok(n >= 14, `only ${n} characters`); C.ok(!broken.length, `portraits that did not load: ${broken.join(', ')}`);
+    C.ok(n === 16, `${n} characters, not 16`); C.ok(!broken.length, `portraits that did not load: ${broken.join(', ')}`);
     // NEXT clears the cards at every scroll position; no food over the screen
     for (const y of [0, 400, 99999]) {
       const r = await ev((y) => { document.querySelector('.screen.on').scrollTop = y; return new Promise(res => setTimeout(() => { const nx = document.querySelector('#char-next').getBoundingClientRect();

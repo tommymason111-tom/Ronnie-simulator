@@ -70,6 +70,7 @@ export const RONNIE_LINES = {
   'hit.oasis': ['Dylan, you\'re not Liam Gallagher, mate.'],
   'hit.nutmeg': ['Alfie! Nutmeg? I\'d eat a nutmeg!', 'Through my legs? There\'s no room!'],
   'hit.turkey': ['Ben, I don\'t need a hair transplant! ...Do I?', 'Turkey? Do they do kebabs there?'],
+  'hit.worm': ['Joe, mate, are you alright down there?', 'I\'ve dropped sausages with better moves, Joe.'],
   'hit': ['Oi! I was eating!', 'Leave me alone, I\'m on my break!'],
   'knocked': ['Ow! My dignity!', 'I\'m down! Somebody bring me a pie!', 'I\'ll just stay down here. Near the crumbs.', 'The floor! Dropped food lives here.'],
   // ---- power-ups

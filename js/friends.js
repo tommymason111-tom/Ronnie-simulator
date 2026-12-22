@@ -19,7 +19,7 @@ import { RELAY, devicePid } from './net.js';
 const I = (n) => (window.Icons ? window.Icons.svg(n) : '');
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ID_RE = /^[A-HJ-NP-Z2-9]{6}$/, UN_RE = /^[A-Za-z0-9_]{3,16}$/;
-const FACES = ['aidan', 'aidanw', 'alfie', 'ben', 'chloe', 'connor', 'dylan', 'ethan', 'harry', 'ian', 'lewis', 'noah', 'oliver', 'ronnie', 'tommy'];
+const FACES = ['aidan', 'aidanw', 'alfie', 'ben', 'chloe', 'connor', 'dylan', 'ethan', 'harry', 'ian', 'joe', 'lewis', 'noah', 'oliver', 'ronnie', 'tommy'];
 const PLACES = { pub: 'the Oysterfleet', garden: "Lewis's", shop: 'Lidl', restaurant: 'La Grande Portion', bedroom: "Ronnie's bedroom", grid: 'the test grid' };
 const MODES = { everyone: 'The Whole Squad', sweep: 'Supermarket Sweep', bbq: "Ian's Barbecue", date: 'Date Night', eatoff: 'Eat-Off', bulkoff: 'Eat-Off', bulkoff2: 'Eat-Off', bulkoffr: 'Ranked Eat-Off', runpub: 'Run the Pub', runpub1: 'Run the Pub', runpub3: 'Run the Pub', imposter: 'Imposter', imposter2: 'Imposter', boss: 'Boss Fight', prophunt: 'Prop Hunt', snd: 'Search & Destroy', roam: 'Free Roam', roam0: 'Free Roam' };
 const placeName = (p) => PLACES[p] || '';
@@ -94,12 +94,20 @@ const dropNote = (key) => saveNotes(notesStored().filter(n => noteKey(n) !== key
 
 // ---- the heartbeat
 let hbT = 0, lastHb = 0, firstAsked = false;
+// a squad face the server doesn't know yet (someone new, before the server's updated: it says 'bad'): kept on this device,
+// shown here and to the room you're in, and asked for again once a visit until the server takes it
+let faceTried = false;
+async function keepFace() {
+  const w = LS.get('rs_facewant', ''); if (!FACES.includes(w)) return;
+  if (S.me.pic !== 'ink:' + w && !faceTried) { faceTried = true; const j = await call({ a: 'face', f: w }); if (j && j.ok) S.me.pic = j.pic; }
+  if (S.me.pic === 'ink:' + w) LS.set('rs_facewant', ''); else S.me.pic = 'ink:' + w;
+}
 async function hb() {
   clearTimeout(hbT); if (document.hidden) { hbT = setTimeout(hb, 15000); return; }
   lastHb = Date.now(); const before = S.inq.map(p => p.id).join();
   const j = await call({ a: 'hb', c: myChar(), pid: devicePid(), ...doing() });
   if (j && j.ok) { S.id = j.id; LS.set('rs_fcode', j.id); S.me = j.me || S.me; if (S.me.u || !noName()) LS.set('rs_uname', S.me.u || '');      // (tests, which skip the prompt, set rs_uname themselves: a server with no name for them doesn't wipe it)
-    LS.set('rs_mypic', S.me.pic || '');
+    await keepFace(); LS.set('rs_mypic', S.me.pic || '');
     S.friends = j.friends || []; S.inq = j.inq || []; S.out = j.out || []; S.bl = j.bl || []; S.now = j.now || Date.now();
     addNotes([...(j.inv || []).map(v => ({ k: 'inv', id: v.f, ...v })), ...(j.nt || []).map(v => ({ ...v, k: 'acc' }))]);
     if (S.inq.map(p => p.id).join() !== before && S.inq.length) pulse();
@@ -285,12 +293,12 @@ async function onClick(e) {
   else if (d.join) join(d.join);
   else if (d.inv) { const j = await act('invite', d.inv); if (j && j.ok) say('Invite sent!'); }
   else if (d.uname) askName('change', () => draw(true));
-  else if (d.face) { const j = await call({ a: 'face', f: d.face }); if (!j || j.error) say(errText(j)); else { S.me.pic = j.pic; say('Picture changed.'); await hb(); draw(true); } }
+  else if (d.face) { const j = await call({ a: 'face', f: d.face }), later = j && j.error === 'bad' && FACES.includes(d.face); if (!j || (j.error && !later)) say(errText(j)); else { LS.set('rs_facewant', later ? d.face : ''); faceTried = later; S.me.pic = later ? 'ink:' + d.face : j.pic; say('Picture changed.'); await hb(); draw(true); } }
   else if (d.upl) el.querySelector('#fr-file').click();
   else if (d.bkcopy) copy('RSF-' + myKey(), 'Backup copied. Keep it safe!');
   else if (d.bkrest) { const v = (el.querySelector('#fr-bk-in').value || '').trim(), m = v.match(/^RSF-([a-z0-9]{20,40})$/);
     if (!m) { say('That isn\'t a backup. It starts RSF-'); return; }
-    LS.set('rs_fk', m[1]); LS.set('rs_fcode', ''); S.id = ''; S.me = { u: '', pic: '' }; S.friends = []; S.inq = []; S.out = []; S.bl = [];
+    LS.set('rs_fk', m[1]); LS.set('rs_fcode', ''); LS.set('rs_facewant', ''); S.id = ''; S.me = { u: '', pic: '' }; S.friends = []; S.inq = []; S.out = []; S.bl = [];
     await hb(); say(S.me.u ? 'Restored! You\'re @' + S.me.u + '.' : "Restored. It'll connect when the server's reachable."); draw(true); }
 }
 // your own photo: cut to a circle, 128px, webp (jpeg where a browser can't make webp), squeezed under 20KB
@@ -308,7 +316,7 @@ async function shrinkPhoto(file) {
 async function upload(file) {
   say('Uploading…'); let d; try { d = await shrinkPhoto(file); } catch (e) { say("That picture didn't work. Try another."); return; }
   const j = await call({ a: 'setpic', img: d }); if (!j || j.error) { say(errText(j)); return; }
-  S.me.pic = j.pic; picCache.set(S.id, { v: j.pic, img: d }); LS.set('rs_mypicimg', JSON.stringify({ id: S.id, v: j.pic, img: d })); say('Picture changed.'); await hb(); draw(true);
+  LS.set('rs_facewant', ''); S.me.pic = j.pic; picCache.set(S.id, { v: j.pic, img: d }); LS.set('rs_mypicimg', JSON.stringify({ id: S.id, v: j.pic, img: d })); say('Picture changed.'); await hb(); draw(true);
 }
 
 // ---- the USERNAME prompt: first time the game opens (LATER skips it, once), before FRIENDS or multiplayer, or a change

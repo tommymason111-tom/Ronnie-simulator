@@ -706,4 +706,20 @@ export function drawKnee(g, t, dur) {
   headline(g, `AIDAN W'S KNEE: PAIN ${Math.round(lvl)}/10`, lvl > 10 ? '#ff8a80' : '#fff');
   g.restore();
 }
-export const OVERLAYS = { knee: drawKnee, beer: drawBeer, dating: drawDating, diet: drawDiet, flash: drawFlash, oasis: drawOasis, rod: drawRod, tackle: drawTackle, trip: drawTrip, jig: drawJig, nutmeg: drawNutmeg, pepsi: drawPepsi, siu: drawSiu };
+// Joe: the worm. He's on the floor in front of you doing it: only the judges' scores up top, one brother at a time, then his own
+export function drawWorm(g, t, dur) {
+  g.clearRect(0, 0, W, H); const a = fadeIO(t, dur);
+  g.save(); g.globalAlpha = a;
+  headline(g, toYou('JOE\'S WORM. YOU CAN\'T LOOK AWAY'), '#69f0ae');
+  const cw = Math.min(150, (W - 80) / 3), gap = 14, ch = cw * 0.72, x0 = W / 2 - (cw * 3 + gap * 2) / 2, y0 = top() + 104;
+  [['AIDAN O', '1', '#2E7D32'], ['CONNOR', '2', '#C8102E'], ['JOE', '10', '#00897B']].forEach(([who, n, col], i) => {
+    const u = ease((t - dur * (0.4 + i * 0.14)) / 0.25); if (u <= 0) return;
+    g.save(); g.translate(x0 + cw / 2 + i * (cw + gap), y0 + ch / 2 - (1 - u) * 60); g.globalAlpha = a * u;
+    g.fillStyle = '#fff'; g.strokeStyle = '#111'; g.lineWidth = 5; rr(g, -cw / 2, -ch / 2, cw, ch, 10); g.fill(); g.stroke();
+    g.fillStyle = col; rr(g, -cw / 2, -ch / 2, cw, ch * 0.32, 10); g.fill(); g.stroke();
+    text(g, who, 0, -ch / 2 + ch * 0.25, ch * 0.22, '#fff', { maxW: cw - 12 }); text(g, n, 0, ch / 2 - ch * 0.12, ch * 0.56, '#111');
+    g.restore();
+  });
+  g.restore();
+}
+export const OVERLAYS = { worm: drawWorm, knee: drawKnee, beer: drawBeer, dating: drawDating, diet: drawDiet, flash: drawFlash, oasis: drawOasis, rod: drawRod, tackle: drawTackle, trip: drawTrip, jig: drawJig, nutmeg: drawNutmeg, pepsi: drawPepsi, siu: drawSiu };

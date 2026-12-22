@@ -3,8 +3,8 @@
 // ("ETHAN HITS BETH WITH A PEPSI MAX ATTACK!", not YOU). SHOT_DIR=dir saves a picture of each; VS=name, W/H for the size.
 import { launch, newPage, startGame, checker } from './lib/game.mjs';
 import fs from 'fs';
-const KEYS = ['trip', 'tackle', 'beer', 'dating', 'pepsi', 'jig', 'siu', 'bbq', 'rod', 'diet', 'knee', 'flash', 'oasis', 'nutmeg', 'turkey'];
-const WHO = { trip: 'tommy', tackle: 'noah', beer: 'aidan', dating: 'harry', pepsi: 'ethan', jig: 'connor', siu: 'lewis', bbq: 'ian', rod: 'ian', diet: 'chloe', knee: 'aidanw', flash: 'oliver', oasis: 'dylan', nutmeg: 'alfie', turkey: 'ben' };
+const KEYS = ['trip', 'tackle', 'beer', 'dating', 'pepsi', 'jig', 'siu', 'bbq', 'rod', 'diet', 'knee', 'flash', 'oasis', 'nutmeg', 'turkey', 'worm'];
+const WHO = { trip: 'tommy', tackle: 'noah', beer: 'aidan', dating: 'harry', pepsi: 'ethan', jig: 'connor', siu: 'lewis', bbq: 'ian', rod: 'ian', diet: 'chloe', knee: 'aidanw', flash: 'oliver', oasis: 'dylan', nutmeg: 'alfie', turkey: 'ben', worm: 'joe' };
 export default async function () {
   const C = checker('attackcards'), b = await launch(), dir = process.env.SHOT_DIR;
   try {
