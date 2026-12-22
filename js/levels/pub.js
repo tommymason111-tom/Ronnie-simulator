@@ -3504,7 +3504,7 @@ export function buildPub(scene) {
 const GLOW = { mat: null, geo: null };
 function sconceGlow(kit, x, y, z, cx, cz) {
   GLOW.cx = cx; GLOW.cz = cz;      // (not the kit: a module-level hold on it would keep the whole last game alive)
-  if (!GLOW.mat) {
+  if (!GLOW.mat || canvasGone(GLOW.mat.map) || GLOW.geo.__gone) {
     const c = document.createElement('canvas'); c.width = 64; c.height = 128;
     const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, 'rgba(255,240,210,0.9)'); gr.addColorStop(1, 'rgba(255,240,210,0)');
     g.fillStyle = gr; g.beginPath(); g.moveTo(26, 0); g.lineTo(38, 0); g.lineTo(64, 128); g.lineTo(0, 128); g.fill();
@@ -3659,7 +3659,7 @@ function oldBrickTex() {
 // a clipped hedge's leaves, packed tight (the core of the beer garden's hedges: what shows between the leaf cards)
 let HEDGE_T = null;
 function hedgeTex() {
-  if (HEDGE_T) return HEDGE_T;
+  if (HEDGE_T && !canvasGone(HEDGE_T)) return HEDGE_T;
   let sd = 5; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   return (HEDGE_T = canvasTex(256, 256, (g, w, h) => {
     g.fillStyle = '#24421a'; g.fillRect(0, 0, w, h);
@@ -3671,7 +3671,7 @@ function hedgeTex() {
   }));
 }
 function leadedTex() {
-  if (leadedTex.t) return leadedTex.t;
+  if (leadedTex.t && !canvasGone(leadedTex.t)) return leadedTex.t;
   return (leadedTex.t = canvasTex(128, 96, (g, w, h) => {
     g.fillStyle = 'rgba(230,240,235,1)'; g.fillRect(0, 0, w, h);
     const cols = ['#f4f0d8', '#e8dcb0', '#c8d8c0', '#d8b8a0'];

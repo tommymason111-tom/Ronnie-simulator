@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { part, cyl } from '../geo.js';
-import { canvasTex } from '../textures.js';
+import { canvasTex, canvasGone } from '../textures.js';
 import { bev, cushion, turned, WOOD, FABRIC, METAL, GLAZE, PAINT } from './surface.js';
 import { put, onWall, framedFront, barHandle } from './gardenfit.js';
 
@@ -135,7 +135,7 @@ export function stairRunner(k, { x0, x1, zTop, step = 0.34, rise = 0.2, n = 13, 
 // close-boarded fence panels: vertical boards with gaps and grain
 let _fenceTex = null;
 export function fenceTex() {
-  return _fenceTex || (_fenceTex = canvasTex(256, 256, (g, w, h) => {
+  return (_fenceTex && !canvasGone(_fenceTex)) ? _fenceTex : (_fenceTex = canvasTex(256, 256, (g, w, h) => {
     for (let x = 0, i = 0; x < w; x += 21, i++) {
       g.fillStyle = ['#8a5a32', '#7e5230', '#946238', '#80542e'][i % 4]; g.fillRect(x, 0, 20, h);
       for (let k = 0; k < 6; k++) { g.strokeStyle = 'rgba(50,25,10,0.18)'; g.beginPath(); g.moveTo(x + 3 + k * 3, 0); g.bezierCurveTo(x + 2 + k * 3, h * 0.3, x + 5 + k * 3, h * 0.7, x + 3 + k * 3, h); g.stroke(); }
