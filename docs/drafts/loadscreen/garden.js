@@ -33,7 +33,7 @@
       const q = [[LX, FE], [DE, FE], [DE, BZ], [BX, BZ], [BX, GZ], [LX, GZ]]; gpoly(q, col('#b3936c', 'ground')); S.clipTo(q.map(p => [p[0], 0, p[1]]), () => { const pal = ['#a98760', '#bd9c74', '#9c7c58', '#c6a982', '#b08a6a']; let k = 0; for (let z = FE; z < GZ; z += 0.2, k++) { for (let x = LX - (k % 2) * 0.2; x < Math.min(DE, XR); x += 0.4) if (r() < 0.62) gpoly([[x + 0.012, z + 0.012], [x + 0.388, z + 0.012], [x + 0.388, z + 0.188], [x + 0.012, z + 0.188]], col(pal[Math.floor(r() * 5)], 'ground')); gline([[LX, z], [DE, z]], col('#7a5f42', 'ground', 0.4), 0.018); } }); gline([[LX, FE + 0.05], [DE, FE + 0.05]], col('#d6cdbf', 'ground'), 0.13); gline([[DE, FE], [DE, BZ]], col('#d6cdbf', 'ground'), 0.13); }
     // the houses' own shade on the ground, away from the sun
     gpoly([[-24, FZ], [X1, FZ], [X1 + 2.2, FZ + 1.6], [X1 + 2.2, FZ + 9], [X1, FZ + 9], [X1, FZ + 0.02], [-24, FZ - 0.0]], css(mood.shadow, 0.3)); gpoly([[-24, FZ - 0.35], [X1, FZ - 0.35], [X1, FZ], [-24, FZ]], css(mood.shadow, 0.3));
-    K.road({ kz: KZ, pv: FE, ent: [LX + 0.2, 13.2], zd: 7.2, lines: 0, lanes: [[8.2, 9.0], [5.3, 6.1]], hole: wide ? [3.7, 8.2] : null, gully: -1.6, bays: 1 });
+    K.road({ kz: KZ, pv: FE, ent: [LX + 0.2, 13.2], zd: wide ? 6.9 : 7.2, lines: 0, lanes: [[8.2, 9.0], [5.3, 6.1]], hole: null, gully: -1.6, bays: 1 });
 
     // ================= THE DISTANCE
     K.hills();

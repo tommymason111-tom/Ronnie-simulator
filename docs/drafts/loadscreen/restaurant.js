@@ -12,7 +12,7 @@
     const S = InkStreet.make(g, W, H, cam, mood), { col, ink, raw, P, plane, on, rect, fill, stroke, path, trim, mass, text, shadeOn, gpoly, gline, gell, tree, css, lerp } = S, K = STREET.kit(S, wide);
     g.lineJoin = 'round'; g.lineCap = 'round'; K.sky(1);
     { const gr = g.createLinearGradient(0, cam.hy, 0, H); gr.addColorStop(0, col('#7d7f6a', 'ground')); gr.addColorStop(1, col('#6c6f60', 'ground')); g.fillStyle = gr; g.fillRect(0, cam.hy - 1, W, H - cam.hy + 1); }
-    K.road({ kz: KZ, pv: FZ, ent: [90, 91], lines: 0, zd: KZ - 3.2, lanes: [[KZ - 1.9, KZ - 1.1]], hole: null, gully: wide ? -4.5 : -3.2 });
+    K.road({ kz: KZ, pv: FZ, ent: [90, 91], lines: 0, zd: wide ? KZ - 3.9 : KZ - 3.75, lanes: [[KZ - 1.9, KZ - 1.1]], hole: null, gully: wide ? -4.5 : -3.2 });
     // the wide pavement: flagstones right back to the shop fronts
     { const x0 = -34, x1 = 26, r = S.rng(6), z0 = KZ + 0.16; gpoly([[x0, z0], [x1, z0], [x1, FZ + 0.1], [x0, FZ + 0.1]], col('#b7ae9f', 'ground')); const rows = Math.round((FZ - z0) / 0.8), dz = (FZ - z0) / rows; for (let j = 0; j < rows; j++) for (let x = x0 + (j % 2) * 0.5; x < x1; x += 1.05) { const v = r(); if (v < 0.6) gpoly([[x, z0 + j * dz], [x + 1.05, z0 + j * dz], [x + 1.05, z0 + (j + 1) * dz], [x, z0 + (j + 1) * dz]], col(['#c4bcae', '#a9a090', '#beb4a2'][Math.floor(v * 5)], 'ground', 0.9)); gline([[x, z0 + j * dz], [x, z0 + (j + 1) * dz]], col('#6f675b', 'ground', 0.8), 0.025); } for (let j = 0; j <= rows; j++) gline([[x0, z0 + j * dz], [x1, z0 + j * dz]], col('#6f675b', 'ground', 0.8), 0.025); }
 

@@ -24,7 +24,7 @@
     for (let x = XL + 1.0; x < 27; x += 2.5) if (x < dx0 - 0.1 || x > dx1 + 0.3) if (x < 16) gline([[x, R1], [x, R0]], WL, 0.11);
     for (let i = 0; i < 3; i++) { const x = dx0 + i * 3.7; gline([[x, R1], [x, R0]], YL, 0.13); gline([[x + 2.5, R1], [x + 2.5, R0]], YL, 0.13); gline([[x, R0], [x + 2.5, R0]], YL, 0.13); gline([[x, R1], [x + 2.5, R1]], YL, 0.13); chair(S, x + 1.25, (R1 + R0) / 2 - 0.2, YL);
       if (i < 2) { const a = x + 2.5, b = x + 3.7; S.clipTo([[a, 0, R0], [b, 0, R0], [b, 0, R1], [a, 0, R1]], () => { for (let z = R0 - 1.4; z < R1; z += 0.62) gline([[a, z], [b, z + 1.2]], YL, 0.11); }); gline([[a, R0], [b, R0]], YL, 0.13); gline([[a, R1], [b, R1]], YL, 0.13); } }
-    for (let x = 4.3; x < 40; x += 2.5) gline([[x, 4.7], [x, -1]], WL, 0.11);
+    for (let x = 4.3; x < 40; x += 2.5) if (!K.words([x, 4.7], [x, -1])) gline([[x, 4.7], [x, -1]], WL, 0.11);
     // the zebra to the doors down the side of the shop, an arrow in the aisle
     for (let i = 0; i < 7; i++) { const x = KX + 0.35 + i * 0.95; gpoly([[x, FZ + 1.7], [x + 0.55, FZ + 1.7], [x + 0.55, FZ + 4.2], [x, FZ + 4.2]], WL); }
     { const ax = wide ? 11.5 : 9.5, az = 6.3; gpoly([[ax + 1.2, az - 0.13], [ax + 1.2, az + 0.13], [ax - 0.2, az + 0.13], [ax - 0.2, az + 0.42], [ax - 1.25, az], [ax - 0.2, az - 0.42], [ax - 0.2, az - 0.13]], WL); }

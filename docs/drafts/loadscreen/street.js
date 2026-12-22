@@ -29,6 +29,8 @@
     else { S.wisps(0, H * 0.27, W, 7, 5, 0.3); S.wisps(W * 0.1, H * 0.1, W * 0.9, 6, 8, 0.26); S.cloud(W * 0.14, H * 0.335, 460 * U, { seed: 3 }); S.cloud(W * 0.93, H * 0.29, 560 * U, { seed: 8 }); S.cloud(W * 0.62, H * 0.235, 250 * U, { seed: 12, k: 0.24 }); S.cloud(W * 0.95, H * 0.43, 420 * U, { seed: 31, k: 0.26 }); S.cloud(W * 0.1, H * 0.085, 330 * U, { seed: 17, k: 0.26 }); S.cloud(W * 0.8, H * 0.03, 300 * U, { seed: 19, k: 0.22 }); }
     if (flip) g.restore();
     }
+    // is this mark on the road under the loading bar or the bottom line? (then it isn't painted, so nothing runs behind the words)
+    const words = (a, b, y = 0) => { const { W, H } = S, U = S.cam.U, k = wide ? [370, 160, 0] : [480, 330, 90]; for (let i = 0; i <= 14; i++) { const p = S.P([S.lerp(a[0], b[0], i / 14), y, S.lerp(a[1], b[1], i / 14)]); if (Math.abs(p[0] - W / 2) < k[0] * U && p[1] > H - k[1] * U && p[1] < H - k[2] * U) return true; } return false; };
     function road(o) { const FX = 60, { kz, pv, ent } = o, wide0 = HW(pv) + 2;
       // ---- pavement, kerb, road: straight lines right across the screen
       //   o: kz (the kerb), pv (back of the pavement), ent [x0, x1] where the kerb drops, zd (the dashes), lines: 0 = no yellow lines, hole [x, z], gully x
@@ -40,7 +42,7 @@
         S.g.save(); S.speckle(-wide0, wide0, zb, kz - 0.1, 1500, [col('#7b808c', 'ground', 0.55), col('#383b45', 'ground', 0.6), col('#6a6e79', 'ground', 0.5)], 0.013, 51); S.g.restore();
         for (const [a, b] of o.lanes || (wide ? [[16.2, 17.1], [13.6, 14.4]] : [[15.6, 16.7], [13, 14]])) gpoly([[-FX, a], [FX, a], [FX, b], [-FX, b]], col('#7a7e8a', 'ground', 0.16), yr);      // (the lanes worn a little paler where the wheels run)
         if (o.lines !== 0) for (const z of (wide ? [kz - 0.3, kz - 0.62] : [kz - 0.28, kz - 0.5])) for (const [x0, x1] of [[-FX, FX]]) gline([[x0, z], [x1, z]], col('#f4c838', 'ground'), wide ? 0.13 : 0.09, yr);
-        const zd = o.zd || (wide ? 15.4 : 12.05); for (let x = -40.6; x < 40; x += 3.1) gpoly([[x, zd], [x + 1.75, zd], [x + 1.75, zd + 0.12], [x, zd + 0.12]], col('#f1efe8', 'ground'), yr);
+        const zd = o.zd || (wide ? 15.4 : 12.05); for (let x = -40.6; x < 40; x += 3.1) if (!words([x, zd], [x + 1.75, zd], yr)) gpoly([[x, zd], [x + 1.75, zd], [x + 1.75, zd + 0.12], [x, zd + 0.12]], col('#f1efe8', 'ground'), yr);
         if (o.hole) { const [mh, mz] = o.hole; gell(mh, mz, 0.36, 0.36, ink(0.9), yr); gell(mh, mz, 0.32, 0.32, col('#6d6f77', 'ground'), yr); gell(mh, mz, 0.23, 0.23, col('#53555e', 'ground'), yr); for (let i = -2; i < 3; i++) gline([[mh - 0.18, mz + i * 0.09], [mh + 0.18, mz + i * 0.09]], col('#8f919a', 'ground'), 0.03, yr); } }
       // the kerb: stones with a top and a face, dropped across the entrance
       { const top = (x) => { const a = ent[0] - 0.2, b = ent[1] + 0.2, k = Math.min(Math.max((a - x) / 0.9, (x - b) / 0.9), 1); return k <= 0 ? -0.07 : lerp(-0.07, 0.0, k); }; const n0 = -Math.ceil(wide0); for (let x = n0; x < wide0; x += 0.9) { const y0 = top(x), y1 = top(x + 0.9), q = [[x, y0, kz], [x + 0.9, y1, kz], [x + 0.9, y1, kz + 0.16], [x, y0, kz + 0.16]]; if (Math.max(y0, y1) < 0) fill([[x, y0, kz + 0.15], [x + 0.9, y1, kz + 0.15], [x + 0.9, 0, kz + 0.5], [x, 0, kz + 0.5]], col('#c9c4b8', 'ground')); fill([[x, yr, kz], [x + 0.9, yr, kz], [x + 0.9, y1, kz], [x, y0, kz]], col('#9b978d', 'ground')); fill(q, col('#d6d2c7', 'ground')); }
@@ -73,7 +75,7 @@
     const bin = (x, z) => { const pl = plane([x, 0, z], [x + 1, 0, z], [x, 1, z], 'W'); S.shadow(x + 0.24, z, 0.34, 0.18, 0.5); mass([{ pl, pts: [[0.03, 0], [0.45, 0], [0.48, 0.82], [0, 0.82]], mat: 'flat', c: '#2f5a43' }], { lw: 2.2 }); fill(rect(pl, 0.05, 0.06, 0.07, 0.7), raw('#ffffff', 0.18)); trim(rect(pl, -0.03, 0.82, 0.54, 0.1), '#264a37', 'W', 1.6); trim(rect(pl, 0.09, 0.56, 0.3, 0.13), '#12161a', 'W', 1); text(pl, 'LITTER', 0.24, 0.34, 0.09, '900 $px Arial, sans-serif', '#f3e2a4', { max: 0.32 }); };
     // a red lamp post with its floodlight
     const lamp = (x, z, h, on2) => { const s = P([x, 0, z])[2], w = 0.11; S.shadow(x, z, 0.35, 0.22, 0.5); trim([[x - w * 1.7, 0, z], [x + w * 1.7, 0, z], [x + w * 1.7, 0.5, z], [x - w * 1.7, 0.5, z]], '#a81c22', 'W', 1.8); trim([[x - w, 0.5, z], [x + w, 0.5, z], [x + w * 0.8, h, z], [x - w * 0.8, h, z]], '#d3272c', 'W', 1.8); stroke([[x - w * 0.45, 0.6, z], [x - w * 0.4, h - 0.1, z]], raw('#ff9a90', dusk ? 0.4 : 0.8), s * 0.03); trim([[x - 0.34, h, z], [x + 0.34, h, z], [x + 0.42, h + 0.42, z], [x - 0.42, h + 0.42, z]], '#2c3036', 'W', 2); trim([[x - 0.27, h + 0.06, z], [x + 0.27, h + 0.06, z], [x + 0.33, h + 0.35, z], [x - 0.33, h + 0.35, z]], dusk ? '#fff4cf' : '#dfe8ec', dusk ? 'raw' : 'W', 1); if (dusk) { fill([[x - 0.27, h + 0.06, z], [x + 0.27, h + 0.06, z], [x + 0.33, h + 0.35, z], [x - 0.33, h + 0.35, z]], raw('#fff6d6')); S.glow([x, h + 0.2, z], 2.6, '#ffe2a0', 0.85); S.pool(x, z - 1.5, 5, 6, '#ffd68a', 0.42); } };
-    return { HW, wS, wW, slope, sky, road, hills, house, fence, pillar, bench, bin, lamp };
+    return { words, HW, wS, wW, slope, sky, road, hills, house, fence, pillar, bench, bin, lamp };
   }
   window.STREET = { MOODS, kit };
 })();
