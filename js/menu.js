@@ -1023,7 +1023,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   const artAdd = (cv, kind, id, sel, v) => { const a = cv.__art = { cv, kind, id, sel, v, tap: 0, seed: (ARTS.size * 2.3) % 9 }; ARTS.add(a); artDraw(a, performance.now()); };
   const artTap = (cv) => { const a = cv && cv.__art; if (a) { a.tap = performance.now(); artKick(); } };
   window.addEventListener('inkfolk', () => { const now = performance.now(); for (const a of ARTS) if (a.cv.isConnected) artDraw(a, now); });      // (a squad member's sprite sheet arrived: draw them in)
-  window.addEventListener('placecard', (e) => { const now = performance.now(); for (const a of ARTS) if (a.kind === 'place' && a.id === e.detail && a.cv.isConnected) { artDraw(a, now); a.cv.dataset.v = (+a.cv.dataset.v || 0) + 1; } if (window.__mapThumbs) window.__mapThumbs(); const r = document.querySelector('#ready-place canvas'); if (r && place === e.detail) window.__howto.drawArt(r, 'place', place, {}); });      // (a place's picture arrived)
+  window.addEventListener('placecard', (e) => { const now = performance.now(); for (const a of ARTS) if ((a.kind === 'place' ? a.id === e.detail : a.id === 'roam' && e.detail === 'pub') && a.cv.isConnected) { artDraw(a, now); a.cv.dataset.v = (+a.cv.dataset.v || 0) + 1; } if (window.__mapThumbs) window.__mapThumbs(); const r = document.querySelector('#ready-place canvas'); if (r && place === e.detail) window.__howto.drawArt(r, 'place', place, {}); });      // (a place's picture arrived)
   const artRedraw = (cv) => { const a = cv && cv.__art; if (a) artDraw(a, performance.now()); };
 
   // ---------------------------------------------------------------- shared by the two pickers

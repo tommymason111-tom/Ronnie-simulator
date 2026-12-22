@@ -2,7 +2,9 @@
 // between ‹ ›, a filmstrip of every map, what it is, and a two-column menu of its games with how many each is for; in a room
 // the solo-only maps aren't on it at all. GAME = 4:3 picture cards two across, only the picked one moves (from the moment you arrive), and under them a panel: "<game> at <place>", what it is, how many it's for, and that game's own choices.
 // Nothing on either screen overlaps anything else, on an upright phone, a phone on its side and a computer.
-import { launch, newPage, sleep, checker } from './lib/game.mjs';
+import { launch, newPage, sleep, checker, ROOT } from './lib/game.mjs';
+import path from 'path';
+import fs from 'fs';
 
 // every visible piece of the screen that isn't inside another: none of them may overlap
 const overlaps = (scr) => { const sc = document.querySelector(`.screen[data-s="${scr}"]`);
@@ -59,6 +61,15 @@ export default async function () {
     await p.evaluate(() => document.querySelector('.mp-th[data-id="restaurant"]').click()); await sleep(400); m = await map();
     C.ok(m.cur === 'restaurant' && /MAP 4 OF 4/.test(m.sign), `tapping the strip didn't pick the map: ${JSON.stringify(m)}`);
     await p.evaluate(() => document.querySelector('.mp-th[data-id="pub"]').click()); await sleep(400);
+    // THE PLACES' CARDS (howto.js CARD, assets/ink/cards): each map's big card, its thumbnail and FREE ROAM's street are the baked pictures from the
+    // loading screens; every file the picker can ask for is there; no canvases beyond the picker's own; nothing's redrawn while nobody on the card moves
+    const files = ['pub', 'garden', 'shop', 'restaurant'].flatMap(i => ['s', 'w', 't', 'x', 'w_life', 't_life', 'x_life'].map(k => i + '_' + k)).concat('pub_b'), gone = files.filter(n => !fs.existsSync(path.join(ROOT, 'assets/ink/cards', n + '.webp')));
+    C.ok(!gone.length, `cards missing from assets/ink/cards: ${gone}`);
+    const cards = [];
+    for (const id of ['garden', 'shop', 'restaurant', 'pub']) { await p.evaluate(id => document.querySelector(`.mp-th[data-id="${id}"]`).click(), id); await sleep(700);
+      cards.push(await p.evaluate(id => { const c = document.querySelector('#place-track .scene.cur canvas'), t = document.querySelector(`.mp-th[data-id="${id}"] canvas`); return [id, /cards\/\w+/.exec(c.__card || '') + '', /cards\/\w+/.exec(t.__card || '') + '']; }, id)); }
+    C.ok(cards.every(([id, c, t]) => c === `cards/${id}_t` && t === `cards/${id}_s`), `a map's card or thumbnail isn't its new picture: ${JSON.stringify(cards)}`);
+    const nCv = await p.evaluate(() => document.querySelectorAll('.screen[data-s="place"] canvas').length); C.ok(nCv <= 12, `the map picker has grown extra canvases: ${nCv}`);
     // menu clicks never sound the same twice running (waveform and pitch change each click)
     await p.evaluate(() => { for (let k = 0; k < 30; k++) document.querySelector('.mp-ar[data-d="1"]:not(:disabled)') ? document.querySelector('.mp-ar[data-d="1"]:not(:disabled)').click() : document.querySelector('.mp-ar[data-d="-1"]').click(); });
     const bl = await p.evaluate(() => window.__blipLog.slice()); let same = 0; for (let i = 1; i < bl.length; i++) if (bl[i][0] === bl[i - 1][0] && bl[i][1] === bl[i - 1][1]) same++;
