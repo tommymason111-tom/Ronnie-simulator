@@ -9,7 +9,14 @@
 //   - a reach (main.js reachArm, the way food and guns are held) still ends on its target, the shoulder having moved.
 import { launch, newPage, startGame, checker } from './lib/game.mjs';
 
-const WHO = { chloe: { width: [0.26, 0.305], slope: [15, 35] } };      // (width / height; degrees)
+// (width / height across the shoulders as dressed, arms hanging; degrees; the most the wrist hangs off the hips. Each on
+// their own build and clothes: a real man in a T-shirt is about 0.28 to 0.31, a big man in a thick coat 0.35. Before:
+// chloe 0.395, tommy 0.490, noah 0.418, oliver 0.418, ethan 0.400, ian 0.406, aidanw 0.397, connor 0.404,
+// ronnie 0.382, aidan 0.383, alfie 0.379, harry 0.380, ben 0.378, lewis 0.360, dylan 0.349). SH_WHO=noah,ian: some of them
+const WHO = { chloe: { width: [0.26, 0.305], slope: [15, 35] },
+  tommy: { width: [0.28, 0.33], slope: [15, 40] }, noah: { width: [0.31, 0.37], slope: [12, 40] }, oliver: { width: [0.31, 0.37], slope: [15, 45] },
+  ethan: { width: [0.29, 0.345], slope: [12, 40] }, ian: { width: [0.3, 0.36], slope: [15, 60] },
+  aidanw: { width: [0.29, 0.345], slope: [15, 45] }, connor: { width: [0.3, 0.355], slope: [15, 45] }, ronnie: { width: [0.29, 0.345], slope: [15, 45] }, aidan: { width: [0.28, 0.335], slope: [15, 45] }, alfie: { width: [0.28, 0.335], slope: [15, 45] } };
 
 export default async function () {
   const C = checker('shoulders'), b = await launch();
@@ -17,7 +24,7 @@ export default async function () {
     const p = await newPage(b, { width: 390, height: 844, mobile: true });
     await startGame(p, { place: 'grid', mode: 'roam', dev: true });
     await p.evaluate(() => RS.renderer.setAnimationLoop(null));
-    for (const ch of Object.keys(WHO)) {
+    for (const ch of process.env.SH_WHO ? process.env.SH_WHO.split(',') : Object.keys(WHO)) {
       const r = await p.evaluate(async (ch) => {
         const T = RS.THREE, P = RS.player, at = P.head.clone().add(new T.Vector3(0, 0, 3)); at.y = 0;
         const pup = RS.net.makeAvatar({ id: 'sh_' + ch, name: '', char: ch }); pup.noTag = true;
@@ -34,7 +41,9 @@ export default async function () {
         let H = 0, lo = 9; for (let i = 1; i < Q.length; i += 3) { H = Math.max(H, Q[i]); lo = Math.min(lo, Q[i]); } H -= lo;
         let W = 0; for (let f = 0.74; f < 0.8; f += 0.01) { let a = 9, z = -9; cut(1, lo + f * H, (x) => { a = Math.min(a, x); z = Math.max(z, x); }); W = Math.max(W, z - a); }
         const top = (x) => { let y = -9; cut(0, x, (_, h) => { y = Math.max(y, h); }); return y; };
-        const slope = [1, -1].map(s => Math.atan2(top(s * 0.065 * H) - top(s * 0.115 * H), 0.05 * H) * 180 / Math.PI);
+        const slope = [1, -1].map(s => Math.atan2(top(s * 0.075 * H) - top(s * 0.115 * H), 0.04 * H) * 180 / Math.PI);
+        // (a dip on the way down from the neck: how far the outline's under a straight line 3 cm either side of it)
+        let dip = 0; for (const s of [1, -1]) for (let x = 0.075 * H; x < Math.abs(rag.parts.uArmL.def.a.x) + 0.02; x += 0.01) dip = Math.max(dip, (top(s * (x - 0.03)) + top(s * (x + 0.03))) / 2 - top(s * x));
         // the arms: from the bodies, in its own frame; the hips' width at the wrist's height from the thighs' and hips' skin
         const J = (n, pt) => { const p2 = rag.parts[n], b2 = p2.body; return pt.clone().sub(p2.def.center).applyQuaternion(new T.Quaternion(b2.quaternion.x, b2.quaternion.y, b2.quaternion.z, b2.quaternion.w)).add(new T.Vector3(b2.position.x, b2.position.y, b2.position.z)); };
         const own = (w) => w.sub(new T.Vector3(rag.root.x, 0, rag.root.z)).applyQuaternion(iq), wr = ['L', 'R'].map(S => own(J('lArm' + S, rag.handAxes['lArm' + S].wrist)));
@@ -43,7 +52,7 @@ export default async function () {
         // them has moved against the head's own bone, or the chest's
         const B0 = m.geometry.attributes.position, moved = (part, pick) => { const p2 = rag.parts[part], b2 = p2.body, q2 = new T.Quaternion(b2.quaternion.x, b2.quaternion.y, b2.quaternion.z, b2.quaternion.w), a2 = []; for (let i = 0; i < B0.count; i += 2) { const x = B0.getX(i), y = B0.getY(i), z = B0.getZ(i); if (!pick(x, y, z)) continue; v.set(x, y, z).sub(p2.def.center).applyQuaternion(q2); v.x += b2.position.x - rag.root.x; v.y += b2.position.y; v.z += b2.position.z - rag.root.z; v.applyQuaternion(iq); a2.push(Math.hypot(v.x - Q[i * 3], v.y - Q[i * 3 + 1], v.z - Q[i * 3 + 2])); } a2.sort((x, y) => x - y); return a2[Math.floor(a2.length * 0.98)] || 0; };
         const hy = rag.parts.head.def.a.y, sy = rag.parts.uArmL.def.a.y, headOff = moved('head', (x, y) => y > hy + 0.06), bustOff = moved('chest', (x, y, z) => Math.abs(x) < 0.12 && y < sy - 0.09 && y > sy - 0.16 && z > 0);
-        const out = { headOff, bustOff, H, W: W / H, slope, wrist: wr.map(w => Math.abs(w.x) - hip), girdle: rag.girdle ? 1 : 0 };
+        const out = { dip, headOff, bustOff, H, W: W / H, slope, wrist: wr.map(w => Math.abs(w.x) - hip), girdle: rag.girdle ? 1 : 0 };
         // ---- the arm put to every height: the joint whole, down with it
         const orig = rag.computeFK; let A = null; rag.computeFK = function (o) { if (A != null) for (const S of ['L', 'R']) { const s = S === 'L' ? 1 : -1; for (const n of ['uArm', 'lArm']) rag.aim(n + S, s * Math.sin(A), -Math.cos(A), 0.02); } return orig.call(this, o); };
         out.gap = 0; out.fall = [];
@@ -60,9 +69,10 @@ export default async function () {
           pup.ikDt = 1; step(12); out.reach = Math.max(out.reach, J('lArmR', palm).distanceTo(tg)); rag.computeFK = o2; }
         return out;
       }, ch);
-      const W = WHO[ch]; console.log(`  ${ch}: ${r.H.toFixed(2)}m tall, shoulders ${r.W.toFixed(3)} of it, falling ${r.slope.map(x => x.toFixed(0))} degrees; wrists ${r.wrist.map(x => (x * 1000).toFixed(0))}mm off the hips; joint falls ${r.fall.map(x => (x * 1000).toFixed(0))}mm (arm hanging to up), gap ${(r.gap * 1000).toFixed(1)}mm; a reach ends ${(r.reach * 1000).toFixed(1)}mm off; head ${(r.headOff * 1000).toFixed(0)}mm, bust ${(r.bustOff * 1000).toFixed(0)}mm off the scan's`);
+      const W = WHO[ch]; console.log(`  ${ch}: ${r.H.toFixed(2)}m tall, shoulders ${r.W.toFixed(3)} of it, falling ${r.slope.map(x => x.toFixed(0))} degrees, dip ${(r.dip * 1000).toFixed(1)}mm; wrists ${r.wrist.map(x => (x * 1000).toFixed(0))}mm off the hips; joint falls ${r.fall.map(x => (x * 1000).toFixed(0))}mm (arm hanging to up), gap ${(r.gap * 1000).toFixed(1)}mm; a reach ends ${(r.reach * 1000).toFixed(1)}mm off; head ${(r.headOff * 1000).toFixed(0)}mm, bust ${(r.bustOff * 1000).toFixed(0)}mm off the scan's`);
       C.ok(r.W >= W.width[0] && r.W <= W.width[1], `${ch}: shoulders ${r.W.toFixed(3)} of their height across (${W.width}): pads, or a coat hanger`);
       for (const s of r.slope) C.ok(s >= W.slope[0] && s <= W.slope[1], `${ch}: the shoulder falls ${s.toFixed(0)} degrees from the neck (${W.slope})`);
+      C.ok(r.dip < 0.006, `${ch}: a dip of ${(r.dip * 1000).toFixed(1)}mm in the shoulder's line, then the sleeve puffed up (js/rig.js shoulderCap)`);
       for (const w of r.wrist) C.ok(w > 0 && w < 0.09, `${ch}: the wrist hangs ${(w * 1000).toFixed(0)}mm off the hip (0 to 90)`);
       C.ok(r.headOff < 0.012, `${ch}: the head or hair pulled ${(r.headOff * 1000).toFixed(0)}mm out of shape by the shoulders`);
       C.ok(r.bustOff < 0.015, `${ch}: the bust moved ${(r.bustOff * 1000).toFixed(0)}mm by the shoulders`);

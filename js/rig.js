@@ -101,7 +101,7 @@ export function bindRig(rag, rig, geo) {
   // nothing else poses them, stored with the model, not worked out each frame. Each arm piece's turn from its bind
   // (T-pose) to hanging: the upper arm down at his side, out `uArmOut` and forward `uArmFwd` degrees, the forearm
   // bent forward `elbow`, the palm to his thigh turned back `palmBack`. Idle starts from these (ClipLayer, setIdlePose)
-  rag.rest = BO.rest || rig.rest ? restPose(rag, BO.rest || rig.rest) : null;      // (or the bind's own: Chloe's, her arms by her sides)
+  rag.rest = rig.rest || BO.rest ? restPose(rag, rig.rest || BO.rest) : null;      // (or the bind's own: Chloe's, her arms by her sides)
   for (let i = D.length; i < names.length; i++) { const e = EXTRA[names[i]]; if (!e) break; rag.extraBones.push({ kind: e[0], name: e[1] }); }
   for (const S of ['L', 'R']) {
     const name = 'lArm' + S, wrist = mirror(J.wrist, S), knuckle = mirror(J.knuckle, S), tip = mirror(J.tip, S);
@@ -693,7 +693,7 @@ function bindSkin(rag, rig, geo) {
   faceRigid(k, names, J, geo);
   faceExpressions(k, names, B, ND, J);
   shoulderSkin(rag, rig, k, names); shoulderLayers(rag, k, names, geo);
-  limbRigid(rag, k, names, geo);
+  limbRigid(rag, k, names, geo); shoulderCap(rag, k, names, geo);
   bindDigits(rag, rig, geo, k);
   // (the bones by the work they need: syncSkin runs one tight pass for each)
   const ix = (f) => Int16Array.from([...Array(K).keys()].filter(f));
@@ -812,9 +812,12 @@ const LIMB_DONE = new WeakSet();
 // the skin by her collar): from nothing at the side of the neck to all of it at the shoulder's tip, and from all of it
 // at the joint's height to nothing GIRDLE_LOW under it: the bust and ribs are the chest's
 const GIRDLE_LOW = 0.11, NECK_SIDE = 0.045;
-const SKIN_IN = 0.06, SKIN_OUT = 0.1, SKIN_R0 = 0.085, SKIN_R1 = 0.12;
+// (all four in the arm's own thicknesses there, bind `shR`, metres, measured by tools/rig/shoulder.py with its sleeve)
+// (SKIN_IN short: cloth inside the joint that's half the arm's swings up at half the arm's turn, a puffed cap on the shoulder.
+// Bind `shIn`: a person's own)
+const SKIN_IN = 0.3, SKIN_OUT = 1.4, SKIN_R0 = 1.2, SKIN_R1 = 1.7;
 function shoulderSkin(rag, rig, k, names) {
-  if (!rag.girdle) return; const DI = k.di, DW = k.dw, H = k.head, d = new THREE.Vector3(), p = new THREE.Vector3();
+  if (!rag.girdle) return; const shR = (rag.bindOpts && rag.bindOpts.shR) || 0.071, shIn = (rag.bindOpts && rag.bindOpts.shIn) || SKIN_IN, DI = k.di, DW = k.dw, H = k.head, d = new THREE.Vector3(), p = new THREE.Vector3();
   for (const S of ['L', 'R']) { const s = S.toLowerCase(), D = rag.parts['uArm' + S].def, L = D.a.distanceTo(D.b), U = names.indexOf('upperarm_' + s), T = names.indexOf('upperarm_twist_' + s), F = new Set(['forearm_', 'forearm_twist_', 'hand_', 'fingers_', 'middle_'].map(n => names.indexOf(n + s)));
     d.copy(D.b).sub(D.a).normalize(); if (U < 0 || T < 0) continue;
     const CL = names.indexOf('clavicle_' + s), CH = names.indexOf('chest'), sg = S === 'L' ? 1 : -1, ARM = new Set([U, T, ...F, names.indexOf('head'), names.indexOf('neck')]), w0 = new Map();      // (what the arm, the neck and the head move stays theirs)
@@ -827,8 +830,8 @@ function shoulderSkin(rag, rig, k, names) {
       const m = [...w0].filter(e => e[1] > 1e-4).sort((a, b) => b[1] - a[1]).slice(0, 4), sum = m.reduce((a, e) => a + e[1], 0);
       for (let q = 0; q < 4; q++) { DI[j * 4 + q] = m[q] ? m[q][0] : 0; DW[j * 4 + q] = m[q] ? m[q][1] / sum : 0; } }
     for (let j = 0; j < k.K; j++) { if (k.kind[j] === DQ.face || k.kind[j] === DQ.finger) continue;
-      p.set(H[j * 3], H[j * 3 + 1], H[j * 3 + 2]).sub(D.a); const t = p.dot(d); if (t < -SKIN_IN || t > L * 0.8) continue;
-      const r = Math.sqrt(Math.max(0, p.lengthSq() - t * t)), want = smooth((t + SKIN_IN) / (SKIN_IN + SKIN_OUT)) * (1 - smooth((r - SKIN_R0) / (SKIN_R1 - SKIN_R0)));
+      p.set(H[j * 3], H[j * 3 + 1], H[j * 3 + 2]).sub(D.a); const t = p.dot(d); if (t < -shIn * shR || t > L * 0.8) continue;
+      const r = Math.sqrt(Math.max(0, p.lengthSq() - t * t)), want = smooth((t / shR + shIn) / (shIn + SKIN_OUT)) * (1 - smooth((r / shR - SKIN_R0) / (SKIN_R1 - SKIN_R0)));
       let u = 0, tw = 0, fo = 0; for (let q = 0; q < 4; q++) { const i = DI[j * 4 + q], w = DW[j * 4 + q]; if (i === U) u += w; else if (i === T) tw += w; else if (F.has(i)) fo += w; }
       const has = u + tw + fo; if (has >= want - 1e-3) continue;
       // (its own mix of the arm's bone and its twist bone; the rest of its drivers share what's left as they did)
@@ -861,6 +864,70 @@ function shoulderLayers(rag, k, names, geo) {
       o.to = [...sum].sort((x, y) => y[1] - x[1]).slice(0, 4); }
     for (const o of V) { const t = o.to.reduce((s, x) => s + x[1], 0); for (let q = 0; q < 4; q++) { SI.setComponent(o.v, q, o.to[q] ? o.to[q][0] : 0); SW.setComponent(o.v, q, o.to[q] ? o.to[q][1] / t : 0); } } }
   SI.needsUpdate = SW.needsUpdate = true;
+}
+// THE TOP OF THE SHOULDER, SMOOTH WITH THE ARM HANGING. In a scan's T-pose the muscle on the shoulder's end is bunched and
+// the cloth over it rucked up, with a dip on its neck side; turned down with the arm it stayed that shape, so the shoulder
+// went down from the neck, dipped, and rose again to a puffed-out cap (Ronnie, Aidan O, Alfie; a real one runs down in one
+// line and rounds off). So the skin along the top of each shoulder is moved a little (at most CAP_CUT down, CAP_FILL up),
+// in the model itself, once: the body's put as it stands (the girdle down, the arms at rest) and in each CAP_DZ slice front
+// to back its outline, from the foot of the neck out, is taken to the nearest line that only ever curves over; what's under
+// it goes with it, less the deeper it is (CAP_DEEP). Bind `cap: 0`: none (Chloe's own is smooth already).
+// tests/shoulders.test.mjs (no dip)
+const CAP_CUT = 0.02, CAP_FILL = 0.012, CAP_DEEP = 0.09, CAP_DX = 0.01, CAP_DZ = 0.03, CAP_NZ = 7, CAP_X0 = 0.05, CAP_NX = 35, CAPS_DONE = new WeakSet();
+// (the nearest curve to y[a..b], least squares, whose slope never rises: Hildreth's way, one correction at a time)
+function curveOver(y, a, b) {
+  const n = b - a + 1, f = Array.from({ length: n }, (_, i) => y[a + i]), lam = new Float64Array(n);
+  for (let it = 0; it < 1500; it++) { let most = 0; for (let i = 1; i < n - 1; i++) { const d = Math.max(-lam[i], (f[i - 1] - 2 * f[i] + f[i + 1]) / 6); if (!d) continue; lam[i] += d; f[i - 1] -= d; f[i] += 2 * d; f[i + 1] -= d; if (Math.abs(d) > most) most = Math.abs(d); } if (most < 1e-6) break; }
+  return f;
+}
+function shoulderCap(rag, k, names, geo) {
+  const G = rag.girdle, REST = rag.rest, P = geo.attributes.position, SI = geo.attributes.skinIndex, SW = geo.attributes.skinWeight, NO = geo.attributes.normal, ix = geo.index && geo.index.array;
+  if (!G || !REST || !SI || !ix || (rag.bindOpts && rag.bindOpts.cap === 0) || CAPS_DONE.has(geo)) return; CAPS_DONE.add(geo);
+  const ND = k.ND, n = P.count, mv = [];
+  // ---- each driver's move from the T-pose to stood with the arms down
+  for (let i = 0; i < ND; i++) mv.push(new THREE.Matrix4());
+  for (const S of ['L', 'R']) { const s = '_' + S.toLowerCase(), u = rag.parts['uArm' + S].def, l = rag.parts['lArm' + S].def, qu = REST.q['uArm' + S], ql = REST.q['lArm' + S], c = G.sc['uArm' + S], j = new THREE.Vector3(), e = new THREE.Vector3(), q = new THREE.Quaternion();
+    rag.shoulderAt(u, _v.copy(u.dir).applyQuaternion(qu).y, j);
+    const put = (m, from, to, qt) => m.makeTranslation(to.x, to.y, to.z).multiply(_m3.makeRotationFromQuaternion(qt)).multiply(_m2.makeTranslation(-from.x, -from.y, -from.z));
+    e.copy(u.b).sub(u.a).applyQuaternion(qu).add(j);
+    for (let i = 0; i < ND; i++) { const nm = names[i]; if (!nm.endsWith(s)) continue;
+      if (nm.startsWith('clavicle')) pivot(mv[i], c, q.setFromAxisAngle(_v.set(0, 0, 1), rag.girdleTurn(_v2.copy(u.dir).applyQuaternion(qu).y) * (c.x < 0 ? 1 : -1)));
+      else if (nm.startsWith('upperarm_twist')) { const o = rag.rig.own.find(o => o.i === i); if (o) partTwist(qu, o.axis, o.t, q); else q.copy(qu); put(mv[i], u.a, j, q); }
+      else if (nm.startsWith('upperarm')) put(mv[i], u.a, j, qu); else if (/^(forearm|hand|fingers|middle)/.test(nm)) put(mv[i], l.a, e, ql); } }
+  // ---- the skin round the shoulders as it stands: where each point goes and how it's turned
+  const uL = rag.parts.uArmL.def, jy = uL.a.y, jz = uL.a.z, jx = Math.abs(uL.a.x), at = new Float32Array(n).fill(-1), V = [], bone = new Map();
+  const dqs = mv.map(m => { const q = new THREE.Quaternion().setFromRotationMatrix(m), t = _v.setFromMatrixPosition(m), x = q.x, y = q.y, z = q.z, w = q.w; return [x, y, z, w, 0.5 * (t.x * w + t.y * z - t.z * y), 0.5 * (-t.x * z + t.y * w + t.z * x), 0.5 * (t.x * y - t.y * x + t.z * w), -0.5 * (t.x * x + t.y * y + t.z * z)]; });
+  const moveB = (b) => { let m = bone.get(b); if (m) return m; if (b < ND) m = mv[b].elements; else { const j = b - ND, B = [0, 0, 0, 0, 0, 0, 0, 0]; let r = null;      // (a skin bone: its drivers blended as syncSkin does)
+      for (let q = 0; q < 4; q++) { const w0 = k.dw[j * 4 + q]; if (!(w0 > 0)) continue; const d = dqs[k.di[j * 4 + q]]; if (!r) r = d; const w = d[0] * r[0] + d[1] * r[1] + d[2] * r[2] + d[3] * r[3] < 0 ? -w0 : w0; for (let i = 0; i < 8; i++) B[i] += w * d[i]; }
+      const l = Math.hypot(B[0], B[1], B[2], B[3]) || 1, [x, y, z, w, ex, ey, ez, ew] = B.map(v => v / l);
+      m = _m.makeRotationFromQuaternion(_q.set(x, y, z, w)).setPosition(2 * (-ew * x + ex * w - ey * z + ez * y), 2 * (-ew * y + ex * z + ey * w - ez * x), 2 * (-ew * z - ex * y + ey * x + ez * w)).elements.slice(); }
+    bone.set(b, m); return m; };
+  for (let v = 0; v < n; v++) { const x = P.getX(v), y = P.getY(v), z = P.getZ(v); if (Math.abs(x) < 0.03 || Math.abs(x) > jx + 0.2 || y > jy + 0.25 || y < jy - 0.16) continue;
+    const M = new Float32Array(12); for (let q = 0; q < 4; q++) { const w = SW.getComponent(v, q); if (!(w > 0)) continue; const e = moveB(SI.getComponent(v, q)); for (let c = 0; c < 4; c++) for (let r = 0; r < 3; r++) M[c * 3 + r] += w * e[c * 4 + r]; }
+    at[v] = V.length; V.push({ v, M, x: M[0] * x + M[3] * y + M[6] * z + M[9], y: M[1] * x + M[4] * y + M[7] * z + M[10], z: M[2] * x + M[5] * y + M[8] * z + M[11], dy: 0, key: null }); }
+  const tris = []; for (let t = 0; t < ix.length; t += 3) if (at[ix[t]] >= 0 && at[ix[t + 1]] >= 0 && at[ix[t + 2]] >= 0) tris.push(V[at[ix[t]]], V[at[ix[t + 1]]], V[at[ix[t + 2]]]);
+  for (const sg of [1, -1]) {
+    // ---- the top's outline in each slice, and how far each spot along it goes up or down
+    const T = new Float64Array(CAP_NZ * CAP_NX).fill(-9), D = new Float64Array(CAP_NZ * CAP_NX);
+    for (let t = 0; t < tris.length; t += 3) for (let e = 0; e < 3; e++) { const a = tris[t + e], b = tris[t + (e + 1) % 3], x0 = a.x * sg, x1 = b.x * sg, z = (a.z + b.z) / 2 - jz + (CAP_NZ - 1) / 2 * CAP_DZ;
+      for (let c = Math.max(0, Math.ceil((Math.min(x0, x1) - CAP_X0) / CAP_DX)); c < CAP_NX && CAP_X0 + c * CAP_DX < Math.max(x0, x1); c++) { const y = a.y + (b.y - a.y) * (CAP_X0 + c * CAP_DX - x0) / (x1 - x0);
+        for (let i = Math.max(0, Math.ceil((z - 0.02) / CAP_DZ)); i < CAP_NZ && i * CAP_DZ <= z + 0.02; i++) if (y > T[i * CAP_NX + c]) T[i * CAP_NX + c] = y; } }
+    for (let i = 0; i < CAP_NZ; i++) { const y = T.subarray(i * CAP_NX, (i + 1) * CAP_NX), ok = (c) => c < CAP_NX && y[c] < jy + 0.165 && y[c] > jy - 0.12;
+      let a = 3; while (a < CAP_NX && !ok(a)) a++; while (ok(a + 1) && y[a] - y[a + 1] > 0.018) a++;      // (from the foot of the neck)
+      let b = a; while (ok(b + 1)) b++; if (b - a < 6) continue; curveOver(y, a, b).forEach((f, c) => { D[i * CAP_NX + a + c] = Math.max(-CAP_CUT, Math.min(CAP_FILL, f - y[a + c])); }); }
+    // ---- and the skin there, by where it is
+    for (const o of V) { const x = o.x * sg; if (x < CAP_X0) continue; const fx = Math.min(CAP_NX - 1.001, (x - CAP_X0) / CAP_DX), fz = Math.max(0, Math.min(CAP_NZ - 1.001, (o.z - jz) / CAP_DZ + (CAP_NZ - 1) / 2)), c = fx | 0, i = fz | 0, u = fx - c, w = fz - i;
+      const g = (A) => (A[i * CAP_NX + c] * (1 - u) + A[i * CAP_NX + c + 1] * u) * (1 - w) + (A[(i + 1) * CAP_NX + c] * (1 - u) + A[(i + 1) * CAP_NX + c + 1] * u) * w;
+      const top = g(T); if (top < -1) continue; o.dy = g(D) * smooth(1 - (top - o.y) / CAP_DEEP); } }
+  // ---- put back in the T-pose's frame, and the light on it: each point's normal turned as the skin under it was
+  const _e3 = new THREE.Vector3(), face = (n0) => { const N = new Map(), key = (o) => `${Math.round(P.getX(o.v) * 2e4)},${Math.round(P.getY(o.v) * 2e4)},${Math.round(P.getZ(o.v) * 2e4)}`; if (!n0) for (let t = 0; t < tris.length; t += 3) if (tris[t].dy || tris[t + 1].dy || tris[t + 2].dy) for (let e = 0; e < 3; e++) { const o = tris[t + e]; if (!o.key) o.key = key(o); }
+    for (let t = 0; t < tris.length; t += 3) { const [a, b, c] = [tris[t], tris[t + 1], tris[t + 2]]; if (!(a.dy || b.dy || c.dy)) continue; _v.fromBufferAttribute(P, a.v); _v2.fromBufferAttribute(P, b.v).sub(_v); _v2.cross(_e3.fromBufferAttribute(P, c.v).sub(_v));
+      for (const o of [a, b, c]) (N.get(o.key) || N.set(o.key, new THREE.Vector3()).get(o.key)).add(_v2); } return N; };
+  const N0 = face(null), m3 = new THREE.Matrix3();
+  for (const o of V) { if (!o.dy) continue; const M = o.M; m3.set(M[0], M[3], M[6], M[1], M[4], M[7], M[2], M[5], M[8]); if (Math.abs(m3.determinant()) < 0.2) continue; _v.set(0, o.dy, 0).applyMatrix3(m3.invert()); if (_v.length() > 0.03) _v.setLength(0.03);
+    P.setXYZ(o.v, P.getX(o.v) + _v.x, P.getY(o.v) + _v.y, P.getZ(o.v) + _v.z); }
+  const N1 = face(N0); if (NO) for (const o of V) { if (!o.key) continue; const a = N0.get(o.key), b = N1.get(o.key); if (!a || !b || !(a.lengthSq() > 0) || !(b.lengthSq() > 0)) continue; _q.setFromUnitVectors(a.normalize(), b.normalize()); _v.fromBufferAttribute(NO, o.v).applyQuaternion(_q).normalize(); NO.setXYZ(o.v, _v.x, _v.y, _v.z); }
+  P.needsUpdate = true; if (NO) NO.needsUpdate = true;
 }
 function limbRigid(rag, k, names, geo) {
   const DI = k.di, DW = k.dw, H = k.head, d = [], nw = new Map(), K = k.K, ND = k.ND, specs = limbSpecs(rag, names, ND);
