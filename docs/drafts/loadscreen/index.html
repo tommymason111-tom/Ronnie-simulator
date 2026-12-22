@@ -25,7 +25,9 @@
 </div>
 <script src="cast/data.js"></script>
 <script src="inkstreet.js"></script>
+<script src="street.js"></script>
 <script src="pub.js"></script>
+<script src="garden.js"></script>
 <script>
 (async () => {
   const q = new URLSearchParams(location.search), place = q.get('place') || 'pub', PL = PLACES[place], mood = q.get('mood') === 'dusk' ? 'dusk' : 'day', load = +(q.get('p') || (mood === 'dusk' ? 0.82 : 0.64));

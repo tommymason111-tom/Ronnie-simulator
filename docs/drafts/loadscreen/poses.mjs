@@ -7,4 +7,6 @@ export const POSES = {
   connor_pint: ['connor', { yaw: 14, stance: 'R', look: [0.45, 0], tilt: 3, mouth: 'grin', hold: [['pint', 0.3, 0.44, 1.04]], L: { hand: 'grip', from: 1, dy: 0.32 }, R: { hand: 'rest', to: [0.2, 0.93] } }],
   ethan_burger: ['ethan', { yaw: -14, stance: 'L', look: [-0.45, 0.1], tilt: -3, hold: [['burger', -0.1, 0.36, 1.25]], ...burger }],
   chloe_wave: ['chloe', { yaw: -6, stance: 'R', sway: 0.02, tilt: 4, R: { hand: 'wave', to: [0.62, -0.26], bend: 1, turn: 0.12 }, L: { hand: 'rest', to: [0.16, 0.95] } }],
+  lewis_tea: ['lewis', { yaw: 12, stance: 'R', look: [0.5, 0], tilt: 2, mouth: 'grin', hold: [['mug', 0.28, 0.36, 1.45]], L: { hand: 'grip', from: 1, dy: 0.3, reach: [0.42, 0.5, 0.46, 0.36] }, R: { hand: 'pocket', to: [0.2, 0.86], turn: 0.3 } }],
+  ian_rod: ['ian', { yaw: -10, stance: 'L', look: [-0.45, 0], tilt: -3, mouth: 'grin', hold: [['rod', 2.35, 0.3, 1]], L: { hand: 'grip', from: -1, dy: 0.1, bend: -1, reach: [0.6, 0.7, 0.66, 0.55] }, R: { hand: 'rest', to: [0.3, 0.9] } }],
 };

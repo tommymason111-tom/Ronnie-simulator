@@ -3,7 +3,7 @@
 import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url'; import { createRequire } from 'module';
 import { figure, bodyDefs } from './cast.mjs'; import { POSES } from './poses.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), req = createRequire(path.join(process.env.MODS || HERE, 'x.js')), { Resvg } = req('@resvg/resvg-js'), { createCanvas, loadImage } = req('@napi-rs/canvas');
-const PX = 5, W = 190, UP = 225, DN = 12, only = (process.argv[2] || '').split(',').filter(Boolean), OUT = path.join(HERE, 'cast'), DF = path.join(OUT, 'data.js'); fs.mkdirSync(OUT, { recursive: true });
+const PX = 5, W = 210, UP = 275, DN = 12, only = (process.argv[2] || '').split(',').filter(Boolean), OUT = path.join(HERE, 'cast'), DF = path.join(OUT, 'data.js'); fs.mkdirSync(OUT, { recursive: true });
 const DATA = fs.existsSync(DF) ? JSON.parse(fs.readFileSync(DF, 'utf8').match(/= (\{[\s\S]*\});/)[1]) : {};
 for (const [name, [who, pose]] of Object.entries(POSES)) { if (only.length && !only.includes(name)) continue;
   const F = figure(who, pose, PX), svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W * PX}" height="${(UP + DN) * PX}" viewBox="${-W / 2} ${-UP} ${W} ${UP + DN}"><defs>${F.defs}${bodyDefs(PX)}</defs>${F.svg}</svg>`;
