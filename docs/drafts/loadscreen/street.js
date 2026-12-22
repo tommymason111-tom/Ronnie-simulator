@@ -15,15 +15,16 @@
     const HW = cam.yaw ? () => 46 : (z) => Math.max(cam.cx, W - cam.cx) / (cam.f / z);      // (from the middle of the view to the screen's edge in metres, z away)
     const wS = (B, v) => plane(B(0, 0, v), B(1, 0, v), B(0, 1, v), 'S'), wW = (B, u) => plane(B(u, 0, 0), B(u, 0, 1), B(u, 1, 0), 'W');
     const slope = (o3, al, up, face, pts3, ex = {}) => { const pl = plane(o3, al, up, face); return { pl, pts: pts3.map(p => pl.inv(p)), mat: 'tiles', ...ex }; };
-    function sky() {
+    function sky(flip) {
     S.sky();
     if (!dusk) { const gl = g.createRadialGradient(W * 0.06, -H * 0.02, 0, W * 0.06, -H * 0.02, Math.max(W, H) * 0.55); gl.addColorStop(0, 'rgba(255,248,214,0.85)'); gl.addColorStop(0.25, 'rgba(255,248,214,0.3)'); gl.addColorStop(1, 'rgba(255,248,214,0)'); g.fillStyle = gl; g.fillRect(0, 0, W, H); }
     else { const x = wide ? W * 0.985 : W * 0.9, y = cam.hy - 60 * U, gl = g.createRadialGradient(x, y, 0, x, y, Math.max(W, H) * 0.6); gl.addColorStop(0, 'rgba(255,226,150,0.85)'); gl.addColorStop(0.2, 'rgba(255,190,110,0.42)'); gl.addColorStop(1, 'rgba(255,150,90,0)'); g.fillStyle = gl; g.fillRect(0, 0, W, H);
       const r = S.rng(77); for (let i = 0; i < 90; i++) { const sx = r() * W, sy = r() * r() * cam.hy * 0.55, k = (0.7 + r() * 1.5) * U; g.fillStyle = `rgba(255,246,222,${(0.35 + r() * 0.6) * (1 - sy / (cam.hy * 0.62))})`; g.beginPath(); g.arc(sx, sy, k, 0, 7); g.fill(); }
-      const mx = wide ? W * 0.17 : W * 0.86, my = wide ? H * 0.085 : H * 0.075, mr = 34 * U; g.save(); const mg = g.createRadialGradient(mx, my, 0, mx, my, mr * 5); mg.addColorStop(0, 'rgba(255,240,205,0.4)'); mg.addColorStop(1, 'rgba(255,240,205,0)'); g.fillStyle = mg; g.fillRect(mx - mr * 5, my - mr * 5, mr * 10, mr * 10); g.fillStyle = '#fff3d2'; g.beginPath(); g.arc(mx, my, mr, 0.35 - Math.PI / 2, 0.35 + Math.PI / 2); g.arc(mx - mr * 0.42, my - mr * 0.15, mr * 1.02, 0.35 + Math.PI / 2 - 0.42, 0.35 - Math.PI / 2 + 0.42, true); g.closePath(); g.fill(); g.restore(); }
+      const mx = flip ? (wide ? W * 0.83 : W * 0.14) : wide ? W * 0.17 : W * 0.86, my = wide ? H * 0.085 : H * 0.075, mr = 34 * U; g.save(); const mg = g.createRadialGradient(mx, my, 0, mx, my, mr * 5); mg.addColorStop(0, 'rgba(255,240,205,0.4)'); mg.addColorStop(1, 'rgba(255,240,205,0)'); g.fillStyle = mg; g.fillRect(mx - mr * 5, my - mr * 5, mr * 10, mr * 10); g.fillStyle = '#fff3d2'; g.beginPath(); g.arc(mx, my, mr, 0.35 - Math.PI / 2, 0.35 + Math.PI / 2); g.arc(mx - mr * 0.42, my - mr * 0.15, mr * 1.02, 0.35 + Math.PI / 2 - 0.42, 0.35 - Math.PI / 2 + 0.42, true); g.closePath(); g.fill(); g.restore(); }
+    if (flip) { g.save(); g.translate(W, 0); g.scale(-1, 1); }      // (the same clouds the other way round, so two places don't share a sky)
     if (wide) { S.wisps(W * 0.1, H * 0.24, W * 0.5, 6, 5, 0.3); S.wisps(W * 0.55, H * 0.12, W * 0.45, 6, 8, 0.28); S.cloud(W * 0.13, H * 0.3, 430 * U, { seed: 3 }); S.cloud(W * 0.9, H * 0.34, 470 * U, { seed: 8 }); S.cloud(W * 0.72, H * 0.16, 270 * U, { seed: 12, k: 0.26 }); S.cloud(W * 0.29, H * 0.12, 220 * U, { seed: 17, k: 0.24 }); S.cloud(W * 0.55, H * 0.42, 520 * U, { seed: 21, k: 0.22 }); }
     else { S.wisps(0, H * 0.27, W, 7, 5, 0.3); S.wisps(W * 0.1, H * 0.1, W * 0.9, 6, 8, 0.26); S.cloud(W * 0.14, H * 0.335, 460 * U, { seed: 3 }); S.cloud(W * 0.93, H * 0.29, 560 * U, { seed: 8 }); S.cloud(W * 0.62, H * 0.235, 250 * U, { seed: 12, k: 0.24 }); S.cloud(W * 0.95, H * 0.43, 420 * U, { seed: 31, k: 0.26 }); S.cloud(W * 0.1, H * 0.085, 330 * U, { seed: 17, k: 0.26 }); S.cloud(W * 0.8, H * 0.03, 300 * U, { seed: 19, k: 0.22 }); }
-
+    if (flip) g.restore();
     }
     function road(o) { const FX = 60, { kz, pv, ent } = o, wide0 = HW(pv) + 2;
       // ---- pavement, kerb, road: straight lines right across the screen
