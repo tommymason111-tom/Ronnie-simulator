@@ -281,6 +281,7 @@ export function warmKit(ms = 1) {
   kitStats.ms += performance.now() - t0; return BUILDS.length > 0;
 }
 export const kitBusy = () => BUILDS.length > 0;
+export function kitDrop() { BUILDS.length = 0; for (const [k, G] of GARMENTS) if (!G.ready) GARMENTS.delete(k); }      // (the game's over: clothes half made for its people (they'd hold its whole world); made afresh when they're next wanted)
 // (each worn copy its own reveal; all of them one program on the graphics chip, built before it's first needed)
 function instMat(base, fs, key, reveal, glow) { const m = base.clone(); m.userData.reveal = reveal || { value: 1e3 }; m.userData.glow = glow || { value: 0 }; m.onBeforeCompile = (sh) => fs(sh, m); m.customProgramCacheKey = () => key; return m; }
 let _pc = null;
