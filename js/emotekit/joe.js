@@ -200,7 +200,7 @@ export function worm(em, t) {
     // (in the air and on the floor: from the hips' height off the floor)
     const fold = ramp(t, OFF, OFF + 0.24), kick = bump(t, OFF + 0.16, FLOP - 0.04, FLOP + 0.06, FLOP + 0.3), star = bump(t, GO + 0.05, GO + 0.22, SPLAT + 0.12, UP), slap = bump(t, SPLAT - 0.12, SPLAT + 0.02, SPLAT + 0.04, SPLAT + 0.22);
     for (const S of ['L', 'R']) footTo(r, S, lerp(0.2, 1.12, fold));
-    solve(em, spin, 0); const lie = fy + 0.016 * kH - low(r, hull, TRUNK); bob = lie;
+    solve(em, spin, 0); const lie = fy + 0.019 * kH - low(r, hull, TRUNK); bob = lie;
     if (t < FLOP) { const u = clamp01((t - OFF) / (FLOP - OFF)), b0 = -0.19 * kH, T = FLOP - OFF; bob = Math.max(lie, b0 + (lie - b0) * u + 4.9 * T * T * u * (1 - u)); }      // (thrown: up a touch and down under gravity)
     else if (t > GO && t < SPLAT) bob = lie + arc(t, GO, SPLAT, 4.9 * (SPLAT - GO) ** 2 / 4);
     else bob += 0.022 * kH * (arc(t, FLOP + 0.03, FLOP + 0.2, 1) + arc(t, SPLAT + 0.03, SPLAT + 0.24, 1.2));      // (a bounce off his belly)
@@ -224,7 +224,7 @@ export function worm(em, t) {
     if (stood) { const e = st.end, w = r.yaw + e, sn = Math.sin(w), cs = Math.cos(w); solve(em, spin, bob);
       for (const [S, sx] of SIDES) { const fa = r.footAxes['lLeg' + S], t0 = S === 'R' ? STAND : STAND + 0.36, u = ramp(t, t0, t0 + 0.26), z0 = -back - S0.D.lLegL.a.distanceTo(fa.ankle) * 0.99, x = sx * lerp(0.1, 0.1, u) * kH, z = lerp(z0, S === 'R' ? 0.02 * kH : 0, u), p = lerp(1.12, 0, u);
         _ank[S].set(r.root.x + cs * x + sn * z, fy + lerp(st.ay ?? 0.09 * kH, fa.ankle.y - fa.sole, u) + arc(t, t0, t0 + 0.26, 0.07 * kH), r.root.z - sn * x + cs * z);
-        legTo(em, S, spin, _ank[S], dirP(0)); footFlat(r, S, sx * 0.1 * u, p * 1.2); } }
+        for (let n = 0; n < 2; n++) { legTo(em, S, spin, _ank[S], dirP(0)); footFlat(r, S, sx * 0.1 * u, p * 1.2); solve(em, spin, bob); const g = low(r, hull, ['foot' + S]) - fy - 0.002; if (g >= 0) break; _ank[S].y -= g; } } }
     else if (kneeling) { solve(em, spin, bob); const fa = r.footAxes.lLegR; st.ay = at('lLegR', fa.ankle, _v).y - fy; }
   }
   // ---- his arms, not on the floor: STAND BACK (swept out wide); pointing at where he's going to land; swung back to throw
