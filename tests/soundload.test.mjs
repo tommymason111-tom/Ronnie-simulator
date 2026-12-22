@@ -99,7 +99,7 @@ export default async function () {
       const r = await p.evaluate(async () => { const zz = (ms) => new Promise(r => setTimeout(r, ms)), c = A.audioCtx(), o = {}, L = () => A.soundLoad && A.soundLoad(); if (!L()) return null;
         await zz(5500); o.ok = L().slow; o.max = L().max; const g = Object.getOwnPropertyDescriptor(BaseAudioContext.prototype, 'currentTime').get, t0 = g.call(c);
         Object.defineProperty(c, 'currentTime', { configurable: true, get() { return t0 + (g.call(c) - t0) * 0.85; } }); await zz(9500); o.slow = L().slow; o.behind = L().behind; o.maxSlow = L().max; delete c.currentTime; return o; });
-      await sleep(500); const notes = p.crashes.filter(x => /sound fell behind/.test(x.m)); console.log('  soundload behind:', JSON.stringify(r), JSON.stringify(notes));
+      await sleep(500); const notes = p.notes; console.log('  soundload behind:', JSON.stringify(r), JSON.stringify(notes));
       C.ok(r && r.ok === 0 && r.max === 28, `a sound clock keeping time was taken for one falling behind: ${JSON.stringify(r)}`);
       C.ok(r && r.slow >= 3 && Math.abs(r.behind - 15) < 5 && r.maxSlow < 28, `a sound clock 15% slow wasn't noticed: ${JSON.stringify(r)}`);
       C.ok(notes.length === 1 && notes[0].f === 0, `the crash log was told ${notes.length} times (f ${notes[0] && notes[0].f})`);

@@ -34,10 +34,10 @@ async function warmWebKit(b) {
 // VR=1, which runs them with the rs_vr dev toggle on. A page made with { xr: true } (the emulated Quest) always has the toggle on.
 export const VR_ON = process.env.VR === '1' || /export const VR_ENABLED = true/.test(fs.readFileSync(path.join(ROOT, 'js/config.js'), 'utf8'));
 export function vrSkip(name) { if (VR_ON) return false; console.log(`skip ${name}: VR disabled (config VR_ENABLED is false; VR=1 runs it with the rs_vr dev toggle)`); return true; }
-// a page on http://game.local/ serving the repo; every crash report the game sends lands in page.crashes
+// a page on http://game.local/ serving the repo; every crash report the game sends lands in page.crashes (and its __crashNotes in page.notes)
 export async function newPage(browser, { width = 900, height = 560, mobile = false, xr = false, warm = false, dsf = 1, video = null, uname = false } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height }, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: dsf, ...(video ? { recordVideo: { dir: video, size: { width, height } } } : {}) });
-  const page = await ctx.newPage(); page.errors = []; page.crashes = [];
+  const page = await ctx.newPage(); page.errors = []; page.crashes = []; page.notes = [];
   await ctx.routeWebSocket(/workers\.dev/, ws => ws.close());      // (nor its room server: a test's game always uses the local one)
   // (a room's games normally open with a WARM-UP until the host presses START: the tests of the modes themselves skip
   // it, so they start straight into the mode as before; warmup.test.mjs tests the warm-up, with { warm: true })
@@ -65,7 +65,8 @@ export async function newPage(browser, { width = 900, height = 560, mobile = fal
     if (/^http:\/\/localhost:\d+\//.test(u)) return r.continue();      // (the room server run locally: its leaderboards)      // (WebKit sends the page's own in-memory pictures through here too: let them be)
     if (u.startsWith('https://cdn.jsdelivr.net/npm/three@0.170.0/')) f = path.join(NM, 'three', u.split('three@0.170.0/')[1].split('?')[0]);
     else if (u.startsWith('https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/')) f = path.join(NM, 'cannon-es/dist/cannon-es.js');
-    else if (/\/crash$/.test(u.split('?')[0]) && r.request().method() === 'POST') { try { page.crashes.push(JSON.parse(r.request().postData() || '{}')); } catch (e) {} return r.fulfill({ body: 'ok' }); }
+    else if (/\/crash$/.test(u.split('?')[0]) && r.request().method() === 'POST') { try { const c = JSON.parse(r.request().postData() || '{}'); (/^sound fell behind/.test(c.m) ? page.notes : page.crashes).push(c); } catch (e) {}      // (the sound's clock behind: __crashNote, not a crash, and true of a busy test machine)
+      return r.fulfill({ body: 'ok' }); }
     else if (u.startsWith('http://game.local/')) f = path.join(ROOT, decodeURIComponent(u.slice(18).split('?')[0].split('#')[0]) || 'index.html');
     else if (/workers\.dev/.test(u)) { page.aborted.add(u); return r.abort(); }      // (tests never touch the real server)
     if (f && fs.existsSync(f) && fs.statSync(f).isFile()) {
