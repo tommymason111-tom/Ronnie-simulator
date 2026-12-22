@@ -155,5 +155,5 @@
   function crew(S, q) { const at = (dx, dz = 0) => S.unview(q.a[0] + dx, q.a[1] + dz), S2 = Object.assign({}, S), base = S.plane, ow = S.unview(...q.o), aw = at(0);      // (people are drawn square on to the screen, so the trolleys run square on to it too)
     S2.plane = (o, a, b, f) => { const w0 = at(o[0], o[2]), w1 = at(a[0], a[2]); return base([w0[0], o[1], w0[1]], [w1[0], a[1], w1[1]], [w0[0], b[1], w0[1]], f); }; S2.shadow = (x, zz, rx, rz, a) => { const w = at(x, zz); S.shadow(w[0], w[1], rx, rz, a); };
     const L = [[q.o[1], () => S.people([['oliver_wave', ...ow]])], [q.a[1] + 0.02, () => trolley(S2, GX, 0, q.n, { load: load(S2), k: 0.93 })], [q.a[1], () => S.people([['aidan_trolley', ...aw]])]]; L.sort((a, b) => b[0] - a[0]).forEach(l => l[1]()); }
-  window.PLACES.shop = { title: 'LIDL \u00b7 WITH THE SQUAD', hint: { day: 'Aidan has opinions about the chips.', dusk: 'Aidan forgot his wallet. Again.' }, draw, people, cast };
+  window.PLACES.shop = { icon: 'trolley', title: 'LIDL \u00b7 WITH THE SQUAD', hint: { day: 'Aidan has opinions about the chips.', dusk: 'Aidan forgot his wallet. Again.' }, draw, people, cast };
 })();

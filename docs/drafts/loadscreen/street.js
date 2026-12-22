@@ -8,6 +8,9 @@
     dusk: { name: 'dusk', ink: [17, 11, 28], shadow: [14, 8, 40], hazeC: [214, 120, 112], sun: [0.5, 0.65, 0.1], lit: true, wisp: '#ffb27a',
       sky: [[0, '#1d1d55'], [0.3, '#47347f'], [0.58, '#a0508a'], [0.8, '#ee7f66'], [0.94, '#ffb765'], [1, '#ffd38a']], cloud: ['#ff9f7c', '#6a4284', '#ea8a78'],
       mul: { W: [0.86, 0.72, 0.9], S: [0.7, 0.6, 0.84], E: [0.5, 0.42, 0.64], roofW: [0.86, 0.68, 0.76], roofS: [0.72, 0.56, 0.7], leaf: [0.6, 0.6, 0.7], ground: [0.66, 0.58, 0.8], car: [0.76, 0.66, 0.86], under: [0.26, 0.22, 0.38] } },
+    night: { name: 'night', ink: [10, 8, 20], shadow: [5, 5, 26], hazeC: [38, 46, 92], sun: [0.5, 0.65, 0.1], lit: true, late: true, wisp: '#7f8fd0', folk: '#141a4a',
+      sky: [[0, '#070b26'], [0.4, '#101a48'], [0.75, '#1f2d6b'], [1, '#3a4a8e']], cloud: ['#4a5a9c', '#1a2354', '#33407c'],
+      mul: { W: [0.62, 0.62, 0.82], S: [0.46, 0.48, 0.74], E: [0.34, 0.36, 0.6], roofW: [0.52, 0.52, 0.74], roofS: [0.42, 0.43, 0.66], leaf: [0.36, 0.44, 0.52], ground: [0.44, 0.45, 0.68], car: [0.58, 0.6, 0.8], under: [0.2, 0.2, 0.36] } },
   };
 
   function kit(S, wide) {
@@ -18,8 +21,8 @@
     function sky(flip) {
     S.sky();
     if (!dusk) { const gl = g.createRadialGradient(W * 0.06, -H * 0.02, 0, W * 0.06, -H * 0.02, Math.max(W, H) * 0.55); gl.addColorStop(0, 'rgba(255,248,214,0.85)'); gl.addColorStop(0.25, 'rgba(255,248,214,0.3)'); gl.addColorStop(1, 'rgba(255,248,214,0)'); g.fillStyle = gl; g.fillRect(0, 0, W, H); }
-    else { const x = wide ? W * 0.985 : W * 0.9, y = cam.hy - 60 * U, gl = g.createRadialGradient(x, y, 0, x, y, Math.max(W, H) * 0.6); gl.addColorStop(0, 'rgba(255,226,150,0.85)'); gl.addColorStop(0.2, 'rgba(255,190,110,0.42)'); gl.addColorStop(1, 'rgba(255,150,90,0)'); g.fillStyle = gl; g.fillRect(0, 0, W, H);
-      const r = S.rng(77); for (let i = 0; i < 90; i++) { const sx = r() * W, sy = r() * r() * cam.hy * 0.55, k = (0.7 + r() * 1.5) * U; g.fillStyle = `rgba(255,246,222,${(0.35 + r() * 0.6) * (1 - sy / (cam.hy * 0.62))})`; g.beginPath(); g.arc(sx, sy, k, 0, 7); g.fill(); }
+    else { const x = wide ? W * 0.985 : W * 0.9, y = cam.hy - 60 * U, gl = g.createRadialGradient(x, y, 0, x, y, Math.max(W, H) * 0.6); if (mood.late) { gl.addColorStop(0, 'rgba(120,140,230,0.3)'); gl.addColorStop(1, 'rgba(120,140,230,0)'); } else { gl.addColorStop(0, 'rgba(255,226,150,0.85)'); gl.addColorStop(0.2, 'rgba(255,190,110,0.42)'); gl.addColorStop(1, 'rgba(255,150,90,0)'); } g.fillStyle = gl; g.fillRect(0, 0, W, H);
+      const r = S.rng(77); for (let i = 0; i < (mood.late ? 210 : 90); i++) { const sx = r() * W, sy = r() * r() * cam.hy * 0.55, k = (0.7 + r() * 1.5) * U; g.fillStyle = `rgba(255,246,222,${(0.35 + r() * 0.6) * (1 - sy / (cam.hy * 0.62))})`; g.beginPath(); g.arc(sx, sy, k, 0, 7); g.fill(); }
       const mx = flip ? (wide ? W * 0.83 : W * 0.14) : wide ? W * 0.17 : W * 0.86, my = wide ? H * 0.085 : H * 0.075, mr = 34 * U; g.save(); const mg = g.createRadialGradient(mx, my, 0, mx, my, mr * 5); mg.addColorStop(0, 'rgba(255,240,205,0.4)'); mg.addColorStop(1, 'rgba(255,240,205,0)'); g.fillStyle = mg; g.fillRect(mx - mr * 5, my - mr * 5, mr * 10, mr * 10); g.fillStyle = '#fff3d2'; g.beginPath(); g.arc(mx, my, mr, 0.35 - Math.PI / 2, 0.35 + Math.PI / 2); g.arc(mx - mr * 0.42, my - mr * 0.15, mr * 1.02, 0.35 + Math.PI / 2 - 0.42, 0.35 - Math.PI / 2 + 0.42, true); g.closePath(); g.fill(); g.restore(); }
     if (flip) { g.save(); g.translate(W, 0); g.scale(-1, 1); }      // (the same clouds the other way round, so two places don't share a sky)
     if (wide) { S.wisps(W * 0.1, H * 0.24, W * 0.5, 6, 5, 0.3); S.wisps(W * 0.55, H * 0.12, W * 0.45, 6, 8, 0.28); S.cloud(W * 0.13, H * 0.3, 430 * U, { seed: 3 }); S.cloud(W * 0.9, H * 0.34, 470 * U, { seed: 8 }); S.cloud(W * 0.72, H * 0.16, 270 * U, { seed: 12, k: 0.26 }); S.cloud(W * 0.29, H * 0.12, 220 * U, { seed: 17, k: 0.24 }); S.cloud(W * 0.55, H * 0.42, 520 * U, { seed: 21, k: 0.22 }); }
