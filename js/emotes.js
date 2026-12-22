@@ -390,13 +390,14 @@ export class EmotePlayer {
   armsDownBind(S) { const U = this.c.rag.parts['uArm' + S]; if (!U) return false; const d = U.def.b.clone().sub(U.def.a).normalize(); return d.y < -0.85; }
   // a two-bone reach worked out in the character's own frame, from its build (the rig's rest shoulder and arm lengths):
   // the WRIST on a point given in that frame, the elbow pushed towards `hint`. Returns [upper arm, forearm] directions
-  reachLocal(S, T, hint) {
+  reachLocal(S, T, hint, sh0 = null, n = 0) {
     const r = this.c.rag, U = r.parts['uArm' + S], Lw = r.parts['lArm' + S]; if (!U || !Lw) return null;
-    const sh = U.def.a, L1 = U.def.a.distanceTo(U.def.b), L2 = Math.max(0.12, Lw.def.a.distanceTo(Lw.def.b) - (r.handLen || 0.165 * r.height / 1.68));      // (to the wrist: the forearm part runs on to the fingertips)
+    const sh = sh0 || U.def.a.clone(), L1 = U.def.a.distanceTo(U.def.b), L2 = Math.max(0.12, Lw.def.a.distanceTo(Lw.def.b) - (r.handLen || 0.165 * r.height / 1.68));      // (to the wrist: the forearm part runs on to the fingertips)
     const to = T.clone().sub(sh), D = THREE.MathUtils.clamp(to.length(), Math.abs(L1 - L2) + 0.02, L1 + L2 - 0.005), dir = to.normalize();
     const a = (L1 * L1 - L2 * L2 + D * D) / (2 * D), h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
     const perp = new THREE.Vector3(...hint); perp.addScaledVector(dir, -perp.dot(dir)).normalize();
     const E = sh.clone().addScaledVector(dir, a).addScaledVector(perp, h), W = sh.clone().addScaledVector(dir, D);
+    if (n < 4 && r.girdle && r.shoulderMoved(S, r.parts.chest.def.center, new THREE.Quaternion(), sh, E)) return this.reachLocal(S, T, hint, sh, n + 1);
     return [E.clone().sub(sh).normalize().toArray(), W.sub(E).normalize().toArray()];
   }
   // a hand (the fingertips, tip: how far short of them) put on a point, elbow down and out: a two-bone reach

@@ -248,6 +248,7 @@ export function partDefs(opts = {}) {
 }
 
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3();
+const _gv = new THREE.Vector3(), _gq = new THREE.Quaternion(), _gq2 = new THREE.Quaternion();
 const _cv = new CANNON.Vec3(), _cv2 = new CANNON.Vec3(), _sq = new THREE.Quaternion();
 const Y_AXIS = new THREE.Vector3(0, 1, 0);
 
@@ -1107,6 +1108,27 @@ export class Ragdoll {
     this.pieceInfo = { pieces, dropped };
   }
 
+  // ---- THE SHOULDER GIRDLE (a body whose bind says, squad.js rig.bind `girdle`). A scan stands in a T-pose, its collarbones
+  // and shoulder blades up with its arms; as a real arm comes down they come down with it (about a third of the way: the
+  // arm two degrees to the girdle's one). Left up, the shoulders stay as flat and wide as in the T-pose, like pads. The
+  // collarbone turns about its inner end (the rig's sternoclavicular joint): `girdle` degrees down with the arm hanging,
+  // none with it straight out or above (as scanned), and the shoulder joint and the skin (rig.js clavicle_*) go with it.
+  // Anything that needs to know where an arm hangs from asks here, never def.a itself.
+  // how far down (radians) for an arm pointing along `y` of the chest's own up (-1: hanging)
+  girdleTurn(y) { const G = this.girdle, t = (Math.acos(Math.min(1, Math.max(-1, -y))) - G.from) / (G.to - G.from); return t <= 0 ? G.a : t >= 1 ? 0 : G.a * (1 - t * t * (3 - 2 * t)); }
+  // a part's joint on its parent, in the bind's frame (metres): the shoulder's where the girdle has it for a chest turned
+  // qc and an upper arm turned qu (both in one frame). No qu: an arm held out in front (guns, first person)
+  shoulderA(d, qc, qu, out) { const G = this.girdle; if (!G || !G.sc[d.name]) return out.copy(d.a);
+    return this.shoulderAt(d, qu ? _gv.copy(d.dir).applyQuaternion(qu).applyQuaternion(_gq.copy(qc).invert()).y : G.held, out); }
+  // (the same, for an arm whose way against the chest's up is known)
+  shoulderAt(d, y, out) { const G = this.girdle, c = G.sc[d.name], a = this.girdleTurn(y) * (c.x < 0 ? 1 : -1), s = Math.sin(a), k = Math.cos(a), x = d.a.x - c.x, h = d.a.y - c.y;
+    return out.set(c.x + x * k - h * s, c.y + x * s + h * k, d.a.z); }
+  // a reach worked out from shoulder `sh` (world) has its upper arm going to `el` (world): sh moved to where the shoulder
+  // is for an arm going that way (cp, cq: the chest). False when it was there already (the reach is done)
+  shoulderMoved(S, cp, cq, sh, el) { const G = this.girdle; if (!G) return false; const d = this.parts['uArm' + S].def;
+    const y = _gv.copy(el).sub(sh).normalize().applyQuaternion(_gq.copy(cq).invert()).y;
+    this.shoulderAt(d, y, _gv).sub(this.parts.chest.def.center).applyQuaternion(cq).add(cp); if (_gv.distanceToSquared(sh) < 2.5e-7) return false; sh.copy(_gv); return true; }
+
   // Forward kinematics: world transform of every part for the current pose,
   // root (feet) position and yaw.
   computeFK(out) {
@@ -1120,7 +1142,7 @@ export class Ragdoll {
       if (!d.parent) _v.copy(d.a).applyQuaternion(this.yawQ).add(base);
       else {
         const pi = this.defs.indexOf(this.parts[d.parent].def), pd = this.defs[pi];
-        _v.copy(d.a).sub(pd.center).applyQuaternion(out[pi].q).add(out[pi].p);
+        this.shoulderA(d, out[pi].q, o.q, _v).sub(pd.center).applyQuaternion(out[pi].q).add(out[pi].p);
       }
       o.p.copy(d.center).sub(d.a).applyQuaternion(o.q).add(_v);
     });
@@ -1153,7 +1175,7 @@ export class Ragdoll {
       // low the body lay: blendFK)
       const F = this._from, E = this._fromErr || (this._fromErr = this.defs.map(() => new THREE.Vector3()));
       this.defs.forEach((d, i) => { const pi = this.parentIx(i); if (pi < 0) { E[i].set(0, 0, 0); return; }
-        _v.copy(d.a).sub(this.defs[pi].center).applyQuaternion(F[pi].q).add(F[pi].p);
+        this.shoulderA(d, F[pi].q, F[i].q, _v).sub(this.defs[pi].center).applyQuaternion(F[pi].q).add(F[pi].p);
         E[i].copy(F[i].p).sub(_v.add(_v2.copy(d.center).sub(d.a).applyQuaternion(F[i].q))); });
       this._lowFrom = this.lowest(F);
     }
@@ -1240,7 +1262,7 @@ export class Ragdoll {
       if (pi < 0) { o.q.copy(F[i].q).slerp(fk[i].q, k); o.p.copy(F[i].p).lerp(fk[i].p, k); continue; }
       _q.copy(F[pi].q).invert().multiply(F[i].q); _q2.copy(fk[pi].q).invert().multiply(fk[i].q);
       o.q.copy(B[pi].q).multiply(_q.slerp(_q2, k));
-      _v.copy(d.a).sub(D[pi].center).applyQuaternion(B[pi].q).add(B[pi].p);
+      this.shoulderA(d, B[pi].q, o.q, _v).sub(D[pi].center).applyQuaternion(B[pi].q).add(B[pi].p);
       o.p.copy(d.center).sub(d.a).applyQuaternion(o.q).add(_v);
       if (E) o.p.addScaledVector(E[i], 1 - k);
     }
@@ -1264,6 +1286,9 @@ export class Ragdoll {
     if (this.mode !== 'ragdoll') return;
     this.yawQ.setFromAxisAngle(Y_AXIS, this.yaw);
     this.limits();
+    // (the arms' joints with the girdle, as it moves)
+    if (this.girdle) for (const j of this.joints) { if (!this.girdle.sc[j.def.name]) continue; const a = j.A.quaternion, b = j.B.quaternion, c = this.parts.chest.def.center;
+      this.shoulderA(j.def, _gq2.set(a.x, a.y, a.z, a.w), _q.set(b.x, b.y, b.z, b.w), _v); j.c.pivotA.set(_v.x - c.x, _v.y - c.y, _v.z - c.z); }
     if (this.anim2 && !this.fp) selfContact(this);      // (Tommy limp: his arms land against his torso, not through it)
     const s = this.strength;
     if (s <= 0.001) return;

@@ -235,7 +235,7 @@ export function griddy2(em, t) {
   if (!em.warm) { const ar = r.armRoom || (r.armRoom = { f: 0, u: 0, l: 0 }); ar.f = r.frameNo || 0; ar.u = ARM_ROOM[0] * w; ar.l = ARM_ROOM[1] * w; }
   _qy.setFromAxisAngle(Y, -yawC); _m.set(0, G.arm.L.sh.y, G.arm.L.sh.z).sub(cd.center).applyQuaternion(P.chest).add(_cc);      // (the way his chest faces; the middle of his shoulders)
   for (const S of ['L', 'R']) { const sx = S === 'L' ? 1 : -1, AR = G.arm[S];
-    _sh.copy(AR.sh).sub(cd.center).applyQuaternion(P.chest).add(_cc);
+    r.shoulderA(D['uArm' + S].def, P.chest, null, _sh).sub(cd.center).applyQuaternion(P.chest).add(_cc);
     // IN: the arms hung down in front of him off his leant-over shoulders, all but straight, the hands coming in low in
     // front of his hips: the wrist four fifths of the arm's reach below the shoulders and nearly half of it ahead of them (the
     // way his chest faces), which carries it past the front of his own belly; the elbows a little out and forward
