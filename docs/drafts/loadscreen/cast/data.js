@@ -1,0 +1,2 @@
+// made by bake_cast.mjs: the posed squad (5 px a cm; ox, oy = where they stand in the picture)
+window.CAST_DATA = {"ronnie_burger":{"w":460,"h":865,"ox":221,"oy":859,"H":1.8},"tommy_pint":{"w":346,"h":827,"ox":195,"oy":823,"H":1.68},"lewis_wave":{"w":537,"h":923,"ox":210,"oy":920,"H":1.91},"connor_pint":{"w":438,"h":885,"ox":205,"oy":882,"H":1.8},"ethan_burger":{"w":441,"h":875,"ox":229,"oy":872,"H":1.78},"chloe_wave":{"w":385,"h":827,"ox":244,"oy":822,"H":1.68}};
