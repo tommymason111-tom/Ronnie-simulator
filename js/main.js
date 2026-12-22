@@ -18,7 +18,7 @@ import { face, onFaceLoad, offFaceLoad } from './faces.js';      // (the eat met
 import { Tommy, TOMMY_DEF } from './tommy.js';
 import { stageLine } from './dialogue.js';
 import { AttackFX } from './attackfx.js';
-import { initAudio, sfx, loadSfx, sfxNewGame, setListener, setPitchScale, startLocoMusic, stopLocoMusic, setAmbience, setMuted, setHush, setRush, titleMusic, bossMusic, weatherSound, setMuffle, endAmbience } from './audio.js';
+import { initAudio, sfx, loadSfx, sfxNewGame, setListener, setPitchScale, startLocoMusic, stopLocoMusic, setAmbience, setMuted, setHush, setRush, titleMusic, bossMusic, weatherSound, setMuffle, endAmbience, soundLoad } from './audio.js';
 import { voiceLine, voicesReset, playSong, fadeSong } from './voices.js';
 import { startRonnie, stopRonnie } from './ronnie.js';      // (Ronnie's own lines, in his voice)
 import { startNarrator, stopNarrator, narrator } from './narrator.js';      // (the narrator: the game's own voice)
@@ -49,10 +49,11 @@ import { EMOTES, CHAR_EMOTES, EmotePlayer, emoteInfo, warmEmotes, emoteStats } f
 import { mergeMaterialGroups, atlasSigns, viewW, viewH, forgetSigns } from './perf.js';
 import { warmShaders, learnShaders, warmGone } from './shaderwarm.js';
 import { kitDrop } from './emotekit/common.js';
+import { forgetProducts } from './levels/stock.js';
 import { track, trackMax } from './awards.js';
 import { roomNum, setOpts } from './roomopts.js';
 import { VoiceChat } from './voicechat.js';
-import { sweep, releaseLevelGeometry, releaseTextures, noteLevelTextures, releaseLevelCanvases, uploadNow, freeGame, markGame, reap, limboSize, revive, REVIVED } from './memory.js';
+import { sweep, releaseLevelGeometry, releaseTextures, noteLevelTextures, releaseLevelCanvases, uploadNow, freeGame, markGame, reap, clearOut, dropNow, limboSize, revive, REVIVED } from './memory.js';
 import { Music } from './music.js';
 import { PowerUps } from './powerups.js';
 import { buildMix, MIX_CSS } from './mixui.js';
@@ -144,6 +145,9 @@ window.__memNet = (room, place) => {
   try { sessionStorage.removeItem('rs_buildfail'); } catch (e) {}
   await left; GAME.exit = null;
 } })();
+// the last game's world, swept up before anything else is made (memory.js clearOut): as a game ends, and again behind the
+// loading screen before the next one's built. (window.__swept: whoever else wants to start on a clean page)
+function sweepUp(ms = 0) { return (window.__swept = (ms ? new Promise(r => setTimeout(r, ms)) : Promise.resolve()).then(() => clearOut(renderer, [window.__lastScene])).catch(() => -1)); }
 async function runGame(SEL) {
 // ...and make sure everyone's actually arrived before the game starts (so nobody's invisible)
 { const st = document.getElementById('status'); let done = false;
@@ -157,6 +161,7 @@ async function runGame(SEL) {
   if (NEW_ITEMS) await Promise.race([preloadItems(SEL.place), new Promise(r => setTimeout(r, 15000))]);      // (the new item models a place shows from the start, when they're on: newitems.js)
   // (the place is built in one go next: tick the step and let it be drawn first. The loading animations keep going
   // while it builds; in the headset the page's frames are paused, so don't wait long for one)
+  await GAME.clear; window.__sweptIn = await sweepUp();      // (the last game's: gone before this one's made)
   if (window.__ls) { window.__ls('place'); await new Promise(r => { let d = false; const go = () => { if (!d) { d = true; r(); } }; requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 60); }); } }
 
 // ---------------- renderer / scene ----------------
@@ -177,10 +182,11 @@ camera.position.set(0, 1.6, 0);
 
 const BUILD = { bedroom: buildRoom, pub: buildPub, shop: buildSupermarket, restaurant: buildRestaurant, garden: buildGarden, grid: buildGrid };
 drawLater(true); try { window.__howto && window.__howto.dropCache && window.__howto.dropCache(); } catch (e) {}      // (the level's signs drawn as they're needed, and the menu's place pictures let go: not held at the peak of the build (textures.js, howto.js))
+if (SEL.place !== 'shop') dropNow(forgetProducts());      // (Lidl's sheet of products, kept for the next game there: not while we're somewhere else)
 markGame();      // (what this game's level makes from here on is its own: memory.js freeGame lets it go when the game ends)
 const room = (BUILD[SEL.place] || buildRoom)(scene); holdUnpack(false);
 const tvShows = new TVShows(scene, room);      // (the tellies show programmes: before the signs are packed, so their screens stay their own)
-revive(renderer, scene);      // (a picture a cache kept from the last game on this page, its canvas let go of: drawn again first, memory.js)
+if (revive(renderer, scene)) throw new Error('memory: wanted again after its game: ' + [...REVIVED.names].slice(-3).join(' ; '));      // (something a cache kept from the last game on this page that went with it: reported, and the page starts again behind the loading screen, where there was no last game (the catch above). memory.js)
 atlasSigns(scene, { onSheet: (t) => uploadNow(renderer, t) }); drawLater(false); mergeMaterialGroups(scene);      // (fewer draws, same picture: see perf.js. Each sheet goes to the chip as it's made: memory.js)
 const learnShader = learnShaders(renderer, scene);
 const levelMeshes = []; scene.traverse(o => { if (o.isMesh) levelMeshes.push(o); });      // (the level itself: see memory.js)
@@ -1479,7 +1485,7 @@ statsBtn();
 statsEl.addEventListener('click', () => { showStats = false; try { localStorage.setItem('rs_stats2', '0'); } catch (e) {} statsBtn(); });   // (tap the readout to hide it; it's off for everyone until the pause menu's FPS / PING button turns it on)
 setInterval(() => { if (!showStats) return; const n = (window.ronnieMP && window.ronnieMP.net) || null, on = n && n.connected;
   const ping = on ? Math.round(n.rtt || 0) : null, col = ping === null ? '#fff' : ping < 80 ? '#a8d08d' : ping < 160 ? '#f0b440' : '#ff5252';
-  statsEl.innerHTML = `FPS <b style="color:${G.fps >= 50 ? '#a8d08d' : G.fps >= 28 ? '#f0b440' : '#ff5252'}">${G.fps}</b>` + (on ? ` · PING <b style="color:${col}">${ping}ms</b> · ${n.players.size + 1} IN ROOM` : ' · SOLO'); }, 500);
+  statsEl.innerHTML = `FPS <b style="color:${G.fps >= 50 ? '#a8d08d' : G.fps >= 28 ? '#f0b440' : '#ff5252'}">${G.fps}</b>` + (on ? ` · PING <b style="color:${col}">${ping}ms</b> · ${n.players.size + 1} IN ROOM` : ' · SOLO') + ((q) => q.slow ? ` · SOUND <b style="color:#ff5252">-${q.behind}%</b>` : '')(soundLoad()); }, 500);      // (SOUND: only if the phone's ever fallen behind with it, and by how much last time: audio.js keepingUp)
 // SOUND & FEEL: the sound mix and the buzz (mixui.js)
 { const st = document.createElement('style'); st.textContent = MIX_CSS; document.head.appendChild(st); }
 // SETTINGS (sound, sound & feel, controls, FPS): their own page; its pages come back to it
@@ -2910,6 +2916,7 @@ function exitGame(to = 'title', o = {}) {
   GAME.exit = null; GAME.busy = false; window.__gameOn = false;
   step('menu', () => { if (window.__menuBack) window.__menuBack(to, o); });
   if (GAME.left) GAME.left();
+  GAME.clear = sweepUp(300);      // (once this one's really over: nothing above still has hold of it)
   return true;
 }
 GAME.exit = exitGame;
