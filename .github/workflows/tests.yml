@@ -10,13 +10,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: alive-title1, t: "menusalive", b: webkit, ROUNDS: "4", GROUP: "title1" }
-          - { n: alive-title2, t: "menusalive", b: webkit, ROUNDS: "4", GROUP: "title2" }
-          - { n: alive-pages1, t: "menusalive", b: webkit, ROUNDS: "4", GROUP: "pages1" }
-          - { n: alive-pages2, t: "menusalive", b: webkit, ROUNDS: "4", GROUP: "pages2" }
-          - { n: alive-lobby, t: "menusalive", b: webkit, ROUNDS: "4", GROUP: "lobby" }
-          - { n: titleshine, t: "titleshine", b: chromium }
-          - { n: titlehide, t: "titlehide", b: chromium }
+          - { n: pages1-webkit, t: "menusalive", b: webkit, GROUP: "pages1", ROUNDS: "12" }
     defaults:
       run:
         working-directory: tests

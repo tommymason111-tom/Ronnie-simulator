@@ -226,7 +226,7 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
     if (url.pathname === '/tts' && req.method === 'GET') return tts(req, env, ctx, url);
     if ((url.pathname === '/crash' && req.method === 'POST') || (url.pathname === '/crashes' && req.method === 'GET')) {
-      const fwd = new Request(req, { headers: new Headers({ 'x-ip': req.headers.get('cf-connecting-ip') || '', 'x-key-ok': env.CRASH_KEY && url.searchParams.get('k') === env.CRASH_KEY ? '1' : '' }) });
+      const fwd = new Request(req, { headers: new Headers({ 'x-ip': req.headers.get('cf-connecting-ip') || '', 'x-key-ok': env.CRASH_KEY && (url.searchParams.get('k') === env.CRASH_KEY || req.headers.get('x-crash-key') === env.CRASH_KEY) ? '1' : '' }) });
       return env.ROOMS.get(env.ROOMS.idFromName('__crashlog__')).fetch(fwd);
     }
     if ((url.pathname === '/lb' || url.pathname === '/rank') && req.method === 'OPTIONS') return new Response('', { headers: { ...cors, 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS' } });

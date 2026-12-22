@@ -87,6 +87,13 @@ and the PLAYER STATS page says "not switched on yet". Tested locally: `tests/sta
 Rollback: upload the code deployed on 2026-12-07 the same way (`git show 74a54e92:server/worker.js > worker.js`); the
 stats already counted stay in storage, unused.
 
+## Deployed 2026-12-22 (owner's go): the crash page takes its key in a header
+
+`GET /crashes` opens with `?k=<CRASH_KEY>` or the header `x-crash-key: <CRASH_KEY>`, so the key can be a network secret of
+the cloud environment (added to requests on the way out, never seen in a session). `&json=1` / `?json=1` gives the data.
+What runs is the 2026-12-07 code plus that ONE line, not this folder's `worker.js`: PLAYER STATS is still NOT deployed (needs
+its own OK). Rollback: `git show 74a54e92:server/worker.js`. To deploy again without the stats, start from that and add the line.
+
 ## Deployed 2026-12-07 (owner's go)
 
 The hardening (branch `claude/mpqa-server`) plus: **20 players a room**, silent connections dropped after **60 s** (not 30, so a slow phone's level build is never mistaken for a dead connection), rooms placed in Western Europe (`locationHint: 'weur'`, every player is in the UK), the ranked leaderboard takes up to 20 rows, and `GET/POST /locks` (Worker secret `DEV_LOCK_KEY`, set). Deployed with `meta.json` minus its `migrations` block plus `"keep_bindings":["secret_text"]`, so the CRASH_KEY and ELEVENLABS_KEY secrets stay. Rollback: the previous deployed code is in git at `git show 2f1dcb88:server/worker.js` (the live branch before this deploy) — upload it the same way.
