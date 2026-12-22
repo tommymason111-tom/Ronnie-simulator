@@ -4,7 +4,7 @@
 //    After each: no props left (in the scene, on him or held), his face, hands and arms let go
 //  - nothing of his drawn skin more than 1.5cm under the floor on any frame, no bone lost (NaN), no elbow pulled apart, no
 //    wrist bent past 80 degrees, no arm snapping round (over 2,400 degrees a second)
-//  - THE WORM: it gets him right down (his chest on the floor), a hand planted on the floor doesn't slide (1.5cm a frame), and he
+//  - THE WORM: it gets him right down (his chest on the floor), a hand planted on the floor (its wrist under 5.6cm up: on the floor it's 5) doesn't slide (1.5cm a frame), and he
 //    ends up on his feet where he started
 //  - AISLE FOUR: no tin rolls through his feet, its stand or another tin; the last tin is held, then set down where the stack is
 //  - the same moment looks the same every time (nothing random), and its words are plain ones (no emojis)
@@ -32,7 +32,7 @@ export default async function () {
       const end = (nm, k, out) => { const pt = r.parts[nm], bq = pt.body.quaternion; return out.copy(k).sub(pt.def.center).applyQuaternion(qq.set(bq.x, bq.y, bq.z, bq.w)).add(pt.body.position); };
       const wrist = (S) => end('lArm' + S, r.handAxes['lArm' + S].wrist, new T.Vector3()), gap = (S) => end('uArm' + S, r.parts['uArm' + S].def.b, a).distanceTo(end('lArm' + S, r.parts['lArm' + S].def.a, c));
       const finite = () => r.bones.every(b => [b.position.x, b.position.y, b.position.z, b.quaternion.w].every(Number.isFinite));
-      const gap0 = S2.map(gap), chestY = () => r.parts.chest.body.position.y - fy, wq0 = S2.map(S => r.handPose['lArm' + S].q.clone()), hip0 = r.parts.pelvis.body.position.y;
+      const gap0 = S2.map(gap), chestY = () => r.parts.chest.body.position.y - fy, hip0 = r.parts.pelvis.body.position.y;
       const clean = (id, how) => { step(12); const w = [];
         if (em.active) w.push('still going'); if (Object.keys(em.props).length) w.push('props held: ' + Object.keys(em.props));
         const left = [...seen].filter(o => o.parent); if (left.length) w.push(left.length + ' props left on ' + [...new Set(left.map(o => o.parent.name || o.parent.type))].join(','));
@@ -41,14 +41,14 @@ export default async function () {
         if (w.length) bad.push(`${id}, ${how}: ${w.join('; ')}`); seen.clear(); };
       for (const id of ONLY) {
         const D = E.emoteInfo(id), I = info[id] = { under: 0, chest: 9, turn: 0, wrist: 0, elbow: 0, slide: 0 }, words = [], say0 = em.say; em.say = function (x) { if (x) words.push(String(x)); return say0.apply(this, arguments); };
-        const track = [], pq = [new T.Quaternion(), new T.Quaternion()]; let pw = null, t = 0; const pulled = [0, 0]; let tinHeld = false;
+        const track = [], pq = [new T.Quaternion(), new T.Quaternion()]; let pw = null, t = 0; let tinHeld = false;
         // 1. all the way through, every frame of it looked at
         av.doEmote(id); if (!em.active) { bad.push(id + ' did not start'); continue; }
         while (em.active && t < 20) { step(); t += dt; if (!em.active) break; const y = low(); if (-y > I.under) { I.under = -y; I.underAt = +t.toFixed(2); } if (!finite()) { bad.push(id + ': a bone went NaN at ' + t.toFixed(2)); break; } I.chest = Math.min(I.chest, chestY());
           S2.forEach((S, i) => { I.elbow = Math.max(I.elbow, Math.abs(gap(S) - gap0[i])); const bq = r.parts['lArm' + S].body.quaternion, now = new T.Quaternion(bq.x, bq.y, bq.z, bq.w); if (pw) { const w = now.angleTo(pq[i]) / dt * 180 / Math.PI; if (w > I.turn) { I.turn = w; I.turnAt = S + '@' + t.toFixed(2); } } pq[i].copy(now);
             // (the bend at the wrist: the hand's turn on the forearm, less its roll about the forearm's own line)
             const hq = r.handPose['lArm' + S].q, ax = r.handAxes['lArm' + S].wrist.clone().sub(r.parts['lArm' + S].def.a).normalize(), b2 = ax.clone().applyQuaternion(hq).angleTo(ax) * 180 / Math.PI; if (b2 > I.wrist) { I.wrist = b2; I.wristAt = S + '@' + t.toFixed(2); } });
-          const w = S2.map(wrist); if (id === 'worm' && pw) w.forEach((x, i) => { if (x.y - fy < 0.12 && pw[i].y - fy < 0.12 && Math.abs(x.y - pw[i].y) < 0.004) I.slide = Math.max(I.slide, Math.hypot(x.x - pw[i].x, x.z - pw[i].z)); }); pw = w;
+          const w = S2.map(wrist); if (id === 'worm' && pw) w.forEach((x, i) => { if (x.y - fy < 0.056 && pw[i].y - fy < 0.056) I.slide = Math.max(I.slide, Math.hypot(x.x - pw[i].x, x.z - pw[i].z)); }); pw = w;
           if (id === 'aisle4' && r.holds) for (const k in r.holds) if (r.holds[k].type === 'can' && !r.holds[k].out) tinHeld = true;
           track.push([...w.flatMap(x => x.toArray()), r.parts.head.body.position.y]); }
         I.t = +t.toFixed(2); if (Math.abs(t - D.dur) > 0.4) bad.push(`${id}: ran ${t.toFixed(2)}s, not ${D.dur}s`); clean(id, 'at its end');
