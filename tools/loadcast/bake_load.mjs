@@ -12,7 +12,7 @@ globalThis.window = globalThis.self = globalThis; globalThis.Path2D = Path2D; gl
 for (const f of ['build', 'inkstreet', 'street', 'cast', 'lewiscar', 'dogs', 'pub', 'garden', 'shop', 'restaurant']) vm.runInThisContext(fs.readFileSync(path.join(ROOT, 'js/loadscene', f + '.js'), 'utf8'), f);
 // the shapes (loadink.js SHAPES: the nearest one's used, filled to the edges of the screen): tall and short phones, a tablet upright
 // and on its side, a computer, a very wide window, a phone on its side (its pint and line share a row)
-export const SHAPES = { a: [1206, 2610], b: [1200, 2088], c: [1680, 2240], d: [2480, 1550], e: [2560, 1422], f: [2560, 1164], r: [2532, 1170] };
+export const SHAPES = { a: [1206, 2610], b: [1200, 2088], c: [1680, 2240], d: [2480, 1550], e: [2560, 1422], f: [2560, 1164], g: [2560, 1030], s: [1960, 2020], r: [2532, 1170] };
 const PL = { pub: ['day', 'dusk'], garden: ['day', 'dusk'], shop: ['day', 'dusk'], restaurant: ['dusk', 'night'] }, Q = +(process.env.Q || 80);
 const [ps, ss] = [2, 3].map(i => (process.argv[i] || '').split(',').filter(Boolean)); fs.mkdirSync(OUT, { recursive: true });
 const RE = /(\/\/ PICS \([^\n]*\n)  const PICS = (\{.*\});\n/, src = fs.readFileSync(INK, 'utf8'), old = RE.exec(src), PICS = old ? JSON.parse(old[2]) : {};
