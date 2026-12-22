@@ -150,7 +150,7 @@ function chestFK(em, bob) {
   _cq.copy(_yq).multiply(P.chest); const cj = _v6.copy(cd.a).sub(pd.center).applyQuaternion(_pq).add(_pp); _cp.copy(cd.center).sub(cd.a).applyQuaternion(_cq).add(cj);
 }
 // the shoulder joint (world), this frame
-export function shoulder(em, S, bob = 0, out = new THREE.Vector3()) { chestFK(em, bob); const r = em.c.rag, ud = r.parts['uArm' + S].def, cd = r.parts.chest.def; return out.copy(ud.a).sub(cd.center).applyQuaternion(_cq).add(_cp); }
+export function shoulder(em, S, bob = 0, out = new THREE.Vector3()) { chestFK(em, bob); const r = em.c.rag, ud = r.parts['uArm' + S].def, cd = r.parts.chest.def; return r.shoulderA(ud, r.pose.chest, r.pose['uArm' + S], out).sub(cd.center).applyQuaternion(_cq).add(_cp); }
 // the knee (world) this frame: the thigh hung off the pelvis, turned by its pose (a hand on the knee; lying down, the
 // emote's flip turns it with the rest of him)
 const _kq = new THREE.Quaternion();
@@ -166,13 +166,16 @@ export const toWorld = (em, v) => v.applyAxisAngle(Y, em.c.rag.yaw);
 // k < 1: the arm only that far from the pose it has now towards it (each bone turned part of the way)
 const _qa = new THREE.Quaternion();
 function aimK(r, name, v, k) { if (k >= 1) { r.aim(name, v.x, v.y, v.z); return; } _qa.setFromUnitVectors(r.parts[name].def.dir, v.normalize()); r.pose[name].slerp(_qa, k); }
-export function armTo(em, S, wrist, pole, bob = 0, k = 1) {
+export function armTo(em, S, wrist, pole, bob = 0, k = 1, sh0 = null, n = 0) {
   if (k <= 0) return;
   const r = em.c.rag, ud = r.parts['uArm' + S].def, ld = r.parts['lArm' + S].def, L1 = ud.a.distanceTo(ud.b), L2 = Math.max(0.05, ld.a.distanceTo(ld.b) - (r.handLen || 0.165 * kH(em)));
-  const sh = shoulder(em, S, bob, _v3), d = _v4.copy(wrist).sub(sh); let dist = d.length(); if (dist < 1e-4) return; d.divideScalar(dist); dist = Math.min(dist, (L1 + L2) * 0.999);
+  const sh = sh0 || shoulder(em, S, bob, _v3), d = _v4.copy(wrist).sub(sh); let dist = d.length(); if (dist < 1e-4) return; d.divideScalar(dist); dist = Math.min(dist, (L1 + L2) * 0.999);
   const ca = THREE.MathUtils.clamp((L1 * L1 + dist * dist - L2 * L2) / (2 * L1 * dist), -1, 1), a1 = Math.acos(ca);
   const perp = _v5.copy(pole).addScaledVector(d, -pole.dot(d)); if (perp.lengthSq() < 1e-8) perp.set(0, -1, 0).addScaledVector(d, d.y); perp.normalize();
-  const up = _v1.copy(d).multiplyScalar(Math.cos(a1)).addScaledVector(perp, Math.sin(a1)), hand = _v6.copy(sh).addScaledVector(d, dist), fore = hand.sub(_v3.addScaledVector(up, L1)).normalize();
+  const up = _v1.copy(d).multiplyScalar(Math.cos(a1)).addScaledVector(perp, Math.sin(a1));
+  // (the shoulder moves with the arm (ragdoll.js girdle): reached for again from where this arm would have it)
+  if (n < 4 && r.girdle && r.shoulderMoved(S, _cp, _cq, sh, _v6.copy(sh).add(up))) return armTo(em, S, wrist, pole, bob, k, sh, n + 1);
+  const hand = _v6.copy(sh).addScaledVector(d, dist), fore = hand.sub(_v3.addScaledVector(up, L1)).normalize();
   toChar(em, up); toChar(em, fore); aimK(r, 'uArm' + S, up, k); aimK(r, 'lArm' + S, fore, k);
 }
 // the same for a leg: both bones aimed so the ANKLE (where the foot's own bone hinges: the rig keeps the foot flat on
