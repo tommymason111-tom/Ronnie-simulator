@@ -2,15 +2,15 @@
 // analyseHands finds every finger, joint and crease in a model's skin: about a quarter of a second a person on the main
 // thread, ~3.3 seconds of every load, with the same answer every time; and anatomy.js skinTone, another second. tools/hands/prep.mjs works it out once for every
 // model and keeps it next to it (assets/squad/<model>.prep); rig.js bindDigits reads it back, to the last bit.
-// NEVER A STALE ONE: the file says which skin it's for, a hash of every byte the measuring reads (points, triangles, bones,
-// weights, joints: inputsPrint). Another model, or one byte moved, and it isn't used: the game measures the hands itself as it always
-// has, and says so in the console. A change to handrig.js itself: tests/lint.test.mjs fails until the files are made again.
+// NEVER A STALE ONE: the file says which model file it's for, and what its skin looks like (IS IT FOR THIS SKIN, below). Another model, and it isn't
+// used: the game measures the hands itself as it always has, and says so in the console. A change to handrig.js itself:
+// tests/lint.test.mjs fails until the files are made again.
 // File: 'RSP1', the header's length (u32), the header (JSON), then its arrays one after another; gzipped.
 import { pull } from './downloads.js';
-export const PREP_FMT = 1;      // data: { hands: { print, data }, tone: { print, data } }
+export const PREP_FMT = 2;      // data: { model, hands: { sign, data }, tone: { sign, data } }
 const KINDS = { Int32Array, Uint32Array, Uint16Array, Uint8Array, Float32Array, Float64Array };
 
-// two 32-bit hashes over everything measured (64 bits: no two skins the same by chance)
+// two 32-bit hashes over everything in it (64 bits: no two skins the same by chance)
 export function inputsPrint(M, over) {
   let a = 0x811c9dc5, b = 0x9e3779b9;
   const eat = (u) => { for (let i = 0; i < u.length; i++) { a = Math.imul(a ^ u[i], 0x01000193); b = Math.imul(b ^ u[i], 0x85ebca6b); b ^= b >>> 13; } };
@@ -59,23 +59,37 @@ export async function fetchPrep(url, first = false) {
 export const prepStats = { used: 0, made: 0, ms: 0, tones: 0, tonesMade: 0, toneMs: 0 };      // (hands and skin tones read from a file, worked out here, and how long that took)
 const stale = (what, url) => console.warn(`bodyprep: the file's ${what} not for this skin, worked out here (node tools/hands/prep.mjs makes it again): ${url}`);
 const building = (url) => { const B = globalThis.__PREP_BUILD; if (!B) return null; return B[url] || (B[url] = { ms: 0 }); };      // (tools/hands/prep.mjs is making the files)
-// the hands of this very skin: from the file if it's for it, else measured now
+// IS IT FOR THIS SKIN? The file says which model file it was made from (every byte of it), and that's checked as the model comes (prepFor). Then
+// a look at the skin itself: how much of everything there is, and a few dozen of its numbers, near enough the same. Not every number to the
+// last bit: another browser's sines and roots can differ in the last place (then an iPhone would have worked it all out again), and reading every
+// one was most of what was left of the time. That what's in the files is exactly what the game works out is tests/bodyprep.test.mjs's job.
+const LOOKS = 40, NEAR = 5e-4;
+export function signOf(M, over) {
+  const v = [], n = [], nums = (x) => { if (typeof x === 'number') v.push(x); else if (x && typeof x === 'object') for (const k in x) nums(x[k]); };
+  for (const k of ['pos', 'idx', 'si', 'sw', 'uv', 'nrm']) { const A = M[k]; if (!A) { n.push(0); continue; } n.push(A.length); for (let i = 0; i < LOOKS; i++) v.push(A[Math.floor((i + 0.5) * A.length / LOOKS)] || 0); }
+  nums(M.heads); nums(M.joints); return { k: JSON.stringify([n, M.names, M.who || '', over || {}, v.length]), v: v.map(x => Math.round(x * 1e5) / 1e5) };
+}
+export function signed(a, b) { return !!a && !!b && a.k === b.k && a.v.length === b.v.length && a.v.every((x, i) => Math.abs(x - b.v[i]) <= NEAR); }
+// a model's file as it's come, if it's this very model's
+export function prepFor(prep, print, url) {
+  const B = building(url); if (B) B.model = print; if (!prep || off()) return null; if (prep.data.model === print) return prep; stale('hands are', url); return null; }
+// the hands of this skin: from the file if it's for it, else measured now
 export function handsOf(M, over, prep, measure, url) {
-  const t0 = performance.now(), B = building(url), H = prep && prep.data.hands, print = H || B ? inputsPrint(M, over) : '';
-  if (H && !off()) { if (H.print === print) { prepStats.used++; prepStats.ms += performance.now() - t0; return H.data; } stale('hands are', url); }
+  const t0 = performance.now(), B = building(url), H = prep && prep.data.hands, sign = H || B ? signOf(M, over) : null;
+  if (H) { if (signed(H.sign, sign)) { prepStats.used++; prepStats.ms += performance.now() - t0; return H.data; } stale('hands are', url); }
   const A = measure(M, over), ms = performance.now() - t0; prepStats.made++; prepStats.ms += ms;
-  if (B && A.L && A.R) { B.hands = { print, data: A }; B.ms += ms; }
+  if (B && A.L && A.R) { B.hands = { sign, data: A }; B.ms += ms; }
+  return A;
+}
+// one person's skin tone (anatomy.js skinTone): { T, w } (what to turn the arms' colour by, and each point's share), the
+// same way: the file's if it's for this model and this skin, else worked out now
+export function toneOf(M, prep, work, url) {
+  const t0 = performance.now(), B = building(url), H = prep && prep.data.tone, sign = H || B ? signOf(M) : null;
+  if (H) { if (signed(H.sign, sign)) { prepStats.tones++; prepStats.toneMs += performance.now() - t0; return H.data; } stale('skin tone is', url); }
+  const A = work(), ms = performance.now() - t0; prepStats.tonesMade++; prepStats.toneMs += ms;
+  if (B && A) { B.tone = { sign, data: A }; B.ms += ms; }
   return A;
 }
 // the whole of a model's file, as it came: another picture in it is another model
 export function bytesPrint(buf) { return inputsPrint({ pos: new Uint8Array(buf), idx: NONE, si: NONE, sw: NONE }); }
 const NONE = new Uint8Array(0);
-// one person's skin tone (anatomy.js skinTone): { T, w } (what to turn the arms' colour by, and each point's share), the
-// same way: the file's if it's for this very model file, this skin and these hands, else worked out now
-export function toneOf(M, model, prep, work, url) {
-  const t0 = performance.now(), B = building(url), H = prep && prep.data.tone, print = model && (H || B) ? inputsPrint(M, { model }) : '';
-  if (H && print && !off()) { if (H.print === print) { prepStats.tones++; prepStats.toneMs += performance.now() - t0; return H.data; } stale('skin tone is', url); }
-  const A = work(), ms = performance.now() - t0; prepStats.tonesMade++; prepStats.toneMs += ms;
-  if (B && print && A) { B.tone = { print, data: A }; B.ms += ms; }
-  return A;
-}

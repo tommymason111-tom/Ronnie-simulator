@@ -13,7 +13,7 @@ export default async function () {
   const run = async (how) => {
     const p = await newPage(b, { width: 390, height: 844, mobile: true }), said = []; p.on('console', m => { if (/bodyprep:/.test(m.text())) said.push(m.text()); });
     await p.addInitScript((h) => { if (h === 'fresh') globalThis.__PREP_BUILD = {}; }, how);
-    if (how === 'stale') await p.route(/_rig\.prep/, async (r) => { const z = await import('zlib'), B = z.gunzipSync(fs.readFileSync(path.join(ROOT, new URL(r.request().url()).pathname))), i = B.indexOf('"print":"') + 9; B[i] = B[i] === 48 ? 49 : 48; await r.fulfill({ body: z.gzipSync(B), contentType: 'application/octet-stream' }); });
+    if (how === 'stale') await p.route(/_rig\.prep/, async (r) => { const z = await import('zlib'), B = z.gunzipSync(fs.readFileSync(path.join(ROOT, new URL(r.request().url()).pathname))), i = B.indexOf('"model":"') + 9; B[i] = B[i] === 48 ? 49 : 48; await r.fulfill({ body: z.gzipSync(B), contentType: 'application/octet-stream' }); });
     await startGame(p, { place: 'grid', mode: 'roam', dev: true });
     const out = await p.evaluate(async (chars) => {
       RS.renderer.setAnimationLoop(null); const P = await import('./js/bodyprep.js'), res = {}, A = await import('./js/anatomy.js');
@@ -30,9 +30,11 @@ export default async function () {
     out.said = said; out.errors = [...new Set(p.errors)]; await p.context().close(); return out; };
   try {
     const fresh = await run('fresh'), file = await run('file'), stale = await run('stale');
-    for (const [url, f] of Object.entries(fresh.F)) C.ok(f.file && f.hands && f.tone, `${url}: its file isn't what the game works out: ${JSON.stringify(f)} (node tools/hands/prep.mjs)`);
+    // (another browser's sines differ in the last place: there it's only that the files are used, and nothing worked out. iPhones are what they're for)
+    const exact = !process.env.BROWSER || process.env.BROWSER === 'chromium';
+    if (exact) for (const [url, f] of Object.entries(fresh.F)) C.ok(f.file && f.hands && f.tone, `${url}: its file isn't what the game works out: ${JSON.stringify(f)} (node tools/hands/prep.mjs)`);
     C.ok(Object.keys(fresh.F).length >= chars.length, `only ${Object.keys(fresh.F).length} models measured`);
-    for (const [name, o] of [['from the files', file], ['a stale file', stale]]) for (const ch of chars) { const a = fresh.res[ch], c = o.res[ch];
+    if (exact) for (const [name, o] of [['from the files', file], ['a stale file', stale]]) for (const ch of chars) { const a = fresh.res[ch], c = o.res[ch];
       for (const k of ['digits', 'len', 'hands', 'skin', 'tone', 'gain']) C.ok(a[k] === c[k], `${ch}, ${name}: ${k} different (${String(a[k]).slice(0, 80)} / ${String(c[k]).slice(0, 80)})`); }
     C.ok(file.stats.made === 0 && file.stats.tonesMade === 0 && file.stats.used >= chars.length, `with the files, hands were still worked out here: ${JSON.stringify(file.stats)} ${file.said.slice(0, 2).join(' | ')}`);
     C.ok(stale.stats.used === 0 && stale.said.length >= chars.length, `a stale file was used, or nothing said: ${JSON.stringify(stale.stats)}, said ${stale.said.length}`);

@@ -29,7 +29,7 @@
 //                                brought to the face's in the material (ragdoll.js: a gain per colour, on skin-coloured
 //                                texels only, eased over the joints by the skin weights). No colour is picked by hand
 import * as THREE from 'three';
-import { toneOf, bytesPrint } from './bodyprep.js';
+import { toneOf } from './bodyprep.js';
 
 // how far each digit curls for each hand shape (0 straight .. 1 a tight fist). The thumb's curl swings it across the
 // palm (rig.js digitPose); pinky is the little finger. Since 2.31.360 the hands are fine enough to close all the way
@@ -132,12 +132,11 @@ export function skinTone(rag) {
   let T = TONE.get(geo); if (T !== undefined) return T;
   // (the same answer for every body of a model: from its file (js/bodyprep.js) if that's for this very skin, else worked out)
   const A = geo.attributes, H = rag.parts.head && rag.parts.head.def, hands = ['lArmL', 'lArmR'].map(s => { const D = rag.digits && rag.digits[s], ax = rag.handAxes && rag.handAxes[s], o = D || ax; return o ? [o.wrist.toArray(), o.along.toArray(), o.palm.toArray(), D ? D.HL : 0, D ? D.h.roles : 0] : 0; });
-  const plain = A.uv && A.position && A.normal && A.skinIndex && A.skinWeight && geo.index && H ? { pos: A.position.array, idx: geo.index.array, si: A.skinIndex.array, sw: A.skinWeight.array, names: [rag.list.map(p => p.def.name)], heads: [H.a.toArray(), H.b ? H.b.toArray() : 0, [bytesPrint(tight(A.uv.array)), bytesPrint(tight(A.normal.array))]], joints: hands, who: rag.who || rag.modelKey || '' } : null;
-  let R = null; try { R = plain ? toneOf(plain, rag.modelPrint, rag.prep, () => workTone(rag, mesh, geo), rag.modelUrl) : workTone(rag, mesh, geo); } catch (e) { console.warn('skin tone', e); }
+  const plain = A.uv && A.position && A.normal && A.skinIndex && A.skinWeight && geo.index && H ? { pos: A.position.array, idx: geo.index.array, si: A.skinIndex.array, sw: A.skinWeight.array, names: [rag.list.map(p => p.def.name)], uv: A.uv.array, nrm: A.normal.array, heads: [H.a.toArray(), H.b ? H.b.toArray() : 0], joints: hands, who: rag.who || rag.modelKey || '' } : null;
+  let R = null; try { R = plain ? toneOf(plain, rag.prep, () => workTone(rag, mesh, geo), rag.modelUrl) : workTone(rag, mesh, geo); } catch (e) { console.warn('skin tone', e); }
   rag.prep = null; T = R ? R.T : null; if (R) geo.setAttribute('aTone', new THREE.BufferAttribute(R.w.slice(), 1));
   TONE.set(geo, T); return T;
 }
-const tight = (a) => (a.byteLength === a.buffer.byteLength ? a.buffer : a.slice().buffer);
 function workTone(rag, mesh, geo) {
   let T = null, wOut = null;
   try {

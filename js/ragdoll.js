@@ -39,7 +39,7 @@ import { skinTone } from './anatomy.js';      // (one skin tone head to toe: the
 import { handMesh } from './handmesh.js';      // (each character's own hands made fine enough to bend: joined fingers parted, joints spread)
 import { fetchHands } from './handdata.js';
 import { pull, sooner, away } from './downloads.js'; export { stirs, unstick } from './downloads.js';
-import { fetchPrep, bytesPrint } from './bodyprep.js';      // (each model's hands and skin tone, worked out beforehand)
+import { fetchPrep, prepFor, bytesPrint } from './bodyprep.js';      // (each model's hands and skin tone, worked out beforehand)
 import { fetchHands2, hands2, hands2On } from './hands2.js';      // (hands made again as one skin, behind a switch: Tommy first)
 import { addLayers } from './layers.js';      // (a model in layers: its shirt and overshirt on the body's skeleton)      // (the finished hands, made beforehand)
 const HANDMESH_OFF = () => { try { return sessionStorage.getItem('rs_handmesh') === '0'; } catch (e) { return false; } };      // (sessionStorage rs_handmesh=0: the scans' hands as they were)
@@ -458,7 +458,7 @@ export class Ragdoll {
   }
 
   async loadModel(url) {
-    const gltf = await fetchModel(url), handsPre = await gltf.__hands; this.prep = await gltf.__prep; this.modelUrl = url; this.modelPrint = gltf.__print;      // (the finished hands, if made beforehand)
+    const gltf = await fetchModel(url), handsPre = await gltf.__hands; this.prep = prepFor(await gltf.__prep, gltf.__print, url); this.modelUrl = url;      // (the finished hands, if made beforehand)
     const hands2Pre = hands2On(url) ? await (gltf.__hands2 || (gltf.__hands2 = fetchHands2(url))) : null;      // (and the hands made again as one skin, if switched on: js/hands2.js)
     let src = null;
     gltf.scene.traverse(o => { if (o.isMesh && !src) src = o; });

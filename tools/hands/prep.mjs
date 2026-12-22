@@ -24,8 +24,8 @@ try {
       const pup = RS.net.makeAvatar({ id: 'hp_' + ch, name: '', char: ch }); pup.noTag = true;
       for (let i = 0; i < 1500 && !(pup.c.rag && pup.c.rag.mesh); i++) await new Promise(r => setTimeout(r, 20));
       const P = await import('./js/bodyprep.js'), B = globalThis.__PREP_BUILD, out = [];
-      for (const url in B) { const e = B[url]; delete B[url]; if (!e.hands) continue; const d = { hands: e.hands, tone: e.tone }, bytes = P.packPrep(d), back = P.readPrep(bytes);
-        out.push({ url, print: e.hands.print, tone: !!e.tone, ms: Math.round(e.ms), same: !!back && P.same(back.data, d), b64: btoa(Array.from(bytes, x => String.fromCharCode(x)).join('')) }); }
+      for (const url in B) { const e = B[url]; delete B[url]; if (!e.hands) continue; const d = { model: e.model, hands: e.hands, tone: e.tone }, bytes = P.packPrep(d), back = P.readPrep(bytes);
+        out.push({ url, print: e.model, tone: !!e.tone, ms: Math.round(e.ms), same: !!back && P.same(back.data, d), b64: btoa(Array.from(bytes, x => String.fromCharCode(x)).join('')) }); }
       try { pup.dispose(); } catch (e) {} return out; }, ch);
     for (const e of r) made[e.url] = e;
   }
