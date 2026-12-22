@@ -1,13 +1,16 @@
 // THE MODELS' DOWNLOADS (js/downloads.js): a page held up for six seconds, as it is while a level's built, still gets everyone's
 // models down meanwhile, whoever's waited for first. And with no worker, a broken one, or a file that isn't there, nothing hangs.
-import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
+// A file with a zipped copy comes as that, unzipped on the way; one whose zipped copy is missing or broken comes as itself.
+import http from 'node:http'; import zlib from 'node:zlib'; import fs from 'node:fs'; import path from 'node:path';
 import { launch, ROOT, checker } from './lib/game.mjs';
 const MB = 1 << 20, SIZE = 3 * MB, RATE = 5 * MB;      // (each file, and the whole line, a second)
 export default async function () {
   const C = checker('downloads'), asked = [], done = []; let t0 = Date.now(), line = Promise.resolve();
+  const ZIP = zlib.gzipSync(Buffer.alloc(SIZE, 9));      // (9s in it: the plain file's 7s, so it's clear which one came)
   const js = fs.readFileSync(path.join(ROOT, 'js/downloads.js')), body = Buffer.alloc(SIZE, 7);
   const sv = http.createServer((q, r) => { const u = q.url.split('?')[0], f = u.slice(1);
     if (u === '/') { r.writeHead(200, { 'content-type': 'text/html' }); return r.end('<p>downloads'); } if (u === '/d.js') { r.writeHead(200, { 'content-type': 'text/javascript' }); return r.end(js); }
+    if (/^z/.test(f)) { asked.push(f); const z = f === 'zgood' ? ZIP : f === 'zcut' ? ZIP.subarray(0, ZIP.length >> 1) : f === 'zjunk' ? Buffer.from('<html>not found</html>') : null; if (!z) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-length': z.length, 'cache-control': 'no-store' }); return r.end(z); }
     if (!/^m\d+$/.test(f)) { r.writeHead(404); return r.end(); }
     asked.push(f); r.writeHead(200, { 'content-length': SIZE, 'cache-control': 'no-store' });
     // (one slow line shared by all of them: a bit of each in turn, and only as fast as it's taken)
@@ -26,6 +29,8 @@ export default async function () {
       C.ok(r[0].every(n => n === SIZE), `${name}: ${JSON.stringify(r)}`); await p.context().close(); }
     { const p = await page(), r = await p.evaluate(async () => { const D = await import('/d.js'), a = D.pull('/nothere').then(() => 'came', (e) => e.message), s = D.pull('/m3').then(() => 'came', (e) => e.message); await new Promise(k => setTimeout(k, 300)); D.unstick(['/m3']); return [await a, await s, (await D.pull('/m3')).byteLength]; });
       C.ok(/404/.test(r[0]) && /stopped dead/.test(r[1]) && r[2] === SIZE, `a missing file, and one given up on and asked for again: ${JSON.stringify(r)}`); await p.context().close(); }
+    { const p = await page(), r = await p.evaluate(async () => { const D = await import('/d.js'), one = async (z) => { const x = new Uint8Array(await D.pull('/m1', { first: true, zip: z })); return [x.length, x[0], x[x.length - 1]]; }; return [await one('/zgood'), await one('/zcut'), await one('/zjunk'), await one('/znone')]; });
+      C.ok(r.every(x => x[0] === SIZE) && r[0][1] === 9 && r[0][2] === 9 && r.slice(1).every(x => x[1] === 7 && x[2] === 7), `zipped copies (good, cut short, rubbish, missing): ${JSON.stringify(r)}`); await p.context().close(); }
   } finally { await b.close(); sv.closeAllConnections(); sv.close(); }
   return C.fails;
 }

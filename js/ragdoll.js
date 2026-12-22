@@ -38,6 +38,7 @@ import { bakeAhead, holdsPre, holdsPost } from './grips.js';      // (things hel
 import { skinTone } from './anatomy.js';      // (one skin tone head to toe: the arms' brought to the face's)
 import { handMesh } from './handmesh.js';      // (each character's own hands made fine enough to bend: joined fingers parted, joints spread)
 import { fetchHands } from './handdata.js';
+import { zipOf } from './squadfiles.js';
 import { pull, sooner, away, upSoon } from './downloads.js'; export { stirs, unstick } from './downloads.js';
 import { fetchPrep, prepFor, bytesPrint } from './bodyprep.js';      // (each model's hands and skin tone, worked out beforehand)
 import { fetchHands2, hands2, hands2On } from './hands2.js';      // (hands made again as one skin, behind a switch: Tommy first)
@@ -76,8 +77,8 @@ export function fetchModel(url) {
       let err;
       for (let i = 0; i < 4; i++) {
         try {
-          const first = WANTED.has(url), prep = fetchPrep(url, first), hands = fetchHands(url);      // (its finished hands, made beforehand: js/handdata.js, tools/hands/build.mjs)
-          const data = await pull(url, { first });
+          const first = WANTED.has(url), prep = fetchPrep(url, first), hands = fetchHands(url, first);      // (its finished hands, made beforehand: js/handdata.js, tools/hands/build.mjs)
+          const data = await pull(url, { first, zip: zipOf(url) });
           const print = bytesPrint(data); await unpackSlot(url);
           try { const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder); const g = await ld.parseAsync(data, THREE.LoaderUtils.extractUrlBase(url)); g.parser = null; g.__url = url; packPictures(g); g.__hands = hands; g.__prep = prep; g.__print = print; g.__hands2 = hands2On(url) ? fetchHands2(url) : null; return g; }      // (the loader keeps the whole download and its pieces too: only the model's needed)
           finally { unpackDone(); } }
@@ -115,7 +116,7 @@ function skinBack(gltf) {
 // (the lobby's 3D people, js/lobby3d.js, are drawn by a renderer of their own, and a skin's spare copy goes the moment one renderer has it
 // (skinOf, phoneNormal below; memory.js). After a game there's none left for the lobby: the model's pictures read again, for whoever asks to keep)
 export async function skinsAgain(url, off = () => false) {      // (off: true once nobody wants them any more, a game loading: never unpacked on top of its own)
-  const res = await fetch(url); if (!res.ok) throw new Error('model ' + res.status + ' ' + url); const data = await res.arrayBuffer(); await unpackSlot(url);
+  const data = await pull(url, { first: true, zip: zipOf(url) }); await unpackSlot(url);
   try { if (off()) return null; const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder); const g = await ld.parseAsync(data, THREE.LoaderUtils.extractUrlBase(url)); let src = null; g.scene.traverse(o => { if (o.isMesh && !src) src = o; });
     const m = src.material, k = skinOf(g, m); return { map: k.map, alphaMap: k.alphaMap, normalMap: phoneNormal(g, m.normalMap) }; } finally { unpackDone(); }
 }

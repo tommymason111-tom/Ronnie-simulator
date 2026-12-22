@@ -11,6 +11,7 @@ export const HANDS_FMT = 2;
 
 // (a 32-bit FNV-1a hash of a string)
 function fnv(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h >>> 0; }
+import { pull, stampOf } from './squadfiles.js';
 const r3 = (x) => Math.round(x * 1000);      // (to a millimetre: the same on every browser's maths)
 // What the finished hands were made from: the model's skin (its size and a sample of its points) and each hand's digits as
 // handrig.js / rig.js found them (their bones, their skin's points, the hand's frame and each finger's line)
@@ -88,13 +89,11 @@ export async function gz(bytes, un) {
   const cs = un ? new DecompressionStream('gzip') : new CompressionStream('gzip');
   return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(cs)).arrayBuffer());
 }
-let VER = ''; try { VER = new URL(import.meta.url).search; } catch (e) {}      // (?v=<game version>: tools/stamp.py)
 // A model's hands file, fetched with it: the bytes read back, or null (none, old, or this browser can't unzip)
-export async function fetchHands(url) {
+export async function fetchHands(url, first = false) {
   try { if (typeof DecompressionStream === 'undefined' || !/_rig\.glb(\?|$)/.test(url)) return null;      // (made for the rigged models: assets/squad/hands.json)
-    // (asked for as this game version's: the file is made again when the hand code changes, and a browser's old copy
+    // (asked for by what's in it (stampOf): the file is made again when the hand code changes, and a browser's old copy
     // could otherwise still fit the model and its digits (the check is on what it was made from, not how))
-    const res = await fetch(url.split('?')[0].replace(/\.glb$/, '.hands') + (VER || ''));
-    if (!res.ok) return null; return readHands(await gz(new Uint8Array(await res.arrayBuffer()), true)); }
+    return readHands(await gz(new Uint8Array(await pull(url.split('?')[0].replace(/\.glb$/, '.hands') + stampOf(url, 'hands'), { first })), true)); }
   catch (e) { return null; }
 }

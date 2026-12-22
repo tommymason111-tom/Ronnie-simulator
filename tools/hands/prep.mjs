@@ -15,6 +15,9 @@ const { holdList, fitHolds } = await import(path.join(ROOT, 'tools/hands/holdlis
 const sha = (b) => crypto.createHash('sha1').update(b).digest('hex').slice(0, 12), read = (f) => fs.readFileSync(path.join(ROOT, f));
 const manPath = path.join(ROOT, 'assets/squad/prep.json'), man = fs.existsSync(manPath) ? JSON.parse(fs.readFileSync(manPath, 'utf8')) : { files: {} };
 const src = sha(Buffer.concat(['handrig', 'bodyprep', 'anatomy', 'grips', 'holdfits'].map(f => read(`js/${f}.js`))));      // (tests/lint.test.mjs: the same)
+// (--same: the code was changed, but not in anything these files come from (a comment, how they're fetched), and tests/bodyprep.test.mjs has just passed:
+// they're marked as made by it)
+if (process.argv[2] === '--same') { man.src = src; fs.writeFileSync(manPath, JSON.stringify(man, null, 1) + '\n'); await import('./zip.mjs'); process.exit(0); }
 // (only some asked for, but the code's changed since everybody else's were made: everybody's again)
 const chars = process.argv[2] && man.src === src ? process.argv[2].split(',') : everyone(); if (process.argv[2] && man.src !== src) console.log('the code they\'re made with has changed: everybody again');
 const b = await launch(), made = {};
@@ -47,3 +50,4 @@ for (const [url, e] of Object.entries(made)) {
 man.files = Object.fromEntries(Object.entries(man.files).sort()); fs.writeFileSync(manPath, JSON.stringify(man, null, 1) + '\n');
 console.log(Object.keys(made).length, 'models,', Math.round(kb) + 'KB'); const miss = chars.filter(c => !Object.keys(made).some(u => u.includes('/' + c + '_rig')));
 if (miss.length) console.log('no file for', miss.join(', ')); if (bad) process.exit(1);
+await import('./zip.mjs');      // (their models zipped for the download, and everything's address stamped)

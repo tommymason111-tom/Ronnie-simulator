@@ -32,6 +32,9 @@ faces = hashlib.sha256()
 for f in sorted(glob.glob(os.path.join(ROOT, 'assets/portraits/**/*.webp'), recursive=True)):
     faces.update(open(f, 'rb').read())
 html = re.sub(r"window\.FACE_V = '[^']*'", "window.FACE_V = '?f=" + faces.hexdigest()[:10] + "'", html)
+# everybody's files (js/squadfiles.js), asked for by what's in them
+squad = {os.path.basename(f): hashlib.sha256(open(f, 'rb').read()).hexdigest()[:8] for e in ('glbz', 'hands', 'prep') for f in sorted(glob.glob(os.path.join(ROOT, 'assets/squad/*_rig.' + e)))}
+html = re.sub(r"window\.SQUAD_V = \{[^}]*\}", "window.SQUAD_V = " + json.dumps(squad, separators=(',', ':')), html)
 html = re.sub(r'src="\./js/menu\.js(\?v=[^"]*)?"', 'src="./js/menu.js?v=' + v + '"', html)
 html = re.sub(r'src="\./js/loadart\.js(\?v=[^"]*)?"', 'src="./js/loadart.js?v=' + v + '"', html)
 html = re.sub(r'src="\./js/(loadink|loadscene/dogs)\.js(\?v=[^"]*)?"', r'src="./js/\1.js?v=' + v + '"', html)

@@ -6,7 +6,7 @@
 // used: the game measures the hands itself as it always has, and says so in the console. A change to handrig.js itself:
 // tests/lint.test.mjs fails until the files are made again.
 // File: 'RSP1', the header's length (u32), the header (JSON), then its arrays one after another; gzipped.
-import { pull } from './downloads.js';
+import { pull, stampOf } from './squadfiles.js';
 export const PREP_FMT = 3;      // data: { model, hands: { sign, data }, tone: { sign, data }, holds: how those hands hold every food and prop (js/holdfits.js) }
 const KINDS = { Int32Array, Int16Array, Uint32Array, Uint16Array, Uint8Array, Float32Array, Float64Array };
 
@@ -46,13 +46,12 @@ export function same(a, b) {
   const ka = Object.keys(a).filter(k => a[k] !== undefined), kb = Object.keys(b).filter(k => b[k] !== undefined); return ka.length === kb.length && ka.every(k => same(a[k], b[k]));
 }
 
-let VER = ''; try { VER = new URL(import.meta.url).search; } catch (e) {}      // (?v=<game version>)
 // (handrig.js's own test switches: with any of them on, it's measured here)
 const SWITCHES = ['rs_thumbband', 'rs_thax', 'rs_jointband', 'rs_farcut', 'rs_palmface', 'rs_thenar', 'rs_own', 'rs_ownrig', 'rs_handsmooth'];
 const off = () => { try { return globalThis.__PREP_BUILD || globalThis.HR_DBG || sessionStorage.getItem('rs_prep') === '0' || SWITCHES.some(k => sessionStorage.getItem(k) != null); } catch (e) { return false; } };
 export async function fetchPrep(url, first = false) {
   try { if (typeof DecompressionStream === 'undefined' || !/_rig\.glb(\?|$)/.test(url) || off()) return null;
-    const zip = await pull(url.split('?')[0].replace(/\.glb$/, '.prep') + VER, { first });
+    const zip = await pull(url.split('?')[0].replace(/\.glb$/, '.prep') + stampOf(url, 'prep'), { first });
     return readPrep(new Uint8Array(await new Response(new Blob([zip]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())); }
   catch (e) { return null; }
 }

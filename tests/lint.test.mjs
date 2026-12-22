@@ -1,5 +1,6 @@
 // Static checks on every game file: names that don't exist, assigning to constants, duplicate keys, impossible
 // comparisons, code that can never run (rules in eslint.config.mjs). Plus every file must at least parse.
+import zlib from 'zlib';
 import { ESLint } from 'eslint';
 import { execFileSync } from 'child_process';
 import fs from 'fs';
@@ -43,6 +44,10 @@ export default async function () {
   C.ok(man3.src === sha(Buffer.concat([rd('js/handrig.js'), rd('js/bodyprep.js'), rd('js/anatomy.js'), rd('js/grips.js'), rd('js/holdfits.js')])), 'js/handrig.js, bodyprep.js, anatomy.js, grips.js or holdfits.js changed since the hands were measured beforehand: run node tools/hands/prep.mjs');
   for (const [f, e] of Object.entries(man3.files)) { const glb = f.replace(/\.prep$/, '.glb'); C.ok(fs.existsSync(path.join(ROOT, f)), 'prep file missing: ' + f); C.ok(fs.existsSync(path.join(ROOT, glb)) && sha(rd(glb)) === e.glb, `${glb} changed since its hands were measured beforehand (the game measures them at every load till then): run node tools/hands/prep.mjs`); }
   for (const f of fs.readdirSync(path.join(ROOT, 'assets/squad')).filter(f => /_rig\.glb$/.test(f))) for (const [m, x] of [[man, 'hands'], [man3, 'prep']]) C.ok(m.files['assets/squad/' + f.replace(/\.glb$/, '.' + x)], `${f} has no .${x} file (a new person?): run node tools/hands/build.mjs ${f.replace('_rig.glb', '')}`);
+  // everybody's model zipped for the download, the same to the last byte, and every file's address says what's in it
+  { const V = JSON.parse((fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').match(/window\.SQUAD_V = (\{[^}]*\})/) || [])[1] || '{}'), h8 = (b) => crypto.createHash('sha256').update(b).digest('hex').slice(0, 8), dir = path.join(ROOT, 'assets/squad');
+    for (const f of fs.readdirSync(dir).filter(f => /_rig\.glb$/.test(f))) { const z = f + 'z', p = path.join(dir, z); let same = false; try { same = zlib.gunzipSync(fs.readFileSync(p)).equals(fs.readFileSync(path.join(dir, f))); } catch (e) {} C.ok(same, `${z} isn't ${f}: run node tools/hands/zip.mjs`); }
+    for (const f of fs.readdirSync(dir).filter(f => /_rig\.(glbz|hands|prep)$/.test(f))) C.ok(V[f] === h8(fs.readFileSync(path.join(dir, f))), `${f}'s address in index.html is out of date: run python3 tools/stamp.py`); }
   // hands made again as one skin (tools/hands/build2.mjs; Tommy's, behind rs_tommyhands): made from the generator and spec as they are now
   const man2 = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/squad/hands2.json'), 'utf8'));
   for (const [f, e] of Object.entries(man2.files)) { C.ok(fs.existsSync(path.join(ROOT, f)), 'hands file missing: ' + f);
