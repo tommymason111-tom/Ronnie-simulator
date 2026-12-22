@@ -125,6 +125,12 @@ html.lob #fr-bell { display: none !important; }      /* (the lobby has its own) 
 #lob .rc small { font:700 13px/1 var(--tx);color:var(--cream);text-shadow:0 1px 3px rgba(4,6,30,.95),0 0 8px rgba(8,12,48,.9) }
 #lob .sh { position:absolute;border-radius:50%;background:radial-gradient(rgba(3,4,22,.62),rgba(3,4,22,.3) 55%,transparent 72%);pointer-events:none }
 #lob #lob-bg { position:absolute;inset:0;z-index:-2;transition:transform .9s cubic-bezier(.3,.9,.3,1) }
+/* more than four in: the same place from higher up (#lob-hi) comes in over the street, and only then does the street go */
+#lob #lob-bg .str { transition: opacity .3s, visibility .3s; } #lob .hi #lob-bg .str { opacity: 0; visibility: hidden; transition-delay: .45s; }
+#lob #lob-hi { position: absolute; inset: 0; z-index: -1; opacity: 0; visibility: hidden; pointer-events: none; transition: transform .9s cubic-bezier(.3,.9,.3,1), opacity .45s, visibility .45s; } #lob .hi #lob-hi { opacity: 1; visibility: visible; } #lob #lob-hi img { position: absolute; max-width: none; }
+#lob .cut #lob-bg, #lob .cut #lob-bg .str, #lob .cut #lob-hi { transition: none; }
+#lob .hi .pl.on3 .sh { opacity: .8; } #lob .hi .pl .sh { height: 38px !important; bottom: -19px !important; }
+#lob .hi .nt { padding: 2px 5px 3px; border-radius: 6px; } #lob .hi .nt.r0 { font-size: 11px; } #lob .hi .nt.r1 { font-size: 10.5px; } #lob .hi .nt.r2 { font-size: 10px; } #lob .hi .nt b { max-width: 88px; overflow: hidden; text-overflow: ellipsis; } #lob.wide .hi .nt b { max-width: 130px; } #lob.wide .hi .nt.r0 { font-size: 13px; } #lob.wide .hi .nt.r1 { font-size: 12px; } #lob.wide .hi .nt.r2 { font-size: 11.5px; }
 #lob #crowd { position:absolute;left:50%;bottom:0;width:0;height:0;z-index:4 }
 #lob #crowd.still * { transition:none }
 #lob .pl { position:absolute;left:0;bottom:0;width:0;height:0;transform-origin:0 100%;transition:transform .7s cubic-bezier(.3,1.05,.4,1);outline-offset:20px }

@@ -243,8 +243,8 @@
   // makes the street, the people or the name of the game flash or move)
   const mark = (pg) => { for (const e of pg.children) e._h = e.outerHTML; return pg; };
   function patch() {
-    const now = $('.pg', pgs), t = document.createElement('template'); t.innerHTML = X[S.pg](); const neu = mark(t.content.firstElementChild), old = [...now.children].filter(e => e !== cv), want = [...neu.children], same = want.map(n => { const i = old.findIndex(e => e && e._h === n._h); return i < 0 ? null : old.splice(i, 1)[0]; });
-    now.classList.toggle('dancing', neu.classList.contains('dancing')); old.forEach(e => e.remove()); let at = now.firstElementChild; want.forEach((n, i) => { while (at === cv && at) at = at.nextElementSibling; if (same[i]) at = same[i].nextElementSibling; else now.insertBefore(n, at); });
+    const now = $('.pg', pgs), t = document.createElement('template'), ours = (e) => !!e && (e === cv || e.id === 'lob-hi'); t.innerHTML = X[S.pg](); const neu = mark(t.content.firstElementChild), old = [...now.children].filter(e => !ours(e)), want = [...neu.children], same = want.map(n => { const i = old.findIndex(e => e && e._h === n._h); return i < 0 ? null : old.splice(i, 1)[0]; });
+    now.classList.toggle('dancing', neu.classList.contains('dancing')); old.forEach(e => e.remove()); let at = now.firstElementChild; want.forEach((n, i) => { while (ours(at)) at = at.nextElementSibling; if (same[i]) at = same[i].nextElementSibling; else now.insertBefore(n, at); });
   }
   function draw(anim, all) {
     if (!S.on) return; const part = !anim && !all && /^(home|squad)$/.test(S.pg) && pgs._pg === S.pg; turn++; $$(':scope > :not(#lob-pg, #lob-ov, .toast)', lob).forEach(e => e.remove());
@@ -280,7 +280,13 @@
   const ZOOM = { 4: 1.16, 6: 1.1, 8: 1.05, 10: 1 }, TAG = 25, BK = 1.4, ppl = new Map();
   const tall = (p) => (p ? HT[p.f] * 100 : 172);
   const layOf = (n) => (S.wide ? LAYW : LAY)[slotsFor(n)];
-  function rows(P) {
+  // more than four in: from higher up (js/lobbyfit.js high), once that picture's here. hiP: the places whose picture is
+  const hiP = new Map(), hiKey = (pl) => (S.wide ? 'hw_' : 'hi_') + pl, hiHas = (pl) => hiP.get(hiKey(pl)) === 1;
+  function hiGet(pl) { const k = hiKey(pl); if (hiP.has(k)) return; hiP.set(k, 0); const i = new Image(); i.src = u(k); i.decode().then(() => { hiP.set(k, 1); if (S.on && S.pg === 'home' && all().length > 4) sync(); }, () => hiP.set(k, -1)); }      // (no picture: everybody stands where they always did)
+  const hiView = (n) => { if (n < 3 || (S.low && !S.wide)) return null; const pl = streetPl(); hiGet(pl); if (n < 5 || !hiHas(pl)) return null; const { top, lh, fl } = hometop(); return FIT.high({ wide: S.wide, n: slotsFor(n), W: S.w, H: S.h, floor: S.h - fl, top: top + lh + (S.wide ? (S.low ? 2 : 10) : 40) }); };      // (40: a name, and a line for notices)
+  const highUp = (p, s) => tall(p) * s.k * (s.r || 1);      // how tall somebody is on the page
+  function rows(P, V) {
+    if (V) return V.at.map(q => ({ x: q.x - S.w / 2, y: S.h - q.y, k: q.k / 100, z: 6 - q.row, r: q.r, row: q.row, v: { X: q.X, h: q.h, d: q.d, p: q.p } }));
     const n = P.length, L = layOf(n), { top, lh, fl } = hometop(), z = S.wide ? Math.min(1.35, S.w / 800) : S.w / 390, fit = S.h - fl - top - lh - (n > 10 ? 51 : 14) - (n > 4 && !S.wide ? 32 : 0);      // (with more than four in, a line's kept clear under the name of the game for notices: with four there's plenty)
    
     const lay = (f) => { const up = { 0: 0, 0.5: 36 * f }; let max = 0;
@@ -289,7 +295,7 @@
     let f = S.wide ? 1.4 : 1.16, o = lay(f); while (o.max > fit && f > 0.4) o = lay(f -= 0.02);
     return L.map((b, i) => { const k = b[2] * Math.min(f, z * 1.12), e = S.w / 2 - 9 - 40 * k; return { x: Math.max(-e, Math.min(e, b[0] * z)), y: fl + o.up[b[1]], k, z: 6 - Math.ceil(b[1]) }; });
   }
-  const tf = (x, y, k) => `translate(${x.toFixed(1)}px,${(-y).toFixed(1)}px) scale(${(k / BK).toFixed(3)})`;
+  const tf = (x, y, k, r = 1) => `translate(${x.toFixed(1)}px,${(-y).toFixed(1)}px) scale(${(k / BK).toFixed(3)},${(k * r / BK).toFixed(3)})`;
   function body(p) {
     const e = document.createElement('button'); e.type = 'button'; e.className = 'pl'; e.dataset.a = 'poke:' + p.id; e.setAttribute('aria-label', p.n + (p.you ? '. Change character' : ''));
     const H = 206 * BK, w = H * 470 / 900, h = `<span class="sh" style="left:${-40 * BK}px;bottom:${-8 * BK}px;width:${80 * BK}px;height:${17 * BK}px"></span><span class="fl d3"><img alt="" src="${u('s_' + p.f)}" draggable="false" style="left:${-w / 2}px;bottom:${-4.5 * BK}px;width:${w}px;height:${H}px"></span>`;
@@ -302,22 +308,18 @@
   const fixed = () => { const L = []; for (const e of $$('.hd > button, .side .rc, .deck, .nav', pgs)) if (e.offsetWidth) L.push(at(e)); for (const l of $$('.lgo > span', pgs)) { const A = [...l.children].map(at); if (A.length) L.push({ x: A[0].x, y: A[0].y, w: A[A.length - 1].x + A[A.length - 1].w - A[0].x, h: A[0].h }); }
     const m = $('#lob-more', pgs); if (m && !m.hidden) { const b = at(m); L.push({ ...b, x: (S.w - b.w) / 2 }); } return L; };
   const faceBox = (x, y, k) => ({ x: x - 10.5 * k, y: y - 14.5 * k, w: 21 * k, h: 26.5 * k });      // (x, y: the middle of a head; k: pixels a centimetre)
-  const headAt = (p, s) => ({ x: S.w / 2 + s.x, y: S.h - s.y - (tall(p) - 14) * s.k });
+  const headAt = (p, s) => ({ x: S.w / 2 + s.x, y: S.h - s.y - (tall(p) - 14) * s.k * (s.r || 1) });
   function slotsAt(P, L, capn) {
     const out = [], n = P.length, { fl } = hometop(); if (mp.locked) return out;
-    for (let i = n; i < Math.min(capn, C.max()); i++) { const s = L[i], w = Math.max(46, Math.min(76, 52 * s.k)), h = w * 1.36, b = { x: S.w / 2 + s.x - w / 2, y: S.h - h - s.y - (capn === 4 || s.y === fl ? 20 : 172 * s.k - h - 6), w, h, z: s.z };
-      b.under = P.slice(0, 10).some((p, j) => FIT.hit(b, { x: S.w / 2 + L[j].x - 28 * L[j].k, y: S.h - L[j].y - tall(p) * L[j].k, w: 56 * L[j].k, h: tall(p) * L[j].k })); out.push(b); }      // (under: somebody's stood in front of it)
+    for (let i = n; i < Math.min(capn, C.max()); i++) { const s = L[i], w = Math.max(46, Math.min(76, 52 * s.k)), h = w * 1.36, b = { x: S.w / 2 + s.x - w / 2, y: S.h - h - s.y - (capn === 4 || s.y === fl ? 20 : 172 * s.k * (s.r || 1) - h - 6), w, h, z: s.z };
+      b.under = P.slice(0, 10).some((p, j) => FIT.hit(b, { x: S.w / 2 + L[j].x - 28 * L[j].k, y: S.h - L[j].y - highUp(p, L[j]), w: 56 * L[j].k, h: highUp(p, L[j]) })); out.push(b); }      // (under: somebody's stood in front of it)
     return out;
   }
-  // a place for every name: over their head if it can be, else down at their feet or across their middle. Never on a face, a button or
-  // another name, or off the screen (js/lobbyfit.js)
+  // a place for every name (js/lobbyfit.js names): never on a face, a button or another name, or off the screen
   function seat(tags, L, P, slots) {
-    const Q = P.slice(0, 10), faces = Q.map((p, i) => { const h = headAt(p, L[i]); return { id: p.id, x: h.x, y: h.y, z: L[i].z, b: faceBox(h.x, h.y, L[i].k) }; }), bodies = Q.map((p, i) => ({ x: S.w / 2 + L[i].x - 24 * L[i].k, y: S.h - L[i].y - tall(p) * L[i].k, w: 48 * L[i].k, h: tall(p) * L[i].k, z: L[i].z }));
-    const items = tags.map(({ w, h, i }) => { const s = L[i], H = tall(Q[i]) * s.k, cx = S.w / 2 + s.x, fy = S.h - s.y, at = [], put = (y, c) => { for (let d = 0; d <= w / 2 + 6 * s.k; d += 4) for (const g of d ? [-1, 1] : [1]) { const x = Math.max(3, Math.min(S.w - w - 3, cx - w / 2 + g * d)); let cost = c + Math.abs(x + w / 2 - cx);
-          for (let j = 0; j < Q.length; j++) if (j !== i && L[j].z >= s.z && y + h > bodies[j].y + H * 0.13 && Math.abs(x + w / 2 - faces[j].x) < Math.abs(x + w / 2 - cx) + 14) cost += 60; at.push({ x, y, c: cost }); } };      // (on somebody else, and it would look like theirs)
-      for (let u = 0; u < 3; u++) put(fy - H - 3 - h - u * 7, u * 9); put(fy - h + 6, 26); put(fy - h - 6, 30); for (const [f, c] of [[0.16, 40], [0.3, 46], [0.42, 50], [0.54, 54], [0.66, 60]]) put(fy - H * f - h, c); return { w, h, at }; });
-    const got = FIT.choose(items, [...fixed(), ...slots, ...faces.map(f => f.b)]); spots = { faces, bodies, tags: [], slots };
-    tags.forEach(({ o, w, h, i }, k) => { const q = got[k] || { x: Math.max(3, Math.min(S.w - w - 3, S.w / 2 + L[i].x - w / 2)), y: S.h - L[i].y - h + 6, w, h }; spots.tags.push({ x: q.x, y: q.y, w, h, id: Q[i].id, bad: !got[k] }); o.t.style.transform = `translate(${(q.x + w / 2 - S.w / 2).toFixed(1)}px,${(q.y + h - S.h).toFixed(1)}px) translate(-50%,0)`; });
+    const who = P.slice(0, 10).map((p, i) => { const s = L[i], h = headAt(p, s), x = S.w / 2 + s.x, y = S.h - s.y, H = highUp(p, s); return { id: p.id, x, y, k: s.k, H, z: s.z, hx: h.x, hy: h.y, f: faceBox(h.x, h.y, s.k), b: { x: x - 24 * s.k, y: y - H, w: 48 * s.k, h: H, z: s.z } }; });
+    const got = FIT.names({ tags, who, walls: [...fixed(), ...slots, ...who.map(q => q.f)], W: S.w }); spots = { faces: who.map(q => ({ id: q.id, x: q.hx, y: q.hy, z: q.z, b: q.f })), bodies: who.map(q => q.b), tags: [], slots };
+    tags.forEach(({ o, w, h, i }, k) => { const q = got[k] || { x: Math.max(3, Math.min(S.w - w - 3, S.w / 2 + L[i].x - w / 2)), y: S.h - L[i].y - h + 6, w, h }; spots.tags.push({ x: q.x, y: q.y, w, h, id: who[i].id, bad: !got[k] }); o.t.style.transform = `translate(${(q.x + w / 2 - S.w / 2).toFixed(1)}px,${(q.y + h - S.h).toFixed(1)}px) translate(-50%,0)`; });
   }
 
   // ---------------------------------------------------------------- what people say in the lobby: the game's own speech bubble over whoever
@@ -327,7 +329,7 @@
   function speak(id, t) {
     const o = ppl.get(id); if (!t || !o || !S.on || S.pg !== 'home') return; hush(id); const e = document.createElement('div'); e.className = 'bub'; e.setAttribute('role', 'status'); e.style.setProperty('--c', SO[o.f].c);
     e.innerHTML = `<svg aria-hidden="true"><polygon fill="${SO[o.f].c}"/><polygon fill="#fff"/></svg><p>${esc(t)}</p>`; const b = { id, e, t0: performance.now(), at: null, off: null }; said.set(id, b); $('#crowd').append(e);
-    b.shapes = [150, 118, 92].map(m => { e.style.maxWidth = m + 'px'; const w = Math.ceil(e.offsetWidth), h = Math.ceil(e.offsetHeight); return { m, w, h }; }).filter((q, i, A) => !i || q.w < A[i - 1].w); e.style.visibility = 'hidden';
+    b.shapes = [150, 118, 92, 205].map(m => { e.style.maxWidth = m + 'px'; const w = Math.ceil(e.offsetWidth), h = Math.ceil(e.offsetHeight); return { m, w, h }; }).filter((q, i, A) => !A.slice(0, i).some(a => a.w === q.w)); e.style.visibility = 'hidden';
     b.end = setTimeout(() => hush(id), Math.min(5200, 2300 + t.length * 45)); follow3(1);
   }
   function hush(id) { const b = said.get(id); if (!b) return; said.delete(id); clearTimeout(b.end); b.e.remove(); }
@@ -340,9 +342,16 @@
     const late = now || performance.now() - bubT > 150; let moved = 0;
     for (const b of said.values()) { const h = heads.get(b.id); if (!h) continue; const m = { x: h.x, y: h.y + h.b.h * 0.2 }, walls = [...stuck, ...[...heads.values()].map(f => f.b), ...[...said.values()].filter(q => q !== b && q.at).map(q => q.at)];
       let q = b.at && b.off ? { ...b.at, x: m.x + b.off.x, y: m.y + b.off.y } : null; if (q) { const T = FIT.tail(q, m, walls); if (q.x < 4 || q.y < 4 || q.x + q.w > S.w - 4 || q.y + q.h > S.h - 4 || T.n < 5 || walls.some(k => FIT.hit(q, k, 1))) q = null; else { q.tip = T.tip; q.base = T.base; } }
-      if (!q && !late) continue; if (!q) { moved = 1; q = FIT.bubble({ m, shapes: b.shapes, walls, faces: [...heads].filter(([k]) => k !== b.id).map(([, f]) => f.b), bodies: spots.bodies, W: S.w, H: S.h, was: b.at }); if (q) b.off = { x: q.x - m.x, y: q.y - m.y }; }
+      if (!q && !late) continue; if (!q) { moved = 1; const o = { bodies: spots.bodies, W: S.w, H: S.h }; q = FIT.bubble({ m, shapes: b.shapes, walls, faces: [...heads].filter(([k]) => k !== b.id).map(([, f]) => f.b), ...o, was: b.at });
+        if (!q && !b.shy && said.size > 1) { b.shy = 1; return budge(heads, stuck, o); } if (q) b.off = { x: q.x - m.x, y: q.y - m.y }; }
       b.at = q; show(b, q); }
     if (moved) bubT = performance.now();
+  }
+  // (somebody can't get a word in: everybody's bubble finds a place again, them first. Once a bubble, so two never take turns shoving)
+  function budge(heads, stuck, o) {
+    const B = [...said.values()].filter(b => heads.has(b.id)).sort((a, b) => (b.shy || 0) - (a.shy || 0)), M = B.map(b => { const h = heads.get(b.id); return { x: h.x, y: h.y + h.b.h * 0.2 }; });
+    const got = FIT.talk(B.map((b, i) => ({ m: M[i], shapes: b.shapes, was: b.at, faces: [...heads].filter(([k]) => k !== b.id).map(([, f]) => f.b) })), { ...o, walls: [...stuck, ...[...heads.values()].map(f => f.b)] });
+    B.forEach((b, i) => { const q = got[i]; b.at = q; b.off = q && { x: q.x - M[i].x, y: q.y - M[i].y }; show(b, q); }); bubT = performance.now();
   }
   function show(b, q) {
     b.e.style.visibility = q ? 'visible' : 'hidden'; if (!q) return; b.e.style.maxWidth = b.shapes[q.s].m + 'px'; b.e.style.transform = `translate(${(q.x - S.w / 2).toFixed(1)}px,${(q.y - S.h).toFixed(1)}px)`;
@@ -350,22 +359,32 @@
     const poly = (r, i, n) => { const a = side ? [x - r, y - out[1] * i] : [x - out[0] * i, y - r], c = side ? [x + r, y - out[1] * i] : [x - out[0] * i, y + r]; return `${a} ${c} ${tx - dx / d * n},${ty - dy / d * n}`; }; P[0].setAttribute('points', poly(9, 1, 0)); P[1].setAttribute('points', poly(5.5, 3.4, 4.2)); b.e.style.transformOrigin = '0 0';
   }
 
+  // the ground everybody's on: the street as it always was, or the same place from higher up. One fades into the other as the camera goes up and back
+  function viewTo(V, capn, first) {
+    const bg = $('#lob-bg'), pg = bg.parentNode, was = pg.classList.contains('hi'); bg.style.transform = `scale(${V ? 0.86 : ZOOM[capn]})`; let e = $('#lob-hi', pg);
+    if (V) { const pl = streetPl(), k = hiKey(pl), f = S.h - hometop().fl; if (!e || e.dataset.k !== k) { if (e) e.remove(); bg.insertAdjacentHTML('afterend', `<div id="lob-hi" data-k="${k}"><img alt="" src="${u(k)}"></div>`); e = $('#lob-hi', pg); }
+      const i = e.firstChild, s = `left:${V.x}px;top:${V.y}px;width:${V.w}px;height:${V.h}px`; e.style.transformOrigin = `50% ${f}px`;
+      // (the picture's drawn at the size it ends up, and starts from the size it was: nearer, coming up from four; or as near as it was before)
+      if (i._s !== s) { const from = !was ? 1.3 : e._w ? e._w / V.w : 1; i._s = s; i.style.cssText = s; e._w = V.w; if (!first && !calm && from !== 1) { e.style.transition = 'none'; e.style.transform = `scale(${from})`; void e.offsetWidth; e.style.transition = ''; } } e.style.transform = 'none'; }
+    else if (e) { e._w = 0; e.style.transform = 'scale(1.3)'; if (e.firstChild) e.firstChild._s = ''; }
+    if (first || calm) { pg.classList.add('cut'); requestAnimationFrame(() => requestAnimationFrame(() => pg.classList.remove('cut'))); } if (V && !was) void pg.offsetWidth; pg.classList.toggle('hi', !!V);
+  }
   function sync(first) {
     const c = $('#crowd'); if (!c) return; if (first) ppl.clear();
-    const P = all(), n = P.length, capn = slotsFor(n), seen = new Set(), L = rows(P), tags = [], room = inRoom(), slots = slotsAt(P, L, capn); c.classList.toggle('still', !!first);
+    const P = all(), n = P.length, capn = slotsFor(n), seen = new Set(), V = hiView(n), L = rows(P, V), tags = [], room = inRoom(), slots = slotsAt(P, L, capn); c.classList.toggle('still', !!first);
     P.slice(0, 10).forEach((p, i) => { const s = L[i]; let o = ppl.get(p.id), neu = false; seen.add(p.id);
       if (o && o.f !== p.f) { o.e.remove(); o.t.remove(); o = null; ppl.delete(p.id); }
       if (!o) { neu = !first && !S.seen.has(p.id); const t = document.createElement('span'); t.className = 'nt'; o = { e: body(p), t, f: p.f }; c.append(o.e, t); ppl.set(p.id, o); if (neu && !calm && T3) { const q = o, id = p.id; q.from = 1; q.e.classList.add('hold'); setTimeout(() => { q.from = 0; q.e.classList.remove('hold'); if (T3) T3.here(id); }, 3000); }      // (in 3D they walk in, once their model's here: 3 seconds at most)
        
-        if (neu && !calm) { const side = s.x < 0 || (!s.x && i % 2) ? -1 : 1; o.e.style.transform = tf(side * (S.w / 2 + 90), s.y, s.k); t.style.opacity = 0; t.style.transform = `translate(${side * (S.w / 2 + 90)}px,${-s.y - 120}px) translate(-50%,0)`; o.e.classList.add('walk'); setTimeout(() => o.e.classList.remove('walk'), 720); void o.e.offsetWidth; } if (o.from) o.from = { x: S.w / 2 + (s.x < 0 || (!s.x && i % 2) ? -1 : 1) * (S.w / 2 + 90) }; }
+        if (neu && !calm) { const side = s.x < 0 || (!s.x && i % 2) ? -1 : 1; o.e.style.transform = tf(side * (S.w / 2 + 90), s.y, s.k, s.r); t.style.opacity = 0; t.style.transform = `translate(${side * (S.w / 2 + 90)}px,${-s.y - 120}px) translate(-50%,0)`; o.e.classList.add('walk'); setTimeout(() => o.e.classList.remove('walk'), 720); void o.e.offsetWidth; } if (o.from) o.from = { x: S.w / 2 + (s.x < 0 || (!s.x && i % 2) ? -1 : 1) * (S.w / 2 + 90) }; }
       o.s = s;
-      o.e.style.zIndex = s.z; o.e.style.transform = tf(s.x, s.y, s.k); o.e.setAttribute('aria-label', p.n + (p.you ? '. Change character' : ''));
-      const hh = tall(p) * s.k; o.t.innerHTML = (p.host && room ? ic('crown') : room && p.r ? ic('tick') : '') + `<b>${esc(p.n)}</b>`; o.t.className = 'nt' + (p.you ? ' you' : '') + (room && !p.host && !p.r ? ' nr' : ''); o.t.style.setProperty('--c', p.col || 'transparent'); o.t.style.opacity = 1;
-      o.t.classList.toggle('sm', n > 6 && !S.wide); tags.push({ o, w: o.t.offsetWidth || 80, h: o.t.offsetHeight || 22, i }); });
+      o.e.style.zIndex = s.z; o.e.style.transform = tf(s.x, s.y, s.k, s.r); o.e.setAttribute('aria-label', p.n + (p.you ? '. Change character' : ''));
+      o.t.innerHTML = (p.host && room ? ic('crown') : room && p.r ? ic('tick') : '') + `<b>${esc(p.n)}</b>`; o.t.className = 'nt' + (p.you ? ' you' : '') + (room && !p.host && !p.r ? ' nr' : ''); o.t.style.setProperty('--c', p.col || 'transparent'); o.t.style.opacity = 1;
+      o.t.classList.toggle('sm', n > 6 && !S.wide && !V); for (const r of [0, 1, 2]) o.t.classList.toggle('r' + r, !!V && s.row === r); tags.push({ o, w: o.t.offsetWidth || 80, h: o.t.offsetHeight || 22, i }); });
     seat(tags, L, P, slots);
     for (const [k, o] of ppl) if (!seen.has(k)) { ppl.delete(k); pend.delete(k); if (first || calm) { o.e.remove(); o.t.remove(); } else { o.t.remove(); o.e.classList.add('bye'); setTimeout(() => o.e.remove(), 560); } }
     $$('.slot', c).forEach(e => e.remove()); slots.forEach(q => { c.insertAdjacentHTML('beforeend', `<button type="button" class="slot" data-a="ov:invite" aria-label="Invite a mate" style="z-index:${q.under ? q.z - 1 : 8};left:${q.x - S.w / 2}px;bottom:${S.h - q.y - q.h}px;width:${q.w}px;height:${q.h}px">${ic('plus')}INVITE</button>`); });
-    $('#lob-bg').style.transform = `scale(${ZOOM[capn]})`; const q = $('#lob-n'); if (q) { q.textContent = n; q.hidden = false; }
+    viewTo(V, capn, first); const q = $('#lob-n'); if (q) { q.textContent = n; q.hidden = false; }
     const m = $('#lob-more'); m.hidden = n <= 10; if (n > 10) m.innerHTML = `<span>+${n - 10} MORE</span> SEE EVERYONE`;
     S.seen = new Set(P.map(p => p.id)); seatToast(); if (T3) T3.behind(slots.filter(q => q.under)); resay(); stage3(first || calm ? 0 : 1300); if (first) { void c.offsetWidth; requestAnimationFrame(() => c.classList.remove('still')); }
   }
@@ -390,7 +409,7 @@
   // who's on the stage, and where. ms: how long anybody new takes to walk in
   function stage3(ms = 0) {
     const here = S.pg === 'home' ? $('#crowd') : S.pg === 'squad' ? $('.pg', pgs) : null; if (!S.on || S.away || !here) { if (T3) T3.pause(); return; }
-    const L = [...ppl].filter(([, o]) => o.s).map(([id, o]) => ({ id, ch: o.f, x: S.w / 2 + o.s.x, y: S.h - o.s.y, k: 100 * o.s.k, z: o.s.z, hide: S.pg !== 'home', from: o.from }));
+    const L = [...ppl].filter(([, o]) => o.s).map(([id, o]) => ({ id, ch: o.f, x: S.w / 2 + o.s.x, y: S.h - o.s.y, k: 100 * o.s.k, z: o.s.z, v: o.s.v || null, hide: S.pg !== 'home', from: o.from }));
     if (S.pg === 'squad') { const { sh, p, cx } = geo(); L.push({ id: 'lock', ch: S.who, x: cx, y: sh - FLR, k: p, z: 9 }); } if (!T3) { if (L.length) make3(); return; }
     if (cv.parentNode !== here) here.append(cv); const box = S.pg === 'home' ? `left:${-S.w / 2}px;bottom:0;z-index:7;` : 'left:0;top:0;z-index:3;', px = Math.min((devicePixelRatio || 1) * S.z, 2 * S.z, Math.sqrt(4.2e6 / (S.w * S.h))), k = [S.w, S.h, px, box].join();
     if (cv._k !== k) { cv._k = k; cv.style.cssText = box + `width:${S.w}px;height:${S.h}px`; T3.size(S.w, S.h, px); }

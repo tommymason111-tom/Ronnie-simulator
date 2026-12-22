@@ -6,6 +6,9 @@
 //   choose(items, walls)                one place each: items [{ w, h, at: [{ x, y, c }] }] (c: how good it is, lowest best), walls: boxes
 //                                       nothing may touch. Returns a place each, null where there's none, at the lowest cost all told
 //   bubble(o)                           a bubble for a mouth at o.m: { x, y, w, h, s, tip, base } (s: which of o.shapes), or null
+//   names(o)                            a place for everybody's name tag: over their head if it can be, else at their feet or across them
+//   high(o)                             more than four in: where everybody stands in the view from higher up, and where its picture goes
+//   talk(list, o)                       a few talking at once: a bubble each, budging up if somebody can't get a word in
 //   notice(o)                           a notice: { x, y, w, h, s }, as near the top as there's room, off everybody if it can be
 window.LobbyFit = (function () {
   'use strict';
@@ -31,7 +34,7 @@ window.LobbyFit = (function () {
   }
   // o: { m: their mouth, shapes: [{ w, h }], walls, faces: other people's (not theirs), bodies, W, H, was }
   function bubble(o) {
-    let best = null, bc = Infinity; const { m, W, H } = o, step = 6;
+    let best = null, bc = Infinity; const { m, W, H, step = 6 } = o;
     o.shapes.forEach((q, s) => { const x0 = Math.max(4, m.x - q.w - 130), x1 = Math.min(W - q.w - 4, m.x + 130), y0 = Math.max(4, m.y - q.h - 210), y1 = Math.min(H - q.h - 4, m.y + 200);
       for (let y = y0; y <= y1; y += step) for (let x = x0; x <= x1; x += step) {
         const b = { x, y, w: q.w, h: q.h }, gx = Math.max(b.x - m.x, 0, m.x - b.x - b.w), gy = Math.max(b.y - m.y, 0, m.y - b.y - b.h), gap = Math.hypot(gx, gy);
@@ -43,6 +46,13 @@ window.LobbyFit = (function () {
       } });
     return best;
   }
+  // list: [{ m, shapes, faces, was }], and o the rest of a bubble's (walls, bodies, W, H). Whoever can't find anywhere gets first pick next time round
+  function talk(list, o) {
+    let L = list.map((q, i) => i), best = null, bn = -1;
+    for (let k = 0; k < 4; k++) { const got = list.map(() => null), out = []; for (const i of L) { const q = bubble({ ...o, ...list[i], step: 8, walls: [...o.walls, ...got.filter(Boolean)] }); if (q) got[i] = q; else out.push(i); }
+      const n = list.length - out.length; if (n > bn) { bn = n; best = got; } if (!out.length) break; L = [...out, ...L.filter(i => !out.includes(i))]; }
+    return best;
+  }
   // o: { shapes, walls, bodies, W, H, top }
   function notice(o) {
     let best = null, bc = Infinity;
@@ -50,5 +60,41 @@ window.LobbyFit = (function () {
       const b = { x, y, w: q.w, h: q.h }; let c = y * 0.3 + Math.abs(x + q.w / 2 - o.W / 2) * 0.5 + s * 8; if (c >= bc || o.walls.some(k => hit(b, k, 3))) continue; for (const k of o.bodies || []) c += over(b, k) * 0.05; if (c < bc) { bc = c; best = { ...b, s }; } } });
     return best;
   }
-  return { hit, choose, bubble, notice, tail };
+  // ---- everybody's name. o: { tags: [{ w, h, i }], who: [{ x, y (their feet), k (pixels a cm), H (how tall on the screen), z, f: their
+  // face, b: their body }], walls, W, over (what a tag costs over somebody it isn't) }. Who's in front (z) covers who's behind, so a name on
+  // somebody's chest has to be on its owner's
+  function names({ tags, who, walls, W }) {
+    const items = tags.map(({ w, h, i }) => { const { x: cx, y: fy, k, H, z } = who[i], at = [], put = (y, c) => { for (let d = 0; d <= w / 2 + 6 * k; d += 4) for (const g of d ? [-1, 1] : [1]) { const x = Math.max(3, Math.min(W - w - 3, cx - w / 2 + g * d)); let cost = c + Math.abs(x + w / 2 - cx);
+          for (let j = 0; j < who.length; j++) if (j !== i && who[j].z >= z && y + h > who[j].b.y + H * 0.13 && Math.abs(x + w / 2 - who[j].x) < Math.abs(x + w / 2 - cx) + 14) cost += 60; at.push({ x, y, c: cost }); } };      // (on somebody else, and it would look like theirs)
+      for (let u = 0; u < 3; u++) put(fy - H - 3 - h - u * 7, u * 9); put(fy - h + 6, 26); put(fy - h - 6, 30); for (const [f, c] of [[0.16, 40], [0.3, 46], [0.42, 50], [0.54, 54], [0.66, 60]]) put(fy - H * f - h, c); return { w, h, at }; });
+    return choose(items, walls);
+  }
+
+  // ---- THE VIEW FROM HIGHER UP: with more than four in, the camera goes up and back and everybody stands about on the ground,
+  // each in a gap of the row in front. It's the very camera the pictures (assets/home/hi_*, hw_*) were drawn through: tools/home/high.json,
+  // written by the bake. h: metres up; pitch: degrees down; f: its length in the picture's pixels. Spots: [metres across, metres off], you first
+  const CAM = { tall: { pic: 'hi_', W: 1170, H: 2532, f: 2224.25, pitch: 19.21, h: 3.98, safe: 1015 }, wide: { pic: 'hw_', W: 1920, H: 1200, f: 1904, pitch: 9.774, h: 3.7, safe: 742 } };
+  const SPOT = {
+    tall: { 6: [[0, 6.72], [-1.18, 6.91], [1.18, 6.91], [-0.64, 9], [0.64, 9], [0, 12.1]],
+      8: [[0, 6.72], [-1.18, 6.91], [1.18, 6.91], [-0.72, 8.94], [0.72, 8.94], [-2.04, 9.25], [2.04, 9.25], [0, 12.36]],
+      10: [[0, 6.72], [-1.18, 6.91], [1.18, 6.91], [-0.72, 8.94], [0.72, 8.94], [-2.04, 9.25], [2.04, 9.25], [0, 12.36], [-1.82, 12.52], [1.77, 12.52]] },
+    wide: { 6: [[0, 9.54], [-2.32, 9.79], [1.83, 9.79], [-1.3, 12.25], [1.13, 12.25], [3.1, 12.34]],
+      8: [[0, 9.54], [-2.32, 9.79], [1.83, 9.79], [-1.3, 12.25], [1.13, 12.25], [3.1, 12.34], [-3.6, 12.34], [4.88, 12.34]],
+      10: [[0, 9.54], [-2.32, 9.79], [1.83, 9.79], [-1.3, 12.25], [1.13, 12.25], [-5.27, 12.34], [4.3, 12.34], [-4.88, 14.7], [3.85, 14.7], [6.27, 14.7]] } };
+  const NEAR = { 6: 1.2, 8: 1.06, 10: 1 };      // (the fewer there are, the nearer it comes: if there's room under the name of the game, and nobody's off the sides)
+  // o: { wide, n: spots (6, 8 or 10), W, H, floor: how far down the page the front row's feet go, top: nobody's head or name above this, air:
+  // room to keep over the back row for a speech bubble }.
+  // (sq: a page too narrow for the lot of them stands them closer together)
+  // Returns { pic, x, y, w, h: where the picture goes; ground: nobody's feet above this; at: [{ x, y: their feet, k: pixels a metre,
+  // r: how tall they look from up there (1: as from straight on), row, X, d, h, p: where the camera is from them, in metres, and radians down }] }
+  function high({ wide, n, W, H, floor, top, air = 74 }) {
+    const c = CAM[wide ? 'wide' : 'tall'], p = c.pitch * Math.PI / 180, cs = Math.cos(p), sn = Math.sin(p), min = W / c.W; let t = 1, L, G, low, far, roof, s;
+    const see = ([X, d], up = 0) => { const z = d * cs + (c.h - up) * sn, k = c.f / z; return { x: c.W / 2 + X * k, y: c.H / 2 + ((c.h - up) * cs - d * sn) * k, k }; };
+    // (a short page: everybody a bit further off, so there's still air over their heads for what they say. t: how much)
+    for (; ; t += 0.05) { L = SPOT[wide ? 'wide' : 'tall'][n].map(([X, d]) => [X * t, d * t]); G = L.map(q => see(q)); low = Math.max(...G.map(q => q.y)); far = Math.max(...G.map(q => Math.abs(q.x - c.W / 2) + 0.36 * q.k)); roof = Math.min(...L.map(q => see(q, 1.84).y));
+      s = Math.max(min, (H - floor) / (c.H - low)); if (t >= 1.4 || floor - (low - roof) * s >= top + air || Math.min(...G.map(q => q.y)) < c.safe + 12) break; }
+    s = Math.max(s, Math.min(NEAR[n] * min, (W / 2 - 3) / far, (floor - top - air) / (low - roof))); const sq = Math.min(1, (W / 2 - 3) / (far * s)), x = W / 2 - c.W / 2 * s, y = floor - low * s;
+    return { pic: c.pic, x, y, w: c.W * s, h: c.H * s, ground: y + c.safe * s, at: G.map((q, i) => ({ x: W / 2 + (q.x - c.W / 2) * s * sq, y: y + q.y * s, k: q.k * s, r: (q.y - see(L[i], 1.75).y) / (1.75 * q.k), row: i < 3 ? 0 : L[i][1] / t > (wide ? 13.5 : 11) ? 2 : 1, X: L[i][0] * sq, d: L[i][1], h: c.h, p })) };
+  }
+  return { hit, choose, bubble, notice, tail, names, high, talk };
 })();

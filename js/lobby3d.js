@@ -10,6 +10,8 @@
 //   S.turn(id, yaw) / S.yaw(id) / S.spin(id, from)  turned by a finger; round once and back to the front
 //   S.knock(id, side)                               a slight hit, and straight back
 //   S.ready(id), S.onReady(f)                       their model's up, so their picture can go
+//   S.set([{ id, ch, x, y, k, z, v }], ms)          who's in, their feet (x, y) and size (k: pixels a metre) on the page, and v: where the camera is from them
+//                                                   ({ X across, d off, h up: metres, p: radians down}: js/lobbyfit.js high), or null: straight in front, as with four or fewer
 //   S.head(id)                                      the middle of their head, now: { x, y, k } (CSS pixels, and pixels a metre)
 //   S.behind([{ x, y, w, h }])                      boxes on the page an emote's scenery goes behind (the INVITE boxes), CSS pixels
 //   S.size(w, h, ratio), S.pause(), S.resume(), S.dispose()
@@ -38,6 +40,7 @@ import { voiceLine, playSong, fadeSong } from './voices.js';
 
 const TALL = 9, UP = 1.55, FAR = 14;      // (each person's window: this many metres square, its middle this far off the floor, seen from this far off. Room for a jump, a flag, Harry's van)
 const ROOM = { bounds: { x0: -50, x1: 50, y0: 0, y1: 6, z0: -50, z1: 50 }, blockers: [], tables: [], seats: [], spawns: [[0, 0, 0]], tommySpots: [new THREE.Vector2(0, 0)] };
+const LOW = { X: 0, h: UP, d: FAR, p: 0 };      // (the camera from somebody when it's straight in front)
 const lerp = THREE.MathUtils.lerp, ease = (t) => 1 - Math.pow(1 - t, 3), who = (ch) => (ch === 'tommy' || SQUAD[ch] ? ch : 'ronnie');
 
 // their model fetched and unpacked before the lobby opens
@@ -50,7 +53,7 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
   const pm = new THREE.PMREMGenerator(r), envRT = pm.fromScene(new RoomEnvironment(), 0.04); pm.dispose();
   // (how this renderer lets go of a picture: found from a tiny one of its own. A skin's own dispose() would take it off the game's renderer too)
   const probe = new THREE.DataTexture(new Uint8Array(4), 1, 1); probe.needsUpdate = true; r.initTexture(probe); const letGo = (probe._listeners && probe._listeners.dispose || [])[0]; probe.dispose();
-  const world = new CANNON.World(), men = new Map(), queue = []; let H = 1, on = false, raf = 0, last = 0, dead = false, busy = false, ours = new Map(), told = () => {}, moved = () => {}, boxes = [];
+  const world = new CANNON.World(), men = new Map(), queue = []; let W = 1, H = 1, on = false, raf = 0, last = 0, dead = false, busy = false, ours = new Map(), told = () => {}, moved = () => {}, boxes = [];
   const onLost = (e) => { e.preventDefault(); if (!dead) lost(); }; canvas.addEventListener('webglcontextlost', onLost);
 
   function light(sc) {      // a key from the front, a warm edge from the pub's windows and a blue one from the night
@@ -84,7 +87,7 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
   function step(m, dt) {
     const c = m.c, g = c.rag; if (!g.mesh || !g.pose) return; if (!m.skin) { m.skin = 1; own(m).catch((e) => { console.warn('lobby3d', m.ch, e); m.bad = true; told(m.id); }); }
     // where they are on the screen, and how fast that is on their own two feet
-    let sp = 0; if (m.go && m.up) { const f = m.go, t = Math.min(1, (f.t += dt) / f.s), e = f.walk ? t : ease(t), x = m.x; m.x = lerp(f.x, f.to.x, e); m.y = lerp(f.y, f.to.y, e); m.k = lerp(f.k, f.to.k, e); sp = (m.x - x) / m.k / dt; if (t >= 1) { m.go = null; if (m.bye) { drop(m); return; } } }
+    let sp = 0; if (m.go && m.up) { const f = m.go, t = Math.min(1, (f.t += dt) / f.s), e = f.walk ? t : ease(t), x = m.x; m.x = lerp(f.x, f.to.x, e); m.y = lerp(f.y, f.to.y, e); m.k = lerp(f.k, f.to.k, e); if (f.w !== f.to.w) m.w = t >= 1 ? f.to.w : { X: lerp(f.w.X, f.to.w.X, e), h: lerp(f.w.h, f.to.w.h, e), d: lerp(f.w.d, f.to.w.d, e), p: lerp(f.w.p, f.to.w.p, e) }; sp = (m.x - x) / m.k / dt; if (t >= 1) { m.go = null; if (m.bye) { drop(m); return; } } }
     m.sp = lerp(m.sp, sp, 1 - Math.exp(-dt * 12)); const v = Math.abs(m.sp); m.ww = lerp(m.ww, v > 0.25 ? 1 : 0, 1 - Math.exp(-dt * 9)); if (m.ww < 0.004) m.ww = 0;
     if (m.sv) { m.yaw += m.sv * dt; m.sv *= Math.exp(-dt * 3.2); if (Math.abs(m.sv) < 0.02) m.sv = 0; }      // (let go of mid-turn: carries on a little)
     if (m.rnd) { m.rnd.t = Math.min(1, m.rnd.t + dt / 1.1); m.yaw = lerp(m.rnd.a, m.rnd.b, ease(m.rnd.t)); if (m.rnd.t >= 1) m.rnd = null; }
@@ -112,6 +115,17 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
   const flats = new Map();
   function flat(ch) { let f = flats.get(ch); if (f || !pic) return f; f = { ok: false }; flats.set(ch, f); const im = new Image(); im.onload = () => { if (dead) return; const t = f.tex = new THREE.Texture(im), h = 2.06, w = h * im.naturalWidth / im.naturalHeight; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true;
       f.sc = new THREE.Scene(); f.mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h).translate(0, h / 2 - 0.045, 0), new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.35, toneMapped: false })); f.sc.add(f.mesh); f.ok = true; }; im.src = pic(ch); return f; }
+  // ---- the camera. Straight in front of each of them, looking at a square of the page round them; or, from higher up, the one the picture
+  // of the place was drawn through, the whole page's, and they're stood on its ground. Halfway between while it's going up or coming down:
+  // their feet are always where the page says (x, y), k pixels to a metre there
+  const straight = (w) => w === LOW || (w.d === FAR && w.h === UP && !w.X && !w.p);
+  function eye(at, w) { const cs = Math.cos(w.p), sn = Math.sin(w.p); return { cs, sn, f: at.k * (w.d * cs + w.h * sn), cx: at.x - at.k * w.X, cy: at.y - at.k * (w.h * cs - w.d * sn) }; }
+  function seen(at, w, p) { const e = eye(at, w), a = p.y - w.h, b = p.z - w.d, z = -a * e.sn - b * e.cs, k = e.f / z; return { x: e.cx + (p.x + w.X) * k, y: e.cy - (a * e.cs - b * e.sn) * k, k }; }
+  function aim(at, w, low, high) {
+    if (straight(w)) { const px = TALL * at.k; low.position.set(0, UP, FAR); low.lookAt(0, UP, 0); r.setViewport(at.x - px / 2, H - (at.y - UP * at.k) - px / 2, px, px); return low; }
+    const e = eye(at, w), n = 1, q = n / e.f; high.position.set(-w.X, w.h, w.d); high.rotation.set(-w.p, 0, 0); high.projectionMatrix.makePerspective(-e.cx * q, (W - e.cx) * q, e.cy * q, (e.cy - H) * q, n, 90); high.projectionMatrixInverse.copy(high.projectionMatrix).invert(); r.setViewport(0, 0, W, H); return high;
+  }
+  const upCam = new THREE.PerspectiveCamera();
   const flatCam = new THREE.PerspectiveCamera(2 * THREE.MathUtils.radToDeg(Math.atan(TALL / 2 / FAR)), 1, 1, 60);
   const see = (o) => { let v = o.material; v = v && [].concat(v); return !!v && v.every(x => x.transparent); };
   function people(list) {
@@ -119,8 +133,7 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
     const sets = list.map(m => (m.up && !m.bad ? scenery(m) : [])), any = sets.some(l => l.length); let no = 200;
     if (any && boxes.length) { const k = r.getPixelRatio(); st.setMask(0xff); gl.enable(gl.SCISSOR_TEST); gl.clearStencil(255); for (const b of boxes) { gl.scissor(Math.round(b.x * k), Math.round((H - b.y - b.h) * k), Math.round(b.w * k), Math.round(b.h * k)); gl.clear(gl.STENCIL_BUFFER_BIT); } gl.clearStencil(0); gl.disable(gl.SCISSOR_TEST); }
     list.forEach((m, i) => {
-      const F = !m.up || m.bad, at = F && m.go ? m.go.to : m, cam = F ? flatCam : m.cam, px = TALL * at.k, L = sets[i], draw = () => r.render(F ? flat(m.ch).sc : m.sc, cam); cam.position.set(0, UP, FAR); cam.lookAt(0, UP, 0);
-      r.setViewport(at.x - px / 2, H - (at.y - UP * at.k) - px / 2, px, px); r.clearDepth(); if (!any) { draw(); return; }
+      const F = !m.up || m.bad, at = F && m.go ? m.go.to : m, cam = aim(at, at.w || m.w, F ? flatCam : m.cam, upCam), L = sets[i], draw = () => r.render(F ? flat(m.ch).sc : m.sc, cam); r.clearDepth(); if (!any) { draw(); return; }
       no--; if (!L.length) { on(gl.ALWAYS, no, gl.REPLACE); draw(); off(); return; }
       const set = new Set(L), rest = m.sc.children.filter(o => o.visible && !o.isLight && !set.has(o)), show = (A, v) => { for (const o of A) o.visible = v; };
       // where the scenery is, with nothing drawn yet: so what's inside it or behind it of the person isn't drawn
@@ -148,9 +161,9 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
   function drop(m) { if (m.gone) return; m.gone = true; if (men.get(m.id) === m) men.delete(m.id); if (!m.c) return; const T = skins(m); try { m.em.dispose(); fadeSong('lob_' + m.id); } catch (e) { /* gone anyway */ } try { m.c.dispose(); } catch (e) { console.warn('lobby3d: away', e); }
     const used = new Set(); for (const q of men.values()) if (q.c) for (const t of skins(q)) used.add(t); if (letGo) for (const t of T) if (!used.has(t) && t.hasEventListener('dispose', letGo)) letGo({ target: t }); for (const k of Object.values(ours.get(m.ch) || {})) if (!used.has(k)) { ours.delete(m.ch); break; } m.c = m.em = m.sc = null; }
   const S = {
-    set(list, ms = 0) { for (const m of [...men.values()]) { const q = list.find(q => q.id === m.id); if (!q && ms && m.up && !m.hide && !m.bye) { m.bye = true; m.go = { x: m.x, y: m.y, k: m.k, to: { x: m.x < canvas.clientWidth / 2 ? -120 : canvas.clientWidth + 120, y: m.y, k: m.k }, t: 0, s: 0.9, walk: 1 }; men.delete(m.id); m.id = 'bye' + m.id + performance.now(); men.set(m.id, m); } else if (!q ? !m.bye : q.ch !== m.ch) drop(m); }
-      for (const q of list) { let m = men.get(q.id); const to = { x: q.x, y: q.y, k: q.k }; if (!m) { m = { id: q.id, ch: q.ch, n: 0, vol: 1, up: false, yaw: 0, face: 0, sp: 0, ww: 0, ...to }; men.set(q.id, m); queue.push(m); if (ms && q.from) m.go = { x: q.from.x, y: q.y, k: q.k, to, t: 0, s: ms / 1000, walk: 1 }; if (m.go) m.x = q.from.x; }
-        else if (ms && !m.hide && (Math.abs(to.x - (m.go ? m.go.to.x : m.x)) > 0.5 || Math.abs(to.y - (m.go ? m.go.to.y : m.y)) > 0.5 || Math.abs(to.k - (m.go ? m.go.to.k : m.k)) > 0.5)) m.go = { x: m.x, y: m.y, k: m.k, to, t: 0, s: 0.7 }; else if (!m.go || !ms) { m.go = null; Object.assign(m, to); }
+    set(list, ms = 0) { for (const m of [...men.values()]) { const q = list.find(q => q.id === m.id); if (!q && ms && m.up && !m.hide && !m.bye) { m.bye = true; m.go = { x: m.x, y: m.y, k: m.k, w: m.w, to: { x: m.x < canvas.clientWidth / 2 ? -120 : canvas.clientWidth + 120, y: m.y, k: m.k, w: m.w }, t: 0, s: 0.9, walk: 1 }; men.delete(m.id); m.id = 'bye' + m.id + performance.now(); men.set(m.id, m); } else if (!q ? !m.bye : q.ch !== m.ch) drop(m); }
+      for (const q of list) { let m = men.get(q.id); const to = { x: q.x, y: q.y, k: q.k, w: q.v || LOW }; if (!m) { m = { id: q.id, ch: q.ch, n: 0, vol: 1, up: false, yaw: 0, face: 0, sp: 0, ww: 0, ...to }; men.set(q.id, m); queue.push(m); if (ms && q.from) m.go = { x: q.from.x, y: q.y, k: q.k, w: to.w, to, t: 0, s: ms / 1000, walk: 1 }; if (m.go) m.x = q.from.x; }
+        else if (ms && !m.hide && (Math.abs(to.x - (m.go ? m.go.to.x : m.x)) > 0.5 || Math.abs(to.y - (m.go ? m.go.to.y : m.y)) > 0.5 || Math.abs(to.k - (m.go ? m.go.to.k : m.k)) > 0.5)) m.go = { x: m.x, y: m.y, k: m.k, w: m.w, to, t: 0, s: straight(m.w) === straight(to.w) ? 0.7 : 0.9 }; else if (!m.go || !ms) { m.go = null; Object.assign(m, to); }
         m.z = q.z || 0; m.hide = !!q.hide; if (m.hide) S.stop(q.id); } },
     here(id) { const m = men.get(id); if (m && m.go && !m.up) { Object.assign(m, m.go.to); m.go = null; } },
     turn(id, yaw, v = 0) { const m = men.get(id); if (m) { m.rnd = null; m.yaw = yaw; m.sv = v; } }, yaw: (id) => { const m = men.get(id); return m ? m.yaw : 0; },
@@ -159,14 +172,14 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
     play(id, emote, { vol = 1, done = null } = {}) { const m = men.get(id); if (!m || !m.up || m.bad || !emoteInfo(emote)) return false; m.vol = vol; m.em.start(emote); m.was = true; m.done = done; return true; },
     stop(id) { const m = men.get(id); if (m && m.em && m.em.active) { m.em.stop(); fadeSong('lob_' + id); } }, playing: (id) => { const m = men.get(id); return !!(m && m.em && m.em.active); },
     ready: (id) => { const m = men.get(id); return !!(m && m.up && !m.bad); }, failed: (id) => { const m = men.get(id); return !!(m && m.bad); }, onReady(f) { told = f; }, onFrame(f) { moved = f; }, men, canvas,
-    head(id) { const m = men.get(id); if (!m || !m.up || m.bad || m.hide || !m.c) return null; const p = m.c.headPos(new THREE.Vector3()), f = FAR / (FAR - p.z); return { x: m.x + p.x * m.k * f, y: m.y - (UP + (p.y - UP) * f) * m.k, k: m.k }; }, behind(b) { boxes = b || []; }, people,
-    size(w, h, ratio) { H = h; r.setPixelRatio(ratio); r.setSize(w, h, false); },
+    head(id) { const m = men.get(id); if (!m || !m.up || m.bad || m.hide || !m.c) return null; return seen(m, m.w, m.c.headPos(new THREE.Vector3())); }, behind(b) { boxes = b || []; }, people,
+    size(w, h, ratio) { W = w; H = h; r.setPixelRatio(ratio); r.setSize(w, h, false); },
     pause() { if (!on) return; on = false; cancelAnimationFrame(raf); raf = 0; for (const m of [...men.values()]) if (m.bye) drop(m); else S.stop(m.id); r.clear(); }, resume() { if (on || dead) return; on = true; last = performance.now(); raf = requestAnimationFrame(frame); },
     dispose() { if (dead) return; S.pause(); dead = true; const one = [...men.values()].find(m => m.sc); if (one && typeof WeakRef !== 'undefined') window.__lastStage = new WeakRef(one.sc);      // (main.js sweepUp: swept up before a game's built)
       for (const m of [...men.values()]) drop(m); queue.length = 0; for (const f of flats.values()) if (f.ok) { f.tex.dispose(); f.mesh.geometry.dispose(); f.mesh.material.dispose(); } flats.clear(); envRT.dispose(); canvas.removeEventListener('webglcontextlost', onLost);
       canvas.width = canvas.height = 1; r.dispose(); try { r.forceContextLoss(); } catch (e) { /* already lost */ } forgetWorld(); },      // (the canvas made tiny FIRST: once its context's lost, an iPhone keeps the picture it had, ~50MB, till it gets round to the canvas)
     // (the tests: how bright somebody is, drawn this moment, from their knees to the top of their head. 0-255; a black shape is under 10)
-    lit(id) { const m = men.get(id), g = r.getContext(), k = r.getPixelRatio(), w = Math.round(0.24 * m.k * k), h = Math.round(1.1 * m.k * k), px = new Uint8Array(w * h * 4), s = TALL * m.k; r.clear(); r.setViewport(m.x - s / 2, H - (m.y - UP * m.k) - s / 2, s, s); r.render(m.sc, m.cam); g.readPixels(Math.round(m.x * k - w / 2), Math.round((H - m.y + 0.55 * m.k) * k), w, h, g.RGBA, g.UNSIGNED_BYTE, px); let n = 0, t = 0; for (let i = 0; i < px.length; i += 4) if (px[i + 3] > 200) { n++; t += px[i] + px[i + 1] + px[i + 2]; } return n ? Math.round(t / n / 3) : -1; },
+    lit(id) { const m = men.get(id), g = r.getContext(), k = r.getPixelRatio(), w = Math.round(0.24 * m.k * k), h = Math.round(1.1 * m.k * k), px = new Uint8Array(w * h * 4), cam = aim(m, m.w, m.cam, upCam); r.clear(); r.render(m.sc, cam); g.readPixels(Math.round(m.x * k - w / 2), Math.round((H - m.y + 0.55 * m.k) * k), w, h, g.RGBA, g.UNSIGNED_BYTE, px); let n = 0, t = 0; for (let i = 0; i < px.length; i += 4) if (px[i + 3] > 200) { n++; t += px[i] + px[i + 1] + px[i + 2]; } return n ? Math.round(t / n / 3) : -1; },
     get stats() { return { on, dead, calls: r.info.render.calls, tris: r.info.render.triangles, geo: r.info.memory.geometries, tex: r.info.memory.textures, men: men.size }; },
   };
   return S;
