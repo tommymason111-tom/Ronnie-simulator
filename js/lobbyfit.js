@@ -83,17 +83,18 @@ window.LobbyFit = (function () {
       10: [[0, 9.54], [-2.32, 9.79], [1.83, 9.79], [-1.3, 12.25], [1.13, 12.25], [-5.27, 12.34], [4.3, 12.34], [-4.88, 14.7], [3.85, 14.7], [6.27, 14.7]] } };
   const NEAR = { 6: 1.2, 8: 1.06, 10: 1 };      // (the fewer there are, the nearer it comes: if there's room under the name of the game, and nobody's off the sides)
   // o: { wide, n: spots (6, 8 or 10), W, H, floor: how far down the page the front row's feet go, top: nobody's head or name above this, air:
-  // room to keep over the back row for a speech bubble }.
+  // room to keep over the back row for a speech bubble, walls: the buttons: whoever's head is level with one down the side is stood clear of it }.
   // (sq: a page too narrow for the lot of them stands them closer together)
   // Returns { pic, x, y, w, h: where the picture goes; ground: nobody's feet above this; at: [{ x, y: their feet, k: pixels a metre,
   // r: how tall they look from up there (1: as from straight on), row, X, d, h, p: where the camera is from them, in metres, and radians down }] }
-  function high({ wide, n, W, H, floor, top, air = 74 }) {
+  function high({ wide, n, W, H, floor, top, air = 74, walls = [] }) {
     const c = CAM[wide ? 'wide' : 'tall'], p = c.pitch * Math.PI / 180, cs = Math.cos(p), sn = Math.sin(p), min = W / c.W; let t = 1, L, G, low, far, roof, s;
     const see = ([X, d], up = 0) => { const z = d * cs + (c.h - up) * sn, k = c.f / z; return { x: c.W / 2 + X * k, y: c.H / 2 + ((c.h - up) * cs - d * sn) * k, k }; };
     // (a short page: everybody a bit further off, so there's still air over their heads for what they say. t: how much)
     for (; ; t += 0.05) { L = SPOT[wide ? 'wide' : 'tall'][n].map(([X, d]) => [X * t, d * t]); G = L.map(q => see(q)); low = Math.max(...G.map(q => q.y)); far = Math.max(...G.map(q => Math.abs(q.x - c.W / 2) + 0.36 * q.k)); roof = Math.min(...L.map(q => see(q, 1.84).y));
       s = Math.max(min, (H - floor) / (c.H - low)); if (t >= 1.4 || floor - (low - roof) * s >= top + air || Math.min(...G.map(q => q.y)) < c.safe + 12) break; }
-    s = Math.max(s, Math.min(NEAR[n] * min, (W / 2 - 3) / far, (floor - top - air) / (low - roof))); const sq = Math.min(1, (W / 2 - 3) / (far * s)), x = W / 2 - c.W / 2 * s, y = floor - low * s;
+    s = Math.max(s, Math.min(NEAR[n] * min, (W / 2 - 3) / far, (floor - top - air) / (low - roof))); let sq = Math.min(1, (W / 2 - 3) / (far * s)); const x = W / 2 - c.W / 2 * s, y = floor - low * s;
+    G.forEach((q, i) => { const dx = (q.x - c.W / 2) * s, k = q.k * s, y0 = y + see(L[i], 1.95).y * s, y1 = y + see(L[i], 1.42).y * s; for (const b of walls) if (dx && b.y < y1 && b.y + b.h > y0 && (dx < 0 ? b.x + b.w < W / 2 - 60 : b.x > W / 2 + 60)) sq = Math.min(sq, ((dx < 0 ? W / 2 - b.x - b.w : b.x - W / 2) - 4 - 0.13 * k) / Math.abs(dx)); });
     return { pic: c.pic, x, y, w: c.W * s, h: c.H * s, ground: y + c.safe * s, at: G.map((q, i) => ({ x: W / 2 + (q.x - c.W / 2) * s * sq, y: y + q.y * s, k: q.k * s, r: (q.y - see(L[i], 1.75).y) / (1.75 * q.k), row: i < 3 ? 0 : L[i][1] / t > (wide ? 13.5 : 11) ? 2 : 1, X: L[i][0] * sq, d: L[i][1], h: c.h, p })) };
   }
   return { hit, choose, bubble, notice, tail, names, high, talk };

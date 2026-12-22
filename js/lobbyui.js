@@ -284,7 +284,7 @@
   // more than four in: from higher up (js/lobbyfit.js high), once that picture's here. hiP: the places whose picture is
   const hiP = new Map(), hiGot = new Map(), hiKey = (pl) => (S.wide ? 'hw_' : 'hi_') + pl, hiHas = (pl) => hiP.get(hiKey(pl)) === 1;
   function hiGet(pl) { const k = hiKey(pl); if (hiP.has(k)) return hiGot.get(k); hiP.set(k, 0); const i = new Image(); i.src = u(k); const p = i.decode().then(() => { hiP.set(k, 1); if (S.on && S.pg === 'home' && pl === S.plc && all().length > 4) sync(); }, () => { hiP.set(k, -1); }); hiGot.set(k, p); return p; }      // (no picture: everybody stands where they always did)
-  const hiView = (n) => { if (n < 3 || (S.low && !S.wide)) return null; const pl = streetPl(); hiGet(pl); if (n < 5 || !hiHas(pl)) return null; const { top, lh, fl } = hometop(); return FIT.high({ wide: S.wide, n: slotsFor(n), W: S.w, H: S.h, floor: S.h - fl, top: top + lh + (S.wide ? (S.low ? 2 : 10) : 40) }); };      // (40: a name, and a line for notices)
+  const hiView = (n) => { if (n < 3 || (S.low && !S.wide)) return null; const pl = streetPl(); hiGet(pl); if (n < 5 || !hiHas(pl)) return null; const { top, lh, fl } = hometop(); return FIT.high({ wide: S.wide, n: slotsFor(n), W: S.w, H: S.h, floor: S.h - fl, top: top + lh + (S.wide ? (S.low ? 2 : 10) : 40), walls: fixed() }); };      // (40: a name, and a line for notices)
   const highUp = (p, s) => tall(p) * s.k * (s.r || 1);      // how tall somebody is on the page
   function rows(P, V) {
     if (V) return V.at.map(q => ({ x: q.x - S.w / 2, y: S.h - q.y, k: q.k / 100, z: 6 - q.row, r: q.r, row: q.row, v: { X: q.X, h: q.h, d: q.d, p: q.p } }));
@@ -307,7 +307,7 @@
   let spots = null;
   const at = (e) => { let x = 0, y = 0; for (let q = e; q && q !== lob; q = q.offsetParent) { x += q.offsetLeft; y += q.offsetTop; } return { x, y, w: e.offsetWidth, h: e.offsetHeight }; };
   const fixed = () => { const L = []; for (const e of $$('.hd > button, .side .rc, .deck, .nav', pgs)) if (e.offsetWidth) L.push(at(e)); for (const l of $$('.lgo > span', pgs)) { const A = [...l.children].map(at); if (A.length) L.push({ x: A[0].x, y: A[0].y, w: A[A.length - 1].x + A[A.length - 1].w - A[0].x, h: A[0].h * (l.className === 'l2' ? 1.34 : 1) }); }      // (the last line's letters stand on 8px of brass, below their own box)
-    const m = $('#lob-more', pgs); if (m && !m.hidden) { const b = at(m); L.push({ ...b, x: (S.w - b.w) / 2 }); } return L; };
+    const m = $('#lob-more', pgs); if (m && !m.hidden) { const b = at(m); L.push({ x: (S.w - b.w) / 2, y: b.y + 6, w: b.w, h: b.h - 12 }); } return L; };      // (6: it's a bit bigger to press than it's drawn)
   const faceBox = (x, y, k) => ({ x: x - 10.5 * k, y: y - 14.5 * k, w: 21 * k, h: 26.5 * k });      // (x, y: the middle of a head; k: pixels a centimetre)
   const headAt = (p, s) => ({ x: S.w / 2 + s.x, y: S.h - s.y - (tall(p) - 14) * s.k * (s.r || 1) });
   function slotsAt(P, L, capn) {
@@ -415,7 +415,8 @@
   }
   function sync(first) {
     const c = $('#crowd'); if (!c) return; if (first) ppl.clear();
-    const P = all(), n = P.length, capn = slotsFor(n), seen = new Set(), V = hiView(n), L = rows(P, V), tags = [], room = inRoom(), slots = slotsAt(P, L, capn); c.classList.toggle('still', !!first);
+    const P = all(), n = P.length, m = $('#lob-more'); m.hidden = n <= 10; if (n > 10) m.innerHTML = `<span>+${n - 10} MORE</span> SEE EVERYONE`;      // (first: the names keep off it)
+    const capn = slotsFor(n), seen = new Set(), V = hiView(n), L = rows(P, V), tags = [], room = inRoom(), slots = slotsAt(P, L, capn); c.classList.toggle('still', !!first);
     P.slice(0, 10).forEach((p, i) => { const s = L[i]; let o = ppl.get(p.id), neu = false; seen.add(p.id);
       if (o && o.f !== p.f) { o.e.remove(); o.t.remove(); o = null; ppl.delete(p.id); }
       if (!o) { neu = !first && !S.seen.has(p.id); const t = document.createElement('span'); t.className = 'nt'; o = { e: body(p), t, f: p.f }; c.append(o.e, t); ppl.set(p.id, o); if (neu && !calm && T3) { const q = o, id = p.id; q.from = 1; q.e.classList.add('hold'); setTimeout(() => { q.from = 0; q.e.classList.remove('hold'); if (T3) T3.here(id); }, 3000); }      // (in 3D they walk in, once their model's here: 3 seconds at most)
@@ -429,7 +430,6 @@
     for (const [k, o] of ppl) if (!seen.has(k)) { ppl.delete(k); pend.delete(k); if (first || calm) { o.e.remove(); o.t.remove(); } else { o.t.remove(); o.e.classList.add('bye'); setTimeout(() => o.e.remove(), 560); } }
     $$('.slot', c).forEach(e => e.remove()); slots.forEach(q => { c.insertAdjacentHTML('beforeend', `<button type="button" class="slot" data-a="ov:invite" aria-label="Invite a mate" style="z-index:${q.under ? q.z - 1 : 8};left:${q.x - S.w / 2}px;bottom:${S.h - q.y - q.h}px;width:${q.w}px;height:${q.h}px">${ic('plus')}INVITE</button>`); });
     viewTo(V, capn, first); const q = $('#lob-n'); if (q) { q.textContent = n; q.hidden = false; }
-    const m = $('#lob-more'); m.hidden = n <= 10; if (n > 10) m.innerHTML = `<span>+${n - 10} MORE</span> SEE EVERYONE`;
     S.seen = new Set(P.map(p => p.id)); seatToast(); if (T3) T3.behind(slots.filter(q => q.under)); resay(); stage3(first || calm ? 0 : 1300); if (first) { void c.offsetWidth; requestAnimationFrame(() => c.classList.remove('still')); }
   }
 
@@ -535,7 +535,8 @@
     async addf(fc, k, el) { if (typeof k !== 'string') return; el.disabled = true; el.textContent = '…'; const j = await F().api({ a: k === 'asksyou' ? 'accept' : 'add', id: fc }); if (!j || j.error) toast((j && j.error) || "Couldn't reach the server. Try again."); await F().hb(); drawOv(); },
     async inv(id, el) { el.disabled = true; el.textContent = '…'; const j = await F().api({ a: 'invite', id }); if (j && j.ok) (S.asked = S.asked || new Set()).add(id); else toast((j && j.error) || "Couldn't send that. Try again."); drawOv(); },
     // the game
-    town(pl) { if (!pl) showTown(); else if (pl === 'shut') untown(1); else drive(pl); }, guestpick() { toast('The host picks the game'); }, flt(f) { S.flt = f; draw(); const s = $('.sc', pgs); if (s) s.scrollTop = 0; },
+    town(pl) { if (typeof pl !== 'string') showTown();      // (pressed: it's handed the button itself)
+      else if (pl === 'shut') untown(1); else drive(pl); }, guestpick() { toast('The host picks the game'); }, flt(f) { S.flt = f; draw(); const s = $('.sc', pgs); if (s) s.scrollTop = 0; },
     mode(id) { const P = placesOf(id), p = picked() || C.pick(), room = C.room() || !!gm(id).mp, ok = P.filter(q => !C.lockedCard(id, q.id, room)); const at = (ok.find(q => q.id === S.flt) || ok.find(q => q.id === p.place) || ok[0] || P[0]).id, vs = C.VARIANTS[id] && C.VARIANTS[id](room).o.map(o => o[0]); S.pick = { id, place: at, v: vs ? (vs.includes(p.mode) ? p.mode : vs.includes(C.defVar(id)) ? C.defVar(id) : vs[0]) : C.defVar(id) }; open('mode'); },
     place(p) { S.pick.place = p; $$('.wh', ovs).forEach(b => { const on = b.dataset.a === 'place:' + p; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); }, opt(v) { S.pick.v = v; drawOv(); },
     select() { const d = S.pick; if (gm(d.id).mp && !C.room()) { S.want = { place: d.place, mode: d.v }; S.swap = 0; go('home'); ACT.ov('invite'); toast('This one needs your mates'); return; } if (!C.setPick(d.place, d.v)) { toast('That one is locked just now'); return; } S.swap = 0; go('home'); S.nw = true; redraw(); },
