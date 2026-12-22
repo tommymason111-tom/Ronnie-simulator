@@ -75,7 +75,7 @@ async function one(C, host, part) {
     if (!ok) console.log(`  ${part}: the guest's page: ${JSON.stringify(await look(G))} ${G.errors.slice(-3).join(' | ')}`);
     // (and its line to the room up: a page still building the level can take a while to hear the room's welcome back)
     if (ok) await G.waitForFunction(() => window.ronnieMP && ronnieMP.net && ronnieMP.net.status === 'on', null, { timeout: 120000, polling: 1000 }).catch(() => {});
-    const st = await G.evaluate(() => { const n = window.ronnieMP && ronnieMP.net; return { code: n && n.code, on: n && n.status, place: window.RS && RS.room && RS.room.placeId, drops: (n && n.drops) || 0, loads: +sessionStorage.getItem('rs_t_loads') || 0, gap: Math.round(window.__t_gap || 0), host: !!(n && n.host), title: !!document.querySelector('#start:not(.gone) .screen.on[data-s="title"]') }; }).catch((e) => ({ err: String(e.message).slice(0, 120) }));
+    const st = await G.evaluate(() => { const n = window.ronnieMP && ronnieMP.net; return { code: n && n.code, on: n && n.status, place: window.RS && RS.room && RS.room.placeId, drops: (n && n.drops) || 0, loads: +sessionStorage.getItem('rs_t_loads') || 0, gap: Math.round(window.__t_gap || 0), host: !!(n && n.host), run: !!(window.RS && RS.director && RS.director.running), title: !!document.querySelector('#start:not(.gone) .screen.on[data-s="title"]') }; }).catch((e) => ({ err: String(e.message).slice(0, 120) }));
     C.ok(ok && st.code === code && st.on === 'on' && st.place === 'pub', `${part}: the guest isn't back in the room's game (room ${code}): ${JSON.stringify(st)}`);
     const hs = await H.evaluate((g) => ({ has: ronnieMP.net.players.has(g), n: ronnieMP.net.players.size, left: window.__t_left, host: ronnieMP.net.host, silent: window.__t_silent, lostHost: window.__t_lostHost }), gid).catch((e) => ({ err: String(e.message).slice(0, 120) }));
     C.ok(hs.has, `${part}: the host's game hasn't got the guest: ${JSON.stringify(hs)}`);
@@ -83,8 +83,9 @@ async function one(C, host, part) {
     // software-drawn test build under load can), and then it's straight back in, the same page, the same game)
     if (part === 'block') C.ok((!st.drops && !hs.left) || st.gap > 55000, `block: the guest was dropped while its page was frozen ${frozen}s loading: ${JSON.stringify({ ...st, left: hs.left })}`);
     if (frozen) { C.ok(st.loads === 1, `${part}: the guest's page started again after it was frozen ${frozen}s (${st.loads} loads)`); C.ok(busy > 0, `${part}: the guest's pings didn't say it was loading (${busy})`); }
-    // (the host's game hosting again, the guest not: one host, in the game)
-    if (part === 'hostfreeze') { C.ok(hs.host === true && !st.host, `hostfreeze: the host didn't get hosting back from the guest in the lobby: ${JSON.stringify({ host: hs, guest: st })}`);
+    // (one host, never none and never two, and it's one whose game is running: the host again, or the guest if its game was
+    // already going when the room took a slow host out once more. Every order of it, in seconds: hostorders.test.mjs)
+    if (part === 'hostfreeze') { C.ok(hs.host !== st.host && (hs.host || st.run), `hostfreeze: there isn't one host with its game running: ${JSON.stringify({ host: hs, guest: st })}`);
       if (!hs.silent) console.log('  hostfreeze: (the room never took the frozen host out: not tested this time)'); }
     if (part === 'reload' || part === 'broke' || part === 'gl' || part === 'update' || part === 'hostfreeze') C.ok(st.loads === 2, `${part}: the guest's page should have loaded twice (${st.loads})`);
     console.log(`  ${part}: guest ${JSON.stringify(st)}, host ${JSON.stringify(hs)}`);
