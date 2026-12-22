@@ -6,7 +6,7 @@
 // in your seat. Each kind of film is looked at mid-game and mid-line: big buttons on the screen, no text on other text, a
 // real finger tap plays. Quest: no film camera (your own eyes), the small panel in the middle, the trigger plays.
 // Computer and phone on its side: the same screen checks. (SIZES=portrait,quest,desk,landscape picks)
-// FILMS=look:phone,visit:harry runs just those; SHOTS=dir saves a picture of each one on the phone.
+// FILMS=look:phone,visit:harry runs just those (played, and looked at: a few at a time fits a short turn); SHOTS=dir saves a picture of each one on the phone.
 import fs from 'fs';
 import { launch, newPage, startGame, checker } from './lib/game.mjs';
 
@@ -197,7 +197,7 @@ export default async function () {
       await p.waitForFunction(() => RS.cast.every(c => !c.rag || c.rag.ready), null, { timeout: 120000 }).catch(() => {});
       await p.evaluate(CHECK); await p.evaluate(BOT);
       await p.evaluate(() => { RS.renderer.setAnimationLoop(null); RS.sim(1, 1 / 30); });
-      for (const film of ['look:phone', 'waiter:order', 'waiter:trolley', 'waiter:napkin', 'toilet:loo', 'visit:harry', 'visit:oliver', 'visit:pints', 'visit:dylan', 'visit:ethan', 'visit:lewis', 'event:birthday', 'busted:hamster', 'look:foodpic', 'waiter:wine', 'waiter:chef', 'visit:aidanw', 'visit:noah', 'visit:alfie', 'visit:ian', 'event:fire', 'event:power', 'event:noproposal', 'open:arrive']) {
+      for (const film of ['look:phone', 'waiter:order', 'waiter:trolley', 'waiter:napkin', 'toilet:loo', 'visit:harry', 'visit:oliver', 'visit:pints', 'visit:dylan', 'visit:ethan', 'visit:lewis', 'event:birthday', 'busted:hamster', 'look:foodpic', 'waiter:wine', 'waiter:chef', 'visit:aidanw', 'visit:noah', 'visit:alfie', 'visit:ian', 'event:fire', 'event:power', 'event:noproposal', 'open:arrive'].filter(f => !process.env.FILMS || FILMS.includes(f))) {
         for (const moment of ['line', 'game']) {
           const r = await p.evaluate(([film, moment]) => { const D = RS.director, N = D.date, [kind, variant] = film.split(':'); D.timeLeft = 999; N.catches = 0;
             N.trigger(kind, variant); let t = 0; RS.sim(0.5, 1 / 20); while (moment === 'line' && N.state === 'scene' && !(N.cap && N.cap.text && N.cam) && t < 20) { RS.sim(0.1, 1 / 20); t += 0.1; }
