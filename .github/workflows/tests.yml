@@ -108,6 +108,6 @@ jobs:
           T live claude/ronnie-webxr-quest-x7q4x5; T once 239477ef191bcef2691357c917e39d8b0cddb3fb
       - run: |
           R() { TREE=$1 ROOT_LIB=$2/tests/lib WHICH=$3 ROUNDS=$4 BROWSER=webkit xvfb-run -a node tests/lib/lsput.mjs 2>&1 | grep --line-buffered -v 'warmed up'; }
-          R once "$PWD/../once" blur 6; R now "$PWD" spread 6
+          R live "$PWD/../live" boot 4; R now "$PWD" boot 4
       - if: always()
         run: sudo dmesg -T | grep -i -E 'segfault|general protection|trap|killed process|out of memory|oom' | tail -40 || true; free -m
