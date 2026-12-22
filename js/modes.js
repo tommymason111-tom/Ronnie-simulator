@@ -916,8 +916,11 @@ export class Director {
   }
   // someone whose model wasn't here when the game started: it's in now, so they come in, somewhere no player can see (behind you,
   // round a corner), and carry on as if they'd been there all along. One at a time: making a body is a moment's work
+  // (by the clock on the wall when the game's slower than it: a game's moment is a twentieth of a second at the very most, so a phone
+  // drawing a frame a second waited half a minute for each of them)
   updateLate(dt) {
-    if ((this.lateT -= dt) > 0) return; this.lateT = 0.5;
+    const now = performance.now(), dtw = Math.max(dt, Math.min(2, (now - (this.lateAt || now)) / 1000)); this.lateAt = now; this.lateGone = (this.lateGone || 0) + dtw;
+    if ((this.lateT -= dtw) > 0) return; this.lateT = 0.5; const gone = this.lateGone; this.lateGone = 0;
     const g = this.g, i = this.late.findIndex(squadIn); if (i < 0) return;
     const sid = this.late[i]; if (this.cast.some(c => c.id === sid) || (this.mp && this.mp.takenChars().has(sid))) { this.late.splice(i, 1); return; }
     if (g.fx && (g.fx.inCutscene || g.fx.inScene)) return;
@@ -930,7 +933,7 @@ export class Director {
       if (s) { at = [s.x, s.y, Math.atan2(g.player.head.x - s.x, g.player.head.z - s.y)]; if (roam) { act = { x: s.x, z: s.y, yaw: at[2], pose: 'stand' }; this.roamActs.push(act); } } }
     // (everywhere's in sight just now: soon. Stood in a corner looking out at a whole garden it never would be: after ten seconds, the poof
     // people arrive with anywhere, well away from you)
-    if (!at) { if ((this.lateSeen += 0.5) < 10) return;
+    if (!at) { if ((this.lateSeen += gone) < 10) return;
       const s = shuffle((g.room.nav ? g.room.nav.sampleSpots(30, 1.5) : g.room.tommySpots).slice()).find(s => eyes.every(e => Math.hypot(e.head.x - s.x, e.head.z - s.y) > 4) && !this.cast.some(o => Math.hypot(o.pos.x - s.x, o.pos.z - s.y) < 0.8)); if (!s) return;
       at = [s.x, s.y, Math.atan2(g.player.head.x - s.x, g.player.head.z - s.y)]; if (roam) { act = { x: s.x, z: s.y, yaw: at[2], pose: 'stand' }; this.roamActs.push(act); }
       const v = new THREE.Vector3(s.x, 0, s.y); if (Character.onBlink) Character.onBlink(v, v); }

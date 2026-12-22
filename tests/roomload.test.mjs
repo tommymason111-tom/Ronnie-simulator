@@ -67,14 +67,18 @@ async function one(C, host, part) {
     if (!hin) { C.ok(false, `${part}: the host never got into its game (${herr}): ${JSON.stringify(await look(H))} ${H.errors.slice(-3).join(' | ')}; guest ${JSON.stringify(await look(G))}`); return; }
     say('the guest into the game');
     if (part === 'gl') { await tapIn(G); await sleep(1500);
-      await G.evaluate(() => { const ext = RS.renderer.getContext().getExtension('WEBGL_lose_context'); ext.loseContext(); setTimeout(() => ext.restoreContext(), 1200); }); await sleep(4000); }
+      await G.evaluate(() => { const ext = RS.renderer.getContext().getExtension('WEBGL_lose_context'); ext.loseContext(); setTimeout(() => ext.restoreContext(), 1200); });
+      // (its page held up drawing the pub (a minute, on GitHub) hasn't heard yet: it's still in the old game, and asking it now found that one)
+      await G.waitForFunction(() => +sessionStorage.getItem('rs_t_loads') >= 2, null, { timeout: 180000, polling: 500 }).catch(() => {}); }
     // (into the game; or given up on as soon as it's sat on the title out of any room for 45s: put out of the room)
     let done = false; const out = async () => { let since = 0; while (!done) { await sleep(2000); const s = await look(G);
       if (s.title && !s.ls && !s.net) { since = since || Date.now(); if (Date.now() - since > 45000) return false; } else since = 0; } return false; };
     const ok = await Promise.race([tapIn(G, 300000).then(() => true, () => false), out()]); done = true;
     if (!ok) console.log(`  ${part}: the guest's page: ${JSON.stringify(await look(G))} ${G.errors.slice(-3).join(' | ')}`);
     // (and its line to the room up: a page still building the level can take a while to hear the room's welcome back)
-    if (ok) await G.waitForFunction(() => window.ronnieMP && ronnieMP.net && ronnieMP.net.status === 'on', null, { timeout: 120000, polling: 1000 }).catch(() => {});
+    // (counted in the page's own time, once it's going: held up for longer than the room waits, it's only just been told it was put out)
+    if (ok) await Promise.race([sleep(300000), G.evaluate(() => new Promise((r) => { let n = 0; const t = setInterval(() => { if (++n > 60 || (window.ronnieMP && ronnieMP.net && ronnieMP.net.status === 'on' && ronnieMP.net.connected && n > 2)) { clearInterval(t); r(); } }, 1000); })).catch(() => {})]);
+    if (ok) await H.waitForFunction((g) => ronnieMP.net.players.has(g), gid, { timeout: 60000, polling: 500 }).catch(() => {});
     const st = await G.evaluate(() => { const n = window.ronnieMP && ronnieMP.net; return { code: n && n.code, on: n && n.status, place: window.RS && RS.room && RS.room.placeId, drops: (n && n.drops) || 0, loads: +sessionStorage.getItem('rs_t_loads') || 0, gap: Math.round(window.__t_gap || 0), host: !!(n && n.host), run: !!(window.RS && RS.director && RS.director.running), title: !!document.querySelector('#start:not(.gone) .screen.on[data-s="title"]') }; }).catch((e) => ({ err: String(e.message).slice(0, 120) }));
     C.ok(ok && st.code === code && st.on === 'on' && st.place === 'pub', `${part}: the guest isn't back in the room's game (room ${code}): ${JSON.stringify(st)}`);
     const hs = await H.evaluate((g) => ({ has: ronnieMP.net.players.has(g), n: ronnieMP.net.players.size, left: window.__t_left, host: ronnieMP.net.host, silent: window.__t_silent, lostHost: window.__t_lostHost }), gid).catch((e) => ({ err: String(e.message).slice(0, 120) }));
