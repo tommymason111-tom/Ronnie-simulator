@@ -339,7 +339,7 @@ function label(scene, text, w, h, pos, rot, opts = {}) {
     bg: opts.bg, fg: opts.fg, border: opts.border === undefined ? '#c0392b' : opts.border, size: opts.size || 64, title: opts.title,
   });
   const key = w + 'x' + h;
-  if (!labelGeoCache.has(key)) labelGeoCache.set(key, new THREE.PlaneGeometry(w, h));
+  if (!labelGeoCache.has(key) || labelGeoCache.get(key).__gone) labelGeoCache.set(key, new THREE.PlaneGeometry(w, h));
   const m = new THREE.Mesh(labelGeoCache.get(key), new THREE.MeshLambertMaterial({ map: tex }));
   m.position.set(...pos); m.rotation.set(...rot);
   scene.add(m);

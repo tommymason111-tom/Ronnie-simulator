@@ -165,7 +165,7 @@ let GEO = null;
 // MONSTER's can (energycan.js) at one size, as the shapes here are: a design's dims make it 66 x 168mm again
 const unitCan = (g) => { const c = g.clone().scale(1 / (2 * CAN_R), 1 / CAN_H, 1 / (2 * CAN_R)); c.computeBoundingBox(); c.computeBoundingSphere(); return c; };
 function geometries() {
-  if (GEO) return GEO;
+  if (GEO) return GEO;      // (kept: every one's keepCPU)
   const ring = new THREE.BoxGeometry(0.18, 0.012, 0.3).translate(0, 1.004, 0.08), handle = new THREE.TorusGeometry(0.13, 0.04, 5, 8, Math.PI).rotateZ(-Math.PI / 2).translate(0.47, 0.66, 0);
   const handle1 = new THREE.BoxGeometry(0.06, 0.26, 0.1).translate(0.53, 0.66, 0);
   GEO = {
@@ -201,7 +201,7 @@ const FAR_X = { up: new THREE.Matrix4().makeTranslation(0, 0.5, 0.5).multiply(ne
 const SURF = { paper: null, film: [0x2a2a2a, 26], plastic: [0x3a3a3a, 40], glass: [0x5a5a5a, 70], metal: [0x6a6a6a, 48], far: null };
 const matCache = new Map();
 function surface(kind, map) {
-  const k = kind + ':' + map.uuid; if (matCache.has(k)) return matCache.get(k);
+  const k = kind + ':' + map.uuid; if (matCache.has(k)) return matCache.get(k);      // (kept: its picture's the shared atlas or an energy can's, keepCPU; emptied with the atlas)
   const s = SURF[kind], m = s ? new THREE.MeshPhongMaterial({ map, specular: s[0], shininess: s[1] }) : new THREE.MeshLambertMaterial({ map });
   m.name = 'products';
   m.onBeforeCompile = (sh) => {

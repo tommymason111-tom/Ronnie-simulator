@@ -186,8 +186,10 @@ function toLimbo(renderer, kind, x) {
 }
 // THE LEVEL'S OWN, gone from the chip now, not when the browser gets round to it. Made since this game started (MARK), and
 // either a shape whose spare copy the level let go of, or a picture the level drew and freed the canvas of. A place's
-// caches make a new one when they see it's gone (textures.js canvasGone). If anything ever did draw one again it'd get an
-// empty shape, or a clear dot, never an error, and it's counted (REVIVED: tests/noreload, tests/gamefree: none)
+// caches make a new one when they see it's gone. THE RULE FOR A CACHE IN js/levels: it asks canvasGone (textures.js) before
+// it hands one out, or what it keeps is shared() or keepCPU, never let go of (tests/lint looks, tests/gamefree plays every place
+// after every other). If one ever slips through it's never drawn blank: revive, above main.js's build, finds it behind the
+// loading screen and the page starts again there, with a report (js/crash.js) saying which
 let DOT = null;
 const goesNow = (kind, x) => (kind === 'geo' ? !!x.__cpuFreed : kind === 'tex' ? !!x.__cvRef || !!(x.source && LEVELSRC.has(x.source)) : false);
 function goNow(kind, x) {
@@ -196,8 +198,10 @@ function goNow(kind, x) {
   if (kind === 'geo') { THREE.BufferGeometry.prototype.dispose.__orig.call(x); x.__gone = true; x.__cpuFreed = false; x.index = null; x.attributes = { position: new THREE.BufferAttribute(new Float32Array(0), 3) }; x.morphAttributes = {}; x.groups = []; return; }
   const c = x.__cvRef && x.__cvRef.deref(); x.__cvRef = null;
   if (c && c.width && isCanvas(c)) { x.source.data = c; KEEP.delete(x.source); x.dispose(); return; }      // (its canvas is still here (a scoreboard, drawn on by its own code): it can be sent again like anything else)
-  x.dispose(); if (!DOT) { DOT = document.createElement('canvas'); DOT.width = DOT.height = 1; } x.__gone = true; x.source.data = DOT;
-  x.onUpdate = () => { REVIVED.blank++; REVIVED.last = 'drawn again after its game ' + (x.name || ''); if (REVIVED.names.size < 12) REVIVED.names.add(REVIVED.last); };
+  x.dispose(); if (!DOT) { DOT = document.createElement('canvas'); DOT.width = DOT.height = 1; } x.__gone = true; x.__was = x.image.width + 'x' + x.image.height; x.source.data = DOT;
+  x.onUpdate = () => { x.onUpdate = null; blank('drawn again after its game: ' + (x.name || '') + ' ' + x.__was);      // (after the level's built, that is: revive looks before. Made again if it's a canvasTex, and we're told)
+    try { window.__crash && window.__crash('caught', new Error('memory: a picture ' + REVIVED.last), { where: 'memory' }); } catch (e) {}
+    if (x.__again) queueMicrotask(() => { try { x.source.data = x.__again(); x.__gone = false; x.needsUpdate = true; } catch (e) { console.warn('drawn again', e); } }); };
 }
 // (one thing a cache has let go of for good: gone from the chip now)
 export function dropNow(x) { if (!x || x.__gone) return; for (let i = LIMBO.length - 1; i >= 0; i--) if (LIMBO[i].ref.deref() === x) LIMBO.splice(i, 1); goNow('tex', x); }
@@ -231,13 +235,18 @@ const stub = (t) => { const im = t.isTexture && !t.isRenderTargetTexture && !t.i
 // canvasGone); REVIVED.blank counts the ones that don't (tests/noreload.test.mjs: none). Every game used to start on a
 // fresh page and never met one)
 export const REVIVED = { blank: 0, last: '', names: new Set() };      // (names: the first dozen kinds, to find the cache)
+const whose = (t, o) => { let up = '', q = o && o.parent; for (let k = 0; q && k < 4; k++, q = q.parent) if (q.name) up += ' < ' + q.name; const m = o && [].concat(o.material)[0], im = t.isTexture && t.image;
+  return (o && (o.name || o.type)) + ' ' + (im ? (t.__was || im.width + 'x' + im.height) : t.type) + (t.name ? ' ' + t.name : '') + (m ? ' ' + (m.name || m.type) + (m.map === t ? '.map' : '') : '') + up + ' @' + (o && o.getWorldPosition ? o.getWorldPosition(o.position.clone()).toArray().map(v => v.toFixed(1)).join(',') : '') + ' v' + (o && o.geometry && o.geometry.attributes.position ? o.geometry.attributes.position.count : 0) + ' #' + t.id + ' ' + Object.keys(t.userData).join('/'); };
+const blank = (what) => { REVIVED.blank++; REVIVED.last = what; if (REVIVED.names.size < 12) REVIVED.names.add(what); };
+// (returns how many it found: main.js then starts the page again behind the loading screen, where every cache is new, rather than show one blank)
 export function revive(renderer, root) {
-  const props = renderer.properties; let n = 0;
-  each(root, (kind, t, o) => { if (kind === 'geo' && t.__gone) { REVIVED.blank++; REVIVED.last = 'a shape gone with its game: ' + (o.name || o.type) + ' ' + t.type; if (REVIVED.names.size < 12) REVIVED.names.add(REVIVED.last); return; }
+  const props = renderer.properties, met = new Set(); let n = 0;
+  each(root, (kind, t, o) => { if (met.has(t)) return; met.add(t);
+    if (t.__gone) { blank(whose(t, o)); n++; return; }
     if (kind !== 'tex' || !stub(t)) return; const p = props.get(t); if (p && p.__webglTexture) return;
-    const c = document.createElement('canvas'); c.width = c.height = 1; REVIVED.blank++; REVIVED.last = (o && (o.name || o.type)) + ' ' + t.image.width + 'x' + t.image.height; if (REVIVED.names.size < 12) { let up = '', q = o && o.parent; for (let k = 0; q && k < 4; k++, q = q.parent) if (q.name) up += ' < ' + q.name; const m = o && [].concat(o.material)[0]; REVIVED.names.add(REVIVED.last + (t.name ? ' ' + t.name : '') + (m ? ' ' + (m.name || m.type) + (m.map === t ? '.map' : '') : '') + up + ' @' + (o && o.getWorldPosition ? o.getWorldPosition(o.position.clone()).toArray().map(v => v.toFixed(1)).join(',') : '') + ' v' + (o && o.geometry && o.geometry.attributes.position ? o.geometry.attributes.position.count : 0) + ' #' + t.id + ' ' + Object.keys(t.userData).join('/')); }
+    const c = document.createElement('canvas'); c.width = c.height = 1; blank(whose(t, o));
     t.__cvRef = null; t.source.data = c; t.needsUpdate = true; n++; });
-  if (n) console.warn('memory: ' + n + ' picture(s) from an earlier game had nothing to send: blank (' + REVIVED.last + ')');
+  if (n) console.warn('memory: ' + n + ' picture(s) or shape(s) from an earlier game had nothing to send: ' + REVIVED.last);
   return n;
 }
 export function freeGame(roots, targets = [], renderer = null) {

@@ -174,7 +174,7 @@ if (SEL.place !== 'shop') dropNow(forgetProducts());      // (Lidl's sheet of pr
 markGame();      // (what this game's level makes from here on is its own: memory.js freeGame lets it go when the game ends)
 const room = (BUILD[SEL.place] || buildRoom)(scene);
 const tvShows = new TVShows(scene, room);      // (the tellies show programmes: before the signs are packed, so their screens stay their own)
-revive(renderer, scene);      // (a picture a cache kept from the last game on this page, its canvas let go of: drawn again first, memory.js)
+if (revive(renderer, scene)) throw new Error('memory: wanted again after its game: ' + [...REVIVED.names].slice(-3).join(' ; '));      // (something a cache kept from the last game on this page that went with it: reported, and the page starts again behind the loading screen, where there was no last game (the catch above). memory.js)
 atlasSigns(scene, { onSheet: (t) => uploadNow(renderer, t) }); drawLater(false); mergeMaterialGroups(scene);      // (fewer draws, same picture: see perf.js. Each sheet goes to the chip as it's made: memory.js)
 const learnShader = learnShaders(renderer, scene);
 const levelMeshes = []; scene.traverse(o => { if (o.isMesh) levelMeshes.push(o); });      // (the level itself: see memory.js)

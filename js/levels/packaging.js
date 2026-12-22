@@ -592,7 +592,7 @@ export const FAM_UP = { tray: true };      // (shapes built with their picture o
 let ATLAS = null;
 // paint every design (and its ticket, and the trays) onto one canvas; returns { tex, cell(key), ticket(key), tray(i) }
 export function productAtlas() {
-  if (ATLAS) return ATLAS;
+  if (ATLAS) return ATLAS;      // (kept: shared(), till forgetAtlas)
   _s = 4242;
   const items = [];
   for (const d of DESIGNS) { if (d.nrg !== undefined) continue; const [W, H, fw] = patchSize(d); items.push({ id: d.key, W, H, fw, paint: (g) => paintOf(d)(g, d, W, H, fw) }); }
