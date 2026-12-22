@@ -234,7 +234,7 @@ export class MPSync {
 
   // ---- host: tell everyone what's what
   hostUpdate(dt) {
-    if (!this.on) return;
+    if (!this.on || this.hollow) return;      // (hosting a game with nobody in it, for a moment: never told to anyone as the real thing. The old host, back with theirs whole, took ours for it and theirs went. main.js on.host)
     // anyone now played by a person leaves the squad
     const taken = this.takenChars();
     for (const c of this.cast.slice(1)) if (taken.has(c.id)) { c.dispose(); this.cast.splice(this.cast.indexOf(c), 1); }
