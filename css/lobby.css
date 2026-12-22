@@ -57,7 +57,7 @@ html.lob #fr-bell { display: none !important; }      /* (the lobby has its own) 
 #lob .pal { position: absolute; right: 14px; z-index: 6; } #lob .pal .go { min-width: 210px; }
 #lob .toast { position: absolute; left: 50%; top: calc(60px + var(--st)); translate: -50% 0; z-index: 70; box-sizing: border-box; padding: 10px 17px; border-radius: 12px; border: 1.5px solid transparent; background: var(--face) padding-box, var(--edge) border-box; box-shadow: 0 0 0 1px var(--ink), 0 6px 14px rgba(3,4,22,.5); text-align: center; font: 700 14.5px/1.2 var(--tx); width: max-content; max-width: 330px; animation: lobToast 2.6s both; pointer-events: none; }
 /* what somebody says in the lobby: the game's own speech bubble (js/bubbledom.js), as light as the lobby's own things */
-#lob .bub { position: absolute; left: 0; top: 0; z-index: 20; box-sizing: border-box; width: max-content; padding: 7px 11px 8px; border-radius: 14px; border: 2.5px solid var(--c); background: #fff; box-shadow: 2.5px 3px 0 rgba(3,4,22,.3); pointer-events: none; } #lob .bub p { margin: 0; color: #111; font: 900 13px/1.18 "Arial Black", Arial, sans-serif; text-align: center; overflow-wrap: break-word; animation: lobFade .16s both; } #lob .bub svg { position: absolute; left: -2.5px; top: -2.5px; width: 1px; height: 1px; overflow: visible; }
+#lob .bub { position: absolute; left: 0; top: 0; z-index: 20; box-sizing: border-box; width: max-content; padding: 7px 11px 8px; border-radius: 14px; border: 2.5px solid var(--c); background: #fff; box-shadow: 2.5px 3px 0 rgba(3,4,22,.3); pointer-events: none; } #lob .bub p { margin: 0; color: #111; font: 900 13px/1.18 "Arial Black", Arial, sans-serif; text-align: center; animation: lobFade .16s both; } #lob .bub.brk p { overflow-wrap: anywhere; } #lob .bub svg { position: absolute; left: -2.5px; top: -2.5px; width: 1px; height: 1px; overflow: visible; }
 #lob .say { position: absolute; left: calc(12px + var(--sl)); z-index: 7; width: max-content; max-width: 142px; background: #fffaf0; color: #1a0f0a; border: 2px solid var(--ink); border-radius: 14px; padding: 7px 12px 8px; font: 700 14.5px/1.2 var(--tx); box-shadow: 0 4px 8px rgba(3,4,22,.35); animation: lobSay .24s cubic-bezier(.2,1.6,.4,1) both; pointer-events: none; }
 #lob .say::after { content: ""; position: absolute; right: -10px; top: var(--ty); width: 12px; height: 16px; background: #fffaf0; clip-path: polygon(0 0, 0 100%, 100% 24%); }
 #lob .say::before { content: ""; position: absolute; right: -14px; top: calc(var(--ty) - 3px); width: 14px; height: 22px; background: var(--ink); clip-path: polygon(0 0, 0 100%, 100% 27%); }
@@ -284,6 +284,7 @@ html.lob #fr-bell { display: none !important; }      /* (the lobby has its own) 
 #lob .crn { width:64px;display:grid;place-items:center;flex:none }
 #lob .crn .ico { width:22px;height:22px }
 #lob .ol:disabled { opacity:.5 }
+#lob .toast span { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 @keyframes lobToast { 0%{opacity:0;transform:scale(.92)}9%,86%{opacity:1;transform:none}100%{opacity:0;transform:scale(.97)} }
 @keyframes lobSay { from{transform:scale(.7);opacity:0} }
 #lob .tile span { text-wrap:pretty }

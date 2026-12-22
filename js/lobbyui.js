@@ -259,7 +259,8 @@
   // a notice ('Ben is in'). In the lobby it goes where there's room for it (js/lobbyfit.js): never over the game's name, a face, a
   // name, a button or a speech bubble, and off everybody altogether if it can be
   let toastT = 0; const nots = () => $$('.toast', lob);
-  function toast(t) { if (!t || !S.on) return; nots().forEach(e => e.remove()); const e = document.createElement('div'); e.className = 'toast'; e.setAttribute('role', 'status'); e.textContent = t; lob.append(e); seatToast(); clearTimeout(toastT); toastT = setTimeout(() => e.remove(), 2650); }
+  // (a long name in it ends in dots where it would run out of the box, css .toast span, like the ones over their heads)
+  function toast(t) { if (!t || !S.on) return; nots().forEach(e => e.remove()); const e = document.createElement('div'); e.className = 'toast'; e.setAttribute('role', 'status'); e.innerHTML = esc(t).replace(/[^\s<>]{11,}/g, '<span>$&</span>'); lob.append(e); seatToast(); clearTimeout(toastT); toastT = setTimeout(() => e.remove(), 2650); }
   function seatToast() {
     const e = nots()[0]; if (!e) return; e.style.cssText = ''; if (S.pg !== 'home' || S.ov || !spots) return; const shapes = [S.w - 24, 250, 190, 140].map(m => { e.style.maxWidth = m + 'px'; return { m, w: e.offsetWidth, h: e.offsetHeight }; }).filter((q, i, A) => !i || q.w < A[i - 1].w);
     const put = [...fixed(), ...spots.slots, ...spots.faces.map(f => f.b), ...spots.tags], find = (more) => FIT.notice({ shapes, walls: [...put, ...more], bodies: spots.bodies, W: S.w, H: S.h, top: 4 }), bubs = [...said.values()].map(b => b.at).filter(Boolean), q = find(bubs) || (bubs.length && find([]));
@@ -329,7 +330,9 @@
   function speak(id, t) {
     const o = ppl.get(id); if (!t || !o || !S.on || S.pg !== 'home') return; hush(id); const e = document.createElement('div'); e.className = 'bub'; e.setAttribute('role', 'status'); e.style.setProperty('--c', SO[o.f].c);
     e.innerHTML = `<svg aria-hidden="true"><polygon fill="${SO[o.f].c}"/><polygon fill="#fff"/></svg><p>${esc(t)}</p>`; const b = { id, e, t0: performance.now(), at: null, off: null }; said.set(id, b); $('#crowd').append(e);
-    b.shapes = [150, 118, 92, 205].map(m => { e.style.maxWidth = m + 'px'; const w = Math.ceil(e.offsetWidth), h = Math.ceil(e.offsetHeight); return { m, w, h }; }).filter((q, i, A) => !A.slice(0, i).some(a => a.w === q.w)); e.style.visibility = 'hidden';
+    const pp = $('p', e), nw = t.trim().split(/\s+/).length, L = [160, 132, 205, 116].map(m => { e.style.maxWidth = m + 'px'; const w = Math.ceil(e.offsetWidth), h = Math.ceil(e.offsetHeight); return { m, w, h, cut: pp.scrollWidth > pp.clientWidth + 1, thin: nw > 3 && nw / Math.round(pp.offsetHeight / 15.3) < 1.3 }; }).filter((q, i, A) => !A.slice(0, i).some(a => a.w === q.w));
+    b.shapes = [L.filter(q => !q.cut && !q.thin), L.filter(q => !q.cut)].find(A => A.length) || (e.classList.add('brk'), L);      // (never a word in two, nor one word a line, unless there's no other way)
+    e.style.visibility = 'hidden';
     b.end = setTimeout(() => hush(id), Math.min(5200, 2300 + t.length * 45)); follow3(1);
   }
   function hush(id) { const b = said.get(id); if (!b) return; said.delete(id); clearTimeout(b.end); b.e.remove(); }
