@@ -30,7 +30,7 @@
   const num = (v) => Number(v || 0).toLocaleString('en-GB');
 
   // S: what's showing. pg the page, ov the pop-up, dance the emotes tray's open
-  const S = { pg: '', ov: null, dance: false, who: C.char(), emo: false, spun: false, sure: '', flt: 'all', pick: null, want: null, tab: 'eatoff', join: '', w: 390, h: 844, z: 1, wide: false, low: false, on: false, iris: false, nw: false, seen: new Set(), chatN: 0, draft: '' };
+  const S = { pg: '', ov: null, dance: false, who: C.char(), emo: false, spun: false, sure: '', flt: 'all', pick: null, want: null, tab: 'eatoff', join: '', w: 390, h: 844, z: 1, wide: false, low: false, on: false, iris: false, nw: false, plc: '', swap: 0, cut: 0, seen: new Set(), chatN: 0, draft: '' };
   const lob = document.createElement('div'); lob.id = 'lob'; lob.hidden = true;
   lob.innerHTML = '<div id="lob-pg"></div><div id="lob-ov"></div>'; document.body.appendChild(lob);
   const pgs = $('#lob-pg'), ovs = $('#lob-ov');
@@ -64,7 +64,7 @@
     Object.assign(S, { w, h, z, low, wide: w >= 700, ins }); S.st = Math.max(0, ins[0]); S.sb = Math.max(0, ins[2] - 10);
     lob.style.cssText = `width:${w}px;height:${h}px;${z === 1 ? '' : `transform:scale(${z});`}--st:${S.st}px;--sb:${S.sb}px;--sl:${ins[3]}px;--sr:${ins[1]}px`;
     lob.classList.toggle('wide', S.wide); lob.classList.toggle('low', low); lob.classList.toggle('tab', !S.wide && w > 460);
-    if (S.on && S.pg && (!same || first)) draw(0, 1);
+    if (!same) untown(); if (S.on && S.pg && (!same || first)) draw(0, 1);
   }
   let sizeT = 0; addEventListener('resize', () => { clearTimeout(sizeT); sizeT = setTimeout(size, 80); });
   addEventListener('focusout', (e) => { if (lob.contains(e.target)) setTimeout(() => size(), 150); });
@@ -110,16 +110,16 @@
     return `<div id="lob-bg" style="transform-origin:50% ${H - fl}px">${sky}<div class="rays" style="left:${W / 2 - 600}px;top:${top + lh / 2 - 600}px"></div>${st}</div><div class="dusk" style="height:${fl + 90}px"></div>`;
   }
   const sidePl = () => (picked() || C.pick()).place;
-  const streetPl = () => (UP[sidePl()] ? sidePl() : 'pub');
+  const goalPl = () => (UP[sidePl()] ? sidePl() : 'pub'), streetPl = () => S.plc || (S.plc = goalPl());      // (goal: where the pick is. street: where everybody's stood, till they've walked there: roll(), below)
   function deck() {
     if (S.dance) return `<div class="deck dn4"><div class="mv">${moves(SO[C.char()], 'jig')}</div></div>`;
     const p = picked(), guest = inRoom() && !boss(), wait = C.waiting().length, id = p && C.cardOf(p.mode);
-    const card = p ? `<button type="button" class="card mc ${S.nw ? 'new' : ''}" data-a="${guest ? 'guestpick' : 'tab:games'}" aria-label="${esc(C.plain(C.modeInfo(p.mode).name))}, ${plName(p.place)}.${guest ? ' The host picks the game' : ' Change game'}"><img src="${u('m_' + id)}" alt=""><i class="tg">${guest ? "HOST'S PICK" : 'CHANGE'}</i><b class="${gmName(id).length > 14 ? 'lg' : ''}">${gmName(id)}</b><small>${plName(p.place)}</small></button>`
+    const card = p ? `<button type="button" class="card mc ${S.nw ? 'new' : ''}" data-a="${guest ? 'guestpick' : 'tab:games'}" aria-label="${esc(C.plain(C.modeInfo(p.mode).name))}, ${plName(p.place)}.${guest ? ' The host picks the game' : ' Change game'}"><img src="${u('m_' + id)}" alt=""><i class="tg">${S.swap ? 'NEW GAME' : guest ? "HOST'S PICK" : 'CHANGE'}</i><b class="${gmName(id).length > 14 ? 'lg' : ''}">${gmName(id)}</b><small>${plName(p.place)}</small></button>`
       : `<button type="button" class="card mc" data-a="guestpick"><b>THE GAME</b><small>The host is choosing</small></button>`;
     return `<div class="deck">${card}${guest ? `<button type="button" class="go play rdy ${mp.ready ? 'is' : ''}" data-a="ready" aria-pressed="${!!mp.ready}">${mp.ready ? `${ic('tick')}READY` : "I'M READY"}</button>` : `<button type="button" class="go play ${wait ? 'wait' : ''}" data-a="start">PLAY${wait ? `<small>WAITING FOR ${wait}</small>` : ''}</button>`}</div>`;
   }
   const rejoin = () => { const b = $('#rejoin-btn'); return b && !b.hidden && !inRoom() ? b.querySelector('b').textContent : ''; }, closed = () => $('#last-close');
-  const sideL = () => `${cap(rb('swap', 'ov:chr', 'Change character'), 'CHARACTER')}${rejoin() ? cap(rb('door' in ICON ? 'door' : 'key', 'rejoin', 'Back into room ' + rejoin()), 'REJOIN ' + esc(rejoin())) : ''}`;
+  const sideL = () => `${cap(rb('swap', 'ov:chr', 'Change character'), 'CHARACTER')}${cap(rb('map', 'town', 'Map. Change where you are'), 'MAP')}${rejoin() ? cap(rb('door' in ICON ? 'door' : 'key', 'rejoin', 'Back into room ' + rejoin()), 'REJOIN ' + esc(rejoin())) : ''}`;
   const sideR = () => `${cap(rb(S.dance ? 'back' : 'hudEmote', 'dance', S.dance ? 'Back to your character' : 'Emotes'), S.dance ? 'BACK' : 'EMOTE')}${closed() ? cap(rb('receipt', 'ov:closed', 'The game closed last time. Details'), 'CLOSED') : ''}`;
   const X = {
     home() {
@@ -243,18 +243,18 @@
   // makes the street, the people or the name of the game flash or move)
   const mark = (pg) => { for (const e of pg.children) e._h = e.outerHTML; return pg; };
   function patch() {
-    const now = $('.pg', pgs), t = document.createElement('template'), ours = (e) => !!e && (e === cv || e.id === 'lob-hi'); t.innerHTML = X[S.pg](); const neu = mark(t.content.firstElementChild), old = [...now.children].filter(e => !ours(e)), want = [...neu.children], same = want.map(n => { const i = old.findIndex(e => e && e._h === n._h); return i < 0 ? null : old.splice(i, 1)[0]; });
+    const now = $('.pg', pgs), t = document.createElement('template'), ours = (e) => !!e && (e === cv || e.id === 'lob-hi' || e.id === 'lob-was'); t.innerHTML = X[S.pg](); const neu = mark(t.content.firstElementChild), old = [...now.children].filter(e => !ours(e)), want = [...neu.children], same = want.map(n => { const i = old.findIndex(e => e && e._h === n._h); return i < 0 ? null : old.splice(i, 1)[0]; });
     now.classList.toggle('dancing', neu.classList.contains('dancing')); old.forEach(e => e.remove()); let at = now.firstElementChild; want.forEach((n, i) => { while (ours(at)) at = at.nextElementSibling; if (same[i]) at = same[i].nextElementSibling; else now.insertBefore(n, at); });
   }
   function draw(anim, all) {
-    if (!S.on) return; const part = !anim && !all && /^(home|squad)$/.test(S.pg) && pgs._pg === S.pg; turn++; $$(':scope > :not(#lob-pg, #lob-ov, .toast)', lob).forEach(e => e.remove());
+    if (!S.on) return; const part = !anim && !all && /^(home|squad)$/.test(S.pg) && pgs._pg === S.pg; turn++; $$(':scope > :not(#lob-pg, #lob-ov, .toast, .town)', lob).forEach(e => e.remove());
     const sc = $('.sc', pgs), st = !anim && sc ? sc.scrollTop : 0, cs = $('.chips.sl', pgs), cl = !anim && cs ? cs.scrollLeft : 0;
     if (S.pg === 'room') S.chatN = C.roomChat.filter(c => !c.sys).length;
     keep(() => { if (part) patch(); else { cv.remove(); pgs.innerHTML = X[S.pg](); mark($('.pg', pgs)); pgs._pg = S.pg; } });
     const pg = $('.pg', pgs); if (anim && !calm) pg.classList.add(S.iris ? 'iris' : 'in'); S.iris = S.nw = false; drawOv();
     if (st) $('.sc', pgs).scrollTop = st; if (cl) $('.chips.sl', pgs).scrollLeft = cl;
     const ch = $('#lob-chat'); if (ch) ch.scrollTop = ch.scrollHeight;
-    if (S.pg === 'home') sync(!part); else { hushAll(); spots = null; seatToast(); stage3(); } if (S.pg === 'scores') getBoard(S.tab); if (S.pg === 'pro') getStats();
+    if (S.pg !== 'home') untown(); if (S.pg === 'home') { sync(!part); roll(); } else { hushAll(); spots = null; seatToast(); stage3(); } if (S.pg === 'scores') getBoard(S.tab); if (S.pg === 'pro') getStats();
   }
   // a notice ('Ben is in'). In the lobby it goes where there's room for it (js/lobbyfit.js): never over the game's name, a face, a
   // name, a button or a speech bubble, and off everybody altogether if it can be
@@ -281,8 +281,8 @@
   const tall = (p) => (p ? HT[p.f] * 100 : 172);
   const layOf = (n) => (S.wide ? LAYW : LAY)[slotsFor(n)];
   // more than four in: from higher up (js/lobbyfit.js high), once that picture's here. hiP: the places whose picture is
-  const hiP = new Map(), hiKey = (pl) => (S.wide ? 'hw_' : 'hi_') + pl, hiHas = (pl) => hiP.get(hiKey(pl)) === 1;
-  function hiGet(pl) { const k = hiKey(pl); if (hiP.has(k)) return; hiP.set(k, 0); const i = new Image(); i.src = u(k); i.decode().then(() => { hiP.set(k, 1); if (S.on && S.pg === 'home' && all().length > 4) sync(); }, () => hiP.set(k, -1)); }      // (no picture: everybody stands where they always did)
+  const hiP = new Map(), hiGot = new Map(), hiKey = (pl) => (S.wide ? 'hw_' : 'hi_') + pl, hiHas = (pl) => hiP.get(hiKey(pl)) === 1;
+  function hiGet(pl) { const k = hiKey(pl); if (hiP.has(k)) return hiGot.get(k); hiP.set(k, 0); const i = new Image(); i.src = u(k); const p = i.decode().then(() => { hiP.set(k, 1); if (S.on && S.pg === 'home' && pl === S.plc && all().length > 4) sync(); }, () => { hiP.set(k, -1); }); hiGot.set(k, p); return p; }      // (no picture: everybody stands where they always did)
   const hiView = (n) => { if (n < 3 || (S.low && !S.wide)) return null; const pl = streetPl(); hiGet(pl); if (n < 5 || !hiHas(pl)) return null; const { top, lh, fl } = hometop(); return FIT.high({ wide: S.wide, n: slotsFor(n), W: S.w, H: S.h, floor: S.h - fl, top: top + lh + (S.wide ? (S.low ? 2 : 10) : 40) }); };      // (40: a name, and a line for notices)
   const highUp = (p, s) => tall(p) * s.k * (s.r || 1);      // how tall somebody is on the page
   function rows(P, V) {
@@ -367,7 +367,47 @@
       // (the picture's drawn at the size it ends up, and starts from the size it was: nearer, coming up from four; or as near as it was before)
       if (i._s !== s) { const from = !was ? 1.3 : e._w ? e._w / V.w : 1; i._s = s; i.style.cssText = s; e._w = V.w; if (!first && !calm && from !== 1) { e.style.transition = 'none'; e.style.transform = `scale(${from})`; void e.offsetWidth; e.style.transition = ''; } } e.style.transform = 'none'; }
     else if (e) { e._w = 0; e.style.transform = 'scale(1.3)'; if (e.firstChild) e.firstChild._s = ''; }
-    if (first || calm) { pg.classList.add('cut'); requestAnimationFrame(() => requestAnimationFrame(() => pg.classList.remove('cut'))); } if (V && !was) void pg.offsetWidth; pg.classList.toggle('hi', !!V);
+    if (first || calm || S.cut) { pg.classList.add('cut'); requestAnimationFrame(() => requestAnimationFrame(() => pg.classList.remove('cut'))); } if (V && !was) void pg.offsetWidth; pg.classList.toggle('hi', !!V);
+  }
+  // ---- CHANGING PLACE: the street slides past, the way you'd drive it (js/lobbytown.js ORDER), edge to edge, the sky fades from one to the
+  // other and everybody walks on the spot. Whoever changed it: you, off the map or the games page, or the host. The next place's pictures are
+  // fetched first, and the last one's are let go of after. A few changes in a row: it walks to wherever the last one was
+  let rolling = null; const nap = (ms) => new Promise(r => setTimeout(r, ms)), drawn = (k) => { const i = new Image(); i.src = u(k); return i.decode().catch(() => {}); };
+  const fetchPl = (pl) => Promise.race([Promise.all([drawn('sk_' + pl), drawn((S.wide ? 'wd_' : 'st_') + pl), all().length > 2 && hiGet(pl)]), nap(4000)]);
+  async function roll() {
+    if (rolling || !S.on || S.pg !== 'home' || streetPl() === goalPl()) return; const me = rolling = {}, still = () => rolling === me && S.on && S.pg === 'home';
+    try { while (still() && S.plc !== goalPl()) { const to = goalPl(); await fetchPl(to); if (still() && to === goalPl()) await slide(to); } } catch (e) { console.warn('lobby street', e); if (still()) { S.plc = goalPl(); redraw(); } } finally { rolling = null; }
+  }
+  async function slide(to) {
+    const pg = $('.pg', pgs), O = window.LobbyTown.ORDER, dir = O.indexOf(to) > O.indexOf(S.plc) ? 1 : -1, shown = () => (pg.classList.contains('hi') ? $('#lob-hi img', pg) : $('#lob-bg .str', pg)), o = shown(), sky = $('#lob-bg', pg).firstElementChild.cloneNode(), was = document.createElement('div'), cs = getComputedStyle(o.parentNode);
+    was.id = 'lob-was'; was.style.transform = cs.transform; was.style.transformOrigin = cs.transformOrigin; was.append(o.cloneNode());
+    S.plc = to; S.cut = 1; try { redraw(); } finally { S.cut = 0; } const bg = $('#lob-bg', pg), n = shown(), old = was.firstChild; if (!bg || !n) return; bg.after(was); bg.firstElementChild.after(sky);
+    const go = (e, k, ms, how = 'linear') => { const a = e.animate(k, { duration: ms, easing: how, fill: 'both' }); return a.finished.then(() => a.cancel(), () => {}); }, run = [go(sky, [{ opacity: 1 }, { opacity: 0 }], calm ? 350 : 900)];
+    if (calm) run.push(go(old, [{ opacity: 1 }, { opacity: 0 }], 350));
+    else { const a = old.getBoundingClientRect(), b = n.getBoundingClientRect(), D = dir > 0 ? a.right - b.left : b.right - a.left, at = (e, q, x) => `${(x * D * dir / (q.width / (e.offsetWidth || q.width))).toFixed(1)}px 0px`, ease = 'cubic-bezier(.42,.02,.35,1)';
+      run.push(go(old, [{ translate: '0px 0px' }, { translate: at(old, a, -1) }], 1000, ease), go(n, [{ translate: at(n, b, 1) }, { translate: '0px 0px' }], 1000, ease)); if (T3) T3.tread(dir, 0.95);
+      for (const e of $$('.pl:not(.on3)', pg)) { e.classList.add('walk'); setTimeout(() => e.classList.remove('walk'), 960); } }
+    await Promise.race([Promise.all(run), nap(1400)]); was.remove(); sky.remove(); if (T3) T3.tread(0);
+  }
+  // ---- THE MAP (the MAP button): the town over the lobby. Tap a place: the van drives there and you're off. A second tap: there now
+  let town = null, van = null;
+  function untown(slow) { const e = town; if (!e) return; town = null; if (van) van.skip(); van = null; if (!slow || calm) { e.remove(); return; } e.classList.add('bye'); setTimeout(() => e.remove(), 210); const b = $('.side [data-a="town"]', pgs); if (b) b.focus({ preventScroll: true }); }
+  const shutPl = (pl) => C.cardsFor(pl, C.room()).every(m => C.lockedCard(m.id, pl, C.room()));
+  function showTown() {
+    untown(); hushAll(); const guest = inRoom() && !boss(), e = town = document.createElement('div'), low = S.low, o = { w: S.w, h: S.h, at: goalPl(), places: C.places().map(p => ({ id: p.id, name: plName(p.id), locked: shutPl(p.id) })), pic: (id) => u('tn_' + id), guest, t: (low ? 46 : 62) + S.st, b: (guest ? (low ? 44 : 58) : low ? 12 : 20) + S.sb, l: 12 + S.ins[3], r: (low ? 66 : 12) + S.ins[1] };
+    e.className = 'town'; e.setAttribute('role', 'dialog'); e.setAttribute('aria-modal', 'true'); e.setAttribute('aria-label', 'Map'); e.innerHTML = `${window.LobbyTown.draw(o)}<h2>WHERE TO?</h2>${rb('cross', 'town:shut', 'Close the map')}${guest ? '<p>The host picks where you go</p>' : ''}`; e._plan = window.LobbyTown.plan(o); $$('.pad', e).forEach(i => { i.innerHTML = ic('lock'); });
+    e.addEventListener('pointerdown', (ev) => { if (van) { ev.preventDefault(); ev.stopPropagation(); van.skip(); } }, true); lob.append(e); $('.rb', e).focus({ preventScroll: true });
+  }
+  // the game you'd picked stays if it's played there; if not, it's that place's first, and the card and a notice say so
+  function goPlace(pl) {
+    const p = C.pick(), room = C.room(), c = C.cardOf(p.mode), ok = C.cardsFor(pl, room).filter(m => !C.lockedCard(m.id, pl, room)), same = ok.some(m => m.id === c); if (!ok.length) return false;
+    if (!(same && (C.setPick(pl, p.mode) || C.setPick(pl, C.defVar(c)))) && !C.setPick(pl, C.defVar(ok[0].id))) return false;
+    const now = C.cardOf(C.pick().mode); S.swap = now !== c ? 1 : 0; S.nw = !!S.swap; redraw(); if (S.swap) toast(`${gmName(c)} isn't on here. It's ${gmName(now)} now`); return true;
+  }
+  async function drive(pl) {
+    const e = town; if (!e || van) return; const guest = inRoom() && !boss(), q = $(`.tp[data-p="${pl}"]`, e), at = goalPl();
+    if (guest || shutPl(pl)) { const t = guest && $('p', e) || q; if (t && !calm) t.animate([{ translate: '0px' }, { translate: '-6px' }, { translate: '6px' }, { translate: '0px' }], { duration: 220 }); return; } if (pl === at) { untown(1); return; }
+    fetchPl(pl); $$('.tp', e).forEach(b => b.classList.toggle('on', b === q)); if (!calm) { van = window.LobbyTown.drive(e, at, pl); await van; } if (town !== e) return; van = null; untown(1); if (S.on && S.pg === 'home' && !(inRoom() && !boss())) goPlace(pl);
   }
   function sync(first) {
     const c = $('#crowd'); if (!c) return; if (first) ppl.clear();
@@ -448,7 +488,7 @@
   let last = '';
   function follow() {
     const s = C.screen(), want = PAGE[s], on = live() && !!want && !C.gone(), moved = s !== last; last = s;
-    if (on !== S.on) { S.on = on; lob.hidden = !on; root.classList.toggle('lob-on', on); if (!on) { drop3(); turn++; S.pg = ''; S.ov = null; pgs._pg = ''; pgs.innerHTML = ovs.innerHTML = ''; ppl.clear(); hushAll(); spots = null; S.seen = new Set(); return; } S.away = false; size(1); const d = $('#lob-bring'); if (d) d.remove(); }
+    if (on !== S.on) { S.on = on; lob.hidden = !on; root.classList.toggle('lob-on', on); if (!on) { drop3(); turn++; S.pg = S.plc = ''; S.swap = 0; untown(); S.ov = null; pgs._pg = ''; pgs.innerHTML = ovs.innerHTML = ''; ppl.clear(); hushAll(); spots = null; S.seen = new Set(); return; } S.away = false; size(1); const d = $('#lob-bring'); if (d) d.remove(); }
     if (!on || own) return;
     if (!moved && S.pg) return;
     C.fixPick(); const keepOv = S.ov && S.ov.t === 'invite' && s === 'room' ? S.ov : null; S.pg = want; S.ov = keepOv; S.dance = S.emo = false;
@@ -466,7 +506,7 @@
   addEventListener('rs-lobby', easy('lobby', () => {
     if (!S.on) return; const P = all(), s = JSON.stringify([P.map(p => [p.id, p.n, p.f, p.r, p.host, p.col, p.fc, p.fp]), mp.locked, C.max(), mp.hostPick, inRoom() && boss(), C.pick(), mp.RO && { ...mp.RO.roomOpts }]); if (s === sig) return; const fresh = !sig; sig = s;
     const now = new Map(P.filter(p => !p.you).map(p => [p.id, p.n])); if (!fresh && inRoom()) { for (const [k, n] of now) if (!names.has(k)) toast(n + ' is in'); for (const [k, n] of names) if (!now.has(k)) toast(n + ' has gone'); } names = now;
-    C.fixPick(); if (S.pg === 'home') { const d = $('.deck', pgs), h = S.dance ? '' : deck(); if (h && d && d.outerHTML !== h) keep(() => { d.outerHTML = h; }); const bg = $('#lob-bg .str', pgs); if (bg && !bg.src.includes('_' + streetPl() + '.')) redraw(); else sync(); } else if (S.pg === 'room' || S.pg === 'games') draw();
+    C.fixPick(); if (S.pg === 'home') { const d = $('.deck', pgs), h = S.dance ? '' : deck(); if (h && d && d.outerHTML !== h) keep(() => { d.outerHTML = h; }); sync(); roll(); } else if (S.pg === 'room' || S.pg === 'games') draw();
     if (S.ov) drawOv();
   }));
   addEventListener('rs-chat', () => { if (!S.on) return; const c = $('#lob-chat'); if (c) { c.innerHTML = chatHTML(); c.scrollTop = c.scrollHeight; S.chatN = C.roomChat.filter(x => !x.sys).length; return; } const b = $('#lob-un'); if (b) { const n = unreadChat(); b.hidden = !n; b.textContent = n > 9 ? '9+' : n; } });
@@ -491,10 +531,10 @@
     async addf(fc, k, el) { if (typeof k !== 'string') return; el.disabled = true; el.textContent = '…'; const j = await F().api({ a: k === 'asksyou' ? 'accept' : 'add', id: fc }); if (!j || j.error) toast((j && j.error) || "Couldn't reach the server. Try again."); await F().hb(); drawOv(); },
     async inv(id, el) { el.disabled = true; el.textContent = '…'; const j = await F().api({ a: 'invite', id }); if (j && j.ok) (S.asked = S.asked || new Set()).add(id); else toast((j && j.error) || "Couldn't send that. Try again."); drawOv(); },
     // the game
-    guestpick() { toast('The host picks the game'); }, flt(f) { S.flt = f; draw(); const s = $('.sc', pgs); if (s) s.scrollTop = 0; },
+    town(pl) { if (!pl) showTown(); else if (pl === 'shut') untown(1); else drive(pl); }, guestpick() { toast('The host picks the game'); }, flt(f) { S.flt = f; draw(); const s = $('.sc', pgs); if (s) s.scrollTop = 0; },
     mode(id) { const P = placesOf(id), p = picked() || C.pick(), room = C.room() || !!gm(id).mp, ok = P.filter(q => !C.lockedCard(id, q.id, room)); const at = (ok.find(q => q.id === S.flt) || ok.find(q => q.id === p.place) || ok[0] || P[0]).id, vs = C.VARIANTS[id] && C.VARIANTS[id](room).o.map(o => o[0]); S.pick = { id, place: at, v: vs ? (vs.includes(p.mode) ? p.mode : vs.includes(C.defVar(id)) ? C.defVar(id) : vs[0]) : C.defVar(id) }; open('mode'); },
     place(p) { S.pick.place = p; $$('.wh', ovs).forEach(b => { const on = b.dataset.a === 'place:' + p; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); }, opt(v) { S.pick.v = v; drawOv(); },
-    select() { const d = S.pick; if (gm(d.id).mp && !C.room()) { S.want = { place: d.place, mode: d.v }; go('home'); ACT.ov('invite'); toast('This one needs your mates'); return; } if (!C.setPick(d.place, d.v)) { toast('That one is locked just now'); return; } go('home'); S.nw = true; redraw(); },
+    select() { const d = S.pick; if (gm(d.id).mp && !C.room()) { S.want = { place: d.place, mode: d.v }; S.swap = 0; go('home'); ACT.ov('invite'); toast('This one needs your mates'); return; } if (!C.setPick(d.place, d.v)) { toast('That one is locked just now'); return; } S.swap = 0; go('home'); S.nw = true; redraw(); },
     start() { const w = C.waiting(); if (w.length) { toast('Not ready yet: ' + w.map(p => p.name || 'someone').join(', ')); return; } const p = C.pick(); if (C.lockedCard(C.cardOf(p.mode), p.place, C.room())) { toast('That game is locked just now'); go('games'); return; } C.go(); },
     ready() { C.setReady(!mp.ready); },
     // people
@@ -507,7 +547,7 @@
   lob.addEventListener('click', (ev) => { const e = ev.target.closest('[data-a]'); if (!e || !lob.contains(e)) return; const [a, ...r] = e.dataset.a.split(':'); if (e.tagName === 'BUTTON' && !/^(poke|chat|jig|act)$/.test(a)) C.blip(520, 0.04); if (ACT[a]) ACT[a](...r, e, ev); });
   lob.addEventListener('input', (ev) => { const t = ev.target; if (t.id === 'lob-code') { t.value = t.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); S.join = t.value; } if (t.id === 'lob-say') S.draft = t.value; });
   lob.addEventListener('keydown', (ev) => { const e = ev.target.closest('.spin'); if (e && /^Arrow(Left|Right)$/.test(ev.key)) { if (T3) T3.turn('lock', T3.yaw('lock') + (ev.key === 'ArrowRight' ? 0.4 : -0.4)); ev.preventDefault(); } if (e && ev.key === 'Enter') say(SO[e.dataset.spin].l); if (ev.key === 'Enter' && ev.target.id === 'lob-code') ACT.join(); if (ev.key === 'Enter' && ev.target.id === 'lob-say') ACT.send(); });
-  document.addEventListener('keydown', (ev) => { if (ev.key !== 'Escape' || !S.on || $('body > .frm, #lb-modal') || !($('#settings') || { hidden: true }).hidden) return; if (S.ov) ACT.close(); else if (S.pg !== 'home') go('home'); });
+  document.addEventListener('keydown', (ev) => { if (ev.key !== 'Escape' || !S.on || $('body > .frm, #lb-modal') || !($('#settings') || { hidden: true }).hidden) return; if (town) untown(1); else if (S.ov) ACT.close(); else if (S.pg !== 'home') go('home'); });
 
   // ---------------------------------------------------------------- THE TITLE: PLAY asks your name on a pub sign if you
   // haven't got one, then you go in through his mouth (a real tap only: pressed by a script, it's straight in)

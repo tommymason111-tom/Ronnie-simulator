@@ -12,6 +12,7 @@
 //   S.ready(id), S.onReady(f)                       their model's up, so their picture can go
 //   S.set([{ id, ch, x, y, k, z, v }], ms)          who's in, their feet (x, y) and size (k: pixels a metre) on the page, and v: where the camera is from them
 //                                                   ({ X across, d off, h up: metres, p: radians down}: js/lobbyfit.js high), or null: straight in front, as with four or fewer
+//   S.tread(dir, seconds)                          the street's sliding past: everybody walks on the spot
 //   S.head(id)                                      the middle of their head, now: { x, y, k } (CSS pixels, and pixels a metre)
 //   S.behind([{ x, y, w, h }])                      boxes on the page an emote's scenery goes behind (the INVITE boxes), CSS pixels
 //   S.size(w, h, ratio), S.pause(), S.resume(), S.dispose()
@@ -53,7 +54,7 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
   const pm = new THREE.PMREMGenerator(r), envRT = pm.fromScene(new RoomEnvironment(), 0.04); pm.dispose();
   // (how this renderer lets go of a picture: found from a tiny one of its own. A skin's own dispose() would take it off the game's renderer too)
   const probe = new THREE.DataTexture(new Uint8Array(4), 1, 1); probe.needsUpdate = true; r.initTexture(probe); const letGo = (probe._listeners && probe._listeners.dispose || [])[0]; probe.dispose();
-  const world = new CANNON.World(), men = new Map(), queue = []; let W = 1, H = 1, on = false, raf = 0, last = 0, dead = false, busy = false, ours = new Map(), told = () => {}, moved = () => {}, boxes = [];
+  const world = new CANNON.World(), men = new Map(), queue = []; let W = 1, H = 1, on = false, raf = 0, last = 0, dead = false, busy = false, ours = new Map(), told = () => {}, moved = () => {}, boxes = [], tread = null;
   const onLost = (e) => { e.preventDefault(); if (!dead) lost(); }; canvas.addEventListener('webglcontextlost', onLost);
 
   function light(sc) {      // a key from the front, a warm edge from the pub's windows and a blue one from the night
@@ -87,7 +88,7 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
   function step(m, dt) {
     const c = m.c, g = c.rag; if (!g.mesh || !g.pose) return; if (!m.skin) { m.skin = 1; own(m).catch((e) => { console.warn('lobby3d', m.ch, e); m.bad = true; told(m.id); }); }
     // where they are on the screen, and how fast that is on their own two feet
-    let sp = 0; if (m.go && m.up) { const f = m.go, t = Math.min(1, (f.t += dt) / f.s), e = f.walk ? t : ease(t), x = m.x; m.x = lerp(f.x, f.to.x, e); m.y = lerp(f.y, f.to.y, e); m.k = lerp(f.k, f.to.k, e); if (f.w !== f.to.w) m.w = t >= 1 ? f.to.w : { X: lerp(f.w.X, f.to.w.X, e), h: lerp(f.w.h, f.to.w.h, e), d: lerp(f.w.d, f.to.w.d, e), p: lerp(f.w.p, f.to.w.p, e) }; sp = (m.x - x) / m.k / dt; if (t >= 1) { m.go = null; if (m.bye) { drop(m); return; } } }
+    let sp = tread && !m.em.active ? tread.dir * 1.5 : 0; if (m.go && m.up) { const f = m.go, t = Math.min(1, (f.t += dt) / f.s), e = f.walk ? t : ease(t), x = m.x; m.x = lerp(f.x, f.to.x, e); m.y = lerp(f.y, f.to.y, e); m.k = lerp(f.k, f.to.k, e); if (f.w !== f.to.w) m.w = t >= 1 ? f.to.w : { X: lerp(f.w.X, f.to.w.X, e), h: lerp(f.w.h, f.to.w.h, e), d: lerp(f.w.d, f.to.w.d, e), p: lerp(f.w.p, f.to.w.p, e) }; sp = (m.x - x) / m.k / dt; if (t >= 1) { m.go = null; if (m.bye) { drop(m); return; } } }
     m.sp = lerp(m.sp, sp, 1 - Math.exp(-dt * 12)); const v = Math.abs(m.sp); m.ww = lerp(m.ww, v > 0.25 ? 1 : 0, 1 - Math.exp(-dt * 9)); if (m.ww < 0.004) m.ww = 0;
     if (m.sv) { m.yaw += m.sv * dt; m.sv *= Math.exp(-dt * 3.2); if (Math.abs(m.sv) < 0.02) m.sv = 0; }      // (let go of mid-turn: carries on a little)
     if (m.rnd) { m.rnd.t = Math.min(1, m.rnd.t + dt / 1.1); m.yaw = lerp(m.rnd.a, m.rnd.b, ease(m.rnd.t)); if (m.rnd.t >= 1) m.rnd = null; }
@@ -151,6 +152,7 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
     if (queue.length && !busy) { const m = queue.shift(); if (men.get(m.id) === m && !m.gone) { busy = true; try { build(m); } catch (e) { console.warn('lobby3d', m.ch, e); m.bad = true; }
       const wait = () => { if (dead || m.gone || m.bad || m.up || performance.now() - m.t0 > 20000) busy = false; else setTimeout(wait, 60); }; wait(); } }      // (one model at a time: a phone unpacks each in one go)
     r.clear();
+    if (tread && (tread.t -= dt) <= 0) tread = null;
     const list = [...men.values()].filter(m => m.c && !m.bad && !m.hide).sort((a, b) => a.z - b.z), up = [];
     for (const m of list) { try { step(m, dt); } catch (e) { console.warn('lobby3d', m.ch, e); m.bad = true; told(m.id); continue; } if (m.up && !m.gone) up.push(m); }
     if (up.some(m => m.em.active)) for (const m of men.values()) if ((!m.up || m.bad) && !m.hide && !m.bye && !(m.go && m.go.walk) && (flat(m.ch) || {}).ok) up.push(m);
@@ -168,6 +170,7 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
     here(id) { const m = men.get(id); if (m && m.go && !m.up) { Object.assign(m, m.go.to); m.go = null; } },
     turn(id, yaw, v = 0) { const m = men.get(id); if (m) { m.rnd = null; m.yaw = yaw; m.sv = v; } }, yaw: (id) => { const m = men.get(id); return m ? m.yaw : 0; },
     spin(id) { const m = men.get(id); if (m) { m.sv = 0; m.yaw = 0; m.rnd = { a: -Math.PI * 2, b: 0, t: 0 }; } }, front(id) { const m = men.get(id); if (m) { m.sv = 0; m.rnd = { a: Math.atan2(Math.sin(m.yaw), Math.cos(m.yaw)), b: 0, t: 0.4 }; } },
+    tread(dir, s = 0) { tread = s > 0 ? { dir, t: s } : null; },      // everybody walks on the spot, this way (1: to the right), for so long
     knock(id, side = 1) { const m = men.get(id); if (m && m.up && !m.em.active) m.c.flinch(new THREE.Vector3(side, 0, -0.35), 0.42); },
     play(id, emote, { vol = 1, done = null } = {}) { const m = men.get(id); if (!m || !m.up || m.bad || !emoteInfo(emote)) return false; m.vol = vol; m.em.start(emote); m.was = true; m.done = done; return true; },
     stop(id) { const m = men.get(id); if (m && m.em && m.em.active) { m.em.stop(); fadeSong('lob_' + id); } }, playing: (id) => { const m = men.get(id); return !!(m && m.em && m.em.active); },
