@@ -2,7 +2,7 @@
 // ground alone: "I want loading screen to always be there instantly"). With the processor slowed 6x and the pictures on a
 // slow 4G line, at five sizes:
 // - warm (through the menus, as you play): the first frame has the finished picture, everybody in it;
-// - cold (asked for before anything's been fetched): the first frame has its small copy, then the picture;
+// - cold (asked for before anything's been fetched): the first frame has its small copy (or, till that's here, its colours), then the picture;
 // - as the level's build holds the page: it's up before that starts, and it's never bare at any look until it's put away;
 // - a guest in a room: the map the host's picked is ready before they start;
 // - the files missing, Safari's bars coming and going, the phone turned: still never bare; and it's all let go of after;
@@ -20,8 +20,8 @@ const PART = process.env.PART || '', part = (p) => !PART || PART.split(',').incl
 function watch() {
   const seen = window.__seen = []; let on = false;
   window.__look = () => { const r = document.querySelector('#loadscreen .lsink'), ok = (i) => { if (!i.complete || !i.naturalWidth) return false; const b = i.getBoundingClientRect(); return b.left <= 1 && b.top <= 1 && b.right >= innerWidth - 1 && b.bottom >= innerHeight - 1; };
-    const T = window.LoadInk && LoadInk.on; if (r && T && [...r.querySelectorAll('img.lspic')].some(i => !i.dataset.n.startsWith(T.place + '_'))) return 'another map';
-    return !r ? 'none' : [...r.querySelectorAll('img.lspic')].some(ok) ? 'picture' : [...r.querySelectorAll('img.lsblur')].some(ok) ? 'small' : 'bare'; };
+    const T = window.LoadInk && LoadInk.on; if (r && T && [...r.querySelectorAll('img.lspic')].some(i => i.dataset.n && !i.dataset.n.startsWith(T.place + '_'))) return 'another map';
+    return !r ? 'none' : [...r.querySelectorAll('img.lspic')].some(ok) ? 'picture' : [...r.querySelectorAll('img.lsblur')].some(ok) ? 'small' : [...r.querySelectorAll('.lsrows')].some(d => (getComputedStyle(d).backgroundImage.match(/gradient/g) || []).length > 5 && d.offsetWidth >= innerWidth && d.offsetHeight >= innerHeight) ? 'colours' : 'bare'; };      // (colours: a coarse grid of the picture's, in CSS: there with nothing to decode)
   const tick = () => { const l = document.getElementById('loadscreen'), up = !!l && l.classList.contains('on') && !l.classList.contains('fade'); if (up) { const s = window.__look(); if (!on || seen[seen.length - 1][0] !== s) seen.push([s, Math.round(performance.now())]); } on = up; };
   const raf = window.requestAnimationFrame.bind(window), f = () => { tick(); raf(f); }; raf(f); window.__tick = tick; const si = window.setInterval.bind(window); si(tick, 30);
 }
@@ -100,7 +100,10 @@ async function next(b, C) {
 }
 
 export default async function () {
-  const C = checker('loadinstant'), b = await launch();
-  try { for (const s of SIZES) { if (part('cold')) await cold(b, C, s); if (part('warm')) await warm(b, C, s); } if (part('guest')) await guest(b, C); if (part('odd')) await odd(b, C); if (part('real')) await real(b, C); if (part('next')) await next(b, C); } finally { await b.close(); }
+  const C = checker('loadinstant'); let b = null;
+  // (each on its own: a browser that dies in one is started again for the next, and says where it was)
+  const one = async (name, f, ...a) => { if (!b || !b.isConnected()) { b = await launch(); b.on('disconnected', () => console.log(`  (the browser's gone, ${new Date().toISOString().slice(11, 19)})`)); } try { await f(b, C, ...a); } catch (e) { console.log(`  ${name}: ${String(e.stack || e).slice(0, 700)}`); C.ok(false, `${name}: ${b.isConnected() ? '' : 'the browser died: '}${String(e.message || e).slice(0, 200)}`); } for (const c of b.isConnected() ? b.contexts() : []) await c.close().catch(() => {}); };
+  try { for (const s of SIZES) { if (part('cold')) await one('cold ' + s.slice(0, 2).join('x'), cold, s); if (part('warm')) await one('warm ' + s.slice(0, 2).join('x'), warm, s); }
+    for (const [n, f] of [['guest', guest], ['odd', odd], ['real', real], ['next', next]]) if (part(n)) await one(n, f); } finally { if (b) await b.close().catch(() => {}); }
   return C.fails;
 }

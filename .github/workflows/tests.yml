@@ -69,6 +69,10 @@ jobs:
         env:
           BROWSER: ${{ matrix.browser }}
           HEADED: ${{ matrix.browser == 'firefox' && '1' || '' }}
+          DEBUG: ${{ matrix.browser == 'webkit' && 'pw:browser' || '' }}
+      - name: Why, if the browser died (the kernel's log)
+        if: failure()
+        run: sudo dmesg -T | grep -i -E 'segfault|general protection|trap|killed process|out of memory|oom' | tail -12 || true; free -m
       - name: Every place and mode (${{ matrix.browser }})
         if: ${{ !cancelled() }}
         run: xvfb-run -a node run.mjs places
