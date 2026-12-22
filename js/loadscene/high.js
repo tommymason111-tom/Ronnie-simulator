@@ -4,7 +4,7 @@
 //   CAM: one real camera for each shape, the same for all four places, so the lobby's 3D people are seen through it too:
 //   pitch (degrees down), h (metres up), f (its lens, in the picture's pixels), cx and cy (where it looks, in the picture)
 (function () {
-  const CAM = { tall: { W: 1170, H: 2532, f: 2224.25, cx: 585, cy: 1266, pitch: 13.768, h: 3.33, U: 1.083 }, wide: { W: 1920, H: 1200, f: 1904, cx: 960, cy: 600, pitch: 6.829, h: 3.2, U: 1.05 } };
+  const CAM = { tall: { W: 1170, H: 2532, f: 2224.25, cx: 585, cy: 1266, pitch: 19.21, h: 3.98, U: 1.083 }, wide: { W: 1920, H: 1200, f: 1904, cx: 960, cy: 600, pitch: 9.774, h: 3.7, U: 1.05 } };
   const rad = Math.PI / 180;
   // where somebody's feet are: x metres across and d metres off along the ground -> [across, down, pixels a metre] (up: that high off it, say the top of their head)
   const spot = (shape, x, d, up = 0) => { const V = CAM[shape], t = V.pitch * rad, h = V.h - up, z = d * Math.cos(t) + h * Math.sin(t), s = V.f / z; return [V.cx + x * s, V.cy + (h * Math.cos(t) - d * Math.sin(t)) * s, s]; };
@@ -14,6 +14,9 @@
   // so all of one fits): o.at [x, z] on the ground comes o.X pixels right of the middle, o.s pixels to the metre, turned o.yaw degrees
   function cam(W, H, hs, o) { const V = CAM[W > H ? 'wide' : 'tall'], q = W / V.W, t = V.pitch * rad, h = hs, d = (V.f / o.s - h * Math.sin(t)) / Math.cos(t), X = o.X / o.s, y = (o.yaw || 0) * rad, c = Math.cos(y), n = Math.sin(y);
     return { f: V.f * q, cx: V.cx * q, cy: V.cy * q, hy: (V.cy - V.f * Math.tan(t)) * q, pitch: V.pitch, h, U: V.U * q, yaw: o.yaw || 0, x: o.at[0] - X * c - d * n, z: o.at[1] + X * n - d * c }; }
+
+  // k: a place's metres to one of the people's; foot: the ground X across and y down the picture, as [across, off] in the place's metres
+  const k = (S, wide) => S.cam.h / CAM[wide ? 'wide' : 'tall'].h, foot = (S, wide, X, y) => { const q = wide ? 'wide' : 'tall', d = away(q, y), n = k(S, wide); return [(X - CAM[q].cx) / spot(q, 0, d)[2] * n, d * n]; };
 
   // ---- a paved way to the door. Everything here is x metres across from the middle of the picture and d metres off (the place's own)
   //   E: [d, left edge, right edge] from us to the door; cw, ch: one block; pal: their colours; bed: between them; kerb, course: its edge
@@ -29,13 +32,13 @@
     return { edge }; }
 
   // ---- low lights along both edges of it, just outside: [d, d, ...]; put as the places have it
-  function lights(S, ds, edge, put, off = 0.5) { const { unview, raw, ink, stroke, cam } = S, dusk = S.mood.lit;
-    const one = (x, z) => { const a = (y, w) => [[x - w, y, z], [x + w, y, z]], box = (y0, y1, w, c, lw) => S.trim([...a(y0, w), ...a(y1, w).reverse()], c, 'W', lw); S.shadow(x, z, 0.24, 0.16, 0.5); box(0, 0.62, 0.075, '#2b3036', 2); S.fill([...a(0.62, 0.07), ...a(0.8, 0.07).reverse()], raw(dusk ? '#ffe3a0' : '#f3efe2')); box(0.8, 0.88, 0.095, '#2b3036', 1.6); for (const q of [-0.07, 0.07]) stroke([[x + q, 0.62, z], [x + q, 0.8, z]], ink(), 1.2 * cam.U); if (dusk) S.glow([x, 0.7, z], 0.62, '#ffc56a', 0.6); };
-    S.lamps = []; for (const d of ds) for (const j of [1, 2]) { const [x, z] = unview(edge(d, j) + (j === 1 ? -off : off), d); S.lamps.push([x, z]); put(x, z, () => one(x, z)); if (dusk) S.pool(x, z - 0.1, 1.9, 1.7, '#ffb95e', 0.4); } }
+  function lights(S, ds, edge, put, off = 0.5, k = 1) { const { unview, raw, ink, stroke, cam } = S, dusk = S.mood.lit;
+    const one = (x, z) => { const a = (y, w) => [[x - w * k, y * k, z], [x + w * k, y * k, z]], box = (y0, y1, w, c, lw) => S.trim([...a(y0, w), ...a(y1, w).reverse()], c, 'W', lw); S.shadow(x, z, 0.24 * k, 0.16 * k, 0.5); box(0, 0.62, 0.075, '#2b3036', 2); S.fill([...a(0.62, 0.07), ...a(0.8, 0.07).reverse()], raw(dusk ? '#ffe3a0' : '#f3efe2')); box(0.8, 0.88, 0.095, '#2b3036', 1.6); for (const q of [-0.07, 0.07]) stroke([[x + q * k, 0.62 * k, z], [x + q * k, 0.8 * k, z]], ink(), 1.2 * cam.U); if (dusk) S.glow([x, 0.7 * k, z], 0.62 * k, '#ffc56a', 0.6); };
+    S.lamps = []; for (const d of ds) for (const j of [1, 2]) { const [x, z] = unview(edge(d, j) + (j === 1 ? -off : off), d); S.lamps.push([x, z]); put(x, z, () => one(x, z)); if (dusk) S.pool(x, z - 0.1, 1.9 * k, 1.7 * k, '#ffb95e', 0.4); } }
 
   // marks scattered over the ground in front of us: grit, or blades of grass
   const grit = (S, xw, d0, d1, n, cs, r0, seed) => { const r = S.rng(seed), a = 1 / d1, b = 1 / d0; for (let i = 0; i < n; i++) { const d = 1 / S.lerp(a, b, Math.pow(r(), 0.8)), w = S.unview((r() - 0.5) * 2 * xw * d, d); S.gell(w[0], w[1], r0 * (0.5 + r()), r0 * (0.5 + r()) * 1.3, cs[Math.floor(r() * cs.length)]); } };
   const grass = (S, xw, d0, d1, n, seed, skip) => { const r = S.rng(seed), { P, g, col } = S, a = 1 / d1, b = 1 / d0; g.lineCap = 'round'; for (let i = 0; i < n; i++) { const d = 1 / S.lerp(a, b, Math.pow(r(), 0.8)), x = (r() - 0.5) * 2 * xw * d, c = r(), h0 = r(), lean = r() - 0.5; if (skip && skip(x, d)) continue; const w = S.unview(x, d), p = P([w[0], 0, w[1]]), h = p[2] * (0.05 + h0 * 0.07); g.strokeStyle = col(['#5b8a38', '#8fbb5c', '#4c7730'][Math.floor(c * 3)], 'ground', 0.85); g.lineWidth = Math.max(0.7 * S.U, p[2] * 0.016); g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(p[0] + lean * h, p[1] - h); g.stroke(); } };
 
-  window.HIGH = { CAM, cam, spot, away, way, lights, grit, grass };
+  window.HIGH = { CAM, cam, spot, away, k, foot, way, lights, grit, grass };
 })();
