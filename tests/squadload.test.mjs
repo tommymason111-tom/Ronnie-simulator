@@ -43,6 +43,8 @@ export default async function () {
       const cvb = await p.evaluate(() => window.__cvBytes());
       console.log(`  squadload 2D canvases still holding pixels at GO: ${MB(cvb)}MB`);
       C.ok(cvb <= CANVAS_MB * 1e6, `the 2D canvases still hold ${MB(cvb)}MB of pixels after the load, over ${CANVAS_MB}MB (the signs' canvases not freed once on the chip?)`);
+      // (the game starts with whoever's in, the rest come in as their models arrive: everyone here, then looked at)
+      await p.waitForFunction(() => !(RS.director.late && RS.director.late.length) && RS.director.cast.every(c => c.rag && c.rag.mesh), null, { timeout: 120000, polling: 500 }).catch(() => {});
       const r = await p.evaluate(() => ({ steps: window.__bm.steps, mode: RS.director.fullMode, squad: (() => { let n = 0; RS.scene.traverse(o => { if (o.isSkinnedMesh && o.skeleton.bones.length > 500) n++; }); return n; })() }));
       const at = JSON.stringify(Object.fromEntries(Object.entries(r.steps).map(([k, v]) => [k, MB(v) + 'MB'])));
       console.log('  squadload decoded pictures held by step', at, 'rigged bodies', r.squad);
