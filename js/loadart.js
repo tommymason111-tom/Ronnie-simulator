@@ -97,7 +97,7 @@
   // (the card's picture is drawn once into a copy: the Oysterfleet's every brick and board is ~50ms of drawing in software,
   // far too much for each frame while the level loads. Each frame is that copy plus the moving bits: the clouds, the
   // card's own life (howto.js PLACE_LIFE: Ronnie and the lads, birds, steam, signs), the lights coming on, the weather)
-  let cv = null, bg = null, raf = 0, S = null, last = 0, t0 = 0, k = 1, LAMPS = [], HEDGES = [];
+  let cv = null, bg = null, raf = 0, S = null, last = 0, t0 = 0, k = 1;
   function life(S, t) {
     if (!S.vr && S.place !== 'grid') return;      // (on the page the place's life is the moving scene below, people and all, moved by the compositor: drawn here it froze while the level built, 2026-12-04)
     if (OUTSIDE[S.place]) for (let i = 0; i < 2; i++) { const x = ((t * (5 + i * 3) + i * 170) % 420) - 60, y = 18 + i * 16;
@@ -125,8 +125,6 @@
   // rooftops behind, kerbs and hedges in front, panning at different speeds; a plane with a banner, birds, a car, Ronnie
   // and a mate walking past. All drawn once when the screen comes up: after that only CSS moves them)
   const HZ = { pub: 0.76, garden: 0.79, shop: 0.75, restaurant: 0.83, bedroom: 0.7, grid: 0.35 };      // (where the ground starts, down the picture)
-  const BANNER = [[/^snd/, 'WHO LEFT THE BAG HERE?'], [/^prophunt/, 'READY OR NOT...'], [/^boss/, 'BOSS FIGHT TONIGHT'], [/^imposter/, 'TRUST NOBODY'], [/^date/, 'TABLE FOR TWO'],
-    [/^sweep/, 'SUPERMARKET SWEEP'], [/^bulkoff|^eatoff/, '60 SECONDS. EAT.'], [/^runpub/, 'LAST ORDERS AT 11'], [/^bbq/, 'BURGERS NEARLY DONE'], [/^roam/, 'ALL YOU CAN EAT'], [/./, 'ALL YOU CAN EAT']];
   const NIGHTC = [6, 10, 40], mix = (a, b, f) => a.map((v, i) => Math.round(v + (b[i] - v) * f)), rgb = (c) => `rgb(${c[0]},${c[1]},${c[2]})`;
   function avgRow(c, y) { const d = c.getContext('2d').getImageData(0, Math.max(0, Math.min(c.height - 1, y)), c.width, 1).data; let r = 0, gg = 0, b = 0, n = 0;
     for (let i = 0; i < d.length; i += 16) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; n++; } return [r / n, gg / n, b / n].map(Math.round); }
@@ -189,7 +187,7 @@
       if (night > 0.4) { x.fillStyle = 'rgba(255,214,120,0.8)'; for (let i = 0; i < fw / 40; i++) x.fillRect(r() * fw, fh * (0.45 + r() * 0.45), 3, 4); } });
     let roomArt = null; if (S.place === 'bedroom') { const wh = Math.round(ah * 0.9); Object.assign(far.style, { left: Math.round(-fp - 4) + 'px', top: Math.round(ay + ah * 0.12 - wh) + 'px', display: '' });
       sprite(far, fw, wh, roomArt = (x) => { const kx = aw / W; x.fillStyle = 'rgba(255,255,255,0.05)'; for (let X = ((vw - aw) / 2 + fp + 4) % (24 * kx) - 24 * kx; X < fw; X += 24 * kx) x.fillRect(X, 0, 12 * kx, wh);
-        const sx = fw * 0.62, sy = wh * 0.78; x.fillStyle = '#6b4a2e'; x.fillRect(sx - 70, sy, 140, 8); x.fillStyle = '#4a3020'; x.fillRect(sx - 60, sy + 8, 6, 14); x.fillRect(sx + 54, sy + 8, 6, 14);
+        const sx = fw * (up ? 0.62 : 0.88), sy = wh * 0.78; x.fillStyle = '#6b4a2e'; x.fillRect(sx - 70, sy, 140, 8); x.fillStyle = '#4a3020'; x.fillRect(sx - 60, sy + 8, 6, 14); x.fillRect(sx + 54, sy + 8, 6, 14);
         x.fillStyle = '#e0b000'; x.beginPath(); x.moveTo(sx - 40, sy); x.lineTo(sx - 46, sy - 10); x.lineTo(sx - 26, sy - 10); x.lineTo(sx - 32, sy); x.fill(); x.beginPath(); x.ellipse(sx - 36, sy - 24, 14, 14, 0, 0, Math.PI); x.fill(); x.fillRect(sx - 50, sy - 26, 28, 3);      // (a trophy: EATING, presumably)
         x.fillStyle = '#034694'; x.fillRect(sx + 40, sy - 30, 22, 30); x.fillStyle = '#fff'; x.fillRect(sx + 44, sy - 24, 14, 3);
         x.strokeStyle = 'rgba(30,20,40,0.7)'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(0, wh * 0.45); for (let X = 0; X <= fw; X += 60) x.quadraticCurveTo(X + 30, wh * 0.45 + 22, X + 60, wh * 0.45); x.stroke();
@@ -209,7 +207,6 @@
     sprite(fore, ow, oh, (x) => foreground(x, S.place, ow, oh, oy, band, tall, roadY, bot, dark, night, keep));
     // ---- everything that moves in it: the people, the traffic, smoke, signs, lamps... (below)
     A = { sc, vw, vh, up, L: Math.round((vw - aw) / 2), T: ay, aw, ah, gy, tall, road: gy - oy + roadY, dark, night, lit: dark > 0.3 || night > 0.5, dk: dark * 0.45, P, I: window.InkFolk,
-      lamps: LAMPS.map(([X, f, hh]) => [X - 4 - fpn, gy - oy + f, hh]), hedges: HEDGES.map(([X, Y, n, col]) => [X - 4 - fpn, gy - oy + Y, n, col]),
       lights: S.place === 'bedroom' ? { top: ay + ah * 0.12 - Math.round(ah * 0.9), wh: Math.round(ah * 0.9), fw } : null };
     S.sz = [vw, vh]; try { actors(); } catch (e) { console.warn('loading scene: the moving parts', e); }
     // ---- the weather you picked, over all of it
@@ -221,11 +218,9 @@
   // picture at L, ay (aw x ah, upx above it). Its ground goes on, each row the colour of the picture's own edge there (the
   // car park, the lawn and fence, the hedge, the flagstones); on it, the next buildings along, flat-coloured like the
   // picture's (no ink lines: the places are drawn without them), lit at night, dusk and dark laid over them like the picture
-  const FOOT = { pub: 152, garden: 160, shop: 150, restaurant: 166 };      // (the buildings' foot in the place's own units)
   function street(x, w, h, st, L, aw, ah, ay, upx, dark, night, sk, room) {
-    const Z = (window.__howto.PLACE_ZOOM || {})[S.place], z = Z ? Z.z : 1, u = aw / W * z, yOf = (sy) => ay + ah / H * (200 + z * (sy - 200)) - st;
     const BW = bg.width, BH = bg.height; let d; try { d = bg.getContext('2d').getImageData(0, 0, BW, BH).data; } catch (e) { return; }
-    const ry = (ah + upx) / BH, foot = FOOT[S.place] ? yOf(FOOT[S.place]) : 0, r = seeded(S.place.length * 97 + 3);
+    const ry = (ah + upx) / BH;
     const med = (by, x0, x1) => { const c = [[], [], []]; for (let bx = x0; bx < x1; bx++) { const o = (by * BW + bx) * 4; if (d[o + 3] > 200) for (let i = 0; i < 3; i++) c[i].push(d[o + i]); }
       return c[0].length < 3 ? null : c.map((a) => a.sort((p, q) => p - q)[a.length >> 1]); };
     // (the bedroom: its wall one colour, from a clear patch of it (the right-hand edge, high up: no curtain, bed or telly),
@@ -237,56 +232,7 @@
       x.strokeStyle = 'rgba(0,0,0,0.22)'; x.lineWidth = 1.5; for (let y = fl * ry + 8; y < h; y += 12 + (y - fl * ry) * 0.12) { x.beginPath(); x.moveTo(0, y); x.lineTo(w, y); x.stroke(); }
       room(); return; }
     for (const [x0, x1, b0, b1] of [[0, L + aw / 2, 0.05, 0.1], [L + aw / 2, w, 0.9, 0.95]]) { let last = null;
-      for (let by = Math.max(0, Math.floor(foot / ry)); by < BH; by++) { const c = med(by, Math.round(BW * b0), Math.round(BW * b1)) || last; if (!c) continue; last = c; x.fillStyle = rgb(c); x.fillRect(x0, by * ry, x1 - x0, ry + 0.7); } }
-    const lit = [], win = (X, Y, ww, hh, frame, glass, on) => { x.fillStyle = frame; x.fillRect(X - u * 1.5, Y - u * 1.5, ww + u * 3, hh + u * 3);
-      if (on) lit.push([X, Y, ww, hh]); else { x.fillStyle = glass; x.fillRect(X, Y, ww, hh); x.fillStyle = 'rgba(255,255,255,0.4)'; x.fillRect(X, Y, ww, hh * 0.35); } x.fillStyle = frame; x.fillRect(X + ww / 2 - u * 0.7, Y, u * 1.4, hh); };
-    const lines = (X, Y, ww, hh, col, step, brick) => { x.fillStyle = col; for (let yy = Y + step; yy < Y + hh; yy += step) { x.fillRect(X, yy, ww, Math.max(0.6, u * 0.8)); if (brick) for (let xx = X + ((Math.round((yy - Y) / step)) % 2) * step; xx < X + ww; xx += step * 2) x.fillRect(xx, yy - step, Math.max(0.6, u * 0.8), step); } };
-    const gable = (X0, X1, top, rh, col, lineCol) => { x.fillStyle = col; x.beginPath(); x.moveTo(X0 - u * 3, top); x.lineTo(X0 + (X1 - X0) * 0.18, top - rh); x.lineTo(X1 - (X1 - X0) * 0.18, top - rh); x.lineTo(X1 + u * 3, top); x.closePath(); x.fill();
-      x.save(); x.clip(); lines(X0 - u * 3, top - rh, X1 - X0 + u * 6, rh, lineCol, u * 4); x.restore(); };
-    const nightOn = () => night > 0.4 && r() < 0.6;
-    const one = (X0, bw) => {      // one building, X0..X0 + bw, standing on foot
-      const X1 = X0 + bw, p = S.place, k = r();
-      if (p === 'pub' || p === 'garden') {
-        const hw = (p === 'pub' ? 70 : 88) * u * (0.85 + r() * 0.25), top = foot - hw, brick = p === 'pub' ? k < 0.5 : k < 0.4;
-        if (p === 'pub' && r() < 0.6) { const ch = top - 16 * u; x.fillStyle = '#8a4a32'; x.fillRect(X0 + bw * 0.7, ch - 8 * u, 8 * u, 20 * u); x.fillStyle = '#5a3022'; x.fillRect(X0 + bw * 0.7 - u, ch - 9 * u, 10 * u, 3 * u); }
-        if (p === 'garden') { x.fillStyle = '#9a4a30'; x.fillRect(X0 + bw * 0.25, top - 30 * u, 10 * u, 22 * u); x.fillStyle = '#6a3020'; x.fillRect(X0 + bw * 0.25 - 2 * u, top - 32 * u, 14 * u, 4 * u); }
-        gable(X0, X1, top + u, (p === 'pub' ? 24 : 32) * u, p === 'pub' ? '#d0643a' : '#6e4a36', p === 'pub' ? 'rgba(120,40,10,0.35)' : 'rgba(0,0,0,0.13)');
-        const wall = p === 'pub' ? (brick ? '#c98a5a' : '#1d2024') : (brick ? '#a8553c' : '#f3f2ee');
-        x.fillStyle = wall; x.fillRect(X0, top, bw, hw);
-        if (p === 'pub' && !brick) { x.fillStyle = 'rgba(255,255,255,0.07)'; for (let yy = top + 3 * u; yy < foot - 34 * u; yy += 4 * u) x.fillRect(X0, yy, bw, u); x.fillStyle = '#c98a5a'; x.fillRect(X0, foot - 34 * u, bw, 34 * u); lines(X0, foot - 34 * u, bw, 34 * u, 'rgba(90,40,20,0.22)', u * 4, true); x.fillStyle = '#e8e2d6'; x.fillRect(X0, foot - 36 * u, bw, 3 * u); }
-        else lines(X0, top, bw, hw, brick ? 'rgba(90,40,20,0.22)' : 'rgba(0,0,0,0.05)', u * (brick ? 4 : 8), brick);
-        const n = Math.max(1, Math.floor(bw / (26 * u))), ww = (p === 'pub' ? 16 : 20) * u, wh = (p === 'pub' ? 13 : 17) * u, sp = bw / n;
-        for (let i = 0; i < n; i++) { const X = X0 + sp * (i + 0.5) - ww / 2; win(X, top + hw * 0.18, ww, wh, p === 'garden' ? '#ffffff' : '#f4f4f0', p === 'garden' ? '#9ab7cc' : '#8fb3cf', nightOn());
-          if (i === n - 1 && n > 1) { x.fillStyle = p === 'pub' ? '#3a2416' : ['#1e3d8a', '#7a1022', '#2e5a2e'][Math.floor(k * 3)]; x.fillRect(X + ww * 0.15, foot - 30 * u, ww * 0.7, 30 * u); }
-          else win(X, top + hw * 0.6, ww, wh * (p === 'pub' ? 1 : 1.2), p === 'garden' ? '#ffffff' : '#f4f4f0', p === 'garden' ? '#9ab7cc' : '#8fb3cf', nightOn()); }
-      } else if (p === 'shop') {
-        if (k < 0.45) { for (let i = 0; i < 3; i++) { x.fillStyle = i % 2 ? '#356535' : '#3c6e3a'; const cx = X0 + bw * (0.2 + i * 0.3), rr = (12 + r() * 6) * u; x.beginPath(); x.arc(cx, foot - 22 * u - rr * 0.6, rr, 0, 7); x.arc(cx + rr * 0.6, foot - 18 * u - rr * 0.3, rr * 0.8, 0, 7); x.fill(); x.fillStyle = '#5a4030'; x.fillRect(cx - u, foot - 20 * u, 2 * u, 20 * u); } return; }
-        const hw = (48 + r() * 18) * u, top = foot - hw; x.fillStyle = '#d6d9de'; x.fillRect(X0, top, bw, hw); lines(X0, top, bw, hw, 'rgba(80,90,105,0.25)', 12 * u);
-        x.fillStyle = 'rgba(80,90,105,0.25)'; for (let xx = X0 + 26 * u; xx < X1; xx += 26 * u) x.fillRect(xx, top, u * 0.8, hw);
-        x.fillStyle = '#eef0f3'; x.fillRect(X0 - u, top - 3 * u, bw + 2 * u, 4 * u); x.fillStyle = '#9a5a40'; x.fillRect(X0, foot - 8 * u, bw, 8 * u);
-        const gl = x.createLinearGradient(0, foot - 30 * u, 0, foot - 8 * u); gl.addColorStop(0, '#3a4a5c'); gl.addColorStop(1, '#22303e'); x.fillStyle = gl; x.fillRect(X0 + bw * 0.15, foot - 30 * u, bw * 0.7, 22 * u);
-        if (night > 0.4) lit.push([X0 + bw * 0.15, foot - 30 * u, bw * 0.7, 22 * u]);
-        x.fillStyle = ['#e53935', '#1e88e5', '#43a047'][Math.floor(r() * 3)]; x.fillRect(X0 + bw * 0.3, top + 6 * u, bw * 0.4, 9 * u);
-      } else {      // the restaurant's street: stone fronts with a cornice, tall arched windows, an awning over the shop below
-        const hw = (110 + r() * 18) * u, top = foot - hw; x.fillStyle = '#e4d5b4'; x.fillRect(X0, top, bw, hw); lines(X0, top, bw, hw, 'rgba(120,90,50,0.12)', 6 * u, true);
-        x.fillStyle = '#e8dcc0'; x.fillRect(X0 - 2 * u, top - 4 * u, bw + 4 * u, 5 * u); x.fillStyle = 'rgba(0,0,0,0.25)'; x.fillRect(X0, top + u, bw, 2 * u);
-        const n = Math.max(1, Math.floor(bw / (34 * u))), sp = bw / n, ww = 16 * u, wh = 30 * u;
-        for (let i = 0; i < n; i++) { const X = X0 + sp * (i + 0.5) - ww / 2, Y = top + 14 * u; x.fillStyle = '#c9a24a'; x.beginPath(); if (x.roundRect) x.roundRect(X - u * 1.5, Y - u * 1.5, ww + u * 3, wh + u * 3, [ww / 2 + u, ww / 2 + u, 0, 0]); else x.rect(X, Y, ww, wh); x.fill();
-          if (r() < 0.7) lit.push([X, Y + ww * 0.3, ww, wh - ww * 0.3, 'arch']); else { x.fillStyle = '#2a2230'; x.beginPath(); if (x.roundRect) x.roundRect(X, Y, ww, wh, [ww / 2, ww / 2, 0, 0]); else x.rect(X, Y, ww, wh); x.fill(); } }
-        const aw2 = bw * 0.9, ax = X0 + bw * 0.05, ay2 = foot - 52 * u, col = ['#1f5f3a', '#28407a', '#6a1b2a'][Math.floor(k * 3)];
-        x.fillStyle = '#2a2230'; x.fillRect(ax, ay2 + 10 * u, aw2, 42 * u); lit.push([ax + aw2 * 0.1, ay2 + 18 * u, aw2 * 0.8, 26 * u]);
-        x.fillStyle = col; x.fillRect(ax - 2 * u, ay2, aw2 + 4 * u, 10 * u); for (let xx = ax; xx < ax + aw2; xx += 8 * u) { x.beginPath(); x.arc(xx + 4 * u, ay2 + 10 * u, 4 * u, 0, Math.PI); x.fill(); }
-      }
-    };
-    // along the street from each edge of the picture out to the screen's edge: sometimes a gap between them
-    for (const s of [-1, 1]) { let X = s < 0 ? L : L + aw; while (s < 0 ? X > -4 : X < w + 4) { const gap = r() < 0.3 ? (5 + r() * 9) * u : 0, bw = (S.place === 'restaurant' ? 70 + r() * 40 : 52 + r() * 40) * u;
-      X += s * gap; one(s < 0 ? X - bw : X, bw); X += s * bw; } }
-    // dusk and night over it, as over the picture; then the lit windows
-    if (OUTSIDE[S.place]) { x.save(); x.globalCompositeOperation = 'source-atop'; if (sk.dusk > 0.05) { x.fillStyle = `rgba(255,120,60,${0.22 * sk.dusk})`; x.fillRect(0, 0, w, h); }
-      if (dark > 0.01) { const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, `rgba(6,10,40,${Math.min(0.85, dark * 1.25)})`); gr.addColorStop(1, `rgba(6,10,40,${dark})`); x.fillStyle = gr; x.fillRect(0, 0, w, h); } x.restore(); }
-    else if (S.place === 'restaurant') { x.save(); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(10,8,30,0.35)'; x.fillRect(0, 0, w, foot); x.restore(); }      // (the neighbours a shade darker: La Grande Portion's the one lit up)
-    for (const [X, Y, ww, hh, arch] of lit) { x.fillStyle = arch ? '#ffcf7a' : '#ffd98a'; x.beginPath(); if (arch && x.roundRect) x.roundRect(X, Y - ww * 0.3, ww, hh + ww * 0.3, [ww / 2, ww / 2, 0, 0]); else x.rect(X, Y, ww, hh); x.fill();
-      x.fillStyle = 'rgba(255,200,110,0.12)'; x.fillRect(X - 4 * u, Y - 4 * u, ww + 8 * u, hh + 8 * u); }
+      for (let by = 0; by < BH; by++) { const c = med(by, Math.round(BW * b0), Math.round(BW * b1)) || last; if (!c) continue; last = c; x.fillStyle = rgb(c); x.fillRect(x0, by * ry, x1 - x0, ry + 0.7); } }
   }
   // LOADING and the place's name: down from under the notch, into the middle of the sky above the building (the owner,
   // 2026-12-06), at least a line of the name clear of its highest roof or chimney, and never over the middle of an upright
@@ -309,13 +255,8 @@
   // (keep: the pint's and the funny line's patch, kept clear: on a phone held upright everything stands on the near pavement
   // above it; on a wide screen the things are off to the sides of it)
   function foreground(x, place, w, h, oy, band, tall, roadY, bot, dark, night, keep) {
-    LAMPS = []; HEDGES = [];
     const near = tall ? Math.min(h - 8, keep.top - 4) : h - 8, side = (X, wd = 0) => (tall || X + wd < keep.x0 - 6 || X - wd > keep.x1 + 6 ? X : X < (keep.x0 + keep.x1) / 2 ? keep.x0 - 6 - wd : keep.x1 + 6 + wd);
     const P = window.__howto && window.__howto.parts, ground = rgb(bot), r0 = (() => { let s = 5; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
-    const lampAt = (X, foot, hh) => { x.fillStyle = '#2a2e36'; x.fillRect(X - 2.5, foot - hh, 5, hh); x.fillRect(X - 2.5, foot - hh, 22, 4); x.fillStyle = '#3a3e46'; x.fillRect(X + 10, foot - hh + 3, 14, 6);
-      if (night > 0.3 || dark > 0.3) { const gl = x.createRadialGradient(X + 17, foot - hh + 10, 2, X + 17, foot - hh + 30, hh * 0.9); gl.addColorStop(0, 'rgba(255,220,140,0.6)'); gl.addColorStop(1, 'rgba(255,220,140,0)'); x.fillStyle = gl; x.beginPath(); x.moveTo(X + 10, foot - hh + 8); x.lineTo(X - hh * 0.35, foot); x.lineTo(X + 34 + hh * 0.35, foot); x.lineTo(X + 24, foot - hh + 8); x.fill(); } };
-    const hedge = (X, Y, n, col = '#3c7a2e') => { HEDGES.push([X, Y, n, col]); for (let i = 0; i < n; i++) { x.fillStyle = col; x.beginPath(); x.arc(X + i * 16, Y - (i % 2) * 3, 13, 0, 7); x.fill(); x.fillStyle = 'rgba(255,255,255,0.08)'; x.beginPath(); x.arc(X + i * 16 - 4, Y - 6 - (i % 2) * 3, 5, 0, 7); x.fill(); }
-      x.fillStyle = col; x.fillRect(X - 13, Y, n * 16 + 10, 14); for (let i = 0; i < n; i++) if (r0() > 0.6) { x.fillStyle = ['#ff5fa8', '#fff', '#ffd84a'][i % 3]; x.beginPath(); x.arc(X + i * 16, Y - 6, 2, 0, 7); x.fill(); } };
     if (place === 'bedroom' || place === 'grid') {
       x.fillStyle = ground; x.fillRect(0, oy, w, h - oy);
       if (place === 'grid') { x.strokeStyle = 'rgba(90,96,104,0.6)'; x.lineWidth = 1; for (let X = -w; X < w * 2; X += 40) { x.beginPath(); x.moveTo(w / 2 + (X - w / 2) * 0.6, oy); x.lineTo(X, h); x.stroke(); } for (let y = oy + 10; y < h; y += 10 + (y - oy) * 0.3) { x.beginPath(); x.moveTo(0, y); x.lineTo(w, y); x.stroke(); } return; }
@@ -324,26 +265,6 @@
       x.fillStyle = '#6a1b9a'; x.beginPath(); x.ellipse(side(w * 0.12, 46), near - 12, 44, 30, 0, Math.PI, 0); x.fill(); x.fillRect(side(w * 0.12, 46) - 44, near - 12, 88, 12);      // (a beanbag)
       for (let i = 0; i < 4; i++) { x.fillStyle = ['#c62828', '#39ff14', '#1e88e5'][i % 3]; x.save(); x.translate(side(w * 0.8, 60) + i * 16 - 24, near - 6 - (i % 2) * 6); x.rotate(i === 3 ? 1.4 : 0); x.fillRect(-6, -16, 12, 16); x.restore(); }
       return; }
-    // outside: a kerb where the picture's ground ends, then (on a phone) a road, then the near pavement and the hedges
-    x.fillStyle = '#b8b6b0'; x.fillRect(0, oy, w, 5); x.fillStyle = 'rgba(0,0,0,0.25)'; x.fillRect(0, oy + 5, w, 2);
-    if (tall) {
-      x.fillStyle = '#9a9a96'; x.fillRect(0, oy + 7, w, roadY - oy - 30); x.strokeStyle = 'rgba(0,0,0,0.15)'; for (let X = 0; X < w; X += 34) { x.beginPath(); x.moveTo(X, oy + 7); x.lineTo(X - 6, roadY - 23); x.stroke(); }
-      x.fillStyle = '#d8d6d0'; x.fillRect(0, roadY - 24, w, 5);
-      const rg = x.createLinearGradient(0, roadY - 19, 0, roadY + 40); rg.addColorStop(0, '#4a4e55'); rg.addColorStop(1, '#3a3d43'); x.fillStyle = rg; x.fillRect(0, roadY - 19, w, 60);
-      x.fillStyle = '#f2f2f2'; for (let X = 10; X < w; X += 46) x.fillRect(X, roadY + 9, 24, 3);
-      x.fillStyle = '#d8d6d0'; x.fillRect(0, roadY + 41, w, 6); x.fillStyle = '#a8a6a0'; x.fillRect(0, roadY + 47, w, h - roadY - 47);
-      x.strokeStyle = 'rgba(0,0,0,0.12)'; for (let X = 0; X < w; X += 40) { x.beginPath(); x.moveTo(X, roadY + 47); x.lineTo(X - 14, h); x.stroke(); }
-    } else { x.fillStyle = ground; x.fillRect(0, oy + 7, w, h - oy - 7); }
-    const lf = tall ? roadY - 21 : near, lh = tall ? Math.min(oy + band * 0.2, 230) : Math.min(oy * 0.9, 200);
-    if (place === 'shop') { for (let X = 30; X < w; X += 70) { if (X !== side(X, 8)) continue; x.fillStyle = '#ffd400'; x.fillRect(X, near - 26, 8, 26); x.fillStyle = '#222'; x.fillRect(X, near - 20, 8, 4); }
-      if (P) { x.strokeStyle = '#8a929c'; x.lineWidth = 2.5; for (let i = 0; i < 4; i++) { const X = side(w - 120, 40) + i * 10; x.beginPath(); x.moveTo(X, near - 30); x.lineTo(X + 26, near - 30); x.lineTo(X + 22, near - 12); x.lineTo(X + 4, near - 12); x.closePath(); x.stroke(); } } }
-    else if (place === 'garden') { x.fillStyle = '#a8553c'; x.fillRect(0, near - 26, w, 26); x.fillStyle = 'rgba(0,0,0,0.18)'; for (let y = near - 22; y < near; y += 7) x.fillRect(0, y, w, 1.2); x.fillStyle = '#c8c4bc'; x.fillRect(0, near - 30, w, 5); if (!tall) { hedge(10, Math.min(near - 38, keep.top), 6); hedge(w - 110, Math.min(near - 38, keep.top), 6, '#2f6b26'); } }
-    else if (tall) { hedge(14, near - 14, 5); hedge(w - 96, near - 14, 6, '#2f6b26'); } else { const hy = Math.min(near - 14, keep.top);      // (their tops stir: never lower than the top of the pint, 2.31.312)
-      hedge(side(14, 90), hy, 5); hedge(side(w - 96, 100), hy, 6, '#2f6b26'); }
-    if (place === 'restaurant') { x.save(); if (tall) { x.translate(w * 0.88, roadY - 25); x.scale(0.85, 0.85); } else x.translate(side(w * 0.78, 24), near);      // (the board: on the far pavement on a phone)
-      x.fillStyle = '#3a2416'; x.beginPath(); x.moveTo(-22, 0); x.lineTo(-14, -60); x.lineTo(14, -60); x.lineTo(22, 0); x.lineTo(16, 0); x.lineTo(10, -54); x.lineTo(-10, -54); x.lineTo(-16, 0); x.fill();
-      x.fillStyle = '#1a1a1a'; x.fillRect(-12, -56, 24, 40); x.fillStyle = '#fff'; x.font = '900 7px "Arial Black", Arial'; x.textAlign = 'center'; x.fillText('TODAY:', 0, -44); x.fillText('EVERY-', 0, -33); x.fillText('THING', 0, -23); x.restore(); }
-    LAMPS = [[side(w * 0.07, 26), lf, lh], [side(w * 0.66, 26), lf, lh * 0.94]]; for (const [X, f, hh] of LAMPS) lampAt(X, f, hh);
   }
 
   // ================================================================ THE MOVING SCENE
@@ -393,6 +314,7 @@
     try { const a = e.animate(kf, { duration: Math.max(60, ms), iterations: Infinity, easing: o.ease || 'linear', delay: o.delay || 0, direction: o.alt ? 'alternate' : 'normal', fill: 'both' });
       if (EPOCH != null) a.startTime = EPOCH; return a; } catch (err) { return null; }      // (all on one clock from when the screen came up: made again, everyone carries on where they were)
   }
+  const ink = (x, lw = 1.5) => { x.lineWidth = lw; x.strokeStyle = INK; x.lineJoin = 'round'; };
   const tr = (x, y, s = 1, f = 1) => `translate3d(${(+x).toFixed(1)}px,${(+y).toFixed(1)}px,0) scale(${(s * f).toFixed(3)},${s.toFixed(3)})`;
   // n frames side by side, each cw x ch, stepped through (steps(n)): f(g, i, x0, by) draws frame i in [x0, x0 + cw], ground at by
   // (laid out in rows, never more than SHEET device pixels a side: Safari on an iPhone doesn't draw a canvas wider than its
@@ -437,11 +359,6 @@
       k.push({ offset: i / n, ...v }, { offset: i === n - 1 ? 1 : (i + 1) / n - E, ...v }); }
     return k;
   }
-  // a path: across from x0 to x1 in (1 - gap) of the time, then on out of sight at the same pace for the rest (always moving)
-  function across(e, x0, x1, ms, ph = 0, gap = 0, y = 0) {
-    if (gap <= 0) return go(e, [{ transform: tr(x0, y) }, { transform: tr(x1, y) }], ms, { delay: -ms * ph });
-    return go(e, [{ transform: tr(x0, y) }, { offset: 1 - gap, transform: tr(x1, y) }, { transform: tr(x1 + (x1 - x0) * gap / (1 - gap), y) }], ms, { delay: -ms * ph });
-  }
   // standing still isn't standing still: breathing in and out, the weight going from one foot to the other (on the
   // compositor, over the poses' own gestures); h: their height in px
   // (the sway on the person, the breath on their frames inside it, each there and back, slowing to turn: it was both in one
@@ -455,45 +372,9 @@
     go(inner, [{ transform: 'scale(1,1)' }, { transform: `scale(${(1 + (sy - 1) * 0.5).toFixed(4)},${sy})` }], ms / 4, { alt: true, ease: 'ease-in-out', delay: -ms * ph });
     return go(e, [{ transform: `translate3d(${(-s).toFixed(2)}px,0px,0)` }, { transform: `translate3d(${s.toFixed(2)}px,0px,0)` }], ms / 2, { alt: true, ease: 'ease-in-out', delay: -ms * ph });
   }
-  // more poses between the ones given (smoother gestures): numbers in between, the mouth from the nearer one
-  function tween(poses, n) {
-    if (n <= poses.length) return poses; const out = [];
-    for (let j = 0; j < n; j++) { const u = j * poses.length / n, i0 = Math.floor(u), f = u - i0, a = poses[i0], b = poses[(i0 + 1) % poses.length], q = {};
-      for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) { const va = a[key], vb = b[key]; q[key] = typeof va === 'number' || typeof vb === 'number' ? (va ?? vb) + ((vb ?? va) - (va ?? vb)) * f : f < 0.5 ? va : vb; }
-      out.push(q); }
-    return out;
-  }
   // ---- the squad: everyone the same size; each person once (InkFolk.castFor: never the same one twice in a scene)
   const pp = (who) => A.ppm * hs(A.I.height(who)) / A.I.height(who);
   function person(who) { const I = A.I; A.cast.push(who); if (!I.ready(who)) { A.missing = true; I.load(who); } const p = pp(who); A.people.push({ who, h: I.height(who) * p }); return p; }
-  // walking across: their walk cycle at their own pace (a stride a cycle, so their feet keep up with the ground). o: dir, ms,
-  // ph, gap, arms, lidl, ahead (metres of trolleys in front), carry(g, hands, p, i, x, by), from / to (x), y (their feet)
-  function walker(par, who, o) {
-    const I = A.I, p = person(who), H = I.height(who) * p, dir = o.dir || 1, ah = (o.ahead || 0) * p, cw = Math.round(H * 0.66 + ah), ch = Math.round(H * 1.1);
-    const px = ah ? (dir > 0 ? H * 0.33 : cw - H * 0.33) : cw / 2, y = o.y ?? A.foot;
-    const x0 = o.from ?? (dir > 0 ? -cw - 8 : A.vw + 8), x1 = o.to ?? (dir > 0 ? A.vw + 8 : -cw - 8), gap = o.gap || 0, speed = Math.abs(x1 - x0) / (o.ms * (1 - gap) / 1000);
-    const cyc = I.cycleLen(who, p) / speed * 1000, n = 8; let hand = null;
-    // (arms holding things still go with the step a little; what they hold is drawn only on someone drawn: never a pint or a
-    // burger going by on its own while their picture's still on its way, the owner 2026-12-06)
-    const armsAt = (i) => Array.isArray(o.arms) ? o.arms.map(([u, e], s) => { const w = Math.sin((i / n + s * 0.5) * Math.PI * 2); return [u + 0.09 * w, e + 0.05 * w]; }) : o.arms;
-    const d = sheet(par, 0, y - ch + 1, cw, ch, n, cyc, (g2, i, x0f, by) => { const r = I.walk(g2, who, x0f + px, by, p, { dir, ph: i / n, arms: armsAt(i), lidl: o.lidl, mouth: o.mouth ? o.mouth(i) : undefined });
-      if (r && o.carry && I.ready(who)) o.carry(g2, r, p, i, x0f + px, by); if (r && !i) hand = r.n; }, { dim: A.dk, cls: 'who' });
-    d.dataset.who = who; across(d, x0, x1, o.ms, o.ph || 0, gap);
-    if (o.puff && hand && I.ready(who)) puffs(d, hand[0], hand[1] - 0.06 * p, { n: 3, r: H * 0.05, rise: H * 0.2, drift: dir * H * 0.03, ms: 1700, a: 0.75 });      // (the burger steaming)
-    return d;
-  }
-  // standing about: poses, one a frame (InkFolk.stand's arms: la / ra out from the side, le / re the elbows; mouth), stepped
-  // through in ms; carry(g, hands, p, i, x, by, pose) for what they hold
-  function stander(par, who, x, poses, ms, o = {}) {
-    const I = A.I, p = person(who), H = I.height(who) * p, cw = Math.round(H * (o.w || 0.95)), ch = Math.round(H * 1.15), y = o.y ?? A.foot;
-    // (gestures stepped as often as the walkers' legs, a frame every 100 ms at most: at 20 frames for 3.6 s the wave went by at
-    // 5 a second and looked to lag behind everyone else, the owner 2026-12-08; on sheets SHEET a side)
-    // (and no more than 6 million pixels of them: on a tablet, a little slower)
-    const dpr = Math.min(2, window.devicePixelRatio || 1); poses = tween(poses, Math.max(poses.length, Math.min(Math.ceil(ms / 100), Math.floor(6e6 / (cw * ch * dpr * dpr)), 32)));
-    const d = sheet(par, x - cw / 2, y - ch + 1, cw, ch, poses.length, ms, (g2, i, x0, by) => { const q = poses[i], cx = x0 + cw / 2, r = I.stand(g2, who, cx, by - (q.bob || 0) * p, p, { lidl: o.lidl, ...q });
-      if (r && o.carry && I.ready(who)) o.carry(g2, r, p, i, cx, by, q); }, { dim: A.dk, ph: o.ph, cls: 'who stand' });
-    d.dataset.who = who; idle(d, H, 4200 + (A.people.length % 3) * 600, (A.people.length * 0.37) % 1); return d;
-  }
   // ---- things
   function puffs(par, x, y, o = {}) {      // smoke, steam: soft puffs rising, growing and fading, one after another
     const n = o.n || 4, r = Math.max(2, o.r || 8), ms = o.ms || 3200, col = o.col || '214,214,222', a = o.a ?? 0.75, rise = o.rise || 40, dr = o.drift ?? 10;
@@ -508,161 +389,9 @@
     const d = el(par, x - rx, y - ry, 2 * rx, 2 * ry, 'gl'); d.style.background = `radial-gradient(closest-side, rgba(${col},${a}), rgba(${col},${(a * 0.4).toFixed(2)}) 50%, rgba(${col},0))`;
     if (o.flick !== false) go(d, o.kf || flick(o.seed || 1, o.lo), o.ms || 3600 + (o.seed || 1) * 410); return d;
   }
-  function buzz(e, seed, ms) {      // a neon sign: on, and now and then off for a moment
-    const r = seeded(seed), k = [{ offset: 0, opacity: 1 }]; let t = 0.1 + r() * 0.2;
-    while (t < 0.9) { k.push({ offset: t, opacity: 1 }, { offset: t + 0.005, opacity: 0.12 }, { offset: t + 0.03, opacity: 0.12 }, { offset: t + 0.035, opacity: 1 }); t += 0.15 + r() * 0.35; }
-    k.push({ offset: 1, opacity: 1 }); go(e, k, ms);
-  }
-  function sway(par, x, y, w, h, ox, oy, f, deg, ms, ph = 0) {      // a picture swinging about a point (ox, oy in it): baskets, flowers
-    const d = pic(par, x, y, w, h, f, { dim: A.dk }); d.style.transformOrigin = `${ox}px ${oy}px`;
-    go(d, [{ transform: `rotate(${-deg}deg)` }, { transform: `rotate(${deg}deg)` }], ms, { alt: true, ease: 'ease-in-out', delay: -ms * ph }); return d;
-  }
-  function car(par, y, dir, col, ms, ph, gap, o = {}, m = A.ppm) {      // y: where its tyres meet the road; 4.5 m long (m: px a metre where it is)
-    const P = A.P; if (!P || !P.car) return null;
-    const cw = Math.round(4.5 * m), s = cw / 68, chh = Math.ceil(27 * s), bw = A.lit ? Math.round(cw * 1.1) : 0, w = cw + bw;
-    const d = el(par, 0, y - chh + 1.5 * s, w, chh, 'car'), c = el(d, 0, 0, w, chh, 'cb');
-    paint(c, 0, 0, w, chh, (x) => { x.save(); x.translate(dir < 0 ? cw / 2 + bw : cw / 2, chh - 1.5 * s); if (dir < 0) x.scale(-1, 1); P.car(x, 0, 0, col, s, { lit: A.lit ? 1 : 0, ...o }); x.restore(); }, A.dk);
-    go(c, [{ transform: 'translate3d(0px,0px,0)' }, { transform: `translate3d(0px,${(-0.5 * s).toFixed(1)}px,0)` }], 280, { alt: true, ease: 'ease-in-out' });      // (bumping along)
-    // its wheels going round, in step with the road going by (a turn every 2 pi r of it), drawn over the car's own
-    const x0 = dir > 0 ? -w - 10 : A.vw + 10, x1 = dir > 0 ? A.vw + 10 : -w - 10, v = Math.abs(x1 - x0) / (ms * (1 - gap) / 1000), wr = 4.9 * s, kind = ((P.CARS || {})[o.type || 'hatch'] || {}).wheel;
-    if (P.carWheel) for (const wd of [-21, 21]) { const R = Math.ceil(wr + 1), cx = (dir < 0 ? cw / 2 + bw : cw / 2) + (dir < 0 ? -wd : wd) * s, cy = chh - 1.5 * s - wr;
-      const wh = pic(d, cx - R, cy - R, 2 * R, 2 * R, (x2) => { x2.translate(R, R); x2.beginPath(); x2.arc(0, 0, wr + 0.3, 0, 7); x2.clip(); x2.scale(s, s); x2.translate(0, 4.9); if (dir < 0) x2.scale(-1, 1); P.carWheel(x2, 0, kind, 0, false); }, { dim: A.dk, cls: 'wheel' });
-      wh.dataset.r = wr.toFixed(2); wh.style.transformOrigin = '50% 50%'; go(wh, [{ transform: 'rotate(0deg)' }, { transform: `rotate(${dir > 0 ? 360 : -360}deg)` }], 2 * Math.PI * wr / v * 1000); }
-    across(d, x0, x1, ms, ph, gap); return d;
-  }
-  function dogs(par, y, x0, x1, ms) {      // the poodle after the little black one, up and down the pavement
-    const P = A.P; if (!P || !P.dog) return;
-    for (const [kind, h, ph] of [['black', 0.34, 0.045], ['poodle', 0.55, 0]]) { const m = A.ppm, hh = h * m, cw = Math.round(hh * 1.9), ch = Math.round(hh * 1.35);
-      const d = sheet(par, 0, y - ch + 1, cw, ch, 6, 420, (x, i, x0f, by) => P.dog(x, x0f + cw / 2, by, hh, (i / 6) * Math.PI * 2, 1, kind), { dim: A.dk, cls: 'pet' });
-      d.style.transformOrigin = '0 0';
-      go(d, [{ transform: tr(x0, 0) }, { offset: 0.5, transform: tr(x1 - cw, 0) }, { offset: 0.501, transform: tr(x1, 0, 1, -1) }, { offset: 0.999, transform: tr(x0 + cw, 0, 1, -1) }, { transform: tr(x0, 0) }], ms, { delay: -ms * ph }); }
-  }
-  function leaves(par) {      // the hedges' tops stirring in the breeze
-    (A.hedges || []).forEach(([X, Y, n, col], j) => { for (let i = 0; i < n; i += 2) { const cx = X + i * 16, cy = Y - (i % 2) * 3;
-      sway(par, cx - 13, cy - 16, 26, 16, 13, 16, (x2) => { x2.fillStyle = col; for (const [dx, dy, r] of [[-6, 9, 7], [5, 8, 8], [0, 5, 7]]) { x2.beginPath(); x2.arc(13 + dx, dy + 2, r, 0, 7); x2.fill(); }
-        x2.fillStyle = 'rgba(255,255,255,0.1)'; x2.beginPath(); x2.arc(10, 6, 4, 0, 7); x2.fill(); }, 3, 2400 + ((i + j * 3) % 4) * 350, ((i * 0.37 + j * 0.21) % 1)); } });
-  }
-  function lamps(par) {      // the street lamps' glow, at night
-    if (!A.lit) return; A.lamps.forEach(([X, foot, hh], i) => glow(par, X + 17, foot - hh + 12, 34, 30, '255,214,130', 0.5, { seed: 20 + i }));
-  }
-  // a car each way on the road in front (a phone held upright: next to the people, their size), or (a wide screen, where
-  // there's no road in front) one along the picture's own road behind them, at the building's size: far: [ground, px a metre in picture heights]
-  function traffic(mid, near, cols, lanes = 2, far = null) {
-    if (A.tall) { const y = A.road; car(near, y + 1, -1, cols[0], 11000, 0.15, 0.35); if (lanes > 1) car(near, y + 24, 1, cols[1], 14000, 0.62, 0.4); }
-    else if (far) car(mid, A.T + A.ah * far[0], -1, cols[0], 12000, 0.2, 0.4, {}, A.ah * far[1]);
-  }
-  const ink = (x, lw = 1.5) => { x.lineWidth = lw; x.strokeStyle = INK; x.lineJoin = 'round'; };
 
   // ---- each place
   const SCENES = {
-    pub(mid, ppl, near) {
-      const { F, aw, ah } = A;
-      // the chimney on the back range, smoking (the kitchen's on)
-      { const [x, y] = F(0.893, 0.168), w = aw * 0.03, h = ah * 0.075; pic(mid, x, y, w, h, (x2, W2, H2) => { x2.fillStyle = '#8a4a32'; x2.fillRect(1, 3, W2 - 2, H2 - 3); ink(x2, 1.2); x2.strokeRect(1, 3, W2 - 2, H2 - 3); x2.fillStyle = '#5a3022'; x2.fillRect(0, 0, W2, 4); x2.strokeRect(0, 0, W2, 4); }, { dim: A.dk });
-        puffs(mid, x + w / 2, y, { n: 6, r: aw * 0.025, rise: ah * 0.45, drift: aw * 0.06, ms: 4200, a: 0.85 }); }
-      // the lanterns either side of the porch, buzzing
-      [[0.204, 0.472], [0.43, 0.472]].forEach(([fx, fy], i) => { const [x, y] = F(fx, fy), w = aw * 0.014, h = ah * 0.035;
-        pic(mid, x - w / 2, y - h / 2, w, h, (x2, W2, H2) => { x2.fillStyle = '#2a2a2a'; x2.fillRect(0, 0, W2, H2); x2.fillStyle = '#ffd27a'; x2.fillRect(W2 * 0.22, H2 * 0.18, W2 * 0.56, H2 * 0.64); });
-        glow(mid, x, y, aw * 0.05, aw * 0.05, '255,210,120', 0.45 + A.night * 0.3, { seed: 3 + i }); });
-      // the window boxes' flowers, nodding
-      [0.257, 0.403].forEach((fx, i) => { const [x, y] = F(fx, 0.648), w = aw * 0.056, h = ah * 0.05; sway(mid, x - w / 2, y - h, w, h, w / 2, h, (x2, W2, H2) => flowers(x2, W2, H2, ['#ff5fa8', '#fff', '#ff8ac0']), 4, 2300 + i * 500, i * 0.4); });
-      if (A.lit) { const [x, y] = F(0.92, 0.5); glow(mid, x, y, aw * 0.12, ah * 0.14, '255,190,120', 0.22, { seed: 9, lo: 0.6 }); }      // (the big sign lit up)
-      // the people: one of the squad chatting out the front with a pint, waving to you now and then; two more going by
-      const chat = A.I.castFor('place/pub', 'chat'), bur = A.I.castFor('place/pub', 'burger'), pin = A.I.castFor('place/pub', 'pints');
-      traffic(mid, near, ['#c62828', '#1e4ea8'], 2, [0.765, 0.062]);
-      stander(ppl, chat, A.L + aw * 0.6, waving(), 2400, { carry: (x, r, p) => A.P.pint(x, r.l[0], r.l[1] + 0.06 * p, 0.17 * p, '#3a1a0a') });
-      walker(ppl, bur, { dir: 1, ms: 19000, ph: 0.05, gap: 0.12, arms: [[0.95, 1.45], [0.3, 0.35]], mouth: (i) => (i < 4 ? 'open' : 'smile'), puff: 1, carry: (x, r, p) => A.P.burger(x, r.n[0] + 0.01 * p, r.n[1] - 0.03 * p, 0.2 * p, -0.2) });
-      walker(ppl, pin, { dir: -1, ms: 23000, ph: 0.55, gap: 0.12, arms: [[0.55, 0.75], [0.45, 0.8]], carry: (x, r, p) => { A.P.pint(x, r.f[0], r.f[1] + 0.09 * p, 0.17 * p, '#3a1a0a'); A.P.pint(x, r.n[0], r.n[1] + 0.09 * p, 0.17 * p); } });
-    },
-    shop(mid, ppl, near) {
-      const { F, aw, ah } = A;
-      // the sliding doors, opening and closing for the shoppers
-      { const [x0, y0] = F(0.719, 0.45), [x1, y1] = F(0.832, 0.686), w = x1 - x0, h = y1 - y0;
-        pic(mid, x0, y0, w, h, (x2, W2, H2) => { const gr = x2.createLinearGradient(0, 0, 0, H2); gr.addColorStop(0, '#f4efe0'); gr.addColorStop(1, '#c9c2ae'); x2.fillStyle = gr; x2.fillRect(0, 0, W2, H2);
-          for (let k = 0; k < 3; k++) { x2.fillStyle = ['#d9534f', '#4a90d9', '#f0c040'][k]; x2.fillRect(W2 * 0.08, H2 * (0.22 + k * 0.22), W2 * 0.84, H2 * 0.06); x2.fillStyle = 'rgba(0,0,0,0.25)'; x2.fillRect(W2 * 0.08, H2 * (0.28 + k * 0.22), W2 * 0.84, H2 * 0.02); } });
-        const box = el(mid, x0, y0, w, h, 'sh');
-        for (const s of [-1, 1]) { const d = pic(box, s < 0 ? 0 : w / 2, 0, w / 2, h, (x2, W2, H2) => { x2.fillStyle = 'rgba(150,175,200,0.82)'; x2.fillRect(0, 0, W2, H2); x2.fillStyle = 'rgba(255,255,255,0.35)'; x2.beginPath(); x2.moveTo(W2 * 0.2, 0); x2.lineTo(W2 * 0.45, 0); x2.lineTo(W2 * 0.1, H2 * 0.5); x2.lineTo(0, H2 * 0.5); x2.fill(); ink(x2, 1.5); x2.strokeStyle = '#8a929c'; x2.strokeRect(1, 1, W2 - 2, H2 - 2); });
-          const o = s * w * 0.46; go(d, [{ offset: 0, transform: tr(0, 0) }, { offset: 0.3, transform: tr(0, 0) }, { offset: 0.38, transform: tr(o, 0) }, { offset: 0.7, transform: tr(o, 0) }, { offset: 0.78, transform: tr(0, 0) }, { offset: 1, transform: tr(0, 0) }], 6000, { ease: 'ease-in-out' }); } }
-      // the offers board in the window, buzzing
-      { const [x, y] = F(0.5, 0.3675), [x1, y1] = F(0.655, 0.4235), w = x1 - x, h = y1 - y;
-        pic(mid, x, y, w, h, (x2, W2, H2) => { x2.fillStyle = '#ffd400'; x2.fillRect(0, 0, W2, H2); ink(x2, 1); x2.strokeRect(0.5, 0.5, W2 - 1, H2 - 1); });
-        buzz(pic(mid, x, y, w, h, (x2, W2, H2) => { x2.fillStyle = '#e53935'; x2.font = `900 ${Math.round(Math.min(H2 * 0.62, W2 / 7.2))}px Arial, sans-serif`; x2.textAlign = 'center'; x2.textBaseline = 'middle'; x2.fillText('MIDDLE AISLE', W2 / 2, H2 * 0.55); }), 41, 5200); }
-      // the roof's extractor vents spinning, the camera over the side door looking about, shoppers going by inside
-      [[0.13, 0.215], [0.45, 0.19]].forEach(([fx, fy], i) => { const [x, y] = F(fx, fy), r = aw * 0.022;
-        pic(mid, x - r * 0.5, y, r, r * 0.9, (x2, W2, H2) => { x2.fillStyle = '#7d8590'; x2.fillRect(0, 0, W2, H2); ink(x2, 1); x2.strokeRect(0, 0, W2, H2); }, { dim: A.dk });
-        const d = pic(mid, x - r, y - r * 1.7, 2 * r, 2 * r, (x2, W2) => { x2.fillStyle = '#b8bfc8'; x2.beginPath(); x2.arc(W2 / 2, W2 / 2, W2 / 2 - 1, 0, 7); x2.fill(); ink(x2, 1); x2.stroke(); x2.strokeStyle = '#6a7380'; x2.lineWidth = 1.4; for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; x2.beginPath(); x2.moveTo(W2 / 2, W2 / 2); x2.lineTo(W2 / 2 + Math.cos(a) * (W2 / 2 - 2), W2 / 2 + Math.sin(a) * (W2 / 2 - 2)); x2.stroke(); } }, { dim: A.dk });
-        d.style.transform = 'scaleY(0.55)'; d.style.transformOrigin = '50% 50%';
-        const inner = d.firstChild; inner.style.transformOrigin = `${r}px ${r}px`; go(inner, [{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], 1800 + i * 500); });
-      { const [x, y] = F(0.235, 0.47), w = aw * 0.03, h = ah * 0.025;
-        const d = pic(mid, x, y, w, h, (x2, W2, H2) => { x2.fillStyle = '#e8e8ea'; x2.fillRect(0, 0, W2 * 0.85, H2); ink(x2, 1); x2.strokeRect(0, 0, W2 * 0.85, H2); x2.fillStyle = '#111'; x2.fillRect(W2 * 0.85, H2 * 0.25, W2 * 0.15, H2 * 0.5); x2.fillStyle = '#e33'; x2.fillRect(2, 2, 2, 2); }, { dim: A.dk });
-        d.style.transformOrigin = '0 50%'; go(d, [{ transform: 'rotate(-12deg)' }, { transform: 'rotate(14deg)' }], 3400, { alt: true, ease: 'ease-in-out' }); }
-      for (const [fx0, fx1, i] of [[0.5, 0.715, 0], [0.835, 0.995, 1]]) { const [x0, y0] = F(fx0, 0.43), [x1, y1] = F(fx1, 0.665), box = el(mid, x0, y0, x1 - x0, y1 - y0, 'sh'), hh = (y1 - y0) * 0.75;
-        for (let k = 0; k < 2; k++) { const d = pic(box, 0, (y1 - y0) - hh, hh * 0.42, hh, (x2, W2, H2) => { x2.fillStyle = 'rgba(25,30,45,0.55)'; x2.beginPath(); x2.arc(W2 / 2, H2 * 0.13, W2 * 0.26, 0, 7); x2.fill(); x2.beginPath(); x2.rect(W2 * 0.15, H2 * 0.27, W2 * 0.7, H2 * 0.73); x2.fill(); });
-          const wd = x1 - x0; go(d, k ? [{ transform: tr(wd, 0) }, { transform: tr(-hh * 0.5, 0) }] : [{ transform: tr(-hh * 0.5, 0) }, { transform: tr(wd, 0) }], 9000 + i * 2500 + k * 1700, { delay: -(i * 3000 + k * 4100) }); } }
-      traffic(mid, near, ['#1e4ea8', '#f2f2f2'], 2, [0.84, 0.1]);
-      // Ollie out the front in his uniform waving folk in; Aidan bringing the trolleys back; a shopper going home with the bags
-      const ol = A.I.castFor('place/shop', 'oliver'), ai = A.I.castFor('place/shop', 'aidan'), sh = A.I.castFor('place/shop', 'bags');
-      stander(ppl, ol, A.L + aw * 0.6, waving(), 2400, { lidl: 1 });
-      walker(ppl, ai, { dir: 1, ms: 26000, ph: 0.1, gap: 0.1, lidl: 1, arms: 'push', ahead: 2.35, carry: (x, r, p, i, px, by) => { for (let k = 2; k >= 0; k--) A.P.trolley(x, px + p * (0.55 + k * 0.38), by, 1.05 * p, 1); } });
-      walker(ppl, sh, { dir: -1, ms: 21000, ph: 0.6, gap: 0.15, arms: [[0.08, 0.12], [0.05, 0.12]], carry: (x, r, p) => { for (const h of [r.f, r.n]) { x.fillStyle = h === r.n ? '#f2f2f2' : '#dcdcdc'; ink(x, 1.2); x.beginPath(); x.rect(h[0] - 0.12 * p, h[1] + 0.05 * p, 0.24 * p, 0.3 * p); x.fill(); x.stroke(); } } });
-    },
-    garden(mid, ppl, near) {
-      const { F, aw, ah } = A;
-      [0.165, 0.6].forEach((fx, i) => { const [x, y] = F(fx, 0.02); puffs(mid, x, y, { n: 6, r: aw * 0.03, rise: ah * 0.5, drift: aw * 0.07, ms: 4600 + i * 700, a: 0.85 }); });      // (the fire's lit)
-      // the hanging baskets by the door, swinging
-      [[0.522, 0.531], [0.655, 0.531]].forEach(([fx, fy], i) => { const [x, y] = F(fx, fy), w = aw * 0.065, h = ah * 0.11, r = aw * 0.021;
-        sway(mid, x - w / 2, y, w, h, w / 2, 0, (x2, W2) => { x2.strokeStyle = '#333'; x2.lineWidth = 1.2; x2.beginPath(); x2.moveTo(W2 / 2, 0); x2.lineTo(W2 / 2 - r * 0.7, h - r * 1.6); x2.moveTo(W2 / 2, 0); x2.lineTo(W2 / 2 + r * 0.7, h - r * 1.6); x2.stroke();
-          x2.fillStyle = '#3a7a2a'; x2.beginPath(); x2.arc(W2 / 2, h - r * 1.15, r, 0, Math.PI); x2.fill(); ink(x2, 1.2); x2.stroke();
-          for (let k = 0; k < 7; k++) { x2.fillStyle = ['#ff8c2a', '#ffd84a', '#ff5fa8', '#fff'][k % 4]; x2.beginPath(); x2.arc(W2 / 2 + (k - 3) * r * 0.32, h - r * 1.2 - (k % 2) * r * 0.35, r * 0.24, 0, 7); x2.fill(); } }, 5, 2600 + i * 400, i * 0.5); });
-      // a football on the lawn, bouncing
-      { const [x, y] = F(0.47, 0.875), r = Math.max(3, aw * 0.008), d = pic(mid, x - r, y - 2 * r, 2 * r, 2 * r, (x2, W2) => { x2.fillStyle = '#fff'; x2.beginPath(); x2.arc(W2 / 2, W2 / 2, W2 / 2 - 0.5, 0, 7); x2.fill(); ink(x2, 1); x2.stroke(); x2.fillStyle = '#111'; x2.beginPath(); x2.arc(W2 / 2, W2 / 2, W2 * 0.18, 0, 7); x2.fill(); }, { dim: A.dk });
-        go(d, [{ transform: tr(0, 0), easing: 'ease-out' }, { offset: 0.5, transform: tr(0, -ah * 0.05), easing: 'ease-in' }, { transform: tr(0, 0) }], 900); }
-      traffic(mid, near, ['#2e7d32', '#f2c200']);
-      // Lewis at his BMW (its nose in from the right) with the cloth, as ever; Ian showing you the one that got away
-      const lw = A.I.castFor('place/garden', 'lewis'), ian = A.I.castFor('place/garden', 'ian'), lx = A.L + aw * 0.74;
-      if (A.P && A.P.car) { const cw = Math.round(4.5 * A.ppm), s = cw / 68, chh = Math.ceil(27 * s), cx = lx + 0.35 * A.ppm;
-        pic(ppl, cx, A.foot - chh + 1.5 * s + ah * 0.01, cw, chh, (x2) => { x2.translate(cw / 2, chh - 1.5 * s); x2.scale(-1, 1); A.P.car(x2, 0, 0, '#1d3f7a', s, { bmw: 1 }); }, { dim: A.dk });
-        // (and it gleams: a glint running along the paintwork now and then, where he's been at it)
-        const gr = Math.max(3, 1.8 * s), gy = A.foot - chh * 0.42, glint = pic(ppl, cx + cw * 0.05 - gr, gy - gr, 2 * gr, 2 * gr, (x2) => { x2.translate(gr, gr); x2.fillStyle = 'rgba(255,255,255,0.95)';
-          x2.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, q = k % 2 ? gr * 0.22 : gr; x2.lineTo(Math.cos(a) * q, Math.sin(a) * q); } x2.closePath(); x2.fill(); });
-        go(glint, [{ offset: 0, transform: tr(0, 0, 0.4), opacity: 0 }, { offset: 0.1, transform: tr(cw * 0.05, chh * 0.02, 1), opacity: 1 }, { offset: 0.3, transform: tr(cw * 0.15, chh * 0.05, 0.4), opacity: 0 }, { offset: 1, transform: tr(cw * 0.15, chh * 0.05, 0.4), opacity: 0 }], 3400, { delay: -900 }); }
-      stander(ppl, lw, lx, Array.from({ length: 8 }, (_, i) => { const a = i / 8 * Math.PI * 2; return { la: 0.22, ra: 1.15 + Math.sin(a) * 0.22, re: -0.5 + Math.cos(a) * 0.25, mouth: i === 5 || i === 6 ? 'open' : 'smile' }; }), 1400,
-        { carry: (x, r, p) => { x.fillStyle = '#ffd84a'; x.fillRect(r.r[0] - 0.06 * p, r.r[1] - 0.05 * p, 0.13 * p, 0.09 * p); } });
-      stander(ppl, ian, A.L + aw * 0.2, Array.from({ length: 8 }, (_, i) => { const wd = 0.5 - 0.5 * Math.cos(i / 8 * Math.PI * 2); return { la: 1.05 + wd * 0.35, ra: 1.05 + wd * 0.35, le: -0.55 + wd * 0.4, re: -0.55 + wd * 0.4, mouth: i % 2 ? 'open' : 'smile' }; }), 2400,
-        { w: 1.25, carry: (x, r, p, i, cx, by) => { x.fillStyle = '#2e6b3a'; ink(x, 1.2); x.beginPath(); x.rect(cx + 0.3 * p, by - 0.2 * p, 0.42 * p, 0.2 * p); x.fill(); x.stroke(); x.fillStyle = '#e0c040'; x.fillRect(cx + 0.48 * p, by - 0.14 * p, 0.06 * p, 0.04 * p); } });
-      dogs(ppl, A.foot + ah * 0.02, A.L + aw * 0.28, Math.min(A.vw, A.L + aw * 0.98), 9000);
-    },
-    restaurant(mid, ppl, near) {
-      const { S2, ks, aw, ah } = A;
-      // the street lamps, the kitchen's flue steaming, the candles in the windows, the diners eating, the OPEN sign buzzing
-      for (const [sx, i] of [[8, 0], [298, 1]]) { stagePic(mid, sx - 16, 18, 48, 150, (x2) => A.P.lamp(x2, sx, 166, 140, 0, 0)); const [x, y] = S2(sx + 9.5, 32); glow(mid, x, y, 26 * ks, 30 * ks, '255,214,140', 0.55, { seed: 30 + i }); }
-      stagePic(mid, 266, 32, 16, 12, (x2) => { x2.fillStyle = '#5a4a40'; x2.fillRect(268, 34, 12, 8); ink(x2, 0.6); x2.strokeRect(268, 34, 12, 8); });
-      { const [x, y] = S2(274, 33); puffs(mid, x, y, { n: 5, r: 5 * ks, rise: 40 * ks, drift: 8 * ks, ms: 3600, a: 0.55 }); }
-      for (const [sx, i] of [[114, 0], [206, 1]]) { const [x, y] = S2(sx, 120.5); glow(mid, x, y, 6 * ks, 8 * ks, '255,200,90', 0.9, { seed: 50 + i, lo: 0.55, ms: 1400 + i * 300 }); }
-      for (const [wx, i] of [[44, 0], [256, 1]]) { const [x0, y0] = S2(wx, 94), box = el(mid, x0, y0, 20 * ks, 42 * ks, 'sh');
-        const d = pic(box, 0, 0, 20 * ks, 42 * ks, (x2) => { x2.scale(ks, ks); x2.fillStyle = 'rgba(40,14,10,0.75)'; x2.beginPath(); x2.arc(10, 24, 5, 0, 7); x2.fill(); x2.fillRect(3, 29, 14, 14); x2.fillStyle = 'rgba(255,240,200,0.8)'; x2.fillRect(i ? 2 : 13, 31, 5, 1.4); });
-        go(d, [{ transform: tr(0, 0) }, { transform: tr(0, 2 * ks) }], 420 + i * 90, { alt: true, ease: 'ease-in-out', delay: -i * 200 }); }
-      { const [x, y] = S2(226, 140); pic(mid, x, y, 34 * ks, 13 * ks, (x2) => { x2.scale(ks, ks); x2.fillStyle = '#16080a'; x2.beginPath(); x2.roundRect ? x2.roundRect(0, 0, 34, 13, 3) : x2.rect(0, 0, 34, 13); x2.fill(); });
-        buzz(pic(mid, x, y, 34 * ks, 13 * ks, (x2) => { x2.scale(ks, ks); x2.fillStyle = '#ff4d6d'; x2.font = '900 8px Arial, sans-serif'; x2.textAlign = 'center'; x2.textBaseline = 'middle'; x2.fillText('OPEN', 17, 7); }), 77, 4300); }
-      traffic(null, near, ['#f2f2f2', '#c62828'], 1);
-      // Ronnie and Chloe, out for tea, walking in through the front door (it opens for them; Ronnie first, naturally): along
-      // the pavement in front of us, then up the carpet and in. The model for every place: the owner, 2026-12-04
-      const MS = 13000, PH = 0.2, [dx] = S2(160, 0), [, dy] = S2(0, 166);
-      const door = stagePic(mid, 146, 100, 28, 66, (x2) => { const gr = x2.createLinearGradient(0, 100, 0, 166); gr.addColorStop(0, '#ffe0a0'); gr.addColorStop(1, '#ff9a4a'); x2.fillStyle = gr; x2.beginPath(); x2.moveTo(146, 166); x2.lineTo(146, 114); x2.arc(160, 114, 14, Math.PI, 0); x2.lineTo(174, 166); x2.fill();
-        x2.fillStyle = 'rgba(90,40,20,0.5)'; x2.beginPath(); x2.arc(166, 124, 4, 0, 7); x2.fill(); x2.fillRect(162, 128, 8, 16); });      // (the door open, the light and a waiter inside)
-      go(door, [{ offset: 0, opacity: 0 }, { offset: 0.5, opacity: 0 }, { offset: 0.55, opacity: 1 }, { offset: 0.81, opacity: 1 }, { offset: 0.86, opacity: 0 }, { offset: 1, opacity: 0 }], MS, { delay: -MS * PH });
-      for (const [who, lag] of [['ronnie', 0], ['chloe', 0.055]]) {      // (Chloe a step behind)
-        const I = A.I, p = person(who), hh = I.height(who) * p, cw = Math.round(hh * 0.66), ch = Math.round(hh * 1.1), x0 = -cw - 8, x1 = dx - cw / 2, speed = (x1 - x0) / (MS * 0.56 / 1000), cyc = I.cycleLen(who, p) / speed * 1000;
-        const wrap = el(ppl, 0, A.foot - ch + 1, cw, ch, 'who'); wrap.dataset.who = who; wrap.style.transformOrigin = '50% 100%';
-        const side = sheet(wrap, 0, 0, cw, ch, 8, cyc, (x2, i, xf, by) => I.walk(x2, who, xf + cw / 2, by, p, { dir: 1, ph: i / 8 }), { dim: A.dk });
-        const away = sheet(wrap, 0, 0, cw, ch, 8, cyc * 1.6, (x2, i, xf, by) => I.walk(x2, who, xf + cw / 2, by, p, { away: true, ph: i / 8 }), { dim: A.dk });
-        // (along the pavement to the door by 0.56 of the way round, then up the carpet and in, smaller as they go, gone by 0.78)
-        const up1 = dy + (A.foot - dy) * (1 - 0.545) - A.foot, up2 = dy - A.foot, o = { delay: -MS * (PH - lag) };
-        go(wrap, [{ offset: 0, transform: tr(x0, 0), opacity: 1 }, { offset: 0.56, transform: tr(x1, 0), opacity: 1 }, { offset: 0.68, transform: tr(x1, up1, 0.72), opacity: 1 }, { offset: 0.78, transform: tr(x1, up2, 0.49), opacity: 0 }, { offset: 1, transform: tr(x1, up2 * 1.15, 0.42), opacity: 0 }], MS, o);
-        go(side, [{ offset: 0, opacity: 1 }, { offset: 0.56, opacity: 1 }, { offset: 0.5600001, opacity: 0 }, { offset: 1, opacity: 0 }], MS, o);
-        go(away, [{ offset: 0, opacity: 0 }, { offset: 0.56, opacity: 0 }, { offset: 0.5600001, opacity: 1 }, { offset: 1, opacity: 1 }], MS, o);
-      }
-    },
     bedroom(mid, ppl) {
       const { S2, ks } = A;
       // the rain on the window, the telly (a game on), the console's light, the fairy lights (no brew going cold: food and drink only in someone's hand, the owner 2026-12-06)
@@ -691,13 +420,6 @@
         go(lag, [{ offset: 0, opacity: 0, transform: tr(0, 0, 0.6) }, { offset: 0.62, opacity: 0, transform: tr(0, 0, 0.6) }, { offset: 0.66, opacity: 1, transform: tr(0, 0, 1.1) }, { offset: 0.7, opacity: 1, transform: tr(0, 0, 1) }, { offset: 0.97, opacity: 1, transform: tr(0, 0, 1) }, { offset: 1, opacity: 0, transform: tr(0, 0, 0.6) }], 3200); }
     },
   };
-  function stagePic(par, sx, sy, sw, sh, f) {      // a picture in the place's own drawing units (howto.js's stage), lined up on it
-    const [x, y] = A.S2(sx, sy), k = A.ks; return pic(par, x, y, sw * k, sh * k, (x2) => { x2.scale(k, k); x2.translate(-sx, -sy); f(x2); }, { dim: A.dk });
-  }
-  function flowers(x, W2, H2, cols) {      // a window box's flowers, stems and heads
-    x.strokeStyle = '#2f7a2a'; x.lineWidth = Math.max(1, W2 * 0.03); for (let k = 0; k < 6; k++) { const fx = W2 * (0.1 + k * 0.16); x.beginPath(); x.moveTo(fx, H2); x.lineTo(fx + (k % 2 ? 2 : -2), H2 * (0.35 + (k % 3) * 0.12)); x.stroke(); }
-    for (let k = 0; k < 6; k++) { const fx = W2 * (0.1 + k * 0.16) + (k % 2 ? 2 : -2), fy = H2 * (0.35 + (k % 3) * 0.12), r = W2 * 0.075; x.fillStyle = cols[k % cols.length]; for (let a = 0; a < 5; a++) { x.beginPath(); x.arc(fx + Math.cos(a * 1.26) * r * 0.7, fy + Math.sin(a * 1.26) * r * 0.7, r * 0.55, 0, 7); x.fill(); } x.fillStyle = '#ffd84a'; x.beginPath(); x.arc(fx, fy, r * 0.4, 0, 7); x.fill(); }
-  }
   function telly(x, x0, w, h, i) {      // the game on the telly: a football match, the players running about
     x.fillStyle = '#2e8b3a'; x.fillRect(x0, 0, w, h); x.fillStyle = 'rgba(255,255,255,0.08)'; for (let k = 0; k < 6; k += 2) x.fillRect(x0 + k * w / 6, 0, w / 6, h);
     x.strokeStyle = 'rgba(255,255,255,0.7)'; x.lineWidth = 1; x.strokeRect(x0 + 2, 2, w - 4, h - 4); x.beginPath(); x.moveTo(x0 + w / 2, 2); x.lineTo(x0 + w / 2, h - 2); x.stroke(); x.beginPath(); x.arc(x0 + w / 2, h / 2, h * 0.18, 0, 7); x.stroke();
@@ -705,8 +427,6 @@
     x.fillStyle = '#fff'; x.beginPath(); x.arc(x0 + w * (0.3 + i * 0.13), h * (0.5 + Math.sin(i * 1.7) * 0.25), 1.6, 0, 7); x.fill();
     x.fillStyle = 'rgba(0,0,0,0.5)'; x.fillRect(x0 + 3, 3, w * 0.28, h * 0.14); x.fillStyle = '#fff'; x.font = `bold ${Math.max(5, Math.round(h * 0.11))}px Arial`; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillText(`1-${i > 2 ? 2 : 1}`, x0 + 5, 3 + h * 0.07);
   }
-  // waving now and then, chatting the rest (InkFolk.stand poses)
-  const waving = () => [...[-0.35, -0.05, 0.3, -0.05, -0.35, -0.05].map((e, i) => ({ la: 0.25, ra: 2.45, re: e, mouth: i % 2 ? 'open' : 'smile' })), ...[0, 1, 0, 1, 0, 1].map((m, i) => ({ la: 0.25 + (i === 3 ? 0.15 : 0), ra: 0.3 + m * 0.25, re: 0.1 + m * 0.4, mouth: m ? 'open' : 'smile' }))];
   // build them all (again: when the people's sprite sheets arrive, the screen turns, or the place changes)
   // (a layer's people, cars and lights, gone: their animations stopped and their pictures let go of. A running animation
   // is kept by the page's timeline, and its element with it, on the page or not: every loading screen's people stayed
@@ -733,13 +453,15 @@
     A.F = (fx, fy) => [A.L + fx * A.aw, A.T + fy * A.ah];
     A.ks = A.aw / W * z; A.S2 = Z ? (sx, sy) => [A.L + A.aw / W * (160 + z * (sx - zx)), A.T + A.ah / H * (200 + z * (sy - zy))] : (sx, sy) => [A.L + A.aw / W * sx, A.T + A.ah / H * sy];
     const f = SCENES[S.place]; if (!f || !A.I || !A.P) { swap(); return; }
-    try { lamps(near); leaves(near); f(mid, ppl, near); } finally { swap(); } ACT++;
+    try { f(mid, ppl, near); } finally { swap(); } ACT++;
     window.LoadArt.walkers = A.cast.slice(); window.LoadArt.people = A.people.slice();
   }
   addEventListener('inkfolk', () => { if (A && A.missing && S && !(A.I && A.I.pending())) { clearTimeout(A.again); A.again = setTimeout(() => { const ls = $('loadscreen'); if (A && A.missing && S && ls && ls.classList.contains('on')) try { actors(); } catch (e) {} }, 40); } });      // (someone's sprite sheet arrived: draw them in)
 
   function start(canvas, place, mode) {
     EPOCH = null; BUILD++; document.querySelectorAll('#loadscreen .lsact').forEach((l) => { drop(l); l.textContent = ''; });      // (another place: whoever was here goes at once, never kept on while the new ones get ready)
+    // (the four drawn places, on the page: js/loadink.js. This file does the headset's panel, the bedroom and the test grid)
+    if (window.LoadInk && !(window.ronnieHero && window.ronnieHero.inVR)) { if (raf) cancelAnimationFrame(raf); raf = 0; S = A = null; if (document.timeline) EPOCH = document.timeline.currentTime; if (window.LoadInk.start(place)) return; window.LoadInk.stop(); EPOCH = null; }
     cv = canvas; if (!cv || !window.__howto) return; S = { place: WINS[place] || place === 'grid' ? place : 'pub', mode, sky: readSky(), order: [], vr: !!(window.ronnieHero && window.ronnieHero.inVR) };
     const box = !S.vr && innerWidth ? Math.min(innerWidth * 1.25, innerHeight * (innerHeight >= innerWidth ? 0.42 : 0.84) * 1.6) : 320;
     k = S.vr ? Math.min(2, Math.max(1, window.devicePixelRatio || 1)) : Math.min(2.5, Math.max(1, box * Math.min(3, window.devicePixelRatio || 1) / W)); k = Math.round(k * 4) / 4;
@@ -764,7 +486,7 @@
   }
   let rsz = 0; addEventListener('resize', () => { clearTimeout(rsz); rsz = setTimeout(() => { const ls = $('loadscreen'); if (S && ls && ls.classList.contains('on') && !(S.sz && S.sz[0] === innerWidth && Math.abs(S.sz[1] - innerHeight) < innerHeight * 0.2)) try { scene(); } catch (e) {} }, 150); });      // (not for an iPhone's address bar coming and going: everyone stays put)
   function wake() { if (!raf && S) raf = requestAnimationFrame(frame); }
-  function stop() { BUILD++; if (raf) cancelAnimationFrame(raf); raf = 0; S = null; A = null; for (const c of [cv, bg, ...['ls-far', 'ls-fore', 'ls-side'].map($)]) if (c) { c.width = c.height = 1; } document.querySelectorAll('#loadscreen .lsact').forEach((l) => { drop(l); l.textContent = ''; }); g = null; }      // (their memory back straight away)
+  function stop() { if (window.LoadInk) window.LoadInk.stop(); BUILD++; if (raf) cancelAnimationFrame(raf); raf = 0; S = null; A = null; for (const c of [cv, bg, ...['ls-far', 'ls-fore', 'ls-side'].map($)]) if (c) { c.width = c.height = 1; } document.querySelectorAll('#loadscreen .lsact').forEach((l) => { drop(l); l.textContent = ''; }); g = null; }      // (their memory back straight away)
   document.addEventListener('visibilitychange', wake);
   // ---------------------------------------------------------------- THE PINT: real loading, creeping on between the steps
   const bar = {
@@ -783,5 +505,5 @@
     },
     done() { this.full = true; this.set(1, 0); },
   };
-  window.LoadArt = { start, stop, wake, bar, ready: () => READY, places: ['pub', 'shop', 'garden', 'restaurant', 'bedroom', 'grid'], _frame: () => S && draw(performance.now()) };      // (_frame: tests)
+  window.LoadArt = { start, stop, wake, bar, ready: () => window.LoadInk && window.LoadInk.on ? window.LoadInk.ready() : READY, warm: (place, ms) => window.LoadInk && window.LoadInk.warm(place, ms), kit: { go, puffs, glow, drop, sky: readSky }, places: ['pub', 'shop', 'garden', 'restaurant', 'bedroom', 'grid'], _frame: () => S && draw(performance.now()) };      // (_frame: tests)
 })();

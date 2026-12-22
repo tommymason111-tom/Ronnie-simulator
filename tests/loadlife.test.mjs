@@ -18,7 +18,7 @@
 import { launch, newPage, checker, sleep } from './lib/game.mjs';
 import { webkit } from 'playwright';
 
-const PLACES = ['pub', 'garden', 'shop', 'restaurant', 'bedroom'];
+const PLACES = ['bedroom'];      // (the four drawn places have their own: loadink.test.mjs)
 const show = (p, place, mode = 'snd') => p.evaluate(async ({ place, mode }) => {
   window.__lsShow(place, mode); window.__ls('place');
   await new Promise(r => setTimeout(r, 250)); for (let i = 0; i < 40 && InkFolk.pending(); i++) await new Promise(r => setTimeout(r, 100)); await new Promise(r => setTimeout(r, 300));

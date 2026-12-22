@@ -23,7 +23,7 @@ const esc = (t) => String(t).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt
 const CARD_ART = new Map();      // (the shop cards' gun pictures, by look and gun)
 // (when a tap happened: the event's own time, when the finger did it, not when a busy phone got round to it)
 const tapAt = (e, now) => (e && e.timeStamp > 0 && e.timeStamp <= now + 1 ? e.timeStamp : now);
-const pic = (c) => `./assets/portraits/${esc(String(c || 'ronnie').replace(/[^a-z0-9_]/gi, ''))}.webp`;
+const pic = (c) => `./assets/portraits/${esc(String(c || 'ronnie').replace(/[^a-z0-9_]/gi, ''))}.webp${window.FACE_V || ''}`;
 const nm = (f) => esc(String(f.name || '').replace(/^\uE027 /, ''));
 // (a player's own colour, a dot by their username: never a bot's)
 function pdot(net, me, f) { return !f || f.bot || !net ? '' : pcolDot(net, f.id === me ? 'me' : f.id); }

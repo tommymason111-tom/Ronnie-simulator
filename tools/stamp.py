@@ -5,6 +5,7 @@ Run after bumping GAME_VERSION in js/menu.js:  python3 tools/stamp.py
   - writes version.json (the page checks it on load and reloads itself once if it's out of date)
   - rewrites the import map in index.html so every module under js/ is loaded as  js/x.js?v=<version>
 """
+import glob, hashlib
 import json, os, re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -26,8 +27,14 @@ html = open(p).read()
 block = '<script type="importmap">\n' + json.dumps({'imports': imports}, indent=2) + '\n  </script>'
 html = re.sub(r'<script type="importmap">.*?</script>', lambda _: block, html, count=1, flags=re.S)
 html = re.sub(r"window\.GAME_BUILD = '[^']*'", "window.GAME_BUILD = '" + v + "'", html)
+# the face pictures (assets/portraits) keep their names when they're remade: a hash of them all goes on their addresses
+faces = hashlib.sha256()
+for f in sorted(glob.glob(os.path.join(ROOT, 'assets/portraits/**/*.webp'), recursive=True)):
+    faces.update(open(f, 'rb').read())
+html = re.sub(r"window\.FACE_V = '[^']*'", "window.FACE_V = '?f=" + faces.hexdigest()[:10] + "'", html)
 html = re.sub(r'src="\./js/menu\.js(\?v=[^"]*)?"', 'src="./js/menu.js?v=' + v + '"', html)
 html = re.sub(r'src="\./js/loadart\.js(\?v=[^"]*)?"', 'src="./js/loadart.js?v=' + v + '"', html)
+html = re.sub(r'src="\./js/(loadink|loadscene/dogs)\.js(\?v=[^"]*)?"', r'src="./js/\1.js?v=' + v + '"', html)
 html = re.sub(r'src="\./js/playposter\.js(\?v=[^"]*)?"', 'src="./js/playposter.js?v=' + v + '"', html)
 html = re.sub(r'src="\./js/inkfolk\.js(\?v=[^"]*)?"', 'src="./js/inkfolk.js?v=' + v + '"', html)
 html = re.sub(r'src="\./js/inkfolk_data\.js(\?v=[^"]*)?"', 'src="./js/inkfolk_data.js?v=' + v + '"', html)
