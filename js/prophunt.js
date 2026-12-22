@@ -144,7 +144,7 @@ const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) {
 const esc = (t) => String(t).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 const fmt = (s) => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const portraits = {};
-const portrait = (c) => { const id = c || 'ronnie'; if (!portraits[id]) { const im = new Image(); im.src = `./assets/portraits/${id}.webp`; portraits[id] = im; } return portraits[id]; };
+const portrait = (c) => { const id = c || 'ronnie'; if (!portraits[id]) { const im = new Image(); im.src = `./assets/portraits/${id}.webp${window.FACE_V || ''}`; portraits[id] = im; } return portraits[id]; };
 const yawOfQ = (q) => { const f = new THREE.Vector3(0, 0, -1).applyQuaternion(q); return Math.atan2(-f.x, -f.z); };
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s1 = new THREE.Vector3(1, 1, 1), _box = new THREE.Box3(), _hit = new THREE.Vector3();
 
@@ -525,7 +525,7 @@ export class PropHunt {
     const kn = m.k && this.K[m.k] ? this.K[m.k].name : 'SOMETHING';
     this.feed(`\uE01D <b>${esc(this.nameOf(m.by))}</b> FOUND <b>${esc(this.nameOf(m.v))}</b> (${esc(kn)})`);
     this.foundToast(vic, S, kn);
-    if (m.v === this.me) { this.lockOff(true); this.closePicker(); this.g.player.ghost = true; this.splash('#ff5252', `<p>BUSTED!</p><h1>${svg('eye')} YOU'VE BEEN FOUND</h1><div class="imgs"><img src="./assets/portraits/${esc(S ? S.char : 'ronnie')}.webp"></div><p>by <b>${esc(this.nameOf(m.by).toUpperCase())}</b>. You were ${esc(kn.toLowerCase())}.</p><p class="sm">${svg('ghost')} You're a ghost now. Float about and WATCH the others.</p>`, 4200); sfx('sadviolin', null, 0.8);
+    if (m.v === this.me) { this.lockOff(true); this.closePicker(); this.g.player.ghost = true; this.splash('#ff5252', `<p>BUSTED!</p><h1>${svg('eye')} YOU'VE BEEN FOUND</h1><div class="imgs"><img src="./assets/portraits/${esc(S ? S.char : 'ronnie')}.webp${window.FACE_V || ''}"></div><p>by <b>${esc(this.nameOf(m.by).toUpperCase())}</b>. You were ${esc(kn.toLowerCase())}.</p><p class="sm">${svg('ghost')} You're a ghost now. Float about and WATCH the others.</p>`, 4200); sfx('sadviolin', null, 0.8);
       if (this.g.renderer.xr.isPresenting) this.g.showBanner('FOUND BY ' + this.nameOf(m.by).toUpperCase(), 'YOU\'RE A GHOST'); }
     if (m.by === this.me) { this.pop('FOUND ' + this.nameOf(m.v).toUpperCase() + '! +\uE028', '#a8d08d'); if (this.g.renderer.xr.isPresenting) this.g.showBanner('FOUND!', this.nameOf(m.v).toUpperCase()); }
     this.syncPuppets();
@@ -1084,10 +1084,10 @@ body.prophunt.flat #ph-feed { display: flex; } #ph-feed div { background: rgba(1
   pop(s, col) { const e = this.popEl; e.textContent = s; e.style.color = col || '#fff'; e.className = ''; void e.offsetWidth; e.className = 'on'; }
   feed(html) { const d = document.createElement('div'); d.innerHTML = html; this.feedEl.prepend(d); while (this.feedEl.children.length > 4) this.feedEl.lastChild.remove(); setTimeout(() => d.classList.add('old'), 6000); setTimeout(() => d.remove(), 7200); }
   splash(col, html, ms) { const sp = this.splashEl; sp.style.color = col; sp.style.setProperty('--sp-ac', sp.style.color); sp.innerHTML = `<i class="rays"></i><div>${html}</div>`; sp.classList.add('on'); clearTimeout(this.splashT); this.splashT = setTimeout(() => sp.classList.remove('on'), ms || 3000); }
-  foundToast(T, S, kn) { const e = this.foundEl; e.innerHTML = `<img src="./assets/portraits/${esc(T.char || 'ronnie')}.webp"><div><b>FOUND! ${esc(T.name.toUpperCase())}</b><small>was ${esc(kn.toLowerCase())} · spotted by ${esc(S ? S.name : 'a seeker')}</small></div>`; e.className = ''; void e.offsetWidth; e.className = 'on'; }
+  foundToast(T, S, kn) { const e = this.foundEl; e.innerHTML = `<img src="./assets/portraits/${esc(T.char || 'ronnie')}.webp${window.FACE_V || ''}"><div><b>FOUND! ${esc(T.name.toUpperCase())}</b><small>was ${esc(kn.toLowerCase())} · spotted by ${esc(S ? S.name : 'a seeker')}</small></div>`; e.className = ''; void e.offsetWidth; e.className = 'on'; }
   lockFx(on) { const e = this.lockEl; e.textContent = on ? '\uE05D' : '\uE05E'; e.className = ''; void e.offsetWidth; e.className = 'on'; }
   showRole() {
-    const me = this.mine(); if (!me) return; const hiders = this.hiders(), seekers = this.seekers(), imgs = (l) => l.map(p => `<img src="./assets/portraits/${esc(p.char || 'ronnie')}.webp" title="${esc(p.name)}">`).join('');
+    const me = this.mine(); if (!me) return; const hiders = this.hiders(), seekers = this.seekers(), imgs = (l) => l.map(p => `<img src="./assets/portraits/${esc(p.char || 'ronnie')}.webp${window.FACE_V || ''}" title="${esc(p.name)}">`).join('');
     if (me.role === 'seeker') { this.splash('#ff9f1c', `<p>ROUND ${this.round} OF ${this.of} · YOU'RE</p><h1>${svg('target')} SEEKING</h1><p>${hiders.length} hider${hiders.length === 1 ? '' : 's'} turning into stuff. Count to ${PH.HIDE_T}, no peeking.</p><div class="imgs">${imgs(seekers)}</div>`, 3600); sfx('ph_seekrole', null, 0.8); }
     else if (me.role === 'hider') { this.splash('#a8d08d', `<p>ROUND ${this.round} OF ${this.of} · YOU'RE</p><h1>${svg('hide')} HIDING</h1><p>You're about to be dealt something to turn into (2 SWAPS if you don't fancy it). LOCK in. Taunt for points. The seekers have guns. Get shot? RUN: you get a burst of speed, and you heal if they lose you.</p><p class="sm">${seekers.map(p => esc(p.name)).join(' & ')} ${seekers.length > 1 ? 'are' : 'is'} counting to ${PH.HIDE_T}...</p><div class="imgs">${imgs(seekers)}</div>`, 3600); sfx('ph_hiderole', null, 0.8); }
     else this.splash('#9fb3d9', '<h1>SIT THIS ONE OUT</h1><p>You\'ll be in next round. Watch the fun.</p>', 3000);
@@ -1251,7 +1251,7 @@ body.prophunt.flat #ph-feed { display: flex; } #ph-feed div { background: rgba(1
     else if (this.phase === 'over') h = '<div class="clock"><small>PROP HUNT</small><b style="font-size:16px">GAME OVER</b></div>';
     else { const left = Math.max(0, this.endsAt - t), lab = this.phase === 'hide' ? 'HIDING' : this.phase === 'seek' ? 'SEEKING' : 'ROUND OVER';
       const clk = `<div class="clock${this.phase === 'seek' && left < 30 ? ' hurry' : ''}"><small>R${this.round}/${this.of} · ${lab}</small><b>${fmt(left)}</b></div>`;
-      const hs = this.hiders(), lf = `<div class="left"><span>${this.left().length}/${hs.length} HIDDEN</span>${hs.map(p => `<img class="${p.found || p.gone ? 'gone' : ''}" src="./assets/portraits/${esc(p.char || 'ronnie')}.webp">`).join('')}</div>`;
+      const hs = this.hiders(), lf = `<div class="left"><span>${this.left().length}/${hs.length} HIDDEN</span>${hs.map(p => `<img class="${p.found || p.gone ? 'gone' : ''}" src="./assets/portraits/${esc(p.char || 'ronnie')}.webp${window.FACE_V || ''}">`).join('')}</div>`;
       let card = '';
       if (me) { const I = (k) => `<span class="pi">${k}</span>`;
         if (me.found) card = `<div class="card ghost">${I('\uE07F')}<div class="tx"><span class="l">FOUND</span><span class="h">SPECTATING</span><span class="s">WAIT FOR THE NEXT ROUND</span></div></div>`;

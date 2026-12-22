@@ -254,7 +254,7 @@ body.compact-ui.ui-boss #chat-log > :nth-last-child(n+3) { display: none; }
 `;
 function css() { if (document.getElementById('boss-css')) return; const s = document.createElement('style'); s.id = 'boss-css'; s.textContent = CSS; document.head.appendChild(s); }
 const esc = (t) => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const portrait = (id) => `./assets/portraits/${id}.webp`;
+const portrait = (id) => `./assets/portraits/${id}.webp${window.FACE_V || ''}`;
 
 // ---------------------------------------------------------------- the fight
 export class BossFight {

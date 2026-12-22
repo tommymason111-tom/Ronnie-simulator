@@ -111,7 +111,7 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&
 const clean = (id) => String(id || 'ronnie').toLowerCase().replace(/[^a-z0-9_-]/g, '') || 'ronnie';
 // a face in a circle (the ink headshot, else the 3D portrait)
 export const faceHTML = (id, s, bd = '2px solid #f0b440', extra = '') => { id = clean(id);
-  return `<span class="tl-fc" style="width:${s}px;height:${s}px;border:${bd};${extra}"><img alt="" src="./assets/portraits/ink/${id}.webp" onerror="this.onerror=null;this.src='./assets/portraits/${id}.webp'"></span>`; };
+  return `<span class="tl-fc" style="width:${s}px;height:${s}px;border:${bd};${extra}"><img alt="" src="./assets/portraits/ink/${id}.webp${window.FACE_V || ''}" onerror="this.onerror=null;this.src='./assets/portraits/${id}.webp${window.FACE_V || ''}'"></span>`; };
 export const clockText = (t) => { t = Math.max(0, Math.ceil(t)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
 const pips = (n, of, col) => `<span class="tl-pips" style="--pc:${col}">${Array.from({ length: of }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
 let cssOn = false;
