@@ -1,0 +1,2804 @@
+{
+ "meta": {
+  "build": "2.31.449",
+  "when": "2026-12-22T00:35:23.026Z",
+  "N": 3,
+  "DSF": 1,
+  "items": true,
+  "drawLoad": false,
+  "load1": 2.1,
+  "walkSecs": 20,
+  "what": "headless Chromium + SwiftShader (software graphics), 390x844 touch, iPhone user agent: EMULATION, not a phone",
+  "cpus": 4
+ },
+ "load": {
+  "garden/roam": {
+   "cold": [
+    {
+     "go": 345,
+     "marks": {
+      "go": 0,
+      "game": 624,
+      "models": 1883,
+      "build": 2043,
+      "built": 7462,
+      "frame1": 12791,
+      "upload0": 14113,
+      "upload": 14188,
+      "shown": 14282,
+      "shaders0": 14438
+     },
+     "lsOn": 35,
+     "playable": 15131,
+     "fromOpen": 15476,
+     "honest": {
+      "play": true,
+      "bodies": 20,
+      "nav": true,
+      "chars": 1,
+      "skinned": 3,
+      "modelsIn": 16,
+      "meshes": 626
+     },
+     "page": {
+      "ttfb": 13,
+      "dom": 978,
+      "load": 982
+     },
+     "title": 379,
+     "hero": 0,
+     "gl": {
+      "texture": [
+       473,
+       237
+      ],
+      "buffer": [
+       1497,
+       65
+      ],
+      "compile": [
+       4614,
+       801
+      ],
+      "read": [
+       11,
+       99
+      ]
+     },
+     "mem": {
+      "geometries": 222,
+      "textures": 112,
+      "programs": 87
+     },
+     "px": 1,
+     "glPeak": {
+      "peak": 252963292.4399999,
+      "tex": 150996442.4399999,
+      "buf": 101966850,
+      "at": "loading: go",
+      "now": 252581954.8399999
+     },
+     "heap": 727585033,
+     "settled": 26097,
+     "everyone": 21056,
+     "people": 14,
+     "uploadMs": 75,
+     "shaderMs": 103,
+     "programs": 141,
+     "shaderWarm": {
+      "ms": 56
+     },
+     "glAll": {
+      "texture": [
+       1468,
+       315
+      ],
+      "buffer": [
+       2938,
+       90
+      ],
+      "compile": [
+       8729,
+       968
+      ],
+      "read": [
+       11,
+       99
+      ]
+     },
+     "longLoad": {
+      "n": 8,
+      "ms": 12427,
+      "blocked": 12027,
+      "worst": 10710
+     },
+     "longAfter": {
+      "n": 15,
+      "ms": 9381,
+      "blocked": 8631,
+      "worst": 5682
+     },
+     "longBoot": {
+      "n": 2,
+      "ms": 297,
+      "blocked": 197,
+      "worst": 227
+     },
+     "net": {
+      "requests": 545,
+      "files": 545,
+      "revalidated": 0,
+      "wireKB": 78594,
+      "rawKB": 86536,
+      "by": {
+       "page": {
+        "n": 2,
+        "wireKB": 58,
+        "rawKB": 253
+       },
+       "game code (js)": {
+        "n": 200,
+        "wireKB": 3030,
+        "rawKB": 9196
+       },
+       "other assets": {
+        "n": 57,
+        "wireKB": 6252,
+        "rawKB": 6372
+       },
+       "three.js + cannon (CDN)": {
+        "n": 13,
+        "wireKB": 383,
+        "rawKB": 1826
+       },
+       "voices": {
+        "n": 164,
+        "wireKB": 3808,
+        "rawKB": 3814
+       },
+       "sound effects": {
+        "n": 77,
+        "wireKB": 1312,
+        "rawKB": 1324
+       },
+       "squad models": {
+        "n": 32,
+        "wireKB": 63751,
+        "rawKB": 63751
+       }
+      }
+     }
+    },
+    {
+     "go": 314,
+     "marks": {
+      "go": 0,
+      "game": 513,
+      "models": 2146,
+      "build": 2323,
+      "built": 8056,
+      "frame1": 13393,
+      "shown": 14141,
+      "shaders0": 14396,
+      "upload0": 14864,
+      "upload": 15024
+     },
+     "lsOn": 30,
+     "playable": 14861,
+     "fromOpen": 15175,
+     "honest": {
+      "play": true,
+      "bodies": 20,
+      "nav": true,
+      "chars": 1,
+      "skinned": 3,
+      "modelsIn": 16,
+      "meshes": 617
+     },
+     "page": {
+      "ttfb": 2,
+      "dom": 838,
+      "load": 855
+     },
+     "title": 344,
+     "hero": 0,
+     "gl": {
+      "texture": [
+       428,
+       210
+      ],
+      "buffer": [
+       1144,
+       59
+      ],
+      "compile": [
+       3677,
+       550
+      ],
+      "read": [
+       11,
+       101
+      ]
+     },
+     "mem": {
+      "geometries": 223,
+      "textures": 108,
+      "programs": 53
+     },
+     "px": 1,
+     "glPeak": {
+      "peak": 215143693.71999994,
+      "tex": 137627835.71999994,
+      "buf": 77515858,
+      "at": "playing classic",
+      "now": 215143693.71999994
+     },
+     "heap": 315881672,
+     "settled": 25496,
+     "everyone": 20603,
+     "people": 14,
+     "uploadMs": 160,
+     "shaderMs": 520,
+     "programs": 139,
+     "shaderWarm": {
+      "ms": 61
+     },
+     "glAll": {
+      "texture": [
+       1336,
+       304
+      ],
+      "buffer": [
+       2348,
+       86
+      ],
+      "compile": [
+       8273,
+       864
+      ],
+      "read": [
+       11,
+       101
+      ]
+     },
+     "longLoad": {
+      "n": 8,
+      "ms": 12156,
+      "blocked": 11756,
+      "worst": 11059
+     },
+     "longAfter": {
+      "n": 19,
+      "ms": 9381,
+      "blocked": 8431,
+      "worst": 5438
+     },
+     "longBoot": {
+      "n": 1,
+      "ms": 264,
+      "blocked": 214,
+      "worst": 264
+     },
+     "net": {
+      "requests": 545,
+      "files": 545,
+      "revalidated": 0,
+      "wireKB": 78428,
+      "rawKB": 86371,
+      "by": {
+       "page": {
+        "n": 2,
+        "wireKB": 58,
+        "rawKB": 253
+       },
+       "game code (js)": {
+        "n": 200,
+        "wireKB": 3030,
+        "rawKB": 9196
+       },
+       "other assets": {
+        "n": 55,
+        "wireKB": 5981,
+        "rawKB": 6101
+       },
+       "three.js + cannon (CDN)": {
+        "n": 13,
+        "wireKB": 383,
+        "rawKB": 1826
+       },
+       "voices": {
+        "n": 169,
+        "wireKB": 3933,
+        "rawKB": 3939
+       },
+       "sound effects": {
+        "n": 74,
+        "wireKB": 1292,
+        "rawKB": 1304
+       },
+       "squad models": {
+        "n": 32,
+        "wireKB": 63751,
+        "rawKB": 63751
+       }
+      }
+     }
+    },
+    {
+     "go": 309,
+     "marks": {
+      "go": 0,
+      "game": 569,
+      "models": 1977,
+      "build": 2112,
+      "built": 8088,
+      "frame1": 13276,
+      "shown": 13966,
+      "shaders0": 14188,
+      "upload0": 14719,
+      "upload": 14866
+     },
+     "lsOn": 40,
+     "playable": 14961,
+     "fromOpen": 15269,
+     "honest": {
+      "play": true,
+      "bodies": 20,
+      "nav": true,
+      "chars": 1,
+      "skinned": 3,
+      "modelsIn": 16,
+      "meshes": 624
+     },
+     "page": {
+      "ttfb": 2,
+      "dom": 888,
+      "load": 901
+     },
+     "title": 348,
+     "hero": 0,
+     "gl": {
+      "texture": [
+       422,
+       185
+      ],
+      "buffer": [
+       1262,
+       47
+      ],
+      "compile": [
+       3444,
+       438
+      ],
+      "read": [
+       11,
+       88
+      ]
+     },
+     "mem": {
+      "geometries": 218,
+      "textures": 110,
+      "programs": 50
+     },
+     "px": 1,
+     "glPeak": {
+      "peak": 237756250.35999992,
+      "tex": 148784684.35999992,
+      "buf": 88971566,
+      "at": "loading: go",
+      "now": 237756250.35999992
+     },
+     "heap": 300410651,
+     "settled": 27618,
+     "everyone": 21457,
+     "people": 14,
+     "uploadMs": 147,
+     "shaderMs": 606,
+     "programs": 140,
+     "shaderWarm": {
+      "ms": 62
+     },
+     "glAll": {
+      "texture": [
+       1350,
+       294
+      ],
+      "buffer": [
+       2474,
+       78
+      ],
+      "compile": [
+       8535,
+       800
+      ],
+      "read": [
+       11,
+       88
+      ]
+     },
+     "longLoad": {
+      "n": 11,
+      "ms": 12452,
+      "blocked": 11902,
+      "worst": 11149
+     },
+     "longAfter": {
+      "n": 23,
+      "ms": 11222,
+      "blocked": 10072,
+      "worst": 6461
+     },
+     "longBoot": {
+      "n": 2,
+      "ms": 266,
+      "blocked": 166,
+      "worst": 206
+     },
+     "net": {
+      "requests": 534,
+      "files": 534,
+      "revalidated": 0,
+      "wireKB": 78634,
+      "rawKB": 86576,
+      "by": {
+       "page": {
+        "n": 2,
+        "wireKB": 58,
+        "rawKB": 253
+       },
+       "game code (js)": {
+        "n": 200,
+        "wireKB": 3030,
+        "rawKB": 9196
+       },
+       "other assets": {
+        "n": 57,
+        "wireKB": 6473,
+        "rawKB": 6593
+       },
+       "three.js + cannon (CDN)": {
+        "n": 13,
+        "wireKB": 383,
+        "rawKB": 1826
+       },
+       "voices": {
+        "n": 157,
+        "wireKB": 3654,
+        "rawKB": 3659
+       },
+       "sound effects": {
+        "n": 73,
+        "wireKB": 1285,
+        "rawKB": 1297
+       },
+       "squad models": {
+        "n": 32,
+        "wireKB": 63751,
+        "rawKB": 63751
+       }
+      }
+     }
+    }
+   ],
+   "warm": [
+    {
+     "go": 634,
+     "marks": {
+      "go": 0,
+      "game": 556,
+      "models": 2180,
+      "build": 2354,
+      "built": 7577,
+      "frame1": 11912,
+      "shown": 12297,
+      "shaders0": 12836
+     },
+     "lsOn": 33,
+     "playable": 12897,
+     "fromOpen": 13531,
+     "honest": {
+      "play": true,
+      "bodies": 20,
+      "nav": true,
+      "chars": 1,
+      "skinned": 3,
+      "modelsIn": 16,
+      "meshes": 601
+     },
+     "page": {
+      "ttfb": 2,
+      "dom": 1198,
+      "load": 1201
+     },
+     "title": 666,
+     "hero": 0,
+     "gl": {
+      "texture": [
+       213,
+       65
+      ],
+      "buffer": [
+       886,
+       44
+      ],
+      "compile": [
+       2578,
+       104
+      ],
+      "read": [
+       11,
+       67
+      ]
+     },
+     "mem": {
+      "geometries": 193,
+      "textures": 46,
+      "programs": 45
+     },
+     "px": 1,
+     "glPeak": {
+      "peak": 145595418.84000003,
+      "tex": 72008912.84000003,
+      "buf": 73586506,
+      "at": "loading: go",
+      "now": 145214081.24000004
+     },
+     "heap": 296005949,
+     "settled": 24239,
+     "everyone": 19008,
+     "people": 14,
+     "uploadMs": 34,
+     "shaderMs": 77,
+     "programs": 140,
+     "shaderWarm": {
+      "ms": 44
+     },
+     "glAll": {
+      "texture": [
+       1217,
+       301
+      ],
+      "buffer": [
+       2149,
+       68
+      ],
+      "compile": [
+       8335,
+       214
+      ],
+      "read": [
+       11,
+       67
+      ]
+     },
+     "longLoad": {
+      "n": 10,
+      "ms": 10369,
+      "blocked": 9869,
+      "worst": 9520
+     },
+     "longAfter": {
+      "n": 11,
+      "ms": 9835,
+      "blocked": 9285,
+      "worst": 6006
+     },
+     "longBoot": {
+      "n": 2,
+      "ms": 514,
+      "blocked": 414,
+      "worst": 307
+     },
+     "net": {
+      "requests": 535,
+      "files": 535,
+      "revalidated": 0,
+      "wireKB": 75361,
+      "rawKB": 83303,
+      "by": {
+       "page": {
+        "n": 2,
+        "wireKB": 58,
+        "rawKB": 253
+       },
+       "game code (js)": {
+        "n": 200,
+        "wireKB": 3030,
+        "rawKB": 9196
+       },
+       "other assets": {
+        "n": 56,
+        "wireKB": 6024,
+        "rawKB": 6143
+       },
+       "three.js + cannon (CDN)": {
+        "n": 13,
+        "wireKB": 383,
+        "rawKB": 1826
+       },
+       "voices": {
+        "n": 159,
+        "wireKB": 3682,
+        "rawKB": 3687
+       },
+       "sound effects": {
+        "n": 74,
+        "wireKB": 1292,
+        "rawKB": 1304
+       },
+       "squad models": {
+        "n": 31,
+        "wireKB": 60893,
+        "rawKB": 60893
+       }
+      }
+     }
+    },
+    {
+     "go": 307,
+     "marks": {
+      "go": 0,
+      "game": 613,
+      "models": 2151,
+      "build": 2325,
+      "built": 7592,
+      "frame1": 12296,
+      "shown": 12938,
+      "shaders0": 13191,
+      "upload0": 13527,
+      "upload": 13569
+     },
+     "lsOn": 29,
+     "playable": 13621,
+     "fromOpen": 13928,
+     "honest": {
+      "play": true,
+      "bodies": 20,
+      "nav": true,
+      "chars": 1,
+      "skinned": 3,
+      "modelsIn": 16,
+      "meshes": 618
+     },
+     "page": {
+      "ttfb": 3,
+      "dom": 930,
+      "load": 933
+     },
+     "title": 336,
+     "hero": 0,
+     "gl": {
+      "texture": [
+       452,
+       231
+      ],
+      "buffer": [
+       1334,
+       44
+      ],
+      "compile": [
+       3789,
+       125
+      ],
+      "read": [
+       11,
+       60
+      ]
+     },
+     "mem": {
+      "geometries": 209,
+      "textures": 109,
+      "programs": 75
+     },
+     "px": 1,
+     "glPeak": {
+      "peak": 216112040.59999985,
+      "tex": 139519542.59999985,
+      "buf": 76592498,
+      "at": "loading: go",
+      "now": 216112040.59999985
+     },
+     "heap": 386262274,
+     "settled": 24015,
+     "everyone": 19233,
+     "people": 14,
+     "uploadMs": 42,
+     "shaderMs": 90,
+     "programs": 139,
+     "shaderWarm": {
+      "ms": 38
+     },
+     "glAll": {
+      "texture": [
+       1383,
+       303
+      ],
+      "buffer": [
+       2688,
+       65
+      ],
+      "compile": [
+       8273,
+       190
+      ],
+      "read": [
+       11,
+       60
+      ]
+     },
+     "longLoad": {
+      "n": 11,
+      "ms": 11022,
+      "blocked": 10472,
+      "worst": 9930
+     },
+     "longAfter": {
+      "n": 12,
+      "ms": 8739,
+      "blocked": 8139,
+      "worst": 5429
+     },
+     "longBoot": {
+      "n": 1,
+      "ms": 215,
+      "blocked": 165,
+      "worst": 215
+     },
+     "net": {
+      "requests": 550,
+      "files": 550,
+      "revalidated": 0,
+      "wireKB": 66881,
+      "rawKB": 74824,
+      "by": {
+       "voices": {
+        "n": 166,
+        "wireKB": 3843,
+        "rawKB": 3848
+       },
+       "page": {
+        "n": 2,
+        "wireKB": 58,
+        "rawKB": 253
+       },
+       "game code (js)": {
+        "n": 200,
+        "wireKB": 3030,
+        "rawKB": 9196
+       },
+       "other assets": {
+        "n": 57,
+        "wireKB": 6497,
+        "rawKB": 6617
+       },
+       "three.js + cannon (CDN)": {
+        "n": 13,
+        "wireKB": 383,
+        "rawKB": 1826
+       },
+       "sound effects": {
+        "n": 84,
+        "wireKB": 1358,
+        "rawKB": 1370
+       },
+       "squad models": {
+        "n": 28,
+        "wireKB": 51713,
+        "rawKB": 51713
+       }
+      }
+     }
+    },
+    {
+     "go": 417,
+     "marks": {
+      "go": 0,
+      "game": 586,
+      "models": 1975,
+      "build": 2102,
+      "built": 7284,
+      "frame1": 12004,
+      "shown": 12353,
+      "shaders0": 12737
+     },
+     "lsOn": 39,
+     "playable": 13024,
+     "fromOpen": 13441,
+     "honest": {
+      "play": true,
+      "bodies": 20,
+      "nav": true,
+      "chars": 1,
+      "skinned": 3,
+      "modelsIn": 16,
+      "meshes": 601
+     },
+     "page": {
+      "ttfb": 2,
+      "dom": 1014,
+      "load": 1021
+     },
+     "title": 457,
+     "hero": 0,
+     "gl": {
+      "texture": [
+       261,
+       104
+      ],
+      "buffer": [
+       862,
+       40
+      ],
+      "compile": [
+       2833,
+       69
+      ],
+      "read": [
+       11,
+       53
+      ]
+     },
+     "mem": {
+      "geometries": 187,
+      "textures": 53,
+      "programs": 81
+     },
+     "px": 1,
+     "glPeak": {
+      "peak": 162054970.84,
+      "tex": 88862672.84,
+      "buf": 73192298,
+      "at": "loading: go",
+      "now": 162022284.76
+     },
+     "heap": 321243290,
+     "settled": 23109,
+     "everyone": 18904,
+     "people": 14,
+     "uploadMs": 36,
+     "shaderMs": 80,
+     "programs": 140,
+     "shaderWarm": {
+      "ms": 34
+     },
+     "glAll": {
+      "texture": [
+       1495,
+       272
+      ],
+      "buffer": [
+       2435,
+       65
+      ],
+      "compile": [
+       8335,
+       165
+      ],
+      "read": [
+       11,
+       53
+      ]
+     },
+     "longLoad": {
+      "n": 9,
+      "ms": 10559,
+      "blocked": 10109,
+      "worst": 9884
+     },
+     "longAfter": {
+      "n": 12,
+      "ms": 8685,
+      "blocked": 8085,
+      "worst": 5786
+     },
+     "longBoot": {
+      "n": 2,
+      "ms": 327,
+      "blocked": 227,
+      "worst": 266
+     },
+     "net": {
+      "requests": 625,
+      "files": 625,
+      "revalidated": 0,
+      "wireKB": 71289,
+      "rawKB": 79232,
+      "by": {
+       "page": {
+        "n": 2,
+        "wireKB": 58,
+        "rawKB": 253
+       },
+       "game code (js)": {
+        "n": 200,
+        "wireKB": 3030,
+        "rawKB": 9196
+       },
+       "other assets": {
+        "n": 57,
+        "wireKB": 6377,
+        "rawKB": 6497
+       },
+       "three.js + cannon (CDN)": {
+        "n": 13,
+        "wireKB": 383,
+        "rawKB": 1826
+       },
+       "voices": {
+        "n": 229,
+        "wireKB": 5125,
+        "rawKB": 5131
+       },
+       "sound effects": {
+        "n": 95,
+        "wireKB": 1430,
+        "rawKB": 1442
+       },
+       "squad models": {
+        "n": 29,
+        "wireKB": 54886,
+        "rawKB": 54886
+       }
+      }
+     }
+    }
+   ],
+   "steady": {
+    "heapMB": 95,
+    "arraysMB": 346,
+    "gpuMB": 404,
+    "gpuTexMB": 236,
+    "gpuBufMB": 168,
+    "gpuPeakMB": 404,
+    "gpuPeakAt": "playing roam",
+    "canvasMB": 42,
+    "canvasN": 112,
+    "bitmapsMB": 17,
+    "audioMB": 35,
+    "geometries": 303,
+    "textures": 196,
+    "programs": 141,
+    "dom": 5184,
+    "chars": 14,
+    "mixers": 28,
+    "meshes": 669,
+    "skinned": 18,
+    "lights": 8,
+    "shadowLights": 1,
+    "bodies": 163,
+    "shadows": true,
+    "px": 1,
+    "players": 0
+   },
+   "walk": {
+    "secs": 20.1,
+    "frames": 13,
+    "fps": 0.9,
+    "ms": 1151.2,
+    "medMs": 1116.6,
+    "p95Ms": 1533.2,
+    "p99Ms": 1533.2,
+    "low1": 0.7,
+    "worstMs": 1533,
+    "draws": {
+     "n": 13,
+     "avg": 255,
+     "med": 254,
+     "p95": 273,
+     "min": 237,
+     "max": 273
+    },
+    "tris": {
+     "n": 13,
+     "avg": 5149247,
+     "med": 5129564,
+     "p95": 5432704,
+     "min": 4987290,
+     "max": 5432704
+    },
+    "shadowDraws": {
+     "n": 13,
+     "avg": 145,
+     "med": 145,
+     "p95": 145,
+     "min": 145,
+     "max": 145
+    },
+    "shadowTris": {
+     "n": 13,
+     "avg": 3359061,
+     "med": 3359061,
+     "p95": 3359061,
+     "min": 3359061,
+     "max": 3359061
+    },
+    "renderMs": 12.1,
+    "busyMs": 1295.5,
+    "busyP95": 4230.6,
+    "busyP99": 4230.6,
+    "busyMax": 4231,
+    "over16Pct": 100,
+    "pageMs": 1342.1,
+    "longTasks": 19,
+    "longMs": 19989,
+    "walks": 1,
+    "cpu": {
+     "task": 100,
+     "script": 6.7,
+     "layout": 0
+    }
+   },
+   "cpu": {
+    "secs": 17.3,
+    "frames": 601,
+    "fps": 40.2,
+    "ms": 24.9,
+    "medMs": 16.7,
+    "p95Ms": 50,
+    "p99Ms": 183.4,
+    "low1": 5.5,
+    "worstMs": 283,
+    "draws": {
+     "n": 601,
+     "avg": 241,
+     "med": 232,
+     "p95": 326,
+     "min": 183,
+     "max": 341
+    },
+    "tris": {
+     "n": 601,
+     "avg": 5132763,
+     "med": 5146279,
+     "p95": 6209280,
+     "min": 4220317,
+     "max": 6264355
+    },
+    "shadowDraws": {
+     "n": 601,
+     "avg": 145,
+     "med": 145,
+     "p95": 145,
+     "min": 145,
+     "max": 145
+    },
+    "shadowTris": {
+     "n": 601,
+     "avg": 3359061,
+     "med": 3359061,
+     "p95": 3359061,
+     "min": 3359061,
+     "max": 3359061
+    },
+    "renderMs": 7.4,
+    "busyMs": 24.8,
+    "busyP95": 60,
+    "busyP99": 213.2,
+    "busyMax": 285,
+    "over16Pct": 83.2,
+    "pageMs": 28.4,
+    "longTasks": 30,
+    "longMs": 4785,
+    "walks": 3,
+    "cpu": {
+     "task": 98.7,
+     "script": 67.5,
+     "layout": 1
+    }
+   },
+   "requests": {
+    "requests": 537,
+    "files": 537,
+    "revalidated": 0,
+    "wireKB": 9754,
+    "rawKB": 9754,
+    "by": {
+     "voices": {
+      "n": 513,
+      "wireKB": 9260,
+      "rawKB": 9260
+     },
+     "sound effects": {
+      "n": 24,
+      "wireKB": 494,
+      "rawKB": 494
+     }
+    },
+    "biggest": [
+     [
+      172,
+      "/assets/sfx/ambience/garage_a.mp3"
+     ],
+     [
+      172,
+      "/assets/sfx/ambience/garage_b.mp3"
+     ],
+     [
+      57,
+      "/assets/voices/narrator/3f8fah.mp3"
+     ],
+     [
+      54,
+      "/assets/voices/narrator/1ezakhb.mp3"
+     ],
+     [
+      46,
+      "/assets/voices/narrator/7296x9.mp3"
+     ],
+     [
+      45,
+      "/assets/voices/narrator/nr7gzj.mp3"
+     ],
+     [
+      43,
+      "/assets/voices/narrator/ri7wg7.mp3"
+     ],
+     [
+      42,
+      "/assets/voices/narrator/1lxm7g6.mp3"
+     ],
+     [
+      42,
+      "/assets/voices/narrator/ttlsth.mp3"
+     ],
+     [
+      39,
+      "/assets/voices/narrator/1c0p41v.mp3"
+     ],
+     [
+      37,
+      "/assets/voices/narrator/111mm6o.mp3"
+     ],
+     [
+      37,
+      "/assets/voices/narrator/1q9uwe0.mp3"
+     ]
+    ]
+   },
+   "errors": [],
+   "sum": {
+    "cold": {
+     "playable": {
+      "n": 3,
+      "avg": 14984,
+      "med": 14961,
+      "p95": 15131,
+      "min": 14861,
+      "max": 15131
+     },
+     "fromOpen": {
+      "n": 3,
+      "avg": 15307,
+      "med": 15269,
+      "p95": 15476,
+      "min": 15175,
+      "max": 15476
+     },
+     "models": {
+      "n": 3,
+      "avg": 2002,
+      "med": 1977,
+      "p95": 2146,
+      "min": 1883,
+      "max": 2146
+     },
+     "build": {
+      "n": 3,
+      "avg": 5709,
+      "med": 5733,
+      "p95": 5976,
+      "min": 5419,
+      "max": 5976
+     },
+     "frame1": {
+      "n": 3,
+      "avg": 13153,
+      "med": 13276,
+      "p95": 13393,
+      "min": 12791,
+      "max": 13393
+     },
+     "everyone": {
+      "n": 3,
+      "avg": 21039,
+      "med": 21056,
+      "p95": 21457,
+      "min": 20603,
+      "max": 21457
+     },
+     "settled": {
+      "n": 3,
+      "avg": 26404,
+      "med": 26097,
+      "p95": 27618,
+      "min": 25496,
+      "max": 27618
+     },
+     "upload": {
+      "n": 3,
+      "avg": 127,
+      "med": 147,
+      "p95": 160,
+      "min": 75,
+      "max": 160
+     },
+     "shaders": {
+      "n": 3,
+      "avg": 410,
+      "med": 520,
+      "p95": 606,
+      "min": 103,
+      "max": 606
+     },
+     "longLoadMs": {
+      "n": 3,
+      "avg": 12345,
+      "med": 12427,
+      "p95": 12452,
+      "min": 12156,
+      "max": 12452
+     },
+     "longAfterMs": {
+      "n": 3,
+      "avg": 9995,
+      "med": 9381,
+      "p95": 11222,
+      "min": 9381,
+      "max": 11222
+     },
+     "wireKB": {
+      "n": 3,
+      "avg": 78552,
+      "med": 78594,
+      "p95": 78634,
+      "min": 78428,
+      "max": 78634
+     },
+     "files": {
+      "n": 3,
+      "avg": 541,
+      "med": 545,
+      "p95": 545,
+      "min": 534,
+      "max": 545
+     }
+    },
+    "warm": {
+     "playable": {
+      "n": 3,
+      "avg": 13181,
+      "med": 13024,
+      "p95": 13621,
+      "min": 12897,
+      "max": 13621
+     },
+     "fromOpen": {
+      "n": 3,
+      "avg": 13633,
+      "med": 13531,
+      "p95": 13928,
+      "min": 13441,
+      "max": 13928
+     },
+     "models": {
+      "n": 3,
+      "avg": 2102,
+      "med": 2151,
+      "p95": 2180,
+      "min": 1975,
+      "max": 2180
+     },
+     "build": {
+      "n": 3,
+      "avg": 5224,
+      "med": 5223,
+      "p95": 5267,
+      "min": 5182,
+      "max": 5267
+     },
+     "frame1": {
+      "n": 3,
+      "avg": 12071,
+      "med": 12004,
+      "p95": 12296,
+      "min": 11912,
+      "max": 12296
+     },
+     "everyone": {
+      "n": 3,
+      "avg": 19048,
+      "med": 19008,
+      "p95": 19233,
+      "min": 18904,
+      "max": 19233
+     },
+     "settled": {
+      "n": 3,
+      "avg": 23788,
+      "med": 24015,
+      "p95": 24239,
+      "min": 23109,
+      "max": 24239
+     },
+     "upload": {
+      "n": 3,
+      "avg": 37,
+      "med": 36,
+      "p95": 42,
+      "min": 34,
+      "max": 42
+     },
+     "shaders": {
+      "n": 3,
+      "avg": 82,
+      "med": 80,
+      "p95": 90,
+      "min": 77,
+      "max": 90
+     },
+     "longLoadMs": {
+      "n": 3,
+      "avg": 10650,
+      "med": 10559,
+      "p95": 11022,
+      "min": 10369,
+      "max": 11022
+     },
+     "longAfterMs": {
+      "n": 3,
+      "avg": 9086,
+      "med": 8739,
+      "p95": 9835,
+      "min": 8685,
+      "max": 9835
+     },
+     "wireKB": {
+      "n": 3,
+      "avg": 71177,
+      "med": 71289,
+      "p95": 75361,
+      "min": 66881,
+      "max": 75361
+     },
+     "files": {
+      "n": 3,
+      "avg": 570,
+      "med": 550,
+      "p95": 625,
+      "min": 535,
+      "max": 625
+     }
+    }
+   }
+  },
+  "pub/roam": {
+   "cold": [
+    {
+     "go": 362,
+     "marks": {
+      "go": 0,
+      "game": 716,
+      "models": 2336,
+      "build": 2564,
+      "built": 23047,
+      "frame1": 30487,
+      "shown": 31709,
+      "upload0": 31851,
+      "upload": 31997,
+      "shaders0": 32115
+     },
+     "lsOn": 36,
+     "playable": 32483,
+     "fromOpen": 32846,
+     "honest": {
+      "play": true,
+      "bodies": 20,
+      "nav": true,
+      "chars": 1,
+      "skinned": 2,
+      "modelsIn": 14,
+      "meshes": 1340
+     },
+     "page": {
+      "ttfb": 13,
+      "dom": 1093,
+      "load": 1107
+     },
+     "title": 399,
+     "hero": 0,
+     "gl": {
+      "texture": [
+       607,
+       764
+      ],
+      "buffer": [
+       3501,
+       43
+      ],
+      "compile": [
+       4905,
+       594
+      ],
+      "read": [
+       3,
+       114
+      ]
+     },
+     "mem": {
+      "geometries": 630,
+      "textures": 151,
+      "programs": 85
+     },
+     "px": 1,
+     "glPeak": {
+      "peak": 377979207.0800004,
+      "tex": 276966299.0800004,
+      "buf": 101012908,
+      "at": "loading: go",
+      "now": 377979207.0800004
+     },
+     "heap": 373544131,
+     "settled": 43688,
+     "everyone": 38841,
+     "people": 14,
+     "uploadMs": 146,
+     "shaderMs": 128,
+     "programs": 114,
+     "shaderWarm": {
+      "ms": 53
+     },
+     "glAll": {
+      "texture": [
+       1157,
+       811
+      ],
+      "buffer": [
+       4471,
+       56
+      ],
+      "compile": [
+       5736,
+       629
+      ],
+      "read": [
+       3,
+       114
+      ]
+     },
+     "longLoad": {
+      "n": 11,
+      "ms": 29671,
+      "blocked": 29121,
+      "worst": 27921
+     },
+     "longAfter": {
+      "n": 15,
+      "ms": 9678,
+      "blocked": 8928,
+      "worst": 6155
+     },
+     "longBoot": {
+      "n": 2,
+      "ms": 303,
+      "blocked": 203,
+      "worst": 213
+     },
+     "net": {
+      "requests": 569,
+      "files": 569,
+      "revalidated": 0,
+      "wireKB": 73530,
+      "rawKB": 81473,
+      "by": {
+       "page": {
+        "n": 2,
+        "wireKB": 58,
+        "rawKB": 253
+       },
+       "game code (js)": {
+        "n": 200,
+        "wireKB": 3030,
+        "rawKB": 9196
+       },
+       "other assets": {
+        "n": 72,
+        "wireKB": 7559,
+        "rawKB": 7679
+       },
+       "three.js + cannon (CDN)": {
+        "n": 13,
+        "wireKB": 383,
+        "rawKB": 1826
+       },
+       "voices": {
+        "n": 174,
+        "wireKB": 4033,
+        "rawKB": 4038
+       },
+       "sound effects": {
+        "n": 78,
+        "wireKB": 1318,
+        "rawKB": 1330
+       },
+       "squad models": {
+        "n": 30,
+        "wireKB": 57149,
+        "rawKB": 57149
+       }
+      }
+     }
+    },
+    {
+     "go": 308,
+     "marks": {
+      "go": 0,
+      "game": 511,
+      "models": 1989,
+      "build": 2175,
+      "built": 23360,
+      "frame1": 29577,
+      "shown": 30655,
+      "upload0": 30799,
+      "upload": 30891,
+      "shaders0": 31010
+     },
+     "lsOn": 32,
+     "playable": 31361,
+     "fromOpen": 31668,
+     "honest": {
+      "play": true,
+      "bodies": 20,
+      "nav": true,
+      "chars": 1,
+      "skinned": 2,
+      "modelsIn": 14,
+      "meshes": 1330
+     },
+     "page": {
+      "ttfb": 4,
+      "dom": 827,
+      "load": 846
+     },
+     "title": 339,
+     "hero": 0,
+     "gl": {
+      "texture": [
+       636,
+       675
+      ],
+      "buffer": [
+       3627,
+       49
+      ],
+      "compile": [
+       4362,
+       503
+      ],
+      "read": [
+       3,
+       83
+      ]
+     },
+     "mem": {
+      "geometries": 632,
+      "textures": 154,
+      "programs": 78
+     },
+     "px": 1,
+     "glPeak": {
+      "peak": 388882377.4000004,
+      "tex": 282126675.4000004,
+      "buf": 106755702,
+      "at": "loading: go",
+      "now": 388882377.4000004
+     },
+     "heap": 984715596,
+     "settled": 41954,
+     "everyone": 36959,
+     "people": 14,
+     "uploadMs": 92,
+     "shaderMs": 84,
+     "programs": 115,
+     "shaderWarm": {
+      "ms": 31
+     },
+     "glAll": {
+      "texture": [
+       1084,
+       717
+      ],
+      "buffer": [
+       4607,
+       80
+      ],
+      "compile": [
+       5855,
+       562
+      ],
+      "read": [
+       3,
+       83
+      ]
+     },
+     "longLoad": {
+      "n": 11,
+      "ms": 28922,
+      "blocked": 28372,
+      "worst": 27383
+     },
+     "longAfter": {
+      "n": 11,
+      "ms": 9017,
+      "blocked": 8467,
+      "worst": 5479
+     },
+     "longBoot": {
+      "n": 2,
+      "ms": 265,
+      "blocked": 165,
+      "worst": 210
+     },
+     "net": {
+      "requests": 569,
+      "files": 569,
+      "revalidated": 0,
+      "wireKB": 73561,
+      "rawKB": 81504,
+      "by": {
+       "page": {
+        "n": 2,
+        "wireKB": 58,
+        "rawKB": 253
+       },
+       "game code (js)": {
+        "n": 200,
+        "wireKB": 3030,
+        "rawKB": 9196
+       },
+       "other assets": {
+        "n": 72,
+        "wireKB": 7660,
+        "rawKB": 7779
+       },
+       "three.js + cannon (CDN)": {
+        "n": 13,
+        "wireKB": 383,
+        "rawKB": 1826
+       },
+       "voices": {
+        "n": 169,
+        "wireKB": 3933,
+        "rawKB": 3939
+       },
+       "sound effects": {
+        "n": 83,
+        "wireKB": 1348,
+        "rawKB": 1360
+       },
+       "squad models": {
+        "n": 30,
+        "wireKB": 57149,
+        "rawKB": 57149
+       }
+      }
+     }
+    },
+    {
+     "go": 313,
+     "marks": {
+      "go": 0,
+      "game": 571,
+      "models": 1905,
+      "build": 2087,
+      "built": 25057,
+      "frame1": 30894,
+      "shown": 31817,
+      "shaders0": 32051,
+      "upload0": 32396,
+      "upload": 32599
+     },
+     "lsOn": 35,
+     "playable": 32740,
+     "fromOpen": 33053,
+     "honest": {
+      "play": true,
+      "bodies": 20,
+      "nav": true,
+      "chars": 1,
+      "skinned": 2,
+      "modelsIn": 14,
+      "meshes": 1337
+     },
+     "page": {
+      "ttfb": 3,
+      "dom": 892,
+      "load": 909
+     },
+     "title": 348,
+     "hero": 0,
+     "gl": {
+      "texture": [
+       550,
+       724
+      ],
+      "buffer": [
+       3283,
+       46
+      ],
+      "compile": [
+       3156,
+       475
+      ],
+      "read": [
+       3,
+       86
+      ]
+     },
+     "mem": {
+      "geometries": 628,
+      "textures": 161,
+      "programs": 54
+     },
+     "px": 1,
+     "glPeak": {
+      "peak": 377613558.20000046,
+      "tex": 277071904.20000046,
+      "buf": 100541654,
+      "at": "loading: go",
+      "now": 377613558.20000046
+     },
+     "heap": 342357109,
+     "settled": 42523,
+     "everyone": 37931,
+     "people": 14,
+     "uploadMs": 203,
+     "shaderMs": 98,
+     "programs": 114,
+     "shaderWarm": {
+      "ms": 32
+     },
+     "glAll": {
+      "texture": [
+       1153,
+       772
+      ],
+      "buffer": [
+       4381,
+       71
+      ],
+      "compile": [
+       5778,
+       595
+      ],
+      "read": [
+       3,
+       86
+      ]
+     },
+     "longLoad": {
+      "n": 7,
+      "ms": 30059,
+      "blocked": 29709,
+      "worst": 28796
+     },
+     "longAfter": {
+      "n": 11,
+      "ms": 8076,
+      "blocked": 7526,
+      "worst": 5121
+     },
+     "longBoot": {
+      "n": 1,
+      "ms": 210,
+      "blocked": 160,
+      "worst": 210
+     },
+     "net": {
+      "requests": 573,
+      "files": 573,
+      "revalidated": 0,
+      "wireKB": 73819,
+      "rawKB": 81761,
+      "by": {
+       "page": {
+        "n": 2,
+        "wireKB": 58,
+        "rawKB": 253
+       },
+       "game code (js)": {
+        "n": 200,
+        "wireKB": 3030,
+        "rawKB": 9196
+       },
+       "other assets": {
+        "n": 73,
+        "wireKB": 7849,
+        "rawKB": 7968
+       },
+       "three.js + cannon (CDN)": {
+        "n": 13,
+        "wireKB": 383,
+        "rawKB": 1826
+       },
+       "voices": {
+        "n": 172,
+        "wireKB": 4002,
+        "rawKB": 4007
+       },
+       "sound effects": {
+        "n": 83,
+        "wireKB": 1348,
+        "rawKB": 1360
+       },
+       "squad models": {
+        "n": 30,
+        "wireKB": 57149,
+        "rawKB": 57149
+       }
+      }
+     }
+    }
+   ],
+   "warm": [
+    {
+     "go": 346,
+     "marks": {
+      "go": 0,
+      "game": 485,
+      "models": 1912,
+      "build": 2100,
+      "built": 19896,
+      "frame1": 25655,
+      "shown": 25984,
+      "shaders0": 26352
+     },
+     "lsOn": 27,
+     "playable": 26534,
+     "fromOpen": 26880,
+     "honest": {
+      "play": true,
+      "bodies": 20,
+      "nav": true,
+      "chars": 1,
+      "skinned": 2,
+      "modelsIn": 14,
+      "meshes": 1318
+     },
+     "page": {
+      "ttfb": 2,
+      "dom": 837,
+      "load": 838
+     },
+     "title": 373,
+     "hero": 0,
+     "gl": {
+      "texture": [
+       128,
+       528
+      ],
+      "buffer": [
+       2874,
+       46
+      ],
+      "compile": [
+       2185,
+       71
+      ],
+      "read": [
+       3,
+       81
+      ]
+     },
+     "mem": {
+      "geometries": 580,
+      "textures": 33,
+      "programs": 61
+     },
+     "px": 1,
+     "glPeak": {
+      "peak": 266891201.72000015,
+      "tex": 163822411.72000015,
+      "buf": 103068790,
+      "at": "loading: place",
+      "now": 266891201.72000015
+     },
+     "heap": 416212703,
+     "settled": 36076,
+     "everyone": 31435,
+     "people": 14,
+     "uploadMs": 72,
+     "shaderMs": 328,
+     "programs": 115,
+     "shaderWarm": null,
+     "glAll": {
+      "texture": [
+       957,
+       774
+      ],
+      "buffer": [
+       3896,
+       71
+      ],
+      "compile": [
+       5909,
+       140
+      ],
+      "read": [
+       3,
+       81
+      ]
+     },
+     "longLoad": {
+      "n": 6,
+      "ms": 23963,
+      "blocked": 23663,
+      "worst": 23546
+     },
+     "longAfter": {
+      "n": 8,
+      "ms": 8030,
+      "blocked": 7630,
+      "worst": 4776
+     },
+     "longBoot": {
+      "n": 2,
+      "ms": 289,
+      "blocked": 189,
+      "worst": 228
+     },
+     "net": {
+      "requests": 698,
+      "files": 698,
+      "revalidated": 0,
+      "wireKB": 70057,
+      "rawKB": 77999,
+      "by": {
+       "page": {
+        "n": 2,
+        "wireKB": 58,
+        "rawKB": 253
+       },
+       "game code (js)": {
+        "n": 200,
+        "wireKB": 3030,
+        "rawKB": 9196
+       },
+       "other assets": {
+        "n": 74,
+        "wireKB": 8029,
+        "rawKB": 8148
+       },
+       "three.js + cannon (CDN)": {
+        "n": 13,
+        "wireKB": 383,
+        "rawKB": 1826
+       },
+       "voices": {
+        "n": 276,
+        "wireKB": 5871,
+        "rawKB": 5877
+       },
+       "sound effects": {
+        "n": 105,
+        "wireKB": 1497,
+        "rawKB": 1509
+       },
+       "squad models": {
+        "n": 28,
+        "wireKB": 51190,
+        "rawKB": 51190
+       }
+      }
+     }
+    },
+    {
+     "go": 339,
+     "marks": {
+      "go": 0,
+      "game": 503,
+      "models": 1764,
+      "build": 1943,
+      "built": 20901,
+      "frame1": 27271,
+      "shown": 27930,
+      "shaders0": 28164
+     },
+     "lsOn": 35,
+     "playable": 28520,
+     "fromOpen": 28859,
+     "honest": {
+      "play": true,
+      "bodies": 20,
+      "nav": true,
+      "chars": 1,
+      "skinned": 2,
+      "modelsIn": 14,
+      "meshes": 1340
+     },
+     "page": {
+      "ttfb": 3,
+      "dom": 854,
+      "load": 855
+     },
+     "title": 374,
+     "hero": 0,
+     "gl": {
+      "texture": [
+       414,
+       652
+      ],
+      "buffer": [
+       3786,
+       44
+      ],
+      "compile": [
+       4598,
+       99
+      ],
+      "read": [
+       3,
+       87
+      ]
+     },
+     "mem": {
+      "geometries": 618,
+      "textures": 94,
+      "programs": 87
+     },
+     "px": 1,
+     "glPeak": {
+      "peak": 334260206.4400004,
+      "tex": 236464746.44000039,
+      "buf": 97795460,
+      "at": "loading: go",
+      "now": 334260206.4400004
+     },
+     "heap": 426763918,
+     "settled": 39182,
+     "everyone": 34675,
+     "people": 14,
+     "uploadMs": 78,
+     "shaderMs": 107,
+     "programs": 115,
+     "shaderWarm": {
+      "ms": 50
+     },
+     "glAll": {
+      "texture": [
+       1266,
+       800
+      ],
+      "buffer": [
+       5094,
+       62
+      ],
+      "compile": [
+       5840,
+       132
+      ],
+      "read": [
+       3,
+       87
+      ]
+     },
+     "longLoad": {
+      "n": 4,
+      "ms": 25967,
+      "blocked": 25767,
+      "worst": 25311
+     },
+     "longAfter": {
+      "n": 9,
+      "ms": 8954,
+      "blocked": 8504,
+      "worst": 6118
+     },
+     "longBoot": {
+      "n": 2,
+      "ms": 283,
+      "blocked": 183,
+      "worst": 232
+     },
+     "net": {
+      "requests": 654,
+      "files": 654,
+      "revalidated": 0,
+      "wireKB": 60212,
+      "rawKB": 68154,
+      "by": {
+       "page": {
+        "n": 2,
+        "wireKB": 58,
+        "rawKB": 253
+       },
+       "game code (js)": {
+        "n": 200,
+        "wireKB": 3030,
+        "rawKB": 9196
+       },
+       "other assets": {
+        "n": 73,
+        "wireKB": 7820,
+        "rawKB": 7940
+       },
+       "three.js + cannon (CDN)": {
+        "n": 13,
+        "wireKB": 383,
+        "rawKB": 1826
+       },
+       "voices": {
+        "n": 242,
+        "wireKB": 5302,
+        "rawKB": 5308
+       },
+       "sound effects": {
+        "n": 99,
+        "wireKB": 1457,
+        "rawKB": 1469
+       },
+       "squad models": {
+        "n": 25,
+        "wireKB": 42161,
+        "rawKB": 42161
+       }
+      }
+     }
+    },
+    {
+     "go": 300,
+     "marks": {
+      "go": 0,
+      "game": 507,
+      "models": 1791,
+      "build": 1976,
+      "built": 24468,
+      "frame1": 30424,
+      "shown": 30751,
+      "shaders0": 31160
+     },
+     "lsOn": 31,
+     "playable": 31315,
+     "fromOpen": 31614,
+     "honest": {
+      "play": true,
+      "bodies": 20,
+      "nav": true,
+      "chars": 1,
+      "skinned": 2,
+      "modelsIn": 14,
+      "meshes": 1344
+     },
+     "page": {
+      "ttfb": 2,
+      "dom": 815,
+      "load": 816
+     },
+     "title": 331,
+     "hero": 0,
+     "gl": {
+      "texture": [
+       168,
+       535
+      ],
+      "buffer": [
+       2994,
+       48
+      ],
+      "compile": [
+       2662,
+       64
+      ],
+      "read": [
+       3,
+       81
+      ]
+     },
+     "mem": {
+      "geometries": 589,
+      "textures": 44,
+      "programs": 52
+     },
+     "px": 1,
+     "glPeak": {
+      "peak": 265400129.0000002,
+      "tex": 173175085.0000002,
+      "buf": 92225044,
+      "at": "loading: go",
+      "now": 265400129.0000002
+     },
+     "heap": 418696363,
+     "settled": 41581,
+     "everyone": 36510,
+     "people": 14,
+     "uploadMs": 73,
+     "shaderMs": 93,
+     "programs": 115,
+     "shaderWarm": {
+      "ms": 34
+     },
+     "glAll": {
+      "texture": [
+       1390,
+       1000
+      ],
+      "buffer": [
+       4323,
+       72
+      ],
+      "compile": [
+       5840,
+       132
+      ],
+      "read": [
+       3,
+       81
+      ]
+     },
+     "longLoad": {
+      "n": 4,
+      "ms": 28777,
+      "blocked": 28577,
+      "worst": 28444
+     },
+     "longAfter": {
+      "n": 12,
+      "ms": 8750,
+      "blocked": 8150,
+      "worst": 5140
+     },
+     "longBoot": {
+      "n": 1,
+      "ms": 248,
+      "blocked": 198,
+      "worst": 248
+     },
+     "net": {
+      "requests": 666,
+      "files": 666,
+      "revalidated": 0,
+      "wireKB": 53661,
+      "rawKB": 61604,
+      "by": {
+       "page": {
+        "n": 2,
+        "wireKB": 58,
+        "rawKB": 253
+       },
+       "game code (js)": {
+        "n": 200,
+        "wireKB": 3030,
+        "rawKB": 9196
+       },
+       "other assets": {
+        "n": 70,
+        "wireKB": 7277,
+        "rawKB": 7397
+       },
+       "three.js + cannon (CDN)": {
+        "n": 13,
+        "wireKB": 383,
+        "rawKB": 1826
+       },
+       "voices": {
+        "n": 257,
+        "wireKB": 5559,
+        "rawKB": 5565
+       },
+       "sound effects": {
+        "n": 101,
+        "wireKB": 1476,
+        "rawKB": 1488
+       },
+       "squad models": {
+        "n": 23,
+        "wireKB": 35878,
+        "rawKB": 35878
+       }
+      }
+     }
+    }
+   ],
+   "steady": {
+    "heapMB": 115,
+    "arraysMB": 354,
+    "gpuMB": 466,
+    "gpuTexMB": 319,
+    "gpuBufMB": 147,
+    "gpuPeakMB": 466,
+    "gpuPeakAt": "playing roam",
+    "canvasMB": 48,
+    "canvasN": 104,
+    "bitmapsMB": 21,
+    "audioMB": 36,
+    "geometries": 666,
+    "textures": 202,
+    "programs": 114,
+    "dom": 5169,
+    "chars": 14,
+    "mixers": 28,
+    "meshes": 1362,
+    "skinned": 17,
+    "lights": 8,
+    "shadowLights": 0,
+    "bodies": 163,
+    "shadows": false,
+    "px": 1,
+    "players": 0
+   },
+   "walk": {
+    "secs": 20.5,
+    "frames": 23,
+    "fps": 1.5,
+    "ms": 672.4,
+    "medMs": 650,
+    "p95Ms": 883.3,
+    "p99Ms": 983.3,
+    "low1": 1,
+    "worstMs": 983,
+    "draws": {
+     "n": 23,
+     "avg": 480,
+     "med": 483,
+     "p95": 498,
+     "min": 456,
+     "max": 504
+    },
+    "tris": {
+     "n": 23,
+     "avg": 3610238,
+     "med": 3606873,
+     "p95": 3929834,
+     "min": 3270418,
+     "max": 3931242
+    },
+    "shadowDraws": {
+     "n": 23,
+     "avg": 0,
+     "med": 0,
+     "p95": 0,
+     "min": 0,
+     "max": 0
+    },
+    "shadowTris": {
+     "n": 23,
+     "avg": 0,
+     "med": 0,
+     "p95": 0,
+     "min": 0,
+     "max": 0
+    },
+    "renderMs": 14.4,
+    "busyMs": 667.9,
+    "busyP95": 1639.3,
+    "busyP99": 4344,
+    "busyMax": 4344,
+    "over16Pct": 100,
+    "pageMs": 819.5,
+    "longTasks": 29,
+    "longMs": 19612,
+    "walks": 1,
+    "cpu": {
+     "task": 100,
+     "script": 7,
+     "layout": 0
+    }
+   },
+   "cpu": {
+    "secs": 15.8,
+    "frames": 551,
+    "fps": 37,
+    "ms": 27,
+    "medMs": 16.7,
+    "p95Ms": 50,
+    "p99Ms": 199.9,
+    "low1": 5,
+    "worstMs": 333,
+    "draws": {
+     "n": 551,
+     "avg": 242,
+     "med": 203,
+     "p95": 431,
+     "min": 69,
+     "max": 451
+    },
+    "tris": {
+     "n": 551,
+     "avg": 1931302,
+     "med": 1606906,
+     "p95": 3117552,
+     "min": 342192,
+     "max": 3227311
+    },
+    "shadowDraws": {
+     "n": 551,
+     "avg": 0,
+     "med": 0,
+     "p95": 0,
+     "min": 0,
+     "max": 0
+    },
+    "shadowTris": {
+     "n": 551,
+     "avg": 0,
+     "med": 0,
+     "p95": 0,
+     "min": 0,
+     "max": 0
+    },
+    "renderMs": 8.1,
+    "busyMs": 29.6,
+    "busyP95": 59.7,
+    "busyP99": 206.4,
+    "busyMax": 350,
+    "over16Pct": 93.3,
+    "pageMs": 28.4,
+    "longTasks": 23,
+    "longMs": 3188,
+    "walks": 1,
+    "cpu": {
+     "task": 99.4,
+     "script": 74.2,
+     "layout": 0.9
+    }
+   },
+   "requests": {
+    "requests": 537,
+    "files": 537,
+    "revalidated": 0,
+    "wireKB": 9922,
+    "rawKB": 9922,
+    "by": {
+     "sound effects": {
+      "n": 34,
+      "wireKB": 887,
+      "rawKB": 887
+     },
+     "voices": {
+      "n": 503,
+      "wireKB": 9035,
+      "rawKB": 9035
+     }
+    },
+    "biggest": [
+     [
+      172,
+      "/assets/sfx/ambience/conservatory_a.mp3"
+     ],
+     [
+      172,
+      "/assets/sfx/ambience/conservatory_b.mp3"
+     ],
+     [
+      172,
+      "/assets/sfx/ambience/beergarden_a.mp3"
+     ],
+     [
+      172,
+      "/assets/sfx/ambience/beergarden_b.mp3"
+     ],
+     [
+      57,
+      "/assets/voices/narrator/3f8fah.mp3"
+     ],
+     [
+      54,
+      "/assets/voices/narrator/1ezakhb.mp3"
+     ],
+     [
+      46,
+      "/assets/voices/narrator/7296x9.mp3"
+     ],
+     [
+      45,
+      "/assets/voices/narrator/nr7gzj.mp3"
+     ],
+     [
+      43,
+      "/assets/voices/narrator/ri7wg7.mp3"
+     ],
+     [
+      42,
+      "/assets/voices/narrator/1lxm7g6.mp3"
+     ],
+     [
+      42,
+      "/assets/voices/narrator/ttlsth.mp3"
+     ],
+     [
+      39,
+      "/assets/voices/narrator/1c0p41v.mp3"
+     ]
+    ]
+   },
+   "errors": [],
+   "sum": {
+    "cold": {
+     "playable": {
+      "n": 3,
+      "avg": 32195,
+      "med": 32483,
+      "p95": 32740,
+      "min": 31361,
+      "max": 32740
+     },
+     "fromOpen": {
+      "n": 3,
+      "avg": 32522,
+      "med": 32846,
+      "p95": 33053,
+      "min": 31668,
+      "max": 33053
+     },
+     "models": {
+      "n": 3,
+      "avg": 2077,
+      "med": 1989,
+      "p95": 2336,
+      "min": 1905,
+      "max": 2336
+     },
+     "build": {
+      "n": 3,
+      "avg": 21546,
+      "med": 21185,
+      "p95": 22970,
+      "min": 20483,
+      "max": 22970
+     },
+     "frame1": {
+      "n": 3,
+      "avg": 30319,
+      "med": 30487,
+      "p95": 30894,
+      "min": 29577,
+      "max": 30894
+     },
+     "everyone": {
+      "n": 3,
+      "avg": 37910,
+      "med": 37931,
+      "p95": 38841,
+      "min": 36959,
+      "max": 38841
+     },
+     "settled": {
+      "n": 3,
+      "avg": 42722,
+      "med": 42523,
+      "p95": 43688,
+      "min": 41954,
+      "max": 43688
+     },
+     "upload": {
+      "n": 3,
+      "avg": 147,
+      "med": 146,
+      "p95": 203,
+      "min": 92,
+      "max": 203
+     },
+     "shaders": {
+      "n": 3,
+      "avg": 103,
+      "med": 98,
+      "p95": 128,
+      "min": 84,
+      "max": 128
+     },
+     "longLoadMs": {
+      "n": 3,
+      "avg": 29551,
+      "med": 29671,
+      "p95": 30059,
+      "min": 28922,
+      "max": 30059
+     },
+     "longAfterMs": {
+      "n": 3,
+      "avg": 8924,
+      "med": 9017,
+      "p95": 9678,
+      "min": 8076,
+      "max": 9678
+     },
+     "wireKB": {
+      "n": 3,
+      "avg": 73637,
+      "med": 73561,
+      "p95": 73819,
+      "min": 73530,
+      "max": 73819
+     },
+     "files": {
+      "n": 3,
+      "avg": 570,
+      "med": 569,
+      "p95": 573,
+      "min": 569,
+      "max": 573
+     }
+    },
+    "warm": {
+     "playable": {
+      "n": 3,
+      "avg": 28790,
+      "med": 28520,
+      "p95": 31315,
+      "min": 26534,
+      "max": 31315
+     },
+     "fromOpen": {
+      "n": 3,
+      "avg": 29118,
+      "med": 28859,
+      "p95": 31614,
+      "min": 26880,
+      "max": 31614
+     },
+     "models": {
+      "n": 3,
+      "avg": 1822,
+      "med": 1791,
+      "p95": 1912,
+      "min": 1764,
+      "max": 1912
+     },
+     "build": {
+      "n": 3,
+      "avg": 19749,
+      "med": 18958,
+      "p95": 22492,
+      "min": 17796,
+      "max": 22492
+     },
+     "frame1": {
+      "n": 3,
+      "avg": 27783,
+      "med": 27271,
+      "p95": 30424,
+      "min": 25655,
+      "max": 30424
+     },
+     "everyone": {
+      "n": 3,
+      "avg": 34207,
+      "med": 34675,
+      "p95": 36510,
+      "min": 31435,
+      "max": 36510
+     },
+     "settled": {
+      "n": 3,
+      "avg": 38946,
+      "med": 39182,
+      "p95": 41581,
+      "min": 36076,
+      "max": 41581
+     },
+     "upload": {
+      "n": 3,
+      "avg": 74,
+      "med": 73,
+      "p95": 78,
+      "min": 72,
+      "max": 78
+     },
+     "shaders": {
+      "n": 3,
+      "avg": 176,
+      "med": 107,
+      "p95": 328,
+      "min": 93,
+      "max": 328
+     },
+     "longLoadMs": {
+      "n": 3,
+      "avg": 26236,
+      "med": 25967,
+      "p95": 28777,
+      "min": 23963,
+      "max": 28777
+     },
+     "longAfterMs": {
+      "n": 3,
+      "avg": 8578,
+      "med": 8750,
+      "p95": 8954,
+      "min": 8030,
+      "max": 8954
+     },
+     "wireKB": {
+      "n": 3,
+      "avg": 61310,
+      "med": 60212,
+      "p95": 70057,
+      "min": 53661,
+      "max": 70057
+     },
+     "files": {
+      "n": 3,
+      "avg": 673,
+      "med": 666,
+      "p95": 698,
+      "min": 654,
+      "max": 698
+     }
+    }
+   }
+  }
+ },
+ "views": {
+  "pub": {
+   "views": 48,
+   "draws": {
+    "n": 48,
+    "avg": 130,
+    "med": 103,
+    "p95": 337,
+    "min": 33,
+    "max": 472
+   },
+   "tris": {
+    "n": 48,
+    "avg": 1017403,
+    "med": 658099,
+    "p95": 2971154,
+    "min": 133677,
+    "max": 3606558
+   },
+   "shadowDraws": {
+    "n": 48,
+    "avg": 0,
+    "med": 0,
+    "p95": 0,
+    "min": 0,
+    "max": 0
+   },
+   "shadowTris": {
+    "n": 48,
+    "avg": 0,
+    "med": 0,
+    "p95": 0,
+    "min": 0,
+    "max": 0
+   },
+   "renderMs": 1.9
+  },
+  "garden": {
+   "views": 48,
+   "draws": {
+    "n": 48,
+    "avg": 219,
+    "med": 207,
+    "p95": 306,
+    "min": 174,
+    "max": 309
+   },
+   "tris": {
+    "n": 48,
+    "avg": 4733242,
+    "med": 4804515,
+    "p95": 5719270,
+    "min": 3617817,
+    "max": 6089158
+   },
+   "shadowDraws": {
+    "n": 48,
+    "avg": 145,
+    "med": 145,
+    "p95": 145,
+    "min": 145,
+    "max": 145
+   },
+   "shadowTris": {
+    "n": 48,
+    "avg": 3359061,
+    "med": 3359061,
+    "p95": 3359061,
+    "min": 3359061,
+    "max": 3359061
+   },
+   "renderMs": 4.1
+  }
+ }
+}

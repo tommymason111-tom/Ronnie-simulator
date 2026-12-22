@@ -20,10 +20,11 @@
     if (!B.title && document.querySelector('.playbtn') && window.ronnieMenu) B.title = performance.now();
     if (!B.hero && document.querySelector('.herobox.three')) B.hero = performance.now(); };
   new MutationObserver(look).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
-  let last = 0, nc = 0; const loop = (t) => { if (B.rec) { if (last) { B.frames.push(t - last); B.draws.push(B.d || 0); B.tris.push(Math.round(B.t || 0)); B.sdraws.push(B.s || 0); B.stris.push(Math.round(B.st || 0)); B.rend.push(B.rms || 0); } B.d = B.t = B.s = B.st = B.rms = 0; } try { const h = window.RS && RS.bodySpace && RS.bodySpace.chars(), n = h ? h.size ?? h.length : 0; if (n !== nc) { nc = n; B.chars.push([performance.now(), n]); } } catch (e) {} if (B.rec && !at) { at = t; mc.port2.postMessage(0); } last = t; requestAnimationFrame(loop); };
+  const raf = window.requestAnimationFrame.bind(window);      // (the browser's own: js/lifetime.js, loaded later, stops a game's frames when it ends, and took these for the game's)
+  let last = 0, nc = 0; const loop = (t) => { if (B.rec) { if (last) { B.frames.push(t - last); B.draws.push(B.d || 0); B.tris.push(Math.round(B.t || 0)); B.sdraws.push(B.s || 0); B.stris.push(Math.round(B.st || 0)); B.rend.push(B.rms || 0); } B.d = B.t = B.s = B.st = B.rms = 0; } try { const h = window.RS && RS.bodySpace && RS.bodySpace.chars(), n = h ? h.size ?? h.length : 0; if (n !== nc) { nc = n; B.chars.push([performance.now(), n]); } } catch (e) {} if (B.rec && !at) { at = t; mc.port2.postMessage(0); } last = t; raf(loop); };
   // (busy: from the frame's start until the browser takes its next task: the page's own work for that frame)
   let at = 0; const mc = new MessageChannel(); mc.port1.onmessage = () => { if (at && B.rec) B.busy.push(performance.now() - at); at = 0; };
-  requestAnimationFrame(loop);
+  raf(loop);
   // (the renderer's totals for a frame, every pass of it: hooked once the game has made it)
   // (three.js's own count starts again after the shadows are drawn, so it leaves them out: counted here draw by draw)
   B.hook = () => { const R = window.RS && RS.renderer; if (!R || R.__bpHook) return; R.__bpHook = true; const was = R.render, up = R.info.update, sm = R.shadowMap, sh = sm.render; let shadow = false, deep = 0;

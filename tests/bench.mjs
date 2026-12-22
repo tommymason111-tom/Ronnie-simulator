@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // THE BENCHMARK (docs/perf/README.md). Not part of `node run.mjs`: it takes a long time and wants the machine to itself.
 //
-//   node bench.mjs [parts...]            parts: assets load menu room scale net profile (default: assets load menu room)
+//   node bench.mjs [parts...]            parts: assets load menu room scale net profile views (default: assets load menu room)
 //   node bench.mjs report  a.json        the tables of a results file, as markdown
 //   node bench.mjs compare a.json b.json what moved between two results files
 //
@@ -68,8 +68,8 @@ const readLoad = (p) => p.evaluate(() => { const B = window.__bp, M = {}, marks 
 const longSum = (L, from, to) => { const a = L.filter(x => x[0] >= from && x[0] < to); return { n: a.length, ms: a.reduce((s, x) => s + x[1], 0), blocked: a.reduce((s, x) => s + Math.max(0, x[1] - 50), 0), worst: a.reduce((m, x) => Math.max(m, x[1]), 0) }; };
 // waits for the loading screen of the game that's loading now to go, presses PLAY, waits for the shaders: -> the load
 async function finishLoad(p, { settle = true } = {}) {
-  const n0 = await p.evaluate(() => window.__bp.ls.filter(x => x[1]).length).catch(() => 0);
-  await p.waitForFunction((n) => window.__bp && window.__bp.ls.filter(x => x[1]).length > n && window.RS && performance.getEntriesByName('rs:shown').length, n0, { timeout: 420000, polling: 100 });
+  const [n0, org] = await p.evaluate(() => [window.__bp.ls.filter(x => x[1]).length, performance.timeOrigin]).catch(() => [0, 0]);
+  await p.waitForFunction(([n, o]) => window.__bp && window.__bp.ls.filter(x => x[1]).length > (performance.timeOrigin === o ? n : 0) && window.RS && performance.getEntriesByName('rs:shown').length, [n0, org], { timeout: 420000, polling: 100 });
   const L = await readLoad(p);
   await p.evaluate(() => { window.__bp.hook(); const b = document.getElementById('play-flat'); if (b && b.offsetParent) b.click(); });
   if (settle) { const ok = await p.waitForFunction(() => { const g = performance.getEntriesByName('rs:go').pop(), s = performance.getEntriesByName('rs:shaders').pop(); return s && (!g || s.startTime > g.startTime) && window.__shaderWarm; }, null, { timeout: 120000, polling: 250 }).then(() => true, () => false);
@@ -96,6 +96,9 @@ const cpuWalk = (p, cdp) => walk(p, cdp, CPU_S, true);
 // the fixed walk: the autopilot (seeded: the same route every run) just walking, for WALK seconds of real time
 async function walk(p, cdp, secs = WALK, nodraw = false) {
   await p.evaluate(AUTOPILOT);
+  // (Search & Destroy: past the gun picker and into the round, and nothing kills you while you're being measured)
+  await p.evaluate(async () => { const s = window.RS && RS.director && RS.director.snd; if (!s || !s.H || window.__bpAlive) return; const nap = (t) => new Promise(r => setTimeout(r, t));
+    s.startT = 0; for (let i = 0; i < 120 && s.phase !== 'buy' && s.phase !== 'live'; i++) await nap(250); try { s.closePicker(); } catch (e) {} if (s.phase === 'buy') s.H.ends = s.clock; window.__bpAlive = setInterval(() => { try { const me = s.mine(); if (me) me.hp = 1e6; } catch (e) {} }, 200); await nap(1500); });
   await cdp.send('Performance.enable').catch(() => {}); const m0 = await cdp.send('Performance.getMetrics').catch(() => ({ metrics: [] })), g0 = Date.now();
   await p.evaluate((nd) => { const B = window.__bp; B.hook(); B.frames = []; B.draws = []; B.tris = []; B.sdraws = []; B.stris = []; B.rend = []; B.busy = []; B.nodraw = nd; B.long0 = B.long.length; B.rec = true; window.__apStart(7, { eat: false, throwFood: false, emote: false, chat: false, punch: false, sprint: false }); }, nodraw);
   await sleep(secs * 1000);
@@ -170,8 +173,10 @@ async function partMenu(S, out) {
       const cdp = await ctx.newCDPSession(p);
       for (let k = 0; k < tour.length; k++) { const place = tour[k], mode = 'roam';
         if (k) { await p.evaluate(() => window.__gameExit('title')); await p.waitForFunction(() => document.querySelector('.playbtn') && !document.getElementById('start').classList.contains('gone') && document.querySelector('#start .screen.on[data-s="title"]'), null, { timeout: 60000, polling: 200 }); await sleep(1500); }
-        await tapThrough(p, place, mode); const L = await finishLoad(p); L.net = sumLog(S.take()); delete L.net.biggest; L.place = place; await sleep(1000); L.steady = await steady(p, cdp);
-        (k ? out.menu.switches : out.menu.first).push(L); log(`menu #${i + 1} ${k ? 'switch to' : 'first game'} ${place}: ${brief(L)}; heap ${L.steady.heapMB}MB gpu ${L.steady.gpuMB}MB`); }
+        const org0 = await p.evaluate(() => performance.timeOrigin), why = k ? await p.evaluate((pl) => { const m = window.__memNet ? window.__memNet(false, pl) : {}; return { why: m.why, heap: m.heap, geo: m.geo, tex: m.tex, limbo: m.limbo, prog: m.prog }; }, place) : null; await tapThrough(p, place, mode); const L = await finishLoad(p); L.net = sumLog(S.take()); delete L.net.biggest; L.place = place; await sleep(1000); L.steady = await steady(p, cdp); await sleep(12000); L.steady2 = await steady(p, cdp);      // (straight away, and once the memory sweeps have had time)
+L.reloaded = org0 !== null && org0 !== await p.evaluate(() => performance.timeOrigin); L.why = why;      // (the safety net started the page again: main.js __memNet, and what it said)
+        await sleep(12000); L.steady2 = await steady(p, cdp); L.reloaded = await p.evaluate((o) => { const r = window.__bpOrg !== undefined ? false : o; window.__bpOrg = 1; return !!r; }, k);
+        (k ? out.menu.switches : out.menu.first).push(L); log(`menu #${i + 1} ${k ? 'switch to' : 'first game'} ${place}: ${brief(L)}; heap ${L.steady.heapMB} then ${L.steady2.heapMB}MB, gpu ${L.steady.gpuMB} then ${L.steady2.gpuMB}MB (peak ${L.steady2.gpuPeakMB})${L.reloaded ? ' PAGE STARTED AGAIN: ' + JSON.stringify(why) : ''}`); }
       out.menu.errors = p.errors.slice(0, 5); }
     catch (e) { log(`menu #${i + 1} FAILED: ${String(e.message).slice(0, 300)}`); (out.menu.failed = out.menu.failed || []).push(String(e.message).slice(0, 300)); }
     finally { await b.close().catch(() => {}); } save(out); }
@@ -190,13 +195,16 @@ async function oneRoom(S, host, place, mode, players) {
     await sleep(300); await ev(() => document.querySelector('.screen[data-s="mode"] .bigbtn').click()); await sleep(400); await ev(() => document.getElementById('go').click());
     const L = await finishLoad(p); L.lobbyAt = lobbyAt; const cdp = await ctx.newCDPSession(p);
     await sleep(6000);      // (the fakes spread out, the round starts)
+    const W = await walk(p, cdp);
+    // (the network's counted while the draw calls are left out: every page sends as it draws, and at the software graphics'
+    // 1 or 2 frames a second nobody sends what a phone does. usPerMsg is the server's own time a message)
     const st = host.stats, s0 = { in: st.in, out: st.out, bi: st.bytesIn, bo: st.bytesOut, ns: st.ns }, n0 = await ev(() => ({ bUp: RS.net.bUp, bDown: RS.net.bDown, nUp: RS.net.nUp, nDown: RS.net.nDown })), t0 = Date.now();
-    const W = await walk(p, cdp), dt = (Date.now() - t0) / 1000, n1 = await ev(() => ({ bUp: RS.net.bUp, bDown: RS.net.bDown, nUp: RS.net.nUp, nDown: RS.net.nDown, rtt: Math.round(RS.net.rtt), players: RS.net.players.size + 1, mode: RS.director.fullMode }));
+    const C = await cpuWalk(p, cdp), dt = (Date.now() - t0) / 1000, n1 = await ev(() => ({ bUp: RS.net.bUp, bDown: RS.net.bDown, nUp: RS.net.nUp, nDown: RS.net.nDown, rtt: Math.round(RS.net.rtt), players: RS.net.players.size + 1, mode: RS.director.fullMode }));
     const inN = st.in - s0.in, net = { secs: r1(dt), players: n1.players, mode: n1.mode, pingMs: n1.rtt,
       you: { upKBs: r1((n1.bUp - n0.bUp) / dt / 1024), upMsgs: Math.round((n1.nUp - n0.nUp) / dt), downKBs: r1((n1.bDown - n0.bDown) / dt / 1024), downMsgs: Math.round((n1.nDown - n0.nDown) / dt) },
       server: { inMsgs: Math.round(inN / dt), outMsgs: Math.round((st.out - s0.out) / dt), inKBs: r1((st.bytesIn - s0.bi) / dt / 1024), outKBs: r1((st.bytesOut - s0.bo) / dt / 1024), usPerMsg: inN ? r1(Number(st.ns - s0.ns) / inN / 1000) : 0 } };
     net.perPlayer = { upKBs: r1(net.server.inKBs / n1.players), upMsgs: Math.round(net.server.inMsgs / n1.players), downKBs: r1(net.server.outKBs / n1.players), downMsgs: Math.round(net.server.outMsgs / n1.players) };
-    const C = await cpuWalk(p, cdp), sd = await steady(p, cdp); return { place, mode, players, load: L, walk: W, cpu: C, steady: sd, net, errors: p.errors.slice(0, 5) }; }
+    const sd = await steady(p, cdp); return { place, mode, players, load: L, walk: W, cpu: C, steady: sd, net, errors: p.errors.slice(0, 5) }; }
   finally { await b.close().catch(() => {}); }
 }
 async function withHost(f) { const { startRoomHost } = await import('./lib/roomhost.mjs'); const host = await startRoomHost(); try { return await f(host); } finally { await host.close().catch(() => {}); } }
@@ -229,6 +237,19 @@ function digest(profile) { const self = new Map(), dt = profile.timeDeltas, byId
   visit(profile.nodes[0].id, new Set());
   const top = (o, n) => Object.entries(o).sort((a, c) => c[1] - a[1]).slice(0, n).map(([k, v]) => [Math.round(v), k]);
   return { busyMs: Math.round(total), idleMs: Math.round(idle), files: top(file, 25), functions: top(fn, 40), inclusive: top(incl, 90) }; }
+// ---- views: the same looks round each place every run (Math.random seeded, so the food lands in the same spots): 12 of the
+// level's own standing spots, 4 ways round at each. Draw calls and triangles don't depend on the machine or on where a
+// walk happened to go: the steadiest numbers here for telling a change's cost
+async function partViews(S, out) { out.views = out.views || {};
+  for (const place of Object.keys(COMBOS)) { if (!only('PLACES', place)) continue; const b = await launch();
+    try { const ctx = await newCtx(b); await ctx.addInitScript(() => { let a = 7; Math.random = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; });
+      const p = await newPage(ctx); await p.goto(`${S.url}/index.html?go=1&place=${place}&mode=roam`, { waitUntil: 'commit', timeout: 120000 }); await finishLoad(p); await sleep(3000);
+      const r = await p.evaluate(() => { const B = window.__bp, R = RS.renderer, cam = new RS.THREE.PerspectiveCamera(70, 390 / 844, 0.05, 40), all = RS.room.tommySpots || [], sp = []; B.nodraw = true; R.setAnimationLoop(null); for (let i = 0; i < Math.min(12, all.length); i++) sp.push(all[Math.floor(i * all.length / Math.min(12, all.length))]);
+        const v = []; for (const s of sp) for (let k = 0; k < 4; k++) { cam.position.set(s.x, 1.6 + (s.y || 0), s.z); cam.rotation.set(-0.1, k * Math.PI / 2, 0, 'YXZ'); cam.updateMatrixWorld(); R.render(RS.scene, cam); B.d = B.t = B.s = B.st = 0; const a = performance.now(); for (let j = 0; j < 5; j++) R.render(RS.scene, cam); v.push([(B.d || 0) / 5, Math.round((B.t || 0) / 5), (B.s || 0) / 5, Math.round((B.st || 0) / 5), (performance.now() - a) / 5]); } return v; });
+      const col = (i) => stat(r.map(x => x[i])); out.views[place] = { views: r.length, draws: col(0), tris: col(1), shadowDraws: col(2), shadowTris: col(3), renderMs: r1(pct(r.map(x => x[4]), 0.5)) }; log(`views ${place}: ${r.length} looks, draws ${out.views[place].draws.med} (max ${out.views[place].draws.max}), triangles ${out.views[place].tris.med} (max ${out.views[place].tris.max}), render ${out.views[place].renderMs}ms`); }
+    catch (e) { log(`views ${place} FAILED: ${String(e.message).slice(0, 200)}`); }
+    finally { await b.close().catch(() => {}); } save(out); }
+}
 // ---- profile: where the main thread's time goes in a cold load of each place (V8's sampling profiler, 1 ms)
 async function partProfile(S, out) { out.profile = out.profile || {};
   for (const place of Object.keys(COMBOS)) { if (!only('PLACES', place)) continue; const mode = (E.MODES || 'roam').split(',')[0], b = await launch();
@@ -257,11 +278,12 @@ export function report(o) { let t = `Results: build ${o.meta.build}, ${o.meta.wh
     t += '\n### Through the menus (seconds, median)\n\n' + table(['step', 'time', 'notes'], [
       ['title screen, cold: PLAY button there', s1(med(m.title.cold, x => x.title)), `3D Ronnie on it at ${s1(med(m.title.cold, x => x.hero))}; ${r1(med(m.title.cold, x => x.net.wireKB) / 1024)}MB in ${med(m.title.cold, x => x.net.files)} files`],
       ['title screen, warm', s1(med(m.title.warm, x => x.title)), `3D Ronnie at ${s1(med(m.title.warm, x => x.hero))}`],
-      ...['pub', 'garden', 'shop', 'restaurant'].map(pl => { const a = m.first.concat(m.switches).filter(x => x.place === pl && x !== undefined), f = m.first.filter(x => x.place === pl), sw = m.switches.filter(x => x.place === pl); return [`${pl}: tap to playable`, `${f.length ? 'first game ' + s1(med(f, x => x.playable)) : ''}${f.length && sw.length ? ', ' : ''}${sw.length ? 'as a map switch ' + s1(med(sw, x => x.playable)) : ''}`, a.length ? `build ${s1(med(a, x => x.marks.built - x.marks.build))}, heap after ${med(a, x => x.steady.heapMB)}MB, GPU ${med(a, x => x.steady.gpuMB)}MB` : '']; })]); }
+      ...['pub', 'garden', 'shop', 'restaurant'].map(pl => { const a = m.first.concat(m.switches).filter(x => x.place === pl && x !== undefined), f = m.first.filter(x => x.place === pl), sw = m.switches.filter(x => x.place === pl); return [`${pl}: tap to playable`, `${f.length ? 'first game ' + s1(med(f, x => x.playable)) : ''}${f.length && sw.length ? ', ' : ''}${sw.length ? 'as a map switch ' + s1(med(sw, x => x.playable)) : ''}`, a.length ? `build ${s1(med(a, x => x.marks.built - x.marks.build))}, heap after ${med(a, x => x.steady2.heapMB)}MB, GPU ${med(a, x => x.steady.gpuMB)}MB, 12 s later ${med(a, x => x.steady2.gpuMB)}MB${a.some(x => x.reloaded) ? '; the page started itself again' : ''}` : '']; })]); }
   if (o.room) t += '\n### Rooms (you + fake players, the local room server)\n\n' + table(['room', 'players', 'tap to playable s', 'fps', 'frame ms med / p99', '1% low', 'page ms a frame, no drawing (median / p99)', 'draw calls', 'triangles', 'characters', 'heap MB', 'GPU MB', 'each player up KB/s (msg/s)', 'each player down KB/s (msg/s)', 'server ms per message'],
     Object.entries(o.room).filter(([, r]) => r.walk).map(([k, r]) => [k, r.players, s1(r.load.playable), r.walk.fps, `${r.walk.medMs} / ${r.walk.p99Ms}`, r.walk.low1, r.cpu ? `${r.cpu.busyMs} / ${r.cpu.busyP99}` : '-', r.walk.draws.med, r.walk.tris.med, r.steady.chars, r.steady.heapMB, r.steady.gpuMB, `${r.net.perPlayer.upKBs} (${r.net.perPlayer.upMsgs})`, `${r.net.perPlayer.downKBs} (${r.net.perPlayer.downMsgs})`, r1(r.net.server.usPerMsg / 1000)]));
   if (o.scale) t += '\n### The pub, free roam, by room size\n\n' + table(['players', 'fps', 'frame ms med / p99', 'page ms a frame, no drawing (median / p99)', 'draw calls', 'triangles', 'characters', 'heap MB', 'GPU MB', 'server out KB/s', 'server out msg/s', 'each player down KB/s'],
     Object.entries(o.scale).filter(([, r]) => r.walk).map(([k, r]) => [k, r.walk.fps, `${r.walk.medMs} / ${r.walk.p99Ms}`, r.cpu ? `${r.cpu.busyMs} / ${r.cpu.busyP99}` : '-', r.walk.draws.med, r.walk.tris.med, r.steady.chars, r.steady.heapMB, r.steady.gpuMB, r.net.server.outKBs, r.net.server.outMsgs, r.net.perPlayer.downKBs]));
+  if (o.views) t += '\n### The same looks round each place (seeded: comparable between runs)\n\n' + table(['place', 'looks', 'draw calls median / most', 'of them shadows', 'triangles median / most', 'of them shadows', 'page ms to draw one'], Object.entries(o.views).map(([k, v]) => [k, v.views, `${v.draws.med} / ${v.draws.max}`, v.shadowDraws.med, `${v.tris.med} / ${v.tris.max}`, v.shadowTris.med, v.renderMs]));
   if (o.net) for (const [k, v] of Object.entries(o.net)) t += `\n### A cold load on a pretend ${k} network (${v.cond.mbitDown} Mbit/s down, ${v.cond.latencyMs} ms): simulated\n\n` + table(['place', 'playable s', 'squad models s', 'download MB', 'files'], Object.entries(v).filter(([p, r]) => p !== 'cond' && r.playable).map(([p, r]) => [p, s1(r.playable), s1(r.marks.models), r1(r.net.wireKB / 1024), r.net.files]));
   return t; }
 function compare(a, b) { const rows = []; for (const k of Object.keys(a.load || {})) { const x = a.load[k], y = (b.load || {})[k]; if (!x.sum || !y || !y.sum) continue; const d = (p, q) => `${p} -> ${q} (${p ? (q - p > 0 ? '+' : '') + Math.round(100 * (q - p) / p) + '%' : '-'})`;
@@ -270,7 +292,7 @@ function compare(a, b) { const rows = []; for (const k of Object.keys(a.load || 
 
 // ================================================================ main
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
-export { launch, newCtx, newPage, finishLoad, steady, walk };
+export { launch, newCtx, newPage, finishLoad, steady, walk, tapThrough };
 export async function run(parts, extra = {}) {
   let out = {}; try { if (fs.existsSync(OUT) && !extra.fresh) out = JSON.parse(fs.readFileSync(OUT, 'utf8')); } catch (e) {}
   const build = (fs.readFileSync(path.join(ROOT, 'js/menu.js'), 'utf8').match(/GAME_VERSION = '([^']+)'/) || [])[1];
@@ -278,7 +300,7 @@ export async function run(parts, extra = {}) {
   const S = await startBenchServer();
   try { for (const part of parts) { log('---- ' + part);
       if (part === 'assets') { out.assets = partAssets(); save(out); } else if (part === 'load') await partLoad(S, out); else if (part === 'menu') await partMenu(S, out); else if (part === 'room') await partRoom(S, out);
-      else if (part === 'scale') await partScale(S, out); else if (part === 'net') await partNet(S, out); else if (part === 'profile') await partProfile(S, out); else log('no such part: ' + part); } }
+      else if (part === 'scale') await partScale(S, out); else if (part === 'net') await partNet(S, out); else if (part === 'profile') await partProfile(S, out); else if (part === 'views') await partViews(S, out); else log('no such part: ' + part); } }
   finally { await S.close(); }
   save(out); return out;
 }
