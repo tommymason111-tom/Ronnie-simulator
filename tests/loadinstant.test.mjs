@@ -1,0 +1,89 @@
+// THE LOADING SCREEN'S PICTURE IS THERE FROM ITS FIRST FRAME (js/loadink.js; the owner, 2026-12-22, whose iPad sat on sky and
+// ground alone: "I want loading screen to always be there instantly"). With the processor slowed 6x and the pictures on a
+// slow 4G line, at five sizes:
+// - warm (through the menus, as you play): the first frame has the finished picture, everybody in it;
+// - cold (asked for before anything's been fetched): the first frame has its small copy, then the picture;
+// - as the level's build holds the page: it's up before that starts, and it's never bare at any look until it's put away;
+// - a guest in a room: the map the host's picked is ready before they start;
+// - the files missing, Safari's bars coming and going, the phone turned: still never bare; and it's all let go of after;
+// - a real game, opened straight from a link: never bare from the first frame to GO.
+// PART=cold,warm,guest,odd,real runs some of it, SIZE=1180x735 one size. SHOT_DIR= pictures of the first frames.
+import { launch, newPage, startGame, checker, sleep } from './lib/game.mjs';
+import { startRoomHost } from './lib/roomhost.mjs';
+
+const PART = process.env.PART || '', part = (p) => !PART || PART.split(',').includes(p), SIZES = [[390, 844, 1], [1180, 735, 1], [820, 1106, 1], [844, 390, 1], [1280, 720, 0]].filter(s => !process.env.SIZE || process.env.SIZE.split(',').includes(s[0] + 'x' + s[1]));
+
+// (in the page: what the loading screen has on it, looked at in the frame it comes up in, before that's drawn, and then all the way)
+function watch() {
+  const seen = window.__seen = []; let on = false;
+  window.__look = () => { const r = document.querySelector('#loadscreen .lsink'), ok = (i) => { if (!i.complete || !i.naturalWidth) return false; const b = i.getBoundingClientRect(); return b.left <= 1 && b.top <= 1 && b.right >= innerWidth - 1 && b.bottom >= innerHeight - 1; };
+    return !r ? 'none' : [...r.querySelectorAll('img.lspic')].some(ok) ? 'picture' : [...r.querySelectorAll('img.lsblur')].some(ok) ? 'small' : 'bare'; };
+  const tick = () => { const l = document.getElementById('loadscreen'), up = !!l && l.classList.contains('on') && !l.classList.contains('fade'); if (up) { const s = window.__look(); if (!on || seen[seen.length - 1][0] !== s) seen.push([s, Math.round(performance.now())]); } on = up; };
+  const raf = window.requestAnimationFrame.bind(window), f = () => { tick(); raf(f); }; raf(f); window.__tick = tick; const si = window.setInterval.bind(window); si(tick, 30);
+}
+const slow = async (p) => { let free = Date.now(); await p.route('**/assets/ink/loading/**', async r => {      // (1.6 Mbit/s, one thing after another, 150 ms there and back)
+  const u = new URL(r.request().url()).pathname, kb = /small/.test(u) ? 28 : 230; free = Math.max(free, Date.now()) + kb * 5; await sleep(150 + free - Date.now()); r.fallback().catch(() => {}); }); };
+const cpu = async (p, rate) => { try { const c = await p.context().newCDPSession(p); await c.send('Emulation.setCPUThrottlingRate', { rate }); return c; } catch (e) { return null; } };      // (Chromium's)
+async function open(b, [w, h, m], { line = true, url = 'index.html' } = {}) {
+  const p = await newPage(b, { width: w, height: h, mobile: !!m, dsf: m ? 2 : 1 }); await p.addInitScript(watch); await p.route(/js\/main\.js/, r => r.fulfill({ body: '', contentType: 'application/javascript' })); if (line) await slow(p);
+  await p.goto('http://game.local/' + url, { waitUntil: 'commit', timeout: 0 }); await p.waitForFunction(() => window.__lsShow && window.LoadArt && window.LoadInk && window.__menuShow, null, { timeout: 120000 }); return p;
+}
+// (how much the picture changes along the rows across the middle: none at all on bare sky and ground)
+const detail = async (p, file) => { const buf = await p.screenshot(file ? { path: file, type: 'png' } : {}); return p.evaluate(async (b64) => { const i = new Image(); i.src = 'data:image/png;base64,' + b64; await i.decode(); const c = document.createElement('canvas'); c.width = 80; c.height = 80; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, i.height * 0.42, i.width, i.height * 0.22, 0, 0, 80, 80); const d = g.getImageData(0, 0, 80, 80).data; let t = 0;
+  for (let y = 0; y < 80; y++) { let s = 0, q = 0; for (let x = 0; x < 80; x++) { const v = d[(y * 80 + x) * 4 + 1]; s += v; q += v * v; } t += Math.sqrt(Math.max(0, q / 80 - (s / 80) ** 2)); } return t / 80; }, buf.toString('base64')); };
+const hold = (p, ms) => p.evaluate((ms) => { window.__tick(); const before = window.__look(), t = performance.now() + ms; while (performance.now() < t); return before; }, ms);
+const shot = (n) => process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/${n}.png` : null;
+const never = (C, seen, tag, first) => { const l = seen.map(s => s[0]); C.ok(l.length && l[0] !== 'bare' && l[0] !== 'none' && (!first || l[0] === first), `${tag}: the first frame ${l.length ? 'is ' + l[0] : 'never came'}${first ? `, not the ${first}` : ''}`); C.ok(!l.includes('bare') && !l.includes('none'), `${tag}: the picture's taken away (${seen.map(s => s.join(' at ')).join(', ')})`); };
+const done = async (p, C, tag) => { const z = await p.evaluate(() => { LoadArt.stop(); document.getElementById('loadscreen').classList.remove('on'); return { left: document.querySelector('.lsink').children.length, job: !!LoadInk.job, kept: LoadInk.kept.length }; }); C.ok(!z.left && !z.job && !z.kept, `${tag}: not all let go of: ${JSON.stringify(z)}`); C.ok(!p.errors.length, `${tag}: page errors ${[...new Set(p.errors)].slice(0, 3).join(' | ')}`); await p.context().close(); };
+
+async function cold(b, C, sz) {
+  const tag = `cold ${sz[0]}x${sz[1]}`, p = await open(b, sz); await cpu(p, 6); await p.evaluate(() => { const bt = document.getElementById('boot'); if (bt) bt.style.display = 'none'; window.__lsShow('pub', 'snd'); window.__ls('place'); LoadArt.bar.step(0.45, 0.45, 0.1); });
+  const d = await detail(p, shot('first_cold_' + sz[0])); const a = await hold(p, 1500); await sleep(400); await hold(p, 1200); await p.waitForFunction(() => window.__look() === 'picture', null, { timeout: 30000 }).catch(() => {}); await sleep(500);
+  const r = await p.evaluate(() => window.__seen); console.log(`  ${tag}: ${r.map(s => s[0] + ' at ' + (s[1] - r[0][1])).join(', ')}; detail ${d.toFixed(1)}, before the build: ${a}`);
+  never(C, r, tag); C.ok(d > 5, `${tag}: nothing to see in the first frame (${d.toFixed(1)})`); C.ok(r.length && r[r.length - 1][0] === 'picture', `${tag}: the picture itself never came`); await done(p, C, tag);
+}
+
+async function warm(b, C, sz) {
+  const tag = `warm ${sz[0]}x${sz[1]}`, p = await open(b, sz), cl = (s) => p.evaluate((s) => document.querySelector(s).click(), s); await p.evaluate(() => { try { window.bootDone(); } catch (e) {} }); await cpu(p, 6);
+  await cl('.playbtn'); await sleep(500); await cl('#pick-solo'); await sleep(700); await cl('.mp-th[data-id="garden"]'); await sleep(4500);      // (a few seconds on the pickers)
+  const kept = await p.evaluate(() => window.LoadInk.job && LoadInk.job.place); await p.evaluate(() => { window.__menuShow('mode'); }); await sleep(500); await p.evaluate(() => { window.__menuShow('ready'); }); await sleep(700);
+  await p.evaluate(() => { document.getElementById('go').click(); }); await p.waitForFunction(() => window.__seen.length, null, { timeout: 20000, polling: 20 }).catch(() => {}); const a = await hold(p, 2500), d = await detail(p, shot('first_warm_' + sz[0])); await sleep(600); await hold(p, 1500); await sleep(300);
+  const r = await p.evaluate(() => window.__seen), who = await p.evaluate(() => document.querySelectorAll('.lsink .who').length); console.log(`  ${tag}: ${r.map(s => s[0] + ' at ' + (s[1] - r[0][1])).join(', ')}; before the build: ${a}, detail ${d.toFixed(1)}, ${who} moving`);
+  C.ok(kept === 'garden', `${tag}: the map picked isn't being got ready (${kept})`); never(C, r, tag, 'picture'); C.ok(a === 'picture' && d > 5, `${tag}: as the build starts: ${a}, detail ${d.toFixed(1)}`); C.ok(who === 4, `${tag}: ${who} people and dogs moving (4 wanted)`); await done(p, C, tag);
+}
+
+async function guest(b, C) {
+  const host = await startRoomHost(); try {
+    const url = 'index.html?x=1&relay=' + encodeURIComponent(host.url), pages = []; let code = '';
+    for (const who of ['lewis', 'tommy']) { const p = await open(b, [1180, 735, 1], { url }), cl = (s) => p.evaluate((s) => document.querySelector(s).click(), s); pages.push(p); await p.evaluate(() => { try { window.bootDone(); } catch (e) {} }); await cl('.playbtn'); await sleep(300); await cl('#pick-multi'); await sleep(300);
+      await p.evaluate((w) => { localStorage.setItem('rs_uname', w.toUpperCase()); document.querySelector(`#char-grid .mate[data-id="${w}"]`).click(); }, who); await cl('#char-next'); await sleep(300);
+      if (!code) { await cl('#mp-host2'); await p.waitForFunction(() => window.ronnieMP && ronnieMP.net && ronnieMP.net.status === 'on' && ronnieMP.net.code, null, { timeout: 60000 }); code = await p.evaluate(() => ronnieMP.net.code); }
+      else { await p.evaluate((c) => { document.getElementById('mp-code2').value = c; document.getElementById('mp-join2').click(); }, code); await p.waitForFunction(() => ronnieMP.net && ronnieMP.net.status === 'on', null, { timeout: 60000 }); } }
+    const [H, G] = pages, cl = (s) => H.evaluate((s) => document.querySelector(s).click(), s); await cl('#room-go'); await sleep(500); await cl('.mp-th[data-id="shop"]'); await sleep(300); await cl('.mp-th[data-id="garden"]'); await G.evaluate(() => document.getElementById('room-ready').click()); await cpu(G, 6); await sleep(4500);
+    const kept = await G.evaluate(() => LoadInk.job && [LoadInk.job.place, !!LoadInk.job.pic].join()); await H.evaluate(() => window.__menuShow('ready')); await sleep(500); await cl('#go'); await G.waitForFunction(() => window.__seen.length, null, { timeout: 30000, polling: 20 }).catch(() => {});
+    const a = await hold(G, 2500); await sleep(500); const r = await G.evaluate(() => window.__seen), rh = await H.evaluate(() => window.__seen); console.log(`  guest: had ${kept} ready; ${r.map(s => s[0]).join(', ')}; before the build: ${a}; the host: ${rh.map(s => s[0]).join(', ')}`);
+    C.ok(kept === 'garden,true', `a guest: the host's map isn't ready before they start (${kept})`); never(C, r, 'a guest', 'picture'); never(C, rh, 'the host', 'picture'); await done(G, C, 'a guest'); await done(H, C, 'the host');
+  } finally { await host.close(); }
+}
+
+async function odd(b, C) {
+  // nothing comes at all; then only what moves is missing
+  let p = await open(b, [390, 844, 1], { line: false }); await p.route('**/assets/ink/loading/**', r => r.abort()); await p.evaluate(() => { window.__lsShow('restaurant', 'everyone'); }); await sleep(2500); never(C, await p.evaluate(() => window.__seen), 'no files at all'); await p.evaluate(() => { LoadArt.stop(); document.getElementById('loadscreen').classList.remove('on'); }); await p.context().close();
+  p = await open(b, [390, 844, 1], { line: false }); await p.route('**/assets/ink/loading/*.bin*', r => r.abort()); await p.evaluate(() => { window.__lsShow('restaurant', 'everyone'); }); await sleep(3000); never(C, await p.evaluate(() => window.__seen), 'nothing that moves'); C.ok(await p.evaluate(() => window.__look()) === 'picture', 'nothing that moves: the picture should be up on its own'); await p.context().close();
+  // Safari's bars coming and going: the same picture, not asked for again; turned round and back: never bare; what moves is in place each time
+  p = await open(b, [390, 844, 1], { line: false }); const asked = []; p.on('request', r => { if (/ink\/loading\/\w+\.webp/.test(r.url())) asked.push(r.url()); }); await p.evaluate(async () => { window.__lsShow('garden', 'everyone'); await LoadArt.ready(); }); const n = asked.length;
+  for (const h of [812, 844, 790, 844]) { await p.setViewportSize({ width: 390, height: h }); await sleep(h === 790 ? 60 : 350); } C.ok(asked.length === n, `the browser's bars: the picture's asked for again (${asked.length - n} times)`);
+  for (const [w, h] of [[844, 390], [390, 844], [1180, 735]]) { await p.setViewportSize({ width: w, height: h }); await sleep(900); const r = await p.evaluate(async () => { await LoadArt.ready(); await new Promise(r => setTimeout(r, 300)); const J = LoadInk.on.J, L = document.querySelector('.lsink .lsk'), b = L.getBoundingClientRect(), q = J.im.getBoundingClientRect(), s = Math.max(q.width / J.im.naturalWidth, q.height / J.im.naturalHeight), i = { width: J.im.naturalWidth * s, left: q.left + (q.width - J.im.naturalWidth * s) / 2, top: q.top + (q.height - J.im.naturalHeight * s) / 2 }; return { look: window.__look(), off: Math.max(Math.abs(b.left - i.left), Math.abs(b.top - i.top), Math.abs(b.width - i.width)), who: L.querySelectorAll('.who').length, kids: document.querySelector('.lsink').children.length }; }); C.ok(r.look === 'picture' && r.off < 0.6 && r.who === 4 && r.kids === 2, `turned to ${w}x${h}: ${JSON.stringify(r)}`); }
+  never(C, await p.evaluate(() => window.__seen), 'turned round'); await done(p, C, 'turned round'); console.log('  missing files, the bars, turned round: looked at');
+}
+
+async function real(b, C) {
+  const p = await newPage(b, { width: 1180, height: 735, mobile: true }); await p.addInitScript(watch); await slow(p); await startGame(p, { place: 'pub', mode: 'everyone' }); const r = await p.evaluate(() => window.__seen);
+  console.log(`  a real game from a link: ${r.map(s => s.join(' at ')).join(', ')}`); never(C, r, 'a real game'); C.ok(r.length && r[r.length - 1][0] === 'picture', 'a real game: the picture never came'); C.ok(!p.errors.length, 'a real game: page errors ' + p.errors.slice(0, 3).join(' | ')); await p.context().close();
+}
+
+export default async function () {
+  const C = checker('loadinstant'), b = await launch();
+  try { for (const s of SIZES) { if (part('cold')) await cold(b, C, s); if (part('warm')) await warm(b, C, s); } if (part('guest')) await guest(b, C); if (part('odd')) await odd(b, C); if (part('real')) await real(b, C); } finally { await b.close(); }
+  return C.fails;
+}

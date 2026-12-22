@@ -41,7 +41,7 @@
   const kept = {}, tinies = {};      // what's been fetched ahead: name -> { im: the picture (its file only, till it's decoded), bin: the moving parts' file }
   const stand = (cls, b) => Object.assign(new Image(), { alt: '', decoding: 'sync', className: 'lsblur' + cls, src: 'data:image/webp;base64,' + b });
   const packs = {}, near = {}; function small(shape) {      // the stand-ins for this shape of screen
-    if (packs[shape]) return; packs[shape] = fetch(url('small_' + shape, '.json'), { priority: 'high' }).then(r => r.json()).then(o => { for (const n in o) { near[n] = o[n]; const was = tinies[n], im = tinies[n] = stand(' near', o[n]); im.decode().then(() => { if (was && was.parentNode) { im.style.cssText = was.style.cssText; was.replaceWith(im); } }).catch(() => {}); } }).catch(() => { delete packs[shape]; });
+    if (packs[shape]) return; packs[shape] = fetch(url('small_' + shape, '.json'), { priority: 'high' }).then(r => r.json()).then(o => { for (const n in o) { near[n] = o[n]; const was = tinies[n], im = tinies[n] = stand(' near', o[n]); im.decode().then(() => { if (was && was.parentNode) was.replaceWith(im); }).catch(() => {}); } }).catch(() => { delete packs[shape]; });
   }
   const tiny = (n) => tinies[n] || (PICS[n] ? tinies[n] = stand('', PICS[n][1]) : null);
   function picture(n, low) {      // (asks again by itself if the line drops it)
@@ -74,10 +74,10 @@
   const fadeIn = (e, ms = 220) => { try { e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: 'ease-out' }); } catch (x) {} };
   const drop = (l) => { if (l) { K().drop(l); l.remove(); } };
   const at = (J) => [J.x, J.y, J.w].join();
-  const fit = (J) => { const [w, h] = J.box = box(), s = Math.max(w / J.W, h / J.H); J.w = J.W * s; J.h = J.H * s; J.x = (w - J.w) / 2; J.y = (h - J.h) / 2; };      // (it covers the screen, whatever its exact shape: J.w x J.h of the page's pixels, from J.x, J.y)
+  const fit = (J) => { const [w, h] = J.box = box(), s = Math.max(w / J.W, h / J.H); J.w = J.W * s; J.h = J.H * s; J.x = (w - J.w) / 2; J.y = (h - J.h) / 2; };      // (the picture covers the screen, whatever its exact shape, by its own style (object-fit: cover, index.html), so it does in the very frame the screen changes; this is where that puts it: J.w x J.h of the page's pixels, from J.x, J.y)
   // the picture, there and then: itself if it's here, and if not the blurred one with the real one over it (which shows itself the moment it lands, even with the page held up)
   function street(J) {
-    const r = root(), T = on; fit(J); J.im.style.cssText = `left:${J.x}px;top:${J.y}px;width:${J.w}px;height:${J.h}px`; if (!J.pic && !T.old) { const t = tiny(J.n); if (t) { t.style.cssText = J.im.style.cssText; if (t.parentNode !== r) r.prepend(t); } T.dim = true; }
+    const r = root(), T = on; fit(J); if (!J.pic && !T.old) { const t = tiny(J.n); if (t && t.parentNode !== r) r.prepend(t); T.dim = true; }
     if (J.im.parentNode !== r) r.appendChild(J.im);
     if (T.dim && !J.pic) J.im.addEventListener('load', () => { if (on === T) fadeIn(J.im, 130); }, { once: true });      // (from its stand-in to itself: a picture coming into focus)
     const up = () => { if (on !== T || T.J !== J) return; const t = tinies[J.n]; if (t) later(() => { if (on === T || !on) t.remove(); }, T.dim ? 200 : 0); for (const o of T.old || []) toss(o); T.old = null; if (!T.at) { T.at = performance.now(); try { performance.mark('ls-street'); } catch (e) {} } }; if (J.pic) { up(); T.shown = Promise.resolve(); } else T.shown = J.scene.then(up);
@@ -142,7 +142,7 @@
   }
   // turned round, or another size (Safari's bars coming and going): the same picture put where it now goes; another shape's only if that's nearer, the one that's up kept till it's here
   let rsz = 0; addEventListener('resize', () => { if (on) refit(); clearTimeout(rsz); rsz = later(() => { if (!on) return; refit(); const J = make(on.place, on.mood), was = on.J; if (J === was) { if (J.done && on.layAt !== at(J)) act(J); return; } on.old = [...(on.old || []), was]; on.J = J; drop(on.act); on.act = null; street(J); if (J.done) act(J); }, 160); });
-  function refit() { const J = on.J; if (J.box.join() === box().join()) return; const s0 = J.w; for (const o of [J, ...(on.old || [])]) { fit(o); o.im.style.cssText = `left:${o.x}px;top:${o.y}px;width:${o.w}px;height:${o.h}px`; } if (on.act) { const k = on.act.k = J.w / s0 * (on.act.k || 1); Object.assign(on.act.style, { transformOrigin: '0 0', left: J.x + 'px', top: J.y + 'px', transform: `scale(${k})` }); } }      // (what moves goes with it, then is laid out again)
+  function refit() { const J = on.J; if (J.box.join() === box().join()) return; const s0 = J.w; fit(J); if (on.act) { const k = on.act.k = J.w / s0 * (on.act.k || 1); Object.assign(on.act.style, { transformOrigin: '0 0', left: J.x + 'px', top: J.y + 'px', transform: `scale(${k})` }); } }      // (what moves goes with it, then is laid out again)
   // (a page that opens straight into a game, or starts again behind this screen: asked for from now, while the menu's own files are still being read)
   small(shapeOf(...box()));
   try { const q = new URLSearchParams(location.search), p = (window.__seamless && window.__seamless.place) || (q.get('go') && q.get('place')); if (p && PL[p]) make(p, moodFor(p)); } catch (e) {}
