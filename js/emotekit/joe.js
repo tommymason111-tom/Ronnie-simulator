@@ -17,6 +17,7 @@ import * as K from './common.js';
 import * as KC from './kitc.js';
 import { anyHit, floorAt } from './space.js';
 import { anatomy } from '../anatomy.js';
+import { vestSpec } from './oliver.js';
 
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
 const SIDES = [['L', 1], ['R', -1]], RAD = Math.PI / 180;
@@ -518,3 +519,119 @@ export function scout(em, t) {
   const tight = busy > 0.3 && t < T_SAL2 + 0.1;
   return { hand: { L: tight ? KC.CURL.rod : 'fist', R: sal > 0.4 || sal2 > 0.4 ? SAL : pocket > 0.5 && t < 1.76 ? 'palm' : tight ? KC.CURL.rod : 'fist' }, along: HN.along, back: HN.back, bob };
 }
+
+// ======================================================================= CLEAN UP ON AISLE FOUR
+// (8.8s) a shift at Morrisons: the green body warmer and his name badge on over his own clothes. He prices a tin of beans (ker-chik,
+// ker-chik, ker-chik), sets it on top of the stack he's built, ever so gently... PERFECT. He gives it one pat. Down the lot
+// comes. He looks about, lifts the price gun to his mouth like the shop's tannoy, BING BONG, and calls it in as if it was
+// somebody else; then prices himself: REDUCED, 19p.
+// The tins are let go of for real: each one's fall, bounce and roll is worked out once a go (tinFall) from the same numbers on
+// every screen, off the edge of the stand and across the floor, never into his feet
+const MG = '#0b5a35', MY = '#ffd100', TIN_R = 0.042, TIN_H = 0.108, ST_W = 0.4, ST_D = 0.27, ST_H = 0.52;
+// Morrisons' name in its own yellow and green, `w` pixels wide in the middle of (x, y)
+function morrisons(g, x, y, w, col = MY) { g.save(); g.translate(x, y); g.textAlign = 'center'; g.textBaseline = 'middle'; const f = w * 0.2; g.fillStyle = col; g.font = `900 ${f}px "Arial Black", Arial, sans-serif`; g.fillText('MORRISONS', 0, 0, w);
+  g.strokeStyle = col; g.lineCap = 'round'; g.lineWidth = f * 0.13; for (const a of [-0.5, 0, 0.5]) { g.beginPath(); g.moveTo(Math.sin(a) * f * 0.72, -f * 0.55 - Math.cos(a) * f * 0.2); g.lineTo(Math.sin(a) * f * 1.35, -f * 0.55 - Math.cos(a) * f * 0.72); g.stroke(); } g.restore(); }
+// the body warmer: cut as Lidl's hi-vis is (js/emotekit/oliver.js vestSpec), its own cloth: dark green, quilted across, a yellow
+// zip and binding, the shop's name across the back and on his chest
+function warmerSpec(rag) { const V = vestSpec(rag), kH = rag.height / 1.68, neck = rag.parts.head.def.a.y;
+  return { ...V, color: MG, inner: '#083d25', shininess: 22, specular: 0x1c2a22, off: 0.015, rim: { r: 0.0036, w: 0.006, color: MY, stitch: '#c79f00' },
+    paint: (g, P) => { g.fillStyle = MG; g.fillRect(0, 0, P.w, P.h); for (let y = P.Y0; y < P.Y1; y += 0.075 * kH) { const Yp = P.y(y), h = 0.075 * kH * P.ppm, gr = g.createLinearGradient(0, Yp - h, 0, Yp); gr.addColorStop(0, 'rgba(0,0,0,.34)'); gr.addColorStop(0.3, 'rgba(255,255,255,.09)'); gr.addColorStop(0.75, 'rgba(255,255,255,.02)'); gr.addColorStop(1, 'rgba(0,0,0,.3)'); g.fillStyle = gr; g.fillRect(0, Yp - h, P.w, h); }
+      morrisons(g, P.backX(0), P.y(neck - 0.2 * kH), 0.32 * kH * P.ppm); morrisons(g, P.frontX(0.1 * kH), P.y(neck - 0.15 * kH), 0.115 * kH * P.ppm); },
+    bump: (g, P) => { g.fillStyle = 'rgba(0,0,0,.6)'; for (let y = P.Y0; y < P.Y1; y += 0.075 * kH) g.fillRect(0, P.y(y) - 1, P.w, 3); },
+    spec: (g, P) => { g.fillStyle = '#3a3a3a'; g.fillRect(0, 0, P.w, P.h); } }; }
+const picture = (key, w, h, draw, o) => K.tex(key, w, h, draw, o);
+const card = (w, h, map, o = {}) => new THREE.Mesh(K.geo('joe_card' + w + '|' + h, () => new THREE.PlaneGeometry(w, h)), K.mat.std(0xffffff, { rough: 0.6, map, ...o }));
+const badgeModel = () => { const g = new THREE.Group(); g.add(new THREE.Mesh(K.geo('joe_badge', () => new THREE.BoxGeometry(0.066, 0.03, 0.0035)), K.mat.std(0xffffff, { rough: 0.35 }))); const f = card(0.063, 0.027, picture('joe_badge', 256, 112, (c, w, h) => { c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); c.fillStyle = MG; c.fillRect(0, 0, w, 30); c.fillStyle = MY; c.font = '900 20px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('HAPPY TO HELP', w / 2, 16); c.fillStyle = '#111'; c.font = '900 62px "Arial Black", Arial'; c.fillText('JOE', w / 2, 74); })); f.position.z = 0.0021; g.add(f); return g; };
+const stickerTex = () => picture('joe_19p', 160, 112, (c, w, h) => { c.fillStyle = '#ffe21a'; c.fillRect(0, 0, w, h); c.fillStyle = '#d2122e'; c.fillRect(0, 0, w, 34); c.fillStyle = '#fff'; c.font = '900 24px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('REDUCED', w / 2, 18); c.fillStyle = '#111'; c.font = '900 62px "Arial Black", Arial'; c.fillText('19p', w / 2, 76); });
+function tinModel() { const g = new THREE.Group();
+  g.add(new THREE.Mesh(K.geo('joe_tin', () => new THREE.CylinderGeometry(TIN_R * 0.985, TIN_R * 0.985, TIN_H * 0.86, 28, 1, true)), K.mat.std(0xffffff, { rough: 0.45, map: picture('joe_beans', 512, 200, (c, w, h) => { c.fillStyle = '#12826b'; c.fillRect(0, 0, w, h); c.fillStyle = MY; c.fillRect(0, 0, w, 20); c.fillRect(0, h - 20, w, 20); for (const x of [w * 0.25, w * 0.75]) { c.fillStyle = '#fff'; c.font = '900 62px "Arial Black", Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('BEANS', x, 76, 230); c.fillStyle = '#f08a24'; for (let i = 0; i < 9; i++) { c.beginPath(); c.ellipse(x - 88 + i * 22, 138 + (i % 2) * 14, 13, 8, 0.5 - i, 0, 7); c.fill(); } } }) })),
+    new THREE.Mesh(K.geo('joe_tinmetal', () => { const L = []; for (const s of [1, -1]) { const y = s * TIN_H / 2, c = new THREE.LatheGeometry([[0, y - s * 0.004], [TIN_R - 0.006, y - s * 0.004], [TIN_R - 0.004, y], [TIN_R, y], [TIN_R + 0.0006, y - s * 0.003], [TIN_R, y - s * 0.0078], [TIN_R * 0.985, y - s * 0.0085]].map(p => new THREE.Vector2(p[0], p[1])), 28); L.push(c); } return mergeFlat(L); }), K.mat.std(0xc9ced4, { rough: 0.3, metal: 0.75, side: THREE.DoubleSide }))); return g; }
+function standModel() { const g = new THREE.Group(), side = (front) => K.mat.std(0xffffff, { rough: 0.85, map: picture('joe_stand' + (front ? 'F' : 'S'), front ? 384 : 256, 512, (c, w, h) => { c.fillStyle = MG; c.fillRect(0, 0, w, h); c.fillStyle = MY; c.fillRect(0, h * 0.62, w, h * 0.2); if (front) { morrisons(c, w / 2, h * 0.22, w * 0.86); c.fillStyle = MG; c.font = '900 74px "Arial Black", Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('BEANS 3 FOR 2', w / 2, h * 0.725, w * 0.88); } c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(0, h - 26, w, 26); }) });
+  const s = side(false), f = side(true), top = K.mat.std(0x0a4d2e, { rough: 0.85 }); g.add(new THREE.Mesh(K.geo('joe_stand', () => { const b = new THREE.BoxGeometry(ST_W, ST_H, ST_D); b.translate(0, ST_H / 2, 0); return b; }), [s, s, top, top, f, f])); return g; }
+// the price gun: its grip (what he holds) at the middle of it, the business end ahead (+z), up +y
+const NOZZLE = new THREE.Vector3(0, 0.026, 0.128);
+function gunModel() { const g = new THREE.Group(), blue = K.mat.std(0x1b4fa0, { rough: 0.45 }), yel = K.mat.std(0xf6c800, { rough: 0.45 }), dark = K.mat.std(0x17181b, { rough: 0.6 });
+  g.add(new THREE.Mesh(K.geo('joe_gunB', () => { const L = [], b = (w, h, d, x, y, z, rx = 0) => { const q = new THREE.BoxGeometry(w, h, d); if (rx) q.rotateX(rx); q.translate(x, y, z); L.push(q); }; const c = new THREE.CapsuleGeometry(0.0145, 0.085, 5, 12); c.rotateX(0.16); c.translate(0, -0.008, 0); L.push(c); b(0.034, 0.036, 0.125, 0, 0.062, 0.045); b(0.03, 0.03, 0.03, 0, 0.044, 0.1); return mergeFlat(L); }), blue),
+    new THREE.Mesh(K.geo('joe_gunY', () => { const L = []; const r = new THREE.CylinderGeometry(0.031, 0.031, 0.024, 24); r.rotateZ(Math.PI / 2); r.translate(0, 0.096, 0.03); L.push(r); const n = new THREE.BoxGeometry(0.03, 0.014, 0.034); n.rotateX(0.5); n.translate(0, 0.034, 0.112); L.push(n); return mergeFlat(L); }), yel),
+    new THREE.Mesh(K.geo('joe_gunD', () => { const L = []; const t = new THREE.BoxGeometry(0.01, 0.052, 0.009); t.rotateX(-0.2); t.translate(0, 0.012, 0.04); L.push(t); const k = new THREE.CylinderGeometry(0.009, 0.009, 0.03, 14); k.rotateZ(Math.PI / 2); k.translate(0, 0.096, 0.03); L.push(k); return mergeFlat(L); }), dark)); return g; }
+K.defineGrip('pricegun', 'trigger', { abs: [0, -0.012, 0], up: null });
+// where every tin goes from the moment the stack gives: 60 steps a second, { p: x, y, z, q: turn } from the stand's own middle on the floor
+const FPS = 60, FALL = 2.6, LEVELS = [4, 3, 2, 1], OUT = [[-64, 0.5], [-18, 0.62], [22, 0.66], [66, 0.56], [104, 0.6], [150, 0.5], [-108, 0.4], [6, 1.02], [44, 1.05], [84, 0.98]];
+const tinHome = () => { const o = []; LEVELS.forEach((n, l) => { for (let i = 0; i < n; i++) o.push(new THREE.Vector3((i - (n - 1) / 2) * TIN_R * 2.03, ST_H + TIN_H * (l + 0.5), 0)); }); return o; };
+let _fall = null;
+function tinFall() {
+  if (_fall) return _fall; const home = tinHome(), N = Math.round(FPS * FALL), SUB = 4, dt = 1 / FPS / SUB, up = new THREE.Vector3(), ax = new THREE.Vector3(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion();
+  _fall = home.map((h, i) => { const [ang, far] = OUT[i], a = ang * RAD, dx = Math.sin(a), dz = Math.cos(a), lvl = Math.round((h.y - ST_H) / TIN_H - 0.5), wait = 0.02 + 0.05 * (3 - lvl) + 0.03 * ((i * 7) % 4), p = h.clone(), path = new Float32Array((N + 1) * 7);
+    // (how far it still has to go sets how fast it sets off: it slows evenly and stops there)
+    let s = 0, vy = 0.25 + 0.12 * lvl, tilt = 0, roll = 0, hits = []; const dec = 0.62, reach = far + Math.abs(h.x * dx), v0 = Math.min(1.5, Math.sqrt(2 * dec * reach)) * 1.05; let v = v0; ax.set(dz, 0, -dx);      // (the way it lies, across the way it rolls)
+    for (let f = 0; f <= N; f++) { const o = f * 7; q0.setFromAxisAngle(up.set(dz, 0, -dx), tilt); q1.setFromAxisAngle(up, roll);
+      // (tipped over the way it's going onto its side, then rolling on round its own length, which has come round to lie across)
+      const lie = new THREE.Quaternion().setFromUnitVectors(Y, ax), qf = q1.clone().multiply(lie), qs = q0.clone(), k = ss(tilt / (Math.PI / 2)); qs.slerp(qf, k); path.set([p.x, p.y, p.z, qs.x, qs.y, qs.z, qs.w], o);
+      for (let u = 0; u < SUB; u++) { const T = f / FPS + u * dt; if (T < wait) continue; const yy = Math.abs(up.copy(Y).applyQuaternion(qs).y), sup = yy * TIN_H / 2 + Math.sqrt(Math.max(0, 1 - yy * yy)) * TIN_R;      // (how high its middle is, resting as it's turned)
+        const ex = Math.max(0, Math.abs(p.x) - ST_W / 2), ez = Math.max(0, Math.abs(p.z) - ST_D / 2), e = Math.hypot(ex, ez), fl = e < sup ? ST_H + Math.sqrt(sup * sup - e * e) : sup, base = e < sup && p.y > ST_H * 0.8 ? fl : sup;
+        if (p.y < ST_H && e < TIN_R && s > 0) { p.x += dx * 0.004; p.z += dz * 0.004; }      // (never inside the stand)
+        p.x += dx * v * dt; p.z += dz * v * dt; s += v * dt; vy -= 9.8 * dt; p.y += vy * dt; tilt = Math.min(Math.PI / 2, tilt + 5.5 * dt); const down = p.y <= base; if (tilt >= 1.2) roll += v * dt / TIN_R;
+        if (down) { p.y = base; if (vy < -0.7) { hits.push(+T.toFixed(3)); vy = -vy * 0.34; } else vy = Math.max(vy, 0); if (base < ST_H * 0.8) v = Math.max(0, v - dec * 2.2 * dt); } } }
+    return { path, hits, end: new THREE.Vector3(path[N * 7], path[N * 7 + 1], path[N * 7 + 2]) }; });
+  return _fall;
+}
+export { tinFall as _tinFall };
+function shopPlan(room, x, z, yaw, fy, k) { const free = (s) => { const cx = s * 0.56 * k, cz = 0.3 * k, c = Math.cos(yaw), sn = Math.sin(yaw); return !anyHit(room, x + cx * c + cz * sn, z - cx * sn + cz * c, yaw, 0.55 * k, 0.75 * k, fy + 0.06, fy + 1.0); }; return free(1) ? 1 : free(-1) ? -1 : 1; }
+const T_CHIK = [0.92, 1.25, 1.58], T_SET = 2.72, T_PAT = 3.86, T_DOWN = 4.12, T_CALL = 5.75, T_ME = 7.72;
+export function aisle4(em, t) {
+  const r = em.c.rag, P = r.pose, kH = em.kH, warm = !!em.warm;
+  const vest = em.prop('warmer', () => K.garment(em, 'morrisons', warmerSpec(r))), badge = em.prop('badge', badgeModel), sd19 = em.prop('sticker', () => card(0.05, 0.035, stickerTex(), { side: THREE.DoubleSide })), stand_ = em.prop('stand', standModel), gun = em.prop('gun', gunModel), pf = K.puff(em, 'puff', 10);
+  const tins = LEVELS.flatMap((n, l) => Array.from({ length: n }, (_, i) => em.prop('tin' + l + i, tinModel))), tagOn = em.prop('tag', () => card(0.03, 0.021, stickerTex())); if (warm) { tinFall(); return { hand: { L: 'palm', R: 'palm' } }; }
+  const sd = plan(em, 'shop', shopPlan), NS = sd > 0 ? 'L' : 'R', FS = sd > 0 ? 'R' : 'L', fy = floorAt(r.root.x, r.root.z), wear = ramp(t, 0.03, 0.42) * (1 - ramp(t, 8.45, 8.78)), pop = K.endAt ? ramp(t, 0.02, 0.2) : 1;
+  // ---- the beats
+  const chik = T_CHIK.reduce((m, a) => Math.max(m, bump(t, a - 0.1, a, a + 0.02, a + 0.14)), 0), price = bump(t, 0.42, 0.72, 1.7, 1.95), setK = bump(t, 1.72, 2.42, 2.86, 3.3), low_ = bump(t, 2.3, 2.7, 2.76, 2.95), proud = bump(t, 3.02, 3.3, 3.5, 3.7), pat = bump(t, 3.5, 3.76, 4.1, 4.2), tap = Math.max(bump(t, T_PAT - 0.1, T_PAT, T_PAT, T_PAT + 0.1), bump(t, T_PAT + 0.12, T_PAT + 0.22, T_PAT + 0.22, T_PAT + 0.32)), eek = bump(t, T_DOWN + 0.1, T_DOWN + 0.28, 4.95, 5.3), shifty = bump(t, 5.02, 5.2, 5.5, 5.72), call = bump(t, 5.42, 5.76, 7.2, 7.46), me = bump(t, 7.36, 7.62, 7.86, 8.12), hitMe = bump(t, T_ME - 0.09, T_ME, T_ME + 0.03, T_ME + 0.14), end = bump(t, 7.95, 8.15, 8.4, 8.7);
+  const hopT = t - T_DOWN - 0.14, hop = hopT > 0 && hopT < 0.36 ? 4 * 0.06 * (hopT / 0.36) * (1 - hopT / 0.36) : 0, lean = Math.max(setK, 0.8 * pat);
+  // ---- his body: bent to the tin; round and over to the stack, holding his breath; up like a shot when it goes
+  tip(P.pelvis, 0.1 * lean - 0.05 * eek, 0.22 * sd * lean); tip(P.chest, 0.06 * price + 0.26 * lean - 0.08 * proud - 0.2 * eek + 0.05 * hitMe + 0.05 * call, sd * (0.5 * lean + 0.25 * proud - 0.35 * eek), -sd * 0.08 * lean + sd * 0.1 * eek);
+  tip(P.head, 0.32 * price + 0.2 * lean - 0.08 * proud + 0.34 * eek + 0.02 * call + 0.36 * me * (1 - 0.6 * hitMe) - 0.1 * end, sd * (0.5 * lean + 0.45 * proud + 0.62 * eek) + 0.75 * shifty * Math.sin((t - 5.0) * 8.6) + 0.12 * call * Math.sin((t - T_CALL) * 3), 0.12 * end);
+  const bob = stand(em, 0.012 + 0.07 * lean + 0.015 * chik + 0.05 * bump(t, T_DOWN + 0.02, T_DOWN + 0.12, T_DOWN + 0.15, T_DOWN + 0.2) + 0.05 * bump(t, T_DOWN + 0.46, T_DOWN + 0.54, T_DOWN + 0.6, T_DOWN + 0.9), hop, { heel: hop > 0 ? Math.min(0.5, hop * 9) : 0 });
+  // ---- the stand and its stack (his own side of it), on the floor
+  const base = spot(em, sd * 0.56, 0, 0.3), Fq = new THREE.Quaternion().setFromAxisAngle(Y, r.yaw), S0 = plan0(em, base, Fq); stand_.position.copy(S0.p); stand_.quaternion.copy(S0.q); stand_.scale.setScalar(kH * Math.max(0.01, lerp(0.6, 1, pop)));
+  const home = tinHome(), top = home[9], F = tinFall(), topW = _v.copy(top).multiplyScalar(kH).applyQuaternion(S0.q).add(S0.p).clone(), wob = bump(t, T_DOWN - 0.22, T_DOWN - 0.1, T_DOWN, T_DOWN + 0.05) * Math.sin((t - T_DOWN) * 34);
+  const T = (t - T_DOWN) * FPS, last = Math.round(FPS * FALL);
+  tins.forEach((m, i) => { m.visible = pop > 0.05; if (i === 9 && t < T_SET) return; const h = home[i]; let q = _q2.identity(); if (T <= 0) { _v.copy(h); _v.x += 0.006 * wob * (Math.round((h.y - ST_H) / TIN_H)) ; _v.multiplyScalar(lerp(0.6, 1, pop)); } else { const f = Math.min(last, T), a = Math.floor(f), b = Math.min(last, a + 1), u = f - a, D = F[i].path; _v.set(lerp(D[a * 7], D[b * 7], u), lerp(D[a * 7 + 1], D[b * 7 + 1], u), lerp(D[a * 7 + 2], D[b * 7 + 2], u)); q.set(D[a * 7 + 3], D[a * 7 + 4], D[a * 7 + 5], D[a * 7 + 6]).slerp(_q.set(D[b * 7 + 3], D[b * 7 + 4], D[b * 7 + 5], D[b * 7 + 6]), u); if (sd < 0) { _v.x = -_v.x; q.set(q.x, -q.y, -q.z, q.w); } }
+    if (m.parent !== em.scene) em.scene.attach(m); m.position.copy(_v).multiplyScalar(kH).applyQuaternion(S0.q).add(S0.p); m.quaternion.copy(S0.q).multiply(q); m.scale.setScalar(kH); });
+  // ---- his hands. The near one: the tin at his chest, over to the top of the stack, let go of, a pat, then thrown up, then behind his back.
+  // The far one: the price gun, down on the tin, by his side, to his mouth, to his own chest
+  solve(em, 0, bob); const A = anatomy(r).hands, HN = { along: {}, back: {} }, chestAt = spot(em, sd * 0.06, 1.1, 0.33); chestAt.y += bob;
+  const rest = {}; for (const [S, sx] of SIDES) { let u = [0.2, -1, 0.05], l = [0.12, -0.96, 0.24]; const mx = (a, b, k) => a.map((v, i) => lerp(v, b[i], k)); u = mx(u, [0.62, -0.25, 0.4], eek); l = mx(l, [0.35, 1, 0.45], eek); if (S === NS) { u = mx(u, [0.25, -0.85, 0.35], proud); l = mx(l, [0.45, 0.1, 0.9], proud); u = mx(u, [0.18, -0.9, -0.42], Math.max(shifty, call)); l = mx(l, [-0.5, -0.7, -0.35], Math.max(shifty, call)); u = mx(u, [0.25, -0.8, 0.45], end); l = mx(l, [0.1, 0.75, 0.65], end); }
+    em.standArms(S, sx, u, l); rollTo(em, S, mx([-sx, 0, 0.25], [-0.2 * sx, 0.1, 1], eek)); rest[S] = KC.fk(em, 'lArm' + S, A[S].wrist, 0, bob, new THREE.Vector3()); }
+  const sxN = NS === 'L' ? 1 : -1, holdTin = t > 0.3 && t < T_SET + 0.03;
+  { // (the wrist out from the tin by the tin's own width and the hand's, the way his arm comes to it)
+    const from = _v2.set(0, 0, 0).copy(D3(r.yaw, sxN * 0.72, -0.05, -0.62)).normalize().clone(), gripAt = (c, k) => c.clone().addScaledVector(from, 0.105 * kH).add(_v.set(0, k, 0)), W = rest[NS].clone(), k1 = ramp(t, 0.3, 0.62), topG = gripAt(topW, 0.012 * kH); topG.y += 0.09 * kH * (1 - ramp(t, 2.3, T_SET - 0.04)); const setOver = ramp(t, 1.8, 2.42), away = ramp(t, T_SET + 0.1, 3.28);
+    let k = k1 * (1 - away); W.lerp(gripAt(chestAt, 0), k1); W.lerp(topG, setOver); W.y += 0.1 * kH * Math.sin(Math.PI * clamp01(setOver)) * (1 - ramp(t, 2.4, 2.5)); if (away > 0) W.addScaledVector(from, 0.09 * kH * ss(away * 2)).lerp(rest[NS], ss(away * 1.4 - 0.4));
+    if (k > 0.01 && t < 3.4) KC.armTo(em, NS, W, D3(r.yaw, sxN * 0.9, -0.75, -0.25, _pole).normalize(), 0, bob);
+    if (pat > 0.01) { const al = D3(r.yaw, sd * 0.55, -0.12, 0.83).normalize(), pw = topW.clone().add(_v.set(0, (TIN_H / 2 + 0.018 + shape(r).palm[NS] / kH + 0.05 * (1 - tap) + 0.06 * (1 - pat)) * kH, 0)).addScaledVector(al, -0.085 * kH), w2 = rest[NS].clone().lerp(pw, pat); KC.armTo(em, NS, w2, D3(r.yaw, sxN * 0.95, -0.4, -0.3, _pole).normalize(), 0, bob); HN.along[NS] = KC.toBody(em, al); HN.back[NS] = [0, 1, 0]; rollArm(em, NS, HN.along[NS], HN.back[NS]); } }
+  if (holdTin) { K.hold(em, NS, tins[9], 'can', { key: 'can#joebeans', aim: { at: _v3.copy(topW).add(_v.set(0, 50, 0)), axis: '+y' } }); em.at(t, 0.3, 'keep', () => em.onStop(() => tins[9].removeFromParent())); } else if (t < T_SET + 0.3) K.letGo(em, NS);
+  const mouth = at('head', _v.set(0, r.parts.head.def.center.y, r.parts.head.def.center.z), new THREE.Vector3()).add(D3(r.yaw, 0, -0.075 * kH, 0.13 * kH, _v2)), chestSpot = spotOnChest(em, r, -sd * 0.07 * kH);
+  { const sxF = -sxN, W = rest[FS].clone(), lid = chestAt.clone().add(_v.set(0, (TIN_H / 2 + 0.012 + 0.055 * (1 - chik)) * kH, 0)), go = (nz, dir, k) => { if (k <= 0) return; W.lerp(nz.clone().addScaledVector(dir, -0.18 * kH).add(_v.set(0, -0.03 * kH, 0)), k); };
+    // (its nozzle on the lid of the tin; under his chin like a microphone; on his own chest)
+    go(lid, D3(r.yaw, sd * 0.62, -0.5, 0.6).normalize().clone(), price); go(mouth.clone().add(D3(r.yaw, -sd * 0.02 * kH, -0.05 * kH, 0.03 * kH, _v)), D3(r.yaw, sd * 0.35, 0.75, -0.55).normalize().clone(), call); go(chestSpot.p.clone().add(D3(r.yaw, 0, 0, 0.05 * (1 - hitMe) * kH, _v)), D3(r.yaw, sd * 0.25, 0.1, -1).normalize().clone(), me);
+    const k = Math.max(price, call, me); if (k > 0.01) KC.armTo(em, FS, W, D3(r.yaw, sxF * lerp(0.8, 1, me), lerp(-0.9, -0.35, me), lerp(-0.1, 0.35, me), _pole).normalize(), 0, bob);
+    if (k > 0.05) rollTo(em, FS, [-sxF, 0.05, 0.1]); const aimAt = price > 0.05 ? lid.clone().add(_v.set(0, -0.05, 0)) : me > call ? chestSpot.p.clone() : call > 0.05 ? mouth.clone().add(_v.set(0, 0.02, 0)) : null;
+    gun.visible = t > 0.26 && t < 8.55; if (gun.visible) K.hold(em, FS, gun, 'pricegun', aimAt ? { aim: { at: aimAt, axis: '+z', up: '+y' } } : { up: false }); }
+  // ---- the clothes, the badge, the stickers
+  K.wear(em, vest, wear); const GV = vest.userData.G;
+  if (GV && GV.ready && !badge.userData.b) { const f = GV.near(_v.set(-0.085 * kH, r.parts.head.def.a.y - 0.155 * kH, 0.6)), g2 = GV.near(_v.set(-sd * 0.07 * kH, chestSpot.y, 0.6)); badge.userData.b = flatOn(f.p, f.n, 0.004 * kH); sd19.userData.b = flatOn(g2.p, g2.n, 0.003 * kH, 0.14); }
+  if (badge.userData.b) { K.pin(em, badge, 'chest', badge.userData.b.p, badge.userData.b.q); badge.scale.setScalar(kH); badge.visible = wear > 0.8; if (t > T_ME) { K.pin(em, sd19, 'chest', sd19.userData.b.p, sd19.userData.b.q); sd19.scale.setScalar(kH); } } sd19.visible = t > T_ME && wear > 0.5 && !!badge.userData.b;
+  if (tagOn.parent !== tins[9]) { tins[9].add(tagOn); tagOn.position.set(0, TIN_H / 2 - 0.0025, 0); tagOn.rotation.set(-Math.PI / 2, 0, 0.3); } tagOn.visible = t > T_CHIK[0];
+  K.puffAt(pf, _v.copy(t < 1 ? _B.chest.p : S0.p).setY(t < 1 ? _B.chest.p.y : fy + 0.1), 0.95 * kH, t < 1 ? (t - 0.02) / 0.5 : (t - T_DOWN - 0.35) / 0.5);
+  // ---- his face, the words
+  const says = [[0.45, 'BEANS. 19p.', 0.5], [3.12, 'PERFECT.', 0.45], [4.42, 'AH NO.', 0.4], [T_CALL + 0.1, '*BING BONG*', 0], [6.2, 'CLEAN UP ON AISLE FOUR.', 1.0], [8.0, 'BARGAIN.', 0.4]], talk = says.reduce((m, [a, , d]) => Math.max(m, t > a && t < a + d ? 0.3 + 0.4 * Math.abs(Math.sin((t - a) * 12)) : 0), 0);
+  K.face(em, { jaw: Math.max(talk, 0.8 * eek), brow: 0.55 * proud + 0.9 * eek - 0.35 * price - 0.3 * low_ + 0.4 * shifty + 0.5 * end, smile: Math.max(0.9 * proud, 0.95 * end, 0.2 * price), surprise: 0.95 * eek, blink: 0.35 * low_ + 0.6 * hitMe, sad: 0.4 * bump(t, 4.9, 5.05, 5.3, 5.5) });
+  says.forEach(([a, l], i) => em.at(t, a, 's' + i, () => em.say(l, null, i === 1 ? 'ting' : i === 3 ? 'ding' : i === 4 ? 'radio' : i === 5 ? 'crowd_laugh' : null))); em.at(t, T_CALL + 0.42, 'bong', () => em.say('', null, 'bell'));
+  [...T_CHIK, T_ME].forEach((a, i) => em.at(t, a, 'k' + i, () => em.say(i === 3 ? '*KER-CHIK*' : '', null, 'ratchet'))); em.at(t, T_SET, 'set', () => em.say('', null, 'clink')); em.at(t, T_PAT, 'p1', () => em.say('', null, 'hit_metal')); em.at(t, T_DOWN + 0.1, 'cr', () => em.say('*CRASH*', null, 'glass_stack'));
+  for (let i = 0; i < 10; i += 2) for (const [n, h] of F[i].hits.slice(0, 2).entries()) em.at(t, T_DOWN + h, 'h' + i + n, () => em.say('', null, 'hit_metal'));
+  return { hand: { L: NS === 'L' && holdTin || FS === 'L' && gun.visible ? undefined : 'palm', R: NS === 'R' && holdTin || FS === 'R' && gun.visible ? undefined : 'palm' }, along: HN.along, back: HN.back, bob };
+}
+// the stand stays where it was put, however he moves (once a go)
+function plan0(em, p, q) { const s = em._joeStand; if (s && s.marks === em.marks) return s; return (em._joeStand = { marks: em.marks, p: p.clone(), q: q.clone() }); }
+// a point on the front of his chest (world, solve()'s pose), just off his body warmer
+function spotOnChest(em, r, x) { const kH = em.kH, y = r.parts.head.def.a.y - 0.25 * kH, s = K.surface(r, x, y, 0.03 * kH); return { y, p: at('chest', _v.copy(s.p).addScaledVector(s.n, 0.02 * kH), new THREE.Vector3()) }; }
+// something flat on his clothes: at p, facing out along n, its top up; `turn`ed a little
+function flatOn(p, n, off, turn = 0) { const z = new THREE.Vector3(n.x, n.y, n.z).normalize(), x = new THREE.Vector3().crossVectors(Y, z).normalize(), y = new THREE.Vector3().crossVectors(z, x); return { p: new THREE.Vector3(p.x, p.y, p.z).addScaledVector(z, off), q: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)).multiply(new THREE.Quaternion().setFromAxisAngle(Z, turn)) }; }
