@@ -13,9 +13,10 @@ export default async function () { const C = checker('getup'), b = await launch(
       for (let round = 0; round < 3; round++) {
         for (const c of CAST) { if (!c.rag || c.down) continue; c.knockOut('hit'); const pel = c.rag.parts.pelvis.body; const a = rnd() * 6.28, sp = 4 + rnd() * 6; pel.velocity.set(Math.cos(a) * sp, 2 + rnd() * 3, Math.sin(a) * sp); }
         const last = new Map(), info = new Map(), g0 = new Map();
-        // (the worst joint: how far apart the two parts either side of it put it)
+        // (the worst joint: how far apart the two parts either side of it put it. The shoulder's joint goes down with the arm,
+        // on its collarbone: ragdoll.js shoulderA)
         const jointGap = (r) => { let g = 0; r.defs.forEach((d, i) => { if (!d.parent) return; const P = r.parts[d.parent], cb = r.list[i].body, pb = P.body;
-          const A = new T.Vector3().copy(d.a).sub(d.center).applyQuaternion(new T.Quaternion().copy(cb.quaternion)).add(cb.position), B = new T.Vector3().copy(d.a).sub(P.def.center).applyQuaternion(new T.Quaternion().copy(pb.quaternion)).add(pb.position);
+          const A = new T.Vector3().copy(d.a).sub(d.center).applyQuaternion(new T.Quaternion().copy(cb.quaternion)).add(cb.position), B = (r.girdle && r.shoulderA ? r.shoulderA(d, new T.Quaternion().copy(pb.quaternion), new T.Quaternion().copy(cb.quaternion), new T.Vector3()) : new T.Vector3().copy(d.a)).sub(P.def.center).applyQuaternion(new T.Quaternion().copy(pb.quaternion)).add(pb.position);
           g = Math.max(g, A.distanceTo(B)); }); return g; };
         for (let f = 0; f < 30 * 14; f++) { placed.clear(); RS.sim(1 / 30);
           for (const c of RS.cast) { if (!c.rag) continue; const rt = c.rag.root, pel = c.rag.parts.pelvis.body.position; const now = { x: rt.x, z: rt.z, px: pel.x, pz: pel.z, s: c.tripping ? 'act' : c.state, m: c.rag.mode };      /* (Tommy's ball attack counts as an attack too) */

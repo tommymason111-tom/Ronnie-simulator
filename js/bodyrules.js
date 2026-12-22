@@ -31,7 +31,7 @@ function joints(rag) {
   _qp.copy(P.pelvis); _Cp.copy(pe.center).sub(pe.a).applyQuaternion(_qp);
   _qc.copy(P.chest); _Cc.copy(ch.a).sub(pe.center).applyQuaternion(_qp).add(_Cp).add(_a.copy(ch.center).sub(ch.a).applyQuaternion(_qc));
   for (const S of ['L', 'R']) { const u = D['uArm' + S].def, l = D['lArm' + S].def, j = J[S];
-    j.S.copy(u.a).sub(ch.center).applyQuaternion(_qc).add(_Cc); j.E.copy(u.b).sub(u.a).applyQuaternion(P['uArm' + S]).add(j.S); j.H.copy(l.b).sub(l.a).applyQuaternion(P['lArm' + S]).add(j.E); }
+    rag.shoulderA(u, _qc, P['uArm' + S], j.S).sub(ch.center).applyQuaternion(_qc).add(_Cc); j.E.copy(u.b).sub(u.a).applyQuaternion(P['uArm' + S]).add(j.S); j.H.copy(l.b).sub(l.a).applyQuaternion(P['lArm' + S]).add(j.E); }
   if (hd) _Hc.copy(hd.a).sub(ch.center).applyQuaternion(_qc).add(_Cc).add(_a.copy(hd.center).sub(hd.a).applyQuaternion(P.head));
 }
 // the upper arm's own front and side (bind frame): front = forward square to the arm, side = across it
