@@ -1003,11 +1003,6 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     const st = ['#000 0px']; for (const [a, b] of bands) st.push(`#000 ${a - 14}px`, `transparent ${a}px`, `transparent ${b}px`, `#000 ${b + 14}px`);
     const m = bands.length ? `linear-gradient(to bottom, ${st.join(', ')})` : 'none'; rain.style.maskImage = m; rain.style.webkitMaskImage = m; };
   addEventListener('resize', () => { maskKey = ''; maskRain(); });
-  // (each kind's shadow, drawn once: what the icon's own `drop-shadow(0 1px 0 .35)` and then `drop-shadow(0 4px 4px .35)` on the whole piece made, without a live filter. Its picture is twice the icon's
-  // 1.1em, the icon in the middle; px: a pixel at 38px in the icon's own 48 units)
-  const SHADES = {}, foodShade = (ch) => { if (SHADES[ch]) return SHADES[ch]; const I = window.Icons; if (!I) return 'none'; const px = 48 / (38 * 1.1), n = (v) => (v * px).toFixed(3), dim = (as) => `<feComponentTransfer result="${as}"><feFuncA type="linear" slope=".35"/></feComponentTransfer>`;
-    const art = I.svg(I.NAMES[ch.charCodeAt(0) - 0xE000]).replace(/^<svg[^>]*>|<\/svg>$/g, '');
-    return SHADES[ch] = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="-24 -24 96 96"><filter id="s" filterUnits="userSpaceOnUse" x="-24" y="-24" width="96" height="96" color-interpolation-filters="sRGB"><feOffset in="SourceAlpha" dy="${n(1)}"/>${dim('a')}<feMerge><feMergeNode in="a"/><feMergeNode in="SourceAlpha"/></feMerge><feGaussianBlur stdDeviation="${n(4)}"/><feOffset dy="${n(4)}"/>${dim('b')}<feMerge><feMergeNode in="b"/><feMergeNode in="a"/></feMerge></filter><g filter="url(#s)">${art}</g></svg>`)}")`; };
   // THE FALLING FOOD IS DECORATION (the owner): flat pictures that rain down behind everything. They take no touches at all
   // (pointer-events none in the CSS), so they never block a tap or a grab meant for something else. Only the 3D food round Ronnie is
   // grabbable (ronnieHero.js).
@@ -1015,7 +1010,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     if (start.classList.contains('gone') || document.hidden || getComputedStyle(rain).display === 'none') return null;      // (nothing piles up while it can't fall)
     maskRain();
     const s = document.createElement('span'), f = FOOD[Math.floor(Math.random() * FOOD.length)];
-    s.textContent = f; s.style.setProperty('--shade', foodShade(f)); s.style.left = (4 + Math.random() * 88) + '%';
+    s.textContent = f; s.style.left = (4 + Math.random() * 88) + '%';
     const dur = 5 + Math.random() * 5;
     // (each piece falls by the Web Animations API, in pixels from above the top to below the bottom, and goes when it lands:
     // a CSS animation in vh could stall or be cut to nothing by a reduce-motion rule, leaving the food bunched along the top)

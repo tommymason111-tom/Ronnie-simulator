@@ -74,7 +74,9 @@
   const hometop = () => { const px = S.low ? 27 : S.wide ? 56 : Math.max(41, Math.min(55, 50 + (S.h - 749) * 0.055)); return { px, lh: px * 1.5, top: S.low ? 8 : (S.wide ? 16 : 60) + S.st, fl: S.wide ? (S.low ? 64 : DECK) + 32 + S.sb : NAV() + DECK + 28 }; };
   // the locker's: the tray of faces, where the floor is, and pixels to a metre (the pictures of people are 2.06 m tall, and start 4.5 cm under the floor)
   // (wide: the faces go down the left side, three across, and the person has the rest of the room. cx: the middle of the stand)
-  const FLR = 46, geo = () => { const one = S.wide, t = one ? Math.min(108, (S.h - (S.low ? 98 : 124) - S.st - S.sb) / 5) : Math.max(50, Math.min(68, (S.h - 430) / 5)), tw = one ? t * 3.3 + 42 + S.ins[3] : 0, tray = t * 3 + 14, foot = (one ? (S.low ? 8 : 26) : tray + 76) + S.sb, sh = S.h - foot; return { t, tray, foot, sh, tw, cx: tw + (S.w - tw) * (S.low ? 0.4 : 0.5), p: Math.min(one ? 290 : 232, (sh - FLR - (S.low ? 14 : 62)) / 1.93) }; };
+  // (COLS: faces across, three rows of them on a phone and five down the side of anything wider, however many there are)
+  const COLS = () => (S.wide ? Math.max(3, Math.ceil(SQ.length / 5)) : Math.max(5, Math.ceil(SQ.length / 3)));
+  const FLR = 46, geo = () => { const one = S.wide, t = one ? Math.min(108, (S.h - (S.low ? 98 : 124) - S.st - S.sb) / 5) : Math.max(50, Math.min(68, (S.h - 430) / 5)), tw = one ? t * 1.1 * COLS() + 42 + S.ins[3] : 0, tray = t * Math.ceil(SQ.length / COLS()) + 14, foot = (one ? (S.low ? 8 : 26) : tray + 76) + S.sb, sh = S.h - foot; return { t, tray, foot, sh, tw, cx: tw + (S.w - tw) * (S.low ? 0.4 : 0.5), p: Math.min(one ? 290 : 232, (sh - FLR - (S.low ? 14 : 62)) / 1.93) }; };
 
   // ---------------------------------------------------------------- bits of page
   // the game's own logo: letters stacked on brass, with a bite out of the O. px: how tall RONNIE's letters are
@@ -139,7 +141,7 @@
       return `<div class="pg lock">${S.w > 460 ? `<div class="rm" style="--cx:${cx}px;--cy:${sh * 0.6}px"></div>` : `<img class="bg" src="${u('stage')}" alt="" style="left:${cx - bw / 2}px;bottom:${foot - 8}px;width:${bw}px;height:${bw * 620 / 440}px">`}${hd('THE LOCKER')}
       <div class="nmb" style="bottom:${foot + (S.wide ? 74 : 63)}px"><h2>${s.n}</h2><p>${s.t}</p></div>${S.wide ? `<div class="pal" style="bottom:${foot + 14}px">${btn}</div>` : ''}<div class="bs">${cap(rb('speaker', 'speak', 'Hear ' + s.n), 'HEAR')}${cap(rb(S.emo ? 'people' : 'hudEmote', 'emo', S.emo ? 'Back to the characters' : 'Emotes'), S.emo ? 'SQUAD' : 'EMOTES')}</div>
       <img class="pod" src="${u('podium')}" alt="" style="left:${cx - 130}px;top:${sh - FLR - 20}px"><div class="spin" data-spin="${s.id}" tabindex="0" role="img" aria-label="${s.n} in 3D. Drag, or press left and right, to turn them round. Tap to hear them" style="left:${cx - w / 2}px;top:${sh - FLR - h + 0.045 * p}px;width:${w}px;height:${h}px"><img alt="" src="${u('s_' + s.id)}" draggable="false"></div>${S.spun ? '' : `<div class="hint" style="bottom:${foot + (S.wide ? 14 : 66)}px;${S.wide ? `left:${tw + 16}px` : ''}">Drag to turn. Tap to hear them.</div>`}
-      <div class="tray" style="${S.wide ? `width:${tw}px` : `height:${foot}px`}">${S.emo ? `<div class="mv" style="height:${S.wide ? Math.min(460, t * 5 + 28) : tray}px">${moves(s, 'act')}</div>` : `<div class="heads" style="grid-auto-rows:${t}px">${heads('who', S.who)}</div>`}${S.wide ? '' : btn}</div></div>`;
+      <div class="tray" style="${S.wide ? `width:${tw}px` : `height:${foot}px`}">${S.emo ? `<div class="mv" style="height:${S.wide ? Math.min(460, t * 5 + 28) : tray}px">${moves(s, 'act')}</div>` : `<div class="heads" style="grid-auto-rows:${t}px;grid-template-columns:repeat(${COLS()},1fr)">${heads('who', S.who)}</div>`}${S.wide ? '' : btn}</div></div>`;
     },
     room() {
       const P = all(), st = statusText(), ph = `<div class="card pubs"><img src="${u('set_bar')}" alt=""><div class="fcz">${P.slice(0, 5).map(p => porOf(p)).join('')}</div></div>`;
@@ -203,7 +205,7 @@
       const s = SO[C.char()], j = C.screen() === 'mpchar' ? mp.pendingJoin || '' : null;
       return pop('chr', 'Your character', `${gh(j ? 'WHO ARE YOU TODAY?' : 'YOUR CHARACTER')}
       <div class="pvw"><img class="stg" src="${u('stage')}" alt=""><img class="bod d3" src="${u('s_' + s.id)}" alt="${s.n}"><div><h2>${s.n}</h2><p>${s.t}</p></div></div>
-      <div class="in2"><div class="heads">${heads('chr', s.id)}</div><p class="note">${inRoom() || j ? "In the game you're who you pick here." : "With mates you're who you pick here. On your own you're always Ronnie."}</p>${j !== null ? `<button type="button" class="go" data-a="joinroom">${j ? 'JOIN ROOM ' + esc(j) : 'CARRY ON'}</button>` : '<button type="button" class="go" data-a="close">DONE</button>'}</div>`);
+      <div class="in2"><div class="heads" style="grid-template-columns:repeat(${Math.max(5, Math.ceil(SQ.length / 3))},1fr)">${heads('chr', s.id)}</div><p class="note">${inRoom() || j ? "In the game you're who you pick here." : "With mates you're who you pick here. On your own you're always Ronnie."}</p>${j !== null ? `<button type="button" class="go" data-a="joinroom">${j ? 'JOIN ROOM ' + esc(j) : 'CARRY ON'}</button>` : '<button type="button" class="go" data-a="close">DONE</button>'}</div>`);
     },
     invite() {
       const n = mp.net, code = n && n.connected && n.code, f = F(), on = code && f && f.state.avail === true ? f.state.friends.filter(x => x.on) : [], st = statusText();
@@ -441,7 +443,7 @@
   const drop3 = () => { making = Math.abs(making) + 1; if (T3) { const t = T3; T3 = null; try { t.dispose(); } catch (e) { console.warn('lobby3d', e); } } cv.remove(); pend.clear(); $$('.on3, .hold', lob).forEach(e => e.classList.remove('on3', 'hold')); };
   function make3() {
     if (T3 || making < 0 || losses > 5) return; const k = making = Math.abs(making) + 1; making = -k;
-    Promise.all([mod3(), window.__swept]).then(([M]) => { if (making !== -k) return; making = k; if (!S.on || S.away || T3 || !/^(home|squad)$/.test(S.pg)) return; cv.remove(); cv = document.createElement('canvas'); cv.id = 'lob3'; cv.setAttribute('aria-hidden', 'true');
+    Promise.all([mod3(), Promise.race([window.__swept, new Promise(r => setTimeout(r, 2500))])]).then(([M]) => { if (making !== -k) return; making = k; if (!S.on || S.away || T3 || !/^(home|squad)$/.test(S.pg)) return; cv.remove(); cv = document.createElement('canvas'); cv.id = 'lob3'; cv.setAttribute('aria-hidden', 'true');
       T3 = M.makeStage(cv, { pic: (ch) => u('s_' + ch), word: (id, w) => { const t = String(w || '').replace(/\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator}|\u200D|\uFE0F|\u20E3|\*/gu, '').replace(/\s+/g, ' ').trim(); if (!t) return; if (id === 'lock') say(t); else speak(id, t); }, lost: () => { losses++; drop3(); setTimeout(() => stage3(), 700); } });      // (a phone away from the browser can take the graphics away: made again)
       T3.onReady(up3); T3.onFrame(() => follow3()); if (spots) T3.behind(spots.slots.filter(q => q.under)); stage3(); }).catch((e) => { making = Math.abs(making); losses = 9; console.warn('lobby3d', e); for (const q of pend.values()) if (q.btn) q.btn.classList.remove('on', 'wait'); pend.clear(); });
   }
