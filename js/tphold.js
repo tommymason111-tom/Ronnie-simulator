@@ -119,8 +119,8 @@ export function holdPlace(av, fk, dt) {
   const r = av.c.rag, gm = H.gm, kH = r.height / 1.68, run = smooth(H.run), list = r.list;
   const C = fk[list.indexOf(r.parts.chest)], cd = r.parts.chest.def;
   // the shoulders as posed this frame (where the arms hang from)
-  _sR.copy(r.parts.uArmR.def.a).sub(cd.center).applyQuaternion(C.q).add(C.p);
-  _sL.copy(r.parts.uArmL.def.a).sub(cd.center).applyQuaternion(C.q).add(C.p);
+  r.shoulderA(r.parts.uArmR.def, C.q, null, _sR).sub(cd.center).applyQuaternion(C.q).add(C.p);
+  r.shoulderA(r.parts.uArmL.def, C.q, null, _sL).sub(cd.center).applyQuaternion(C.q).add(C.p);
   _mid.copy(_sR).add(_sL).multiplyScalar(0.5);
   const s = gm.scale.x || 1, gR = gunNode(gm, 'grip_R', _g) || _g.copy(H.grip || GRIP_R);      // (grip: the mode's own, for a gun with no grip_R)
   // aimed: along the upper body's aim (its yaw on the spring above), the look's pitch
