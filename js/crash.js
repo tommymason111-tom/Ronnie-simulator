@@ -13,7 +13,11 @@
   // (where it's got to, from the very start: a page killed before the menu or a loading step said anything was reported
   // as "while: unknown" (an iPhone, 2.31.210); a ?go= link says its place and mode)
   if (!window.__crashStep) window.__crashStep = 'starting' + (Q && Q.get('go') ? ' ' + (Q.get('place') || '') + ' ' + (Q.get('mode') || '') : '');
-  var API = (Q && Q.get('crash')) || 'https://ronnie-mp12.ronnie-sim.workers.dev/crash';
+  // OURS OR A PLAYER'S? A browser that's being driven by a program (every test and tool, wherever its page is), and a page that isn't on the internet (a file, this machine, the home network, a test's
+  // game.local) never reports to the real server: our tests' slow machines had buried the players' reports under thousands of "hangs". Those go to an address that can't exist (.invalid never does),
+  // where tests/lib/game.mjs newPage still catches them. Anywhere else counts as a player, whatever the site's called, so a new address loses nothing. ?crash= is always obeyed. tests/crashquiet.test.mjs
+  var ours = (function () { try { return !!navigator.webdriver || !/^https?:$/.test(location.protocol) || /^(localhost|.*\.(localhost|local|test|invalid)|0\.0\.0\.0|127\.[\d.]+|10\.[\d.]+|192\.168\.[\d.]+|172\.(1[6-9]|2\d|3[01])\.[\d.]+|\[.*\])$/i.test(location.hostname); } catch (e) { return false; } })();
+  var API = (Q && Q.get('crash')) || (ours ? 'https://crash.invalid/crash' : 'https://ronnie-mp12.ronnie-sim.workers.dev/crash');
   var started = Date.now(), sent = {}, nSent = 0, crashed = false, MAX = 20, seen = typeof WeakSet === 'function' ? new WeakSet() : null;
   var ua = navigator.userAgent || '';
   var device = /OculusBrowser|Quest/i.test(ua) ? 'quest' : /iPhone/.test(ua) ? 'iphone' : /iPad|Macintosh.*Mobile/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'ipad'
