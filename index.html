@@ -431,7 +431,9 @@
     #loadscreen.on:not(.fade) ~ #start { visibility: hidden; }      /* (nothing of the menus is drawn while the loading screen covers them: a page loaded again in a room, GO till the level's build. Not display: none, which starts its animations again and loses where it was scrolled to: it comes back as it was the moment the loading screen's off, however that happens; tests/titlehide.test.mjs) */
     #rain { position: fixed; inset: 0; overflow: hidden; z-index: 0; pointer-events: none; }
     /* the falling food: the original look, grabbable (dragged or flicked onto Ronnie's mouth) */
-    #rain span { position: absolute; top: -70px; font-size: 38px; line-height: 1; will-change: transform; pointer-events: none; user-select: none; -webkit-user-select: none; filter: drop-shadow(0 4px 4px rgba(0,0,0,0.35)); }
+    #rain span { position: absolute; top: -70px; font-size: 38px; line-height: 1; will-change: transform; pointer-events: none; user-select: none; -webkit-user-select: none; }
+    /* (its shadow's a picture behind it, menu.js foodShade: no `filter` on anything that's falling. A live one on each piece now and then killed WebKit's drawing on Linux, docs/wiki/problems.md; tests/foodshade.test.mjs holds the look against it) */
+    #rain i.rsi > svg { filter: none; } #rain i.rsi::before { content: ''; position: absolute; left: -0.51em; top: -0.75em; width: 2.2em; height: 2.2em; background: var(--shade) 0 0 / 100% 100% no-repeat; }
     @keyframes fall { to { transform: translateY(118vh) rotate(540deg); } }
     #snackscore { position: fixed; top: max(10px, env(safe-area-inset-top)); right: 12px; z-index: 3; font: 900 18px "Arial Black", Arial, sans-serif; background: rgba(0,0,0,0.4); padding: 6px 12px; border-radius: 14px; }
     #snackscore small { font-size: 11px; color: #f0b440; margin-left: 6px; }

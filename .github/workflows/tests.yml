@@ -32,7 +32,7 @@ jobs:
         run: node run.mjs mp
       - name: The loading pictures (there from the first frame; their files and sizes)
         if: ${{ !cancelled() }}
-        run: node run.mjs loadinstant loadink titlehide titleshine
+        run: node run.mjs loadinstant loadink titlehide titleshine foodshade
       - name: Every place and mode
         if: ${{ !cancelled() }}
         run: node run.mjs places session
