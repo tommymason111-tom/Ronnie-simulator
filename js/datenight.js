@@ -756,7 +756,7 @@ export class DateNight {
       case 'clap': { const k = Math.sin(t * 12); r.aim('uArmL', 0.15, -0.5, 0.8); r.aim('lArmL', -0.4 - k * 0.15, 0.2, 1); r.aim('uArmR', -0.15, -0.5, 0.8); r.aim('lArmR', 0.4 + k * 0.15, 0.2, 1); return; }
       case 'laugh': r.aim('uArmL', 0.2, -1, 0.3); r.aim('lArmL', -0.6, 0.3, 0.7); lean(-0.15 + Math.abs(Math.sin(t * 14)) * 0.05); c.headExtra = { yaw: 0, pitch: -0.3 }; return;
       case 'innocent': r.aim('uArmL', 0.15, -0.8, 0.5); r.aim('lArmL', -0.6, -0.05, 0.8); r.aim('uArmR', -0.15, -0.8, 0.5); r.aim('lArmR', 0.6, -0.05, 0.8); return;
-      case 'worm': if (c.wormLoop) c.wormLoop(t); return;      // (Joe's: squad.js)
+      case 'worm': if (c.wormLoop) c.wormLoop(t); return;      // (Joe: squad.js wormLoop)
       case 'cross': r.aim('uArmL', 0.2, -1, 0.35); r.aim('lArmL', -1, 0.15, 0.3); r.aim('uArmR', -0.2, -1, 0.35); r.aim('lArmR', 1, 0.2, 0.3); return;
     }
   }
@@ -1244,7 +1244,7 @@ export class DateNight {
     if (c) c.dnPose = 'facepalm'; this.shot('overR'); yield this.chloeSay('Joe, love, it\'s a date. ...Fine. Two minutes. Don\'t do the worm.');
     j.dnPose = 'cheer'; this.shot('low', { c: j }); yield this.line(j, 'You said the word! Stand back, Chloe. This is the full routine.');
     if (c) { c.lookOverride = 1.0; c.dnPose = 'chin'; }
-    j.rag.placeAt(SIDE.x + 0.75, SIDE.z + 0.5, Math.PI); j.faceYaw = Math.PI; j.dnPose = 'worm'; sfx('boing', null, 0.7); this.shot('char', { c: j, d: 2.3, side: 0.8 }); yield 2.4;      // (out on the open floor, over and over till he's told to stop)
+    j.rag.placeAt(SIDE.x + 0.75, SIDE.z + 0.5, Math.PI); j.faceYaw = Math.PI; j.dnPose = 'worm'; sfx('boing', null, 0.7); this.shot('char', { c: j, d: 2.3, side: 0.8 }); yield 2.4;      // (out on the open floor, over and over till told to stop)
     this.shot('side');
     const res = yield* this.play(cramGame({ pool: ['bread', 'chips', 'next', 'butter', 'pasta'], rounds: 2, lvl: this.lvl, away: 1.0, pose: 'chin', fakeText: 'Joe stops. Joe says "from the top". She\'s gone again.', again: ['Joe, is that it? Oh. There\'s more.', 'Is he stuck? Joe, are you stuck?'], mutter: ['Which end is moving?', 'I can\'t look. I can\'t look away.', 'Somebody\'s given him a round of applause. It was Joe.'] }));
     j.rag.placeAt(SIDE.x, SIDE.z, SIDE.yaw); j.faceYaw = SIDE.yaw; j.dnPose = null; if (c) c.dnPose = null;
