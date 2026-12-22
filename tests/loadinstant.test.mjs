@@ -17,7 +17,7 @@
 // - titleup (WebKit only): this screen with the title still drawn under it (the page hides it now, so that's undone here). That build dying there is said by name and isn't held against this screen; a page that lives is checked like any other.
 // - halfshot (only when PART names it): will WebKit take a screenshot while a picture's half sent, on a bare page and on this screen? If not, what brings it back?
 // - bisect (only when PART names it): what kills WebKit's drawing? This screen, the title it's shown over in these tests, or one thing on either, each on a fresh page,
-//   switched off (before it's ever drawn) or on its own: alive or dead. WHICH=where,screen,bare,title,only,hide,shine,food (default all), ROUNDS=3. It says, it doesn't judge: nothing it finds dead fails it.
+//   switched off (before it's ever drawn) or on its own: alive or dead. WHICH=where,screen,bare,title,only,hide,shine (default all), ROUNDS=3. It says, it doesn't judge: nothing it finds dead fails it.
 // PART=cold,warm,guest,odd,whole,real,next,titleup runs some of it, SIZE=1180x735 one size. SHOT_DIR= pictures of the first frames.
 //
 // In WebKit (BROWSER=webkit, CI's Linux build) cold, odd and next are skipped: that build's compositor crashes (a null pointer at
@@ -31,7 +31,6 @@ import { join, extname } from 'node:path';
 import { soloMenus } from './lib/memsweep.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';
 import { OLD } from './lib/shine.mjs';
-import { OLDFOOD } from './lib/foodshade.mjs';
 
 const SKIP = BROWSER === 'webkit' && !process.env.ALL ? ['cold', 'odd', 'next'] : BROWSER === 'webkit' ? [] : ['titleup'];
 const PART = process.env.PART || '', part = (p) => (!PART || PART.split(',').includes(p)) && !(SKIP.includes(p)), SIZES = [[390, 844, 1], [1180, 735, 1], [820, 1106, 1], [844, 390, 1], [1280, 720, 0]].filter(s => !process.env.SIZE || process.env.SIZE.split(',').includes(s[0] + 'x' + s[1]));
@@ -169,12 +168,10 @@ const PAUSED = '{visibility:hidden!important} #loadscreen.on ~ #start *, #loadsc
 CASES.hide = {}; for (const [k, js] of [['from the first moment', first], ['once it comes up', undefined]]) for (const [n, css] of [['left as it was', ''], ['visibility: hidden (the fix)', '{visibility:hidden!important}'], ['hidden and its animations paused', PAUSED], ['content-visibility: hidden', '{content-visibility:hidden!important;visibility:hidden!important}'], ['display: none', '{display:none!important}']]) CASES.hide[`the title ${k}, ${n}`] = { ...under(css), js };
 // (the logo's shine, long enough for a whole round of it: the old animated filter and the copies that took its place; then the title's other filters. The food's shadow, a live filter then, looked like a second cause, alive 6 of 8, but every one of those "deaths" was a new browser's early page standing still for 5 s, which counted as dead then)
 CASES.shine = { 'the old shine, the loading screen over it': { css: OLD, seen: 1 }, 'the new shine, the title alone': { show: 0 }, 'the new shine, the loading screen over it': { seen: 1 }, 'the new shine, no falling food': { ...OFF('#rain'), show: 0 }, "the new shine, the food's shadow off (a filter)": { ...OFF('#rain span', 'filter:none'), show: 0 }, 'the new shine, every filter off': { ...OFF('#start, #start *', 'filter:none'), show: 0 } }; for (const o of Object.values(CASES.shine)) o.ms = 15000;
-// (the falling food's shadow: a live filter on each piece as it was, and the picture behind each that took its place. 2026-12-22: the old one lived 11 of 12, and the 12th was the run's first page standing still)
-CASES.food = { 'the shadow a picture, the title alone': { show: 0, ms: 15000 }, 'the shadow a picture, the loading screen over it': { seen: 1, ms: 15000 } };
 CASES.bare = Object.fromEntries(Object.entries(CASES.screen).map(([k, v]) => [k, { ...v, css: `${v.css || ''} #start{display:none!important}` }]));      // (the same, with no menus under it)
 async function bisect(C) {
   // (where, screen, title, only: the title drawn under it, as it was before the page hid it (SEEN); hide: the page as it is)
-  const which = (process.env.WHICH || Object.keys(CASES).join()).split(','), N = +process.env.ROUNDS || 3, list = which.flatMap(w => [w === 'shine' ? ['shine CONTROL: the old shine, the title alone', { css: OLD, show: 0, ms: 15000 }] : w === 'food' ? ["food CONTROL: the food's old shadow, a live filter on each piece, the title alone", { css: OLDFOOD, show: 0, ms: 15000 }] : w === 'bare' ? ['bare CONTROL: the loading screen, the menus never drawn, nothing else off', OFF('#start')] : [`${w} CONTROL: the loading screen over the title, nothing off`, {}], ...Object.entries(CASES[w]).map(([k, v]) => [`${w}: ${k}`, v])].map(([n, o]) => [n, ['hide', 'bare', 'shine', 'food'].includes(w) ? o : { ...o, seen: 1 }])), got = new Map(list.map(([n]) => [n, []])); let b = null;
+  const which = (process.env.WHICH || Object.keys(CASES).join()).split(','), N = +process.env.ROUNDS || 3, list = which.flatMap(w => [w === 'shine' ? ['shine CONTROL: the old shine, the title alone', { css: OLD, show: 0, ms: 15000 }] : w === 'bare' ? ['bare CONTROL: the loading screen, the menus never drawn, nothing else off', OFF('#start')] : [`${w} CONTROL: the loading screen over the title, nothing off`, {}], ...Object.entries(CASES[w]).map(([k, v]) => [`${w}: ${k}`, v])].map(([n, o]) => [n, ['hide', 'bare', 'shine', 'food'].includes(w) ? o : { ...o, seen: 1 }])), got = new Map(list.map(([n]) => [n, []])); let b = null;
   const run = async (o) => {      // (alive after 8 s of drawing, or how and when it died: from the page's own frames, not a screenshot)
     let p, died = null, t0 = Date.now(), up = false; const crash = new Promise(ok => { died = ok; }), left = (ms, q) => Promise.race([q, crash, sleep(ms).then(() => 'no answer')]);
     try {
