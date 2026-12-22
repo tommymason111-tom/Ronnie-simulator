@@ -10,7 +10,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: where-webkit, P: bisect, W: where, R: "1", b: webkit }
+          - { n: only-webkit, P: bisect, W: only, R: "1", b: webkit }
+          - { n: title-webkit, P: bisect, W: title, R: "1", b: webkit }
     defaults:
       run:
         working-directory: tests
