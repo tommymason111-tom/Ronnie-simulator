@@ -39,11 +39,14 @@
     yield;
     // ================= THE DISTANCE
     K.hills();
+    yield;
     const back = (x, z, k, o = {}) => tree(x, z, k, { nosh: 1, leaf: 9, n: 10, ...o });
-    S.haze = 0.46; { const r = S.rng(4); for (let i = 0; i < 9; i++) { const x = -78 + i * 13.5, z = 62 + (i % 3) * 5; back(x + 5, z + 5, 9 + r() * 3, { seed: 70 + i, w: 9 }); K.house(x, z, 90 + (r() - 0.5) * 8, { w: 9.5, d: 8, e: 5.1, r: 3, hip: i % 2, c: ['#e9ddc8', '#dfd3c4', '#efe8da'][i % 3], brick: i % 3 === 1, seed: i, chu: 6 }); } }
+    S.haze = 0.46; { const r = S.rng(4); for (let i = 0; i < 9; i++) { yield; const x = -78 + i * 13.5, z = 62 + (i % 3) * 5; back(x + 5, z + 5, 9 + r() * 3, { seed: 70 + i, w: 9 }); K.house(x, z, 90 + (r() - 0.5) * 8, { w: 9.5, d: 8, e: 5.1, r: 3, hip: i % 2, c: ['#e9ddc8', '#dfd3c4', '#efe8da'][i % 3], brick: i % 3 === 1, seed: i, chu: 6 }); } }
     S.haze = 0.3; for (const [x, z, k, s, p] of [[-23, 38, 9.4, 4, 'GREEN'], [-15, 41, 10.4, 5, 'DARKG'], [-8, 37, 9.2, 6, 'GREEN'], [-46, 30, 10, 11, 'GREEN'], [-58, 27, 9, 12, 'LIME']]) back(x, z, k, { seed: s, w: k * 0.85, pal: p, leaf: 14 });
+    yield;
 
     S.haze = 0.34; for (const [x, z, w, sdn, c] of [[-3.5, 58, 9, 5, '#e9dcc4'], [3.2, 50, 7, 6, '#b98a72'], [13.6, 49, 7, 7, '#ece6d8'], [24.5, 50, 7.4, 8, '#dccfb6'], [36, 50, 8, 9, '#e9dcc4']]) K.house(x, z, 90, { w, d: 7, e: 4.9, r: 3.0, hip: 1, seed: sdn, c, rp: BROWN });
+    yield;
     S.haze = 0.2; for (const [x, z, k, s, p] of [[1.5, 37, 3.7, 7, 'LIME'], [5.2, 35, 3.3, 8, 'GREEN'], [8.8, 36, 3.9, 9, 'DARKG'], [12.6, 35, 3.3, 10, 'GREEN'], [17, 36, 4.4, 11, 'LIME'], [22, 35, 4.6, 12, 'GREEN'], [27, 36, 5, 13, 'DARKG'], [33, 34, 4.6, 14, 'GREEN']]) back(x, z, k, { seed: s, w: k * 1.15, pal: p, leaf: 16 });
 
     yield;
@@ -51,10 +54,13 @@
     S.haze = 0.24;
     K.house(-46, FZ + 0.4, 90, { w: 11, d: 8, e: 5.2, r: 3, hip: 1, seed: 2, c: '#efe2c8', rp: GREYT, dc: '#35506b' });
     K.house(-32.4, FZ + 0.4, 90, { w: 9.6, d: 8, e: 5.2, r: 3, brick: 1, pal: RB, hip: 1, seed: 1, rp: BROWN, dc: '#e9e6dc' });
+    yield;
     back(-21.2, FZ + 2.2, 6.6, { seed: 21, w: 5, leaf: 16 }); hedge(-32, -19.4, FE + 0.3, 1.25, { seed: 22, pal: 'DARKG' });
     S.haze = 0.17; terrace(S, K, fr, sd, dusk);
+    yield;
     S.haze = 0;
     nextdoor(S, K, dusk, N, back);
+    yield;
     house(S, K, fr, sd, dusk); leanto(S, K, dusk, N);
 
     yield;

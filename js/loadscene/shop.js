@@ -39,11 +39,15 @@
     yield;
     // ================= THE DISTANCE
     K.hills();
+    yield;
     const back = (x, z, k, s, p, l = 12) => tree(x, z, k, { nosh: 1, leaf: l, n: 11, seed: s, w: k * 0.9, pal: p });
-    S.haze = 0.5; for (let i = 0; i < 8; i++) { const x = -92 + i * 9.5, z = 46 + i * 7; back(x + 5, z + 5, 9 + (i % 3), 70 + i, 'GREEN', 8); K.house(x, z, 48, { w: 9.5, d: 8, e: 5.1, r: 3, hip: i % 2, c: ['#e9ddc8', '#dfd3c4', '#efe8da'][i % 3], brick: i % 3 === 1, seed: i, chu: 6 }); }
+    S.haze = 0.5; for (let i = 0; i < 8; i++) { yield; const x = -92 + i * 9.5, z = 46 + i * 7; back(x + 5, z + 5, 9 + (i % 3), 70 + i, 'GREEN', 8); K.house(x, z, 48, { w: 9.5, d: 8, e: 5.1, r: 3, hip: i % 2, c: ['#e9ddc8', '#dfd3c4', '#efe8da'][i % 3], brick: i % 3 === 1, seed: i, chu: 6 }); }
     S.haze = 0.34; for (const [x, z, k, s, p] of [[-52, 44, 9, 4, 'GREEN'], [-44, 52, 10, 5, 'DARKG'], [-35, 55, 9, 6, 'LIME'], [-27, 58, 10, 7, 'GREEN'], [9, 74, 11, 13, 'DARKG'], [18, 72, 10.5, 14, 'GREEN'], [26.5, 70, 10, 15, 'LIME'], [34, 66, 10.5, 16, 'GREEN'], [42, 60, 9, 17, 'DARKG']]) back(x, z, k, s, p);
+    yield;
     S.haze = 0.2; for (const [x, z, k, s, p] of [[-31, 34, 7.6, 8, 'GREEN'], [-38, 26, 7, 9, 'LIME'], [23.5, 60, 8.2, 18, 'GREEN'], [31.5, 57, 7.6, 19, 'DARKG'], [38.5, 52, 7.2, 20, 'GREEN']]) back(x, z, k, s, p, 16);
+    yield;
     for (let i = 0; i < 9; i++) hedge(-24.5 + i * 0.2, -23.3 + i * 0.2, 56 - i * 4.4, 1.5, { seed: 60 + i, pal: 'DARKG', nosh: 1 });
+    yield;
     S.haze = 0.14; for (let i = 0; i < 4; i++) hedge(15.5 + i * 6.2, 22 + i * 6.2, 55.2, 1.7, { seed: 90 + i, pal: 'DARKG', nosh: 1 }); S.haze = 0;
 
     shop(S, dusk, wide);

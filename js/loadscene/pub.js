@@ -39,13 +39,17 @@
     yield;
     // ================= THE DISTANCE: far fields and the estuary's cranes, then roofs and trees, paler the further off
     K.hills();
+    yield;
     S.haze = 0.5; { const r = S.rng(14); const zz = 150; const xs = wide ? [-50, -37, -24, 27, 40, 52] : [-24, -11, 9, 21]; xs.forEach((x, i) => { tree(x - 6, zz + 4, 8 + r() * 3, { seed: 40 + i, w: 9, n: 9, leaf: 8, nosh: 1 }); house(x - 4.5, zz, 84 + r() * 14, { w: 10, e: 5, r: 3.1, hip: i % 2, c: ['#e9ddc8', '#dfd3c4', '#efe8da'][i % 3], brick: i % 3 === 1, seed: i, chu: 7 }); }); }
+    yield;
     S.haze = 0.3;
     if (wide) { house(-34.5, 97, 78, { w: 10, d: 8, e: 5.2, r: 3.2, brick: 1, n: 2, dr: 0, seed: 0, dc: '#7a2236' }); tree(-23.2, 92, 9, { seed: 3, w: 7.5 }); tree(-38, 90, 7, { seed: 6, w: 6, pal: 'LIME' }); }
     else { tree(-14.6, 94, 10, { seed: 3, w: 7.5 }); tree(-17.6, 88, 6.5, { seed: 6, w: 6, pal: 'LIME' }); }
+    yield;
     // behind the walkway: the long pale house with the jettied upper floor you can see through the gap in the photo
     { const F = S.frame(V.bx + 11, 92, 84), s = wS(F, 0), w = 30; mass([{ pl: s, pts: [[0, 0], [w, 0], [w, 2.6], [0, 2.6]], mat: 'brick', pal: ['#8f5a44', '#a0674e', '#7f4c39'] }, { pl: wS(F, 0.6), pts: [[-0.4, 2.6], [w + 0.4, 2.6], [w + 0.4, 5], [-0.4, 5]], mat: 'render', c: '#f0dcd2' }, slope(F(-0.7, 4.9, 1), F(1, 4.9, 1), F(-0.7, 7.6, -3), 'roofW', [F(-0.7, 4.9, 1), F(w + 0.7, 4.9, 1), F(w + 0.7, 7.6, -3), F(-0.7, 7.6, -3)], { pal: ['#8a6a58', '#7c5d4d', '#977665', '#6f5244'], clean: 1 })], { lw: 2.3 }); for (let a = 0.4; a < w; a += 2.3) { trim(rect(wS(F, 0.6), a, 2.62, 0.2, 2.3), '#4b352c', 'S', 0.8); } for (let a = 3.2; a < w - 2; a += 4.6) { win(wS(F, 0.6), a, 3.3, 1.3, 1.1, { lit: dusk && a % 3 < 1.6 }); win(s, a, 0.9, 1.4, 1.1, { lit: dusk && a % 2 < 1 }); } }
     if (wide) { tree(24.6, 88, 9.6, { seed: 9, w: 8 }); tree(31.6, 80, 7.4, { seed: 11, w: 7, pal: 'LIME' }); house(29.5, 104, 100, { w: 10, d: 8, e: 5.2, r: 3, hip: 1, seed: 1, c: '#f1e6cf', dc: '#7a2236' }); S.shadow(35, 92, 3, 1, 0.2); S.car('suv', 31.2, 93, 196, '#3c5a4a', {}); fence(18.5, HW(80) + 2, 80, 1.15); }
+    yield;
     S.haze = 0.14; if (wide) { hedge(-HW(76) - 2, V.bx - 9.5, 76, 1.7, { seed: 61, pal: 'DARKG' }); } else hedge(-HW(76) - 2, V.bx - 7.6, 76, 1.8, { seed: 61, pal: 'DARKG' });
     S.haze = 0;
 
