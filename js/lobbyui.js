@@ -105,8 +105,8 @@
   const UP = { pub: [796, 318], garden: [800, 290], shop: [790, 300], restaurant: [790, 300] }, WD = { pub: 0.79, garden: 0.86, shop: 0.87, restaurant: 0.86 };
   function street(pl) {
     const { top, lh, fl } = hometop(), W = S.w, H = S.h; let sky, st;
-    if (S.wide) { const fy = WD[pl], k = Math.max(W / 1920, fl / (1200 * (1 - fy)) + 0.01), w = 1920 * k, h = 1200 * k; sky = `<img class="bg cover" src="${u('sk_' + pl)}" alt="">`; st = `<img class="bg str" src="${u('wd_' + pl)}" alt="" style="left:${(W - w) / 2}px;top:${H - fl - fy * h}px;width:${w}px;height:${h}px">`; }
-    else { const z = W / 390, [fy, roof] = UP[pl], y = H - fl - Math.max(712, Math.min(fy, (H - fl - top - lh * 0.86) / z + roof)) * z, bw = `top:${Math.min(y, 0)}px;left:0;width:${W}px;height:${844 * z}px`; sky = `<img class="bg" src="${u('sk_' + pl)}" alt="" style="${bw}">`; st = `<img class="bg str" src="${u('st_' + pl)}" alt="" style="${bw.replace(/^top:[^;]*/, `top:${y}px`)}">`; }
+    if (S.wide) { const fy = WD[pl], k = Math.max(W / 1920, fl / (1200 * (1 - fy)) + 0.01), w = 1920 * k, h = 1200 * k; sky = `<img class="bg cover" src="${u('sk_' + pl)}" alt="">`; st = `<img class="bg str" src="${u('wd_' + pl)}" alt="" style="left:${(W - w) / 2}px;top:${H - fl - fy * h}px;width:${w}px;height:${h}px;transform-origin:50% ${fy * h}px">`; }
+    else { const z = W / 390, [fy, roof] = UP[pl], y = H - fl - Math.max(712, Math.min(fy, (H - fl - top - lh * 0.86) / z + roof)) * z, bw = `top:${Math.min(y, 0)}px;left:0;width:${W}px;height:${844 * z}px`; sky = `<img class="bg" src="${u('sk_' + pl)}" alt="" style="${bw}">`; st = `<img class="bg str" src="${u('st_' + pl)}" alt="" style="${bw.replace(/^top:[^;]*/, `top:${y}px`)};transform-origin:50% ${H - fl - y}px">`; }
     return `<div id="lob-bg" style="transform-origin:50% ${H - fl}px">${sky}<div class="rays" style="left:${W / 2 - 600}px;top:${top + lh / 2 - 600}px"></div>${st}</div><div class="dusk" style="height:${fl + 90}px"></div>`;
   }
   const sidePl = () => (picked() || C.pick()).place;
@@ -305,7 +305,7 @@
   // bodies, names and INVITE boxes. Who's in front (z) covers who's behind, so a name on somebody's chest has to be on its owner's
   let spots = null;
   const at = (e) => { let x = 0, y = 0; for (let q = e; q && q !== lob; q = q.offsetParent) { x += q.offsetLeft; y += q.offsetTop; } return { x, y, w: e.offsetWidth, h: e.offsetHeight }; };
-  const fixed = () => { const L = []; for (const e of $$('.hd > button, .side .rc, .deck, .nav', pgs)) if (e.offsetWidth) L.push(at(e)); for (const l of $$('.lgo > span', pgs)) { const A = [...l.children].map(at); if (A.length) L.push({ x: A[0].x, y: A[0].y, w: A[A.length - 1].x + A[A.length - 1].w - A[0].x, h: A[0].h }); }
+  const fixed = () => { const L = []; for (const e of $$('.hd > button, .side .rc, .deck, .nav', pgs)) if (e.offsetWidth) L.push(at(e)); for (const l of $$('.lgo > span', pgs)) { const A = [...l.children].map(at); if (A.length) L.push({ x: A[0].x, y: A[0].y, w: A[A.length - 1].x + A[A.length - 1].w - A[0].x, h: A[0].h * (l.className === 'l2' ? 1.34 : 1) }); }      // (the last line's letters stand on 8px of brass, below their own box)
     const m = $('#lob-more', pgs); if (m && !m.hidden) { const b = at(m); L.push({ ...b, x: (S.w - b.w) / 2 }); } return L; };
   const faceBox = (x, y, k) => ({ x: x - 10.5 * k, y: y - 14.5 * k, w: 21 * k, h: 26.5 * k });      // (x, y: the middle of a head; k: pixels a centimetre)
   const headAt = (p, s) => ({ x: S.w / 2 + s.x, y: S.h - s.y - (tall(p) - 14) * s.k * (s.r || 1) });
@@ -360,8 +360,9 @@
   }
 
   // the ground everybody's on: the street as it always was, or the same place from higher up. One fades into the other as the camera goes up and back
+  // (only the street gets smaller as it goes, css .hi .str. The sky never does, or it'd stop short of the top of the page)
   function viewTo(V, capn, first) {
-    const bg = $('#lob-bg'), pg = bg.parentNode, was = pg.classList.contains('hi'); bg.style.transform = `scale(${V ? 0.86 : ZOOM[capn]})`; let e = $('#lob-hi', pg);
+    const bg = $('#lob-bg'), pg = bg.parentNode, was = pg.classList.contains('hi'); bg.style.transform = `scale(${V ? 1 : ZOOM[capn]})`; let e = $('#lob-hi', pg);
     if (V) { const pl = streetPl(), k = hiKey(pl), f = S.h - hometop().fl; if (!e || e.dataset.k !== k) { if (e) e.remove(); bg.insertAdjacentHTML('afterend', `<div id="lob-hi" data-k="${k}"><img alt="" src="${u(k)}"></div>`); e = $('#lob-hi', pg); }
       const i = e.firstChild, s = `left:${V.x}px;top:${V.y}px;width:${V.w}px;height:${V.h}px`; e.style.transformOrigin = `50% ${f}px`;
       // (the picture's drawn at the size it ends up, and starts from the size it was: nearer, coming up from four; or as near as it was before)

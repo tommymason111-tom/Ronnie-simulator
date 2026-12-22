@@ -15,12 +15,12 @@ window.LobbyFit = (function () {
   const hit = (a, b, g = 0) => a.x < b.x + b.w + g && b.x < a.x + a.w + g && a.y < b.y + b.h + g && b.y < a.y + a.h + g;
   const over = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
 
-  function choose(items, walls, tries = 6000) {
+  function choose(items, walls, tries = 3000) {
     const L = items.map((q, i) => ({ i, at: q.at.map(p => ({ x: p.x, y: p.y, w: q.w, h: q.h, c: p.c })).filter(p => !walls.some(b => hit(p, b, 1))).sort((a, b) => a.c - b.c) })), out = items.map(() => null);
     const todo = L.filter(q => q.at.length).sort((a, b) => a.at.length - b.at.length), n = todo.length, low = new Array(n + 1).fill(0), got = new Array(n); for (let k = n - 1; k >= 0; k--) low[k] = low[k + 1] + todo[k].at[0].c;
     let best = Infinity, left = tries, win = null;      // (whoever has the fewest places goes first; a place left out costs 1000, so everyone's in if they can be)
     const go = (k, c) => { if (c + low[k] >= best || left-- < 0) return; if (k === n) { best = c; win = got.slice(); return; }
-      for (const p of todo[k].at) { let ok = true; for (let j = 0; j < k && ok; j++) if (got[j] && hit(p, got[j], 2)) ok = false; if (!ok) continue; got[k] = p; go(k + 1, c + p.c); if (left < 0) return; }
+      for (const p of todo[k].at) { if (c + p.c + low[k + 1] >= best) break; left -= 0.02; let ok = true; for (let j = 0; j < k && ok; j++) if (got[j] && hit(p, got[j], 2)) ok = false; if (!ok) continue; got[k] = p; go(k + 1, c + p.c); if (left < 0) return; }
       got[k] = null; go(k + 1, c + 1000); };
     go(0, 0); if (win) todo.forEach((q, k) => { out[q.i] = win[k]; }); return out;
   }
@@ -57,7 +57,7 @@ window.LobbyFit = (function () {
   function notice(o) {
     let best = null, bc = Infinity;
     o.shapes.forEach((q, s) => { for (let y = o.top || 4; y <= o.H - q.h - 4; y += 4) for (let i = 0; i < 2 * o.W; i += 8) { const x = (o.W - q.w) / 2 + (i % 16 ? -1 : 1) * i / 2; if (x < 5 || x > o.W - q.w - 5) { if (i > o.W) break; continue; }
-      const b = { x, y, w: q.w, h: q.h }; let c = y * 0.3 + Math.abs(x + q.w / 2 - o.W / 2) * 0.5 + s * 8; if (c >= bc || o.walls.some(k => hit(b, k, 3))) continue; for (const k of o.bodies || []) c += over(b, k) * 0.05; if (c < bc) { bc = c; best = { ...b, s }; } } });
+      const b = { x, y, w: q.w, h: q.h }; let c = y * 0.3 + Math.abs(x + q.w / 2 - o.W / 2) * 0.5 + s * 8; if (c >= bc || o.walls.some(k => hit(b, k, o.gap || 7))) continue; for (const k of o.bodies || []) c += over(b, k) * 0.05; if (c < bc) { bc = c; best = { ...b, s }; } } });
     return best;
   }
   // ---- everybody's name. o: { tags: [{ w, h, i }], who: [{ x, y (their feet), k (pixels a cm), H (how tall on the screen), z, f: their
@@ -66,7 +66,7 @@ window.LobbyFit = (function () {
   function names({ tags, who, walls, W }) {
     const items = tags.map(({ w, h, i }) => { const { x: cx, y: fy, k, H, z } = who[i], at = [], put = (y, c) => { for (let d = 0; d <= w / 2 + 6 * k; d += 4) for (const g of d ? [-1, 1] : [1]) { const x = Math.max(3, Math.min(W - w - 3, cx - w / 2 + g * d)); let cost = c + Math.abs(x + w / 2 - cx);
           for (let j = 0; j < who.length; j++) if (j !== i && who[j].z >= z && y + h > who[j].b.y + H * 0.13 && Math.abs(x + w / 2 - who[j].x) < Math.abs(x + w / 2 - cx) + 14) cost += 60; at.push({ x, y, c: cost }); } };      // (on somebody else, and it would look like theirs)
-      for (let u = 0; u < 3; u++) put(fy - H - 3 - h - u * 7, u * 9); put(fy - h + 6, 26); put(fy - h - 6, 30); for (const [f, c] of [[0.16, 40], [0.3, 46], [0.42, 50], [0.54, 54], [0.66, 60]]) put(fy - H * f - h, c); return { w, h, at }; });
+      for (let u = 0; u < 3; u++) put(fy - H - 3 - h - u * 7, u * 9); put(fy - H - 6 - 2 * h, 28); put(fy - H - 9 - 3 * h, 36); put(fy - h + 6, 90); put(fy - h - 6, 94); for (let f = 0.72; f > 0.15; f -= 0.04) put(fy - H * f - h, 74 - f * 40); return { w, h, at }; });      // (down their front, if there's no room over them)
     return choose(items, walls);
   }
 
