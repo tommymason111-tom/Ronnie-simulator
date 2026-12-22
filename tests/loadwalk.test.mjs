@@ -73,7 +73,7 @@ export default async function () {
       try {
         await p.addInitScript(iphone); await p.addInitScript(`window.__look = ${look.toString()}`);
         await p.route(/js\/main\.js/, r => r.fulfill({ body: '', contentType: 'application/javascript' }));
-        let n = 0; await p.route(/assets\/ink\/folk\//, async r => { await sleep(300 + (n++ % 4) * 500); r.fallback(); });      // (the squad's pictures arrive late: the scene's made again)
+        let n = 0; await p.route(/assets\/ink\/(folk|loading)\//, async r => { await sleep(300 + (n++ % 4) * 500); r.fallback(); });      // (the pictures arrive late: the bedroom made again, the places' people laid over their picture part way through)
         await p.goto('http://game.local/index.html', { waitUntil: 'commit', timeout: 0 });
         await p.waitForFunction(() => window.__howto && window.__lsShow && window.LoadArt && window.InkFolk, null, { timeout: 120000 });
         for (let load = 1; load <= LOADS; load++) {
