@@ -1,6 +1,7 @@
 // THE NEW HOME SCREEN AND LOBBY (js/lobbyui.js, css/lobby.css; the owner's design, 2026-12-22), on an upright phone first:
 //   title   only the name of the game, Ronnie and PLAY show; he's in the middle, between the two, with six bits of food round
 //           him, all of it on the screen. (Upright phones big and small, a phone on its side, a computer, a tablet)
+//   back    dragging food (or anything) on the title never moves the page, and he comes back from the lobby the same shape as he was
 //   name    no username yet: PLAY drops the pub sign, in the middle, with no LATER on it. The name goes up on the sign. With the
 //           server out of reach you still get in, through his mouth, and the name's kept to ask for again
 //   pages   every page and pop-up at five sizes: no words cut off or on top of others, every button on the screen and pressable
@@ -17,7 +18,7 @@ import fs from 'fs';
 import path from 'path';
 import { launch, newPage, sleep, checker, ROOT } from './lib/game.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';
-const PARTS = (process.env.NL || 'title,name,pages,you,room,friends,game').split(','), DIR = process.env.SHOT_DIR || '';
+const PARTS = (process.env.NL || 'title,back,name,pages,you,room,friends,game').split(','), DIR = process.env.SHOT_DIR || '';
 const lib = (f) => fs.readFileSync(path.join(ROOT, 'tests/lib', f), 'utf8');
 const SIZES = [['phone', 390, 844, true], ['small', 360, 640, true], ['side', 844, 390, true], ['pc', 1280, 720, false], ['tablet', 820, 1180, true]];
 const named = (p, n = 'big_ron_99') => p.addInitScript((n) => { try { if (!localStorage.getItem('rs_uname')) localStorage.setItem('rs_uname', n); } catch (e) {} }, n);
@@ -42,6 +43,18 @@ export default async function () {
     C.ok(r.food.length === 6 && r.food.every(([x, y]) => x > 24 && x < r.W - 24 && y > 20 && y < r.H - 20), `title ${n}: food off the edge or missing: ${JSON.stringify(r.food)}`);
     for (const k of ['logo', 'play']) C.ok(r[k].l >= 8 && r[k].r <= r.W - 8 && r[k].t >= 6 && r[k].b <= r.H - 6, `title ${n}: ${k} too near the edge: ${JSON.stringify(r[k])}`);
     errs('title ' + n, p); await p.context().close();
+  };
+  // an iPhone's finger on the title: nothing you drag, food or not, ever moves the page (menu.js scrolls pages by hand). Then in through his mouth
+  // with a real tap, and back by "Opening screen": he's exactly as he was (he came back drawn for a square, stretched to the phone's shape)
+  const back = async () => {
+    const p = await newPage(b, { width: 393, height: 708, mobile: true }); await named(p); await p.goto('http://game.local/index.html'); C.ok(await until(p, () => window.ronnieHero && document.querySelector('.herobox.three'), null, 45000), 'back: Ronnie never turned up'); await sleep(1500);
+    const cdp = await p.context().newCDPSession(p), drag = async (x, y, dx, dy) => { const at = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] }); await at('touchStart', x, y); for (let i = 1; i <= 10; i++) { await at('touchMove', x + dx * i / 10, y + dy * i / 10); await sleep(25); } const top = await p.evaluate(() => [document.querySelector('.screen[data-s="title"]'), document.querySelector('#start'), document.scrollingElement, document.body].map(e => Math.round(e.scrollTop)).concat(Math.round(document.querySelector('.playbtn').getBoundingClientRect().top))); await at('touchEnd'); return top; };
+    const how = () => p.evaluate(() => { const m = ronnieHero.mouthScreen(), f = ronnieHero.trayScreen(); return { mx: m.x, my: m.y, r: m.r, food: f.map(q => [q.x, q.y]) }; }), was = await how(), play = await p.evaluate(() => Math.round(document.querySelector('.playbtn').getBoundingClientRect().top)), low = was.food.reduce((a, q) => (q[1] > a[1] ? q : a));
+    for (const [n, t] of [['the background', await drag(196, 560, 0, -300)], ['the food', await drag(low[0], low[1], 10, -260)], ['PLAY', await drag(196, play + 30, 0, -200)]]) C.ok(t.slice(0, 4).every(v => v === 0) && Math.abs(t[4] - play) < 14, `back: dragging ${n} moved the page: ${JSON.stringify(t)}, PLAY was at ${play}`);
+    await sleep(1500); const at = await p.evaluate(() => { const r = document.querySelector('.playbtn').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }); await p.touchscreen.tap(...at); C.ok(await until(p, () => LobbyUI.state.pg === 'home'), 'back: PLAY never got to the lobby'); await sleep(900);
+    await p.evaluate(() => LobbyUI.act.title()); await sleep(3500); await pic(p, 'back'); const is = await how();
+    C.ok(Math.abs(is.mx - was.mx) < 6 && Math.abs(is.my - was.my) < 12 && Math.abs(is.r - was.r) < 3 && is.food.every((q, i) => Math.hypot(q[0] - was.food[i][0], q[1] - was.food[i][1]) < 24), `back: he came back a different shape: ${JSON.stringify(was)} -> ${JSON.stringify(is)}`);
+    errs('back', p); await p.context().close();
   };
   const name = async () => {
     const p = await newPage(b, { width: 390, height: 844, mobile: true, uname: true }); await p.goto('http://game.local/index.html'); await until(p, () => window.ronnieHero, null, 45000); await sleep(500);
@@ -136,7 +149,7 @@ export default async function () {
     await p.evaluate(() => window.__menuBack('title')); C.ok(await until(p, () => LobbyUI.state.on && LobbyUI.state.pg === 'home'), 'game: leaving it should land in the lobby'); C.ok((await p.evaluate(() => MenuCore.pick().mode)) === 'bulkoff', 'game: what you were playing isn\'t still picked'); errs('game', p); await p.context().close();
   };
   try {
-    const jobs = []; for (const k of PARTS) { if (k === 'title') for (const s of SIZES) jobs.push(() => title(s)); else if (k === 'pages') for (const s of SIZES) jobs.push(() => pages(s)); else jobs.push({ name, you, room, friends, game }[k]); }
+    const jobs = []; for (const k of PARTS) { if (k === 'title') for (const s of SIZES) jobs.push(() => title(s)); else if (k === 'pages') for (const s of SIZES) jobs.push(() => pages(s)); else jobs.push({ back, name, you, room, friends, game }[k]); }
     let i = 0; const run = async () => { while (i < jobs.length) { const j = jobs[i++]; try { await j(); } catch (e) { C.ok(false, 'CRASHED: ' + String(e.stack || e).slice(0, 400)); } } }; await Promise.all([run(), run()]);      // (two at a time)
   } finally { await b.close(); }
   return C.fails;

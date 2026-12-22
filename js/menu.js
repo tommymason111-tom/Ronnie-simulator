@@ -824,7 +824,8 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   // Some phones don't scroll a menu page (the character list) when you drag it. If a drag doesn't move the page by
   // itself, move it ourselves.
   { let last = null, y0 = 0, sy0 = 0, scr = null, manual = false;
-    start.addEventListener('touchstart', (e) => { if (e.touches.length !== 1) { last = null; return; } scr = e.target.closest('.screen'); last = y0 = e.touches[0].clientY; sy0 = scr ? scr.scrollTop : 0; manual = false; }, { passive: true });
+    start.addEventListener('touchstart', (e) => { if (e.touches.length !== 1) { last = null; return; } scr = e.target.closest('.screen'); if (scr && !/auto|scroll/.test(getComputedStyle(scr).overflowY)) scr = null;      // (a page that isn't meant to scroll, the title: never moved by hand)
+      last = y0 = e.touches[0].clientY; sy0 = scr ? scr.scrollTop : 0; manual = false; }, { passive: true });
     start.addEventListener('touchmove', (e) => { if (last === null || !scr || e.touches.length !== 1) return; const y = e.touches[0].clientY, dy = last - y; last = y;
       if (!manual && Math.abs(y - y0) > 24 && scr.scrollTop === sy0 && scr.scrollHeight > scr.clientHeight + 4) manual = true;      // (it's not scrolling by itself)
       if (manual) scr.scrollTop += dy; }, { passive: true });

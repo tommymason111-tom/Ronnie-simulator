@@ -441,13 +441,18 @@
     if (real) { e.preventDefault(); e.stopImmediatePropagation(); dive(); }
   }, true);
   addEventListener('rs-screen', () => root.classList.remove('lob-ask'));
+  // The title never moves: a finger on it feeds Ronnie or presses PLAY, and that's all. (An iPhone also slides the whole page up for its
+  // keyboard, and can leave it there when the keyboard goes.)
+  const still = () => { const t = $('.screen[data-s="title"]'); for (const e of [t, $('#start'), document.scrollingElement, document.body]) if (e && e.scrollTop) e.scrollTop = 0; if (scrollY) scrollTo(0, 0); };
+  $('.screen[data-s="title"]').addEventListener('touchmove', (e) => { if (live() && e.cancelable) e.preventDefault(); }, { passive: false });
+  addEventListener('rs-screen', () => { if (live()) still(); }); document.addEventListener('focusout', () => setTimeout(() => { if (live() && !(document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName))) still(); }, 80));
 
   // the lobby's pictures are fetched while you're on the title (the pub first), so it never opens on an empty street
   const warm = () => setTimeout(async () => { if (C.gone()) return; const p = streetPl(), c = C.char(), L = ['sk_' + p, (S.wide ? 'wd_' : 'st_') + p, S.look === '3d' ? 's_' + c : c === 'ronnie' ? 'r_0' : 'p_' + PF[c], 'm_' + C.cardOf(C.pick().mode)]; for (const k of L) { const i = new Image(); i.src = u(k); try { await i.decode(); } catch (e) {} } }, 900);
   if (!/[?&]go=1/.test(location.search)) { if (document.readyState === 'complete') warm(); else addEventListener('load', warm, { once: true }); }
   // where Ronnie goes on the title: centred between the logo and PLAY, as big as fits, his food in a ring round him (ronnieHero.js layout)
   function heroLayout() {
-    const W = innerWidth, H = innerHeight, l = $('#logo'), side = W > H && H <= 520, a = side ? 8 : l.offsetTop + l.offsetHeight + 10, b = side ? H - 8 : H - 26 - 64 - 6;
+    const bx = $('.herobox'), W = (bx && bx.clientWidth) || innerWidth, H = (bx && bx.clientHeight) || innerHeight, l = $('#logo'), side = W > H && H <= 520, a = side ? 8 : l.offsetTop + l.offsetHeight + 10, mb = pb.offsetParent, b = side ? H - 8 : (mb && mb.offsetHeight ? mb.offsetTop + pb.offsetTop : H - 90) - 6;
     const q = Math.min((side ? W * 0.42 : Math.min(W, 390 + (W - 390) * 0.55)) / 393, (b - a - 14) / 372), cy = (a + b) / 2 + 4 * q, hb = $('.herobox'); if (hb) { hb.style.setProperty('--hy', Math.round(H - cy + 122 * q) + 'px'); hb.style.setProperty('--hx', Math.round(W / 2) + 'px'); }      // (--hy: the top of his head, for his speech bubble)
     return { mid: cy / H, spread: side ? 1.1 : 1.75, wide: W / (327.5 * q), ry: Math.max(0.24, Math.min(0.47, (b - a) / 2 / (327.5 * q) / 1.133 - 0.12)) };
   }

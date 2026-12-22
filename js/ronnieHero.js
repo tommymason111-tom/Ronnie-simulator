@@ -78,9 +78,11 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
   const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 20);
   camera.position.set(0, 0.6, 2.05); camera.lookAt(0, 0.56, 0);
   // the new title's framing: the lens is set so `wide` of his world fills the box across, and the picture's slid so his face is at `mid`
-  const EYE_Y = 0.56, DIST = 2.05, RING = [[-0.8, 1], [0.8, 0.94], [-0.84, -0.8], [0.84, -0.76], [-0.9, 0.06], [0.9, 0.1]]; let L = null, diving = null;
-  function frameUp() { L = layout(); const w = W(), h = H(); L.off = (0.5 - L.mid) * h; L.tray = 1.5 * Math.min(L.wide, 1.3);
-    camera.fov = 2 * Math.atan(L.wide / 2 * h / w / DIST) * 180 / Math.PI; camera.near = 0.02; camera.position.set(0, 0.6, DIST); camera.lookAt(0, EYE_Y, 0); camera.setViewOffset(w, h, 0, L.off, w, h);
+  const EYE_Y = 0.56, DIST = 2.05, RING = [[-0.8, 1], [0.8, 0.94], [-0.84, -0.8], [0.84, -0.76], [-0.9, 0.06], [0.9, 0.1]]; let L = null, diving = null, reframe = false;
+  // (only while he's showing: a hidden box has no size, and he'd be framed for a square)
+  const shown = () => holder.clientWidth > 0 && holder.clientHeight > 0;
+  function frameUp() { if (!shown()) { reframe = true; if (L) return; } else reframe = false; L = layout(); const w = W(), h = H(); L.off = (0.5 - L.mid) * h; L.tray = 1.5 * Math.min(L.wide, 1.3);
+    camera.aspect = w / h; camera.fov = 2 * Math.atan(L.wide / 2 * h / w / DIST) * 180 / Math.PI; camera.near = 0.02; camera.position.set(0, 0.6, DIST); camera.lookAt(0, EYE_Y, 0); camera.setViewOffset(w, h, 0, L.off, w, h);
     SPOTS.forEach((p, i) => { const r = RING[i % 6]; p.set(r[0] * 0.334 * Math.min(L.wide, L.spread || 1.75), EYE_Y + r[1] * L.ry, 0.24); }); fadeU.value.set(0.07, 0.25); }
 
   const gltf = await new GLTFLoader().loadAsync('./assets/ronnie_head.glb');
@@ -570,7 +572,8 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
     if (!running) return;
     const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now; t += dt;     // (XR frame times can run on a different clock)
     const inVR = renderer.xr.isPresenting;
-    if (!inVR && (renderer.domElement.width !== Math.round(W() * renderer.getPixelRatio()) || renderer.domElement.height !== Math.round(H() * renderer.getPixelRatio()) || fadeU.value.x < -0.5)) {
+    if (layout && reframe && !diving && !inVR && shown()) { frameUp(); for (const o of tray) if (o !== dragging && !(eating && eating.o === o)) o.position.copy(o.userData.home); }
+    if (!inVR && (!layout || shown()) && (renderer.domElement.width !== Math.round(W() * renderer.getPixelRatio()) || renderer.domElement.height !== Math.round(H() * renderer.getPixelRatio()) || fadeU.value.x < -0.5)) {
       renderer.setSize(W(), H(), false); camera.aspect = W() / H(); if (layout && !diving) frameUp(); else camera.updateProjectionMatrix();
       if (!layout) { const rb = new THREE.Raycaster(); rb.setFromCamera(new THREE.Vector2(0, -1), camera); const hb = new THREE.Vector3();
       if (rb.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.1), hb)) fadeU.value.set(hb.y + 0.004, hb.y + 0.055); }
@@ -621,10 +624,10 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
   }
   renderer.setAnimationLoop(frame);
   function pause() { if (renderer.xr.isPresenting) return;
-    if (diving) { diving = null; jawOpen = jawTarget = nod = 0; for (const o of tray) o.position.copy(o.userData.home); if (layout) frameUp(); }      // (he's himself again next time)
+    if (diving) { diving = null; jawOpen = jawTarget = nod = 0; for (const o of tray) o.position.copy(o.userData.home); reframe = !!layout; }      // (he's himself again next time)
     for (const c of crumbList) world.remove(c); crumbList.length = 0; if (eating) { world.remove(eating.o); eating = null; jawTarget = 0; }      // (nothing left over, mid-bite, when the menu moves on)
     if (running) { running = false; renderer.setAnimationLoop(null); } }
-  function resume() { if (!running && !stopped) { running = true; last = performance.now(); renderer.setAnimationLoop(frame); } }
+  function resume() { if (!running && !stopped) { reframe = !!layout; running = true; last = performance.now(); renderer.setAnimationLoop(frame); } }
   // PLAY in VR: keep drawing him in the headset while the level loads, until the
   // game takes the session over (window.__menuVRRelease, called by main.js)
   let disposed = false;
