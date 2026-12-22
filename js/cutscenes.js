@@ -706,7 +706,9 @@ export function drawKnee(g, t, dur) {
   headline(g, `AIDAN W'S KNEE: PAIN ${Math.round(lvl)}/10`, lvl > 10 ? '#ff8a80' : '#fff');
   g.restore();
 }
-// Joe: the worm. He's on the floor in front of you doing it: only the judges' scores up top, one brother at a time, then his own
+// Joe: the worm. He's on the floor in front of you doing it: the judges' scores up top (one brother at a time, then his
+// own), and what he's saying along the bottom, on his emote's beats (js/emotekit/joe.js)
+const WORM_SAYS = [[0.15, 1.4, 'Stand back, lads. Watch this now.'], [2.6, 4.6, 'Look at me GO! I\'m flying!'], [5.2, 6.4, 'C\'mon, legs!'], [6.95, 8, 'That was the hard bit.']];
 export function drawWorm(g, t, dur) {
   g.clearRect(0, 0, W, H); const a = fadeIO(t, dur);
   g.save(); g.globalAlpha = a;
@@ -720,6 +722,8 @@ export function drawWorm(g, t, dur) {
     text(g, who, 0, -ch / 2 + ch * 0.25, ch * 0.22, '#fff', { maxW: cw - 12 }); text(g, n, 0, ch / 2 - ch * 0.12, ch * 0.56, '#111');
     g.restore();
   });
+  const w = WORM_SAYS.find(q => t >= q[0] && t < q[1]); if (w) { const bw = Math.min(W - 40, 560), y = bottom() - 92, z = 0.8 + 0.2 * ease((t - w[0]) / 0.18);
+    g.save(); g.translate(W / 2, y + 40); g.scale(z, z); g.fillStyle = '#fff'; g.strokeStyle = '#00897B'; g.lineWidth = 5; rr(g, -bw / 2, -40, bw, 80, 18); g.fill(); g.stroke(); text(g, w[2], 0, 11, 32, '#111', { maxW: bw - 30, shrink: 0.8 }); g.restore(); }
   g.restore();
 }
 export const OVERLAYS = { worm: drawWorm, knee: drawKnee, beer: drawBeer, dating: drawDating, diet: drawDiet, flash: drawFlash, oasis: drawOasis, rod: drawRod, tackle: drawTackle, trip: drawTrip, jig: drawJig, nutmeg: drawNutmeg, pepsi: drawPepsi, siu: drawSiu };

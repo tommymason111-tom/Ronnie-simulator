@@ -1062,13 +1062,12 @@ export class SquadMember extends Character {
 
   // JOE'S WORM: his own emote (js/emotekit/joe.js), done on the floor in front of you while you're stuck watching. He
   // stops to tell you how well it's going
-  wormEm() { return this._wormEm || (this._wormEm = new EmotePlayer(this, this.scene, (txt, at, snd, sid) => { if (snd) sfx(snd, this.headPos(new THREE.Vector3()), 0.8, sid); })); }
-  wormStep(dt, t) {
-    const em = this.wormEm(), half = this.signDur * 0.5;
-    if (t - dt <= 0) { em.start('worm'); this.say('worm', 4); }
-    if (t >= half && t - dt < half) this.say('worm', 4);
-    if (em.active) em.update(dt, false);
-  }
+  // (the emote's own words are his bubble, for anyone near who isn't stuck watching: that screen has its own, cutscenes.js
+  // drawWorm. The last ones, once you're let go, are for you too)
+  wormEm() { return this._wormEm || (this._wormEm = new EmotePlayer(this, this.scene, (txt, at, snd, sid) => {
+    if (snd) sfx(snd, this.headPos(new THREE.Vector3()), 0.8, sid);
+    if (this.dnPose !== 'worm' && /[A-Z]/.test(txt || '') && txt[0] !== '*') this.say(/WORM/.test(txt) ? 'worm' : txt, this._wormEm.t > 8 ? 4 : 3.9); })); }
+  wormStep(dt, t) { const em = this.wormEm(); if (t - dt <= 0) em.start('worm'); if (em.active) em.update(dt, false); }
   // (Date Night: over and over, till he's told to stop)
   wormLoop(t) { const em = this.wormEm(), dt = Math.max(0, Math.min(0.1, t - (this._wormT ?? t))); this._wormT = t; if (!em.active) em.start('worm'); if (em.active) em.update(dt, false); }
 

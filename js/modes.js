@@ -656,8 +656,7 @@ export class Director {
         setTimeout(() => { P.effect('spin', 1.4, { turns: 3, speed: 16 }); P.effect('dizzy', 6, { amp: 2.8 }); fx.dizzyStars(6); tint(0xffd400, 6, 0.08); fx.cutscene('nutmeg', 3.5); g.words.show('WHOA-OA-OA!', P.head.clone().addScaledVector(P.fwd, 0.7), '#f0b440', 0.1, 1.5); }, 450);
         break;
       }
-      case 'worm': { const n = wormLen(); P.effect('frozen', n); P.effect('noEat', n); fx.cutscene('worm', n);      // (Joe's worm, squad.js wormStep: you're stuck there till it's over)
-        setTimeout(() => { if (!who.disposed && who.state === 'act') { sfx('thud', who.pos, 0.6); g.words.show('FLOP!', P3(who.pos.x, 0.7, who.pos.z), '#ffd400', 0.09, 1); } }, n * 500); break; }
+      case 'worm': { const n = wormLen() * 0.78; P.effect('frozen', n); P.effect('noEat', n); fx.cutscene('worm', n); break; }      // (Joe's worm, squad.js wormStep: you're stuck there till he's on his knees telling you he nailed it)
       case 'turkey': P.effect('frozen', TURKEY_LEN + 0.4); P.dropAll(); sfx('plane', null, 1); fx.cutscene('turkey', TURKEY_LEN); break;
     }
   }

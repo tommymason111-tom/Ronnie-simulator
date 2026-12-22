@@ -9,7 +9,7 @@ import path from 'path';
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 // (nothing cut off, off the side, or on top of another: the cards of a picker)
 const FIT = (sel) => { const m = [...document.querySelectorAll(sel)], bad = [], R = m.map(e => e.getBoundingClientRect());
-  m.forEach((e, i) => { const r = R[i], n = e.textContent.trim().slice(0, 14); if (r.left < 0 || r.right > innerWidth) bad.push(n + ' off the side');
+  m.forEach((e, i) => { const r = R[i], n = e.textContent.trim().slice(0, 14); if (r.width < 20) bad.push(n + ' not showing'); if (r.left < 0 || r.right > innerWidth) bad.push(n + ' off the side');
     for (const t of [e, ...e.querySelectorAll('b, .atk')]) if (t.scrollWidth > t.clientWidth + 2 && getComputedStyle(t).overflow !== 'visible') bad.push(n + ' cut off');
     for (const t of e.querySelectorAll('b, .atk')) { const q = t.getBoundingClientRect(); if (q.left < r.left - 1 || q.right > r.right + 1 || q.bottom > r.bottom + 1) bad.push(n + ' spills out'); }
     for (let j = i + 1; j < R.length; j++) { const q = R[j]; if (r.left < q.right - 1 && q.left < r.right - 1 && r.top < q.bottom - 1 && q.top < r.bottom - 1) bad.push(n + ' / ' + m[j].textContent.trim().slice(0, 14)); } });
@@ -48,6 +48,8 @@ export default async function () {
     let f = await m.evaluate(FIT, '#roster .mate'); C.ok(f.n === 16 && !f.bad.length, `MEET THE SQUAD: ${f.n} cards, ${f.bad.slice(0, 4).join(' | ')}`);
     await ev(() => { const c = [...document.querySelectorAll('#roster .mate')].find(x => x.querySelector('b').textContent === 'Joe'); c.scrollIntoView({ block: 'center' }); c.click(); }); await sleep(500);
     C.ok(/^Joe:.*worm/i.test(await ev(() => document.querySelector('#mate-quote').textContent)), 'tapping Joe doesn\'t bring up his line');
+    const mq = await ev(async () => { let s = document.querySelector('#roster'); while (s && !(s.scrollHeight > s.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(s).overflowY))) s = s.parentElement; if (s) s.scrollTop = 99999; await new Promise(r => setTimeout(r, 300)); return document.querySelector('#mate-quote').getBoundingClientRect().top - [...document.querySelectorAll('#roster .mate')].pop().getBoundingClientRect().bottom; });
+    C.ok(mq >= 0, `MEET THE SQUAD: what he says covers his card by ${Math.round(-mq)}px, scrolled right down`);
     if (dir) await m.screenshot({ path: `${dir}/meet.png` });
     await ev(() => document.querySelector('#squad-back, [data-s="squad"] .backbtn').click()); await sleep(400);
     await ev(() => document.querySelector('.playbtn').click()); await sleep(400); await ev(() => document.querySelector('#pick-multi').click()); await sleep(900);
@@ -81,11 +83,13 @@ export default async function () {
       while (c.signT > 0 && t < 30) { RS.sim(0.1, 1 / 30); t += 0.1; await nap(5); if (c._wormEm && c._wormEm.active) out.max = Math.max(out.max, c._wormEm.t); out.low = Math.min(out.low, c.headPos(P.head.clone()).y); out.frozen = Math.max(out.frozen, P.fx.frozen || 0); out.noEat = Math.max(out.noEat, P.fx.noEat || 0); out.scene = out.scene || !!fx.inScene; }
       RS.sim(2, 1 / 30); await nap(300); out.after = { state: c.state, frozen: P.fx.frozen > 0, worming: !!(c._wormEm && c._wormEm.active), locked: !!P.locked }; return out; });
     C.ok(!r.none, 'Joe isn\'t in The Whole Squad in the pub');
-    if (!r.none) { C.ok(r.started && r.dist > 1.2 && r.dist < 3, 'his attack never landed in front of you: ' + JSON.stringify(r)); C.ok(r.frozen > 2 && r.noEat > 2 && r.scene, 'you weren\'t held to watch it: ' + JSON.stringify(r));
+    if (!r.none) { C.ok(r.started && r.dist > 1.2 && r.dist < 3, 'his attack never landed in front of you: ' + JSON.stringify(r)); C.ok(r.frozen > 2 && r.frozen < 9 && r.noEat > 2 && r.scene, 'you weren\'t held to watch it: ' + JSON.stringify(r));
       C.ok(r.emote && r.max > 2 && r.low < 0.9, 'he never got down and did the worm (js/emotekit/joe.js `worm`): ' + JSON.stringify(r)); C.ok(r.after.state !== 'act' && !r.after.frozen && !r.after.worming && !r.after.locked, 'it never let go: ' + JSON.stringify(r.after)); }
     // the pause menu's CHANGE CHARACTER list
-    await p.evaluate(() => { document.body.classList.add('paused'); document.getElementById('pause').style.display = 'flex'; document.getElementById('pause-char').click(); }); await sleep(600);
+    await p.evaluate(() => { document.getElementById('menu-btn').click(); document.getElementById('pause-char').click(); }); await sleep(900);
     const g = await p.evaluate(FIT, '#pause-char-grid button'); C.ok(g.n === 16 && !g.bad.length, `CHANGE CHARACTER: ${g.n}, ${g.bad.slice(0, 4).join(' | ')}`);
+    const bk = await p.evaluate(() => { const b = document.getElementById('pause-chars-back'), last = document.querySelector('#pause-char-grid button:last-child').getBoundingClientRect(); b.scrollIntoView({ block: 'nearest' }); const q = b.getBoundingClientRect(), l2 = document.querySelector('#pause-char-grid button:last-child').getBoundingClientRect(); return { top: q.top, bottom: q.bottom, h: innerHeight, gap: q.top - l2.bottom, last: last.bottom }; });
+    C.ok(bk.bottom <= bk.h && bk.gap >= 0, 'CHANGE CHARACTER: BACK is off the screen or over the last face: ' + JSON.stringify(bk));
     if (dir) await p.screenshot({ path: `${dir}/pausechars.png` });
     C.ok(!p.errors.length, 'errors: ' + p.errors.slice(0, 3).join(' | '));
   } finally { await b.close(); }
