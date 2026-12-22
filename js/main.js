@@ -99,10 +99,12 @@ try { window.__life.snap(['bagreveal', 'countdown', 'menu-btn', 'over', 'mp-chip
 // And a 4th different place: each place keeps its own pictures and models made once (kit.js once, pub.js paintings,
 // ground.js, ...), ~35MB a place, ready for the next game there; the Pub after three others came to ~1080MB on a
 // phone (tests/memsweep.test.mjs tour). The same few places over and over never starts afresh for it.
-const MEMNET = { games: 0, base: null, heaps: [], places: new Set() };
+// (low: the lowest reading since the first game was up. What "after the first game" is measured against: the readings kept from
+// before it, ~70MB on the menu, made a short first game look like a 284MB leak and started the page again for nothing)
+const MEMNET = { games: 0, base: null, heaps: [], places: new Set(), up: false, low: 0 };
 const heapNow = () => { const pm = performance.memory; return pm && pm.usedJSHeapSize ? pm.usedJSHeapSize / 1e6 : 0; };
 setInterval(() => { if (renderer) try { reap(renderer); } catch (e) {}      // (what the last game made and nothing holds any more: let go of, memory.js)
-  const h = heapNow(); if (h) { MEMNET.heaps.push(h); if (MEMNET.heaps.length > 8) MEMNET.heaps.shift(); } }, 4000);
+  const h = heapNow(); if (h) { MEMNET.heaps.push(h); if (MEMNET.heaps.length > 8) MEMNET.heaps.shift(); if (document.body.classList.contains('ready')) MEMNET.up = true; if (MEMNET.up && !MEMNET.base) MEMNET.low = MEMNET.low ? Math.min(MEMNET.low, h) : h; } }, 4000);
 window.__memNet = (room, place) => {
   const now = heapNow(), heap = now ? Math.min(now, ...MEMNET.heaps) : 0;
   if (renderer) try { reap(renderer); } catch (e) {}
@@ -110,7 +112,7 @@ window.__memNet = (room, place) => {
   let cap = heap ? 16 : 8; try { const c = +sessionStorage.getItem('rs_memcap'); if (c > 0) cap = c; } catch (e) {}      // (rs_memcap: tests)
   const out = { heap: Math.round(heap), geo: m ? m.geometries : 0, tex: m ? m.textures : 0, prog, games: MEMNET.games, places: MEMNET.places.size, limbo: limboSize(), blank: REVIVED.blank, blanks: [...REVIVED.names], why: '' };
   if (!MEMNET.games) return out;      // (never before the first game)
-  if (!MEMNET.base && m) MEMNET.base = { geo: m.geometries, tex: m.textures, prog, heap };      // (as it was after the first game: what every game after it should come back to)
+  if (!MEMNET.base && m) MEMNET.base = { geo: m.geometries, tex: m.textures, prog, heap: heap ? Math.max(heap, MEMNET.low ? Math.min(MEMNET.low, now) : now) : 0 };      // (as it was after the first game: what every game after it should come back to)
   const b = MEMNET.base, budget = room ? 1250 : 1100;
   if (MEMNET.games >= cap) out.why = MEMNET.games + ' games on this page';
   else if (heap && heap > budget / 2) out.why = 'memory ' + out.heap + 'MB';

@@ -158,6 +158,8 @@ async function mem(C) {
     await p.evaluate(() => { const L = window.LoadArt, st = L.stop; window.__oldPics = [];
       L.stop = function () { for (const c of document.querySelectorAll('#loadscreen .lsact canvas, #loadscreen .lsact img')) window.__oldPics.push(new WeakRef(c)); return st.apply(this, arguments); }; });
     for (const [i, g] of seq.entries()) { const [pl, md] = g.split('/');
+      // (the page started afresh: say why, not "undefined" from the lines below)
+      if (!await p.evaluate(() => !!window.__oldPics)) { await noNav(C, p, `mem: before game ${i + 1}`); break; }
       await p.evaluate(() => { if (window.ronnieHero && window.ronnieHero.canvas) window.__oldPics.push(new WeakRef(window.ronnieHero.canvas)); });
       await soloMenus(p, pl, md); await p.evaluate(() => { for (let i = 0; i < 90; i++) RS.sim(1 / 30); }).catch(() => {}); await sleep(1500);
       C.ok(await place(p) === pl, `mem ${i + 1}: the menus started ${await place(p)}, not ${pl}`);
