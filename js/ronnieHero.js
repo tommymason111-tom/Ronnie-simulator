@@ -639,7 +639,8 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
       canvas.remove(); stopped = true; skinJpeg = null; clearTimeout(deadT); document.removeEventListener('visibilitychange', deadCheck);
       if (handing && renderer.xr.isPresenting) { panel.visible = false; menu.hide(); say('LOADING…', 30); showLoadArt(); return; }
       if (disposed) return; disposed = true;      // (stopped again, back from a game (menu.js __menuBack): the VR hand-off's renderer goes then)
-      running = false; renderer.setAnimationLoop(null); renderer.dispose(); renderer.forceContextLoss && renderer.forceContextLoss();
+      running = false; renderer.setAnimationLoop(null); canvas.width = canvas.height = 1;      // (tiny first: once its context's lost an iPhone keeps the picture it had till it gets round to the canvas)
+      renderer.dispose(); renderer.forceContextLoss && renderer.forceContextLoss();
       for (const [t, f] of hooks) t.removeEventListener('dispose', f); hooks.length = 0;
       // (he's never drawn again once the game's begun (leaving it loads the page afresh): his model's pictures, decoded
       // on the side, let go now, not held all through the level's build (13MB, 2.31.225))
