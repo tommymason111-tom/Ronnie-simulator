@@ -10,17 +10,18 @@
 // - out of a game (the phone's BACK, MAIN MENU; then a finished game's CHANGE) and straight into another map whose picture
 //   hasn't been fetched: its small copy in the first frame, never the last map's picture, then its own.
 // - whole: what's on it is always one whole thing (the owner's iPhone, 2026-12-22: people in boxes on bare ground). Half the picture and
-//   then nothing, what moves here first; Safari's bars gone and back before the other shape's picture came; a decode that fails; a page killed
-//   in a room and loaded again. A picture not decoded whole, or anything moving without it, counts as wrong in every other part too.
+//   then nothing, what moves here first; Safari's bars gone and back before the other shape's picture came; decode() failing, or never answering (it goes up all the same,
+//   a moment later); a page killed in a room and loaded again. A picture not decoded whole, or anything moving without it, counts as wrong in every other part too.
 // PART=cold,warm,guest,odd,whole,real,next runs some of it, SIZE=1180x735 one size. SHOT_DIR= pictures of the first frames.
 //
 // In WebKit (BROWSER=webkit, CI's Linux build) cold, odd and next are skipped: that build's compositor crashes (a null pointer at
 // 0x609263a in libWPEWebKit) within seconds in them, for a reason not found, and the old loading screen (2.31.457, 32 rounds
 // of 32) and an empty overlay crash it just the same: it isn't this screen (2026-12-22, docs/wiki/problems.md). (next: leaving a real game by MAIN MENU crashes it too, 2.31.457 in 4 rounds of 5, this in 5 of 5.) warm, guest and real mostly
 // live there: one whose browser crashes is run again, in a new browser, up to three times (said each time; three crashes fail). ALL=1 runs the lot.
-import { launch, newPage, startGame, checker, sleep, BROWSER } from './lib/game.mjs';
+import { launch, newPage, startGame, checker, sleep, BROWSER, ROOT, TYPES } from './lib/game.mjs';
 import http from 'node:http';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
+import { join, extname } from 'node:path';
 import { soloMenus } from './lib/memsweep.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';
 
@@ -30,10 +31,11 @@ const PART = process.env.PART || '', part = (p) => (!PART || PART.split(',').inc
 // (in the page: what the loading screen has on it, looked at in the frame it comes up in, before that's drawn, and then all the way)
 function watch() {
   const seen = window.__seen = []; let on = false;
-  const good = new WeakSet(), dec = HTMLImageElement.prototype.decode; HTMLImageElement.prototype.decode = function () { const i = this; return (window.__nodecode && window.__nodecode.test(i.src) ? Promise.reject(new Error('no memory')) : dec.call(i)).then((v) => { good.add(i); return v; }); };
+  // (whole: decode() said so, or it was asked over a second ago and it's here)
+  const good = new WeakSet(), asked = new WeakMap(), whole = (i) => good.has(i) || (i.complete && i.naturalWidth > 0 && performance.now() - asked.get(i) > 1000), dec = HTMLImageElement.prototype.decode; HTMLImageElement.prototype.decode = function () { const i = this, no = window.__nodecode && window.__nodecode.test(i.src); if (!asked.has(i)) asked.set(i, performance.now()); return (no ? window.__hang ? new Promise(() => {}) : Promise.reject(new Error('no memory')) : dec.call(i)).then((v) => { good.add(i); return v; }); };
   window.__look = () => { const r = document.querySelector('#loadscreen .lsink'), ok = (i) => { if (!i.complete || !i.naturalWidth) return false; const b = i.getBoundingClientRect(); return b.left <= 1 && b.top <= 1 && b.right >= innerWidth - 1 && b.bottom >= innerHeight - 1; };
     const T = window.LoadInk && LoadInk.on; if (r && T && [...r.querySelectorAll('img.lspic:not([data-off])')].some(i => i.dataset.n && !i.dataset.n.startsWith(T.place + '_'))) return 'another map';
-    if (r) { const up = [...r.querySelectorAll('img.lspic:not([data-off])')].filter(i => i.style.visibility !== 'hidden'); if (up.some(i => !good.has(i))) return 'part of the picture'; if (!up.length && r.querySelector('.lsk:not([data-off])')) return 'people without the picture'; }
+    if (r) { const up = [...r.querySelectorAll('img.lspic:not([data-off])')].filter(i => i.style.visibility !== 'hidden'); if (up.some(i => !whole(i))) return 'part of the picture'; if (!up.length && r.querySelector('.lsk:not([data-off])')) return 'people without the picture'; }
     return !r ? 'none' : [...r.querySelectorAll('img.lspic:not([data-off])')].some(ok) ? 'picture' : [...r.querySelectorAll('img.lsblur')].some(ok) ? 'small' : [...r.querySelectorAll('.lsrows')].some(d => (getComputedStyle(d).backgroundImage.match(/gradient/g) || []).length > 5 && d.offsetWidth >= innerWidth && d.offsetHeight >= innerHeight) ? 'colours' : 'bare'; };      // (colours: a coarse grid of the picture's, in CSS: there with nothing to decode)
   const tick = () => { const l = document.getElementById('loadscreen'), up = !!l && l.classList.contains('on') && !l.classList.contains('fade'); if (up) { const s = window.__look(); if (!on || seen[seen.length - 1][0] !== s) seen.push([s, Math.round(performance.now())]); } on = up; };
   const raf = window.requestAnimationFrame.bind(window), f = () => { tick(); raf(f); }; raf(f); window.__tick = tick; const si = window.setInterval.bind(window); si(tick, 30);
@@ -41,9 +43,9 @@ function watch() {
 const slow = async (p) => { let free = Date.now(); await p.route('**/assets/ink/loading/**', async r => {      // (1.6 Mbit/s, one thing after another, 150 ms there and back; the small copies held up a second more, so the colours before them get their turn)
   const u = new URL(r.request().url()).pathname, small = /small/.test(u), kb = small ? 28 : 230; free = Math.max(free, Date.now()) + kb * 5; await sleep(150 + free - Date.now() + (small ? 1200 : 0)); r.fallback().catch(() => {}); }); };
 const cpu = async (p, rate) => { try { const c = await p.context().newCDPSession(p); await c.send('Emulation.setCPUThrottlingRate', { rate }); return c; } catch (e) { return null; } };      // (Chromium's)
-async function open(b, [w, h, m], { line = true, url = 'index.html' } = {}) {
+async function open(b, [w, h, m], { line = true, url = 'index.html', from = 'http://game.local/' } = {}) {
   const p = await newPage(b, { width: w, height: h, mobile: !!m, dsf: m ? 2 : 1 }); await p.addInitScript(watch); await p.route(/js\/main\.js/, r => r.fulfill({ body: '', contentType: 'application/javascript' })); if (line) await slow(p);
-  await p.goto('http://game.local/' + url, { waitUntil: 'commit', timeout: 0 }); await p.waitForFunction(() => window.__lsShow && window.LoadArt && window.LoadInk && window.__menuShow, null, { timeout: 120000 });
+  await p.goto(from + url, { waitUntil: 'commit', timeout: 0 }); await p.waitForFunction(() => window.__lsShow && window.LoadArt && window.LoadInk && window.__menuShow, null, { timeout: 120000 });
   await p.evaluate(() => { try { window.bootDone(); } catch (e) {} }); await p.waitForFunction(() => !document.getElementById('boot'), null, { timeout: 20000, polling: 30 }); return p;      // (the page's first load screen put away as the game does it, never hidden by hand)
 }
 // (how much the picture changes along the rows across the middle: none at all on bare sky and ground)
@@ -102,25 +104,28 @@ async function odd(b, C) {
 const ground = async (p, file) => { const buf = await p.screenshot(file ? { path: file } : {}); return p.evaluate(async (b64) => { const i = new Image(); i.src = 'data:image/png;base64,' + b64; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0); const y0 = Math.round(i.height * 0.52), d = g.getImageData(0, y0, i.width, Math.round(i.height * 0.3)).data, G = [[143, 137, 126], [91, 77, 99]]; let n = 0;
   for (let k = 0; k < d.length; k += 4) if (G.some(q => Math.abs(d[k] - q[0]) < 3 && Math.abs(d[k + 1] - q[1]) < 3 && Math.abs(d[k + 2] - q[2]) < 3)) n++; return n / (d.length / 4); }, buf.toString('base64')); };
 async function whole(b, C) {
-  // (a real server for the picture: half of it, then nothing till it's told)
-  const D = new URL('../assets/ink/loading/', import.meta.url); let held = [], holding = true;
-  const srv = http.createServer((q, r) => { const f = readFileSync(new URL(q.url.split('?')[0].slice(1), D)); r.writeHead(200, { 'content-type': 'image/webp', 'content-length': f.length, 'access-control-allow-origin': '*', 'cache-control': 'no-store' }); if (!holding) { r.end(f); return; } r.write(f.subarray(0, f.length >> 1)); held.push(() => r.end(f.subarray(f.length >> 1))); }); await new Promise(ok => srv.listen(0, '127.0.0.1', ok));
-  const letGo = () => { holding = false; for (const f of held.splice(0)) f(); }, half = (p, re) => p.route(re, r => r.continue({ url: `http://127.0.0.1:${srv.address().port}/${new URL(r.request().url()).pathname.split('/').pop()}` }));
+  // (the game from a real server: the pub's picture stops half way, till it's told. Not one file of it sent elsewhere by the test's route: a page asking another address on this machine is let through in Chromium by a flag, lib/game.mjs, and only there)
+  let held = [], holding = true;
+  const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]).slice(1) || 'index.html', f = join(ROOT, u); if (u.includes('..') || !existsSync(f)) { r.writeHead(404); r.end(); return; } const d = readFileSync(f); r.writeHead(200, { 'content-type': u.endsWith('.webp') ? 'image/webp' : TYPES[extname(u)] || 'application/octet-stream', 'content-length': d.length, 'cache-control': 'no-store' });
+    if (!holding || !/loading\/pub_\w+\.webp$/.test(u)) { r.end(d); return; } r.write(d.subarray(0, d.length >> 1)); held.push(() => r.end(d.subarray(d.length >> 1))); }); await new Promise(ok => srv.listen(0, ok));
+  const letGo = () => { holding = false; for (const f of held.splice(0)) f(); }, L = { line: false, from: `http://localhost:${srv.address().port}/` };
   const at = (p) => p.evaluate(() => { window.__tick(); return window.__look(); }), lsk = (p) => p.evaluate(() => document.querySelectorAll('.lsink .lsk:not([data-off])').length), S = [430, 775, 1], say = [];
   const bare = async (p, tag) => { C.ok(await p.evaluate(() => { const l = document.getElementById('loadscreen'); return l.classList.contains('on') && l.offsetHeight > 0; }), `${tag}: the loading screen isn't up`); const g = await ground(p, shot(tag.replace(/\W+/g, '_'))); say.push(`${tag} ${g.toFixed(2)}`); C.ok(g < 0.2, `${tag}: ${Math.round(g * 100)}% of the street is bare ground`); };
   try {
     // half the picture, and what moves here first
-    let p = await open(b, S, { line: false }); await half(p, /loading\/pub_\w+\.webp/); await p.evaluate(() => { window.__lsShow('pub', 'everyone'); }); await p.waitForFunction(() => LoadInk.on.J.done && window.__look() !== 'colours', null, { timeout: 20000 }).catch(() => {}); await sleep(1200);
+    let p = await open(b, S, L); await p.evaluate(() => { window.__lsShow('pub', 'everyone'); }); await p.waitForFunction(() => LoadInk.on.J.done && window.__look() !== 'colours', null, { timeout: 20000 }).catch(() => {}); await sleep(1200);
     let a = await at(p); C.ok(a === 'small' && !await lsk(p), `half the picture here: ${a}, ${await lsk(p)} moving (its small copy, whole, is wanted)`); await bare(p, 'half here'); letGo(); await p.waitForFunction(() => document.querySelector('.lsink .lsk'), null, { timeout: 20000 }).catch(() => {}); await sleep(400);
     a = await at(p); C.ok(a === 'picture' && await lsk(p) === 1, `the rest of it here: ${a}, ${await lsk(p)} moving`); await bare(p, 'all here'); never(C, await p.evaluate(() => window.__seen), 'half the picture');
     // the bars gone (the taller shape, on its way) and back before it's here; then again, and it comes; then back
     holding = true; for (const h of [873, 775]) { await p.setViewportSize({ width: 430, height: h }); await sleep(600); a = await at(p); C.ok(a === 'picture', `the bars, ${h} high, the other picture not here: ${a}`); } await sleep(700); await bare(p, 'bars gone and back'); C.ok(await at(p) === 'picture' && await lsk(p) === 1, `the bars gone and back: ${await at(p)}, ${await lsk(p)} moving`);
     await p.setViewportSize({ width: 430, height: 873 }); await sleep(500); letGo(); await sleep(1500); C.ok(await p.evaluate(() => LoadInk.on.J.shape === 'a') && await at(p) === 'picture' && await lsk(p) === 1, `the taller one, come: ${await at(p)}`); await bare(p, 'the taller one'); await p.setViewportSize({ width: 430, height: 775 }); await sleep(1500); C.ok(await at(p) === 'picture', `and back: ${await at(p)}`); await bare(p, 'and back');
     never(C, await p.evaluate(() => window.__seen), 'the bars'); await done(p, C, 'the bars');
-    // it's here but there's no memory to decode it: the small copy stays, and nobody's put on it
-    p = await open(b, S, { line: false }); await p.evaluate(() => { window.__nodecode = /\/pub_\w+\.webp/; window.__lsShow('pub', 'everyone'); }); await sleep(3000); a = await at(p); C.ok(a === 'small' && !await lsk(p), `a picture that can't be decoded: ${a}, ${await lsk(p)} moving`); await bare(p, 'not decoded'); await p.evaluate(() => { window.__nodecode = null; }); await p.waitForFunction(() => document.querySelector('.lsink .lsk'), null, { timeout: 15000 }).catch(() => {}); C.ok(await at(p) === 'picture', `and once it can be: ${await at(p)}`); never(C, await p.evaluate(() => window.__seen), 'not decoded'); await done(p, C, 'not decoded');
+    // it's here but decode() turns it down (no memory), or never answers, for that one or for every picture on it: its stand-in first, then it goes up all the same, with everybody, the stand-ins still under it
+    for (const [tag, re, hang] of [['decode fails', '/pub_\\w+\\.webp', false], ['decode never answers', '/pub_\\w+\\.webp', true], ['no decode at all', '^(?!data:image/png)', true]]) { holding = false; p = await open(b, S, L); await p.evaluate(([re, hang]) => { window.__nodecode = new RegExp(re); window.__hang = hang; window.__lsShow('pub', 'everyone'); }, [re, hang]);
+      await p.waitForFunction(() => document.querySelector('.lsink .lsk'), null, { timeout: 15000 }).catch(() => {}); await sleep(400); a = await at(p); const under = await p.evaluate(() => document.querySelectorAll('.lsink > .lsrows, .lsink > .lsblur').length); C.ok(a === 'picture' && await lsk(p) === 1 && under === 2, `${tag}: ${a}, ${await lsk(p)} moving, ${under} stand-ins under it`); await bare(p, tag);
+      const r = await p.evaluate(() => window.__seen); never(C, r, tag); C.ok(r[0][0] !== 'picture', `${tag}: the picture's up before it could be known to be whole`); await done(p, C, tag); }
     // a page killed while it was loading a room's game, and loaded again at its plain address (the tab's own mark says where it was; no room server here, so getting back into the room is off: it'd fail, and take the screen away); the same without the look of it saved
-    for (const look of [true, false]) { const tag = look ? 'killed in a room' : 'killed in a room, no look saved'; p = await open(b, S, { line: false }); await p.addInitScript(() => Object.defineProperty(window, '__autoRejoin', { get: () => null, set() {} })); await half(p, /loading\/pub_\w+\.webp/); holding = false; const mark = await p.evaluate(async (look) => { window.__lsShow('pub', 'everyone'); await LoadArt.ready(); sessionStorage.setItem('rs_inroom', JSON.stringify({ code: 'QQQQ', t: Date.now(), g: 1, place: 'pub', mode: 'everyone', label: 'THE OYSTERFLEET', hint: '', ...(look ? LoadInk.now() : {}) })); return sessionStorage.getItem('rs_inroom'); }, look);
+    for (const look of [true, false]) { const tag = look ? 'killed in a room' : 'killed in a room, no look saved'; holding = false; p = await open(b, S, L); await p.addInitScript(() => Object.defineProperty(window, '__autoRejoin', { get: () => null, set() {} })); const mark = await p.evaluate(async (look) => { window.__lsShow('pub', 'everyone'); await LoadArt.ready(); sessionStorage.setItem('rs_inroom', JSON.stringify({ code: 'QQQQ', t: Date.now(), g: 1, place: 'pub', mode: 'everyone', label: 'THE OYSTERFLEET', hint: '', ...(look ? LoadInk.now() : {}) })); return sessionStorage.getItem('rs_inroom'); }, look);
       // (its picture already here as the game's loading screen starts: that one's kept, not emptied)
       await p.reload({ waitUntil: 'commit' }); await p.waitForFunction(() => window.__lsShow && LoadInk.job && LoadInk.job.pic, null, { timeout: 60000 }); await p.evaluate(() => { window.__lsShow('pub', 'everyone'); }); await p.waitForFunction(() => document.querySelector('.lsink .lsk'), null, { timeout: 20000 }).catch(() => {}); await sleep(400); a = await at(p); C.ok(a === 'picture' && await lsk(p) === 1, `${tag}, its picture already here: ${a}, ${await lsk(p)} moving`); await bare(p, tag + ', already here');
      

@@ -11,7 +11,7 @@
 // Before it's here (only ever a first visit on a slow line): a small copy of it (small_<shape>.json, eight in one
 // file, asked for before anything else), and before even that its colours in a coarse grid, drawn by CSS alone (PICS: there's nothing to decode, so they're in the very first frame in any browser).
 // AT EVERY MOMENT THE SCREEN IS ONE WHOLE THING (the owner's iPhone, 2026-12-22: people in boxes on bare ground): the colours, the small copy or the picture.
-// The two stand-ins stay underneath for the whole load; the picture goes in only once decode() says it's whole, in one step; what moves goes in after it, all together, and never without it.
+// The two stand-ins stay underneath for the whole load; the picture goes in only once decode() says it's whole (or it's here and decode() hasn't said in a while: whole()), in one step; what moves goes in after it, all together, and never without it.
 // Two times of day a place (day and dusk; evening and late for the restaurant), the other one each time, kept for a whole load.
 (function () {
   const PL = { pub: ['pint', 'day', 'dusk'], garden: ['house', 'day', 'dusk'], shop: ['trolley', 'day', 'dusk'], restaurant: ['candle', 'dusk', 'night'] };
@@ -40,10 +40,13 @@
   }
 
   // ---- getting it
+  // it's all here, ready to draw: true; there's nothing to it: false. decode() says so, but a browser can turn it down or never answer (Safari short of memory), and a load can't wait
+  // for that: once it's been here a while (loaded, with a size) it counts. Nothing's bare meanwhile, or if it's slow to draw: the stand-ins are underneath
+  const whole = (im, ms = 1200) => new Promise((ok) => { let t = 0; const look = () => { if (im.complete) ok(im.naturalWidth > 0); else t = later(look, 300); }; t = later(look, ms); if (im.decode) im.decode().then(() => { clearTimeout(t); ok(true); }, () => {}); });
   const kept = {};      // what's been fetched ahead: name -> { im: the picture (its file only, till it's decoded), bin: the moving parts' file }
   const stand = (cls, b) => Object.assign(new Image(), { alt: '', decoding: 'sync', className: cls, src: 'data:image/webp;base64,' + b });
   const packs = {}, near = {}; function small(shape) {      // the stand-ins for this shape of screen
-    if (packs[shape]) return; packs[shape] = fetch(url('small_' + shape, '.json'), { priority: 'high' }).then(r => r.json()).then(o => { for (const n in o) { const i = stand('lsblur', o[n]); i.decode().then(() => { near[n] = i; const J = on ? on.J : job, d = J && J.n === n && root() && root().querySelector('.lsrows'); if (d) d.after(i); }).catch(() => {}); } }).catch(() => { delete packs[shape]; });
+    if (packs[shape]) return; packs[shape] = fetch(url('small_' + shape, '.json'), { priority: 'high' }).then(r => r.json()).then(o => { for (const n in o) { const i = stand('lsblur', o[n]); whole(i).then((w) => { if (!w) return; near[n] = i; const J = on ? on.J : job, d = J && J.n === n && root() && root().querySelector('.lsrows'); if (d) d.after(i); }); } }).catch(() => { delete packs[shape]; });
   }
   function under(J) {      // both of them beneath everything, for as long as it's on: whatever happens to the picture there's never bare sky and ground
     const r = root(), d = document.createElement('div'); r.querySelectorAll('.lsrows, .lsblur').forEach(e => e.remove()); d.className = 'lsrows'; d.style.background = rows(J.n); r.prepend(d); if (near[J.n]) d.after(near[J.n]);
@@ -69,7 +72,7 @@
     // (a page that started again behind this screen has it up already, index.html)
     const up = root() && root().querySelector(`img.lspic[data-n="${n}"]`), adopt = up && !up.mine; if (adopt) { mind(up, n); if (up.complete) { if (up.naturalWidth) up.ok = true; else up.onerror(); } }
     const im = J.im = adopt ? up : k.im || picture(n); im.fetchPriority = 'high'; small(shape);
-    J.scene = new Promise((ok) => { const f = (t = 0) => im.decode().then(() => { J.pic = !J.tossed; ok(); }, () => { if (J.tossed || t > 3) ok(); else later(() => f(t + 1), 400 * (t + 1)); }); if (im.ok) f(); else im.got = () => f(); J.drop = ok; });
+    J.scene = new Promise((ok) => { const f = () => whole(im).then((w) => { J.pic = w && !J.tossed; ok(); }); if (im.ok) f(); else im.got = f; J.drop = ok; });
     // the moving parts: a few pictures one after another in one file, what goes where at the front of it
     J.all = (async () => { for (let i = 0; i < 3 && !J.tossed; i++) try {
       const b = await (i ? parts(n) : k.bin || parts(n)); if (J.tossed) return; const v = new DataView(b), L = v.getUint32(0, true), A = J.about = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, L)));
@@ -91,7 +94,7 @@
   const K = () => window.LoadArt.kit;
   const div = (par, cls, x, y, w, h) => { const d = document.createElement('div'); d.className = cls; if (w != null) d.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`; par.appendChild(d); return d; };
   const img = (par, url, x, y, w, h, cls) => { const i = new Image(); i.alt = ''; i.draggable = false; i.decoding = 'sync'; if (cls) i.className = cls; i.src = url; if (w != null) i.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`; par.appendChild(i); return i; };
-  const pending = (l) => Promise.all([...l.querySelectorAll('img')].map(i => i.decode())).then(() => true, () => false);      // (all of them whole, or none go up)
+  const pending = (l) => Promise.all([...l.querySelectorAll('img')].map(i => whole(i))).then(a => a.every(Boolean));      // (all of them whole, or none go up)
   const fadeIn = (e, ms = 220) => { try { e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: 'ease-out' }); } catch (x) {} };
   const drop = (l) => { if (l) { K().drop(l); l.remove(); } };
   const at = (J) => [J.x, J.y, J.w].join();
