@@ -215,7 +215,10 @@ export function freeGame(roots, targets = [], renderer = null) {
   const out = { geo: 0, mat: 0, tex: 0, kept: 0, limbo: 0, rt: 0 };
   for (const kind of ['geo', 'mat', 'tex']) for (const x of U[kind]) {
     if (kind === 'tex' && (x.__onRedraw || x.__packedSigns)) { x.__onRedraw = null; x.__packedSigns = null; x.__packedN = 0; }      // (perf.js's packed signs: that game's own, held by a picture that can outlive it)
-    const mine = x.id >= MARK[kind], keepFlag = !!(x.userData && x.userData.keep), freed = KEEP.has(x) || !!x.__cpuFreed || !!x.__cvRef || !!(x.source && KEEP.has(x.source)) || stub(x);
+    const mine = x.id >= MARK[kind], keepFlag = !!(x.userData && x.userData.keep);
+    // (a body's skin already on the chip has let go of its spare copy the same way (ragdoll.js skinOf, phoneNormal): somebody whose model came
+    // DURING this game had theirs thrown away here, with nothing left to send again, and stood in the next one as a solid black shape)
+    const freed = KEEP.has(x) || (kind === 'tex' && x.isDataTexture && !!x.image && x.image.data === null) || !!x.__cpuFreed || !!x.__cvRef || !!(x.source && KEEP.has(x.source)) || stub(x);
     if (SHARED.has(x) || x.isRenderTargetTexture || x.isFramebufferTexture || x.isVideoTexture || (kind === 'mat' && keepFlag) || (keepFlag && !mine)) { out.kept++; continue; }      // (the shader warm-up's stand-ins, a cache made before this game)
     if (freed) { if (toLimbo(renderer, kind, x)) out.limbo++; else out.kept++; continue; }      // (can't be sent again: let go of once nothing holds it)
     try { x.dispose(); out[kind]++; } catch (e) {}
