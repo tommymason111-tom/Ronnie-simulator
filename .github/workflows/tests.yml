@@ -31,9 +31,17 @@ jobs:
           NL: ${{ matrix.NL }}
           SHOT_DIR: ${{ github.workspace }}/shots
       - if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: shots-${{ matrix.n }}
-          path: shots
-          if-no-files-found: ignore
-          retention-days: 5
+        name: Small copies of the pictures, in the log
+        run: |
+          pip3 install --quiet --break-system-packages pillow
+          python3 - <<'P'
+          import os, glob, io, base64
+          from PIL import Image
+          D = os.environ['GITHUB_WORKSPACE'] + '/shots/'; total = 0
+          for f in sorted(glob.glob(D + '**/*.*', recursive=True))[:60]:
+              if not f.lower().endswith(('png', 'jpg', 'jpeg', 'webp')): continue
+              i = Image.open(f).convert('RGB'); i.thumbnail((1100, 1100)); b = io.BytesIO(); i.save(b, 'JPEG', quality=72); s = base64.b64encode(b.getvalue()).decode(); total += len(s)
+              if total > 6e6: print('SHOTS: too many, stopped'); break
+              n = os.path.relpath(f, D).replace(' ', '_').rsplit('.', 1)[0]
+              for k in range(0, len(s), 4000): print('SHOT64', n, s[k:k + 4000])
+          P
