@@ -1,24 +1,27 @@
-// THE DRAWN LOADING SCREENS (js/loadink.js, js/loadscene/; the Oysterfleet, Lewis's house, Lidl, La Grande Portion). Upright phone first:
-// - every place at both its times of day draws its own scene (not blank, no two alike), off the page's thread, the sky and
-//   the words there at once; the other time of day next load, the same one all through a load, turned round or not;
+// THE FOUR PLACES' LOADING PICTURES (js/loadink.js, assets/ink/loading; the Oysterfleet, Lewis's house, Lidl, La Grande Portion). Upright phone first:
+// - every place at both its times of day has its own picture (not blank, no two alike); the other time of day next load, the
+//   same one all through a load, turned round or not;
 // - it's alive: clouds drift, everyone and both dogs change frame, always whole frames, by transform and opacity only (no
 //   steps(): Safari can't run it off the page's thread), on pictures no bigger than an iPhone keeps whole (2000 px a side);
 // - nobody stands in anybody, everyone's on the screen, and nothing that moves crosses the pint or the bottom line;
 // - every shape of screen: the words clear of each other, of the middle of an upright phone and of the bottom edge;
-// - a browser that can't draw in a worker gets the same picture;
+// - the files: every one listed in loadink.js is there, with the print it's listed under (a changed picture is never an old
+//   saved one), and a load's download stays small;
 // - a real load: the pint only goes up, isn't full before GO, is full at GO, and then everything's let go of.
-// PART=scenes|sizes|page|real runs one part, SIZE=844x390 one size. SHOT_DIR= pictures of each size.
+// It being there from the first frame: loadinstant.test.mjs. PART=files|scenes|sizes|real runs one part, SIZE=844x390 one size.
+// SHOT_DIR= pictures of each size.
+import fs from 'fs'; import path from 'path'; import crypto from 'crypto'; import { fileURLToPath } from 'url';
 import { launch, newPage, startGame, checker, sleep } from './lib/game.mjs';
 
-const ONLY = process.env.SIZE;
+const ONLY = process.env.SIZE;      // (the last ones are browser windows: a tablet's bars, a folding phone opened, a computer's own bars)
 const PL = { pub: ['day', 'dusk'], garden: ['day', 'dusk'], shop: ['day', 'dusk'], restaurant: ['dusk', 'night'] }, PART = process.env.PART || '', on = (p) => !PART || PART.split(',').includes(p);
-const SIZES = [[390, 844, 2, 1], [360, 640, 2, 1], [844, 390, 2, 1], [667, 375, 2, 1], [820, 1180, 2, 1], [1180, 820, 2, 1], [1280, 720, 1, 0], [1920, 1080, 1, 0], [2560, 1080, 1, 0]];
+const SIZES = [[390, 844, 2, 1], [360, 640, 2, 1], [844, 390, 2, 1], [667, 375, 2, 1], [820, 1180, 2, 1], [1180, 820, 2, 1], [1133, 670, 2, 1], [744, 1050, 2, 1], [720, 780, 2, 1], [1280, 720, 1, 0], [1920, 1080, 1, 0], [1920, 950, 1, 0], [1366, 650, 1, 0], [2560, 1080, 1, 0], [2560, 970, 1, 0]];
 async function open(b, o, init) {
   const p = await newPage(b, o); if (init) await p.addInitScript(init);
   await p.addInitScript(() => { const U = window.__urls = new Set(), c = URL.createObjectURL.bind(URL), r = URL.revokeObjectURL.bind(URL); URL.createObjectURL = (x) => { const u = c(x); U.add(u); return u; }; URL.revokeObjectURL = (u) => { U.delete(u); r(u); }; });
   await p.route(/js\/main\.js/, r => r.fulfill({ body: '', contentType: 'application/javascript' }));
   await p.goto('http://game.local/index.html', { waitUntil: 'commit', timeout: 0 });
-  await p.waitForFunction(() => window.__lsShow && window.LoadArt && window.LoadInk, null, { timeout: 120000 }); await p.evaluate(() => { const bt = document.getElementById('boot'); if (bt) bt.style.display = 'none'; }); return p;
+  await p.waitForFunction(() => window.__lsShow && window.LoadArt && window.LoadInk, null, { timeout: 120000 }); await p.evaluate(() => { try { window.bootDone(); } catch (e) {} }); await p.waitForFunction(() => !document.getElementById('boot'), null, { timeout: 20000, polling: 30 }); return p;
 }
 const last = (p, place, mood) => p.evaluate(([place, mood]) => { const o = {}; o[place] = mood; localStorage.setItem('rs_lsmood', JSON.stringify(o)); }, [place, mood]);
 
@@ -36,9 +39,9 @@ async function scenes(b, C) {
         const an = who.map(e => e.getAnimations({ subtree: true }).filter(a => a.effect.target.tagName === 'IMG')[0]), D = J.W / J.w, P = J.parts.filter(x => x.k === 'who' || x.k === 'pet').sort((x, y) => y.d - x.d); let mid = 0; const fr = who.map(() => new Set());
         for (let t = 0; t < 9000; t += 37.3) an.forEach((a, i) => { a.currentTime = 20000 + t; const m = new DOMMatrixReadOnly(getComputedStyle(a.effect.target).transform), j = P[i].act.cells.findIndex(([x, y]) => Math.abs(-m.m41 * D - x) < 0.6 && Math.abs(-m.m42 * D - y) < 0.6); if (j < 0) mid++; else fr[i].add(j); });
         const cl = $$('.lsink [data-ls="cloud"]').map(e => e.getBoundingClientRect().left); await new Promise(r => setTimeout(r, 700)); const drift = $$('.lsink [data-ls="cloud"]').filter((e, i) => Math.abs(e.getBoundingClientRect().left - cl[i]) > 0.05).length;
-        return { mood, sync, sky, name, sd: Math.sqrt(q / n - (s / n) ** 2), hash, bad: [...new Set(bad)], mid, frames: fr.map(f => f.size), all: P.map(x => x.act.cells.length), who: who.map(e => e.dataset.who), rects: who.map(rect), feet: P.map(x => (x.x + x.foot) / D), low: movers.filter(e => e.getBoundingClientRect().bottom > bar.top + 1).length, clouds: cl.length, drift, kinds: [...new Set(J.parts.map(x => x.k))], worker: J.about.ms, cars: $$('.lsink [data-ls="car"]').length, W: J.W };
+        return { mood, sync, sky, name, sd: Math.sqrt(q / n - (s / n) ** 2), hash, bad: [...new Set(bad)], mid, frames: fr.map(f => f.size), all: P.map(x => x.act.cells.length), who: who.map(e => e.dataset.who), rects: who.map(rect), feet: P.map(x => (x.x + x.foot) / D), low: movers.filter(e => e.getBoundingClientRect().bottom > bar.top + 1).length, clouds: cl.length, drift, kinds: [...new Set(J.parts.map(x => x.k))], cars: $$('.lsink [data-ls="car"]').length, W: J.W };
       }, place);
-      const tag = `${place} ${mood}`; console.log(`  ${tag}: up in ${r.sync.toFixed(0)} ms, drawn in ${r.worker} ms, ${r.who.join(', ')}, ${r.clouds} clouds, ${r.cars} cars`);
+      const tag = `${place} ${mood}`; console.log(`  ${tag}: up in ${r.sync.toFixed(0)} ms, ${r.who.join(', ')}, ${r.clouds} clouds, ${r.cars} cars`);
       C.ok(r.mood === mood, `${tag}: it came up as ${r.mood} (the two times of day should take turns)`); C.ok(r.sd > 25, `${tag}: the picture's blank (${r.sd.toFixed(1)})`);
       if (seen[r.hash] && seen[r.hash] !== tag) C.ok(false, `${tag} is the same picture as ${seen[r.hash]}`); seen[r.hash] = tag;
       C.ok(/gradient/.test(r.sky) && r.name.length > 5, `${tag}: no sky or name at once: ${r.sky.slice(0, 40)} ${r.name}`); C.ok(!r.bad.length, `${tag}: ${r.bad.join(', ')}`);
@@ -46,14 +49,14 @@ async function scenes(b, C) {
       C.ok(r.drift === r.clouds && r.clouds >= 5, `${tag}: ${r.drift} of ${r.clouds} clouds drift`); C.ok(!r.low, `${tag}: ${r.low} things cross the pint`);
       const pets = r.who.filter(w => /curly|black/.test(w)).length; C.ok(pets === (place === 'garden' ? 2 : 0), `${tag}: ${pets} dogs`); C.ok(r.who.length - pets >= 2, `${tag}: only ${r.who}`);
       r.feet.forEach((x, i) => { const [l, t, rr, bt] = r.rects[i]; C.ok(t > 844 * 0.3 && bt < 844, `${tag}: ${r.who[i]} is off the screen (${r.rects[i]})`); for (let j = 0; j < i; j++) C.ok(Math.abs(x - r.feet[j]) > (/curly|black/.test(r.who[i] + r.who[j]) ? 26 : 30), `${tag}: ${r.who[i]} stands in ${r.who[j]}`); });
-      const z = await p.evaluate(() => { LoadArt.stop(); document.getElementById('loadscreen').classList.remove('on'); const k = document.querySelector('.lsink'); return { left: k.children.length, urls: window.__urls.size, an: document.getAnimations().filter(a => k.contains(a.effect.target)).length, ink: document.getElementById('loadscreen').classList.contains('ink'), job: !!LoadInk.job }; });
+      const z = await p.evaluate(async () => { LoadArt.stop(); document.getElementById('loadscreen').classList.remove('on'); for (let i = 0; i < 100 && LoadInk.leaving; i++) await new Promise(r => setTimeout(r, 50)); const k = document.querySelector('.lsink'); return { left: k.children.length, urls: window.__urls.size, an: document.getAnimations().filter(a => k.contains(a.effect.target)).length, ink: document.getElementById('loadscreen').classList.contains('ink'), job: !!LoadInk.job }; });
       C.ok(!z.left && !z.urls && !z.an && !z.ink && !z.job, `${tag}: not all let go of: ${JSON.stringify(z)}`);
     } }
-  // drawn ahead, then shown: nothing drawn twice; and turned round part way through: the same time of day, the new shape
+  // got ready ahead, then shown: not fetched twice; and turned round part way through: the same time of day, the new shape
   const w = await p.evaluate(async () => { LoadInk.warm('garden', 0); await new Promise(r => setTimeout(r, 30)); const J = LoadInk.job; await J.all; const t = performance.now(); window.__lsShow('garden', 'bbq'); await LoadArt.ready(); return { same: LoadInk.job === J, ms: performance.now() - t, mood: LoadInk.mood() }; });
-  C.ok(w.same, 'drawn ahead, then drawn again'); await p.setViewportSize({ width: 844, height: 390 }); await sleep(400);
-  const t = await p.evaluate(async () => { await LoadArt.ready(); await new Promise(r => setTimeout(r, 50)); const J = LoadInk.job, k = document.querySelector('.lsink'); return { mood: LoadInk.mood(), w: J.w, h: J.h, layers: k.children.length, who: k.querySelectorAll('.who').length }; });
-  console.log(`  drawn ahead: up in ${w.ms.toFixed(0)} ms; turned round: ${JSON.stringify(t)}`); C.ok(t.mood === w.mood && t.w === 844 && t.h === 390 && t.layers === 2 && t.who === 4, `turned round: ${JSON.stringify(t)} (was ${w.mood})`);
+  C.ok(w.same, 'got ready ahead, then fetched again'); await p.setViewportSize({ width: 844, height: 390 }); await sleep(400);
+  const t = await p.evaluate(async () => { await LoadArt.ready(); await new Promise(r => setTimeout(r, 50)); for (let i = 0; i < 100 && LoadInk.leaving; i++) await new Promise(r => setTimeout(r, 50)); const J = LoadInk.job, k = document.querySelector('.lsink'); return { mood: LoadInk.mood(), w: J.box[0], h: J.box[1], shape: J.shape, layers: k.children.length, who: k.querySelectorAll('.who').length }; });
+  console.log(`  got ready ahead: up in ${w.ms.toFixed(0)} ms; turned round: ${JSON.stringify(t)}`); C.ok(t.mood === w.mood && t.w === 844 && t.h === 390 && t.shape === 'r' && t.layers === 2 && t.who === 4, `turned round: ${JSON.stringify(t)} (was ${w.mood})`);
   C.ok(!p.errors.length, 'page errors: ' + [...new Set(p.errors)].slice(0, 3).join(' | ')); await p.context().close();
 }
 
@@ -76,11 +79,12 @@ async function sizes(b, C) {
     console.log(`  ${w}x${h}: four places looked at`); C.ok(!p.errors.length, `${w}x${h}: page errors ` + p.errors.slice(0, 2).join(' | ')); await p.context().close(); }
 }
 
-async function onPage(b, C) {      // (no OffscreenCanvas: an iPhone before iOS 16.4)
-  const p = await open(b, { width: 390, height: 844, mobile: true, dsf: 2 }, () => { delete window.OffscreenCanvas; });
-  for (const place of ['garden', 'shop']) { const r = await p.evaluate(async (place) => { let long = 0; const o = new PerformanceObserver(l => { for (const e of l.getEntries()) long = Math.max(long, e.duration); }); o.observe({ entryTypes: ['longtask'] }); window.__lsShow(place, 'everyone'); await LoadArt.ready(); await new Promise(r => setTimeout(r, 100)); o.disconnect(); const J = LoadInk.job; return { parts: J.parts.map(x => x.k), who: document.querySelectorAll('.lsink .who').length, long: Math.round(long), took: Math.round(LoadInk.on.at - J.t0) }; }, place);
-    console.log(`  on the page, ${place}: ${r.parts.length} pictures, the street up in ${r.took} ms, longest hold ${r.long} ms`); C.ok(r.parts.includes('scene') && r.parts.includes('band') && r.who >= 2, `on the page, ${place}: ${JSON.stringify(r)}`); }
-  C.ok(!p.errors.length, 'on the page: page errors ' + p.errors.slice(0, 3).join(' | ')); await p.context().close();
+function files(C) {
+  const R = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), D = path.join(R, 'assets/ink/loading'), m = fs.readFileSync(path.join(R, 'js/loadink.js'), 'utf8').match(/const PICS = (\{.*?\});/), P = JSON.parse(m[1]), md5 = (...f) => { const h = crypto.createHash('md5'); for (const x of f) h.update(fs.readFileSync(path.join(D, x))); return h.digest('hex').slice(0, 8); }; let most = 0, n = 0;
+  for (const place in PL) for (const mood of PL[place]) for (const sh of 'abcdefgsr') { const k = `${place}_${mood}_${sh}`; if (!P[k] || !fs.existsSync(path.join(D, k + '.webp')) || !fs.existsSync(path.join(D, k + '.bin'))) { C.ok(false, `${k}: no picture`); continue; } n++;
+    C.ok(P[k][0] === md5(k + '.webp', k + '.bin'), `${k}: listed under an old print (run tools/loadcast/bake_load.mjs)`); const kb = (fs.statSync(path.join(D, k + '.webp')).size + fs.statSync(path.join(D, k + '.bin')).size) / 1024; most = Math.max(most, kb); C.ok(kb < 650, `${k}: ${Math.round(kb)} KB to fetch`); }
+  for (const sh of 'abcdefgsr') { const f = `small_${sh}.json`, o = JSON.parse(fs.readFileSync(path.join(D, f), 'utf8')); C.ok(P['small_' + sh][0] === md5(f), `${f}: listed under an old print`); C.ok(Object.keys(o).length === 8 && fs.statSync(path.join(D, f)).size < 40 * 1024, `${f}: ${Object.keys(o).length} stand-ins, ${fs.statSync(path.join(D, f)).size} bytes`); }
+  console.log(`  ${n} pictures, the biggest load ${Math.round(most)} KB`);
 }
 
 async function real(b, C) {
@@ -95,6 +99,6 @@ async function real(b, C) {
 
 export default async function () {
   const C = checker('loadink'), b = await launch();
-  try { if (on('scenes')) await scenes(b, C); if (on('sizes')) await sizes(b, C); if (on('page')) await onPage(b, C); if (on('real')) await real(b, C); } finally { await b.close(); }
+  try { if (on('files')) files(C); if (on('scenes')) await scenes(b, C); if (on('sizes')) await sizes(b, C); if (on('real')) await real(b, C); } finally { await b.close(); }
   return C.fails;
 }
