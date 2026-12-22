@@ -101,7 +101,7 @@ export default async function () {
     if (PARTS.includes('change')) { const p = await newPage(b, { width: 390, height: 844, mobile: true }), H = await hold(p, /(tommy|noah)_/);
       await startGame(p, { place: 'restaurant', mode: 'roam' }); await p.waitForFunction(() => RS.director.running && RS.director.fullMode === 'roam', null, { timeout: 60000 });
       await p.evaluate(() => { document.getElementById('over-leave'); }); await p.evaluate(() => RS.newGame('date')); await sleep(4000);
-      const a = await p.evaluate(() => RS.director.fullMode); H.go(); await p.waitForFunction(() => RS.director.fullMode === 'date', null, { timeout: 90000 }).catch(() => {}); await sleep(3000);
+      const a = await p.evaluate(() => RS.director.fullMode); H.go(); await p.waitForFunction(() => RS.director.fullMode === 'date', null, { timeout: 150000 }).catch(() => {}); await sleep(3000);
       const c = await p.evaluate(() => ({ mode: RS.director.fullMode, n: RS.director.cast.length, bare: RS.director.cast.filter(c => !c.rag.mesh).map(c => c.id) })); console.log('  streamload change: ' + JSON.stringify([a, c]));
       C.ok(a === 'roam' && c.mode === 'date' && c.n >= 10 && !c.bare.length, `change: Date Night picked while its people were coming: ${JSON.stringify([a, c])}`); C.ok(!p.errors.length, `change: page errors: ${p.errors.slice(0, 3).join(' | ')}`); await p.context().close(); }
     if (PARTS.includes('leave')) { const p = await newPage(b, { width: 390, height: 844, mobile: true }), H = await hold(p, /tommy_/);

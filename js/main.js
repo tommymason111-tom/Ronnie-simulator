@@ -77,6 +77,10 @@ import { preloadInkTurkey } from './inkfilm.js';      // (Ben's film: your body'
 
 // start downloading everyone's 3D model now, while the menu is still up
 const MEDIA_ON = false;      // the DJ booth / music and the TVs (off for now)
+// waits for these models (ragdoll.js wantModels). Given up on once nothing's come for 25 seconds, a minute at the very most: a slow line that's
+// still bringing people is waited for. It was 25 seconds however it was going, and a 4G game could start with some of its people invisible
+const waitCast = (urls, o = {}) => { let on = true, last = performance.now(); const t0 = last, all = wantModels(urls, { ...o, each: (k, n) => { last = performance.now(); if (on && o.each) o.each(k, n); } });
+  return Promise.race([all, (async () => { while (on && performance.now() - last < 25000 && performance.now() - t0 < 60000) await new Promise(r => setTimeout(r, 500)); })()]).then(() => { on = false; }); };
 const roomChars = () => { const n = window.ronnieMP && window.ronnieMP.net; return n && n.connected ? [n.char, ...[...n.players.values()].map(p => p.char)].filter(Boolean).map(c => c === 'aidano' ? 'aidan' : c) : []; };
 wantModels([modelFor(TOMMY_DEF).url]); streamModels([...Object.values(SQUAD).filter(d => !d.playerOnly && d.model).map(d => modelFor(d).url)]);   // (Ronnie's body only loads if someone plays as him)
 // ONE PAGE, GAME AFTER GAME (2.31.261, the owner: "everything stays within the game... like an app"). Everything below
@@ -144,11 +148,8 @@ async function runGame(SEL) {
   setTimeout(() => { if (!done && st) st.textContent = 'Getting the squad ready…'; }, 400);
   window.__ls && window.__ls('squad');
   // (only whoever this game can't start without: squad.js neededFor. The rest carry on arriving while you play)
-  const N = neededFor(SEL.mode, SEL.place, roomChars(), roomChars().length > 0), t0 = performance.now(); let last = t0; const url = (id) => id === 'tommy' ? modelFor(TOMMY_DEF).url : squadUrl(id);
-  await Promise.race([wantModels(['tommy', ...N.ids].map(url).filter(Boolean), { any: N.any, pool: N.pool.map(squadUrl), each: (k, n) => { last = performance.now(); window.LoadArt && window.LoadArt.bar.step(0.04 + 0.34 * k / n, 0.04 + 0.34 * Math.min(1, (k + 1) / n), 4); } }),
-    // (given up on once nothing's come for 25 seconds, a minute at the very most: a slow line that's still bringing people is waited for. It was 25
-    // seconds however it was going, and a 4G game could start with some of its people invisible)
-    (async () => { while (!done && performance.now() - last < 25000 && performance.now() - t0 < 60000) await new Promise(r => setTimeout(r, 500)); })()]); done = true;
+  const N = neededFor(SEL.mode, SEL.place, roomChars(), roomChars().length > 0), url = (id) => id === 'tommy' ? modelFor(TOMMY_DEF).url : squadUrl(id);
+  await waitCast(['tommy', ...N.ids].map(url).filter(Boolean), { any: N.any, pool: N.pool.map(squadUrl), each: (k, n) => window.LoadArt && window.LoadArt.bar.step(0.04 + 0.34 * k / n, 0.04 + 0.34 * Math.min(1, (k + 1) / n), 4) }); done = true;
   await Promise.race([holdUnpack(true), new Promise(r => setTimeout(r, 3000))]);      // (nobody half unpacked, big pictures and all, through the level's build)
   if (NEW_ITEMS) await Promise.race([preloadItems(SEL.place), new Promise(r => setTimeout(r, 15000))]);      // (the new item models a place shows from the start, when they're on: newitems.js)
   // (the place is built in one go next: tick the step and let it be drawn first. The loading animations keep going
@@ -845,7 +846,7 @@ const castFor = (id) => { const N = neededFor(id, room.placeId, roomChars(), roo
 function castIn(id) { const N = castFor(id); return N.must.every(modelIn) && N.pool.filter(u => !N.must.includes(u) && modelIn(u)).length >= Math.min(N.any, N.pool.length - N.must.length); }
 function newGame(id, why, now = false) {
   if (!now && !castIn(id)) { if (castWait === id) return; castWait = id; const N = castFor(id); showBanner('ONE MOMENT', 'THE SQUAD ARE ON THEIR WAY');
-    Promise.race([wantModels(N.must, { any: N.any, pool: N.pool }), new Promise(r => setTimeout(r, 30000))]).then(() => { if (castWait !== id || !window.RS || window.RS.director !== director) return; newGame(id, why, true); }); return; }
+    waitCast(N.must, { any: N.any, pool: N.pool }).then(() => { if (castWait !== id || !window.RS || window.RS.director !== director) return; newGame(id, why, true); }); return; }
   castWait = null; window.__crashStep = 'new game: ' + id;
   try { if (window.__crashBeat) window.__crashBeat(); } catch (e) {}      // (written down now: if the phone closes the game while this mode starts, the next load says so)
   // (only the games this place has: Run the Pub needs the pub's bar and seats, the sweep needs Lidl. A game from anywhere
