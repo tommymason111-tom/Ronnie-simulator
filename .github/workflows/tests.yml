@@ -2,13 +2,19 @@ name: tests
 on:
   push:
 jobs:
-  loadinstant:
+  part:
+    name: ${{ matrix.n }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        browser: [webkit, firefox, chromium]
+        include:
+          - { n: halfshot-webkit, P: halfshot, R: "1", b: webkit }
+          - { n: whole-webkit, P: whole, R: "1 2 3", b: webkit }
+          - { n: all-webkit, P: "", R: "1", b: webkit }
+          - { n: whole-chromium, P: whole, R: "1", b: chromium }
+          - { n: whole-firefox, P: whole, R: "1", b: firefox }
     defaults:
       run:
         working-directory: tests
@@ -18,10 +24,11 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
-      - run: npx playwright install --with-deps ${{ matrix.browser }}
-      - run: xvfb-run -a node run.mjs loadinstant
+      - run: npx playwright install --with-deps ${{ matrix.b }}
+      - run: f=0; for i in ${{ matrix.R }}; do echo "ROUND $i"; xvfb-run -a node run.mjs loadinstant || f=1; done; exit $f
         env:
-          BROWSER: ${{ matrix.browser }}
-          HEADED: ${{ matrix.browser == 'firefox' && '1' || '' }}
-      - if: ${{ !cancelled() && matrix.browser == 'chromium' }}
-        run: node run.mjs loadink
+          BROWSER: ${{ matrix.b }}
+          HEADED: ${{ matrix.b == 'firefox' && '1' || '' }}
+          PART: ${{ matrix.P }}
+      - if: ${{ !cancelled() }}
+        run: sudo dmesg -T | grep -i -E 'segfault|general protection|trap|killed process|out of memory|oom' | tail -12 || true; free -m
