@@ -708,7 +708,7 @@ export function drawKnee(g, t, dur) {
 }
 // Joe: the worm. He's on the floor in front of you doing it: the judges' scores up top (one brother at a time, then his
 // own), and what he's saying along the bottom, on his emote's beats (js/emotekit/joe.js)
-const WORM_SAYS = [[0.15, 1.4, 'Stand back, lads. Watch this now.'], [2.6, 4.6, 'Look at me GO! I\'m flying!'], [5.2, 6.4, 'C\'mon, legs!'], [6.95, 8, 'That was the hard bit.']];
+const WORM_SAYS = [[0.15, 1.4, 'Stand back, lads!'], [2.6, 4.6, 'Look at me GO! I\'m flying!'], [5.2, 6.4, 'C\'mon, legs!'], [6.95, 8, 'That was the hard bit.']];
 export function drawWorm(g, t, dur) {
   g.clearRect(0, 0, W, H); const a = fadeIO(t, dur);
   g.save(); g.globalAlpha = a;
