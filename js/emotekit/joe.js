@@ -342,7 +342,9 @@ const SCL = 1.44, SCW = 0.17, SN = 64;
 function redsTex(back) {
   const t = K.tex('joe_scarf' + (back ? 'B' : 'F'), 1024, 128, (g, w, h) => { const RED = '#c8102e', CREAM = '#f4efe2', a = back ? CREAM : RED, b = back ? RED : CREAM;
     g.fillStyle = a; g.fillRect(0, 0, w, h); g.fillStyle = b; for (const x of [34, 66, 98]) { g.fillRect(x, 0, 14, h); g.fillRect(w - x - 14, 0, 14, h); }
-    g.font = '900 78px "Arial Black", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(back ? 'UP THE REDS' : 'LIVERPOOL', w / 2, h / 2 + 5, 700);
+    g.font = '900 78px "Arial Black", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    // (the back's drawn top to bottom the other way: it's the same cloth seen from behind, and its words read right, the right way up as it flies round his head)
+    g.save(); if (back) { g.translate(0, h); g.scale(1, -1); } g.fillText(back ? 'UP THE REDS' : 'LIVERPOOL', w / 2, h / 2 + 5, 700); g.restore();
     // (knitted: rows of little Vs)
     g.lineWidth = 1; for (let y = 0; y < h; y += 4) { g.strokeStyle = 'rgba(0,0,0,0.13)'; g.beginPath(); for (let x = 0; x < w; x += 6) { g.moveTo(x, y); g.lineTo(x + 3, y + 3); g.lineTo(x + 6, y); } g.stroke(); } });
   return t;
