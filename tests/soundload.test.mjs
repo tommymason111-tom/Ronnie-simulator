@@ -70,7 +70,7 @@ export default async function () {
         return { quiet: +quiet.toFixed(3), idle, most, after, worst, still, own, ownPlayed, beeps, beepsPlayed, asked, played, pk: +out.pk.toFixed(3), over: out.over, overPct: +(out.over / out.n * 100).toFixed(3) }; }, FIGHT);
       console.log('  soundload engine:', JSON.stringify(r));
       C.ok(Math.abs(r.quiet - 1) < 0.03, `a quiet sound comes out ${r.quiet}x as loud as it used to`);
-      C.ok(r.most <= r.idle + 180, `${r.most} nodes plugged in at once in a heavy fight (${r.idle} with nothing playing): an iPad's sound thread can't keep up`);
+      C.ok(r.most <= r.idle + 230, `${r.most} nodes plugged in at once in a heavy fight (${r.idle} with nothing playing): an iPad's sound thread can't keep up`);      // (the limit, MAX_NODES 200, and 30 for the ones fading out; live had 525)
       C.ok(r.worst <= 12, `${r.worst} automation events written to one value and never cleared (the browser has to do it, as sounds play)`);
       C.ok(r.still === 0, `${r.still} automation events written in 100 frames of standing still`);
       C.ok(r.ownPlayed >= r.own * 0.97, `your own shots went missing: ${r.ownPlayed} of ${r.own} played`);
