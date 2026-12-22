@@ -34,7 +34,7 @@
     if (!wide) { const q = [[2.25, 28.9], [9, 28.9], [9, 31.2], [2.05, 31.2]]; gpoly(q, col('#d8cfbf', 'ground')); gpoly([[2.38, 29.08], [9, 29.08], [9, 31.0], [2.2, 31.0]], col('#6f8f45', 'ground')); }      // (the sign's own bed)
     // the pub's own shadow lies away from the sun, under the walkway and along the walls
     gpoly([GB(9, 4.6), GB(16, 4.6), GB(18, 14.4), GB(9.4, 14.4)], css(mood.shadow, 0.34)); gpoly([GB(-0.02, -9), GB(-0.02, 0), GB(4.8, 0.02), GB(4.8, 0.5), GB(-0.5, 0.5), GB(-0.5, -9)], css(mood.shadow, 0.32));
-    K.road({ kz, pv, ent, hole: wide ? [3.5, 14.0] : null, gully: wide ? null : -2.1 });
+    K.road({ kz, pv, ent, hole: wide ? [3.5, 14.0] : null, gully: wide || window.LSCARD ? null : -2.1 });      // (LSCARD: the map picker's card is being baked, tools/loadcast/bake_cards.mjs: nothing that its edge would cut through)
 
     yield;
     // ================= THE DISTANCE: far fields and the estuary's cranes, then roofs and trees, paler the further off
@@ -217,9 +217,9 @@
       Pal(4.95, 5.7, pv + 0.95, 0.68, { seed: 14, pal: 'LIME', loose: 1, leaf: 34 }); Pal(5.45, 6.6, pv + 1.1, 0.92, { seed: 15, pal: 'GREEN', flowers: 16, fc: ['#ff7fb4', '#ffffff'], leaf: 34, loose: 1 }); Pal(6.4, e, pv + 1.35, 1.05, { seed: 16, pal: 'DARKG', leaf: 40 });
       at(-3.1, -1.9, (x, z) => LEWIS_CAR(S, x, z, 152, { lights: dusk, smash: 7, k: 1.06 }));      // (Lewis's BMW in the end bay by the staff door, window put through, the glass still on the tarmac)
       at(8.5, 11.0, (x, z) => S.car('saloon', x, z, 90 + V.a, '#3f6fb5', {})); 
-      put(44, () => sign(-15.75, 44, 2.6, 2.05, 2.6, { sub: ['VACANCIES', 'CHEF (URGENT)'] }));
+      if (!window.LSCARD) put(44, () => sign(-15.75, 44, 2.6, 2.05, 2.6, { sub: ['VACANCIES', 'CHEF (URGENT)'] }));
       put(36, () => S.spikes(-11.9, 36, 1.4, { seed: 4 })); put(39.4, () => hedge(-17.6, -12.4, 39.4, 0.75, { seed: 21, pal: 'GREEN', flowers: 5, fc: ['#ffd24a', '#ffffff'] }));
-      put(46, () => lamp(15.15, 46, 4.6)); put(pv - 0.35, () => pillar(5.62, pv - 0.35)); put(pv - 0.2, () => bench(-7.35, pv - 0.2)); put(pv - 0.3, () => bin(-4.7, pv - 0.3));
+      put(46, () => lamp(15.15, 46, 4.6)); put(pv - 0.35, () => pillar(5.62, pv - 0.35)); if (!window.LSCARD) put(pv - 0.2, () => bench(-7.35, pv - 0.2)); put(pv - 0.3, () => bin(-4.7, pv - 0.3));
     } else {
       const e = HW(pv) + 1.2; bed(-e, ent[0], 1); bed(ent[1], e, -1); Pal(-e, ent[0] - 0.42, pv + 0.75, 0.95, { seed: 11, pal: 'GREEN', flowers: 9, fc: ['#ff7fb4', '#ffffff'], leaf: 44, loose: 1 }); Pal(ent[1] + 0.42, e, pv + 0.75, 1.0, { seed: 16, pal: 'RED', leaf: 44, loose: 1 });
       at(-3.1, -1.9, (x, z) => LEWIS_CAR(S, x, z, 152, { lights: dusk, smash: 7, k: 1.06 }));
