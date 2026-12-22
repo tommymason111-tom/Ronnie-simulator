@@ -6,7 +6,7 @@
 // singing on the bar, a kid running riot. Sort it out. Takings, a star rating and a shift report at the end.
 import * as THREE from 'three';
 import { PubJobs } from './pubjobs.js';
-import { SquadMember, SQUAD, makeProp, squadIn } from './squad.js';
+import { SquadMember, SQUAD, makeProp, squadIn, squadUp, squadAhead } from './squad.js';
 import { sfx } from './audio.js';
 import { Bar } from './barstations.js';
 import { TipJar, RP_DIFF } from './tipjar.js';
@@ -465,7 +465,8 @@ export class RunPub {
   dropIn() {
     const g = this.g, pool = Object.keys(SQUAD).filter(id => !id.startsWith('p') && !SQUAD[id].playerOnly && !['lewis', 'ben', 'aidan', 'connor', 'chloe', 'tommy'].includes(id) && squadIn(id) && !this.cast.some(c => c.id === id));
     if (!pool.length || this.cast.filter(c => c.dropIn).length >= 2) return;
-    const id = R(pool), c = new SquadMember(g.scene, g.room, g.physics, id, [DOOR.x, DOOR.z + 0.3, Math.PI], this.d);
+    const made = pool.filter(squadUp); if (!made.length) { squadAhead(R(pool)).then(() => { if (this.d.runpub === this && this.d.running) this.dropIn(); }); return; }      // (their body first, a slice a frame: js/bodies.js)
+    const id = R(made), c = new SquadMember(g.scene, g.room, g.physics, id, [DOOR.x, DOOR.z + 0.3, Math.PI], this.d);
     this.d.hook(c); g.cast.push(c); c.dropIn = { t: 60 + Math.random() * 60, phase: 'in' }; c.active = false;
     const b = this.freeBarSpot(c.pos); if (b) { this.barTaken.set(b, c); c.dropIn.spot = b; c.goTo(b.x, b.z, 1.0); }
     setTimeout(() => c.say(R(['Alright Ronnie! Didn\'t know you worked here!', 'RONNIE! Pint please, mate. On the house?', 'Ron! Look at you, behind a bar. Brave.', 'Heard you were working. Had to see it.']), 4), 1200);

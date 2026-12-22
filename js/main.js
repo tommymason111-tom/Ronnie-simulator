@@ -35,7 +35,8 @@ import { buildSupermarket } from './levels/supermarket.js';
 import { buildRestaurant } from './levels/restaurant.js';
 import { streamModels, wantModels, holdUnpack, unpacking, arriving, modelIn, stirs, unstick, FLOOR } from './ragdoll.js';
 import { patience } from './castwait.js';
-import { SQUAD, neededFor, squadUrl } from './squad.js';
+import { SQUAD, neededFor, squadUrl, squadIn, squadUp, squadAhead, squadSome } from './squad.js';
+import * as bodies from './bodies.js';      // (people's bodies, made before they're wanted)
 import { modelFor } from './rig.js';
 import { buildGarden } from './levels/garden.js';
 import { buildPlan, MapView } from './minimap.js';
@@ -89,6 +90,19 @@ const waitCast = (urls, o = {}) => { let on = true; const P = patience({ keep: !
 // a game's been picked (the menus' and the pause menu's pickers, a room's READY card): whoever it can't start without comes down first, so
 // they're usually here by the time it's started. Not when it needs everyone: they're all on their way as it is, and all at once is no quicker
 const castAhead = window.__castAhead = (mode, place) => { try { const N = neededFor(mode, place, [], false), l = N.ids.map(squadUrl).filter(Boolean); if (l.length && l.length <= 8 && !l.every(modelIn)) wantModels(l); } catch (e) { console.warn('cast ahead', e); } };
+// their bodies as well, made as each model comes (js/bodies.js) -> () => everyone's who has to be there from the first moment. The games that bring
+// people in as they arrive (Free Roam...): whoever's here by then
+const WALK_IN = /^(roam|everyone|intervention)$/;
+// (load: the players' own bodies too: in a game changed for another they've got them already)
+const whoFor = (mode, place, load) => { const N = neededFor(mode, place, [], false), pl = [...new Set(roomChars())], n = window.ronnieMP && window.ronnieMP.net, me = n && n.char, them = load ? pl.filter(c => !(c === 'ronnie' && me === 'ronnie')) : [], pool = N.pool.filter(c => !pl.includes(c));
+  if (/^(imposter|prophunt)/.test(mode)) return { who: them, any: 0, pool: [] };
+  if (/^snd/.test(mode)) return { who: them, any: Math.max(0, 10 - Math.max(1, pl.length)), pool };
+  return { who: [...new Set([...them, ...N.ids.filter(c => !pl.includes(c))])], any: N.any, pool }; };
+const bodiesUp = (mode, place) => { const W = whoFor(mode, place, false), rest = W.pool.filter(id => !W.who.includes(id)); return W.who.every(squadUp) && (WALK_IN.test(mode) ? rest.filter(squadIn).every(squadUp) : rest.filter(squadUp).length >= Math.min(W.any, rest.length)); };
+const bodiesFor = (mode, place, load = false) => { const { who, any, pool } = whoFor(mode, place, load), walkIn = WALK_IN.test(mode), rest = pool.filter(id => !who.includes(id));
+  const all = [...who.map(bodyFor), squadSome(rest, walkIn ? rest.length : any)];
+  return () => (walkIn ? Promise.all([...who.map(bodyFor), ...rest.filter(squadIn).map(squadAhead)]) : Promise.all(all)); };
+const bodyFor = (id) => { if (id !== 'tommy') return squadAhead(id); const mf = modelFor(TOMMY_DEF); return bodies.ahead(mf.url, mf.body); };
 const roomChars = () => { const n = window.ronnieMP && window.ronnieMP.net; return n && n.connected ? [n.char, ...[...n.players.values()].map(p => p.char)].filter(Boolean).map(c => c === 'aidano' ? 'aidan' : c) : []; };
 wantModels([modelFor(TOMMY_DEF).url]); streamModels([...Object.values(SQUAD).filter(d => !d.playerOnly && d.model).map(d => modelFor(d).url)]);   // (Ronnie's body only loads if someone plays as him)
 // ONE PAGE, GAME AFTER GAME (2.31.261, the owner: "everything stays within the game... like an app"). Everything below
@@ -201,7 +215,7 @@ const levelMeshes = []; scene.traverse(o => { if (o.isMesh) levelMeshes.push(o);
 releaseLevelGeometry(levelMeshes, Infinity); noteLevelTextures(levelMeshes);      // (each piece's spare copy goes the moment it's first sent to the graphics chip: the peak while loading is what phones close a page for)
 const weather = setupWeather({ renderer, scene, room, camera, place: BUILD[SEL.place] ? SEL.place : 'bedroom' });      // WEATHER + DAY/NIGHT (weather.js): its map of the level, sky, rain; weather.update(dt) each frame
 FLOOR.at = room.floorAt || null;
-placeUp = true; await people;      // (everyone this game needs, before anything's made that needs them)
+placeUp = true; const made = bodiesFor(SEL.mode, SEL.place, true); await people; await made();      // (everyone this game needs, before anything's made that needs them; and their bodies: PLAY is instant)
 room.plan = ['pub', 'shop', 'garden'].includes(SEL.place) ? (() => { try { return buildPlan(renderer, scene, room); } catch (e) { console.warn('map', e); return null; } })() : null;      // (THE MAP: the level from above, made now while it's empty: minimap.js)
 if (room.familyPhotos) setTimeout(() => import('./portraits.js').then(m => m.paintPhotos(renderer, room.familyPhotos)).catch(e => console.warn('photos', e)), 400);   // family photos from the models            // (raised floors: the ragdolls stand on them)
 if (room.shadows) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; }     // sunny places get real sun shadows
@@ -866,8 +880,9 @@ const castFor = (id) => { const N = neededFor(id, room.placeId, /^(snd|prophunt|
 function castIn(id) { const N = castFor(id); return N.must.every(modelIn) && N.pool.filter(u => !N.must.includes(u) && modelIn(u)).length >= Math.min(N.any, N.pool.length - N.must.length); }
 // (begun: called once it's really started. now: they're in, or it's a game that can start without them)
 function newGame(id, why, now = false, begun = null) {
-  if (!now && !castIn(id)) { if (castWait === id) return; castWait = id; director.lateHold = true; const N = castFor(id), ran = net.connected && net.host, tell = () => { if (castWait === id) showBanner('ONE MOMENT', 'THE SQUAD ARE ON THEIR WAY'); }, again = setInterval(tell, 8000); if (!G.over) setPaused(false); tell();      // (the pause menu it was picked in goes: you play on. lateHold: nobody's brought into the game that's about to end, each one work the ones it needs would wait behind)
-    waitCast(N.must, { any: N.any, pool: N.pool, keep: !/^snd/.test(id) }).then(() => { clearInterval(again); if (castWait !== id || !window.RS || window.RS.director !== director) return;
+  const inYet = now || castIn(id);      // (they're in; their bodies might still have to be made, a slice a frame while you play on: js/bodies.js)
+  if (!now && !(inYet && bodiesUp(id, room.placeId))) { if (castWait === id) return; castWait = id; director.lateHold = true; const N = castFor(id), ran = net.connected && net.host, tell = () => { if (castWait === id) showBanner('ONE MOMENT', 'THE SQUAD ARE ON THEIR WAY'); }, again = setInterval(tell, 8000); if (!G.over) setPaused(false); if (inYet) setTimeout(tell, 700); else tell();      // (the pause menu it was picked in goes: you play on. lateHold: nobody's brought into the game that's about to end, each one work the ones it needs would wait behind)
+    waitCast(N.must, { any: N.any, pool: N.pool, keep: !/^snd/.test(id) }).then(() => Promise.race([bodiesFor(id, room.placeId)(), new Promise(r => setTimeout(r, 20000))])).then(() => { clearInterval(again); if (castWait !== id || !window.RS || window.RS.director !== director) return;
       if (ran && net.connected && !net.host) { castWait = null; director.lateHold = false; return; }      // (somebody else is the host by now: it's their game)
       newGame(id, why, true, begun); }); return; }
   castWait = null; director.lateHold = false; window.__crashStep = 'new game: ' + id;
@@ -2301,7 +2316,7 @@ const CHAR_ALIAS = { aidano: 'aidan' };
 // Never a name over nobody)
 const bodyWait = new Set();
 net.bodyIn = (p) => { const u = p.char && (p.char === 'tommy' ? modelFor(TOMMY_DEF).url : squadUrl(CHAR_ALIAS[p.char] || p.char)); if (!u) return true;
-  if (!modelIn(u)) { if (!bodyWait.has(p.id)) { bodyWait.add(p.id); wantModels([u]); } return false; }
+  if (!modelIn(u) || !bodies.up(u)) { if (!bodyWait.has(p.id)) { bodyWait.add(p.id); wantModels([u]).then(() => bodyFor(CHAR_ALIAS[p.char] || p.char)); } return false; }
   if (bodyWait.delete(p.id) && p.pose && p.pose.h && !director.imposter && !director.prophunt && !director.snd) { const at = new THREE.Vector3(p.pose.h[0], 0, p.pose.h[2]); Character.onBlink && Character.onBlink(at, at); }
   return true; };
 net.makeAvatar = (p) => { if (!p.char) return null; p.char = CHAR_ALIAS[p.char] || p.char; if (p.char !== 'tommy' && !SQUAD_MP[p.char]) p.char = 'ronnie'; return new SquadPuppet(p); };   // (Ronnie too: his full-body model)
@@ -2931,7 +2946,7 @@ function exitGame(to = 'title', o = {}) {
   step('tvs', () => { if (tvs && tvs.el) { tvs.el.pause(); tvs.el.removeAttribute('src'); } });
   step('map', () => { if (roamMap) { roamMap.dispose(); roamMap = null; } });
   step('sound', () => { stopLocoMusic(); bossMusic(false); weatherSound({}); setMuffle(0); setHush(false); setRush(false); setPitchScale(1); setMuted(false); stopAmbience(); endAmbience(); try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {} });
-  step('services', () => { holdUnpack(false); juice.reset(); quality.detach(); stopNarrator(); stopRonnie(); haptics.hook(null, null); if (haptics.hookShake) haptics.hookShake(null); Character.onBlink = null; Character.crowd = null; Gait.onLand = null;
+  step('services', () => { holdUnpack(false); bodies.none(); juice.reset(); quality.detach(); stopNarrator(); stopRonnie(); haptics.hook(null, null); if (haptics.hookShake) haptics.hookShake(null); Character.onBlink = null; Character.crowd = null; Gait.onLand = null;
     Character.hearers = null; FLOOR.at = null; MPSync.cur = null; resetYou(); offFaceLoad(faceLanded); xrRestore(GAME.xr); GAME.xr = null; forgetWorld(); sightReset(); voicesReset(); forgetSigns(); bubbleReset(); fpArms.release(); warmGone(scene); kitDrop(); });
   // (the level and everything else this game drew, let go of on the graphics chip; then the world taken apart, so
   // nothing that still looks at it (a cache, a list) finds it in one piece)

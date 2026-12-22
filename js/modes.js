@@ -9,7 +9,7 @@
 // Modes are picked on the start screen or from GAME MODE in the pause menu
 // (press a button with your hand, or tap it on a phone).
 import * as THREE from 'three';
-import { SquadMember, SQUAD, squadIn, inFirst, unseen } from './squad.js';
+import { SquadMember, SQUAD, squadIn, squadUp, squadAhead, inFirst, unseen } from './squad.js';
 import { Character } from './character.js';
 import { DINER_SEATS } from './levels/restaurant.js';
 import { canvasTex, FONT } from './textures.js';
@@ -251,8 +251,8 @@ export class Director {
     if (this.remote) squad = [];                   // (multiplayer: the host's game brings the people)
     this.roster = squad;
     // (whoever's model hasn't arrived yet comes in later, out of sight: updateLate. Never someone who can't be seen)
-    this.late = /^(roam|everyone|intervention)$/.test(id) ? squad.filter(s => !squadIn(s)) : []; this.lateT = 1; this.lateSeen = 0;
-    if (this.late.length) squad = squad.filter(squadIn);
+    this.late = /^(roam|everyone|intervention)$/.test(id) ? squad.filter(s => !squadUp(s)) : []; this.lateT = 1; this.lateSeen = 0;
+    if (this.late.length) squad = squad.filter(squadUp);
     // spawn spots: the nearest free hang-out spots around Ronnie (not on top of him)
     const head = g.player.head;
     const spots = g.room.tommySpots.filter(s => Math.hypot(s.x - head.x, s.y - head.z) > 1.6)
@@ -921,7 +921,7 @@ export class Director {
   updateLate(dt) { if (this.lateHold) return;      // (another game's about to start: main.js newGame)
     const now = performance.now(), dtw = Math.max(dt, Math.min(2, (now - (this.lateAt || now)) / 1000)); this.lateAt = now; this.lateGone = (this.lateGone || 0) + dtw;
     if ((this.lateT -= dtw) > 0) return; this.lateT = 0.5; const gone = this.lateGone; this.lateGone = 0;
-    const g = this.g, i = this.late.findIndex(squadIn); if (i < 0) return;
+    const g = this.g, i = this.late.findIndex(squadUp); if (i < 0) { const s = this.late.find(squadIn); if (s) squadAhead(s); return; }      // (their body made first, a slice a frame: js/bodies.js)
     const sid = this.late[i]; if (this.cast.some(c => c.id === sid) || (this.mp && this.mp.takenChars().has(sid))) { this.late.splice(i, 1); return; }
     if (g.fx && (g.fx.inCutscene || g.fx.inScene)) return;
     const eyes = [{ head: g.player.head, fwd: g.player.fwd }];

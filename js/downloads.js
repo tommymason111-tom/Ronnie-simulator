@@ -24,7 +24,8 @@ onmessage = (e) => { const m = e.data, i = Q.findIndex(j => j.id === m.id);
   if (m.url) { if (m.first) till = performance.now() + 20000; Q.push({ id: m.id, url: m.url, first: !!m.first }); }
   else if (m.first) { till = performance.now() + 20000; const j = i >= 0 ? Q[i] : ON.get(m.id); if (j) j.first = true; }
   else if (m.stop) { const j = ON.get(m.id); if (j) { j.dead = true; j.c.abort(); } }
-  next(); };`;
+  next(); }; postMessage({ hi: 1 });`;
+let up = null; const isUp = new Promise(r => { up = r; });
 let W = null, broke = false, ids = 0, stirred = 0, heard = 0, asked = -1; const JOBS = new Map(), HERE = new Map();
 export const stirs = () => stirred;
 export const away = () => !broke && typeof Worker !== 'undefined' && typeof Blob !== 'undefined';
@@ -33,13 +34,15 @@ function worker() {
   if (W) return W;
   const u = URL.createObjectURL(new Blob([SRC], { type: 'text/javascript' })); W = new Worker(u, { name: 'downloads' });
   W.onerror = (e) => { if (e.preventDefault) e.preventDefault(); shut(e.message || 'it failed to start'); };
-  W.onmessage = (e) => { const m = e.data, j = JOBS.get(m.id); heard++; if (!j) return; stirred++; if (m.stir) return; JOBS.delete(m.id);
+  W.onmessage = (e) => { const m = e.data, j = JOBS.get(m.id); heard++; if (m.hi) { up(); return; } if (!j) return; stirred++; if (m.stir) return; JOBS.delete(m.id);
     if (m.out) { note(j); j.yes(m.out); } else if (m.dead) j.no(new Error('model stopped dead ' + j.url)); else here(j.url).then(j.yes, j.no); };      // (it couldn't be had from in there: tried from here before giving up on it)
   return W;
 }
+// (started as soon as there's anything to load, and it's up and running before the page is held up by anything: a worker can't start while the page is busy)
+export const upSoon = (ms = 1500) => (away() ? Promise.race([worker() && isUp, new Promise(r => setTimeout(r, ms))]) : Promise.resolve());
 const note = (j) => { PULLED.push([j.url.split('/').pop().split('?')[0], Math.round(j.t), Math.round(performance.now())]); };
 function shut(why) { if (broke) return; broke = true; console.warn('downloads: done on the page\'s own thread:', why); try { if (W) W.terminate(); } catch (e) {} W = null;
-  const all = [...JOBS.values()]; JOBS.clear(); for (const j of all) here(j.url).then(j.yes, j.no); }
+  up(); const all = [...JOBS.values()]; JOBS.clear(); for (const j of all) here(j.url).then(j.yes, j.no); }
 async function here(url) { const c = typeof AbortController === 'function' ? new AbortController() : null, j = { url, t: performance.now() }; if (c) HERE.set(url, c);
   try { const res = await fetch(url, c ? { signal: c.signal } : {}); if (!res.ok) throw new Error('model ' + res.status + ' ' + url); stirred++;
     if (!res.body || !res.body.getReader) return await res.arrayBuffer();

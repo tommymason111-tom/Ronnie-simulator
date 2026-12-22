@@ -26,19 +26,19 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 // (Tommy's scan is shipped compressed: meshopt, quantized ints. Every attribute is turned back into plain floats before the skinning works on it)
 // somebody arriving mid-game is put together in a few pieces, a frame drawn between them (a message to itself: a timer
 // waits a second in a page that's in the background). Nothing of them shows till the last piece (finishModel)
-const breath = () => new Promise((go) => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); go(); }; c.port2.postMessage(0); });
+const breathe = () => new Promise((go) => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); go(); }; c.port2.postMessage(0); });
 function toFloat(geo) { for (const k of Object.keys(geo.attributes)) { const a = geo.attributes[k]; if (a.array instanceof Float32Array && !a.normalized && !a.isInterleavedBufferAttribute) continue;
     const n = a.count, sz = a.itemSize, out = new Float32Array(n * sz); for (let i = 0; i < n; i++) for (let c = 0; c < sz; c++) out[i * sz + c] = a.getComponent(i, c);
     geo.setAttribute(k, new THREE.BufferAttribute(out, sz)); }
   return geo; }
 import { characterGroup, GROUP } from './physics.js';
 import { skinCaps, charGeo, charMat, shellGeo } from './quality.js';      // (QUALITY TIERS: quality.js)
-import { rigOf, bindRig, syncRig, rigWorld } from './rig.js';      // (a model with its own skeleton)
+import { rigOf, bindRig, bindRigSteps, syncRig, rigWorld } from './rig.js';      // (a model with its own skeleton)
 import { bakeAhead, holdsPre, holdsPost } from './grips.js';      // (things held in the hands: their fit and place)
 import { skinTone } from './anatomy.js';      // (one skin tone head to toe: the arms' brought to the face's)
 import { handMesh } from './handmesh.js';      // (each character's own hands made fine enough to bend: joined fingers parted, joints spread)
 import { fetchHands } from './handdata.js';
-import { pull, sooner, away } from './downloads.js'; export { stirs, unstick } from './downloads.js';
+import { pull, sooner, away, upSoon } from './downloads.js'; export { stirs, unstick } from './downloads.js';
 import { fetchPrep, prepFor, bytesPrint } from './bodyprep.js';      // (each model's hands and skin tone, worked out beforehand)
 import { fetchHands2, hands2, hands2On } from './hands2.js';      // (hands made again as one skin, behind a switch: Tommy first)
 import { addLayers } from './layers.js';      // (a model in layers: its shirt and overshirt on the body's skeleton)      // (the finished hands, made beforehand)
@@ -63,7 +63,7 @@ const unpackSlot = (url) => new Promise(r => { UNPACK.wait.push([url, r]); unpac
 const unpackDone = () => { if (!inPlay()) { UNPACK.busy--; return unpackNext(); } setTimeout(() => { UNPACK.busy--; unpackNext(); }, 200); };
 // -> resolves once whatever was part way through is done
 // (and everyone still to be fetched is asked for before it, so the line's never idle through it: downloads.js)
-export async function holdUnpack(on) { UNPACK.held = on; if (!on) return unpackNext(); streamOn(); while (UNPACK.busy) await new Promise(r => setTimeout(r, 15)); }
+export async function holdUnpack(on) { UNPACK.held = on; if (!on) return unpackNext(); streamOn(); await upSoon(); while (UNPACK.busy) await new Promise(r => setTimeout(r, 15)); }
 export const unpacking = () => UNPACK.busy + UNPACK.wait.length;      // (models that have arrived and aren't ready to use yet)
 const IN = new Set();      // (the models ready to use, and any that couldn't be had at all: their character has a stand-in body)
 export const modelIn = (url) => IN.has(url);
@@ -403,6 +403,14 @@ export class Ragdoll {
     for (const j of this.joints) { if (want) this.world.addConstraint(j.c); else this.world.removeConstraint(j.c); }
   }
 
+  // a body made ahead, stood nowhere (js/bodies.js): into this game's scene and its physics
+  home(scene, physics) {
+    this.scene = scene; this.physics = physics; this.world = physics.world; scene.add(this.group);
+    for (const p of this.list) this.world.addBody(p.body); this.world.addEventListener('preStep', this._ctrl);
+    try { window.__onModelReady && window.__onModelReady(); } catch (e) {}
+    return this;
+  }
+
   // Remove this ragdoll from the physics world (used when a squad member leaves).
   dispose() {
     for (const j of this.joints) this.world.removeConstraint(j.c);
@@ -463,6 +471,7 @@ export class Ragdoll {
     let src = null;
     gltf.scene.traverse(o => { if (o.isMesh && !src) src = o; });
     src.updateWorldMatrix(true, false);
+    const breath = this.rest_ || breathe;      // (made ahead: js/bodies.js)
     const quantN = src.geometry.attributes.normal && !(src.geometry.attributes.normal.array instanceof Float32Array);      // (squashed into a few bits: too rough to light)
     const geo = toFloat(src.geometry.clone());
     if (quantN) { const { mergeVertices } = await import('three/addons/utils/BufferGeometryUtils.js'); const keep = geo.attributes.uv; geo.deleteAttribute('normal');
@@ -533,7 +542,7 @@ export class Ragdoll {
     charMat(mat);      // (ULTRA's skin and cloth detail: quality.js)
     // a model with its own skeleton (tools/rig: smooth weights, twist bones): no cutting into pieces, its bones ride on
     // the parts (rig.js)
-    await breath(); const rig = rigOf(src); if (rig) { bindRig(this, rig, geo); this.rigged = true; this.armsToned = !!rig.tone;      /* (tools/rig/armtone.py) */ let geoH = geo; if (!HANDMESH_OFF()) try { geoH = (hands2On(url) && hands2(this, rig, geo, hands2Pre, { rebuild: this.remakeFingers, url, map: mat.map })) || handMesh(this, rig, geo, { rebuild: this.remakeFingers, pre: handsPre, url, map: mat.map }); } catch (e) { console.warn('handmesh', e); } if (geoH.attributes.color) mat.vertexColors = true;      /* (hands made again: the new skin's own colours, js/hands2.js) */ if (this.carries) await bakeAhead(this, ...this.carries);      /* (what they always carry, fitted to their hand before they're seen: mid-game, in the back room) */ this.finishModel(geoH, mat, false); if (rig.layers) try { addLayers(this, gltf, src, mat, rig, toFloat); this.states = new TommyStates(this); } catch (e) { console.warn('layers', e); } { const T = skinTone(this); if (T) { paint.uToneGain.value.fromArray(T.gain); if (T.gainL) paint.uToneGainL.value.fromArray(T.gainL); if (T.gainP) paint.uToneGainP.value.fromArray(T.gainP); } } return; }
+    await breath(); const rig = rigOf(src); if (rig) { if (this.rest_) for (const _ of bindRigSteps(this, rig, geo)) await breath(); else bindRig(this, rig, geo); this.rigged = true; this.armsToned = !!rig.tone;      /* (tools/rig/armtone.py) */ let geoH = geo; if (!HANDMESH_OFF()) try { geoH = (hands2On(url) && hands2(this, rig, geo, hands2Pre, { rebuild: this.remakeFingers, url, map: mat.map })) || handMesh(this, rig, geo, { rebuild: this.remakeFingers, pre: handsPre, url, map: mat.map }); } catch (e) { console.warn('handmesh', e); } if (this.rest_) await breath(); if (geoH.attributes.color) mat.vertexColors = true;      /* (hands made again: the new skin's own colours, js/hands2.js) */ if (this.carries) await bakeAhead(this, ...this.carries);      /* (what they always carry, fitted to their hand before they're seen: mid-game, in the back room) */ this.finishModel(geoH, mat, false); if (this.rest_) await breath(); if (rig.layers) try { addLayers(this, gltf, src, mat, rig, toFloat); this.states = new TommyStates(this); } catch (e) { console.warn('layers', e); } { const T = skinTone(this); if (T) { paint.uToneGain.value.fromArray(T.gain); if (T.gainL) paint.uToneGainL.value.fromArray(T.gainL); if (T.gainP) paint.uToneGainP.value.fromArray(T.gainP); } } return; }
 
     // ---- automatic skinning: weight each vertex by closeness to each bone segment ----
     const pos = geo.attributes.position, n = pos.count;
@@ -721,7 +730,7 @@ export class Ragdoll {
     this.ready = true;
     this.modelLoaded = true;
     this.sync();
-    try { window.__onModelReady && window.__onModelReady(); } catch (e) {}      // (main.js builds its shaders, and its shadow's, straight away)
+    if (!this.rest_) try { window.__onModelReady && window.__onModelReady(); } catch (e) {}      // (main.js builds its shaders, and its shadow's, straight away)
     // (clothes going wrong must never fail the model: that used to put a second, made-up body inside this one)
     if (this.wantUniform) try { this.wearUniform(); } catch (e) { console.warn('uniform', e); }
     if (this.wantShoes) try { this.wearShoes(this.wantShoes); } catch (e) { console.warn('shoes', e); }

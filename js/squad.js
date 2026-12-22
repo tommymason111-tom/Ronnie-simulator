@@ -19,8 +19,9 @@ import { seatInfo, sitLegs, seatArms, smoothPose } from './seating.js';
 import { playClip, fadeOut, poseAt } from './punteranims.js';
 import { modelFor } from './rig.js';
 import { modelIn } from './ragdoll.js';
+import { take as takeBody, up as bodyUp, ahead as bodyAhead, some as bodySome } from './bodies.js';      // (made behind the loading screen)
 import { sightClear } from './bubblesight.js';
-import { holdItem } from './grips.js';
+import { holdItem, bakeAhead } from './grips.js';
 import { vocalMic, roundShades, shadeAt } from './emotekit/dylan.js';
 
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _lq = new THREE.Quaternion(), _lx = new THREE.Vector3(1, 0, 0);
@@ -674,7 +675,12 @@ export function unseen(room, x, z, eyes) {
     for (const [ox, y] of [[0, 1.6], [0, 0.9], [0.35, 1.3], [-0.35, 1.3]]) { const sx = x + dz / d * ox, sz = z - dx / d * ox; if (sightClear(room, e.head, { x: sx, y, z: sz })) return false; } }
   return true;
 }
-export const inFirst = (l) => [...l.filter(squadIn), ...l.filter(id => !squadIn(id))];      // (whoever's in first, otherwise as they were)
+export const inFirst = (l) => [...l.filter(squadUp), ...l.filter(id => squadIn(id) && !squadUp(id)), ...l.filter(id => !squadIn(id))];      // (whoever's in first, and whose body's made, otherwise as they were)
+// their body made ahead (js/bodies.js), so they can come in without the game stopping to make it: is it ready? And: make it
+export const squadUp = (id) => { const u = squadUrl(id); return !u || (modelIn(u) && bodyUp(u)); };
+const bodyOf = (id) => { const d = SQUAD[id], mf = modelFor(d); return [mf.url, mf.body, d.shoes]; };
+export const squadAhead = (id) => (SQUAD[id] && SQUAD[id].model ? bodyAhead(...bodyOf(id)) : Promise.resolve());
+export const squadSome = (ids, n) => bodySome(ids.filter(id => SQUAD[id] && SQUAD[id].model).map(bodyOf), n);
 const CAST_ALL = Object.keys(SQUAD).filter(s => !SQUAD[s].playerOnly && SQUAD[s].model);
 export function neededFor(mode, place, players = [], room = false) {
   const all = { ids: CAST_ALL, any: 0 }, m = String(mode || ''), ids = players.filter(c => SQUAD[c] && SQUAD[c].model);
@@ -692,18 +698,20 @@ export class SquadMember extends Character {
   constructor(scene, room, physics, id, spawn, game) {
     const def = SQUAD[id];
     const mf = def.model ? modelFor(def) : null;
-    super(scene, room, physics, { id, name: def.name, color: def.color, body: mf ? mf.body : def.body, banks: def.banks, spawn, voicePitch: def.voicePitch, koMul: def.koMul || 1, chatterEvery: 20 + Math.random() * 10, enterDelay: Math.random() * 1.5 });
+    const ready = mf ? takeBody(mf.url) : null;      // (made ahead, behind the loading screen: js/bodies.js)
+    super(scene, room, physics, { rag: ready, id, name: def.name, color: def.color, body: mf ? mf.body : def.body, banks: def.banks, spawn, voicePitch: def.voicePitch, koMul: def.koMul || 1, chatterEvery: 20 + Math.random() * 10, enterDelay: Math.random() * 1.5 });
     this.def = def;
     this.game = game;
     this.title = def.title;
     this.failLine = def.fail;
-    if (def.model) {          // their real 3D model, skinned onto the ragdoll at load time
+    if (ready) { /* (here already) */ }
+    else if (def.model) {          // their real 3D model, skinned onto the ragdoll at load time
       this.rag.loadModel(mf.url).catch((e) => {
         console.warn(def.name + ' model failed, using stylised body', e);
         this.rag.setMesh(buildBody(this.rag, def.look), new THREE.MeshLambertMaterial({ vertexColors: true }));
       });
     } else this.rag.setMesh(buildBody(this.rag, def.look), new THREE.MeshLambertMaterial({ vertexColors: true }));
-    if (def.look.prop) { this.prop = makeProp(def.look.prop, this.rag.height / 1.68); scene.add(this.prop); this.rag.carries = [this.id === 'lewis' ? 'lArmL' : 'lArmR', this.prop, ['phone', 'rod', 'jug'].includes(def.look.prop) ? def.look.prop : 'pint']; }
+    if (def.look.prop) { this.prop = makeProp(def.look.prop, this.rag.height / 1.68); scene.add(this.prop); this.rag.carries = [this.id === 'lewis' ? 'lArmL' : 'lArmR', this.prop, ['phone', 'rod', 'jug'].includes(def.look.prop) ? def.look.prop : 'pint']; if (ready) bakeAhead(this.rag, ...this.rag.carries); }
     this.stayPut = !!def.stayPut;      // (Aidan W: the knee. He doesn't walk anywhere)
     if (def.shoes) this.rag.wearShoes(def.shoes);
     this.ready = true;

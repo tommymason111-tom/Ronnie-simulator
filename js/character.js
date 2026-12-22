@@ -61,7 +61,7 @@ export class Character {
     this.color = cfg.color || '#1f4fbf';
     this.dialogue = new Dialogue();
     this.banks = cfg.banks || {};
-    this.rag = new Ragdoll(scene, physics, cfg.body || {});
+    this.rag = cfg.rag ? cfg.rag.home(scene, physics) : new Ragdoll(scene, physics, cfg.body || {});      // (cfg.rag: one made ahead, js/bodies.js)
     if (anim2Wanted(cfg.body)) this.rag.anim2 = true;      // (Tommy's redone movement: js/tommyanim.js)
     Character.ALL.add(this);
     this.koMul = cfg.koMul || 1;

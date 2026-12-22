@@ -8,6 +8,7 @@ import { sfx } from './audio.js';
 import { TUNING, pickVeg } from './config.js';
 import { EmotePlayer, hairyBall } from './emotes.js';
 import { modelFor } from './rig.js';
+import { take as takeBody } from './bodies.js';
 
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion();
 export const MODEL_URL = './assets/tommy.glb';
@@ -22,8 +23,9 @@ const TRIP_LINES = ['Have a lie down, Ron! It\'s for your health!', 'TIMBERRRR!'
 
 export class Tommy extends Character {
   constructor(scene, room, physics) {
+    const ready = takeBody(modelFor(TOMMY_DEF).url);      // (made ahead: js/bodies.js)
     super(scene, room, physics, {
-      id: 'tommy', name: 'Tommy', color: '#c9a227', globalBanks: true,
+      rag: ready, id: 'tommy', name: 'Tommy', color: '#c9a227', globalBanks: true,
       body: modelFor(TOMMY_DEF).body,
       spawn: [room.tommySpots[0].x, room.tommySpots[0].y, Math.PI / 2],
       chatterEvery: 14,
@@ -47,6 +49,7 @@ export class Tommy extends Character {
   }
 
   async load() {
+    if (this.rag.modelLoaded) { this.ready = true; return; }
     try { await this.rag.loadModel(modelFor(TOMMY_DEF).url); }
     catch (e) { console.warn('Tommy model failed to load, using blocks', e); this.buildFallback(); }
     this.ready = true;

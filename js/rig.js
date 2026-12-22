@@ -74,7 +74,9 @@ function restPose(rag, R) {
 }
 // Set up a ragdoll from a rigged model: its bones, the hand and foot measurements the game uses, the mesh.
 // geo: the model's own geometry (bind pose, game frame) with its skinIndex/skinWeight in the rig's bone order
-export function bindRig(rag, rig, geo) {
+export function bindRig(rag, rig, geo) { for (const _ of bindRigSteps(rag, rig, geo)); }
+// (the same in slices, for a body made ahead: js/bodies.js)
+export function* bindRigSteps(rag, rig, geo) {
   const B = rig.bones, names = B.map(b => b.name), D = rag.defs;
   const ND = rig.drivers || names.length;      // (a detailed rig: the drivers first, then its skin bones)
   // the rig's first 11 bones are the ragdoll's parts, in the same order (rig_character.py)
@@ -157,7 +159,7 @@ export function bindRig(rag, rig, geo) {
     own.push(o);
   }
   rag.rig = { names, own, centre: names.map((nm, i) => rag.bones[i].position.clone()), torso: ['hips', 'chest', 'spine_01', 'spine_02'].map(n => names.indexOf(n)).filter(i => i >= 0), coarse, nd: ND, parts: rig.parts, tpart: rig.tpart };      // (parts/tpart: the body's parts, one a triangle, cut along smooth joins: tools/rig/exploded.mjs)
-  if (ND < names.length) bindSkin(rag, rig, geo);
+  if (ND < names.length) { yield; yield* bindSkin(rag, rig, geo); }
   useClips(rag);
 }
 
@@ -673,7 +675,7 @@ function faceExpressions(k, names, B, ND, J) {
 }
 export function setFace(rag, f, secs) { rag.faceExpr = { ...f, left: secs || 0 }; }      // (for secs of the game's own time (0: until cleared))
 export function clearFace(rag) { rag.faceExpr = null; }
-function bindSkin(rag, rig, geo) {
+function* bindSkin(rag, rig, geo) {
   const B = rig.bones, ND = rig.drivers, K = B.length - ND, names = B.map(b => b.name), J = rig.joints;
   const k = { K, ND, head: new Float32Array(K * 3), n: new Float32Array(K * 3), di: new Int16Array(K * 4), dw: new Float32Array(K * 4), kind: new Uint8Array(K),
     spring: new Int16Array(K).fill(-1), jaw: new Float32Array(K), blink: new Float32Array(K), brow: new Float32Array(K), breath: new Float32Array(K),
@@ -693,9 +695,9 @@ function bindSkin(rag, rig, geo) {
   }
   faceRigid(k, names, J, geo);
   faceExpressions(k, names, B, ND, J);
-  shoulderSkin(rag, rig, k, names); shoulderLayers(rag, k, names, geo);
-  limbRigid(rag, k, names, geo);
-  bindDigits(rag, rig, geo, k);
+  yield; shoulderSkin(rag, rig, k, names); shoulderLayers(rag, k, names, geo); yield;
+  limbRigid(rag, k, names, geo); yield;
+  bindDigits(rag, rig, geo, k); yield;
   // (the bones by the work they need: syncSkin runs one tight pass for each)
   const ix = (f) => Int16Array.from([...Array(K).keys()].filter(f));
   k.iBlend = ix(j => k.kind[j] !== DQ.finger); k.iFace = ix(j => k.kind[j] === DQ.face); k.iFinger = ix(j => k.kind[j] === DQ.finger);

@@ -25,7 +25,7 @@ import { sfx, setMuffle, loadSfx } from './audio.js';
 import { Panel } from './impgames.js';
 import { track } from './awards.js';
 import { roomNum, inRoom, optNum } from './roomopts.js';
-import { SQUAD, squadIn } from './squad.js';
+import { SQUAD, squadIn, inFirst } from './squad.js';
 import { vcLambert } from './geo.js';
 import { orbitEye } from './imposter.js';
 import { HP, GUNS, GUN, PRIMARIES, SIDEARMS, effRange, FREE_GUN, PICKS, PICK_KINDS, MAPS, pickModel, plinthGeo, bombGeo, bombLightGeo, bombFace, BOMB_FACE, siteTexture, newGun, falloff, maxHit, money, TEAMS, SDW, foodGuns, laptopGeo, laptopScreen, LAPTOP_LID, blastKind } from './sndkit.js';
@@ -263,7 +263,7 @@ export class SearchDestroy {
     const pool = shuffle(Object.keys(SQUAD).filter(c => !SQUAD[c].playerOnly && !/^p\d+$/.test(c) && !taken.has(c)));
     // (a bot's only ever someone whose model is in: with nothing drawn yet it'd be an enemy you can't see. On a slow line the first
     // round's teams are smaller, both the same, and fill up at the next)
-    { const inn = pool.filter(squadIn); if (humans.length + H.bots.length + inn.length < size * 2 && inn.length < pool.length) size = Math.max(1, Math.floor((humans.length + H.bots.length + inn.length) / 2)); if (inn.length) pool.splice(0, pool.length, ...inn); }
+    { const inn = pool.filter(squadIn); if (humans.length + H.bots.length + inn.length < size * 2 && inn.length < pool.length) size = Math.max(1, Math.floor((humans.length + H.bots.length + inn.length) / 2)); if (inn.length) pool.splice(0, pool.length, ...inFirst(inn)); }
     for (const t of ['R', 'B']) { const want = Math.max(0, size - hc(t)); let mine = H.bots.filter(b => H.team[b.id] === t);
       while (mine.length > want) { const b = mine.pop(); H.bots.splice(H.bots.indexOf(b), 1); delete H.team[b.id]; delete H.load[b.id]; delete H.cash[b.id]; if (this.bots) this.bots.delete(b.id); }
       while (mine.length < want && humans.length + H.bots.length < SD.MAX) { const ch = pool.shift() || 'tommy', id = 'bot' + (H.botN++), nm = (SQUAD[ch] && SQUAD[ch].name) || 'Tommy';

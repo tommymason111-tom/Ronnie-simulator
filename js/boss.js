@@ -17,7 +17,7 @@
 // second) and every move it makes (bossA). Each game looks after its own player: dodging, being hit, hearts. Food a
 // joining player throws that hits the boss is sent to the host (bossHit), who takes it off the boss's health.
 import * as THREE from 'three';
-import { SquadMember, SQUAD, squadIn } from './squad.js';
+import { SquadMember, SQUAD, squadIn, squadUp, squadSome } from './squad.js';
 import { Tommy } from './tommy.js';
 import { Character } from './character.js';
 import { Item } from './foods.js';
@@ -296,7 +296,7 @@ export class BossFight {
 
   // ---------------------------------------------------------------- set up (host)
   begin(id) { this.seenAtk = new Set();
-    this.id = BOSSES[id] ? id : 'noah';
+    this.id = BOSSES[id] ? id : 'noah'; setTimeout(() => this.lads(), 4000);
     this.mx = Math.round(900 * (1 + 0.6 * (this.playerCount - 1))); this.hp = this.mx;
     this.ph = 1; this.S0 = this.def.S; this.S = this.S0;
     this.makeChar();
@@ -503,12 +503,15 @@ export class BossFight {
     const tx = T.x + (spread ? (Math.random() - 0.5) * 3.2 : 0), tz = T.z + (spread ? (Math.random() - 0.5) * 3.2 : 0);
     this.emit({ k: 'drop', x0: hand.x, y0: Math.max(1.5, hand.y), z0: hand.z, x: tx, z: tz, fl: [1.35, 1.2, 1.05][ph], r: [1.5, 1.6, 1.7][ph], it: this.def.proj });
   }
+  // (whoever'd come if they were called now; and three of them made ready for it, a slice a frame: js/bodies.js)
+  pool() { const g = this.g, taken = g.mp && g.mp.takenChars ? g.mp.takenChars() : new Set();
+    return Object.keys(SQUAD).filter(s => !SQUAD[s].playerOnly && !/^p\d+$/.test(s) && s !== this.id && s !== 'aidanw' && squadIn(s) && !taken.has(s) && !g.cast.some(c => c.id === s)); }
+  lads() { if (this.g.director.boss === this && !this.over) squadSome(this.pool(), 3); }
   summon() {
-    const g = this.g, taken = g.mp && g.mp.takenChars ? g.mp.takenChars() : new Set();
-    const pool = Object.keys(SQUAD).filter(s => !SQUAD[s].playerOnly && !/^p\d+$/.test(s) && s !== this.id && s !== 'aidanw' && squadIn(s) && !taken.has(s) && !g.cast.some(c => c.id === s));
+    const g = this.g, pool = this.pool(); setTimeout(() => this.lads(), 3000);
     const n = Math.min(pool.length, this.ph >= 3 ? 3 : 2), B = this.A.box, ids = [];
     for (let i = 0; i < n; i++) {
-      const sid = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
+      const made = pool.filter(squadUp), from = made.length ? made : pool, sid = from[Math.floor(Math.random() * from.length)]; pool.splice(pool.indexOf(sid), 1);      // (whoever's body's made: js/bodies.js)
       const a = this.yaw + (i - (n - 1) / 2) * 1.1, x = clamp(this.x + Math.sin(a) * 1.8, B[0] - 1, B[1] + 1), z = clamp(this.z + Math.cos(a) * 1.8, B[2] - 1, B[3] + 1);
       const c = new SquadMember(g.scene, g.room, g.physics, sid, [x, z, a], g.director);
       c.bossMinion = true; c.koMul = 1; c.active = false; c.state = 'act'; c.stateT = 0; c.life = 18; c.chatterEvery = 1e9;
