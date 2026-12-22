@@ -64,6 +64,14 @@
     } catch (e) { if (i === 2) console.warn('loading picture: nothing moves', e); else await new Promise(ok => later(ok, 600)); } })();
     return J;
   }
+  // PUT AWAY A LITTLE AT A TIME: out of sight at once, then its animations stopped a few a frame, its layers taken off one by one, and
+  // the pictures let go of last (dozens of moving layers, big pictures and their addresses all going in one frame is a lot to ask of an iPad)
+  function away(els, js) {
+    js = [...new Set(js)].filter(J => J && !J.tossed); for (const J of js) { J.tossed = true; J.drop(); if (job === J) job = null; J.im.gone = true; J.im.onerror = null; } els = [...els, ...js.map(J => J.im)].filter(e => e && e.isConnected); const as = [];
+    for (const e of els) { e.style.visibility = 'hidden'; e.dataset.off = 1; delete e.dataset.n; try { as.push(...e.getAnimations({ subtree: true })); } catch (x) {} } leaving++;
+    const step = () => { if (as.length) for (const a of as.splice(0, 8)) try { a.cancel(); } catch (x) {} else if (els.length) { const e = els.shift(); e.remove(); for (const i of e.querySelectorAll('img')) i.removeAttribute('src'); } else if (js.length) { const J = js.shift(); for (const p of J.parts) URL.revokeObjectURL(p.url); J.parts = []; free(J.im); } else { leaving--; return; } later(step, 16); }; later(step, 40);
+  }
+  let leaving = 0;
   function toss(J) { if (!J || J.tossed) return; J.tossed = true; for (const p of J.parts) URL.revokeObjectURL(p.url); J.parts = []; free(J.im); J.drop(); if (job === J) job = null; }
 
   // ---- showing it
@@ -80,7 +88,7 @@
     const r = root(), T = on; fit(J); if (!J.pic && !T.old) { const d = document.createElement('div'); d.className = 'lsrows'; d.style.background = rows(J.n); r.prepend(d); if (near[J.n]) d.after(near[J.n]); T.dim = true; }
     if (J.im.parentNode !== r) r.appendChild(J.im);
     if (T.dim && !J.pic) J.im.addEventListener('load', () => { if (on === T) fadeIn(J.im, 130); }, { once: true });      // (from its stand-in to itself: a picture coming into focus)
-    const up = () => { if (on !== T || T.J !== J) return; const t = r.querySelectorAll('.lsrows, .lsblur'); if (t.length) later(() => { if (on === T || !on) t.forEach(e => e.remove()); }, T.dim ? 200 : 0); for (const o of T.old || []) toss(o); T.old = null; if (!T.at) { T.at = performance.now(); try { performance.mark('ls-street'); } catch (e) {} } }; if (J.pic) { up(); T.shown = Promise.resolve(); } else T.shown = J.scene.then(up);
+    const up = () => { if (on !== T || T.J !== J) return; const t = r.querySelectorAll('.lsrows, .lsblur'); if (t.length) later(() => { if (on === T || !on) t.forEach(e => e.remove()); }, T.dim ? 200 : 0); if (T.old) away([], T.old); T.old = null; if (!T.at) { T.at = performance.now(); try { performance.mark('ls-street'); } catch (e) {} } }; if (J.pic) { up(); T.shown = Promise.resolve(); } else T.shown = J.scene.then(up);
   }
   // a picture's frames, stepped through: [[frame, ms]...] held one after another (linear keyframes a hair apart, never steps(): loadart.js frames())
   const steps = (cells, seq, D) => { const T = seq.reduce((s, q) => s + q[1], 0), E = 1e-7, k = []; let t = 0; seq.forEach(([f, ms], i) => { const v = { transform: `translate3d(${-cells[f][0] / D}px,${-cells[f][1] / D}px,0)` }; k.push({ offset: t / T, ...v }); t += ms; k.push({ offset: i === seq.length - 1 ? 1 : t / T - E, ...v }); }); return [k, T]; };
@@ -110,7 +118,7 @@
     // the lamps and the lit windows, never quite steady
     A.glows.forEach(([x, y, r], i) => glow(L, q(x), q(y), q(r) * 1.25, q(r) * 1.25, '255,214,140', 0.3, { seed: 11 + i * 3, lo: 0.2, ms: 4200 + i * 530 }));
     J.who = who; T.moving = Promise.all([pending(L), T.shown]).then(() => { if (on !== T || T.J !== J || T.lay !== L) { drop(L); return; } const was = T.act; T.act = L; r0.appendChild(L); if (!was) for (const a of Z) a.startTime = document.timeline.currentTime;      // (the clouds and everybody start from where they are in the picture: no jump)
-      if (was) drop(was); else fadeIn(L, 180);
+      if (was) away([was], []); else fadeIn(L, 180);
       window.LoadArt.walkers = who.slice(); window.LoadArt.people = J.parts.filter(p => p.k === 'who').map(p => ({ who: p.n.split('_')[0], h: q(p.h) })); });
     T.lay = L; T.layAt = at(J); return T.moving;
   }
@@ -129,9 +137,9 @@
     on = { place, mood, J }; look(place, mood); try { wx(); } catch (e) {} street(J); if (J.done) act(J); return true;
   }
   const ready = () => { const T = on; if (!T) return Promise.resolve(); return Promise.all([T.shown, T.J.all]).then(() => T === on ? T.moving : null); };
-  function clear(keep) { const o = on; on = null; if (o) { drop(o.act); for (const x of [o.J, ...(o.old || [])]) if (x !== keep && x !== job) toss(x); } const r = root(); if (r) for (const c of [...r.children]) if (!keep || c !== keep.im) { if (c.tagName === 'IMG') c.remove(); else drop(c); } }
+  function clear(keep) { const o = on; on = null; const r = root(), J = keep ? null : job; if (o || J) away([o && o.act], [...(o ? [o.J, ...(o.old || [])] : []), J].filter(x => x !== keep)); if (r) for (const c of [...r.children]) if (!c.dataset.off && (!keep || c !== keep.im)) c.remove(); }
   // (all of it let go of: the pictures, their addresses, the animations; and the other time of day next time)
-  function stop() { clearTimeout(warmT); clearTimeout(aheadT); clear(); toss(job); for (const n in kept) { free(kept[n].im); delete kept[n]; } hold = null; const l = ls(); if (l) { l.classList.remove('ink'); delete l.dataset.inkic; delete l.dataset.mood; } }
+  function stop() { clearTimeout(warmT); clearTimeout(aheadT); clear(); for (const n in kept) { free(kept[n].im); delete kept[n]; } hold = null; const l = ls(); if (l) { l.classList.remove('ink'); delete l.dataset.inkic; delete l.dataset.mood; } }
   let warmT = 0, aheadT = 0;
   function warm(place, ms = 60) { clearTimeout(warmT); if (!PL[place] || on) return; warmT = later(() => { if (!on && !inVR()) make(place, moodFor(place)); }, ms); }
   // every map's, one after another, when there's nothing better to do (not on a line that's paid for by the byte)
@@ -141,12 +149,12 @@
       const k = kept[n] = { im: picture(n, true) }; await new Promise(ok => { k.im.got = ok; later(ok, 8000); }); if (kept[n] !== k) continue; k.im.got = null; k.bin = parts(n, true); k.bin.catch(() => { delete k.bin; }); await k.bin.catch(() => {}); } }, ms);
   }
   // turned round, or another size (Safari's bars coming and going): the same picture put where it now goes; another shape's only if that's nearer, the one that's up kept till it's here
-  let rsz = 0; addEventListener('resize', () => { if (on) refit(); clearTimeout(rsz); rsz = later(() => { if (!on) return; refit(); const J = make(on.place, on.mood), was = on.J; if (J === was) { if (J.done && on.layAt !== at(J)) act(J); return; } on.old = [...(on.old || []), was]; on.J = J; drop(on.act); on.act = null; street(J); if (J.done) act(J); }, 160); });
+  let rsz = 0; addEventListener('resize', () => { if (on) refit(); clearTimeout(rsz); rsz = later(() => { if (!on) return; refit(); const J = make(on.place, on.mood), was = on.J; if (J === was) { if (J.done && on.layAt !== at(J)) act(J); return; } on.old = [...(on.old || []), was]; on.J = J; away([on.act], []); on.act = null; street(J); if (J.done) act(J); }, 160); });
   function refit() { const J = on.J; if (J.box.join() === box().join()) return; const s0 = J.w; fit(J); if (on.act) { const k = on.act.k = J.w / s0 * (on.act.k || 1); Object.assign(on.act.style, { transformOrigin: '0 0', left: J.x + 'px', top: J.y + 'px', transform: `scale(${k})` }); } }      // (what moves goes with it, then is laid out again)
   // (a page that opens straight into a game, or starts again behind this screen: asked for from now, while the menu's own files are still being read)
   small(shapeOf(...box()));
   try { const q = new URLSearchParams(location.search), p = (window.__seamless && window.__seamless.place) || (q.get('go') && q.get('place')); if (p && PL[p]) make(p, moodFor(p)); } catch (e) {}
   // (the look of it now, for a page that starts again: index.html puts it straight back up)
   const now = () => { if (!on) return {}; const J = on.J; return { mood: on.mood, sky: ls().style.getPropertyValue('--inksky'), ic: ls().dataset.inkic, pn: J.n, pic: url(J.n, '.webp'), tiny: rows(J.n) }; };
-  window.LoadInk = { start, stop, warm, ahead, ready, now, places: Object.keys(PL), get job() { return job; }, get on() { return on; }, get kept() { return Object.keys(kept); }, mood: () => on ? on.mood : hold ? hold.mood : null };
+  window.LoadInk = { start, stop, warm, ahead, ready, now, places: Object.keys(PL), get job() { return job; }, get on() { return on; }, get kept() { return Object.keys(kept); }, get leaving() { return leaving; }, mood: () => on ? on.mood : hold ? hold.mood : null };
 })();
