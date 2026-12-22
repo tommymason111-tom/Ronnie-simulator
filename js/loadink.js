@@ -55,7 +55,7 @@
     let tries = 0;
     im.onload = () => { im.ok = true; im.style.visibility = ''; if (im.got) im.got(); }; im.onerror = () => { if (im.gone) return; im.style.visibility = 'hidden'; if (++tries > 5) return; later(() => { if (!im.gone) im.src = url(n, '.webp') + '&r=' + tries; }, 700 * tries); };
   }
-  const parts = (n, low) => fetch(url(n, '.bin'), low ? { priority: 'low' } : {}).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); });
+  const parts = (n, low) => fetch(url(n, '.bin'), low ? { priority: 'low', signal: low } : {}).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); });
   const free = (im) => { if (im) { im.gone = true; im.onload = im.onerror = null; im.remove(); im.removeAttribute('src'); } };
   function make(place, mood) {
     const [w, h] = box(), shape = shapeOf(w, h), n = [place, mood, shape].join('_'); if (job && job.n === n && !job.tossed) return job;
@@ -139,21 +139,22 @@
     const sk = K().sky(), w = ls().querySelector('.lswx'), f = ls().querySelector('.lsfog'); if (!w) return; const out = !!(sk.rain || sk.hail || sk.snow); w.style.display = out ? 'block' : 'none'; w.classList.toggle('snow', !!sk.snow); w.querySelector('b').style.display = sk.storm ? '' : 'none'; f.style.display = sk.fog ? 'block' : 'none';
   }
   function start(place) {
-    if (!PL[place] || !root()) return false; clearTimeout(warmT); clearTimeout(aheadT);
-    const mood = moodFor(place), J = make(place, mood); clear(J); try { localStorage.setItem('rs_lsmood', JSON.stringify({ ...moods(), [place]: mood })); } catch (e) {}
+    if (!PL[place] || !root()) return false; clearTimeout(warmT);
+    const mood = moodFor(place), J = make(place, mood); enough(); clear(J); try { localStorage.setItem('rs_lsmood', JSON.stringify({ ...moods(), [place]: mood })); } catch (e) {}
     on = { place, mood, J }; look(place, mood); try { wx(); } catch (e) {} street(J); if (J.done) act(J); return true;
   }
   const ready = () => { const T = on; if (!T) return Promise.resolve(); return Promise.all([T.shown, T.J.all]).then(() => T === on ? T.moving : null); };
   function clear(keep) { const o = on; on = null; const r = root(), J = keep ? null : job; if (o || J) away([o && o.act], [...(o ? [o.J, ...(o.old || [])] : []), J].filter(x => x !== keep)); if (r) for (const c of [...r.children]) if (!c.dataset.off && (!keep || c !== keep.im)) c.remove(); }
   // (all of it let go of: the pictures, their addresses, the animations; and the other time of day next time)
-  function stop() { clearTimeout(warmT); clearTimeout(aheadT); clear(); for (const n in kept) { free(kept[n].im); delete kept[n]; } hold = null; const l = ls(); if (l) { l.classList.remove('ink'); delete l.dataset.inkic; delete l.dataset.mood; } }
+  function enough() { clearTimeout(aheadT); aheadT = 0; for (const n in kept) { free(kept[n].im); kept[n].off.abort(); delete kept[n]; } }      // (no more fetching ahead, and what's on its way dropped: the line's for the map that's loading, then for the game)
+  function stop() { clearTimeout(warmT); clear(); enough(); hold = null; const l = ls(); if (l) { l.classList.remove('ink'); delete l.dataset.inkic; delete l.dataset.mood; } }
   let warmT = 0, aheadT = 0;
   function warm(place, ms = 60) { clearTimeout(warmT); if (!PL[place] || on) return; warmT = later(() => { if (!on && !inVR()) make(place, moodFor(place)); }, ms); }
   // every map's, one after another, when there's nothing better to do (not on a line that's paid for by the byte)
   function ahead(ms = 1500) {
     clearTimeout(aheadT); const c = navigator.connection; if (on || inVR() || (c && (c.saveData || /2g/.test(c.effectiveType || '')))) return;
     aheadT = later(async () => { const my = aheadT, [w, h] = box(), sh = shapeOf(w, h); for (const p in PL) { if (on || my !== aheadT) return; const n = [p, moodFor(p, true), sh].join('_'); if (kept[n] || (job && job.n === n)) continue;
-      const k = kept[n] = { im: picture(n, true) }; await new Promise(ok => { k.im.got = ok; later(ok, 8000); }); if (kept[n] !== k) continue; k.im.got = null; k.bin = parts(n, true); k.bin.catch(() => { delete k.bin; }); await k.bin.catch(() => {}); } }, ms);
+      const k = kept[n] = { im: picture(n, true), off: new AbortController() }; await new Promise(ok => { k.im.got = ok; later(ok, 8000); }); if (kept[n] !== k) continue; k.im.got = null; k.bin = parts(n, k.off.signal); k.bin.catch(() => { delete k.bin; }); await k.bin.catch(() => {}); } }, ms);
   }
   // turned round, or another size (Safari's bars coming and going): the same picture put where it now goes; another shape's only if that's nearer, the one that's up kept till it's here
   let rsz = 0; addEventListener('resize', () => { if (on) refit(); clearTimeout(rsz); rsz = later(() => { if (!on) return; refit(); const J = make(on.place, on.mood), was = on.J; if (J === was) { if (J.done && on.layAt !== at(J)) act(J); return; } on.old = [...(on.old || []), was]; on.J = J; away([on.act], []); on.act = null; street(J); if (J.done) act(J); }, 160); });

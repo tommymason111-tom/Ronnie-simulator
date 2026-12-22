@@ -21,7 +21,7 @@ async function open(b, o, init) {
   await p.addInitScript(() => { const U = window.__urls = new Set(), c = URL.createObjectURL.bind(URL), r = URL.revokeObjectURL.bind(URL); URL.createObjectURL = (x) => { const u = c(x); U.add(u); return u; }; URL.revokeObjectURL = (u) => { U.delete(u); r(u); }; });
   await p.route(/js\/main\.js/, r => r.fulfill({ body: '', contentType: 'application/javascript' }));
   await p.goto('http://game.local/index.html', { waitUntil: 'commit', timeout: 0 });
-  await p.waitForFunction(() => window.__lsShow && window.LoadArt && window.LoadInk, null, { timeout: 120000 }); await p.evaluate(() => { const bt = document.getElementById('boot'); if (bt) bt.style.display = 'none'; }); return p;
+  await p.waitForFunction(() => window.__lsShow && window.LoadArt && window.LoadInk, null, { timeout: 120000 }); await p.evaluate(() => { try { window.bootDone(); } catch (e) {} }); await p.waitForFunction(() => !document.getElementById('boot'), null, { timeout: 20000, polling: 30 }); return p;
 }
 const last = (p, place, mood) => p.evaluate(([place, mood]) => { const o = {}; o[place] = mood; localStorage.setItem('rs_lsmood', JSON.stringify(o)); }, [place, mood]);
 

@@ -10,11 +10,16 @@
 // - out of a game (the phone's BACK, MAIN MENU; then a finished game's CHANGE) and straight into another map whose picture
 //   hasn't been fetched: its small copy in the first frame, never the last map's picture, then its own.
 // PART=cold,warm,guest,odd,real,next runs some of it, SIZE=1180x735 one size. SHOT_DIR= pictures of the first frames.
-import { launch, newPage, startGame, checker, sleep } from './lib/game.mjs';
+//
+// In WebKit (BROWSER=webkit, CI's Linux build) cold, odd and next are skipped: that build's compositor crashes (a null pointer at
+// 0x609263a in libWPEWebKit) within seconds in them, for a reason not found, and the old loading screen (2.31.457, 32 rounds
+// of 32) and an empty overlay crash it just the same: it isn't this screen (2026-12-22, docs/wiki/problems.md). (next died the same way the one time it got that far; it wasn't tried on the old code.) warm, guest and real run there. ALL=1 runs the lot.
+import { launch, newPage, startGame, checker, sleep, BROWSER } from './lib/game.mjs';
 import { soloMenus } from './lib/memsweep.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';
 
-const PART = process.env.PART || '', part = (p) => !PART || PART.split(',').includes(p), SIZES = [[390, 844, 1], [1180, 735, 1], [820, 1106, 1], [844, 390, 1], [1280, 720, 0]].filter(s => !process.env.SIZE || process.env.SIZE.split(',').includes(s[0] + 'x' + s[1]));
+const SKIP = BROWSER === 'webkit' && !process.env.ALL ? ['cold', 'odd', 'next'] : [];
+const PART = process.env.PART || '', part = (p) => (!PART || PART.split(',').includes(p)) && !(SKIP.includes(p)), SIZES = [[390, 844, 1], [1180, 735, 1], [820, 1106, 1], [844, 390, 1], [1280, 720, 0]].filter(s => !process.env.SIZE || process.env.SIZE.split(',').includes(s[0] + 'x' + s[1]));
 
 // (in the page: what the loading screen has on it, looked at in the frame it comes up in, before that's drawn, and then all the way)
 function watch() {
@@ -25,12 +30,13 @@ function watch() {
   const tick = () => { const l = document.getElementById('loadscreen'), up = !!l && l.classList.contains('on') && !l.classList.contains('fade'); if (up) { const s = window.__look(); if (!on || seen[seen.length - 1][0] !== s) seen.push([s, Math.round(performance.now())]); } on = up; };
   const raf = window.requestAnimationFrame.bind(window), f = () => { tick(); raf(f); }; raf(f); window.__tick = tick; const si = window.setInterval.bind(window); si(tick, 30);
 }
-const slow = async (p) => { let free = Date.now(); await p.route('**/assets/ink/loading/**', async r => {      // (1.6 Mbit/s, one thing after another, 150 ms there and back)
-  const u = new URL(r.request().url()).pathname, kb = /small/.test(u) ? 28 : 230; free = Math.max(free, Date.now()) + kb * 5; await sleep(150 + free - Date.now()); r.fallback().catch(() => {}); }); };
+const slow = async (p) => { let free = Date.now(); await p.route('**/assets/ink/loading/**', async r => {      // (1.6 Mbit/s, one thing after another, 150 ms there and back; the small copies held up a second more, so the colours before them get their turn)
+  const u = new URL(r.request().url()).pathname, small = /small/.test(u), kb = small ? 28 : 230; free = Math.max(free, Date.now()) + kb * 5; await sleep(150 + free - Date.now() + (small ? 1200 : 0)); r.fallback().catch(() => {}); }); };
 const cpu = async (p, rate) => { try { const c = await p.context().newCDPSession(p); await c.send('Emulation.setCPUThrottlingRate', { rate }); return c; } catch (e) { return null; } };      // (Chromium's)
 async function open(b, [w, h, m], { line = true, url = 'index.html' } = {}) {
   const p = await newPage(b, { width: w, height: h, mobile: !!m, dsf: m ? 2 : 1 }); await p.addInitScript(watch); await p.route(/js\/main\.js/, r => r.fulfill({ body: '', contentType: 'application/javascript' })); if (line) await slow(p);
-  await p.goto('http://game.local/' + url, { waitUntil: 'commit', timeout: 0 }); await p.waitForFunction(() => window.__lsShow && window.LoadArt && window.LoadInk && window.__menuShow, null, { timeout: 120000 }); return p;
+  await p.goto('http://game.local/' + url, { waitUntil: 'commit', timeout: 0 }); await p.waitForFunction(() => window.__lsShow && window.LoadArt && window.LoadInk && window.__menuShow, null, { timeout: 120000 });
+  await p.evaluate(() => { try { window.bootDone(); } catch (e) {} }); await p.waitForFunction(() => !document.getElementById('boot'), null, { timeout: 20000, polling: 30 }); return p;      // (the page's first load screen put away as the game does it, never hidden by hand)
 }
 // (how much the picture changes along the rows across the middle: none at all on bare sky and ground)
 const detail = async (p, file) => { const buf = await p.screenshot(file ? { path: file, type: 'png' } : {}); return p.evaluate(async (b64) => { const i = new Image(); i.src = 'data:image/png;base64,' + b64; await i.decode(); const c = document.createElement('canvas'); c.width = 80; c.height = 80; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, i.height * 0.42, i.width, i.height * 0.22, 0, 0, 80, 80); const d = g.getImageData(0, 0, 80, 80).data; let t = 0;
@@ -41,7 +47,7 @@ const never = (C, seen, tag, first) => { const l = seen.map(s => s[0]); C.ok(l.l
 const done = async (p, C, tag) => { const z = await p.evaluate(async () => { LoadArt.stop(); document.getElementById('loadscreen').classList.remove('on'); for (let i = 0; i < 100 && LoadInk.leaving; i++) await new Promise(r => setTimeout(r, 50)); return { left: document.querySelector('.lsink').children.length, job: !!LoadInk.job, kept: LoadInk.kept.length }; }); C.ok(!z.left && !z.job && !z.kept, `${tag}: not all let go of: ${JSON.stringify(z)}`); C.ok(!p.errors.length, `${tag}: page errors ${[...new Set(p.errors)].slice(0, 3).join(' | ')}`); await p.context().close(); };
 
 async function cold(b, C, sz) {
-  const tag = `cold ${sz[0]}x${sz[1]}`, p = await open(b, sz); await cpu(p, 6); await p.evaluate(() => { const bt = document.getElementById('boot'); if (bt) bt.style.display = 'none'; window.__lsShow('pub', 'snd'); window.__ls('place'); LoadArt.bar.step(0.45, 0.45, 0.1); });
+  const tag = `cold ${sz[0]}x${sz[1]}`, p = await open(b, sz); await cpu(p, 6); await p.evaluate(() => { window.__lsShow('pub', 'snd'); window.__ls('place'); LoadArt.bar.step(0.45, 0.45, 0.1); });
   const d = await detail(p, shot('first_cold_' + sz[0])); const a = await hold(p, 1500); await sleep(400); await hold(p, 1200); await p.waitForFunction(() => window.__look() === 'picture', null, { timeout: 30000 }).catch(() => {}); await sleep(500);
   const r = await p.evaluate(() => window.__seen); console.log(`  ${tag}: ${r.map(s => s[0] + ' at ' + (s[1] - r[0][1])).join(', ')}; detail ${d.toFixed(1)}, before the build: ${a}`);
   never(C, r, tag); C.ok(d > 5, `${tag}: nothing to see in the first frame (${d.toFixed(1)})`); C.ok(r.length && r[r.length - 1][0] === 'picture', `${tag}: the picture itself never came`); await done(p, C, tag);
@@ -74,6 +80,9 @@ async function odd(b, C) {
   // nothing comes at all; then only what moves is missing
   let p = await open(b, [390, 844, 1], { line: false }); await p.route('**/assets/ink/loading/**', r => r.abort()); await p.evaluate(() => { window.__lsShow('restaurant', 'everyone'); }); await sleep(2500); never(C, await p.evaluate(() => window.__seen), 'no files at all'); C.ok(await p.evaluate(() => [...document.querySelectorAll('.lsink img')].every(i => i.naturalWidth || getComputedStyle(i).visibility === 'hidden')), 'no files at all: a broken picture mark on the screen'); await p.evaluate(() => { LoadArt.stop(); document.getElementById('loadscreen').classList.remove('on'); }); await p.context().close();
   p = await open(b, [390, 844, 1], { line: false }); await p.route('**/assets/ink/loading/*.bin*', r => r.abort()); await p.evaluate(() => { window.__lsShow('restaurant', 'everyone'); }); await sleep(3000); never(C, await p.evaluate(() => window.__seen), 'nothing that moves'); C.ok(await p.evaluate(() => window.__look()) === 'picture', 'nothing that moves: the picture should be up on its own'); await p.context().close();
+  // fetching ahead stops for good when a map's loading, and stays stopped in the game after it
+  p = await open(b, [390, 844, 1]); const got = []; p.on('request', r => { if (/ink\/loading\/\w+\.(webp|bin)/.test(r.url())) got.push(r.url()); }); await p.evaluate(() => { LoadInk.ahead(0); }); await sleep(400); await p.evaluate(() => { window.__lsShow('restaurant', 'everyone'); }); await sleep(300); const g0 = got.length; await p.evaluate(() => { LoadArt.stop(); document.getElementById('loadscreen').classList.remove('on'); }); await sleep(9500);
+  C.ok(g0 > 1 && got.length === g0 && !await p.evaluate(() => LoadInk.kept.length), `still fetching the other maps' pictures in a game (${got.length - g0} more after ${g0})`); await p.context().close();
   // Safari's bars coming and going: the same picture, not asked for again; turned round and back: never bare; what moves is in place each time
   p = await open(b, [390, 844, 1], { line: false }); const asked = []; p.on('request', r => { if (/ink\/loading\/\w+\.webp/.test(r.url())) asked.push(r.url()); }); await p.evaluate(async () => { window.__lsShow('garden', 'everyone'); await LoadArt.ready(); }); const n = asked.length;
   for (const h of [812, 844, 790, 844]) { await p.setViewportSize({ width: 390, height: h }); await sleep(h === 790 ? 60 : 350); } C.ok(asked.length === n, `the browser's bars: the picture's asked for again (${asked.length - n} times)`);
@@ -100,7 +109,7 @@ async function next(b, C) {
 }
 
 export default async function () {
-  const C = checker('loadinstant'); let b = null;
+  const C = checker('loadinstant'); let b = null; if (SKIP.length) console.log(`  (not run in WebKit, whose Linux build crashes on them, the old loading screen's too: ${SKIP.join(', ')})`);
   // (each on its own: a browser that dies in one is started again for the next, and says where it was)
   const one = async (name, f, ...a) => { if (!b || !b.isConnected()) { b = await launch(); b.on('disconnected', () => console.log(`  (the browser's gone, ${new Date().toISOString().slice(11, 19)})`)); } try { await f(b, C, ...a); } catch (e) { console.log(`  ${name}: ${String(e.stack || e).slice(0, 700)}`); C.ok(false, `${name}: ${b.isConnected() ? '' : 'the browser died: '}${String(e.message || e).slice(0, 200)}`); } for (const c of b.isConnected() ? b.contexts() : []) await c.close().catch(() => {}); };
   try { for (const s of SIZES) { if (part('cold')) await one('cold ' + s.slice(0, 2).join('x'), cold, s); if (part('warm')) await one('warm ' + s.slice(0, 2).join('x'), warm, s); }
