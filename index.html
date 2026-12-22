@@ -623,7 +623,7 @@
     /* the drawn places (js/loadink.js): the sky's colours at once, then the picture and everything that moves over it */
     #loadscreen:not(.ink) .lsink, #loadscreen.ink .lss > :not(.lsink):not(.lswx):not(.lsfog) { display: none !important; }
     #loadscreen .lsink { inset: 0; overflow: hidden; background: var(--inksky, #3f8be0); } #loadscreen .lsink > .lsk { position: absolute; inset: 0; }
-    #loadscreen .lsink .lspic { left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; will-change: auto; } #loadscreen .lsink .lsblur { left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; will-change: auto; } #loadscreen .lsink .lsrows { position: absolute; inset: 0; }      /* (lsrows, lsblur: its colours, then a small copy, only until the picture's here; no filters: loadink.js rows) */ #loadscreen .lsink .still { will-change: auto; }
+    #loadscreen .lsink .lspic { left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; will-change: auto; } #loadscreen .lsink .lsblur { left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; will-change: auto; } #loadscreen .lsink .lsrows { position: absolute; inset: 0; }      /* (lsrows, lsblur: its colours, then a small copy, under the picture for the whole load; no filters: loadink.js rows) */ #loadscreen .lsink .still { will-change: auto; }
     #loadscreen .lsside { display: contents; }
     @media (orientation: landscape) and (max-height: 540px) and (pointer: coarse) {      /* (a phone on its side: the pint and the line side by side, clear of everyone's feet above and the home bar below) */
       #loadscreen .lsbar { left: 11vw; transform: none; width: 28vw; box-sizing: border-box; height: 22px; bottom: calc(var(--sb) + 2px); }
@@ -1706,7 +1706,7 @@
       if (!s) return;
       window.__seamless = s; var ls = document.getElementById('loadscreen'), st = ls.style;
       if (s.ac) st.setProperty('--ac', s.ac); if (s.ac2) st.setProperty('--ac2', s.ac2); if (s.bg) st.setProperty('--lsbg', s.bg); if (s.sky) { st.setProperty('--inksky', s.sky); ls.classList.add('ink'); } if (s.ic) ls.dataset.inkic = s.ic;
-      if (s.pic && s.pn) { var im = function (c, u) { var i = new Image(); i.alt = ''; i.decoding = 'sync'; i.className = c; i.src = u; ls.querySelector('.lsink').appendChild(i); return i; }; if (s.tiny) { var d = document.createElement('div'); d.className = 'lsrows'; d.style.background = s.tiny; ls.querySelector('.lsink').appendChild(d); } im('lspic', s.pic).dataset.n = s.pn; }      // (its picture too, straight away: loadink.js takes it over)
+      if (s.pic && s.pn) { var im = function (c, u) { var i = new Image(); i.alt = ''; i.decoding = 'sync'; i.className = c; i.style.visibility = 'hidden'; i.src = u; ls.querySelector('.lsink').appendChild(i); if (i.decode) i.decode().then(function () { i.style.visibility = ''; }, function () {}); return i; }; if (s.tiny) { var d = document.createElement('div'); d.className = 'lsrows'; d.style.background = s.tiny; ls.querySelector('.lsink').appendChild(d); } im('lspic', s.pic).dataset.n = s.pn; }      // (its picture too, straight away: loadink.js takes it over; out of sight till it's whole)
       document.getElementById('ls-place').textContent = s.label || ''; document.getElementById('ls-hint').textContent = s.hint || '';
       ls.classList.add('on'); document.getElementById('boot').style.visibility = 'hidden'; } catch (e) {} })();
   </script>
