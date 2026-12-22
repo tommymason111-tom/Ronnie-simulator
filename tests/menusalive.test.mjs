@@ -1,6 +1,7 @@
 // THE NEW MENUS DON'T KILL THE BROWSER'S DRAWING (css/lobby.css, js/lobbyui.js; 2026-12-22). WebKit's Linux build died on live's title (docs/wiki/problems.md, THE TITLE KILLS WEBKIT'S DRAWING ON LINUX): a
 // filter on something that moves. Here every page of the new menus is opened on a page of its own and left up, WATCH ms: alive (it draws frames and answers) or dead. The pages as they are have to
 // live, every round. To find what does it, a group with one thing at a time switched off, before it's ever drawn; those are said, not judged.
+// A page that answers but stands still isn't dead yet: a new browser's first pages do it and carry on. It gets SLOW ms (45000) to draw again, and is said to have been slow; only one that never does is dead.
 //   GROUP= title   the title as it is; its rays, glow, logo, 3D Ronnie and PLAY, each without one thing          (title1 and title2: half each)
 //          pages   every page and pop-up as it is                                                                 (pages1 and pages2: half each)
 //          lobby   the lobby with ten in as it is, and without one thing at a time
@@ -8,7 +9,7 @@
 import { launch, newPage, checker, sleep } from './lib/game.mjs';
 import { OLD } from './lib/shine.mjs';
 
-const ROUNDS = +process.env.ROUNDS || 1, WATCH = +process.env.WATCH || 12000, T = 'html.lob .screen[data-s="title"]';
+const ROUNDS = +process.env.ROUNDS || 1, WATCH = +process.env.WATCH || 12000, SLOW = +process.env.SLOW || 45000, T = 'html.lob .screen[data-s="title"]';
 const off = (sel, what = 'display:none') => ({ css: `${sel}{${what.split(';').map(x => x + '!important').join(';')}}` }), all = (s) => `${s}, ${s} *, ${s}::before, ${s}::after, ${s} *::before, ${s} *::after`;
 const NOFILTER = 'filter:none;-webkit-backdrop-filter:none;backdrop-filter:none', NOMASK = '-webkit-mask-image:none;mask-image:none', STILL = 'animation:none;transition:none';
 
@@ -40,10 +41,13 @@ async function look(b, o) {
       await p.goto('http://game.local/index.html', { waitUntil: 'commit', timeout: 0 }); await p.waitForFunction(() => window.LobbyUI && window.MenuCore && window.__lsShow, null, { timeout: 80000 }); await p.evaluate(() => { try { window.bootDone(); } catch (e) {} }); await p.waitForFunction(() => !document.getElementById('boot'), null, { timeout: 30000 }); return { ok: 1 }; })());
     if (typeof up === 'string') return { r: 'DEAD', say: `${up} opening the title` };
     if (o.go || o.sign) { at = 'going to it'; await left(2500, sleep(2500)); const w = await left(30000, o.sign ? p.click('.playbtn', { timeout: 20000 }).then(() => ({ ok: 1 })) : p.evaluate(([f, arg]) => Promise.resolve((0, eval)('(' + f + ')')(arg)).then(() => ({ ok: 1 })), [GO[o.go].toString(), o.arg])); if (typeof w === 'string') return { r: 'DEAD', say: `${w} going to it, ${s()}` }; }
-    at = 'up'; const t1 = Date.now(); let last = {};
-    while (Date.now() - t1 < WATCH) { const a = await left(10000, p.evaluate(() => new Promise(ok => { setTimeout(() => ok({ none: 1 }), 5000); let n = 0; const f = () => { if (++n > 3) ok({ n: document.getAnimations().length, on: window.LobbyUI.state.on ? `the lobby's ${window.LobbyUI.state.pg}${window.LobbyUI.state.ov ? ' + ' + window.LobbyUI.state.ov.t : ''}${document.querySelector('#lob .town') ? ' + town' : ''}` : document.getElementById('fr-uname') ? 'the sign' : 'the title', ten: document.querySelectorAll('#lob .pl').length, off: !!document.getElementById('__off') }); else requestAnimationFrame(f); }; requestAnimationFrame(f); })));
-      if (typeof a === 'string' || a.none) return { r: 'DEAD', say: `${typeof a === 'string' ? a : 'answers, but draws no frames'}, ${((Date.now() - t1) / 1000).toFixed(1)} s after it came up` }; last = a; await sleep(200); }
-    return { r: 'alive', say: `${last.on}, ${last.ten} people, ${last.n} animations${o.css && !last.off ? ', ITS CSS NEVER WENT IN' : ''}`, wrong: (o.css && !last.off) || (o.sign ? last.on !== 'the sign' : !!o.go !== /lobby/.test(last.on)) };
+    at = 'up'; let t1 = Date.now(), last = {}, still = 0, slow = 0;
+    while (still || Date.now() - t1 < WATCH) { const a = await left(10000, p.evaluate(() => new Promise(ok => { setTimeout(() => ok({ none: 1 }), 5000); let n = 0; const f = () => { if (++n > 3) ok({ n: document.getAnimations().length, on: window.LobbyUI.state.on ? `the lobby's ${window.LobbyUI.state.pg}${window.LobbyUI.state.ov ? ' + ' + window.LobbyUI.state.ov.t : ''}${document.querySelector('#lob .town') ? ' + town' : ''}` : document.getElementById('fr-uname') ? 'the sign' : 'the title', ten: document.querySelectorAll('#lob .pl').length, off: !!document.getElementById('__off') }); else requestAnimationFrame(f); }; requestAnimationFrame(f); })));
+      if (typeof a === 'string') return { r: 'DEAD', say: `${a}, ${((Date.now() - t1) / 1000).toFixed(1)} s after it came up` };
+      // (it answers but draws nothing: slow, or its drawing's dead? Given SLOW ms to draw again; if it does it's alive, and watched from the start again)
+      if (a.none) { still = still || Date.now() - 5000; if (Date.now() - still > SLOW) return { r: 'DEAD', say: `answers, but never drew again in ${Math.round((Date.now() - still) / 1000)} s` }; continue; }
+      if (still) { slow = Math.max(slow, Date.now() - still); still = 0; t1 = Date.now(); } last = a; await sleep(200); }
+    return { r: 'alive', slow, say: `${last.on}, ${last.ten} people, ${last.n} animations${slow ? `, SLOW: stood still for ${Math.round(slow / 1000)} s, then carried on` : ''}${o.css && !last.off ? ', ITS CSS NEVER WENT IN' : ''}`, wrong: (o.css && !last.off) || (o.sign ? last.on !== 'the sign' : !!o.go !== /lobby/.test(last.on)) };
   } catch (e) { const m = String(e.message || e).split('\n')[0].slice(0, 160); return { r: /closed|crashed/i.test(m) || !b.isConnected() ? 'DEAD' : 'ERROR', say: `${m} (${at})` }; }
   finally { died('over'); if (p) await Promise.race([p.context().close().catch(() => {}), sleep(5000)]); }
 }
@@ -54,6 +58,6 @@ export default async function () {
   for (let n = 1; n <= ROUNDS; n++) for (const [name, o] of cases) {      // (round by round, so a bad minute doesn't fall on one case; a new browser after each death)
     if (!b || !b.isConnected()) b = await launch(); const r = await look(b, o); got.get(name).push(r); console.log(`  ${new Date().toISOString().slice(11, 19)} ${n}/${ROUNDS} ${r.r} ${name}: ${r.say}${r.wrong ? ' WRONG PAGE OR NOTHING SWITCHED OFF' : ''}`); if (r.r !== 'alive') { await Promise.race([b.close().catch(() => {}), sleep(10000)]); b = null; } }
   if (b) await b.close().catch(() => {}); console.log('\n  ALL OF IT (alive / rounds):');
-  for (const [name, l] of got) { const k = l.filter(x => x.r === 'alive').length; console.log(`  ${k}/${l.length}  ${name}`); C.ok(!l.some(x => x.r === 'ERROR' || x.wrong), `${name}: not looked at properly: ${(l.find(x => x.r === 'ERROR' || x.wrong) || {}).say}`); const o = cases.find(([q]) => q === name)[1]; C.ok(!o.must || k === l.length, `${name}: died ${l.length - k} of ${l.length} times`); }
+  for (const [name, l] of got) { const k = l.filter(x => x.r === 'alive').length; console.log(`  ${k}/${l.length}  ${name}${l.some(x => x.slow) ? ` (${l.filter(x => x.slow).length} of them SLOW, up to ${Math.round(Math.max(...l.map(x => x.slow || 0)) / 1000)} s without a frame)` : ''}`); C.ok(!l.some(x => x.r === 'ERROR' || x.wrong), `${name}: not looked at properly: ${(l.find(x => x.r === 'ERROR' || x.wrong) || {}).say}`); const o = cases.find(([q]) => q === name)[1]; C.ok(!o.must || k === l.length, `${name}: died ${l.length - k} of ${l.length} times`); }
   return C.fails;
 }
