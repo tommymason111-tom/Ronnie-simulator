@@ -166,6 +166,10 @@ function orderTag() {
   return s;
 }
 
+// (Lewis's plate; exported for tools/hands/holdlist.mjs)
+export function waiterPlate() { const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.11, 0.015, 18), new THREE.MeshLambertMaterial({ color: 0xffffff })));
+  const food = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 6), new THREE.MeshLambertMaterial({ color: 0xc8863a })); food.scale.set(1.2, 0.5, 1); food.position.y = 0.03; g.add(food);
+  const peas = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), new THREE.MeshLambertMaterial({ color: 0x5aaa2a })); peas.position.set(0.06, 0.02, 0.04); g.add(peas); return g; }
 export class RunPub {
   constructor(director) { this.d = director; this.g = director.g; }
   get cast() { return this.g.cast; }
@@ -221,10 +225,7 @@ export class RunPub {
     let best = null, bd = 0.45; for (const c of this.waiting()) { for (const p of [c.rag.pos('chest', new THREE.Vector3()), c.headPos(new THREE.Vector3())]) { const along = p.clone().sub(ray.origin).dot(ray.direction); if (along < 0 || along > 5) continue; const d = Math.sqrt(ray.distanceSqToPoint(p)); if (d < bd) { bd = d; best = c; } } }
     if (!best) return false; this.giveTo = best; this.giveIt = it; setTimeout(() => { this.giveTo = null; }, 300); return true; }
   // ------------------------------------------------------------------ helpers
-  plate() { const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.11, 0.015, 18), new THREE.MeshLambertMaterial({ color: 0xffffff })));
-    const food = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 6), new THREE.MeshLambertMaterial({ color: 0xc8863a })); food.scale.set(1.2, 0.5, 1); food.position.y = 0.03; g.add(food);
-    const peas = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), new THREE.MeshLambertMaterial({ color: 0x5aaa2a })); peas.position.set(0.06, 0.02, 0.04); g.add(peas);
-    this.g.scene.add(g); (this.added || (this.added = [])).push(g); return g; }
+  plate() { const g = waiterPlate(); this.g.scene.add(g); (this.added || (this.added = [])).push(g); return g; }
   freeBarSpot(near) { const spots = (this.g.room.barSpots || []).filter(s => !this.barTaken.has(s) && s.x > -14); if (!spots.length) return null; spots.sort((a, b) => Math.hypot(a.x - near.x, a.z - near.z) - Math.hypot(b.x - near.x, b.z - near.z)); return spots[Math.floor(Math.random() * Math.min(3, spots.length))]; }
   freeSeat(pred) { const all = (this.g.room.chairsAt || []).filter(s => !this.seatTaken.has(s) && pred(s)); return all.length ? R(all) : null; }
   add(kind, extra) {

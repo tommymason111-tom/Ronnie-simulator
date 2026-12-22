@@ -53,7 +53,7 @@ export function healthyBurger() {
   for (let i = 0; i < 9; i++) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.005, 4, 3), lam(0x3a2a14)); const a = i * 2.4, r = 0.018 + (i % 3) * 0.012; s.position.set(Math.cos(a) * r, 0.098 - r * 0.25, Math.sin(a) * r); g.add(s); }   // seeds. SEEDS.
   return g;
 }
-function healthyHotdog() {
+export function healthyHotdog() {
   const g = new THREE.Group();
   const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.115, 0.01, 20), lam(0xf4f4ee)); g.add(plate);
   const bun = new THREE.Mesh(new THREE.CapsuleGeometry(0.03, 0.12, 4, 10), lam(0xc98a4a)); bun.rotation.z = Math.PI / 2; bun.position.y = 0.032; bun.scale.set(1, 1, 1.15); g.add(bun);

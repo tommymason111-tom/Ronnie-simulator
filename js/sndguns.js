@@ -54,7 +54,7 @@ const UNDER_ROLL = 20;      // (degrees)
 // (the fingers drawn together up the gun's far side (2.31.445): as the scan has them they fan out, a finger's width between
 // their tips, and the hand read as a cradle under the gun, not closed on it)
 const UNDER_SPREAD = [10, 0, -8, -20];
-function fpGrips(id, under = false, back = 0, tp = false) {
+export function fpGrips(id, under = false, back = 0, tp = false) {
   const tw = window.__fpgrip || null, fk = id + (foodGuns() ? ':f' : ':r') + (under ? ':u' : '') + (back ? ':b' + Math.round(back * 100) : '') + (tp ? ':t' : '') + (tw ? JSON.stringify(tw) : ''); if (FPG[fk]) return FPG[fk];      // (__fpgrip: { L, R } spec changes, for tuning)
   const M = gunModel(id), g0 = newGun(id), N = g0.userData.nodes || {}, nL = N.grip_L, kind = nL && nL.userData.kind;
   const long = kind ? kind !== 'cup' : M.fore.z < -0.08;
@@ -144,7 +144,7 @@ function cupGrip(id, who, rag, g, gq) {
 // the size it's drawn (actG's 0.9), in its own frame. The planting hand used to go to a spot beside it, 33mm off on Chloe)
 let BG = null;
 const BOMB_FP_S = 0.9;
-function bombGrip() { return BG || (BG = makeGrip('sd:bomb:L', defineGrip('fp_bomb_L', 'sphere', { abs: [0, 0.11, 0], m1: ['+y', 'w'], m2: ['-x', '-n'], spread: [-10, -2, 6, 12] }), () => { const w = new THREE.Group(), b = itemMesh('bomb', 0); b.scale.setScalar(BOMB_FP_S); w.add(b); w.updateMatrixWorld(true); return w; })); }
+export function bombGrip() { return BG || (BG = makeGrip('sd:bomb:L', defineGrip('fp_bomb_L', 'sphere', { abs: [0, 0.11, 0], m1: ['+y', 'w'], m2: ['-x', '-n'], spread: [-10, -2, 6, 12] }), () => { const w = new THREE.Group(), b = itemMesh('bomb', 0); b.scale.setScalar(BOMB_FP_S); w.add(b); w.updateMatrixWorld(true); return w; })); }
 const _aimRc = new THREE.Raycaster(), _aimXY = new THREE.Vector2(), _q = new THREE.Quaternion(), _qi = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), _m4 = new THREE.Matrix4(), _up = new THREE.Vector3(0, 1, 0);
 let flashMat = null, fGeo = null, pliers = null, bombG = null;
 const _hs = new THREE.Vector3(), _fpOff = new THREE.Vector3(), FP_CUP = [-0.032, -0.052, 0.004], FP_CUP_U = { pos: [-0.03, -0.068, 0.002], along: [0.3, -0.25, -0.92], palm: [0.85, 0.5, 0.1], curl: 0.8 };      // (a pistol's other hand round the firing hand, gun space)

@@ -22,6 +22,7 @@
 // fingers curled by the hold's amount, the thing against the palm.
 import * as THREE from 'three';
 import * as backroom from './backroom.js';
+import { keptHold } from './holdfits.js';      // (holds that came with the hands)
 
 const DEG = Math.PI / 180;
 const PGAP = 0.0028;      // (a palm that bears a hold left further off it than this (metres) is a fault: rather a fit with it on)
@@ -216,7 +217,8 @@ export function partsOf(obj) {
   };
   // (from the thing itself: Chloe's salad bowl is the bowl's own mesh, the salad its children. Its children alone, the
   // bowl wasn't there: the hand was fitted to the salad, down inside the bowl)
-  walk(obj, new THREE.Matrix4()); return parts;
+  // (holdAs: a stand-in it's fitted to instead, for a thing whose own shape comes and goes (THE BOMB: its lights, its far shapes))
+  walk((obj.userData && obj.userData.holdAs) || obj, new THREE.Matrix4()); return parts;
 }
 export function surfaceFrom(parts, centre) {
   const tris = [];
@@ -563,6 +565,10 @@ function giveGrip(D, obj) {
   return { surf, hand: { h: { thumb, fingers, frame, model }, piv: D.piv.map(plainV), ax: D.ax.map(plainV), palm: plainV(D.palm), along: plainV(D.along), across: plainV(D.across), half: D.half, HL: D.HL } };
 }
 export const fitsAway = roomy;
+// (there's none yet, but it's on its way: it opens once the game's up. What isn't wanted this moment waits for it (20 seconds at most) rather than hold the game up)
+let askedAt = 0;
+export const fitsSoon = () => { if (roomy() || !backroom.usable()) return false; const t = performance.now(); if (!askedAt) askedAt = t; return t - askedAt < 20000; };
+export async function roomSoon() { while (fitsSoon()) await new Promise(r => setTimeout(r, 150)); return roomy(); }
 export function fitAway(D, key, obj, spec, s = 1, urgent = false) {
   if (!roomy()) return Promise.reject(new Error('no back room'));
   const hand = D.backKey || Object.defineProperty(D, 'backKey', { value: 'h' + ++handN }).backKey;
@@ -1166,9 +1172,15 @@ const AHEAD = new Set();
 export async function bakeAhead(rag, side, obj, type) {
   const spec = GRIPS[type], D = rag && rag.digits && rag.digits[side]; if (!spec || !D || !obj || OFF || !roomy()) return;
   const v = obj.userData && obj.userData.variant, h = (v ? type + '#' + v : type) + ((obj.userData && obj.userData.nk) || ''), s = Math.round(obj.scale.x * 20) / 20 || 1, key = rag.modelKey + '|' + side + '|' + h + '|' + s;
-  if (BAKES.has(key)) return; AHEAD.add(key);
-  try { const b = await fitAway(D, h, obj, spec, s); if (b && !BAKES.has(key) && b.T.elements.every(Number.isFinite)) { BAKES.set(key, b); gripStats.bakes++; gripStats.away = (gripStats.away || 0) + 1; gripStats.worst = Math.max(gripStats.worst, b.pen); } } catch (e) {} AHEAD.delete(key);
+  if (BAKES.has(key) || fromFile(D, h, s, spec, obj, key)) return;
+  await bakeAway(D, h, obj, spec, s, key);
 }
+const NOAWAY = new Set();      // (the back room couldn't: fitted here)
+async function bakeAway(D, h, obj, spec, s, key) { AHEAD.add(key);
+  try { if (!roomy()) await roomSoon(); const b = await fitAway(D, h, obj, spec, s); if (b && !BAKES.has(key) && b.T.elements.every(Number.isFinite)) { BAKES.set(key, b); gripStats.bakes++; gripStats.away = (gripStats.away || 0) + 1; gripStats.worst = Math.max(gripStats.worst, b.pen); } } catch (e) {} if (!BAKES.has(key)) NOAWAY.add(key); AHEAD.delete(key);
+}
+// one that came with their hands (js/holdfits.js)
+function fromFile(D, h, s, spec, obj, key) { const b = keptHold(D, h, s, spec, () => partsOf(obj)); if (!b) return null; if (!BOXES.has(h)) BOXES.set(h, { box: b.box }); BAKES.set(key, b); return b; }
 // the thing's fitted place in this hand (worked out the first time, and again if it's been scaled)
 function bakeFor(rag, side, h) {
   const s = Math.round(h.obj.scale.x * 20) / 20 || 1;
@@ -1177,6 +1189,8 @@ function bakeFor(rag, side, h) {
   const key = rag.modelKey + '|' + side + '|' + h.key + '|' + s;
   let b = BAKES.get(key);
   if (!b && AHEAD.has(key)) return null;      // (on its way: bakeAhead)
+  if (!b) b = fromFile(D, h.key, s, h.spec, h.obj, key);
+  if (!b && window.__gameOn && (roomy() || fitsSoon()) && !NOAWAY.has(key)) { bakeAway(D, h.key, h.obj, h.spec, s, key); return null; }      // (in play it's never the game's own thread that works it out, if there's a back room to do it)
   if (!b) { const S = surfaceOf(h.key, h.obj, h.spec.abs ? new THREE.Vector3(...h.spec.abs) : null); if (!S) return null; b = fitGrip(D, S, h.spec, s);
     if (!b || !b.T.elements.every(Number.isFinite)) { console.warn('grips: no fit for', h.type); return null; } BAKES.set(key, b);
     gripStats.bakes++; gripStats.ms += b.ms; gripStats.worst = Math.max(gripStats.worst, b.pen); }

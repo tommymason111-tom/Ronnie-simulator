@@ -40,8 +40,9 @@ export default async function () {
   for (const f of Object.keys(man.files)) C.ok(fs.existsSync(path.join(ROOT, f)), 'hands file missing: ' + f);
   // each model's hands as measured beforehand (tools/hands/prep.mjs): by the measuring code as it is now, from the models as they are now
   const man3 = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/squad/prep.json'), 'utf8')), sha = (b) => crypto.createHash('sha1').update(b).digest('hex').slice(0, 12), rd = (f) => fs.readFileSync(path.join(ROOT, f));
-  C.ok(man3.src === sha(Buffer.concat([rd('js/handrig.js'), rd('js/bodyprep.js'), rd('js/anatomy.js')])), 'js/handrig.js, bodyprep.js or anatomy.js changed since the hands were measured beforehand: run node tools/hands/prep.mjs');
+  C.ok(man3.src === sha(Buffer.concat([rd('js/handrig.js'), rd('js/bodyprep.js'), rd('js/anatomy.js'), rd('js/grips.js'), rd('js/holdfits.js')])), 'js/handrig.js, bodyprep.js, anatomy.js, grips.js or holdfits.js changed since the hands were measured beforehand: run node tools/hands/prep.mjs');
   for (const [f, e] of Object.entries(man3.files)) { const glb = f.replace(/\.prep$/, '.glb'); C.ok(fs.existsSync(path.join(ROOT, f)), 'prep file missing: ' + f); C.ok(fs.existsSync(path.join(ROOT, glb)) && sha(rd(glb)) === e.glb, `${glb} changed since its hands were measured beforehand (the game measures them at every load till then): run node tools/hands/prep.mjs`); }
+  for (const f of fs.readdirSync(path.join(ROOT, 'assets/squad')).filter(f => /_rig\.glb$/.test(f))) for (const [m, x] of [[man, 'hands'], [man3, 'prep']]) C.ok(m.files['assets/squad/' + f.replace(/\.glb$/, '.' + x)], `${f} has no .${x} file (a new person?): run node tools/hands/build.mjs ${f.replace('_rig.glb', '')}`);
   // hands made again as one skin (tools/hands/build2.mjs; Tommy's, behind rs_tommyhands): made from the generator and spec as they are now
   const man2 = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/squad/hands2.json'), 'utf8'));
   for (const [f, e] of Object.entries(man2.files)) { C.ok(fs.existsSync(path.join(ROOT, f)), 'hands file missing: ' + f);

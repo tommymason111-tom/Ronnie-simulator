@@ -3,94 +3,94 @@
   "assets/squad/aidan_rig.prep": {
    "print": "5bb376fa370f7770",
    "glb": "95df7c88436e",
-   "kb": 189,
-   "ms": 515
+   "kb": 210,
+   "ms": 511
   },
   "assets/squad/aidanw_rig.prep": {
    "print": "58bc6cb6503cefe0",
    "glb": "f400e948df71",
-   "kb": 229,
-   "ms": 189
+   "kb": 250,
+   "ms": 507
   },
   "assets/squad/alfie_rig.prep": {
    "print": "5c8eeceb8237684c",
    "glb": "c9a206746c79",
-   "kb": 231,
-   "ms": 189
+   "kb": 252,
+   "ms": 265
   },
   "assets/squad/ben_rig.prep": {
    "print": "110d881f946d0bd4",
    "glb": "1f1e918fec7c",
-   "kb": 232,
-   "ms": 637
+   "kb": 252,
+   "ms": 250
   },
   "assets/squad/chloe_rig.prep": {
    "print": "0958ea4218d8373b",
    "glb": "da686182437a",
-   "kb": 219,
-   "ms": 220
+   "kb": 240,
+   "ms": 428
   },
   "assets/squad/connor_rig.prep": {
    "print": "0a310ea432c256d6",
    "glb": "2390e1c02e46",
-   "kb": 228,
-   "ms": 410
+   "kb": 249,
+   "ms": 426
   },
   "assets/squad/dylan_rig.prep": {
    "print": "a0acbebf75c2637b",
    "glb": "0f1df0768ed7",
-   "kb": 224,
-   "ms": 180
+   "kb": 245,
+   "ms": 212
   },
   "assets/squad/ethan_rig.prep": {
    "print": "515a57fa56ea163b",
    "glb": "d0b819cae5ba",
-   "kb": 223,
-   "ms": 140
+   "kb": 244,
+   "ms": 247
   },
   "assets/squad/harry_rig.prep": {
    "print": "9565117444b70d53",
    "glb": "96c61d83347a",
-   "kb": 239,
-   "ms": 306
+   "kb": 260,
+   "ms": 508
   },
   "assets/squad/ian_rig.prep": {
    "print": "359f6ccf224b4268",
    "glb": "ee9fd2aa700f",
-   "kb": 277,
-   "ms": 321
+   "kb": 298,
+   "ms": 421
   },
   "assets/squad/lewis_rig.prep": {
    "print": "94510b185386044a",
    "glb": "aef06fa0df28",
-   "kb": 296,
-   "ms": 459
+   "kb": 316,
+   "ms": 434
   },
   "assets/squad/noah_rig.prep": {
    "print": "f5abb3863e408e87",
    "glb": "715abbea8906",
-   "kb": 236,
-   "ms": 361
+   "kb": 257,
+   "ms": 403
   },
   "assets/squad/oliver_rig.prep": {
    "print": "17b04711909db989",
    "glb": "a2de1f8d9f1f",
-   "kb": 228,
-   "ms": 165
+   "kb": 248,
+   "ms": 373
   },
   "assets/squad/ronnie_rig.prep": {
    "print": "6a0fbc9282140ba3",
    "glb": "601421bc7df4",
-   "kb": 243,
-   "ms": 645
+   "kb": 263,
+   "ms": 694
   },
   "assets/squad/tommy_rig.prep": {
    "print": "b383d5731fc3a4c5",
    "glb": "7b233995d73b",
-   "kb": 192,
-   "ms": 503
+   "kb": 212,
+   "ms": 422
   }
  },
  "note": "tools/hands/prep.mjs: each model's hands as js/handrig.js measures them (js/bodyprep.js). Run it again when a model, handrig.js, anatomy.js or bodyprep.js changes",
- "src": "b28a4c7f49ac"
+ "src": "62814d9e9298"
 }

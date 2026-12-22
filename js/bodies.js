@@ -11,7 +11,7 @@
 // One at a time, in the order they're asked for. tests/bodies.test.mjs
 import * as THREE from 'three';
 import { Ragdoll, fetchModel, modelIn } from './ragdoll.js';
-import { anim2Wanted } from './tommyanim.js';
+import { anim2Wanted, torsoProfile } from './tommyanim.js';
 
 // (somewhere for a body to be while it's nowhere: a world that takes no notice)
 const NOWHERE = { world: { addBody() {}, removeBody() {}, addConstraint() {}, removeConstraint() {}, addEventListener() {}, removeEventListener() {} }, STEP: 1 / 90, alpha: 1, walls: null };
@@ -37,9 +37,10 @@ export function some(list, n) {
 async function make(url, body, shoes, mine) {
   if (mine !== age || WAITING.has(url)) return; const t0 = performance.now(), rag = new Ragdoll(new THREE.Group(), NOWHERE, body || {}); rag.rest_ = rest;
   if (anim2Wanted(body)) rag.anim2 = true;
-  try { await rag.loadModel(url); if (shoes) { await rest(); rag.wearShoes(shoes); } } catch (e) { CANT.add(url); letGo(rag); throw e; }
+  try { await rag.loadModel(url); if (shoes) { await rest(); rag.wearShoes(shoes); } if (rag.anim2) { await rest(); torsoProfile(rag); } } catch (e) { CANT.add(url); letGo(rag); throw e; }
   rag.rest_ = null; bodyStats.made++; bodyStats.ms += performance.now() - t0;
   if (mine !== age) return letGo(rag); WAITING.set(url, rag);
 }
 function letGo(rag) { try { rag.dispose(); rag.group.traverse(o => { if (o.geometry) o.geometry.dispose(); }); const q = rag.qlod; if (q) for (const g of [q.base, q.sub, ...q.dec.values()]) if (g) g.dispose(); } catch (e) { console.warn('body let go', e); } }
+export const waiting = () => WAITING.size + MAKING.size;
 export function none() { age++; CANT.clear(); MAKING.clear(); for (const r of WAITING.values()) letGo(r); WAITING.clear(); }

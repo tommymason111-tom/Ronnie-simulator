@@ -7,8 +7,8 @@
 // tests/lint.test.mjs fails until the files are made again.
 // File: 'RSP1', the header's length (u32), the header (JSON), then its arrays one after another; gzipped.
 import { pull } from './downloads.js';
-export const PREP_FMT = 2;      // data: { model, hands: { sign, data }, tone: { sign, data } }
-const KINDS = { Int32Array, Uint32Array, Uint16Array, Uint8Array, Float32Array, Float64Array };
+export const PREP_FMT = 3;      // data: { model, hands: { sign, data }, tone: { sign, data }, holds: how those hands hold every food and prop (js/holdfits.js) }
+const KINDS = { Int32Array, Int16Array, Uint32Array, Uint16Array, Uint8Array, Float32Array, Float64Array };
 
 // two 32-bit hashes over everything in it (64 bits: no two skins the same by chance)
 export function inputsPrint(M, over) {

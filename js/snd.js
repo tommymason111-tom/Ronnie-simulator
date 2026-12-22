@@ -35,7 +35,7 @@ import { pushPose } from './net.js';      // (the bots' bodies on a guest: playe
 import { reportGame } from './stats.js';      // (PLAYER STATS, at the end of a match)
 import { FX } from './sndfx.js';
 import { WORLD } from './sndworld.js';
-import { BLASTS } from './sndblast.js';      // (what goes off: THE BOMB, rockets, grenades)
+import { BLASTS, blastsAhead } from './sndblast.js';      // (what goes off: THE BOMB, rockets, grenades)
 import { fpArms } from './fparms.js';      // (your own arms holding your guns)
 import { holdItem, holdsPost, releaseItem } from './grips.js';      // (the carried bomb, in its carrier's hand)
 import { itemMesh } from './weapons/items.js';      // (THE BOMB and the laptop, made like the guns)
@@ -84,6 +84,13 @@ const gunOk = (g, slot) => typeof g === 'string' && GUN[g] && (!slot || GUN[g].s
 export const winTarget = () => { const k = roomNum('len'); return k < 0.8 ? 3 : k > 1.2 ? 6 : 4; };
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _m4 = new THREE.Matrix4(), _hit = new THREE.Vector3();
 
+// THE PARTS THAT TAKE TIME, made behind the loading screen a piece at a time (main.js bodiesFor) and kept for whenever a match starts: the bomb, its
+// material's picture, the pick-ups, the sites' signs, the blasts' pictures. A quarter of a second as PLAY was tapped
+const AHEAD = {}, kept = (k, f) => { const v = AHEAD[k]; if (v) { delete AHEAD[k]; return v; } return f(); };
+export const sndAheadNone = () => { for (const k in AHEAD) delete AHEAD[k]; };      // (the game's over: what it made goes with it)
+export async function sndAhead(rest) {
+  for (const f of [() => itemMesh('bomb', 0), () => itemMesh('bomb'), () => blastsAhead(), ...['A', 'B'].map(L => () => { AHEAD['site' + L] = AHEAD['site' + L] || siteTexture(L); }), ...PICK_KINDS.map(k => () => { AHEAD['pick' + k] = AHEAD['pick' + k] || pickModel(k); })]) { await rest(); try { f(); } catch (e) { console.warn('snd ahead', e); } }
+}
 export class SearchDestroy {
   // g: { scene, room, player, net, mp, words, renderer, camera, items, selfBody(), showBanner, makePuppet(p), director, crumbs }
   constructor(g) {
@@ -128,7 +135,7 @@ export class SearchDestroy {
     // START_T by the clock on the wall, counted down on the screen, for anyone slow (dealt in all the same, the shop
     // opening for them when they get here). It was a flat two seconds of the game's own time, which on a slow phone
     // (every frame of the start counted as a tenth of a second at most) could be ten
-    if (this.host) this.holdStart(this.online ? SD.START_T : 0); else this.sayHello();
+    if (this.host) this.holdStart(this.online ? SD.START_T : 0.1); else this.sayHello();
     this.respawnAt(this.M.att[0], this.M.att[1]);
   }
   holdStart(s) { this.startT = s; this.startAt = performance.now() + s * 1000; }
@@ -174,15 +181,15 @@ export class SearchDestroy {
     this.sites = {};
     // each site: just a red circle on the floor with a warning sign and its letter in it (one picture each)
     for (const L of ['A', 'B']) { const [x, z, r] = this.M[L], y = this.floor(x, z) + 0.025;
-      const decal = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), new THREE.MeshBasicMaterial({ map: siteTexture(L), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+      const decal = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), new THREE.MeshBasicMaterial({ map: kept('site' + L, () => siteTexture(L)), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
       decal.rotation.x = -Math.PI / 2; decal.position.set(x, y, z); decal.renderOrder = 2; decal.name = 'sd site ' + L; this.grp.add(decal);
       this.sites[L] = { L, x, z, r, decal }; }
     // the pick-ups: one instanced mesh per kind (per piece) and the plinths they sit on (no floor rings or light columns: the owner's call)
     this.pkMesh = Object.create(null); const shadows = !!room.shadows;      // (no prototype: a kind off the network is only ever a key)
-    for (const k of PICK_KINDS) { const m = pickModel(k); this.pkMesh[k] = { s: m.s, lift: m.lift, meshes: m.parts.map(([geo, mat]) => { const im = new THREE.InstancedMesh(geo, mat, 8); im.count = 0; im.castShadow = shadows; im.frustumCulled = false; im.name = 'sd pick ' + k; this.grp.add(im); return im; }) }; }
+    for (const k of PICK_KINDS) { const m = kept('pick' + k, () => pickModel(k)); this.pkMesh[k] = { s: m.s, lift: m.lift, meshes: m.parts.map(([geo, mat]) => { const im = new THREE.InstancedMesh(geo, mat, 8); im.count = 0; im.castShadow = shadows; im.frustumCulled = false; im.name = 'sd pick ' + k; this.grp.add(im); return im; }) }; }
     this.plinthMesh = new THREE.InstancedMesh(plinthGeo(), vcLambert, 48); this.plinthMesh.count = 0; this.plinthMesh.frustumCulled = false; this.plinthMesh.receiveShadow = shadows; this.plinthMesh.name = 'sd pick plinths'; this.grp.add(this.plinthMesh);
     // THE BOMB: the ball and fuse, the blinking lights, the clock's face (a laptop by it for each defuser: bombTick)
-    this.bombMesh = new THREE.Group(); this.bombMesh.add(itemMesh('bomb'));
+    this.bombMesh = new THREE.Group(); this.bombMesh.add(itemMesh('bomb')); this.bombMesh.userData.holdAs = itemMesh('bomb', 0);      // (holdAs: what a hand's fitted round, always the close-up one: js/grips.js partsOf)
     this.bombLight = new THREE.Mesh(bombLightGeo(), new THREE.MeshBasicMaterial({ color: 0xff2020 })); this.bombMesh.add(this.bombLight);
     this.face = bombFace(); const fm = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.045), new THREE.MeshBasicMaterial({ map: this.face.tex })); fm.position.set(BOMB_FACE[0], BOMB_FACE[1], BOMB_FACE[2] + 0.002); fm.rotation.x = -Math.PI / 2 * 0; this.bombMesh.add(fm);
     // (a laptop for each defuser, lying on the floor at it: made as they're needed, sharing one model and screen)
@@ -567,19 +574,20 @@ export class SearchDestroy {
     for (const [, D] of this.drops) this.grp.remove(D.mesh); this.drops.clear(); this.clearMarks(); for (const pr of this.projs || []) this.grp.remove(pr.m); this.projs = []; for (const s2 of this.stuck || []) this.grp.remove(s2.m); this.stuck = []; this.dmgLog = []; this.deathCam = null; this.boughtNow = {}; this.asks.length = 0; this.mendGlass();
     this.phase = 'buy'; this.endsAt = this.clock + (Number(m.bt) || SD.BUY_T); this.countN = null; this.warmHold = this.clock + 1;      // (warmHeld below)
     // bots on everyone's game: a puppet each (made once, kept round to round)
-    for (const [id, f] of this.F) if (f.bot && !this.puppets.has(id)) this.makePuppet(f);
+    // (the match's first round: one a frame, PICKING TEAMS up till they're all there (botsIn). Nine in one go was a quarter of a second)
+    this.botsDue = [...this.F.values()].filter(f => f.bot && !this.puppets.has(f.id)).map(f => f.id); if (this.round > 1 || late) this.botsIn(99);
     for (const [id, pu] of this.puppets) if (!this.F.has(id)) { pu.dispose && pu.dispose(); this.puppets.delete(id); }
     // (last round's dead get up)
     for (const [id] of this.F) { const av = this.avatar(id); if (av && av.down > 1e5) av.down = 0.001; }
     // me: back to my spawn with what I'm carrying (full)
     const me = this.mine(); this.my.ads = false; this.my.adsK = 0; this.cancelReload(); this.my.firing = false; this.my.picked = false; this.my.act = null; this.my.burst = 0; this.my.cyc = null; this.my.crouch = false; this.g.player.ghost = false; this.g.player.sprint = false; this.spect = null;
-    if (me) { const sp = m.sp && Array.isArray(m.sp[this.me]) ? m.sp[this.me] : null; if (sp && finite(...sp)) this.respawnAt(sp[0], sp[1], sp[2]); this.setLoadout(me.load.P, me.load.S, true); me.gun = this.my.gun; if (!late) this.openPicker(); this.net.send({ t: 'sdGun', g: this.my.gun });
-      if (!this.introShown) { this.introShown = true; if (this.pickOpen) this.introDue = true; else this.introBanner(); }      // (not under the shop: when it closes, sndui.js)
+    if (me) { const sp = m.sp && Array.isArray(m.sp[this.me]) ? m.sp[this.me] : null; if (sp && finite(...sp)) this.respawnAt(sp[0], sp[1], sp[2]); this.setLoadout(me.load.P, me.load.S, true); me.gun = this.my.gun; if (!late) { if (this.botsDue.length) this.pickDue = true; else this.openPicker(); } this.net.send({ t: 'sdGun', g: this.my.gun });
+      if (!this.introShown) { this.introShown = true; if (this.pickOpen || this.pickDue) this.introDue = true; else this.introBanner(); }      // (not under the shop: when it closes, sndui.js)
       if (me.moved && !late) this.toast(`\uE006 TEAMS EVENED UP: YOU'RE ON ${TEAMS[me.team].short} NOW`); }
     if (m.sp && typeof m.sp === 'object') for (const [id, f] of this.F) if (f.bot && Array.isArray(m.sp[id]) && finite(...m.sp[id])) { const s = m.sp[id], bp = this.botPose.get(id) || {}; Object.assign(bp, { x: s[0], z: s[1], tx: s[0], tz: s[1], yaw: s[2], tyaw: s[2], pitch: 0, fl: 0 }); this.botPose.set(id, bp); }
     this.updateSpeed(); this.lowSnd = 0;
     if (!late) this.roundSplash(m);
-    this.feed(`\uE01B ROUND ${this.round} · FIRST TO ${this.win}`); this.coverOff();      // (placed at my team's spot: the PICKING TEAMS screen can go)
+    this.feed(`\uE01B ROUND ${this.round} · FIRST TO ${this.win}`); if (!this.botsDue.length) this.coverOff();      // (placed at my team's spot: the PICKING TEAMS screen can go)
   }
   // where I start this round: the round's own spot for me if it's begun (the same as everyone else's game has me), else my team's
   toStart() { const sp = this.roundMsg && this.roundMsg.sp && this.roundMsg.sp[this.me], me = this.mine();
@@ -852,6 +860,7 @@ export class SearchDestroy {
     let pu = null; try { pu = this.g.makePuppet ? this.g.makePuppet({ id: f.id, name: f.name, char: f.char, bot: true }) : null; } catch (e) { console.warn('snd puppet', e); }
     if (pu) this.puppets.set(f.id, pu); return pu;
   }
+  botsIn(n = 1) { const Q = this.botsDue; if (!Q || !Q.length) return; while (Q.length && n > 0) { const f = this.F.get(Q.shift()); if (f && f.bot && !this.puppets.has(f.id)) { this.makePuppet(f); n--; } } if (Q.length || this.phase === 'wait') return; this.coverOff(); if (this.pickDue) { this.pickDue = false; if (this.phase === 'buy' && this.mine()) this.openPicker(); } }
   // a bot's pose, as a player's game would send it: head, which way it looks, its hands (the right one up with the gun)
   botPoseMsg(x, z, yaw, pitch, crouch) {
     const y0 = this.floor(x, z), hy = y0 + 1.62 - (crouch ? 0.45 : 0), cp = Math.cos(pitch), fx = -Math.sin(yaw) * cp, fz = -Math.cos(yaw) * cp, fy = Math.sin(pitch), rx = Math.cos(yaw), rz = -Math.sin(yaw);
@@ -871,7 +880,7 @@ export class SearchDestroy {
   // ------------------------------------------------------------------ every frame
   update(dt) {
     dt = Math.min(dt, 0.1); this.clock += dt; const g = this.g, P = g.player, xr = g.renderer.xr.isPresenting, t = this.clock, me = this.mine();
-    if (this.host) this.hostUpdate(dt);
+    if (this.botsDue && this.botsDue.length) this.botsIn(); else if (this.host) this.hostUpdate(dt);      // (nobody goes anywhere till everyone's there)
     this.coverTick(xr);
     // (the match is over: the final scoreboard is the end screen on a phone or computer, so the receipt card behind it goes)
     if (this.phase === 'over' && !g.renderer.xr.isPresenting && g.director && g.director.receipt && g.director.receipt.visible) g.director.receipt.visible = false;

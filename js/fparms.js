@@ -18,7 +18,9 @@ import { Ragdoll } from './ragdoll.js';
 import { modelFor } from './rig.js';
 import { SQUAD } from './squad.js';
 import { TOMMY_DEF } from './tommy.js';
-import { fitGrip, surfaceOf, fitAway, fitsAway } from './grips.js';
+import { fitGrip, surfaceOf, partsOf, fitAway, fitsAway, fitsSoon } from './grips.js';
+import { rest } from './bodies.js';
+import { keptHold } from './holdfits.js';      // (the guns' holds, worked out beforehand)
 import { anatomy, poseHand } from './anatomy.js';
 import { hands2On } from './hands2.js';
 
@@ -126,7 +128,7 @@ class Body {
   async load() {
     const def = defOf(this.ch); if (!def || !def.model) throw new Error('fparms: no model for ' + this.ch);
     const mf = modelFor(def), holder = new THREE.Group();
-    const rag = this.rag = new Ragdoll(holder, NOPHYS, mf.body); rag.keepNear = true; rag.fp = true;
+    const rag = this.rag = new Ragdoll(holder, NOPHYS, mf.body); rag.keepNear = true; rag.fp = true; rag.rest_ = rest;      // (rest: made a slice at a time, a frame drawn between: js/bodies.js)
     // (built exactly as everyone else sees you: whatever the model load does to a character's skin, hands and anatomy
     // (ragdoll.js loadModel, rig.js; the characters' anatomy config) your arms have too. One source, nothing copied here)
     await rag.loadModel(mf.url);
@@ -211,17 +213,20 @@ function shapeSig(obj) { let n = 0, a = 0, b = 0, c = 0; obj.updateMatrixWorld(t
 const nameFor = (body, S, g, obj) => body.sig + '|' + S + '|' + g.key + '|' + hashStr(JSON.stringify(g.spec)) + '|' + shapeSig(obj);
 const keepFit = (sk, b) => { STORE[sk] = [r4(b.pen), ...b.T.elements.map(r4), ...Array.from(b.q, r4)]; saveSoon(); };
 // the same in the back room (js/backroom.js), so nobody's gun or food stops the game while a hand's fitted to it; false: it's not to be had
+// (one that came with their hands (js/holdfits.js); tp: the same hold, somebody else's)
+const keptFor = (D, g, obj) => { const b = keptHold(D, 'fp|' + g.key.replace(/:t:([LR])$/, ':$1'), 1, g.spec, () => partsOf(obj)); return b && { ...b }; };
 async function fitForAway(body, S, g) {
   const key = body.ch + '|' + S + '|' + g.key, D = body.rag.digits && body.rag.digits[SIDE[S]]; if (FITS.has(key)) return true; if (!D || !fitsAway()) return false;
-  const obj = g.surf(), sk = nameFor(body, S, g, obj); if (store()[sk]) return false;      // (kept from another day: fitFor reads it at once)
+  const obj = g.surf(); if (keptFor(D, g, obj)) return false; const sk = nameFor(body, S, g, obj); if (store()[sk]) return false;      // (kept from another day: fitFor reads it at once)
   try { const b = await fitAway(D, 'fp|' + g.key, obj, g.spec, 1); if (FITS.has(key)) return true; if (!b || !b.T.elements.every(Number.isFinite)) return false;
     keepFit(sk, b); b.Ti = b.T.clone().invert(); FITS.set(key, b); return true; } catch (e) { return false; }
 }
 function fitFor(body, S, g) {
   const key = body.ch + '|' + S + '|' + g.key; let b = FITS.get(key); if (b !== undefined) return b;
   const D = body.rag.digits && body.rag.digits[SIDE[S]]; b = null;
-  if (D) { try { const obj = g.surf(), sk = nameFor(body, S, g, obj), kept = store()[sk];
-    if (kept && kept.length === 77) b = { pen: kept[0], T: new THREE.Matrix4().fromArray(kept, 1), q: Float32Array.from(kept.slice(17)), kept: true };
+  if (D) { try { const obj = g.surf(); b = keptFor(D, g, obj); const sk = b ? '' : nameFor(body, S, g, obj), kept = b ? null : store()[sk];
+    if (b) ;
+    else if (kept && kept.length === 77) b = { pen: kept[0], T: new THREE.Matrix4().fromArray(kept, 1), q: Float32Array.from(kept.slice(17)), kept: true };
     else { const Sf = surfaceOf('fp|' + g.key, obj, g.spec.abs ? new THREE.Vector3(...g.spec.abs) : null); if (Sf) b = fitGrip(D, Sf, g.spec, 1);
       if (b && !b.T.elements.every(Number.isFinite)) b = null;
       if (b) keepFit(sk, b); }
@@ -235,10 +240,11 @@ const OFITS = new WeakMap(), OQ = [];
 export function fitOther(rag, S, g) {
   const D = rag && rag.digits && rag.digits[SIDE[S]]; if (!D || !g) return undefined;
   let m = OFITS.get(D); if (!m) OFITS.set(D, (m = new Map())); if (m.has(g.key)) return m.get(g.key);
+  { const b = keptFor(D, g, g.surf()); if (b) { b.Ti = b.T.clone().invert(); m.set(g.key, b); return b; } }
   m.set(g.key, null); OQ.push({ D, m, g }); if (OQ.length === 1) setTimeout(pumpOther, 0); return null;
 }
 async function pumpOther() {
-  const x = OQ[0]; if (!x) return; let b;
+  const x = OQ[0]; if (!x) return; let b; if (fitsSoon()) { setTimeout(pumpOther, 200); return; }
   if (fitsAway()) try { b = await fitAway(x.D, 'fp|' + x.g.key, x.g.surf(), x.g.spec, 1); if (b && b.T.elements.every(Number.isFinite)) { b.Ti = b.T.clone().invert(); x.m.set(x.g.key, b); OQ.shift(); if (OQ.length) pumpOther(); return; } } catch (e) {}
   try { const Sf = surfaceOf('fp|' + x.g.key, x.g.surf(), x.g.spec.abs ? new THREE.Vector3(...x.g.spec.abs) : null); if (Sf) b = fitGrip(x.D, Sf, x.g.spec, 1);
     if (b && b.T.elements.every(Number.isFinite)) b.Ti = b.T.clone().invert(); else b = undefined; } catch (e) { console.warn('fparms grip (other)', x.g.key, e); b = undefined; }
@@ -248,6 +254,7 @@ async function pumpOther() {
 const QUEUE = []; let qOn = false;
 function pump() {
   if (qOn || !QUEUE.length) return; qOn = true;
+  if (fitsSoon()) { setTimeout(() => { qOn = false; pump(); }, 200); return; }      // (the back room's on its way: it does them)
   const go = async () => { const x = QUEUE.shift(); try { if (x) { const b = fpArms.bodies.get(x.ch); if (b && b.ready && !(await fitForAway(b, x.S, x.grip))) fitFor(b, x.S, x.grip); } } finally { qOn = false; } pump(); };
   if (fitsAway()) { setTimeout(go, 0); return; }      // (nothing to wait for: it's done in the back room)
   if (typeof requestIdleCallback === 'function') requestIdleCallback(go, { timeout: 2000 }); else setTimeout(go, 80);

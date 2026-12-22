@@ -116,7 +116,7 @@ function readOnly(o) {
   if (o === null || (typeof o !== 'object' && typeof o !== 'function') || _isRo.has(o)) return o;
   if (typeof o === 'function' || o.isBufferAttribute || o.isInterleavedBufferAttribute || o instanceof Map || o instanceof Set || o instanceof WeakMap || ArrayBuffer.isView(o) || (typeof Node !== 'undefined' && o instanceof Node) || (typeof ImageBitmap !== 'undefined' && o instanceof ImageBitmap)) return o;
   let p = _ro.get(o); if (p) return p;
-  p = new Proxy(o, { get: (t, k) => { const v = Reflect.get(t, k); const d = Object.getOwnPropertyDescriptor(t, k); return d && !d.configurable && !d.writable ? v : readOnly(v); },
+  p = new Proxy(o, { get: (t, k) => { const v = Reflect.get(t, k); if (v === null || (typeof v !== 'object' && typeof v !== 'function')) return v; const d = Object.getOwnPropertyDescriptor(t, k); return d && !d.configurable && !d.writable ? v : readOnly(v); },
     set: () => true, deleteProperty: () => true, defineProperty: () => true });
   _ro.set(o, p); _isRo.add(p); return p;
 }

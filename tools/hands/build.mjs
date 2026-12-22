@@ -10,10 +10,10 @@ import zlib from 'zlib';
 import crypto from 'crypto';
 import { spawnSync } from 'child_process';
 import { fileURLToPath } from 'url';
+import { everyone } from './people.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const { launch, newPage, startGame } = await import(path.join(ROOT, 'tests/lib/game.mjs'));
-const ALL = 'tommy,ronnie,ethan,ben,lewis,chloe,aidanw,aidan,dylan,ian,oliver,noah,harry,alfie,connor';
-const chars = (process.argv[2] || ALL).split(',');
+const chars = process.argv[2] ? process.argv[2].split(',') : everyone();
 const srcHash = () => crypto.createHash('sha1').update(['js/handmesh.js', 'js/handrig.js', 'js/handdata.js'].map(f => fs.readFileSync(path.join(ROOT, f))).join('\n')).digest('hex').slice(0, 12);      // (tests/lint.test.mjs: the same)
 const b = await launch();
 const made = {};
