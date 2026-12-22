@@ -124,5 +124,7 @@
   // turned round, or another size: made again for the new shape, the one that's up stretched to fill till it's ready
   let rsz = 0; addEventListener('resize', () => { clearTimeout(rsz); rsz = later(() => { if (!on) return; const [w, h] = box(); if (on.J && on.J.w === w && on.J.h === h) return;
     const was = on; on = { place: was.place, mood: was.mood, old: [was.act, was.pic, ...(was.old || [])].filter(Boolean), oldJ: was.J.tossed ? null : was.J, at: was.at }; if (was.oldJ) toss(was.oldJ); if (was.act) K().drop(was.act), was.act.remove(); look(on.place, on.mood); show(); }, 160); });
+  // (a page that opens straight into a game, or starts again behind this screen: drawn from now, while the menu's own files are still being read)
+  try { const q = new URLSearchParams(location.search), p = (window.__seamless && window.__seamless.place) || (q.get('go') && q.get('place')); if (p && PL[p]) make(p, moodFor(p)); } catch (e) {}
   window.LoadInk = { start, stop, warm, ready, places: Object.keys(PL), get job() { return job; }, get on() { return on; }, mood: () => on ? on.mood : hold ? hold.mood : null };
 })();
