@@ -1,0 +1,56 @@
+// THE MENUS ARE OUT OF SIGHT UNDER THE LOADING SCREEN, AND COME BACK EXACTLY AS THEY WERE (index.html, #loadscreen.on ~ #start; 2026-12-22:
+// WebKit's Linux build dies drawing the title, and a page loaded again in a room had it underneath). At every frame of all of it: the
+// loading screen fully up = nothing in #start visible; not up = the menus are, unless a game's put them away. And on each way back:
+// - covered and uncovered on every page of the menus: the same things visible, in the same places, scrolled to the same spot, the animations never started again;
+// - killed in a room, loaded again, and the room can't be reached; the same, and nobody's in the room any more: its own page, in sight;
+// - a game, then MAIN MENU: the title, in sight. PART=pages,join,closed,game
+import { launch, newPage, startGame, checker, sleep } from './lib/game.mjs';
+import { startRoomHost } from './lib/roomhost.mjs';
+
+const PART = process.env.PART || '', part = (p) => !PART || PART.split(',').includes(p);
+
+function watch() {
+  const W = window.__hide = { bad: [], covered: 0, open: 0 }, raf = window.requestAnimationFrame.bind(window);
+  const f = () => { raf(f); const l = document.getElementById('loadscreen'), s = document.getElementById('start'); if (!l || !s || s.classList.contains('gone')) return; const up = l.classList.contains('on') && !l.classList.contains('fade'), v = getComputedStyle(s).visibility; W[up ? 'covered' : 'open']++; if ((v === 'hidden') !== up && W.bad.length < 5) W.bad.push(`${up ? 'in sight under the loading screen' : 'out of sight with no loading screen'} at ${Math.round(performance.now())}`); }; raf(f);
+  // (everything in the menus but the falling food, which never stops: who's visible, where the page on show has its things, what's scrolled, what's moving and since when)
+  window.__snap = () => { const s = document.getElementById('start'), all = [...s.querySelectorAll('*')].filter(e => !e.closest('#rain')), on = s.querySelector('.screen.on'), name = (e) => e.id || `${e.tagName}.${e.className && e.className.baseVal === undefined ? e.className : ''}#${all.indexOf(e)}`;
+    return { hidden: all.filter(e => getComputedStyle(e).visibility !== 'visible').map(name), shown: all.filter(e => getComputedStyle(e).visibility === 'visible').length, box: [...on.children].map(e => [name(e), e.offsetLeft, e.offsetTop, e.offsetWidth, e.offsetHeight].join()), scroll: all.filter(e => e.scrollTop || e.scrollLeft).map(e => [name(e), Math.round(e.scrollTop), Math.round(e.scrollLeft)].join()),
+      moving: document.getAnimations().filter(a => a.animationName && a.effect && s.contains(a.effect.target) && !a.effect.target.closest('#rain') && a.effect.getComputedTiming().iterations === Infinity).map(a => [name(a.effect.target), a.effect.pseudoElement || '', a.animationName, Math.round(a.startTime)].join()).sort() }; };
+}
+const page = async (b, w, h, m) => { const p = await newPage(b, { width: w, height: h, mobile: m, dsf: m ? 2 : 1 }); await p.addInitScript(watch); return p; };
+const right = async (p, C, tag, { covered = true } = {}) => { const r = await p.evaluate(() => ({ ...window.__hide, on: document.getElementById('loadscreen').classList.contains('on'), gone: document.getElementById('start').classList.contains('gone'), v: getComputedStyle(document.getElementById('start')).visibility, s: (document.querySelector('#start .screen.on') || { dataset: {} }).dataset.s })); console.log(`  ${tag}: ${r.covered} frames covered, ${r.open} not; now on '${r.s}'`);
+  C.ok(!r.bad.length, `${tag}: the menus ${r.bad.join(', ')}`); C.ok(!covered || r.covered > 0, `${tag}: never covered, so this looked at nothing`); C.ok(!r.on && !r.gone && r.v === 'visible', `${tag}: the menus aren't back (loading screen ${r.on}, put away ${r.gone}, ${r.v})`); return r.s; };
+
+async function pages(b, C, [w, h, m]) {
+  const p = await page(b, w, h, m); await p.route(/js\/main\.js/, r => r.fulfill({ body: '', contentType: 'application/javascript' })); await p.goto('http://game.local/index.html', { waitUntil: 'commit', timeout: 0 }); await p.waitForFunction(() => window.__lsShow && window.__menuShow && window.LoadInk, null, { timeout: 120000 });
+  await p.evaluate(() => { try { window.bootDone(); } catch (e) {} }); await p.waitForFunction(() => !document.getElementById('boot'), null, { timeout: 20000 }); await sleep(2500);
+  for (const s of ['title', 'players', 'mpchar', 'place', 'mode', 'ready', 'squad', 'how']) { const tag = `${w}x${h} ${s}`; await p.evaluate((s) => { window.__menuShow(s); }, s); await sleep(1300);
+    const r = await p.evaluate(async () => { const on = document.querySelector('#start .screen.on'), rest = (ms) => new Promise(ok => setTimeout(ok, ms)); on.scrollTop = 40; await rest(120); const before = window.__snap(), ls = document.getElementById('loadscreen'); window.__lsShow('pub', 'everyone'); await rest(900);
+      const under = window.__snap().shown; ls.classList.remove('on'); const at = window.__snap(); await rest(700); const after = window.__snap(); window.LoadArt.stop(); return { before, under, at, after }; });      // (put away as menu.js lsOff does)
+    C.ok(r.under === 0, `${tag}: ${r.under} things still visible under the loading screen`); C.ok(r.before.shown > 3, `${tag}: only ${r.before.shown} things to look at`);
+    for (const k of ['hidden', 'box', 'scroll', 'moving']) for (const when of ['at', 'after']) { const x = r.before[k], y = r[when][k], d = [...x.filter(q => !y.includes(q)).map(q => 'was ' + q), ...y.filter(q => !x.includes(q)).map(q => 'now ' + q)]; C.ok(!d.length, `${tag}: not back as it was, ${when === 'at' ? 'at once' : 'a moment later'} (${k}): ${d.slice(0, 4).join('; ')}`); } }
+  await right(p, C, `${w}x${h} every page, covered and uncovered`); C.ok(!p.errors.length, `${w}x${h}: page errors ${p.errors.slice(0, 3).join(' | ')}`); await p.context().close();
+}
+
+// (the tab's own mark says it was loading a room's game: loaded again at its plain address, it tries to get back in, behind the loading screen, menu.js rejoin)
+async function back(b, C, tag, relay, want) {
+  const p = await page(b, 390, 844, true); await p.addInitScript(() => { if (!sessionStorage.getItem('rs_t_was')) { sessionStorage.setItem('rs_t_was', '1'); sessionStorage.setItem('rs_inroom', JSON.stringify({ code: 'QQQQ', t: Date.now(), g: 1, place: 'pub', mode: 'everyone', label: 'THE OYSTERFLEET', hint: '' })); } });
+  await p.goto('http://game.local/index.html?x=1&relay=' + encodeURIComponent(relay), { waitUntil: 'commit', timeout: 0 }); await p.waitForFunction(() => window.__hide && window.__hide.covered > 0, null, { timeout: 60000 }).catch(() => {}); if (process.env.SHOT_DIR) await p.screenshot({ path: `${process.env.SHOT_DIR}/${tag.replace(/\W+/g, '_')}.png` });
+  await p.waitForFunction(() => { const l = document.getElementById('loadscreen'); return window.__hide.covered > 0 && !l.classList.contains('on'); }, null, { timeout: 90000 }).catch(() => {}); await sleep(800); const s = await right(p, C, tag); C.ok(s === want, `${tag}: on '${s}', not '${want}'`); await p.context().close();
+}
+
+async function game(b, C) {
+  const p = await page(b, 390, 844, true); await startGame(p, { place: 'bedroom', mode: 'roam' }); await sleep(1500); await p.evaluate(() => { window.__gameExit('title', { leaveRoom: true }); });
+  await p.waitForFunction(() => { const s = document.querySelector('#start .screen.on'); return s && s.dataset.s === 'title' && !document.getElementById('start').classList.contains('gone'); }, null, { timeout: 60000 }).catch(() => {}); await sleep(1200); const s = await right(p, C, 'a game, then MAIN MENU', { covered: false }); C.ok(s === 'title', `MAIN MENU: on '${s}'`); C.ok(!p.errors.length, `MAIN MENU: page errors ${p.errors.slice(0, 3).join(' | ')}`); await p.context().close();
+}
+
+export default async function () {
+  const C = checker('titlehide'); const b = await launch(); const one = async (n, f) => { if (!part(n)) return; try { await f(); } catch (e) { C.ok(false, `${n}: ${String(e.message || e).slice(0, 300)}`); } };
+  try {
+    await one('pages', async () => { for (const s of [[390, 844, true], [1280, 720, false]]) await pages(b, C, s); });
+    await one('join', () => back(b, C, "killed in a room, and it can't be reached", 'ws://localhost:9', 'mp'));
+    await one('closed', async () => { const host = await startRoomHost(); try { await back(b, C, "killed in a room, and nobody's in it now", host.url, 'room'); } finally { await host.close(); } });
+    await one('game', () => game(b, C));
+  } finally { await b.close().catch(() => {}); }
+  return C.fails;
+}
