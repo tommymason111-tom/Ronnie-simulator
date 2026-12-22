@@ -249,14 +249,15 @@ function unplug(g) { try { g.disconnect(); if (g._p) g._p.disconnect(); } catch 
 // in everything playing at once. Twenty people shooting asked for far more sounds than anyone can hear apart. So there's
 // a most at once: past it the least of them makes way, faded out over a few hundredths of a second (never cut: a click),
 // or the new one isn't started if it's the least. What counts is how loud it reaches you now: near over far, one just
-// starting over one's tail. Never dropped or faded: your own (no place in the world: your gun, a hit on you) and what the
-// round hangs on (KEY: the bomb). Voices, music and the background aren't in it at all: they always play
+// starting over one's tail. Never dropped or faded: your own (no place in the world: your gun, a hit on you; or right by
+// your head: what you're eating, what's in your hand) and what the round hangs on (KEY: the bomb). Voices, music and the background aren't in it at all: they always play
 const LIVE = new Set(), MAX_LIVE = 28, MAX_NODES = 200, KEY = new Set(['sd_beep', 'sd_boom', 'sd_planting', 'sd_planted', 'sd_defusing', 'sd_defused']);
 let _cost = 0, liveCost = 0;
 const SHED = {}, shed = (n, k) => { (SHED[n] || (SHED[n] = { refused: 0, faded: 0 }))[k]++; };
 export const soundLoad = () => ({ live: LIVE.size, nodes: liveCost, max: mostNow(), maxNodes: MAX_NODES, slow: slowN, behind: slowPc, shed: SHED });      // (the FPS readout, the tests)
 const mostNow = () => performance.now() < slowTil ? 16 : MAX_LIVE;      // (the phone's fallen behind: keepingUp)
-const reach = (name, pos, lvl) => !pos || KEY.has(name) ? Infinity : lvl / (1 + 0.6 * Math.max(0, Math.hypot(pos.x - _ear.x, pos.y - _ear.y, pos.z - _ear.z) - 1));      // (the panner's own fall-off: out)
+const reach = (name, pos, lvl) => { if (!pos || KEY.has(name)) return Infinity; const d = Math.hypot(pos.x - _ear.x, pos.y - _ear.y, pos.z - _ear.z);
+  return d < 0.8 ? Infinity : lvl / (1 + 0.6 * Math.max(0, d - 1)); };      // (the panner's own fall-off: out)
 const worth = (v, now) => now > v.end ? 0 : (v.choked && v.lvl === Infinity ? 0.3 : v.lvl * (v.choked ? 0.3 : 1)) * Math.max(0.05, 1 - (now - v.t0) / Math.max(0.05, v.end - v.t0));
 // a shot's tail as the same gun's next one starts: down to 0.3 of it at once, then away to nothing in a quarter of a second
 // (it used to carry on at 0.3 to the recording's end: a fast gun had 6 going at once, and the difference is 35 dB under it)

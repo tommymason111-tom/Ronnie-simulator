@@ -55,25 +55,27 @@ export default async function () {
         const oc = new OfflineAudioContext(2, 48000, 48000), oo = oc.createOscillator(), og = oc.createGain(), ok = oc.createDynamicsCompressor(); oo.frequency.value = 330; og.gain.value = 0.08; ok.threshold.value = -12; ok.ratio.value = 6; oo.connect(og); og.connect(ok); ok.connect(oc.destination); oo.start();
         const od = (await oc.startRendering()).getChannelData(0); let ref = 0; for (let i = 24000; i < 48000; i++) ref = Math.max(ref, Math.abs(od[i])); const quiet = await hum() / ref;
         const idle = __W.all().size, me = { x: 0, y: 1.6, z: 0 }, fwd = { x: 0, y: 0, z: -1 }, upv = { x: 0, y: 1, z: 0 }, folk = Array.from({ length: 19 }, (_, i) => ({ g: GUNS[i % GUNS.length], a: i * 1.7, d: 3 + (i * 7) % 24, next: 0, step: i * 0.1 }));
-        let most = 0, own = 0, ownPlayed = 0, asked = 0, played = 0, nextMe = 0, imp = 0, t0 = performance.now(), beep = 0, beeps = 0, beepsPlayed = 0; __W.worst = 0; __W.writes = 0; await __W.read();
+        let most = 0, own = 0, ownPlayed = 0, asked = 0, played = 0, nextMe = 0, imp = 0, t0 = performance.now(), beep = 0, beeps = 0, beepsPlayed = 0, hand = 0, inHand = 0, inHandPlayed = 0; __W.worst = 0; __W.writes = 0; await __W.read();
         while (performance.now() - t0 < FIGHT * 1000) { const t = (performance.now() - t0) / 1000;
           me.x = Math.sin(t) * 3; me.z = Math.cos(t * 0.7) * 3; fwd.x = Math.sin(t * 2); fwd.z = -Math.cos(t * 2); A.setListener(me, fwd, upv);
           for (const f of folk) { const at = { x: Math.cos(f.a + t * 0.1) * f.d, y: 1.4, z: Math.sin(f.a + t * 0.1) * f.d };
             if (t >= f.next) { f.next = t + f.g[1]; asked++; if (A.sfx(f.g[0], at, 0.8, f.g[0] + '_far', { vv: 0.2, lp: f.d < 8 ? 0 : 16000 / (1 + (f.d - 8) / 7), choke: 'p' + f.a })) played++; }
             if (t >= f.step) { f.step = t + 0.35; A.sfx('sd_step', at, 0.6, 'step_wood'); } }
           if (t >= nextMe) { nextMe = t + 0.1; own++; if (A.sfx('sd_rifle', null, 0.85, null, { vv: 0.18, choke: 'me' })) ownPlayed++; }
+          if (t >= hand) { hand = t + 0.3; inHand++; if (A.sfx('sd_dry_beans', { x: me.x + 0.15, y: 1.5, z: me.z + 0.1 }, 0.1)) inHandPlayed++; }      // (something quiet at your mouth or in your hand: a bite)
           if (t >= imp) { imp = t + 0.05; A.sfx('sd_impact', { x: 3, y: 1, z: t % 9 }, 0.45); A.sfx('hit_metal', { x: 2, y: 1, z: t % 7 }, 0.6); A.sfx('smash', { x: 6, y: 1, z: t % 7 }, 0.6); }
           if (t >= beep) { beep = t + 1; beeps++; if (A.sfx('sd_beep', { x: 20, y: 0, z: 9 }, 0.8)) beepsPlayed++; A.sfx('sd_eggboom', { x: 4, y: 0, z: 1 }, 1); }
           most = Math.max(most, __W.all().size); await zz(12); }
         const out = await __W.read(), worst = __W.worst; await zz(3500); const after = __W.all().size;
         __W.writes = 0; for (let i = 0; i < 100; i++) A.setListener(me, fwd, upv); const still = __W.writes;
-        return { quiet: +quiet.toFixed(3), idle, most, after, worst, still, own, ownPlayed, beeps, beepsPlayed, asked, played, pk: +out.pk.toFixed(3), over: out.over, overPct: +(out.over / out.n * 100).toFixed(3) }; }, FIGHT);
+        return { quiet: +quiet.toFixed(3), idle, most, after, worst, still, own, ownPlayed, inHand, inHandPlayed, beeps, beepsPlayed, asked, played, pk: +out.pk.toFixed(3), over: out.over, overPct: +(out.over / out.n * 100).toFixed(3) }; }, FIGHT);
       console.log('  soundload engine:', JSON.stringify(r));
       C.ok(Math.abs(r.quiet - 1) < 0.03, `a quiet sound comes out ${r.quiet}x as loud as it used to`);
       C.ok(r.most <= r.idle + 230, `${r.most} nodes plugged in at once in a heavy fight (${r.idle} with nothing playing): an iPad's sound thread can't keep up`);      // (the limit, MAX_NODES 200, and 30 for the ones fading out; live had 525)
       C.ok(r.worst <= 12, `${r.worst} automation events written to one value and never cleared (the browser has to do it, as sounds play)`);
       C.ok(r.still === 0, `${r.still} automation events written in 100 frames of standing still`);
       C.ok(r.ownPlayed >= r.own * 0.97, `your own shots went missing: ${r.ownPlayed} of ${r.own} played`);
+      C.ok(r.inHandPlayed === r.inHand, `what's at your own mouth or in your hand went missing: ${r.inHandPlayed} of ${r.inHand} played`);
       C.ok(r.beepsPlayed === r.beeps, `the bomb's beep went missing: ${r.beepsPlayed} of ${r.beeps} played`);
       C.ok(r.overPct < 0.01, `the speakers were driven over full scale (peak ${r.pk}, ${r.overPct}% of samples): it crackles`);
       C.ok(r.after <= r.idle + 2, `${r.after} nodes still plugged in after everything finished (${r.idle} before)`);
