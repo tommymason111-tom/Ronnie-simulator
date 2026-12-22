@@ -3,7 +3,10 @@
 // game-mode picture changes pose over time (howto.js logs each figure it draws to window.__figLog); on the loading screen
 // the still background holds nobody (they'd be frozen there) and everyone in the moving layer moves; the walkers, the car
 // and the plane are animated; the car going by is a real car's length next to the people; no plane (2026-12-03).
-import { launch, newPage, checker } from './lib/game.mjs';
+import { launch, newPage, checker, ROOT } from './lib/game.mjs';
+import fs from 'fs';
+import path from 'path';
+import vm from 'vm';
 
 export default async function () {
   const C = checker('picmotion'), b = await launch();
@@ -23,16 +26,22 @@ export default async function () {
     });
     let people = 0;
     for (const [k, frames] of Object.entries(pics)) { const f = frozen(frames); people += frames[0].length; C.ok(!f.length, `${k}: someone in the picture doesn't move: ${f.slice(0, 2).join(' | ')}`); }
-    C.ok(pics['place/garden'][0].length >= 2 && pics['place/shop'][0].length >= 3 && pics['place/restaurant'].some(f => f.length >= 2), 'Lewis and Ian / Aidan O and Ollie / Ronnie and Chloe missing from their places');
     console.log(`  ${Object.keys(pics).length} pictures, ${people} people, all moving`);
-    // ---- the comic-ink squad (js/inkfolk.js): La Grande Portion is Ronnie and Chloe, Lewis's is Lewis and Ian, everyone
+    // ---- the four places' cards are baked from the loading scenes (tools/loadcast/bake_cards.mjs, assets/ink/cards): the picked one's people still move
+    const still = await p.evaluate(async () => { const out = []; for (const id of ['pub', 'garden', 'shop', 'restaurant']) for (const [k, w, h] of [['w', 754, 472], ['t', 644, 562], ['x', 644, 258]]) { const c = document.createElement('canvas'), seen = new Set(); c.width = w; c.height = h;
+      for (let i = 0; i < 100 && seen.size < 3; i++) { window.__howto.drawArt(c, 'place', id, { t: i * 0.23, sel: true }); if ((c.__card || '').includes(id + '_' + k)) seen.add(c.__card); await new Promise(r => setTimeout(r, 30)); } if (seen.size < 3) out.push(id + '_' + k); } return out; });
+    C.ok(!still.length, `nobody moves on these map cards: ${still}`);
+    // ---- the comic-ink squad (js/inkfolk.js, and the loading scenes' own cast on the places' cards): La Grande Portion is Ronnie and Chloe, Lewis's is Lewis and Ian, everyone
     // else in a picture is cast from the squad, nobody twice in one picture
     const cast = await p.evaluate(() => { const H = window.__howto, cv = document.createElement('canvas'); cv.width = 320; cv.height = 200; const out = {};
-      for (const [kind, id] of [['place', 'restaurant'], ['place', 'garden'], ['place', 'pub'], ['mode', 'everyone']]) { window.__inkLog = []; H.drawArt(cv, kind, id, { t: 4, sel: true }); out[id] = window.__inkLog.slice(); }
+      for (const [kind, id] of [['mode', 'everyone']]) { window.__inkLog = []; H.drawArt(cv, kind, id, { t: 4, sel: true }); out[id] = window.__inkLog.slice(); }
       window.__inkLog = null; return { out, all: InkFolk.ALL }; });
+    const box = {}; box.window = box.self = box; vm.createContext(box); for (const n of ['pub', 'garden', 'shop', 'restaurant']) for (const x of n === 'pub' ? ['build', 'inkstreet', 'street', 'cast', 'lewiscar', 'dogs', n] : [n]) vm.runInContext(fs.readFileSync(path.join(ROOT, 'js/loadscene', x + '.js'), 'utf8'), box);
+    for (const n of ['pub', 'garden', 'shop', 'restaurant']) cast.out[n] = [...box.PLACES[n].cast(n === 'restaurant' ? 'dusk' : 'day')].map(w => w.split('_')[0]);
     const set = (a) => [...new Set(a)].sort().join('+');
     C.ok(set(cast.out.restaurant) === 'chloe+ronnie', `La Grande Portion should show Ronnie and Chloe: ${set(cast.out.restaurant)}`);
     C.ok(set(cast.out.garden) === 'ian+lewis', `Lewis's should show Lewis and Ian: ${set(cast.out.garden)}`);
+    C.ok(set(cast.out.shop) === 'aidan+oliver', `Lidl should show Aidan O and Ollie: ${set(cast.out.shop)}`);
     C.ok(cast.all.length === 15 && cast.out.pub.length >= 3 && cast.out.pub.every(w => cast.all.includes(w)) && new Set(cast.out.everyone).size === cast.out.everyone.length, `the squad cast elsewhere: ${JSON.stringify(cast.out)}`);
     // ---- the game-mode pictures (2026-12-03: "I don't need the multiple-angle animations... just use the original angles but
     // more detailed"): ONE scene a game, no cuts: its still backdrop is the same all the way through its loop; people move
