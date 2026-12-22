@@ -114,7 +114,7 @@ function dropProp(p) { p.traverse(o => { if (o.geometry && !o.geometry.userData.
 const _ro = new WeakMap(), _isRo = new WeakSet();
 function readOnly(o) {
   if (o === null || (typeof o !== 'object' && typeof o !== 'function') || _isRo.has(o)) return o;
-  if (typeof o === 'function' || o instanceof Map || o instanceof Set || o instanceof WeakMap || ArrayBuffer.isView(o) || (typeof Node !== 'undefined' && o instanceof Node) || (typeof ImageBitmap !== 'undefined' && o instanceof ImageBitmap)) return o;
+  if (typeof o === 'function' || o.isBufferAttribute || o.isInterleavedBufferAttribute || o instanceof Map || o instanceof Set || o instanceof WeakMap || ArrayBuffer.isView(o) || (typeof Node !== 'undefined' && o instanceof Node) || (typeof ImageBitmap !== 'undefined' && o instanceof ImageBitmap)) return o;
   let p = _ro.get(o); if (p) return p;
   p = new Proxy(o, { get: (t, k) => { const v = Reflect.get(t, k); const d = Object.getOwnPropertyDescriptor(t, k); return d && !d.configurable && !d.writable ? v : readOnly(v); },
     set: () => true, deleteProperty: () => true, defineProperty: () => true });
