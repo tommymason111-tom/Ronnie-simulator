@@ -58,6 +58,13 @@ export default async function () {
         for (const [f, h, s] of [[0.3, 1.0, -0.15], [0.35, 1.25, -0.1], [0.2, 1.45, -0.05], [0.25, 1.65, -0.3]]) { const tg = new T.Vector3(rag.root.x, h, rag.root.z).addScaledVector(fw, f).addScaledVector(sd, s);
           let w = null; const o2 = rag.computeFK; rag.computeFK = function (o) { if (!w) { w = 1; pup.reachArm('R', tg, 1); w = null; } return o2.call(this, o); };
           pup.ikDt = 1; step(12); out.reach = Math.max(out.reach, J('lArmR', palm).distanceTo(tg)); rag.computeFK = o2; }
+        // ---- and holding a gun (main.js holdIK: only the elbow's way is eased, the arm solved to end on the grip): the
+        // elbow a third of a turn from where it's going, the arm well bent, as a rifle's right arm is
+        out.grip = 0;
+        for (const turn of [-2, -1, 0, 1, 2]) for (const [f, h, s] of [[0.3, 1.28, -0.1], [0.35, 1.2, -0.05]]) { const tg = new T.Vector3(rag.root.x, h * rag.height / 1.7, rag.root.z).addScaledVector(fw, f).addScaledVector(sd, s), o2 = rag.computeFK; let w = null;
+          rag.computeFK = function (o) { if (!w) { w = 1; pup.fkNow = o2.call(this, rag.defs.map(() => ({ p: new T.Vector3(), q: new T.Quaternion() }))); pup.holdIK = true;
+            const ik = pup.ik || (pup.ik = {}); ik.R = { u: new T.Vector3(0, -1, 0), l: new T.Vector3(0, -1, 0), p: new T.Vector3(-Math.cos(turn), Math.sin(turn), -0.2).normalize() }; ik.frR = rag.frameNo; pup.reachArm('R', tg, 1, 0.75); pup.holdIK = false; w = null; } return o2.call(this, o); };
+          pup.ikDt = 1 / 60; step(3); out.grip = Math.max(out.grip, J('lArmR', palm).distanceTo(tg)); rag.computeFK = o2; }
         return out;
       }, ch);
       const W = WHO[ch]; console.log(`  ${ch}: ${r.H.toFixed(2)}m tall, shoulders ${r.W.toFixed(3)} of it, falling ${r.slope.map(x => x.toFixed(0))} degrees; wrists ${r.wrist.map(x => (x * 1000).toFixed(0))}mm off the hips; joint falls ${r.fall.map(x => (x * 1000).toFixed(0))}mm (arm hanging to up), gap ${(r.gap * 1000).toFixed(1)}mm; a reach ends ${(r.reach * 1000).toFixed(1)}mm off; head ${(r.headOff * 1000).toFixed(0)}mm, bust ${(r.bustOff * 1000).toFixed(0)}mm off the scan's`);
@@ -69,6 +76,7 @@ export default async function () {
       C.ok(r.gap < 0.002, `${ch}: an arm ${(r.gap * 1000).toFixed(1)}mm off its joint`);
       C.ok(r.girdle && r.fall[0] > 0.02 && Math.abs(r.fall[3]) < 0.004 && Math.abs(r.fall[4]) < 0.002 && r.fall.every((x, i) => !i || x <= r.fall[i - 1] + 1e-4), `${ch}: the shoulder's fall with the arm hanging, coming up: ${r.fall.map(x => (x * 1000).toFixed(0))}mm`);
       C.ok(r.reach < 0.012, `${ch}: a reach ends ${(r.reach * 1000).toFixed(1)}mm off its target`);
+      C.ok(r.grip < 0.003, `${ch}: a hand on a gun ${(r.grip * 1000).toFixed(1)}mm off its grip (main.js reachArm, holdIK)`);
     }
     C.ok(!p.errors.length, 'page errors: ' + p.errors.slice(0, 3).join(' | '));
   } finally { await b.close(); }
