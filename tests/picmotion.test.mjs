@@ -60,7 +60,7 @@ export default async function () {
     // ---- the loading scenes (2026-12-04: "the only thing moving is a car at the front, the rest is just an image"; "people
     // the same size", like Ronnie and Chloe at La Grande Portion). Everything that moves is on the compositor (a canvas drawn
     // once, moved by Web Animations), so it keeps going while the level is built: lots of it, all over the picture
-    for (const place of ['pub', 'garden', 'shop', 'restaurant', 'bedroom']) {
+    for (const place of ['bedroom']) {
       const r = await p.evaluate(async (place) => {
         window.__lsShow(place, 'roam'); window.__ls('place');
         await new Promise(r => setTimeout(r, 200)); for (let i = 0; i < 40 && InkFolk.pending(); i++) await new Promise(r => setTimeout(r, 100)); await new Promise(r => setTimeout(r, 150));

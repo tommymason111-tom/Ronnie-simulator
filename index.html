@@ -536,13 +536,12 @@
     @keyframes pulse { 50% { transform: scale(1.06); } }
     .midbtn { font: 900 16px "Arial Black", Arial, sans-serif; padding: 12px 22px; border-radius: 16px; border: 3px solid #fff; background: rgba(28,44,140,0.94); color: #fff; cursor: pointer; min-width: 220px; }
     .playbtn { font-size: clamp(34px, 9vw, 46px); padding: 20px 0; width: min(420px, 88vw); border-radius: 24px; }
-    /* LOADING: a scene of the place you're going to, filling the whole page (js/loadart.js): its sky running up to the top
-       edge, the place itself (a 2D canvas, its windows lighting up as it loads), the ground running down to the bottom, and
-       layers in front and behind panning at different speeds for depth. A plane tows a banner across the sky, clouds and
-       birds drift, Ronnie waddles past with a steaming burger and a mate behind him with the pints, a car goes by, and the
-       weather you picked falls over it all. Every moving part moves with transform or opacity only, so it keeps going while
-       the level is built (the page is busy then and can't draw). LOADING and the names sit on the sky at the top, the pint
-       and one funny line on the ground at the bottom, over soft shade so they read; only the scene is in the middle */
+    /* LOADING: a scene of the place you're going to, filling the whole page. The four drawn places (class ink) are
+       js/loadink.js's: a sky in CSS, up at once, then the street as a picture with clouds, people, dogs and cars moving over
+       it (.lsink). The bedroom, the test grid and the headset's panel are js/loadart.js's canvas and layers. Every moving
+       part moves with transform or opacity only, so it keeps going while the level is built (the page is busy then and
+       can't draw). LOADING and the names sit on the sky at the top, the pint and one funny line at the bottom; only the
+       scene is in the middle */
     #loadscreen { --ac: #f0b440; --ac2: #ff8a00; position: fixed; inset: 0; z-index: 95; display: none; background: #0b1020; opacity: 0; transition: opacity .3s; overflow: hidden; }
     #loadscreen.on { display: block; opacity: 1; } #loadscreen.fade { opacity: 0; pointer-events: none; }      /* (fading away: taps go through to the game) */
     #loadscreen .lsbg { position: absolute; inset: 0; background: linear-gradient(180deg, var(--sky0, #2f6fd0), var(--sky1, #9fcaf5) var(--ay, 40%), var(--gnd, #55585e) var(--gy, 70%), var(--gnd2, #2a2c30)); }

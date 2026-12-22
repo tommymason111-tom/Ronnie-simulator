@@ -95,7 +95,7 @@ export default async function () {
                 if (w.shown) was.add(w.who);
                 const s = seen[w.who] || (seen[w.who] = new Set()); s.add(w.at + '|' + w.fr);
               }
-              if (!r.length) bad.push('nobody there');
+              if (!r.length && i >= 7) bad.push('nobody there');      // (the drawn places' people come up once they're made, off the page's thread)
             }
             for (const [who, s] of Object.entries(seen)) if (s.size < 3) bad.push(`${who} hardly moved (${s.size} different looks of ${looks})`);
             bad = [...new Set(bad)];

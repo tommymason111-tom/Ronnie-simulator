@@ -19,7 +19,7 @@
 // 3x; ~250 in-between frames).
 import { launch, newPage, checker, sleep } from './lib/game.mjs';
 
-const PLACES = ['pub', 'shop', 'garden', 'restaurant', 'bedroom'];
+const PLACES = ['bedroom'];      // (the four drawn places have their own: loadink.test.mjs)
 const SIZES = [[390, 844, 3, true], [390, 844, 2, true], [820, 1180, 2, true], [1920, 1080, 1, false]];
 const MAXPX = 2000, MAXCSS = 1024, MAXSTEP = 160;
 // (the bedroom's Ronnie mashing his pad: two poses flicking on purpose, slowly; not a gesture to smooth)

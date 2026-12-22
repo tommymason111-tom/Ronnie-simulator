@@ -51,8 +51,8 @@
       await Promise.all(jobs); if (job === J) end(J, r.value);
     } catch (e) { console.warn('loading picture', e); J.bad = true; J.gotScene(); J.gotAll(); }
   }
-  function part(J, m) { const p = { ...m.about, k: m.k, n: m.n, url: URL.createObjectURL(m.blob), size: m.blob.size }; J.parts.push(p); if (p.k === 'scene' && !J.pic) { J.pic = p; J.gotScene(); if (on && on.J === J) street(J); } }
-  function end(J, about) { J.about = about; J.done = true; J.parts.sort((a, b) => a.n - b.n); if (!J.pic) J.bad = true; J.gotAll(); try { performance.mark('ls-scene'); } catch (e) {} if (on && on.J === J) act(J); }
+  function part(J, m) { const p = { ...m.about, k: m.k, i: m.n, url: URL.createObjectURL(m.blob), size: m.blob.size }; J.parts.push(p); if (p.k === 'scene' && !J.pic) { J.pic = p; J.gotScene(); if (on && on.J === J) street(J); } }
+  function end(J, about) { J.about = about; J.done = true; J.parts.sort((a, b) => a.i - b.i); if (!J.pic) J.bad = true; J.gotAll(); try { performance.mark('ls-scene'); } catch (e) {} if (on && on.J === J) act(J); }
   function quit() { if (worker) { worker.terminate(); worker = null; } if (job) { const J = job; job = null; J.gotScene(); J.gotAll(); if (!on || on.J !== J) toss(J); } }
   function toss(J) { if (!J || J.tossed) return; J.tossed = true; for (const p of J.parts) URL.revokeObjectURL(p.url); J.parts = []; J.pic = null; }
 
