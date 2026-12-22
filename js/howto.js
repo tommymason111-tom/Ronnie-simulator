@@ -533,32 +533,6 @@ function drive(g, t, y, col, speed = 40, dir = 1, s = 0.6, off = 0, beams = 0, o
   car(g, 0, 0, col, s, { ...o, lit: beams, spin: t * speed / (4.6 * s) }); g.restore();
 }
 const flick = (t, seed = 0) => (Math.sin(t * 23 + seed) * Math.sin(t * 6.1 + seed * 3) > 0.82 ? 0.3 : 1);      // a sign or bulb that buzzes off now and then
-function dog(g, x, y, h, w, dir = 1, kind = 'black') {      // a dog side on, trotting (w: the gait's phase), feet on y, h tall at the head
-  const poo = kind === 'poodle', col = poo ? '#f3ede2' : '#141418', bl = h * (poo ? 0.95 : 1.15), bob = Math.abs(Math.sin(w)) * h * 0.05, by = y - h * 0.55 - bob;
-  g.save(); g.translate(x, 0); g.scale(dir, 1); g.lineCap = 'round';
-  // legs: far pair first (a shade darker), each pair swinging opposite
-  for (const far of [1, 0]) for (const [lx, ph] of [[-bl * 0.36, 0], [bl * 0.34, Math.PI]]) {
-    const sw = Math.sin(w + ph + far * Math.PI) * h * 0.16, top = by + h * 0.05;
-    g.strokeStyle = far ? (poo ? '#d8d0c2' : '#000') : col; g.lineWidth = h * (poo ? 0.085 : 0.12); g.beginPath(); g.moveTo(lx + far * h * 0.04, top); g.lineTo(lx + far * h * 0.04 + sw, y - h * 0.03); g.stroke();
-    if (poo) { g.fillStyle = far ? '#d8d0c2' : col; g.beginPath(); g.arc(lx + far * h * 0.04 + sw, y - h * 0.07, h * 0.09, 0, 7); g.fill(); } }
-  // body, tail
-  const wag = Math.sin(w * 2.2) * 0.5;
-  g.strokeStyle = col; g.lineWidth = h * (poo ? 0.06 : 0.09); g.beginPath(); g.moveTo(-bl * 0.45, by - h * 0.05); g.lineTo(-bl * 0.45 - Math.sin(0.6 + wag) * h * 0.3, by - h * 0.05 - Math.cos(0.6 + wag) * h * 0.3); g.stroke();
-  g.fillStyle = col;
-  if (poo) { g.beginPath(); g.arc(-bl * 0.45 - Math.sin(0.6 + wag) * h * 0.32, by - h * 0.05 - Math.cos(0.6 + wag) * h * 0.32, h * 0.1, 0, 7); g.fill();
-    g.beginPath(); g.ellipse(bl * 0.1, by - h * 0.02, bl * 0.42, h * 0.17, 0, 0, 7); g.fill(); g.beginPath(); g.arc(bl * 0.28, by - h * 0.06, h * 0.2, 0, 7); g.fill(); }
-  else { g.beginPath(); g.ellipse(0, by, bl * 0.5, h * 0.2, 0, 0, 7); g.fill(); }
-  // head: the poodle's topknot and ear puffs, the little one's pricked ears
-  const hx = bl * 0.5, hy = by - h * (poo ? 0.38 : 0.28);
-  if (poo) { g.beginPath(); g.moveTo(bl * 0.3, by - h * 0.1); g.lineTo(hx - h * 0.04, hy); g.lineWidth = h * 0.14; g.strokeStyle = col; g.stroke(); }
-  g.beginPath(); g.arc(hx, hy, h * (poo ? 0.15 : 0.19), 0, 7); g.fill(); g.beginPath(); g.ellipse(hx + h * 0.17, hy + h * 0.05, h * 0.13, h * (poo ? 0.06 : 0.08), 0.15, 0, 7); g.fill();
-  if (poo) { g.beginPath(); g.arc(hx - h * 0.02, hy - h * 0.15, h * 0.13, 0, 7); g.fill(); g.fillStyle = '#e6dccb'; g.beginPath(); g.ellipse(hx - h * 0.08, hy + h * 0.08, h * 0.08, h * 0.15, 0, 0, 7); g.fill(); }
-  else { g.beginPath(); g.moveTo(hx - h * 0.12, hy - h * 0.1); g.lineTo(hx - h * 0.08, hy - h * 0.36); g.lineTo(hx + h * 0.04, hy - h * 0.14); g.fill(); }
-  g.fillStyle = poo ? '#1a1a1a' : '#e8e0d0'; g.beginPath(); g.arc(hx + h * 0.06, hy - h * 0.03, h * 0.035, 0, 7); g.fill();
-  g.fillStyle = poo ? '#1a1a1a' : '#3a3a3a'; g.beginPath(); g.arc(hx + h * 0.3, hy + h * 0.03, h * 0.04, 0, 7); g.fill();
-  if (!poo) { g.fillStyle = '#d02a3a'; g.fillRect(hx - h * 0.14, hy + h * 0.12, h * 0.1, h * 0.12); }      // (its collar)
-  g.restore();
-}
 function trolley(g, x, y, h, dir = 1, food = false) { cart(g, x, y, h / 24, dir, food); }      // (h tall to the handle, wheels on y, handle end towards -dir)
 // a shopping trolley, side on, properly: the wire basket (a mesh you can see through, the far side's wires fainter), the
 // child seat folded at the back, the handle with its plastic grip, the frame and the bottom rack, four castor wheels (the
@@ -1324,8 +1298,8 @@ const NEW_MODE_ART = {
       g.fillStyle = '#eee'; g.fillRect(226, 98, 2, 26); g.fillStyle = '#1565c0'; g.beginPath(); g.moveTo(206, 100); g.quadraticCurveTo(227, 86, 248, 100); g.fill(); g.fillStyle = '#fff'; g.fillRect(214, 122, 26, 3); g.fillRect(216, 125, 2, 8); g.fillRect(236, 125, 2, 8);
     },
     draw(g, V, t, { v }) {
-      // the poodle and the little black dog, chasing round the lawn
-      { const k1 = pace(t, 14, 84, 30, 20), k2 = pace(t + 1.1, 10, 80, 34, 14); dog(g, k1.x, 196, sz({ ht: 0.5 }, 196), k1.w, k1.dir, 'poodle'); dog(g, k2.x, 198, sz({ ht: 0.32 }, 198), k2.w, k2.dir, 'black'); }
+      // Lewis's two dogs (js/loadscene/dogs.js), chasing round the lawn
+      { const k1 = pace(t, 14, 84, 30, 20), k2 = pace(t + 1.1, 10, 80, 34, 14); const D = window.DOGS, trot = (kind, q, y) => D && D[kind](g, { x: q.x, y: y - Math.abs(Math.cos(q.w)) * 0.9, s: 40, dir: q.dir, pose: 'stand', lw: 0.9, ink: '#1b1226', run: q.w, wag: Math.sin(t * 11) * 0.16, nod: Math.sin(q.w * 2) * 0.03 }); trot('curly', k1, 196); trot('black', k2, 198); }
       for (const [cx, cy, s] of [[60 + fr(t * 0.01) * 40, 26, 20], [170 + fr(t * 0.008) * 30, 16, 16]]) { g.fillStyle = 'rgba(255,255,255,0.92)'; g.beginPath(); g.arc(cx, cy, s * 0.5, 0, TAU); g.arc(cx + s * 0.5, cy - s * 0.2, s * 0.6, 0, TAU); g.arc(cx + s, cy, s * 0.5, 0, TAU); g.fill(); }
       // Lewis fetching plates across the back
       const lk = pace(t, 244, 300, 14, 54); const lp = side(g, LOOK.lewis, lk.x, 134, sz(LOOK.lewis, 134), { dir: lk.dir, w: lk.w, arms: 'carry' }); for (let i = 0; i < 4; i++) plate(g, lp.n[0], lp.n[1] - 4 - i * 2.4, 18);
@@ -1350,7 +1324,9 @@ const NEW_MODE_ART = {
   // FREE ROAM: a stroll. Outside the Oysterfleet on a sunny day, the lads on the bench with pints (or nobody: just you)
   roam: {
     sc: { gy: 196, ppm: 48 },
+    fresh: () => (CARD.get('pub_b') ? 'new' : ''),      // (the street arrives after the first drawing: a new backdrop then)
     bg(g, V, { v }) {
+      const pic = CARD.get('pub_b'); if (pic) { const s = Math.max(V.w / pic.naturalWidth, V.h / pic.naturalHeight), w = pic.naturalWidth * s, h = pic.naturalHeight * s; g.imageSmoothingQuality = 'high'; g.drawImage(pic, V.x0 + (V.w - w) / 2, V.y1 - h, w, h); return; }      // (the loading screen's own street, nobody in it)
       const alone = v === 'roam0';
       const sky = g.createLinearGradient(0, V.y0, 0, 120); sky.addColorStop(0, '#4a90e2'); sky.addColorStop(1, '#cfe8ff'); g.fillStyle = sky; g.fillRect(V.x0, V.y0, V.w, 120 - V.y0);
       // the pub front: the real Oysterfleet's (black weatherboard over brick, the orange roof, the maroon porch, its sign on a post)
@@ -1362,10 +1338,10 @@ const NEW_MODE_ART = {
       g.fillStyle = '#d8d4ca'; g.fillRect(V.x0, 130, 60 - V.x0, -14); g.fillRect(260, 116, V.x1 - 260, 14);      // (the low walls either side)
     },
     draw(g, V, t, { v }) {
-      const alone = v === 'roam0';
-      for (const [cx, cy, s] of [[30 + fr(t * 0.012) * 60, 18, 18], [230 + fr(t * 0.009) * 40, 30, 14]]) { g.fillStyle = 'rgba(255,255,255,0.92)'; g.beginPath(); g.arc(cx, cy, s * 0.5, 0, TAU); g.arc(cx + s * 0.5, cy - s * 0.2, s * 0.6, 0, TAU); g.arc(cx + s, cy, s * 0.5, 0, TAU); g.fill(); }
+      const alone = v === 'roam0', drawn = !!CARD.get('pub_b');
+      if (!drawn) for (const [cx, cy, s] of [[30 + fr(t * 0.012) * 60, 18, 18], [230 + fr(t * 0.009) * 40, 30, 14]]) { g.fillStyle = 'rgba(255,255,255,0.92)'; g.beginPath(); g.arc(cx, cy, s * 0.5, 0, TAU); g.arc(cx + s * 0.5, cy - s * 0.2, s * 0.6, 0, TAU); g.arc(cx + s, cy, s * 0.5, 0, TAU); g.fill(); }
       if (!alone) for (let i = 0; i < 3; i++) { const bx = fr(t * 0.05 + i * 0.13) * (V.w + 40) + V.x0 - 20, by = 40 + i * 6 + sn(t, 2 + i, 3), wg = Math.sin(t * 10 + i) * 3; g.strokeStyle = 'rgba(40,40,60,0.8)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(bx - 5, by - wg); g.lineTo(bx, by); g.lineTo(bx + 5, by - wg); g.stroke(); }
-      for (const hx of [76, 244]) { g.strokeStyle = '#222'; g.lineWidth = 1; g.beginPath(); g.moveTo(hx, 52); g.lineTo(hx, 56); g.stroke(); g.fillStyle = '#5a3a1e'; g.beginPath(); g.arc(hx, 60, 8, 0, PI); g.fill(); for (let i = 0; i < 6; i++) { g.fillStyle = ['#e91e63', '#ffeb3b', '#ff5722'][i % 3]; g.beginPath(); g.arc(hx - 8 + i * 3.2, 58 + (i % 2) * 2 + sn(t, 2, 0.5), 2.4, 0, TAU); g.fill(); } }
+      if (!drawn) for (const hx of [76, 244]) { g.strokeStyle = '#222'; g.lineWidth = 1; g.beginPath(); g.moveTo(hx, 52); g.lineTo(hx, 56); g.stroke(); g.fillStyle = '#5a3a1e'; g.beginPath(); g.arc(hx, 60, 8, 0, PI); g.fill(); for (let i = 0; i < 6; i++) { g.fillStyle = ['#e91e63', '#ffeb3b', '#ff5722'][i % 3]; g.beginPath(); g.arc(hx - 8 + i * 3.2, 58 + (i % 2) * 2 + sn(t, 2, 0.5), 2.4, 0, TAU); g.fill(); } }
       // the lads on the bench with pints
       if (!alone) { g.fillStyle = '#8a5a2a'; g.fillRect(236, 136, 70, 5); g.fillRect(240, 141, 4, 20); g.fillRect(298, 141, 4, 20);
         const up = Math.max(0, Math.sin(t * 1.4)); const c1 = front(g, LOOK.connor, 254, 160, sz(LOOK.connor, 160) * 0.56, { la: 0.2, ra: 1.6 + up * 0.9, re: -0.4, look: 1, mouth: up > 0.6 ? 'open' : 'smile' }); pint(g, c1.r[0], c1.r[1] + 1, 11);
@@ -1491,7 +1467,7 @@ function scene(id, S) {
     CUR = S; const key = id + '/' + (st.v || id);
     if (typeof window !== 'undefined' && window.__figLog) window.__shot = { id, bg: key, sc: S.sc ? { ...S.sc, ppm: S.sc.ppm * MODE_BIG } : null, giant: !!S.giant };
     try { stage(g, W, H, (V) => { const tf = g.getTransform(), px = Math.hypot(tf.a, tf.b);
-      cachedBg(g, key + '@' + Math.round(V.x0) + ',' + Math.round(V.y0), V, px, (cg, R) => S.bg(cg, R, st)); S.draw(g, V, st.t || 0, st); }); }
+      cachedBg(g, key + (S.fresh ? S.fresh() : '') + '@' + Math.round(V.x0) + ',' + Math.round(V.y0), V, px, (cg, R) => S.bg(cg, R, st)); S.draw(g, V, st.t || 0, st); }); }
     finally { CUR = null; }
   };
 }
@@ -2037,9 +2013,42 @@ const PLACE_ZOOM = { pub: { z: 1.1, x: 160, y: 200 }, garden: { z: 1.14, x: 160,
 const PERSP = { pub: { hz: 134, b: 152, m: 11.4 }, garden: { hz: 128, b: 160, m: 20 }, shop: { hz: 123, b: 150, m: 17 } };      // (horizon, the building's foot, units a metre there)
 const upm = (id, y) => { const P = PERSP[id]; return P.m * (y - P.hz) / (P.b - P.hz); };      // units a metre on the ground at stage y
 function zoomTo(g, id, W = 320, H = 200) { const Z = PLACE_ZOOM[id]; if (!Z) return; g.translate(W / 2, H); g.scale(Z.z, Z.z); g.translate(-Z.x * W / 320, -Z.y * H / 200); }
+// ---------------------------------------------------------------- PLACE CARDS: the map picker's pictures of the four places, baked from
+// the loading screens' own scenes and people (tools/loadcast/bake_cards.mjs: assets/ink/cards), so a map looks the same on its
+// card and while it loads. <place>_s: small (thumbnails, the READY card, and the first thing shown), _w: 16:10, _t: near square, for
+// a phone held upright, _x: squat, for a short one (Safari with its bars up); pub_b: nobody about, behind FREE ROAM's people. The picked card's people move: _life holds just the bits that change, CARD_LIFE where they go (at: the
+// box on the card; cells: its frames in the picture; seq: [[frame, ms]...], or ms: a blink that often). The drawings below
+// (PLACE_ART) are the bedroom's card and the headset's loading picture (loadart.js) now
+// CARD_LIFE (written by bake_cards.mjs)
+const CARD_LIFE = {"pub_w":[{"at":[972,514,71,63],"cells":[[0,0],[75,0],[150,0],[225,0],[300,0]],"seq":[[0,900],[1,80],[2,110],[1,80],[0,70],[3,80],[4,110],[3,80],[0,70],[1,80],[2,110],[1,80],[0,70],[3,80],[4,110],[3,80],[0,70],[1,80],[2,110],[1,80],[0,70],[3,80],[4,110],[3,80],[0,70]]},{"at":[947,519,30,12],"cells":[[375,0],[409,0]],"ms":4100},{"at":[722,539,107,65],"cells":[[443,0],[554,0],[665,0],[776,0],[887,0],[0,69]],"seq":[[0,2100],[1,75],[2,75],[3,75],[4,75],[5,800],[4,75],[3,75],[2,75],[1,75]]},{"at":[759,526,32,13],"cells":[[111,69],[147,69]],"ms":3700},{"at":[828,553,58,64],"cells":[[183,69],[245,69],[307,69],[369,69],[431,69],[493,69],[555,69]],"seq":[[0,2700],[1,80],[2,80],[3,80],[4,80],[5,80],[6,1000],[5,80],[4,80],[3,80],[2,80],[1,80]]},{"at":[856,541,35,13],"cells":[[617,69],[656,69]],"ms":4300}],"pub_t":[{"at":[580,729,96,82],"cells":[[0,0],[100,0],[200,0],[300,0],[400,0]],"seq":[[0,900],[1,80],[2,110],[1,80],[0,70],[3,80],[4,110],[3,80],[0,70],[1,80],[2,110],[1,80],[0,70],[3,80],[4,110],[3,80],[0,70],[1,80],[2,110],[1,80],[0,70],[3,80],[4,110],[3,80],[0,70]]},{"at":[547,734,39,14],"cells":[[500,0],[543,0]],"ms":4100},{"at":[211,770,143,86],"cells":[[586,0],[733,0],[880,0],[0,90],[147,90],[294,90]],"seq":[[0,2100],[1,75],[2,75],[3,75],[4,75],[5,800],[4,75],[3,75],[2,75],[1,75]]},{"at":[261,752,42,16],"cells":[[441,90],[487,90]],"ms":3700},{"at":[351,793,76,84],"cells":[[533,90],[613,90],[693,90],[773,90],[853,90],[933,90],[0,180]],"seq":[[0,2700],[1,80],[2,80],[3,80],[4,80],[5,80],[6,1000],[5,80],[4,80],[3,80],[2,80],[1,80]]},{"at":[389,775,45,17],"cells":[[80,180],[129,180]],"ms":4300}],"garden_w":[{"at":[554,511,63,70],"cells":[[0,0],[67,0],[134,0],[201,0],[268,0],[335,0]],"seq":[[0,3000],[1,85],[2,85],[3,85],[4,85],[5,1100],[4,85],[3,85],[2,85],[1,85]]},{"at":[552,514,28,12],"cells":[[402,0],[434,0]],"ms":4100},{"at":[629,534,63,96],"cells":[[466,0],[533,0],[600,0],[667,0],[734,0],[801,0]],"seq":[[0,2600],[1,80],[2,80],[3,80],[4,130],[3,80],[5,130],[3,80],[4,130],[3,80],[5,130],[3,80],[4,130],[3,80],[5,130],[3,80],[2,80],[1,80]]},{"at":[688,528,30,13],"cells":[[868,0],[902,0]],"ms":3900},{"at":[758,638,124,60],"cells":[[0,100],[128,100],[256,100],[384,100],[512,100]],"seq":[[1,75],[2,75],[1,75],[2,75],[1,75],[2,75],[1,75],[2,75],[0,90],[3,110],[0,90],[4,110],[0,90],[3,110],[0,90],[4,110],[0,90],[3,110],[0,90],[4,110],[0,90],[3,110],[0,90],[4,110],[1,75],[2,75],[1,75],[2,75],[1,75],[2,75],[1,75],[2,75],[1,75],[2,75],[1,75],[2,75],[0,700]]},{"at":[914,605,89,54],"cells":[[640,100],[733,100],[826,100],[919,100],[0,164],[93,164]],"seq":[[0,80],[1,95],[0,80],[2,95],[0,80],[1,95],[0,80],[2,95],[0,80],[1,95],[0,80],[2,95],[0,80],[1,95],[0,80],[2,95],[0,80],[1,95],[0,80],[2,95],[3,80],[4,95],[3,80],[5,95],[3,80],[4,95],[3,80],[5,95],[3,80],[4,95],[3,80],[5,95],[3,80],[4,95],[3,80],[5,95]]}],"garden_t":[{"at":[105,665,66,96],"cells":[[0,0],[70,0],[140,0],[210,0],[280,0],[350,0]],"seq":[[0,2600],[1,80],[2,80],[3,80],[4,130],[3,80],[5,130],[3,80],[4,130],[3,80],[5,130],[3,80],[4,130],[3,80],[5,130],[3,80],[2,80],[1,80]]},{"at":[166,658,31,13],"cells":[[420,0],[455,0]],"ms":3900},{"at":[285,860,155,74],"cells":[[490,0],[649,0],[808,0],[0,100],[159,100]],"seq":[[1,75],[2,75],[1,75],[2,75],[1,75],[2,75],[1,75],[2,75],[0,90],[3,110],[0,90],[4,110],[0,90],[3,110],[0,90],[4,110],[0,90],[3,110],[0,90],[4,110],[0,90],[3,110],[0,90],[4,110],[1,75],[2,75],[1,75],[2,75],[1,75],[2,75],[1,75],[2,75],[1,75],[2,75],[1,75],[2,75],[0,700]]},{"at":[807,726,91,103],"cells":[[318,100],[413,100],[508,100],[603,100],[698,100],[793,100]],"seq":[[0,3000],[1,85],[2,85],[3,85],[4,85],[5,1100],[4,85],[3,85],[2,85],[1,85]]},{"at":[805,731,38,14],"cells":[[888,100],[930,100]],"ms":4100},{"at":[472,848,117,70],"cells":[[0,207],[121,207],[242,207],[363,207],[484,207],[605,207]],"seq":[[0,80],[1,95],[0,80],[2,95],[0,80],[1,95],[0,80],[2,95],[0,80],[1,95],[0,80],[2,95],[0,80],[1,95],[0,80],[2,95],[0,80],[1,95],[0,80],[2,95],[3,80],[4,95],[3,80],[5,95],[3,80],[4,95],[3,80],[5,95],[3,80],[4,95],[3,80],[5,95],[3,80],[4,95],[3,80],[5,95]]}],"shop_w":[{"at":[912,557,62,53],"cells":[[0,0],[66,0],[132,0],[198,0],[264,0]],"seq":[[0,900],[1,80],[2,110],[1,80],[0,70],[3,80],[4,110],[3,80],[0,70],[1,80],[2,110],[1,80],[0,70],[3,80],[4,110],[3,80],[0,70],[1,80],[2,110],[1,80],[0,70],[3,80],[4,110],[3,80],[0,70]]},{"at":[968,554,30,12],"cells":[[330,0],[364,0]],"ms":3800},{"at":[348,559,60,92],"cells":[[398,0],[462,0],[526,0],[590,0],[654,0],[718,0]],"seq":[[0,2600],[1,80],[2,80],[3,80],[4,130],[3,80],[5,130],[3,80],[4,130],[3,80],[5,130],[3,80],[4,130],[3,80],[5,130],[3,80],[2,80],[1,80]]},{"at":[402,553,30,13],"cells":[[782,0],[816,0]],"ms":4400}],"shop_t":[{"at":[722,745,87,75],"cells":[[0,0],[91,0],[182,0],[273,0],[364,0]],"seq":[[0,900],[1,80],[2,110],[1,80],[0,70],[3,80],[4,110],[3,80],[0,70],[1,80],[2,110],[1,80],[0,70],[3,80],[4,110],[3,80],[0,70],[1,80],[2,110],[1,80],[0,70],[3,80],[4,110],[3,80],[0,70]]},{"at":[803,740,41,16],"cells":[[455,0],[500,0]],"ms":3800},{"at":[235,748,85,133],"cells":[[545,0],[634,0],[723,0],[812,0],[901,0],[0,137]],"seq":[[0,2600],[1,80],[2,80],[3,80],[4,130],[3,80],[5,130],[3,80],[4,130],[3,80],[5,130],[3,80],[4,130],[3,80],[5,130],[3,80],[2,80],[1,80]]},{"at":[314,740,41,16],"cells":[[89,137],[134,137]],"ms":4400}],"restaurant_w":[{"at":[176,561,60,59],"cells":[[0,0],[64,0],[128,0],[192,0],[256,0]],"seq":[[0,2200],[1,85],[2,85],[3,85],[4,1300],[3,85],[2,85],[1,85]]},{"at":[163,550,29,12],"cells":[[320,0],[353,0]],"ms":3700},{"at":[268,539,49,69],"cells":[[386,0],[439,0],[492,0],[545,0],[598,0]],"seq":[[0,1700],[1,90],[2,90],[3,90],[4,1500],[3,90],[2,90],[1,90]]}],"restaurant_t":[{"at":[248,763,75,70],"cells":[[0,0],[79,0],[158,0],[237,0],[316,0]],"seq":[[0,2200],[1,85],[2,85],[3,85],[4,1300],[3,85],[2,85],[1,85]]},{"at":[235,747,34,14],"cells":[[395,0],[433,0]],"ms":3700},{"at":[370,734,59,84],"cells":[[471,0],[534,0],[597,0],[660,0],[723,0]],"seq":[[0,1700],[1,90],[2,90],[3,90],[4,1500],[3,90],[2,90],[1,90]]}],"pub_x":[{"at":[818,241,56,48],"cells":[[0,0],[60,0],[120,0],[180,0],[240,0]],"seq":[[0,900],[1,80],[2,110],[1,80],[0,70],[3,80],[4,110],[3,80],[0,70],[1,80],[2,110],[1,80],[0,70],[3,80],[4,110],[3,80],[0,70],[1,80],[2,110],[1,80],[0,70],[3,80],[4,110],[3,80],[0,70]]},{"at":[800,244,24,10],"cells":[[300,0],[328,0]],"ms":4100},{"at":[630,260,82,50],"cells":[[356,0],[442,0],[528,0],[614,0],[700,0],[786,0]],"seq":[[0,2100],[1,75],[2,75],[3,75],[4,75],[5,800],[4,75],[3,75],[2,75],[1,75]]},{"at":[658,250,26,12],"cells":[[872,0],[902,0]],"ms":3700},{"at":[711,271,45,49],"cells":[[932,0],[0,54],[49,54],[98,54],[147,54],[196,54],[245,54]],"seq":[[0,2700],[1,80],[2,80],[3,80],[4,80],[5,80],[6,1000],[5,80],[4,80],[3,80],[2,80],[1,80]]},{"at":[732,261,28,12],"cells":[[294,54],[326,54]],"ms":4300}],"garden_x":[{"at":[468,272,40,44],"cells":[[0,0],[44,0],[88,0],[132,0],[176,0],[220,0]],"seq":[[0,3000],[1,85],[2,85],[3,85],[4,85],[5,1100],[4,85],[3,85],[2,85],[1,85]]},{"at":[466,273,19,10],"cells":[[264,0],[287,0]],"ms":4100},{"at":[512,286,41,59],"cells":[[310,0],[355,0],[400,0],[445,0],[490,0],[535,0]],"seq":[[0,2600],[1,80],[2,80],[3,80],[4,130],[3,80],[5,130],[3,80],[4,130],[3,80],[5,130],[3,80],[4,130],[3,80],[5,130],[3,80],[2,80],[1,80]]},{"at":[547,282,21,11],"cells":[[580,0],[605,0]],"ms":3900},{"at":[589,347,76,38],"cells":[[630,0],[710,0],[790,0],[870,0],[0,63]],"seq":[[1,75],[2,75],[1,75],[2,75],[1,75],[2,75],[1,75],[2,75],[0,90],[3,110],[0,90],[4,110],[0,90],[3,110],[0,90],[4,110],[0,90],[3,110],[0,90],[4,110],[0,90],[3,110],[0,90],[4,110],[1,75],[2,75],[1,75],[2,75],[1,75],[2,75],[1,75],[2,75],[1,75],[2,75],[1,75],[2,75],[0,700]]},{"at":[682,328,55,35],"cells":[[80,63],[139,63],[198,63],[257,63],[316,63],[375,63]],"seq":[[0,80],[1,95],[0,80],[2,95],[0,80],[1,95],[0,80],[2,95],[0,80],[1,95],[0,80],[2,95],[0,80],[1,95],[0,80],[2,95],[0,80],[1,95],[0,80],[2,95],[3,80],[4,95],[3,80],[5,95],[3,80],[4,95],[3,80],[5,95],[3,80],[4,95],[3,80],[5,95],[3,80],[4,95],[3,80],[5,95]]}],"shop_x":[{"at":[686,293,45,39],"cells":[[0,0],[49,0],[98,0],[147,0],[196,0]],"seq":[[0,900],[1,80],[2,110],[1,80],[0,70],[3,80],[4,110],[3,80],[0,70],[1,80],[2,110],[1,80],[0,70],[3,80],[4,110],[3,80],[0,70],[1,80],[2,110],[1,80],[0,70],[3,80],[4,110],[3,80],[0,70]]},{"at":[725,291,22,10],"cells":[[245,0],[271,0]],"ms":3800},{"at":[292,295,44,66],"cells":[[297,0],[345,0],[393,0],[441,0],[489,0],[537,0]],"seq":[[0,2600],[1,80],[2,80],[3,80],[4,130],[3,80],[5,130],[3,80],[4,130],[3,80],[5,130],[3,80],[4,130],[3,80],[5,130],[3,80],[2,80],[1,80]]},{"at":[331,290,22,11],"cells":[[585,0],[611,0]],"ms":4400}],"restaurant_x":[{"at":[260,308,37,36],"cells":[[0,0],[41,0],[82,0],[123,0],[164,0]],"seq":[[0,2200],[1,85],[2,85],[3,85],[4,1300],[3,85],[2,85],[1,85]]},{"at":[253,301,19,10],"cells":[[205,0],[228,0]],"ms":3700},{"at":[312,295,31,42],"cells":[[251,0],[286,0],[321,0],[356,0],[391,0]],"seq":[[0,1700],[1,90],[2,90],[3,90],[4,1500],[3,90],[2,90],[1,90]]}]};
+const CARD_V = '72520b40';
+const CARD = (() => {
+  const IDS = ['pub', 'garden', 'shop', 'restaurant'], P = {}, SKY = { restaurant: ['#4a2c7a', '#b0587c'] };
+  // a picture, asked for once; ready only when it's decoded, so drawing it never holds the page up
+  const get = (n) => { const q = P[n]; if (q) return q.ok ? q.im : null; const im = new Image(), e = P[n] = { im, ok: false }; im.decoding = 'async'; im.src = './assets/ink/cards/' + n + '.webp?v=' + CARD_V;      // (a new address whenever the pictures change, so nobody's shown an old saved one)
+    im.decode().then(() => { if (P[n] === e) { e.ok = true; dispatchEvent(new CustomEvent('placecard', { detail: n.split('_')[0] })); } }).catch(() => { if (P[n] === e) setTimeout(() => { if (P[n] === e) delete P[n]; }, 5000); }); return null; };
+  const shapeOf = (w, h) => w / h < 1.22 ? 't' : w / h > 1.85 ? 'x' : 'w';
+  const frame = (q, ms) => { if (!q.seq) return 0; const all = q.all || (q.all = q.seq.reduce((a, s) => a + s[1], 0)); let u = ms % all; for (const [f, d] of q.seq) { if (u < d) return f; u -= d; } return 0; };
+  function draw(cv, id, o) {
+    const w = cv.width, h = cv.height, sh = shapeOf(w, h), big = w > 484 && get(id + '_' + sh), im = big || get(id + '_s'), g = cv.getContext('2d');
+    if (!im) { if (!cv.__card) { const c = SKY[id] || ['#2f6fd0', '#9fcaf5'], s = g.createLinearGradient(0, 0, 0, h); s.addColorStop(0, c[0]); s.addColorStop(1, c[1]); g.fillStyle = s; g.fillRect(0, 0, w, h); } return; }      // (its sky, until the picture's here; one that's been drawn stays)
+    const L = big && o.sel ? CARD_LIFE[id + '_' + sh] || [] : [], at = L.length && get(id + '_' + sh + '_life'), ms = (o.t || 0) * 1000, fr = [];
+    if (at) L.forEach((q, i) => { fr.push(q.seq ? frame(q, ms + i * 1370) : fr[i - 1] === 0 && (ms + i * 910) % q.ms < 130 ? 1 : 0); });      // (a blink comes after its person: only while their arm's at rest)
+    const key = [im.src, w, h, o.k ? o.k.toFixed(3) : 0, ...fr].join(); if (cv.__card === key) return; cv.__card = key;
+    const z = 1 + (o.k || 0) * 0.05, s = Math.max(w / im.naturalWidth, h / im.naturalHeight) * z, x = (w - im.naturalWidth * s) / 2, y = (h - im.naturalHeight * s) / 2;      // (fills the frame, its middle in the middle; tapped, it jumps out at you)
+    g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(im, x, y, im.naturalWidth * s, im.naturalHeight * s);
+    fr.forEach((f, i) => { if (!f) return; const [a, b, c, d] = L[i].at, [cx, cy] = L[i].cells[f]; g.drawImage(at, cx, cy, c, d, x + a * s, y + b * s, c * s, d * s); });
+  }
+  // the small ones straight away, the big ones for this screen once the title's up (not when the page opens straight into a game)
+  if (!/[?&]go=1/.test(location.search) && !window.__seamless) { IDS.forEach(i => get(i + '_s'));
+    const more = () => setTimeout(() => { const up = innerHeight > innerWidth * 1.15; IDS.forEach(i => get(i + (!up ? '_w' : innerHeight > 815 ? '_t' : innerHeight < 712 ? '_x' : '_w'))); get('pub_b'); }, 1200);      // (the picker's frame is the shape the screen's height leaves it: menu.js fitMap)
+    if (document.readyState === 'complete') more(); else addEventListener('load', more, { once: true }); }
+  return { has: (id) => IDS.includes(id), draw, get, drop: () => { for (const n in P) delete P[n]; } };
+})();
 // draw one: kind 'mode' or 'place'. Rounded corners; picked gets a spotlight and a gold edge. o.still: the scene without
 // its PLACE_LIFE/MODE_LIFE extras
 function drawArt(cv, kind, id, o = {}) {
+  if (kind === 'place' && !o.still && CARD.has(id)) return CARD.draw(cv, id, o);
   // (cv.__cover: a place in a frame taller than 16:10, the map picker on a phone held upright: the 320x200 stage is scaled
   // to the frame's height and centred, its sides cropped, never stretched and never padded with empty sky)
   const cover = kind === 'place' && cv.__cover && cv.width / cv.height < 1.58;
@@ -2082,7 +2091,7 @@ function drawPic(cv, pic, ctx) {
   cv.dataset.v = (+cv.dataset.v || 0) + 1;      // (tells the headset panel it changed)
 }
 
-window.__howto = { drawHowPic, drawArt, dropCache: () => { for (const c of DETC.values()) c.width = c.height = 0; DETC.clear(); },      // (dropCache: the places' detail pictures (~20MB), let go as a level's made: main.js. Drawn again if they're needed)
+window.__howto = { drawHowPic, drawArt, hasCard: CARD.has, dropCache: () => { for (const c of DETC.values()) c.width = c.height = 0; DETC.clear(); CARD.drop(); },      // (dropCache: the places' detail pictures (~20MB), let go as a level's made: main.js. Drawn again if they're needed)
    zoomTo, PLACE_ZOOM, frontH: (id) => (PERSP[id] ? 1.8 * upm(id, 197) * BIG : 0),      // (frontH: how tall someone 1.8 m is at the front of a place's picture, stage units: the loading screen's walkers)
-  life: (g, kind, id, st) => { const lf = (kind === 'place' ? PLACE_LIFE : MODE_LIFE)[id]; if (lf) { ART = kind + '/' + id; g.save(); if (kind === 'place') zoomTo(g, id); try { lf(g, 320, 200, { t: 0, k: 0, p: 0, v: id, ...st }); } finally { g.restore(); ART = null; } } }, parts: { fig, burger, pint, car, carWheel, CARS, RONNIE, SK, dog, trolley, lamp }, MODE_IDS: Object.keys(MODE_ART), PLACE_IDS: Object.keys(PLACE_ART) };
+  life: (g, kind, id, st) => { const lf = (kind === 'place' ? PLACE_LIFE : MODE_LIFE)[id]; if (lf) { ART = kind + '/' + id; g.save(); if (kind === 'place') zoomTo(g, id); try { lf(g, 320, 200, { t: 0, k: 0, p: 0, v: id, ...st }); } finally { g.restore(); ART = null; } } }, parts: { fig, burger, pint, car, carWheel, CARS, RONNIE, SK, trolley, lamp }, MODE_IDS: Object.keys(MODE_ART), PLACE_IDS: Object.keys(PLACE_ART) };
 })();
