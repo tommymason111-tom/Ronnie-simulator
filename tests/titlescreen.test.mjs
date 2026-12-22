@@ -12,7 +12,7 @@ export default async function () {
   try {
     await homeRonnie(C, b);
     for (const [w, h, mobile] of SIZES) {
-      const p = await newPage(b, { width: w, height: h, mobile }), n = `${w}x${h}`;
+      const p = await newPage(b, { width: w, height: h, mobile, oldmenu: true }), n = `${w}x${h}`;      // (the old title's layout; the new one's is in newlobby.test.mjs)
       try {
         await p.goto('http://game.local/index.html', { waitUntil: 'domcontentloaded' });
         await p.waitForFunction(() => !document.getElementById('boot'), null, { timeout: 30000 }).catch(() => {});
@@ -75,8 +75,7 @@ async function homeRonnie(C, b) {
     await p.goto('http://game.local/index.html', { waitUntil: 'domcontentloaded' });
     await p.waitForFunction(() => !document.getElementById('boot') && window.ronnieHero && window.__homeRonnie, null, { timeout: 40000 }).catch(() => {});
     await sleep(1500);
-    const tg = await p.evaluate(() => { const q = document.querySelector('.tagline').getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; });
-    await p.touchscreen.tap(tg[0], tg[1]); await sleep(700);      // (the first tap lets sound start)
+    await p.touchscreen.tap(195, 215); await sleep(700);      // (the first tap lets sound start)
     const hm = (f, a) => p.evaluate(f, a);
     // one chomp: each recording is one short bite, and a bite plays one of them once
     const durs = await p.evaluate(async () => { const m = await (await fetch('./assets/sfx/manifest.json')).json(), A = await import('./js/audio.js'), c = A.audioCtx(), out = [];
@@ -92,7 +91,7 @@ async function homeRonnie(C, b) {
     await hm(() => { const r = document.getElementById('rain'); r.style.display = 'none'; r.innerHTML = ''; });      // (no food in the way of the taps)
     await hm(() => { window.__homeRonnie.lastFeed = performance.now() + 600000; });      // (not hangry while we poke him)
     // tap him: a line, locked while he talks, then the next tap works
-    const face = await hm(() => { const r = document.querySelector('.herobox').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * 0.35]; });
+    const face = await hm(() => { const m = window.ronnieHero.mouthScreen(); return [m.x, m.y - 45]; });
     await hm(() => { window.__homeRonnie.score = 0; window.__homeRonnie.talkUntil = 0; window.__homeRonnie.log.length = 0; });
     await p.touchscreen.tap(face[0], face[1]); await p.waitForFunction(() => window.__homeRonnie.log.length >= 1, null, { timeout: 20000 }).catch(() => {}); await sleep(300);
     const l1 = await hm(() => window.__homeRonnie.log.length);
@@ -124,18 +123,11 @@ async function homeRonnie(C, b) {
     { const rot = await hm(() => { const b = window.ronnieHero._debug.bust; return [b.rotation.x, b.rotation.y]; }); C.ok(rot[0] <= 0.005 && Math.abs(rot[1]) < 0.03, `${n}: he's not looking at you (pitch ${rot[0].toFixed(3)}, turn ${rot[1].toFixed(3)})`); }
     // the neck seam: every thin triangle of the ring round the neck takes one flat colour (no stray scraps of texture)
     C.ok(await hm(() => { const g = window.ronnieHero._debug.geo, P = g.attributes.position, UV = g.attributes.uv; let n = 0, bad = 0; for (let a = 0; a < P.count; a += 3) { const y = (P.getY(a) + P.getY(a + 1) + P.getY(a + 2)) / 3; if (y > 0.288 && y < 0.306) { n++; if (UV.getX(a) !== UV.getX(a + 1) || UV.getY(a) !== UV.getY(a + 2)) bad++; } } return n > 100 && !bad; }), `${n}: the ring of triangles round his neck still carries its stray texture (the visible seam)`);
-    // the flat falling food is decoration only: a tap or drag on one grabs nothing, and it never catches a tap meant for a button under it
-    {
-      const el = await p.evaluateHandle(() => { const s = window.__homeDrop({ glyph: '\uE034', gutter: 'l', y0: 400 }); s.getAnimations().forEach(a => a.pause()); return s; }); await sleep(120);
-      const r = await el.evaluate(e => { const q = e.getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2, getComputedStyle(e).pointerEvents, (document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2) || document.body).closest('#rain') ? 'rain' : 'other', Math.round(q.top)]; });
-      C.ok(r[2] === 'none' && r[3] === 'other', `${n}: a flat falling food can be hit (pointer-events ${r[2]}, under the finger: ${r[3]})`);
-      await hm(() => { window.__homeRonnie.fed = 0; }); await p.mouse.move(r[0], r[1]); await p.mouse.down(); await p.mouse.move(r[0] + 20, r[1] - 30, { steps: 4 }); await p.mouse.up(); await sleep(400);
-      C.ok(await hm(() => window.__homeRonnie.fed === 0 && !window.ronnieHero.busy && !document.querySelector('#rain span.held')), `${n}: a tap on a flat food piece grabbed something`);
-      await hm(() => { const r = document.getElementById('rain'); r.innerHTML = ''; });
-    }
+    // (the new title has no flat food at all)
+    C.ok(await hm(() => !window.__homeDrop({ glyph: '\uE034', gutter: 'l', y0: 400 }) && !document.querySelector('#rain span')), `${n}: flat food is falling on the new title`);
     // feeding by hand: the 3D pieces round him. Drag one onto his mouth = eaten (chomp), a flick too, broccoli is spat out
     const mouth = () => hm(() => window.ronnieHero.mouthScreen());
-    const free = async () => { for (let k = 0; k < 60; k++) { const t = await hm(() => window.ronnieHero.trayScreen().map((f, i) => ({ ...f, i }))); const f = t.find(x => x.free && x.type !== 'broccoli'); if (f) return f; await sleep(250); } return null; };
+    const free = async () => { for (let k = 0; k < 60; k++) { const t = await hm(() => window.ronnieHero.trayScreen().map((f, i) => ({ ...f, i }))); const f = t.find(x => x.free && x.type !== 'broccoli' && x.type !== 'can'); if (f) return f; await sleep(250); } return null; };
     const grab = async (how, bad) => {
       let f = await free(); if (!f) return false;
       if (bad) { await hm((i) => window.ronnieHero._debug.setFood(i, 'broccoli'), f.i); await sleep(150); f = (await hm(() => window.ronnieHero.trayScreen().map((q, i) => ({ ...q, i })))).find(x => x.i === f.i); }
@@ -174,16 +166,11 @@ async function homeRonnie(C, b) {
       const f = await free(); await p.mouse.move(f.x, f.y); await p.mouse.down(); await p.mouse.move(f.x + 10, f.y + 40, { steps: 4 }); await sleep(700); await p.mouse.up(); await sleep(600);
       C.ok(await hm(() => window.__homeRonnie.fed === 0), `${n}: food let go away from his mouth was eaten`);
     }
-    // the hint
+    // the hint: a food glows, with no words (the title says only the game's name)
     await hm(() => { const H = window.__homeRonnie; H.hint = null; H.lastTouch = performance.now() - 9000; });
-    await p.waitForFunction(() => document.querySelector('#feed-hint.on'), null, { timeout: 5000 }).catch(() => {});
-    const hint = await hm(() => { const t = document.querySelector('#feed-hint'); if (!t) return null; const q = t.getBoundingClientRect(), h = document.querySelector('.herobox').getBoundingClientRect();
-      const boxes = { face: { left: h.left + h.width * 0.3, right: h.left + h.width * 0.7, top: h.top, bottom: h.top + h.height * 0.9 } };
-      for (const s of ['#logo', '#cog', '#lb-open', '.playbtn', '#start .tagline', '#devrow', '.smallrow']) { const e = document.querySelector(s); if (e) boxes[s] = e.getBoundingClientRect(); }
-      const bad = Object.entries(boxes).filter(([, b]) => q.left < b.right && b.left < q.right && q.top < b.bottom && b.top < q.bottom).map(e => e[0]);
-      return { on: t.classList.contains('on'), text: t.textContent, bad, glow: !!window.ronnieHero.hintScreen() }; });
-    C.ok(hint && hint.on && hint.glow && /feed/i.test(hint.text), `${n}: no glowing food and FEED RONNIE hint after 8s (${JSON.stringify(hint)})`);
-    C.ok(hint && !hint.bad.length, `${n}: the hint sits on ${hint && hint.bad}`);
+    await p.waitForFunction(() => window.ronnieHero.hintScreen(), null, { timeout: 5000 }).catch(() => {});
+    const hint = await hm(() => { const t = document.querySelector('#feed-hint'); return { glow: !!window.ronnieHero.hintScreen(), words: !!(t && t.checkVisibility()) }; });
+    C.ok(hint.glow && !hint.words, `${n}: after 8s one food should glow, with no words: ${JSON.stringify(hint)}`);
     if (process.env.SHOT_DIR) await p.screenshot({ path: process.env.SHOT_DIR + '/home_v2.png' });
     await p.waitForFunction(() => !document.querySelector('#feed-hint'), null, { timeout: 8000 }).catch(() => {});
     C.ok(await hm(() => !document.querySelector('#feed-hint') && !window.__homeRonnie.hint), `${n}: the hint didn't go away`);

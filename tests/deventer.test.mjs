@@ -31,7 +31,7 @@ async function counted(p) {
     window.__heapPk = 0; setInterval(() => { const m = { usedJSHeapSize: window.__heapNow() }; if (m && m.usedJSHeapSize > window.__heapPk) window.__heapPk = m.usedJSHeapSize; }, 150); });
 }
 const navs = (p) => p.evaluate(() => ({ loads: +sessionStorage.getItem('rs_t_loads') || 0, bu: +sessionStorage.getItem('rs_t_bu') || 0, ph: +sessionStorage.getItem('rs_t_ph') || 0, why: sessionStorage.getItem('rs_t_why') })).catch(() => ({ loads: -1 }));
-const TITLE = () => { const s = document.querySelector('#start .screen.on'); return !!(s && s.dataset.s === 'title' && !document.body.classList.contains('ready') && !window.__gameOn); };
+const TITLE = () => { const s = document.querySelector('#start .screen.on'); return !!(s && ['title', 'players'].includes(s.dataset.s) && !document.body.classList.contains('ready') && !window.__gameOn); };      // ('players' is the new lobby's home, js/lobbyui.js: where a game lets you out)
 const toTitle = (p) => p.waitForFunction(TITLE, null, { timeout: 90000, polling: 250 });
 
 // settings cog -> DEVELOPER MODE -> the code -> a map; then on through the loading and PLAY into developer mode

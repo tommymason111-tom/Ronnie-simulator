@@ -32,8 +32,12 @@
   const lob = document.createElement('div'); lob.id = 'lob'; lob.hidden = true;
   lob.innerHTML = '<div id="lob-pg"></div><div id="lob-ov"></div>'; document.body.appendChild(lob);
   const pgs = $('#lob-pg'), ovs = $('#lob-ov');
-  { const st = $('#settings'); if (st) document.body.appendChild(st); }      // (settings sat inside the title's page, which isn't showing here)
-  $$('.screen[data-s="how"] .backbtn[data-go="title"], .screen[data-s="squad"] .backbtn[data-go="title"]').forEach(b => { b.dataset.go = 'players'; });      // (they're opened from the lobby now)
+  // Settings sat inside the title's page, which isn't showing here, and HOW TO PLAY and MEET THE SQUAD go back to the lobby.
+  // In the headset's home (body.hero-vr) it's all put back: its panel shows the old pages, title and all
+  const setBox = $('#settings'), setHome = setBox && setBox.parentNode, setNext = setBox && setBox.nextSibling, backs = $$('.screen[data-s="how"] .backbtn[data-go="title"], .screen[data-s="squad"] .backbtn[data-go="title"]');
+  let vr = null; const headset = () => { const v = document.body.classList.contains('hero-vr'); if (v === vr) return false; vr = v; root.classList.toggle('lob', !v);
+    if (setBox) { if (v) setHome.insertBefore(setBox, setNext && setNext.parentNode === setHome ? setNext : null); else document.body.appendChild(setBox); } backs.forEach(b => { b.dataset.go = v ? 'title' : 'players'; }); return true; };
+  headset();
 
   // ---------------------------------------------------------------- who's here
   const net = () => (mp.net && mp.net.connected ? mp.net : null), inRoom = () => !!mp.net, boss = () => C.amHost();
@@ -132,7 +136,7 @@
     squad() {
       const s = SO[S.who], { t, tray, foot, sh, p, tw, cx } = geo(), h = 2.06 * p, w = h * 470 / 900, bw = Math.max(440, sh * 0.8), is = C.char() === s.id && S.look === '3d';
       const btn = `<button type="button" class="go" data-a="pal:${s.id}" ${is ? 'disabled' : ''}>${is ? 'YOU ARE ' + s.n : 'PLAY AS ' + s.n}</button>`;
-      return `<div class="pg lock">${S.wide ? `<div class="rm" style="--cx:${cx}px;--cy:${sh * 0.6}px"></div>` : `<img class="bg" src="${u('stage')}" alt="" style="left:${cx - bw / 2}px;bottom:${foot - 8}px;width:${bw}px;height:${bw * 620 / 440}px">`}${hd('THE LOCKER')}
+      return `<div class="pg lock">${S.w > 460 ? `<div class="rm" style="--cx:${cx}px;--cy:${sh * 0.6}px"></div>` : `<img class="bg" src="${u('stage')}" alt="" style="left:${cx - bw / 2}px;bottom:${foot - 8}px;width:${bw}px;height:${bw * 620 / 440}px">`}${hd('THE LOCKER')}
       <div class="nmb" style="bottom:${foot + (S.wide ? 74 : 63)}px"><h2>${s.n}</h2><p>${s.t}</p></div>${S.wide ? `<div class="pal" style="bottom:${foot + 14}px">${btn}</div>` : ''}<div class="bs">${cap(rb('speaker', 'speak', 'Hear ' + s.n), 'HEAR')}${cap(rb(S.emo ? 'people' : 'hudEmote', 'emo', S.emo ? 'Back to the characters' : 'Emotes'), S.emo ? 'SQUAD' : 'EMOTES')}</div>
       <img class="pod" src="${u('podium')}" alt="" style="left:${cx - 130}px;top:${sh - FLR - 20}px"><div class="spin" data-spin="${s.id}" tabindex="0" role="img" aria-label="${s.n} in 3D. Drag, or press left and right, to turn them round. Tap to hear them" style="left:${cx - w / 2}px;top:${sh - FLR - h + 0.045 * p}px;width:${w}px;height:${h}px"><img alt="" src="${u('s_' + s.id)}" draggable="false"><i></i></div>${S.spun ? '' : `<div class="hint" style="bottom:${foot + (S.wide ? 14 : 66)}px;${S.wide ? `left:${tw + 16}px` : ''}">Drag to turn. Tap to hear them.</div>`}
       <div class="tray" style="${S.wide ? `width:${tw}px` : `height:${foot}px`}">${S.emo ? `<div class="mv" style="height:${S.wide ? Math.min(460, t * 5 + 28) : tray}px">${moves(s, 'act')}</div>` : `<div class="heads" style="grid-auto-rows:${t}px">${heads('who', S.who)}</div>`}${S.wide ? '' : btn}</div></div>`;
@@ -369,6 +373,7 @@
     sig = ''; draw(1);
   }
   addEventListener('rs-screen', follow); new MutationObserver(follow).observe($('#start'), { attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(() => { if (headset()) follow(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   // someone came, went, got ready, changed character: only what changed is drawn again
   let sig = '', names = new Map();
   addEventListener('rs-lobby', () => {
@@ -442,7 +447,8 @@
   // where Ronnie goes on the title: centred between the logo and PLAY, as big as fits, his food in a ring round him (ronnieHero.js layout)
   function heroLayout() {
     const W = innerWidth, H = innerHeight, l = $('#logo'), side = W > H && H <= 520, a = side ? 8 : l.offsetTop + l.offsetHeight + 10, b = side ? H - 8 : H - 26 - 64 - 6;
-    const q = Math.min((side ? W * 0.42 : W) / 393, (b - a - 14) / 372), cy = (a + b) / 2 + 4 * q; return { mid: cy / H, spread: side ? 1.1 : 1.75, wide: W / (327.5 * q), ry: Math.max(0.24, Math.min(0.47, (b - a) / 2 / (327.5 * q) / 1.133 - 0.12)) };
+    const q = Math.min((side ? W * 0.42 : Math.min(W, 390 + (W - 390) * 0.55)) / 393, (b - a - 14) / 372), cy = (a + b) / 2 + 4 * q, hb = $('.herobox'); if (hb) { hb.style.setProperty('--hy', Math.round(H - cy + 122 * q) + 'px'); hb.style.setProperty('--hx', Math.round(W / 2) + 'px'); }      // (--hy: the top of his head, for his speech bubble)
+    return { mid: cy / H, spread: side ? 1.1 : 1.75, wide: W / (327.5 * q), ry: Math.max(0.24, Math.min(0.47, (b - a) / 2 / (327.5 * q) / 1.133 - 0.12)) };
   }
   size(1); follow();
 

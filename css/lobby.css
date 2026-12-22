@@ -30,7 +30,7 @@ html.lob #fr-bell { display: none !important; }      /* (the lobby has its own) 
 #lob .side { position: absolute; top: calc(62px + var(--st)); z-index: 8; display: grid; gap: 9px; justify-items: center; }
 #lob .side.l { left: calc(10px + var(--sl)); } #lob .side.r { right: calc(14px + var(--sr)); }
 #lob .deck { position: absolute; left: 14px; right: 14px; bottom: calc(82px + var(--sb)); height: 84px; z-index: 9; display: grid; grid-template-columns: 1.2fr 1fr; gap: 10px; }
-#lob .home .me { max-width: 176px; } #lob .me > span:last-child { min-width: 0; white-space: nowrap; } #lob .me.lng { font-size: 13px; letter-spacing: -.035em; padding-right: 12px; }
+#lob .home .me { max-width: 176px; } #lob .me > span:last-child { min-width: 0; white-space: nowrap; } #lob .me.lng { font-size: 13px; line-height: 1.05; letter-spacing: -.035em; padding-right: 12px; } #lob .me.lng > span:last-child { white-space: normal; overflow-wrap: anywhere; text-align: left; }
 #lob .play small { position: absolute; left: 0; right: 0; bottom: 13px; font: 700 13px/1 var(--tx); text-transform: none; letter-spacing: 0; text-align: center; }
 #lob .play.wait { font-size: 25px; padding-bottom: 24px; }
 #lob .play.rdy { font-size: 19px; } #lob .play.rdy.is { color: var(--cream); text-shadow: 0 2px 0 rgba(6,8,32,.8); background: linear-gradient(#2b40a4, #1a2873) padding-box, var(--edge) border-box; border: 1.5px solid transparent; } #lob .rdy.is::after { display: none; }
@@ -302,6 +302,9 @@ html.lob #fr-bell { display: none !important; }      /* (the lobby has its own) 
 #lob .fill > .pad .go { width: 100%; }
 #lob .seg.vr { grid-auto-flow: row; grid-template-columns: 1fr 1fr; margin-top: 3px; gap: 0 6px; } #lob .vr.v3 { grid-template-columns: 1fr; } #lob .vr .cp { min-height: 50px; } #lob .vr small { display: block; font: 500 13px/1.15 var(--tx); text-transform: none; }
 #lob .pl img, #lob .pl .sh { pointer-events: none; } #lob .hit { position: absolute; bottom: 0; }
+#lob .p-room .fill > .pan { flex: none; } #lob .p-room .fill > .pubs { flex: 1 1 168px; max-height: 330px; }
+#lob .rb[data-a="ov:lobby"] em { background: var(--cream); color: var(--deep); }      /* (how many are in: a count, not news, so not red) */
+#lob .pro > div { max-width: calc(100% - 140px); } #lob .pro h2 { white-space: normal; overflow-wrap: anywhere; line-height: 1.1; }      /* (the longest names go onto two lines, never over your face) */
 /* (your emotes, in place of the game card: four across, each with its picture) */
 #lob .dn4 .mv { height: 100%; grid-template-columns: repeat(4, 1fr); grid-template-rows: 1fr; gap: 6px; } #lob .dn4 .mv button { grid-template-columns: 1fr; grid-template-rows: 49px 1fr; justify-items: center; align-items: center; gap: 0; padding: 2px 2px 3px; text-align: center; font-size: 13px; line-height: 1; } #lob .dn4 .mv i { width: 40px; height: 49px; max-height: none; background-size: 400% 100%; background-position-y: 0; align-self: start; }
 
@@ -345,6 +348,7 @@ html.lob .screen[data-s="title"] #logo { position: absolute; left: 0; right: 0; 
 html.lob #logo .l1 { font-size: clamp(48px, min(19.5vw, 9.8vh), 104px); } html.lob #logo .l2 { font-size: clamp(28px, min(11.2vw, 5.65vh), 60px); }
 html.lob .screen[data-s="title"] .menu-btns { position: absolute; left: 0; right: 0; bottom: calc(26px + env(safe-area-inset-bottom)); z-index: 3; width: auto; margin: 0; pointer-events: none; transition: translate .35s cubic-bezier(.5,-.3,.6,1), opacity .3s; }
 html.lob .screen[data-s="title"] .playbtn { pointer-events: auto; width: min(420px, calc(100vw - 52px)); height: 64px; padding: 0 0 4px; border: 0; border-radius: 15px; font: 400 29px/1 var(--hd); letter-spacing: .01em; color: var(--deep); text-shadow: 0 1px 0 rgba(255,248,214,.6); -webkit-text-stroke: 0; background: url(../assets/home/brush.webp) 0 0/200px 60px, var(--gold); background-blend-mode: soft-light; box-shadow: inset 0 1px 0 rgba(255,253,232,.9), inset 0 -4px 0 #9a6420, 0 0 0 1.3px var(--ink), 0 6px 14px rgba(3,4,22,.45); }
+html.lob #ronnie-says { left: var(--hx); top: auto; bottom: var(--hy); translate: -50% 0; transform-origin: 50% 100%; width: max-content; max-width: min(300px, 72vw); font-family: var(--tx); font-weight: 700; text-align: center; } html.lob #feed-hint { display: none; }
 html.lob.lob-ask .screen[data-s="title"] .menu-btns, html.lob.lob-dive .screen[data-s="title"] .menu-btns { translate: 0 130px; opacity: 0; pointer-events: none; } html.lob.lob-ask .playbtn, html.lob.lob-dive .playbtn { pointer-events: none !important; }
 html.lob.lob-dive .screen[data-s="title"] #logo { translate: 0 -70px; opacity: 0; }
 #lob-gulp { position: fixed; inset: 0; z-index: 42; background: #130304; pointer-events: none; animation: lobGulp .92s linear both; } @keyframes lobGulp { 0%, 50% { opacity: 0; } 92%, 100% { opacity: 1; } }

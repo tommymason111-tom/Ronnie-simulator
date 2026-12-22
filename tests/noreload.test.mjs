@@ -21,7 +21,7 @@ import { soloMenus, testRoom, phonePage, problems, mark } from './lib/memsweep.m
 import { startRoomHost } from './lib/roomhost.mjs';
 import { openMenu, hostRoom, joinRoom, readyUp, pickGame, tapIn } from './lib/room.mjs';
 const PARTS = (process.env.NR || 'flow,mem,net').split(',');
-const TITLE = () => { const s = document.querySelector('#start .screen.on'); return !!(s && s.dataset.s === 'title' && !window.RS && !document.body.classList.contains('ready')); };
+const TITLE = () => { const s = document.querySelector('#start .screen.on'); return !!(s && ['title', 'players'].includes(s.dataset.s) && !window.RS && !document.body.classList.contains('ready')); };      // ('players' is the new lobby's home, js/lobbyui.js: where a game lets you out)
 const screen = (p) => p.evaluate(() => { const s = document.querySelector('#start .screen.on'); return s ? s.dataset.s : null; });
 
 // every load of the page, and every unload, counted in this tab's own storage (which a reload keeps)
