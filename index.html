@@ -670,8 +670,17 @@
     @keyframes logoDrop { 0% { transform: translateY(-160%) scale(.85); opacity: 0; } 50% { transform: translateY(5%) scale(1.06, .9); opacity: 1; } 68% { transform: translateY(-4%) scale(.97, 1.04); } 84% { transform: translateY(1%); } 100% { transform: none; opacity: 1; } }
     @keyframes logoWobble { 0%, 84%, 100% { transform: none; } 87% { transform: rotate(-3deg) scale(1.05); } 90% { transform: rotate(2.5deg) scale(1.05); } 93% { transform: rotate(-1.2deg) scale(1.02); } }
     #logo span span { animation-delay: var(--d, 0s); }
-    #logo.in span span { animation: hop 1.6s ease-in-out infinite, shine 7s ease-in-out infinite; animation-delay: var(--d, 0s), calc(var(--d, 0s) + 3s); }
-    @keyframes shine { 0%, 84%, 92%, 100% { filter: none; } 87% { filter: brightness(1.6) saturate(1.2); } }
+    #logo.in span span { animation: hop 1.6s ease-in-out infinite; animation-delay: var(--d, 0s); }
+    /* (THE SHINE: a brighter copy of each letter over it, only its opacity moving. It was an animated `filter` on the letters, brightness(1.6) saturate(1.2) at its brightest, and that killed WebKit's
+       drawing on Linux (docs/wiki/problems.md): never animate `filter` here. These are the colours that filter made. ::before is the whole letter; ::after its face again, which comes up sooner, as the
+       filter had it at full white well before the rest was at its brightest. data-c: the letter, menu.js; tests/titleshine.test.mjs holds it against the old one) */
+    #logo span span { position: relative; } #logo span span::before, #logo span span::after { content: attr(data-c); content: attr(data-c) / ''; position: absolute; inset: 0; padding: inherit; white-space: nowrap; pointer-events: none; opacity: 0; }
+    #logo .l1 span::before { color: #fff; -webkit-text-stroke-color: #4a1509; } #logo .l2 span::before { color: #ffff4a; -webkit-text-stroke-color: #1b1b1b; }
+    #logo span span::before { text-shadow: 0 1px 0 #4a1509, 0 3px 0 #fffc30, 0 5px 0 #ffcb19, 0 7px 0 #e99a0e, 0 9px 0 #9f6507, 0 11px 0 #4a1509; } #logo span span::after { text-shadow: none; -webkit-text-stroke-width: 0; } #logo .l1 span::after { color: #fff; } #logo .l2 span::after { color: #ffff4a; }
+    #logo.in span span::before { animation: shine 7s calc(var(--d, 0s) + 3s) ease-in-out infinite; } #logo.in span span::after { animation: shineFace 7s calc(var(--d, 0s) + 3s) linear infinite; } #logo.in .l2 span::after { animation-name: shineFace2; }
+    @keyframes shine { 0%, 84%, 92%, 100% { opacity: 0; } 87% { opacity: 1; } }
+    @keyframes shineFace { 0%, 100% { opacity: 0; } 84% { opacity: 0; } 84.3% { opacity: 0.04; } 84.6% { opacity: 0.17; } 84.9% { opacity: 0.38; } 85.2% { opacity: 0.64; } 85.5% { opacity: 1; } 89.5% { opacity: 1; } 90% { opacity: 0.64; } 90.5% { opacity: 0.38; } 91% { opacity: 0.17; } 91.5% { opacity: 0.04; } 92% { opacity: 0; } }
+    @keyframes shineFace2 { 0%, 100% { opacity: 0; } 84% { opacity: 0; } 84.3% { opacity: 0.02; } 84.6% { opacity: 0.07; } 84.9% { opacity: 0.13; } 85.2% { opacity: 0.25; } 85.5% { opacity: 0.47; } 85.8% { opacity: 0.92; } 87% { opacity: 1; } 89% { opacity: 0.92; } 89.5% { opacity: 0.47; } 90% { opacity: 0.25; } 90.5% { opacity: 0.13; } 91% { opacity: 0.07; } 91.5% { opacity: 0.02; } 92% { opacity: 0; } }
     /* the bite out of the O: three tooth-marks masked out of the letter (a padded box, so its outline and shadow aren't cut off) */
     @property --b { syntax: '<number>'; inherits: false; initial-value: 0; }
     #logo .l1 span:nth-child(2) { --b: 0; padding: .14em .12em .2em; margin: -.14em -.12em -.2em; transition: --b .22s cubic-bezier(.3,1.7,.5,1);
@@ -697,7 +706,7 @@
     #logo { filter: drop-shadow(0 0 18px rgba(240,180,64,0.35)) drop-shadow(0 8px 0 rgba(0,0,0,0.4)); }
     #logo span span { color: #f6e7c8; -webkit-text-stroke-color: #2a0e08; text-shadow: 0 1px 0 #2a0e08, 0 3px 0 #d39c32, 0 5px 0 #b07f22, 0 7px 0 #8a6118, 0 9px 0 #5e400f, 0 11px 0 #2a0e08; }
     #logo .l2 span { color: #f0b440; }
-    @media (prefers-reduced-motion: reduce) { #logo.in, #logo span span, .playbtn, .playbtn::after { animation: none !important; } #logo .l1 span:nth-child(2) { transition: none; } }
+    @media (prefers-reduced-motion: reduce) { #logo.in, #logo span span, #logo span span::before, #logo span span::after, .playbtn, .playbtn::after { animation: none !important; } #logo .l1 span:nth-child(2) { transition: none; } }
     /* a phone on its side: logo and Ronnie on the left, the words and buttons on the right */
     @media (orientation: landscape) and (max-height: 560px) {
       .screen[data-s="title"] { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr auto auto auto 1fr; column-gap: 12px; padding-top: 10px; align-items: center; justify-items: center; }
