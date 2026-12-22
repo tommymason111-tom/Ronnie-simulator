@@ -37,7 +37,8 @@ export default async function () {
   const title = async ([n, w, h, mobile]) => {
     const p = await newPage(b, { width: w, height: h, mobile }); await named(p); await p.goto('http://game.local/index.html');
     C.ok(await until(p, () => window.ronnieHero && document.querySelector('.herobox.three'), null, 45000), `title ${n}: Ronnie never turned up`); await sleep(1800); await pic(p, 'title_' + n);
-    const r = await p.evaluate(() => { const W = innerWidth, H = innerHeight, box = (s) => { const q = document.querySelector(s).getBoundingClientRect(); return { l: q.left, t: q.top, r: q.right, b: q.bottom }; };
+    const r = await p.evaluate(() => { for (const a of document.querySelector('#logo').getAnimations({ subtree: true })) try { a.finish(); } catch (e) { a.cancel(); }      // (the name dropped in and still: a busy machine is still bouncing it)
+      const W = innerWidth, H = innerHeight, box = (s) => { const q = document.querySelector(s).getBoundingClientRect(); return { l: q.left, t: q.top, r: q.right, b: q.bottom }; };
       const seen = [...document.querySelectorAll('body button, body .tagline, body #devrow, body #rain')].filter(e => { const q = e.getBoundingClientRect(), c = getComputedStyle(e); return q.width > 2 && c.visibility !== 'hidden' && e.checkVisibility({ opacityProperty: true }); }).map(e => e.id || e.className);
       return { W, H, seen, logo: [...document.querySelectorAll('#logo span span')].map(e => e.getBoundingClientRect()).reduce((a, q) => ({ l: Math.min(a.l, q.left), t: Math.min(a.t, q.top), r: Math.max(a.r, q.right), b: Math.max(a.b, q.bottom) }), { l: 9e9, t: 9e9, r: 0, b: 0 }), play: box('.playbtn'), mouth: ronnieHero.mouthScreen(), food: ronnieHero.trayScreen().map(f => [Math.round(f.x), Math.round(f.y)]) }; });
     C.ok(r.seen.length === 1, `title ${n}: more than PLAY to press: ${JSON.stringify(r.seen)}`);
