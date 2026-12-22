@@ -42,6 +42,7 @@ import { Net, newCode } from './net.js';
 import { MPSync } from './mpsync.js';
 import { pcolOf, pcolDot } from './pcolors.js';      // (each player's own colour: a room can be twelve of the same character)
 import { foodGlow, warmFood, biteStats } from './foods.js';
+import { gunsAhead, firstGuns } from './gunsahead.js';
 import * as backroom from './backroom.js';      // (heavy shapes worked out off the game's own thread)
 import { FoodDetail } from './fooddetail.js';      // (steam off hot food, condensation on cold drinks)
 import { EMOTES, CHAR_EMOTES, EmotePlayer, emoteInfo, warmEmotes, emoteStats } from './emotes.js';
@@ -149,6 +150,7 @@ async function runGame(SEL) {
   setTimeout(() => { if (!done && st) st.textContent = 'Getting the squad ready…'; }, 400);
   window.__ls && window.__ls('squad');
   // (only whoever this game can't start without: squad.js neededFor. The rest carry on arriving while you play)
+  if (SEL.mode === 'snd') setTimeout(() => gunsAhead(firstGuns()), 0);      // (Search & Destroy's guns: made off the game's own thread while the level comes in)
   const N = neededFor(SEL.mode, SEL.place, roomChars(), roomChars().length > 0), url = (id) => id === 'tommy' ? modelFor(TOMMY_DEF).url : squadUrl(id);
   await waitCast(['tommy', ...N.ids].map(url).filter(Boolean), { any: N.any, pool: N.pool.map(squadUrl), each: (k, n) => window.LoadArt && window.LoadArt.bar.step(0.04 + 0.34 * k / n, 0.04 + 0.34 * Math.min(1, (k + 1) / n), 4) }); done = true;
   await Promise.race([holdUnpack(true), new Promise(r => setTimeout(r, 3000))]);      // (nobody half unpacked, big pictures and all, through the level's build)

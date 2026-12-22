@@ -148,6 +148,8 @@ class FakePlayer {
     // start somewhere near the host (or anywhere free)
     if (!this.pos || !Number.isFinite(this.pos.x)) { const near = host || { x: 0, z: 0 }; const k = this.freeNear(nav, near.x, near.z, 4); if (k < 0) return; const c = nav.center(k); this.pos = { x: c.x, z: c.y }; }
     const ph = this.ph, im = this.im;
+    // (Search & Destroy waits for everyone's game to be up before it deals the teams: a pretend player's always is)
+    { const s = RS.director && RS.director.snd; if (s && !this.sd && s.phase === 'wait' && this.saidHi !== s) { this.saidHi = s; this.send({ t: 'sdHello' }); } }
     // what it's doing
     if (this.sd) this.sdPlay(nav, dt);
     else if (ph && ph.found) { this.wander(nav, dt, host, 10); }      // (a found hider: a ghost, mooching about)

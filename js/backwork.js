@@ -4,6 +4,7 @@
 //   far { key, type, budget }: the far shape made from a close-up       cut { key, type, frac }: a bite out of a shape
 //   belly { st, shirt }: one look of the belly
 //   grip { hand, surf, spec, s }: a hand fitted round a thing (js/grips.js fitGrip)
+//   gun { id, q }: a gun's parts at a level of detail; gunart { id }: its picture for the shop, as triangles (js/weapons/asset.js)
 // The shapes jobs are about are kept by name (KEEP of them, the last used); one it hasn't got: a food's own is made
 // again here, anything else it asks for (need) and is given.
 import * as THREE from 'three';
@@ -14,6 +15,7 @@ import { giveBrandPrint } from './brands.js';
 import { biteCutSteps, farSteps, solidOnly, farPre, foodStats } from './foodcut.js';
 import { bellyLook } from './belly.js';
 import { fitGrip, surfaceFrom } from './grips.js';
+import { wpnGeos, wpnArt, dropGeos } from './weapons/asset.js';
 
 const hands = new Map(), surfs = new Map();
 const HIALL = { ...HI, ...HI2 }, KEEP = 3, shapes = new Map(), never = () => false;
@@ -45,6 +47,8 @@ const JOBS = {
     const S = surfs.get(d.surf); if (!S) return [null, []]; surfs.delete(d.surf); surfs.set(d.surf, S);
     const b = fitGrip(hands.get(d.hand), S, d.spec, d.s); if (!b) return [null, []];
     return [{ q: b.q, T: b.T.elements.slice(), pen: b.pen, out: b.out, tuck: b.tuck, ms: b.ms, sds: b.sds, frame: b.frame, box: [vec(S.box.min), vec(S.box.max)] }, [b.q.buffer]]; },
+  gun(d) { const g = wpnGeos(d.id, d.q); dropGeos(d.id, d.q); const out = { tris: g.tris, mats: g.mats, parts: {} }, move = []; for (const k of ['body', 'mag', 'act', 'spin']) if (g[k]) { const [p, m] = pack(g[k]); out.parts[k] = p; move.push(...m); } return [out, [...new Set(move)]]; },
+  gunart(d) { const T = wpnArt(d.id); return [T, [T.d.buffer, T.c.buffer]]; },
   belly(d) { const [p, m] = pack(bellyLook(d.st, d.shirt)); return [{ shape: p }, m]; },
 };
 if (typeof WorkerGlobalScope !== 'undefined') {

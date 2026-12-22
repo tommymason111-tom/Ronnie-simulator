@@ -41,7 +41,7 @@ import { holdItem, holdsPost, releaseItem } from './grips.js';      // (the carr
 import { itemMesh } from './weapons/items.js';      // (THE BOMB and the laptop, made like the guns)
 
 export const SD = {
-  HP, BUY_T: 12, ROUND_T: 115, BOMB_T: 40, PLANT_T: 3.2, DEFUSE_T: 6.5, END_T: 7, OVER_T: 3,
+  HP, START_T: 3, BUY_T: 12, ROUND_T: 115, BOMB_T: 40, PLANT_T: 3.2, DEFUSE_T: 6.5, END_T: 7, OVER_T: 3,
   PICK_R: 1.25, BOMB_R: 1.5, GRAB_R: 1.4, TEAM_MAX: 10, MAX: 20, SPOT_R: 32, BOT_SPEED: 2.35, ASSIST_D: 30,
   CASH0: 2000, CASH_MAX: 9000, WIN_CASH: 2500, LOSE_CASH: 1400, LOSE_STEP: 500, OBJ_CASH: 300, DROPS: 14,
 };
@@ -94,7 +94,7 @@ export class SearchDestroy {
     this.place = MAPS[g.room.placeId] ? g.room.placeId : 'pub'; this.M = MAPS[this.place]; loadSfx('guns'); if (g.room.nav) g.room.nav.prune(this.M.att[0], this.M.att[1]);      // (patches of floor nobody can walk to are out of the nav grid: the bots only aim for cells they can reach)
     this.clock = 0; this.phase = 'wait'; this.F = new Map(); this.round = 0; this.win = winTarget(); this.half = this.win - 1; this.sc = { R: 0, B: 0 }; this.att = 'R';
     this.pk = []; this.bomb = { st: 'none' }; this.puppets = new Map(); this.rGuns = new Map(); this.kick = {}; this.botPose = new Map(); this.endsAt = 0; this.bombAt = 0;
-    this.cash = {}; this.drops = new Map(); this.hist = []; this.dmgLog = [];
+    this.cash = {}; this.drops = new Map(); this.hist = []; this.dmgLog = []; this.here = new Set(); this.asks = [];      // (here: whose game is up; asks: my buys the host hasn't answered yet)
     this.my = this.newMy();
     this.feedLog = []; this.btnWas = {}; this.handlers = {}; this.prevOn = {}; this.dmgDirs = [];
     this.grp = new THREE.Group(); this.grp.name = 'search and destroy'; g.scene.add(this.grp);
@@ -109,7 +109,7 @@ export class SearchDestroy {
     const on = (k, f) => { this.handlers[k] = f; if (!(k in this.prevOn)) this.prevOn[k] = this.net.on[k]; this.net.on[k] = (m, p) => { try { f(m, p); } catch (e) { console.error('snd', k, e); } }; };
     const fromHost = (p) => !!p && p.id === this.net.hostId;
     for (const k of HOST_MSGS) on(k, (m, p) => { if (!this.host && fromHost(p) && (!m.to || m.to === this.me)) this.apply(k, m); });
-    on('sdHello', (m, p) => { if (this.host && p) this.hostHello(p.id); });
+    on('sdHello', (m, p) => { if (!p) return; this.here.add(String(p.id)); if (this.host) this.hostHello(p.id); });
     on('sdGun', (m, p) => { if (p) this.setGun(String(p.id), m.g); });
     on('sdShot', (m, p) => { if (!p) return; this.remoteShot(this.botOr(m, p), m); });
     on('sdProj', (m, p) => { if (!p || !v3ok(m.a) || !v3ok(m.v)) return; this.remoteProj(this.botOr(m, p), m); });
@@ -124,9 +124,18 @@ export class SearchDestroy {
     on('sdAct', (m, p) => { if (p) this.remoteAct(this.botOr(m, p), m); });
     on('end', (m, p) => { if (this.host || !m || !Array.isArray(m.lines) || (p && p.id !== this.net.hostId)) return; m.lines = this.summary(); const f = this.prevOn.end; f && f(m, p); });      // (a guest's receipt: their own game's lines)
     this.leaveWas = this.net.on.leave; this.net.on.leave = (m) => { this.leaveWas && this.leaveWas(m); if (this.host && m) this.hostLeft(String(m.id)); };
-    if (this.host) this.startT = this.online ? 2.0 : 0.3; else { this.net.send({ t: 'sdHello' }); this.helloT = 3; }
+    // the teams: dealt straight away on your own; in a room as soon as everyone's game is up (each says sdHello), or after
+    // START_T by the clock on the wall, counted down on the screen, for anyone slow (dealt in all the same, the shop
+    // opening for them when they get here). It was a flat two seconds of the game's own time, which on a slow phone
+    // (every frame of the start counted as a tenth of a second at most) could be ten
+    if (this.host) this.holdStart(this.online ? SD.START_T : 0); else this.sayHello();
     this.respawnAt(this.M.att[0], this.M.att[1]);
   }
+  holdStart(s) { this.startT = s; this.startAt = performance.now() + s * 1000; }
+  // (a guest: "my game's up", said again twice a second until the teams are dealt: the host's may have started after ours)
+  sayHello() { this.net.send({ t: 'sdHello', to: this.net.hostId || undefined }); this.helloAt = performance.now() + 500; }
+  // who we're still waiting for before the teams are dealt
+  missing() { return this.online ? [...this.net.players.values()].filter(p => !this.here.has(String(p.id))) : []; }
   // (a message the host sends for one of its bots names the bot; anyone else's is their own)
   botOr(m, p) { return m.id != null && p.id === this.net.hostId && this.F.has(String(m.id)) && this.F.get(String(m.id)).bot ? String(m.id) : String(p.id); }
   // ------------------------------------------------------------------ who's who
@@ -313,7 +322,7 @@ export class SearchDestroy {
     return out;
   }
   hostHello(id) {
-    if (!this.H || this.phase === 'wait') { this.net.send({ t: 'sdWait', to: id }); return; }
+    if (!this.H || this.phase === 'wait') { this.net.send({ t: 'sdWait', to: id, left: r2(Math.max(0, Math.min(this.startT || 0, ((this.startAt || 0) - performance.now()) / 1000))) }); return; }
     const f = {}; for (const [k, v] of this.F) { const s = this.stat(k); f[k] = [v.alive ? 1 : 0, Math.round(v.hp), 0, v.gun || FREE_GUN, s.k, s.d, s.as, s.pl, s.df, s.mvp]; }      // (2 was armour: kept, so an older game still finds the rest)
     const ld = {}, cash = {}; for (const [k] of this.F) { ld[k] = this.loadMsg(k); cash[k] = Math.round(this.H.cash[k] ?? SD.CASH0); }
     const drops = [...this.H.drops.values()].map(d => [d.d, d.g, d.x, d.z]);
@@ -322,8 +331,9 @@ export class SearchDestroy {
   // a buy in the shop: only while the round's being set up, only what you can afford. A gun you bought this round and
   // swap for another is refunded; one you'd kept from last round is left on the floor for a team-mate
   hostBuy(from, g) {
-    const H = this.H; if (!H || this.phase !== 'buy') return; const P = this.F.get(from), G = GUN[gunOk(g)]; if (!P || !P.alive || !G) return;
-    const L = this.load(from), had = L[G.slot]; if (had === G.id) return; const b = H.bought[from] || (H.bought[from] = {}); let c = H.cash[from] ?? SD.CASH0;
+    const H = this.H; if (!H) return; const P = this.F.get(from), G = GUN[gunOk(g)]; if (!P || !G) return; const L = this.load(from), had = L[G.slot];
+    // (a joiner has it in their hands already (takeNow): they're always answered, so theirs is put back if it's not to be)
+    if (this.phase !== 'buy' || !P.alive || had === G.id) { if (from !== this.me && !P.bot) this.net.send({ t: 'sdLoad', to: from, id: from, p: L.P || '', s: L.S || FREE_GUN, c: Math.round(H.cash[from] ?? SD.CASH0), no: had === G.id ? 0 : 2 }); return; } const b = H.bought[from] || (H.bought[from] = {}); let c = H.cash[from] ?? SD.CASH0;
     const refund = b[G.slot] && b[G.slot].g === had ? b[G.slot].cost : 0;
     if (G.cost > c + refund) { this.send('sdLoad', { id: from, p: L.P || '', s: L.S || FREE_GUN, c: Math.round(c), no: 1 }); return; }
     c += refund - G.cost; if (had && !refund && had !== FREE_GUN) { const q = this.posOf(from, new THREE.Vector3()); if (q) this.hostDrop(had, q.x, q.z); }
@@ -442,11 +452,11 @@ export class SearchDestroy {
     // the bots carry on from where they were drawn
     this.bots = new Map(); for (const b of H.bots) { const f = this.F.get(b.id), bp = this.botPose.get(b.id); this.botSpawn(b.id, bp ? [bp.x, bp.z, bp.yaw] : null); const B = this.bots.get(b.id); if (B && f) B.alive = f.alive; }
     for (const [id, f] of this.F) if (!f.bot && id !== this.me && !this.net.players.has(id)) this.hostLeft(id);
-    if (this.phase === 'wait') this.startT = 1;
+    if (this.phase === 'wait') this.holdStart(1);
   }
   becomeGuest() { this.host = false; this.H = null; this.bots = null; }
   hostUpdate(dt) {
-    if (this.phase === 'wait' && !this.H) { if ((this.startT -= dt) <= 0) this.hostStart(); return; }
+    if (this.phase === 'wait' && !this.H) { const w = this.missing(), left = Math.min(this.startT -= dt, (this.startAt - performance.now()) / 1000); if (left <= 0 || !w.length) this.hostStart(); else this.coverSay(`Waiting for ${w.length === 1 ? w[0].name || 'a player' : w.length + ' players'}`, left); return; }
     const H = this.H; if (!H) return; const t = this.clock;
     if (this.phase === 'buy' && t >= H.ends) { H.ends = t + SD.ROUND_T; this.send('sdGo', { rt: SD.ROUND_T }); }
     else if (this.phase === 'live') {
@@ -469,7 +479,7 @@ export class SearchDestroy {
   // ------------------------------------------------------------------ everyone: what the referee says
   apply(k, m) {
     if (!m || typeof m !== 'object') return;
-    if (k === 'sdWait') { this.phase = 'wait'; return; }
+    if (k === 'sdWait') { this.phase = 'wait'; const l = Number(m.left); this.coverSay('Everyone\'s getting in', isFinite(l) && l > 0 ? Math.min(l, 9) : 0); return; }
     if (k === 'sdRound') return this.startRound(m);
     if (k === 'sdGo') { this.phase = 'live'; this.endsAt = this.clock + (Number(m.rt) || SD.ROUND_T); this.goLive(); return; }
     if (k === 'sdClock') { const l = Number(m.left); if (isFinite(l) && m.ph === this.phase) this.endsAt = this.clock + l; const bl = Number(m.bl); if (isFinite(bl) && bl >= 0 && this.bomb.st === 'planted') this.bombAt = this.clock + bl; return; }
@@ -496,7 +506,7 @@ export class SearchDestroy {
       // (the round we're already in: back after the line dropped. Brought up to date where we stand, not dealt in again at
       // the spawn with the round's first loadout. Joining late, or a new round began while we were away: dealt in as before)
       const same = !!(m.round && this.roundMsg && this.phase !== 'wait' && this.phase !== 'over' && Number(m.round.r) === this.round && JSON.stringify(m.round.list) === JSON.stringify(this.roundMsg.list));
-      if (m.round && !same) this.startRound(m.round, true); const f = m.fs && typeof m.fs === 'object' ? m.fs : {};
+      const fresh = !this.introShown; if (m.round && !same) this.startRound(m.round, true); const f = m.fs && typeof m.fs === 'object' ? m.fs : {};
       for (const id in f) { const F = this.F.get(id), e = f[id]; if (!F || !Array.isArray(e)) continue; if (same && F.alive && !e[0]) this.missedDeath(F); F.alive = !!e[0]; if (finite(e[1])) F.hp = e[1]; if (gunOk(e[3])) F.gun = e[3];
         ['k', 'd', 'a', 'pl', 'df', 'mvp'].forEach((s, j) => { if (finite(e[4 + j])) F[s] = clamp(e[4 + j], 0, 999); }); }
       if (m.sc && typeof m.sc === 'object') this.sc = { R: Number(m.sc.R) || 0, B: Number(m.sc.B) || 0 };
@@ -506,7 +516,9 @@ export class SearchDestroy {
       if (Array.isArray(m.drops)) { if (same) { const on = new Set(m.drops.map(e => Array.isArray(e) ? Number(e[0]) : -1)); for (const d of [...this.drops.keys()]) if (!on.has(d)) this.dropNews({ d, on: 0 }); }      // (picked up while we were away)
         for (const e of m.drops.slice(0, SD.DROPS)) if (Array.isArray(e)) this.dropNews({ d: e[0], g: e[1], p: [e[2], e[3]], on: 1 }); }
       if (Array.isArray(m.hist)) this.hist = m.hist.filter(h => Array.isArray(h) && (h[0] === 'R' || h[0] === 'B')).slice(-12).map(h => [h[0], String(h[1] || '').slice(0, 10)]);
-      const l = Number(m.left) || 0; if (m.ph === 'live') { this.phase = 'live'; this.endsAt = this.clock + l; this.closePicker(); } else if (m.ph === 'buy') this.endsAt = this.clock + l;
+      const l = Number(m.left) || 0; if (m.ph === 'live') { this.phase = 'live'; this.endsAt = this.clock + l; this.closePicker(); } else if (m.ph === 'buy') { this.endsAt = this.clock + l;
+        // (in time for the shop: it opens for them too, for what's left of it. And a buy the line lost is put right)
+        if (!same && l > 1.5) { this.openPicker(); if (fresh && this.pickOpen) this.introDue = true; } else if (this.asks.length) { this.asks.length = 0; const w = this.mine(); if (w) { this.setLoadout(w.load.P, w.load.S); w.gun = this.my.gun; this.shopRefresh(); } } }
       if (m.bomb && typeof m.bomb === 'object') this.bombNews(m.bomb, true);
       // (come in mid-round: you sit it out and watch, you're in next round)
       const me = this.mine(); if (me && m.ph === 'live' && f[this.me] === undefined) me.alive = false;
@@ -517,10 +529,13 @@ export class SearchDestroy {
   loadsIn(ld) { for (const id in ld) { const F = this.F.get(id), e = ld[id]; if (!F || !Array.isArray(e)) continue; F.load = { P: gunOk(e[0], 'P'), S: gunOk(e[1], 'S') || FREE_GUN }; } }
   // what someone's carrying now (a buy, a gun picked up off the floor)
   loadNews(m) {
-    const id = String(m.id), F = this.F.get(id); if (!F) return; const P = gunOk(m.p, 'P'), S = gunOk(m.s, 'S') || FREE_GUN; F.load = { P, S }; if (finite(m.c)) this.cash[id] = clamp(Math.round(m.c), 0, SD.CASH_MAX);
+    const id = String(m.id), F = this.F.get(id); if (!F) return;
+    // (the host's answer to a buy that's in my hands already. More of mine on the way: theirs is the one that counts)
+    if (id === this.me && !this.host && !m.guess && !m.k) { const now = performance.now(); this.asks = this.asks.filter(t => now - t < 5000); this.asks.shift(); if (this.asks.length) return; }
+    const P = gunOk(m.p, 'P'), S = gunOk(m.s, 'S') || FREE_GUN; F.load = { P, S }; if (finite(m.c)) this.cash[id] = clamp(Math.round(m.c), 0, SD.CASH_MAX);
     if (F.bot) { F.gun = P || S; return; }
     if (id !== this.me) return;
-    if (m.no) { sfx('sd_nocash', null, 0.8); this.toast('NOT ENOUGH MONEY'); return; }
+    if (m.no) { sfx('sd_nocash', null, 0.8); this.toast(m.no === 2 ? 'THE SHOP HAD JUST SHUT' : 'NOT ENOUGH MONEY'); this.setLoadout(P, S); if (F.gun !== this.my.gun) { F.gun = this.my.gun; this.net.send({ t: 'sdGun', g: this.my.gun }); } this.shopRefresh && this.shopRefresh(); return; }
     const was = { P: this.my.slots.P && this.my.slots.P.g, S: this.my.slots.S && this.my.slots.S.g };
     if (m.k === 'P' || m.k === 'S') { const G = GUN[m.k === 'P' ? P : S]; if (G) { this.giveGun(G.id, G.mag, Math.ceil(G.reserve / 2)); sfx('sd_grab', null, 0.9); this.pop(`${G.icon} PICKED UP THE ${G.name}`, G.col); } }
     else { this.setLoadout(P, S); const nw = P && P !== was.P ? P : S !== was.S ? S : null; if (nw) { const G = GUN[nw]; this.switchTo(G.slot, true); this.my.drawEnd = this.clock + G.draw; sfx('sd_buy', null, 0.9); this.pop(`${G.icon} ${G.name}${G.cost ? ' · ' + money(G.cost) : ''}`, G.col); (this.boughtNow || (this.boughtNow = {}))[G.slot] = { g: G.id, cost: G.cost }; track('sdBuys'); try { if (G.slot === 'P') localStorage.setItem('rs_sd_gun', G.id); } catch (e) {} } }
@@ -549,7 +564,7 @@ export class SearchDestroy {
     if (m.ld && typeof m.ld === 'object') this.loadsIn(m.ld); this.cashIn(m.cash);
     if (Array.isArray(m.hist)) this.hist = m.hist.filter(h => Array.isArray(h) && (h[0] === 'R' || h[0] === 'B')).slice(-12).map(h => [h[0], String(h[1] || '').slice(0, 10)]);
     this.layPicks(m.pk); this.bomb = { st: m.car ? 'carried' : 'none', id: m.car != null ? String(m.car) : null }; this.bombMsg = { ...this.bomb }; this.bombAt = 0; this.boomFx = 0;
-    for (const [, D] of this.drops) this.grp.remove(D.mesh); this.drops.clear(); this.clearMarks(); for (const pr of this.projs || []) this.grp.remove(pr.m); this.projs = []; for (const s2 of this.stuck || []) this.grp.remove(s2.m); this.stuck = []; this.dmgLog = []; this.deathCam = null; this.boughtNow = {}; this.mendGlass();
+    for (const [, D] of this.drops) this.grp.remove(D.mesh); this.drops.clear(); this.clearMarks(); for (const pr of this.projs || []) this.grp.remove(pr.m); this.projs = []; for (const s2 of this.stuck || []) this.grp.remove(s2.m); this.stuck = []; this.dmgLog = []; this.deathCam = null; this.boughtNow = {}; this.asks.length = 0; this.mendGlass();
     this.phase = 'buy'; this.endsAt = this.clock + (Number(m.bt) || SD.BUY_T); this.countN = null; this.warmHold = this.clock + 1;      // (warmHeld below)
     // bots on everyone's game: a puppet each (made once, kept round to round)
     for (const [id, f] of this.F) if (f.bot && !this.puppets.has(id)) this.makePuppet(f);
@@ -673,7 +688,13 @@ export class SearchDestroy {
     const G = GUN[gunOk(id)]; if (!G) return; if (this.phase !== 'buy') { this.toast('THE SHOP\'S ONLY OPEN AT THE START OF A ROUND'); return; }
     const L = (this.mine() || {}).load || {}; if (L[G.slot] === G.id) { this.switchTo(G.slot); return; }
     if (G.cost > (this.cash[this.me] ?? SD.CASH0) + this.refundFor(G.slot)) { sfx('sd_nocash', null, 0.8); this.toast(`NEED ${money(G.cost)} FOR THE ${G.name}`); return; }
-    this.my.picked = true; this.ask('sdBuy', { g: G.id });
+    this.my.picked = true; const slot = this.refundFor(G.slot); this.ask('sdBuy', { g: G.id }); if (!this.host) this.takeNow(G, L, slot);
+  }
+  // a joiner's buy: in their hands at once, by the host's own sums, not a trip to the host and back later. The host's
+  // answer (loadNews) puts it right if it's not what was asked
+  takeNow(G, L, back) {
+    this.asks.push(performance.now()); const l = { P: L.P, S: L.S, [G.slot]: G.id };
+    this.loadNews({ guess: true, id: this.me, p: l.P || '', s: l.S || FREE_GUN, c: (this.cash[this.me] ?? SD.CASH0) + back - G.cost });
   }
   // (a gun bought this round and swapped for another in the same slot comes back: the host does the sums, this is just to let the buy through)
   refundFor(slot) { const b = this.boughtNow && this.boughtNow[slot], L = (this.mine() || {}).load || {}; return b && L[slot] === b.g ? b.cost : 0; }
@@ -854,7 +875,8 @@ export class SearchDestroy {
     this.coverTick(xr);
     // (the match is over: the final scoreboard is the end screen on a phone or computer, so the receipt card behind it goes)
     if (this.phase === 'over' && !g.renderer.xr.isPresenting && g.director && g.director.receipt && g.director.receipt.visible) g.director.receipt.visible = false;
-    else if (this.phase === 'wait' && (this.helloT -= dt) <= 0) { this.helloT = 3; this.net.send({ t: 'sdHello' }); }
+    else if (this.phase === 'wait' && !this.host && performance.now() >= (this.helloAt || 0)) this.sayHello();
+    if (this.phase === 'wait') this.coverCount();
     // (back after the line dropped mid-match: ask the host how things stand. Kills, the bomb, the score said while we were
     // away were never heard: the dead stood about alive on this phone, and its scoreboard was wrong for the rest of the match.
     // Counted while hosting too: a host whose line drops is back as a player (hosting moved on), and has to ask the same)

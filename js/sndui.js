@@ -12,7 +12,8 @@ import { MapView } from './minimap.js';
 import { svg } from './menuart.js';
 import { pcolDot, pcolOf } from './pcolors.js';      // (each player's own colour: a dot by their name, the team's colour stays the team's)      // (drawn icons on its menus, not emoji)
 import { viewW, viewH } from './perf.js';      // (the screen's size without a layout)
-import { HP, GUNS, GUN, PRIMARIES, SIDEARMS, FREE_GUN, gunBars, drawGunArt, foodGuns, money, TEAMS, SDW } from './sndkit.js';
+import { HP, GUNS, GUN, PRIMARIES, SIDEARMS, FREE_GUN, gunBars, drawGunArt, gunArtHere, foodGuns, money, TEAMS, SDW } from './sndkit.js';
+import { artReady, ART_W, ART_H } from './gunsahead.js';
 import { SHOP, gunSheet, gunTraits } from './sndshop.js';      // (the shop's showcase, and a gun's numbers)
 
 // (the teams' names, the kill verbs and the multi-kill calls: sndkit.js, food or not)
@@ -333,6 +334,9 @@ export const UI = {
   },
   coverTick(xr) { const on = !!this.covering; if (this.teamsEl.classList.contains('on') !== (on && !xr)) { this.teamsEl.classList.toggle('on', on && !xr); document.body.classList.toggle('sd-teams', on && !xr); } this.coverVR.visible = on && xr; },
   coverOff() { this.covering = false; this.coverTick(false); },
+  // who it's waiting for, and how long for at most (s: seconds from now), counted down
+  coverSay(what, s) { this.coverWhat = what; this.coverEnd = s > 0 ? performance.now() + s * 1000 : 0; },
+  coverCount() { if (!this.covering || !this.coverWhat || !this.teamsEl) return; const n = this.coverEnd ? Math.ceil((this.coverEnd - performance.now()) / 1000) : 0, t = this.coverWhat + (n > 0 ? ` · ${n}` : '…'); if (t !== this.coverTxt) { this.coverTxt = t; this.teamsEl.querySelector('p').textContent = t; } },
   disposeUI() { for (const c of CARD_ART.values()) c.remove();      // (the kept gun pictures come off this game's cards: one still on its card kept the whole game in memory)
    
     if (this.map) { this.map.dispose(); this.map = null; }
@@ -365,7 +369,7 @@ export const UI = {
     // (each card's picture drawn once and its canvas put back in the new card every round: twelve new canvases, each
     // with its own drawing context, every time the shop opened was a freeze between rounds on a phone)
     el.querySelectorAll('.card canvas').forEach((c) => { const k = (foodGuns() ? 'f' : 'r') + c.closest('.card').dataset.g; let a = CARD_ART.get(k);
-      if (!a) { a = c; drawGunArt(c.getContext('2d'), c.closest('.card').dataset.g, 6, 4, 288, 102); CARD_ART.set(k, a); } else c.replaceWith(a); });
+      if (!a) { a = c; CARD_ART.set(k, a); const id = c.closest('.card').dataset.g, paint = () => drawGunArt(c.getContext('2d'), id, 6, 4, ART_W, ART_H); if (gunArtHere(id, ART_W, ART_H)) paint(); else artReady(id).then(paint); } else c.replaceWith(a); });      // (painted beforehand: gunsahead.js)
     // (a tap does its thing at once; never while a finger's turning or pinching the gun: a gesture never presses a button)
     const on = (sel, f) => el.querySelectorAll(sel).forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); const sw = this.shopSwallow; if (sw && sw.b === b && performance.now() - sw.t < 400) { this.shopSwallow = null; return; } if (!this.stageHeld && this.pickOpen) f(b, e); }));
     on('.tab', (b) => this.shopTab(b.dataset.t)); on('.card', (b) => this.shopPick(b.dataset.g)); on('.nav.l', () => this.shopStep(-1)); on('.nav.r', () => this.shopStep(1));
