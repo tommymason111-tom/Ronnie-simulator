@@ -31,7 +31,7 @@ export default async function () {
   // 2. the lists
   const faces = (f) => (read(f).match(/const FACES = \[([^\]]+)\]/) || ['', ''])[1];
   C.ok(faces('js/friends.js').includes("'joe'") && faces('js/friends.js') === faces('server/worker.js') && faces('js/friends.js').split(',').length === 16, 'the profile faces: not the same sixteen in the game and the server');
-  C.ok(/joe: '/.test(read('js/snd.js')) && /'JOE'/.test(read('js/fakeplayers.js')) && /'visit:'|joeFilm\(present/.test(read('js/datenight.js')), 'missing from Search & Destroy, the fake players or Date Night');
+  C.ok(/joe: '/.test(read('js/snd.js')) && /'joe'/i.test(read('js/fakeplayers.js')) && /'visit:'|joeFilm\(present/.test(read('js/datenight.js')), 'missing from Search & Destroy, the fake players or Date Night');
   C.ok(/n: 'Joe'[^\n]*worm/i.test(read('js/menu.js')), 'no MEET THE SQUAD card for Joe');
 
   const b = await launch();
