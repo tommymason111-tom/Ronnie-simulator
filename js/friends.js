@@ -47,9 +47,9 @@ const errText = (j) => (j && j.error ? j.error.replace(/^./, c => c.toUpperCase(
 const picCache = new Map(); let picWant = new Set(), picT = 0;
 try { const mine = JSON.parse(LS.get('rs_mypicimg', 'null')); if (mine && mine.id) picCache.set(mine.id, mine); } catch (e) {}
 function picSrc(pic, id, c) {
-  if (typeof pic === 'string' && pic.startsWith('ink:') && FACES.includes(pic.slice(4))) return `./assets/portraits/ink/${pic.slice(4)}.webp`;
+  if (typeof pic === 'string' && pic.startsWith('ink:') && FACES.includes(pic.slice(4))) return `./assets/portraits/ink/${pic.slice(4)}.webp${window.FACE_V || ''}`;
   if (typeof pic === 'string' && /^up:\d{1,6}$/.test(pic) && ID_RE.test(id || '')) { const h = picCache.get(id); if (h && h.v === pic) return h.img; picWant.add(id); clearTimeout(picT); picT = setTimeout(fetchPics, 50); }
-  return `./assets/portraits/ink/${FACES.includes(c) ? c : 'ronnie'}.webp`;
+  return `./assets/portraits/ink/${FACES.includes(c) ? c : 'ronnie'}.webp${window.FACE_V || ''}`;
 }
 async function fetchPics() { const ids = [...picWant].slice(0, 12); picWant = new Set([...picWant].slice(12)); if (!ids.length) return;
   const j = await call({ a: 'pics', ids }); if (j && j.pics) { let any = false; for (const [id, p] of Object.entries(j.pics)) if (p && typeof p.img === 'string' && /^data:image\/(webp|jpeg);base64,/.test(p.img)) { picCache.set(id, p); any = true; } if (any) { draw(true); try { window.dispatchEvent(new Event('rs-pics')); } catch (e) {} } }
@@ -232,7 +232,7 @@ function profileHtml() {
   const cur = S.me.pic || '', next = S.me.next && S.me.next > Date.now() ? 'You can change it again ' + new Date(S.me.next).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' }) + '.' : 'You can change it once a day.';
   return `<div class="bk"><b>USERNAME</b><div class="rules">${S.me.u ? esc('@' + S.me.u) + ' · ' + next : 'Not picked yet.'}</div><div class="two"><button data-uname="1">${S.me.u ? 'CHANGE USERNAME' : 'PICK A USERNAME'}</button></div></div>
     <div class="bk"><b>YOUR PICTURE</b><div class="rules">A squad face, or your own photo (cut to a circle, kept small).</div>
-    <div class="faces">${FACES.map(f => `<button data-face="${f}" class="${cur === 'ink:' + f ? 'on' : ''}" aria-label="${f}"><img src="./assets/portraits/ink/${f}.webp" alt=""></button>`).join('')}</div>
+    <div class="faces">${FACES.map(f => `<button data-face="${f}" class="${cur === 'ink:' + f ? 'on' : ''}" aria-label="${f}"><img src="./assets/portraits/ink/${f}.webp${window.FACE_V || ''}" alt=""></button>`).join('')}</div>
     <div class="two"><button class="go" data-upl="1">UPLOAD A PHOTO</button></div><input type="file" id="fr-file" accept="image/*" hidden></div>
     <div class="bk"><b>BACK UP YOUR ACCOUNT</b><div class="rules">Keep this somewhere safe. If the browser's cleared, paste it back and your username and friends come back. Don't share it: it's your key.</div>
     <textarea id="fr-bk-out" rows="2" readonly>RSF-${myKey()}</textarea><div class="two"><button data-bkcopy="1">COPY BACKUP</button></div>

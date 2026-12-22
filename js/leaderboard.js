@@ -42,7 +42,7 @@ const OTHER = [['squad', 'THE WHOLE SQUAD'], ['runpub', 'RUN THE PUB'], ['bbq', 
 const api = (body) => (window.RSFriends && window.RSFriends.api ? window.RSFriends.api(body) : Promise.resolve(null));
 export const getStatBoard = (b) => api({ a: 'board', b });
 export const getStats = (q) => api({ a: 'stats', ...(q || {}) });
-const picOf = (p) => (window.RSFriends && window.RSFriends.picSrc ? window.RSFriends.picSrc(p.pic, p.id, p.c) : `./assets/portraits/ink/${p.c || 'ronnie'}.webp`);
+const picOf = (p) => (window.RSFriends && window.RSFriends.picSrc ? window.RSFriends.picSrc(p.pic, p.id, p.c) : `./assets/portraits/ink/${p.c || 'ronnie'}.webp${window.FACE_V || ''}`);
 const myName = () => { try { return (window.RSFriends && window.RSFriends.state && window.RSFriends.state.me && window.RSFriends.state.me.u) || ''; } catch (e) { return ''; } };
 const OFF = '<div class="msg">Player stats aren\'t switched on yet (or you\'re offline). They count games played in a room, by username.</div>';
 
@@ -108,7 +108,7 @@ export function openBoards(first = 'eatoff') {
     const d = await getBoard(b); if (!live(tok)) return;
     if (!d) { list.innerHTML = '<div class="msg">The leaderboards aren\'t switched on yet (or you\'re offline). Your scores still count on this device.</div>'; return; }
     if (!d.top.length) { list.innerHTML = `<div class="msg">Nobody's on this one yet. Be the first!</div>`; return; }
-    list.innerHTML = d.top.map((r, i) => `<div class="row${r.me ? ' me' : ''}" style="animation-delay:${i * 0.03}s"><span class="rk${r.rank <= 3 ? ' m' + r.rank : ''}">${r.rank}</span><img src="./assets/portraits/${esc(r.c || 'ronnie')}.webp" alt="" onerror="this.style.visibility='hidden'"><span class="nm">${esc(r.n)}${b === 'ranked' && r.g ? ` <small>${r.w}W · ${r.g} played</small>` : ''}</span><span class="sc">${UNIT[b](r.s)}</span></div>`).join('');
+    list.innerHTML = d.top.map((r, i) => `<div class="row${r.me ? ' me' : ''}" style="animation-delay:${i * 0.03}s"><span class="rk${r.rank <= 3 ? ' m' + r.rank : ''}">${r.rank}</span><img src="./assets/portraits/${esc(r.c || 'ronnie')}.webp${window.FACE_V || ''}" alt="" onerror="this.style.visibility='hidden'"><span class="nm">${esc(r.n)}${b === 'ranked' && r.g ? ` <small>${r.w}W · ${r.g} played</small>` : ''}</span><span class="sc">${UNIT[b](r.s)}</span></div>`).join('');
     you.textContent = d.me ? `YOU: #${d.me.rank} of ${d.n} · ${UNIT[b](d.me.s)}` : 'Play it to get on the board!';
   };
   // PLAYER STATS: a game's boards, then one of them

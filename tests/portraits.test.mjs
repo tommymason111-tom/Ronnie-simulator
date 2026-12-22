@@ -1,5 +1,6 @@
 // EVERY CHARACTER'S FACE SHOWS: on WHO ARE YOU?, MEET THE SQUAD and the lobby slot (no "?" fallback; the live site is
 // case-sensitive, so the file must exist under exactly that name). NEXT sits clear of the cards, nothing drifts over them.
+import crypto from 'crypto';
 import { launch, newPage, sleep, checker } from './lib/game.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';
 import fs from 'fs';
@@ -17,6 +18,11 @@ export default async function () {
     C.ok(m.model === d.file, `${id}: portrait is of ${m.model}, the game uses ${d.file}: run node tools/portraits.mjs ${id}`);
     C.ok(m.hash === hashOf(d.file), `${id}: ${d.file} changed since its portrait was made: run node tools/portraits.mjs ${id}`);
     C.ok(fs.readFileSync(path.join(ROOT, `assets/portraits/${id}.webp`)).length > 2000, `${id}: portrait file missing or empty`); }
+  // a remade face is shown at once: every face picture's address ends in a hash of them all (window.FACE_V, tools/stamp.py), or a phone
+  // goes on showing its saved copy of the old one (the owner's MEET THE SQUAD, 2026-12-22)
+  { const dir = path.join(ROOT, 'assets/portraits'), all = fs.readdirSync(dir, { recursive: true }).map(String).filter(f => f.endsWith('.webp')).map(f => path.join(dir, f)).sort(), h = crypto.createHash('sha256'); for (const f of all) h.update(fs.readFileSync(f));
+    C.ok(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').includes(`window.FACE_V = '?f=${h.digest('hex').slice(0, 10)}'`), 'a face picture changed without python3 tools/stamp.py: phones would keep showing the old one');
+    for (const f of fs.readdirSync(path.join(ROOT, 'js')).filter(f => f.endsWith('.js'))) fs.readFileSync(path.join(ROOT, 'js', f), 'utf8').split('\n').forEach((l, i) => { if (!l.trim().startsWith('//')) for (const m of l.matchAll(/assets\/portraits\/.{0,90}?\.webp(.{0,24})/g)) C.ok(/FACE_V/.test(m[1]), `js/${f}:${i + 1}: a face picture's address without window.FACE_V`); }); }
   C.ok(man.aidano && man.aidano.hash === man.aidan.hash && fs.readFileSync(path.join(ROOT, 'assets/portraits/aidano.webp')).equals(fs.readFileSync(path.join(ROOT, 'assets/portraits/aidan.webp'))), 'aidano.webp is not a copy of aidan.webp');
   try {
     const p = await newPage(b, { width: 390, height: 844, mobile: true }), ev = (f, a) => p.evaluate(f, a);

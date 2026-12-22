@@ -233,7 +233,7 @@ body.rp-tight #rp-orders [data-min], body.rp-tight #rp-events [data-min] { white
     const cv = this.vrCv = document.createElement('canvas'); cv.width = 256; cv.height = 256; this.vrTex = new THREE.CanvasTexture(cv); this.vrTex.colorSpace = THREE.SRGBColorSpace;
     this.vr = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.1), new THREE.MeshBasicMaterial({ map: this.vrTex, transparent: true, depthTest: false })); this.vr.renderOrder = 20; this.vr.visible = false; this.g.scene.add(this.vr);
   }
-  portrait(c) { const id = c && (c.def && c.def.portrait || c.id); return `./assets/portraits/${id}.webp`; }
+  portrait(c) { const id = c && (c.def && c.def.portrait || c.id); return `./assets/portraits/${id}.webp${window.FACE_V || ''}`; }
   popCard(j) {
     const esc = (t) => String(t).replace(/</g, '&lt;');
     this.pop.innerHTML = `<div class="top"><img src="${this.portrait(j.from)}" onerror="this.style.display='none'"><div><div class="who">${esc(j.from.name.toUpperCase())} NEEDS YOU</div><h3>${j.icon} ${j.title}</h3></div></div><div class="said">"${esc(j.said)}"</div><ol>${j.steps.map(s => `<li>${esc(s.text)}</li>`).join('')}</ol>`;
