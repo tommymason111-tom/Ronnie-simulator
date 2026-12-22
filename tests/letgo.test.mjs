@@ -34,10 +34,10 @@ export default async function () {
       window.__left = () => window.__refs.filter(r => r.deref()).length; });
     await p.evaluate(() => window.__old()); await sleep(3000);
     console.log(`  letgo ${BROWSER}: left alone for 3s, ${await p.evaluate(() => window.__left())} of an old world's 5 still here`);
-    const sweep = (o) => p.evaluate(async (o) => { const { sweepNow } = await import('./js/letgo.js'), t0 = performance.now(), n = await sweepNow(() => window.__left() === 0, o); return { n, ms: Math.round(performance.now() - t0), left: window.__left() }; }, o);
+    const sweep = (o) => p.evaluate(async (o) => { const { sweepNow } = await import('./js/letgo.js'), t0 = performance.now(), n = await sweepNow(window.__refs, o); await new Promise(r => setTimeout(r, 20)); return { n, ms: Math.round(performance.now() - t0), left: window.__left() }; }, o);
     for (let k = 1; k <= 3; k++) { if (k > 1) { await p.evaluate(() => window.__old()); await sleep(300); } const r = await sweep({});
       console.log(`  letgo ${BROWSER}: old world ${k}: ${r.left ? r.left + ' of 5 STILL HERE' : 'gone'} after ${r.n} rounds, ${r.ms}ms`); C.ok(r.left === 0 && r.n >= 0, `old world ${k}: ${r.left} of its 5 things still here after sweepNow (${r.n} rounds, ${r.ms}ms)`); }
-    for (const drop of [true, false]) { await p.evaluate(() => window.__old()); await sleep(300); const r = await sweep({ drop, rounds: 60 }); console.log(`  letgo ${BROWSER}: for the log, each piece ${drop ? 'let go of at once' : 'left for the sweep'}: ${r.left} of 5 left after ${r.n} rounds, ${r.ms}ms`); }
+    for (const drop of [true, false]) { await p.evaluate(() => window.__old()); await sleep(300); const r = await sweep({ drop, ms: 3000 }); console.log(`  letgo ${BROWSER}: for the log, each piece ${drop ? 'let go of at once' : 'left for the sweep'}: ${r.left} of 5 left after ${r.n} rounds, ${r.ms}ms`); }
     await p.evaluate(() => window.__old(true)); await sleep(100); const h = await sweep({}); console.log(`  letgo ${BROWSER}: one that's still held: gave up after ${h.ms}ms`);
     C.ok(h.n === -1 && h.left > 0 && h.ms < 6000, `a world that's still held: sweepNow should give up quickly: ${JSON.stringify(h)}`);
     C.ok(!p.errors.length, 'page errors: ' + p.errors.slice(0, 3).join(' | '));

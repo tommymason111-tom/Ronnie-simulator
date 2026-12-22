@@ -20,23 +20,31 @@ export function letGo(...things) {
   return n;
 }
 
-// 2. sweepNow(gone): the browser asked to sweep up, until gone() says the old things have been. A backup: what matters is let
-//    go of by hand. A page can't order a sweep, but every browser does one when it's asked for enough memory, so it's
-//    asked for some, a piece at a time, and it's dropped again. ON A PHONE THAT'S NEARLY FULL this has to be safe, so:
-//      a piece is 8MB and nothing's ever written in it. Chrome hands out such a piece as a promise: no real memory behind it till
-//      it's written in, so however many are waiting for the sweep they come to nothing;
+// 2. sweepNow(old): the browser asked to sweep up, until everything in old (WeakRefs) has been. A backup: what matters is let
+//    go of by hand. A page can't order a sweep, but every browser does one once it's been asked for enough memory, so it's
+//    asked for some, a piece at a time, and it's all dropped again. ON A PHONE THAT'S NEARLY FULL this has to be safe, so:
+//      a piece is 8MB and nothing's ever written in it. Chrome hands one out as a promise: no real memory behind it till it's
+//      written in (measured: 256MB of them held, and the page's own memory went from 15MB to 16). It has to hold on to them for a
+//      moment (one that's dropped at once goes in a quick little sweep, and the big one never comes: that's how it was first,
+//      and with a whole game's heap behind it nothing went), never more than `most` at once. All 64 in one go gets the big sweep
+//      there and then (a pause: behind a loading screen only); a few at a time gets it done in the gaps (each: 8);
 //      Safari may clear a piece as it hands it over, which is real memory for a moment: there each is let go of (letGo)
 //      before the next is asked for, so there's never more than the one. (It counts what it's been asked for, not
-//      what's still there, so it still sweeps);
-//      it stops the moment the old things have gone, and after `rounds` whatever happens; and if a piece can't be had, it stops.
-//    Returns how many rounds it took (0: already gone), or -1 if they never went.
+//      what's still there, so it still sweeps: tests/letgo on WebKit);
+//      it stops the moment the old things have gone, or at `ms`, or when stop() says so, or if a piece can't be had.
+//    Returns how many rounds it took (0: already gone), or -1 if they hadn't gone.
 export const PIECE = 8 * 1048576, SAFARI = typeof navigator !== 'undefined' && /^Apple/.test(navigator.vendor || '');
-export async function sweepNow(gone, { rounds = 40, each = 4, drop = SAFARI, nap = 8 } = {}) {
-  const rest = (t) => new Promise(r => setTimeout(r, t));
-  await rest(0); if (gone()) return 0;
-  for (let i = 1; i <= rounds; i++) {
-    await rest(0);      // (asking a WeakRef keeps what it points at till this turn ends, and the sweep may come in the very next line: so always a new turn between looking and asking)
-    try { for (let k = 0; k < each; k++) { const b = new ArrayBuffer(PIECE); if (drop) letGo(b); } } catch (e) { return -1; }
-    await rest(nap); if (gone()) return i; }
+export async function sweepNow(old, { ms = 1500, each = SAFARI ? 4 : 64, most = 64, drop = SAFARI, nap = 8, stop = () => false } = {}) {
+  const rest = (t) => new Promise(r => setTimeout(r, t)), t0 = performance.now(); let held = [], no = false;
+  // (told when each has gone (FinalizationRegistry), never asked: a sweep's done a bit at a time, and asking a WeakRef in the middle of one counts
+  // as using what it points at, so it's kept till the next. Asked every round, as it was first, the old game stayed 7 seconds and
+  // a dozen sweeps, 2026-12-22)
+  await rest(0); let left = 0; if (typeof FinalizationRegistry === 'undefined') return -1; const told = new FinalizationRegistry(() => { left--; });
+  (() => { for (const w of old) { const x = w && w.deref(); if (x) { left++; told.register(x, 0); } } })();
+  const gone = () => left <= 0; if (gone()) return 0;
+  for (let i = 1; performance.now() - t0 < ms && !stop(); i++) {
+    await rest(0);
+    try { if (held.length >= most) held = []; for (let k = 0; k < each; k++) { const b = new ArrayBuffer(PIECE); if (drop) letGo(b); else held.push(b); } } catch (e) { no = true; }      // (none to be had: it'll have swept up before it said so)
+    await rest(nap); if (gone()) return i; if (no) break; }
   return -1;
 }

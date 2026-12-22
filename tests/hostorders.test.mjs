@@ -14,7 +14,7 @@ import { ROOT, checker } from './lib/game.mjs';
 import { installGlobals, makeEnv } from './lib/durable.mjs';
 
 const real = { setImmediate: globalThis.setImmediate }, turn = () => new Promise(r => real.setImmediate(r));
-const PLACES = ['pub', 'garden'], LAG = 40;
+const PLACES = ['pub', 'garden'], LAG = 40, OVER = 10;
 
 class Sim {
   constructor(worker, env, Net, log) { Object.assign(this, { worker, env, Net, log, t: 1.8e12, q: [], n: 0, cur: null, worlds: 0 }); this.t0 = this.t; }
@@ -28,9 +28,12 @@ class Sim {
       if (k < 0 || this.q[k].t > end) break; const e = this.q[k]; this.q[k] = this.q[this.q.length - 1]; this.q.pop();
       if (e.off || (e.page && e.page.dead)) continue;
       if (e.page && e.page.frozenTo > e.t) { e.t = e.page.frozenTo; this.q.push(e); continue; }
-      this.t = Math.max(this.t, e.t); this.cur = e.page; e.f(); await turn(); this.cur = null; }
-    this.t = end;
+      this.two(Math.max(this.t, e.t)); this.t = Math.max(this.t, e.t); this.cur = e.page; e.f(); await turn(); this.cur = null; }
+    this.two(end); this.t = end;
   }
+  // how long two pages, both going, have each thought they're the host (over), and with the room passing on what both of them say (both)
+  two(to) { const hs = (this.tabs || []).filter(t => { const p = t.page, n = p && p.net; return n && !p.dead && p.frozenTo <= this.t && n.host && n.wanted; }), on = hs.filter(t => { const w = t.page.net.ws; return w && w.readyState === 1 && w.sock && !w.sock.closed; });
+    const d = (to - this.t) / 1000; this.a = hs.length > 1 ? (this.a || 0) + d : 0; this.b = on.length > 1 ? (this.b || 0) + d : 0; this.over = Math.max(this.over || 0, this.a); this.both = Math.max(this.both || 0, this.b); }
 }
 
 // a line to the room (the browser's WebSocket, over a pretend network)
@@ -99,11 +102,12 @@ async function play(S, o) {
   const as = (tab, f) => S.at(0, tab.page, f), H = new Tab(S, 'HOSTY'), G = new Tab(S, 'GUESTY'), all = [H, G];
   H.open(); as(H, () => H.page.connect()); await S.run(1); G.open(); as(G, () => G.page.connect()); await S.run(1);
   const T = o.third ? new Tab(S, 'THIRDY') : null; if (T) { all.push(T); T.open(); as(T, () => T.page.connect()); await S.run(1); }
-  as(H, () => { H.page.place = 'pub'; H.page.go(true); }); await S.run(o.at === 'play' ? 30 : o.at === 'early' ? 2 : 6);
+  S.tabs = all; as(H, () => { H.page.place = 'pub'; H.page.go(true); }); await S.run(o.at === 'play' ? 30 : o.at === 'early' ? 2 : 6);
   const world = H.page.world; let rest = Math.max(o.frz, o.re ?? 0, (o.re ?? 0) + (o.boot || 0)) + 1;
   // (what's to come, in seconds from the freeze)
   S.at(0, null, () => (o.times ? H.stutter(o.times, o.frz, o.gap) : H.freeze(o.frz))); if (o.times) rest = Math.max(rest, o.times * (o.frz + o.gap));
   if (o.re != null) S.at(Math.max(0, o.re * 1000), null, () => G.reload(o.boot));
+  if (o.mh) { S.at(o.mh * 1000, null, () => { if (G.page.net.host) S.mateHosted = 1; G.freeze(o.mhFrz); }); rest = Math.max(rest, o.mh + o.mhFrz); }      // (the mate held up while it's the host)
   if (o.mateFrz) { S.at((o.re + o.boot + 6) * 1000, null, () => G.freeze(o.mateFrz)); rest = Math.max(rest, o.re + o.boot + 6 + o.mateFrz); }
   if (o.hostAgain) { S.at((o.frz + o.hostAgain) * 1000, null, () => H.freeze(75)); rest = Math.max(rest, o.frz + o.hostAgain + 76); }
   if (o.hostRe != null) { S.at((o.frz + o.hostRe) * 1000, null, () => H.reload(5)); rest = Math.max(rest, o.frz + o.hostRe + 6); }
@@ -113,13 +117,14 @@ async function play(S, o) {
   // with nobody running it for longer than the room takes to give up on a host, and one more go for them, back a moment: 90 s)
   const by = o.re == null || o.mateFrz ? 0 : Math.max(o.re + o.boot, 62) + 45, before = by ? Math.min(by, rest + 60) : 0; let waited = false;
   if (before) { await S.run(before); waited = !G.page.running; }
-  let empty = 0, worst = 0; for (let t = before; t < rest + 60; t++) { await S.run(Math.min(1, rest + 60 - t)); empty = G.page.running && G.page.hollow ? empty + 1 : 0; worst = Math.max(worst, empty); }
+  let empty = 0, worst = 0; for (let t = before; t < rest + 60; t++) { await S.run(Math.min(1, rest + 60 - t)); empty = !(G.page.running && G.page.hollow) ? 0 : G.page.frozenTo > S.t ? empty : empty + 1;      // (a page that's stopped dead isn't waiting)
+    worst = Math.max(worst, empty); }
   const st = all.map(t => { const p = t.page, n = p.net; return { who: t.name, on: n && n.status, host: !!(n && n.host), running: !!p.running && !p.hollow, world: p.world || 0, place: p.place, knows: n && n.hostId, n: n && n.players.size, ups: t.loads }; });
-  const hosts = st.filter(s => s.host), h = hosts[0], bad = []; if (waited) bad.push(`GUESTY still wasn't in the game ${Math.round(before)}s after the freeze`); if (worst > 90) bad.push(`GUESTY was in a game nobody was running for ${worst}s`);
+  const hosts = st.filter(s => s.host), h = hosts[0], bad = []; if (S.over > OVER) bad.push(`two pages thought they were the host for ${S.over.toFixed(1)}s`); if (waited) bad.push(`GUESTY still wasn't in the game ${Math.round(before)}s after the freeze`); if (worst > 90) bad.push(`GUESTY was in a game nobody was running for ${worst}s`);
   if (hosts.length !== 1) bad.push(`${hosts.length} hosts`);
   for (const s of st) { if (s.running && !s.world) bad.push(`${s.who}'s game is empty`); if (s.on !== 'on') bad.push(`${s.who} isn't in the room`); if (!s.running) bad.push(`${s.who} isn't in the game`); else if (h && (s.world !== h.world || s.place !== h.place)) bad.push(`${s.who} is in a different game from the host`); if (s.n !== all.length - 1) bad.push(`${s.who} sees ${s.n} others`); }
   // (and the game that was on is still the one that's on, if the host was only out of it for a moment, or back before the mate could be in)
-  if (o.at === 'play' && o.hostRe == null && !o.hostAgain && !o.own && !o.times && (o.frz <= 66 || (o.re != null && o.re + o.boot > o.frz - 15)) && h && h.world !== world) bad.push('the game that was on was lost');
+  if (o.at === 'play' && o.hostRe == null && !o.hostAgain && !o.own && !o.times && !o.mh && (o.frz <= 66 || (o.re != null && o.re + o.boot > o.frz - 15)) && h && h.world !== world) bad.push('the game that was on was lost');
   return { bad, st };
 }
 
@@ -132,6 +137,8 @@ export function orders() {
   for (const at of ['early', 'load', 'play']) for (const frz of [30, 59, 62, 90, 150]) { add({ at, frz }); for (const re of [1.5, 30, 58, 61, 66, frz - 1, frz + 1, frz + 5]) for (const boot of [2, 12, 35, 63, 100]) add({ at, frz, re, boot }); }
   // the host put out over and over, a second or few of life in between, the mate in the lobby or loading all the while
   for (const at of ['load', 'play']) for (const times of [2, 3, 4]) for (const frz of [62, 75, 105]) for (const gap of [0.1, 0.5, 1, 2, 3, 5, 9]) for (const re of [1.5, 58, 64]) for (const boot of [2, 35, 63]) for (const third of [0, 1]) add({ at, times, frz, gap, re, boot, ...(third ? { third } : {}) });
+  // the host out for good or for a bit, and the mate, hosting by then, held up as well (GitHub, 2026-12-22: 181 s and 318 s in one go)
+  for (const at of ['load', 'play']) for (const frz of [62, 75, 130]) for (const mh of [61.5, 66, 70, 74, 80, 100]) for (const mhFrz of [30, 59, 62, 90, 181, 318]) for (const third of [0, 1]) { const T = third ? { third } : {}; add({ at, frz, mh, mhFrz, ...T }); add({ at, frz, mh, mhFrz, re: 1.5, boot: 12, ...T }); }
   // the same as the first lot, with something else going wrong as well
   for (const at of ['load', 'play']) for (const frz of [62, 90]) for (const re of [1.5, 58, 64, frz + 1]) for (const boot of [2, 35, 63]) {
     for (const hostAgain of [0.1, 1, 4, 20]) add({ at, frz, re, boot, hostAgain }); add({ at, frz, re, boot, mateFrz: 85 }); add({ at, frz, re, boot, mateFrz: 85, hostAgain: 10 });
@@ -148,7 +155,7 @@ export default async function () {
   let S = null; const names = ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'performance', 'WebSocket', 'document', 'window', 'localStorage', 'sessionStorage'], was = names.map(k => [k, Object.getOwnPropertyDescriptor(globalThis, k)]), now0 = Date.now, warn0 = console.warn;
   const store = (k) => ({ getItem: (i) => S.cur.tab[k].get(i) ?? null, setItem: (i, v) => S.cur.tab[k].set(i, String(v)), removeItem: (i) => S.cur.tab[k].delete(i) });
   const { Net } = await import(url(process.env.HO_NET || path.join(ROOT, 'js/net.js')));
-  const list = orders().filter(o => !process.env.HO || o.name === process.env.HO), failed = []; let secs = 0;
+  const list = orders().filter(o => !process.env.HO || o.name === process.env.HO), failed = []; let secs = 0, most = [0, ''], both = [0, ''], mates = 0;
   try {
     const def = (k, d) => Object.defineProperty(globalThis, k, { configurable: true, ...d }), timer = (f, ms, every) => { const s = S, p = S.cur, e = { off: false }; const go = () => { e.cur = s.at(ms, p, () => { if (e.off) return; if (every) go(); f(); }); }; go(); return e; }, stop = (e) => { if (e) { e.off = true; if (e.cur) e.cur.off = true; } };
     def('setTimeout', { value: (f, ms) => timer(f, ms) }); def('setInterval', { value: (f, ms) => timer(f, ms, true) }); def('clearTimeout', { value: stop }); def('clearInterval', { value: stop });
@@ -156,12 +163,12 @@ export default async function () {
     Date.now = () => S.t; const t0 = process.hrtime.bigint();
     for (const o of list) { const { env, roomFor } = makeEnv(worker.Room); S = new Sim(worker.default, env, Net, !!process.env.HO); S.roomFor = roomFor; def('WebSocket', { value: wsClass(S) });
       let r; try { r = await play(S, o); } catch (e) { r = { bad: ['threw: ' + (e.stack || e)], st: [] }; }
-      if (process.env.HO) console.log('  ' + JSON.stringify(r)); if (r.bad.length) failed.push([o.name, r]); }
+      if (process.env.HO) console.log('  ' + JSON.stringify(r)); if (r.bad.length) failed.push([o.name, r]); if (S.mateHosted) mates++; if ((S.over || 0) > most[0]) most = [S.over, o.name]; if ((S.both || 0) > both[0]) both = [S.both, o.name]; }
     secs = Number(process.hrtime.bigint() - t0) / 1e9;
   } finally { for (const [k, d] of was) { if (d) Object.defineProperty(globalThis, k, d); else delete globalThis[k]; } Date.now = now0; console.warn = warn0; }
   for (const [n, r] of failed.slice(0, 12)) C.ok(false, `${n}: ${r.bad.join(', ')}: ${JSON.stringify(r.st)}`);
   if (failed.length > 12) C.ok(false, `and ${failed.length - 12} more`);
   C.ok(list.length > 0, 'no such order');
-  console.log(`  hostorders: ${list.length} orders in ${secs.toFixed(0)}s, ${failed.length} went wrong`);
+  console.log(`  hostorders: ${list.length} orders in ${secs.toFixed(0)}s, ${failed.length} went wrong; two hosts at once for ${most[0].toFixed(1)}s at the most (${most[1]}), ${both[0].toFixed(1)}s with the room hearing both (${both[1]}); the mate frozen as the host in ${mates}`);
   return C.fails;
 }

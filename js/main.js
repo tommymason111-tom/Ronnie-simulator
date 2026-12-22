@@ -49,6 +49,7 @@ import { FoodDetail } from './fooddetail.js';      // (steam off hot food, conde
 import { EMOTES, CHAR_EMOTES, EmotePlayer, emoteInfo, warmEmotes, emoteStats } from './emotes.js';
 import { mergeMaterialGroups, atlasSigns, viewW, viewH, forgetSigns } from './perf.js';
 import { warmShaders, learnShaders, warmGone } from './shaderwarm.js';
+import { SAFARI } from './letgo.js';
 import { kitDrop } from './emotekit/common.js';
 import { forgetProducts } from './levels/stock.js';
 import { track, trackMax } from './awards.js';
@@ -150,17 +151,20 @@ window.__memNet = (room, place) => {
   await left; GAME.exit = null;
 } })();
 // the last game's world, swept up before anything else is made (memory.js clearOut): as a game ends, and again behind the
-// loading screen before the next one's built. (window.__swept: whoever else wants to start on a clean page)
-function sweepUp(ms = 0) { return (window.__swept = (ms ? new Promise(r => setTimeout(r, ms)) : Promise.resolve()).then(() => clearOut(renderer, [window.__lastScene])).catch(() => -1)); }
+// loading screen before the next one's built (then for 1.5s at most). As one ends it's done in the gaps, nobody waiting on it: the menus never stop for it. (window.__swept: whoever else wants to start on a clean page)
+function sweepUp(ms = 0) { return (window.__swept = (ms ? new Promise(r => setTimeout(r, ms)) : Promise.resolve()).then(() => clearOut(renderer, [window.__lastScene], ms ? { ms: 8000, each: SAFARI ? 4 : 8, nap: 40, stop: () => GAME.busy } : {})).catch(() => -1)); }
 async function runGame(SEL) {
-// ...and make sure everyone's actually arrived before the game starts (so nobody's invisible)
+// ...and make sure everyone's actually arrived before the game starts (so nobody's invisible). The place is built meanwhile: it needs none of
+// them, and a phone's line carries on bringing them down through it. (Waited for first, the two added up: Search & Destroy, which needs ten of them,
+// was twenty seconds longer loading on a phone's line.) They're waited for once it's up (people, below)
+let people = null, placeUp = false;
 { const st = document.getElementById('status'); let done = false;
   setTimeout(() => { if (!done && st) st.textContent = 'Getting the squad ready…'; }, 400);
   window.__ls && window.__ls('squad');
   // (only whoever this game can't start without: squad.js neededFor. The rest carry on arriving while you play)
   if (SEL.mode === 'snd') setTimeout(() => gunsAhead(firstGuns()), 0);      // (Search & Destroy's guns: made off the game's own thread while the level comes in)
   const N = neededFor(SEL.mode, SEL.place, roomChars(), roomChars().length > 0), url = (id) => id === 'tommy' ? modelFor(TOMMY_DEF).url : squadUrl(id);
-  await waitCast(['tommy', ...N.ids].map(url).filter(Boolean), { any: N.any, pool: N.pool.map(squadUrl), each: (k, n) => window.LoadArt && window.LoadArt.bar.step(0.04 + 0.34 * k / n, 0.04 + 0.34 * Math.min(1, (k + 1) / n), 4) }); done = true;
+  people = waitCast(['tommy', ...N.ids].map(url).filter(Boolean), { any: N.any, pool: N.pool.map(squadUrl), each: (k, n) => { const [a, b] = placeUp ? [0.8, 0.09] : [0.04, 0.34]; if (window.LoadArt) window.LoadArt.bar.step(a + b * k / n, a + b * Math.min(1, (k + 1) / n), 4); } }).then(() => { done = true; });
   await Promise.race([holdUnpack(true), new Promise(r => setTimeout(r, 3000))]);      // (nobody half unpacked, big pictures and all, through the level's build)
   if (NEW_ITEMS) await Promise.race([preloadItems(SEL.place), new Promise(r => setTimeout(r, 15000))]);      // (the new item models a place shows from the start, when they're on: newitems.js)
   // (the place is built in one go next: tick the step and let it be drawn first. The loading animations keep going
@@ -197,6 +201,7 @@ const levelMeshes = []; scene.traverse(o => { if (o.isMesh) levelMeshes.push(o);
 releaseLevelGeometry(levelMeshes, Infinity); noteLevelTextures(levelMeshes);      // (each piece's spare copy goes the moment it's first sent to the graphics chip: the peak while loading is what phones close a page for)
 const weather = setupWeather({ renderer, scene, room, camera, place: BUILD[SEL.place] ? SEL.place : 'bedroom' });      // WEATHER + DAY/NIGHT (weather.js): its map of the level, sky, rain; weather.update(dt) each frame
 FLOOR.at = room.floorAt || null;
+placeUp = true; await people;      // (everyone this game needs, before anything's made that needs them)
 room.plan = ['pub', 'shop', 'garden'].includes(SEL.place) ? (() => { try { return buildPlan(renderer, scene, room); } catch (e) { console.warn('map', e); return null; } })() : null;      // (THE MAP: the level from above, made now while it's empty: minimap.js)
 if (room.familyPhotos) setTimeout(() => import('./portraits.js').then(m => m.paintPhotos(renderer, room.familyPhotos)).catch(e => console.warn('photos', e)), 400);   // family photos from the models            // (raised floors: the ragdolls stand on them)
 if (room.shadows) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; }     // sunny places get real sun shadows
@@ -2912,7 +2917,7 @@ window.RS.hint = (t) => touch.hint(t);      // (the game's hint along the middle
 let gone = false;
 function exitGame(to = 'title', o = {}) {
   if (gone) return false; gone = true; window.__crashStep = 'leaving the game'; window.__crashBeat && window.__crashBeat();
-  const step = (k, f) => { try { f(); } catch (e) { console.warn('leaving the game: ' + k, e); try { window.__crash && window.__crash('caught', e, { where: 'leaving the game: ' + k }); } catch (er) {} } };
+  const took = window.__lastExit = {}, step = (k, f) => { const t0 = performance.now(); try { f(); took[k] = Math.round(performance.now() - t0); } catch (e) { console.warn('leaving the game: ' + k, e); try { window.__crash && window.__crash('caught', e, { where: 'leaving the game: ' + k }); } catch (er) {} } };
   step('loop', () => renderer.setAnimationLoop(null));
   step('vr', () => { const s = renderer.xr.getSession(); if (s) s.end().catch(() => {}); });
   step('modes', () => { const d = director; d.running = false; for (const k of ['imposter', 'boss', 'prophunt', 'snd', 'bbqm', 'date']) if (d[k]) { step(k, () => d[k].dispose()); d[k] = null; }
