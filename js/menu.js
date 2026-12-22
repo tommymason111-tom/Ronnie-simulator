@@ -1265,6 +1265,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     $('#ready-mode').innerHTML = `<canvas width="480" height="300" aria-hidden="true"></canvas><span class="lbl" data-ic="game">GAME MODE</span><b>${m.name}</b>`;
     if (window.__howto && window.__howto.drawArt) { window.__howto.drawArt($('#ready-place canvas'), 'place', place, { t: 1 }); window.__howto.drawArt($('#ready-mode canvas'), 'mode', cardOf(mode), { t: 1, v: mode }); }
     $('#ready-desc').textContent = m.desc;
+    try { window.LoadArt.warm(place); } catch (e) {}      // (the loading screen's picture, drawn ahead off the page's thread: js/loadink.js)
   }
 
   // ---------------------------------------------------------------- SQUAD: meet everyone
@@ -1373,7 +1374,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   const markRoom = (o) => { try { const n = mp.net; if (n && n.code && n.wanted) sessionStorage.setItem('rs_inroom', JSON.stringify({ code: n.code, host: !!n.host, t: Date.now(), ...o })); } catch (e) {} };
   const unmarkRoom = () => { try { sessionStorage.removeItem('rs_inroom'); } catch (e) {} };
   // (the loading screen as it is now: to put it straight back up as a new page opens)
-  const lsLook = () => { const cs = document.getElementById('loadscreen').style; return { label: $('#ls-place').textContent, hint: $('#ls-hint').textContent, ac: cs.getPropertyValue('--ac'), ac2: cs.getPropertyValue('--ac2'), bg: cs.getPropertyValue('--lsbg') }; };
+  const lsLook = () => { const cs = document.getElementById('loadscreen').style; return { label: $('#ls-place').textContent, hint: $('#ls-hint').textContent, ac: cs.getPropertyValue('--ac'), ac2: cs.getPropertyValue('--ac2'), bg: cs.getPropertyValue('--lsbg'), ...(window.LoadInk && window.LoadInk.on ? { mood: window.LoadInk.mood(), sky: cs.getPropertyValue('--inksky'), ic: document.getElementById('loadscreen').dataset.inkic } : {}) }; };
   async function mpConnect(code) {
     const { Net, RELAY } = await import('./net.js');
     if (mp.net) mp.net.leave();
@@ -1685,8 +1686,9 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     const showLoading = (ls, place, mode) => {
       const p = ALLPLACES.find(p => p.id === place) || ALLPLACES[0], m = modeInfo(mode), card = CARDS[mode] || CARDS[cardOf(mode)] || CARDS.everyone;
       ls.style.setProperty('--ac', card.ac); ls.style.setProperty('--ac2', card.ac2); if (p.bg) ls.style.setProperty('--lsbg', p.bg);
-      $('#ls-place').textContent = `${p.ico} ${p.name} · ${m.name}`.split(' · ').map(x => x.replace(/ /g, '\u00a0')).join(' · ');      // (it only wraps between the parts, never mid-name: 'WITH / THE SQUAD')
-      const sm = window.__seamless; $('#ls-hint').textContent = sm && sm.hint && sm.place === place ? sm.hint : pickSplash();      // (one funny line, a new one each load; the same one straight after the page started again behind it)
+      const drawn = window.LoadInk && window.LoadInk.places.includes(p.id) && !(window.ronnieHero && window.ronnieHero.inVR);      // (the drawn places have their own icon beside the name, index.html)
+      $('#ls-place').textContent = `${drawn ? '' : p.ico + ' '}${p.name} · ${m.name}`.split(' · ').map(x => x.replace(/ /g, '\u00a0')).join(' · ');      // (it only wraps between the parts, never mid-name: 'WITH / THE SQUAD')
+      const sm = window.__seamless; $('#ls-hint').textContent = sm && sm.hint && sm.place === place ? sm.hint : pickSplash(); $('#ls-hint').classList.toggle('long', $('#ls-hint').textContent.length > 44);      // (one funny line, a new one each load; the same one straight after the page started again behind it)
       ls.classList.remove('no3d', 'fade'); ls.classList.add('on');
       if (window.LoadArt) { try { window.LoadArt.start($('#ls-art'), place, mode); window.LoadArt.bar.reset(); } catch (e) { console.warn('loading picture', e); } }      // (the place you're going to, drawn: loadart.js)
       window.__ls('squad');
@@ -1913,7 +1915,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     const ls = document.getElementById('loadscreen'); try { if (ls) showLoadingNow(ls, pl, md); } catch (e) {}
     // (the loading screen as it is now, put straight back up as the new page opens (index.html), so it never goes away)
     try { const cs = ls.style; sessionStorage.setItem('rs_seamless', JSON.stringify({ place: pl, mode: md, t: Date.now(), room: !!(net && net.code && (net.connected || net.wanted)), why: String(window.__needReload || 'update ' + v),
-      label: $('#ls-place').textContent, hint: $('#ls-hint').textContent, ac: cs.getPropertyValue('--ac'), ac2: cs.getPropertyValue('--ac2'), bg: cs.getPropertyValue('--lsbg') })); } catch (e) {}
+      label: $('#ls-place').textContent, hint: $('#ls-hint').textContent, ac: cs.getPropertyValue('--ac'), ac2: cs.getPropertyValue('--ac2'), bg: cs.getPropertyValue('--lsbg'), ...(window.LoadInk && window.LoadInk.on ? { mood: window.LoadInk.mood(), sky: cs.getPropertyValue('--inksky'), ic: ls.dataset.inkic } : {}) })); } catch (e) {}
     const u = new URL(location.pathname, location.href); if (v) u.searchParams.set('v', v);
     if (net && net.code && (net.connected || net.wanted)) { u.searchParams.set('lobby', net.code); try { sessionStorage.setItem('rs_was_host', net.host ? '1' : ''); if (net.host) sessionStorage.setItem('rs_autogo', JSON.stringify({ place: pl, mode: md, t: Date.now() })); } catch (e) {} }
     else { u.searchParams.set('go', '1'); u.searchParams.set('place', pl); u.searchParams.set('mode', md); try { if (sessionStorage.getItem('rs_dev') === '1') u.searchParams.set('dev', '1'); } catch (e) {} }

@@ -1967,11 +1967,11 @@ const PLACE_LIFE = {
     g.save(); g.translate(122, 197); g.scale(ks, ks); g.fillStyle = '#2e6b3a'; rr(g, -6.5, -4, 13, 6.5, 1); g.fill(); g.fillStyle = '#245a2e'; g.fillRect(-6.5, -4, 13, 2); g.strokeStyle = '#1a1a1a'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(-2.5, -4); g.lineTo(-2, -6); g.lineTo(2, -6); g.lineTo(2.5, -4); g.stroke();
     g.fillStyle = '#e0c040'; g.fillRect(-1, -2, 2, 1.4); g.restore();
     front(g, SQ.LOOK.ian, 82, 198, ih, { la: 1.05 + wide * 0.35, ra: 1.05 + wide * 0.35, le: -0.55 + wide * 0.4, re: -0.55 + wide * 0.4, look: 1, mouth: talk ? 'open' : 'smile', bob: Math.sin(t * 1.4) * 0.4 * ks });
-    // the dogs: the poodle after the little black one, up and down the pavement in front of us
+    // his two dogs (js/loadscene/dogs.js, as on the loading screen): the curly one after the little black one, trotting up and down the pavement in front of us
     const run = (sp, off) => { const u = ((t * sp + off) % 2 + 2) % 2, tri = u < 1 ? u : 2 - u; return { x: 132 + tri * 176, dir: u < 1 ? 1 : -1 }; };
     const d1 = run(0.11, 0), d2 = run(0.11, 0.07);
-    dog(g, d2.x, 199.5, 6.5 * 2, t * 16, d2.dir, 'black');
-    dog(g, d1.x, 199.5, 10.5 * 2, t * 13, d1.dir, 'poodle');
+    const trot = (kind, d, run) => window.DOGS && window.DOGS[kind](g, { x: d.x, y: 199.2 - Math.abs(Math.cos(run)) * 0.9, s: 33, dir: d.dir, pose: 'stand', lw: 0.75, ink: '#1b1226', run, wag: Math.sin(t * 11) * 0.16, nod: Math.sin(run * 2) * 0.03 });
+    trot('black', d2, t * 13); trot('curly', d1, t * 10);
   },
   shop(g, W, H, { t, k, p, load }) {
     if (!load) birds(g, 24, t, 3);
