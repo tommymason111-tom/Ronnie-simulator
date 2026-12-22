@@ -884,8 +884,12 @@ export class SearchDestroy {
     if (this.deathCam && this.clock - this.deathCam.t0 >= 2.8) { this.deathCam = null; if (!this.spect) this.doWatch(true); }      // (the look at who got you's over: watching your team)
     if (me && !me.alive && this.inRound() && !this.spect && !this.deathCam && (this.watchT = (this.watchT || 0) - dt) <= 0) { this.watchT = 1; this.doWatch(true); }
     // near death the world goes muffled, your ears ringing
-    { const mk = alive ? Math.max(me.hp < 30 ? 0.25 + 0.6 * (30 - me.hp) / 30 : 0, this.deafNow()) : 0;      // (nearly dead, or deafened by a bang: sndblast.js)
-      if (Math.abs(mk - (this.muffK || 0)) > 0.04) { this.muffK = mk; setMuffle(mk); } }
+    // (it comes with the hit and eases off over a few seconds to a touch of it: nothing gives you your health back but a
+    // burger, so it used to sit on every sound and voice for the rest of the round (the owner's iPad, 2026-12-22). The
+    // heartbeat and the red edge carry on)
+    if (me && me.hp < (this.hpWas ?? me.hp)) this.hurtT = t; this.hpWas = me ? me.hp : 0;
+    { const low = alive && me.hp < 30 ? (0.25 + 0.6 * (30 - me.hp) / 30) * (0.2 + 0.8 * Math.exp(-Math.max(0, t - (this.hurtT || 0) - 1) / 1.5)) : 0, mk = alive ? Math.max(low, this.deafNow()) : 0;      // (nearly dead, or deafened by a bang: sndblast.js)
+      if (Math.abs(mk - (this.muffK || 0)) > 0.04 || (!mk && this.muffK)) { this.muffK = mk; setMuffle(mk); } }
     // the low health warning: a heartbeat
     if (alive && me.hp < 50 && (this.lowSnd = (this.lowSnd || 0) - dt) <= 0) { this.lowSnd = 1.1; sfx('sd_heartbeat', null, 0.6); }
   }

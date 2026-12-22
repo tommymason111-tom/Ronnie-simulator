@@ -137,12 +137,12 @@ function apply(ctx) {
     const z = Z[id] || (Z[id] = { id, clip: CLIP[id], g: null, srcs: [], next: 0 });
     const C = CACHE[z.clip]; if (C) C.used = t;
     if (!z.g) { if (!C) load(z.clip); else if (C.bufs) play(ctx, z, C.bufs, out); }
-    if (z.g) { z.g.gain.setTargetAtTime(W[id] * LEVEL * (OUTDOOR_K[id] || 1) * duck, t, 0.12); vary(ctx, z, t); }
+    if (z.g) { const v = W[id] * LEVEL * (OUTDOOR_K[id] || 1) * duck; if (!(Math.abs(v - z.v) <= v * 0.01)) { z.v = v; z.g.gain.setTargetAtTime(v, t, 0.12); } vary(ctx, z, t); }      // (only when it's changed: standing still, that's never)
   }
   for (const id in Z) if (!want.includes(id) && Z[id].g) stop(ctx, Z[id]);
 }
 function play(ctx, z, bufs, out) {
-  const t = ctx.currentTime; z.g = ctx.createGain(); z.g.gain.value = 0; z.g.connect(out); z.srcs = [];
+  const t = ctx.currentTime; z.v = NaN; z.g = ctx.createGain(); z.g.gain.value = 0; z.g.connect(out); z.srcs = [];
   for (const b of bufs) {
     const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.loop = true; s.playbackRate.value = 0.98 + Math.random() * 0.04;
     g.gain.value = 0.7; s.connect(g); g.connect(z.g); s.start(t, Math.random() * b.duration); z.srcs.push({ s, g });
