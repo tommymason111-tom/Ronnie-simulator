@@ -7,6 +7,7 @@ rendered from the game's own code and models. If you remake one, keep its size t
 |---|---|---|
 | `st_*`, `sk_*` | the four streets, upright, and their skies | `js/loadscene/*.js`, night colours |
 | `wd_*` | the same streets, wide (1920 x 1200, sky cut out) | the same |
+| `hi_*`, `hw_*` | the four places from higher up, for more than four in the lobby: upright (1170 x 2532) and wide (1920 x 1200), sky cut out, over the same `sk_*`. The camera, and where the ground is at every distance: `tools/home/high.json` | `tools/home/high.mjs` (`js/loadscene/high.js`) |
 | `m_*` | a picture for each game, in the loading screen's style | `js/loadart.js` people in `js/loadscene` places |
 | `p_*` | the squad, drawn, whole body | `js/loadart.js` people |
 | `r_*` | Ronnie, drawn: standing, his three chewing frames, a blink | the same |

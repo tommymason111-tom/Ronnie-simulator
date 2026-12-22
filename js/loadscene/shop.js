@@ -6,9 +6,9 @@
   const FZ = 18, XL = -11.25, XR = 14.6, BZ = 47.7, HT = 5.2, CD = 2.8, CY = 3.62, CT = 0.75, GZ = FZ + 5.8, SX = XR + CD, CZ = FZ - CD, KZ = CZ - 0.5, KX = SX + 0.5, WH = '#f1f3f3', BLUE = '#1e4ea8';
   const FNT = '900 $px "Arial Black", Arial, sans-serif';
 
-  function* draw(g, W, H, moodName) {
+  function* draw(g, W, H, moodName, hi) {      // (hi: the lobby from higher up, high.js. The car park comes right up to us, bay after bay)
     const mood = STREET.MOODS[moodName], wide = W > H, dusk = mood.lit, U = wide ? Math.min(W / 1920, H / 1080) : Math.min(W / 1080, H / 1920), more = H / U - (wide ? 1080 : 1920);
-    const V = wide ? { f: 1420, hy: 612, h: 2.6, cx: 0.455 } : { f: 1430, hy: 985, h: 3.5, cx: 0.5 }, cam = { f: V.f * U, cx: W * V.cx, hy: (V.hy + more * 0.45) * U, h: V.h, U, x: 26.6, yaw: -42 };
+    const V = wide ? { f: 1420, hy: 612, h: 2.6, cx: 0.455 } : { f: 1430, hy: 985, h: 3.5, cx: 0.5 }, cam = hi ? HIGH.cam(W, H, wide ? 2.1 : 1.8, wide ? { at: [XR, FZ], X: 300, s: 35, yaw: -28 } : { at: [XR, FZ], X: 268, s: 35.5, yaw: -24 }) : { f: V.f * U, cx: W * V.cx, hy: (V.hy + more * 0.45) * U, h: V.h, U, x: 26.6, yaw: -42 };
     const S = InkStreet.make(g, W, H, cam, mood), { col, ink, raw, P, plane, on, rect, fill, stroke, path, trim, mass, text, shadeOn, gpoly, gline, gell, tree, hedge, css, lerp } = S;
     const K = STREET.kit(S, wide);
     g.lineJoin = 'round'; g.lineCap = 'round';
@@ -17,7 +17,7 @@
     yield;
     // ================= THE GROUND: grass beyond, then one piece of tarmac to every edge
     { const gr = g.createLinearGradient(0, cam.hy, 0, H); gr.addColorStop(0, col('#7f9d58', 'ground')); gr.addColorStop(1, col('#6f8f4a', 'ground')); g.fillStyle = gr; g.fillRect(0, cam.hy, W, H - cam.hy);
-      const t = g.createLinearGradient(0, cam.hy + 60 * U, 0, H); t.addColorStop(0, col('#74777f', 'ground')); t.addColorStop(1, col('#50535d', 'ground')); path([[-24, 0, -40], [48, 0, -40], [48, 0, 58], [-24, 0, 58]]); g.fillStyle = t; g.fill();
+      const t = g.createLinearGradient(0, cam.hy + 60 * U, 0, H); t.addColorStop(0, col('#74777f', 'ground')); t.addColorStop(1, col(hi ? '#686b76' : '#50535d', 'ground')); path(hi ? [[-25.4, 0, -80], [90, 0, -80], [90, 0, 58], [-25.4, 0, 58]] : [[-24, 0, -40], [48, 0, -40], [48, 0, 58], [-24, 0, 58]]); g.fillStyle = t; g.fill();
       S.speckle(-24, 48, 0.6, 58, 2600, [col('#8b8f99', 'ground', 0.5), col('#3f424b', 'ground', 0.5), col('#80838c', 'ground', 0.45)], 0.016, 51);
       for (const [x, z, r] of [[3.6, 11, 0.45], [10.2, 10.6, 0.3]]) { gell(x, z, r, r * 0.8, col('#2f3139', 'ground', 0.35)); gell(x + 0.2, z, r * 0.5, r * 0.4, col('#2f3139', 'ground', 0.4)); } }
     // the bays: white along the front, three yellow ones with hatching by the doors, a second row across the aisle
@@ -25,7 +25,9 @@
     for (let x = XL + 1.0; x < 27; x += 2.5) if (x < dx0 - 0.1 || x > dx1 + 0.3) if (x < 16) gline([[x, R1], [x, R0]], WL, 0.11);
     for (let i = 0; i < 3; i++) { const x = dx0 + i * 3.7; gline([[x, R1], [x, R0]], YL, 0.13); gline([[x + 2.5, R1], [x + 2.5, R0]], YL, 0.13); gline([[x, R0], [x + 2.5, R0]], YL, 0.13); gline([[x, R1], [x + 2.5, R1]], YL, 0.13); chair(S, x + 1.25, (R1 + R0) / 2 - 0.2, YL);
       if (i < 2) { const a = x + 2.5, b = x + 3.7; S.clipTo([[a, 0, R0], [b, 0, R0], [b, 0, R1], [a, 0, R1]], () => { for (let z = R0 - 1.4; z < R1; z += 0.62) gline([[a, z], [b, z + 1.2]], YL, 0.11); }); gline([[a, R0], [b, R0]], YL, 0.13); gline([[a, R1], [b, R1]], YL, 0.13); } }
-    if (wide) for (let x = 4.3; x < 40; x += 2.5) if (!K.words([x, 4.7], [x, -1])) gline([[x, 4.7], [x, -1]], WL, 0.11);
+    if (hi) { const x0 = -23.2, x1 = 62, wl = col('#f1efe8', 'ground', 0.8), G = S.unview, gc = [col('#9094a0', 'ground', 0.5), col('#454851', 'ground', 0.5), col('#858995', 'ground', 0.45)]; HIGH.grit(S, 0.62, 3, 26, 1500, gc, 0.018, 34); for (const [x, d, r] of [[2.9, 13, 0.42], [-4.1, 17.5, 0.5], [1.1, 22, 0.45]]) { const p = G(x, d); S.gell(p[0], p[1], r, r * 0.8, col('#2f3139', 'ground', 0.3)); S.gell(p[0] + 0.2, p[1], r * 0.5, r * 0.4, col('#2f3139', 'ground', 0.35)); }
+      gline([[-25.4, -80], [-25.4, 56]], col('#d8d4ca', 'ground'), 0.2); for (const [a, b] of [[4.7, -0.1], [-0.1, -4.9], [-12.1, -16.9], [-16.9, -21.7], [-28.9, -33.7], [-33.7, -38.5]]) for (let x = x0; x < x1; x += 2.5) gline([[x, a], [x, b]], wl, 0.09); for (const z of [-0.1, -16.9, -33.7]) gline([[x0, z], [x1, z]], wl, 0.09); { const p = G(0, 14); S.pool(...p, wide ? 15 : 7, 8, '#7f86d8', 0.2); } }
+    else if (wide) for (let x = 4.3; x < 40; x += 2.5) if (!K.words([x, 4.7], [x, -1])) gline([[x, 4.7], [x, -1]], WL, 0.11);
     // the zebra to the doors down the side of the shop, an arrow in the aisle
     for (let i = 0; i < 7; i++) { const x = KX + 0.35 + i * 0.95; gpoly([[x, FZ + 1.7], [x + 0.55, FZ + 1.7], [x + 0.55, FZ + 4.2], [x, FZ + 4.2]], WL); }
     { const ax = wide ? 11.5 : 9.5, az = 6.3; gpoly([[ax + 1.2, az - 0.13], [ax + 1.2, az + 0.13], [ax - 0.2, az + 0.13], [ax - 0.2, az + 0.42], [ax - 1.25, az], [ax - 0.2, az - 0.42], [ax - 0.2, az - 0.13]], WL); }
@@ -46,7 +48,8 @@
     yield;
     S.haze = 0.2; for (const [x, z, k, s, p] of [[-31, 34, 7.6, 8, 'GREEN'], [-38, 26, 7, 9, 'LIME'], [23.5, 60, 8.2, 18, 'GREEN'], [31.5, 57, 7.6, 19, 'DARKG'], [38.5, 52, 7.2, 20, 'GREEN']]) back(x, z, k, s, p, 16);
     yield;
-    for (let i = 0; i < 9; i++) hedge(-24.5 + i * 0.2, -23.3 + i * 0.2, 56 - i * 4.4, 1.5, { seed: 60 + i, pal: 'DARKG', nosh: 1 });
+    if (!hi) for (let i = 0; i < 9; i++) hedge(-24.5 + i * 0.2, -23.3 + i * 0.2, 56 - i * 4.4, 1.5, { seed: 60 + i, pal: 'DARKG', nosh: 1 });
+    if (hi) for (let z = 55; z > cam.z + 14; z -= 1.1) hedge(-27.4, -25.6, z, 1.5, { seed: 200 + Math.round(z), pal: 'DARKG', nosh: 1 });
     yield;
     S.haze = 0.14; for (let i = 0; i < 4; i++) hedge(15.5 + i * 6.2, 22 + i * 6.2, 55.2, 1.7, { seed: 90 + i, pal: 'DARKG', nosh: 1 }); S.haze = 0;
 
@@ -56,7 +59,7 @@
     // ================= WHAT STANDS IN FRONT, far to near
     const things = [], put = (x, z, f) => things.push([S.depth(x, z), f]);
     // (no traffic here: anywhere a car could cross the car park is right behind the lads' faces and the trolley, or in front of the doors)
-    front(S, K, dusk, wide, put);
+    front(S, K, dusk, wide, put, hi);
     yield; yield* S.stand(things); return S;
   }
 
@@ -72,6 +75,7 @@
   // -------------------------------------------------------------------------------- the building
   function shop(S, dusk, wide) {
     const { col, ink, raw, P, plane, on, rect, fill, stroke, path, trim, mass, text, shadeOn, css, g, lerp } = S, f = plane([0, 0, FZ], [1, 0, FZ], [0, 1, FZ], 'W'), e = plane([XR, 0, FZ], [XR, 0, FZ + 1], [XR, 1, FZ], 'S'), D = BZ - FZ, lwF = S.lwAt(P(f(XR, 2))[2]), WHT = dusk ? [262, 268, 240] : WH, WHS = dusk ? [250, 262, 236] : '#eceff1', CN = dusk ? [276, 282, 250] : '#f7f9f9', CNS = dusk ? [262, 270, 244] : '#eef1f2', GB = dusk ? [214, 224, 208] : '#c4cad0';
+    if (S.cam.pitch) { fill([[XL, HT - 0.1, FZ], [XR, HT - 0.1, FZ], [XR, HT - 0.1, BZ], [XL, HT - 0.1, BZ]], col('#aeb5ba', 'roofW')); for (let z = FZ + 3; z < BZ; z += 3) stroke([[XL, HT - 0.1, z], [XR, HT - 0.1, z]], ink(0.3), lwF * 0.8); trim([[XL, HT - 0.1, BZ], [XR, HT - 0.1, BZ], [XR, HT + 0.16, BZ], [XL, HT + 0.16, BZ]], '#b9c0c6', 'W', 1.4); }      // (the flat roof, seen from above)
     // roof plant first: it stands behind the parapet
     for (const [x, z] of [[-6.5, 27], [2.8, 31], [9.2, 27.5], [11.8, 38]]) { const p = P([x, HT, z]), s = p[2]; g.fillStyle = col('#a4abb1', 'W'); g.strokeStyle = ink(); g.lineWidth = S.lwAt(s) * 2; g.beginPath(); g.rect(p[0] - s * 0.2, p[1] - s * 0.95, s * 0.4, s * 1.2); g.fill(); g.stroke(); g.fillStyle = col('#c3c9ce', 'W'); g.beginPath(); g.moveTo(p[0] - s * 0.42, p[1] - s * 0.92); g.quadraticCurveTo(p[0], p[1] - s * 1.45, p[0] + s * 0.42, p[1] - s * 0.92); g.closePath(); g.fill(); g.stroke(); }
     // the two logo boxes up on their posts
@@ -107,6 +111,7 @@
     // ---- the canopy: its underside with the lights let into it, then the two fascias, the steel columns
     { const U1 = [[XL, CY, CZ], [SX, CY, CZ], [SX, CY, GZ + 0.4], [XR, CY, GZ + 0.4], [XR, CY, FZ], [XL, CY, FZ]]; if (S.cam.h < CY) { path(U1); g.fillStyle = dusk ? raw('#d9b98c') : col('#c3cbd2', 'under'); g.fill(); g.strokeStyle = ink(); g.lineWidth = lwF * 1.2; g.stroke(); for (let x = XL + 1.25; x < SX; x += 1.5) stroke([[x, CY, CZ], [x, CY, FZ]], ink(0.25), lwF * 0.8); const dl = (x, z) => { const p = P([x, CY, z]), q = P([x, CY, z + 0.16]); g.fillStyle = raw('#fffbe6'); g.strokeStyle = ink(0.6); g.lineWidth = lwF * 0.8; g.beginPath(); g.ellipse(p[0], p[1], p[2] * 0.17, Math.max(1.4 * S.U, Math.abs(p[1] - q[1])), 0, 0, 7); g.fill(); g.stroke(); if (dusk) S.glow([x, CY - 0.1, z], 1.1, '#fff0c0', 0.5); }; for (let x = XL + 2; x < SX; x += 3) dl(x, FZ - CD / 2); dl(XR + CD / 2, FZ + 1.6); dl(XR + CD / 2, FZ + 4.4); }
       const c1 = plane([XL, 0, CZ], [SX, 0, CZ], [XL, 1, CZ], 'W'), c2 = plane([SX, 0, CZ], [SX, 0, CZ + 1], [SX, 1, CZ], 'S'), L1 = SX - XL, L2 = GZ + 0.4 - CZ, y0 = CY - 0.04, y1 = CY + CT;
+      if (S.cam.pitch) { const T = U1.map(p => [p[0], y1, p[2]]); trim(T, '#bcc3c8', 'roofW', 1.4); for (let x = XL + 3; x < SX; x += 3) stroke([[x, y1, CZ], [x, y1, FZ]], ink(0.3), lwF * 0.8); }      // (the canopy's top)
       mass([{ pl: c2, pts: [[0, y0], [L2, y0], [L2, y1], [0, y1]], mat: 'flat', c: CNS }, { pl: c1, pts: [[0, y0], [L1, y0], [L1, y1], [0, y1]], mat: 'flat', c: CN }], { lw: 2.8 }); for (const [pl, L] of [[c1, L1], [c2, L2]]) { fill(rect(pl, 0, CY + 0.2, L, 0.36, 0.01), col(GB, pl.face)); stroke([pl(0, CY + 0.2, 0.01), pl(L, CY + 0.2, 0.01)], ink(0.6), lwF * 0.9); stroke([pl(0, CY + 0.56, 0.01), pl(L, CY + 0.56, 0.01)], ink(0.6), lwF * 0.9); for (let a = 3; a < L - 0.5; a += 3) stroke([pl(a, y0, 0.01), pl(a, y1, 0.01)], ink(0.3), lwF * 0.8); trim(rect(pl, -0.04, y1 - 0.04, L + 0.08, 0.1, 0.04), '#aab1b8', pl.face, 1.3); }
       const colm = (x, z) => { const s = P([x, 1, z])[2], w = 0.1; trim([[x - w * 1.7, 0.1, z], [x + w * 1.7, 0.1, z], [x + w * 1.7, 0.18, z], [x - w * 1.7, 0.18, z]], '#8a9096', 'W', 1.2); trim([[x - w, 0.16, z], [x + w, 0.16, z], [x + w, CY - 0.03, z], [x - w, CY - 0.03, z]], '#b3bac1', 'W', 1.7); stroke([[x - w * 0.45, 0.25, z], [x - w * 0.45, CY - 0.1, z]], raw('#ffffff', dusk ? 0.25 : 0.75), s * 0.03); fill([[x + w * 0.35, 0.18, z], [x + w, 0.18, z], [x + w, CY - 0.05, z], [x + w * 0.35, CY - 0.05, z]], css(S.mood.shadow, 0.24)); }; S.column = colm; }
   }
@@ -146,7 +151,7 @@
   const dusk2 = (S) => S.mood.lit;
 
   // -------------------------------------------------------------------------------- the car park
-  function front(S, K, dusk, wide, put) {
+  function front(S, K, dusk, wide, put, hi) {
     const { col, ink, raw, P, plane, on, rect, fill, stroke, path, trim, mass, text, hedge, tree, css, lerp, g } = S;
     // the trolley bay under the canopy: a rail behind, the trolleys, the rail in front and its sign
     const rail = (z) => { const x0 = 2.4, x1 = 8.6, s = P([5, 0.5, z])[2], lw = S.lwAt(s), L = (a, b, w) => { stroke([a, b], ink(), s * w + lw * 2); stroke([a, b], col('#c6ccd2', 'W'), s * w); }; for (const y of [0.55, 1.0]) L([x0, y, z], [x1, y, z], 0.045); for (let i = 0; i <= 4; i++) { const x = lerp(x0, x1, i / 4); L([x, 0.1, z], [x, 1.0, z], 0.05); } };
@@ -166,7 +171,10 @@
     lamp(-13.6, 14.5, 7); lamp(22.4, 40, 7);
     // bottle banks and a hedge in the far corner
     for (const [x, c, t] of [[17.6, '#2f7a46', 'GLASS'], [19.3, '#2a5fa8', 'PAPER']]) put(x, 52, () => { S.haze = 0.1; const pl = plane([x, 0, 52], [x + 1.4, 0, 52], [x, 1, 52], 'W'); mass([{ pl, pts: [[0.05, 0], [1.35, 0], [1.4, 1.3], [1.1, 1.75], [0.3, 1.75], [0, 1.3]], mat: 'flat', c }], { lw: 2.2 }); text(pl, t, 0.7, 0.6, 0.24, FNT, '#ffffff', { max: 1.1, d: 0.02 }); S.haze = 0; });
-    if (wide) put(-17, 11, () => { S.haze = 0.08; hedge(-23, -14.6, 9.6, 1.3, { seed: 33, pal: 'DARKG' }); S.haze = 0; });
+    // from higher up: a few more parked in the rows either side of where everybody stands
+    if (hi) for (const [cx, d, k, c] of wide ? [[-17, 37, 'saloon', '#3f6fb5'], [-13.4, 31, 'hatch', '#d8d2c4']] : [[-12, 29, 'saloon', '#3f6fb5'], [8.6, 30, 'suv', '#5d6b52']]) { const p = S.unview(cx, d), z = p[1] > -0.1 ? 2.3 : -2.5, x = -23.2 + (Math.round((p[0] + 23.2) / 2.5 - 0.5) + 0.5) * 2.5; put(x, z, () => S.car(k, x, z, z > 0 ? 270 : 90, c, {})); }
+    if (hi && wide) put(25.55, 2.3, () => S.car('suv', 25.55, 2.3, 270, '#8f2430', {}));
+    if (wide && !hi) put(-17, 11, () => { S.haze = 0.08; hedge(-23, -14.6, 9.6, 1.3, { seed: 33, pal: 'DARKG' }); S.haze = 0; });
     // a trolley somebody never brought back
     put(20.9, 15.2, () => trolley(S, 20.9, 15.2, 1, {})); }
 
@@ -198,5 +206,5 @@
   function crew(S, q) { const at = (dx, dz = 0) => S.unview(q.a[0] + dx, q.a[1] + dz), S2 = Object.assign({}, S), base = S.plane;      // (people are drawn square on to the screen, so the trolleys run square on to it too)
     S2.plane = (o, a, b, f) => { const w0 = at(o[0], o[2]), w1 = at(a[0], a[2]); return base([w0[0], o[1], w0[1]], [w1[0], a[1], w1[1]], [w0[0], b[1], w0[1]], f); }; S2.shadow = (x, zz, rx, rz, a) => { const w = at(x, zz); S.shadow(w[0], w[1], rx, rz, a); };
 trolley(S2, GX, 0, q.n, { load: load(S2), k: 0.93 }); }
-  window.PLACES.shop = { icon: 'trolley', title: 'LIDL \u00b7 WITH THE SQUAD', hint: { day: 'Aidan has opinions about the chips.', dusk: 'Aidan forgot his wallet. Again.' }, draw, people, cast };
+  window.PLACES.shop = { icon: 'trolley', title: 'LIDL \u00b7 WITH THE SQUAD', hint: { day: 'Aidan has opinions about the chips.', dusk: 'Aidan forgot his wallet. Again.' }, draw, high: (g, W, H, mood) => draw(g, W, H, mood, 1), people, cast };
 })();

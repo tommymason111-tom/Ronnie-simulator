@@ -6,10 +6,10 @@
   const FZ = 17.3, FE = 12.3, KZ = 10.5, X0 = -6.6, X1 = 4.5, EH = 5.4, RD = 8.3, OV = 0.35, SL = (RD - EH) / 4, EY = EH - OV * SL;
   const BROWN = ['#96604a', '#a56b52', '#8a5642', '#b07860', '#7c4c3a', '#9d6650'], GREYT = ['#8f7a6c', '#9b8576', '#847063', '#a69081', '#786458'], RB = ['#a4573d', '#b56549', '#964c35', '#bf7153', '#8a452f'];
 
-  function* draw(g, W, H, moodName) {
+  function* draw(g, W, H, moodName, hi) {      // (hi: the lobby from higher up, high.js. The same house and garden, a paved drive up to its gate instead of the road)
     const mood = STREET.MOODS[moodName], wide = W > H, dusk = mood.lit, U = wide ? Math.min(W / 1920, H / 1080) : Math.min(W / 1080, H / 1920), more = H / U - (wide ? 1080 : 1920);
     const V = wide ? { f: 1330, hy: 616, h: 2.5, x: 8.4, yaw: -21, cx: 0.5 } : { f: 1290, hy: 955, h: 3.6, x: 9.7, yaw: -32, cx: 0.49 };
-    const cam = { f: V.f * U, cx: W * V.cx, hy: (V.hy + more * 0.45) * U, h: V.h, U, x: V.x, yaw: V.yaw };
+    const cam = hi ? HIGH.cam(W, H, wide ? 1.7 : 1.45, wide ? { at: [0, FZ], X: -90, s: 44, yaw: -17 } : { at: [0, FZ], X: 20, s: 50, yaw: -17 }) : { f: V.f * U, cx: W * V.cx, hy: (V.hy + more * 0.45) * U, h: V.h, U, x: V.x, yaw: V.yaw };
     const S = InkStreet.make(g, W, H, cam, mood), { col, ink, raw, P, plane, on, rect, fill, stroke, path, trim, mass, win, door, pipe, ridge, text, shadeOn, gpoly, gline, gell, tree, hedge, css, lerp } = S;
     const K = STREET.kit(S, wide), { slope } = K, lit = (z) => S.lwAt(P(z)[2]);
     g.lineJoin = 'round'; g.lineCap = 'round';
@@ -34,7 +34,7 @@
       const q = [[LX, FE], [DE, FE], [DE, BZ], [BX, BZ], [BX, GZ], [LX, GZ]]; gpoly(q, col('#b3936c', 'ground')); S.clipTo(q.map(p => [p[0], 0, p[1]]), () => { const pal = ['#a98760', '#bd9c74', '#9c7c58', '#c6a982', '#b08a6a']; let k = 0; for (let z = FE; z < GZ; z += 0.2, k++) { for (let x = LX - (k % 2) * 0.2; x < Math.min(DE, XR); x += 0.4) if (r() < 0.62) gpoly([[x + 0.012, z + 0.012], [x + 0.388, z + 0.012], [x + 0.388, z + 0.188], [x + 0.012, z + 0.188]], col(pal[Math.floor(r() * 5)], 'ground')); gline([[LX, z], [DE, z]], col('#7a5f42', 'ground', 0.4), 0.018); } }); gline([[LX, FE + 0.05], [DE, FE + 0.05]], col('#d6cdbf', 'ground'), 0.13); gline([[DE, FE], [DE, BZ]], col('#d6cdbf', 'ground'), 0.13); }
     // the houses' own shade on the ground, away from the sun
     gpoly([[-24, FZ], [X1, FZ], [X1 + 2.2, FZ + 1.6], [X1 + 2.2, FZ + 9], [X1, FZ + 9], [X1, FZ + 0.02], [-24, FZ - 0.0]], css(mood.shadow, 0.3)); gpoly([[-24, FZ - 0.35], [X1, FZ - 0.35], [X1, FZ], [-24, FZ]], css(mood.shadow, 0.3));
-    K.road({ kz: KZ, pv: FE, ent: [LX + 0.2, 13.2], zd: wide ? 6.9 : 7.2, lines: 0, lanes: [[8.2, 9.0], [5.3, 6.1]], hole: null, gully: -1.6, bays: 1 });
+    const edge = hi ? drive(S, wide) : K.road({ kz: KZ, pv: FE, ent: [LX + 0.2, 13.2], zd: wide ? 6.9 : 7.2, lines: 0, lanes: [[8.2, 9.0], [5.3, 6.1]], hole: null, gully: -1.6, bays: 1 });
 
     yield;
     // ================= THE DISTANCE
@@ -66,7 +66,7 @@
     yield;
     // ================= THE FRONT GARDENS, THE FENCE, THE STREET, far to near
     const things = [], put = (x, z, f) => things.push([S.depth(x, z), f]);
-    front(S, K, fr, sd, dusk, wide, { put, N });
+    front(S, K, fr, sd, dusk, wide, { put, N, hi, edge });
     yield; yield* S.stand(things);
     return S;
   }
@@ -164,16 +164,17 @@
     // the plank gate, hung on white strap hinges, shed on one side and bungalow on the other
     S.haze = 0.03; { const g0 = plane([HX, 0, GZ], [HX + 1, 0, GZ], [HX, 1, GZ], 'W'), w = BX - HX, h = 1.92, lw = lwOf(g0(0.5, 1)); mass([{ pl: g0, pts: [[0, 0.05], [w, 0.05], [w, h], [0, h]], mat: 'flat', c: '#a2523c' }], { lw: 2.4 }); for (let x = 0; x < w; x += 0.125) { fill(rect(g0, x, 0.06, Math.min(0.125, w - x), h - 0.07), col(['#a85842', '#984a35', '#b36650'][Math.floor(r() * 3)], 'W')); stroke([g0(x, 0.06), g0(x, h)], ink(0.55), lw * 0.7); } for (const y of [0.24, 0.98, 1.72]) trim([g0(0.02, y, 0.04), g0(0.56, y + 0.025, 0.04), g0(0.56, y + 0.055, 0.04), g0(0.02, y + 0.09, 0.04)], [262, 260, 252], 'W', 0.9); }
     // the shed: orange-brown shiplap, a nearly flat felt roof a little higher at the gate
-    { const w = HX - SX, f = plane([SX, 0, GZ], [SX + 1, 0, GZ], [SX, 1, GZ], 'W'), h0 = 1.92, h1 = 2.1, lw = lwOf(f(1, 1)), Y = (x) => lerp(h0, h1, x / w); mass([{ pl: f, pts: [[0, 0.04], [w, 0.04], [w, h1], [0, h0]], mat: 'flat', c: '#bb6c40' }], { lw: 2.6 }); S.clipTo([f(0, 0.04), f(w, 0.04), f(w, h1), f(0, h0)], () => { for (let y = 0.04; y < 2.15; y += 0.135) { fill(rect(f, 0, y, w, 0.135), col(['#bf7144', '#b1623a', '#c97c50'][Math.floor(r() * 3)], 'W')); stroke([f(0, y), f(w, y)], ink(0.6), lw * 0.85); stroke([f(0, y + 0.1), f(w, y + 0.1)], raw('#ffd0a0', dusk ? 0.1 : 0.22), lw * 0.7); } shadeOn(f, [[0, h0 - 0.22], [w, h1 - 0.22], [w, h1], [0, h0]], 0.34); }); trim(rect(f, 0, 0.04, 0.09, h0 - 0.06, 0.02), '#a85a34', 'W', 1); trim(rect(f, w - 0.09, 0.04, 0.09, h1 - 0.05, 0.02), '#a85a34', 'W', 1); trim([f(-0.1, h0 - 0.02, 0.12), f(w + 0.06, h1 - 0.02, 0.12), f(w + 0.06, h1 + 0.1, 0.12), f(-0.1, h0 + 0.1, 0.12)], '#8b9a7c', 'W', 1.5); }
+    { const w = HX - SX, f = plane([SX, 0, GZ], [SX + 1, 0, GZ], [SX, 1, GZ], 'W'), h0 = 1.92, h1 = 2.1, lw = lwOf(f(1, 1)), Y = (x) => lerp(h0, h1, x / w); if (S.cam.pitch) trim([f(-0.1, h0 + 0.1, 0.12), f(w + 0.06, h1 + 0.1, 0.12), f(w + 0.06, h1 + 0.1, -2.4), f(-0.1, h0 + 0.1, -2.4)], '#6f7d63', 'roofW', 1.4); mass([{ pl: f, pts: [[0, 0.04], [w, 0.04], [w, h1], [0, h0]], mat: 'flat', c: '#bb6c40' }], { lw: 2.6 }); S.clipTo([f(0, 0.04), f(w, 0.04), f(w, h1), f(0, h0)], () => { for (let y = 0.04; y < 2.15; y += 0.135) { fill(rect(f, 0, y, w, 0.135), col(['#bf7144', '#b1623a', '#c97c50'][Math.floor(r() * 3)], 'W')); stroke([f(0, y), f(w, y)], ink(0.6), lw * 0.85); stroke([f(0, y + 0.1), f(w, y + 0.1)], raw('#ffd0a0', dusk ? 0.1 : 0.22), lw * 0.7); } shadeOn(f, [[0, h0 - 0.22], [w, h1 - 0.22], [w, h1], [0, h0]], 0.34); }); trim(rect(f, 0, 0.04, 0.09, h0 - 0.06, 0.02), '#a85a34', 'W', 1); trim(rect(f, w - 0.09, 0.04, 0.09, h1 - 0.05, 0.02), '#a85a34', 'W', 1); trim([f(-0.1, h0 - 0.02, 0.12), f(w + 0.06, h1 - 0.02, 0.12), f(w + 0.06, h1 + 0.1, 0.12), f(-0.1, h0 + 0.1, 0.12)], '#8b9a7c', 'W', 1.5); }
     S.haze = 0; }
 
   // the lean-to on his side wall, the same white, a flat dark roof and one little window
   function leanto(S, K, dusk) { const { plane, mass, trim, rect, win, fill, col, shadeOn } = S, x = X1, w = 0.95, z = 20.1, D = 3.1, h = 2.35, f = plane([x, 0, z], [x + 1, 0, z], [x, 1, z], 'W'), e = plane([x + w, 0, z], [x + w, 0, z + 1], [x + w, 1, z], 'S');
+    const top = [[x, h + 0.15, z - 0.12], [x + w + 0.12, h + 0.15, z - 0.12], [x + w + 0.12, h + 0.15, z + D], [x, h + 0.15, z + D]]; if (S.cam.pitch) trim(top, '#565a63', 'roofW', 1.4);
     mass([{ pl: e, pts: [[0, 0], [D, 0], [D, h], [0, h]], mat: 'render', c: '#f4f3ee', seed: 97 }, { pl: f, pts: [[0, 0], [w, 0], [w, h], [0, h]], mat: 'render', c: '#fbfaf5', seed: 98 }], { lw: 2.5 }); shadeOn(f, [[0, h - 0.3], [w, h - 0.3], [w, h], [0, h]], 0.34); shadeOn(e, [[0, h - 0.3], [D, h - 0.3], [D, h], [0, h]], 0.34); fill(rect(e, 0, 0, D, 0.3, 0.01), col('#4a4d55', 'S')); fill(rect(f, 0, 0, w, 0.3, 0.01), col('#4a4d55', 'W')); win(e, 1.1, 1.35, 0.6, 0.6, { cols: 1, lit: 1, sill: 0 });
     trim([[x + w + 0.12, h, z - 0.12], [x + w + 0.12, h, z + D], [x + w + 0.12, h + 0.15, z + D], [x + w + 0.12, h + 0.15, z - 0.12]], '#3b3e45', 'S', 1.5); trim([[x, h, z - 0.12], [x + w + 0.12, h, z - 0.12], [x + w + 0.12, h + 0.15, z - 0.12], [x, h + 0.15, z - 0.12]], '#4a4d55', 'W', 1.5); }
 
   // -------------------------------------------------------------------------------- the front gardens and the street
-  function front(S, K, fr, sd, dusk, wide, { put, N }) {
+  function front(S, K, fr, sd, dusk, wide, { put, N, hi, edge }) {
     const { col, ink, raw, P, plane, on, rect, fill, stroke, path, trim, mass, text, gell, hedge, tree, css, lerp, g } = S;
     // red feather-edge boards between concrete posts, a gravel board under them and a diamond trellis on top
     const LAT = 1.1, red = ['#a5462f', '#b5523a', '#983d28', '#bd5e45'];
@@ -200,6 +201,7 @@
     { const { LX, GZ } = N, n = 6, z0 = FE + 0.15, st = (GZ - 0.2 - z0) / n; for (let i = 0; i <= n; i++) { const z = z0 + i * st, h = 0.58 + (i % 2) * 0.04; put(LX, z, () => { if (i < n) { const pl = plane([LX, 0, z], [LX, 0, z + 1], [LX, 1, z], LX < S.cam.x ? 'S' : 'E'); trim(rect(pl, 0.05, 0, st - 0.05, 0.24), '#aaa79c', pl.face, 1.3); } const f = plane([LX - 0.07, 0, z], [LX + 0.07, 0, z], [LX - 0.07, 1, z], 'W'), sg = LX < S.cam.x ? 0.14 : 0, e = plane([LX - 0.07 + sg, 0, z], [LX - 0.07 + sg, 0, z + 0.14], [LX - 0.07 + sg, 1, z], 'S'); S.shadow(LX + 0.1, z + 0.05, 0.16, 0.07, 0.4); mass([{ pl: e, pts: [[0, 0], [0.14, 0], [0.14, h], [0, h]], mat: 'flat', c: '#a7a398' }, { pl: f, pts: [[0, 0], [0.14, 0], [0.14, h], [0.07, h + 0.05], [0, h]], mat: 'flat', c: '#cbc7bb' }], { lw: 1.9 }); }); }
       put(LX - 0.3, GZ - 0.9, () => hedge(LX - 0.32, LX + 0.16, GZ - 0.9, 0.95, { seed: 23, r: 0.42, loose: 1, pal: 'GREEN' })); }
 
+    if (hi) return parked(S, dusk, wide, put, edge);
     // the street's furniture: a swan-neck lamp, a red pillar box down the road, a young street tree
     const lamp = (x, z, h) => put(x, z, () => { const s = P([x, 0, z])[2], w = 0.085, C = '#7d8790', lw = S.lwAt(s); S.shadow(x, z, 0.3, 0.16, 0.5); trim([[x - w * 1.5, 0, z], [x + w * 1.5, 0, z], [x + w * 1.4, 1.1, z], [x - w * 1.4, 1.1, z]], C, 'W', 1.6); trim([[x - w * 1.8, 1.08, z], [x + w * 1.8, 1.08, z], [x + w, 1.2, z], [x - w, 1.2, z]], C, 'W', 1.3);
       const c = [[x, 1.2, z], [x, h - 0.7, z]], n = []; for (let i = 0; i <= 10; i++) { const t = i / 10 * Math.PI * 0.56; n.push([x + 0.0, h - 0.7 + Math.sin(t) * 0.7, z - (1 - Math.cos(t)) * 0.95]); } const all = [...c, ...n]; stroke(all, ink(), s * 0.12 + lw * 2); stroke(all, col(C, 'W'), s * 0.12); stroke(c.map(q => [q[0] - 0.03, q[1], q[2]]), raw('#ffffff', dusk ? 0.15 : 0.45), s * 0.022);
@@ -213,8 +215,24 @@
     // Ian's tackle on the pavement by his feet
     const [tx, tz] = wide ? [8.75, 10.9] : [0.3, 7.7]; put(tx, tz, () => tackle(S, tx, tz)); }
 
+  // -------------------------------------------------------------------------------- from higher up: lawns, a strip of slabs along the fence, the drive to the gate
+  function drive(S, wide) { const { col, gpoly, gline, ink, css, unview: G, cam } = S, near = wide ? 5.6 : 3.2, x0 = 2.1 - cam.x, y = cam.yaw * Math.PI / 180, z0 = FE - cam.z, gx = x0 * Math.cos(y) - z0 * Math.sin(y), gd = x0 * Math.sin(y) + z0 * Math.cos(y), half = wide ? 7.6 : 3.6, sl = Math.tan(y), top = 1.9;
+    gpoly([[-60, -40], [60, -40], [60, FE + 0.02], [-60, FE + 0.02]], col('#74a04a', 'ground')); HIGH.grass(S, 0.6, near, gd + 12, 5200, 91, (x, d) => G(x, d)[1] > FE);
+    const E = [[near, -half, half], [gd * 0.62, -half * 0.96, half * 0.96], [gd - top + 0.35, gx - 2.3, gx + 2.3]], { edge } = HIGH.way(S, { E, cw: 0.44, ch: 0.22, pal: ['#a98760', '#bd9c74', '#9c7c58', '#c6a982', '#b08a6a', '#a58362'], bed: '#7a6148', joint: '#6b523b', course: '#8a6f58', shine: '#e6cfa6', kerb: '#bdb7aa' });
+    // the slabs along the fence, dropped onto the drive's end
+    const a = FE - top, r = S.rng(12); gpoly([[-60, a - 0.12], [60, a - 0.12], [60, a], [-60, a]], css(S.mood.shadow, 0.3)); gpoly([[-60, a], [60, a], [60, FE], [-60, FE]], col('#b9b4a9', 'ground')); for (let x = -30; x < 34; x += 0.9) for (let j = 0; j < 3; j++) { const b = a + 0.1 + j * 0.6; if (r() < 0.55) gpoly([[x, b], [x + 0.9, b], [x + 0.9, b + 0.6], [x, b + 0.6]], col(['#c4bfb4', '#aea99d', '#bdb8ac'][Math.floor(r() * 3)], 'ground', 0.8)); gline([[x + (j % 2) * 0.45, b], [x + (j % 2) * 0.45, b + 0.6]], col('#6f6a60', 'ground', 0.75), 0.02); }
+    for (let j = 1; j < 3; j++) gline([[-60, a + 0.1 + j * 0.6], [60, a + 0.1 + j * 0.6]], col('#6f6a60', 'ground', 0.75), 0.022); gline([[-60, a + 0.1], [60, a + 0.1]], ink(0.5), 0.03); gline([[-60, a], [60, a]], ink(0.85), 0.04);
+    return edge; }
+  // what's either side of it: Lewis's BMW, Ian's old estate and his tackle, lights, bushes
+  function parked(S, dusk, wide, put, edge) { const { unview: G, hedge } = S, at = (x, d, f) => { const p = G(x, d); put(p[0], p[1], () => f(...p)); }, ya = S.cam.yaw;
+    const C = wide ? { bmw: [10.6, 26.6, 28], ian: [-9.4, 27.2, -28], box: [-6.0, 25.2] } : { bmw: [5.6, 24.4, 62], ian: [-5.6, 24.4, -58], box: [-3.95, 21.3] };
+    at(C.bmw[0], C.bmw[1], (x, z) => LEWIS_CAR(S, x, z, C.bmw[2] - ya, { lights: dusk })); at(C.ian[0], C.ian[1], (x, z) => ianCar(S, x, z, dusk, C.ian[2] - ya)); at(...C.box, (x, z) => tackle(S, x, z));
+    // the two dogs on the slabs outside the gate
+    for (const [kind, x, dir, pose] of [['black', -0.9, 1, 'stand'], ['curly', 0.35, 1, 'sit']]) { const z = 11.35, p = S.P([x, 0, z]); put(x, z, () => { S.shadow(x, z, 0.3, 0.12, 0.6); DOGS[kind](S.g, { x: p[0], y: p[1], s: p[2] * 1.15, dir, pose, lw: S.lwAt(p[2]) * 0.8, ink: S.ink(), tint: (c) => S.col(c, 'W') }); }); }
+    HIGH.lights(S, wide ? [21.5, 25] : [14.5, 18], edge, put); { const p = G(0, 13); S.pool(...p, wide ? 12 : 5.4, 7, '#7f86d8', 0.14); } }
+
   // -------------------------------------------------------------------------------- Ian's car: older than some of the squad
-  function ianCar(S, x, z, dusk) { const { P, col, ink, raw, fill, stroke, path, g, lerp, plane, text, css } = S, K = S.car('estate', x, z, 0, '#5f8d80', { plate: '' }), { Q, J } = K, s = P([x, 0.8, z - 0.9])[2], lw = S.lwAt(s);
+  function ianCar(S, x, z, dusk, turn = 0) { const { P, col, ink, raw, fill, stroke, path, g, lerp, plane, text, css } = S, K = S.car('estate', x, z, turn, '#5f8d80', { plate: '' }), { Q, J } = K, s = P([x, 0.8, z - 0.9])[2], lw = S.lwAt(s);
     const run = (a, b, y0, y1) => { const o = []; for (let i = 0; i <= 8; i++) o.push(J(lerp(a, b, i / 8), typeof y0 === 'function' ? y0(i / 8) : y0, 1.004)); for (let i = 8; i >= 0; i--) o.push(J(lerp(a, b, i / 8), typeof y1 === 'function' ? y1(i / 8) : y1, 1.004)); return o; }, blot = (l, y, r, c, sdn, k = 0.6) => { const q = S.rng(sdn), pts = []; for (let i = 0; i < 11; i++) { const a = i / 11 * 6.283, d = r * (0.7 + q() * 0.55); pts.push(J(l + Math.cos(a) * d, y + Math.sin(a) * d * k, 1.006)); } path(pts); g.fillStyle = col(c, 'car'); g.fill(); return pts; };
     // a door off another car, primer on the wing, rust round the arches and sills
     { const q = run(1.36, 1.98, 0.35, 0.93); path(q); g.fillStyle = col('#c9b27c', 'car'); g.fill(); g.strokeStyle = ink(); g.lineWidth = lw * 1.2; g.stroke(); fill(run(1.36, 1.98, 0.35, 0.55), col('#a18a58', 'car')); stroke([J(1.66, 0.8, 1.01), J(1.88, 0.8, 1.01)], ink(), lw * 2.6); stroke([J(1.67, 0.81, 1.01), J(1.87, 0.81, 1.01)], col('#e7ebee', 'car'), lw * 1.1); }
@@ -248,5 +266,5 @@
   const SPOT = { wide: { ian: [5.2, 11.05], lewis: [3.72, 11.0], dogs: [['black', 6.35, 10.85, 1, 'tug'], ['curly', 7.6, 10.95, 1, 'stand']] }, tall: { ian: [1.75, 7.75], lewis: [7.75, 7.9], dogs: [['curly', 6.15, 6.6, 1, 'stand'], ['black', 4.75, 6.6, 1, 'tug']] } };
   const cast = () => ['lewis_tea', 'ian_rod'];
   const people = (S) => { const q = SPOT[S.W > S.H ? 'wide' : 'tall']; q.dogs.forEach(d => dog(S, ...d)); S.people([['ian_rod', ...q.ian], ['lewis_tea', ...q.lewis]]); };
-  window.PLACES.garden = { icon: 'house', title: 'LEWIS\u2019S HOUSE \u00b7 WITH THE SQUAD', hint: { day: 'Lewis is out the front checking his car. Again.', dusk: 'Ian says the burgers are \u201cnearly done\u201d.' }, draw, people, cast };
+  window.PLACES.garden = { icon: 'house', title: 'LEWIS\u2019S HOUSE \u00b7 WITH THE SQUAD', hint: { day: 'Lewis is out the front checking his car. Again.', dusk: 'Ian says the burgers are \u201cnearly done\u201d.' }, draw, high: (g, W, H, mood) => draw(g, W, H, mood, 1), people, cast };
 })();
