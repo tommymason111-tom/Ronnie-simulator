@@ -26,7 +26,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - name: Quick tests (static checks, server, VR, hostile messages, sound effects)
-        run: node run.mjs lint server vr netfuzz talk cutscene sounds
+        run: node run.mjs lint server crashquiet vr netfuzz talk cutscene sounds
       - name: Two games playing together
         if: ${{ !cancelled() }}
         run: node run.mjs mp
