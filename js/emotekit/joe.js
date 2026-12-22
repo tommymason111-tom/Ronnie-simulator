@@ -538,7 +538,7 @@ function morrisons(g, x, y, w, col = MY) { g.save(); g.translate(x, y); g.textAl
 function warmerSpec(rag) { const V = vestSpec(rag), kH = rag.height / 1.68, neck = rag.parts.head.def.a.y;
   return { ...V, color: MG, inner: '#083d25', shininess: 22, specular: 0x1c2a22, off: 0.015, rim: { r: 0.0036, w: 0.006, color: '#0a4f2f', stitch: '#0e6b40' },
     paint: (g, P) => { g.fillStyle = MG; g.fillRect(0, 0, P.w, P.h); for (let y = P.Y0; y < P.Y1; y += 0.075 * kH) { const Yp = P.y(y), h = 0.075 * kH * P.ppm, gr = g.createLinearGradient(0, Yp - h, 0, Yp); gr.addColorStop(0, 'rgba(0,0,0,.34)'); gr.addColorStop(0.3, 'rgba(255,255,255,.09)'); gr.addColorStop(0.75, 'rgba(255,255,255,.02)'); gr.addColorStop(1, 'rgba(0,0,0,.3)'); g.fillStyle = gr; g.fillRect(0, Yp - h, P.w, h); }
-      morrisons(g, P.backX(0), P.y(neck - 0.2 * kH), 0.32 * kH * P.ppm); morrisons(g, P.frontX(0.1 * kH), P.y(neck - 0.15 * kH), 0.115 * kH * P.ppm); },
+      morrisons(g, P.backX(0), P.y(neck - 0.2 * kH), 0.27 * kH * P.ppm); morrisons(g, P.frontX(0), P.y(neck - 0.16 * kH), 0.125 * kH * P.ppm); },
     bump: (g, P) => { g.fillStyle = 'rgba(0,0,0,.6)'; for (let y = P.Y0; y < P.Y1; y += 0.075 * kH) g.fillRect(0, P.y(y) - 1, P.w, 3); },
     spec: (g, P) => { g.fillStyle = '#3a3a3a'; g.fillRect(0, 0, P.w, P.h); } }; }
 const picture = (key, w, h, draw, o) => K.tex(key, w, h, draw, o);
