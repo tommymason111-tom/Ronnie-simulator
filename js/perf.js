@@ -7,7 +7,7 @@
 // share a material sit together: that box becomes two draws. The triangles themselves don't change at all.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { freeCanvas } from './memory.js';      // (a packed sign's own canvas, freed: memory.js)
+import { freeCanvas, thumbOf } from './memory.js';      // (a packed sign's own canvas, freed: memory.js)
 import { drawnCanvas } from './textures.js';      // (a sign not drawn yet: drawn as it's packed, textures.js)
 
 // THE SCREEN'S SIZE WITHOUT LAYING THE PAGE OUT: reading innerWidth / innerHeight makes the browser lay the whole page out
@@ -172,7 +172,7 @@ export function atlasSigns(scene, { page = 2112, pad = 8, cell = 24, onSheet = n
         // the sign's own picture isn't drawn any more: let go of it (as memory.js does once a picture's on the chip). If
         // whoever drew it still has it, it comes back the moment it's drawn on (memory.js), and the sign with it
         t.__packedN = (t.__packedN || 0) + 1;
-        if (t.__packedN === users.get(t) && !t.__cvRef && typeof WeakRef !== 'undefined') { const im = t.image; t.__cvRef = new WeakRef(im); t.source.data = { width: im.width, height: im.height }; done.push(im); } }
+        if (t.__packedN === users.get(t) && !t.__cvRef && typeof WeakRef !== 'undefined') { const im = t.image; thumbOf(t, im); t.__cvRef = new WeakRef(im); t.source.data = { width: im.width, height: im.height }; done.push(im); } }
     }
   }
   // the packed signs' own canvases, freed now (memory.js freeCanvas): only one whose every picture in the level was packed
