@@ -2476,8 +2476,9 @@ class SquadPuppet {
       if (held) { const tg = held[side], wv = side === 'R' ? held.wR : held.wL; if (tg && wv > 0.001) { this.ikDt = dt; const un = side === 'L' ? held.under : null;      // (the new hands' left: under the gun, tphold.js underOf)
           // (his own pass that keeps his arms out of his torso (js/tommyanim.js clearArms) turned the whole arm out at the shoulder
           // after this: the hand 10-19cm off the gun. Told the wrist's held (pinArm): it swings the elbow round instead, and the hand's turned again)
+          // (and anyone whose shoulders come down with their arms (ragdoll.js girdle): nearer the body, the arm can be turned out)
           if (un) { this.reachArm(side, un.aim || un.wrist, wv, held.oL, un.l2); underHand(this, un, wv); if (wv > 0.6) { this._pinUn = un; this.pinArm(side, un.l2, this._pinFix || (this._pinFix = (sw) => underAfter(this, this._pinUn, sw))); } }
-          else { this.reachArm(side, tg, wv, side === 'R' ? held.oR : held.oL); if (held.pin && wv > 0.6) this.pinArm(side, this._reachL2, null); } continue; } }
+          else { this.reachArm(side, tg, wv, side === 'R' ? held.oR : held.oL); if ((held.pin || r.girdle) && wv > 0.6) this.pinArm(side, this._reachL2, null); } continue; } }
       if (pose.flat && side === 'L') continue;                 // (phone players only have the one hand)
       // a VR hand: smoothed, with a little dead zone (a still hand is a still arm: tracking jitter and the uneven updates
       // made the arms flap about), and nothing taken from a hand that isn't really there (an untracked controller sends
@@ -2558,12 +2559,20 @@ class SquadPuppet {
     const q = F ? F.q.clone() : r.animQuat('uArm' + side, new THREE.Quaternion());
     const S = U.def.a.clone().sub(U.def.center).applyQuaternion(q).add(F ? F.p : r.animPos('uArm' + side, new THREE.Vector3()));
     const L1 = U.def.a.distanceTo(U.def.b), L2 = l2 || Math.max(0.12, L.def.a.distanceTo(L.def.b) - 0.085 * kH); this._reachL2 = L2;     // upper arm; forearm to the palm (l2: to the wrist, when that's what's reached to)
-    const toT = target.clone().sub(S), D = THREE.MathUtils.clamp(toT.length(), Math.abs(L1 - L2) + 0.02, L1 + L2 - 0.005), dir = toT.normalize();
-    const a = (L1 * L1 - L2 * L2 + D * D) / (2 * D), hh = Math.sqrt(Math.max(0, L1 * L1 - a * a));
     const fwd = this.fwd(), outw = new THREE.Vector3(side === 'L' ? 1 : -1, 0, 0).applyAxisAngle(Yax, this.yaw);
-    const hint = new THREE.Vector3(0, -1, 0).addScaledVector(outw, out).addScaledVector(fwd, -0.35);         // elbows go down, out and back
-    const perp = hint.addScaledVector(dir, -hint.dot(dir)); if (perp.lengthSq() < 1e-6) perp.copy(outw); perp.normalize();
-    const E = S.clone().addScaledVector(dir, a).addScaledVector(perp, hh), T = S.clone().addScaledVector(dir, D);
+    const chd = r.parts.chest, cF = F ? this.fkNow[r.list.indexOf(chd)] : null, cq = r.girdle && (cF ? cF.q : r.animQuat('chest', new THREE.Quaternion())), cp = r.girdle && (cF ? cF.p : r.animPos('chest', new THREE.Vector3()));
+    let D, dir, a, hh, perp, E;
+    const span = () => { const toT = target.clone().sub(S); D = THREE.MathUtils.clamp(toT.length(), Math.abs(L1 - L2) + 0.02, L1 + L2 - 0.005); dir = toT.normalize();
+      a = (L1 * L1 - L2 * L2 + D * D) / (2 * D); hh = Math.sqrt(Math.max(0, L1 * L1 - a * a)); };
+    // (a shoulder that comes down with its arm (ragdoll.js girdle): worked out again from where the arm that reaches has it)
+    for (let n = 0; n < 5; n++) {
+      span();
+      const hint = new THREE.Vector3(0, -1, 0).addScaledVector(outw, out).addScaledVector(fwd, -0.35);         // elbows go down, out and back
+      perp = hint.addScaledVector(dir, -hint.dot(dir)); if (perp.lengthSq() < 1e-6) perp.copy(outw); perp.normalize();
+      E = S.clone().addScaledVector(dir, a).addScaledVector(perp, hh);
+      if (!r.girdle || !r.shoulderMoved(side, cp, cq, S, E)) break;
+    }
+    const T = S.clone().addScaledVector(dir, D);
     let du = E.clone().sub(S).applyAxisAngle(Yax, -this.yaw).normalize(), dl = T.clone().sub(E).applyAxisAngle(Yax, -this.yaw).normalize();
     // (eased from last frame, so the elbow never flicks from one side to the other)
     const ik = this.ik || (this.ik = {}); let prev = ik[side];
@@ -2578,8 +2587,12 @@ class SquadPuppet {
     if (prev && this.holdIK && prev.p) {
       // (on the S&D gun only the way the elbow points is eased: the arm's still solved to end right on the grip, so a hand on
       // a gun swinging up or down, or into the sprint, stays on it, not a hand's width behind it, 2.31.294)
-      pb.copy(prev.p).lerp(pb, ke); const dB = dir.clone().applyAxisAngle(Yax, -this.yaw); pb.addScaledVector(dB, -pb.dot(dB));
-      if (pb.lengthSq() > 1e-6) { pb.normalize(); const Eb = dB.clone().multiplyScalar(a).addScaledVector(pb, hh); du = Eb.clone().normalize(); dl = dB.multiplyScalar(D).sub(Eb).normalize(); }
+      // (the shoulder again, for the arm with its elbow there: left where the elbow it's eased towards had it, Chloe's right
+      // hand was 9 to 11mm off a rifle's grip)
+      pb.copy(prev.p).lerp(pb, ke);
+      for (let n = 0; n < 5; n++) { const dB = dir.clone().applyAxisAngle(Yax, -this.yaw); pb.addScaledVector(dB, -pb.dot(dB)); if (pb.lengthSq() <= 1e-6) break;
+        pb.normalize(); const Eb = dB.clone().multiplyScalar(a).addScaledVector(pb, hh); du = Eb.clone().normalize(); dl = dB.multiplyScalar(D).sub(Eb).normalize();
+        if (!r.girdle || !r.shoulderMoved(side, cp, cq, S, Eb.applyAxisAngle(Yax, this.yaw).add(S))) break; span(); }
     } else if (prev) { du = prev.u.lerp(du, ke).normalize(); dl = prev.l.lerp(dl, ke).normalize(); }
     ik[side] = { u: du.clone(), l: dl.clone(), p: pb };
     // (part way from the animation's arm to the reach: along the same way round as last frame. Taken the short way each

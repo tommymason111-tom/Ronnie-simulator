@@ -48,7 +48,7 @@ export const SQUAD = {
     name: 'Chloe', color: '#B57BFF', voicePitch: 1.35,
     model: './assets/squad/chloe.glb', modelBody: { h: 1.70, remakeFingers: true, bind: { sh: [0.20, 1.38, 0], el: [0.44, 1.37, -0.03], ha: [0.85, 1.37, -0.04], hipX: 0.10, hipY: 0.86, kneeY: 0.47, neckY: 1.45, topY: 1.70, headZ: 0, chestW: 0.15, chestD: 0.10, pelvisW: 0.16, arm: 0.04, leg: 0.075 } },
     // the detailed rig (tools/rig: autojoints.py, detail.py; js/rig.js), its bind = the rig's joints (tools/rig/chars.json)
-    rig: { on: true, model: './assets/squad/chloe_rig.glb', bind: { sh: [0.208, 1.322, -0.045], el: [0.491, 1.353, -0.03], ha: [0.843, 1.388, -0.016], wr: [0.654, 1.366, -0.04], hipX: 0.1, hipY: 0.86, kneeY: 0.47, kneeZ: -0.038, kneeX: 0.085, ankX: 0.077, neckY: 1.47, topY: 1.7, headZ: -0.018, zOff: -0.034, chestW: 0.15, chestD: 0.10, pelvisW: 0.16, arm: 0.04, leg: 0.075 } },
+    rig: { on: true, model: './assets/squad/chloe_rig.glb', bind: { sh: [0.162, 1.372, -0.053], girdle: 18, rest: { uArmOut: 12, uArmFwd: 2, elbow: 14, palmBack: 12 }, el: [0.491, 1.353, -0.03], ha: [0.843, 1.388, -0.016], wr: [0.654, 1.366, -0.04], hipX: 0.1, hipY: 0.86, kneeY: 0.47, kneeZ: -0.038, kneeX: 0.085, ankX: 0.077, neckY: 1.47, topY: 1.7, headZ: -0.018, zOff: -0.034, chestW: 0.15, chestD: 0.10, pelvisW: 0.16, arm: 0.04, leg: 0.075 } },
     body: { h: 1.70, sw: 0.9, girth: 0.88, limb: 0.85 },
     look: { skin: SKIN.fair, hair: { style: 'long', color: 0x0d0b0b }, top: 0xb57bff, sleeves: 'long', hood: true, bottom: 0x15151a, legs: 'trousers', shoes: 0xf5f5f5, lips: 0xc0636b },
     title: 'NAME THE FOOD', fail: 'named every snack. Ronnie ate every snack.',

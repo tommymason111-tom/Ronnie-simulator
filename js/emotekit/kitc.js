@@ -83,21 +83,24 @@ export function fk(em, name, pt, spin = 0, bob = 0, out = new THREE.Vector3()) {
   if (r.swayX) { _fb.x += Math.cos(r.yaw) * r.swayX; _fb.z -= Math.sin(r.yaw) * r.swayX; }
   let pd = null;
   for (let i = _chain.length - 1; i >= 0; i--) { const d = _chain[i]; _fn.copy(_fs).multiply(r.pose[d.name]);
-    if (!pd) _fj.copy(d.a).applyQuaternion(_fy).add(_fb); else _fj.copy(d.a).sub(pd.center).applyQuaternion(_fq).add(_fp);
+    if (!pd) _fj.copy(d.a).applyQuaternion(_fy).add(_fb); else r.shoulderA(d, r.pose.chest, r.pose[d.name], _fj).sub(pd.center).applyQuaternion(_fq).add(_fp);
     _fp.copy(d.center).sub(d.a).applyQuaternion(_fn).add(_fj); _fq.copy(_fn); pd = d; }
   return out.copy(pt).sub(pd.center).applyQuaternion(_fq).add(_fp);
 }
 // the wrist on W (world), the elbow out towards `pole` (world): both arm parts aimed (from the shoulder as fk() puts it).
 // Returns the forearm's way (world)
 const _a1 = new THREE.Vector3(), _a2 = new THREE.Vector3(), _a3 = new THREE.Vector3(), _a4 = new THREE.Vector3(), _a5 = new THREE.Vector3();
-export function armTo(em, S, W, pole, spin = 0, bob = 0, fore = new THREE.Vector3()) {
+export function armTo(em, S, W, pole, spin = 0, bob = 0, fore = new THREE.Vector3(), sh0 = null, n = 0) {
   const r = em.c.rag, U = r.parts['uArm' + S], Lw = r.parts['lArm' + S]; if (!U || !Lw) return fore.set(0, -1, 0);
-  const sh = fk(em, 'uArm' + S, U.def.a, spin, bob, _a1);
+  const sh = sh0 || fk(em, 'uArm' + S, U.def.a, spin, bob, _a1);
   const L1 = U.def.a.distanceTo(U.def.b), L2 = Math.max(0.12, Lw.def.a.distanceTo(Lw.def.b) - (r.handLen || 0.165 * r.height / 1.68));
   const to = _a2.copy(W).sub(sh), D = THREE.MathUtils.clamp(to.length(), Math.abs(L1 - L2) + 0.02, L1 + L2 - 0.004), dir = to.normalize();
   const a = (L1 * L1 - L2 * L2 + D * D) / (2 * D), h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
   const perp = _a3.copy(pole).addScaledVector(dir, -pole.dot(dir)); if (perp.lengthSq() < 1e-8) perp.set(0, -1, 0).addScaledVector(dir, dir.y); perp.normalize();
-  const E = _a4.copy(sh).addScaledVector(dir, a).addScaledVector(perp, h), Wp = _a5.copy(sh).addScaledVector(dir, D);
+  const E = _a4.copy(sh).addScaledVector(dir, a).addScaledVector(perp, h);
+  // (the shoulder moves with the arm (ragdoll.js girdle): reached for again from where this arm would have it)
+  if (n < 4 && r.girdle) { const cp = fk(em, 'chest', r.parts.chest.def.center, spin, bob, _a5); if (r.shoulderMoved(S, cp, _fq, sh, E)) return armTo(em, S, W, pole, spin, bob, fore, sh, n + 1); }
+  const Wp = _a5.copy(sh).addScaledVector(dir, D);
   const iy = -(r.yaw + spin);
   fore.copy(Wp).sub(E).normalize();
   const du = E.sub(sh).applyAxisAngle(Y, iy).normalize(), dl = Wp.copy(fore).applyAxisAngle(Y, iy);

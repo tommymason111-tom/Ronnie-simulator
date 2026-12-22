@@ -352,7 +352,7 @@ export class FPArms {
     const st = W.stance || W.R?.stance || W.L?.stance || null, C = rag.parts.chest, ca = C.def.a;
     const cq = _q.setFromEuler(_e.set(-(st ? st.lean || 0 : 0), -(st ? st.blade || 0 : 0), 0, 'YXZ'));
     C.body.quaternion.set(cq.x, cq.y, cq.z, cq.w); _v.copy(C.def.center).sub(ca).applyQuaternion(cq).add(ca); C.body.position.set(_v.x, _v.y, _v.z);
-    for (const S of ['L', 'R']) { const A = b.arm[S]; A.S = (A.S || new THREE.Vector3()).copy(A.sh).sub(ca).applyQuaternion(cq).add(ca); A.st = st; }
+    for (const S of ['L', 'R']) { const A = b.arm[S]; A.S = rag.shoulderA(A.U, cq, null, A.S || new THREE.Vector3()).sub(ca).applyQuaternion(cq).add(ca); A.st = st; }
     const gInv = _m.copy(rag.group.matrixWorld).invert();
     b.eyeB = (b.eyeB || new THREE.Vector3()).setFromMatrixPosition(cam.matrixWorld).applyMatrix4(gInv);      // (your eye, in the body's frame: arm)
     for (const S of ['L', 'R']) this.arm(b, S, W[S], gInv);
@@ -471,7 +471,7 @@ export class FPArms {
   shoulder(S, st, off, out = new THREE.Vector3()) {
     const b = this.bodies.get(this.ch); if (!b || !b.ready) return null; const A = b.arm[S], ca = b.rag.parts.chest.def.a;
     _q.setFromEuler(_e.set(-(st ? st.lean || 0 : 0), -(st ? st.blade || 0 : 0), 0, 'YXZ'));
-    out.copy(A.sh).sub(ca).applyQuaternion(_q).add(ca);
+    b.rag.shoulderA(A.U, _q, null, out).sub(ca).applyQuaternion(_q).add(ca);
     out.set(b.eye.x - out.x, out.y - b.eye.y, b.eye.z - out.z); if (off) out.add(off); return out;
   }
   // where a hand's wrist is, held by this grip, in the held thing's own frame (null until it's fitted): for whoever
