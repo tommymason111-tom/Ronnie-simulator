@@ -7,11 +7,13 @@
 //     still writes none, your own shots always play, nothing comes out over full scale (a hard clip: that's the crackle),
 //     everything's unplugged once it's over, and one quiet sound comes out exactly as loud as it always did
 //   - muffle: setMuffle(0) really opens the filter again, straight away, after repeated ones and on a rebuilt context
+//   - behind: a sound clock running slow (the phone can't keep up): fewer effects at once for a while, and said once to the
+//     crash log, not counted as a crash; one keeping time never is
 //   - snd: in the game: badly hurt is muffled but eases off; healed, out of the round, a new round: all clear; bang after
 //     bang doesn't keep you deaf
-// SOUNDLOAD_ONLY=engine,muffle,snd  FIGHT=30
+// SOUNDLOAD_ONLY=engine,muffle,behind,snd  FIGHT=30
 import { launch, newPage, startGame, sleep, checker } from './lib/game.mjs';
-const ONLY = (process.env.SOUNDLOAD_ONLY || 'engine,muffle,snd').split(','), FIGHT = +(process.env.FIGHT || 30);
+const ONLY = (process.env.SOUNDLOAD_ONLY || 'engine,muffle,behind,snd').split(','), FIGHT = +(process.env.FIGHT || 30);
 
 // (before the page's own scripts) the graph and the events, counted
 const WATCH = () => {
@@ -34,7 +36,7 @@ const WATCH = () => {
 // the sound engine on an otherwise empty page
 async function bare(b) {
   const p = await newPage(b, { width: 390, height: 844, mobile: true }); await p.addInitScript(WATCH);
-  await p.route('http://game.local/__sound', r => r.fulfill({ body: '<!doctype html><body>sound</body>', contentType: 'text/html' }));
+  await p.route('http://game.local/__sound', r => r.fulfill({ body: '<!doctype html><script src="/js/crash.js"></script><body>sound</body>', contentType: 'text/html' }));
   await p.goto('http://game.local/__sound'); await p.evaluate(async () => { window.A = await import('./js/audio.js'); }); await p.touchscreen.tap(100, 100);
   await p.evaluate(async () => { A.initAudio(); await A.audioCtx().resume(); }); return p;
 }
@@ -89,6 +91,17 @@ export default async function () {
       C.ok(r.events <= 2, `the muffle's filter keeps ${r.events} events`);
       C.ok(r.rebuilt < 2500, `a new sound context forgot you were muffled (${r.rebuilt} Hz)`);
       C.ok(!p.errors.length, 'muffle: page errors: ' + p.errors.slice(0, 3).join(' | ')); await p.context().close();
+    }
+    if (ONLY.includes('behind')) {
+      const p = await bare(b);
+      const r = await p.evaluate(async () => { const zz = (ms) => new Promise(r => setTimeout(r, ms)), c = A.audioCtx(), o = {}, L = () => A.soundLoad && A.soundLoad(); if (!L()) return null;
+        await zz(5500); o.ok = L().slow; o.max = L().max; const g = Object.getOwnPropertyDescriptor(BaseAudioContext.prototype, 'currentTime').get, t0 = g.call(c);
+        Object.defineProperty(c, 'currentTime', { configurable: true, get() { return t0 + (g.call(c) - t0) * 0.85; } }); await zz(9500); o.slow = L().slow; o.behind = L().behind; o.maxSlow = L().max; delete c.currentTime; return o; });
+      await sleep(500); const notes = p.crashes.filter(x => /sound fell behind/.test(x.m)); console.log('  soundload behind:', JSON.stringify(r), JSON.stringify(notes));
+      C.ok(r && r.ok === 0 && r.max === 28, `a sound clock keeping time was taken for one falling behind: ${JSON.stringify(r)}`);
+      C.ok(r && r.slow >= 3 && Math.abs(r.behind - 15) < 5 && r.maxSlow < 28, `a sound clock 15% slow wasn't noticed: ${JSON.stringify(r)}`);
+      C.ok(notes.length === 1 && notes[0].f === 0, `the crash log was told ${notes.length} times (f ${notes[0] && notes[0].f})`);
+      await p.context().close();
     }
     if (ONLY.includes('snd')) {
       const p = await newPage(b, { width: 390, height: 844, mobile: true }); await p.addInitScript(WATCH); await startGame(p, { place: 'garden', mode: 'snd' });

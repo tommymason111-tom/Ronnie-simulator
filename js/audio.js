@@ -69,7 +69,20 @@ function revive(tap) {
 let clock = null, stuck = 0, lastBuild = 0;
 const mayRebuild = () => rebuilt < 6 && performance.now() - lastBuild > 8000;
 export const soundState = () => ({ state: ctx ? ctx.state : null, away, rebuilt, master: master ? master.gain.value : null, muted });      // (the tests)
+// IS THE PHONE KEEPING UP WITH THE SOUND? Every two seconds the sound's clock is held against the real one: more than 4%
+// behind and the sound thread's too slow for what it's given, which is heard as breaking up. Fewer effects at once for
+// the next 30 seconds then (room), and the third time in a visit it's said once to the crash log (crash.js: how far
+// behind and how much was playing, nothing else), so an iPad can tell us. A short stutter it catches up from doesn't show
+let pace = null, slowTil = 0, slowN = 0, slowPc = 0;
+function keepingUp(now) {
+  const t = ctx.currentTime, was = pace; if (was && was.c === ctx && now - was.wall < 1900) return; pace = { c: ctx, wall: now, t };
+  if (!was || was.c !== ctx || now - was.wall > 6000) return;
+  const behind = 1 - (t - was.t) * 1000 / (now - was.wall); if (!(behind > 0.04)) return;
+  slowTil = now + 30000; slowN++; slowPc = Math.round(behind * 100);
+  if (slowN >= 3 && window.__crashNote) window.__crashNote('sound fell behind: ' + (behind > 0.25 ? 'over 25' : behind > 0.1 ? '10 to 25' : '4 to 10') + ' percent', { where: LIVE.size + ' sounds ' + liveCost + ' nodes' });
+}
 function watch() {
+  if (!ctx || away || document.hidden || ctx.state !== 'running') pace = null;
   if (!ctx || away || document.hidden) { clock = null; stuck = 0; return; }
   const now = performance.now();
   if (ctx.state === 'closed') { if (mayRebuild()) rebuild(); clock = null; return; }
@@ -77,6 +90,7 @@ function watch() {
   tapAt = 0;
   if (clock && now - clock.wall > 500) { stuck = ctx.currentTime - clock.t < 0.02 ? stuck + (now - clock.wall) : 0; if (stuck > 3000 && mayRebuild()) { stuck = 0; clock = null; rebuild(); return; } }
   clock = { wall: now, t: ctx.currentTime };
+  keepingUp(now);
   revive(false);
 }
 // everything muffled (0 none .. 1 as if underwater): near death in Search & Destroy, your ears ringing
@@ -235,21 +249,23 @@ function unplug(g) { try { g.disconnect(); if (g._p) g._p.disconnect(); } catch 
 // in everything playing at once. Twenty people shooting asked for far more sounds than anyone can hear apart. So there's
 // a most at once: past it the least of them makes way, faded out over a few hundredths of a second (never cut: a click),
 // or the new one isn't started if it's the least. What counts is how loud it reaches you now: near over far, one just
-// starting over one's tail; your own (no place in the world) well over anyone else's, and what the round hangs on (KEY)
-// over everything. Voices, music and the background aren't in it: they always play
+// starting over one's tail. Never dropped or faded: your own (no place in the world: your gun, a hit on you) and what the
+// round hangs on (KEY: the bomb). Voices, music and the background aren't in it at all: they always play
 const LIVE = new Set(), MAX_LIVE = 28, MAX_NODES = 200, KEY = new Set(['sd_beep', 'sd_boom', 'sd_planting', 'sd_planted', 'sd_defusing', 'sd_defused']);
 let _cost = 0, liveCost = 0;
-export const soundLoad = () => ({ live: LIVE.size, nodes: liveCost, max: MAX_LIVE, maxNodes: MAX_NODES });      // (the tests)
-const reach = (name, pos, lvl) => lvl * (KEY.has(name) ? 20 : 1) * (pos ? 1 / (1 + 0.6 * Math.max(0, Math.hypot(pos.x - _ear.x, pos.y - _ear.y, pos.z - _ear.z) - 1)) : 4);      // (the panner's own fall-off: out)
-const worth = (v, now) => v.lvl * (v.choked ? 0.3 : 1) * Math.max(0.05, 1 - (now - v.t0) / Math.max(0.05, v.end - v.t0));
+const SHED = {}, shed = (n, k) => { (SHED[n] || (SHED[n] = { refused: 0, faded: 0 }))[k]++; };
+export const soundLoad = () => ({ live: LIVE.size, nodes: liveCost, max: mostNow(), maxNodes: MAX_NODES, slow: slowN, behind: slowPc, shed: SHED });      // (the FPS readout, the tests)
+const mostNow = () => performance.now() < slowTil ? 16 : MAX_LIVE;      // (the phone's fallen behind: keepingUp)
+const reach = (name, pos, lvl) => !pos || KEY.has(name) ? Infinity : lvl / (1 + 0.6 * Math.max(0, Math.hypot(pos.x - _ear.x, pos.y - _ear.y, pos.z - _ear.z) - 1));      // (the panner's own fall-off: out)
+const worth = (v, now) => now > v.end ? 0 : (v.choked && v.lvl === Infinity ? 0.3 : v.lvl * (v.choked ? 0.3 : 1)) * Math.max(0.05, 1 - (now - v.t0) / Math.max(0.05, v.end - v.t0));
 // a shot's tail as the same gun's next one starts: down to 0.3 of it at once, then away to nothing in a quarter of a second
 // (it used to carry on at 0.3 to the recording's end: a fast gun had 6 going at once, and the difference is 35 dB under it)
 function hushTail(v, t) { if (v.choked) return; v.choked = true; if (v.end > t + 0.25) { v.end = t + 0.25; setTimeout(() => { unplug(v.o); gone(v); }, 340); }
   try { const g = v.o.gain, k = g.value; g.cancelScheduledValues(t); g.setValueAtTime(k, t); g.linearRampToValueAtTime(k * 0.3, t + 0.04); g.linearRampToValueAtTime(0, t + 0.25); v.src.stop(t + 0.26); } catch (e) {} }
 function gone(v) { if (LIVE.delete(v)) liveCost -= v.cost; }
-function room(lvl, now) {
-  while (LIVE.size >= MAX_LIVE || liveCost >= MAX_NODES) { let w = null, wk = Infinity; for (const v of LIVE) { const k = worth(v, now); if (k < wk) { wk = k; w = v; } }
-    if (!w || wk >= lvl) return false; const g = w.o; gone(w);
+function room(name, lvl, now) {
+  const most = mostNow(); while (LIVE.size >= most || liveCost >= MAX_NODES) { let w = null, wk = Infinity; for (const v of LIVE) { const k = worth(v, now); if (k < wk) { wk = k; w = v; } }
+    if (!w) { if (lvl !== Infinity) shed(name, 'refused'); return lvl === Infinity; } if (wk >= lvl) { shed(name, 'refused'); return false; } const g = w.o; gone(w); if (!w.choked && w.end > now + 0.05) shed(w.name, 'faded');
     try { g.gain.cancelScheduledValues(now); g.gain.setValueAtTime(g.gain.value, now); g.gain.linearRampToValueAtTime(0, now + 0.03); if (w.src) w.src.stop(now + 0.04); } catch (e) {}
     setTimeout(() => unplug(g), 80); }
   return true; }
@@ -998,8 +1014,8 @@ export function sfx(name, pos = null, vol = 1, id = null, opts = null) {
   if (k < 0 && !SOUNDS[name]) return;
   // (a busy moment can fire dozens at once: the same sound more than 6 times in a quarter second is just noise)
   const rk = id && SMP[id] ? id : name, now = ctx.currentTime, h = (_recent[rk] = (_recent[rk] || []).filter(x => now - x < 0.25)); if (h.length >= 6) return;
-  const lvl = reach(name, pos, vol * (k >= 0 ? S.g : 1) * SMP_GAIN); if (!room(lvl, now)) return; h.push(now);
-  _cost = 0; const t = now + 0.005, o = out(pos, vol), v = { o, src: null, lvl, t0: now, end: now, cost: 0, choked: false }; _endT = t; _pv = (NOVARY.has(name) ? 1 : 0.92 + Math.random() * 0.16) * rushK;
+  const lvl = reach(name, pos, vol * (k >= 0 ? S.g : 1) * SMP_GAIN); if (!room(key, lvl, now)) return; h.push(now);
+  _cost = 0; const t = now + 0.005, o = out(pos, vol), v = { name: key, o, src: null, lvl, t0: now, end: now, cost: 0, choked: false }; _endT = t; _pv = (NOVARY.has(name) ? 1 : 0.92 + Math.random() * 0.16) * rushK;
   if (k >= 0) {      // (eating gets deeper as Ronnie grows, like the synthesised bites, but only half as far: it's a real mouth)
     const src = v.src = ctx.createBufferSource(), rate = _pv * (S.grp === 'food' || S.grp === 'eat' ? Math.sqrt(pitchScale) : 1); _pv = 1;
     const late = opts && opts.endIn ? Math.max(0, opts.endIn - S.bufs[k].duration / rate) : 0; src.startDelay = late;
