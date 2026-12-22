@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvasTex } from '../textures.js';
 import { canGeo, canMat, CAN_R, CAN_H } from '../energycan.js';
-import { CATS, BY_KEY, FAMS, FRONT, TICKET, TRAYS, productAtlas } from './packaging.js';
+import { CATS, BY_KEY, FAMS, FRONT, TICKET, TRAYS, productAtlas, forgetAtlas } from './packaging.js';
 
 // ---------------------------------------------------------------- shapes (one size: 1 across, 1 up, 1 deep, standing on y = 0)
 const F = FRONT;
@@ -217,6 +217,7 @@ function surface(kind, map) {
   m.customProgramCacheKey = () => 'products';
   matCache.set(k, m); return m;
 }
+export function forgetProducts() { matCache.clear(); return forgetAtlas(); }      // (main.js: a game with no shelves starting)
 
 // ---------------------------------------------------------------- how a shop's shelves get stocked
 // which products come in a cardboard tray (and its look: TRAYS), how many high they pile, how they stand

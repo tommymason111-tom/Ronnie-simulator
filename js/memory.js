@@ -9,6 +9,7 @@
 //    browser was also keeping in ordinary memory are thrown away (the chip's copy is the one that's drawn). Only for
 //    things that never change and are never let go of.
 import * as THREE from 'three';
+import { letGo, sweepNow } from './letgo.js';
 
 const SEEN = { geo: new Set(), mat: new Set(), tex: new Set() };
 const KEEP = new WeakSet();
@@ -121,7 +122,7 @@ export function releaseTextures(renderer, scene) {
 // fruit machine's screen, the lightbox) are still held by the code that draws them, so they're kept, and handed back
 // to the texture the moment they're redrawn (see needsUpdate above). Pictures not yet seen are sent to the chip a few
 // at a time, so their canvases can go too (and walking into a new room never stalls on uploading its pictures).
-const LEVELTEX = [];
+const LEVELTEX = [], LEVELSRC = new WeakSet();      // (LEVELSRC: the pictures done that way, which only a level drew: freeGame)
 export function noteLevelTextures(meshes) {
   const s = new Set(); for (const o of meshes) { const ms = o.material ? [].concat(o.material) : []; for (const m of ms) for (const k of texKeys) { const t = m[k]; if (t && t.isTexture && !s.has(t)) { s.add(t); LEVELTEX.push(t); } } }
   return LEVELTEX.length;
@@ -136,7 +137,7 @@ export function releaseLevelCanvases(renderer, uploadMax = 24) {
     if ((!p || !p.__webglTexture) && up < uploadMax) { try { renderer.initTexture(t); up++; } catch (e) { LEVELTEX.splice(i, 1); continue; } p = props.get(t); }
     if (!p || !p.__webglTexture || t.version === 0 || (p.__version !== undefined && p.__version !== t.version)) continue;      // (not on the chip yet, or due an update)
     KEEP.add(t); if (t.source) KEEP.add(t.source);
-    t.__cvRef = new WeakRef(im); t.source.data = { width: im.width, height: im.height }; LEVELTEX.splice(i, 1); n++; freeCanvas(t, im);
+    t.__cvRef = new WeakRef(im); LEVELSRC.add(t.source); t.source.data = { width: im.width, height: im.height }; LEVELTEX.splice(i, 1); n++; freeCanvas(t, im);
   }
   return n;
 }
@@ -147,7 +148,7 @@ export function uploadNow(renderer, t) {
   try { renderer.initTexture(t); } catch (e) { return false; }
   const p = renderer.properties.get(t); if (!p || !p.__webglTexture || t.version === 0 || (p.__version !== undefined && p.__version !== t.version)) return false;
   KEEP.add(t); if (t.source) KEEP.add(t.source);
-  t.__cvRef = new WeakRef(im); t.source.data = { width: im.width, height: im.height }; return freeCanvas(t, im);
+  t.__cvRef = new WeakRef(im); LEVELSRC.add(t.source); t.source.data = { width: im.width, height: im.height }; return freeCanvas(t, im);
 }
 // A canvas drawn once and held by nothing but its texture (textures.js canvasTex, perf.js's sign sheets: marked __once),
 // whose texture has let go of it: its pixels freed now (a canvas sized 0 x 0 keeps no picture), not whenever the browser
@@ -164,9 +165,13 @@ export const keep = (r) => { if (r) KEEP.add(r); return r; };
 // 3. A GAME ENDING (2.31.261: no reload between games any more). When a game is left (the menus, the lobby, another
 //    place), everything its world used is let go of on the graphics chip: freeGame. Anything that can be sent to the
 //    chip again (its spare copy still here) goes at once: if the next game uses it, it's simply sent again. What can't be
-//    (its spare copy let go of, above: the level's shapes and signs, the photos in models) waits on the chip, held
-//    weakly (LIMBO): once nothing holds it any more it was that game's own, and it goes (reap, every few seconds); a
-//    cache that still holds one (a model, a place's pictures made once) keeps it for whichever game uses it next.
+//    (its spare copy let go of, above) is one of two things:
+//      THE LEVEL'S OWN (its shapes, and the pictures it drew: goNow, below), ~300MB at the pub: gone there and then. It
+//      used to wait for the browser to clean up, and with nobody clearing up between games the next world was built on top
+//      of the last one: twice the pub on the chip at once, and an iPhone closes the page (2026-12-22).
+//      ANYTHING A CACHE MAY STILL HOLD (the photos in models, a shape made once for every game) waits on the chip, held
+//      weakly (LIMBO): once nothing holds it any more it goes (reap, every few seconds), and until then it's kept for
+//      whichever game uses it next.
 let MARK = { geo: Infinity, mat: Infinity, tex: Infinity };
 const SHARED = new WeakSet();
 export const shared = (r) => { if (r) SHARED.add(r); return r; };      // (kept from game to game as it is: never let go of)
@@ -179,6 +184,23 @@ function toLimbo(renderer, kind, x) {
   else LIMBO.push({ kind, ref: new WeakRef(x), shell: Object.assign(Object.create(THREE.EventDispatcher.prototype), { id: x.id, index: x.index, attributes: { ...x.attributes }, morphAttributes: { ...x.morphAttributes }, _listeners: x._listeners, isInstancedBufferGeometry: !!x.isInstancedBufferGeometry }) });
   INLIMBO.add(x); return true;
 }
+// THE LEVEL'S OWN, gone from the chip now, not when the browser gets round to it. Made since this game started (MARK), and
+// either a shape whose spare copy the level let go of, or a picture the level drew and freed the canvas of. A place's
+// caches make a new one when they see it's gone (textures.js canvasGone). If anything ever did draw one again it'd get an
+// empty shape, or a clear dot, never an error, and it's counted (REVIVED: tests/noreload, tests/gamefree: none)
+let DOT = null;
+const goesNow = (kind, x) => (kind === 'geo' ? !!x.__cpuFreed : kind === 'tex' ? !!x.__cvRef || !!(x.source && LEVELSRC.has(x.source)) : false);
+function goNow(kind, x) {
+  globalThis.__freedNow && globalThis.__freedNow(kind, x);      // (tests/gamefree.test.mjs: proves nothing alive held it)
+  KEEP.delete(x);
+  if (kind === 'geo') { THREE.BufferGeometry.prototype.dispose.__orig.call(x); x.__gone = true; x.__cpuFreed = false; x.index = null; x.attributes = { position: new THREE.BufferAttribute(new Float32Array(0), 3) }; x.morphAttributes = {}; x.groups = []; return; }
+  const c = x.__cvRef && x.__cvRef.deref(); x.__cvRef = null;
+  if (c && c.width && isCanvas(c)) { x.source.data = c; KEEP.delete(x.source); x.dispose(); return; }      // (its canvas is still here (a scoreboard, drawn on by its own code): it can be sent again like anything else)
+  x.dispose(); if (!DOT) { DOT = document.createElement('canvas'); DOT.width = DOT.height = 1; } x.__gone = true; x.source.data = DOT;
+  x.onUpdate = () => { REVIVED.blank++; REVIVED.last = 'drawn again after its game ' + (x.name || ''); if (REVIVED.names.size < 12) REVIVED.names.add(REVIVED.last); };
+}
+// (one thing a cache has let go of for good: gone from the chip now)
+export function dropNow(x) { if (!x || x.__gone) return; for (let i = LIMBO.length - 1; i >= 0; i--) if (LIMBO[i].ref.deref() === x) LIMBO.splice(i, 1); goNow('tex', x); }
 // (what's in LIMBO that nothing holds any more: let go of on the chip now. Returns how many)
 export function reap(renderer) {
   if (!LIMBO.length || !renderer) return 0; const gl = renderer.getContext(), done = new Set(), waits = new Set(); let n = 0;
@@ -191,6 +213,15 @@ export function reap(renderer) {
   return n;
 }
 export const limboSize = () => LIMBO.length;
+// WHATEVER'S LEFT, SWEPT UP before the next world's built (behind its loading screen): the old game's things in the page itself,
+// and what waits in LIMBO, only go once the browser has swept, and a phone that's just sat in the lobby sees no reason to.
+// A backup: the big things have gone already (goNow, and main.js exitGame). old: WeakRefs to what should have gone. letgo.js
+export async function clearOut(renderer, old = []) {
+  if (typeof WeakRef === 'undefined') return -1; const olds = old.filter(w => w && w.deref()); let n = 0;
+  if (olds.length) n = await sweepNow(() => olds.every(w => !w.deref()));
+  if (renderer) for (let i = 0; i < 2; i++) { try { reap(renderer); } catch (e) { /* the timer has it (main.js) */ } await new Promise(r => setTimeout(r, 0)); }      // (twice: a picture several things shared waits a turn for the last of them)
+  return n;
+}
 // (a picture whose own copy was let go of, by anyone (perf.js's packed signs too): only a {width, height} left in its place)
 const stub = (t) => { const im = t.isTexture && !t.isRenderTargetTexture && !t.isDepthTexture && !t.isFramebufferTexture && !t.isCompressedTexture && !t.isCubeTexture && !t.isDataTexture && !t.isVideoTexture && t.image;
   return !!im && Object.getPrototypeOf(im) === Object.prototype && Object.keys(im).every(k => k === 'width' || k === 'height'); };
@@ -202,7 +233,8 @@ const stub = (t) => { const im = t.isTexture && !t.isRenderTargetTexture && !t.i
 export const REVIVED = { blank: 0, last: '', names: new Set() };      // (names: the first dozen kinds, to find the cache)
 export function revive(renderer, root) {
   const props = renderer.properties; let n = 0;
-  each(root, (kind, t, o) => { if (kind !== 'tex' || !stub(t)) return; const p = props.get(t); if (p && p.__webglTexture) return;
+  each(root, (kind, t, o) => { if (kind === 'geo' && t.__gone) { REVIVED.blank++; REVIVED.last = 'a shape gone with its game: ' + (o.name || o.type) + ' ' + t.type; if (REVIVED.names.size < 12) REVIVED.names.add(REVIVED.last); return; }
+    if (kind !== 'tex' || !stub(t)) return; const p = props.get(t); if (p && p.__webglTexture) return;
     const c = document.createElement('canvas'); c.width = c.height = 1; REVIVED.blank++; REVIVED.last = (o && (o.name || o.type)) + ' ' + t.image.width + 'x' + t.image.height; if (REVIVED.names.size < 12) { let up = '', q = o && o.parent; for (let k = 0; q && k < 4; k++, q = q.parent) if (q.name) up += ' < ' + q.name; const m = o && [].concat(o.material)[0]; REVIVED.names.add(REVIVED.last + (t.name ? ' ' + t.name : '') + (m ? ' ' + (m.name || m.type) + (m.map === t ? '.map' : '') : '') + up + ' @' + (o && o.getWorldPosition ? o.getWorldPosition(o.position.clone()).toArray().map(v => v.toFixed(1)).join(',') : '') + ' v' + (o && o.geometry && o.geometry.attributes.position ? o.geometry.attributes.position.count : 0) + ' #' + t.id + ' ' + Object.keys(t.userData).join('/')); }
     t.__cvRef = null; t.source.data = c; t.needsUpdate = true; n++; });
   if (n) console.warn('memory: ' + n + ' picture(s) from an earlier game had nothing to send: blank (' + REVIVED.last + ')');
@@ -212,7 +244,13 @@ export function freeGame(roots, targets = [], renderer = null) {
   const U = { geo: new Set(), mat: new Set(), tex: new Set() };
   for (const r of roots) if (r && r.traverse) each(r, (kind, x) => U[kind].add(x));
   for (const kind of ['geo', 'mat', 'tex']) for (const x of SEEN[kind]) U[kind].add(x);
-  const out = { geo: 0, mat: 0, tex: 0, kept: 0, limbo: 0, rt: 0 };
+  const out = { geo: 0, mat: 0, tex: 0, kept: 0, limbo: 0, rt: 0, now: 0 };
+  // (each batch of copies has a list of places of its own, and each body its bones, on the chip too: gone with it. Both can be sent again)
+  for (const r of roots) if (r && r.traverse) r.traverse(o => { try { if (o.isInstancedMesh || o.isBatchedMesh) o.dispose(); if (o.isSkinnedMesh && o.skeleton) o.skeleton.dispose(); } catch (e) {} });
+  // (a list of corners a shape that's staying uses as well: that shape waits with it, never half gone)
+  const staying = new Set(), own = (kind, x) => !SHARED.has(x) && x.id >= MARK[kind] && !(x.userData && x.userData.keep) && goesNow(kind, x);
+  for (const x of U.geo) if (!own('geo', x)) for (const a of [x.index, ...Object.values(x.attributes)]) if (a) staying.add(a);
+  const alone = (x) => ![x.index, ...Object.values(x.attributes)].some(a => a && staying.has(a));
   for (const kind of ['geo', 'mat', 'tex']) for (const x of U[kind]) {
     if (kind === 'tex' && (x.__onRedraw || x.__packedSigns)) { x.__onRedraw = null; x.__packedSigns = null; x.__packedN = 0; }      // (perf.js's packed signs: that game's own, held by a picture that can outlive it)
     const mine = x.id >= MARK[kind], keepFlag = !!(x.userData && x.userData.keep);
@@ -220,6 +258,7 @@ export function freeGame(roots, targets = [], renderer = null) {
     // DURING this game had theirs thrown away here, with nothing left to send again, and stood in the next one as a solid black shape)
     const freed = KEEP.has(x) || (kind === 'tex' && x.isDataTexture && !!x.image && x.image.data === null) || !!x.__cpuFreed || !!x.__cvRef || !!(x.source && KEEP.has(x.source)) || stub(x);
     if (SHARED.has(x) || x.isRenderTargetTexture || x.isFramebufferTexture || x.isVideoTexture || (kind === 'mat' && keepFlag) || (keepFlag && !mine)) { out.kept++; continue; }      // (the shader warm-up's stand-ins, a cache made before this game)
+    if (freed && own(kind, x) && (kind !== 'geo' || alone(x))) { try { goNow(kind, x); out.now++; } catch (e) { console.warn('let go of', kind, e); } continue; }
     if (freed) { if (toLimbo(renderer, kind, x)) out.limbo++; else out.kept++; continue; }      // (can't be sent again: let go of once nothing holds it)
     try { x.dispose(); out[kind]++; } catch (e) {}
   }

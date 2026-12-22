@@ -44,6 +44,11 @@ jobs:
           STRESS: bite,bg,lowmem,dev
       - name: The game stays on its page (no reloads between games; memory flat over 6 games; the safety net's hidden reload)
         run: node run.mjs noreload
+      - name: A game gives its memory back the moment it ends, and nobody's black in the next one
+        if: ${{ !cancelled() }}
+        run: node run.mjs letgo gamefree blackbody
+        env:
+          BB: date
   # the same game in Safari's engine (every iPhone and iPad) and Firefox: every place and mode, and the chaos bot
   browsers:
     runs-on: ubuntu-latest
@@ -73,6 +78,12 @@ jobs:
       - name: Why, if the browser died (the kernel's log)
         if: failure()
         run: sudo dmesg -T | grep -i -E 'segfault|general protection|trap|killed process|out of memory|oom' | tail -12 || true; free -m
+      - name: Memory given back when a game ends, on a plain page (${{ matrix.browser }}; Safari's engine sweeps up its own way)
+        if: ${{ !cancelled() }}
+        run: xvfb-run -a node run.mjs letgo
+        env:
+          BROWSER: ${{ matrix.browser }}
+          HEADED: ${{ matrix.browser == 'firefox' && '1' || '' }}
       - name: Every place and mode (${{ matrix.browser }})
         if: ${{ !cancelled() }}
         run: xvfb-run -a node run.mjs places

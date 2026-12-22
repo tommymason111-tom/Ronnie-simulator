@@ -18,6 +18,7 @@
 // picture's smaller copies) no product picks up its neighbour's colours (and the shader clamps inside its patch).
 import * as THREE from 'three';
 import { FONT } from '../textures.js';
+import { shared } from '../memory.js';
 
 export const BRAND = 'LIDL';       // the shop's name (signs, logo, tickets, posters, cartons)
 export const PLUS = BRAND + ' PLUS';  // its app (the yellow price on a ticket)
@@ -616,8 +617,8 @@ export function productAtlas() {
   }
   tmp.width = tmp.height = 1;
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; tex.flipY = true;
-  tex.name = 'products';
+  tex.name = 'products'; shared(tex);      // (one for every game in the shop: memory.js leaves it be until forgetAtlas)
   ATLAS = { tex, cells, size: [PW, PH], cell: (k) => cells.get(k), ticket: (k) => cells.get('ticket:' + k), tray: (i) => cells.get('tray:' + i) };
   return ATLAS;
 }
-export function forgetAtlas() { ATLAS = null; }      // (a new level builds its own: the old one's texture went with the old level)
+export function forgetAtlas() { const t = ATLAS && ATLAS.tex; ATLAS = null; return t; }      // (somewhere with no shelves next: 43MB on the graphics chip for nothing. The next shop draws its own: stock.js forgetProducts)
