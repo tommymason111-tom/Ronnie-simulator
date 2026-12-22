@@ -6,6 +6,7 @@ import { writeFileSync } from 'node:fs';
 import { launch, newPage, checker, sleep } from './lib/game.mjs';
 import { OLDFOOD } from './lib/foodshade.mjs';
 
+// (on the old menu pages, oldmenu: the new title has no falling food)
 const NONE = '#rain span, #rain i.rsi > svg{filter:none!important} #rain i.rsi::before{display:none!important}', AT = [0.3, 0.62];      // (how far down they're held)
 
 // (in the page: how different two pictures are, over the food only, and old and new side by side, 3 times the size)
@@ -17,7 +18,7 @@ const compare = async ([a, b, R, show]) => { const im = async (s) => { const i =
   R.forEach((r, i) => { const x = (i % 2) * (W * 2 + 24), y = Math.floor(i / 2) * (W + 8); [A, B].forEach((m, j) => g.drawImage(m, r.x * k, r.y * k, r.w * k, r.h * k, x + j * (W + 4), y, r.w * k * z, r.h * k * z)); }); return { ...out, pic: c.toDataURL('image/png').split(',')[1] }; };
 
 async function size(b, C, [w, h, m]) {
-  const tag = `${w}x${h}`, p = await newPage(b, { width: w, height: h, mobile: m, dsf: m ? 2 : 1 }); let dead; const crash = new Promise((_, no) => { dead = no; }); crash.catch(() => {}); p.on('crash', () => dead(new Error('crashed')));
+  const tag = `${w}x${h}`, p = await newPage(b, { width: w, height: h, mobile: m, dsf: m ? 2 : 1, oldmenu: true }); let dead; const crash = new Promise((_, no) => { dead = no; }); crash.catch(() => {}); p.on('crash', () => dead(new Error('crashed')));
   const go = (q) => Promise.race([crash, q, sleep(60000).then(() => { throw new Error('no answer: crashed'); })]);
   // (put in before anything's drawn: only the food, and nothing moving behind it)
   await p.addInitScript(() => { const m = new MutationObserver(() => { if (!document.head) return; m.disconnect(); const s = document.createElement('style'); s.textContent = '#start *, body > :not(#start) { visibility: hidden !important; } #start::before { animation: none !important; } #logo, #logo *, .playbtn, .playbtn::after { animation: none !important; } #rain { mask-image: none !important; -webkit-mask-image: none !important; } #rain span[data-t], #rain span[data-t] * { visibility: visible !important; } #rain span:not([data-t]) { display: none !important; }'; document.head.appendChild(s); }); m.observe(document, { childList: true, subtree: true }); });
