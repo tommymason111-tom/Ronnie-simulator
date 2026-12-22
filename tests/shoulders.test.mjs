@@ -51,6 +51,14 @@ export default async function () {
           for (const S of ['L', 'R']) { const d = rag.parts['uArm' + S].def, j = J('uArm' + S, d.a), b0 = J('chest', d.a);
             const want = rag.shoulderA ? J('chest', rag.shoulderA(d, new T.Quaternion(cb.quaternion.x, cb.quaternion.y, cb.quaternion.z, cb.quaternion.w), new T.Quaternion(rag.parts['uArm' + S].body.quaternion.x, rag.parts['uArm' + S].body.quaternion.y, rag.parts['uArm' + S].body.quaternion.z, rag.parts['uArm' + S].body.quaternion.w), new T.Vector3())) : b0;
             out.gap = Math.max(out.gap, j.distanceTo(want), J('uArm' + S, d.b).distanceTo(J('lArm' + S, rag.parts['lArm' + S].def.a))); if (S === 'L') out.fall.push(+(b0.y - j.y).toFixed(4)); } }
+        // ---- the arm brought across the body: the skin behind the shoulder (8cm behind the joint, 5 under it) goes most of the
+        // way with it. Left the chest's, it stood up in a corner (Chloe's T-shirt)
+        { const look = () => { const q = drawn(), c = rag.parts.chest.body, u = rag.parts.uArmL.body, B = m.geometry.attributes.position, a = rag.parts.uArmL.def.a, o = { s: [], cq: new T.Quaternion(c.quaternion.x, c.quaternion.y, c.quaternion.z, c.quaternion.w), cp: new T.Vector3(c.position.x, c.position.y, c.position.z), uq: new T.Quaternion(u.quaternion.x, u.quaternion.y, u.quaternion.z, u.quaternion.w), up: new T.Vector3(u.position.x, u.position.y, u.position.z) };
+            for (let i = 0; i < B.count; i++) if (Math.hypot(B.getX(i) - a.x + 0.012, B.getY(i) - a.y + 0.054, B.getZ(i) - a.z + 0.079) < 0.022) { const w = new T.Vector3(q[i * 3], q[i * 3 + 1], q[i * 3 + 2]).applyQuaternion(iq.clone().invert()); w.x += rag.root.x; w.z += rag.root.z;
+              const b0 = new T.Vector3(B.getX(i), B.getY(i), B.getZ(i)); o.s.push([w, b0.clone().sub(rag.parts.chest.def.center).applyQuaternion(o.cq).add(o.cp), b0.sub(rag.parts.uArmL.def.center).applyQuaternion(o.uq).add(o.up)]); } return o; };
+          rag.computeFK = function (o) { rag.aim('uArmL', -0.35, -0.2, 0.9); rag.aim('lArmL', -0.7, -0.2, 0.7); return orig.call(this, o); }; step(4);
+          // (how far between where the chest alone would have it (0) and where the arm alone would (1))
+          const f = look().s.map(([w, c, u]) => { const d = u.clone().sub(c); return w.clone().sub(c).dot(d) / Math.max(1e-9, d.lengthSq()); }); out.behind = f.length ? f.reduce((x, y) => x + y, 0) / f.length : null; out.behindN = f.length; }
         A = null; rag.computeFK = orig; step(5);
         // ---- a reach ends on its target: in front at the waist, at the chest, by the mouth, up high
         out.reach = 0; const fw = new T.Vector3(Math.sin(rag.yaw), 0, Math.cos(rag.yaw)), sd = new T.Vector3(fw.z, 0, -fw.x);
@@ -76,6 +84,8 @@ export default async function () {
       C.ok(r.gap < 0.002, `${ch}: an arm ${(r.gap * 1000).toFixed(1)}mm off its joint`);
       C.ok(r.girdle && r.fall[0] > 0.02 && Math.abs(r.fall[3]) < 0.004 && Math.abs(r.fall[4]) < 0.002 && r.fall.every((x, i) => !i || x <= r.fall[i - 1] + 1e-4), `${ch}: the shoulder's fall with the arm hanging, coming up: ${r.fall.map(x => (x * 1000).toFixed(0))}mm`);
       C.ok(r.reach < 0.012, `${ch}: a reach ends ${(r.reach * 1000).toFixed(1)}mm off its target`);
+      console.log(`    behind the shoulder, arm across: ${r.behindN} points ${r.behind == null ? '-' : r.behind.toFixed(2)} of the way with the arm; a hand on a gun ${(r.grip * 1000).toFixed(1)}mm off`);
+      C.ok(r.behind > 0.45, `${ch}: the skin behind the shoulder goes ${(r.behind || 0).toFixed(2)} of the way with an arm brought across: a corner stands up (js/rig.js SKIN_BACK)`);
       C.ok(r.grip < 0.003, `${ch}: a hand on a gun ${(r.grip * 1000).toFixed(1)}mm off its grip (main.js reachArm, holdIK)`);
     }
     C.ok(!p.errors.length, 'page errors: ' + p.errors.slice(0, 3).join(' | '));

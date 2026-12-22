@@ -812,7 +812,9 @@ const LIMB_DONE = new WeakSet();
 // the skin by her collar): from nothing at the side of the neck to all of it at the shoulder's tip, and from all of it
 // at the joint's height to nothing GIRDLE_LOW under it: the bust and ribs are the chest's
 const GIRDLE_LOW = 0.11, NECK_SIDE = 0.045;
-const SKIN_IN = 0.06, SKIN_OUT = 0.1, SKIN_R0 = 0.085, SKIN_R1 = 0.12;
+// (behind the joint more of it is the arm's: SKIN_BACK further in, and SKIN_WIDE wider. Left the chest's, the back of the
+// shoulder stayed where it was with the arm brought across the body, and stood up in a sharp corner of T-shirt)
+const SKIN_IN = 0.06, SKIN_OUT = 0.1, SKIN_R0 = 0.085, SKIN_R1 = 0.12, SKIN_BACK = 0.03, SKIN_WIDE = 0.6;
 function shoulderSkin(rag, rig, k, names) {
   if (!rag.girdle) return; const DI = k.di, DW = k.dw, H = k.head, d = new THREE.Vector3(), p = new THREE.Vector3();
   for (const S of ['L', 'R']) { const s = S.toLowerCase(), D = rag.parts['uArm' + S].def, L = D.a.distanceTo(D.b), U = names.indexOf('upperarm_' + s), T = names.indexOf('upperarm_twist_' + s), F = new Set(['forearm_', 'forearm_twist_', 'hand_', 'fingers_', 'middle_'].map(n => names.indexOf(n + s)));
@@ -827,8 +829,8 @@ function shoulderSkin(rag, rig, k, names) {
       const m = [...w0].filter(e => e[1] > 1e-4).sort((a, b) => b[1] - a[1]).slice(0, 4), sum = m.reduce((a, e) => a + e[1], 0);
       for (let q = 0; q < 4; q++) { DI[j * 4 + q] = m[q] ? m[q][0] : 0; DW[j * 4 + q] = m[q] ? m[q][1] / sum : 0; } }
     for (let j = 0; j < k.K; j++) { if (k.kind[j] === DQ.face || k.kind[j] === DQ.finger) continue;
-      p.set(H[j * 3], H[j * 3 + 1], H[j * 3 + 2]).sub(D.a); const t = p.dot(d); if (t < -SKIN_IN || t > L * 0.8) continue;
-      const r = Math.sqrt(Math.max(0, p.lengthSq() - t * t)), want = smooth((t + SKIN_IN) / (SKIN_IN + SKIN_OUT)) * (1 - smooth((r - SKIN_R0) / (SKIN_R1 - SKIN_R0)));
+      p.set(H[j * 3], H[j * 3 + 1], H[j * 3 + 2]).sub(D.a); const t = p.dot(d), bk = smooth(-p.z / 0.05); if (t < -SKIN_IN - SKIN_BACK || t > L * 0.8) continue;
+      const r = Math.sqrt(Math.max(0, p.lengthSq() - t * t)) / (1 + SKIN_WIDE * bk), want = smooth((t + SKIN_IN + SKIN_BACK * bk) / (SKIN_IN + SKIN_OUT)) * (1 - smooth((r - SKIN_R0) / (SKIN_R1 - SKIN_R0)));
       let u = 0, tw = 0, fo = 0; for (let q = 0; q < 4; q++) { const i = DI[j * 4 + q], w = DW[j * 4 + q]; if (i === U) u += w; else if (i === T) tw += w; else if (F.has(i)) fo += w; }
       const has = u + tw + fo; if (has >= want - 1e-3) continue;
       // (its own mix of the arm's bone and its twist bone; the rest of its drivers share what's left as they did)
