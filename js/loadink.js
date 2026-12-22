@@ -8,7 +8,7 @@
 //   LoadInk.warm(place)  the map picked, or known: its picture fetched and decoded, ready to show
 //   LoadInk.ahead()      every map's fetched quietly (not decoded: one full-size picture at a time, an iPhone's memory)
 //   start(place) shows it; ready() when it's up and moving; stop() lets go of it all
-// Before it's here (only ever a first visit on a slow line): a small copy of it, a little blurred (small_<shape>.json, eight in one
+// Before it's here (only ever a first visit on a slow line): a small copy of it (small_<shape>.json, eight in one
 // file, asked for before anything else), and before even that its colours in a coarse grid, drawn by CSS alone (PICS: there's nothing to decode, so they're in the very first frame in any browser).
 // Two times of day a place (day and dusk; evening and late for the restaurant), the other one each time, kept for a whole load.
 (function () {
@@ -43,10 +43,17 @@
   const packs = {}, near = {}; function small(shape) {      // the stand-ins for this shape of screen
     if (packs[shape]) return; packs[shape] = fetch(url('small_' + shape, '.json'), { priority: 'high' }).then(r => r.json()).then(o => { for (const n in o) near[n] = stand('lsblur', o[n]); if (on && !on.old && !on.J.pic && near[on.J.n] && on.J.im.parentNode) on.J.im.before(near[on.J.n]); }).catch(() => { delete packs[shape]; });
   }
-  const rows = (n) => { const c = PICS[n] ? PICS[n][1].match(/.../g) : [], s = SHAPES[n.slice(-1)], X = s[0] > s[1] ? 12 : 8, Y = c.length / X, o = []; for (let y = 0; y < Y; y++) o.push(`linear-gradient(90deg,#${c.slice(y * X, y * X + X).join(',#')}) 0 ${(y / (Y - 1) * 100).toFixed(1)}%/100% ${(100 / Y + 0.5).toFixed(1)}% no-repeat`); return o.join(','); };
+  // (the colours as thin bands, each a mix of the two rows of the grid it's between, so it's soft without a CSS blur: a blurred full-screen layer coming and going is hard work for an iPad, and while one was up WebKit on Linux crashed)
+  const rows = (n) => {
+    const c = (PICS[n] ? PICS[n][1].match(/.../g) : []).map(h => [...h].map(d => parseInt(d, 16) * 17)), s = SHAPES[n.slice(-1)], X = s[0] > s[1] ? 12 : 8, Y = c.length / X, B = Y * 6, o = [];
+    for (let b = 0; b < B; b++) { const y = Math.max(0, Math.min(Y - 1, (b + 0.5) / 6 - 0.5)), a = Math.floor(y), e = Math.min(Y - 1, a + 1), k = y - a, q = []; for (let x = 0; x < X; x++) q.push('#' + c[a * X + x].map((v, i) => Math.round(v + (c[e * X + x][i] - v) * k).toString(16).padStart(2, '0')).join('')); o.push(`linear-gradient(90deg,${q.join()}) 0 ${(b / (B - 1) * 100).toFixed(2)}%/100% ${(100 / B + 0.3).toFixed(2)}% no-repeat`); } return o.join();
+  };
   function picture(n, low) {      // (asks again by itself if the line drops it)
-    const im = new Image(); im.alt = ''; im.draggable = false; im.decoding = 'sync'; im.className = 'lspic'; im.dataset.n = n; if (low) im.fetchPriority = 'low'; let tries = 0;
-    im.onload = () => { im.ok = true; if (im.got) im.got(); }; im.onerror = () => { if (im.gone || ++tries > 5) return; later(() => { if (!im.gone) im.src = url(n, '.webp') + '&r=' + tries; }, 700 * tries); }; im.src = url(n, '.webp'); return im;
+    const im = new Image(); im.alt = ''; im.draggable = false; im.decoding = 'sync'; im.className = 'lspic'; im.dataset.n = n; if (low) im.fetchPriority = 'low'; mind(im, n); im.src = url(n, '.webp'); return im;
+  }
+  function mind(im, n) {      // (while it's failed it's out of sight: a browser draws its broken-picture mark, and a frame round it)
+    let tries = 0;
+    im.onload = () => { im.ok = true; im.style.visibility = ''; if (im.got) im.got(); }; im.onerror = () => { if (im.gone) return; im.style.visibility = 'hidden'; if (++tries > 5) return; later(() => { if (!im.gone) im.src = url(n, '.webp') + '&r=' + tries; }, 700 * tries); };
   }
   const parts = (n, low) => fetch(url(n, '.bin'), low ? { priority: 'low' } : {}).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); });
   const free = (im) => { if (im) { im.gone = true; im.onload = im.onerror = null; im.remove(); im.removeAttribute('src'); } };
@@ -54,7 +61,7 @@
     const [w, h] = box(), shape = shapeOf(w, h), n = [place, mood, shape].join('_'); if (job && job.n === n && !job.tossed) return job;
     const was = job, k = kept[n] || {}; delete kept[n]; const J = job = { id: ++N, n, place, mood, shape, W: SHAPES[shape][0], H: SHAPES[shape][1], parts: [], about: null, t0: performance.now() }; if (was && (!on || on.J !== was)) toss(was);
     // (a page that started again behind this screen has it up already, index.html)
-    const up = root() && root().querySelector(`img.lspic[data-n="${n}"]`); if (up && !up.ok) { up.onerror = null; if (up.complete && up.naturalWidth) up.ok = true; else up.onload = () => { up.ok = true; if (up.got) up.got(); }; }
+    const up = root() && root().querySelector(`img.lspic[data-n="${n}"]`); if (up && !up.ok) { mind(up, n); if (up.complete) { if (up.naturalWidth) up.ok = true; else up.onerror(); } }
     const im = J.im = up || k.im || picture(n); im.fetchPriority = 'high'; small(shape);
     J.scene = new Promise((ok) => { const f = () => { const d = () => { J.pic = true; ok(); }; im.decode().then(d, d); }; if (im.ok) f(); else im.got = f; J.drop = ok; });
     // the moving parts: a few pictures one after another in one file, what goes where at the front of it
@@ -83,7 +90,7 @@
   const drop = (l) => { if (l) { K().drop(l); l.remove(); } };
   const at = (J) => [J.x, J.y, J.w].join();
   const fit = (J) => { const [w, h] = J.box = box(), s = Math.max(w / J.W, h / J.H); J.w = J.W * s; J.h = J.H * s; J.x = (w - J.w) / 2; J.y = (h - J.h) / 2; };      // (the picture covers the screen, whatever its exact shape, by its own style (object-fit: cover, index.html), so it does in the very frame the screen changes; this is where that puts it: J.w x J.h of the page's pixels, from J.x, J.y)
-  // the picture, there and then: itself if it's here, and if not the blurred one with the real one over it (which shows itself the moment it lands, even with the page held up)
+  // the picture, there and then: itself if it's here, and if not its stand-ins with the real one over them (which shows itself the moment it lands, even with the page held up)
   function street(J) {
     const r = root(), T = on; fit(J); if (!J.pic && !T.old) { const d = document.createElement('div'); d.className = 'lsrows'; d.style.background = rows(J.n); r.prepend(d); if (near[J.n]) d.after(near[J.n]); T.dim = true; }
     if (J.im.parentNode !== r) r.appendChild(J.im);
