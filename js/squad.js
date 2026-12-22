@@ -684,7 +684,7 @@ export const squadSome = (ids, n) => bodySome(ids.filter(id => SQUAD[id] && SQUA
 const CAST_ALL = Object.keys(SQUAD).filter(s => !SQUAD[s].playerOnly && SQUAD[s].model);
 export function neededFor(mode, place, players = [], room = false) {
   const all = { ids: CAST_ALL, any: 0 }, m = String(mode || ''), ids = players.filter(c => SQUAD[c] && SQUAD[c].model);
-  const N = m.startsWith('snd') && !room ? { ids: [], any: 9 }      // (five a side, the bots whoever's in: snd.js balance. In a room every phone needs whoever the host picked: everyone)
+  const N = m === 'date' ? { ids: [...CAST_ALL, 'ronnie'], any: 0 } : m.startsWith('snd') && !room ? { ids: [], any: 9 }      // (five a side, the bots whoever's in: snd.js balance. In a room every phone needs whoever the host picked: everyone)
     : /^(date|snd|prophunt|imposter)/.test(m) ? all : /^boss/.test(m) ? { ids: ['noah', 'lewis', 'chloe'], any: 0 } : m === 'runpub' ? { ids: ['lewis', 'ben', 'aidan', 'connor', 'chloe'], any: 0 }
     : m === 'bbq' ? { ids: ['ian', 'lewis'], any: 4 } : m === 'catch' ? { ids: ['harry'], any: 0 } : m === 'veggie' ? { ids: [], any: 6 }
     : /^(classic|bulkoff)/.test(m) ? { ids: [], any: 0 } : place === 'shop' ? { ids: ['oliver', 'aidanw'], any: 3 }      // (Lidl's staff: three on the tills)

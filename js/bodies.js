@@ -42,5 +42,7 @@ async function make(url, body, shoes, mine) {
   if (mine !== age) return letGo(rag); WAITING.set(url, rag);
 }
 function letGo(rag) { try { rag.dispose(); rag.group.traverse(o => { if (o.geometry) o.geometry.dispose(); }); const q = rag.qlod; if (q) for (const g of [q.base, q.sub, ...q.dec.values()]) if (g) g.dispose(); } catch (e) { console.warn('body let go', e); } }
+// (the ones made and not taken yet: main.js dressRehearsal)
+export const here = () => [...WAITING.values()];
 export const waiting = () => WAITING.size + MAKING.size;
 export function none() { age++; CANT.clear(); MAKING.clear(); for (const r of WAITING.values()) letGo(r); WAITING.clear(); }

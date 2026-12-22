@@ -47,7 +47,7 @@ function probe(sig) {
   mat.userData.keep = true; obj.frustumCulled = false; obj.raycast = () => {}; obj.layers.set(31);      // (on a layer no camera draws: built, never drawn)
   return obj;
 }
-async function waitReady(renderer, maxMs = 6000) {
+export async function waitReady(renderer, maxMs = 6000) {
   const t0 = performance.now();
   for (;;) { let pending = 0;
     for (const p of renderer.info.programs || []) { try { if (p.isReady && !p.isReady()) pending++; } catch (e) {} }

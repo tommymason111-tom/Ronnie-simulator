@@ -266,27 +266,30 @@ export class FPArms {
   // on the game's camera (main.js), drawn by its renderer into its scene
   attach(camera, renderer, scene) {
     this.renderer = renderer || this.renderer; this.scene = scene || this.scene;
-    if (this.root && this.root.parent === camera) return; this.camera = camera;
+    if (this.root && this.root.parent === camera) return; this.camera = camera; this.early = false;
     if (!this.root) { this.root = new THREE.Group(); this.root.name = 'fp arms'; this.root.userData.fp = true; this.frame0 = new THREE.Group(); this.root.add(this.frame0); }
     camera.add(this.root); this.root.visible = false;
+    for (const b of this.bodies.values()) this.warm(b);      // (any made before there was a camera)
     if (scene && !scene.userData.fpOnHook) { scene.userData.fpOnHook = true; const before = scene.onBeforeRender, me = this;
       scene.onBeforeRender = function (r, sc, cam, ...a) { fpOn.value = cam === me.camera ? 1 : 0; if (cam === me.camera) me.show(); if (before) before.call(this, r, sc, cam, ...a); };
       const after = scene.onAfterRender; scene.onAfterRender = function (r, sc, cam, ...a) { if (after) after.call(this, r, sc, cam, ...a); if (cam === me.camera) me.putBack(); }; }
   }
   // (hidden until this frame's frame() shows them: anything drawn before it (the menu's camera, a cut scene) never has them)
   hide() { this.putBack(); if (this.root) this.root.visible = false; }      // (and what was carried back where the game has it, if it wasn't drawn)
+  // (a character's arms made behind the loading screen, before there's a camera to put them on: their shaders wait for the game's own (attach). -> resolves when they're made)
+  ahead(ch) { this.early = true; const b = this.use(ch); return b && b.made ? b.made : Promise.resolve(); }
   // whose arms (a squad id, 'tommy', 'ronnie'): built in the background the first time (and their shaders with them,
   // so the first frame they're in isn't a stutter)
   use(ch) {
     if (FP_OFF || !ch) return; this.ch = ch;
     let b = this.bodies.get(ch);
-    if (!b) { b = new Body(ch); this.bodies.set(ch, b); b.load().then(() => { this.warm(b); if (b.whenReady) b.whenReady(); }).catch(e => { b.failed = true; console.warn('fparms', ch, e); }); }
+    if (!b) { b = new Body(ch); this.bodies.set(ch, b); b.made = b.load().then(() => { this.warm(b); if (b.whenReady) b.whenReady(); }).catch(e => { b.failed = true; console.warn('fparms', ch, e); }); }
     return b;
   }
   // their programs built in the background before they're first drawn, a few at a time (shaderwarm.js's way: never a
   // burst of programs in one go, tests/shaderburst.test.mjs): one stand-in for each of the arms' materials
   warm(b) {
-    if (!b || !b.ready || b.warming) return; b.warming = true; const m = b.mesh, list = [];
+    if (!b || !b.ready || b.warming || this.early) return; b.warming = true; const m = b.mesh, list = [];
     for (const mat of [].concat(m.material)) { const s = new THREE.SkinnedMesh(m.geometry, mat); s.bind(m.skeleton, m.bindMatrix); s.frustumCulled = false; list.push(s); }
     this.gently(list).then(() => { b.warm = true; });
   }

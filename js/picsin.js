@@ -21,7 +21,8 @@ export function picsIn(data) {
     for (const { v, to } of views) B.set(new Uint8Array(data, at + (v.byteOffset || 0), v.byteLength), 28 + tl + to);
     return out; } catch (e) { return null; }
 }
-// (the loader told to leave the pictures: an empty one stands in for each till the model's own are unpacked)
-export const without = (loader) => loader.register(() => ({ name: 'RS_pictures_later', loadTexture: () => { const t = new THREE.Texture(); t.flipY = false; return Promise.resolve(t); } }));
+// (the loader told to leave the pictures: an empty one stands in for each till the model's own are unpacked, set up as the loader sets its own up)
+const WRAP = { 33071: THREE.ClampToEdgeWrapping, 33648: THREE.MirroredRepeatWrapping, 10497: THREE.RepeatWrapping };
+export const without = (loader) => loader.register((parser) => ({ name: 'RS_pictures_later', loadTexture: (i) => { const t = new THREE.Texture(), j = parser.json, k = (j.samplers || [])[j.textures[i].sampler] || {}; t.flipY = false; t.wrapS = WRAP[k.wrapS] || THREE.RepeatWrapping; t.wrapT = WRAP[k.wrapT] || THREE.RepeatWrapping; return Promise.resolve(t); } }));
 // that little file -> the model's material, its pictures unpacked at full size (off the page's thread wherever the browser has createImageBitmap: the loader's own way)
 export const unpackPics = async (small) => { const g = await new GLTFLoader().parseAsync(small, ''), m = await g.parser.getDependency('material', 0); return m; };

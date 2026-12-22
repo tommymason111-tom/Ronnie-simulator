@@ -49,7 +49,7 @@ import * as backroom from './backroom.js';      // (heavy shapes worked out off 
 import { FoodDetail } from './fooddetail.js';      // (steam off hot food, condensation on cold drinks)
 import { EMOTES, CHAR_EMOTES, EmotePlayer, emoteInfo, warmEmotes, emoteStats } from './emotes.js';
 import { mergeMaterialGroups, atlasSigns, viewW, viewH, forgetSigns } from './perf.js';
-import { warmShaders, learnShaders, warmGone } from './shaderwarm.js';
+import { warmShaders, learnShaders, warmGone, waitReady } from './shaderwarm.js';
 import { SAFARI } from './letgo.js';
 import { kitDrop } from './emotekit/common.js';
 import { forgetProducts } from './levels/stock.js';
@@ -100,9 +100,10 @@ const whoFor = (mode, place, load) => { const N = neededFor(mode, place, [], fal
   return { who: [...new Set([...them, ...N.ids.filter(c => !pl.includes(c))])], any: N.any, pool }; };
 const bodiesUp = (mode, place) => { const W = whoFor(mode, place, false), rest = W.pool.filter(id => !W.who.includes(id)); return W.who.every(squadUp) && (WALK_IN.test(mode) ? rest.filter(squadIn).every(squadUp) : rest.filter(squadUp).length >= Math.min(W.any, rest.length)); };
 const bodiesFor = (mode, place, load = false) => { const { who, any, pool } = whoFor(mode, place, load), walkIn = WALK_IN.test(mode), rest = pool.filter(id => !who.includes(id));
-  const all = [...who.map(bodyFor), squadSome(rest, walkIn ? rest.length : any), ...(/^snd/.test(mode) ? [sndAhead(bodies.rest)] : [])];
-  return () => (walkIn ? Promise.all([...who.map(bodyFor), ...rest.filter(squadIn).map(squadAhead)]) : Promise.all(all)); };
+  const all = [...who.map(bodyFor), squadSome(rest, walkIn ? rest.length : any), ...(/^snd/.test(mode) ? [sndAhead(bodies.rest)] : []), ...(load ? [fpArms.ahead(myChar())] : [])];      // (your own arms as well: you're the first person you see)
+  return () => (walkIn ? Promise.all([...who.map(bodyFor), ...rest.filter(squadIn).map(squadAhead), ...(load ? [fpArms.ahead(myChar())] : [])]) : Promise.all(all)); };
 const bodyFor = (id) => { if (id !== 'tommy') return squadAhead(id); const mf = modelFor(TOMMY_DEF); return bodies.ahead(mf.url, mf.body); };
+const myChar = () => { const n = window.ronnieMP && window.ronnieMP.net, c = (n && n.char) || (window.ronnieMP && window.ronnieMP.char && window.ronnieMP.char().id) || 'ronnie'; return c === 'aidano' ? 'aidan' : c === 'tommy' || (SQUAD[c] && SQUAD[c].model) ? c : 'ronnie'; };
 const roomChars = () => { const n = window.ronnieMP && window.ronnieMP.net; return n && n.connected ? [n.char, ...[...n.players.values()].map(p => p.char)].filter(Boolean).map(c => c === 'aidano' ? 'aidan' : c) : []; };
 wantModels([modelFor(TOMMY_DEF).url]); streamModels([...Object.values(SQUAD).filter(d => !d.playerOnly && d.model).map(d => modelFor(d).url)]);   // (Ronnie's body only loads if someone plays as him)
 // ONE PAGE, GAME AFTER GAME (2.31.261, the owner: "everything stays within the game... like an app"). Everything below
@@ -178,7 +179,7 @@ let people = null, placeUp = false;
   // (only whoever this game can't start without: squad.js neededFor. The rest carry on arriving while you play)
   if (SEL.mode === 'snd') setTimeout(() => gunsAhead(firstGuns()), 0);      // (Search & Destroy's guns: made off the game's own thread while the level comes in)
   const N = neededFor(SEL.mode, SEL.place, roomChars(), roomChars().length > 0), url = (id) => id === 'tommy' ? modelFor(TOMMY_DEF).url : squadUrl(id);
-  people = waitCast(['tommy', ...N.ids].map(url).filter(Boolean), { any: N.any, pool: N.pool.map(squadUrl), each: (k, n) => { const [a, b] = placeUp ? [0.8, 0.09] : [0.04, 0.34]; if (window.LoadArt) window.LoadArt.bar.step(a + b * k / n, a + b * Math.min(1, (k + 1) / n), 4); } }).then(() => { done = true; });
+  people = waitCast([...new Set(['tommy', myChar(), ...N.ids])].map(url).filter(Boolean), { any: N.any, pool: N.pool.map(squadUrl), each: (k, n) => { const [a, b] = placeUp ? [0.8, 0.09] : [0.04, 0.34]; if (window.LoadArt) window.LoadArt.bar.step(a + b * k / n, a + b * Math.min(1, (k + 1) / n), 4); } }).then(() => { done = true; });
   await Promise.race([holdUnpack(true), new Promise(r => setTimeout(r, 3000))]);      // (nobody half unpacked, big pictures and all, through the level's build)
   if (NEW_ITEMS) await Promise.race([preloadItems(SEL.place), new Promise(r => setTimeout(r, 15000))]);      // (the new item models a place shows from the start, when they're on: newitems.js)
   // (the place is built in one go next: tick the step and let it be drawn first. The loading animations keep going
@@ -899,7 +900,7 @@ function newGame(id, why, now = false, begun = null) {
   for (const q of net.players.values()) if (q.avatar && q.avatar.fresh) try { q.avatar.fresh(); } catch (e) { console.warn('fresh', e); }      // (nobody left lying about by the last game: SquadPuppet.fresh)
   if (selfBody && selfBody.fresh) try { selfBody.fresh(); } catch (e) {}
   sfxNewGame(); director.start(id); mpAfterStart(); rewarm(); if (director.imposter) director.imposter.needSpawn = 2; else { respawnPlayer(); if (director.snd) director.snd.toStart(); }      // (S&D: back to my team's start, never the pub door)
-  setTimeout(() => { try { sweep(scene); } catch (e) {} }, 1500);      // (Imposter puts everyone round the bell)
+  setTimeout(() => { try { sweep(scene, bodies.here().map(r => r.group)); } catch (e) {} }, 1500);      // (Imposter puts everyone round the bell)
   if (why) showBanner(why, (PAUSE_MODES[id] ? PAUSE_MODES[id][1] : id.toUpperCase()));
   if (begun) begun();
 }
@@ -1136,6 +1137,22 @@ function warmUpload() {
   try { for (const o of drew) for (const m of [].concat(o.material || [])) if (m) { for (const k in m) send(m[k]); if (m.uniforms) for (const k in m.uniforms) send(m.uniforms[k] && m.uniforms[k].value); } }
   catch (e) { console.warn('warm pictures', e); }
 }
+// THE DRESS REHEARSAL: everybody whose body was made behind the loading screen (js/bodies.js) is drawn once behind it too, into a single pixel: their
+// pictures and shapes go to the graphics chip and their shaders are built and used, a piece at a time, so the first frame after PLAY isn't
+// all of that at once (half a second on a phone). hideLoading waits for it, 5 seconds at most
+function dressRehearsal() {
+  const R = bodies.here(), D = { at: performance.now(), done: !R.length || renderer.xr.isPresenting || window.__glLost };
+  if (!D.done) (async () => { const off = () => window.__glLost || renderer.xr.isPresenting || !window.RS || window.RS.scene !== scene;
+    try { for (const r of R) { await bodies.rest(); if (off()) return; for (const m of [].concat(r.mesh.material)) for (const k of ['map', 'normalMap', 'alphaMap', 'emissiveMap']) if (m[k] && m[k].image && m[k].version > 0) renderer.initTexture(m[k]);
+        await bodies.rest(); if (off()) return; const n = renderer.info.programs.length; renderer.compile(r.group, camera, scene); if (renderer.info.programs.length > n) await waitReady(renderer, 1500); }
+      const cam = camera.clone(false); cam.position.set(0, -900, 0); cam.rotation.set(-Math.PI / 2, 0, 0); cam.updateMatrixWorld(true);      // (looking at nothing: only what's told to be drawn anyway is)
+      for (let i = 0; i < R.length; i += 3) { await bodies.rest(); if (off()) return; const few = R.slice(i, i + 3).filter(r => bodies.here().includes(r)), sm = renderer.shadowMap, was = [sm.autoUpdate, sm.needsUpdate], fc = [];
+        try { sm.autoUpdate = sm.needsUpdate = false; for (const r of few) { scene.add(r.group); r.group.traverse(o => { if (o.isMesh) { fc.push([o, o.frustumCulled]); o.frustumCulled = false; } }); }
+          renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.render(scene, cam); }
+        finally { renderer.setScissorTest(false); [sm.autoUpdate, sm.needsUpdate] = was; for (const [o, f] of fc) o.frustumCulled = f; for (const r of few) scene.remove(r.group); } }
+    } catch (e) { console.warn('dress rehearsal', e); } finally { D.done = true; D.ms = Math.round(performance.now() - D.at); } })();
+  return D;
+}
 { let released = false, ticks = 0;
   setInterval(() => {
     if (!document.body.classList.contains('ready') || window.__glLost) return; ticks++;      // (nothing's let go of while the 3D context is lost: its objects belong to the old one)
@@ -1147,7 +1164,7 @@ function warmUpload() {
       if (ticks === 2 && !renderer.xr.isPresenting) warmAll().catch(e => console.warn('shaders', e));      // (one asked for since, a game's start: that one says when it's all done)
       if (!released && ticks > 2) { if (!releaseLevelGeometry(levelMeshes, 150)) released = true; }
       { releaseTextures(renderer, scene); releaseLevelCanvases(renderer); }      // (from the first beat: what warmUpload just sent lets go of its spare copy now)
-      sweep(scene);
+      sweep(scene, bodies.here().map(r => r.group));      // (nobody waiting to come on is let go of)
     } catch (e) { console.warn('memory', e); }
   }, 2000); }
 
@@ -1822,7 +1839,8 @@ function frame(simDt) {
   for (const f of (window.RS && window.RS.onFrame) || []) try { f(dt); } catch (e) { console.warn('onFrame', e); }      // (developer mode's test bench)
   const xr = renderer.xr.isPresenting;
   if (loadShown && !G.lsFirst) { G.lsFirst = true; const pa = window.__lsPlaceAt; if (pa) try { localStorage.setItem('rs_lsbuild', Math.min(30, (performance.now() - pa) / 1000).toFixed(1)); } catch (e) {} window.LoadArt && window.LoadArt.bar.step(0.9, 0.97, 0.6); }      // (the level's built and drawing: the pint's nearly full; how long the build took, for next time's pint)
-  if (loadShown && time > 0.15 && !(unpacking() && performance.now() - (G.unpackAt || (G.unpackAt = performance.now())) < 4000)) hideLoading();      // (anyone who's arrived is made ready first, not while you play: a few seconds at most)
+  if (loadShown && !G.dress) G.dress = dressRehearsal();
+  if (loadShown && time > 0.15 && !(G.dress && !G.dress.done && performance.now() - G.dress.at < 5000) && !(unpacking() && performance.now() - (G.unpackAt || (G.unpackAt = performance.now())) < 4000)) hideLoading();      // (anyone who's arrived is made ready first, not while you play: a few seconds at most)
   if (!xr) updateZoom();      // a couple of frames in: the level's there
 
   // WAITING (before PLAY): nothing runs, no people, no physics, no food. Just a slow turn round one spot in the map,

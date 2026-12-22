@@ -38,7 +38,7 @@ import { bakeAhead, holdsPre, holdsPost } from './grips.js';      // (things hel
 import { skinTone } from './anatomy.js';      // (one skin tone head to toe: the arms' brought to the face's)
 import { handMesh } from './handmesh.js';      // (each character's own hands made fine enough to bend: joined fingers parted, joints spread)
 import { fetchHands, zipOf } from './squadfiles.js';
-import { picsIn, without, unpackPics } from './picsin.js';      // (their pictures kept packed till they're made)
+import { picsIn, without, unpackPics } from './picsin.js'; import { skinPix, normalPix, packAway } from './pixpack.js';      // (their pictures kept packed till they're made)
 import { pull, sooner, away, upSoon } from './downloads.js'; export { stirs, unstick } from './downloads.js';
 import { fetchPrep, prepFor, bytesPrint } from './bodyprep.js';      // (each model's hands and skin tone, worked out beforehand)
 import { fetchHands2, hands2, hands2On } from './hands2.js';      // (hands made again as one skin, behind a switch: Tommy first)
@@ -94,12 +94,16 @@ export function bringModel(url) {
 }
 export const fetchModel = (url) => bringModel(url).then(g => (g.__pics && !g.__open ? opened(g) : blankOf(g).length ? skinBack(g).then(() => g, () => g) : g));
 // (its pictures unpacked for the first time, and packed for the game: packPictures. Kept in the model, as if it had come with them)
-export const PICS = { opened: 0, folded: 0, ms: 0, who: [] };      // (who: each one unpacked, for the tests)
+export const PICS = { opened: 0, folded: 0, away: 0, ms: 0, who: [] };      // (who: each one unpacked, for the tests)
 const bare = (g) => { let m = null; g.scene.traverse(o => { if (o.isMesh && !m) m = o.material; }); return m; };
-const opened = (g) => (g.__opening = g.__opening || (async () => { await unpackSlot(g.__url); let m;
-  try { try { m = await unpackPics(g.__pics); } catch (e) { m = await unpackPics(g.__pics); }
-    const t0 = performance.now(), own = bare(g); for (const k of ['map', 'normalMap', 'aoMap']) own[k] = m[k] || null; if (g.__skin && !g.__skin.map) g.__skin = null; if (!g.__normal) delete g.__normal; g.__open = true; packPictures(g); PICS.opened++; PICS.who.push(g.__url.split('/').pop()); PICS.ms += performance.now() - t0; }
-  catch (e) { console.warn('pictures', g.__url, e); const own = bare(g); own.map = own.normalMap = own.aoMap = null; }      // (never drawn with an empty picture: a plain colour, and tried again next time they're made)
+// (h: what they're for: the model itself, or a stand-in for one (skinsAgain). own: the model's material. -> packed, off the page's thread if it can be, js/pixpack.js, or here)
+async function packedFor(h, small, own) {
+  const C = skinCaps(), away = own.normalMap && !(C.normal < 1e8) ? null : await packAway(small, C.skin, C.normal), t0 = performance.now(); let m = own;
+  if (!away) { try { m = await unpackPics(small); } catch (e) { m = await unpackPics(small); } } const k = skinOf(h, m, away && away.skin); if (m.normalMap) phoneNormal(h, m.normalMap, away ? away.normal : undefined);
+  PICS.ms += performance.now() - t0; if (away) PICS.away++; return [k, m]; }
+const opened = (g) => (g.__opening = g.__opening || (async () => { await unpackSlot(g.__url); const own = bare(g); g.__own = g.__own || { map: own.map, normalMap: own.normalMap, aoMap: own.aoMap }; Object.assign(own, g.__own);
+  try { if (g.__skin && !g.__skin.map) g.__skin = null; if (!g.__normal) delete g.__normal; const [, m] = await packedFor(g, g.__pics, own); if (m !== own) for (const k of ['map', 'normalMap', 'aoMap']) own[k] = m[k] || null; g.__open = true; PICS.opened++; PICS.who.push(g.__url.split('/').pop()); }
+  catch (e) { console.warn('pictures', g.__url, e); own.map = own.normalMap = own.aoMap = null; }      // (never drawn with an empty picture: a plain colour, and tried again next time)
   finally { g.__opening = null; unpackDone(); } return g; })());
 // before a place is built: nobody's skin is on the graphics chip, or unpacked in memory, all through it. Each comes back from its own JPEGs as its person's
 // made (skinBack). Not one whose pictures aren't kept, nor any being read this moment
@@ -134,7 +138,7 @@ function skinBack(gltf) {
 // (skinOf, phoneNormal below; memory.js). After a game there's none left for the lobby: the model's pictures read again, for whoever asks to keep)
 export async function skinsAgain(url, off = () => false) {      // (off: true once nobody wants them any more, a game loading: never unpacked on top of its own)
   const kept = GOT.get(url), pics = kept && kept.__pics, data = pics ? null : await pull(url, { first: true, zip: zipOf(url) }); await unpackSlot(url);
-  try { if (off()) return null; if (pics) { const g = {}, m = await unpackPics(pics), k = skinOf(g, m); return { map: k.map, alphaMap: k.alphaMap, normalMap: phoneNormal(g, m.normalMap) }; }      // (from its own pictures, kept as they came: nothing to download)
+  try { if (off()) return null; if (pics) { const g = {}, [k, m] = await packedFor(g, pics, bare(kept)); return { map: k.map, alphaMap: k.alphaMap, normalMap: g.__normal !== undefined ? g.__normal : m.normalMap || null }; }      // (from its own pictures, kept as they came: nothing to download)
     const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder); const g = await ld.parseAsync(data, THREE.LoaderUtils.extractUrlBase(url)); let src = null; g.scene.traverse(o => { if (o.isMesh && !src) src = o; });
     const m = src.material, k = skinOf(g, m); return { map: k.map, alphaMap: k.alphaMap, normalMap: phoneNormal(g, m.normalMap) }; } finally { unpackDone(); }
 }
@@ -151,55 +155,43 @@ const SKIN_MAX = () => skinCaps().skin;      // (HIGH: as above. The other tiers
 // detail bends every point's light by its triangle's slant instead: in the sun, faces split down the nose and shirts went
 // to hard light and dark triangles (the owner, Lewis's garden, 2.31.270). A picture that comes out empty isn't used.
 // tests/charlight.test.mjs
-const ctx2d = (c, o) => { const g = c.getContext('2d', o); return g && !g.refused ? g : null; };      // (null: refused, crash.js)
-function phoneNormal(gltf, n) {
+function phoneNormal(gltf, n, P) {      // (P: as skinOf's; null, its picture was empty)
   const NM = skinCaps().normal; if (!n || NM >= 1e8) return n || null; if (gltf.__normal !== undefined) return gltf.__normal;
-  try { const im = n.image; if (!im || !im.width || im.width <= NM) return (gltf.__normal = n);
-    const c = document.createElement('canvas'); c.width = c.height = NM; const g = ctx2d(c, { willReadFrequently: true });
-    if (!g) return (gltf.__normal = n);      // (no canvas to spare: the full-size one, as a computer has it)
-    g.drawImage(im, 0, 0, NM, NM); const px = g.getImageData(0, 0, NM, NM).data; c.width = c.height = 1;
-    let top = 0; for (let i = 0; i < px.length && !top; i += 4 * 97) top = px[i + 2] * px[i + 3];      // (blue and alpha: a real one is 128-255 blue, solid)
-    try { im.close && im.close(); } catch (e) {} n.dispose();
-    if (!top) return (gltf.__normal = null);      // (its picture was already empty: no surface detail beats a broken one)
-    const t = new THREE.DataTexture(px, NM, NM, THREE.RGBAFormat); t.flipY = n.flipY; t.wrapS = n.wrapS; t.wrapT = n.wrapT; t.channel = n.channel; t.colorSpace = n.colorSpace;
+  try { const im = n.image; if (P === undefined && (!im || !im.width || im.width <= NM)) return (gltf.__normal = n);
+    if (P === undefined) { P = normalPix(im, NM, canvasOf); try { im.close && im.close(); } catch (e) {} n.dispose(); }      // (no canvas to spare: the full-size one, as a computer has it)
+    if (!P) return (gltf.__normal = null);      // (its picture was already empty: no surface detail beats a broken one)
+    const t = new THREE.DataTexture(P.px, P.w, P.h, THREE.RGBAFormat); t.flipY = n.flipY; t.wrapS = n.wrapS; t.wrapT = n.wrapT; t.channel = n.channel; t.colorSpace = n.colorSpace;
     t.offset.copy(n.offset); t.repeat.copy(n.repeat); t.rotation = n.rotation; t.center.copy(n.center); t.anisotropy = 4; t.userData.keep = true;
     t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
-    t.onUpdate = () => sentUp(t, gltf, NM, NM);      // (on the chip: the spare copy goes)
+    t.onUpdate = () => sentUp(t, gltf, P.w, P.h);      // (on the chip: the spare copy goes)
     return (gltf.__normal = t); } catch (e) { return (gltf.__normal = n); }
 }
-export function skinOf(gltf, old) {
+const canvasOf = (w, h) => { const c = document.createElement('canvas'), get = c.getContext.bind(c); c.width = w; c.height = h; c.getContext = (t, o) => { const g = get(t, o); return g && !g.refused ? g : null; }; return c; };      // (null: refused, crash.js)
+// (P: its pixels, already made off the page's thread: js/pixpack.js)
+export function skinOf(gltf, old, P = null) {
   if (gltf.__skin) return gltf.__skin;
   const m = old.map, a = old.aoMap, mi = m && m.image; let out = { map: m || null, alphaMap: a || null, thumb: null };
   try {
-    if (mi && mi.width) { const th = document.createElement('canvas'); th.width = th.height = 128; const tg = ctx2d(th); if (tg) { tg.drawImage(mi, 0, 0, 128, 128); out.thumb = th; } }      // (a little copy: emotes read skin colour from it)
     const same = m && a && a.image && a.image.width && a.channel === m.channel      // (m: a model whose picture didn't decode (out of memory) has none, 2.31.224)
       && a.offset.equals(m.offset) && a.repeat.equals(m.repeat) && a.rotation === m.rotation;
     // (a model with no mask at all (the new-head models, 2026-12-13: colour and surface detail only) packed too: its
     // colour alone, made phone-sized. Left out, each held its full-size decoded picture (a 4096 one is 64MB) all through
     // the level's build, the whole squad ~450MB on an iPhone: the crash the packing was made for)
     const bare = m && !a;
-    if (mi && mi.width && (same || bare)) {
-      const k = Math.min(1, SKIN_MAX() / Math.max(mi.width, mi.height)), w = Math.round(mi.width * k), h = Math.round(mi.height * k), c = document.createElement('canvas'); c.width = w; c.height = h;
-      const g = ctx2d(c, { willReadFrequently: true }); if (!g) { c.width = c.height = 1; throw new Error('canvas refused'); }      // (the originals, unpacked: never a blank, see-through body)
-      g.drawImage(mi, 0, 0, w, h); const px = g.getImageData(0, 0, w, h).data;
-      if (!bare) { g.clearRect(0, 0, w, h); g.drawImage(a.image, 0, 0, w, h); const al = g.getImageData(0, 0, w, h).data;
-        for (let i = 3; i < px.length; i += 4) px[i] = al[i - 2]; }              // (the mask's green, as three.js reads it)
-      else for (let i = 3; i < px.length; i += 4) px[i] = 255;
-      c.width = c.height = 1;
-      const t = new THREE.DataTexture(px, w, h, THREE.RGBAFormat);
-      t.colorSpace = THREE.SRGBColorSpace; t.flipY = m.flipY; t.wrapS = m.wrapS; t.wrapT = m.wrapT; t.channel = m.channel;
-      t.offset.copy(m.offset); t.repeat.copy(m.repeat); t.rotation = m.rotation; t.center.copy(m.center);
-      t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4;
-      { const lw = Math.min(256, w), lh = Math.max(1, Math.round(h * lw / w)), L = new Uint8Array(lw * lh);      // (its brightness, small, kept: handmesh.js picks the fingers' skin by it, after the picture's gone to the chip)
-        // (each small texel the darkest of the picture's under it: the scans' pictures are cut into small pieces, and a point
-        // on a piece's edge or on a dark fleck in it read as bright, and painted a remade finger dark (Noah's little finger))
-        for (let y = 0; y < lh; y++) for (let x = 0; x < lw; x++) { let m = 255; for (let yy = Math.floor(y * h / lh), y1 = Math.max(yy + 1, Math.floor((y + 1) * h / lh)); yy < y1; yy++) for (let xx = Math.floor(x * w / lw), x1 = Math.max(xx + 1, Math.floor((x + 1) * w / lw)); xx < x1; xx++) { const o = (yy * w + xx) * 4, l = 0.299 * px[o] + 0.587 * px[o + 1] + 0.114 * px[o + 2]; if (l < m) m = l; } L[y * lw + x] = m; }
-        t.userData.lum = { w: lw, h: lh, data: L }; }
-      t.userData.keep = true; t.userData.thumb = out.thumb; t.needsUpdate = true;
-      t.onUpdate = () => sentUp(t, gltf, w, h);      // (on the chip: the spare copy goes)
-      out = { map: t, alphaMap: null, packed: true, thumb: out.thumb };
-      for (const im of bare ? [mi] : [mi, a.image]) try { im.close && im.close(); } catch (e) {}
-    }
+    if (P || (mi && mi.width)) {
+      if (P || same || bare) { const K = P || skinPix(mi, SKIN_MAX(), canvasOf), { w, h, px } = K;      // (a canvas refused: the originals, unpacked: never a blank, see-through body)
+        if (!P && !bare) { const c = canvasOf(w, h), g = c.getContext('2d', { willReadFrequently: true }); if (!g) throw new Error('canvas refused'); g.drawImage(a.image, 0, 0, w, h); const al = g.getImageData(0, 0, w, h).data; c.width = c.height = 1;
+          for (let i = 3; i < px.length; i += 4) px[i] = al[i - 2]; }              // (the mask's green, as three.js reads it)
+        const t = new THREE.DataTexture(px, w, h, THREE.RGBAFormat);
+        t.colorSpace = THREE.SRGBColorSpace; t.flipY = m.flipY; t.wrapS = m.wrapS; t.wrapT = m.wrapT; t.channel = m.channel;
+        t.offset.copy(m.offset); t.repeat.copy(m.repeat); t.rotation = m.rotation; t.center.copy(m.center);
+        t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4;
+        t.userData.lum = K.lum; t.userData.keep = true; t.needsUpdate = true;
+        t.onUpdate = () => sentUp(t, gltf, w, h);      // (on the chip: the spare copy goes)
+        const th = canvasOf(128, 128), tg = th.getContext('2d'); if (tg) { tg.putImageData(new ImageData(new Uint8ClampedArray(K.thumb.buffer || K.thumb), 128, 128), 0, 0); t.userData.thumb = th; }      // (a little copy: emotes read skin colour from it)
+        out = { map: t, alphaMap: null, packed: true, thumb: tg ? th : null };
+        if (!P) for (const im of bare ? [mi] : [mi, a.image]) try { im.close && im.close(); } catch (e) {} }
+      else { const th = canvasOf(128, 128), tg = th.getContext('2d'); if (tg) { tg.drawImage(mi, 0, 0, 128, 128); out.thumb = th; } } }
   } catch (e) { console.warn('skin', e); }
   if (out.map) out.map.userData.thumb = out.thumb;
   return (gltf.__skin = out);
