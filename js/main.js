@@ -152,7 +152,7 @@ window.__memNet = (room, place) => {
 (async () => { for (;;) {
   // wait for the start screen: where are we playing, and what mode?
   const SEL = await (window.ronnieMenu || Promise.resolve({ place: 'pub', mode: 'everyone' }));
-  const left = new Promise(r => { GAME.left = r; }); GAME.n++; MEMNET.games++; MEMNET.places.add(SEL.place); GAME.busy = true;      // (busy: from its loading to its end)
+  const left = new Promise(r => { GAME.left = r; }); window.__crashGame = ++GAME.n; MEMNET.games++; MEMNET.places.add(SEL.place); GAME.busy = true;      // (busy: from its loading to its end)
   try { await runGame(SEL); }
   catch (e) { if (e && e.no3d) return; console.error('game', e); try { window.__crash && window.__crash('caught', e, { where: 'starting the game' }); } catch (er) {} try { window.__life.end(); } catch (er) {}
     // (it broke while it was being built: the loading screen's still up, so the page starts again behind it, into the same game. Never again and again)
@@ -183,6 +183,7 @@ let people = null, placeUp = false;
   if (NEW_ITEMS) await Promise.race([preloadItems(SEL.place), new Promise(r => setTimeout(r, 15000))]);      // (the new item models a place shows from the start, when they're on: newitems.js)
   // (the place is built in one go next: tick the step and let it be drawn first. The loading animations keep going
   // while it builds; in the headset the page's frames are paused, so don't wait long for one)
+  if (GAME.n > 1) { window.__crashStep = 'loading: clearing up'; window.__crashBeat && window.__crashBeat(); }
   await GAME.clear; window.__sweptIn = await sweepUp();      // (the last game's: gone before this one's made)
   if (window.__ls) { window.__ls('place'); await new Promise(r => { let d = false; const go = () => { if (!d) { d = true; r(); } }; requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 60); }); } }
 
@@ -208,7 +209,7 @@ if (SEL.place !== 'shop') dropNow(forgetProducts());      // (Lidl's sheet of pr
 markGame();      // (what this game's level makes from here on is its own: memory.js freeGame lets it go when the game ends)
 const room = (BUILD[SEL.place] || buildRoom)(scene); holdUnpack(false);
 const tvShows = new TVShows(scene, room);      // (the tellies show programmes: before the signs are packed, so their screens stay their own)
-if (revive(renderer, scene)) throw new Error('memory: wanted again after its game: ' + [...REVIVED.names].slice(-3).join(' ; '));      // (something a cache kept from the last game on this page that went with it: reported, and the page starts again behind the loading screen, where there was no last game (the catch above). memory.js)
+{ const was = REVIVED.blank, bad = revive(renderer, scene), n = REVIVED.blank - was, msg = n && `memory: wanted again after its game (${GAME.was || '?'}, then ${SEL.place}), ${n} of them, ${bad ? 'started again' : 'made do'}: ${REVIVED.last}`; if (bad) throw new Error(msg); if (n) try { window.__crashNote && window.__crashNote(msg, { where: 'memory' }); } catch (e) {} } GAME.was = SEL.place;      // (something a cache kept from the last game on this page that went with it: reported, and shown soft or flat if it can be, or else the page starts again behind the loading screen, where there was no last game (the catch above). memory.js)
 atlasSigns(scene, { onSheet: (t) => uploadNow(renderer, t) }); drawLater(false); mergeMaterialGroups(scene);      // (fewer draws, same picture: see perf.js. Each sheet goes to the chip as it's made: memory.js)
 const learnShader = learnShaders(renderer, scene);
 const levelMeshes = []; scene.traverse(o => { if (o.isMesh) levelMeshes.push(o); });      // (the level itself: see memory.js)

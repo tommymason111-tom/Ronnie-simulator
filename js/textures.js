@@ -26,7 +26,9 @@ export function drawnCanvas(c) {
 // (a picture whose canvas was let go of once it was on the chip (memory.js, perf.js's packed signs): a {width, height}
 // left in its place. A cache that hands its pictures to every game on the page makes a new one instead: a later game
 // may need it sent to the chip again (a copy with other wrapping, a sign that was packed), and there'd be nothing to send)
-export const canvasGone = (t) => { const im = t && t.image; return !!(t && t.__gone) || !!im && Object.getPrototypeOf(im) === Object.prototype && Object.keys(im).every(k => k === 'width' || k === 'height'); };
+// (or its stand-in, memory.js goNow: __gone. A picture can share its canvas with the one that went (the cache's own, and the copies of it that
+// were on the walls), and not have gone itself)
+export const canvasGone = (t) => { const im = t && t.image; return !!(t && t.__gone) || !!(im && (im.__gone || (im.__once && !im.width))) || !!im && Object.getPrototypeOf(im) === Object.prototype && Object.keys(im).every(k => k === 'width' || k === 'height'); };
 export function canvasTex(w, h, draw, { repeat = null, mips = true, later = false } = {}) {
   const c = document.createElement('canvas');
   c.width = w; c.height = h;

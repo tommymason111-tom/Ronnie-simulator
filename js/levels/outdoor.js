@@ -373,8 +373,8 @@ export function terrace(k, scene, { ox, oz, ry = 0, n = 5, w = 5.0, D = 7.5, eav
   const c = new THREE.Vector3(L / 2, 0, D / 2).applyMatrix4(M4), hx = Math.abs(Math.cos(ry)) * L / 2 + Math.abs(Math.sin(ry)) * D / 2, hz = Math.abs(Math.sin(ry)) * L / 2 + Math.abs(Math.cos(ry)) * D / 2;
   k.blockers.push({ x0: c.x - hx, x1: c.x + hx, z0: c.z - hz, z1: c.z + hz, y1: eave });
 }
-const texMats = new Map();
-function texMatOf(t) { if (!texMats.has(t.uuid)) { for (const [k, m] of texMats) if (canvasGone(m.map)) texMats.delete(k); t.wrapS = t.wrapT = THREE.RepeatWrapping; texMats.set(t.uuid, new THREE.MeshLambertMaterial({ map: t, side: THREE.DoubleSide })); } return texMats.get(t.uuid); }
+const texMats = new WeakMap();      // (by the picture itself, never its uuid: two pictures can have the same one if the dice are the same, tests/gamefree, and an old one goes with its picture)
+function texMatOf(t) { let m = texMats.get(t); if (!m) { t.wrapS = t.wrapT = THREE.RepeatWrapping; texMats.set(t, m = new THREE.MeshLambertMaterial({ map: t, side: THREE.DoubleSide })); } return m; }
 let ROOF = null;
 function roofTex() {
   if (ROOF && !canvasGone(ROOF)) return ROOF;

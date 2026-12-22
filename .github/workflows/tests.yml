@@ -26,13 +26,13 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - name: Quick tests (static checks, server, VR, hostile messages, sound effects)
-        run: node run.mjs lint server vr netfuzz talk cutscene sounds
+        run: node run.mjs lint server crashquiet vr netfuzz talk cutscene sounds
       - name: Two games playing together
         if: ${{ !cancelled() }}
         run: node run.mjs mp
       - name: The loading pictures (there from the first frame; their files and sizes)
         if: ${{ !cancelled() }}
-        run: node run.mjs loadinstant loadink titlehide
+        run: node run.mjs loadinstant loadink titlehide titleshine
       - name: Every place and mode
         if: ${{ !cancelled() }}
         run: node run.mjs places session
