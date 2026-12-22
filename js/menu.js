@@ -1913,6 +1913,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
       if (mp.net) { mp.net.loading = 0; markRoom({ g: 0 }); }
       // (the title's 3D Ronnie was stopped when the game started: let go of now, made again when the title shows, heroAgain)
       if (window.ronnieHero) { try { window.ronnieHero.stop(); } catch (e) {} window.ronnieHero = null; }
+      document.querySelectorAll('.herobox canvas[data-hero]').forEach(c => c.remove()); window.__menuVRRelease = null;      // (his picture too, and the headset hand-over that kept hold of him: the lobby's where a game lets you out now, so he may not be made again for a while)
       start.classList.remove('gone');
       if (o.devRoom && window.__devmpOpen) { window.__devmpOpen(o.devRoom); window.dispatchEvent(new Event('rs-screen')); return; }      // (the dev panel's test room)
       if (to === 'lobby' && mp.net && mp.net.connected) { mp.ready = false; try { mp.net.send({ t: 'ready', r: 0 }); } catch (e) {} show('room', -1); lobby(); }
