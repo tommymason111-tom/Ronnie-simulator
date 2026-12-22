@@ -28,6 +28,7 @@ html = re.sub(r'<script type="importmap">.*?</script>', lambda _: block, html, c
 html = re.sub(r"window\.GAME_BUILD = '[^']*'", "window.GAME_BUILD = '" + v + "'", html)
 html = re.sub(r'src="\./js/menu\.js(\?v=[^"]*)?"', 'src="./js/menu.js?v=' + v + '"', html)
 html = re.sub(r'src="\./js/loadart\.js(\?v=[^"]*)?"', 'src="./js/loadart.js?v=' + v + '"', html)
+html = re.sub(r'src="\./js/(loadink|loadscene/dogs)\.js(\?v=[^"]*)?"', r'src="./js/\1.js?v=' + v + '"', html)
 html = re.sub(r'src="\./js/playposter\.js(\?v=[^"]*)?"', 'src="./js/playposter.js?v=' + v + '"', html)
 html = re.sub(r'src="\./js/inkfolk\.js(\?v=[^"]*)?"', 'src="./js/inkfolk.js?v=' + v + '"', html)
 html = re.sub(r'src="\./js/inkfolk_data\.js(\?v=[^"]*)?"', 'src="./js/inkfolk_data.js?v=' + v + '"', html)
