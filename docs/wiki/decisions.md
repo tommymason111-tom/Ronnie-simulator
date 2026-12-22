@@ -319,3 +319,4 @@
 - 2026-12-22 (owner): the dogs' breeds given earlier may have been wrong; base both dogs on the photos everywhere. They only exist as 2D drawings (js/howto.js dog(): the Lewis's House map card and the loading screen); there are no 3D dogs in the garden level. Swap dog() when the new loading screens go in.
 - 2026-12-22 (owner): dog sizes: the black one is small with short legs; the golden curly one is slightly bigger, taller and lanky like a cockapoo (long slim legs, lean body). Applies to the 3D garden dogs too.
 - 2026-12-22 (owner): the Lewis's House loading screen draft "looks good": his own house stays as drawn (no changes to match the photos). Only the dogs' sizes are still being redone.
+- 2026-12-22 (owner): on the Lidl loading screen EVERYONE wears a full Lidl uniform that fits (their own clothes replaced, never a top laid over them), and the trolley holds food and groceries only (no guitar, paddle or other random things).
