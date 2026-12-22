@@ -59,7 +59,7 @@ const SCHEMA = {
   rgrab: { 'side!': 'str', ph: 'str', p: 'v3', v: 'v3', id: 'id', part: 'str' }, throw: { 'nid!': 'id', 'p!': 'v3', 'v!': 'v3' }, rel: { 'nid!': 'id', 'p!': 'v3', q: 'v4' },
   hold: { 'h!': 'holds' }, snap: { 'c!': 'chars', 'i!': 'items' }, sfx: { 'n!': 'str', 'p!': 'v3', v: 'num' }, pu: { 'p!': 'v3' }, bite: { 'nid!': 'id', left: 'num' },
   wake: { 'i!': 'num' }, woke: { 'i!': 'num' }, dir: { left: 'num', mode: 'str', hud: 'str' }, swing: { s: 'str', k: 'str' }, music: { vol: 'num', pos: 'num' }, tv: { vol: 'num', pos: 'num' },
-  hostBack: { g: 'num', w: 'num' }, save: { 'd!': 'obj' }, emote: { e: 'str', x: 'num' }, char: { 'c!': 'str' }, chat: { 's!': 'str' }, say: { 'text!': 'str' }, stun: { who: 'id' }, coming: { who: 'id' }, setup: { place: 'str', mode: 'str' }, mapis: { 'place!': 'str' },
+  hostBack: { g: 'num', w: 'num', place: 'str', mode: 'str', warm: 'num' }, save: { 'd!': 'obj' }, emote: { e: 'str', x: 'num' }, char: { 'c!': 'str' }, chat: { 's!': 'str' }, say: { 'text!': 'str' }, stun: { who: 'id' }, coming: { who: 'id' }, setup: { place: 'str', mode: 'str' }, mapis: { 'place!': 'str' },
   songpart: { i: 'num', n: 'num', d: 'str' }, vidpart: { i: 'num', n: 'num', d: 'str' }, own: { 'nid!': 'id', id: 'id' }, grab: { 'nid!': 'id' }, gone: { 'nid!': 'id' }, end: { lines: 'arr' },
   welcome: { players: 'arr' }, pcol: { 'm!': 'obj' }, join: { 'id!': 'id' }, leave: { 'id!': 'id' }, host: { 'id!': 'id' },
   // BOSS FIGHT (boss.js): the host's word on the boss, its moves, a joiner's hit on it, a joiner's hearts
@@ -203,7 +203,7 @@ export class Net {
       case 'refused': this.refused = String(m.why || '').slice(0, 12); break;      // (turned away at the door, and why: before the line closes)
       case 'bye': this.bye(m); break;
       case 'pcol': if (m.f === this.hostId) { pcolRecv(this, m); this.emit('pcol', m); } break;
-      default: {
+      default: { if (m.f != null && m.f === this.hostId) this.hostHeard = true;
         if (HOST_ONLY.has(m.t) && m.f !== this.hostId) { this.notHost = (this.notHost || 0) + 1; break; } if (m.f && m.f !== this.id && !this.players.has(m.f) && this.status === 'on') { this.players.set(m.f, { id: m.f, name: m.name || '' }); this.net0join({ id: m.f, name: m.name || '', quiet: true }); }      // (someone we missed coming in, e.g. while we were reconnecting: they're plainly here, so they're seen)
         const p = this.players.get(m.f); if (m.t === 'p' && p) pushPose(p, m, performance.now()); this.emit(m.t, m, p); }
     }
@@ -217,9 +217,14 @@ export class Net {
   //             moment, `given`, goes back for two minutes)
   //   wantHost  we were the host and lost it without meaning to: asked for back, every 3 s, for two minutes from each return
   //   stage()   0 in the lobby (or the game's over), 1 loading a game, 2 playing it (menu.js, main.js)
+  // Asking says which game it is (game(): place, mode, warm), so whoever hands hosting over goes straight into it: a host that's put out
+  // again and again has only a moment between, never long enough to be asked what's on. And someone left hosting in the lobby whose
+  // room was in a game starts that game themselves if nobody's asked for it in five seconds (menu.js).
   // A guest playing a game with no host left asks as well (w: 0). tests/hostorders.test.mjs plays every order
   stageNow() { try { return this.stage ? this.stage() | 0 : 0; } catch (e) { return 0; } }
-  hosting(m, was) {
+  // hostQuiet(): how long since hosting was settled (we came in, or it moved) with not one word from whoever has it: their page is held up
+  hostQuiet() { return this.host || this.hostHeard ? 0 : performance.now() - (this.hostAt || 0); }
+  hosting(m, was) { this.hostHeard = false; this.hostAt = performance.now();
     if (this.host) { if (was) return; const mine = this.wantHost, st = this.stageNow(); this.wantHost = false;
       this.spare = m.why === 'given' && m.from && !mine ? { from: m.from, given: 1, at: Date.now() } : mine || st === 2 ? null : { from: (m.why === 'left' && m.from) || null, at: Date.now() }; return; }
     if (was) { const gave = m.why === 'given' && m.from === this.id;
@@ -228,17 +233,17 @@ export class Net {
     if (this.wantHost) this.askHost(40); else this.askHost(20, 3000);
   }
   // (the first welcome on this page. before: how this tab stood in this room when it closed, menu.js rejoin)
-  hostKnown() { const b = this.before; this.before = null; if (!b) return;
+  hostKnown() { this.hostHeard = false; this.hostAt = performance.now(); const b = this.before; this.before = null; if (!b) return;
     if (this.host) this.spare = b.host ? b.spare || null : { from: null, at: Date.now() };
     else if (b.host && !b.spare) { this.wantHost = true; this.askHost(40); } }
   askHost(n, wait = 0) { this.askN = n; clearTimeout(this.askT);
     const ask = () => { if (this.host || !this.wanted) return; if (this.askN-- <= 0) { this.wantHost = false; return; } if (!this.wantHost && this.stageNow() !== 2) return;
-      if (!document.hidden) this.send({ t: 'hostBack', g: this.stageNow(), w: this.wantHost ? 1 : 0 }); this.askT = setTimeout(ask, 3000); };
+      if (!document.hidden) { const g = this.stageNow(); this.send({ t: 'hostBack', g, w: this.wantHost ? 1 : 0, ...(g && this.game ? this.game() : {}) }); } this.askT = setTimeout(ask, 3000); };
     if (wait) this.askT = setTimeout(ask, wait); else ask(); }
   // (kept until the room says it's gone over: one lost on the way is asked for again. Refused with a game here: they're told which)
   hostAsked(m) { const p = this.players.get(m.f), s = this.spare; if (!this.host || !p) return;
     const mine = this.stageNow(), lately = s && Date.now() - s.at < 120000, his = lately && s.from != null && String(s.from) === String(m.f), g = m.g == null ? -1 : m.g;
-    if (s && (mine === 2 ? s.given && his : g < 0 ? his : g > mine || (g === mine && m.w && lately))) this.send({ t: 'giveHost', to: p.id });
+    if (s && (mine === 2 ? s.given && his : g < 0 ? his : g > mine || (g === mine && m.w && lately))) { this.gaveAt = Date.now(); this.emit('hostGave', m, p); this.send({ t: 'giveHost', to: p.id }); }
     else if (mine) this.emit('hostNo', m, p); }
   net0join(m) { if (this.host) { this.pcolSendAll = true; pcolAssign(this); } this.emit('join', m); }      // (a newcomer: the host sends everyone's colours, theirs too)
   drop(id) { const p = this.players.get(id); if (p && p.avatar) p.avatar.dispose(); this.players.delete(id); }

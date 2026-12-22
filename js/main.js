@@ -2092,7 +2092,7 @@ renderer.setAnimationLoop(() => { if (window.__glLost) return; try { frame(); } 
 // Debug handle for testing in a desktop browser console.
 // ---------------- multiplayer: the room was set up on the menu (SOLO / MULTIPLAYER), this carries it on ----------------
 const net = (window.ronnieMP && window.ronnieMP.net) || new Net();
-const NET_STAGE0 = net.stage; net.stage = () => { try { return G.over ? 0 : director.running && !mp.hollow ? 2 : 1; } catch (e) { return 1; } };      // (how far into the game this page is: who should be hosting, net.js)
+const NET_STAGE0 = net.stage, NET_GAME0 = net.game; net.stage = () => { try { return G.over ? 0 : director.running && !mp.hollow ? 2 : 1; } catch (e) { return 1; } };      // (how far into the game this page is: who should be hosting, net.js)
 const NET_ON0 = { ...net.on };      // (the menus' own handlers for the room: put back when this game ends, exitGame)
 function meterFace() { try { return net.connected && net.char ? net.char : 'ronnie'; } catch (e) { return 'ronnie'; } }      // (whose face the eat meter shows)
 const faceLanded = () => { G.wristDirty = true; }; onFaceLoad(faceLanded);
@@ -2118,6 +2118,7 @@ net.char = net.char || (window.ronnieMP && window.ronnieMP.char().id) || 'ronnie
   // 'classic', no game a guest can load (a guest whose page started again behind its loading screen comes back then))
   const hostMode = () => { const d = director.fullMode || director.mode; return (warm && warm.mode) || (d && d !== 'classic' ? d : SEL.mode); };
   net.on.join = (m) => { chip(); mp.sentDefs.clear(); if (m.quiet) { net.send({ t: 'hi', to: m.id, name: net.name, char: net.char, ...(window.RSFriends ? window.RSFriends.hiInfo() : {}) }); return; } if (!roomDoor(m)) return; if (net.host && !G.over) net.send({ t: 'setup', to: m.id, warm: warm ? 1 : 0, place: room.placeId, mode: hostMode() }); window.__rc && window.__rc.joined(m.id); words.show((m.name || 'A mate') + ' JOINED!', player.head.clone().addScaledVector(player.fwd, 1.2), '#f0b440', 0.12, 1.6); };
+  net.game = () => ({ place: room.placeId, mode: hostMode(), warm: warm ? 1 : 0 });      // (said when asking for hosting: net.js askHost)
   // someone waiting in the room asking what's on (they missed the start, or came back to the lobby): the host tells them
   // (not once the game's over: they'd load into a finished game on their own. They keep asking, and come in to the next one)
   net.on.whatgame = (m, p) => { if (net.host && p && p.id && !G.over) net.send({ t: 'setup', to: p.id, place: room.placeId, mode: hostMode(), warm: warm ? 1 : 0 }); };
@@ -2139,7 +2140,7 @@ net.char = net.char || (window.ronnieMP && window.ronnieMP.char().id) || 'ronnie
     else if (was) { if (net.wantHost && m.why === 'back' && !ownHost()) mp.guestSoon = true; else mp.becomeGuest(); }
     // (hosting's come to us in a game whose host we never heard from: nobody in it, nothing to eat. If the old host isn't back
     // for it in a moment, it's started here)
-    if (m.id === net.id && !was && mp.hollow && gameBegun) setTimeout(() => { if (!mp.hollow || !net.host || !director.running || G.over) return; mp.hollow = false; if (ownHost()) return; if (warm) enterWarm(warm.mode); else startForAll(curMode()); }, 8000); };
+    if (m.id === net.id && !was && mp.hollow && gameBegun) setTimeout(() => { if (!mp.hollow || !net.host || !director.running || G.over) return; mp.hollow = false; if (ownHost()) return; if (warm) enterWarm(warm.mode); else startForAll(curMode()); }, net.gaveAt && Date.now() - net.gaveAt < 300000 ? 300 : 8000); };      // (given back once already, and they've been put out again: no more waiting for them)
   // your progress (how big you've got, what you've eaten), kept by the room: drop out and come back, and it's yours again
   // the host's phone locked or went to another app: a phone stops the page, so everyone's game would stop with it.
   // Hand hosting on to the next player before it does (the room tells everyone; it can be handed back later)
@@ -2151,7 +2152,7 @@ net.char = net.char || (window.ronnieMP && window.ronnieMP.char().id) || 'ronnie
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; const ask = () => { if (net.connected && !net.host && G.handedOffAt && performance.now() - G.handedOffAt < 120000) { net.wantHost = true; net.askHost(40); } };
     ask(); setTimeout(ask, 2500); });
   // (asked for hosting, but the game's running here: they're told which, as someone joining is)
-  net.on.hostNo = (m, p) => net.on.whatgame(m, p);
+  net.on.hostNo = (m, p) => net.on.whatgame(m, p); net.on.hostGave = () => {};
   document.addEventListener('visibilitychange', () => { if (document.hidden && !renderer.xr.isPresenting) handOff(); });
   window.addEventListener('pagehide', handOff);
   setInterval(() => { if (net.connected) try { localStorage.setItem('rs_mp_last', JSON.stringify({ code: net.code, t: Date.now() })); } catch (e) {} }, 5000);      // (the home screen's REJOIN button)
@@ -2238,7 +2239,7 @@ body.mpon #vc-list.any.many { display: grid; grid-template-columns: repeat(2, au
     if (!gameBegun) { SEL.mode = m.mode; window.__pendingWarm = null; window.__setupWarm = false; return; }
     newGame(m.mode, warm ? 'GO!' : 'NEW GAME'); };
   net.on.warm = (m, p) => { if (net.host || !p || !p.host || !isMode(m.mode)) return; mp.follow(); if (!gameBegun) { window.__pendingWarm = m.mode; return; } if (!warm && director.running) enterWarm(m.mode); else if (warm) warm.mode = m.mode; warmUI.draw(); };      // (still loading: remembered for when the game starts)
-  setInterval(() => { if (warm && net.host && net.connected) net.send({ t: 'warm', mode: warm.mode }); }, 1500);      // (on a timer, not the game's frames: it keeps going while the host's page is in the background)
+  setInterval(() => { if (warm && net.host && net.connected && !mp.hollow) net.send({ t: 'warm', mode: warm.mode }); }, 1500);      // (on a timer, not the game's frames: it keeps going while the host's page is in the background)
   if (net.connected) chip();
 }
 // the shared game (food and people): see mpsync.js
@@ -2905,7 +2906,7 @@ function exitGame(to = 'title', o = {}) {
   step('cast', () => { for (const c of cast.slice(1)) step('cast ' + c.id, () => c.dispose()); cast.length = 1; step('tommy', () => tommy.dispose()); Character.ALL.clear(); });
   step('self', () => { if (selfBody) { selfBody.dispose(); selfBody = null; } });
   step('room people', () => { for (const p of net.players.values()) if (p.avatar) { step('avatar', () => p.avatar.dispose()); p.avatar = null; } net.makeAvatar = null; net.bodyIn = null; });
-  step('room', () => { if (window.ronnieMP && window.ronnieMP.net === net) { for (const k of Object.keys(net.on)) if (!(k in NET_ON0)) delete net.on[k]; Object.assign(net.on, NET_ON0); net.stage = NET_STAGE0; } });
+  step('room', () => { if (window.ronnieMP && window.ronnieMP.net === net) { for (const k of Object.keys(net.on)) if (!(k in NET_ON0)) delete net.on[k]; Object.assign(net.on, NET_ON0); net.stage = NET_STAGE0; net.game = NET_GAME0; } });
   step('voice chat', () => { if (window.__voice) window.__voice.dispose(); });
   step('music', () => music.dispose());
   step('tvs', () => { if (tvs && tvs.el) { tvs.el.pause(); tvs.el.removeAttribute('src'); } });
