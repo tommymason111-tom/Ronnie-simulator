@@ -334,3 +334,4 @@
 - 2026-12-22 (owner): CHANGING MAP IN THE LOBBY: a round MAP button top left (under CHARACTER) opens a made-up town map; pick a place, a van drives there, and the street SLIDES from the old map to the new one, for guests too. Picked from five drafts. Comes in the lobby's second update, with the crowd view.
 - 2026-12-22 (owner): the locker's face tiles: shoulders carry on to both edges, never a straight cut.
 - 2026-12-22 (owner): SEARCH & DESTROY: picking a team and getting your kit must be INSTANT (it takes far too long and lags now). Branch claude/sndstart, ahead of the performance work's fixes 2 and 4.
+- 2026-12-22 (owner): NO FREEZE AFTER PLAY, in any mode or in multiplayer ("it freezes for almost 10 seconds sometimes, but it should be instant"). This is the OK for the performance work's fix 2 (hands measured beforehand): it goes live once its tests pass and nothing looks different. Branch claude/playstart. Fix 4 (garden shadows) still needs its own OK.
