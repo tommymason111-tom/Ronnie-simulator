@@ -56,8 +56,8 @@ async function scenes(b, C) {
   // got ready ahead, then shown: not fetched twice; and turned round part way through: the same time of day, the new shape
   const w = await p.evaluate(async () => { LoadInk.warm('garden', 0); await new Promise(r => setTimeout(r, 30)); const J = LoadInk.job; await J.all; const t = performance.now(); window.__lsShow('garden', 'bbq'); await LoadArt.ready(); return { same: LoadInk.job === J, ms: performance.now() - t, mood: LoadInk.mood() }; });
   C.ok(w.same, 'got ready ahead, then fetched again'); await p.setViewportSize({ width: 844, height: 390 }); await sleep(400);
-  const t = await p.evaluate(async () => { await LoadArt.ready(); await new Promise(r => setTimeout(r, 50)); for (let i = 0; i < 100 && LoadInk.leaving; i++) await new Promise(r => setTimeout(r, 50)); const J = LoadInk.job, k = document.querySelector('.lsink'); return { mood: LoadInk.mood(), w: J.box[0], h: J.box[1], shape: J.shape, layers: k.children.length, who: k.querySelectorAll('.who').length }; });
-  console.log(`  got ready ahead: up in ${w.ms.toFixed(0)} ms; turned round: ${JSON.stringify(t)}`); C.ok(t.mood === w.mood && t.w === 844 && t.h === 390 && t.shape === 'r' && t.layers === 2 && t.who === 4, `turned round: ${JSON.stringify(t)} (was ${w.mood})`);
+  const t = await p.evaluate(async () => { await LoadArt.ready(); await new Promise(r => setTimeout(r, 50)); for (let i = 0; i < 100 && LoadInk.leaving; i++) await new Promise(r => setTimeout(r, 50)); const J = LoadInk.job, k = document.querySelector('.lsink'); return { mood: LoadInk.mood(), w: J.box[0], h: J.box[1], shape: J.shape, layers: [...k.children].map(e => e.className).join(' '), who: k.querySelectorAll('.who').length }; });
+  console.log(`  got ready ahead: up in ${w.ms.toFixed(0)} ms; turned round: ${JSON.stringify(t)}`); C.ok(t.mood === w.mood && t.w === 844 && t.h === 390 && t.shape === 'r' && t.layers === 'lsrows lsblur lspic lsk' && t.who === 4, `turned round: ${JSON.stringify(t)} (was ${w.mood})`);
   C.ok(!p.errors.length, 'page errors: ' + [...new Set(p.errors)].slice(0, 3).join(' | ')); await p.context().close();
 }
 

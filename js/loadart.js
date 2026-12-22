@@ -459,7 +459,7 @@
   addEventListener('inkfolk', () => { if (A && A.missing && S && !(A.I && A.I.pending())) { clearTimeout(A.again); A.again = setTimeout(() => { const ls = $('loadscreen'); if (A && A.missing && S && ls && ls.classList.contains('on')) try { actors(); } catch (e) {} }, 40); } });      // (someone's sprite sheet arrived: draw them in)
 
   function start(canvas, place, mode) {
-    EPOCH = null; BUILD++; document.querySelectorAll('#loadscreen .lsact').forEach((l) => { drop(l); l.textContent = ''; });      // (another place: whoever was here goes at once, never kept on while the new ones get ready)
+    EPOCH = null; BUILD++; document.querySelectorAll('#loadscreen .lsact' + (window.LoadInk && !(window.ronnieHero && window.ronnieHero.inVR) ? ':not(.lsink)' : '')).forEach((l) => { drop(l); l.textContent = ''; });      // (another place: whoever was here goes at once, never kept on while the new ones get ready. Not the drawn places': js/loadink.js looks after its own, and a page that started again behind this screen has its picture up already: emptied here, it was gone for good)
     // (the four drawn places, on the page: js/loadink.js. This file does the headset's panel, the bedroom and the test grid)
     if (window.LoadInk && !(window.ronnieHero && window.ronnieHero.inVR)) { if (raf) cancelAnimationFrame(raf); raf = 0; S = A = null; if (document.timeline) EPOCH = document.timeline.currentTime; if (window.LoadInk.start(place)) return; window.LoadInk.stop(); EPOCH = null; }
     cv = canvas; if (!cv || !window.__howto) return; S = { place: WINS[place] || place === 'grid' ? place : 'pub', mode, sky: readSky(), order: [], vr: !!(window.ronnieHero && window.ronnieHero.inVR) };
