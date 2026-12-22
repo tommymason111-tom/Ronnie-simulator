@@ -14,6 +14,7 @@
 | `node bench.mjs room` | 10 players: Free Roam, S&D, Imposter, Prop Hunt, on a local room server |
 | `node bench.mjs scale` | the pub with 2, 4, 6, 8, 10, 15 and 20 players |
 | `NET=4g node bench.mjs net` | a cold load on a pretend 4G (12 Mbit/s, 70 ms) |
+| `node bench.mjs views` | the same seeded looks round each place (12 spots, 4 ways): draws and triangles, comparable between runs |
 | `node bench.mjs profile` | where the main thread's time goes: a load, then the walk |
 | `node bench.mjs assets` | what's in `assets/` and `js/`, by kind |
 | `node bench.mjs report a.json` / `compare a.json b.json` | the tables, or what moved between two runs |
