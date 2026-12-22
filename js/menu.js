@@ -859,10 +859,12 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   // menu after the title (the pickers, the lobby, the loading screen and the poster) until the game itself starts, when it
   // fades into the game's own sound (main.js startOnce; the owner, 2026-12-06: it used to stop the moment you pressed
   // PLAY). Never in a headset. Back to the menu (a new page), it starts again with the first tap
-  let tuneOK = false;
-  const titleTune = () => { if (!tuneOK) return; const on = !window.__gameOn && !document.body.classList.contains('hero-vr');
-    import('./audio.js').then(A => { if (on) A.initAudio(); A.titleMusic(on); }).catch(() => {}); };
-  for (const ev of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(ev, (e) => { if (!tuneOK && e.isTrusted) { tuneOK = true; titleTune(); } }, { capture: true, passive: true });      // (capture: a tap that something on the page keeps to itself still counts)
+  // (audio.js is fetched as the page opens, so the first tap itself starts the sound. Fetched after it, an iPhone no longer counted
+  // that tap, and the menus were silent until the next one)
+  let tuneOK = false, AU = null; const auP = import('./audio.js').then(A => (AU = A), () => null);
+  const titleTune = () => { if (!tuneOK) return; const on = !window.__gameOn && !document.body.classList.contains('hero-vr'), go = (A) => { if (!A) return; if (on) A.initAudio(); A.titleMusic(on); };
+    if (AU) try { go(AU); } catch (e) {} else auP.then(A => A || import('./audio.js')).then(go).catch(() => {}); };
+  for (const ev of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(ev, (e) => { if (!e.isTrusted) return; const c = tuneOK && AU && AU.audioCtx(); if (!tuneOK || (AU && !c)) { tuneOK = true; titleTune(); } }, { capture: true, passive: true });      // (capture: a tap that something on the page keeps to itself still counts)
   window.__titleTune = titleTune;
   // PLAY: squashes under your thumb, with a crunch and a buzz (the game's own sound and haptics: audio.js sfx)
   { const pb = $('.playbtn'), up = () => setTimeout(() => pb.classList.remove('press'), 90);
@@ -1414,6 +1416,9 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
         if (mp.locked || n > max) { net.send({ t: 'kick', to: m.id, why: mp.locked ? 'locked' : 'full' }); } else { sendOpts(m.id); mp.sayPick(m.id); if (mp.ready) net.send({ t: 'ready', r: 1, to: m.id }); } }
       else if (mp.ready) net.send({ t: 'ready', r: 1, to: m.id });
       sysChat(`${(m.name || 'Someone')} joined`); sndUI('join'); lobby(); };
+    // (back in after the line dropped, e.g. a phone away from the browser for a bit: to everyone else that's somebody new coming in,
+    // so they're told who's playing again. Left out, a mate back as Chloe stood in everyone's lobby as the drawn Ronnie)
+    net.on.welcome = () => { hi(); if (mp.ready) net.send({ t: 'ready', r: 1 }); };
     net.on.leave = (m) => { sysChat('Someone left'); sndUI('leave'); lobby(); }; net.on.host = (m) => { if (mp.role) mp.role = net.host ? 'host' : 'join'; if (net.host && m && m.from && m.why === 'left') mp.gotHostFrom = { id: m.from, at: Date.now() }; lobby(); if (isBoss()) sendOpts(); };
     // (the host back from a game: their page reloads into the lobby, and while it does the room hands hosting on. If whoever it
     // went to is in the lobby too, they hand it straight back, so the host is still the host)
@@ -1424,6 +1429,10 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     mp.hostPick = null;
     net.on.jig = (m, p) => { if (p && Number.isInteger(m.k) && m.k >= -1 && m.k < 4) window.dispatchEvent(new CustomEvent('rs-jig', { detail: { id: String(p.id), k: m.k } })); };
     net.on.pick = (m, p) => { if (net.host || !p || !(p.host || String(p.id) === String(net.hostId)) || !PLACES.some(x => x.id === m.place) || !GAME_IDS.includes(m.mode)) return; mp.hostPick = { place: m.place, mode: m.mode }; lobby(); };
+    // MAIN MENU in the game, the host bringing everyone (lobbyui.js asks them): each mate's game ends and they're back in the lobby with them
+    net.on.tolobby = (m, p) => { if (net.host || !p || !(p.host || String(p.id) === String(net.hostId)) || !(going || start.classList.contains('gone')) || !window.__gameExit) return; window.__gameExit('lobby'); setTimeout(() => { if (window.LobbyUI) window.LobbyUI.toast((p.name || 'The host') + ' brought everyone back'); }, 700); };
+    mp.bringAll = () => { if (!net.host || !net.connected) return false; const say = () => net.connected && net.send({ t: 'tolobby' }); say(); const ok = window.__gameExit && window.__gameExit('lobby');
+      for (const t of [1500, 4000, 8000]) setTimeout(() => { if (mp.net === net && net.host && !going && !start.classList.contains('gone')) say(); }, t); return ok; };      // (said again for anyone whose line was down for a moment; in the lobby already, it does nothing)
     mp.sayPick = (to) => { if (net.host && net.connected) net.send({ t: 'pick', ...(to ? { to } : {}), place, mode }); };
     net.on.ready = (m, p) => { if (p) { p.ready = !!m.r; if (m.r) sndUI('ready'); lobby(); } };
     net.on.ropts = (m, p) => { if (!p || !p.host) return; mp.RO.setOpts(m.o); mp.locked = !!m.lock; lobby(); };
@@ -1651,7 +1660,8 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   window.ronnieMenu = new Promise((r) => { menuResolve = r; });
   {
     const go = (instant) => {
-      if (going) return; going = true; window.__crashSel = { place, mode };      // (a crash report while it loads says where and what: crash.js)
+      if (going) return; going = true; window.__crashSel = { place, mode }; if (window.LobbyUI) window.LobbyUI.away();      // (the lobby's 3D people let go of before the game's are made)
+           // (a crash report while it loads says where and what: crash.js)
       // (an update waiting (a newer version found, or the graphics lost while in the menus): put on now, behind this
       // loading screen, straight into this game or back into this room. Never in the middle of a game or a menu)
       // (and the safety net: the page's memory crept up over games, main.js __memNet: it starts afresh the same way)

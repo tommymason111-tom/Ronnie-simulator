@@ -10,13 +10,11 @@ rendered from the game's own code and models. If you remake one, keep its size t
 | `m_*` | a picture for each game, in the loading screen's style | `js/loadart.js` people in `js/loadscene` places |
 | `p_*` | the squad, drawn, whole body | `js/loadart.js` people |
 | `r_*` | Ronnie, drawn: standing, his three chewing frames, a blink | the same |
-| `s_*` | the squad as their 3D models, standing | `assets/*.glb`, in the lobby's light |
-| `x_*` | the same, turned all the way round: 16 pictures on one sheet (8 to a row) | the same |
+| `s_*` | the squad as their 3D models, standing (shown till the live model, `js/lobby3d.js`, is ready, and on the profile page) | `assets/*.glb`, in the lobby's light |
 | `t_*` | each person's four emotes, one small picture each | their own emotes |
-| `e_<id>_<0-3>` | each emote, filmed: 8 pictures to a row, the time for each in `M` | their own emotes |
 | `pubsign`, `chain2`, `rail`, `wall2`, `stage`, `podium`, `brush`, `chalk`, `cup1-3`, `set_bar` | the sign, chains, wallpaper, stand, brushed brass, blackboard, cups, the bar | drawn in code |
 
-The people (`s_`, `x_`, `t_`, `e_`) are photographs of the models, so **when somebody's model or emotes change, remake theirs**:
+The people in the lobby and the locker are live 3D models. Their pictures here (`s_`, `t_`) are photographs of the models, so **when somebody's model or emotes change, remake theirs**:
 `tools/home/film.mjs`, then `tools/home/pack.py` (how is at the top of each). The faces in the locker are `assets/portraits`.
 
 `fonts/`: Archivo Black, Barlow (600, 700), Cabin Sketch (700) and Patrick Hand, latin letters only, all under the SIL Open

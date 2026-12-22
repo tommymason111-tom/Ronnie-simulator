@@ -1,11 +1,11 @@
-// THE LOBBY'S PICTURES OF PEOPLE (assets/home: s_ standing, x_ turned round, e_ emotes, t_ emote buttons), step 1: films them
+// THE LOBBY'S PICTURES OF PEOPLE (assets/home: s_ standing, t_ emote buttons), step 1: films them
 // with the game's own body code, on the test grid. Do this whenever somebody's model, shoulders, hands or emotes change, or the
-// lobby shows the old ones. Step 2, tools/home/pack.py, makes the pictures and writes their sizes into js/lobbydata.js.
-//   node tools/home/film.mjs /tmp/film chloe                                          standing, 16 angles
+// lobby shows the old ones. Step 2, tools/home/pack.py, makes the pictures.
+//   node tools/home/film.mjs /tmp/film chloe                                          standing
 //   node tools/home/film.mjs /tmp/film chloe:ears,chloe:wagamama emote                emotes (pack.py EM has everyone's four)
 //   python3 tools/home/pack.py /tmp/film chloe
 import { launch, newPage, startGame } from '../../tests/lib/game.mjs'; import fs from 'fs';
-const [,, dir, jobs, mode='spin', arg='16'] = process.argv; const OUT=dir.replace(/\/?$/,'/'); fs.mkdirSync(OUT,{recursive:true});
+const [,, dir, jobs, mode='spin', arg='1'] = process.argv; const OUT=dir.replace(/\/?$/,'/'); fs.mkdirSync(OUT,{recursive:true});
 const b = await launch(), p = await newPage(b, { width: 390, height: 500 }); const t0=Date.now();
 await startGame(p, { place: 'grid', mode: 'roam', dev: true }); console.log('ready', ((Date.now()-t0)/1000).toFixed(1));
 const [FW,FH] = mode==='emote' ? [730,730] : [470,900];

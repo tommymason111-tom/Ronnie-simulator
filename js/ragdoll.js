@@ -71,6 +71,13 @@ export function fetchModel(url) {
   }
   return MODELS.get(url);
 }
+// (the lobby's 3D people, js/lobby3d.js, are drawn by a renderer of their own, and a skin's spare copy goes the moment one renderer has it
+// (skinOf, phoneNormal below; memory.js). After a game there's none left for the lobby: the model's pictures read again, for whoever asks to keep)
+export async function skinsAgain(url) {
+  const res = await fetch(url); if (!res.ok) throw new Error('model ' + res.status + ' ' + url); const data = await res.arrayBuffer(); await unpackSlot();
+  try { const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder); const g = await ld.parseAsync(data, THREE.LoaderUtils.extractUrlBase(url)); let src = null; g.scene.traverse(o => { if (o.isMesh && !src) src = o; });
+    const m = src.material, k = skinOf(g, m); return { map: k.map, alphaMap: k.alphaMap, normalMap: phoneNormal(g, m.normalMap) }; } finally { unpackDone(); }
+}
 // A character's picture and its cut-out mask (the eye openings; the model keeps it in its occlusion slot) made into
 // ONE picture: the mask goes in the colour picture's spare alpha channel. Drawn exactly the same (the mask is cut at
 // the same 0.5 either way, and filtered the same), but one picture on the graphics chip instead of two, and the

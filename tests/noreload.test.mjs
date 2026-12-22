@@ -126,7 +126,7 @@ async function room(C, host) {
     // 6. MAIN MENU from the pause menu: out of the room, the title
     p.on('dialog', d => d.accept().catch(() => {}));
     await p.evaluate(() => document.getElementById('menu-btn').click()); await sleep(500);
-    await p.evaluate(() => document.getElementById('pause-quit').click());
+    await p.evaluate(() => { document.getElementById('pause-quit').click(); const d = document.querySelector('#lob-bring [data-b="me"]'); if (d) d.click(); });      // (the host's asked if the lobby comes too: JUST ME, on its own here)
     const t = await toTitle(p).then(() => true, () => false); C.ok(t, `room: MAIN MENU didn't come back to the title (screen ${await screen(p)})`);
     C.ok(await p.evaluate(() => !window.ronnieMP.net), 'room: MAIN MENU left you in the room');
     await noNav(C, p, 'room: lobby -> game -> lobby -> another -> PLAY AGAIN -> change -> MAIN MENU');
