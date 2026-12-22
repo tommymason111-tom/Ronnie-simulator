@@ -155,6 +155,10 @@ been run. In the results file, `menu` says the page restarted going to Lidl; it 
 fixed). It did restart for the garden, the restaurant and the pub.
 
 **`netfuzz.test.mjs` on GitHub** (a try to get back in "dropped, or never was"; made 1, closed 0) was a slow machine's false alarm: once
+
+**S&D's half-time test failing now and then** was the test, not the game, and from before round 1. It let the bots loose just before a 6.8 s defuse, and the ones guarding the bomb shot the player off it: 21 of 48 goes on the commit before the leak fix, 17 of 48 with it, 0 of 52 with the bots held still. They're held still now (`snd.test.mjs`); two whole solo runs passed.
+
+**Ronnie's feet in three old emotes** (`emotekit_shared.test.mjs`: griddy, backflip, six seven) fail on the commit before the leak fix too, by more in the one run of each (up to 11.6 cm off the floor, against 5.8 cm). An existing fault; its cause hasn't been looked for.
 timers come 1.6 s late the game gives a hanging try all three more goes, 20 s in all, the test's limit. The check doesn't draw now.
 
 ## Changed already in round 1
