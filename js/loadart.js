@@ -314,6 +314,7 @@
     try { const a = e.animate(kf, { duration: Math.max(60, ms), iterations: Infinity, easing: o.ease || 'linear', delay: o.delay || 0, direction: o.alt ? 'alternate' : 'normal', fill: 'both' });
       if (EPOCH != null) a.startTime = EPOCH; return a; } catch (err) { return null; }      // (all on one clock from when the screen came up: made again, everyone carries on where they were)
   }
+  const ink = (x, lw = 1.5) => { x.lineWidth = lw; x.strokeStyle = INK; x.lineJoin = 'round'; };
   const tr = (x, y, s = 1, f = 1) => `translate3d(${(+x).toFixed(1)}px,${(+y).toFixed(1)}px,0) scale(${(s * f).toFixed(3)},${s.toFixed(3)})`;
   // n frames side by side, each cw x ch, stepped through (steps(n)): f(g, i, x0, by) draws frame i in [x0, x0 + cw], ground at by
   // (laid out in rows, never more than SHEET device pixels a side: Safari on an iPhone doesn't draw a canvas wider than its

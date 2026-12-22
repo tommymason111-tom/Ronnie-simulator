@@ -623,6 +623,10 @@
     #loadscreen .lsink { inset: 0; overflow: hidden; background: var(--inksky, #3f8be0); } #loadscreen .lsink > .lsk { position: absolute; inset: 0; }
     #loadscreen .lsink .lspic { left: 0; top: 0; width: 100%; height: 100%; will-change: auto; } #loadscreen .lsink .still { will-change: auto; }
     #loadscreen .lsside { display: contents; }
+    @media (orientation: landscape) and (max-height: 540px) and (pointer: coarse) {      /* (a phone on its side: the pint and the line side by side, clear of everyone's feet above and the home bar below) */
+      #loadscreen .lsbar { left: 11vw; transform: none; width: 28vw; box-sizing: border-box; height: 22px; bottom: calc(var(--sb) + 2px); }
+      #loadscreen .lsh, #loadscreen .lsh.long { left: 41vw; transform: none; width: 52vw; box-sizing: border-box; height: 22px; bottom: calc(var(--sb) + 2px); display: flex; align-items: flex-end; text-align: left; font-size: clamp(11.5px, 1.75vw, 16px); line-height: 1.1; }
+    }
     #loadscreen.no3d .lss, #loadscreen.no3d .lsbar { display: none; }
     #go.pressed { transform: scale(0.92); filter: brightness(1.2); transition: transform .12s; }
     #boot { position: fixed; inset: 0; z-index: 95; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: radial-gradient(circle at 50% 25%, #22358a 0%, #121d58 45%, #060a22 100%); transition: opacity .35s; }

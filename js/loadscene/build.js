@@ -1,7 +1,7 @@
 // THE LOADING PICTURE, MADE: the place drawn once and cut into the few pictures the page then moves (js/loadink.js). Runs in
 // worker.js, off the page's thread; or on the page itself in slices, where a browser can't draw in a worker. Nothing here
 // touches the page. It's a generator: every yield is a place to stop for a moment.
-//   LSBUILD.run({ place, mood, W, H, art }, emit): emit(id, canvas, type, about) for each picture, W x H device pixels:
+//   LSBUILD.run({ place, mood, W, H, row, art }, emit): emit(id, canvas, type, about) for each picture, W x H device pixels:
 //   'scene'  the whole street and sky, no clouds and nobody in it (it covers the screen, so it can show on its own)
 //   'cloud'  each cloud; 'band' the street again from the horizon up, see-through sky, to go over the clouds
 //   'prop' something that stands in front of the cars but isn't a person (Lidl's trolley)
@@ -40,6 +40,7 @@
   }
 
   function* run(o, emit) {
+    window.LSROW = !!o.row;
     const { place, mood, W, H } = o, K = InkStreet, PL = PLACES[place], cv = (w, h) => { const c = K.MKCV(w, h); return [c, c.getContext('2d', { willReadFrequently: true })]; }, free = (c) => { c.width = c.height = 1; };
     const [main, g] = cv(W, H), S = yield* PL.draw(g, W, H, mood), hy = Math.min(H, Math.ceil(S.cam.hy) + 1), L = S.live;
     // the sky, slid in behind; the street's own outline kept first, for the band. Then the lights' glow and the shadows people stand on

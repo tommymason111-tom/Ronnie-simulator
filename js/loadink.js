@@ -27,7 +27,7 @@
     const [w, h] = box(), D = Math.min(Math.max(1, window.devicePixelRatio || 1), Math.sqrt(MAXPX / (w * h))), key = [place, mood, w, h].join();
     if (job && job.key === key && !job.bad) return job;
     quit(); const J = job = { id: ++N, key, place, mood, w, h, W: Math.round(w * D), H: Math.round(h * D), parts: [], about: null, t0: performance.now() }; J.scene = new Promise(r => J.gotScene = r); J.all = new Promise(r => J.gotAll = r);
-    const v = ver(), o = { id: J.id, place, mood, W: J.W, H: J.H, v };
+    const v = ver(), o = { id: J.id, place, mood, W: J.W, H: J.H, v, row: matchMedia('(orientation: landscape) and (max-height: 540px) and (pointer: coarse)').matches };      // (row: the pint and the line side by side, index.html)
     if (!noWorker && window.Worker && typeof OffscreenCanvas !== 'undefined' && OffscreenCanvas.prototype.convertToBlob && window.createImageBitmap) {
       try {
         const k = worker = new Worker('./js/loadscene/worker.js' + (v ? '?v=' + v : ''));
@@ -40,16 +40,18 @@
   }
   // (where a browser can't draw in a worker (an iPhone before iOS 16.4): the same files on the page, a slice at a time)
   const script = (f) => new Promise((ok, no) => { const s = document.createElement('script'); s.src = './js/loadscene/' + f + '.js' + (ver() ? '?v=' + ver() : ''); s.async = false; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
-  const have = {};
+  // (these are this file's, not the game's that happens to be on: a game's end takes its own timers and globals off the page, lifetime.js)
+  const later = (f, ms) => window.__life ? window.__life.keep(() => setTimeout(f, ms)) : setTimeout(f, ms);
+  const have = {}, IS = { build: 'LSBUILD', inkstreet: 'InkStreet', street: 'STREET', cast: 'CAST_DATA', lewiscar: 'LEWIS_CAR', dogs: 'DOGS' }, got = (f) => IS[f] ? !!window[IS[f]] : !!(window.PLACES && window.PLACES[f]);
   async function here(J, o) {
     try {
-      const need = (l) => Promise.all(l.map(f => have[f] || (have[f] = f === 'dogs' && window.DOGS ? Promise.resolve() : script(f)))); await need(['build']); await need(window.LSBUILD.FILES(o.place));
+      const need = (l) => Promise.all(l.map(f => got(f) ? null : have[f] || (have[f] = script(f).finally(() => { delete have[f]; })))); await need(['build']); await need(window.LSBUILD.FILES(o.place));
       const art = {}, pics = Promise.all(window.PLACES[o.place].cast(o.mood).map(n => new Promise(ok => { const i = new Image(); i.onload = () => { art[n] = i; ok(); }; i.onerror = ok; i.src = './assets/ink/load/' + n + '.webp' + (o.v ? '?v=' + o.v : ''); })));
       let n = 0, drawn = false; const jobs = [], send = (k, c, [type, q], about) => { const at = n++; jobs.push(new Promise(ok => c.toBlob(blob => { if (job === J && blob) part(J, { k, n: at, blob, about }); ok(); }, type, q))); };
       const it = window.LSBUILD.run({ ...o, art }, send); let r, t = performance.now();
-      for (;;) { if (job !== J) return; r = it.next(); if (r.done) break; if (!drawn && jobs.length) { drawn = true; await pics; } if (performance.now() - t > 12) { await new Promise(ok => setTimeout(ok, 0)); t = performance.now(); } }
+      for (;;) { if (job !== J) return; r = it.next(); if (r.done) break; if (!drawn && jobs.length) { drawn = true; await pics; } if (performance.now() - t > 12) { await new Promise(ok => later(ok, 0)); t = performance.now(); } }
       await Promise.all(jobs); if (job === J) end(J, r.value);
-    } catch (e) { console.warn('loading picture', e); J.bad = true; J.gotScene(); J.gotAll(); }
+    } catch (e) { if (!J.again && job === J) { J.again = true; for (const p of J.parts) URL.revokeObjectURL(p.url); J.parts = []; if (!J.pic) return here(J, o); } console.warn('loading picture', e); J.bad = true; J.gotScene(); J.gotAll(); }
   }
   function part(J, m) { const p = { ...m.about, k: m.k, i: m.n, url: URL.createObjectURL(m.blob), size: m.blob.size }; J.parts.push(p); if (p.k === 'scene' && !J.pic) { J.pic = p; J.gotScene(); if (on && on.J === J) street(J); } }
   function end(J, about) { J.about = about; J.done = true; J.parts.sort((a, b) => a.i - b.i); if (!J.pic) J.bad = true; J.gotAll(); try { performance.mark('ls-scene'); } catch (e) {} if (on && on.J === J) act(J); }
@@ -85,7 +87,7 @@
     // the people and the dogs, the far ones first: each breathes and shifts their weight a little while they wave, eat, drink and blink
     const who = []; J.parts.filter(p => p.k === 'who' || p.k === 'pet').sort((a, b) => b.d - a.d).forEach((p, i) => {
       const w = q(p.w), h = q(p.h), e = div(L, 'lsa who', q(p.x), q(p.y), w, h), inn = div(e, 'lsa', 0, 0, w, h); e.dataset.who = p.n.split('_')[0]; e.style.transformOrigin = inn.style.transformOrigin = `${q(p.foot)}px 100%`; who.push(p.n);
-      const win = (b, cls) => { const d = div(inn, 'lsa sh' + (cls || ''), q(b.x), q(b.y), q(b.w), q(b.h)); return [d, img(d, p.url, 0, 0, null, null)]; }, size = (im) => { const f = () => { im.style.width = q(im.naturalWidth) + 'px'; im.style.height = q(im.naturalHeight) + 'px'; }; if (im.naturalWidth) f(); else im.addEventListener('load', f, { once: true }); };
+      const win = (b, cls) => { const d = div(inn, 'lsa sh' + (cls || ''), q(b.x), q(b.y), q(b.w), q(b.h)); return [d, img(d, p.url, 0, 0, null, null)]; }, size = (im) => { const f = () => { im.style.width = q(im.naturalWidth) + 'px'; im.style.height = q(im.naturalHeight) + 'px'; }; if (im.naturalWidth) f(); else im.onload = f; };
       if (p.k === 'who') size(win({ x: 0, y: 0, w: p.w, h: p.h })[1]);
       const [, a] = win(p.act), [k, T] = steps(p.act.cells, p.act.seq, D); size(a); go(a, k, T, { delay: -T * ((i * 0.37) % 1) * 0.5 });
       if (p.blink) { const [d, b] = win(p.blink), B = p.blink; size(b); b.style.transform = `translate3d(${-q(B.cell[0])}px,${-q(B.cell[1])}px,0)`; const t = 1 - 130 / B.ms; go(d, [{ offset: 0, opacity: 0 }, { offset: t, opacity: 0 }, { offset: t + 1e-6, opacity: 1 }, { offset: 1 - 1e-6, opacity: 1 }, { offset: 1, opacity: 0 }], B.ms, { delay: -i * 900 }); }
@@ -117,9 +119,9 @@
   // (all of it let go of: the pictures, their addresses, the worker, the animations; and the other time of day next time)
   function stop() { clearTimeout(warmT); clear(); const J = job; quit(); toss(J); hold = null; const l = ls(); if (l) { l.classList.remove('ink'); delete l.dataset.inkic; delete l.dataset.mood; } }
   let warmT = 0;
-  function warm(place, ms = 250) { clearTimeout(warmT); if (!PL[place] || on) return; warmT = setTimeout(() => { if (!on && !document.hidden && !(window.ronnieHero && window.ronnieHero.inVR)) make(place, moodFor(place)); }, ms); }
+  function warm(place, ms = 250) { clearTimeout(warmT); if (!PL[place] || on) return; warmT = later(() => { if (!on && !document.hidden && !(window.ronnieHero && window.ronnieHero.inVR)) make(place, moodFor(place)); }, ms); }
   // turned round, or another size: made again for the new shape, the one that's up stretched to fill till it's ready
-  let rsz = 0; addEventListener('resize', () => { clearTimeout(rsz); rsz = setTimeout(() => { if (!on) return; const [w, h] = box(); if (on.J && on.J.w === w && on.J.h === h) return;
+  let rsz = 0; addEventListener('resize', () => { clearTimeout(rsz); rsz = later(() => { if (!on) return; const [w, h] = box(); if (on.J && on.J.w === w && on.J.h === h) return;
     const was = on; on = { place: was.place, mood: was.mood, old: [was.act, was.pic, ...(was.old || [])].filter(Boolean), oldJ: was.J.tossed ? null : was.J, at: was.at }; if (was.oldJ) toss(was.oldJ); if (was.act) K().drop(was.act), was.act.remove(); look(on.place, on.mood); show(); }, 160); });
   window.LoadInk = { start, stop, warm, ready, places: Object.keys(PL), get job() { return job; }, get on() { return on; }, mood: () => on ? on.mood : hold ? hold.mood : null };
 })();

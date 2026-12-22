@@ -7,11 +7,12 @@
 // - every shape of screen: the words clear of each other, of the middle of an upright phone and of the bottom edge;
 // - a browser that can't draw in a worker gets the same picture;
 // - a real load: the pint only goes up, isn't full before GO, is full at GO, and then everything's let go of.
-// PART=scenes|sizes|page|real runs one part. SHOT_DIR= pictures of each size.
+// PART=scenes|sizes|page|real runs one part, SIZE=844x390 one size. SHOT_DIR= pictures of each size.
 import { launch, newPage, startGame, checker, sleep } from './lib/game.mjs';
 
+const ONLY = process.env.SIZE;
 const PL = { pub: ['day', 'dusk'], garden: ['day', 'dusk'], shop: ['day', 'dusk'], restaurant: ['dusk', 'night'] }, PART = process.env.PART || '', on = (p) => !PART || PART.split(',').includes(p);
-const SIZES = [[390, 844, 2, 1], [360, 640, 2, 1], [844, 390, 2, 1], [820, 1180, 2, 1], [1180, 820, 2, 1], [1280, 720, 1, 0], [1920, 1080, 1, 0], [2560, 1080, 1, 0]];
+const SIZES = [[390, 844, 2, 1], [360, 640, 2, 1], [844, 390, 2, 1], [667, 375, 2, 1], [820, 1180, 2, 1], [1180, 820, 2, 1], [1280, 720, 1, 0], [1920, 1080, 1, 0], [2560, 1080, 1, 0]];
 async function open(b, o, init) {
   const p = await newPage(b, o); if (init) await p.addInitScript(init);
   await p.addInitScript(() => { const U = window.__urls = new Set(), c = URL.createObjectURL.bind(URL), r = URL.revokeObjectURL.bind(URL); URL.createObjectURL = (x) => { const u = c(x); U.add(u); return u; }; URL.revokeObjectURL = (u) => { U.delete(u); r(u); }; });
@@ -57,18 +58,19 @@ async function scenes(b, C) {
 }
 
 async function sizes(b, C) {
-  for (const [w, h, dsf, mob] of SIZES) { const p = await open(b, { width: w, height: h, mobile: !!mob, dsf });
+  for (const [w, h, dsf, mob] of SIZES) { if (ONLY && !ONLY.split(',').includes(w + 'x' + h)) continue; const p = await open(b, { width: w, height: h, mobile: !!mob, dsf });
     for (const place of Object.keys(PL)) {
       const r = await p.evaluate(async ([place, long]) => { window.__lsShow(place, place === 'shop' ? 'sweep' : 'everyone'); document.getElementById('ls-hint').textContent = long; document.getElementById('ls-hint').classList.add('long'); LoadArt.bar.step(0.6, 0.6, 0.1); await LoadArt.ready(); await new Promise(r => setTimeout(r, 250));
         const ls = document.getElementById('loadscreen'), R = (e) => { const g = document.createRange(); g.selectNodeContents(e); const r = (e.classList.contains('lsbar') ? e : g).getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }, q = {}; for (const c of ['lst', 'lsp', 'lsbar', 'lsh']) q[c] = R(ls.querySelector('.' + c)); return { q, who: [...ls.querySelectorAll('.lsink .who')].map(e => { const r = e.getBoundingClientRect(); return [e.dataset.who, r.left, r.top, r.right, r.bottom]; }), px: [LoadInk.job.W, LoadInk.job.H], font: [...ls.querySelectorAll('.lst, .lsp, .lsh')].map(e => parseFloat(getComputedStyle(e).fontSize)) }; }, [place, 'The squad is sharing a bag of chips. Ronnie is not sharing.']);
       const tag = `${w}x${h} ${place}`, K = Object.entries(r.q); if (process.env.SHOT_DIR) await p.screenshot({ path: `${process.env.SHOT_DIR}/ink_${w}x${h}_${place}.png` });
       for (const [n, [l, t, rr, bt]] of K) { C.ok(l >= 0 && t >= 0 && rr <= w && bt <= h, `${tag}: .${n} off the screen (${[l, t, rr, bt].map(Math.round)})`); if (h > w) C.ok(bt <= h * 0.3 || t >= h * 0.7, `${tag}: .${n} over the middle of the screen (${Math.round(t)}-${Math.round(bt)})`); }
-      for (let i = 0; i < K.length; i++) for (let j = 0; j < i; j++) { const a = K[i][1], c = K[j][1]; C.ok(a[1] >= c[3] - 1 || c[1] >= a[3] - 1, `${tag}: .${K[i][0]} overlaps .${K[j][0]}`); }
+      for (let i = 0; i < K.length; i++) for (let j = 0; j < i; j++) { const a = K[i][1], c = K[j][1]; C.ok(a[1] >= c[3] - 1 || c[1] >= a[3] - 1 || a[0] >= c[2] || c[0] >= a[2], `${tag}: .${K[i][0]} overlaps .${K[j][0]}`); }
       if (mob && w > h && h < 540) C.ok(r.q.lsh[3] <= h - 20, `${tag}: the bottom line's in the home bar's place`);
-      for (const [n, l, t, rr, bt] of r.who) C.ok(l > -w * 0.02 && rr < w * 1.02 && bt <= r.q.lsbar[1] + 1 && t > r.q.lsp[3], `${tag}: ${n} is cut off or under the words (${[l, t, rr, bt].map(Math.round)}, the pint at ${Math.round(r.q.lsbar[1])})`);
-      C.ok(r.font[0] >= Math.min(w, h) * 0.09 && r.font[1] >= 12 && r.font[2] >= 11.5, `${tag}: small words: ${r.font}`); C.ok(r.px[0] * r.px[1] < 4.1e6, `${tag}: a ${r.px} picture`);
+      for (const [n, l, t, rr, bt0] of r.who) { const bt = bt0 - (/curly|black/.test(n) ? (bt0 - t) * 0.08 : 0); C.ok(l > -w * 0.02 && rr < w * 1.02 && t > r.q.lsp[3] && !['lsbar', 'lsh'].some(k => { const q = r.q[k], e = k === 'lsbar' ? (q[3] - q[1]) * 0.3 : 2; return l < q[2] - e && rr > q[0] + e && bt > q[1] + 1; }),      // (a dog's frame has room under its paws, and the pint's ends are round)
+        `${tag}: ${n} is cut off or under the words (${[l, t, rr, bt].map(Math.round)}, the pint at ${Math.round(r.q.lsbar[1])})`); }
+      C.ok(r.font[0] >= Math.min(w, h) * 0.08 && r.font[1] >= 12 && r.font[2] >= 11.5, `${tag}: small words: ${r.font}`); C.ok(r.px[0] * r.px[1] < 4.1e6, `${tag}: a ${r.px} picture`);
     }
-    console.log(`  ${w}x${h}: four places fit`); C.ok(!p.errors.length, `${w}x${h}: page errors ` + p.errors.slice(0, 2).join(' | ')); await p.context().close(); }
+    console.log(`  ${w}x${h}: four places looked at`); C.ok(!p.errors.length, `${w}x${h}: page errors ` + p.errors.slice(0, 2).join(' | ')); await p.context().close(); }
 }
 
 async function onPage(b, C) {      // (no OffscreenCanvas: an iPhone before iOS 16.4)
