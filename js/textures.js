@@ -34,7 +34,6 @@ export function canvasTex(w, h, draw, { repeat = null, mips = true, later = fals
   else draw(c.getContext('2d'), w, h);
   c.__once = true;      // (drawn once, here: only its texture holds it, so once that's on the chip the canvas itself can go at once (memory.js), not whenever the browser cleans up)
   const t = new THREE.CanvasTexture(c);
-  t.__again = () => { const a = document.createElement('canvas'); a.width = w; a.height = h; draw(a.getContext('2d'), w, h); return a; };      // (only if it's ever wanted once it's gone: memory.js goNow)
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
   if (!mips) { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; }
