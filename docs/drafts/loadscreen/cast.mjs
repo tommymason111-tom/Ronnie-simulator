@@ -10,6 +10,7 @@ import { makeSquadHead } from '../../../tools/ink/squadheads.mjs';
 import { SQUAD } from '../../../tools/ink/squadppl.mjs';
 import { MEAN } from '../../../tools/ink/squadscale.mjs';
 import { cr } from '../../../tools/ink/squadlib.mjs';
+import { uniform } from './uniform.mjs';
 
 const INK = '#120c0a', f = (n) => Math.round(n * 100) / 100, lerp = (a, b, t) => a + (b - a) * t;
 const add = (a, b) => [a[0] + b[0], a[1] + b[1]], sub = (a, b) => [a[0] - b[0], a[1] - b[1]], mul = (a, k) => [a[0] * k, a[1] * k], len = (a) => Math.hypot(a[0], a[1]), rot = (a, t) => [a[0] * Math.cos(t) - a[1] * Math.sin(t), a[0] * Math.sin(t) + a[1] * Math.cos(t)];
@@ -106,7 +107,7 @@ function arm(X, P, s, o, bs, objs) {
     const A = Math.atan2(ud[1], ud[0]), cap = []; for (let i = 0; i <= 8; i++) { const t = i / 8 * Math.PI; cap.push(at(-Math.sin(t) * r1 * 0.98, Math.cos(t) * r1)); }
     const cuff = [at(Ls, r2), at(Ls + 1.3, r2 * 0.5), at(Ls + 1.7, 0), at(Ls + 1.3, -r2 * 0.5), at(Ls, -r2)];
     const d2 = 'M' + [...cap].reverse().map(p => p.map(f).join(',')).join('L') + 'L' + cuff.map(p => p.map(f).join(',')).join('L') + 'Z', fill = C.sleevePat || sc;
-    const outer = [cap[4], cap[3], cap[2], cap[1], cap[0], at(Ls * 0.5, lerp(r1, r2, 0.55)), at(Ls, r2)], inner = [at(Ls, -r2), at(Ls * 0.55, -lerp(r1, r2, 0.6)), at(Ls * (o.pit ?? 0.3), -lerp(r1, r2, 0.3) * 0.98)];
+    const outer = [...(P.uni ? cap.slice(0, 6).reverse().filter(p => sx * (p[0] - sh0[0]) > -r1 * 0.05) : [cap[4], cap[3], cap[2], cap[1], cap[0]]), at(Ls * 0.5, lerp(r1, r2, 0.55)), at(Ls, r2)], inner = [at(Ls, -r2), at(Ls * 0.55, -lerp(r1, r2, 0.6)), at(Ls * (o.pit ?? 0.3), -lerp(r1, r2, 0.3) * 0.98)];
     g += `<path d="${d2}" fill="${sc}"/>${C.sleevePat ? `<path d="${d2}" fill="${fill}"/>` : ''}` + X.shadeFill(ss, X.poly(N[0] > 0 ? [at(0, r1 * 0.45), at(0, r1 * 0.95), at(Ls, r2 * 0.95), at(Ls, r2 * 0.45)] : [at(Ls * 0.25, -r1 * 0.5), at(Ls * 0.25, -r1 * 0.9), at(Ls, -r2 * 0.95), at(Ls, -r2 * 0.45)]), 0.45);
     if (s === 'L') { const sw = (P.squad || P.id === 'ronnie' ? P.shirt : P.skin).reduce((b2, l) => Math.abs(l[0] - P.sh.y + 0.05) < Math.abs(b2[0] - P.sh.y + 0.05) ? l : b2)[1], xe = X.pr([sw * 0.4, 0, 0])[0], cid = `${X.idp}_slc`; g += `<clipPath id="${cid}"><path d="${d2}"/></clipPath><g clip-path="url(#${cid})">${X.shadeFill(ss, X.poly([[xe, sh0[1] - r1 * 2], [sh0[0] + r1 * 0.2, sh0[1] - r1 * 2], [sh0[0] + r1 * 0.2, sh0[1] + r1 * 2], [xe, sh0[1] + r1 * 2]]), 0.55)}</g>`; }
     if (P.upperExtra && !C.sleevePat) g += `<g ${loc(sh0, ud)}>${P.upperExtra(s, L1, P.upperR[0] * 100, P.upperR[1] * 100, X)}</g>`;
@@ -118,14 +119,9 @@ let N = 0;
 export function figure(who, o = {}, PX = 5) {
   const rc = who === 'ronnie' || who === 'chloe', P0 = rc ? R2.PEOPLE[who] : SQUAD[who], id = `f${N++}${who}`;
   const P = Object.assign(Object.create(Object.getPrototypeOf(P0)), P0, { arms: null, armKey: null, gestures: null, hands: { L: 'none', R: 'none' }, ...(o.P || {}) });
-  if (o.uniform) { const t0 = P.torso, rows = P.shirt, y0 = rows[0][0], ye = rows[rows.length - 1][0], hw = (y) => { for (let i = 0; i < rows.length - 1; i++) if (y <= rows[i][0] && y >= rows[i + 1][0]) return lerp(rows[i][1], rows[i + 1][1], (rows[i][0] - y) / (rows[i][0] - rows[i + 1][0] || 1)); return rows[rows.length - 1][1]; };      // (the shop's navy tabard, yellow and red across the chest, a name badge, over their own clothes)
-    P.torso = (X) => { const s0 = t0(X), cid = (s0.match(/clip-path="url\(#([^)]+)\)/) || s0.match(/<clipPath id="([^"]+)"/) || [])[1], q = (x, y) => { const p = X.pr([x, y + X.dy, 0.12]); return [f(p[0]), f(p[1])]; }, poly = (pts, c, w) => `<path d="M${pts.map(p => q(...p).join(',')).join('L')}Z" fill="${c}" ${w ? st(w) : ''}/>`, side = (sx) => { const o2 = []; for (let i = 0; i <= 10; i++) { const y = lerp(y0 - 0.1, ye + 0.035, i / 10); o2.push([sx * hw(y) * 0.86, y]); } return o2; };
-      const body = [[0, y0 - 0.13], [0.07, y0 - 0.02], [0.155, y0 - 0.02], ...side(1), ...side(-1).reverse(), [-0.155, y0 - 0.02], [-0.07, y0 - 0.02]], yb = lerp(y0, ye, 0.5), W2 = 0.6; let g = poly(body, '#1c3f94', X.OUT * 1.5); const id = X.idp + '_tab';
-      g += `<clipPath id="${id}"><path d="M${body.map(p => q(...p).join(',')).join('L')}Z"/></clipPath><g clip-path="url(#${id})">` + poly([[-W2, yb], [W2, yb], [W2, yb - 0.07], [-W2, yb - 0.07]], '#ffd400', X.INN) + poly([[-W2, yb - 0.07], [W2, yb - 0.07], [W2, yb - 0.095], [-W2, yb - 0.095]], '#e53935', X.INN) + poly([[hw(yb) * 0.42, y0], [W2, y0], [W2, ye], [hw(yb) * 0.42, ye]], 'rgba(8,14,40,.32)') + '</g>';
-      const c = q(0.105, lerp(y0, ye, 0.27)); g += `<rect x="${c[0] - 4.6}" y="${c[1] - 2.6}" width="9.2" height="5.4" rx=".8" fill="#fff" ${st(X.INN * 1.2)}/><rect x="${c[0] - 3.4}" y="${c[1] - 1.5}" width="6.8" height="1.4" fill="#1c3f94"/><rect x="${c[0] - 3.4}" y="${c[1] + 0.6}" width="4.6" height=".9" fill="#7a8290"/>`;
-      return s0 + (cid ? `<g clip-path="url(#${cid})">${g}</g>` : g); }; }
+  if (o.uniform) uniform(P, who);      // (the shop's uniform, in place of their own clothes)
   // (the camo's blotches kept inside the trouser legs)
-  if (who === 'ian') for (const k of ['thighExtra', 'shinExtra']) { const f0 = P[k]; if (f0) P[k] = (...a) => f0.apply(P, a).replace(/(<path )(d="[^"]*z" fill="[^"]*" opacity="\.85"\/>)/g, '$1transform="translate(' + (k === 'shinExtra' ? -1.4 : -1) + ',0) scale(0.6,1)" $2'); }
+  if (who === 'ian' && !o.uniform) for (const k of ['thighExtra', 'shinExtra']) { const f0 = P[k]; if (f0) P[k] = (...a) => f0.apply(P, a).replace(/(<path )(d="[^"]*z" fill="[^"]*" opacity="\.85"\/>)/g, '$1transform="translate(' + (k === 'shinExtra' ? -1.4 : -1) + ',0) scale(0.6,1)" $2'); }
   const h = MEAN / 3.4, Hd = P.H, CT = { bs: (Hd - h) / P.chinY, hs: h / (P.H - P.chinY) }, HEADINK = 0.19; let front, defs = '';
   if (rc) { const H = makeHeads(who, PX * CT.hs, HEADINK / CT.hs); defs += H.defs; front = H.views.front; } else { const H = makeSquadHead({ id: who, ...P.head, ...(o.mouth ? { mouth: o.mouth } : {}) }, PX * CT.hs, HEADINK / CT.hs); defs += H.defs + (P.defs || ''); front = H.front; }
   if (o.look) { let n = 0; const big = rc && who === 'chloe' ? 0.6 : 1; front = front.replace(/(<circle[^>]*iris\)"\/>(?:<circle[^>]*\/>)*)/g, (m) => { n++; return `<g transform="translate(${f(o.look[0] * 24 * big)},${f((o.look[1] || 0) * 14 * big)})">${m}</g>`; }); }
