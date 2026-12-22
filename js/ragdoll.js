@@ -37,8 +37,7 @@ import { rigOf, bindRig, bindRigSteps, syncRig, rigWorld } from './rig.js';     
 import { bakeAhead, holdsPre, holdsPost } from './grips.js';      // (things held in the hands: their fit and place)
 import { skinTone } from './anatomy.js';      // (one skin tone head to toe: the arms' brought to the face's)
 import { handMesh } from './handmesh.js';      // (each character's own hands made fine enough to bend: joined fingers parted, joints spread)
-import { fetchHands } from './handdata.js';
-import { zipOf } from './squadfiles.js';
+import { fetchHands, zipOf } from './squadfiles.js';
 import { picsIn, without, unpackPics } from './picsin.js';      // (their pictures kept packed till they're made)
 import { pull, sooner, away, upSoon } from './downloads.js'; export { stirs, unstick } from './downloads.js';
 import { fetchPrep, prepFor, bytesPrint } from './bodyprep.js';      // (each model's hands and skin tone, worked out beforehand)
@@ -95,11 +94,11 @@ export function bringModel(url) {
 }
 export const fetchModel = (url) => bringModel(url).then(g => (g.__pics && !g.__open ? opened(g) : blankOf(g).length ? skinBack(g).then(() => g, () => g) : g));
 // (its pictures unpacked for the first time, and packed for the game: packPictures. Kept in the model, as if it had come with them)
-export const PICS = { opened: 0, folded: 0, ms: 0 };
+export const PICS = { opened: 0, folded: 0, ms: 0, who: [] };      // (who: each one unpacked, for the tests)
 const bare = (g) => { let m = null; g.scene.traverse(o => { if (o.isMesh && !m) m = o.material; }); return m; };
 const opened = (g) => (g.__opening = g.__opening || (async () => { await unpackSlot(g.__url); let m;
   try { try { m = await unpackPics(g.__pics); } catch (e) { m = await unpackPics(g.__pics); }
-    const t0 = performance.now(), own = bare(g); for (const k of ['map', 'normalMap', 'aoMap']) own[k] = m[k] || null; if (g.__skin && !g.__skin.map) g.__skin = null; if (!g.__normal) delete g.__normal; g.__open = true; packPictures(g); PICS.opened++; PICS.ms += performance.now() - t0; }
+    const t0 = performance.now(), own = bare(g); for (const k of ['map', 'normalMap', 'aoMap']) own[k] = m[k] || null; if (g.__skin && !g.__skin.map) g.__skin = null; if (!g.__normal) delete g.__normal; g.__open = true; packPictures(g); PICS.opened++; PICS.who.push(g.__url.split('/').pop()); PICS.ms += performance.now() - t0; }
   catch (e) { console.warn('pictures', g.__url, e); const own = bare(g); own.map = own.normalMap = own.aoMap = null; }      // (never drawn with an empty picture: a plain colour, and tried again next time they're made)
   finally { g.__opening = null; unpackDone(); } return g; })());
 // before a place is built: nobody's skin is on the graphics chip, or unpacked in memory, all through it. Each comes back from its own JPEGs as its person's

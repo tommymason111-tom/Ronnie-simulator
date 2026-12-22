@@ -25,10 +25,10 @@ export default async function () {
       for (const [place, mode, most] of [['pub', 'snd', 11], ['pub', 'snd', 11]]) {
         await p.evaluate(() => { __at.length = 0; }); await soloMenus(p, place, mode);
         await p.waitForFunction(() => window.RS && document.body.classList.contains('ready') && !document.querySelector('#loadscreen.on'), null, { timeout: 200000 });
-        const r = await p.evaluate(() => { const a = __at.find(x => x[0] === 'place'); return { place: a && a[1], steps: __at.map(x => x.join(':')), now: __out(), opened: __PICS.opened, folded: __PICS.folded }; });
+        const r = await p.evaluate(() => { const a = __at.find(x => x[0] === 'place'); return { place: a && a[1], steps: __at.map(x => x.join(':')), now: __out(), opened: __PICS.opened, folded: __PICS.folded, who: __PICS.who.splice(0), cast: [...new Set(RS.director.cast.map(c => c.id || 'tommy'))] }; });
         C.ok(r.place === 0, `${place} ${mode}: ${r.place} people's skins unpacked as the place was built (${r.steps.join(' ')})`); C.ok(r.now > 0 && r.now <= most + 1, `${place} ${mode}: ${r.now} people's skins unpacked at PLAY, not only the people in it`);
-        await p.evaluate(() => { document.getElementById('play-flat').click(); }); await sleep(6000); const o = await p.evaluate(() => [__PICS.opened, __out()]);
-        C.ok(o[0] === r.opened, `${place} ${mode}: ${o[0] - r.opened} people's pictures unpacked after PLAY`); console.log(`  lazyskins ${place} ${mode}: ${r.place} unpacked as it was built, ${r.now} at PLAY, ${o[1]} after; ${JSON.stringify(r)}`.slice(0, 400));
+        await p.evaluate(() => { document.getElementById('play-flat').click(); }); await sleep(6000); const o = await p.evaluate(() => [__PICS.opened, __out(), __PICS.who.join(), RS.director.snd ? [...RS.director.snd.puppets.values()].map(q => q.c && q.c.id).join() : '']);
+        C.ok(o[0] === r.opened, `${place} ${mode}: ${o[0] - r.opened} people's pictures unpacked after PLAY (${o[2]})`); console.log(`    bots: ${o[3]}`); console.log(`  lazyskins ${place} ${mode}: ${r.place} unpacked as it was built, ${r.now} at PLAY, ${o[1]} after; ${JSON.stringify(r)}`.slice(0, 700));
         await p.evaluate(() => window.__gameExit('title')); await p.waitForFunction(() => !window.RS, null, { timeout: 60000 }); await sleep(1500); }
       C.ok(!p.errors.length, `page errors: ${p.errors.slice(0, 3).join(' | ')}`); await p.context().close(); }
   } catch (e) { C.ok(false, e.message.slice(0, 500)); } finally { await b.close(); }
