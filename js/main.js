@@ -33,7 +33,7 @@ import { startAmbience, stopAmbience, ambience } from './ambience.js';
 import { buildPub } from './levels/pub.js';
 import { buildSupermarket } from './levels/supermarket.js';
 import { buildRestaurant } from './levels/restaurant.js';
-import { streamModels, wantModels, holdUnpack, unpacking, arriving, modelIn, stirs, unstick, FLOOR } from './ragdoll.js';
+import { streamModels, wantModels, dressed, foldSkins, holdUnpack, unpacking, arriving, modelIn, stirs, unstick, FLOOR } from './ragdoll.js';
 import { patience } from './castwait.js';
 import { SQUAD, neededFor, squadUrl, squadIn, squadUp, squadAhead, squadSome } from './squad.js';
 import * as bodies from './bodies.js';      // (people's bodies, made before they're wanted)
@@ -85,7 +85,7 @@ import { preloadInkTurkey } from './inkfilm.js';      // (Ben's film: your body'
 const MEDIA_ON = false;      // the DJ booth / music and the TVs (off for now)
 // waits for these models (ragdoll.js wantModels), for as long as castwait.js says. keep: never without them (a game already going carries on
 // meanwhile). On the loading screen it's a minute at most, and PLAY then brings you into Free Roam till they're here (startOnce)
-const waitCast = (urls, o = {}) => { let on = true; const P = patience({ keep: !!o.keep, now: performance.now(), stirs: stirs() }), all = wantModels(urls, { ...o, each: (k, n) => { if (on && o.each) o.each(k, n); } });
+const waitCast = (urls, o = {}) => { let on = true; const P = patience({ keep: !!o.keep, now: performance.now(), stirs: stirs() }), all = wantModels(urls, { ...o, each: (k, n) => { if (on && o.each) o.each(k, n); } }).then(() => dressed(urls));      // (and their pictures unpacked: behind the loading screen that's once the place is up)
   return Promise.race([all, (async () => { while (on) { await new Promise(r => setTimeout(r, 500)); const w = P.look(performance.now(), stirs(), unpacking()); if (w === 'again') unstick([...urls, ...(o.pool || [])]); else if (w === 'go') return; } })()]).then(() => { on = false; }); };
 // a game's been picked (the menus' and the pause menu's pickers, a room's READY card): whoever it can't start without comes down first, so
 // they're usually here by the time it's started. Not when it needs everyone: they're all on their way as it is, and all at once is no quicker
@@ -184,7 +184,7 @@ let people = null, placeUp = false;
   // (the place is built in one go next: tick the step and let it be drawn first. The loading animations keep going
   // while it builds; in the headset the page's frames are paused, so don't wait long for one)
   if (GAME.n > 1) { window.__crashStep = 'loading: clearing up'; window.__crashBeat && window.__crashBeat(); }
-  await GAME.clear; window.__sweptIn = await sweepUp();      // (the last game's: gone before this one's made)
+  await GAME.clear; window.__sweptIn = await sweepUp(); foldSkins();      // (the last game's: gone before this one's made. And nobody's skin unpacked all through the build: ragdoll.js)
   if (window.__ls) { window.__ls('place'); await new Promise(r => { let d = false; const go = () => { if (!d) { d = true; r(); } }; requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 60); }); } }
 
 // ---------------- renderer / scene ----------------

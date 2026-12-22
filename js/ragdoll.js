@@ -39,6 +39,7 @@ import { skinTone } from './anatomy.js';      // (one skin tone head to toe: the
 import { handMesh } from './handmesh.js';      // (each character's own hands made fine enough to bend: joined fingers parted, joints spread)
 import { fetchHands } from './handdata.js';
 import { zipOf } from './squadfiles.js';
+import { picsIn, without, unpackPics } from './picsin.js';      // (their pictures kept packed till they're made)
 import { pull, sooner, away, upSoon } from './downloads.js'; export { stirs, unstick } from './downloads.js';
 import { fetchPrep, prepFor, bytesPrint } from './bodyprep.js';      // (each model's hands and skin tone, worked out beforehand)
 import { fetchHands2, hands2, hands2On } from './hands2.js';      // (hands made again as one skin, behind a switch: Tommy first)
@@ -70,7 +71,8 @@ const IN = new Set();      // (the models ready to use, and any that couldn't be
 export const modelIn = (url) => IN.has(url);
 const GOT = new Map();      // (and the models themselves, once they're in)
 const HEAR = new Set(), arrived = (url) => { IN.add(url); for (const f of [...HEAR]) f(); };
-export function fetchModel(url) {
+// (a model on its own, its pictures still packed: all the downloading waits for. fetchModel is the model with its pictures, for whoever's making somebody)
+export function bringModel(url) {
   if (!MODELS.has(url)) {
     IN.delete(url);      // (one that couldn't be had, being tried again: waited for like any other)
     const p = (async () => {
@@ -80,7 +82,7 @@ export function fetchModel(url) {
           const first = WANTED.has(url), prep = fetchPrep(url, first), hands = fetchHands(url, first);      // (its finished hands, made beforehand: js/handdata.js, tools/hands/build.mjs)
           const data = await pull(url, { first, zip: zipOf(url) });
           const print = bytesPrint(data); await unpackSlot(url);
-          try { const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder); const g = await ld.parseAsync(data, THREE.LoaderUtils.extractUrlBase(url)); g.parser = null; g.__url = url; packPictures(g); g.__hands = hands; g.__prep = prep; g.__print = print; g.__hands2 = hands2On(url) ? fetchHands2(url) : null; return g; }      // (the loader keeps the whole download and its pieces too: only the model's needed)
+          try { const ld = new GLTFLoader(), pics = picsIn(data); ld.setMeshoptDecoder(MeshoptDecoder); if (pics) without(ld); const g = await ld.parseAsync(data, THREE.LoaderUtils.extractUrlBase(url)); g.parser = null; g.__url = url; g.__pics = pics; if (!pics) packPictures(g); g.__hands = hands; g.__prep = prep; g.__print = print; g.__hands2 = hands2On(url) ? fetchHands2(url) : null; return g; }      // (the loader keeps the whole download and its pieces too: only the model's needed)
           finally { unpackDone(); } }
         catch (e) { err = e; await new Promise(r => setTimeout(r, 600 * (i + 1))); }
       }
@@ -89,7 +91,23 @@ export function fetchModel(url) {
     p.then((g) => { GOT.set(url, g); arrived(url); }, () => arrived(url));
     MODELS.set(url, p);
   }
-  return MODELS.get(url).then(g => (blankOf(g).length ? skinBack(g).then(() => g, () => g) : g));
+  return MODELS.get(url);
+}
+export const fetchModel = (url) => bringModel(url).then(g => (g.__pics && !g.__open ? opened(g) : blankOf(g).length ? skinBack(g).then(() => g, () => g) : g));
+// (its pictures unpacked for the first time, and packed for the game: packPictures. Kept in the model, as if it had come with them)
+export const PICS = { opened: 0, folded: 0, ms: 0 };
+const bare = (g) => { let m = null; g.scene.traverse(o => { if (o.isMesh && !m) m = o.material; }); return m; };
+const opened = (g) => (g.__opening = g.__opening || (async () => { await unpackSlot(g.__url); let m;
+  try { try { m = await unpackPics(g.__pics); } catch (e) { m = await unpackPics(g.__pics); }
+    const t0 = performance.now(), own = bare(g); for (const k of ['map', 'normalMap', 'aoMap']) own[k] = m[k] || null; if (g.__skin && !g.__skin.map) g.__skin = null; if (!g.__normal) delete g.__normal; g.__open = true; packPictures(g); PICS.opened++; PICS.ms += performance.now() - t0; }
+  catch (e) { console.warn('pictures', g.__url, e); const own = bare(g); own.map = own.normalMap = own.aoMap = null; }      // (never drawn with an empty picture: a plain colour, and tried again next time they're made)
+  finally { g.__opening = null; unpackDone(); } return g; })());
+// before a place is built: nobody's skin is on the graphics chip, or unpacked in memory, all through it. Each comes back from its own JPEGs as its person's
+// made (skinBack). Not one whose pictures aren't kept, nor any being read this moment
+export function foldSkins() {
+  let n = 0; for (const g of GOT.values()) if (g.__pics && g.__open && !g.__back) for (const t of [g.__skin && g.__skin.map, g.__normal]) {
+    if (!t || !t.isDataTexture || isBlank(t)) continue; const im = t.userData.full || t.image; t.dispose(); t.userData.stand = 0; t.image = { data: null, width: im.width, height: im.height }; n++; }
+  PICS.folded += n; return n;
 }
 // NOBODY DRAWN BLACK (the owner's iPad, 2026-12-22: Ronnie at Date Night a solid black shape, everyone else right). A model's skin is
 // kept from game to game, its spare copy let go of once it's on the graphics chip. If the chip's own copy then goes too (a game ending
@@ -103,7 +121,7 @@ const blankOf = (g) => [g.__skin && g.__skin.map, g.__normal].filter(isBlank);
 function sentUp(t, gltf, w, h) {      // (just been sent to the chip: the spare copy goes)
   if (globalThis.__HANDS2_KEEPTEX && t.image && t.image.data) return;      // (tools/hands/build2.mjs reads it, so it stays there)
   if (!gltf.__url || (t.image && t.image.data)) { t.image = { data: null, width: w, height: h }; return; }
-  t.userData.stand = 1; SKINS.empty++; queueMicrotask(() => { try { if (t.image.data) return; const th = t.userData.thumb, px = th && th.getContext('2d').getImageData(0, 0, th.width, th.height).data; putBack(t, px ? { data: px, width: th.width, height: th.height } : { data: new Uint8Array([128, 128, 255, 255]), width: 1, height: 1 }); } catch (e) { /* the real one's coming */ } skinBack(gltf).catch((e) => console.warn('skin again', gltf.__url, e)); });
+  t.userData.stand = 1; t.userData.full = { width: w, height: h }; SKINS.empty++; queueMicrotask(() => { try { if (t.image.data) return; const th = t.userData.thumb, px = th && th.getContext('2d').getImageData(0, 0, th.width, th.height).data; putBack(t, px ? { data: px, width: th.width, height: th.height } : { data: new Uint8Array([128, 128, 255, 255]), width: 1, height: 1 }); } catch (e) { /* the real one's coming */ } skinBack(gltf).catch((e) => console.warn('skin again', gltf.__url, e)); });
 }
 const putBack = (t, im) => { t.dispose(); t.image = im; t.needsUpdate = true; };
 export const SKINS = { empty: 0, again: 0 };      // (how often each has happened: the tests)
@@ -116,8 +134,9 @@ function skinBack(gltf) {
 // (the lobby's 3D people, js/lobby3d.js, are drawn by a renderer of their own, and a skin's spare copy goes the moment one renderer has it
 // (skinOf, phoneNormal below; memory.js). After a game there's none left for the lobby: the model's pictures read again, for whoever asks to keep)
 export async function skinsAgain(url, off = () => false) {      // (off: true once nobody wants them any more, a game loading: never unpacked on top of its own)
-  const data = await pull(url, { first: true, zip: zipOf(url) }); await unpackSlot(url);
-  try { if (off()) return null; const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder); const g = await ld.parseAsync(data, THREE.LoaderUtils.extractUrlBase(url)); let src = null; g.scene.traverse(o => { if (o.isMesh && !src) src = o; });
+  const kept = GOT.get(url), pics = kept && kept.__pics, data = pics ? null : await pull(url, { first: true, zip: zipOf(url) }); await unpackSlot(url);
+  try { if (off()) return null; if (pics) { const g = {}, m = await unpackPics(pics), k = skinOf(g, m); return { map: k.map, alphaMap: k.alphaMap, normalMap: phoneNormal(g, m.normalMap) }; }      // (from its own pictures, kept as they came: nothing to download)
+    const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder); const g = await ld.parseAsync(data, THREE.LoaderUtils.extractUrlBase(url)); let src = null; g.scene.traverse(o => { if (o.isMesh && !src) src = o; });
     const m = src.material, k = skinOf(g, m); return { map: k.map, alphaMap: k.alphaMap, normalMap: phoneNormal(g, m.normalMap) }; } finally { unpackDone(); }
 }
 // A character's picture and its cut-out mask (the eye openings; the model keeps it in its occlusion slot) made into
@@ -202,22 +221,22 @@ function packPictures(gltf) {
 // Whoever's being waited for has the line to themselves: with three others alongside, the one model Free Roam needs took 16 seconds of a 4G
 // load, not 4. (20 seconds at most: a download that's got stuck doesn't hold everyone else up)
 const LANES = 4, STREAM = []; let lanes = 0, ahead = 0, aheadTill = 0;
-const goAhead = (u) => { if (IN.has(u)) return; ahead++; WANTED.add(u); aheadTill = performance.now() + 20000; sooner(u); setTimeout(streamOn, 20100); const done = () => { ahead--; WANTED.delete(u); streamOn(); }; fetchModel(u).then(done, done); };
-function streamOn() { while (lanes < (UNPACK.held && away() ? 99 : LANES) && STREAM.length && (away() || !(ahead && performance.now() < aheadTill))) { lanes++; const u = STREAM.shift(), done = () => { lanes--; streamOn(); }; fetchModel(u).then(done, done); } }
+const goAhead = (u) => { if (IN.has(u)) return; ahead++; WANTED.add(u); aheadTill = performance.now() + 20000; sooner(u); setTimeout(streamOn, 20100); const done = () => { ahead--; WANTED.delete(u); streamOn(); }; bringModel(u).then(done, done); };
+function streamOn() { while (lanes < (UNPACK.held && away() ? 99 : LANES) && STREAM.length && (away() || !(ahead && performance.now() < aheadTill))) { lanes++; const u = STREAM.shift(), done = () => { lanes--; streamOn(); }; bringModel(u).then(done, done); } }
 export function streamModels(urls) { for (const u of urls) if (!MODELS.has(u) && !STREAM.includes(u)) STREAM.push(u); streamOn(); }
 export const arriving = () => lanes + ahead + STREAM.length;      // (models still on their way: main.js's memory net takes no baseline till they're in)
 // these now, ahead of the rest -> resolves when they're all in, and `any` more of the ones in `pool` (each: k of n in)
 export function wantModels(urls, { any = 0, pool = [], each = null } = {}) {
   const must = [...new Set(urls)], rest = [...new Set(pool)].filter(u => !must.includes(u)), n = must.length + Math.min(any, rest.length);
   for (const u of must) { const i = STREAM.indexOf(u); if (i >= 0) STREAM.splice(i, 1);
-    // (here, but their skin's gone from the chip since the last game (NOBODY DRAWN BLACK, above): not in until it's been read again, so it's waited for
-    // behind the loading screen like anybody not here yet, and they're never missing from the start of the game)
-    const g = GOT.get(u); if (g && modelIn(u) && blankOf(g).length) { IN.delete(u); fetchModel(u).then(() => arrived(u), () => arrived(u)); } }
+  }
   return new Promise((ok) => { let was = -1;
     const look = () => { const k = must.filter(modelIn).length + Math.min(n - must.length, rest.filter(modelIn).length); if (k !== was) { was = k; if (each) each(k, n); } if (k >= n) { HEAR.delete(look); ok(); } };
     HEAR.add(look); for (const u of must) goAhead(u); if (n > must.length) streamModels(rest);
     look(); });
 }
+// everyone here out of these, their pictures unpacked (behind the loading screen, once the place is built: nobody waits for theirs after PLAY)
+export const dressed = (urls) => Promise.all(urls.filter(u => u && modelIn(u)).map(u => fetchModel(u).catch(() => null)));
 const legSide = (d) => d.name.includes('Leg') ? (d.name.endsWith('L') ? 1 : -1) : 0;
 
 // Bind pose (T-pose), measured from Tommy's model: metres, faces +Z, his left is +X.

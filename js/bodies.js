@@ -10,7 +10,7 @@
 //   none(): they all go (the game's over, or its people are in)
 // One at a time, in the order they're asked for. tests/bodies.test.mjs
 import * as THREE from 'three';
-import { Ragdoll, fetchModel, modelIn } from './ragdoll.js';
+import { Ragdoll, fetchModel, bringModel, modelIn } from './ragdoll.js';
 import { anim2Wanted, torsoProfile } from './tommyanim.js';
 
 // (somewhere for a body to be while it's nowhere: a world that takes no notice)
@@ -32,7 +32,7 @@ export function ahead(url, body, shoes) {
 export function some(list, n) {
   n = Math.min(n, list.length); let k = 0, on = 0; if (!(n > 0)) return Promise.resolve();
   return new Promise((ok) => { const go = (x) => { if (on >= n) return; on++; ahead(...x).then(() => { if (++k >= n) ok(); }); };
-    for (const x of list) if (up(x[0])) go(x); for (const x of list) if (!up(x[0])) (modelIn(x[0]) ? Promise.resolve() : fetchModel(x[0])).then(() => go(x), () => go(x)); });
+    for (const x of list) if (up(x[0])) go(x); for (const x of list) if (!up(x[0])) (modelIn(x[0]) ? Promise.resolve() : bringModel(x[0])).then(() => go(x), () => go(x)); });
 }
 async function make(url, body, shoes, mine) {
   if (mine !== age || WAITING.has(url)) return; const t0 = performance.now(), rag = new Ragdoll(new THREE.Group(), NOWHERE, body || {}); rag.rest_ = rest;
