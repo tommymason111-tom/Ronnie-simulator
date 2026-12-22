@@ -509,6 +509,9 @@ export class FPArms {
     if (c.back) { (this.shows || (this.shows = [])).push([o, W.clone()]); return; }
     o.parent.updateWorldMatrix(true, false); W.premultiply(_m2.copy(o.parent.matrixWorld).invert()); W.decompose(o.position, o.quaternion, o.scale);
   }
+  // (the game's over: its world let go of. The arms themselves are kept for the next one. Held here, every level played
+  // stayed in memory after you'd left it, on the graphics chip too: tests/noreload.test.mjs NR=mem)
+  release() { this.hide(); if (this.root) this.root.removeFromParent(); this.want = { L: null, R: null }; this.scene = this.camera = null; }
   dispose() { for (const b of this.bodies.values()) b.dispose(); this.bodies.clear(); this.body = null; if (this.root) this.root.removeFromParent(); }
 }
 // a grip: a thing's own mesh (surf() builds a copy of it in the grip's frame), a hold (grips.js spec) and a key

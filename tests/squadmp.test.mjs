@@ -56,11 +56,12 @@ export default async function () {
     C.ok(/Can we play/i.test(got2), `the host never heard the guest ask for a game: ${got2.slice(0, 200)}`);
     // the host's phone goes to another app for a moment: hosting goes to BETH while they're away, and comes back
     const vis = (p, hidden) => ev(p, (h) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => h }); Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => h ? 'hidden' : 'visible' }); document.dispatchEvent(new Event('visibilitychange')); }, hidden);
-    await vis(H, true); await sleep(2500);
-    const mid = [await ev(H, () => RS.net.host), await ev(G, () => RS.net.host)];
+    // (waited for, not a fixed 2.5 s: two games drawn on one slow machine took 4 to 12 s to hear of it, where it's a quarter of a
+    // second with the drawing off)
+    const hosts = async (h, g) => { let v; for (const t0 = Date.now(); Date.now() - t0 < 30000; await sleep(250)) { v = [await ev(H, () => RS.net.host), await ev(G, () => RS.net.host)]; if (v[0] === h && v[1] === g) break; } return v; };
+    await vis(H, true); const mid = await hosts(false, true);
     await ev(H, () => { if (window.__paused !== undefined) {} document.getElementById('pause-resume') && document.getElementById('pause-resume').click(); });
-    await vis(H, false); await sleep(5000);
-    const back = [await ev(H, () => RS.net.host), await ev(G, () => RS.net.host)];
+    await vis(H, false); const back = await hosts(true, false);
     C.ok(!mid[0] && mid[1], `the host going away didn't hand hosting to the other player: ${JSON.stringify(mid)}`);
     C.ok(back[0] && !back[1], `hosting didn't come back to the host when they returned: ${JSON.stringify(back)}`);
     // the food's still there for both, and can be eaten
