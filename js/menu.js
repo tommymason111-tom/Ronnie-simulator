@@ -1389,14 +1389,14 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   // the tab's own storage (rs_inroom), so a page that's closed on us and loaded again (an iPhone out of memory: Safari loads
   // it again at its plain address, on the title) goes straight back into the room, and behind the loading screen into its
   // game (index.html, then the boot below). Gone when you leave the room on purpose
-  const markRoom = (o) => { try { const n = mp.net; if (n && n.code && n.wanted) sessionStorage.setItem('rs_inroom', JSON.stringify({ code: n.code, host: !!n.host, t: Date.now(), ...o })); } catch (e) {} };
+  const markRoom = (o) => { try { const n = mp.net; if (n && n.code && n.wanted) sessionStorage.setItem('rs_inroom', JSON.stringify({ code: n.code, host: !!(n.host || n.wantHost), spare: n.host && n.spare ? n.spare : undefined, t: Date.now(), ...o })); } catch (e) {} };
   const unmarkRoom = () => { try { sessionStorage.removeItem('rs_inroom'); } catch (e) {} };
   // (the loading screen as it is now: to put it straight back up as a new page opens)
   const lsLook = () => { const cs = document.getElementById('loadscreen').style; return { label: $('#ls-place').textContent, hint: $('#ls-hint').textContent, ac: cs.getPropertyValue('--ac'), ac2: cs.getPropertyValue('--ac2'), bg: cs.getPropertyValue('--lsbg'), ...(window.LoadInk ? window.LoadInk.now() : {}) }; };
-  async function mpConnect(code) {
+  async function mpConnect(code, before) {      // (before: how this tab stood in the room when it closed, rejoin: net.js hostKnown)
     const { Net, RELAY } = await import('./net.js');
     if (mp.net) mp.net.leave();
-    const net = mp.net = new Net(); net.char = mpChar;
+    const net = mp.net = new Net(); net.char = mpChar; net.before = before || null; net.stage = () => (going ? 1 : 0);      // (how far into a game this page is: who should be hosting, net.js)
     { const leave0 = net.leave.bind(net); net.leave = () => { unmarkRoom(); return leave0(); }; }      // (out of the room on purpose)
     const relay = window.__relay || RELAY;
     mp.RO = mp.RO || await import('./roomopts.js');      // (fetched BEFORE connecting: while it loaded, the host's "we're playing X" could arrive with nobody listening, and a guest sat on "waiting for the host" for ever)
@@ -1418,10 +1418,9 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
         if (mp.locked || n > max) { net.send({ t: 'kick', to: m.id, why: mp.locked ? 'locked' : 'full' }); } else { sendOpts(m.id); tellPlace(m.id); if (mp.ready) net.send({ t: 'ready', r: 1, to: m.id }); } }
       else if (mp.ready) net.send({ t: 'ready', r: 1, to: m.id });
       sysChat(`${(m.name || 'Someone')} joined`); sndUI('join'); lobby(); };
-    net.on.leave = (m) => { sysChat('Someone left'); sndUI('leave'); lobby(); }; net.on.host = (m) => { if (mp.role) mp.role = net.host ? 'host' : 'join'; if (net.host && m && m.from && m.why === 'left') mp.gotHostFrom = { id: m.from, at: Date.now() }; lobby(); if (isBoss()) sendOpts(); };
-    // (the host back from a game: their page reloads into the lobby, and while it does the room hands hosting on. If whoever it
-    // went to is in the lobby too, they hand it straight back, so the host is still the host)
-    net.on.hostBack = (m, p) => { const g = mp.gotHostFrom; if (!net.host || !p || !g || String(g.id) !== String(p.id) || Date.now() - g.at > 120000) return; mp.gotHostFrom = null; net.send({ t: 'giveHost', to: p.id }); };
+    net.on.leave = (m) => { sysChat('Someone left'); sndUI('leave'); lobby(); }; net.on.host = (m) => { if (mp.role) mp.role = net.host ? 'host' : 'join'; markRoom(going ? { g: 1, ...(mp.gameInfo || {}) } : { g: 0 }); lobby(); if (isBoss()) sendOpts(); };
+    // (who should be the host after one dropped out: net.js hosting. Asked for hosting with a game of our own on its way: told which)
+    net.on.hostNo = (m, p) => { if (going) net.send({ t: 'setup', to: p.id, place, mode }); };
     // the lobby: ready ticks, the host's room options, chat, the host removing someone (only the host's word counts)
     net.on.pcol = () => lobby();      // (the host's colours for everyone)
     net.on.ready = (m, p) => { if (p) { p.ready = !!m.r; if (m.r) sndUI('ready'); lobby(); } };
@@ -1510,10 +1509,10 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     // (back in behind the loading screen (menu.js updateNow): it stays up until the game starts; if it never does, the room)
     const sm = window.__seamless, lsOff = () => { if (!going) { const ls = document.getElementById('loadscreen'); if (ls) ls.classList.remove('on'); window.__seamless = null; } };
     if (sm) setTimeout(lsOff, 45000);
-    try { const w = await mpConnect(code), net = mp.net; mp.role = w.host ? 'host' : 'join'; $('#mp-code-chip').textContent = `ROOM ${code}`; show('room'); lobby();
-      // (hosting went to someone else while this page reloaded: ask for it back, for a little while, until whoever has it is
-      // in the lobby to hand it over. Never just acting as the host: two hosts in one room each started their own game)
-      if (was && !w.host) { let n = 0; const ask = () => { if (mp.net !== net || net.host || window.__setupSeen || ++n > 40) return; net.send({ t: 'hostBack' }); setTimeout(ask, 3000); }; ask(); }
+    let mark = null; try { mark = JSON.parse(sessionStorage.getItem('rs_inroom') || 'null'); if (mark && mark.code !== code) mark = null; } catch (e) {}
+    try { await mpConnect(code, { host: was, spare: was && mark && mark.host ? mark.spare || null : null }); const net = mp.net; mp.role = net.host ? 'host' : 'join'; $('#mp-code-chip').textContent = `ROOM ${code}`; show('room'); lobby();
+      // (hosting went to someone else while this page reloaded: it asks for it back, net.js hostKnown. Never just acting as
+      // the host: two hosts in one room each started their own game)
       // (the host's page updated as it started a game (updateNow): once it's the host again, that game starts, for everyone)
       let ag = null; try { ag = JSON.parse(sessionStorage.getItem('rs_autogo') || 'null'); sessionStorage.removeItem('rs_autogo'); } catch (e) {}
       if (ag && was && Date.now() - ag.t < 120000 && typeof ag.place === 'string' && typeof ag.mode === 'string') { let n = 0; const tryGo = () => { if (mp.net !== net || window.__setupSeen || window.__gameOn || ++n > 120) return;
@@ -1650,7 +1649,8 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   window.ronnieMenu = new Promise((r) => { menuResolve = r; });
   {
     const go = (instant) => {
-      if (going) return; going = true; window.__crashSel = { place, mode };      // (a crash report while it loads says where and what: crash.js)
+      if (going) return; if (instant !== true && mp.net && mp.net.spare) { mp.net.spare = null; markRoom({ g: 0 }); }      // (hosting we'd only been left with, and a game of our own picked with it: ours now)
+      going = true; window.__crashSel = { place, mode };      // (a crash report while it loads says where and what: crash.js)
       // (an update waiting (a newer version found, or the graphics lost while in the menus): put on now, behind this
       // loading screen, straight into this game or back into this room. Never in the middle of a game or a menu)
       // (and the safety net: the page's memory crept up over games, main.js __memNet: it starts afresh the same way)

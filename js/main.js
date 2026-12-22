@@ -831,7 +831,7 @@ function updateTouchUI() {
   const key = `${sweep || snd || (pub && !gun && !(held && held.def.drink)) ? 1 : 0}${sweep || snd || (pub && !held) || m === 'date' || bagOpen.busy ? 1 : 0}${boss ? 1 : 0}`;      // (DATE NIGHT: sat at the table, nothing to throw)
   if (key !== G.uiKey) { G.uiKey = key; const b = document.body.classList; b.toggle('ui-noeat', key[0] === '1'); b.toggle('ui-nothrow', key[1] === '1'); b.toggle('ui-throwbig', key[2] === '1'); b.toggle('ui-boss', key[2] === '1'); }
 }
-function mpAfterStart() { if (director.remote) mp.becomeClient(); }
+function mpAfterStart() { if (director.remote) mp.becomeClient(); else mp.hollow = false; }
 // back to the start of the map (in multiplayer, spread out a little so nobody spawns inside anyone else)
 function respawnPlayer() {
   const s = room.start, ids = [net.id, ...net.players.keys()].filter(Boolean).sort(), i = net.connected ? Math.max(0, ids.indexOf(net.id)) : 0;
@@ -2092,6 +2092,7 @@ renderer.setAnimationLoop(() => { if (window.__glLost) return; try { frame(); } 
 // Debug handle for testing in a desktop browser console.
 // ---------------- multiplayer: the room was set up on the menu (SOLO / MULTIPLAYER), this carries it on ----------------
 const net = (window.ronnieMP && window.ronnieMP.net) || new Net();
+const NET_STAGE0 = net.stage; net.stage = () => { try { return G.over ? 0 : director.running && !mp.hollow ? 2 : 1; } catch (e) { return 1; } };      // (how far into the game this page is: who should be hosting, net.js)
 const NET_ON0 = { ...net.on };      // (the menus' own handlers for the room: put back when this game ends, exitGame)
 function meterFace() { try { return net.connected && net.char ? net.char : 'ronnie'; } catch (e) { return 'ronnie'; } }      // (whose face the eat meter shows)
 const faceLanded = () => { G.wristDirty = true; }; onFaceLoad(faceLanded);
@@ -2126,28 +2127,31 @@ net.char = net.char || (window.ronnieMP && window.ronnieMP.char().id) || 'ronnie
   window.__rc = createReadyCheck({ net, start: (id) => startForAll(id), modeName: (id) => (PAUSE_MODES[id] ? PAUSE_MODES[id][1] : String(id).toUpperCase()), inVR: () => renderer.xr.isPresenting, portrait: (ch) => './assets/portraits/' + String(ch || 'ronnie').replace(/[^a-z0-9_]/gi, '') + '.webp' + (window.FACE_V || '') });
   // a new host (the old one left, or handed it over): everyone's told who; if it's you, your game takes over running
   // everything (the squad, the food, the game) from exactly where it was
+  const ownHost = () => !!(director.imposter || director.prophunt || director.snd);      // (these keep the match's own notebook, and hand it over themselves)
   net.on.host = (m, was) => { chip();
-    if (m.id === net.id && (m.why === 'given' || (m.why === 'left' && G.over)) && m.from) { G.gotHostFrom = m.from; G.gotHostAt = performance.now(); }      // (handed it while they're away, or they went back to the lobby first at the end: theirs again when they're back)
     if (m.id === net.id) G.handedOffAt = 0;
     if (m.id === net.id && !was) { mp.becomeHost(); window.__rc && window.__rc.becameHost(); director.imposter && director.imposter.becomeHost && director.imposter.becomeHost(); director.prophunt && director.prophunt.becomeHost(); director.snd && director.snd.becomeHost(); showBanner('\uE066 YOU\'RE THE HOST NOW', m.why === 'given' ? 'HANDED BACK TO YOU' : 'THE HOST LEFT: YOU\'RE RUNNING THE GAME'); }
     else if (m.id !== net.id) showBanner('\uE066 ' + String(m.name || 'SOMEONE').toUpperCase() + ' IS THE HOST', m.why === 'given' ? 'HOSTING WAS HANDED OVER' : 'THE HOST LEFT');
-    if (was && m.id !== net.id) mp.becomeGuest && mp.becomeGuest();
-    // (we were the host, and the room took us out for a moment (this page held up: building the level, the phone locked)
-    // and gave hosting to someone: ask for it back, as a page back from a reload does (menu.js rejoin). Whoever has it
-    // hands it straight back if they're waiting in the lobby (menu.js hostBack); one already running the game keeps it.
-    // Left alone, a mate whose page had started again sat in the lobby as the host, and never got into the game)
-    if (was && m.id !== net.id && m.why === 'back') { let n = 0; const ask = () => { if (net.host || G.over || ++n > 20) return; net.send({ t: 'hostBack' }); setTimeout(ask, 3000); }; ask(); } };
+    // (we were the host, and the room took us out for a moment (this page held up building the level, the phone locked) and gave
+    // hosting to someone. net.js asks for it back. Whoever has it may be sat in the lobby with no game: ours is kept as it
+    // is until theirs is heard (mpsync.js follow), so it's all still here when hosting comes back)
+    if (m.id === net.id) mp.guestSoon = false;
+    else if (was) { if (net.wantHost && m.why === 'back' && !ownHost()) mp.guestSoon = true; else mp.becomeGuest(); }
+    // (hosting's come to us in a game whose host we never heard from: nobody in it, nothing to eat. If the old host isn't back
+    // for it in a moment, it's started here)
+    if (m.id === net.id && !was && mp.hollow && gameBegun) setTimeout(() => { if (!mp.hollow || !net.host || !director.running || G.over) return; mp.hollow = false; if (ownHost()) return; if (warm) enterWarm(warm.mode); else startForAll(curMode()); }, 8000); };
   // your progress (how big you've got, what you've eaten), kept by the room: drop out and come back, and it's yours again
   // the host's phone locked or went to another app: a phone stops the page, so everyone's game would stop with it.
   // Hand hosting on to the next player before it does (the room tells everyone; it can be handed back later)
   // (only to a real player: the developer's fake players run on this very page, so they'd be hosting a game nobody's
   // running: the food went and nothing could be eaten. And back it comes when you return, see hostBack)
-  const handOff = () => { if (!net.connected || !net.host || !net.players.size || G.over) return; const next = [...net.players.values()].find(p => !/^BOT /.test(p.name || '')); if (next) { net.send({ t: 'giveHost', to: next.id }); G.handedOffAt = performance.now(); } };
+  const handOff = () => { if (!net.connected || !net.host || !net.players.size || G.over) return; const next = [...net.players.values()].find(p => !/^BOT /.test(p.name || '')); if (next) { net.lending = true; net.send({ t: 'giveHost', to: next.id }); G.handedOffAt = performance.now(); } };
   // back after a moment away (another app, the lock button): ask for hosting back. Whoever it went to gives it back if
   // they only had it because you'd gone (within 2 minutes)
-  document.addEventListener('visibilitychange', () => { if (document.hidden) return; const ask = () => { if (net.connected && !net.host && G.handedOffAt && performance.now() - G.handedOffAt < 120000) net.send({ t: 'hostBack' }); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) return; const ask = () => { if (net.connected && !net.host && G.handedOffAt && performance.now() - G.handedOffAt < 120000) { net.wantHost = true; net.askHost(40); } };
     ask(); setTimeout(ask, 2500); });
-  net.on.hostBack = (m, p) => { if (net.host && p && p.id && G.gotHostFrom === p.id && performance.now() - (G.gotHostAt || 0) < 120000) { G.gotHostFrom = null; net.send({ t: 'giveHost', to: p.id }); } };
+  // (asked for hosting, but the game's running here: they're told which, as someone joining is)
+  net.on.hostNo = (m, p) => net.on.whatgame(m, p);
   document.addEventListener('visibilitychange', () => { if (document.hidden && !renderer.xr.isPresenting) handOff(); });
   window.addEventListener('pagehide', handOff);
   setInterval(() => { if (net.connected) try { localStorage.setItem('rs_mp_last', JSON.stringify({ code: net.code, t: Date.now() })); } catch (e) {} }, 5000);      // (the home screen's REJOIN button)
@@ -2168,10 +2172,12 @@ net.char = net.char || (window.ronnieMP && window.ronnieMP.char().id) || 'ronnie
     const draw = () => { const orig = net.orig && net.orig !== net.id && net.players.get(net.orig);
       pop.innerHTML = `<h4>\uE009 ROOM ${esc(net.code)} · ${net.players.size + 1}/${net.max || 20}</h4>` + row(net.name || 'You', net.char, ' (you)' + (net.host ? ' · \uE066 HOST' : ''), 'me') + [...net.players.values()].map(p => row(p.name || 'Player', p.char, p.host ? ' · \uE066 HOST' : '', p.id)).join('')
         + (net.host && orig ? `<button id="give-host" style="margin-top:8px;width:100%;padding:10px;border:0;border-radius:12px;background:#f0b440;color:#111;font:900 13px 'Arial Black',Arial;cursor:pointer">\uE066 GIVE HOST BACK TO ${esc(orig.name || 'THEM').toUpperCase()}</button>` : '');
-      const gb = pop.querySelector('#give-host'); if (gb) gb.onclick = (e) => { e.stopPropagation(); net.send({ t: 'giveHost', to: net.orig }); pop.classList.remove('on'); }; };
+      const gb = pop.querySelector('#give-host'); if (gb) gb.onclick = (e) => { e.stopPropagation(); net.lending = false; net.send({ t: 'giveHost', to: net.orig }); pop.classList.remove('on'); }; };
     $('mp-chip').addEventListener('click', (e) => { e.stopPropagation(); draw(); pop.classList.toggle('on'); });
     document.addEventListener('pointerdown', (e) => { if (pop.classList.contains('on') && !pop.contains(e.target) && e.target.id !== 'mp-chip') pop.classList.remove('on'); }, true); }
-  net.on.setup = () => {};
+  // (a guest already in a game is told what's on as it comes back to the room: nothing to do, unless the room's host is somewhere
+  // else now (they started another place while we were gone). Then back to the lobby, which goes in after them)
+  net.on.setup = (m, p) => { if (!net.host && p && p.host && String(m.to) === String(net.id) && typeof m.place === 'string' && m.place !== room.placeId && !G.over) window.__gameExit('lobby'); };
   // everyone on the same version: whoever's behind updates (straight back into the same room)
   const vNum = (v) => String(v || '0').split('.').map(Number).reduce((a, n) => a * 1000 + (n || 0), 0);
   // (a mate on a newer version: never a reload in the middle of a game. It's noted, and the update's put on behind the
@@ -2226,12 +2232,12 @@ body.mpon #vc-list.any.many { display: grid; grid-template-columns: repeat(2, au
     for (const d of list.children) { const v = lv.get(d.dataset.v === 'me' ? 'me' : d.dataset.v) || 0; d.classList.toggle('talk', v > 0); } };
 }
   // the host started a new game (changed the mode, or restarted): everyone starts it, back at the start of the map
-  net.on.restart = (m) => { if (net.host || !isMode(m.mode)) return;
+  net.on.restart = (m) => { if (net.host || !isMode(m.mode)) return; mp.follow();
     // (still on the PLAY screen, as a slow first load leaves a guest: the game is started once, by PLAY, straight into this
     // mode. Starting it here as well built it twice, then PLAY put the guest back in a warm-up the others had left)
     if (!gameBegun) { SEL.mode = m.mode; window.__pendingWarm = null; window.__setupWarm = false; return; }
     newGame(m.mode, warm ? 'GO!' : 'NEW GAME'); };
-  net.on.warm = (m, p) => { if (net.host || !p || !p.host || !isMode(m.mode)) return; if (!gameBegun) { window.__pendingWarm = m.mode; return; } if (!warm && director.running) enterWarm(m.mode); else if (warm) warm.mode = m.mode; warmUI.draw(); };      // (still loading: remembered for when the game starts)
+  net.on.warm = (m, p) => { if (net.host || !p || !p.host || !isMode(m.mode)) return; mp.follow(); if (!gameBegun) { window.__pendingWarm = m.mode; return; } if (!warm && director.running) enterWarm(m.mode); else if (warm) warm.mode = m.mode; warmUI.draw(); };      // (still loading: remembered for when the game starts)
   setInterval(() => { if (warm && net.host && net.connected) net.send({ t: 'warm', mode: warm.mode }); }, 1500);      // (on a timer, not the game's frames: it keeps going while the host's page is in the background)
   if (net.connected) chip();
 }
@@ -2266,7 +2272,7 @@ const tvs = new TVs({ scene, room, net, player, hint: (t) => touch.hint(t), ui: 
 } });
 document.getElementById('tv-close').addEventListener('click', () => { initAudio(); setPaused(false); });
 mp.start();
-if (window.ronnieMP && window.ronnieMP.role && !net.host) director.remote = true;      // (the room's word on who hosts, not how you came in: a guest who was handed hosting in the lobby runs the game)
+if (window.ronnieMP && window.ronnieMP.role && !net.host) { if (net.wantHost && !/^(imposter|prophunt|snd)/.test(SEL.mode)) mp.guestSoon = true; else director.remote = true; }      // (the room's word on who hosts, not how you came in: a guest who was handed hosting in the lobby runs the game)
 // someone playing as a squad member: their own body, moved by where their head and hands are
 // (never the old stand-in body: no character yet, no body yet. An id this game doesn't know, Ronnie: Aidan O went out as
 // 'aidano' from 2.31.105 to 2.31.123, and everyone else saw a white capsule with Ronnie's head on it)
@@ -2899,7 +2905,7 @@ function exitGame(to = 'title', o = {}) {
   step('cast', () => { for (const c of cast.slice(1)) step('cast ' + c.id, () => c.dispose()); cast.length = 1; step('tommy', () => tommy.dispose()); Character.ALL.clear(); });
   step('self', () => { if (selfBody) { selfBody.dispose(); selfBody = null; } });
   step('room people', () => { for (const p of net.players.values()) if (p.avatar) { step('avatar', () => p.avatar.dispose()); p.avatar = null; } net.makeAvatar = null; net.bodyIn = null; });
-  step('room', () => { if (window.ronnieMP && window.ronnieMP.net === net) { for (const k of Object.keys(net.on)) if (!(k in NET_ON0)) delete net.on[k]; Object.assign(net.on, NET_ON0); } });
+  step('room', () => { if (window.ronnieMP && window.ronnieMP.net === net) { for (const k of Object.keys(net.on)) if (!(k in NET_ON0)) delete net.on[k]; Object.assign(net.on, NET_ON0); net.stage = NET_STAGE0; } });
   step('voice chat', () => { if (window.__voice) window.__voice.dispose(); });
   step('music', () => music.dispose());
   step('tvs', () => { if (tvs && tvs.el) { tvs.el.pause(); tvs.el.removeAttribute('src'); } });

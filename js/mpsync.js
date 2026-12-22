@@ -170,7 +170,7 @@ export class MPSync {
     const { items, director } = this;
     // (how much food the mode keeps about is left as the mode set it: a guest's game never tops up anyway (clientMode). Swapped for
     // 0 here and put back from the first game's when hosting came over, the new host filled Run the Pub with 150 pints)
-    director.remote = true; items.respawnQueue.length = 0; items.clientMode = true;
+    director.remote = true; this.hollow = true; items.respawnQueue.length = 0; items.clientMode = true;      // (hollow: a guest's game that hasn't heard its host yet has nobody in it: main.js net.stage)
     // (from now on the host says what food there is. What we had becomes theirs to tell us about: the next full update
     // keeps what they've got, adds what we haven't and clears the rest. Kept as our own, a game that had been host and
     // handed it back (a phone away for a moment) ignored the host's food and was left with none to eat)
@@ -196,6 +196,8 @@ export class MPSync {
   }
   // we've handed hosting to someone else: from now on their game is the real one and ours shows it
   becomeGuest() { if (this.director.remote) return; this.becomeClient(); const im = this.director.imposter; if (im && im.becomeGuest) im.becomeGuest(); const ph = this.director.prophunt; if (ph) ph.becomeGuest(); const sd = this.director.snd; if (sd) sd.becomeGuest(); }
+  // (hosting was taken from us while we were away (main.js guestSoon): our own game's kept until the new host's is really heard)
+  follow() { if (!this.guestSoon) return; this.guestSoon = false; if (!this.net.host) this.becomeGuest(); }
   // which squad members are being played by someone (left out of the squad)
   takenChars() { const s = new Set(); if (!this.net.connected) return s; if (this.net.char && this.net.char !== 'ronnie') s.add(this.net.char); for (const p of this.net.players.values()) if (p.char && p.char !== 'ronnie') s.add(p.char); return s; }
 
@@ -333,7 +335,7 @@ export class MPSync {
   heldLocally(it) { return this.localHeld().includes(it); }
   on_def(m) { if (!this.host && m.def) SQUAD[m.id] = m.def; }
   on_snap(m) {
-    if (this.host) return;
+    if (this.host) return; this.follow(); this.hollow = false;
     // the people
     const seen = new Set();
     for (const a of m.c) {
@@ -377,7 +379,7 @@ export class MPSync {
     const at = c.headPos(new THREE.Vector3()); if (this.player && this.player.head && at.distanceTo(this.player.head) > TALK_RANGE) return;      // (someone talking near another player, not you: not your conversation)      // (a real voice: the bubble comes up as the sound starts, here too: voices.js)
     const text = toYou(m.text);      // (the host's line as written, to Ron: your own name in it)
     if (!voiceLine(c.id, text, c.headPos(new THREE.Vector3()), { key: 'npc_' + c.id, onStart: (dur) => c.showLine(text, 3, dur) })) c.showLine(text, 3, 0); }
-  on_dir(m) { if (this.host) return; const d = this.director; d.hostHud = m.hud; d.timeLeft = m.left; if (m.mode && m.mode !== (d.fullMode || d.mode) && d.startRemote) d.startRemote(m.mode); }
+  on_dir(m) { if (this.host) return; this.follow(); const d = this.director; d.hostHud = m.hud; d.timeLeft = m.left; if (m.mode && m.mode !== (d.fullMode || d.mode) && d.startRemote) d.startRemote(m.mode); }
   on_woke(m) { const D = this.room.dormant; if (!D) return; const e = D.entries[m.i]; if (e && !e.woken) { e.woken = true; for (const im of e.group.meshes) { im.setMatrixAt(e.index, new THREE.Matrix4().makeScale(0, 0, 0)); im.instanceMatrix.needsUpdate = true; } } }
   // the game's over: the host's receipt, with YOUR score on it (it carried the host's own EAT SCORE, size and records)
   on_end(m) { if (this.host) return; this.director.running = false;
