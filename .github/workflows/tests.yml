@@ -107,7 +107,7 @@ jobs:
           T() { git fetch -q --depth=1 origin $2; git worktree add -q ../$1 FETCH_HEAD; ln -s "$PWD/tests/node_modules" ../$1/tests/node_modules; }
           T live claude/ronnie-webxr-quest-x7q4x5; T once 239477ef191bcef2691357c917e39d8b0cddb3fb
       - run: |
-          R() { TREE=$1 ROOT_LIB=$2/tests/lib WHICH=$3 ROUNDS=$4 BROWSER=webkit xvfb-run -a node tests/lib/lsput.mjs 2>&1 | grep -v 'warmed up'; }
+          R() { TREE=$1 ROOT_LIB=$2/tests/lib WHICH=$3 ROUNDS=$4 BROWSER=webkit xvfb-run -a node tests/lib/lsput.mjs 2>&1 | grep --line-buffered -v 'warmed up'; }
           R once "$PWD/../once" blur 6; R now "$PWD" spread 6
       - if: always()
         run: sudo dmesg -T | grep -i -E 'segfault|general protection|trap|killed process|out of memory|oom' | tail -40 || true; free -m
