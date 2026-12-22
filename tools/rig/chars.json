@@ -483,6 +483,7 @@
  "ben": {
   "src": "assets/squad/ben.glb",
   "out": "assets/squad/ben_rig.glb",
+  "armtone": { "cuff": [0.32, 0.37], "gain": [1.0875, 0.696, 0.696] },
   "joints": {
    "pelvis": [
     0,
@@ -643,6 +644,7 @@
  "chloe": {
   "src": "assets/squad/chloe.glb",
   "out": "assets/squad/chloe_rig.glb",
+  "armtone": { "cuff": [-0.04, 0.06], "white": true, "flat": true, "to": "top", "band": [0.4, 0.452], "gain": [1.0875, 0.7042, 0.7304] },
   "joints": {
    "pelvis": [
     0,
@@ -1122,6 +1124,7 @@
  "aidanw": {
   "src": "assets/squad/aidanw.glb",
   "out": "assets/squad/aidanw_rig.glb",
+  "armtone": { "cuff": [0.09, 0.16], "flat": true, "to": "face" },
   "joints": {
    "pelvis": [
     0,
@@ -1924,6 +1927,7 @@
  "dylan": {
   "src": "assets/squad/dylan.glb",
   "out": "assets/squad/dylan_rig.glb",
+  "armtone": { "cuff": [0.055, 0.12], "flat": true, "to": "face" },
   "joints": {
    "pelvis": [
     0,
