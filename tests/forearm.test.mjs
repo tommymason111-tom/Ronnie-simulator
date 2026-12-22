@@ -125,7 +125,9 @@ export default async function () {
           pt.clear(); for (const A of arms) { const fb = pidx(A.part), s = shape(A.sl.map(x => cen(x, false)), at(fb, A.wr).sub(at(fb, A.el)).normalize());
             const Q = R.lim[A.key] || (R.lim[A.key] = { bend: 0, sag: 0, stretch: 0 }); Q.bend = Math.max(Q.bend, s.bend - A.bind.bend); Q.sag = Math.max(Q.sag, (s.sag - A.bind.sag) * 1000);
             Q.stretch = Math.max(Q.stretch, Math.abs(s.len / A.bind.len - 1)); }
-          for (const [jn, a, bb, pt] of JOINTS) { const g2 = at(a, pt).distanceTo(at(bb, pt)) * 1000; if (g2 > R.gap) { R.gap = g2; R.gapAt = jn; } }
+          for (const [jn, a, bb, pt] of JOINTS) {
+            // (the shoulder's joint goes down with the arm, on its collarbone: js/ragdoll.js shoulderA)
+            const pa = jn.startsWith('shoulder') && rag.girdle ? rag.shoulderA(PT('uArm' + jn.slice(-1)), rag.bones[a].quaternion, rag.bones[bb].quaternion, new T.Vector3()) : pt, g2 = at(a, pa).distanceTo(at(bb, pt)) * 1000; if (g2 > R.gap) { R.gap = g2; R.gapAt = jn; } }
           for (const S of ['L', 'R']) { const e = hinge(pidx('uArm' + S), pidx('lArm' + S), PT('uArm' + S).a, PT('lArm' + S).a, PT('lArm' + S).b); R.elbow[0] = Math.min(R.elbow[0], e); R.elbow[1] = Math.max(R.elbow[1], e);
             const kn = hinge(pidx('uLeg' + S), pidx('lLeg' + S), PT('uLeg' + S).a, PT('lLeg' + S).a, PT('lLeg' + S).b); R.knee[0] = Math.min(R.knee[0], kn); R.knee[1] = Math.max(R.knee[1], kn);
             const hp = rag.handPose['lArm' + S]; if (hp) { const fa = rag.handAxes['lArm' + S].wrist.clone().sub(PT('lArm' + S).a).normalize(), q = hp.q, dd = q.x * fa.x + q.y * fa.y + q.z * fa.z, tw = new T.Quaternion(fa.x * dd, fa.y * dd, fa.z * dd, q.w).normalize(), sw = q.clone().multiply(tw.invert());
