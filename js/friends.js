@@ -193,6 +193,7 @@ const CSS = `
 #fr-notes button { font: 900 12px Arial, sans-serif; padding: 7px 8px; border-radius: 10px; border: 2px solid #5b7cff; background: #1c2a7a; color: #fff; cursor: pointer; } #fr-notes button.go { background: #f0b440; color: #111; border-color: #111; }
 #fr-notes .none { color: #c9d3ff; text-align: center; padding: 14px 6px; } #fr-notes small { color: #c9d3ff; display: block; }
 .rp .fradd { font: 900 10px Arial, sans-serif; padding: 4px 6px; border-radius: 9px; border: 2px solid #a8d08d; background: rgba(168,208,141,0.15); color: #d8f0c8; cursor: pointer; max-width: 100%; margin-top: 2px; white-space: nowrap; }
+@media (max-width: 480px) { .rp .fradd { font-size: 9px; padding: 4px 3px; } } @media (max-width: 380px) { .rp .fradd { white-space: normal; line-height: 1.1; } }      /* (four cards across a phone: + ADD FRIEND ran 4px over its button) */
 .rp .fradd:disabled { border-color: rgba(255,255,255,0.3); background: none; color: #c9d3ff; cursor: default; }
 #room-friends svg { width: 22px; height: 22px; }
 #room-tools:has(#room-friends) { flex: 1 1 auto; min-width: 0; justify-content: flex-end; gap: 4px; }
