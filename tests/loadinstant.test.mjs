@@ -12,10 +12,13 @@
 // - whole: what's on it is always one whole thing (the owner's iPhone, 2026-12-22: people in boxes on bare ground). Half the picture and
 //   then nothing, what moves here first; Safari's bars gone and back before the other shape's picture came; decode() failing, or never answering (it goes up all the same,
 //   a moment later); a page killed in a room and loaded again. A picture not decoded whole, or anything moving without it, counts as wrong in every other part too.
+//   In whole and halfshot the menus are put away first (#start.gone), as they are by the time a game's level is built: WebKit's Linux build dies of the TITLE under this screen
+//   (PART=bisect WHICH=where, 2026-12-22, alive out of 3: the title alone 0, this over the title 0, this with the menus away 3).
+// - titleup (WebKit only): this screen with the title still under it. That build dying there is said by name and isn't held against this screen; a page that lives is checked like any other.
 // - halfshot (only when PART names it): will WebKit take a screenshot while a picture's half sent, on a bare page and on this screen? If not, what brings it back?
 // - bisect (only when PART names it): what kills WebKit's drawing? This screen, the title it's shown over in these tests, or one thing on either, each on a fresh page,
 //   switched off (before it's ever drawn) or on its own: alive or dead. WHICH=where,screen,bare,title,only (default all), ROUNDS=3. It says, it doesn't judge: nothing it finds dead fails it.
-// PART=cold,warm,guest,odd,whole,real,next runs some of it, SIZE=1180x735 one size. SHOT_DIR= pictures of the first frames.
+// PART=cold,warm,guest,odd,whole,real,next,titleup runs some of it, SIZE=1180x735 one size. SHOT_DIR= pictures of the first frames.
 //
 // In WebKit (BROWSER=webkit, CI's Linux build) cold, odd and next are skipped: that build's compositor crashes (a null pointer at
 // 0x609263a in libWPEWebKit) within seconds in them, for a reason not found, and the old loading screen (2.31.457, 32 rounds
@@ -28,7 +31,7 @@ import { join, extname } from 'node:path';
 import { soloMenus } from './lib/memsweep.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';
 
-const SKIP = BROWSER === 'webkit' && !process.env.ALL ? ['cold', 'odd', 'next'] : [];
+const SKIP = BROWSER === 'webkit' && !process.env.ALL ? ['cold', 'odd', 'next'] : BROWSER === 'webkit' ? [] : ['titleup'];
 const PART = process.env.PART || '', part = (p) => (!PART || PART.split(',').includes(p)) && !(SKIP.includes(p)), SIZES = [[390, 844, 1], [1180, 735, 1], [820, 1106, 1], [844, 390, 1], [1280, 720, 0]].filter(s => !process.env.SIZE || process.env.SIZE.split(',').includes(s[0] + 'x' + s[1]));
 
 // (in the page: what the loading screen has on it, looked at in the frame it comes up in, before that's drawn, and then all the way)
@@ -46,8 +49,11 @@ function watch() {
 const slow = async (p) => { let free = Date.now(); await p.route('**/assets/ink/loading/**', async r => {      // (1.6 Mbit/s, one thing after another, 150 ms there and back; the small copies held up a second more, so the colours before them get their turn)
   const u = new URL(r.request().url()).pathname, small = /small/.test(u), kb = small ? 28 : 230; free = Math.max(free, Date.now()) + kb * 5; await sleep(150 + free - Date.now() + (small ? 1200 : 0)); r.fallback().catch(() => {}); }); };
 const cpu = async (p, rate) => { try { const c = await p.context().newCDPSession(p); await c.send('Emulation.setCPUThrottlingRate', { rate }); return c; } catch (e) { return null; } };      // (Chromium's)
-async function open(b, [w, h, m], { line = true, url = 'index.html', from = 'http://game.local/', pre } = {}) {
-  const p = await newPage(b, { width: w, height: h, mobile: !!m, dsf: m ? 2 : 1 }); await p.addInitScript(watch); await p.route(/js\/main\.js/, r => r.fulfill({ body: '', contentType: 'application/javascript' })); if (line) await slow(p); if (pre) await pre(p);
+// (the menus put away as a game does it, menu.js finish(): the same class, there the moment they are, on this load and every one after it)
+function menusAway() { const put = () => { const s = document.getElementById('start'); if (s) s.classList.add('gone'); return !!s; }; if (!put()) { const m = new MutationObserver(() => { if (put()) m.disconnect(); }); m.observe(document, { childList: true, subtree: true }); } }
+const menusUp = (p) => p.evaluate(() => { const s = document.getElementById('start'); return !s || getComputedStyle(s).display !== 'none'; });
+async function open(b, [w, h, m], { line = true, url = 'index.html', from = 'http://game.local/', pre, away = false } = {}) {
+  const p = await newPage(b, { width: w, height: h, mobile: !!m, dsf: m ? 2 : 1 }); await p.addInitScript(watch); await p.route(/js\/main\.js/, r => r.fulfill({ body: '', contentType: 'application/javascript' })); if (line) await slow(p); if (pre) await pre(p); if (away) await p.addInitScript(menusAway);
   await p.goto(from + url, { waitUntil: 'commit', timeout: 0 }); await p.waitForFunction(() => window.__lsShow && window.LoadArt && window.LoadInk && window.__menuShow, null, { timeout: 120000 });
   await p.evaluate(() => { try { window.bootDone(); } catch (e) {} }); await p.waitForFunction(() => !document.getElementById('boot'), null, { timeout: 20000, polling: 30 }); return p;      // (the page's first load screen put away as the game does it, never hidden by hand)
 }
@@ -128,7 +134,7 @@ async function ask(p) {
 async function halfshot(b, C, what, first) {
   const tag = `${what}, ${first === 1 ? 'all of it sent' : first ? 'half sent' : 'nothing sent'}`, sv = await halves(first === 1 ? 0.5 : first); if (first === 1) sv.letGo(); let p;
   try {
-    if (what === 'the loading screen') { p = await open(b, [430, 775, 1], { line: false, from: sv.from }); await p.evaluate(() => { window.__lsShow('pub', 'everyone'); }); }
+    if (what === 'the loading screen') { p = await open(b, [430, 775, 1], { line: false, from: sv.from, away: true }); C.ok(!await menusUp(p), `${tag}: the menus aren't put away`); await p.evaluate(() => { window.__lsShow('pub', 'everyone'); }); }
     else { p = await newPage(b, { width: 430, height: 775, mobile: true, dsf: 2 }); await p.goto(sv.from + '__plain.html'); await p.evaluate((inside) => { const i = window.__i = new Image(); i.style.visibility = 'hidden'; i.src = 'assets/ink/loading/pub_day_b.webp'; if (inside) document.body.appendChild(i); i.decode().catch(() => {}); }, what === 'a bare page, in it'); }
     await sleep(1800); console.log(`  ${tag}: before: ${(await ask(p)).say}`);
     const shoot = async (how) => { const t = Date.now(), e = await p.screenshot({ timeout: 10000 }).then(() => '', e => String(e.message || e).split('\n')[0]); if (/closed|crashed/i.test(e)) throw new Error(e); console.log(`    ${how}: ${e || 'a picture'} after ${Date.now() - t} ms; the page: ${(await ask(p)).say}`); return !e; };
@@ -175,10 +181,22 @@ async function bisect(C) {
   if (b) await b.close().catch(() => {}); console.log('\n  ALL OF IT (alive / rounds):');
   for (const [name, l] of got) console.log(`  ${l.filter(x => x.r === 'alive').length}/${l.length}  ${name}`); const bad = [...got].filter(([, l]) => l.some(x => x.r === 'ERROR')).map(([n]) => n); C.ok(!bad.length, `bisect: not looked at properly: ${bad.join('; ')}`);
 }
+// (this screen over the title: does WebKit's own fault with the title still show? A dead page is that fault, said and not failed; a live one has to be right)
+async function titleup(b, C) {
+  const tag = 'over the title', S = [430, 775, 1]; let p = null, died; const crash = new Promise(ok => { died = ok; }), lim = (q, ms = 15000) => Promise.race([crash.then(() => { throw new Error('crashed'); }), q, sleep(ms).then(() => { throw new Error('no answer'); })]);
+  try {
+    await lim(open(b, S, { line: false, pre: async (x) => { p = x; x.on('crash', () => died()); } }), 180000); C.ok(await lim(menusUp(p)), `${tag}: the title isn't under it, so this looks at nothing`); await lim(p.evaluate(() => { window.__lsShow('pub', 'everyone'); })); await lim(sleep(4000)); const a = await lim(ask(p)); if (a.died) throw new Error(a.died);
+    C.ok(a.alive, `${tag}: alive, but ${a.say}`); const [l, r] = await lim(p.evaluate(() => [window.__look(), window.__seen])); C.ok(l === 'picture', `${tag}: ${l}`); never(C, r, tag); console.log(`  ${tag}: the title's fault didn't show this time: ${a.say}`);
+  } catch (e) {
+    const m = String(e.message || e).split('\n')[0].slice(0, 100), dead = /closed|crashed|no answer/i.test(m) || (p && (await ask(p)).died); if (!dead) throw e;      // (a wait that ran out is the page's death too, if it says nothing now)
+    console.log(`  ${tag}: KNOWN FAULT, THE TITLE'S AND NOT THIS SCREEN'S: WebKit's Linux build died with the title up (${m}). PART=bisect WHICH=where,title,only looks into it`); await Promise.race([b.close().catch(() => {}), sleep(10000)]); return;
+  }
+  await done(p, C, tag);
+}
 async function whole(b, C) {
-  const sv = await halves(), { letGo } = sv, L = { line: false, from: sv.from };
+  const sv = await halves(), { letGo } = sv, L = { line: false, from: sv.from, away: true };
   const at = (p) => p.evaluate(() => { window.__tick(); return window.__look(); }), lsk = (p) => p.evaluate(() => document.querySelectorAll('.lsink .lsk:not([data-off])').length), S = [430, 775, 1], say = [];
-  const bare = async (p, tag) => { C.ok(await p.evaluate(() => { const l = document.getElementById('loadscreen'); return l.classList.contains('on') && l.offsetHeight > 0; }), `${tag}: the loading screen isn't up`); const wk = BROWSER === 'webkit', a0 = wk && await ask(p); let g;
+  const bare = async (p, tag) => { C.ok(await p.evaluate(() => { const l = document.getElementById('loadscreen'); return l.classList.contains('on') && l.offsetHeight > 0; }), `${tag}: the loading screen isn't up`); C.ok(!await menusUp(p), `${tag}: the menus aren't put away`); const wk = BROWSER === 'webkit', a0 = wk && await ask(p); let g;
     // (WebKit's Linux build doesn't always give a screenshot: then the page has to be alive, and says itself what covers it. Any other browser has to give one)
     try { g = await ground(p, shot(tag.replace(/\W+/g, '_')), wk ? 12000 : 30000); } catch (e) { if (!wk || !/Timeout/.test(String(e.message))) throw e; }
     if (wk) { const a1 = await ask(p); if (g === undefined || !a0.alive || !a1.alive) console.log(`  ${tag}: ${g === undefined ? 'NO SCREENSHOT, looked at from the page itself' : 'a screenshot'}\n    before: ${a0.say}\n    after: ${a1.say}`); C.ok(a0.alive && a1.alive, `${tag}: THE PAGE IS STUCK: before ${a0.say}; after ${a1.say}`);
@@ -227,13 +245,13 @@ async function next(b, C) {
 }
 
 export default async function () {
-  const C = checker('loadinstant'); let b = null; if (SKIP.length) console.log(`  (not run in WebKit, whose Linux build crashes on them, the old loading screen's too: ${SKIP.join(', ')})`);
+  const C = checker('loadinstant'); let b = null; if (SKIP.includes('cold')) console.log(`  (not run in WebKit, whose Linux build crashes on them, the old loading screen's too: ${SKIP.join(', ')})`);
   // (each on its own: a browser that dies in one is started again for the next, and says where it was)
   const one = async (name, f, ...a) => { for (let n = BROWSER === 'webkit' ? 3 : 1; n--;) if (!await once(name, n, f, a)) return; };
   const once = async (name, left, f, a) => { let again = false; if (!b || !b.isConnected()) { b = await launch(); b.on('disconnected', () => console.log(`  (the browser's gone, ${new Date().toISOString().slice(11, 19)})`)); } try { await f(b, C, ...a); } catch (e) { again = left > 0 && /Target crashed|has been closed/.test(String(e.message || e)); console.log(`  ${name}: ${again ? 'WEBKIT ITSELF CRASHED, so again: ' : ''}${String(e.stack || e).slice(0, again ? 160 : 700)}`); if (!again) C.ok(false, `${name}: ${b.isConnected() ? '' : 'the browser died: '}${String(e.message || e).slice(0, 200)}`); } for (const c of b.isConnected() ? b.contexts() : []) await c.close().catch(() => {}); if (again) { await b.close().catch(() => {}); b = null; } return again; };
   if (PART.split(',').includes('bisect')) await bisect(C);
   try { for (const s of SIZES) { if (part('cold')) await one('cold ' + s.slice(0, 2).join('x'), cold, s); if (part('warm')) await one('warm ' + s.slice(0, 2).join('x'), warm, s); }
     if (PART.split(',').includes('halfshot')) for (const w of ['a bare page, not in it', 'a bare page, in it', 'the loading screen']) for (const n of [1, 0.5, 0]) await one(`halfshot ${w} ${n}`, halfshot, w, n);
-    for (const [n, f] of [['guest', guest], ['odd', odd], ['whole', whole], ['real', real], ['next', next]]) if (part(n)) await one(n, f); } finally { if (b) await b.close().catch(() => {}); }
+    for (const [n, f] of [['guest', guest], ['odd', odd], ['whole', whole], ['real', real], ['next', next], ['titleup', titleup]]) if (part(n)) await one(n, f); } finally { if (b) await b.close().catch(() => {}); }
   return C.fails;
 }
