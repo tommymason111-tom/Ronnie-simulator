@@ -15,7 +15,7 @@
 
   function kit(S, wide) {
     const { g, W, H, cam, mood, U, col, ink, raw, P, plane, on, rect, fill, stroke, path, trim, mass, win, door, text, shadeOn, gpoly, gline, gell, tree, css, lerp } = S, dusk = mood.lit;
-    const HW = cam.yaw ? () => 46 : (z) => Math.max(cam.cx, W - cam.cx) / (cam.f / z);      // (from the middle of the view to the screen's edge in metres, z away)
+    const HW = cam.yaw || cam.pitch ? () => 46 : (z) => Math.max(cam.cx, W - cam.cx) / (cam.f / z);      // (from the middle of the view to the screen's edge in metres, z away)
     const wS = (B, v) => plane(B(0, 0, v), B(1, 0, v), B(0, 1, v), 'S'), wW = (B, u) => plane(B(u, 0, 0), B(u, 0, 1), B(u, 1, 0), 'W');
     const slope = (o3, al, up, face, pts3, ex = {}) => { const pl = plane(o3, al, up, face); return { pl, pts: pts3.map(p => pl.inv(p)), mat: 'tiles', ...ex }; };
     // (the sky goes in last, behind the street, by build.js: the place only says which way round it wants it)
