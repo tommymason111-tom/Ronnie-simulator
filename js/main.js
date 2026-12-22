@@ -47,10 +47,11 @@ import { EMOTES, CHAR_EMOTES, EmotePlayer, emoteInfo, warmEmotes, emoteStats } f
 import { mergeMaterialGroups, atlasSigns, viewW, viewH, forgetSigns } from './perf.js';
 import { warmShaders, learnShaders, warmGone } from './shaderwarm.js';
 import { kitDrop } from './emotekit/common.js';
+import { forgetProducts } from './levels/stock.js';
 import { track, trackMax } from './awards.js';
 import { roomNum, setOpts } from './roomopts.js';
 import { VoiceChat } from './voicechat.js';
-import { sweep, releaseLevelGeometry, releaseTextures, noteLevelTextures, releaseLevelCanvases, uploadNow, freeGame, markGame, reap, limboSize, revive, REVIVED } from './memory.js';
+import { sweep, releaseLevelGeometry, releaseTextures, noteLevelTextures, releaseLevelCanvases, uploadNow, freeGame, markGame, reap, clearOut, dropNow, limboSize, revive, REVIVED } from './memory.js';
 import { Music } from './music.js';
 import { PowerUps } from './powerups.js';
 import { buildMix, MIX_CSS } from './mixui.js';
@@ -142,6 +143,9 @@ window.__memNet = (room, place) => {
   try { sessionStorage.removeItem('rs_buildfail'); } catch (e) {}
   await left; GAME.exit = null;
 } })();
+// the last game's world, swept up before anything else is made (memory.js clearOut): as a game ends, and again behind the
+// loading screen before the next one's built. (window.__swept: whoever else wants to start on a clean page)
+function sweepUp(ms = 0) { return (window.__swept = (ms ? new Promise(r => setTimeout(r, ms)) : Promise.resolve()).then(() => clearOut(renderer, [window.__lastScene])).catch(() => -1)); }
 async function runGame(SEL) {
 // ...and make sure everyone's actually arrived before the game starts (so nobody's invisible)
 { const st = document.getElementById('status'); let done = false;
@@ -154,6 +158,7 @@ async function runGame(SEL) {
   if (NEW_ITEMS) await Promise.race([preloadItems(SEL.place), new Promise(r => setTimeout(r, 15000))]);      // (the new item models a place shows from the start, when they're on: newitems.js)
   // (the place is built in one go next: tick the step and let it be drawn first. The loading animations keep going
   // while it builds; in the headset the page's frames are paused, so don't wait long for one)
+  await GAME.clear; window.__sweptIn = await sweepUp();      // (the last game's: gone before this one's made)
   if (window.__ls) { window.__ls('place'); await new Promise(r => { let d = false; const go = () => { if (!d) { d = true; r(); } }; requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 60); }); } }
 
 // ---------------- renderer / scene ----------------
@@ -174,10 +179,11 @@ camera.position.set(0, 1.6, 0);
 
 const BUILD = { bedroom: buildRoom, pub: buildPub, shop: buildSupermarket, restaurant: buildRestaurant, garden: buildGarden, grid: buildGrid };
 drawLater(true); try { window.__howto && window.__howto.dropCache && window.__howto.dropCache(); } catch (e) {}      // (the level's signs drawn as they're needed, and the menu's place pictures let go: not held at the peak of the build (textures.js, howto.js))
+if (SEL.place !== 'shop') dropNow(forgetProducts());      // (Lidl's sheet of products, kept for the next game there: not while we're somewhere else)
 markGame();      // (what this game's level makes from here on is its own: memory.js freeGame lets it go when the game ends)
 const room = (BUILD[SEL.place] || buildRoom)(scene); holdUnpack(false);
 const tvShows = new TVShows(scene, room);      // (the tellies show programmes: before the signs are packed, so their screens stay their own)
-revive(renderer, scene);      // (a picture a cache kept from the last game on this page, its canvas let go of: drawn again first, memory.js)
+if (revive(renderer, scene)) throw new Error('memory: wanted again after its game: ' + [...REVIVED.names].slice(-3).join(' ; '));      // (something a cache kept from the last game on this page that went with it: reported, and the page starts again behind the loading screen, where there was no last game (the catch above). memory.js)
 atlasSigns(scene, { onSheet: (t) => uploadNow(renderer, t) }); drawLater(false); mergeMaterialGroups(scene);      // (fewer draws, same picture: see perf.js. Each sheet goes to the chip as it's made: memory.js)
 const learnShader = learnShaders(renderer, scene);
 const levelMeshes = []; scene.traverse(o => { if (o.isMesh) levelMeshes.push(o); });      // (the level itself: see memory.js)
@@ -2903,6 +2909,7 @@ function exitGame(to = 'title', o = {}) {
   GAME.exit = null; GAME.busy = false; window.__gameOn = false;
   step('menu', () => { if (window.__menuBack) window.__menuBack(to, o); });
   if (GAME.left) GAME.left();
+  GAME.clear = sweepUp(300);      // (once this one's really over: nothing above still has hold of it)
   return true;
 }
 GAME.exit = exitGame;

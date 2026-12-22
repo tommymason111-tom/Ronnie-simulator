@@ -26,7 +26,7 @@ export function drawnCanvas(c) {
 // (a picture whose canvas was let go of once it was on the chip (memory.js, perf.js's packed signs): a {width, height}
 // left in its place. A cache that hands its pictures to every game on the page makes a new one instead: a later game
 // may need it sent to the chip again (a copy with other wrapping, a sign that was packed), and there'd be nothing to send)
-export const canvasGone = (t) => { const im = t && t.image; return !!im && Object.getPrototypeOf(im) === Object.prototype && Object.keys(im).every(k => k === 'width' || k === 'height'); };
+export const canvasGone = (t) => { const im = t && t.image; return !!(t && t.__gone) || !!im && Object.getPrototypeOf(im) === Object.prototype && Object.keys(im).every(k => k === 'width' || k === 'height'); };
 export function canvasTex(w, h, draw, { repeat = null, mips = true, later = false } = {}) {
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
@@ -34,6 +34,7 @@ export function canvasTex(w, h, draw, { repeat = null, mips = true, later = fals
   else draw(c.getContext('2d'), w, h);
   c.__once = true;      // (drawn once, here: only its texture holds it, so once that's on the chip the canvas itself can go at once (memory.js), not whenever the browser cleans up)
   const t = new THREE.CanvasTexture(c);
+  t.__again = () => { const a = document.createElement('canvas'); a.width = w; a.height = h; draw(a.getContext('2d'), w, h); return a; };      // (only if it's ever wanted once it's gone: memory.js goNow)
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
   if (!mips) { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; }

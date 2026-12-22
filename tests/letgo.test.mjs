@@ -1,0 +1,46 @@
+// MEMORY GIVEN BACK NOW (js/letgo.js), on a plain page with no game in it, in whichever browser this is: BROWSER=webkit is the
+// one that matters (an iPhone closes the page that uses too much). It says, out loud, whether old things really went:
+//   lists      a big list of numbers is empty the moment it's let go of, both ways of doing it (new browsers' transfer, and
+//              the older iPhones' message to nobody); a picture closed; a canvas with no size
+//   sweep      an old world (60,000 things pointing at each other, 160MB of lists, a canvas, a 3D context's textures) dropped the way a
+//              finished game is: gone after sweepNow, and how many rounds and how long it took. Three in a row
+//   held       an old world something still holds: sweepNow gives up, quickly, rather than going on for ever
+// and for the log, not a pass or a fail: whether the browser would have swept by itself in 3 seconds, and the other way of asking
+import { launch, newPage, checker, sleep, BROWSER } from './lib/game.mjs';
+
+export default async function () {
+  const C = checker('letgo'); process.env.NOWARM = process.env.NOWARM || '1'; const b = await launch();
+  try {
+    const p = await newPage(b, { width: 390, height: 844, mobile: BROWSER !== 'firefox' });
+    await p.route('**/plain.html', r => r.fulfill({ body: '<!doctype html><title>plain</title><p>nothing here', contentType: 'text/html' }));
+    await p.goto('http://game.local/plain.html');
+    const L = await p.evaluate(async () => {
+      const { letGo } = await import('./js/letgo.js'), out = { transfer: typeof ArrayBuffer.prototype.transfer === 'function' };
+      const a = new Float32Array(2e6).fill(1), v = new Uint16Array(a.buffer, 0, 10); out.n1 = letGo(a); out.a1 = a.length + v.length + a.buffer.byteLength; out.again = letGo(a);
+      const t = ArrayBuffer.prototype.transfer; delete ArrayBuffer.prototype.transfer; const c = new Float32Array(2e6).fill(1); out.n2 = letGo(c); out.a2 = c.length + c.buffer.byteLength; if (t) ArrayBuffer.prototype.transfer = t;
+      const cv = document.createElement('canvas'); cv.width = cv.height = 512; cv.getContext('2d').fillRect(0, 0, 9, 9); let bm = null; try { bm = await createImageBitmap(cv); } catch (e) {}
+      out.n3 = letGo([cv, bm]); out.cv = cv.width + cv.height; out.bm = bm ? bm.width : 0; out.none = letGo(null, undefined, [], {}); return out; });
+    console.log(`  letgo ${BROWSER}: lists ${L.transfer ? 'by transfer' : '(no transfer in this one)'} ${(L.n1 / 1e6).toFixed(0)}MB left ${L.a1}; by message ${(L.n2 / 1e6).toFixed(0)}MB left ${L.a2}; canvas and picture left ${L.cv}, ${L.bm}`);
+    C.ok(L.n1 === 8e6 && L.a1 === 0 && L.again === 0, `a list let go of is still there: ${JSON.stringify(L)}`);
+    C.ok(L.n2 === 8e6 && L.a2 === 0, `a list let go of the older way is still there: ${JSON.stringify(L)}`);
+    C.ok(L.n3 >= 512 * 512 * 4 && L.cv === 0 && L.bm === 0 && L.none === 0, `a canvas or a picture let go of is still there: ${JSON.stringify(L)}`);
+    // the old world. Made and dropped in turns of their own, so nothing on the stack still points at it
+    await p.evaluate(() => {
+      const keep = []; for (let i = 0; i < 60000; i++) keep.push({ i, a: [i] }); window.__keep = keep;      // (a page with things of its own to look after, as the game has)
+      window.__world = (mb = 160) => { const w = { all: [], n: 0 }; for (let i = 0; i < 60000; i++) { const o = { i, up: w, pos: [i, i, i], f: () => o.i + w.n }; w.all.push(o); if (i) o.last = w.all[i - 1]; }
+        w.lists = []; for (let k = 0; k < mb / 4; k++) w.lists.push(new Float32Array(1e6).fill(k)); w.cv = document.createElement('canvas'); w.cv.width = w.cv.height = 1024; w.cv.getContext('2d').fillRect(0, 0, 9, 9);
+        w.on = () => w.n++; window.addEventListener('resize', w.on); window.removeEventListener('resize', w.on); return w; };
+      window.__old = (hold) => { const w = window.__world(); if (hold) window.__held = w; window.__refs = [w, w.all[30000], w.lists[7], w.lists[39], w.cv].map(x => new WeakRef(x)); };
+      window.__left = () => window.__refs.filter(r => r.deref()).length; });
+    await p.evaluate(() => window.__old()); await sleep(3000);
+    console.log(`  letgo ${BROWSER}: left alone for 3s, ${await p.evaluate(() => window.__left())} of an old world's 5 still here`);
+    const sweep = (o) => p.evaluate(async (o) => { const { sweepNow } = await import('./js/letgo.js'), t0 = performance.now(), n = await sweepNow(() => window.__left() === 0, o); return { n, ms: Math.round(performance.now() - t0), left: window.__left() }; }, o);
+    for (let k = 1; k <= 3; k++) { if (k > 1) { await p.evaluate(() => window.__old()); await sleep(300); } const r = await sweep({});
+      console.log(`  letgo ${BROWSER}: old world ${k}: ${r.left ? r.left + ' of 5 STILL HERE' : 'gone'} after ${r.n} rounds, ${r.ms}ms`); C.ok(r.left === 0 && r.n >= 0, `old world ${k}: ${r.left} of its 5 things still here after sweepNow (${r.n} rounds, ${r.ms}ms)`); }
+    for (const drop of [true, false]) { await p.evaluate(() => window.__old()); await sleep(300); const r = await sweep({ drop, rounds: 60 }); console.log(`  letgo ${BROWSER}: for the log, each piece ${drop ? 'let go of at once' : 'left for the sweep'}: ${r.left} of 5 left after ${r.n} rounds, ${r.ms}ms`); }
+    await p.evaluate(() => window.__old(true)); await sleep(100); const h = await sweep({}); console.log(`  letgo ${BROWSER}: one that's still held: gave up after ${h.ms}ms`);
+    C.ok(h.n === -1 && h.left > 0 && h.ms < 6000, `a world that's still held: sweepNow should give up quickly: ${JSON.stringify(h)}`);
+    C.ok(!p.errors.length, 'page errors: ' + p.errors.slice(0, 3).join(' | '));
+  } finally { await b.close().catch(() => {}); }
+  return C.fails;
+}
