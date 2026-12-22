@@ -1023,6 +1023,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   const artAdd = (cv, kind, id, sel, v) => { const a = cv.__art = { cv, kind, id, sel, v, tap: 0, seed: (ARTS.size * 2.3) % 9 }; ARTS.add(a); artDraw(a, performance.now()); };
   const artTap = (cv) => { const a = cv && cv.__art; if (a) { a.tap = performance.now(); artKick(); } };
   window.addEventListener('inkfolk', () => { const now = performance.now(); for (const a of ARTS) if (a.cv.isConnected) artDraw(a, now); });      // (a squad member's sprite sheet arrived: draw them in)
+  window.addEventListener('placecard', (e) => { const now = performance.now(); for (const a of ARTS) if (a.kind === 'place' && a.id === e.detail && a.cv.isConnected) { artDraw(a, now); a.cv.dataset.v = (+a.cv.dataset.v || 0) + 1; } if (window.__mapThumbs) window.__mapThumbs(); const r = document.querySelector('#ready-place canvas'); if (r && place === e.detail) window.__howto.drawArt(r, 'place', place, {}); });      // (a place's picture arrived)
   const artRedraw = (cv) => { const a = cv && cv.__art; if (a) artDraw(a, performance.now()); };
 
   // ---------------------------------------------------------------- shared by the two pickers
@@ -1196,14 +1197,16 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     track.style.transform = `translateX(calc(${-k * 100}% + ${Math.round(edge ? mdrag / 3 : mdrag)}px))`;
     mars[0].disabled = devGrid || k <= 0; mars[1].disabled = devGrid || k >= n - 1;
   }
-  // (the filmstrip's little pictures are copies of the big ones)
+  // (the filmstrip's little pictures: the places' own small ones; the bedroom's a copy of its big one)
   // (the next and the previous map peek in behind the frame, small and faded; hidden at the ends and for the maps a room hasn't got)
   const ghosts = [-1, 1].map(d => { const g = document.createElement('div'); g.className = 'mp-ghost ' + (d < 0 ? 'l' : 'r'); g.setAttribute('aria-hidden', 'true'); g.innerHTML = '<canvas width="384" height="240"></canvas>'; mhero.prepend(g); g.step = d; return g; });
   const layGhosts = () => { const vis = shownPl(), k = vis.indexOf(pi);
     for (const g of ghosts) { const j = vis[k + g.step], src = j === undefined || devGrid ? null : track.children[j] && track.children[j].firstElementChild; g.hidden = !src; g.dataset.id = src ? PLACES[j].id : '';
-      if (src && src.width) { const c = g.firstElementChild, x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); x.drawImage(src, 0, 0, c.width, c.height); } } };
+      if (src && src.width) { const c = g.firstElementChild, x = c.getContext('2d'), ch = Math.round(c.width * src.height / src.width); if (Math.abs(c.height - ch) > 2) c.height = ch; x.clearRect(0, 0, c.width, c.height); x.drawImage(src, 0, 0, c.width, c.height); } } };
   const thumbs = () => { layGhosts(); for (const b of mstrip.children) { const src = track.querySelector(`.scene[data-id="${b.dataset.id}"] canvas`), dst = b.firstElementChild;
-    if (src && src.width) { const g = dst.getContext('2d'); g.clearRect(0, 0, dst.width, dst.height); g.drawImage(src, 0, 0, dst.width, dst.height); } } };
+    if (window.__howto && window.__howto.hasCard(b.dataset.id)) window.__howto.drawArt(dst, 'place', b.dataset.id);
+    else if (src && src.width) { const g = dst.getContext('2d'); g.clearRect(0, 0, dst.width, dst.height); g.drawImage(src, 0, 0, dst.width, dst.height); } } };
+  window.__mapThumbs = thumbs;
   // (the games list: as tall as the longest of any map's, on your own or in a room, measured at this width: the page never
   // moves, and no chip is cut off; the CSS's --grows rows until it can be measured)
   const chipsOf = (pl, room) => cardsFor(pl, room).map(m => `<li data-id="${m.id}">${SHORT[m.id] || plain(m.name)}<small>${pcount(m.id, room)}</small></li>`).join('');
