@@ -74,7 +74,9 @@ function squadBack(D, H, pxPerCm, inkCmPerPx) {
     const shp = [...arc, [Wr * 0.99, Math.max(side, 470)], [Wr * 0.93, 640], [Wr * 0.78, 790], [Wr * 0.4, 850], [0, 862], [-Wr * 0.4, 850], [-Wr * 0.78, 790], [-Wr * 0.93, 640], [-Wr * 0.99, Math.max(side, 470)]];
     const d = cr(shp, true), id = D.id + 'bkh', r = rngB(D.id.length * 7 + 3), curl = hair.tex === 'curl';
     let st = ''; const x0 = -Wr, x1 = Wr, y0 = Math.min(...arc.map(p => p[1])), y1 = 870;
-    for (let i = 0; i < 900; i++) { const x = x0 + r() * (x1 - x0), y = y0 + r() * (y1 - y0), c = r() < 0.5 ? C.hairHi : '#0b0806', w = f2(1.8 / s);
+    // (hair.strands: straight hair, in long strands falling from the crown like the fringe's; the short dashes below read as speckles at this size)
+    if (hair.strands) for (let i = 0; i < 330; i++) { const x = x0 + r() * (x1 - x0), y = y0 + r() * (y1 - y0), c = r() < 0.45 ? C.hairHi : '#1c110a', len = 70 + r() * 70, dx = x * 0.16 - 10; st += `<path d="M${f2(x)},${f2(y)} q${f2(dx * 0.35)},${f2(len * 0.5)} ${f2(dx)},${f2(len)}" fill="none" stroke="${c}" stroke-width="${f2(1.5 / s)}" stroke-linecap="round" opacity=".6"/>`; }
+    else for (let i = 0; i < 900; i++) { const x = x0 + r() * (x1 - x0), y = y0 + r() * (y1 - y0), c = r() < 0.5 ? C.hairHi : '#0b0806', w = f2(1.8 / s);
       if (curl) { const rr = 9 + r() * 12, a = r() * 6.28; st += `<path d="M${f2(x + rr * Math.cos(a))},${f2(y + rr * Math.sin(a))} A${f2(rr)},${f2(rr)} 0 1 1 ${f2(x + rr * Math.cos(a + 3.6))},${f2(y + rr * Math.sin(a + 3.6))}" fill="none" stroke="${c}" stroke-width="${w}" opacity=".8"/>`; }
       else { const len = 14 + r() * 22; st += `<path d="M${f2(x)},${f2(y)} l${f2(x * 0.05)},${f2(len)}" stroke="${c}" stroke-width="${w}" opacity=".7"/>`; } }
     g += `<defs><linearGradient id="${id}g" gradientUnits="userSpaceOnUse" x1="0" y1="760" x2="0" y2="862"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient><mask id="${id}m" maskUnits="userSpaceOnUse" x="-600" y="-300" width="1200" height="1400"><rect x="-600" y="-300" width="1200" height="1400" fill="url(#${id}g)"/></mask><clipPath id="${id}c"><path d="${d}"/></clipPath></defs>`;

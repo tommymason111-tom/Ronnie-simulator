@@ -674,7 +674,7 @@ SQUAD.noah.armKey = { L: 0.5, R: 0.5 };
     mouth: 'smile', expressions: { smile: { mouth: 'smile' }, grin: { mouth: 'grin' }, talk: { mouth: 'open' } },
     noseDy: 15, noseW: 0.98, bridge: 0.55, glasses: { w: 1.85, col: '#17130f', y0: 464, h: 132, rx: 26 },
     brow: [[42, 448], [52, 434], [118, 424], [182, 428], [230, 442], [242, 456], [182, 448], [116, 446], [54, 458]],
-    hair: { col: '#4a3220', hi: '#86603e', tex: 'wave', dir: -0.7, n: 620, seed: 11, fade: 0.08, fadeY: 420, shape: hairShape({ W: 284, top: 62, yb: 336, side: 500, bump: 7, nb: 11, Wt: 238, tY: 350,
+    hair: { col: '#4a3220', hi: '#86603e', tex: 'wave', dir: -0.7, n: 620, seed: 11, strands: true, fade: 0.08, fadeY: 420, shape: hairShape({ W: 284, top: 62, yb: 336, side: 500, bump: 7, nb: 11, Wt: 238, tY: 350,
       fringe: [[230, 322], [214, 336], [204, 290], [176, 262], [128, 268], [92, 292], [66, 322], [48, 296], [14, 304], [-16, 338], [-36, 306], [-72, 314], [-104, 350], [-124, 318], [-160, 334], [-196, 388], [-214, 372], [-232, 396]] }) },
   });
   const lv = P.shirt, y0 = lv[0][0], yh = lv.at(-1)[0], K = P.k;
