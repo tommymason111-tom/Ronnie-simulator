@@ -17,7 +17,7 @@
 // - titleup (WebKit only): this screen with the title still under it. That build dying there is said by name and isn't held against this screen; a page that lives is checked like any other.
 // - halfshot (only when PART names it): will WebKit take a screenshot while a picture's half sent, on a bare page and on this screen? If not, what brings it back?
 // - bisect (only when PART names it): what kills WebKit's drawing? This screen, the title it's shown over in these tests, or one thing on either, each on a fresh page,
-//   switched off (before it's ever drawn) or on its own: alive or dead. WHICH=where,screen,bare,title,only (default all), ROUNDS=3. It says, it doesn't judge: nothing it finds dead fails it.
+//   switched off (before it's ever drawn) or on its own: alive or dead. WHICH=where,screen,bare,title,only,hide (default all), ROUNDS=3. It says, it doesn't judge: nothing it finds dead fails it.
 // PART=cold,warm,guest,odd,whole,real,next,titleup runs some of it, SIZE=1180x735 one size. SHOT_DIR= pictures of the first frames.
 //
 // In WebKit (BROWSER=webkit, CI's Linux build) cold, odd and next are skipped: that build's compositor crashes (a null pointer at
@@ -157,6 +157,10 @@ const CASES = {
     'every animation off': OFF('#start, #start *, #start::before, #start *::before, #start *::after', 'animation:none;transition:none'), 'nothing on the page but the title and the loading screen': OFF('body > :not(#start):not(#loadscreen)') },
   only: Object.fromEntries([...Object.keys(TITLE), 'nothing'].map(k => [`the title with only the ${k}, no loading screen`.replace('the nothing', 'nothing: its background'), only(k)])),
 };
+// (the ways of putting the title out of sight under it, on live's page, whose own rule is undone first: once the loading screen comes up, and from a page's first moment, as when it's loaded again in a room)
+const SEEN = '#loadscreen.on:not(.fade) ~ #start{visibility:visible!important}', under = (css) => ({ css: css ? `#loadscreen.on ~ #start${css}` : SEEN }), first = () => { const m = new MutationObserver(() => { const l = document.getElementById('loadscreen'), b = document.getElementById('boot'); if (l && b) { m.disconnect(); l.classList.add('on'); b.style.visibility = 'hidden'; } }); m.observe(document, { childList: true, subtree: true }); };
+const PAUSED = '{visibility:hidden!important} #loadscreen.on ~ #start *, #loadscreen.on ~ #start::before, #loadscreen.on ~ #start *::before, #loadscreen.on ~ #start *::after{animation-play-state:paused!important}';
+CASES.hide = {}; for (const [k, js] of [['from the first moment', first], ['once it comes up', undefined]]) for (const [n, css] of [['left as it was', ''], ['visibility: hidden (the fix)', '{visibility:hidden!important}'], ['hidden and its animations paused', PAUSED], ['content-visibility: hidden', '{content-visibility:hidden!important;visibility:hidden!important}'], ['display: none', '{display:none!important}']]) CASES.hide[`the title ${k}, ${n}`] = { ...under(css), js };
 CASES.bare = Object.fromEntries(Object.entries(CASES.screen).map(([k, v]) => [k, { ...v, css: `${v.css || ''} #start{display:none!important}` }]));      // (the same, with no menus under it)
 async function bisect(C) {
   const which = (process.env.WHICH || Object.keys(CASES).join()).split(','), N = +process.env.ROUNDS || 3, list = which.flatMap(w => [w === 'bare' ? ['bare CONTROL: the loading screen, the menus never drawn, nothing else off', OFF('#start')] : [`${w} CONTROL: the loading screen over the title, nothing off`, {}], ...Object.entries(CASES[w]).map(([k, v]) => [`${w}: ${k}`, v])]), got = new Map(list.map(([n]) => [n, []])); let b = null;
