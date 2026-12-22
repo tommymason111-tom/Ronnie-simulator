@@ -9,7 +9,8 @@
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
 import { FOODS } from './config.js';
-import { SquadMember, SQUAD } from './squad.js';
+import { SquadMember, SQUAD, squadIn, squadUrl, unseen } from './squad.js';
+import { wantModels } from './ragdoll.js';
 import { Character, KO_IMPULSE, TALK_RANGE } from './character.js';
 import { sfx } from './audio.js';
 import { emoteInfo } from './emotes.js';
@@ -339,6 +340,13 @@ export class MPSync {
       const id = a[0]; seen.add(id);
       let c = this.cast.find(x => x.id === id);
       if (!c) { if (id === 'tommy' || !SQUAD[id]) continue;
+        // (their model isn't here yet: they come in once it is, where you can't see it happen. After a few seconds of that,
+        // where you can: with the poof people arrive with anywhere)
+        const W = this.waiting || (this.waiting = new Map());
+        if (!squadIn(id)) { if (!W.has(id)) { W.set(id, 0); wantModels([squadUrl(id)]); } continue; }
+        if (W.has(id)) { const t = performance.now(), t0 = W.get(id) || t, pl = this.player; W.set(id, t0);
+          if (!unseen(this.room, a[2], a[4], [{ head: pl.head, fwd: pl.fwd }])) { if (t - t0 < 6000) continue; const at = new THREE.Vector3(a[2], 0, a[4]); Character.onBlink && Character.onBlink(at, at); }
+          W.delete(id); }
         c = new SquadMember(this.scene, this.room, this.physics, id, [a[2], a[4], 0], this.director); c.netDriven = true; c.active = false; this.cast.push(c); }
       c.netDriven = true;
       const tg = c.netTarget || (c.netTarget = []);

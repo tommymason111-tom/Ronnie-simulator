@@ -8,6 +8,7 @@ import fs from 'fs';
 import path from 'path';
 import zlib from 'zlib';
 import crypto from 'crypto';
+import { spawnSync } from 'child_process';
 import { fileURLToPath } from 'url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const { launch, newPage, startGame } = await import(path.join(ROOT, 'tests/lib/game.mjs'));
@@ -45,4 +46,7 @@ for (const [url, e] of Object.entries(made)) {
   console.log(rel, Math.round(raw.length / 1024) + 'KB ->', Math.round(gz.length / 1024) + 'KB gz, was', e.stats.ms, 'ms at load');
 }
 fs.writeFileSync(manPath, JSON.stringify(man, null, 1) + '\n');
-if (bad) { console.log(bad, 'not written (did not read back the same)'); process.exit(1); }
+// (and each hand's measurements, js/bodyprep.js: the same models, the same moment. One command makes both)
+const prep = spawnSync(process.execPath, [path.join(ROOT, 'tools/hands/prep.mjs'), ...process.argv.slice(2, 3)], { stdio: 'inherit' });
+if (bad) console.log(bad, 'not written (did not read back the same)');
+if (bad || prep.status) process.exit(1);

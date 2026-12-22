@@ -38,7 +38,7 @@ export class PingPong {
     this.L = 2.74; this.W = 1.525; this.top = c.y;
     this.ball = { p: new THREE.Vector3(), v: new THREE.Vector3(), w: new THREE.Vector3(), live: false, held: true };
     this.mesh = new THREE.Mesh(new THREE.SphereGeometry(R, 16, 12), new THREE.MeshLambertMaterial({ color: 0xff8a1a, emissive: 0x401800 }));
-    this.mesh.castShadow = true; scene.add(this.mesh);
+    this.mesh.name = 'table tennis ball'; this.mesh.castShadow = true; scene.add(this.mesh);
     this.score = { P: 0, A: 0 }; this.games = { P: 0, A: 0 }; this.server = 'P'; this.serves = 0;
     this.state = 'serve'; this.wait = 0; this.rally = 0;
     this.hitter = null; this.bouncedOther = false; this.serveOwn = false; this.serving = true; this.lastHitT = -9; this.t = 0;
@@ -343,7 +343,7 @@ export function batMesh() {
   // (the handle: a flared, flattened wooden grip, narrower at the blade, a rounded butt, not a plain box; a thin black band at the throat)
   const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.0128, 0.0158, 0.1, 16), wood); handle.scale.z = 0.8; handle.position.y = -0.1; g.add(handle);
   const throat = new THREE.Mesh(new THREE.CylinderGeometry(0.0136, 0.0136, 0.006, 16), new THREE.MeshLambertMaterial({ color: 0x151515 })); throat.scale.z = 0.8; throat.position.y = -0.0545; g.add(throat);
-  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  throat.name = 'bat band'; g.traverse(o => { if (o.isMesh) o.castShadow = o !== throat; });      // (the band, a hair wider than the grip it's round: no shadow of its own you could see, perf.js SHADOW_TINY)
   return g;
 }
 function scoreCanvas() { const cv = document.createElement('canvas'); cv.width = 512; cv.height = 270; const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; return { g: cv.getContext('2d'), tex }; }

@@ -23,6 +23,7 @@
 // 60) it only steps down when it falls clearly under 60. One step down at a time, at most every 10s, never back up mid-game.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import * as sunstill from './sunstill.js';
 
 export const TIERS = ['ultra', 'high', 'medium', 'low'];
 const NAMES = { auto: 'AUTO', ultra: 'ULTRA', high: 'HIGH', medium: 'MEDIUM', low: 'LOW' };
@@ -347,12 +348,13 @@ function makeDetail(renderer) {
 // ================================================================= THE PICTURE: resolution, shadows, contact shadows
 let R = null;      // { renderer, scene, camera, room }
 // a game ending (2.31.261: one page plays game after game): let go of its world (its renderer is kept: the next game's)
-export function detach() { R = null; BLOB = null; relevel = []; RAGS.clear(); }
+export function detach() { sunstill.stop(); R = null; BLOB = null; relevel = []; RAGS.clear(); }
 export function attach(o) {
   R = o; S.t0 = now(); S.grace = 8;
   makeDetail(o.renderer);
   if (!(o.room && o.room.shadows)) makeBlobs(o.scene);      // (every tier: one instanced draw, so nobody floats indoors)
   try { makeEnv(o.renderer, o.scene); } catch (e) { console.warn('quality: env', e); }
+  sunstill.keepStill(o.renderer); sunstill.start(o.scene, o.room && o.room.shadows && o.room.sun);      // (what doesn't move keeps its sun shadow: sunstill.js. Before the fitting, which moves the sun's view first)
   fitShadows(o.renderer); glowMarker(o.scene);
   o.renderer.toneMapping = THREE.CustomToneMapping; vignette();
   applyLive(true);
