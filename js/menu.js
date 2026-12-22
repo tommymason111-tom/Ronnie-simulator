@@ -1268,7 +1268,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   drawPlace();
 
   // ---------------------------------------------------------------- MODE: the title menu's game picker
-  const menuPick = makePicker($('#mode-grid'), { room: mpOn, place: () => place, playing: () => null, getMode: () => mode, setMode: (id) => { mode = id; },
+  const menuPick = makePicker($('#mode-grid'), { room: mpOn, place: () => place, playing: () => null, getMode: () => mode, setMode: (id) => { mode = id; if (window.__castAhead) window.__castAhead(id, place); },
     canBots: () => !!(mp.net && mp.net.host), bots: () => (mp.RO ? mp.RO.roomOpts.botDiff : 'normal'),
     setBots: (v) => { if (!mp.RO || !mp.net || !mp.net.host) return; mp.RO.setOpts({ botDiff: v }); mp.net.send({ t: 'ropts', o: { ...mp.RO.roomOpts }, lock: mp.locked ? 1 : 0 }); } });
   function drawModes() {

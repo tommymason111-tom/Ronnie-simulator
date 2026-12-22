@@ -7,7 +7,7 @@ import { svg, theme } from './menuart.js';
 import { pcolDot } from './pcolors.js';      // (each player's own colour, a dot by their name)
 // (each mode's emblem on its card: menuart.js's drawn icons)
 const EMBLEM = { imp: 'knife', ph: 'target', sd: 'bomb', boss: 'glove', rp: 'pint', bbq: 'grill', dn: 'heart', eat: 'medal', sweep: 'cart', roam: 'play' };
-export function createReadyCheck({ net, start, modeName, inVR, portrait }) {
+export function createReadyCheck({ net, start, modeName, inVR, portrait, ahead = () => {} }) {      // (ahead: the card's up for this mode, so its people first: main.js castAhead)
   let cur = null;      // { k, mode, ready: Set (host only), list (everyone) }
   const css = document.createElement('style'); css.textContent = `
 #rc-card { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 47; width: min(380px, calc(100vw - 24px)); max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; display: none; box-sizing: border-box; background: #101a5c; border: 4px solid #f0b440; border-radius: 22px; padding: 14px 14px 12px; color: #fff; text-align: center; box-shadow: 0 14px 40px rgba(0,0,0,0.7); animation: rcin .16s ease-out; }
@@ -60,11 +60,11 @@ body.paused #rc-card { display: none !important; }`;
   // the host: open a check for this mode (or start straight away when nobody else is in the room)
   const begin = (mode) => {
     if (!net.connected || !net.host || net.players.size === 0) { start(mode); return; }
-    cur = { k: Math.random().toString(36).slice(2, 8), mode, ready: new Set(), list: [] };
+    cur = { k: Math.random().toString(36).slice(2, 8), mode, ready: new Set(), list: [] }; ahead(mode);
     net.send({ t: 'rcheck', k: cur.k, mode }); draw();
   };
   net.on.rcheck = (m, p) => { if (!fromHost(p) || typeof m.k !== 'string' || typeof m.mode !== 'string') return;
-    cur = { k: m.k, mode: m.mode, list: [] }; draw();
+    cur = { k: m.k, mode: m.mode, list: [] }; draw(); ahead(m.mode);
     if (inVR()) setTimeout(() => { if (cur && cur.k === m.k) { cur.list = [net.id]; net.send({ t: 'rready', k: m.k, r: 1 }); draw(); } }, 800);      // (in the headset there's no card to tap: you're ready)
   };
   net.on.rready = (m, p) => { if (!net.host || !cur || !p || m.k !== cur.k) return; if (m.r) cur.ready.add(p.id); else cur.ready.delete(p.id); stat(); };

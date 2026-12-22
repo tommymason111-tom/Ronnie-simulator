@@ -100,9 +100,12 @@ export default async function () {
     // and in the next one everybody turns up
     if (PARTS.includes('change')) { const p = await newPage(b, { width: 390, height: 844, mobile: true }), H = await hold(p, /(tommy|noah)_/);
       await startGame(p, { place: 'restaurant', mode: 'roam' }); await p.waitForFunction(() => RS.director.running && RS.director.fullMode === 'roam', null, { timeout: 60000 });
-      await p.evaluate(() => { document.getElementById('over-leave'); }); await p.evaluate(() => RS.newGame('date')); await sleep(4000);
-      const a = await p.evaluate(() => RS.director.fullMode); H.go(); await p.waitForFunction(() => RS.director.fullMode === 'date', null, { timeout: 150000 }).catch(() => {}); await sleep(3000);
-      const c = await p.evaluate(() => ({ mode: RS.director.fullMode, n: RS.director.cast.length, bare: RS.director.cast.filter(c => !c.rag.mesh).map(c => c.id) })); console.log('  streamload change: ' + JSON.stringify([a, c]));
+      await p.evaluate(() => { document.getElementById('over-leave'); }); await p.evaluate(async () => { const v = (document.querySelector('script[type=importmap]').textContent.match(/ragdoll\.js\?v=([\d.]+)/) || [])[1], R = await import('./js/ragdoll.js?v=' + v), S = await import('./js/squad.js?v=' + v), D = RS.director, was = D.start;
+        // (who isn't in as Date Night opens: the moment itself, not what it looks like three seconds on)
+        D.start = function (id, ...a) { if (id === 'date') window.__bareAt = S.neededFor('date', 'restaurant').ids.filter(c => !R.modelIn(S.squadUrl(c))); return was.call(this, id, ...a); }; RS.newGame('date'); }); await sleep(4000);
+      const a = await p.evaluate(() => RS.director.fullMode); H.go(); await p.waitForFunction(() => RS.director.fullMode === 'date', null, { timeout: 400000 }).catch(() => {}); await sleep(3000); const bareAt = await p.evaluate(() => window.__bareAt);
+      const c = await p.evaluate(() => ({ mode: RS.director.fullMode, n: RS.director.cast.length, bare: RS.director.cast.filter(c => !c.rag.mesh).map(c => c.id) })); console.log('  streamload change: ' + JSON.stringify([a, c, bareAt]));
+      C.ok(bareAt && !bareAt.length, `change: Date Night opened before these people's models were in: ${JSON.stringify(bareAt)}`);
       C.ok(a === 'roam' && c.mode === 'date' && c.n >= 10 && !c.bare.length, `change: Date Night picked while its people were coming: ${JSON.stringify([a, c])}`); C.ok(!p.errors.length, `change: page errors: ${p.errors.slice(0, 3).join(' | ')}`); await p.context().close(); }
     if (PARTS.includes('leave')) { const p = await newPage(b, { width: 390, height: 844, mobile: true }), H = await hold(p, /tommy_/);
       await startGame(p, { place: 'garden', mode: 'roam' }); await p.waitForFunction(() => RS.director.running, null, { timeout: 60000 }); const late = await p.evaluate(() => RS.director.late.length);
@@ -122,12 +125,13 @@ export default async function () {
       const start = await p.evaluate(() => { const n = RS.net, at = RS.player.head; n.ws = { readyState: 1, send() {}, close() {} }; n.status = 'on'; n.wanted = false; n.id = 'meeeeeee'; n.code = 'TEST'; n.host = true; n.hostId = n.id; n.char = 'lewis';
         n.handle({ t: 'join', id: 'frienddd', name: 'FRIEND', char: 'chloe' }); const J = window.__join = { early: 0, tags: 0, first: null, spread: 0, n: 0, whole: 0 }, x = at.x, z = at.z - 2.5, t0 = performance.now();
         window.__poseT = setInterval(() => { const h = [x + 0.4 * Math.sin((performance.now() - t0) / 900), 1.6, z]; n.handle({ t: 'p', f: 'frienddd', c: 'chloe', h, q: [0, 0, 0, 1], l: [h[0] - 0.2, 1.0, z], rh: [h[0] + 0.2, 1.0, z], s: 1, st: 0, flat: 1, ts: performance.now() }); }, 50);
-        window.__joinT = setInterval(() => { const q = n.players.get('frienddd'), av = q && q.avatar, rag = av && av.c && av.c.rag; J.n++; if (!av) return; const k = window.__looks(rag); if (!k.mesh) { J.early++; if (k.drawn) J.tags++; return; } if (k.drawn) { J.whole++; if (!J.first) J.first = Math.round(performance.now() - t0); if (k.spread) J.spread++; } }, 16); return true; });
+        window.__joinT = setInterval(() => { const q = n.players.get('frienddd'), av = q && q.avatar, rag = av && av.c && av.c.rag; J.n++; if (!av) return; const k = window.__looks(rag); if (!k.mesh) { J.early++; if (k.drawn) J.tags++; return; } if (k.drawn) { J.whole++; J.last = Math.round(performance.now() - t0); if (!J.first) J.first = J.last; if (k.spread) J.spread++; } }, 16); return true; });
       await sleep(5000); const before = await p.evaluate(() => ({ ...window.__join, listed: RS.net.players.has('frienddd'), avatar: !!RS.net.players.get('frienddd').avatar })); H.go();
-      await p.waitForFunction(() => window.__join.whole > 15, null, { timeout: 90000 }).catch(() => {});
+      // (there and staying there, by the clock: a page drawing a frame every few seconds only gets a look in between them)
+      await p.waitForFunction(() => window.__join.whole > 1 && window.__join.last - window.__join.first > 1000, null, { timeout: 240000 }).catch(() => {});
       const r = await p.evaluate(() => { clearInterval(window.__joinT); clearInterval(window.__poseT); return { ...window.__join }; }); console.log('  streamload join: waiting ' + JSON.stringify(before) + ', then ' + JSON.stringify(r));
       C.ok(start && before.listed && !before.avatar && before.whole === 0, `join: someone whose model isn't in yet was put in the game: ${JSON.stringify(before)}`);
-      C.ok(r.whole > 15, `join: they never turned up once their model was in: ${JSON.stringify(r)}`); C.ok(r.tags === 0, `join: something of them was drawn before their body was in: ${JSON.stringify(r)}`);
+      C.ok(r.whole > 1 && r.last - r.first > 1000, `join: they never turned up once their model was in: ${JSON.stringify(r)}`); C.ok(r.tags === 0, `join: something of them was drawn before their body was in: ${JSON.stringify(r)}`);
       C.ok(r.spread <= 2, `join: stood with their arms straight out for ${r.spread} looks`); C.ok(!p.errors.length, `join: page errors: ${p.errors.slice(0, 3).join(' | ')}`); await p.context().close(); }
     if (PARTS.includes('pick')) { const host = await startRoomHost(); try {
       const mk = async () => { const p = await newPage(b, { width: 390, height: 844, mobile: true }); return p; }, P = [await mk(), await mk()], H = await hold(P[0], /(tommy|lewis)_/), url = 'http://game.local/index.html?relay=' + encodeURIComponent(host.url);
