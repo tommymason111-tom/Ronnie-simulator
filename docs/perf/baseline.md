@@ -123,10 +123,8 @@ pipeline should do (`tools/items/build.mjs`):
 | 4 | **First shapes for the food** (`spawn`) | 2.2 to 2.6 s at every place | `profile` |
 | 5 | The restaurant's lamp light, the same code as 2 | 2.7 s of 6 (Lidl 0.65, garden none) | `profile` |
 
-**Not finished measuring, `bakeLight`:** line 673 of `js/levels/kit.js` skips lamps that are too far away, but a later edit (`5c03dd75`)
-left that check inside a comment, so it never runs. Putting it back gave bit-for-bit the same colours in 40 made-up rooms, but
-**it was no faster in that test** (24 ms before, 38 after). Whether it helps the real pub isn't known yet. Don't count on it. The sure
-fix is not doing the sum on the phone at all: bake it once, ahead of time.
+**`bakeLight`, fixed in round 2 (below):** round 1 said not to count on it, from a made-up room with few points a square metre. That
+was wrong for the real pub, whose furniture has a hundred times as many.
 
 ### Slow frames
 
@@ -156,9 +154,8 @@ small part of number 1; to be named and stopped in round 2.
 been run. In the results file, `menu` says the page restarted going to Lidl; it didn't (the bench's flag was wrong then, and is
 fixed). It did restart for the garden, the restaurant and the pub.
 
-**To look at, not measured here:** `netfuzz.test.mjs` fails on GitHub with "a try to get back in that the page held up was dropped,
-or a hanging one never was" (made 1, closed 0). Either getting back into a room is at fault or the test is too strict for a slow
-machine. Round 2 decides which before changing anything.
+**`netfuzz.test.mjs` on GitHub** (a try to get back in "dropped, or never was"; made 1, closed 0) was a slow machine's false alarm: once
+timers come 1.6 s late the game gives a hanging try all three more goes, 20 s in all, the test's limit. The check doesn't draw now.
 
 ## Changed already in round 1
 
@@ -182,3 +179,14 @@ The gains are ceilings: the whole measured cost of each thing. None of it may ch
 
 A real iPhone or any phone, Safari, graphics chip time, other real players' devices, sessions longer than a few minutes, the bedroom (off
 the picker), VR (paused), the live server and its crash log.
+
+## Round 2: changed since
+
+Same machine and emulation as above, old and new code in turn, one run each unless it says.
+
+| Fix | Before | After | The picture |
+|---|---|---|---|
+| Lamp light and corner shading try only the lamps and boxes that can reach each point (`kit.js` `bakeLight`, `bakeAO`; 495fa9e5) | the pub's load: 9.96 s + 1.98 s | **2.06 s + 1.22 s** (8.7 s less) | the same to the bit: 7.05 M points' colours, one hash each way |
+
+**Why the light isn't shipped as a file instead:** 7.05 M points at a byte each is 7 MB before squeezing, against about 3 s of sums left. On 4G
+the download would cost about what it saves (an estimate, not measured).
