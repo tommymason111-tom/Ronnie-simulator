@@ -1,5 +1,4 @@
-// THE LOADING SCREEN'S PICTURE AND PINT (js/loadart.js): every place draws (not blank, and not the same as any other
-// place), every mode's touch draws without errors; in a real load the pint only ever goes up, isn't full until GO and is
+// THE LOADING SCREEN'S PICTURE AND PINT (js/loadart.js; the four drawn places' pictures: loadink.test.mjs): the bedroom draws (not blank), every mode's touch draws without errors; in a real load the pint only ever goes up, isn't full until GO and is
 // full at GO; in the headset it's on a panel in front of you; and a load with the picture isn't slower than one without it (RUNS= loads each way, LT_SLACK= allowed).
 import { readFileSync } from 'fs';
 import { launch, newPage, checker } from './lib/game.mjs';
@@ -15,7 +14,7 @@ export default async function () {
     await p.waitForFunction(() => window.__lsShow && window.LoadArt, null, { timeout: 120000 });
     const art = await p.evaluate(async () => {
       const out = {}, cv = document.getElementById('ls-art');
-      for (const place of LoadArt.places) for (const mode of ['roam', 'everyone', 'snd', 'prophunt', 'boss', 'imposter', 'date', 'sweep', 'bulkoff', 'runpub']) {
+      for (const place of LoadArt.places.filter(q => !LoadInk.places.includes(q))) for (const mode of ['roam', 'everyone', 'snd', 'prophunt', 'boss', 'imposter', 'date', 'sweep', 'bulkoff', 'runpub']) {
         window.__lsShow(place, mode); window.__ls('place'); await new Promise(r => setTimeout(r, 60));
         const g = cv.getContext('2d'), d = g.getImageData(0, 0, cv.width, cv.height).data; let sum = 0, sq = 0, hash = 0, n = 0;
         for (let i = 0; i < d.length; i += 4 * 97) { const v = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; sum += v; sq += v * v; n++; hash = (hash * 31 + (d[i] >> 4) * 256 + (d[i + 2] >> 4)) | 0; }
@@ -30,8 +29,8 @@ export default async function () {
     console.log(`  ${roam.length} places, ${Object.keys(art).length} place/mode pictures drawn`);
     // (2026-12-04, the owner: "a random burger flying across the screen, remove this": THE WHOLE SQUAD's picture is the place's own)
     const same = await p.evaluate(async () => { const cv = document.getElementById('ls-art'), px = () => { LoadArt._frame(); return Array.from(cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data.filter((_, i) => i % 52 === 0)).join(); };
-      window.__lsShow('pub', 'roam'); const a = px(); window.__lsShow('pub', 'everyone'); const b = px(); return a === b; });
-    C.ok(same, 'THE WHOLE SQUAD draws something over the pub on the loading screen (the flying burger is back?)');
+      window.__lsShow('bedroom', 'roam'); const a = px(); window.__lsShow('bedroom', 'everyone'); const b = px(); return a === b; });
+    C.ok(same, 'THE WHOLE SQUAD draws something over the bedroom on the loading screen (the flying burger is back?)');
     C.ok(!p.errors.length, 'page errors (pictures): ' + [...new Set(p.errors)].slice(0, 3).join(' | '));
     await p.context().close();
 

@@ -1,66 +1,66 @@
 {
  "aidan": {
-  "model": "assets/squad/aidan.glb",
-  "hash": "bbb9d50c65769f38"
+  "model": "assets/squad/aidan_rig.glb",
+  "hash": "b560592742948049"
  },
  "aidano": {
-  "model": "assets/squad/aidan.glb",
-  "hash": "bbb9d50c65769f38"
+  "model": "assets/squad/aidan_rig.glb",
+  "hash": "b560592742948049"
  },
  "aidanw": {
   "model": "assets/squad/aidanw_rig.glb",
-  "hash": "21ecc9f93847234d"
+  "hash": "8cf0d4cbb304f8e4"
  },
  "alfie": {
   "model": "assets/squad/alfie_rig.glb",
-  "hash": "4e163bd58160cf84"
+  "hash": "e55307e42bd893a1"
  },
  "ben": {
   "model": "assets/squad/ben_rig.glb",
-  "hash": "84a04b289aee3edd"
+  "hash": "976814b538ff2c58"
  },
  "chloe": {
   "model": "assets/squad/chloe_rig.glb",
-  "hash": "e1353bc9c6e72d2b"
+  "hash": "883d827d7f2f012a"
  },
  "connor": {
   "model": "assets/squad/connor_rig.glb",
-  "hash": "64b609dec6d769be"
+  "hash": "6c75e129752fea58"
  },
  "dylan": {
-  "model": "assets/squad/dylan.glb",
-  "hash": "e33d4d81e5c6ea2b"
+  "model": "assets/squad/dylan_rig.glb",
+  "hash": "966a1340d1d0e1f4"
  },
  "ethan": {
   "model": "assets/squad/ethan_rig.glb",
-  "hash": "7faea72c75c10961"
+  "hash": "5022dc015fbfb149"
  },
  "harry": {
   "model": "assets/squad/harry_rig.glb",
-  "hash": "37d04821fe1c8bab"
+  "hash": "716951b0199b1e29"
  },
  "ian": {
   "model": "assets/squad/ian_rig.glb",
-  "hash": "fa5a4aa278459f16"
+  "hash": "c9496d99074f15cc"
  },
  "lewis": {
-  "model": "assets/squad/lewis.glb",
-  "hash": "b25d3137edab7def"
+  "model": "assets/squad/lewis_rig.glb",
+  "hash": "74968328252f85cd"
  },
  "noah": {
-  "model": "assets/squad/noah.glb",
-  "hash": "5775b91b0c41ae2b"
+  "model": "assets/squad/noah_rig.glb",
+  "hash": "69134438703d6501"
  },
  "oliver": {
-  "model": "assets/squad/oliver.glb",
-  "hash": "913e405b1a1743e9"
+  "model": "assets/squad/oliver_rig.glb",
+  "hash": "ebb298d0c3ed1b77"
  },
  "ronnie": {
   "model": "assets/squad/ronnie_rig.glb",
-  "hash": "ce25382a51325682"
+  "hash": "7645eae5af8abc95"
  },
  "tommy": {
   "model": "assets/tommy.glb",
-  "hash": "315536a607163b29"
+  "hash": "247b5077cd34f9c1"
  }
 }

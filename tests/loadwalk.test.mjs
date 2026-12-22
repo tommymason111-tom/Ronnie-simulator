@@ -40,7 +40,7 @@ function look() {
   const g = window.__gc0.call(A, '2d', { willReadFrequently: true });
   for (const e of document.querySelectorAll('#loadscreen .lsact .who')) {
     const eo = +getComputedStyle(e).opacity, b = e.getBoundingClientRect();
-    const r = { who: e.dataset.who || '?', x: Math.round(b.left), at: b.left.toFixed(1) + ',' + b.width.toFixed(1), shown: false, inView: false, anims: [], fr: '' };
+    const r = { who: e.dataset.who || '?', x: Math.round(b.left), at: b.left.toFixed(1) + ',' + b.width.toFixed(1) + ',' + (e.firstElementChild ? e.firstElementChild.getBoundingClientRect().height.toFixed(1) : ''), shown: false, inView: false, anims: [], fr: '' };
     for (const a of e.getAnimations({ subtree: true })) if (a.playState !== 'running') r.anims.push(a.playState);
     // (on screen: most of them inside it, and not walking in through La Grande Portion's door, which fades them on purpose)
     const inX = Math.min(b.right, vw) - Math.max(b.left, 0), inY = Math.min(b.bottom, vh) - Math.max(b.top, 0);
@@ -95,7 +95,7 @@ export default async function () {
                 if (w.shown) was.add(w.who);
                 const s = seen[w.who] || (seen[w.who] = new Set()); s.add(w.at + '|' + w.fr);
               }
-              if (!r.length) bad.push('nobody there');
+              if (!r.length && i >= 7) bad.push('nobody there');      // (the drawn places' people come up once they're made, off the page's thread)
             }
             for (const [who, s] of Object.entries(seen)) if (s.size < 3) bad.push(`${who} hardly moved (${s.size} different looks of ${looks})`);
             bad = [...new Set(bad)];
