@@ -191,6 +191,9 @@ export class Net {
         if (this.host && this.players.size) this.pcolSendAll = true; pcolAssign(this);      // (the host: everyone's colour, kept for anyone still here)
         this.emit('welcome', m); this.emit('status', 'connected');
         if (again && wasHost !== this.host) this.emit('host', { id: this.hostId, name: this.hostName, why: 'back' }, wasHost);      // (hosting moved on while we were gone, or came to us)
+        // (we were the host: asked for back from here, whatever's on the screen. A page that stopped as it loaded hears this before its game's up to
+        // ask (main.js on.host), and the mate given it sat in the lobby as the host. They hand it back if they're waiting there, menu.js hostBack)
+        if (again && wasHost && !this.host) { let n = 0; const ask = () => { if (this.host || !this.wanted || ++n > 40) return; this.send({ t: 'hostBack' }); clearTimeout(this.askT); this.askT = setTimeout(ask, 3000); }; ask(); }
         break; }
       case 'join': { const o = this.players.get(m.id); if (o) o.name = m.name; else this.players.set(m.id, { id: m.id, name: m.name }); this.net0join(m); break; }      // (the same player back again keeps their Ronnie: no second copy left standing)
       case 'leave': this.drop(m.id); pcolAssign(this); this.emit('leave', m); break;
