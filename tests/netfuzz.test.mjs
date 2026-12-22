@@ -133,8 +133,11 @@ export default async function () {
         C.ok(w.ownTry === 'reconnecting' && w.otherTab[0] === 'off' && !w.otherTab[1] && w.otherTab[2] === 'replaced', `taken over by another tab, or by its own try: ${JSON.stringify(w)}`);
         // a try to get back in that the page held up (loading a level: its timer comes late, its news queued behind) gets its
         // time again; one that's simply hanging is dropped after its time and a fresh one made (2.31.292)
+        // (nothing drawn meanwhile: GitHub's software graphics take about 2 seconds a frame there, so every look at the clock
+        // came over 1.5s late, "held up" each time: all three more goes used, 3 x (4 + 2) seconds and the retry, past the 20)
         const navs0 = p.navs.length;
         const tr = await p.evaluate(async () => {
+          RS.renderer.setAnimationLoop(null); await new Promise(r => setTimeout(r, 50));
           const n = RS.net, Real = window.WebSocket, c = { made: 0, closed: 0 };
           window.WebSocket = class { constructor(u) { this.url = u; this.readyState = 0; c.made++; } send() {} close() { this.readyState = 3; c.closed++; } };
           try { n.wanted = true; n.id = 'meeeeeee'; n.status = 'reconnecting'; n.tries = 0; n.lostAt = performance.now(); n.relay = 'ws://pretend'; n.open();

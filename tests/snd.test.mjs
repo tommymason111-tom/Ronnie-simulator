@@ -736,7 +736,10 @@ async function solo(b, C) {
       const mb = T.mates().find(f => f.bot), bb = mb && s.bots.get(mb.id), fy = s.floor(s.M.B[0], s.M.B[1]); let bot = null;
       if (bb) { s.botsFrozen = true; bb.x = s.M.B[0] - 1.2; bb.z = s.M.B[1]; mb.acting = 'defuse'; T.step(0.8); const av = s.avatar(mb.id), r = av && av.c.rag, gm = s.rGuns.get(mb.id);
         bot = { prone: !!(av && av.prone), k: av && av.proneK, hips: r && +(r.parts.pelvis.body.position.y - fy).toFixed(2), head: r && +(r.parts.head.body.position.y - fy).toFixed(2), lap: s.laptops.filter(l => l.visible).length, gun: !!(gm && gm.visible) };
-        mb.acting = null; T.step(0.6); bot.up = !!av && !av.prone && !(av.proneK > 0); bb.x -= 3; s.botsFrozen = false; }      // (held still: let go at a planted bomb, it'd start defusing again)
+        mb.acting = null; T.step(0.6); bot.up = !!av && !av.prone && !(av.proneK > 0); bb.x -= 3; }      // (held still: let go at a planted bomb, it'd start defusing again)
+      // (and all of them still held till round 4: loose, the ones guarding the bomb shot me off it in 38 of 96 goes, the round went the
+      // other way and rounds 3 and 4 failed with it. This is about the defusing, not getting out alive)
+      s.botsFrozen = true;
       T.stand(s.M.B[0] + 0.3, s.M.B[1]); T.step(0.2);
       const label = document.querySelector('#sd-ui .act').textContent, shown = !document.querySelector('#sd-ui .act').hidden; T.press('#sd-ui .act', false); T.step(3); const mid = s.bomb.st, me2 = { k: +s.my.proneK.toFixed(2), lift: +RS.player.camLift.toFixed(2), lap: s.laptops.filter(l => l.visible).length, vm: !!(s.vm && s.vm.visible) }; T.step(3.8); T.release('#sd-ui .act');
       T.step(0.5); me2.after = +RS.player.camLift.toFixed(2); return { dropped, shown, label, mid, st: s.bomb.st, phase: s.phase, win: s.lastEnd && s.lastEnd.win, why: s.lastEnd && s.lastEnd.why, mine: me.team, bot, me2 }; });
@@ -752,7 +755,7 @@ async function solo(b, C) {
     C.ok(r3.phase === 'post' && r3.why === 'wiped' && r3.win === r3.mine, `solo: wiping out the defenders didn't win the round: ${JSON.stringify(r3)}`);
     C.ok(/ACE|QUAD|TRIPLE/.test(r3.multi), `solo: no multi-kill for the wipe: ${JSON.stringify(r3)}`);
     // ---- round 4: half time (the sides swap, the money's back to the start), time runs out with no plant: the defenders win
-    const r4 = await ev(p, () => { const s = T.s(), att3 = s.att; T.step(8, 1 / 10); s.closePicker(); const att4 = s.H.att, cash = s.cash[s.me]; s.H.ends = s.clock; T.step(0.1); s.H.ends = s.clock; T.step(0.1);
+    const r4 = await ev(p, () => { const s = T.s(), att3 = s.att; s.botsFrozen = false; T.step(8, 1 / 10); s.closePicker(); const att4 = s.H.att, cash = s.cash[s.me]; s.H.ends = s.clock; T.step(0.1); s.H.ends = s.clock; T.step(0.1);
       return { round: s.round, att3, att4, cash, why: s.lastEnd && s.lastEnd.why, win: s.lastEnd && s.lastEnd.win, sc: { ...s.sc } }; });
     C.ok(r4.round === 4 && r4.att4 !== r4.att3 , `solo: the sides didn't swap at half time: ${JSON.stringify(r4)}`);
     C.ok(r4.why === 'time' && r4.win !== r4.att4, `solo: running the clock out didn't win it for the defenders: ${JSON.stringify(r4)}`);

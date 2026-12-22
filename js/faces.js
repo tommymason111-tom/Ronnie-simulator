@@ -7,8 +7,8 @@ const cache = new Map(), loaded = [];
 export function onFaceLoad(fn) { loaded.push(fn); }
 export function offFaceLoad(fn) { const i = loaded.indexOf(fn); if (i >= 0) loaded.splice(i, 1); }
 const told = (id) => { for (const fn of loaded) try { fn(id); } catch (e) {} };
-export const inkURL = (id) => `./assets/portraits/ink/${id}.webp`;
-export const portraitURL = (id) => `./assets/portraits/${id}.webp`;
+export const inkURL = (id) => `./assets/portraits/ink/${id}.webp${window.FACE_V || ''}`;
+export const portraitURL = (id) => `./assets/portraits/${id}.webp${window.FACE_V || ''}`;
 const HEAD = [52, 6, 136, 136];      // (where the head is in a 240x240 3D portrait: x, y, w, h)
 const clean = (id) => String(id || 'ronnie').toLowerCase().replace(/[^a-z0-9_-]/g, '') || 'ronnie';
 // face(id): { img, crop } — img is null until a picture has loaded; crop is the [x, y, w, h] to draw (null = all of it)
