@@ -5,6 +5,7 @@
 import { launch, newPage, sleep, checker, ROOT } from './lib/game.mjs';
 import path from 'path';
 import fs from 'fs';
+import crypto from 'crypto';
 
 // every visible piece of the screen that isn't inside another: none of them may overlap
 const overlaps = (scr) => { const sc = document.querySelector(`.screen[data-s="${scr}"]`);
@@ -65,6 +66,8 @@ export default async function () {
     // loading screens; every file the picker can ask for is there; no canvases beyond the picker's own; nothing's redrawn while nobody on the card moves
     const files = ['pub', 'garden', 'shop', 'restaurant'].flatMap(i => ['s', 'w', 't', 'x', 'w_life', 't_life', 'x_life'].map(k => i + '_' + k)).concat('pub_b'), gone = files.filter(n => !fs.existsSync(path.join(ROOT, 'assets/ink/cards', n + '.webp')));
     C.ok(!gone.length, `cards missing from assets/ink/cards: ${gone}`);
+    const md = crypto.createHash('md5'); for (const n of fs.readdirSync(path.join(ROOT, 'assets/ink/cards')).filter(n => n.endsWith('.webp')).sort()) md.update(n).update(fs.readFileSync(path.join(ROOT, 'assets/ink/cards', n)));
+    C.ok(fs.readFileSync(path.join(ROOT, 'js/howto.js'), 'utf8').includes(`const CARD_V = '${md.digest('hex').slice(0, 8)}'`), 'the cards have changed but not their addresses (CARD_V in js/howto.js): players would be shown saved old ones. Run node tools/loadcast/bake_cards.mjs');
     const cards = [];
     for (const id of ['garden', 'shop', 'restaurant', 'pub']) { await p.evaluate(id => document.querySelector(`.mp-th[data-id="${id}"]`).click(), id); await sleep(700);
       cards.push(await p.evaluate(id => { const c = document.querySelector('#place-track .scene.cur canvas'), t = document.querySelector(`.mp-th[data-id="${id}"] canvas`); return [id, /cards\/\w+/.exec(c.__card || '') + '', /cards\/\w+/.exec(t.__card || '') + '']; }, id)); }

@@ -4,7 +4,7 @@
 // For each place: assets/ink/cards/<place>_{s,w,t}.webp (s: small, 16:10, the thumbnails; w: the 16:10 card; t: the near-square
 // card on a phone held upright; x: the squat one on a short phone; b: nobody in it, the FREE ROAM card's street) and <place>_{w,t,x}_life.webp: only the bits of the picture that change as people move, with the
 // table of where they go written into howto.js between the CARD_LIFE marks. A card is a window on the scene: V below.
-import fs from 'fs'; import path from 'path'; import vm from 'vm'; import { fileURLToPath } from 'url'; import { createRequire } from 'module';
+import fs from 'fs'; import crypto from 'crypto'; import path from 'path'; import vm from 'vm'; import { fileURLToPath } from 'url'; import { createRequire } from 'module';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(HERE, '../..'), OUT = path.join(ROOT, 'assets/ink/cards'), HOW = path.join(ROOT, 'js/howto.js');
 const { createCanvas, loadImage, Path2D } = createRequire(path.join(process.env.MODS || HERE, 'x.js'))('@napi-rs/canvas');
 globalThis.window = globalThis.self = globalThis; globalThis.LSCARD = 1; globalThis.Path2D = Path2D; globalThis.OffscreenCanvas = class { constructor(w, h) { return createCanvas(w, h); } };
@@ -47,4 +47,6 @@ for (const [place, v] of Object.entries(V)) { if (only.length && !only.includes(
     const AW = 1024, tab = []; let x = 0, y = 0, rh = 0; for (const p of bits) { const w = p.b[2] - p.b[0], h = p.b[3] - p.b[1], cells = []; for (let i = 0; i < p.f.length; i++) { if (x + w > AW) { x = 0; y += rh + 4; rh = 0; } cells.push([x, y]); x += w + 4; rh = Math.max(rh, h); } tab.push({ at: [p.b[0], p.b[1], w, h], cells, ...(p.seq ? { seq: p.seq } : { ms: p.ms }) }); p.t = cells; }
     const at = createCanvas(AW, y + rh), ag = at.getContext('2d'); for (const p of bits) p.f.forEach((d, i) => { const w = p.b[2] - p.b[0], h = p.b[3] - p.b[1], c = createCanvas(w, h); c.getContext('2d').putImageData(d, -p.b[0], -p.b[1]); ag.drawImage(c, ...p.t[i]); });
     sizes.push(save(at, `${place}_${shape}_life.webp`)); LIFE[`${place}_${shape}`] = tab; console.log(place, shape, `${CW}x${CH}`, sizes.join(', '), `life ${AW}x${y + rh}`, bits.map(b => b.n).join(' ')); } }
-if (old) fs.writeFileSync(HOW, src.replace(RE, (m, a) => `${a}const CARD_LIFE = ${JSON.stringify(LIFE)};\n`)); else console.log('(howto.js has no CARD_LIFE line)');
+// CARD_V, on the end of every card's address: made from the pictures themselves, so it changes when they do (tests/pickers checks it)
+const h = crypto.createHash('md5'); for (const n of fs.readdirSync(OUT).filter(n => n.endsWith('.webp')).sort()) h.update(n).update(fs.readFileSync(path.join(OUT, n))); const ver = h.digest('hex').slice(0, 8);
+if (old) fs.writeFileSync(HOW, src.replace(RE, (m, a) => `${a}const CARD_LIFE = ${JSON.stringify(LIFE)};\n`).replace(/const CARD_V = '[^']*';/, `const CARD_V = '${ver}';`)); else console.log('(howto.js has no CARD_LIFE line)');
