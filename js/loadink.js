@@ -82,7 +82,7 @@
     // a car one way, then one the other, along the clear lane, behind whatever stands nearer
     const cars = of('car'); cars.forEach((p, i) => { const w = q(p.w), e = img(L, p.url, 0, q(p.y), w, q(p.h)), from = p.dir > 0 ? -w - 4 : vw + 4, to = p.dir > 0 ? vw + 4 : -w - 4, n = cars.length, a = (i + 0.08) / n, b = a + Math.min(0.72 / n, (2600 + vw * 2.2) / p.ms), at = (x) => `translate3d(${x}px,0,0)`;
       e.dataset.ls = 'car'; go(e, [{ offset: 0, transform: at(from) }, { offset: a, transform: at(from) }, { offset: b, transform: at(to) }, { offset: 1, transform: at(to) }], p.ms, { delay: -p.ms * 0.04 }); });
-    of('front').forEach(flat); of('prop').forEach(flat);
+    of('front').forEach(flat);
     const A = J.about; A.smoke.forEach(([x, y, s], i) => { const m = q(s); puffs(L, q(x), q(y) - 0.05 * m, { n: 5, r: 0.2 * m, rise: 1.7 * m, drift: (J.place === 'pub' ? 1 : -1) * 0.55 * m, ms: 5200 + i * 700, a: A.lit ? 0.34 : 0.55, grow: 3, col: A.lit ? '196,178,206' : '236,238,244' }); });
     // the people and the dogs, the far ones first: each breathes and shifts their weight a little while they wave, eat, drink and blink
     const who = []; J.parts.filter(p => p.k === 'who' || p.k === 'pet').sort((a, b) => b.d - a.d).forEach((p, i) => {

@@ -25,7 +25,7 @@
     for (let x = XL + 1.0; x < 27; x += 2.5) if (x < dx0 - 0.1 || x > dx1 + 0.3) if (x < 16) gline([[x, R1], [x, R0]], WL, 0.11);
     for (let i = 0; i < 3; i++) { const x = dx0 + i * 3.7; gline([[x, R1], [x, R0]], YL, 0.13); gline([[x + 2.5, R1], [x + 2.5, R0]], YL, 0.13); gline([[x, R0], [x + 2.5, R0]], YL, 0.13); gline([[x, R1], [x + 2.5, R1]], YL, 0.13); chair(S, x + 1.25, (R1 + R0) / 2 - 0.2, YL);
       if (i < 2) { const a = x + 2.5, b = x + 3.7; S.clipTo([[a, 0, R0], [b, 0, R0], [b, 0, R1], [a, 0, R1]], () => { for (let z = R0 - 1.4; z < R1; z += 0.62) gline([[a, z], [b, z + 1.2]], YL, 0.11); }); gline([[a, R0], [b, R0]], YL, 0.13); gline([[a, R1], [b, R1]], YL, 0.13); } }
-    for (let x = 4.3; x < 40; x += 2.5) if (!K.words([x, 4.7], [x, -1])) gline([[x, 4.7], [x, -1]], WL, 0.11);
+    if (wide) for (let x = 4.3; x < 40; x += 2.5) if (!K.words([x, 4.7], [x, -1])) gline([[x, 4.7], [x, -1]], WL, 0.11);
     // the zebra to the doors down the side of the shop, an arrow in the aisle
     for (let i = 0; i < 7; i++) { const x = KX + 0.35 + i * 0.95; gpoly([[x, FZ + 1.7], [x + 0.55, FZ + 1.7], [x + 0.55, FZ + 4.2], [x, FZ + 4.2]], WL); }
     { const ax = wide ? 11.5 : 9.5, az = 6.3; gpoly([[ax + 1.2, az - 0.13], [ax + 1.2, az + 0.13], [ax - 0.2, az + 0.13], [ax - 0.2, az + 0.42], [ax - 1.25, az], [ax - 0.2, az - 0.42], [ax - 0.2, az - 0.13]], WL); }
@@ -55,7 +55,7 @@
     yield;
     // ================= WHAT STANDS IN FRONT, far to near
     const things = [], put = (x, z, f) => things.push([S.depth(x, z), f]);
-    S.lane({ d: wide ? 14.4 : 12.6, cars: [['hatch', '#e9b52c', 1], ['suv', '#3f7fc0', -1]], ms: 17000 });      // (a car or two across the car park, behind the lads and in front of the bollards)
+    // (no traffic here: anywhere a car could cross the car park is right behind the lads' faces and the trolley, or in front of the doors)
     front(S, K, dusk, wide, put);
     yield; yield* S.stand(things); return S;
   }
@@ -194,7 +194,7 @@
   // Aidan's hand is on the end trolley's handle (his grip is GX out from him)
   const GX = 0.5, SPOT = { wide: { a: [-1.95, 12.2], n: 5, o: [3.95, 12.4] }, tall: { a: [-1.3, 8.8], n: 3, o: [2.2, 8.9] } };      // (across the screen from its middle, and how far off)
   const cast = () => ['aidan_trolley', 'oliver_wave'];
-  const people = (S) => { const q = SPOT[S.W > S.H ? 'wide' : 'tall']; S.live.prop = { d: q.a[1], f: (S1) => crew(S1, q) }; S.people([['oliver_wave', ...S.unview(...q.o)], ['aidan_trolley', ...S.unview(...q.a)]]); };      // (the trolley's its own picture: the cars go behind it)
+  const people = (S) => { const q = SPOT[S.W > S.H ? 'wide' : 'tall']; S.people([['oliver_wave', ...S.unview(...q.o)], ['aidan_trolley', ...S.unview(...q.a)]]); crew(S, q); };
   function crew(S, q) { const at = (dx, dz = 0) => S.unview(q.a[0] + dx, q.a[1] + dz), S2 = Object.assign({}, S), base = S.plane;      // (people are drawn square on to the screen, so the trolleys run square on to it too)
     S2.plane = (o, a, b, f) => { const w0 = at(o[0], o[2]), w1 = at(a[0], a[2]); return base([w0[0], o[1], w0[1]], [w1[0], a[1], w1[1]], [w0[0], b[1], w0[1]], f); }; S2.shadow = (x, zz, rx, rz, a) => { const w = at(x, zz); S.shadow(w[0], w[1], rx, rz, a); };
 trolley(S2, GX, 0, q.n, { load: load(S2), k: 0.93 }); }

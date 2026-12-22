@@ -4,7 +4,6 @@
 //   LSBUILD.run({ place, mood, W, H, row, art }, emit): emit(id, canvas, type, about) for each picture, W x H device pixels:
 //   'scene'  the whole street and sky, no clouds and nobody in it (it covers the screen, so it can show on its own)
 //   'cloud'  each cloud; 'band' the street again from the horizon up, see-through sky, to go over the clouds
-//   'prop' something that stands in front of the cars but isn't a person (Lidl's trolley)
 //   'car' + 'front'  a car side on, and what stands nearer than its lane; 'who' a person; 'pet' a dog (frames in one picture)
 //   then it returns { smoke, glows }: where the chimneys and the lights are
 (function () {
@@ -54,7 +53,6 @@
     for (const c of S2.live.clouds) { let p = c.c; if (c.flip) { const [m, mg] = cv(c.w, c.h); mg.translate(c.w, 0); mg.scale(-1, 1); mg.drawImage(c.c, 0, 0); p = m; } emit('cloud', p, PNG, { x: c.x, y: c.y, w: c.w, h: c.h }); yield; }
     const Z = L.lane; if (Z && Z.near) { const im = g.getImageData(0, Z.y, W, Z.h), a = im.data; for (let i = 0; i < Z.mask.length; i++) if (!Z.mask[i]) a[i * 4 + 3] = 0; const [f, fg] = cv(W, Z.h); fg.putImageData(im, 0, 0); emit('front', f, PNG, { x: 0, y: Z.y, w: W, h: Z.h }); yield; }
     if (Z) for (const c of Z.cars) { emit('car', ...((q) => [q[0], PNG, q[1]])(car(c, S, K))); yield; }
-    if (L.prop) { const d = L.prop.d, y0 = Math.max(0, Math.floor(S.PV([0, 1.9, d])[1])), h = Math.min(H, Math.ceil(S.PV([0, 0, d - 1.2])[1])) - y0, [p, pg] = cv(W, h); pg.translate(0, -y0); pg.lineJoin = pg.lineCap = 'round'; L.prop.f(K.make(pg, W, H, S.cam, S.mood)); emit('prop', p, PNG, { x: 0, y: y0, w: W, h }); yield; }
     free(main);
     for (const p of L.pets) { const [c, m] = pet(p, S, K); emit('pet', c, PNG, m); yield; }
     for (const f of L.folk) { const im = o.art[f.n]; if (!im) continue; const [c, m] = who(f, im, S.mood, K); emit('who', c, PNG, m); yield; }

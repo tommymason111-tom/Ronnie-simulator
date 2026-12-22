@@ -8,7 +8,7 @@
 
   function* draw(g, W, H, moodName) {
     const mood = STREET.MOODS[moodName], wide = W > H, dusk = mood.lit, U = wide ? Math.min(W / 1920, H / 1080) : Math.min(W / 1080, H / 1920), more = H / U - (wide ? 1080 : 1920);
-    const V = wide ? { f: 1330, hy: 628, h: 2.5, x: 8.4, yaw: -21, cx: 0.5 } : { f: 1290, hy: 955, h: 3.6, x: 9.7, yaw: -32, cx: 0.49 };
+    const V = wide ? { f: 1330, hy: 616, h: 2.5, x: 8.4, yaw: -21, cx: 0.5 } : { f: 1290, hy: 955, h: 3.6, x: 9.7, yaw: -32, cx: 0.49 };
     const cam = { f: V.f * U, cx: W * V.cx, hy: (V.hy + more * 0.45) * U, h: V.h, U, x: V.x, yaw: V.yaw };
     const S = InkStreet.make(g, W, H, cam, mood), { col, ink, raw, P, plane, on, rect, fill, stroke, path, trim, mass, win, door, pipe, ridge, text, shadeOn, gpoly, gline, gell, tree, hedge, css, lerp } = S;
     const K = STREET.kit(S, wide), { slope } = K, lit = (z) => S.lwAt(P(z)[2]);

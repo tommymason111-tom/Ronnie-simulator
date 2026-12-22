@@ -60,7 +60,7 @@
     yield;
     // ================= WHAT STANDS IN FRONT OF IT, far to near
     const things = [], put = (z, f) => things.push([z, f]);
-    S.lane({ d: wide ? 34.5 : 40, cars: [['estate', '#c43a34', 1], ['hatch', '#e8e4da', -1]], ms: 19000 });      // (a car or two across the car park, between the beds and the pub)
+    if (!wide) S.lane({ d: 48.6, cars: [['estate', '#c43a34', 1], ['hatch', '#e8e4da', -1]], ms: 19000 });      // (a car or two across the car park, close to the pub: from up here that's clear over everybody's heads. On a wide screen we're at eye level, so any car would be behind their faces: none)
     front(S, B, dusk, wide, { put, wS, wW, slope, HW, ent, pv, V, ...K });
     yield; yield* S.stand(things);
     return S;
