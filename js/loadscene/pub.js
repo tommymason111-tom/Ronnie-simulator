@@ -232,7 +232,7 @@
 
   // ------------------------------------------------------------------------------------------------ the lobby from higher up (high.js)
   function* high(g, W, H, moodName) {
-    const mood = STREET.MOODS[moodName], wide = W > H, dusk = mood.lit, cam = HIGH.cam(W, H, wide ? 2.1 : 1.4, wide ? { at: [0, 60], X: -420, s: 32.5 } : { at: [0, 60], X: -326, s: 29.5 });
+    const mood = STREET.MOODS[moodName], wide = W > H, dusk = mood.lit, cam = HIGH.cam(W, H, wide ? 8.4 : 4.85, wide ? { at: [0, 60], X: -550, s: 36.4 } : { at: [0, 60], X: -394, s: 32 });
     const S = InkStreet.make(g, W, H, cam, mood), { col, ink, raw, P, stroke, gpoly, gline, tree, hedge, css } = S, K = STREET.kit(S, wide), { wS, wW, slope, house } = K, G = S.unview;
     g.lineJoin = 'round'; g.lineCap = 'round'; const B = S.frame(0, 60, 45), GB = (u, v) => { const p = B(u, 0, v); return [p[0], p[2]]; }, V = { h: cam.h }, L = (pts, c) => gpoly(pts.map(p => G(...p)), c), ln = (pts, c, w) => gline(pts.map(p => G(...p)), c, w), near = wide ? 7 : 3.2, D = 60 - cam.z;      // (D: how far off the pub's near corner is)
     // ---- the ground, all of it before anything stands on it: tarmac, the bays, the brick path from the porch right up to us
@@ -244,7 +244,7 @@
     const { edge } = HIGH.way(S, { E, cw: 0.34, ch: 0.17, pal: ['#a86f55', '#bb8668', '#9b6450', '#c4937a', '#b27a5f', '#a26a58'], bed: '#7d5344', joint: '#5d3a30', course: '#8d5a49', shine: '#e2b79c' });
     yield;
     // the car park's bays either side of it, the pub's own shade
-    if (wide) for (const q of [-1, 1]) for (let x = 11.2; x < 26; x += 2.6) ln([[q * x, 29.2], [q * x, 34.2]], col('#e9e6dc', 'ground', 0.9), 0.1); else for (const q of [-1, 1]) for (let d = 9; d < 41; d += 2.6) if (q > 0 || d < 37) ln([[q * 4.9, d], [q * 9.9, d]], col('#e9e6dc', 'ground', 0.9), 0.1);
+    if (wide) for (const q of [-1, 1]) for (let x = 10.6; x < 30; x += 2.6) ln([[q * x, 37.5], [q * x, 42.5]], col('#e9e6dc', 'ground', 0.9), 0.1); else for (const q of [-1, 1]) for (let d = 9; d < 41; d += 2.6) if (q > 0 || d < 37) ln([[q * 4.9, d], [q * 9.9, d]], col('#e9e6dc', 'ground', 0.9), 0.1);
     gpoly([GB(9, 4.6), GB(16, 4.6), GB(18, 14.4), GB(9.4, 14.4)], css(mood.shadow, 0.34)); gpoly([GB(-0.02, -9), GB(-0.02, 0), GB(4.8, 0.02), GB(4.8, 0.5), GB(-0.5, 0.5), GB(-0.5, -9)], css(mood.shadow, 0.32));
     yield;
     // ---- behind it: dark trees and roofs either side, paler the further off
@@ -254,9 +254,9 @@
     S.haze = 0.24; for (const [x, z, h, seed] of more([[-24, 33, 9, 3], [-17.5, 27, 8, 5], [-31, 29, 10, 6], [24, 29, 9, 9], [32, 33, 11, 8], [17, 35, 9, 12]], [[-40, 30, 10, 13], [-47, 26, 9, 14], [-55, 24, 10, 15], [-36, 20, 8, 16], [40, 27, 9, 17], [48, 24, 10, 18], [56, 28, 9, 19]])) T(x, z, h, { seed, w: h * 0.85 });
     S.haze = 0.12; hedge(cam.x - 40, -7.4, 79, 1.8, { seed: 61, pal: 'DARKG' }); if (wide) { hedge(cam.x - 62, cam.x - 39.5, 78, 1.8, { seed: 62, pal: 'DARKG' }); hedge(cam.x + 21, cam.x + 62, 76, 1.8, { seed: 63, pal: 'DARKG' }); } S.haze = 0; yield;
     pub(S, B, dusk, { wS, wW, slope }); yield;
-    const things = [], put = (z, f) => things.push([S.depth(cam.x, z), f]), cp = (x, d, f) => { const p = G(x, d); put(p[1], () => f(...p)); }; front(S, B, dusk, wide, { put, wS, wW, slope, V, ...K, high: wide ? G(8.6, 37.5) : G(5.3, 33) });
-    for (const [x, d, kind, a, c] of wide ? [[-15.1, 31.7, 'saloon', 90, '#3f6fb5'], [17.7, 31.7, 'estate', 270, '#8f2f33'], [12.5, 31.7, 'hatch', 90, '#d8d2c4']] : [[10.6, 38.7, 'estate', 0, '#8f2f33'], [-10.6, 33.5, 'saloon', 180, '#3f6fb5']]) cp(x, d, (X, Z) => S.car(kind, X, Z, a, c, {}));
-    const ds = []; for (let d = wide ? 30.5 : 16.5; d < pd - 7.2; d += wide ? 4.6 : 6.2) ds.push(d); HIGH.lights(S, ds, edge, (x, z, f) => put(z, f)); { const p = G(0, 15); S.pool(...p, wide ? 13 : 5.2, 7, '#7f86d8', 0.16); }
+    const things = [], put = (z, f) => things.push([S.depth(cam.x, z), f]), cp = (x, d, f) => { const p = G(x, d); put(p[1], () => f(...p)); }; front(S, B, dusk, wide, { put, wS, wW, slope, V, ...K, high: wide ? G(23.4, 52) : G(11.3, 55) });
+    for (const [x, d, kind, a, c] of wide ? [[-19.7, 40, 'saloon', 90, '#3f6fb5'], [19.7, 40, 'estate', 270, '#8f2f33'], [14.5, 47, 'hatch', 90, '#d8d2c4']] : [[10.6, 36.5, 'estate', 0, '#8f2f33'], [-10.6, 33.5, 'saloon', 180, '#3f6fb5']]) cp(x, d, (X, Z) => S.car(kind, X, Z, a, c, {}));
+    HIGH.lights(S, wide ? [22, 46] : [15.6, 55], edge, (x, z, f) => put(z, f)); { const p = G(0, 15); S.pool(...p, wide ? 13 : 5.2, 7, '#7f86d8', 0.16); }
     yield; yield* S.stand(things); return S;
   }
 

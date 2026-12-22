@@ -8,7 +8,7 @@
 
   function* draw(g, W, H, moodName, hi) {      // (hi: the lobby from higher up, high.js. The car park comes right up to us, bay after bay)
     const mood = STREET.MOODS[moodName], wide = W > H, dusk = mood.lit, U = wide ? Math.min(W / 1920, H / 1080) : Math.min(W / 1080, H / 1920), more = H / U - (wide ? 1080 : 1920);
-    const V = wide ? { f: 1420, hy: 612, h: 2.6, cx: 0.455 } : { f: 1430, hy: 985, h: 3.5, cx: 0.5 }, cam = hi ? HIGH.cam(W, H, wide ? 2.1 : 1.8, wide ? { at: [XR, FZ], X: 300, s: 35, yaw: -28 } : { at: [XR, FZ], X: 268, s: 35.5, yaw: -24 }) : { f: V.f * U, cx: W * V.cx, hy: (V.hy + more * 0.45) * U, h: V.h, U, x: 26.6, yaw: -42 };
+    const V = wide ? { f: 1420, hy: 612, h: 2.6, cx: 0.455 } : { f: 1430, hy: 985, h: 3.5, cx: 0.5 }, cam = hi ? HIGH.cam(W, H, wide ? 8 : 6, wide ? { at: [XR, FZ], X: 336, s: 39.2, yaw: -28 } : { at: [XR, FZ], X: 302, s: 37.5, yaw: -24 }) : { f: V.f * U, cx: W * V.cx, hy: (V.hy + more * 0.45) * U, h: V.h, U, x: 26.6, yaw: -42 };
     const S = InkStreet.make(g, W, H, cam, mood), { col, ink, raw, P, plane, on, rect, fill, stroke, path, trim, mass, text, shadeOn, gpoly, gline, gell, tree, hedge, css, lerp } = S;
     const K = STREET.kit(S, wide);
     g.lineJoin = 'round'; g.lineCap = 'round';
@@ -172,8 +172,7 @@
     // bottle banks and a hedge in the far corner
     for (const [x, c, t] of [[17.6, '#2f7a46', 'GLASS'], [19.3, '#2a5fa8', 'PAPER']]) put(x, 52, () => { S.haze = 0.1; const pl = plane([x, 0, 52], [x + 1.4, 0, 52], [x, 1, 52], 'W'); mass([{ pl, pts: [[0.05, 0], [1.35, 0], [1.4, 1.3], [1.1, 1.75], [0.3, 1.75], [0, 1.3]], mat: 'flat', c }], { lw: 2.2 }); text(pl, t, 0.7, 0.6, 0.24, FNT, '#ffffff', { max: 1.1, d: 0.02 }); S.haze = 0; });
     // from higher up: a few more parked in the rows either side of where everybody stands
-    if (hi) for (const [cx, d, k, c] of wide ? [[-17, 37, 'saloon', '#3f6fb5'], [-13.4, 31, 'hatch', '#d8d2c4']] : [[-12, 29, 'saloon', '#3f6fb5'], [8.6, 30, 'suv', '#5d6b52']]) { const p = S.unview(cx, d), z = p[1] > -0.1 ? 2.3 : -2.5, x = -23.2 + (Math.round((p[0] + 23.2) / 2.5 - 0.5) + 0.5) * 2.5; put(x, z, () => S.car(k, x, z, z > 0 ? 270 : 90, c, {})); }
-    if (hi && wide) put(25.55, 2.3, () => S.car('suv', 25.55, 2.3, 270, '#8f2430', {}));
+    if (hi) for (const [cx, d, k, c] of wide ? [[-19, 38, 'saloon', '#3f6fb5'], [-15, 41, 'hatch', '#d8d2c4']] : [[-12, 29, 'saloon', '#3f6fb5'], [8.6, 30, 'suv', '#5d6b52']]) { const p = S.unview(cx, d), z = p[1] > -0.1 ? 2.3 : -2.5, x = -23.2 + (Math.round((p[0] + 23.2) / 2.5 - 0.5) + 0.5) * 2.5; put(x, z, () => S.car(k, x, z, z > 0 ? 270 : 90, c, {})); }
     if (wide && !hi) put(-17, 11, () => { S.haze = 0.08; hedge(-23, -14.6, 9.6, 1.3, { seed: 33, pal: 'DARKG' }); S.haze = 0; });
     // a trolley somebody never brought back
     put(20.9, 15.2, () => trolley(S, 20.9, 15.2, 1, {})); }
