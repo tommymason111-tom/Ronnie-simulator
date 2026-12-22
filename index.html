@@ -248,7 +248,7 @@
   <meta name="apple-mobile-web-app-title" content="Ronnie">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <!-- the new home screen and lobby (js/lobbyui.js, css/lobby.css). sessionStorage rs_oldmenu = '1' keeps the old menu pages (their tests) -->
-  <script>try { if (sessionStorage.getItem('rs_oldmenu') !== '1') document.documentElement.classList.add('lob'); } catch (e) { document.documentElement.classList.add('lob'); }</script>
+  <script>try { if (sessionStorage.getItem('rs_oldmenu') !== '1' && sessionStorage.getItem('rs_vr') !== '1') document.documentElement.classList.add('lob'); } catch (e) { document.documentElement.classList.add('lob'); }</script>
   <script>
   // no text selection, callout menu, double-tap or pinch zoom on the game (typing fields, and anything marked data-copy, are left alone)
   (function () {

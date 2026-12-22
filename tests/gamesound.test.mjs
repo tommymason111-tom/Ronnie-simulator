@@ -53,13 +53,12 @@ export default async function () {
     C.ok(await waitTune(p, true), "the title tune didn't start after the first tap");
     await tapSel(p, '.playbtn'); await sleep(1200);
     C.ok(await tune(p), 'the title tune stopped when PLAY was pressed');
-    await tapSel(p, '#pick-solo'); await sleep(800);
-    await p.evaluate(() => document.querySelector('.scene[data-id="pub"]').click()); await tapSel(p, '.screen[data-s="place"] .bigbtn'); await sleep(800);
-    await p.evaluate(() => { const f = document.querySelector('.flip[data-id="everyone"]'); if (f) f.click(); }); await tapSel(p, '.screen[data-s="mode"] .bigbtn'); await sleep(800);
+    await p.waitForFunction(() => window.LobbyUI && LobbyUI.state.pg === 'home', null, { timeout: 60000, polling: 300 }).catch(() => {}); await sleep(600);      // (into the new lobby, js/lobbyui.js)
+    C.ok(await tapSel(p, '[data-a="tab:games"]'), 'no GAMES button in the lobby'); await sleep(800); await tapSel(p, '[data-a="tab:home"]'); await sleep(800);
     const menu = await p.evaluate(() => ({ screen: document.querySelector('#start .screen.on').dataset.s, live: window.__acs.filter(x => x.state !== 'closed').length, made: window.__acs.length }));
     C.ok(menu.live === 1, `the menus run ${menu.live} sound contexts at once (${menu.made} made): one is all an iPhone should have`);
     C.ok(await tune(p), `the title tune stopped in the menus (${menu.screen})`);
-    await hold(p); await tapSel(p, '#go'); await sleep(2000);
+    await hold(p); C.ok(await tapSel(p, '#lob .play'), 'no PLAY in the lobby'); await sleep(2000);
     const ls = await p.evaluate(() => !!document.querySelector('#loadscreen.on'));
     C.ok(ls && await tune(p), `the title tune stopped on the loading screen (loading: ${ls})`);
     C.ok(!errs(p).length, 'menus: page errors: ' + errs(p).slice(0, 3).join(' | '));

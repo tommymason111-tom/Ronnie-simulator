@@ -9,7 +9,7 @@
 // emote), rs-locks; friends.js with rs-friends and rs-pics.
 //   old screen -> page here: title, how -> none (the old page shows) | players, ready, room -> home | place, mode -> games |
 //   squad -> squad | mp -> room (MATES) | mpchar -> home, with YOUR CHARACTER open and JOIN ROOM on it
-// Off in a headset (its panel draws the old screens) and with sessionStorage rs_oldmenu = '1' (the tests of the old screens).
+// Off in a headset (its panel draws the old screens), while VR is switched on (html.vr-on) and with sessionStorage rs_oldmenu = '1' (the tests of the old screens).
 // The look: css/lobby.css. Pictures and their sizes: js/lobbydata.js, assets/home. Tests: tests/newlobby.test.mjs
 (function () {
   'use strict';
@@ -33,9 +33,10 @@
   lob.innerHTML = '<div id="lob-pg"></div><div id="lob-ov"></div>'; document.body.appendChild(lob);
   const pgs = $('#lob-pg'), ovs = $('#lob-ov');
   // Settings sat inside the title's page, which isn't showing here, and HOW TO PLAY and MEET THE SQUAD go back to the lobby.
-  // In the headset's home (body.hero-vr) it's all put back: its panel shows the old pages, title and all
+  // In the headset's home (body.hero-vr), and wherever VR is switched on (html.vr-on: ENTER VR is on the old title), it's all put
+  // back: the old pages show, title and all
   const setBox = $('#settings'), setHome = setBox && setBox.parentNode, setNext = setBox && setBox.nextSibling, backs = $$('.screen[data-s="how"] .backbtn[data-go="title"], .screen[data-s="squad"] .backbtn[data-go="title"]');
-  let vr = null; const headset = () => { const v = document.body.classList.contains('hero-vr'); if (v === vr) return false; vr = v; root.classList.toggle('lob', !v);
+  let vr = null; const headset = () => { const v = document.body.classList.contains('hero-vr') || root.classList.contains('vr-on'); if (v === vr) return false; vr = v; root.classList.toggle('lob', !v);
     if (setBox) { if (v) setHome.insertBefore(setBox, setNext && setNext.parentNode === setHome ? setNext : null); else document.body.appendChild(setBox); } backs.forEach(b => { b.dataset.go = v ? 'title' : 'players'; }); return true; };
   headset();
 
@@ -373,7 +374,7 @@
     sig = ''; draw(1);
   }
   addEventListener('rs-screen', follow); new MutationObserver(follow).observe($('#start'), { attributes: true, attributeFilter: ['class'] });
-  new MutationObserver(() => { if (headset()) follow(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  const vrWatch = new MutationObserver(() => { if (headset()) follow(); }); for (const e of [document.body, root]) vrWatch.observe(e, { attributes: true, attributeFilter: ['class'] });
   // someone came, went, got ready, changed character: only what changed is drawn again
   let sig = '', names = new Map();
   addEventListener('rs-lobby', () => {
