@@ -6,7 +6,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '../..'), NM = path.resolve(HERE, '../node_modules');
 export { ROOT };
-const TYPES = { '.js': 'application/javascript', '.mjs': 'application/javascript', '.html': 'text/html', '.json': 'application/json', '.glb': 'model/gltf-binary', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.css': 'text/css', '.svg': 'image/svg+xml' };
+export const TYPES = { '.js': 'application/javascript', '.mjs': 'application/javascript', '.html': 'text/html', '.json': 'application/json', '.glb': 'model/gltf-binary', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.css': 'text/css', '.svg': 'image/svg+xml' };
 // BROWSER=firefox or webkit (Safari's engine, as on every iPhone) runs the same tests in those instead of Chromium
 export const BROWSER = process.env.BROWSER || 'chromium';
 export async function launch({ args = [] } = {}) {
@@ -34,10 +34,10 @@ async function warmWebKit(b) {
 // VR=1, which runs them with the rs_vr dev toggle on. A page made with { xr: true } (the emulated Quest) always has the toggle on.
 export const VR_ON = process.env.VR === '1' || /export const VR_ENABLED = true/.test(fs.readFileSync(path.join(ROOT, 'js/config.js'), 'utf8'));
 export function vrSkip(name) { if (VR_ON) return false; console.log(`skip ${name}: VR disabled (config VR_ENABLED is false; VR=1 runs it with the rs_vr dev toggle)`); return true; }
-// a page on http://game.local/ serving the repo; every crash report the game sends lands in page.crashes (and its __crashNotes in page.notes)
+// a page on http://game.local/ serving the repo; every crash report the game sends lands in page.crashes
 export async function newPage(browser, { width = 900, height = 560, mobile = false, xr = false, warm = false, dsf = 1, video = null, uname = false } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height }, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: dsf, ...(video ? { recordVideo: { dir: video, size: { width, height } } } : {}) });
-  const page = await ctx.newPage(); page.errors = []; page.crashes = []; page.notes = [];
+  const page = await ctx.newPage(); page.errors = []; page.crashes = [];
   await ctx.routeWebSocket(/workers\.dev/, ws => ws.close());      // (nor its room server: a test's game always uses the local one)
   // (a room's games normally open with a WARM-UP until the host presses START: the tests of the modes themselves skip
   // it, so they start straight into the mode as before; warmup.test.mjs tests the warm-up, with { warm: true })
@@ -56,7 +56,7 @@ export async function newPage(browser, { width = 900, height = 560, mobile = fal
   // tests/places). Playwright hands WebKit's on as a page error, split at the first colon: put back together here)
   page.aborted = new Set();
   const unfinished = (t) => { const m = /at (\S+)\. \(Reason: CORS request did not succeed\)|Fetch API cannot load (\S+) due to access control checks\./.exec(t), u = m && (m[1] || m[2]);
-    return !!u && (page.aborted.has(u) || (!!m[2] && u.startsWith('http://game.local/'))); };
+    return !!u && (page.aborted.has(u) || (!!m[2] && /^http:\/\/(game\.local|localhost:\d+)\//.test(u))); };
   page.on('pageerror', e => { if (!(e.name && unfinished(e.name + ':/' + e.message))) page.errors.push('pageerror: ' + e.message); });
   page.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/Failed to load resource|net::ERR|WebSocket connection|Navigated away from page/.test(t) && !unfinished(t)) page.errors.push('console: ' + t.slice(0, 300)); });
   await page.route('**/*', async (r) => {
@@ -65,8 +65,7 @@ export async function newPage(browser, { width = 900, height = 560, mobile = fal
     if (/^http:\/\/localhost:\d+\//.test(u)) return r.continue();      // (the room server run locally: its leaderboards)      // (WebKit sends the page's own in-memory pictures through here too: let them be)
     if (u.startsWith('https://cdn.jsdelivr.net/npm/three@0.170.0/')) f = path.join(NM, 'three', u.split('three@0.170.0/')[1].split('?')[0]);
     else if (u.startsWith('https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/')) f = path.join(NM, 'cannon-es/dist/cannon-es.js');
-    else if (/\/crash$/.test(u.split('?')[0]) && r.request().method() === 'POST') { try { const c = JSON.parse(r.request().postData() || '{}'); (/^sound fell behind/.test(c.m) ? page.notes : page.crashes).push(c); } catch (e) {}      // (the sound's clock behind: __crashNote, not a crash, and true of a busy test machine)
-      return r.fulfill({ body: 'ok' }); }
+    else if (/\/crash$/.test(u.split('?')[0]) && r.request().method() === 'POST') { try { page.crashes.push(JSON.parse(r.request().postData() || '{}')); } catch (e) {} return r.fulfill({ body: 'ok' }); }
     else if (u.startsWith('http://game.local/')) f = path.join(ROOT, decodeURIComponent(u.slice(18).split('?')[0].split('#')[0]) || 'index.html');
     else if (/workers\.dev/.test(u)) { page.aborted.add(u); return r.abort(); }      // (tests never touch the real server)
     if (f && fs.existsSync(f) && fs.statSync(f).isFile()) {

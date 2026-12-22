@@ -13,6 +13,8 @@
 //   then nothing, what moves here first; Safari's bars gone and back before the other shape's picture came; decode() failing, or never answering (it goes up all the same,
 //   a moment later); a page killed in a room and loaded again. A picture not decoded whole, or anything moving without it, counts as wrong in every other part too.
 // - halfshot (only when PART names it): will WebKit take a screenshot while a picture's half sent, on a bare page and on this screen? If not, what brings it back?
+// - bisect (only when PART names it): what kills WebKit's drawing? This screen, the title it's shown over in these tests, or one thing on either, each on a fresh page,
+//   switched off (before it's ever drawn) or on its own: alive or dead. WHICH=where,screen,bare,title,only (default all), ROUNDS=3. It says, it doesn't judge: nothing it finds dead fails it.
 // PART=cold,warm,guest,odd,whole,real,next runs some of it, SIZE=1180x735 one size. SHOT_DIR= pictures of the first frames.
 //
 // In WebKit (BROWSER=webkit, CI's Linux build) cold, odd and next are skipped: that build's compositor crashes (a null pointer at
@@ -44,8 +46,8 @@ function watch() {
 const slow = async (p) => { let free = Date.now(); await p.route('**/assets/ink/loading/**', async r => {      // (1.6 Mbit/s, one thing after another, 150 ms there and back; the small copies held up a second more, so the colours before them get their turn)
   const u = new URL(r.request().url()).pathname, small = /small/.test(u), kb = small ? 28 : 230; free = Math.max(free, Date.now()) + kb * 5; await sleep(150 + free - Date.now() + (small ? 1200 : 0)); r.fallback().catch(() => {}); }); };
 const cpu = async (p, rate) => { try { const c = await p.context().newCDPSession(p); await c.send('Emulation.setCPUThrottlingRate', { rate }); return c; } catch (e) { return null; } };      // (Chromium's)
-async function open(b, [w, h, m], { line = true, url = 'index.html', from = 'http://game.local/' } = {}) {
-  const p = await newPage(b, { width: w, height: h, mobile: !!m, dsf: m ? 2 : 1 }); await p.addInitScript(watch); await p.route(/js\/main\.js/, r => r.fulfill({ body: '', contentType: 'application/javascript' })); if (line) await slow(p);
+async function open(b, [w, h, m], { line = true, url = 'index.html', from = 'http://game.local/', pre } = {}) {
+  const p = await newPage(b, { width: w, height: h, mobile: !!m, dsf: m ? 2 : 1 }); await p.addInitScript(watch); await p.route(/js\/main\.js/, r => r.fulfill({ body: '', contentType: 'application/javascript' })); if (line) await slow(p); if (pre) await pre(p);
   await p.goto(from + url, { waitUntil: 'commit', timeout: 0 }); await p.waitForFunction(() => window.__lsShow && window.LoadArt && window.LoadInk && window.__menuShow, null, { timeout: 120000 });
   await p.evaluate(() => { try { window.bootDone(); } catch (e) {} }); await p.waitForFunction(() => !document.getElementById('boot'), null, { timeout: 20000, polling: 30 }); return p;      // (the page's first load screen put away as the game does it, never hidden by hand)
 }
@@ -134,6 +136,45 @@ async function halfshot(b, C, what, first) {
     await p.context().close();
   } finally { sv.close(); }
 }
+// (one case: css, put in before anything's drawn; no: files that never come; js: run before the page's own; show: the loading screen, an empty one, or none; at: the menu page under it; gone: the menus put away first, as a game does)
+const OFF = (sel, what = 'display:none') => ({ css: `${sel}{${what.split(';').map(x => x + '!important').join(';')}}` }), S0 = [430, 775, 1];
+const TITLE = { 'turning rays': { css: '#start::before{display:none!important}' }, 'falling food': OFF('#rain'), logo: OFF('#logo'), '3D Ronnie': { ...OFF('.herobox'), no: /ronnieHero\.js/ }, buttons: OFF('.screen[data-s="title"] .menu-btns'), devices: OFF('#devrow'), 'corner buttons, tagline and dark blue': OFF('#start::after, .tagline, #snackscore, #cog, #lb-open, #fr-open, .dots') };
+const only = (k) => { const o = Object.entries(TITLE).filter(([n]) => n !== k).map(([, v]) => v); return { show: 0, css: o.map(v => v.css).join(' '), no: o.map(v => v.no).find(Boolean) }; };
+const still = () => { const a = Element.prototype.animate; Element.prototype.animate = function (...x) { return a.apply(this.closest('#loadscreen, .lsk') ? document.createElement('i') : this, x); }; };      // (what the loading screen's script moves: the same animations, on something that isn't there)
+const CASES = {
+  where: { 'the title alone, no loading screen': { show: 0 }, 'an empty loading screen over the title': { show: 'empty' }, 'the menus never drawn, the loading screen': OFF('#start'), 'the menus put away first, as a game does, then the loading screen': { gone: 1 }, 'the menus never drawn, no loading screen': { ...OFF('#start'), show: 0 },
+    'the SOLO OR TOGETHER page alone': { at: 'players', show: 0 }, 'the loading screen over the SOLO OR TOGETHER page': { at: 'players' }, 'over the title, 390x844': { size: [390, 844, 1] }, 'over the title, 1280x720, a mouse': { size: [1280, 720, 0] } },
+  screen: { 'without what moves': { no: /loading\/\w+\.bin/ }, 'without the picture': { no: /loading\/pub_\w+\.webp/ }, 'without its small copy': { no: /loading\/small_/ }, 'without any of the drawn part': OFF('#loadscreen .lss'), 'without the words': OFF('#loadscreen .lscard, #loadscreen .lsh'), 'without the bar': OFF('#loadscreen .lsbar'), 'no fading in': OFF('#loadscreen', 'transition:none'),
+    'no will-change': OFF('#loadscreen *', 'will-change:auto'), 'no contain': OFF('#loadscreen .lss', 'contain:none'), 'nothing clipped or rounded': OFF('#loadscreen *', 'overflow:visible;border-radius:0'), 'no shadows or outlines': OFF('#loadscreen *', 'box-shadow:none;text-shadow:none;-webkit-text-stroke-width:0'), 'nothing animated': { ...OFF('#loadscreen *', 'animation:none'), js: still } },
+  title: { ...Object.fromEntries(Object.entries(TITLE).map(([k, v]) => ['without the ' + k, v])), 'the rays still': { css: '#start::before{animation:none!important}' }, "the logo's glow off": OFF('#logo', 'filter:none'), "the logo's drop and wobble off": OFF('#logo', 'animation:none'), 'the letters still': OFF('#logo span span', 'animation:none'), "the letters' shine off (an animated filter), still hopping": OFF('#logo span span', 'animation:hop 1.6s ease-in-out infinite'),
+    "the bitten O's mask off": OFF('#logo .l1 span:nth-child(2)', '-webkit-mask-image:none;mask-image:none;transition:none'), 'PLAY still': OFF('.playbtn, .playbtn::after', 'animation:none'), 'no crumbs': OFF('.crumb'), 'every filter off': OFF('#start, #start *', 'filter:none'), 'every will-change off': OFF('#start, #start *', 'will-change:auto'),
+    'every animation off': OFF('#start, #start *, #start::before, #start *::before, #start *::after', 'animation:none;transition:none'), 'nothing on the page but the title and the loading screen': OFF('body > :not(#start):not(#loadscreen)') },
+  only: Object.fromEntries([...Object.keys(TITLE), 'nothing'].map(k => [`the title with only the ${k}, no loading screen`.replace('the nothing', 'nothing: its background'), only(k)])),
+};
+CASES.bare = Object.fromEntries(Object.entries(CASES.screen).map(([k, v]) => [k, { ...v, css: `${v.css || ''} #start{display:none!important}` }]));      // (the same, with no menus under it)
+async function bisect(C) {
+  const which = (process.env.WHICH || Object.keys(CASES).join()).split(','), N = +process.env.ROUNDS || 3, list = which.flatMap(w => [w === 'bare' ? ['bare CONTROL: the loading screen, the menus never drawn, nothing else off', OFF('#start')] : [`${w} CONTROL: the loading screen over the title, nothing off`, {}], ...Object.entries(CASES[w]).map(([k, v]) => [`${w}: ${k}`, v])]), got = new Map(list.map(([n]) => [n, []])); let b = null;
+  const run = async (o) => {      // (alive after 8 s of drawing, or how and when it died: from the page's own frames, not a screenshot)
+    let p, died = null, t0 = Date.now(), up = false; const crash = new Promise(ok => { died = ok; }), left = (ms, q) => Promise.race([q, crash, sleep(ms).then(() => 'no answer')]);
+    try {
+      const came = await left(90000, open(b, o.size || S0, { line: false, pre: async (q) => { p = q; p.on('crash', () => died('crashed')); p.on('close', () => died('closed')); if (o.no) await p.route(o.no, r => r.abort()); if (o.js) await p.addInitScript(o.js);
+        if (o.css) await p.addInitScript((css) => { const put = () => { if (!document.head) return false; const e = document.createElement('style'); e.id = '__off'; e.textContent = css; document.head.appendChild(e); return true; }; if (!put()) { const m = new MutationObserver(() => { if (put()) m.disconnect(); }); m.observe(document, { childList: true, subtree: true }); } }, o.css); } }));
+      if (typeof came === 'string') return { r: 'DEAD', say: `${came} before the loading screen` }; t0 = Date.now();
+      const on = await left(10000, p.evaluate(async ([at, gone, show, css]) => { if (at) { document.querySelector('.playbtn').click(); await new Promise(r => setTimeout(r, 900)); } if (gone) document.getElementById('start').classList.add('gone'); if (show === 'empty') document.getElementById('loadscreen').classList.add('on'); else if (show !== 0) window.__lsShow('pub', 'everyone');
+        const sel = [...css.matchAll(/([^{}]+)\{/g)].flatMap(m => m[1].replace(/::(before|after)/g, '').split(', ')).map(x => x.trim()), miss = sel.filter(x => { try { return !document.querySelector(x); } catch (e) { return true; } }); return { none: miss, put: !css || !!document.getElementById('__off') }; }, [o.at || '', !!o.gone, o.show === undefined ? 1 : o.show, o.css || '']));
+      if (typeof on === 'string') return { r: 'DEAD', say: `${on} as it came up` }; up = true; let anims = '';
+      while (Date.now() - t0 < 8000) { const a = await left(10000, p.evaluate(() => new Promise(ok => { setTimeout(() => ok({ none: 1 }), 5000); let n = 0; const f = () => { if (++n > 3) ok({ n: document.getAnimations().length }); else requestAnimationFrame(f); }; requestAnimationFrame(f); })));
+        if (typeof a === 'string' || a.none) return { r: 'DEAD', say: `${typeof a === 'string' ? a : 'answers, but draws no frames'} ${((Date.now() - t0) / 1000).toFixed(1)} s in` }; anims = a.n; await sleep(200); }
+      return { r: 'alive', say: `${anims} animations${on.put ? '' : ', ITS CSS NEVER WENT IN'}${on.none.length ? ', nothing there matches ' + on.none.join(' and ') : ''}` };
+    } catch (e) { const m = String(e.message || e).split('\n')[0].slice(0, 160); return { r: /closed|crashed/i.test(m) || !b.isConnected() ? 'DEAD' : 'ERROR', say: `${m}${up ? '' : ' (before it was up)'}` }; }
+    finally { died('over'); if (p) await Promise.race([p.context().close().catch(() => {}), sleep(5000)]); }
+  };
+  for (let n = 1; n <= N; n++) for (const [name, o] of list) {      // (round by round, so a browser having a bad minute doesn't fall on one case; a new browser after each death)
+    if (!b || !b.isConnected()) b = await launch(); const r = await run(o); got.get(name).push(r); console.log(`  ${new Date().toISOString().slice(11, 19)} ${n}/${N} ${r.r} ${name}: ${r.say}`); if (r.r !== 'alive') { await Promise.race([b.close().catch(() => {}), sleep(10000)]); b = null; }
+  }
+  if (b) await b.close().catch(() => {}); console.log('\n  ALL OF IT (alive / rounds):');
+  for (const [name, l] of got) console.log(`  ${l.filter(x => x.r === 'alive').length}/${l.length}  ${name}`); const bad = [...got].filter(([, l]) => l.some(x => x.r === 'ERROR')).map(([n]) => n); C.ok(!bad.length, `bisect: not looked at properly: ${bad.join('; ')}`);
+}
 async function whole(b, C) {
   const sv = await halves(), { letGo } = sv, L = { line: false, from: sv.from };
   const at = (p) => p.evaluate(() => { window.__tick(); return window.__look(); }), lsk = (p) => p.evaluate(() => document.querySelectorAll('.lsink .lsk:not([data-off])').length), S = [430, 775, 1], say = [];
@@ -190,6 +231,7 @@ export default async function () {
   // (each on its own: a browser that dies in one is started again for the next, and says where it was)
   const one = async (name, f, ...a) => { for (let n = BROWSER === 'webkit' ? 3 : 1; n--;) if (!await once(name, n, f, a)) return; };
   const once = async (name, left, f, a) => { let again = false; if (!b || !b.isConnected()) { b = await launch(); b.on('disconnected', () => console.log(`  (the browser's gone, ${new Date().toISOString().slice(11, 19)})`)); } try { await f(b, C, ...a); } catch (e) { again = left > 0 && /Target crashed|has been closed/.test(String(e.message || e)); console.log(`  ${name}: ${again ? 'WEBKIT ITSELF CRASHED, so again: ' : ''}${String(e.stack || e).slice(0, again ? 160 : 700)}`); if (!again) C.ok(false, `${name}: ${b.isConnected() ? '' : 'the browser died: '}${String(e.message || e).slice(0, 200)}`); } for (const c of b.isConnected() ? b.contexts() : []) await c.close().catch(() => {}); if (again) { await b.close().catch(() => {}); b = null; } return again; };
+  if (PART.split(',').includes('bisect')) await bisect(C);
   try { for (const s of SIZES) { if (part('cold')) await one('cold ' + s.slice(0, 2).join('x'), cold, s); if (part('warm')) await one('warm ' + s.slice(0, 2).join('x'), warm, s); }
     if (PART.split(',').includes('halfshot')) for (const w of ['a bare page, not in it', 'a bare page, in it', 'the loading screen']) for (const n of [1, 0.5, 0]) await one(`halfshot ${w} ${n}`, halfshot, w, n);
     for (const [n, f] of [['guest', guest], ['odd', odd], ['whole', whole], ['real', real], ['next', next]]) if (part(n)) await one(n, f); } finally { if (b) await b.close().catch(() => {}); }

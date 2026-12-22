@@ -5,14 +5,13 @@ jobs:
   part:
     name: ${{ matrix.n }}
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { n: live-halfshot-webkit, P: halfshot, R: "1", b: webkit }
-          - { n: live-whole-webkit, P: whole, R: "1", b: webkit }
-          - { n: live-halfshot-chromium, P: halfshot, R: "1", b: chromium }
+          - { n: live-where-webkit, P: bisect, W: where, R: "1", b: webkit }
+          - { n: live-halfshot-webkit, P: halfshot, W: "", R: "1", b: webkit }
     defaults:
       run:
         working-directory: tests
@@ -28,5 +27,6 @@ jobs:
           BROWSER: ${{ matrix.b }}
           HEADED: ${{ matrix.b == 'firefox' && '1' || '' }}
           PART: ${{ matrix.P }}
+          WHICH: ${{ matrix.W }}
       - if: ${{ !cancelled() }}
         run: sudo dmesg -T | grep -i -E 'segfault|general protection|trap|killed process|out of memory|oom' | tail -12 || true; free -m
