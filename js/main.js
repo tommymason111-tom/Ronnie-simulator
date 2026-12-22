@@ -33,8 +33,8 @@ import { startAmbience, stopAmbience, ambience } from './ambience.js';
 import { buildPub } from './levels/pub.js';
 import { buildSupermarket } from './levels/supermarket.js';
 import { buildRestaurant } from './levels/restaurant.js';
-import { preloadModels, FLOOR } from './ragdoll.js';
-import { SQUAD } from './squad.js';
+import { streamModels, wantModels, holdUnpack, unpacking, modelIn, FLOOR } from './ragdoll.js';
+import { SQUAD, neededFor, squadUrl } from './squad.js';
 import { modelFor } from './rig.js';
 import { buildGarden } from './levels/garden.js';
 import { buildPlan, MapView } from './minimap.js';
@@ -77,7 +77,8 @@ import { preloadInkTurkey } from './inkfilm.js';      // (Ben's film: your body'
 
 // start downloading everyone's 3D model now, while the menu is still up
 const MEDIA_ON = false;      // the DJ booth / music and the TVs (off for now)
-const MODEL_LOAD = preloadModels([modelFor(TOMMY_DEF).url, ...Object.values(SQUAD).filter(d => !d.playerOnly && d.model).map(d => modelFor(d).url)], (k, n) => window.LoadArt && window.LoadArt.bar.step(0.04 + 0.34 * k / n, 0.04 + 0.34 * Math.min(1, (k + 1) / n), 4));   // (Ronnie's body only loads if someone plays as him)
+const roomChars = () => { const n = window.ronnieMP && window.ronnieMP.net; return n && n.connected ? [n.char, ...[...n.players.values()].map(p => p.char)].filter(Boolean).map(c => c === 'aidano' ? 'aidan' : c) : []; };
+streamModels([modelFor(TOMMY_DEF).url, ...Object.values(SQUAD).filter(d => !d.playerOnly && d.model).map(d => modelFor(d).url)]);   // (Ronnie's body only loads if someone plays as him)
 // ONE PAGE, GAME AFTER GAME (2.31.261, the owner: "everything stays within the game... like an app"). Everything below
 // runs once per game (runGame): leaving it (MAIN MENU, back to the room's lobby, CHANGE on the PLAY panel) takes it all
 // down again (teardown, at the bottom) and goes back to the menus on this same page, which never reloads. The renderer,
@@ -144,7 +145,10 @@ window.__pm && window.__pm('game');      // (the load timeline: js/perfmon.js, t
 { const st = document.getElementById('status'); let done = false;
   setTimeout(() => { if (!done && st) st.textContent = 'Getting the squad ready…'; }, 400);
   window.__ls && window.__ls('squad');
-  await Promise.race([MODEL_LOAD, new Promise(r => setTimeout(r, 25000))]); done = true; window.__pm && window.__pm('models');
+  // (only whoever this game can't start without: squad.js neededFor. The rest carry on arriving while you play)
+  const N = neededFor(SEL.mode, SEL.place, roomChars()), url = (id) => id === 'tommy' ? modelFor(TOMMY_DEF).url : squadUrl(id);
+  await Promise.race([wantModels(['tommy', ...N.ids].map(url).filter(Boolean), { any: N.any, pool: N.pool.map(squadUrl), each: (k, n) => window.LoadArt && window.LoadArt.bar.step(0.04 + 0.34 * k / n, 0.04 + 0.34 * Math.min(1, (k + 1) / n), 4) }), new Promise(r => setTimeout(r, 25000))]); done = true; window.__pm && window.__pm('models');
+  await Promise.race([holdUnpack(true), new Promise(r => setTimeout(r, 3000))]);      // (nobody half unpacked, big pictures and all, through the level's build)
   if (NEW_ITEMS) await Promise.race([preloadItems(SEL.place), new Promise(r => setTimeout(r, 15000))]);      // (the new item models a place shows from the start, when they're on: newitems.js)
   // (the place is built in one go next: tick the step and let it be drawn first. The loading animations keep going
   // while it builds; in the headset the page's frames are paused, so don't wait long for one)
@@ -170,7 +174,7 @@ const BUILD = { bedroom: buildRoom, pub: buildPub, shop: buildSupermarket, resta
 drawLater(true); try { window.__howto && window.__howto.dropCache && window.__howto.dropCache(); } catch (e) {}      // (the level's signs drawn as they're needed, and the menu's place pictures let go: not held at the peak of the build (textures.js, howto.js))
 markGame();      // (what this game's level makes from here on is its own: memory.js freeGame lets it go when the game ends)
 window.__pm && window.__pm('build');
-const room = (BUILD[SEL.place] || buildRoom)(scene); window.__pm && window.__pm('built');
+const room = (BUILD[SEL.place] || buildRoom)(scene); window.__pm && window.__pm('built'); holdUnpack(false);
 const tvShows = new TVShows(scene, room);      // (the tellies show programmes: before the signs are packed, so their screens stay their own)
 revive(renderer, scene);      // (a picture a cache kept from the last game on this page, its canvas let go of: drawn again first, memory.js)
 atlasSigns(scene, { onSheet: (t) => uploadNow(renderer, t) }); drawLater(false); mergeMaterialGroups(scene);      // (fewer draws, same picture: see perf.js. Each sheet goes to the chip as it's made: memory.js)
@@ -1763,7 +1767,7 @@ function frame(simDt) {
   for (const f of (window.RS && window.RS.onFrame) || []) try { f(dt); } catch (e) { console.warn('onFrame', e); }      // (developer mode's test bench)
   const xr = renderer.xr.isPresenting;
   if (loadShown && !G.lsFirst) { G.lsFirst = true; window.__pm && window.__pm('frame1'); const pa = window.__lsPlaceAt; if (pa) try { localStorage.setItem('rs_lsbuild', Math.min(30, (performance.now() - pa) / 1000).toFixed(1)); } catch (e) {} window.LoadArt && window.LoadArt.bar.step(0.9, 0.97, 0.6); }      // (the level's built and drawing: the pint's nearly full; how long the build took, for next time's pint)
-  if (loadShown && time > 0.15) hideLoading();
+  if (loadShown && time > 0.15 && !(unpacking() && performance.now() - (G.unpackAt || (G.unpackAt = performance.now())) < 4000)) hideLoading();      // (anyone who's arrived is made ready first, not while you play: a few seconds at most)
   if (!xr) updateZoom();      // a couple of frames in: the level's there
 
   // WAITING (before PLAY): nothing runs, no people, no physics, no food. Just a slow turn round one spot in the map,
@@ -2247,6 +2251,13 @@ if (window.ronnieMP && window.ronnieMP.role && !net.host) director.remote = true
 // (never the old stand-in body: no character yet, no body yet. An id this game doesn't know, Ronnie: Aidan O went out as
 // 'aidano' from 2.31.105 to 2.31.123, and everyone else saw a white capsule with Ronnie's head on it)
 const CHAR_ALIAS = { aidano: 'aidan' };
+// (another player whose model isn't here yet, someone just joined: sent for now, and they arrive with the poof once it's in.
+// Never a name over nobody)
+const bodyWait = new Set();
+net.bodyIn = (p) => { const u = p.char && (p.char === 'tommy' ? modelFor(TOMMY_DEF).url : squadUrl(CHAR_ALIAS[p.char] || p.char)); if (!u) return true;
+  if (!modelIn(u)) { if (!bodyWait.has(p.id)) { bodyWait.add(p.id); wantModels([u]); } return false; }
+  if (bodyWait.delete(p.id) && p.pose && p.pose.h && !director.imposter && !director.prophunt && !director.snd) { const at = new THREE.Vector3(p.pose.h[0], 0, p.pose.h[2]); Character.onBlink && Character.onBlink(at, at); }
+  return true; };
 net.makeAvatar = (p) => { if (!p.char) return null; p.char = CHAR_ALIAS[p.char] || p.char; if (p.char !== 'tommy' && !SQUAD_MP[p.char]) p.char = 'ronnie'; return new SquadPuppet(p); };   // (Ronnie too: his full-body model)
 // which way a pose faces (its yaw), and a phone player's hand as it sits relative to them: [right-ish, up, forward-ish]
 const _Y = new THREE.Vector3(0, 1, 0), _tagTop = new THREE.Vector3();
@@ -2855,14 +2866,14 @@ function exitGame(to = 'title', o = {}) {
     if (d.runpub) { step('runpub', () => d.runpub.cleanup()); d.runpub = null; } });
   step('cast', () => { for (const c of cast.slice(1)) step('cast ' + c.id, () => c.dispose()); cast.length = 1; step('tommy', () => tommy.dispose()); Character.ALL.clear(); });
   step('self', () => { if (selfBody) { selfBody.dispose(); selfBody = null; } });
-  step('room people', () => { for (const p of net.players.values()) if (p.avatar) { step('avatar', () => p.avatar.dispose()); p.avatar = null; } net.makeAvatar = null; });
+  step('room people', () => { for (const p of net.players.values()) if (p.avatar) { step('avatar', () => p.avatar.dispose()); p.avatar = null; } net.makeAvatar = null; net.bodyIn = null; });
   step('room', () => { if (window.ronnieMP && window.ronnieMP.net === net) { for (const k of Object.keys(net.on)) if (!(k in NET_ON0)) delete net.on[k]; Object.assign(net.on, NET_ON0); } });
   step('voice chat', () => { if (window.__voice) window.__voice.dispose(); });
   step('music', () => music.dispose());
   step('tvs', () => { if (tvs && tvs.el) { tvs.el.pause(); tvs.el.removeAttribute('src'); } });
   step('map', () => { if (roamMap) { roamMap.dispose(); roamMap = null; } });
   step('sound', () => { stopLocoMusic(); bossMusic(false); weatherSound({}); setMuffle(0); setHush(false); setRush(false); setPitchScale(1); setMuted(false); stopAmbience(); endAmbience(); try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {} });
-  step('services', () => { juice.reset(); quality.detach(); stopNarrator(); stopRonnie(); haptics.hook(null, null); if (haptics.hookShake) haptics.hookShake(null); Character.onBlink = null; Character.crowd = null; Gait.onLand = null;
+  step('services', () => { holdUnpack(false); juice.reset(); quality.detach(); stopNarrator(); stopRonnie(); haptics.hook(null, null); if (haptics.hookShake) haptics.hookShake(null); Character.onBlink = null; Character.crowd = null; Gait.onLand = null;
     Character.hearers = null; FLOOR.at = null; MPSync.cur = null; resetYou(); offFaceLoad(faceLanded); xrRestore(GAME.xr); GAME.xr = null; forgetWorld(); sightReset(); voicesReset(); forgetSigns(); bubbleReset(); fpArms.release(); warmGone(scene); kitDrop(); });
   // (the level and everything else this game drew, let go of on the graphics chip; then the world taken apart, so
   // nothing that still looks at it (a cache, a list) finds it in one piece)

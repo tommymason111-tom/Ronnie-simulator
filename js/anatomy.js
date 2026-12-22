@@ -29,6 +29,7 @@
 //                                brought to the face's in the material (ragdoll.js: a gain per colour, on skin-coloured
 //                                texels only, eased over the joints by the skin weights). No colour is picked by hand
 import * as THREE from 'three';
+import { toneOf, bytesPrint } from './bodyprep.js';
 
 // how far each digit curls for each hand shape (0 straight .. 1 a tight fist). The thumb's curl swings it across the
 // palm (rig.js digitPose); pinky is the little finger. Since 2.31.360 the hands are fine enough to close all the way
@@ -128,7 +129,17 @@ function skinStat(S) {
 const TONE = new WeakMap();
 export function skinTone(rag) {
   const mesh = rag && rag.mesh, geo = mesh && mesh.geometry; if (!geo || !rag.parts || !rag.list) return null;
-  let T = TONE.get(geo); if (T !== undefined) return T; T = null;
+  let T = TONE.get(geo); if (T !== undefined) return T;
+  // (the same answer for every body of a model: from its file (js/bodyprep.js) if that's for this very skin, else worked out)
+  const A = geo.attributes, H = rag.parts.head && rag.parts.head.def, hands = ['lArmL', 'lArmR'].map(s => { const D = rag.digits && rag.digits[s], ax = rag.handAxes && rag.handAxes[s], o = D || ax; return o ? [o.wrist.toArray(), o.along.toArray(), o.palm.toArray(), D ? D.HL : 0, D ? D.h.roles : 0] : 0; });
+  const plain = A.uv && A.position && A.normal && A.skinIndex && A.skinWeight && geo.index && H ? { pos: A.position.array, idx: geo.index.array, si: A.skinIndex.array, sw: A.skinWeight.array, names: [rag.list.map(p => p.def.name)], heads: [H.a.toArray(), H.b ? H.b.toArray() : 0, [bytesPrint(tight(A.uv.array)), bytesPrint(tight(A.normal.array))]], joints: hands, who: rag.who || rag.modelKey || '' } : null;
+  let R = null; try { R = plain && !rag.remakeFingers ? toneOf(plain, rag.modelPrint, rag.prep, () => workTone(rag, mesh, geo), rag.modelUrl) : workTone(rag, mesh, geo); } catch (e) { console.warn('skin tone', e); }
+  rag.prep = null; T = R ? R.T : null; if (R) geo.setAttribute('aTone', new THREE.BufferAttribute(R.w.slice(), 1));
+  TONE.set(geo, T); return T;
+}
+const tight = (a) => (a.byteLength === a.buffer.byteLength ? a.buffer : a.slice().buffer);
+function workTone(rag, mesh, geo) {
+  let T = null, wOut = null;
   try {
     const img = mesh.material.map && mesh.material.map.userData && mesh.material.map.userData.thumb, uv = geo.attributes.uv, pos = geo.attributes.position, nrm = geo.attributes.normal;
     const si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight;
@@ -187,11 +198,11 @@ export function skinTone(rag) {
         const Pm = skinStat(palm), Fg = skinStat(fing), Tg = Fg && lum(Fg) > lum(Hd) ? Fg : Hd, lrP = Pm ? lum(Tg) / Math.max(1e-4, lum(Pm)) : 1, gainP = lrP > 1.12 ? Tg.map((x, k) => Math.min(1.8, Math.max(0.8, x / Math.max(1e-4, Pm[k])))) : null;
         if (gainP) for (let i = 0; i < w.length; i++) if (pw[i] > 0 && w[i] > 0.9) w[i] = 1 + pw[i];
         T = { face: F, hand: Hd, leg: Lg, palm: Pm, fingers: Fg, gain, gainL, gainP, n: [face.length, hand.length, legs.length, palm.length, fing.length] };
-        geo.setAttribute('aTone', new THREE.BufferAttribute(w, 1));
+        wOut = w;
       }
     }
   } catch (e) { console.warn('skin tone', e); T = null; }
-  TONE.set(geo, T); return T;
+  return T ? { T, w: wOut } : null;
 }
 
 // ------------------------------------------------------------------ posing the character's own hand
