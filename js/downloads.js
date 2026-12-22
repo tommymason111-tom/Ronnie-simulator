@@ -1,0 +1,57 @@
+// THE PEOPLE'S MODELS, DOWNLOADED OFF THE GAME'S OWN THREAD (2026-12-22). A download stops while the page is busy: once the little the
+// browser keeps ready for it is full, the line waits for the page to take it, and building a level is one long busy moment. On a phone's
+// line one model took sixteen seconds to come down through it instead of three, and everyone else was still waiting to be asked for. So a
+// little worker does the downloading, and keeps the queue as well: it goes from one to the next whatever the page is doing.
+//   pull(url, { first }) -> the file (an ArrayBuffer). first: somebody's waiting for it: before the rest, which wait while any of these are coming
+//   sooner(url): one already asked for is wanted now; stirs(): goes up at every sign something's still coming (castwait.js)
+//   unstick(urls): these have stopped dead: given up on, so whoever asked can ask again
+//   away(): the worker's doing it (false: no worker here, an old browser, or it broke: each is fetched here, as it always was)
+// tests/downloads.test.mjs
+const SRC = `const Q = [], ON = new Map(), FIRST = 6, REST = 4; let till = 0;
+const n = (f) => { let k = 0; for (const j of ON.values()) if (j.first === f) k++; return k; };
+function next() { for (;;) { const a = Q.findIndex(j => j.first), f = n(true), now = performance.now();
+  if (a >= 0) { if (f >= FIRST) return; run(Q.splice(a, 1)[0]); continue; }
+  if (!Q.length || n(false) >= REST) return; if (f && now < till) { setTimeout(next, till - now + 50); return; } run(Q.shift()); } }
+async function run(j) { ON.set(j.id, j); j.c = new AbortController(); let told = 0;
+  try { const res = await fetch(j.url, { signal: j.c.signal }); if (!res.ok) throw new Error('model ' + res.status + ' ' + j.url); postMessage({ id: j.id, stir: 1 });
+    let out; if (!res.body || !res.body.getReader) out = await res.arrayBuffer(); else { const rd = res.body.getReader(), got = []; let k = 0;
+      for (;;) { const { done, value } = await rd.read(); if (done) break; got.push(value); k += value.length; const t = performance.now(); if (t - told > 300) { told = t; postMessage({ id: j.id, stir: 1 }); } }
+      const all = new Uint8Array(k); let at = 0; while (got.length) { const g = got.shift(); all.set(g, at); at += g.length; } out = all.buffer; }
+    postMessage({ id: j.id, out }, [out]); }
+  catch (e) { postMessage({ id: j.id, error: String(e && e.message || e), dead: !!j.dead }); }
+  ON.delete(j.id); next(); }
+onmessage = (e) => { const m = e.data, i = Q.findIndex(j => j.id === m.id);
+  if (m.url) { if (m.first) till = performance.now() + 20000; Q.push({ id: m.id, url: m.url, first: !!m.first }); }
+  else if (m.first) { till = performance.now() + 20000; const j = i >= 0 ? Q[i] : ON.get(m.id); if (j) j.first = true; }
+  else if (m.stop) { const j = ON.get(m.id); if (j) { j.dead = true; j.c.abort(); } }
+  next(); };`;
+let W = null, broke = false, ids = 0, stirred = 0, heard = 0, asked = -1; const JOBS = new Map(), HERE = new Map();
+export const stirs = () => stirred;
+export const away = () => !broke && typeof Worker !== 'undefined' && typeof Blob !== 'undefined';
+export const PULLED = [];      // [file, when it was asked for, when it was in]: the tests and the measuring
+function worker() {
+  if (W) return W;
+  const u = URL.createObjectURL(new Blob([SRC], { type: 'text/javascript' })); W = new Worker(u, { name: 'downloads' });
+  W.onerror = (e) => { if (e.preventDefault) e.preventDefault(); shut(e.message || 'it failed to start'); };
+  W.onmessage = (e) => { const m = e.data, j = JOBS.get(m.id); heard++; if (!j) return; stirred++; if (m.stir) return; JOBS.delete(m.id);
+    if (m.out) { note(j); j.yes(m.out); } else if (m.dead) j.no(new Error('model stopped dead ' + j.url)); else here(j.url).then(j.yes, j.no); };      // (it couldn't be had from in there: tried from here before giving up on it)
+  return W;
+}
+const note = (j) => { PULLED.push([j.url.split('/').pop().split('?')[0], Math.round(j.t), Math.round(performance.now())]); };
+function shut(why) { if (broke) return; broke = true; console.warn('downloads: done on the page\'s own thread:', why); try { if (W) W.terminate(); } catch (e) {} W = null;
+  const all = [...JOBS.values()]; JOBS.clear(); for (const j of all) here(j.url).then(j.yes, j.no); }
+async function here(url) { const c = typeof AbortController === 'function' ? new AbortController() : null, j = { url, t: performance.now() }; if (c) HERE.set(url, c);
+  try { const res = await fetch(url, c ? { signal: c.signal } : {}); if (!res.ok) throw new Error('model ' + res.status + ' ' + url); stirred++;
+    if (!res.body || !res.body.getReader) return await res.arrayBuffer();
+    const rd = res.body.getReader(), got = []; let n = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; got.push(value); n += value.length; stirred++; }
+    const all = new Uint8Array(n); let at = 0; while (got.length) { const g = got.shift(); all.set(g, at); at += g.length; } note(j); return all.buffer; }
+  finally { HERE.delete(url); } }
+export function pull(url, { first = false } = {}) {
+  const full = new URL(url, document.baseURI).href; if (!away()) return here(full);
+  return new Promise((yes, no) => { const j = { id: ++ids, url: full, yes, no, t: performance.now() }; JOBS.set(j.id, j);
+    try { worker().postMessage({ id: j.id, url: full, first }); } catch (e) { shut(e && e.message); } });
+}
+export function sooner(url) { const full = new URL(url, document.baseURI).href; if (W) for (const j of JOBS.values()) if (j.url === full) W.postMessage({ id: j.id, first: true }); }
+export function unstick(urls) { const all = new Set(urls.map(u => new URL(u, document.baseURI).href)); for (const [u, c] of HERE) if (all.has(u)) c.abort();
+  if (!JOBS.size) return; if (asked === heard) return shut('it stopped answering'); asked = heard;
+  for (const j of JOBS.values()) if (W && all.has(j.url)) W.postMessage({ id: j.id, stop: true }); }

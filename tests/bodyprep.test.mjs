@@ -3,7 +3,8 @@
 //   - a game uses them: nothing measured, nothing worked out, and nobody's hands or skin colour any different
 //   - a file for another model (one number out) isn't used: worked out as before, and it says so
 // PREP=tommy,ben (only those people)
-import { launch, newPage, startGame, checker } from './lib/game.mjs';
+import fs from 'fs'; import path from 'path';
+import { launch, newPage, startGame, checker, ROOT } from './lib/game.mjs';
 const ALL = 'tommy,ronnie,ethan,ben,lewis,chloe,aidanw,aidan,dylan,ian,oliver,noah,harry,alfie,connor';
 
 export default async function () {
@@ -12,7 +13,7 @@ export default async function () {
   const run = async (how) => {
     const p = await newPage(b, { width: 390, height: 844, mobile: true }), said = []; p.on('console', m => { if (/bodyprep:/.test(m.text())) said.push(m.text()); });
     await p.addInitScript((h) => { if (h === 'fresh') globalThis.__PREP_BUILD = {}; }, how);
-    if (how === 'stale') await p.route(/_rig\.prep/, async (r) => { const z = await import('zlib'), res = await r.fetch(), B = z.gunzipSync(await res.body()), i = B.indexOf('"print":"') + 9; B[i] = B[i] === 48 ? 49 : 48; await r.fulfill({ response: res, body: z.gzipSync(B) }); });
+    if (how === 'stale') await p.route(/_rig\.prep/, async (r) => { const z = await import('zlib'), B = z.gunzipSync(fs.readFileSync(path.join(ROOT, new URL(r.request().url()).pathname))), i = B.indexOf('"print":"') + 9; B[i] = B[i] === 48 ? 49 : 48; await r.fulfill({ body: z.gzipSync(B), contentType: 'application/octet-stream' }); });
     await startGame(p, { place: 'grid', mode: 'roam', dev: true });
     const out = await p.evaluate(async (chars) => {
       RS.renderer.setAnimationLoop(null); const P = await import('./js/bodyprep.js'), res = {}, A = await import('./js/anatomy.js');

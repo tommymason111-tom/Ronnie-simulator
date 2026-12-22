@@ -1,0 +1,96 @@
+{
+ "files": {
+  "assets/squad/aidan_rig.prep": {
+   "print": "a2b6328b2999d34c",
+   "glb": "95df7c88436e",
+   "kb": 178,
+   "ms": 325
+  },
+  "assets/squad/aidanw_rig.prep": {
+   "print": "199c208d161b35c9",
+   "glb": "f400e948df71",
+   "kb": 217,
+   "ms": 376
+  },
+  "assets/squad/alfie_rig.prep": {
+   "print": "8e5b1cee0a8b8c0d",
+   "glb": "c9a206746c79",
+   "kb": 219,
+   "ms": 446
+  },
+  "assets/squad/ben_rig.prep": {
+   "print": "40174d980f62592d",
+   "glb": "1f1e918fec7c",
+   "kb": 219,
+   "ms": 439
+  },
+  "assets/squad/chloe_rig.prep": {
+   "print": "1065e48f479daa7c",
+   "glb": "da686182437a",
+   "kb": 207,
+   "ms": 372
+  },
+  "assets/squad/connor_rig.prep": {
+   "print": "b7c3dc8d5872e37e",
+   "glb": "2390e1c02e46",
+   "kb": 215,
+   "ms": 405
+  },
+  "assets/squad/dylan_rig.prep": {
+   "print": "f26f416907abe17d",
+   "glb": "0f1df0768ed7",
+   "kb": 212,
+   "ms": 277
+  },
+  "assets/squad/ethan_rig.prep": {
+   "print": "490278d786850421",
+   "glb": "d0b819cae5ba",
+   "kb": 210,
+   "ms": 353
+  },
+  "assets/squad/harry_rig.prep": {
+   "print": "a0fc654b36349e67",
+   "glb": "96c61d83347a",
+   "kb": 228,
+   "ms": 294
+  },
+  "assets/squad/ian_rig.prep": {
+   "print": "f43591d7aea3c3d6",
+   "glb": "ee9fd2aa700f",
+   "kb": 264,
+   "ms": 486
+  },
+  "assets/squad/lewis_rig.prep": {
+   "print": "309f62bc04252e38",
+   "glb": "aef06fa0df28",
+   "kb": 284,
+   "ms": 391
+  },
+  "assets/squad/noah_rig.prep": {
+   "print": "6dfbe7414be8859a",
+   "glb": "715abbea8906",
+   "kb": 224,
+   "ms": 358
+  },
+  "assets/squad/oliver_rig.prep": {
+   "print": "9980f93fcfbd63ee",
+   "glb": "a2de1f8d9f1f",
+   "kb": 216,
+   "ms": 273
+  },
+  "assets/squad/ronnie_rig.prep": {
+   "print": "45ce7ffac4eb0e98",
+   "glb": "601421bc7df4",
+   "kb": 230,
+   "ms": 876
+  },
+  "assets/squad/tommy_rig.prep": {
+   "print": "ff1770568e84043c",
+   "glb": "7b233995d73b",
+   "kb": 179,
+   "ms": 533
+  }
+ },
+ "note": "tools/hands/prep.mjs: each model's hands as js/handrig.js measures them (js/bodyprep.js). Run it again when a model, handrig.js, anatomy.js or bodyprep.js changes",
+ "src": "cd493e825b2c"
+}

@@ -133,7 +133,7 @@ export function skinTone(rag) {
   // (the same answer for every body of a model: from its file (js/bodyprep.js) if that's for this very skin, else worked out)
   const A = geo.attributes, H = rag.parts.head && rag.parts.head.def, hands = ['lArmL', 'lArmR'].map(s => { const D = rag.digits && rag.digits[s], ax = rag.handAxes && rag.handAxes[s], o = D || ax; return o ? [o.wrist.toArray(), o.along.toArray(), o.palm.toArray(), D ? D.HL : 0, D ? D.h.roles : 0] : 0; });
   const plain = A.uv && A.position && A.normal && A.skinIndex && A.skinWeight && geo.index && H ? { pos: A.position.array, idx: geo.index.array, si: A.skinIndex.array, sw: A.skinWeight.array, names: [rag.list.map(p => p.def.name)], heads: [H.a.toArray(), H.b ? H.b.toArray() : 0, [bytesPrint(tight(A.uv.array)), bytesPrint(tight(A.normal.array))]], joints: hands, who: rag.who || rag.modelKey || '' } : null;
-  let R = null; try { R = plain && !rag.remakeFingers ? toneOf(plain, rag.modelPrint, rag.prep, () => workTone(rag, mesh, geo), rag.modelUrl) : workTone(rag, mesh, geo); } catch (e) { console.warn('skin tone', e); }
+  let R = null; try { R = plain ? toneOf(plain, rag.modelPrint, rag.prep, () => workTone(rag, mesh, geo), rag.modelUrl) : workTone(rag, mesh, geo); } catch (e) { console.warn('skin tone', e); }
   rag.prep = null; T = R ? R.T : null; if (R) geo.setAttribute('aTone', new THREE.BufferAttribute(R.w.slice(), 1));
   TONE.set(geo, T); return T;
 }

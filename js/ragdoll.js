@@ -38,6 +38,7 @@ import { bakeAhead, holdsPre, holdsPost } from './grips.js';      // (things hel
 import { skinTone } from './anatomy.js';      // (one skin tone head to toe: the arms' brought to the face's)
 import { handMesh } from './handmesh.js';      // (each character's own hands made fine enough to bend: joined fingers parted, joints spread)
 import { fetchHands } from './handdata.js';
+import { pull, sooner, away } from './downloads.js'; export { stirs, unstick } from './downloads.js';
 import { fetchPrep, bytesPrint } from './bodyprep.js';      // (each model's hands and skin tone, worked out beforehand)
 import { fetchHands2, hands2, hands2On } from './hands2.js';      // (hands made again as one skin, behind a switch: Tommy first)
 import { addLayers } from './layers.js';      // (a model in layers: its shirt and overshirt on the body's skeleton)      // (the finished hands, made beforehand)
@@ -61,21 +62,13 @@ const WANTED = new Set();      // (whoever's being waited for: unpacked first to
 const unpackSlot = (url) => new Promise(r => { UNPACK.wait.push([url, r]); unpackNext(); });
 const unpackDone = () => { if (!inPlay()) { UNPACK.busy--; return unpackNext(); } setTimeout(() => { UNPACK.busy--; unpackNext(); }, 200); };
 // -> resolves once whatever was part way through is done
-export async function holdUnpack(on) { UNPACK.held = on; if (!on) return unpackNext(); while (UNPACK.busy) await new Promise(r => setTimeout(r, 15)); }
+// (and everyone still to be fetched is asked for before it, so the line's never idle through it: downloads.js)
+export async function holdUnpack(on) { UNPACK.held = on; if (!on) return unpackNext(); streamOn(); while (UNPACK.busy) await new Promise(r => setTimeout(r, 15)); }
 export const unpacking = () => UNPACK.busy + UNPACK.wait.length;      // (models that have arrived and aren't ready to use yet)
 const IN = new Set();      // (the models ready to use, and any that couldn't be had at all: their character has a stand-in body)
 export const modelIn = (url) => IN.has(url);
 const GOT = new Map();      // (and the models themselves, once they're in)
-// a model's download, a piece at a time: every piece is a sign it's still coming (stirs: castwait.js). unstick: these have stopped dead, ask again
-let stirred = 0; const PULLS = new Map(); export const stirs = () => stirred;
-export const unstick = (urls) => { for (const u of urls) { const c = PULLS.get(u); if (c && !IN.has(u)) c.abort(); } };
-async function pull(url) { const c = typeof AbortController === 'function' ? new AbortController() : null; if (c) PULLS.set(url, c);
-  try { const res = await fetch(url, c ? { signal: c.signal } : {}); if (!res.ok) throw new Error('model ' + res.status + ' ' + url); stirred++;
-    if (!res.body || !res.body.getReader) return await res.arrayBuffer();
-    const rd = res.body.getReader(), got = []; let n = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; got.push(value); n += value.length; stirred++; }
-    const all = new Uint8Array(n); let at = 0; while (got.length) { const g = got.shift(); all.set(g, at); at += g.length; } return all.buffer; }
-  finally { PULLS.delete(url); } }
-const HEAR = new Set(), arrived = (url) => { stirred++; IN.add(url); for (const f of [...HEAR]) f(); };
+const HEAR = new Set(), arrived = (url) => { IN.add(url); for (const f of [...HEAR]) f(); };
 export function fetchModel(url) {
   if (!MODELS.has(url)) {
     IN.delete(url);      // (one that couldn't be had, being tried again: waited for like any other)
@@ -83,8 +76,8 @@ export function fetchModel(url) {
       let err;
       for (let i = 0; i < 4; i++) {
         try {
-          const prep = fetchPrep(url), hands = fetchHands(url);      // (its finished hands, made beforehand: js/handdata.js, tools/hands/build.mjs)
-          const data = await pull(url);
+          const first = WANTED.has(url), prep = fetchPrep(url, first), hands = fetchHands(url);      // (its finished hands, made beforehand: js/handdata.js, tools/hands/build.mjs)
+          const data = await pull(url, { first });
           const print = bytesPrint(data); await unpackSlot(url);
           try { const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder); const g = await ld.parseAsync(data, THREE.LoaderUtils.extractUrlBase(url)); g.parser = null; g.__url = url; packPictures(g); g.__hands = hands; g.__prep = prep; g.__print = print; g.__hands2 = hands2On(url) ? fetchHands2(url) : null; return g; }      // (the loader keeps the whole download and its pieces too: only the model's needed)
           finally { unpackDone(); } }
@@ -208,8 +201,8 @@ function packPictures(gltf) {
 // Whoever's being waited for has the line to themselves: with three others alongside, the one model Free Roam needs took 16 seconds of a 4G
 // load, not 4. (20 seconds at most: a download that's got stuck doesn't hold everyone else up)
 const LANES = 4, STREAM = []; let lanes = 0, ahead = 0, aheadTill = 0;
-const goAhead = (u) => { if (IN.has(u)) return; ahead++; WANTED.add(u); aheadTill = performance.now() + 20000; setTimeout(streamOn, 20100); const done = () => { ahead--; WANTED.delete(u); streamOn(); }; fetchModel(u).then(done, done); };
-function streamOn() { while (lanes < LANES && STREAM.length && !(ahead && performance.now() < aheadTill)) { lanes++; const u = STREAM.shift(), done = () => { lanes--; streamOn(); }; fetchModel(u).then(done, done); } }
+const goAhead = (u) => { if (IN.has(u)) return; ahead++; WANTED.add(u); aheadTill = performance.now() + 20000; sooner(u); setTimeout(streamOn, 20100); const done = () => { ahead--; WANTED.delete(u); streamOn(); }; fetchModel(u).then(done, done); };
+function streamOn() { while (lanes < (UNPACK.held && away() ? 99 : LANES) && STREAM.length && (away() || !(ahead && performance.now() < aheadTill))) { lanes++; const u = STREAM.shift(), done = () => { lanes--; streamOn(); }; fetchModel(u).then(done, done); } }
 export function streamModels(urls) { for (const u of urls) if (!MODELS.has(u) && !STREAM.includes(u)) STREAM.push(u); streamOn(); }
 export const arriving = () => lanes + ahead + STREAM.length;      // (models still on their way: main.js's memory net takes no baseline till they're in)
 // these now, ahead of the rest -> resolves when they're all in, and `any` more of the ones in `pool` (each: k of n in)
