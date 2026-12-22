@@ -56,7 +56,7 @@ export const CHAR_EMOTES = {
   harry: [{ id: 'date', name: 'ON A DATE', icon: '\uE028', dur: 6.0 }, { id: 'spike', name: 'TOUCHDOWN', icon: '\uE08F', dur: 4.4 }, { id: 'swipe', name: 'SWIPE RIGHT', icon: '\uE07C', dur: 4.4 }, { id: 'van', name: 'HARRY\'S VAN', icon: '\uE08D', dur: 9.0 , cam: 2.0 }],
   alfie: [{ id: 'sugar', name: 'SPECIAL STUFF', icon: '\uE048', dur: 5.6 }, { id: 'topbins', name: 'TOP BINS', icon: '\uE08E', dur: 4.95 , cam: 1.6 }, { id: 'signing', name: 'HERE WE GO', icon: '\uE077', dur: 4.8 , cam: 1.4 }, { id: 'tattoo', name: 'THE BACK PIECE', icon: '\uE091', dur: 4.8 , cam: 1.2 }],
   connor: [{ id: 'ynwa', name: 'YNWA SCARF', icon: '\uE079', dur: 5.0 }, { id: 'round', name: 'MY ROUND', icon: '\uE017', dur: 4.2 }, { id: 'jig', name: 'IRISH JIG', icon: '\uE089', dur: 5.0 }, { id: 'slip', name: 'THE SLIP', icon: '\uE043', dur: 5.0 , cam: 1.4 }],
-  joe: [{ id: 'worm', name: 'THE WORM', icon: '\uE07A', dur: 10.6, cam: 1.2 }],
+  joe: [{ id: 'worm', name: 'THE WORM', icon: '\uE07A', dur: 10.6, cam: 1.2 }, { id: 'reds', name: 'UP THE REDS', icon: '\uE08E', dur: 5.0, cam: 1.25 }, { id: 'scout', name: 'SCOUT\'S HONOUR', icon: '\uE093', dur: 7.2 }],
   ronnie: [{ id: 'drum', name: 'BELLY DRUM', icon: '\uE06E', dur: 4.4 }, { id: 'loco', name: 'MANGO LOCO', icon: '\uE043', dur: 4.6 }, { id: 'fridge', name: 'FRIDGE RAID', icon: '\uE09C', dur: 5.0 }, { id: 'nap', name: 'FOOD COMA', icon: '\uE09D', dur: 5.2 }],
 };
 const ALL = [...EMOTES, ...Object.values(CHAR_EMOTES).flat(), { id: 'ballthrow', name: 'THE FINAL BALL', icon: '\uE059', dur: 2.2 }];   // (the last one is Tommy's attack, not on the wheel)
@@ -531,8 +531,10 @@ export class EmotePlayer {
   }
 
   sugar(t) { return ALFIE.sugar(this, t); }
-  // ---- JOE: THE WORM (emotekit/joe.js)
+  // ---- JOE: THE WORM, UP THE REDS, SCOUT'S HONOUR (emotekit/joe.js)
   worm(t) { return JOE.worm(this, t); }
+  reds(t) { return JOE.reds(this, t); }
+  scout(t) { return JOE.scout(this, t); }
   // ---- CONNOR: scarf up over his head, You'll Never Walk Alone
   ynwa(t) { return CONNOR.ynwa(this, t); }
   // ---- CONNOR: his round: a pint in each hand, cheers

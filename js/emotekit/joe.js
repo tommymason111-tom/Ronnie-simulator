@@ -268,3 +268,253 @@ export function worm(em, t) {
   return { hand: { L: hd('L'), R: hd('R') }, along: H.along, back: H.back, bob, spin, full: true };
 }
 const _sv = {};
+
+// ======================================================================= SHARED BY THE NEXT THREE
+const D3 = (yaw, x, y, z, out = new THREE.Vector3()) => { const s = Math.sin(yaw), c = Math.cos(yaw); return out.set(x * c + z * s, y, -x * s + z * c); };
+// a point in his own frame: x his left, y up from the floor, z ahead (metres on a 1.68m body)
+const spot = (em, x, y, z, out = new THREE.Vector3()) => { const r = em.c.rag, k = em.kH; D3(r.yaw, x * k, 0, z * k, out); out.x += r.root.x; out.z += r.root.z; out.y = floorAt(r.root.x, r.root.z) + y * k; return out; };
+const FIST = [0, -0.016, -0.071];      // (the middle of a closed fist, in the jointed hand's frame: as Connor's scarf)
+const poleOf = (em, S, down = 0.8, back = 0.3) => D3(em.c.rag.yaw, S === 'L' ? 0.75 : -0.75, -down, -back).normalize();
+const _FF = { L: null, R: null };
+const handF = (em, S) => KC.handFrame(em, S, _FF[S] || (_FF[S] = { wr: new THREE.Vector3(), along: new THREE.Vector3(), back: new THREE.Vector3(), x: new THREE.Vector3(), q: new THREE.Quaternion(), s: 1 }));
+const inHand = (em, S, at0, out) => { const F = handF(em, S); return out.set(at0[0], at0[1], at0[2]).multiplyScalar(F.s).applyQuaternion(F.q).add(F.wr); };
+// a forearm turned about its length to go with the hand at the end of it (fingers `al`, back of the hand `bk`, his own frame), so the
+// wrist only bends the way wrists do, and the sleeve never spins; or so its palm faces `want`
+const _r1 = new THREE.Vector3(), _r2 = new THREE.Vector3(), _r3 = new THREE.Vector3();
+function rollArm(em, S, al, bk) { const r = em.c.rag, nm = 'lArm' + S, f = _r3.copy(r.parts[nm].def.dir).applyQuaternion(r.pose[nm]).normalize(); _r1.set(-bk[0], -bk[1], -bk[2]); _r2.set(...al).cross(_r1); if (_r2.lengthSq() < 1e-6) return; _r2.normalize(); KC.palmTo(r, S, _r1.crossVectors(_r2, f)); }
+const rollTo = (em, S, want) => KC.palmTo(em.c.rag, S, _r1.set(...want));
+// a hand put so its fist is at p (world), the fingers `along`, the back of the hand `back` (his own frame)
+function fistTo(em, S, H, p, along, back, pole, bob = 0) { const y = em.c.rag.yaw, [a, b] = KC.gripTo(em, S, p, FIST, D3(y, ...along).normalize(), D3(y, ...back).normalize(), pole || poleOf(em, S), 0, bob); H.along[S] = a; H.back[S] = b; rollArm(em, S, a, b); }
+// his feet where they stand, w apart, his hips `drop` down (metres on a 1.68m body), both off the floor by `hop`; heels up by `heel`.
+// `step`: { L, R } how far each is picked up. Returns the bob
+function stand(em, drop, hop = 0, o = {}) {
+  const r = em.c.rag, kH = em.kH, fy = floorAt(r.root.x, r.root.z), bob = (hop - drop) * kH; if (!r.footAxes) { em.legsStand(0.1, drop); return bob; }
+  solve(em, 0, bob); for (const [S, sx] of SIDES) { const fa = r.footAxes['lLeg' + S], up = (o.step && o.step[S]) || 0, heel = (o.heel || 0) + up * 3; D3(r.yaw, sx * (o.w ?? 0.115) * kH, 0, (o.z || 0) * kH, _ank[S]); _ank[S].x += r.root.x; _ank[S].z += r.root.z; _ank[S].y = fy + fa.ankle.y - fa.sole + hop * kH + up * kH + Math.sin(heel) * (fa.ball - fa.ankle.z);
+    legTo(em, S, 0, _ank[S], D3(r.yaw, sx * 0.18, 0, 1, _pole)); footFlat(r, S, sx * 0.14, heel); }
+  return bob;
+}
+// how far out his skin (or his clothes) goes all the way round him at a height (bind pose), from the middle: [48 ways round, 0 ahead, a
+// quarter turn his left], smoothed over the dips. Out past `far` is a shoulder, not a neck
+const RINGS = new WeakMap();
+function ringAt(r, y0, y1, far = 0.2) {
+  const P = r.mesh && r.mesh.geometry.attributes.position; if (!P) return null; let m = RINGS.get(P.array); if (!m) RINGS.set(P.array, m = new Map()); const key = y0.toFixed(3) + '|' + y1.toFixed(3); let g = m.get(key); if (g) return g;
+  const N = 48, R = new Float64Array(N); let x0 = 9, x1 = -9, z0 = 9, z1 = -9, n = 0; const pts = [], hx = r.parts.head.def.a.x, hz = r.parts.head.def.a.z;
+  for (let i = 0; i < P.count; i++) { const y = P.getY(i); if (y < y0 || y > y1) continue; const x = P.getX(i), z = P.getZ(i); if (Math.hypot(x - hx, z - hz) > far) continue; pts.push(x, z); n++; x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; for (let i = 0; i < n; i++) { const x = pts[i * 2] - cx, z = pts[i * 2 + 1] - cz, a = Math.atan2(x, z), k = (Math.round(a / (2 * Math.PI) * N) + N) % N; R[k] = Math.max(R[k], Math.hypot(x, z)); }
+  for (let q = 0; q < 4; q++) { const o = R.slice(); for (let i = 0; i < N; i++) R[i] = Math.max(o[i], (o[(i + N - 1) % N] + o[(i + 1) % N]) / 2, (o[(i + N - 2) % N] + o[(i + 2) % N]) / 2); }      // (cloth bridges a dip)
+  const s = R.slice(); for (let i = 0; i < N; i++) R[i] = Math.max(s[i], (s[(i + N - 1) % N] + 2 * s[i] + s[(i + 1) % N]) / 4);
+  g = { cx, cz, at: (a) => { const u = ((a / (2 * Math.PI) * N) % N + N) % N, i = Math.floor(u), k = u - i; return R[i % N] * (1 - k) + R[(i + 1) % N] * k; }, mean: R.reduce((a, b) => a + b, 0) / N, n }; m.set(key, g); return g;
+}
+// his neck, where a scarf sits: round his collar, under his chin
+function neckRing(r) { const k = r.height / 1.68, y = r.parts.head.def.a.y - 0.03 * k; return { g: ringAt(r, y - 0.035 * k, y + 0.035 * k, 0.17 * k), y }; }
+
+// ---- a strip of cloth: n lengths along, its two sides (each its own picture), a fringe at each end
+function mergeFlat(list) { let n = 0; for (const g of list) n += g.index.count; const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3); let o = 0;
+  for (const g of list) { const A = g.attributes.position, B = g.attributes.normal, I = g.index; for (let i = 0; i < I.count; i++, o++) { const j = I.getX(i); pos.set([A.getX(j), A.getY(j), A.getZ(j)], o * 3); nor.set([B.getX(j), B.getY(j), B.getZ(j)], o * 3); } g.dispose(); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); return g; }
+const fringe = (key, w, len, odd) => K.geo(key + odd, () => { const L = []; for (let i = odd; i < 13; i += 2) { const b = new THREE.CylinderGeometry(0.003, 0.0024, len * (0.9 + 0.07 * ((i * 5) % 3)), 5); b.translate((i / 12 - 0.5) * (w - 0.01), -len / 2, 0); L.push(b); } return mergeFlat(L); });
+function strip(name, n, front, back, fr) {
+  const g = new THREE.Group(); g.name = name; const pos = new Float32Array((n + 1) * 6), uv = new Float32Array((n + 1) * 4), idx = [];
+  for (let i = 0; i <= n; i++) { uv.set([i / n, 0, i / n, 1], i * 4); if (i < n) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(idx);
+  const a = new THREE.Mesh(geo, K.mat.std(0xffffff, { rough: 0.95, map: front })), b = new THREE.Mesh(geo, K.mat.std(0xffffff, { rough: 0.95, map: back, side: THREE.BackSide })); a.frustumCulled = b.frustumCulled = false; g.add(a, b);
+  g.userData.ends = [0, 1].map(() => { const e = new THREE.Group(); e.add(new THREE.Mesh(fringe(name + 'fr', fr.w, fr.len, 0), K.mat.std(fr.a, { rough: 0.95 })), new THREE.Mesh(fringe(name + 'fr', fr.w, fr.len, 1), K.mat.std(fr.b, { rough: 0.95 }))); g.add(e); return e; });
+  g.userData.geo = geo; g.userData.w = fr.w; return g;
+}
+// laid along the points C, its face the way N points at each, W(i) wide there (metres). The outside (the front picture) is on N's side
+const _sT = new THREE.Vector3(), _sW = new THREE.Vector3(), _sN = new THREE.Vector3(), _sm = new THREE.Matrix4();
+function layStrip(sc, C, N, W, kH) {
+  const n = C.length - 1, P = sc.userData.geo.attributes.position;
+  for (let i = 0; i <= n; i++) { _sT.subVectors(C[Math.min(n, i + 1)], C[Math.max(0, i - 1)]).normalize(); _sW.crossVectors(N[i], _sT); if (_sW.lengthSq() < 1e-6) _sW.set(0, 1, 0); _sW.normalize(); const w = W(i) / 2;
+    P.setXYZ(i * 2, C[i].x - _sW.x * w, C[i].y - _sW.y * w, C[i].z - _sW.z * w); P.setXYZ(i * 2 + 1, C[i].x + _sW.x * w, C[i].y + _sW.y * w, C[i].z + _sW.z * w);
+    if (i === 0 || i === n) { const e = sc.userData.ends[i ? 1 : 0], up = _sT.multiplyScalar(i ? -1 : 1), x = _sW; _sN.crossVectors(x, up); e.position.copy(C[i]); e.quaternion.setFromRotationMatrix(_sm.makeBasis(x, up, _sN)); e.scale.set(kH * Math.min(1, w * 2 / (sc.userData.w * kH)), kH, kH); } }
+  P.needsUpdate = true; sc.userData.geo.computeVertexNormals(); sc.userData.geo.computeBoundingSphere();
+}
+
+// ======================================================================= UP THE REDS
+// (5.0s, the length and the beat of Connor's, so the two go together) his Liverpool scarf's round his neck. He whips it off
+// and swings it round over his head, hopping on the beat, faster and faster, and it gets away from him and winds itself
+// round his own face. He feels about for the light switch, pulls it down, and he's as pleased as if he'd meant it.
+// The scarf's one length of cloth all the way through (SCL long, never stretched): off his neck it slides round behind him after
+// the hand; let fly, it goes round his head a turn at a time from the hand's end, the rest still flying
+const SCL = 1.44, SCW = 0.17, SN = 64;
+function redsTex(back) {
+  const t = K.tex('joe_scarf' + (back ? 'B' : 'F'), 1024, 128, (g, w, h) => { const RED = '#c8102e', CREAM = '#f4efe2', a = back ? CREAM : RED, b = back ? RED : CREAM;
+    g.fillStyle = a; g.fillRect(0, 0, w, h); g.fillStyle = b; for (const x of [34, 66, 98]) { g.fillRect(x, 0, 14, h); g.fillRect(w - x - 14, 0, 14, h); }
+    g.font = '900 78px "Arial Black", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(back ? 'UP THE REDS' : 'LIVERPOOL', w / 2, h / 2 + 5, 700);
+    // (knitted: rows of little Vs)
+    g.lineWidth = 1; for (let y = 0; y < h; y += 4) { g.strokeStyle = 'rgba(0,0,0,0.13)'; g.beginPath(); for (let x = 0; x < w; x += 6) { g.moveTo(x, y); g.lineTo(x + 3, y + 3); g.lineTo(x + 6, y); } g.stroke(); } });
+  return t;
+}
+export const redsScarf = () => strip('joescarf', SN, redsTex(false), redsTex(true), { w: SCW, len: 0.07, a: 0xc8102e, b: 0xf4efe2 });
+const pts = (n) => Array.from({ length: n + 1 }, () => new THREE.Vector3());
+const _A = pts(SN), _AN = pts(SN), _BB = pts(SN), _BN = pts(SN), _CC = pts(SN), _CN = pts(SN), _C = pts(SN), _N = pts(SN), _da = new THREE.Vector3(), _db = new THREE.Vector3();
+// the way it hangs round his neck (bind pose, on his chest): up from one end on his right, round the back, down his left
+const NECKS = new WeakMap();
+function neckPath(r) {
+  const arr = r.mesh && r.mesh.geometry.attributes.position.array; if (!arr) return null; let o = NECKS.get(arr); if (o) return o;
+  const k = r.height / 1.68, { g, y } = neckRing(r), p = [], n = [], a0 = 38 * RAD, L = SCL * k;
+  for (let a = -a0; a >= -2 * Math.PI + a0 - 1e-6; a -= (2 * Math.PI - 2 * a0) / 40) { const R = g.at(a) + 0.012 * k, back = 0.5 - 0.5 * Math.cos(a); p.push(new THREE.Vector3(g.cx + Math.sin(a) * R, y + 0.012 * k * back - 0.02 * k * (1 - back), g.cz + Math.cos(a) * R)); n.push(new THREE.Vector3(Math.sin(a), 0.35, Math.cos(a)).normalize()); }
+  let round = 0; for (let i = 1; i < p.length; i++) round += p[i].distanceTo(p[i - 1]); const hang = (L - round) / 2;
+  const down = (from, sx) => { const P = [], M = []; let z = from.z, py = from.y, px = from.x, len = 0; const st = 0.02 * k; let last = from.clone();
+    while (len < hang + 0.03) { py -= st; px += (sx * 0.085 * k - px) * 0.18; const s = K.surface(r, px, py, 0.045 * k); z += (Math.max(s.p.z + 0.012 * k, z - 0.012 * k) - z) * 0.6; const q = new THREE.Vector3(px, py, z); len += q.distanceTo(last); last = q; P.push(q); M.push(new THREE.Vector3(sx * 0.12, 0.15, 1).normalize()); } return [P, M]; };
+  const [rp, rn] = down(p[0], -1), [lp, ln] = down(p[p.length - 1], 1); p.unshift(...rp.reverse()); n.unshift(...rn.reverse()); p.push(...lp); n.push(...ln);
+  const u = [0]; for (let i = 1; i < p.length; i++) u.push(u[i - 1] + p[i].distanceTo(p[i - 1])); const at0 = rp.length, off = u[at0] - hang;
+  const get = (s, out, no) => { s += off; let i = 0; while (i < u.length - 2 && u[i + 1] < s) i++; const q = clamp01((s - u[i]) / (u[i + 1] - u[i])); out.lerpVectors(p[i], p[i + 1], q); no.lerpVectors(n[i], n[i + 1], q).normalize(); return out; };
+  o = { get, hang, L, ring: g, y }; NECKS.set(arr, o); return o;
+}
+const T_GRAB = 0.42, T_UP = 0.95, T_FACE = 2.95, T_WIND = 3.06, T_WOUND = 3.42, T_PULL = 4.02;
+export function reds(em, t) {
+  const r = em.c.rag, P = r.pose, kH = em.kH, sc = em.prop('scarf', redsScarf), HN = { along: {}, back: {} }, NP = em.warm ? null : neckPath(r);
+  if (em.warm || !NP) return { hand: { L: 'palm', R: KC.CURL.rod } };
+  const tight = plan(em, 'reds', (room, x, z, yaw, fy, k) => anyHit(room, x - Math.cos(yaw) * 0.25, z + Math.sin(yaw) * 0.25, 0, 1.15 * k, 1.15 * k, fy + 1.6, fy + 2.0) ? 1 : 0);
+  // ---- the beats
+  const fling = ramp(t, T_GRAB, T_UP), swing = bump(t, 0.8, 1.05, 2.75, 3.0), blind = bump(t, T_WIND + 0.12, T_WOUND, T_PULL, T_PULL + 0.16), pull = ramp(t, T_PULL, T_PULL + 0.26), win = ramp(t, T_PULL + 0.04, T_PULL + 0.5) * (1 - ramp(t, 4.72, 4.98));
+  const beat = 1 / 1.1 / 2, bt = (t - 1.02) / beat, hopping = bt > 0 && bt < 4 ? bt % 1 : 0, hop = hopping > 0.24 ? 4 * 0.07 * ((hopping - 0.24) / 0.76) * (1 - (hopping - 0.24) / 0.76) : 0, dip = bt > 0 && bt < 4.24 ? Math.sin(Math.PI * clamp01((bt % 1) / 0.24)) : 0;
+  const cheer = t > T_PULL + 0.2 && t < 4.75 ? Math.max(0, Math.sin((t - T_PULL - 0.2) * 14)) : 0, stag = blind * Math.sin((t - T_WIND) * 7);
+  // ---- his body: bounces on the beat, thrown back as it wraps round him, swaying about blind, up on his toes at the end
+  const jolt = bump(t, T_WIND + 0.1, T_WIND + 0.24, T_WIND + 0.3, T_WIND + 0.6);
+  tip(P.pelvis, 0.04 * dip - 0.03 * win, 0, 0.05 * stag); tip(P.chest, 0.1 * bump(t, 0.12, 0.35, 0.45, 0.7) + 0.06 * dip - 0.05 * swing - 0.14 * jolt + 0.08 * blind - 0.1 * win, -0.16 * fling * swing + 0.22 * stag, 0.07 * swing * Math.sin(bt * Math.PI));
+  tip(P.head, 0.28 * bump(t, 0.1, 0.3, 0.45, 0.65) - 0.1 * swing - 0.12 * jolt + 0.1 * blind + 0.05 * win, 0.4 * blind * Math.sin((t - T_WOUND) * 11) * (1 - ramp(t, 3.75, 3.95)), 0.1 * stag);
+  const bob = stand(em, 0.02 + 0.055 * dip + 0.05 * jolt + 0.03 * blind + 0.02 * bump(t, 0.1, 0.3, 0.4, 0.6), hop, { heel: hop > 0 ? Math.min(0.5, hop * 9) : 0.18 * cheer });
+  // ---- his right hand: takes the end of it on his chest, off and up round over his head, down as it gets away from him, then
+  // pulls it down off his face
+  solve(em, 0, bob); const e0 = at('chest', NP.get(0.02 * kH, _v, _v2), new THREE.Vector3()), th = t < T_UP ? 0 : 13.6 * (t - T_UP) + 1.4 * Math.max(0, t - 2.3) ** 2 * 4, cx = Math.sin(th - 0.6) * 0.045, cz = Math.cos(th - 0.6) * 0.045;
+  const p1 = spot(em, -0.46, 1.36, 0.34), p2 = spot(em, -0.2 + cx * swing, 1.79, 0.06 + cz * swing), p3 = spot(em, -0.3, 1.46, 0.3), p4 = spot(em, -0.15, 1.17, 0.3); p2.y += bob * 0.9; p1.y += bob;
+  const hp = e0.clone(); { const f = clamp01((t - T_GRAB) / (T_UP - T_GRAB)), u = ss(f); if (f > 0) { const q1 = e0.clone().lerp(p1, u), q2 = p1.clone().lerp(p2, u); hp.copy(q1.lerp(q2, u)); } } hp.lerp(p3, ramp(t, T_FACE - 0.18, T_WIND + 0.06)).lerp(p4, pull);
+  const upR = fling * (1 - ramp(t, T_FACE - 0.18, T_WIND)), reachR = ramp(t, 0.12, T_GRAB - 0.02), al = [lerp(0.45, 0.1, upR), lerp(0.15, 1, upR), lerp(0.75, 0.15, upR)], bk = [lerp(-0.6, -0.5, upR), lerp(0.3, 0.1, upR), lerp(0.55, -0.85, upR)];
+  em.standArms('R', -1, [0.2, -1, 0.06], [0.1, -0.9, 0.4]); { const from = KC.fk(em, 'lArmR', anatomy(r).hands.R.wrist, 0, bob, new THREE.Vector3()); fistTo(em, 'R', HN, from.lerp(hp, reachR), al, bk, poleOf(em, 'R', lerp(0.8, -0.1, upR), 0.35), bob); }
+  // his left: punching along, then feeling about in front of him, then up in the air
+  { let u = [0.24, -1, 0.05], l = [0.14, -0.9, 0.42]; const mx = (a, b, k) => a.map((v, i) => lerp(v, b[i], k)), pmp = swing * (0.5 - 0.5 * Math.cos(bt * Math.PI * 2)), g1 = Math.sin((t - T_WIND) * 9), g2 = Math.cos((t - T_WIND) * 6.3);
+    u = mx(u, [0.55, -0.55 + 0.3 * pmp, 0.35], swing); l = mx(l, [0.1, 0.75 + 0.3 * pmp, 0.5], swing); u = mx(u, [0.45 + 0.22 * g2, -0.32 + 0.1 * g1, 0.85], blind); l = mx(l, [0.22 + 0.45 * g2, 0.1 + 0.32 * g1, 1], blind); u = mx(u, [0.62, 0.55 + 0.3 * cheer, 0.18], win); l = mx(l, [0.12, 1, 0.12], win); em.standArms('L', 1, u, l); rollTo(em, 'L', mx(mx([-0.9, 0.1, 0.35], [-0.5, 0.1, 0.85], Math.max(swing, win)), [-0.2, -0.95, 0.45], blind)); }
+  // ---- the scarf, once he's moved
+  KC.late(em, () => { if (!sc.parent) return; const L = NP.L, ds = L / SN, f = inHand(em, 'R', FIST, _da).clone(), cB = r.parts.chest.body, cD = r.parts.chest.def.center, cq = new THREE.Quaternion(cB.quaternion.x, cB.quaternion.y, cB.quaternion.z, cB.quaternion.w), cp = new THREE.Vector3(cB.position.x, cB.position.y, cB.position.z);
+    const hB = r.parts.head.body, hD = r.parts.head.def, hq = new THREE.Quaternion(hB.quaternion.x, hB.quaternion.y, hB.quaternion.z, hB.quaternion.w), hpos = new THREE.Vector3(hB.position.x, hB.position.y, hB.position.z), onChest = (v) => v.sub(cD).applyQuaternion(cq).add(cp), onHead = (v) => v.sub(hD.center).applyQuaternion(hq).add(hpos);
+    const kA = 1 - ramp(t, T_UP - 0.14, T_UP + 0.06), kC = ramp(t, T_WIND - 0.04, T_WIND + 0.08), kB = (1 - kA) * (1 - kC), held = ramp(t, T_GRAB - 0.06, T_GRAB + 0.01);
+    // round his neck: from the hand straight to where it comes off his collar, the rest of it still where it lay, sliding round after
+    if (kA > 0) { const c0 = onChest(NP.get(NP.hang, _v, _v2).clone()), d = Math.max(NP.hang, f.distanceTo(c0) * held), loose = ramp(t, T_GRAB, T_GRAB + 0.14);
+      for (let i = 0; i <= SN; i++) { const s = i * ds, u = NP.hang + (s - d); NP.get(Math.min(L, Math.max(0, u)), _A[i], _AN[i]); onChest(_A[i]); _AN[i].applyQuaternion(cq); if (u > L) _A[i].addScaledVector(_v3.set(0, -1, 0), u - L);
+        if (s < d && loose > 0) { _db.copy(f).lerp(c0, s / d); _db.y -= 0.12 * kH * Math.sin(Math.PI * s / d) * (1 - fling); _A[i].lerp(_db, loose); _AN[i].lerp(D3(r.yaw, -0.6, 0.5, 0.6, _v3), loose).normalize(); } } }
+    // flying round over his head: the far end trailing behind the near one
+    if (kB > 0) { _BB[0].copy(f); const lag = tight ? 3.4 : 1.25; for (let i = 0; i <= SN; i++) { const u = i / SN, a = r.yaw + th - lag * Math.pow(u, 1.2) - 0.5, wv = 0.05 * Math.sin(th * 1.5 - u * 7); if (i) _BB[i].copy(_BB[i - 1]).addScaledVector(_db.set(Math.sin(a), 0.03 + wv, Math.cos(a)).normalize(), ds); const tw = 0.7 * Math.sin(th * 0.8 - u * 6); _BN[i].set(Math.cos(a) * Math.cos(tw), Math.sin(tw), -Math.sin(a) * Math.cos(tw)); } }
+    // round his face (k 0) or, pulled down, his neck (1): on from the hand, a turn at a time; what's not wound yet flies on straight
+    if (kC > 0) { const eye = hD.center.y - 0.012 * kH, hR = ringAt(r, eye - 0.05 * kH, eye + 0.05 * kH, 0.2 * kH), k = pull, a0 = lerp(-0.75, -0.55, k);
+      const Q = (a, out, no) => { const tn = (a - a0) / (2 * Math.PI), R1 = hR.at(a) + (0.007 + 0.009 * tn) * kH, R2 = NP.ring.at(a) + (0.012 + 0.01 * tn) * kH; out.set(hR.cx + Math.sin(a) * R1, eye - 0.018 * kH * tn + 0.01 * kH * Math.sin(a * 2.3), hR.cz + Math.cos(a) * R1); onHead(out);
+        _v3.set(NP.ring.cx + Math.sin(a) * R2, NP.y - 0.014 * kH * tn, NP.ring.cz + Math.cos(a) * R2); onChest(_v3); out.lerp(_v3, k); no.set(Math.sin(a), 0.25 * k, Math.cos(a)).applyQuaternion(hq); return out; };
+      const c0 = Q(a0, _v, _v2).clone(), n0 = _v2.clone(), d = f.distanceTo(c0), full = Math.max(0, L - d - 0.24 * kH), wound = full * clamp01((t - T_WIND) / (T_WOUND - T_WIND)) ** 1.2, limp = ramp(t, T_WOUND - 0.05, T_WOUND + 0.3); let a = a0, s1 = 0; const tan = new THREE.Vector3();
+      for (let i = 0; i <= SN; i++) { const s = i * ds; if (s <= d) { _CC[i].copy(f).lerp(c0, s / d); _CN[i].copy(n0); continue; }
+        if (s - d <= wound) { const need = s - d - s1, step = need / Math.max(0.05, lerp(hR.at(a), NP.ring.at(a), k) + 0.012 * kH); a += step; s1 += need; Q(a, _CC[i], _CN[i]); tan.subVectors(Q(a + 0.05, _v, _v2), _CC[i]).normalize(); }
+        else { const b = _CC[i - 1], left = clamp01((s - d - wound) / (0.12 * kH)); _db.copy(tan).lerp(_v3.set(0, -1, 0).addScaledVector(_CN[i - 1], 0.12), limp * left).normalize(); _CC[i].copy(b).addScaledVector(_db, ds); _CN[i].copy(_CN[i - 1]); } } }
+    // (from one to the next by the way each length of it points, so it's never longer or shorter than it is)
+    _C[0].copy(_A[0]).lerp(f, held); for (let i = 0; i <= SN; i++) { const j = Math.max(1, i); _db.set(0, 0, 0); _N[i].set(0, 0, 0); for (const [w, Ps, Ns] of [[kA, _A, _AN], [kB, _BB, _BN], [kC, _CC, _CN]]) if (w > 0) { _db.addScaledVector(_da.subVectors(Ps[j], Ps[j - 1]).normalize(), w); _N[i].addScaledVector(Ns[i], w); } if (i) _C[i].copy(_C[i - 1]).addScaledVector(_db.normalize(), ds); if (_N[i].lengthSq() < 1e-6) _N[i].set(0, 1, 0); _N[i].normalize(); }
+    const wNeck = lerp(0.075, 0.075, 0), wide = (i) => { const s = i * ds, u = i / SN, A = lerp(0.15, wNeck, ss(clamp01((s - NP.hang + 0.16 * kH) / (0.14 * kH))) * (1 - ss(clamp01((s - (L - NP.hang) + 0.02 * kH) / (0.14 * kH))))), B = 0.12, C = lerp(0.15, 0.09, pull); return kH * lerp(lerp(0.034, 1, 1 - held) || 0.034, kA * A + kB * B + kC * C, held > 0.5 ? ss(s / (0.13 * kH)) : 1) * (u >= 0 ? 1 : 0); };
+    layStrip(sc, _C, _N, wide, kH); });
+  // ---- his face, what he says
+  const say = (a, d) => (t > a && t < a + d ? 0.35 + 0.4 * Math.abs(Math.sin((t - a) * 12)) : 0);
+  K.face(em, { jaw: Math.max(say(0.98, 0.7), say(3.5, 0.45), say(T_PULL + 0.24, 0.6), 0.5 * jolt), brow: 0.3 + 0.4 * swing + 0.4 * win, smile: Math.max(0.7 * swing, 0.95 * win), blink: 0.5 * blind, surprise: 0.7 * jolt });
+  em.at(t, T_GRAB, 'z', () => em.say('', null, 'rustle')); em.at(t, 0.98, 'a', () => em.say('UP THE REDS!', null, 'cheer')); for (let i = 0; i < 5; i++) em.at(t, 1.0 + i * beat, 'w' + i, () => em.say('', null, 'whoosh'));
+  em.at(t, T_WOUND - 0.12, 'b', () => em.say('*FWAP*', null, 'slap')); em.at(t, 3.56, 'c', () => em.say('WHO TURNED THE LIGHTS OFF?')); em.at(t, T_PULL + 0.24, 'd', () => em.say('GET IN!', null, 'crowd_laugh'));
+  return { hand: { L: blind > 0.4 ? 'open' : 'fist', R: reachR > 0.5 ? KC.CURL.rod : 'palm' }, along: HN.along, back: HN.back, bob };
+}
+
+// ======================================================================= SCOUT'S HONOUR
+// (7.2s) neckerchief and woggle on, a proper three-finger salute; then the knot every Scout knows. Out comes the rope, over, under,
+// round and pulled tight: REEF KNOT. It's a lovely one, only his wrists are both in it. He tugs at it, has a think, and
+// salutes again: with both hands, as they only go together now
+const GREEN = 0x1c6b3c, GOLD = 0xf2c230;
+const flat = (c) => K.mat.std(c, { rough: 0.9, side: THREE.DoubleSide });
+function gridGeo(nu, nv, f) { const pos = [], idx = [], v = new THREE.Vector3(); for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { f(i / nu, j / nv, v); pos.push(v.x, v.y, v.z); if (i < nu && j < nv) { const a = i * (nv + 1) + j, b = a + nv + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g; }
+// the neckerchief, cut to his own collar and chest (bind pose): rolled round his neck, through the woggle, its two ends
+// down his front and the point of it down his back
+function neckerchief(r) {
+  const k = r.height / 1.68, { g, y } = neckRing(r), key = 'joe_necker|' + (r.modelKey || '') + '|' + (r.mesh ? r.mesh.geometry.attributes.position.count : 0), G = new THREE.Group(), O = r.parts.chest.def.center, wy = y - 0.115 * k;
+  const front = (x, yy, off) => K.surface(r, x, yy, 0.03 * k).p.z + off * k;
+  const roll = K.geo(key + 'roll', () => { const P = []; P.push([0, wy, front(0, wy, 0.016)], [-0.028 * k, wy + 0.035 * k, front(-0.028 * k, wy + 0.035 * k, 0.014)]);
+    for (let a = -42; a >= -318; a -= 23) { const A = a * RAD, R = g.at(A) + 0.013 * k, b = 0.5 - 0.5 * Math.cos(A); P.push([g.cx + Math.sin(A) * R, y - 0.022 * k * (1 - b) + 0.01 * k * b, g.cz + Math.cos(A) * R]); }
+    P.push([0.028 * k, wy + 0.035 * k, front(0.028 * k, wy + 0.035 * k, 0.014)], [0, wy, front(0, wy, 0.016)]);
+    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P.map(p => new THREE.Vector3(p[0], p[1], p[2]).sub(O)), false, 'centripetal'), 110, 0.0125 * k, 9); });
+  const tex = K.tex('joe_roll', 256, 32, (c, w, h) => { c.fillStyle = '#1c6b3c'; c.fillRect(0, 0, w, h); c.lineWidth = 7; c.strokeStyle = '#f2c230'; for (let x = -64; x < w + 64; x += 64) { c.beginPath(); c.moveTo(x, h + 4); c.lineTo(x + 40, -4); c.stroke(); } c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 2; for (let x = -64; x < w + 64; x += 16) { c.beginPath(); c.moveTo(x, h + 4); c.lineTo(x + 40, -4); c.stroke(); } });
+  tex.wrapS = THREE.RepeatWrapping; tex.repeat.set(3, 1); G.add(new THREE.Mesh(roll, K.mat.std(0xffffff, { rough: 0.9, map: tex })));
+  // (the point down his back: over his hood or his collar, whatever's there; a gold edge)
+  const rows = []; for (let i = 0; i <= 8; i++) rows.push(ringAt(r, y - (0.19 * i / 8 + 0.03) * k, y - (0.19 * i / 8 - 0.03) * k, 0.24 * k));
+  const back = (u, v, o, grow, off) => { const f = v * 8, i = Math.min(7, Math.floor(f)), q = f - i, a = Math.PI + (u - 0.5) * 2 * (1.12 * (1 - v) + grow), R = lerp(rows[i].at(a), rows[i + 1].at(a), q) + off * k; return o.set(lerp(rows[i].cx, rows[i + 1].cx, q) + Math.sin(a) * R, y - (0.19 * v - 0.005) * k, lerp(rows[i].cz, rows[i + 1].cz, q) + Math.cos(a) * R).sub(O); };
+  G.add(new THREE.Mesh(K.geo(key + 'back', () => gridGeo(18, 14, (u, v, o) => back(u, v, o, 0, 0.011))), flat(GREEN)), new THREE.Mesh(K.geo(key + 'edge', () => gridGeo(18, 14, (u, v, o) => back(u, Math.min(1, v * 1.06), o, 0.07, 0.008))), flat(GOLD)));
+  for (const sx of [1, -1]) { const tail = (u, v, o, w, off) => { const yy = wy - 0.012 * k - v * 0.15 * k * w, x = sx * (0.006 + 0.05 * v + (u - 0.5) * (0.018 + 0.062 * v) * w) * k; return o.set(x, yy - (sx > 0 ? u : 1 - u) * 0.0 - 0.03 * k * v * u * (1 - u) * 2, front(x, yy, off + 0.004 * Math.sin(u * 9 + v * 3))).sub(O); };
+    G.add(new THREE.Mesh(K.geo(key + 'tail' + sx, () => gridGeo(6, 10, (u, v, o) => tail(u, v, o, 1, 0.014))), flat(GREEN)), new THREE.Mesh(K.geo(key + 'hem' + sx, () => gridGeo(6, 10, (u, v, o) => tail(u, v, o, 1.09, 0.010))), flat(GOLD))); }
+  // (the woggle: plaited leather)
+  const wog = new THREE.Mesh(K.geo('joe_woggle', () => { const L = []; for (let j = 0; j < 3; j++) { const c = new THREE.CatmullRomCurve3(Array.from({ length: 36 }, (_, i) => { const a = i / 36 * Math.PI * 2; return new THREE.Vector3(Math.cos(a) * (0.0195 + 0.0025 * Math.cos(a * 4 + j * 2.1)), 0.0095 * Math.sin(a * 4 + j * 2.1), Math.sin(a) * (0.0195 + 0.0025 * Math.cos(a * 4 + j * 2.1))); }), true); L.push(new THREE.TubeGeometry(c, 90, 0.0052, 6, true)); } return mergeFlat(L); }), K.mat.std(0x6d3f1f, { rough: 0.55 }));
+  wog.position.set(0, wy - 0.004 * k, front(0, wy, 0.012)).sub(O); wog.scale.set(k, k, k * 0.85); G.add(wog); G.userData.at = O.clone(); return G;
+}
+// ---- a rope: a tube round any points, worked out afresh each frame
+function rope(n, rad) {
+  const M = 7, pos = new Float32Array((n + 1) * M * 3), nor = new Float32Array(pos.length), uv = new Float32Array((n + 1) * M * 2), ix = []; for (let i = 0; i <= n; i++) for (let j = 0; j < M; j++) { uv[(i * M + j) * 2] = i * 0.25; uv[(i * M + j) * 2 + 1] = j / (M - 1); if (i < n && j < M - 1) { const a = i * M + j, b = a + M; ix.push(a, b, a + 1, b, b + 1, a + 1); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(ix);
+  const tx = K.tex('joe_rope', 32, 32, (c) => { c.fillStyle = '#d9c49a'; c.fillRect(0, 0, 32, 32); c.strokeStyle = '#8f7646'; c.lineWidth = 3; for (let x = -32; x < 64; x += 16) { c.beginPath(); c.moveTo(x, 34); c.lineTo(x + 22, -2); c.stroke(); } }); tx.wrapS = tx.wrapT = THREE.RepeatWrapping;
+  const m = new THREE.Mesh(g, K.mat.std(0xffffff, { rough: 0.95, map: tx })); m.frustumCulled = false; const T = new THREE.Vector3(), N = new THREE.Vector3(), B = new THREE.Vector3();
+  m.userData.set = (C, k) => { N.set(0.3, 0.9, 0.2); for (let i = 0; i <= n; i++) { T.subVectors(C[Math.min(n, i + 1)], C[Math.max(0, i - 1)]); if (T.lengthSq() < 1e-12) T.set(1, 0, 0); T.normalize(); N.addScaledVector(T, -N.dot(T)); if (N.lengthSq() < 1e-6) N.set(0, 1, 0).addScaledVector(T, -T.y); N.normalize(); B.crossVectors(T, N);
+    for (let j = 0; j < M; j++) { const a = j / (M - 1) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), o = (i * M + j) * 3; nor[o] = N.x * c + B.x * s; nor[o + 1] = N.y * c + B.y * s; nor[o + 2] = N.z * c + B.z * s; pos[o] = C[i].x + nor[o] * rad * k; pos[o + 1] = C[i].y + nor[o + 1] * rad * k; pos[o + 2] = C[i].z + nor[o + 2] * rad * k; } }
+    g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true; };
+  return m;
+}
+// how thick his wrist (and his cuff) is, just above the hand
+const WRISTS = new WeakMap();
+function wristR(r) { const P = r.mesh.geometry.attributes.position, m = WRISTS.get(P.array); if (m) return m; const A = anatomy(r), o = {}; for (const S of ['L', 'R']) { const d = r.parts['lArm' + S].def, w = A.hands[S].wrist, L = []; for (let i = 0; i < P.count; i++) { _v.fromBufferAttribute(P, i).sub(w); const l = _v.dot(d.dir); if (l > -0.05 && l < -0.015) { const q = Math.sqrt(Math.max(0, _v.lengthSq() - l * l)); if (q < 0.09) L.push(q); } } L.sort((a, b) => a - b); o[S] = L.length ? L[Math.floor(L.length * 0.72)] : 0.035; } WRISTS.set(P.array, o); return o; }
+const RN = 150, _R1 = pts(RN), _R2 = pts(RN), _R3 = pts(RN), SAL = { thumb: 0.8, index: 0, middle: 0, ring: 0.02, pinky: 0.85 };
+// the knot itself: a tangle about its middle (u 0..1), `s` across
+const tangle = (u, s, X1, Y1, Z1, c, out) => { const a = u * Math.PI * 2; return out.copy(c).addScaledVector(X1, (u - 0.5) * s * 1.1 + 0.42 * s * Math.sin(a * 2)).addScaledVector(Y1, 0.42 * s * Math.sin(a * 3 + 0.4)).addScaledVector(Z1, 0.34 * s * Math.cos(a * 4)); };
+const T_SAL = 0.32, T_OUT = 1.55, T_TIE = 2.1, T_YANK = 3.4, T_TUG = 4.25, T_HMM = 5.35, T_SAL2 = 5.6, T_END = 6.75;
+export function scout(em, t) {
+  const r = em.c.rag, P = r.pose, kH = em.kH, HN = { along: {}, back: {} }, nk = em.prop('necker', () => neckerchief(r)), ro = em.prop('rope', () => rope(RN, 0.0062)), pf = K.puff(em, 'puff', 9);
+  if (em.warm || !anatomy(r)) return { hand: { L: 'fist', R: SAL } };
+  K.pin(em, nk, 'chest', nk.userData.at); nk.scale.setScalar(lerp(0.7, 1, ramp(t, 0, 0.14)));
+  // ---- the beats
+  const sal = bump(t, T_SAL, T_SAL + 0.32, 1.28, 1.58), pocket = bump(t, 1.5, 1.72, 1.78, 2.02), hank = ramp(t, 1.78, 2.04), tie = bump(t, T_TIE - 0.1, T_TIE + 0.1, T_YANK - 0.14, T_YANK), yank = bump(t, T_YANK - 0.02, T_YANK + 0.07, T_YANK + 0.1, T_YANK + 0.3), show = bump(t, T_YANK + 0.14, T_YANK + 0.4, T_TUG - 0.12, T_TUG + 0.06);
+  const tugT = t - T_TUG, tug = tugT > 0 && tugT < 1.0 ? Math.max(0, Math.sin(tugT * Math.PI * 2 / 0.4 - 0.6)) : 0, hmm = bump(t, T_HMM - 0.12, T_HMM + 0.05, T_SAL2 - 0.05, T_SAL2 + 0.1), sal2 = bump(t, T_SAL2, T_SAL2 + 0.32, T_END, T_END + 0.36), att = Math.max(sal, sal2), down = bump(t, T_TIE - 0.2, T_TIE + 0.08, T_YANK + 0.05, T_YANK + 0.28) + bump(t, T_TUG - 0.1, T_TUG + 0.1, T_HMM - 0.15, T_HMM + 0.05), busy = ramp(t, 1.84, 2.1) * (1 - ramp(t, T_END + 0.02, T_END + 0.4));
+  // ---- his body: heels together and straight as a post to salute; bent over the knot; his whole back in the tugs
+  const wag = tie * Math.sin(t * 13), away = tug * (Math.floor(tugT / 0.4) % 2 ? -1 : 1);
+  tip(P.pelvis, 0.05 * down + 0.05 * tug); tip(P.chest, -0.07 * att + 0.13 * down + 0.1 * tug - 0.08 * show - 0.1 * yank, 0.12 * away - 0.1 * pocket, 0.02 * wag); tip(P.head, 0.02 * att + 0.38 * down - 0.1 * show + 0.1 * tug - 0.06 * yank, -0.35 * pocket + 0.06 * wag + 0.1 * away + 0.3 * hmm, 0.1 * wag * tie + 0.16 * hmm);
+  const snap = bump(t, T_SAL + 0.08, T_SAL + 0.16, T_SAL + 0.2, T_SAL + 0.28) + bump(t, T_SAL2 + 0.08, T_SAL2 + 0.16, T_SAL2 + 0.2, T_SAL2 + 0.28), bob = stand(em, 0.012 + 0.05 * tug + 0.02 * down + 0.03 * yank, 0, { w: lerp(0.115, 0.075, ramp(t, 0, 0.25) * (1 - ramp(t, 1.5, 1.8)) + sal2), step: { L: 0.035 * snap, R: 0 } });
+  // ---- his hands: at his sides, fists; the salute (the fingertips to his brow by the glasses); in his pocket and out with the rope; round
+  // and round each other; pulled apart and stopped dead by the knot; both up to salute
+  solve(em, 0, bob); const h = r.parts.head.def, tw = ringAt(r, h.center.y + 0.0 * kH, h.center.y + 0.05 * kH, 0.2 * kH), ta = -72 * RAD, tR = tw.at(ta) + 0.008 * kH, temple = at('head', _v.set(tw.cx + Math.sin(ta) * tR, h.center.y + 0.035 * kH, tw.cz + Math.cos(ta) * tR), new THREE.Vector3());
+  const A = anatomy(r).hands, HLk = A.R.HL / (kH * 1.02), TIP = [0, 0, -HLk * 0.96];
+  const c0 = spot(em, 0, 1.1, 0.33, new THREE.Vector3()); c0.y += bob; c0.add(D3(r.yaw, 0.05 * away * kH, (0.2 * show + 0.03 * tug + 0.06 * hmm) * kH, (0.05 * show - 0.05 * tug) * kH, _v));
+  for (const [S, sx] of SIDES) { em.standArms(S, sx, [0.16, -1, 0.02], [0.1, -1, 0.12]); const rest = KC.fk(em, 'lArm' + S, A[S].wrist, 0, bob, new THREE.Vector3());
+    // (tied: his wrists no further apart than the rope lets them be)
+    const roll = tie * (t - T_TIE) * 15, gap = lerp(lerp(0.075, 0.06, tie), lerp(0.105, 0.125, Math.max(yank, tug)), ramp(t, T_YANK - 0.04, T_YANK + 0.06)), wk = c0.clone().add(D3(r.yaw, sx * (gap + 0.018 * tie * Math.cos(roll)) * kH, sx * 0.045 * tie * Math.sin(roll) * kH, sx * 0.03 * tie * Math.cos(roll) * kH, _v));
+    let W = rest.clone(), al = [sx * 0.05, -1, 0.15], bk = [sx, 0, 0.1], k = 0; const go = (w, a, b, q, out = 0) => { W.lerp(w, q); if (out) W.add(D3(r.yaw, sx * 0.6 * out * q * (1 - q) * kH, 0, 0.7 * out * q * (1 - q) * kH, _v));      // (`out`: round the outside on the way, not up through his own shoulder)
+      al = al.map((v, i) => lerp(v, a[i], q) + (out && i === 2 ? 2.4 * q * (1 - q) : 0)); bk = bk.map((v, i) => lerp(v, b[i], q)); k = Math.max(k, q); };
+    const salW = (() => { const a = D3(r.yaw, 0.6, 0.79, -0.05).normalize(), b = D3(r.yaw, 0.15, 0.0, -1), q = KC.handQ(a, b, new THREE.Quaternion()); return _v2.set(...TIP).multiplyScalar(kH * 1.02).applyQuaternion(q).negate().add(temple).clone(); })();
+    if (S === 'R') { go(salW, [0.6, 0.79, -0.05], [0.15, 0, -1], sal, 1); go(spot(em, -0.225, 0.93, 0.07, new THREE.Vector3()), [0.12, -0.95, 0.25], [-1, 0, 0.1], pocket); }
+    go(wk, [-sx * 0.28, 0.12 + 0.2 * show, 1], [sx, 0.25, 0.25], busy);
+    if (sal2 > 0) { if (S === 'R') go(salW, [0.6, 0.79, -0.05], [0.15, 0, -1], sal2); else go(salW.clone().add(D3(r.yaw, 0.15 * kH, -0.115 * kH, 0.075 * kH, _v)), [-0.5, 0.85, 0.15], [0.55, 0.3, 0.8], sal2); }
+    if (k > 0) { KC.armTo(em, S, W, D3(r.yaw, sx * lerp(0.7, S === 'R' ? 1 : 0.5, att), lerp(-0.8, -0.55, att), lerp(-0.35, -0.1, att), _pole).normalize(), 0, bob); }
+    if (S === 'R') rollTo(em, S, [1 - att, -0.1, att]); else rollArm(em, S, al, bk);
+    if (k > 0.02) { const nm = 'lArm' + S; _hq.setFromAxisAngle(Y, r.yaw).multiply(P[nm]); const a0 = _h1.copy(A[S].along).applyQuaternion(_hq).normalize(), b0 = _h2.copy(A[S].palm).negate().applyQuaternion(_hq); frameQ(a0, b0, _hq); frameQ(D3(r.yaw, ...al, _h1).normalize(), D3(r.yaw, ...bk, _h2).normalize(), _hq2); _hq.slerp(_hq2, ss(k * 1.4)); HN.along[S] = KC.toBody(em, _h1.set(1, 0, 0).applyQuaternion(_hq)); HN.back[S] = KC.toBody(em, _h1.set(0, 1, 0).applyQuaternion(_hq)); } }
+  // ---- the rope, once he's moved: a hank hanging from his fist; from fist to fist, the tangle in the middle growing; then round both wrists
+  ro.visible = t > 1.76; if (ro.visible) KC.late(em, () => { if (!ro.parent) return; const fL = inHand(em, 'L', FIST, new THREE.Vector3()), fR = inHand(em, 'R', FIST, new THREE.Vector3()), W = wristR(r), mid = fL.clone().add(fR).multiplyScalar(0.5), X1 = fL.clone().sub(fR).normalize(), Z1 = D3(r.yaw, 0, 0, 1), Y1 = new THREE.Vector3().crossVectors(Z1, X1).normalize(), dn = new THREE.Vector3(0, -1, 0);
+    const kT = ramp(t, T_TIE - 0.12, T_TIE + 0.1), kY = ramp(t, T_YANK - 0.05, T_YANK + 0.07), grow = ramp(t, T_TIE, T_YANK - 0.1), sw = Math.sin(t * 7) * 0.2, U = (i) => i / RN;
+    if (kT < 1) for (let i = 0; i <= RN; i++) { const u = U(i), a = u * Math.PI * 2 * 3.5, b = 0.5 - 0.5 * Math.cos(a), o = _R1[i]; o.copy(fR).addScaledVector(dn, 0.2 * kH * b * hank).addScaledVector(Z1, (0.035 * Math.sin(a) + 0.008 * Math.floor(a / 6.283)) * kH).addScaledVector(X1, (u - 0.5) * 0.03 * kH); }
+    if (kY < 1) { const s = lerp(0.04, 0.085, grow) * kH; mid.addScaledVector(dn, 0.01 * kH); for (let i = 0; i <= RN; i++) { const u = U(i), o = _R2[i], E = lerp(0.3, 0.17, grow);      // (the two ends, the fists, the tangle)
+        if (u < E || u > 1 - E) { const l = u < E ? 1 - u / E : 1 - (1 - u) / E, f = u < E ? fR : fL, sx = u < E ? -1 : 1, len = lerp(0.3, 0.17, grow); o.copy(f).addScaledVector(dn, len * l * kH).addScaledVector(X1, sx * 0.05 * l * (1 + sw) * kH).addScaledVector(Z1, 0.05 * Math.sin(l * 3) * kH); }
+        else { const v = (u - E) / (1 - 2 * E), e = Math.min(1, v * 7, (1 - v) * 7); tangle(v, s, X1, Y1, Z1, mid, o); o.lerp(v < 0.5 ? fR : fL, 1 - ss(e)); } } }
+    if (kY > 0) { const cu = {}; for (const S of ['L', 'R']) { const nm = 'lArm' + S, b = r.parts[nm].body, d = r.parts[nm].def, q = new THREE.Quaternion(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w), ax = d.dir.clone().applyQuaternion(q), c = A[S].wrist.clone().addScaledVector(d.dir, -0.03 * kH).sub(d.center).applyQuaternion(q).add(_v.set(b.position.x, b.position.y, b.position.z)); cu[S] = { c, ax }; }
+      const km = cu.L.c.clone().add(cu.R.c).multiplyScalar(0.5), kx = cu.L.c.clone().sub(cu.R.c); const sep = kx.length(); kx.normalize(); const kz = _v3.set(0, 1, 0).cross(kx).negate().normalize().clone(), ky = new THREE.Vector3().crossVectors(kz, kx).normalize(), s = 0.036 * kH;
+      for (let i = 0; i <= RN; i++) { const u = U(i), m = u < 0.5 ? u : 1 - u, S = u < 0.5 ? 'R' : 'L', sx = u < 0.5 ? 1 : -1, Q = cu[S], o = _R3[i];      // (each half: a loose end, twice round the wrist, across to the knot)
+        const e1 = _h1.copy(kx).multiplyScalar(sx).addScaledVector(Q.ax, -kx.dot(Q.ax) * sx).normalize(), e2 = _h2.crossVectors(Q.ax, e1), R = W[S] + 0.0075 * kH, loop = (a, along) => o.copy(Q.c).addScaledVector(e1, Math.cos(a) * R).addScaledVector(e2, Math.sin(a) * R).addScaledVector(Q.ax, along * kH);
+        if (m < 0.1) { const l = 1 - m / 0.1; loop(-1.4, -0.014); o.addScaledVector(dn, 0.12 * l * kH).addScaledVector(e1, 0.03 * Math.sin(l * 2.5 + sw * 3) * kH).addScaledVector(kz, 0.02 * l * kH); }
+        else if (m < 0.36) { const v = (m - 0.1) / 0.26; loop(-1.4 + v * (Math.PI * 4 + 1.4), -0.014 + 0.028 * v); }
+        else { const v = (m - 0.36) / 0.14; loop(0, 0.014); const w = (u - 0.36) / 0.28; tangle(w, s, kx.clone().negate(), ky, kz, km, _h3); o.lerp(_h3, ss(Math.min(1, v * 2.4))); } }
+      if (sep < 1e-4) return; }
+    for (let i = 0; i <= RN; i++) { const o = _R1[i]; if (kT > 0) { if (kT < 1) o.lerp(_R2[i], kT); else o.copy(_R2[i]); } if (kY > 0) { if (kY < 1) o.lerp(_R3[i], kY); else o.copy(_R3[i]); } }
+    ro.userData.set(_R1, kH); });
+  solve(em, 0, bob); K.puffAt(pf, _v2.copy(_B.chest.p).setY(_B.head.a.y), 0.5 * kH, t / 0.4);
+  // ---- his face, what he says
+  const say = (a, d) => (t > a && t < a + d ? 0.3 + 0.4 * Math.abs(Math.sin((t - a) * 12)) : 0);
+  K.face(em, { jaw: Math.max(say(0.6, 0.55), say(2.2, 0.35), say(2.62, 0.35), say(3.0, 0.3), say(T_YANK + 0.18, 0.5), say(T_TUG + 0.95, 0.2), say(T_SAL2 + 0.32, 0.55)), brow: 0.45 * sal - 0.5 * down + 0.6 * show + 0.7 * hmm + 0.5 * sal2, smile: Math.max(0.3 * sal, 0.95 * show, 0.8 * sal2), sad: 0.4 * tug, blink: 0.5 * tug, surprise: 0.6 * bump(t, T_TUG + 0.1, T_TUG + 0.2, T_TUG + 0.4, T_TUG + 0.6) });
+  em.at(t, 0.05, 'p', () => em.say('', null, 'pop')); em.at(t, T_SAL + 0.24, 'h', () => em.say('SCOUT\'S HONOUR.', null, 'stomp')); em.at(t, 1.8, 'r', () => em.say('', null, 'rustle')); em.at(t, 2.2, 'o', () => em.say('OVER...')); em.at(t, 2.62, 'u', () => em.say('UNDER...')); em.at(t, 3.0, 'd', () => em.say('ROUND...'));
+  em.at(t, T_YANK, 'y', () => em.say('', null, 'snap')); em.at(t, T_YANK + 0.18, 'k', () => em.say('REEF KNOT!', null, 'cheer')); for (let i = 0; i < 2; i++) em.at(t, T_TUG + 0.14 + i * 0.4, 't' + i, () => em.say('', null, 'boing')); em.at(t, T_TUG + 0.95, 'a', () => em.say('AH.')); em.at(t, T_SAL2 + 0.32, 'b', () => em.say('BE PREPARED.', null, 'crowd_laugh'));
+  const tight = busy > 0.3 && t < T_SAL2 + 0.1;
+  return { hand: { L: tight ? KC.CURL.rod : 'fist', R: sal > 0.4 || sal2 > 0.4 ? SAL : pocket > 0.5 && t < 1.76 ? 'palm' : tight ? KC.CURL.rod : 'fist' }, along: HN.along, back: HN.back, bob };
+}
