@@ -25,7 +25,7 @@ import { sfx, setMuffle, loadSfx } from './audio.js';
 import { Panel } from './impgames.js';
 import { track } from './awards.js';
 import { roomNum, inRoom, optNum } from './roomopts.js';
-import { SQUAD } from './squad.js';
+import { SQUAD, squadIn } from './squad.js';
 import { vcLambert } from './geo.js';
 import { orbitEye } from './imposter.js';
 import { HP, GUNS, GUN, PRIMARIES, SIDEARMS, effRange, FREE_GUN, PICKS, PICK_KINDS, MAPS, pickModel, plinthGeo, bombGeo, bombLightGeo, bombFace, BOMB_FACE, siteTexture, newGun, falloff, maxHit, money, TEAMS, SDW, foodGuns, laptopGeo, laptopScreen, LAPTOP_LID, blastKind } from './sndkit.js';
@@ -245,13 +245,16 @@ export class SearchDestroy {
   // the teams for the next round: whoever's left goes, whoever's joined is put on the side with fewer people, the
   // people evened out if someone's left a side short, then bots on each side to fill it to the size
   balance(humans) {
-    const H = this.H, ids = new Set(humans.map(p => p.id)), size = this.teamSize(humans.length);
+    const H = this.H, ids = new Set(humans.map(p => p.id)); let size = this.teamSize(humans.length);
     for (const id of Object.keys(H.team)) if (!H.bots.some(b => b.id === id) && !ids.has(id)) { delete H.team[id]; delete H.load[id]; }
     const hc = (t) => humans.filter(p => H.team[p.id] === t).length, tc = (t) => Object.values(H.team).filter(x => x === t).length;
     for (const p of humans) if (!H.team[p.id]) { const t = hc('R') < hc('B') ? 'R' : hc('B') < hc('R') ? 'B' : tc('R') <= tc('B') ? 'R' : 'B'; H.team[p.id] = t; if (H.cash[p.id] == null) H.cash[p.id] = SD.CASH0; }
     for (let n = 0; n < 12 && Math.abs(hc('R') - hc('B')) > 1; n++) { const big = hc('R') > hc('B') ? 'R' : 'B', mv = humans.filter(p => H.team[p.id] === big).pop(); H.team[mv.id] = other(big); H.load[mv.id] = null; H.moved = (H.moved || []).concat(mv.id); }
     const taken = new Set([...humans.map(p => p.char), ...H.bots.map(b => b.char)]);
     const pool = shuffle(Object.keys(SQUAD).filter(c => !SQUAD[c].playerOnly && !/^p\d+$/.test(c) && !taken.has(c)));
+    // (a bot's only ever someone whose model is in: with nothing drawn yet it'd be an enemy you can't see. On a slow line the first
+    // round's teams are smaller, both the same, and fill up at the next)
+    { const inn = pool.filter(squadIn); if (humans.length + H.bots.length + inn.length < size * 2 && inn.length < pool.length) size = Math.max(1, Math.floor((humans.length + H.bots.length + inn.length) / 2)); if (inn.length) pool.splice(0, pool.length, ...inn); }
     for (const t of ['R', 'B']) { const want = Math.max(0, size - hc(t)); let mine = H.bots.filter(b => H.team[b.id] === t);
       while (mine.length > want) { const b = mine.pop(); H.bots.splice(H.bots.indexOf(b), 1); delete H.team[b.id]; delete H.load[b.id]; delete H.cash[b.id]; if (this.bots) this.bots.delete(b.id); }
       while (mine.length < want && humans.length + H.bots.length < SD.MAX) { const ch = pool.shift() || 'tommy', id = 'bot' + (H.botN++), nm = (SQUAD[ch] && SQUAD[ch].name) || 'Tommy';

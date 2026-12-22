@@ -109,8 +109,10 @@ export default async function () {
           out.barge = ian.down; out.ko3 = m.stats.ko; RS.sim(3); out.gaveUp = m.gaveUp; out.box = JSON.stringify(RS.hudExtras()); out.pill = (document.getElementById('nextAttack') || {}).textContent;
           out.receipt = m.summary().map(l => l.join(' ')).join(' | ');
           window.__end0 = end0; return out; });
-        await sleep(7000); const endWin = await p.evaluate(() => { const n = window.__ended, m = RS.director.bbqm; m.over = false; m.won = undefined; if (m.fedBy) m.fedBy.clear(); m.fedOne('me'); m.fedOne('me'); m.fedOne('me'); return { n, won: true }; });
-        await sleep(7000); const endLose = await p.evaluate(() => { const n = window.__ended, m = RS.director.bbqm; const r = { n, won: m.won }; RS.director.end = window.__end0; m.over = false; m.won = undefined; return r; });
+        // (waited for, not a fixed 7 s: a slow machine got there a moment later)
+        const ended = (n) => p.waitForFunction((n) => window.__ended >= n, n, { timeout: 30000, polling: 250 }).catch(() => {}).then(() => sleep(1000));
+        await ended(1); const endWin = await p.evaluate(() => { const n = window.__ended, m = RS.director.bbqm; m.over = false; m.won = undefined; if (m.fedBy) m.fedBy.clear(); m.fedOne('me'); m.fedOne('me'); m.fedOne('me'); return { n, won: true }; });
+        await ended(2); const endLose = await p.evaluate(() => { const n = window.__ended, m = RS.director.bbqm; const r = { n, won: m.won }; RS.director.end = window.__end0; m.over = false; m.won = undefined; return r; });
         C.ok(endWin.n === 1, `${tag}: five knock-downs and the game didn't end: ${JSON.stringify(endWin)}`);
         C.ok(endLose.n === 2 && endLose.won === false, `${tag}: force-fed three times and the game didn't end: ${JSON.stringify(endLose)}`);
         C.ok(!big.pushKO && big.pushHits === 3 && big.ko1 === 0 && big.need >= 10 && big.need <= 15, `${tag}: pushing Ian off should count 3 hits, not floor him: ${JSON.stringify(big)}`);

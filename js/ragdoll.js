@@ -48,11 +48,23 @@ export const FLOOR = { at: null };
 // full size until packPictures packs them, and the whole squad unpacked side by side held ~400MB of decoded pictures at
 // once (tests/memsweep: the biggest single thing in an iPhone's memory while loading). Two at a time: ~70MB at most,
 // the same pictures, packed the same way.
-const UNPACK = { busy: 0, wait: [] };
-const unpackSlot = () => new Promise(r => { if (UNPACK.busy < 2) { UNPACK.busy++; r(); } else UNPACK.wait.push(r); });
-const unpackDone = () => { const n = UNPACK.wait.shift(); if (n) n(); else UNPACK.busy--; };
+// Held while a level's being built (holdUnpack): nothing's left half unpacked, its big pictures in memory, all through it.
+const UNPACK = { busy: 0, wait: [], held: false };
+// (two at once behind the loading screen or in the menus; in play one at a time with a moment between: each is one stall of its own, not several run together)
+const inPlay = () => !!window.__gameOn;
+const unpackNext = () => { while (!UNPACK.held && UNPACK.busy < (inPlay() ? 1 : 2) && UNPACK.wait.length) { UNPACK.busy++; const i = UNPACK.wait.findIndex(w => WANTED.has(w[0])); UNPACK.wait.splice(Math.max(0, i), 1)[0][1](); } };
+const WANTED = new Set();      // (whoever's being waited for: unpacked first too)
+const unpackSlot = (url) => new Promise(r => { UNPACK.wait.push([url, r]); unpackNext(); });
+const unpackDone = () => { if (!inPlay()) { UNPACK.busy--; return unpackNext(); } setTimeout(() => { UNPACK.busy--; unpackNext(); }, 200); };
+// -> resolves once whatever was part way through is done
+export async function holdUnpack(on) { UNPACK.held = on; if (!on) return unpackNext(); while (UNPACK.busy) await new Promise(r => setTimeout(r, 15)); }
+export const unpacking = () => UNPACK.busy + UNPACK.wait.length;      // (models that have arrived and aren't ready to use yet)
+const IN = new Set();      // (the models ready to use, and any that couldn't be had at all: their character has a stand-in body)
+export const modelIn = (url) => IN.has(url);
+const HEAR = new Set(), arrived = (url) => { IN.add(url); for (const f of [...HEAR]) f(); };
 export function fetchModel(url) {
   if (!MODELS.has(url)) {
+    IN.delete(url);      // (one that couldn't be had, being tried again: waited for like any other)
     const p = (async () => {
       let err;
       for (let i = 0; i < 4; i++) {
@@ -60,13 +72,14 @@ export function fetchModel(url) {
           const hands = fetchHands(url);      // (its finished hands, made beforehand: js/handdata.js, tools/hands/build.mjs)
           const res = await fetch(url); if (!res.ok) throw new Error('model ' + res.status + ' ' + url);
           const data = await res.arrayBuffer();
-          await unpackSlot();
+          await unpackSlot(url);
           try { const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder); const g = await ld.parseAsync(data, THREE.LoaderUtils.extractUrlBase(url)); g.parser = null; packPictures(g); g.__hands = hands; g.__hands2 = hands2On(url) ? fetchHands2(url) : null; return g; }      // (the loader keeps the whole download and its pieces too: only the model's needed)
           finally { unpackDone(); } }
         catch (e) { err = e; await new Promise(r => setTimeout(r, 600 * (i + 1))); }
       }
       MODELS.delete(url); throw err;
     })();
+    p.then(() => arrived(url), () => arrived(url));
     MODELS.set(url, p);
   }
   return MODELS.get(url);
@@ -147,7 +160,25 @@ function packPictures(gltf) {
     if (!m || Array.isArray(m) || !m.map) return;
     skinOf(gltf, m); phoneNormal(gltf, m.normalMap); } catch (e) { console.warn('pack pictures', e); }
 }
-export const preloadModels = (urls, each) => { let n = 0; return Promise.allSettled(urls.map(u => { const p = fetchModel(u); if (each) p.then(() => each(++n, urls.length), () => each(++n, urls.length)); return p; })); };      // (each: one more arrived, for the loading screen's pint)
+// Everyone's models, a few at a time in this order, on past the loading screen and into play: a game waits only for whoever
+// it can't start without (wantModels), and brings the rest in as they arrive (modes.js late, net.js bodyIn). All at once,
+// the one you needed came down no sooner than the last of them: 25 seconds of a 4G load (docs/perf/baseline.md)
+// Whoever's being waited for has the line to themselves: with three others alongside, the one model Free Roam needs took 16 seconds of a 4G
+// load, not 4. (20 seconds at most: a download that's got stuck doesn't hold everyone else up)
+const LANES = 4, STREAM = []; let lanes = 0, ahead = 0, aheadTill = 0;
+const goAhead = (u) => { if (IN.has(u)) return; ahead++; WANTED.add(u); aheadTill = performance.now() + 20000; setTimeout(streamOn, 20100); const done = () => { ahead--; WANTED.delete(u); streamOn(); }; fetchModel(u).then(done, done); };
+function streamOn() { while (lanes < LANES && STREAM.length && !(ahead && performance.now() < aheadTill)) { lanes++; const u = STREAM.shift(), done = () => { lanes--; streamOn(); }; fetchModel(u).then(done, done); } }
+export function streamModels(urls) { for (const u of urls) if (!MODELS.has(u) && !STREAM.includes(u)) STREAM.push(u); streamOn(); }
+export const arriving = () => lanes + ahead + STREAM.length;      // (models still on their way: main.js's memory net takes no baseline till they're in)
+// these now, ahead of the rest -> resolves when they're all in, and `any` more of the ones in `pool` (each: k of n in)
+export function wantModels(urls, { any = 0, pool = [], each = null } = {}) {
+  const must = [...new Set(urls)], rest = [...new Set(pool)].filter(u => !must.includes(u)), n = must.length + Math.min(any, rest.length);
+  for (const u of must) { const i = STREAM.indexOf(u); if (i >= 0) STREAM.splice(i, 1); }
+  return new Promise((ok) => { let was = -1;
+    const look = () => { const k = must.filter(modelIn).length + Math.min(n - must.length, rest.filter(modelIn).length); if (k !== was) { was = k; if (each) each(k, n); } if (k >= n) { HEAR.delete(look); ok(); } };
+    HEAR.add(look); for (const u of must) goAhead(u); if (n > must.length) streamModels(rest);
+    look(); });
+}
 const legSide = (d) => d.name.includes('Leg') ? (d.name.endsWith('L') ? 1 : -1) : 0;
 
 // Bind pose (T-pose), measured from Tommy's model: metres, faces +Z, his left is +X.

@@ -18,6 +18,8 @@ import { tiktokNote } from './brands.js';
 import { seatInfo, sitLegs, seatArms, smoothPose } from './seating.js';
 import { playClip, fadeOut, poseAt } from './punteranims.js';
 import { modelFor } from './rig.js';
+import { modelIn } from './ragdoll.js';
+import { sightClear } from './bubblesight.js';
 import { holdItem } from './grips.js';
 import { vocalMic, roundShades, shadeAt } from './emotekit/dylan.js';
 
@@ -659,6 +661,30 @@ export function attackProp(kind) {
 export const GLASS_CURL = 0.06;
 // the things someone can do with their hands while they're sat down
 const SAT_ACTS = new Set(['phone', 'drink', 'chat', 'watch', 'waiter']);
+// WHO A GAME CAN'T START WITHOUT: { ids, any } = these people's models, and `any` more of the squad, whoever's in first.
+// Everyone else's arrive while you play and they come in out of sight (modes.js late). All of them, as it always was, where
+// they're all there in front of you from the first moment: Date Night's tables, and the games where a body is a player
+export const squadUrl = (id) => { const d = SQUAD[id]; return d && d.model ? modelFor(d).url : null; };
+export const squadIn = (id) => { const u = squadUrl(id); return !u || modelIn(u); };
+// someone who isn't here yet, coming in where nobody can see it happen: is this spot out of sight? eyes: [{ head, fwd }] (fwd: only what's
+// in front of them counts, widely; none: all round)
+export function unseen(room, x, z, eyes) {
+  for (const e of eyes) { const dx = x - e.head.x, dz = z - e.head.z, d = Math.hypot(dx, dz); if (d < 3) return false;
+    if (e.fwd) { const l = Math.hypot(e.fwd.x, e.fwd.z); if (l > 0.05 && (dx * e.fwd.x + dz * e.fwd.z) / (d * l) < 0.25) continue; }      // (over 75 degrees off to the side: off any screen)
+    for (const [ox, y] of [[0, 1.6], [0, 0.9], [0.35, 1.3], [-0.35, 1.3]]) { const sx = x + dz / d * ox, sz = z - dx / d * ox; if (sightClear(room, e.head, { x: sx, y, z: sz })) return false; } }
+  return true;
+}
+export const inFirst = (l) => [...l.filter(squadIn), ...l.filter(id => !squadIn(id))];      // (whoever's in first, otherwise as they were)
+const CAST_ALL = Object.keys(SQUAD).filter(s => !SQUAD[s].playerOnly && SQUAD[s].model);
+export function neededFor(mode, place, players = [], room = false) {
+  const all = { ids: CAST_ALL, any: 0 }, m = String(mode || ''), ids = players.filter(c => SQUAD[c] && SQUAD[c].model);
+  const N = m.startsWith('snd') && !room ? { ids: [], any: 9 }      // (five a side, the bots whoever's in: snd.js balance. In a room every phone needs whoever the host picked: everyone)
+    : /^(date|snd|prophunt|imposter)/.test(m) ? all : /^boss/.test(m) ? { ids: ['noah', 'lewis', 'chloe'], any: 0 } : m === 'runpub' ? { ids: ['lewis', 'ben', 'aidan', 'connor', 'chloe'], any: 0 }
+    : m === 'bbq' ? { ids: ['ian', 'lewis'], any: 4 } : m === 'catch' ? { ids: ['harry'], any: 0 } : m === 'veggie' ? { ids: [], any: 6 }
+    : /^(classic|bulkoff)/.test(m) ? { ids: [], any: 0 } : place === 'shop' ? { ids: ['oliver', 'aidanw'], any: 3 }      // (Lidl's staff: three on the tills)
+    : /^(roam|everyone|intervention)$/.test(m) ? { ids: [], any: 0 } : all;      // (a game this doesn't know: everyone)
+  return { ids: [...new Set([...ids, ...N.ids])], any: N.any, pool: CAST_ALL };
+}
 // ---------------------------------------------------------------------------
 // A squad member
 // ---------------------------------------------------------------------------

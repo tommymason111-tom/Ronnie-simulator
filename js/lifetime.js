@@ -18,7 +18,7 @@
   // with them: the room's connection, the sound, the voices, the crash reports)
   // (shaderwarm, fparms: their queues work through timers and outlast a game. A game left while one was waiting had its
   // timer cleared, and the queue never moved again: no later game on the page got its shaders built ahead of play)
-  var PERSIST = /\/js\/(crash|lifetime|uistate|icons|fasttap|playposter|howto|loadart|menu|inkfolk_data|inkfolk|ronnieHero|friends|homefun|net|audio|ambience|voices|leaderboard|mixui|fakeplayers|quality|haptics|roomopts|sndkit|shaderwarm|fparms)\.js/;
+  var PERSIST = /\/js\/(crash|lifetime|uistate|icons|fasttap|playposter|howto|loadart|menu|inkfolk_data|inkfolk|ronnieHero|friends|homefun|net|audio|ambience|voices|leaderboard|mixui|fakeplayers|quality|haptics|roomopts|sndkit|shaderwarm|fparms|ragdoll)\.js/;
   var on = false, nest = 0;
   var L = [], T = new Map(), OBS = new Set(), ADDED = [], before = null, docAttrs = null;
   var stats = { listeners: 0, timers: 0, nodes: 0, globals: 0, observers: 0, ends: 0 };

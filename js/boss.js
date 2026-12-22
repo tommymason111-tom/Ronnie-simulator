@@ -17,7 +17,7 @@
 // second) and every move it makes (bossA). Each game looks after its own player: dodging, being hit, hearts. Food a
 // joining player throws that hits the boss is sent to the host (bossHit), who takes it off the boss's health.
 import * as THREE from 'three';
-import { SquadMember, SQUAD } from './squad.js';
+import { SquadMember, SQUAD, squadIn } from './squad.js';
 import { Tommy } from './tommy.js';
 import { Character } from './character.js';
 import { Item } from './foods.js';
@@ -505,7 +505,7 @@ export class BossFight {
   }
   summon() {
     const g = this.g, taken = g.mp && g.mp.takenChars ? g.mp.takenChars() : new Set();
-    const pool = Object.keys(SQUAD).filter(s => !SQUAD[s].playerOnly && !/^p\d+$/.test(s) && s !== this.id && s !== 'aidanw' && !taken.has(s) && !g.cast.some(c => c.id === s));
+    const pool = Object.keys(SQUAD).filter(s => !SQUAD[s].playerOnly && !/^p\d+$/.test(s) && s !== this.id && s !== 'aidanw' && squadIn(s) && !taken.has(s) && !g.cast.some(c => c.id === s));
     const n = Math.min(pool.length, this.ph >= 3 ? 3 : 2), B = this.A.box, ids = [];
     for (let i = 0; i < n; i++) {
       const sid = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];

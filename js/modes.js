@@ -9,7 +9,8 @@
 // Modes are picked on the start screen or from GAME MODE in the pause menu
 // (press a button with your hand, or tap it on a phone).
 import * as THREE from 'three';
-import { SquadMember, SQUAD } from './squad.js';
+import { SquadMember, SQUAD, squadIn, inFirst, unseen } from './squad.js';
+import { Character } from './character.js';
 import { DINER_SEATS } from './levels/restaurant.js';
 import { canvasTex, FONT } from './textures.js';
 import { sfx, playTune, shout, loadSfx } from './audio.js';
@@ -236,19 +237,22 @@ export class Director {
     tommy.active = true; tommy.attacks = tommy.attacks && id !== 'bbq';
     let squad = [];
     const big = !!g.room.big, everyone = Object.keys(SQUAD).filter(s => !/^p\d+$/.test(s) && !SQUAD[s].playerOnly && !(this.mp && this.mp.takenChars().has(s)));   // (anyone a player is playing as stays out)
-    if (id === 'intervention') squad = big ? shuffle(everyone) : shuffle(everyone).slice(0, 4);
-    else if (id === 'everyone') squad = big ? shuffle(everyone) : shuffle(everyone).slice(0, 5);
+    if (id === 'intervention') squad = big ? shuffle(everyone) : inFirst(shuffle(everyone)).slice(0, 4);
+    else if (id === 'everyone') squad = big ? shuffle(everyone) : inFirst(shuffle(everyone)).slice(0, 5);
     else if (id === 'date') squad = ['chloe', ...shuffle(everyone.filter(s => s !== 'chloe'))];   // the whole squad is out for dinner too
-    else if (id === 'veggie') squad = shuffle(['chloe', 'lewis', 'harry', 'noah', 'dylan', 'oliver', 'connor', 'ethan', 'ian', 'alfie', 'ben']).slice(0, big ? 6 : 3);
+    else if (id === 'veggie') squad = inFirst(shuffle(['chloe', 'lewis', 'harry', 'noah', 'dylan', 'oliver', 'connor', 'ethan', 'ian', 'alfie', 'ben'])).slice(0, big ? 6 : 3);
     else if (id === 'catch') squad = ['harry'];
     else if (id === 'sweep') squad = ['oliver', 'aidanw'];        // both work at Lidl (Aidan W can't chase you: knee)
-    else if (id === 'bbq') squad = ['ian', 'lewis', ...shuffle(everyone.filter(s => s !== 'ian' && s !== 'lewis')).slice(0, 4)];
-    else if (id === 'roam') squad = this.noNpc ? [] : big ? shuffle(everyone) : shuffle(everyone).slice(0, 6);   // everyone about, nobody attacking
+    else if (id === 'bbq') squad = ['ian', 'lewis', ...inFirst(shuffle(everyone.filter(s => s !== 'ian' && s !== 'lewis'))).slice(0, 4)];
+    else if (id === 'roam') squad = this.noNpc ? [] : big ? shuffle(everyone) : inFirst(shuffle(everyone)).slice(0, 6);   // everyone about, nobody attacking
     else if (id === 'runpub') squad = ['lewis', 'ben', 'aidan', 'connor', 'chloe'];      // the staff (punters and drop-ins come later)
     else if (id === 'classic') squad = [];
     else squad = [];
     if (this.remote) squad = [];                   // (multiplayer: the host's game brings the people)
     this.roster = squad;
+    // (whoever's model hasn't arrived yet comes in later, out of sight: updateLate. Never someone who can't be seen)
+    this.late = /^(roam|everyone|intervention)$/.test(id) ? squad.filter(s => !squadIn(s)) : []; this.lateT = 1; this.lateSeen = 0;
+    if (this.late.length) squad = squad.filter(squadIn);
     // spawn spots: the nearest free hang-out spots around Ronnie (not on top of him)
     const head = g.player.head;
     const spots = g.room.tommySpots.filter(s => Math.hypot(s.x - head.x, s.y - head.z) > 1.6)
@@ -433,6 +437,7 @@ export class Director {
       if (this.timeLeft <= 0) { this.timeLeft = 0; this.end(); return; }
     }
     const idle = (c) => c.state === 'idle' && !c.down;
+    if (this.late && this.late.length) this.updateLate(dt);
     this.updateTills(dt);
     switch (this.mode) {
       case 'date': this.updateDate(dt, ctx); break;
@@ -888,11 +893,12 @@ export class Director {
     const g = this.g, room = g.room, squad = this.cast.filter(c => c !== g.tommy && !c.tillJob);
     let acts = (room.activities || []).map(a => ({ ...a }));
     const pool = room.nav ? room.nav.sampleSpots(70, 1.2) : room.tommySpots.slice();
-    if (acts.length < squad.length + 3) {
+    const n = squad.length + this.late.length;      // (the ones still on their way too)
+    if (acts.length < n + 3) {
       // spread spots right across the map (farthest-point sampling over the free hang-out spots)
       const picked = [], head = g.player.head;
       let cur = pool.reduce((b, s) => Math.hypot(s.x - head.x, s.y - head.z) > Math.hypot(b.x - head.x, b.y - head.z) ? s : b, pool[0]);
-      while (cur && picked.length < squad.length + 4 - acts.length) {
+      while (cur && picked.length < n + 4 - acts.length) {
         picked.push(cur);
         let best = null, bd = -1; for (const s of pool) { const d = Math.min(...picked.map(p => Math.hypot(p.x - s.x, p.y - s.y)), ...acts.map(a => Math.hypot(a.x - s.x, a.z - s.y))); if (d > bd) { bd = d; best = s; } }
         if (bd < 0.9) break; cur = best;
@@ -907,6 +913,31 @@ export class Director {
     this.roamPool = pool;
     this.roamActs = shuffle(acts);
     for (const c of squad) { const a = this.roamActs.find(a => !a.who && !a.seat); if (!a) break; this.takeAct(c, a, true); c.roamT = 8 + Math.random() * 20; }
+  }
+  // someone whose model wasn't here when the game started: it's in now, so they come in, somewhere no player can see (behind you,
+  // round a corner), and carry on as if they'd been there all along. One at a time: making a body is a moment's work
+  updateLate(dt) {
+    if ((this.lateT -= dt) > 0) return; this.lateT = 0.5;
+    const g = this.g, i = this.late.findIndex(squadIn); if (i < 0) return;
+    const sid = this.late[i]; if (this.cast.some(c => c.id === sid) || (this.mp && this.mp.takenChars().has(sid))) { this.late.splice(i, 1); return; }
+    if (g.fx && (g.fx.inCutscene || g.fx.inScene)) return;
+    const eyes = [{ head: g.player.head, fwd: g.player.fwd }];
+    if (this.mp && this.mp.on) for (const p of this.mp.net.players.values()) if (p.pose && p.pose.h) eyes.push({ head: { x: p.pose.h[0], y: p.pose.h[1], z: p.pose.h[2] } });
+    const clear = (x, z) => unseen(g.room, x, z, eyes) && !this.cast.some(o => Math.hypot(o.pos.x - x, o.pos.z - z) < 0.8), roam = this.mode === 'roam' && this.roamActs;
+    let at = null, act = null;
+    if (roam) { act = this.roamActs.find(a => !a.who && !a.seat && clear(a.x, a.z)); if (act) at = [act.x, act.z, act.yaw || 0]; }
+    if (!at) { const pool = shuffle((g.room.nav ? g.room.nav.sampleSpots(30, 1.5) : g.room.tommySpots).slice()), s = pool.find(s => clear(s.x, s.y));
+      if (s) { at = [s.x, s.y, Math.atan2(g.player.head.x - s.x, g.player.head.z - s.y)]; if (roam) { act = { x: s.x, z: s.y, yaw: at[2], pose: 'stand' }; this.roamActs.push(act); } } }
+    // (everywhere's in sight just now: soon. Stood in a corner looking out at a whole garden it never would be: after ten seconds, the poof
+    // people arrive with anywhere, well away from you)
+    if (!at) { if ((this.lateSeen += 0.5) < 10) return;
+      const s = shuffle((g.room.nav ? g.room.nav.sampleSpots(30, 1.5) : g.room.tommySpots).slice()).find(s => eyes.every(e => Math.hypot(e.head.x - s.x, e.head.z - s.y) > 4) && !this.cast.some(o => Math.hypot(o.pos.x - s.x, o.pos.z - s.y) < 0.8)); if (!s) return;
+      at = [s.x, s.y, Math.atan2(g.player.head.x - s.x, g.player.head.z - s.y)]; if (roam) { act = { x: s.x, z: s.y, yaw: at[2], pose: 'stand' }; this.roamActs.push(act); }
+      const v = new THREE.Vector3(s.x, 0, s.y); if (Character.onBlink) Character.onBlink(v, v); }
+    this.lateSeen = 0;
+    this.late.splice(i, 1);
+    const c = new SquadMember(g.scene, g.room, g.physics, sid, at, this); this.hook(c); g.cast.push(c); this.lateT = 1.2;
+    if (roam) { this.takeAct(c, act, true); c.roamT = 8 + Math.random() * 20; if (g.room.name === 'Lidl' && (sid === 'oliver' || sid === 'aidanw')) c.rag.wearUniform(sid === 'aidanw' ? 'Aidan W' : c.def.name.split(' ')[0]); }
   }
   takeAct(c, a, now) {
     for (const o of this.roamActs) if (o.who === c) o.who = null;
@@ -972,7 +1003,7 @@ export class Director {
     for (const c of this.cast) if (c.id === 'oliver' || c.id === 'aidanw') c.rag.wearUniform(c.id === 'aidanw' ? 'Aidan W' : first(c));
     let workers;
     if (id === 'roam') workers = shuffle(this.cast.filter(c => c !== g.tommy && c.id !== 'oliver' && c.id !== 'aidanw')).slice(0, 3);
-    else workers = shuffle(Object.keys(SQUAD).filter(s => !SQUAD[s].playerOnly && !['oliver', 'aidanw', 'tommy'].includes(s) && !this.cast.some(c => c.id === s))).slice(0, 3).map(sid => {
+    else workers = inFirst(shuffle(Object.keys(SQUAD).filter(s => !SQUAD[s].playerOnly && !['oliver', 'aidanw', 'tommy'].includes(s) && !this.cast.some(c => c.id === s)))).slice(0, 3).map(sid => {
       const c = new SquadMember(g.scene, g.room, g.physics, sid, [TILLS[0] - 0.74, 10.3, Math.PI / 2], this); this.hook(c); g.cast.push(c); return c; });
     workers.forEach((c, i) => {
       const x = TILLS[i] - 0.74, z = 10.3, yaw = Math.PI / 2;        // at the till on the cashier's side, facing the belt
