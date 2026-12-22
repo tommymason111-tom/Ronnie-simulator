@@ -71,7 +71,11 @@ export default async function () {
     const cards = [];
     for (const id of ['garden', 'shop', 'restaurant', 'pub']) { await p.evaluate(id => document.querySelector(`.mp-th[data-id="${id}"]`).click(), id); await sleep(700);
       cards.push(await p.evaluate(id => { const c = document.querySelector('#place-track .scene.cur canvas'), t = document.querySelector(`.mp-th[data-id="${id}"] canvas`); return [id, /cards\/\w+/.exec(c.__card || '') + '', /cards\/\w+/.exec(t.__card || '') + '']; }, id)); }
-    C.ok(cards.every(([id, c, t]) => c === `cards/${id}_t` && t === `cards/${id}_s`), `a map's card or thumbnail isn't its new picture: ${JSON.stringify(cards)}`);
+    C.ok(cards.every(([id, c, t]) => c === `cards/${id}_s` && t === `cards/${id}_s`), `a map's card or thumbnail isn't its new picture: ${JSON.stringify(cards)}`);
+    // (a sharp screen's card is wider than 484 px: the big picture for its frame's shape. This page is a 1x one, so ask for those straight)
+    const big = await p.evaluate(async () => { const out = [], S = { t: [644, 562], w: [754, 472], x: [644, 258] }; for (const id of ['pub', 'garden', 'shop', 'restaurant']) for (const k in S) { const c = document.createElement('canvas'); [c.width, c.height] = S[k];
+      for (let i = 0; i < 100 && !(c.__card || '').includes(id + '_' + k + '.webp?v='); i++) { window.__howto.drawArt(c, 'place', id, { t: 1, sel: true }); await new Promise(r => setTimeout(r, 50)); } if (!(c.__card || '').includes(id + '_' + k + '.webp?v=')) out.push(id + '_' + k); } return out; });
+    C.ok(!big.length, `big cards that never came: ${big}`);
     const nCv = await p.evaluate(() => document.querySelectorAll('.screen[data-s="place"] canvas').length); C.ok(nCv <= 12, `the map picker has grown extra canvases: ${nCv}`);
     // menu clicks never sound the same twice running (waveform and pitch change each click)
     await p.evaluate(() => { for (let k = 0; k < 30; k++) document.querySelector('.mp-ar[data-d="1"]:not(:disabled)') ? document.querySelector('.mp-ar[data-d="1"]:not(:disabled)').click() : document.querySelector('.mp-ar[data-d="-1"]').click(); });
