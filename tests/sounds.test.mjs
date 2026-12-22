@@ -116,7 +116,7 @@ function scan() {
       const add = (name) => uses.push({ name, file: f, line: i + 1, ctx });
       // sfx('name', ...) and sfx(a ? 'x' : 'y', ...): the first argument's literals
       for (const m of L.matchAll(/\bsfx\(/g)) { let d = 0, j = m.index + 4, arg = ''; for (; j < L.length; j++) { const c = L[j]; if (c === '(' || c === '[') d++; else if (c === ')' || c === ']') { if (!d) break; d--; } else if (c === ',' && !d) break; arg += c; } lits(arg).forEach(add); }
-      for (const m of L.matchAll(/\bsfx: *'([a-z0-9_]+)'/g)) add(m[1]);                                        // the attacks' sounds
+      if (base !== 'config.js') for (const m of L.matchAll(/\bsfx: *'([a-z0-9_]+)'/g)) add(m[1]);                                        // the attacks' sounds (a food's own sfx in config.js names its recordings, bite_/drink_/open_, not a sound here)
       if (/SNACK_SFX = \{/.test(L)) lits(L.split('{')[1]).forEach(add);                                         // the snacks' bites
       if (base === 'mixui.js' && /const TEST = \{/.test(L)) lits(L).forEach(add);                               // the mix's test sounds
       for (const m of L.matchAll(/\[([^\]]*)\]\.includes\(m\.n\)/g)) lits(m[1]).forEach(add);                   // sounds other players can send
