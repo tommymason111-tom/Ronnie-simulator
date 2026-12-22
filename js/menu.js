@@ -831,6 +831,11 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   // ---------------------------------------------------------------- screens
   let current = 'title'; if (/^starting/.test(window.__crashStep || '')) window.__crashStep = 'menu: title';
   function heroAgain() { if (!window.ronnieHero && window.__heroStart && !start.classList.contains('gone')) { try { window.__heroStart(); } catch (e) { console.warn('hero', e); } } }
+  // THE LOADING SCREEN'S PICTURE, READY BEFORE IT'S WANTED (js/loadink.js): the map picked on the pickers (a guest in a room: the one the
+  // host's picking) fetched and decoded; every map's file fetched quietly on the title and in the lobby. In a room the host says what they've picked (mapis)
+  const getPic = () => { try { const L = window.LoadInk, room = !!(mp.net && mp.net.connected), boss = room && mp.net.host; if (!L) return; if (current === 'title' || current === 'room' || current === 'mp') L.ahead(current === 'title' ? 1500 : 400);
+    const p = room && !boss ? mp.hostPlace : current === 'title' || current === 'mp' ? null : place; if (p) L.warm(p, 150); if (boss && current !== 'title') tellPlace(); } catch (e) { console.warn('loading picture', e); } };
+  const tellPlace = (to) => { const n = mp.net; if (!n || !n.host || !n.connected || (!to && mp.toldPlace === place)) return; if (!to) mp.toldPlace = place; n.send({ t: 'mapis', ...(to ? { to } : {}), place }); };
   function show(id, dir = 1) {
     window.__crashStep = 'menu: ' + id; window.__crashBeat && window.__crashBeat();
     if (id === 'mode' && PLACE_MODES[place].length === 1) { mode = gameChoices(place)[0]; id = dir > 0 ? 'ready' : 'place'; }   // only one game here
@@ -846,7 +851,8 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     if (id === 'title') heroAgain();      // (back on the title after a game: he's made again, index.html __heroStart)
     $$('.dots i').forEach((d, i) => d.classList.toggle('on', ['place', 'mode', 'ready'].indexOf(id) === i));
     $('.dots').classList.toggle('hide', id !== 'ready');   // (not on the pickers: the map picker has its own counter)
-    if (id === 'mode') { drawModes(); window.RSLocks.refresh(); try { window.LoadArt.warm(place, 500); } catch (e) {} }      // (the place is picked: its loading picture's drawn now, off the page's thread, while you choose a game)
+    if (id === 'mode') { drawModes(); window.RSLocks.refresh(); }
+    getPic();
     if (id === 'ready') { drawReady(); goGate(); }
     if (id === 'place' || id === 'mode') artKick();      // (the picked card's picture moves again)
     blip(520, 0.06);
@@ -956,7 +962,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   });
   // the loading screen goes once 3D Ronnie is ready (or after 12s, or straight away when skipping the menu)
   const boot = $('#boot');
-  window.bootDone = () => { if (boot && !boot.classList.contains('done')) { boot.classList.add('done'); setTimeout(() => boot.remove(), 400); logoIn(); window.dispatchEvent(new Event('rs-screen')); } };      // (the bell may show now: not over the first load)
+  window.bootDone = () => { if (boot && !boot.classList.contains('done')) { boot.classList.add('done'); setTimeout(() => boot.remove(), 400); logoIn(); window.dispatchEvent(new Event('rs-screen')); getPic(); } };      // (the bell may show now: not over the first load)
   // the logo drops in with a bounce, then a bite comes out of the O (crumbs and a chomp); then a wobble and a shine now and then (CSS)
   const logoIn = () => { const lg = $('#logo'); if (!lg || lg.classList.contains('in')) return; lg.classList.add('in');
     setTimeout(() => { lg.classList.add('bit'); if (current !== 'title' || start.classList.contains('gone')) return; chompSfx();
@@ -1228,7 +1234,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     if (!gameChoices(place).includes(mode)) mode = gameChoices(place)[0];
     mdrag = 0; layMap(); thumbs(); clearTimeout(drawPlace.t); drawPlace.t = setTimeout(thumbs, 700); artKick();
   }
-  const setPlace = (i) => { if (devGrid || !okPlace(i)) return; if (i !== pi) { pi = i; drawPlace(); blip(500 + i * 60, 0.06); } else { mdrag = 0; layMap(); } };
+  const setPlace = (i) => { if (devGrid || !okPlace(i)) return; if (i !== pi) { pi = i; drawPlace(); getPic(); blip(500 + i * 60, 0.06); } else { mdrag = 0; layMap(); } };
   // (wrap: the headset's old floating menu goes round and round)
   const stepPlace = (d, wrap) => { const vis = shownPl(), k = vis.indexOf(pi), n = vis.length; setPlace(vis[wrap ? (k + d + n) % n : Math.max(0, Math.min(n - 1, k + d))]); };
   mapick.addEventListener('click', (e) => { const a = e.target.closest('.mp-ar'), t = e.target.closest('.mp-th'), s = e.target.closest('.scene');
@@ -1271,7 +1277,6 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     $('#ready-mode').innerHTML = `<canvas width="480" height="300" aria-hidden="true"></canvas><span class="lbl" data-ic="game">GAME MODE</span><b>${m.name}</b>`;
     if (window.__howto && window.__howto.drawArt) { window.__howto.drawArt($('#ready-place canvas'), 'place', place, { t: 1 }); window.__howto.drawArt($('#ready-mode canvas'), 'mode', cardOf(mode), { t: 1, v: mode }); }
     $('#ready-desc').textContent = m.desc;
-    try { window.LoadArt.warm(place); } catch (e) {}      // (the loading screen's picture, drawn ahead off the page's thread: js/loadink.js)
   }
 
   // ---------------------------------------------------------------- SQUAD: meet everyone
@@ -1380,7 +1385,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   const markRoom = (o) => { try { const n = mp.net; if (n && n.code && n.wanted) sessionStorage.setItem('rs_inroom', JSON.stringify({ code: n.code, host: !!n.host, t: Date.now(), ...o })); } catch (e) {} };
   const unmarkRoom = () => { try { sessionStorage.removeItem('rs_inroom'); } catch (e) {} };
   // (the loading screen as it is now: to put it straight back up as a new page opens)
-  const lsLook = () => { const cs = document.getElementById('loadscreen').style; return { label: $('#ls-place').textContent, hint: $('#ls-hint').textContent, ac: cs.getPropertyValue('--ac'), ac2: cs.getPropertyValue('--ac2'), bg: cs.getPropertyValue('--lsbg'), ...(window.LoadInk && window.LoadInk.on ? { mood: window.LoadInk.mood(), sky: cs.getPropertyValue('--inksky'), ic: document.getElementById('loadscreen').dataset.inkic } : {}) }; };
+  const lsLook = () => { const cs = document.getElementById('loadscreen').style; return { label: $('#ls-place').textContent, hint: $('#ls-hint').textContent, ac: cs.getPropertyValue('--ac'), ac2: cs.getPropertyValue('--ac2'), bg: cs.getPropertyValue('--lsbg'), ...(window.LoadInk ? window.LoadInk.now() : {}) }; };
   async function mpConnect(code) {
     const { Net, RELAY } = await import('./net.js');
     if (mp.net) mp.net.leave();
@@ -1403,7 +1408,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     const isBoss = () => !!net.host;
     const sendOpts = (to) => net.send(to ? { t: 'ropts', to, o: { ...mp.RO.roomOpts }, lock: mp.locked ? 1 : 0 } : { t: 'ropts', o: { ...mp.RO.roomOpts }, lock: mp.locked ? 1 : 0 });      // (the room only reads "to" near the start)
     net.on.join = (m) => { hi(m.id); if (isBoss()) { const n = net.players.size + 1, max = Math.min(net.max || 20, mp.RO.optNum('max'));
-        if (mp.locked || n > max) { net.send({ t: 'kick', to: m.id, why: mp.locked ? 'locked' : 'full' }); } else { sendOpts(m.id); if (mp.ready) net.send({ t: 'ready', r: 1, to: m.id }); } }
+        if (mp.locked || n > max) { net.send({ t: 'kick', to: m.id, why: mp.locked ? 'locked' : 'full' }); } else { sendOpts(m.id); tellPlace(m.id); if (mp.ready) net.send({ t: 'ready', r: 1, to: m.id }); } }
       else if (mp.ready) net.send({ t: 'ready', r: 1, to: m.id });
       sysChat(`${(m.name || 'Someone')} joined`); sndUI('join'); lobby(); };
     net.on.leave = (m) => { sysChat('Someone left'); sndUI('leave'); lobby(); }; net.on.host = (m) => { if (mp.role) mp.role = net.host ? 'host' : 'join'; if (net.host && m && m.from && m.why === 'left') mp.gotHostFrom = { id: m.from, at: Date.now() }; lobby(); if (isBoss()) sendOpts(); };
@@ -1413,6 +1418,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     // the lobby: ready ticks, the host's room options, chat, the host removing someone (only the host's word counts)
     net.on.pcol = () => lobby();      // (the host's colours for everyone)
     net.on.ready = (m, p) => { if (p) { p.ready = !!m.r; if (m.r) sndUI('ready'); lobby(); } };
+    mp.hostPlace = mp.toldPlace = null; net.on.mapis = (m, p) => { if (!p || !p.host || net.host || !ALLPLACES.some(x => x.id === m.place)) return; mp.hostPlace = m.place; getPic(); };      // (the map the host has picked: its loading picture's got ready here too)
     net.on.ropts = (m, p) => { if (!p || !p.host) return; mp.RO.setOpts(m.o); mp.locked = !!m.lock; lobby(); };
     net.on.kick = (m, p) => { if (!p || !p.host || (m.to && m.to !== net.id)) return; const why = m.why === 'locked' ? 'The host has locked the room.' : m.why === 'full' ? 'The room is full.' : 'The host removed you from the room.';
       try { localStorage.removeItem('rs_mp_last'); } catch (e) {} net.leave(); mp.net = null; mp.role = null; $('#mp-code-chip').textContent = ''; show('mp', -1); mpStatus(why); sndUI('kick'); };
@@ -1671,8 +1677,8 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
       // VR. On a phone a frame can be held back too (Low Power Mode, a page that's just come back), so there's a backstop)
       if (window.ronnieHero && window.ronnieHero.inVR) setTimeout(finish, 60);
       // (and the loading screen's people ready to show first, js/loadart.js: once the level's being built nothing new gets drawn)
-      else { const shown = () => { let r = null; try { r = window.LoadArt && window.LoadArt.ready && window.LoadArt.ready(); } catch (e) {} return Promise.race([r || Promise.resolve(), new Promise((ok) => setTimeout(ok, 600))]); };
-        requestAnimationFrame(() => requestAnimationFrame(() => shown().then(() => setTimeout(finish, 60)))); setTimeout(finish, 850); }
+      else { const shown = () => { let r = null; try { r = window.LoadArt && window.LoadArt.ready && window.LoadArt.ready(); } catch (e) {} return Promise.race([r || Promise.resolve(), new Promise((ok) => setTimeout(ok, 600))]).then(() => { const o = window.LoadInk && window.LoadInk.on; return o && !o.at ? Promise.race([o.shown, new Promise((ok) => setTimeout(ok, 700))]) : null; }); };      // (its picture not here yet (a first visit on a slow line): a moment more for it, before the build holds the page up)
+        requestAnimationFrame(() => requestAnimationFrame(() => shown().then(() => setTimeout(finish, 60)))); setTimeout(finish, window.LoadInk && window.LoadInk.on && !window.LoadInk.on.at ? 1500 : 850); }
     };
     // DEVELOPER MODE from the settings cog: its free roam on the map picked, started here like any game (it used to load
     // the page again: on an iPhone a second's freeze and a fresh page). Out of a room first (developer mode is on your own;
@@ -1921,7 +1927,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     const ls = document.getElementById('loadscreen'); try { if (ls) showLoadingNow(ls, pl, md); } catch (e) {}
     // (the loading screen as it is now, put straight back up as the new page opens (index.html), so it never goes away)
     try { const cs = ls.style; sessionStorage.setItem('rs_seamless', JSON.stringify({ place: pl, mode: md, t: Date.now(), room: !!(net && net.code && (net.connected || net.wanted)), why: String(window.__needReload || 'update ' + v),
-      label: $('#ls-place').textContent, hint: $('#ls-hint').textContent, ac: cs.getPropertyValue('--ac'), ac2: cs.getPropertyValue('--ac2'), bg: cs.getPropertyValue('--lsbg'), ...(window.LoadInk && window.LoadInk.on ? { mood: window.LoadInk.mood(), sky: cs.getPropertyValue('--inksky'), ic: ls.dataset.inkic } : {}) })); } catch (e) {}
+      label: $('#ls-place').textContent, hint: $('#ls-hint').textContent, ac: cs.getPropertyValue('--ac'), ac2: cs.getPropertyValue('--ac2'), bg: cs.getPropertyValue('--lsbg'), ...(window.LoadInk ? window.LoadInk.now() : {}) })); } catch (e) {}
     const u = new URL(location.pathname, location.href); if (v) u.searchParams.set('v', v);
     if (net && net.code && (net.connected || net.wanted)) { u.searchParams.set('lobby', net.code); try { sessionStorage.setItem('rs_was_host', net.host ? '1' : ''); if (net.host) sessionStorage.setItem('rs_autogo', JSON.stringify({ place: pl, mode: md, t: Date.now() })); } catch (e) {} }
     else { u.searchParams.set('go', '1'); u.searchParams.set('place', pl); u.searchParams.set('mode', md); try { if (sessionStorage.getItem('rs_dev') === '1') u.searchParams.set('dev', '1'); } catch (e) {} }
