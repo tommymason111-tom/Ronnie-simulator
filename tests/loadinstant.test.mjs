@@ -13,7 +13,8 @@
 //
 // In WebKit (BROWSER=webkit, CI's Linux build) cold, odd and next are skipped: that build's compositor crashes (a null pointer at
 // 0x609263a in libWPEWebKit) within seconds in them, for a reason not found, and the old loading screen (2.31.457, 32 rounds
-// of 32) and an empty overlay crash it just the same: it isn't this screen (2026-12-22, docs/wiki/problems.md). (next died the same way the one time it got that far; it wasn't tried on the old code.) warm, guest and real run there. ALL=1 runs the lot.
+// of 32) and an empty overlay crash it just the same: it isn't this screen (2026-12-22, docs/wiki/problems.md). (next: leaving a real game by MAIN MENU crashes it too, 2.31.457 in 4 rounds of 5, this in 5 of 5.) warm, guest and real mostly
+// live there: one whose browser crashes is run again, in a new browser, up to three times (said each time; three crashes fail). ALL=1 runs the lot.
 import { launch, newPage, startGame, checker, sleep, BROWSER } from './lib/game.mjs';
 import { soloMenus } from './lib/memsweep.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';
@@ -111,7 +112,8 @@ async function next(b, C) {
 export default async function () {
   const C = checker('loadinstant'); let b = null; if (SKIP.length) console.log(`  (not run in WebKit, whose Linux build crashes on them, the old loading screen's too: ${SKIP.join(', ')})`);
   // (each on its own: a browser that dies in one is started again for the next, and says where it was)
-  const one = async (name, f, ...a) => { if (!b || !b.isConnected()) { b = await launch(); b.on('disconnected', () => console.log(`  (the browser's gone, ${new Date().toISOString().slice(11, 19)})`)); } try { await f(b, C, ...a); } catch (e) { console.log(`  ${name}: ${String(e.stack || e).slice(0, 700)}`); C.ok(false, `${name}: ${b.isConnected() ? '' : 'the browser died: '}${String(e.message || e).slice(0, 200)}`); } for (const c of b.isConnected() ? b.contexts() : []) await c.close().catch(() => {}); };
+  const one = async (name, f, ...a) => { for (let n = BROWSER === 'webkit' ? 3 : 1; n--;) if (!await once(name, n, f, a)) return; };
+  const once = async (name, left, f, a) => { let again = false; if (!b || !b.isConnected()) { b = await launch(); b.on('disconnected', () => console.log(`  (the browser's gone, ${new Date().toISOString().slice(11, 19)})`)); } try { await f(b, C, ...a); } catch (e) { again = left > 0 && /Target crashed|has been closed/.test(String(e.message || e)); console.log(`  ${name}: ${again ? 'WEBKIT ITSELF CRASHED, so again: ' : ''}${String(e.stack || e).slice(0, again ? 160 : 700)}`); if (!again) C.ok(false, `${name}: ${b.isConnected() ? '' : 'the browser died: '}${String(e.message || e).slice(0, 200)}`); } for (const c of b.isConnected() ? b.contexts() : []) await c.close().catch(() => {}); if (again) { await b.close().catch(() => {}); b = null; } return again; };
   try { for (const s of SIZES) { if (part('cold')) await one('cold ' + s.slice(0, 2).join('x'), cold, s); if (part('warm')) await one('warm ' + s.slice(0, 2).join('x'), warm, s); }
     for (const [n, f] of [['guest', guest], ['odd', odd], ['real', real], ['next', next]]) if (part(n)) await one(n, f); } finally { if (b) await b.close().catch(() => {}); }
   return C.fails;

@@ -91,18 +91,3 @@ jobs:
           HEADED: ${{ matrix.browser == 'firefox' && '1' || '' }}
           SEEDS: 1
           STEPS: 300
-  # (for a day, 2026-12-22: out of a game into another map in WebKit, the live game against this branch: tests/lib/lsnext.mjs)
-  lsnext:
-    if: github.ref == 'refs/heads/claude/loadinstant'
-    runs-on: ubuntu-latest
-    timeout-minutes: 75
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: cd tests && npm ci && npx playwright install --with-deps webkit
-      - run: git fetch -q --depth=1 origin 8708d8b6886acac3e73a31ecb8c7f44374a46fe6 && git worktree add -q ../live FETCH_HEAD && ln -s "$PWD/tests/node_modules" ../live/tests/node_modules && git -C ../live log -1 --oneline && cat ../live/version.json
-      - run: LIVE="$PWD/../live/tests/lib" ROUNDS=5 BROWSER=webkit xvfb-run -a node tests/lib/lsnext.mjs
-      - if: always()
-        run: sudo dmesg -T | grep -i -E 'segfault|general protection|killed process|out of memory' | tail -40 || true; free -m
