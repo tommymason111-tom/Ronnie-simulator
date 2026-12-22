@@ -65,7 +65,7 @@ export const FIST_POSE = {
 export const STATIC = {
   tommy: { sleeves: 'short' }, ronnie: { sleeves: 'short' }, ethan: { sleeves: 'short' }, ben: { sleeves: 'short' }, lewis: { sleeves: 'short' },
   chloe: { sleeves: 'short' }, aidanw: { sleeves: 'short' }, aidan: { sleeves: 'long' }, dylan: { sleeves: 'long' }, ian: { sleeves: 'short' },
-  oliver: { sleeves: 'long' }, noah: { sleeves: 'short' }, harry: { sleeves: 'long' }, alfie: { sleeves: 'short' }, connor: { sleeves: 'short' },
+  oliver: { sleeves: 'long' }, noah: { sleeves: 'short' }, harry: { sleeves: 'long' }, alfie: { sleeves: 'short' }, connor: { sleeves: 'short' }, joe: { sleeves: 'long' },
 };
 
 const V = (a) => new THREE.Vector3(a.x, a.y, a.z);

@@ -329,9 +329,9 @@ export const SQUAD = {
   },
   joe: {
     name: 'Joe', color: '#00897B', voicePitch: 0.88,
-    // BODY replaces: model, modelBody, rig, body and look (Connor's, until claude/joe-body is in)
-    model: './assets/squad/connor.glb', modelBody: { h: 1.80, remakeFingers: true, girth: 1.25, bind: { sh: [0.22, 1.40, 0], el: [0.52, 1.39, 0], ha: [0.88, 1.38, 0], hipX: 0.12, hipY: 0.90, kneeY: 0.50, neckY: 1.50, topY: 1.80, headZ: 0.03, chestW: 0.23, chestD: 0.15, pelvisW: 0.19, arm: 0.055, leg: 0.085 } },
-    rig: { on: true, model: './assets/squad/connor_rig.glb', bind: { sh: [0.22, 1.4, -0.045], el: [0.52, 1.399, -0.064], ha: [0.911, 1.402, -0.047], wr: [0.711, 1.396, -0.048], hipX: 0.12, hipY: 0.9, kneeY: 0.5, kneeZ: -0.001, kneeX: 0.124, ankX: 0.165, neckY: 1.52, topY: 1.8, headZ: 0.036, zOff: 0.04, chestW: 0.23, chestD: 0.15, pelvisW: 0.19, arm: 0.055, leg: 0.085 } },
+    model: './assets/squad/joe.glb', modelBody: { h: 1.68, remakeFingers: true, bind: { sh: [0.184, 1.32, -0.052], el: [0.462, 1.298, -0.058], ha: [0.846, 1.285, -0.005], hipX: 0.094, hipY: 0.84, kneeY: 0.462, neckY: 1.41, topY: 1.68, headZ: 0.012, chestW: 0.18, chestD: 0.13, pelvisW: 0.16, arm: 0.055, leg: 0.078 } },
+    // the detailed rig (tools/rig: autojoints.py, detail.py; js/rig.js), its bind = the rig's joints (tools/rig/chars.json), his shoulders measured (tools/rig/shoulder.py)
+    rig: { on: true, model: './assets/squad/joe_rig.glb', bind: { sh: [0.184, 1.32, -0.052], girdle: 16, rest: { uArmOut: 16, uArmFwd: 2, elbow: 14, palmBack: 12 }, el: [0.462, 1.298, -0.058], ha: [0.846, 1.285, -0.005], wr: [0.66, 1.288, -0.02], hipX: 0.094, hipY: 0.84, kneeY: 0.462, kneeZ: -0.02, kneeX: 0.088, ankX: 0.111, neckY: 1.43, topY: 1.68, headZ: 0.012, zOff: -0.004, chestW: 0.18, chestD: 0.13, pelvisW: 0.16, arm: 0.055, leg: 0.078 } },
     body: { h: 1.68, sw: 1.0, girth: 1.0, limb: 1.0 },      // (the same height as Tommy: the owner)
     look: { skin: SKIN.fair, hair: { style: 'short', color: 0x4a3222 }, glasses: true, top: 0x14161a, top2: 0x9a9ea4, hood: true, sleeves: 'long', bottom: 0x1f2a44, legs: 'trousers', shoes: 0x111111 },
     title: 'THE WORM', fail: 'did the worm to stop Ronnie. Ronnie ate a pie and gave him a four.',
