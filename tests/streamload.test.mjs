@@ -38,6 +38,8 @@ const watch = (p) => p.evaluate(() => { const D = RS.director, W = window.__late
     V.set(c.pos.x, 1.3, c.pos.z).project(cam); const on = V.z < 1 && Math.abs(V.x) < 1.05 && Math.abs(V.y) < 1.05, d = Math.hypot(c.pos.x - RS.player.head.x, c.pos.z - RS.player.head.z);
     if (d < 2.5 || (on && window.__clear && window.__clear({ x: c.pos.x, y: 1.3, z: c.pos.z }))) W.seen.push(c.id + ' at ' + d.toFixed(1) + 'm'); } }, 16);
   return D.cast.map(c => c.id); });
+// everyone still on their way, in: four minutes of the page's own time (a page held up drawing for ten seconds has had one), a quarter of an hour at the very most
+const lateIn = (p) => p.evaluate(() => new Promise((r) => { let n = 0; const t0 = performance.now(), t = setInterval(() => { if (!RS.director.late.length || ++n > 240 || performance.now() - t0 > 900000) { clearInterval(t); r(); } }, 1000); })).catch(() => {});
 export default async function () {
   const C = checker('streamload'), b = await launch();
   try {
@@ -49,7 +51,7 @@ export default async function () {
       C.ok(first.length === 1 && first[0] === 'tommy' && late >= 12, `with only Tommy's model in, the game started with ${first.join(', ')} and ${late} on their way`);
       H.go(3); await p.waitForFunction(() => RS.director.cast.length >= 4, null, { timeout: 90000 }).catch(() => {});
       const mid = await p.evaluate(() => RS.director.cast.length); C.ok(mid === 4, `three models arrived: ${mid - 1} people came in`);
-      H.go(); await p.waitForFunction(() => !RS.director.late.length, null, { timeout: 240000 }).catch(() => {}); await sleep(1500);
+      H.go(); await lateIn(p); await sleep(1500);
       const r = await p.evaluate(() => { clearInterval(window.__lateT); const D = RS.director; return { ...window.__late, n: D.cast.length, late: D.late.slice(), idle: D.cast.filter(c => c.id !== 'tommy' && !c.roamAct).map(c => c.id), noBody: D.cast.filter(c => !c.rag.mesh).map(c => c.id) }; });
       // (a body's made in a few steps: one tick without is nobody seeing anything, as they're out of sight)
       const bare = [...new Set(r.bare)].filter(id => r.bare.filter(x => x === id).length > 30);
