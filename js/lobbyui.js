@@ -10,25 +10,27 @@
 //   old screen -> page here: title, how -> none (the old page shows) | players, ready, room -> home | place, mode -> games |
 //   squad -> squad | mp -> room (MATES) | mpchar -> home, with YOUR CHARACTER open and JOIN ROOM on it
 // Off in a headset (its panel draws the old screens), while VR is switched on (html.vr-on) and with sessionStorage rs_oldmenu = '1' (the tests of the old screens).
-// The look: css/lobby.css. Pictures and their sizes: js/lobbydata.js, assets/home. Tests: tests/newlobby.test.mjs
+// Everybody's their 3D model in here, always: there's no drawn one to pick (the drawn faces are for scores, profiles and loading
+// screens). Where names, bubbles and notices go: js/lobbyfit.js. The look: css/lobby.css. Pictures: js/lobbydata.js, assets/home. Tests: tests/newlobby.test.mjs
 (function () {
   'use strict';
   const C = window.MenuCore, D = window.LobbyData, root = document.documentElement;
   if (!C || !D || !root.classList.contains('lob')) return;
-  const { ICON, M, PF, TOP, HT, GAMES } = D, mp = C.mp;
+  const { ICON, HT, GAMES } = D, FIT = window.LobbyFit, mp = C.mp;
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const LS = { get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
   const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const u = (k) => `./assets/home/${k}.webp`, F = () => window.RSFriends;
   const face = (id) => `./assets/portraits/${id === 'aidan' ? 'aidano' : id}.webp${window.FACE_V || ''}`;
+  const wide = (id) => face(id).replace('portraits/', 'portraits/wide/');      // (the same head, with shoulders to either side: for the tiles, which are wider than they're tall)
   const ic = (n) => `<span class="ico" aria-hidden="true">${ICON[n] || ICON.star}</span>`;
   const SQ = D.SQ.map(([id, n, c, t, l, e]) => ({ id, n, c, t, l, e })), SO = Object.fromEntries(SQ.map(s => [s.id, s]));
   const plName = (id) => (C.PLACES.find(p => p.id === id) || {}).name || '', gm = (id) => C.MODES.find(m => m.id === id) || C.MODES[0], gmName = (id) => C.plain(gm(id).name);
   const num = (v) => Number(v || 0).toLocaleString('en-GB');
 
-  // S: what's showing. pg the page, ov the pop-up, look '2d' (drawn) or '3d' (the model), dance the emotes tray's open
-  const S = { pg: '', ov: null, look: LS.get('rs_look', '3d') === '2d' ? '2d' : '3d', dance: false, who: C.char(), emo: false, spun: false, sure: '', flt: 'all', pick: null, want: null, tab: 'eatoff', join: '', w: 390, h: 844, z: 1, wide: false, low: false, on: false, iris: false, nw: false, seen: new Set(), chatN: 0, draft: '' };
+  // S: what's showing. pg the page, ov the pop-up, dance the emotes tray's open
+  const S = { pg: '', ov: null, dance: false, who: C.char(), emo: false, spun: false, sure: '', flt: 'all', pick: null, want: null, tab: 'eatoff', join: '', w: 390, h: 844, z: 1, wide: false, low: false, on: false, iris: false, nw: false, seen: new Set(), chatN: 0, draft: '' };
   const lob = document.createElement('div'); lob.id = 'lob'; lob.hidden = true;
   lob.innerHTML = '<div id="lob-pg"></div><div id="lob-ov"></div>'; document.body.appendChild(lob);
   const pgs = $('#lob-pg'), ovs = $('#lob-ov');
@@ -43,9 +45,9 @@
   // ---------------------------------------------------------------- who's here
   const net = () => (mp.net && mp.net.connected ? mp.net : null), inRoom = () => !!mp.net, boss = () => C.amHost();
   const colOf = (id) => { try { return (window.RSPcol && mp.net && window.RSPcol.pcolOf(mp.net, id)) || ''; } catch (e) { return ''; } };
-  const me = () => ({ id: 'me', n: C.nameOf(), f: C.char(), d3: S.look === '3d', r: !!mp.ready, host: boss(), you: 1, col: colOf('me') });
+  const me = () => ({ id: 'me', n: C.nameOf(), f: C.char(), r: !!mp.ready, host: boss(), you: 1, col: colOf('me') });
   const known = (c) => (SO[c] ? c : c === 'aidano' ? 'aidan' : 'ronnie');
-  const all = () => [me(), ...(mp.net ? [...mp.net.players.values()].map(p => ({ id: String(p.id), n: String(p.name || 'Someone').slice(0, 16), f: known(p.char), d3: !!p.lk, r: !!p.ready, host: !!p.host, col: colOf(p.id), fc: p.fc, fu: p.fu, fp: p.fp })) : [])];
+  const all = () => [me(), ...(mp.net ? [...mp.net.players.values()].map(p => ({ id: String(p.id), n: String(p.name || 'Someone').slice(0, 16), f: known(p.char), r: !!p.ready, host: !!p.host, col: colOf(p.id), fc: p.fc, fu: p.fu, fp: p.fp })) : [])];
   const myName = () => { const n = LS.get('rs_uname', '').trim(); return n || 'You'; };
   const slotsFor = (n) => n <= 4 ? 4 : n <= 6 ? 6 : n <= 8 ? 8 : 10;
 
@@ -89,10 +91,8 @@
   const unreadChat = () => (S.pg === 'room' ? 0 : Math.max(0, C.roomChat.filter(c => !c.sys).length - S.chatN));
   const nav = () => `<nav class="nav" aria-label="Pages">${[['home', 'house', 'HOME'], ['games', 'dice', 'GAMES'], ['squad', 'people', 'SQUAD'], ['room', 'chat', 'MATES'], ['scores', 'trophy', 'SCORES']].map(([p, i, t]) => `<button type="button" data-a="tab:${p}" class="${S.pg === p ? 'on' : ''}" ${S.pg === p ? 'aria-current="page"' : ''}>${ic(i)}${t}${p === 'room' ? badge(unreadChat(), 'lob-un') : ''}</button>`).join('')}</nav>`;
   const wall = (t, b, x, foot) => `<div class="pg wall p-${S.pg}">${hd(t, x)}${b}${foot || ''}${nav()}</div>`;
-  // Ronnie, drawn, with his chewing frames on top of one another
-  const ron = (k) => `<span class="sh" style="left:${-56 * k}px;bottom:${-10 * k}px;width:${112 * k}px;height:${23 * k}px"></span><span class="ron" style="left:${-46 * k}px;bottom:0;width:${92 * k}px;height:${172 * k}px"><span class="bo">${['0', '1', '2', '3', 'b'].map((f, i) => { const m = M['r_' + f], h = 172.2 * k, w = h * m[0] / m[1]; return `<img alt="" src="${u('r_' + f)}" data-f="${f}" draggable="false" style="left:${46 * k - m[2] * w}px;width:${w}px;height:${h}px;${i ? 'visibility:hidden' : ''}">`; }).join('')}</span></span>`;
   const moves = (s, a) => s.e.map((e, i) => `<button type="button" data-a="${a}:${i}"><i style="background-image:url(${u('t_' + s.id)});background-position:${i / 3 * 100}% 0"></i><span>${e}</span></button>`).join('');
-  const heads = (a, cur) => SQ.map(q => `<button type="button" class="${q.id === cur ? 'on' : ''}" style="--c:${q.c}" data-a="${a}:${q.id}" aria-label="${q.n}" aria-pressed="${q.id === cur}"><img src="${face(q.id)}" alt="" draggable="false"><b>${q.n}</b></button>`).join('');
+  const heads = (a, cur) => SQ.map(q => `<button type="button" class="${q.id === cur ? 'on' : ''}" style="--c:${q.c}" data-a="${a}:${q.id}" aria-label="${q.n}" aria-pressed="${q.id === cur}"><img src="${wide(q.id)}" alt="" draggable="false"><b>${q.n}</b></button>`).join('');
 
   // ---------------------------------------------------------------- the games: which can be played here, by this many
   const placesOf = (cid) => C.places().filter(p => C.cardsFor(p.id, true).some(m => m.id === cid));
@@ -112,8 +112,7 @@
   const sidePl = () => (picked() || C.pick()).place;
   const streetPl = () => (UP[sidePl()] ? sidePl() : 'pub');
   function deck() {
-    const d3 = S.look === '3d';
-    if (S.dance && d3) return `<div class="deck dn4"><div class="mv">${moves(SO[C.char()], 'jig')}</div></div>`;
+    if (S.dance) return `<div class="deck dn4"><div class="mv">${moves(SO[C.char()], 'jig')}</div></div>`;
     const p = picked(), guest = inRoom() && !boss(), wait = C.waiting().length, id = p && C.cardOf(p.mode);
     const card = p ? `<button type="button" class="card mc ${S.nw ? 'new' : ''}" data-a="${guest ? 'guestpick' : 'tab:games'}" aria-label="${esc(C.plain(C.modeInfo(p.mode).name))}, ${plName(p.place)}.${guest ? ' The host picks the game' : ' Change game'}"><img src="${u('m_' + id)}" alt=""><i class="tg">${guest ? "HOST'S PICK" : 'CHANGE'}</i><b class="${gmName(id).length > 14 ? 'lg' : ''}">${gmName(id)}</b><small>${plName(p.place)}</small></button>`
       : `<button type="button" class="card mc" data-a="guestpick"><b>THE GAME</b><small>The host is choosing</small></button>`;
@@ -121,11 +120,11 @@
   }
   const rejoin = () => { const b = $('#rejoin-btn'); return b && !b.hidden && !inRoom() ? b.querySelector('b').textContent : ''; }, closed = () => $('#last-close');
   const sideL = () => `${cap(rb('swap', 'ov:chr', 'Change character'), 'CHARACTER')}${rejoin() ? cap(rb('door' in ICON ? 'door' : 'key', 'rejoin', 'Back into room ' + rejoin()), 'REJOIN ' + esc(rejoin())) : ''}`;
-  const sideR = () => `${S.look === '3d' ? cap(rb(S.dance ? 'back' : 'hudEmote', 'dance', S.dance ? 'Back to your character' : 'Emotes'), S.dance ? 'BACK' : 'EMOTE') : ''}${closed() ? cap(rb('receipt', 'ov:closed', 'The game closed last time. Details'), 'CLOSED') : ''}`;
+  const sideR = () => `${cap(rb(S.dance ? 'back' : 'hudEmote', 'dance', S.dance ? 'Back to your character' : 'Emotes'), S.dance ? 'BACK' : 'EMOTE')}${closed() ? cap(rb('receipt', 'ov:closed', 'The game closed last time. Details'), 'CLOSED') : ''}`;
   const X = {
     home() {
       const { px, lh, top } = hometop(), n = myName(), bell = F() && F().state.avail === true;
-      return `<div class="pg home${S.dance && S.look === '3d' ? ' dancing' : ''}">${street(streetPl())}
+      return `<div class="pg home${S.dance ? ' dancing' : ''}">${street(streetPl())}
       <div class="hd"><button type="button" class="me ${n.length > 11 ? 'lng' : ''}" data-a="go:pro" aria-label="${esc(n)}. Your profile">${porOf(me())}<span>${esc(n)}</span></button><span class="sp"></span>${bell ? rb('bell', 'bell', 'Notifications', badge(F().unread())) : ''}${rb('people', 'ov:lobby', 'Who is in the lobby', badge(all().length, 'lob-n'))}${rb('gear', 'settings', 'Settings')}</div>
       ${logo(px, top)}<div class="side l">${sideL()}</div><div class="side r">${sideR()}</div>
       <div id="crowd"></div><button type="button" id="lob-more" data-a="ov:lobby" style="top:${S.low ? 52 : top + lh - 4}px" hidden></button>${deck()}${nav()}</div>`;
@@ -135,7 +134,7 @@
       return wall('GAMES', `<div class="chips sl">${[['all', 'ALL'], ...(C.room() ? [] : [['solo', 'ON YOUR OWN'], ['mates', 'WITH MATES']]), ...C.places().map(q => [q.id, q.name])].map(([k, t]) => `<button type="button" class="cp ${S.flt === k ? 'on' : ''}" aria-pressed="${S.flt === k}" data-a="flt:${k}">${t}</button>`).join('')}</div><div class="sc">${guest ? '<p class="note">The host picks the game. Have a look at what there is.</p>' : ''}<div class="g2">${L.map((m, i) => { const lk = lockedGame(m.id), on = m.id === cur; return `<button type="button" class="card tile ${i === 0 && L.length % 2 && !lk ? 'big' : ''} ${on ? 'on' : ''} ${lk ? 'lk' : ''}" data-a="mode:${m.id}" ${lk ? 'disabled' : ''}><img src="${u('m_' + m.id)}" alt="" loading="lazy"><i class="bd">${C.pcount(m.id, C.room() || !!m.mp)}</i>${lk ? '<i class="tg">LOCKED</i>' : on ? '<i class="tg">PICKED</i>' : ''}<span><b>${gmName(m.id)}</b>${(GAMES[m.id] || [''])[0]}</span></button>`; }).join('')}</div></div>`, rb('book', 'how', 'How to play'));
     },
     squad() {
-      const s = SO[S.who], { t, tray, foot, sh, p, tw, cx } = geo(), h = 2.06 * p, w = h * 470 / 900, bw = Math.max(440, sh * 0.8), is = C.char() === s.id && S.look === '3d';
+      const s = SO[S.who], { t, tray, foot, sh, p, tw, cx } = geo(), h = 2.06 * p, w = h * 470 / 900, bw = Math.max(440, sh * 0.8), is = C.char() === s.id;
       const btn = `<button type="button" class="go" data-a="pal:${s.id}" ${is ? 'disabled' : ''}>${is ? 'YOU ARE ' + s.n : 'PLAY AS ' + s.n}</button>`;
       return `<div class="pg lock">${S.w > 460 ? `<div class="rm" style="--cx:${cx}px;--cy:${sh * 0.6}px"></div>` : `<img class="bg" src="${u('stage')}" alt="" style="left:${cx - bw / 2}px;bottom:${foot - 8}px;width:${bw}px;height:${bw * 620 / 440}px">`}${hd('THE LOCKER')}
       <div class="nmb" style="bottom:${foot + (S.wide ? 74 : 63)}px"><h2>${s.n}</h2><p>${s.t}</p></div>${S.wide ? `<div class="pal" style="bottom:${foot + 14}px">${btn}</div>` : ''}<div class="bs">${cap(rb('speaker', 'speak', 'Hear ' + s.n), 'HEAR')}${cap(rb(S.emo ? 'people' : 'hudEmote', 'emo', S.emo ? 'Back to the characters' : 'Emotes'), S.emo ? 'SQUAD' : 'EMOTES')}</div>
@@ -199,12 +198,12 @@
       ${bots ? `<div><div class="lb">How good are the bots?</div>${seg('bots', C.BOT_LV.map(b => [b[0], b[2]]), mp.RO.roomOpts.botDiff)}</div>` : ''}
       ${guest ? '<p class="note">The host picks the game.</p>' : '<button type="button" class="go" data-a="select">SELECT GAMEMODE</button>'}</div>`);
     },
-    // who you are in the lobby: any of the squad, drawn or as their 3D model. Coming in from a link or a friend, JOIN ROOM is here too
+    // who you are in the lobby: any of the squad. Coming in from a link or a friend, JOIN ROOM is here too
     chr() {
-      const s = SO[C.char()], d = S.look === '3d', j = C.screen() === 'mpchar' ? mp.pendingJoin || '' : null;
+      const s = SO[C.char()], j = C.screen() === 'mpchar' ? mp.pendingJoin || '' : null;
       return pop('chr', 'Your character', `${gh(j ? 'WHO ARE YOU TODAY?' : 'YOUR CHARACTER')}
-      <div class="pvw"><img class="stg" src="${u('stage')}" alt=""><img class="bod${d ? ' d3' : ''}" src="${u(d ? 's_' + s.id : s.id === 'ronnie' ? 'r_0' : 'p_' + PF[s.id])}" alt="${s.n}${d ? ', 3D model' : ', cartoon'}"><div><h2>${s.n}</h2><p>${d ? 'Can do emotes in the lobby' : 'Drawn, like the loading screens'}</p></div></div>
-      <div class="in2">${seg('look', [['2d', 'CARTOON'], ['3d', '3D MODEL']], S.look)}<div class="heads">${heads('chr', s.id)}</div><p class="note">${inRoom() || j ? "In the game you're who you pick here." : "With mates you're who you pick here. On your own you're always Ronnie."}</p>${j !== null ? `<button type="button" class="go" data-a="joinroom">${j ? 'JOIN ROOM ' + esc(j) : 'CARRY ON'}</button>` : '<button type="button" class="go" data-a="close">DONE</button>'}</div>`);
+      <div class="pvw"><img class="stg" src="${u('stage')}" alt=""><img class="bod d3" src="${u('s_' + s.id)}" alt="${s.n}"><div><h2>${s.n}</h2><p>${s.t}</p></div></div>
+      <div class="in2"><div class="heads">${heads('chr', s.id)}</div><p class="note">${inRoom() || j ? "In the game you're who you pick here." : "With mates you're who you pick here. On your own you're always Ronnie."}</p>${j !== null ? `<button type="button" class="go" data-a="joinroom">${j ? 'JOIN ROOM ' + esc(j) : 'CARRY ON'}</button>` : '<button type="button" class="go" data-a="close">DONE</button>'}</div>`);
     },
     invite() {
       const n = mp.net, code = n && n.connected && n.code, f = F(), on = code && f && f.state.avail === true ? f.state.friends.filter(x => x.on) : [], st = statusText();
@@ -230,7 +229,7 @@
 
   // ---------------------------------------------------------------- drawing. The page sits in one box and the pop-ups in
   // another, so opening a pop-up never disturbs the page behind it
-  let turn = 0, t1 = 0, eating = 0;
+  let turn = 0;
   function keep(f) { const a = document.activeElement, q = a && lob.contains(a) ? (a.id ? '#' + a.id : a.dataset.a ? `[data-a="${CSS.escape(a.dataset.a)}"]` : 0) : 0, at = a && q && a.selectionStart; f(); if (q) { const e = $(q, lob); if (e && e !== document.activeElement) { e.focus({ preventScroll: true }); try { if (at != null) e.setSelectionRange(at, at); } catch (er) {} } } }
   function cards() { for (const c of $$('canvas[data-pl]', ovs)) try { window.__howto.drawArt(c, 'place', c.dataset.pl, { t: 1 }); } catch (e) {} }
   addEventListener('placecard', () => { if (S.ov && S.ov.t === 'mode') cards(); });      // (a map's picture has loaded, howto.js)
@@ -248,21 +247,24 @@
     now.classList.toggle('dancing', neu.classList.contains('dancing')); old.forEach(e => e.remove()); let at = now.firstElementChild; want.forEach((n, i) => { while (at === cv && at) at = at.nextElementSibling; if (same[i]) at = same[i].nextElementSibling; else now.insertBefore(n, at); });
   }
   function draw(anim, all) {
-    if (!S.on) return; const part = !anim && !all && /^(home|squad)$/.test(S.pg) && pgs._pg === S.pg; clearInterval(t1); turn++; eating = 0; $$(':scope > :not(#lob-pg, #lob-ov, .toast)', lob).forEach(e => e.remove());
+    if (!S.on) return; const part = !anim && !all && /^(home|squad)$/.test(S.pg) && pgs._pg === S.pg; turn++; $$(':scope > :not(#lob-pg, #lob-ov, .toast)', lob).forEach(e => e.remove());
     const sc = $('.sc', pgs), st = !anim && sc ? sc.scrollTop : 0, cs = $('.chips.sl', pgs), cl = !anim && cs ? cs.scrollLeft : 0;
     if (S.pg === 'room') S.chatN = C.roomChat.filter(c => !c.sys).length;
     keep(() => { if (part) patch(); else { cv.remove(); pgs.innerHTML = X[S.pg](); mark($('.pg', pgs)); pgs._pg = S.pg; } });
     const pg = $('.pg', pgs); if (anim && !calm) pg.classList.add(S.iris ? 'iris' : 'in'); S.iris = S.nw = false; drawOv();
     if (st) $('.sc', pgs).scrollTop = st; if (cl) $('.chips.sl', pgs).scrollLeft = cl;
     const ch = $('#lob-chat'); if (ch) ch.scrollTop = ch.scrollHeight;
-    if (S.pg === 'home') sync(!part); else stage3(); if (S.pg === 'scores') getBoard(S.tab); if (S.pg === 'pro') getStats();
-    if ($('.ron', pgs) && !calm) { let n = 0; t1 = setInterval(() => { if (eating) return; if (++n % 3) { pose('b'); setTimeout(() => !eating && pose('0'), 130); return; } munch(); }, 2600); }
+    if (S.pg === 'home') sync(!part); else { hushAll(); spots = null; seatToast(); stage3(); } if (S.pg === 'scores') getBoard(S.tab); if (S.pg === 'pro') getStats();
   }
-  const pose = (f) => $$('.ron img', pgs).forEach(i => { i.style.visibility = i.dataset.f === f ? 'visible' : 'hidden'; });
-  function munch() { eating = 1; const T = turn; ['1', '2', '3', '2', '3', '1', '3', '1', '0'].forEach((f, i) => setTimeout(() => { if (T === turn) pose(f); }, i * 130)); setTimeout(() => { if (T === turn) eating = 0; }, 1250); }
-  let toastT = 0; function toast(t) { if (!t || !S.on) return; $$('.toast', lob).forEach(e => e.remove()); const e = document.createElement('div'); e.className = 'toast'; e.setAttribute('role', 'status'); e.textContent = t;
-    const g = S.pg === 'home' && innerHeight > innerWidth && !$('#lob-more:not([hidden])', pgs) && $('.lgo', pgs); if (g) { const L = lob.getBoundingClientRect(), k = L.height / lob.offsetHeight || 1; e.style.top = `${Math.round((g.getBoundingClientRect().bottom - L.top) / k) + 12}px`; }      // (upright, on the home page: under the game's name, not over it. With more than ten in, SEE EVERYONE is there)
-    lob.append(e); clearTimeout(toastT); toastT = setTimeout(() => e.remove(), 2650); }
+  // a notice ('Ben is in'). In the lobby it goes where there's room for it (js/lobbyfit.js): never over the game's name, a face, a
+  // name, a button or a speech bubble, and off everybody altogether if it can be
+  let toastT = 0; const nots = () => $$('.toast', lob);
+  function toast(t) { if (!t || !S.on) return; nots().forEach(e => e.remove()); const e = document.createElement('div'); e.className = 'toast'; e.setAttribute('role', 'status'); e.textContent = t; lob.append(e); seatToast(); clearTimeout(toastT); toastT = setTimeout(() => e.remove(), 2650); }
+  function seatToast() {
+    const e = nots()[0]; if (!e) return; e.style.cssText = ''; if (S.pg !== 'home' || S.ov || !spots) return; const shapes = [S.w - 24, 250, 190, 140].map(m => { e.style.maxWidth = m + 'px'; return { m, w: e.offsetWidth, h: e.offsetHeight }; }).filter((q, i, A) => !i || q.w < A[i - 1].w);
+    const put = [...fixed(), ...spots.slots, ...spots.faces.map(f => f.b), ...spots.tags], find = (more) => FIT.notice({ shapes, walls: [...put, ...more], bodies: spots.bodies, W: S.w, H: S.h, top: 4 }), bubs = [...said.values()].map(b => b.at).filter(Boolean), q = find(bubs) || (bubs.length && find([]));
+    if (q) { e.style.cssText = `left:${q.x}px;top:${q.y}px;translate:none;max-width:${shapes[q.s].m}px`; if (said.size) follow3(1); } else e.style.visibility = 'hidden';      // (no room with everybody talking: they budge up for it)
+  }
 
   // ---------------------------------------------------------------- the lobby: everybody in it, stood up to ten at a time.
   // People walk in, and the view pulls back to make room. Each spot is [across from the middle, which row, size], you first.
@@ -276,57 +278,96 @@
     8: [[0, 0, 1.36], [-138, 0, 1.32], [138, 0, 1.32], [-268, 0.5, 1.24], [268, 0.5, 1.24], [-70, 1, 1.22], [70, 1, 1.22], [-200, 1, 1.18]],
     10: [[0, 0, 1.32], [-132, 0, 1.28], [132, 0, 1.28], [-256, 0.5, 1.22], [256, 0.5, 1.22], [-66, 1, 1.2], [66, 1, 1.2], [-192, 1, 1.16], [192, 1, 1.16], [-340, 1, 1.12]] };
   const ZOOM = { 4: 1.16, 6: 1.1, 8: 1.05, 10: 1 }, TAG = 25, BK = 1.4, ppl = new Map();
-  const tall = (p) => !p ? 172 : p.d3 ? HT[p.f] * 100 : TOP[p.f];
-  // how far a drawing reaches to the left and right of its feet, in cm (turned round if it's flipped to face the middle)
-  const flips = (p, x) => !p.you && !p.d3 && x > 8 && !/^(tommy|ronnie)$/.test(p.f);
-  const reach = (p, x) => { if (!p || p.d3) return [40, 40]; if (p.f === 'ronnie') return [47, 47]; const m = M['p_' + PF[p.f]], w = m[4] * m[0] / m[1], e = [m[2] * w, (1 - m[2]) * w]; return flips(p, x) ? e.reverse() : e; };
+  const tall = (p) => (p ? HT[p.f] * 100 : 172);
   const layOf = (n) => (S.wide ? LAYW : LAY)[slotsFor(n)];
   function rows(P) {
-    const n = P.length, L = layOf(n), { top, lh, fl } = hometop(), z = S.wide ? Math.min(1.35, S.w / 800) : S.w / 390, fit = S.h - fl - top - lh - (n > 10 ? 51 : 14);
+    const n = P.length, L = layOf(n), { top, lh, fl } = hometop(), z = S.wide ? Math.min(1.35, S.w / 800) : S.w / 390, fit = S.h - fl - top - lh - (n > 10 ? 51 : 14) - (n > 4 && !S.wide ? 32 : 0);      // (with more than four in, a line's kept clear under the name of the game for notices: with four there's plenty)
+   
     const lay = (f) => { const up = { 0: 0, 0.5: 36 * f }; let max = 0;
       for (const r of [1, 2]) { let y = 0; L.forEach((b, i) => b[1] === r && L.forEach((a, j) => { if (Math.ceil(a[1]) === r - 1 && j < n && i < n && Math.abs(a[0] - b[0]) < 72) y = Math.max(y, up[a[1]] + tall(P[j]) * a[2] * f + TAG - tall(P[i]) * b[2] * f * 0.835); })); up[r] = Math.max(y, (up[r - 1] || 0) + 50 * f); }
       L.forEach((b, i) => { if (i < n || n < 4) max = Math.max(max, up[b[1]] + tall(P[i]) * b[2] * f + TAG); }); return { up, max }; };
     let f = S.wide ? 1.4 : 1.16, o = lay(f); while (o.max > fit && f > 0.4) o = lay(f -= 0.02);
-    return L.map((b, i) => { const k = b[2] * Math.min(f, z * 1.12), [l, r] = reach(P[i], b[0]), e = S.w / 2 - 9; return { x: Math.max(l * k - e, Math.min(e - r * k, b[0] * z)), y: fl + o.up[b[1]], k, z: 6 - Math.ceil(b[1]) }; });
+    return L.map((b, i) => { const k = b[2] * Math.min(f, z * 1.12), e = S.w / 2 - 9 - 40 * k; return { x: Math.max(-e, Math.min(e, b[0] * z)), y: fl + o.up[b[1]], k, z: 6 - Math.ceil(b[1]) }; });
   }
   const tf = (x, y, k) => `translate(${x.toFixed(1)}px,${(-y).toFixed(1)}px) scale(${(k / BK).toFixed(3)})`;
   function body(p) {
-    const e = document.createElement('button'); e.type = 'button'; e.className = 'pl'; e.dataset.a = 'poke:' + p.id; e.setAttribute('aria-label', p.n + (p.you ? '. Change character' : '')); let h;
-    if (p.d3) { const H = 206 * BK, w = H * 470 / 900; h = `<span class="sh" style="left:${-40 * BK}px;bottom:${-8 * BK}px;width:${80 * BK}px;height:${17 * BK}px"></span><span class="fl d3"><img alt="" src="${u('s_' + p.f)}" draggable="false" style="left:${-w / 2}px;bottom:${-4.5 * BK}px;width:${w}px;height:${H}px"></span>`; }
-    else if (p.f === 'ronnie') h = `<span class="fl">${ron(BK)}</span>`;
-    else { const m = M['p_' + PF[p.f]], H = m[4] * BK, w = H * m[0] / m[1]; h = `<span class="sh" style="left:${-44 * BK}px;bottom:${-9 * BK}px;width:${88 * BK}px;height:${19 * BK}px"></span><span class="fl"><span class="bo" style="animation-delay:-${(p.n.length * 0.37) % 3}s"><img alt="" src="${u('p_' + PF[p.f])}" draggable="false" style="left:${-m[2] * w}px;bottom:${-(1 - m[3]) * H}px;width:${w}px;height:${H}px"></span></span>`; }
+    const e = document.createElement('button'); e.type = 'button'; e.className = 'pl'; e.dataset.a = 'poke:' + p.id; e.setAttribute('aria-label', p.n + (p.you ? '. Change character' : ''));
+    const H = 206 * BK, w = H * 470 / 900, h = `<span class="sh" style="left:${-40 * BK}px;bottom:${-8 * BK}px;width:${80 * BK}px;height:${17 * BK}px"></span><span class="fl d3"><img alt="" src="${u('s_' + p.f)}" draggable="false" style="left:${-w / 2}px;bottom:${-4.5 * BK}px;width:${w}px;height:${H}px"></span>`;
     e.innerHTML = `<span class="ht">${h}</span><span class="hit" style="left:${-33 * BK}px;width:${66 * BK}px;height:${tall(p) * BK}px"></span>`; return e;      // (hit: what a finger can press, just the body. The pictures are wider, and lay over the INVITE next door)
   }
+  // ---- what's where on the page, in the lobby's own pixels. fixed(): the game's name and every button. spots: this moment's faces,
+  // bodies, names and INVITE boxes. Who's in front (z) covers who's behind, so a name on somebody's chest has to be on its owner's
+  let spots = null;
+  const at = (e) => { let x = 0, y = 0; for (let q = e; q && q !== lob; q = q.offsetParent) { x += q.offsetLeft; y += q.offsetTop; } return { x, y, w: e.offsetWidth, h: e.offsetHeight }; };
+  const fixed = () => { const L = []; for (const e of $$('.hd > button, .side .rc, .deck, .nav', pgs)) if (e.offsetWidth) L.push(at(e)); for (const l of $$('.lgo > span', pgs)) { const A = [...l.children].map(at); if (A.length) L.push({ x: A[0].x, y: A[0].y, w: A[A.length - 1].x + A[A.length - 1].w - A[0].x, h: A[0].h }); }
+    const m = $('#lob-more', pgs); if (m && !m.hidden) { const b = at(m); L.push({ ...b, x: (S.w - b.w) / 2 }); } return L; };
+  const faceBox = (x, y, k) => ({ x: x - 10.5 * k, y: y - 14.5 * k, w: 21 * k, h: 26.5 * k });      // (x, y: the middle of a head; k: pixels a centimetre)
+  const headAt = (p, s) => ({ x: S.w / 2 + s.x, y: S.h - s.y - (tall(p) - 14) * s.k });
+  function slotsAt(P, L, capn) {
+    const out = [], n = P.length, { fl } = hometop(); if (mp.locked) return out;
+    for (let i = n; i < Math.min(capn, C.max()); i++) { const s = L[i], w = Math.max(46, Math.min(76, 52 * s.k)), h = w * 1.36, b = { x: S.w / 2 + s.x - w / 2, y: S.h - h - s.y - (capn === 4 || s.y === fl ? 20 : 172 * s.k - h - 6), w, h, z: s.z };
+      b.under = P.slice(0, 10).some((p, j) => FIT.hit(b, { x: S.w / 2 + L[j].x - 28 * L[j].k, y: S.h - L[j].y - tall(p) * L[j].k, w: 56 * L[j].k, h: tall(p) * L[j].k })); out.push(b); }      // (under: somebody's stood in front of it)
+    return out;
+  }
+  // a place for every name: over their head if it can be, else down at their feet or across their middle. Never on a face, a button or
+  // another name, or off the screen (js/lobbyfit.js)
+  function seat(tags, L, P, slots) {
+    const Q = P.slice(0, 10), faces = Q.map((p, i) => { const h = headAt(p, L[i]); return { id: p.id, x: h.x, y: h.y, z: L[i].z, b: faceBox(h.x, h.y, L[i].k) }; }), bodies = Q.map((p, i) => ({ x: S.w / 2 + L[i].x - 24 * L[i].k, y: S.h - L[i].y - tall(p) * L[i].k, w: 48 * L[i].k, h: tall(p) * L[i].k, z: L[i].z }));
+    const items = tags.map(({ w, h, i }) => { const s = L[i], H = tall(Q[i]) * s.k, cx = S.w / 2 + s.x, fy = S.h - s.y, at = [], put = (y, c) => { for (let d = 0; d <= w / 2 + 6 * s.k; d += 4) for (const g of d ? [-1, 1] : [1]) { const x = Math.max(3, Math.min(S.w - w - 3, cx - w / 2 + g * d)); let cost = c + Math.abs(x + w / 2 - cx);
+          for (let j = 0; j < Q.length; j++) if (j !== i && L[j].z >= s.z && y + h > bodies[j].y + H * 0.13 && Math.abs(x + w / 2 - faces[j].x) < Math.abs(x + w / 2 - cx) + 14) cost += 60; at.push({ x, y, c: cost }); } };      // (on somebody else, and it would look like theirs)
+      for (let u = 0; u < 3; u++) put(fy - H - 3 - h - u * 7, u * 9); put(fy - h + 6, 26); put(fy - h - 6, 30); for (const [f, c] of [[0.16, 40], [0.3, 46], [0.42, 50], [0.54, 54], [0.66, 60]]) put(fy - H * f - h, c); return { w, h, at }; });
+    const got = FIT.choose(items, [...fixed(), ...slots, ...faces.map(f => f.b)]); spots = { faces, bodies, tags: [], slots };
+    tags.forEach(({ o, w, h, i }, k) => { const q = got[k] || { x: Math.max(3, Math.min(S.w - w - 3, S.w / 2 + L[i].x - w / 2)), y: S.h - L[i].y - h + 6, w, h }; spots.tags.push({ x: q.x, y: q.y, w, h, id: Q[i].id, bad: !got[k] }); o.t.style.transform = `translate(${(q.x + w / 2 - S.w / 2).toFixed(1)}px,${(q.y + h - S.h).toFixed(1)}px) translate(-50%,0)`; });
+  }
+
+  // ---------------------------------------------------------------- what people say in the lobby: the game's own speech bubble over whoever
+  // said it, its tail to their mouth, going where they go. Everybody has one of their own, so a few can talk at once
+  const said = new Map(); let bubT = 0;
+  const live3 = (id) => (T3 && T3.head ? T3.head(id) : null);
+  function speak(id, t) {
+    const o = ppl.get(id); if (!t || !o || !S.on || S.pg !== 'home') return; hush(id); const e = document.createElement('div'); e.className = 'bub'; e.setAttribute('role', 'status'); e.style.setProperty('--c', SO[o.f].c);
+    e.innerHTML = `<svg aria-hidden="true"><polygon fill="${SO[o.f].c}"/><polygon fill="#fff"/></svg><p>${esc(t)}</p>`; const b = { id, e, t0: performance.now(), at: null, off: null }; said.set(id, b); $('#crowd').append(e);
+    b.shapes = [150, 118, 92].map(m => { e.style.maxWidth = m + 'px'; const w = Math.ceil(e.offsetWidth), h = Math.ceil(e.offsetHeight); return { m, w, h }; }).filter((q, i, A) => !i || q.w < A[i - 1].w); e.style.visibility = 'hidden';
+    b.end = setTimeout(() => hush(id), Math.min(5200, 2300 + t.length * 45)); follow3(1);
+  }
+  function hush(id) { const b = said.get(id); if (!b) return; said.delete(id); clearTimeout(b.end); b.e.remove(); }
+  const hushAll = () => { for (const id of [...said.keys()]) hush(id); };
+  // (after the lobby's been drawn again, or people have moved along)
+  function resay() { for (const [id, b] of said) { if (!ppl.has(id)) hush(id); else if (!b.e.isConnected) $('#crowd').append(b.e); } if (said.size) follow3(1); }
+  // each bubble moves with its person, and finds itself a new place when it would run into something
+  function follow3(now) {
+    if (!said.size || !spots || S.pg !== 'home') return; const heads = new Map(spots.faces.map(f => { const h = live3(f.id); return [f.id, h ? { x: h.x, y: h.y, b: faceBox(h.x, h.y, h.k / 100) } : f]; })), t = nots()[0], stuck = [...fixed(), ...spots.slots, ...spots.tags, ...(t && t.style.left ? [{ x: t.offsetLeft, y: t.offsetTop, w: t.offsetWidth, h: t.offsetHeight }] : [])];
+    const late = now || performance.now() - bubT > 150; let moved = 0;
+    for (const b of said.values()) { const h = heads.get(b.id); if (!h) continue; const m = { x: h.x, y: h.y + h.b.h * 0.2 }, walls = [...stuck, ...[...heads.values()].map(f => f.b), ...[...said.values()].filter(q => q !== b && q.at).map(q => q.at)];
+      let q = b.at && b.off ? { ...b.at, x: m.x + b.off.x, y: m.y + b.off.y } : null; if (q) { const T = FIT.tail(q, m, walls); if (q.x < 4 || q.y < 4 || q.x + q.w > S.w - 4 || q.y + q.h > S.h - 4 || T.n < 5 || walls.some(k => FIT.hit(q, k, 1))) q = null; else { q.tip = T.tip; q.base = T.base; } }
+      if (!q && !late) continue; if (!q) { moved = 1; q = FIT.bubble({ m, shapes: b.shapes, walls, faces: [...heads].filter(([k]) => k !== b.id).map(([, f]) => f.b), bodies: spots.bodies, W: S.w, H: S.h, was: b.at }); if (q) b.off = { x: q.x - m.x, y: q.y - m.y }; }
+      b.at = q; show(b, q); }
+    if (moved) bubT = performance.now();
+  }
+  function show(b, q) {
+    b.e.style.visibility = q ? 'visible' : 'hidden'; if (!q) return; b.e.style.maxWidth = b.shapes[q.s].m + 'px'; b.e.style.transform = `translate(${(q.x - S.w / 2).toFixed(1)}px,${(q.y - S.h).toFixed(1)}px)`;
+    const s = q.base, side = s.v, x = s.x - q.x, y = s.y - q.y, tx = q.tip.x - q.x, ty = q.tip.y - q.y, dx = tx - x, dy = ty - y, d = Math.hypot(dx, dy) || 1, P = b.e.querySelectorAll('polygon'), out = side ? [0, Math.sign(dy)] : [Math.sign(dx), 0];
+    const poly = (r, i, n) => { const a = side ? [x - r, y - out[1] * i] : [x - out[0] * i, y - r], c = side ? [x + r, y - out[1] * i] : [x - out[0] * i, y + r]; return `${a} ${c} ${tx - dx / d * n},${ty - dy / d * n}`; }; P[0].setAttribute('points', poly(9, 1, 0)); P[1].setAttribute('points', poly(5.5, 3.4, 4.2)); b.e.style.transformOrigin = '0 0';
+  }
+
   function sync(first) {
     const c = $('#crowd'); if (!c) return; if (first) ppl.clear();
-    const P = all(), n = P.length, capn = slotsFor(n), { fl } = hometop(), seen = new Set(), L = rows(P), tags = [], room = inRoom(); c.classList.toggle('still', !!first);
+    const P = all(), n = P.length, capn = slotsFor(n), seen = new Set(), L = rows(P), tags = [], room = inRoom(), slots = slotsAt(P, L, capn); c.classList.toggle('still', !!first);
     P.slice(0, 10).forEach((p, i) => { const s = L[i]; let o = ppl.get(p.id), neu = false; seen.add(p.id);
-      if (o && (o.f !== p.f || o.d3 !== p.d3)) { o.e.remove(); o.t.remove(); o = null; ppl.delete(p.id); }
-      if (!o) { neu = !first && !S.seen.has(p.id); const t = document.createElement('span'); t.className = 'nt'; o = { e: body(p), t, f: p.f, d3: p.d3 }; c.append(o.e, t); ppl.set(p.id, o); if (neu && !calm && p.d3 && T3) { const q = o, id = p.id; q.from = 1; q.e.classList.add('hold'); setTimeout(() => { q.from = 0; q.e.classList.remove('hold'); if (T3) T3.here(id); }, 3000); }      // (in 3D they walk in, once their model's here: 3 seconds at most)
+      if (o && o.f !== p.f) { o.e.remove(); o.t.remove(); o = null; ppl.delete(p.id); }
+      if (!o) { neu = !first && !S.seen.has(p.id); const t = document.createElement('span'); t.className = 'nt'; o = { e: body(p), t, f: p.f }; c.append(o.e, t); ppl.set(p.id, o); if (neu && !calm && T3) { const q = o, id = p.id; q.from = 1; q.e.classList.add('hold'); setTimeout(() => { q.from = 0; q.e.classList.remove('hold'); if (T3) T3.here(id); }, 3000); }      // (in 3D they walk in, once their model's here: 3 seconds at most)
        
         if (neu && !calm) { const side = s.x < 0 || (!s.x && i % 2) ? -1 : 1; o.e.style.transform = tf(side * (S.w / 2 + 90), s.y, s.k); t.style.opacity = 0; t.style.transform = `translate(${side * (S.w / 2 + 90)}px,${-s.y - 120}px) translate(-50%,0)`; o.e.classList.add('walk'); setTimeout(() => o.e.classList.remove('walk'), 720); void o.e.offsetWidth; } if (o.from) o.from = { x: S.w / 2 + (s.x < 0 || (!s.x && i % 2) ? -1 : 1) * (S.w / 2 + 90) }; }
       o.s = s;
-      const im = $('.fl', o.e); if (im) im.style.transform = flips(p, layOf(n)[i][0]) ? 'scaleX(-1)' : '';
-      o.e.style.zIndex = s.z + (!p.d3 && P.slice(0, 10).some((q, j) => q.d3 && L[j].z < s.z && Math.abs(L[j].x - s.x) < 90 * s.k) && !P.slice(0, 10).some((q, j) => q.d3 && L[j].z > s.z && Math.abs(L[j].x - s.x) < 90 * s.k) ? 4 : 0); o.e.style.transform = tf(s.x, s.y, s.k); o.e.setAttribute('aria-label', p.n + (p.you ? '. Change character' : ''));
+      o.e.style.zIndex = s.z; o.e.style.transform = tf(s.x, s.y, s.k); o.e.setAttribute('aria-label', p.n + (p.you ? '. Change character' : ''));
       const hh = tall(p) * s.k; o.t.innerHTML = (p.host && room ? ic('crown') : room && p.r ? ic('tick') : '') + `<b>${esc(p.n)}</b>`; o.t.className = 'nt' + (p.you ? ' you' : '') + (room && !p.host && !p.r ? ' nr' : ''); o.t.style.setProperty('--c', p.col || 'transparent'); o.t.style.opacity = 1;
-      const w = o.t.offsetWidth || 80, half = w / 2 + 1; tags.push({ t: o.t, w, sx: s.x, sy: s.y, hh, front: capn === 4 || s.y === fl, r: capn === 4 ? 0 : s.z, x: Math.max(-S.w / 2 + half, Math.min(S.w / 2 - half, s.x)), y: s.y + hh + 3 }); });
-    // a long name that would hide a mate's face goes down by its owner's feet instead
-    const low = () => { let any = 0; for (const t of tags) if (t.front && t.r !== 'feet' && (t.w > 142 || tags.some(q => q !== t && Math.abs(q.sx - t.x) < t.w / 2 + q.hh * 0.05 && t.y < q.sy + q.hh * 0.93 && t.y + 22 > q.sy + q.hh * 0.845))) { t.y = t.sy - 3; t.r = 'feet'; any = 1; } return any; }, home = tags.map(t => t.x); low();
-    // names side by side and too close shuffle along the row. Only if a row is truly full does one go up a line
-    const half = S.w / 2, line = () => { const gap = (a, b) => (a.w + b.w) / 2 + 2, near = (a, b) => Math.abs(a.y - b.y) < 21, byRow = {}; tags.forEach(t => (byRow[t.r] = byRow[t.r] || []).push(t));
-      for (const R of Object.values(byRow)) { R.sort((a, b) => a.x - b.x);
-        for (let k = 0; k < 3; k++) { for (let i = 1; i < R.length; i++) if (near(R[i], R[i - 1])) R[i].x = Math.max(R[i].x, R[i - 1].x + gap(R[i], R[i - 1])); for (let i = R.length - 1; i >= 0; i--) { R[i].x = Math.min(R[i].x, half - R[i].w / 2 - 1); if (i < R.length - 1 && near(R[i], R[i + 1])) R[i].x = Math.min(R[i].x, R[i + 1].x - gap(R[i], R[i + 1])); } for (const t of R) t.x = Math.max(t.x, t.w / 2 + 1 - half); }
-        for (let i = 1; i < R.length; i++) if (near(R[i], R[i - 1]) && R[i].x - R[i - 1].x < gap(R[i], R[i - 1]) - 1) { const [lo, hi] = R[i].y < R[i - 1].y ? [R[i], R[i - 1]] : [R[i - 1], R[i]]; hi.y = lo.y + 21.5; } } };
-    line(); if (low()) { tags.forEach((t, i) => { t.x = home[i]; }); line(); }      // (moved along onto somebody's face? down it goes too)
-    // (every name as wide as can be, and nowhere left: whichever is higher goes up till they're clear of one another)
-    for (let k = 0, hit = 1; k < 12 && hit; k++) { hit = 0; for (const a of tags) for (const b of tags) if (a !== b && a.y >= b.y && Math.abs(a.x - b.x) < (a.w + b.w) / 2 + 1 && a.y - b.y < 21 && (a.y > b.y || tags.indexOf(a) > tags.indexOf(b))) { a.y = b.y + 21.5; hit = 1; } }
-    for (const t of tags) t.t.style.transform = `translate(${t.x.toFixed(1)}px,${(-t.y).toFixed(1)}px) translate(-50%,0)`;
+      o.t.classList.toggle('sm', n > 6 && !S.wide); tags.push({ o, w: o.t.offsetWidth || 80, h: o.t.offsetHeight || 22, i }); });
+    seat(tags, L, P, slots);
     for (const [k, o] of ppl) if (!seen.has(k)) { ppl.delete(k); pend.delete(k); if (first || calm) { o.e.remove(); o.t.remove(); } else { o.t.remove(); o.e.classList.add('bye'); setTimeout(() => o.e.remove(), 560); } }
-    $$('.slot', c).forEach(e => e.remove());
-    if (!mp.locked) for (let i = n; i < Math.min(capn, C.max()); i++) { const s = L[i], w = Math.max(46, Math.min(76, 52 * s.k)), h = w * 1.36; c.insertAdjacentHTML('beforeend', `<button type="button" class="slot" data-a="ov:invite" aria-label="Invite a mate" style="z-index:${s.z - 1};left:${s.x - w / 2}px;bottom:${s.y + (capn === 4 || s.y === fl ? 20 : 172 * s.k - h - 6)}px;width:${w}px;height:${h}px">${ic('plus')}INVITE</button>`); }
+    $$('.slot', c).forEach(e => e.remove()); slots.forEach(q => { c.insertAdjacentHTML('beforeend', `<button type="button" class="slot" data-a="ov:invite" aria-label="Invite a mate" style="z-index:${q.under ? q.z - 1 : 8};left:${q.x - S.w / 2}px;bottom:${S.h - q.y - q.h}px;width:${q.w}px;height:${q.h}px">${ic('plus')}INVITE</button>`); });
     $('#lob-bg').style.transform = `scale(${ZOOM[capn]})`; const q = $('#lob-n'); if (q) { q.textContent = n; q.hidden = false; }
     const m = $('#lob-more'); m.hidden = n <= 10; if (n > 10) m.innerHTML = `<span>+${n - 10} MORE</span> SEE EVERYONE`;
-    S.seen = new Set(P.map(p => p.id)); stage3(first || calm ? 0 : 1300); if (first) { void c.offsetWidth; requestAnimationFrame(() => c.classList.remove('still')); }
+    S.seen = new Set(P.map(p => p.id)); seatToast(); if (T3) T3.behind(slots.filter(q => q.under)); resay(); stage3(first || calm ? 0 : 1300); if (first) { void c.offsetWidth; requestAnimationFrame(() => c.classList.remove('still')); }
   }
 
   // ---------------------------------------------------------------- everyone in 3D, live: the game's own bodies and emotes, with their
@@ -335,12 +376,11 @@
   let cv = document.createElement('canvas'), T3 = null, M3 = null, making = 0, losses = 0, whirling = false; const pend = new Map();
   const mod3 = () => (M3 ? Promise.resolve(M3) : import('./lobby3d.js').then(M => (M3 = M)));
   const drop3 = () => { making = Math.abs(making) + 1; if (T3) { const t = T3; T3 = null; try { t.dispose(); } catch (e) { console.warn('lobby3d', e); } } cv.remove(); pend.clear(); $$('.on3, .hold', lob).forEach(e => e.classList.remove('on3', 'hold')); };
-  const nameOfP = (id) => { const p = all().find(q => q.id === id); return p ? p.n : ''; };
   function make3() {
     if (T3 || making < 0 || losses > 5) return; const k = making = Math.abs(making) + 1; making = -k;
-    mod3().then(M => { if (making !== -k) return; making = k; if (!S.on || S.away || T3 || !/^(home|squad)$/.test(S.pg)) return; cv.remove(); cv = document.createElement('canvas'); cv.id = 'lob3'; cv.setAttribute('aria-hidden', 'true');
-      T3 = M.makeStage(cv, { word: (id, w) => { const t = String(w || '').replace(/\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator}|\u200D|\uFE0F|\u20E3|\*/gu, '').replace(/\s+/g, ' ').trim(); if (!t) return; if (id === 'lock') say(t); else toast(id === 'me' ? t : `${nameOfP(id)}: ${t}`); }, lost: () => { losses++; drop3(); setTimeout(() => stage3(), 700); } });      // (a phone away from the browser can take the graphics away: made again)
-      T3.onReady(up3); stage3(); }).catch((e) => { making = Math.abs(making); losses = 9; console.warn('lobby3d', e); for (const q of pend.values()) if (q.btn) q.btn.classList.remove('on', 'wait'); pend.clear(); });
+    Promise.all([mod3(), window.__swept]).then(([M]) => { if (making !== -k) return; making = k; if (!S.on || S.away || T3 || !/^(home|squad)$/.test(S.pg)) return; cv.remove(); cv = document.createElement('canvas'); cv.id = 'lob3'; cv.setAttribute('aria-hidden', 'true');
+      T3 = M.makeStage(cv, { pic: (ch) => u('s_' + ch), word: (id, w) => { const t = String(w || '').replace(/\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator}|\u200D|\uFE0F|\u20E3|\*/gu, '').replace(/\s+/g, ' ').trim(); if (!t) return; if (id === 'lock') say(t); else speak(id, t); }, lost: () => { losses++; drop3(); setTimeout(() => stage3(), 700); } });      // (a phone away from the browser can take the graphics away: made again)
+      T3.onReady(up3); T3.onFrame(() => follow3()); if (spots) T3.behind(spots.slots.filter(q => q.under)); stage3(); }).catch((e) => { making = Math.abs(making); losses = 9; console.warn('lobby3d', e); for (const q of pend.values()) if (q.btn) q.btn.classList.remove('on', 'wait'); pend.clear(); });
   }
   function up3(id) {
     if (!T3 || !T3.ready(id)) { const o = ppl.get(id); if (o) o.e.classList.remove('hold'); return; }
@@ -350,15 +390,15 @@
   // who's on the stage, and where. ms: how long anybody new takes to walk in
   function stage3(ms = 0) {
     const here = S.pg === 'home' ? $('#crowd') : S.pg === 'squad' ? $('.pg', pgs) : null; if (!S.on || S.away || !here) { if (T3) T3.pause(); return; }
-    const L = [...ppl].filter(([, o]) => o.d3 && o.s).map(([id, o]) => ({ id, ch: o.f, x: S.w / 2 + o.s.x, y: S.h - o.s.y, k: 100 * o.s.k, z: o.s.z, hide: S.pg !== 'home', from: o.from }));
+    const L = [...ppl].filter(([, o]) => o.s).map(([id, o]) => ({ id, ch: o.f, x: S.w / 2 + o.s.x, y: S.h - o.s.y, k: 100 * o.s.k, z: o.s.z, hide: S.pg !== 'home', from: o.from }));
     if (S.pg === 'squad') { const { sh, p, cx } = geo(); L.push({ id: 'lock', ch: S.who, x: cx, y: sh - FLR, k: p, z: 9 }); } if (!T3) { if (L.length) make3(); return; }
     if (cv.parentNode !== here) here.append(cv); const box = S.pg === 'home' ? `left:${-S.w / 2}px;bottom:0;z-index:7;` : 'left:0;top:0;z-index:3;', px = Math.min((devicePixelRatio || 1) * S.z, 2 * S.z, Math.sqrt(4.2e6 / (S.w * S.h))), k = [S.w, S.h, px, box].join();
     if (cv._k !== k) { cv._k = k; cv.style.cssText = box + `width:${S.w}px;height:${S.h}px`; T3.size(S.w, S.h, px); }
-    T3.set(L, ms); T3.resume(); for (const [id, o] of ppl) if (o.d3 && T3.ready(id)) o.e.classList.add('on3'); const e = $('.spin', pgs); if (e) e.classList.toggle('on3', T3.ready('lock'));
+    T3.set(L, ms); T3.resume(); for (const [id, o] of ppl) if (T3.ready(id)) o.e.classList.add('on3'); const e = $('.spin', pgs); if (e) e.classList.toggle('on3', T3.ready('lock'));
   }
   // an emote: 'me' or a mate's id in the lobby, 'lock' on the locker's stand
   function jig(id, i, btn) {
-    const o = ppl.get(id), ch = id === 'lock' ? S.who : o && o.d3 && o.f; if (!ch) return; if (btn) { $$('.mv button', lob).forEach(b => b.classList.remove('on', 'wait')); btn.classList.add('on'); }
+    const o = ppl.get(id), ch = id === 'lock' ? S.who : o && o.f; if (!ch) return; if (btn) { $$('.mv button', lob).forEach(b => b.classList.remove('on', 'wait')); btn.classList.add('on'); }
     const pg = $('.pg', pgs), off = () => { if (btn) btn.classList.remove('on', 'wait'); if (id === 'lock') pg.classList.remove('busy'); }; if (losses > 5) { off(); if (btn) toast('That one did not load. Try again.'); return; }
     if (!T3 || !T3.ready(id)) { if (btn) btn.classList.add('wait'); pend.set(id, { i, btn, at: performance.now() }); return; }
     if (id === 'lock') { $$('.say', lob).forEach(x => x.remove()); pg.classList.add('busy'); T3.front('lock'); } if (!T3.play(id, M3.emoteOf(ch, i), { vol: id === 'me' || id === 'lock' ? 1 : 0.55, done: off })) off();
@@ -371,7 +411,7 @@
   // ---------------------------------------------------------------- the locker's person: turned by a finger, and once round when picked
   function whirl() { if (T3 && T3.ready('lock')) { if (!calm) T3.spin('lock'); } else whirling = true; }
   // what they say, beside their head: their name is bottom right, where this never covers it
-  function say(t) { $$('.say', lob).forEach(e => e.remove()); if (S.pg !== 'squad') { toast(t); return; } const e = document.createElement('div'); e.className = 'say'; e.setAttribute('role', 'status'); e.textContent = t; lob.append(e);
+  function say(t) { $$('.say', lob).forEach(e => e.remove()); if (S.pg !== 'squad') return; const e = document.createElement('div'); e.className = 'say'; e.setAttribute('role', 'status'); e.textContent = t; lob.append(e);
     const { sh, p, cx } = geo(), hy = sh - FLR - (HT[S.who] - 0.13) * p, top = Math.max(56 + S.st, Math.min(62 + S.st, hy - 20)), h = e.offsetHeight; if (S.wide) { e.style.left = 'auto'; e.style.right = S.w - cx + 0.36 * p + 'px'; e.style.maxWidth = '210px'; } e.style.top = top + 'px'; e.style.setProperty('--ty', Math.max(8, Math.min(h - 30, hy - top - 8)) + 'px'); setTimeout(() => e.remove(), 3200); }
   lob.addEventListener('pointerdown', (ev) => { const e = ev.target.closest('.spin'); if (!e) return; const x = ev.clientX, y0 = T3 ? T3.yaw('lock') : 0; let mv = 0, lx = x, lt = ev.timeStamp, v = 0; try { e.setPointerCapture(ev.pointerId); } catch (er) {}
     const at = (cx) => y0 + (cx - x) / S.z * 0.0145, m = (q) => { if (Math.abs(q.clientX - x) / S.z > 4) mv = 1; if (!mv || !T3) return; const dt = Math.max(1, q.timeStamp - lt) / 1000; v = 0.6 * v + 0.4 * ((q.clientX - lx) / S.z * 0.0145 / dt); lx = q.clientX; lt = q.timeStamp; T3.turn('lock', at(q.clientX)); S.spun = true; const h = $('.hint', pgs); if (h) h.remove(); };
@@ -389,7 +429,7 @@
   let last = '';
   function follow() {
     const s = C.screen(), want = PAGE[s], on = live() && !!want && !C.gone(), moved = s !== last; last = s;
-    if (on !== S.on) { S.on = on; lob.hidden = !on; root.classList.toggle('lob-on', on); if (!on) { drop3(); turn++; clearInterval(t1); S.pg = ''; S.ov = null; pgs._pg = ''; pgs.innerHTML = ovs.innerHTML = ''; ppl.clear(); S.seen = new Set(); return; } S.away = false; size(1); const d = $('#lob-bring'); if (d) d.remove(); }
+    if (on !== S.on) { S.on = on; lob.hidden = !on; root.classList.toggle('lob-on', on); if (!on) { drop3(); turn++; S.pg = ''; S.ov = null; pgs._pg = ''; pgs.innerHTML = ovs.innerHTML = ''; ppl.clear(); hushAll(); spots = null; S.seen = new Set(); return; } S.away = false; size(1); const d = $('#lob-bring'); if (d) d.remove(); }
     if (!on || own) return;
     if (!moved && S.pg) return;
     C.fixPick(); const keepOv = S.ov && S.ov.t === 'invite' && s === 'room' ? S.ov : null; S.pg = want; S.ov = keepOv; S.dance = S.emo = false;
@@ -405,7 +445,7 @@
   // someone came, went, got ready, changed character: only what changed is drawn again
   let sig = '', names = new Map();
   addEventListener('rs-lobby', easy('lobby', () => {
-    if (!S.on) return; const P = all(), s = JSON.stringify([P.map(p => [p.id, p.n, p.f, p.d3, p.r, p.host, p.col, p.fc, p.fp]), mp.locked, C.max(), mp.hostPick, inRoom() && boss(), C.pick(), mp.RO && { ...mp.RO.roomOpts }]); if (s === sig) return; const fresh = !sig; sig = s;
+    if (!S.on) return; const P = all(), s = JSON.stringify([P.map(p => [p.id, p.n, p.f, p.r, p.host, p.col, p.fc, p.fp]), mp.locked, C.max(), mp.hostPick, inRoom() && boss(), C.pick(), mp.RO && { ...mp.RO.roomOpts }]); if (s === sig) return; const fresh = !sig; sig = s;
     const now = new Map(P.filter(p => !p.you).map(p => [p.id, p.n])); if (!fresh && inRoom()) { for (const [k, n] of now) if (!names.has(k)) toast(n + ' is in'); for (const [k, n] of names) if (!now.has(k)) toast(n + ' has gone'); } names = now;
     C.fixPick(); if (S.pg === 'home') { const d = $('.deck', pgs), h = S.dance ? '' : deck(); if (h && d && d.outerHTML !== h) keep(() => { d.outerHTML = h; }); const bg = $('#lob-bg .str', pgs); if (bg && !bg.src.includes('_' + streetPl() + '.')) redraw(); else sync(); } else if (S.pg === 'room' || S.pg === 'games') draw();
     if (S.ov) drawOv();
@@ -440,12 +480,11 @@
     ready() { C.setReady(!mp.ready); },
     // people
     poke(id, el, ev) { if (id === 'me') { open('chr'); return; } knock(el, ev, id); }, who(id) { if (id !== S.who) { S.who = id; if (T3) T3.stop('lock'); $('.pg', pgs).classList.remove('busy'); draw(); } whirl(); }, emo() { S.emo = !S.emo; if (!S.emo && T3) T3.stop('lock'); draw(); }, act(i, el) { jig('lock', +i, el); }, speak() { say(SO[S.who].l); },
-    pal(id) { setLook('3d'); C.setChar(id); draw(); toast("You're " + SO[id].n); }, chr(id) { C.setChar(id); drawOv(); if (S.pg === 'home' || S.pg === 'pro') under(); }, look(v) { setLook(v); drawOv(); if (S.pg === 'home') under(); },
+    pal(id) { C.setChar(id); draw(); toast("You're " + SO[id].n); }, chr(id) { C.setChar(id); drawOv(); if (S.pg === 'home' || S.pg === 'pro') under(); },
     dance() { S.dance = !S.dance; if (!S.dance && T3) T3.stop('me'); draw(); }, jig(i, el) { jig('me', +i, el); if (net()) mp.net.send({ t: 'jig', k: +i }); },
     chat(t) { C.chat(t); }, send() { const i = $('#lob-say'); if (!i || !i.value.trim()) return; C.chat(i.value); S.draft = i.value = ''; }, board(b) { S.tab = b; draw(); },
   };
   const under = () => { const o = S.ov; S.ov = null; draw(); S.ov = o; if (o) drawOv(); };      // (the page behind a pop-up, drawn again)
-  function setLook(v) { if (S.look === v) return; S.look = v; if (v !== '3d') S.dance = false; LS.set('rs_look', v); if (net() && mp.sayHi) mp.sayHi(); }
   lob.addEventListener('click', (ev) => { const e = ev.target.closest('[data-a]'); if (!e || !lob.contains(e)) return; const [a, ...r] = e.dataset.a.split(':'); if (e.tagName === 'BUTTON' && !/^(poke|chat|jig|act)$/.test(a)) C.blip(520, 0.04); if (ACT[a]) ACT[a](...r, e, ev); });
   lob.addEventListener('input', (ev) => { const t = ev.target; if (t.id === 'lob-code') { t.value = t.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); S.join = t.value; } if (t.id === 'lob-say') S.draft = t.value; });
   lob.addEventListener('keydown', (ev) => { const e = ev.target.closest('.spin'); if (e && /^Arrow(Left|Right)$/.test(ev.key)) { if (T3) T3.turn('lock', T3.yaw('lock') + (ev.key === 'ArrowRight' ? 0.4 : -0.4)); ev.preventDefault(); } if (e && ev.key === 'Enter') say(SO[e.dataset.spin].l); if (ev.key === 'Enter' && ev.target.id === 'lob-code') ACT.join(); if (ev.key === 'Enter' && ev.target.id === 'lob-say') ACT.send(); });
@@ -475,7 +514,7 @@
   addEventListener('rs-screen', () => { if (live()) still(); }); document.addEventListener('focusout', () => setTimeout(() => { if (live() && !(document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName))) still(); }, 80));
 
   // the lobby's pictures are fetched while you're on the title (the pub first), so it never opens on an empty street
-  const warm = () => setTimeout(async () => { if (C.gone()) return; const p = streetPl(), c = C.char(), L = ['sk_' + p, (S.wide ? 'wd_' : 'st_') + p, S.look === '3d' ? 's_' + c : c === 'ronnie' ? 'r_0' : 'p_' + PF[c], 'm_' + C.cardOf(C.pick().mode)]; for (const k of L) { const i = new Image(); i.src = u(k); try { await i.decode(); } catch (e) {} } if (S.look === '3d' && !C.gone() && !C.going()) mod3().then(M => M.ahead(c)).catch(() => {}); }, 900);
+  const warm = () => setTimeout(async () => { if (C.gone()) return; const p = streetPl(), c = C.char(), L = ['sk_' + p, (S.wide ? 'wd_' : 'st_') + p, 's_' + c, 'm_' + C.cardOf(C.pick().mode)]; for (const k of L) { const i = new Image(); i.src = u(k); try { await i.decode(); } catch (e) {} } if (!C.gone() && !C.going()) mod3().then(M => M.ahead(c)).catch(() => {}); }, 900);
   if (!/[?&]go=1/.test(location.search)) { if (document.readyState === 'complete') warm(); else addEventListener('load', warm, { once: true }); }
   // where Ronnie goes on the title: centred between the logo and PLAY, as big as fits, his food in a ring round him (ronnieHero.js layout)
   function heroLayout() {
@@ -494,7 +533,7 @@
   size(1); follow();
 
   window.LobbyUI = {
-    on: () => S.on || (live() && C.screen() === 'title' && !C.gone()), look: () => S.look === '3d', state: S, act: ACT, toast, follow, heroLayout, three: () => T3,
+    on: () => S.on || (live() && C.screen() === 'title' && !C.gone()), state: S, act: ACT, toast, speak, follow, heroLayout, get spots() { return spots && { ...spots, fixed: fixed(), said: [...said.values()].filter(b => b.at).map(b => ({ id: b.id, ...b.at })) }; }, three: () => T3,
     away() { S.away = true; drop3(); },      // (a game's loading: menu.js go)
     // the phone's BACK: true if there was something here to shut or go back from
     back() { const st = $('#settings'); if (st && !st.hidden) { click('#set-close'); return true; } const lb = $('#lb-modal .close'); if (lb) { lb.click(); return true; } if (!S.on) return false; if (S.ov) { ACT.close(); return true; } if (S.pg !== 'home') { go('home'); return true; } return false; },

@@ -1408,10 +1408,10 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     net.on.setup = (m, p) => { if (net.host || !p || !(p.host || String(p.id) === String(net.hostId)) || window.__setupSeen || !m || typeof m.place !== 'string' || typeof m.mode !== 'string' || !ALLPLACES.some(x => x.id === m.place) || !modeInfo(m.mode)) return; window.__setupSeen = true; window.__setupWarm = m.warm === undefined ? null : !!m.warm; /* (from a game already going: whether it is still the warm-up) */ place = m.place; mode = m.mode; const rm = $('#room-msg'); if (rm) rm.textContent = 'Off we go!'; window.__menuIntro(() => window.__menuGo(true)); };
     const w = await net.connect(code, nameOf(), relay);
     // everyone says who they're playing as; a new arrival gets told by everyone already in
-    const hi = (to) => net.send({ t: 'hi', to, name: nameOf(), char: mpChar, v: window.GAME_BUILD, ...(window.LobbyUI && window.LobbyUI.look() ? { lk: 1 } : {}), ...(window.RSFriends ? window.RSFriends.hiInfo() : {}) });      // (lk: their 3D model in the lobby, js/lobbyui.js; fc/fu/fp: your friends id, username and picture, for the lobby's ADD FRIEND: js/friends.js)
+    const hi = (to) => net.send({ t: 'hi', to, name: nameOf(), char: mpChar, v: window.GAME_BUILD, ...(window.RSFriends ? window.RSFriends.hiInfo() : {}) });      // (fc/fu/fp: your friends id, username and picture, for the lobby's ADD FRIEND: js/friends.js)
     const vNum = (v) => String(v || '0').split('.').map(Number).reduce((a, n) => a * 1000 + (n || 0), 0);
     mp.sayHi = () => { net.char = mpChar; hi(); };
-    net.on.hi = (m, p) => { if (p) { p.char = m.char; p.name = m.name; p.lk = m.lk ? 1 : 0; if (window.RSFriends) window.RSFriends.fromHi(p, m); } lobby();
+    net.on.hi = (m, p) => { if (p) { p.char = m.char; p.name = m.name; if (window.RSFriends) window.RSFriends.fromHi(p, m); } lobby();
       // a mate on a newer version: this copy updates too, so you both see the same things. Behind the loading screen when
       // the next game starts (menu.js updateNow), straight back into this room: never in the middle of the lobby (2.31.261)
       if (m.v && vNum(m.v) > vNum(window.GAME_BUILD) && !window.__updateReady) { window.__updateReady = String(m.v); mpStatus('Your mate has a newer version: yours updates when the game starts.'); } };

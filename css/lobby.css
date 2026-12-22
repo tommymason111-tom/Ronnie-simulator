@@ -55,7 +55,9 @@ html.lob #fr-bell { display: none !important; }      /* (the lobby has its own) 
 #lob .heads { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; } #lob .in2 .heads { grid-auto-rows: 58px; }
 #lob .tray { position: absolute; left: 0; right: 0; bottom: 0; z-index: 8; padding: 10px calc(14px + var(--sr)) 0 calc(14px + var(--sl)); background: url(../assets/home/rail.webp) 50% 0/440px 5px repeat-x, linear-gradient(#0e174f, #080d36); display: flex; flex-direction: column; gap: 10px; }
 #lob .pal { position: absolute; right: 14px; z-index: 6; } #lob .pal .go { min-width: 210px; }
-#lob .toast { position: absolute; left: 50%; top: calc(60px + var(--st)); translate: -50% 0; z-index: 70; padding: 10px 17px; border-radius: 12px; border: 1.5px solid transparent; background: var(--face) padding-box, var(--edge) border-box; box-shadow: 0 0 0 1px var(--ink), 0 6px 14px rgba(3,4,22,.5); text-align: center; font: 700 14.5px/1.2 var(--tx); width: max-content; max-width: 330px; animation: lobToast 2.6s both; pointer-events: none; }
+#lob .toast { position: absolute; left: 50%; top: calc(60px + var(--st)); translate: -50% 0; z-index: 70; box-sizing: border-box; padding: 10px 17px; border-radius: 12px; border: 1.5px solid transparent; background: var(--face) padding-box, var(--edge) border-box; box-shadow: 0 0 0 1px var(--ink), 0 6px 14px rgba(3,4,22,.5); text-align: center; font: 700 14.5px/1.2 var(--tx); width: max-content; max-width: 330px; animation: lobToast 2.6s both; pointer-events: none; }
+/* what somebody says in the lobby: the game's own speech bubble (js/bubbledom.js), as light as the lobby's own things */
+#lob .bub { position: absolute; left: 0; top: 0; z-index: 20; box-sizing: border-box; width: max-content; padding: 7px 11px 8px; border-radius: 14px; border: 2.5px solid var(--c); background: #fff; box-shadow: 2.5px 3px 0 rgba(3,4,22,.3); pointer-events: none; } #lob .bub p { margin: 0; color: #111; font: 900 13px/1.18 "Arial Black", Arial, sans-serif; text-align: center; overflow-wrap: break-word; animation: lobFade .16s both; } #lob .bub svg { position: absolute; left: -2.5px; top: -2.5px; width: 1px; height: 1px; overflow: visible; }
 #lob .say { position: absolute; left: calc(12px + var(--sl)); z-index: 7; width: max-content; max-width: 142px; background: #fffaf0; color: #1a0f0a; border: 2px solid var(--ink); border-radius: 14px; padding: 7px 12px 8px; font: 700 14.5px/1.2 var(--tx); box-shadow: 0 4px 8px rgba(3,4,22,.35); animation: lobSay .24s cubic-bezier(.2,1.6,.4,1) both; pointer-events: none; }
 #lob .say::after { content: ""; position: absolute; right: -10px; top: var(--ty); width: 12px; height: 16px; background: #fffaf0; clip-path: polygon(0 0, 0 100%, 100% 24%); }
 #lob .say::before { content: ""; position: absolute; right: -14px; top: calc(var(--ty) - 3px); width: 14px; height: 22px; background: var(--ink); clip-path: polygon(0 0, 0 100%, 100% 27%); }
@@ -113,7 +115,7 @@ html.lob #fr-bell { display: none !important; }      /* (the lobby has its own) 
 #lob .rays { position:absolute;z-index:-1;width:1200px;height:1200px;background:repeating-conic-gradient(rgba(160,182,255,.1) 0 7deg,transparent 7deg 18deg);-webkit-mask:radial-gradient(circle,#000 10%,transparent 62%);mask:radial-gradient(circle,#000 10%,transparent 62%);pointer-events:none }
 #lob .bg.str { z-index:-1 }
 #lob .dusk { position:absolute;left:0;right:0;bottom:0;z-index:0;background:linear-gradient(transparent,rgba(7,10,42,.7) 45%,#0a1038 80%);pointer-events:none }
-#lob .lgo { position:absolute;left:0;right:0;z-index:3;text-align:center;white-space:nowrap;font-family:Impact,"Arial Black",Haettenschweiler,sans-serif;font-weight:900;line-height:.88;letter-spacing:calc(2*var(--u));text-indent:calc(2*var(--u));filter:drop-shadow(0 0 calc(18*var(--u)) rgba(240,180,64,.35)) drop-shadow(0 calc(8*var(--u)) 0 rgba(0,0,0,.4));pointer-events:none }
+#lob .lgo { position:absolute;left:0;right:0;z-index:5;text-align:center;white-space:nowrap;font-family:Impact,"Arial Black",Haettenschweiler,sans-serif;font-weight:900;line-height:.88;letter-spacing:calc(2*var(--u));text-indent:calc(2*var(--u));filter:drop-shadow(0 0 calc(18*var(--u)) rgba(240,180,64,.35)) drop-shadow(0 calc(8*var(--u)) 0 rgba(0,0,0,.4));pointer-events:none }
 #lob .lgo span { display:block }
 #lob .lgo .l2 { font-size:.576em;letter-spacing:calc(4*var(--u));text-indent:calc(4*var(--u));margin-top:calc(4*var(--u)) }
 #lob .lgo i { display:inline-block;text-indent:0;color:#f6e7c8;-webkit-text-stroke:calc(3*var(--u)) #2a0e08;paint-order:stroke fill;text-shadow:0 var(--u) 0 #2a0e08,0 calc(3*var(--u)) 0 #d39c32,0 calc(5*var(--u)) 0 #b07f22,0 calc(7*var(--u)) 0 #8a6118,0 calc(9*var(--u)) 0 #5e400f,0 calc(11*var(--u)) 0 #2a0e08 }
@@ -121,7 +123,6 @@ html.lob #fr-bell { display: none !important; }      /* (the lobby has its own) 
 #lob .lgo .l1 i:nth-child(2) { padding:.14em .12em .2em;margin:-.14em -.12em -.2em;--m:radial-gradient(circle at 74% 22%,#0000 .17em,#000 calc(.17em + 1px)),radial-gradient(circle at 84% 38%,#0000 .13em,#000 calc(.13em + 1px)),radial-gradient(circle at 60% 13%,#0000 .12em,#000 calc(.12em + 1px));-webkit-mask-image:var(--m);mask-image:var(--m);-webkit-mask-composite:source-in;mask-composite:intersect }
 #lob .rc { display:grid;justify-items:center;gap:3px }
 #lob .rc small { font:700 13px/1 var(--tx);color:var(--cream);text-shadow:0 1px 3px rgba(4,6,30,.95),0 0 8px rgba(8,12,48,.9) }
-@keyframes lobBreathe { 50%{transform:scaleY(1.008)} }
 #lob .sh { position:absolute;border-radius:50%;background:radial-gradient(rgba(3,4,22,.62),rgba(3,4,22,.3) 55%,transparent 72%);pointer-events:none }
 #lob #lob-bg { position:absolute;inset:0;z-index:-2;transition:transform .9s cubic-bezier(.3,.9,.3,1) }
 #lob #crowd { position:absolute;left:50%;bottom:0;width:0;height:0;z-index:4 }
@@ -131,16 +132,13 @@ html.lob #fr-bell { display: none !important; }      /* (the lobby has its own) 
 #lob .d3 { filter:drop-shadow(0 5px 4px rgba(3,4,22,.35)) }
 #lob .pl img { position:absolute;bottom:0;max-width:none }
 #lob .fl { position:absolute;left:0;bottom:0;width:0;height:0 }
-#lob .pl .bo { position:absolute;left:0;bottom:0;display:block;transform-origin:0 100%;animation:lobBreathe 3.4s ease-in-out infinite }
-#lob .ron { position:absolute;display:block }
-#lob .ron .bo { inset:0;transform-origin:50% 100% }
 #lob .walk .fl { animation:lobHop .17s ease-in-out 4 alternate }
 @keyframes lobHop { to{transform:translateY(-9px) rotate(1.5deg)} }
 #lob .bye { pointer-events:none }
 #lob .bye .fl { animation:lobBye .55s ease-in forwards }
 @keyframes lobBye { to{transform:translate(420px,-150px) rotate(260deg);opacity:0} }
 #lob .nt { position:absolute;left:0;bottom:0;z-index:12;display:flex;align-items:center;gap:4px;padding:3px 5px 4px;border-radius:7px;font:700 13px/1 var(--tx);letter-spacing:-.015em;white-space:nowrap;color:var(--cream);background:rgba(10,16,58,.84);border:1px solid rgba(226,168,74,.5);transition:transform .7s cubic-bezier(.3,1.05,.4,1),opacity .3s .25s;pointer-events:none }
-#lob .nt b { font-weight:700 }
+#lob .nt b { font-weight:700 } #lob .nt.sm { font-size:12px;padding:2px 4px 3px } #lob .nt.sm b { max-width:92px;overflow:hidden;text-overflow:ellipsis }
 #lob .nt .ico { width:12px;height:12px }
 #lob .nt.you { color:var(--deep);background:linear-gradient(#fdf1d8,#eedbb2);border-color:#fff6df }
 #lob .slot { position:absolute;border-radius:13px;border:1.5px dashed rgba(246,231,200,.8);background:rgba(10,16,58,.5);display:grid;justify-items:center;align-content:center;gap:6px;font:700 13px/1 var(--tx);color:var(--cream);animation:lobFade .3s .1s both }
@@ -191,7 +189,7 @@ html.lob #fr-bell { display: none !important; }      /* (the lobby has its own) 
 #lob .busy .hd h1, #lob .busy .hint { opacity:0 }
 #lob .hint { position:absolute;left:14px;z-index:4;width:84px;font:500 13px/1.25 var(--tx);color:#dfe5fb;text-shadow:0 1px 3px rgba(4,6,30,.9);pointer-events:none }
 #lob .heads button { position:relative;overflow:hidden;border-radius:10px;background:radial-gradient(circle at 50% 34%,rgba(255,255,255,.3),transparent 62%),var(--c);border:1.5px solid rgba(255,240,205,.34);box-shadow:0 0 0 1px var(--ink) }
-#lob .heads img { position:absolute;left:50%;top:0;height:100%;aspect-ratio:1;translate:-50% 0;max-width:none }
+#lob .heads img { position:absolute;left:50%;top:0;height:100%;aspect-ratio:2;translate:-50% 0;max-width:none }
 #lob .heads b { position:absolute;left:0;right:0;bottom:0;padding:2px 0 3px;font:700 13px/1 var(--tx);text-align:center;color:#fff;background:rgba(7,10,38,.8);letter-spacing:-.01em }
 #lob .heads .on { border-color:#ffcf6a;box-shadow:0 0 0 1.5px #ffcf6a,0 0 12px rgba(255,196,92,.55) }
 #lob .heads .on b { background:#f3bd55;color:var(--deep) }
