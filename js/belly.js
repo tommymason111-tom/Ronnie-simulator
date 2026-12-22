@@ -3,6 +3,7 @@
 // showing), then it splits and rips (holes, frayed edges), until it's just tatters across his chest.
 // Built in a unit space (radius ~1, front of the belly towards -z) and scaled to the belly's size by the player.
 import * as THREE from 'three';
+import { usable, ask } from './backroom.js';
 
 const SKIN = new THREE.Color(0xf1c4a6), CREASE = new THREE.Color(0xb47a62), PINK = new THREE.Color(0xe8a090), NAVEL = new THREE.Color(0x7a4a3a);
 const TEE = new THREE.Color(0x1f4fbf), TEE_DARK = new THREE.Color(0x15398c), FRAY = new THREE.Color(0x8aa6e6);
@@ -34,6 +35,7 @@ function shapeAt(v, st) {
   return { x, y, z, fold: fd, navel: front > 0.5 ? Math.exp(-((nd / 0.04) ** 2)) : 0, handle: side > 0 ? Math.exp(-(((y + 0.2) / 0.1) ** 2)) : 0 };
 }
 
+export const bellyLook = build;      // (js/backwork.js)
 function build(st, shirt) {
   const gi = new THREE.SphereGeometry(1, 96, 64), orig = gi.attributes.position.clone();
   { const pp = gi.attributes.position, w = new THREE.Vector3(); for (let i = 0; i < pp.count; i++) { w.fromBufferAttribute(pp, i); const s2 = shapeAt(w, st), k = shirt ? 1.018 + Math.max(0, -w.z) * 0.01 : 1; pp.setXYZ(i, s2.x * k, s2.y * k, s2.z * k); } gi.computeVertexNormals(); }
@@ -96,6 +98,10 @@ export class Belly {
   // grew into it stopped the game dead for a third of a second on a phone, so they're all made beforehand, in quiet
   // moments (main.js). Returns false once every look is ready.
   warm() {
+    if (this.away) return true;
+    if (usable()) { for (let st = 0; st <= 5; st++) { const c = this.cache[st] || (this.cache[st] = {}), k = !c.skin ? 'skin' : !c.tee ? 'tee' : null; if (!k) continue;      // (made in the back room: js/backroom.js)
+      this.away = true; ask('belly', { st, shirt: k === 'tee' }).then(({ shape }) => { this.away = false; if (c[k]) return; const g = new THREE.BufferGeometry(); for (const n in shape.attrs) g.setAttribute(n, new THREE.BufferAttribute(shape.attrs[n].array, shape.attrs[n].itemSize)); c[k] = g; },
+        () => { this.away = false; if (!c[k]) c[k] = build(st, k === 'tee'); }); return true; } return false; }
     for (let st = 0; st <= 5; st++) { const c = this.cache[st] || (this.cache[st] = {});
       if (!c.skin) { c.skin = build(st, false); return true; } if (!c.tee) { c.tee = build(st, true); return true; } }
     return false;

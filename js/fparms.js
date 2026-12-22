@@ -18,7 +18,7 @@ import { Ragdoll } from './ragdoll.js';
 import { modelFor } from './rig.js';
 import { SQUAD } from './squad.js';
 import { TOMMY_DEF } from './tommy.js';
-import { fitGrip, surfaceOf } from './grips.js';
+import { fitGrip, surfaceOf, fitAway, fitsAway } from './grips.js';
 import { anatomy, poseHand } from './anatomy.js';
 import { hands2On } from './hands2.js';
 
@@ -208,14 +208,23 @@ function shapeSig(obj) { let n = 0, a = 0, b = 0, c = 0; obj.updateMatrixWorld(t
   obj.traverse(o => { const p = o.geometry && o.geometry.attributes && o.geometry.attributes.position; if (!p) return; const e = o.matrixWorld.elements;
     for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); a += e[0] * x + e[4] * y + e[8] * z + e[12]; b += e[1] * x + e[5] * y + e[9] * z + e[13]; c += e[2] * x + e[6] * y + e[10] * z + e[14]; n++; } });
   return hashStr(n + ':' + r4(a) + ':' + r4(b) + ':' + r4(c)); }
+const nameFor = (body, S, g, obj) => body.sig + '|' + S + '|' + g.key + '|' + hashStr(JSON.stringify(g.spec)) + '|' + shapeSig(obj);
+const keepFit = (sk, b) => { STORE[sk] = [r4(b.pen), ...b.T.elements.map(r4), ...Array.from(b.q, r4)]; saveSoon(); };
+// the same in the back room (js/backroom.js), so nobody's gun or food stops the game while a hand's fitted to it; false: it's not to be had
+async function fitForAway(body, S, g) {
+  const key = body.ch + '|' + S + '|' + g.key, D = body.rag.digits && body.rag.digits[SIDE[S]]; if (FITS.has(key)) return true; if (!D || !fitsAway()) return false;
+  const obj = g.surf(), sk = nameFor(body, S, g, obj); if (store()[sk]) return false;      // (kept from another day: fitFor reads it at once)
+  try { const b = await fitAway(D, 'fp|' + g.key, obj, g.spec, 1); if (FITS.has(key)) return true; if (!b || !b.T.elements.every(Number.isFinite)) return false;
+    keepFit(sk, b); b.Ti = b.T.clone().invert(); FITS.set(key, b); return true; } catch (e) { return false; }
+}
 function fitFor(body, S, g) {
   const key = body.ch + '|' + S + '|' + g.key; let b = FITS.get(key); if (b !== undefined) return b;
   const D = body.rag.digits && body.rag.digits[SIDE[S]]; b = null;
-  if (D) { try { const obj = g.surf(), sk = body.sig + '|' + S + '|' + g.key + '|' + hashStr(JSON.stringify(g.spec)) + '|' + shapeSig(obj), kept = store()[sk];
+  if (D) { try { const obj = g.surf(), sk = nameFor(body, S, g, obj), kept = store()[sk];
     if (kept && kept.length === 77) b = { pen: kept[0], T: new THREE.Matrix4().fromArray(kept, 1), q: Float32Array.from(kept.slice(17)), kept: true };
     else { const Sf = surfaceOf('fp|' + g.key, obj, g.spec.abs ? new THREE.Vector3(...g.spec.abs) : null); if (Sf) b = fitGrip(D, Sf, g.spec, 1);
       if (b && !b.T.elements.every(Number.isFinite)) b = null;
-      if (b) { STORE[sk] = [r4(b.pen), ...b.T.elements.map(r4), ...Array.from(b.q, r4)]; saveSoon(); } }
+      if (b) keepFit(sk, b); }
     if (b) b.Ti = b.T.clone().invert(); } catch (e) { console.warn('fparms grip', g.key, e); b = null; } }
   FITS.set(key, b); return b;
 }
@@ -228,8 +237,9 @@ export function fitOther(rag, S, g) {
   let m = OFITS.get(D); if (!m) OFITS.set(D, (m = new Map())); if (m.has(g.key)) return m.get(g.key);
   m.set(g.key, null); OQ.push({ D, m, g }); if (OQ.length === 1) setTimeout(pumpOther, 0); return null;
 }
-function pumpOther() {
+async function pumpOther() {
   const x = OQ[0]; if (!x) return; let b;
+  if (fitsAway()) try { b = await fitAway(x.D, 'fp|' + x.g.key, x.g.surf(), x.g.spec, 1); if (b && b.T.elements.every(Number.isFinite)) { b.Ti = b.T.clone().invert(); x.m.set(x.g.key, b); OQ.shift(); if (OQ.length) pumpOther(); return; } } catch (e) {}
   try { const Sf = surfaceOf('fp|' + x.g.key, x.g.surf(), x.g.spec.abs ? new THREE.Vector3(...x.g.spec.abs) : null); if (Sf) b = fitGrip(x.D, Sf, x.g.spec, 1);
     if (b && b.T.elements.every(Number.isFinite)) b.Ti = b.T.clone().invert(); else b = undefined; } catch (e) { console.warn('fparms grip (other)', x.g.key, e); b = undefined; }
   x.m.set(x.g.key, b); OQ.shift(); if (OQ.length) setTimeout(pumpOther, 30);
@@ -238,7 +248,8 @@ function pumpOther() {
 const QUEUE = []; let qOn = false;
 function pump() {
   if (qOn || !QUEUE.length) return; qOn = true;
-  const go = () => { qOn = false; const x = QUEUE.shift(); if (x) { const b = fpArms.bodies.get(x.ch); if (b && b.ready) fitFor(b, x.S, x.grip); } pump(); };
+  const go = async () => { const x = QUEUE.shift(); try { if (x) { const b = fpArms.bodies.get(x.ch); if (b && b.ready && !(await fitForAway(b, x.S, x.grip))) fitFor(b, x.S, x.grip); } } finally { qOn = false; } pump(); };
+  if (fitsAway()) { setTimeout(go, 0); return; }      // (nothing to wait for: it's done in the back room)
   if (typeof requestIdleCallback === 'function') requestIdleCallback(go, { timeout: 2000 }); else setTimeout(go, 80);
 }
 

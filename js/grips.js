@@ -21,6 +21,7 @@
 // Old bodies (sessionStorage rs_rig = '0', no finger bones) get the simple version: the palm turned to the thing, the
 // fingers curled by the hold's amount, the thing against the palm.
 import * as THREE from 'three';
+import * as backroom from './backroom.js';
 
 const DEG = Math.PI / 180;
 const PGAP = 0.0028;      // (a palm that bears a hold left further off it than this (metres) is a fault: rather a fit with it on)
@@ -200,26 +201,29 @@ export function surfaceOf(key, obj, centre) {
   return S;
 }
 const _sm = new THREE.Matrix4(), _sv = new THREE.Vector3(), _sv2 = new THREE.Vector3(), _sv3 = new THREE.Vector3();
-function buildSurface(obj, centre) {
-  // the meshes (a level-of-detail model: its closest level), in the thing's own frame (its own scale left out)
-  const tris = [];
+const buildSurface = (obj, centre) => surfaceFrom(partsOf(obj), centre);
+// the thing's meshes (a level-of-detail model: its closest level), each with where it is in the thing's own frame (its own scale left out)
+export function partsOf(obj) {
+  const parts = [];
   // (each part's own matrix brought up to date first: a thing held the frame it was made has never been drawn, and its
   // parts' matrices would still be where they were built (a bat's blade lying flat through its handle))
   const mat = (o) => { if (o.matrixAutoUpdate) o.updateMatrix(); return o.matrix; };
   const walk = (o, M) => {
     if (o.isLOD) { const L = o.levels[0]; if (L) walk(L.object, M.clone().multiply(mat(L.object))); return; }
     // (hidden or not: a level of detail's close-up level is hidden while it's far from the camera)
-    if ((o.isMesh || o.isSkinnedMesh) && !o.isInstancedMesh && o.geometry && o.geometry.attributes.position) {
-      const g = o.geometry, p = g.attributes.position, ix = g.index ? g.index.array : null, n = ix ? ix.length : p.count;
-      g.computeBoundingSphere(); const bs = g.boundingSphere.center.clone().applyMatrix4(M);
-      if (!(centre && bs.distanceTo(centre) - g.boundingSphere.radius * M.getMaxScaleOnAxis() > 0.4))
-        for (let f = 0; f < n; f += 3) { const t = []; for (let c = 0; c < 3; c++) { const i = ix ? ix[f + c] : f + c; t.push(new THREE.Vector3(p.getX(i), p.getY(i), p.getZ(i)).applyMatrix4(M)); } tris.push(t); }
-    }
+    if ((o.isMesh || o.isSkinnedMesh) && !o.isInstancedMesh && o.geometry && o.geometry.attributes.position) parts.push({ p: o.geometry.attributes.position, ix: o.geometry.index ? o.geometry.index.array : null, M: M.clone() });
     for (const c of o.children) if (!o.isLOD) walk(c, M.clone().multiply(mat(c)));
   };
   // (from the thing itself: Chloe's salad bowl is the bowl's own mesh, the salad its children. Its children alone, the
   // bowl wasn't there: the hand was fitted to the salad, down inside the bowl)
-  walk(obj, new THREE.Matrix4());
+  walk(obj, new THREE.Matrix4()); return parts;
+}
+export function surfaceFrom(parts, centre) {
+  const tris = [];
+  for (const { p, ix, M } of parts) { const n = ix ? ix.length : p.count, g = new THREE.BufferGeometry(); g.setAttribute('position', p);
+    g.computeBoundingSphere(); const bs = g.boundingSphere.center.clone().applyMatrix4(M);
+    if (!(centre && bs.distanceTo(centre) - g.boundingSphere.radius * M.getMaxScaleOnAxis() > 0.4))
+      for (let f = 0; f < n; f += 3) { const t = []; for (let c = 0; c < 3; c++) { const i = ix ? ix[f + c] : f + c; t.push(new THREE.Vector3(p.getX(i), p.getY(i), p.getZ(i)).applyMatrix4(M)); } tris.push(t); } }
   const box = new THREE.Box3(); let area = 0; for (const t of tris) { for (const v of t) box.expandByPoint(v); area += _sv.subVectors(t[1], t[0]).cross(_sv2.subVectors(t[2], t[0])).length() / 2; }
   if (!tris.length || !(area > 0)) return null;
   // spacing: 2mm, coarser on a big thing (never over 80k points): each triangle covered by an even grid of points,
@@ -548,6 +552,24 @@ function exitAlong(S, T, s, p, dir, max = 0.3) {
 const tipOf = (D, d) => new THREE.Vector3(...(d ? D.h.fingers[DIGITS_F[d]].tip : D.h.thumb.tip));
 // what a finger does in this hold (a pinch's own fingers pinch, whatever else the hold says)
 const modeOf = (spec, d) => (spec.site === 'pinch' && (spec.pf || []).includes(d) ? (spec.lat ? MODES.keep : MODES.pinch) : MODES[spec.dig[d]] || MODES.rest);
+// THE SAME FIT, WORKED OUT IN THE BACK ROOM (js/backroom.js, js/backwork.js grip): 20-50ms a hold, several times that on a phone,
+// too much for the frame that wants it. Rejected if there's no back room (the caller then fits it here). The hand and the
+// thing's surface go once each and are kept there by name
+let handN = 0;
+const plainV = (v) => [v.x, v.y, v.z], roomy = () => backroom.usable() && backroom.up();
+function giveGrip(D, obj) {
+  const surf = partsOf(obj).map(({ p, ix, M }) => { let arr = p.array, sz = p.itemSize; if (p.isInterleavedBufferAttribute || p.normalized) { arr = new Float64Array(p.count * 3); sz = 3; for (let i = 0; i < p.count; i++) { arr[i * 3] = p.getX(i); arr[i * 3 + 1] = p.getY(i); arr[i * 3 + 2] = p.getZ(i); } } return { arr, sz, ix, M: M.elements.slice() }; });
+  const { thumb, fingers, frame, model } = D.h;
+  return { surf, hand: { h: { thumb, fingers, frame, model }, piv: D.piv.map(plainV), ax: D.ax.map(plainV), palm: plainV(D.palm), along: plainV(D.along), across: plainV(D.across), half: D.half, HL: D.HL } };
+}
+export const fitsAway = roomy;
+export function fitAway(D, key, obj, spec, s = 1, urgent = false) {
+  if (!roomy()) return Promise.reject(new Error('no back room'));
+  const hand = D.backKey || Object.defineProperty(D, 'backKey', { value: 'h' + ++handN }).backKey;
+  return backroom.ask('grip', { hand, surf: key, spec, s }, { urgent, give: () => giveGrip(D, obj) }).then((r) => {
+    if (!r) return null; if (!BOXES.has(key)) BOXES.set(key, { box: new THREE.Box3(new THREE.Vector3(...r.box[0]), new THREE.Vector3(...r.box[1])) });
+    return { ...r, T: new THREE.Matrix4().fromArray(r.T) }; });
+}
 // FIT a hold: D the hand (rag.digits[side]), S the thing's surface, spec its hold, s its size. Returns the joint turns
 // (60 numbers), its place in the hand (bind space), and how well it sits (its deepest point in the thing, the fingers
 // left off it)
@@ -1139,6 +1161,14 @@ function endHold(rag, side, h) {
   const hp = rag.handPose && rag.handPose[side]; if (hp) { hp.grip = null; hp.gw = null; hp.open = 0; if (h.bake && (h.spec.up || h.opts.aim || h.spec.bite || h.spec.drink)) hp.q.identity(); }
   if (rag.holds) delete rag.holds[side];
 }
+// a hold worked out before it's wanted (what somebody always carries, as they arrive: squad.js), in the back room if there is one
+const AHEAD = new Set();
+export async function bakeAhead(rag, side, obj, type) {
+  const spec = GRIPS[type], D = rag && rag.digits && rag.digits[side]; if (!spec || !D || !obj || OFF || !roomy()) return;
+  const v = obj.userData && obj.userData.variant, h = (v ? type + '#' + v : type) + ((obj.userData && obj.userData.nk) || ''), s = Math.round(obj.scale.x * 20) / 20 || 1, key = rag.modelKey + '|' + side + '|' + h + '|' + s;
+  if (BAKES.has(key)) return; AHEAD.add(key);
+  try { const b = await fitAway(D, h, obj, spec, s); if (b && !BAKES.has(key) && b.T.elements.every(Number.isFinite)) { BAKES.set(key, b); gripStats.bakes++; gripStats.away = (gripStats.away || 0) + 1; gripStats.worst = Math.max(gripStats.worst, b.pen); } } catch (e) {} AHEAD.delete(key);
+}
 // the thing's fitted place in this hand (worked out the first time, and again if it's been scaled)
 function bakeFor(rag, side, h) {
   const s = Math.round(h.obj.scale.x * 20) / 20 || 1;
@@ -1146,6 +1176,7 @@ function bakeFor(rag, side, h) {
   const D = rag.digits && rag.digits[side]; if (!D) return null;
   const key = rag.modelKey + '|' + side + '|' + h.key + '|' + s;
   let b = BAKES.get(key);
+  if (!b && AHEAD.has(key)) return null;      // (on its way: bakeAhead)
   if (!b) { const S = surfaceOf(h.key, h.obj, h.spec.abs ? new THREE.Vector3(...h.spec.abs) : null); if (!S) return null; b = fitGrip(D, S, h.spec, s);
     if (!b || !b.T.elements.every(Number.isFinite)) { console.warn('grips: no fit for', h.type); return null; } BAKES.set(key, b);
     gripStats.bakes++; gripStats.ms += b.ms; gripStats.worst = Math.max(gripStats.worst, b.pen); }

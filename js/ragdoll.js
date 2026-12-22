@@ -24,6 +24,9 @@ import { TommyStates } from './tommystates.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 // (Tommy's scan is shipped compressed: meshopt, quantized ints. Every attribute is turned back into plain floats before the skinning works on it)
+// somebody arriving mid-game is put together in a few pieces, a frame drawn between them (a message to itself: a timer
+// waits a second in a page that's in the background). Nothing of them shows till the last piece (finishModel)
+const breath = () => new Promise((go) => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); go(); }; c.port2.postMessage(0); });
 function toFloat(geo) { for (const k of Object.keys(geo.attributes)) { const a = geo.attributes[k]; if (a.array instanceof Float32Array && !a.normalized && !a.isInterleavedBufferAttribute) continue;
     const n = a.count, sz = a.itemSize, out = new Float32Array(n * sz); for (let i = 0; i < n; i++) for (let c = 0; c < sz; c++) out[i * sz + c] = a.getComponent(i, c);
     geo.setAttribute(k, new THREE.BufferAttribute(out, sz)); }
@@ -31,10 +34,11 @@ function toFloat(geo) { for (const k of Object.keys(geo.attributes)) { const a =
 import { characterGroup, GROUP } from './physics.js';
 import { skinCaps, charGeo, charMat, shellGeo } from './quality.js';      // (QUALITY TIERS: quality.js)
 import { rigOf, bindRig, syncRig, rigWorld } from './rig.js';      // (a model with its own skeleton)
-import { holdsPre, holdsPost } from './grips.js';      // (things held in the hands: their fit and place)
+import { bakeAhead, holdsPre, holdsPost } from './grips.js';      // (things held in the hands: their fit and place)
 import { skinTone } from './anatomy.js';      // (one skin tone head to toe: the arms' brought to the face's)
 import { handMesh } from './handmesh.js';      // (each character's own hands made fine enough to bend: joined fingers parted, joints spread)
 import { fetchHands } from './handdata.js';
+import { fetchPrep, bytesPrint } from './bodyprep.js';      // (each model's hands and skin tone, worked out beforehand)
 import { fetchHands2, hands2, hands2On } from './hands2.js';      // (hands made again as one skin, behind a switch: Tommy first)
 import { addLayers } from './layers.js';      // (a model in layers: its shirt and overshirt on the body's skeleton)      // (the finished hands, made beforehand)
 const HANDMESH_OFF = () => { try { return sessionStorage.getItem('rs_handmesh') === '0'; } catch (e) { return false; } };      // (sessionStorage rs_handmesh=0: the scans' hands as they were)
@@ -69,11 +73,11 @@ export function fetchModel(url) {
       let err;
       for (let i = 0; i < 4; i++) {
         try {
-          const hands = fetchHands(url);      // (its finished hands, made beforehand: js/handdata.js, tools/hands/build.mjs)
+          const prep = fetchPrep(url), hands = fetchHands(url);      // (its finished hands, made beforehand: js/handdata.js, tools/hands/build.mjs)
           const res = await fetch(url); if (!res.ok) throw new Error('model ' + res.status + ' ' + url);
           const data = await res.arrayBuffer();
-          await unpackSlot(url);
-          try { const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder); const g = await ld.parseAsync(data, THREE.LoaderUtils.extractUrlBase(url)); g.parser = null; packPictures(g); g.__hands = hands; g.__hands2 = hands2On(url) ? fetchHands2(url) : null; return g; }      // (the loader keeps the whole download and its pieces too: only the model's needed)
+          const print = bytesPrint(data); await unpackSlot(url);
+          try { const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder); const g = await ld.parseAsync(data, THREE.LoaderUtils.extractUrlBase(url)); g.parser = null; packPictures(g); g.__hands = hands; g.__prep = prep; g.__print = print; g.__hands2 = hands2On(url) ? fetchHands2(url) : null; return g; }      // (the loader keeps the whole download and its pieces too: only the model's needed)
           finally { unpackDone(); } }
         catch (e) { err = e; await new Promise(r => setTimeout(r, 600 * (i + 1))); }
       }
@@ -420,7 +424,7 @@ export class Ragdoll {
   }
 
   async loadModel(url) {
-    const gltf = await fetchModel(url), handsPre = await gltf.__hands;      // (the finished hands, if made beforehand)
+    const gltf = await fetchModel(url), handsPre = await gltf.__hands; this.prep = await gltf.__prep; this.modelUrl = url; this.modelPrint = gltf.__print;      // (the finished hands, if made beforehand)
     const hands2Pre = hands2On(url) ? await (gltf.__hands2 || (gltf.__hands2 = fetchHands2(url))) : null;      // (and the hands made again as one skin, if switched on: js/hands2.js)
     let src = null;
     gltf.scene.traverse(o => { if (o.isMesh && !src) src = o; });
@@ -435,7 +439,7 @@ export class Ragdoll {
       const gp = geo.attributes.position, N = new Float32Array(gp.count * 3);
       for (let i = 0; i < gp.count; i++) { const j = map.get(key(gp.getX(i), gp.getY(i), gp.getZ(i))); if (j != null) { N[i * 3] = wn.getX(j); N[i * 3 + 1] = wn.getY(j); N[i * 3 + 2] = wn.getZ(j); } else N[i * 3 + 1] = 1; }
       geo.setAttribute('normal', new THREE.BufferAttribute(N, 3)); if (keep) geo.setAttribute('uv', keep); }
-    geo.applyMatrix4(src.matrixWorld);
+    geo.applyMatrix4(src.matrixWorld); await breath();
     // a model made at any size (Tommy's scan is 1 unit tall): stood on the floor, centred on the torso, scaled to his height
     // by the top of the HEAD (his hands are up above it in the scan)
     if (this.fitModel) { geo.computeBoundingBox(); const b0 = geo.boundingBox, pa = geo.attributes.position, mx0 = (b0.min.x + b0.max.x) / 2;
@@ -495,7 +499,7 @@ export class Ragdoll {
     charMat(mat);      // (ULTRA's skin and cloth detail: quality.js)
     // a model with its own skeleton (tools/rig: smooth weights, twist bones): no cutting into pieces, its bones ride on
     // the parts (rig.js)
-    const rig = rigOf(src); if (rig) { bindRig(this, rig, geo); this.rigged = true; this.armsToned = !!rig.tone;      /* (tools/rig/armtone.py) */ let geoH = geo; if (!HANDMESH_OFF()) try { geoH = (hands2On(url) && hands2(this, rig, geo, hands2Pre, { rebuild: this.remakeFingers, url, map: mat.map })) || handMesh(this, rig, geo, { rebuild: this.remakeFingers, pre: handsPre, url, map: mat.map }); } catch (e) { console.warn('handmesh', e); } if (geoH.attributes.color) mat.vertexColors = true;      /* (hands made again: the new skin's own colours, js/hands2.js) */ this.finishModel(geoH, mat, false); if (rig.layers) try { addLayers(this, gltf, src, mat, rig, toFloat); this.states = new TommyStates(this); } catch (e) { console.warn('layers', e); } { const T = skinTone(this); if (T) { paint.uToneGain.value.fromArray(T.gain); if (T.gainL) paint.uToneGainL.value.fromArray(T.gainL); if (T.gainP) paint.uToneGainP.value.fromArray(T.gainP); } } return; }
+    await breath(); const rig = rigOf(src); if (rig) { bindRig(this, rig, geo); this.rigged = true; this.armsToned = !!rig.tone;      /* (tools/rig/armtone.py) */ let geoH = geo; if (!HANDMESH_OFF()) try { geoH = (hands2On(url) && hands2(this, rig, geo, hands2Pre, { rebuild: this.remakeFingers, url, map: mat.map })) || handMesh(this, rig, geo, { rebuild: this.remakeFingers, pre: handsPre, url, map: mat.map }); } catch (e) { console.warn('handmesh', e); } if (geoH.attributes.color) mat.vertexColors = true;      /* (hands made again: the new skin's own colours, js/hands2.js) */ if (this.carries) await bakeAhead(this, ...this.carries);      /* (what they always carry, fitted to their hand before they're seen: mid-game, in the back room) */ this.finishModel(geoH, mat, false); if (rig.layers) try { addLayers(this, gltf, src, mat, rig, toFloat); this.states = new TommyStates(this); } catch (e) { console.warn('layers', e); } { const T = skinTone(this); if (T) { paint.uToneGain.value.fromArray(T.gain); if (T.gainL) paint.uToneGainL.value.fromArray(T.gainL); if (T.gainP) paint.uToneGainP.value.fromArray(T.gainP); } } return; }
 
     // ---- automatic skinning: weight each vertex by closeness to each bone segment ----
     const pos = geo.attributes.position, n = pos.count;

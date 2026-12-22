@@ -703,7 +703,7 @@ export class SquadMember extends Character {
         this.rag.setMesh(buildBody(this.rag, def.look), new THREE.MeshLambertMaterial({ vertexColors: true }));
       });
     } else this.rag.setMesh(buildBody(this.rag, def.look), new THREE.MeshLambertMaterial({ vertexColors: true }));
-    if (def.look.prop) { this.prop = makeProp(def.look.prop, this.rag.height / 1.68); scene.add(this.prop); }
+    if (def.look.prop) { this.prop = makeProp(def.look.prop, this.rag.height / 1.68); scene.add(this.prop); this.rag.carries = [this.id === 'lewis' ? 'lArmL' : 'lArmR', this.prop, ['phone', 'rod', 'jug'].includes(def.look.prop) ? def.look.prop : 'pint']; }
     this.stayPut = !!def.stayPut;      // (Aidan W: the knee. He doesn't walk anywhere)
     if (def.shoes) this.rag.wearShoes(def.shoes);
     this.ready = true;

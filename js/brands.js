@@ -172,10 +172,14 @@ const _prints = new Map();
 export function brandPrint(key, w, h, draw) {
   if (_prints.has(key)) return _prints.get(key);
   const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true });
-  draw(g, w, h); const d = g.getImageData(0, 0, w, h).data;
+  draw(g, w, h); return keepPrint(key, w, h, g.getImageData(0, 0, w, h).data);
+}
+// (its pixels as they are: the back room (js/backwork.js) has no page to draw on, so it's given them)
+export const giveBrandPrint = (key, w, h, d) => _prints.get(key) || keepPrint(key, w, h, d);
+function keepPrint(key, w, h, d) {
   const sample = (u, v) => { const x = Math.min(w - 1, Math.max(0, Math.floor(u * w))), y = Math.min(h - 1, Math.max(0, Math.floor(v * h))), i = (y * w + x) * 4;
     return [d[i] / 255, d[i + 1] / 255, d[i + 2] / 255, d[i + 3] / 255]; };
-  const p = { w, h, sample }; _prints.set(key, p); return p;
+  const p = { w, h, d, sample }; _prints.set(key, p); return p;
 }
 // set a vertex colour from a print (the canvas's sRGB to the vertex colours' linear)
 export function printColor(col, s) { return col.setRGB(s[0], s[1], s[2], THREE.SRGBColorSpace); }

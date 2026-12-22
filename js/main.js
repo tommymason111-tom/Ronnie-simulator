@@ -42,6 +42,7 @@ import { Net, newCode } from './net.js';
 import { MPSync } from './mpsync.js';
 import { pcolOf, pcolDot } from './pcolors.js';      // (each player's own colour: a room can be twelve of the same character)
 import { foodGlow, warmFood, biteStats } from './foods.js';
+import * as backroom from './backroom.js';      // (heavy shapes worked out off the game's own thread)
 import { FoodDetail } from './fooddetail.js';      // (steam off hot food, condensation on cold drinks)
 import { EMOTES, CHAR_EMOTES, EmotePlayer, emoteInfo, warmEmotes, emoteStats } from './emotes.js';
 import { mergeMaterialGroups, atlasSigns, viewW, viewH, forgetSigns } from './perf.js';
@@ -1051,20 +1052,24 @@ function fitCamera() {
 fitCamera();
 window.addEventListener('resize', fitCamera);
 // ---------------- getting ready in quiet moments ----------------
-// Things that take a while to make the first time (each of the belly's looks) are made beforehand, one piece at a time,
-// while nothing much is happening (before PLAY, or when a frame finishes early), not the moment they're needed (growing
-// a size stopped the game dead for a third of a second on a phone)
+// Things that take a while to make the first time (each of the belly's looks, every food's shapes and its bites) are made
+// beforehand, not the moment they're needed (growing a size stopped the game dead for a third of a second on a phone).
+// They're worked out in the back room (js/backroom.js), off the game's own thread, from the moment the game's up: here it's only asked for
+// the next one and what comes back is put away. (It was ~12 seconds of work, done here "in quiet moments": on an iPhone,
+// which can't say when it's quiet (no requestIdleCallback), that was up to 20 pieces in a row twice a second from PLAY on.)
+// No back room (an old browser): one piece at a time here, and never more than a few milliseconds' worth in a row
 { const jobs = [() => player.bellyModel ? player.bellyModel.warm() : true, warmFood];      // (no belly yet: keep the job for later)
-  const idle = window.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 3000 }) : (f) => setTimeout(() => f({ timeRemaining: () => 8 }), 400);
+  const idle = window.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 3000 }) : (f) => setTimeout(() => { const t0 = performance.now(); f({ timeRemaining: () => Math.max(0, 8 - (performance.now() - t0)) }); }, 400);
   let lastDone = performance.now();
-  const tick = (dl) => { if (!jobs.length) return; const ready = document.body.classList.contains('ready');      // (while the loading screen's still up, any gap counts: nothing's being played yet)
+  const one = () => { try { if (!jobs[0]()) jobs.shift(); } catch (e) { jobs.shift(); } lastDone = performance.now(); };
+  const tick = (dl) => { if (!jobs.length) return;
+    if (!document.body.classList.contains('ready')) { setTimeout(() => idle(tick), 250); return; }      // (not while it's loading: that's when a phone has the least memory to spare)
+    backroom.open();
+    if (backroom.usable()) { if (backroom.up()) one(); setTimeout(() => tick(dl), 30); return; }
     // (a device that never has a quiet moment (every frame runs long): one piece anyway every 1.5s, so the looks still get
     // made before they're wanted instead of waiting forever and the game stopping dead at the next size)
-    if (ready && dl.timeRemaining() <= 6 && performance.now() - lastDone > 1500) { try { if (!jobs[0]()) jobs.shift(); } catch (e) { jobs.shift(); } lastDone = performance.now(); }
-    else if (!ready || dl.timeRemaining() > 6 || !player.flatMode && !renderer.xr.isPresenting) { lastDone = performance.now();
-      // (as many pieces as fit in the spare time the browser gives us, not one per quarter second: on a slow device that
-      // took so long the belly could still be unmade when you grew)
-      let n = 0; do { try { if (!jobs[0]()) jobs.shift(); } catch (e) { jobs.shift(); } n++; } while (jobs.length && n < 20 && (dl.timeRemaining() > 6 || !ready && n < 4)); }
+    if (dl.timeRemaining() <= 6) { if (performance.now() - lastDone > 1500) one(); }
+    else { let n = 0; do one(); while (jobs.length && ++n < 20 && dl.timeRemaining() > 6); }
     if (jobs.length) setTimeout(() => idle(tick), 60); };
   setTimeout(() => idle(tick), 300); }
 // ---------------- memory (phones close a page that uses too much: see memory.js) ----------------

@@ -14,6 +14,7 @@
 // Trial: Ronnie only, behind sessionStorage rs_rig = '1' (a squad.js def with `rig`).
 import * as THREE from 'three';
 import { analyseHands, DIGITS } from './handrig.js';
+import { handsOf } from './bodyprep.js';      // (each model's hands measured beforehand, if the file's for this very skin)
 import { thumbIK, FIST_POSE } from './anatomy.js';      // (each character's own hands: js/anatomy.js)
 
 const ss = (k) => { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
@@ -293,7 +294,7 @@ function bindDigits(rag, rig, geo, k) {
   if (ss('rs_digits') === '0' || !geo || !geo.index) return;
   const names = rig.bones.map(b => b.name), ND = k.ND;
   let A = HANDS.get(rig);
-  if (!A) { A = analyseHands({ pos: geo.attributes.position.array, idx: geo.index.array, si: geo.attributes.skinIndex.array, sw: geo.attributes.skinWeight.array, names, heads: rig.bones.map(b => b.head), joints: rig.joints, who: rig.who }, rag.remakeFingers ? { L: { regular: true }, R: { regular: true } } : {}); HANDS.set(rig, A); }      // (fingers made again: their lines laid out again where the scan's make no hand, handrig.js over.regular)
+  if (!A) { A = handsOf({ pos: geo.attributes.position.array, idx: geo.index.array, si: geo.attributes.skinIndex.array, sw: geo.attributes.skinWeight.array, names, heads: rig.bones.map(b => b.head), joints: rig.joints, who: rig.who }, rag.remakeFingers ? { L: { regular: true }, R: { regular: true } } : {}, rag.prep, analyseHands, rag.modelUrl); HANDS.set(rig, A); }      // (fingers made again: their lines laid out again where the scan's make no hand, handrig.js over.regular)
   const si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight;
   rag.digits = {}; rag.modelKey = rig.who || names.length + ':' + rig.joints.tip.join(',');
   for (const S of ['L', 'R']) {
