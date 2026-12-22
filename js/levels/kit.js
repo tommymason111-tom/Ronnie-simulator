@@ -670,7 +670,7 @@ export function bakeLight(items, lamps, inside, { base = 0.62, gain = 0.85, cap 
       p.fromBufferAttribute(P, i); n.fromBufferAttribute(N, i); if (M) { p.applyMatrix4(M); n.applyMatrix3(NM).normalize(); }
       if (!inside(p.x, p.z)) continue;
       let L = 0;
-      for (let li = 0; li < lamps.length; li++) { const lp = lamps[li], x = lp[0], y = lp[1], z = lp[2], w = lp[3], R = lp[4], dx = x - p.x, dz = z - p.z;      // (indexed, not unpacked: nothing made per point, per lamp) if (dx > R || dx < -R || dz > R || dz < -R) continue;
+      for (let li = 0; li < lamps.length; li++) { const lp = lamps[li], x = lp[0], y = lp[1], z = lp[2], w = lp[3], R = lp[4], dx = x - p.x, dz = z - p.z; if (dx > R || dx < -R || dz > R || dz < -R) continue;      // (indexed, not unpacked: nothing made per point, per lamp)
         const dy = y - p.y, d = Math.sqrt(dx * dx + dy * dy + dz * dz); if (d >= R) continue;
         const f = 1 - d / R, face = (dx * n.x + dy * n.y + dz * n.z) / (d || 1);
         L += w * f * f * (0.3 + 0.7 * Math.max(0, face)); }
