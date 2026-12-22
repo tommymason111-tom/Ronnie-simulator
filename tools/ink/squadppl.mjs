@@ -2,6 +2,7 @@
 // outfits as hooks (torso / thighs / shins / forearms / upper arms / props), and head descriptions for squadheads.mjs.
 // Front-view examples first; local coords in metres, +x = the character's LEFT (screen right in the front view).
 import { hairShape } from './squadheads.mjs';
+import { HEIGHTS } from './squadscale.mjs';
 const INK = '#120c0a';
 const f = (n) => Math.round(n * 100) / 100;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -663,3 +664,57 @@ SQUAD.noah.arms = (pose) => { const P = SQUAD.noah, A = {}, bw = Math.max(...P.s
   for (const [s, sx] of [['L', 1], ['R', -1]]) A[s] = handDir(ik(P, sx, [sx * (bw * 0.84 + P.foreR[0]), P.hipY + 0.04, 0.08], [sx, -0.1, -0.3], pose.dy), [sx * 0.12, -1, 0.05], P);
   return A; };
 SQUAD.noah.armKey = { L: 0.5, R: 0.5 };
+
+// ---- Joe (Aidan O's and Connor's little brother; as tall as Tommy): short brown hair with a choppy fringe swept across, black
+// rectangular glasses, clean shaven; grey hoodie with a CHAMPIONS print, open black quilted jacket, dark jeans, black trainers ----
+{
+  const JK = '#22252a', JKSH = '#000', JKHI = '#565c65', GR = '#a4a7a7', GRSH = '#6b6f72', GRDK = '#7f8385', RED = '#a62c36', GOLD = '#d8a03a', PRINT = '#6d7274';
+  const P = person('joe', HEIGHTS.joe, { g: 1.0, belly: 0.12, limb: 1.02, arm: 1.12, hem: 0.915, sleeveTo: 1.0, sleeveR: 1.3 }, { shirt: GR, shirtSh: GRSH, sleeve: JK, sleeveSh: JKSH, upper: JK, upperSh: JKSH, fore: JK, foreSh: JKSH, shoe: '#26282c', sole: '#3a3c41', stripe: '#565a61', skin: '#f2c1a2' }, {
+    face: { cheek: 252, hollow: 244, jaw: 214, jawY: 842, chin: 74, cy: 962 }, col: { iris: '#86a0b2', irisIn: '#58707f', brow: '#3a271a', stubble: '#a87a5c', skin: '#f2c1a2', lip: '#cc7f78' },
+    mouth: 'smile', expressions: { smile: { mouth: 'smile' }, grin: { mouth: 'grin' }, talk: { mouth: 'open' } },
+    noseDy: 15, noseW: 0.98, bridge: 0.55, glasses: { w: 1.85, col: '#17130f', y0: 464, h: 132, rx: 26 },
+    brow: [[42, 448], [52, 434], [118, 424], [182, 428], [230, 442], [242, 456], [182, 448], [116, 446], [54, 458]],
+    hair: { col: '#4a3220', hi: '#86603e', tex: 'wave', dir: -0.7, n: 620, seed: 11, fade: 0.08, fadeY: 420, shape: hairShape({ W: 284, top: 34, yb: 336, side: 500, bump: 7, nb: 11, Wt: 238, tY: 350,
+      fringe: [[230, 322], [214, 336], [204, 290], [176, 262], [128, 268], [92, 292], [66, 322], [48, 296], [14, 304], [-16, 338], [-36, 306], [-72, 314], [-104, 350], [-124, 318], [-160, 334], [-196, 388], [-214, 372], [-232, 396]] }) },
+  });
+  const lv = P.shirt, y0 = lv[0][0], yh = lv.at(-1)[0], K = P.k;
+  // CHAMPIONS in plain block letters (strokes in a 1 x 1 box, y down), the ends of the word under the jacket
+  const LET = { C: [[[1, .1], [.1, 0], [0, .5], [.1, 1], [1, .9]]], H: [[[0, 0], [0, 1]], [[1, 0], [1, 1]], [[0, .5], [1, .5]]], A: [[[0, 1], [.5, 0], [1, 1]], [[.2, .65], [.8, .65]]], M: [[[0, 1], [0, 0], [.5, .6], [1, 0], [1, 1]]], P: [[[0, 1], [0, 0], [1, 0], [1, .5], [0, .5]]], I: [[[.5, 0], [.5, 1]], [[.15, 0], [.85, 0]], [[.15, 1], [.85, 1]]], O: [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]], N: [[[0, 1], [0, 0], [1, 1], [1, 0]]], S: [[[1, 0], [0, 0], [0, .5], [1, .5], [1, 1], [0, 1]]] };
+  const seg = (X, pts, w, col, extra = '') => `<path d="M${P2(X, pts).map(q => q.join(',')).join(' L')}" fill="none" stroke="${col}" stroke-width="${f(w)}" stroke-linejoin="round" stroke-linecap="round" ${extra}/>`;
+  const word = (X, t, yc, h, wide, col, w) => { const n = t.length, st = wide / n; return [...t].map((c, i) => LET[c].map(l => seg(X, l.map(([a, b]) => [-wide / 2 + st * (i + 0.16 + a * 0.68), yc + h * (0.5 - b)]), w, col)).join('')).join(''); };
+  const print = (X) => { const y = lv[5][0] + 0.022, yT = y + 0.08;
+    // the badge behind it (wings and a crown, in worn grey), the gold band, the word, the gold line under it
+    let s = path(X, mirr([[0, yT + 0.045], [0.016, yT + 0.02], [0.05, yT + 0.03], [0.082, yT + 0.012], [0.066, yT - 0.02], [0.05, yT - 0.05], [0.0, yT - 0.055]]), PRINT, X.INN * 0.6, 'opacity=".8"');
+    for (const sx of [1, -1]) for (const k of [0.3, 0.6]) s += line(X, [[sx * 0.012, yT + 0.012], [sx * (0.03 + 0.03 * k), yT - 0.004 - 0.02 * k], [sx * 0.05 * k, yT - 0.045]], X.INN * 0.8, GR, 'opacity=".8"');
+    s += path(X, [[-0.05, yT - 0.024], [0.05, yT - 0.024], [0.05, yT - 0.041], [-0.05, yT - 0.041]], GOLD, X.INN * 0.5);
+    s += word(X, 'CHAMPIONS', y, 0.046, 0.31, '#f3e9d8', X.INN * 2.1) + word(X, 'CHAMPIONS', y, 0.046, 0.31, RED, X.INN * 1.25);
+    return s + path(X, [[-0.036, y - 0.042], [0.036, y - 0.042], [0.026, y - 0.062], [-0.026, y - 0.062]], GOLD, X.INN * 0.5); };
+  // the quilting: stitched rows round the body, a stitch line down each square (a pale edge over a dark one, so it shows on black)
+  const stitch = (X, pts, w = 1) => line(X, pts, X.INN * 1.1 * w, '#050506', 'opacity=".9"') + line(X, pts.map(([x, y]) => [x, y - 0.007]), X.INN * 0.55 * w, JKHI, 'opacity=".8"');
+  const rows = [0.09, 0.165, 0.24, 0.315, 0.39, 0.465].map(d => y0 - d * K);
+  const collar = (X) => { let s = ''; for (const sx of [1, -1]) { // the jacket's collar lying open
+    s += path(X, [[sx * 0.17, y0 + 0.02], [sx * 0.205, y0 - 0.01], [sx * 0.225, y0 - 0.07], [sx * 0.19, y0 - 0.17], [sx * 0.14, y0 - 0.21], [sx * 0.128, y0 - 0.11]], '#2d3137', X.OUT * 0.9); s += line(X, [[sx * 0.18, y0 - 0.02], [sx * 0.185, y0 - 0.08], [sx * 0.158, y0 - 0.165]], X.INN * 0.7, JKHI, 'opacity=".7"'); } return s; };
+  const front = (X) => {
+    let s = path(X, mirr([[0, y0 + 0.075], [0.13, y0 + 0.1], [0.2, y0 + 0.055], [0.205, y0 - 0.03], [0.13, y0 - 0.1]]), GRDK, X.OUT);      // (the hood, up round the back of his neck)
+    const nk = P.neck.r * (X.hs > 1 ? 1.3 : 1); s += path(X, [[-nk, y0 + 0.11], [nk, y0 + 0.11], [nk * 1.02, y0 - 0.02], [0, y0 - 0.075], [-nk * 1.02, y0 - 0.02]], P.col.skin, 0) + `<g opacity=".5">${path(X, [[nk * 0.4, y0 + 0.11], [nk, y0 + 0.11], [nk, y0 - 0.02], [nk * 0.35, y0 - 0.06]], P.col.skinSh, 0)}</g>`;
+    const B = base(X, P, GR, GRSH, lv.map(([y, w, a, b], i) => i ? [y, w * (i > 5 ? 0.95 : 1), a, b] : [y - 0.055, w, a, b])); s += B.s;
+    s += clipG(B.cid, print(X) + path(X, [[-0.1, yh + 0.17], [0.1, yh + 0.17], [0.15, yh + 0.045], [-0.15, yh + 0.045]], GR, X.INN, 'opacity=".75"') + line(X, [[-0.3, yh + 0.028], [0, yh + 0.02], [0.3, yh + 0.028]], X.INN, INK, 'opacity=".6"'));
+    // the hood's two edges crossing under his chin, then the drawstrings
+    for (const sx of [-1, 1]) s += path(X, [[sx * 0.09, y0 + 0.09], [sx * 0.165, y0 + 0.065], [sx * 0.185, y0 + 0.0], [sx * 0.125, y0 - 0.075], [-sx * 0.012, y0 - 0.115], [-sx * 0.012, y0 - 0.075], [sx * 0.06, y0 - 0.025], [sx * 0.078, y0 + 0.03]], GR, X.OUT * 0.9) + line(X, [[sx * 0.135, y0 + 0.045], [sx * 0.142, y0 - 0.01], [sx * 0.08, y0 - 0.064]], X.INN * 0.8, GRSH);
+    for (const [sx, l] of [[1, 0.18], [-1, 0.195]]) { const q = [[sx * 0.078, y0 - 0.075], [sx * 0.086, y0 - 0.13], [sx * 0.082, y0 - l]]; s += line(X, q, X.INN * 3) + line(X, q, X.INN * 1.7, '#d3d5d4'); }
+    s += openPanels(X, { shirt: lv.map((l, i) => i ? l : [l[0], 0.152, l[2], l[3]]) }, JK, JKSH, { gap0: 0.135, gap1: 0.165, drop: 0.03, grow: 1.13, inner: (side) => rows.map(y => stitch(X, [[side * 0.09, y - 0.006], [side * 0.2, y], [side * 0.34, y + 0.012]])).join('') + [0.185, 0.245].map(x => stitch(X, [[side * x * 0.94, y0 - 0.12], [side * x, y0 - 0.3], [side * x, yh - 0.04]], 0.7)).join('') + line(X, [[side * 0.138, y0 - 0.02], [side * 0.142, y0 - 0.25], [side * 0.176, yh - 0.03]], X.INN * 1.5, '#8d929b', 'opacity=".85"') });
+    return s + collar(X); };
+  const back = (X) => { const L = lv.map(([y, w, a, b], i, all) => [y - (i === all.length - 1 ? 0.03 : 0), w * 1.13 + (i ? 0.004 : 0), a * 1.05, b]), B = base(X, P, JK, JKSH, L); let s = B.s;
+    s += clipG(B.cid, rows.slice(1).map(y => stitch(X, [[-0.36, y + 0.014], [0, y], [0.36, y + 0.014]])).join('') + [-0.21, -0.14, -0.07, 0, 0.07, 0.14, 0.21].map(x => stitch(X, [[x, y0 - 0.1], [x * 1.04, y0 - 0.3], [x * 1.06, yh]], 0.7)).join('') + line(X, [[-0.36, yh + 0.022], [0, yh + 0.01], [0.36, yh + 0.022]], X.INN * 1.4, '#050506'));
+    // the jacket's hood hanging down, the grey one folded over it
+    s += path(X, mirr([[0, y0 + 0.03], [0.12, y0 + 0.015], [0.165, y0 - 0.04], [0.13, y0 - 0.12], [0, y0 - 0.165]]), '#2d3137', X.OUT) + line(X, [[-0.12, y0 - 0.06], [0, y0 - 0.1], [0.12, y0 - 0.06]], X.INN, JKHI, 'opacity=".7"');
+    return s + path(X, mirr([[0, y0 + 0.09], [0.09, y0 + 0.08], [0.13, y0 + 0.03], [0.11, y0 - 0.02], [0, y0 - 0.05]]), GR, X.OUT) + line(X, [[-0.09, y0 + 0.02], [0, y0 - 0.005], [0.09, y0 + 0.02]], X.INN, GRSH); };
+  P.torso = (X) => X.facing(0, 1) < 0 ? back(X) : front(X);
+  const quilt = (L, a, b, X, at) => at.map(t => { const r = lerp(a, b, t) * 1.0, y = L * t; return `<path d="M${f(-r)},${f(y)} Q0,${f(y + 1.6)} ${f(r)},${f(y)}" fill="none" stroke="#050506" stroke-width="${f(X.INN * 1.1)}"/><path d="M${f(-r * 0.94)},${f(y + 0.8)} Q0,${f(y + 2.4)} ${f(r * 0.94)},${f(y + 0.8)}" fill="none" stroke="${JKHI}" stroke-width="${f(X.INN * 0.55)}" opacity=".8"/>`; }).join('');
+  sleeveHook(P, (s, L, Ls, r1, r2, X) => quilt(Ls, r1, r2, X, [0.3, 0.58, 0.84]));
+  legsHooks(P, { kind: 'trousers', col: '#2f4163', sh: '#17233c' });
+  wristHooks(P, { cuff: { col: '#2d3137' } });
+  { const fe = P.foreExtra; P.foreExtra = (s, L, R1, R2, X) => quilt(L, R1, R2, X, [0.24, 0.52]) + fe(s, L, R1, R2, X); }
+  SQUAD.joe = P;
+}
+ORDER.push('joe'); NAMES.joe = 'Joe';
