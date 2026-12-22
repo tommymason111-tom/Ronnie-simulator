@@ -47,7 +47,7 @@ const PLAN = {
   spine_01: { kind: 'mix', a: 'pelvis', b: 'chest', at: 'chestA', t: 1 / 3 },
   spine_02: { kind: 'mix', a: 'pelvis', b: 'chest', at: 'chestA', t: 2 / 3 },
   neck: { kind: 'mix', a: 'chest', b: 'head', at: 'headA', t: 0.5 },
-  clavicle_l: { kind: 'with', a: 'chest' }, clavicle_r: { kind: 'with', a: 'chest' },
+  clavicle_l: { kind: 'with', a: 'chest', arm: 'uArmL' }, clavicle_r: { kind: 'with', a: 'chest', arm: 'uArmR' },
   upperarm_twist_l: { kind: 'twist', a: 'chest', b: 'uArmL', t: 0.5 }, upperarm_twist_r: { kind: 'twist', a: 'chest', b: 'uArmR', t: 0.5 },
   forearm_twist_l: { kind: 'twist', a: 'uArmL', b: 'lArmL', t: 0.25 }, forearm_twist_r: { kind: 'twist', a: 'uArmR', b: 'lArmR', t: 0.25 },
   thigh_twist_l: { kind: 'twist', a: 'pelvis', b: 'uLegL', t: 0.5 }, thigh_twist_r: { kind: 'twist', a: 'pelvis', b: 'uLegR', t: 0.5 },
@@ -86,9 +86,13 @@ export function bindRig(rag, rig, geo) {
   // pint upright. The bind (squad.js def.rig.bind, tools/rig/chars.json) says where they really are: `el` (the ragdoll's
   // elbow, where the arm's parts hinge) and `wr` (the point the hand turns about); the hand's own frame (which way its
   // fingers and palm point, js/handrig.js) is still the scan's
-  const elJ = BO.el || J.elbow, wrJ = BO.wr || J.wrist;
+  // (and `sh`, the shoulder, measured from the scan the same way (tools/rig/shoulder.py): over the armpit, on the arm's
+  // own middle line. The rig tool's, 5cm under it on Chloe, swung her arms out 5cm a side as they came down)
+  const shJ = BO.sh || J.shoulder, elJ = BO.el || J.elbow, wrJ = BO.wr || J.wrist;
+  // (and `girdle`: ragdoll.js THE SHOULDER GIRDLE; whole down to 25 degrees off hanging, none by 95)
+  rag.girdle = BO.girdle ? { a: BO.girdle * Math.PI / 180, from: 25 * Math.PI / 180, to: 95 * Math.PI / 180, held: -Math.cos(50 * Math.PI / 180), sc: { uArmL: mirror(J.sternoclavicular, 'L'), uArmR: mirror(J.sternoclavicular, 'R') } } : null;
   // the ragdoll's bind and the rig's joints should agree (squad.js def.rig.bind and tools/rig/chars.json)
-  const off = Math.max(D.find(d => d.name === 'uArmL').a.distanceTo(V(J.shoulder)), D.find(d => d.name === 'lArmL').a.distanceTo(V(elJ)), D.find(d => d.name === 'uLegL').a.distanceTo(V(J.hip)), D.find(d => d.name === 'head').a.distanceTo(V(J.head)));
+  const off = Math.max(D.find(d => d.name === 'uArmL').a.distanceTo(V(shJ)), D.find(d => d.name === 'lArmL').a.distanceTo(V(elJ)), D.find(d => d.name === 'uLegL').a.distanceTo(V(J.hip)), D.find(d => d.name === 'head').a.distanceTo(V(J.head)));
   if (off > 0.015) console.warn('rig: the ragdoll bind and the rig joints differ by ' + off.toFixed(3) + 'm');
   // ---- hands: what ragdoll.js measured from a scan (splitHands / splitFingers / measureHands), from the joints
   rag.handBone = {}; rag.handHide = { lArmL: false, lArmR: false }; rag.handAxes = {}; rag.handPose = {}; rag.handC = {};
@@ -97,7 +101,7 @@ export function bindRig(rag, rig, geo) {
   // nothing else poses them, stored with the model, not worked out each frame. Each arm piece's turn from its bind
   // (T-pose) to hanging: the upper arm down at his side, out `uArmOut` and forward `uArmFwd` degrees, the forearm
   // bent forward `elbow`, the palm to his thigh turned back `palmBack`. Idle starts from these (ClipLayer, setIdlePose)
-  rag.rest = rig.rest ? restPose(rag, rig.rest) : null;
+  rag.rest = BO.rest || rig.rest ? restPose(rag, BO.rest || rig.rest) : null;      // (or the bind's own: Chloe's, her arms by her sides)
   for (let i = D.length; i < names.length; i++) { const e = EXTRA[names[i]]; if (!e) break; rag.extraBones.push({ kind: e[0], name: e[1] }); }
   for (const S of ['L', 'R']) {
     const name = 'lArm' + S, wrist = mirror(J.wrist, S), knuckle = mirror(J.knuckle, S), tip = mirror(J.tip, S);
@@ -142,7 +146,7 @@ export function bindRig(rag, rig, geo) {
     const nm = names[i], P = PLAN[nm]; if (!P) continue;
     const head = V(B[i].head), o = { i, kind: P.kind, head, t: P.t };
     if (P.kind === 'mix') { o.a = idx(P.a); o.b = idx(P.b); o.at = P.at === 'chestA' ? part('chest').def.a.clone() : part('head').def.a.clone(); }
-    else if (P.kind === 'with') { o.a = idx(P.a); }
+    else if (P.kind === 'with') { o.a = idx(P.a); if (rag.girdle && P.arm) { o.b = idx(P.arm); o.arm = part(P.arm).def; } }
     else if (P.kind === 'twist') { o.a = idx(P.a); o.b = idx(P.b); o.at = part(P.b).def.a.clone(); o.axis = part(P.b).def.dir.clone(); o.owner = P.b;
       // (a forearm rolls about its own line, elbow to wrist: not the part's, elbow to the middle of the hand, which is off
       // it wherever the hand hangs off line (Harry's, 10 degrees), and its twist bone's share of the roll then shifted its
@@ -164,12 +168,17 @@ export function syncRig(rag) {
   const R = rag.rig; if (!R) return;
   for (const o of R.own) {
     const M = _mats[0] || (_mats[0] = new THREE.Matrix4()), bone = rag.bones[o.i];
-    if (o.kind === 'with') moveOf(rag, o.a, M);
+    if (o.kind === 'with') { moveOf(rag, o.a, M);
+      // (the collarbone down with the arm: ragdoll.js girdleTurn. In first person the arms hang from one place)
+      if (o.arm) { const c = rag.girdle.sc[o.arm.name], y = rag.fp ? rag.girdle.held : _v.copy(o.arm.dir).applyQuaternion(rag.bones[o.b].quaternion).applyQuaternion(_q.copy(rag.bones[o.a].quaternion).invert()).y;
+        M.multiply(pivot(_mats[1] || (_mats[1] = new THREE.Matrix4()), c, _q.setFromAxisAngle(_v.set(0, 0, 1), rag.girdleTurn(y) * (c.x < 0 ? 1 : -1)))); } }
     else if (o.kind === 'mix' || o.kind === 'twist') {
       moveOf(rag, o.a, M);
       const qa = rag.bones[o.a].quaternion, qb = rag.bones[o.b].quaternion;
       _q.copy(qa).invert().multiply(qb);                          // the child's turn relative to its parent (bind space)
       if (o.kind === 'mix') _q.copy(I).slerp(_q.clone(), o.t); else partTwist(_q, o.axis, o.t, _q);
+      // (the top of the arm hangs from where the girdle has its joint)
+      if (rag.girdle && o.kind === 'twist' && rag.girdle.sc[o.owner]) { rag.shoulderA(rag.parts[o.owner].def, qa, rag.fp ? null : qb, _v).sub(o.at); M.multiply(_m.makeTranslation(_v.x, _v.y, _v.z)); }
       M.multiply(pivot(_mats[1] || (_mats[1] = new THREE.Matrix4()), o.at, _q));
       // (a part that's come off: its twist bone goes with it)
       if (o.owner && rag.partHide && rag.partHide[o.owner]) moveOf(rag, o.b, M);
@@ -683,6 +692,7 @@ function bindSkin(rag, rig, geo) {
   }
   faceRigid(k, names, J, geo);
   faceExpressions(k, names, B, ND, J);
+  shoulderSkin(rag, rig, k, names); shoulderLayers(rag, k, names, geo);
   limbRigid(rag, k, names, geo);
   bindDigits(rag, rig, geo, k);
   // (the bones by the work they need: syncSkin runs one tight pass for each)
@@ -793,6 +803,65 @@ function limbSpecs(rag, names, ND) {
 // shares userData between a geometry and its clones), so only the first body made from a model had its limbs' weights
 // worked out and every later one kept the model's (2.31.429; hidden while the hands were made: those come from the first))
 const LIMB_DONE = new WeakSet();
+// THE SHOULDER'S SKIN WHERE THE SHOULDER IS (a body whose bind has its measured joint and girdle, squad.js rig.bind). The
+// model's weights were made round the rig tool's joint, further out: Chloe's top of the arm was only half the arm's 9cm
+// past her real shoulder, and whole 18cm past, so with the arm hanging it stayed out sideways, a corner like a pad's.
+// Handed from the girdle to the arm over SKIN_IN before the joint to SKIN_OUT past it, along the arm's own line (never less
+// the arm's than the model had it); what's further than SKIN_R1 from that line (the ribs, the chest) keeps its own.
+// And the collarbone's turn (its weights never moved anything till the girdle did: Chloe's whole bust was on it, and none of
+// the skin by her collar): from nothing at the side of the neck to all of it at the shoulder's tip, and from all of it
+// at the joint's height to nothing GIRDLE_LOW under it: the bust and ribs are the chest's
+const GIRDLE_LOW = 0.11, NECK_SIDE = 0.045;
+const SKIN_IN = 0.06, SKIN_OUT = 0.1, SKIN_R0 = 0.085, SKIN_R1 = 0.12;
+function shoulderSkin(rag, rig, k, names) {
+  if (!rag.girdle) return; const DI = k.di, DW = k.dw, H = k.head, d = new THREE.Vector3(), p = new THREE.Vector3();
+  for (const S of ['L', 'R']) { const s = S.toLowerCase(), D = rag.parts['uArm' + S].def, L = D.a.distanceTo(D.b), U = names.indexOf('upperarm_' + s), T = names.indexOf('upperarm_twist_' + s), F = new Set(['forearm_', 'forearm_twist_', 'hand_', 'fingers_', 'middle_'].map(n => names.indexOf(n + s)));
+    d.copy(D.b).sub(D.a).normalize(); if (U < 0 || T < 0) continue;
+    const CL = names.indexOf('clavicle_' + s), CH = names.indexOf('chest'), sg = S === 'L' ? 1 : -1, ARM = new Set([U, T, ...F, names.indexOf('head'), names.indexOf('neck')]), w0 = new Map();      // (what the arm, the neck and the head move stays theirs)
+    if (CL >= 0 && CH >= 0) for (let j = 0; j < k.K; j++) { if (k.kind[j] === DQ.face || k.kind[j] === DQ.finger) continue;
+      const x = H[j * 3] * sg; if (x <= 0) continue; w0.clear(); let arm = 0, c0 = 0, rest = 0;
+      for (let q = 0; q < 4; q++) { const i = DI[j * 4 + q], w = DW[j * 4 + q]; if (!(w > 0)) continue; if (ARM.has(i)) arm += w; else if (i === CL) c0 += w; else rest += w; w0.set(i, (w0.get(i) || 0) + w); }
+      const g = smooth((x - NECK_SIDE) / (Math.abs(D.a.x) - 0.01 - NECK_SIDE)) * smooth((H[j * 3 + 1] - D.a.y + GIRDLE_LOW) / GIRDLE_LOW), c1 = (1 - arm) * g; if (Math.abs(c1 - c0) < 1e-3 || c0 + rest < 1e-3) continue;
+      // (the trunk's other bones share what's left as they did; the chest's when there were none)
+      const left = 1 - arm - c1; for (const [i, w] of w0) if (!ARM.has(i) && i !== CL) w0.set(i, w * left / Math.max(1e-6, rest)); if (rest < 0.02) { for (const i of [...w0.keys()]) if (!ARM.has(i)) w0.delete(i); w0.set(CH, left); } w0.set(CL, c1);
+      const m = [...w0].filter(e => e[1] > 1e-4).sort((a, b) => b[1] - a[1]).slice(0, 4), sum = m.reduce((a, e) => a + e[1], 0);
+      for (let q = 0; q < 4; q++) { DI[j * 4 + q] = m[q] ? m[q][0] : 0; DW[j * 4 + q] = m[q] ? m[q][1] / sum : 0; } }
+    for (let j = 0; j < k.K; j++) { if (k.kind[j] === DQ.face || k.kind[j] === DQ.finger) continue;
+      p.set(H[j * 3], H[j * 3 + 1], H[j * 3 + 2]).sub(D.a); const t = p.dot(d); if (t < -SKIN_IN || t > L * 0.8) continue;
+      const r = Math.sqrt(Math.max(0, p.lengthSq() - t * t)), want = smooth((t + SKIN_IN) / (SKIN_IN + SKIN_OUT)) * (1 - smooth((r - SKIN_R0) / (SKIN_R1 - SKIN_R0)));
+      let u = 0, tw = 0, fo = 0; for (let q = 0; q < 4; q++) { const i = DI[j * 4 + q], w = DW[j * 4 + q]; if (i === U) u += w; else if (i === T) tw += w; else if (F.has(i)) fo += w; }
+      const has = u + tw + fo; if (has >= want - 1e-3) continue;
+      // (its own mix of the arm's bone and its twist bone; the rest of its drivers share what's left as they did)
+      const f = (1 - want) / Math.max(1e-6, 1 - has), ru = u + tw > 0.05 ? u / (u + tw) : 0, m = [[U, (want - fo) * ru], [T, (want - fo) * (1 - ru)]];
+      for (let q = 0; q < 4; q++) { const i = DI[j * 4 + q], w = DW[j * 4 + q]; if (w > 0 && i !== U && i !== T) m.push([i, F.has(i) ? w : w * f]); }
+      m.sort((a, b) => b[1] - a[1]); let sum = 0; for (let q = 0; q < 4; q++) if (m[q]) sum += m[q][1];
+      for (let q = 0; q < 4; q++) { DI[j * 4 + q] = m[q] && m[q][1] > 0 ? m[q][0] : 0; DW[j * 4 + q] = m[q] ? m[q][1] / sum : 0; } } }
+}
+// LOOSE LAYERS THAT MOVE AS ONE. A scan's shirt has slivers and folded-over bits lying on it by the collar and along the top
+// of the shoulder, each weighted on its own bones; still in the T-pose they lie flat, and once the girdle turned they stood
+// off the shirt like torn paper. Over the top of the shoulders each point of skin takes the weights of all the skin round
+// where it is (LAYER_R), whichever layer that's on, so what lies together moves together. (Hair hanging there is the
+// head's, and left.) Once a model
+const LAYER_R = 0.022, LAYERS_DONE = new WeakSet();
+function shoulderLayers(rag, k, names, geo) {
+  if (!rag.girdle || !geo.attributes.skinIndex || LAYERS_DONE.has(geo)) return; LAYERS_DONE.add(geo);
+  const P = geo.attributes.position, SI = geo.attributes.skinIndex, SW = geo.attributes.skinWeight, hd = names.indexOf('head'), ND = k.ND;
+  // (how much of a point is the head's)
+  const ofHead = (v) => { let h = 0; for (let q = 0; q < 4; q++) { const w = SW.getComponent(v, q); if (!(w > 0)) continue; const b = SI.getComponent(v, q); if (b < ND) { if (b === hd) h += w; continue; } const j = b - ND; if (k.kind[j] === DQ.face) { h += w; continue; } for (let c = 0; c < 4; c++) if (k.di[j * 4 + c] === hd) h += w * k.dw[j * 4 + c]; } return h; };
+  for (const S of ['L', 'R']) { const a = rag.parts['uArm' + S].def.a, sg = Math.sign(a.x), jx = Math.abs(a.x), V = [], cells = new Map(), key = (x, y, z) => `${Math.floor(x / LAYER_R)},${Math.floor(y / LAYER_R)},${Math.floor(z / LAYER_R)}`;
+    // (eased in and out at the patch's edges: 1 inside it)
+    const part = (v) => { const x = P.getX(v) * sg, y = P.getY(v); return smooth((x - 0.03) / 0.025) * smooth((jx + 0.14 - x) / 0.04) * smooth((y - a.y + 0.03) / 0.04); };
+    for (let v = 0; v < P.count; v++) { const e = part(v); if (!(e > 0.01) || ofHead(v) > 0.45) continue; const w = []; for (let q = 0; q < 4; q++) if (SW.getComponent(v, q) > 0) w.push([SI.getComponent(v, q), SW.getComponent(v, q)]);
+      const o = { v, e, x: P.getX(v), y: P.getY(v), z: P.getZ(v), w }; V.push(o); const c = key(o.x, o.y, o.z); (cells.get(c) || cells.set(c, []).get(c)).push(o); }
+    const sum = new Map();
+    for (const o of V) { sum.clear(); let tot = 0;
+      for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (let l = -1; l < 2; l++) for (const n of cells.get(key(o.x + i * LAYER_R, o.y + j * LAYER_R, o.z + l * LAYER_R)) || []) {
+        const d = ((n.x - o.x) ** 2 + (n.y - o.y) ** 2 + (n.z - o.z) ** 2) / (LAYER_R * LAYER_R); if (d >= 1) continue; const g = (1 - d) ** 2; tot += g; for (const [b, w] of n.w) sum.set(b, (sum.get(b) || 0) + w * g); }
+      for (const [b, w] of sum) sum.set(b, w / tot * o.e); for (const [b, w] of o.w) sum.set(b, (sum.get(b) || 0) + w * (1 - o.e));
+      o.to = [...sum].sort((x, y) => y[1] - x[1]).slice(0, 4); }
+    for (const o of V) { const t = o.to.reduce((s, x) => s + x[1], 0); for (let q = 0; q < 4; q++) { SI.setComponent(o.v, q, o.to[q] ? o.to[q][0] : 0); SW.setComponent(o.v, q, o.to[q] ? o.to[q][1] / t : 0); } } }
+  SI.needsUpdate = SW.needsUpdate = true;
+}
 function limbRigid(rag, k, names, geo) {
   const DI = k.di, DW = k.dw, H = k.head, d = [], nw = new Map(), K = k.K, ND = k.ND, specs = limbSpecs(rag, names, ND);
   for (const sp of specs) {

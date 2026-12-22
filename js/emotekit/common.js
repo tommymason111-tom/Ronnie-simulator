@@ -143,15 +143,18 @@ export function fk(em, part = null, bob = 0) {
 // (the shoulder from this frame's pose, never from the arm's body: the physics step carries a body on past its spot, and
 // an arm reaching from where its shoulder had been carried to swung further each frame, 20cm either way (Dylan's mic))
 const _ra = new THREE.Vector3(), _rb = new THREE.Vector3(), _rc = new THREE.Vector3(), _rd = new THREE.Vector3(), _re = new THREE.Vector3(), _rY = new THREE.Vector3(0, 1, 0);
-export function reach(em, S, at, tip = 0, k = 1, hint = null, bob = 0) {
+export function reach(em, S, at, tip = 0, k = 1, hint = null, bob = 0, sh0 = null, n = 0) {
   const r = em.c.rag, Up = r.parts['uArm' + S], Lp = r.parts['lArm' + S], U = r.pose['uArm' + S], L = r.pose['lArm' + S]; if (!Up || !Lp || !U || !L || !at) return;
   const par = r.parts[Up.def.parent]; if (!par || !r.computeFK) return;
-  const F = fk(em, null, bob)[r.defs.indexOf(par.def)], sh = _ra.copy(Up.def.a).sub(par.def.center).applyQuaternion(F.q).add(F.p);
+  const F = fk(em, null, bob)[r.defs.indexOf(par.def)], sh = sh0 || r.shoulderA(Up.def, r.pose.chest, U, _ra).sub(par.def.center).applyQuaternion(F.q).add(F.p);
   const L1 = Up.def.a.distanceTo(Up.def.b), L2 = Math.max(0.12, Lp.def.a.distanceTo(Lp.def.b) - tip);
   const dir = _rb.copy(at).sub(sh), D = THREE.MathUtils.clamp(dir.length(), Math.abs(L1 - L2) + 0.02, L1 + L2 - 0.005); dir.normalize();
   const a = (L1 * L1 - L2 * L2 + D * D) / (2 * D), h = Math.sqrt(Math.max(0, L1 * L1 - a * a)), outw = _rc.set(S === 'L' ? 1 : -1, 0, 0).applyAxisAngle(_rY, r.yaw);
   const perp = _rd.set(0, -(hint ? hint[1] : 1), 0).addScaledVector(outw, hint ? hint[0] : 0.7); perp.addScaledVector(dir, -perp.dot(dir)); if (perp.lengthSq() < 1e-6) perp.copy(outw); perp.normalize();
-  const E = _re.copy(sh).addScaledVector(dir, a).addScaledVector(perp, h), du = outw.copy(E).sub(sh).applyAxisAngle(_rY, -r.yaw).normalize();
+  const E = _re.copy(sh).addScaledVector(dir, a).addScaledVector(perp, h);
+  // (the shoulder moves with the arm (ragdoll.js girdle): reached for again from where this arm would have it)
+  if (n < 4 && r.girdle && r.shoulderMoved(S, F.p, F.q, sh, E)) return reach(em, S, at, tip, k, hint, bob, sh, n + 1);
+  const du = outw.copy(E).sub(sh).applyAxisAngle(_rY, -r.yaw).normalize();
   const dl = perp.copy(sh).addScaledVector(dir, D).sub(E).applyAxisAngle(_rY, -r.yaw).normalize();
   const u0 = k < 0.999 ? U.clone() : null, l0 = k < 0.999 ? L.clone() : null; r.aim('uArm' + S, du.x, du.y, du.z); r.aim('lArm' + S, dl.x, dl.y, dl.z);
   if (u0) { U.copy(u0.slerp(U, k)); L.copy(l0.slerp(L, k)); }
