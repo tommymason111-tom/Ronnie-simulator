@@ -67,7 +67,9 @@ export default async function () {
       C.ok(!p.errors.length, `page errors: ${p.errors.slice(0, 3).join(' | ')}`); await p.context().close(); }
     for (const [part, place, mode, need] of [['sweep', 'shop', 'sweep', ['oliver', 'aidanw']], ['snd', 'shop', 'snd', ['oliver', 'chloe', 'noah']]]) if (PARTS.includes(part)) {
       const p = await newPage(b, { width: 390, height: 844, mobile: true }), H = await hold(p, /tommy/);
-      await p.goto(`http://game.local/index.html?go=1&place=${place}&mode=${mode}`, { timeout: 180000 }); await sleep(12000);
+      await p.goto(`http://game.local/index.html?go=1&place=${place}&mode=${mode}`, { timeout: 180000 });
+      // (the place is built while they're still coming, not once they're all here)
+      const up = await p.waitForFunction(() => window.__crashStep === 'loading: place', null, { timeout: 60000, polling: 200 }).then(() => true, () => false); C.ok(up, `${mode}: the place isn't built until everyone's here`); await sleep(12000);
       const st = await p.evaluate(() => ({ built: !!window.RS, step: window.__crashStep }));
       C.ok(!st.built, `${mode}: started without the people it needs (${st.step})`);
       H.go(); await p.waitForFunction(() => window.RS && document.body.classList.contains('ready'), null, { timeout: 180000 });
