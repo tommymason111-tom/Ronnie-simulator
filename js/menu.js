@@ -1326,7 +1326,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     mp.picked = true;      // (into a room only through here: who you are, picked every time)
     $('#mp-who').textContent = `You're playing as ${mp.char().n}`; show('mp');
     if (mp.pendingJoin) { mpStatus(`Joining room <b>${mp.pendingJoin}</b>…`); mp.pendingJoin = null; $('#mp-join2').click(); } });
-  const mpStatus = (h) => { $('#mp-status2').innerHTML = h; };
+  const mpStatus = (h) => { $('#mp-status2').innerHTML = h; window.dispatchEvent(new Event('rs-status')); };
   // your name in rooms is your USERNAME (picked once, js/friends.js; read fresh each time, so a change in settings carries into the next room).
   // Without one (friends off, no connection) it's your character's name; there's no name prompt here
   const nameOf = () => { let n = ''; try { n = (localStorage.getItem('rs_uname') || '').trim().slice(0, 16); } catch (e) {} return n || mp.char().n; };
@@ -1376,6 +1376,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     const boss = boss0;
     $('#room-go').style.display = boss ? '' : 'none';
     $('#room-msg').textContent = boss ? (ps.length > 1 ? (nReady >= ps.length ? 'Everyone\'s ready! Choose the game, then START.' : `Waiting for ${ps.length - nReady} to ready up. You can choose the game now: START unlocks when everyone's ready.`) : 'Invite your mates (or tell them the code). Start when everyone\'s in.') : 'Waiting for the host to choose the game…';
+    window.dispatchEvent(new Event('rs-lobby'));      // (the new lobby draws the same room, js/lobbyui.js)
   };
   // THIS TAB IS IN A ROOM (2.31.292, the owner's iPhone put out of a room as its game finished loading): kept up to date in
   // the tab's own storage (rs_inroom), so a page that's closed on us and loaded again (an iPhone out of memory: Safari loads
@@ -1397,9 +1398,10 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     net.on.setup = (m, p) => { if (net.host || !p || !(p.host || String(p.id) === String(net.hostId)) || window.__setupSeen || !m || typeof m.place !== 'string' || typeof m.mode !== 'string' || !ALLPLACES.some(x => x.id === m.place) || !modeInfo(m.mode)) return; window.__setupSeen = true; window.__setupWarm = m.warm === undefined ? null : !!m.warm; /* (from a game already going: whether it is still the warm-up) */ place = m.place; mode = m.mode; const rm = $('#room-msg'); if (rm) rm.textContent = 'Off we go!'; window.__menuIntro(() => window.__menuGo(true)); };
     const w = await net.connect(code, nameOf(), relay);
     // everyone says who they're playing as; a new arrival gets told by everyone already in
-    const hi = (to) => net.send({ t: 'hi', to, name: nameOf(), char: mpChar, v: window.GAME_BUILD, ...(window.RSFriends ? window.RSFriends.hiInfo() : {}) });      // (fc/fu/fp: your friends id, username and picture, for the lobby's ADD FRIEND: js/friends.js)
+    const hi = (to) => net.send({ t: 'hi', to, name: nameOf(), char: mpChar, v: window.GAME_BUILD, ...(window.LobbyUI && window.LobbyUI.look() ? { lk: 1 } : {}), ...(window.RSFriends ? window.RSFriends.hiInfo() : {}) });      // (lk: their 3D model in the lobby, js/lobbyui.js; fc/fu/fp: your friends id, username and picture, for the lobby's ADD FRIEND: js/friends.js)
     const vNum = (v) => String(v || '0').split('.').map(Number).reduce((a, n) => a * 1000 + (n || 0), 0);
-    net.on.hi = (m, p) => { if (p) { p.char = m.char; p.name = m.name; if (window.RSFriends) window.RSFriends.fromHi(p, m); } lobby();
+    mp.sayHi = () => { net.char = mpChar; hi(); };
+    net.on.hi = (m, p) => { if (p) { p.char = m.char; p.name = m.name; p.lk = m.lk ? 1 : 0; if (window.RSFriends) window.RSFriends.fromHi(p, m); } lobby();
       // a mate on a newer version: this copy updates too, so you both see the same things. Behind the loading screen when
       // the next game starts (menu.js updateNow), straight back into this room: never in the middle of the lobby (2.31.261)
       if (m.v && vNum(m.v) > vNum(window.GAME_BUILD) && !window.__updateReady) { window.__updateReady = String(m.v); mpStatus('Your mate has a newer version: yours updates when the game starts.'); } };
@@ -1407,7 +1409,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     const isBoss = () => !!net.host;
     const sendOpts = (to) => net.send(to ? { t: 'ropts', to, o: { ...mp.RO.roomOpts }, lock: mp.locked ? 1 : 0 } : { t: 'ropts', o: { ...mp.RO.roomOpts }, lock: mp.locked ? 1 : 0 });      // (the room only reads "to" near the start)
     net.on.join = (m) => { hi(m.id); if (isBoss()) { const n = net.players.size + 1, max = Math.min(net.max || 20, mp.RO.optNum('max'));
-        if (mp.locked || n > max) { net.send({ t: 'kick', to: m.id, why: mp.locked ? 'locked' : 'full' }); } else { sendOpts(m.id); if (mp.ready) net.send({ t: 'ready', r: 1, to: m.id }); } }
+        if (mp.locked || n > max) { net.send({ t: 'kick', to: m.id, why: mp.locked ? 'locked' : 'full' }); } else { sendOpts(m.id); mp.sayPick(m.id); if (mp.ready) net.send({ t: 'ready', r: 1, to: m.id }); } }
       else if (mp.ready) net.send({ t: 'ready', r: 1, to: m.id });
       sysChat(`${(m.name || 'Someone')} joined`); sndUI('join'); lobby(); };
     net.on.leave = (m) => { sysChat('Someone left'); sndUI('leave'); lobby(); }; net.on.host = (m) => { if (mp.role) mp.role = net.host ? 'host' : 'join'; if (net.host && m && m.from && m.why === 'left') mp.gotHostFrom = { id: m.from, at: Date.now() }; lobby(); if (isBoss()) sendOpts(); };
@@ -1416,6 +1418,11 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     net.on.hostBack = (m, p) => { const g = mp.gotHostFrom; if (!net.host || !p || !g || String(g.id) !== String(p.id) || Date.now() - g.at > 120000) return; mp.gotHostFrom = null; net.send({ t: 'giveHost', to: p.id }); };
     // the lobby: ready ticks, the host's room options, chat, the host removing someone (only the host's word counts)
     net.on.pcol = () => lobby();      // (the host's colours for everyone)
+    // (the new lobby, js/lobbyui.js: someone's emote there, and the game the host has picked so far. An older copy ignores both)
+    mp.hostPick = null;
+    net.on.jig = (m, p) => { if (p && Number.isInteger(m.k) && m.k >= -1 && m.k < 4) window.dispatchEvent(new CustomEvent('rs-jig', { detail: { id: String(p.id), k: m.k } })); };
+    net.on.pick = (m, p) => { if (net.host || !p || !(p.host || String(p.id) === String(net.hostId)) || !PLACES.some(x => x.id === m.place) || !GAME_IDS.includes(m.mode)) return; mp.hostPick = { place: m.place, mode: m.mode }; lobby(); };
+    mp.sayPick = (to) => { if (net.host && net.connected) net.send({ t: 'pick', ...(to ? { to } : {}), place, mode }); };
     net.on.ready = (m, p) => { if (p) { p.ready = !!m.r; if (m.r) sndUI('ready'); lobby(); } };
     net.on.ropts = (m, p) => { if (!p || !p.host) return; mp.RO.setOpts(m.o); mp.locked = !!m.lock; lobby(); };
     net.on.kick = (m, p) => { if (!p || !p.host || (m.to && m.to !== net.id)) return; const why = m.why === 'locked' ? 'The host has locked the room.' : m.why === 'full' ? 'The room is full.' : 'The host removed you from the room.';
@@ -1441,7 +1448,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   $('#room-go').addEventListener('click', () => { drawPlace(); show('place'); });
   // ---- the lobby extras
   const roomChat = [];
-  const drawChat = () => { const el = $('#room-chat-log'); if (!el) return; el.innerHTML = roomChat.map(c => c.sys ? `<p class="sys">${esc(c.s)}</p>` : `<p><b>${esc(c.who)}:</b> ${esc(c.s)}</p>`).join('') || '<p class="sys">Chat to the room while you wait…</p>'; el.scrollTop = el.scrollHeight; };
+  const drawChat = () => { const el = $('#room-chat-log'); if (!el) return; el.innerHTML = roomChat.map(c => c.sys ? `<p class="sys">${esc(c.s)}</p>` : `<p><b>${esc(c.who)}:</b> ${esc(c.s)}</p>`).join('') || '<p class="sys">Chat to the room while you wait…</p>'; el.scrollTop = el.scrollHeight; window.dispatchEvent(new Event('rs-chat')); };
   const addChat = (who, s2, mine) => { if (!s2) return; roomChat.push({ who, s: s2 }); if (roomChat.length > 40) roomChat.shift(); drawChat(); if (!mine && !$('#room-chat').classList.contains('open')) { roomUnread++; drawBadge(); } blip(700, 0.04, 'triangle', 0.05); };
   const sysChat = (s2) => { roomChat.push({ sys: 1, s: s2 }); if (roomChat.length > 40) roomChat.shift(); drawChat(); };
   const sendChat = () => { const i = $('#room-chat-in'), t = (i.value || '').trim().slice(0, 90); if (!t || !mp.net) return; mp.net.send({ t: 'chat', s: t }); addChat(nameOf(), t, true); i.value = ''; };
@@ -1566,6 +1573,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
       const fr = document.getElementById('fr-modal') || document.getElementById('fr-notes');
       if (fr && window.RSFriends) { try { window.RSFriends.close(); const n = document.getElementById('fr-notes'); if (n) n.remove(); } catch (er) {} arm(); return; }
       if (sheets().some(([, el]) => el && el.classList.contains('open'))) { closeSheets(); arm(); return; }
+      if (window.LobbyUI && window.LobbyUI.back()) { arm(); return; }      // (the new lobby: a pop-up closes, a page goes back to the lobby)
       if (current === 'title') { try { history.back(); } catch (er) {} return; }
       if (current !== 'room') { const b = $(`.screen[data-s="${current}"] .backbtn[data-back]`); if (b) b.click(); }
       arm();
@@ -1909,7 +1917,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
       if (o.devRoom && window.__devmpOpen) { window.__devmpOpen(o.devRoom); window.dispatchEvent(new Event('rs-screen')); return; }      // (the dev panel's test room)
       if (to === 'lobby' && mp.net && mp.net.connected) { mp.ready = false; try { mp.net.send({ t: 'ready', r: 0 }); } catch (e) {} show('room', -1); lobby(); }
       else if (to === 'pick') { drawPlace(); show('place', -1); }
-      else show('title', -1);
+      else show(window.LobbyUI && document.documentElement.classList.contains('lob') ? (mp.net && mp.net.connected ? 'room' : 'players') : 'title', -1);      // (the new menus: back in the lobby, where you pressed PLAY; the opening screen's only for opening)
       if (current === 'title') heroAgain();      // (only made again for the title: his ~150MB isn't held through a lobby and the next load)
       titleTune(); window.__checkVersion && window.__checkVersion();
       window.dispatchEvent(new Event('rs-screen'));
@@ -1951,6 +1959,27 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   // keyboard: Enter to go on (the arrows step the pickers: onArrows())
   document.addEventListener('keydown', (e) => {
     if (start.classList.contains('gone')) return;
+    if (window.LobbyUI && window.LobbyUI.on()) { if (e.key === 'Enter' && current === 'title' && !/INPUT|TEXTAREA|BUTTON/.test(e.target.tagName || '')) $('.playbtn').click(); return; }      // (the new lobby has its own keys)
     if (e.key === 'Enter') { const nxt = { title: 'place', place: 'mode', mode: 'ready' }[current]; if (nxt) show(nxt); else if (current === 'ready') $('#go').click(); }
   });
+  // ---------------------------------------------------------------- THE NEW LOBBY (js/lobbyui.js, on top of these screens)
+  // reads and drives the menus through this and nothing else: the screens above stay the engine (rooms, picks, starting)
+  window.MenuCore = {
+    PLACES, MODES, CHARS, VARIANTS, BOT_MODES, BOT_LV, GAME_IDS, SQUAD: MEET, plain, modeInfo, cardOf, defVar, cardsFor, pcount, lockedCard, mp, show, esc, blip, nameOf, amHost, inviteURL, roomChat,
+    places: () => shownPl().map(i => PLACES[i]), room: () => mpOn(), screen: () => current, going: () => going, gone: () => start.classList.contains('gone'),
+    pick: () => ({ place, mode }),
+    // (the game picked: only one that's played there, isn't locked, and is for this many. False: not that one)
+    setPick(pl, md) { const i = PLACES.findIndex(p => p.id === pl); if (!okPlace(i) || !gameChoices(pl).includes(md) || lockedCard(cardOf(md), pl, mpOn())) return false; pi = i; place = pl; mode = md; try { localStorage.setItem('rs_menu', JSON.stringify({ place, mode })); } catch (e) {} if (mp.sayPick) mp.sayPick(); return true; },
+    // (what's picked still works after going into or out of a room, or a lock coming in: else the first that does)
+    fixPick() { const i = PLACES.findIndex(p => p.id === place), was = place + mode; if (!okPlace(i) && !devGrid) { pi = PLACES.findIndex((p, k) => okPlace(k)); place = PLACES[pi].id; }
+      if (!gameChoices(place).includes(mode) || lockedCard(cardOf(mode), place, mpOn())) { const ids = cardsFor(place, mpOn()).map(m => m.id), L = window.RSLocks.lockedOf(ids); mode = defVar(ids.filter(x => !L.includes(x))[0] || ids[0]); } return was !== place + mode; },
+    char: () => mpChar, setChar(id) { const c = cgrid.querySelector(`.mate[data-id="${id}"]`); if (!c) return; pickChar(c); try { localStorage.setItem('rs_mp_char', mpChar); } catch (e) {} if (mp.net && mp.net.connected && mp.sayHi) { mp.sayHi(); lobby(); } },
+    waiting: () => amHost() ? [...mp.net.players.values()].filter(p => !p.ready) : [], max: () => mp.net ? Math.min(mp.net.max || 20, mp.RO ? mp.RO.optNum('max') : 20) : 20,
+    setReady(on) { if (mp.net && !!mp.ready !== !!on) $('#room-ready').click(); }, setOpt(k, v) { if (!mp.net || !mp.net.host || !mp.RO) return; if (k === 'lock') mp.locked = !!v; else mp.RO.setOpts({ [k]: v }); mp.net.send({ t: 'ropts', o: { ...mp.RO.roomOpts }, lock: mp.locked ? 1 : 0 }); lobby(); },
+    kick(id) { const p = mp.net && mp.net.host && [...mp.net.players.values()].find(x => String(x.id) === String(id)); if (!p) return; mp.net.send({ t: 'kick', to: p.id, why: 'kick' }); sysChat(`${p.name || 'A player'} was removed`); },
+    chat(t) { $('#room-chat-in').value = t; sendChat(); }, status: () => $('#mp-status2').innerHTML,
+    async share() { const u = inviteURL(); if (navigator.share) { try { await navigator.share({ title: 'Ronnie Simulator', text: `Come and eat with me! Room ${mp.net.code}`, url: u }); return 'sent'; } catch (e) { if (e && e.name === 'AbortError') return ''; } } await copyLink(); return $('#room-link-msg').textContent; },
+    async copy() { await copyLink(); return $('#room-link-msg').textContent; },
+    join(code) { mp.picked = true; $('#mp-code2').value = code; $('#mp-join2').click(); }, go: () => window.__menuGo(), titleRoom: () => $('#rejoin-btn'),
+  };
 })();

@@ -23,7 +23,7 @@ import { vrOn } from './config.js';
 const LIP_Y = 0.4595, MOUTH_HW = 0.066, PIVOT = new THREE.Vector3(0, 0.50, 0.09);
 const lipY = (x) => LIP_Y - 0.003 * Math.min(1, (x / MOUTH_HW) ** 2);
 const MOUTH = new THREE.Vector3(0, LIP_Y - 0.004, 0.355);      // just in front of the lips
-const FOOD_SCALE = 2.0, TRAY_SCALE = 1.55;                                       // food is real size; his head is ~2.4x life size
+const FOOD_SCALE = 2.0;                                      // food is real size; his head is ~2.4x life size
 const FOODS = ['burger', 'pizza', 'doughnut', 'hotdog', 'chicken', 'kebab', 'cookie', 'icecream', 'fries', 'sausageroll', 'taco', 'can'];
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -59,7 +59,9 @@ const ANGRY_GLSL = `{
 let HOOKS = null;
 { const P = THREE.EventDispatcher.prototype, add = P.addEventListener;
   P.addEventListener = function (type, fn) { if (HOOKS && type === 'dispose') HOOKS.push([this, fn]); return add.call(this, type, fn); }; }
-export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, sfx, onDead } = {}) {
+// layout (the new title, lobbyui.js): a function giving { mid: where his face sits down the box (0 top, 1 bottom), wide: how much of
+// his world the box shows across, ry: how far up and down the food goes } so he's smaller, in the middle, with six bits of food in a ring
+export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, sfx, onDead, layout } = {}) {
   const W = () => holder.clientWidth || 300, H = () => holder.clientHeight || 300;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' }), hooks = [];
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
@@ -75,6 +77,11 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
   const world = new THREE.Group(); scene.add(world);
   const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 20);
   camera.position.set(0, 0.6, 2.05); camera.lookAt(0, 0.56, 0);
+  // the new title's framing: the lens is set so `wide` of his world fills the box across, and the picture's slid so his face is at `mid`
+  const EYE_Y = 0.56, DIST = 2.05, RING = [[-0.8, 1], [0.8, 0.94], [-0.84, -0.8], [0.84, -0.76], [-0.9, 0.06], [0.9, 0.1]]; let L = null, diving = null;
+  function frameUp() { L = layout(); const w = W(), h = H(); L.off = (0.5 - L.mid) * h; L.tray = 1.5 * Math.min(L.wide, 1.3);
+    camera.fov = 2 * Math.atan(L.wide / 2 * h / w / DIST) * 180 / Math.PI; camera.near = 0.02; camera.position.set(0, 0.6, DIST); camera.lookAt(0, EYE_Y, 0); camera.setViewOffset(w, h, 0, L.off, w, h);
+    SPOTS.forEach((p, i) => { const r = RING[i % 6]; p.set(r[0] * 0.334 * Math.min(L.wide, L.spread || 1.75), EYE_Y + r[1] * L.ry, 0.24); }); fadeU.value.set(0.07, 0.25); }
 
   const gltf = await new GLTFLoader().loadAsync('./assets/ronnie_head.glb');
   let src = null; gltf.scene.traverse(o => { if (!src && o.isMesh) src = o; });
@@ -126,7 +133,7 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
   // ---- inside the mouth ----
   const dark = new THREE.MeshBasicMaterial({ color: 0x2a0606, side: THREE.BackSide });
   const cavity = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12), dark);
-  cavity.scale.set(0.085, 0.068, 0.09); cavity.position.set(0, LIP_Y - 0.014, 0.224); head.add(cavity);
+  cavity.scale.set(0.085, 0.068, 0.09); cavity.position.set(0, LIP_Y - 0.014, 0.224); head.add(cavity); const CAVE = cavity.scale.clone(), cavePos = cavity.position.clone();
   // teeth: a row of individual teeth (gaps, rounded tips, a little shadow at the gum)
   const tc = document.createElement('canvas'); tc.width = 256; tc.height = 32; const tg = tc.getContext('2d');
   tg.fillStyle = '#3a1010'; tg.fillRect(0, 0, 256, 32);
@@ -143,11 +150,15 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
 
   // ---- food: a few bits floating round him that you can drag to his mouth ----
   const SPOTS = [new THREE.Vector3(-0.31, 0.27, 0.32), new THREE.Vector3(0.31, 0.29, 0.32), new THREE.Vector3(0.34, 0.74, 0.2)];
+  if (layout) for (let i = 0; i < 3; i++) SPOTS.push(new THREE.Vector3());
+  const box3 = new THREE.Box3(), size3 = new THREE.Vector3();      // (how big the food round him is drawn. On the new title a long bit (a hot dog) is drawn smaller, so it turns round without going off the side)
+  const TRAY = (o) => { if (!L) return 1.55; if (!o.userData.rad) { const k = o.scale.x, q = o.quaternion.clone(); o.scale.setScalar(1); o.quaternion.identity(); box3.setFromObject(o).getSize(size3); o.userData.rad = Math.max(0.02, Math.hypot(size3.x, size3.z) / 2, size3.y / 2); o.scale.setScalar(k); o.quaternion.copy(q); } return Math.min(L.tray, 0.118 * Math.min(L.wide, 1.3) / o.userData.rad); };
   let fi = Math.floor(Math.random() * FOODS.length);
   let fc = 0; const nextType = () => (++fc % 7 === 0 ? 'broccoli' : FOODS[fi++ % FOODS.length]);      // (now and then a bad one: he spits it out)
   const makeFood = (type) => { const it = new Item(type); const o = it.obj;      // (no golden food: the owner took it out)
     if (it.halo) o.remove(it.halo); for (const h of it.outline || []) h.visible = false; if (o.children[0]) o.children[0].scale.setScalar(1);   // (no in-game glow or extra size on the title screen)
-    o.scale.setScalar(TRAY_SCALE); o.userData.type = type; o.userData.bites = type === 'can' ? 1 : 3; world.add(o); return o; };
+    o.userData.type = type; o.userData.bites = type === 'can' ? 1 : 3; o.scale.setScalar(TRAY(o)); world.add(o); return o; };
+  if (layout) frameUp();
   const tray = SPOTS.map((p, i) => { const o = makeFood(nextType()); o.position.copy(p); o.userData.home = p; o.userData.pop = 1; return o; });
 
   // ---- animation state ----
@@ -157,7 +168,7 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
 
   // eat: bring the food to his mouth, open, bite (a third disappears), chew, repeat, swallow
   function eat(o) {
-    if (eating) return;
+    if (eating || diving) return;
     eating = { o, phase: 'bring', t: 0, from: o.position.clone(), bites: o.userData.bites, chew: 0 };
     o.userData.home && (o.userData.homeless = true);
     if (o.userData.type === 'broccoli') {      // a vegetable: in, then straight back out with a disgusted face (no bite, no chomp)
@@ -172,7 +183,7 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
     const EAT_ROT = new THREE.Euler(-0.55, 0.5, 0.15);
     if (e.phase === 'bring') {
       const u = smooth(0, 1, e.t / 0.3);
-      e.o.position.lerpVectors(e.from, bitePos, u); e.o.scale.setScalar(TRAY_SCALE + (FOOD_SCALE - TRAY_SCALE) * u);
+      e.o.position.lerpVectors(e.from, bitePos, u); e.o.scale.setScalar(TRAY(e.o) + (FOOD_SCALE - TRAY(e.o)) * u);
       e.o.quaternion.slerp(new THREE.Quaternion().setFromEuler(EAT_ROT), Math.min(1, dt * 8));
       jawTarget = 0.12 * u;
       if (u >= 1) { e.phase = e.o.userData.type === 'can' ? 'drink' : 'open'; e.t = 0; }
@@ -224,7 +235,7 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
   const toNdc = (e) => { const r = canvas.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); };
   let downAt = null, moved = 0;
   canvas.addEventListener('pointerdown', (e) => {
-    toNdc(e); downAt = { x: e.clientX, y: e.clientY }; moved = 0;
+    if (diving) return; toNdc(e); downAt = { x: e.clientX, y: e.clientY }; moved = 0;
     ray.setFromCamera(ndc, camera);
     // grab the nearest food under the finger (generous: within ~45px)
     let best = null, bd = 1e9; const r = canvas.getBoundingClientRect();
@@ -234,7 +245,7 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
   canvas.addEventListener('pointermove', (e) => {
     if (downAt) moved = Math.max(moved, Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y));
     toNdc(e);
-    lookX = ndc.x; lookY = ndc.y; lookT = t;
+    lookX = ndc.x; lookY = L ? ndc.y - (1 - 2 * L.mid) : ndc.y; lookT = t;      // (measured from his face, wherever it is in the box)
     if (!dragging) return;
     dragPts.push([performance.now(), e.clientX, e.clientY]); if (dragPts.length > 6) dragPts.shift();
     ray.setFromCamera(ndc, camera); if (ray.ray.intersectPlane(plane, hit)) dragging.position.lerp(hit, 0.7);
@@ -259,7 +270,7 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
       if (b && a && !eating) { const m = mouthPx(), dt = Math.max(16, b[0] - a[0]) / 1000, vx = (b[1] - a[1]) / dt, vy = (b[2] - a[2]) / dt, sp = Math.hypot(vx, vy);
         if (sp > 450) { const tt = ((m.x - b[1]) * vx + (m.y - b[2]) * vy) / (sp * sp), px = b[1] + vx * tt, py = b[2] + vy * tt; if (tt > 0 && tt < 1.2 && Math.hypot(px - m.x, py - m.y) <= m.r * 1.3) eat(o); } }
     }
-    else if (downAt && moved < 10) { toNdc(e); knockFrom(ndc.x, ndc.y); talkT = 1.4; onTap && onTap(); }      // a tap on him
+    else if (downAt && moved < 10) { toNdc(e); const m = L ? mouthPx() : null; if (!m || Math.hypot(e.clientX - m.x, e.clientY - m.y) < m.r * 4) { knockFrom(ndc.x, L ? ndc.y - (1 - 2 * L.mid) : ndc.y); talkT = 1.4; onTap && onTap(); } }      // a tap on him
     downAt = null;
   };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', () => { dragging = null; downAt = null; });
@@ -560,9 +571,9 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
     const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now; t += dt;     // (XR frame times can run on a different clock)
     const inVR = renderer.xr.isPresenting;
     if (!inVR && (renderer.domElement.width !== Math.round(W() * renderer.getPixelRatio()) || renderer.domElement.height !== Math.round(H() * renderer.getPixelRatio()) || fadeU.value.x < -0.5)) {
-      renderer.setSize(W(), H(), false); camera.aspect = W() / H(); camera.updateProjectionMatrix();
-      const rb = new THREE.Raycaster(); rb.setFromCamera(new THREE.Vector2(0, -1), camera); const hb = new THREE.Vector3();
-      if (rb.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.1), hb)) fadeU.value.set(hb.y + 0.004, hb.y + 0.055);
+      renderer.setSize(W(), H(), false); camera.aspect = W() / H(); if (layout && !diving) frameUp(); else camera.updateProjectionMatrix();
+      if (!layout) { const rb = new THREE.Raycaster(); rb.setFromCamera(new THREE.Vector2(0, -1), camera); const hb = new THREE.Vector3();
+      if (rb.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.1), hb)) fadeU.value.set(hb.y + 0.004, hb.y + 0.055); }
     }
     // (he never eats by himself: food only goes in when the player feeds him, by dragging it or flicking it onto his mouth)
     if (!eating && !dragging && talkT <= 0 && spitT <= 0) jawTarget = moodK > 2.4 ? 0.03 : 0;      // (top stage: gritted teeth)
@@ -577,8 +588,13 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
       faceU.value.set(k(moodK / 2.0), k((moodK - 1.0) / 1.6), k((moodK - 2.2) / 0.7), sleepK); }
     if (moodK > 1.5) { const a = (moodK - 1.5) * 0.012; bust.rotation.z = Math.sin(t * 45) * a; bust.position.x = Math.sin(t * 61) * a * 0.8; } else { bust.rotation.z = 0; bust.position.x *= 0.8; }
     if (spitT > 0) { spitT -= dt; jawTarget = 0.3; nod = -0.04; if (spitT <= 0) { jawTarget = 0; nod = 0; } }
+    // in through his mouth (PLAY on the new title): it opens wide, the camera goes in and the food flies past
+    if (diving) { const d = diving; d.t += dt; jawTarget = 0.5; nod = -0.04; lookX = lookY = 0; const u = smooth(0.12, 1, d.t / 0.95), v = u * u;
+      camera.position.lerpVectors(d.from, new THREE.Vector3(0, LIP_Y - 0.03, 0.345), v); camera.lookAt(0, EYE_Y + (LIP_Y - 0.02 - EYE_Y) * smooth(0, 0.7, u), 0); if (L) camera.setViewOffset(W(), H(), 0, L.off * (1 - smooth(0, 0.8, u)), W(), H());
+      for (const o of tray) o.position.add(new THREE.Vector3(o.position.x * 3, (o.position.y - 0.5) * 3, 1).multiplyScalar(dt * 1.6)); if (d.t > 0.86 && !d.said) { d.said = true; d.done && d.done(); } }
+    { const k = smooth(0.32, 0.5, jawOpen); cavity.scale.set(CAVE.x, CAVE.y + 0.085 * k, CAVE.z + 0.03 * k); cavity.position.set(cavePos.x, cavePos.y - 0.075 * k, cavePos.z - 0.03 * k); }      // (the inside of his mouth drops with the jaw, only when it's open that far)
     // jaw follows its target quickly but not instantly (muscle), slides forward a touch as it opens
-    jawOpen += (jawTarget - jawOpen) * Math.min(1, dt * 18);
+    jawOpen += (jawTarget - jawOpen) * Math.min(1, dt * (diving ? 9 : 18));
     jaw.rotation.set(jawOpen, grind, grind * 0.4);
     jaw.position.set(PIVOT.x, PIVOT.y - jawOpen * 0.01, PIVOT.z + jawOpen * 0.03);
     // head: breathing bob, looks at your finger/mouse, leans in for bites, nods to swallow
@@ -591,11 +607,11 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
     bust.rotation.x += (tx - bust.rotation.x) * Math.min(1, dt * 4);
     bust.position.y = Math.sin(t * (1.6 - 0.9 * sleepK)) * (0.004 + 0.007 * sleepK) + knock.x.x * 0.02; bust.scale.y = 1 + 0.012 * sleepK * Math.sin(t * 0.9);      // (asleep: slow deep breaths)
     bust.rotation.z += knock.z.x;
-    if (hinted) { const k = 0.5 + 0.5 * Math.sin(t * 7); for (const m of hinted.mats) m.emissive.setRGB(0.55 * k, 0.4 * k, 0.08 * k); hinted.o.scale.setScalar(TRAY_SCALE * (1 + 0.1 * k)); }
+    if (hinted) { const k = 0.5 + 0.5 * Math.sin(t * 7); for (const m of hinted.mats) m.emissive.setRGB(0.55 * k, 0.4 * k, 0.08 * k); hinted.o.scale.setScalar(TRAY(hinted.o) * (1 + 0.1 * k)); }
     // tray food bobs and spins; new food pops in
     for (const o of tray) {
-      if (o === dragging || o.userData.held || (eating && eating.o === o)) continue;
-      if (o.userData.pop < 1) { o.userData.pop = Math.min(1, o.userData.pop + dt * 3); o.scale.setScalar(TRAY_SCALE * (1 - Math.pow(1 - o.userData.pop, 3))); }
+      if (diving || o === dragging || o.userData.held || (eating && eating.o === o)) continue;
+      if (o.userData.pop < 1) { o.userData.pop = Math.min(1, o.userData.pop + dt * 3); o.scale.setScalar(TRAY(o) * (1 - Math.pow(1 - o.userData.pop, 3))); }
       const h = o.userData.home; o.position.lerp(new THREE.Vector3(h.x, h.y + Math.sin(t * 2 + h.x * 9) * 0.015, h.z), Math.min(1, dt * 6));
       o.userData.spin = (o.userData.spin || Math.random() * 6) + dt * 0.7;
       o.rotation.set(o.userData.type === 'can' ? 0.15 : 0.85, o.userData.spin, 0, 'YXZ');
@@ -605,6 +621,7 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
   }
   renderer.setAnimationLoop(frame);
   function pause() { if (renderer.xr.isPresenting) return;
+    if (diving) { diving = null; jawOpen = jawTarget = nod = 0; for (const o of tray) o.position.copy(o.userData.home); if (layout) frameUp(); }      // (he's himself again next time)
     for (const c of crumbList) world.remove(c); crumbList.length = 0; if (eating) { world.remove(eating.o); eating = null; jawTarget = 0; }      // (nothing left over, mid-bite, when the menu moves on)
     if (running) { running = false; renderer.setAnimationLoop(null); } }
   function resume() { if (!running && !stopped) { running = true; last = performance.now(); renderer.setAnimationLoop(frame); } }
@@ -636,6 +653,8 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
     _menu: menu,
     get inVR() { return renderer.xr.isPresenting; },
     talk(sec = 1.4) { talkT = sec; },
+    // go in through his mouth: done() is called as it goes dark, just before the end
+    dive(done) { if (diving || renderer.xr.isPresenting) return; if (eating) { eating.o.visible = false; eating = null; } dragging = null; grind = 0; diving = { t: 0, done, from: camera.position.clone() }; },
     knock(nx = 0, ny = 0) { knockFrom(nx, ny); },
     sleep(on) { asleep = !!on; },
     get asleep() { return asleep; },
@@ -653,7 +672,7 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
     get busy() { return !!eating; },
     eatNow() { if (!eating) eat(tray[0]); },
     get lost() { return lost; },
-    _debug: { head, redecodeSkin, get knock() { return Math.max(Math.abs(knock.x.x), Math.abs(knock.y.x), Math.abs(knock.z.x)); }, get sleepK() { return sleepK; }, nextTypes: (n) => { const r = []; for (let k = 0; k < n; k++) r.push(nextType()); return r; }, setFood(i, type) { const old = tray[i]; world.remove(old); const n = makeFood(type); n.userData.home = old.userData.home; n.position.copy(old.userData.home); n.userData.pop = 1; n.scale.setScalar(TRAY_SCALE); tray[i] = n; return n; }, geo, faceU, bust, pick(sx, sy) { const r = canvas.getBoundingClientRect(); ndc.set(((sx - r.left) / r.width) * 2 - 1, -((sy - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); const h = ray.intersectObject(head)[0]; return h ? head.worldToLocal(h.point.clone()).toArray() : null; }, mat, set open(v) { jawTarget = v; talkT = 99; jawOpen = v; }, camera, tray, world, panel, renderer, MOUTH },
+    _debug: { head, redecodeSkin, get knock() { return Math.max(Math.abs(knock.x.x), Math.abs(knock.y.x), Math.abs(knock.z.x)); }, get sleepK() { return sleepK; }, nextTypes: (n) => { const r = []; for (let k = 0; k < n; k++) r.push(nextType()); return r; }, setFood(i, type) { const old = tray[i]; world.remove(old); const n = makeFood(type); n.userData.home = old.userData.home; n.position.copy(old.userData.home); n.userData.pop = 1; n.scale.setScalar(TRAY(n)); tray[i] = n; return n; }, geo, faceU, bust, pick(sx, sy) { const r = canvas.getBoundingClientRect(); ndc.set(((sx - r.left) / r.width) * 2 - 1, -((sy - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); const h = ray.intersectObject(head)[0]; return h ? head.worldToLocal(h.point.clone()).toArray() : null; }, mat, set open(v) { jawTarget = v; talkT = 99; jawOpen = v; }, camera, tray, world, panel, renderer, MOUTH },
   };
 }
 

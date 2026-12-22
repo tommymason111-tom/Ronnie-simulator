@@ -92,18 +92,26 @@ function addNotes(list) {
 }
 const dropNote = (key) => saveNotes(notesStored().filter(n => noteKey(n) !== key));
 
+// the new menus (lobbyui.js) ask for a name themselves, when PLAY is pressed. Nobody's kept out if the server can't be reached:
+// the name they typed is used, and asked for again on the next heartbeat that gets through
+const lobUI = () => document.documentElement.classList.contains('lob') && !document.body.classList.contains('hero-vr');
+const needName = () => !S.me.u && !LS.get('rs_uname', '') && !noName();
+async function wantName() { const w = LS.get('rs_uname_want', ''); if (!w || S.me.u || noName()) return; LS.set('rs_uname_want', '');
+  const j = await call({ a: 'name', u: w }); if (j && j.u && !j.error) { S.me.u = j.u; LS.set('rs_uname', j.u); draw(); } else if (!j) LS.set('rs_uname_want', w); else if (!inGame()) askName('need'); }
+
 // ---- the heartbeat
 let hbT = 0, lastHb = 0, firstAsked = false;
 async function hb() {
   clearTimeout(hbT); if (document.hidden) { hbT = setTimeout(hb, 15000); return; }
   lastHb = Date.now(); const before = S.inq.map(p => p.id).join();
   const j = await call({ a: 'hb', c: myChar(), pid: devicePid(), ...doing() });
-  if (j && j.ok) { S.id = j.id; LS.set('rs_fcode', j.id); S.me = j.me || S.me; if (S.me.u || !noName()) LS.set('rs_uname', S.me.u || '');      // (tests, which skip the prompt, set rs_uname themselves: a server with no name for them doesn't wipe it)
+  if (j && j.ok) { S.id = j.id; LS.set('rs_fcode', j.id); S.me = j.me || S.me; if (S.me.u || !(noName() || LS.get('rs_uname_want', ''))) LS.set('rs_uname', S.me.u || '');      // (tests, which skip the prompt, set rs_uname themselves: a server with no name for them doesn't wipe it)
     LS.set('rs_mypic', S.me.pic || '');
     S.friends = j.friends || []; S.inq = j.inq || []; S.out = j.out || []; S.bl = j.bl || []; S.now = j.now || Date.now();
     addNotes([...(j.inv || []).map(v => ({ k: 'inv', id: v.f, ...v })), ...(j.nt || []).map(v => ({ ...v, k: 'acc' }))]);
     if (S.inq.map(p => p.id).join() !== before && S.inq.length) pulse();
-    if (!firstAsked && !S.me.u && !noName() && !inGame() && LS.get('rs_uname_asked', '') !== '1') { firstAsked = true; setTimeout(() => askName('first'), 600); } }
+    wantName();
+    if (!lobUI() && !firstAsked && !S.me.u && !noName() && !inGame() && LS.get('rs_uname_asked', '') !== '1') { firstAsked = true; setTimeout(() => askName('first'), 600); } }
   hbT = setTimeout(hb, S.avail === false ? 120000 : 15000);
   draw();
 }
@@ -241,6 +249,7 @@ function profileHtml() {
 }
 function draw(force) {
   drawBtn(); drawBell(); decorateLobby(); if (notesEl) drawNotes();
+  try { dispatchEvent(new CustomEvent('rs-friends')); } catch (e) {}      // (the new lobby's bell, friends row and ADD FRIEND buttons: lobbyui.js)
   if (!el) return;
   const on = S.friends.filter(f => f.on).length, soon = S.avail === false;
   const order = [...S.friends].sort((a, b) => (b.on - a.on) || ((b.s === 'game') - (a.s === 'game')) || (b.seen - a.seen) || nm(a).localeCompare(nm(b)));
@@ -317,26 +326,35 @@ function askName(mode = 'first', then) {
   ensureCss(); if (unEl) unEl.remove();
   unEl = document.createElement('div'); unEl.id = 'fr-uname'; unEl.className = 'frm'; unEl.setAttribute('role', 'dialog'); unEl.setAttribute('aria-label', 'Pick a username');
   const title = mode === 'change' ? 'CHANGE YOUR USERNAME' : 'PICK A USERNAME', why = mode === 'need' ? 'You need a username to play with mates and add friends.' : mode === 'change' ? 'You can change it once a day, so nobody can swap names to pretend to be someone else.' : 'Your mates find you by it, and it\'s how you show up in their friends list.';
-  unEl.innerHTML = `<div class="box"><h2>${I('person')}${title}</h2><p>${why}</p>
+  const sign = lobUI(), typed = () => unEl && unEl.querySelector('#fr-un-in').value.trim();
+  if (sign) unEl.classList.add('sg');      // (the new menus: a pub sign on two chains drops down, with your name going up on it as you type. css/lobby.css)
+  unEl.innerHTML = sign ? `<div class="sgn"><i class="chn"></i><i class="chn r"></i><div class="brd">${mode === 'first' ? '' : '<button type="button" class="sx" data-later="1" aria-label="Close">&times;</button>'}<div class="arms" aria-hidden="true"><small>THE</small><b></b><small>ARMS</small></div>
+    <label for="fr-un-in">${title}</label><input type="text" id="fr-un-in" maxlength="16" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Username" value="${esc(mode === 'change' ? S.me.u : '')}">
+    <div class="avail" id="fr-un-av" aria-live="polite">${mode === 'change' ? 'You can change it once a day.' : "3 to 16 letters, numbers or underscores. Please don't use your full name."}</div><button type="button" class="sgo" data-save="1" disabled>${mode === 'change' ? 'CHANGE IT' : "THAT'S ME"}</button></div></div>` : `<div class="box"><h2>${I('person')}${title}</h2><p>${why}</p>
     <input id="fr-un-in" maxlength="16" placeholder="e.g. big_ron_99" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(mode === 'change' ? S.me.u : '')}">
     <div class="rules">3 to 16 letters, numbers or _ · keep it friendly</div><div class="avail" id="fr-un-av"></div>
     <div class="two"><button data-later="1">${mode === 'first' ? 'LATER' : 'CANCEL'}</button><button class="go" data-save="1" disabled>${mode === 'change' ? 'CHANGE' : "THAT'S ME"}</button></div><div class="fr-msg"></div></div>`;
   document.body.appendChild(unEl);
+  const arms = () => { const b = sign && unEl && unEl.querySelector('.arms b'); if (!b) return; const v = typed(); b.textContent = v || 'YOUR NAME'; b.classList.toggle('no', !v); b.style.fontSize = '34px'; const w = b.scrollWidth; if (w > 268) b.style.fontSize = Math.floor(34 * 268 / w) + 'px'; }; arms();
+  const shut = (f) => { const e = unEl; unEl = null; if (!e) return f && f(); if (!sign) { e.remove(); return f && f(); } e.classList.add('up'); setTimeout(() => e.remove(), 400); if (f) setTimeout(f, 240); };      // (the sign's pulled back up)
   const inp = unEl.querySelector('#fr-un-in'), av = unEl.querySelector('#fr-un-av'), go = unEl.querySelector('[data-save]'); let t = 0, seq = 0;
   const check = async () => { const u = inp.value.trim(), my = ++seq; go.disabled = true;
     if (!u) { av.textContent = ''; return; } if (!UN_RE.test(u)) { av.className = 'avail no'; av.textContent = u.length < 3 ? 'At least 3 characters' : 'Only letters, numbers and _'; return; }
     if (u === S.me.u) { av.className = 'avail ok'; av.textContent = "That's your name now"; return; }
     av.className = 'avail'; av.textContent = 'Checking…'; const j = await call({ a: 'check', u }); if (my !== seq) return;
-    if (j && j.ok) { av.className = 'avail ok'; av.textContent = '@' + u + ' is free!'; go.disabled = false; } else { av.className = 'avail no'; av.textContent = errText(j); } };
-  inp.addEventListener('input', () => { inp.value = inp.value.replace(/[^A-Za-z0-9_]/g, '').slice(0, 16); clearTimeout(t); t = setTimeout(check, 350); });
+    if (j && j.ok) { av.className = 'avail ok'; av.textContent = sign ? 'That one is free' : '@' + u + ' is free!'; go.disabled = false; } else if (sign && !j && mode === 'first') { av.className = 'avail'; av.textContent = "Can't check it just now. You can still go in."; go.disabled = false; } else { av.className = 'avail no'; av.textContent = errText(j); } };
+  inp.addEventListener('input', () => { inp.value = inp.value.replace(/[^A-Za-z0-9_]/g, '').slice(0, 16); arms(); clearTimeout(t); t = setTimeout(check, 350); });
   inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !go.disabled) go.click(); });
   unEl.addEventListener('click', async (e) => { const b = e.target.closest('button'); if (!b || b.disabled) return;
-    if (b.dataset.later) { if (mode === 'first') LS.set('rs_uname_asked', '1'); unEl.remove(); unEl = null; return; }
+    if (b.dataset.later) { if (mode === 'first') LS.set('rs_uname_asked', '1'); shut(); return; }
     if (b.dataset.save) { b.disabled = true; const j = await call({ a: 'name', u: inp.value.trim() });
+      if (sign && !j && mode === 'first') { const w = inp.value.trim(); LS.set('rs_uname', w); LS.set('rs_uname_want', w); LS.set('rs_uname_asked', '1'); inp.blur(); shut(then); return; }
       if (!j || j.error) { av.className = 'avail no'; av.textContent = errText(j); return; }
-      S.me.u = j.u; LS.set('rs_uname', j.u); LS.set('rs_uname_asked', '1'); unEl.remove(); unEl = null; await hb(); if (then) then(); } });
+      S.me.u = j.u; LS.set('rs_uname', j.u); LS.set('rs_uname_asked', '1'); if (sign) { inp.blur(); hb(); shut(then); return; } unEl.remove(); unEl = null; await hb(); if (then) then(); } });
   if (mode === 'change' && S.me.next > Date.now()) { av.className = 'avail no'; av.textContent = 'You can change it again ' + new Date(S.me.next).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' }) + '.'; }
-  setTimeout(() => { try { inp.focus(); } catch (e) {} }, 100);
+  setTimeout(() => { try { inp.focus({ preventScroll: true }); } catch (e) {} }, 100);
+  if (sign) { const vv = window.visualViewport, e = unEl, fit = () => { if (!e.isConnected) { if (vv) vv.removeEventListener('resize', fit); removeEventListener('resize', fit); return; }      // (as low as the middle, up just enough for the phone's keyboard, and smaller only if it has to be)
+      const h = vv ? vv.height : innerHeight, z = Math.min(innerHeight < 480 || h < 360 ? Math.max(0.62, (h - 12) / 364) : Math.min(1.25, innerHeight / 760), innerWidth / 356, 1.25), sg = e.querySelector('.sgn'); sg.style.scale = z.toFixed(3); sg.style.translate = `0 ${Math.round((vv ? vv.offsetTop : 0) + h / 2 - innerHeight / 2)}px`; }; fit(); if (vv) vv.addEventListener('resize', fit); addEventListener('resize', fit); }
 }
 // (multiplayer needs a username: HOST / JOIN / the WITH MATES button wait for one; never when friends aren't switched on)
 document.addEventListener('click', (e) => {
@@ -374,14 +392,16 @@ function pulse() { if (!bell) drawBell(); if (!bell) return; bell.classList.remo
 // Notifications still arrive and count: the badge on the home bell tells the player when they're back. Fixed top-left corner.)
 const atHome = () => { const st = document.getElementById('start'), t = st && st.querySelector('.screen[data-s="title"]'), ls = document.getElementById('loadscreen'), bt = document.getElementById('boot');
   return !!(st && !(bt && !bt.classList.contains('done')) && !st.classList.contains('gone') && t && t.classList.contains('on') && !(ls && ls.classList.contains('on'))); };
-function placeBell() { clearTimeout(placeT); if (bell) { bell.hidden = !(S.avail === true && atHome() && !(window.RS && window.RS.renderer && window.RS.renderer.xr && window.RS.renderer.xr.isPresenting)); if (bell.hidden) closeNotes(); else if (notesEl) posNotes(); } placeT = setTimeout(placeBell, 400); }
+function placeBell() { clearTimeout(placeT); if (bell) { bell.hidden = !(S.avail === true && atHome() && !(window.RS && window.RS.renderer && window.RS.renderer.xr && window.RS.renderer.xr.isPresenting)); if (bell.hidden && !(bellAt && lobUI())) closeNotes(); else if (notesEl) posNotes(); } placeT = setTimeout(placeBell, 400); }
 addEventListener('resize', () => { if (bell) placeBell(); });
 addEventListener('rs-screen', () => { if (bell) placeBell(); else drawBell(); });      // (a menu page was opened: menu.js show(); or the first load's done. Made now if it wasn't yet: the server can answer before the first load's finished, and the bell didn't come up till the next check, a quarter of a minute later)
 function openNotes() { ensureCss(); notesEl = document.createElement('div'); notesEl.id = 'fr-notes'; notesEl.setAttribute('role', 'dialog'); notesEl.setAttribute('aria-label', 'Notifications');
   notesEl.addEventListener('click', onNote); document.body.appendChild(notesEl); drawNotes(); posNotes(); markRead(); drawBell(); hb(); }
-function closeNotes() { if (notesEl) notesEl.remove(); notesEl = null; }
-document.addEventListener('pointerdown', (e) => { if (notesEl && !e.target.closest('#fr-notes, #fr-bell')) closeNotes(); }, true);
-function posNotes() { if (!notesEl || !bell) return; const r = bell.getBoundingClientRect(), w = notesEl.offsetWidth, h = notesEl.offsetHeight;
+function closeNotes() { if (notesEl) notesEl.remove(); notesEl = null; bellAt = null; }
+// (the lobby's own bell, lobbyui.js: the same list, under that button)
+let bellAt = null; const toggleNotes = (b) => { if (notesEl) { closeNotes(); return; } bellAt = b; openNotes(); };
+document.addEventListener('pointerdown', (e) => { if (notesEl && !e.target.closest('#fr-notes, #fr-bell, #lob [data-a="bell"]')) closeNotes(); }, true);
+function posNotes() { if (bellAt && !bellAt.isConnected) bellAt = document.querySelector('#lob [data-a="bell"]'); const at = bellAt || bell; if (!notesEl || !at) return; const r = at.getBoundingClientRect(), w = notesEl.offsetWidth, h = notesEl.offsetHeight;
   notesEl.style.left = Math.round(Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2))) + 'px';
   notesEl.style.top = Math.round(r.bottom + 8 + h < innerHeight ? r.bottom + 8 : Math.max(8, r.top - 8 - h)) + 'px'; }
 function drawNotes() {
@@ -440,7 +460,7 @@ function settingsBtn() {
   b.addEventListener('click', () => { const x = document.getElementById('set-close'); if (x) x.click(); open('profile'); }); if (slot) slot.append(b); else after.after(b);
 }
 
-window.RSFriends = { code: () => S.id || '', state: S, open, close, hb, join, add, askName, hiInfo, fromHi, placeBell, notes, unread, shrinkPhoto,
+window.RSFriends = { rel, needName, bell: toggleNotes, code: () => S.id || '', state: S, open, close, hb, join, add, askName, hiInfo, fromHi, placeBell, notes, unread, shrinkPhoto,
   api: (body) => call(body), picSrc };      // (api, picSrc: the leaderboards' PLAYER STATS, leaderboard.js)
 drawBtn(); settingsBtn();
 { const box = document.getElementById('room-players'); if (box) new MutationObserver(() => decorateLobby()).observe(box, { childList: true }); }
