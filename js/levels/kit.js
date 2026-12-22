@@ -628,7 +628,8 @@ export function bakeAO(parts, boxes, { reach = 0.32, strength = 0.55, floor = 0 
   boxes.forEach((b, i) => { if (b.max[0] - b.min[0] > 40 || b.max[2] - b.min[2] > 40) return;
     for (let x = Math.floor((b.min[0] - reach) / G); x <= Math.floor((b.max[0] + reach) / G); x++) for (let z = Math.floor((b.min[2] - reach) / G); z <= Math.floor((b.max[2] + reach) / G); z++) {
       const k = key(x, z); let l = grid.get(k); if (!l) grid.set(k, l = []); l.push(i); } });
-  const solid = (x, y, z, l) => { if (y < floor - 0.002) return true; for (let j = 0; j < l.length; j++) { const o = l[j] * 6;
+  let near = new Int32Array(64), nn = 0;      // (the boxes a point's looks can reach: usually none or one or two of the square's dozens, picked out once instead of all being tried 14 times)
+  const solid = (x, y, z) => { if (y < floor - 0.002) return true; for (let j = 0; j < nn; j++) { const o = near[j];
     if (x > BX[o] && x < BX[o + 3] && y > BX[o + 1] && y < BX[o + 4] && z > BX[o + 2] && z < BX[o + 5]) return true; } return false; };
   const t1 = [0, 0, 0], t2 = [0, 0, 0], NONE = [];
   for (const g of parts) {
@@ -638,6 +639,10 @@ export function bakeAO(parts, boxes, { reach = 0.32, strength = 0.55, floor = 0 
     for (let i = 0; i < P.count; i++) {
       const px = pa[i * 3], py = pa[i * 3 + 1], pz = pa[i * 3 + 2], nx = na[i * 3], ny = na[i * 3 + 1], nz = na[i * 3 + 2];
       const l = grid.get(key(Math.floor(px / G), Math.floor(pz / G))) || NONE; if (!l.length && py > reach + floor) continue;
+      // (how far a look can get, and some over: the frame isn't square to a leaning face)
+      const nl = Math.sqrt(nx * nx + ny * ny + nz * nz), far = 0.02 * nl + reach * 1.5 * Math.max(1, nl); nn = 0; if (near.length < l.length) near = new Int32Array(l.length * 2);
+      for (let j = 0; j < l.length; j++) { const o = l[j] * 6; if (px + far > BX[o] && px - far < BX[o + 3] && py + far > BX[o + 1] && py - far < BX[o + 4] && pz + far > BX[o + 2] && pz - far < BX[o + 5]) near[nn++] = o; }
+      if (!nn && py - far >= floor) continue;
       // a frame round the normal: the looks fan out over the face
       if (Math.abs(ny) < 0.9) { t1[0] = -nz; t1[1] = 0; t1[2] = nx; } else { t1[0] = 1; t1[1] = 0; t1[2] = 0; }
       let m = Math.hypot(t1[0], t1[1], t1[2]) || 1; t1[0] /= m; t1[1] /= m; t1[2] /= m;
@@ -646,7 +651,7 @@ export function bakeAO(parts, boxes, { reach = 0.32, strength = 0.55, floor = 0 
       for (let di = 0; di < AO_DIRS.length; di++) { const ad = AO_DIRS[di], a = ad[0], b = ad[1], c = ad[2];
         const dx = t1[0] * a + nx * b + t2[0] * c, dy = t1[1] * a + ny * b + t2[1] * c, dz = t1[2] * a + nz * b + t2[2] * c;
         const ox = px + nx * 0.015, oy = py + ny * 0.015, oz = pz + nz * 0.015;
-        if (solid(ox + dx * reach * 0.45, oy + dy * reach * 0.45, oz + dz * reach * 0.45, l) || solid(ox + dx * reach, oy + dy * reach, oz + dz * reach, l)) hit++;
+        if (solid(ox + dx * reach * 0.45, oy + dy * reach * 0.45, oz + dz * reach * 0.45) || solid(ox + dx * reach, oy + dy * reach, oz + dz * reach)) hit++;
       }
       if (!hit) continue;
       const k = 1 - strength * Math.pow(hit / AO_DIRS.length, 0.75);
@@ -658,28 +663,43 @@ export function bakeAO(parts, boxes, { reach = 0.32, strength = 0.55, floor = 0 
 // BAKED LIGHT FALLOFF: the room's lamps (and real lights) brighten the corners of walls, floors and furniture near them
 // and the rest falls off into shade, in the vertex colours, once while the level is built (no textures, nothing per frame).
 // items: [{ g: geometry with position/normal/color, M: its world matrix (none: already in the world) }]; lamps: [x, y, z, weight, reach]
+// Each point is lit only by the lamps that can reach its square metre of floor, not tried against every lamp there is (the
+// restaurant: 3.7 million points by 222 lamps, 3 seconds of its load). The same lamps in the same order, so the same sums
+// to the last bit.
+const plain = (a) => a.array instanceof Float32Array && !a.isInterleavedBufferAttribute && a.itemSize === 3;
 export function bakeLight(items, lamps, inside, { base = 0.62, gain = 0.85, cap = 1.0 } = {}) {
   if (!lamps.length) return;
   const p = new THREE.Vector3(), n = new THREE.Vector3(), NM = new THREE.Matrix3(), Ls = [];
   let sum = 0, cnt = 0;
+  // (which lamps reach a square: worked out the first time a point's in it. A hair over their reach, so rounding never drops one)
+  const near = new Map(), NONE = new Float64Array(0);
+  const nearOf = (cx, cz) => { const k = cx * 131072 + cz; let l = near.get(k); if (l) return l; const o = [];
+    for (const [x, y, z, w, R] of lamps) { const dx = Math.max(cx - x, x - cx - 1, 0), dz = Math.max(cz - z, z - cz - 1, 0), r = R + 1e-3; if (dx * dx + dz * dz <= r * r) o.push(x, y, z, w, R); }
+    near.set(k, l = o.length ? Float64Array.from(o) : NONE); return l; };
+  let lx = NaN, lz = NaN, lin = false, ccx = NaN, ccz = NaN, cl = NONE;      // (the last point's place, and whether it was inside; the last square's lamps: a box's corners come in runs)
   for (const { g, M } of items) {
     const P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color; if (!P || !N || !C) { Ls.push(null); continue; }
     if (M) NM.getNormalMatrix(M);
-    const LA = new Float32Array(P.count).fill(-1); Ls.push(LA);
-    for (let i = 0; i < P.count; i++) {
-      p.fromBufferAttribute(P, i); n.fromBufferAttribute(N, i); if (M) { p.applyMatrix4(M); n.applyMatrix3(NM).normalize(); }
-      if (!inside(p.x, p.z)) continue;
+    const LA = new Float32Array(P.count).fill(-1), fast = !M && plain(P) && plain(N), pa = P.array, na = N.array; Ls.push(LA);
+    for (let i = 0, i3 = 0; i < P.count; i++, i3 += 3) {
+      let px, py, pz, nx, ny, nz;
+      if (fast) { px = pa[i3]; py = pa[i3 + 1]; pz = pa[i3 + 2]; nx = na[i3]; ny = na[i3 + 1]; nz = na[i3 + 2]; }
+      else { p.fromBufferAttribute(P, i); n.fromBufferAttribute(N, i); if (M) { p.applyMatrix4(M); n.applyMatrix3(NM).normalize(); } px = p.x; py = p.y; pz = p.z; nx = n.x; ny = n.y; nz = n.z; }
+      if (px !== lx || pz !== lz) { lx = px; lz = pz; lin = inside(px, pz); }
+      if (!lin) continue;
+      const cx = Math.floor(px), cz = Math.floor(pz); if (cx !== ccx || cz !== ccz) { ccx = cx; ccz = cz; cl = nearOf(cx, cz); }
       let L = 0;
-      for (let li = 0; li < lamps.length; li++) { const lp = lamps[li], x = lp[0], y = lp[1], z = lp[2], w = lp[3], R = lp[4], dx = x - p.x, dz = z - p.z; if (dx > R || dx < -R || dz > R || dz < -R) continue;      // (indexed, not unpacked: nothing made per point, per lamp)
-        const dy = y - p.y, d = Math.sqrt(dx * dx + dy * dy + dz * dz); if (d >= R) continue;
-        const f = 1 - d / R, face = (dx * n.x + dy * n.y + dz * n.z) / (d || 1);
-        L += w * f * f * (0.3 + 0.7 * Math.max(0, face)); }
+      for (let q = 0; q < cl.length; q += 5) { const R = cl[q + 4], dx = cl[q] - px, dz = cl[q + 2] - pz; if (dx > R || dx < -R || dz > R || dz < -R) continue;
+        const dy = cl[q + 1] - py, d = Math.sqrt(dx * dx + dy * dy + dz * dz); if (d >= R) continue;
+        const f = 1 - d / R, face = (dx * nx + dy * ny + dz * nz) / (d || 1);
+        L += cl[q + 3] * f * f * (0.3 + 0.7 * Math.max(0, face)); }
       LA[i] = base + gain * Math.min(L, cap); sum += LA[i]; cnt++;
     }
   }
   // (light moved about, not added: the room keeps its overall brightness, so only the falloff shows)
   const norm = cnt ? cnt / sum : 1;
-  items.forEach(({ g }, j) => { const LA = Ls[j]; if (!LA) return; const C = g.attributes.color;
-    for (let i = 0; i < LA.length; i++) if (LA[i] >= 0) { const k = Math.min(1.4, LA[i] * norm); C.setXYZ(i, C.getX(i) * k, C.getY(i) * k, C.getZ(i) * k); }
+  items.forEach(({ g }, j) => { const LA = Ls[j]; if (!LA) return; const C = g.attributes.color, ca = C.array, fast = plain(C);
+    for (let i = 0; i < LA.length; i++) if (LA[i] >= 0) { const k = Math.min(1.4, LA[i] * norm);
+      if (fast) { ca[i * 3] *= k; ca[i * 3 + 1] *= k; ca[i * 3 + 2] *= k; } else C.setXYZ(i, C.getX(i) * k, C.getY(i) * k, C.getZ(i) * k); }
     C.needsUpdate = true; if (CAN_FREE && LA.byteLength > 64) try { LA.buffer.transfer(0); } catch (e) {} });      // (each piece's light let go there and then: see freeOnceMerged)
 }
