@@ -7,7 +7,7 @@
 // The songs themselves aren't part of the game's files: the host adds them once from their own phone / headset
 // (ADD SONGS) and they're kept on that device. The library below names them; any other song can be added too.
 import * as THREE from 'three';
-import { initAudio, musicBus } from './audio.js';
+import { initAudio, musicBus, put } from './audio.js';
 import { sp, bev, meshOf, PLAIN, FABRIC, LEATHER, METAL, PAINT } from './levels/surface.js';
 
 export const LIBRARY = [
@@ -180,7 +180,7 @@ export class Music {
     // the speakers thump along
     const beat = this.state.playing && !this.el.paused ? Math.max(0, Math.sin(this.t * Math.PI * 4.1)) ** 3 : 0;
     for (const s of this.speakers || []) { for (const c of s.cones) c.position.z = (c.geometry.type === 'SphereGeometry' ? 0.162 : 0.15) + beat * 0.012; s.led.material.color.setHex(beat > 0.5 ? 0x39ff14 : 0x29b6f6); }
-    if (this.panner && this.srcPos) { const t = bus.ctx.currentTime; if (this.panner.positionX) { this.panner.positionX.setValueAtTime(this.srcPos.x, t); this.panner.positionY.setValueAtTime(this.srcPos.y, t); this.panner.positionZ.setValueAtTime(this.srcPos.z, t); } else this.panner.setPosition(this.srcPos.x, this.srcPos.y, this.srcPos.z); }
+    if (this.panner && this.srcPos) { if (this.panner.positionX) { put(this.panner.positionX, this.srcPos.x, 0.01); put(this.panner.positionY, this.srcPos.y, 0.01); put(this.panner.positionZ, this.srcPos.z, 0.01); } else this.panner.setPosition(this.srcPos.x, this.srcPos.y, this.srcPos.z); }
     // the host keeps everyone in step (and tells late arrivals what's on)
     if (this.net.connected && this.net.host && this.state.key && (this.syncT -= dt) <= 0) { this.syncT = 4; this.broadcast(); }
     // a guest still waiting on a song that's stopped arriving: ask the host again
