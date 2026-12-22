@@ -5,18 +5,19 @@ jobs:
   part:
     name: ${{ matrix.n }}
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { n: halfshot-webkit, P: halfshot, R: "1", b: webkit }
-          - { n: whole-webkit, P: whole, R: "1 2 3", b: webkit }
-          - { n: all-webkit, P: "", R: "1", b: webkit }
-          - { n: whole-chromium, P: whole, R: "1", b: chromium }
-          - { n: whole-firefox, P: whole, R: "1", b: firefox }
-          - { n: all-chromium, P: "", R: "1", b: chromium }
-          - { n: all-firefox, P: "", R: "1", b: firefox }
+          - { n: whole-webkit, T: loadinstant, P: "whole", W: "", R: "1 2 3", b: webkit }
+          - { n: all-webkit, T: loadinstant, P: "", W: "", R: "1", b: webkit }
+          - { n: all-firefox, T: loadinstant, P: "", W: "", R: "1", b: firefox }
+          - { n: all-chromium, T: loadinstant, P: "", W: "", R: "1", b: chromium }
+          - { n: loadink-chromium, T: loadink, P: "", W: "", R: "1", b: chromium }
+          - { n: titlehide-chromium, T: titlehide, P: "", W: "", R: "1", b: chromium }
+          - { n: titlehide-firefox, T: titlehide, P: "", W: "", R: "1", b: firefox }
+          - { n: titlehide-webkit, T: titlehide, P: "join,closed", W: "", R: "1", b: webkit }
     defaults:
       run:
         working-directory: tests
@@ -27,10 +28,20 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npx playwright install --with-deps ${{ matrix.b }}
-      - run: f=0; for i in ${{ matrix.R }}; do echo "ROUND $i"; xvfb-run -a node run.mjs loadinstant || f=1; done; exit $f
+      - run: mkdir -p "$GITHUB_WORKSPACE/shots"
+      - run: f=0; for i in ${{ matrix.R }}; do echo "ROUND $i"; xvfb-run -a node run.mjs ${{ matrix.T }} || f=1; done; exit $f
         env:
           BROWSER: ${{ matrix.b }}
           HEADED: ${{ matrix.b == 'firefox' && '1' || '' }}
           PART: ${{ matrix.P }}
+          WHICH: ${{ matrix.W }}
+          SHOT_DIR: ${{ github.workspace }}/shots
       - if: ${{ !cancelled() }}
         run: sudo dmesg -T | grep -i -E 'segfault|general protection|trap|killed process|out of memory|oom' | tail -12 || true; free -m
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: shots-${{ matrix.n }}
+          path: shots
+          if-no-files-found: ignore
+          retention-days: 5

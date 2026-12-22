@@ -49,9 +49,10 @@
     if (packs[shape]) return; packs[shape] = fetch(url('small_' + shape, '.json'), { priority: 'high' }).then(r => r.json()).then(o => { for (const n in o) { const i = stand('lsblur', o[n]); whole(i).then((w) => { if (!w) return; near[n] = i; const J = on ? on.J : job, d = J && J.n === n && root() && root().querySelector('.lsrows'); if (d) d.after(i); }); } }).catch(() => { delete packs[shape]; });
   }
   function under(J) {      // both of them beneath everything, for as long as it's on: whatever happens to the picture there's never bare sky and ground
-    const r = root(), d = document.createElement('div'); r.querySelectorAll('.lsrows, .lsblur').forEach(e => e.remove()); d.className = 'lsrows'; d.style.background = rows(J.n); r.prepend(d); if (near[J.n]) d.after(near[J.n]);
+    const r = root(), d = document.createElement('div'); r.querySelectorAll('.lsrows, .lsblur').forEach(e => e.remove()); d.className = 'lsrows'; d.style.background = rows(J.n); ls().style.setProperty('--lsfoot', foot(J.n)); r.prepend(d); if (near[J.n]) d.after(near[J.n]);
   }
   // (the colours as thin bands, each a mix of the two rows of the grid it's between, so it's soft without a CSS blur: a blurred full-screen layer coming and going is hard work for an iPad, and while one was up WebKit on Linux crashed)
+  const foot = (n) => { const c = (PICS[n] ? PICS[n][1].match(/.../g) : ['546']), s = SHAPES[n.slice(-1)], b = c.slice(-(s[0] > s[1] ? 12 : 8)); return `rgb(${[0, 1, 2].map(i => Math.round(b.reduce((t, h) => t + parseInt(h[i], 16) * 17, 0) / b.length)).join()})`; };      // (the picture's bottom row, one colour: what's below the page when the screen's ahead of it, index.html)
   const rows = (n) => {
     const c = (PICS[n] ? PICS[n][1].match(/.../g) : []).map(h => [...h].map(d => parseInt(d, 16) * 17)), s = SHAPES[n.slice(-1)], X = s[0] > s[1] ? 12 : 8, Y = c.length / X, B = Y * 6, o = [];
     for (let b = 0; b < B; b++) { const y = Math.max(0, Math.min(Y - 1, (b + 0.5) / 6 - 0.5)), a = Math.floor(y), e = Math.min(Y - 1, a + 1), k = y - a, q = []; for (let x = 0; x < X; x++) q.push('#' + c[a * X + x].map((v, i) => Math.round(v + (c[e * X + x][i] - v) * k).toString(16).padStart(2, '0')).join('')); o.push(`linear-gradient(90deg,${q.join()}) 0 ${(b / (B - 1) * 100).toFixed(2)}%/100% ${(100 / B + 0.3).toFixed(2)}% no-repeat`); } return o.join();
@@ -172,6 +173,6 @@
   small(shapeOf(...box()));
   try { const q = new URLSearchParams(location.search), p = (window.__seamless && window.__seamless.place) || (q.get('go') && q.get('place')); if (p && PL[p]) { const J = make(p, moodFor(p)); if (window.__seamless && ls().classList.contains('on') && !root().querySelector('.lsrows')) { look(p, J.mood); under(J); } } } catch (e) {}
   // (the look of it now, for a page that starts again: index.html puts it straight back up)
-  const now = () => { if (!on) return {}; const J = on.J; return { mood: on.mood, sky: ls().style.getPropertyValue('--inksky'), ic: ls().dataset.inkic, pn: J.n, pic: url(J.n, '.webp'), tiny: rows(J.n) }; };
+  const now = () => { if (!on) return {}; const J = on.J; return { mood: on.mood, sky: ls().style.getPropertyValue('--inksky'), ic: ls().dataset.inkic, pn: J.n, pic: url(J.n, '.webp'), tiny: rows(J.n), foot: foot(J.n) }; };
   window.LoadInk = { start, stop, warm, ahead, ready, now, places: Object.keys(PL), get job() { return job; }, get on() { return on; }, get kept() { return Object.keys(kept); }, get leaving() { return leaving; }, mood: () => on ? on.mood : hold ? hold.mood : null };
 })();
