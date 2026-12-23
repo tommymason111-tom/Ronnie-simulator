@@ -11,6 +11,7 @@ import { startBot } from './lib/bots.mjs';
 import { labLaunch, labPage } from './lib/mplab.mjs';
 import { workerWith, SLOW_MACHINE } from './lib/stress.mjs';
 import { ev, openMenu, hostRoom, joinRoom, readyUp, pickGame, tapIn } from './lib/room.mjs';
+const LOAD = 180000;      // (the game getting to where the test starts: with no graphics chip a frame can take many seconds)
 const MODES = (process.env.MODES || 'ph,imp').split(',');
 
 async function room(C, b, host, mode, extra) {
@@ -42,9 +43,9 @@ export default async function () {
     if (MODES.includes('ph')) { const { H, G, light } = await room(C, b, host, 'prophunt', 0);
       try {
         await ev(H, () => RS.director.prophunt.doStart());
-        await G.waitForFunction(() => { const s = RS.director.prophunt; return s && s.phase === 'hide' && s.players.size > 2; }, null, { timeout: 60000, polling: 300 });
+        await G.waitForFunction(() => { const s = RS.director.prophunt; return s && s.phase === 'hide' && s.players.size > 2; }, null, { timeout: LOAD, polling: 300 });
         await ev(H, () => { const s = RS.director.prophunt; s.H.ends = performance.now() / 1000 - 1; });      // (straight to the seek)
-        await G.waitForFunction(() => RS.director.prophunt.phase === 'seek', null, { timeout: 30000, polling: 300 });
+        await G.waitForFunction(() => RS.director.prophunt.phase === 'seek', null, { timeout: LOAD, polling: 300 });
         await ev(G, () => { RS.director.prophunt.mine().__keep = 1; });
         const gone = await cutWhile(C, host, G, () => ev(H, () => { const s = RS.director.prophunt, S = s.seekers()[0], v = s.hiders().find(p => p.bot && !p.found); if (!v || !S) return null;
           s.H.found.add(v.id); s.send('phFound', { v: v.id, by: S.id, p: [0, 0.5, 0], k: '', hp: 100 }); return v.id; }), (v) => { const p = RS.director.prophunt.players.get(v); return !!p && p.found; });
@@ -59,11 +60,11 @@ export default async function () {
       } finally { for (const x of light) x.stop(); await H.context().close(); await G.context().close(); } }
     if (MODES.includes('imp')) { const { H, G, light } = await room(C, b, host, 'imposter', 2);
       try {
-        for (const p of [H, G]) { await p.waitForFunction(() => RS.director.imposter, null, { timeout: 60000, polling: 300 }); await ev(p, () => { RS.renderer.render = () => {}; }); }      // (not drawn: the pub's frames are slow on the test machine)
+        for (const p of [H, G]) { await p.waitForFunction(() => RS.director.imposter, null, { timeout: LOAD, polling: 300 }); await ev(p, () => { RS.renderer.render = () => {}; }); }      // (not drawn: the pub's frames are slow on the test machine)
         await sleep(3000);
         await ev(H, () => RS.director.imposter.hostDeal());
-        for (const p of [H, G]) await p.waitForFunction(() => RS.director.imposter.phase === 'play', null, { timeout: 90000, polling: 300 });
-        await G.waitForFunction(() => { const s = RS.director.imposter; return s.phase === 'play' && s.players.size === 4; }, null, { timeout: 30000, polling: 300 });
+        for (const p of [H, G]) await p.waitForFunction(() => RS.director.imposter.phase === 'play', null, { timeout: LOAD, polling: 300 });
+        await G.waitForFunction(() => { const s = RS.director.imposter; return s.phase === 'play' && s.players.size === 4; }, null, { timeout: LOAD, polling: 300 });
         await ev(G, () => { RS.director.imposter.mine().__keep = 1; });
         const gid = await ev(G, () => ronnieMP.net.id);
         const did = await cutWhile(C, host, G, () => ev(H, (gid) => { const s = RS.director.imposter, all = [...s.players.values()], imp = all.find(p => p.realImp);
