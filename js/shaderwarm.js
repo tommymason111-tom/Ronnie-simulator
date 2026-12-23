@@ -95,28 +95,47 @@ function oneOfEach(scene, all, only = null, one = new Map()) {
     if (!one.has(k)) one.set(k, o); });
   return one;
 }
+// renderer.compile takes the number of clipping planes from whatever was drawn last: after something cut by two of them (the
+// photos on the walls, portraits.js), every program was built for two, never used, and built again in the first real frame. A plain dot drawn
+// (into a picture of its own) puts it back to none
+let dot = null;
+function unclip(renderer) {
+  if (renderer.xr.isPresenting) return;
+  if (!dot) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.01, 0.01), new THREE.MeshBasicMaterial()); m.frustumCulled = false; m.material.userData.keep = m.geometry.userData.keep = true; const scene = new THREE.Scene(); scene.add(m); dot = { scene, cam: new THREE.OrthographicCamera(-1, 1, 1, -1, -1, 1), rt: new THREE.WebGLRenderTarget(1, 1) }; dot.rt.texture.userData.keep = true; }
+  const rt = renderer.getRenderTarget(), up = renderer.shadowMap.autoUpdate, need = renderer.shadowMap.needsUpdate, cut = renderer.localClippingEnabled; renderer.localClippingEnabled = true; renderer.shadowMap.autoUpdate = renderer.shadowMap.needsUpdate = false;
+  try { renderer.setRenderTarget(dot.rt); renderer.render(dot.scene, dot.cam); } finally { renderer.localClippingEnabled = cut; renderer.setRenderTarget(rt); renderer.shadowMap.autoUpdate = up; renderer.shadowMap.needsUpdate = need; }
+}
 // their programs asked for, a few at a time (false: the game's gone meanwhile)
 async function compileEach(renderer, scene, camera, one) {
-  let made = 0;
+  let made = 0; unclip(renderer);
   for (const o of one.values()) for (const m of [].concat(o.material)) { if (!m) continue; if (late()) await breath();
     const n = renderer.info.programs.length, kids = o.children, mats = o.material; o.children = NO_KIDS; o.material = m;
     try { renderer.compile(o, camera, scene); } catch (e) { console.warn('shader warm-up', e); } finally { o.children = kids; o.material = mats; }
     made += renderer.info.programs.length - n;
-    if (made >= BATCH) { made = 0; await calm(renderer); } if (GONE.has(scene)) return false; }
+    if (made >= BATCH) { made = 0; await calm(renderer); unclip(renderer); } if (GONE.has(scene)) return false; }
   return true;
 }
 // BEFORE A LEVEL'S FIRST FRAME (2.31.477): that frame built every program it needed, one after another with the page stopped
 // (5 s of a pub's loading). They're built here instead, a few at a time in the background, then each is drawn with once, into
 // one pixel behind the loading screen, a few a turn (a phone's chip finishes making a program the first time it draws with it)
-// What the first view has in it comes first; the rest while there's time (WARM_MS), so it's ready when you turn round
-const WARM_MS = 800, VIEW_MS = 6000;      // (longer for the rest made a slow device wait for things it may never look at)
+// Only what's in the first view is drawn: drawing the rest too sent ~40 MB of a pub's pictures and shapes to the chip that
+// may never be looked at, at the very moment a phone has least to spare (their programs are built all the same)
+const VIEW_MS = 6000;
 export async function warmFirst(renderer, scene, camera) {
   scene.updateMatrixWorld(); camera.updateMatrixWorld(); const see = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
   const one = oneOfEach(scene, false, o => !o.frustumCulled || o.isSprite || see.intersectsObject(o)), first = new Set(one.values()); oneOfEach(scene, false, null, one);
+  for (const [k, o] of oneOfEach(scene, true, o => o.isSkinnedMesh)) if (!one.has(k)) { one.set(k, o); first.add(o); }      // (the people: that frame's the one that shows them)
+  if (renderer.shadowMap.enabled) for (const o of oneOfEach(scene, false, o => o.castShadow).values()) first.add(o);      // (the sun's shadows: that frame draws them whether they're in view or not. Left to it, a 4.5 s stop in the garden)
   if (!await compileEach(renderer, scene, camera, one)) return; await waitReady(renderer); await settled(renderer, 4000); if (GONE.has(scene)) return;      // (changing the canvas's size waits for the chip: once it's caught up, that's no wait)
+  // (one thing for each program, not each material: it's the program's first use that costs, and most materials share one.
+  // And one for each kind of shadow program: three.js picks those by these)
+  const used = new Set(), draw = new Set(); for (const o of first) { let fresh = false;
+    for (const m of [].concat(o.material)) { const q = m && renderer.properties.get(m).currentProgram, cast = m && o.castShadow && renderer.shadowMap.enabled && 'shadow' + [o.isInstancedMesh, o.isSkinnedMesh, m.side, m.shadowSide, m.alphaTest > 0, !!m.map, !!m.alphaMap, o.customDepthMaterial && o.customDepthMaterial.id];
+      for (const k of [q ? q.id : m, cast]) if (k && !used.has(k)) { used.add(k); fresh = true; } }
+    if (fresh) draw.add(o); }
   // (the canvas made tiny for it: at its real size each turn put a whole blank screen up, 200 ms of a software-drawn page's time)
-  const was = renderer.getSize(new THREE.Vector2()), o = { all: true, dot: true, meshes: 8, settle: true }, until = performance.now() + WARM_MS; renderer.setSize(4, 4, false);
-  try { await drawInTurns(renderer, scene, camera, { ...o, only: first, until: performance.now() + VIEW_MS }); await drawInTurns(renderer, scene, camera, { ...o, only: new Set([...one.values()].filter(m => !first.has(m))), until }); }
+  const was = renderer.getSize(new THREE.Vector2()), o = { all: true, dot: true, meshes: 8, settle: true }; renderer.setSize(4, 4, false);
+  try { await drawInTurns(renderer, scene, camera, { ...o, every: true, only: draw, until: performance.now() + VIEW_MS }); warmFirst.last = { things: one.size, view: first.size, drawn: draw.size }; }
   finally { const now = renderer.getSize(new THREE.Vector2()); if (now.x === 4 && now.y === 4 && !GONE.has(scene)) renderer.setSize(was.x, was.y, false); }      // (turned round meanwhile: main.js fitCamera has already sized it)
 }
 const dropped = (grp, mine) => { grp.removeFromParent(); for (const o of grp.children) if (o.geometry) o.geometry.dispose(); for (const m of mine) try { m.dispose(); } catch (e) {} return { skipped: true }; };
