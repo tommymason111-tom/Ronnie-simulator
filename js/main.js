@@ -53,7 +53,7 @@ import { forgetProducts } from './levels/stock.js';
 import { track, trackMax } from './awards.js';
 import { roomNum, setOpts } from './roomopts.js';
 import { VoiceChat } from './voicechat.js';
-import { sweep, releaseLevelGeometry, releaseTextures, noteLevelTextures, releaseLevelCanvases, uploadNow, freeGame, markGame, reap, clearOut, dropNow, limboSize, revive, REVIVED } from './memory.js';
+import { sweep, releaseLevelGeometry, releaseTextures, noteLevelTextures, releaseLevelCanvases, uploadNow, uploadShaderPics, freeGame, markGame, reap, clearOut, dropNow, limboSize, revive, REVIVED } from './memory.js';
 import { Music } from './music.js';
 import { PowerUps } from './powerups.js';
 import { buildMix, MIX_CSS } from './mixui.js';
@@ -184,7 +184,7 @@ const tvShows = new TVShows(scene, room);      // (the tellies show programmes: 
 atlasSigns(scene, { onSheet: (t) => uploadNow(renderer, t) }); drawLater(false); mergeMaterialGroups(scene);      // (fewer draws, same picture: see perf.js. Each sheet goes to the chip as it's made: memory.js)
 const learnShader = learnShaders(renderer, scene);
 const levelMeshes = []; scene.traverse(o => { if (o.isMesh) levelMeshes.push(o); });      // (the level itself: see memory.js)
-releaseLevelGeometry(levelMeshes, Infinity); noteLevelTextures(levelMeshes);      // (each piece's spare copy goes the moment it's first sent to the graphics chip: the peak while loading is what phones close a page for)
+releaseLevelGeometry(levelMeshes, Infinity); noteLevelTextures(levelMeshes); uploadShaderPics(renderer, levelMeshes);      // (each piece's spare copy goes the moment it's first sent to the graphics chip: the peak while loading is what phones close a page for)
 const weather = setupWeather({ renderer, scene, room, camera, place: BUILD[SEL.place] ? SEL.place : 'bedroom' });      // WEATHER + DAY/NIGHT (weather.js): its map of the level, sky, rain; weather.update(dt) each frame
 FLOOR.at = room.floorAt || null;
 room.plan = ['pub', 'shop', 'garden'].includes(SEL.place) ? (() => { try { return buildPlan(renderer, scene, room); } catch (e) { console.warn('map', e); return null; } })() : null;      // (THE MAP: the level from above, made now while it's empty: minimap.js)

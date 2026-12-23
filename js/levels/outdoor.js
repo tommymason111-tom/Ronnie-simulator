@@ -304,6 +304,7 @@ function panoramaTex() {
   for (let x = 0; x < W; x += 6) { const u = x / W, rw = riverW(u), h = (1 - rw) * Math.max(0, 22 + bump(x, [[0.013, 14, 0], [0.041, 7, 2], [0.11, 3, 1]])) ;
     if (h > 4) { g.fillStyle = mixc(['#2e4a26', '#36542c', '#2a4422'][Math.floor(x / 6) % 3], 0.3); g.beginPath(); g.arc(x + 3, HZ - h + 4, 6 + (h % 5), 0, 7); g.fill(); g.fillRect(x, HZ - h + 4, 6, h - 4); }
     if (rw > 0.3) { g.fillStyle = mixc('#8a8a5a', 0.4); g.fillRect(x, HZ - 2 - R() * 3, 6, 5); } }
+  c.__once = true;      // (drawn once, a new one for every world: its 17MB let go of as soon as it's on the chip, main.js uploadShaderPics)
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter;
   return t;
 }
