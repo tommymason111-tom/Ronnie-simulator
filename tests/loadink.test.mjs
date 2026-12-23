@@ -82,9 +82,9 @@ async function sizes(b, C) {
 
 function files(C) {
   const R = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), D = path.join(R, 'assets/ink/loading'), m = fs.readFileSync(path.join(R, 'js/loadink.js'), 'utf8').match(/const PICS = (\{.*?\});/), P = JSON.parse(m[1]), md5 = (...f) => { const h = crypto.createHash('md5'); for (const x of f) h.update(fs.readFileSync(path.join(D, x))); return h.digest('hex').slice(0, 8); }; let most = 0, n = 0;
-  for (const place in PL) for (const mood of PL[place]) for (const sh of 'abcdefgsr') { const k = `${place}_${mood}_${sh}`; if (!P[k] || !fs.existsSync(path.join(D, k + '.webp')) || !fs.existsSync(path.join(D, k + '.bin'))) { C.ok(false, `${k}: no picture`); continue; } n++;
+  for (const place in PL) for (const mood of place === 'pub' ? [...PL[place], 'day_joe'] : PL[place]) for (const sh of 'abcdefgsr') { const k = `${place}_${mood}_${sh}`; if (!P[k] || !fs.existsSync(path.join(D, k + '.webp')) || !fs.existsSync(path.join(D, k + '.bin'))) { C.ok(false, `${k}: no picture`); continue; } n++;
     C.ok(P[k][0] === md5(k + '.webp', k + '.bin'), `${k}: listed under an old print (run tools/loadcast/bake_load.mjs)`); const kb = (fs.statSync(path.join(D, k + '.webp')).size + fs.statSync(path.join(D, k + '.bin')).size) / 1024; most = Math.max(most, kb); C.ok(kb < 650, `${k}: ${Math.round(kb)} KB to fetch`); }
-  for (const sh of 'abcdefgsr') { const f = `small_${sh}.json`, o = JSON.parse(fs.readFileSync(path.join(D, f), 'utf8')); C.ok(P['small_' + sh][0] === md5(f), `${f}: listed under an old print`); C.ok(Object.keys(o).length === 8 && fs.statSync(path.join(D, f)).size < 40 * 1024, `${f}: ${Object.keys(o).length} stand-ins, ${fs.statSync(path.join(D, f)).size} bytes`); }
+  for (const sh of 'abcdefgsr') { const f = `small_${sh}.json`, o = JSON.parse(fs.readFileSync(path.join(D, f), 'utf8')); C.ok(P['small_' + sh][0] === md5(f), `${f}: listed under an old print`); C.ok(Object.keys(o).length === 9 && fs.statSync(path.join(D, f)).size < 40 * 1024, `${f}: ${Object.keys(o).length} stand-ins, ${fs.statSync(path.join(D, f)).size} bytes`); }
   console.log(`  ${n} pictures, the biggest load ${Math.round(most)} KB`);
 }
 
