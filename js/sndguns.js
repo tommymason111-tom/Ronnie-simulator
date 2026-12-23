@@ -12,10 +12,11 @@ import * as THREE from 'three';
 import { sfx } from './audio.js';
 import { track } from './awards.js';
 import { SQUAD } from './squad.js';
-import { GUN, GUNS, FREE_GUN, falloff, newGun, gunModel, foodGuns, handGeos, beanShellGeo, pliersGeo, bombGeo, flashGeo, flashTexture, projGeo, blastKind } from './sndkit.js';
+import { GUN, GUNS, FREE_GUN, falloff, newGun, gunModel, foodGuns, handGeos, gunHere, beanShellGeo, pliersGeo, bombGeo, flashGeo, flashTexture, projGeo, blastKind } from './sndkit.js';
 import { vcLambert, vcPhong } from './geo.js';
 import { poseGun } from './weapons/anim.js';
 import { flashSize, wpnRound } from './weapons/asset.js';
+import { gunReady, firstGuns } from './gunsahead.js';
 // (your own gun's flash: sized by its fx, js/weapons/guns.js; none on a crossbow; a gun without one keeps the old sizes)
 const fpFlash = (G) => flashSize(G.id, 0.75, 0.3) ?? (G.pellets > 1 || G.dmg > 45 ? 0.16 : 0.1);
 import { setHold, heldPlaced } from './tphold.js';      // (other people's guns: held by their bodies, js/tphold.js)
@@ -519,14 +520,16 @@ export const GUNSYS = {
   },
   // (this gun's grips fitted: if not, first in the queue)
   fpReady() { const q = fpGrips(this.my.gun, fpArms.under), ok = fpArms.fitted('R', q.R) && (!q.L || fpArms.fitted('L', q.L)); if (!ok) fpArms.prefit([{ S: 'R', grip: q.R }, q.L && { S: 'L', grip: q.L }], true); return ok; },
-  // every gun's grips fitted in the background once your arms are built (yours first): never a stutter picking one up
+  // every gun's grips fitted in the background once your arms are built (yours first): never a stutter picking one up. A gun
+  // at a time, each once it's been made (js/gunsahead.js), with a breath in between: all thirteen were built here in one go, as PLAY was tapped
   fpPrefit() { if (FP_OFF) return; fpArms.hush = () => !this.disposed && this.phase === 'live';      // (none worked out in the middle of a round: js/fparms.js pump)
-    const ids = [...new Set([this.my.gun, ...GUNS.map(g => g.id)])]; fpArms.prefit([{ S: 'L', grip: bombGrip() }, ...ids.flatMap(id => { const q = fpGrips(id, fpArms.under); return [{ S: 'R', grip: q.R }, q.L && { S: 'L', grip: q.L }]; })]);
+    fpArms.prefit([{ S: 'L', grip: bombGrip() }]);
     // (and every gun's shaders through the arms' lens, the real guns' as well as the food ones: switching is never a stutter)
-    for (const id of ids) fpArms.warmFor(newGun(id)); const bx = new THREE.BoxGeometry(0.01, 0.01, 0.01); bx.setAttribute('color', new THREE.Float32BufferAttribute(new Array(bx.attributes.position.count * 3).fill(1), 3)); fpArms.warmFor(new THREE.Mesh(bx, wpnMaterial()));
+    const bx = new THREE.BoxGeometry(0.01, 0.01, 0.01); bx.setAttribute('color', new THREE.Float32BufferAttribute(new Array(bx.attributes.position.count * 3).fill(1), 3)); fpArms.warmFor(new THREE.Mesh(bx, wpnMaterial()));
     if (this.vm) fpArms.warmFor(this.vm);
     // (and THE BOMB's screen, as it's drawn in your hands planting it: its seconds' picture through the arms' lens)
-    const wf = this.bombMesh && this.face && this.bombMesh.children.find(o => o.isMesh && o.material.map === this.face.tex); if (wf) fpArms.warmFor(wf); },
+    const wf = this.bombMesh && this.face && this.bombMesh.children.find(o => o.isMesh && o.material.map === this.face.tex); if (wf) fpArms.warmFor(wf);
+    (async () => { for (const id of [...new Set([this.my.gun, ...firstGuns(), ...GUNS.map(g => g.id)])]) { await gunReady(id); await new Promise(r => setTimeout(r, 30)); if (this.disposed) return; const q = fpGrips(id, fpArms.under); fpArms.prefit([{ S: 'R', grip: q.R }, q.L && { S: 'L', grip: q.L }]); fpArms.warmFor(newGun(id)); } })().catch((e) => console.warn('snd arms', e)); },
   // your own arms take over the view model once they're built (fparms.js): the gun's drawn through their lens
   fpSwitch() {
     const U = this.vm && this.vm.userData; if (!U || !U.fpWant || U.fpOn || !fpArms.ok || !this.fpReady()) return;
@@ -760,7 +763,8 @@ export const GUNSYS = {
       // (from their head and look as they're drawn, when they've been drawn: the puppet's arms reach for the gun from these
       // same two (main.js), so the hands are on it however fast they run or turn, 2.31.294)
       if (av.lookQ && av.pos && !av.first && isFinite(av.pos.x)) { q = _q.copy(av.lookQ); h.copy(av.pos); } _qi.copy(q).invert();      // (_qi: back into the head's frame, below)
-      let gm = this.rGuns.get(id); if (gm && (gm.userData.gun !== f.gun || gm.userData.food !== foodGuns())) { if (gm.userData.gun !== f.gun) f.swT = this.clock; this.grp.remove(gm); gm = null; } if (!gm) { gm = newGun(GUN[f.gun] ? f.gun : FREE_GUN); this.grp.add(gm); this.rGuns.set(id, gm); }      // (swT: a switch, the new one comes up into their hands)
+      const want = GUN[f.gun] ? f.gun : FREE_GUN; if (!gunHere(want)) { gunReady(want); if (!this.rGuns.has(id)) continue; }      // (one that's still being made, right at the start of a first game: in their hands the moment it is)
+      let gm = this.rGuns.get(id); if (gm && gunHere(want) && (gm.userData.gun !== f.gun || gm.userData.food !== foodGuns())) { if (gm.userData.gun !== f.gun) f.swT = this.clock; this.grp.remove(gm); gm = null; } if (!gm) { gm = newGun(want); this.grp.add(gm); this.rGuns.set(id, gm); }      // (swT: a switch, the new one comes up into their hands)
       // crouched (a player who's crouching, a bot planting or defusing): the hips down and the knees bent (gait.js);
       // sprinting (a player on SPRINT, a bot on the move that hasn't fired for a bit): the gun down across the body
       const pv = this.prevH || (this.prevH = new Map()), p0 = pv.get(id), d0 = p0 ? Math.hypot(h.x - p0[0], h.z - p0[1]) : 0, spd = dt > 0 && d0 < 1.5 ? d0 / dt : 0; pv.set(id, [h.x, h.z]);      // (d0 under 1.5m: not a respawn's jump across the map)

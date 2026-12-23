@@ -82,7 +82,7 @@ const btnProblems = async (p, scope) => { await p.evaluate(BTN); return p.evalua
 async function soloGame(b, { place = 'garden', width = 390, height = 844, mobile = true } = {}) {
   const p = await newPage(b, { width, height, mobile });
   await startGame(p, { place, mode: 'snd' }); await ev(p, HELP);
-  await ev(p, () => { RS.renderer.setAnimationLoop(null); const s = T.s(); s.startT = 0; for (let i = 0; i < 200 && !(s.phase === 'buy' && s.pickOpen); i++) RS.sim(1 / 30); });      // (the bots come in over a few frames, PICKING TEAMS up till they have; then the shop)
+  await ev(p, () => { RS.renderer.setAnimationLoop(null); const s = T.s(); s.startT = 0; for (let i = 0; i < 200 && !(s.phase === 'buy' && s.pickOpen); i++) RS.sim(1 / 30); s.botsIn(99); });      // (the bots come in one at a time behind the shop: all here now)
   return p;
 }
 // (a poll that does something each time round: re-standing on a spot while the network catches up, say)

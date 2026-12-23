@@ -12,7 +12,8 @@ import { MapView } from './minimap.js';
 import { svg } from './menuart.js';
 import { pcolDot, pcolOf } from './pcolors.js';      // (each player's own colour: a dot by their name, the team's colour stays the team's)      // (drawn icons on its menus, not emoji)
 import { viewW, viewH } from './perf.js';      // (the screen's size without a layout)
-import { HP, GUNS, GUN, PRIMARIES, SIDEARMS, FREE_GUN, gunBars, drawGunArt, foodGuns, money, TEAMS, SDW } from './sndkit.js';
+import { HP, GUNS, GUN, PRIMARIES, SIDEARMS, FREE_GUN, gunBars, drawGunArt, gunArtHere, foodGuns, money, TEAMS, SDW } from './sndkit.js';
+import { artReady, ART_W, ART_H } from './gunsahead.js';
 import { SHOP, gunSheet, gunTraits } from './sndshop.js';      // (the shop's showcase, and a gun's numbers)
 
 // (the teams' names, the kill verbs and the multi-kill calls: sndkit.js, food or not)
@@ -292,7 +293,7 @@ export const UI = {
     this.covering = true; this.coverTick(this.g.renderer.xr.isPresenting);
     this.topEl = el('sd-top'); this.crossEl = el('sd-cross'); this.crossEl.innerHTML = '<i class="t u"></i><i class="t d"></i><i class="t l"></i><i class="t r"></i><i class="dot"></i><i class="nf">\uE05B TEAM-MATE</i>'; this.hmEl = el('sd-hm'); this.hmEl.innerHTML = '<i></i><i></i><i></i><i></i>';
     this.dirEl = el('sd-dir'); this.vigEl = el('sd-vig'); this.flashEl = el('sd-flash'); this.deadEl = el('sd-dead'); this.progEl = el('sd-prog'); this.progEl.innerHTML = '<div class="ring"><b>\uE026</b></div><span>PLANTING</span>';
-    this.popEl = el('sd-pop'); this.multiEl = el('sd-multi'); this.countEl = el('sd-count'); this.feedEl = el('sd-feed'); this.leftEl = el('sd-left'); this.noteEl = document.createElement('div'); this.noteEl.id = 'sd-note'; this.leftEl.append(this.noteEl); this.hpEl = el('sd-hp'); this.hpEl.innerHTML = '<span>\uE028 <b>150</b></span><s><u></u></s>'; this.splashEl = el('sd-splash'); this.tintEl = el('sd-tint'); this.scopeEl = el('sd-scope'); this.scopeEl.innerHTML = '<i class="rg"></i><i class="h"></i><i class="v"></i>' + [-3, -2, -1, 1, 2, 3].map(k => `<i class="tk" style="transform:translate(${k * 7}vmin,0)"><b style="left:-1px;top:-6px;width:2px;height:12px"></b></i><i class="tk" style="transform:translate(0,${k * 7}vmin)"><b style="left:-6px;top:-1px;width:12px;height:2px"></b></i>`).join('') + '<i class="md"></i><i class="dt"></i><i class="rd">ZOOM ×3.6</i>'; this.adotEl = el('sd-adot'); this.marksEl = el('sd-marks'); this.pickEl = el('sd-pick'); this.boardEl = el('sd-board'); this.endEl = el('sd-end');
+    this.popEl = el('sd-pop'); this.multiEl = el('sd-multi'); this.countEl = el('sd-count'); this.feedEl = el('sd-feed'); this.leftEl = el('sd-left'); this.noteEl = document.createElement('div'); this.noteEl.id = 'sd-note'; this.leftEl.append(this.noteEl); this.hpEl = el('sd-hp'); this.hpEl.innerHTML = '<span>\uE028 <b>150</b></span><s><u></u></s>'; this.splashEl = el('sd-splash'); this.tintEl = el('sd-tint'); this.scopeEl = el('sd-scope'); this.scopeEl.innerHTML = '<i class="rg"></i><i class="h"></i><i class="v"></i>' + [-3, -2, -1, 1, 2, 3].map(k => `<i class="tk" style="transform:translate(${k * 7}vmin,0)"><b style="left:-1px;top:-6px;width:2px;height:12px"></b></i><i class="tk" style="transform:translate(0,${k * 7}vmin)"><b style="left:-6px;top:-1px;width:12px;height:2px"></b></i>`).join('') + '<i class="md"></i><i class="dt"></i><i class="rd">ZOOM ×3.6</i>'; this.adotEl = el('sd-adot'); this.marksEl = el('sd-marks'); this.pickEl = el('sd-pick'); for (const k of ['pointerdown', 'pointermove']) this.pickEl.addEventListener(k, () => { this.shopTouch = this.clock; }, { passive: true });      /* (snd.js botsCome) */ this.boardEl = el('sd-board'); this.endEl = el('sd-end');
     // (the shop, the scoreboard and the round's splash being up is mirrored onto the body as sd-pick-on / sd-board-on /
     // sd-splash-on, for the rules that move other things out of their way. Those rules were body:has(#sd-pick.on): with
     // a :has() on the body, every class or text change anywhere on the page (the HUD's numbers, every frame) made the
@@ -368,7 +369,7 @@ export const UI = {
     // (each card's picture drawn once and its canvas put back in the new card every round: twelve new canvases, each
     // with its own drawing context, every time the shop opened was a freeze between rounds on a phone)
     el.querySelectorAll('.card canvas').forEach((c) => { const k = (foodGuns() ? 'f' : 'r') + c.closest('.card').dataset.g; let a = CARD_ART.get(k);
-      if (!a) { a = c; drawGunArt(c.getContext('2d'), c.closest('.card').dataset.g, 6, 4, 288, 102); CARD_ART.set(k, a); } else c.replaceWith(a); });
+      if (!a) { a = c; CARD_ART.set(k, a); const id = c.closest('.card').dataset.g, paint = () => drawGunArt(c.getContext('2d'), id, 6, 4, ART_W, ART_H); if (gunArtHere(id, ART_W, ART_H)) paint(); else artReady(id).then(paint); } else c.replaceWith(a); });      // (painted beforehand: gunsahead.js)
     // (a tap does its thing at once; never while a finger's turning or pinching the gun: a gesture never presses a button)
     const on = (sel, f) => el.querySelectorAll(sel).forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); const sw = this.shopSwallow; if (sw && sw.b === b && performance.now() - sw.t < 400) { this.shopSwallow = null; return; } if (!this.stageHeld && this.pickOpen) f(b, e); }));
     on('.tab', (b) => this.shopTab(b.dataset.t)); on('.card', (b) => this.shopPick(b.dataset.g)); on('.nav.l', () => this.shopStep(-1)); on('.nav.r', () => this.shopStep(1));
@@ -536,7 +537,7 @@ export const UI = {
   },
   closePicker() {
     document.body.classList.remove('sd-picking');
-    if (this.pickOpen) { this.pickOpen = false; this.pickEl.className = ''; this.pickEl.innerHTML = ''; this.shopT = null; this.shopInsp = false; this.stageHeld = false; this.shopLay = null; this.g.player.menuLock = false; clearInterval(this.pickTimer); SHOP.close();
+    if (this.pickOpen) { this.shopTouch = this.clock; this.pickOpen = false; this.pickEl.className = ''; this.pickEl.innerHTML = ''; this.shopT = null; this.shopInsp = false; this.stageHeld = false; this.shopLay = null; this.g.player.menuLock = false; clearInterval(this.pickTimer); SHOP.close();
       removeEventListener('resize', this.onShopSize); if (window.visualViewport) visualViewport.removeEventListener('resize', this.onShopSize); try { window.__layoutHud && window.__layoutHud(); } catch (e) {}
       if (this.introDue) setTimeout(() => !this.disposed && this.introDue && this.introBanner(), this.phase === 'live' ? 1900 : 0); }      // (the intro waits for the shop, and the GO GO GO! splash)
     if (this.panel.open && this.panel.cur && this.panel.cur.sdPick) this.panel.close(true);

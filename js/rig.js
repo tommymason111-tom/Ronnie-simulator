@@ -73,7 +73,9 @@ function restPose(rag, R) {
 }
 // Set up a ragdoll from a rigged model: its bones, the hand and foot measurements the game uses, the mesh.
 // geo: the model's own geometry (bind pose, game frame) with its skinIndex/skinWeight in the rig's bone order
-export function bindRig(rag, rig, geo) {
+export function bindRig(rag, rig, geo) { for (const _ of bindRigSteps(rag, rig, geo)); useClips(rag); }
+// (the same a piece at a time, for a body put together while something covers it: ragdoll.js BEHIND. The clips are the caller's to start)
+export function* bindRigSteps(rag, rig, geo) {
   const B = rig.bones, names = B.map(b => b.name), D = rag.defs;
   const ND = rig.drivers || names.length;      // (a detailed rig: the drivers first, then its skin bones)
   // the rig's first 11 bones are the ragdoll's parts, in the same order (rig_character.py)
@@ -156,8 +158,7 @@ export function bindRig(rag, rig, geo) {
     own.push(o);
   }
   rag.rig = { names, own, centre: names.map((nm, i) => rag.bones[i].position.clone()), torso: ['hips', 'chest', 'spine_01', 'spine_02'].map(n => names.indexOf(n)).filter(i => i >= 0), coarse, nd: ND, parts: rig.parts, tpart: rig.tpart };      // (parts/tpart: the body's parts, one a triangle, cut along smooth joins: tools/rig/exploded.mjs)
-  if (ND < names.length) bindSkin(rag, rig, geo);
-  useClips(rag);
+  if (ND < names.length) { yield; yield* bindSkin(rag, rig, geo); }
 }
 
 // Each frame, after ragdoll.js has placed the parts' bones and the hand/foot bones: the rig's own bones.
@@ -289,7 +290,7 @@ const DQ = { blend: 0, soft: 1, corr: 2, face: 3, finger: 4 };
 // fifteen of the hand's own skin bones (three a digit), so each finger bends at its own joints. rag.digits[side]: the
 // joints (bind space) and their axes, for this file's skin and for js/grips.js. Off with sessionStorage rs_digits = '0'.
 const HANDS = new WeakMap();
-function bindDigits(rag, rig, geo, k) {
+function* bindDigits(rag, rig, geo, k) {
   if (ss('rs_digits') === '0' || !geo || !geo.index) return;
   const names = rig.bones.map(b => b.name), ND = k.ND;
   let A = HANDS.get(rig);
@@ -297,7 +298,7 @@ function bindDigits(rag, rig, geo, k) {
   const si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight;
   rag.digits = {}; rag.modelKey = rig.who || names.length + ':' + rig.joints.tip.join(',');
   for (const S of ['L', 'R']) {
-    const h = A[S]; if (!h) continue; const side = 'lArm' + S;
+    const h = A[S]; if (!h) continue; yield; const side = 'lArm' + S;
     // (the skin: each point of the hand onto its digit's bones)
     const F = h.fix; for (let j = 0; j < F.v.length; j++) { const v = F.v[j]; for (let c = 0; c < 4; c++) { si.array[v * 4 + c] = F.i[j * 4 + c]; sw.array[v * 4 + c] = F.w[j * 4 + c]; } }
     si.needsUpdate = sw.needsUpdate = true;
@@ -672,7 +673,7 @@ function faceExpressions(k, names, B, ND, J) {
 }
 export function setFace(rag, f, secs) { rag.faceExpr = { ...f, left: secs || 0 }; }      // (for secs of the game's own time (0: until cleared))
 export function clearFace(rag) { rag.faceExpr = null; }
-function bindSkin(rag, rig, geo) {
+function* bindSkin(rag, rig, geo) {
   const B = rig.bones, ND = rig.drivers, K = B.length - ND, names = B.map(b => b.name), J = rig.joints;
   const k = { K, ND, head: new Float32Array(K * 3), n: new Float32Array(K * 3), di: new Int16Array(K * 4), dw: new Float32Array(K * 4), kind: new Uint8Array(K),
     spring: new Int16Array(K).fill(-1), jaw: new Float32Array(K), blink: new Float32Array(K), brow: new Float32Array(K), breath: new Float32Array(K),
@@ -692,9 +693,9 @@ function bindSkin(rag, rig, geo) {
   }
   faceRigid(k, names, J, geo);
   faceExpressions(k, names, B, ND, J);
-  shoulderSkin(rag, rig, k, names); shoulderLayers(rag, k, names, geo);
-  limbRigid(rag, k, names, geo);
-  bindDigits(rag, rig, geo, k);
+  yield; shoulderSkin(rag, rig, k, names); yield* shoulderLayers(rag, k, names, geo); yield;
+  yield* limbRigid(rag, k, names, geo); yield;
+  yield* bindDigits(rag, rig, geo, k); yield;
   // (the bones by the work they need: syncSkin runs one tight pass for each)
   const ix = (f) => Int16Array.from([...Array(K).keys()].filter(f));
   k.iBlend = ix(j => k.kind[j] !== DQ.finger); k.iFace = ix(j => k.kind[j] === DQ.face); k.iFinger = ix(j => k.kind[j] === DQ.finger);
@@ -845,26 +846,29 @@ function shoulderSkin(rag, rig, k, names) {
 // where it is (LAYER_R), whichever layer that's on, so what lies together moves together. (Hair hanging there is the
 // head's, and left.) Once a model
 const LAYER_R = 0.022, LAYERS_DONE = new WeakSet();
-function shoulderLayers(rag, k, names, geo) {
-  if (!rag.girdle || !geo.attributes.skinIndex || LAYERS_DONE.has(geo)) return; LAYERS_DONE.add(geo);
+function* shoulderLayers(rag, k, names, geo) {
+  if (!rag.girdle || !geo.attributes.skinIndex || LAYERS_DONE.has(geo)) return; const both = [];
   const P = geo.attributes.position, SI = geo.attributes.skinIndex, SW = geo.attributes.skinWeight, hd = names.indexOf('head'), ND = k.ND;
   // (how much of a point is the head's)
   const ofHead = (v) => { let h = 0; for (let q = 0; q < 4; q++) { const w = SW.getComponent(v, q); if (!(w > 0)) continue; const b = SI.getComponent(v, q); if (b < ND) { if (b === hd) h += w; continue; } const j = b - ND; if (k.kind[j] === DQ.face) { h += w; continue; } for (let c = 0; c < 4; c++) if (k.di[j * 4 + c] === hd) h += w * k.dw[j * 4 + c]; } return h; };
-  for (const S of ['L', 'R']) { const a = rag.parts['uArm' + S].def.a, sg = Math.sign(a.x), jx = Math.abs(a.x), V = [], cells = new Map(), key = (x, y, z) => `${Math.floor(x / LAYER_R)},${Math.floor(y / LAYER_R)},${Math.floor(z / LAYER_R)}`;
+  for (const S of ['L', 'R']) { yield; const a = rag.parts['uArm' + S].def.a, sg = Math.sign(a.x), jx = Math.abs(a.x), V = [], cells = new Map(), key = (x, y, z) => `${Math.floor(x / LAYER_R)},${Math.floor(y / LAYER_R)},${Math.floor(z / LAYER_R)}`;
     // (eased in and out at the patch's edges: 1 inside it)
     const part = (v) => { const x = P.getX(v) * sg, y = P.getY(v); return smooth((x - 0.03) / 0.025) * smooth((jx + 0.14 - x) / 0.04) * smooth((y - a.y + 0.03) / 0.04); };
     for (let v = 0; v < P.count; v++) { const e = part(v); if (!(e > 0.01) || ofHead(v) > 0.45) continue; const w = []; for (let q = 0; q < 4; q++) if (SW.getComponent(v, q) > 0) w.push([SI.getComponent(v, q), SW.getComponent(v, q)]);
       const o = { v, e, x: P.getX(v), y: P.getY(v), z: P.getZ(v), w }; V.push(o); const c = key(o.x, o.y, o.z); (cells.get(c) || cells.set(c, []).get(c)).push(o); }
-    const sum = new Map();
+    const sum = new Map(); yield;
     for (const o of V) { sum.clear(); let tot = 0;
       for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (let l = -1; l < 2; l++) for (const n of cells.get(key(o.x + i * LAYER_R, o.y + j * LAYER_R, o.z + l * LAYER_R)) || []) {
         const d = ((n.x - o.x) ** 2 + (n.y - o.y) ** 2 + (n.z - o.z) ** 2) / (LAYER_R * LAYER_R); if (d >= 1) continue; const g = (1 - d) ** 2; tot += g; for (const [b, w] of n.w) sum.set(b, (sum.get(b) || 0) + w * g); }
       for (const [b, w] of sum) sum.set(b, w / tot * o.e); for (const [b, w] of o.w) sum.set(b, (sum.get(b) || 0) + w * (1 - o.e));
       o.to = [...sum].sort((x, y) => y[1] - x[1]).slice(0, 4); }
-    for (const o of V) { const t = o.to.reduce((s, x) => s + x[1], 0); for (let q = 0; q < 4; q++) { SI.setComponent(o.v, q, o.to[q] ? o.to[q][0] : 0); SW.setComponent(o.v, q, o.to[q] ? o.to[q][1] / t : 0); } } }
+    both.push(...V); }
+  // (put on at the end, both sides at once: another body of the same model may have got there first, between two slices of this one. The sides share no points)
+  if (LAYERS_DONE.has(geo)) return; LAYERS_DONE.add(geo);
+  for (const o of both) { const t = o.to.reduce((s, x) => s + x[1], 0); for (let q = 0; q < 4; q++) { SI.setComponent(o.v, q, o.to[q] ? o.to[q][0] : 0); SW.setComponent(o.v, q, o.to[q] ? o.to[q][1] / t : 0); } }
   SI.needsUpdate = SW.needsUpdate = true;
 }
-function limbRigid(rag, k, names, geo) {
+function* limbRigid(rag, k, names, geo) {
   const DI = k.di, DW = k.dw, H = k.head, d = [], nw = new Map(), K = k.K, ND = k.ND, specs = limbSpecs(rag, names, ND);
   for (const sp of specs) {
     const a = sp.a, dir = sp.b.clone().sub(a), L = dir.length(); if (L < 0.05) { sp.skip = true; continue; } dir.normalize();
@@ -914,12 +918,12 @@ function limbRigid(rag, k, names, geo) {
     Object.assign(sp, { L, dir, at, upAt, v0, v1, shU, shH, mine });
   }
   // ---- the skin's points on each limb (once a model: the same weights for every body made from it)
-  if (!geo || !geo.attributes.skinIndex || LIMB_DONE.has(geo)) return; LIMB_DONE.add(geo);
+  if (!geo || !geo.attributes.skinIndex || LIMB_DONE.has(geo)) return;
   const P = geo.attributes.position, SI = geo.attributes.skinIndex, SW = geo.attributes.skinWeight, n4 = P.count * 4;
   const si = new Int32Array(n4), sw = new Float32Array(n4), was = new Uint8Array(P.count);      // (as numbers: a glTF's weights may be stored as bytes)
   for (let v = 0; v < P.count; v++) for (let q = 0; q < 4; q++) { si[v * 4 + q] = SI.getComponent(v, q); sw[v * 4 + q] = SW.getComponent(v, q); }
   for (const sp of specs) {
-    if (sp.skip) continue; const { a, at, upAt, v0, v1, shU, shH, mine, R } = sp, strict = !sp.prox, mid = new Set(sp.mid);
+    if (sp.skip) continue; yield; const { a, at, upAt, v0, v1, shU, shH, mine, R } = sp, strict = !sp.prox, mid = new Set(sp.mid);
     for (let v = 0; v < P.count; v++) {
       at(P.getX(v) - a.x, P.getY(v) - a.y, P.getZ(v) - a.z, _tr); const t = _tr[0];
       if (!(t >= v0 && t <= v1) || _tr[1] > R * R) continue;
@@ -944,6 +948,7 @@ function limbRigid(rag, k, names, geo) {
       was[v] = 1;
     }
   }
+  if (LIMB_DONE.has(geo)) return; LIMB_DONE.add(geo);      // (another body of the same model got there first, between two slices of this one: the same weights)
   for (let v = 0; v < P.count; v++) if (was[v]) for (let q = 0; q < 4; q++) { SI.setComponent(v, q, si[v * 4 + q]); SW.setComponent(v, q, sw[v * 4 + q]); }
   SI.needsUpdate = SW.needsUpdate = true;
 }
