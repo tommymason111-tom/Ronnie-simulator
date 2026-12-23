@@ -18,6 +18,7 @@ const CHARS = (process.env.FP_CHARS || 'ronnie,chloe,lewis,harry,aidan,noah,oliv
 
 // (in the page) wait for the arms and their grips, put the round live and hand over a gun
 const setup = async (p) => {
+  await p.evaluate(() => { RS.fpArms.hush = null; });      // (a hold that's not in the file worked out at once, round or no round: tests/fpfits.test.mjs has the waiting)
   await p.waitForFunction(() => RS.fpArms && RS.fpArms.ok && !RS.fpArms.pending, null, { timeout: 120000 });
   await p.evaluate(() => { RS.renderer.setAnimationLoop(null); const s = RS.director.snd; s.startT = 0;
     // (into a round that's being played, and a long one: every gun's measured in it. Ending the buy time with the round
