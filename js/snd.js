@@ -880,6 +880,9 @@ export class SearchDestroy {
   // a bot's body on every game: one of the squad, the same puppet as another player's (its name tag says)
   makePuppet(f) {
     let pu = null; try { pu = this.g.makePuppet ? this.g.makePuppet({ id: f.id, name: f.name, char: f.char, bot: true }) : null; } catch (e) { console.warn('snd puppet', e); }
+    // (a bot never emotes: the props of every emote it could do aren't made ahead for it (emotes.js warmEmotes). They were made all
+    // through the match, whenever the shop was open: more pictures and shapes held every round)
+    if (pu && pu.emote) pu.emote.never = true;
     if (pu) this.puppets.set(f.id, pu); return pu;
   }
   // their hands as measured, fetched before their bodies are made (js/bodyprep.js): the players' as the match is set up, the bots' as they're dealt, the other side's first
