@@ -29,7 +29,7 @@ function fitText(g, txt, x, y, size, maxW, weight = '900') { let s = size; do { 
 
 // ===================================================================== MY BALL
 // the ball: skin (wrinkled, a seam down the middle, mottled, faint veins), curly hairs rooted in it; one shape for everyone
-const BALL_R = 0.045, PALM = 0.004, PALM_AT = 0.085;      // (PALM: from the middle of his hand to the skin of his palm, PALM_AT: from his wrist to the middle of his palm)
+const BALL_R = 0.045, PALM = 0.013, PALM_AT = 0.085;      // (PALM: from the middle of his hand to the skin of his palm, PALM_AT: from his wrist to the middle of his palm)
 const ballGeo = () => K.geo('tm-ball', () => { const R = BALL_R, g = new THREE.SphereGeometry(R, 36, 26), p = g.attributes.position, v = new THREE.Vector3();
   for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const n = Math.sin(v.x * 260) * Math.sin(v.y * 240) * Math.sin(v.z * 280), seam = Math.exp(-Math.pow(v.x / R * 7, 2)) * (v.z > 0 ? 1 : 0.5);
     v.multiplyScalar(1 + n * 0.03 + Math.sin(v.y * 90 + v.z * 40) * 0.018 - seam * 0.035); v.y *= 1.1; p.setXYZ(i, v.x, v.y, v.z); }
@@ -103,14 +103,14 @@ export function ball(em, t) {
     const al = K.leftOf(r, _a).multiplyScalar(0.42).addScaledVector(Y, -0.9); al.addScaledVector(n, -al.dot(n)).normalize();
     const palm = _c.addScaledVector(n, (thick + 0.03 * jerk) * kH).addScaledVector(Y, 0.02 * jerk * kH);
     const inT = palm.addScaledVector(al, -PALM_AT * kH);
-    const H = K.onFloor(em, -0.12, 1.18 + handOff(t) / kH, 0.34, _d), at = _e.copy(inT).lerp(H, Math.max(show, Math.min(1, pop * 2)) * (1 - tuck)).addScaledVector(K.fwdOf(r, _f), 0.12 * bump(t, 1.7, 1.77, 1.8, 1.95) * kH);      // (out in front of him as it pops, not up through his belly)
+    const H = K.onFloor(em, -0.12, 1.18 + handOff(t) / kH, 0.34, _d), at = _e.copy(inT).lerp(H, Math.max(show, Math.min(1, pop * 2)) * (1 - tuck)).addScaledVector(K.fwdOf(r, _f), 0.3 * bump(t, 1.69, 1.74, 1.79, 1.95) * kH);      // (out in front of him as it pops, not up through his belly)
     K.reach(em, 'R', at, THREE.MathUtils.lerp(0.075, r.handLen || 0.165 * kH, on), ramp(t, 0.15, 0.5) * (1 - ramp(t, 5.45, 5.75)), [0.6 + 0.4 * on, 0.6 - 0.3 * on], bob);      // (in, out, up and back in: never dropped in between)
     if (out && (tuck > 0.5 || t < 1.87)) { const p = _f.copy(at).addScaledVector(al, PALM_AT * kH).addScaledVector(n, -(PALM + 0.8 * BALL_R) * kH);      // (the ball under his palm: out it comes with it; and from where his hand had it, back in between his palm and his shorts)
       if (t < 1.87) b.position.copy(p); else { const o = st.off || (st.off = b.position.clone().sub(p)); b.position.copy(p).addScaledVector(o, 1 - ramp(tuck, 0.5, 0.85)); } }
     // (it's his own front he's holding: his arm isn't kept off it as it is the rest of the time (tommyanim.js clearArms turned the whole arm
     // out at the shoulder, and left the hand 30cm out to his side))
     // (eased off well before and after his hand's there, or it jumped 15 to 29cm in a frame as that came on and went off)
-    const by = Math.max(ramp(on, 0, 0.4), bump(t, 1.6, 1.68, 1.72, 1.95));
+    const by = Math.max(ramp(on, 0, 0.4), bump(t, 1.6, 1.68, 1.72, 1.95), t > 5.3 ? 1 - ramp(t, 5.5, 5.8) : 0);
     if (by > 0.01) { const f = r.frameNo || 0, ar = r.armRoom || (r.armRoom = { f: 0, u: 0, l: 0 }); ar.f = f; ar.u = 0.14 * by; ar.l = 0.18 * by;
       // (the hand turned flat to him as it gets there, from the way his forearm has it, and back as it leaves)
       const A = anatomy(r), h = A && A.hands.R, k = Math.max(ramp(on, 0.2, 0.9), popped);
