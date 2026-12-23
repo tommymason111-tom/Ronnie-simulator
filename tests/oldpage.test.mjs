@@ -17,12 +17,12 @@ export default async function () {
       const ok = await t.p.waitForFunction(() => /[?&]v=9\.9\.9/.test(location.search), null, { timeout: 20000 }).then(() => true, () => false);
       C.ok(ok, 'an old page in a tab that had updated before stayed on the old version');
       await sleep(6000); C.ok(t.loads() <= 3, `it went round and round while the page stayed old (${t.loads()} loads)`); await t.p.context().close(); }
-    if (ON('mixed')) { // the files mixed: js/lobbydata.js's neighbour asks for something that isn't there any more
-      let bad = true; const t = await open('mixed', async p => { await p.route('**/js/menu.js*', async r => { if (!bad) return r.fallback(); bad = false; await r.fulfill({ contentType: 'text/javascript', body: "import { goneFromHere } from './config.js'; console.log(goneFromHere);" }); }); });
-      const ok = await t.p.waitForFunction(() => /[?&]v=/.test(location.search) && !!document.querySelector('#start') && !!window.MenuCore, null, { timeout: 45000 }).then(() => true, () => false);
-      C.ok(ok, 'old and new files mixed: the newest page was not put on'); C.ok(t.loads() <= 3, `mixed: ${t.loads()} loads`); await t.p.context().close(); }
+    if (ON('mixed')) { // the files mixed: the game's main file asks for something that isn't there any more
+      let bad = true; const t = await open('mixed', async p => { await p.route('**/js/main.js*', async r => { if (!bad) return r.fallback(); bad = false; await r.fulfill({ contentType: 'text/javascript', body: "import { goneFromHere } from './config.js'; console.log(goneFromHere);" }); }); });
+      const ok = await t.p.waitForFunction(() => !!window.RS || /[?&]v=/.test(location.search), null, { timeout: 30000 }).then(() => true, () => false);      // (the file asked for again and right this time, or the newest page)
+      C.ok(ok, 'old and new files mixed: neither asked for again nor the newest page put on'); C.ok(t.loads() <= 3, `mixed: ${t.loads()} loads`); await t.p.context().close(); }
     if (ON('still')) { // still mixed after that: it stops
-      const t = await open('still mixed', async p => { await p.route('**/js/menu.js*', r => r.fulfill({ contentType: 'text/javascript', body: "import { goneFromHere } from './config.js'; console.log(goneFromHere);" })); });
+      const t = await open('still mixed', async p => { await p.route('**/js/main.js*', r => r.fulfill({ contentType: 'text/javascript', body: "import { goneFromHere } from './config.js'; console.log(goneFromHere);" })); });
       await sleep(9000); C.ok(t.loads() >= 2 && t.loads() <= 4, `still mixed: ${t.loads()} loads (2 to 4 expected)`); await t.p.context().close(); }
   } finally { await b.close(); }
   return C.fails;
