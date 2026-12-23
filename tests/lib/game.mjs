@@ -58,8 +58,11 @@ export async function newPage(browser, { width = 900, height = 560, mobile = fal
   page.aborted = new Set();
   const unfinished = (t) => { const m = /at (\S+)\. \(Reason: CORS request did not succeed\)|Fetch API cannot load (\S+) due to access control checks\./.exec(t), u = m && (m[1] || m[2]);
     return !!u && (page.aborted.has(u) || (!!m[2] && /^http:\/\/(game\.local|localhost:\d+)\//.test(u))); };
+  await page.addInitScript(() => { const P = window.WebGL2RenderingContext && WebGL2RenderingContext.prototype; if (!P) return; const was = P.texStorage2D; let n = 0;
+    P.texStorage2D = function (t, l, f, w, h) { if (!(w > 0 && h > 0) && n++ < 4) { const L = []; try { const seen = new Set(), look = (o, tag) => o && o.traverse && o.traverse(m => { for (const mt of m.material ? [].concat(m.material) : []) for (const k of Object.keys(mt)) { const x = mt[k]; if (x && x.isTexture && !seen.has(x)) { seen.add(x); const im = x.image; if (im && !(im.width > 0)) { const N = []; let q = m; while (q && N.length < 5) { N.push(q.name || q.type); q = q.parent; } L.push([tag, k, x.name, x.__who || '', (im.constructor || {}).name, N.join('<')].join('/')); } } } }); look(window.RS && RS.scene, 'scene'); look(window.RS && RS.camera, 'cam'); } catch (e) { L.push('' + e); }
+      console.error('TEX0 ' + w + 'x' + h + ' size of canvas ' + (this.canvas && this.canvas.id) + ' ' + document.body.className + ' WHO ' + L.slice(0, 6).join(' ; ') + ' STACK ' + String(new Error().stack).replace(/http:\/\/[^/]*\//g, '').replace(/\n/g, ' < ').slice(0, 900)); } return was.apply(this, arguments); }; });
   page.on('pageerror', e => { if (!(e.name && unfinished(e.name + ':/' + e.message))) page.errors.push('pageerror: ' + e.message); });
-  page.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/Failed to load resource|net::ERR|WebSocket connection|Navigated away from page/.test(t) && !unfinished(t)) page.errors.push('console: ' + t.slice(0, 300)); });
+  page.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/Failed to load resource|net::ERR|WebSocket connection|Navigated away from page/.test(t) && !unfinished(t)) page.errors.push('console: ' + t.slice(0, /^TEX0/.test(t) ? 2600 : 300)); });
   await page.route('**/*', async (r) => {
     const u = r.request().url(); let f = null;
     if (u.startsWith('blob:') || u.startsWith('data:')) return r.fallback();
