@@ -12,8 +12,9 @@
 //   - with the switch off, nothing changes: no new model, no new item types.
 import { launch, newPage, startGame, checker } from './lib/game.mjs';
 
-const BUDGET_MB = 100;     // (2026-12-21, round 2: 93MB, everything loaded and shown at once (a worst case: the GPU only gets what's drawn): the three foods'
+const BUDGET_MB = 115;     // (2026-12-21, round 2: 93MB, everything loaded and shown at once (a worst case: the GPU only gets what's drawn): the three foods'
                            //  1024 pictures 17MB (close up as you eat them), the drinks' 512s 14MB, 24 labels from the reference pictures 60MB (~4 px/mm all round)
+                           // (2026-12-23, the things and drinks: +15MB, 108MB: eleven more models' pictures and shapes; the far level now has its own points)
 
 export default async function () {
   const C = checker('items'), b = await launch();

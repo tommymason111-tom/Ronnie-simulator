@@ -123,16 +123,15 @@ function unpack(name, gltf) {
   gltf.scene.updateMatrixWorld(true); const out = { name, ext: {}, hi: [], lod1: [], map: null };
   gltf.scene.traverse(o => { if (o.userData && (o.userData.box || o.userData.band || o.userData.disc)) out.ext = o.userData; });
   const GET = ['getX', 'getY', 'getZ', 'getW'], floatAttr = (a) => { const n = a.count, s = a.itemSize, f = new Float32Array(n * s); for (let i = 0; i < n; i++) for (let k = 0; k < s; k++) f[i * s + k] = a[GET[k]](i); return new THREE.BufferAttribute(f, s); };
-  const seen = new Map();      // (the lighter level shares the close-up's points)
   gltf.scene.traverse(o => {
     if (!o.isMesh) return; const lod = /_lod1/.test(o.name) || /_lod1/.test(o.parent && o.parent.name || ''), part = o.material.name || 'body';
-    let base = seen.get(part);
-    if (!base) { const src = o.geometry, g = new THREE.BufferGeometry();
-      for (const [k, a] of Object.entries(src.attributes)) g.setAttribute(k, floatAttr(a));
-      g.applyMatrix4(o.matrixWorld); seen.set(part, base = g); }
-    const g = lod ? new THREE.BufferGeometry() : base;
-    if (lod) for (const [k, a] of Object.entries(base.attributes)) g.setAttribute(k, a);
-    g.setIndex(o.geometry.index ? new THREE.BufferAttribute(Uint32Array.from(o.geometry.index.array), 1) : null);
+    // (the lighter level comes with its own points: the compression keeps only the ones its triangles use, in its own
+    //  order, so its indices mean nothing on the close-up's: till 2026-12-23 they were laid on those, and every new model
+    //  past 3m was a heap of shards)
+    const src = o.geometry, g = new THREE.BufferGeometry();
+    for (const [k, a] of Object.entries(src.attributes)) g.setAttribute(k, floatAttr(a));
+    g.applyMatrix4(o.matrixWorld);
+    g.setIndex(src.index ? new THREE.BufferAttribute(Uint32Array.from(src.index.array), 1) : null);
     g.computeBoundingSphere(); g.computeBoundingBox(); g.userData.keepCPU = true;
     (lod ? out.lod1 : out.hi).push({ part, geo: g });
     if (o.material.map && !out.map) { out.map = o.material.map; out.map.anisotropy = 8; out.map.userData.keepCPU = true; }
