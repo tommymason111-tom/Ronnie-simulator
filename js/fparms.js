@@ -239,7 +239,6 @@ const QUEUE = []; let qOn = false;
 function pump() {
   if (qOn || !QUEUE.length) return; qOn = true;
   const go = () => { qOn = false; const x = QUEUE.shift(); if (x) { const b = fpArms.bodies.get(x.ch); if (b && b.ready) { const t0 = performance.now(); fitFor(b, x.S, x.grip); fitStats.made++; fitStats.log.push([x.k, 'made', Math.round(t0), Math.round(performance.now() - t0)]); } } pump(); };
-export const fitStats = { file: 0, kept: 0, made: 0, not: 0, late: 0, log: [] };
   if (typeof requestIdleCallback === 'function') requestIdleCallback(go, { timeout: 2000 }); else setTimeout(go, 80);
 }
 
@@ -520,3 +519,4 @@ export class FPArms {
 export function makeGrip(key, spec, surf, frame = null) { return { key, spec, surf, frame }; }
 const _mT = new THREE.Matrix4(), _sS = new THREE.Vector3(), _sE = new THREE.Vector3(), _su = new THREE.Vector3(), _sf = new THREE.Vector3(), _sh = new THREE.Vector3(), _sq = new THREE.Quaternion(), _sq2 = new THREE.Quaternion();
 export const fpArms = new FPArms();
+export const fitStats = { file: 0, kept: 0, made: 0, not: 0, late: 0, log: [] };
