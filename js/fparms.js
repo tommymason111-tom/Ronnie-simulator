@@ -221,7 +221,7 @@ const SHIP = new Map(), near = (a, b, by) => Array.isArray(a) && a.length === b.
 export const fitStats = { file: 0, kept: 0, made: 0, not: 0, late: 0, log: [] };      // (from the file, from this device, worked out here; the file's isn't for this one, isn't here yet; log: [what, how, when, how long])
 function ship(ch) {
   if (!/^[a-z]+$/.test(ch) || ss('rs_fpship') === '0') return null; if (SHIP.has(ch)) return SHIP.get(ch).got; const s = { d: null, on: true }; SHIP.set(ch, s);
-  return s.got = fetch('./assets/squad/fpfits/' + ch + '.json' + VER).then(r => r.ok ? r.json() : null).then(d => { if (d && d.fmt === 1 && d.fits) s.d = d; }).catch(() => {}).then(() => { s.on = false; });
+  return s.got = fetch('./assets/squad/fpfits/' + ch + '.json' + VER).then(r => r.ok ? r.json() : null).then(d => { if (d && d.fmt === 1 && d.fits) s.d = d; }).catch(() => {}).then(() => { s.on = false; for (const x of QUEUE) if (x.ch === ch) x.hard = false; });      // (come in the middle of a round: looked at again)
 }
 function shipped(body, S, g, spec, t) {
   const s = SHIP.get(body.ch), d = s && s.d, e = d && d.fits[S + '|' + g.key]; if (s && s.on) fitStats.late++; if (!e) return null;
@@ -231,11 +231,12 @@ function shipped(body, S, g, spec, t) {
 // (yours, asked for as the page opens and the moment you pick somebody (menu.js pickChar), before the game's own files: it's a few KB, and nothing
 // waits for it, so asked for with your arms it came three holds too late)
 window.__fpShip = ship; try { ship((localStorage.getItem('rs_mp_char') || 'ronnie').replace('aidano', 'aidan')); } catch (e) {}
-function fitFor(body, S, g) {
+// (ready: only if it's worked out already, by this device or in the file; if not, undefined, and nothing's kept)
+function fitFor(body, S, g, ready = false) {
   const key = body.ch + '|' + S + '|' + g.key; let b = FITS.get(key); if (b !== undefined) return b;
   const D = body.rag.digits && body.rag.digits[SIDE[S]]; b = null;
   if (D) { const t0 = performance.now(); let how = 'made'; try { const obj = g.surf(), spec = hashStr(JSON.stringify(g.spec)), t = shapeNums(obj), sk = body.sig + '|' + S + '|' + g.key + '|' + spec + '|' + shapeSig(t), own = store()[sk], kept = own && own.length === 77 ? own : shipped(body, S, g, spec, t);
-    how = !kept ? 'made' : kept === own ? 'kept' : 'file';
+    how = !kept ? 'made' : kept === own ? 'kept' : 'file'; if (!kept && ready) return undefined;
     if (kept) b = { pen: kept[0], T: new THREE.Matrix4().fromArray(kept, 1), q: Float32Array.from(kept.slice(17)), kept: true };
     else { const Sf = surfaceOf('fp|' + g.key, obj, g.spec.abs ? new THREE.Vector3(...g.spec.abs) : null); if (Sf) b = fitGrip(D, Sf, g.spec, 1);
       if (b && !b.T.elements.every(Number.isFinite)) b = null;
@@ -263,8 +264,11 @@ function pumpOther() {
 const QUEUE = []; let qOn = false;
 function pump() {
   if (qOn || !QUEUE.length) return; qOn = true;
-  const go = () => { qOn = false; const x = QUEUE.shift(); if (x) { const b = fpArms.bodies.get(x.ch); if (b && b.ready) fitFor(b, x.S, x.grip); } pump(); };
-  if (typeof requestIdleCallback === 'function') requestIdleCallback(go, { timeout: 2000 }); else setTimeout(go, 80);
+  // (never worked out while a round's being played (fpArms.hush, js/sndguns.js: half a second to a second each on a slow phone): only what's
+  // ready is taken then, and the rest (hard) wait for the shop or the round's end, the hands drawn the old way till they're done, as ever)
+  const go = () => { qOn = false; const quiet = !!(fpArms.hush && fpArms.hush()), i = quiet ? QUEUE.findIndex(x => !x.hard) : 0; if (i < 0) { qOn = true; setTimeout(() => { qOn = false; pump(); }, 500); return; }
+    const x = QUEUE.splice(i, 1)[0]; if (x) { const b = fpArms.bodies.get(x.ch); if (b && b.ready && fitFor(b, x.S, x.grip, quiet) === undefined) { x.hard = true; QUEUE.splice(i, 0, x); } } pump(); };
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(go, { timeout: QUEUE[0].soon && fpArms.hush ? 300 : 2000 }); else setTimeout(go, 80);      // (soon: the gun in your hands, in S&D: done in the shop you bought it in, before the round)
 }
 
 // ---------------------------------------------------------------- THE ARMS
@@ -335,7 +339,7 @@ export class FPArms {
   // grips likely to be needed soon, fitted in the background ([{ S, grip }])
   prefit(list, first = false) { if (!this.ch) return; const b = this.bodies.get(this.ch), add = [];
     for (const x of list) { if (!x || !x.grip) continue; const k = this.ch + '|' + x.S + '|' + x.grip.key; if (FITS.has(k)) continue;
-      const i = QUEUE.findIndex(q => q.k === k); if (i >= 0) { if (!first) continue; QUEUE.splice(i, 1); } add.push({ k, ch: this.ch, S: x.S, grip: x.grip }); }
+      const i = QUEUE.findIndex(q => q.k === k); if (i >= 0 && !first) continue; const q = i >= 0 ? QUEUE.splice(i, 1)[0] : { k, ch: this.ch, S: x.S, grip: x.grip }; if (first) q.soon = true; add.push(q); }
     if (!add.length) return; if (first) QUEUE.unshift(...add); else QUEUE.push(...add); if (b && b.ready) pump(); else if (b) b.whenReady = () => pump(); }
   get pending() { return QUEUE.length + (qOn ? 1 : 0) + WARMING.size; }      // (grips still to fit, shaders still to build, in the background)
   // is this grip fitted yet (or kept)?

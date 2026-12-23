@@ -19,7 +19,7 @@ try {
   await p.evaluate(() => RS.renderer.setAnimationLoop(null));
   fs.mkdirSync(DIR, { recursive: true });
   for (const ch of chars) {
-    const r = await p.evaluate(async (ch) => { const A = RS.fpArms, body = A.use(ch), wait = (ms) => new Promise(r => setTimeout(r, ms)); RS.net.char = ch;      // (the game goes on asking for whoever you are)
+    const r = await p.evaluate(async (ch) => { const A = RS.fpArms, body = A.use(ch), wait = (ms) => new Promise(r => setTimeout(r, ms)); RS.net.char = ch; A.hush = null;      // (the game goes on asking for whoever you are; the round goes on too, and none's worked out in one)
       for (let i = 0; i < 1500 && !body.ready && !body.failed; i++) await wait(20); if (!body.ready) return { n: 0, want: -1, out: [] };
       let want = 0; const pre = A.prefit; A.prefit = function (l, f) { want = l.filter(x => x && x.grip).length; A.__list = l.filter(x => x && x.grip); return pre.call(this, l, f); }; try { RS.director.snd.fpPrefit(); } finally { A.prefit = pre; }
       for (let i = 0; i < 6000 && !A.__list.every(x => A.fitted(x.S, x.grip)); i++) await wait(20);

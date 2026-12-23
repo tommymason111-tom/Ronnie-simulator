@@ -4,19 +4,33 @@
 //         that differ in the last place in Safari's engine, and an iPhone quietly using none of them). BROWSER=webkit runs it there
 //   same: Ronnie's, worked out here from nothing, are the file's (so no hold looks different, and a file left behind by a change to the fitter shows)
 //   pick: the file's asked for the moment you pick somebody on the menu, not when the game's already loading (nothing waits for it)
+//   hush: with no file at all, none is worked out while a round's being played (the hands are drawn the old way, never empty); at the round's end the
+//         gun in your hands is done first, then the rest, and your own arms take over
 //   round: a first-ever game's first round, upright phone, the processor slowed 4x (Chromium only): how many were worked out during it and the longest.
 //         FITS_BOTH=1: without the file first, then with it, one after the other
-// FITS_PART=keys,same,pick,round  FITS_CHARS=ronnie,tommy  FITS_SECS=60
+// FITS_PART=keys,same,pick,hush,round  FITS_CHARS=ronnie,tommy  FITS_SECS=60
 import fs from 'fs';
 import path from 'path';
 import { launch, newPage, startGame, sleep, checker, ROOT, BROWSER } from './lib/game.mjs';
-const PARTS = (process.env.FITS_PART || 'keys,same,pick,round').split(','), SECS = +(process.env.FITS_SECS || 60);
+const PARTS = (process.env.FITS_PART || 'keys,same,pick,hush,round').split(','), SECS = +(process.env.FITS_SECS || 60);
 const CHARS = (process.env.FITS_CHARS || 'ronnie,tommy,ethan,ben,lewis,chloe,aidanw,aidan,dylan,ian,oliver,noah,harry,alfie,connor,joe').split(',');
 const FILE = (ch) => JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/squad/fpfits/' + ch + '.json'), 'utf8'));
 // (the background work given its turn at once: these pages aren't being timed)
 const quick = () => { window.requestIdleCallback = (f) => setTimeout(() => f({ timeRemaining: () => 50 }), 0); };
+// (in the page) no file, a round being played, the background work given its turns by hand: what's worked out, and what's drawn in your hands
+const HUSH = async () => { const { fitStats: F } = await import('./js/fparms.js'), A = RS.fpArms, s = RS.director.snd, wait = (ms) => new Promise(r => setTimeout(r, ms));
+  const turn = async (n) => { for (let i = 0; i < n; i++) { const L = window.__idle.splice(0); if (!L.length) await wait(60); for (const f of L) f({ timeRemaining: () => 50 }); } }, sim = (n) => { for (let i = 0; i < n; i++) { const me = s.mine(); if (me) me.hp = 1e6; RS.sim(1 / 30); } };
+  const shown = () => { const U = s.vm && s.vm.userData, drawn = (o) => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return !!o; }; return { gun: !!U && drawn(U.g), old: !!U && !U.fpOn && drawn(U.rH), own: !!U && U.fpOn && A.root.visible }; };
+  for (let i = 0; i < 3000 && !A.ok; i++) await wait(20);
+  s.startT = 0; for (let i = 0; i < 900 && s.phase !== 'live'; i++) { if (s.phase === 'buy') { s.closePicker(); s.H.ends = s.clock; } sim(1); } s.H.ends = s.clock + 900; s.botsFrozen = true; sim(40);
+  const out = { phase: s.phase, ok: A.ok, gun: s.my.gun, before: F.made }; await turn(60); sim(10); await wait(1200); await turn(10); sim(10);
+  out.live = { phase: s.phase, made: F.made - out.before, waiting: A.pending, ...shown() };
+  const n0 = F.log.length; s.H.ends = s.clock; for (let i = 0; i < 90 && s.phase === 'live'; i++) sim(1); await wait(700); out.after = { phase: s.phase }; await turn(3); out.after.first = F.log.slice(n0).map(x => x[0]);
+  for (let i = 0; i < 80 && F.made < 25; i++) { sim(1); await turn(1); if (s.phase === 'live') { s.H.ends = s.clock; } } out.after.made = F.made;
+  for (let i = 0; i < 900 && !(s.phase === 'live' && s.vm && s.vm.userData.fpOn); i++) { if (s.phase === 'buy') { s.closePicker(); s.H.ends = s.clock; } if (s.phase === 'live') { s.H.ends = s.clock + 900; await wait(20); } sim(1); }
+  sim(20); out.next = { phase: s.phase, ...shown() }; return out; };
 // (in the page) somebody's arms, and every hold S&D asks for with them: how many, and where each came from
-const ASK = async (ch) => { await window.__fpShip(ch); const { fitStats } = await import('./js/fparms.js'), A = RS.fpArms, body = A.use(ch), wait = (ms) => new Promise(r => setTimeout(r, ms)); RS.net.char = ch;      // (the game goes on asking for whoever you are)
+const ASK = async (ch) => { await window.__fpShip(ch); const { fitStats } = await import('./js/fparms.js'), A = RS.fpArms, body = A.use(ch), wait = (ms) => new Promise(r => setTimeout(r, ms)); RS.net.char = ch; A.hush = null;      // (the game goes on asking for whoever you are; the round goes on too)
   for (let i = 0; i < 3000 && !body.ready && !body.failed; i++) await wait(20); if (!body.ready) return { ch, want: -1 };
   let L = []; const pre = A.prefit; A.prefit = function (l, f) { L = l.filter(x => x && x.grip); return pre.call(this, l, f); }; try { RS.director.snd.fpPrefit(); } finally { A.prefit = pre; }
   for (let i = 0; i < 3000 && !L.every(x => A.fitted(x.S, x.grip)); i++) await wait(20);
@@ -54,6 +68,14 @@ export default async function () {
       await p.goto('http://game.local/index.html', { timeout: 240000, waitUntil: 'domcontentloaded' }); await p.waitForFunction(() => window.MenuCore && window.__fpShip, null, { timeout: 120000, polling: 300 });
       await p.evaluate(() => window.MenuCore.setChar('chloe')); for (let i = 0; i < 50 && !asked.includes('chloe'); i++) await sleep(100);
       console.log(`  fpfits: ${BROWSER}: asked for on the menu: ${asked.join(', ')}`); C.ok(asked.includes('ronnie') && asked.includes('chloe'), `the menu asked for ${asked.join(', ') || 'nobody'}'s holds: Ronnie's as it opened and Chloe's as she's picked, expected`); await p.context().close(); }
+    if (PARTS.includes('hush')) { const p = await newPage(b, { width: 390, height: 844, mobile: true });
+      await p.addInitScript(() => { window.__idle = []; window.requestIdleCallback = (f) => { window.__idle.push(f); return 1; }; try { sessionStorage.setItem('rs_fpship', '0'); } catch (e) {} });
+      await startGame(p, { place: 'pub', mode: 'snd' }); await p.evaluate(() => RS.renderer.setAnimationLoop(null)); const r = await p.evaluate(HUSH); console.log(`  fpfits: ${BROWSER}: no file, mid-round:`, JSON.stringify(r));
+      C.ok(r.ok && r.phase === 'live' && r.live.phase === 'live', `no round to look at: ${JSON.stringify(r)}`); C.ok(r.live.made === 0, `${r.live.made} holds worked out while the round was being played`);
+      C.ok(r.live.gun && r.live.old && !r.live.own, `waiting for its hold, the gun wasn't in the old hands: ${JSON.stringify(r.live)}`);
+      C.ok(r.after.first.length && r.after.first.every(k => k.includes('|sd:' + r.gun + ':')), `at the round's end the gun in your hands (${r.gun}) wasn't first: ${r.after.first.join(' ')}`);
+      C.ok(r.after.made >= 25, `only ${r.after.made} of 25 worked out once the round was over`); C.ok(r.next.gun && r.next.own && !r.next.old, `the next round, your own arms didn't hold it: ${JSON.stringify(r.next)}`);
+      C.ok(!p.errors.length, `page errors: ${p.errors.slice(0, 3).join(' | ')}`); await p.context().close(); }
     if (PARTS.includes('round') && BROWSER === 'chromium') {
       for (const ship of process.env.FITS_BOTH === '1' ? [false, true] : [true]) { const { r, errs } = await round(b, ship); console.log(`  fpfits: first round ${ship ? 'WITH' : 'WITHOUT'} the file:`, JSON.stringify(r));
         C.ok(/live/.test(r.phases), `the round never went live: ${r.phases}`); if (ship) C.ok(!r.all.made && r.all.file >= 20, `a first-ever game worked out ${r.all.made} holds itself (${r.all.file} from the file, ${r.all.late} late)`); C.ok(!errs.length, `page errors: ${errs.join(' | ')}`); } }
