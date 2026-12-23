@@ -1096,7 +1096,10 @@ const UPLOAD_MAT = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: 
 const uploaded = new WeakSet(), sentPic = new WeakMap();
 async function warmUpload() { G.sending = (G.sending || 0) + 1; try { await sendFresh(); } finally { G.sending--; } }
 async function sendFresh() {
-  const fresh = new Set(); scene.traverseVisible(o => { if (o.geometry && o.material && !uploaded.has(o)) fresh.add(o); });
+  // (of the people, only who's in view: the rest go up as each is first seen, as they always did. All of them at once was 45MB more on the
+  // chip behind the loading screen, some of them never met: tests/quickmem.test.mjs)
+  camera.updateMatrixWorld(); const see = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  const fresh = new Set(); scene.traverseVisible(o => { if (o.geometry && o.material && !uploaded.has(o) && !(o.isSkinnedMesh && o.frustumCulled && !see.intersectsObject(o))) fresh.add(o); });
   try { await drawInTurns(renderer, scene, camera, { only: fresh, all: true, dot: true, mat: UPLOAD_MAT, gone: () => gone }); if (gone) return; } catch (e) { console.warn('warm', e); }
   // (the pictures: what the stand-in doesn't send. Those of everything it drew, as before)
   const pics = new Set(), pic = (t) => { if (!t || !t.isTexture || t.isRenderTargetTexture || t.isVideoTexture || !(t.version > 0) || sentPic.get(t) === t.version) return; pics.add(t); };
