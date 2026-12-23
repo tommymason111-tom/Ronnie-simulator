@@ -23,5 +23,7 @@
   "pintguinness":     { "base": "pint_guinness", "from": { "photo": "image_0 (22).png" }, "levels": 30 },
   "pintfosters":      { "base": "pint_fosters", "from": { "photo": "image_1 (36).png" } },
   "pintcorona":       { "base": "pint_corona", "from": { "photo": "image_1 (27).png" } },
-  "pintmadri":        { "base": "pint_madri", "from": { "photo": "image_0 (38).png" } }
+  "pintmadri":        { "base": "pint_madri", "from": { "photo": "image_0 (38).png" } },
+  "walkers": { "base": "walkers_snack_bag", "from": { "photo": "image_0 (5).png", "quad": [[412, 172], [840, 278], [636, 872], [196, 708]] } },
+  "pizzalid": { "base": "pizza_box", "red": true, "from": { "photo": "image (7).png", "top": true, "quad": [[497, 295], [918, 397], [598, 522], [110, 352]] } }
 }
