@@ -41,9 +41,10 @@ export default async function () {
         n.ws = { readyState: 1, send() {}, close() {} }; n.status = 'on'; n.id = 'meeeeeee'; n.code = 'TEST'; n.host = false; n.hostId = 'hosttttt'; n.char = 'lewis';
         n.handle({ t: 'join', id: 'hosttttt', name: 'HOST', host: 1 }); });
       for (const [t, mode] of [['restart', 'runpub3'], ['restart', 'runpub1'], ['restart', 'runpub'], ['warm', 'runpub3'], ['restart', 'roam0']]) {
-        const got = await ev(p, ([t, mode]) => { const n = RS.net, pl = n.players.get('hosttttt'); if (pl) pl.host = true;
+        const got = await ev(p, async ([t, mode]) => { const n = RS.net, pl = n.players.get('hosttttt'); if (pl) pl.host = true;
           if (t === 'warm') { RS.newGame('roam'); RS.sim(0.2, 1 / 30); }
-          n.handle({ t, f: 'hosttttt', mode }); for (let i = 0; i < 6; i++) RS.sim(1 / 30, 1 / 30);
+          n.handle({ t, f: 'hosttttt', mode }); if (t === 'restart') for (let i = 0; i < 600 && RS.director.fullMode !== mode; i++) await new Promise(r => setTimeout(r, 100));      // (its people made first, playing on)
+          for (let i = 0; i < 6; i++) RS.sim(1 / 30, 1 / 30);
           return t === 'warm' ? RS.warm() : RS.director.fullMode + '/' + RS.director.rpDiff + '/' + RS.director.noNpc; }, [t, mode]);
         const want = t === 'warm' ? mode : mode === 'roam0' ? 'roam0/' : mode + '/' + (mode === 'runpub' ? 2 : +mode.slice(6)) + '/false';
         C.ok(t === 'warm' ? got === want : got.startsWith(want), `a guest given the host's '${t}' of ${mode} plays ${got}`);

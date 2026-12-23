@@ -34,7 +34,7 @@ export default async function () {
     await ev(G, () => { const p = [...RS.net.players.values()][0]; if (p && p.avatar) RS.mp.punch(p, new RS.THREE.Vector3(2, 0, 2), p.avatar.headPos()); RS.mp.chat('test chat'); RS.mp.emote('griddy'); });
     await sleep(4000);
     // the host changes the game from the pause menu: everyone restarts into it
-    await ev(H, () => RS.newGame('roam')); await sleep(6000);
+    await ev(H, () => RS.newGame('roam')); await G.waitForFunction(() => (RS.director.fullMode || RS.director.mode) === 'roam', null, { timeout: 60000, polling: 300 }).catch(() => {}); await sleep(6000);      // (the guest's game plays on till its people are made)
     // the guest's line drops and comes back on its own
     await ev(G, () => RS.net.ws.close()); await sleep(9000);
     const look = (p) => ev(p, () => ({ connected: RS.net.connected, mode: RS.director.fullMode || RS.director.mode, players: [...RS.net.players.values()].map(q => ({ name: q.name, model: !!q.avatar })), bad: RS.net.badMsgs || 0, emitErrs: RS.net.emitErrs ? Object.keys(RS.net.emitErrs) : [] }));
