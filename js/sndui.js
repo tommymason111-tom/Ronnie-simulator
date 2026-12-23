@@ -384,7 +384,7 @@ export const UI = {
     const rb = el.querySelector('.rb'), bar = rb.querySelector('i u'), tm = rb.querySelector('.rt b'), lb = rb.querySelector('.rt small'), T = Math.max(1, this.endsAt - this.clock);
     clearInterval(this.pickTimer);
     this.shopTick = () => { if (!this.pickOpen) { clearInterval(this.pickTimer); return; }
-      const left = this.endsAt - this.clock, wait = this.phase === 'wait', t1 = wait ? 'PICKING TEAMS' : this.shopShort ? 'LIVE IN' : 'ENEMIES LIVE IN', t2 = wait ? '…' : fmt(left);
+      const left = this.endsAt - this.clock, wait = this.phase === 'wait', t1 = wait ? 'PICKING TEAMS' : this.goWait ? 'WAITING FOR ' + this.goWait.toUpperCase() : this.shopShort ? 'LIVE IN' : 'ENEMIES LIVE IN', t2 = wait ? '…' : fmt(left);
       if (lb.textContent !== t1) lb.textContent = t1; if (tm.textContent !== t2) tm.textContent = t2; bar.style.transform = `scaleX(${wait ? 1 : Math.max(0, Math.min(1, left / T)).toFixed(3)})`; rb.classList.toggle('hot', this.phase === 'buy' && left < 5.5);
       if (this.phase !== 'buy' && this.phase !== 'wait') this.closePicker(); };
     this.shopTick(); this.pickTimer = setInterval(this.shopTick, 120);
@@ -660,7 +660,7 @@ export const UI = {
     if ((this.hudT = (this.hudT || 0) - 1) > 0) return; this.hudT = 5;
     let h = '', nh = '';
     if (this.phase === 'wait') h = `<div class="bar"><div class="mid"><small>SEARCH &amp; DESTROY</small><b style="font-size:14px">${this.host ? 'PICKING TEAMS...' : 'WAITING FOR THE HOST'}</b></div></div>`;
-    else { const planted = this.bomb.st === 'planted', left = planted ? this.bombAt - t : this.endsAt - t, mid = `<div class="mid${planted ? ' bomb' : this.phase === 'live' && left < 20 ? ' hurry' : ''}"><small>R${this.round} · FIRST TO ${this.win}${this.phase === 'buy' ? '<span class="bs"> · SHOP</span>' : ''}</small><b>${planted ? '\uE026 ' : ''}${this.phase === 'over' ? 'FT' : fmt(left)}</b></div>`;
+    else { const planted = this.bomb.st === 'planted', left = planted ? this.bombAt - t : this.endsAt - t, mid = `<div class="mid${planted ? ' bomb' : this.phase === 'live' && left < 20 ? ' hurry' : ''}"><small>${this.phase === 'buy' && this.goWait ? 'WAITING FOR ' + esc(this.goWait.toUpperCase()) : `R${this.round} · FIRST TO ${this.win}${this.phase === 'buy' ? '<span class="bs"> · SHOP</span>' : ''}`}</small><b>${planted ? '\uE026 ' : ''}${this.phase === 'over' ? 'FT' : fmt(left)}</b></div>`;
       const ld = this.sc.R > this.sc.B ? 'R' : this.sc.B > this.sc.R ? 'B' : '';      // (the team that's ahead has its block ringed)
       h = `<div class="bar"><span class="tm R${ld === 'R' ? ' lead' : ''}">${TEAMS.R.ico} ${this.sc.R}</span>${mid}<span class="tm B${ld === 'B' ? ' lead' : ''}">${this.sc.B} ${TEAMS.B.ico}</span></div>`;
       const pips = (tm) => [...this.F.values()].filter(f => f.team === tm).map(f => `<i class="${f.alive ? '' : 'x'}" title="${esc(f.name)}"></i>`).join('');
