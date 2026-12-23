@@ -524,7 +524,7 @@ export class DateNight {
     let film = null, variant = null;
     if (kind === 'visit') {
       const opts = [['harry', () => this.harryFilm(present('harry'))], ['oliver', () => this.oliverFilm(present('oliver'))], ['pints', () => this.pintsFilm(present('aidan') || present('connor'), present('aidan') && present('connor'))], ['dylan', () => this.dylanFilm(present('dylan'))], ['ethan', () => this.ethanFilm(present('ethan'))], ['lewis', () => this.lewisFilm(present('lewis'))]]
-        .concat([['aidanw', () => this.kneeFilm(present('aidanw'))], ['noah', () => this.noahFilm(present('noah'))], ['alfie', () => this.alfieFilm(present('alfie'))], ['ian', () => this.ianFilm(present('ian'))]])
+        .concat([['aidanw', () => this.kneeFilm(present('aidanw'))], ['noah', () => this.noahFilm(present('noah'))], ['alfie', () => this.alfieFilm(present('alfie'))], ['ian', () => this.ianFilm(present('ian'))], ['joe', () => this.joeFilm(present('joe'))]])
         .filter(([id]) => id === 'pints' ? present('aidan') || present('connor') : present(id));
       const fresh = opts.filter(([id]) => !this.used.has('visit:' + id)), pick = R(fresh.length ? fresh : opts);
       if (pick) { variant = pick[0]; film = pick[1](); } else kind = 'look';
@@ -547,7 +547,7 @@ export class DateNight {
     else if (kind === 'toilet') film = this.toiletFilm(variant = variant || 'loo');
     else if (kind === 'visit') {
       variant = variant || 'harry';
-      film = variant === 'harry' ? this.harryFilm(P('harry')) : variant === 'oliver' ? this.oliverFilm(P('oliver')) : variant === 'pints' ? this.pintsFilm(P('aidan') || P('connor'), P('aidan') && P('connor')) : variant === 'dylan' ? this.dylanFilm(P('dylan')) : variant === 'lewis' ? this.lewisFilm(P('lewis')) : variant === 'aidanw' ? this.kneeFilm(P('aidanw')) : variant === 'noah' ? this.noahFilm(P('noah')) : variant === 'alfie' ? this.alfieFilm(P('alfie')) : variant === 'ian' ? this.ianFilm(P('ian')) : this.ethanFilm(P('ethan'));
+      film = variant === 'harry' ? this.harryFilm(P('harry')) : variant === 'oliver' ? this.oliverFilm(P('oliver')) : variant === 'pints' ? this.pintsFilm(P('aidan') || P('connor'), P('aidan') && P('connor')) : variant === 'dylan' ? this.dylanFilm(P('dylan')) : variant === 'lewis' ? this.lewisFilm(P('lewis')) : variant === 'aidanw' ? this.kneeFilm(P('aidanw')) : variant === 'noah' ? this.noahFilm(P('noah')) : variant === 'alfie' ? this.alfieFilm(P('alfie')) : variant === 'ian' ? this.ianFilm(P('ian')) : variant === 'joe' ? this.joeFilm(P('joe')) : this.ethanFilm(P('ethan'));
     } else if (kind === 'event') { variant = variant || 'birthday'; film = this.eventFilm(variant);
     } else if (kind === 'open') { this.opened = true; film = this.openFilm();
     } else if (kind === 'bill') { this.billed = true; film = this.billFilm();
@@ -756,6 +756,7 @@ export class DateNight {
       case 'clap': { const k = Math.sin(t * 12); r.aim('uArmL', 0.15, -0.5, 0.8); r.aim('lArmL', -0.4 - k * 0.15, 0.2, 1); r.aim('uArmR', -0.15, -0.5, 0.8); r.aim('lArmR', 0.4 + k * 0.15, 0.2, 1); return; }
       case 'laugh': r.aim('uArmL', 0.2, -1, 0.3); r.aim('lArmL', -0.6, 0.3, 0.7); lean(-0.15 + Math.abs(Math.sin(t * 14)) * 0.05); c.headExtra = { yaw: 0, pitch: -0.3 }; return;
       case 'innocent': r.aim('uArmL', 0.15, -0.8, 0.5); r.aim('lArmL', -0.6, -0.05, 0.8); r.aim('uArmR', -0.15, -0.8, 0.5); r.aim('lArmR', 0.6, -0.05, 0.8); return;
+      case 'worm': if (c.wormLoop) c.wormLoop(t); return;      // (Joe: squad.js wormLoop)
       case 'cross': r.aim('uArmL', 0.2, -1, 0.35); r.aim('lArmL', -1, 0.15, 0.3); r.aim('uArmR', -0.2, -1, 0.35); r.aim('lArmR', 1, 0.2, 0.3); return;
     }
   }
@@ -1234,6 +1235,23 @@ export class DateNight {
     this.shot('char', { c: a, d: 1.2, side: 0.3 }); a.dnPose = 'cheer'; yield this.line(a, 'Blues brothers, Ron! Come on Chelsea! Right, I\'m going to show table six.');
     yield* this.winFilm(res, 'INKED IN!');
     this.sendHome(a);
+  }
+  *joeFilm(j) {
+    if (!j) return;
+    const c = this.chloe;
+    this.titleCard('\uE07A', 'JOE\'S WORM', 'He\'s clearing a space. Cram while Chloe watches'); yield 1.6;
+    yield* this.fetch(j, 'What\'s the craic, lads! Aidan and Connor sat at a table for two. So I\'m with you!');
+    if (c) c.dnPose = 'facepalm'; this.shot('overR'); yield this.chloeSay('Joe, love, it\'s a date. ...Fine. Two minutes. Don\'t do the worm.');
+    j.dnPose = 'cheer'; this.shot('low', { c: j }); yield this.line(j, 'You said the word! Stand back, Chloe. This is the full routine.');
+    if (c) { c.lookOverride = 1.0; c.dnPose = 'chin'; }
+    j.rag.placeAt(SIDE.x + 0.75, SIDE.z + 0.5, Math.PI); j.faceYaw = Math.PI; j.dnPose = 'worm'; sfx('boing', null, 0.7); this.shot('char', { c: j, d: 2.3, side: 0.8 }); yield 2.4;      // (out on the open floor, over and over till told to stop)
+    this.shot('side');
+    const res = yield* this.play(cramGame({ pool: ['bread', 'chips', 'next', 'butter', 'pasta'], rounds: 2, lvl: this.lvl, away: 1.0, pose: 'chin', fakeText: 'Joe stops. Joe says "from the top". She\'s gone again.', again: ['Joe, is that it? Oh. There\'s more.', 'Is he stuck? Joe, are you stuck?'], mutter: ['Which end is moving?', 'I can\'t look. I can\'t look away.', 'Somebody\'s given him a round of applause. It was Joe.'] }));
+    j.rag.placeAt(SIDE.x, SIDE.z, SIDE.yaw); j.faceYaw = SIDE.yaw; j.dnPose = null; if (c) c.dnPose = null;
+    if (!res.win) { yield* this.caughtFilm(res.reason); this.sendHome(j); return; }
+    this.shot('char', { c: j, d: 1.2, side: 0.3 }); j.dnPose = 'cheer'; yield this.line(j, 'Deadly, wasn\'t it? Table six cried. I\'ll do them another. Up the Reds!');
+    yield* this.winFilm(res, 'WORMED IT IN!');
+    this.sendHome(j);
   }
   *ianFilm(i) {
     if (!i) return;

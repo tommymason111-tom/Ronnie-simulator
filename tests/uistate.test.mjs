@@ -27,7 +27,7 @@ export default async function () {
   const C = checker('uistate'), b = await launch();
   try {
     if (PARTS.includes('title')) {
-      const n = 'title', p = await newPage(b, { width: 390, height: 844, mobile: true });
+      const n = 'title', p = await newPage(b, { width: 390, height: 844, mobile: true, oldmenu: true });      // (the title with its own cog and bell; settings over the new lobby is in newlobby.test.mjs)
       try {
         await p.goto('http://game.local/index.html', { waitUntil: 'domcontentloaded' });
         await p.waitForFunction(() => !document.getElementById('boot') && window.ronnieHero && window.ronnieHero.hintFood && window.__homeRonnie && window.homeFun && window.RSUI, null, { timeout: 90000 }).catch(() => {});

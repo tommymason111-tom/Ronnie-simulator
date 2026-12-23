@@ -670,9 +670,10 @@ const LOOK = {
   alfie: { skin: SKN.light, hair: '#3a2618', hs: 'short', beard: '#3a2618', bs: 'short', top: '#a0101e', bot: '#111111', shorts: 1, shoes: '#f5f5f5' },
   aidanw: { skin: SKN.light, hair: '#3a2618', hs: 'short', top: '#132257', bot: '#222222', shoes: '#f5f5f5' },
   ben: { skin: SKN.light, hair: '#4a2a16', hs: 'short', top: '#a8957a', long: 1, bot: '#4a6a9a', shoes: '#f5f5f5' },
+  joe: { skin: SKN.fair, hair: '#4a3220', hs: 'short', glasses: 1, top: '#22252a', top2: '#a4a7a7', pat: 'openjacket', long: 1, bot: '#2f4163', shoes: '#26282c' },
 };
 for (const k of Object.keys(LOOK)) LOOK[k].id = k;      // (each look is a role in a picture: js/inkfolk.js casts it)
-for (const [k, v] of Object.entries({ ronnie: 1.80, chloe: 1.70, lewis: 1.91, harry: 1.83, aidan: 1.78, noah: 1.73, oliver: 1.75, dylan: 1.65, connor: 1.80, ethan: 1.78, ian: 1.78, alfie: 1.80, aidanw: 1.68, ben: 1.80 })) LOOK[k].ht = v;      // (metres, js/squad.js)
+for (const [k, v] of Object.entries({ ronnie: 1.80, chloe: 1.70, lewis: 1.91, harry: 1.83, aidan: 1.78, noah: 1.73, oliver: 1.75, dylan: 1.65, connor: 1.80, ethan: 1.78, ian: 1.78, alfie: 1.80, aidanw: 1.68, ben: 1.80, joe: 1.68 })) LOOK[k].ht = v;      // (metres, js/squad.js)
 const punter = (top, hair = '#3a2618', skin = SKN.light, o = {}) => ({ skin, hair, hs: 'short', top, bot: '#2a3040', shoes: '#222', ...o });
 
 // a torso's shirt pattern, clipped to the shirt already pathed
@@ -683,6 +684,7 @@ function pattern(g, L, x0, y0, w, h) {
   else if (L.pat === 'hoops') for (let y = y0 + h * 0.12; y < y0 + h; y += h * 0.24) g.fillRect(x0, y, w, h * 0.11);
   else if (L.pat === 'jersey') { g.fillRect(x0, y0, w * 0.12, h); g.fillRect(x0 + w * 0.88, y0, w * 0.12, h); }
   else if (L.pat === 'parka') { g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(x0 + w / 2 - 0.8, y0, 1.6, h); g.fillStyle = 'rgba(0,0,0,0.18)'; g.fillRect(x0 + w * 0.12, y0 + h * 0.6, w * 0.28, h * 0.16); g.fillRect(x0 + w * 0.6, y0 + h * 0.6, w * 0.28, h * 0.16); }
+  else if (L.pat === 'openjacket') { g.fillRect(x0 + w * 0.3, y0, w * 0.4, h); g.fillStyle = '#a62c36'; g.fillRect(x0 + w * 0.32, y0 + h * 0.3, w * 0.36, h * 0.1); }
   else if (L.pat === 'sleeves2') { g.fillStyle = c2; g.beginPath(); g.arc(x0 + w * 0.68, y0 + h * 0.25, w * 0.07, 0, TAU); g.fill(); }
 }
 // a face's beard (front), under the mouth

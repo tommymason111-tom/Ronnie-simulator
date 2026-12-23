@@ -21,7 +21,7 @@ import { soloMenus, testRoom, phonePage, problems, mark } from './lib/memsweep.m
 import { startRoomHost } from './lib/roomhost.mjs';
 import { openMenu, hostRoom, joinRoom, readyUp, pickGame, tapIn } from './lib/room.mjs';
 const PARTS = (process.env.NR || 'flow,mem,net').split(',');
-const TITLE = () => { const s = document.querySelector('#start .screen.on'); return !!(s && s.dataset.s === 'title' && !window.RS && !document.body.classList.contains('ready')); };
+const TITLE = () => { const s = document.querySelector('#start .screen.on'); return !!(s && ['title', 'players'].includes(s.dataset.s) && !window.RS && !document.body.classList.contains('ready')); };      // ('players' is the new lobby's home, js/lobbyui.js: where a game lets you out)
 const screen = (p) => p.evaluate(() => { const s = document.querySelector('#start .screen.on'); return s ? s.dataset.s : null; });
 
 // every load of the page, and every unload, counted in this tab's own storage (which a reload keeps)
@@ -127,7 +127,7 @@ async function room(C, host) {
     // 6. MAIN MENU from the pause menu: out of the room, the title
     p.on('dialog', d => d.accept().catch(() => {}));
     await p.evaluate(() => document.getElementById('menu-btn').click()); await sleep(500);
-    await p.evaluate(() => document.getElementById('pause-quit').click());
+    await p.evaluate(() => { document.getElementById('pause-quit').click(); const d = document.querySelector('#lob-bring [data-b="me"]'); if (d) d.click(); });      // (the host's asked if the lobby comes too: JUST ME, on its own here)
     const t = await toTitle(p).then(() => true, () => false); C.ok(t, `room: MAIN MENU didn't come back to the title (screen ${await screen(p)})`);
     C.ok(await p.evaluate(() => !window.ronnieMP.net), 'room: MAIN MENU left you in the room');
     await noNav(C, p, 'room: lobby -> game -> lobby -> another -> PLAY AGAIN -> change -> MAIN MENU');

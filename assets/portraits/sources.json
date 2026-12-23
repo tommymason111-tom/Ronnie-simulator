@@ -43,6 +43,10 @@
   "model": "assets/squad/ian_rig.glb",
   "hash": "c9496d99074f15cc"
  },
+ "joe": {
+  "model": "assets/squad/joe_rig.glb",
+  "hash": "776a5392c275a2f0"
+ },
  "lewis": {
   "model": "assets/squad/lewis_rig.glb",
   "hash": "74968328252f85cd"

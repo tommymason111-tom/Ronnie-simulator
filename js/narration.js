@@ -74,6 +74,7 @@ export const NARRATION = {
   'attack.turkey': ['Ronnie\'s hairline would never be the same.'],
   'attack.oasis': ['Somewhere, Noel Gallagher felt a chill.'],
   'attack.knee': ['The knee story had a sequel.'],
+  'attack.worm': ['No worm has ever moved like that.'],
   // Date Night: now and then, as he gets away with it
   'date.sneak': ['Nobody saw. Probably.', 'Chloe suspected nothing. Yet.'],
   'date.caught': ['She saw. Of course she saw.'],

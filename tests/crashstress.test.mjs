@@ -33,7 +33,7 @@ const alive = (p) => Promise.race([p.evaluate(() => 1).then(() => true, () => fa
 // pause -> MAIN MENU (the title, on the same page since 2.31.261: tests/noreload.test.mjs)
 const mainMenu = async (p) => { await p.evaluate(() => document.getElementById('menu-btn').click()); await sleep(400);
   await p.evaluate(() => document.getElementById('pause-quit').click());
-  await p.waitForFunction(() => { const s = document.querySelector('#start .screen.on'); return s && s.dataset.s === 'title' && !window.RS; }, null, { timeout: 60000 }).catch(() => {}); };
+  await p.waitForFunction(() => { const s = document.querySelector('#start .screen.on'); return s && ['title', 'players'].includes(s.dataset.s) && !window.RS; }, null, { timeout: 60000 }).catch(() => {}); };      // ('players' is the new lobby's home, js/lobbyui.js: where a game lets you out)
 // the page hidden (and, on Chromium, frozen as iOS freezes a page it's put in the background), then back
 const away = async (p, cdp, ms) => {
   await p.evaluate(() => { const v = (h) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => h }); Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => h ? 'hidden' : 'visible' }); document.dispatchEvent(new Event('visibilitychange')); }; window.__vis = v; v(true); window.dispatchEvent(new Event('blur')); });

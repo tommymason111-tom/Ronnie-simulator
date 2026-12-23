@@ -10,9 +10,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: m1, t: "snd", b: chromium, SND_ONLY: "mp", VERBOSE: "1" }
-          - { n: m2, t: "snd", b: chromium, SND_ONLY: "mp", VERBOSE: "1" }
-          - { n: m3, t: "snd", b: chromium, SND_ONLY: "mp", VERBOSE: "1" }
+          - { n: menus1, t: "menus", b: chromium }
+          - { n: menus2, t: "menus", b: chromium }
+          - { n: narrator, t: "narrator", b: chromium }
     defaults:
       run:
         working-directory: tests
@@ -26,5 +26,3 @@ jobs:
       - run: xvfb-run -a node run.mjs ${{ matrix.t }}
         env:
           BROWSER: ${{ matrix.b }}
-          SND_ONLY: ${{ matrix.SND_ONLY }}
-          VERBOSE: ${{ matrix.VERBOSE }}
