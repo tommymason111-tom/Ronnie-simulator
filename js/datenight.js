@@ -644,14 +644,15 @@ export class DateNight {
     // A diner there is left out of the shot (hideNear); those two can't be: try each side again from where the camera
     // really ends up, and keep the first that sees the face (none quite clear: the one that's furthest off the line)
     const pair = [this.chloe, this.ron].filter(x => x && x !== face);
-    if (face && SIDED.has(cam.name) && o.sides && inWay(this, pos, face.headPos(_v3), face, pair)) {
+    if (face && SIDED.has(cam.name) && o.sides && (inWay(this, pos, face.headPos(_v3), face, pair) || onTop(this, pos, o, face))) { const was = onTop(this, pos, o, face);
       let best = null;
       for (const sd of o.sides) { o.sdTry = sd; let r; try { r = f(this, cam.t, o); } finally { o.sdTry = null; }
         if (main.aspect < 1 && FAR[cam.name]) r[0].sub(r[1]).multiplyScalar(FAR[cam.name]).add(r[1]);
         settle(r[0], r[1], r[2]); const h = face.headPos(_v3), to = _v.copy(r[0]).sub(h).setY(0), fw = fwdOf(face);
         if (to.dot(fw) < 0.35 * to.length()) continue;      // (still in front of them)
+        if (onTop(this, r[0], o, face)) continue;
         const cl = clearance(r[0], h, pair); if (!best || cl > best.cl) best = { cl, sd, p: r[0], l: r[1] }; if (cl === Infinity) break; }
-      if (best && best.cl > clearance(pos, face.headPos(_v3), pair)) { pos.copy(best.p); look.copy(best.l); o.sd = best.sd; } }
+      if (best && (was || best.cl > clearance(pos, face.headPos(_v3), pair))) { pos.copy(best.p); look.copy(best.l); o.sd = best.sd; } }
     this.camInfo = { name: cam.name, keep, face };
     C.position.copy(pos); C.up.set(0, 1, 0); C.lookAt(look); if (roll) C.rotateZ(roll);
     if (this.g.player.shakeA > 0.05) { C.position.x += (Math.random() - 0.5) * 0.02; C.position.y += (Math.random() - 0.5) * 0.02; }
@@ -848,12 +849,12 @@ export class DateNight {
   // ------------------------------------------------------------ helpers for the films
   inGroup(c) { return (this.d.dinerGroups || []).some(g => g.includes(c)); }
   // someone gets up from their table and comes over (the walk starts in shot, then a cut: they're there)
-  *fetch(c, line) {
+  *fetch(c, line, off = 0) {
     const grps = this.d.dinerGroups || [], grp = grps.find(g => g.includes(c));
     if (grp) { grp.splice(grp.indexOf(c), 1); c.dnGroup = grp; }
     this.visitor = c; this.wrapPose(c); c.dnPose = null;
     c.seated = false; c.lookOverride = null; c.state = 'idle';
-    this.shot('char', { c, d: 1.5, side: 0.5 });
+    this.shot('char', { c, d: 1.5, side: 0.5, off });
     c.goTo(SIDE.x, SIDE.z, 1.15);
     if (line) yield this.line(c, line); else yield 1.3;
     c.state = 'idle'; c.path = null; c.glide = null; c.rag.placeAt(SIDE.x, SIDE.z, SIDE.yaw); c.faceYaw = SIDE.yaw; c.seated = false; c.dnPose = 'talk';
@@ -1240,17 +1241,17 @@ export class DateNight {
     if (!j) return;
     const c = this.chloe;
     this.titleCard('\uE07A', 'JOE\'S WORM', 'He\'s clearing a space. Cram while Chloe watches'); yield 1.6;
-    yield* this.fetch(j, 'What\'s the craic, lads! Aidan and Connor sat at a table for two. So I\'m with you!');
+    yield* this.fetch(j, 'What\'s the craic, lads! Aidan and Connor sat at a table for two. So I\'m with you!', 0.6);
     if (c) c.dnPose = 'facepalm'; this.shot('overR'); yield this.chloeSay('Joe, love, it\'s a date. ...Fine. Two minutes. Don\'t do the worm.');
     j.dnPose = 'cheer'; this.shot('low', { c: j }); yield this.line(j, 'You said the word! Stand back, Chloe. This is the full routine.');
     if (c) { c.lookOverride = 1.0; c.dnPose = 'chin'; }
-    j.rag.placeAt(SIDE.x + 0.75, SIDE.z + 0.5, Math.PI); j.faceYaw = Math.PI; j.dnPose = 'worm'; sfx('boing', null, 0.7); this.shot('char', { c: j, d: 2.3, side: 0.8 }); yield 2.4;      // (out on the open floor, over and over till told to stop)
+    j.rag.placeAt(SIDE.x + 0.75, SIDE.z + 0.5, Math.PI); j.faceYaw = Math.PI; j.dnPose = 'worm'; sfx('boing', null, 0.7); this.shot('at', { pos: V(SIDE.x + 1.6, 1.55, SIDE.z - 2.5), look: V(SIDE.x + 0.75, 0.85, SIDE.z + 0.3) }); yield 4;      // (out on the open floor, over and over till told to stop)
     this.shot('side');
     const res = yield* this.play(cramGame({ pool: ['bread', 'chips', 'next', 'butter', 'pasta'], rounds: 2, lvl: this.lvl, away: 1.0, pose: 'chin', fakeText: 'Joe stops. Joe says "from the top". She\'s gone again.', again: ['Joe, is that it? Oh. There\'s more.', 'Is he stuck? Joe, are you stuck?'], mutter: ['Which end is moving?', 'I can\'t look. I can\'t look away.', 'Somebody\'s given him a round of applause. It was Joe.'] }));
     j.rag.placeAt(SIDE.x, SIDE.z, SIDE.yaw); j.faceYaw = SIDE.yaw; j.dnPose = null; if (c) c.dnPose = null;
     if (!res.win) { yield* this.caughtFilm(res.reason); this.sendHome(j); return; }
-    this.shot('char', { c: j, d: 1.2, side: 0.3 }); j.dnPose = 'cheer'; yield this.line(j, 'Deadly, wasn\'t it? Table six cried. I\'ll do them another. Up the Reds!');
-    yield* this.winFilm(res, 'WORMED IT IN!');
+    this.shot('char', { c: j, d: 0.95, side: -0.1 }); j.dnPose = 'cheer'; yield this.line(j, 'Deadly, wasn\'t it? Table six cried. I\'ll do them another. Up the Reds!');
+    yield* this.winFilm(res, 'WORMED IT IN!');      // (his close-up before it is from over the middle of the table, well clear of both of them however far Ronnie leans)
     this.sendHome(j);
   }
   *ianFilm(i) {
@@ -1415,6 +1416,8 @@ const _ray = new THREE.Ray(), _box = new THREE.Box3();
 const inWay = (S, p, h, c, who) => (who || [...S.g.cast, S.ron]).some(o => { if (!o || o === c || !live(o) || (o !== S.ron && o.rag.group && !o.rag.group.visible && !S.hidNear.includes(o.rag.group))) return false;
   const q = o.headPos(_v2), dx = h.x - p.x, dz = h.z - p.z, L2 = dx * dx + dz * dz || 1, s = ((q.x - p.x) * dx + (q.z - p.z) * dz) / L2;
   return s > 0.03 && s < 0.92 && Math.abs((q.x - p.x) * dz - (q.z - p.z) * dx) / Math.sqrt(L2) < 0.3; });
+// (a shot with o.off: the camera keeps this far from Ronnie and Chloe too. Following somebody walking up to the table, it can back right into one of them)
+const onTop = (S, p, o, c) => !!o.off && [S.ron, S.chloe].some(q => { if (!q || q === c || !live(q)) return false; const h = q.headPos(_v2); return Math.hypot(h.x - p.x, h.z - p.z) < o.off; });
 // how far the nearest of them is off the line from the camera to a face (Infinity: nobody near it)
 const clearance = (p, h, who) => { let m = Infinity; for (const o of who) { if (!live(o)) continue; const q = o.headPos(_v2), dx = h.x - p.x, dz = h.z - p.z, L2 = dx * dx + dz * dz || 1, s = ((q.x - p.x) * dx + (q.z - p.z) * dz) / L2;
   if (s > 0.03 && s < 0.92) m = Math.min(m, Math.abs((q.x - p.x) * dz - (q.z - p.z) * dx) / Math.sqrt(L2)); } return m; };
@@ -1424,7 +1427,7 @@ const front = (S, c, o, d, side, dy = 0.03, dl = -0.05) => {
   const h = c.headPos(new THREE.Vector3()), f = fwdOf(c), s = V(f.z, 0, -f.x), at = (sd) => h.clone().addScaledVector(f, d).addScaledVector(s, sd).setY(h.y + dy);
   const k = Math.sign(side || 1); o.sides = [side, -side, side * 0.3, side + 0.3 * k, -side - 0.3 * k, side + 0.55 * k, -side - 0.55 * k, side + 0.8 * k, -side - 0.8 * k, side + 1.2 * k, -side - 1.2 * k, side + 1.6 * k, -side - 1.6 * k];
   if (o.sdTry != null) o.sd = o.sdTry;      // (cineCam trying each side: where the camera ends up once it's clear of the walls)
-  else if (o.sd == null || inWay(S, at(o.sd), h, c)) o.sd = [o.sd ?? side, ...o.sides].find(sd => !inWay(S, at(sd), h, c)) ?? o.sd ?? side;      // (someone walks into the way: round to a clear side)
+  else if (o.sd == null || inWay(S, at(o.sd), h, c) || onTop(S, at(o.sd), o, c)) { const ok = (sd) => !inWay(S, at(sd), h, c); o.sd = [o.sd ?? side, ...o.sides].find(sd => ok(sd) && !onTop(S, at(sd), o, c)) ?? [o.sd ?? side, ...o.sides].find(ok) ?? o.sd ?? side; }      // (someone walks into the way: round to a clear side)
   return [at(o.sd), h.clone().setY(h.y + dl)];
 };
 const SHOTS = {
