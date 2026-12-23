@@ -256,11 +256,11 @@ const _cv = new CANNON.Vec3(), _cv2 = new CANNON.Vec3(), _sq = new THREE.Quatern
 const Y_AXIS = new THREE.Vector3(0, 1, 0);
 
 // PUT TOGETHER BEHIND SOMETHING: while a game has the screen covered (Search & Destroy's PICKING TEAMS and its shop: snd.js bodyRest), the bodies
-// being made rest a frame between the pieces of it, one body's piece at a time: half a second and more each in one go. rest(shown) -> a promise, or
+// being made rest a frame between the pieces of it, one body's piece at a time: half a second and more each in one go. rest(shown, rag) -> a promise, or
 // null: now, all in one go, as everywhere else (shown: it's on the screen already, all but its skin's tone). Never your own arms (they outlast the
 // game). Somebody gone in the meantime (they left, or the game did) is never finished: nothing of them turns up in whatever comes next
 export const BEHIND = { rest: null };
-const behind = (rag, shown = false) => { const p = BEHIND.rest && !rag.fp ? BEHIND.rest(shown) : null; return p && p.then(() => (rag.gone ? new Promise(() => {}) : null)); };
+const behind = (rag, shown = false) => { const p = BEHIND.rest && !rag.fp ? BEHIND.rest(shown, rag) : null; return p && p.then(() => (rag.gone ? new Promise(() => {}) : null)); };
 
 export class Ragdoll {
   constructor(scene, physics, bodyOpts = {}) {

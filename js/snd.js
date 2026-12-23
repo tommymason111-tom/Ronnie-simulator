@@ -107,7 +107,7 @@ export class SearchDestroy {
     this.feedLog = []; this.btnWas = {}; this.handlers = {}; this.prevOn = {}; this.dmgDirs = [];
     this.grp = new THREE.Group(); this.grp.name = 'search and destroy'; g.scene.add(this.grp);
     this.panel = new Panel({ scene: g.scene, player: g.player, renderer: g.renderer });
-    this.buildWalls(); this.buildWorld(); this.initFx(); this.buildUI(); BEHIND.rest = this.restFn = () => this.bodyRest();
+    this.buildWalls(); this.buildWorld(); this.initFx(); this.buildUI(); BEHIND.rest = this.restFn = (shown, g) => this.bodyRest(g);
     if (!(g.renderer && g.renderer.xr && g.renderer.xr.isPresenting) && fpArms.use(this.net.char || 'ronnie')) this.fpPrefit();      // (your own arms for your guns, built while the level loads: fparms.js)
     this.updateSpeed();
     // nobody punches, grabs or eats anything: it's guns only. No food lying about either
@@ -890,9 +890,10 @@ export class SearchDestroy {
   // and the host's bots leave a player alone till theirs has them all (twenty seconds into the round at most). An older game says nothing: it had them all first
   undrawn() { let n = 0; const mt = (this.mine() || {}).team; for (const [id, f] of this.F) { if (id === this.me || !f.alive || f.team === mt) continue; const av = this.avatar(id), g = av && av.c && av.c.rag; if (f.bot ? !(g && g.mesh) : g && !g.mesh) n++; } return n; }
   blind(id) { return this.phase === 'live' && this.clock - (this.goAt ?? -99) < 20 && (id === this.me ? this.undrawn() : this.unseen.get(id) || 0) > 0; }
-  // (ragdoll.js BEHIND: everybody's bodies in this game made a piece at a time, a frame drawn between two; a finger on the shop's answered first)
-  bodyRest(shown) {
-    if (this.disposed || document.hidden || (shown && !(this.covering || this.pickOpen))) return null;
+  // (ragdoll.js BEHIND: this game's own bots' bodies made a piece at a time, a frame drawn between two; a finger on the shop's answered first. ONLY the bots': a real player's
+  // body is made in one go the moment they're here, as in every other game, so nobody real is ever there and not drawn. Six of them a piece each in turn were all done only at the very end)
+  bodyRest(g) {
+    if (this.disposed || document.hidden || ![...this.puppets.values()].some(pu => pu.c && pu.c.rag === g)) return null;
     const frame = () => new Promise(r => { let d = false; const go = () => { if (!d) { d = true; r(); } }; requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 120); });
     return this.restLine = (this.restLine || Promise.resolve()).then(async () => { await frame(); for (let i = 0; i < 12 && this.clock - (this.shopTouch ?? -9) < 0.25; i++) await frame(); });
   }
