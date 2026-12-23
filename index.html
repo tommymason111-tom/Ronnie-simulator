@@ -437,7 +437,7 @@
     #start::before { content: ''; position: fixed; inset: -50%; background: repeating-conic-gradient(from 0deg, rgba(255,255,255,0.05) 0 10deg, transparent 10deg 20deg); animation: spin 40s linear infinite; pointer-events: none; }
     @keyframes spin { to { transform: rotate(360deg); } }
     #start.gone { display: none; }
-    #loadscreen.on:not(.fade) ~ #start { visibility: hidden; }      /* (nothing of the menus is drawn while the loading screen covers them: a page loaded again in a room, GO till the level's build. Not display: none, which starts its animations again and loses where it was scrolled to: it comes back as it was the moment the loading screen's off, however that happens; tests/titlehide.test.mjs) */
+    #loadscreen.on:not(.fade) ~ #start { visibility: hidden; }      /* (nothing of the menus is drawn while the loading screen covers them: a page loaded again in a room, GO till the level's build. Not display: none, which starts its animations again and loses where it was scrolled to: it comes back as it was the moment the loading screen's off, however that happens; tests/titlehide.test.mjs.) */
     #rain { position: fixed; inset: 0; overflow: hidden; z-index: 0; pointer-events: none; }
     /* the falling food: the original look, grabbable (dragged or flicked onto Ronnie's mouth) */
     #rain span { position: absolute; top: -70px; font-size: 38px; line-height: 1; will-change: transform; pointer-events: none; user-select: none; -webkit-user-select: none; filter: drop-shadow(0 4px 4px rgba(0,0,0,0.35)); }
