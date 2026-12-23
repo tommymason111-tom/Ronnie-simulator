@@ -17,7 +17,7 @@
 // - titleup (WebKit only): this screen with the title still drawn under it (the page hides it now, so that's undone here). That build dying there is said by name and isn't held against this screen; a page that lives is checked like any other.
 // - halfshot (only when PART names it): will WebKit take a screenshot while a picture's half sent, on a bare page and on this screen? If not, what brings it back?
 // - bisect (only when PART names it): what kills WebKit's drawing? This screen, the title it's shown over in these tests, or one thing on either, each on a fresh page,
-//   switched off (before it's ever drawn) or on its own: alive or dead. WHICH=where,screen,bare,title,only,hide (default all), ROUNDS=3. It says, it doesn't judge: nothing it finds dead fails it.
+//   switched off (before it's ever drawn) or on its own: alive or dead. WHICH=where,screen,bare,title,only,hide,shine (default all), ROUNDS=3. It says, it doesn't judge: nothing it finds dead fails it.
 // PART=cold,warm,guest,odd,whole,real,next,titleup runs some of it, SIZE=1180x735 one size. SHOT_DIR= pictures of the first frames.
 //
 // In WebKit (BROWSER=webkit, CI's Linux build) cold, odd and next are skipped: that build's compositor crashes (a null pointer at
@@ -30,6 +30,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { join, extname } from 'node:path';
 import { soloMenus } from './lib/memsweep.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';
+import { OLD } from './lib/shine.mjs';
 
 const SKIP = BROWSER === 'webkit' && !process.env.ALL ? ['cold', 'odd', 'next'] : BROWSER === 'webkit' ? [] : ['titleup'];
 const PART = process.env.PART || '', part = (p) => (!PART || PART.split(',').includes(p)) && !(SKIP.includes(p)), SIZES = [[390, 844, 1], [1180, 735, 1], [820, 1106, 1], [844, 390, 1], [1280, 720, 0]].filter(s => !process.env.SIZE || process.env.SIZE.split(',').includes(s[0] + 'x' + s[1]));
@@ -165,10 +166,12 @@ const CASES = {
 const SEEN = '#loadscreen.on:not(.fade) ~ #start{visibility:visible!important}', under = (css) => ({ css: css ? `#loadscreen.on ~ #start${css}` : SEEN }), first = () => { const m = new MutationObserver(() => { const l = document.getElementById('loadscreen'), b = document.getElementById('boot'); if (l && b) { m.disconnect(); l.classList.add('on'); b.style.visibility = 'hidden'; } }); m.observe(document, { childList: true, subtree: true }); };
 const PAUSED = '{visibility:hidden!important} #loadscreen.on ~ #start *, #loadscreen.on ~ #start::before, #loadscreen.on ~ #start *::before, #loadscreen.on ~ #start *::after{animation-play-state:paused!important}';
 CASES.hide = {}; for (const [k, js] of [['from the first moment', first], ['once it comes up', undefined]]) for (const [n, css] of [['left as it was', ''], ['visibility: hidden (the fix)', '{visibility:hidden!important}'], ['hidden and its animations paused', PAUSED], ['content-visibility: hidden', '{content-visibility:hidden!important;visibility:hidden!important}'], ['display: none', '{display:none!important}']]) CASES.hide[`the title ${k}, ${n}`] = { ...under(css), js };
+// (the logo's shine, long enough for a whole round of it: the old animated filter and the copies that took its place; then the title's other filters. The food's shadow, a live filter then, looked like a second cause, alive 6 of 8, but every one of those "deaths" was a new browser's early page standing still for 5 s, which counted as dead then)
+CASES.shine = { 'the old shine, the loading screen over it': { css: OLD, seen: 1 }, 'the new shine, the title alone': { show: 0 }, 'the new shine, the loading screen over it': { seen: 1 }, 'the new shine, no falling food': { ...OFF('#rain'), show: 0 }, "the new shine, the food's shadow off (a filter)": { ...OFF('#rain span', 'filter:none'), show: 0 }, 'the new shine, every filter off': { ...OFF('#start, #start *', 'filter:none'), show: 0 } }; for (const o of Object.values(CASES.shine)) o.ms = 15000;
 CASES.bare = Object.fromEntries(Object.entries(CASES.screen).map(([k, v]) => [k, { ...v, css: `${v.css || ''} #start{display:none!important}` }]));      // (the same, with no menus under it)
 async function bisect(C) {
   // (where, screen, title, only: the title drawn under it, as it was before the page hid it (SEEN); hide: the page as it is)
-  const which = (process.env.WHICH || Object.keys(CASES).join()).split(','), N = +process.env.ROUNDS || 3, list = which.flatMap(w => [w === 'bare' ? ['bare CONTROL: the loading screen, the menus never drawn, nothing else off', OFF('#start')] : [`${w} CONTROL: the loading screen over the title, nothing off`, {}], ...Object.entries(CASES[w]).map(([k, v]) => [`${w}: ${k}`, v])].map(([n, o]) => [n, w === 'hide' || w === 'bare' ? o : { ...o, seen: 1 }])), got = new Map(list.map(([n]) => [n, []])); let b = null;
+  const which = (process.env.WHICH || Object.keys(CASES).join()).split(','), N = +process.env.ROUNDS || 3, list = which.flatMap(w => [w === 'shine' ? ['shine CONTROL: the old shine, the title alone', { css: OLD, show: 0, ms: 15000 }] : w === 'bare' ? ['bare CONTROL: the loading screen, the menus never drawn, nothing else off', OFF('#start')] : [`${w} CONTROL: the loading screen over the title, nothing off`, {}], ...Object.entries(CASES[w]).map(([k, v]) => [`${w}: ${k}`, v])].map(([n, o]) => [n, ['hide', 'bare', 'shine', 'food'].includes(w) ? o : { ...o, seen: 1 }])), got = new Map(list.map(([n]) => [n, []])); let b = null;
   const run = async (o) => {      // (alive after 8 s of drawing, or how and when it died: from the page's own frames, not a screenshot)
     let p, died = null, t0 = Date.now(), up = false; const crash = new Promise(ok => { died = ok; }), left = (ms, q) => Promise.race([q, crash, sleep(ms).then(() => 'no answer')]);
     try {
@@ -176,11 +179,14 @@ async function bisect(C) {
         const css = (o.seen ? SEEN : '') + (o.css || ''); if (css) await p.addInitScript((css) => { const put = () => { if (!document.head) return false; const e = document.createElement('style'); e.id = '__off'; e.textContent = css; document.head.appendChild(e); return true; }; if (!put()) { const m = new MutationObserver(() => { if (put()) m.disconnect(); }); m.observe(document, { childList: true, subtree: true }); } }, css); } }));
       if (typeof came === 'string') return { r: 'DEAD', say: `${came} before the loading screen` }; t0 = Date.now();
       const on = await left(10000, p.evaluate(async ([at, gone, show, css]) => { if (at) { document.querySelector('.playbtn').click(); await new Promise(r => setTimeout(r, 900)); } if (gone) document.getElementById('start').classList.add('gone'); if (show === 'empty') document.getElementById('loadscreen').classList.add('on'); else if (show !== 0) window.__lsShow('pub', 'everyone');
-        const sel = [...css.matchAll(/([^{}]+)\{/g)].flatMap(m => m[1].replace(/::(before|after)/g, '').split(', ')).map(x => x.trim()), miss = sel.filter(x => { try { return !document.querySelector(x); } catch (e) { return true; } }); return { none: miss, put: !css || !!document.getElementById('__off') }; }, [o.at || '', !!o.gone, o.show === undefined ? 1 : o.show, o.css || '']));
-      if (typeof on === 'string') return { r: 'DEAD', say: `${on} as it came up` }; up = true; let anims = '';
-      while (Date.now() - t0 < 8000) { const a = await left(10000, p.evaluate(() => new Promise(ok => { setTimeout(() => ok({ none: 1 }), 5000); let n = 0; const f = () => { if (++n > 3) ok({ n: document.getAnimations().length }); else requestAnimationFrame(f); }; requestAnimationFrame(f); })));
-        if (typeof a === 'string' || a.none) return { r: 'DEAD', say: `${typeof a === 'string' ? a : 'answers, but draws no frames'} ${((Date.now() - t0) / 1000).toFixed(1)} s in` }; anims = a.n; await sleep(200); }
-      return { r: 'alive', say: `${anims} animations${on.put ? '' : ', ITS CSS NEVER WENT IN'}${on.none.length ? ', nothing there matches ' + on.none.join(' and ') : ''}` };
+        const sel = [...css.matchAll(/([^{}]+)\{/g)].filter(m => !/@|^\s*[\d.%, ]+$/.test(m[1])).flatMap(m => m[1].replace(/::(before|after)/g, '').split(', ')).map(x => x.trim()), miss = sel.filter(x => { try { return !document.querySelector(x); } catch (e) { return true; } }); return { none: miss, put: !css || !!document.getElementById('__off') }; }, [o.at || '', !!o.gone, o.show === undefined ? 1 : o.show, o.css || '']));
+      if (typeof on === 'string') return { r: 'DEAD', say: `${on} as it came up` }; up = true; let anims = '', still = 0, slow = 0;
+      while (still || Date.now() - t0 < (o.ms || 8000)) { const a = await left(10000, p.evaluate(() => new Promise(ok => { setTimeout(() => ok({ none: 1 }), 5000); let n = 0; const f = () => { if (++n > 3) ok({ n: document.getAnimations().length }); else requestAnimationFrame(f); }; requestAnimationFrame(f); })));
+        if (typeof a === 'string') return { r: 'DEAD', say: `${a} ${((Date.now() - t0) / 1000).toFixed(1)} s in` };
+        // (it answers but draws nothing: a new browser's first pages can stand still for some seconds and carry on. Given 45 s, then watched from the start again: only one that never draws again is dead)
+        if (a.none) { still = still || Date.now() - 5000; if (Date.now() - still > 45000) return { r: 'DEAD', say: `answers, but never drew again in ${Math.round((Date.now() - still) / 1000)} s` }; continue; }
+        if (still) { slow = Math.max(slow, Date.now() - still); still = 0; t0 = Date.now(); } anims = a.n; await sleep(200); }
+      return { r: 'alive', say: `${anims} animations${slow ? `, SLOW: stood still for ${Math.round(slow / 1000)} s, then carried on` : ''}${on.put ? '' : ', ITS CSS NEVER WENT IN'}${on.none.length ? ', nothing there matches ' + on.none.join(' and ') : ''}` };
     } catch (e) { const m = String(e.message || e).split('\n')[0].slice(0, 160); return { r: /closed|crashed/i.test(m) || !b.isConnected() ? 'DEAD' : 'ERROR', say: `${m}${up ? '' : ' (before it was up)'}` }; }
     finally { died('over'); if (p) await Promise.race([p.context().close().catch(() => {}), sleep(5000)]); }
   };

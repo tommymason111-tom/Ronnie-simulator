@@ -255,7 +255,7 @@ export function buildCarPark(k, scene, { brick }) {
 const PL_W = 256, PL_H = 56, PL_PAD = 4, PL_COLS = 4, PL_ROWS = 8;
 let PLATES = null;
 function plateSlot(draw) {
-  if (!PLATES || PLATES.n >= PL_COLS * PL_ROWS) {
+  if (!PLATES || PLATES.n >= PL_COLS * PL_ROWS) {      // (kept: only while the car park's being built)
     const c = document.createElement('canvas'); c.width = PL_COLS * (PL_W + 2 * PL_PAD); c.height = PL_ROWS * (PL_H + 2 * PL_PAD);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
     const A = PLATES = { c, g: c.getContext('2d'), t, mat: new THREE.MeshLambertMaterial({ map: t }), n: 0 };
