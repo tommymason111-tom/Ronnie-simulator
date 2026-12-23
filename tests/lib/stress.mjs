@@ -43,10 +43,10 @@ export function workerWith(consts) {
 export const SLOW_MACHINE = { SILENT_MS: +(process.env.ST_SILENT_MS || 600000) };
 
 // ---- a light player (no game): a real player as far as the room and everyone's game can tell
-export function lightPlayer(url, code, { name, char = 'ethan', build = '', seed = 1, sd = null, still = 0.4, anchor = null, hz20 = process.env.ST_HZ20 === '1' } = {}) {
+export function lightPlayer(url, code, { name, char = 'ethan', build = '', seed = 1, sd = null, still = 0.4, anchor = null, path = false, tap = null, hz20 = process.env.ST_HZ20 === '1' } = {}) {
   const pid = Array.from({ length: 10 }, (_, k) => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor((Math.sin(seed * 91.7 + k * 13.1) * 0.5 + 0.5) * 31) % 31]).join('');
   let s = seed >>> 0; const rnd = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  const st = { id: null, hostId: null, got: 0, gotB: 0, byType: {}, sent: 0, sentB: 0, opened: 0, closes: [], refused: null, welcome: null, sdLog: [], poses: new Map(), team: null, alive: true, kills: 0, shots: 0, hits: 0, reloads: 0, switches: 0 };
+  const st = { id: null, hostId: null, got: 0, gotB: 0, byType: {}, sent: 0, sentB: 0, opened: 0, closes: [], refused: null, welcome: null, sdLog: [], poses: new Map(), team: null, alive: true, kills: 0, shots: 0, hits: 0, reloads: 0, switches: 0, path: [] };      // (path: true: where it really was, [t, x, z] as it moves, kept for lib/demo.mjs)
   const P = { x: anchor ? anchor.x : 0, z: anchor ? anchor.z : 0, yaw: rnd() * 6.28, anchor, goal: null, walkT: 0, standT: 0, last: '', lastAt: 0, moved: false, t0: Date.now() };
   let ws = null, timer = null, stopped = false, frozen = false;
   const send = (m) => { if (ws && ws.readyState === 1) { const j = JSON.stringify(m); ws.send(j); st.sent++; st.sentB += j.length; } };
@@ -55,7 +55,7 @@ export function lightPlayer(url, code, { name, char = 'ethan', build = '', seed 
     ws = new WebSocket(`${url}/room/${code}?name=${encodeURIComponent(name)}&pid=${pid}`);
     ws.on('open', () => { st.opened++; send({ t: 'hi', name, char, v: build }); setTimeout(() => send({ t: 'ready', r: 1 }), 150 + rnd() * 300); });
     ws.on('message', (d) => { const str = d.toString(); st.got++; st.gotB += str.length; let m; try { m = JSON.parse(str); } catch (e) { return; }
-      const e = st.byType[m.t] || (st.byType[m.t] = [0, 0]); e[0]++; e[1] += str.length; on(m); });
+      const e = st.byType[m.t] || (st.byType[m.t] = [0, 0]); e[0]++; e[1] += str.length; if (tap) tap(m); on(m); });
     ws.on('close', (c, r) => { st.closes.push([c, String(r)]); });
     ws.on('error', () => {});
   };
@@ -64,6 +64,7 @@ export function lightPlayer(url, code, { name, char = 'ethan', build = '', seed 
     if (t === 'welcome') { st.id = m.id; st.hostId = m.hostId; st.welcome = m; st.others = new Set((m.players || []).map(q => q.id)); return; }
     if (t === 'refused') { st.refused = m.why || '?'; return; }
     if (t === 'host') { st.hostId = m.id; return; }
+    if (t === 'restart') { st.team = null; SDs.live = false; return; }      // (the host's put another game on: out of the last one's round)
     if (t === 'join') { st.others && st.others.add(m.id); send({ t: 'hi', to: m.id, name, char, v: build }); send({ t: 'ready', r: 1, to: m.id }); return; }
     if (t === 'leave') { st.poses.delete(m.id); st.others && st.others.delete(m.id); return; }
     if (t === 'rcheck' && typeof m.k === 'string') { setTimeout(() => send({ t: 'rready', k: m.k, r: 1 }), 150 + rnd() * 300); return; }
@@ -88,6 +89,7 @@ export function lightPlayer(url, code, { name, char = 'ethan', build = '', seed 
     if (inSd && (!st.alive)) return;      // (dead: a body on the floor, nothing to send but the odd pose below... the game's own stops too)
     let moving = false;
     if (inSd && P.goal && Math.hypot(P.goal.x - P.x, P.goal.z - P.z) > 0.6 && SDs.live) { const dx = P.goal.x - P.x, dz = P.goal.z - P.z, d = Math.hypot(dx, dz), step = Math.min(d, 2.2 * dt); P.x += dx / d * step; P.z += dz / d * step; P.yaw = Math.atan2(-dx, -dz); moving = true; }
+    else if (inSd && sd.roam && P.goal && SDs.live && P.anchor) { const site = SDs.sites && SDs.sites[Math.hypot(SDs.sites.A[0] - P.x, SDs.sites.A[1] - P.z) < Math.hypot(SDs.sites.B[0] - P.x, SDs.sites.B[1] - P.z) ? 'A' : 'B']; if (site) P.goal = { x: site[0] + (rnd() - 0.5) * 8, z: site[1] + (rnd() - 0.5) * 8 }; }      // (roam: there, it carries on moving about the site)
     else if (!inSd) { if (P.walkT > 0) { P.walkT -= dt; P.yaw += 0.4 * dt; P.x += -Math.sin(P.yaw) * 1.3 * dt; P.z += -Math.cos(P.yaw) * 1.3 * dt; moving = true;
         if (Math.hypot(P.x - P.anchor.x, P.z - P.anchor.z) > 4) P.yaw = Math.atan2(-(P.anchor.x - P.x), -(P.anchor.z - P.z)); }
       else if ((P.standT -= dt) <= 0) { if (rnd() < still) P.standT = 1 + rnd() * 3; else P.walkT = 1 + rnd() * 3; } }
@@ -96,7 +98,7 @@ export function lightPlayer(url, code, { name, char = 'ethan', build = '', seed 
       if (SDs.rlT > 0) { if ((SDs.rlT -= dt) <= 0) SDs.mag = SDs.gun.mag; }
       else {
         let tg = null, bd = 28; for (const [id, q] of st.poses) { if (!SDs.teams[String(id)] || SDs.teams[String(id)] === st.team || SDs.dead.has(String(id))) continue; const d = Math.hypot(q.x - P.x, q.z - P.z); if (d < bd) { bd = d; tg = { id, ...q }; } }
-        if (tg) { if ((SDs.burstT -= dt) <= 0) { SDs.fire = !SDs.fire; SDs.burstT = SDs.fire ? 0.3 + rnd() * 0.9 : 0.4 + rnd() * 1.2; }
+        if (tg && !sd.peace) { if ((SDs.burstT -= dt) <= 0) { SDs.fire = !SDs.fire; SDs.burstT = SDs.fire ? 0.3 + rnd() * 0.9 : 0.4 + rnd() * 1.2; }
           if (SDs.fire && now >= SDs.nextShot) { SDs.nextShot = now + SDs.gun.rate * 1000; SDs.mag--; st.shots++;
             const a = [r2(P.x), 1.45, r2(P.z)], b = [r2(tg.x + (rnd() - 0.5) * 0.4), r2((tg.y || 1.6) - 0.4), r2(tg.z + (rnd() - 0.5) * 0.4)];
             send({ t: 'sdShot', a, b, g: SDs.gun.i, n: 1 });
@@ -105,6 +107,7 @@ export function lightPlayer(url, code, { name, char = 'ethan', build = '', seed 
         if ((SDs.swT -= dt) <= 0) { SDs.swT = 6 + rnd() * 10; SDs.gun = SDs.gun.slot === 'P' ? LGUNS[0] : LGUNS[1 + Math.floor(rnd() * 2)]; SDs.mag = SDs.gun.mag; st.switches++; send({ t: 'sdGun', g: SDs.gun.id }); }
       }
     }
+    if (path) { st.path.push([performance.timeOrigin + performance.now(), P.x, P.z]); if (st.path.length > 60000) st.path.splice(0, 30000); }
     // the pose: only when it's changed (20 a second at most), once more when it stops, once a second anyway (net.js)
     const yaw = P.yaw, qy = Math.sin(yaw / 2), qw = Math.cos(yaw / 2), fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw), y0 = (P.anchor.y || 1.62) - 1.62;
     const m = { t: 'p', c: char, h: [r3(P.x), r3(y0 + 1.62), r3(P.z)], q: [0, r2(qy), 0, r2(qw)], l: [r3(P.x), r3(y0 + 1.62), r3(P.z)], rh: [r3(P.x + fx * 0.4 + rx * 0.18), r3(y0 + 1.41), r3(P.z + fz * 0.4 + rz * 0.18)], s: 1, st: 0, flat: 1 };
