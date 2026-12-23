@@ -34,7 +34,8 @@ import { SquadMember, SQUAD } from './squad.js';
 import { Tommy, TOMMY_DEF } from './tommy.js';
 import { modelFor, loadClips } from './rig.js';
 import { fetchModel, skinsAgain } from './ragdoll.js';
-import { EmotePlayer, emoteInfo, CHAR_EMOTES, warmEmotes } from './emotes.js';
+import { EmotePlayer, emoteInfo, CHAR_EMOTES, warmEmotes, isIdle } from './emotes.js';
+import { Stand } from './idles.js';      // (how they stand and what they get up to while they wait)
 import { forgetWorld } from './physics.js';
 import { sfx } from './audio.js';
 import { voiceLine, playSong, fadeSong } from './voices.js';
@@ -45,6 +46,9 @@ const LOW = { X: 0, h: UP, d: FAR, p: 0 };      // (the camera from somebody whe
 const lerp = THREE.MathUtils.lerp, ease = (t) => 1 - Math.pow(1 - t, 3), who = (ch) => (ch === 'tommy' || SQUAD[ch] ? ch : 'ronnie');
 
 // their model fetched and unpacked before the lobby opens
+// (a picture's on the chip: its spare copy goes. Made out here, holding the picture and its size and nothing else: made in the stage, it held the whole
+// stage, and the numbers it was copied from, for as long as memory.js had the picture noted, which is till a game's running: tests/lobbyheld.test.mjs)
+const sentUp = (n, width, height) => () => { n.source.data = { data: null, width, height }; };
 export const ahead = (ch) => { loadClips(); return fetchModel(modelFor(who(ch) === 'tommy' ? TOMMY_DEF : SQUAD[who(ch)]).url).catch(() => {}); };
 export const emoteOf = (ch, i) => ((CHAR_EMOTES[ch] || [])[i] || {}).id;
 
@@ -70,7 +74,7 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
     const key = 'lob_' + m.id;
     m.em = new EmotePlayer(c, sc, (txt, at, snd, sid) => { if (snd) sfx(snd, null, 0.8 * m.vol, sid); if (!txt || !at) return; const show = () => word(m.id, txt); if (!voiceLine(m.ch, txt, null, { key: key + txt, pri: 3, vol: m.vol, onStart: show })) show(); },
       () => { playSong(null, key, m.vol); return () => fadeSong(key); }, (l) => word(m.id, l));
-    m.em.char = m.ch; m.t0 = performance.now();
+    m.em.char = m.ch; m.st = new Stand(m.ch); m.t0 = performance.now();
   }
   // their skin, a copy of their own: off the game's while it still has its spare one, or read again from the model after a game
   async function own(m) {
@@ -79,22 +83,28 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
     let fresh = null; const made = new Map(), all = [...mats].flatMap(x => SL.map(k => x[k])).filter(t => t && (t === body.map || t === body.normalMap || t === body.alphaMap)); if (all.some(t => !has(t) && !kept[slot(t)])) { fresh = await skinsAgain(modelFor(m.ch === 'tommy' ? TOMMY_DEF : SQUAD[m.ch]).url, () => m.gone); if (!fresh) return; }
     const copy = (t) => { if (!t || !all.includes(t)) return t; let n = made.get(t) || kept[slot(t)]; if (n) return n; const f = has(t) ? t : t === body.map ? fresh.map : t === body.normalMap ? fresh.normalMap : fresh.alphaMap; if (!f) return null;
       const i = f.image; n = f.isDataTexture ? new THREE.DataTexture(i.data, i.width, i.height, f.format, f.type) : new THREE.Texture(i); for (const k of ['colorSpace', 'flipY', 'wrapS', 'wrapT', 'channel', 'magFilter', 'minFilter', 'generateMipmaps', 'rotation', 'anisotropy']) n[k] = f[k]; for (const k of ['offset', 'repeat', 'center']) n[k].copy(f[k]);
-      n.userData = { ...t.userData }; n.onUpdate = () => { n.source.data = { data: null, width: i.width, height: i.height }; }; n.needsUpdate = true; made.set(t, n); kept[slot(t)] = n; return n; };
+      n.userData = { ...t.userData }; n.onUpdate = sentUp(n, i.width, i.height); n.needsUpdate = true; made.set(t, n); kept[slot(t)] = n; return n; };
     const next = [...mats].map(x => [x, SL.map(k => copy(x[k]))]); if (m.gone) return; ours.set(m.ch, kept);
     // (ULTRA's skin and cloth detail is a picture on the game renderer's own chip (quality.js): switched off here)
     for (const [x, T] of next) { SL.forEach((k, i) => { if (x[k] !== T[i]) x[k] = T[i]; }); const f = x.onBeforeCompile, key = 'lob|' + x.customProgramCacheKey(); x.customProgramCacheKey = () => key; x.onBeforeCompile = function (sh, q) { f.call(this, sh, q); if (sh.uniforms.uDetail) { sh.uniforms.uDetail = { value: null }; sh.uniforms.uDetStr = { value: 0 }; } }; x.needsUpdate = true; }
     m.skin = 2;
   }
+  const ahead0 = (yaw) => Math.cos(yaw) > 0.8;      // (facing us, near enough)
+  const still = (m) => { if (m && m.em && m.em.active && isIdle(m.em.id)) { m.em.stop(); m.st.wait(); } };      // (one of their own idles put away: they're wanted for something)
   function step(m, dt) {
     const c = m.c, g = c.rag; if (!g.mesh || !g.pose) return; if (!m.skin) { m.skin = 1; own(m).catch((e) => { console.warn('lobby3d', m.ch, e); m.bad = true; told(m.id); }); }
     // where they are on the screen, and how fast that is on their own two feet
+    const idl = m.em.active && isIdle(m.em.id); if (idl && (tread || m.go || m.bye || m.sv || m.rnd || !ahead0(m.yaw))) still(m);      // (off somewhere: whatever they were up to is put away)
     let sp = tread && !m.em.active ? tread.dir * 1.5 : 0; if (m.go && m.up) { const f = m.go, t = Math.min(1, (f.t += dt) / f.s), e = f.walk ? t : ease(t), x = m.x; m.x = lerp(f.x, f.to.x, e); m.y = lerp(f.y, f.to.y, e); m.k = lerp(f.k, f.to.k, e); if (f.w !== f.to.w) m.w = t >= 1 ? f.to.w : { X: lerp(f.w.X, f.to.w.X, e), h: lerp(f.w.h, f.to.w.h, e), d: lerp(f.w.d, f.to.w.d, e), p: lerp(f.w.p, f.to.w.p, e) }; sp = (m.x - x) / m.k / dt; if (t >= 1) { m.go = null; if (m.bye) { drop(m); return; } } }
     m.sp = lerp(m.sp, sp, 1 - Math.exp(-dt * 12)); const v = Math.abs(m.sp); m.ww = lerp(m.ww, v > 0.25 ? 1 : 0, 1 - Math.exp(-dt * 9)); if (m.ww < 0.004) m.ww = 0;
     if (m.sv) { m.yaw += m.sv * dt; m.sv *= Math.exp(-dt * 3.2); if (Math.abs(m.sv) < 0.02) m.sv = 0; }      // (let go of mid-turn: carries on a little)
     if (m.rnd) { m.rnd.t = Math.min(1, m.rnd.t + dt / 1.1); m.yaw = lerp(m.rnd.a, m.rnd.b, ease(m.rnd.t)); if (m.rnd.t >= 1) m.rnd = null; }
     m.face = lerp(m.face, v > 0.25 ? Math.sign(m.sp) * 1.15 : 0, 1 - Math.exp(-dt * 8));
     g.root.x = 0; g.root.z = 0; g.yaw = m.yaw + m.face; c.setIdlePose(c.t += dt); if (m.ww) c.walkPose(dt, Math.min(3.4, v), m.ww); g.pose.head.identity();
+    // (how they stand: faded out under an emote or a walk, and back in after. One of their own: only stood still, facing us)
+    const calm = m.up && !m.em.active && !m.was && !m.ww && !m.go && !tread; m.st.pose(g.pose, dt, calm); if (calm && !m.sv && !m.rnd && ahead0(m.yaw)) { const id = m.st.due(dt); if (id) m.em.start(id); }
     if (m.em.active) m.em.update(m.em.t < 0.1 ? Math.min(0.05, dt) : dt, false); else if (c.flinchDir) c.applyFlinch(dt);
+    if (m.em.active && isIdle(m.em.id)) { const L = m.held || (m.held = {}); for (const k in g.pose) (L[k] || (L[k] = new THREE.Quaternion())).copy(g.pose[k]); m.ease = 1; } else if (m.ease > 0) { m.ease = Math.max(0, m.ease - dt / 0.3); const w = m.ease * m.ease * (3 - 2 * m.ease); for (const k in g.pose) if (m.held[k]) g.pose[k].slerp(m.held[k], w); }      // (put away halfway: the arms come down, they don't jump)
     g.animate(Math.min(0.05, dt)); g.sync(); if (m.em.active) m.em.place(); else if (m.was) { m.was = false; const f = m.done; m.done = null; if (f) f(); }
     c.fx.position.set(0, 0, 0);
     if (!m.up && m.skin === 2 && ++m.n > 2 && (g.clips || performance.now() - m.t0 > 4000)) { m.up = true; told(m.id); }      // (stood properly, not in the pose the model was made in)
@@ -169,17 +179,18 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
         else if (ms && m.up && !m.hide && (Math.abs(to.x - (m.go ? m.go.to.x : m.x)) > 0.5 || Math.abs(to.y - (m.go ? m.go.to.y : m.y)) > 0.5 || Math.abs(to.k - (m.go ? m.go.to.k : m.k)) > 0.5)) m.go = { x: m.x, y: m.y, k: m.k, w: m.w, to, t: 0, s: straight(m.w) === straight(to.w) ? 0.7 : 0.9 }; else if (!m.go || !ms || !m.up) { m.go = null; Object.assign(m, to); }
         m.z = q.z || 0; m.hide = !!q.hide; if (m.hide) S.stop(q.id); } },
     here(id) { const m = men.get(id); if (m && m.go && !m.up) { Object.assign(m, m.go.to); m.go = null; } },
-    turn(id, yaw, v = 0) { const m = men.get(id); if (m) { m.rnd = null; m.yaw = yaw; m.sv = v; } }, yaw: (id) => { const m = men.get(id); return m ? m.yaw : 0; },
-    spin(id) { const m = men.get(id); if (m) { m.sv = 0; m.yaw = 0; m.rnd = { a: -Math.PI * 2, b: 0, t: 0 }; } }, front(id) { const m = men.get(id); if (m) { m.sv = 0; m.rnd = { a: Math.atan2(Math.sin(m.yaw), Math.cos(m.yaw)), b: 0, t: 0.4 }; } },
+    turn(id, yaw, v = 0) { const m = men.get(id); if (m) { still(m); m.rnd = null; m.yaw = yaw; m.sv = v; } }, yaw: (id) => { const m = men.get(id); return m ? m.yaw : 0; },
+    spin(id) { const m = men.get(id); if (m) { still(m); m.sv = 0; m.yaw = 0; m.rnd = { a: -Math.PI * 2, b: 0, t: 0 }; } }, front(id) { const m = men.get(id); if (m) { m.sv = 0; m.rnd = { a: Math.atan2(Math.sin(m.yaw), Math.cos(m.yaw)), b: 0, t: 0.4 }; } },
     tread(dir, s = 0) { tread = s > 0 ? { dir, t: s } : null; },      // everybody walks on the spot, this way (1: to the right), for so long
-    knock(id, side = 1) { const m = men.get(id); if (m && m.up && !m.em.active) m.c.flinch(new THREE.Vector3(side, 0, -0.35), 0.42); },
-    play(id, emote, { vol = 1, done = null } = {}) { const m = men.get(id); if (!m || !m.up || m.bad || !emoteInfo(emote)) return false; m.vol = vol; m.em.start(emote); m.was = true; m.done = done; return true; },
-    stop(id) { const m = men.get(id); if (m && m.em && m.em.active) { m.em.stop(); fadeSong('lob_' + id); } }, playing: (id) => { const m = men.get(id); return !!(m && m.em && m.em.active); },
+    knock(id, side = 1) { const m = men.get(id); still(m); if (m && m.up && !m.em.active) m.c.flinch(new THREE.Vector3(side, 0, -0.35), 0.42); },
+    play(id, emote, { vol = 1, done = null } = {}) { const m = men.get(id); if (!m || !m.up || m.bad || !emoteInfo(emote)) return false; m.vol = vol; m.em.start(emote); m.st.wait(); m.was = true; m.done = done; return true; },
+    stop(id) { const m = men.get(id); if (m && m.em && m.em.active) { m.em.stop(); fadeSong('lob_' + id); } }, playing: (id) => { const m = men.get(id); return !!(m && m.em && m.em.active && !isIdle(m.em.id)); },
     ready: (id) => { const m = men.get(id); return !!(m && m.up && !m.bad); }, failed: (id) => { const m = men.get(id); return !!(m && m.bad); }, onReady(f) { told = f; }, onFrame(f) { moved = f; }, men, canvas,
     head(id) { const m = men.get(id); if (!m || !m.up || m.bad || m.hide || !m.c) return null; return seen(m, m.w, m.c.headPos(new THREE.Vector3())); }, behind(b) { boxes = b || []; }, people,
     size(w, h, ratio) { W = w; H = h; r.setPixelRatio(ratio); r.setSize(w, h, false); },
     pause() { if (!on) return; on = false; cancelAnimationFrame(raf); raf = 0; for (const m of [...men.values()]) if (m.bye) drop(m); else S.stop(m.id); r.clear(); }, resume() { if (on || dead) return; on = true; last = performance.now(); raf = requestAnimationFrame(frame); },
-    dispose() { if (dead) return; S.pause(); dead = true; const one = [...men.values()].find(m => m.sc); if (one && typeof WeakRef !== 'undefined') window.__lastStage = new WeakRef(one.sc);      // (main.js sweepUp: swept up before a game's built)
+    dispose() { if (dead) return; S.pause(); dead = true; for (const k of ['addBodyEvent', 'removeBodyEvent']) if (world[k]) world[k].body = null;      // (the last body in and out of it, which cannon-es keeps, and their whole stage with them)
+      const one = [...men.values()].find(m => m.sc); if (one && typeof WeakRef !== 'undefined') window.__lastStage = new WeakRef(one.sc);      // (main.js sweepUp: swept up before a game's built)
       for (const m of [...men.values()]) drop(m); queue.length = 0; for (const f of flats.values()) if (f.ok) { f.tex.dispose(); f.mesh.geometry.dispose(); f.mesh.material.dispose(); } flats.clear(); envRT.dispose(); canvas.removeEventListener('webglcontextlost', onLost);
       canvas.width = canvas.height = 1; r.dispose(); try { r.forceContextLoss(); } catch (e) { /* already lost */ } forgetWorld(); },      // (the canvas made tiny FIRST: once its context's lost, an iPhone keeps the picture it had, ~50MB, till it gets round to the canvas)
     // (the tests: how bright somebody is, drawn this moment, from their knees to the top of their head. 0-255; a black shape is under 10)

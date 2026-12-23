@@ -28,8 +28,8 @@ export class DomPanel {
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: this.tex, transparent: true, depthTest: false, depthWrite: false }));
     this.mesh.renderOrder = renderOrder; this.mesh.visible = false; scene.add(this.mesh);
     // the keyboard (a little panel of its own, under the page)
-    this.kcv = document.createElement('canvas'); this.kcv.width = 1024; this.kcv.height = 420; this.kg = this.kcv.getContext('2d');
-    this.ktex = new THREE.CanvasTexture(this.kcv); this.ktex.colorSpace = THREE.SRGBColorSpace;
+    this.kcv = document.createElement('canvas'); this.kcv.width = this.kcv.height = 0; this.kg = this.kcv.getContext('2d');
+    this.ktex = new THREE.CanvasTexture(this.kcv); this.ktex.colorSpace = THREE.SRGBColorSpace; this.ktex.version = 0;      // (1.7MB each, and only a headset ever types on it: its size when it's first drawn)
     this.kmesh = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 0.75 * 420 / 1024), new THREE.MeshBasicMaterial({ map: this.ktex, transparent: true, depthTest: false, depthWrite: false }));
     this.kmesh.renderOrder = renderOrder + 1; this.kmesh.visible = false; this.mesh.add(this.kmesh);
     this.ray = new THREE.Raycaster(); this.base = null; this.rect = null; this.dirty = true; this.busy = false; this.lastShot = 0;
@@ -100,6 +100,7 @@ export class DomPanel {
   }
   // ---- the keyboard
   drawKb() {
+    if (!this.kcv.width) { this.kcv.width = 1024; this.kcv.height = 420; }
     const g = this.kg, W = 1024, H = 420; g.clearRect(0, 0, W, H); this.keys = [];
     g.fillStyle = 'rgba(20,24,60,0.96)'; g.beginPath(); g.roundRect(4, 4, W - 8, H - 8, 26); g.fill(); g.lineWidth = 5; g.strokeStyle = '#ffd400'; g.stroke();
     g.fillStyle = '#fff'; g.beginPath(); g.roundRect(30, 18, W - 60, 56, 14); g.fill(); g.fillStyle = '#111'; g.font = '900 34px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(this.kb.el.value || ' ', W / 2, 47);

@@ -10,15 +10,25 @@
   const D = window.INKFOLK_DATA || { px: 1.5, folk: {} }, PX = D.px, FOLK = D.folk;
   const ALL = Object.keys(FOLK);
   const VER = (document.currentScript && /\?v=([^&]+)/.exec(document.currentScript.src) || [])[1] || '';
-  const IMG = {}, WAIT = new Set();
-  function load(who) {
-    if (IMG[who] || !FOLK[who]) return;
-    const im = new Image(); IMG[who] = im; im.decoding = 'async';
-    im.onload = () => { im.ok = true; WAIT.delete(who); try { window.dispatchEvent(new Event('inkfolk')); } catch (e) {} };
-    im.onerror = () => { WAIT.delete(who); };
+  const IMG = {}, WAIT = new Set(), USED = {}, GONE = new Set(), HAD = new Set();      // (USED: when each was last drawn; GONE: let go of for a match; HAD: any that ever was)
+  function load(who, then) {
+    if (!FOLK[who]) return; const L = window.InkFolk && window.InkFolk.log; if (L) L.add(who); if (IMG[who]) return;
+    const im = new Image(), again = HAD.has(who); IMG[who] = im; im.decoding = 'async'; GONE.delete(who);
+    const here = () => { if (IMG[who] !== im) return; im.ok = true; WAIT.delete(who); try { window.dispatchEvent(new Event('inkfolk')); } catch (e) {} if (then) then(); };
+    im.onload = () => { if (again && im.decode) im.decode().then(here, here); else here(); };      // (one that's back is unpacked off to the side first, so drawing it holds nothing up)
+    im.onerror = () => { WAIT.delete(who); if (again) setTimeout(() => { if (IMG[who] === im) delete IMG[who]; }, 3000); if (then) then(); };      // (asked for again the next time it's drawn)
     WAIT.add(who); im.src = (window.INKFOLK_BASE || './') + 'assets/ink/folk/' + who + '.webp' + (VER ? '?v=' + VER : '');
   }
   const ready = (who) => !!(IMG[who] && IMG[who].ok);
+  // LET GO OF WHILE A MATCH IS ON (Search & Destroy: inkfilm.js restPics; an iPhone closed the page in one, 2026-12-23). All sixteen sheets are
+  // ~80MB unpacked, held for the menus' pictures, and nobody's drawn from them in a match. Not one that's being drawn now. What's on a
+  // canvas already stays there; one that's wanted meanwhile comes again (load), and they all do when the match is over, one after another
+  function rest() {
+    const t = performance.now(); let n = 0; window.InkFolk.resting = true;
+    for (const who of Object.keys(IMG)) { const im = IMG[who]; if (!im.ok || t - (USED[who] || 0) < 1000) continue; delete IMG[who]; GONE.add(who); HAD.add(who); im.onload = im.onerror = null; im.removeAttribute('src'); n++; }
+    return n;
+  }
+  function back() { window.InkFolk.resting = false; const next = () => { const who = window.InkFolk.resting ? null : [...GONE].find(w => !IMG[w]); if (who) load(who, next); else if (!window.InkFolk.resting) window.dispatchEvent(new Event('inkfolk')); }; next(); }      // (the last word: any picture left without somebody, a phone turned round in the match, is drawn again)
 
   // ---- the cast
   let seed = 0;
@@ -42,7 +52,7 @@
 
   // ---- drawing
   const fr = (who, name) => FOLK[who] && FOLK[who].fr[name];
-  function piece(g, who, f, x, y, k) { const im = IMG[who]; g.drawImage(im, f[0], f[1], f[2], f[3], x - f[4] * k, y - f[5] * k, f[2] * k, f[3] * k); }
+  function piece(g, who, f, x, y, k) { const im = IMG[who]; USED[who] = performance.now(); g.drawImage(im, f[0], f[1], f[2], f[3], x - f[4] * k, y - f[5] * k, f[2] * k, f[3] * k); }
   // ---- the arms: ONE continuous shape each (the owner, 2026-12-03: "arms must never come apart"). The sleeve, skin and hand
   // colours, the widths and where the sleeve ends are read once from the character's own baked arm pieces; the arm is then
   // drawn as a stroked path, shoulder to elbow to wrist, round at every joint: its ink outline first in one go, then the
@@ -189,7 +199,7 @@
   // how far one walk cycle carries them (pixels, at ppm), across the screen in the walking view (turned 30 degrees: sin 30 = 0.5): so feet don't slide
   const cycleLen = (who, ppm) => FOLK[who] ? FOLK[who].stride / PX / 100 * ppm * 0.5 : ppm;
   const height = (who) => FOLK[who] ? FOLK[who].H : 1.75;
-  window.InkFolk = { ALL, load, ready, pending: () => WAIT.size, castFor, reseed: (n) => { seed = n; for (const k in CASTS) delete CASTS[k]; }, fixedScene, stand, walk, strip, cycleLen, height, preload: (list) => (list || ALL).forEach(load),
+  window.InkFolk = { ALL, load, ready, rest, back, resting: false, log: null, pending: () => WAIT.size, castFor, reseed: (n) => { seed = n; for (const k in CASTS) delete CASTS[k]; }, fixedScene, stand, walk, strip, cycleLen, height, preload: (list) => (list || ALL).forEach(w => load(w)),
     // (tests: one arm alone, and where its joints are; tests/inkarms.test.mjs checks there's never a gap between them)
     _prof: (who) => armProfile(who),
     _arm: (g, who, side, x, y, k, a, e, dir) => { const U = fr(who, 'upper_' + side), F = fr(who, 'fore_' + side), P = armProfile(who), el = [x + dir * Math.sin(a) * U[6].len * k, y + Math.cos(a) * U[6].len * k];

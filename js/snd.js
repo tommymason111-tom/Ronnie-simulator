@@ -30,6 +30,7 @@ import { TOMMY_DEF } from './tommy.js';
 import { modelFor } from './rig.js';
 import { prepAhead } from './bodyprep.js';
 import { foodRest, restFood } from './foods.js';
+import { want as newWant } from './newitems.js';
 import { vcLambert } from './geo.js';
 import { orbitEye } from './imposter.js';
 import { HP, GUNS, GUN, PRIMARIES, SIDEARMS, effRange, FREE_GUN, PICKS, PICK_KINDS, MAPS, pickModel, plinthGeo, bombGeo, bombLightGeo, bombFace, BOMB_FACE, siteTexture, newGun, falloff, maxHit, money, TEAMS, SDW, laptopGeo, laptopScreen, LAPTOP_LID, blastKind } from './sndkit.js';
@@ -41,6 +42,7 @@ import { FX } from './sndfx.js';
 import { WORLD } from './sndworld.js';
 import { BLASTS, blastsAhead } from './sndblast.js';      // (what goes off: THE BOMB, rockets, grenades)
 import { BEHIND } from './ragdoll.js';
+import { restPics } from './inkfilm.js';
 import { fpArms } from './fparms.js';      // (your own arms holding your guns)
 import { holdItem, holdsAhead, holdsPost, releaseItem } from './grips.js';      // (the carried bomb, in its carrier's hand)
 import { itemMesh } from './weapons/items.js';      // (THE BOMB and the laptop, made like the guns)
@@ -119,7 +121,7 @@ export class SearchDestroy {
     this.updateSpeed();
     // nobody punches, grabs or eats anything: it's guns only. No food lying about either
     const mp = g.mp; if (mp) mp.noPunch = true; g.player.noGrab = true; g.player.flatDrop && g.player.flatDrop(); for (const h of g.player.hands || []) if (h.held) { h.held.heldBy = null; h.held = null; }
-    this.clearFood(); foodRest.hold = this; if (g.items) restFood(g.items);      // (and none made ready in the background till this is over: foods.js warmFood. What the food keeps for next time goes too: ~79MB)
+    this.clearFood(); foodRest.hold = this; newWant.food = false; if (g.items) restFood(g.items);      // (and none made ready in the background till this is over: foods.js warmFood. What the food keeps for next time goes too: ~79MB)
     if (g.player.bellyModel) g.player.bellyModel.rest(true);      // (and nobody grows: ~10MB)
     // the messages
     const on = (k, f) => { this.handlers[k] = f; if (!(k in this.prevOn)) this.prevOn[k] = this.net.on[k]; this.net.on[k] = (m, p) => { try { f(m, p); } catch (e) { console.error('snd', k, e); } }; };
@@ -578,6 +580,7 @@ export class SearchDestroy {
   }
   startRound(m, late) {
     if (!m || !Array.isArray(m.list)) return;
+    this.picsRest = true; restPics(true);      // (the menus' pictures: ~95MB not needed till this is over)
     this.roundMsg = m; this.as = m.as === 'att2' ? 'att2' : 'att'; this.panel.close(true); this.closePicker(); this.endAct();
     const keep = new Map(this.F); this.F.clear();
     for (const e of m.list.slice(0, SD.MAX)) { if (!Array.isArray(e) || e[0] == null) continue;      // (everyone in the round: it was the first 16, from rooms of 12, and in a room of 20 the last four were never dealt in)
@@ -1161,7 +1164,7 @@ export class SearchDestroy {
   // the state of play (the tests, the wrist)
   hudState() { const me = this.mine(); return { phase: this.phase, round: this.round, win: this.win, sc: { ...this.sc }, att: this.att, team: me && me.team, alive: !!(me && me.alive), hp: me ? me.hp : 0, gun: this.my.gun, slot: this.my.cur, mag: this.my.mag, reserve: this.my.reserve, reloading: !!this.my.reloadEnd, ads: this.my.adsK, mode: this.fireMode(), cash: this.cash[this.me] || 0, bomb: this.bomb.st, left: Math.max(0, this.endsAt - this.clock) }; }
   dispose() {
-    const g = this.g; this.disposed = true; if (BEHIND.rest === this.restFn) BEHIND.rest = null; if (foodRest.hold === this) { foodRest.hold = null; if (this.g.player.bellyModel) this.g.player.bellyModel.rest(false); } try { this.closePicker(); } catch (e) {} this.panel.close(true); if (this.panel.wrap) this.panel.wrap.remove(); if (this.panel.mesh) g.scene.remove(this.panel.mesh); if (this.panel.dot) g.scene.remove(this.panel.dot);
+    const g = this.g; this.disposed = true; if (this.picsRest) { this.picsRest = false; restPics(false, this.net.char || 'ronnie'); } if (BEHIND.rest === this.restFn) BEHIND.rest = null; if (foodRest.hold === this) { foodRest.hold = null; newWant.food = true; if (this.g.player.bellyModel) this.g.player.bellyModel.rest(false); } try { this.closePicker(); } catch (e) {} this.panel.close(true); if (this.panel.wrap) this.panel.wrap.remove(); if (this.panel.mesh) g.scene.remove(this.panel.mesh); if (this.panel.dot) g.scene.remove(this.panel.dot);
     g.scene.remove(this.grp); for (const [, pu] of this.puppets) { try { pu.dispose && pu.dispose(); } catch (e) {} } this.puppets.clear();
     this.disposeGuns(); this.disposeFx(); setMuffle(0); if (this.wristHid && g.player.wrist && !document.body.classList.contains('gameover')) g.player.wrist.visible = true;
     for (const [id] of this.F) { const av = id === this.me ? (g.selfBody && g.selfBody()) : (this.net.players.get(id) || {}).avatar; if (av) { av.impHidden = false; av.impBody = false; av.tagTeam = null; av.prone = null; av.proneK = 0; av.proneAt = null; if (av.tag && id !== this.me) av.tag.visible = true; } }

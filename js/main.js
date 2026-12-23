@@ -1,7 +1,7 @@
 // RONNIE SIMULATOR — Phase 1 (WebXR / three.js, runs in the Meta Quest 3 browser,
 // and on phones / tablets / computers with on-screen controls).
 import * as THREE from 'three';
-import { NEW_ON as NEW_ITEMS, preload as preloadItems } from './newitems.js';
+import { NEW_ON as NEW_ITEMS, preload as preloadItems, want as newWant } from './newitems.js';
 import { STAGES, FOODS, TUNING, JUNK_TYPES, pickJunk, heightOf, widthOf, vrOn } from './config.js';
 import { buildRoom } from './room.js';
 import { buildGrid } from './levels/grid.js';
@@ -47,13 +47,14 @@ import { FoodDetail } from './fooddetail.js';      // (steam off hot food, conde
 import { EMOTES, CHAR_EMOTES, EmotePlayer, emoteInfo, warmEmotes, emoteStats } from './emotes.js';
 import { mergeMaterialGroups, atlasSigns, viewW, viewH, forgetSigns } from './perf.js';
 import { warmShaders, learnShaders, warmGone } from './shaderwarm.js';
+import { materialViews } from './matviews.js';
 import { SAFARI } from './letgo.js';
 import { kitDrop } from './emotekit/common.js';
 import { forgetProducts } from './levels/stock.js';
 import { track, trackMax } from './awards.js';
 import { roomNum, setOpts } from './roomopts.js';
 import { VoiceChat } from './voicechat.js';
-import { sweep, releaseLevelGeometry, releaseTextures, noteLevelTextures, releaseLevelCanvases, uploadNow, freeGame, markGame, reap, clearOut, dropNow, limboSize, revive, REVIVED } from './memory.js';
+import { sweep, releaseLevelGeometry, releaseTextures, noteLevelTextures, releaseLevelCanvases, uploadNow, uploadShaderPics, freeGame, markGame, reap, clearOut, dropNow, limboSize, revive, REVIVED } from './memory.js';
 import { Music } from './music.js';
 import { PowerUps } from './powerups.js';
 import { buildMix, MIX_CSS } from './mixui.js';
@@ -96,7 +97,8 @@ try { window.__life.snap(['bagreveal', 'countdown', 'menu-btn', 'over', 'mp-chip
 // ---- THE SAFETY NET (2.31.261, the owner's call): games now follow each other on this one page, so before each new one
 // (menu.js go) this looks at the page's memory: the JS heap where it can be read (not on an iPhone), the graphics chip's
 // shapes, pictures and shaders against how they were after the first game, and how many games this page has had (on an
-// iPhone, where memory can't be read, 8 at most). Over any of them, the page loads afresh behind the loading screen,
+// iPhone or iPad, where memory can't be read, ONE: four of an iPhone 15 Pro Max's nine closed pages on 2026-12-23 were as a
+// second or third game's place loaded on the same page; it was 8). Over any of them, the page loads afresh behind the loading screen,
 // straight back into the game just picked, or the room (menu.js updateNow): nobody sees it. Well under the iPhone's
 // ~1.5GB (tests/lib/memsweep.mjs: 1100MB on your own, 1250MB in a room, everything counted; the heap's about half of it)
 // The heap's read as the lowest of the last half minute's readings: a single reading counts the garbage nobody's
@@ -114,7 +116,7 @@ window.__memNet = (room, place) => {
   const now = heapNow(), heap = now ? Math.min(now, ...MEMNET.heaps) : 0;
   if (renderer) try { reap(renderer); } catch (e) {}
   const m = renderer ? renderer.info.memory : null, prog = renderer ? renderer.info.programs.length : 0;
-  let cap = heap ? 16 : 8; try { const c = +sessionStorage.getItem('rs_memcap'); if (c > 0) cap = c; } catch (e) {}      // (rs_memcap: tests)
+  let cap = heap ? 16 : navigator.maxTouchPoints > 1 ? 1 : 8; try { const c = +sessionStorage.getItem('rs_memcap'); if (c > 0) cap = c; } catch (e) {}      // (rs_memcap: tests)
   const out = { heap: Math.round(heap), geo: m ? m.geometries : 0, tex: m ? m.textures : 0, prog, games: MEMNET.games, places: MEMNET.places.size, limbo: limboSize(), blank: REVIVED.blank, blanks: [...REVIVED.names], why: '' };
   if (!MEMNET.games) return out;      // (never before the first game)
   if (!MEMNET.base && m) MEMNET.base = { geo: m.geometries, tex: m.textures, prog, heap: heap ? Math.max(heap, MEMNET.low ? Math.min(MEMNET.low, now) : now) : 0 };      // (as it was after the first game: what every game after it should come back to)
@@ -150,8 +152,9 @@ async function runGame(SEL) {
   setTimeout(() => { if (!done && st) st.textContent = 'Getting the squad ready…'; }, 400);
   window.__ls && window.__ls('squad');
   if (SEL.mode === 'snd') setTimeout(() => gunsAhead(firstGuns()), 0);      // (Search & Destroy's guns and their pictures: made a gun at a time while the level comes in)
+  newWant.food = SEL.mode !== 'snd'; const newItems = NEW_ITEMS ? preloadItems(SEL.place) : null;
   await Promise.race([MODEL_LOAD, new Promise(r => setTimeout(r, 25000))]); done = true;
-  if (NEW_ITEMS) await Promise.race([preloadItems(SEL.place), new Promise(r => setTimeout(r, 15000))]);      // (the new item models a place shows from the start, when they're on: newitems.js)
+  if (NEW_ITEMS) await Promise.race([newItems, new Promise(r => setTimeout(r, 15000))]);      // (the new item models a place shows from the start, when they're on: newitems.js)
   // (the place is built in one go next: tick the step and let it be drawn first. The loading animations keep going
   // while it builds; in the headset the page's frames are paused, so don't wait long for one)
   if (GAME.n > 1) { window.__crashStep = 'loading: clearing up'; window.__crashBeat && window.__crashBeat(); }
@@ -184,7 +187,7 @@ const tvShows = new TVShows(scene, room);      // (the tellies show programmes: 
 atlasSigns(scene, { onSheet: (t) => uploadNow(renderer, t) }); drawLater(false); mergeMaterialGroups(scene);      // (fewer draws, same picture: see perf.js. Each sheet goes to the chip as it's made: memory.js)
 const learnShader = learnShaders(renderer, scene);
 const levelMeshes = []; scene.traverse(o => { if (o.isMesh) levelMeshes.push(o); });      // (the level itself: see memory.js)
-releaseLevelGeometry(levelMeshes, Infinity); noteLevelTextures(levelMeshes);      // (each piece's spare copy goes the moment it's first sent to the graphics chip: the peak while loading is what phones close a page for)
+releaseLevelGeometry(levelMeshes, Infinity); noteLevelTextures(levelMeshes); uploadShaderPics(renderer, levelMeshes);      // (each piece's spare copy goes the moment it's first sent to the graphics chip: the peak while loading is what phones close a page for)
 const weather = setupWeather({ renderer, scene, room, camera, place: BUILD[SEL.place] ? SEL.place : 'bedroom' });      // WEATHER + DAY/NIGHT (weather.js): its map of the level, sky, rain; weather.update(dt) each frame
 FLOOR.at = room.floorAt || null;
 room.plan = ['pub', 'shop', 'garden'].includes(SEL.place) ? (() => { try { return buildPlan(renderer, scene, room); } catch (e) { console.warn('map', e); return null; } })() : null;      // (THE MAP: the level from above, made now while it's empty: minimap.js)
@@ -581,14 +584,15 @@ function stageUp() {
 }
 
 // ---------------- stage-up banner ----------------
-const bannerCanvas = document.createElement('canvas'); bannerCanvas.width = 1024; bannerCanvas.height = 384;
-const bannerTex = new THREE.CanvasTexture(bannerCanvas); bannerTex.colorSpace = THREE.SRGBColorSpace;
+const bannerCanvas = document.createElement('canvas'); bannerCanvas.width = bannerCanvas.height = 0;      // (1.6MB: its size when a banner's first shown)
+const bannerTex = new THREE.CanvasTexture(bannerCanvas); bannerTex.colorSpace = THREE.SRGBColorSpace; bannerTex.version = 0;
 const _bnUp = new THREE.Vector3();
 const banner = new THREE.Sprite(new THREE.SpriteMaterial({ map: bannerTex, transparent: true, depthTest: false, depthWrite: false }));
 banner.renderOrder = 15; banner.visible = false; scene.add(banner);
 let bannerT = 0, bannerSlam = false;
 function showBanner(top, big) {
   if (attackFx.inScene) return attackFx.whenClear(() => showBanner(top, big));      // (an attack's scene is on: the banner waits for it, js/attackscene.js)
+  if (!bannerCanvas.width) { bannerCanvas.width = 1024; bannerCanvas.height = 384; }
   const g = bannerCanvas.getContext('2d'), w = 1024, h = 384;
   g.clearRect(0, 0, w, h);
   // developer mode: its own start-up message, as a terminal would print it
@@ -1266,7 +1270,7 @@ body.flat.mpon #chat-log { display: flex; }
     const rpTight = compact && innerWidth < innerHeight && !(innerWidth >= 760);
     for (const id of compact ? (rpTight ? ['snackscore'] : ['rp-orders', 'snackscore']) : ['menu-btn', 'chat-btn', 'vc-bar', 'rp-orders', 'snackscore']) { const el = $(id), r = R(el); if (!r) continue;
       if (ry !== null) el.style.top = ry + 'px'; const r2 = R(el); ry = r2.bottom + gap; rightLeft = Math.min(rightLeft, r2.left); placed.push(r2); }
-    for (const id of ['menu-btn', 'chat-btn', 'vc-bar']) { const el = $(id); if (el) el.dataset.rowed = compact ? '1' : ''; }
+    for (const id of ['menu-btn', 'chat-btn', 'vc-bar']) { const el = $(id), v = compact ? '1' : ''; if (el && el.dataset.rowed !== v) el.dataset.rowed = v; }
     let rightBottom = ry === null ? 0 : ry;
     const drop = (el) => { let r = R(el); for (let k = 0; k < 8 && r; k++) { const hit = placed.find(p => over(r, p)); if (!hit) break; el.style.top = (hit.bottom + gap) + 'px'; r = R(el); } return r; };
     let chipLeftB = 0, chipB = 0;
@@ -1640,8 +1644,8 @@ renderer.xr.addEventListener('sessionstart', () => { const s = renderer.xr.getSe
 const charEmotes = () => CHAR_EMOTES[net.char] || [];
 const charEmoteTitle = () => `${((SQUAD[net.char] && SQUAD[net.char].name) || 'MY').toUpperCase()}'S EMOTES`;
 const vrEmote = (() => {
-  const S = 512, cv = document.createElement('canvas'); cv.width = cv.height = S; const g = cv.getContext('2d');
-  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  const S = 512, cv = document.createElement('canvas'); cv.width = cv.height = 0; const g = cv.getContext('2d');      // (a headset's: its size when it's first opened)
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.version = 0;
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
   mesh.renderOrder = 61; mesh.visible = false; scene.add(mesh);
   let open = false, sel = -1, drawn = '', page = 0, bWas = false, okWas = false;
@@ -1649,7 +1653,7 @@ const vrEmote = (() => {
   const slots = () => { const own = charEmotes();
     if (page < 0) return [{ id: '__def', icon: '\uE0A4', name: 'DEFAULT EMOTES' }, { id: '__own', icon: own[0] ? own[0].icon : '\uE02D', name: charEmoteTitle() }];
     const list = page === 0 ? EMOTES : own; return own.length ? [...list, { id: '__back', icon: '\uE005', name: 'BACK' }] : list; };
-  const draw = () => { const L = slots(), key = page + '|' + sel + '|' + L.length; if (drawn === key) return; drawn = key; g.clearRect(0, 0, S, S); const n = L.length, c = S / 2;
+  const draw = () => { const L = slots(), key = page + '|' + sel + '|' + L.length; if (drawn === key) return; drawn = key; if (!cv.width) cv.width = cv.height = S; g.clearRect(0, 0, S, S); const n = L.length, c = S / 2;
     g.fillStyle = 'rgba(20,28,90,0.9)'; g.beginPath(); g.arc(c, c, 250, 0, Math.PI * 2); g.fill(); g.lineWidth = 8; g.strokeStyle = '#f0b440'; g.stroke();
     const r = n === 2 ? 100 : n > 6 ? 72 : 84;
     L.forEach((e, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n, two = page < 0, x = two ? c + (i ? 112 : -112) : c + Math.cos(a) * 165, y = two ? c + 40 : c + Math.sin(a) * 165, pg = e.id.startsWith('__');
@@ -1885,7 +1889,7 @@ function frame(simDt) {
   if (bannerT > 0) {
     bannerT -= dt;
     const k = 2.6 - bannerT;
-    let pop = k < 0.25 ? k / 0.25 * 1.15 : 1.15 - Math.min(0.15, (k - 0.25));
+    let pop = k < 0.08 ? k / 0.08 * 1.15 : 1.15 - Math.min(0.15, (k - 0.08));      // (up in 80 ms, like the words: fx.js)
     if (bannerSlam) { pop = k < 0.14 ? 2.3 - k / 0.14 * 1.3 : 1 + 0.1 * Math.exp(-(k - 0.14) * 9) * Math.cos((k - 0.14) * 30);      // (a stage name SLAMS in: huge, down hard, a wobble)
       if (k >= 0.14 && !banner.slammed) { banner.slammed = true; juice.shake(0.6, 'slam'); } if (k < 0.14) banner.slammed = false; }
     let bs = renderer.xr.isPresenting ? 0.6 : 1;        // (headset: smaller, so it's all in the middle of your view)
@@ -2082,7 +2086,7 @@ function meterFace() { try { return net.connected && net.char ? net.char : 'ronn
 const faceLanded = () => { G.wristDirty = true; }; onFaceLoad(faceLanded);
 setYou(meterFace, (id) => id === 'tommy' ? 'Tommy' : (SQUAD_MP[id] && SQUAD_MP[id].name) || (SQUAD[id] && SQUAD[id].name));      // (who the lines about you name: youname.js. Tommy isn't in SQUAD: his name was missing, and Ben's film called him Ron)
 attackFx.victim = () => { const id = meterFace(); return { id, name: youName(id) }; };
-setTimeout(() => { try { preloadInkTurkey(meterFace()); } catch (e) {} }, 4000);      // (your ink body for Ben's film, ready long before he turns up)      // (Ben's ink film is about you)      // (a face picture landed: redraw the meter so it's never left on the placeholder)
+setTimeout(() => { try { if (!(window.InkFolk && window.InkFolk.resting)) preloadInkTurkey(meterFace()); } catch (e) {} }, 4000);      // (your ink body for Ben's film, ready long before he turns up)      // (Ben's ink film is about you)      // (a face picture landed: redraw the meter so it's never left on the placeholder)
 net.char = net.char || (window.ronnieMP && window.ronnieMP.char().id) || 'ronnie';
 { const $ = (id) => document.getElementById(id);
   const chip = () => { const n = net.players.size + 1, re = net.status === 'reconnecting';
@@ -2816,7 +2820,8 @@ function arbitrateNotes(dt = 1 / 60) {
       const top = at && at.y0 !== y0 - a ? Math.round(at.y0 + a) + 'px' : '', left = at && at.x0 !== x0 - a ? Math.round(at.x0 + a) + 'px' : '', vis = at ? '' : 'hidden';
       if (el.style.top !== top) el.style.top = top; if (el.style.left !== left) el.style.left = left; if (el.style.visibility !== vis) el.style.visibility = vis; if (at) placed.push(at); } }
   for (const sg of SIGNS) if (sg.visible && sg.parent && sg.parent.visible) { const r = noteBox(sg, sg.scale.x, sg.scale.y); if (r) placed.push(r); }      // (the bar's name signs: GUINNESS TAP: a floating word never sits on one)
-  for (const id of WORD_AVOID) { const e = document.getElementById(id); if (!e || !e.getClientRects().length) continue; const c = getComputedStyle(e); if (c.visibility === 'hidden' || +c.opacity < 0.2) continue; const r = e.getBoundingClientRect(); if (r.width > 2 && r.height > 2) placed.push({ x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }); }
+  // (only while a word's up: measuring all of these every frame, with nothing to keep off them, was half a millisecond)
+  if (words.live.some(w => w.t / w.life <= 0.85)) for (const id of WORD_AVOID) { const e = document.getElementById(id); if (!e || !e.getClientRects().length) continue; const c = getComputedStyle(e); if (c.visibility === 'hidden' || +c.opacity < 0.2) continue; const r = e.getBoundingClientRect(); if (r.width > 2 && r.height > 2) placed.push({ x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }); }
   // the floating words, oldest first: slide up clear of everything placed; no room (or off the top), they go quickly
   for (const w of words.live) { if (w.t / w.life > 0.85) continue; let r = noteBox(w.s, w.s.scale.x * 0.92, w.s.scale.y * 0.8); if (!r) continue;
     // (an upright phone: never in the middle of the screen either (the owner's rule): DOG DOWN! sat 44% down)
@@ -2935,6 +2940,7 @@ renderer.xr.enabled = true;
 renderer.xr.setReferenceSpaceType('local-floor');
 renderer.xr.setFoveation(1);
 document.getElementById('app').appendChild(renderer.domElement);
+renderer.__views = materialViews(renderer);      // (a material drawn two ways in a frame keeps a shader for each: matviews.js)
 // (every picture drawn into off the screen (shadows, the map, mirrors...) is noted, so a game's own are let go of when it ends: exitGame)
 renderer.__rtUsed = new Set(); { const srt = renderer.setRenderTarget.bind(renderer); renderer.setRenderTarget = (rt, a, b) => { if (rt) renderer.__rtUsed.add(rt); return srt(rt, a, b); }; }
 // iPhones can take the graphics chip's memory back (the app in the background, or short of memory). three.js can't

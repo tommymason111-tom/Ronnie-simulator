@@ -29,7 +29,7 @@ function toFloat(geo) { for (const k of Object.keys(geo.attributes)) { const a =
     geo.setAttribute(k, new THREE.BufferAttribute(out, sz)); }
   return geo; }
 import { characterGroup, GROUP } from './physics.js';
-import { skinCaps, charGeo, charMat, shellGeo } from './quality.js';      // (QUALITY TIERS: quality.js)
+import { skinCaps, charGeo, charMat, shellGeo, forgetBody } from './quality.js';      // (QUALITY TIERS: quality.js)
 import { rigOf, bindRig, bindRigSteps, useClips, syncRig, rigWorld } from './rig.js';      // (a model with its own skeleton)
 import { holdsPre, holdsPost } from './grips.js';      // (things held in the hands: their fit and place)
 import { skinTone } from './anatomy.js';      // (one skin tone head to toe: the arms' brought to the face's)
@@ -268,7 +268,7 @@ const Y_AXIS = new THREE.Vector3(0, 1, 0);
 // null: now, all in one go, as everywhere else (shown: it's on the screen already, all but its skin's tone). Never your own arms (they outlast the
 // game). Somebody gone in the meantime (they left, or the game did) is never finished: nothing of them turns up in whatever comes next
 export const BEHIND = { rest: null };
-const behind = (rag, shown = false) => { const p = BEHIND.rest && !rag.fp ? BEHIND.rest(shown, rag) : null; return p && p.then(() => (rag.gone ? new Promise(() => {}) : null)); };
+const NEVER = () => new Promise(() => {}), behind = (rag, shown = false) => { if (rag.gone && !rag.fp) return NEVER(); const p = BEHIND.rest && !rag.fp ? BEHIND.rest(shown, rag) : null; return p && p.then(() => (rag.gone ? new Promise(() => {}) : null)); };
 
 export class Ragdoll {
   constructor(scene, physics, bodyOpts = {}) {
@@ -389,7 +389,7 @@ export class Ragdoll {
     for (const j of this.joints) this.world.removeConstraint(j.c);
     for (const p of this.list) this.world.removeBody(p.body);
     this.world.removeEventListener('preStep', this._ctrl);
-    this.scene.remove(this.group);
+    this.scene.remove(this.group); forgetBody(this);
   }
 
   // Joint limits (hinge range, twist) + joint friction. Runs every substep, muscles or not.
