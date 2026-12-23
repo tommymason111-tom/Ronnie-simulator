@@ -47,7 +47,7 @@
     const [sky, sg] = cv(W, hy), S2 = K.make(sg, W, H, S.cam, S.mood); STREET.kit(S2, W > H).paintSky(L.flip); yield;
     g.globalCompositeOperation = 'destination-over'; g.drawImage(sky, 0, 0); g.globalCompositeOperation = 'source-over'; free(sky);
     const near = []; for (const [p, r, , a] of S.glows.slice().sort((x, y) => y[1] * y[3] - x[1] * x[3])) if (near.length < 7 && p[0] > 0 && p[0] < W && p[1] > 0 && !near.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < q[2] * 1.2)) near.push([p[0], p[1], r]);
-    S.flushGlows(); PL.people(S, mood); yield;
+    S.flushGlows(); PL.people(S, mood, o.who); yield;
     emit('scene', main, JPG, { w: W, h: H }); yield;
     cg.globalCompositeOperation = 'source-in'; cg.drawImage(main, 0, 0); emit('band', cut, PNG, { x: 0, y: 0, w: W, h: hy }); yield;
     for (const c of S2.live.clouds) { let p = c.c; if (c.flip) { const [m, mg] = cv(c.w, c.h); mg.translate(c.w, 0); mg.scale(-1, 1); mg.drawImage(c.c, 0, 0); p = m; } emit('cloud', p, PNG, { x: c.x, y: c.y, w: c.w, h: c.h }); yield; }

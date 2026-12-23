@@ -10,8 +10,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: instant, t: "loadinstant", b: chromium }
-          - { n: life, t: "loadlife inkfilm", b: chromium }
+          - { n: who, t: "loadwho loadlife", b: chromium }
+          - { n: ink, t: "loadink", b: chromium }
+          - { n: inst, t: "loadinstant", b: chromium }
+          - { n: wk, t: "loadwho loadinstant", b: webkit }
+          - { n: film, t: "inkfilm loading", b: chromium }
     defaults:
       run:
         working-directory: tests

@@ -9,7 +9,9 @@
 //   names(o)                            a place for everybody's name tag: over their head if it can be, else at their feet or across them
 //   high(o)                             more than four in: where everybody stands in the view from higher up, and where its picture goes
 //   talk(list, o)                       a few talking at once: a bubble each, budging up if somebody can't get a word in
-//   notice(o)                           a notice: { x, y, w, h, s }, as near the top as there's room, off everybody if it can be
+//   call(n, list, o, now)               a notice while people are talking: along the top, if they can all budge up for it
+//   faces(spots, live)                  everybody's face now, and what to keep off: where anybody still walking in is off to, as well
+//   notice(o)                           a notice: { x, y, w, h, s, c: how bad a place it is }, as near the top as there's room, off everybody if it can be
 window.LobbyFit = (function () {
   'use strict';
   const hit = (a, b, g = 0) => a.x < b.x + b.w + g && b.x < a.x + a.w + g && a.y < b.y + b.h + g && b.y < a.y + a.h + g;
@@ -40,9 +42,9 @@ window.LobbyFit = (function () {
         const b = { x, y, w: q.w, h: q.h }, gx = Math.max(b.x - m.x, 0, m.x - b.x - b.w), gy = Math.max(b.y - m.y, 0, m.y - b.y - b.h), gap = Math.hypot(gx, gy);
         let c = gap + s * 9 + Math.abs(x + q.w / 2 - m.x) * 0.12 + (y > m.y ? 34 : 0) + (o.was ? Math.min(40, Math.hypot(x - o.was.x, y - o.was.y) * 0.4) : 0); if (c >= bc) continue;
         if (o.walls.some(k => hit(b, k, 3))) continue;
-        for (const f of o.faces || []) { const g = Math.hypot(Math.max(b.x - f.x - f.w / 2, 0, f.x + f.w / 2 - b.x - b.w), Math.max(b.y - f.y - f.h / 2, 0, f.y + f.h / 2 - b.y - b.h)); if (g < gap) c += 30 + (gap - g); }      // (nearer to somebody else's mouth than theirs)
+        for (const f of o.faces || []) { const g = Math.hypot(Math.max(b.x - f.x - f.w / 2, 0, f.x + f.w / 2 - b.x - b.w), Math.max(b.y - f.y - f.h / 2, 0, f.y + f.h / 2 - b.y - b.h)); if (g < gap) c += 30 + (gap - g); if (hit(b, { x: f.x, y: f.y + f.h, w: f.w, h: f.h * 0.35 })) c += 60; }      // (nearer to somebody else's mouth than theirs, or on their chin)
         for (const k of o.bodies || []) c += over(b, k) * 0.004; if (c >= bc) continue;
-        const t = tail(b, m, o.walls); if (t.n < 6) continue; c += Math.max(0, 14 - t.n); if (c < bc) { bc = c; best = { ...b, s, tip: t.tip, base: t.base }; }
+        const t = tail(b, m, o.walls); if (t.n < 6) continue; c += Math.max(0, 14 - t.n); if (c < bc) { bc = c; best = { ...b, s, d: gap, tip: t.tip, base: t.base }; }
       } });
     return best;
   }
@@ -53,12 +55,23 @@ window.LobbyFit = (function () {
       const n = list.length - out.length; if (n > bn) { bn = n; best = got; } if (!out.length) break; L = [...out, ...L.filter(i => !out.includes(i))]; }
     return best;
   }
-  // o: { shapes, walls, bodies, W, H, top }
+  // o: { shapes, walls, bodies, W, H, top, flat: a phone on its side: beside the name of the game sooner than lower down, over people }
   function notice(o) {
-    let best = null, bc = Infinity;
+    let best = null, bc = Infinity; const ky = o.flat ? 1 : 0.3, kx = o.flat ? 0.15 : 0.5;
     o.shapes.forEach((q, s) => { for (let y = o.top || 4; y <= o.H - q.h - 4; y += 4) for (let i = 0; i < 2 * o.W; i += 8) { const x = (o.W - q.w) / 2 + (i % 16 ? -1 : 1) * i / 2; if (x < 5 || x > o.W - q.w - 5) { if (i > o.W) break; continue; }
-      const b = { x, y, w: q.w, h: q.h }; let c = y * 0.3 + Math.abs(x + q.w / 2 - o.W / 2) * 0.5 + s * 8; if (c >= bc || o.walls.some(k => hit(b, k, o.gap || 7))) continue; for (const k of o.bodies || []) c += over(b, k) * 0.05; if (c < bc) { bc = c; best = { ...b, s }; } } });
+      const b = { x, y, w: q.w, h: q.h }; let c = y * ky + Math.abs(x + q.w / 2 - o.W / 2) * kx + s * 8; if (c >= bc || o.walls.some(k => hit(b, k, o.gap || 7))) continue; for (const k of o.bodies || []) c += over(b, k) * 0.05; if (c < bc) { bc = c; best = { ...b, s, c }; } } });
     return best;
+  }
+  // a notice while people are talking. n: the notice's (nobody's words in its walls), list and o: talk()'s, now: where their bubbles are, or null. The best
+  // place there is, if everybody talking can still be fitted in round it, not far from their own mouth (said: where), or else the best with their bubbles left where they are
+  function call(n, list, o, now) {
+    const free = notice(n); if (!free || !list.length) return { at: free, said: null }; const q = notice({ ...n, walls: [...n.walls, ...now.filter(Boolean)] }); if (q && q.c - free.c <= 25) return { at: q, said: null };
+    const got = talk(list, { ...o, walls: [...o.walls, free] }); return got.every((b, i) => b && (!q || b.d <= Math.max(110, now[i] ? now[i].d + 10 : 0))) ? { at: free, said: got } : { at: q || free, said: null };
+  }
+  // where everybody's face is. spots: [{ id, x, y, b }], where they stand. live(id): the same for where they are now, if they're up in 3D.
+  // Anybody still walking over has both kept clear, so nobody arrives behind a bubble
+  function faces(spots, live) {
+    const heads = new Map(), walls = []; for (const f of spots) { const h = live(f.id) || f; heads.set(f.id, h); walls.push(h.b); if (Math.hypot(h.x - f.x, h.y - f.y) > 4) walls.push(f.b); } return { heads, walls };
   }
   // ---- everybody's name. o: { tags: [{ w, h, i }], who: [{ x, y (their feet), k (pixels a cm), H (how tall on the screen), z, f: their
   // face, b: their body }], walls, W, over (what a tag costs over somebody it isn't) }. Who's in front (z) covers who's behind, so a name on
@@ -97,5 +110,5 @@ window.LobbyFit = (function () {
     G.forEach((q, i) => { const dx = (q.x - c.W / 2) * s, k = q.k * s, y0 = y + see(L[i], 1.95).y * s, y1 = y + see(L[i], 1.42).y * s; for (const b of walls) if (dx && b.y < y1 && b.y + b.h > y0 && (dx < 0 ? b.x + b.w < W / 2 - 60 : b.x > W / 2 + 60)) sq = Math.min(sq, ((dx < 0 ? W / 2 - b.x - b.w : b.x - W / 2) - 4 - 0.13 * k) / Math.abs(dx)); });
     return { pic: c.pic, x, y, w: c.W * s, h: c.H * s, ground: y + c.safe * s, at: G.map((q, i) => ({ x: W / 2 + (q.x - c.W / 2) * s * sq, y: y + q.y * s, k: q.k * s, r: (q.y - see(L[i], 1.75).y) / (1.75 * q.k), row: i < 3 ? 0 : L[i][1] / t > (wide ? 13.5 : 11) ? 2 : 1, X: L[i][0] * sq, d: L[i][1], h: c.h, p })) };
   }
-  return { hit, choose, bubble, notice, tail, names, high, talk };
+  return { hit, choose, bubble, notice, tail, names, high, talk, call, faces };
 })();

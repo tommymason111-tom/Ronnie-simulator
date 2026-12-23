@@ -48,13 +48,18 @@ export default async function () {
           S2.forEach((S, i) => { I.elbow = Math.max(I.elbow, Math.abs(gap(S) - gap0[i])); const bq = r.parts['lArm' + S].body.quaternion, now = new T.Quaternion(bq.x, bq.y, bq.z, bq.w); if (pw) { const w = now.angleTo(pq[i]) / dt * 180 / Math.PI; if (w > I.turn) { I.turn = w; I.turnAt = S + '@' + t.toFixed(2); } } pq[i].copy(now);
             // (the bend at the wrist: the hand's turn on the forearm, less its roll about the forearm's own line)
             const hq = r.handPose['lArm' + S].q, ax = r.handAxes['lArm' + S].wrist.clone().sub(r.parts['lArm' + S].def.a).normalize(), b2 = ax.clone().applyQuaternion(hq).angleTo(ax) * 180 / Math.PI; if (b2 > I.wrist) { I.wrist = b2; I.wristAt = S + '@' + t.toFixed(2); } });
-          const w = S2.map(wrist); if (id === 'worm' && pw) w.forEach((x, i) => { if (x.y - fy < 0.056 && pw[i].y - fy < 0.056) I.slide = Math.max(I.slide, Math.hypot(x.x - pw[i].x, x.z - pw[i].z)); }); pw = w;
+          const w = S2.map(wrist); pw = w;
           if (id === 'aisle4' && r.holds) for (const k in r.holds) if (r.holds[k].type === 'can' && !r.holds[k].out) tinHeld = true;
           track.push([...w.flatMap(x => x.toArray()), r.parts.head.body.position.y]); }
         I.t = +t.toFixed(2); if (Math.abs(t - D.dur) > 0.4) bad.push(`${id}: ran ${t.toFixed(2)}s, not ${D.dur}s`); clean(id, 'at its end');
         if (I.under > 0.015) bad.push(`${id}: ${(I.under * 100).toFixed(1)}cm of him under the floor at ${I.underAt}s`); if (I.turn > 2400) bad.push(`${id}: his ${I.turnAt}s forearm snaps round (${I.turn | 0} degrees a second)`);
         if (I.wrist > 80) bad.push(`${id}: wrist bent ${I.wrist | 0} degrees (${I.wristAt}s)`); if (I.elbow > 0.015) bad.push(`${id}: an elbow pulled ${(I.elbow * 100).toFixed(1)}cm apart`);
-        if (id === 'worm') { if (I.chest > 0.32) bad.push(`worm: his chest never got down (${I.chest.toFixed(2)}m)`); if (I.slide > 0.015) bad.push(`worm: a planted hand slid ${(I.slide * 100).toFixed(1)}cm in a frame`); step(20); const e = Math.abs(r.parts.pelvis.body.position.y - hip0); if (e > 0.05) bad.push(`worm: he ended ${(e * 100).toFixed(0)}cm off standing`); }
+        if (id === 'worm') {
+          // (planted: the wrist within 1 cm of as low as it ever rests, in both frames. One on its way up or down moves along too, and isn't)
+          const ys = track.flatMap(q => [q[1], q[4]]).sort((p, q) => p - q), rest = ys[5]; I.rest = +(rest - fy).toFixed(3); I.planted = 0;
+          for (let k = 1; k < track.length; k++) for (const j of [0, 3]) { const p = track[k - 1], q = track[k], s = Math.hypot(q[j] - p[j], q[j + 2] - p[j + 2]), hi = Math.max(p[j + 1], q[j + 1]) - rest; if (hi < 0.01) { I.planted++; if (s > I.slide) { I.slide = s; I.slideAt = 'LR'[j / 3] + '@' + ((k + 1) * dt).toFixed(2); } } else if (hi < 0.03 && s > (I.landing || 0)) I.landing = s; }
+          if (I.planted < 60) bad.push(`worm: his hands were hardly on the floor (${I.planted} frames)`);
+          if (I.chest > 0.32) bad.push(`worm: his chest never got down (${I.chest.toFixed(2)}m)`); if (I.slide > 0.008) bad.push(`worm: a planted hand slid ${(I.slide * 100).toFixed(1)}cm in a frame (${I.slideAt}s)`); step(20); const e = Math.abs(r.parts.pelvis.body.position.y - hip0); if (e > 0.05) bad.push(`worm: he ended ${(e * 100).toFixed(0)}cm off standing`); }
         if (id === 'aisle4' && !tinHeld) bad.push('aisle4: the tin was never in his hand');
         if (!words.length) bad.push(id + ': no words'); for (const w of words) if (/[^\x20-\x7e\u2018\u2019\u2026]/.test(w)) bad.push(`${id}: "${w}" isn't plain text`); em.say = say0;
         // 2. stopped part way, checked against the first go on the way

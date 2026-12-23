@@ -119,16 +119,18 @@ function legTo(em, S, spin, ankle, pole) {
   kn.applyAxisAngle(Y, iy).normalize(); sh.applyAxisAngle(Y, iy).normalize(); r.aim('uLeg' + S, kn.x, kn.y, kn.z); r.aim('lLeg' + S, sh.x, sh.y, sh.z);
 }
 // a hand put flat on the floor at (x, z) (world), its fingers pointing `along`, `k` of the way there from where the arm is
-// (up: how far off the floor); the elbow towards `pole`. Fills H (out.along / out.back): eased from the hand's own turn
+// (up: how far off the floor; it's over its spot before it's down on it); the elbow towards `pole`. Fills H (out.along / out.back): eased from the hand's own turn
 const _h5 = new THREE.Vector3(), _h6 = new THREE.Vector3(), _h7 = new THREE.Vector3(), _h8 = new THREE.Vector3(), _hq0 = new THREE.Quaternion(), _h1 = new THREE.Vector3(), _h2 = new THREE.Vector3(), _h3 = new THREE.Vector3(), _h4 = new THREE.Vector3(), _hq = new THREE.Quaternion(), _hq2 = new THREE.Quaternion(), _hm = new THREE.Matrix4();
 const frameQ = (al, bk, q) => { _h3.copy(bk).addScaledVector(al, -bk.dot(al)).normalize(); _h4.crossVectors(al, _h3); return q.setFromRotationMatrix(_hm.makeBasis(al, _h3, _h4)); };
 // (the forearm turned about its length so the wrist only bends the way a wrist bends, back; a palm that can't lie flat (the
 // forearm too upright over it: 68 degrees) comes up at the heel, on its fingers)
 function handDown(em, S, spin, bob, x, z, fy, up, along, pole, k, H) {
   const r = em.c.rag, A = anatomy(r), h = A && A.hands[S]; if (!h || k <= 0) return; const nm = 'lArm' + S, q0 = _hq0.copy(r.pose[nm]);
-  const own = KC.fk(em, nm, h.wrist, spin, bob, _h1).clone(), W = new THREE.Vector3(), al = _h6.copy(along).normalize(), side = _h7.crossVectors(al, _h1.set(0, -1, 0)).normalize(), bk = _h8.set(0, 1, 0); let d = 0;
-  for (let n = 0; n < 3; n++) { W.set(x, fy + shape(r).palm[S] + 0.004 + up + 0.8 * h.HL * Math.sin(d), z).lerp(own, 1 - k); const f = KC.armTo(em, S, W, pole, spin, bob, _h5);
-    const a = Math.acos(THREE.MathUtils.clamp(f.dot(_h1.copy(along).normalize()), -1, 1)), want = Math.min(1.1, Math.max(0, a - 1.19)); if (Math.abs(want - d) < 0.01) break; d = n ? (d + want) / 2 : want * 0.9;
+  const own = KC.fk(em, nm, h.wrist, spin, bob, _h1).clone(), W = new THREE.Vector3(), al = _h6.copy(along).normalize(), side = _h7.crossVectors(al, _h1.set(0, -1, 0)).normalize(), bk = _h8.set(0, 1, 0); let d = 0, high = 0, m = 0;
+  for (let n = 0; n < 4 && m < 3; n++) { W.set(x, fy + shape(r).palm[S] + 0.004 + up + high + 0.8 * h.HL * Math.sin(d), z); W.set(lerp(W.x, own.x, (1 - k) * (1 - k)), lerp(W.y, own.y, 1 - k), lerp(W.z, own.z, (1 - k) * (1 - k))); const f = KC.armTo(em, S, W, pole, spin, bob, _h5);
+    // (his chest still too high for the arm to get there: nearly there, the hand's straight above its spot, so it comes down on it and doesn't skid in)
+    if (!n) { const g = _h1.copy(W).sub(KC.fk(em, nm, h.wrist, spin, bob, _h2)), e = g.length(); if (e > 0.002 && g.y < -0.2 * e) { const need = e * e / -g.y; high = need * (1 - ss(clamp01(need / (0.1 * em.kH)))); if (high > 0.001) continue; } }
+    const a = Math.acos(THREE.MathUtils.clamp(f.dot(_h1.copy(along).normalize()), -1, 1)), want = Math.min(1.1, Math.max(0, a - 1.19)); if (Math.abs(want - d) < 0.01) break; d = m++ ? (d + want) / 2 : want * 0.9;
     al.copy(along).normalize().applyAxisAngle(side, -d); if (al.y > 0) al.copy(along).normalize().applyAxisAngle(side, d); bk.crossVectors(side, al).normalize(); if (bk.y < 0) bk.negate(); }
   KC.palmTo(r, S, _h1.crossVectors(side, _h5).applyAxisAngle(Y, -(r.yaw + spin))); if (k < 1) r.pose[nm].slerp(q0, (1 - k) * (1 - k));
   _hq.setFromAxisAngle(Y, r.yaw + spin).multiply(r.pose[nm]); const a0 = _h1.copy(h.along).applyQuaternion(_hq).normalize(), b0 = _h2.copy(h.palm).negate().applyQuaternion(_hq);
@@ -248,7 +250,8 @@ export function worm(em, t) {
           return out.set(r.root.x + q0[0] * cy + q0[1] * sy + Math.cos(a) * wd + Math.sin(a) * ah + ro, a, r.root.z - q0[0] * sy + q0[1] * cy - Math.sin(a) * wd + Math.cos(a) * ah); };
       let i = DOWN.length - 1; while (i > 0 && t < DOWN[i][0]) i--; const [a0, a1, tt] = DOWN[i], nx = DOWN[i + 1];
       const s = spot(tt, _v3); let x = s.x, z = s.z, a = s.y, up = 0, k = i === 0 ? ramp(t, HANDS - 0.26, HANDS) : 1;
-      if (t > a1) { if (nx && nx[0] - a1 < 0.5) { const g = ramp(t, a1, nx[0]), s2 = spot(nx[2], _v3); x = lerp(x, s2.x, g); z = lerp(z, s2.z, g); a = lerp(a, s2.y, g); up = 0.045 * kH * Math.sin(Math.PI * clamp01((t - a1) / (nx[0] - a1))); } else k = nx ? Math.max(1 - ramp(t, a1, a1 + 0.12), ramp(t, nx[0] - 0.2, nx[0])) : 1 - ramp(t, a1, a1 + 0.2); }
+      if (t > a1) { if (nx && nx[0] - a1 < 0.5) { const hop = nx[0] - a1, g = ramp(t, a1 + 0.2 * hop, nx[0] - 0.2 * hop), s2 = spot(nx[2], _v3);      // (up off the floor first, then along, then straight down: it never drags)
+        x = lerp(x, s2.x, g); z = lerp(z, s2.z, g); a = lerp(a, s2.y, g); up = 0.045 * kH * Math.sin(Math.PI * clamp01((t - a1) / (nx[0] - a1))); } else k = nx ? Math.max(1 - ramp(t, a1, a1 + 0.12), ramp(t, nx[0] - 0.2, nx[0])) : 1 - ramp(t, a1, a1 + 0.2); }
       if (nx && k < 1 && t > nx[0] - 0.2) { const s2 = spot(nx[2], _v3); x = s2.x; z = s2.z; a = s2.y; }
       const w = a + -sx * 0.16; _al.set(Math.sin(w), 0, Math.cos(w)); const sp = r.yaw + spin; _pole.set(Math.cos(sp) * sx * 0.75 - Math.sin(sp) * 0.5, 0.75, -Math.sin(sp) * sx * 0.75 - Math.cos(sp) * 0.5).normalize();
       handDown(em, S, spin, bob, x, z, fy, up, _al, _pole, k, H); }

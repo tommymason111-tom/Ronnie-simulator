@@ -64,7 +64,7 @@
     Object.assign(S, { w, h, z, low, wide: w >= 700, ins }); S.st = Math.max(0, ins[0]); S.sb = Math.max(0, ins[2] - 10);
     lob.style.cssText = `width:${w}px;height:${h}px;${z === 1 ? '' : `transform:scale(${z});`}--st:${S.st}px;--sb:${S.sb}px;--sl:${ins[3]}px;--sr:${ins[1]}px`;
     lob.classList.toggle('wide', S.wide); lob.classList.toggle('low', low); lob.classList.toggle('tab', !S.wide && w > 460);
-    if (!same) untown(); if (S.on && S.pg && (!same || first)) draw(0, 1);
+    if (!same) { if (van) van.skip(); else untown(); } if (S.on && S.pg && (!same || first)) draw(0, 1);
   }
   let sizeT = 0; addEventListener('resize', () => { clearTimeout(sizeT); sizeT = setTimeout(size, 80); });
   addEventListener('focusout', (e) => { if (lob.contains(e.target)) setTimeout(() => size(), 150); });
@@ -265,8 +265,10 @@
   function toast(t) { if (!t || !S.on) return; nots().forEach(e => e.remove()); const e = document.createElement('div'); e.className = 'toast'; e.setAttribute('role', 'status'); e.innerHTML = esc(t).replace(/[^\s<>]{11,}/g, '<span>$&</span>'); lob.append(e); seatToast(); clearTimeout(toastT); toastT = setTimeout(() => e.remove(), 2650); }
   function seatToast() {
     const e = nots()[0]; if (!e) return; e.style.cssText = ''; if (S.pg !== 'home' || S.ov || !spots) return; const shapes = [S.w - 24, 250, 190, 140].map(m => { e.style.maxWidth = m + 'px'; return { m, w: e.offsetWidth, h: e.offsetHeight }; }).filter((q, i, A) => !i || q.w < A[i - 1].w);
-    const put = [...fixed(), ...spots.slots, ...spots.faces.map(f => f.b), ...spots.tags], find = (more) => FIT.notice({ shapes, walls: [...put, ...more], bodies: spots.bodies, W: S.w, H: S.h, top: 4 }), bubs = [...said.values()].map(b => b.at).filter(Boolean), q = find(bubs) || (bubs.length && find([]));
-    if (q) { e.style.cssText = `left:${q.x}px;top:${q.y}px;translate:none;max-width:${shapes[q.s].m}px`; if (said.size) follow3(1); } else e.style.visibility = 'hidden';      // (no room with everybody talking: they budge up for it)
+    const put = [...fixed(), ...spots.slots, ...spots.faces.map(f => f.b), ...spots.tags], w = who3(), B = talkers(w.heads);
+    // (along the top's better than over people: whoever's talking up there moves over, but only if everybody still gets their say)
+    const { at: q, said: got } = FIT.call({ shapes, walls: put, bodies: spots.bodies, W: S.w, H: S.h, top: 4, flat: S.low && S.wide }, B.list, { bodies: spots.bodies, W: S.w, H: S.h, walls: w.stuck }, B.list.map(q => q.was));
+    if (!q) { e.style.visibility = 'hidden'; return; } e.style.cssText = `left:${q.x}px;top:${q.y}px;translate:none;max-width:${shapes[q.s].m}px`; if (got) B.move(got); else if (said.size) follow3(1);
   }
 
   // ---------------------------------------------------------------- the lobby: everybody in it, stood up to ten at a time.
@@ -285,7 +287,12 @@
   const layOf = (n) => (S.wide ? LAYW : LAY)[slotsFor(n)];
   // more than four in: from higher up (js/lobbyfit.js high), once that picture's here. hiP: the places whose picture is
   const hiP = new Map(), hiGot = new Map(), hiKey = (pl) => (S.wide ? 'hw_' : 'hi_') + pl, hiHas = (pl) => hiP.get(hiKey(pl)) === 1;
-  function hiGet(pl) { const k = hiKey(pl); if (hiP.has(k)) return hiGot.get(k); hiP.set(k, 0); const i = new Image(); i.src = u(k); const p = i.decode().then(() => { hiP.set(k, 1); if (S.on && S.pg === 'home' && pl === S.plc && all().length > 4) sync(); }, () => { hiP.set(k, -1); }); hiGot.set(k, p); return p; }      // (no picture: everybody stands where they always did)
+// (it didn't come, on a bad line: asked for again, and again, till it does. Loaded but the browser won't say it's ready to draw: that'll do)
+  function hiGet(pl) {
+    const k = hiKey(pl); if (hiP.has(k)) return hiGot.get(k); hiP.set(k, 0);
+    const p = (async () => { for (let n = 0; ; n++) { const i = new Image(), late = new Promise(r => { i.onload = () => setTimeout(r, 2500); }); i.src = u(k); await Promise.race([i.decode(), late]).catch(() => {}); if (i.naturalWidth) break; await nap(Math.min(15000, 1000 * 2 ** n)); if (!S.on) { hiP.delete(k); hiGot.delete(k); return; } }
+      hiP.set(k, 1); if (S.on && S.pg === 'home' && pl === S.plc && all().length > 4) sync(); })(); hiGot.set(k, p); return p;
+  }
   const hiView = (n) => { if (n < 3 || (S.low && !S.wide)) return null; const pl = streetPl(); hiGet(pl); if (n < 5 || !hiHas(pl)) return null; const { top, lh, fl } = hometop(); return FIT.high({ wide: S.wide, n: slotsFor(n), W: S.w, H: S.h, floor: S.h - fl, top: top + lh + (S.wide ? (S.low ? 2 : 10) : 40), walls: fixed() }); };      // (40: a name, and a line for notices)
   const highUp = (p, s) => tall(p) * s.k * (s.r || 1);      // how tall somebody is on the page
   function rows(P, V) {
@@ -341,11 +348,22 @@
   const hushAll = () => { for (const id of [...said.keys()]) hush(id); };
   // (after the lobby's been drawn again, or people have moved along)
   function resay() { for (const [id, b] of said) { if (!ppl.has(id)) hush(id); else if (!b.e.isConnected) $('#crowd').append(b.e); } if (said.size) follow3(1); }
+  // everybody's face as it is now, and what a bubble mustn't go on: buttons, names, INVITE boxes, faces, and where the face of anybody still
+  // on their way over is going to be
+  function who3() {
+    const { heads, walls } = FIT.faces(spots.faces, (id) => { const h = live3(id); return h && { x: h.x, y: h.y, b: faceBox(h.x, h.y, h.k / 100) }; }); return { heads, stuck: [...fixed(), ...spots.slots, ...spots.tags, ...walls] };
+  }
+  // everybody talking, as js/lobbyfit.js wants them, whoever couldn't get a word in first. move: their bubbles go there
+  function talkers(heads) {
+    const B = [...said.values()].filter(b => heads.has(b.id)).sort((a, b) => (b.shy || 0) - (a.shy || 0)), M = B.map(b => { const h = heads.get(b.id); return { x: h.x, y: h.y + h.b.h * 0.2 }; });
+    return { list: B.map((b, i) => ({ m: M[i], shapes: b.shapes, was: b.at, faces: [...heads].filter(([k]) => k !== b.id).map(([, f]) => f.b) })),
+      move(got) { B.forEach((b, i) => { const q = got[i]; b.at = q; b.off = q && { x: q.x - M[i].x, y: q.y - M[i].y }; show(b, q); }); bubT = performance.now(); } };
+  }
   // each bubble moves with its person, and finds itself a new place when it would run into something
   function follow3(now) {
-    if (!said.size || !spots || S.pg !== 'home') return; const heads = new Map(spots.faces.map(f => { const h = live3(f.id); return [f.id, h ? { x: h.x, y: h.y, b: faceBox(h.x, h.y, h.k / 100) } : f]; })), t = nots()[0], stuck = [...fixed(), ...spots.slots, ...spots.tags, ...(t && t.style.left ? [{ x: t.offsetLeft, y: t.offsetTop, w: t.offsetWidth, h: t.offsetHeight }] : [])];
+    if (!said.size || !spots || S.pg !== 'home') return; const { heads, stuck } = who3(), t = nots()[0]; if (t && t.style.left) stuck.push({ x: t.offsetLeft, y: t.offsetTop, w: t.offsetWidth, h: t.offsetHeight });
     const late = now || performance.now() - bubT > 150; let moved = 0;
-    for (const b of said.values()) { const h = heads.get(b.id); if (!h) continue; const m = { x: h.x, y: h.y + h.b.h * 0.2 }, walls = [...stuck, ...[...heads.values()].map(f => f.b), ...[...said.values()].filter(q => q !== b && q.at).map(q => q.at)];
+    for (const b of said.values()) { const h = heads.get(b.id); if (!h) continue; const m = { x: h.x, y: h.y + h.b.h * 0.2 }, walls = [...stuck, ...[...said.values()].filter(q => q !== b && q.at).map(q => q.at)];
       let q = b.at && b.off ? { ...b.at, x: m.x + b.off.x, y: m.y + b.off.y } : null; if (q) { const T = FIT.tail(q, m, walls); if (q.x < 4 || q.y < 4 || q.x + q.w > S.w - 4 || q.y + q.h > S.h - 4 || T.n < 5 || walls.some(k => FIT.hit(q, k, 1))) q = null; else { q.tip = T.tip; q.base = T.base; } }
       if (!q && !late) continue; if (!q) { moved = 1; const o = { bodies: spots.bodies, W: S.w, H: S.h }; q = FIT.bubble({ m, shapes: b.shapes, walls, faces: [...heads].filter(([k]) => k !== b.id).map(([, f]) => f.b), ...o, was: b.at });
         if (!q && !b.shy && said.size > 1) { b.shy = 1; return budge(heads, stuck, o); } if (q) b.off = { x: q.x - m.x, y: q.y - m.y }; }
@@ -353,11 +371,7 @@
     if (moved) bubT = performance.now();
   }
   // (somebody can't get a word in: everybody's bubble finds a place again, them first. Once a bubble, so two never take turns shoving)
-  function budge(heads, stuck, o) {
-    const B = [...said.values()].filter(b => heads.has(b.id)).sort((a, b) => (b.shy || 0) - (a.shy || 0)), M = B.map(b => { const h = heads.get(b.id); return { x: h.x, y: h.y + h.b.h * 0.2 }; });
-    const got = FIT.talk(B.map((b, i) => ({ m: M[i], shapes: b.shapes, was: b.at, faces: [...heads].filter(([k]) => k !== b.id).map(([, f]) => f.b) })), { ...o, walls: [...stuck, ...[...heads.values()].map(f => f.b)] });
-    B.forEach((b, i) => { const q = got[i]; b.at = q; b.off = q && { x: q.x - M[i].x, y: q.y - M[i].y }; show(b, q); }); bubT = performance.now();
-  }
+  function budge(heads, stuck, o) { const B = talkers(heads); B.move(FIT.talk(B.list, { ...o, walls: stuck })); }
   function show(b, q) {
     b.e.style.visibility = q ? 'visible' : 'hidden'; if (!q) return; b.e.style.maxWidth = b.shapes[q.s].m + 'px'; b.e.style.transform = `translate(${(q.x - S.w / 2).toFixed(1)}px,${(q.y - S.h).toFixed(1)}px)`;
     const s = q.base, side = s.v, x = s.x - q.x, y = s.y - q.y, tx = q.tip.x - q.x, ty = q.tip.y - q.y, dx = tx - x, dy = ty - y, d = Math.hypot(dx, dy) || 1, P = b.e.querySelectorAll('polygon'), out = side ? [0, Math.sign(dy)] : [Math.sign(dx), 0];
@@ -382,18 +396,19 @@
   const fetchPl = (pl) => Promise.race([Promise.all([drawn('sk_' + pl), drawn((S.wide ? 'wd_' : 'st_') + pl), all().length > 2 && hiGet(pl)]), nap(4000)]);
   async function roll() {
     if (rolling || !S.on || S.pg !== 'home' || streetPl() === goalPl()) return; const me = rolling = {}, still = () => rolling === me && S.on && S.pg === 'home';
-    try { while (still() && S.plc !== goalPl()) { const to = goalPl(); await fetchPl(to); if (still() && to === goalPl()) await slide(to); } } catch (e) { console.warn('lobby street', e); if (still()) { S.plc = goalPl(); redraw(); } } finally { rolling = null; }
+    try { while (still() && S.plc !== goalPl()) { const to = goalPl(), wide = S.wide; await fetchPl(to); if (still() && to === goalPl() && wide === S.wide) await slide(to); } } catch (e) { console.warn('lobby street', e); if (still()) { S.plc = goalPl(); redraw(); } } finally { rolling = null; }
   }
   async function slide(to) {
     const pg = $('.pg', pgs), O = window.LobbyTown.ORDER, dir = O.indexOf(to) > O.indexOf(S.plc) ? 1 : -1, shown = () => (pg.classList.contains('hi') ? $('#lob-hi img', pg) : $('#lob-bg .str', pg)), o = shown(), sky = $('#lob-bg', pg).firstElementChild.cloneNode(), was = document.createElement('div'), cs = getComputedStyle(o.parentNode);
     was.id = 'lob-was'; was.style.transform = cs.transform; was.style.transformOrigin = cs.transformOrigin; was.append(o.cloneNode());
     S.plc = to; S.cut = 1; try { redraw(); } finally { S.cut = 0; } const bg = $('#lob-bg', pg), n = shown(), old = was.firstChild; if (!bg || !n) return; bg.after(was); bg.firstElementChild.after(sky);
-    const go = (e, k, ms, how = 'linear') => { const a = e.animate(k, { duration: ms, easing: how, fill: 'both' }); return a.finished.then(() => a.cancel(), () => {}); }, run = [go(sky, [{ opacity: 1 }, { opacity: 0 }], calm ? 350 : 900)];
+    const A = [], go = (e, k, ms, how = 'linear') => { const a = e.animate(k, { duration: ms, easing: how, fill: 'both' }); A.push(a); return a.finished.then(() => a.cancel(), () => {}); }, run = [go(sky, [{ opacity: 1 }, { opacity: 0 }], calm ? 350 : 900)];
     if (calm) run.push(go(old, [{ opacity: 1 }, { opacity: 0 }], 350));
     else { const a = old.getBoundingClientRect(), b = n.getBoundingClientRect(), D = dir > 0 ? a.right - b.left : b.right - a.left, at = (e, q, x) => `${(x * D * dir / (q.width / (e.offsetWidth || q.width))).toFixed(1)}px 0px`, ease = 'cubic-bezier(.42,.02,.35,1)';
       run.push(go(old, [{ translate: '0px 0px' }, { translate: at(old, a, -1) }], 1000, ease), go(n, [{ translate: at(n, b, 1) }, { translate: '0px 0px' }], 1000, ease)); if (T3) T3.tread(dir, 0.95);
       for (const e of $$('.pl:not(.on3)', pg)) { e.classList.add('walk'); setTimeout(() => e.classList.remove('walk'), 960); } }
-    await Promise.race([Promise.all(run), nap(1400)]); was.remove(); sky.remove(); if (T3) T3.tread(0);
+    await Promise.race([Promise.all(run), nap(1400)]); was.remove(); sky.remove(); for (const a of A) a.cancel();      // (put away or too busy to draw halfway: the new street's where it belongs now, not still on its way in with nothing beside it)
+    if (T3) T3.tread(0);
   }
   // ---- THE MAP (the MAP button): the town over the lobby. Tap a place: the van drives there and you're off. A second tap: there now
   let town = null, van = null;
@@ -418,15 +433,15 @@
   function sync(first) {
     const c = $('#crowd'); if (!c) return; if (first) ppl.clear();
     const P = all(), n = P.length, m = $('#lob-more'); m.hidden = n <= 10; if (n > 10) m.innerHTML = `<span>+${n - 10} MORE</span> SEE EVERYONE`;      // (first: the names keep off it)
-    const capn = slotsFor(n), seen = new Set(), V = hiView(n), L = rows(P, V), tags = [], room = inRoom(), slots = slotsAt(P, L, capn); c.classList.toggle('still', !!first);
+    const capn = slotsFor(n), seen = new Set(), V = hiView(n), L = rows(P, V), tags = [], room = inRoom(), slots = slotsAt(P, L, capn); c.classList.toggle('still', !!first); c.classList.toggle('hi', !!V);      // (hi: the names are smaller from up there, and they're measured below)
     P.slice(0, 10).forEach((p, i) => { const s = L[i]; let o = ppl.get(p.id), neu = false; seen.add(p.id);
       if (o && o.f !== p.f) { o.e.remove(); o.t.remove(); o = null; ppl.delete(p.id); }
-      if (!o) { neu = !first && !S.seen.has(p.id); const t = document.createElement('span'); t.className = 'nt'; o = { e: body(p), t, f: p.f }; c.append(o.e, t); ppl.set(p.id, o); if (neu && !calm && T3) { const q = o, id = p.id; q.from = 1; q.e.classList.add('hold'); setTimeout(() => { q.from = 0; q.e.classList.remove('hold'); if (T3) T3.here(id); }, 3000); }      // (in 3D they walk in, once their model's here: 3 seconds at most)
+      if (!o) { neu = !first && !S.seen.has(p.id); const t = document.createElement('span'); t.className = 'nt'; o = { e: body(p), t, f: p.f }; c.append(o.e, t); ppl.set(p.id, o); if (neu && !calm && T3) { const q = o, id = p.id; q.from = 1; q.e.classList.add('hold'); setTimeout(() => { q.from = 0; q.e.classList.remove('hold'); q.t.classList.remove('hold'); if (T3) T3.here(id); }, 3000); }      // (in 3D they walk in, once their model's here: 3 seconds at most)
        
         if (neu && !calm) { const side = s.x < 0 || (!s.x && i % 2) ? -1 : 1; o.e.style.transform = tf(side * (S.w / 2 + 90), s.y, s.k, s.r); t.style.opacity = 0; t.style.transform = `translate(${side * (S.w / 2 + 90)}px,${-s.y - 120}px) translate(-50%,0)`; o.e.classList.add('walk'); setTimeout(() => o.e.classList.remove('walk'), 720); void o.e.offsetWidth; } if (o.from) o.from = { x: S.w / 2 + (s.x < 0 || (!s.x && i % 2) ? -1 : 1) * (S.w / 2 + 90) }; }
       o.s = s;
       o.e.style.zIndex = s.z; o.e.style.transform = tf(s.x, s.y, s.k, s.r); o.e.setAttribute('aria-label', p.n + (p.you ? '. Change character' : ''));
-      o.t.innerHTML = (p.host && room ? ic('crown') : room && p.r ? ic('tick') : '') + `<b>${esc(p.n)}</b>`; o.t.className = 'nt' + (p.you ? ' you' : '') + (room && !p.host && !p.r ? ' nr' : ''); o.t.style.setProperty('--c', p.col || 'transparent'); o.t.style.opacity = 1;
+      o.t.innerHTML = (p.host && room ? ic('crown') : room && p.r ? ic('tick') : '') + `<b>${esc(p.n)}</b>`; o.t.className = 'nt' + (o.from ? ' hold' : '') + (p.you ? ' you' : '') + (room && !p.host && !p.r ? ' nr' : ''); o.t.style.setProperty('--c', p.col || 'transparent'); o.t.style.opacity = 1;
       o.t.classList.toggle('sm', n > 6 && !S.wide && !V); for (const r of [0, 1, 2]) o.t.classList.toggle('r' + r, !!V && s.row === r); tags.push({ o, w: o.t.offsetWidth || 80, h: o.t.offsetHeight || 22, i }); });
     seat(tags, L, P, slots);
     for (const [k, o] of ppl) if (!seen.has(k)) { ppl.delete(k); pend.delete(k); if (first || calm) { o.e.remove(); o.t.remove(); } else { o.t.remove(); o.e.classList.add('bye'); setTimeout(() => o.e.remove(), 560); } }
@@ -449,8 +464,13 @@
   }
   function up3(id) {
     if (!T3 || !T3.ready(id)) { const o = ppl.get(id); if (o) o.e.classList.remove('hold'); return; }
-    if (id === 'lock') { const e = $('.spin', pgs); if (e) e.classList.add('on3'); if (whirling && !calm) T3.spin('lock'); whirling = false; } else { const o = ppl.get(id); if (!o) return; o.from = 0; o.e.classList.remove('hold'); o.e.classList.add('on3'); }
+    if (id === 'lock') { const e = $('.spin', pgs); if (e) e.classList.add('on3'); if (whirling && !calm) T3.spin('lock'); whirling = false; } else { const o = ppl.get(id); if (!o) return; if (o.from && o.t.classList.contains('hold')) walkTag(o); o.from = 0; o.e.classList.remove('hold'); o.e.classList.add('on3'); }
     const q = pend.get(id); if (q) { pend.delete(id); if (performance.now() - q.at < 9000) jig(id, q.i, q.btn); }
+  }
+  // (their name comes in off the side with them, not on its own to a spot with nobody in it)
+  function walkTag(o) {
+    const s = o.t.style, to = s.transform, x = o.from.x - S.w / 2; s.transition = 'none'; s.transform = to.replace(/^translate\([^,]+/, `translate(${x.toFixed(1)}px`); o.t.classList.remove('hold'); void o.t.offsetWidth;
+    s.transition = 'transform 1.3s linear'; s.transform = to; setTimeout(() => { s.transition = ''; }, 1400);
   }
   // who's on the stage, and where. ms: how long anybody new takes to walk in
   function stage3(ms = 0) {
@@ -505,8 +525,11 @@
   addEventListener('rs-screen', follow); new MutationObserver(follow).observe($('#start'), { attributes: true, attributeFilter: ['class'] });
   const vrWatch = new MutationObserver(() => { if (headset()) follow(); }); for (const e of [document.body, root]) vrWatch.observe(e, { attributes: true, attributeFilter: ['class'] });
   // (a finger on a button: news that comes in then is drawn once it lifts. An iPhone drops a press if its button was swapped for a new one under the finger)
+  // (it's drawn after the press has done its job, not just after the finger's up: the press comes a moment later, and on a slow phone that
+  // can be longer than any wait. No press (a scroll, a long hold): half a second after, and once more round for one that's queued)
   let held = 0; const due = new Map(), easy = (k, f) => () => { if (held && performance.now() - held < 3000) due.set(k, f); else f(); };
-  lob.addEventListener('pointerdown', () => { held = performance.now(); }, true); for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { const h = held; if (h) setTimeout(() => { if (held !== h) return; held = 0; const q = [...due.values()]; due.clear(); for (const f of q) f(); }, 60); }, true);
+  const settle = (...ms) => { const h = held; if (h) setTimeout(() => { if (held !== h) return; if (ms.length > 1) { settle(...ms.slice(1)); return; } held = 0; const q = [...due.values()]; due.clear(); for (const f of q) f(); }, ms[0]); };
+  lob.addEventListener('pointerdown', () => { held = performance.now(); }, true); addEventListener('pointerup', () => settle(450, 60), true); addEventListener('pointercancel', () => settle(60), true); addEventListener('click', () => settle(0), true);
   // someone came, went, got ready, changed character: only what changed is drawn again
   let sig = '', names = new Map();
   addEventListener('rs-lobby', easy('lobby', () => {
@@ -599,7 +622,7 @@
   size(1); follow();
 
   window.LobbyUI = {
-    on: () => S.on || (live() && C.screen() === 'title' && !C.gone()), state: S, act: ACT, toast, speak, follow, heroLayout, get spots() { return spots && { ...spots, fixed: fixed(), said: [...said.values()].filter(b => b.at).map(b => ({ id: b.id, ...b.at })) }; }, three: () => T3,
+    on: () => S.on || (live() && C.screen() === 'title' && !C.gone()), state: S, act: ACT, toast, speak, follow, heroLayout, get spots() { return spots && { ...spots, fixed: fixed(), said: [...said.values()].filter(b => b.at).map(b => ({ id: b.id, ...b.at })), mute: [...said.values()].filter(b => !b.at).map(b => b.id) }; }, three: () => T3,
     away() { S.away = true; drop3(); },      // (a game's loading: menu.js go)
     // the phone's BACK: true if there was something here to shut or go back from
     back() { const st = $('#settings'); if (st && !st.hidden) { click('#set-close'); return true; } const lb = $('#lb-modal .close'); if (lb) { lb.click(); return true; } if (!S.on) return false; if (S.ov) { ACT.close(); return true; } if (S.pg !== 'home') { go('home'); return true; } return false; },
