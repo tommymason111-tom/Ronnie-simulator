@@ -77,15 +77,20 @@ export function fetchModel(url) {
 // nothing left to send, and a picture of nothing is black. So it's looked at each time somebody's made: a skin that's nowhere is
 // read from the model again first. And if one ever is sent up empty, the little copy of it goes up in its place at once, and
 // the real one as soon as it's read. tests/blackbody.test.mjs
-const onSomeChip = (t) => !!(t._listeners && t._listeners.dispose && t._listeners.dispose.length);      // (three.js hangs one on every picture it's sent up, one a renderer, and takes it off as it lets go)
+const onSomeChip = (t) => !!(t._listeners && t._listeners.dispose && t._listeners.dispose.some(f => !f.__ours));      // (three.js hangs one on every picture it's sent up, one a renderer, and takes it off as it lets go. __ours: ifLost's, below)
 const isBlank = (t) => !!t && t.isDataTexture && (t.userData.stand === 1 || (!(t.image && t.image.data) && !onSomeChip(t)));      // (stand: only its little copy's up)
 const blankOf = (g) => [g.__skin && g.__skin.map, g.__normal].filter(isBlank);
+const little = (t) => { const th = t.userData.thumb, px = th && th.getContext('2d').getImageData(0, 0, th.width, th.height).data; return px ? { data: px, width: th.width, height: th.height } : { data: new Uint8Array([128, 128, 255, 255]), width: 1, height: 1 }; };
+// (let go of with nothing left to send: its little copy's put in its place there and then, before anybody's drawn. It used to wait until the
+// empty one had been drawn once: one frame of a solid black Tommy, whenever he next came into view, 2026-12-22)
+function ifLost(t) { const f = () => { if (t.image && t.image.data) return; try { const im = little(t); t.image = im; t.userData.stand = 1; t.needsUpdate = true; } catch (e) { /* (sentUp, then) */ } }; f.__ours = true; t.addEventListener('dispose', f); }
 function sentUp(t, gltf, w, h) {      // (just been sent to the chip: the spare copy goes)
   if (globalThis.__HANDS2_KEEPTEX && t.image && t.image.data) return;      // (tools/hands/build2.mjs reads it, so it stays there)
-  if (!gltf.__url || (t.image && t.image.data)) { t.image = { data: null, width: w, height: h }; return; }
-  t.userData.stand = 1; SKINS.empty++; queueMicrotask(() => { try { if (t.image.data) return; const th = t.userData.thumb, px = th && th.getContext('2d').getImageData(0, 0, th.width, th.height).data; putBack(t, px ? { data: px, width: th.width, height: th.height } : { data: new Uint8Array([128, 128, 255, 255]), width: 1, height: 1 }); } catch (e) { /* the real one's coming */ } skinBack(gltf).catch((e) => console.warn('skin again', gltf.__url, e)); });
+  const again = () => { skinBack(gltf).catch((e) => console.warn('skin again', gltf.__url, e)); };
+  if (!gltf.__url || (t.image && t.image.data)) { t.image = { data: null, width: w, height: h }; if (gltf.__url && t.userData.stand === 1) again(); return; }      // (stand: that was its little copy going up, so the real one's wanted)
+  t.userData.stand = 1; SKINS.empty++; queueMicrotask(() => { try { if (t.image.data) return; putBack(t, little(t)); } catch (e) { /* the real one's coming */ } again(); });
 }
-const putBack = (t, im) => { t.dispose(); t.image = im; t.needsUpdate = true; };
+const putBack = (t, im) => { t.image = im; t.dispose(); t.needsUpdate = true; };      // (the picture first: ifLost)
 export const SKINS = { empty: 0, again: 0 };      // (how often each has happened: the tests)
 function skinBack(gltf) {
   if (gltf.__back) return gltf.__back;
@@ -126,7 +131,7 @@ function phoneNormal(gltf, n) {
     const t = new THREE.DataTexture(px, NM, NM, THREE.RGBAFormat); t.flipY = n.flipY; t.wrapS = n.wrapS; t.wrapT = n.wrapT; t.channel = n.channel; t.colorSpace = n.colorSpace;
     t.offset.copy(n.offset); t.repeat.copy(n.repeat); t.rotation = n.rotation; t.center.copy(n.center); t.anisotropy = 4; t.userData.keep = true;
     t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
-    t.onUpdate = () => sentUp(t, gltf, NM, NM);      // (on the chip: the spare copy goes)
+    t.onUpdate = () => sentUp(t, gltf, NM, NM); ifLost(t);      // (on the chip: the spare copy goes)
     return (gltf.__normal = t); } catch (e) { return (gltf.__normal = n); }
 }
 export function skinOf(gltf, old) {
@@ -158,7 +163,7 @@ export function skinOf(gltf, old) {
         for (let y = 0; y < lh; y++) for (let x = 0; x < lw; x++) { let m = 255; for (let yy = Math.floor(y * h / lh), y1 = Math.max(yy + 1, Math.floor((y + 1) * h / lh)); yy < y1; yy++) for (let xx = Math.floor(x * w / lw), x1 = Math.max(xx + 1, Math.floor((x + 1) * w / lw)); xx < x1; xx++) { const o = (yy * w + xx) * 4, l = 0.299 * px[o] + 0.587 * px[o + 1] + 0.114 * px[o + 2]; if (l < m) m = l; } L[y * lw + x] = m; }
         t.userData.lum = { w: lw, h: lh, data: L }; }
       t.userData.keep = true; t.userData.thumb = out.thumb; t.needsUpdate = true;
-      t.onUpdate = () => sentUp(t, gltf, w, h);      // (on the chip: the spare copy goes)
+      t.onUpdate = () => sentUp(t, gltf, w, h); ifLost(t);      // (on the chip: the spare copy goes)
       out = { map: t, alphaMap: null, packed: true, thumb: out.thumb };
       for (const im of bare ? [mi] : [mi, a.image]) try { im.close && im.close(); } catch (e) {}
     }
