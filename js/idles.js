@@ -22,7 +22,7 @@ const add = (P, part, ax, a) => { if (P[part] && a) P[part].premultiply(_q.setFr
 // (each: s, their own clock, already at their own pace; k, how far in it is; onto the plain standing pose)
 const WAYS = [
   // the weight easing from one hip to the other, the shoulders answering it
-  (P, s, k) => { const w = Math.sin(s * 0.6) * k; add(P, 'pelvis', Z, 0.04 * w); add(P, 'chest', Z, -0.085 * w); add(P, 'head', Z, 0.055 * w); add(P, 'head', Y, 0.12 * Math.sin(s * 0.31) * k); add(P, 'uArmL', Z, 0.09 * w); add(P, 'uArmR', Z, 0.09 * w); add(P, 'chest', X, 0.018 * Math.sin(s * 1.5) * k); },
+  (P, s, k) => { const w = Math.sin(s * 0.6) * k; add(P, 'pelvis', Z, 0.04 * w); add(P, 'chest', Z, -0.085 * w); add(P, 'head', Z, 0.055 * w); add(P, 'head', Y, 0.12 * Math.sin(s * 0.31) * k); add(P, 'uArmL', Z, (w > 0 ? 0.09 : 0.04) * w); add(P, 'uArmR', Z, (w < 0 ? 0.09 : 0.04) * w); add(P, 'chest', X, 0.018 * Math.sin(s * 1.5) * k); },
   // a look about: round one way, a while, then the other
   (P, s, k) => { const a = Math.sin(s * 0.42), y = Math.sign(a) * ease((Math.abs(a) - 0.25) / 0.5) * k; add(P, 'head', Y, 0.38 * y); add(P, 'chest', Y, 0.09 * y); add(P, 'chest', X, 0.02 * Math.sin(s * 1.4) * k); add(P, 'head', X, 0.03 * Math.sin(s * 0.9) * k); },
   // breathing deep, the shoulders and forearms loosening as it goes out, the head tipping slowly from side to side
