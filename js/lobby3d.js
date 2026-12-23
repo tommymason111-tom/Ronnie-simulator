@@ -42,6 +42,7 @@ import { voiceLine, playSong, fadeSong } from './voices.js';
 
 const TALL = 9, UP = 1.55, FAR = 14;      // (each person's window: this many metres square, its middle this far off the floor, seen from this far off. Room for a jump, a flag, Harry's van)
 const ROOM = { bounds: { x0: -50, x1: 50, y0: 0, y1: 6, z0: -50, z1: 50 }, blockers: [], tables: [], seats: [], spawns: [[0, 0, 0]], tommySpots: [new THREE.Vector2(0, 0)] };
+const ARM = 7;      // (how fast an idle may turn an arm, radians a second)
 const LOW = { X: 0, h: UP, d: FAR, p: 0 };      // (the camera from somebody when it's straight in front)
 const lerp = THREE.MathUtils.lerp, ease = (t) => 1 - Math.pow(1 - t, 3), who = (ch) => (ch === 'tommy' || SQUAD[ch] ? ch : 'ronnie');
 
@@ -104,7 +105,10 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
     // (how they stand: faded out under an emote or a walk, and back in after. One of their own: only stood still, facing us)
     const calm = m.up && !m.em.active && !m.was && !m.ww && !m.go && !tread; m.st.pose(g.pose, dt, calm); if (calm && !m.sv && !m.rnd && ahead0(m.yaw)) { const id = m.st.due(dt); if (id) m.em.start(id); }
     if (m.em.active) m.em.update(m.em.t < 0.1 ? Math.min(0.05, dt) : dt, false); else if (c.flinchDir) c.applyFlinch(dt);
-    if (m.em.active && isIdle(m.em.id)) { const L = m.held || (m.held = {}); for (const k in g.pose) (L[k] || (L[k] = new THREE.Quaternion())).copy(g.pose[k]); m.ease = 1; } else if (m.ease > 0) { m.ease = Math.max(0, m.ease - dt / 0.3); const w = m.ease * m.ease * (3 - 2 * m.ease); for (const k in g.pose) if (m.held[k]) g.pose[k].slerp(m.held[k], w); }      // (put away halfway: the arms come down, they don't jump)
+    // (one of their own: no arm turns faster than a real one, so an elbow that has to come round comes round, it doesn't flip across in a frame.
+    // Put away halfway: the arms come down, they don't jump)
+    if (m.em.active && isIdle(m.em.id)) { const L = m.held || (m.held = {}), on = m.ease === 1; for (const k in g.pose) { const q = g.pose[k], h = L[k]; if (!h) L[k] = q.clone(); else if (on && /Arm/.test(k)) q.copy(h.rotateTowards(q, ARM * dt)); else h.copy(q); } m.ease = 1; }
+    else if (m.ease > 0) { m.ease = Math.max(0, m.ease - dt / 0.3); const w = m.ease * m.ease * (3 - 2 * m.ease); for (const k in g.pose) if (m.held[k]) g.pose[k].slerp(m.held[k], w); }
     g.animate(Math.min(0.05, dt)); g.sync(); if (m.em.active) m.em.place(); else if (m.was) { m.was = false; const f = m.done; m.done = null; if (f) f(); }
     c.fx.position.set(0, 0, 0);
     if (!m.up && m.skin === 2 && ++m.n > 2 && (g.clips || performance.now() - m.t0 > 4000)) { m.up = true; told(m.id); }      // (stood properly, not in the pose the model was made in)

@@ -26,7 +26,7 @@ const reach = (em, S, o, spot, pole, k = 1) => { if (k > 0) B.reach(em, S, o.p, 
 // (Tommy's arms are turned out off his own trunk every frame (js/tommyanim.js clearArms), which took his hands a good 15cm off where they
 // were going: his wrists hold on where they're put, only his elbows give, and they may sit in against his open shirt)
 function pin(em) { const r = em.c.rag; if (em.warm || !r.anim2) return; const f = r.frameNo || 0, w = em.w ?? 1, a = r.armRoom || (r.armRoom = { f: 0, u: 0, l: 0 }), pn = r.armPin || (r.armPin = {}); a.f = f; a.u = 0.05 * w; a.l = 0.06 * w;
-  for (const S of ['L', 'R']) { const d = r.parts['lArm' + S].def, p = pn[S] || (pn[S] = { f: -9, d: 0, fix: null }); p.f = f; p.d = d.a.distanceTo(d.b) - (r.handLen || 0.165 * em.kH); p.fix = null; } }
+  for (const S of ['L', 'R']) { const d = r.parts['lArm' + S].def, p = pn[S] || (pn[S] = { f: -9, d: 0, fix: null }); p.f = f; p.k = w; p.d = d.a.distanceTo(d.b) - (r.handLen || 0.165 * em.kH); p.fix = null; } }
 // (the back of a hand from its fingers' way and which way its thumb points)
 const back = (S, al, th) => { const c = [al[1] * th[2] - al[2] * th[1], al[2] * th[0] - al[0] * th[2], al[0] * th[1] - al[1] * th[0]]; return S === 'R' ? c : c.map(v => -v); };
 

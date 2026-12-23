@@ -183,6 +183,7 @@ function pinBack(rag, S, d) {
   }
 }
 const TS = [[0.5, 'u'], [0.75, 'u'], [1, 'u'], [0.3, 'f'], [0.6, 'f'], [0.85, 'f'], [1, 'h']];
+const _u0 = new THREE.Quaternion(), _l0 = new THREE.Quaternion(), _u1 = new THREE.Quaternion(), _l1 = new THREE.Quaternion();
 function clearArms(rag, prof) {
   frames(rag);
   // (an emote keyed against his own body, emotekit/griddy.js: rag.armRoom = { f: the frame, u, l: metres }: this frame his
@@ -193,7 +194,14 @@ function clearArms(rag, prof) {
     // (a hand that's holding on (the new hands' left under a gun, main.js: rag.armPin): the wrist stays where it is and
     // only the elbow's swung, round the line from the shoulder to the wrist, as far as that clears; what's left is the arm
     // against the chest, as anyone's is with a gun held across it. Turned out at the shoulder, the hand left the gun)
-    const pin = rag.armPin && rag.armPin[S], pinned = !!pin && (rag.frameNo || 0) - pin.f <= 1; let sw = 0;
+    const pin = rag.armPin && rag.armPin[S], held = !!pin && (rag.frameNo || 0) - pin.f <= 1;
+    // (pin.k under 1, the lobby's idles: taking hold or letting go, that much of the way from the arm hung free to the wrist held, so neither's a jump)
+    if (held && pin.k < 1) { const U = rag.pose['uArm' + S], L = rag.pose['lArm' + S]; _u0.copy(U); _l0.copy(L); clearArm(rag, prof, S, room, pin, false); _u1.copy(U); _l1.copy(L); U.copy(_u0); L.copy(_l0); clearArm(rag, prof, S, room, pin, true); U.slerp(_u1, 1 - pin.k); L.slerp(_l1, 1 - pin.k); }
+    else clearArm(rag, prof, S, room, pin, held);
+  }
+}
+function clearArm(rag, prof, S, room, pin, pinned) {
+    let sw = 0;
     if (pinned && rag.girdle) { armPts(rag, S); _w0.copy(rag.parts['lArm' + S].def.dir).applyQuaternion(rag.pose['lArm' + S]).multiplyScalar(pin.d).add(_E); }
     for (let it = 0; it < (pinned ? 6 : 3); it++) {
       armPts(rag, S);
@@ -217,7 +225,6 @@ function clearArms(rag, prof) {
     }
     if (sw && rag.girdle) pinBack(rag, S, pin.d);
     if (pinned && pin.fix) pin.fix(sw !== 0);
-  }
 }
 
 // ----------------------------------------------------------------------------------- limp: arms against the torso
