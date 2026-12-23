@@ -42,7 +42,9 @@ async function mp(b, C) {
     const start = async (before) => { if (before) await ev(before[0], before[1]); await ev(H, () => { window.__t0 = Date.now(); RS.newGame('snd'); }); };
     const dealt = async (p, ms = 30000) => p.waitForFunction(() => RS.director.snd && RS.director.snd.round > 0 && RS.director.snd.phase === 'buy', null, { timeout: ms, polling: 50 }).then(() => true, () => false);
     // ---- both in: dealt as soon as they are
-    await start(); C.ok(await dealt(H) && await dealt(G), 'mp: the round was never dealt');
+    // (the way a room starts one: the READY card, a second to tap it, START)
+    await ev(H, () => window.__rc.begin('snd')); await G.waitForSelector('#rc-card .rc-ready', { timeout: 20000 }); await sleep(1000); await ev(G, () => document.querySelector('#rc-card .rc-ready').click());
+    await H.waitForFunction(() => { const g = document.querySelector('#rc-card .rc-go'); return g && !g.disabled; }, null, { timeout: 20000 }); await ev(H, () => { window.__t0 = Date.now(); document.querySelector('#rc-card .rc-go').click(); }); C.ok(await dealt(H) && await dealt(G), 'mp: the round was never dealt');
     const w = await ev(H, () => { const s = RS.director.snd; return { here: s.here ? s.here.size : -1, open: s.pickOpen, at: +s.H.roundStart.toFixed(2) }; }), g = await ev(G, () => RS.director.snd.pickOpen);
     console.log(`  sndstart mp: dealt ${w.at}s after the host's game was up`); C.ok(w.open && g, `mp: the shop's not open for both: host ${w.open}, joiner ${g}`); C.ok(w.at < 1.9, `mp: with everybody in, the teams were dealt after ${w.at}s (a fixed wait?)`);
     // ---- the joiner's EQUIP: in their hands before the host answers (the host's answer held back here)

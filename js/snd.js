@@ -87,8 +87,13 @@ const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quatern
 // THE PARTS THAT TAKE TIME, made behind the loading screen a piece at a time (main.js bodiesFor) and kept for whenever a match starts: the bomb, its
 // material's picture, the pick-ups, the sites' signs, the blasts' pictures, the walls bullets stop at, the gun you start with and your hands on it. A quarter of a second as PLAY was tapped
 const AHEAD = {}, kept = (k, f) => { const v = AHEAD[k]; if (v) { delete AHEAD[k]; return v; } return f(); };
-export const sndAheadNone = () => { for (const k in AHEAD) delete AHEAD[k]; };      // (the game's over: what it made goes with it)
-export async function sndAhead(rest, g = null, skin = 0) {
+let ahead = null;      // (asked for again before a match has used them, as a READY card then its START do: the same ones, not made twice)
+export const sndAheadNone = () => { ahead = null; for (const k in AHEAD) delete AHEAD[k]; };      // (the game's over: what it made goes with it)
+export function sndAhead(rest, g = null, skin = 0) {
+  const room = g && g.room; if (ahead && ahead.room === room && (ahead.busy || AHEAD.walls)) return ahead.p;
+  const A = ahead = { room, busy: true, p: null }; return A.p = makeAhead(rest, g, skin).finally(() => { A.busy = false; });
+}
+async function makeAhead(rest, g, skin) {
   const walls = () => { const w = { g }; WORLD.buildWalls.call(w); AHEAD.walls = w; };
   for (const f of [...(g ? [walls] : []), () => gunModel(FREE_GUN), () => beanShellGeo(), ...(skin ? Object.values(SLEEVE).map(c => () => handGeos(skin, c)) : []), () => itemMesh('bomb', 0), () => itemMesh('bomb'), () => blastsAhead(), ...['A', 'B'].map(L => () => { AHEAD['site' + L] = AHEAD['site' + L] || siteTexture(L); }), ...PICK_KINDS.map(k => () => { AHEAD['pick' + k] = AHEAD['pick' + k] || pickModel(k); })]) { await rest(); try { f(); } catch (e) { console.warn('snd ahead', e); } }
 }

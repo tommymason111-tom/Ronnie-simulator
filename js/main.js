@@ -885,6 +885,10 @@ let castWait = null;
 // (the people the players are only count where a body's a player in the game: anywhere else someone whose model isn't in yet comes in when
 // it is, net.js bodyIn, and nobody else's game waits for them)
 const castFor = (id) => { const N = neededFor(id, room.placeId, /^(snd|prophunt|imposter)/.test(id) ? roomChars() : [], roomChars().length > 0); return { must: N.ids.map(squadUrl).filter(Boolean), any: N.any, pool: N.pool.map(squadUrl) }; };
+// (a room's READY card is up: who the next game can't start without, then their bodies, in every player's game at once, a slice a frame while you play
+// on. Made only once the host's had started, a guest's game was that much behind and everyone waited for it: Search & Destroy's teams, 3 seconds)
+function readyAhead(id) { castAhead(id, room.placeId); if (!PLACE_GAMES[room.placeId] || !PLACE_GAMES[room.placeId].includes(id)) return; const N = castFor(id), d = director;
+  waitCast(N.must, { any: N.any, pool: N.pool, keep: !/^snd/.test(id) }).then(() => { if (window.RS && window.RS.director === d) return bodiesFor(id, room.placeId, false, { scene, room })(); }).catch((e) => console.warn('ready ahead', e)); }
 function castIn(id) { const N = castFor(id); return N.must.every(modelIn) && N.pool.filter(u => !N.must.includes(u) && modelIn(u)).length >= Math.min(N.any, N.pool.length - N.must.length); }
 // (begun: called once it's really started. now: they're in, or it's a game that can start without them)
 function newGame(id, why, now = false, begun = null) {
@@ -2203,7 +2207,7 @@ net.char = net.char || (window.ronnieMP && window.ronnieMP.char().id) || 'ronnie
   net.on.status = (s) => { chip(); if (s === 'connected') queueMicrotask(() => { for (const d of [director.prophunt, director.imposter, director.snd]) if (d && d.askBack) d.askBack(); }); };
   // (out of the room for good: the game carries on, on your own, and says so instead of the room chip just going)
   net.on.gone = (why) => { chip(); try { sessionStorage.removeItem('rs_inroom'); } catch (e) {} showBanner('\uE060 ' + (why === 'replaced' ? 'OPEN ON ANOTHER TAB' : 'LOST THE ROOM'), why === 'replaced' ? 'THIS ROOM IS OPEN SOMEWHERE ELSE' : 'PLAYING ON YOUR OWN NOW'); };
-  window.__rc = createReadyCheck({ net, start: (id) => startForAll(id), ahead: (id) => castAhead(id, room.placeId), modeName: (id) => (PAUSE_MODES[id] ? PAUSE_MODES[id][1] : String(id).toUpperCase()), inVR: () => renderer.xr.isPresenting, portrait: (ch) => './assets/portraits/' + String(ch || 'ronnie').replace(/[^a-z0-9_]/gi, '') + '.webp' + (window.FACE_V || '') });
+  window.__rc = createReadyCheck({ net, start: (id) => startForAll(id), ahead: (id) => readyAhead(id), modeName: (id) => (PAUSE_MODES[id] ? PAUSE_MODES[id][1] : String(id).toUpperCase()), inVR: () => renderer.xr.isPresenting, portrait: (ch) => './assets/portraits/' + String(ch || 'ronnie').replace(/[^a-z0-9_]/gi, '') + '.webp' + (window.FACE_V || '') });
   // a new host (the old one left, or handed it over): everyone's told who; if it's you, your game takes over running
   // everything (the squad, the food, the game) from exactly where it was
   const ownHost = () => !!(director.imposter || director.prophunt || director.snd);      // (these keep the match's own notebook, and hand it over themselves)
