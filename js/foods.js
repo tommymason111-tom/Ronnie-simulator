@@ -1372,8 +1372,9 @@ function settle(it) {
 // (or anything else) set down on a beer mat stands on the mat's top, and a mat set down under one lifts it onto it
 export function seat(mgr, it) {
   if (it.surf === undefined || it.obj.userData.nk !== '~new') return;
-  const t = it.settleTo || [it.obj.rotation.x, it.obj.rotation.z], f = footOf(it.type, it.variant, t[0], t[1]); if (!f) return;
-  const k = it.obj.scale.y || 1; let s = it.surf;
+  const t = it.settleTo || [it.obj.rotation.x, it.obj.rotation.z], f = footOf(it.type, it.variant, t[0], t[1], true); if (!f) return;
+  const k = it.eatScale * it.obj.children[0].scale.y;      // (the size it settles at: it can come to rest while it's still growing in, and a chair ended up 13cm into the floor; food's drawn bigger than its model)
+  let s = it.surf;
   const onMat = it.type !== 'beermat';      // (anything stood on a mat: a drink, a crushed can, a bottle on its side)
   if (onMat) for (const o of mgr.items) { if (o === it || o.type !== 'beermat' || !o.resting || o.heldBy || o.matTop === undefined) continue;
     const m = footOf('beermat', o.variant); if (m && Math.abs(o.surf - it.surf) < 0.03 && Math.hypot(o.pos.x - it.pos.x, o.pos.z - it.pos.z) < m.r) s = Math.max(s, o.matTop); }

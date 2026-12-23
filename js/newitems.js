@@ -27,7 +27,7 @@ import { HOLD } from './hold.js';
 
 const ss = (k) => { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
 export const NEW_ON = ss('rs_newitems') === '1';
-const VER = 2;      // (bump when assets/items/*.glb or labels/*.webp change: the downloads' cache-buster)
+const VER = 3;      // (bump when assets/items/*.glb or labels/*.webp change: the downloads' cache-buster)
 const ASSET = new URL('../assets/items/', import.meta.url).href;
 
 // ------------------------------------------------------------------------------------------- which model each item gets
@@ -271,8 +271,9 @@ function rimMesh(m) {
 // (rx, rz: settle's tilt; foods.js seats it on what it landed on, dormant.js on its shelf), and how far it reaches out
 // from its middle (r: a beer mat's round). null: not a new model, or not in yet
 const _fe = new THREE.Euler(), _fc = new THREE.Vector3();
-export function footOf(type, v = 0, rx = 0, rz = 0) {
-  const s = specOf(type, v), m = s && !s.food ? READY.get(s.model) : null; if (!m) return null;
+// (food: a food's own shape too, at its model's size: the item draws it bigger, foods.js FOOD_BIG)
+export function footOf(type, v = 0, rx = 0, rz = 0, food = false) {
+  const s = specOf(type, v), m = s && (food || !s.food) ? READY.get(s.model) : null; if (!m) return null;
   if (!m.box) { const b = new THREE.Box3(); for (const p of m.hi) { if (!p.geo.boundingBox) p.geo.computeBoundingBox(); b.union(p.geo.boundingBox); } m.box = b; }
   const B = m.box; let lo = Infinity, hi = -Infinity; _fe.set(rx, 0, rz);
   for (let i = 0; i < 8; i++) { _fc.set(i & 1 ? B.max.x : B.min.x, i & 2 ? B.max.y : B.min.y, i & 4 ? B.max.z : B.min.z); if (rx || rz) _fc.applyEuler(_fe); lo = Math.min(lo, _fc.y); hi = Math.max(hi, _fc.y); }

@@ -1,8 +1,8 @@
 {
   "_help": "One entry per game-ready model (assets/items/<name>.glb), made by tools/items/build.mjs from the owner's raw file `src`. See docs/remodel/items.md for every key.",
-  "hamburger": { "src": "hamburger 3d model.glb", "kind": "food", "fit": { "axis": "xz", "size": [0.0976, null, 0.0966] }, "centre": [0, 0.0071, 0], "tex": 1024 },
-  "pepperoni_pizza_slice": { "src": "pepperoni pizza slice 3d model.glb", "kind": "food", "fit": { "axis": "xz", "size": [0.125, null, 0.125] }, "centre": [0, -0.002, -0.003], "tex": 1024 },
-  "sausage_roll": { "src": "sausage roll 3d model.glb", "kind": "food", "rot": [0, 90, 0], "fit": { "axis": "x", "size": [0.0854, null, null] }, "tex": 1024 },
+  "hamburger": { "src": "hamburger 3d model.glb", "kind": "food", "fit": { "axis": "xz", "size": [0.1562, null, 0.1546] }, "centre": [0, 0.0114, 0], "tex": 1024 },
+  "pepperoni_pizza_slice": { "src": "pepperoni pizza slice 3d model.glb", "kind": "food", "fit": { "axis": "xz", "size": [0.2, null, 0.2] }, "centre": [0, -0.0032, -0.0048], "tex": 1024 },
+  "sausage_roll": { "src": "sausage roll 3d model.glb", "kind": "food", "rot": [0, 90, 0], "fit": { "axis": "x", "size": [0.1366, null, null] }, "tex": 1024 },
   "can_330": { "src": "coca-cola can 3d model.glb", "kind": "can", "fit": { "axis": "y", "size": [null, 0.115, null] }, "colour": "#c9ced3", "print": { "kind": "wrap", "y": [0.04, 0.93], "maxNy": 0.5 }, "lod1": 0.35 },
   "can_500": { "src": "monster energy can 3d model.glb", "kind": "can", "fit": { "axis": "y", "size": [null, 0.1678, null] }, "print": { "kind": "wrap", "y": [0.04, 0.93], "maxNy": 0.5 }, "tex": 512, "lod1": 0.35 },
   "can_crushed": { "src": "crushed coca-cola can 3d model.glb", "kind": "can", "rot": [0, -90, 0], "fit": { "axis": "xz", "size": [0.072, null, 0.072] }, "print": { "kind": "atlas", "y": [0.07, 0.9], "maxNy": 0.97 }, "tex": 512, "lod1": 0.35 },
