@@ -333,6 +333,9 @@ export const UI = {
   },
   coverTick(xr) { const on = !!this.covering; if (this.teamsEl.classList.contains('on') !== (on && !xr)) { this.teamsEl.classList.toggle('on', on && !xr); document.body.classList.toggle('sd-teams', on && !xr); } this.coverVR.visible = on && xr; },
   coverOff() { this.covering = false; this.coverTick(false); },
+  // who it's waiting for, and how long for at most (s: seconds from now), counted down
+  coverSay(what, s) { this.coverWhat = what; this.coverEnd = s > 0 ? performance.now() + s * 1000 : 0; },
+  coverCount() { if (!this.covering || !this.coverWhat || !this.teamsEl) return; const n = this.coverEnd ? Math.ceil((this.coverEnd - performance.now()) / 1000) : 0, t = this.coverWhat + (n > 0 ? ` · ${n}` : '…'); if (t !== this.coverTxt) { this.coverTxt = t; this.teamsEl.querySelector('p').textContent = t; } },
   disposeUI() { for (const c of CARD_ART.values()) c.remove();      // (the kept gun pictures come off this game's cards: one still on its card kept the whole game in memory)
    
     if (this.map) { this.map.dispose(); this.map = null; }
