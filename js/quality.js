@@ -85,7 +85,7 @@ export function charGeo(rag, geo) {
   const q = rag.qlod = { base: geo, sub: null, dec: new Map(), levels: null, cur: 0, tier: null, coarse: rag.rig && rag.rig.coarse };
   if (S.build === 'ultra') { const t0 = performance.now(); try { q.sub = subdividePN(geo); } catch (e) { console.warn('quality: smoothing', e); } TIMES.sub += performance.now() - t0; }
   setLevels(rag, geoTier());
-  RAGS.add(rag);
+  if (!rag.gone) RAGS.add(rag);      // (gone while its model was still coming: it'd never come off the list, forgetBody)
   return q.levels[0].geo;
 }
 // the model shells (shoes, a uniform) are made from the near model as it is (never a far one, never the smoothed one)
@@ -109,6 +109,12 @@ const _cp = new THREE.Vector3();
 // The level is picked by how big the person is on the screen, not how far away they are: a camera zoomed in (a scope or
 // aimed sights in Search & Destroy: a narrower view) makes them bigger, so they get the near model, on the frame it
 // zooms (this runs just before the picture's drawn). A normal or wide view (60 degrees or more, every headset) is as before.
+// (a body let go of, off the list there and then (ragdoll.js dispose). It waited for a game's next look at everyone, below, so whoever stood in the
+// lobby, and their whole stage with them, was held all through the next place's build, when an iPhone has least to spare: tests/lobbyheld.test.mjs)
+export function forgetBody(rag) {
+  if (!RAGS.delete(rag)) return; const q = rag.qlod, i = relevel.indexOf(rag); if (i >= 0) relevel.splice(i, 1);
+  if (q) for (const g of [q.base, q.sub, ...q.dec.values()]) if (g) { g.userData.keep = false; g.dispose(); }
+}
 const FOV_REF = Math.tan(THREE.MathUtils.degToRad(60) / 2);
 export const zoomK = (cam) => (cam && cam.isPerspectiveCamera ? Math.min(1, Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2) / FOV_REF) / (cam.zoom || 1) : 1);
 function updateLods(camPos, cam) {
