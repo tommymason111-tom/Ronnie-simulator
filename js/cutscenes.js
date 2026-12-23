@@ -706,24 +706,20 @@ export function drawKnee(g, t, dur) {
   headline(g, `AIDAN W'S KNEE: PAIN ${Math.round(lvl)}/10`, lvl > 10 ? '#ff8a80' : '#fff');
   g.restore();
 }
-// Joe: the worm. He's on the floor in front of you doing it: the judges' scores up top (one brother at a time, then his
-// own), and what he's saying along the bottom, on his emote's beats (js/emotekit/joe.js)
-const WORM_SAYS = [[0.15, 1.4, 'Stand back, lads!'], [2.6, 4.6, 'Look at me GO! I\'m flying!'], [5.2, 6.4, 'C\'mon, legs!'], [6.95, 8, 'That was the hard bit.']];
+// Joe: the worm. He's on the floor in front of you doing it, so it's all up top and never more than two short lines: the
+// title, whose place the judges' cards take one at a time (his brothers', then his own), and under it what he's saying, on
+// his emote's beats (js/emotekit/joe.js)
+const WORM_SAYS = [[0.15, 1.6, 'Stand back, lads!'], [2.6, 4.6, 'Look at me GO! I\'m flying!'], [5.2, 6.4, 'C\'mon, legs!'], [6.9, 99, 'That was the hard bit.']];
+const WORM_MARKS = [[3.3, 'AIDAN O: 1', '#2E7D32'], [4.8, 'CONNOR: 2', '#C8102E'], [6.3, 'JOE: 10', '#00897B']];
 export function drawWorm(g, t, dur) {
-  g.clearRect(0, 0, W, H); const a = fadeIO(t, dur);
+  g.clearRect(0, 0, W, H); const a = fadeIO(t, dur), y1 = top() + 34, y2 = top() + 96;
+  // a card as wide as its words, popping up
+  const card = (s, y, t0, size, h, bg, edge, col) => { g.font = `900 ${size}px ${FONT}`; const w = Math.min(W - 40, g.measureText(s).width + 44), u = ease((t - t0) / 0.18), z = 0.8 + 0.2 * u;
+    g.save(); g.globalAlpha = a * u; g.translate(W / 2, y); g.scale(z, z); g.fillStyle = bg; g.strokeStyle = edge; g.lineWidth = 5; rr(g, -w / 2, -h / 2, w, h, 14); g.fill(); g.stroke(); text(g, s, 0, size * 0.36, size, col); g.restore(); };
   g.save(); g.globalAlpha = a;
-  headline(g, toYou('JOE\'S WORM. YOU CAN\'T LOOK AWAY'), '#69f0ae');
-  const cw = Math.min(150, (W - 80) / 3), gap = 14, ch = cw * 0.72, x0 = W / 2 - (cw * 3 + gap * 2) / 2, y0 = top() + 104;
-  [['AIDAN O', '1', '#2E7D32'], ['CONNOR', '2', '#C8102E'], ['JOE', '10', '#00897B']].forEach(([who, n, col], i) => {
-    const u = ease((t - dur * (0.4 + i * 0.14)) / 0.25); if (u <= 0) return;
-    g.save(); g.translate(x0 + cw / 2 + i * (cw + gap), y0 + ch / 2 - (1 - u) * 60); g.globalAlpha = a * u;
-    g.fillStyle = '#fff'; g.strokeStyle = '#111'; g.lineWidth = 5; rr(g, -cw / 2, -ch / 2, cw, ch, 10); g.fill(); g.stroke();
-    g.fillStyle = col; rr(g, -cw / 2, -ch / 2, cw, ch * 0.32, 10); g.fill(); g.stroke();
-    text(g, who, 0, -ch / 2 + ch * 0.25, ch * 0.22, '#fff', { maxW: cw - 12 }); text(g, n, 0, ch / 2 - ch * 0.12, ch * 0.56, '#111');
-    g.restore();
-  });
-  const w = WORM_SAYS.find(q => t >= q[0] && t < q[1]); if (w) { const bw = Math.min(W - 40, 560), y = bottom() - 92, z = 0.8 + 0.2 * ease((t - w[0]) / 0.18);
-    g.save(); g.translate(W / 2, y + 40); g.scale(z, z); g.fillStyle = '#fff'; g.strokeStyle = '#00897B'; g.lineWidth = 5; rr(g, -bw / 2, -40, bw, 80, 18); g.fill(); g.stroke(); text(g, w[2], 0, 11, 32, '#111', { maxW: bw - 30, shrink: 0.8 }); g.restore(); }
+  const m = WORM_MARKS.filter(q => t >= q[0]).pop(), w = WORM_SAYS.find(q => t >= q[0] && t < q[1]);
+  if (m) card(m[1], y1, m[0], 38, 60, m[2], '#fff', '#fff'); else headline(g, 'BEHOLD: JOE\'S WORM', '#69f0ae');
+  if (w) card(w[2], y2, w[0], 26, 48, '#fff', '#00897B', '#111');
   g.restore();
 }
 export const OVERLAYS = { worm: drawWorm, knee: drawKnee, beer: drawBeer, dating: drawDating, diet: drawDiet, flash: drawFlash, oasis: drawOasis, rod: drawRod, tackle: drawTackle, trip: drawTrip, jig: drawJig, nutmeg: drawNutmeg, pepsi: drawPepsi, siu: drawSiu };
