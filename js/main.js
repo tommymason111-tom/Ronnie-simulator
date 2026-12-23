@@ -96,7 +96,8 @@ try { window.__life.snap(['bagreveal', 'countdown', 'menu-btn', 'over', 'mp-chip
 // ---- THE SAFETY NET (2.31.261, the owner's call): games now follow each other on this one page, so before each new one
 // (menu.js go) this looks at the page's memory: the JS heap where it can be read (not on an iPhone), the graphics chip's
 // shapes, pictures and shaders against how they were after the first game, and how many games this page has had (on an
-// iPhone, where memory can't be read, 8 at most). Over any of them, the page loads afresh behind the loading screen,
+// iPhone or iPad, where memory can't be read, ONE: four of an iPhone 15 Pro Max's nine closed pages on 2026-12-23 were as a
+// second or third game's place loaded on the same page; it was 8). Over any of them, the page loads afresh behind the loading screen,
 // straight back into the game just picked, or the room (menu.js updateNow): nobody sees it. Well under the iPhone's
 // ~1.5GB (tests/lib/memsweep.mjs: 1100MB on your own, 1250MB in a room, everything counted; the heap's about half of it)
 // The heap's read as the lowest of the last half minute's readings: a single reading counts the garbage nobody's
@@ -114,7 +115,7 @@ window.__memNet = (room, place) => {
   const now = heapNow(), heap = now ? Math.min(now, ...MEMNET.heaps) : 0;
   if (renderer) try { reap(renderer); } catch (e) {}
   const m = renderer ? renderer.info.memory : null, prog = renderer ? renderer.info.programs.length : 0;
-  let cap = heap ? 16 : 8; try { const c = +sessionStorage.getItem('rs_memcap'); if (c > 0) cap = c; } catch (e) {}      // (rs_memcap: tests)
+  let cap = heap ? 16 : navigator.maxTouchPoints > 1 ? 1 : 8; try { const c = +sessionStorage.getItem('rs_memcap'); if (c > 0) cap = c; } catch (e) {}      // (rs_memcap: tests)
   const out = { heap: Math.round(heap), geo: m ? m.geometries : 0, tex: m ? m.textures : 0, prog, games: MEMNET.games, places: MEMNET.places.size, limbo: limboSize(), blank: REVIVED.blank, blanks: [...REVIVED.names], why: '' };
   if (!MEMNET.games) return out;      // (never before the first game)
   if (!MEMNET.base && m) MEMNET.base = { geo: m.geometries, tex: m.textures, prog, heap: heap ? Math.max(heap, MEMNET.low ? Math.min(MEMNET.low, now) : now) : 0 };      // (as it was after the first game: what every game after it should come back to)
@@ -2406,13 +2407,14 @@ class SquadPuppet {
     r.animate(dt); r.sync(); this.c.fx.position.set(r.root.x, 0, r.root.z); this.placeTag(dt);
   }
   update(dt, pose) {
+    if (this.film && pose !== this.filmPose) return;      // (borrowed by Imposter's throw-out film: it moves this body till it's done, impeject.js)
     if (!this.impBody) this.layK = 0;
     if (this.impRed !== this.tagRed) { this.tagRed = this.impRed; this.drawTag(); }
-    if (this.impHidden) { if (!this.impOff) { this.impOff = true; this.impVis(false); } return; }
+    if (this.impHidden && !this.film) { if (!this.impOff) { this.impOff = true; this.impVis(false); } return; }
     if (this.impOff) { this.impOff = false; this.impVis(true); }
-    if (this.impBody) { this.layOut(dt); this.tag.visible = false; return; }
+    if (this.impBody && !this.film) { this.layOut(dt); this.tag.visible = false; return; }
     if (this.prone || this.proneK > 0) { this.proneOut(dt); return; }
-    pose = this.smoothPose(pose);
+    if (!this.film) pose = this.smoothPose(pose);
     // fatter every stage they go up (seen by everyone)
     { const want = Math.min(1, (pose.st || 0) / (STAGES.length - 1)); this.fatNow = (this.fatNow || 0) + (want - (this.fatNow || 0)) * Math.min(1, dt * 3); this.c.rag.fat = Math.min(1, this.fatNow * 1.3);
       // ...and drawn bigger: a little taller (their head is up there: heightOf) and much wider (widthOf, 3x at the top)
