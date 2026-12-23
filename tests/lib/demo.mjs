@@ -107,16 +107,17 @@ export function freezes(p, spans) {
 
 // ---- where everyone's drawn against where they really were. spans: [from, to] when they're all moving about freely
 const posAt = (tr, t) => { let lo = 0, hi = tr.length - 1; if (hi < 1 || t < tr[0][0] || t > tr[hi][0]) return null; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (tr[m][0] <= t) lo = m; else hi = m; } const a = tr[lo], b = tr[hi], k = b[0] > a[0] ? (t - a[0]) / (b[0] - a[0]) : 0; return [a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; };
-function one(tr, dr) {      // tr: where they were [t, x, z]; dr: where they were drawn
+export function one(tr, dr) {      // tr: where they were [t, x, z]; dr: where they were drawn
   if (tr.length < 15 || dr.length < 20) return null; let mv = 0; for (let i = 1; i < tr.length; i++) mv += Math.hypot(tr[i][1] - tr[i - 1][1], tr[i][2] - tr[i - 1][2]); if (mv < 2) return null;
   let best = null; const step = Math.max(1, Math.floor(dr.length / 150));
   for (let D = 0; D <= 1500; D += 10) { let n = 0, sx = 0, sz = 0; const e = []; for (let i = 0; i < dr.length; i += step) { const q = posAt(tr, dr[i][0] - D); if (!q) continue; const x = dr[i][1] - q[0], z = dr[i][2] - q[1]; sx += x; sz += z; n++; e.push([x, z]); } if (n < 12) continue; const bx = sx / n, bz = sz / n; let ss = 0; for (const [x, z] of e) ss += (x - bx) ** 2 + (z - bz) ** 2; const rms = Math.sqrt(ss / n); if (!best || rms < best.rms) best = { D, rms, bx, bz }; }
   if (!best) return null; const jumps = []; let big = 0, bigAt = 0; const off = [];
   for (const d of dr) { const q = posAt(tr, d[0] - best.D); if (q) off.push(Math.hypot(d[1] - q[0] - best.bx, d[2] - q[1] - best.bz)); }
-  // (a jump: a tenth of a second where they're drawn moving further than they really did in any tenth around then, give or take 0.3s)
-  for (let i = 0, j = 0; i < dr.length; i++) { while (j < dr.length && dr[j][0] - dr[i][0] < 100) j++; if (j >= dr.length) break; const a = dr[i], b = dr[j]; if (b[0] - a[0] > 200) continue; let o = Infinity;
-    for (let k = -300; k <= 300; k += 25) { const ta = posAt(tr, a[0] - best.D + k), tb = posAt(tr, b[0] - best.D + k); if (ta && tb) o = Math.min(o, Math.hypot(b[1] - a[1] - (tb[0] - ta[0]), b[2] - a[2] - (tb[1] - ta[1]))); }
-    if (o === Infinity) continue; if (o > big) { big = o; bigAt = a[0]; } if (o > 0.45) { jumps.push([a[0], o]); i = j - 1; } }
+  // (a jump: a tenth of a second in which they're drawn going 0.35m further than they really went in any tenth from 2s before to half a
+  // second after. Drawn standing still, or catching up half as quick again, isn't one: checked with made-up paths, 2.5 to 6m/s)
+  for (let i = 0, j = 0; i < dr.length; i++) { while (j < dr.length && dr[j][0] - dr[i][0] < 100) j++; if (j >= dr.length) break; const a = dr[i], b = dr[j]; if (b[0] - a[0] > 200) continue; const went = Math.hypot(b[1] - a[1], b[2] - a[2]); let o = Infinity;
+    if (went < 0.35) o = 0; else for (let k = -2000; k <= 500; k += 50) { const ta = posAt(tr, a[0] - best.D + k), tb = posAt(tr, b[0] - best.D + k); if (ta && tb) o = Math.min(o, went - Math.hypot(tb[0] - ta[0], tb[1] - ta[1])); }
+    if (o === Infinity) continue; if (o > big) { big = o; bigAt = a[0]; } if (o > 0.35) { jumps.push([a[0], o]); i = j - 1; } }
   return { D: best.D, rms: best.rms, p95: pct(off, 0.95), jumps, big, bigAt }; }
 export function drawn(R, spans, { real = true } = {}) {
   const res = []; const truth = []; for (const l of R.lights) truth.push({ key: l.key, id: () => String(l.st.id), tr: l.st.path });
