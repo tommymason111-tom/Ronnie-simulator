@@ -154,8 +154,8 @@ export function skinTone(rag) {
       const DG = new Set(); for (const S of ['L', 'R']) { const D = rag.digits && rag.digits['lArm' + S]; if (D) for (const k in D.h.roles) DG.add(D.h.roles[k]); }
       const print = printOf(rag, mesh, geo, DG, HN); let known = ONCE.get(img); if (!known) ONCE.set(img, known = new Map());
       const K = print && known.get(print); if (K) { if (K.w) geo.setAttribute('aTone', new THREE.BufferAttribute(K.w.slice(), 1)); TONE.set(geo, K.T); return K.T; }
-      const N = img.width, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, N, N);
-      const d = g.getImageData(0, 0, N, N).data, flip = mesh.material.map.flipY !== false;
+      const px = img.__px, N = px ? 128 : img.width, read = () => { const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, N, N); return g.getImageData(0, 0, N, N).data; };      // (__px: read as the model came, ragdoll.js skinOf)
+      const d = px || read(), flip = mesh.material.map.flipY !== false;
       const texAt = (uu, vv) => { const x = Math.min(N - 1, Math.max(0, Math.floor(uu * N))), y = Math.min(N - 1, Math.max(0, Math.floor((flip ? 1 - vv : vv) * N))), k = (y * N + x) * 4; return [d[k], d[k + 1], d[k + 2]]; };
       const coarse = (j) => (rag.coarseOf ? rag.coarseOf(j) : j), at = (n) => rag.parts[n] ? rag.list.indexOf(rag.parts[n]) : -2;
       const head = at('head'), bones = mesh.skeleton ? mesh.skeleton.bones : [], arm = new Map();
