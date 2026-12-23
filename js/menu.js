@@ -1962,12 +1962,12 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   // else comes in after: they ask what's on). Once per version: a copy of the page that's still old never loops
   function updateNow(pl, md) {
     const v = String(window.__updateReady || ''), net = mp.net;
-    if (v && !window.__needReload) try { const key = 'rs_reload_' + v; if (sessionStorage.getItem(key)) { window.__updateReady = null; return false; } sessionStorage.setItem(key, '1'); } catch (e) {}      // (an update: once a version)
+    if (v && !window.__needReload && window.__mayReload) { if (!window.__mayReload(v)) { window.__updateReady = null; return false; } window.__noteReload(v); }      // (an update: not round and round, index.html)
     const ls = document.getElementById('loadscreen'); try { if (ls) showLoadingNow(ls, pl, md); } catch (e) {}
     // (the loading screen as it is now, put straight back up as the new page opens (index.html), so it never goes away)
     try { const cs = ls.style; sessionStorage.setItem('rs_seamless', JSON.stringify({ place: pl, mode: md, t: Date.now(), room: !!(net && net.code && (net.connected || net.wanted)), why: String(window.__needReload || 'update ' + v),
       label: $('#ls-place').textContent, hint: $('#ls-hint').textContent, ac: cs.getPropertyValue('--ac'), ac2: cs.getPropertyValue('--ac2'), bg: cs.getPropertyValue('--lsbg'), ...(window.LoadInk ? window.LoadInk.now() : {}) })); } catch (e) {}
-    const u = new URL(location.pathname, location.href); if (v) u.searchParams.set('v', v);
+    const u = new URL(location.pathname, location.href); if (v) { u.searchParams.set('v', v); u.searchParams.set('u', Date.now()); }
     if (net && net.code && (net.connected || net.wanted)) { u.searchParams.set('lobby', net.code); try { sessionStorage.setItem('rs_was_host', net.host ? '1' : ''); if (net.host) sessionStorage.setItem('rs_autogo', JSON.stringify({ place: pl, mode: md, t: Date.now() })); } catch (e) {} }
     else { u.searchParams.set('go', '1'); u.searchParams.set('place', pl); u.searchParams.set('mode', md); try { if (sessionStorage.getItem('rs_dev') === '1') u.searchParams.set('dev', '1'); } catch (e) {} }
     for (const k of ['relay', 'x']) if (q.get(k)) u.searchParams.set(k, q.get(k));      // (a test room's own server, kept)

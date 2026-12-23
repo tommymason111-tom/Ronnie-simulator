@@ -1677,13 +1677,26 @@
     window.FACE_V = '?f=c905538bc5';   // (on the end of every face picture's address: changes when a face does, so no browser shows a saved old one; tools/stamp.py)
     (() => { const touched = () => { window.__menuTouched = true; }; addEventListener('pointerdown', touched, { capture: true, once: true }); addEventListener('keydown', touched, { capture: true, once: true }); })();
     window.__checkVersion = (boot) => { try { fetch('./version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => {
-      if (!j || !j.v || j.v === window.GAME_BUILD) return; const k = 'rs_reload_' + j.v; if (sessionStorage.getItem(k)) return;
+      if (!j || !j.v || j.v === window.GAME_BUILD || !window.__mayReload(j.v)) return;
       const start = document.getElementById('start');
       if (!boot || window.__menuTouched || window.__gameOn || window.__devmpOpening || (start && start.classList.contains('gone'))) { window.__updateReady = j.v; return; }      // (a dev test room already opening: put on with the next game, room and fake players kept, menu.js updateNow)
-      sessionStorage.setItem(k, '1'); if (window.__seamless) sessionStorage.setItem('rs_seamless', JSON.stringify(Object.assign({}, window.__seamless, { t: Date.now() })));
-      const u = new URL(location.href); u.searchParams.set('v', j.v);
+      window.__freshPage(j.v); }).catch(() => {}); } catch (e) {} };
+    // (the same reason not twice in 15 s, three times in two minutes at most: never round and round. It was once a tab for each version: a phone
+    // that had closed the page brought back an older saved copy in the same tab, which was then left as it was, and hung on the loading
+    // screen for ever, below. 2026-12-23)
+    const reloads = () => { try { return JSON.parse(sessionStorage.getItem('rs_reloads') || '[]').filter(x => x && Date.now() - x.t < 120000); } catch (e) { return []; } };
+    window.__mayReload = (k) => { const L = reloads(); return L.length < 3 && !L.some(x => x.k === k && Date.now() - x.t < 15000); };
+    window.__noteReload = (k) => { try { sessionStorage.setItem('rs_reloads', JSON.stringify([...reloads(), { k, t: Date.now() }])); } catch (e) {} };
+    window.__freshPage = (v, k = v) => { if (window.__freshening) return; window.__freshening = true; window.__noteReload(k);
+      try { if (window.__seamless) sessionStorage.setItem('rs_seamless', JSON.stringify(Object.assign({}, window.__seamless, { t: Date.now() }))); } catch (e) {}
+      const u = new URL(location.href); u.searchParams.set('v', v); u.searchParams.set('u', Date.now());      // (u: never a saved copy)
       try { const n = window.ronnieMP && window.ronnieMP.net; if (n && n.code && !u.searchParams.get('devmp')) u.searchParams.set('lobby', n.code); } catch (e) {}      // (in a room already: straight back into it after the update, not the title screen)
-      window.__noNavCount = (window.__noNavCount || 0) + 1; location.replace(u.toString()); }).catch(() => {}); } catch (e) {} };
+      window.__noNavCount = (window.__noNavCount || 0) + 1; location.replace(u.toString()); };
+    // OLD AND NEW FILES MIXED (an old saved page asking for a file that's since been updated gets the new one: "Importing binding name 'foodGuns' is
+    // not found", an iPhone on its way back into a room, 2026-12-23): nothing after it can run, so the newest page is put on straight away
+    (() => { const mixed = (m) => { if (!/Importing binding name|does not provide an export named|ambiguous indirect export|import not found/i.test(String(m || '')) || window.__gameOn || !window.__mayReload('mixed')) return;
+        fetch('./version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => window.__freshPage((j && j.v) || window.GAME_BUILD, 'mixed')).catch(() => {}); };
+      addEventListener('error', (e) => mixed(e && e.message)); addEventListener('unhandledrejection', (e) => mixed(e && e.reason && (e.reason.message || e.reason))); })();
     window.__checkVersion(true);
   </script>
   <script>
