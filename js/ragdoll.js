@@ -13,6 +13,7 @@
 //
 // The visual model can be Tommy's scanned mesh (auto-skinned to one bone per
 // body) or a procedural character built from shapes (see squad.js).
+import { prepAhead } from './bodyprep.js';
 import * as THREE from 'three';
 const _hm = new THREE.Matrix4(), _hm2 = new THREE.Matrix4(), _hm3 = new THREE.Matrix4(), _hp = new THREE.Vector3(), _hq = new THREE.Quaternion(), _hq2 = new THREE.Quaternion(), _hs = new THREE.Vector3();
 // a rotation q about the point p, as a matrix
@@ -64,6 +65,7 @@ const HERE = new Set();      // (the models that have arrived)
 export const folkPictures = () => [...HERE].flatMap(g => [[g.__skin && g.__skin.packed && g.__skin.map, 'skin'], [g.__normal, 'relief']]).filter(([t]) => t && t.isDataTexture);
 export function fetchModel(url) {
   if (!MODELS.has(url)) {
+    prepAhead([url]);      // (and their hands as measured, a small file beside it, in every game and the lobby: it was only Search & Destroy that asked, and everywhere else each person's were measured again as they came, tens of MB of numbers thrown away a person. js/bodyprep.js; never waited for. tests/prepall.test.mjs)
     const p = (async () => {
       let err;
       for (let i = 0; i < 4; i++) {
