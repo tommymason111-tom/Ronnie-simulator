@@ -63,17 +63,17 @@ export const ITEMS = {
   cupcake: { food: 'pink_cupcake', surf: [0.45, 0.2], inside: 0xf0d69c },
   doughnut: { food: 'pink_donut', surf: [0.55, 0.2], inside: 0xeecb8a, show: true },
   banana: { food: 'banana', surf: [0.3, 0.25], inside: 0xf7ecc4, show: true },
-  orange: { food: 'orange', surf: [0.45, 0.8], inside: 0xf7a428, show: true },
+  orange: { food: 'orange', surf: [0.25, 0.8], inside: 0xf7a428, show: true },
   pear: { food: 'pear', surf: [0.3, 0.35], inside: 0xf1efc6, show: true },
-  apple: { food: 'red_apple', surf: [0.6, 0.12], inside: 0xf4ecc4, show: true },
+  apple: { food: 'red_apple', surf: [0.3, 0.12], inside: 0xf4ecc4, show: true },
   broccoli: { food: 'broccoli', surf: [0.2, 0.6], inside: 0xb4d088, show: true },
   sprout: { food: 'brussels_sprout', surf: [0.35, 0.3], inside: 0xd6e49a, show: true },
   carrot: { food: 'carrot', surf: [0.3, 0.5], inside: 0xf28c2a, show: true },
   cauliflower: { food: 'cauliflower', surf: [0.2, 0.5], inside: 0xf1ecd8, show: true },
   celery: { food: 'celery_vegetable', surf: [0.4, 0.3], inside: 0xc4dc98, show: true },
   cucumber: { food: 'green_cucumber', surf: [0.55, 0.4], inside: 0xd6e8b0, show: true },
-  pepper: { food: 'red_bell_pepper', surf: [0.7, 0.1], inside: 0xd63224, show: true },
-  tomato: { food: 'red_tomato', surf: [0.7, 0.1], inside: 0xe0452c, show: true },
+  pepper: { food: 'red_bell_pepper', surf: [0.45, 0.1], inside: 0xd63224, show: true },
+  tomato: { food: 'red_tomato', surf: [0.35, 0.1], inside: 0xe0452c, show: true },
 };
 export const insideOf = (type) => { const I = ITEMS[type]; return NEW_ON && I && I.food && READY.has(I.food) ? I.inside : undefined; };
 export function specOf(type, v = 0) { const I = ITEMS[type]; if (!NEW_ON || !I) return null; if (I.food) return { model: I.food, food: true, surf: I.surf }; return I.at ? I.at(v | 0) : null; }
@@ -129,16 +129,14 @@ function unpack(name, gltf) {
   gltf.scene.updateMatrixWorld(true); const out = { name, ext: {}, hi: [], lod1: [], lod2: [], map: null };
   gltf.scene.traverse(o => { if (o.userData && (o.userData.box || o.userData.band || o.userData.disc)) out.ext = o.userData; });
   const GET = ['getX', 'getY', 'getZ', 'getW'], floatAttr = (a) => { const n = a.count, s = a.itemSize, f = new Float32Array(n * s); for (let i = 0; i < n; i++) for (let k = 0; k < s; k++) f[i * s + k] = a[GET[k]](i); return new THREE.BufferAttribute(f, s); };
-  const seen = new Map();      // (the lighter level shares the close-up's points)
+  // (each level's mesh with its own points: the compression renumbers each primitive's, so a lighter level's indices are no
+  //  good on the close-up's points: its far shapes came out as speckled rubbish)
   gltf.scene.traverse(o => {
     if (!o.isMesh) return; const nm = o.name + ' ' + (o.parent && o.parent.name || ''), lod = /_lod1/.test(nm) ? 'lod1' : /_lod2/.test(nm) ? 'lod2' : '', part = o.material.name || 'body';
-    let base = seen.get(part);
-    if (!base) { const src = o.geometry, g = new THREE.BufferGeometry();
-      for (const [k, a] of Object.entries(src.attributes)) g.setAttribute(k, floatAttr(a));
-      g.applyMatrix4(o.matrixWorld); seen.set(part, base = g); }
-    const g = lod ? new THREE.BufferGeometry() : base;
-    if (lod) for (const [k, a] of Object.entries(base.attributes)) g.setAttribute(k, a);
-    g.setIndex(o.geometry.index ? new THREE.BufferAttribute(Uint32Array.from(o.geometry.index.array), 1) : null);
+    const src = o.geometry, g = new THREE.BufferGeometry();
+    for (const [k, a] of Object.entries(src.attributes)) g.setAttribute(k, floatAttr(a));
+    g.applyMatrix4(o.matrixWorld);
+    g.setIndex(src.index ? new THREE.BufferAttribute(Uint32Array.from(src.index.array), 1) : null);
     g.computeBoundingSphere(); g.computeBoundingBox(); g.userData.keepCPU = true;
     out[lod || 'hi'].push({ part, geo: g });
     if (o.material.map && !out.map) { out.map = o.material.map; out.map.anisotropy = 8; out.map.userData.keepCPU = true; }
