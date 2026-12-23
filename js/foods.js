@@ -527,6 +527,7 @@ const _bv = new THREE.Vector3(), _bn = new THREE.Vector3(), INSIDE = new THREE.C
 // mouth's curve is made of narrow flat strips (MOUTH of them), and everything is cut along the strips' edges first, so
 // every cut edge and the face over it meet exactly: nothing to see through along the seam.
 const INSIDE_OF = { crisps: 0xe8b43a };      // (what's inside, where it isn't the food's own colour: a bag of crisps is full of crisps)
+const HULL = new Set(['burrito']);
 if (NEW_ON) Object.assign(INSIDE_OF, { burrito: 0x9a5630, kebab: 0x96603c, taco: 0x8a4a26 });      // (the new models' cut faces: their filling, not the wrapper's colour)
 const MOUTH = 28, OUTB = 32768, blockPool = [], piecesMemo = new WeakMap();      // (blockPool: the cuts' working space, kept and reused: less for the garbage collector)
 function* biteCutSteps(geo, type, frac, late) {
@@ -552,7 +553,7 @@ function* biteCutSteps(geo, type, frac, late) {
     if (fu <= 0) out.push(u); if ((fu <= 0) !== (fw <= 0)) { const m = lerpV(u, w, val); out.push(m); if (cut) cut.push(m); } } return out; };
   const { kid, comp, pieces } = piecesMemo.get(geo) || piecesMemo.set(geo, yield* solidPiecesSteps(src, late)).get(geo), out = names.map(() => ({ done: [], cur: blockPool.pop() || new Float32Array(OUTB), n: 0 })), push = (v) => v.forEach((a, k) => { const o = out[k]; for (const x of a) { if (o.n === OUTB) { o.done.push(o.cur); o.cur = blockPool.pop() || new Float32Array(OUTB); o.n = 0; } o.cur[o.n++] = x; } });      // (in fixed blocks: never one big copy as it grows)
   const key = (v) => Math.round(v[P][0] * 1e6) + ',' + Math.round(v[P][1] * 1e6) + ',' + Math.round(v[P][2] * 1e6);
-  const segs = new Map(), TN = pos.count / 3, PA = new Float32Array(pos.count), PP = new Float32Array(pos.count), kind = new Uint8Array(TN);      // (0 kept whole, 1 near the bite, 2 bitten off)
+  const once = new Set(), segs = new Map(), TN = pos.count / 3, PA = new Float32Array(pos.count), PP = new Float32Array(pos.count), kind = new Uint8Array(TN);      // (0 kept whole, 1 near the bite, 2 bitten off)
   let inside = 0;
   for (let i = 0; i < pos.count; i++) { if (!(i & 2047) && late()) yield; _bv.fromBufferAttribute(pos, i).sub(cen); PA[i] = _bv.dot(d) - c; PP[i] = _bv.dot(b); if (PA[i] > arcAt(PP[i])) inside++; }
   const near = new Set(), ek = (i, j) => kid[i] < kid[j] ? kid[i] * 4194304 + kid[j] : kid[j] * 4194304 + kid[i];
@@ -581,21 +582,27 @@ function* biteCutSteps(geo, type, frac, late) {
     const tri = [vAt(i), vAt(i + 1), vAt(i + 2)], pmin = Math.min(PP[i], PP[i + 1], PP[i + 2]), pmax = Math.max(PP[i], PP[i + 1], PP[i + 2]);
     let polys = [tri];
     for (let k = 1; k < MOUTH; k++) { const pk = KN[k]; if (pk <= pmin || pk >= pmax) continue; const L = (v) => pOf(v) - pk, Rr = (v) => pk - pOf(v); polys = polys.flatMap(q => [clip(q, L), clip(q, Rr)]).filter(q => q.length >= 3); }
-    const pc = comp[t] >= 0 && pieces.get(comp[t]), solid = pc && pc.solid;
+    const pc = comp[t] >= 0 && pieces.get(comp[t]), solid = pc && (pc.solid || !!geo.userData.newModel);      // (a new model's pieces aren't all closed (a wrapper round a filling): whatever outline closes is filled)
     for (const q of polys) { const cut = []; fan(clip(q, fOf, cut));
-      if (solid && cut.length === 2) { let L = segs.get(comp[t]); if (!L) segs.set(comp[t], L = []); L.push([key(cut[0]), key(cut[1]), cut[0], cut[1]]); } }
+      if (solid && cut.length === 2) { let L = segs.get(comp[t]); if (!L) segs.set(comp[t], L = []); const k0 = key(cut[0]), k1 = key(cut[1]);
+        if (!geo.userData.newModel || (k0 !== k1 && !once.has(k0 + ';' + k1) && !once.has(k1 + ';' + k0))) { once.add(k0 + ';' + k1); L.push([k0, k1, cut[0], cut[1]]); } } }      // (once each: a twinned piece gives every edge twice)
   }
   // the face over each solid piece's cut: its outline chained from the cut edges, filled on the mouth's strips
   const on = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
   const uv = (v) => { _bv.set(...v[P]).sub(cen); return new THREE.Vector2(_bv.dot(b), _bv.dot(A)); };
   const outN = (x) => { _bv.set(...x).sub(cen); const pa = _bv.dot(d) - c, pp = _bv.dot(b); return on.copy(d).multiplyScalar(-pa).addScaledVector(b, -pp).normalize(); };      // (out of the food, into the mouth)
   const lift = (q) => { _bv.copy(cen).addScaledVector(d, c + arcAt(q.x)).addScaledVector(b, q.x).addScaledVector(A, q.y); return [_bv.x, _bv.y, _bv.z]; };
-  for (const L of segs.values()) { if (late()) yield;
+  const hull = geo.userData.newModel && HULL.has(type);      // (a shell too ragged to chain: one face over the hull of everything cut)
+  for (const L of hull ? [[].concat(...segs.values())] : segs.values()) { if (late()) yield;
+    if (!L.length) continue;
     const at = new Map(); L.forEach((s, k) => { for (const e of [s[0], s[1]]) (at.get(e) || at.set(e, []).get(e)).push(k); });
     const used = new Uint8Array(L.length), loops = [];
     for (let k0 = 0; k0 < L.length; k0++) { if (!(k0 & 63) && late()) yield; if (used[k0]) continue; used[k0] = 1; const loop = [L[k0][2]], start = L[k0][0]; let e = L[k0][1], pt = L[k0][3];
       for (let guard = 0; guard < L.length && e !== start; guard++) { loop.push(pt); const nx = (at.get(e) || []).find(k => !used[k]); if (nx === undefined) break; used[nx] = 1; const s = L[nx]; if (s[0] === e) { e = s[1]; pt = s[3]; } else { e = s[0]; pt = s[2]; } }
       if (e === start && loop.length >= 3) loops.push(loop); }
+    if (hull) { const q = L.flatMap(s => [s[2], s[3]]).map(v => [uv(v), v]).sort((m, n) => m[0].x - n[0].x || m[0].y - n[0].y), turn = (o, m, n) => (m.x - o.x) * (n.y - o.y) - (m.y - o.y) * (n.x - o.x);
+      const half = (list) => { const h = []; for (const p of list) { while (h.length > 1 && turn(h[h.length - 2][0], h[h.length - 1][0], p[0]) <= 0) h.pop(); h.push(p); } h.pop(); return h; };
+      loops.length = 0; const ring = [...half(q), ...half([...q].reverse())]; if (ring.length >= 3) loops.push(ring.map(p => p[1])); }
     if (!loops.length) continue;
     if (late()) yield;
     const flat = loops.map(l => l.map(uv)), area = flat.map(l => Math.abs(THREE.ShapeUtils.area(l)));

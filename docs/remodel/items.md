@@ -111,6 +111,6 @@ projected onto the base from a camera matched to it, its unseen back filled from
 - The savoury food (2026-12-23): the garden's pizza boxes (shut: `pizza_box`; open: `pepperoni_pizza`) and crisp packets
   (all the one blue Walkers bag now: the old four flavour colours are only with the switch off) are levels/clutter.js's
   `sceneParts`. The fridge's, Ronnie's room's and the loading scene's pizza boxes are still drawn. A flat pack seen at a slant
-  takes its label by its four corners (labels.mjs `from.quad`).
+  takes its label by its four corners (labels.mjs `from.quad`; `from.top` for a box's lid).
 - `red_soda_cup` is built (cup, lid and straw split and coloured) but not used: the game's soft drink is a clear
   tumbler whose drink level goes down as you drink.

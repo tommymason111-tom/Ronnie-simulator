@@ -30,7 +30,7 @@
   "pretzel": { "src": "pretzel 3d model.glb", "kind": "food", "rot": [0, 90, 0], "fit": {"free": true, "size": [0.101, 0.025, 0.083]}, "centre": [0, 0.0011, 0.0065], "tex": 512 },
   "strawberry_waffle": { "src": "strawberry waffle 3d model.glb", "kind": "food", "fit": {"free": true, "size": [0.1, 0.052, 0.1]}, "centre": [0, 0.0087, 0], "tex": 1024 },
   "taco": { "src": "taco 3d model.glb", "kind": "food", "fit": {"free": true, "size": [0.126, 0.064, 0.062]}, "centre": [0, 0.0157, -0.0013], "tex": 1024 },
-  "walkers_snack_bag": { "src": "walkers snack bag 3d model.glb", "kind": "food", "rot": [90, -42.4, -90], "fit": {"free": true, "size": [0.1, 0.142, 0.042]}, "centre": [0.0026, 0.0041, 0.0002], "tex": 0, "print": { "kind": "atlas", "y": [-0.01, 1.01], "maxNy": 1.01 }, "lod1": 0.4 },
-  "pizza_box": { "src": "pizza box 3d model.glb", "kind": "scenery", "rot": [0, -90, 0], "fit": { "free": true, "size": [0.4, 0.047, 0.4] }, "centre": [0, 0.0235, 0], "tex": 512 },
+  "walkers_snack_bag": { "src": "walkers snack bag 3d model.glb", "kind": "food", "rot": [90, -42.4, -90], "fit": {"free": true, "size": [0.1, 0.142, 0.042]}, "centre": [0.0026, 0.0041, 0.0002], "tex": 0, "print": { "kind": "atlas", "y": [-0.01, 1.01], "maxNy": 1.01 } },
+  "pizza_box": { "src": "pizza box 3d model.glb", "kind": "scenery", "rot": [0, -90, 0], "fit": { "free": true, "size": [0.4, 0.047, 0.4] }, "centre": [0, 0.0235, 0], "tex": 0, "print": { "kind": "atlas", "y": [-0.01, 1.01], "maxNy": 1.01 } },
   "pepperoni_pizza": { "src": "pepperoni pizza 3d model.glb", "kind": "scenery", "rot": [0, -90, 0], "fit": { "axis": "x", "size": [0.4, null, null] }, "centre": [0, 0.1866, -0.0045], "tex": 512 }
 }

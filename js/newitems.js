@@ -69,10 +69,11 @@ export const ITEMS = {
 };
 // models that are only ever part of a level's scenery (levels/clutter.js: the pizza boxes; the crisp packet is the food's)
 export const SCENERY = ['pizza_box', 'pepperoni_pizza', 'walkers_snack_bag'];
+const SCENE_LABEL = { pizza_box: 'pizzalid' };      // (its lid as the reference picture has it)
 // [geometry, material] for each part of a scenery model. null: not on, or not loaded
 export function sceneParts(name) {
   const m = NEW_ON ? READY.get(name) : null; if (!m) return null;
-  const I = Object.values(ITEMS).find(x => x.food === name), spec = I && I.label ? { label: I.label } : {};
+  const I = Object.values(ITEMS).find(x => x.food === name), spec = I && I.label ? { label: I.label } : SCENE_LABEL[name] ? { label: SCENE_LABEL[name] } : {};
   return (m.lod1.length ? m.lod1 : m.hi).map(p => [p.geo, partMat(m, spec, p.part)]);      // (the lighter level where it has one: the packets)
 }
 export function specOf(type, v = 0) { const I = ITEMS[type]; if (!NEW_ON || !I) return null; if (I.food) return { model: I.food, food: true, surf: I.surf, label: I.label }; return I.at ? I.at(v | 0) : null; }
@@ -110,6 +111,7 @@ const texLoader = new THREE.TextureLoader();
 async function loadLabels(m) {
   const keys = new Set(); for (const I of Object.values(ITEMS)) if (I.at) for (let v = 0; v < (I.n || 6); v++) { const s = I.at(v); if (s && s.model === m.name && s.label) keys.add(s.label); }
   for (const I of Object.values(ITEMS)) if (I.food === m.name && I.label) keys.add(I.label);
+  if (SCENE_LABEL[m.name]) keys.add(SCENE_LABEL[m.name]);
   m.labels = {}; const disc = !!m.ext.disc || m.ext.print === 'atlas';
   await Promise.all([...keys].map(async (k) => { try { const t = await texLoader.loadAsync(ASSET + 'labels/' + m.name + '__' + k + '.webp?v=' + VER);
     t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; t.wrapS = disc ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping;
@@ -157,7 +159,7 @@ const KIND = (m) => /^can/.test(m) ? 'can' : /^bottle/.test(m) ? 'bottle' : /^be
 function partMat(model, spec, part) {
   const key = model.name + '|' + (spec.label || '') + '|' + part + '|' + JSON.stringify(spec.tint || {}); if (MATS_BY.has(key)) return MATS_BY.get(key);
   const k = KIND(model.name), tint = spec.tint && spec.tint[part]; let m;
-  if (part === 'print') { const surf = model.name === 'can_crushed' ? { metalness: 0.1, roughness: 0.5 } : k === 'can' ? { metalness: 0.35, roughness: 0.35 } : k === 'mat' ? { roughness: 0.88 } : k === 'glass' ? { roughness: 0.3 } : { roughness: 0.22 }, map = model.labels && model.labels[spec.label];
+  if (part === 'print') { const surf = model.name === 'pizza_box' ? { roughness: 0.85 } : model.name === 'can_crushed' ? { metalness: 0.1, roughness: 0.5 } : k === 'can' ? { metalness: 0.35, roughness: 0.35 } : k === 'mat' ? { roughness: 0.88 } : k === 'glass' ? { roughness: 0.3 } : { roughness: 0.22 }, map = model.labels && model.labels[spec.label];
     m = new THREE.MeshStandardMaterial(map ? { map, ...surf } : { vertexColors: true, ...surf }); }
   else if (part === 'shell') m = glassMat(model);
   else if (part === 'liquid') m = new THREE.MeshStandardMaterial({ map: model.map, roughness: 0.3 });

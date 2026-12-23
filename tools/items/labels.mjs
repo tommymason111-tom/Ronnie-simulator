@@ -58,10 +58,15 @@ async function make(key, L) {
     const o = LABELS[from.label], f = path.join(OUT, o.base + '__' + from.label + '.webp'); if (!fs.existsSync(f)) await make(from.label, o);
     const src = await sharp(f).resize(W, H, { fit: 'fill', kernel: 'lanczos3' }).removeAlpha().raw().toBuffer(); src.copy(out); have.fill(1); info = 'label ' + from.label;
   } else if (from.photo && from.quad) {      // (a flat pack seen at a slant: its face's four corners in the picture (top left, top right, bottom right, bottom left), laid on both faces of the pack, the back's mirrored so it reads)
-    const ph = await sharp(path.join(RAW, from.photo)).removeAlpha().raw().toBuffer({ resolveWithObject: true }), pw = ph.info.width, phh = ph.info.height, [a, b, c, d] = from.quad, B = S.b;
+    const ph = await sharp(path.join(RAW, from.photo)).removeAlpha().raw().toBuffer({ resolveWithObject: true }), pw = ph.info.width, phh = ph.info.height, B = S.b, at = homography(from.quad);
     for (let k = 0; k < W * H; k++) { if (G.tri[k] < 0) continue; const x = G.pos[k * 3], in2 = (t) => 0.012 + 0.976 * Math.min(1, Math.max(0, t));
-      const u0 = (x - B.lo[0]) / B.size[0], u = in2(G.nrm[k * 3 + 2] < 0 ? 1 - u0 : u0), v = in2((B.hi[1] - G.pos[k * 3 + 1]) / B.size[1]);
-      const at = (e) => (a[e] * (1 - u) + b[e] * u) * (1 - v) + (d[e] * (1 - u) + c[e] * u) * v, col = bilin(ph.data, pw, phh, at(0) / pw, at(1) / phh); out[k * 3] = col[0]; out[k * 3 + 1] = col[1]; out[k * 3 + 2] = col[2]; have[k] = 1; }
+      let col;
+      if (from.top) {      // (`top`: the quad is the lid: laid on what faces up, the rest keeps the model's own picture)
+        col = G.nrm[k * 3 + 1] > 0.7 && G.pos[k * 3 + 1] > B.lo[1] + B.size[1] * 0.5 ? null : bilin(S.img.data, S.img.info.width, S.img.info.height, G.uv[k * 2], G.uv[k * 2 + 1]);
+      }
+      if (!col) { const u0 = (x - B.lo[0]) / B.size[0], u = in2(!from.top && G.nrm[k * 3 + 2] < 0 ? 1 - u0 : u0), v = in2(from.top ? (G.pos[k * 3 + 2] - B.lo[2]) / B.size[2] : (B.hi[1] - G.pos[k * 3 + 1]) / B.size[1]);
+        const [px, py] = at(u, v); col = bilin(ph.data, pw, phh, px / pw, py / phh); }
+      out[k * 3] = col[0]; out[k * 3 + 1] = col[1]; out[k * 3 + 2] = col[2]; have[k] = 1; }
     info = 'photo quad ' + pw;
   } else if (from.photo) {
     const ph = await sharp(path.join(RAW, from.photo)).removeAlpha().raw().toBuffer({ resolveWithObject: true }), pw = ph.info.width, phh = ph.info.height;
@@ -86,6 +91,12 @@ async function make(key, L) {
   return { key, base: L.base, size: W + 'x' + H, KB: Math.round(fs.statSync(file).size / 1024), from: info };
 }
 
+// (u, v) in the unit square -> the point on a flat four-cornered thing seen in perspective (corners: tl, tr, br, bl)
+function homography([[x0, y0], [x1, y1], [x2, y2], [x3, y3]]) {
+  const dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3, dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3, D = dx1 * dy2 - dx2 * dy1;
+  const g = (dx3 * dy2 - dx2 * dy3) / D, h = (dx1 * dy3 - dx3 * dy1) / D;
+  return (u, v) => { const w = g * u + h * v + 1; return [((x1 - x0 + g * x1) * u + (x3 - x0 + h * x3) * v + x0) / w, ((y1 - y0 + g * y1) * u + (y3 - y0 + h * y3) * v + y0) / w]; };
+}
 // every texel of the label: the base's print triangle it's on, the point there (metres), its normal, the base's own uv
 function rasterPrint(S, W, H) {
   const n = W * H, tri = new Int32Array(n).fill(-1), pos = new Float32Array(n * 3), nrm = new Float32Array(n * 3), uv = new Float32Array(n * 2), rad = new Float32Array(n).fill(-1);
