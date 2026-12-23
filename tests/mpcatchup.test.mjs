@@ -3,7 +3,8 @@
 // the next round; in Imposter the dead walked about alive, a body report and its meeting never came, and the jobs bar
 // was wrong for the rest of the game. Now, back in the room, it asks the host (phHello / imHello) and the host's state is
 // applied in place (not dealt in again). Two phones in a room on the local room server, the guest's (SIMULATED) line cut
-// while the host's game moves on; back, the guest's game matches the host's. MODES=ph,imp
+// while the host's game moves on; back, the guest's game matches the host's. The guest draws no frames from the cut until
+// it's been looked at: it asked at its next frame, so a slow machine's was still on its old round when it was looked at. MODES=ph,imp
 import { checker, sleep } from './lib/game.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';
 import { startBot } from './lib/bots.mjs';
@@ -22,14 +23,16 @@ async function room(C, b, host, mode, extra) {
   await pickGame(H, 'pub', mode); await tapIn(H, 300000); await tapIn(G, 300000);
   return { H, G, light };
 }
-// the guest's line breaks (and its way back in waits out the network); f runs on the host meanwhile; then it's back
-async function cutWhile(C, host, G, f) {
+// the guest's line breaks (and its way back in waits out the network); f runs on the host meanwhile; then it's back, and
+// caught(what f gave) is true on the guest once it's been told (a minute for a slow machine: a wait, never a pass)
+async function cutWhile(C, host, G, f, caught) {
+  await ev(G, () => RS.renderer.setAnimationLoop(null));
   host.links.outage('G', 6000); host.links.cut('G');
-  const off = await G.waitForFunction(() => ronnieMP.net.status === 'reconnecting', null, { timeout: 5000, polling: 100 }).then(() => true, () => false);
+  const off = await G.waitForFunction(() => ronnieMP.net.status === 'reconnecting', null, { timeout: 30000, polling: 100 }).then(() => true, () => false);
   C.ok(off, `inconclusive: the guest's game never noticed its line was cut`);
   const r = await f();
   const back = await G.waitForFunction(() => ronnieMP.net.status === 'on', null, { timeout: 60000, polling: 300 }).then(() => true, () => false);
-  C.ok(back, 'the guest never got back into the room'); await sleep(3000);
+  C.ok(back, 'the guest never got back into the room'); if (r) await G.waitForFunction(caught, r, { timeout: 60000, polling: 200 }).catch(() => {});
   return r;
 }
 
@@ -44,7 +47,7 @@ export default async function () {
         await G.waitForFunction(() => RS.director.prophunt.phase === 'seek', null, { timeout: 30000, polling: 300 });
         await ev(G, () => { RS.director.prophunt.mine().__keep = 1; });
         const gone = await cutWhile(C, host, G, () => ev(H, () => { const s = RS.director.prophunt, S = s.seekers()[0], v = s.hiders().find(p => p.bot && !p.found); if (!v || !S) return null;
-          s.H.found.add(v.id); s.send('phFound', { v: v.id, by: S.id, p: [0, 0.5, 0], k: '', hp: 100 }); return v.id; }));
+          s.H.found.add(v.id); s.send('phFound', { v: v.id, by: S.id, p: [0, 0.5, 0], k: '', hp: 100 }); return v.id; }), (v) => { const p = RS.director.prophunt.players.get(v); return !!p && p.found; });
         const look = (p) => ev(p, () => { const s = RS.director.prophunt; return { ph: s.phase, r: s.round, keep: !!s.mine().__keep, found: [...s.players.values()].filter(p => p.found).map(p => p.id).sort() }; });
         const h = await look(H), g = await look(G);
         C.ok(gone, 'Prop Hunt: no bot hider to find');
@@ -66,7 +69,7 @@ export default async function () {
         const did = await cutWhile(C, host, G, () => ev(H, (gid) => { const s = RS.director.imposter, all = [...s.players.values()], imp = all.find(p => p.realImp);
           const v = all.find(p => !p.realImp && p.id !== s.me && p.id !== gid), by = all.find(p => p.alive && p.id !== v.id && !p.realImp);      // (a light player killed, reported by someone faithful)
           const q = s.posOf(by.id); s.send('imDead', { v: v.id, k: imp.id, p: q ? [q.x, q.z] : [1, 1] });      // (at the reporter's feet: a report's from close by, 2.31.345)
-          s.hostIn('imM', { body: v.id }, by.id); return { v: v.id, by: by.id }; }, gid));
+          s.hostIn('imM', { body: v.id }, by.id); return { v: v.id, by: by.id }; }, gid), ({ v }) => { const s = RS.director.imposter, p = s.players.get(v); return !!p && !p.alive && !!s.meeting; });
         const look = (p) => ev(p, () => { const s = RS.director.imposter; return { ph: s.phase, keep: !!(s.mine() && s.mine().__keep), dead: [...s.players.values()].filter(p => !p.alive).map(p => p.id).sort(), bodies: s.bodies.filter(b => !b.cleared).map(b => b.id), meet: s.meeting ? s.meeting.body : null }; });
         const h = await look(H), g = await look(G);
         C.ok(g.dead.includes(did.v), `Imposter: back after its line dropped mid-game, the guest's game still has ${did.v} alive: ${JSON.stringify(g)}`);
