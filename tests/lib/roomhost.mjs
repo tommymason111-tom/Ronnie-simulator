@@ -26,7 +26,7 @@ export async function startRoomHost({ links = new Links(), port = 0, worker = pa
     worker = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'rs-room-')), 'worker.js'); fs.writeFileSync(worker, src.replace(re, `const SILENT_MS = ${quiet};`)); console.log(`   (the room waits ${quiet / 1000}s for a silent player, not its own minute)`); }
   const mod = await import(pathToFileURL(worker).href + '?t=' + Date.now());
   const { env, roomFor, rooms } = makeEnv(mod.Room);
-  const stats = { in: 0, out: 0, rooms: new Set(), bytesIn: 0, bytesOut: 0, byType: {}, ns: 0n, maxNs: 0n, sendNs: 0n, joins: 0, refused: 0, closes: 0 };
+  const stats = { in: 0, out: 0, rooms: new Set(), bytesIn: 0, bytesOut: 0, byType: {}, ns: 0n, maxNs: 0n, sendNs: 0n, joins: 0, refused: 0, closes: 0, log: [] }, T0 = Date.now(), note = (who, x) => { const t = Date.now(); stats.log.push([t, who, x]); if (process.env.ROOM_LOG) console.log(`   [room +${((t - T0) / 1000).toFixed(1)}s] ${who} ${typeof x === 'number' ? `heard from again after ${(x / 1000).toFixed(1)}s` : x}`); };      // (ROOM_LOG=1 prints it as it happens. log: [when, who (link key), what]: a line silent over 10s, and who was told a player had gone, was put out or was the host now)
   // plain web requests (the leaderboards) go to the worker too
   const server = http.createServer(async (q, s) => { try { let body = ''; for await (const c of q) body += c;
       const u = q.url.replace(/^\/lab\/[\w-]+/, '').replace(/^\/net\/\d+\/\d+(?:\/s\d+)?/, '') || '/';      // (a pretend network's prefix: the leaderboards and friends behind it)
@@ -59,13 +59,15 @@ export async function startRoomHost({ links = new Links(), port = 0, worker = pa
       toClient(2, () => { try { ws.close(sock.code || 1000, sock.reason || ''); } catch (e) {} }); return; }
     stats.joins++; stats.rooms.add(code);
     let silent = false;      // (cut with the room never hearing: its socket stays open, sending into nothing)
-    const out = (m) => { stats.out++; stats.bytesOut += m.length; toClient(m.length, () => { if (ws.readyState === 1 && !silent) ws.send(m); }); };
+    const who = link ? link.key : '#' + stats.joins; let heard = Date.now();
+    const out = (m) => { stats.out++; stats.bytesOut += m.length; if (/^\{"t":"(host|bye|leave)"/.test(m)) note(who, 'told ' + m.slice(0, 140)); toClient(m.length, () => { if (ws.readyState === 1 && !silent) ws.send(m); }); };
     for (const m of sock.got.splice(0)) out(m);      // (the welcome went out before the socket was wired up; over the pretend network like the rest)
     sock.send = (s) => { if (sock.closed) throw new Error('closed'); const a = process.hrtime.bigint(); out(s); stats.sendNs += process.hrtime.bigint() - a; };
     sock.close = (c, r) => { sock.closed = true; sock.code = c; sock.reason = r; toClient(2, () => { try { ws.close(c || 1000, r || ''); } catch (e) {} }); };      // (after anything sent before it, as a real close does)
     if (link) links.track(link.key, { dead: false, cut(server) { this.dead = true; if (server === 'hang') { silent = true; return; } if (server === 'silent') { silent = true; try { ws.terminate(); } catch (e) {} return; } try { ws.terminate(); } catch (e) {} } });
-    ws.on('message', (d) => { stats.in++; const m = d.toString(); stats.bytesIn += m.length; const t = typeOf(m), e = stats.byType[t] || (stats.byType[t] = [0, 0]); e[0]++; e[1] += m.length;
+    ws.on('message', (d) => { stats.in++; { const now = Date.now(); if (now - heard > 10000) note(who, now - heard); heard = now; } const m = d.toString(); stats.bytesIn += m.length; const t = typeOf(m), e = stats.byType[t] || (stats.byType[t] = [0, 0]); e[0]++; e[1] += m.length;
       toRoom(m.length, () => { if (sock.closed || silent) return; const s0 = stats.sendNs, a = process.hrtime.bigint(); R.room.webSocketMessage(sock, m); const ns = process.hrtime.bigint() - a - (stats.sendNs - s0); stats.ns += ns; if (ns > stats.maxNs) stats.maxNs = ns; }); });
+    note(who, 'on the line: ' + decodeURIComponent((req.url.match(/name=([^&]*)/) || [])[1] || '')); ws.on('close', () => note(who, `line closed (${sock.closed ? 'by the room: ' + (sock.reason || sock.code || '') : 'from the player\'s end'})`));
     ws.on('close', () => { if (silent) return; if (!sock.closed) { sock.closed = true; stats.closes++; R.room.webSocketClose(sock, 1000, '', true); } });
   });
   await new Promise(r => server.listen(port, r));
