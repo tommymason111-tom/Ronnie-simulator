@@ -131,3 +131,11 @@ projected onto the base from a camera matched to it, its unseen back filled from
   takes its label by its four corners (labels.mjs `from.quad`; `from.top` for a box's lid).
 - `red_soda_cup` is built (cup, lid and straw split and coloured) but not used: the game's soft drink is a clear
   tumbler whose drink level goes down as you drink.
+
+## The last five (2026-12-23, the owner: "Add the missing 5")
+
+Everything the owner sent (72 models and 83 pictures on `claude/incoming-items`, 82 different objects) is now in behind the switch:
+- `ice_cream_cone`: only a picture was sent, so its raw model is made by `tools/items/icecream.mjs`, measured off that picture. A Tripo one can replace it: change `src` in items.json and build.
+- `wooden_chair_red`: every third pub chair (variant 2). `drop` in items.json takes out a stray spindle Tripo left floating behind its back.
+- `wooden_stool_cream`: every other bar stool. `magazine`: a ninth one on Lidl's racks beside the game's eight (its cover is as blurry as the picture sent).
+- `red_soda_cup`: the pub's Coke (soft 0); Fanta stays in the paper cup. Its label is drawn (`from: { panel }` in labels.json): Tripo's picture was streaky and had no white panel.

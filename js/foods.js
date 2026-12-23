@@ -973,7 +973,7 @@ function fillGeo(type, v) {
     p.push(part(cyl(0.003, 0.003, 0.12, 6), v ? 0x2a8aff : 0xff3a3a, [0.012, 0.04, 0], [0, 0, -0.2])); g = merge(p); }
   g.userData.keepCPU = true; return (fillCache[k] = g);
 }
-function newFill(lod, type, v) { if (type !== 'wine' && type !== 'soft') return; for (const L of lod.levels) L.object.add(new THREE.Mesh(fillGeo(type, v), vcLambert)); }
+function newFill(lod, type, v) { if (type !== 'wine' && type !== 'soft' || lod.userData.newModel === 'red_soda_cup') return; for (const L of lod.levels) L.object.add(new THREE.Mesh(fillGeo(type, v), vcLambert)); }
 const sizedMesh = (type, v, warming = false) => {
   if (NEW_ON) { const o = itemObject(type, v, HI_NEAR); if (o) { newFill(o, type, v); const k = bigFor(FOODS[type]); if (k !== 1) o.scale.multiplyScalar(k); return o; } }      // (a new model, when they're on and it's in: newitems.js)
   let m = meshFor(type, v);
