@@ -26,9 +26,11 @@ const CANT = new Set();
 const have = (url) => (WAITING.get(url) || []).length;      // (WAITING: address -> the bodies of it)
 export const up = (url) => WAITING.has(url) || CANT.has(url) || off();
 export function take(url) { const l = WAITING.get(url), r = l && l.shift(); if (r) { if (!l.length) WAITING.delete(url); bodyStats.taken++; } else bodyStats.missed++; return r || null; }
+// (one after another. One that never finishes holds the next up for twenty seconds, never for good)
+const turn = (f) => new Promise((yes, no) => { line = line.then(() => { const go = f(); go.then(yes, no); return Promise.race([go.catch(() => {}), new Promise(r => setTimeout(r, 20000))]); }); });
 export function ahead(url, body, shoes, n = 1) {
   if (off() || !url || have(url) >= n) return Promise.resolve(); if (MAKING.has(url)) return MAKING.get(url);
-  const mine = age, want = n - have(url), p = fetchModel(url).then(async () => { for (let i = 0; i < want; i++) await (line = line.catch(() => {}).then(() => make(url, body, shoes, mine))); }).catch((e) => { CANT.add(url); console.warn('body ahead', url, e); }).finally(() => { if (MAKING.get(url) === p) MAKING.delete(url); });
+  const mine = age, want = n - have(url), p = fetchModel(url).then(async () => { for (let i = 0; i < want; i++) await turn(() => make(url, body, shoes, mine)); }).catch((e) => { CANT.add(url); console.warn('body ahead', url, e); }).finally(() => { if (MAKING.get(url) === p) MAKING.delete(url); });
   MAKING.set(url, p); return p;
 }
 export function some(list, n) {

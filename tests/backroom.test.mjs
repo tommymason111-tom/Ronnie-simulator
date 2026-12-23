@@ -2,7 +2,7 @@
 //   - it starts, and what it works out is what the game works out itself, to the last bit: every food's close-up shape,
 //     its far shapes, a bite out of it, the belly's looks, and hands fitted round things
 //   - with it, the game never makes a food's shape itself once it's playing, and a bite shows
-//   - without it (rs_backroom=0, an old browser), everything's still made, a slice at a time
+//   - without it (rs_backroom=0, an old browser), everything's still made, a slice at a time; and when its file never comes
 // BROWSER=webkit runs it in Safari's engine.
 import { launch, newPage, startGame, checker } from './lib/game.mjs';
 
@@ -42,6 +42,10 @@ export default async function () {
       const how = off ? 'without it' : 'with it'; C.ok(r.shown, `${how}: a bite never showed`); C.ok(r.cache > 5, `${how}: only ${r.cache} bites made ahead`);
       C.ok(off ? !r.up && r.made > 10 : r.up && r.made === 0, `${how}: ${r.made} foods' shapes made on the game's own thread, ${r.jobs} jobs in the back room`);
       C.ok(!p.errors.length, `${how}: page errors: ` + [...new Set(p.errors)].slice(0, 3).join(' | ')); console.log(`  ${how}: ${JSON.stringify(r)}`); await p.context().close(); }
+    // its own file never comes: given up on, and what was asked of it is made on the page
+    { const p = await newPage(b, { width: 390, height: 844, mobile: true }); await p.route(/js\/backwork\.js/, () => {}); await startGame(p, { place: 'grid', mode: 'roam', dev: true });
+      const r = await p.evaluate(async () => { const B = await import('./js/backroom.js'), A = await import('./js/gunsahead.js'), K = await import('./js/sndkit.js'), t0 = performance.now(), wait = (ms) => new Promise(r => setTimeout(r, ms)); B.open(); const gun = A.gunReady('monstor').then(() => K.gunHere('monstor')); const got = await Promise.race([gun, wait(90000).then(() => 'never')]); return { usable: B.usable(), got, s: Math.round((performance.now() - t0) / 1000) }; });
+      C.ok(!r.usable && r.got === true, `its file never came: ${JSON.stringify(r)}`); console.log(`  its file never came: a gun made on the page after ${r.s}s`); await p.context().close(); }
   } catch (e) { C.ok(false, e.message.slice(0, 400)); }
   await b.close(); return C.fails;
 }

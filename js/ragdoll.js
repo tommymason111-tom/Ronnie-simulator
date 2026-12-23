@@ -71,6 +71,8 @@ export const modelIn = (url) => IN.has(url);
 const GOT = new Map();      // (and the models themselves, once they're in)
 const HEAR = new Set(), arrived = (url) => { IN.add(url); for (const f of [...HEAR]) f(); };
 // (a model on its own, its pictures still packed: all the downloading waits for. fetchModel is the model with its pictures, for whoever's making somebody)
+// (its side files: five seconds after it's in, the hands are measured here instead. One that stopped dead held up everybody else's body, for good. In two goes: after the page's been held up, what came meanwhile is heard first)
+const soon = (p) => Promise.race([p, new Promise(r => setTimeout(() => setTimeout(r, 1500, null), 3500))]);
 export function bringModel(url) {
   if (!MODELS.has(url)) {
     IN.delete(url);      // (one that couldn't be had, being tried again: waited for like any other)
@@ -81,7 +83,7 @@ export function bringModel(url) {
           const first = WANTED.has(url), prep = fetchPrep(url, first), hands = fetchHands(url, first);      // (its finished hands, made beforehand: js/handdata.js, tools/hands/build.mjs)
           const data = await pull(url, { first, zip: zipOf(url) });
           const print = bytesPrint(data); await unpackSlot(url);
-          try { const ld = new GLTFLoader(), pics = picsIn(data); ld.setMeshoptDecoder(MeshoptDecoder); if (pics) without(ld); const g = await ld.parseAsync(data, THREE.LoaderUtils.extractUrlBase(url)); g.parser = null; g.__url = url; g.__pics = pics; if (!pics) packPictures(g); g.__hands = hands; g.__prep = prep; g.__print = print; g.__hands2 = hands2On(url) ? fetchHands2(url) : null; return g; }      // (the loader keeps the whole download and its pieces too: only the model's needed)
+          try { const ld = new GLTFLoader(), pics = picsIn(data); ld.setMeshoptDecoder(MeshoptDecoder); if (pics) without(ld); const g = await ld.parseAsync(data, THREE.LoaderUtils.extractUrlBase(url)); g.parser = null; g.__url = url; g.__pics = pics; if (!pics) packPictures(g); g.__hands = soon(hands); g.__prep = soon(prep); g.__print = print; g.__hands2 = hands2On(url) ? fetchHands2(url) : null; return g; }      // (the loader keeps the whole download and its pieces too: only the model's needed)
           finally { unpackDone(); } }
         catch (e) { err = e; await new Promise(r => setTimeout(r, 600 * (i + 1))); }
       }

@@ -179,14 +179,14 @@ async function runGame(SEL) {
 // ...and make sure everyone's actually arrived before the game starts (so nobody's invisible). The place is built meanwhile: it needs none of
 // them, and a phone's line carries on bringing them down through it. (Waited for first, the two added up: Search & Destroy, which needs ten of them,
 // was twenty seconds longer loading on a phone's line.) They're waited for once it's up (people, below)
-let people = null, placeUp = false;
+let people = null, placeUp = false, wentIn = false; const LOAD_T0 = performance.now();
 { const st = document.getElementById('status'); let done = false;
   setTimeout(() => { if (!done && st) st.textContent = 'Getting the squad ready…'; }, 400);
   window.__ls && window.__ls('squad');
   // (only whoever this game can't start without: squad.js neededFor. The rest carry on arriving while you play)
   if (SEL.mode === 'snd') setTimeout(() => gunsAhead(firstGuns()), 0);      // (Search & Destroy's guns: made off the game's own thread while the level comes in)
   const N = neededFor(SEL.mode, SEL.place, roomChars(), roomChars().length > 0), url = (id) => id === 'tommy' ? modelFor(TOMMY_DEF).url : squadUrl(id);
-  people = waitCast([...new Set(['tommy', myChar(), ...N.ids])].map(url).filter(Boolean), { any: N.any, pool: N.pool.map(squadUrl), each: (k, n) => { const [a, b] = placeUp ? [0.8, 0.09] : [0.04, 0.34]; if (window.LoadArt) window.LoadArt.bar.step(a + b * k / n, a + b * Math.min(1, (k + 1) / n), 4); } }).then(() => { done = true; });
+  people = waitCast([...new Set(['tommy', myChar(), ...N.ids])].map(url).filter(Boolean), { any: N.any, pool: N.pool.map(squadUrl), each: (k, n) => { if (wentIn) return; const [a, b] = placeUp ? [0.8, 0.09] : [0.04, 0.34]; if (window.LoadArt) window.LoadArt.bar.step(a + b * k / n, a + b * Math.min(1, (k + 1) / n), 4); } }).then(() => { done = true; });
   await Promise.race([holdUnpack(true), new Promise(r => setTimeout(r, 3000))]);      // (nobody half unpacked, big pictures and all, through the level's build)
   if (NEW_ITEMS) await Promise.race([preloadItems(SEL.place), new Promise(r => setTimeout(r, 15000))]);      // (the new item models a place shows from the start, when they're on: newitems.js)
   // (the place is built in one go next: tick the step and let it be drawn first. The loading animations keep going
@@ -224,7 +224,11 @@ const levelMeshes = []; scene.traverse(o => { if (o.isMesh) levelMeshes.push(o);
 releaseLevelGeometry(levelMeshes, Infinity); noteLevelTextures(levelMeshes);      // (each piece's spare copy goes the moment it's first sent to the graphics chip: the peak while loading is what phones close a page for)
 const weather = setupWeather({ renderer, scene, room, camera, place: BUILD[SEL.place] ? SEL.place : 'bedroom' });      // WEATHER + DAY/NIGHT (weather.js): its map of the level, sky, rain; weather.update(dt) each frame
 FLOOR.at = room.floorAt || null;
-placeUp = true; const made = bodiesFor(SEL.mode, SEL.place, true, { scene, room }); await people; await made();      // (everyone this game needs, before anything's made that needs them; and their bodies: PLAY is instant)
+// (everyone this game needs, before anything's made that needs them; and their bodies: PLAY is instant. NEVER FOR EVER: one model that stopped dead on a phone's line
+// left it on LOADING for good. 25 seconds from the start of the load, and at least 20 of the page's own since the place went up, to unpack and make whoever's here: never
+// longer than it used to be (25 for the models, then the place). Then in you go, and whoever's still coming arrives when they do (bodyIn, modes.js late). tests/loadlimit)
+placeUp = true; performance.mark('place up'); { const made = bodiesFor(SEL.mode, SEL.place, true, { scene, room });
+  await Promise.race([people.then(made), (async () => { for (let own = 0, was = performance.now(); !wentIn && (own < 20000 || was - LOAD_T0 < 25000);) { await new Promise(r => setTimeout(r, 250)); const n = performance.now(); own += Math.min(500, n - was); was = n; } if (!wentIn) console.log('loading: in without everybody'); })()]); wentIn = true; performance.mark('people in'); }
 room.plan = ['pub', 'shop', 'garden'].includes(SEL.place) ? (() => { try { return buildPlan(renderer, scene, room); } catch (e) { console.warn('map', e); return null; } })() : null;      // (THE MAP: the level from above, made now while it's empty: minimap.js)
 if (room.familyPhotos) setTimeout(() => import('./portraits.js').then(m => m.paintPhotos(renderer, room.familyPhotos)).catch(e => console.warn('photos', e)), 400);   // family photos from the models            // (raised floors: the ragdolls stand on them)
 if (room.shadows) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; }     // sunny places get real sun shadows
