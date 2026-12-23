@@ -60,7 +60,7 @@ export async function prepAhead(urls) {
 export const prepStats = { used: 0, made: 0, ms: 0, known };      // (hands read from a file, measured here, and how long both took)
 // the hands of this skin: from the file if it's for it, else measured now (rig.js bindDigits)
 export function handsOf(M, over, measure) {
-  const t0 = performance.now(), B = globalThis.__PREP_BUILD, prep = here.get(M.who), sign = prep || B ? signOf(M, over) : null; if (M.who) { known.add(M.who); here.delete(M.who); }
+  const t0 = performance.now(), B = globalThis.__PREP_BUILD, prep = here.get(M.who), sign = prep || B ? signOf(M, over) : null; if (M.who) { known.add(M.who); here.delete(M.who); asked.delete(M.who); }
   if (prep) { if (signed(prep.sign, sign)) { prepStats.used++; prepStats.ms += performance.now() - t0; return prep.hands; } console.warn('bodyprep: the file\'s hands are not for this skin, measured here (node tools/hands/prep.mjs): ' + M.who); }
   const A = measure(M, over), ms = performance.now() - t0; prepStats.made++; prepStats.ms += ms;
   if (B && A.L && A.R) { const bytes = packPrep({ sign, hands: A }); B[M.who] = { bytes, ms: Math.round(ms), same: same((readPrep(bytes) || {}).hands, A) }; }      // (tools/hands/prep.mjs is making the files. As they are now: the body goes on to add things of its own)

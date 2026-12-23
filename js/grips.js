@@ -190,7 +190,7 @@ export function gripNeeds(spec) { const j = spec.dig[0]; return [j !== 'rest' &&
 // Points over the surface (with their normals), in the thing's own frame, hashed in cells; a coarse grid of which cells
 // are inside it. sd(): the signed distance (+ outside) from any point, near the surface from the nearest point's own
 // tangent plane (accurate to a fraction of a millimetre on a smooth surface)
-// (the last few kept whole (up to 10MB each, their points and triangles hashed), the most recently used last; every one's box kept for good, all a
+// (the last few kept whole (3 to 4MB each, their points and triangles by cell), the most recently used last; every one's box kept for good, all a
 // hold's turn to the mouth needs: a phone or a headset that's had thirty things in its hands isn't carrying 30 surfaces)
 const SURFS = new Map(), BOXES = new Map(), KEEP = 6;
 const halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; };
@@ -200,6 +200,20 @@ export function surfaceOf(key, obj, centre) {
   SURFS.delete(key); SURFS.set(key, S); if (SURFS.size > KEEP) SURFS.delete(SURFS.keys().next().value);
   return S;
 }
+// WHAT'S IN EACH CELL (points, or triangles), as four flat lists: every cell's things one after another, in the order they came (list), and a table
+// of where each cell's start and end (key: the cell, -1 an empty place; at, to). A little list of its own for each of seven thousand cells took
+// 8MB a thing, two thirds of all it kept, for half a megabyte of numbers.
+//   packCells(cells, things): thing i is in cell cells[i] (things null: they're 0, 1, 2...); cellAt(T, cell): its place in the table, -1 if nothing's in it
+function packCells(cells, things) {
+  const num = new Map(), n = cells.length; for (let i = 0; i < n; i++) num.set(cells[i], (num.get(cells[i]) || 0) + 1);
+  let size = 8; while (size < num.size * 2) size <<= 1;
+  const T = { mask: size - 1, key: new Float64Array(size).fill(-1), at: new Int32Array(size), to: new Int32Array(size), list: new Int32Array(n) }; let o = 0;
+  for (const [c, m] of num) { let h = cellHash(c) & T.mask; while (T.key[h] !== -1) h = (h + 1) & T.mask; T.key[h] = c; T.at[h] = T.to[h] = o; o += m; }
+  for (let i = 0; i < n; i++) T.list[T.to[cellAt(T, cells[i])]++] = things ? things[i] : i;
+  return T;
+}
+function cellHash(c) { const h = Math.imul(c, 0x9e3779b1); return h ^ (h >>> 15); }
+function cellAt(T, c) { const K = T.key; for (let h = cellHash(c) & T.mask; ; h = (h + 1) & T.mask) { if (K[h] === c) return h; if (K[h] === -1) return -1; } }
 const _sm = new THREE.Matrix4(), _sv = new THREE.Vector3(), _sv2 = new THREE.Vector3(), _sv3 = new THREE.Vector3();
 function buildSurface(obj, centre) {
   // the meshes (a level-of-detail model: its closest level), in the thing's own frame (its own scale left out)
@@ -245,15 +259,13 @@ function buildSurface(obj, centre) {
   const S = { P: Float32Array.from(P), N: Float32Array.from(N), n: P.length / 3, cell, sp, min: box.min.clone().subScalar(cell * 2), max: box.max.clone().addScalar(cell * 2), box, tris: tris.length };
   S.dim = [0, 1, 2].map(a => Math.max(1, Math.ceil((S.max.getComponent(a) - S.min.getComponent(a)) / cell)));
   // (the hash: cell -> its points)
-  const cnt = new Map(); const key = (i, j, k) => (i * S.dim[1] + j) * S.dim[2] + k;
+  const key = (i, j, k) => (i * S.dim[1] + j) * S.dim[2] + k;
   const cellOf = (x, y, z) => key(Math.floor((x - S.min.x) / cell), Math.floor((y - S.min.y) / cell), Math.floor((z - S.min.z) / cell));
-  const lists = new Map(); for (let i = 0; i < S.n; i++) { const c = cellOf(S.P[i * 3], S.P[i * 3 + 1], S.P[i * 3 + 2]); let L = lists.get(c); if (!L) lists.set(c, L = []); L.push(i); cnt.set(c, 1); }
-  S.hash = new Map(); for (const [c, L] of lists) S.hash.set(c, Int32Array.from(L));
-  S.key = key;
+  { const at = new Float64Array(S.n); for (let i = 0; i < S.n; i++) at[i] = cellOf(S.P[i * 3], S.P[i * 3 + 1], S.P[i * 3 + 2]); S.hash = packCells(at, null); }
   // (and the triangles themselves, by cell (each in every cell it passes through): how far a point is from the surface,
   // exactly. Measured to the points instead (even as little discs round them), a palm stopped 3mm short of a burger, a
   // disc reaching past the edge of a thin layer)
-  { const nt = tris.length, TV = new Float32Array(nt * 9), TN = new Float32Array(nt * 3), TS = new Float32Array(nt * 4), tl = new Map(), h = cell * 0.8661;
+  { const nt = tris.length, TV = new Float32Array(nt * 9), TN = new Float32Array(nt * 3), TS = new Float32Array(nt * 4), tc = [], tq = [], h = cell * 0.8661;
     for (let q = 0; q < nt; q++) { const t = tris[q]; for (let c = 0; c < 3; c++) { TV[q * 9 + c * 3] = t[c].x; TV[q * 9 + c * 3 + 1] = t[c].y; TV[q * 9 + c * 3 + 2] = t[c].z; }
       const nn = _sv.subVectors(t[1], t[0]).cross(_sv2.subVectors(t[2], t[0])), a2 = nn.length(); if (a2 < 1e-12) continue; nn.multiplyScalar(1 / a2);
       TN[q * 3] = nn.x; TN[q * 3 + 1] = nn.y; TN[q * 3 + 2] = nn.z;
@@ -265,8 +277,8 @@ function buildSurface(obj, centre) {
       for (let i = lo[0]; i <= hi[0]; i++) for (let j = lo[1]; j <= hi[1]; j++) for (let k = lo[2]; k <= hi[2]; k++) {
         // (a big one slanting through many cells: only those its plane passes near)
         if (many && Math.abs((S.min.x + (i + 0.5) * cell - cx) * nn.x + (S.min.y + (j + 0.5) * cell - cy) * nn.y + (S.min.z + (k + 0.5) * cell - cz) * nn.z) > h) continue;
-        const c = key(i, j, k); let L = tl.get(c); if (!L) tl.set(c, L = []); L.push(q); } }
-    S.tv = TV; S.tn = TN; S.ts = TS; S.th = new Map(); for (const [c, L] of tl) S.th.set(c, Int32Array.from(L)); S.seen = new Uint32Array(nt); S.stamp = 0; }
+        tc.push(key(i, j, k)); tq.push(q); } }
+    S.tv = TV; S.tn = TN; S.ts = TS; S.th = packCells(tc, tq); S.seen = new Uint32Array(nt); S.stamp = 0; }
   // (and a finer grid of the same (3mm, coarser on a big thing), its walls drawn from the triangles themselves, so no
   // gap between the points lets the outside in: what says which side of the surface a point is, any further off it
   // than its nearest point's own facing can be trusted)
@@ -311,12 +323,12 @@ export function sd(S, x, y, z) {
     return Math.max(c, Math.hypot(ox, oy, oz)); }
   // the nearest triangle: the point's own cell first, then each next cell only if it's nearer than the best so far
   const V = S.tv, TN = S.tn, TS = S.ts, seen = S.seen, stamp = ++S.stamp; let best = Infinity, h0 = 0;
-  const rx = fi - i, ry = fj - j, rz = fk - k;
+  const rx = fi - i, ry = fj - j, rz = fk - k, TH = S.th, TL = TH.list;
   for (let n = 0; n < 27; n++) { const o = NB[n];
     const ex = o[0] < 0 ? rx : o[0] > 0 ? 1 - rx : 0, ey = o[1] < 0 ? ry : o[1] > 0 ? 1 - ry : 0, ez = o[2] < 0 ? rz : o[2] > 0 ? 1 - rz : 0;
     if ((ex * ex + ey * ey + ez * ez) * c * c >= best) continue;
-    const L = S.th.get(((i + o[0]) * dy + (j + o[1])) * dz + (k + o[2])); if (!L) continue;
-    for (let q = 0; q < L.length; q++) { const t = L[q]; if (seen[t] === stamp) continue; seen[t] = stamp;
+    const at = cellAt(TH, ((i + o[0]) * dy + (j + o[1])) * dz + (k + o[2])); if (at < 0) continue;
+    for (let q = TH.at[at], qe = TH.to[at]; q < qe; q++) { const t = TL[q]; if (seen[t] === stamp) continue; seen[t] = stamp;
       const s4 = t * 4, ux = x - TS[s4], uy = y - TS[s4 + 1], uz = z - TS[s4 + 2], dc = Math.sqrt(ux * ux + uy * uy + uz * uz) - TS[s4 + 3];
       if (dc > 0 && dc * dc >= best) continue;
       closestOnTri(V, t * 9, x, y, z, _cp); const px = x - _cp[0], py = y - _cp[1], pz = z - _cp[2], d2 = px * px + py * py + pz * pz;
@@ -340,10 +352,10 @@ export function sd(S, x, y, z) {
   if (facing) return h0 < 0 ? -dist : dist;
   // (in a wall cell, by an edge or a ridge where no facing says much (one flipped from 5mm outside a pint's rim to 5mm
   // inside in half a millimetre, and a palm stopped short of the glass): the points round about, the nearest counting most)
-  let v = 0; const r2 = (dist + 2 * S.sp) * (dist + 2 * S.sp), P = S.P, N = S.N;
+  let v = 0; const r2 = (dist + 2 * S.sp) * (dist + 2 * S.sp), P = S.P, N = S.N, PH = S.hash;
   for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let e = -1; e <= 1; e++) {
-    const L = S.hash.get(((i + a) * dy + (j + b)) * dz + (k + e)); if (!L) continue;
-    for (let q = 0; q < L.length; q++) { const p = L[q] * 3, ux = x - P[p], uy = y - P[p + 1], uz = z - P[p + 2], d2 = ux * ux + uy * uy + uz * uz; if (d2 > r2) continue;
+    const at = cellAt(PH, ((i + a) * dy + (j + b)) * dz + (k + e)); if (at < 0) continue;
+    for (let q = PH.at[at], qe = PH.to[at]; q < qe; q++) { const p = PH.list[q] * 3, ux = x - P[p], uy = y - P[p + 1], uz = z - P[p + 2], d2 = ux * ux + uy * uy + uz * uz; if (d2 > r2) continue;
       v += (ux * N[p] + uy * N[p + 1] + uz * N[p + 2]) / (d2 * Math.sqrt(d2) + 1e-12); } }
   return v >= 0 ? dist : -dist;
 }
@@ -834,8 +846,8 @@ function nearestOn(S, T, s, p) {
   let best = Infinity, q = null; const cp = [0, 0, 0];
   for (let r = 0; r <= 4; r++) {
     for (let a = -r; a <= r; a++) for (let b2 = -r; b2 <= r; b2++) for (let e = -r; e <= r; e++) { if (Math.max(Math.abs(a), Math.abs(b2), Math.abs(e)) !== r) continue;
-      const i = i0 + a, j = j0 + b2, k = k0 + e; if (i < 0 || j < 0 || k < 0 || i >= nx || j >= ny || k >= nz) continue; const L = S.th.get((i * ny + j) * nz + k); if (!L) continue;
-      for (let m = 0; m < L.length; m++) { const t = L[m]; if (S.seen[t] === stamp) continue; S.seen[t] = stamp; closestOnTri(S.tv, t * 9, x, y, z, cp); const d = (cp[0] - x) ** 2 + (cp[1] - y) ** 2 + (cp[2] - z) ** 2;
+      const i = i0 + a, j = j0 + b2, k = k0 + e; if (i < 0 || j < 0 || k < 0 || i >= nx || j >= ny || k >= nz) continue; const at = cellAt(S.th, (i * ny + j) * nz + k); if (at < 0) continue;
+      for (let m = S.th.at[at], me = S.th.to[at]; m < me; m++) { const t = S.th.list[m]; if (S.seen[t] === stamp) continue; S.seen[t] = stamp; closestOnTri(S.tv, t * 9, x, y, z, cp); const d = (cp[0] - x) ** 2 + (cp[1] - y) ** 2 + (cp[2] - z) ** 2;
         if (d < best) { best = d; q = [cp[0] - S.tn[t * 3] * 0.002 / s, cp[1] - S.tn[t * 3 + 1] * 0.002 / s, cp[2] - S.tn[t * 3 + 2] * 0.002 / s]; } } }
     if (q && best <= (r * c) * (r * c)) break; }
   if (!q) { let bi = -1; const P = S.P; for (let i = 0; i < S.n; i += 4) { const d = (P[i * 3] - x) ** 2 + (P[i * 3 + 1] - y) ** 2 + (P[i * 3 + 2] - z) ** 2; if (d < best) { best = d; bi = i; } }
@@ -1000,8 +1012,8 @@ function segHits(S, T, s, a, b) {
   const R = T.R, f = (p) => { const dx = p[0] - T.t[0], dy = p[1] - T.t[1], dz = p[2] - T.t[2]; return [(R[0] * dx + R[3] * dy + R[6] * dz) / s, (R[1] * dx + R[4] * dy + R[7] * dz) / s, (R[2] * dx + R[5] * dy + R[8] * dz) / s]; };
   const A = f(a), B = f(b), dv = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], c = S.cell, [nx, ny, nz] = S.dim, V = S.tv, stamp = ++S.stamp;
   const lo = [0, 1, 2].map(k => Math.max(0, Math.floor((Math.min(A[k], B[k]) - S.min.getComponent(k)) / c))), hi = [0, 1, 2].map((k, i) => Math.min([nx, ny, nz][i] - 1, Math.floor((Math.max(A[k], B[k]) - S.min.getComponent(k)) / c)));
-  for (let i = lo[0]; i <= hi[0]; i++) for (let j = lo[1]; j <= hi[1]; j++) for (let k = lo[2]; k <= hi[2]; k++) { const L = S.th.get((i * ny + j) * nz + k); if (!L) continue;
-    for (const t of L) { if (S.seen[t] === stamp) continue; S.seen[t] = stamp; const o = t * 9;
+  for (let i = lo[0]; i <= hi[0]; i++) for (let j = lo[1]; j <= hi[1]; j++) for (let k = lo[2]; k <= hi[2]; k++) { const at = cellAt(S.th, (i * ny + j) * nz + k); if (at < 0) continue;
+    for (let m = S.th.at[at], me = S.th.to[at]; m < me; m++) { const t = S.th.list[m]; if (S.seen[t] === stamp) continue; S.seen[t] = stamp; const o = t * 9;
       const e1 = [V[o + 3] - V[o], V[o + 4] - V[o + 1], V[o + 5] - V[o + 2]], e2 = [V[o + 6] - V[o], V[o + 7] - V[o + 1], V[o + 8] - V[o + 2]];
       const pv = [dv[1] * e2[2] - dv[2] * e2[1], dv[2] * e2[0] - dv[0] * e2[2], dv[0] * e2[1] - dv[1] * e2[0]], det = e1[0] * pv[0] + e1[1] * pv[1] + e1[2] * pv[2]; if (Math.abs(det) < 1e-14) continue;
       const tv = [A[0] - V[o], A[1] - V[o + 1], A[2] - V[o + 2]], u = (tv[0] * pv[0] + tv[1] * pv[1] + tv[2] * pv[2]) / det; if (u < 0 || u > 1) continue;
