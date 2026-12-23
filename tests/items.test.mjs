@@ -33,7 +33,7 @@ export default async function () {
       for (const n of names) { const m = await NI.load(n); out.loads.push([n, !!m, m ? m.hi.length : 0, m ? m.lod1.length : 0, Object.values(NI.ITEMS).some(x => x.food === n)]); }
       out.stats = { ...NI.stats };
       // every item and variant: its new model, a hold
-      for (const [type, spec] of Object.entries(NI.ITEMS)) { if (type === 'sodacup') continue;
+      for (const [type, spec] of Object.entries(NI.ITEMS)) {
         for (let v = 0; v < (spec.n || 1) + (type === 'spirit' ? 1 : type === 'condiment' ? 1 : 0); v++) { if (!NI.specOf(type, v)) continue;
           const it = I.spawn(type, new T.Vector3(0, -30, 0), null, v); step(1);
           out.items.push([type, v, it.obj.userData.nk || '', !!G.GRIPS[type]]); I.remove(it); } }

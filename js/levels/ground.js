@@ -6,6 +6,7 @@
 // made from the same blades). Every patch of a level goes into one mesh (one draw) when the level finishes (kit.js
 // finish -> flushGround). The heights are kept: `at(x, z)` is the exact height of the drawn surface (the same
 // triangles), so a level's floorAt can stand people on it, and `drape()` sets small things on the lawn onto it.
+import { late, breath } from '../breath.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvasGone } from '../textures.js';
@@ -26,7 +27,10 @@ const smooth01 = (e, d) => d <= 0 ? 0 : d >= e ? 1 : sm(d / e);
 
 // ---- the shared pictures: blades of grass (colour) and their relief (a normal map from the same strokes)
 const TEX = new Map();
-function grassPictures(kind) {
+const grassPictures = (kind) => { const it = grassSteps(kind); let r = it.next(); while (!r.done) r = it.next(); return r.value; };
+// (drawn ahead, with turns in between, for the ground a level's about to put down: breath.js)
+export async function groundReady(k) { for (const kind of k.groundGeos ? k.groundGeos.keys() : []) { const it = grassSteps(kind); while (!it.next().done) if (late()) await breath(); } }
+function* grassSteps(kind) {
   const had = TEX.get(kind); if (had && !canvasGone(had.map) && !canvasGone(had.nrm)) return had;      // (canvasGone: let go of in an earlier game on this page: drawn again, 2.31.277)
   const N = kind === 'lawn' ? 512 : 256, rough = kind !== 'lawn';
   const cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d');
@@ -37,7 +41,7 @@ function grassPictures(kind) {
   for (let i = 0; i < N / 6; i++) { const x = r() * N, y = r() * N, rr = 2 + r() * 5; g.fillStyle = `rgba(${90 + r() * 30 | 0},${72 + r() * 20 | 0},${44 + r() * 14 | 0},0.35)`; g.beginPath(); g.ellipse(x, y, rr, rr * 0.7, r() * 3, 0, 7); g.fill(); }
   const GREENS = rough ? ['#3e6a24', '#5a8a36', '#6e9a40', '#4a7a2a', '#86a64a', '#9aa454', '#33561c'] : ['#467628', '#5c9032', '#6c9e3c', '#52842c', '#80aa46', '#64963a', '#3e6a22'];
   const blades = (N * N) / (rough ? 22 : 16);
-  for (let i = 0; i < blades; i++) {      // (wrapped round the edges so the picture tiles)
+  for (let i = 0; i < blades; i++) { if (!(i & 255)) yield;      // (wrapped round the edges so the picture tiles)
     const x = r() * N, y = r() * N, L = (rough ? 5 : 3.5) + r() * (rough ? 9 : 5), a = -Math.PI / 2 + (r() - 0.5) * 1.4, w = 0.8 + r() * 1.1, c = GREENS[(r() * GREENS.length) | 0], lit = 0.55 + r() * 0.45;
     const dx = Math.cos(a) * L, dy = Math.sin(a) * L, bend = (r() - 0.5) * L * 0.5;
     for (const ox of [0, -N, N]) for (const oy of [0, -N, N]) {
@@ -52,10 +56,10 @@ function grassPictures(kind) {
   if (rough) for (let i = 0; i < 14; i++) { const x = r() * N, y = r() * N; g.fillStyle = r() < 0.5 ? '#f2f0e8' : '#e8c62a'; g.beginPath(); g.arc(x, y, 1.6, 0, 7); g.fill(); }
   // the relief: heights -> normals (a Sobel over the wrapped picture)
   const H = h.getImageData(0, 0, N, N).data, out = new Uint8Array(N * N * 4), at = (x, y) => H[((((y + N) % N) * N + ((x + N) % N)) << 2)] / 255, S = rough ? 3.2 : 2.6;
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+  for (let y = 0; y < N; y++) { if (!(y & 7)) yield; for (let x = 0; x < N; x++) {
     const nx = (at(x - 1, y - 1) + 2 * at(x - 1, y) + at(x - 1, y + 1) - at(x + 1, y - 1) - 2 * at(x + 1, y) - at(x + 1, y + 1)) * S, ny = (at(x - 1, y + 1) + 2 * at(x, y + 1) + at(x + 1, y + 1) - at(x - 1, y - 1) - 2 * at(x, y - 1) - at(x + 1, y - 1)) * S;
     const l = Math.hypot(nx, ny, 1), o = (y * N + x) << 2; out[o] = (nx / l * 0.5 + 0.5) * 255; out[o + 1] = (ny / l * 0.5 + 0.5) * 255; out[o + 2] = (1 / l * 0.5 + 0.5) * 255; out[o + 3] = 255;
-  }
+  } }
   const map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
   const nrm = new THREE.DataTexture(out, N, N, THREE.RGBAFormat); nrm.generateMipmaps = true; nrm.minFilter = THREE.LinearMipmapLinearFilter; nrm.magFilter = THREE.LinearFilter; nrm.anisotropy = 8; nrm.needsUpdate = true;
   for (const t of [map, nrm]) t.wrapS = t.wrapT = THREE.RepeatWrapping;

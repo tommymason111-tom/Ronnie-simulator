@@ -16,8 +16,9 @@ import { groundPatch } from './ground.js';
 import { sp, moulding, turned, meshOf, WOOD, METAL, GLAZE, PAINT, STONE } from './surface.js';
 import { frame, FACE, rod, trolley, bev } from './shopfit.js';
 import { BRAND } from './packaging.js';
+import { late, breath } from '../breath.js';
 
-export function buildLidlExterior(k, scene, { x0, logo, logoSq }) {
+export async function buildLidlExterior(k, scene, { x0, logo, logoSq }) {
   const parts = [], clad = [], panes = [], ek = { parts };      // (panes: the see-through glass of the doors)
   // a part in the shop's surface material (S), a box (SB), a rounded box (SV), a turned shape (TU)
   const S = (geo, col, kind, gloss, x, y, z, rot = [0, 0, 0]) => parts.push(sp(geo, col, kind, [x, y, z], rot, { gloss }));
@@ -94,7 +95,7 @@ export function buildLidlExterior(k, scene, { x0, logo, logoSq }) {
     // the small logo on a panel on the glass by the door
     SV(0.03, 0.34, 1.1, 0.006, gx + 0.025, 2.85, 9.8, BLUE, PAINT, 0.4);
   }
-  k.label(BRAND, 1.0, 0.24, [XR + 0.0615, 2.85, 9.8], [0, Math.PI / 2, 0], { tex: logo(), glow: true });
+  if (late()) await breath(); k.label(BRAND, 1.0, 0.24, [XR + 0.0615, 2.85, 9.8], [0, Math.PI / 2, 0], { tex: logo(), glow: true });
 
   // ---------------------------------------------------------------- the canopy: deep and flat, along the front and round the corner
   // (a white body, the fascia with its grey band and coping, panel joints and recessed downlights underneath, steel columns)
@@ -157,18 +158,18 @@ export function buildLidlExterior(k, scene, { x0, logo, logoSq }) {
   const bollard = (x, z) => { TU([[0.1, 0], [0.1, 0.01], [0.08, 0.022], [0, 0.022]], 16, x, PV, z, 0x8a9096, METAL, 0.6);
     TU([[0.07, 0], [0.07, 0.92], [0.066, 0.955], [0.05, 0.985], [0.025, 0.998], [0, 1.0]], 16, x, PV + 0.02, z, 0xc8ccd0, METAL, 0.85);
     S(rod(0.0715, 0.05, 'y', 16), 0xeeeeea, PAINT, 0.7, x, PV + 0.84, z); S(rod(0.0712, 0.012, 'y', 16), 0x2a2c2e, PAINT, 0.4, x, PV + 0.8, z); };
-  for (let x = XL + 1; x < XR + CD; x += 1.5) bollard(x, BZ);
+  if (late()) await breath(); for (let x = XL + 1; x < XR + CD; x += 1.5) bollard(x, BZ);
   for (let z = 9.5; z < BZ; z += 1.5) bollard(XR + CD + 0.25, z);
 
   // ---------------------------------------------------------------- the trolley bay: rails round three sides, two rows nested up
   { const tx0 = 2.5, tx1 = 9.5, tz0 = ZF + 0.3, tz1 = ZF + CD - 0.3;
     const post = (x, z) => { TU([[0.06, 0], [0.06, 0.008], [0.03, 0.02], [0, 0.02]], 12, x, PV, z, 0x8a9096, METAL, 0.6); S(rod(0.024, 1.0 - PV, 'y', 12), 0xc0c4c8, METAL, 0.8, x, PV + (1.0 - PV) / 2, z);
       S(new THREE.SphereGeometry(0.026, 12, 6), 0xc0c4c8, METAL, 0.8, x, 1.0, z); };
-    for (const z of [tz0, tz1]) { for (let x = tx0; x <= tx1 + 0.01; x += (tx1 - tx0) / 4) post(x, z);
+    if (late()) await breath(); for (const z of [tz0, tz1]) { for (let x = tx0; x <= tx1 + 0.01; x += (tx1 - tx0) / 4) post(x, z);
       S(rod(0.024, tx1 - tx0, 'x', 12), 0xc0c4c8, METAL, 0.8, (tx0 + tx1) / 2, 1.0, z); S(rod(0.018, tx1 - tx0, 'x', 10), 0xc0c4c8, METAL, 0.8, (tx0 + tx1) / 2, 0.55, z); }
     S(rod(0.024, tz1 - tz0, 'z', 12), 0xc0c4c8, METAL, 0.8, tx0, 1.0, (tz0 + tz1) / 2); S(rod(0.018, tz1 - tz0, 'z', 10), 0xc0c4c8, METAL, 0.8, tx0, 0.55, (tz0 + tz1) / 2);
     post(tx0, (tz0 + tz1) / 2);
-    for (const z of [tz0 + 0.55, tz1 - 0.55]) { const put = raised(frame(ek, tx0 + 0.62, z, FACE.px), PV); for (let i = 0; i < 12; i++) trolley(put, i * 0.31); }      // (nested, handles out: 31cm apart, so the wires of one don't lie exactly on the next one's)
+    if (late()) await breath(); for (const z of [tz0 + 0.55, tz1 - 0.55]) { if (late()) await breath(); const put = raised(frame(ek, tx0 + 0.62, z, FACE.px), PV); for (let i = 0; i < 12; i++) { if (late()) await breath(); trolley(put, i * 0.31); } }      // (nested, handles out: 31cm apart, so the wires of one don't lie exactly on the next one's)
     SV(0.02, 0.26, 0.96, 0.005, tx0 - 0.035, 1.16, (tz0 + tz1) / 2, BLUE, PAINT, 0.4);      // the sign's board on the end rail, on two clamps
     for (const s of [-1, 1]) SV(0.03, 0.05, 0.04, 0.006, tx0 - 0.02, 1.03, (tz0 + tz1) / 2 + s * 0.35, 0x6a7076, METAL, 0.5);
     k.label('TROLLEYS', 0.9, 0.22, [tx0 - 0.0455, 1.16, (tz0 + tz1) / 2], [0, -Math.PI / 2, 0], { bg: '#1e4ea8', fg: '#ffd400', border: null, size: 70 });
@@ -180,12 +181,12 @@ export function buildLidlExterior(k, scene, { x0, logo, logoSq }) {
   const PX0 = XL - 14, PX1 = XR + 24, PZ0 = ZB - 4, PZ1 = ZF + 34;
   { const g = new THREE.PlaneGeometry(PX1 - PX0, PZ1 - PZ0); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: TAR })); m.position.set((PX0 + PX1) / 2, -0.01, (PZ0 + PZ1) / 2); scene.add(m); }
   // the fields round about (ground.js: rough grass in long gentle swells, only rising, flat under the car park's edge)
-  groundPatch(k, { x0: -200, z0: -200, x1: 200, z1: 200, y: -0.04, step: 4, amp: 0.14, bias: 0, wave: 7, seed: 51, edge: 0, kind: 'rough', tile: 1.6, flat: [{ x0: PX0, z0: PZ0, x1: PX1, z1: PZ1, pad: 6 }] });
+  if (late()) await breath(); groundPatch(k, { x0: -200, z0: -200, x1: 200, z1: 200, y: -0.04, step: 4, amp: 0.14, bias: 0, wave: 7, seed: 51, edge: 0, kind: 'rough', tile: 1.6, flat: [{ x0: PX0, z0: PZ0, x1: PX1, z1: PZ1, pad: 6 }] });
   // painted lines (the bay lines 4mm thick, the long lines across their ends 6mm, so they don't fight where they cross)
   const line = (xa, za, xb, zb, c = LINE, w = 0.1, t = 0.004) => { const L = Math.hypot(xb - xa, zb - za), g = new THREE.BoxGeometry(w, t, L); g.rotateY(Math.atan2(xb - xa, zb - za)); g.translate((xa + xb) / 2, t / 2, (za + zb) / 2); parts.push(sp(g, c, PAINT, undefined, undefined, { gloss: 0.3 })); };
   // rows of bays: the first along the front (disabled bays by the doors), then back-to-back rows over the aisle
   const R1 = BZ + 1.2, BL = 4.8, BW = 2.5, dx0 = XR - 9.5, dx1 = dx0 + 3 * 3.7 - 1.2;
-  for (let x = XL; x <= XR + 10; x += BW) if (x < dx0 - 0.1 || x > dx1 + 0.1) line(x, R1, x, R1 + BL);
+  if (late()) await breath(); for (let x = XL; x <= XR + 10; x += BW) if (x < dx0 - 0.1 || x > dx1 + 0.1) line(x, R1, x, R1 + BL);
   for (const z0 of [R1 + BL + 6.5, R1 + BL * 2 + 6.5]) { for (let x = XL; x <= XR + 10; x += BW) line(x, z0 + 0.05, x, z0 + BL - 0.05); line(XL - 0.05, z0, XR + 10.05, z0, LINE, 0.1, 0.006); }
   line(XL - 0.05, R1 + BL * 3 + 6.5, XR + 10.05, R1 + BL * 3 + 6.5, LINE, 0.1, 0.006);
   // the disabled bays: yellow boxes with hatched gaps between, a wheelchair painted in each
@@ -221,19 +222,19 @@ export function buildLidlExterior(k, scene, { x0, logo, logoSq }) {
   // nearest is 6.5m from the glass, so built without the bits too fine to see from there: carpark.js car's far)
   const P = (geo, col, m) => { if (m) geo.applyMatrix4(m); parts.push(part(geo, col)); }, none = { blockers: [], colliders: [], label() {}, halo() {} }, noScene = { add() {} };
   const cols = [0xb8bcc2, 0x2a5aa8, 0x1a1a1c, 0xf2f2f0, 0x8a1a24, 0x5a5e64, 0x2e5a3a, 0xc8c8c4];
-  [[0, 'hatch'], [2, 'saloon'], [3, 'suv'], [6, 'estate'], [9, 'hatch'], [11, 'saloon']].forEach(([i, kind], n) => car(none, noScene, { x: XL + BW * (i + 0.5), z: R1 + BL / 2, ry: 0, col: cols[n], kind, far: true }, P));
-  [[1, 'saloon'], [4, 'hatch'], [5, 'suv'], [8, 'hatch'], [12, 'estate']].forEach(([i, kind], n) => car(none, noScene, { x: XL + BW * (i + 0.5), z: R1 + BL * 1.5 + 6.5, ry: Math.PI, col: cols[(n + 3) % 8], kind, far: true }, P));
-  [[2, 'hatch'], [7, 'saloon'], [10, 'suv']].forEach(([i, kind], n) => car(none, noScene, { x: XL + BW * (i + 0.5), z: R1 + BL * 2.5 + 6.5, ry: 0, col: cols[(n + 5) % 8], kind, far: true }, P));
+  if (late()) await breath(); [[0, 'hatch'], [2, 'saloon'], [3, 'suv'], [6, 'estate'], [9, 'hatch'], [11, 'saloon']].forEach(([i, kind], n) => car(none, noScene, { x: XL + BW * (i + 0.5), z: R1 + BL / 2, ry: 0, col: cols[n], kind, far: true }, P));
+  if (late()) await breath(); [[1, 'saloon'], [4, 'hatch'], [5, 'suv'], [8, 'hatch'], [12, 'estate']].forEach(([i, kind], n) => car(none, noScene, { x: XL + BW * (i + 0.5), z: R1 + BL * 1.5 + 6.5, ry: Math.PI, col: cols[(n + 3) % 8], kind, far: true }, P));
+  if (late()) await breath(); [[2, 'hatch'], [7, 'saloon'], [10, 'suv']].forEach(([i, kind], n) => car(none, noScene, { x: XL + BW * (i + 0.5), z: R1 + BL * 2.5 + 6.5, ry: 0, col: cols[(n + 5) % 8], kind, far: true }, P));
   // a hedge and trees round the edge (trees staked and tied), a green weldmesh fence beyond
-  leafyHedge(k, PX0 + 1, PZ1 - 2.2, PX1 - 1, PZ1 - 1, 1.6);
+  if (late()) await breath(); leafyHedge(k, PX0 + 1, PZ1 - 2.2, PX1 - 1, PZ1 - 1, 1.6);
   const tree = (x, z, ht) => { TU([[0.24, 0], [0.19, 0.06], [0.15, 0.25], [0.13, 1.6], [0.11, ht - 1.0], [0.06, ht], [0, ht + 0.1]], 10, x, 0, z, 0x4a3524, WOOD, 0.15);
     for (const [a, l] of [[0.7, 1.3], [-0.8, 1.1], [2.4, 1.2]]) S(rod(0.045, l, 'y', 6), 0x4a3524, WOOD, 0.15, x + Math.cos(a) * 0.3, ht - 0.7, z + Math.sin(a) * 0.3, [Math.sin(a) * 0.7, 0, -Math.cos(a) * 0.7]);
     for (const s of [-1, 1]) S(rod(0.03, 1.5, 'y', 8), 0x8a6a48, WOOD, 0.1, x + s * 0.38, 0.75, z);
     SV(0.84, 0.05, 0.03, 0.008, x, 1.3, z + 0.045, 0x8a6a48, WOOD, 0.1); SV(0.16, 0.05, 0.3, 0.01, x, 1.3, z, 0x1a1a1a, PAINT, 0.2); };
-  for (const x of [PX0 + 4, PX0 + 16, PX1 - 12, PX1 - 3]) { tree(x, PZ1 - 3.5, 4.2); leafyBall(k, x, 4.6, PZ1 - 3.5, 1.6, { n: 30, r: 0.18 }); }
-  for (const z of [ZB, ZF + 10]) { tree(PX1 - 3, z, 4.0); leafyBall(k, PX1 - 3, 4.4, z, 1.5, { n: 30, r: 0.18 }); }
+  if (late()) await breath(); for (const x of [PX0 + 4, PX0 + 16, PX1 - 12, PX1 - 3]) { tree(x, PZ1 - 3.5, 4.2); leafyBall(k, x, 4.6, PZ1 - 3.5, 1.6, { n: 30, r: 0.18 }); }
+  if (late()) await breath(); for (const z of [ZB, ZF + 10]) { tree(PX1 - 3, z, 4.0); leafyBall(k, PX1 - 3, 4.4, z, 1.5, { n: 30, r: 0.18 }); }
   { const fz = PZ1 - 0.4, FG = 0x2e5a3a, n = Math.round((PX1 - PX0 - 1) / 2.5), pw = (PX1 - PX0 - 1) / n;
-    for (let i = 0; i <= n; i++) { const x = PX0 + 0.5 + i * pw; SV(0.06, 1.9, 0.06, 0.006, x, 0.95, fz, FG, PAINT, 0.4); SV(0.07, 0.02, 0.07, 0.006, x, 1.91, fz, FG, PAINT, 0.4); }
+    if (late()) await breath(); for (let i = 0; i <= n; i++) { if (late()) await breath(); const x = PX0 + 0.5 + i * pw; SV(0.06, 1.9, 0.06, 0.006, x, 0.95, fz, FG, PAINT, 0.4); SV(0.07, 0.02, 0.07, 0.006, x, 1.91, fz, FG, PAINT, 0.4); }
     for (let i = 0; i < n; i++) { const x0p = PX0 + 0.5 + i * pw + 0.04, x1p = x0p + pw - 0.08;
       for (const y of [0.1, 0.62, 0.64, 1.2, 1.78]) S(rod(0.0035, x1p - x0p, 'x', 4, true), FG, PAINT, 0.4, (x0p + x1p) / 2, y, fz + 0.035);
       for (let x = x0p + 0.1; x < x1p - 0.05; x += 0.2) S(rod(0.003, 1.7, 'y', 4, true), FG, PAINT, 0.4, x, 0.95, fz + 0.04);
@@ -244,9 +245,9 @@ export function buildLidlExterior(k, scene, { x0, logo, logoSq }) {
   // (in 12m squares of the ground, each its own mesh: what's behind you or off to one side isn't drawn. It was one
   // mesh of 380k triangles, drawn whenever any bit of it was in view: from almost anywhere in the shop)
   { const any = parts.some(g => g.attributes.surf), cells = new Map(), c = new THREE.Vector3();
-    for (const g of parts) { if (any && !g.attributes.surf) g.setAttribute('surf', new THREE.BufferAttribute(new Int8Array(g.attributes.position.count * 4), 4, true));      // (all in the same material as before)
+    if (late()) await breath(); for (const g of parts) { if (any && !g.attributes.surf) g.setAttribute('surf', new THREE.BufferAttribute(new Int8Array(g.attributes.position.count * 4), 4, true));      // (all in the same material as before)
       if (!g.boundingBox) g.computeBoundingBox(); g.boundingBox.getCenter(c); const key = Math.floor(c.x / 12) + ',' + Math.floor(c.z / 12); (cells.get(key) || cells.set(key, []).get(key)).push(g); }
-    for (const list of cells.values()) scene.add(meshOf(list)); }
+    if (late()) await breath(); for (const list of cells.values()) { if (late()) await breath(); scene.add(meshOf(list)); } }
   { const m = new THREE.Mesh(mergeGeometries(panes, false), new THREE.MeshLambertMaterial({ color: 0xd8f0f8, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide })); m.renderOrder = 3; scene.add(m); }
   const CLAD = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#e6e9eb'; g.fillRect(0, 0, w, h);
     for (let r = 0; r < 4; r++) { g.fillStyle = r % 2 ? '#e0e3e6' : '#eceef0'; g.fillRect(0, r * 64 + 2, w, 60); g.fillStyle = 'rgba(120,128,136,0.55)'; g.fillRect(0, r * 64, w, 2); g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(0, r * 64 + 2, w, 3);

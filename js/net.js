@@ -151,10 +151,22 @@ export class Net {
   // one message off the line. (A message passed on from a player starts {"f":"<who>": the room's own never do, so one of
   // those dressed up as the room's is someone's game passing itself off as the room, and goes)
   recv(data) {
-    this.lastMsg = performance.now(); let m; try { m = JSON.parse(data); } catch (e) { return; }
+    this.lastMsg = performance.now(); if (this.held && !(typeof data === 'string' && data.startsWith('{"t":"pong"'))) { this.held.push(data); return; }
+    let m; try { m = JSON.parse(data); } catch (e) { return; }
     if (m && typeof m === 'object' && typeof data === 'string' && data.startsWith('{"f":"')) { m.f = data.slice(6, data.indexOf('"', 6)); if (ROOM_ONLY.has(m.t)) { this.badMsgs = (this.badMsgs || 0) + 1; return; } }
     this.handle(m);
   }
+  // WHILE A LEVEL'S MADE (main.js) what the room says is kept in order, and heard once the game's there to hear it. (The
+  // build used to stop the page, so it waited in the browser. Now the page carries on, and the menus' handlers, with no
+  // game behind them yet, would have taken it all.) Let go: a slice at a time, anything new joining the end of the queue
+  // (one that goes wrong costs itself only, and is still reported, as when it came straight in: the rest are heard. Held
+  // again before they're all out (another game already): what's left waits with the new ones)
+  hold() { this.letting = (this.letting || 0) + 1; if (!this.held) this.held = []; }
+  release() { const Q = this.held; if (!Q) return; const me = this.letting = (this.letting || 0) + 1;
+    const go = () => { const t0 = performance.now();
+      while (Q.length && this.letting === me && performance.now() - t0 < 12) { const d = Q.shift(); this.held = null; try { this.recv(d); } catch (e) { setTimeout(() => { throw e; }); } finally { this.held = Q; } }
+      if (this.letting !== me) return; if (Q.length) setTimeout(go, 0); else this.held = null; };
+    setTimeout(go, 0); }
   // the connection's gone: keep trying to get back in as the same player (the room hands everything back), quicker at
   // first; everyone else stays where they were meanwhile. Gives up after about three minutes
   lost(now = false) {

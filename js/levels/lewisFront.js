@@ -25,11 +25,12 @@ import { rodG, ring, shade, grassClump } from './gardenfit.js';
 import { gutterRun, downpipeRun, pipeRun, pipeClip } from './gardenfit3.js';
 import { pavingSlab } from './gardenfit4.js';
 import { wheelieBin } from './furniture.js';
+import { late, breath } from '../breath.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z), UP = V3(0, 1, 0), XA = V3(1, 0, 0), ZA = V3(0, 0, 1);
 const lath = (pts, seg = 16) => turned(pts, seg);
 
-export function buildLewisFront(k, scene, { HX1, HZ1, TOP, roofMat, roofEnd }) {
+export async function buildLewisFront(k, scene, { HX1, HZ1, TOP, roofMat, roofEnd }) {
   let _s = 77; const rnd = () => (_s = (_s * 16807) % 2147483647) / 2147483647;
   const parts = [], WHITE = 0xf4f4f0, RENDER = 0xfaf6ec, CONC = 0x9e9c94, GLASS = 0x34404a, NET = 0xe6e6de, BRICKC = 0x8a4632, BK = 0x1a1a1a;
   const S = (geo, col, kind, x, y, z, rot = [0, 0, 0], o = {}) => k.parts.push(sp(geo, col, kind, [x, y, z], rot, o));
@@ -154,19 +155,19 @@ export function buildLewisFront(k, scene, { HX1, HZ1, TOP, roofMat, roofEnd }) {
 
   // ---------------------------------------------------------------- Lewis's front: windows, door, porch canopy, baskets
   win(-5.6, -3.4, 0.9, 2.15, FZ, 3, null);                 // (the living room's real window: just its surround, you see in and out)
-  win(-5.2, -3.6, 3.3, 4.45, FZ); win(-1.7, -0.3, 3.3, 4.45, FZ); win(2.75, 3.55, 3.3, 4.45, FZ, 1);
-  win(-1.0, -0.2, 1.3, 2.1, FZ, 1);                       // the little hall window
-  door(2.1, FZ, 1.1);                                      // the white front door (the house's own, at x 1.6..2.6)
+  if (late()) await breath(); win(-5.2, -3.6, 3.3, 4.45, FZ); win(-1.7, -0.3, 3.3, 4.45, FZ); win(2.75, 3.55, 3.3, 4.45, FZ, 1);
+  if (late()) await breath(); win(-1.0, -0.2, 1.3, 2.1, FZ, 1);                       // the little hall window
+  if (late()) await breath(); door(2.1, FZ, 1.1);                                      // the white front door (the house's own, at x 1.6..2.6)
   { const sx = 2.1, sz = FZ + 0.175, SC = 0xa8a49a;       // the step: bullnosed, worn in the middle, a chip off a corner
     Bx(1.3, 0.1, 0.35, sx, 0.05, sz, SC, STONE, { gloss: 0.08 }, 0.02); Bx(0.6, 0.002, 0.18, sx, 0.1005, sz + 0.02, shade(SC, 0.9), STONE, { gloss: 0.12 }, 0.0008);
     S(new THREE.TetrahedronGeometry(0.025), shade(SC, 0.78), STONE, sx + 0.63, 0.085, sz + 0.16, [0.4, 0.3, 0.2], { gloss: 0.08 }); }
   const yS = 2.285;
-  canopy(-6.1, 3.5, FZ, 0.75, yS, [-5.95, -2.4, 0.75], [3.3]);
-  downpipeRun(k, 'x', FZ, 3.3, yS + 0.12 - 0.058 - 0.04, 1, 0.75 + 0.03 + 0.066, { col: WHITE });       // the canopy's downpipe
-  for (const [x, s] of [[1.25, 311], [2.95, 523]]) basket(x, FZ, s);
+  if (late()) await breath(); canopy(-6.1, 3.5, FZ, 0.75, yS, [-5.95, -2.4, 0.75], [3.3]);
+  if (late()) await breath(); downpipeRun(k, 'x', FZ, 3.3, yS + 0.12 - 0.058 - 0.04, 1, 0.75 + 0.03 + 0.066, { col: WHITE });       // the canopy's downpipe
+  if (late()) await breath(); for (const [x, s] of [[1.25, 311], [2.95, 523]]) basket(x, FZ, s);
   // downpipes off the roof's gutter: the right one to a gully, the left one onto the canopy (a shoe on the felt)
   { const top = roofEnd.y0 - 0.04 - 0.058 - 0.04, out = 0.26 + 0.058 + 0.008;
-    downpipeRun(k, 'x', FZ, HX1 - 0.15, top, 1, out, { col: WHITE });
+    if (late()) await breath(); downpipeRun(k, 'x', FZ, HX1 - 0.15, top, 1, out, { col: WHITE });
     const x = -3.0, w = (lz, y) => [x, y, FZ + lz];
     pipeRun(k, [w(out, top), w(out, top - 0.08), w(0.07, top - 0.3), w(0.07, yS + 0.36)], 0.034, WHITE);
     for (const y of [top - 0.55, yS + 1.2]) pipeClip(k, 'x', FZ, x, y, 1, 0.034, 0.07, WHITE);
@@ -182,9 +183,9 @@ export function buildLewisFront(k, scene, { HX1, HZ1, TOP, roofMat, roofEnd }) {
 
   // ---------------------------------------------------------------- the neighbours: white next door, then red brick
   { const fz = HZ1 + 0.002;   // (on the wall: 0.01 left everything 1cm off it)
-    win(-11.6, -9.6, 0.9, 2.15, fz, 3); win(-11.3, -9.8, 3.3, 4.45, fz); win(-8.6, -7.4, 3.3, 4.45, fz); win(-8.38, -7.58, 1.3, 2.1, fz, 1);      // (its surround meets the door frame)
-    door(-7.02, fz, 0.84, { arch: false, step: false });       // (clear of Lewis's wall, which stands 10cm proud)
-    canopy(-12.4, -6.8, fz, 0.7, yS, [-12.25, -9.0]);
+    if (late()) await breath(); win(-11.6, -9.6, 0.9, 2.15, fz, 3); win(-11.3, -9.8, 3.3, 4.45, fz); win(-8.6, -7.4, 3.3, 4.45, fz); win(-8.38, -7.58, 1.3, 2.1, fz, 1);      // (its surround meets the door frame)
+    if (late()) await breath(); door(-7.02, fz, 0.84, { arch: false, step: false });       // (clear of Lewis's wall, which stands 10cm proud)
+    if (late()) await breath(); canopy(-12.4, -6.8, fz, 0.7, yS, [-12.25, -9.0]);
     // the red brick house on the end (its own walls, roof running on from the terrace), the chimneys in the same brick
     const X0 = -18.6, X1 = -12.6, D = HZ1 - 2;
     const bt = brickTex(); bt.wrapS = bt.wrapT = THREE.RepeatWrapping; bt.repeat.set((X1 - X0) / 1.2, TOP / 1.2);
@@ -192,8 +193,8 @@ export function buildLewisFront(k, scene, { HX1, HZ1, TOP, roofMat, roofEnd }) {
       for (let f = 0; f < 6; f++) for (let i = 0; i < 4; i++) { const j = f * 4 + i; uv.setXY(j, uv.getX(j) * dims[f][0] / (X1 - X0), uv.getY(j) * dims[f][1] / TOP); }
       g.translate(x, y, z); return g; };
     const bricks = [new THREE.BoxGeometry(X1 - X0, TOP, D).translate((X0 + X1) / 2, TOP / 2, HZ1 - D / 2)];
-    win(-17.8, -16.0, 0.9, 2.15, HZ1 + 0.01, 2, true, true); win(-17.6, -16.2, 3.3, 4.45, HZ1 + 0.01, 2, true, true); win(-15.0, -14.0, 3.3, 4.45, HZ1 + 0.01, 1, true, true);
-    door(-14.2, HZ1 + 0.002, 1.0, { arch: false, step: false });
+    if (late()) await breath(); win(-17.8, -16.0, 0.9, 2.15, HZ1 + 0.01, 2, true, true); win(-17.6, -16.2, 3.3, 4.45, HZ1 + 0.01, 2, true, true); win(-15.0, -14.0, 3.3, 4.45, HZ1 + 0.01, 1, true, true);
+    if (late()) await breath(); door(-14.2, HZ1 + 0.002, 1.0, { arch: false, step: false });
     // its roof: the terrace's two slopes carried on (sitting a hair above the old hipped end so it covers it), a hip at the far end
     const { za, zb, y0, R2, xa, hip } = roofEnd, mz = (za + zb) / 2, xe = X0 - 0.35, xi = xa + hip + 0.2, up = 0.025;
     const P = [[xe, y0 + up, za], [xi, y0 + up, za], [xi, y0 + R2 + up, mz], [xe + hip, y0 + R2 + up, mz], [xi, y0 + up, zb], [xe, y0 + up, zb]];
@@ -209,7 +210,7 @@ export function buildLewisFront(k, scene, { HX1, HZ1, TOP, roofMat, roofEnd }) {
     Bx(xi - xe, 0.012, zb - HZ1, (xe + xi) / 2, y0 - 0.174, (zb + HZ1) / 2, 0x2a2420, PAINT, { gloss: 0.4 }, 0.003);
     gutterRun(k, 'x', HZ1, xe, xi, y0 - 0.04, 1, zb + 0.03 - HZ1, [], BK);
     ridgeTiles([xe + hip, y0 + R2 + up, mz], [X1 - 0.31, y0 + R2 + up, mz]);
-    for (const z of [za, zb]) ridgeTiles([xe + hip * 0.05, y0 + up + R2 * 0.05, z + (mz - z) * 0.05], [xe + hip, y0 + R2 + up, mz]);
+    if (late()) await breath(); for (const z of [za, zb]) ridgeTiles([xe + hip * 0.05, y0 + up + R2 * 0.05, z + (mz - z) * 0.05], [xe + hip, y0 + R2 + up, mz]);
     // the chimneys: brick stacks on the ridge at the party walls, an oversailing course, cement flaunching, lead aprons, two
     // turned clay pots each
     const roofY = (z) => y0 + up + R2 * (1 - Math.abs(z - mz) / ((zb - za) / 2)), slope = Math.atan2(R2, (zb - za) / 2);
@@ -231,15 +232,15 @@ export function buildLewisFront(k, scene, { HX1, HZ1, TOP, roofMat, roofEnd }) {
   // ---------------------------------------------------------------- the front gardens, the fence, the pavement, the road
   const FEN = HZ1 + 5.0, KERB = FEN + 1.8;
   // the lawns (ground.js: gentle rises and dips, flat at the house, the fence, the slabs, the path and round the bushes)
-  groundPatch(k, { x0: -18.6, z0: FZ, x1: HX1 + 0.1, z1: FEN, y: 0.012, amp: 0.05, seed: 9, edge: 0.3, tile: 1.4, stripes: 0.6, worn: [[2.1, (FZ + FEN) / 2, 0.9]],
+  if (late()) await breath(); groundPatch(k, { x0: -18.6, z0: FZ, x1: HX1 + 0.1, z1: FEN, y: 0.012, amp: 0.05, seed: 9, edge: 0.3, tile: 1.4, stripes: 0.6, worn: [[2.1, (FZ + FEN) / 2, 0.9]],
     flat: [{ x0: 1.55, z0: FZ, x1: 2.65, z1: FEN, pad: 0.25 }, { x0: -7.1, z0: FZ, x1: -6.1, z1: FZ + 0.45, pad: 0.25 }, { x: -6.0, z: HZ1 + 1.7, r: 0.6, pad: 0.3 }, { x: -14.5, z: HZ1 + 1.4, r: 0.45, pad: 0.3 }, { x0: 3.1, z0: FZ, x1: 3.5, z1: FZ + 0.5, pad: 0.1 }, { x0: 4.2, z0: FZ, x1: 4.6, z1: FZ + 0.5, pad: 0.1 }] });
-  { let i = 0; for (let z = FZ + 0.6; z < FEN - 0.3; z += 0.75, i++) pavingSlab(k, 2.1 + ((z * 7) % 1 - 0.5) * 0.15, z, 0.75, 0.55, shade(0xa8a49a, 0.94 + (i % 3) * 0.04), i); }   // stepping slabs to the door
+  if (late()) await breath(); { let i = 0; for (let z = FZ + 0.6; z < FEN - 0.3; z += 0.75, i++) pavingSlab(k, 2.1 + ((z * 7) % 1 - 0.5) * 0.15, z, 0.75, 0.55, shade(0xa8a49a, 0.94 + (i % 3) * 0.04), i); }   // stepping slabs to the door
   { const px = -6.6, pz = FZ + 0.25;                                                                         // the gravel strip along the front, timber edging
     Bx(1.0, 0.03, 0.35, px, 0.015, pz, 0x5a5650, STONE, { gloss: 0.05 }, 0.004);
     for (let i = 0; i < 26; i++) S(new THREE.IcosahedronGeometry(0.012 + rnd() * 0.01, 0), shade(0x8a8478, 0.8 + rnd() * 0.4), STONE, px - 0.47 + rnd() * 0.94, 0.032, pz - 0.15 + rnd() * 0.3, [rnd() * 3, rnd() * 3, 0], { gloss: 0.1 });
     for (const s of [-1, 1]) Bx(1.0, 0.06, 0.02, px, 0.03, pz + s * 0.185, 0x6a4a2a, WOOD, { gloss: 0.12 }, 0.004); }
-  leafyBall(k, -6.0, 0.65, HZ1 + 1.7, 0.7, { n: 40, r: 0.14 });                                             // the round bush
-  leafyBall(k, -14.5, 0.5, HZ1 + 1.4, 0.5, { n: 28, r: 0.12 });
+  if (late()) await breath(); leafyBall(k, -6.0, 0.65, HZ1 + 1.7, 0.7, { n: 40, r: 0.14 });                                             // the round bush
+  if (late()) await breath(); leafyBall(k, -14.5, 0.5, HZ1 + 1.4, 0.5, { n: 28, r: 0.12 });
   // the fence: slotted concrete posts with weathered caps, a concrete gravel board, red feather-edge boards, two rails, a
   // diamond lattice of laths between them (a gap for the path, with a little wrought-iron gate in it)
   const BOARD = 0x9a4232, RAIL = 0x86382a, LATC = 0xa04634;
@@ -249,10 +250,10 @@ export function buildLewisFront(k, scene, { HX1, HZ1, TOP, roofMat, roofEnd }) {
       Bx(0.1, 1.25, 0.1, x, 0.625, FEN, c, STONE, { gloss: 0.08 }, 0.008);
       S(lath([[0.075, 0], [0.075, 0.015], [0.02, 0.05], [0, 0.055]], 4).rotateY(Math.PI / 4), c, STONE, x, 1.25, FEN, [0, 0, 0], { gloss: 0.08 });
       for (const s of [-1, 1]) if ((s < 0 && i > 0) || (s > 0 && i < n)) Bx(0.004, 1.1, 0.026, x + s * 0.051, 0.62, FEN, shade(c, 0.6), STONE, { gloss: 0.05 }, 0.001); }   // (the slot)
-    for (let i = 0; i < n; i++) { const xa = posts[i] + 0.05, xb = posts[i + 1] - 0.05, L = xb - xa, xm = (xa + xb) / 2;
+    for (let i = 0; i < n; i++) { if (late()) await breath(); const xa = posts[i] + 0.05, xb = posts[i + 1] - 0.05, L = xb - xa, xm = (xa + xb) / 2;
       Bx(L, 0.15, 0.04, xm, 0.075, FEN, shade(CONC, 0.9), STONE, { gloss: 0.08 }, 0.006);
       const nb = Math.round(L / 0.1), bw = L / nb;
-      for (let j = 0; j < nb; j++) Bx(bw + 0.012, 0.52 - (j % 3) * 0.004, 0.016, xa + bw * (j + 0.5), 0.15 + (0.52 - (j % 3) * 0.004) / 2, FEN + (j % 2 ? 0.007 : -0.007), shade(BOARD, 0.92 + rnd() * 0.14), WOOD, { gloss: 0.15, grain: UP }, 0.003);
+      for (let j = 0; j < nb; j++) { if (late()) await breath(); Bx(bw + 0.012, 0.52 - (j % 3) * 0.004, 0.016, xa + bw * (j + 0.5), 0.15 + (0.52 - (j % 3) * 0.004) / 2, FEN + (j % 2 ? 0.007 : -0.007), shade(BOARD, 0.92 + rnd() * 0.14), WOOD, { gloss: 0.15, grain: UP }, 0.003); }
       for (const y of [0.69, 1.1]) Bx(L, 0.05, 0.05, xm, y, FEN, RAIL, WOOD, { gloss: 0.2 }, 0.006);
       const yb = 0.715, h = 1.075 - yb;
       for (let c = xa - h; c < xb; c += 0.11) for (const dir of [1, -1]) { const x0 = Math.max(c, xa), x1 = Math.min(c + h, xb); if (x1 - x0 < 0.03) continue;
@@ -290,7 +291,7 @@ export function buildLewisFront(k, scene, { HX1, HZ1, TOP, roofMat, roofEnd }) {
       Bx(0.025, 0.06, 0.004, lx, 1.12, z + 0.043, BK, METAL, { gloss: 0.4 }, 0.0015); }
     Bx(0.07, 1.9, 0.08, x0 - 0.005, 0.95, z + 0.0, shade(GC, 0.75), WOOD, { gloss: 0.12, grain: UP }, 0.008);    // (the post fixed to the wall)
     closeboard('x', z, gx1 + 0.06, x1, 1.8, 1, GC, [gx1 + 0.06]);          // (on to the garden's own fence)
-    closeboard('z', x1 + 0.02, HZ1, FEN - 0.05, 1.8, 1, GC, [HZ1 + 1.7, HZ1 + 3.4, FEN - 0.1]); }   // (on from the end of the garden's fence)
+    if (late()) await breath(); closeboard('z', x1 + 0.02, HZ1, FEN - 0.05, 1.8, 1, GC, [HZ1 + 1.7, HZ1 + 3.4, FEN - 0.1]); }   // (on from the end of the garden's fence)
 
   // ---------------------------------------------------------------- the block-paved drive and the brown garage on the right
   { const BL = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#6a5a52'; g.fillRect(0, 0, w, h); const cols = ['#a87a62', '#9a6e58', '#b4866c', '#8e6450', '#a0745e'];
@@ -301,7 +302,7 @@ export function buildLewisFront(k, scene, { HX1, HZ1, TOP, roofMat, roofEnd }) {
     // the drive: a concrete edging kerb, an oil stain, weeds in the joints
     Bx(0.08, 0.05, FEN - gz1, HX1 + 2.24, 0.025, (gz1 + FEN) / 2, CONC, STONE, { gloss: 0.08 }, 0.006);
     S(new THREE.CircleGeometry(0.4, 18).rotateX(-Math.PI / 2), 0x3e3430, STONE, gm - 0.3, 0.0135, gz1 + 3.2, [0, 0.5, 0], { gloss: 0.3, scl: [1, 1, 0.6] });
-    for (let i = 0; i < 7; i++) grassClump(k, HX1 + 2.35 + rnd() * 3.0, gz1 + 0.4 + rnd() * (FEN - gz1 - 0.8), 0.06 + rnd() * 0.05, 0.012, i * 0.37 + 0.11);
+    if (late()) await breath(); for (let i = 0; i < 7; i++) grassClump(k, HX1 + 2.35 + rnd() * 3.0, gz1 + 0.4 + rnd() * (FEN - gz1 - 0.8), 0.06 + rnd() * 0.05, 0.012, i * 0.37 + 0.11);
     // the garage: prefab panels with cover strips at the joints, piers each side of the door, a corrugated roof on a fascia
     Bx(gx1 - gx0, 2.3, gz1 - gz0, gm, 1.15, (gz0 + gz1) / 2, GB, STONE, { gloss: 0.1 }, 0.01);
     for (let z = gz0 + 0.6; z < gz1 - 0.1; z += 0.6) for (const [x, s] of [[gx0, -1], [gx1, 1]]) Bx(0.012, 2.26, 0.05, x + s * 0.006, 1.14, z, shade(GB, 0.88), STONE, { gloss: 0.1 }, 0.003);
@@ -321,14 +322,14 @@ export function buildLewisFront(k, scene, { HX1, HZ1, TOP, roofMat, roofEnd }) {
     S(new THREE.CylinderGeometry(0.03, 0.03, 0.03, 14).rotateX(Math.PI / 2), 0xa8acb0, METAL, gm, 1.0, gz1 + 0.052, [0, 0, 0], { gloss: 0.7 });
     Bx(0.16, 0.022, 0.022, gm, 1.0, gz1 + 0.072, 0xa8acb0, METAL, { gloss: 0.7 }, 0.008); S(new THREE.CylinderGeometry(0.008, 0.008, 0.016, 10).rotateX(Math.PI / 2), 0x6a6a6a, METAL, gm, 0.94, gz1 + 0.047, [0, 0, 0], { gloss: 0.6 });
     S(new THREE.SphereGeometry(0.09, 10, 6).scale(1.4, 1, 0.12), shade(DC, 0.85), METAL, gm + 0.55, 0.45, gz1 + 0.041, [0, 0, 0], { gloss: 0.3 });
-    closeboard('z', HX1 + 5.05, gz1 + 0.05, FEN - 0.05, 1.2, -1, 0x7a5434, [gz1 + 0.1, gz1 + 2.0, gz1 + 4.0, gz1 + 6.0, FEN - 0.1]); }
+    if (late()) await breath(); closeboard('z', HX1 + 5.05, gz1 + 0.05, FEN - 0.05, 1.2, -1, 0x7a5434, [gz1 + 0.1, gz1 + 2.0, gz1 + 4.0, gz1 + 6.0, FEN - 0.1]); }
   // the pavement, the kerb, the road, the lamp post, a car parked outside
   { const PV = 0xa8a49c;
-    Bx(60, 0.09, KERB - FEN - 0.05, -4, 0.045, (FEN + 0.05 + KERB) / 2, 0x7a766e, STONE, { gloss: 0.05 }, 0.004);             // (the bedding showing in the joints)
+    if (late()) await breath(); Bx(60, 0.09, KERB - FEN - 0.05, -4, 0.045, (FEN + 0.05 + KERB) / 2, 0x7a766e, STONE, { gloss: 0.05 }, 0.004);             // (the bedding showing in the joints)
     const rows = 3, sd = (KERB - FEN - 0.05) / rows;
-    for (let x = -33.55; x < 25.6; x += 0.9) for (let r = 0; r < rows; r++) Bx(0.894, 0.012, sd - 0.006, x + 0.45, 0.096, FEN + 0.05 + sd * (r + 0.5), shade(PV, 0.93 + rnd() * 0.1), STONE, { gloss: 0.08 }, 0.003);
+    if (late()) await breath(); for (let x = -33.55; x < 25.6; x += 0.9) for (let r = 0; r < rows; r++) Bx(0.894, 0.012, sd - 0.006, x + 0.45, 0.096, FEN + 0.05 + sd * (r + 0.5), shade(PV, 0.93 + rnd() * 0.1), STONE, { gloss: 0.08 }, 0.003);
     const prof = [[-0.075, 0], [0.075, 0], [0.075, 0.1], [0.045, 0.14], [-0.075, 0.14]];
-    for (let x = -33.5; x < 26; x += 0.915) S(moulding(prof, 0.909), shade(0x8a8680, 0.94 + rnd() * 0.08), STONE, x + 0.4575, 0, KERB, [0, 0, 0], { gloss: 0.08, grain: XA });
+    if (late()) await breath(); for (let x = -33.5; x < 26; x += 0.915) S(moulding(prof, 0.909), shade(0x8a8680, 0.94 + rnd() * 0.08), STONE, x + 0.4575, 0, KERB, [0, 0, 0], { gloss: 0.08, grain: XA });
     Bx(60, 0.02, 8, -4, 0.0, KERB + 4.08, 0x3c3e42, STONE, { gloss: 0.1 }, 0.004);
     for (let x = -32; x < 26; x += 3) Bx(1.6, 0.004, 0.1, x, 0.012, KERB + 4.1, 0xf2f2f0, PAINT, { gloss: 0.3 }, 0.0015);
     // a road gully by the kerb, a cover in the pavement
@@ -340,21 +341,21 @@ export function buildLewisFront(k, scene, { HX1, HZ1, TOP, roofMat, roofEnd }) {
   { const lx = -5.0, lz = KERB - 0.35, G = 0x8a8e92, lo = { gloss: 0.5 };
     S(lath([[0.13, 0], [0.13, 0.55], [0.11, 0.6], [0.095, 0.64], [0.075, 6.0], [0.06, 6.0], [0, 6.0]], 16), G, METAL, lx, 0.1, lz, [0, 0, 0], lo);
     Bx(0.09, 0.3, 0.01, lx, 0.38, lz - 0.128, shade(G, 0.92), METAL, lo, 0.003); S(new THREE.CylinderGeometry(0.008, 0.008, 0.006, 3).rotateX(Math.PI / 2), 0x2a2a2a, METAL, lx, 0.38, lz - 0.135, [0, 0, 0], lo);
-    S(ring(0.088, 0.012, 16, 6).rotateX(Math.PI / 2), shade(G, 0.9), METAL, lx, 2.6, lz, [0, 0, 0], lo);
+    if (late()) await breath(); S(ring(0.088, 0.012, 16, 6).rotateX(Math.PI / 2), shade(G, 0.9), METAL, lx, 2.6, lz, [0, 0, 0], lo);
     S(lath([[0.06, 0], [0.04, 0.04], [0, 0.06]], 12), G, METAL, lx, 6.1, lz, [0, 0, 0], lo);
     pipeRun(k, [[lx, 5.6, lz], [lx, 5.95, lz + 0.1], [lx, 6.05, lz + 0.4], [lx, 5.98, lz + 0.66]], 0.035, G, { kind: METAL, gloss: 0.5 });
     Bx(0.3, 0.1, 0.5, lx, 5.95, lz + 0.72, 0x5a5e62, METAL, lo, 0.02); Bx(0.26, 0.04, 0.44, lx, 5.885, lz + 0.72, 0xfff4d0, GLAZE, { gloss: 0.9 }, 0.015);
     k.halo(lx, 5.84, lz + 0.72, 1.0, 0xfff0c0); }
   const PC = (geo, col, m) => { if (m) geo.applyMatrix4(m); parts.push(part(geo, col)); };
-  car({ blockers: [], colliders: [] }, { add() {} }, { x: -3.2, z: KERB + 1.1, ry: Math.PI / 2, col: 0xeeeeee, kind: 'hatch' }, PC);
+  if (late()) await breath(); car({ blockers: [], colliders: [] }, { add() {} }, { x: -3.2, z: KERB + 1.1, ry: Math.PI / 2, col: 0xeeeeee, kind: 'hatch' }, PC);
   // hedges along the far side of the road, so there's no edge
-  leafyHedge(k, -30, KERB + 8.4, 24, KERB + 9.4, 1.8);
+  if (late()) await breath(); leafyHedge(k, -30, KERB + 8.4, 24, KERB + 9.4, 1.8);
 
   // street-level dressing: a painted plinth along the foot of the houses (green algae low down), the wheelie bins on the drive
-  for (const [a, b, z] of [[-6.6, 1.55, FZ], [2.65, 3.25, FZ], [3.35, HX1 - 0.2, FZ], [HX1 - 0.1, HX1 + 0.1, FZ], [-12.6, -7.55, HZ1 + 0.01], [-6.45, -6.6, HZ1 + 0.01]]) if (b > a) {
+  if (late()) await breath(); for (const [a, b, z] of [[-6.6, 1.55, FZ], [2.65, 3.25, FZ], [3.35, HX1 - 0.2, FZ], [HX1 - 0.1, HX1 + 0.1, FZ], [-12.6, -7.55, HZ1 + 0.01], [-6.45, -6.6, HZ1 + 0.01]]) if (b > a) {
     Bx(b - a, 0.32, 0.05, (a + b) / 2, 0.16, z + 0.025, 0x6e6c66, STONE, { gloss: 0.1 }, 0.004); Bx(b - a, 0.03, 0.07, (a + b) / 2, 0.33, z + 0.035, 0x8a8880, STONE, { gloss: 0.15 }, 0.008);
     for (let x = a + 0.4; x < b - 0.3; x += 1.1 + rnd() * 0.8) Bx(0.12 + rnd() * 0.2, 0.1, 0.002, x, 0.06, z + 0.052, 0x55604a, STONE, { gloss: 0.05 }, 0.0008); }
-  for (const [i, x] of [HX1 + 2.9, HX1 + 3.6, HX1 + 4.3].entries()) wheelieBin(k, { x, z: HZ1 + 0.9, ry: Math.PI, col: 0x2a2c2e, lidCol: [0x2e6a3a, 0x1f4f9f, 0x5a4a3a][i] });
+  if (late()) await breath(); for (const [i, x] of [HX1 + 2.9, HX1 + 3.6, HX1 + 4.3].entries()) { if (late()) await breath(); wheelieBin(k, { x, z: HZ1 + 0.9, ry: Math.PI, col: 0x2a2c2e, lidCol: [0x2e6a3a, 0x1f4f9f, 0x5a4a3a][i] }); }
 
   scene.add(new THREE.Mesh(mergeGeometries(parts, false), new THREE.MeshLambertMaterial({ vertexColors: true })));
   // the glass: a soft sky gradient with a diagonal sheen, half see-through so the nets still show behind

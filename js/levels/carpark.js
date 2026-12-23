@@ -12,6 +12,8 @@ import { canvasTex, canvasGone, tileTex } from './kit.js';
 import { tag, sp, bev, turned, PAINT, GLAZE, METAL, LEATHER, STONE } from './surface.js';
 import { terrace, leafyHedge, leafyBall } from './outdoor.js';
 import { groundPatch } from './ground.js';
+import { late, breath } from '../breath.js';
+import { atFinish } from './kit.js';
 
 // the walkable car park (and the front of the pub): metres, pub coordinates
 export const CARPARK = [[0.5, -21.7], [7.2, -21.7], [7.2, -23.9], [16.5, -23.9], [16.5, -6.95], [6.12, -6.95], [6.12, -8.88], [3.72, -8.88], [5.64, -11.28], [5.64, -13.2], [4.2, -14.16], [2.28, -14.16], [0.36, -12.24], [0.36, -15.12], [0.5, -15.12]];
@@ -22,7 +24,7 @@ export const LEWIS_CAR = { x: 8.35, z: -10.88 };
 
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
-export function buildCarPark(k, scene, { brick }) {
+export async function buildCarPark(k, scene, { brick }) {
   const P = (geo, col, m) => { if (m) geo.applyMatrix4(m); k.parts.push(part(geo, col)); };
   // (a long box in pieces of 6m at most: the road's 120m kerbs and bed as single faces were drawn wrong where they ran
   // past the eye, a line of road showing through the walls (tests/sightlines.test.mjs), and the whole length was drawn
@@ -56,10 +58,10 @@ export function buildCarPark(k, scene, { brick }) {
   // the verge over to the left (in front of the toilets and the restaurant): grass, a hedge, trees
   // (ground.js: rough grass that only rises off the solid bed under it, flat at the kerbs and the pavement)
   // (flat, under the floor, where it runs on in under the toilets: its bumps came up through the gents' tiles)
-  for (const [x0, z0, x1, z1, seed] of [[-16.6, -24.0, 0.5, -15.1, 31], [0.45, -23.95, 7.2, -21.7, 32]]) groundPatch(k, { x0, z0, x1, z1, y: -0.004, step: 0.25, amp: 0.035, bias: 0, seed, edge: 0.3, kind: 'rough', tile: 1.6, flat: [{ x0: -10.3, z0: -16.2, x1: 0.5, z1: -15.0, pad: 0.35 }] });
+  if (late()) await breath(); for (const [x0, z0, x1, z1, seed] of [[-16.6, -24.0, 0.5, -15.1, 31], [0.45, -23.95, 7.2, -21.7, 32]]) groundPatch(k, { x0, z0, x1, z1, y: -0.004, step: 0.25, amp: 0.035, bias: 0, seed, edge: 0.3, kind: 'rough', tile: 1.6, flat: [{ x0: -10.3, z0: -16.2, x1: 0.5, z1: -15.0, pad: 0.35 }] });
   // the road: two lanes, a dashed white line, double yellows along our side, the kerbs and pavements both sides
   for (const [z0, z1, t, y, rep] of [[-31.2, -25.2, ROAD, 0.003, 4], [-25.2, -23.95, FLAGS, 0.12, 0.6], [-32.6, -31.2, FLAGS, 0.12, 0.6]]) {
-    const m = k.floor(-60, z0, 60, z1, t, y, rep); if (!m.geometry.attributes.color) { m.geometry.dispose(); m.geometry = new THREE.PlaneGeometry(120, z1 - z0, 20, 1); } }      // (in 6m pieces too)
+    if (late()) await breath(); const m = k.floor(-60, z0, 60, z1, t, y, rep); if (!m.geometry.attributes.color) { m.geometry.dispose(); m.geometry = new THREE.PlaneGeometry(120, z1 - z0, 20, 1); } }      // (in 6m pieces too)
   B(120, 0.12, 0.14, 0, 0.06, -25.2, 0x8a8680); B(120, 0.12, 0.14, 0, 0.06, -31.2, 0x8a8680); B(120, 0.12, 1.3, 0, 0.06, -24.6, 0x9d978d); B(120, 0.12, 1.4, 0, 0.06, -31.9, 0x9d978d);
   for (let x = -58; x < 58; x += 3) B(1.6, 0.005, 0.12, x, 0.008, -28.2, 0xf2f2f2);
   for (const z of [-25.42, -25.55]) B(120, 0.005, 0.08, 0, 0.008, z, 0xf4c20d);
@@ -87,9 +89,9 @@ export function buildCarPark(k, scene, { brick }) {
   paint('STAFF', 9.6, -10.88, Math.PI / 2, 1.4, 0.45, '#f4c20d', 90); paint('STAFF', 9.6, -8.43, Math.PI / 2, 1.4, 0.45, '#f4c20d', 90);
   { const t = canvasTex(256, 256, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = '#f4c20d'; g.lineWidth = 14; g.strokeRect(7, 7, w - 14, h - 14); g.lineWidth = 9; for (let i = -h; i < w; i += 46) { g.beginPath(); g.moveTo(i, h); g.lineTo(i + h, 0); g.stroke(); } });
     const m = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4), new THREE.MeshLambertMaterial({ map: t, transparent: true, polygonOffset: true, polygonOffsetFactor: -2 })); m.rotation.x = -Math.PI / 2; m.position.set(7.0, 0.011, -13.6); scene.add(m);
-    paint('KEEP CLEAR', 7.0, -15.2, Math.PI, 2.2, 0.45, '#f4c20d', 90); }
+    if (late()) await breath(); paint('KEEP CLEAR', 7.0, -15.2, Math.PI, 2.2, 0.45, '#f4c20d', 90); }
   // the way out: arrows, EXIT, a stop line at the barrier
-  paint('EXIT \uE052', 11.2, -20.2, Math.PI, 1.8, 0.7, '#f2f2f0', 120); paint('\uE053 IN', 9.0, -16.5, 0, 1.4, 0.6, '#f2f2f0', 120); paint('\uE052', 11.2, -12.5, Math.PI, 0.8, 0.9, '#f2f2f0', 200);
+  if (late()) await breath(); paint('EXIT \uE052', 11.2, -20.2, Math.PI, 1.8, 0.7, '#f2f2f0', 120); paint('\uE053 IN', 9.0, -16.5, 0, 1.4, 0.6, '#f2f2f0', 120); paint('\uE052', 11.2, -12.5, Math.PI, 0.8, 0.9, '#f2f2f0', 200);
   line(7.3, -23.3, 16.3, -23.3, 0xf2f2f0, 0.25); paint('SLOW', 11.8, -22.5, Math.PI, 1.6, 0.55, '#f2f2f0', 110);
 
   // ---------------------------------------------------------------- the walls round it, hedges, trees
@@ -97,10 +99,10 @@ export function buildCarPark(k, scene, { brick }) {
     k.texBox(along ? L : 0.25, h, along ? 0.25 : L, (x0 + x1) / 2, h / 2, (z0 + z1) / 2, brick, { tile: 0.9 }); k.box(along ? L + 0.06 : 0.33, 0.07, along ? 0.33 : L + 0.06, (x0 + x1) / 2, h + 0.035, (z0 + z1) / 2, 0xb8b0a4); blk(x0 - 0.15, z0 - 0.15, x1 + 0.15, z1 + 0.15, h);
     for (let s = 0; s <= L + 0.01; s += 3.0) { const x = x0 + (x1 - x0) * s / L, z = z0 + (z1 - z0) * s / L; k.texBox(0.36, h + 0.15, 0.36, x, (h + 0.15) / 2, z, brick, { tile: 0.9 }); k.box(0.42, 0.08, 0.42, x, h + 0.19, z, 0xb8b0a4); } };
   wall(0.5, -21.75, 7.2, -21.75); wall(7.2, -21.75, 7.2, -23.77); wall(16.55, -23.77, 16.55, -6.95); wall(10.98, -6.92, 16.55, -6.92); wall(0.42, -21.75, 0.42, -15.27);
-  leafyHedge(k, 0.6, -23.8, 7.0, -22.0, 1.4); leafyHedge(k, 16.75, -23.6, 17.5, -7.2, 1.7);
+  if (late()) await breath(); leafyHedge(k, 0.6, -23.8, 7.0, -22.0, 1.4); leafyHedge(k, 16.75, -23.6, 17.5, -7.2, 1.7);
   const tree = (x, z, h = 4.5, r = 1.5) => { k.cyl(0.13, 0.18, h, x, h / 2, z, 0x4a3524, 10); for (let i = 0; i < 6; i++) { const a = i * 1.05; leafyBall(k, x + Math.cos(a) * r * 0.45, h + Math.sin(i * 2.1) * 0.3, z + Math.sin(a) * r * 0.45, r * 0.62, { n: 30, r: 0.16 }); } leafyBall(k, x, h + 0.55, z, r * 0.7, { n: 30, r: 0.16 }); blk(x - 0.25, z - 0.25, x + 0.25, z + 0.25, 3); };
-  tree(-2.5, -20.5); tree(-8.5, -21.0, 5.0, 1.8); tree(-13.5, -19.5, 4.8, 1.6);
-  leafyHedge(k, -16.4, -17.5, 0.3, -16.85, 1.1);      // (in front of the hotel and the walkway's posts, not through them)
+  if (late()) await breath(); tree(-2.5, -20.5); tree(-8.5, -21.0, 5.0, 1.8); tree(-13.5, -19.5, 4.8, 1.6);
+  if (late()) await breath(); leafyHedge(k, -16.4, -17.5, 0.3, -16.85, 1.1);      // (in front of the hotel and the walkway's posts, not through them)
 
   // ---------------------------------------------------------------- lamp posts (lit), bins, the barrier and ticket post
   // (2.31.193) a cast base with its flange bolts, a tapering column with collars, a cap, an arm out on a curved brace, and a
@@ -117,7 +119,7 @@ export function buildCarPark(k, scene, { brick }) {
     S(bev(0.27, 0.1, 0.6, 0.045, 2), 0x2a2e34, METAL, 0.45, at(0.95, 5.1), R0); S(bev(0.29, 0.02, 0.62, 0.01), 0x1e2226, METAL, 0.5, at(0.95, 5.045), R0);   // the head and its rim
     S(bev(0.21, 0.014, 0.5, 0.006), 0xfff4d0, GLAZE, 0.9, at(0.95, 5.03), R0);
     k.halo(x + ax * 0.95, 4.95, z + az * 0.95, 1.4, 0xfff0c0); blk(x - 0.19, z - 0.19, x + 0.19, z + 0.19, 5); };
-  lamp(10.8, -21.4, Math.PI / 2); lamp(16.1, -14.8, -Math.PI / 2); lamp(11.2, -7.6, Math.PI); lamp(1.0, -16.45, Math.PI / 2, 0xc8202a);      // (the red one with the floodlight: in front of the walkway, as in the photo)
+  if (late()) await breath(); lamp(10.8, -21.4, Math.PI / 2); lamp(16.1, -14.8, -Math.PI / 2); lamp(11.2, -7.6, Math.PI); lamp(1.0, -16.45, Math.PI / 2, 0xc8202a);      // (the red one with the floodlight: in front of the walkway, as in the photo)
   // the big commercial bins and the bottle bank, by the side wall
   // (2.31.193) a four-wheeled bin: the body (a moulded rim, ribs down its sides, the lifting trunnions), a domed lid
   // hinged at the back with its two grips, castors on forks, the push bar; a bottle bank with three holes and their
@@ -130,7 +132,7 @@ export function buildCarPark(k, scene, { brick }) {
     for (const sx of [-0.45, 0.45]) for (const sz of [-0.33, 0.33]) { S(bev(0.08, 0.05, 0.08, 0.01), 0x2a2a2a, METAL, 0.5, [x + sx, 0.135, z + sz]); S(new THREE.CylinderGeometry(0.055, 0.055, 0.04, 14).rotateZ(Math.PI / 2), 0x111111, LEATHER, 0.2, [x + sx, 0.055, z + sz]); }
     S(new THREE.CylinderGeometry(0.016, 0.016, 1.0, 8).rotateZ(Math.PI / 2), 0x9a9a9a, METAL, 0.6, [x, 1.0, z - 0.5]); for (const sx of [-0.48, 0.48]) S(new THREE.CylinderGeometry(0.014, 0.014, 0.05, 6).rotateX(Math.PI / 2), 0x9a9a9a, METAL, 0.6, [x + sx, 1.0, z - 0.47]);
     blk(x - 0.65, z - 0.5, x + 0.65, z + 0.5, 1.3); };
-  euro(15.6, -6.0 - 2.2, 0x2e6b30); euro(14.2, -8.2, 0x2a2a2a);
+  if (late()) await breath(); euro(15.6, -6.0 - 2.2, 0x2e6b30); euro(14.2, -8.2, 0x2a2a2a);
   { const x = 13.0, z = -8.25; S(bev(1.4, 1.45, 1.0, 0.08, 2), 0x1f6fa8, PAINT, 0.35, [x, 0.75, z]); S(bev(1.44, 0.05, 1.04, 0.02), 0x175a8a, PAINT, 0.35, [x, 0.06, z]);
     S(turned([[0.05, 0], [0.05, 0.12], [0.12, 0.14], [0.13, 0.17], [0.1, 0.2], [0, 0.21]], 16), 0x1a1a1a, PAINT, 0.4, [x, 1.475, z]);   // the lifting mushroom
     for (let i = 0; i < 3; i++) { const hx = x - 0.4 + i * 0.4; S(new THREE.TorusGeometry(0.1, 0.018, 6, 20), 0x111111, LEATHER, 0.3, [hx, 1.25, z - 0.5]); S(new THREE.CylinderGeometry(0.1, 0.1, 0.01, 16).rotateX(Math.PI / 2), 0x0a0a0a, LEATHER, 0.1, [hx, 1.25, z - 0.497]); }
@@ -145,7 +147,7 @@ export function buildCarPark(k, scene, { brick }) {
     S(bev(0.38, 0.12, 0.38, 0.03, 2), 0xd32f2f, PAINT, 0.45, [x, 1.12, z]);
     const M = new THREE.Matrix4().makeRotationZ(1.2).premultiply(new THREE.Matrix4().makeTranslation(x, 1.0, z + 0.2)), A = (g, col, kd, gl) => { g.applyMatrix4(M); k.parts.push(tag(part(g, col), kd, gl)); };
     A(new THREE.CylinderGeometry(0.09, 0.09, 0.05, 18).rotateX(Math.PI / 2), 0x2a2a2a, METAL, 0.5); A(bev(0.16, 0.14, 0.06, 0.02).translate(-0.12, 0, 0), 0x2a2a2a, METAL, 0.45);   // the hub, the counterweight
-    for (let i = 0; i < 9; i++) { const r0 = 0.04 - i * 0.002; A(bev(0.4, r0 * 1.6, r0 * 1.4, 0.01).translate(0.2 + i * 0.4, 0, 0), i % 2 ? 0xd32f2f : 0xffffff, PAINT, 0.5); }
+    if (late()) await breath(); for (let i = 0; i < 9; i++) { const r0 = 0.04 - i * 0.002; A(bev(0.4, r0 * 1.6, r0 * 1.4, 0.01).translate(0.2 + i * 0.4, 0, 0), i % 2 ? 0xd32f2f : 0xffffff, PAINT, 0.5); }
     blk(x - 0.2, z - 0.2, x + 0.2, z + 0.2, 1.2);
     const tx = 8.3, tz = -22.6; S(bev(0.5, 0.06, 0.45, 0.01), 0x8a8680, STONE, 0.1, [tx, 0.03, tz]); S(bev(0.45, 1.3, 0.4, 0.03, 2), 0x2a2a2a, PAINT, 0.4, [tx, 0.71, tz]);
     S(bev(0.5, 0.05, 0.48, 0.02, 2), 0x1e1e1e, PAINT, 0.45, [tx, 1.385, tz + 0.03], [0.12, 0, 0]);   // its hood
@@ -174,8 +176,8 @@ export function buildCarPark(k, scene, { brick }) {
     // each board hangs on two S-hooks from the one above it (the first from the lower rail)
     const hang = (text, y, hh, o, top) => { S(bev(2.04, hh + 0.08, 0.1, 0.015), DK, PAINT, 0.35, [sx, y, sz]); for (const [dz, ry] of [[0.051, 0], [-0.051, Math.PI]]) board(text, sx, sz + dz, ry, 1.96, hh, y, o);
       const yt = y + (hh + 0.08) / 2; for (const dx of [-0.8, 0.8]) S(new THREE.CylinderGeometry(0.006, 0.006, top - yt, 6), 0x2a2a2a, METAL, 0.55, [sx + dx, (top + yt) / 2, sz]); };
-    hang('The Lighthouse\nRestaurant', 2.6, 0.62, { bg: '#fbfaf6', fg: '#1b3a5a', border: '#8a8a8a', size: 64 }, 3.01);
-    hang('SUNDAY CARVERY\nALL YOU CAN EAT · 12 TIL 4\n(RONNIE — ONE PLATE. WE MEAN IT.)', 1.81, 0.72, { bg: '#121212', fg: '#f4f0e6', border: '#c9a24a', size: 46 }, 2.25);
+    if (late()) await breath(); hang('The Lighthouse\nRestaurant', 2.6, 0.62, { bg: '#fbfaf6', fg: '#1b3a5a', border: '#8a8a8a', size: 64 }, 3.01);
+    if (late()) await breath(); hang('SUNDAY CARVERY\nALL YOU CAN EAT · 12 TIL 4\n(RONNIE — ONE PLATE. WE MEAN IT.)', 1.81, 0.72, { bg: '#121212', fg: '#f4f0e6', border: '#c9a24a', size: 46 }, 2.25);
     hang('LIVE TONIGHT\nTHE BALTI BOYS', 1.05, 0.6, { bg: '#121212', fg: '#e53935', border: null, size: 64 }, 1.41);
     k.halo(sx, 3.2, sz - 0.5, 1.4, 0xfff0c0);
     // the VACANCIES board on its own black posts, along the hedge
@@ -185,7 +187,7 @@ export function buildCarPark(k, scene, { brick }) {
     k.texBox(6.47, 0.42, 0.24, 3.785, 0.21, -23.83, brick, { tile: 0.9 }); S(bev(6.47, 0.06, 0.32, 0.015, 2), 0xb8b0a4, STONE, 0.12, [3.785, 0.45, -23.83]);   // (stopped at the pier)
     for (const [w, d, x, z] of [[4.2, 0.18, -2.2, -23.86], [0.18, 1.5, -4.25, -23.1]]) for (let i = 0; i < 2; i++) S(bev(w, 0.155, d, 0.012), [0x1a1a1a, 0x221e1a][i], 1, 0.15, [x, 0.08 + i * 0.16, z]);   // sleepers, two high
     leafyBall(k, 2.55, 0.55, -22.75, 0.6, { n: 40, r: 0.14 }); leafyBall(k, 6.05, 0.5, -22.65, 0.5, { n: 30, r: 0.13 });
-    leafyBall(k, -1.2, 0.5, -23.1, 0.55, { n: 34, r: 0.13 });
+    if (late()) await breath(); leafyBall(k, -1.2, 0.5, -23.1, 0.55, { n: 34, r: 0.13 });
     // the brick planters along the front with spiky palms (on the verge, off the pavement)
     for (const [x, z] of [[-0.5, -15.75], [-2.6, -15.75]]) { k.texBox(1.3, 0.55, 0.7, x, 0.275, z, brick, { tile: 0.9 }); for (const [w, d, ox, oz] of [[1.3, 0.08, 0, -0.34], [1.3, 0.08, 0, 0.34], [0.08, 0.6, -0.61, 0], [0.08, 0.6, 0.61, 0]]) S(bev(w, 0.05, d, 0.012, 2), 0xb8b0a4, STONE, 0.12, [x + ox, 0.575, z + oz]);   // the coping round its top
       S(bev(1.14, 0.02, 0.6, 0.008), 0x3a2a1c, STONE, 0.05, [x, 0.56, z]); for (let i = 0; i < 14; i++) S(bev(0.05, 0.012, 0.03, 0.004), 0x6a4a2a, 1, 0.1, [x - 0.5 + (i * 0.37) % 1.0, 0.574, z - 0.22 + (i * 0.23) % 0.44], [0, i, 0]);   // soil, bark chips
@@ -211,7 +213,7 @@ export function buildCarPark(k, scene, { brick }) {
     { x: LEWIS_CAR.x, z: LEWIS_CAR.z, ry: -Math.PI / 2, col: 0xc8102e, kind: 'hatch', plate: 'LE7 WIS', smashed: true },
     { x: 8.62, z: -8.43, ry: -Math.PI / 2, col: 0x3a3e44, kind: 'saloon', plate: 'ST4 FF1' },
   ];
-  for (const c of cars) car(k, scene, c, P);
+  if (late()) await breath(); for (const c of cars) { if (late()) await breath(); car(k, scene, c, P); }
   // a lone trolley someone's left in the empty bay
   // (2.31.194) a wire basket (a rolled rim, wires down the sides and ends, a grid floor), the tube chassis down to four
   // castors on swivel forks, a bottom tray, the handle with its red grip and the coin lock
@@ -230,20 +232,20 @@ export function buildCarPark(k, scene, { brick }) {
     blk(x - 0.35, z - 0.45, x + 0.35, z + 0.45, 1); }
 
   // ---------------------------------------------------------------- round about: houses across the road and down the side
-  terrace(k, scene, { ox: 24, oz: -34.2, ry: Math.PI, n: 7, w: 5.0, D: 7.6, garden: 1.2, brick, seed: 11 });
-  terrace(k, scene, { ox: -12, oz: -34.2, ry: Math.PI, n: 6, w: 4.8, D: 7.4, garden: 1.2, brick, seed: 17 });
-  terrace(k, scene, { ox: -42, oz: -34.2, ry: Math.PI, n: 5, w: 5.0, D: 7.6, garden: 1.2, brick, seed: 23 });
-  terrace(k, scene, { ox: 21.0, oz: 15.5, ry: Math.PI / 2, n: 8, w: 4.8, D: 7.5, garden: 2.0, brick, seed: 29 });
+  if (late()) await breath(); terrace(k, scene, { ox: 24, oz: -34.2, ry: Math.PI, n: 7, w: 5.0, D: 7.6, garden: 1.2, brick, seed: 11 });
+  if (late()) await breath(); terrace(k, scene, { ox: -12, oz: -34.2, ry: Math.PI, n: 6, w: 4.8, D: 7.4, garden: 1.2, brick, seed: 17 });
+  if (late()) await breath(); terrace(k, scene, { ox: -42, oz: -34.2, ry: Math.PI, n: 5, w: 5.0, D: 7.6, garden: 1.2, brick, seed: 23 });
+  if (late()) await breath(); terrace(k, scene, { ox: 21.0, oz: 15.5, ry: Math.PI / 2, n: 8, w: 4.8, D: 7.5, garden: 2.0, brick, seed: 29 });
   // a corner shop over the road: a flat-fronted shop, its fascia, a canopy, shutters half up, an A-board
-  { const x = 30, z = -35.5; k.texBox(9, 6.2, 8, x, 3.1, z - 4, brick, { tile: 1 }); k.box(9.2, 0.2, 8.2, x, 6.3, z - 4, 0x5a5650);
+  if (late()) await breath(); { const x = 30, z = -35.5; k.texBox(9, 6.2, 8, x, 3.1, z - 4, brick, { tile: 1 }); k.box(9.2, 0.2, 8.2, x, 6.3, z - 4, 0x5a5650);
     k.box(8.6, 2.4, 0.08, x, 1.4, z + 0.02, 0x1d2a33); k.box(8.8, 0.7, 0.2, x, 3.0, z + 0.06, 0x1b6a3a);
-    k.label('OYSTERFLEET STORES · NEWS · OFF LICENCE · OPEN TIL LATE', 8.4, 0.55, [x, 3.0, z + 0.17], [0, 0, 0], { bg: '#1b6a3a', fg: '#fff', border: null, size: 60 });
-    for (let i = 0; i < 4; i++) k.box(1.9, 0.9, 0.03, x - 3.15 + i * 2.1, 2.1, z + 0.08, 0x9aa0a6); k.halo(x, 2.6, z + 0.6, 2.5, 0xfff4d0); }
+    if (late()) await breath(); k.label('OYSTERFLEET STORES · NEWS · OFF LICENCE · OPEN TIL LATE', 8.4, 0.55, [x, 3.0, z + 0.17], [0, 0, 0], { bg: '#1b6a3a', fg: '#fff', border: null, size: 60 });
+    if (late()) await breath(); for (let i = 0; i < 4; i++) k.box(1.9, 0.9, 0.03, x - 3.15 + i * 2.1, 2.1, z + 0.08, 0x9aa0a6); k.halo(x, 2.6, z + 0.6, 2.5, 0xfff4d0); }
   // street lamps along the road, a bus stop, a couple of cars parked on the far side
   for (let x = -40; x <= 40; x += 13) { k.cyl(0.06, 0.09, 5.48, x, 2.86, -32.0, 0x3a3e44, 8); k.box(0.07, 0.07, 1.2, x, 5.5, -31.45, 0x3a3e44); k.box(0.5, 0.12, 0.25, x, 5.45, -30.9, 0x2a2e34); k.box(0.42, 0.03, 0.2, x, 5.38, -30.9, 0xfff4d0); k.halo(x, 5.3, -30.9, 1.4, 0xfff0c0); }
   { const x = -6, z = -32.2; k.box(3.2, 0.06, 1.3, x, 2.45, z, 0x2a2e34); for (const dx of [-1.5, 1.5]) k.cyl(0.04, 0.04, 2.45, x + dx, 1.22, z - 0.5, 0x2a2e34, 8); k.box(3.1, 2.1, 0.03, x, 1.3, z - 0.62, 0x8ea6ba); k.box(3.0, 0.06, 0.3, x, 0.45, z - 0.4, 0x6a6e74);
     k.cyl(0.04, 0.04, 2.68, x + 2.2, 1.46, z + 0.5, 0x6a6e74, 8); k.box(0.45, 0.45, 0.04, x + 2.2, 2.6, z + 0.5, 0xd32f2f); k.label('BUS', 0.36, 0.14, [x + 2.2, 2.6, z + 0.53], [0, 0, 0], { bg: '#d32f2f', fg: '#fff', border: null, size: 80 }); }
-  for (const c of [{ x: -20, z: -30.2, ry: Math.PI / 2, col: 0x6a7a8a, kind: 'hatch', plate: 'KE12 BAB' }, { x: 2, z: -30.2, ry: Math.PI / 2, col: 0xd8c08a, kind: 'estate', plate: 'MU62 FTR' }, { x: 26, z: -26.2, ry: -Math.PI / 2, col: 0x5a1a4a, kind: 'saloon', plate: 'BU66 OFF' }]) car(k, scene, c, P);
+  if (late()) await breath(); for (const c of [{ x: -20, z: -30.2, ry: Math.PI / 2, col: 0x6a7a8a, kind: 'hatch', plate: 'KE12 BAB' }, { x: 2, z: -30.2, ry: Math.PI / 2, col: 0xd8c08a, kind: 'estate', plate: 'MU62 FTR' }, { x: 26, z: -26.2, ry: -Math.PI / 2, col: 0x5a1a4a, kind: 'saloon', plate: 'BU66 OFF' }]) { if (late()) await breath(); car(k, scene, c, P); }
 }
 
 // one car, in detail: a rounded body in its paint (a hatch, a saloon, an estate or an SUV), the glasshouse with the
@@ -259,7 +261,7 @@ function plateSlot(draw) {
     const c = document.createElement('canvas'); c.width = PL_COLS * (PL_W + 2 * PL_PAD); c.height = PL_ROWS * (PL_H + 2 * PL_PAD);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
     const A = PLATES = { c, g: c.getContext('2d'), t, mat: new THREE.MeshLambertMaterial({ map: t }), n: 0 };
-    Promise.resolve().then(() => { if (PLATES === A) PLATES = null; });      // (one picture per level build: then only the texture holds the canvas, so it can go once it's on the chip)
+    atFinish(() => { if (PLATES === A) PLATES = null; });      // (one picture per level build: then only the texture holds the canvas, so it can go once it's on the chip)
   }
   const one = document.createElement('canvas'); one.width = PL_W; one.height = PL_H; draw(one.getContext('2d'), PL_W, PL_H);
   const n = PLATES.n++, cw = PL_W + 2 * PL_PAD, ch = PL_H + 2 * PL_PAD, x = (n % PL_COLS) * cw + PL_PAD, y = Math.floor(n / PL_COLS) * ch + PL_PAD, g = PLATES.g, P = PL_PAD;

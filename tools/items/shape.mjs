@@ -42,9 +42,13 @@ export const wrapAt = (x, y, z, band, turn = 0) => { let a = Math.atan2(x, z) / 
 export async function shape(spec, RAW) {
   const src = path.join(RAW, spec.src);
   const doc = await io.read(src), root = doc.getRoot(), prim0 = root.listMeshes()[0].listPrimitives()[0];
-  const P = Float32Array.from(prim0.getAttribute('POSITION').getArray()), N = Float32Array.from(prim0.getAttribute('NORMAL').getArray());
-  const uvA = prim0.getAttribute('TEXCOORD_0'), UV = uvA ? Float32Array.from(uvA.getArray()) : null;
+  let P = Float32Array.from(prim0.getAttribute('POSITION').getArray()), N = Float32Array.from(prim0.getAttribute('NORMAL').getArray());
+  const uvA = prim0.getAttribute('TEXCOORD_0'); let UV = uvA ? Float32Array.from(uvA.getArray()) : null;
   let I = prim0.getIndices() ? Uint32Array.from(prim0.getIndices().getArray()) : Uint32Array.from({ length: P.length / 3 }, (_, i) => i);
+  // (`drop`: a stray piece Tripo left floating about: every point inside this box (the raw model's own units: [lo], [hi]) goes)
+  if (spec.drop) { const [lo, hi] = spec.drop, map = [], keep = []; for (let i = 0; i < P.length / 3; i++) if (![0, 1, 2].every(e => P[i * 3 + e] >= lo[e] && P[i * 3 + e] <= hi[e])) { map[i] = keep.length; keep.push(i); }
+    const tri = []; for (let t = 0; t < I.length; t += 3) { const v = [0, 1, 2].map(k => map[I[t + k]]); if (v.every(x => x !== undefined)) tri.push(...v); }
+    const pick = (A, k) => Float32Array.from(keep.flatMap(i => [...A.subarray(i * k, i * k + k)])); I = Uint32Array.from(tri); P = pick(P, 3); N = pick(N, 3); if (UV) UV = pick(UV, 2); }
   const n = P.length / 3; if (spec.fill) I = fillHoles(P, I); const T = I.length / 3;
   const tex0 = root.listMaterials()[0] && root.listMaterials()[0].getBaseColorTexture();
   const img = tex0 ? await sharp(Buffer.from(tex0.getImage())).removeAlpha().raw().toBuffer({ resolveWithObject: true }) : null;
@@ -80,7 +84,8 @@ export async function shape(spec, RAW) {
   const pr = spec.print || null; let printTris = [];
   const inBand = (t) => pr && pr.y && fy[t] >= pr.y[0] && fy[t] <= pr.y[1];
   if (pr && pr.kind === 'disc') printTris = [...Array(T).keys()].filter(t => Math.abs(fN[t * 3 + 1]) > 0.7 && [0, 1, 2].every(k => { const i = I[t * 3 + k]; return Math.hypot(P[i * 3], P[i * 3 + 2]) < rMax * 1.001; }));
-  else if (pr) printTris = [...Array(T).keys()].filter(t => inBand(t) && Math.abs(fN[t * 3 + 1]) < (pr.maxNy || 0.6));
+  else if (pr) printTris = [...Array(T).keys()].filter(t => inBand(t) && Math.abs(fN[t * 3 + 1]) < (pr.maxNy || 0.6)
+    && (!pr.rMin || [0, 1, 2].every(k => { const i = I[t * 3 + k]; return Math.hypot(P[i * 3], P[i * 3 + 2]) > pr.rMin * rMax; })));      // (rMin: not what's nearer the middle than that, a straw)
   const band = { lo: y0, hi: y0 + H };
   if (pr && pr.kind !== 'disc' && printTris.length) { let lo = Infinity, hi = -Infinity; for (const t of printTris) for (let q = 0; q < 3; q++) { const yy = P[I[t * 3 + q] * 3 + 1]; lo = Math.min(lo, yy); hi = Math.max(hi, yy); } band.lo = lo; band.hi = hi; }
   const wrapUV = (i) => { const x = P[i * 3], z = P[i * 3 + 2]; let a = Math.atan2(x, z) / (2 * Math.PI) + 0.5 + (pr.turn || 0); a -= Math.floor(a); return [a, (band.hi - P[i * 3 + 1]) / (band.hi - band.lo)]; };
