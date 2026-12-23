@@ -2406,13 +2406,14 @@ class SquadPuppet {
     r.animate(dt); r.sync(); this.c.fx.position.set(r.root.x, 0, r.root.z); this.placeTag(dt);
   }
   update(dt, pose) {
+    if (this.film && pose !== this.filmPose) return;      // (borrowed by Imposter's throw-out film: it moves this body till it's done, impeject.js)
     if (!this.impBody) this.layK = 0;
     if (this.impRed !== this.tagRed) { this.tagRed = this.impRed; this.drawTag(); }
-    if (this.impHidden) { if (!this.impOff) { this.impOff = true; this.impVis(false); } return; }
+    if (this.impHidden && !this.film) { if (!this.impOff) { this.impOff = true; this.impVis(false); } return; }
     if (this.impOff) { this.impOff = false; this.impVis(true); }
-    if (this.impBody) { this.layOut(dt); this.tag.visible = false; return; }
+    if (this.impBody && !this.film) { this.layOut(dt); this.tag.visible = false; return; }
     if (this.prone || this.proneK > 0) { this.proneOut(dt); return; }
-    pose = this.smoothPose(pose);
+    if (!this.film) pose = this.smoothPose(pose);
     // fatter every stage they go up (seen by everyone)
     { const want = Math.min(1, (pose.st || 0) / (STAGES.length - 1)); this.fatNow = (this.fatNow || 0) + (want - (this.fatNow || 0)) * Math.min(1, dt * 3); this.c.rag.fat = Math.min(1, this.fatNow * 1.3);
       // ...and drawn bigger: a little taller (their head is up there: heightOf) and much wider (widthOf, 3x at the top)
