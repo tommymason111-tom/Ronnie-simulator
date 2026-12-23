@@ -1,22 +1,22 @@
 {
  "note": "tools/hands/holds.mjs: how everybody holds S&D's bomb, as js/grips.js fits it. Run it again when js/grips.js's fit changes",
- "fit": "98fe2ff5c82d",
+ "fit": "7037e0fa5886",
  "ms": {
-  "aidan": 331,
-  "aidanw": 107,
-  "alfie": 105,
-  "ben": 94,
+  "aidan": 214,
+  "aidanw": 105,
+  "alfie": 67,
+  "ben": 70,
   "chloe": 101,
-  "connor": 74,
-  "dylan": 103,
-  "ethan": 129,
+  "connor": 59,
+  "dylan": 122,
+  "ethan": 112,
   "harry": 70,
-  "ian": 63,
-  "joe": 47,
-  "lewis": 87,
-  "noah": 92,
-  "oliver": 204,
-  "ronnie": 64,
-  "tommy": 57
+  "ian": 47,
+  "joe": 39,
+  "lewis": 80,
+  "noah": 82,
+  "oliver": 185,
+  "ronnie": 59,
+  "tommy": 44
  }
 }
