@@ -204,6 +204,8 @@ const _kx = new THREE.Vector3(1, 0, 0);      // (the knife's blade points along 
 export function orbitEye(yaw, pitch, piv, D, minY, out = new THREE.Vector3()) {
   const c = Math.cos(pitch); return out.set(piv.x + Math.sin(yaw) * c * D, Math.max(minY, piv.y - Math.sin(pitch) * D), piv.z + Math.cos(yaw) * c * D);
 }
+const _cE = new THREE.Vector3(), _cP = new THREE.Vector3(), _cM = new THREE.Matrix4(), _cF = new THREE.Frustum(), _cS = new THREE.Sphere();
+const SEEN_AT = [[0, 0], [0, -0.35], [1, -0.3], [-1, -0.3], [0, -1.1], [1, -1], [-1, -1], [0, 0.25]];      // (thinFar: across, up)
 export class Imposter {
   // g: { scene, room, player, net, mp, words, renderer, camera, items, tommy, avatarOf(id), selfBody(), charName(c), showBanner, restart(), leave() }
   constructor(g, nImp) {
@@ -738,6 +740,22 @@ export class Imposter {
   }
   dropBody(b) { if (b.grp) this.grp.remove(b.grp); if (b.pup) { try { b.pup.dispose(); } catch (e) {} b.pup = null; } }
   avatar(id) { if (id === this.me) return this.g.selfBody(); const p = this.net.players.get(id); return p && p.avatar; }
+  // PEOPLE YOU CAN'T SEE ARE MOVED EVERY THIRD FRAME (main.js SquadPuppet.update, av.thin): with 20 in the pub, working out
+  // everyone's walk and hands was over half of each frame's JavaScript, most of it for people behind you or behind a wall.
+  // All still drawn as ever. Not while anything else is looking: the film, the replay, the security cameras
+  thinFar() {
+    const cam = this.g.camera, all = this.phase === 'over' || (this.film && this.film.t >= 0) || this.camsGame || this.g.renderer.xr.isPresenting || (this.replay && this.replay.playing), nw = performance.now(); let k = 0;
+    if (!all) { _cF.setFromProjectionMatrix(_cM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); _cE.setFromMatrixPosition(cam.matrixWorld); }
+    for (const np of this.net.players.values()) { const av = np.avatar; if (!av || !av.pos) continue; k++; if (all) { av.thin = 0; continue; }
+      const p = av.pos; _cS.center.set(p.x, p.y - 0.7, p.z); _cS.radius = 2;
+      if (Math.hypot(p.x - _cE.x, p.z - _cE.z) < 3) { av.thin = 0; continue; }
+      if (!_cF.intersectsSphere(_cS)) { av.thin = k; continue; }      // (off the screen, with room to spare)
+      if (!(nw < av.sightAt)) { av.sightAt = nw + 90 + Math.random() * 40; av.walled = !this.seen(_cE, av); }
+      av.thin = av.walled ? k : 0; }
+  }
+  // is any of them in sight (head, chest, knees and either side of them)?
+  seen(e, av) { const p = av.pos, d = Math.hypot(p.x - e.x, p.z - e.z) || 1, sx = -(p.z - e.z) / d * 0.6, sz = (p.x - e.x) / d * 0.6, room = this.g.room;      // (p.y: their eyes)
+    for (const [k, h] of SEEN_AT) if (sightClear(room, e, _cP.set(p.x + sx * k, Math.max(0.3, p.y + h), p.z + sz * k))) return true; return false; }
   // every player's character in the right state: alive (normal), a body (flat on the floor), a ghost (gone, unless
   // you're a ghost too), down a trapdoor (gone)
   syncPuppets() {
@@ -1152,6 +1170,7 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
       this.alertEl.classList.add('on'); this.alertEl.innerHTML = crit ? `\uE049 KEG PRESSURE! ${left}s<br><small>FIX BOTH VALVES: KEG ROOM ${this.sab.fixed[0] ? '\uE04A' : '\uE04B'} · KITCHEN ${this.sab.fixed[1] ? '\uE04A' : '\uE04B'}</small>` : '\uE09B LIGHTS OUT!<br><small>FIX THE FUSE BOX IN THE STAFF ROOM</small>';
       if (crit && (this.alarmT -= dt) <= 0) { this.alarmT = 1.1; sfx('alarm', null, 0.5); } }
     this.syncTick = (this.syncTick || 0) - dt; if (this.syncTick <= 0) { this.syncTick = 0.5; this.syncPuppets(); }
+    this.thinFar();
     // VR buttons: right A = use / report, left X = kill, left Y = sabotage, left grip-click (stick) = trapdoor
     if (xr) { const pad = (hand) => { const h = (P.hands || []).find(h => h.source && h.handedness === hand); return h && h.source.gamepad; }, R = pad('right'), L = pad('left');
       const press = (key, gp, i) => { const on = !!(gp && gp.buttons[i] && gp.buttons[i].pressed), was = this.btnWas[key]; this.btnWas[key] = on; return on && !was; };
@@ -1305,6 +1324,6 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
     const mp = this.g.mp; mp.noPunch = false; mp.chatGate = null; mp.chatRecvGate = null; this.g.player.noGrab = false;
     this.g.scene.fog = this.fog0 || null; this.g.scene.userData.fogLock = false; this.g.player.menuLock = false;
     for (const p of this.players.values()) { const av = this.avatar(p.id); if (av) { av.impBody = av.impHidden = av.impRed = av.tagLOS = false; av.impLaid = false; } }
-    for (const np of this.net.players.values()) if (np.avatar) { np.avatar.noTag = false; if (np.avatar.impNever) np.avatar.impNever = np.avatar.emote.never = false; }      // (name tags back)
+    for (const np of this.net.players.values()) if (np.avatar) { np.avatar.noTag = false; np.avatar.thin = 0; if (np.avatar.impNever) np.avatar.impNever = np.avatar.emote.never = false; }      // (name tags back)
   }
 }

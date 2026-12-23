@@ -2407,6 +2407,9 @@ class SquadPuppet {
   }
   update(dt, pose) {
     if (this.film && pose !== this.filmPose) return;      // (borrowed by Imposter's throw-out film: it moves this body till it's done, impeject.js)
+    // (Imposter: someone out of sight, moved every third frame, a different third for each: imposter.js thinFar)
+    if (this.thin && !this.film && !this.first && !(this.down > 0) && !this.impBody) { this.thinDt = (this.thinDt || 0) + dt; if ((this.thinN = (this.thinN ?? this.thin) + 1) % 3) return; dt = Math.min(0.1, this.thinDt); this.thinDt = 0; }
+    else if (this.thinDt) { dt = Math.min(0.1, dt + this.thinDt); this.thinDt = 0; }
     if (!this.impBody) this.layK = 0;
     if (this.impRed !== this.tagRed) { this.tagRed = this.impRed; this.drawTag(); }
     if (this.impHidden && !this.film) { if (!this.impOff) { this.impOff = true; this.impVis(false); } return; }
@@ -2698,7 +2701,7 @@ class SquadPuppet {
   // and red IMPOSTER tags (2.31.295). Up where they are, drawn from their next pose
   fresh() {
     this.impBody = this.impHidden = this.impRed = this.impLaid = false; this.layK = 0; this.prone = this.proneAt = null; this.proneK = 0;
-    this.tagTeam = null; this.noTag = false; this.gunHold = null; this.tpHold = null; this.holdIK = false;
+    this.tagTeam = null; this.noTag = false; this.thin = 0; this.gunHold = null; this.tpHold = null; this.holdIK = false;
     if (this.impOff) { this.impOff = false; this.impVis(true); }
     const c = this.c, r = c.rag; if (!r) return;
     this.upHold = null; this.wasDead = false; if (this.down > 0 || r.mode !== 'anim') { this.down = 0; c.state = 'idle'; if (c.setIdlePose) c.setIdlePose(c.t || 0); if (r.pose && r.pose.head) r.pose.head.identity(); r.setMode('anim'); this.first = true; }
