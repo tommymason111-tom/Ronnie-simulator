@@ -10,9 +10,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: hush, t: "fpfits", b: chromium, FITS_PART: "hush" }
-          - { n: gun, t: "sndgunhold sndfire", b: chromium }
-          - { n: sndg, t: "snd", b: chromium, SND_ONLY: "guns,fakes", ROOM_SILENT_MS: "600000" }
+          - { n: wk, t: "places", b: webkit, PLACES: "pub" }
+          - { n: wkf, t: "fpfits", b: webkit, FITS_PART: "keys,same,pick" }
+          - { n: fits, t: "fpfits", b: chromium, FITS_PART: "keys,same,pick,hush" }
+          - { n: solo, t: "snd", b: chromium, SND_ONLY: "solo,end" }
+          - { n: roam, t: "places", b: chromium, PLACES: "pub,shop" }
     defaults:
       run:
         working-directory: tests
@@ -27,5 +29,5 @@ jobs:
         env:
           BROWSER: ${{ matrix.b }}
           FITS_PART: ${{ matrix.FITS_PART }}
-          ROOM_SILENT_MS: ${{ matrix.ROOM_SILENT_MS }}
+          PLACES: ${{ matrix.PLACES }}
           SND_ONLY: ${{ matrix.SND_ONLY }}
