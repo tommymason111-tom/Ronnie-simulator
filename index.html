@@ -1672,7 +1672,7 @@
     // opens, before you've touched anything: found later (back from a game, a mate on a newer one) it's put on behind
     // the next loading screen instead, never in the middle of a game or a menu (menu.js updateNow, 2.31.261)
     window.GAME_BUILD = '2.31.462';
-    window.FACE_V = '?f=7e8792e8db';   // (on the end of every face picture's address: changes when a face does, so no browser shows a saved old one; tools/stamp.py)
+    window.FACE_V = '?f=c905538bc5';   // (on the end of every face picture's address: changes when a face does, so no browser shows a saved old one; tools/stamp.py)
     (() => { const touched = () => { window.__menuTouched = true; }; addEventListener('pointerdown', touched, { capture: true, once: true }); addEventListener('keydown', touched, { capture: true, once: true }); })();
     window.__checkVersion = (boot) => { try { fetch('./version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => {
       if (!j || !j.v || j.v === window.GAME_BUILD) return; const k = 'rs_reload_' + j.v; if (sessionStorage.getItem(k)) return;
