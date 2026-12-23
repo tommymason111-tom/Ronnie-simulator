@@ -87,6 +87,11 @@ and the PLAYER STATS page says "not switched on yet". Tested locally: `tests/sta
 Rollback: upload the code deployed on 2026-12-07 the same way (`git show 74a54e92:server/worker.js > worker.js`); the
 stats already counted stay in storage, unused.
 
+## Deployed 2026-12-23 (owner's go): Joe's face is allowed as a profile picture
+
+What ran before (below) plus `'joe'` in `FACES`, one word. PLAYER STATS is still NOT deployed. To deploy again without the stats:
+`git show 74a54e92:server/worker.js`, the crash page's header line, and `'joe'`. Rollback: the same without `'joe'`.
+
 ## Deployed 2026-12-22 (owner's go): the crash page takes its key in a header
 
 `GET /crashes` opens with `?k=<CRASH_KEY>` or the header `x-crash-key: <CRASH_KEY>`, so the key can be a network secret of
