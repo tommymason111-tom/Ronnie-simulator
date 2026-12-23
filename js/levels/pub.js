@@ -2266,9 +2266,9 @@ export function buildPub(scene) {
   }
   // the beer garden door at the end of the passage
   { const xc = (X(722) + X(788)) / 2;
-    for (const sd of [-1, 1]) { const hx = xc + sd * (X(788) - X(722)) / 2 - sd * 0.06;      // the doors folded back against the wall, hooked open
-      if (sd < 0) { k.box(0.75, 2.15, 0.05, hx + sd * 0.44, 1.08, GZ + 0.135, 0xf4f2ec, { block: true }); k.blockers[k.blockers.length - 1].pad = 0.15; k.box(0.6, 1.9, 0.02, hx + sd * 0.44, 1.08, GZ + 0.165, 0xbfdce8); k.box(0.04, 0.04, 0.04, hx + sd * 0.78, 1.0, GZ + 0.18, 0x222222); }
-      else { k.box(0.05, 2.15, 0.75, hx + 0.035, 1.08, GZ + 0.485, 0xf4f2ec, { block: true }); k.blockers[k.blockers.length - 1].pad = 0.15; k.box(0.02, 1.9, 0.6, hx, 1.08, GZ + 0.485, 0xbfdce8); k.box(0.04, 0.04, 0.04, hx - 0.03, 1.0, GZ + 0.8, 0x222222); } }      // (the right leaf can't fold flat, the gambling room's corner is in its way: it's hooked open square to the wall)
+    const hx = xc - (X(788) - X(722)) / 2 + 0.06;      // one door, folded back against the wall and hooked open. (There was a right-hand one: the gambling room's
+    // corner kept it from folding flat, so it stood square out across the way through to site A. Gone: the owner, 2026-12-23)
+    k.box(0.75, 2.15, 0.05, hx - 0.44, 1.08, GZ + 0.135, 0xf4f2ec, { block: true }); k.blockers[k.blockers.length - 1].pad = 0.15; k.box(0.6, 1.9, 0.02, hx - 0.44, 1.08, GZ + 0.165, 0xbfdce8); k.box(0.04, 0.04, 0.04, hx - 0.78, 1.0, GZ + 0.18, 0x222222);
     k.label('BEER GARDEN →', 1.2, 0.3, [xc, 2.55, Z(1645) - 0.115], [0, Math.PI, 0], { bg: '#2e7d32', fg: '#fff', border: null, size: 60 }); }
 
   // ================================================================ toilets
