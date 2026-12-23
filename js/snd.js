@@ -54,6 +54,7 @@ const KILL_LINES = Object.assign(Object.create(null), {
   connor: 'ONE FOR YOU, ONE FOR ME!', ethan: 'GALÁCTICO!', ian: 'GET SOME VEG IN YOU!', alfie: 'NUTMEGGED!', ben: 'BACK TO TURKEY!', aidanw: 'MIND THE KNEE!', joe: 'CLEAN-UP ON AISLE FOUR!', tommy: 'I\'M JUST TRYING TO HELP!', ronnie: 'NOM NOM!',
 });
 const HOST_MSGS = ['sdRound', 'sdGo', 'sdClock', 'sdDmg', 'sdKill', 'sdGot', 'sdPk', 'sdBomb', 'sdEnd', 'sdOver', 'sdState', 'sdBots', 'sdHp', 'sdWait', 'sdLoad', 'sdCash', 'sdDrop', 'sdGlass'];
+const HIT_SAVE = 5;      // (hostHit: seconds of a gun's firing that can arrive all at once)
 const r2 = (v) => Math.round(v * 100) / 100;
 const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -349,7 +350,12 @@ export class SearchDestroy {
     const a = this.headOf(from, new THREE.Vector3()), b = this.posOf(v, new THREE.Vector3()); if (!a || !b) return; if (this.hd(a, b) > G.range + 5) return;
     if (v3ok(m.p) && Math.hypot(m.p[0] - b.x, m.p[2] - b.z) > 4) return;      // (they weren't anywhere near there)
     { const vh = this.headOf(v, new THREE.Vector3()), vc = b.clone().add({ x: 0, y: 1.1, z: 0 }); if (!this.canSee(a, vc) && !(vh && this.canSee(a, vh))) return; }      // (a wall between them: no shot gets through a wall)
-    const q = H.hits[from] || (H.hits[from] = []), t = this.clock; while (q.length && t - q[0] > 1) q.shift(); if (q.length > Math.ceil(1 / G.rate) + 3) return; q.push(t);
+    // (no faster than their gun fires: a second's worth and a few over. More than that at once is a line that was held up and
+    // let go, or this phone stalled: they count too, out of up to HIT_SAVE seconds of firing saved up while they weren't, at the
+    // gun's own rate, by the real clock as well as the game's (a slow host's runs behind). Firing endlessly saves nothing up)
+    const t = this.clock, now = performance.now() / 1000, q = H.hits[from] || (H.hits[from] = { at: [], save: HIT_SAVE, t, now }), at = q.at; while (at.length && t - at[0] > 1) at.shift();
+    q.save = Math.min(HIT_SAVE, q.save + Math.max(0, t - q.t, now - q.now)); q.t = t; q.now = now;
+    if (at.length > Math.ceil(1 / G.rate) + 3 && q.save < G.rate) return; at.push(t); q.save = Math.max(0, q.save - G.rate);
     this.hostDamage(v, from, d, z, a, G);
   }
   // (blast: { at, why } when something went off: sndblast.js hostBlastAt)
