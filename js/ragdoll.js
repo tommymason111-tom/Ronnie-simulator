@@ -1163,7 +1163,7 @@ export class Ragdoll {
   // Switch between animated (kinematic) and ragdoll (dynamic) bodies.
   setMode(mode, strength = 0) {
     this.strength = mode === 'ragdoll' ? strength : 0;
-    if (mode === this.mode) return; this.resting = false; if (this.lay) { this.lay = null; this.damp(0); }
+    if (mode === this.mode) { this.stir(); return; } this.resting = false; if (this.lay) { this.lay = null; this.damp(0); }      // (knocked down again as it lay: limp again, or the speed it's given would slide it off for good)
     const dyn = mode === 'ragdoll'; if (dyn) { this._lastP = null; this.fkReady = false; this.intoRoom(); }
     for (const p of this.list) {
       const b = p.body;
@@ -1426,7 +1426,7 @@ export class Ragdoll {
   }
 
   hit(part, point, impulse) {
-    if (this.mode !== 'ragdoll') return; if (this.resting) this.stir();
+    if (this.mode !== 'ragdoll') return; this.stir();
     const b = part.body;
     _cv.set(impulse.x, impulse.y, impulse.z);
     _cv2.set(point.x - b.position.x, point.y - b.position.y, point.z - b.position.z);
@@ -1434,7 +1434,7 @@ export class Ragdoll {
   }
 
   // Push the whole body (e.g. a big launch)
-  shove(vx, vy, vz) { if (this.resting) this.stir(); for (const p of this.list) { p.body.velocity.x += vx; p.body.velocity.y += vy; p.body.velocity.z += vz; } }
+  shove(vx, vy, vz) { this.stir(); for (const p of this.list) { p.body.velocity.x += vx; p.body.velocity.y += vy; p.body.velocity.z += vz; } }
 
   // A LIMP BODY THAT STAYS WHERE IT FELL (the dead in Search & Destroy, down till the next round: snd.js fall). It falls as it
   // always did. Once its middle has come to rest (or three seconds on) what's left of its movement is damped away over a
@@ -1454,7 +1454,7 @@ export class Ragdoll {
     if (!(slow && all < 0.01 && turn > 0.9994) && !(L.full && all < 0.03) && L.full < 2) return;      // (a centimetre and four degrees in half a second; quietened down, three centimetres; two seconds of that at the most)
     this.resting = true; this.restDrawn = false; this.limp(false);
   }
-  stir() { this.resting = false; this.lay = null; this.damp(0); this.limp(true); }
+  stir() { if (!this.lay) return; const up = this.resting; this.resting = false; this.lay = null; this.damp(0); if (up) this.limp(true); }
   damp(k) { for (const p of this.list) { p.body.linearDamping = 0.08 + (0.9999 - 0.08) * k; p.body.angularDamping = 0.45 + (0.9999 - 0.45) * k; } }      // (k 0: as made, buildBodies)
   limp(on) {
     for (const p of this.list) { const b = p.body; b.type = on ? CANNON.Body.DYNAMIC : CANNON.Body.KINEMATIC; b.velocity.setZero(); b.angularVelocity.setZero(); b.previousPosition.copy(b.position); b.previousQuaternion.copy(b.quaternion); b.updateSolveMassProperties(); }

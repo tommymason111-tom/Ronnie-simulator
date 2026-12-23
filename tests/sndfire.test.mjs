@@ -54,6 +54,11 @@ export default async function () {
       const N = () => rags.reduce((n, r) => n + ((r.rig && r.rig.skin && r.rig.skin.simN) || 0), 0), n0 = N(); sim(1); out.skins = N() - n0; out.rigs = rags.filter(r => r.rig && r.rig.skin).length;
       // a hit stirs one
       { const r = rags[0], c = r.parts.chest; const p0 = spots(r); r.hit(c, c.body.position, new RS.THREE.Vector3(60, 60, 0)); out.stirred = !r.resting; sim(0.2); out.hit = +far(p0, spots(r)).toFixed(3); sim(9); out.again = !!r.resting; }
+      // knocked down again as it lay (a kill told twice: snd.js onKill doesn't ask if they're already down), it goes limp again and settles, in the room
+      { const r = rags[1], p0 = spots(r), types = () => r.list.filter(q => q.body.type === DYN).length, was = r.resting; s.fall(ids[1], null, 0); const o = out.twice = { was, limp: types() === r.list.length, joints: r.joints.every(j => W.constraints.includes(j.c)) }; sim(9); o.again = !!r.resting; o.far = +far(p0, spots(r)).toFixed(2); }
+      // a new game's fresh start (main.js newGame) straight from lying at rest: on its feet, driven by the animation, as made; and the next fall's a real one
+      { const r = rags[2], av = s.avatar(ids[2]), f = s.F.get(ids[2]), o = out.fresh = { was: r.resting }; f.alive = true; f.hp = 100; av.fresh(); o.mode = r.mode; o.resting = !!r.resting; o.dyn = r.list.filter(q => q.body.type === DYN).length; o.damp = r.list.every(q => q.body.linearDamping === 0.08 && q.body.angularDamping === 0.45); o.joints = r.joints.filter(j => W.constraints.includes(j.c)).length;
+        sim(0.2); o.up = r.mode; s.hostKill(ids[2], s.me, false, '', null, 0); o.limp = r.list.every(q => q.body.type === DYN) && r.joints.every(j => W.constraints.includes(j.c)); sim(9); o.again = !!r.resting; }
       // the next round: up, and where they start
       s.noCheck = false; const rd = s.round; for (const f of s.F.values()) if (f.alive && f.team !== s.myTeam()) s.hostKill(f.id, s.me, false, '', null, 0);
       for (let i = 0; i < 40 && s.round === rd; i++) sim(0.5); sim(1.5); out.round = s.round - rd; out.modes = rags.map(r => r.mode + (r.resting ? ' resting' : '')); out.start = ids.map((id, i) => { const b = s.bots.get(id), q = rags[i].root; return b ? +Math.hypot(b.x - q.x, b.z - q.z).toFixed(2) : -1; }); return out; });
@@ -64,6 +69,8 @@ export default async function () {
     C.ok(dead.moved < 0.001 && dead.low.every(y => y > -0.1 && y < 0.6), `a body at rest moved, or isn't on the floor: ${JSON.stringify(dead)}`);
     C.ok(dead.rigs > 0 && dead.skins === 0, `the skin of a body at rest is still worked out every frame: ${JSON.stringify(dead)}`);
     C.ok(dead.stirred && dead.hit > 0.05 && dead.again, `a hit didn't stir a body at rest, or it never settled again: ${JSON.stringify(dead)}`);
+    C.ok(dead.twice.was && dead.twice.limp && dead.twice.joints && dead.twice.again && dead.twice.far < 4, `a body at rest knocked down again didn't go limp and settle: ${JSON.stringify(dead.twice)}`);
+    C.ok(dead.fresh.was && dead.fresh.mode === 'anim' && !dead.fresh.resting && !dead.fresh.dyn && !dead.fresh.joints && dead.fresh.damp && dead.fresh.up === 'anim' && dead.fresh.limp && dead.fresh.again, `a new game from a body at rest didn't start it fresh: ${JSON.stringify(dead.fresh)}`);
     C.ok(dead.round >= 1 && dead.modes.every(m => m === 'anim') && dead.start.every(d => d >= 0 && d < 0.6), `the next round they weren't up at their start: ${JSON.stringify(dead)}`);
     C.ok(!errs.length, `page errors: ${errs.slice(0, 3).join(' | ')}`);
   } catch (e) { C.ok(false, 'crashed: ' + (e.stack || e).toString().slice(0, 400)); }
