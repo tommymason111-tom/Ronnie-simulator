@@ -28,7 +28,7 @@ export default async function () {
     const mid = await p.evaluate(async () => {
       const { BEHIND } = await import('./js/ragdoll.js'), wait = ms => new Promise(f => setTimeout(f, ms)), meshes = (g) => { let n = 0; g.traverse(o => { if (o.isSkinnedMesh) n++; }); return n; }, out = {};
       const until = async (f, n = 600) => { for (let i = 0; i < n; i++) { const v = f(); if (v) return v; await wait(20); } return null; };
-      let steps = 0; const start = async () => { RS.newGame('snd'); const s = await until(() => RS.director.snd && RS.director.snd.phase === 'buy' && RS.director.snd); if (!s) return null; s._rest = s.bodyRest; s.bodyRest = function (...a) { steps++; return this._rest(...a); }; return s; };
+      let steps = 0; const start = async () => { RS.newGame('snd'); const s = await until(() => { RS.sim(1 / 30); return RS.director.snd && RS.director.snd.phase === 'buy' && RS.director.snd; }); if (!s) return null; s._rest = s.bodyRest; s.bodyRest = function (...a) { steps++; return this._rest(...a); }; return s; };
       const step = async () => { RS.sim(1 / 30); await wait(5); }, half = async (s) => { for (let i = 0; i < 900; i++) { await step(); const L = s.botLast && s.botLast.pu; if (L && steps > 4 && !L.c.rag.mesh) return L; if (L && L.c.rag.mesh) steps = 0; } return null; };
       // the round goes live with nobody's body in: no bot looks at you or hurts you till they're all drawn (within a few seconds), then they do
       { const s = await start(); if (!s) return { none: 'no match' }; s.botsCome = () => {}; for (let i = 0; i < 600 && s.phase !== 'live'; i++) await step(); const me = s.mine(), foe = [...s.F.values()].find(f => f.bot && f.team !== me.team).id, hp = me.hp; let eyed = 0;
@@ -43,7 +43,7 @@ export default async function () {
       out.exit = { undone: undone.length, finished: undone.filter(g => g.mesh).length, inScene: all.filter(g => g.group.parent).length, rest: BEHIND.rest === null, mode: RS.director.mode, snd: !!RS.director.snd };
       const av = RS.net.makeAvatar({ id: 'bb-next', name: 'n', char: 'ben' }), g2 = av.c.rag; await until(() => g2.mesh); out.next = { mesh: !!g2.mesh, skinned: meshes(g2.group) }; av.dispose();
       // and restarted, straight into another one
-      steps = 0; s = await start(); L = s && await half(s); if (!L) return { ...out, none: 'the second match had nobody half made' }; const old = [...s.puppets.values()].map(u => u.c.rag), un = old.filter(g => !g.mesh); RS.newGame('snd'); const s2 = await until(() => RS.director.snd && RS.director.snd !== s && RS.director.snd.phase === 'buy' && RS.director.snd); await wait(800);
+      steps = 0; s = await start(); L = s && await half(s); if (!L) return { ...out, none: 'the second match had nobody half made' }; const old = [...s.puppets.values()].map(u => u.c.rag), un = old.filter(g => !g.mesh); RS.newGame('snd'); const s2 = await until(() => { RS.sim(1 / 30); return RS.director.snd && RS.director.snd !== s && RS.director.snd.phase === 'buy' && RS.director.snd; }); await wait(800);
       out.again = { finished: un.filter(g => g.mesh).length, inScene: old.filter(g => g.group.parent).length, rest: !!s2 && BEHIND.rest === s2.restFn }; RS.newGame('roam'); await wait(300); out.end = BEHIND.rest === null; return out; });
     console.log('  bodybehind mid:', JSON.stringify(mid)); C.ok(!mid.none, `the match: ${mid.none}`);
     if (mid.blind) C.ok(mid.blind.due > 0 && !mid.blind.eyed && !mid.blind.lost && !mid.blind.left && mid.blind.then === 30, `bots you can't see: ${JSON.stringify(mid.blind)}`);
