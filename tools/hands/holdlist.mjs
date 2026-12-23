@@ -7,7 +7,7 @@ export const holdList = async (height, under, only) => {
   for (const type of ['phone', 'rod', 'jug']) for (const side of type === 'jug' ? ['lArmR', 'lArmL'] : ['lArmR']) add(side, type, type, () => SQ.makeProp(type, height / 1.68));
   for (const type of ['bottle2l', 'bowl', 'mic']) add('lArmR', type, type, () => SQ.attackProp(type)); add('lArmR', 'vocalmic', 'vocalmic', () => SQ.attackProp('mic')); add('lArmL', 'tamb', 'tamb', () => SQ.attackProp('tamb'));
   for (const key of ['phoneb#punter', 'phoneb#dn']) for (const side of ['lArmR', 'lArmL']) add(side, key, 'phoneb', () => PL.handProp('phone')); for (const side of ['lArmR', 'lArmL']) add(side, 'note', 'note', () => PL.handProp('note'));
-  add('lArmR', 'spatula', 'spatula', BB.spatula); add('lArmR', 'plate#burger', 'plate', BB.healthyBurger, 1.15); add('lArmR', 'plate#hotdog', 'plate', BB.healthyHotdog, 1.15); add('lArmR', 'plate#waiter', 'plate', RP.waiterPlate); for (const k of [0.7, 0.85]) add('lArmL', 'bomb', 'bomb', () => IT.itemMesh('bomb', 0), k);
+  add('lArmR', 'spatula', 'spatula', BB.spatula); add('lArmR', 'plate#burger', 'plate', BB.healthyBurger, 1.15); add('lArmR', 'plate#hotdog', 'plate', BB.healthyHotdog, 1.15); add('lArmR', 'plate#waiter', 'plate', RP.waiterPlate); for (const k of [0.7, 0.85, 1]) add('lArmL', 'bomb', 'bomb', () => IT.itemMesh('bomb', 0), k);
   if (only) return out;
   // (and yours, from your own eyes: every gun, and THE BOMB as you plant it: js/sndguns.js)
   const SG = await import('./js/sndguns.js'), GA = await import('./js/gunsahead.js'), K = await import('./js/sndkit.js'), fp = (S, g) => g && out.push(['lArm' + S, 'fp|' + g.key, g.spec, 1, g.surf()]);
