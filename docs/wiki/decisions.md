@@ -343,3 +343,5 @@
 - 2026-12-23: the new home screen, menus and lobby go on the normal link (2.31.463), pushed on the owner's word before its last tests ended. Updates go to the normal link; the workers test link isn't touched unless the owner asks.
 - 2026-12-22: crash reports are read only when the owner asks and around updates. Sound still needs the first tap: left as it is.
 - 2026-12-23: all the new item models are to go into the game (old/new pictures first).
+- 2026-12-23: the new food models stay as they're made: the old drawn ones' extras (broccoli's face, cherry, dip pot, banana sticker, crisp flavours, PIZZA print, Cadbury label) aren't put back.
+- 2026-12-23: Joe is on the Oysterfleet loading screen at random: each load shows either Tommy or Joe in the same spot.
