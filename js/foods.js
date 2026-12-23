@@ -658,8 +658,11 @@ const hiCache = {};
 // make every food's shapes now (one kind per call), in quiet moments (main.js), so the first burger of the game doesn't
 // stop it while its detailed shape is worked out. Returns false once they're all made.
 // (one piece of work per call: a food's shapes, then each of its bitten stages on its own, as a bite is a real cut)
+// (hold: a game with no food in it is on (Search & Destroy: snd.js), and it all waits till that's over: one food's shapes were a
+// 0.8 second freeze in the middle of a firefight on a slow phone)
+export const foodRest = { hold: null };
 let warmList = null; const warmJobs = [];
-export function warmFood() {
+export function warmFood() { if (foodRest.hold) return true;
   if (!warmList) { warmList = [...new Set([...VEG_TYPES, ...Object.keys(FOODS)])].filter(t => HIALL[t]).map(t => [t, 0]); for (let k = 1; k < 16; k++) for (const t of Object.keys(FOODS)) if (k === 1 || (biteable(FOODS[t]) && k < FOODS[t].bites)) warmList.push([t, k]); }      // (every food's own shape first (0), so nothing's made on the spot as it's thrown or picked up (the veg first: the junk's lying about from the start, veg's what the squad throw); then every first bite, every second...)
   while (warmJobs.length) { try { warmJobs.shift()(); return true; } catch (e) {} }
   if (pumpCuts(6)) return true;      // (the bites, a slice at a time)
@@ -964,7 +967,7 @@ export class ItemManager {
     return best;
   }
 
-  update(dt) { this.update1(dt); this.updateHalos(); pumpCuts(waiting.size ? 5 : 2.5); }
+  update(dt) { this.update1(dt); this.updateHalos(); if (!foodRest.hold || waiting.size) pumpCuts(waiting.size ? 5 : 2.5); }
   update1(dt) {
     if (this.clientMode) { for (const it of this.items) { it.age += dt; if (it.spawnScale < 1) { it.spawnScale = Math.min(1, it.spawnScale + dt * 4); } if (it.obj.scale.x < 0.05 && !it.heldBy) it.obj.scale.setScalar(Math.max(0.05, it.spawnScale) * it.eatScale); if (it.netMirror && !it.heldBy) it.prev.copy(it.pos); else if (!it.netMirror) {} } this.items.filter(it => !it.netMirror && !it.heldBy).forEach(() => {}); }
     // big places never run dry: top up with random junk food every so often

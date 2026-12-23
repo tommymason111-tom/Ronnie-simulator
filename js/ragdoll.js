@@ -417,7 +417,7 @@ export class Ragdoll {
   // placed by the animation, so the joints are taken out of the physics world: solving them was most of the physics
   // cost (every character's ten-odd joints, sixteen passes, every step, for nothing)
   syncJoints() {
-    const want = this.mode === 'ragdoll'; if (want === this.jointsOn) return; this.jointsOn = want;
+    const want = this.mode === 'ragdoll' && !this.resting; if (want === this.jointsOn) return; this.jointsOn = want;
     for (const j of this.joints) { if (want) this.world.addConstraint(j.c); else this.world.removeConstraint(j.c); }
   }
 
@@ -439,7 +439,7 @@ export class Ragdoll {
 
   // Joint limits (hinge range, twist) + joint friction. Runs every substep, muscles or not.
   limits() {
-    const limp = true;
+    const limp = true, push = this.lay ? 1 - this.lay.calm : 1;      // (push: a dead body quietening down (restWhenStill): the limits let go, as an arm folded past one was flung to and fro by it for good)
     for (const j of this.joints) {
       const qa = j.A.quaternion, qb = j.B.quaternion;
       _q.set(qa.x, qa.y, qa.z, qa.w).invert();
@@ -457,7 +457,7 @@ export class Ragdoll {
       let fix = 0;
       if (ang > hi) fix = Math.min(0, (hi - ang) * 30 - rel);
       else if (ang < lo) fix = Math.max(0, (lo - ang) * 30 - rel);
-      if (fix) {
+      fix *= push; if (fix) {
         const ia = 1 / j.A.mass, ib = 1 / j.B.mass, sum = ia + ib;
         wb.x += _v.x * fix * ib / sum; wb.y += _v.y * fix * ib / sum; wb.z += _v.z * fix * ib / sum;
         wa.x -= _v.x * fix * ia / sum; wa.y -= _v.y * fix * ia / sum; wa.z -= _v.z * fix * ia / sum;
@@ -1225,7 +1225,7 @@ export class Ragdoll {
   // Switch between animated (kinematic) and ragdoll (dynamic) bodies.
   setMode(mode, strength = 0) {
     this.strength = mode === 'ragdoll' ? strength : 0;
-    if (mode === this.mode) return;
+    if (mode === this.mode) { this.stir(); return; } this.resting = false; if (this.lay) { this.lay = null; this.damp(0); }      // (knocked down again as it lay: limp again, or the speed it's given would slide it off for good)
     const dyn = mode === 'ragdoll'; if (dyn) { this._lastP = null; this.fkReady = false; this.intoRoom(); }
     for (const p of this.list) {
       const b = p.body;
@@ -1348,13 +1348,13 @@ export class Ragdoll {
 
   // ---- ragdoll mode: joint limits every substep, plus weak flailing muscles when held ----
   control() {
-    if (this.mode !== 'ragdoll') return;
+    if (this.mode !== 'ragdoll' || this.resting) return;
     this.yawQ.setFromAxisAngle(Y_AXIS, this.yaw);
     this.limits();
     // (the arms' joints with the girdle, as it moves)
     if (this.girdle) for (const j of this.joints) { if (!this.girdle.sc[j.def.name]) continue; const a = j.A.quaternion, b = j.B.quaternion, c = this.parts.chest.def.center;
       this.shoulderA(j.def, _gq2.set(a.x, a.y, a.z, a.w), _q.set(b.x, b.y, b.z, b.w), _v); j.c.pivotA.set(_v.x - c.x, _v.y - c.y, _v.z - c.z); }
-    if (this.anim2 && !this.fp) selfContact(this);      // (Tommy limp: his arms land against his torso, not through it)
+    if (this.anim2 && !this.fp && !(this.lay && this.lay.calm >= 1)) selfContact(this);      // (Tommy limp: his arms land against his torso, not through it)
     const s = this.strength;
     if (s <= 0.001) return;
     for (const p of this.list) {
@@ -1376,7 +1376,7 @@ export class Ragdoll {
   // the bone (a driver) a skin index stands for: a detailed rig's skin bones each belong to one (rig.js)
   coarseOf(b) { const c = this.rig && this.rig.coarse; return c ? c[b] : b; }
   sync() {
-    if (!this.bones) return;
+    if (!this.bones) return; if (this.resting) { if (this.restDrawn) return; this.restDrawn = true; }
     // (thrown about by the physics: drawn between its last two steps, as far as the frame is into the next (physics.js
     // alpha), so it moves as smoothly as the frames come, not in the steps' 1, 2, 1, 2 a frame)
     const a = this.mode === 'ragdoll' ? Math.min(1, Math.max(0, this.physics.alpha || 0)) : 1;
@@ -1488,7 +1488,7 @@ export class Ragdoll {
   }
 
   hit(part, point, impulse) {
-    if (this.mode !== 'ragdoll') return;
+    if (this.mode !== 'ragdoll') return; this.stir();
     const b = part.body;
     _cv.set(impulse.x, impulse.y, impulse.z);
     _cv2.set(point.x - b.position.x, point.y - b.position.y, point.z - b.position.z);
@@ -1496,7 +1496,32 @@ export class Ragdoll {
   }
 
   // Push the whole body (e.g. a big launch)
-  shove(vx, vy, vz) { for (const p of this.list) { p.body.velocity.x += vx; p.body.velocity.y += vy; p.body.velocity.z += vz; } }
+  shove(vx, vy, vz) { this.stir(); for (const p of this.list) { p.body.velocity.x += vx; p.body.velocity.y += vy; p.body.velocity.z += vz; } }
+
+  // A LIMP BODY THAT STAYS WHERE IT FELL (the dead in Search & Destroy, down till the next round: snd.js fall). It falls as it
+  // always did. Once its middle has come to rest (or three seconds on) what's left of its movement is damped away over a
+  // second (in a corner or a heap the arms could go on flapping all round), and as soon as no part of it moves it's left as it lies:
+  // out of the physics (joints and contacts with the floor: five of the dead were about a third of a guest's frame, till the
+  // round ended), and drawn from the skin it has, not worked out again every frame. A hit or a shove stirs it, and
+  // getting up (setMode) ends it. Asked each frame by whoever wants it
+  restWhenStill(dt) {
+    if (this.mode !== 'ragdoll' || this.resting) return;
+    const L = this.lay || (this.lay = { t: 0, next: 0, calm: 0, full: 0, at: null }); L.t += dt;
+    if (L.calm > 0 && L.calm < 1) { L.calm = Math.min(1, L.calm + dt); this.damp(L.calm); }
+    if ((L.next += dt) < 0.5) return; L.next = 0;
+    const was = L.at; L.at = this.list.map(p => { const a = p.body.position, q = p.body.quaternion; return [a.x, a.y, a.z, q.x, q.y, q.z, q.w]; }); if (!was) return;
+    let all = 0, mid = 0, turn = 1; L.at.forEach((n, i) => { const o = was[i], d = Math.hypot(n[0] - o[0], n[1] - o[1], n[2] - o[2]), k = this.list[i].name; if (d > all) all = d; if ((k === 'pelvis' || k === 'chest') && d > mid) mid = d; turn = Math.min(turn, Math.abs(n[3] * o[3] + n[4] * o[4] + n[5] * o[5] + n[6] * o[6])); });
+    const v = this.parts.pelvis.body.velocity, slow = Math.hypot(v.x, v.y, v.z) < 1; if (!L.calm && slow && (mid < 0.05 || (L.t >= 3 && mid < 0.5))) L.calm = 0.01;      // (slow: not at the top of a throw)
+    if (L.calm >= 1) L.full += 0.5;
+    if (!(slow && all < 0.01 && turn > 0.9994) && !(L.full && all < 0.03) && L.full < 2) return;      // (a centimetre and four degrees in half a second; quietened down, three centimetres; two seconds of that at the most)
+    this.resting = true; this.restDrawn = false; this.limp(false);
+  }
+  stir() { if (!this.lay) return; const up = this.resting; this.resting = false; this.lay = null; this.damp(0); if (up) this.limp(true); }
+  damp(k) { for (const p of this.list) { p.body.linearDamping = 0.08 + (0.9999 - 0.08) * k; p.body.angularDamping = 0.45 + (0.9999 - 0.45) * k; } }      // (k 0: as made, buildBodies)
+  limp(on) {
+    for (const p of this.list) { const b = p.body; b.type = on ? CANNON.Body.DYNAMIC : CANNON.Body.KINEMATIC; b.velocity.setZero(); b.angularVelocity.setZero(); b.previousPosition.copy(b.position); b.previousQuaternion.copy(b.quaternion); b.updateSolveMassProperties(); }
+    this.syncJoints();
+  }
 }
 
 function closestOnSeg(p, a, b, out) {
