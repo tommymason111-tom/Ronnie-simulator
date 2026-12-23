@@ -38,7 +38,8 @@ async function make(url, body, shoes, mine) {
   if (mine !== age || WAITING.has(url)) return; const t0 = performance.now(), rag = new Ragdoll(new THREE.Group(), NOWHERE, body || {}); rag.rest_ = rest;
   if (anim2Wanted(body)) rag.anim2 = true;
   try { await rag.loadModel(url); if (shoes) { await rest(); rag.wearShoes(shoes); } if (rag.anim2) { await rest(); torsoProfile(rag); }
-    await rest(); try { anatomy(rag); } catch (e) { /* (measured when it's wanted, as before) */ } rag.anatomy = null; }      // (the hands measured, a tenth of a second on a phone that emotes.js would take out of a frame of the game. Kept with the model: only who it is isn't known yet) catch (e) { CANT.add(url); letGo(rag); throw e; }
+    // (the hands measured, a tenth of a second on a phone that emotes.js would take out of a frame of the game. Kept with the model: only who it is isn't known yet)
+    await rest(); try { anatomy(rag); } catch (e) { /* (measured when it's wanted, as before) */ } rag.anatomy = null; } catch (e) { CANT.add(url); letGo(rag); throw e; }
   rag.rest_ = null; bodyStats.made++; bodyStats.ms += performance.now() - t0;
   if (mine !== age) return letGo(rag); WAITING.set(url, rag);
 }
