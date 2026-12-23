@@ -674,9 +674,16 @@ let closeAway = null;
 function shapeNeeded(type) { if (!HIALL[type]) return null; const nf = NEW_ON ? newFood(type) : null; return nf ? (hiCache['~' + type] ? null : nf) : hiCache[type] ? null : {}; }
 function fetchClose(type, nf) {
   const given = nf.geo ? nf.geo() : null, name = given ? '~' + type : type, key = 'c' + ++shapeN; closeAway = type;
-  backroom.ask('hi', given ? { key, type } : { key, type, recipe: type, print: printOf(type) }, { give: given ? () => packShape(given) : null }).then(({ shape, stats }) => {
+  return backroom.ask('hi', given ? { key, type } : { key, type, recipe: type, print: printOf(type) }, { give: given ? () => packShape(given) : null }).then(({ shape, stats }) => {
     closeAway = null; if (hiCache[name]) return; const g = hiCache[name] = unpackShape(shape); g.userData.backKey = key; if (!given) g.userData.recipe = type; if (stats) foodStats[type] = stats; },
   () => { closeAway = null; if (backroom.usable()) try { hiCache[name] || (given ? (hiCache[name] = sealSolid(solidOnly(given, type))) : closeUp(type)); } catch (e) { warmList = warmList.filter(x => x[0] !== type); } });      // (it couldn't make this one: made here)
+}
+// these foods' close-ups, before a mode that puts them out as it starts (the barbecue's veg: 1.4 seconds of a slow phone, in the tap on PLAY).
+// Behind the loading screen they're made here, one between breaths; in play (a change of mode) the back room makes them
+export async function foodAhead(types, rest) {
+  for (const t of types) { const need = shapeNeeded(t); if (!need) continue;
+    if (window.__gameOn) { backroom.open(); if (backroom.usable()) { await fetchClose(t, need); continue; } }
+    await rest(); try { sizedMesh(t, 0); } catch (e) { /* (made when it's wanted, as before) */ } }
 }
 // every bitten stage (and drink level) of a food's shapes, made now rather than on the bite (or queued as jobs)
 export function warmStages(type, m, jobs = null, only = 0) {

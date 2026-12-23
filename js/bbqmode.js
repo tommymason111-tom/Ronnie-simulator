@@ -69,6 +69,7 @@ export function spatula() {
   return g;
 }
 
+export const GRILL_VEG = ['pepper', 'tomato', 'cauliflower', 'broccoli'];      // (their shapes made before the game starts: foods.js foodAhead, main.js bodiesFor)
 export class BbqMode {
   constructor(director) {
     this.d = director; this.g = director.g;
@@ -83,7 +84,7 @@ export class BbqMode {
     this.burger = healthyBurger(); this.hotdog = healthyHotdog(); this.spat = spatula();
     for (const o of [this.burger, this.hotdog, this.spat]) { o.visible = false; o.traverse(m => { m.castShadow = false; }); sc.add(o); }
     this.veg = new THREE.Group();
-    [['pepper', -0.42, -0.13], ['tomato', -0.18, -0.15], ['cauliflower', 0.12, -0.14], ['broccoli', 0.36, -0.13]].forEach(([t, dx, dz]) => { try { const o = new Item(t).obj; o.position.set(BBQ_SPOT.x + dx, 0.86, BBQ_SPOT.z + dz); this.veg.add(o); } catch (e) { /* no model: no veg */ } });
+    GRILL_VEG.forEach((t, i) => { const [dx, dz] = [[-0.42, -0.13], [-0.18, -0.15], [0.12, -0.14], [0.36, -0.13]][i]; try { const o = new Item(t).obj; o.position.set(BBQ_SPOT.x + dx, 0.86, BBQ_SPOT.z + dz); this.veg.add(o); } catch (e) { /* no model: no veg */ } });
     sc.add(this.veg);
     // input while you're fighting him off: taps / clicks, any key, a headset's buttons
     this.onDown = (e) => {

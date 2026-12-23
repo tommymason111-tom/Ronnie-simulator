@@ -45,7 +45,8 @@ import { buildPlan, MapView } from './minimap.js';
 import { Net, newCode } from './net.js';
 import { MPSync } from './mpsync.js';
 import { pcolOf, pcolDot } from './pcolors.js';      // (each player's own colour: a room can be twelve of the same character)
-import { foodGlow, warmFood, biteStats } from './foods.js';
+import { foodGlow, warmFood, foodAhead, biteStats } from './foods.js';
+import { GRILL_VEG } from './bbqmode.js';
 import { gunsAhead, firstGuns } from './gunsahead.js';
 import * as backroom from './backroom.js';      // (heavy shapes worked out off the game's own thread)
 import { FoodDetail } from './fooddetail.js';      // (steam off hot food, condensation on cold drinks)
@@ -102,7 +103,7 @@ const whoFor = (mode, place, load) => { const N = neededFor(mode, place, [], fal
   return { who: [...new Set([...them, ...N.ids.filter(c => !pl.includes(c))])], any: N.any, pool }; };
 const bodiesUp = (mode, place) => { const W = whoFor(mode, place, false), rest = W.pool.filter(id => !W.who.includes(id)); return W.who.every(squadUp) && (WALK_IN.test(mode) ? rest.filter(squadIn).every(squadUp) : rest.filter(squadUp).length >= Math.min(W.any, rest.length)); };
 const bodiesFor = (mode, place, load = false, world = null) => { const { who, any, pool } = whoFor(mode, place, load), walkIn = WALK_IN.test(mode), rest = pool.filter(id => !who.includes(id));
-  const all = [...who.map(bodyFor), squadSome(rest, walkIn ? rest.length : any), ...(/^snd/.test(mode) ? [sndAhead(bodies.rest, world, skinOfMe())] : []), ...(load ? [fpArms.ahead(myChar())] : [])];      // (your own arms as well: you're the first person you see)
+  const all = [...who.map(bodyFor), squadSome(rest, walkIn ? rest.length : any), ...(/^snd/.test(mode) ? [sndAhead(bodies.rest, world, skinOfMe())] : []), ...(mode === 'bbq' ? [foodAhead(GRILL_VEG, bodies.rest)] : []), ...(load ? [fpArms.ahead(myChar())] : [])];      // (your own arms as well: you're the first person you see)
   // (Free Roam and the rest where people walk in: everybody still on their way is waited for too, twenty seconds at most, so nobody's body is made while you play)
   return () => (walkIn ? Promise.all([...who.map(bodyFor), ...(load ? [Promise.race([all[who.length], new Promise(r => setTimeout(r, 20000))])] : rest.filter(squadIn).map(squadAhead)), ...(load ? [fpArms.ahead(myChar())] : [])]) : Promise.all(all)); };
 const bodyFor = (id) => { if (id !== 'tommy') return squadAhead(id); const mf = modelFor(TOMMY_DEF); return bodies.ahead(mf.url, mf.body); };
