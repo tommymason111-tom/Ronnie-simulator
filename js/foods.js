@@ -1,7 +1,7 @@
 // Food & veg: low-poly merged meshes + a tiny custom physics engine
 // (sphere vs. room/furniture boxes). No physics library needed.
 import * as THREE from 'three';
-import { FOODS, TUNING, pickJunk } from './config.js';
+import { FOODS, TUNING, pickJunk, VEG_TYPES } from './config.js';
 import { part, merge, vcLambert, cyl, sph, box, sealSolid } from './geo.js';
 import { energyCan, pickVariant } from './energycan.js';
 import { lidlLogo } from './brands.js';
@@ -660,7 +660,7 @@ const hiCache = {};
 // (one piece of work per call: a food's shapes, then each of its bitten stages on its own, as a bite is a real cut)
 let warmList = null; const warmJobs = [];
 export function warmFood() {
-  if (!warmList) { warmList = Object.keys(FOODS).filter(t => HIALL[t]).map(t => [t, 0]); for (let k = 1; k < 16; k++) for (const t of Object.keys(FOODS)) if (k === 1 || (biteable(FOODS[t]) && k < FOODS[t].bites)) warmList.push([t, k]); }      // (every food's own shape first (0), so nothing's made on the spot as it's thrown or picked up; then every first bite, every second...)
+  if (!warmList) { warmList = [...new Set([...VEG_TYPES, ...Object.keys(FOODS)])].filter(t => HIALL[t]).map(t => [t, 0]); for (let k = 1; k < 16; k++) for (const t of Object.keys(FOODS)) if (k === 1 || (biteable(FOODS[t]) && k < FOODS[t].bites)) warmList.push([t, k]); }      // (every food's own shape first (0), so nothing's made on the spot as it's thrown or picked up (the veg first: the junk's lying about from the start, veg's what the squad throw); then every first bite, every second...)
   while (warmJobs.length) { try { warmJobs.shift()(); return true; } catch (e) {} }
   if (pumpCuts(6)) return true;      // (the bites, a slice at a time)
   if (biteBytes > BITE_CAP * 0.75) return false;      // (full enough: the rest are made when they're wanted)
