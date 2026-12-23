@@ -265,7 +265,9 @@
   const CAST = {
     day: { wide: [['ronnie_burger', 1.8, 19.3], ['tommy_pint', 2.78, 19.05], ['lewis_wave', 3.85, 20.1]], tall: [['ronnie_burger', -1.3, 19.3], ['tommy_pint', -0.32, 19.05], ['lewis_wave', 0.85, 20.1]] },
     dusk: { wide: [['connor_pint', 1.8, 19.2], ['ethan_burger', 2.88, 19.45], ['chloe_wave', 4.12, 20.3]], tall: [['connor_pint', -1.2, 19.2], ['ethan_burger', -0.12, 19.45], ['chloe_wave', 1.28, 20.3]] } };
-  const people = (S, m) => S.people(CAST[m][S.W > S.H ? 'wide' : 'tall'].map(c => [...c, { k: 1.08 }]));
-  const cast = (m) => [...new Set([...CAST[m].wide, ...CAST[m].tall].map(c => c[0]))];
+  // (by day it's Tommy or Joe on that spot, whichever the loading screen picks, loadink.js WHO: `who` 'joe' puts Joe there, and nothing else is any different)
+  const spot = (m, side, who) => CAST[m][side].map(c => who === 'joe' && c[0] === 'tommy_pint' ? ['joe_burger', c[1], c[2]] : c);
+  const people = (S, m, who) => S.people(spot(m, S.W > S.H ? 'wide' : 'tall', who).map(c => [...c, { k: 1.08 }]));
+  const cast = (m, who) => [...new Set([...spot(m, 'wide', who), ...spot(m, 'tall', who)].map(c => c[0]))];
   window.PLACES.pub = { title: 'THE OYSTERFLEET · THE WHOLE SQUAD', hint: { day: 'Lewis has a mate who knows a guy.', dusk: 'Ethan is mid FIFA rage. Give him a minute.' }, icon: 'pint', draw, high, people, cast };
 })();

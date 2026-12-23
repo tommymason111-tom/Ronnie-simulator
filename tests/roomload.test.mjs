@@ -76,26 +76,17 @@ async function one(C, host, part) {
     const ok = await Promise.race([tapIn(G, 300000).then(() => true, () => false), out()]); done = true;
     if (!ok) console.log(`  ${part}: the guest's page: ${JSON.stringify(await look(G))} ${G.errors.slice(-3).join(' | ')}`);
     // (and its line to the room up: a page still building the level can take a while to hear the room's welcome back)
-    // (counted in the page's own time, once it's going: held up for longer than the room waits, it's only just been told it was put out)
-    if (ok) await Promise.race([sleep(300000), G.evaluate(() => new Promise((r) => { let n = 0; const t = setInterval(() => { if (++n > 60 || (window.ronnieMP && ronnieMP.net && ronnieMP.net.status === 'on' && ronnieMP.net.connected && n > 2)) { clearInterval(t); r(); } }, 1000); })).catch(() => {})]);
-    if (ok) await H.waitForFunction((g) => ronnieMP.net.players.has(g), gid, { timeout: 60000, polling: 500 }).catch(() => {});
-    const guest = () => G.evaluate(() => { const n = window.ronnieMP && ronnieMP.net; return { code: n && n.code, on: n && n.status, place: window.RS && RS.room && RS.room.placeId, drops: (n && n.drops) || 0, loads: +sessionStorage.getItem('rs_t_loads') || 0, gap: Math.round(window.__t_gap || 0), host: !!(n && n.host), run: !!(window.RS && RS.director && RS.director.running), title: !!document.querySelector('#start:not(.gone) .screen.on[data-s="title"]') }; }).catch((e) => ({ err: String(e.message).slice(0, 120) }));
-    const theHost = () => H.evaluate((g) => ({ has: ronnieMP.net.players.has(g), n: ronnieMP.net.players.size, left: window.__t_left, host: ronnieMP.net.host, silent: window.__t_silent, lostHost: window.__t_lostHost }), gid).catch((e) => ({ err: String(e.message).slice(0, 120) }));
-    // (a page held up for longer than the room waits, while it was the host, still thinks it is as it wakes, till the room's let it back in (hostorders
-    // has every order of it, and for how long). And the two pages are asked one after the other, minutes apart if one's held up. So: asked until
-    // they've agreed twice running, five minutes at the most, and then it's judged)
-    let st = await guest(), hs = await theHost();
-    if (ok && part === 'hostfreeze') { const t0 = Date.now(); for (let same = 0; Date.now() - t0 < 300000;) { const good = st.on === 'on' && hs.has && hs.host !== st.host && (hs.host || st.run); if (good && ++same >= 2) break; if (!good) same = 0; await sleep(2000); st = await guest(); hs = await theHost(); }
-      console.log(`  hostfreeze: they agreed after ${Math.round((Date.now() - t0) / 1000)}s`); }
+    if (ok) await G.waitForFunction(() => window.ronnieMP && ronnieMP.net && ronnieMP.net.status === 'on', null, { timeout: 120000, polling: 1000 }).catch(() => {});
+    const st = await G.evaluate(() => { const n = window.ronnieMP && ronnieMP.net; return { code: n && n.code, on: n && n.status, place: window.RS && RS.room && RS.room.placeId, drops: (n && n.drops) || 0, loads: +sessionStorage.getItem('rs_t_loads') || 0, gap: Math.round(window.__t_gap || 0), host: !!(n && n.host), title: !!document.querySelector('#start:not(.gone) .screen.on[data-s="title"]') }; }).catch((e) => ({ err: String(e.message).slice(0, 120) }));
     C.ok(ok && st.code === code && st.on === 'on' && st.place === 'pub', `${part}: the guest isn't back in the room's game (room ${code}): ${JSON.stringify(st)}`);
+    const hs = await H.evaluate((g) => ({ has: ronnieMP.net.players.has(g), n: ronnieMP.net.players.size, left: window.__t_left, host: ronnieMP.net.host, silent: window.__t_silent, lostHost: window.__t_lostHost }), gid).catch((e) => ({ err: String(e.message).slice(0, 120) }));
     C.ok(hs.has, `${part}: the host's game hasn't got the guest: ${JSON.stringify(hs)}`);
     // (never dropped for loading slowly: unless the page stopped dead for longer than the room's silence limit (60s; a
     // software-drawn test build under load can), and then it's straight back in, the same page, the same game)
     if (part === 'block') C.ok((!st.drops && !hs.left) || st.gap > 55000, `block: the guest was dropped while its page was frozen ${frozen}s loading: ${JSON.stringify({ ...st, left: hs.left })}`);
     if (frozen) { C.ok(st.loads === 1, `${part}: the guest's page started again after it was frozen ${frozen}s (${st.loads} loads)`); C.ok(busy > 0, `${part}: the guest's pings didn't say it was loading (${busy})`); }
-    // (one host, never none and never two, and it's one whose game is running: the host again, or the guest if its game was
-    // already going when the room took a slow host out once more. Every order of it, in seconds: hostorders.test.mjs)
-    if (part === 'hostfreeze') { C.ok(hs.host !== st.host && (hs.host || st.run), `hostfreeze: there isn't one host with its game running: ${JSON.stringify({ host: hs, guest: st })}`);
+    // (the host's game hosting again, the guest not: one host, in the game)
+    if (part === 'hostfreeze') { C.ok(hs.host === true && !st.host, `hostfreeze: the host didn't get hosting back from the guest in the lobby: ${JSON.stringify({ host: hs, guest: st })}`);
       if (!hs.silent) console.log('  hostfreeze: (the room never took the frozen host out: not tested this time)'); }
     if (part === 'reload' || part === 'broke' || part === 'gl' || part === 'update' || part === 'hostfreeze') C.ok(st.loads === 2, `${part}: the guest's page should have loaded twice (${st.loads})`);
     console.log(`  ${part}: guest ${JSON.stringify(st)}, host ${JSON.stringify(hs)}`);

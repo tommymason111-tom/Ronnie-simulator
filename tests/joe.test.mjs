@@ -75,16 +75,17 @@ export default async function () {
     // 4. his attack, in the pub
     const p = await newPage(b, { width: 390, height: 844, mobile: true });
     await startGame(p, { place: 'pub', mode: 'everyone', dev: true }); await p.click('#play-flat').catch(() => {});
-    const r = await p.evaluate(async () => { const nap = (ms) => new Promise(r => setTimeout(r, ms)); RS.renderer.setAnimationLoop(null); RS.sim(1, 1 / 30);
+    // (at several frame rates: at 60 a second he used to stand there for all of it, and at the 30 this ran at he didn't)
+    for (const FPS of [60, 30, 72, 0]) { const r = await p.evaluate(async (FPS) => { let n = 0; const dt = () => FPS ? 1 / FPS : 0.012 + ((n = (n * 7 + 5) % 23) / 23) * 0.02, step = (T) => { for (let k = 0; k < T - 1e-6;) { const d = dt(); RS.sim(d, d); k += d; } }; const nap = (ms) => new Promise(r => setTimeout(r, ms)); RS.renderer.setAnimationLoop(null); step(1);
       const { emoteInfo } = await import('./js/emotes.js'), D = RS.director, fx = D.g.fx, P = RS.player, c = RS.cast.find(x => x.id === 'joe'); if (!c) return { none: true };
       const out = { emote: !!emoteInfo('worm'), max: 0, low: 9, frozen: 0, noEat: 0 }; D.launch({ c, attack: { key: 'worm' } });
-      let t = 0; while (!(c.signT > 0) && t < 12) { RS.sim(0.1, 1 / 30); t += 0.1; await nap(5); }
+      let t = 0; while (!(c.signT > 0) && t < 12) { step(0.1); t += 0.1; await nap(5); }
       out.started = c.signT > 0; out.dist = Math.hypot(c.pos.x - P.head.x, c.pos.z - P.head.z);
-      while (c.signT > 0 && t < 30) { RS.sim(0.1, 1 / 30); t += 0.1; await nap(5); if (c._wormEm && c._wormEm.active) out.max = Math.max(out.max, c._wormEm.t); out.low = Math.min(out.low, c.headPos(P.head.clone()).y); out.frozen = Math.max(out.frozen, P.fx.frozen || 0); out.noEat = Math.max(out.noEat, P.fx.noEat || 0); out.scene = out.scene || !!fx.inScene; }
-      RS.sim(2, 1 / 30); await nap(300); out.after = { state: c.state, frozen: P.fx.frozen > 0, worming: !!(c._wormEm && c._wormEm.active), locked: !!P.locked }; return out; });
+      while (c.signT > 0 && t < 30) { step(0.1); t += 0.1; await nap(5); if (c._wormEm && c._wormEm.active) out.max = Math.max(out.max, c._wormEm.t); out.low = Math.min(out.low, c.headPos(P.head.clone()).y); out.frozen = Math.max(out.frozen, P.fx.frozen || 0); out.noEat = Math.max(out.noEat, P.fx.noEat || 0); out.scene = out.scene || !!fx.inScene; }
+      step(2); await nap(300); out.after = { state: c.state, frozen: P.fx.frozen > 0, worming: !!(c._wormEm && c._wormEm.active), locked: !!P.locked }; return out; }, FPS);
     C.ok(!r.none, 'Joe isn\'t in The Whole Squad in the pub');
     if (!r.none) { C.ok(r.started && r.dist > 1.2 && r.dist < 3, 'his attack never landed in front of you: ' + JSON.stringify(r)); C.ok(r.frozen > 2 && r.frozen < 9 && r.noEat > 2 && r.scene, 'you weren\'t held to watch it: ' + JSON.stringify(r));
-      C.ok(r.emote && r.max > 2 && r.low < 0.9, 'he never got down and did the worm (js/emotekit/joe.js `worm`): ' + JSON.stringify(r)); C.ok(r.after.state !== 'act' && !r.after.frozen && !r.after.worming && !r.after.locked, 'it never let go: ' + JSON.stringify(r.after)); }
+      C.ok(r.emote && r.max > 2 && r.low < 0.9, `at ${FPS || 'changing'} frames a second he never got down and did the worm (js/emotekit/joe.js \`worm\`): ` + JSON.stringify(r)); C.ok(r.after.state !== 'act' && !r.after.frozen && !r.after.worming && !r.after.locked, 'it never let go: ' + JSON.stringify(r.after)); } }
     // the pause menu's CHANGE CHARACTER list
     await p.evaluate(() => { document.getElementById('menu-btn').click(); document.getElementById('pause-char').click(); }); await sleep(900);
     const g = await p.evaluate(FIT, '#pause-char-grid button'); C.ok(g.n === 16 && !g.bad.length, `CHANGE CHARACTER: ${g.n}, ${g.bad.slice(0, 4).join(' | ')}`);
