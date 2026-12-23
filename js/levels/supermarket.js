@@ -17,6 +17,7 @@ import { Kit, tileTex, canvasTex, FONT, streetViewTex } from './kit.js';
 import { Dormant } from './dormant.js';
 import { buildLidlExterior } from './lidlExterior.js';
 import { lidlLogo as drawLogo } from '../brands.js';
+import { NEW_ON } from '../newitems.js';
 import { part } from '../geo.js';
 import { moulding, tagAll, guessKind, reliefFromMaps, WOOD, METAL, GLAZE, PAINT, STONE } from './surface.js';
 import { frame, FACE, bev, gondola, tongs, bagRack, multideck, headerBoard, glassDoors, wireBins, cardOnStick, pallet as palletFit, crate, hangingSign, bracket, rollCage, tallBin, MD_TOP, COL, selfCheckout, queueRail, tillCounter, swivelChair, basketStack, trolley, tillPole, magRack, glassScreen, flowerStand, doorFrame, swingGate, bakeryBin, wickerBasket, bakeryGlazing, deckOven as deckOvenFit, rackOven, provingCabinet, rackTrolley, bakeBench, benchDough, flourSack, cartonTape, packLoad, palletRack, palletTruck, staffTable, mugAndWrapper, lockerBank, stripDoorKit, wallDressing, firePoint, snapFrame, cctvDome, shopWindows } from './shopfit.js';
@@ -522,13 +523,14 @@ export async function buildSupermarket(scene) {
   });
   if (late()) await breath(); sign('TILL 3: OLIVER (FILMING YOU)', 0.9, 0.3, [-3.105, 2.35, 7.2435], [0, 0, 0], { bg: '#fff', fg: '#1e4ea8', border: '#ffd400', size: 40 });
   // magazines: proper shelving (four sloping shelves, a magazine every 20cm, all of them throwable)
+  const MAGS = NEW_ON ? 9 : 8;      // (the owner's own magazine too, when the new models are on: newitems.js)
   const magShelf = (x0, x1, z, sides) => {      // along x at z, faces -z and/or +z
     const len = x1 - x0, xc = (x0 + x1) / 2;
     magRack(frame(k, xc, z, 0), len, sides); col(x0, 0, z - 0.06, x1, 1.55, z + 0.06); ghost(x0, 0, z - 0.06, x1, 1.55, z + 0.06);
     for (const side of sides) [0.35, 0.7, 1.05, 1.4].forEach((y) => {
       col(x0, y - 0.01, z + side * 0.06, x1, y + 0.01, z + side * 0.28);
       k.texBox(len - 0.08, 0.033, 0.005, xc, y - 0.0125, z + side * 0.2915, PRICES, { tile: 0.5, fitV: true });      // (in the shelf's ticket channel)
-      for (let x = x0 + 0.12; x < x1 - 0.08; x += 0.2) dorm.add('magazine', x, y + 0.02, z + side * 0.17, 0, Math.floor(rnd() * 8), side * 0.35, 0);
+      for (let x = x0 + 0.12; x < x1 - 0.08; x += 0.2) dorm.add('magazine', x, y + 0.02, z + side * 0.17, 0, Math.floor(rnd() * MAGS), side * 0.35, 0);
     });
     blk(x0, z - 0.3, x1, z + 0.3, 1.55);
   };
@@ -537,7 +539,7 @@ export async function buildSupermarket(scene) {
     if (late()) await breath(); magRack(frame(k, x, zc, FACE.px), len, [1]); col(x - 0.06, 0, z0, x + 0.06, 1.55, z1); ghost(x - 0.06, 0, z0, x + 0.06, 1.55, z1);
     if (late()) await breath(); [0.35, 0.7, 1.05, 1.4].forEach(y => { col(x + 0.06, y - 0.01, z0, x + 0.28, y + 0.01, z1);
       k.texBox(0.005, 0.033, len - 0.08, x + 0.2915, y - 0.0125, zc, PRICES, { tile: 0.5, fitV: true });
-      for (let z = z0 + 0.12; z < z1 - 0.08; z += 0.2) dorm.add('magazine', x + 0.17, y + 0.02, z, 0, Math.floor(rnd() * 8), 0, -0.35); });
+      for (let z = z0 + 0.12; z < z1 - 0.08; z += 0.2) dorm.add('magazine', x + 0.17, y + 0.02, z, 0, Math.floor(rnd() * MAGS), 0, -0.35); });
     blk(x - 0.06, z0, x + 0.3, z1, 1.55);
   }
   hang('MAGAZINES', 5.2, 12.2, 1.8, 0);

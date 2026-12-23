@@ -198,7 +198,7 @@ export function dressTable(k, { x, z, w, d, y, taken = [], seats = null, salt = 
     // (the new models, when they're on: a full pint is a real one, newitems.js's Guinness or a lager, standing on the table
     //  and there to pick up; the drawn glass still made, unseen, so the table's other draws come out the same)
     const nt = NEW_ON && dorm && kind === 'pint' && level > 0.7 ? (drink === 'stout' ? 'pint' : 'lager') : null, nv = nt === 'lager' ? Math.floor(a * 100) % 3 : 0;
-    if (nt && footOf(nt, nv)) { putGlass({ parts: [], colliders: [] }, kind, drink, level, p[0], y, p[1], a, r); dorm.add(nt, p[0], 0, p[1], a, nv, 0, 0, { r: 0.08, surf: y }); }
+    if (nt && footOf(nt, nv)) { putGlass({ parts: [], colliders: [] }, kind, drink, level, p[0], y, p[1], a, r); dorm.add(nt, p[0], 0, p[1], a, nv, 0, 0, { r: 0.08, surf: y, own: true }); }
     else putGlass(k, kind, drink, level, p[0], y, p[1], a, r);
     if (r() < 0.45) decal(k, ringTex(Math.floor(r() * 6)), 0.09, 0.09, p[0] + (r() - 0.5) * 0.05, yy, p[1] + (r() - 0.5) * 0.05, r() * 6.28);
   }

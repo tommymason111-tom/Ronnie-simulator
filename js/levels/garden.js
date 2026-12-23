@@ -18,6 +18,7 @@ import { Kit, tileTex, canvasTex, brickTex, woodTex, carpetTex, streetViewTex } 
 import { DartGame, dartboardTex, chalkCanvas } from '../darts.js';
 import { PingPong } from '../pingpong.js';
 import { Clutter } from './clutter.js';
+import { NEW_ON } from '../newitems.js';
 import { buildGarage } from './garage.js';
 import { buildLewisFront } from './lewisFront.js';
 import { sofa, unitFronts, tv, stairRunner, wheelieBin } from './furniture.js';
@@ -962,7 +963,7 @@ export async function buildGarden(scene) {
   for (let i = 0; i < 5; i++) can(-2.92 + i * 0.2, 1.073, -11.082);                  // a row of empties along the spare room's window board (on it, clear of the net)
   for (let i = 0; i < 12; i++) rnd();      // (the four cans that stood in the wall there: their draws kept, so everything after lands where it did)
   for (let i = 0; i < 6; i++) can(3.95 + i * 0.11, 0.01, -11.75);                    // (and a row on the floor by the crates)
-  for (let i = 0; i < 5; i++) pizza(-3.9 + (i % 2) * 0.05, 0.02 + i * 0.045, -14.3 + (i % 2) * 0.04, i * 0.3);   // a tower of pizza boxes
+  for (let i = 0; i < 5; i++) { const x = -3.9 + (i % 2) * 0.05, y = 0.02 + i * 0.045, z = -14.3 + (i % 2) * 0.04, open = rnd() < 0.45; pizza(x, y, z, i * 0.3, NEW_ON ? i === 4 : open); }      // a tower of pizza boxes (new models: shut ones, the top one open, so no lid goes through a box)
   // mess in the garage too
   strewn(2.6, -4.3, 3.5, -2.6, 3); can(5.4, 0.92, -5.35); lyingCan(6.2, 0.91, -5.3);
 

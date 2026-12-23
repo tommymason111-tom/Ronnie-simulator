@@ -23,10 +23,15 @@ const mesh = (g, m) => new THREE.Mesh(g, m), mixv = (a, b, k) => a.map((v, i) =>
 const state = (em, key) => (em.marks[key] || (em.marks[key] = {}));
 // (a point on the front of him (bind pose: x to his left, y up), where it is this frame on that part, and its outward normal)
 function onFront(em, part, x, y, bob, out, n) { const r = em.c.rag, S = K.surface(r, x, y, 0.03 * em.kH); K.onPart(em, part, S.p, bob, out); if (n) n.copy(S.n).applyQuaternion(K.fk(em, part, bob).q); return out; }
+// (his arms let this near his own trunk this frame (metres in from where they're kept off it: tommyanim.js clearArms), k of
+// the way: a hand that's meant to be on him was turned out at the shoulder, well off what it was touching)
+function touching(em, k, u = 0.05, l = 0.12) { if (em.warm) return; const r = em.c.rag, a = r.armRoom || (r.armRoom = { f: 0, u: 0, l: 0 }); a.f = r.frameNo || 0; a.u = u * k; a.l = l * k; }
 // (text squeezed to fit a width)
 function fitText(g, txt, x, y, size, maxW, weight = '900') { let s = size; do { g.font = `${weight} ${s}px ${FONT}`; s -= 2; } while (g.measureText(txt).width > maxW && s > 8); g.fillText(txt, x, y); }
 
 // ===================================================================== MY BALL
+const BALL_AT = { x: 0.045, y: -0.11, z: 0.03 };      // (where his palm grabs: from the middle, his hip joints' height and the cloth, metres)
+const GRAB = { thumb: 0.3, index: 0.42, middle: 0.45, ring: 0.48, pinky: 0.5 };      // (cupped round it)
 // the ball: skin (wrinkled, a seam down the middle, mottled, faint veins), curly hairs rooted in it; one shape for everyone
 const BALL_R = 0.045;
 const ballGeo = () => K.geo('tm-ball', () => { const R = BALL_R, g = new THREE.SphereGeometry(R, 36, 26), p = g.attributes.position, v = new THREE.Vector3();
@@ -68,31 +73,35 @@ export function ball(em, t) {
   let look = null;
   if (!warm && out) {
     b.scale.setScalar(kH * (1 + 0.04 * Math.sin(t * 9)));      // (it throbs, a bit)
+    // (his hand stays cupped as it held it while the ball's in the air (let go of and taken again, it flipped over as each
+    // throw landed); the ball goes from where it left it up and back down into wherever that hand is by then)
+    st.held = K.hold(em, 'R', b, 'apple', { key: 'apple#tball' }); look = up && st.at ? st.at : st.held ? b.position : null;
     if (up) { const [a, z] = TOSS[ti], s = st['t' + ti] || (st['t' + ti] = {});
-      if (st.held) { K.letGo(em, 'R'); st.held = false; } if (b.parent !== em.scene) em.scene.attach(b);
-      if (!s.p0) { s.p0 = b.position.clone(); s.r0 = b.rotation.x; }      // (where it left his hand: it lands back where his hand will be, the flick and the give allowed for)
-      const T = z - a, k = (t - a) / T, p1 = _a.copy(s.p0).addScaledVector(Y, (handOff(z) - handOff(a)) * kH);
-      b.position.lerpVectors(s.p0, p1, k).addScaledVector(Y, 4.9 * T * T * k * (1 - k)); b.rotation.x = s.r0 + 9 * (t - a);
-      look = b.position;
-    } else { st.held = K.hold(em, 'R', b, 'apple', { key: 'apple#tball' }); look = st.held ? b.position : null; }
+      K.late(em, () => { if (b.parent !== em.scene) em.scene.attach(b); const T = z - a, k = (t - a) / T;
+        if (!s.p0) s.p0 = b.position.clone();
+        b.position.lerpVectors(s.p0, _a.copy(b.position), k).addScaledVector(Y, 4.9 * T * T * k * (1 - k)); b.quaternion.premultiply(_q.setFromAxisAngle(X, Math.PI * 2 * k)); (st.at || (st.at = new THREE.Vector3())).copy(b.position); });
+    } else st.at = null;
   }
   // ---- his body: bent to it; leant back and knees going with each tug; watching the ball (up, and back down)
   let lk = 0; if (look) { const hp = K.fk(em, 'head', bob).p, dx = look.x - hp.x, dz = look.z - hp.z; lk = Math.atan2(look.y - hp.y, Math.max(0.15, Math.hypot(dx, dz))); }
   const lookUp = Math.max(0, lk), lookDn = Math.max(0, -lk);
   em.legsStand(0.12 + 0.04 * strain, 0.25 * strain + 0.12 * jerk);
   P.pelvis.setFromAxisAngle(X, 0.06 * reach - 0.05 * strain);
-  P.chest.setFromAxisAngle(X, 0.2 * reach * (1 - strain) + 0.08 * strain - 0.14 * jerk - 0.1 * pop - 0.1 * lookUp * show).multiply(_q.setFromAxisAngle(Z, Math.sin(t * 13) * 0.04 * strain));
-  const headDown = look ? -Math.max(-0.5, Math.min(1.0, lk)) * 0.8 : 0.45 * reach + 0.1 * strain;
+  const dig = Math.max(ramp(t, 0.15, 0.5) * (1 - ramp(t, 1.68, 2.1)), tuck);      // (bent over to it, his right shoulder down and round: stood up straight his arm's 14cm too short to get there)
+  P.chest.setFromAxisAngle(X, 0.66 * dig - 0.07 * jerk - 0.1 * pop - 0.1 * lookUp * show).multiply(_q.setFromAxisAngle(Y, 0.22 * dig)).multiply(_q.setFromAxisAngle(Z, Math.sin(t * 13) * 0.04 * strain + 0.2 * dig));
+  const headDown = look ? -Math.max(-0.5, Math.min(1.0, lk)) * 0.8 : 0.5 * reach + 0.1 * strain;
   P.head.setFromAxisAngle(X, headDown + 0.1 * (1 - show) * tuck).multiply(_q.setFromAxisAngle(Z, 0.14 * strain * (0.5 + jerk)));
   K.face(em, { jaw: Math.max(0.12 * strain * (1 - jerk), 0.55 * pop, 0.28 * lookUp * show), blink: Math.max(0.75 * strain * jerk, 0.3 * strain), brow: Math.max(0.9 * pop, 0.45 * show * (1 - lookDn)) });
   // ---- his arms: the right one down the front of his shorts / up in front of him / back down; the left out for balance
   em.standArms('R', -1, [0.15, -0.9, 0.3], [-0.2, -0.5, 0.8]);
   em.standArms('L', 1, mixv([0.25, -1, 0.05], [0.45, -0.6, 0.3], strain), mixv([0.2, -1, 0.1], [0.6, -0.2, 0.5], strain));
   if (!warm) {
-    const yW = r.parts.uLegL.def.a.y + 0.06 * kH, n = _b, inT = onFront(em, 'pelvis', -0.02 * kH, yW, bob, _c, n);
-    inT.addScaledVector(n, (-0.015 + 0.05 * jerk) * kH).addScaledVector(Y, (-0.035 + 0.03 * jerk) * kH);
-    const H = K.onFloor(em, -0.12, 1.18 + handOff(t) / kH, 0.34, _d), at = _e.copy(inT).lerp(H, Math.max(show, Math.min(1, pop * 2)) * (1 - tuck));
-    K.reach(em, 'R', at, 0.075, ramp(t, 0.15, 0.5) * (1 - ramp(t, 5.45, 5.75)), [0.6, 0.6], bob);      // (in, out, up and back in: never dropped in between)
+    // (his palm on the front of his shorts, over his crotch, held onto: the tugs lift it a little, never off him)
+    const yW = r.parts.uLegL.def.a.y + BALL_AT.y * kH, n = _b, inT = onFront(em, 'pelvis', BALL_AT.x * kH, yW, bob, _c, n);
+    inT.addScaledVector(K.fwdOf(r, n), (BALL_AT.z + 0.012 * jerk) * kH).addScaledVector(Y, 0.025 * jerk * kH); touching(em, Math.max(dig, 0.35 * bump(t, 4.7, 4.95, 5.1, 5.3)), 0.12, 0.25);
+    const H = K.onFloor(em, -0.12, 1.18 + handOff(t) / kH, 0.34, _d), go = ramp(t, 1.68, 1.98) * (1 - tuck), at = _e.copy(inT).lerp(H, go).addScaledVector(K.fwdOf(r, n), 0.2 * Math.sin(Math.PI * Math.sqrt(go)) * kH);      // (out in front of his belly on the way, never through it)
+   
+    K.reach(em, 'R', at, 0.075 - 0.03 * dig, ramp(t, 0.15, 0.5) * (1 - ramp(t, 5.45, 5.75)), [0.6, 0.6], bob);      // (in, out, up and back in: never dropped in between)
   }
   if (!warm && t >= 5.22 && st.held) { K.letGo(em, 'R'); st.held = false; }
   // ---- the lines and the sounds
@@ -100,7 +109,8 @@ export function ball(em, t) {
   em.at(t, 1.7, 'p', () => em.say('POP!', null, 'pop')); em.at(t, 2.0, 'a', () => em.say('THE FINAL BALL.'));
   TOSS.forEach(([a, z], i) => { em.at(t, a, 'w' + i, () => em.say('', null, 'whoosh')); em.at(t, z, 'c' + i, () => em.say('', null, 'slap')); });
   em.at(t, 5.2, 'in', () => em.say('', null, 'squish'));
-  return { hand: { L: strain > 0.3 ? 'grip' : 'open', R: st.held ? undefined : reach > 0.5 || tuck > 0.5 ? 'grip' : up ? 'open' : undefined }, bob };
+  const grab = !st.held && (reach > 0.25 || tuck > 0.5);      // (his fingers down over it, the back of his hand to the front)
+  return { hand: { L: strain > 0.3 ? 'grip' : 'open', R: st.held ? undefined : grab ? GRAB : up ? 'open' : undefined }, along: grab ? { R: [0.42, -0.9, -0.05] } : undefined, back: grab ? { R: [-0.1, 0.15, 1] } : undefined, bob };
 }
 
 // ===================================================================== ONE DAY OLDER

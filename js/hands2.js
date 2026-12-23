@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { readHands, unpackHands, handsPrint, packHands, gz } from './handdata.js';
 import { rebindDigits } from './rig.js';
+import { bodyCopy } from './handmesh.js';
 
 const ss = (k) => { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
 // (the models with such hands, and the switch that puts them on)
@@ -81,5 +82,5 @@ export function hands2(rag, rig, geo, pre, o = {}) {
     const col = pre.head.rig.col; if (col && col.b64) { const n = g.attributes.position.count, arr = new Float32Array(n * 3).fill(1), bs = atob(col.b64), o0 = (n - col.n) * 3; for (let i = 0; i < bs.length; i++) arr[o0 + i] = bs.charCodeAt(i) / 127.5; g.setAttribute('color', new THREE.BufferAttribute(arr, 3)); }
     g.userData = { ...geo.userData, handN0: geo.attributes.position.count, handsPre: true, hands2: true }; c = { n: geo.attributes.position.count, geo: g }; MADE.set(rig, c); }
   if (!rebindDigits(rag, rig, c.geo, pre.head.rig, c.n)) return null;
-  return c.geo.clone();
+  return bodyCopy(c.geo);
 }
