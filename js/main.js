@@ -110,6 +110,7 @@ const skinOfMe = () => { const n = window.ronnieMP && window.ronnieMP.net, c = S
 const myChar = () => { const n = window.ronnieMP && window.ronnieMP.net, c = (n && n.char) || (window.ronnieMP && window.ronnieMP.char && window.ronnieMP.char().id) || 'ronnie'; return c === 'aidano' ? 'aidan' : c === 'tommy' || (SQUAD[c] && SQUAD[c].model) ? c : 'ronnie'; };
 const roomChars = () => { const n = window.ronnieMP && window.ronnieMP.net; return n && n.connected ? [n.char, ...[...n.players.values()].map(p => p.char)].filter(Boolean).map(c => c === 'aidano' ? 'aidan' : c) : []; };
 wantModels([modelFor(TOMMY_DEF).url]); streamModels([...Object.values(SQUAD).filter(d => !d.playerOnly && d.model).map(d => modelFor(d).url)]);   // (Ronnie's body only loads if someone plays as him)
+{ const M = window.MenuCore, k = M && !M.going() && M.pick(); if (k) castAhead(k.mode, k.place); }      // (the lobby was up before this was: the game it opened on)
 // ONE PAGE, GAME AFTER GAME (2.31.261, the owner: "everything stays within the game... like an app"). Everything below
 // runs once per game (runGame): leaving it (MAIN MENU, back to the room's lobby, CHANGE on the PLAY panel) takes it all
 // down again (teardown, at the bottom) and goes back to the menus on this same page, which never reloads. The renderer,
