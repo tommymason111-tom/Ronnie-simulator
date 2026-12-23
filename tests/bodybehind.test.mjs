@@ -30,9 +30,9 @@ export default async function () {
       const until = async (f, n = 600) => { for (let i = 0; i < n; i++) { const v = f(); if (v) return v; await wait(20); } return null; };
       let steps = 0; const start = async () => { RS.newGame('snd'); const s = await until(() => { RS.sim(1 / 30); return RS.director.snd && RS.director.snd.phase === 'buy' && RS.director.snd; }); if (!s) return null; s._rest = s.bodyRest; s.bodyRest = function (...a) { steps++; return this._rest(...a); }; return s; };
       const step = async () => { RS.sim(1 / 30); await wait(5); }, half = async (s) => { for (let i = 0; i < 900; i++) { await step(); const L = s.botLast && s.botLast.pu; if (L && steps > 4 && !L.c.rag.mesh) return L; if (L && L.c.rag.mesh) steps = 0; } return null; };
-      // the round goes live with nobody's body in: no bot looks at you or hurts you till they're all drawn (within a few seconds), then they do
-      { const s = await start(); if (!s) return { none: 'no match' }; s.botsCome = () => {}; for (let i = 0; i < 600 && s.phase !== 'live'; i++) await step(); const me = s.mine(), foe = [...s.F.values()].find(f => f.bot && f.team !== me.team).id, hp = me.hp; let eyed = 0;
-        for (let i = 0; i < 180; i++) { await step(); if (s.bots) for (const b of s.bots.values()) if (b.target === s.me) eyed++; } s.hostDamage(s.me, foe, 30, 0, null, null); out.blind = { due: s.undrawn(), eyed, lost: hp - me.hp };
+      // the round goes live with nobody's body in (GO held for them, and then not for ever): no bot looks at you or hurts you till they're all drawn (within a few seconds), then they do
+      { const s = await start(); if (!s) return { none: 'no match' }; s.botsCome = () => {}; let w0 = 0, c1 = 0, said = ''; for (let i = 0; i < 1500 && s.phase !== 'live'; i++) { await step(); if (s.goWait && !w0) { w0 = performance.now(); c1 = s.clock; said = s.goWait; } } const heldT = w0 ? [+((performance.now() - w0) / 1000).toFixed(1), +(s.clock - c1).toFixed(1)] : null; const me = s.mine(), foe = [...s.F.values()].find(f => f.bot && f.team !== me.team).id, hp = me.hp; let eyed = 0;
+        for (let i = 0; i < 180; i++) { await step(); if (s.bots) for (const b of s.bots.values()) if (b.target === s.me) eyed++; } s.hostDamage(s.me, foe, 30, 0, null, null); out.blind = { due: s.undrawn(), eyed, lost: hp - me.hp, said, heldT };
         const t0 = performance.now(), c0 = s.clock; delete s.botsCome; await until(() => { RS.sim(1 / 60); return !s.undrawn(); }, 1500); out.blind.left = s.undrawn(); out.blind.secs = +((performance.now() - t0) / 1000).toFixed(1); out.blind.clock = +(s.clock - c0).toFixed(1);
         s.phase = 'live'; me.alive = true; me.hp = 100; s.hostDamage(s.me, foe, 30, 0, null, null); out.blind.then = 100 - me.hp; RS.newGame('roam'); await wait(200); }
       // somebody leaves with their body half made
@@ -47,6 +47,7 @@ export default async function () {
       out.again = { finished: un.filter(g => g.mesh).length, inScene: old.filter(g => g.group.parent).length, rest: !!s2 && BEHIND.rest === s2.restFn }; RS.newGame('roam'); await wait(300); out.end = BEHIND.rest === null; return out; });
     console.log('  bodybehind mid:', JSON.stringify(mid)); C.ok(!mid.none, `the match: ${mid.none}`);
     if (mid.blind) C.ok(mid.blind.due > 0 && !mid.blind.eyed && !mid.blind.lost && !mid.blind.left && mid.blind.then === 30, `bots you can't see: ${JSON.stringify(mid.blind)}`);
+    if (mid.blind) C.ok(/other side/.test(mid.blind.said) && mid.blind.heldT && Math.max(...mid.blind.heldT) < 9, `GO with nobody's body in wasn't held for eight seconds at most: ${JSON.stringify(mid.blind)}`);
     if (!mid.none) { C.ok(!mid.left.mesh && !mid.left.inScene, `somebody who'd left was finished anyway: ${JSON.stringify(mid.left)}`);
       C.ok(mid.exit.undone > 0 && !mid.exit.finished && !mid.exit.inScene && mid.exit.rest && !mid.exit.snd, `half-made bodies went on into the next mode: ${JSON.stringify(mid.exit)}`); C.ok(mid.next.mesh, 'nobody could be made in the mode after');
       C.ok(!mid.again.finished && !mid.again.inScene && mid.again.rest && mid.end, `a match started again: ${JSON.stringify(mid.again)} ${mid.end}`); }
