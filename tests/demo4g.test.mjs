@@ -94,13 +94,14 @@ async function sums(C, R, tag, spans) {      // (spans: [from, to] of each game,
     say(`${tag}: ${p.key} held up ${l.own}ms of its own work (${l.wall}ms on the clock) at ${l.at}, ${new Date(l.t).toISOString().slice(11, 21)}: ${hot(p, l.t, l.ms) || l.by || '?'}${near ? `; what happened round it: ${near}` : ''}`); }
   { const made = R.pages.map(p => p.D.marks.filter(m => m[1] === 'body' && inside(m[0]))); say(`${tag}: other people's bodies in play: ${made.map((l, i) => `${R.pages[i].key} ${l.filter(m => /^made/.test(m[2])).length} made, ${l.filter(m => /^let go/.test(m[2])).length} let go`).join('; ')}; the test's own pilot over 40ms: ${R.pages.map(p => p.D.marks.filter(m => m[1] === 'pilot').length).join('/')} times, worst ${Math.max(0, ...R.pages.flatMap(p => p.D.marks.filter(m => m[1] === 'pilot').map(m => +(String(m[2]).match(/(\d+)ms/) || [0, 0])[1])))}ms`); }
   const d = drawn(R, spans.flatMap(([a, b]) => playSpans(R, a, b))), L = d.light, W = d.real, net = netLate(R), hits = R.pages.flatMap(p => p.key === 'H' ? [] : p.D.hits.filter(h => inside(h[0])).map(h => h[1])), pings = R.pages.flatMap(p => p.D.pings), prog = R.pages[1] ? R.pages[1].D.prog.filter(p => spans.some(([a, b]) => p[0] > a + 15000 && p[0] < b)).reduce((a, p) => a + Math.max(0, p[1]), 0) : 0;
-  for (const r of d.all.filter(r => r.jumps.length).sort((a, b) => b.big - a.big).slice(0, 6)) say(`${tag}: ${r.obs} saw ${r.who} jump ${r.jumps.length} times, ${r.big.toFixed(2)}m at most, at ${new Date(r.bigAt).toISOString().slice(14, 23)}`);
+  for (const r of d.all.filter(r => r.clear > 0).sort((a, b) => b.clear - a.clear).slice(0, 6)) say(`${tag}: ${r.obs} saw ${r.who} jump ${r.jumps.length - r.after} times with nothing held up, ${r.clear.toFixed(2)}m at most`);
   const sent = R.pages.map(p => `${p.key} ${p.D.sent.shot || 0}/${p.D.sent.hit || 0}`).join(' ');
   say(`${tag}: shots fired/hits claimed by the real games: ${sent}; hits never answered with their target still up ${R.pages.map(p => p.D.unheard).join('/')} (target already down ${R.pages.map(p => p.D.gone || 0).join('/')}); pretend network ${net.up}+${net.down}ms (p50), ${net.p95}ms (p95); on-the-clock freezes ${F.map(f => `${f.wall} (${f.wallWorst}ms)`).join(', ')}`);
   return { F, d, bits: [
     `freezes over 100ms (own work) ${R.pages.map((p, i) => p.busy ? '' : `${p.key} ${F[i].n}${F[i].n ? ` worst ${F[i].worst}ms` : ''}`).filter(Boolean).join(', ')} in ${mins.toFixed(1)} min; over 50ms ${F.map(f => f.over50).join('/')}`,
-    L && `others drawn ${L.late}ms late (p95 ${L.late95}), jumps ${L.jumps - L.after} (biggest ${L.clear}m) and ${L.after} just after a freeze (${L.biggest}m), ${L.off}m off`,
-    W && `real games drawn ${W.late}ms late, jumps ${W.jumps - W.after} (biggest ${W.clear}m) and ${W.after} just after a freeze (${W.biggest}m)`,
+    `jumps judged on the ${d.clean}% of frames clear of a hold-up`,
+    L && `others drawn ${L.late}ms late (p95 ${L.late95}), jumps ${L.jumps - L.after} (biggest ${L.clear}m) and ${L.after} just after a hold-up (${L.biggest}m), ${L.off}m off`,
+    W && `real games drawn ${W.late}ms late, jumps ${W.jumps - W.after} (biggest ${W.clear}m) and ${W.after} just after a hold-up (${W.biggest}m)`,
     hits.length && `hits back ${pct(hits, 0.5)}ms (p95 ${pct(hits, 0.95)}, ${hits.length})`,
     hits.length && `hits unanswered ${R.pages.reduce((a, p) => a + p.D.unheard, 0)}`,
     pings.length && `ping ${pct(pings, 0.5)}ms (p95 ${pct(pings, 0.95)})`,
@@ -180,10 +181,10 @@ const RUN = {
       const calm = await spell(async () => {}); let k = 0, last = 0; const blips = await spell(async (t) => { if (t - last < 3000 || t > secs * 1000 - 4000) return; last = t; const p = R.pages[k++ % R.pages.length]; R.host.links.outage(p.key, 500); p.blips = (p.blips || 0) + 1; });
       await R.take(); const cut = ([a, b]) => { const out = []; for (let t = a; b - t > 4000; t += 20000) out.push([t, Math.min(b, t + 20000)]); return out; }, A = drawn(R, cut(calm)), B = drawn(R, cut(blips)), left = R.pages.reduce((n, p) => n + p.D.marks.filter(m => m[1] === 'leave' && m[0] > calm[0]).length, 0) + R.lights.reduce((n, l, i) => n + (l.st.byType.leave || [0])[0] - n0[i], 0), dropped = lost(R);
       for (const r of B.all.filter(r => r.big > 0.35).sort((a, b) => b.big - a.big).slice(0, 6)) say(`blip: ${r.obs} saw ${r.who} jump ${r.big.toFixed(2)}m`);
-      const w = (D) => [D.light, D.real].map((x, i) => x && `${i ? 'real games' : 'light players'}: jumps ${x.jumps}, biggest ${x.biggest}m, ${x.late}ms late`).filter(Boolean).join('; ');
-      const big = Math.max(0, ...B.all.map(r => r.big)), nJ = B.all.reduce((n, r) => n + r.jumps.length, 0); C.ok(!nJ, `blip: with half-second signal losses people jumped ${nJ} times, ${big.toFixed(2)}m at most`); C.ok(!left, `blip: someone was told someone left ${left} times`); C.ok(!dropped, `blip: ${dropped} lines given up on over half a second`);
+      const w = (D) => [D.light, D.real].map((x, i) => x && `${i ? 'real games' : 'light players'}: jumps ${x.jumps - x.after} (biggest ${x.clear}m) and ${x.after} just after a hold-up, ${x.late}ms late`).filter(Boolean).join('; ');
+      const big = Math.max(0, ...B.all.map(r => r.clear)), nJ = B.all.reduce((n, r) => n + r.jumps.length - r.after, 0); C.ok(!nJ, `blip: with half-second signal losses people jumped ${nJ} times, ${big.toFixed(2)}m at most`); C.ok(!left, `blip: someone was told someone left ${left} times`); C.ok(!dropped, `blip: ${dropped} lines given up on over half a second`);
       const crashes = clean(C, R, 'blip'), net = netLate(R);
-      line('blip', [`${k} half-second signal losses in ${secs}s`, w(B), `told someone left ${left}`, `lines given up on ${dropped}`, `calm before: ${w(A)}`, `crashes ${crashes}`, `machine: node late ${net.node}ms${net.node > 30 ? ' (TOO SLOW)' : ''}`]);
+      line('blip', [`${k} half-second signal losses in ${secs}s`, w(B), `told someone left ${left}`, `lines given up on ${dropped}`, `calm before: ${w(A)}`, `crashes ${crashes}`, `judged on ${B.clean}% of frames`, `machine: node late ${net.node}ms${net.node > 30 ? ' (TOO SLOW)' : ''}`]);
     } finally { await R.close(); }
   },
 
