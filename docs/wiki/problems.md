@@ -102,5 +102,5 @@
 ## 2026-12-23: test the mix that will really be played
 S&D's new start was measured with two real players and eight bots, and looked better than live. With seven real players it was far worse (nobody drawn at GO), because real players' bodies had joined the bots' queue. Found an hour before the demo's last release. Measure with the real number of real players before calling it a go.
 
-## 2026-12-23: check what GitHub Pages published, not only that it did
-A push's Pages run can name the commit before it (2.31.473: the run said ed1d5d0c, "success"). After a push, look for a Pages run whose commit is the new one; if there's none, push again (a docs commit will do).
+## 2026-12-23: a Pages run can name the commit before the one it published
+2.31.473's Pages run said ed1d5d0c (the version before), but its checkout step had the new commit: it was out. To be sure what's live, read the run's Checkout step (`gh run view <id> --log | grep Checkout`), not its label.
