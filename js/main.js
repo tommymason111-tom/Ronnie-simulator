@@ -2099,7 +2099,10 @@ net.char = net.char || (window.ronnieMP && window.ronnieMP.char().id) || 'ronnie
   // someone waiting in the room asking what's on (they missed the start, or came back to the lobby): the host tells them
   // (not once the game's over: they'd load into a finished game on their own. They keep asking, and come in to the next one)
   net.on.whatgame = (m, p) => { if (net.host && p && p.id && !G.over) net.send({ t: 'setup', to: p.id, place: room.placeId, mode: hostMode(), warm: warm ? 1 : 0 }); };
-  net.on.leave = () => { chip(); window.__rc && window.__rc.left(); }; net.on.status = () => chip();
+  net.on.leave = () => { chip(); window.__rc && window.__rc.left(); };
+  // (back in after a dropped line: the game that's on asks the host how things stand there and then, not at the next frame drawn. After
+  // whatever else the room's welcome says: hosting may have moved on)
+  net.on.status = (s) => { chip(); if (s === 'connected') queueMicrotask(() => { for (const d of [director.prophunt, director.imposter, director.snd]) if (d && d.askBack) d.askBack(); }); };
   // (out of the room for good: the game carries on, on your own, and says so instead of the room chip just going)
   net.on.gone = (why) => { chip(); try { sessionStorage.removeItem('rs_inroom'); } catch (e) {} showBanner('\uE060 ' + (why === 'replaced' ? 'OPEN ON ANOTHER TAB' : 'LOST THE ROOM'), why === 'replaced' ? 'THIS ROOM IS OPEN SOMEWHERE ELSE' : 'PLAYING ON YOUR OWN NOW'); };
   window.__rc = createReadyCheck({ net, start: (id) => startForAll(id), modeName: (id) => (PAUSE_MODES[id] ? PAUSE_MODES[id][1] : String(id).toUpperCase()), inVR: () => renderer.xr.isPresenting, portrait: (ch) => './assets/portraits/' + String(ch || 'ronnie').replace(/[^a-z0-9_]/gi, '') + '.webp' + (window.FACE_V || '') });
