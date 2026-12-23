@@ -71,7 +71,7 @@ export function lightPlayer(url, code, { name, char = 'ethan', build = '', seed 
     if (t === 'join') { st.others && st.others.add(m.id); if (games && games.test(m.name || '')) real.set(m.id, m.name); handOn(); send({ t: 'hi', to: m.id, name, char, v: build }); send({ t: 'ready', r: 1, to: m.id }); return; }
     if (t === 'leave') { st.poses.delete(m.id); st.others && st.others.delete(m.id); return; }
     if (t === 'rcheck' && typeof m.k === 'string') { setTimeout(() => send({ t: 'rready', k: m.k, r: 1 }), 150 + rnd() * 300); return; }
-    if (t === 'p' && m.f && Array.isArray(m.h)) { st.poses.set(m.f, { x: m.h[0], z: m.h[2], y: m.h[1] }); if (!P.anchor) { P.anchor = { x: m.h[0], z: m.h[2], y: m.h[1] }; P.x = P.anchor.x + (rnd() - 0.5) * 3; P.z = P.anchor.z + (rnd() - 0.5) * 3; } return; }
+    if (t === 'p' && m.f && Array.isArray(m.h)) { st.poses.set(m.f, { x: m.h[0], z: m.h[2], y: m.h[1], at: Date.now() }); if (!P.anchor) { P.anchor = { x: m.h[0], z: m.h[2], y: m.h[1] }; P.x = P.anchor.x + (rnd() - 0.5) * 3; P.z = P.anchor.z + (rnd() - 0.5) * 3; } return; }
     if (SD_HOST.has(t) && m.f === st.hostId) {
       st.sdLog.push(t === 'sdDmg' ? [t, m.v, m.by, m.hp] : t === 'sdKill' ? [t, m.v, m.by] : t === 'sdEnd' ? [t, m.win, m.sc && m.sc.R, m.sc && m.sc.B] : t === 'sdRound' ? [t, m.r] : [t]);
       if (t === 'sdRound' && Array.isArray(m.list)) { const me = m.list.find(x => Array.isArray(x) && String(x[0]) === String(st.id));
