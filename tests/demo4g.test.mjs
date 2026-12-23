@@ -32,7 +32,7 @@ import { hostRoom, pickGame, tapIn } from './lib/room.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';
 import { startWebHost } from './lib/webhost.mjs';
 import { PROFILES } from './lib/netem.mjs';
-import { demoRoom, agree, differ, look, freezes, drawn, playSpans, netLate, findPid, say, ev, pct, N, NET, PLACE, MODE, GAMES, REAL, cpuIn, lost, roomSaid } from './lib/demo.mjs';
+import { demoRoom, agree, differ, look, freezes, drawn, playSpans, netLate, findPid, say, ev, pct, N, NET, PLACE, MODE, GAMES, REAL, cpuIn, hot, lost, roomSaid } from './lib/demo.mjs';
 
 const PARTS = (process.env.DEMO || 'match').split(','), FAST = process.env.DEMO_FAST === '1', MAX = +(process.env.DEMO_MAX || 18) * 60000;
 const nowT = () => performance.timeOrigin + performance.now(), s1 = (ms) => ms == null ? 'never' : (ms / 1000).toFixed(1) + 's';
@@ -90,7 +90,9 @@ async function playGame(C, R, tag, soft = 11) {      // (soft: after so many min
 // what every real game went through between two moments, in the words of the summary
 async function sums(C, R, tag, spans) {      // (spans: [from, to] of each game, not the changing between them)
   await R.take(); const inside = (t) => spans.some(([a, b]) => t >= a && t <= b), F = R.pages.map(p => freezes(p, spans)), mins = spans.reduce((n, [a, b]) => n + b - a, 0) / 60000;
-  for (const [i, f] of F.entries()) for (const l of f.list.slice(0, 6)) say(`${tag}: ${R.pages[i].key} held up ${l.own}ms of its own work (${l.wall}ms on the clock) at ${l.at}: ${l.by || '?'}`);
+  await R.profiled(); for (const [i, f] of F.entries()) for (const l of f.list.slice(0, 6)) { const p = R.pages[i], near = l.own > 1500 ? p.D.marks.filter(m => m[0] > l.t - 2500 && m[0] < l.t + l.wall + 1500 && !/^(phase|sc|alive|in)$/.test(m[1])).slice(0, 24).map(m => `${((m[0] - l.t) / 1000).toFixed(1)}s ${m[1] === 'msg' ? '' : m[1] + ' '}${m[2]}`).join(', ') : '';
+    say(`${tag}: ${p.key} held up ${l.own}ms of its own work (${l.wall}ms on the clock) at ${l.at}, ${new Date(l.t).toISOString().slice(11, 21)}: ${hot(p, l.t, l.ms) || l.by || '?'}${near ? `; what happened round it: ${near}` : ''}`); }
+  { const made = R.pages.map(p => p.D.marks.filter(m => m[1] === 'body' && inside(m[0]))); say(`${tag}: other people's bodies in play: ${made.map((l, i) => `${R.pages[i].key} ${l.filter(m => /^made/.test(m[2])).length} made, ${l.filter(m => /^let go/.test(m[2])).length} let go`).join('; ')}; the test's own pilot over 40ms: ${R.pages.map(p => p.D.marks.filter(m => m[1] === 'pilot').length).join('/')} times, worst ${Math.max(0, ...R.pages.flatMap(p => p.D.marks.filter(m => m[1] === 'pilot').map(m => +(String(m[2]).match(/(\d+)ms/) || [0, 0])[1])))}ms`); }
   const d = drawn(R, spans.flatMap(([a, b]) => playSpans(R, a, b))), L = d.light, W = d.real, net = netLate(R), hits = R.pages.flatMap(p => p.key === 'H' ? [] : p.D.hits.filter(h => inside(h[0])).map(h => h[1])), pings = R.pages.flatMap(p => p.D.pings), prog = R.pages[1] ? R.pages[1].D.prog.filter(p => spans.some(([a, b]) => p[0] > a + 15000 && p[0] < b)).reduce((a, p) => a + Math.max(0, p[1]), 0) : 0;
   for (const r of d.all.filter(r => r.jumps.length).sort((a, b) => b.big - a.big).slice(0, 6)) say(`${tag}: ${r.obs} saw ${r.who} jump ${r.jumps.length} times, ${r.big.toFixed(2)}m at most, at ${new Date(r.bigAt).toISOString().slice(14, 23)}`);
   const sent = R.pages.map(p => `${p.key} ${p.D.sent.shot || 0}/${p.D.sent.hit || 0}`).join(' ');
