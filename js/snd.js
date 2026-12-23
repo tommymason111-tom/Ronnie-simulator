@@ -28,9 +28,9 @@ import { roomNum, inRoom, optNum } from './roomopts.js';
 import { SQUAD, squadIn, inFirst } from './squad.js';
 import { vcLambert } from './geo.js';
 import { orbitEye } from './imposter.js';
-import { HP, GUNS, GUN, PRIMARIES, SIDEARMS, effRange, FREE_GUN, PICKS, PICK_KINDS, MAPS, pickModel, plinthGeo, bombGeo, bombLightGeo, bombFace, BOMB_FACE, siteTexture, newGun, falloff, maxHit, money, TEAMS, SDW, foodGuns, laptopGeo, laptopScreen, LAPTOP_LID, blastKind } from './sndkit.js';
+import { gunModel, handGeos, beanShellGeo, HP, GUNS, GUN, PRIMARIES, SIDEARMS, effRange, FREE_GUN, PICKS, PICK_KINDS, MAPS, pickModel, plinthGeo, bombGeo, bombLightGeo, bombFace, BOMB_FACE, siteTexture, newGun, falloff, maxHit, money, TEAMS, SDW, foodGuns, laptopGeo, laptopScreen, LAPTOP_LID, blastKind } from './sndkit.js';
 import { UI } from './sndui.js';
-import { GUNSYS } from './sndguns.js';
+import { GUNSYS, SLEEVE } from './sndguns.js';
 import { pushPose } from './net.js';      // (the bots' bodies on a guest: played back like a player's)
 import { reportGame } from './stats.js';      // (PLAYER STATS, at the end of a match)
 import { FX } from './sndfx.js';
@@ -85,11 +85,12 @@ export const winTarget = () => { const k = roomNum('len'); return k < 0.8 ? 3 : 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _m4 = new THREE.Matrix4(), _hit = new THREE.Vector3();
 
 // THE PARTS THAT TAKE TIME, made behind the loading screen a piece at a time (main.js bodiesFor) and kept for whenever a match starts: the bomb, its
-// material's picture, the pick-ups, the sites' signs, the blasts' pictures. A quarter of a second as PLAY was tapped
+// material's picture, the pick-ups, the sites' signs, the blasts' pictures, the walls bullets stop at, the gun you start with and your hands on it. A quarter of a second as PLAY was tapped
 const AHEAD = {}, kept = (k, f) => { const v = AHEAD[k]; if (v) { delete AHEAD[k]; return v; } return f(); };
 export const sndAheadNone = () => { for (const k in AHEAD) delete AHEAD[k]; };      // (the game's over: what it made goes with it)
-export async function sndAhead(rest) {
-  for (const f of [() => itemMesh('bomb', 0), () => itemMesh('bomb'), () => blastsAhead(), ...['A', 'B'].map(L => () => { AHEAD['site' + L] = AHEAD['site' + L] || siteTexture(L); }), ...PICK_KINDS.map(k => () => { AHEAD['pick' + k] = AHEAD['pick' + k] || pickModel(k); })]) { await rest(); try { f(); } catch (e) { console.warn('snd ahead', e); } }
+export async function sndAhead(rest, g = null, skin = 0) {
+  const walls = () => { const w = { g }; WORLD.buildWalls.call(w); AHEAD.walls = w; };
+  for (const f of [...(g ? [walls] : []), () => gunModel(FREE_GUN), () => beanShellGeo(), ...(skin ? Object.values(SLEEVE).map(c => () => handGeos(skin, c)) : []), () => itemMesh('bomb', 0), () => itemMesh('bomb'), () => blastsAhead(), ...['A', 'B'].map(L => () => { AHEAD['site' + L] = AHEAD['site' + L] || siteTexture(L); }), ...PICK_KINDS.map(k => () => { AHEAD['pick' + k] = AHEAD['pick' + k] || pickModel(k); })]) { await rest(); try { f(); } catch (e) { console.warn('snd ahead', e); } }
 }
 export class SearchDestroy {
   // g: { scene, room, player, net, mp, words, renderer, camera, items, selfBody(), showBanner, makePuppet(p), director, crumbs }
@@ -106,7 +107,7 @@ export class SearchDestroy {
     this.feedLog = []; this.btnWas = {}; this.handlers = {}; this.prevOn = {}; this.dmgDirs = [];
     this.grp = new THREE.Group(); this.grp.name = 'search and destroy'; g.scene.add(this.grp);
     this.panel = new Panel({ scene: g.scene, player: g.player, renderer: g.renderer });
-    this.buildWalls(); this.buildWorld(); this.initFx(); this.buildUI();
+    { const w = kept('walls', () => null); if (w && w.g.room === g.room && w.g.scene === g.scene) { const { g: _, ...all } = w; Object.assign(this, all); } else this.buildWalls(); } this.buildWorld(); this.initFx(); this.buildUI();
     if (!(g.renderer && g.renderer.xr && g.renderer.xr.isPresenting) && fpArms.use(this.net.char || 'ronnie')) this.fpPrefit();      // (your own arms for your guns, built while the level loads: fparms.js)
     this.updateSpeed();
     // nobody punches, grabs or eats anything: it's guns only. No food lying about either

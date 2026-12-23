@@ -35,7 +35,9 @@ import { buildSupermarket } from './levels/supermarket.js';
 import { buildRestaurant } from './levels/restaurant.js';
 import { streamModels, wantModels, dressed, foldSkins, holdUnpack, unpacking, arriving, modelIn, stirs, unstick, FLOOR } from './ragdoll.js';
 import { patience } from './castwait.js';
-import { SQUAD, neededFor, squadUrl, squadIn, squadUp, squadAhead, squadSome } from './squad.js';
+import { SQUAD, neededFor, squadUrl, squadIn, squadUp, squadAhead, squadSome, makeProp } from './squad.js';
+import { torsoProfile } from './tommyanim.js';
+import { pintGeo } from './pint.js';
 import * as bodies from './bodies.js';      // (people's bodies, made before they're wanted)
 import { modelFor } from './rig.js';
 import { buildGarden } from './levels/garden.js';
@@ -49,7 +51,7 @@ import * as backroom from './backroom.js';      // (heavy shapes worked out off 
 import { FoodDetail } from './fooddetail.js';      // (steam off hot food, condensation on cold drinks)
 import { EMOTES, CHAR_EMOTES, EmotePlayer, emoteInfo, warmEmotes, emoteStats } from './emotes.js';
 import { mergeMaterialGroups, atlasSigns, viewW, viewH, forgetSigns } from './perf.js';
-import { warmShaders, learnShaders, warmGone, waitReady } from './shaderwarm.js';
+import { warmShaders, learnShaders, warmGone, waitReady, getReady } from './shaderwarm.js';
 import { SAFARI } from './letgo.js';
 import { kitDrop } from './emotekit/common.js';
 import { forgetProducts } from './levels/stock.js';
@@ -100,9 +102,10 @@ const whoFor = (mode, place, load) => { const N = neededFor(mode, place, [], fal
   return { who: [...new Set([...them, ...N.ids.filter(c => !pl.includes(c))])], any: N.any, pool }; };
 const bodiesUp = (mode, place) => { const W = whoFor(mode, place, false), rest = W.pool.filter(id => !W.who.includes(id)); return W.who.every(squadUp) && (WALK_IN.test(mode) ? rest.filter(squadIn).every(squadUp) : rest.filter(squadUp).length >= Math.min(W.any, rest.length)); };
 const bodiesFor = (mode, place, load = false) => { const { who, any, pool } = whoFor(mode, place, load), walkIn = WALK_IN.test(mode), rest = pool.filter(id => !who.includes(id));
-  const all = [...who.map(bodyFor), squadSome(rest, walkIn ? rest.length : any), ...(/^snd/.test(mode) ? [sndAhead(bodies.rest)] : []), ...(load ? [fpArms.ahead(myChar())] : [])];      // (your own arms as well: you're the first person you see)
+  const all = [...who.map(bodyFor), squadSome(rest, walkIn ? rest.length : any), ...(/^snd/.test(mode) ? [sndAhead(bodies.rest, { scene, room }, skinOfMe())] : []), ...(load ? [fpArms.ahead(myChar())] : [])];      // (your own arms as well: you're the first person you see)
   return () => (walkIn ? Promise.all([...who.map(bodyFor), ...rest.filter(squadIn).map(squadAhead), ...(load ? [fpArms.ahead(myChar())] : [])]) : Promise.all(all)); };
 const bodyFor = (id) => { if (id !== 'tommy') return squadAhead(id); const mf = modelFor(TOMMY_DEF); return bodies.ahead(mf.url, mf.body); };
+const skinOfMe = () => { const n = window.ronnieMP && window.ronnieMP.net, c = SQUAD[(n && n.char) || 'ronnie']; return (c && c.look && c.look.skin) || 0xf1c3a5; };
 const myChar = () => { const n = window.ronnieMP && window.ronnieMP.net, c = (n && n.char) || (window.ronnieMP && window.ronnieMP.char && window.ronnieMP.char().id) || 'ronnie'; return c === 'aidano' ? 'aidan' : c === 'tommy' || (SQUAD[c] && SQUAD[c].model) ? c : 'ronnie'; };
 const roomChars = () => { const n = window.ronnieMP && window.ronnieMP.net; return n && n.connected ? [n.char, ...[...n.players.values()].map(p => p.char)].filter(Boolean).map(c => c === 'aidano' ? 'aidan' : c) : []; };
 wantModels([modelFor(TOMMY_DEF).url]); streamModels([...Object.values(SQUAD).filter(d => !d.playerOnly && d.model).map(d => modelFor(d).url)]);   // (Ronnie's body only loads if someone plays as him)
@@ -1140,16 +1143,28 @@ function warmUpload() {
 // THE DRESS REHEARSAL: everybody whose body was made behind the loading screen (js/bodies.js) is drawn once behind it too, into a single pixel: their
 // pictures and shapes go to the graphics chip and their shaders are built and used, a piece at a time, so the first frame after PLAY isn't
 // all of that at once (half a second on a phone). hideLoading waits for it, 5 seconds at most
+// (and the odds and ends the first frame would work out all at once: where Tommy's arms rest on them, what people come in holding, which side of
+// each thing to eat faces you in your hand)
+function odds() {
+  const out = [], T = director.g && director.g.tommy, props = new Set(whoFor(SEL.mode, SEL.place, true).who.map(id => SQUAD[id] && SQUAD[id].look && SQUAD[id].look.prop).filter(Boolean));
+  if (T && T.rag && T.rag.anim2) out.push(() => torsoProfile(T.rag));
+  for (const k of props) out.push(() => makeProp(k, 1));
+  if (props.has('pint') || /^runpub/.test(SEL.mode)) out.push(() => pintGeo());
+  for (const it of items.items || []) if (it.biteSide && !it.dead) out.push(() => it.biteSide());
+  return out;
+}
 function dressRehearsal() {
-  const R = bodies.here(), D = { at: performance.now(), done: !R.length || renderer.xr.isPresenting || window.__glLost };
+  const R = bodies.here(), D = { at: performance.now(), done: renderer.xr.isPresenting || window.__glLost };
   if (!D.done) (async () => { const off = () => window.__glLost || renderer.xr.isPresenting || !window.RS || window.RS.scene !== scene;
-    try { for (const r of R) { await bodies.rest(); if (off()) return; for (const m of [].concat(r.mesh.material)) for (const k of ['map', 'normalMap', 'alphaMap', 'emissiveMap']) if (m[k] && m[k].image && m[k].version > 0) renderer.initTexture(m[k]);
+    try { for (const f of odds()) { await bodies.rest(); if (off()) return; try { f(); } catch (e) { console.warn('made ready', e); } }
+      for (const r of R) { await bodies.rest(); if (off()) return; for (const m of [].concat(r.mesh.material)) for (const k of ['map', 'normalMap', 'alphaMap', 'emissiveMap']) if (m[k] && m[k].image && m[k].version > 0) renderer.initTexture(m[k]);
         await bodies.rest(); if (off()) return; const n = renderer.info.programs.length; renderer.compile(r.group, camera, scene); if (renderer.info.programs.length > n) await waitReady(renderer, 1500); }
       const cam = camera.clone(false); cam.position.set(0, -900, 0); cam.rotation.set(-Math.PI / 2, 0, 0); cam.updateMatrixWorld(true);      // (looking at nothing: only what's told to be drawn anyway is)
       for (let i = 0; i < R.length; i += 3) { await bodies.rest(); if (off()) return; const few = R.slice(i, i + 3).filter(r => bodies.here().includes(r)), sm = renderer.shadowMap, was = [sm.autoUpdate, sm.needsUpdate], fc = [];
         try { sm.autoUpdate = sm.needsUpdate = false; for (const r of few) { scene.add(r.group); r.group.traverse(o => { if (o.isMesh) { fc.push([o, o.frustumCulled]); o.frustumCulled = false; } }); }
           renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.render(scene, cam); }
         finally { renderer.setScissorTest(false); [sm.autoUpdate, sm.needsUpdate] = was; for (const [o, f] of fc) o.frustumCulled = f; for (const r of few) scene.remove(r.group); } }
+      if (!off()) await getReady(renderer, bodies.rest);
     } catch (e) { console.warn('dress rehearsal', e); } finally { D.done = true; D.ms = Math.round(performance.now() - D.at); } })();
   return D;
 }

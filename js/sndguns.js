@@ -30,7 +30,7 @@ const r2 = (v) => Math.round(v * 100) / 100;
 const smooth = (k) => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 const span = (f, a, b) => smooth((f - a) / (b - a));       // 0 before a, 1 after b, eased between
 const bump = (f, a, b) => f <= a || f >= b ? 0 : Math.sin((f - a) / (b - a) * Math.PI);      // 0 -> 1 -> 0 between a and b
-const SLEEVE = { R: 0xff5a3d, B: 0x3da5ff };
+export const SLEEVE = { R: 0xff5a3d, B: 0x3da5ff };
 // YOUR OWN HANDS ON THE GUN (fparms.js, 2.31.341): each gun's grips, fitted to its own mesh (grips.js) once per
 // character: the right hand round the pistol grip under its origin (the first finger along the trigger), the left round
 // the front of a long gun from underneath (palm up, the thumb along the side), or on a pistol round the right hand.

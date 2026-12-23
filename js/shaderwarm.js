@@ -53,6 +53,12 @@ export async function waitReady(renderer, maxMs = 6000) {
     for (const p of renderer.info.programs || []) { try { if (p.isReady && !p.isReady()) pending++; } catch (e) {} }
     if (!pending || performance.now() - t0 > maxMs) return; await new Promise(r => setTimeout(r, 30)); }
 }
+// (a built program's inputs are looked up the first time it draws: a millisecond or two of asking the graphics chip for each, and a new
+// view after PLAY brings a couple of dozen in one frame. Asked for here, a few at a time)
+export async function getReady(renderer, rest = () => new Promise(r => setTimeout(r, 0))) {
+  let t = performance.now(); for (const p of [...(renderer.info.programs || [])]) { if (p.__asked) continue; try { if (!renderer.info.programs.includes(p) || (p.isReady && !p.isReady())) continue; p.getUniforms(); p.getAttributes(); p.__asked = true; } catch (e) { continue; }
+    if (performance.now() - t > 6) { await rest(); if (window.__glLost) return; t = performance.now(); } }
+}
 // a breath, once the ones building are built, with nothing new made meanwhile by anyone else (the game's own frames build
 // programs too, a dozen in one when a game starts: never a batch straight after theirs, all in one go to the chip)
 async function calm(renderer) {
@@ -144,6 +150,7 @@ async function warmOnce(renderer, scene, camera) {
   }
   scene.remove(grp); for (const o of grp.children) if (o.geometry) o.geometry.dispose();
   handOver(mine);
+  await getReady(renderer);
   const ms = Math.round(performance.now() - t0);
   return { programs: renderer.info.programs.length, sigs: sigs.length, ms };
 }
