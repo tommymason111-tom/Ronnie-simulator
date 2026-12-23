@@ -14,7 +14,7 @@ import { brandLambert, setPrintUV, atlasUV, NULL_UV, isNullUV } from './brands.j
 import { loadSfx } from './audio.js';
 import { sp, bev, turned, surfMat, WOOD } from './levels/surface.js';
 import { PROP, propGeo, addItemNodes } from './weapons/items.js';
-import { NEW_ON, newFood, itemObject, displayParts, whenReady, pickNew, footOf, foodWaiting } from './newitems.js';
+import { NEW_ON, newFood, itemObject, displayParts, whenReady, pickNew, footOf, insideOf } from './newitems.js';
 import { hasInside, insidePart, crispMouth, warm } from './inside.js';
 
 // ---------- geometry ----------
@@ -554,6 +554,7 @@ function* biteCutSteps(geo, type, frac, late) {
     if (fu <= 0) out.push(u); if ((fu <= 0) !== (fw <= 0)) { const m = lerpV(u, w, val); out.push(m); if (cut) cut.push(m); } } return out; };
   const { kid, comp, pieces } = piecesMemo.get(geo) || piecesMemo.set(geo, yield* solidPiecesSteps(src, late)).get(geo), out = names.map(() => ({ done: [], cur: blockPool.pop() || new Float32Array(OUTB), n: 0 })), push = (v) => v.forEach((a, k) => { const o = out[k]; for (const x of a) { if (o.n === OUTB) { o.done.push(o.cur); o.cur = blockPool.pop() || new Float32Array(OUTB); o.n = 0; } o.cur[o.n++] = x; } });      // (in fixed blocks: never one big copy as it grows)
   const key = (v) => Math.round(v[P][0] * 1e6) + ',' + Math.round(v[P][1] * 1e6) + ',' + Math.round(v[P][2] * 1e6);
+  const sealAll = !!geo.userData.newModel && insideOf(type) === undefined;      // (the savoury models: newitems.js. The sweet ones are bitten as made)
   const once = new Set(), segs = new Map(), TN = pos.count / 3, PA = new Float32Array(pos.count), PP = new Float32Array(pos.count), kind = new Uint8Array(TN);      // (0 kept whole, 1 near the bite, 2 bitten off)
   let inside = 0;
   for (let i = 0; i < pos.count; i++) { if (!(i & 2047) && late()) yield; _bv.fromBufferAttribute(pos, i).sub(cen); PA[i] = _bv.dot(d) - c; PP[i] = _bv.dot(b); if (PA[i] > arcAt(PP[i])) inside++; }
@@ -583,10 +584,10 @@ function* biteCutSteps(geo, type, frac, late) {
     const tri = [vAt(i), vAt(i + 1), vAt(i + 2)], pmin = Math.min(PP[i], PP[i + 1], PP[i + 2]), pmax = Math.max(PP[i], PP[i + 1], PP[i + 2]);
     let polys = [tri];
     for (let k = 1; k < MOUTH; k++) { const pk = KN[k]; if (pk <= pmin || pk >= pmax) continue; const L = (v) => pOf(v) - pk, Rr = (v) => pk - pOf(v); polys = polys.flatMap(q => [clip(q, L), clip(q, Rr)]).filter(q => q.length >= 3); }
-    const pc = comp[t] >= 0 && pieces.get(comp[t]), solid = pc && (pc.solid || !!geo.userData.newModel);      // (a new model's pieces aren't all closed (a wrapper round a filling): whatever outline closes is filled)
+    const pc = comp[t] >= 0 && pieces.get(comp[t]), solid = pc && (pc.solid || sealAll);      // (a new model's pieces aren't all closed (a wrapper round a filling): whatever outline closes is filled)
     for (const q of polys) { const cut = []; fan(clip(q, fOf, cut));
       if (solid && cut.length === 2) { let L = segs.get(comp[t]); if (!L) segs.set(comp[t], L = []); const k0 = key(cut[0]), k1 = key(cut[1]);
-        if (!geo.userData.newModel || (k0 !== k1 && !once.has(k0 + ';' + k1) && !once.has(k1 + ';' + k0))) { once.add(k0 + ';' + k1); L.push([k0, k1, cut[0], cut[1]]); } } }      // (once each: a twinned piece gives every edge twice)
+        if (!sealAll || (k0 !== k1 && !once.has(k0 + ';' + k1) && !once.has(k1 + ';' + k0))) { once.add(k0 + ';' + k1); L.push([k0, k1, cut[0], cut[1]]); } } }      // (once each: a twinned piece gives every edge twice)
   }
   // the face over each solid piece's cut: its outline chained from the cut edges, filled on the mouth's strips
   const on = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
@@ -617,7 +618,7 @@ function* biteCutSteps(geo, type, frac, late) {
       if (late()) yield;
       let tris; try { tris = THREE.ShapeUtils.triangulateShape(outer, holes.map(j => flat[j])); } catch (e) { continue; }
       const avg = loops[k][0].map(a => a.map(() => 0)); for (const v of loops[k]) v.forEach((a, n) => a.forEach((x, q) => { avg[n][q] += x / loops[k].length; }));
-      if (Cc >= 0) { if (INSIDE_OF[type]) _bcol.set(INSIDE_OF[type]); else _bcol.setRGB(...avg[Cc]).lerp(INSIDE, 0.35); avg[Cc] = [_bcol.r, _bcol.g, _bcol.b]; }
+      if (Cc >= 0) { const own = insideOf(type) || INSIDE_OF[type]; if (own) _bcol.set(own); else _bcol.setRGB(...avg[Cc]).lerp(INSIDE, 0.35); avg[Cc] = [_bcol.r, _bcol.g, _bcol.b]; }
       const part = inner ? insidePart(type, Cc >= 0 ? loops[k].reduce((s, v) => [s[0] + v[Cc][0] / loops[k].length, s[1] + v[Cc][1] / loops[k].length, s[2] + v[Cc][2] / loops[k].length], [0, 0, 0]) : [1, 0.6, 0.2], area[k] > Math.max(...area) * 0.2) : null;
       if (Uv >= 0) avg[Uv] = NULL_UV.slice();      // (the inside isn't printed)
       if (inner && !part && type === 'pancakes') avg[Cc] = [0.05, 0.05, 0.16];      // (a blueberry's cut)
@@ -913,7 +914,7 @@ export function warmFood() {
   while (warmJobs.length) { try { warmJobs.shift()(); return true; } catch (e) {} }
   if (pumpCuts(6)) return true;      // (the bites, a slice at a time)
   if (biteBytes > BITE_CAP * 0.75) return false;      // (full enough: the rest are made when they're wanted)
-  while (warmList.length) { const [type, k] = warmList.shift(); if (NEW_ON && foodWaiting(type)) continue; try { warmStages(type, sizedMesh(type, 0), warmJobs, k); return true; } catch (e) {} }
+  while (warmList.length) { const [type, k] = warmList.shift(); try { warmStages(type, sizedMesh(type, 0, true), warmJobs, k); return true; } catch (e) {} }
   return false;
 }
 // every bitten stage (and drink level) of a food's shapes, made now rather than on the bite (or queued as jobs)
@@ -950,10 +951,10 @@ function fillGeo(type, v) {
   g.userData.keepCPU = true; return (fillCache[k] = g);
 }
 function newFill(lod, type, v) { if (type !== 'wine' && type !== 'soft') return; for (const L of lod.levels) L.object.add(new THREE.Mesh(fillGeo(type, v), vcLambert)); }
-const sizedMesh = (type, v) => {
+const sizedMesh = (type, v, warming = false) => {
   if (NEW_ON) { const o = itemObject(type, v, HI_NEAR); if (o) { newFill(o, type, v); const k = bigFor(FOODS[type]); if (k !== 1) o.scale.multiplyScalar(k); return o; } }      // (a new model, when they're on and it's in: newitems.js)
   let m = meshFor(type, v);
-  const nf = NEW_ON && HIALL[type] ? newFood(type) : null;      // (a food's new close-up: newitems.js)
+  const nf = NEW_ON && HIALL[type] ? newFood(type, warming) : null;      // (a food's new close-up: newitems.js)
   if (nf) { const lod = new THREE.LOD(), hk = '~' + type, hg = hiCache[hk] || (hiCache[hk] = sealSolid(solidOnly(nf.geo(), type))); hg.userData.newModel = type; lod.addLevel(new THREE.Mesh(hg, nf.mat), 0); lod.addLevel(m, HI_NEAR); lod.userData.newModel = type; m = lod; queueFar(type, hg); }
   else if (HIALL[type]) { const lod = new THREE.LOD(); lod.addLevel(new THREE.Mesh(hiCache[type] || (hiCache[type] = sealSolid(solidOnly(HIALL[type](), type))), PRINTED.has(type) ? foodPrintMat() : foodMat), 0); lod.addLevel(m, HI_NEAR); m = lod; queueFar(type, hiCache[type]); }
   else if (type === 'pint') { const lod = new THREE.LOD(); lod.addLevel(new THREE.Mesh(pintGeo(), pintMat()), 0); lod.addLevel(m, HI_NEAR); m = lod; }

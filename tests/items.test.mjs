@@ -12,7 +12,8 @@
 //   - with the switch off, nothing changes: no new model, no new item types.
 import { launch, newPage, startGame, checker } from './lib/game.mjs';
 
-const BUDGET_MB = 180;     // (+ the savoury food: eight 1024 pictures 45MB, five 512s 7MB, the packet's label 3MB)      // (2026-12-21, round 2: 93MB, everything loaded and shown at once (a worst case: the GPU only gets what's drawn): the three foods'
+const BUDGET_MB = 245;     // (2026-12-23, all batches, measured with everything loaded at once: 228MB for 63 models, 64MB of it labels; a worst case, no place loads them all)
+                           // (2026-12-21, round 2: 93MB, everything loaded and shown at once (a worst case: the GPU only gets what's drawn): the three foods'
                            //  1024 pictures 17MB (close up as you eat them), the drinks' 512s 14MB, 24 labels from the reference pictures 60MB (~4 px/mm all round)
                            // (2026-12-23, the things and drinks: +15MB, 108MB: eleven more models' pictures and shapes; the far level now has its own points)
 
@@ -88,6 +89,21 @@ export default async function () {
     C.ok(r.drink.held && r.drink.nk === '~new' && (r.drink.chug > 0 || r.drink.gone), `the new can wasn't drunk from the hand: ${JSON.stringify(r.drink)}`);
     for (const [where, t, v, matGap, drinkGap, rest] of r.mats) C.ok(rest && Math.abs(matGap) <= 2 && Math.abs(drinkGap) <= 2, `${t} ${v} on a beer mat on the ${where}: the mat ${matGap}mm off the surface, the drink ${drinkGap}mm off the mat (within 2mm: touching, not through it)${rest ? '' : ', not settled'}`);
     console.log('  mats (mat gap, drink gap, mm): ' + r.mats.map(m => m[0] + ' ' + m[1] + m[2] + ' ' + m[3] + '/' + m[4]).join(', '));
+    // sweet food, fruit and veg: each is bitten through, and Lidl's displays use the model's own lighter levels
+    const sw = await p.evaluate(async () => { const NI = await import('/js/newitems.js'), F = await import('/js/foods.js'), I = RS.items, T = RS.THREE, out = { bites: [], show: [] };
+      for (const [type, spec] of Object.entries(NI.ITEMS)) { if (spec.inside === undefined) continue;
+        const it = I.spawn(type, new T.Vector3(0, -30, 0)); RS.sim(1 / 30, 1 / 30); const g = it.obj.children[0].levels[0].object.geometry, b = it.def.bites > 1 ? (F.flushCuts(), F.biteGeo(type, g, 1, it.def.bites), F.flushCuts(), F.biteGeo(type, g, 1, it.def.bites)) : g;
+        out.bites.push([type, it.def.bites, !!b && (it.def.bites < 2 || b.userData.bitten > 0)]); I.remove(it);
+        if (spec.show) { const d = F.itemParts(type); out.show.push([type, d.length === 1 && !!d[0][1].userData.newFood && d[0][0].index.count / 3 < 1500 && !!d[0][0].userData.distant]); } }
+      // every lighter level is the same shape as its close-up (its surface area within a third: indices on the wrong points
+      // draw long random triangles)
+      const area = (g) => { const P = g.attributes.position, ix = g.index.array, a = new T.Vector3(), b2 = new T.Vector3(), c = new T.Vector3(); let s = 0; for (let i = 0; i < ix.length; i += 3) { a.fromBufferAttribute(P, ix[i]); b2.fromBufferAttribute(P, ix[i + 1]).sub(a); c.fromBufferAttribute(P, ix[i + 2]).sub(a); s += b2.cross(c).length(); } return s; };
+      out.lods = []; for (const m of NI.allModels()) for (const lv of [m.lod1, m.lod2]) lv.forEach((p2, i) => { const k = area(p2.geo) / area(m.hi[i].geo); if (!(k > 0.6 && k < 1.34)) out.lods.push(m.name + ' ' + p2.part + ' ' + k.toFixed(2)); });
+      return out; });
+    C.ok(!sw.lods.length, 'lighter levels of another shape: ' + sw.lods.slice(0, 6).join(', '));
+    for (const [t, n, ok] of sw.bites) C.ok(ok, `${t}: the new model wasn't bitten through (${n} bites)`);
+    for (const [t, ok] of sw.show) C.ok(ok, `${t}: its shop display isn't the new model's lighter level`);
+    C.ok(sw.bites.length >= 22 && sw.show.length >= 19, `only ${sw.bites.length} foods, ${sw.show.length} displays checked`);
     C.ok(!p.errors.length, 'page errors (on): ' + [...new Set(p.errors)].slice(0, 4).join(' | '));
     // ---- the savoury food: every one bitten through to the last bite (its shape changes each time), a garden's pizza
     // boxes and crisp packets the new ones, and a box still wakes into a slice

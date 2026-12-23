@@ -63,6 +63,14 @@ projected onto the base from a camera matched to it, its unseen back filled from
      variant's `tint`); a 4th number keeps only what's nearer the middle than that fraction of the widest radius (a
      straw through a lid: `["straw", 0.55, 1, 0.12]`).
    - `lod1`: the far level's share of triangles (0.35 default; 0.3 a mat).
+   - `delight: { ref, strength, sigma, all, red }` (tools/items/build.mjs): takes out the pale wash Tripo paints down one
+     side. It is measured on the model (a wide 3D blur), so no seams; blush and speckle stay; stalks and leaves (other
+     connected parts) are left alone. Give `ref` (the natural colour) when a model is washed nearly all over. A food's
+     `spec` and `tone` in js/newitems.js are how much shine and light its shop-display copies keep.
+   - Food keys added with the sweet, fruit and veg batch: `rot` may be a list of turns, one after another; `fill: true`
+     closes a raw model's small holes (an open piece gets no cut face when bitten, and is drawn twice over); `lod1`/`lod2`
+     on a food shown in numbers (Lidl's bins and crates): its own two lighter levels, used by the displays when its
+     `ITEMS` entry says `show: true` (`inside`: the colour of a bite's cut face).
 4. **Build it:** `cd tools && RAW=<raw folder> node items/build.mjs <name>`. It prints raw KB, triangles, far
    triangles, KB out, picture. Expect drinks 40-180 KB, food 120-170 KB.
 5. **Wire it in `js/newitems.js` `ITEMS`:** the game type -> `{ food: '<name>', surf: [shine, pores] }` for food
