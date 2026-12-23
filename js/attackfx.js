@@ -23,8 +23,8 @@ export class AttackFX {
     this.items = [];          // { obj, t, dur, update(t, obj), parent }
     this.parts = [];          // particles { sprite, vel, life, max }
     // the card
-    this.cardCanvas = document.createElement('canvas'); this.cardCanvas.width = 1024; this.cardCanvas.height = 420;
-    this.cardTex = new THREE.CanvasTexture(this.cardCanvas); this.cardTex.colorSpace = THREE.SRGBColorSpace;
+    this.cardCanvas = document.createElement('canvas'); this.cardCanvas.width = this.cardCanvas.height = 0;      // (1.7MB: its size when a card's first drawn; Search & Destroy has none)
+    this.cardTex = new THREE.CanvasTexture(this.cardCanvas); this.cardTex.colorSpace = THREE.SRGBColorSpace; this.cardTex.version = 0;
     this.card = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.254), new THREE.MeshBasicMaterial({ map: this.cardTex, transparent: true, depthTest: false, depthWrite: false }));
     this.card.renderOrder = 40; this.card.visible = false; this.card.frustumCulled = false;
     camera.add(this.card);
@@ -42,6 +42,7 @@ export class AttackFX {
   showCard({ name, title, sub, icon, color = '#c62828', style = null, vs = null, top: topLine = null, key = null }) {      // (top: the card's own top line instead of "NAME ATTACKS!": the boss fight's cards)
     if (this.inScene) { const a = arguments[0]; return whenClear(() => this.showCard(a)); }      // (an attack's scene is on: the card waits for it)
     if (key === 'turkey' && (!vs || vs === 'YOU')) try { preloadInkTurkey(this.victim().id); } catch (e) {}      // (Ben's film is next: your body's picture loads now)
+    if (!this.cardCanvas.width) { this.cardCanvas.width = 1024; this.cardCanvas.height = 420; }
     const g = this.cardCanvas.getContext('2d'), w = 1024, h = 420, th = THEMES[key] || (style === 'portugal' ? THEMES.siu : null) || { enter: 'slam', parts: 'star' };
     if (!this.vr && vs && vs !== 'YOU') { this.showMini(th, color, icon, title, vs); return; }      // (someone else's, in a room: the little one)
     if (vs && vs !== 'YOU') { title = aimAt(title, vs); sub = sub && aimAt(sub, vs); }
