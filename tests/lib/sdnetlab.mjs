@@ -87,7 +87,8 @@ export async function slowHost({ n = 7, cases, secs = 15, place = 'pub', say = c
   try {
     origin = await ev(H, () => performance.timeOrigin); for (const l of R.lights) T.t0s.set(l.st.id, l.st.t0); T.t0s.set(R.lights[0].st.hostId, origin + 1e6);
     await H.waitForFunction(() => { const s = RS.director.snd; return s && s.H && (s.phase === 'buy' || s.phase === 'live'); }, null, { timeout: 60000 });
-    await ev(H, () => { const s = RS.director.snd; if (s.phase === 'buy') s.H.ends = s.clock; window.__keep = setInterval(() => { for (const f of s.F.values()) if (f.alive) f.hp = 100; if (s.phase === 'live') s.H.ends = s.clock + 90; }, 100);
+    // (nobody dies and nobody plants, so there's a round's worth of shooting in every case: the first fight killed everyone who could shoot, and the cases after it had nothing to time)
+    await ev(H, () => { const s = RS.director.snd; s.hostKill = () => {}; s.hostPlant = () => {}; if (s.phase === 'buy') s.H.ends = s.clock; window.__keep = setInterval(() => { for (const f of s.F.values()) if (f.alive) f.hp = 100; if (s.phase === 'live') s.H.ends = s.clock + 90; }, 100);
       // (the game's own frame, timed; with draw, the real drawing too, on a small canvas: this machine draws in software)
       window.__fr = []; const sim = RS.sim.bind(RS); clearInterval(window.__hl); let last = performance.now();
       window.__hl = setInterval(() => { const n = performance.now(), d = Math.min(0.05, (n - last) / 1000); last = n; if (d <= 0) return; try { sim(d, d); if (window.__draw) RS.renderer.render(RS.scene, RS.player.camera); } catch (e) { window.__hlErr = String(e); } window.__fr.push(performance.now() - n); }, 16); });
