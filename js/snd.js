@@ -572,20 +572,21 @@ export class SearchDestroy {
     for (const [, D] of this.drops) this.grp.remove(D.mesh); this.drops.clear(); this.clearMarks(); for (const pr of this.projs || []) this.grp.remove(pr.m); this.projs = []; for (const s2 of this.stuck || []) this.grp.remove(s2.m); this.stuck = []; this.dmgLog = []; this.deathCam = null; this.boughtNow = {}; this.asks.length = 0; this.mendGlass();
     this.phase = 'buy'; this.endsAt = this.clock + (Number(m.bt) || SD.BUY_T); this.countN = null; this.warmHold = this.clock + 1;      // (warmHeld below)
     // bots on everyone's game: a puppet each (made once, kept round to round)
-    // (the match's first round: as many as fit in a fiftieth of a second a frame, PICKING TEAMS up till they're all there (botsIn). Nine in one go was a quarter of a second)
-    this.botsDue = [...this.F.values()].filter(f => f.bot && !this.puppets.has(f.id)).map(f => f.id); if (this.round > 1 || late) this.botsIn(99);
+    // (the match's first round: the shop opens straight away and they come in behind it, one at a time, your own team first (botsCome). Each is half a
+    // second and more of a phone's work, and PICKING TEAMS stayed up for all of them: twenty seconds on a slow one)
+    { const mt = (this.mine() || {}).team; this.botsDue = [...this.F.values()].filter(f => f.bot && !this.puppets.has(f.id)).sort((a, b) => (b.team === mt) - (a.team === mt)).map(f => f.id); this.botLast = { pu: null, t: this.clock }; } if (this.round > 1 || late) this.botsIn(99);
     for (const [id, pu] of this.puppets) if (!this.F.has(id)) { pu.dispose && pu.dispose(); this.puppets.delete(id); }
     // (last round's dead get up)
     for (const [id] of this.F) { const av = this.avatar(id); if (av && av.down > 1e5) av.down = 0.001; }
     // me: back to my spawn with what I'm carrying (full)
     const me = this.mine(); this.my.ads = false; this.my.adsK = 0; this.cancelReload(); this.my.firing = false; this.my.picked = false; this.my.act = null; this.my.burst = 0; this.my.cyc = null; this.my.crouch = false; this.g.player.ghost = false; this.g.player.sprint = false; this.spect = null;
-    if (me) { const sp = m.sp && Array.isArray(m.sp[this.me]) ? m.sp[this.me] : null; if (sp && finite(...sp)) this.respawnAt(sp[0], sp[1], sp[2]); this.setLoadout(me.load.P, me.load.S, true); me.gun = this.my.gun; if (!late) { if (this.botsDue.length) this.pickDue = true; else this.openPicker(); } this.net.send({ t: 'sdGun', g: this.my.gun });
-      if (!this.introShown) { this.introShown = true; if (this.pickOpen || this.pickDue) this.introDue = true; else this.introBanner(); }      // (not under the shop: when it closes, sndui.js)
+    if (me) { const sp = m.sp && Array.isArray(m.sp[this.me]) ? m.sp[this.me] : null; if (sp && finite(...sp)) this.respawnAt(sp[0], sp[1], sp[2]); this.setLoadout(me.load.P, me.load.S, true); me.gun = this.my.gun; if (!late) this.openPicker(); this.net.send({ t: 'sdGun', g: this.my.gun });
+      if (!this.introShown) { this.introShown = true; if (this.pickOpen) this.introDue = true; else this.introBanner(); }      // (not under the shop: when it closes, sndui.js)
       if (me.moved && !late) this.toast(`\uE006 TEAMS EVENED UP: YOU'RE ON ${TEAMS[me.team].short} NOW`); }
     if (m.sp && typeof m.sp === 'object') for (const [id, f] of this.F) if (f.bot && Array.isArray(m.sp[id]) && finite(...m.sp[id])) { const s = m.sp[id], bp = this.botPose.get(id) || {}; Object.assign(bp, { x: s[0], z: s[1], tx: s[0], tz: s[1], yaw: s[2], tyaw: s[2], pitch: 0, fl: 0 }); this.botPose.set(id, bp); }
     this.updateSpeed(); this.lowSnd = 0;
     if (!late) this.roundSplash(m);
-    this.feed(`\uE01B ROUND ${this.round} · FIRST TO ${this.win}`); if (!this.botsDue.length) this.coverOff();      // (placed at my team's spot: the PICKING TEAMS screen can go)
+    this.feed(`\uE01B ROUND ${this.round} · FIRST TO ${this.win}`); this.coverOff();      // (placed at my team's spot: the PICKING TEAMS screen can go)
   }
   // where I start this round: the round's own spot for me if it's begun (the same as everyone else's game has me), else my team's
   toStart() { const sp = this.roundMsg && this.roundMsg.sp && this.roundMsg.sp[this.me], me = this.mine();
@@ -597,7 +598,7 @@ export class SearchDestroy {
   // And all through a live round: one emote's props can be most of a tenth of a second in one go. It carries on in the shop
   warmHeld() { return !this.disposed && (this.phase === 'live' || this.blasting() || this.phase === 'post' || this.clock < (this.warmHold || 0)); }
   goLive() {
-    this.closePicker(); const me = this.mine(), att = me && me.team === this.att;
+    this.botsIn(99); this.closePicker(); const me = this.mine(), att = me && me.team === this.att;
     sfx('sd_go', null, 1); this.splash(att ? '#ff9f1c' : '#4fc3ff', att ? `<p>${this.bomb.id === this.me ? '\uE026 YOU\'VE GOT ' + SDW.bomb : 'ATTACK'}</p><h1>GO GO GO!</h1><p>${this.bomb.id === this.me ? 'Get it to site A or B and hold PLANT' : `Get ${SDW.bomb} planted at A or B`}</p>` : '<p>DEFEND</p><h1>HOLD THEM OFF!</h1><p>Guard A and B. If it\'s planted: DEFUSE it</p>', 1800);
     if (this.g.renderer.xr.isPresenting) this.g.showBanner('GO GO GO!', att ? 'PLANT AT A OR B' : 'DEFEND A AND B');
   }
@@ -859,7 +860,14 @@ export class SearchDestroy {
     let pu = null; try { pu = this.g.makePuppet ? this.g.makePuppet({ id: f.id, name: f.name, char: f.char, bot: true }) : null; } catch (e) { console.warn('snd puppet', e); }
     if (pu) this.puppets.set(f.id, pu); return pu;
   }
-  botsIn(n = 1) { const Q = this.botsDue, t0 = performance.now(); if (!Q || !Q.length) return; while (Q.length && (n > 0 || performance.now() - t0 < 20)) { const f = this.F.get(Q.shift()); if (f && f.bot && !this.puppets.has(f.id)) { this.makePuppet(f); n--; } } if (Q.length || this.phase === 'wait') return; this.coverOff(); }
+  botsIn(n) { const Q = this.botsDue; while (Q && Q.length && n-- > 0) { const f = this.F.get(Q.shift()); if (f && f.bot && !this.puppets.has(f.id)) this.botLast = { pu: this.makePuppet(f), t: this.clock }; } }
+  // the first round's, behind the shop: the next once the last one's body is on, with a moment between when the shop answers
+  // your taps, and never under a finger that's just moved. With the shop shut or seconds to go, one straight after another
+  botsCome() { const L = this.botLast, t = this.clock, on = !L.pu || !!(L.pu.c && L.pu.c.rag && L.pu.c.rag.mesh);
+    if (L.pu && (on || t - L.t > 1)) { L.pu = null; L.t = t; } else if (!on) return;
+    if (this.pickOpen && this.endsAt - t > 4 && (t - L.t < 0.4 || t - (this.shopTouch ?? -9) < 0.5)) return; this.botsIn(1); }
+  // (the shop's shutting: anyone of yours still to come is there first, they're stood next to you)
+  matesIn() { const me = this.mine(); if (me && this.phase === 'buy' && !this.disposed) this.botsIn((this.botsDue || []).filter(id => (this.F.get(id) || {}).team === me.team).length); }
   // a bot's pose, as a player's game would send it: head, which way it looks, its hands (the right one up with the gun)
   botPoseMsg(x, z, yaw, pitch, crouch) {
     const y0 = this.floor(x, z), hy = y0 + 1.62 - (crouch ? 0.45 : 0), cp = Math.cos(pitch), fx = -Math.sin(yaw) * cp, fz = -Math.cos(yaw) * cp, fy = Math.sin(pitch), rx = Math.cos(yaw), rz = -Math.sin(yaw);
@@ -879,9 +887,8 @@ export class SearchDestroy {
   // ------------------------------------------------------------------ every frame
   update(dt) {
     dt = Math.min(dt, 0.1); this.clock += dt; const g = this.g, P = g.player, xr = g.renderer.xr.isPresenting, t = this.clock, me = this.mine();
-    if (this.botsDue && this.botsDue.length) this.botsIn();
-    else if (this.pickDue) { this.pickDue = false; if (this.phase === 'buy' && this.mine()) this.openPicker(); }      // (the shop, the frame after the last of them)
-    else if (this.host) this.hostUpdate(dt);      // (nobody goes anywhere till everyone's there)
+    if (this.botsDue && this.botsDue.length) this.botsCome();
+    if (this.host) this.hostUpdate(dt);
     this.coverTick(xr);
     // (the match is over: the final scoreboard is the end screen on a phone or computer, so the receipt card behind it goes)
     if (this.phase === 'over' && !g.renderer.xr.isPresenting && g.director && g.director.receipt && g.director.receipt.visible) g.director.receipt.visible = false;
