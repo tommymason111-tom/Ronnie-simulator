@@ -29,6 +29,24 @@ export function wpnGeos(id, q = 0) {
   if (g.act && piv) g.act.translate(-piv[0], -piv[1], -piv[2]); if (g.spin && P.spinAt) g.spin.translate(-P.spinAt[0], -P.spinAt[1], -P.spinAt[2]);
   geoCache.set(key, g); return g;
 }
+// (worked out in the back room, js/gunsahead.js: is it here, and here it is)
+export const hasGeos = (id, q) => geoCache.has(id + ':' + q);
+export const dropGeos = (id, q) => geoCache.delete(id + ':' + q);
+export function putGeos(id, q, g) { const key = id + ':' + q; if (!geoCache.has(key)) geoCache.set(key, g); }
+// A GUN SIDE ON, FOR THE SHOP'S PICTURE OF IT: every triangle of these shapes ([geometry, how far it's moved]), the
+// farthest first, lit from above: { n, d: six numbers each, c: its colour, and the picture's edges }. sndkit.js paints it
+export function artTris(parts) {
+  const tris = [], v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], n = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
+  for (const [geo, off] of parts) { if (!geo) continue; const P = geo.attributes.position, Cc = geo.attributes.color, I = geo.index; if (!P || !P.array) continue;
+    const cnt = I ? I.count : P.count; for (let t = 0; t < cnt; t += 3) { let r = 0, gg = 0, b = 0; for (let k = 0; k < 3; k++) { const i = I ? I.getX(t + k) : t + k; v[k].set(P.getX(i), P.getY(i), P.getZ(i)); if (off) v[k].add(off); if (Cc) { r += Cc.getX(i); gg += Cc.getY(i); b += Cc.getZ(i); } }
+      n.crossVectors(e1.subVectors(v[1], v[0]), e2.subVectors(v[2], v[0])).normalize(); const L = 0.5 + 0.5 * Math.max(0, n.y * 0.7 + Math.abs(n.x) * 0.5), c = (q) => Math.round(255 * Math.min(1, Math.pow(Math.max(0, q / 3), 1 / 2.2) * L));
+      tris.push([(v[0].x + v[1].x + v[2].x) / 3, v[0].z, -v[0].y, v[1].z, -v[1].y, v[2].z, -v[2].y, c(r), c(gg), c(b)]); } }
+  let u0 = 1e9, u1 = -1e9, w0 = 1e9, w1 = -1e9; for (const t of tris) for (let k = 1; k < 7; k += 2) { u0 = Math.min(u0, t[k]); u1 = Math.max(u1, t[k]); w0 = Math.min(w0, t[k + 1]); w1 = Math.max(w1, t[k + 1]); }
+  tris.sort((a, b) => a[0] - b[0]); const d = new Float64Array(tris.length * 6), c = new Uint8Array(tris.length * 3); tris.forEach((t, i) => { for (let k = 0; k < 6; k++) d[i * 6 + k] = t[k + 1]; for (let k = 0; k < 3; k++) c[i * 3 + k] = t[k + 7]; });
+  return { n: tris.length, d, c, u0, u1, w0, w1 };
+}
+const artGot = new Map(); export const putArt = (id, T) => artGot.set(id, T);
+export function wpnArt(id) { const T = artGot.get(id); if (T) { artGot.delete(id); return T; } const W = WPN[id], g = wpnGeos(id, 1), at = (a) => a ? new THREE.Vector3(...a) : null; return artTris([[g.body, null], [g.mag, null], [g.act, at(pivOf(W))], [g.spin, at(W.pts.spinAt)]]); }
 // WHAT A LAUNCHER OR THE CROSSBOW FIRES, as it flies (its round in guns.js: the rocket, the 40 mm grenade, the bolt):
 // one geometry in the guns' material, pointing down -z with its nose at the origin (where the shot is: it flies nose
 // first and the rest of it trails behind; a bolt that sticks goes in nose first); null for a gun that fires none
@@ -97,14 +115,6 @@ export function setLod(g, q) {
   const U = g.userData, m = U.model, G = m.lodGeos(q); U.lod = q;
   for (const k of ['body', 'mag', 'act', 'spin']) { const ms = U.parts[k]; if (ms && G[k]) ms.geometry = G[k]; }
 }
-// warm every level of every gun ahead of time (a few at a time, when the page has a moment), so nobody's first sight
-// of a gun builds it mid-round
-export function prebuildAll(ids, done) {
-  const q = []; for (const id of ids) if (WPN[id]) { for (const l of [0, 1, 2]) q.push([id, l]); if (WPN[id].round) q.push([id, 'round']); }
-  const step = (dl) => { const t0 = performance.now(); while (q.length && performance.now() - t0 < 8) { const [id, l] = q.shift(); if (l === 'round') wpnRound(id); else wpnGeos(id, l); } if (q.length) idle(step); else if (done) done(); };
-  idle(step);
-}
-const idle = (f) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(f, { timeout: 300 }) : setTimeout(f, 30));
 
 // ---- for the shop (PART B) and the reference sheets: a full-detail gun of its own, centred on its middle, and what
 // the game knows about it (straight from sndkit.js GUNS: nothing copied)
