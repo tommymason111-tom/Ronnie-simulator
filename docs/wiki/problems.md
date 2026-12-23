@@ -98,3 +98,9 @@
 - 2026-12-23: a coming-back fault was first blamed on the change that was in when it showed; five more runs each way showed it on the old code too. Compare with and without before blaming a change.
 - 2026-12-23: a guest back from a dropped line asked the host how things stood only at its next drawn frame, so slow devices saw the old round for seconds. Fix: ask when the line is back (18c8a78f).
 - 2026-12-23: GitHub kills a job at 75 minutes: split `datenight` with SIZES= and FILMS= (about 10 films a job).
+
+## 2026-12-23: test the mix that will really be played
+S&D's new start was measured with two real players and eight bots, and looked better than live. With seven real players it was far worse (nobody drawn at GO), because real players' bodies had joined the bots' queue. Found an hour before the demo's last release. Measure with the real number of real players before calling it a go.
+
+## 2026-12-23: check what GitHub Pages published, not only that it did
+A push's Pages run can name the commit before it (2.31.473: the run said ed1d5d0c, "success"). After a push, look for a Pages run whose commit is the new one; if there's none, push again (a docs commit will do).

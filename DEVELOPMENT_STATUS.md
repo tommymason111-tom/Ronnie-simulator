@@ -5,7 +5,19 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 - Code map: `docs/WHERE.md` (grep it).
 - Live branch: `claude/ronnie-webxr-quest-x7q4x5`.
 
-**Last updated:** 2026-12-23. **Live:** 2.31.465.
+**Last updated:** 2026-12-23. **Live:** 2.31.473 (demo day: see below).
+
+## Demo day, 2026-12-23 (2.31.466 to 2.31.473, all SIMULATED unless it says so)
+| Version | What it did |
+|---|---|
+| .468, .469 | Hits held up on the way all count; Joe's neckerchief no longer stops the game (18.8 s to 0.46 s) |
+| .470 | Teams dealt as soon as everybody's in; ready-made gun hands for all 16 |
+| .472 | The gun shop opens without waiting for the bots' bodies, which come in behind it a piece at a time; real players' are made at once, as before; GO of round one waits up to 8 s for a slow phone; a bot can't hurt you till your screen has the other side |
+| .473 | Skin tones read as a model arrives, hands from files (assets/squad/*_rig.prep): 27 s of waiting after a reload to 0.6 s on GitHub's machines; a late joiner's protection counts from when they're in |
+
+- 2.31.471 never went out: with six real players every body shared one line and nobody was drawn at GO.
+- Known: kills made while the host's line is dead (7 s or more) never reach the guests till the next round; a very slow phone's first tap in the shop takes 3.5 s (the bomb's hold, snd.js bombTick); Oliver's armband sends Safari a 0 x 0 picture, nothing to see (fixed in e91d65cb, not live).
+- Safest mode: Search & Destroy in the pub.
 
 ## In progress (one agent per area; briefs are condensed in the session scratchpad: brief_*.md)
 | Area | Scope | Shared dependency |
