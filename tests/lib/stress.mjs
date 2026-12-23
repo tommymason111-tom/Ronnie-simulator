@@ -43,19 +43,19 @@ export function workerWith(consts) {
 export const SLOW_MACHINE = { SILENT_MS: +(process.env.ST_SILENT_MS || 600000) };
 
 // ---- a light player (no game): a real player as far as the room and everyone's game can tell
-export function lightPlayer(url, code, { name, char = 'ethan', build = '', seed = 1, sd = null, still = 0.4, anchor = null, hz20 = process.env.ST_HZ20 === '1' } = {}) {
+export function lightPlayer(url, code, { name, char = 'ethan', build = '', seed = 1, sd = null, still = 0.4, anchor = null, hz20 = process.env.ST_HZ20 === '1', hook = null, onsend = null, tag = null, busy = false, hold = null } = {}) {
   const pid = Array.from({ length: 10 }, (_, k) => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor((Math.sin(seed * 91.7 + k * 13.1) * 0.5 + 0.5) * 31) % 31]).join('');
   let s = seed >>> 0; const rnd = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  const st = { id: null, hostId: null, got: 0, gotB: 0, byType: {}, sent: 0, sentB: 0, opened: 0, closes: [], refused: null, welcome: null, sdLog: [], poses: new Map(), team: null, alive: true, kills: 0, shots: 0, hits: 0, reloads: 0, switches: 0 };
-  const P = { x: anchor ? anchor.x : 0, z: anchor ? anchor.z : 0, yaw: rnd() * 6.28, anchor, goal: null, walkT: 0, standT: 0, last: '', lastAt: 0, moved: false, t0: Date.now() };
+  const st = { id: null, hostId: null, got: 0, gotB: 0, byType: {}, upType: {}, sent: 0, sentB: 0, opened: 0, closes: [], refused: null, welcome: null, sdLog: [], poses: new Map(), team: null, alive: true, kills: 0, shots: 0, hits: 0, reloads: 0, switches: 0 };
+  const P = { x: anchor ? anchor.x : 0, z: anchor ? anchor.z : 0, yaw: rnd() * 6.28, anchor, goal: null, walkT: 0, standT: 0, last: '', lastAt: 0, moved: false, t0: Date.now() }; st.t0 = P.t0;
   let ws = null, timer = null, stopped = false, frozen = false;
-  const send = (m) => { if (ws && ws.readyState === 1) { const j = JSON.stringify(m); ws.send(j); st.sent++; st.sentB += j.length; } };
+  const send = (m) => { if (ws && ws.readyState === 1) { const j = JSON.stringify(m); ws.send(j); st.sent++; st.sentB += j.length; const e = st.upType[m.t] || (st.upType[m.t] = [0, 0]); e[0]++; e[1] += j.length; if (onsend) onsend(m, st); } };      // (hook / onsend: every message heard and sent, for whoever's timing them: sdnet.test.mjs)
   const SDs = { gun: LGUNS[0], mag: 12, rlT: 0, burstT: 0, fire: false, nextShot: 0, swT: 4 + rnd() * 8, sites: sd && sd.sites, att: null };
   const open = () => {
     ws = new WebSocket(`${url}/room/${code}?name=${encodeURIComponent(name)}&pid=${pid}`);
     ws.on('open', () => { st.opened++; send({ t: 'hi', name, char, v: build }); setTimeout(() => send({ t: 'ready', r: 1 }), 150 + rnd() * 300); });
     ws.on('message', (d) => { const str = d.toString(); st.got++; st.gotB += str.length; let m; try { m = JSON.parse(str); } catch (e) { return; }
-      const e = st.byType[m.t] || (st.byType[m.t] = [0, 0]); e[0]++; e[1] += str.length; on(m); });
+      const e = st.byType[m.t] || (st.byType[m.t] = [0, 0]); e[0]++; e[1] += str.length; if (hook) hook(m, st); on(m); });
     ws.on('close', (c, r) => { st.closes.push([c, String(r)]); });
     ws.on('error', () => {});
   };
@@ -93,14 +93,15 @@ export function lightPlayer(url, code, { name, char = 'ethan', build = '', seed 
       else if ((P.standT -= dt) <= 0) { if (rnd() < still) P.standT = 1 + rnd() * 3; else P.walkT = 1 + rnd() * 3; } }
     // S&D: fire at the nearest enemy in range, at the gun's rate, in bursts; reload when empty; now and then switch guns
     if (inSd && SDs.live) {
+      if (busy && P.goal && Math.hypot(P.goal.x - P.x, P.goal.z - P.z) <= 0.6) P.goal = { x: P.anchor.x + (rnd() - 0.5) * 6, z: P.anchor.z + (rnd() - 0.5) * 6 };      // (busy: never stops moving, and holds the trigger longer: everyone in one long firefight)
       if (SDs.rlT > 0) { if ((SDs.rlT -= dt) <= 0) SDs.mag = SDs.gun.mag; }
       else {
         let tg = null, bd = 28; for (const [id, q] of st.poses) { if (!SDs.teams[String(id)] || SDs.teams[String(id)] === st.team || SDs.dead.has(String(id))) continue; const d = Math.hypot(q.x - P.x, q.z - P.z); if (d < bd) { bd = d; tg = { id, ...q }; } }
-        if (tg) { if ((SDs.burstT -= dt) <= 0) { SDs.fire = !SDs.fire; SDs.burstT = SDs.fire ? 0.3 + rnd() * 0.9 : 0.4 + rnd() * 1.2; }
+        if (tg) { if ((SDs.burstT -= dt) <= 0) { SDs.fire = !SDs.fire; SDs.burstT = SDs.fire ? 0.3 + rnd() * 0.9 : busy ? 0.2 + rnd() * 0.4 : 0.4 + rnd() * 1.2; }
           if (SDs.fire && now >= SDs.nextShot) { SDs.nextShot = now + SDs.gun.rate * 1000; SDs.mag--; st.shots++;
             const a = [r2(P.x), 1.45, r2(P.z)], b = [r2(tg.x + (rnd() - 0.5) * 0.4), r2((tg.y || 1.6) - 0.4), r2(tg.z + (rnd() - 0.5) * 0.4)];
             send({ t: 'sdShot', a, b, g: SDs.gun.i, n: 1 });
-            if (rnd() < 0.35) { st.hits++; send({ t: 'sdHit', to: st.hostId, v: String(tg.id), d: Math.round(SDs.gun.dmg * 0.8), hs: 0, z: 0, g: SDs.gun.id, p: [r2(tg.x), r2(tg.y || 1.6), r2(tg.z)] }); }
+            if (rnd() < 0.35) { st.hits++; send({ t: 'sdHit', to: st.hostId, v: String(tg.id), d: tag ? tag() : Math.round(SDs.gun.dmg * 0.8), hs: 0, z: 0, g: SDs.gun.id, p: [r2(tg.x), r2(tg.y || 1.6), r2(tg.z)] }); }
             if (SDs.mag <= 0) { SDs.rlT = SDs.gun.rl; st.reloads++; send({ t: 'sdAct', k: 'reload', on: 1 }); } } }
         if ((SDs.swT -= dt) <= 0) { SDs.swT = 6 + rnd() * 10; SDs.gun = SDs.gun.slot === 'P' ? LGUNS[0] : LGUNS[1 + Math.floor(rnd() * 2)]; SDs.mag = SDs.gun.mag; st.switches++; send({ t: 'sdGun', g: SDs.gun.id }); }
       }
@@ -111,6 +112,7 @@ export function lightPlayer(url, code, { name, char = 'ethan', build = '', seed 
     const key = JSON.stringify(m), changed = key !== P.last;
     const per = hz20 || !st.others || st.others.size < 10 ? 50 : 1000 / 15;      // (the game's rate, net.js: 15 a second with 10 or more others; ST_HZ20=1 the game before 2.31.300)
     P.acc = Math.min(2 * per, (P.acc || 0) + 50); if (P.acc < per - 0.01) return; P.acc -= per;
+    if (hold && hold()) return;      // (hold: a pose that isn't to be sent now, for trying out what skipping them saves)
     if (changed || P.moved || now - P.lastAt > 1000) { P.moved = changed; P.last = key; P.lastAt = now; m.ts = Math.round(now - P.t0 + 1e6); send(m); }
     void moving;
   };
@@ -118,7 +120,7 @@ export function lightPlayer(url, code, { name, char = 'ethan', build = '', seed 
   // level loads a player sends nothing else)
   const pinger = setInterval(() => { if (!stopped && !frozen) send({ t: 'ping', c: Date.now() % 1e7 }); }, 2000);
   open(); timer = setInterval(tick, 50);
-  return { st, pid, send, stop: () => { stopped = true; clearInterval(timer); clearInterval(pinger); try { ws.close(); } catch (e) {} },
+  return { st, pid, send, hear: on, stop: () => { stopped = true; clearInterval(timer); clearInterval(pinger); try { ws.close(); } catch (e) {} },
     // the line breaks without a goodbye (the room finds out when the socket closes); back on a fresh line after ms
     cut: (ms = 3000) => { try { ws.terminate(); } catch (e) {} setTimeout(() => { if (!stopped) open(); }, ms); },
     // the line goes quiet (a phone in a pocket): nothing sent, nothing read, for ms
@@ -126,7 +128,7 @@ export function lightPlayer(url, code, { name, char = 'ethan', build = '', seed 
 }
 
 // ---- a whole room: full games through the real menus, the fakes in the lobby, light players filling up
-export async function stressRoom({ place = 'pub', mode = 'snd', guests = 1, fakes = 0, light = 0, nets = {}, lightNet = 'lan', build = null, phone = true, server = SLOW_MACHINE } = {}) {
+export async function stressRoom({ place = 'pub', mode = 'snd', guests = 1, fakes = 0, light = 0, nets = {}, lightNet = 'lan', build = null, phone = true, server = SLOW_MACHINE, lightOpts = {} } = {}) {
   const host = await startRoomHost(server ? { worker: workerWith(server) } : {}), b = await labLaunch();
   const keys = ['H', ...Array.from({ length: guests }, (_, i) => 'G' + (i + 1)), ...(fakes ? ['F'] : [])];
   const pages = []; for (const k of keys) pages.push(await labPage(b, host, { key: k, net: nets[k] || 'lan', phone }));
@@ -140,7 +142,7 @@ export async function stressRoom({ place = 'pub', mode = 'snd', guests = 1, fake
   const sdSites = mode === 'snd' ? await ev(H, async (pl) => { const k = await import('./js/sndkit.js'); const M = k.MAPS[pl] || k.MAPS.pub; return { A: M.A, B: M.B }; }, place).catch(() => null) : null;
   const lights = [];
   for (let i = 0; i < light; i++) { const key = 'L' + i; host.links.set(key, nets[key] || lightNet);
-    lights.push(lightPlayer(host.lab(key), code, { name: 'LITE ' + (i + 1), char: CHARS[(i + 3) % CHARS.length], build: bv, seed: 1000 + i, sd: mode === 'snd' ? { sites: sdSites } : null })); await sleep(40); }
+    lights.push(lightPlayer(host.lab(key), code, { name: 'LITE ' + (i + 1), char: CHARS[(i + 3) % CHARS.length], build: bv, seed: 1000 + i, sd: mode === 'snd' ? { sites: sdSites } : null, ...lightOpts })); await sleep(40); }
   const want = pages.length - 1 + fakes + light;
   await H.waitForFunction((n) => { const m = window.ronnieMP; return m && m.net && m.net.players.size >= n && [...m.net.players.values()].every(q => q.ready); }, want, { timeout: 120000, polling: 400 });
   await pickGame(H, place, mode);
