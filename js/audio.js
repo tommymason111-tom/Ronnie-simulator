@@ -954,17 +954,17 @@ let _comboN = 0, _comboT = -9;      // (the combo run: how far up it's climbed, 
 // (decoded recordings are mono, ~180 KB a second: smpTrim below drops the longest-unused one-off ones past a cap)
 // (SMP_GAIN: a recording peaks near full scale; this sits it level with the synthesised sounds. A line's own `gain` in
 // tools/sfx_lines.json goes on top: gunshots, the bomb)
-const SMP = {}, smpWant = new Set(['eat']), smpQ = [], SMP_GAIN = 0.5; let smpMan = null, smpBusy = 0;
+const SMP = {}, smpWant = new Set(['eat']), smpOff = new Set(), smpQ = [], SMP_GAIN = 0.5; let smpMan = null, smpBusy = 0;
 export function loadSfx(...names) { let fresh = false; for (const n of names) if (!smpWant.has(n)) { smpWant.add(n); fresh = true; } if (fresh) smpPump(true); }
 export const sfxReady = (id) => !!(SMP[id] && SMP[id].left === 0);      // (the tests: every recording of it is in, or failed)
 function smpPump(scan) {
   if (smpMan === null) { smpMan = false; fetch('./assets/sfx/manifest.json').then(r => r.ok ? r.json() : {}).catch(() => ({})).then(m => { smpMan = m; smpPump(true); }); }
   if (!smpMan) return;      // (no sound context needed: they download and decode from page load, ready for the first tap: decodeClip)
-  if (scan) for (const id in smpMan) { const e = smpMan[id]; if (SMP[id] || !(smpWant.has(id) || smpWant.has(e.grp))) continue;
-    SMP[id] = { g: e.g || 1, grp: e.grp, bufs: [], last: -1, left: e.n, used: ctx ? ctx.currentTime : 0 }; for (let k = 0; k < e.n; k++) smpQ.push([id, k]); }
-  while (smpBusy < 3 && smpQ.length) { const [id, k] = smpQ.shift(); smpBusy++;
-    fetch(`./assets/sfx/${id}_${k + 1}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(decodeClip).then(b => { if (b) SMP[id].bufs[k] = b; }).catch(() => {})
-      .then(() => { if (SMP[id]) SMP[id].left--; smpBusy--; smpTrim(); smpPump(); }); }
+  if (scan) for (const id in smpMan) { const e = smpMan[id]; if (SMP[id] || smpOff.has(e.grp) || !(smpWant.has(id) || smpWant.has(e.grp))) continue;
+    SMP[id] = { g: e.g || 1, grp: e.grp, bufs: [], last: -1, left: e.n, used: ctx ? ctx.currentTime : 0 }; for (let k = 0; k < e.n; k++) smpQ.push([id, k, SMP[id]]); }
+  while (smpBusy < 3 && smpQ.length) { const [id, k, S] = smpQ.shift(); if (SMP[id] !== S) continue; smpBusy++;      // (S: let go of since it was asked for (sfxOff): not fetched)
+    fetch(`./assets/sfx/${id}_${k + 1}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(decodeClip).then(b => { if (b) S.bufs[k] = b; }).catch(() => {})
+      .then(() => { S.left--; smpBusy--; smpTrim(); smpPump(); }); }
 }
 // a cap on what stays decoded (SMP_CAP bytes): over it, the recordings played longest ago go, but only ones nobody asked
 // for as a group (a mode's own `loadSfx('guns')` is wanted for the whole game; a one-off sound fetched on first play isn't)
@@ -990,6 +990,12 @@ function smpTrim() {
 // is over its cap, longest-unused first: a long session kept every game's it had played, ~10MB a game (2.31.225)
 const SMP_KEEP = new Set(['power']);      // (main.js: the power-ups', fetched once for every game)
 export function sfxNewGame() { for (const n of [...smpWant]) if (!SMP_KEEP.has(n)) smpWant.delete(n); }
+// WHAT A GAME CAN'T PLAY: Search & Destroy has nothing to eat and no power-ups, but the place it's in fills with food as
+// it's built (150 things, cleared as the match starts), and every one asked for its own bites: 100-odd files fetched ahead
+// of the guns' own, ~10MB decoded and kept all match. These groups aren't fetched, and what's in goes, until the next game
+// says otherwise (main.js as a game's built, modes.js as one starts): then all that's been asked for since comes back
+export function sfxOff(...grps) { smpOff.clear(); for (const g of grps) smpOff.add(g); for (const id in SMP) if (smpOff.has(SMP[id].grp)) delete SMP[id]; smpPump(true); }
+export const sfxGroups = () => Object.values(SMP).reduce((o, S) => { o[S.grp] = (o[S.grp] || 0) + smpBytes(S); return o; }, {});      // (the tests)
 export const sfxCount = () => ({ clips: Object.keys(SMP).length, bytes: Object.keys(SMP).reduce((n, id) => n + smpBytes(SMP[id]), 0), cap: SMP_CAP });      // (the tests)
 // which recording this time: any that's in, but not the one played last
 function smpPick(S) { let n = 0, pick = -1; S.used = S.played = ctx ? ctx.currentTime : 0; for (let i = 0; i < S.bufs.length; i++) if (S.bufs[i] && i !== S.last && Math.random() * ++n < 1) pick = i; return pick < 0 ? (S.bufs[S.last] ? S.last : -1) : (S.last = pick); }

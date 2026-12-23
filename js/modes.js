@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import { SquadMember, SQUAD, wormLen } from './squad.js';
 import { DINER_SEATS } from './levels/restaurant.js';
 import { canvasTex, FONT } from './textures.js';
-import { sfx, playTune, shout, loadSfx } from './audio.js';
+import { sfx, playTune, shout, loadSfx, sfxOff } from './audio.js';
 import { Item } from './foods.js';
 import { pintInHand, setPintLevel } from './pint.js';
 import { tinderFlame } from './brands.js';
@@ -63,6 +63,8 @@ export const MODES = {
 // a mode id the director can start, its variants included (Run the Pub's nights 'runpub1' / 'runpub3', Free Roam's 'roam0'):
 // what a room's 'restart' / 'warm' name. (Checking MODES alone dropped the nights: a guest never got the host's QUIET NIGHT
 // or CUP FINAL, nor any PLAY AGAIN of one)
+// the recordings a game can't play: not fetched, nor kept decoded, till another starts (audio.js sfxOff)
+export const soundsOff = (id) => id === 'snd' ? ['food', 'power'] : [];
 export const isMode = (id) => typeof id === 'string' && Object.prototype.hasOwnProperty.call(MODES, id.replace(/^(runpub)[13]$/, '$1').replace(/^roam0$/, 'roam'));
 // which modes each place offers (also used by the start screen)
 export function modesFor(place) {
@@ -210,7 +212,7 @@ export class Director {
     this.noNpc = id === 'roam0'; if (this.noNpc) id = 'roam';
     if (/^runpub\d$/.test(id)) { this.rpDiff = +id.slice(6); id = 'runpub'; } else if (id === 'runpub') this.rpDiff = 2;      // (Run the Pub: a quiet night, a Friday, the cup final)          // (Free Roam, just you: nobody else about)
     const g = this.g, m = MODES[id];
-    if (!m) return;
+    if (!m) return; sfxOff(...soundsOff(id));
     if (id === 'bulkoffr') this.rankedWire();
     this.rkLive = null; this.lastAte = null;
     resetAwards(); this.awardsFor = null; this.awardShown = null; this.awardsStamped = false;      // (the end-of-game awards count this game only)
