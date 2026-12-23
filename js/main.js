@@ -96,7 +96,8 @@ try { window.__life.snap(['bagreveal', 'countdown', 'menu-btn', 'over', 'mp-chip
 // ---- THE SAFETY NET (2.31.261, the owner's call): games now follow each other on this one page, so before each new one
 // (menu.js go) this looks at the page's memory: the JS heap where it can be read (not on an iPhone), the graphics chip's
 // shapes, pictures and shaders against how they were after the first game, and how many games this page has had (on an
-// iPhone, where memory can't be read, 8 at most). Over any of them, the page loads afresh behind the loading screen,
+// iPhone or iPad, where memory can't be read, ONE: four of an iPhone 15 Pro Max's nine closed pages on 2026-12-23 were as a
+// second or third game's place loaded on the same page; it was 8). Over any of them, the page loads afresh behind the loading screen,
 // straight back into the game just picked, or the room (menu.js updateNow): nobody sees it. Well under the iPhone's
 // ~1.5GB (tests/lib/memsweep.mjs: 1100MB on your own, 1250MB in a room, everything counted; the heap's about half of it)
 // The heap's read as the lowest of the last half minute's readings: a single reading counts the garbage nobody's
@@ -114,7 +115,7 @@ window.__memNet = (room, place) => {
   const now = heapNow(), heap = now ? Math.min(now, ...MEMNET.heaps) : 0;
   if (renderer) try { reap(renderer); } catch (e) {}
   const m = renderer ? renderer.info.memory : null, prog = renderer ? renderer.info.programs.length : 0;
-  let cap = heap ? 16 : 8; try { const c = +sessionStorage.getItem('rs_memcap'); if (c > 0) cap = c; } catch (e) {}      // (rs_memcap: tests)
+  let cap = heap ? 16 : navigator.maxTouchPoints > 1 ? 1 : 8; try { const c = +sessionStorage.getItem('rs_memcap'); if (c > 0) cap = c; } catch (e) {}      // (rs_memcap: tests)
   const out = { heap: Math.round(heap), geo: m ? m.geometries : 0, tex: m ? m.textures : 0, prog, games: MEMNET.games, places: MEMNET.places.size, limbo: limboSize(), blank: REVIVED.blank, blanks: [...REVIVED.names], why: '' };
   if (!MEMNET.games) return out;      // (never before the first game)
   if (!MEMNET.base && m) MEMNET.base = { geo: m.geometries, tex: m.textures, prog, heap: heap ? Math.max(heap, MEMNET.low ? Math.min(MEMNET.low, now) : now) : 0 };      // (as it was after the first game: what every game after it should come back to)
