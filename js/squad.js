@@ -358,7 +358,7 @@ export const SQUAD = {
       ],
       intervene: ['Ronnie, stop! Watch this. Are you watching? WATCH. It\'s the worm.', 'C\'mere to me, Ron! Nobody eats during the worm. That\'s the rule. My rule.'],
       worm: ['Look at me GO! I\'m flying!', 'Wait, wait, I went wrong. From the top!', 'Are you watching? You blinked! I\'ll start again!', 'This is the hard bit! ...That was the hard bit.'],
-      hit: ['Ah here! I\'m telling Aidan!', 'Not the glasses, yer man! They\'re my only pair!'],
+      hit: ['Ah here! I\'m telling Aidan!', 'Not the glasses, Ron! They\'re my only pair!'],
       slap: ['CONNOR! Ronnie\'s at it again!'],
       grabbed: ['Put me down, Ron! There\'s no badge for this!'],
       launched: ['WAIT FOR MEEEEE\u2014'],
