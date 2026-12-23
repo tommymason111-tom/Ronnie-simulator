@@ -1996,7 +1996,8 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     // (the game picked: only one that's played there, isn't locked, and is for this many. False: not that one)
     setPick(pl, md) { const i = PLACES.findIndex(p => p.id === pl); if (!okPlace(i) || !gameChoices(pl).includes(md) || lockedCard(cardOf(md), pl, mpOn())) return false; pi = i; place = pl; mode = md; try { localStorage.setItem('rs_menu', JSON.stringify({ place, mode })); } catch (e) {} if (mp.sayPick) mp.sayPick(); getPic(); return true; },
     // (what's picked still works after going into or out of a room, or a lock coming in: else the first that does)
-    fixPick() { const i = PLACES.findIndex(p => p.id === place), was = place + mode; if (!okPlace(i) && !devGrid) { pi = PLACES.findIndex((p, k) => okPlace(k)); place = PLACES[pi].id; }
+    // (never once a game's loading: a mate joining the host's game, with it locked since for the next one, would be put in another one)
+    fixPick() { if (going) return false; const i = PLACES.findIndex(p => p.id === place), was = place + mode; if (!okPlace(i) && !devGrid) { pi = PLACES.findIndex((p, k) => okPlace(k)); place = PLACES[pi].id; }
       if (!gameChoices(place).includes(mode) || lockedCard(cardOf(mode), place, mpOn())) { const ids = cardsFor(place, mpOn()).map(m => m.id), L = window.RSLocks.lockedOf(ids); mode = defVar(ids.filter(x => !L.includes(x))[0] || ids[0]); } return was !== place + mode; },
     char: () => mpChar, setChar(id) { const c = cgrid.querySelector(`.mate[data-id="${id}"]`); if (!c) return; pickChar(c); try { localStorage.setItem('rs_mp_char', mpChar); } catch (e) {} if (mp.net && mp.net.connected && mp.sayHi) { mp.sayHi(); lobby(); } },
     waiting: () => amHost() ? [...mp.net.players.values()].filter(p => !p.ready) : [], max: () => mp.net ? Math.min(mp.net.max || 20, mp.RO ? mp.RO.optNum('max') : 20) : 20,
