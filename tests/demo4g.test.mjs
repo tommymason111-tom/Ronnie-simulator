@@ -12,6 +12,10 @@
 //                    like the real one): MB, and seconds till the menu, the lobby and a pub game (DEMO_LOADS= none,g4,g4weak)
 //   DEMO_MODE= snd | imposter | prophunt | everyone     DEMO_NET= g4 | g4weak (everyone's, the host's too)     DEMO_PLACE= pub
 //   DEMO_N= players (7)     DEMO_REAL= real games among them (3; the rest are light Node players)     DEMO_MAX= minutes a game at most (14)
+//   DEMO_GAMES= the games `three` plays, in order (snd,everyone,imposter), instead of the same one three times     DEMO_ROOM=live  the
+//                    room's own rule as deployed: anyone silent a minute is put out, their hosting with them (ten minutes otherwise)
+//   DEMO_SECS= seconds of THE WHOLE SQUAD, which has no end of its own (240), or of each spell of blip (60)     DEMO_LIVE= Prop Hunt's
+//                    seconds of seeking a round (its own 3 to 4 minutes otherwise)
 //   DEMO_FAST=1  short rounds (the host's game ends them): only to check the test itself
 // WHAT TO TRUST: 'own' freezes (the page's thread's own work, however busy the machine; the fixed sum's ms beside them says
 // how fast this machine is), jumps, lateness (while 'node late' is under 30ms), drops, agreement, and seconds to be back
@@ -27,11 +31,11 @@ import { hostRoom, pickGame, tapIn } from './lib/room.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';
 import { startWebHost } from './lib/webhost.mjs';
 import { PROFILES } from './lib/netem.mjs';
-import { demoRoom, agree, differ, look, freezes, drawn, playSpans, netLate, findPid, say, ev, pct, N, NET, PLACE, MODE, cpuIn } from './lib/demo.mjs';
+import { demoRoom, agree, differ, look, freezes, drawn, playSpans, netLate, findPid, say, ev, pct, N, NET, PLACE, MODE, GAMES, cpuIn, lost, roomSaid } from './lib/demo.mjs';
 
 const PARTS = (process.env.DEMO || 'match').split(','), FAST = process.env.DEMO_FAST === '1', MAX = +(process.env.DEMO_MAX || 14) * 60000;
 const nowT = () => performance.timeOrigin + performance.now(), s1 = (ms) => ms == null ? 'never' : (ms / 1000).toFixed(1) + 's';
-const line = (part, bits) => console.log(`DEMO4G ${part} ${MODE} ${NET} ${PLACE} ${N}p | ${bits.filter(Boolean).join(' | ')}`);
+const line = (part, bits) => console.log(`DEMO4G ${part} ${GAMES.join('+') || MODE} ${NET} ${PLACE} ${N}p${process.env.DEMO_ROOM === 'live' ? ' (the room\'s own minute)' : ''} | ${bits.filter(Boolean).join(' | ')}`);
 const waitFor = async (f, secs, every = 250) => { const t0 = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t0 > secs * 1000) return null; await sleep(every); } };
 const hostOf = async (R) => { for (const p of [...R.pages]) if (await ev(p, () => !!(window.ronnieMP && ronnieMP.net && ronnieMP.net.host && ronnieMP.net.status === 'on')).catch(() => false)) return p; return R.H; };
 
@@ -44,19 +48,20 @@ export default async function () {
 }
 
 // ---- the game under way in every phone, dealt in (the host rings the bell, taps START...)
-const kind = () => /^imposter/.test(MODE) ? 'imposter' : MODE === 'prophunt' ? 'prophunt' : MODE === 'snd' ? 'snd' : '';
+let NOW = MODE;      // (the game on now: `three` can change it)
+const kind = () => /^imposter/.test(NOW) ? 'imposter' : NOW === 'prophunt' ? 'prophunt' : NOW === 'snd' ? 'snd' : '';
 const looks = (R) => Promise.all(R.pages.map(look));
 async function begin(C, R, tag) {
   const k = kind(); let ok;
   if (k === 'snd') ok = await waitFor(async () => (await looks(R)).every(x => x.mode === 'snd' && x.run && x.round >= 1 && x.F && Object.keys(x.F).length >= R.n && x.phase !== 'over'), 120);
   else if (k) {
     C.ok(await waitFor(async () => (await looks(R)).every(x => x.mode && x.mode.startsWith(k) && x.phase), 120), `${tag}: not everyone's in ${k}: ${JSON.stringify((await looks(R)).map(x => [x.mode, x.phase, x.line]))}`);
-    await sleep(3000); await ev(R.H, (k) => { const s = RS.director[k]; if (s.phase === 'waiting') k === 'imposter' ? s.hostDeal() : s.doStart(); }, k);
+    await sleep(3000); await ev(await hostOf(R), (k) => { const s = RS.director[k]; if (s.phase === 'waiting') k === 'imposter' ? s.hostDeal() : s.doStart(); }, k);
     const on = k === 'imposter' ? ['intro', 'play', 'meeting', 'eject'] : ['hide', 'seek', 'roundend']; ok = await waitFor(async () => (await looks(R)).every(x => on.includes(x.phase) && x.F && Object.keys(x.F).length >= R.n), 60);
   } else {      // (THE WHOLE SQUAD: out of the warm-up, the host's START)
-    C.ok(await waitFor(() => ev(R.H, () => { if (!window.RS || !RS.director.running) return false; if (!RS.warm()) return true; const b = document.querySelector('#warm-bar button'); if (b) b.click(); return false; }), 60, 1500), `${tag}: the host's START never began the game`);
-    ok = await waitFor(async () => (await Promise.all(R.pages.map(p => ev(p, () => !RS.warm() && RS.director.fullMode)))).every(m => m === MODE), 60); }
-  C.ok(ok, `${tag}: ${MODE} never got under way in every game: ${JSON.stringify((await looks(R)).map(x => [x.mode, x.run, x.round, x.phase, x.F && Object.keys(x.F).length, x.line]))}`);
+    C.ok(await waitFor(async () => ev(await hostOf(R), () => { if (!window.RS || !RS.director.running) return false; if (!RS.warm()) return true; const b = document.querySelector('#warm-bar button'); if (b) b.click(); return false; }), 60, 1500), `${tag}: the host's START never began the game`);
+    ok = await waitFor(async () => (await Promise.all(R.pages.map(p => ev(p, () => !RS.warm() && RS.director.fullMode)))).every(m => m === NOW), 60); }
+  C.ok(ok, `${tag}: ${NOW} never got under way in every game: ${JSON.stringify((await looks(R)).map(x => [x.mode, x.run, x.round, x.phase, x.F && Object.keys(x.F).length, x.line]))}`);
 }
 // ---- one whole game, from where it is now to its end. DEMO_LIVE: S&D's and Prop Hunt's seconds of play a round, cut short
 // by the host's game (only with DEMO_FAST for S&D; Prop Hunt's own rounds are 3 to 4 minutes of seeking each)
@@ -81,10 +86,10 @@ async function playGame(C, R, tag) {
 }
 
 // what every real game went through between two moments, in the words of the summary
-async function sums(C, R, tag, from, to) {
-  await R.take(); const F = R.pages.map(p => freezes(p, from, to)), mins = (to - from) / 60000;
+async function sums(C, R, tag, spans) {      // (spans: [from, to] of each game, not the changing between them)
+  await R.take(); const inside = (t) => spans.some(([a, b]) => t >= a && t <= b), F = R.pages.map(p => freezes(p, spans)), mins = spans.reduce((n, [a, b]) => n + b - a, 0) / 60000;
   for (const [i, f] of F.entries()) for (const l of f.list.slice(0, 6)) say(`${tag}: ${R.pages[i].key} held up ${l.own}ms of its own work (${l.wall}ms on the clock) at ${l.at}: ${l.by || '?'}`);
-  const d = drawn(R, playSpans(R, from, to)), L = d.light, W = d.real, net = netLate(R), hits = R.pages.flatMap(p => p.key === 'H' ? [] : p.D.hits.filter(h => h[0] >= from && h[0] <= to).map(h => h[1])), pings = R.pages.flatMap(p => p.D.pings), prog = R.pages[1] ? R.pages[1].D.prog.filter(p => p[0] > from + 15000 && p[0] < to).reduce((a, p) => a + Math.max(0, p[1]), 0) : 0;
+  const d = drawn(R, spans.flatMap(([a, b]) => playSpans(R, a, b))), L = d.light, W = d.real, net = netLate(R), hits = R.pages.flatMap(p => p.key === 'H' ? [] : p.D.hits.filter(h => inside(h[0])).map(h => h[1])), pings = R.pages.flatMap(p => p.D.pings), prog = R.pages[1] ? R.pages[1].D.prog.filter(p => spans.some(([a, b]) => p[0] > a + 15000 && p[0] < b)).reduce((a, p) => a + Math.max(0, p[1]), 0) : 0;
   for (const r of d.all.filter(r => r.jumps.length).sort((a, b) => b.big - a.big).slice(0, 6)) say(`${tag}: ${r.obs} saw ${r.who} jump ${r.jumps.length} times, ${r.big.toFixed(2)}m at most, at ${new Date(r.bigAt).toISOString().slice(14, 23)}`);
   const sent = R.pages.map(p => `${p.key} ${p.D.sent.shot || 0}/${p.D.sent.hit || 0}`).join(' ');
   say(`${tag}: shots fired/hits claimed by the real games: ${sent}; hits never answered ${R.pages.map(p => p.D.unheard).join('/')}; pretend network ${net.up}+${net.down}ms (p50), ${net.p95}ms (p95); on-the-clock freezes ${F.map(f => `${f.wall} (${f.wallWorst}ms)`).join(', ')}`);
@@ -94,7 +99,7 @@ async function sums(C, R, tag, from, to) {
     W && `real games drawn ${W.late}ms late, jumps ${W.jumps - W.after} (biggest ${W.clear}m) and ${W.after} just after a freeze (${W.biggest}m)`,
     hits.length && `hits back ${pct(hits, 0.5)}ms (p95 ${pct(hits, 0.95)}, ${hits.length})`,
     pings.length && `ping ${pct(pings, 0.5)}ms (p95 ${pct(pings, 0.95)})`,
-    `shaders built in play ${prog}`, `lines dropped ${R.pages.reduce((a, p) => a + p.D.drops, 0)}`],
+    `shaders built in play ${prog}`, `lines dropped ${lost(R)}`],
     trust: `machine: sum ${R.pages.map(p => p.speed).join('/')}ms, node late ${net.node}ms${net.node > 30 ? ' (TOO SLOW: lateness not to be trusted)' : ''}` };
 }
 function clean(C, R, tag) {
@@ -105,7 +110,7 @@ const RUN = {
   async match(C) {
     const R = await demoRoom();
     try {
-      const g = await playGame(C, R, 'match'), S = await sums(C, R, 'match', g.from, g.to), crashes = clean(C, R, 'match'), dropped = R.pages.reduce((a, p) => a + p.D.drops, 0);
+      const g = await playGame(C, R, 'match'); roomSaid(R.host, 'in play', g.from); const S = await sums(C, R, 'match', [[g.from, g.to]]), crashes = clean(C, R, 'match'), dropped = lost(R);
       C.ok(!dropped, `match: lines dropped with nobody cutting them: ${dropped}`);
       line('match', [`${g.done ? 'played to the end' : 'NOT FINISHED'} (${g.rounds} ${kind() === 'imposter' ? 'meetings' : kind() ? 'rounds' : 'checks'}, ${s1(g.to - g.from)})`, g.bad.length ? `DISAGREE: ${g.bad.length} times, ${g.bad[0].slice(0, 160)}` : 'every game agrees', ...S.bits, `crashes ${crashes}`, S.trust]);
     } finally { await R.close(); }
@@ -165,7 +170,7 @@ const RUN = {
       const going = { snd: 'live', imposter: 'play', prophunt: 'seek' }[kind()]; await waitFor(async () => { await held(); return !going || (await looks(R)).every(x => x.phase === going); }, 90, 1000); await sleep(4000);
       const spell = async (f) => { const a = nowT(); while (nowT() - a < secs * 1000) { await held(); await f(nowT() - a); await sleep(500); } await R.take(); return [a, nowT()]; }, n0 = R.lights.map(l => (l.st.byType.leave || [0])[0]);
       const calm = await spell(async () => {}); let k = 0, last = 0; const blips = await spell(async (t) => { if (t - last < 3000 || t > secs * 1000 - 4000) return; last = t; const p = R.pages[k++ % R.pages.length]; R.host.links.outage(p.key, 500); p.blips = (p.blips || 0) + 1; });
-      await R.take(); const cut = ([a, b]) => { const out = []; for (let t = a; b - t > 4000; t += 20000) out.push([t, Math.min(b, t + 20000)]); return out; }, A = drawn(R, cut(calm)), B = drawn(R, cut(blips)), left = R.pages.reduce((n, p) => n + p.D.marks.filter(m => m[1] === 'leave' && m[0] > calm[0]).length, 0) + R.lights.reduce((n, l, i) => n + (l.st.byType.leave || [0])[0] - n0[i], 0), dropped = R.pages.reduce((n, p) => n + p.D.drops, 0);
+      await R.take(); const cut = ([a, b]) => { const out = []; for (let t = a; b - t > 4000; t += 20000) out.push([t, Math.min(b, t + 20000)]); return out; }, A = drawn(R, cut(calm)), B = drawn(R, cut(blips)), left = R.pages.reduce((n, p) => n + p.D.marks.filter(m => m[1] === 'leave' && m[0] > calm[0]).length, 0) + R.lights.reduce((n, l, i) => n + (l.st.byType.leave || [0])[0] - n0[i], 0), dropped = lost(R);
       for (const r of B.all.filter(r => r.big > 0.45).sort((a, b) => b.big - a.big).slice(0, 6)) say(`blip: ${r.obs} saw ${r.who} jump ${r.big.toFixed(2)}m`);
       const w = (D) => [D.light, D.real].map((x, i) => x && `${i ? 'real games' : 'light players'}: jumps ${x.jumps}, biggest ${x.biggest}m, ${x.late}ms late`).filter(Boolean).join('; ');
       const big = Math.max(0, ...B.all.map(r => r.big)), nJ = B.all.reduce((n, r) => n + r.jumps.length, 0); C.ok(!nJ, `blip: with half-second signal losses people jumped ${nJ} times, ${big.toFixed(2)}m at most`); C.ok(!left, `blip: someone was told someone left ${left} times`); C.ok(!dropped, `blip: ${dropped} lines given up on over half a second`);
@@ -183,14 +188,13 @@ const RUN = {
           const ctx = await chromium.launchPersistentContext(dir, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-proxy-server', ...web.args] });
           try {
             const p = ctx.pages()[0] || await ctx.newPage(); await p.addInitScript(() => { try { sessionStorage.setItem('rs_nouname', '1'); } catch (e) {} }); const errs = []; p.on('pageerror', e => errs.push(e.message));
-            const cdp = await ctx.newCDPSession(p); let bytes = 0, n = 0; await cdp.send('Network.enable'); cdp.on('Network.loadingFinished', e => { if (e.encodedDataLength > 0) { bytes += e.encodedDataLength; n++; } });
-            if (P) await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: P.rtt + P.jit / 2, downloadThroughput: P.down * 125, uploadThroughput: P.up * 125 });
-            rooms.links.set('V', net === 'none' ? 'lan' : net); const mb = () => +(bytes / 1048576).toFixed(1), r = {}, t0 = Date.now();
+            web.net(P || null);
+            rooms.links.set('V', net === 'none' ? 'lan' : net); const mb = () => +(web.took().bytes / 1048576).toFixed(1), r = {}, t0 = Date.now();
             await p.goto(web.url + 'index.html?relay=' + encodeURIComponent(rooms.lab('V')), { waitUntil: 'commit', timeout: 300000 });
             await p.waitForFunction(() => !!(document.querySelector('.playbtn') && window.ronnieMenu), null, { timeout: 300000, polling: 100 }); r.menu = Date.now() - t0; r.menuMB = mb();
             await hostRoom(p, 'VISITOR', 'lewis'); r.lobby = Date.now() - t0 - 900; r.lobbyMB = mb();      // (900: this test's own pauses between its taps)
             await sleep(+(process.env.DEMO_DWELL || 20) * 1000);      // (sat in the lobby while the others come in)
-            await pickGame(p, PLACE, 'roam'); const t1 = Date.now(); await tapIn(p, 600000); r.play = Date.now() - t1; await sleep(1500); r.playMB = mb(); r.n = n;
+            await pickGame(p, PLACE, 'roam'); const t1 = Date.now(); await tapIn(p, 600000); r.play = Date.now() - t1; await sleep(1500); r.playMB = mb(); r.n = web.took().files;
             C.ok(!errs.length, `load ${net} ${visit}: page errors: ${errs.slice(0, 3).join(' | ')}`); (rows[net] || (rows[net] = {}))[visit] = r; say(`load ${net} ${visit} visit: ${fmt(r)}`);
           } finally { await ctx.close().catch(() => {}); } }
         fs.rmSync(dir, { recursive: true, force: true }); }
@@ -204,23 +208,23 @@ const RUN = {
   async three(C) {
     const R = await demoRoom(), games = [];
     try {
-      const guests = R.G, ready = () => R.ready(C, 'three');
-      const pick = async (id) => { await ev(R.H, () => { const m = document.getElementById('pause-mode'); if (!m.getClientRects().length) document.getElementById('menu-btn').click(); }); await sleep(600); await ev(R.H, () => document.getElementById('pause-mode').click()); await sleep(600);
-        await ev(R.H, (id) => { const c = document.querySelector(`#pause-mode-list .flip[data-id="${id}"]`); if (!c.classList.contains('sel')) c.click(); }, id); await sleep(400); await ev(R.H, () => document.querySelector('#pause-mode-list .mp-go').click()); await ready(); };
+      const ready = () => R.ready(C, 'three');
+      const pick = async (id) => { const HP = await hostOf(R); await ev(HP, () => { const m = document.getElementById('pause-mode'); if (!m.getClientRects().length) document.getElementById('menu-btn').click(); }); await sleep(600); await ev(HP, () => document.getElementById('pause-mode').click()); await sleep(600);
+        await ev(HP, (id) => { const c = document.querySelector(`#pause-mode-list .flip[data-id="${id}"]`); if (!c.classList.contains('sel')) c.click(); }, id); await sleep(400); await ev(HP, () => document.querySelector('#pause-mode-list .mp-go').click()); await ready(); };
       // everyone in the new game with the host, nobody left in the old one; how long it took from the host's START
       const told = () => R.pages.map(p => p.D.marks.filter(m => m[1] === 'restart').length);      // (each guest's heard the host's new game: its own old one's over)
-      const into = async (tag, mode, h0) => { const t0 = nowT(); const ok = await waitFor(async () => { await R.take(); const L = await Promise.all(R.pages.map(look)), h = told(); if (!guests.every((g, i) => h[i + 1] > h0[i + 1])) return false; return L.every(x => (x.mode === mode || mode === 'imposter' && /^imposter/.test(x.mode)) && x.run && x.line === 'on' && x.room.length === R.n && (mode !== 'snd' || (x.round === 1 && Object.keys(x.F || {}).length >= R.n && x.phase !== 'over'))); }, 90);
+      const into = async (tag, mode, h0) => { const t0 = nowT(); const ok = await waitFor(async () => { await R.take(); const L = await Promise.all(R.pages.map(look)), h = told(); if (!R.pages.every((p, i) => h[i] > h0[i] || L[i].host)) return false; return L.every(x => (x.mode === mode || mode === 'imposter' && /^imposter/.test(x.mode)) && x.run && x.line === 'on' && x.room.length === R.n && (mode !== 'snd' || (x.round === 1 && Object.keys(x.F || {}).length >= R.n && x.phase !== 'over'))); }, 90);
         if (!ok) C.ok(false, `three ${tag}: not everyone's in the new game: ${JSON.stringify((await Promise.all(R.pages.map(look))).map((x, i) => [R.pages[i].key, x.mode, x.run, x.line, x.room && x.room.length, x.round, x.phase]))}`); return ok ? nowT() - t0 : null; };
       const after = R.mode === 'everyone' ? 'snd' : 'everyone', moves = [];
-      games.push(await playGame(C, R, 'game 1'));
-      await sleep(5000); await R.take(); let h0 = told(); await ev(R.H, () => document.getElementById('over-again').click()); await ready(); moves.push(await into('PLAY AGAIN', R.mode, h0));
-      games.push(await playGame(C, R, 'game 2'));
-      await sleep(5000); await R.take(); h0 = told(); await pick(after); moves.push(await into(`changed to ${after}`, after, h0)); await sleep(20000); { const a = await agree(R, 8); C.ok(!a.bad.length, `three: in ${after} the games disagree: ${a.bad.slice(0, 3).join(' | ')}`); }
-      await R.take(); h0 = told(); await pick(R.mode); moves.push(await into(`back to ${R.mode}`, R.mode, h0));
-      games.push(await playGame(C, R, 'game 3'));
-      const S = await sums(C, R, 'three', games[0].from, games[2].to), crashes = clean(C, R, 'three'), dropped = R.pages.reduce((a, p) => a + p.D.drops, 0); C.ok(!dropped, `three: lines dropped with nobody cutting them: ${dropped}`);
-      const lost = R.lights.filter(l => l.st.closes.length || l.st.sdLog.filter(e => e[0] === 'sdOver').length < (R.mode === 'snd' ? 3 : 0)).map(l => l.key); C.ok(!lost.length, `three: light players dropped or missed a match's end: ${lost.join(', ')}`);
-      line('three', [`${games.filter(g => g.done).length} of 3 games played to the end (${games.map(g => s1(g.to - g.from)).join(', ')})`, `into the next game ${moves.map(s1).join(', ')}`, games.some(g => g.bad.length) ? `DISAGREE: ${games.flatMap(g => g.bad)[0].slice(0, 160)}` : 'every game agrees after each', lost.length ? `LEFT BEHIND: ${lost.join(', ')}` : 'nobody left behind', `crashes ${crashes}`, ...S.bits, S.trust]);
-    } finally { await R.close(); }
+      const over = async () => { await sleep(5000); await R.take(); return told(); }, again = async () => { const h0 = await over(); await ev(await hostOf(R), () => document.getElementById('over-again').click()); await ready(); moves.push(await into('PLAY AGAIN', NOW, h0)); }, change = async (to) => { const h0 = await over(); await pick(to); NOW = to; moves.push(await into(`changed to ${to}`, to, h0)); };
+      if (GAMES.length) for (const [i, g] of GAMES.entries()) { if (i) await (g === NOW ? again() : change(g)); games.push(await playGame(C, R, `game ${i + 1} (${g})`)); }
+      else {
+        games.push(await playGame(C, R, 'game 1')); await again(); games.push(await playGame(C, R, 'game 2'));
+        await change(after); await sleep(20000); { const a = await agree(R, 8); C.ok(!a.bad.length, `three: in ${after} the games disagree: ${a.bad.slice(0, 3).join(' | ')}`); }
+        await change(R.mode); games.push(await playGame(C, R, 'game 3')); }
+      const S = await sums(C, R, 'three', games.map(g => [g.from, g.to])), crashes = clean(C, R, 'three'), dropped = lost(R); C.ok(!dropped, `three: lines dropped with nobody cutting them: ${dropped}`);
+      const gone = R.lights.filter(l => l.st.closes.length || l.st.sdLog.filter(e => e[0] === 'sdOver').length < (GAMES.length ? GAMES.filter(g => g === 'snd').length : R.mode === 'snd' ? 3 : 0)).map(l => l.key); C.ok(!gone.length, `three: light players dropped or missed a match's end: ${gone.join(', ')}`);
+      line('three', [`${games.filter(g => g.done).length} of ${games.length} games played to the end (${games.map(g => s1(g.to - g.from)).join(', ')})`, `into the next game ${moves.map(s1).join(', ')}`, games.some(g => g.bad.length) ? `DISAGREE: ${games.flatMap(g => g.bad)[0].slice(0, 160)}` : 'every game agrees after each', gone.length ? `LEFT BEHIND: ${gone.join(', ')}` : 'nobody left behind', `crashes ${crashes}`, ...S.bits, S.trust]);
+    } finally { NOW = MODE; await R.close(); }
   },
 };
