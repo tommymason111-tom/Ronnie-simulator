@@ -576,7 +576,7 @@ export class SearchDestroy {
     for (const [, D] of this.drops) this.grp.remove(D.mesh); this.drops.clear(); this.clearMarks(); for (const pr of this.projs || []) this.grp.remove(pr.m); this.projs = []; for (const s2 of this.stuck || []) this.grp.remove(s2.m); this.stuck = []; this.dmgLog = []; this.deathCam = null; this.boughtNow = {}; this.asks.length = 0; this.mendGlass();
     this.phase = 'buy'; this.endsAt = this.clock + (Number(m.bt) || SD.BUY_T); this.countN = null; this.warmHold = this.clock + 1;      // (warmHeld below)
     // bots on everyone's game: a puppet each (made once, kept round to round)
-    // (the match's first round: one a frame, PICKING TEAMS up till they're all there (botsIn). Nine in one go was a quarter of a second)
+    // (the match's first round: as many as fit in a fiftieth of a second a frame, PICKING TEAMS up till they're all there (botsIn). Nine in one go was a quarter of a second)
     this.botsDue = [...this.F.values()].filter(f => f.bot && !this.puppets.has(f.id)).map(f => f.id); if (this.round > 1 || late) this.botsIn(99);
     for (const [id, pu] of this.puppets) if (!this.F.has(id)) { pu.dispose && pu.dispose(); this.puppets.delete(id); }
     // (last round's dead get up)
@@ -862,7 +862,7 @@ export class SearchDestroy {
     let pu = null; try { pu = this.g.makePuppet ? this.g.makePuppet({ id: f.id, name: f.name, char: f.char, bot: true }) : null; } catch (e) { console.warn('snd puppet', e); }
     if (pu) this.puppets.set(f.id, pu); return pu;
   }
-  botsIn(n = 1) { const Q = this.botsDue; if (!Q || !Q.length) return; while (Q.length && n > 0) { const f = this.F.get(Q.shift()); if (f && f.bot && !this.puppets.has(f.id)) { this.makePuppet(f); n--; } } if (Q.length || this.phase === 'wait') return; this.coverOff(); }
+  botsIn(n = 1) { const Q = this.botsDue, t0 = performance.now(); if (!Q || !Q.length) return; while (Q.length && (n > 0 || performance.now() - t0 < 20)) { const f = this.F.get(Q.shift()); if (f && f.bot && !this.puppets.has(f.id)) { this.makePuppet(f); n--; } } if (Q.length || this.phase === 'wait') return; this.coverOff(); }
   // a bot's pose, as a player's game would send it: head, which way it looks, its hands (the right one up with the gun)
   botPoseMsg(x, z, yaw, pitch, crouch) {
     const y0 = this.floor(x, z), hy = y0 + 1.62 - (crouch ? 0.45 : 0), cp = Math.cos(pitch), fx = -Math.sin(yaw) * cp, fz = -Math.cos(yaw) * cp, fy = Math.sin(pitch), rx = Math.cos(yaw), rz = -Math.sin(yaw);

@@ -979,7 +979,9 @@ function hostNewGame(id) { if (window.RSLocks && window.RSLocks.blocks && !windo
   if (window.__rc && net.connected && net.host && net.players.size) { setPaused(false); window.__rc.begin(id); return; } startForAll(id); }
 // (the room's told as it starts, not as it's asked for: a guest who went first was fetched back into the old game by the host's next word, twice a second)
 function startForAll(id) { warm = null; newGame(id, undefined, false, () => { if (net.connected && net.host) net.send({ t: 'restart', mode: id }); }); warmUI.draw(); }
+let justTapped = false;      // (PLAY pressed: the panel's seen to go before the game's first frame, which is the heaviest: frame())
 function startFlat() {
+  justTapped = !gameBegun;
   initAudio();
   player.enterFlat();
   document.body.classList.add('flat');
@@ -1841,6 +1843,7 @@ function nanGuard() {
 const _losE = new THREE.Vector3(), _losH = new THREE.Vector3(), _losM = new THREE.Vector3();
 let powerups = null, fpErrs = 0;
 function frame(simDt) {
+  if (justTapped && simDt == null) { justTapped = false; if (!renderer.xr.isPresenting) { clock.getDelta(); return; } }      // (nothing drawn this once: the last picture stays up, and the page shows the tap was heard)
   foodGlow(performance.now() / 1000);
   chatUI.update(); music.update(Math.min(0.05, 1 / 60)); tvs.update(1 / 60); pauseEl.classList.toggle('playing', !!(music.state.playing && music.state.key));
   if (renderer.xr.isPresenting && simDt == null) { vrMenuButtons(); vrEmote.update(); vrDev.update(1 / 60); }
