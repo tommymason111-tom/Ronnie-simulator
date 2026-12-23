@@ -144,8 +144,8 @@ function apply(ctx) {
 function play(ctx, z, bufs, out) {
   const t = ctx.currentTime; z.v = NaN; z.g = ctx.createGain(); z.g.gain.value = 0; z.g.connect(out); z.srcs = [];
   for (const b of bufs) {
-    const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.loop = true; s.playbackRate.value = 0.98 + Math.random() * 0.04;
-    g.gain.value = 0.7; s.connect(g); g.connect(z.g); s.start(t, Math.random() * b.duration); z.srcs.push({ s, g });
+    const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.loop = true; s.loopEnd = b.loopTo; s.playbackRate.value = 0.98 + Math.random() * 0.04;
+    g.gain.value = 0.7; s.connect(g); g.connect(z.g); s.start(t, Math.random() * b.loopTo); z.srcs.push({ s, g });
   }
   z.next = 0;
 }
@@ -170,14 +170,14 @@ function load(clip) {
 function decode(ab) {
   const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext, ctx = audioCtx();
   const dec = OAC ? new OAC(1, 1, RATE) : ctx;
-  return new Promise((res, rej) => { const p = dec.decodeAudioData(ab, res, rej); if (p && p.catch) p.catch(() => {}); }).then(b => seam(ctx, b));      // (its own promise fails too, uncaught: a clip that won't decode (out of memory on a phone) was a crash report, 2.31.224)
+  return new Promise((res, rej) => { const p = dec.decodeAudioData(ab, res, rej); if (p && p.catch) p.catch(() => {}); }).then(seam);      // (its own promise fails too, uncaught: a clip that won't decode (out of memory on a phone) was a crash report, 2.31.224)
 }
-function seam(ctx, b) {
-  const sr = b.sampleRate, f = Math.min(Math.floor(SEAM * sr), Math.floor(b.length / 4)), n = b.length - f, src = b.getChannelData(0);
-  const o = ctx.createBuffer(1, n, sr), d = o.getChannelData(0);
-  d.set(src.subarray(0, n));
-  for (let i = 0; i < f; i++) { const x = i / f; d[i] = src[i] * Math.sin(x * Math.PI / 2) + src[n + i] * Math.cos(x * Math.PI / 2); }      // (the tail fades into the head)
-  return o;
+// (the tail fades into the head, in the recording itself: it loops from loopTo, where the tail starts. A copy without the
+// tail was made here, and the whole first one, 2.5MB, left for the browser to clear up: 5MB more for every area you walk into)
+function seam(b) {
+  const sr = b.sampleRate, f = Math.min(Math.floor(SEAM * sr), Math.floor(b.length / 4)), n = b.length - f, d = b.getChannelData(0);
+  for (let i = 0; i < f; i++) { const x = i / f; d[i] = d[i] * Math.sin(x * Math.PI / 2) + d[n + i] * Math.cos(x * Math.PI / 2); }
+  b.loopTo = n / sr; return b;
 }
 function trim() {
   const keys = Object.keys(CACHE).filter(k => CACHE[k].bufs).sort((a, b) => CACHE[b].used - CACHE[a].used), playing = new Set(Object.values(Z).filter(z => z.g).map(z => z.clip));
@@ -188,6 +188,7 @@ setExtraBytes(bytes);
 
 // (the tests: drive it by hand on a fake clock, and look inside)
 export const ambience = {
+  seam,
   zoneAt, step, own: () => own, weights: () => ({ ...W }), targets: () => ({ ...TGT }),
   manual(on) { manual = !!on; },
   reset() { for (const k in W) delete W[k]; for (const k in TGT) delete TGT[k]; own = null; },

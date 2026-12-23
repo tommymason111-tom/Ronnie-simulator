@@ -54,6 +54,14 @@ export default async function () {
       A.manual(false);
       return out;
     });
+    // ---- the loop's join: made in the recording itself, played round the join it's the same as from a copy cut to length
+    const J = await p.evaluate(async () => { const O = window.OfflineAudioContext || window.webkitOfflineAudioContext, raw = await (await fetch('./assets/sfx/ambience/pub_a.mp3')).arrayBuffer(), dec = () => new Promise((ok, bad) => { const q = new O(1, 1, 32000).decodeAudioData(raw.slice(0), ok, bad); if (q && q.catch) q.catch(() => {}); });
+      const a = await dec(), f = 48000, n = a.length - f, s = a.getChannelData(0), copy = new O(1, 1, 32000).createBuffer(1, n, 32000), d = copy.getChannelData(0); d.set(s.subarray(0, n)); for (let i = 0; i < f; i++) { const x = i / f; d[i] = s[i] * Math.sin(x * Math.PI / 2) + s[n + i] * Math.cos(x * Math.PI / 2); }
+      const b = RS.ambience.seam(await dec()), out = { length: Math.round(b.loopTo * 32000) - n, most: 0, loud: 0 };
+      for (const rate of [0.98, 1, 1.02]) { const play = async (buf, to) => { const o = new O(1, 48000 * 4, 48000), q = o.createBufferSource(); q.buffer = buf; q.loop = true; if (to) q.loopEnd = to; q.playbackRate.value = rate; q.connect(o.destination); q.start(0, n / 32000 - 2); const w = new Promise(r => { o.oncomplete = (e) => r(e.renderedBuffer); }); o.startRendering(); return (await w).getChannelData(0); };
+        const x = await play(copy), y = await play(b, b.loopTo); for (let i = 0; i < x.length; i++) { out.most = Math.max(out.most, Math.abs(x[i] - y[i])); out.loud = Math.max(out.loud, Math.abs(x[i])); } }
+      return out; });
+    console.log('  ambience the join:', JSON.stringify(J)); C.ok(J.length === 0 && J.most < 1e-6 && J.loud > 0.01, `the background's loop doesn't join as it did: ${JSON.stringify(J)}`);
     C.ok(r.maxStep < STEP, `an area's level jumped ${r.maxStep.toFixed(3)} in one frame (${r.worst})`);
     const want = ['pub', 'conservatory', 'beergarden', 'pubcarpark'];
     C.ok(JSON.stringify(r.zones) === JSON.stringify(want), `the walk went through ${r.zones.join(' > ')}, not ${want.join(' > ')}`);
