@@ -600,7 +600,7 @@ function warmerSpec(rag) { const kH = rag.height / 1.68, D = {}; for (const d of
   return { cut: (p, w) => Math.min(p.y - hem, sh - 0.6 * (p.y - pit) - Math.abs(p.x), neck - 0.21 * kH + Math.abs(p.x) * 1.55 + Math.max(0, cz + 0.04 * kH - p.z) * 4 - p.y, Math.max(Math.hypot(p.x, p.z - nz) - 0.1 * kH, neck - 0.08 * kH - p.y), (0.3 - w.head) * 0.2),
     hole: 0.3, smoothCut: 6, size: 1024, seam: 'front', bumpScale: 0.9, color: MG, inner: '#083d25', shininess: 22, specular: 0x1c2a22, off: (p) => (0.009 + 0.009 * ss(clamp01((Math.abs(p.x) / kH - 0.12) / 0.06)) * ss(clamp01((p.y - hem) / (0.12 * kH))) * (1 - ss(clamp01((p.y - neck + 0.09 * kH) / (0.05 * kH))))) * kH, rim: { r: 0.0036, w: 0.006, color: '#0a4f2f', stitch: '#0e6b40' },
     paint: (g, P) => { g.fillStyle = MG; g.fillRect(0, 0, P.w, P.h); for (let y = P.Y0; y < P.Y1; y += 0.075 * kH) { const Yp = P.y(y), h = 0.075 * kH * P.ppm, gr = g.createLinearGradient(0, Yp - h, 0, Yp); gr.addColorStop(0, 'rgba(0,0,0,.34)'); gr.addColorStop(0.3, 'rgba(255,255,255,.09)'); gr.addColorStop(0.75, 'rgba(255,255,255,.02)'); gr.addColorStop(1, 'rgba(0,0,0,.3)'); g.fillStyle = gr; g.fillRect(0, Yp - h, P.w, h); }
-      morrisons(g, P.backX(0), P.y(neck - 0.2 * kH), 0.27 * kH * P.ppm); morrisons(g, P.frontX(0.135 * kH), P.y(neck - 0.17 * kH), 0.095 * kH * P.ppm); },
+      morrisons(g, P.backX(0), P.y(neck - 0.2 * kH), 0.27 * kH * P.ppm); morrisons(g, P.frontX(0), P.y(neck - 0.285 * kH), 0.13 * kH * P.ppm); },
     bump: (g, P) => { g.fillStyle = 'rgba(0,0,0,.6)'; for (let y = P.Y0; y < P.Y1; y += 0.075 * kH) g.fillRect(0, P.y(y) - 1, P.w, 3); },
     spec: (g, P) => { g.fillStyle = '#3a3a3a'; g.fillRect(0, 0, P.w, P.h); } }; }
 const picture = (key, w, h, draw, o) => K.tex(key, w, h, draw, o);
@@ -688,7 +688,7 @@ export function aisle4(em, t) {
     const aimAt = price > 0.05 ? lid.clone().add(_v.set(0, -0.05, 0)) : up_ > 0.05 ? mouth.clone().add(_v.set(0, 0.02, 0)).lerp(chestSpot.p, over) : null;
     gun.visible = t > 0.26 && t < 8.55; if (gun.visible) K.hold(em, FS, gun, 'pricegun' + FS, aimAt ? { aim: { at: aimAt, axis: '+z', up: '+y' } } : { up: false }); }
   // ---- the clothes, the badge, the stickers
-  K.wear(em, vest, wear); K.under(em, MG, r.parts.uLegL.def.a.y + 0.045 * kH, r.parts.uArmL.def.a.y - 0.088 * kH); const GV = vest.userData.G;
+  K.wear(em, vest, wear); K.under(em, MG, r.parts.uLegL.def.a.y + 0.055 * kH, r.parts.uArmL.def.a.y - 0.088 * kH); const GV = vest.userData.G;
   if (GV && GV.ready && !badge.userData.b) { const f = GV.near(_v.set(-0.085 * kH, r.parts.head.def.a.y - 0.155 * kH, 0.6)), g2 = GV.near(_v.set(sd * 0.05 * kH, chestSpot.y, 0.6)); badge.userData.b = flatOn(f.p, f.n, 0.004 * kH); sd19.userData.b = flatOn(g2.p, g2.n, 0.003 * kH, 0.14); }
   if (badge.userData.b) { K.pin(em, badge, 'chest', badge.userData.b.p, badge.userData.b.q); badge.scale.setScalar(kH); badge.visible = wear > 0.8; if (t > T_ME) { K.pin(em, sd19, 'chest', sd19.userData.b.p, sd19.userData.b.q); sd19.scale.setScalar(kH); } } sd19.visible = t > T_ME && wear > 0.5 && !!badge.userData.b;
   if (tagOn.parent !== tins[9]) { tins[9].add(tagOn); tagOn.position.set(0, TIN_H / 2 - 0.0025, 0); tagOn.rotation.set(-Math.PI / 2, 0, 0.3); } tagOn.visible = t > T_CHIK[0];
