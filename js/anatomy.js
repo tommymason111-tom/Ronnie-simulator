@@ -118,11 +118,13 @@ export function anatomy(rag) {
 const lin = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
 // skin, not a sleeve, a watch, hair or a shadow: reddish, not grey, black or an orange jacket (emotes.js skinColour's test)
 const skinLike = (r, g, b) => r > 35 && r >= g && g >= b * 0.95 && b / r > 0.28 && g / r > 0.45 && g / r < 0.93;
+// (a texel is one whole number, red green blue: a little list of three for each was tens of MB thrown away a person as they loaded)
+const sum3 = (c) => (c >> 16) + (c >> 8 & 255) + (c & 255);
 // the skin's colour from a set of texels: the lighter part of them (not the stubble, brows, creases and shadows baked in), linear
 function skinStat(S) {
-  if (S.length < 12) return null; S.sort((p, q) => p[0] + p[1] + p[2] - q[0] - q[1] - q[2]);
+  if (S.length < 12) return null; S.sort((p, q) => sum3(p) - sum3(q));
   const a = Math.floor(S.length * 0.35), b = Math.max(a + 1, Math.floor(S.length * 0.8)), o = [0, 0, 0];
-  for (let i = a; i < b; i++) for (let k = 0; k < 3; k++) o[k] += lin(S[i][k]);
+  for (let i = a; i < b; i++) { const c = S[i]; o[0] += lin(c >> 16); o[1] += lin(c >> 8 & 255); o[2] += lin(c & 255); }
   return o.map(x => x / (b - a));
 }
 const TONE = new WeakMap();
@@ -156,7 +158,7 @@ export function skinTone(rag) {
       const K = print && known.get(print); if (K) { if (K.w) geo.setAttribute('aTone', new THREE.BufferAttribute(K.w.slice(), 1)); TONE.set(geo, K.T); return K.T; }
       const px = img.__px, N = px ? 128 : img.width, read = () => { const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, N, N); return g.getImageData(0, 0, N, N).data; };      // (__px: read as the model came, ragdoll.js skinOf)
       const d = px || read(), flip = mesh.material.map.flipY !== false;
-      const texAt = (uu, vv) => { const x = Math.min(N - 1, Math.max(0, Math.floor(uu * N))), y = Math.min(N - 1, Math.max(0, Math.floor((flip ? 1 - vv : vv) * N))), k = (y * N + x) * 4; return [d[k], d[k + 1], d[k + 2]]; };
+      const texAt = (uu, vv) => { const x = Math.min(N - 1, Math.max(0, Math.floor(uu * N))), y = Math.min(N - 1, Math.max(0, Math.floor((flip ? 1 - vv : vv) * N))), k = (y * N + x) * 4; return d[k] << 16 | d[k + 1] << 8 | d[k + 2]; };
       const coarse = (j) => (rag.coarseOf ? rag.coarseOf(j) : j), at = (n) => rag.parts[n] ? rag.list.indexOf(rag.parts[n]) : -2;
       const head = at('head'), bones = mesh.skeleton ? mesh.skeleton.bones : [], arm = new Map();
       // (the arm's bones: by name in a rig (its twist bones too), the ragdoll's arm parts in a plain body)
@@ -185,7 +187,7 @@ export function skinTone(rag) {
       for (let t = 0; t < nt; t++) {
         const a0 = ix ? ix.getX(t * 3) : t * 3, a1 = ix ? ix.getX(t * 3 + 1) : t * 3 + 1, a2 = ix ? ix.getX(t * 3 + 2) : t * 3 + 2, R = reg[a0] || reg[a1]; if (!R || (reg[a0] === R) + (reg[a1] === R) + (reg[a2] === R) < 2) continue;
         for (const [b1, b2] of BC) { const b0 = 1 - b1 - b2, uu = uv.getX(a0) * b0 + uv.getX(a1) * b1 + uv.getX(a2) * b2, vv = uv.getY(a0) * b0 + uv.getY(a1) * b1 + uv.getY(a2) * b2;
-          const c0 = texAt(uu, vv); if (skinLike(c0[0], c0[1], c0[2])) (R === 1 ? face : R === 2 ? hand : R === 4 ? palm : R === 5 ? fing : legs).push(c0); }
+          const c0 = texAt(uu, vv); if (skinLike(c0 >> 16, c0 >> 8 & 255, c0 & 255)) (R === 1 ? face : R === 2 ? hand : R === 4 ? palm : R === 5 ? fing : legs).push(c0); }
       }
       const F = skinStat(face), Hd = skinStat(hand);
       if (F && Hd) {
@@ -198,7 +200,7 @@ export function skinTone(rag) {
         // (the legs the same way, when enough bare leg shows (shorts): their points carry their share as a negative weight)
         // (only texels of the face's own hue: trousers can be skin-coloured enough (Ian's olive ones), and are left alone
         // unless most of what's on the legs is skin)
-        const sr = F.map(x => Math.pow(x, 1 / 2.2)), near = legs.filter(c => Math.abs(c[1] / c[0] - sr[1] / sr[0]) < 0.08 && Math.abs(c[2] / c[0] - sr[2] / sr[0]) < 0.1);
+        const sr = F.map(x => Math.pow(x, 1 / 2.2)), near = legs.filter(c => Math.abs((c >> 8 & 255) / (c >> 16) - sr[1] / sr[0]) < 0.08 && Math.abs((c & 255) / (c >> 16) - sr[2] / sr[0]) < 0.1);
         const Lg = near.length >= 150 && near.length >= 0.5 * legs.length ? skinStat(near) : null, lrL = Lg ? lum(F) / Math.max(1e-4, lum(Lg)) : 1, lkL = Math.min(1.15, Math.max(0.87, lrL));
         const gainL = Lg ? F.map((x, k) => Math.min(1.25, Math.max(0.8, x / Math.max(1e-4, Lg[k]) / lrL)) * lkL) : null;
         if (gainL) for (let i = 0; i < w.length; i++) if (lw[i] > 0 && !(w[i] > 0)) w[i] = -lw[i];
