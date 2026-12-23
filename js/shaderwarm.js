@@ -47,6 +47,9 @@ function probe(sig) {
   mat.userData.keep = true; obj.frustumCulled = false; obj.raycast = () => {}; obj.layers.set(31);      // (on a layer no camera draws: built, never drawn)
   return obj;
 }
+// (in play there's a frame drawn between one slice and the next; behind the loading screen, only a breath)
+export const rest = () => new Promise((go) => { if (window.__gameOn && !document.hidden) { let d = false; const f = () => { if (!d) { d = true; go(); } }; requestAnimationFrame(() => setTimeout(f, 0)); setTimeout(f, 250); return; }
+  const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); go(); }; c.port2.postMessage(0); });
 export async function waitReady(renderer, maxMs = 6000) {
   const t0 = performance.now();
   for (;;) { let pending = 0;
@@ -55,9 +58,9 @@ export async function waitReady(renderer, maxMs = 6000) {
 }
 // (a built program's inputs are looked up the first time it draws: a millisecond or two of asking the graphics chip for each, and a new
 // view after PLAY brings a couple of dozen in one frame. Asked for here, a few at a time)
-export async function getReady(renderer, rest = () => new Promise(r => setTimeout(r, 0))) {
+export async function getReady(renderer, pause = rest) {
   let t = performance.now(); for (const p of [...(renderer.info.programs || [])]) { if (p.__asked) continue; try { if (!renderer.info.programs.includes(p) || (p.isReady && !p.isReady())) continue; p.getUniforms(); p.getAttributes(); p.__asked = true; } catch (e) { continue; }
-    if (performance.now() - t > 6) { await rest(); if (window.__glLost) return; t = performance.now(); } }
+    if (performance.now() - t > 6) { await pause(); if (window.__glLost) return; t = performance.now(); } }
 }
 // a breath, once the ones building are built, with nothing new made meanwhile by anyone else (the game's own frames build
 // programs too, a dozen in one when a game starts: never a batch straight after theirs, all in one go to the chip)
@@ -115,12 +118,14 @@ async function warmOnce(renderer, scene, camera) {
   // took the whole model's programs in one go, 22 at once now and then on a first visit (whenever the level's first frame
   // hadn't built them before the warm-up got there), and a thing with a list of materials all of them (12 at once). Its
   // branch and the rest of its list are let go of just while it's built, and put straight back: compile doesn't wait)
-  let made = 0;
+  // (and never more than a few milliseconds on the trot, though there's nothing new to build: each one looks through the whole place for its lights)
+  let made = 0, t1 = performance.now();
   for (const o of one.values()) for (const m of [].concat(o.material)) { if (!m) continue;
     const n = renderer.info.programs.length, kids = o.children, mats = o.material; o.children = NO_KIDS; o.material = m;
     try { renderer.compile(o, camera, scene); } catch (e) { console.warn('shader warm-up', e); } finally { o.children = kids; o.material = mats; }
     made += renderer.info.programs.length - n;
-    if (made >= BATCH) { made = 0; await calm(renderer); if (GONE.has(scene)) return dropped(grp, mine); } }
+    if (made >= BATCH) { made = 0; await calm(renderer); t1 = performance.now(); if (GONE.has(scene)) return dropped(grp, mine); }
+    else if (performance.now() - t1 > 8) { await rest(); t1 = performance.now(); if (GONE.has(scene)) return dropped(grp, mine); } }
   await waitReady(renderer); if (GONE.has(scene)) return dropped(grp, mine);
   // sunny places draw shadows too, with their own programs: one hidden 1-pixel frame with everything in it builds them
   if (renderer.shadowMap.enabled && !renderer.xr.isPresenting) {

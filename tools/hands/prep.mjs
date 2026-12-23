@@ -26,15 +26,15 @@ try {
   await p.addInitScript(() => { globalThis.__PREP_BUILD = {}; });
   await startGame(p, { place: 'grid', mode: 'roam', dev: true });
   await p.evaluate(() => RS.renderer.setAnimationLoop(null));
-  for (const ch of chars) {
+  for (const ch of chars) {      // (only this one's: the rest of the squad may well be standing about already, measured too, and got the first one's way of holding things)
     const r = await p.evaluate(async ([ch, HL, FH]) => { const holdList = (0, eval)(HL), fitHolds = (0, eval)(FH), HF = await import('./js/holdfits.js');
       const pup = RS.net.makeAvatar({ id: 'hp_' + ch, name: '', char: ch }); pup.noTag = true;
       for (let i = 0; i < 1500 && !(pup.c.rag && pup.c.rag.mesh); i++) await new Promise(r => setTimeout(r, 20));
       const P = await import('./js/bodyprep.js'), B = globalThis.__PREP_BUILD, out = [];
-      for (const url in B) { const e = B[url]; delete B[url]; if (!e.hands) continue; const d = { model: e.model, hands: e.hands, tone: e.tone, holds: HF.keepHolds(await fitHolds(pup.c.rag, await holdList(pup.c.rag.height, !!(pup.c.rag.digits.lArmL && pup.c.rag.digits.lArmL.half)))) }, bytes = P.packPrep(d), back = P.readPrep(bytes);
+      { const url = pup.c.rag.modelUrl, e = B[url]; if (!e || !e.hands) return out; const d = { model: e.model, hands: e.hands, tone: e.tone, holds: HF.keepHolds(await fitHolds(pup.c.rag, await holdList(pup.c.rag.height, !!(pup.c.rag.digits.lArmL && pup.c.rag.digits.lArmL.half)))) }, bytes = P.packPrep(d), back = P.readPrep(bytes);
         out.push({ url, print: e.model, tone: !!e.tone, holds: d.holds.names.length, ms: Math.round(e.ms), same: !!back && P.same(back.data, d), b64: btoa(Array.from(bytes, x => String.fromCharCode(x)).join('')) }); }
       try { pup.dispose(); } catch (e) {} return out; }, [ch, '(' + holdList + ')', '(' + fitHolds + ')']);
-    for (const e of r) made[e.url] = e;
+    if (!r.length) console.log(ch, 'NOT MEASURED'); for (const e of r) made[e.url] = e;
   }
   if (p.errors.length) console.log('page errors', p.errors.slice(0, 3));
 } finally { await b.close(); }

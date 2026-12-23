@@ -32,7 +32,7 @@ try {
     }, ch);
     // (only who was asked for: the rest of the squad standing about the place are made on the page as well, and `build.mjs joe`
     // wrote theirs again too, Tommy's a different one: his picture has changed since the hands he's played with were made)
-    for (const e of r) if (e.url.includes(`/${ch}_rig.`)) made[e.url] = e;
+    for (const e of r) if (chars.some(c => e.url.includes(`/${c}_rig.`))) made[e.url] = e;
     console.log(ch, r.filter(e => made[e.url] === e).map(e => e.url + (e.same ? '' : ' NOT THE SAME READ BACK')).join(' '));
   }
   console.log('page errors', p.errors.slice(0, 3));

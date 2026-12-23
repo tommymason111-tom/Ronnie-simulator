@@ -8,7 +8,8 @@ import { sfx } from './audio.js';
 import { TUNING, pickVeg } from './config.js';
 import { EmotePlayer, hairyBall } from './emotes.js';
 import { modelFor } from './rig.js';
-import { take as takeBody } from './bodies.js';
+import { take as takeBody, rest } from './bodies.js';
+import { torsoProfile } from './tommyanim.js';
 
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion();
 export const MODEL_URL = './assets/tommy.glb';
@@ -50,7 +51,7 @@ export class Tommy extends Character {
 
   async load() {
     if (this.rag.modelLoaded) { this.ready = true; return; }
-    try { await this.rag.loadModel(modelFor(TOMMY_DEF).url); }
+    try { await this.rag.loadModel(modelFor(TOMMY_DEF).url); if (this.rag.anim2) rest().then(() => { try { torsoProfile(this.rag); } catch (e) {} }); }      // (where his arms rest on him, measured now and not in the first frame he moves)
     catch (e) { console.warn('Tommy model failed to load, using blocks', e); this.buildFallback(); }
     this.ready = true;
   }

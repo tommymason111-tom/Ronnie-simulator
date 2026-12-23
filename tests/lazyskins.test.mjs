@@ -22,7 +22,8 @@ export default async function () {
       await p.addInitScript(() => { window.__at = []; let q = null; const o = (v) => function (k) { __at.push([String(k), window.__out ? window.__out() : null]); return v.apply(this, arguments); }; Object.defineProperty(window, '__ls', { configurable: true, get: () => q, set: (v) => { q = v && o(v); } }); });
       await p.goto('http://game.local/index.html', { timeout: 60000 });
       await p.evaluate(async () => { const R = await import('./js/ragdoll.js'), Q = await import('./js/squad.js'); const us = Object.keys(Q.SQUAD).map(Q.squadUrl).filter(Boolean); await Promise.all(us.map(R.bringModel)); window.__G = await Promise.all(us.map(R.bringModel)); window.__PICS = R.PICS;
-        window.__out = () => __G.filter(g => [g.__skin && g.__skin.map, g.__normal].some(t => t && ((t.image && t.image.data) || (t._listeners && t._listeners.dispose && t._listeners.dispose.length)))).length; });
+        // (__ours: js/ragdoll.js ifLost's own, on every skin for good. Only a renderer's says it's on the chip)
+        window.__out = () => __G.filter(g => [g.__skin && g.__skin.map, g.__normal].some(t => t && ((t.image && t.image.data) || (t._listeners && t._listeners.dispose && t._listeners.dispose.some(f => !f.__ours))))).length; });
       for (const [place, mode, most] of [['pub', 'runpub1', 8], ['pub', 'runpub1', 8]]) {
         await p.evaluate(() => { __at.length = 0; }); await soloMenus(p, place, mode);
         await p.waitForFunction(() => window.RS && document.body.classList.contains('ready') && !document.querySelector('#loadscreen.on'), null, { timeout: 200000 });

@@ -1024,6 +1024,8 @@ export class ItemManager {
       // furniture
       let onTop = it.pos.y <= r + 0.001;
       for (const c of this.room.colliders) {
+        // (nowhere near it: said straight off. A game starts with everything to eat falling the last bit on to its table, all of it against everything in the place)
+        const q = it.pos, lo = c.min, hi = c.max; if (q.x - r >= hi.x || q.x + r <= lo.x || q.z - r >= hi.z || q.z + r <= lo.z || q.y - r >= hi.y || q.y + r <= lo.y) continue;
         _c.copy(it.pos).clamp(c.min, c.max);
         _v.subVectors(it.pos, _c);
         const d2 = _v.lengthSq();

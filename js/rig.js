@@ -695,7 +695,7 @@ function* bindSkin(rag, rig, geo) {
   }
   faceRigid(k, names, J, geo);
   faceExpressions(k, names, B, ND, J);
-  yield; shoulderSkin(rag, rig, k, names); shoulderLayers(rag, k, names, geo); yield;
+  yield; shoulderSkin(rag, rig, k, names); yield* shoulderLayers(rag, k, names, geo); yield;
   yield* limbRigid(rag, k, names, geo); yield;
   yield* bindDigits(rag, rig, geo, k); yield;
   // (the bones by the work they need: syncSkin runs one tight pass for each)
@@ -848,23 +848,26 @@ function shoulderSkin(rag, rig, k, names) {
 // where it is (LAYER_R), whichever layer that's on, so what lies together moves together. (Hair hanging there is the
 // head's, and left.) Once a model
 const LAYER_R = 0.022, LAYERS_DONE = new WeakSet();
-function shoulderLayers(rag, k, names, geo) {
-  if (!rag.girdle || !geo.attributes.skinIndex || LAYERS_DONE.has(geo)) return; LAYERS_DONE.add(geo);
+function* shoulderLayers(rag, k, names, geo) {
+  if (!rag.girdle || !geo.attributes.skinIndex || LAYERS_DONE.has(geo)) return; const both = [];
   const P = geo.attributes.position, SI = geo.attributes.skinIndex, SW = geo.attributes.skinWeight, hd = names.indexOf('head'), ND = k.ND;
   // (how much of a point is the head's)
   const ofHead = (v) => { let h = 0; for (let q = 0; q < 4; q++) { const w = SW.getComponent(v, q); if (!(w > 0)) continue; const b = SI.getComponent(v, q); if (b < ND) { if (b === hd) h += w; continue; } const j = b - ND; if (k.kind[j] === DQ.face) { h += w; continue; } for (let c = 0; c < 4; c++) if (k.di[j * 4 + c] === hd) h += w * k.dw[j * 4 + c]; } return h; };
-  for (const S of ['L', 'R']) { const a = rag.parts['uArm' + S].def.a, sg = Math.sign(a.x), jx = Math.abs(a.x), V = [], cells = new Map(), key = (x, y, z) => `${Math.floor(x / LAYER_R)},${Math.floor(y / LAYER_R)},${Math.floor(z / LAYER_R)}`;
+  for (const S of ['L', 'R']) { yield; const a = rag.parts['uArm' + S].def.a, sg = Math.sign(a.x), jx = Math.abs(a.x), V = [], cells = new Map(), key = (x, y, z) => `${Math.floor(x / LAYER_R)},${Math.floor(y / LAYER_R)},${Math.floor(z / LAYER_R)}`;
     // (eased in and out at the patch's edges: 1 inside it)
     const part = (v) => { const x = P.getX(v) * sg, y = P.getY(v); return smooth((x - 0.03) / 0.025) * smooth((jx + 0.14 - x) / 0.04) * smooth((y - a.y + 0.03) / 0.04); };
     for (let v = 0; v < P.count; v++) { const e = part(v); if (!(e > 0.01) || ofHead(v) > 0.45) continue; const w = []; for (let q = 0; q < 4; q++) if (SW.getComponent(v, q) > 0) w.push([SI.getComponent(v, q), SW.getComponent(v, q)]);
       const o = { v, e, x: P.getX(v), y: P.getY(v), z: P.getZ(v), w }; V.push(o); const c = key(o.x, o.y, o.z); (cells.get(c) || cells.set(c, []).get(c)).push(o); }
-    const sum = new Map();
+    const sum = new Map(); yield;
     for (const o of V) { sum.clear(); let tot = 0;
       for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (let l = -1; l < 2; l++) for (const n of cells.get(key(o.x + i * LAYER_R, o.y + j * LAYER_R, o.z + l * LAYER_R)) || []) {
         const d = ((n.x - o.x) ** 2 + (n.y - o.y) ** 2 + (n.z - o.z) ** 2) / (LAYER_R * LAYER_R); if (d >= 1) continue; const g = (1 - d) ** 2; tot += g; for (const [b, w] of n.w) sum.set(b, (sum.get(b) || 0) + w * g); }
       for (const [b, w] of sum) sum.set(b, w / tot * o.e); for (const [b, w] of o.w) sum.set(b, (sum.get(b) || 0) + w * (1 - o.e));
       o.to = [...sum].sort((x, y) => y[1] - x[1]).slice(0, 4); }
-    for (const o of V) { const t = o.to.reduce((s, x) => s + x[1], 0); for (let q = 0; q < 4; q++) { SI.setComponent(o.v, q, o.to[q] ? o.to[q][0] : 0); SW.setComponent(o.v, q, o.to[q] ? o.to[q][1] / t : 0); } } }
+    both.push(...V); }
+  // (put on at the end, both sides at once: another body of the same model may have got there first, between two slices of this one. The sides share no points)
+  if (LAYERS_DONE.has(geo)) return; LAYERS_DONE.add(geo);
+  for (const o of both) { const t = o.to.reduce((s, x) => s + x[1], 0); for (let q = 0; q < 4; q++) { SI.setComponent(o.v, q, o.to[q] ? o.to[q][0] : 0); SW.setComponent(o.v, q, o.to[q] ? o.to[q][1] / t : 0); } }
   SI.needsUpdate = SW.needsUpdate = true;
 }
 function* limbRigid(rag, k, names, geo) {

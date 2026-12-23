@@ -12,15 +12,14 @@
 import * as THREE from 'three';
 import { Ragdoll, fetchModel, bringModel, modelIn } from './ragdoll.js';
 import { anim2Wanted, torsoProfile } from './tommyanim.js';
+import { rest } from './shaderwarm.js';
 
 // (somewhere for a body to be while it's nowhere: a world that takes no notice)
 const NOWHERE = { world: { addBody() {}, removeBody() {}, addConstraint() {}, removeConstraint() {}, addEventListener() {}, removeEventListener() {} }, STEP: 1 / 90, alpha: 1, walls: null };
 const WAITING = new Map(), MAKING = new Map(); let line = Promise.resolve(), age = 0;
 export const bodyStats = { made: 0, taken: 0, missed: 0, ms: 0 };
 const off = () => { try { return sessionStorage.getItem('rs_bodies') === '0'; } catch (e) { return false; } };
-// (in play there's a frame drawn between one slice and the next; behind the loading screen, only a breath)
-export const rest = () => new Promise((go) => { if (window.__gameOn && !document.hidden) { let d = false; const f = () => { if (!d) { d = true; go(); } }; requestAnimationFrame(() => setTimeout(f, 0)); setTimeout(f, 250); return; }
-  const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); go(); }; c.port2.postMessage(0); });
+export { rest };
 const CANT = new Set();
 export const up = (url) => WAITING.has(url) || CANT.has(url) || off();
 export function take(url) { const r = WAITING.get(url); if (r) { WAITING.delete(url); bodyStats.taken++; } else bodyStats.missed++; return r || null; }
