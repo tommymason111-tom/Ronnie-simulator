@@ -22,6 +22,16 @@ export default async function () {
     if (BAD.test(f)) C.ok(false, `banned word in the file name ${f}`);
     if (/\.(js|json|html|css|md|txt|mjs)$/.test(f) && BAD.test(fs.readFileSync(path.join(ROOT, f), 'utf8'))) C.ok(false, `banned word in ${f}`);
   }
+  // a level's cache (something made once and handed to every game on the page) has to know when what it kept went with the last game
+  // (js/memory.js goNow: the level's own shapes and pictures leave the graphics chip the moment a game ends), or the next game
+  // there gets a blank. So the line that hands it out asks canvasGone (js/textures.js) or __gone, or says "(kept: why)": shared() or
+  // keepCPU, never let go of. tests/gamefree.test.mjs GF=tour plays every place after every other
+  for (const f of [...walk('js/levels'), 'js/room.js']) { const s = fs.readFileSync(path.join(ROOT, f), 'utf8');
+    const tops = new Set([...s.matchAll(/^(?:export )?(?:let|const|var) (.+)$/gm)].flatMap(m => [...m[1].matchAll(/(?:^|, )([A-Za-z_$][\w$]*) = (?:null|new Map\(\)|new WeakMap\(\)|\{\}|\[\])/g)].map(x => x[1])));
+    const all = new Set([...s.matchAll(/^(?:export )?(?:const|let|function|class) (\w+)/gm)].map(m => m[1]));      // (and one kept on something: GLOW.mat, leadedTex.t)
+    s.split('\n').forEach((l, i) => { if (/canvasGone\(|__gone|\(kept:|^export const CATS/.test(l)) return; for (const n of tops) { const e = n.replace(/\$/g, '\\$');
+      if (new RegExp(`if \\(!?${e}(\\[[^\\]]+\\])?\\)|\\b${e}(\\[[^\\]]+\\])? \\|\\||\\b${e}\\.has\\(`).test(l)) C.ok(false, `${f}:${i + 1} the cache ${n} hands out what it kept without asking if it went with the last game (canvasGone, or say "(kept: why)"): ${l.trim().slice(0, 100)}`); }
+      for (const m of l.matchAll(/(?:if \(!?|return |\? )(\w+)\.(\w+)(?:\) |\s*\|\| | \?)/g)) if (all.has(m[1]) && new RegExp(`\\b${m[1]}\\.${m[2]} = `).test(s)) C.ok(false, `${f}:${i + 1} ${m[1]}.${m[2]} is kept and handed out without asking if it went with the last game (canvasGone, or say "(kept: why)"): ${l.trim().slice(0, 100)}`); }); }
   // each model's finished hands, made beforehand (tools/hands/build.mjs): made by the hand code as it is now. (A stale file
   // is never used wrongly, the game checks it fits and makes the hands itself if not, but then it costs every load time)
   const man = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/squad/hands.json'), 'utf8'));

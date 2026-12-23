@@ -20,11 +20,15 @@ import { playClip, fadeOut, poseAt } from './punteranims.js';
 import { modelFor } from './rig.js';
 import { holdItem } from './grips.js';
 import { vocalMic, roundShades, shadeAt } from './emotekit/dylan.js';
+import { EmotePlayer, emoteInfo } from './emotes.js';
 
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _lq = new THREE.Quaternion(), _lx = new THREE.Vector3(1, 0, 0);
 // how long each signature move lasts (seconds)
 const ANNOUNCE_T = 2;   // how long the attack pop-up shows before the attack lands
 const SIGN_T = { knee: 1.6, beer: 1.9, dating: 5.5, pepsi: 1.6, jig: 6.5, yeet: 1.6, siu: 3.2, rod: 5.0, bbq: 1.8, diet: 1.8, flash: 1.3, oasis: SONG.len, nutmeg: 1.3, turkey: 6.4 };      // (turkey: TURKEY_LEN in cutscenes.js, plus a moment)
+// Joe's worm: as long as his emote is (js/emotekit/joe.js), and how far off he does it (he's flat out on the floor: head to toe in view)
+export const wormLen = () => (emoteInfo('worm') || { dur: 5.5 }).dur;
+const WORM_AT = 2.1;
 const OASIS_LINES = ['\uE06E Today is gonna be the day... that you put down the pie \uE06E', '\uE06E And all the roads we have to walk... lead to the chippy \uE06E', '\uE06E Don\'t look back in anger, Ronnie... look back at the buffet \uE06E', '\uE06E You\'re gonna be the one that eats me... \uE06E', '\uE06E Some might say... you\'ve had enough \uE06E', '\uE06E Cast no shadow... you cast a BIG shadow, Ron \uE06E', 'Right, B-side next. No, don\'t move. DON\'T MOVE.'];
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -54,7 +58,7 @@ export const SQUAD = {
     title: 'NAME THE FOOD', fail: 'named every snack. Ronnie ate every snack.',
     banks: {
       greet: ['Ronnie. Babe. We need to talk about the fridge.', 'Hi babe! I brought celery. Don\'t make that face.'],
-      chatter: ['Ronnie, babe, the waiter just asked if we\'re expecting more people. It\'s just us. It\'s just YOU.', 'I bought you a Fitbit. It sent me an apology.', 'We said we\'d go on a walk this weekend. To the shop doesn\'t count, Ronnie.', 'My mum asked what you\'re like. I said \'a lot\'.', 'I made you a salad. You looked at it like it owed you money.', 'Every time I open the fridge there\'s a little note saying \'Ronnie was here\'.', 'You\'re the love of my life. The second love of yours is a kebab, isn\'t it?', 'I\'m not angry, babe. I\'m just counting. Out loud.', 'That\'s Gerald. Gerald had a family.', 'I\'m not talking to you. I\'m talking to your belly. Hello, belly.', 'Did you know a group of chins is called a Ronnie? I made that up. It\'s still true.', '...anyway.', 'I had a dream you were a moon. I\'m starting to think it was a prophecy.', 'You\'re still my Ronnie. There\'s just... SO much more Ronnie.', 'I love every one of your chins. I\'ve named them. That one\'s Barry.'],
+      chatter: ['Ronnie, babe, the waiter just asked if we\'re expecting more people. It\'s just us. It\'s just YOU.', 'I bought you a Fitbit. It sent me an apology.', 'We said we\'d go on a walk this weekend. To the shop doesn\'t count, Ronnie.', 'My mum asked what you\'re like. I said \'a lot\'.', 'I made you a salad. You looked at it like it owed you money.', 'Every time I open the fridge there\'s a little note saying \'Ronnie was here\'.', 'You\'re the love of my life. The second love of yours is a kebab, isn\'t it?', 'I\'m not angry, babe. I\'m just counting. Out loud.', 'That\'s Gerald. Gerald had a family.', 'I\'m not talking to you. I\'m talking to your belly. Hello, belly.', 'Did you know a group of chins is called a Ronnie? I made that up. It\'s still true.', '...anyway.', 'I had a dream you were a moon. I\'m starting to think it was a prophecy.', 'You\'re still my Ronnie. There\'s just... SO much more Ronnie.', 'I love every one of your chins. I\'ve named them. That one\'s Barry.', 'Joe got you a salad from Morrisons, babe. He carried it all the way here. Be nice.'],
       intervene: ['Ronnie. Put. It. Down.', 'We said one doughnut! ONE!', 'Salad ambush! It\'s for your own good, babe!'],
       name: ['That\'s Gerald. Gerald had dreams, Ronnie.', 'This one\'s called Susan. Susan is a mother.', 'Meet Kevin. Kevin wanted to see the world.'],
       guilt: ['He ate Gerald. He ATE GERALD.', 'Susan had KIDS, Ronnie!', 'Fine. FINE. Eat it. I\'ll just watch. Like a nature documentary.'],
@@ -75,7 +79,7 @@ export const SQUAD = {
     title: 'PROTEIN SWAP', fail: 'swapped the MONSTER for protein. Ronnie bulked. Not like that.',
     banks: {
       greet: ['BRO. Bro. Put the pastry down, bro.', 'Ronnie! Leg day, bro! Not leg OF LAMB day!'],
-      chatter: ['Harry was sick in my outside bog, Ron. Missed the bowl. Hit the ladder. HOW do you hit the ladder?', 'Shift at the Oysterfleet later, Ron. I\'ll change the barrels, you stay AWAY from the crisp clip.', 'The Gaffer says if either of us eats another bar snack we\'re both sacked. So it\'s on you, bro.', 'Best thing about working the Oysterfleet with you, Ron? I get my cardio chasing you out of the kitchen.', 'Leg day, Ron? Every day\'s leg day for you, bro. Carrying all that.', 'Creatine, protein, chicken and rice. You? Creatine, protein, chicken, rice, chips, cheese, a doughnut.', 'I could deadlift you, bro. I\'d need a forklift, but I could.', 'Bro, I\'ve got a spare gym pass. It\'s got your name on it. In my handwriting. Use it.', 'My dad thinks protein shakes are \'for wrong\'uns\'. He\'s had six of mine.', 'Pump\'s insane today, Ronnie. Look at this vein. Don\'t look at your plate, look at the vein.', 'Palace on the telly later? I\'ll bring the chicken. YOU bring the self-control.', 'My dad\'s here somewhere. If anyone shouts LEWY, that\'s him. Ignore him. Please.', 'Look at these arms, Ron. These could be YOUR arms. Not like that though.', 'I benched 140 this morning. You benched a family-size lasagne.', 'My beard? It\'s growing, bro. It\'s a slow grower. Like your self-control.', 'Palace are going up, bro. Like your cholesterol.', 'Ronnie, you\'re not bulking. You\'re just bulk.', 'Tommy, mate, your abs are cute. Mine are just... bigger. Under here. Somewhere.'],
+      chatter: ['Harry was sick in my outside bog, Ron. Missed the bowl. Hit the ladder. HOW do you hit the ladder?', 'Shift at the Oysterfleet later, Ron. I\'ll change the barrels, you stay AWAY from the crisp clip.', 'The Gaffer says if either of us eats another bar snack we\'re both sacked. So it\'s on you, bro.', 'Best thing about working the Oysterfleet with you, Ron? I get my cardio chasing you out of the kitchen.', 'Leg day, Ron? Every day\'s leg day for you, bro. Carrying all that.', 'Creatine, protein, chicken and rice. You? Creatine, protein, chicken, rice, chips, cheese, a doughnut.', 'I could deadlift you, bro. I\'d need a forklift, but I could.', 'Bro, I\'ve got a spare gym pass. It\'s got your name on it. In my handwriting. Use it.', 'My dad thinks protein shakes are \'for wrong\'uns\'. He\'s had six of mine.', 'Pump\'s insane today, Ronnie. Look at this vein. Don\'t look at your plate, look at the vein.', 'Palace on the telly later? I\'ll bring the chicken. YOU bring the self-control.', 'My dad\'s here somewhere. If anyone shouts LEWY, that\'s him. Ignore him. Please.', 'Look at these arms, Ron. These could be YOUR arms. Not like that though.', 'I benched 140 this morning. You benched a family-size lasagne.', 'My beard? It\'s growing, bro. It\'s a slow grower. Like your self-control.', 'Palace are going up, bro. Like your cholesterol.', 'Ronnie, you\'re not bulking. You\'re just bulk.', 'Tommy, mate, your abs are cute. Mine are just... bigger. Under here. Somewhere.', 'Joe\'s worm is all core, bro. I mean it. He\'s got no idea where his core is.'],
       intervene: ['Protein swap, bro! Proper fuel! No more MONSTER!', 'Shakes on the table, bro. Gains only.'],
       shake: ['Bro, my protein shakes are for GAINS, not for... oh. Oh, you\'ve gained.', 'Bro... you\'re bulking. Not like that, bro.'],
       hit: ['Is that it, bro?', 'Didn\'t even hurt. I\'m just trying to help, bro.'],
@@ -95,7 +99,7 @@ export const SQUAD = {
     title: 'CATCH & EAT', fail: 'threw the food away. Ronnie caught it in his mouth. Every time.',
     banks: {
       greet: ['Ronnie, my guy, I\'ve matched with SIX girls this week. Six! None of them have replied, but SIX.'],
-      chatter: ['Don\'t go in Lewy\'s outside toilet, Ron. I was sick in there. Twice. Same night.', 'In my defence, Lewy\'s toilet moved. I aimed for it and it moved.', 'Ian made me clean Lewy\'s bog with a garden hose. I still hear it at night.', 'There\'s a sign about me in Lewy\'s toilet now. A SIGN, Ron. I\'m a warning.', 'I got a match last night, Ron! She\'s a vegan. I said I\'d give it a go. I lasted till lunch.', 'West Ham fan, single, 6 foot. Well, 5\'11. And a half. In boots.', 'My mates say I\'ve got the rizz of a wet sock. My mum says I\'m handsome. My mum\'s right.', 'Swipe right on that pasty, Ronnie? You don\'t swipe, you SWALLOW.', 'I\'m throwing food AWAY from you, Ron. Long-term thinking. Like my love life. No, wait.', 'Bubbles, Ronnie. Forever blowing bubbles. Not burping them. BLOWING them.', 'Date tonight. Where should I take her? Not anywhere you\'ve been, they\'ve run out of everything.', 'She said she likes tall guys. I\'m tall! She said she likes guys with abs... I\'m tall!', 'Her bio said "no time-wasters". So I\'ve wasted no time messaging her forty times.', 'West Ham till I die, Ron. Which, with your cooking, could be soon.', 'Ronnie, if you were on a dating app, your profile pic would need to be a panorama.', 'Ronnie, you\'d make an amazing offensive lineman. You\'re already offensive. And a line. A wide line.'],
+      chatter: ['Don\'t go in Lewy\'s outside toilet, Ron. I was sick in there. Twice. Same night.', 'In my defence, Lewy\'s toilet moved. I aimed for it and it moved.', 'Ian made me clean Lewy\'s bog with a garden hose. I still hear it at night.', 'There\'s a sign about me in Lewy\'s toilet now. A SIGN, Ron. I\'m a warning.', 'I got a match last night, Ron! She\'s a vegan. I said I\'d give it a go. I lasted till lunch.', 'West Ham fan, single, 6 foot. Well, 5\'11. And a half. In boots.', 'My mates say I\'ve got the rizz of a wet sock. My mum says I\'m handsome. My mum\'s right.', 'Swipe right on that pasty, Ronnie? You don\'t swipe, you SWALLOW.', 'I\'m throwing food AWAY from you, Ron. Long-term thinking. Like my love life. No, wait.', 'Bubbles, Ronnie. Forever blowing bubbles. Not burping them. BLOWING them.', 'Date tonight. Where should I take her? Not anywhere you\'ve been, they\'ve run out of everything.', 'She said she likes tall guys. I\'m tall! She said she likes guys with abs... I\'m tall!', 'Her bio said "no time-wasters". So I\'ve wasted no time messaging her forty times.', 'West Ham till I die, Ron. Which, with your cooking, could be soon.', 'Ronnie, if you were on a dating app, your profile pic would need to be a panorama.', 'Ronnie, you\'d make an amazing offensive lineman. You\'re already offensive. And a line. A wide line.', 'Joe asked me to rate his worm, Ron. I said it had a great personality.'],
       intervene: ['HAIL MARY! I\'m throwing this as FAR away from you as possible!', 'Hut! Hut! HUT! Get it away from him!'],
       caught: ['TOUCHDOWN! Wait, no, that\'s a doughnut. And it\'s gone.', 'INTERCEPTION! ...and he\'s handed it straight back to Ronnie. Terrible decision.', 'He caught it IN HIS MOUTH. The crowd goes wild. I go home.'],
       hit: ['Still got the phone! I\'m just trying to help!'],
@@ -115,7 +119,7 @@ export const SQUAD = {
     title: 'JUST THE ONE', fail: 'suggested a quiet one. Lost his pint.',
     banks: {
       greet: ['Ronnie. Lad. Sit down. Let\'s have a quiet one and talk about this.'],
-      chatter: ['Just the one, Ronnie. Just the one. That\'s what I said in 2016 and I\'m still out.', 'A proper pint takes 119 seconds to pour. You\'ve had three in that time.', 'Irons till I die, Ron. Well. Irons till last orders.', 'My brother Connor thinks he\'s the funny one. He is. Don\'t tell him.', 'Pint of plain is your only man, Ronnie. Plain. Not plain, a burger and chips.', 'Settle, Ron. Let it settle. The pint, I mean. You can\'t settle. You never settle.', 'I\'ve seen a lot of things in my life, Ronnie. I\'ve never seen a man eat a bar stool.', 'The beard\'s got crisps in it, hasn\'t it. You\'re looking at the beard. Don\'t look at the beard.', 'Come on you Irons. Come on, Ronnie, slow down.', 'You\'re the only man I know who orders a pint and a pie and then eats the pub.', 'My nan was from Cork. She\'d have fed you. She\'d have regretted it.', 'My little brother Connor supports Liverpool. We don\'t talk about it at Christmas.', 'Connor says he\'s the better-looking brother. Connor says a lot of things.'],
+      chatter: ['Just the one, Ronnie. Just the one. That\'s what I said in 2016 and I\'m still out.', 'A proper pint takes 119 seconds to pour. You\'ve had three in that time.', 'Irons till I die, Ron. Well. Irons till last orders.', 'My brother Connor thinks he\'s the funny one. He is. Don\'t tell him.', 'Pint of plain is your only man, Ronnie. Plain. Not plain, a burger and chips.', 'Settle, Ron. Let it settle. The pint, I mean. You can\'t settle. You never settle.', 'I\'ve seen a lot of things in my life, Ronnie. I\'ve never seen a man eat a bar stool.', 'The beard\'s got crisps in it, hasn\'t it. You\'re looking at the beard. Don\'t look at the beard.', 'Come on you Irons. Come on, Ronnie, slow down.', 'You\'re the only man I know who orders a pint and a pie and then eats the pub.', 'My nan was from Cork. She\'d have fed you. She\'d have regretted it.', 'My little brother Connor supports Liverpool. We don\'t talk about it at Christmas.', 'Connor says he\'s the better-looking brother. Connor says a lot of things.', 'Our Joe\'s tagging along again, Ron. I said no. He heard "bring snacks".', 'Joe! JOE! Get up off the floor, that\'s somebody\'s pub.', 'Our Joe calls it the worm. I\'ve seen worms, Ronnie. They\'d sue.'],
       intervene: ['Just the one, Ronnie. Here. Let it settle first. Patience.', 'Right. Intervention time. Let\'s be grown-ups about this.'],
       settle: ['You have to let it settle, Ronnie. Patience.', 'Let it settle...', 'Nearly...'],
       drank: ['That\'s a lovely pint. That WAS a lovely pint.', 'You have to let it settle, Ronnie. ...and he\'s drunk it. Mine. That was mine.', 'Ah, now you\'re getting it.'],
@@ -137,7 +141,7 @@ export const SQUAD = {
     title: 'THE TACKLE', fail: 'tackled Ronnie. Bounced off.',
     banks: {
       greet: ['Right, Ronnie, I\'ve brought half-time oranges. HEALTHY.', 'Alright Ron! Fancy some exercise? Rugby? Rugby. Rugby?'],
-      chatter: ['Rugby\'s a gentleman\'s game, Ronnie. Played by hooligans. Watched by you, eating.', 'Glory glory Man United! Glory glory Ronnie\'s lunch!', 'I\'ve hit rucks softer than your fridge door, Ron.', 'Scrum down! ...Ronnie, that\'s not a scrum, that\'s the buffet queue.', 'Coach says I need to bulk. I said I know a guy. I pointed at you.', 'Line-out, Ron! Throw it in! No. Don\'t eat the ball. DON\'T EAT THE—', 'Proper front-row forward, me. You\'d be a whole front row on your own.', 'I\'ve tackled props, I\'ve tackled locks, I\'ve never tackled a man with his own moon.', 'United would never let a player get this big. Well. Except the wages.', 'Chelsea fan, eating like this? Typical.', 'Crouch... bind... SET! ...he\'s eaten the ball.'],
+      chatter: ['Rugby\'s a gentleman\'s game, Ronnie. Played by hooligans. Watched by you, eating.', 'Glory glory Man United! Glory glory Ronnie\'s lunch!', 'I\'ve hit rucks softer than your fridge door, Ron.', 'Scrum down! ...Ronnie, that\'s not a scrum, that\'s the buffet queue.', 'Coach says I need to bulk. I said I know a guy. I pointed at you.', 'Line-out, Ron! Throw it in! No. Don\'t eat the ball. DON\'T EAT THE—', 'Proper front-row forward, me. You\'d be a whole front row on your own.', 'I\'ve tackled props, I\'ve tackled locks, I\'ve never tackled a man with his own moon.', 'United would never let a player get this big. Well. Except the wages.', 'Chelsea fan, eating like this? Typical.', 'Crouch... bind... SET! ...he\'s eaten the ball.', 'I\'ve seen scrums collapse with more rhythm than Joe\'s worm, Ronnie.'],
       intervene: ['Right, Ronnie, I\'m coming in. Brace!', 'TACKLE! It\'s for your own good, mate!'],
       bounced: ['I bounced off you, mate. I BOUNCED. Like a bouncy castle full of gravy.', 'Good hit! I\'m just trying to help!'],
       tackled: ['Got him! Food\'s down! ...he\'s picked it back up.', 'TRY! ...no. No, that\'s him eating.'],
@@ -158,7 +162,7 @@ export const SQUAD = {
     title: 'SHAME CAM', fail: 'filmed Ronnie to shame him. It went viral.',
     banks: {
       greet: ['Hey guys, welcome back to the channel. Today: can my mate Ronnie NOT eat something? Spoiler: no.'],
-      chatter: ['I work at Lidl, Ron. I\'ve seen you in the middle aisle at 7am. I\'ve seen things.', 'Staff discount\'s 10 percent. You\'d bankrupt the company with 10 percent.', 'Spurs are \'in transition\', Ronnie. Like your trousers. From medium to... not.', 'I\'ve clipped you eating a whole quiche. 2.4 million views. You\'re welcome.', 'The self-checkout knows your face, Ron. It says \'unexpected item\' before you walk in.', 'Should I do a \'what Ronnie eats in a day\' video? It\'d be eleven hours long.', 'Hit subscribe. Hit the bell. Don\'t hit me, Ronnie.', 'Like, comment and subscribe, and pray for the bakery section.', 'Spurs are rebuilding, Ronnie. Like your sofa.', 'This is content. This is GOLD. This is also a crime.', 'Guys, he\'s eaten the self-checkout. He IS the unexpected item.', 'I\'ve got an idea. What if we put you on a diet... live? Ten million views. Easy.'],
+      chatter: ['I work at Lidl, Ron. I\'ve seen you in the middle aisle at 7am. I\'ve seen things.', 'Staff discount\'s 10 percent. You\'d bankrupt the company with 10 percent.', 'Spurs are \'in transition\', Ronnie. Like your trousers. From medium to... not.', 'I\'ve clipped you eating a whole quiche. 2.4 million views. You\'re welcome.', 'The self-checkout knows your face, Ron. It says \'unexpected item\' before you walk in.', 'Should I do a \'what Ronnie eats in a day\' video? It\'d be eleven hours long.', 'Hit subscribe. Hit the bell. Don\'t hit me, Ronnie.', 'Like, comment and subscribe, and pray for the bakery section.', 'Spurs are rebuilding, Ronnie. Like your sofa.', 'This is content. This is GOLD. This is also a crime.', 'Guys, he\'s eaten the self-checkout. He IS the unexpected item.', 'I\'ve got an idea. What if we put you on a diet... live? Ten million views. Easy.', 'Joe\'s at Morrisons, I\'m at Lidl. We don\'t talk about it, Ron. It\'s like West Side Story.', 'Filmed Joe\'s worm for the channel. Top comment: "is he okay?"'],
       intervene: ['Shame cam is LIVE. Ronnie, everyone can see you. Put it down.', 'Guys, I\'m filming my mate to shame him into stopping. Let\'s go.'],
       viral: ['Ronnie, you\'ve just gained ten thousand followers. And ten pounds.', 'It\'s trending. RONNIE FOR PM is trending.', 'The followers LOVE you. Why do they love you?!'],
       hit: ['Got it! In 4K! I\'m just trying to help... the algorithm.'],
@@ -198,7 +202,7 @@ export const SQUAD = {
     title: 'THE ROUND', fail: 'bought a round to slow Ronnie down. Ronnie drank the round.',
     banks: {
       greet: ['Ronnie! Get in here, lad. Aidan\'s brother, at your service. The better-looking one.', 'Alright Ron. Pint? Course you will.'],
-      chatter: ['Liverpool, Ronnie. Six European Cups. You\'ve had six breakfasts.', 'Back home in Ireland they\'d have you on a farm. As the farm.', 'Aidan says he\'s the sensible one. He\'s had more pints than me today. He\'s the sensible one.', 'Up the Reds, Ron! Up the... no, sit down, you\'ll take the table with you.', 'Liverpool are the greatest club on Earth, Ronnie. You\'re the greatest club sandwich.', 'Our mammy says Aidan was the quiet one. I was the one who could finish a pint. You\'re the one who finishes the pub.', 'You\'ll never walk alone, Ronnie. Mostly because you can\'t fit through doors on your own.', 'A proper pint of stout is a meal in a glass, Ron. That\'s not a challenge.', 'Me and Aidan have been arguing about who\'s the older brother for thirty years. He is. He just looks it.', 'Anfield on a European night, Ronnie. The noise. Nearly as loud as your stomach.'],
+      chatter: ['Liverpool, Ronnie. Six European Cups. You\'ve had six breakfasts.', 'Back home in Ireland they\'d have you on a farm. As the farm.', 'Aidan says he\'s the sensible one. He\'s had more pints than me today. He\'s the sensible one.', 'Up the Reds, Ron! Up the... no, sit down, you\'ll take the table with you.', 'Liverpool are the greatest club on Earth, Ronnie. You\'re the greatest club sandwich.', 'Our mammy says Aidan was the quiet one. I was the one who could finish a pint. You\'re the one who finishes the pub.', 'You\'ll never walk alone, Ronnie. Mostly because you can\'t fit through doors on your own.', 'A proper pint of stout is a meal in a glass, Ron. That\'s not a challenge.', 'Me and Aidan have been arguing about who\'s the older brother for thirty years. He is. He just looks it.', 'Anfield on a European night, Ronnie. The noise. Nearly as loud as your stomach.', 'Joe\'s a Red as well, Ron. I raised him right. Then he did the worm at Anfield.', 'Joe, you can come if you don\'t do the worm. ...He\'s doing the worm.', 'Our Joe got a badge in the Scouts for first aid. He\'s needed it for every worm since.'],
       intervene: ['Right, Ronnie, my round! Two of the black stuff. Sip it slow, like a gentleman.', 'Lads, I\'ll handle this. Nothing slows a man down like a proper Irish stout.'],
       settle: ['Let it settle now. Patience, Ronnie. Patience.', 'One for you, one for me. Not one for Aidan.'],
       drank: ['He drank MY one as well. Aidan, your mate is a menace.', 'Ah, that was a lovely pint. Lovely. For you.', 'You\'ve drunk it faster than Salah runs, Ron.'],
@@ -327,7 +331,7 @@ export const SQUAD = {
     name: 'Joe', color: '#00897B', voicePitch: 0.88,
     model: './assets/squad/joe.glb', modelBody: { h: 1.68, remakeFingers: true, bind: { sh: [0.184, 1.32, -0.052], el: [0.462, 1.298, -0.058], ha: [0.846, 1.285, -0.005], hipX: 0.094, hipY: 0.84, kneeY: 0.462, neckY: 1.41, topY: 1.68, headZ: 0.012, chestW: 0.18, chestD: 0.13, pelvisW: 0.16, arm: 0.055, leg: 0.078 } },
     // the detailed rig (tools/rig: autojoints.py, detail.py; js/rig.js), its bind = the rig's joints (tools/rig/chars.json), his shoulders measured (tools/rig/shoulder.py)
-    rig: { on: true, model: './assets/squad/joe_rig.glb', bind: { sh: [0.184, 1.32, -0.052], girdle: 16, rest: { uArmOut: 16, uArmFwd: 2, elbow: 14, palmBack: 12 }, el: [0.462, 1.298, -0.058], ha: [0.846, 1.285, -0.005], wr: [0.675, 1.289, -0.02], hipX: 0.094, hipY: 0.84, kneeY: 0.462, kneeZ: -0.02, kneeX: 0.088, ankX: 0.111, neckY: 1.43, topY: 1.68, headZ: 0.012, zOff: -0.004, chestW: 0.18, chestD: 0.13, pelvisW: 0.16, arm: 0.055, leg: 0.078 } },
+    rig: { on: true, model: './assets/squad/joe_rig.glb', bind: { sh: [0.184, 1.32, -0.052], girdle: 16, rest: { uArmOut: 16, uArmFwd: 2, elbow: 14, palmBack: 12 }, el: [0.462, 1.298, -0.058], ha: [0.846, 1.285, -0.005], wr: [0.678, 1.289, -0.02], hipX: 0.094, hipY: 0.84, kneeY: 0.462, kneeZ: -0.02, kneeX: 0.088, ankX: 0.111, neckY: 1.43, topY: 1.68, headZ: 0.012, zOff: -0.004, chestW: 0.18, chestD: 0.13, pelvisW: 0.16, arm: 0.055, leg: 0.078 } },
     body: { h: 1.68, sw: 1.0, girth: 1.0, limb: 1.0 },      // (the same height as Tommy: the owner)
     look: { skin: SKIN.fair, hair: { style: 'short', color: 0x4a3222 }, glasses: true, top: 0x14161a, top2: 0x9a9ea4, hood: true, sleeves: 'long', bottom: 0x1f2a44, legs: 'trousers', shoes: 0x111111 },
     title: 'THE WORM', fail: 'did the worm to stop Ronnie. Ronnie ate a pie and gave him a four.',
@@ -354,7 +358,7 @@ export const SQUAD = {
       ],
       intervene: ['Ronnie, stop! Watch this. Are you watching? WATCH. It\'s the worm.', 'C\'mere to me, Ron! Nobody eats during the worm. That\'s the rule. My rule.'],
       worm: ['Look at me GO! I\'m flying!', 'Wait, wait, I went wrong. From the top!', 'Are you watching? You blinked! I\'ll start again!', 'This is the hard bit! ...That was the hard bit.'],
-      hit: ['Ah here! I\'m telling Aidan!', 'Not the glasses, yer man! They\'re my only pair!'],
+      hit: ['Ah here! I\'m telling Aidan!', 'Not the glasses, Ron! They\'re my only pair!'],
       slap: ['CONNOR! Ronnie\'s at it again!'],
       grabbed: ['Put me down, Ron! There\'s no badge for this!'],
       launched: ['WAIT FOR MEEEEE\u2014'],
@@ -739,6 +743,7 @@ export class SquadMember extends Character {
     // (each body's own: js/handmesh.js hands every body, the first too, a copy of the shape it keeps for the model, 2.31.420)
     for (const g of new Set(own)) if (g) { g.dispose(); freeShape(g); for (const a of [...Object.values(g.attributes), g.index]) if (a && a.array && !a.isInterleavedBufferAttribute) { a.array = new a.array.constructor(0); a.count = 0; } }
     if (this.extra) this.extra.forEach(o => this.scene.remove(o));
+    if (this._wormEm) { this._wormEm.dispose(); this._wormEm = null; }
     if (this.clingJoint) { this.physics.world.removeConstraint(this.clingJoint); this.clingJoint = null; }
   }
 
@@ -877,6 +882,7 @@ export class SquadMember extends Character {
       this.guitar.rotation.order = 'YXZ'; this.guitar.rotation.set(0, yaw, 0.45);   // face forward, neck to his left, tilted up
     }
     if (this.oasisKit) this.placeOasisKit();
+    if (this._wormEm && this._wormEm.active) { if ((this.state === 'act' || (this.state === 'idle' && this.dnPose === 'worm')) && !this.down) this._wormEm.place(); else this._wormEm.stop(); }      // (knocked over or called off halfway: up off the floor)
     if (this.state !== 'act' && this.attackProps && this.attackProps.length) this.endAttackProps();
     this.placeProp(dt, ctx);
     this.actAfter && this.actAfter(dt, ctx);
@@ -944,10 +950,10 @@ export class SquadMember extends Character {
     this.actStart && this.actStart();
     // first walk up to Ronnie and do their signature move on him (Noah charges;
     // Ian only needs to get within casting range, or barbecue-throwing range)
-    this.approach = { knee: 0, tackle: 0, rod: 2.4, bbq: 2.2, flash: 1.8, dating: 1.0, oasis: 1.4, turkey: 1.0 }[this.attack] ?? (this.id === 'noah' ? 0 : 0.9);
+    this.approach = { knee: 0, tackle: 0, rod: 2.4, bbq: 2.2, flash: 1.8, dating: 1.0, oasis: 1.4, turkey: 1.0, worm: WORM_AT }[this.attack] ?? (this.id === 'noah' ? 0 : 0.9);
     this.announceNow = this.approach === 0 && this.attack !== 'tackle';      // (no walk-up, e.g. Aidan W's knee from where he sits: the pop-up and the attack straight away. It used to wait for a walk-up that never came, so it never happened)
     if (this.attack === 'bbq') { this.passes = 4; }
-    else if (['rod', 'oasis', 'turkey', 'dating'].includes(this.attack)) { /* the attack is the whole move (Harry's dating history: no feeding you after) */ }
+    else if (['rod', 'oasis', 'turkey', 'dating', 'worm'].includes(this.attack)) { /* the attack is the whole move (Harry's dating history: no feeding you after) */ }
     else ({
       chloe: () => { this.salads = 3; },
       lewis: () => { this.goToStation(); },
@@ -962,6 +968,7 @@ export class SquadMember extends Character {
       ian: () => {},
       alfie: () => { this.passes = 4; },
       aidanw: () => {},
+      joe: () => {},
     })[this.id]?.();
     return true;
   }
@@ -1053,6 +1060,17 @@ export class SquadMember extends Character {
     }
   }
 
+  // JOE'S WORM: his own emote (js/emotekit/joe.js), done on the floor in front of you while you're stuck watching. He
+  // stops to tell you how well it's going
+  // (the emote's own words are his bubble, for anyone near who isn't stuck watching: that screen has its own, cutscenes.js
+  // drawWorm. The last ones, once you're let go, are for you too)
+  wormEm() { return this._wormEm || (this._wormEm = new EmotePlayer(this, this.scene, (txt, at, snd, sid) => {
+    if (snd) sfx(snd, this.headPos(new THREE.Vector3()), 0.8, sid);
+    if (this.dnPose !== 'worm' && /[A-Z]/.test(txt || '') && txt[0] !== '*') this.say(/WORM/.test(txt) ? 'worm' : txt, this._wormEm.t > 8 ? 4 : 3.9); })); }
+  wormStep(dt, t) { const em = this.wormEm(); if (t - dt <= 0) em.start('worm'); if (em.active) em.update(dt, false); }
+  // (Date Night: over and over, till he's told to stop)
+  wormLoop(t) { const em = this.wormEm(), dt = Math.max(0, Math.min(0.1, t - (this._wormT ?? t))); this._wormT = t; if (!em.active) em.start('worm'); if (em.active) em.update(dt, false); }
+
   // DYLAN'S OASIS, LIVE: no guitar. Liam at the mic stand (hands behind his back, leaning up into it, swaying), then he
   // grabs the mic, out comes the tambourine, slapped on his hip as he steps in on Ronnie, arms out wide, right down on
   // his haunches for the big note, pointing at him, hand on his heart, and the big finish with both arms up. The moves
@@ -1140,7 +1158,7 @@ export class SquadMember extends Character {
       r.pose.head.setFromAxisAngle(_v.set(1, 0, 0), Math.sin(this.t * 4) * 0.08);
       if (this.attack === 'bbq') this.signPose(this.t, ctx);
       if (this.announceT <= 0) {                           // ...then the attack itself
-        this.signT = SIGN_T[this.attack] ?? 1.6; this.signDur = this.signT;
+        this.signT = this.attack === 'worm' ? wormLen() : SIGN_T[this.attack] ?? 1.6; this.signDur = this.signT;
         if (this.attack !== 'bbq') this.startAttackProps();
         // (the attack's effect itself is fired by the director, so it always lands)
       }
@@ -1151,11 +1169,11 @@ export class SquadMember extends Character {
       const st = this.signDur - this.signT;
       if (this.attack === 'siu' && st > 0.3 && st < 0.9) this.rag.yaw += Math.PI * dt / 0.6;     // the spin in the air
       else this.turnTo(Math.atan2(ctx.head.x - this.pos.x, ctx.head.z - this.pos.z), dt, this.attack === 'siu' ? 2 : 7);
-      this.signPose(st, ctx);
+      if (this.attack === 'worm') this.wormStep(dt, st); else this.signPose(st, ctx);
       return;
     }
     // attacks that are the whole move
-    if (this.attack === 'rod' || this.attack === 'oasis' || this.attack === 'turkey' || this.attack === 'dating') { this.endAttackProps(); done(); return; }
+    if (this.attack === 'rod' || this.attack === 'oasis' || this.attack === 'turkey' || this.attack === 'dating' || this.attack === 'worm') { this.endAttackProps(); done(); return; }
     if (this.attack === 'bbq') {                          // throws the barbecue food at Ronnie, then packs up
       this.turnTo(Math.atan2(ctx.head.x - this.pos.x, ctx.head.z - this.pos.z), dt, 5);
       this.signPose(this.t, ctx);

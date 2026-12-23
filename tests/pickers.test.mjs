@@ -129,7 +129,7 @@ export default async function () {
     }
     await p.setViewportSize({ width: 390, height: 844 }); await sleep(400);
     // ---- the headset's panel (vrdom.js, a picture of this same page): pointing at the arrows, the strip and the cards taps them
-    await p.evaluate(() => window.__menuShow('place')); await sleep(700);
+    await p.evaluate(() => { document.body.classList.add('hero-vr'); window.__menuShow('place'); }); await sleep(700);      // (hero-vr: as in the headset, where the new lobby, js/lobbyui.js, steps aside)
     const vr = await p.evaluate(async () => { const { DomPanel } = await import('./js/vrdom.js'), THREE = await import('three'), out = {};
       const hit = async (scr, sel, tag) => { const box = document.querySelector(`.screen[data-s="${scr}"]`), P = new DomPanel(new THREE.Scene(), {}); P.show(() => box); await P.shoot(); P.compose();
         const el = document.querySelector(sel), r = el.getBoundingClientRect(), t = P.target({ x: r.left + r.width / 2, y: r.top + r.height / 2 }); out[tag] = !!t && (t === el || el.contains(t) || t.contains(el)) && P.cv.width > 100; P.dispose(); };
@@ -137,6 +137,7 @@ export default async function () {
       window.__menuShow('mode'); await new Promise(r => setTimeout(r, 700)); await hit('mode', '.flip[data-id="boss"]', 'card'); await hit('mode', '#mode-grid [data-v="runpub3"], #mode-grid [data-v="bulkoff2"]', 'choice');
       return out; });
     C.ok(vr.arrow && vr.strip && vr.map && vr.card && vr.choice, `the headset's panel can't point at the pickers: ${JSON.stringify(vr)}`);
+    await p.evaluate(() => document.body.classList.remove('hero-vr'));
     // ---- in a room the solo-only maps are hidden (and counted out)
     await p.evaluate(() => { window.ronnieMP.role = 'host'; document.getElementById('room-go').click(); }); await sleep(1500);
     m = await map(); const shown = await p.evaluate(() => [...document.querySelectorAll('#place-track .scene')].filter(s => s.getClientRects().length && !s.hidden).map(s => s.dataset.id));

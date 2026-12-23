@@ -187,7 +187,7 @@
   }
 
   // ------------------------------------------------------------------------------------------------ everything in front
-  function front(S, B, dusk, wide, { put, wS, wW, HW, ent, pv, V, pillar, bench, bin, lamp }) {
+  function front(S, B, dusk, wide, { put, wS, wW, HW, ent, pv, V, pillar, bench, bin, lamp, high }) {
     const { col, ink, raw, P, plane, on, rect, fill, stroke, path, trim, mass, text, gpoly, gline, gell, hedge, css, lerp, g } = S;
     const at = (u, v, f) => { const p = B(u, 0, v); put(p[2], () => f(p[0], p[2])); };
     // kegs and the timber gate against the gable end; barrels of flowers, the A board and the wet floor sign by the porch
@@ -211,6 +211,7 @@
       put(z, () => { gpoly([[x0 + 0.1, z - 0.22], [x1 + 0.15, z - 0.22], [x1 + 0.15, z], [x0, z]], css(S.mood.shadow, 0.35)); trim([[x0 - 0.03, 0.48, z - 0.03], [x1 + 0.03, 0.48, z - 0.03], [x1 + 0.03, 0.48, z + 0.22], [x0 - 0.03, 0.48, z + 0.22]], '#c97a58', 'roofW', 1.6); mass([{ pl, pts: [[0, 0], [w, 0], [w, 0.4], [0, 0.4]], seed: 101, ...bk }, { pl, pts: [[-0.03, 0.4], [w + 0.03, 0.4], [w + 0.03, 0.48], [-0.03, 0.48]], mat: 'flat', c: '#b9694a' }], { lw: 2.6 }); for (let a = 0.11; a < w; a += 0.11) stroke([pl(a, 0.4), pl(a, 0.48)], ink(0.45), S.lwAt(P(pl(0, 0))[2]) * 0.6); }); };
     const Pal = (x0, x1, z, h, o2) => put(z, () => hedge(x0, x1, z, h, o2));
 
+    if (high) { const [x, z] = high; at(-3.1, -1.9, (x, z) => LEWIS_CAR(S, x, z, 152, { lights: dusk, smash: 7, k: 1.06 })); put(z, () => sign(x, z, 1.9, 1.45, 0.5)); put(z - 0.6, () => hedge(x - 0.35, x + 2.35, z - 0.7, 0.3, { seed: 21, pal: 'GREEN', flowers: 7, fc: ['#ffd24a', '#ffffff'], leaf: 26 })); return; }      // (the lobby from higher up: only what's right up against the pub, and its sign)
     if (wide) {
       const e = HW(pv) + 1.2; bed(-e, ent[0], 1); bed(ent[1], e, -1);
       Pal(-e, -7.0, pv + 1.35, 1.0, { seed: 11, pal: 'DARKG', leaf: 40 }); Pal(-7.1, -6.3, pv + 1.1, 0.78, { seed: 12, pal: 'LIME', flowers: 14, fc: ['#ffffff', '#fff3b8'], leaf: 34, loose: 1 }); Pal(-6.4, -5.5, pv + 0.95, 0.66, { seed: 13, pal: 'RED', loose: 1, leaf: 34 });
@@ -229,6 +230,36 @@
     }
   }
 
+  // ------------------------------------------------------------------------------------------------ the lobby from higher up (high.js)
+  function* high(g, W, H, moodName) {
+    const mood = STREET.MOODS[moodName], wide = W > H, dusk = mood.lit, cam = HIGH.cam(W, H, wide ? 11.15 : 9.6, wide ? { at: [0, 60], X: -550, s: 36.4 } : { at: [0, 60], X: -394, s: 32 });
+    const S = InkStreet.make(g, W, H, cam, mood), { col, ink, raw, P, stroke, gpoly, gline, tree, hedge, css } = S, K = STREET.kit(S, wide), { wS, wW, slope, house } = K, G = S.unview;
+    g.lineJoin = 'round'; g.lineCap = 'round'; const B = S.frame(0, 60, 45), GB = (u, v) => { const p = B(u, 0, v); return [p[0], p[2]]; }, V = { h: cam.h }, L = (pts, c) => gpoly(pts.map(p => G(...p)), c), ln = (pts, c, w) => gline(pts.map(p => G(...p)), c, w), k = HIGH.k(S, wide), near = (wide ? 2.6 : 2.2) * k, D = 60 - cam.z;      // (D: how far off the pub's near corner is)
+    // ---- the ground, all of it before anything stands on it: tarmac, the bays, the brick path from the porch right up to us
+    const FAR = 640; L([[-900, near], [900, near], [900, FAR], [-900, FAR]], col('#8b8b93', 'ground')); g.fillStyle = col('#6f8a55', 'ground'); { const p = G(0, FAR), y = P([p[0], 0, p[1]])[1]; g.fillRect(0, cam.hy, W, y - cam.hy + 1); } L([[-900, D + 31], [900, D + 31], [900, FAR], [-900, FAR]], col('#6f8a55', 'ground'));
+    const gr = [['#6d6e78', 0.4], ['#a7a7b0', 0.35], ['#7b7c86', 0.4]].map(([c, a]) => col(c, 'ground', a)); HIGH.grit(S, 0.62, near, 90, 2600, gr, 0.02 * k, 31); HIGH.grit(S, 0.62, near, 17 * k, 900, gr, 0.011 * k, 33);
+    gpoly([GB(-7.4, -12), GB(-0.05, -12), GB(-0.05, 3.2), GB(-7.4, 3.2)], col('#8a6660', 'ground')); for (const v of [-9.2, -6.3, -3.4, -0.5]) gline([GB(-5.6, v), GB(-0.7, v)], col('#f1ede2', 'ground'), 0.13); gline([GB(-5.6, -11.9), GB(-5.6, 3.1)], col('#f1ede2', 'ground'), 0.13);
+    yield;
+    const pq = GB(6.55, 2.6), px = pq[0] - cam.x, pd = pq[1] - cam.z, half = (wide ? 3.5 : 2.35) * k, E = [[near, -half, half], [(wide ? 10.3 : 13) * k, -half, half], [pd - 3, px - 2.3, px + 2.3], [pd - 1.2, px - 1.9, px + 1.9]];
+    const { edge } = HIGH.way(S, { E, cw: (wide ? 0.14 : 0.23) * k, ch: (wide ? 0.07 : 0.115) * k, pal: ['#a86f55', '#bb8668', '#9b6450', '#c4937a', '#b27a5f', '#a26a58'], bed: '#7d5344', joint: '#5d3a30', course: '#8d5a49', shine: '#e2b79c' });
+    yield;
+    // the car park's bays either side of it, the pub's own shade
+    if (wide) for (const q of [-1, 1]) for (let x = 10.6; x < 30; x += 2.6) ln([[q * x, 37.5], [q * x, 42.5]], col('#e9e6dc', 'ground', 0.9), 0.1); else for (const q of [-1, 1]) for (let d = 6.4 * k; d < 52; d += 1.75 * k) ln([[q * 3.4 * k, d], [q * 6.8 * k, d]], col('#e9e6dc', 'ground', 0.9), 0.1);
+    gpoly([GB(9, 4.6), GB(16, 4.6), GB(18, 14.4), GB(9.4, 14.4)], css(mood.shadow, 0.34)); gpoly([GB(-0.02, -9), GB(-0.02, 0), GB(4.8, 0.02), GB(4.8, 0.5), GB(-0.5, 0.5), GB(-0.5, -9)], css(mood.shadow, 0.32));
+    yield;
+    // ---- behind it: dark trees and roofs either side, paler the further off
+    const T = (x, z, h, o) => tree(x + cam.x, z + 60, h, { nosh: 1, ...o }), more = (a, b) => wide ? [...a, ...b] : a;
+    S.haze = 0.55; { const r = S.rng(14); for (let i = 0; i < 26; i++) T((-70 + i * 5.6 + r() * 3) * (wide ? 1.5 : 1), 117 - (i % 3) * 14, 10 + r() * 5, { seed: 40 + i, w: 11, n: 9, leaf: 6 }); }
+    S.haze = 0.36; for (const [x, z, w] of more([[-27, 45, 10], [-15, 39, 9], [19, 45, 10]], [[-49, 42, 11], [-60, 48, 10], [47, 40, 11], [60, 46, 10], [34, 49, 9]])) house(x + cam.x, z + 60, 84, { w, d: 8, e: 5.2, r: 3.1, hip: 1, n: 2, seed: Math.abs(x) % 3, c: '#e9ddc8', ch: 0 });
+    S.haze = 0.24; for (const [x, z, h, seed] of more([[-24, 33, 9, 3], [-17.5, 27, 8, 5], [-31, 29, 10, 6], [24, 29, 9, 9], [32, 33, 11, 8], [17, 35, 9, 12]], [[-40, 30, 10, 13], [-47, 26, 9, 14], [-55, 24, 10, 15], [-36, 20, 8, 16], [40, 27, 9, 17], [48, 24, 10, 18], [56, 28, 9, 19]])) T(x, z, h, { seed, w: h * 0.85 });
+    S.haze = 0.12; hedge(cam.x - 40, -7.4, 79, 1.8, { seed: 61, pal: 'DARKG' }); if (wide) { hedge(cam.x - 62, cam.x - 39.5, 78, 1.8, { seed: 62, pal: 'DARKG' }); hedge(cam.x + 21, cam.x + 62, 76, 1.8, { seed: 63, pal: 'DARKG' }); } S.haze = 0; yield;
+    pub(S, B, dusk, { wS, wW, slope }); yield;
+    const things = [], put = (z, f) => things.push([S.depth(cam.x, z), f]), cp = (x, d, f) => { const p = G(x, d); put(p[1], () => f(...p)); }; front(S, B, dusk, wide, { put, wS, wW, slope, V, ...K, high: G(...HIGH.foot(S, wide, wide ? 1824 : 1040, wide ? 674 : 850)) });
+    for (const [x, d, kind, a, c] of wide ? [[...HIGH.foot(S, wide, 45, 750), 'saloon', 90, '#3f6fb5'], [...HIGH.foot(S, wide, 1880, 750), 'estate', 270, '#8f2f33'], [...HIGH.foot(S, wide, 1640, 690), 'hatch', 90, '#d8d2c4']] : [[...HIGH.foot(S, wide, 1165, 925), 'estate', 0, '#8f2f33'], [...HIGH.foot(S, wide, 0, 950), 'saloon', 180, '#3f6fb5']]) cp(x, d, (X, Z) => S.car(kind, X, Z, a, c, {}));
+    HIGH.lights(S, [(wide ? 8.4 : 10) * k], edge, (x, z, f) => put(z, f), 0.33 * k, k / (wide ? 2.2 : 1.45)); { const p = G(0, 9 * k); S.pool(...p, (wide ? 5 : 3.5) * k, 4.7 * k, '#7f86d8', 0.16); }
+    yield; yield* S.stand(things); return S;
+  }
+
   // ------------------------------------------------------------------------------------------------ the squad
   // [pose (poses.mjs), x (metres), z]: two chatting, one saying hello, nobody standing in anybody
   const CAST = {
@@ -236,5 +267,5 @@
     dusk: { wide: [['connor_pint', 1.8, 19.2], ['ethan_burger', 2.88, 19.45], ['chloe_wave', 4.12, 20.3]], tall: [['connor_pint', -1.2, 19.2], ['ethan_burger', -0.12, 19.45], ['chloe_wave', 1.28, 20.3]] } };
   const people = (S, m) => S.people(CAST[m][S.W > S.H ? 'wide' : 'tall'].map(c => [...c, { k: 1.08 }]));
   const cast = (m) => [...new Set([...CAST[m].wide, ...CAST[m].tall].map(c => c[0]))];
-  window.PLACES.pub = { title: 'THE OYSTERFLEET · THE WHOLE SQUAD', hint: { day: 'Lewis has a mate who knows a guy.', dusk: 'Ethan is mid FIFA rage. Give him a minute.' }, icon: 'pint', draw, people, cast };
+  window.PLACES.pub = { title: 'THE OYSTERFLEET · THE WHOLE SQUAD', hint: { day: 'Lewis has a mate who knows a guy.', dusk: 'Ethan is mid FIFA rage. Give him a minute.' }, icon: 'pint', draw, high, people, cast };
 })();

@@ -1,5 +1,5 @@
 // THE MENUS ON A PHONE (touch, 390x844 and landscape): every button works first time and nothing freezes.
-//   - LET'S EAT, tapped with a finger, starts the game (loading screen, then the level)
+//   - PLAY in the lobby (it was LET'S EAT), tapped with a finger, starts the game (loading screen, then the level)
 //   - pause -> RESTART ROUND, three times running, and the page still answers straight after each (closing the pause
 //     menu once set off a never-ending loop in the weather menu's watcher: the whole game froze)
 //   - the pause menu fits the screen (no long list off the bottom), SETTINGS opens its own page and its pages come back
@@ -33,7 +33,7 @@ export default async function () {
         { const mpOnly = await p.evaluate(() => ['snd', 'imposter', 'prophunt'].filter(id => { const f = document.querySelector('.flip[data-id="' + id + '"]'); return f && f.offsetParent; }));      /* (multiplayer-only games aren't offered on your own) */
           C.ok(mpOnly.length === 0, `${name}: the solo pub menu offers multiplayer-only games: ${mpOnly.join(', ')}`); }
         await p.evaluate(() => { const f = document.querySelector('.flip[data-id="everyone"]'); f && f.click(); document.querySelector('.screen[data-s="mode"] .bigbtn').click(); }); await sleep(800);
-        const tapped = await tapSel(p, '#go'); await sleep(400);
+        const tapped = await tapSel(p, '#lob .play'); await sleep(400);      // (LET'S EAT is the new lobby's PLAY now, js/lobbyui.js)
         const ls = await p.evaluate(() => document.getElementById('loadscreen').classList.contains('on') || document.body.classList.contains('ready'));
         C.ok(tapped && ls, `${name}: LET'S EAT tapped with a finger didn't start anything (tapped ${tapped}, loading ${ls})`);
         await p.waitForFunction(() => window.RS && document.body.classList.contains('ready'), null, { timeout: 180000 });

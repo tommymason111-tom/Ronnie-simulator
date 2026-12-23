@@ -110,6 +110,7 @@ export class AttackFX {
         case 'fly': x = 1.0 * (1 - u) * (1 - u); y = 0.05 + 0.25 * (1 - u) * (1 - u) - 0.04 * Math.sin(u * Math.PI); rot = -0.35 * (1 - u); sc = 0.7 + 0.45 * u; break;      // flies in like a plane coming in to land
         case 'rise': y = 0.05 - 0.6 * (1 - easeOutBack(u)); sc = 1.15; break;      // comes up from the bottom, like heat
         case 'pop': sc = 1.15 * easeOutBack(u); sx = u < 1 ? 1 + 0.25 * Math.sin(u * Math.PI) : 1; break;      // pops up like a phone notification
+        case 'wriggle': x = -0.95 * (1 - u); y = 0.05 + Math.sin(u * Math.PI * 4) * 0.07 * (1 - u * 0.5); rot = Math.cos(u * Math.PI * 4) * 0.22 * (1 - u); sc = 0.85 + 0.3 * u; break;      // worms in from the left, up and down
         default: if (t < 0.35) { const v = t / 0.35; x = 0.9 * (1 - easeOutBack(v)); rot = -0.5 * (1 - v); sc = 0.7 + 0.45 * v; }      // slams in from the right
       }
       // once it's in: its own way of sitting there
@@ -119,6 +120,7 @@ export class AttackFX {
         case 'bob': y += Math.sin(k * 4) * 0.012; rot += Math.sin(k * 2) * 0.03; break;
         case 'beat': sc *= 1 + 0.05 * Math.max(0, Math.sin(k * 9)); break;      // (to the music)
         case 'jig': rot += Math.sin(k * 10) * 0.06; y += Math.abs(Math.sin(k * 10)) * 0.015; break;
+        case 'worm': rot += Math.sin(k * 6) * 0.045; y += Math.sin(k * 6 + 1.2) * 0.012; break;      // (still going)
         default: if (th.enter !== 'swing') { rot += Math.sin(k * 18) * 0.06 * Math.exp(-k * 3); sc *= 1 + Math.sin(k * 5) * 0.03; }
       }
       // its bits
@@ -450,6 +452,7 @@ const THEMES = {
   oasis:   { bg: ['#262626', '#3d2a0c'], pat: 'gig', enter: 'left', idle: 'beat', parts: 'note', badge: 'round', badgeCol: '#ffd54f', ticket: true, edge: '#ffd54f' },      // Dylan: a gig ticket, to the beat
   nutmeg:  { bg: ['#00a37a', '#004d38'], pat: 'pitch', enter: 'spin', parts: 'ball2', badge: 'round', badgeCol: '#ffffff', edge: '#ffffff' },      // Alfie: spun round on the pitch
   turkey:  { bg: ['#e30a17', '#7a0710'], pat: 'pass', enter: 'fly', idle: 'bob', parts: 'cloud', badge: 'crescent', badgeCol: '#ffffff', ticket: true, edge: '#ffffff' },      // Ben: a boarding pass to Turkey, flown in
+  worm:    { bg: ['#7b1fa2', '#1a0633'], pat: 'dance', enter: 'wriggle', idle: 'worm', parts: 'note2', badge: 'burst', badgeCol: '#fff59d', edge: '#69f0ae' },      // Joe: wormed in along a lit-up dance floor
 };
 // the bits: glyph, colour, where from, speed, how long, how often
 const BIT = {
@@ -468,6 +471,7 @@ const BIT = {
   note: { glyph: '\uE06E', col: '#ffd54f', from: 'top', vy: 0.14, vx: 0.08, life: 1.2, every: 0.16, spin: 1 },
   ball2: { glyph: '\uE08E', col: '#fff', from: 'edge', vy: 0.1, vx: 0.3, life: 0.8, every: 0.3, spin: 9 },
   cloud: { glyph: '\uE086', col: '#fff', from: 'edge', vy: 0.0, vx: 0.18, life: 1.4, every: 0.28, size: 0.05 },
+  note2: { glyph: '\uE06E', col: '#69f0ae', from: 'bottom', vy: 0.16, vx: 0.12, life: 1.1, every: 0.16, spin: 2 },
   star: { glyph: '\uE02D', col: '#f0b440', from: 'edge', vy: 0.1, vx: 0.18, life: 0.9, every: 0.15, spin: 4 },
 };
 // "...YOU..." to everyone else: their name. ("ETHAN HITS YOU WITH A PEPSI MAX ATTACK!" -> "ETHAN HITS BETH WITH...")
@@ -494,6 +498,7 @@ function pattern(g, k, w, h) {
     g.save(); g.translate(w - 62, h / 2 + 10); g.scale(0.7, 0.7); g.fillStyle = 'rgba(227,242,253,0.22)'; g.beginPath(); g.ellipse(0, -110, 30, 80, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(0, 100, 26, 90, 0, 0, 7); g.fill(); g.beginPath(); g.arc(0, 0, 34, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,82,82,0.9)'; g.lineWidth = 6; g.beginPath(); g.arc(0, 0, 48, 0, 7); g.stroke(); g.restore(); }
   else if (k === 'polaroid') { g.fillStyle = 'rgba(0,0,0,0.06)'; g.fillRect(300, 112, w - 360, h - 190); g.fillStyle = 'rgba(255,235,59,0.18)'; g.beginPath(); g.arc(w - 140, 70, 46, 0, 7); g.fill(); }
   else if (k === 'gig') { g.fillStyle = 'rgba(255,213,79,0.08)'; g.font = `900 120px ${FONT}`; g.fillText('LIVE', 420, h - 40); g.fillStyle = 'rgba(255,255,255,0.6)'; g.font = `900 20px ${FONT}`; g.fillText('ADMIT ONE · ROW D · SEAT 7 · NO RE-ENTRY', 330, h - 18); for (let i = 0; i < 30; i++) { g.fillStyle = 'rgba(255,255,255,0.5)'; g.fillRect(w - 80 + (i % 3) * 3, 40 + i * 10, 2 + (i % 4), 6); } }
+  else if (k === 'dance') { const cs = ['255,64,129', '64,196,255', '105,240,174', '255,213,79']; for (let y = 0; y < h; y += 70) for (let x = 0; x < w; x += 70) { g.fillStyle = `rgba(${cs[Math.floor(rnd() * 4)]},${0.08 + rnd() * 0.2})`; g.fillRect(x + 3, y + 3, 64, 64); } }
   else if (k === 'pass') { g.fillStyle = 'rgba(255,255,255,0.1)'; g.beginPath(); g.arc(w - 160, h / 2, 110, 0, 7); g.fill(); g.fillStyle = 'rgba(227,10,23,1)'; g.beginPath(); g.arc(w - 135, h / 2, 92, 0, 7); g.fill();
     g.fillStyle = 'rgba(255,255,255,0.6)'; g.font = `900 20px ${FONT}`; g.fillText('LGW \uE08C IST · GATE 9 · BOARDING NOW', 330, h - 18); for (let i = 0; i < 30; i++) { g.fillRect(w - 60 + (i % 3) * 3, 40 + i * 10, 2 + (i % 4), 6); } }
   g.restore();
