@@ -893,8 +893,7 @@ export class SearchDestroy {
     // (back after the line dropped mid-match: ask the host how things stand. Kills, the bomb, the score said while we were
     // away were never heard: the dead stood about alive on this phone, and its scoreboard was wrong for the rest of the match.
     // Counted while hosting too: a host whose line drops is back as a player (hosting moved on), and has to ask the same)
-    if (this.online) { const n = this.net.drops || 0; if (this.netDrops == null) this.netDrops = n;
-      else if (n !== this.netDrops && this.net.status === 'on') { this.netDrops = n; if (!this.host && this.phase !== 'wait' && this.phase !== 'over') this.net.send({ t: 'sdHello', to: this.net.hostId || undefined }); } }
+    this.askBack();
     if ((this.foodT = (this.foodT || 0) - dt) <= 0) { this.foodT = 1; this.clearFood(); }
     this.panel.update(dt);
     const alive = !!(me && me.alive && this.inRound());
@@ -932,6 +931,8 @@ export class SearchDestroy {
     if (alive && me.hp < 50 && (this.lowSnd = (this.lowSnd || 0) - dt) <= 0) { this.lowSnd = 1.1; sfx('sd_heartbeat', null, 0.6); }
   }
   // the guns on the floor: lying there turning slowly, a glint so you spot them
+  askBack() { if (!this.online) return; const n = this.net.drops || 0; if (this.netDrops == null) this.netDrops = n;
+    else if (n !== this.netDrops && this.net.status === 'on') { this.netDrops = n; if (!this.host && this.phase !== 'wait' && this.phase !== 'over') this.net.send({ t: 'sdHello', to: this.net.hostId || undefined }); } }      // (main.js calls it the moment we're back in, too: see prophunt.js)
   dropsTick(t) { for (const [, D] of this.drops) { D.mesh.rotation.y = (D.t0 || 0) + t * 0.6; D.mesh.position.y = D.y + 0.08 + Math.sin(t * 3 + D.d) * 0.02; } }
   // a name tag that would be drawn over the HUD: anyone right beside you, or close enough for a big tag up in the top
   // corners (the top-left box and the map, the corner's buttons). Far off, a tag's small: it's left be
