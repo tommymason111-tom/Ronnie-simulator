@@ -181,8 +181,8 @@ function foodMaterial(model) {
 
 // ------------------------------------------------------------------------------------------- what foods.js asks for
 // a food's close-up: { geo: () => a fresh copy of its shape (colour, uv, surf), mat } or null (not on / not loaded yet)
-export function newFood(type) {
-  const s = specOf(type); if (!s || !s.food) return null; const m = READY.get(s.model); if (!m) { load(s.model); return null; }
+export function newFood(type, warming = false) {
+  const s = specOf(type); if (!s || !s.food) return null; const m = READY.get(s.model); if (!m) { if (!(warming && ITEMS[type].inside !== undefined)) load(s.model); return null; }      // (warming every food's shapes (foods.js) doesn't fetch a sweet, fruit or veg no place has shown)
   return { mat: foodMaterial(m), geo: () => { const src = m.hi[0].geo, g = src.clone(); g.setIndex(src.index.clone()); const n = g.attributes.position.count, sf = new Float32Array(n * 2);
     for (let i = 0; i < n; i++) { sf[i * 2] = s.surf[0]; sf[i * 2 + 1] = s.surf[1]; } g.setAttribute('surf', new THREE.BufferAttribute(sf, 2)); g.userData.newModel = s.model; return g; } };
 }

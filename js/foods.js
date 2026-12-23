@@ -892,7 +892,7 @@ export function warmFood() {
   while (warmJobs.length) { try { warmJobs.shift()(); return true; } catch (e) {} }
   if (pumpCuts(6)) return true;      // (the bites, a slice at a time)
   if (biteBytes > BITE_CAP * 0.75) return false;      // (full enough: the rest are made when they're wanted)
-  while (warmList.length) { const [type, k] = warmList.shift(); try { warmStages(type, sizedMesh(type, 0), warmJobs, k); return true; } catch (e) {} }
+  while (warmList.length) { const [type, k] = warmList.shift(); try { warmStages(type, sizedMesh(type, 0, true), warmJobs, k); return true; } catch (e) {} }
   return false;
 }
 // every bitten stage (and drink level) of a food's shapes, made now rather than on the bite (or queued as jobs)
@@ -917,10 +917,10 @@ function foodMatStandIns(scene) {
   const ms = [foodMat, foodPrintMat(), brandLambert()], all = ms.flatMap(m => { const b = new THREE.InstancedMesh(g, m, 1); b.setMatrixAt(0, new THREE.Matrix4()); return [new THREE.Mesh(g, m), b]; });
   for (const o of all) { o.frustumCulled = false; o.raycast = () => {}; o.layers.set(31); o.name = 'food surface warm-up'; scene.add(o); }
 }
-const sizedMesh = (type, v) => {
+const sizedMesh = (type, v, warming = false) => {
   if (NEW_ON) { const o = itemObject(type, v, HI_NEAR); if (o) { const k = bigFor(FOODS[type]); if (k !== 1) o.scale.multiplyScalar(k); return o; } }      // (a new model, when they're on and it's in: newitems.js)
   let m = meshFor(type, v);
-  const nf = NEW_ON && HIALL[type] ? newFood(type) : null;      // (a food's new close-up: newitems.js)
+  const nf = NEW_ON && HIALL[type] ? newFood(type, warming) : null;      // (a food's new close-up: newitems.js)
   if (nf) { const lod = new THREE.LOD(), hk = '~' + type, hg = hiCache[hk] || (hiCache[hk] = sealSolid(solidOnly(nf.geo(), type))); lod.addLevel(new THREE.Mesh(hg, nf.mat), 0); lod.addLevel(m, HI_NEAR); lod.userData.newModel = type; m = lod; queueFar(type, hg); }
   else if (HIALL[type]) { const lod = new THREE.LOD(); lod.addLevel(new THREE.Mesh(hiCache[type] || (hiCache[type] = sealSolid(solidOnly(HIALL[type](), type))), PRINTED.has(type) ? foodPrintMat() : foodMat), 0); lod.addLevel(m, HI_NEAR); m = lod; queueFar(type, hiCache[type]); }
   else if (type === 'pint') { const lod = new THREE.LOD(); lod.addLevel(new THREE.Mesh(pintGeo(), pintMat()), 0); lod.addLevel(m, HI_NEAR); m = lod; }
