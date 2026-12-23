@@ -122,6 +122,14 @@ def main():
             k_ = keep[m][:, None]; new = CW[m] * ACm * k_ + rest * (1 - (CW[m] * ACm * k_).sum(1, keepdims=True))
             CW[m] = new / new.sum(1, keepdims=True); nfix += m.sum()
         print('armpit: %d points under T-posed arms handed from the arm to the trunk' % nfix)
+    # (chars.json collar: the head and the clothes are separate pieces, a hood or a collar up round the neck: it sits on the
+    # shoulders, so none of it goes with the head (its share is the chest's), and only the chest's or the neck's, whichever's nearer)
+    CLOTH = np.zeros(nw, bool)
+    if C.get('collar'):
+        _t = winv[T.reshape(-1)].reshape(-1, 3); _n, _c = connected_components(coo_matrix((np.ones(2 * len(_t)), (np.concatenate([_t[:, 0], _t[:, 1]]), np.concatenate([_t[:, 1], _t[:, 2]]))), shape=(nw, nw)), directed=False)
+        on = np.zeros(nw, bool); on[winv[:len(P)]] = True; CLOTH = on & (_c != _c[np.argmax(np.where(on, W[:, 1], -9))])
+        hd, nk, ch = ix['head'], ix['neck'], ix['chest']; m = CLOTH & (CW[:, hd] + CW[:, nk] > 0.001)
+        CW[m, ch] += CW[m, hd] + 0.6 * CW[m, nk]; CW[m, nk] *= 0.4; CW[m, hd] = 0; print('collar: %d points of the clothes off the head' % m.sum())
     main_ = CW.argmax(1)
     if os.environ.get('ARMDBG'):
         ACm = np.array([nm.startswith(RC.ARM_CHAIN) for nm in names]); arm = CW[:, ACm].sum(1)
@@ -387,6 +395,7 @@ def main():
     for k in range(K):
         f = np.where(np.isfinite(D[k]))[0]; D[k, f] += LAMBDA * np.abs(CW[f] - CW[src_v[k]]).sum(1)
         if ARMPIT_REACH and sk[k]['name'].startswith('armpit_'): D[k, D[k] > ARMPIT_REACH] = np.inf
+    if CLOTH.any(): D[np.ix_(~CLOTH[src_v], CLOTH)] = np.inf      # (the clothes never take a bone that sits on his head or neck)
     # (arms down: below the armpit, a point of the arm never takes a bone of the side's, nor the side's an arm's: where
     # they lay touching, the surface between them is cut, but a point next to the cut could still reach across a corner)
     if not RC.is_tpose(J) and ARM_SPLIT:
@@ -404,6 +413,7 @@ def main():
         hw = np.array([b['head'] for b in sk]); li = np.where(lost)[0]
         dd = np.linalg.norm(W[li][:, None] - hw[None], axis=2)
         if not RC.is_tpose(J) and ARM_SPLIT: dd[((armw[li][:, None] != armw[src_v][None, :]) if ARM_SPLIT == 1 else (~armw[li][:, None] & armw[src_v][None, :]) if ARM_SPLIT == 2 else (armw[li][:, None] & ~armw[src_v][None, :])) & low[li][:, None] & low[src_v][None, :]] = np.inf      # (nor across from arm to side)
+        if CLOTH.any(): dd[np.ix_(CLOTH[li], ~CLOTH[src_v])] = np.inf
         nn = np.argmin(dd, 1); order[0, li] = nn; w[:, li] = 0; w[0, li] = 1
         if os.environ.get('RIG_LOST'):
             pv = int(np.argmin(np.linalg.norm(W - np.array([float(t) for t in os.environ['RIG_LOST'].split(',')]), axis=1)))
