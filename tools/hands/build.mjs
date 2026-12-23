@@ -30,8 +30,10 @@ try {
       const B = globalThis.__HANDS_BUILD, out = B.map(e => ({ url: e.url, print: e.print, stats: e.stats, same: e.same, b64: btoa(Array.from(e.bytes, x => String.fromCharCode(x)).join('')) }));
       B.length = 0; try { pup.dispose(); } catch (e) {} return out;
     }, ch);
-    for (const e of r) made[e.url] = e;
-    console.log(ch, r.map(e => e.url + (e.same ? '' : ' NOT THE SAME READ BACK')).join(' '));
+    // (only who was asked for: the rest of the squad standing about the place are made on the page as well, and `build.mjs joe`
+    // wrote theirs again too, Tommy's a different one: his picture has changed since the hands he's played with were made)
+    for (const e of r) if (e.url.includes(`/${ch}_rig.`)) made[e.url] = e;
+    console.log(ch, r.filter(e => made[e.url] === e).map(e => e.url + (e.same ? '' : ' NOT THE SAME READ BACK')).join(' '));
   }
   console.log('page errors', p.errors.slice(0, 3));
 } finally { await b.close(); }
