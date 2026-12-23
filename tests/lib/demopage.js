@@ -20,12 +20,16 @@
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) { D.loaf.push({ t: performance.timeOrigin + e.startTime, ms: Math.round(e.duration), by: (e.scripts || []).slice().sort((a, b) => b.duration - a.duration).slice(0, 2).map(s => `${s.invoker || s.invokerType} ${s.sourceFunctionName || ''} ${(s.sourceURL || '').replace(/^.*\//, '').replace(/\?.*/, '')} ${Math.round(s.duration)}ms`) }); if (D.loaf.length > 1500) D.loaf.shift(); } }).observe({ type: 'long-animation-frame', buffered: true }); } catch (e) {}
 
   // ---- the line, and S&D's hits
+  // (bodies made and let go, with how long each took: making them all again is a freeze of its own)
+  const hookBodies = (net) => { const m0 = net.makeAvatar; if (m0 && !m0.__dm) { const f = net.makeAvatar = function (q) { const a = performance.now(), r = m0.call(this, q); mark('body', `made for ${String(q && q.id).slice(0, 4)} ${Math.round(performance.now() - a)}ms`); return r; }; f.__dm = true; }
+    if (!net.__dmDrop) { net.__dmDrop = true; const d0 = net.drop; net.drop = function (id) { const q = this.players.get(id); mark('body', `${q && q.avatar ? 'let go' : 'left, had none'} ${String(id).slice(0, 4)}`); return d0.call(this, id); }; } };
   const hookNet = (net) => { if (net.__dm) return; net.__dm = true;
     const s0 = net.send, h0 = net.handle;
     net.send = function (m) { if (m && m.t === 'sdHit') { D.wait.push([now(), String(m.v)]); if (D.wait.length > 300) D.wait.shift(); D.sent.hit = (D.sent.hit || 0) + 1; } else if (m && (m.t === 'sdShot' || m.t === 'sdProj') && !m.id) D.sent.shot = (D.sent.shot || 0) + 1; return s0.call(this, m); };
     net.handle = function (m) {
       if (m && (m.t === 'sdDmg' || m.t === 'sdKill') && m.by != null && String(m.by) === String(this.id)) { const i = D.wait.findIndex(w => w[1] === String(m.v)); if (i >= 0) { const w = D.wait.splice(i, 1)[0]; D.hits.push([Math.round(w[0]), Math.round(now() - w[0])]); } }
       else if (m && (m.t === 'leave' || m.t === 'join' || m.t === 'welcome' || m.t === 'restart')) mark(m.t, m.id || m.mode);
+      if (m && /^(sdRound|sdGo|sdBomb|sdKill|sdState|sdEnd|sdOver|sdWait|sdBlast|sdGlass|host|bye|setup|warm|char|phRound|phGo|phFound|phEnd|imDeal|imDead|imMeet)$/.test(m.t)) mark('msg', m.t + (m.st ? ' ' + m.st : '') + (m.v != null ? ' ' + String(m.v).slice(0, 4) : ''));
       return h0.call(this, m); }; };
 
   // ---- S&D, played like a person
@@ -90,7 +94,7 @@
   let lastS = 0, lastPing = 0, drew = 0, drawing = false, nProg = 0;
   const frame = (dt) => {
     const t = now(), R = window.RS, d = R.director, n = R.net, P = R.player, s = d && d.snd; if (!d || !n || !P) return;
-    hookNet(n);
+    hookNet(n); hookBodies(n);
     note('mode', d.fullMode || d.mode); note('line', n.status); note('hosting', !!n.host); note('hostId', n.hostId); note('in', n.players.size + 1);
     const m = s || d.imposter || d.prophunt || null; note('phase', m ? `${m.round || 0} ${m.phase}` : '-'); if (s) { const me = s.mine(); note('alive', !!(me && me.alive)); note('sc', s.sc ? `${s.sc.R}-${s.sc.B}` : '-'); }
     if (R.renderer.info && R.renderer.info.programs && R.renderer.info.programs.length !== nProg) { D.prog.push([Math.round(t), R.renderer.info.programs.length - nProg]); nProg = R.renderer.info.programs.length; }
@@ -99,7 +103,7 @@
     // (a hit still unanswered: its target down by then (someone else got them first), or still up: a hit lost)
     for (let i = D.wait.length - 1; i >= 0; i--) { const w = D.wait[i], age = t - w[0]; if (age > 1500 && w[2] == null) { const f = s && (s.F.get(w[1]) || s.F.get(+w[1])); w[2] = f && f.alive ? 1 : 0; } if (age > 5000) { D.wait.splice(i, 1); if (w[2]) D.unheard = (D.unheard || 0) + 1; else D.gone = (D.gone || 0) + 1; } }
     if (!D.on) return;
-    if (D.opt.pilot && m && d.running) { if (!ap) ap = pilotNew(D.opt.pilot); try { if (s) sdPlay(s, dt); else if (d.imposter) imPlay(d.imposter, dt); else phPlay(d.prophunt, dt); } catch (e) { if (D.errs++ < 3) mark('pilot error', String(e.stack || e).slice(0, 200)); } }
+    if (D.opt.pilot && m && d.running) { if (!ap) ap = pilotNew(D.opt.pilot); const t9 = performance.now(); try { if (s) sdPlay(s, dt); else if (d.imposter) imPlay(d.imposter, dt); else phPlay(d.prophunt, dt); } catch (e) { if (D.errs++ < 3) mark('pilot error', String(e.stack || e).slice(0, 200)); } const w9 = performance.now() - t9; if (w9 > 40) mark('pilot', `the test's own pilot took ${Math.round(w9)}ms`); }
     if (t - lastS < 30) return; lastS = t;
     const o = {}; for (const p of n.players.values()) { const av = p.avatar; if (av && av.headPos) { try { const h = av.headPos(); o[p.id] = [Math.round(h.x * 1000) / 1000, Math.round(h.z * 1000) / 1000]; } catch (e) {} } }
     const me = s && s.mine(); D.S.push({ t, id: n.id, ph: s ? s.phase : m ? m.phase : '-', r: m ? m.round || 0 : 0, al: s ? (me && me.alive ? 1 : 0) : 1, me: [Math.round(P.head.x * 1000) / 1000, Math.round(P.head.z * 1000) / 1000], o, dead: s ? [...s.F].filter(([, f]) => !f.alive).map(([id]) => String(id)) : [] });
