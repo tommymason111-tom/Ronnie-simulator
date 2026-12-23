@@ -206,7 +206,8 @@ function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h
 // (a thing's shape, in a few numbers: its corners' count and their sums)
 function shapeNums(obj) { let n = 0, a = 0, b = 0, c = 0; obj.updateMatrixWorld(true);
   obj.traverse(o => { const p = o.geometry && o.geometry.attributes && o.geometry.attributes.position; if (!p) return; const e = o.matrixWorld.elements;
-    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); a += e[0] * x + e[4] * y + e[8] * z + e[12]; b += e[1] * x + e[5] * y + e[9] * z + e[13]; c += e[2] * x + e[6] * y + e[10] * z + e[14]; n++; } });
+    const I = o.geometry.index && o.geometry.userData.once ? o.geometry.index : null;      // (each corner kept once (geo.js shareCorners): counted as its triangles use it, as the holds in the files were)
+    for (let q = 0, m = I ? I.count : p.count; q < m; q++) { const i = I ? I.getX(q) : q, x = p.getX(i), y = p.getY(i), z = p.getZ(i); a += e[0] * x + e[4] * y + e[8] * z + e[12]; b += e[1] * x + e[5] * y + e[9] * z + e[13]; c += e[2] * x + e[6] * y + e[10] * z + e[14]; n++; } });
   return [n, r4(a), r4(b), r4(c)]; }
 const shapeSig = (t) => hashStr(t.join(':'));
 // THE GUNS' HOLDS, WORKED OUT BEFOREHAND (2026-12-23): a phone that had never played fitted every gun to your hands in its first round of

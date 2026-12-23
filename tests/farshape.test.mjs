@@ -13,7 +13,7 @@ export default async function () {
     await startGame(p, { place: 'pub', mode: 'roam' });
     const r = await p.evaluate(async () => {
       RS.renderer.setAnimationLoop(null); const { FOODS } = await import('/js/config.js'), F = await import('/js/foods.js'), T = RS.THREE, out = [];
-      const avg = (g) => { const p = g.attributes.position.array, c = g.attributes.color.array, s = [0, 0, 0]; let W = 0;
+      const avg = (g0) => { const g = g0.index ? g0.toNonIndexed() : g0, p = g.attributes.position.array, c = g.attributes.color.array, s = [0, 0, 0]; let W = 0;
         for (let t = 0; t < p.length / 9; t++) { const a = t * 9, u = new T.Vector3(p[a + 3] - p[a], p[a + 4] - p[a + 1], p[a + 5] - p[a + 2]), v = new T.Vector3(p[a + 6] - p[a], p[a + 7] - p[a + 1], p[a + 8] - p[a + 2]), w = u.cross(v).length();
           for (let q = 0; q < 3; q++) for (let e = 0; e < 3; e++) s[e] += c[a + q * 3 + e] * w; W += 3 * w; } return s.map(x => x / W); };
       for (const type of Object.keys(FOODS)) { if (FOODS[type].drink || FOODS[type].prop) continue; const it = RS.items.spawn(type, new T.Vector3(0, -50, 0)); F.flushCuts();

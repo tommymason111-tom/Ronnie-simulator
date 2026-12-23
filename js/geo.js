@@ -2,6 +2,7 @@
 // vertex colours — that keeps draw calls tiny, which is what keeps the Quest at 72fps.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { letGo } from './letgo.js';
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = new THREE.Vector3(), _p = new THREE.Vector3();
 
@@ -38,13 +39,14 @@ export const sph = (r, ws = 12, hs = 8) => new THREE.SphereGeometry(r, ws, hs);
 // edge). A closed piece facing inwards (drawn inside-out: you'd see through its near side to the inside of its far
 // side, and anything inside it, like seeds through the bottom of a bun) is turned the right way out; an open sheet
 // (cheese, lettuce, a wrapper, a tube's open end) gets a back, so it isn't invisible from behind. (tests/seethrough)
-// (the pieces of a merged, unindexed shape: triangles joined by a shared edge. Each piece: its triangles, whether
+// (the pieces of a merged shape (its corners listed triangle by triangle, or each once with a list, shareCorners): triangles joined by a shared edge. Each piece: its triangles, whether
 // its skin is closed, and its volume (negative: inside-out; about none: a sheet with a back))
 export const solidPieces = (g) => { const it = solidPiecesSteps(g); let r = it.next(); while (!r.done) r = it.next(); return r.value; };
 // (worked out a slice at a time: it yields whenever late() says the frame's time is up)
 export function* solidPiecesSteps(g, late = () => false) {
-  const pos = g.attributes.position, T = pos.count / 3, keys = new Map(), kid = new Int32Array(pos.count), Q = 1e5;
-  for (let i = 0; i < pos.count; i++) { if (!(i & 1023) && late()) yield; const x = Math.round(pos.getX(i) * Q), y = Math.round(pos.getY(i) * Q), z = Math.round(pos.getZ(i) * Q), k = Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) < 65000 ? (x + 65536) * 17179869184 + (y + 65536) * 131072 + (z + 65536) : x + ',' + y + ',' + z; let v = keys.get(k); if (v === undefined) keys.set(k, v = keys.size); kid[i] = v; }
+  const pos = g.attributes.position, ix = g.index ? g.index.array : null, at = ix ? (i) => ix[i] : (i) => i, N = ix ? ix.length : pos.count, T = N / 3, keys = new Map(), one = new Int32Array(pos.count), Q = 1e5;
+  for (let i = 0; i < pos.count; i++) { if (!(i & 1023) && late()) yield; const x = Math.round(pos.getX(i) * Q), y = Math.round(pos.getY(i) * Q), z = Math.round(pos.getZ(i) * Q), k = Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) < 65000 ? (x + 65536) * 17179869184 + (y + 65536) * 131072 + (z + 65536) : x + ',' + y + ',' + z; let v = keys.get(k); if (v === undefined) keys.set(k, v = keys.size); one[i] = v; }
+  let kid = one; if (ix) { kid = new Int32Array(N); for (let i = 0; i < N; i++) { if (!(i & 16383) && late()) yield; kid[i] = one[ix[i]]; } }
   const par = new Int32Array(T).map((_, i) => i), find = (a) => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; };
   const edges = new Map(), ek = (a, b) => a < b ? a * 4194304 + b : b * 4194304 + a, comp = new Int32Array(T).fill(-1);
   for (let t = 0; t < T; t++) { if (!(t & 511) && late()) yield; const a = kid[t * 3], b = kid[t * 3 + 1], c = kid[t * 3 + 2]; if (a === b || b === c || a === c) continue; comp[t] = t;
@@ -53,8 +55,8 @@ export function* solidPiecesSteps(g, late = () => false) {
   { let w = 0; for (const o of edges.values()) { if (!(++w & 2047) && late()) yield; if (o.n % 2) pieces.get(find(o.t)).open = true; } }
   const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), X = new THREE.Vector3(), O = new THREE.Vector3();
   let w = 0; for (const c of pieces.values()) { if (late()) yield;
-    O.set(0, 0, 0); for (const t of c.tris) O.add(A.fromBufferAttribute(pos, t * 3)); O.divideScalar(c.tris.length);
-    for (const t of c.tris) { if (!(++w & 1023) && late()) yield; A.fromBufferAttribute(pos, t * 3).sub(O); B.fromBufferAttribute(pos, t * 3 + 1).sub(O); C.fromBufferAttribute(pos, t * 3 + 2).sub(O); const v = A.dot(X.crossVectors(B, C)); c.v += v; c.va += Math.abs(v); }
+    O.set(0, 0, 0); for (const t of c.tris) O.add(A.fromBufferAttribute(pos, at(t * 3))); O.divideScalar(c.tris.length);
+    for (const t of c.tris) { if (!(++w & 1023) && late()) yield; A.fromBufferAttribute(pos, at(t * 3)).sub(O); B.fromBufferAttribute(pos, at(t * 3 + 1)).sub(O); C.fromBufferAttribute(pos, at(t * 3 + 2)).sub(O); const v = A.dot(X.crossVectors(B, C)); c.v += v; c.va += Math.abs(v); }
     c.solid = !c.open && c.v > 0.05 * c.va;
   }
   return { kid, comp, pieces };
@@ -89,4 +91,21 @@ export function sealSolid(geo, keepPairs = false) {
   }
   for (const n of names) g.attributes[n].needsUpdate = true;
   g.computeBoundingSphere(); return g;
+}
+// EACH CORNER KEPT ONCE (2026-12-23): a shape built triangle by triangle holds most of its corners five or six times over (the pub's 21
+// close-up foods: 79MB, 19MB this way). Corners the same to the last bit in every list become one, and a list says which each
+// triangle uses: the same triangles in the same order with the same numbers, so the picture can't differ (tests/shapeshare.test.mjs).
+// Only for a shape nothing else holds: its old lists are let go of there and then
+export function shareCorners(g) {
+  const names = Object.keys(g.attributes), A = names.map(k => g.attributes[k]), n = A[0].count;
+  if (g.index || n < 6 || Object.keys(g.morphAttributes).length || A.some(a => a.isInterleavedBufferAttribute || a.count !== n || !a.array || a.array.BYTES_PER_ELEMENT !== 4 || a.array.length !== n * a.itemSize)) return g;
+  const W = A.map(a => new Uint32Array(a.array.buffer, a.array.byteOffset, a.array.length)), S = A.map(a => a.itemSize), L = W.length;
+  let size = 8; while (size < n * 2) size <<= 1; const table = new Int32Array(size), map = new Uint32Array(n), first = new Uint32Array(n); let u = 0;
+  for (let i = 0; i < n; i++) { let h = 0x9e3779b9; for (let k = 0; k < L; k++) { const w = W[k], s = S[k]; for (let o = i * s, e = o + s; o < e; o++) h = Math.imul(h ^ w[o], 0x85ebca6b) ^ (h >>> 15); }
+    let q = (h ^ (h >>> 13)) & (size - 1); for (;;) { const e = table[q] - 1; if (e < 0) { table[q] = u + 1; first[u] = i; map[i] = u++; break; }
+      const f = first[e]; let same = true; for (let k = 0; k < L && same; k++) { const w = W[k], s = S[k]; for (let c = 0; c < s; c++) if (w[f * s + c] !== w[i * s + c]) { same = false; break; } } if (same) { map[i] = e; break; } q = (q + 1) & (size - 1); } }
+  if (u > n * 0.8) return g;      // (hardly any the same: the list would cost more than it saves)
+  const old = A.map(a => a.array);
+  names.forEach((k, j) => { const a = A[j], s = S[j], v = a.array, d = new v.constructor(u * s); for (let i = 0; i < u; i++) for (let c = 0, f = first[i] * s; c < s; c++) d[i * s + c] = v[f + c]; const b = new THREE.BufferAttribute(d, s, a.normalized); b.name = a.name; b.gpuType = a.gpuType; g.setAttribute(k, b); });
+  g.setIndex(new THREE.BufferAttribute(u < 65536 ? Uint16Array.from(map) : map, 1)); g.userData.once = true; letGo(old); return g;      // (once: for whoever counts its corners, fparms.js shapeNums)
 }

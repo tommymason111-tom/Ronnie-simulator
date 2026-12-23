@@ -1174,7 +1174,7 @@ let VER = ''; try { VER = new URL(import.meta.url).search; } catch (e) {}      /
 // (the hand, in a few numbers: its axes, its joints, and a few points of its skin)
 export function handLooks(D) { const M = D.h.model, v = [M.n, D.half ? 1 : 0, D.HL]; for (const p of [D.palm, D.along, D.across, ...D.piv]) v.push(p.x, p.y, p.z); for (let i = 0; i < 8; i++) { const q = Math.floor((i + 0.5) * M.n / 8) * 3; v.push(M.P[q], M.P[q + 1], M.P[q + 2]); } return v.map(r5); }
 // (and the thing: how many corners, and the sums of their places in its own frame)
-export function thingLooks(obj) { const v = [0, 0, 0, 0], p = new THREE.Vector3(); const walk = (o, M) => { const A = o.geometry && o.geometry.attributes.position; if (A) for (let i = 0; i < A.count; i++) { p.fromBufferAttribute(A, i).applyMatrix4(M); v[0]++; v[1] += p.x; v[2] += p.y; v[3] += p.z; }
+export function thingLooks(obj) { const v = [0, 0, 0, 0], p = new THREE.Vector3(); const walk = (o, M) => { const A = o.geometry && o.geometry.attributes.position; const I = A && o.geometry.index && o.geometry.userData.once ? o.geometry.index : null;      /* (once: geo.js shareCorners) */ if (A) for (let i = 0, m = I ? I.count : A.count; i < m; i++) { p.fromBufferAttribute(A, I ? I.getX(i) : i).applyMatrix4(M); v[0]++; v[1] += p.x; v[2] += p.y; v[3] += p.z; }
   for (const c of o.children) { if (c.matrixAutoUpdate) c.updateMatrix(); walk(c, M.clone().multiply(c.matrix)); } }; walk(obj, new THREE.Matrix4()); return v.map(r5); }
 export async function holdsAhead(type, obj) {
   try { if (OFF || AHEAD.has(type) || typeof DecompressionStream === 'undefined' || sessionStorage.getItem('rs_holdfile') === '0') return; AHEAD.set(type, null);
