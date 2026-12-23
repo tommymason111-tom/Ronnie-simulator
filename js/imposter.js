@@ -1092,6 +1092,8 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
   clearFood() { const it = this.g.items; if (!it) return; it.minFood = 0; it.respawnQueue.length = 0; for (const f of it.items.slice()) if (!f.def.prop) it.remove(f); }
   // which part of the pub a spot's in (the nearest job's room)
   roomNear(p) { let best = null, bd = 1e9; for (const t of TASKS) { const d = Math.hypot(t.at[0] - p[0], t.at[1] - p[1]); if (d < bd) { bd = d; best = t.room; } } return bd < 9 ? best : null; }
+  askBack() { const n = this.net.drops || 0; if (this.netDrops == null) this.netDrops = n;
+    else if (n !== this.netDrops && this.net.status === 'on') { this.netDrops = n; if (!this.host && this.phase !== 'waiting' && this.phase !== 'over') this.net.send({ t: 'imHello', to: this.net.hostId || undefined }); } }      // (main.js calls it the moment we're back in, too: waiting for the next frame, a phone that's slow to draw one stayed on its old round)
   update(dt) {
     const g = this.g, P = g.player, xr = g.renderer.xr.isPresenting;
     if (this.replay) { if (this.phase === 'play') this.replay.record(dt); this.replay.update(dt); }
@@ -1100,8 +1102,7 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
     if (this.host) this.hostUpdate(dt);
     // (back after the line dropped mid-game: ask the host how things stand (sync above). Counted while hosting too: a host
     // whose line drops is back as a player (hosting moved on), and has to ask the same)
-    { const n = this.net.drops || 0; if (this.netDrops == null) this.netDrops = n;
-      else if (n !== this.netDrops && this.net.status === 'on') { this.netDrops = n; if (!this.host && this.phase !== 'waiting' && this.phase !== 'over') this.net.send({ t: 'imHello', to: this.net.hostId || undefined }); } }
+    this.askBack();
     if ((this.foodT = (this.foodT || 0) - dt) <= 0) { this.foodT = 1; this.clearFood(); }
     this.panel.update(dt);
     if (this.camsGame && (this.panel.cur !== this.camsGame || !(this.mine() && this.mine().alive))) { if (this.panel.cur === this.camsGame) this.panel.close(true); this.closeCams(); }
