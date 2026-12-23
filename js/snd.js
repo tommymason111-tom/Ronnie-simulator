@@ -29,7 +29,7 @@ import { SQUAD } from './squad.js';
 import { TOMMY_DEF } from './tommy.js';
 import { modelFor } from './rig.js';
 import { prepAhead } from './bodyprep.js';
-import { foodRest } from './foods.js';
+import { foodRest, restFood } from './foods.js';
 import { vcLambert } from './geo.js';
 import { orbitEye } from './imposter.js';
 import { HP, GUNS, GUN, PRIMARIES, SIDEARMS, effRange, FREE_GUN, PICKS, PICK_KINDS, MAPS, pickModel, plinthGeo, bombGeo, bombLightGeo, bombFace, BOMB_FACE, siteTexture, newGun, falloff, maxHit, money, TEAMS, SDW, foodGuns, laptopGeo, laptopScreen, LAPTOP_LID, blastKind } from './sndkit.js';
@@ -115,7 +115,7 @@ export class SearchDestroy {
     this.updateSpeed();
     // nobody punches, grabs or eats anything: it's guns only. No food lying about either
     const mp = g.mp; if (mp) mp.noPunch = true; g.player.noGrab = true; g.player.flatDrop && g.player.flatDrop(); for (const h of g.player.hands || []) if (h.held) { h.held.heldBy = null; h.held = null; }
-    this.clearFood(); foodRest.hold = this;      // (and none made ready in the background till this is over: foods.js warmFood)
+    this.clearFood(); foodRest.hold = this; if (g.items) restFood(g.items);      // (and none made ready in the background till this is over: foods.js warmFood. What the food keeps for next time goes too: ~79MB)
     // the messages
     const on = (k, f) => { this.handlers[k] = f; if (!(k in this.prevOn)) this.prevOn[k] = this.net.on[k]; this.net.on[k] = (m, p) => { try { f(m, p); } catch (e) { console.error('snd', k, e); } }; };
     const fromHost = (p) => !!p && p.id === this.net.hostId;
