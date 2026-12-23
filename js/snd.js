@@ -26,6 +26,7 @@ import { Panel } from './impgames.js';
 import { track } from './awards.js';
 import { roomNum, inRoom, optNum } from './roomopts.js';
 import { SQUAD } from './squad.js';
+import { foodRest } from './foods.js';
 import { vcLambert } from './geo.js';
 import { orbitEye } from './imposter.js';
 import { HP, GUNS, GUN, PRIMARIES, SIDEARMS, effRange, FREE_GUN, PICKS, PICK_KINDS, MAPS, pickModel, plinthGeo, bombGeo, bombLightGeo, bombFace, BOMB_FACE, siteTexture, newGun, falloff, maxHit, money, TEAMS, SDW, foodGuns, laptopGeo, laptopScreen, LAPTOP_LID, blastKind } from './sndkit.js';
@@ -54,6 +55,7 @@ const KILL_LINES = Object.assign(Object.create(null), {
   connor: 'ONE FOR YOU, ONE FOR ME!', ethan: 'GALÁCTICO!', ian: 'GET SOME VEG IN YOU!', alfie: 'NUTMEGGED!', ben: 'BACK TO TURKEY!', aidanw: 'MIND THE KNEE!', joe: 'CLEAN-UP ON AISLE FOUR!', tommy: 'I\'M JUST TRYING TO HELP!', ronnie: 'NOM NOM!',
 });
 const HOST_MSGS = ['sdRound', 'sdGo', 'sdClock', 'sdDmg', 'sdKill', 'sdGot', 'sdPk', 'sdBomb', 'sdEnd', 'sdOver', 'sdState', 'sdBots', 'sdHp', 'sdWait', 'sdLoad', 'sdCash', 'sdDrop', 'sdGlass'];
+const HIT_SAVE = 5;      // (hostHit: seconds of a gun's firing that can arrive all at once)
 const r2 = (v) => Math.round(v * 100) / 100;
 const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -104,7 +106,7 @@ export class SearchDestroy {
     this.updateSpeed();
     // nobody punches, grabs or eats anything: it's guns only. No food lying about either
     const mp = g.mp; if (mp) mp.noPunch = true; g.player.noGrab = true; g.player.flatDrop && g.player.flatDrop(); for (const h of g.player.hands || []) if (h.held) { h.held.heldBy = null; h.held = null; }
-    this.clearFood();
+    this.clearFood(); foodRest.hold = this;      // (and none made ready in the background till this is over: foods.js warmFood)
     // the messages
     const on = (k, f) => { this.handlers[k] = f; if (!(k in this.prevOn)) this.prevOn[k] = this.net.on[k]; this.net.on[k] = (m, p) => { try { f(m, p); } catch (e) { console.error('snd', k, e); } }; };
     const fromHost = (p) => !!p && p.id === this.net.hostId;
@@ -349,7 +351,12 @@ export class SearchDestroy {
     const a = this.headOf(from, new THREE.Vector3()), b = this.posOf(v, new THREE.Vector3()); if (!a || !b) return; if (this.hd(a, b) > G.range + 5) return;
     if (v3ok(m.p) && Math.hypot(m.p[0] - b.x, m.p[2] - b.z) > 4) return;      // (they weren't anywhere near there)
     { const vh = this.headOf(v, new THREE.Vector3()), vc = b.clone().add({ x: 0, y: 1.1, z: 0 }); if (!this.canSee(a, vc) && !(vh && this.canSee(a, vh))) return; }      // (a wall between them: no shot gets through a wall)
-    const q = H.hits[from] || (H.hits[from] = []), t = this.clock; while (q.length && t - q[0] > 1) q.shift(); if (q.length > Math.ceil(1 / G.rate) + 3) return; q.push(t);
+    // (no faster than their gun fires: a second's worth and a few over. More than that at once is a line that was held up and
+    // let go, or this phone stalled: they count too, out of up to HIT_SAVE seconds of firing saved up while they weren't, at the
+    // gun's own rate, by the real clock as well as the game's (a slow host's runs behind). Firing endlessly saves nothing up)
+    const t = this.clock, now = performance.now() / 1000, q = H.hits[from] || (H.hits[from] = { at: [], save: HIT_SAVE, t, now }), at = q.at; while (at.length && t - at[0] > 1) at.shift();
+    q.save = Math.min(HIT_SAVE, q.save + Math.max(0, t - q.t, now - q.now)); q.t = t; q.now = now;
+    if (at.length > Math.ceil(1 / G.rate) + 3 && q.save < G.rate) return; at.push(t); q.save = Math.max(0, q.save - G.rate);
     this.hostDamage(v, from, d, z, a, G);
   }
   // (blast: { at, why } when something went off: sndblast.js hostBlastAt)
@@ -570,7 +577,8 @@ export class SearchDestroy {
   // (main.js) the background warm-up (emotes.js warmEmotes: everyone's emote props and clothes, a millisecond a frame, each
   // one's shaders built as it's finished) waits while the bomb goes off, through the round's end and for a second into the
   // next: a shader built then is a stutter in the moment everyone's watching (THE BANG built 1 to 4 of them: snd.test.mjs)
-  warmHeld() { return !this.disposed && (this.blasting() || this.phase === 'post' || this.clock < (this.warmHold || 0)); }
+  // And all through a live round: one emote's props can be most of a tenth of a second in one go. It carries on in the shop
+  warmHeld() { return !this.disposed && (this.phase === 'live' || this.blasting() || this.phase === 'post' || this.clock < (this.warmHold || 0)); }
   goLive() {
     this.closePicker(); const me = this.mine(), att = me && me.team === this.att;
     sfx('sd_go', null, 1); this.splash(att ? '#ff9f1c' : '#4fc3ff', att ? `<p>${this.bomb.id === this.me ? '\uE026 YOU\'VE GOT ' + SDW.bomb : 'ATTACK'}</p><h1>GO GO GO!</h1><p>${this.bomb.id === this.me ? 'Get it to site A or B and hold PLANT' : `Get ${SDW.bomb} planted at A or B`}</p>` : '<p>DEFEND</p><h1>HOLD THEM OFF!</h1><p>Guard A and B. If it\'s planted: DEFUSE it</p>', 1800);
@@ -867,7 +875,7 @@ export class SearchDestroy {
     // the bomb: where it is, and its beeping (faster and faster)
     this.bombTick(dt);
     // bots, other people's guns, the guns on the floor, the effects
-    this.puppetsUpdate(dt); this.bodies(); this.gunsDraw(dt, me, xr); this.dropsTick(t);
+    this.puppetsUpdate(dt); this.bodies(dt); this.gunsDraw(dt, me, xr); this.dropsTick(t);
     for (const p of this.pk) if (p.pop) { p.pop += dt * 3; if (p.pop >= 1) p.pop = 0; }
     this.drawPicks(t); this.animFx(dt); this.projTick(dt); this.previewTick(dt); if ((this.stepT = (this.stepT || 0) - dt) <= 0) { this.stepT = 0.1; this.stepsTick(); }
     if (xr) this.vrInput(P, me); else { this.drawHud(me); }
@@ -904,7 +912,7 @@ export class SearchDestroy {
     return y - k * 0.12 < 0.36 && (x - k * 0.25 < 0.42 || x + k * 0.25 > 0.7);
   }
   // everyone's body drawn right: the dead laid out, nobody hidden; enemies' name tags hidden (no seeing them through walls)
-  bodies() {
+  bodies(dt = 1 / 60) {
     const round = this.inRound(), mt = this.myTeam(), me = this.mine(), my = this.g.player.head, h = new THREE.Vector3();
     // (someone who came in mid-round sits it out, out of sight, till the next one: that's them too, on their own game)
     if (this.online) for (const [id, p] of this.net.players) if (!this.F.has(String(id)) && p.avatar) p.avatar.impHidden = round;
@@ -914,6 +922,7 @@ export class SearchDestroy {
       if (id === this.me) { av.impHidden = !!(round && !f.alive); continue; }
       // the dead: on the floor where they fell (a ragdoll, flung the way the shot went), or laid out if they can't ragdoll
       av.impHidden = false; av.impBody = !!(round && !f.alive && !(av.down > 0));
+      if (round && !f.alive && av.down > 1e5 && av.c && av.c.rag && av.c.rag.restWhenStill) av.c.rag.restWhenStill(dt);      // (settled: left as they lie, no physics till they're up again: ragdoll.js)
       // name tags: team-mates always (their tag is theirs); enemies red, and only while you can see them
       const enemy = round && mt && f.team !== mt;
       if (look && enemy && f.alive && this.headOf(id, h)) f.seen = this.canSee(my, h);
@@ -1074,7 +1083,7 @@ export class SearchDestroy {
   // the state of play (the tests, the wrist)
   hudState() { const me = this.mine(); return { phase: this.phase, round: this.round, win: this.win, sc: { ...this.sc }, att: this.att, team: me && me.team, alive: !!(me && me.alive), hp: me ? me.hp : 0, gun: this.my.gun, slot: this.my.cur, mag: this.my.mag, reserve: this.my.reserve, reloading: !!this.my.reloadEnd, ads: this.my.adsK, mode: this.fireMode(), cash: this.cash[this.me] || 0, bomb: this.bomb.st, left: Math.max(0, this.endsAt - this.clock) }; }
   dispose() {
-    const g = this.g; this.disposed = true; try { this.closePicker(); } catch (e) {} this.panel.close(true); if (this.panel.wrap) this.panel.wrap.remove(); if (this.panel.mesh) g.scene.remove(this.panel.mesh); if (this.panel.dot) g.scene.remove(this.panel.dot);
+    const g = this.g; this.disposed = true; if (foodRest.hold === this) foodRest.hold = null; try { this.closePicker(); } catch (e) {} this.panel.close(true); if (this.panel.wrap) this.panel.wrap.remove(); if (this.panel.mesh) g.scene.remove(this.panel.mesh); if (this.panel.dot) g.scene.remove(this.panel.dot);
     g.scene.remove(this.grp); for (const [, pu] of this.puppets) { try { pu.dispose && pu.dispose(); } catch (e) {} } this.puppets.clear();
     this.disposeGuns(); this.disposeFx(); setMuffle(0); if (this.wristHid && g.player.wrist && !document.body.classList.contains('gameover')) g.player.wrist.visible = true;
     for (const [id] of this.F) { const av = id === this.me ? (g.selfBody && g.selfBody()) : (this.net.players.get(id) || {}).avatar; if (av) { av.impHidden = false; av.impBody = false; av.tagTeam = null; av.prone = null; av.proneK = 0; av.proneAt = null; if (av.tag && id !== this.me) av.tag.visible = true; } }

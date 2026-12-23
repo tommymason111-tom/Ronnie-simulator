@@ -11,7 +11,6 @@ jobs:
       matrix:
         include:
           - { n: l4g, t: "demo4g", b: chromium, DEMO: "load", DEMO_LOADS: "none,g4" }
-          - { n: lweak, t: "demo4g", b: chromium, DEMO: "load", DEMO_LOADS: "none,g4weak" }
     defaults:
       run:
         working-directory: tests

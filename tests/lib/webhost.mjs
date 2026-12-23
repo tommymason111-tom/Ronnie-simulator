@@ -30,10 +30,13 @@ export async function startWebHost() {
     lane(c, s, 'up'); lane(s, c, 'down'); });
   const get = (f) => { let e = packed.get(f); if (!e) { let b = fs.readFileSync(f); const text = /\.(m?js|html|css|json|svg|webmanifest|txt)$/.test(f); if (/\.(html|m?js)$/.test(f) && !f.startsWith(NM)) b = Buffer.from(String(b).replaceAll('https://cdn.jsdelivr.net/npm/', cdn));
       e = { tag: '"' + crypto.createHash('md5').update(b).digest('hex').slice(0, 16) + '"', b: text ? zlib.gzipSync(b, { level: 6 }) : b, text }; packed.set(f, e); } return e; };
-  const serve = (find) => http2.createSecureServer({ key: fs.readFileSync(key), cert: fs.readFileSync(crt), allowHTTP1: true }, (q, s) => {
+  // (maxSessionMemory, MB: Node's own 10 turns files away (ENHANCE_YOUR_CALM) once that much is waiting for a slow line. No web host does)
+  const serve = (find) => http2.createSecureServer({ key: fs.readFileSync(key), cert: fs.readFileSync(crt), allowHTTP1: true, maxSessionMemory: 2000 }, (q, s) => {
     files++; const f = find(decodeURIComponent(q.url.split('?')[0])); if (!f || !fs.existsSync(f) || !fs.statSync(f).isFile()) { s.writeHead(404); s.end(); return; }
     const e = get(f), h = { etag: e.tag, 'cache-control': 'max-age=1', 'access-control-allow-origin': '*', 'content-type': TYPES[path.extname(f)] || { '.wasm': 'application/wasm', '.webp': 'image/webp', '.woff2': 'font/woff2' }[path.extname(f)] || 'application/octet-stream' }; if (q.headers['if-none-match'] === e.tag) { s.writeHead(304, h); s.end(); return; }
-    if (e.text) h['content-encoding'] = 'gzip'; h['content-length'] = e.b.length; s.writeHead(200, h); s.end(q.method === 'HEAD' ? undefined : e.b); });
+    if (e.text) h['content-encoding'] = 'gzip'; h['content-length'] = e.b.length; s.writeHead(200, h); if (q.method === 'HEAD') { s.end(); return; }
+    // (a piece at a time, as the line takes them, so a small file asked for later isn't stuck behind megabytes already handed over)
+    let i = 0; const go = () => { while (i < e.b.length) { const ok = s.write(e.b.subarray(i, i += 32768)); if (!ok && i < e.b.length) { s.once('drain', go); return; } } s.end(); }; s.on('error', () => {}); go(); });
   const lib = serve((u) => u.startsWith('/npm/three@0.170.0/') ? path.join(NM, 'three', u.slice(19)) : u === '/npm/cannon-es@0.20.0/dist/cannon-es.js' ? path.join(NM, 'cannon-es/dist/cannon-es.js') : null);
   const site = serve((u) => { const f = path.join(ROOT, u === '/' ? 'index.html' : u); return f.startsWith(ROOT) && !/\/(tests|server|\.git)\//.test(f) ? f : null; });
   for (const x of [lib, site]) await new Promise(r => x.listen(0, '127.0.0.1', r)); const fl = front(lib), fs1 = front(site); for (const x of [fl, fs1]) await new Promise(r => x.listen(0, r)); cdn = `https://127.0.0.1:${fl.address().port}/npm/`;

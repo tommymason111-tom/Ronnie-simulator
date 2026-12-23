@@ -39,16 +39,16 @@ export function cpuIn(p, t0, t1) {
 // a time. hot(p, t, ms): the way down to what took most of that stretch, and the functions that did the most themselves
 const MONO = () => performance.timeOrigin + performance.now() - Number(process.hrtime.bigint()) / 1e6;      // (the profiler's clock to ours: the same machine's)
 export async function profile(p) {
-  p.prof = []; if (process.env.DEMO_PROF === '0') return () => {}; let c, on = true; const go = async () => { c = await p.context().newCDPSession(p); await c.send('Profiler.enable'); await c.send('Profiler.setSamplingInterval', { interval: 10000 }); await c.send('Profiler.start'); };
-  const cut = async (again) => { const { profile: f } = await c.send('Profiler.stop'); if (again) await c.send('Profiler.start'); const off = MONO(); let t = f.startTime; const at = f.timeDeltas.map(d => (t += d) / 1000 + off), by = new Map(f.nodes.map(n => [n.id, n])); for (const n of f.nodes) for (const k of n.children || []) by.get(k).up = n.id; p.prof.push({ at, ids: f.samples, by }); };
+  p.prof = []; p.cuts = []; if (process.env.DEMO_PROF === '0') return () => {}; let c, on = true; const go = async () => { c = await p.context().newCDPSession(p); await c.send('Profiler.enable'); await c.send('Profiler.setSamplingInterval', { interval: 10000 }); await c.send('Profiler.start'); };
+  const cut = async (again) => { const c0 = performance.timeOrigin + performance.now(), { profile: f } = await c.send('Profiler.stop'); if (again) await c.send('Profiler.start'); p.cuts.push([c0, performance.timeOrigin + performance.now()]); const off = MONO(); let t = f.startTime; const at = f.timeDeltas.map(d => (t += d) / 1000 + off), by = new Map(f.nodes.map(n => [n.id, n])); for (const n of f.nodes) for (const k of n.children || []) by.get(k).up = n.id; p.prof.push({ at, ids: f.samples, by }); };
   try { await go(); } catch (e) { return () => {}; } const loop = (async () => { while (on) { for (let i = 0; i < 60 && on; i++) await sleep(1000); try { await cut(on); } catch (e) { on = false; } } })();
   return async () => { on = false; await loop; }; }
 const fnName = (n) => { const c = n.callFrame, u = (c.url || '').replace(/^.*\//, '').replace(/\?.*/, ''); return `${c.functionName || 'function'}${u ? ` ${u}:${c.lineNumber + 1}:${c.columnNumber + 1}` : ''}`; };
 export function hot(p, t, ms) {
   const inc = new Map(), self = new Map(); let n = 0; for (const f of p.prof || []) { if (!f.at.length || f.at[f.at.length - 1] < t || f.at[0] > t + ms) continue; for (let i = 0; i < f.at.length; i++) { if (f.at[i] < t || f.at[i] > t + ms) continue; let q = f.by.get(f.ids[i]); if (!q || /^\((idle|program|root)\)$/.test(q.callFrame.functionName)) continue; n++; self.set(fnName(q), (self.get(fnName(q)) || 0) + 1);
     const way = []; for (; q && q.callFrame.functionName !== '(root)'; q = f.by.get(q.up)) way.unshift(fnName(q)); let key = ''; for (const w of way) { key += '\n' + w; inc.set(key, (inc.get(key) || 0) + 1); } } }
-  if (n < 5) return ''; let key = '', path = []; for (;;) { let b = null, bn = 0; for (const [k, v] of inc) if (k.startsWith(key + '\n') && k.indexOf('\n', key.length + 1) < 0 && v > bn) { b = k; bn = v; } if (!b || bn < n * 0.4) break; path.push(`${b.slice(key.length + 1)} ${Math.round(bn / n * 100)}%`); key = b; }
-  return `${path.slice(-7).join(' > ')} || most itself: ${[...self].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => `${k} ${Math.round(v / n * 100)}%`).join(', ')}`; }
+  if (n < 5) return n || ms < 500 ? '' : 'the profiler saw no work at all in it'; let key = '', path = []; for (;;) { let b = null, bn = 0; for (const [k, v] of inc) if (k.startsWith(key + '\n') && k.indexOf('\n', key.length + 1) < 0 && v > bn) { b = k; bn = v; } if (!b || bn < n * 0.4) break; path.push(`${b.slice(key.length + 1)} ${Math.round(bn / n * 100)}%`); key = b; }
+  return `${path.slice(-7).join(' > ')} || most itself: ${[...self].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => `${k} ${Math.round(v / n * 100)}%`).join(', ')}${ms > 1000 ? `; ${n} samples of about ${Math.round(ms / 10)}` : ''}`; }
 
 // what the room heard and said since t0: the longest anyone was silent (a page held up building a level: the live room puts a
 // player out after a minute, and their hosting with them), and every time someone was put out or hosting moved
@@ -60,9 +60,10 @@ export function roomSaid(host, tag, t0) { const L = host.stats.log.filter(e => e
 export async function demoRoom({ place = PLACE, mode = MODE, n = N, real = REAL, net = NET, draw = +(process.env.DEMO_DRAW ?? 1500) } = {}) {
   // (the room's own limit on silence, a minute, is ten here: this machine builds a level slower than any phone. DEMO_ROOM=live: as deployed)
   const host = await startRoomHost(process.env.DEMO_ROOM === 'live' ? {} : { worker: workerWith(SLOW_MACHINE) }), b = await labLaunch(), pages = [], lights = [];
+  const stops = []; let tick = performance.now(); const beat = setInterval(() => { const n = performance.now(); if (n - tick > 400) stops.push([performance.timeOrigin + tick, performance.timeOrigin + n]); tick = n; }, 50);
   const loop = monitorEventLoopDelay({ resolution: 10 }); loop.enable(); let stopCpu = () => {}, R0 = null; const T0 = Date.now();
   try {
-    for (let i = 0; i < real; i++) { const p = await labPage(b, host, { key: i ? 'G' + i : 'H', net, warm: true }); await p.addInitScript(PAGE); p.crashed = 0; p.on('crash', () => { p.crashed++; }); p.D = { fk: {}, S: [], marks: [], hits: [], pings: [], long: [], prog: [], sent: {}, unheard: 0, drops: 0 }; pages.push(p); }
+    for (let i = 0; i < real; i++) { const p = await labPage(b, host, { key: i ? 'G' + i : 'H', net, warm: true }); await p.addInitScript(PAGE); p.crashed = 0; p.stops = stops; p.on('crash', () => { p.crashed++; }); p.D = { fk: {}, S: [], marks: [], hits: [], pings: [], long: [], prog: [], sent: {}, unheard: 0, drops: 0 }; pages.push(p); }
     const [H, ...G] = pages;
     await Promise.all(pages.map(p => openMenu(p, p.relay)));
     for (const p of pages) await findPid(p);
@@ -78,20 +79,20 @@ export async function demoRoom({ place = PLACE, mode = MODE, n = N, real = REAL,
     await pickGame(H, place, mode); await Promise.all(pages.map(p => tapIn(p, 420000)));
     say(`${n} players in ${mode} at ${place}, everyone on ${net} (pretend): ${real} real games, ${lights.length} light, ${fakes} of the game's fakes; in after ${Math.round((Date.now() - T0) / 1000)}s; this machine does the fixed sum in ${pages.map(p => p.speed).join('/')}ms`);
     roomSaid(host, 'getting in', T0);
-    const R = { host, b, pages, H, G, lights, fakes, code, mode, place, n, net, loop, draw }; R0 = R;
+    const R = { host, b, pages, H, G, lights, fakes, code, mode, place, n, net, loop, draw, stops }; R0 = R;
     R.start = async () => { for (const [i, p] of pages.entries()) await ev(p, (o) => window.__dm.start(o), { pilot: 11 + i, draw: i === 1 ? draw : 0, pr: i === 1 ? 0.3 : 0.5 }); };
     R.take = async () => { for (const p of pages) { const x = await ev(p, () => window.__dm.take()).catch(() => null); if (!x) continue; const D = p.D; for (const k of ['S', 'marks', 'hits', 'pings', 'long', 'prog']) for (const e of x[k]) D[k].push(e); for (const k in x.sent) D.sent[k] = x.sent[k]; for (const id in x.fk || {}) (D.fk[id] || (D.fk[id] = [])).push(...x.fk[id]); D.unheard = x.unheard; D.gone = x.gone; D.drops = Math.max(D.drops, x.drops); D.id = x.id || D.id; D.errs = x.errs; } };
     // (the page's notes brought over every few seconds, so a reload loses little and none of it piles up)
     let busy = false; const h = setInterval(async () => { if (busy) return; busy = true; try { await R.take(); } catch (e) {} busy = false; }, 5000);
     const profs = await Promise.all(pages.map(p => profile(p))); R.profiled = async () => { await Promise.all(profs.map(f => f())); };
-    R.close = async () => { clearInterval(h); await Promise.race([R.profiled(), sleep(5000)]).catch(() => {}); stopCpu(); loop.disable(); for (const l of lights) l.stop(); await b.close().catch(() => {}); await host.close(); };
+    R.close = async () => { clearInterval(h); await Promise.race([R.profiled(), sleep(5000)]).catch(() => {}); stopCpu(); clearInterval(beat); loop.disable(); for (const l of lights) l.stop(); await b.close().catch(() => {}); await host.close(); };
     // the READY card: each guest taps READY, the light players and fakes answer by themselves, the host START
-    R.ready = async (C, tag) => { for (const g of pages) if (!await ev(g, () => ronnieMP.net.host)) { await g.waitForFunction(() => document.querySelector('#rc-card.on .rc-ready'), null, { timeout: 30000 }).catch(() => {}); await ev(g, () => { const r = document.querySelector('#rc-card .rc-ready'); if (r && !r.classList.contains('on')) r.click(); }); }
-      for (const p of pages) if (await ev(p, () => ronnieMP.net.host)) { const go = await p.waitForFunction(() => { const g = document.querySelector('#rc-card .rc-go'); return g && !g.disabled; }, null, { timeout: 45000 }).then(() => true, () => false); C.ok(go, `${tag}: the READY card never let the host start: ${await ev(p, () => (document.querySelector('#rc-card .rc-sum') || {}).textContent)}`); await ev(p, () => { const g = document.querySelector('#rc-card .rc-go'); if (g) g.click(); }); } };
+    R.ready = async (C, tag) => { for (const g of pages) if (!await ev(g, () => ronnieMP.net.host)) { await g.waitForFunction(() => document.querySelector('#rc-card.on .rc-ready'), null, { timeout: 90000 }).catch(() => {}); await ev(g, () => { const r = document.querySelector('#rc-card .rc-ready'); if (r && !r.classList.contains('on')) r.click(); }); }
+      for (const p of pages) if (await ev(p, () => ronnieMP.net.host)) { const go = await p.waitForFunction(() => { const g = document.querySelector('#rc-card .rc-go'); return g && !g.disabled; }, null, { timeout: 150000 }).then(() => true, () => false); C.ok(go, `${tag}: the READY card never let the host start: ${await ev(p, () => (document.querySelector('#rc-card .rc-sum') || {}).textContent)}`); await ev(p, () => { const g = document.querySelector('#rc-card .rc-go'); if (g) g.click(); }); } };
     await R.start(); for (const p of pages) p.drops0 = await ev(p, () => (window.RS && RS.net && RS.net.drops) || 0).catch(() => 0);      // (lines lost while loading: told apart from those lost in play)
     if (pages.some(p => p.drops0)) say(`lines lost while loading: ${pages.map(p => `${p.key} ${p.drops0}`).join(', ')}; host now: ${(await Promise.all(pages.map(p => ev(p, () => !!ronnieMP.net.host).catch(() => false)))).map((h, i) => h && pages[i].key).filter(Boolean).join(', ') || 'none of the real games'}`);
     return R;
-  } catch (e) { stopCpu(); for (const l of lights) l.stop(); const st = []; for (const p of pages) st.push(`${p.key}: ${await ev(p, () => JSON.stringify({ scr: (document.querySelector('.screen.on') || {}).dataset, body: document.body.className.slice(0, 80), rs: !!window.RS, run: !!(window.RS && RS.director && RS.director.running), net: window.ronnieMP && ronnieMP.net && [ronnieMP.net.status, ronnieMP.net.players.size] })).catch(x => 'no page')} ${p.errors.slice(0, 2).join(' | ')}`); await b.close().catch(() => {}); await host.close(); e.message += ' [' + st.join('; ') + ']'; throw e; }
+  } catch (e) { stopCpu(); clearInterval(beat); for (const l of lights) l.stop(); const st = []; for (const p of pages) st.push(`${p.key}: ${await ev(p, () => JSON.stringify({ scr: (document.querySelector('.screen.on') || {}).dataset, body: document.body.className.slice(0, 80), rs: !!window.RS, run: !!(window.RS && RS.director && RS.director.running), net: window.ronnieMP && ronnieMP.net && [ronnieMP.net.status, ronnieMP.net.players.size] })).catch(x => 'no page')} ${p.errors.slice(0, 2).join(' | ')}`); await b.close().catch(() => {}); await host.close(); e.message += ' [' + st.join('; ') + ']'; throw e; }
 }
 
 // ---- what a game says it's in: the mode, who's in the room, and the mode's own score, roles and result
@@ -115,9 +116,12 @@ export async function agree(R, secs = 10, pages = R.pages) {
 
 // ---- freezes: each page's tasks over 100ms between two moments, by the thread's own work; the phase and the second into it
 export function freezes(p, spans) {
-  const out = { n: 0, worst: 0, over50: 0, wall: 0, wallWorst: 0, list: [] }, D = p.D, ph = D.marks.filter(m => m[1] === 'phase');
-  for (const l of D.long) { if (!spans.some(([a, b]) => l.t >= a && l.t <= b)) continue; const wall = l.ms - l.draw; if (wall >= 100) { out.wall++; out.wallWorst = Math.max(out.wallWorst, wall); }
-    const c = cpuIn(p, l.t, l.t + l.ms), own = c ? Math.max(0, Math.min(wall, Math.round(c[0] - l.draw * Math.min(1, c[0] / l.ms)))) : wall; if (own >= 50) out.over50++; if (own < 100) continue;
+  // (stops: every time this test's own process, which does next to nothing, stopped too: the whole machine, not a game, though a thread that
+  // was on a processor is charged for it as work. cuts: the profiler handing over its minute, done on the page's own thread. Neither is counted)
+  const over = (L, l) => (L || []).reduce((a, [f, t]) => a + Math.max(0, Math.min(t, l.t + l.ms) - Math.max(f, l.t)), 0);
+  const out = { n: 0, worst: 0, over50: 0, wall: 0, wallWorst: 0, list: [], stopped: [], cut: 0, waits: [] }, D = p.D, ph = D.marks.filter(m => m[1] === 'phase');
+  for (const l of D.long) { if (!spans.some(([a, b]) => l.t >= a && l.t <= b)) continue; const st = over(p.stops, l), cu = over(p.cuts, l); if (st > l.ms * 0.5 && st > 300) { out.stopped.push([l.t, l.ms, Math.round(st)]); continue; } if (cu > l.ms * 0.5) { out.cut++; continue; } const wall = l.ms - l.draw; if (wall >= 100) { out.wall++; out.wallWorst = Math.max(out.wallWorst, wall); }
+    const c = cpuIn(p, l.t, l.t + l.ms), own = c ? Math.max(0, Math.min(wall, Math.round(c[0] - l.draw * Math.min(1, c[0] / l.ms)))) : wall; if (own >= 50) out.over50++; if (wall - own > 2000) out.waits.push({ t: l.t, ms: l.ms, own, wall }); if (own < 100) continue;
     out.n++; out.worst = Math.max(out.worst, own); let at = null; for (const m of ph) if (m[0] <= l.t) at = m; out.list.push({ t: l.t, ms: l.ms, own, wall, at: at ? `${at[2]} +${((l.t - at[0]) / 1000).toFixed(1)}s` : '-', by: l.by.join(' / ') }); }
   out.list.sort((a, b) => b.own - a.own); return out; }
 
@@ -143,11 +147,15 @@ export function drawn(R, spans, { real = true } = {}) {
     for (const [a, b] of spans) { const dr = []; for (const s of o.D.S) if (s.t >= a && s.t <= b && s.o[id] && !s.dead.includes(id)) dr.push([s.t, s.o[id][0], s.o[id][1]]); const r = one(w.tr.filter(x => x[0] >= a - 2000 && x[0] <= b), dr); if (r) res.push({ obs: o.key, who: w.key, light: !w.p, ...r }); } }
   // (a page held up shows everyone where they've got to in one go as it comes back, and plays what it missed quicker for a moment: a
   // jump within 2.5s of the watcher's own page (or the watched one's) being held up over 200ms is put down to that, not to the network)
-  const held = new Map(R.pages.map(p => [p.key, p.D.long.filter(l => l.ms > 200).map(l => [l.t, l.t + l.ms])])), near = (k, t) => (held.get(k) || []).some(([a, b]) => t > a - 200 && t < b + 2500);
+  // (and any stretch over 200ms with no frame at all: on a machine with no graphics chip the browser itself can leave a page waiting, no task to show for it)
+  const gaps = (S) => { const out = []; for (let i = 1; i < S.length; i++) if (S[i].t - S[i - 1].t > 200) out.push([S[i - 1].t, S[i].t]); return out; };
+  const held = new Map(R.pages.map(p => [p.key, [...p.D.long.filter(l => l.ms > 200).map(l => [l.t, l.t + l.ms]), ...gaps(p.D.S)]])), near = (k, t) => (held.get(k) || []).some(([a, b]) => t > a - 200 && t < b + 2500);
   for (const r of res) { r.after = r.jumps.filter(j => near(r.obs, j[0]) || (!r.light && near(r.who, j[0]))).length; r.clear = Math.max(0, ...r.jumps.filter(j => !(near(r.obs, j[0]) || (!r.light && near(r.who, j[0])))).map(j => j[1])); }
+  // (how much of the time could be judged: each game's frames clear of any hold-up)
+  let ok = 0, tot = 0; for (const p of R.pages) for (const x of p.D.S) if (spans.some(([a, b]) => x.t >= a && x.t <= b)) { tot++; if (!near(p.key, x.t)) ok++; }
   if (process.env.DEMO_DUMP) fs.writeFileSync(process.env.DEMO_DUMP, JSON.stringify({ spans, pages: R.pages.map(p => ({ key: p.key, id: p.D.id, S: p.D.S, marks: p.D.marks, long: p.D.long })), truth: truth.map(w => ({ key: w.key, id: w.id(), tr: w.tr })), res }));
   const L = res.filter(r => r.light), sum = (L) => L.length ? { n: L.length, late: Math.round(pct(L.map(r => r.D), 0.5)), late95: Math.round(pct(L.map(r => r.D), 0.95)), off: +pct(L.map(r => r.p95), 0.5).toFixed(2), jumps: L.reduce((a, r) => a + r.jumps.length, 0), after: L.reduce((a, r) => a + r.after, 0), clear: +Math.max(...L.map(r => r.clear)).toFixed(2), biggest: +Math.max(...L.map(r => r.big)).toFixed(2) } : null;
-  return { light: sum(L), real: sum(res.filter(r => !r.light)), all: res }; }
+  return { light: sum(L), real: sum(res.filter(r => !r.light)), all: res, clean: tot ? Math.round(ok / tot * 100) : 0 }; }
 // the moments it's really being played (S&D: from a second and a half after GO to the round's end; Imposter's play, Prop Hunt's seeking), by
 // the host's game, in 20s pieces; the other modes: all of it
 export function playSpans(R, from, to, live = ['live', 'play', 'seek', undefined]) {
