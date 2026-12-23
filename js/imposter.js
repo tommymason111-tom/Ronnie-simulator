@@ -618,7 +618,7 @@ export class Imposter {
     // the body is their own character. Your own death, and anyone with no model of their own to lay out (Ronnie has no
     // first-person body), get a model of the character made for the body: it was a blue blob
     let av = live;
-    if (!live || !live.layOut || b.id === this.me) { try { b.pup = this.net.makeAvatar && this.net.makeAvatar({ id: 'body_' + b.id, name: '', char: b.char || 'ronnie' }); } catch (e) { b.pup = null; }
+    if (!live || !live.layOut || b.id === this.me) { try { b.pup = this.net.makeAvatar && this.net.makeAvatar({ id: 'body_' + b.id, name: '', char: b.char || 'ronnie' }); if (b.pup && b.pup.emote) b.pup.emote.never = true; } catch (e) { b.pup = null; }
       if (b.pup) { b.pup.impBody = true; b.pup.layK = 0; b.pup.tag.visible = false; b.pup.c.rag.placeAt(b.at.x, b.at.z, yaw); av = b.pup; } }
     const kH = av && av.c && av.c.rag ? av.c.rag.height / 1.68 : 1; b.grp.rotation.y = yaw;
     // the pool of blood: dark, glossy, an irregular spread that seeps out from under the body over a few seconds
@@ -742,7 +742,7 @@ export class Imposter {
   syncPuppets() {
     const meDead = !(this.mine() && this.mine().alive), noTag = false;
     // name tags stay over everyone (2.31.295: a room can be several of the same character; their name and colour, never the role: impRed stays off). Hidden bodies hide theirs (impVis)
-    for (const np of this.net.players.values()) if (np.avatar) np.avatar.noTag = noTag;
+    for (const np of this.net.players.values()) if (np.avatar) np.avatar.noTag = noTag || !!np.avatar.film;
     for (const p of this.players.values()) {
       const av = this.avatar(p.id); if (!av) continue;
       const body = this.bodies.find(b => b.id === p.id && !b.cleared);
@@ -1252,7 +1252,7 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
     const G = this.ghostPups || (this.ghostPups = new Map());
     for (const p of this.players.values()) {
       const want = meDead && !p.alive && !p.left && p.id !== this.me, np = this.net.players.get(p.id); let gp = G.get(p.id);
-      if (want && !gp && np && np.pose && this.net.makeAvatar) { gp = this.net.makeAvatar(np); if (!gp) continue; G.set(p.id, gp); gp.noTag = true;
+      if (want && !gp && np && np.pose && this.net.makeAvatar) { gp = this.net.makeAvatar(np); if (!gp) continue; G.set(p.id, gp); gp.noTag = true; if (gp.emote) gp.emote.never = true;
         for (const pt of gp.c.rag.list) pt.body.collisionResponse = false; }      // (nothing bumps into a ghost)
       if (!want && gp) { gp.dispose(); G.delete(p.id); continue; }
       if (!gp) continue;
