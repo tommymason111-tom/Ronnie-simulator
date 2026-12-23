@@ -102,7 +102,7 @@ export class SearchDestroy {
     this.place = MAPS[g.room.placeId] ? g.room.placeId : 'pub'; this.M = MAPS[this.place]; loadSfx('guns'); if (g.room.nav) g.room.nav.prune(this.M.att[0], this.M.att[1]);      // (patches of floor nobody can walk to are out of the nav grid: the bots only aim for cells they can reach)
     this.clock = 0; this.phase = 'wait'; this.F = new Map(); this.round = 0; this.win = winTarget(); this.half = this.win - 1; this.sc = { R: 0, B: 0 }; this.att = 'R';
     this.pk = []; this.bomb = { st: 'none' }; this.puppets = new Map(); this.rGuns = new Map(); this.kick = {}; this.botPose = new Map(); this.endsAt = 0; this.bombAt = 0;
-    this.cash = {}; this.drops = new Map(); this.hist = []; this.dmgLog = []; this.unseen = new Map(); this.here = new Set(); this.asks = [];      // (here: whose game is up; asks: my buys the host hasn't answered yet)
+    this.cash = {}; this.drops = new Map(); this.hist = []; this.dmgLog = []; this.unseen = new Map(); this.inAt = new Map(); this.newIn = new Set(); this.here = new Set(); this.asks = [];      // (here: whose game is up; asks: my buys the host hasn't answered yet)
     this.my = this.newMy();
     this.feedLog = []; this.btnWas = {}; this.handlers = {}; this.prevOn = {}; this.dmgDirs = [];
     this.grp = new THREE.Group(); this.grp.name = 'search and destroy'; g.scene.add(this.grp);
@@ -117,8 +117,8 @@ export class SearchDestroy {
     const on = (k, f) => { this.handlers[k] = f; if (!(k in this.prevOn)) this.prevOn[k] = this.net.on[k]; this.net.on[k] = (m, p) => { try { f(m, p); } catch (e) { console.error('snd', k, e); } }; };
     const fromHost = (p) => !!p && p.id === this.net.hostId;
     for (const k of HOST_MSGS) on(k, (m, p) => { if (!this.host && fromHost(p) && (!m.to || m.to === this.me)) this.apply(k, m); });
-    on('sdHello', (m, p) => { if (!p) return; this.here.add(String(p.id)); if (this.host) this.hostHello(p.id); });
-    on('sdGun', (m, p) => { if (!p) return; if (m.u !== undefined) this.unseen.set(String(p.id), Number(m.u) || 0); this.setGun(String(p.id), m.g); });      // (u: how many of the other side their screen has no body for yet: blind, holdGo)
+    on('sdHello', (m, p) => { if (!p) return; const id = String(p.id); this.here.add(id); if (Number(m.u) > 0) { this.unseen.set(id, Number(m.u)); this.newIn.add(id); this.inAt.set(id, this.clock); } if (this.host) this.hostHello(p.id); });
+    on('sdGun', (m, p) => { if (!p) return; if (m.u !== undefined) { this.unseen.set(String(p.id), Number(m.u) || 0); if (this.newIn.delete(String(p.id))) this.inAt.set(String(p.id), this.clock); } this.setGun(String(p.id), m.g); });      // (u: how many of the other side their screen has no body for yet: blind, holdGo)
     on('sdShot', (m, p) => { if (!p) return; this.remoteShot(this.botOr(m, p), m); });
     on('sdProj', (m, p) => { if (!p || !v3ok(m.a) || !v3ok(m.v)) return; this.remoteProj(this.botOr(m, p), m); });
     on('sdBlast', (m, p) => { if (this.host && p) this.hostBlastAsk(String(p.id), m); });      // (a guest's rocket or grenade went off: sndblast.js)
@@ -141,7 +141,8 @@ export class SearchDestroy {
   }
   holdStart(s) { this.startT = s; this.startAt = performance.now() + s * 1000; }
   // (a guest: "my game's up", said again twice a second until the teams are dealt: the host's may have started after ours)
-  sayHello() { this.net.send({ t: 'sdHello', to: this.net.hostId || undefined }); this.helloAt = performance.now() + 500; }
+  // (u: nobody's body here yet, so the host's bots leave me alone from now, not only once my first sdGun says so: blind)
+  sayHello() { this.net.send({ t: 'sdHello', to: this.net.hostId || undefined, u: 1 }); this.helloAt = performance.now() + 500; }
   // who we're still waiting for before the teams are dealt
   missing() { return this.online ? [...this.net.players.values()].filter(p => !this.here.has(String(p.id))) : []; }
   // (a message the host sends for one of its bots names the bot; anyone else's is their own)
@@ -535,7 +536,7 @@ export class SearchDestroy {
       if (Array.isArray(m.drops)) { if (same) { const on = new Set(m.drops.map(e => Array.isArray(e) ? Number(e[0]) : -1)); for (const d of [...this.drops.keys()]) if (!on.has(d)) this.dropNews({ d, on: 0 }); }      // (picked up while we were away)
         for (const e of m.drops.slice(0, SD.DROPS)) if (Array.isArray(e)) this.dropNews({ d: e[0], g: e[1], p: [e[2], e[3]], on: 1 }); }
       if (Array.isArray(m.hist)) this.hist = m.hist.filter(h => Array.isArray(h) && (h[0] === 'R' || h[0] === 'B')).slice(-12).map(h => [h[0], String(h[1] || '').slice(0, 10)]);
-      const l = Number(m.left) || 0; if (m.ph === 'live') { this.phase = 'live'; this.endsAt = this.clock + l; this.closePicker(); } else if (m.ph === 'buy') { this.endsAt = this.clock + l;
+      const l = Number(m.left) || 0; if (m.ph === 'live') { this.phase = 'live'; if (!same) this.goAt = this.clock; this.endsAt = this.clock + l; this.closePicker(); } else if (m.ph === 'buy') { this.endsAt = this.clock + l;
         // (in time for the shop: it opens for them too, for what's left of it. And a buy the line lost is put right)
         if (!same && l > 1.5) { this.openPicker(); if (fresh && this.pickOpen) this.introDue = true; } else if (this.asks.length) { this.asks.length = 0; const w = this.mine(); if (w) { this.setLoadout(w.load.P, w.load.S); w.gun = this.my.gun; this.shopRefresh(); } } }
       if (m.bomb && typeof m.bomb === 'object') this.bombNews(m.bomb, true);
@@ -887,9 +888,10 @@ export class SearchDestroy {
     if (k >= 0) { Q.unshift(Q.splice(k, 1)[0]); this.botsIn(1); }
   }
   // NOBODY'S HURT BY A BOT THEY CAN'T SEE: how many of the other side's living this screen has no body for yet; each game tells the others when that changes (sdGun u),
-  // and the host's bots leave a player alone till theirs has them all (twenty seconds into the round at most). An older game says nothing: it had them all first
+  // and the host's bots leave a player alone till theirs has them all (twenty seconds into the round at most, or, for
+  // somebody who arrives or is back in the middle of one, from when they're in: inAt. Till then (newIn) they see nothing at all: forty-five at most). An older game says nothing: it had them all first
   undrawn() { let n = 0; const mt = (this.mine() || {}).team; for (const [id, f] of this.F) { if (id === this.me || !f.alive || f.team === mt) continue; const av = this.avatar(id), g = av && av.c && av.c.rag; if (f.bot ? !(g && g.mesh) : g && !g.mesh) n++; } return n; }
-  blind(id) { return this.phase === 'live' && this.clock - (this.goAt ?? -99) < 20 && (id === this.me ? this.undrawn() : this.unseen.get(id) || 0) > 0; }
+  blind(id) { return this.phase === 'live' && (this.newIn.has(id) ? this.clock - this.inAt.get(id) < 45 : this.clock - Math.max(this.goAt ?? -99, this.inAt.get(id) ?? -99) < 20) && (id === this.me ? this.undrawn() : this.unseen.get(id) || 0) > 0; }
   // (ragdoll.js BEHIND: this game's own bots' bodies made a piece at a time, a frame drawn between two; a finger on the shop's answered first. ONLY the bots': a real player's
   // body is made in one go the moment they're here, as in every other game, so nobody real is ever there and not drawn. Six of them a piece each in turn were all done only at the very end)
   bodyRest(g) {
