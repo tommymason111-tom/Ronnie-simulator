@@ -17,6 +17,8 @@
 // can't do (no ASTC, an old browser, a shader that won't build, a chip that draws the test card wrong): null, and the picture's
 // held as it always was. A lost 3D context starts the page again (main.js), which makes them again.
 import * as THREE from 'three';
+import { breath } from './breath.js';
+import { settled } from './drawturns.js';
 
 // the steps an end colour can take: the nearest one to each of 0..255 (its code, and what it's drawn as), as the ASTC specification
 // unpacks them (C.2.13): 192 of them (a trit and six bits), 40 (a quint and three bits) where a block has two pairs of ends, or 48 (a trit
@@ -247,14 +249,18 @@ const KINDS = {
 const KIT = new WeakMap();      // (each renderer's own: the shaders, their table, where the blocks are drawn; a shader that's false: it can't)
 function baseOf(renderer) { let k = KIT.get(renderer); if (!k) { const gl = renderer.getContext(); KIT.set(renderer, k = { gl, by: new Map(), going: new Map(), vao: gl.createVertexArray(), fb: gl.createFramebuffer(), tab: null, out: null, W: 0, H: 0, buf: null }); } return k; }
 // (that renderer's shader for a kind, tried on the test card first; or false)
-function kitOf(renderer, kind) {
+const kitOf = (renderer, kind) => { const k = KIT.get(renderer); return !!k && !k.gl.isContextLost() && k.by.get(KINDS[kind].frag) || false; };
+// (made and tried once, before the first picture of its kind. Its first go is the slow one, while the chip makes the shader ready: the page isn't held up for it)
+const MAKING = new WeakMap();
+function makeKit(renderer, kind) { const M = MAKING.get(renderer) || MAKING.set(renderer, new Map()).get(renderer), F = KINDS[kind].frag; if (!M.has(F)) M.set(F, tryKit(renderer, kind).finally(() => M.delete(F))); return M.get(F); }
+async function tryKit(renderer, kind) {
   const K = KINDS[kind], gl = renderer.getContext(); let base, k = false; if (!(gl instanceof WebGL2RenderingContext) || gl.isContextLost()) return false;
-  base = baseOf(renderer); if (base.by.has(K.frag)) return base.by.get(K.frag); const under = K.over ? kitOf(renderer, K.over) : null; if (under === false) return false;
+  base = baseOf(renderer); if (base.by.has(K.frag)) return base.by.get(K.frag); const under = K.over ? await makeKit(renderer, K.over) : null; if (under === false) return false;
   try { if (K.frag !== FRAG_RG) { const x = gl.getExtension('WEBGL_compressed_texture_astc'); if (x && (!x.getSupportedProfiles || x.getSupportedProfiles().includes('ldr'))) k = build(gl, base, K.frag); }
     else { const x = gl.getExtension('WEBGL_compressed_texture_etc'); if (x && canRG()) { gl.COMPRESSED_RG11_EAC = x.COMPRESSED_RG11_EAC; k = build(gl, base, FRAG_RG); } } } catch (e) { console.warn('astc', e); }      // (three.js r170 doesn't know EAC RG11: it looks a format it doesn't know up on the context by name)
-  if (k) k.under = under; base.by.set(K.frag, k);
-  if (k) { let ok = false; try { ok = K.frag === FRAG_RG ? testRelief(renderer, k) : testCard(renderer, k, !!under); } catch (e) { console.warn('astc', e); } if (!ok) { console.warn('astc: this chip drew the test card wrong, so its pictures are held as they were'); gl.deleteProgram(k.pr); base.by.set(K.frag, k = false); } }
-  return k;
+  if (k) k.under = under;
+  if (k) { let ok = false; try { ok = await (K.frag === FRAG_RG ? testRelief(renderer, k) : testCard(renderer, k, !!under)); } catch (e) { console.warn('astc', e); } if (!ok) { console.warn('astc: this chip drew the test card wrong, so its pictures are held as they were'); gl.deleteProgram(k.pr); k = false; } }
+  if (!gl.isContextLost()) base.by.set(K.frag, k); return k;
 }
 const plain = (gl, t) => { gl.bindTexture(gl.TEXTURE_2D, t); for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, p, gl.NEAREST); for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, p, gl.CLAMP_TO_EDGE); };
 // (a shader set going, not waited for: early's asks, or build's)
@@ -279,7 +285,7 @@ function build(gl, base, frag) {
 const blocksOf = (w, h) => ((w + 3) >> 2) * ((h + 3) >> 2);
 // the picture t (already on the chip, its smaller copies made) turned into blocks, all its sizes: [{ data, width, height }], or null.
 // most(): how many blocks to do before stopping for a breath (yield: the next lot when it's asked for); none: all in one go
-function* blocks(renderer, k, kind, t, w, h, levels, most = null) {
+function* blocks(renderer, k, kind, t, w, h, levels, most = null, wait = false) {
   const gl = renderer.getContext(), B = k.base, src = renderer.properties.get(t).__webglTexture; if (!src) return null;
   const sizes = []; let total = 0; for (let i = 0; i < levels; i++) { const W = Math.max(1, w >> i), H = Math.max(1, h >> i); sizes.push([W, H, total]); total += blocksOf(W, H) * 16; }
   if (!B.buf || B.buf.byteLength < total) B.buf = new ArrayBuffer(total); const buf = B.buf;      // (one lot of memory, used for every one)
@@ -295,16 +301,21 @@ function* blocks(renderer, k, kind, t, w, h, levels, most = null) {
   if (!ready()) { renderer.resetState(); return null; } let left = most ? most() : Infinity, did = 0;
   for (let i = 0; i < sizes.length; i++) { const [W, H, at] = sizes[i], a = (W + 3) >> 2, b = (H + 3) >> 2;
     for (let y = 0; y < b;) { const n = left === Infinity ? b : Math.min(b - y, Math.max(1, Math.floor(left / a)));
-      gl.viewport(0, 0, a, b); gl.scissor(0, y, a, n); for (const q of KS) { gl.useProgram(q.pr); gl.uniform1i(q.u.lod, i); gl.uniform2i(q.u.size, W, H); gl.drawArrays(gl.TRIANGLES, 0, 3); } gl.readPixels(0, y, a, n, gl.RGBA_INTEGER, gl.UNSIGNED_INT, new Uint32Array(buf, at + y * a * 16, a * n * 4)); y += n; left -= a * n; did += a * n;
+      gl.viewport(0, 0, a, b); gl.scissor(0, y, a, n); for (const q of KS) { gl.useProgram(q.pr); gl.uniform1i(q.u.lod, i); gl.uniform2i(q.u.size, W, H); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+      if (wait) { gl.flush(); if (!rest()) return null; yield 0; if (gl.isContextLost() || !ready()) return null; }      // (asked for; read once whoever's asking says it's done)
+      gl.readPixels(0, y, a, n, gl.RGBA_INTEGER, gl.UNSIGNED_INT, new Uint32Array(buf, at + y * a * 16, a * n * 4)); y += n; left -= a * n; did += a * n;
       if (left <= 0 && !(y >= b && i === sizes.length - 1)) { if (!rest()) return null; yield did; did = 0; if (gl.isContextLost() || !renderer.properties.get(t).__webglTexture || !ready()) return null; left = most(); } } }
   if (!rest()) return null; if (most) yield did;
   return sizes.map(([W, H, at]) => ({ data: new Uint8Array(buf, at, blocksOf(W, H) * 16), width: W, height: H }));
 }
-const drain = (g) => { let r; do r = g.next(); while (!r.done); return r.value; };
+// (how many blocks next, from how long the last lot took: about EACH ms a turn, whatever the chip)
+const EACH = 12, nextLot = (most, d) => Math.round(Math.min(65536, Math.max(256, most * Math.min(2, Math.max(0.35, EACH / Math.max(1, d))))));
 const levelsOf = (t, w, h) => (t.generateMipmaps && t.minFilter !== THREE.NearestFilter && t.minFilter !== THREE.LinearFilter ? Math.floor(Math.log2(Math.max(w, h))) + 1 : 1);
-function squeezed(renderer, k, t, kind = 'sign') {
-  const w = t.image.width, h = t.image.height; renderer.initTexture(t); const mips = drain(blocks(renderer, k, kind, t, w, h, levelsOf(t, w, h))); if (!mips) return null;
-  const z = new THREE.CompressedTexture(mips, w, h, KINDS[kind].format, THREE.UnsignedByteType, t.mapping, t.wrapS, t.wrapT, t.magFilter, t.minFilter, t.anisotropy, t.colorSpace);
+async function squeezed(renderer, k, t, kind = 'sign') {      // (a test card)
+  const w = t.image.width, h = t.image.height; renderer.initTexture(t); const g = blocks(renderer, k, kind, t, w, h, levelsOf(t, w, h), null, true); let r; while (!(r = g.next()).done) await settled(renderer, 5000); return asNew(renderer, t, kind, w, h, r.value);
+}
+function asNew(renderer, t, kind, w, h, mips) {
+  if (!mips) return null; const z = new THREE.CompressedTexture(mips, w, h, KINDS[kind].format, THREE.UnsignedByteType, t.mapping, t.wrapS, t.wrapT, t.magFilter, t.minFilter, t.anisotropy, t.colorSpace);
   z.name = t.name; z.needsUpdate = true; renderer.initTexture(z); const gl = renderer.getContext(), bad = gl.getError() !== gl.NO_ERROR || gl.isContextLost();
   z.mipmaps = mips.map(m => ({ data: null, width: m.width, height: m.height }));      // (on the chip: that memory's the next sheet's)
   if (bad) { z.dispose(); return null; } return z;
@@ -320,20 +331,20 @@ precision highp float; uniform highp sampler2D s; out vec4 o; void main() { vec4
 }
 // A TEST CARD, once, before anything's trusted to it: a small picture (flat colours, letters' edges, a slope of colour, see-through) squeezed, drawn back
 // by the chip and looked at. A chip or a browser that gets it wrong never gets a sign
-function testCard(renderer, k, see) {
+async function testCard(renderer, k, see) {
   const N = 32, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#c0392b'; g.fillRect(0, 0, N, N); g.fillStyle = '#f4ead2'; g.fillRect(0, 0, 16, 16); g.fillStyle = '#12233f'; g.beginPath(); g.arc(8, 8, 5.3, 0, 7); g.fill();
   const gr = g.createLinearGradient(16, 0, 32, 0); gr.addColorStop(0, '#1b8a3a'); gr.addColorStop(1, '#ffe14d'); g.fillStyle = gr; g.fillRect(16, 0, 16, 16);
   if (see) { g.clearRect(0, 16, 32, 16); g.beginPath(); g.arc(8, 24, 5.3, 0, 7); g.fillStyle = '#c0392b'; g.fill(); const gf = g.createLinearGradient(18, 0, 32, 0); gf.addColorStop(0, 'rgba(27,63,139,0)'); gf.addColorStop(1, 'rgba(27,63,139,1)'); g.fillStyle = gf; g.fillRect(16, 16, 16, 16); }      // (see-through: a round one's edge, and a fade)
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const want = g.getImageData(0, 0, N, N).data, z = squeezed(renderer, k, t, see ? 'clear' : 'sign'); t.dispose(); if (!z) return false;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const want = g.getImageData(0, 0, N, N).data, z = await squeezed(renderer, k, t, see ? 'clear' : 'sign'); t.dispose(); if (!z) return false;
   const got = drawnBack(renderer, z, N, 'o = vec4(mix(1.055 * pow(max(l.rgb, vec3(0.0031308)), vec3(1.0 / 2.4)) - 0.055, l.rgb * 12.92, lessThanEqual(l.rgb, vec3(0.0031308))), l.a);'); if (!got) return false;
   let worst = 0, clear = 0; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const a = ((N - 1 - y) * N + x) * 4, b = (y * N + x) * 4; let e = Math.abs(got[a + 3] - want[b + 3]); for (let j = 0; j < 3; j++) e = Math.max(e, Math.abs(got[a + j] * got[a + 3] - want[b + j] * want[b + 3]) / 255); if (y < 16) worst = Math.max(worst, e); else clear = Math.max(clear, e); }      // (upside down on the chip, as three.js sends a canvas)
   if (see) MADE.clear = clear; else MADE.card = Math.max(worst, clear); return worst <= 24 && clear <= 48;
 }
 // (and the surface detail's: round bumps with a sharp crease between; its blue nothing, as the shader counts on)
-function testRelief(renderer, k) {
+async function testRelief(renderer, k) {
   const N = 32, px = new Uint8Array(N * N * 4), want = []; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const a = ((x % 16) - 7.5) / 11, b = ((y % 16) - 7.5) / 11, l = Math.hypot(a, b, 1), i = (y * N + x) * 4; px.set([a / l * 127.5 + 127.5, b / l * 127.5 + 127.5, 1 / l * 127.5 + 127.5, 255].map(Math.round), i);
     const n = [0, 1, 2].map(j => px[i + j] / 127.5 - 1), q = Math.hypot(...n); want.push(n[0] / q * 127.5 + 127.5, n[1] / q * 127.5 + 127.5, 0, 255); }
-  const t = new THREE.DataTexture(px, N, N, THREE.RGBAFormat); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; const z = squeezed(renderer, k, t, 'relief'); t.dispose(); if (!z) return false;
+  const t = new THREE.DataTexture(px, N, N, THREE.RGBAFormat); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; const z = await squeezed(renderer, k, t, 'relief'); t.dispose(); if (!z) return false;
   const got = drawnBack(renderer, z, N, 'o = l;'); if (!got) return false; let worst = 0; for (let i = 0; i < want.length; i++) worst = Math.max(worst, Math.abs(got[i] - want[i])); MADE.bumps = worst; return worst <= 12;
 }
 const allowed = () => typeof window === 'undefined' || !(window.__glLost || window.__noAstc);      // (__noAstc: the tests' before-and-after)
@@ -342,9 +353,14 @@ const note = (kind, n, ms) => { const q = MADE.by[kind] || (MADE.by[kind] = { n:
 
 // A PICTURE THE GAME HAS DRAWN (a canvas texture, solid), as an ASTC one on the chip in its place; the first is let go of. null if it can't be
 // (the caller goes on with the one it has). Its spare copy is NOT kept: it can't be sent to the chip again (memory.js looks after that)
-export function squeeze(renderer, t) {
+// In turns, behind the loading screen: the pub's sheets were a 2.6 s stop between them (tests/loadstops.test.mjs). However long it takes: they're the biggest pictures there are
+export async function squeeze(renderer, t) {
   if (!t || !t.image || !t.image.width || t.colorSpace !== THREE.SRGBColorSpace || !t.userData.solid || t.premultiplyAlpha || !allowed()) return null;
-  const k = kitOf(renderer, 'sign'); if (!k) return null; const t0 = performance.now(); let z = null; try { z = squeezed(renderer, k, t); } catch (e) { console.warn('astc', e); }
+  const t0 = performance.now(); let z = null, most = 4096;
+  try { await early(renderer, ['sign']); const k = await makeKit(renderer, 'sign'); if (!k) return null; const w = t.image.width, h = t.image.height; renderer.initTexture(t); await breath();
+    const g = blocks(renderer, k, 'sign', t, w, h, levelsOf(t, w, h), () => most); let r, a = performance.now();
+    while (!(r = g.next()).done) { most = nextLot(most, performance.now() - a); await breath(); a = performance.now(); }
+    z = asNew(renderer, t, 'sign', w, h, r.value); } catch (e) { console.warn('astc', e); }
   if (z) { globalThis.__squeezed && globalThis.__squeezed(renderer, t, z);      // (tests/astc.test.mjs: the two of them side by side)
     const w = t.image.width, h = t.image.height; t.dispose(); const ms = performance.now() - t0; MADE.n++; MADE.ms += ms; let n = 0; for (let i = levelsOf(t, w, h) - 1; i >= 0; i--) n += blocksOf(Math.max(1, w >> i), Math.max(1, h >> i)); note('sign', n, ms); MADE.by.sign.n++; } return z;
 }
@@ -373,14 +389,14 @@ function* inPlace(renderer, ts, kind, most) {
 // jobs: [[textures that share a picture], its kind, what to do when it's done]. Behind the loading screen: a breath every EACH ms, so its
 // animation keeps going. ms: the longest it may take in all (a very slow chip; __squeezeMs: the tests, whose chip is a program): whatever isn't
 // done by then stays as it was. alive: still wanted?
-const EACH = 12; export const SMALLEST = 256 * 256;      // (SMALLEST: anything under this many pixels is a third of a megabyte or less, and left alone)
+export const SMALLEST = 256 * 256;      // (SMALLEST: anything under this many pixels is a third of a megabyte or less, and left alone)
 async function work(renderer, jobs, { alive = () => true, ms = globalThis.__squeezeMs || 6000, next = [] } = {}) {
-  const t0 = performance.now(); let most = 4096, n = 0; const breath = () => new Promise(r => setTimeout(r, 0)), on = () => allowed() && alive();
+  const t0 = performance.now(); let most = 4096, n = 0; const on = () => allowed() && alive();
   if (!on() || !jobs.length) return 0; let last = '';
   for (const [ts, kind, done] of jobs) { if (!on() || performance.now() - t0 > ms) break;
-    try { if (kind !== last) { await early(renderer, [last = kind], jobs.map(j => j[1]).concat(next)); if (!on()) break; }
+    try { if (kind !== last) { await early(renderer, [last = kind], jobs.map(j => j[1]).concat(next)); await makeKit(renderer, kind); if (!on()) break; }
       const g = inPlace(renderer, ts, kind, () => most); for (;;) { const a = performance.now(), r = g.next(), d = performance.now() - a; if (r.done) { note(kind, 0, d); if (r.value) { MADE.by[kind].n++; n++; if (done) done(); } break; }
-      note(kind, r.value, d); most = Math.round(Math.min(65536, Math.max(256, most * Math.min(2, Math.max(0.35, EACH / Math.max(1, d)))))); await breath(); if (!on()) { g.return(); break; } } } catch (e) { console.warn('astc', e); }
+      note(kind, r.value, d); most = nextLot(most, d); await breath(); if (!on()) { g.return(); break; } } } catch (e) { console.warn('astc', e); }
   }
   if (alive()) restSqueezer(renderer); MADE.waits.push({ n, of: jobs.length, ms: Math.round(performance.now() - t0) }); return n;
 }

@@ -148,9 +148,9 @@ export function uploadNow(renderer, t) {
   t.__cvRef = new WeakRef(im); LEVELSRC.add(t.source); t.source.data = { width: im.width, height: im.height }; return freeCanvas(t, im);
 }
 // (the same, a quarter of the size on the chip where it can be: astc.js. The picture to use in its place, or null: then it's uploadNow's)
-export function uploadSmall(renderer, t) {
+export async function uploadSmall(renderer, t) {
   const im = t && t.image; if (!im || !isCanvas(im) || typeof WeakRef === 'undefined' || (t.userData && t.userData.keepCPU)) return null;
-  const z = squeeze(renderer, t); if (!z) return null;
+  const z = await squeeze(renderer, t); if (!z) return null;
   KEEP.add(z); KEEP.add(z.source); z.__cvRef = new WeakRef(im); LEVELSRC.add(z.source); freeCanvas(t, im); return z;
 }
 // THE LEVEL'S OTHER PICTURES the same (walls, floors, window views, the cans' labels), before any of them's been sent or drawn, one after another behind
