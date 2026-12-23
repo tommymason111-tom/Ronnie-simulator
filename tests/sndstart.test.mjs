@@ -52,6 +52,13 @@ async function mp(b, C) {
     await sleep(1000); await ev(G, () => { window.__shut = false; clearInterval(window.__deaf); RS.net.send = window.__was; });
     C.ok(await dealt(G, 8000), 'mp: the slow player never got into the round'); await sleep(300); const late = await ev(G, () => { const s = RS.director.snd; return { open: s.pickOpen, left: +(s.endsAt - s.clock).toFixed(1), me: !!s.mine() }; });
     C.ok(late.me && late.open && late.left > 2, `mp: the slow player's shop: ${JSON.stringify(late)}`); console.log(`  sndstart mp: waited ${waited.toFixed(1)}s for a slow player ("${txt.t}"), who then had ${late.left}s of the shop`);
+    // ---- the joiner turns into somebody else, twice, while bodies are still being made: the last one's who they are, on both screens, and the first is never finished
+    await start(); const up = await Promise.all([H, G].map(p => p.waitForFunction(() => { const s = RS.director.snd; return s && s.phase === 'buy' && s.botsDue.length > 0; }, null, { timeout: 20000, polling: 20 }).then(() => true, () => false)));
+    const be = (id) => ev(G, (id) => { document.getElementById('pause-char').click(); const b = document.querySelector(`#pause-char-grid button[data-id="${id}"]`); if (b) b.click(); return !!b; }, id), ids = await ev(G, () => { return ['ben', 'noah', 'dylan', 'harry', 'alfie'].filter(c => c !== RS.net.char).slice(0, 2); });
+    const turned = await be(ids[0]); await sleep(150); await ev(H, () => { window.__mid = [...RS.net.players.values()].map(p => p.avatar && p.avatar.c.rag); }); await be(ids[1]);
+    const gid = await ev(G, () => RS.net.id), who = await H.waitForFunction(([gid, c]) => { const p = RS.net.players.get(gid), g = p && p.avatar && p.avatar.c.rag; return p.char === c && g && g.mesh && g.group.parent ? { left: window.__mid.filter(x => x && x !== g && x.group.parent).length } : false; }, [gid, ids[1]], { timeout: 40000, polling: 100 }).then(h => h.jsonValue(), () => null);
+    const own = await G.waitForFunction(() => { const b = RS.director.snd.g.selfBody(); return b && b.c.rag.mesh && !RS.director.snd.undrawn(); }, null, { timeout: 60000, polling: 100 }).then(() => true, () => false);
+    C.ok(up.every(Boolean) && turned && who && !who.left && own, `mp: the joiner became somebody else while bodies were being made: ${JSON.stringify({ up, turned, who, own })}`)
     for (const [n, p] of [['host', H], ['joiner', G]]) C.ok(!p.errors.length, `mp: ${n}'s page errors: ` + [...new Set(p.errors)].slice(0, 4).join(' | '));
   } finally { await host.close(); }
 }
