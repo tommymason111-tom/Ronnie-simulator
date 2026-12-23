@@ -1,0 +1,86 @@
+{
+ "note": "tools/hands/prep.mjs: each person's hands as js/handrig.js measures them (js/bodyprep.js). Run it again when a model, handrig.js or bodyprep.js changes",
+ "src": "4e7479b8e9f0",
+ "files": {
+  "assets/squad/aidan_rig.prep": {
+   "glb": "95df7c88436e",
+   "kb": 53,
+   "ms": 342
+  },
+  "assets/squad/aidanw_rig.prep": {
+   "glb": "f400e948df71",
+   "kb": 70,
+   "ms": 288
+  },
+  "assets/squad/alfie_rig.prep": {
+   "glb": "c9a206746c79",
+   "kb": 66,
+   "ms": 153
+  },
+  "assets/squad/ben_rig.prep": {
+   "glb": "1f1e918fec7c",
+   "kb": 68,
+   "ms": 310
+  },
+  "assets/squad/chloe_rig.prep": {
+   "glb": "da686182437a",
+   "kb": 64,
+   "ms": 215
+  },
+  "assets/squad/connor_rig.prep": {
+   "glb": "2390e1c02e46",
+   "kb": 63,
+   "ms": 342
+  },
+  "assets/squad/dylan_rig.prep": {
+   "glb": "0f1df0768ed7",
+   "kb": 68,
+   "ms": 188
+  },
+  "assets/squad/ethan_rig.prep": {
+   "glb": "d0b819cae5ba",
+   "kb": 60,
+   "ms": 237
+  },
+  "assets/squad/harry_rig.prep": {
+   "glb": "96c61d83347a",
+   "kb": 72,
+   "ms": 143
+  },
+  "assets/squad/ian_rig.prep": {
+   "glb": "ee9fd2aa700f",
+   "kb": 75,
+   "ms": 405
+  },
+  "assets/squad/joe_rig.prep": {
+   "glb": "0ac7a8ceafae",
+   "kb": 58,
+   "ms": 243
+  },
+  "assets/squad/lewis_rig.prep": {
+   "glb": "aef06fa0df28",
+   "kb": 87,
+   "ms": 354
+  },
+  "assets/squad/noah_rig.prep": {
+   "glb": "715abbea8906",
+   "kb": 72,
+   "ms": 253
+  },
+  "assets/squad/oliver_rig.prep": {
+   "glb": "a2de1f8d9f1f",
+   "kb": 61,
+   "ms": 321
+  },
+  "assets/squad/ronnie_rig.prep": {
+   "glb": "601421bc7df4",
+   "kb": 76,
+   "ms": 545
+  },
+  "assets/squad/tommy_rig.prep": {
+   "glb": "7b233995d73b",
+   "kb": 59,
+   "ms": 349
+  }
+ }
+}

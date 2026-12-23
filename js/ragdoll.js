@@ -153,6 +153,9 @@ export function skinOf(gltf, old) {
         for (let i = 3; i < px.length; i += 4) px[i] = al[i - 2]; }              // (the mask's green, as three.js reads it)
       else for (let i = 3; i < px.length; i += 4) px[i] = 255;
       c.width = c.height = 1;
+      // (and the little copy's numbers, while the page has the graphics' answer anyway: asked for later, as a body's made in the middle of a round (anatomy.js skinTone, emotes.js skinColour), the
+      // whole game stood still till the graphics had caught up)
+      if (out.thumb) try { out.thumb.__px = out.thumb.getContext('2d').getImageData(0, 0, 128, 128).data; } catch (e) {}
       const t = new THREE.DataTexture(px, w, h, THREE.RGBAFormat);
       t.colorSpace = THREE.SRGBColorSpace; t.flipY = m.flipY; t.wrapS = m.wrapS; t.wrapT = m.wrapT; t.channel = m.channel;
       t.offset.copy(m.offset); t.repeat.copy(m.repeat); t.rotation = m.rotation; t.center.copy(m.center);
