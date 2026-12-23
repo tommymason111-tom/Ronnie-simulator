@@ -15,6 +15,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { part, merge, vcLambert } from '../geo.js';
 import { quality } from '../quality.js';
+import { late, breath } from '../breath.js';
 
 export const PLAIN = 0, WOOD = 1, FABRIC = 2, LEATHER = 3, METAL = 4, GLAZE = 5, PAINT = 6, STONE = 7;
 const GLOSS = [0, 0.35, 0.05, 0.45, 0.7, 0.85, 0.3, 0.12];      // each kind's usual gloss (0 matt .. 1 mirror)
@@ -26,7 +27,7 @@ const longAxis = (g) => { g.computeBoundingBox(); const s = g.boundingBox.getSiz
 export function tag(g, kind, gloss = GLOSS[kind], dir = null) {
   const d = (dir || longAxis(g)).clone().normalize(); if (d.y < 0) d.negate();
   const n = g.attributes.position.count, a = new Int8Array(n * 4), q = (v) => Math.round(Math.max(-1, Math.min(1, v)) * 127), v4 = [q(kind / 8), q(gloss), q(d.x), q(d.z)];
-  for (let i = 0; i < n; i++) a.set(v4, i * 4);
+  new Int32Array(a.buffer).fill(new Int32Array(new Int8Array(v4).buffer)[0]);      // (the four bytes at once)
   g.setAttribute('surf', new THREE.BufferAttribute(a, 4, true));      // (4 bytes a corner: the level has a lot of corners)
   return g;
 }
@@ -37,11 +38,12 @@ export function sp(geo, color, kind, pos = [0, 0, 0], rot = [0, 0, 0], { gloss =
   return tag(part(geo, color, pos, rot, scl), kind, gloss, d);
 }
 // tag every untagged part a builder made since k.parts[i0], by colour: pick(hex) -> [kind, gloss] (or a kind, or null)
-export function tagRange(k, i0, pick) {
-  for (let i = i0; i < k.parts.length; i++) { const g = k.parts[i]; if (g.attributes.surf) continue; const c = g.attributes.color; if (!c) continue;
-    const hex = new THREE.Color(c.getX(0), c.getY(0), c.getZ(0)).getHex(), r = pick(hex); if (r == null) continue;
+export function tagRange(k, i0, pick) { for (let i = i0; i < k.parts.length; i++) tagOne(k.parts[i], pick); }
+// (the whole level's, with turns in between: breath.js)
+export async function tagAll(k, pick) { for (const g of k.parts.slice()) { if (late()) await breath(); tagOne(g, pick); } }
+function tagOne(g, pick) { if (g.attributes.surf) return; const c = g.attributes.color; if (!c) return;
+    const hex = new THREE.Color(c.getX(0), c.getY(0), c.getZ(0)).getHex(), r = pick(hex); if (r == null) return;
     const [kind, gloss] = Array.isArray(r) ? r : [r, GLOSS[r]]; tag(g, kind, gloss); }
-}
 // merge parts into one mesh: the shared surface material if any of them says what it's made of
 export function meshOf(list) {
   const any = list.some(g => g.attributes.surf);

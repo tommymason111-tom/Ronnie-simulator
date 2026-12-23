@@ -18,7 +18,7 @@ import { Dormant } from './dormant.js';
 import { buildLidlExterior } from './lidlExterior.js';
 import { lidlLogo as drawLogo } from '../brands.js';
 import { part } from '../geo.js';
-import { moulding, tagRange, guessKind, reliefFromMaps, WOOD, METAL, GLAZE, PAINT, STONE } from './surface.js';
+import { moulding, tagAll, guessKind, reliefFromMaps, WOOD, METAL, GLAZE, PAINT, STONE } from './surface.js';
 import { frame, FACE, bev, gondola, tongs, bagRack, multideck, headerBoard, glassDoors, wireBins, cardOnStick, pallet as palletFit, crate, hangingSign, bracket, rollCage, tallBin, MD_TOP, COL, selfCheckout, queueRail, tillCounter, swivelChair, basketStack, trolley, tillPole, magRack, glassScreen, flowerStand, doorFrame, swingGate, bakeryBin, wickerBasket, bakeryGlazing, deckOven as deckOvenFit, rackOven, provingCabinet, rackTrolley, bakeBench, benchDough, flourSack, cartonTape, packLoad, palletRack, palletTruck, staffTable, mugAndWrapper, lockerBank, stripDoorKit, wallDressing, firePoint, snapFrame, cctvDome, shopWindows } from './shopfit.js';
 import { late, breath } from '../breath.js';
 
@@ -724,7 +724,7 @@ export async function buildSupermarket(scene) {
   if (late()) await breath();
   dorm.build(scene);
   if (late()) await breath();
-  tagRange(k, 0, (hex) => guessKind(hex, KNOWN));      // (every part says what it's made of: surface.js; the ones built with sp() already do)
+  await tagAll(k, (hex) => guessKind(hex, KNOWN));      // (every part says what it's made of: surface.js; the ones built with sp() already do)
   const room = await k.finish({
     name: 'Lidl',
     sky: 0xf4f8ff, ground: 0x8a8884, hemiI: 1.85, sun: 0xfff4e4, sunI: 1.2, sunPos: [5, 10, 3], ambient: 0.4,      // (less flat fill, more of a warm key from one side: the shelves get a lit side and a shadow side)

@@ -9,7 +9,8 @@ import { NavGrid } from '../nav.js';
 import { GlowBatch } from './glow.js';
 import { meshOf, sp, cushion, guessKind, WOOD, PAINT, FABRIC, LEATHER, METAL } from './surface.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { flushGround } from './ground.js';
+import { flushGround, groundReady } from './ground.js';
+import '../fastbounds.js';
 import { quality } from '../quality.js';
 import { CORE, crewNow } from '../crew.js';
 import { late, breath } from '../breath.js';
@@ -348,7 +349,7 @@ export class Kit {
       for (const [h, t, y] of [[0.1, 0.016, 0.05], [0.014, 0.009, 0.107]]) { const c = f.c + f.dir * t / 2; if (f.axis === 'x') this.box(t, h, L, c, y, m, skirt.color); else this.box(L, h, t, m, y, c, skirt.color); }
     }
     for (const f of ENDS.splice(0)) f();
-    flushGround(this);      // (the level's lawns and verges, one mesh each kind: ground.js)
+    await groundReady(this); flushGround(this);      // (the level's lawns and verges, one mesh each kind: ground.js)
     if (late()) await breath();
     this.flushInstances();
     this.mergeTexBoxes();

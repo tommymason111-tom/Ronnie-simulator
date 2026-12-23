@@ -44,7 +44,7 @@ import { takeOn, letOff } from './crew.js';
 import { Net, newCode } from './net.js';
 import { MPSync } from './mpsync.js';
 import { pcolOf, pcolDot } from './pcolors.js';      // (each player's own colour: a room can be twelve of the same character)
-import { foodGlow, warmFood, biteStats } from './foods.js';
+import { foodGlow, warmFood, foodsReady, biteStats } from './foods.js';
 import { FoodDetail } from './fooddetail.js';      // (steam off hot food, condensation on cold drinks)
 import { EMOTES, CHAR_EMOTES, EmotePlayer, emoteInfo, warmEmotes, emoteStats } from './emotes.js';
 import { mergeMaterialGroups, atlasSigns, viewW, viewH, forgetSigns } from './perf.js';
@@ -261,6 +261,7 @@ let time = 0;
 items.viewer = player.head;   // (food outlines show near you)
 items.avoid = () => { const out = [player.head]; try { for (const p of net.players.values()) if (p.pose && p.pose.h) out.push({ x: p.pose.h[0], z: p.pose.h[2] }); } catch (e) {} return out; };   // (net isn't set up yet while the first food goes out)
 // starting food: one of each on the snack station, more around the room
+await foodsReady([...(room.startFood || []), ...(room.big ? JUNK_TYPES : [])]);      // (their shapes first, a food at a time)
 for (const t of room.startFood || []) { if (late()) await breath(); items.spawn(t, items.freeSpawn()); }
 // special things placed by the level (the poop in the Oysterfleet toilet)
 const placeExtras = () => (room.extraItems || []).forEach(e => { if (items.items.some(i => i.type === e.type && !i.dead)) return; const it = items.spawn(e.type, e.pos); it.spawnScale = 1; it.obj.scale.setScalar(1); });

@@ -21,7 +21,7 @@ import { streetViewTex } from './kit.js';
 import { Dormant } from './dormant.js';
 import { NEW_ON, footOf, displayParts } from '../newitems.js';
 import { canGeo, canMat, CAN_R, CAN_H } from '../energycan.js';
-import { meshOf, sp, tag, tagRange, guessKind, reliefFromMaps, bev, moulding, turned as lathe, cushion, WOOD as KW, FABRIC as KF, LEATHER as KL, METAL as KM, GLAZE as KG, PAINT as KP, STONE as KS } from './surface.js';
+import { meshOf, sp, tag, tagAll, guessKind, reliefFromMaps, bev, moulding, turned as lathe, cushion, WOOD as KW, FABRIC as KF, LEATHER as KL, METAL as KM, GLAZE as KG, PAINT as KP, STONE as KS } from './surface.js';
 import { skyDome, waterMaterial, updateOutdoor, leafyHedge, leafyBall, pottedPlant, figTree, terrace, HAZE, grassTufts } from './outdoor.js';
 import { REST, REST_BOUNDS, REST_H, inRestaurant, inNewArea, buildRestaurant } from './oysterRestaurant.js';
 import { buildCarPark, inCarPark } from './carpark.js';
@@ -3554,7 +3554,7 @@ export async function buildPub(scene) {
   if (late()) await breath();
   backLand(k, scene);
   if (late()) await breath();
-  tagRange(k, 0, (hex) => guessKind(hex, KNOWN));      // (every part says what it's made of: surface.js; the ones built with sp() already do)
+  await tagAll(k, (hex) => guessKind(hex, KNOWN));      // (every part says what it's made of: surface.js; the ones built with sp() already do)
   if (late()) await breath();
   const room = await k.finish({
     name: 'The Oysterfleet',
@@ -3641,7 +3641,7 @@ export async function buildPub(scene) {
     // land all round cut up so each part goes with its side; the bulbs, the bottles and the other rows of one thing one by one)
     { const skip = new Set(west.map(w => w.o));
       if (late()) await breath();
-      SL.sort(scene, scene.children.slice(sceneStart).filter(o => !skip.has(o) && !o.userData.sign && o.name !== 'food batch'),
+      await SL.sort(scene, scene.children.slice(sceneStart).filter(o => !skip.has(o) && !o.userData.sign && o.name !== 'food batch'),
         { cut: (o) => !o.isInstancedMesh && !o.userData.cell && (/^ground: /.test(o.name) || o.geometry.attributes.position.count > 3000),
           fine: (o) => o.name === 'bulbs' || !!o.userData.static }); }
     // (and both put back straight after each draw: between draws every piece of the level is showing, so a ray, a test or

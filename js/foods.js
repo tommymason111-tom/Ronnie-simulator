@@ -1,6 +1,7 @@
 // Food & veg: low-poly merged meshes + a tiny custom physics engine
 // (sphere vs. room/furniture boxes). No physics library needed.
 import * as THREE from 'three';
+import { late as turnUp, breath } from './breath.js';
 import { FOODS, TUNING, pickJunk } from './config.js';
 import { part, merge, vcLambert, cyl, sph, box, sealSolid, solidPiecesSteps } from './geo.js';
 import { energyCan, pickVariant } from './energycan.js';
@@ -856,19 +857,24 @@ const hiOf = (type) => closeUp(type, () => sealSolid(solidOnly(HIALL[type](), ty
 // crumb, a topping hovering over the cheese) is taken out. Pieces count as touching if they come within 2.5mm of
 // a piece that's already part of the food, starting from the biggest.
 export const foodStats = {};
+// (three whole numbers as one: joined up as text it was most of a food's making)
+const near3 = (x, y, z) => Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) < 65000 ? (x + 65536) * 17179869184 + (y + 65536) * 131072 + (z + 65536) : x + ',' + y + ',' + z;
+// these foods' close-up shapes made ahead, with turns in between (breath.js): a place loading puts dozens down one after another
+export async function foodsReady(types) { for (const type of new Set(types)) { if (!HIALL[type] || hiCache[type] || hiGone.has(type)) continue;
+  if (turnUp()) await breath(); const g = HIALL[type](); if (turnUp()) await breath(); const s = solidOnly(g, type); if (turnUp()) await breath(); if (!hiCache[type]) hiCache[type] = sealSolid(s); } }
 function solidOnly(geo, name) {
   const pos = geo.attributes.position, n = pos.count, idx = geo.index ? geo.index.array : null, T = idx ? idx.length / 3 : n / 3;
   const vi = (t, k) => idx ? idx[t * 3 + k] : t * 3 + k;
   // vertices at the same spot are the same vertex; triangles sharing one are the same piece
-  const key = new Map(), id = new Int32Array(n); for (let i = 0; i < n; i++) { const k = Math.round(pos.getX(i) * 1e4) + ',' + Math.round(pos.getY(i) * 1e4) + ',' + Math.round(pos.getZ(i) * 1e4); let v = key.get(k); if (v === undefined) { v = key.size; key.set(k, v); } id[i] = v; }
+  const key = new Map(), id = new Int32Array(n); for (let i = 0; i < n; i++) { const k = near3(Math.round(pos.getX(i) * 1e4), Math.round(pos.getY(i) * 1e4), Math.round(pos.getZ(i) * 1e4)); let v = key.get(k); if (v === undefined) { v = key.size; key.set(k, v); } id[i] = v; }
   const par = new Int32Array(key.size).map((_, i) => i), find = (a) => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; };
   for (let t = 0; t < T; t++) { const a = find(id[vi(t, 0)]), b = find(id[vi(t, 1)]), c = find(id[vi(t, 2)]); par[b] = a; par[find(c)] = a; }
   const comps = new Map(); for (let i = 0; i < n; i++) { const r = find(id[i]); (comps.get(r) || comps.set(r, []).get(r)).push(i); }
   if (comps.size < 2) { foodStats[name] = { pieces: 1, removed: 0, tris: T }; return geo; }
   const list = [...comps.values()].sort((a, b) => b.length - a.length), E = 0.006, cell = (x) => Math.floor(x / E), grid = new Map();
-  const addPiece = (vs) => { for (const i of vs) { const k = cell(pos.getX(i)) + ',' + cell(pos.getY(i)) + ',' + cell(pos.getZ(i)); (grid.get(k) || grid.set(k, []).get(k)).push(i); } };
+  const addPiece = (vs) => { for (const i of vs) { const k = near3(cell(pos.getX(i)), cell(pos.getY(i)), cell(pos.getZ(i))); (grid.get(k) || grid.set(k, []).get(k)).push(i); } };
   const touches = (vs) => { for (const i of vs) { const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), cx = cell(x), cy = cell(y), cz = cell(z);
-    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) { const g = grid.get((cx + a) + ',' + (cy + b) + ',' + (cz + c)); if (g) for (const j of g) if ((pos.getX(j) - x) ** 2 + (pos.getY(j) - y) ** 2 + (pos.getZ(j) - z) ** 2 < E * E) return true; } } return false; };
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) { const g = grid.get(near3(cx + a, cy + b, cz + c)); if (g) for (const j of g) if ((pos.getX(j) - x) ** 2 + (pos.getY(j) - y) ** 2 + (pos.getZ(j) - z) ** 2 < E * E) return true; } } return false; };
   const keep = new Set([0]); addPiece(list[0]);
   for (let changed = true; changed;) { changed = false; for (let k = 1; k < list.length; k++) if (!keep.has(k) && touches(list[k])) { keep.add(k); addPiece(list[k]); changed = true; } }
   // anything still loose isn't thrown away: it's moved onto the food (the shortest way) until it touches, so the
