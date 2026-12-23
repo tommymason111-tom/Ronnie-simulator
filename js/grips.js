@@ -21,6 +21,7 @@
 // Old bodies (sessionStorage rs_rig = '0', no finger bones) get the simple version: the palm turned to the thing, the
 // fingers curled by the hold's amount, the thing against the palm.
 import * as THREE from 'three';
+import { readPrep } from './bodyprep.js';
 
 const DEG = Math.PI / 180;
 const PGAP = 0.0028;      // (a palm that bears a hold left further off it than this (metres) is a fault: rather a fit with it on)
@@ -1116,7 +1117,7 @@ function closeThumb(D, fit, S, T, s, st, spec, res, u, bendOnly = false) {
 // phone's screen to the eyes}), key (the surface's cache name if not the type), eat (0-1: how far it's come up to the
 // mouth, for a body with no eating clip)
 const BAKES = new Map(), _m4 = new THREE.Matrix4(), _m42 = new THREE.Matrix4(), _q4 = new THREE.Quaternion(), _q5 = new THREE.Quaternion(), _v4 = new THREE.Vector3(), _v5 = new THREE.Vector3(), _v6 = new THREE.Vector3(), _s4 = new THREE.Vector3();
-export const gripStats = { bakes: 0, ms: 0, worst: 0 };
+export const gripStats = { bakes: 0, ms: 0, worst: 0, ready: 0 };      // (ready: taken from a file, holdsAhead)
 // (sessionStorage rs_grips = '0': none of it, the way things were held before 2.31.274: placed at the hand, as it is)
 const OFF = (() => { try { return sessionStorage.getItem('rs_grips') === '0'; } catch (e) { return false; } })();
 export function holdItem(rag, side, obj, type, opts = {}) {
@@ -1145,12 +1146,31 @@ function bakeFor(rag, side, h) {
   if (h.bake && h.scale === s) return h.bake;
   const D = rag.digits && rag.digits[side]; if (!D) return null;
   const key = rag.modelKey + '|' + side + '|' + h.key + '|' + s;
-  let b = BAKES.get(key);
+  let b = BAKES.get(key) || aheadOf(rag.modelKey, side, h.key, s, D); if (b) BAKES.set(key, b);
   if (!b) { const S = surfaceOf(h.key, h.obj, h.spec.abs ? new THREE.Vector3(...h.spec.abs) : null); if (!S) return null; b = fitGrip(D, S, h.spec, s);
     if (!b || !b.T.elements.every(Number.isFinite)) { console.warn('grips: no fit for', h.type); return null; } BAKES.set(key, b);
     gripStats.bakes++; gripStats.ms += b.ms; gripStats.worst = Math.max(gripStats.worst, b.pen); }
   h.bake = b; h.scale = s; return b;
 }
+// A THING'S HOLDS WORKED OUT BEFOREHAND, one for everybody's hand (assets/squad/<thing>_holds.prep, made by tools/hands/holds.mjs: S&D's bomb, in
+// its carrier's hand as the shop opens and again as they plant it). Its surface and the fit were two seconds in one go on a slow phone,
+// and the first tap on the shop waited for it. The same hold to the last bit (tests/bombhold.test.mjs), and never a stale one: the file says which
+// spec, which shape of the thing (as it's made: its closest level) and which hand each was fitted to. Another one, no file, or not here yet: fitted
+// on the spot as ever, nothing waits. (sessionStorage rs_holdfile = '0': without it)
+const AHEAD = new Map(), near = (a, b, by) => !!a && !!b && a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) <= by), r5 = (x) => Math.round(x * 1e5) / 1e5;
+let VER = ''; try { VER = new URL(import.meta.url).search; } catch (e) {}      // (?v=<game version>: tools/stamp.py)
+// (the hand, in a few numbers: its axes, its joints, and a few points of its skin)
+export function handLooks(D) { const M = D.h.model, v = [M.n, D.half ? 1 : 0, D.HL]; for (const p of [D.palm, D.along, D.across, ...D.piv]) v.push(p.x, p.y, p.z); for (let i = 0; i < 8; i++) { const q = Math.floor((i + 0.5) * M.n / 8) * 3; v.push(M.P[q], M.P[q + 1], M.P[q + 2]); } return v.map(r5); }
+// (and the thing: how many corners, and the sums of their places in its own frame)
+export function thingLooks(obj) { const v = [0, 0, 0, 0], p = new THREE.Vector3(); const walk = (o, M) => { const A = o.geometry && o.geometry.attributes.position; if (A) for (let i = 0; i < A.count; i++) { p.fromBufferAttribute(A, i).applyMatrix4(M); v[0]++; v[1] += p.x; v[2] += p.y; v[3] += p.z; }
+  for (const c of o.children) { if (c.matrixAutoUpdate) c.updateMatrix(); walk(c, M.clone().multiply(c.matrix)); } }; walk(obj, new THREE.Matrix4()); return v.map(r5); }
+export async function holdsAhead(type, obj) {
+  try { if (OFF || AHEAD.has(type) || typeof DecompressionStream === 'undefined' || sessionStorage.getItem('rs_holdfile') === '0') return; AHEAD.set(type, null);
+    const looks = thingLooks(obj), res = await fetch('./assets/squad/' + type + '_holds.prep' + VER); if (!res.ok) return;
+    const d = readPrep(new Uint8Array(await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())); if (!d) return;
+    if (d.spec === JSON.stringify(GRIPS[type]) && near(d.looks, looks, 1e-3)) AHEAD.set(type, d.who); else console.warn('grips: the file\'s holds are not for this one, fitted here (node tools/hands/holds.mjs): ' + type); } catch (e) {}
+}
+function aheadOf(who, side, key, s, D) { const F = AHEAD.get(key), e = F && F[who + '|' + side], b = e && e.at[s]; if (!b || !near(e.hand, handLooks(D), 2.5e-4)) return null; gripStats.ready++; return { ...b, T: new THREE.Matrix4().fromArray(b.T), ms: 0 }; }
 // the old bodies' hold (no finger bones: one curl for the fingers): the thing against the palm, the palm turned to it,
 // and, round something (a glass, a ball, a handle), the fingers curled as far as wraps them round it: a finger's
 // length round a circle its radius (a pint: about half way; a thin handle: a fist). Anything else, the hold's own curl
