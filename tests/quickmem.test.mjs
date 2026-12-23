@@ -6,6 +6,7 @@
 //               the room server and of three lines of the game let them in. The live limit stays 20)
 //   QM=repeat   the same game three times on one page: what the third holds that the second didn't
 //   QM=frame    draw calls and triangles in one frame, counted at WebGL itself (lib/glcount.js), looking four ways from the start
+//   QM=tex      every picture on the graphics chip once settled: whose it is, size, format, MB (all of them in tests/results/quickmem-tex.json, TOP=n printed, 40)
 //   QM=meter    the meter itself: the clean-up's empty pieces aren't counted, a real 300MB is (and is over the leak limit)
 // PLACES=pub MODES=roam pick the map and the mode (the first of each). Nothing's measured until every body is built.
 // LIMITS below are the numbers reached: a change that goes over one fails.
@@ -67,6 +68,18 @@ async function frame(C, b, host) {
   if (process.env.TOP) for (const [k, l] of [['most triangles', w.top], ['most draws', w.topCalls]]) log(k + ': ' + l.map(([n, [c, t]]) => `${n}: ${c}/${Math.round(t / 1e3)}k`).join(' · '));
   out.frame = r; C.ok(c <= LIMITS.calls, `frame: ${c} draw calls (limit ${LIMITS.calls})`); C.ok(w.tris <= LIMITS.tris, `frame: ${w.tris} triangles (limit ${LIMITS.tris})`); return p;
 }
+async function tex(C, b, host) {
+  const p = await testRoom(b, host, 1), m = await meter(b, p); await pickGame(p, PLACE, MODE); await tapIn(p); await slowDraw(p); await built(1)(p); const s = await settle(m); log('settled');
+  const r = await p.evaluate(() => { const G = __glmem, P = RS.renderer.properties, names = new Map(), K = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'alphaMap', 'aoMap', 'bumpMap', 'lightMap', 'specularMap', 'displacementMap', 'envMap', 'gradientMap'];
+    const add = (t, n) => { const g = t && t.isTexture && P.get(t).__webglTexture, e = g && G.of(g); if (!e) return; const l = names.get(e) || names.set(e, new Map()).get(e); l.set(n, (l.get(n) || 0) + 1); };
+    const path = (o) => { const l = []; for (let x = o; x && x.type !== 'Scene' && l.length < 4; x = x.parent) if (x.name) l.push(x.name); return l.join('<') || o.type; }, bod = new Map([...RS.bodySpace.chars()].map(c => [c.rag && c.rag.group, 'body ' + (c.id || c.name || c.char || '')]));
+    const walk = (root, w) => root.traverse(o => { let who = ''; for (let x = o; x; x = x.parent) if (bod.has(x)) who = bod.get(x) + ' '; const n = w + who + path(o); if (o.isInstancedMesh) { add(o.instanceMatrix, n); add(o.morphTexture, n + ' morphs'); } if (o.skeleton) add(o.skeleton.boneTexture, n + ' bones');
+      for (const mt of [].concat(o.material || [])) { for (const k of K) add(mt[k], n + ' ' + (mt.name || '') + '.' + k); if (mt.uniforms) for (const [k, u] of Object.entries(mt.uniforms)) if (u && u.value) for (const t of [].concat(u.value)) add(t, n + ' ' + (mt.name || mt.type) + '.uniform ' + k); } if (o.shadow && o.shadow.map) { add(o.shadow.map.texture, n + ' shadow'); add(o.shadow.map.depthTexture, n + ' shadow depth'); } });
+    walk(RS.scene, ''); add(RS.scene.background, 'background'); add(RS.scene.environment, 'environment'); for (const rt of RS.renderer.__rtUsed || []) { for (const t of [].concat(rt.textures || rt.texture)) add(t, 'drawn into ' + (t.name || '')); add(rt.depthTexture, 'drawn into, depth'); }
+    return [...G.live].map(e => ({ n: names.has(e) ? [...names.get(e)].slice(0, 3).map(([k, c]) => k + (c > 1 ? ' x' + c : '')).join(' + ') + (names.get(e).size > 3 ? ` + ${names.get(e).size - 3} more` : '') : '(not found in the world)', w: e.w, h: e.h, fmt: e.fmt, levels: e.levels, mb: e.sum / 1e6, at: e.at, ctx: e.ctx })).sort((a, z) => z.mb - a.mb); });
+  const F = { 6408: 'rgba8', 32856: 'rgba8', 35907: 'srgb8', 34842: 'rgba16f', 34836: 'rgba32f', 33321: 'r8', 33323: 'rg8', 37840: 'astc4x4 srgb', 37808: 'astc4x4', 33189: 'depth16', 33190: 'depth24', 35056: 'depth24s8', 36012: 'depth32f' }; for (const t of r) t.fmt = F[t.fmt] || t.fmt;
+  const line = (t) => `${t.mb.toFixed(1)}MB ${t.w}x${t.h} ${t.fmt}${t.levels > 1 ? ' mips ' + Math.floor(t.levels) : ''}  ${t.n} [${t.at}]`; for (const t of r.slice(0, +(process.env.TOP || 40))) log(line(t)); log(`${r.length} pictures, ${r.reduce((a, t) => a + t.mb, 0).toFixed(0)}MB (settled ${MB(s.tex)}MB)`); out.tex = r; return p;
+}
 async function meterItself(C, b) {
   const p = await phonePage(b), m = await meter(b, p); await p.goto('http://game.local/version.json'); const a = await m.settled();
   const run = p.evaluate(() => import('/js/letgo.js').then(L => { window.keep = {}; return L.sweepNow([new WeakRef(window.keep)], { ms: 2500, each: 64, most: 64, drop: false }); })); let top = 0, sw = 0; const t = Date.now(); while (Date.now() - t < 2500) { const s = await m.sample(); if (s) { top = Math.max(top, s.est); sw = Math.max(sw, s.sw); } await sleep(40); } await run;
@@ -74,7 +87,7 @@ async function meterItself(C, b) {
   for (const [what, one, n] of [['1MB lists', 1e6, 300], ['8MB lists', 8388608, 36]]) { await p.evaluate(([one, n]) => { window.leak = []; for (let i = 0; i < n; i++) { const u = new Uint8Array(new ArrayBuffer(one)); u.fill(i + 1); leak.push(u); } }, [one, n]); const s = await m.settled(), d = MB(s.est - a.est); log(`300MB kept as ${what} reads ${d}MB`); C.ok(d > 290 && d > LIMITS.again, `meter: 300MB kept as ${what} reads only ${d}MB`); }
   return p;
 }
-const RUN = { load, players, repeat, frame, meter: meterItself };
+const RUN = { load, players, repeat, frame, tex, meter: meterItself };
 export default async function () {
   const C = checker('quickmem'); let host = null;
   try { for (const k of PARTS) { if (!RUN[k]) { C.ok(false, `QM=${k}: no such part (${Object.keys(RUN).join(', ')})`); continue; }
