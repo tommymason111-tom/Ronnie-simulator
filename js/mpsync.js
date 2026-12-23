@@ -345,7 +345,7 @@ export class MPSync {
         // (their model isn't here yet: they come in once it is, where you can't see it happen. After a few seconds of that,
         // where you can: with the poof people arrive with anywhere)
         const W = this.waiting || (this.waiting = new Map());
-        if (!squadUp(id)) { if (!W.has(id)) { W.set(id, 0); wantModels([squadUrl(id)]).then(() => squadAhead(id)); } continue; }
+        if (!squadUp(id)) { if (!W.has(id)) W.set(id, 0); const K = this.asking || (this.asking = new Set()); if (!K.has(id)) { K.add(id); wantModels([squadUrl(id)]).then(() => squadAhead(id)).catch(() => {}).finally(() => K.delete(id)); } continue; }      // (asked again if somebody else had the one that was made)
         if (W.has(id)) { const t = performance.now(), t0 = W.get(id) || t, pl = this.player; W.set(id, t0);
           if (!unseen(this.room, a[2], a[4], [{ head: pl.head, fwd: pl.fwd }])) { if (t - t0 < 6000) continue; const at = new THREE.Vector3(a[2], 0, a[4]); Character.onBlink && Character.onBlink(at, at); }
           W.delete(id); }

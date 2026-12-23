@@ -721,7 +721,7 @@ export const inFirst = (l) => [...l.filter(squadUp), ...l.filter(id => squadIn(i
 // their body made ahead (js/bodies.js), so they can come in without the game stopping to make it: is it ready? And: make it
 export const squadUp = (id) => { const u = squadUrl(id); return !u || (modelIn(u) && bodyUp(u)); };
 const bodyOf = (id) => { const d = SQUAD[id], mf = modelFor(d); return [mf.url, mf.body, d.shoes]; };
-export const squadAhead = (id) => (SQUAD[id] && SQUAD[id].model ? bodyAhead(...bodyOf(id)) : Promise.resolve());
+export const squadAhead = (id, n = 1) => (SQUAD[id] && SQUAD[id].model ? bodyAhead(...bodyOf(id), n) : Promise.resolve());
 export const squadSome = (ids, n) => bodySome(ids.filter(id => SQUAD[id] && SQUAD[id].model).map(bodyOf), n);
 const CAST_ALL = Object.keys(SQUAD).filter(s => !SQUAD[s].playerOnly && SQUAD[s].model);
 export function neededFor(mode, place, players = [], room = false) {

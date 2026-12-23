@@ -103,10 +103,11 @@ const whoFor = (mode, place, load) => { const N = neededFor(mode, place, [], fal
   return { who: [...new Set([...them, ...N.ids.filter(c => !pl.includes(c))])], any: N.any, pool }; };
 const bodiesUp = (mode, place) => { const W = whoFor(mode, place, false), rest = W.pool.filter(id => !W.who.includes(id)); return W.who.every(squadUp) && (WALK_IN.test(mode) ? rest.filter(squadIn).every(squadUp) : rest.filter(squadUp).length >= Math.min(W.any, rest.length)); };
 const bodiesFor = (mode, place, load = false, world = null) => { const { who, any, pool } = whoFor(mode, place, load), walkIn = WALK_IN.test(mode), rest = pool.filter(id => !who.includes(id));
-  const all = [...who.map(bodyFor), squadSome(rest, walkIn ? rest.length : any), ...(/^snd/.test(mode) ? [sndAhead(bodies.rest, world, skinOfMe())] : []), ...(mode === 'bbq' ? [foodAhead(GRILL_VEG, bodies.rest)] : []), ...(load ? [fpArms.ahead(myChar())] : [])];      // (your own arms as well: you're the first person you see)
+  const mates = load ? roomChars() : [], first = (id) => bodyFor(id, Math.max(1, mates.filter(c => c === id).length));      // (one each, where two of you play the same person)
+  const all = [...who.map(first), squadSome(rest, walkIn ? rest.length : any), ...(/^snd/.test(mode) ? [sndAhead(bodies.rest, world, skinOfMe())] : []), ...(mode === 'bbq' ? [foodAhead(GRILL_VEG, bodies.rest)] : []), ...(load ? [fpArms.ahead(myChar())] : [])];      // (your own arms as well: you're the first person you see)
   // (Free Roam and the rest where people walk in: everybody still on their way is waited for too, twenty seconds at most, so nobody's body is made while you play)
-  return () => (walkIn ? Promise.all([...who.map(bodyFor), ...(load ? [Promise.race([all[who.length], new Promise(r => setTimeout(r, 20000))])] : rest.filter(squadIn).map(squadAhead)), ...(load ? [fpArms.ahead(myChar())] : [])]) : Promise.all(all)); };
-const bodyFor = (id) => { if (id !== 'tommy') return squadAhead(id); const mf = modelFor(TOMMY_DEF); return bodies.ahead(mf.url, mf.body); };
+  return () => (walkIn ? Promise.all([...who.map(first), ...(load ? [Promise.race([all[who.length], new Promise(r => setTimeout(r, 20000))])] : rest.filter(squadIn).map(squadAhead)), ...(load ? [fpArms.ahead(myChar())] : [])]) : Promise.all(all)); };
+const bodyFor = (id, n = 1) => { if (id !== 'tommy') return squadAhead(id, n); const mf = modelFor(TOMMY_DEF); return bodies.ahead(mf.url, mf.body, undefined, n); };
 const skinOfMe = () => { const n = window.ronnieMP && window.ronnieMP.net, c = SQUAD[(n && n.char) || 'ronnie']; return (c && c.look && c.look.skin) || 0xf1c3a5; };
 const myChar = () => { const n = window.ronnieMP && window.ronnieMP.net, c = (n && n.char) || (window.ronnieMP && window.ronnieMP.char && window.ronnieMP.char().id) || 'ronnie'; return c === 'aidano' ? 'aidan' : c === 'tommy' || (SQUAD[c] && SQUAD[c].model) ? c : 'ronnie'; };
 const roomChars = () => { const n = window.ronnieMP && window.ronnieMP.net; return n && n.connected ? [n.char, ...[...n.players.values()].map(p => p.char)].filter(Boolean).map(c => c === 'aidano' ? 'aidan' : c) : []; };
@@ -2363,9 +2364,9 @@ if (window.ronnieMP && window.ronnieMP.role && !net.host) { if (net.wantHost && 
 const CHAR_ALIAS = { aidano: 'aidan' };
 // (another player whose model isn't here yet, someone just joined: sent for now, and they arrive with the poof once it's in.
 // Never a name over nobody)
-const bodyWait = new Set();
+const bodyWait = new Set(), bodyAsked = new Set();
 net.bodyIn = (p) => { const u = p.char && (p.char === 'tommy' ? modelFor(TOMMY_DEF).url : squadUrl(CHAR_ALIAS[p.char] || p.char)); if (!u) return true;
-  if (!modelIn(u) || !bodies.up(u)) { if (!bodyWait.has(p.id)) { bodyWait.add(p.id); wantModels([u]).then(() => bodyFor(CHAR_ALIAS[p.char] || p.char)); } return false; }
+  if (!modelIn(u) || !bodies.up(u)) { bodyWait.add(p.id); if (!bodyAsked.has(u)) { bodyAsked.add(u); wantModels([u]).then(() => bodyFor(CHAR_ALIAS[p.char] || p.char)).catch(() => {}).finally(() => bodyAsked.delete(u)); } return false; }      // (asked for again while anyone's without: two people playing the same person need one each. Asked for once a player, the second was never seen)
   if (bodyWait.delete(p.id) && p.pose && p.pose.h && !director.imposter && !director.prophunt && !director.snd) { const at = new THREE.Vector3(p.pose.h[0], 0, p.pose.h[2]); Character.onBlink && Character.onBlink(at, at); }
   return true; };
 net.makeAvatar = (p) => { if (!p.char) return null; p.char = CHAR_ALIAS[p.char] || p.char; if (p.char !== 'tommy' && !SQUAD_MP[p.char]) p.char = 'ronnie'; return new SquadPuppet(p); };   // (Ronnie too: his full-body model)
