@@ -416,7 +416,10 @@ export function buildPub(scene) {
     // a red beer mat or two, salt & pepper, a little cutlery pot
     // beer mats scattered about (2 to 5 of them, all different, some square, some round, a few hanging over the edge)
     const MATS = [[0xc8202a, 0xffffff], [0x1e6a32, 0xffffff], [0x1f4fbf, 0xffd400], [0x111111, 0xd4af37], [0xf2e8d0, 0x7a1f24], [0xffd400, 0xc8202a]];
-    const nm = 2 + Math.floor(Math.random() * 4), used = [];
+    // (seeded by where the table stands, as dressTable's things are: a room's players tell each other which mat, bottle or
+    //  chair was taken by its number in dorm.entries (mpsync.js 'wake'), so every game has to lay out the same ones)
+    const rm = seeded(x, z, 71);
+    const nm = 2 + Math.floor(rm() * 4), used = [];
     // do two mats (a square one 9.5cm across turned by a, or a round one 5cm in radius) really overlap? (by 2mm or more)
     const matsTouch = (p, q) => { if (p.round && q.round) return Math.hypot(p.x - q.x, p.z - q.z) < 0.098;
       const sq = p.round ? q : p, o = p.round ? p : q, c = Math.cos(sq.a), sn = Math.sin(sq.a), H = 0.0475;
@@ -428,9 +431,9 @@ export function buildPub(scene) {
       return ax.every(([ex, ez]) => { const l = Math.hypot(ex, ez), pr = (P) => P.map(([x, z]) => (x * ex + z * ez) / l); const A = pr(P1), B = pr(P2); return Math.min(Math.max(...A), Math.max(...B)) - Math.max(Math.min(...A), Math.min(...B)) > 0.002; }); };
     for (let i = 0; i < nm; i++) {
       let mx, mz, tries = 0;
-      do { mx = x + (Math.random() - 0.5) * (w - 0.06); mz = z + (Math.random() - 0.5) * (d - 0.06); tries++; } while (tries < 20 && (Math.hypot(mx - x, mz - z) < 0.16 || used.some(u => Math.hypot(mx - u.x, mz - u.z) < 0.08)));
+      do { mx = x + (rm() - 0.5) * (w - 0.06); mz = z + (rm() - 0.5) * (d - 0.06); tries++; } while (tries < 20 && (Math.hypot(mx - x, mz - z) < 0.16 || used.some(u => Math.hypot(mx - u.x, mz - u.z) < 0.08)));
       // (2.31.182) one lying over another sits on top of it, clear of all its layers (no z-fight); one beside it stays on the table
-      const [c1, c2] = MATS[Math.floor(Math.random() * MATS.length)], a = Math.random() * Math.PI * 2, round = Math.random() < 0.3, me = { x: mx, z: mz, round, a };
+      const [c1, c2] = MATS[Math.floor(rm() * MATS.length)], a = rm() * Math.PI * 2, round = rm() < 0.3, me = { x: mx, z: mz, round, a };
       const b0 = Math.max(y + 0.0008, ...used.filter(u => matsTouch(u, me)).map(u => u.top + 0.0002)), yy = b0 + 0.0015;
       me.top = b0 + 0.0047; used.push(me);
       if (round) { put(CYL(0.05, 0.05, 0.003, 16), c1, mx, mz, 0, 0, yy, 0); put(CYL(0.038, 0.038, 0.002, 16), c2, mx, mz, 0, 0, yy + 0.0015, 0); put(CYL(0.03, 0.03, 0.0025, 16), c1, mx, mz, 0, 0, yy + 0.002, 0); }
@@ -440,7 +443,7 @@ export function buildPub(scene) {
         else dorm.add('beermat', mx, yy + 0.0015, mz, a, mv, 0, 0, { r: 0.08 }); }
     }
     dorm.add('condiment', x - 0.03, y + 0.0375, z, 0, 3, 0, 0, { r: 0.07 }); dorm.add('condiment', x + 0.03, y + 0.0375, z, 0, 4, 0, 0, { r: 0.07 });       // salt and pepper
-    { const r3 = Math.random(); if (r3 < 0.6) dorm.add('condiment', x + 0.09, y + 0.035, z - 0.06, Math.random() * 6.28, r3 < 0.3 ? 0 : r3 < 0.45 ? 1 : 2, 0, 0, { r: 0.08, surf: y }); }   // ketchup, brown sauce or vinegar
+    { const r3 = rm(); if (r3 < 0.6) dorm.add('condiment', x + 0.09, y + 0.035, z - 0.06, rm() * 6.28, r3 < 0.3 ? 0 : r3 < 0.45 ? 1 : 2, 0, 0, { r: 0.08, surf: y }); }   // ketchup, brown sauce or vinegar
     tentCard(x - 0.12, y, z - 0.06, 0.3 + (x * 7) % 1);
     put(new RoundedBoxGeometry(0.1, 0.07, 0.06, 1, 0.006), 0x8a5a2a, x, z + 0.08, 0, 0, y + 0.035, 0); for (let i = 0; i < 4; i++) put(CYL(0.003, 0.003, 0.12, 4), 0xc8ccd0, x - 0.03 + i * 0.02, z + 0.08, 0, 0, y + 0.1, 0);
     k.spawns.push(new THREE.Vector3(x + w * 0.22, y + 0.08, z), new THREE.Vector3(x - w * 0.24, y + 0.08, z + 0.04));
