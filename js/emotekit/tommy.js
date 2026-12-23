@@ -73,13 +73,14 @@ export function ball(em, t) {
   let look = null;
   if (!warm && out) {
     b.scale.setScalar(kH * (1 + 0.04 * Math.sin(t * 9)));      // (it throbs, a bit)
+    // (his hand stays cupped as it held it while the ball's in the air (let go of and taken again, it flipped over as each
+    // throw landed); the ball goes from where it left it up and back down into wherever that hand is by then)
+    st.held = K.hold(em, 'R', b, 'apple', { key: 'apple#tball' }); look = up && st.at ? st.at : st.held ? b.position : null;
     if (up) { const [a, z] = TOSS[ti], s = st['t' + ti] || (st['t' + ti] = {});
-      if (st.held) { K.letGo(em, 'R'); st.held = false; } if (b.parent !== em.scene) em.scene.attach(b);
-      if (!s.p0) { s.p0 = b.position.clone(); s.r0 = b.rotation.x; }      // (where it left his hand: it lands back where his hand will be, the flick and the give allowed for)
-      const T = z - a, k = (t - a) / T, p1 = _a.copy(s.p0).addScaledVector(Y, (handOff(z) - handOff(a)) * kH);
-      b.position.lerpVectors(s.p0, p1, k).addScaledVector(Y, 4.9 * T * T * k * (1 - k)); b.rotation.x = s.r0 + 9 * (t - a);
-      look = b.position;
-    } else { st.held = K.hold(em, 'R', b, 'apple', { key: 'apple#tball' }); look = st.held ? b.position : null; }
+      K.late(em, () => { if (b.parent !== em.scene) em.scene.attach(b); const T = z - a, k = (t - a) / T;
+        if (!s.p0) s.p0 = b.position.clone();
+        b.position.lerpVectors(s.p0, _a.copy(b.position), k).addScaledVector(Y, 4.9 * T * T * k * (1 - k)); b.quaternion.premultiply(_q.setFromAxisAngle(X, Math.PI * 2 * k)); (st.at || (st.at = new THREE.Vector3())).copy(b.position); });
+    } else st.at = null;
   }
   // ---- his body: bent to it; leant back and knees going with each tug; watching the ball (up, and back down)
   let lk = 0; if (look) { const hp = K.fk(em, 'head', bob).p, dx = look.x - hp.x, dz = look.z - hp.z; lk = Math.atan2(look.y - hp.y, Math.max(0.15, Math.hypot(dx, dz))); }
