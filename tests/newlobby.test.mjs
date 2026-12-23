@@ -31,7 +31,7 @@ import path from 'path';
 import { launch, newPage as page0, sleep, checker, ROOT } from './lib/game.mjs';
 const newPage = async (...a) => { const p = await page0(...a); p.setDefaultTimeout(150000); p.setDefaultNavigationTimeout(180000); return p; };      // (a page load or a tap can be a minute with nothing but a processor to draw on)
 import { startRoomHost } from './lib/roomhost.mjs';
-const PARTS = (process.env.NL || 'title,back,name,pages,you,room,crowd,props,heads,bots,town,roads,friends,game,bring').split(','), DIR = process.env.SHOT_DIR || '';
+const PARTS = (process.env.NL || 'title,back,name,pages,you,room,view,crowd,props,heads,bots,town,roads,friends,game,bring').split(','), DIR = process.env.SHOT_DIR || '';
 const lib = (f) => fs.readFileSync(path.join(ROOT, 'tests/lib', f), 'utf8');
 const SIZES = [['phone', 390, 844, true], ['small', 360, 640, true], ['side', 844, 390, true], ['pc', 1280, 720, false], ['tablet', 820, 1180, true]];
 const named = (p, n = 'big_ron_99') => p.addInitScript((n) => { try { if (!localStorage.getItem('rs_uname')) localStorage.setItem('rs_uname', n); } catch (e) {} }, n);
@@ -158,11 +158,19 @@ export default async function () {
     // (and every name's where the page thinks it is)
     const off = () => { const z = LobbyUI.state.z, L = document.getElementById('lob').getBoundingClientRect(), D = [...document.querySelectorAll('#lob .nt')].map(e => e.getBoundingClientRect()); return LobbyUI.spots.tags.filter(t => !D.some(q => Math.abs(q.left - L.left - t.x * z) < 4 && Math.abs(q.top - L.top - t.y * z) < 4)).map(t => [t.id, Math.round(t.x), Math.round(t.y)]); };
     if (!await until(p, `(${off})().length === 0`, null, 20000)) C.ok(false, `names that never got where they were going: ${JSON.stringify(await p.evaluate(`(${off})()`))}`); };
+  // (asked once more if the wait runs out: a page that's busy that long never got to say)
+  const up = () => !!document.querySelector('#lob .pg.hi #lob-hi img') && document.querySelector('#lob-hi img').naturalWidth > 0;
+  // five in on a bad line: the picture from higher up fails twice, and the camera still goes up when it comes.
+  const view = async () => {
+    const p = await newPage(b, { width: 390, height: 844, mobile: true }); await named(p); let no = 0; await p.route('**/hi_pub.webp*', r => (no++ < 2 ? r.abort() : r.fallback())); await p.goto('http://game.local/index.html'); await sleep(1200); await home(p); await fill(p, 5);
+    C.ok(await until(p, up, null, 60000) || await p.evaluate(up), `view: the picture didn't come the first ${no} times, and the camera never went up`); C.ok(no > 2, `view: the picture was only asked for ${no} times`);
+    errs('view', p); await p.context().close();
+  };
   const crowd = async ([n, w, h, mobile]) => {
     const p = await newPage(b, { width: w, height: h, mobile }); await named(p); await p.addInitScript(() => { try { localStorage.setItem('rs_lastkill', JSON.stringify({ at: Date.now() - 60000, st: 'new game: snd', p: 'pub', md: 'roam', fk: 4, mem: 900, v: '9.9.9' })); } catch (e) {} });      // (with the CLOSED button up)
     await p.goto('http://game.local/index.html'); await sleep(1200); await home(p); await sleep(1500); const LINES = ['ONE DAY OLDER!', 'I CAN SEE MY HOUSE FROM HERE', 'GLAD ALL OVER, GLAD ALL OVER', 'NEXT STOP: ISTANBUL. NEW HAIR, LADS'];
     for (const k of [2, 4, 5, 6, 8, 10, 15, 20]) {
-      await fill(p, k); if (k > 4) C.ok(await until(p, () => !!document.querySelector('#lob .pg.hi #lob-hi img') && document.querySelector('#lob-hi img').naturalWidth > 0, null, 60000), `crowd ${n} ${k}: the camera never went up`); await sleep(1100); await settled(p);
+      await fill(p, k); if (k > 4) C.ok(await until(p, up, null, 60000) || await p.evaluate(up), `crowd ${n} ${k}: the camera never went up: ${JSON.stringify(await p.evaluate(() => { const i = document.querySelector('#lob-hi img'); return [document.querySelector('#lob .pg').className, i && i.naturalWidth, LobbyUI.state.pg, document.querySelectorAll('.nt').length]; }))}`); await sleep(1100); await settled(p);
       // (more than four: on the ground of the picture from higher up, which fills the page, and the street under it gone. Four or fewer: as it always was)
       const g = await p.evaluate(() => { const pg = document.querySelector('#lob .pg.home'), i = document.querySelector('#lob-hi img'), hi = pg.classList.contains('hi'), q = i && i.getBoundingClientRect(), wide = q && q.width > q.height, sk = document.querySelector('#lob-bg > img').getBoundingClientRect(), feet = [...document.querySelectorAll('#lob .pl')].map(e => e.getBoundingClientRect().bottom); return { hi, fills: !hi || (q.left <= 1 && q.right >= innerWidth - 1 && q.bottom >= innerHeight - 1), off: hi ? feet.filter(y => y < q.top + q.height * (wide ? 742 / 1200 : 1015 / 2532) - 2 || y > innerHeight).length : 0, st: getComputedStyle(document.querySelector('#lob-bg .str')).opacity, sky: sk.top <= 0.5 && sk.left <= 0.5 && sk.right >= innerWidth - 0.5 && (hi || sk.bottom >= innerHeight * 0.75) ? 1 : [sk.left, sk.top, sk.right, sk.bottom].map(Math.round), feet: LobbyUI.spots.tags.filter(t => { const b = LobbyUI.spots.bodies[LobbyUI.spots.faces.findIndex(f => f.id === t.id)]; return t.y > b.y + b.h * 0.8; }).length }; });
       C.ok(g.sky === 1, `crowd ${n} ${k}: the sky stops short of the page: ${JSON.stringify(g.sky)}`); C.ok(!g.feet, `crowd ${n} ${k}: ${g.feet} names down at people's feet`);
@@ -333,7 +341,7 @@ export default async function () {
     } finally { await host.close(); }
   };
   try {
-    const jobs = []; for (const k of PARTS) { if (k === 'title') for (const s of SIZES) jobs.push(() => title(s)); else if (['pages', 'crowd', 'heads', 'town'].includes(k)) for (const s of SIZES.filter(q => !process.env.SIZE || q[0] === process.env.SIZE)) jobs.push(() => ({ pages, crowd, heads, town })[k](s)); else jobs.push({ back, name, you, room, props, bots, roads, friends, game, bring }[k]); }
+    const jobs = []; for (const k of PARTS) { if (k === 'title') for (const s of SIZES) jobs.push(() => title(s)); else if (['pages', 'crowd', 'heads', 'town'].includes(k)) for (const s of SIZES.filter(q => !process.env.SIZE || q[0] === process.env.SIZE)) jobs.push(() => ({ pages, crowd, heads, town })[k](s)); else jobs.push({ back, name, you, room, view, props, bots, roads, friends, game, bring }[k]); }
     let i = 0; const run = async () => { while (i < jobs.length) { const j = jobs[i++]; try { await j(); } catch (e) { C.ok(false, 'CRASHED: ' + String(e.stack || e).slice(0, 400)); } } }; await Promise.all([run(), run()]);      // (two at a time)
   } finally { await b.close(); }
   return C.fails;

@@ -85,17 +85,17 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
     for (const [x, T] of next) { SL.forEach((k, i) => { if (x[k] !== T[i]) x[k] = T[i]; }); const f = x.onBeforeCompile, key = 'lob|' + x.customProgramCacheKey(); x.customProgramCacheKey = () => key; x.onBeforeCompile = function (sh, q) { f.call(this, sh, q); if (sh.uniforms.uDetail) { sh.uniforms.uDetail = { value: null }; sh.uniforms.uDetStr = { value: 0 }; } }; x.needsUpdate = true; }
     m.skin = 2;
   }
-  function step(m, dt, real = dt) {
+  function step(m, dt) {
     const c = m.c, g = c.rag; if (!g.mesh || !g.pose) return; if (!m.skin) { m.skin = 1; own(m).catch((e) => { console.warn('lobby3d', m.ch, e); m.bad = true; told(m.id); }); }
     // where they are on the screen, and how fast that is on their own two feet
-    let sp = tread && !m.em.active ? tread.dir * 1.5 : 0; if (m.go && m.up) { const f = m.go, t = Math.min(1, (f.t += real) / f.s), e = f.walk ? t : ease(t), x = m.x; m.x = lerp(f.x, f.to.x, e); m.y = lerp(f.y, f.to.y, e); m.k = lerp(f.k, f.to.k, e); if (f.w !== f.to.w) m.w = t >= 1 ? f.to.w : { X: lerp(f.w.X, f.to.w.X, e), h: lerp(f.w.h, f.to.w.h, e), d: lerp(f.w.d, f.to.w.d, e), p: lerp(f.w.p, f.to.w.p, e) }; sp = (m.x - x) / m.k / real; if (t >= 1) { m.go = null; if (m.bye) { drop(m); return; } } }
+    let sp = tread && !m.em.active ? tread.dir * 1.5 : 0; if (m.go && m.up) { const f = m.go, t = Math.min(1, (f.t += dt) / f.s), e = f.walk ? t : ease(t), x = m.x; m.x = lerp(f.x, f.to.x, e); m.y = lerp(f.y, f.to.y, e); m.k = lerp(f.k, f.to.k, e); if (f.w !== f.to.w) m.w = t >= 1 ? f.to.w : { X: lerp(f.w.X, f.to.w.X, e), h: lerp(f.w.h, f.to.w.h, e), d: lerp(f.w.d, f.to.w.d, e), p: lerp(f.w.p, f.to.w.p, e) }; sp = (m.x - x) / m.k / dt; if (t >= 1) { m.go = null; if (m.bye) { drop(m); return; } } }
     m.sp = lerp(m.sp, sp, 1 - Math.exp(-dt * 12)); const v = Math.abs(m.sp); m.ww = lerp(m.ww, v > 0.25 ? 1 : 0, 1 - Math.exp(-dt * 9)); if (m.ww < 0.004) m.ww = 0;
     if (m.sv) { m.yaw += m.sv * dt; m.sv *= Math.exp(-dt * 3.2); if (Math.abs(m.sv) < 0.02) m.sv = 0; }      // (let go of mid-turn: carries on a little)
     if (m.rnd) { m.rnd.t = Math.min(1, m.rnd.t + dt / 1.1); m.yaw = lerp(m.rnd.a, m.rnd.b, ease(m.rnd.t)); if (m.rnd.t >= 1) m.rnd = null; }
     m.face = lerp(m.face, v > 0.25 ? Math.sign(m.sp) * 1.15 : 0, 1 - Math.exp(-dt * 8));
     g.root.x = 0; g.root.z = 0; g.yaw = m.yaw + m.face; c.setIdlePose(c.t += dt); if (m.ww) c.walkPose(dt, Math.min(3.4, v), m.ww); g.pose.head.identity();
-    if (m.em.active) m.em.update(dt, false); else if (c.flinchDir) c.applyFlinch(dt);
-    g.animate(dt); g.sync(); if (m.em.active) m.em.place(); else if (m.was) { m.was = false; const f = m.done; m.done = null; if (f) f(); }
+    if (m.em.active) m.em.update(m.em.t < 0.1 ? Math.min(0.05, dt) : dt, false); else if (c.flinchDir) c.applyFlinch(dt);
+    g.animate(Math.min(0.05, dt)); g.sync(); if (m.em.active) m.em.place(); else if (m.was) { m.was = false; const f = m.done; m.done = null; if (f) f(); }
     c.fx.position.set(0, 0, 0);
     if (!m.up && m.skin === 2 && ++m.n > 2 && (g.clips || performance.now() - m.t0 > 4000)) { m.up = true; told(m.id); }      // (stood properly, not in the pose the model was made in)
   }
@@ -148,13 +148,13 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
   }
   function frame(now) {
     raf = on ? requestAnimationFrame(frame) : 0; if (!on || dead) return;
-    const real = Math.min(0.25, Math.max(0.001, (now - last) / 1000)), dt = Math.min(0.05, real); last = now;      // (real: walking in and moving along take as long on a slow phone as on a quick one, not for ever)
+    const dt = Math.min(0.25, Math.max(0.001, (now - last) / 1000)); last = now;      // (a real quarter of a second, not the game's twentieth: walking in, turning round and emotes take as long on a slow phone as on a quick one)
     if (queue.length && !busy) { const m = queue.shift(); if (men.get(m.id) === m && !m.gone) { busy = true; try { build(m); } catch (e) { console.warn('lobby3d', m.ch, e); m.bad = true; }
       const wait = () => { if (dead || m.gone || m.bad || m.up || performance.now() - m.t0 > 20000) busy = false; else setTimeout(wait, 60); }; wait(); } }      // (one model at a time: a phone unpacks each in one go)
     r.clear();
     if (tread && (tread.t -= dt) <= 0) tread = null;
     const list = [...men.values()].filter(m => m.c && !m.bad && !m.hide).sort((a, b) => a.z - b.z), up = [];
-    for (const m of list) { try { step(m, dt, real); } catch (e) { console.warn('lobby3d', m.ch, e); m.bad = true; told(m.id); continue; } if (m.up && !m.gone) up.push(m); }
+    for (const m of list) { try { step(m, dt); } catch (e) { console.warn('lobby3d', m.ch, e); m.bad = true; told(m.id); continue; } if (m.up && !m.gone) up.push(m); }
     if (up.some(m => m.em.active)) for (const m of men.values()) if ((!m.up || m.bad) && !m.hide && !m.bye && !(m.go && m.go.walk) && (flat(m.ch) || {}).ok) up.push(m);
     people(up.sort((a, b) => a.z - b.z)); moved();
     if (!busy && !queue.length && list.length) try { warmEmotes(list.some(m => m.em && m.em.active) ? 0.5 : 3); } catch (e) { /* (props made ahead: only ever a head start) */ }

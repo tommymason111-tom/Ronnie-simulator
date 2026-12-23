@@ -287,7 +287,12 @@
   const layOf = (n) => (S.wide ? LAYW : LAY)[slotsFor(n)];
   // more than four in: from higher up (js/lobbyfit.js high), once that picture's here. hiP: the places whose picture is
   const hiP = new Map(), hiGot = new Map(), hiKey = (pl) => (S.wide ? 'hw_' : 'hi_') + pl, hiHas = (pl) => hiP.get(hiKey(pl)) === 1;
-  function hiGet(pl) { const k = hiKey(pl); if (hiP.has(k)) return hiGot.get(k); hiP.set(k, 0); const i = new Image(); i.src = u(k); const p = i.decode().then(() => { hiP.set(k, 1); if (S.on && S.pg === 'home' && pl === S.plc && all().length > 4) sync(); }, () => { hiP.set(k, -1); }); hiGot.set(k, p); return p; }      // (no picture: everybody stands where they always did)
+// (it didn't come, on a bad line: asked for again, and again, till it does. Loaded but the browser won't say it's ready to draw: that'll do)
+  function hiGet(pl) {
+    const k = hiKey(pl); if (hiP.has(k)) return hiGot.get(k); hiP.set(k, 0);
+    const p = (async () => { for (let n = 0; ; n++) { const i = new Image(), late = new Promise(r => { i.onload = () => setTimeout(r, 2500); }); i.src = u(k); await Promise.race([i.decode(), late]).catch(() => {}); if (i.naturalWidth) break; await nap(Math.min(15000, 1000 * 2 ** n)); if (!S.on) { hiP.delete(k); hiGot.delete(k); return; } }
+      hiP.set(k, 1); if (S.on && S.pg === 'home' && pl === S.plc && all().length > 4) sync(); })(); hiGot.set(k, p); return p;
+  }
   const hiView = (n) => { if (n < 3 || (S.low && !S.wide)) return null; const pl = streetPl(); hiGet(pl); if (n < 5 || !hiHas(pl)) return null; const { top, lh, fl } = hometop(); return FIT.high({ wide: S.wide, n: slotsFor(n), W: S.w, H: S.h, floor: S.h - fl, top: top + lh + (S.wide ? (S.low ? 2 : 10) : 40), walls: fixed() }); };      // (40: a name, and a line for notices)
   const highUp = (p, s) => tall(p) * s.k * (s.r || 1);      // how tall somebody is on the page
   function rows(P, V) {
