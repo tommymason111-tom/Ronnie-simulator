@@ -94,7 +94,12 @@ export default async function () {
         const it = I.spawn(type, new T.Vector3(0, -30, 0)); RS.sim(1 / 30, 1 / 30); const g = it.obj.children[0].levels[0].object.geometry, b = it.def.bites > 1 ? (F.flushCuts(), F.biteGeo(type, g, 1, it.def.bites), F.flushCuts(), F.biteGeo(type, g, 1, it.def.bites)) : g;
         out.bites.push([type, it.def.bites, !!b && (it.def.bites < 2 || b.userData.bitten > 0)]); I.remove(it);
         if (spec.show) { const d = F.itemParts(type); out.show.push([type, d.length === 1 && !!d[0][1].userData.newFood && d[0][0].index.count / 3 < 1500 && !!d[0][0].userData.distant]); } }
+      // every lighter level is the same shape as its close-up (its surface area within a third: indices on the wrong points
+      // draw long random triangles)
+      const area = (g) => { const P = g.attributes.position, ix = g.index.array, a = new T.Vector3(), b2 = new T.Vector3(), c = new T.Vector3(); let s = 0; for (let i = 0; i < ix.length; i += 3) { a.fromBufferAttribute(P, ix[i]); b2.fromBufferAttribute(P, ix[i + 1]).sub(a); c.fromBufferAttribute(P, ix[i + 2]).sub(a); s += b2.cross(c).length(); } return s; };
+      out.lods = []; for (const m of NI.allModels()) for (const lv of [m.lod1, m.lod2]) lv.forEach((p2, i) => { const k = area(p2.geo) / area(m.hi[i].geo); if (!(k > 0.6 && k < 1.34)) out.lods.push(m.name + ' ' + p2.part + ' ' + k.toFixed(2)); });
       return out; });
+    C.ok(!sw.lods.length, 'lighter levels of another shape: ' + sw.lods.slice(0, 6).join(', '));
     for (const [t, n, ok] of sw.bites) C.ok(ok, `${t}: the new model wasn't bitten through (${n} bites)`);
     for (const [t, ok] of sw.show) C.ok(ok, `${t}: its shop display isn't the new model's lighter level`);
     C.ok(sw.bites.length >= 22 && sw.show.length >= 19, `only ${sw.bites.length} foods, ${sw.show.length} displays checked`);
