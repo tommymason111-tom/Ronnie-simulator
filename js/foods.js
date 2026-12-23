@@ -755,14 +755,15 @@ function* farSteps(hi, late, budget = FAR_TRIS) {
 const farQueued = new Set();
 // (a food's new close-up came in after its far shapes were made from the old one: newitems.js, Item.remodel)
 export function refar(type) { if (!farQueued.has(type)) return; farQueued.delete(type); if (geoCache[type]) geoCache[type].userData.fromClose = false; }
-function queueFar(type, hi) {
-  if (farQueued.has(type) || !geoCache[type] || geoCache[type].userData.fromClose) return; farQueued.add(type);
-  cutJobs.push({ make: () => farSteps(hi, late, RICH.has(type) ? FAR_RICH : FAR_TRIS), geo: null, done: (g) => {
-    const old = geoCache[type], fresh = sealSolid(g, true); if (!old) return;
+// (hiNow: asks for the close-up as the job starts, so a job that's waiting isn't what keeps it: restFood)
+function queueFar(type, hiNow) {
+  if (farQueued.has(type) || !geoCache[type] || geoCache[type].userData.fromClose) return; farQueued.add(type); let hi = null;
+  cutJobs.push({ make: () => farSteps(hi = hiNow(), late, RICH.has(type) ? FAR_RICH : FAR_TRIS), geo: null, done: (g) => {
+    const old = geoCache[type], fresh = sealSolid(g, true); hi = null; if (!old) return;
     for (const k of Object.keys(old.attributes)) old.deleteAttribute(k); for (const k of Object.keys(fresh.attributes)) old.setAttribute(k, fresh.attributes[k]); old.setIndex(fresh.index);
     old.computeBoundingSphere(); old.computeBoundingBox(); old.userData.fromClose = true; old.dispose();      // (in place: the renderer uploads the new one)
     // and a lighter one still for shop displays far across the room (levels/dormant.js swaps a patch to it past DISTANT_M)
-    cutJobs.push({ make: () => farSteps(hi, late, FAR_DISTANT), geo: null, done: (d) => { old.userData.distant = sealSolid(d, true); farPre.delete(hi); } });
+    cutJobs.push({ make: () => farSteps(hi = hiNow(), late, FAR_DISTANT), geo: null, done: (d) => { old.userData.distant = sealSolid(d, true); farPre.delete(hi); hi = null; } });
     // its bitten stages were of the old shape: made again (any cut of it under way starts over)
     biteCache.delete(old); piecesMemo.delete(old); for (const [k, x] of [...biteLRU]) if (x.geo === old) biteDrop(k, x, true); for (const k of [...biteGone.keys()]) if (k.startsWith(old.uuid + ':')) biteGone.delete(k);
     const redo = cutJobs.filter(j => !j.make && j.geo === old); for (const j of redo) { cutJobs.splice(cutJobs.indexOf(j), 1); queueCut(j.type, old, j.taken, j.bites, false); }
@@ -848,7 +849,9 @@ const _v = new THREE.Vector3(), _c = new THREE.Vector3();
 // food comes bigger than life (easier to see, grab and throw); drinks and props stay their real size
 export const FOOD_BIG = 1.6;
 const bigFor = (def) => (def.prop || def.drink || def.poop) ? 1 : FOOD_BIG;
-const hiCache = {};
+const hiCache = {}, hiGone = new Map();      // (hiGone: one let go of (restFood, below) that something may still have: taken back rather than made twice)
+const closeUp = (k, make) => { if (hiCache[k]) return hiCache[k]; const w = hiGone.get(k); hiGone.delete(k); return (hiCache[k] = (w && w.deref()) || make()); };
+const hiOf = (type) => closeUp(type, () => sealSolid(solidOnly(HIALL[type](), type)));
 // Every bit of food is one solid piece: anything that isn't touching the rest (a seed floating off the bun, a loose
 // crumb, a topping hovering over the cheese) is taken out. Pieces count as touching if they come within 2.5mm of
 // a piece that's already part of the food, starting from the biggest.
@@ -898,6 +901,22 @@ export function warmFood() { if (foodRest.hold) return true;
   while (warmList.length) { const [type, k] = warmList.shift(); try { warmStages(type, sizedMesh(type, 0), warmJobs, k); return true; } catch (e) {} }
   return false;
 }
+// A GAME WITH NO FOOD IN IT (Search & Destroy, once it's cleared it all away: snd.js): what the food keeps for next time is let go of,
+// the close-ups (~79MB of shapes in ordinary memory: an iPhone closed the page in a match, 2026-12-23), the bitten stages (up to
+// BITE_CAP after a long session) and the pieces put away in im's pool that hold on to them. Everything in here is made
+// again the moment it's asked for, as it was the first time; the far shapes, which the place's displays show, stay as they are
+export function restFood(im) {
+  const his = Object.entries(hiCache), was = new Set(his.map(e => e[1])), stages = new Set([...biteLRU.values()].map(x => x.g));
+  for (const t of Object.keys(im.pool)) if (HIALL[t]) { for (const it of im.pool[t]) waiting.delete(it); im.pool[t] = []; }
+  for (const [geo, b] of im.batches) if (was.has(geo) || stages.has(geo)) { if (b.im) { im.scene.remove(b.im); b.im.dispose(); } im.batches.delete(geo); }
+  for (const [k, x] of [...biteLRU]) biteDrop(k, x);
+  for (let i = cutJobs.length - 1; i >= 0; i--) if (!cutJobs[i].make) cutJobs.splice(i, 1);
+  warmList = null; warmJobs.length = 0;      // (made ready in quiet moments again, once there's food about)
+  for (const [k, g] of his) { delete hiCache[k]; if (typeof WeakRef !== 'undefined') hiGone.set(k, new WeakRef(g)); try { g.dispose(); } catch (e) {} }      // (off the chip too: anything still showing one sends it again)
+  for (const it of [...waiting]) it.setBites(it.bitesLeft);      // (somebody's still holding a bitten one: its cut asked for again)
+  return his.length;
+}
+export const closeUps = () => ({ kept: Object.keys(hiCache).length, alive: [...hiGone.values()].filter(w => w.deref()).length, gone: hiGone.size, far: cutJobs.filter(j => j.make).length });      // (the tests)
 // every bitten stage (and drink level) of a food's shapes, made now rather than on the bite (or queued as jobs)
 export function warmStages(type, m, jobs = null, only = 0) {
   const def = FOODS[type]; if (!biteable(def) && !levelable(type)) return;
@@ -924,8 +943,8 @@ const sizedMesh = (type, v) => {
   if (NEW_ON) { const o = itemObject(type, v, HI_NEAR); if (o) { const k = bigFor(FOODS[type]); if (k !== 1) o.scale.multiplyScalar(k); return o; } }      // (a new model, when they're on and it's in: newitems.js)
   let m = meshFor(type, v);
   const nf = NEW_ON && HIALL[type] ? newFood(type) : null;      // (a food's new close-up: newitems.js)
-  if (nf) { const lod = new THREE.LOD(), hk = '~' + type, hg = hiCache[hk] || (hiCache[hk] = sealSolid(solidOnly(nf.geo(), type))); lod.addLevel(new THREE.Mesh(hg, nf.mat), 0); lod.addLevel(m, HI_NEAR); lod.userData.newModel = type; m = lod; queueFar(type, hg); }
-  else if (HIALL[type]) { const lod = new THREE.LOD(); lod.addLevel(new THREE.Mesh(hiCache[type] || (hiCache[type] = sealSolid(solidOnly(HIALL[type](), type))), PRINTED.has(type) ? foodPrintMat() : foodMat), 0); lod.addLevel(m, HI_NEAR); m = lod; queueFar(type, hiCache[type]); }
+  if (nf) { const lod = new THREE.LOD(), hk = '~' + type, make = () => sealSolid(solidOnly(nf.geo(), type)), hg = closeUp(hk, make); lod.addLevel(new THREE.Mesh(hg, nf.mat), 0); lod.addLevel(m, HI_NEAR); lod.userData.newModel = type; m = lod; queueFar(type, () => closeUp(hk, make)); }
+  else if (HIALL[type]) { const lod = new THREE.LOD(); lod.addLevel(new THREE.Mesh(hiOf(type), PRINTED.has(type) ? foodPrintMat() : foodMat), 0); lod.addLevel(m, HI_NEAR); m = lod; queueFar(type, () => hiOf(type)); }
   else if (type === 'pint') { const lod = new THREE.LOD(); lod.addLevel(new THREE.Mesh(pintGeo(), pintMat()), 0); lod.addLevel(m, HI_NEAR); m = lod; }
   else if (PROP[type]) { const lod = new THREE.LOD(), hi = new THREE.Mesh(propGeo(type), foodMat); hi.name = type + ' close up'; addItemNodes(hi, type); lod.addLevel(hi, 0); lod.addLevel(m, HI_NEAR); m = lod; }      // (the soda gun, shake and dart made like the guns close up, in the food look: weapons/items.js PROP; their hold on the close-up's nodes)      // (the detailed pint close up: pint.js)
   const k = bigFor(FOODS[type]); if (k !== 1) m.scale.multiplyScalar(k); return m; };

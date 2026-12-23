@@ -96,9 +96,16 @@ export class Belly {
   // grew into it stopped the game dead for a third of a second on a phone, so they're all made beforehand, in quiet
   // moments (main.js). Returns false once every look is ready.
   warm() {
+    if (this.resting) return true;      // (nobody's growing: asked again once they are)
     for (let st = 0; st <= 5; st++) { const c = this.cache[st] || (this.cache[st] = {});
       if (!c.skin) { c.skin = build(st, false); return true; } if (!c.tee) { c.tee = build(st, true); return true; } }
     return false;
+  }
+  // A GAME NOBODY EATS IN (Search & Destroy: snd.js): only the look you've got is kept and no others are made ready till it's
+  // over (~10MB of shapes). One that's wanted anyway is made there and then, as ever (setStage)
+  rest(on) {
+    this.resting = !!on; if (!on) return;
+    for (const st of Object.keys(this.cache)) if (+st !== this.stage) { const c = this.cache[st]; delete this.cache[st]; for (const g of [c.skin, c.tee]) if (g) g.dispose(); }
   }
   // which of the belly model's six looks a belly size means (ten stages' belly values: 1 ... 3)
   static stageFor(b) { return [1.15, 1.5, 1.9, 2.3, 2.7].filter(x => b >= x).length; }
