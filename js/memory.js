@@ -10,6 +10,7 @@
 //    things that never change and are never let go of.
 import * as THREE from 'three';
 import { letGo, sweepNow } from './letgo.js';
+import { squeeze } from './astc.js';
 
 const SEEN = { geo: new Set(), mat: new Set(), tex: new Set() };
 const KEEP = new WeakSet();
@@ -149,6 +150,12 @@ export function uploadNow(renderer, t) {
   const p = renderer.properties.get(t); if (!p || !p.__webglTexture || t.version === 0 || (p.__version !== undefined && p.__version !== t.version)) return false;
   KEEP.add(t); if (t.source) KEEP.add(t.source);
   t.__cvRef = new WeakRef(im); LEVELSRC.add(t.source); t.source.data = { width: im.width, height: im.height }; return freeCanvas(t, im);
+}
+// (the same, a quarter of the size on the chip where it can be: astc.js. The picture to use in its place, or null: then it's uploadNow's)
+export function uploadSmall(renderer, t) {
+  const im = t && t.image; if (!im || !isCanvas(im) || typeof WeakRef === 'undefined' || (t.userData && t.userData.keepCPU)) return null;
+  const z = squeeze(renderer, t); if (!z) return null;
+  KEEP.add(z); KEEP.add(z.source); z.__cvRef = new WeakRef(im); LEVELSRC.add(z.source); freeCanvas(t, im); return z;
 }
 // ...and one a level's own shader is handed (the skyline all round the pub and Lidl, 4096 x 1024: 17MB): noteLevelTextures looks at a
 // material's ordinary pictures only, so it was kept all game. Only what's drawn once (__once) and never again. A lost 3D context that
