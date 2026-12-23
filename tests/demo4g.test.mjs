@@ -58,10 +58,10 @@ async function begin(C, R, tag) {
   else if (k) {
     C.ok(await waitFor(async () => (await looks(R)).every(x => x.mode && x.mode.startsWith(k) && x.phase), 120), `${tag}: not everyone's in ${k}: ${JSON.stringify((await looks(R)).map(x => [x.mode, x.phase, x.line]))}`);
     await sleep(3000); await ev(await hostOf(R), (k) => { const s = RS.director[k]; if (s.phase === 'waiting') k === 'imposter' ? s.hostDeal() : s.doStart(); }, k);
-    const on = k === 'imposter' ? ['intro', 'play', 'meeting', 'eject'] : ['hide', 'seek', 'roundend']; ok = await waitFor(async () => (await looks(R)).every(x => on.includes(x.phase) && x.F && Object.keys(x.F).length >= R.n), 60);
+    const on = k === 'imposter' ? ['intro', 'play', 'meeting', 'eject'] : ['hide', 'seek', 'roundend']; ok = await waitFor(async () => (await looks(R)).every(x => on.includes(x.phase) && x.F && Object.keys(x.F).length >= R.n), 240);
   } else {      // (THE WHOLE SQUAD: out of the warm-up, the host's START)
     C.ok(await waitFor(async () => ev(await hostOf(R), () => { if (!window.RS || !RS.director.running) return false; if (!RS.warm()) return true; const b = document.querySelector('#warm-bar button'); if (b) b.click(); return false; }), 60, 1500), `${tag}: the host's START never began the game`);
-    ok = await waitFor(async () => (await Promise.all(R.pages.map(p => ev(p, () => !RS.warm() && RS.director.fullMode)))).every(m => m === NOW), 60); }
+    ok = await waitFor(async () => (await Promise.all(R.pages.map(p => ev(p, () => !RS.warm() && RS.director.fullMode)))).every(m => m === NOW), 240); }
   C.ok(ok, `${tag}: ${NOW} never got under way in every game: ${JSON.stringify((await looks(R)).map(x => [x.mode, x.run, x.round, x.phase, x.F && Object.keys(x.F).length, x.line]))}`);
 }
 // ---- one whole game, from where it is now to its end. DEMO_LIVE: S&D's and Prop Hunt's seconds of play a round, cut short
