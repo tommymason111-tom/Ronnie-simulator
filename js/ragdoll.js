@@ -396,7 +396,7 @@ export class Ragdoll {
       let fix = 0;
       if (ang > hi) fix = Math.min(0, (hi - ang) * 30 - rel);
       else if (ang < lo) fix = Math.max(0, (lo - ang) * 30 - rel);
-      if (fix *= push) {
+      fix *= push; if (fix) {
         const ia = 1 / j.A.mass, ib = 1 / j.B.mass, sum = ia + ib;
         wb.x += _v.x * fix * ib / sum; wb.y += _v.y * fix * ib / sum; wb.z += _v.z * fix * ib / sum;
         wa.x -= _v.x * fix * ia / sum; wa.y -= _v.y * fix * ia / sum; wa.z -= _v.z * fix * ia / sum;
