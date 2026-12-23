@@ -168,7 +168,7 @@ export class EmotePlayer {
   unstretch() { const r = this.c.rag; r.stretchS = null; r.applyScale && r.applyScale(); }
   // once per emote: fire a word / sound at a moment
   at(t, when, key, fn) { if (t >= when && !this.marks[key]) { this.marks[key] = true; fn(); } }
-  say(txt, where, snd) { this.onWord && this.onWord(txt, where || this.c.headPos(new THREE.Vector3()).add({ x: 0, y: 0.25, z: 0 }), snd, snd && (EM_SHARED[this.id + '_' + snd] || `em_${this.id}_${snd}`)); }      // (the 4th: this emote's own recording of that sound, audio.js)
+  say(txt, where, snd) { if (IDLE.has(this.id)) return; this.onWord && this.onWord(txt, where || this.c.headPos(new THREE.Vector3()).add({ x: 0, y: 0.25, z: 0 }), snd, snd && (EM_SHARED[this.id + '_' + snd] || `em_${this.id}_${snd}`)); }      // (the 4th: this emote's own recording of that sound, audio.js)
   // a point in the character's own frame (x to their left, y up from the floor, z ahead), in the world
   L(x, y, z, out = new THREE.Vector3()) { const r = this.c.rag, k = r.height / 1.68, s = Math.sin(r.yaw), c = Math.cos(r.yaw); return out.set(r.root.x + (x * c + z * s) * k, y * k, r.root.z + (-x * s + z * c) * k); }
   get kH() { return this.c.rag.height / 1.68; }

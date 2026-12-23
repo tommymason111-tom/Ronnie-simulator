@@ -22,11 +22,11 @@ const add = (P, part, ax, a) => { if (P[part] && a) P[part].premultiply(_q.setFr
 // (each: s, their own clock, already at their own pace; k, how far in it is; onto the plain standing pose)
 const WAYS = [
   // the weight easing from one hip to the other, the shoulders answering it
-  (P, s, k) => { const w = Math.sin(s * 0.55) * k; add(P, 'pelvis', Z, 0.025 * w); add(P, 'chest', Z, -0.045 * w); add(P, 'head', Z, 0.02 * w); add(P, 'uArmL', Z, 0.05 * w); add(P, 'uArmR', Z, 0.05 * w); add(P, 'chest', X, 0.018 * Math.sin(s * 1.5) * k); },
+  (P, s, k) => { const w = Math.sin(s * 0.6) * k; add(P, 'pelvis', Z, 0.04 * w); add(P, 'chest', Z, -0.085 * w); add(P, 'head', Z, 0.055 * w); add(P, 'head', Y, 0.12 * Math.sin(s * 0.31) * k); add(P, 'uArmL', Z, 0.09 * w); add(P, 'uArmR', Z, 0.09 * w); add(P, 'chest', X, 0.018 * Math.sin(s * 1.5) * k); },
   // a look about: round one way, a while, then the other
   (P, s, k) => { const a = Math.sin(s * 0.42), y = Math.sign(a) * ease((Math.abs(a) - 0.25) / 0.5) * k; add(P, 'head', Y, 0.38 * y); add(P, 'chest', Y, 0.09 * y); add(P, 'chest', X, 0.02 * Math.sin(s * 1.4) * k); add(P, 'head', X, 0.03 * Math.sin(s * 0.9) * k); },
-  // breathing deep, the shoulders and forearms loosening as it goes out
-  (P, s, k) => { const b = Math.sin(s * 1.25); add(P, 'chest', X, -0.03 * b * k); add(P, 'head', X, 0.028 * b * k); add(P, 'uArmL', Z, 0.03 * b * k); add(P, 'uArmR', Z, -0.03 * b * k); add(P, 'lArmL', X, -0.05 * (1 + b) * k); add(P, 'lArmR', X, -0.05 * (1 + b) * k); add(P, 'head', Z, 0.03 * Math.sin(s * 0.37) * k); },
+  // breathing deep, the shoulders and forearms loosening as it goes out, the head tipping slowly from side to side
+  (P, s, k) => { const b = Math.sin(s * 1.25), l = Math.sin(s * 0.41); add(P, 'chest', X, -0.035 * b * k); add(P, 'head', X, 0.05 * b * k); add(P, 'chest', Y, 0.07 * l * k); add(P, 'uArmL', Z, 0.055 * b * k); add(P, 'uArmR', Z, -0.055 * b * k); add(P, 'lArmL', X, -0.05 * (1 + b) * k); add(P, 'lArmR', X, -0.05 * (1 + b) * k); add(P, 'head', Z, 0.075 * Math.sin(s * 0.53) * k); add(P, 'head', Y, -0.1 * l * k); },
 ];
 export class Stand {
   constructor(ch) { this.list = (OWN[ch] || []).map(e => e.id); this.s = rnd(0, 40); this.rate = rnd(0.85, 1.15); this.way = Math.floor(Math.random() * WAYS.length); this.k = 0; this.left = rnd(9, 20); this.next = rnd(4, 14); this.last = null; }
