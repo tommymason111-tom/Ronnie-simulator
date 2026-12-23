@@ -14,6 +14,7 @@ import { launch, newPage, startGame, checker } from './lib/game.mjs';
 
 const BUDGET_MB = 100;     // (2026-12-21, round 2: 93MB, everything loaded and shown at once (a worst case: the GPU only gets what's drawn): the three foods'
                            //  1024 pictures 17MB (close up as you eat them), the drinks' 512s 14MB, 24 labels from the reference pictures 60MB (~4 px/mm all round)
+const SWEET_MB = 100;      // (2026-12-23, sweet food, fruit and veg, 22 models: 11 pictures at 1024 (61MB), 11 at 512 (15MB), shapes; no place loads all of them at the start)
 
 export default async function () {
   const C = checker('items'), b = await launch();
@@ -74,7 +75,7 @@ export default async function () {
         else out.mats.push(['pub table', 'none', 0, 99, 99, false]); }
       return out;
     });
-    console.log(`  ${r.loads.length} models (${(r.stats.bytes / 1048576).toFixed(2)} MB downloaded, ${r.stats.failed} failed), ${r.items.length} items/variants, ${r.labelsUsed} labels, ${r.mem} MB GPU (labels ${r.labelMem}; budget ${BUDGET_MB})`);
+    console.log(`  ${r.loads.length} models (${(r.stats.bytes / 1048576).toFixed(2)} MB downloaded, ${r.stats.failed} failed), ${r.items.length} items/variants, ${r.labelsUsed} labels, ${r.mem} MB GPU (labels ${r.labelMem}; budget ${BUDGET_MB + SWEET_MB})`);
     C.ok(r.on, 'the switch (sessionStorage rs_newitems) did not turn the new models on');
     for (const [n, ok, hi, lo, food] of r.loads) C.ok(ok && hi > 0 && (food || lo > 0), `model ${n}: loaded ${ok}, ${hi} close-up parts, ${lo} lighter-level parts`);      // (a food's far shape: foods.js farSteps)
     C.ok(r.stats.failed === 0, `${r.stats.failed} model downloads failed`);
@@ -82,11 +83,21 @@ export default async function () {
     C.ok(r.items.length >= 26, `only ${r.items.length} items/variants checked`);
     for (const [key, model, w, h, sd, ink] of r.labels) C.ok(w >= 64 && h >= 64 && sd > 12 && ink > 200, `label ${key} on ${model}: ${w}x${h}, detail ${sd}, ${ink} drawn pixels (blank?)`);
     C.ok(r.labelsUsed >= 24, `only ${r.labelsUsed} labels on shapes used (9 cans with the crushed ones, 6 bottles, 5 mats, 4 pints)`);
-    C.ok(r.mem > 0 && r.mem < BUDGET_MB, `the new items take ${r.mem} MB of GPU memory (budget ${BUDGET_MB})`);
+    C.ok(r.mem > 0 && r.mem < BUDGET_MB + SWEET_MB, `the new items take ${r.mem} MB of GPU memory (budget ${BUDGET_MB + SWEET_MB})`);
     C.ok(r.bite.nk === '~new' && r.bite.used >= 1 && r.bite.changed, `the new burger wasn't bitten: ${JSON.stringify(r.bite)}`);
     C.ok(r.drink.held && r.drink.nk === '~new' && (r.drink.chug > 0 || r.drink.gone), `the new can wasn't drunk from the hand: ${JSON.stringify(r.drink)}`);
     for (const [where, t, v, matGap, drinkGap, rest] of r.mats) C.ok(rest && Math.abs(matGap) <= 2 && Math.abs(drinkGap) <= 2, `${t} ${v} on a beer mat on the ${where}: the mat ${matGap}mm off the surface, the drink ${drinkGap}mm off the mat (within 2mm: touching, not through it)${rest ? '' : ', not settled'}`);
     console.log('  mats (mat gap, drink gap, mm): ' + r.mats.map(m => m[0] + ' ' + m[1] + m[2] + ' ' + m[3] + '/' + m[4]).join(', '));
+    // sweet food, fruit and veg: each is bitten through, and Lidl's displays use the model's own lighter levels
+    const sw = await p.evaluate(async () => { const NI = await import('/js/newitems.js'), F = await import('/js/foods.js'), I = RS.items, T = RS.THREE, out = { bites: [], show: [] };
+      for (const [type, spec] of Object.entries(NI.ITEMS)) { if (spec.inside === undefined) continue;
+        const it = I.spawn(type, new T.Vector3(0, -30, 0)); RS.sim(1 / 30, 1 / 30); const g = it.obj.children[0].levels[0].object.geometry, b = it.def.bites > 1 ? (F.flushCuts(), F.biteGeo(type, g, 1, it.def.bites), F.flushCuts(), F.biteGeo(type, g, 1, it.def.bites)) : g;
+        out.bites.push([type, it.def.bites, !!b && (it.def.bites < 2 || b.userData.bitten > 0)]); I.remove(it);
+        if (spec.show) { const d = F.itemParts(type); out.show.push([type, d.length === 1 && !!d[0][1].userData.newFood && d[0][0].index.count / 3 < 1500 && !!d[0][0].userData.distant]); } }
+      return out; });
+    for (const [t, n, ok] of sw.bites) C.ok(ok, `${t}: the new model wasn't bitten through (${n} bites)`);
+    for (const [t, ok] of sw.show) C.ok(ok, `${t}: its shop display isn't the new model's lighter level`);
+    C.ok(sw.bites.length >= 22 && sw.show.length >= 19, `only ${sw.bites.length} foods, ${sw.show.length} displays checked`);
     C.ok(!p.errors.length, 'page errors (on): ' + [...new Set(p.errors)].slice(0, 4).join(' | '));
     // ---- the switch off: as before
     const q = await newPage(b, { width: 390, height: 844, mobile: true });

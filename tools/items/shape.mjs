@@ -18,13 +18,14 @@ export async function shape(spec, RAW) {
   const doc = await io.read(src), root = doc.getRoot(), prim0 = root.listMeshes()[0].listPrimitives()[0];
   const P = Float32Array.from(prim0.getAttribute('POSITION').getArray()), N = Float32Array.from(prim0.getAttribute('NORMAL').getArray());
   const uvA = prim0.getAttribute('TEXCOORD_0'), UV = uvA ? Float32Array.from(uvA.getArray()) : null;
-  const I = prim0.getIndices() ? Uint32Array.from(prim0.getIndices().getArray()) : Uint32Array.from({ length: P.length / 3 }, (_, i) => i);
-  const n = P.length / 3, T = I.length / 3;
+  let I = prim0.getIndices() ? Uint32Array.from(prim0.getIndices().getArray()) : Uint32Array.from({ length: P.length / 3 }, (_, i) => i);
+  const n = P.length / 3; if (spec.fill) I = fillHoles(P, I); const T = I.length / 3;
   const tex0 = root.listMaterials()[0] && root.listMaterials()[0].getBaseColorTexture();
   const img = tex0 ? await sharp(Buffer.from(tex0.getImage())).removeAlpha().raw().toBuffer({ resolveWithObject: true }) : null;
 
   // turned, sized, centred
-  if (spec.rot) { const [ax, ay, az] = spec.rot.map(d => d * Math.PI / 180); for (const A of [P, N]) for (let i = 0; i < n; i++) { let x = A[i * 3], y = A[i * 3 + 1], z = A[i * 3 + 2];
+  // (rot: [x, y, z] degrees, or a list of them, one after another)
+  if (spec.rot) for (const turn of (Array.isArray(spec.rot[0]) ? spec.rot : [spec.rot])) { const [ax, ay, az] = turn.map(d => d * Math.PI / 180); for (const A of [P, N]) for (let i = 0; i < n; i++) { let x = A[i * 3], y = A[i * 3 + 1], z = A[i * 3 + 2];
     let t = y * Math.cos(ax) - z * Math.sin(ax); z = y * Math.sin(ax) + z * Math.cos(ax); y = t;
     t = x * Math.cos(ay) + z * Math.sin(ay); z = -x * Math.sin(ay) + z * Math.cos(ay); x = t;
     t = x * Math.cos(az) - y * Math.sin(az); y = x * Math.sin(az) + y * Math.cos(az); x = t; A[i * 3] = x; A[i * 3 + 1] = y; A[i * 3 + 2] = z; } }
@@ -63,4 +64,21 @@ export async function shape(spec, RAW) {
     if (pr.kind !== 'disc') { const xs = us.map(q => q[0]); if (Math.max(...xs) - Math.min(...xs) > 0.5) for (const q of us) if (q[0] < 0.5) q[0] += 1; }
     return us; };
   return { P, N, I, UV, n, T, img, tex0, doc, b, H, y0, fN, fy, rMax, pr, printTris, band, inBand, uvOf };
+}
+
+// the small holes of a raw food model closed (fill: true): a bite only shows a cut face on a piece that's closed all round
+// (foods.js biteCutSteps), and an open one is drawn twice over (geo.js sealSolid). Each open edge loop (points at the same
+// place are one) is fanned over with its own points.
+function fillHoles(P, I) {
+  const key = new Map(), id = []; for (let i = 0; i < P.length / 3; i++) { const k = [0, 1, 2].map(e => Math.round(P[i * 3 + e] * 1e5)).join(','); if (!key.has(k)) key.set(k, key.size); id[i] = key.get(k); }
+  const E = new Map(); for (let t = 0; t < I.length / 3; t++) { const v = [0, 1, 2].map(k => I[t * 3 + k]); if (new Set(v.map(i => id[i])).size < 3) continue;
+    for (let k = 0; k < 3; k++) { const a = v[k], b = v[(k + 1) % 3], fwd = id[a] + ':' + id[b], back = id[b] + ':' + id[a]; const o = E.get(back); if (o && o.length) o.pop(); else { if (!E.has(fwd)) E.set(fwd, []); E.get(fwd).push([a, b]); } } }
+  const from = new Map(); for (const l of E.values()) for (const [a, b] of l) { if (!from.has(id[a])) from.set(id[a], []); from.get(id[a]).push([a, b]); }
+  const add = [];
+  for (const start of from.keys()) for (;;) { const first = from.get(start); if (!first || !first.length) break;
+    let path = [], at = start, seen = new Map([[start, 0]]);
+    for (;;) { const l = from.get(at); if (!l || !l.length) break; const e = l.pop(); path.push(e); at = id[e[1]];
+      if (seen.has(at)) { const loop = path.splice(seen.get(at)); for (let k = 1; k + 1 < loop.length; k++) add.push(loop[0][0], loop[k + 1][0], loop[k][0]); for (const q of loop) seen.delete(id[q[1]]); seen.set(at, path.length); if (!path.length) break; }
+      else seen.set(at, path.length); } }
+  const out = new Uint32Array(I.length + add.length); out.set(I); out.set(add, I.length); return out;
 }

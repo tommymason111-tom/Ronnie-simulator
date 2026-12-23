@@ -51,7 +51,31 @@ export const ITEMS = {
   lager: { n: 3, at: (v) => ({ model: LAGERS[v % 3][0], label: LAGERS[v % 3][1] }) },
   glass: { at: () => ({ model: 'glass_tumbler' }) },
   sodacup: { at: () => ({ model: 'red_soda_cup', tint: { body: '#b3121a', lid: '#f1f1ec', straw: '#f4f4f0' } }) },      // (ready, not in the game yet: the game's soft drink is a see-through tumbler whose level drops)
+  // ---- sweet food, fruit and veg (inside: the colour a bite's cut face shows; show: its far level is the model's own, for shop displays)
+  choc: { food: 'chocolate_bar', surf: [0.6, 0.1], inside: 0x5e2f16 },
+  cookie: { food: 'chocolate_chip_cookie', surf: [0.2, 0.5], inside: 0xc98a46, show: true },
+  muffin: { food: 'chocolate_muffin', surf: [0.3, 0.5], inside: 0x4e2814, show: true },
+  painchoc: { food: 'chocolate_pastry', surf: [0.45, 0.5], inside: 0xe8c07c, show: true },
+  churros: { food: 'churros_in_cup', surf: [0.25, 0.5], inside: 0xe8b868 },
+  swirl: { food: 'cinnamon_roll', surf: [0.45, 0.4], inside: 0xe2b470, show: true },
+  croissant: { food: 'croissant', surf: [0.45, 0.5], inside: 0xf0d494, show: true },
+  icedbun: { food: 'iced_finger', surf: [0.55, 0.25], inside: 0xf2dfb4, show: true },
+  cupcake: { food: 'pink_cupcake', surf: [0.45, 0.2], inside: 0xf0d69c },
+  doughnut: { food: 'pink_donut', surf: [0.55, 0.2], inside: 0xeecb8a, show: true },
+  banana: { food: 'banana', surf: [0.3, 0.25], inside: 0xf7ecc4, show: true },
+  orange: { food: 'orange', surf: [0.45, 0.8], inside: 0xf7a428, show: true },
+  pear: { food: 'pear', surf: [0.3, 0.35], inside: 0xf1efc6, show: true },
+  apple: { food: 'red_apple', surf: [0.6, 0.12], inside: 0xf4ecc4, show: true },
+  broccoli: { food: 'broccoli', surf: [0.2, 0.6], inside: 0xb4d088, show: true },
+  sprout: { food: 'brussels_sprout', surf: [0.35, 0.3], inside: 0xd6e49a, show: true },
+  carrot: { food: 'carrot', surf: [0.3, 0.5], inside: 0xf28c2a, show: true },
+  cauliflower: { food: 'cauliflower', surf: [0.2, 0.5], inside: 0xf1ecd8, show: true },
+  celery: { food: 'celery_vegetable', surf: [0.4, 0.3], inside: 0xc4dc98, show: true },
+  cucumber: { food: 'green_cucumber', surf: [0.55, 0.4], inside: 0xd6e8b0, show: true },
+  pepper: { food: 'red_bell_pepper', surf: [0.7, 0.1], inside: 0xd63224, show: true },
+  tomato: { food: 'red_tomato', surf: [0.7, 0.1], inside: 0xe0452c, show: true },
 };
+export const insideOf = (type) => { const I = ITEMS[type]; return NEW_ON && I && I.food && READY.has(I.food) ? I.inside : undefined; };
 export function specOf(type, v = 0) { const I = ITEMS[type]; if (!NEW_ON || !I) return null; if (I.food) return { model: I.food, food: true, surf: I.surf }; return I.at ? I.at(v | 0) : null; }
 export const modelsOf = (type) => { const I = ITEMS[type]; if (!I) return []; if (I.food) return [I.food]; const s = new Set(); for (let v = 0; v < (I.n || 6); v++) { const x = I.at(v); if (x) s.add(x.model); } return [...s]; };
 // a random variant, for an item placed without one (a pub table gets a mix)
@@ -96,17 +120,18 @@ export const allModels = () => [...READY.values()];      // (tests/items.test.mj
 export function whenReady(type, v, f) { const s = specOf(type, v); if (!s) return false; if (READY.has(s.model)) return false; load(s.model); if (!WAIT.has(s.model)) WAIT.set(s.model, []); WAIT.get(s.model).push(f); return true; }
 // what a place shows from the start (its tables, its displays) loaded before it's built; the rest as they're needed
 const EVERYWHERE = ['burger', 'pizza', 'sausageroll', 'can'], PLACES = { pub: ['beer', 'cider', 'spirit', 'condiment', 'beermat', 'pint', 'lager', 'glass', 'crushed'], garden: ['beer', 'cider', 'shake', 'crushed'] };
+PLACES.shop = Object.keys(ITEMS).filter(t => ITEMS[t].show);      // (Lidl's produce and bakery displays)
 export function preload(place) { if (!NEW_ON) return Promise.resolve(); const names = new Set(); for (const t of [...EVERYWHERE, ...(PLACES[place] || [])]) for (const m of modelsOf(t)) names.add(m); return Promise.all([...names].map(load)); }
 
 // a downloaded model, unpacked: its parts (by material name) as plain float geometry in the item's frame, the lighter
 // level's parts (the same points, their own triangles), its picture and what the pipeline noted (box, band, disc, rim)
 function unpack(name, gltf) {
-  gltf.scene.updateMatrixWorld(true); const out = { name, ext: {}, hi: [], lod1: [], map: null };
+  gltf.scene.updateMatrixWorld(true); const out = { name, ext: {}, hi: [], lod1: [], lod2: [], map: null };
   gltf.scene.traverse(o => { if (o.userData && (o.userData.box || o.userData.band || o.userData.disc)) out.ext = o.userData; });
   const GET = ['getX', 'getY', 'getZ', 'getW'], floatAttr = (a) => { const n = a.count, s = a.itemSize, f = new Float32Array(n * s); for (let i = 0; i < n; i++) for (let k = 0; k < s; k++) f[i * s + k] = a[GET[k]](i); return new THREE.BufferAttribute(f, s); };
   const seen = new Map();      // (the lighter level shares the close-up's points)
   gltf.scene.traverse(o => {
-    if (!o.isMesh) return; const lod = /_lod1/.test(o.name) || /_lod1/.test(o.parent && o.parent.name || ''), part = o.material.name || 'body';
+    if (!o.isMesh) return; const nm = o.name + ' ' + (o.parent && o.parent.name || ''), lod = /_lod1/.test(nm) ? 'lod1' : /_lod2/.test(nm) ? 'lod2' : '', part = o.material.name || 'body';
     let base = seen.get(part);
     if (!base) { const src = o.geometry, g = new THREE.BufferGeometry();
       for (const [k, a] of Object.entries(src.attributes)) g.setAttribute(k, floatAttr(a));
@@ -115,7 +140,7 @@ function unpack(name, gltf) {
     if (lod) for (const [k, a] of Object.entries(base.attributes)) g.setAttribute(k, a);
     g.setIndex(o.geometry.index ? new THREE.BufferAttribute(Uint32Array.from(o.geometry.index.array), 1) : null);
     g.computeBoundingSphere(); g.computeBoundingBox(); g.userData.keepCPU = true;
-    (lod ? out.lod1 : out.hi).push({ part, geo: g });
+    out[lod || 'hi'].push({ part, geo: g });
     if (o.material.map && !out.map) { out.map = o.material.map; out.map.anisotropy = 8; out.map.userData.keepCPU = true; }
   });
   return out;
@@ -196,6 +221,13 @@ export function footOf(type, v = 0, rx = 0, rz = 0) {
 // a display's parts (dormant.js instancing): [geometry, material] for each part of the close-up, its lighter level as
 // the far patch's shape (geo.userData.distant). null: not covered / not loaded
 export function displayParts(type, v) {
-  const s = specOf(type, v); if (!s || s.food) return null; const m = READY.get(s.model); if (!m) return null;
+  const s = specOf(type, v); if (!s) return null; const m = READY.get(s.model); if (!m) return null;
+  if (s.food) return ITEMS[type].show ? foodDisplay(m, s) : null;
   return m.hi.map((p, i) => { const lo = m.lod1[i]; if (lo) p.geo.userData.distant = lo.geo; return [p.geo, partMat(m, s, p.part)]; });
+}
+// a food in a shop's display: its own lighter levels, drawn with the close-up's picture and material
+function foodDisplay(m, s) {
+  if (!m.display) { const surf = (g) => { const n = g.attributes.position.count, a = new Float32Array(n * 2); for (let i = 0; i < n; i++) { a[i * 2] = s.surf[0]; a[i * 2 + 1] = s.surf[1]; } g.setAttribute('surf', new THREE.BufferAttribute(a, 2)); return g; };
+    const near = surf(m.lod1[0].geo); if (m.lod2[0]) near.userData.distant = surf(m.lod2[0].geo); m.display = [[near, foodMaterial(m)]]; }
+  return m.display;
 }

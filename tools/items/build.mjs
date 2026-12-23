@@ -112,6 +112,8 @@ async function build(name, spec) {
   }
   const mesh = out.createMesh(name), node = out.createNode(name).setMesh(mesh), scene = out.createScene().addChild(node);
   const lodMesh = spec.lod1 ? out.createMesh(name + '_lod1') : null; if (lodMesh) scene.addChild(out.createNode(name + '_lod1').setMesh(lodMesh));
+  // (lod2: a second, lighter one still: a food in a shop's displays, seen across the room (newitems.js displayParts))
+  const lod2Mesh = spec.lod2 ? out.createMesh(name + '_lod2') : null; if (lod2Mesh) scene.addChild(out.createNode(name + '_lod2').setMesh(lod2Mesh));
   const stats = { item: name, rawKB: Math.round(rawBytes / 1024), tris: 0, lod1: 0 };
   for (const part of parts) {
     if (!part.tris.length) continue;
@@ -131,10 +133,10 @@ async function build(name, spec) {
     const mat = out.createMaterial(part.name).setRoughnessFactor(0.8).setMetallicFactor(0);
     if ((part.name === 'body' || part.name === 'liquid' || (spec.split || []).some(q => q[0] === part.name)) && tex) mat.setBaseColorTexture(tex);
     pm.setMaterial(mat); mesh.addPrimitive(pm); stats.tris += idx.length / 3;
-    if (lodMesh) { const ratio = spec.lod1, target = Math.max(12, Math.floor(idx.length * ratio / 3) * 3);
-      const [li] = MeshoptSimplifier.simplify(new Uint32Array(idx), new Float32Array(pos), 3, target, 0.02, ['LockBorder']);
+    for (const [mesh2, ratio, err, lock] of [[lodMesh, spec.lod1, 0.02, ['LockBorder']], [lod2Mesh, spec.lod2, 0.08, []]]) { if (!mesh2) continue; const target = Math.max(12, Math.floor(idx.length * ratio / 3) * 3);
+      const [li] = MeshoptSimplifier.simplify(new Uint32Array(idx), new Float32Array(pos), 3, target, err, lock);
       const lp = out.createPrimitive().setMaterial(mat).setIndices(acc(new Uint32Array(li), 'SCALAR'));
-      for (const s of pm.listSemantics()) lp.setAttribute(s, pm.getAttribute(s)); lodMesh.addPrimitive(lp); stats.lod1 += li.length / 3; }
+      for (const s of pm.listSemantics()) lp.setAttribute(s, pm.getAttribute(s)); mesh2.addPrimitive(lp); stats[mesh2 === lodMesh ? 'lod1' : 'lod2'] = (stats[mesh2 === lodMesh ? 'lod1' : 'lod2'] || 0) + li.length / 3; }
   }
   // what the game needs to know about it (a glass's rim, the print's band, the box)
   ext.box = { lo: b.lo.map(r5), hi: b.hi.map(r5) };

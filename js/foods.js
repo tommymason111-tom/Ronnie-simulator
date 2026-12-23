@@ -14,7 +14,7 @@ import { brandLambert, setPrintUV, atlasUV, NULL_UV, isNullUV } from './brands.j
 import { loadSfx } from './audio.js';
 import { sp, bev, turned, surfMat, WOOD } from './levels/surface.js';
 import { PROP, propGeo, addItemNodes } from './weapons/items.js';
-import { NEW_ON, newFood, itemObject, displayParts, whenReady, pickNew, footOf } from './newitems.js';
+import { NEW_ON, newFood, itemObject, displayParts, whenReady, pickNew, footOf, insideOf } from './newitems.js';
 
 // ---------- geometry ----------
 function burgerGeo() {
@@ -606,7 +606,7 @@ function* biteCutSteps(geo, type, frac, late) {
       if (late()) yield;
       let tris; try { tris = THREE.ShapeUtils.triangulateShape(outer, holes.map(j => flat[j])); } catch (e) { continue; }
       const avg = loops[k][0].map(a => a.map(() => 0)); for (const v of loops[k]) v.forEach((a, n) => a.forEach((x, q) => { avg[n][q] += x / loops[k].length; }));
-      if (Cc >= 0) { if (INSIDE_OF[type]) _bcol.set(INSIDE_OF[type]); else _bcol.setRGB(...avg[Cc]).lerp(INSIDE, 0.35); avg[Cc] = [_bcol.r, _bcol.g, _bcol.b]; }
+      if (Cc >= 0) { const own = insideOf(type) || INSIDE_OF[type]; if (own) _bcol.set(own); else _bcol.setRGB(...avg[Cc]).lerp(INSIDE, 0.35); avg[Cc] = [_bcol.r, _bcol.g, _bcol.b]; }
       if (Uv >= 0) avg[Uv] = NULL_UV.slice();      // (the inside isn't printed)
       // (each of its triangles cut along the strips too, in the flat, then put on the curve)
       const faces = []; let w = 0; for (const tr of tris) { if (!(++w & 7) && late()) yield; let polys = [tr.map(m => all[m])]; const xs = polys[0].map(q => q.x), x0 = Math.min(...xs), x1 = Math.max(...xs);
