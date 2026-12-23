@@ -144,7 +144,7 @@ export default async function () {
     // ---- 3: hosting moves to one of the faithful (a fresh deal: fakes A and B the imposters). The new referee asks
     const hand = await ev(async () => { const I = RS.director.imposter, bots = window.__fakes.bots.filter(x => !I.players.get(x.id) || !I.players.get(x.id).left), [A, B, D] = bots;
       I.phase = 'waiting'; I.hostDeal({ imps: [A.id, B.id] }); await new Promise(r => setTimeout(r, 1500)); I.introT = 0.01; for (let i = 0; i < 40 && I.phase !== 'play'; i++) await new Promise(r => setTimeout(r, 250));
-      I.H.emerg.set(D.id, 0); I.H.sabCD = 25; I.H.refT = 0; await new Promise(r => setTimeout(r, 2600));
+      I.H.emerg.set(D.id, 0); I.H.sabCD = 25; I.H.refT = 0; for (let i = 0; i < 240 && !(I.ref && I.ref.e && I.ref.e[D.id] === 0 && I.ref.sc > 20); i++) await new Promise(r => setTimeout(r, 250));      // (till the referee's last word (imRef) is out: 2.6 s went by without a frame on a slow machine)
       const imps = [A.id, B.id].sort().join(); I.becomeGuest(); I.oldH = null; I.roles = null; for (const q of I.players.values()) q.realImp = false; I.becomeHost();      // (as a phone of the faithful would: no notebook, no idea who the imposters are)
       for (let i = 0; i < 40 && !I.H.ready; i++) await new Promise(r => setTimeout(r, 250));
       return { ready: I.H.ready, phase: I.phase, imps: [...I.roles.imps].sort().join() === imps, emerg: I.H.emerg.get(D.id), sab: I.H.sabCD, kcd: [A.id, B.id].every(id => I.H.killCD.has(id)) }; });
