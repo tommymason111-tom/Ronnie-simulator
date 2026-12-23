@@ -6,6 +6,7 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import { ROOT, checker } from './lib/game.mjs';
+import { fitCode } from './lib/fitcode.mjs';
 
 export default async function () {
   const C = checker('lint');
@@ -38,6 +39,8 @@ export default async function () {
   const src = crypto.createHash('sha1').update(['js/handmesh.js', 'js/handrig.js', 'js/handdata.js'].map(f => fs.readFileSync(path.join(ROOT, f))).join('\n')).digest('hex').slice(0, 12);
   C.ok(man.src === src, 'js/handmesh.js, handrig.js or handdata.js changed since the hands files were made: run node tools/hands/build.mjs');
   for (const f of Object.keys(man.files)) C.ok(fs.existsSync(path.join(ROOT, f)), 'hands file missing: ' + f);
+  // how everybody holds S&D's bomb, worked out beforehand (tools/hands/holds.mjs, js/grips.js holdsAhead): by the fit as it is now
+  { const m = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/squad/bomb_holds.json'), 'utf8')); C.ok(fs.existsSync(path.join(ROOT, 'assets/squad/bomb_holds.prep')) && m.fit === crypto.createHash('sha1').update(fitCode(ROOT)).digest('hex').slice(0, 12), 'js/grips.js\'s fit changed since the bomb\'s holds were worked out: run node tools/hands/holds.mjs'); }
   // each person's hands as measured, made beforehand (tools/hands/prep.mjs, js/bodyprep.js): by handrig.js and from the models as they are now
   { const m = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/squad/prep.json'), 'utf8')), sha = (...f) => { const h = crypto.createHash('sha1'); for (const g of f) h.update(fs.readFileSync(path.join(ROOT, g))); return h.digest('hex').slice(0, 12); }, rigs = fs.readdirSync(path.join(ROOT, 'assets/squad')).filter(f => /_rig\.glb$/.test(f));
     C.ok(m.src === sha('js/handrig.js', 'js/bodyprep.js'), 'js/handrig.js or bodyprep.js changed since the hands\' measurements were made: run node tools/hands/prep.mjs');

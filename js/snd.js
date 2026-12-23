@@ -42,7 +42,7 @@ import { WORLD } from './sndworld.js';
 import { BLASTS, blastsAhead } from './sndblast.js';      // (what goes off: THE BOMB, rockets, grenades)
 import { BEHIND } from './ragdoll.js';
 import { fpArms } from './fparms.js';      // (your own arms holding your guns)
-import { holdItem, holdsPost, releaseItem } from './grips.js';      // (the carried bomb, in its carrier's hand)
+import { holdItem, holdsAhead, holdsPost, releaseItem } from './grips.js';      // (the carried bomb, in its carrier's hand)
 import { itemMesh } from './weapons/items.js';      // (THE BOMB and the laptop, made like the guns)
 
 export const SD = {
@@ -86,6 +86,10 @@ function reachable(nav, p) {
     for (const [m, ok] of [[k - 1, i > 0], [k + 1, i < nav.nx - 1], [k - nav.nx, j > 0], [k + nav.nx, j < nav.nz - 1]]) if (ok && nav.free[m] && !out[m]) { out[m] = 1; q.push(m); } }
   return out;
 }
+// THE BOMB's model: the ball and fuse (its closest level as it's made), the blinking lights, the clock's face
+export function bombModel() { const mesh = new THREE.Group(); mesh.add(itemMesh('bomb')); const light = new THREE.Mesh(bombLightGeo(), new THREE.MeshBasicMaterial({ color: 0xff2020 })); mesh.add(light);
+  const face = bombFace(), fm = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.045), new THREE.MeshBasicMaterial({ map: face.tex })); fm.position.set(BOMB_FACE[0], BOMB_FACE[1], BOMB_FACE[2] + 0.002); fm.rotation.x = -Math.PI / 2 * 0; mesh.add(fm); return { mesh, light, face }; }
+export const BOMB_HELD = [0.7, 0.85];      // (its size in its carrier's hand, and as they plant it: bombTick, tools/hands/holds.mjs)
 const gunOk = (g, slot) => typeof g === 'string' && GUN[g] && (!slot || GUN[g].slot === slot) ? g : null;
 export const winTarget = () => { const k = roomNum('len'); return k < 0.8 ? 3 : k > 1.2 ? 6 : 4; };
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _m4 = new THREE.Matrix4(), _hit = new THREE.Vector3();
@@ -194,9 +198,7 @@ export class SearchDestroy {
     for (const k of PICK_KINDS) { const m = pickModel(k); this.pkMesh[k] = { s: m.s, lift: m.lift, meshes: m.parts.map(([geo, mat]) => { const im = new THREE.InstancedMesh(geo, mat, 8); im.count = 0; im.castShadow = shadows; im.frustumCulled = false; im.name = 'sd pick ' + k; this.grp.add(im); return im; }) }; }
     this.plinthMesh = new THREE.InstancedMesh(plinthGeo(), vcLambert, 48); this.plinthMesh.count = 0; this.plinthMesh.frustumCulled = false; this.plinthMesh.receiveShadow = shadows; this.plinthMesh.name = 'sd pick plinths'; this.grp.add(this.plinthMesh);
     // THE BOMB: the ball and fuse, the blinking lights, the clock's face (a laptop by it for each defuser: bombTick)
-    this.bombMesh = new THREE.Group(); this.bombMesh.add(itemMesh('bomb'));
-    this.bombLight = new THREE.Mesh(bombLightGeo(), new THREE.MeshBasicMaterial({ color: 0xff2020 })); this.bombMesh.add(this.bombLight);
-    this.face = bombFace(); const fm = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.045), new THREE.MeshBasicMaterial({ map: this.face.tex })); fm.position.set(BOMB_FACE[0], BOMB_FACE[1], BOMB_FACE[2] + 0.002); fm.rotation.x = -Math.PI / 2 * 0; this.bombMesh.add(fm);
+    { const B = bombModel(); this.bombMesh = B.mesh; this.bombLight = B.light; this.face = B.face; holdsAhead('bomb', B.mesh); }      // (how each of them holds it: from a file, grips.js)
     // (a laptop for each defuser, lying on the floor at it: made as they're needed, sharing one model and screen)
     this.lapScr = new THREE.MeshBasicMaterial({ map: laptopScreen() }); this.laptops = [];
     // (their pictures sent to the graphics card now: the first defuse or bomb seen in a round sent them then, one a round or two in)
@@ -1054,7 +1056,7 @@ export class SearchDestroy {
       if (h && car && car.alive && B.id !== this.me) { const av = this.avatar(B.id), yaw = av && av.yaw != null ? av.yaw : (this.botPose.get(B.id) || (this.bots && this.bots.get(B.id)) || {}).yaw || 0;
         // (in the carrier's own left hand, their body's fingers round it (grips.js 'bomb'): the arm carries it at their side, the
         // gun in the right. Till 2.31.407 it floated at their hip with nobody holding it)
-        const rag = av && av.c && av.c.rag, now = performance.now(); m.scale.setScalar(planting ? 0.85 : 0.7);
+        const rag = av && av.c && av.c.rag, now = performance.now(); m.scale.setScalar(BOMB_HELD[planting ? 1 : 0]);
         if (this.bombRag && this.bombRag !== rag) { releaseItem(this.bombRag, 'lArmL'); this.bombRag = null; }
         if (rag && rag.mode === 'anim' && holdItem(rag, 'lArmL', m, 'bomb')) { holdsPost(rag); av.carry = now; this.bombRag = rag; }
         else if (planting) { const k = clamp((t - (car.actT || t)) / SD.PLANT_T, 0, 1); m.position.set(h.x - Math.sin(yaw) * 0.55, this.floor(h.x, h.z) + 0.25 * (1 - k) + 0.02, h.z - Math.cos(yaw) * 0.55); m.rotation.set(0, yaw + Math.PI, 0); m.scale.setScalar(1); }
