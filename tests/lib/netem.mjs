@@ -95,6 +95,7 @@ export class Links {
   set(key, profile) { return this.get(key).set(profile); }
   outage(key, ms) { return this.get(key).outage(ms); }
   // the line breaks: the player's end closes now (a 1006 to the game); the room hears of it, or never does ('silent')
+  // 'hang': neither end's told (a phone's signal gone, its line dead when it's back): nothing gets through either way, still open
   cut(key, { server = 'close' } = {}) { const l = this.get(key); l.cuts++; for (const s of this.socks.get(key) || []) s.cut(server); this.socks.set(key, []); }
   track(key, s) { const a = this.socks.get(key) || []; a.push(s); this.socks.set(key, a.filter(x => !x.dead)); }
   stats() { return [...this.m.values()].map(l => l.stats()); }
