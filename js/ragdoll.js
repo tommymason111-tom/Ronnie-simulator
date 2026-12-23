@@ -39,6 +39,11 @@ import { fetchHands2, hands2, hands2On } from './hands2.js';      // (hands made
 import { addLayers } from './layers.js';      // (a model in layers: its shirt and overshirt on the body's skeleton)      // (the finished hands, made beforehand)
 const HANDMESH_OFF = () => { try { return sessionStorage.getItem('rs_handmesh') === '0'; } catch (e) { return false; } };      // (sessionStorage rs_handmesh=0: the scans' hands as they were)
 
+// A hands file done with: once a model's finished shape is made it's kept (handmesh.js, hands2.js MADE) and every body's a copy of that, so the
+// file's own lists are the same points a second time (~2MB a person). Its header stays (hands2.js reads it). Wanted again: fetched again (loadModel)
+const spendHands = (rd) => { if (!rd || rd.spent || globalThis.__HANDS_BUILD || globalThis.__HANDS2_BUILD) return; rd.spent = true; rd.changed = rd.keep = rd.extraT = rd.attrs = null; };
+const SHAPED = new WeakMap();      // (a model's rig -> its finished shape's kept: 2 hands2.js has it, 1 handmesh.js)
+
 // Every model is downloaded once (shared by every character that uses it), started as early as possible
 // (while you're still on the menu), and retried if the connection drops, so nobody turns up invisible.
 const MODELS = new Map();
@@ -434,11 +439,13 @@ export class Ragdoll {
   }
 
   async loadModel(url) {
-    const gltf = await fetchModel(url), handsPre = await gltf.__hands;      // (the finished hands, if made beforehand)
+    const gltf = await fetchModel(url); let handsPre = await gltf.__hands;      // (the finished hands, if made beforehand)
     let gap = behind(this); if (gap) await gap;
-    const hands2Pre = hands2On(url) ? await (gltf.__hands2 || (gltf.__hands2 = fetchHands2(url))) : null;      // (and the hands made again as one skin, if switched on: js/hands2.js)
+    let hands2Pre = hands2On(url) ? await (gltf.__hands2 || (gltf.__hands2 = fetchHands2(url))) : null;      // (and the hands made again as one skin, if switched on: js/hands2.js)
     let src = null;
     gltf.scene.traverse(o => { if (o.isMesh && !src) src = o; });
+    // (the files' lists go once the finished shape's made from them (below). It isn't there after all: the files again, never hands made another way)
+    { const R = rigOf(src), at = (R && SHAPED.get(R)) || 0; if (hands2Pre && hands2Pre.spent && at < 2) hands2Pre = await (gltf.__hands2 = fetchHands2(url)); if (handsPre && handsPre.spent && !at) handsPre = await (gltf.__hands = fetchHands(url)); }
     src.updateWorldMatrix(true, false);
     const quantN = src.geometry.attributes.normal && !(src.geometry.attributes.normal.array instanceof Float32Array);      // (squashed into a few bits: too rough to light)
     const geo = toFloat(src.geometry.clone());
@@ -511,7 +518,7 @@ export class Ragdoll {
     // a model with its own skeleton (tools/rig: smooth weights, twist bones): no cutting into pieces, its bones ride on
     // the parts (rig.js). (A piece at a time: measured on a stand-in that reads as this body, and put on in one go at the end, so
     // nothing ever finds this one half done)
-    const rig = rigOf(src); if (rig) { gap = behind(this); if (gap) { await gap; const T = Object.create(this); for (const _ of bindRigSteps(T, rig, geo)) { gap = behind(this); if (gap) await gap; } Object.assign(this, T); useClips(this); } else bindRig(this, rig, geo); this.rigged = true; this.armsToned = !!rig.tone;      /* (tools/rig/armtone.py) */ let geoH = geo; if (!HANDMESH_OFF()) try { geoH = (hands2On(url) && hands2(this, rig, geo, hands2Pre, { rebuild: this.remakeFingers, url, map: mat.map })) || handMesh(this, rig, geo, { rebuild: this.remakeFingers, pre: handsPre, url, map: mat.map }); } catch (e) { console.warn('handmesh', e); } if (geoH.attributes.color) mat.vertexColors = true;      /* (hands made again: the new skin's own colours, js/hands2.js) */ this.finishModel(geoH, mat, false); if (rig.layers) try { addLayers(this, gltf, src, mat, rig, toFloat); this.states = new TommyStates(this); } catch (e) { console.warn('layers', e); } gap = behind(this, true); if (gap) await gap; { const T = skinTone(this); if (T) { paint.uToneGain.value.fromArray(T.gain); if (T.gainL) paint.uToneGainL.value.fromArray(T.gainL); if (T.gainP) paint.uToneGainP.value.fromArray(T.gainP); } } return; }
+    const rig = rigOf(src); if (rig) { gap = behind(this); if (gap) { await gap; const T = Object.create(this); for (const _ of bindRigSteps(T, rig, geo)) { gap = behind(this); if (gap) await gap; } Object.assign(this, T); useClips(this); } else bindRig(this, rig, geo); this.rigged = true; this.armsToned = !!rig.tone;      /* (tools/rig/armtone.py) */ let geoH = geo; if (!HANDMESH_OFF()) try { const two = hands2On(url) && hands2(this, rig, geo, hands2Pre, { rebuild: this.remakeFingers, url, map: mat.map }); geoH = two || handMesh(this, rig, geo, { rebuild: this.remakeFingers, pre: handsPre && !handsPre.spent ? handsPre : null, url, map: mat.map }); if (geoH !== geo) { SHAPED.set(rig, two ? 2 : SHAPED.get(rig) || 1); if (two) spendHands(hands2Pre); spendHands(handsPre); } } catch (e) { console.warn('handmesh', e); } if (geoH.attributes.color) mat.vertexColors = true;      /* (hands made again: the new skin's own colours, js/hands2.js) */ this.finishModel(geoH, mat, false); if (rig.layers) try { addLayers(this, gltf, src, mat, rig, toFloat); this.states = new TommyStates(this); } catch (e) { console.warn('layers', e); } gap = behind(this, true); if (gap) await gap; { const T = skinTone(this); if (T) { paint.uToneGain.value.fromArray(T.gain); if (T.gainL) paint.uToneGainL.value.fromArray(T.gainL); if (T.gainP) paint.uToneGainP.value.fromArray(T.gainP); } } return; }
 
     // ---- automatic skinning: weight each vertex by closeness to each bone segment ----
     const pos = geo.attributes.position, n = pos.count;
