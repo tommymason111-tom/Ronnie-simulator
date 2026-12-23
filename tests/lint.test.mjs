@@ -38,6 +38,10 @@ export default async function () {
   const src = crypto.createHash('sha1').update(['js/handmesh.js', 'js/handrig.js', 'js/handdata.js'].map(f => fs.readFileSync(path.join(ROOT, f))).join('\n')).digest('hex').slice(0, 12);
   C.ok(man.src === src, 'js/handmesh.js, handrig.js or handdata.js changed since the hands files were made: run node tools/hands/build.mjs');
   for (const f of Object.keys(man.files)) C.ok(fs.existsSync(path.join(ROOT, f)), 'hands file missing: ' + f);
+  // each person's hands as measured, made beforehand (tools/hands/prep.mjs, js/bodyprep.js): by handrig.js and from the models as they are now
+  { const m = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/squad/prep.json'), 'utf8')), sha = (...f) => { const h = crypto.createHash('sha1'); for (const g of f) h.update(fs.readFileSync(path.join(ROOT, g))); return h.digest('hex').slice(0, 12); }, rigs = fs.readdirSync(path.join(ROOT, 'assets/squad')).filter(f => /_rig\.glb$/.test(f));
+    C.ok(m.src === sha('js/handrig.js', 'js/bodyprep.js'), 'js/handrig.js or bodyprep.js changed since the hands\' measurements were made: run node tools/hands/prep.mjs');
+    for (const g of rigs) { const f = 'assets/squad/' + g.replace('.glb', '.prep'), e = m.files[f]; C.ok(e && fs.existsSync(path.join(ROOT, f)) && e.glb === sha('assets/squad/' + g), `${f} isn't there, or was made from another model: run node tools/hands/prep.mjs`); } }
   // hands made again as one skin (tools/hands/build2.mjs; Tommy's, behind rs_tommyhands): made from the generator and spec as they are now
   const man2 = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/squad/hands2.json'), 'utf8'));
   for (const [f, e] of Object.entries(man2.files)) { C.ok(fs.existsSync(path.join(ROOT, f)), 'hands file missing: ' + f);
