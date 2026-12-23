@@ -29,7 +29,7 @@
 //   - fakes: the developer test room's fake players fill seats (bots make up the rest), buy guns, walk, shoot, plant
 // SND_ONLY=maps,fill,guns,solo,teams,phone2,pc,quest,mp,fakes (default all; teams: just the phone's PICKING TEAMS / shop / spectate / site / bang, also in solo), PLACES=pub,shop,garden (for maps)
 import fs from 'fs';
-import { launch, newPage, startGame, sleep, checker } from './lib/game.mjs';
+import { launch, newPage, startGame, sleep, checker, everybodyDrawn } from './lib/game.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';
 
 const TXT = fs.readFileSync(new URL('./lib/textcheck.js', import.meta.url), 'utf8'), BTN = fs.readFileSync(new URL('./lib/btncheck.js', import.meta.url), 'utf8');
@@ -248,6 +248,7 @@ async function guns(b, C) {
   try {
     // (the map's own pick-ups out of it, as in solo(): stood on a health kit, the 10 a hit took was eaten straight back
     // and "a hit the host was told about" read 0, one game in twenty)
+    const nd = await everybodyDrawn(p); C.ok(!nd, `guns: ${nd} bots never drawn`);
     await ev(p, () => { const s = T.s(); s.closePicker(); s.botsFrozen = true; s.H.ends = s.clock; T.step(0.3); s.noCheck = true; for (const q of s.pk) { q.on = false; q.back = 0; } });
     for (const g of GUN_IDS) {
       const r = await ev(p, (g) => { const s = T.s(), G = s.curG.call({ my: { gun: g } }), out = { g };
@@ -611,6 +612,7 @@ async function solo(b, C) {
     C.ok(buy.closed && buy.kept === 'mustard' && buy.shopBtn && buy.reopen, `solo: CLOSE didn't close the shop (keeping the guns), or SHOP didn't open it again: ${JSON.stringify(buy)}`);
     C.ok(buy.monstor.gun === 'monstor' && buy.monstor.mag === 30, `solo: the rifle: ${JSON.stringify(buy.monstor)}`);
     // ---- live: shooting a bot stood in front of me
+    const nd = await everybodyDrawn(p); C.ok(!nd, `solo: ${nd} bots never drawn`);
     const shoot = await ev(p, () => { const s = T.s(); s.closePicker(); s.botsFrozen = true; s.H.ends = s.clock; T.step(0.8); const me = s.mine();
       const e = T.target(6), head = s.headOf(e.id, new RS.THREE.Vector3());
       const mag0 = s.my.mag, hp0 = e.hp; T.press('#sd-ui .fire'); T.step(0.05);
@@ -773,6 +775,7 @@ async function solo(b, C) {
   // ---- the phone's HUD (a fresh game): live with a primary, a gun to take, then out (the recap, the look at who got you) and watching
   const q = await soloGame(b, { place: 'pub' });
   try {
+    const nd = await everybodyDrawn(q); C.ok(!nd, `phone: ${nd} bots never drawn`);
     await ev(q, () => { const s = T.s(); T.rich(); s.pickGun('monstor'); s.closePicker(); s.botsFrozen = true; s.H.ends = s.clock; T.step(0.5); const h = RS.player.head; s.hostDrop('baguette', h.x + 0.4, h.z); T.step(0.2); });
     await sleep(3500); await ev(q, () => { T.clearPops(); T.step(0.3); });
     const t = await textProblems(q), bt = await btnProblems(q, '#sd-ui');
@@ -842,6 +845,7 @@ async function phoneSide(b, C) {
     await sleep(600); const t = await textProblems(p, '#sd-pick'), bt = await btnProblems(p, '#sd-pick');
     C.ok(!t.length, `phone on its side: the shop's text: ${JSON.stringify(t.slice(0, 3))}`); C.ok(!bt.length, `phone on its side: the shop's buttons: ${JSON.stringify(bt.slice(0, 3))}`);
     if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/snd-shop-side.png' });
+    const nd = await everybodyDrawn(p); C.ok(!nd, `phone on its side: ${nd} bots never drawn`);
     await ev(p, () => { const s = T.s(); s.pickGun('cheese'); s.closePicker(); s.botsFrozen = true; s.H.ends = s.clock; T.step(0.5); }); await sleep(3500); await ev(p, () => { T.clearPops(); T.step(0.3); });
     const t2 = await textProblems(p), bt2 = await btnProblems(p, '#sd-ui');
     C.ok(!t2.length, `phone on its side: text on text: ${JSON.stringify(t2.slice(0, 3))}`); C.ok(!bt2.length, `phone on its side: buttons: ${JSON.stringify(bt2.slice(0, 3))}`);

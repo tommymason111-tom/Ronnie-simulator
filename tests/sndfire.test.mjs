@@ -6,7 +6,7 @@
 //     second freeze on a slowed phone) and no emote's props while the round's live. The props carry on in the shop
 //   - the dead cost nothing: once they've settled they're out of the physics and drawn as they lie (five of them were about
 //     a third of a slowed phone's frame), a hit stirs them, and the next round has them up on their feet at their team's start
-import { launch, newPage, startGame, checker } from './lib/game.mjs';
+import { launch, newPage, startGame, checker, everybodyDrawn } from './lib/game.mjs';
 
 export default async function () {
   const C = checker('sndfire'), b = await launch();
@@ -14,7 +14,9 @@ export default async function () {
     const p = await newPage(b, { width: 390, height: 844, mobile: true }); const errs = []; p.on('pageerror', e => errs.push(e.message));
     await startGame(p, { place: 'pub', mode: 'snd' });
     // a live round, the bots held still
-    await p.evaluate(() => { RS.renderer.setAnimationLoop(null); const s = RS.director.snd; s.startT = 0; s.botsFrozen = true; for (let i = 0; i < 150 && s.phase !== 'buy'; i++) RS.sim(1 / 30);
+    await p.evaluate(() => { RS.renderer.setAnimationLoop(null); const s = RS.director.snd; s.startT = 0; s.botsFrozen = true; for (let i = 0; i < 150 && s.phase !== 'buy'; i++) RS.sim(1 / 30); });
+    const nd = await everybodyDrawn(p); C.ok(!nd, `${nd} bots never drawn`);
+    await p.evaluate(() => { const s = RS.director.snd;
       s.closePicker(); s.H.ends = s.clock; for (let i = 0; i < 30; i++) RS.sim(1 / 30); });
     // ---- a guest's hits (stood in for by an enemy bot: the same way in, hostHit), counted as they're let through to do me damage
     const hits = await p.evaluate(async () => { const { GUN } = await import('./js/sndkit.js'), s = RS.director.snd, me = s.mine(), e = [...s.F.values()].find(f => f.bot && f.team !== me.team), out = { phase: s.phase }, step = 1 / 30;
