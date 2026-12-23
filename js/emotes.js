@@ -140,7 +140,7 @@ export function warmEmotes(ms = 1) {
   if (kitBusy()) { warmKit(ms); emoteStats.warmMs += performance.now() - t0; return true; }      // (an emote's clothes being made: js/emotekit/common.js)
   if (!warmQ.size) return !(emoteStats.ready = true);
   for (const ep of warmQ) {
-    const r = ep.c && ep.c.rag; if (!r || !r.mesh || !r.pose) continue;
+    const r = ep.c && ep.c.rag; if (!r || !r.mesh || !r.pose || ep.never) continue;      // (never: a body that doesn't emote, Search & Destroy's bots: snd.js makePuppet)
     if (r.handPose && !ep.anat) { ep.anat = anatomy(r); if (performance.now() - t0 > ms) { emoteStats.warmMs += performance.now() - t0; return true; } }      // (his hands measured once: js/anatomy.js)
     const list = ep.char ? (CHAR_EMOTES[ep.char] || []).concat(EMOTES) : []; ep.warmed = ep.warmed || new Set();      // (a body that plays one thing (Tommy's ball throw): its hands only)
     for (const em of list) { if (ep.id === em.id || ep.warmed.has(em.id)) continue;
