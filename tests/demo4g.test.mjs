@@ -31,7 +31,7 @@ import { hostRoom, pickGame, tapIn } from './lib/room.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';
 import { startWebHost } from './lib/webhost.mjs';
 import { PROFILES } from './lib/netem.mjs';
-import { demoRoom, agree, differ, look, freezes, drawn, playSpans, netLate, findPid, say, ev, pct, N, NET, PLACE, MODE, GAMES, cpuIn, lost, roomSaid } from './lib/demo.mjs';
+import { demoRoom, agree, differ, look, freezes, drawn, playSpans, netLate, findPid, say, ev, pct, N, NET, PLACE, MODE, GAMES, REAL, cpuIn, lost, roomSaid } from './lib/demo.mjs';
 
 const PARTS = (process.env.DEMO || 'match').split(','), FAST = process.env.DEMO_FAST === '1', MAX = +(process.env.DEMO_MAX || 14) * 60000;
 const nowT = () => performance.timeOrigin + performance.now(), s1 = (ms) => ms == null ? 'never' : (ms / 1000).toFixed(1) + 's';
@@ -118,7 +118,8 @@ const RUN = {
 
   // ---- lines lost and found
   async drop(C) {
-    const R = await demoRoom(), bits = [], G = R.G[0];
+    const R = await demoRoom({ real: process.env.DEMO_REAL ? REAL : 2 }),      // (two real games unless told: with three, the machine's own hold-ups swamped the seconds)
+      bits = [], G = R.G[0];
     try {
       await begin(C, R, 'drop'); const going = { snd: 'live', imposter: 'play', prophunt: 'seek' }[kind()];
       const live = (secs = 300) => waitFor(async () => { const HP = await hostOf(R), h = await look(HP); if (h.phase === 'over') { await ev(HP, () => document.getElementById('over-again').click()); await R.ready(C, 'drop'); await sleep(4000); await begin(C, R, 'drop'); return null; } return !going || h.phase === going ? h : null; }, secs, 300);      // (the game's over: the host puts it on again)
@@ -139,11 +140,13 @@ const RUN = {
         // (and fighting again: out until the next round if the room had heard it go)
         const alive = await waitFor(async () => { const x = await look(p); return !x.F || kind() === 'prophunt' ? 1 : x.F[id] && x.F[id][kind() === 'snd' ? 1 : 0] ? nowT() - up : null; }, r ? 1 : 0.1);
         await R.take(); const mk = p.D.marks.filter(m => m[0] > at), lines = mk.filter(m => m[1] === 'line').map(m => `${m[2]} +${((m[0] - at) / 1000).toFixed(1)}s`);
+        // (how long this machine had the page (and the one watching for it) held up while it was getting back: seconds a phone wouldn't have)
+        const till = r ? up + r.ms : nowT(), heldFor = (q) => q.D.long.filter(l => l.t + l.ms > at && l.t < till).reduce((n, l) => n + Math.min(l.t + l.ms, till) - Math.max(l.t, at), 0), eye = R.pages.find(q => q !== p) || p, held = [heldFor(p), heldFor(eye)];
         const hostNow = await hostOf(R), told = Math.max(0, ...R.pages.filter(q => q !== p).map(q => q.D.marks.filter(m => m[0] > at && m[1] === 'leave' && String(m[2]) === String(id)).length));
-        say(`drop ${tag}: line back ${s1(st.on)}, same game ${s1(st.same)}, playing with everyone ${s1(r && r.ms)} after the signal; before ${JSON.stringify(F0)} after ${JSON.stringify(F1)}; alive ${alive != null}; hosting ${hp0.key} -> ${hostNow.key}; others told it left: ${told}; ${lines.join(', ')}${r ? '' : '; STILL ' + (st.bad || 'line ' + af.line)}`);
+        say(`drop ${tag}: line back ${s1(st.on)}, same game ${s1(st.same)}, playing with everyone ${s1(r && r.ms)} after the signal; before ${JSON.stringify(F0)} after ${JSON.stringify(F1)}; alive ${alive != null}; hosting ${hp0.key} -> ${hostNow.key}; others told it left: ${told}; meanwhile this machine held its page ${s1(held[0])} and the one watching ${s1(held[1])}; ${lines.join(', ')}${r ? '' : '; STILL ' + (st.bad || 'line ' + af.line)}`);
         C.ok(r && r.ms <= 10000, `drop ${tag}: ${r ? `back after ${s1(r.ms)}, over 10s` : 'never back in the same game: ' + (st.bad || af.line)}`); C.ok(kept, `drop ${tag}: side or score not kept: before ${JSON.stringify(F0)} after ${JSON.stringify(F1)}`);
-        return { r, kept, st, at, up, hostNow, alive: alive != null }; };
-      const word = (tag, x) => x && bits.push(`${tag} ${s1(x.r && x.r.ms)}${x.kept ? '' : ' SCORE LOST'}${x.alive ? '' : ' (out till the next round)'}`);
+        return { r, kept, st, at, up, hostNow, held, alive: alive != null }; };
+      const word = (tag, x) => x && bits.push(`${tag} ${s1(x.r && x.r.ms)}${x.kept ? '' : ' SCORE LOST'}${x.alive ? '' : ' (out till the next round)'}${Math.max(...x.held) > 3000 ? ` (pages held up ${s1(Math.max(...x.held))} meanwhile: SLOW MACHINE)` : ''}`);
       const L = R.host.links;
       word('signal out 5s', await lose('signal out 5s', G, 5000, () => L.outage(G.key, 5000)));
       word('guest line dead 5s', await lose('guest line dead 5s', G, 5000, () => { L.outage(G.key, 5000); L.cut(G.key, { server: 'hang' }); }));
