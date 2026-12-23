@@ -973,12 +973,12 @@ function fillGeo(type, v) {
     p.push(part(cyl(0.003, 0.003, 0.12, 6), v ? 0x2a8aff : 0xff3a3a, [0.012, 0.04, 0], [0, 0, -0.2])); g = merge(p); }
   g.userData.keepCPU = true; return (fillCache[k] = g);
 }
-function newFill(lod, type, v) { if (type !== 'wine' && type !== 'soft') return; for (const L of lod.levels) L.object.add(new THREE.Mesh(fillGeo(type, v), vcLambert)); }
+function newFill(lod, type, v) { if (type !== 'wine' && type !== 'soft' || lod.userData.newModel === 'red_soda_cup') return; for (const L of lod.levels) L.object.add(new THREE.Mesh(fillGeo(type, v), vcLambert)); }
 const sizedMesh = (type, v, warming = false) => {
   if (NEW_ON) { const o = itemObject(type, v, HI_NEAR); if (o) { newFill(o, type, v); const k = bigFor(FOODS[type]); if (k !== 1) o.scale.multiplyScalar(k); return o; } }      // (a new model, when they're on and it's in: newitems.js)
   let m = meshFor(type, v);
   const nf = NEW_ON && HIALL[type] ? newFood(type, warming) : null;      // (a food's new close-up: newitems.js)
-  if (nf) { const lod = new THREE.LOD(), hk = '~' + type, make = () => { const g = sealSolid(solidOnly(nf.geo(), type)); g.userData.newModel = type; return g; }, hg = closeUp(hk, make); lod.addLevel(new THREE.Mesh(hg, nf.mat), 0); lod.addLevel(nf.far ? new THREE.Mesh(nf.far, nf.mat) : m, HI_NEAR); lod.userData.newModel = type; m = lod; if (!nf.far) queueFar(type, () => closeUp(hk, make)); }
+  if (nf) { const lod = new THREE.LOD(), hk = '~' + type, make = () => { const g = sealSolid(solidOnly(nf.geo(), type)); g.userData.newModel = type; return g; }, hg = closeUp(hk, make); lod.addLevel(new THREE.Mesh(hg, nf.mat), 0); lod.addLevel(nf.far ? new THREE.Mesh(hg, nf.mat) : m, HI_NEAR); lod.userData.newModel = type; m = lod; if (!nf.far) queueFar(type, () => closeUp(hk, make)); }
   else if (HIALL[type]) { const lod = new THREE.LOD(); lod.addLevel(new THREE.Mesh(hiOf(type), PRINTED.has(type) ? foodPrintMat() : foodMat), 0); lod.addLevel(m, HI_NEAR); m = lod; queueFar(type, () => hiOf(type)); }
   else if (type === 'pint') { const lod = new THREE.LOD(); lod.addLevel(new THREE.Mesh(pintGeo(), pintMat()), 0); lod.addLevel(m, HI_NEAR); m = lod; }
   else if (PROP[type]) { const lod = new THREE.LOD(), hi = new THREE.Mesh(propGeo(type), foodMat); hi.name = type + ' close up'; addItemNodes(hi, type); lod.addLevel(hi, 0); lod.addLevel(m, HI_NEAR); m = lod; }      // (the soda gun, shake and dart made like the guns close up, in the food look: weapons/items.js PROP; their hold on the close-up's nodes)      // (the detailed pint close up: pint.js)

@@ -108,6 +108,15 @@ projected onto the base from a camera matched to it, its unseen back filled from
   reference pictures at ~4 px/mm 64 MB: the 24 of them, all round, mipmapped). The GPU only gets what's drawn.
 - Frame (headless software GL): median 18.0 -> 20.6 ms, with 24 more drinks on the pub's tables when it's on.
 
+## The look-over of all 66 (2026-12-23, upright phone, new beside old: branch `claude/x-items-sheets`)
+
+- After `labels.mjs`: `python3 tools/items/labelgaps.py <key>` (once per fresh label) takes the photo's grey background off the cans' and
+  the whiskey's sides. A model already built: `node items/build.mjs --relight <name>` takes its pale wash out (its `delight`), once.
+- Food rests on what it lands on by its own foot (`foods.js seat()`). The old food still hovers 2-8 cm up.
+- Search & Destroy has no food, so it doesn't fetch the food's models (`newitems.js want`, `restModels`).
+- A room with one player on the new models: `mpsync.js PLAIN` (a lager is a pint, a crushed can a can, for the others);
+  things only the new models build in are `own`, last in `dormant.js`'s list. `tests/itemsroom.test.mjs`.
+
 ## Not done yet / known
 
 - The pub's decoration: full pints (pubDress.js), the mats, sauces, whisky, the Monster fridge and the garden's cans and
@@ -122,3 +131,11 @@ projected onto the base from a camera matched to it, its unseen back filled from
   takes its label by its four corners (labels.mjs `from.quad`; `from.top` for a box's lid).
 - `red_soda_cup` is built (cup, lid and straw split and coloured) but not used: the game's soft drink is a clear
   tumbler whose drink level goes down as you drink.
+
+## The last five (2026-12-23, the owner: "Add the missing 5")
+
+Everything the owner sent (72 models and 83 pictures on `claude/incoming-items`, 82 different objects) is now in behind the switch:
+- `ice_cream_cone`: only a picture was sent, so its raw model is made by `tools/items/icecream.mjs`, measured off that picture. A Tripo one can replace it: change `src` in items.json and build.
+- `wooden_chair_red`: every third pub chair (variant 2). `drop` in items.json takes out a stray spindle Tripo left floating behind its back.
+- `wooden_stool_cream`: every other bar stool. `magazine`: a ninth one on Lidl's racks beside the game's eight (its cover is as blurry as the picture sent).
+- `red_soda_cup`: the pub's Coke (soft 0); Fanta stays in the paper cup. Its label is drawn (`from: { panel }` in labels.json): Tripo's picture was streaky and had no white panel.
