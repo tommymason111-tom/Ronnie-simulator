@@ -18,7 +18,7 @@ import { face, onFaceLoad, offFaceLoad } from './faces.js';      // (the eat met
 import { Tommy, TOMMY_DEF } from './tommy.js';
 import { stageLine } from './dialogue.js';
 import { AttackFX } from './attackfx.js';
-import { initAudio, sfx, loadSfx, sfxNewGame, setListener, setPitchScale, startLocoMusic, stopLocoMusic, setAmbience, setMuted, setHush, setRush, titleMusic, bossMusic, weatherSound, setMuffle, endAmbience, soundLoad } from './audio.js';
+import { initAudio, sfx, loadSfx, sfxNewGame, sfxOff, setListener, setPitchScale, startLocoMusic, stopLocoMusic, setAmbience, setMuted, setHush, setRush, titleMusic, bossMusic, weatherSound, setMuffle, endAmbience, soundLoad } from './audio.js';
 import { voiceLine, voicesReset, playSong, fadeSong } from './voices.js';
 import { startRonnie, stopRonnie } from './ronnie.js';      // (Ronnie's own lines, in his voice)
 import { startNarrator, stopNarrator, narrator } from './narrator.js';      // (the narrator: the game's own voice)
@@ -26,7 +26,7 @@ import { DomPanel } from './vrdom.js';
 import { FONT, drawLater } from './textures.js';
 import { createPhysics, forgetWorld } from './physics.js';
 import { setupTouch } from './touch.js';
-import { Director, MODES, kcalOf, isMode } from './modes.js';
+import { Director, MODES, kcalOf, isMode, soundsOff } from './modes.js';
 import { barStart } from './runpub.js';
 import { SIGNS } from './barstations.js';
 import { startAmbience, stopAmbience, ambience } from './ambience.js';
@@ -236,6 +236,7 @@ const foodDetail = new FoodDetail(scene);
 juice.init({ camera, scene, rects: () => noteRects(), player, renderer, crumbs, puffs, sauce, words, fx: attackFx, solo: () => { try { return !mp.on && player.flatMode; } catch (e) { return false; } } });
 
 // ---------------- game state ----------------
+sfxOff(...soundsOff(SEL.mode));      // (before the food goes out below: each bit of it asks for its own bites. audio.js)
 setAmbience(SEL.place, () => ambience.own() === 'lidl');   // (Lidl's tannoy, heard in the shop) starts as soon as sound is allowed (first tap)
 startAmbience(room, room.placeId, () => player.head);      // each area's background recordings, crossfading as you walk about (ambience.js)
 const G = {
