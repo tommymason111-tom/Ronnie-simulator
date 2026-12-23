@@ -24,6 +24,7 @@ import { reportGame } from './stats.js';      // (PLAYER STATS, at the end of a 
 import { Panel, rr, txt } from './impgames.js';
 import { part, merge, vcLambert, box, cyl, sph } from './geo.js';
 import { itemParts } from './foods.js';
+import { sceneryParts } from './newitems.js';
 import { wheelieBin } from './levels/furniture.js';
 import { pottedPlant } from './levels/outdoor.js';
 import { FONT } from './textures.js';
@@ -60,7 +61,8 @@ const T = (ps, R, tube, c, x, y, z, r, arc = Math.PI * 2) => ps.push(part(new TH
 const one = (ps) => [[merge(ps.map(g => { g.deleteAttribute('surf'); return g; })), vcLambert]];      // (vcLambert has no use for the level's surface tags, and a mix of tagged and untagged parts won't merge)
 const kitParts = (f) => { const k = { parts: [], blockers: [], colliders: [] }; f(k); return one(k.parts); };      // (the level's own builders, e.g. the wheelie bin)
 const BUILD = {
-  stool() { const p = []; C(p, 0.19, 0.18, 0.07, 0x7a1f24, 0, 0.77, 0, null, 20); T(p, 0.18, 0.02, 0x5a1218, 0, 0.75, 0, [Math.PI / 2, 0, 0]); C(p, 0.05, 0.05, 0.05, 0xc0c4c8, 0, 0.71, 0);
+  stool() { const d = sceneryParts('wooden_stool'); if (d) return d;      // (the new one, when the pub has it: newitems.js)
+    const p = []; C(p, 0.19, 0.18, 0.07, 0x7a1f24, 0, 0.77, 0, null, 20); T(p, 0.18, 0.02, 0x5a1218, 0, 0.75, 0, [Math.PI / 2, 0, 0]); C(p, 0.05, 0.05, 0.05, 0xc0c4c8, 0, 0.71, 0);
     for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; C(p, 0.014, 0.018, 0.74, 0xc0c4c8, Math.cos(a) * 0.14, 0.37, Math.sin(a) * 0.14, [Math.sin(a) * 0.12, 0, -Math.cos(a) * 0.12], 8); }
     T(p, 0.155, 0.012, 0xc0c4c8, 0, 0.27, 0, [Math.PI / 2, 0, 0]); return one(p); },
   keg() { const p = []; C(p, 0.2, 0.2, 0.56, 0xb8bcc2, 0, 0.3, 0, null, 22); for (const y of [0.03, 0.57]) T(p, 0.2, 0.02, 0x9aa0a6, 0, y, 0, [Math.PI / 2, 0, 0]);
@@ -1135,14 +1137,15 @@ body.prophunt.flat #ph-feed { display: flex; } #ph-feed div { background: rgba(1
   }
 
   // ------------------------------------------------------------------ every frame
+  askBack() { const n = this.net.drops || 0; if (this.netDrops == null) this.netDrops = n;
+    else if (n !== this.netDrops && this.net.status === 'on') { this.netDrops = n; if (!this.host && this.phase !== 'waiting' && this.phase !== 'over') this.net.send({ t: 'phHello', to: this.net.hostId || undefined }); } }      // (main.js calls it the moment we're back in, too: waiting for the next frame, a phone that's slow to draw one stayed on its old round)
   update(dt) {
     const g = this.g, P = g.player, xr = g.renderer.xr.isPresenting, t = now(), me = this.mine();
     if (this.host) this.hostUpdate(dt);
     // (back after the line dropped mid-game: ask the host how things stand. Who was found, swaps, locks, knackered seekers
     // said while we were away were never heard: the found stood about as props on this phone until the next round.
     // Counted while hosting too: a host whose line drops is back as a player (hosting moved on), and has to ask the same)
-    { const n = this.net.drops || 0; if (this.netDrops == null) this.netDrops = n;
-      else if (n !== this.netDrops && this.net.status === 'on') { this.netDrops = n; if (!this.host && this.phase !== 'waiting' && this.phase !== 'over') this.net.send({ t: 'phHello', to: this.net.hostId || undefined }); } }
+    this.askBack();
     this.bots.update(dt);
     if ((this.foodT = (this.foodT || 0) - dt) <= 0) { this.foodT = 1; this.clearFood(); }
     this.panel.update(dt);

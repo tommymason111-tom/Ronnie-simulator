@@ -18,8 +18,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { part, merge, vcLambert, cyl as CYL, sealSolid } from '../geo.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { streetViewTex } from './kit.js';
-import { Dormant } from './dormant.js';
-import { NEW_ON, footOf, displayParts } from '../newitems.js';
+import { Dormant, standing } from './dormant.js';
+import { NEW_ON, footOf, displayParts, sceneryParts } from '../newitems.js';
 import { canGeo, canMat, CAN_R, CAN_H } from '../energycan.js';
 import { meshOf, sp, tag, tagRange, guessKind, reliefFromMaps, bev, moulding, turned as lathe, cushion, WOOD as KW, FABRIC as KF, LEATHER as KL, METAL as KM, GLAZE as KG, PAINT as KP, STONE as KS } from './surface.js';
 import { skyDome, waterMaterial, updateOutdoor, leafyHedge, leafyBall, pottedPlant, figTree, terrace, HAZE, grassTufts } from './outdoor.js';
@@ -376,6 +376,10 @@ export function buildPub(scene) {
   const turned = (h, r) => new THREE.LatheGeometry([[0, 0], [r * 0.8, 0], [r * 0.9, h * 0.06], [r * 0.8, h * 0.14], [r * 1.1, h * 0.2], [r * 0.85, h * 0.27], [r * 0.95, h * 0.45], [r * 1.12, h * 0.52], [r * 0.9, h * 0.58], [r * 0.95, h * 0.9], [r * 1.0, h], [0, h]].map(([a, b]) => new THREE.Vector2(a, b)), 7);
   const bent = (w, h, d, bend) => { const g = new THREE.BoxGeometry(w, h, d, 6, 1, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i) / (w / 2); p.setZ(i, p.getZ(i) + bend * x * x); } g.computeVertexNormals(); return g; };
   let chairN = 0; const chairsAt = [], barSpots = [];
+  // the bar stools: the owner's wooden one with its burgundy cushion when the new models are on (newitems.js), standing
+  // and blocking just as the turned one does
+  const stools = [], stoolModel = sceneryParts('wooden_stool');
+  const barStool = (x, z) => { if (!stoolModel) return k.stool(x, z, 0x7a1f2a, BRASS); stools.push([x, 0, z, 0]); k.blockers.push({ x0: x - 0.18, x1: x + 0.18, z0: z - 0.18, z1: z + 0.18, y1: 0.78 }); };
   // the honey-pine wheelback chairs: real things you can pick up and throw (drawn as one batch until you do)
   const pubChair = (x, z, ry) => {
     if (chairsAt.some(([cx, cz]) => Math.hypot(cx - x, cz - z) < 0.45)) return;      // (two tables' chairs on the same spot: just the one, nobody can sit in a chair inside another)
@@ -920,7 +924,7 @@ export function buildPub(scene) {
   for (const [b, list] of [[bar1, [2.0, 2.72, 3.45, 4.2, 4.92, 5.62]], [bar4, [0.75, 1.5, 2.3, 3.05, 3.85, 4.6]]]) for (const s2 of list) {
     const r = seeded(b.x0 + s2, b.z0, 61), o = -(0.4 + (r() < 0.2 ? 0.24 : r() * 0.1)); if (r() < 0.12) continue;
     const [x, z] = b.at(s2 + (r() - 0.5) * 0.12, o); if (barSpots.some(p => Math.hypot(p.x - x, p.z - z) < 0.55)) continue;
-    k.stool(x, z, 0x7a1f2a, BRASS); k.blockers[k.blockers.length - 1].pad = 0.2; }
+    barStool(x, z); k.blockers[k.blockers.length - 1].pad = 0.2; }
   // the back bar: along the back wall (with the staff-room door in it) and the shallow run behind the long bit
   // the optics: real spirits (the owner's call), each [its glass with what's in it, the label, the foil, the neck label]: Smirnoff,
   // Gordon's, Bacardi, Captain Morgan, Jack Daniel's, Jägermeister, Bell's, Jameson, Malibu
@@ -1394,7 +1398,7 @@ export function buildPub(scene) {
   for (let z = Z(1430); z < Z(1600); z += 0.9) machine(X(795) + 0.08 + 0.5, z, Math.PI / 2);
   for (let z = Z(1330); z < Z(1600); z += 0.9) machine(X(975) - 0.08 - 0.5, z, -Math.PI / 2);
   for (const x of [X(850), X(920)]) machine(x, Z(1620) - 0.58, Math.PI);
-  for (let z = Z(1430); z < Z(1600); z += 0.9) k.stool(X(795) + 1.25, z, 0x7a1f2a, BRASS);
+  for (let z = Z(1430); z < Z(1600); z += 0.9) barStool(X(795) + 1.25, z);
   k.label('THE GAMBLING ROOM — NO RONNIES BEYOND THIS POINT (HE WILL EAT THE CHIPS)', 2.2, 0.4, [X(795) - 0.1, 2.45, Z(1368)], [0, -Math.PI / 2, 0], { bg: '#111', fg: '#ffd400', border: '#ffd400', size: 36 });
   k.label('FRUIT MACHINE PAYOUT: CHIPS. RONNIE HAS WON 900 TIMES. THE MACHINE IS EMPTY.', 1.0, 0.45, [X(885), 2.1, Z(1620) - 0.1], [0, Math.PI, 0], { bg: '#1a1a3a', fg: '#ffd400', border: '#ffd400', size: 34 });
   k.light(X(885), 2.3, Z(1460), 0xffe0a0, 4, 6);
@@ -3373,6 +3377,7 @@ export function buildPub(scene) {
   k.cellKey = (bb, c, def, w) => w ? def : SL.cellKey(bb, c, def);      // (the restaurant's own patches as they were: it has its doorway wedge, below)
   shiftChairs();      // (before the chairs are drawn and the squad's paths are worked out)
   dorm.build(scene);
+  if (stoolModel) standing(scene, stoolModel, stools);
   const sky = skyDome(scene);
   scene.fog = new THREE.Fog(HAZE.clone(), 1e4, 2e4);                 // haze outdoors only (set as you go out: see onBeforeRender)
   // the land all round (ground.js: long gentle swells, rough grass), flat under the lake and the land behind the restaurant

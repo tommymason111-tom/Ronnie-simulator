@@ -7,6 +7,17 @@ import { NEW_ON, footOf } from '../newitems.js';
 
 const _zero = new THREE.Matrix4().makeScale(0, 0, 0), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = new THREE.Vector3(1, 1, 1), _w = new THREE.Vector3();
 
+// furniture that's only scenery (the new bar stools, newitems.js): drawn instanced a 5m patch at a time, a patch far
+// across the room with its lighter shape. list: [x, y, z, yaw]
+export function standing(scene, parts, list) {
+  const cells = new Map(); for (const s of list) { const k = Math.floor(s[0] / 5) + ',' + Math.floor(s[2] / 5); (cells.get(k) || cells.set(k, []).get(k)).push(s); }
+  for (const c of cells.values()) for (const [geo, mat] of parts) { const im = new THREE.InstancedMesh(geo, mat, c.length); scene.add(im);
+    c.forEach(([x, y, z, yaw], i) => im.setMatrixAt(i, _m.compose(_w.set(x, y, z), _q.setFromEuler(_e.set(0, yaw, 0)), _s))); im.computeBoundingSphere(); distantSwap(im, geo); }
+}
+function distantSwap(im, geo) {
+  im.onBeforeRender = (r, sc, cam) => { const dg = geo.userData.distant; if (!dg || !im.boundingSphere) return; _w.setFromMatrixPosition(cam.matrixWorld); const far = _w.distanceTo(im.boundingSphere.center) - im.boundingSphere.radius > DISTANT_M; im.geometry = far ? dg : geo; };
+}
+
 export class Dormant {
   constructor() { this.entries = []; }
   // an item of `type` (variant v) resting at (x, y, z) turned by yaw, optionally tipped (rx, rz)
@@ -25,7 +36,7 @@ export class Dormant {
     for (const g of groups.values()) {
       g.meshes = g.parts.map(([geo, mat]) => { const im = new THREE.InstancedMesh(geo, mat, g.list.length); scene.add(im);
         // (a patch far across the room is drawn with the food's lighter distant shape, once foods.js has made it)
-        im.onBeforeRender = (r, sc, cam) => { const dg = geo.userData.distant; if (!dg || !im.boundingSphere) return; _w.setFromMatrixPosition(cam.matrixWorld); const far = _w.distanceTo(im.boundingSphere.center) - im.boundingSphere.radius > DISTANT_M; im.geometry = far ? dg : geo; };
+        distantSwap(im, geo);
         return im; });
       g.list.forEach((e, i) => { _m.compose(e.pos, _q.setFromEuler(_e.set(...e.rot)), _s); for (const im of g.meshes) im.setMatrixAt(i, _m); });
       for (const im of g.meshes) { im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); }

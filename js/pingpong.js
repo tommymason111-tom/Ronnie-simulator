@@ -23,6 +23,7 @@ import { sfx } from './audio.js';
 import { canvasTex } from './textures.js';
 import { ControllerHand } from './hands.js';
 import { holdTransform } from './hold.js';
+import { NEW_ON, itemObject, whenReady } from './newitems.js';
 import { PlayButton } from './playbutton.js';
 
 const R = 0.02, G = -9.81, KD = 0.13, KM = 0.0055;          // ball radius, gravity, drag, Magnus
@@ -49,6 +50,10 @@ export class PingPong {
     bat.position.copy(ht.p); bat.quaternion.copy(ht.q); this.ai.grip.add(bat); this.ai.bat = bat;
     this.ai.hand = new ControllerHand('right'); this.ai.hand.load().then(() => { this.ai.hand.root.visible = true; for (const n in this.ai.hand.curl) this.ai.hand.curl[n] = ht.curl; this.ai.hand.update(); }).catch(() => {});
     this.ai.grip.add(this.ai.hand.root);
+    if (NEW_ON) {      // (its bat too is the new model, when it's in: newitems.js)
+      const swap = () => { const o = itemObject('bat', 0, 3.2); if (!o) return; o.position.copy(this.ai.bat.position); o.quaternion.copy(this.ai.bat.quaternion); this.ai.grip.remove(this.ai.bat); this.ai.grip.add(o); this.ai.bat = o; };
+      if (!whenReady('bat', 0, swap)) swap();
+    }
     scene.add(this.ai.grip);
     this.batPrev = null;
     this.resetServe();

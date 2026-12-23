@@ -52,6 +52,19 @@ export const ITEMS = {
   lager: { n: 3, at: (v) => ({ model: LAGERS[v % 3][0], label: LAGERS[v % 3][1] }) },
   glass: { at: () => ({ model: 'glass_tumbler' }) },
   sodacup: { at: () => ({ model: 'red_soda_cup', tint: { body: '#b3121a', lid: '#f1f1ec', straw: '#f4f4f0' } }) },      // (ready, not in the game yet: the game's soft drink is a see-through tumbler whose level drops)
+  // (THINGS AND DRINKS, 2026-12-23. The wine and the soft drink are a model round a drink of the game's own (foods.js
+  //  newFill), so their level still goes down as they're drunk; rough: the shine of the body)
+  wine: { at: () => ({ model: 'wine_glass' }) },
+  coffee: { at: () => ({ model: 'espresso_cup', rough: 0.22 }) },
+  mug: { at: () => ({ model: 'white_mug', rough: 0.22 }) },
+  cup: { at: () => ({ model: 'white_paper_cup', rough: 0.75 }) },
+  soft: { at: () => ({ model: 'white_paper_cup', rough: 0.75 }) },
+  lidlbag: { at: () => ({ model: 'lidl_grocery_bag', rough: 0.7 }) },
+  bat: { at: () => ({ model: 'ping_pong_paddle', rough: 0.45 }) },
+  poop: { at: () => ({ model: 'poop_emoji', rough: 0.35 }) },
+  dart: { at: () => ({ model: 'red_dart', rough: 0.35 }) },
+  sodagun: { at: () => ({ model: 'toy_gun', rough: 0.35 }) },
+  chair: { at: () => ({ model: 'wooden_chair', rough: 0.55 }) },      // (the pub's chairs; its bar stools aren't items: SCENERY)
   // (the savoury food; label: a food whose own picture is replaced by one made from the reference, tools/items/labels.json)
   baguette: { food: 'baguette_bread', surf: [0.25, 0.5] },
   burrito: { food: 'burrito', surf: [0.3, 0.4] },
@@ -85,6 +98,11 @@ if (NEW_ON) {      // (their holds: a pint of lager round the glass like a pint,
   defineGrip('lager', 'wrap', { pt: [0.5, 0.42, 0.5], up: '+y', drink: 62 }); defineGrip('crushed', 'wrap', { pt: [0.5, 0.5, 0.5], up: '+y', spread: [0, 0, 1, 2] });
   if (GRIPS.condiment) GRIPS.condiment = { ...GRIPS.condiment, up: '+y' };
   HOLD.lager = HOLD.pint; HOLD.crushed = HOLD.can;
+}
+
+if (NEW_ON) {      // (the new soft-drink gun is a pistol: held by its grip, the first finger on its trigger, nozzle away)
+  defineGrip('sodagun', 'trigger', { pt: [0.5, 0.62, 0.2], up: '+y' });
+  HOLD.sodagun = { ...HOLD.sodagun, at: [0, -0.015, -0.04], r: 0.018 };
 }
 
 // ------------------------------------------------------------------------------------------- loading
@@ -123,13 +141,17 @@ export const allModels = () => [...READY.values()];      // (tests/items.test.mj
 export function whenReady(type, v, f) { const s = specOf(type, v); if (!s) return false; if (READY.has(s.model)) return false; load(s.model); if (!WAIT.has(s.model)) WAIT.set(s.model, []); WAIT.get(s.model).push(f); return true; }
 // what a place shows from the start (its tables, its displays) loaded before it's built; the rest as they're needed
 const EVERYWHERE = ['burger', 'pizza', 'sausageroll', 'can'], PLACES = { pub: ['beer', 'cider', 'spirit', 'condiment', 'beermat', 'pint', 'lager', 'glass', 'crushed'], garden: ['beer', 'cider', 'shake', 'crushed'] };
+// (things and drinks: where each is seen from the start)
+for (const [place, types] of [['pub', ['wine', 'coffee', 'mug', 'cup', 'soft', 'sodagun', 'poop']], ['shop', ['lidlbag']], ['restaurant', ['wine']], ['garden', ['bat', 'dart']]]) (PLACES[place] = PLACES[place] || []).push(...types);
+// (models that are only scenery, per place)
+PLACES.pub.push('chair');
 // (the savoury food: the garden's start food and its mess, Lidl's bakery bins)
-PLACES.garden.push('hotdog', 'chicken', 'crisps'); PLACES.supermarket = ['baguette', 'pretzel'];
-const SCENE_AT = { garden: ['pizza_box', 'pepperoni_pizza'] };
-export function preload(place) { if (!NEW_ON) return Promise.resolve(); const names = new Set(); for (const t of [...EVERYWHERE, ...(PLACES[place] || [])]) for (const m of modelsOf(t)) names.add(m); for (const m of SCENE_AT[place] || []) names.add(m); return Promise.all([...names].map(load)); }
+PLACES.garden.push('hotdog', 'chicken', 'crisps'); PLACES.shop.push('baguette', 'pretzel');
+const SCENE_AT = { garden: ['pizza_box', 'pepperoni_pizza'], pub: ['wooden_stool'] };
 
 // (a food whose new model isn't in: foods.js's warm-up leaves it, so a place only downloads what it shows)
 export function foodWaiting(type) { const s = specOf(type); return !!(s && s.food && !READY.has(s.model)); }
+export function preload(place) { if (!NEW_ON) return Promise.resolve(); const names = new Set(); for (const t of [...EVERYWHERE, ...(PLACES[place] || [])]) for (const m of modelsOf(t)) names.add(m); for (const m of SCENE_AT[place] || []) names.add(m); return Promise.all([...names].map(load)); }
 
 // a downloaded model, unpacked: its parts (by material name) as plain float geometry in the item's frame, the lighter
 // level's parts (the same points, their own triangles), its picture and what the pipeline noted (box, band, disc, rim)
@@ -137,16 +159,15 @@ function unpack(name, gltf) {
   gltf.scene.updateMatrixWorld(true); const out = { name, ext: {}, hi: [], lod1: [], map: null };
   gltf.scene.traverse(o => { if (o.userData && (o.userData.box || o.userData.band || o.userData.disc)) out.ext = o.userData; });
   const GET = ['getX', 'getY', 'getZ', 'getW'], floatAttr = (a) => { const n = a.count, s = a.itemSize, f = new Float32Array(n * s); for (let i = 0; i < n; i++) for (let k = 0; k < s; k++) f[i * s + k] = a[GET[k]](i); return new THREE.BufferAttribute(f, s); };
-  const seen = new Map();      // (the lighter level shares the close-up's points)
   gltf.scene.traverse(o => {
     if (!o.isMesh) return; const lod = /_lod1/.test(o.name) || /_lod1/.test(o.parent && o.parent.name || ''), part = o.material.name || 'body';
-    let base = seen.get(part);
-    if (!base) { const src = o.geometry, g = new THREE.BufferGeometry();
-      for (const [k, a] of Object.entries(src.attributes)) g.setAttribute(k, floatAttr(a));
-      g.applyMatrix4(o.matrixWorld); seen.set(part, base = g); }
-    const g = lod ? new THREE.BufferGeometry() : base;
-    if (lod) for (const [k, a] of Object.entries(base.attributes)) g.setAttribute(k, a);
-    g.setIndex(o.geometry.index ? new THREE.BufferAttribute(Uint32Array.from(o.geometry.index.array), 1) : null);
+    // (the lighter level comes with its own points: the compression keeps only the ones its triangles use, in its own
+    //  order, so its indices mean nothing on the close-up's: till 2026-12-23 they were laid on those, and every new model
+    //  past 3m was a heap of shards)
+    const src = o.geometry, g = new THREE.BufferGeometry();
+    for (const [k, a] of Object.entries(src.attributes)) g.setAttribute(k, floatAttr(a));
+    g.applyMatrix4(o.matrixWorld);
+    g.setIndex(src.index ? new THREE.BufferAttribute(Uint32Array.from(src.index.array), 1) : null);
     g.computeBoundingSphere(); g.computeBoundingBox(); g.userData.keepCPU = true;
     (lod ? out.lod1 : out.hi).push({ part, geo: g });
     if (o.material.map && !out.map) { out.map = o.material.map; out.map.anisotropy = 8; out.map.userData.keepCPU = true; }
@@ -166,6 +187,8 @@ function partMat(model, spec, part) {
   else if (part === 'liquid') m = new THREE.MeshStandardMaterial({ map: model.map, roughness: 0.3 });
   else { const surf = k === 'can' ? { metalness: 0.75, roughness: 0.3 } : k === 'bottle' ? { roughness: 0.18 } : k === 'mat' ? { roughness: 0.92 } : { roughness: 0.6 };
     m = new THREE.MeshStandardMaterial(tint ? { color: tint, ...surf, roughness: 0.3 } : model.map ? { map: model.map, ...surf } : { vertexColors: true, ...surf }); }
+  if (spec.rough !== undefined && part === 'body') m.roughness = spec.rough;
+  if (model.name === 'wine_glass' && part === 'shell') m.opacity = 0.13;      // (clearer than the tumbler: the wine's colour is what you see)
   m.userData.keep = true; m.userData.newItem = true; m.name = 'new item ' + part;
   MATS_BY.set(key, m); return m;
 }
@@ -232,4 +255,10 @@ export function footOf(type, v = 0, rx = 0, rz = 0) {
 export function displayParts(type, v) {
   const s = specOf(type, v); if (!s || s.food) return null; const m = READY.get(s.model); if (!m) return null;
   return m.hi.map((p, i) => { const lo = m.lod1[i]; if (lo) p.geo.userData.distant = lo.geo; return [p.geo, partMat(m, s, p.part)]; });
+}
+// a scenery model's parts ([geometry, material], its lighter level as the far shape): the pub's bar stools. null: not on /
+// not loaded yet
+export function sceneryParts(name) {
+  const m = NEW_ON ? READY.get(name) : null; if (!m) return null;
+  return m.hi.map((p, i) => { const lo = m.lod1[i]; if (lo) p.geo.userData.distant = lo.geo; return [p.geo, partMat(m, { model: name, rough: 0.55 }, p.part)]; });
 }

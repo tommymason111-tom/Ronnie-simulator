@@ -108,10 +108,10 @@ function okMessage(m) {
 export { okMessage };
 
 export class Net {
-  constructor() { this.ws = null; this.id = null; this.host = false; this.players = new Map(); this.on = {}; this.code = null; this.sendT = 0; this.status = 'off'; this.rtt = 0; this.lastSent = ''; this.lastSentAt = 0; this.max = 12; }
+  constructor() { this.ws = null; this.id = null; this.host = false; this.players = new Map(); this.on = {}; this.code = null; this.sendT = 0; this.status = 'off'; this.rtt = 0; this.lastSent = ''; this.lastSentAt = 0; this.max = 12; this.mates = new Set(); this.out = new Set(); }
   get connected() { return this.ws && this.ws.readyState === 1; }
   connect(code, name, relay = RELAY) {
-    this.code = code.toUpperCase(); this.name = name; this.relay = relay; this.wanted = true; this.tries = 0; this.status = 'connecting';
+    this.code = code.toUpperCase(); this.name = name; this.relay = relay; this.wanted = true; this.tries = 0; this.status = 'connecting'; this.matesFrom();
     if (!this.visHooked) { this.visHooked = true;      // (back from the background on a phone: check the line straight away)
       document.addEventListener('visibilitychange', () => { if (document.hidden) return; const t = performance.now();
         setTimeout(() => { if (this.wanted && this.id && this.status === 'on' && (!this.connected || (this.lastMsg || 0) < t)) { this.tries = 0; this.lost(true); } }, 1500); }); }      // (nothing at all in the 1.5s since: the line died while we were away)
@@ -169,7 +169,13 @@ export class Net {
   }
   off() { this.status = 'off'; this.emit('status', 'disconnected'); for (const id of [...this.players.keys()]) this.drop(id); }
   leave() { for (const o of this.stale || []) try { o.close(); } catch (e) {} this.stale = []; this.wanted = false; clearTimeout(this.retryT); clearTimeout(this.openT); clearInterval(this.ping); if (this.ws) { const w = this.ws; this.ws = null; try { w.close(); } catch (e) {} } for (const id of [...this.players.keys()]) this.drop(id); this.status = 'off'; }
-  send(m) { if (this.connected) this.ws.send(JSON.stringify(m)); }
+  send(m) { if (this.connected) { if (m.t === 'kick' && m.to && this.host) { if (m.why === 'kick') this.mates.delete(m.to); this.out.add(m.to); this.matesKeep(); } this.ws.send(JSON.stringify(m)); } }
+  // WHO'S ALREADY ONE OF US (the host's): everyone who's been in while this page was the host, and hasn't been kicked. A locked room lets
+  // them back in after a dropped line or a reload (a join's `mate`, for menu.js and main.js), and nobody else: the room server's own
+  // `back` is anyone who ever had the code, even someone turned away a moment ago. Kept through a reload of the host's page
+  matesFrom() { let k = null; try { k = JSON.parse(sessionStorage.getItem('rs_mates') || 'null'); } catch (e) {} const ok = k && k.code === this.code; this.mates = new Set(ok ? k.mates : []); this.out = new Set(ok ? k.out : []); }
+  matesKeep() { try { sessionStorage.setItem('rs_mates', JSON.stringify({ code: this.code, mates: [...this.mates].slice(-200), out: [...this.out].slice(-200) })); } catch (e) {} }
+  matesHere() { if (!this.host) return; for (const id of this.players.keys()) if (!this.out.has(id)) this.mates.add(id); this.matesKeep(); }
   // (a ping says while this page is loading a game: building a level holds the page up in one go (seconds on a phone), so
   // nothing at all is heard from it meanwhile, and a room that takes out lines silent for long leaves it be (busy: up to
   // that many seconds). Old rooms answer it as any ping)
@@ -189,12 +195,12 @@ export class Net {
         for (const id of [...this.players.keys()]) if (!listed.has(id)) this.drop(id);      // (anyone who left while we were away)
         for (const p of m.players) { const o = this.players.get(p.id); if (o) Object.assign(o, { name: p.name, host: p.host, char: p.char || o.char }); else this.players.set(p.id, { id: p.id, name: p.name, host: p.host, char: p.char || undefined }); }
         if (this.host && this.players.size) this.pcolSendAll = true; pcolAssign(this);      // (the host: everyone's colour, kept for anyone still here)
-        this.emit('welcome', m); this.emit('status', 'connected');
+        this.matesHere(); this.emit('welcome', m); this.emit('status', 'connected');
         if (again && wasHost !== this.host) this.emit('host', { id: this.hostId, name: this.hostName, why: 'back' }, wasHost);      // (hosting moved on while we were gone, or came to us)
         break; }
       case 'join': { const o = this.players.get(m.id); if (o) o.name = m.name; else this.players.set(m.id, { id: m.id, name: m.name }); this.net0join(m); break; }      // (the same player back again keeps their Ronnie: no second copy left standing)
       case 'leave': this.drop(m.id); pcolAssign(this); this.emit('leave', m); break;
-      case 'host': { const was = this.host; this.host = m.id === this.id; this.hostId = m.id; this.hostName = m.name || ''; for (const p of this.players.values()) p.host = p.id === m.id; if (this.host) { this.pcolSendAll = true; pcolAssign(this); } this.emit('host', m, was); break; }
+      case 'host': { const was = this.host; this.host = m.id === this.id; this.hostId = m.id; this.hostName = m.name || ''; for (const p of this.players.values()) p.host = p.id === m.id; if (this.host) { this.pcolSendAll = true; pcolAssign(this); this.matesHere(); } this.emit('host', m, was); break; }
       case 'pong': if (m.c) { const r = performance.now() - m.c; this.rtt = this.rtt ? this.rtt * 0.7 + r * 0.3 : r; } break;
       case 'refused': this.refused = String(m.why || '').slice(0, 12); break;      // (turned away at the door, and why: before the line closes)
       case 'bye': this.bye(m); break;
@@ -204,7 +210,8 @@ export class Net {
         const p = this.players.get(m.f); if (m.t === 'p' && p) pushPose(p, m, performance.now()); this.emit(m.t, m, p); }
     }
   }
-  net0join(m) { if (this.host) { this.pcolSendAll = true; pcolAssign(this); } this.emit('join', m); }      // (a newcomer: the host sends everyone's colours, theirs too)
+  net0join(m) { m.mate = this.mates.has(m.id); if (this.host) { this.pcolSendAll = true; pcolAssign(this); if (!m.quiet) this.out.delete(m.id); }
+    this.emit('join', m); this.matesHere(); }      // (a newcomer: the host sends everyone's colours, theirs too)
   drop(id) { const p = this.players.get(id); if (p && p.avatar) p.avatar.dispose(); this.players.delete(id); }
   // the room closing this line, and why. 'replaced': this player came in again on another line. If that wasn't one of this
   // game's own tries, it's another tab or device, and this one stops (they used to knock each other out of the room for
