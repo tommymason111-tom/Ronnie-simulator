@@ -44,7 +44,7 @@ window.LobbyFit = (function () {
         if (o.walls.some(k => hit(b, k, 3))) continue;
         for (const f of o.faces || []) { const g = Math.hypot(Math.max(b.x - f.x - f.w / 2, 0, f.x + f.w / 2 - b.x - b.w), Math.max(b.y - f.y - f.h / 2, 0, f.y + f.h / 2 - b.y - b.h)); if (g < gap) c += 30 + (gap - g); if (hit(b, { x: f.x, y: f.y + f.h, w: f.w, h: f.h * 0.35 })) c += 60; }      // (nearer to somebody else's mouth than theirs, or on their chin)
         for (const k of o.bodies || []) c += over(b, k) * 0.004; if (c >= bc) continue;
-        const t = tail(b, m, o.walls); if (t.n < 6) continue; c += Math.max(0, 14 - t.n); if (c < bc) { bc = c; best = { ...b, s, tip: t.tip, base: t.base }; }
+        const t = tail(b, m, o.walls); if (t.n < 6) continue; c += Math.max(0, 14 - t.n); if (c < bc) { bc = c; best = { ...b, s, d: gap, tip: t.tip, base: t.base }; }
       } });
     return best;
   }
@@ -62,11 +62,11 @@ window.LobbyFit = (function () {
       const b = { x, y, w: q.w, h: q.h }; let c = y * ky + Math.abs(x + q.w / 2 - o.W / 2) * kx + s * 8; if (c >= bc || o.walls.some(k => hit(b, k, o.gap || 7))) continue; for (const k of o.bodies || []) c += over(b, k) * 0.05; if (c < bc) { bc = c; best = { ...b, s, c }; } } });
     return best;
   }
-  // a notice while people are talking. n: the notice's (nobody's words in its walls), list and o: talk()'s, now: where the bubbles are. The best
-  // place there is, if everybody talking can still be fitted in round it (said: where), or else the best with their bubbles left where they are
+  // a notice while people are talking. n: the notice's (nobody's words in its walls), list and o: talk()'s, now: where their bubbles are, or null. The best
+  // place there is, if everybody talking can still be fitted in round it, not far from their own mouth (said: where), or else the best with their bubbles left where they are
   function call(n, list, o, now) {
-    const free = notice(n); if (!free || !list.length) return { at: free, said: null }; const q = notice({ ...n, walls: [...n.walls, ...now] }); if (q && q.c - free.c <= 25) return { at: q, said: null };
-    const got = talk(list, { ...o, walls: [...o.walls, free] }); return got.every(Boolean) ? { at: free, said: got } : { at: q || free, said: null };
+    const free = notice(n); if (!free || !list.length) return { at: free, said: null }; const q = notice({ ...n, walls: [...n.walls, ...now.filter(Boolean)] }); if (q && q.c - free.c <= 25) return { at: q, said: null };
+    const got = talk(list, { ...o, walls: [...o.walls, free] }); return got.every((b, i) => b && (!q || b.d <= Math.max(110, now[i] ? now[i].d + 10 : 0))) ? { at: free, said: got } : { at: q || free, said: null };
   }
   // where everybody's face is. spots: [{ id, x, y, b }], where they stand. live(id): the same for where they are now, if they're up in 3D.
   // Anybody still walking over has both kept clear, so nobody arrives behind a bubble
