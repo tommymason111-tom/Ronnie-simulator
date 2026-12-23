@@ -36,6 +36,8 @@ html = re.sub(r"window\.FACE_V = '[^']*'", "window.FACE_V = '?f=" + faces.hexdig
 squad = {os.path.basename(f): hashlib.sha256(open(f, 'rb').read()).hexdigest()[:8] for e in ('glbz', 'hands', 'prep') for f in sorted(glob.glob(os.path.join(ROOT, 'assets/squad/*_rig.' + e)))}
 html = re.sub(r"window\.SQUAD_V = \{[^}]*\}", "window.SQUAD_V = " + json.dumps(squad, separators=(',', ':')), html)
 html = re.sub(r'src="\./js/menu\.js(\?v=[^"]*)?"', 'src="./js/menu.js?v=' + v + '"', html)
+html = re.sub(r'src="\./js/(lobbydata|lobbyfit|lobbytown|lobbyui)\.js(\?v=[^"]*)?"', r'src="./js/\1.js?v=' + v + '"', html)
+html = re.sub(r'href="\./css/lobby\.css(\?v=[^"]*)?"', 'href="./css/lobby.css?v=' + v + '"', html)
 html = re.sub(r'src="\./js/loadart\.js(\?v=[^"]*)?"', 'src="./js/loadart.js?v=' + v + '"', html)
 html = re.sub(r'src="\./js/(loadink|loadscene/dogs)\.js(\?v=[^"]*)?"', r'src="./js/\1.js?v=' + v + '"', html)
 html = re.sub(r'src="\./js/playposter\.js(\?v=[^"]*)?"', 'src="./js/playposter.js?v=' + v + '"', html)

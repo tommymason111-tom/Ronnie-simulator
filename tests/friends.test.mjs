@@ -14,6 +14,8 @@
 //      both screens, never the old stand-in (a white capsule with Ronnie's head: Aidan O was saved as 'aidano', which
 //      nobody else's game knew)
 // FR_ONLY=server,games,pick,layout  SHOTS=dir (screenshots: username_prompt, profile_pic, notif_menu, notif_game, ...)
+//   (through the menu pages from before the new lobby (oldmenu): the friends' own buttons and boxes. The lobby's side of it, the pub
+//   sign, its FRIENDS button, bell and invites, is in newlobby.test.mjs)
 import path from 'path';
 import fs from 'fs';
 import { pathToFileURL } from 'url';
@@ -146,7 +148,7 @@ const MID = () => { const r = document.getElementById('fr-bell').getBoundingClie
 
 async function gamesPart(C, b) {
   const H = await startRoomHost(), relay = '&relay=' + encodeURIComponent(H.url);
-  const P = { width: 390, height: 844, mobile: true, uname: true };
+  const P = { width: 390, height: 844, mobile: true, uname: true, oldmenu: true };
   try {
     // a server without friends (the live one today): SOON, no prompt, no bell, multiplayer not held up
     const O = await newPage(b, P);
@@ -263,7 +265,7 @@ async function layoutPart(C, b) {
   let H = await startRoomHost(), relay = '&relay=' + encodeURIComponent(H.url);
   try {
     for (const [W, Hh] of [[390, 844], [844, 390], [1280, 720]]) for (const pm of (process.env.FR_MODES || 'pub/everyone,garden/boss').split(',')) { const [place, mode] = pm.split('/');
-      const p = await newPage(b, { width: W, height: Hh, mobile: W < 900 }); await p.addInitScript(() => localStorage.setItem('rs_notes', JSON.stringify([{ k: 'acc', id: 'AAAAAA', u: 'someone', at: Date.now() }])));
+      const p = await newPage(b, { width: W, height: Hh, mobile: W < 900, oldmenu: true }); await p.addInitScript(() => localStorage.setItem('rs_notes', JSON.stringify([{ k: 'acc', id: 'AAAAAA', u: 'someone', at: Date.now() }])));
       await startGame(p, { place, mode, extra: relay }); await sleep(2500);
       const st = await ev(p, () => { const b2 = document.getElementById('fr-bell'); return !b2 || b2.hidden || !b2.checkVisibility(); });
       C.ok(st, `${W}x${Hh} ${pm}: the bell shows in the game (home only)`);
@@ -271,14 +273,14 @@ async function layoutPart(C, b) {
     await H.close(); H = await startRoomHost(); relay = '&relay=' + encodeURIComponent(H.url);      // (a fresh server: one address only makes so many new players an hour)
     // (the friends server answering before the first load has finished: the bell comes up as soon as it has, not at the next
     // check a quarter of a minute later)
-    { const p = await newPage(b, { width: 390, height: 844, mobile: true });
+    { const p = await newPage(b, { width: 390, height: 844, mobile: true, oldmenu: true });
       await p.addInitScript(() => { let f = null; Object.defineProperty(window, 'bootDone', { configurable: true, set(v) { f = v; }, get() { return () => setTimeout(() => f && f(), 6000); } }); });
       await goTitle(p, relay, 'tommy'); await p.waitForFunction(() => RSFriends.state.avail === true, null, { timeout: 30000 });
       await p.waitForFunction(() => !document.getElementById('boot') || document.getElementById('boot').classList.contains('done'), null, { timeout: 30000 }); await sleep(1200);
       C.ok(await ev(p, () => { const e = document.getElementById('fr-bell'); return !!e && !e.hidden; }), 'the bell didn\'t come up: the friends server answered before the first load had finished');
       await p.context().close(); }
     for (const [nm, o] of [['390x844', { width: 390, height: 844, mobile: true }], ['844x390', { width: 844, height: 390, mobile: true }], ['quest', { width: 1280, height: 720, xr: true }], ['1280x720', { width: 1280, height: 720 }]]) {
-      const p = await newPage(b, o); await goTitle(p, relay, 'tommy'); await sleep(3500);
+      const p = await newPage(b, { ...o, oldmenu: true }); await goTitle(p, relay, 'tommy'); await sleep(3500);
       const t = await ev(p, () => { const r = (s) => document.querySelector(s)?.getBoundingClientRect(), bad = [];
         for (const [a, ss] of [['#fr-open', ['#lb-open', '#cog', '#logo', '.herobox', '.playbtn']], ['#fr-bell', ['#fr-open', '#lb-open', '#cog', '#logo', '.herobox', '.playbtn', '.tagline']]]) { const f = r(a); if (!f) { bad.push(a + ' missing'); continue; }
           for (const s of ss) { const q = r(s); if (!q || !q.width) continue; if (Math.min(f.right, q.right) - Math.max(f.left, q.left) > 1 && Math.min(f.bottom, q.bottom) - Math.max(f.top, q.top) > 1) bad.push(a + ' on ' + s); }
@@ -319,7 +321,7 @@ async function layoutPart(C, b) {
 
 // ---- JOIN a friend: the pick first, then a real model on both screens
 async function pickPart(C, b) {
-  const H = await startRoomHost(), relay = '&relay=' + encodeURIComponent(H.url), P = { width: 390, height: 844, mobile: true, uname: true };
+  const H = await startRoomHost(), relay = '&relay=' + encodeURIComponent(H.url), P = { width: 390, height: 844, mobile: true, uname: true, oldmenu: true };
   try {
     const A = await newPage(b, P), J = await newPage(b, P);
     await J.addInitScript(() => { try { if (!localStorage.getItem('rs_mp_char')) { localStorage.setItem('rs_mp_char', 'aidano'); } } catch (e) {} });      // (Aidan O, saved the old way)

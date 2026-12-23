@@ -9,7 +9,7 @@
 // Modes are picked on the start screen or from GAME MODE in the pause menu
 // (press a button with your hand, or tap it on a phone).
 import * as THREE from 'three';
-import { SquadMember, SQUAD, squadIn, squadUp, squadAhead, inFirst, unseen } from './squad.js';
+import { SquadMember, SQUAD, squadIn, squadUp, squadAhead, inFirst, unseen, wormLen } from './squad.js';
 import { Character } from './character.js';
 import { DINER_SEATS } from './levels/restaurant.js';
 import { canvasTex, FONT } from './textures.js';
@@ -94,6 +94,7 @@ const ATTACKS = {
   dylan:  [{ key: 'oasis', icon: '\uE06C', title: 'DYLAN SINGS YOU OASIS', sub: 'STUCK LISTENING! WITH FEELING!', sfx: 'strum' }],
   alfie:  [{ key: 'nutmeg', icon: '\uE08E', title: 'ALFIE NUTMEGS YOU!', sub: 'SPUN ROUND!' }],
   ben:    [{ key: 'turkey', icon: '\uE08C', title: 'BEN TAKES YOU TO TURKEY!', sub: 'TO GET YOUR HAIRLINE DONE' }],
+  joe:    [{ key: 'worm', icon: '\uE07A', title: 'JOE MAKES YOU WATCH HIS WORM!', sub: 'NOBODY EATS DURING THE WORM', sfx: 'boing' }],
 };
 const ANNOUNCE_T = 2;
 // what each thing's worth in calories: the Supermarket Sweep's score (the trolley's total), the eat-off's calorie counter
@@ -172,6 +173,7 @@ const TABLE_TALK = [
   'Look at him trying to use the small fork. Bless him.',
   'Starters are tiny here. Ronnie\'s had nine.',
   'If Chloe goes to the toilet, he\'s going for the trolley. Guaranteed.',
+  'If Joe does the worm in here, we don\'t know him. Agreed? Agreed.',
 ];
 const DATING = [
   'So there was this girl from Basildon. Three dates. Turned out she was my cousin\'s ex. And my other cousin\'s ex.',
@@ -185,7 +187,7 @@ const DATING = [
   'My longest relationship was eleven days. Twelve if you count the day she was telling everyone.',
   'Speed dating in Southend. Every single one of them asked if I knew you. Every single one.',
 ];
-const VEG_OF = { connor: 'sprout', ethan: 'broccoli', ian: 'pepper', alfie: 'apple', ben: 'carrot', tommy: 'broccoli', chloe: 'broccoli', lewis: 'broccoli', harry: 'sprout', noah: 'carrot', dylan: 'celery', oliver: 'sprout', aidan: 'carrot', aidanw: 'tomato', };
+const VEG_OF = { connor: 'sprout', ethan: 'broccoli', ian: 'pepper', alfie: 'apple', ben: 'carrot', tommy: 'broccoli', chloe: 'broccoli', lewis: 'broccoli', harry: 'sprout', noah: 'carrot', dylan: 'celery', oliver: 'sprout', aidan: 'carrot', aidanw: 'tomato', joe: 'carrot' };
 const _v = new THREE.Vector3();
 
 export class Director {
@@ -240,7 +242,7 @@ export class Director {
     if (id === 'intervention') squad = big ? shuffle(everyone) : inFirst(shuffle(everyone)).slice(0, 4);
     else if (id === 'everyone') squad = big ? shuffle(everyone) : inFirst(shuffle(everyone)).slice(0, 5);
     else if (id === 'date') squad = ['chloe', ...shuffle(everyone.filter(s => s !== 'chloe'))];   // the whole squad is out for dinner too
-    else if (id === 'veggie') squad = inFirst(shuffle(['chloe', 'lewis', 'harry', 'noah', 'dylan', 'oliver', 'connor', 'ethan', 'ian', 'alfie', 'ben'])).slice(0, big ? 6 : 3);
+    else if (id === 'veggie') squad = inFirst(shuffle(['chloe', 'lewis', 'harry', 'noah', 'dylan', 'oliver', 'connor', 'ethan', 'ian', 'alfie', 'ben', 'joe'])).slice(0, big ? 6 : 3);
     else if (id === 'catch') squad = ['harry'];
     else if (id === 'sweep') squad = ['oliver', 'aidanw'];        // both work at Lidl (Aidan W can't chase you: knee)
     else if (id === 'bbq') squad = ['ian', 'lewis', ...inFirst(shuffle(everyone.filter(s => s !== 'ian' && s !== 'lewis'))).slice(0, 4)];
@@ -659,6 +661,7 @@ export class Director {
         setTimeout(() => { P.effect('spin', 1.4, { turns: 3, speed: 16 }); P.effect('dizzy', 6, { amp: 2.8 }); fx.dizzyStars(6); tint(0xffd400, 6, 0.08); fx.cutscene('nutmeg', 3.5); g.words.show('WHOA-OA-OA!', P.head.clone().addScaledVector(P.fwd, 0.7), '#f0b440', 0.1, 1.5); }, 450);
         break;
       }
+      case 'worm': { const n = wormLen() * 0.78; P.effect('frozen', n); P.effect('noEat', n); fx.cutscene('worm', n); break; }      // (Joe's worm, squad.js wormStep: you're stuck there till he's on his knees telling you he nailed it)
       case 'turkey': P.effect('frozen', TURKEY_LEN + 0.4); P.dropAll(); sfx('plane', null, 1); fx.cutscene('turkey', TURKEY_LEN); break;
     }
   }

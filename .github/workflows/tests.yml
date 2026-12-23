@@ -52,7 +52,7 @@ jobs:
         run: node run.mjs noreload
       - name: A game gives its memory back the moment it ends, and nobody's black in the next one
         if: ${{ !cancelled() }}
-        run: node run.mjs letgo gamefree blackbody
+        run: node run.mjs letgo gamefree blackbody lobbyroute
         env:
           BB: date
       - name: Speed (last - the slowest, and it often fails on these machines)

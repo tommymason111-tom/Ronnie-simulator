@@ -14,7 +14,7 @@ import { launch, newPage, startGame, checker } from './lib/game.mjs';
 
 const GUNS = (process.env.FP_GUNS || 'ketchup,brown,mustard,cheese,beans,monstor,baguette,sausage,gravy,scotch,rpg,flamer,xbow').split(',');      // (every gun)
 const HOLD_MM = 6, STILL_MM = 3, JOINT_MM = 2, WRIST = 1.31, ROLL_OK = 1.42, ROLL_L = 1.2, WRIST_FULL = 1.15, KINK = 45, PISTOLS = ['ketchup', 'brown', 'mustard'];      // (radians: 75 degrees, the most a wrist bends)
-const CHARS = (process.env.FP_CHARS || 'ronnie,chloe,lewis,harry,aidan,noah,oliver,dylan,connor,ethan,ian,alfie,aidanw,ben,tommy').split(',');      // (every character you can play: js/menu.js, Ronnie and the squad)
+const CHARS = (process.env.FP_CHARS || 'ronnie,chloe,lewis,harry,aidan,noah,oliver,dylan,connor,ethan,ian,alfie,aidanw,ben,tommy,joe').split(',');      // (every character you can play: js/menu.js, Ronnie and the squad)
 
 // (in the page) wait for the arms and their grips, put the round live and hand over a gun
 const setup = async (p) => {

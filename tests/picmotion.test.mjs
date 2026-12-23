@@ -42,7 +42,7 @@ export default async function () {
     C.ok(set(cast.out.restaurant) === 'chloe+ronnie', `La Grande Portion should show Ronnie and Chloe: ${set(cast.out.restaurant)}`);
     C.ok(set(cast.out.garden) === 'ian+lewis', `Lewis's should show Lewis and Ian: ${set(cast.out.garden)}`);
     C.ok(set(cast.out.shop) === 'aidan+oliver', `Lidl should show Aidan O and Ollie: ${set(cast.out.shop)}`);
-    C.ok(cast.all.length === 15 && cast.out.pub.length >= 3 && cast.out.pub.every(w => cast.all.includes(w)) && new Set(cast.out.everyone).size === cast.out.everyone.length, `the squad cast elsewhere: ${JSON.stringify(cast.out)}`);
+    C.ok(cast.all.length === 16 && cast.out.pub.length >= 3 && cast.out.pub.every(w => cast.all.includes(w)) && new Set(cast.out.everyone).size === cast.out.everyone.length, `the squad cast elsewhere: ${JSON.stringify(cast.out)}`);
     // ---- the game-mode pictures (2026-12-03: "I don't need the multiple-angle animations... just use the original angles but
     // more detailed"): ONE scene a game, no cuts: its still backdrop is the same all the way through its loop; people move
     // in it; and everyone in it is a person's height for where they stand (sc: pixels a metre at the ground line,

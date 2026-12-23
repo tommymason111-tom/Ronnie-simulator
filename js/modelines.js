@@ -124,6 +124,15 @@ export const MODE_LINES = {
     roam: ['Oof. My back. Not old, Ron. Vintage.'],
     runpub: ['I\'ll do the kitchen, Ron. Turkish breakfasts all round.', 'Order up! And it\'s not for you, Ronnie. Put it down.', 'Order up! Table seven! Before Ronnie gets to it!', 'Ron, the kitchen ticket says one scampi. Not one scampi each for you and the till.'],
   },
+  joe: {
+    squad: ['Am I in the intervention? Connor said there\'s no room. I\'ll stand here, so.', 'We made you a sign, Ronnie. I did the glitter. It says "PLESE STOP".'],
+    eatoff: ['Aidan said I could be the ref. Nobody said I could be the ref. GO!', 'Go on, Ron! I\'ll do the worm if you win. I\'ll do it if you lose, too.'],
+    sweep: ['That\'s not how we stack it in Morrisons, Ron. We leave some on the shelf.', 'Reduced section, Ronnie! Go, go, go! I\'ll hold off the grannies!'],
+    bbq: ['I can cook on a campfire, Ian. I\'ve a badge. It\'s for beans.', 'Is there a burger left for me? I\'m always last. There\'s a bun? Grand.'],
+    date: ['I\'m not here, Ron. Carry on. ...Are you eating that?'],
+    roam: ['Where are we going, lads? Can I come? I\'m already coming.', 'There\'s room there for a worm, Ronnie. Stand back.'],
+    runpub: ['I\'ll get the glasses in, Ron! I did four years on trolleys, I\'m made for this.', 'Clean-up at table six, Ronnie! ...Sorry. Work voice.', 'Our Aidan says my Guinness looks like a flat white. He still drank it.', 'I\'ve put yellow stickers on the crisps, Ron. We\'ve sold every bag.', 'Tidy bar, tidy mind. That\'s the Scouts. Yours is neither, Ron.'],
+  },
   tommy: {
     squad: ['I\'m one day older than you, Ronnie. Which makes me in charge of this intervention.'],
     eatoff: ['I\'m just trying to help, Ron. By timing you. And judging.'],

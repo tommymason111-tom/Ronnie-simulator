@@ -359,7 +359,7 @@ async function leaderboard(room, req) {
 // again, invite you or see you. You need a username to add, accept or invite.
 const FR_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', FR_RE = /^[A-HJ-NP-Z2-9]{6}$/, UN_RE = /^[A-Za-z0-9_]{3,16}$/;
 const FR_ON_MS = 45000, FR_INV_MS = 300000, UN_EVERY_MS = 24 * 3600 * 1000, FR_MAX = { fr: 200, inq: 50, out: 50, bl: 200, inv: 5, nt: 20 };
-const FACES = ['aidan', 'aidanw', 'alfie', 'ben', 'chloe', 'connor', 'dylan', 'ethan', 'harry', 'ian', 'lewis', 'noah', 'oliver', 'ronnie', 'tommy'];
+const FACES = ['aidan', 'aidanw', 'alfie', 'ben', 'chloe', 'connor', 'dylan', 'ethan', 'harry', 'ian', 'joe', 'lewis', 'noah', 'oliver', 'ronnie', 'tommy'];
 // a basic rude-word check (after undoing 0->o, 1->i, 3->e and so on); and names that would pass as the game itself
 const RUDE = ['fuck', 'fuk', 'shit', 'cunt', 'nigg', 'nigga', 'fag', 'rape', 'rapist', 'nazi', 'hitler', 'wank', 'twat', 'bitch', 'slut', 'whore', 'cock', 'dick', 'pussy', 'porn', 'penis', 'vagina', 'retard', 'paki', 'spastic', 'spaz', 'kike', 'chink', 'tranny', 'nonce', 'pedo', 'paedo', 'cum', 'jizz', 'anal', 'tits', 'boob', 'kkk', 'isis', 'heil'];
 const RESERVED = ['admin', 'administrator', 'moderator', 'mod', 'official', 'support', 'system', 'staff', 'developer', 'dev', 'ronniesim', 'ronniesimulator', 'server', 'null', 'undefined', '__proto__', 'constructor', 'prototype'];

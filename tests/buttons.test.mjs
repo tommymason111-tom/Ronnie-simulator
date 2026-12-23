@@ -5,6 +5,7 @@
 // Also: a game ending while the pause menu (WEATHER & TIME) is open used to leave the end-of-game buttons on top of the
 // menu, covering its BACK button: now the menu closes for the receipt, and the menu can't open over a finished game.
 // ONLY=title,game,mp  SIZES=portrait,landscape
+// (the old menu pages (oldmenu); the new lobby's buttons, at five sizes, are in newlobby.test.mjs)
 import fs from 'fs';
 import { launch, newPage, startGame, sleep, checker } from './lib/game.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';
@@ -34,7 +35,7 @@ export default async function () {
   try {
     // (the checker itself: words under a page's solid footer fixed to the foot of the screen (WHO ARE YOU?'s NEXT) are fine only while
     // the page can scroll them out from under it; under a see-through footer, or with no room to scroll, they still count)
-    { const p = await newPage(b, { width: 390, height: 844, mobile: true });
+    { const p = await newPage(b, { width: 390, height: 844, mobile: true, oldmenu: true });
       try {
         const bar = async (bg, room) => { await p.setContent(`<meta name="viewport" content="width=device-width,initial-scale=1"><div style="position:absolute;inset:0;overflow-y:auto"><div style="height:796px"></div><p style="margin:0;font:20px Arial">Tells you about his knee</p><div style="height:${room}px"></div><button style="position:fixed;left:0;right:0;bottom:0;height:60px;border:0;font:20px Arial;background:${bg}">NEXT</button></div>`);
           await p.addScriptTag({ content: TXT }); return p.evaluate(() => window.__textCheck(null).filter(t => t.kind === 'text on text').length); };
@@ -43,7 +44,7 @@ export default async function () {
       } finally { await p.close().catch(() => {}); } }
     for (const [w, h, sz] of SIZES) {
       // ---------------------------------------------------------------- the menus before a game
-      if (ONLY.includes('title')) { const p = await newPage(b, { width: w, height: h, mobile: true }); await prep(p);
+      if (ONLY.includes('title')) { const p = await newPage(b, { width: w, height: h, mobile: true, oldmenu: true }); await prep(p);
         try {
           await p.goto('http://game.local/index.html?x=1', { timeout: 120000, waitUntil: 'domcontentloaded' });
           await p.waitForFunction(() => window.__menuShow, null, { timeout: 60000 }); await sleep(1500);
@@ -89,7 +90,7 @@ export default async function () {
         } finally { await p.close().catch(() => {}); } }
 
       // ---------------------------------------------------------------- multiplayer: the lobby, its sheets, and a game in a room
-      if (ONLY.includes('mp')) { host = host || await startRoomHost(); const p = await newPage(b, { width: w, height: h, mobile: true }); await prep(p);
+      if (ONLY.includes('mp')) { host = host || await startRoomHost(); const p = await newPage(b, { width: w, height: h, mobile: true, oldmenu: true }); await prep(p);
         try {
           await p.addInitScript(() => { try { sessionStorage.setItem('rs_devmp_ok', '1'); } catch (e) {} });
           await p.goto(`http://game.local/index.html?devmp=3&relay=${encodeURIComponent(host.url)}`, { timeout: 240000 });
