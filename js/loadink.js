@@ -87,7 +87,7 @@
   function make(place, mood) {
     const [w, h] = box(), shape = shapeOf(w, h), who = whoFor(place, mood), n = name(place, mood, who, shape); if (job && job.n === n && !job.tossed) return job;
     const back = on && on.old && on.old.find(o => o.n === n && !o.tossed); if (back) return job = back;      // (Safari's bars gone and back before the other shape's picture came: the one that's still up, itself. Made again from the same <img>, it was put away as the old one, and what moves stood on bare ground)
-    const was = job, k = kept[n] || {}; delete kept[n]; const J = job = { id: ++N, n, place, mood, who, shape, W: SHAPES[shape][0], H: SHAPES[shape][1], parts: [], about: null, t0: performance.now() }; if (was && (!on || on.J !== was)) toss(was);
+    const was = job, k = kept[n] || {}; delete kept[n]; const J = job = { id: ++N, n, place, mood, pick: who, shape, W: SHAPES[shape][0], H: SHAPES[shape][1], parts: [], about: null, t0: performance.now() }; if (was && (!on || on.J !== was)) toss(was);
     // (a page that started again behind this screen has it up already, index.html)
     const up = root() && root().querySelector(`img.lspic[data-n="${n}"]`), adopt = up && !up.mine; if (adopt) { mind(up, n); if (up.complete) { if (up.naturalWidth) up.ok = true; else up.onerror(); } }
     const im = J.im = adopt ? up : k.im || picture(n); im.fetchPriority = 'high'; small(shape);
@@ -192,5 +192,5 @@
   try { const q = new URLSearchParams(location.search), p = (window.__seamless && window.__seamless.place) || (q.get('go') && q.get('place')); if (p && PL[p]) { const J = make(p, moodFor(p)); if (window.__seamless && ls().classList.contains('on') && !root().querySelector('.lsrows')) { look(p, J.mood); under(J); } } } catch (e) {}
   // (the look of it now, for a page that starts again: index.html puts it straight back up)
   const now = () => { if (!on) return {}; const J = on.J; return { mood: on.mood, sky: ls().style.getPropertyValue('--inksky'), ic: ls().dataset.inkic, pn: J.n, pic: url(J.n, '.webp'), tiny: rows(J.n), foot: foot(J.n) }; };
-  window.LoadInk = { start, stop, warm, ahead, ready, now, places: Object.keys(PL), get job() { return job; }, get on() { return on; }, get kept() { return Object.keys(kept); }, get leaving() { return leaving; }, mood: () => on ? on.mood : hold ? hold.mood : null, who: () => on ? on.J.who : hold ? hold.who || '' : null };
+  window.LoadInk = { start, stop, warm, ahead, ready, now, places: Object.keys(PL), get job() { return job; }, get on() { return on; }, get kept() { return Object.keys(kept); }, get leaving() { return leaving; }, mood: () => on ? on.mood : hold ? hold.mood : null, who: () => on ? on.J.pick : hold ? hold.who || '' : null };
 })();
