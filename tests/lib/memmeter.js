@@ -10,7 +10,7 @@
   if (window.__mm) return;
   const CV = new Set(), BM = new Set(), AU = new Set();
   const M = window.__mm = { nullCtx: 0, bigCanvas: [] };
-  const track = (S, o) => { try { S.add(new WeakRef(o)); } catch (e) {} };
+  const seen = new WeakSet(), track = (S, o) => { try { if (seen.has(o)) return; seen.add(o); S.add(new WeakRef(o)); } catch (e) {} };      // (once each: a decoded sound comes back twice, to the callback and from the promise, and was counted twice)
   // 2D canvases (and offscreen ones): the first time each gets a 2D context. Safari refuses a canvas over 16,777,216
   // pixels (getContext gives null): noted here as it happens
   for (const C of [window.HTMLCanvasElement, window.OffscreenCanvas]) { if (!C) continue; const gc = C.prototype.getContext;

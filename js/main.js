@@ -18,7 +18,7 @@ import { face, onFaceLoad, offFaceLoad } from './faces.js';      // (the eat met
 import { Tommy, TOMMY_DEF } from './tommy.js';
 import { stageLine } from './dialogue.js';
 import { AttackFX } from './attackfx.js';
-import { initAudio, sfx, loadSfx, sfxNewGame, sfxOff, setListener, setPitchScale, startLocoMusic, stopLocoMusic, setAmbience, setMuted, setHush, setRush, titleMusic, bossMusic, weatherSound, setMuffle, endAmbience, soundLoad } from './audio.js';
+import { initAudio, sfx, loadSfx, sfxNewGame, sfxOff, titleAhead, setListener, setPitchScale, startLocoMusic, stopLocoMusic, setAmbience, setMuted, setHush, setRush, titleMusic, bossMusic, weatherSound, setMuffle, endAmbience, soundLoad } from './audio.js';
 import { voiceLine, voicesReset, playSong, fadeSong } from './voices.js';
 import { startRonnie, stopRonnie } from './ronnie.js';      // (Ronnie's own lines, in his voice)
 import { startNarrator, stopNarrator, narrator } from './narrator.js';      // (the narrator: the game's own voice)
@@ -1571,7 +1571,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && pla
 
 // the loading screen goes once the first frame of the level has been drawn
 let loadShown = true;
-function hideLoading() { window.__crashStep = 'playing ' + (director.fullMode || director.mode || ''); net.loading = 0;      /* (loaded: its pings stop saying so, net.js) */ if (!loadShown) return; loadShown = false; const ls = document.getElementById('loadscreen'); if (ls && ls.classList.contains('on')) { window.__ls && window.__ls('go'); setTimeout(() => { ls.classList.add('fade'); setTimeout(() => ls.classList.remove('on', 'fade'), 320); }, 220); } }
+function hideLoading() { window.__crashStep = 'playing ' + (director.fullMode || director.mode || ''); net.loading = 0;      /* (loaded: its pings stop saying so, net.js) */ if (!loadShown) return; loadShown = false; if (SEL.mode === 'snd') loadSfx('guns');      /* (the guns' sounds asked for the moment loading's done, not at PLAY: on 4G the last of them came after GO) */ const ls = document.getElementById('loadscreen'); if (ls && ls.classList.contains('on')) { window.__ls && window.__ls('go'); setTimeout(() => { ls.classList.add('fade'); setTimeout(() => ls.classList.remove('on', 'fade'), 320); }, 220); } }
 const menuCam = new THREE.PerspectiveCamera(70, 1, 0.05, 40), menuShot = { t: 0, yaw: 0, dir: 1 };
 // ---------------- the pause menu in the headset ----------------
 // The phone's pause menu, drawn on a panel that floats in front of you: point a controller (or your hand) at a
@@ -2873,7 +2873,7 @@ let gone = false;
 function exitGame(to = 'title', o = {}) {
   if (gone) return false; gone = true; window.__crashStep = 'leaving the game'; window.__crashBeat && window.__crashBeat();
   const took = window.__lastExit = {}, step = (k, f) => { const t0 = performance.now(); try { f(); took[k] = Math.round(performance.now() - t0); } catch (e) { console.warn('leaving the game: ' + k, e); try { window.__crash && window.__crash('caught', e, { where: 'leaving the game: ' + k }); } catch (er) {} } };
-  step('loop', () => renderer.setAnimationLoop(null));
+  step('loop', () => renderer.setAnimationLoop(null)); step('tune', titleAhead);      // (the menus' tune, if the game let go of it: audio.js)
   step('vr', () => { const s = renderer.xr.getSession(); if (s) s.end().catch(() => {}); });
   step('modes', () => { const d = director; d.running = false; for (const k of ['imposter', 'boss', 'prophunt', 'snd', 'bbqm', 'date']) if (d[k]) { step(k, () => d[k].dispose()); d[k] = null; }
     if (d.runpub) { step('runpub', () => d.runpub.cleanup()); d.runpub = null; } });

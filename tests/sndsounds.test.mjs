@@ -2,7 +2,8 @@
 // it's built and every bit of it asks for its own bites, so a match used to fetch ~100 of them ahead of the guns' own and
 // keep ~10MB decoded all game. In S&D: no food's or power-up's recording is fetched or kept, every one of the guns' is in
 // before the round's live, and the eating ones the sound settings play (a chomp, a rustle) are still there. The next game
-// gets its own back: the power-ups' and the bites of whatever's lying about; and S&D again lets go of them.
+// gets its own back: the power-ups' and the bites of whatever's lying about; and S&D again lets go of them. The menus' tune
+// (4.5MB) goes for the match too, and is made again as the game's left: it plays on in the menus as it always did.
 import { launch, newPage, startGame, checker } from './lib/game.mjs';
 
 export default async function () {
@@ -22,9 +23,12 @@ export default async function () {
       const about = () => [...new Set(RS.items.items.filter(i => !i.dead).map(i => 'bite_' + ((i.def && i.def.sfx) || i.type)))].filter(k => T.man[k]); o.lying = about().length;
       o.bites = await T.until(() => about().every(T.A.sfxReady), 20000); o.none = about().filter(k => !T.A.sfxReady(k)); return o; });
     console.log('  sndsounds the next game:', JSON.stringify(next)); C.ok(next.power && next.lying > 5 && next.bites, `the next game didn't get its sounds back: ${JSON.stringify(next)}`);
-    const again = await p.evaluate(async () => { const T = __T; RS.newGame('snd'); await T.zz(1500); return { g: T.A.sfxGroups(), guns: T.all('guns') }; });
+    const again = await p.evaluate(async () => { const T = __T, A = T.A, o = {}; A.titleMusic(true); o.made = await T.until(A.titleKept, 10000); A.titleMusic(false, 0.05); await T.zz(400);      // (as the menus leave it)
+      RS.newGame('snd'); await T.zz(1500); return { ...o, kept: A.titleKept(), g: A.sfxGroups(), guns: T.all('guns') }; });
     C.ok(again.guns && !again.g.food && !again.g.power, `S&D again: guns in ${again.guns}, ${mb(again.g.food)}MB of food, ${mb(again.g.power)}MB of power-ups`);
-    C.ok(!p.errors.length, 'page errors: ' + p.errors.slice(0, 3).join(' | '));
+    const back = await p.evaluate(async () => { const T = __T, A = T.A, t0 = performance.now(), o = {}; window.__gameExit('title'); o.left = Math.round(performance.now() - t0); A.titleMusic(true); o.on = await T.until(A.titlePlaying, 3000); o.made = await T.until(A.titleKept, 10000); o.ms = Math.round(performance.now() - t0); await T.zz(800); o.still = A.titlePlaying(); return o; });
+    console.log('  sndsounds the menus\' tune:', JSON.stringify({ made: again.made, inTheMatch: again.kept, back })); C.ok(again.made && !again.kept, `the menus' tune wasn't let go of for the match: ${again.made}, ${again.kept}`); C.ok(back.on && back.made && back.still, `the menus' tune didn't come back: ${JSON.stringify(back)}`);
+    const errs = p.errors.filter(e => !/glTexStorage2D: One or more image dimensions are not positive|glGenerateMipmap: Texture format does not support/.test(e)); C.ok(!errs.length, 'page errors: ' + errs.slice(0, 3).join(' | '));      // (WebKit's two about Oliver's empty armband picture: known, on live too)
   } finally { await b.close(); }
   return C.fails;
 }

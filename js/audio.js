@@ -1266,6 +1266,11 @@ function titleRender() {
     .catch(() => null).then(b => { if (titleJob === job) titleJob = null; return b; });
   return job;
 }
+// (only the menus play it, and it's ~4.5MB: Search & Destroy lets go of it (snd.js), and it's made again the moment a game's
+// left (main.js exitGame), before the menus are back up to play it)
+let titleLead = 0.8; export function titleRest() { titleBuf = null; titleLead = 4; }      // (till the loop's made again its notes are set 4 s ahead, not 0.8: the menus are being built, and a freeze mustn't leave a gap)
+export function titleAhead() { titleRender(); }
+export const titleKept = () => !!titleBuf;      // (the tests)
 // on, or off: a short fade (fade seconds: 0.8 into the game's own sound), and it carries on from where it was if it's
 // put back on this visit. The very first time, until the loop's made (a moment), it plays note by note, and the loop takes
 // over on the next beat
@@ -1282,7 +1287,7 @@ export function titleMusic(on, fade = 0.6) {
     titleTimer = null; if (titleOut !== g || ctx !== c) return;
     if (t < c.currentTime) t = c.currentTime + 0.05;      // (back from a hidden tab: carry on, don't play the missed bit all at once)
     if (titleBuf) { titleLoop(g, t, beat * 0.5); return; }
-    while (t < c.currentTime + 0.8) { titleBeat(g, t, beat % 48); t += 0.5; beat++; }
+    while (t < c.currentTime + titleLead) { titleBeat(g, t, beat % 48); t += 0.5; beat++; }
     titleTimer = setTimeout(sched, 300);
   };
   sched(); titleRender();
