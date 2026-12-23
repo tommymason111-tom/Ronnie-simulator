@@ -1,0 +1,85 @@
+// THE QUICK MEMORY AND DRAWING CHECK (the owner, 2026-12-23): one question, one map, one mode, under 90 seconds, on your own
+// machine. A phone made to look like an iPhone (lib/memsweep.mjs), in a real room with fake players. SIMULATED: MB, draw calls and
+// triangles are what count here, never frames per second.
+//   QM=load     the peak of every loading step, 2 players (you and one more)
+//   QM=players  the room filled up in the game, MB added per player: FAKES=2,20 (two counts keep it under 90 seconds: 2,10 / 2,20 / 2,50). (Over 20 is a test's room only: this test's own copy of
+//               the room server and of three lines of the game let them in. The live limit stays 20)
+//   QM=repeat   the same game three times on one page: what the third holds that the second didn't
+//   QM=frame    draw calls and triangles in one frame, counted at WebGL itself (lib/glcount.js), looking four ways from the start
+//   QM=meter    the meter itself: the clean-up's empty pieces aren't counted, a real 300MB is (and is over the leak limit)
+// PLACES=pub MODES=roam pick the map and the mode (the first of each). Nothing's measured until every body is built.
+// LIMITS below are the numbers reached: a change that goes over one fails.
+import fs from 'fs'; import os from 'os'; import path from 'path';
+import { launch, phonePage, meter, sleep, parts, MB, MiB, problems, testRoom } from './lib/memsweep.mjs';
+import { checker, ROOT } from './lib/game.mjs';
+import { startRoomHost } from './lib/roomhost.mjs';
+import { pickGame, tapIn } from './lib/room.mjs';
+const PARTS = (process.env.QM || 'load').split(','), PLACE = (process.env.PLACES || 'pub').split(',')[0], MODE = (process.env.MODES || 'roam').split(',')[0], FAKES = (process.env.FAKES || '2,20').split(',').map(Number), BIG = Math.max(...FAKES) > 19;
+// The pub's free roam, as reached (they only go down). tab: MiB of the tab's private memory at its peak; held: MB of everything counted once
+// settled, graphics memory in it; perPlayer: MB; again: MB (five games in a row read 1011, 973, 1001, 1019, 967: 25 either way is only when
+// the browser sweeps, 2026-12-23); calls and tris: the worst of the four views
+const L = (k, n) => +(process.env['LIM_' + k] || n), LIMITS = { tab: L('TAB', 1200), held: L('HELD', 1010), perPlayer: L('PER', 18), again: L('AGAIN', 60), calls: L('CALLS', 420), tris: L('TRIS', 3.15e6) };      // (2.31.484: 1135, 975, 14.8, -, 404, 3.01M)
+const GLC = fs.readFileSync(ROOT + '/tests/lib/glcount.js', 'utf8'), t0 = Date.now(), log = (...a) => console.log('  quickmem', ((Date.now() - t0) / 1000).toFixed(0) + 's', ...a);
+const out = {}; const save = () => { try { fs.mkdirSync(ROOT + '/tests/results', { recursive: true }); fs.writeFileSync(ROOT + `/tests/results/quickmem-${PARTS.join('-')}.json`, JSON.stringify(out, null, 1)); } catch (e) {} };
+// a line changed in this test's own copy, and it has to be there to change
+const swap = (s, a, b) => { if (!s.includes(a)) throw new Error('quickmem: the player limit has moved: ' + a); return s.replace(a, b); };
+const bigServer = () => { const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'rs-big-')), 'worker.js'); fs.writeFileSync(f, swap(fs.readFileSync(ROOT + '/server/worker.js', 'utf8'), 'const MAX_PLAYERS = 20;', 'const MAX_PLAYERS = 64;')); return f; };
+const bigPage = async (p) => { for (const [f, a, b] of [['js/fakeplayers.js', 'Math.min(19, k | 0)', 'Math.min(60, k | 0)'], ['js/main.js', "Math.min(net.max || 20, roomNum('max'))", '64']]) { const body = swap(fs.readFileSync(ROOT + '/' + f, 'utf8'), a, b); await p.route((u) => u.pathname === '/' + f, (r) => r.fulfill({ contentType: 'application/javascript', body })); } };
+// every body there is: the map's own people, and one for each player in the room
+const built = (n) => (p) => p.waitForFunction((n) => { const q = [...RS.net.players.values()], up = (c) => !!(c && c.rag && c.rag.mesh); return q.length >= n && q.every(x => x.avatar && up(x.avatar.c)) && [...RS.bodySpace.chars()].every(up); }, n, { timeout: 60000, polling: 300 });
+// drawing on a test machine is slow and holds nothing up in memory: the picture's drawn a couple of times a second, the game's own clock runs on
+const slowDraw = (p) => p.evaluate(() => { RS.renderer.setAnimationLoop(null); if (!window.__qmT) window.__qmT = setInterval(() => { try { RS.draw(); } catch (e) { console.error('quickmem draw', e); } }, 500); });
+// what's really kept: swept up until a sweep finds nothing more (an old game's things hang on for a sweep or two: 46MB of them read as a leak)
+const settle = async (m) => { let s = await m.settled(); for (let k = 0; k < 4; k++) { const z = await m.settled(); if (!z) break; const d = s.est - z.est; s = z; if (Math.abs(d) < 2e6) break; } return s; };
+const bodies = (p) => p.evaluate(() => RS.bodySpace.chars().size);
+
+async function load(C, b, host) {
+  const p = await testRoom(b, host, 1), m = await meter(b, p); m.watch(); await m.mark(); await m.churnStart();
+  await pickGame(p, PLACE, MODE); await tapIn(p); const ch = await m.churnStop(); await built(1)(p); const w = await m.window(), n = await bodies(p); await m.stop(); const s = await settle(m);
+  for (const [k, v] of Object.entries(w.steps)) log(`step ${k}: tab ${MiB(v.tab)}MB, held ${MB(v.est)}MB (arrays ${MB(v.ab)}, js ${MB(v.js)}, gpu ${MB(v.gpu)}, canvas ${MB(v.cv)})`);
+  log(`LOAD ${PLACE}/${MODE}: tab peak ${MiB(w.tab)}MB, held peak ${parts(w.peak)}, throwaway ${(ch.bytes / 1e9).toFixed(1)}GB (${ch.top})`);
+  log(`SETTLED, ${n} bodies: held ${MB(s.est)}MB (js ${MB(s.js)}, dom ${MB(s.emb)}, arrays ${MB(s.ab)}, textures ${MB(s.tex)}, shapes ${MB(s.buf)}, canvas ${MB(s.cv)}, pics ${MB(s.bm)}, sound ${MB(s.au)}), tab ${MiB(s.anon)}MB`);
+  out.load = { tab: MiB(w.tab), held: MB(w.peak.est), churnGB: +(ch.bytes / 1e9).toFixed(2), steps: w.steps, settled: s, bodies: n, skipped: m.skipped() };
+  C.ok(MiB(w.tab) <= LIMITS.tab, `load: the tab's private memory peaked at ${MiB(w.tab)}MB (limit ${LIMITS.tab})`); C.ok(MB(s.est) <= LIMITS.held, `load: ${MB(s.est)}MB held once settled (limit ${LIMITS.held})`); return p;
+}
+async function players(C, b, host) {
+  const p = await testRoom(b, host, FAKES[0], BIG ? bigPage : null), m = await meter(b, p); await pickGame(p, PLACE, MODE); await tapIn(p); await slowDraw(p); const rows = []; log('in the game');
+  for (const n of FAKES) { await p.evaluate((n) => { window.__fakes.set(n); }, n);
+    try { await built(n)(p); } catch (e) { const g = await p.evaluate(() => [RS.net.players.size, [...RS.net.players.values()].filter(x => x.avatar && x.avatar.c && x.avatar.c.rag && x.avatar.c.rag.mesh).length]); C.ok(false, `players: ${n} asked for, ${g[0]} came, ${g[1]} have a body`); break; }
+    const s = await settle(m), k = await bodies(p); rows.push({ n, bodies: k, held: MB(s.est), tab: MiB(s.anon), js: MB(s.js), ab: MB(s.ab), tex: MB(s.tex), buf: MB(s.buf) }); const a = rows[rows.length - 2], z = rows[rows.length - 1];
+    if (a) z.per = +((z.held - a.held) / (z.n - a.n)).toFixed(1); log(`${n} fake players (${k} bodies): held ${z.held}MB (js ${z.js}, arrays ${z.ab}, textures ${z.tex}, shapes ${z.buf}), tab ${z.tab}MB${a ? `, ${z.per}MB for each one more` : ''}`); if (a) C.ok(z.per <= LIMITS.perPlayer, `players: ${z.per}MB for each player past ${a.n} (limit ${LIMITS.perPlayer})`); }
+  out.players = rows; return p;
+}
+async function repeat(C, b, host) {
+  const p = await testRoom(b, host, 1), m = await meter(b, p); await pickGame(p, PLACE, MODE); await tapIn(p); await slowDraw(p); const rows = [], leak = +(process.env.LEAK_MB || 0); log('game 1 on');      // (LEAK_MB=300: a real leak put in the third game, which must fail)
+  for (let i = 1; i <= 3; i++) { if (i > 1) await p.evaluate((md) => { RS.newGame(md); }, MODE); await built(1)(p); await p.evaluate(() => { RS.sim(3, 1 / 30); }); if (i === 1) continue;      // (the first fills the caches: not weighed)
+    if (leak && i === 3) await p.evaluate((n) => { window.leak = []; for (let k = 0; k < n; k++) leak.push(new Uint8Array(1e6).fill(k + 1)); }, leak);
+    const s = await settle(m); rows.push(s); log(`game ${i}: held ${MB(s.est)}MB (js ${MB(s.js)}, arrays ${MB(s.ab)}, gpu ${MB(s.gpu)}), tab ${MiB(s.anon)}MB, nodes ${s.nodes}, listeners ${s.listeners}`); }
+  const d = MB(rows[1].est - rows[0].est); log(`game 3 holds ${d}MB more than game 2`); C.ok(d <= LIMITS.again, `repeat: the third game holds ${d}MB more than the second (limit ${LIMITS.again})`); out.repeat = rows; return p;
+}
+async function frame(C, b, host) {
+  const p = await testRoom(b, host, 1, (p) => p.addInitScript({ content: GLC })); await pickGame(p, PLACE, MODE); await tapIn(p); await built(1)(p);
+  const r = await p.evaluate(async () => { RS.renderer.setAnimationLoop(null); __glc.watch(RS); const st = RS.room.start, rig = RS.player.rig, v = []; RS.draw(); await new Promise(r => setTimeout(r, 1500)); RS.draw();
+    for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) { rig.rotation.y = yaw; RS.draw(); const l = []; for (let k = 0; k < 3; k++) { __glc.start(); RS.draw(); l.push(__glc.stop()); } l.sort((a, b) => a.calls - b.calls); v.push({ yaw: +yaw.toFixed(2), ...l[1] }); }
+    return { v, quality: RS.quality && RS.quality.state, pr: RS.renderer.getPixelRatio(), size: RS.renderer.domElement.width + 'x' + RS.renderer.domElement.height }; });
+  for (const x of r.v) log(`looking ${x.yaw}: ${x.calls} draws, ${(x.tris / 1e6).toFixed(2)}M triangles  ` + Object.entries(x.by).map(([k, [c, t]]) => `${k} ${c}/${Math.round(t / 1e3)}k`).join(', '));
+  const w = r.v.slice().sort((a, z) => z.tris - a.tris)[0], c = Math.max(...r.v.map(x => x.calls)); log(`FRAME worst: ${c} draws, ${(w.tris / 1e6).toFixed(2)}M triangles at ${r.size} (x${r.pr})`);
+  if (process.env.TOP) for (const [k, l] of [['most triangles', w.top], ['most draws', w.topCalls]]) log(k + ': ' + l.map(([n, [c, t]]) => `${n}: ${c}/${Math.round(t / 1e3)}k`).join(' · '));
+  out.frame = r; C.ok(c <= LIMITS.calls, `frame: ${c} draw calls (limit ${LIMITS.calls})`); C.ok(w.tris <= LIMITS.tris, `frame: ${w.tris} triangles (limit ${LIMITS.tris})`); return p;
+}
+async function meterItself(C, b) {
+  const p = await phonePage(b), m = await meter(b, p); await p.goto('http://game.local/version.json'); const a = await m.settled();
+  const run = p.evaluate(() => import('/js/letgo.js').then(L => { window.keep = {}; return L.sweepNow([new WeakRef(window.keep)], { ms: 2500, each: 64, most: 64, drop: false }); })); let top = 0, sw = 0; const t = Date.now(); while (Date.now() - t < 2500) { const s = await m.sample(); if (s) { top = Math.max(top, s.est); sw = Math.max(sw, s.sw); } await sleep(40); } await run;
+  log(`a clean-up holding ${MB(sw)}MB of empty pieces reads ${MB(top)}MB`); C.ok(sw > 100e6, `meter: the clean-up's pieces weren't seen (${MB(sw)}MB)`); C.ok(top < 40e6, `meter: a clean-up reads as ${MB(top)}MB held`);
+  for (const [what, one, n] of [['1MB lists', 1e6, 300], ['8MB lists', 8388608, 36]]) { await p.evaluate(([one, n]) => { window.leak = []; for (let i = 0; i < n; i++) { const u = new Uint8Array(new ArrayBuffer(one)); u.fill(i + 1); leak.push(u); } }, [one, n]); const s = await m.settled(), d = MB(s.est - a.est); log(`300MB kept as ${what} reads ${d}MB`); C.ok(d > 290 && d > LIMITS.again, `meter: 300MB kept as ${what} reads only ${d}MB`); }
+  return p;
+}
+const RUN = { load, players, repeat, frame, meter: meterItself };
+export default async function () {
+  const C = checker('quickmem'); let host = null;
+  try { for (const k of PARTS) { if (!RUN[k]) { C.ok(false, `QM=${k}: no such part (${Object.keys(RUN).join(', ')})`); continue; }
+    if (k !== 'meter' && !host) host = await startRoomHost(BIG && k === 'players' ? { worker: bigServer() } : {}); const b = await launch();
+    try { const p = await RUN[k](C, b, host), bad = problems(p); C.ok(!bad.length, `${k}: ${bad.join(' | ')}`); } catch (e) { C.ok(false, `${k}: ${String(e.stack || e).slice(0, 400)}`); } finally { save(); await b.close(); } } }
+  finally { if (host) await host.close(); }
+  return C.fails;
+}

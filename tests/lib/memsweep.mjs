@@ -69,25 +69,31 @@ export async function meter(b, p) {
     for (const x of r.processInfo) { if (x.type === 'renderer') o.renderer.push(x.id); else if (x.type === 'GPU') o.gpu.push(x.id); } return o; };
   const proc = async () => { const P = await pids(), pick = (l) => l.map(procMem).sort((a, c) => c.hwm - a.hwm)[0] || { rss: 0, hwm: 0 }; return { renderer: pick(P.renderer || []), gpu: pick(P.gpu || []) }; };
   const resetHwm = async () => { const P = await pids(); for (const id of [...(P.renderer || []), ...(P.gpu || [])]) try { fs.writeFileSync(`/proc/${id}/clear_refs`, '5'); } catch (e) {} };
+  // (sw: the clean-up's own empty pieces (lib/memmeter.js) are in the browser's count of typed arrays, with no memory behind them: left out.
+  // They come and go between two readings, so they're read before and after the browser's count, and a reading that changed
+  // under it is taken again; still changing after six, it's dropped (skipped). The tab's private memory is read from outside all along)
+  let skipped = 0;
   const sample = async () => {
-    const [h, r] = await Promise.all([cdp.send('Runtime.getHeapUsage'), cdp.send('Runtime.evaluate', { expression: 'window.__mm && __mm.now()', returnByValue: true })]);
-    const n = r && r.result && r.result.value; if (!n) return null;
-    const s = { js: h.usedSize, emb: h.embedderHeapUsedSize || 0, ab: h.backingStorageSize || 0, ...n };
+    let h, n, was; const ask = (e) => cdp.send('Runtime.evaluate', { expression: e, returnByValue: true }).then(r => r && r.result && r.result.value);
+    for (let k = 0; k < 6; k++) { [was, h, n] = await Promise.all([ask('window.__mm ? __mm.sweep() : -1'), cdp.send('Runtime.getHeapUsage'), ask('window.__mm && __mm.now()')]); if (!n) return null; if (was === n.sw) break; if (k === 5) { skipped++; return null; } }
+    const s = { js: h.usedSize, emb: h.embedderHeapUsedSize || 0, ...n, ab: Math.max(0, (h.backingStorageSize || 0) - n.sw) };
     s.est = s.js + s.emb + s.ab + s.gpu + s.cv + s.bm; return s; };
   // (the renderer's private memory, every 100ms from here: nothing the page does can hold it up)
-  let rpids = [], priv = 0, pidAt = 0; const refresh = async () => { const P = await pids(); rpids = P.renderer || []; pidAt = Date.now(); };
-  const poll = setInterval(() => { if (Date.now() - pidAt > 3000) { pidAt = Date.now(); refresh().catch(() => clearInterval(poll)); } for (const id of rpids) priv = Math.max(priv, procMem(id).anon); }, 100); poll.unref && poll.unref();
+  let rpids = [], priv = 0, pidAt = 0, line = []; const refresh = async () => { const P = await pids(); rpids = P.renderer || []; pidAt = Date.now(); };
+  const poll = setInterval(() => { if (Date.now() - pidAt > 3000) { pidAt = Date.now(); refresh().catch(() => clearInterval(poll)); } let now = 0; for (const id of rpids) now = Math.max(now, procMem(id).anon); priv = Math.max(priv, now); if (line.length < 6000) line.push([Date.now(), now]); }, 100); poll.unref && poll.unref();
   await refresh().catch(() => {});
   const W = { peak: null, max: {}, steps: {} }; let on = false, loop = null;
   const fold = (s) => { if (!W.peak || s.est > W.peak.est) W.peak = s; for (const k of ['est', 'js', 'emb', 'ab', 'gpu', 'cv', 'bm', 'au', 'dom', 'cvMax']) W.max[k] = Math.max(W.max[k] || 0, s[k] || 0);
     const t = W.steps[s.step] || (W.steps[s.step] = {}); for (const k of ['est', 'ab', 'cv', 'gpu', 'js']) t[k] = Math.max(t[k] || 0, s[k] || 0); };
   await resetHwm();
   const m = {
-    cdp, sample, proc, resetHwm,
+    cdp, sample, proc, resetHwm, skipped: () => skipped,
     watch() { if (on) return; on = true; loop = (async () => { while (on) { try { const s = await sample(); if (s) fold(s); } catch (e) {} await sleep(120); } })(); },
     async stop() { on = false; await loop; },
-    mark() { W.peak = null; W.max = {}; W.steps = {}; priv = 0; return resetHwm(); },
-    async window() { const pr = await proc(); return { peak: W.peak, max: { ...W.max }, steps: JSON.parse(JSON.stringify(W.steps)), tab: priv, tabAll: pr.renderer.hwm, gpuProc: pr.gpu.hwm }; },
+    mark() { W.peak = null; W.max = {}; W.steps = {}; priv = 0; line = []; return resetHwm(); },
+    async window() { const pr = await proc(), at = await p.evaluate(() => window.__mm.stepsAt).catch(() => null) || [];      // (steps[k].tab: the tab's private memory while it was at that step)
+      for (const [t, v] of line) { let k = ''; for (const [a, n] of at) if (a <= t) k = n; else break; const o = W.steps[k] || (W.steps[k] = {}); o.tab = Math.max(o.tab || 0, v); }
+      return { peak: W.peak, max: { ...W.max }, steps: JSON.parse(JSON.stringify(W.steps)), tab: priv, tabAll: pr.renderer.hwm, gpuProc: pr.gpu.hwm }; },
     close() { clearInterval(poll); },
     async settled() {
       for (let k = 0; k < 2; k++) { await cdp.send('HeapProfiler.collectGarbage').catch(() => {}); await sleep(400); }
@@ -134,8 +140,8 @@ export async function soloMenus(p, place, mode) {
   await ev(() => { const b = document.getElementById('play-flat'); if (b) b.click(); }); await sleep(1500);
 }
 // a 12-player room: you host, 11 fake players (js/fakeplayers.js) through the local room server
-export async function testRoom(b, host, n = 11) {
-  const p = await phonePage(b); await p.addInitScript(() => { try { sessionStorage.setItem('rs_devmp_ok', '1'); } catch (e) {} });
+export async function testRoom(b, host, n = 11, before = null) {
+  const p = await phonePage(b); if (before) await before(p); await p.addInitScript(() => { try { sessionStorage.setItem('rs_devmp_ok', '1'); } catch (e) {} });
   await p.goto(`http://game.local/index.html?devmp=${n}&relay=${encodeURIComponent(host.url)}`, { timeout: 240000 });
   const ok = await p.waitForFunction((k) => { const m = window.ronnieMP; return m && m.net && m.net.status === 'on' && m.net.players.size === k && [...m.net.players.values()].every(q => q.ready && q.char); }, n, { timeout: 150000, polling: 500 }).then(() => true, () => false);
   if (!ok) throw new Error('the test room never filled with ' + n + ' ready fake players: ' + await p.evaluate(() => { const m = window.ronnieMP; return m && m.net ? m.net.status + ' ' + m.net.players.size : 'no room'; }));

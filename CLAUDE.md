@@ -48,6 +48,16 @@ Every update bumps the version (`2.23.x` from the merge on).
 - **Printing:** never print whole long lines (`js/menu.js` line 4, `GAME_WHEN`, is huge): use `cut -c1-200`.
 - **Sound effects:** CC0 / public-domain recordings are allowed (the owner's call, 2.31.69 on), listed with their source in `assets/sfx/CREDITS.md`.
 
+## Testing rules (the owner's, 2026-12-23: they come before anything below)
+
+- First write one line: what you think is wrong, and the smallest test that proves it.
+- One test, one map, one mode, on your own machine, under 90 seconds. Example: `MEM=solo1 PLACES=pub MODES=snd PLAY_S=6 node tests/run.mjs memsweep`
+- Stop at the first failure, fix it, rerun only that test. Compare old and new code before claiming a cause or a fix.
+- After two failed fixes, stop guessing and measure what holds the memory.
+- Don't judge FPS on cloud machines. Count draw calls, triangles and MB.
+- Don't use GitHub Actions to investigate. Put `[skip ci]` on work in progress. Run the full suite once per release and let it finish before pushing again.
+- **The quick check** (`tests/quickmem.test.mjs`, the pub's free roam unless `PLACES=` / `MODES=` say): `QM=load` (each loading step's peak, 2 players), `QM=players FAKES=2,20` (MB per player; up to 50 in the test's own room only), `QM=repeat` (the same game three times), `QM=frame` (draws and triangles at WebGL itself; `TOP=1` lists the biggest), `QM=meter` (the meter itself, 6 s). Its limits are the numbers reached: they only ever go down.
+
 ## Testing
 
 **Test order (the owner's rule):** do most testing on a phone held upright, then the Quest, then PC, then anything else:
