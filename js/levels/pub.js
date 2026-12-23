@@ -95,10 +95,8 @@ export async function buildPub(scene) {
   k.bakeSpec = { polys: INSIDE.map(p => ({ p, z1: GZ - 0.02 })).concat(Object.values(REST).map(p => ({ p }))), rounds: [[-1.2, 31.4, 3.7], [GX0 + GX1 + 1.2, 31.4 + DW, 3.7]] };
   const WALL = 0xeee6d6, PLASTER = 0xf2ecdf, DARKWOOD = 0x3a2416, WOOD = 0x4a2c18, REDLEATHER = 0x7a1f2a, BRASS = 0xc9a24a, CREAM = 0xe8dcc0, LIGHTWOOD = 0xc89a5a;
   const CHROME = 0xd8dce0, STEEL = 0xb8bcc2, DSTEEL = 0x8a9098, WHITE = 0xf8f8f6, PORCELAIN = 0xfbfbfb;
-  if (late()) await breath();
-  const BRICK = oldBrickTex(), BOOKS = booksWallTex(), TNG = tngTex(), OAK = oakPanelTex();
-  if (late()) await breath();
-  const WTILE = tileTex('#f6f6f3', '#efefec', '#c9c9c4', 32), GTILE = tileTex('#dfe9ee', '#d4e0e6', '#a9b6bc', 32), KTILE = tileTex('#ffffff', '#f2f2f2', '#c0c0c0', 32);
+  if (late()) await breath(); const BRICK = oldBrickTex(), BOOKS = booksWallTex(), TNG = tngTex(), OAK = oakPanelTex();
+  if (late()) await breath(); const WTILE = tileTex('#f6f6f3', '#efefec', '#c9c9c4', 32), GTILE = tileTex('#dfe9ee', '#d4e0e6', '#a9b6bc', 32), KTILE = tileTex('#ffffff', '#f2f2f2', '#c0c0c0', 32);
   const R = (x0, z0, x1, z1, h, y, color, opts) => k.box(Math.abs(x1 - x0), h, Math.abs(z1 - z0), (x0 + x1) / 2, y ?? h / 2, (z0 + z1) / 2, color, opts);
   const XA = new THREE.Vector3(1, 0, 0), YA = new THREE.Vector3(0, 1, 0), ZA = new THREE.Vector3(0, 0, 1);
   const Pt = (g, c, kd, gl, x, y, z, rot = [0, 0, 0], grain = null) => k.parts.push(sp(g, c, kd, [x, y, z], rot, { gloss: gl, grain }));   // a part with its material, placed
@@ -207,19 +205,16 @@ export async function buildPub(scene) {
   };
 
   // ================================================================ floors + ceiling
-  if (late()) await breath();
-  const carpet = weaveCarpetTex(), tiles = tileTex('#8f8574', '#837a69', '#5e574b', 85);
+  if (late()) await breath(); const carpet = weaveCarpetTex(), tiles = tileTex('#8f8574', '#837a69', '#5e574b', 85);
   k.floor(X(195), Z(605), X(855), Z(1305), carpet, 0.002, 1.2);                          // the pub floor
   k.floor(X(615), Z(385), X(835), Z(605), tiles, 0.003, 1.0);                            // entrance (tiled)
   { const st = tileTex('#b8b4aa', '#aca89e', '#8a867c', 48); k.floor(X(855), Z(690), X(1045), Z(925), st, 0.004, 0.9); k.floor(X(895), Z(925), X(1045), Z(975), st, 0.004, 0.9); }   // staff room (less its cut-back corner)
   k.floor(X(895), Z(925), X(1045), Z(1305), tileTex('#9a9a96', '#8e8e8a', '#6e6e6a', 64), 0.005, 1.5);  // back room (concrete) — not under the bar: the quarry tiles and slate there would fight with it and flicker
-  if (late()) await breath();
-  k.floor(X(195), Z(1305), X(795), Z(1645), tileTex('#d8c8a8', '#ccbc9c', '#a89878', 72), 0.003, 1.0);  // conservatory (stone tiles)
+  if (late()) await breath(); k.floor(X(195), Z(1305), X(795), Z(1645), tileTex('#d8c8a8', '#ccbc9c', '#a89878', 72), 0.003, 1.0);  // conservatory (stone tiles)
   k.floor(X(795), Z(1305), X(975), Z(1620), carpetTex('#2a3a5a', '#1a2440', '#c9a24a'), 0.003, 1.2);   // gambling room
   // (the kitchen's floor is its remodel's red quarry tiles, laid with the kitchen: a second floor under them flickered through)
   k.floor(X(0), Z(1060), X(195), Z(1190), tiles, 0.003, 1.0);                          // restaurant entrance
-  if (late()) await breath();
-  k.floor(X(175), Z(305), X(415), Z(605), tileTex('#d8d8d8', '#cfcfcf', '#9a9a9a', 40), 0.003, 0.6);   // men's, disabled, corridor
+  if (late()) await breath(); k.floor(X(175), Z(305), X(415), Z(605), tileTex('#d8d8d8', '#cfcfcf', '#9a9a9a', 40), 0.003, 0.6);   // men's, disabled, corridor
   k.floor(X(415), Z(345), X(615), Z(605), tileTex('#e8dfe4', '#ddd3d8', '#b0a4aa', 40), 0.003, 0.6);   // women's
   const ROOF = [[B.x0, B.z0], [-16.7, B.z0], [-16.7, -14.45], [-10.2, -14.45], [-10.2, -16.08], [-4.44, -16.08], [-4.44, -15.12], [0.36, -15.12], [0.36, -12.24], [2.28, -14.16], [4.2, -14.16], [5.64, -13.2], [5.64, -11.28], [3.72, -8.88], [6.12, -8.88], [6.12, -6.84], [X(1045), -6.84], [X(1045), GZ], [B.x0, GZ]];   // (the building: out the front is open sky)
   // (west of the pub the outline above takes in the whole width out to the restaurant: the restaurant's rooms have their
@@ -240,8 +235,7 @@ export async function buildPub(scene) {
     const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0xf2ede2, emissive: 0x968e7e, map: ct, emissiveMap: ct })); m.position.y = H; scene.add(m);      // (with the conservatory's lantern cut out of it: see the glass roof further down)
     // and a solid ceiling at 3m everywhere but the dining room, so thrown food bounces off it
     const inMain = (x, z) => { let c = false; const P = REST.main; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, zi] = P[i], [xj, zj] = P[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
-    if (late()) await breath();
-    for (let z = B.z0; z < GZ; z += 1) { let a0 = null; for (let x = B.x0; x <= X(1045) + 1; x += 1) { const solid = x < X(1045) && underRoof(x + 0.5, z + 0.5) && !inMain(x + 0.5, z + 0.5) && !inMain(x, z) && !inMain(x + 1, z + 1) && !inMain(x + 1, z) && !inMain(x, z + 1);
+    if (late()) await breath(); for (let z = B.z0; z < GZ; z += 1) { let a0 = null; for (let x = B.x0; x <= X(1045) + 1; x += 1) { const solid = x < X(1045) && underRoof(x + 0.5, z + 0.5) && !inMain(x + 0.5, z + 0.5) && !inMain(x, z) && !inMain(x + 1, z + 1) && !inMain(x + 1, z) && !inMain(x, z + 1);
       if (solid && a0 === null) a0 = x; if (!solid && a0 !== null) { k.colliders.push({ min: new THREE.Vector3(a0, H, z), max: new THREE.Vector3(Math.min(x, X(1045)), H + 0.3, Math.min(z + 1, GZ)) }); a0 = null; } } }
   }
   // everything outside the rooms is solid (merged into strips so it stays cheap)
@@ -256,14 +250,11 @@ export async function buildPub(scene) {
   // ================================================================ walls (straight from the plan)
   // men's toilets
   WX(305, 175, 415, [], WALL); WZ(175, 305, 465, [], WALL); WZ(415, 305, 605);
-  if (late()) await breath();
-  WX(465, 175, 415, [[365, 410]]);                                   // men's door (into the corridor)
+  if (late()) await breath(); WX(465, 175, 415, [[365, 410]]);                                   // men's door (into the corridor)
   // disabled toilet
-  if (late()) await breath();
-  WZ(215, 465, 605); WZ(355, 465, 605, [[475, 525]]);                // its door off the corridor
+  if (late()) await breath(); WZ(215, 465, 605); WZ(355, 465, 605, [[475, 525]]);                // its door off the corridor
   // the top wall of the pub floor: the corridor opening, the women's door
-  if (late()) await breath();
-  WX(605, 195, 615, [[362, 410], [427, 469]]);
+  if (late()) await breath(); WX(605, 195, 615, [[362, 410], [427, 469]]);
   // women's
   WX(345, 415, 615, [], WALL); WZ(615, 345, 605); WZ(615, 605, 710, [], DARKWOOD, 1.1);   // (low beside the DJ booth, full height from the entrance)
   // entrance booking area (the front doors are on the angled top-right corner)
@@ -274,19 +265,15 @@ export async function buildPub(scene) {
   // the bar: top wall, back wall of the back bar, the corridor behind
   WX(605, 695, 855); WZ(855, 605, 925); WX(925, 835, 855);      // (a doorway from the corridor in behind the bar)      // (a door from behind the bar into the staff room)
   // staff room, back room, gambling room
-  if (late()) await breath();
-  WX(690, 855, 1045, [], WALL); WZ(1045, 690, 1305, [], WALL); WX(975, 895, 1045); WX(925, 855, 895); WZ(895, 925, 975, [[928, 972]]);      // (the staff room's corner set back: the passage behind the bar runs full width to its door)      // (the staff room's door is on its side now, off the end of the bar)
+  if (late()) await breath(); WX(690, 855, 1045, [], WALL); WZ(1045, 690, 1305, [], WALL); WX(975, 895, 1045); WX(925, 855, 895); WZ(895, 925, 975, [[928, 972]]);      // (the staff room's corner set back: the passage behind the bar runs full width to its door)      // (the staff room's door is on its side now, off the end of the bar)
   WZ(895, 975, 1305, [[1235, 1300]]);
   WX(1305, 790, 1045);
-  if (late()) await breath();
-  WZ(795, 1305, 1645, [[1335, 1400]]);   // (right down to the back wall: no gap beside the garden door)
+  if (late()) await breath(); WZ(795, 1305, 1645, [[1335, 1400]]);   // (right down to the back wall: no gap beside the garden door)
   WZ(975, 1305, 1620, [], WALL); WX(1620, 795, 975, [], WALL);      // the gambling room's outside wall and its back wall (these had got lost inside the comment above: you could see out)
   // the pub's left wall: kitchen door, restaurant entrance
-  if (late()) await breath();
-  WZ(195, 605, 1645, [[990, 1035], [1090, 1145]], WALL);
+  if (late()) await breath(); WZ(195, 605, 1645, [[990, 1035], [1090, 1145]], WALL);
   // kitchen + restaurant entrance
-  if (late()) await breath();
-  WX(605, 0, 195, [[95, 143]], WALL); WZ(0, 605, 1060, [], WALL); WX(1060, 0, 195); WX(1190, 0, 195, [], WALL);   // (a door up into the kitchen extension; the corridor opens into the restaurant)
+  if (late()) await breath(); WX(605, 0, 195, [[95, 143]], WALL); WZ(0, 605, 1060, [], WALL); WX(1060, 0, 195); WX(1190, 0, 195, [], WALL);   // (a door up into the kitchen extension; the corridor opens into the restaurant)
   R(X(0) - T2, Z(1060), X(0) + T2, Z(1190), H - 2.35, 2.35 + (H - 2.35) / 2, PLASTER); R(X(0) - 0.1, Z(1060), X(0) + 0.1, Z(1190), 0.08, 2.39, DARKWOOD);   // the header over the way into the restaurant
   // conservatory + the passage to the beer garden
   WZ(715, 1305, 1645);
@@ -300,8 +287,7 @@ export async function buildPub(scene) {
   // DJ booth (half walls) and the raised area's edge (half walls with a brass rail on top)
   const HALF = 1.1;
   WZ(475, 605 + 0.08 / S, 665, [], DARKWOOD, HALF); WD(475, 665, 515, 705, DARKWOOD, HALF); WX(705, 515, 535, [], DARKWOOD, HALF);
-  if (late()) await breath();
-  WD(355, 685, 455, 785, 0x5a3420, HALF);
+  if (late()) await breath(); WD(355, 685, 455, 785, 0x5a3420, HALF);
   WZ(355, 605 + 0.08 / S, 685, [], 0x5a3420, HALF); WZ(455, 785, 965, [], 0x5a3420, HALF); WX(965, 195 + 0.08 / S, 300, [], 0x5a3420, HALF); WX(965, 370, 455, [], 0x5a3420, HALF);
   const halfDress = (list, col, rail) => { for (const [a, b, c, d] of list) {
     const x0 = X(a), z0 = Z(b), x1 = X(c), z1 = Z(d), L = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / L, uz = (z1 - z0) / L, nx = -uz, nz = ux, ry = Math.atan2(nx, nz);
@@ -324,10 +310,8 @@ export async function buildPub(scene) {
     const rl = new THREE.CylinderGeometry(0.021, 0.021, L - 0.2, 14); rl.rotateZ(Math.PI / 2); { const [mx, mz] = at(L / 2, 0); Pt(rl, BRASS, KM, 0.8, mx, yr, mz, [0, Math.atan2(-uz, ux), 0], XA); }   // the rail
     for (const t of [0.1, L - 0.1]) { const [bx, bz] = at(t, 0); Pt(new THREE.SphereGeometry(0.03, 12, 8), BRASS, KM, 0.8, bx + ux * (t < 1 ? -0.012 : 0.012), yr, bz + uz * (t < 1 ? -0.012 : 0.012)); }
   } };
-  if (late()) await breath();
-  halfDress([[355, 605, 355, 685], [355, 685, 455, 785], [455, 785, 455, 965], [195, 965, 300, 965], [370, 965, 455, 965]], 0x4a2a16, true);
-  if (late()) await breath();
-  halfDress([[475, 605, 475, 665], [475, 665, 515, 705], [515, 705, 535, 705], [615, 605, 615, 710]], 0x2e1c10, false);
+  if (late()) await breath(); halfDress([[355, 605, 355, 685], [355, 685, 455, 785], [455, 785, 455, 965], [195, 965, 300, 965], [370, 965, 455, 965]], 0x4a2a16, true);
+  if (late()) await breath(); halfDress([[475, 605, 475, 665], [475, 665, 515, 705], [515, 705, 535, 705], [615, 605, 615, 710]], 0x2e1c10, false);
   // booth partitions in the main room
   // the low grey-cream tongue-and-groove panelled walls (as in the photo): capping rail, skirting, a dark post at the end
   // carrying a cream bulkhead; the one behind is lower still, with a glazed screen (a window) above it
@@ -362,10 +346,8 @@ export async function buildPub(scene) {
       blk(Math.min(x0, x1) - 0.08, Math.min(z0, z1) - 0.08, Math.max(x0, x1) + 0.08, Math.max(z0, z1) + 0.08, H);
     }
   };
-  if (late()) await breath();
-  panelWall(X(330), Z(1065), X(480) - 0.28, Z(1065), 1.05);   // (to the pillar's brick)
-  if (late()) await breath();
-  panelWall(X(455), Z(1165), X(455), Z(1305) - 0.1, 0.95, true);
+  if (late()) await breath(); panelWall(X(330), Z(1065), X(480) - 0.28, Z(1065), 1.05);   // (to the pillar's brick)
+  if (late()) await breath(); panelWall(X(455), Z(1165), X(455), Z(1305) - 0.1, 0.95, true);
 
   // ================================================================ the raised seating area
   { const sh = new THREE.Shape(RAISED.map(([x, z]) => new THREE.Vector2(x, z)));
@@ -376,8 +358,7 @@ export async function buildPub(scene) {
     // solid underneath (for food landing on it), the riser along the open front, and the two steps
     for (let x = X(195); x < X(455); x += 0.3) for (let z = Z(605); z < Z(965); z += 0.3) if (inPoly(RAISED, x + 0.15, z + 0.15)) k.colliders.push({ min: new THREE.Vector3(x, 0, z), max: new THREE.Vector3(x + 0.3, RAISE, z + 0.3) });
     Pt(bev(X(370) - X(300) - T2, RAISE - 0.02, 0.04, 0.006), DARKWOOD, KW, 0.35, (X(300) + T2 + X(370)) / 2, (RAISE - 0.02) / 2, Z(965) - 0.02, [0, 0, 0], XA);       // the riser board
-    if (late()) await breath();
-    Pt(new THREE.CylinderGeometry(0.018, 0.018, X(370) - X(300) - T2, 12).rotateZ(Math.PI / 2), 0x5a3420, KW, 0.45, (X(300) + T2 + X(370)) / 2, RAISE - 0.018, Z(965) + 0.002, [0, 0, 0], XA);                     // the raised floor's bullnosed edge, in the gap
+    if (late()) await breath(); Pt(new THREE.CylinderGeometry(0.018, 0.018, X(370) - X(300) - T2, 12).rotateZ(Math.PI / 2), 0x5a3420, KW, 0.45, (X(300) + T2 + X(370)) / 2, RAISE - 0.018, Z(965) + 0.002, [0, 0, 0], XA);                     // the raised floor's bullnosed edge, in the gap
     { const sx = (X(300) + T2 + X(370)) / 2, sw = X(370) - X(300) - T2;
       Pt(bev(sw, RAISE / 2 - 0.004, 0.3, 0.008, 2), 0x5a3420, KW, 0.35, sx, (RAISE / 2 - 0.004) / 2, Z(965) + 0.16, [0, 0, 0], XA);                 // the tread
       k.colliders.push({ min: new THREE.Vector3(X(300), 0, Z(965)), max: new THREE.Vector3(X(370), RAISE / 2, Z(965) + 0.32) });
@@ -503,8 +484,7 @@ export async function buildPub(scene) {
     { const c = Math.cos(ry), sn = Math.sin(ry), C = [[-0.25, -0.25], [0.25, -0.25], [-0.25, 0.3], [0.25, 0.3]].map(([lx, lz]) => [x + lx * c + lz * sn, z - lx * sn + lz * c]);      // (the seat and its curved back, turned)
       k.blockers.push({ x0: Math.min(...C.map(q => q[0])), x1: Math.max(...C.map(q => q[0])), z0: Math.min(...C.map(q => q[1])), z1: Math.max(...C.map(q => q[1])), y1: 0.85 }); }
   };
-  if (late()) await breath();
-  const menuCard = (() => { const t = canvasTex(128, 192, (g, w, h) => { g.fillStyle = '#141414'; g.fillRect(0, 0, w, h); g.strokeStyle = '#c9a24a'; g.lineWidth = 3; g.strokeRect(6, 6, w - 12, h - 12); g.fillStyle = '#e8d8b0'; g.font = '700 30px Georgia, serif'; g.textAlign = 'center'; g.fillText('BAR', w / 2, 70); g.fillText('FOOD', w / 2, 104); g.font = '400 14px Georgia, serif'; g.fillText('MENU', w / 2, 130); g.font = '400 11px Georgia, serif'; g.fillText('ask about pies', w / 2, 168); }); return t; })();
+  if (late()) await breath(); const menuCard = (() => { const t = canvasTex(128, 192, (g, w, h) => { g.fillStyle = '#141414'; g.fillRect(0, 0, w, h); g.strokeStyle = '#c9a24a'; g.lineWidth = 3; g.strokeRect(6, 6, w - 12, h - 12); g.fillStyle = '#e8d8b0'; g.font = '700 30px Georgia, serif'; g.textAlign = 'center'; g.fillText('BAR', w / 2, 70); g.fillText('FOOD', w / 2, 104); g.font = '400 14px Georgia, serif'; g.fillText('MENU', w / 2, 130); g.font = '400 11px Georgia, serif'; g.fillText('ask about pies', w / 2, 168); }); return t; })();
   const tentCard = (x, y, z, ry) => { const c = Math.cos(ry), s3 = Math.sin(ry);
     put(new THREE.BoxGeometry(0.12, 0.17, 0.004), 0x141414, x, z, ry, 0, y + 0.085, 0);
     for (const sd of [1, -1]) k.label('menu', 0.11, 0.16, [x + s3 * sd * 0.003, y + 0.085, z + c * sd * 0.003], [0, ry + (sd < 0 ? Math.PI : 0), 0], { tex: menuCard }); };
@@ -565,8 +545,7 @@ export async function buildPub(scene) {
     candles.push([x, z]);
   };
   const freeTable = (x, z, alongZ = false) => { if (alongZ) table(x, z, 0.8, 1.2, 2); else table(x, z, 1.2, 0.8, 2); candles.push([x, z]); };
-  if (late()) await breath();
-  raise(() => {
+  if (late()) await breath(); raise(() => {
     bench(true, X(195) + 0.1, Z(605) + 0.1, Z(945), 1);                                 // "Table with booth" along the wall, right up to the end wall
     for (const py of [658, 745, 845, 930]) boothTable(X(195) + 0.95, Z(py), true, 1);
     smallTable(X(355) - 0.45, Z(655), false);                                          // a two-seater against the half wall
@@ -574,28 +553,19 @@ export async function buildPub(scene) {
     freeTable(X(405), Z(818)); freeTable(X(405), Z(905));
   });
   // (the snug's chairs backing onto the half wall: only got to by pulling one out, so nobody's sent to sit in them)
-  if (late()) await breath();
-  { const wedged = (cx, cz) => Math.abs(cx - (X(405) + 0.3)) < 0.1 && cz > Z(818) - 0.8 && cz < Z(905) + 0.8;
+  if (late()) await breath(); { const wedged = (cx, cz) => Math.abs(cx - (X(405) + 0.3)) < 0.1 && cz > Z(818) - 0.8 && cz < Z(905) + 0.8;
     for (let i = chairsAt.length - 1; i >= 0; i--) if (wedged(chairsAt[i][0], chairsAt[i][1])) chairsAt.splice(i, 1);
     for (let i = k.seats.length - 1; i >= 0; i--) if (wedged(k.seats[i].x, k.seats[i].z)) k.seats.splice(i, 1); }
   // ================================================================ the main pub floor
-  if (late()) await breath();
-  freeTable(X(515), Z(925), true); tallTable(X(605), Z(908));
-  if (late()) await breath();
-  tallTable(X(596), Z(1053)); tallTable(X(596), Z(1150));                                 // two tall tables in the open floor between the pillars and the bar
-  if (late()) await breath();
-  smallTable(X(370), Z(1065) - 0.5, true); smallTable(X(430), Z(1065) - 0.5, true); { const tx = X(370), tz = Z(1065) + 0.07 + 0.42; table(tx, tz, 1.2, 0.8, 0); for (const dx of [-0.3, 0.3]) { if (late()) await breath(); pubChair(tx + dx, tz + 0.7, 0); } candles.push([tx, tz]); }   // against the panelled wall tallTable(X(573), Z(1090)); freeTable(X(612), Z(1162));
-  if (late()) await breath();
-  { const x = -4.4, z = 7.25; table(x, z, 1.2, 0.8, 0); candles.push([x, z]);              // (moved over: the corridor to the back door runs down past it)
+  if (late()) await breath(); freeTable(X(515), Z(925), true); tallTable(X(605), Z(908));
+  if (late()) await breath(); tallTable(X(596), Z(1053)); tallTable(X(596), Z(1150));                                 // two tall tables in the open floor between the pillars and the bar
+  if (late()) await breath(); smallTable(X(370), Z(1065) - 0.5, true); smallTable(X(430), Z(1065) - 0.5, true); { const tx = X(370), tz = Z(1065) + 0.07 + 0.42; table(tx, tz, 1.2, 0.8, 0); for (const dx of [-0.3, 0.3]) { if (late()) await breath(); pubChair(tx + dx, tz + 0.7, 0); } candles.push([tx, tz]); }   // against the panelled wall tallTable(X(573), Z(1090)); freeTable(X(612), Z(1162));
+  if (late()) await breath(); { const x = -4.4, z = 7.25; table(x, z, 1.2, 0.8, 0); candles.push([x, z]);              // (moved over: the corridor to the back door runs down past it)
     for (const dx of [-0.3, 0.3]) pubChair(x + dx, z - 0.7, Math.PI); }   // a window table, up to the sill, its chairs looking out (chairs on the window side were boxed in by the fern and the partition: nobody could get to them)
-  if (late()) await breath();
-  bench(true, X(455) + 0.08, Z(1165) + 0.05, Z(1305) - 0.1, 1);                          // "Table booth" against the partition
-  if (late()) await breath();
-  boothTable(X(455) + 0.95, Z(1200), true, 1);
-  if (late()) await breath();
-  bench(false, Z(1305) - 0.1, X(575), X(712), -1);                                      // "Table booth" under the windows into the conservatory
-  if (late()) await breath();
-  boothTable(X(612), Z(1305) - 0.95, false, -1); boothTable(X(680), Z(1305) - 0.95, false, -1);
+  if (late()) await breath(); bench(true, X(455) + 0.08, Z(1165) + 0.05, Z(1305) - 0.1, 1);                          // "Table booth" against the partition
+  if (late()) await breath(); boothTable(X(455) + 0.95, Z(1200), true, 1);
+  if (late()) await breath(); bench(false, Z(1305) - 0.1, X(575), X(712), -1);                                      // "Table booth" under the windows into the conservatory
+  if (late()) await breath(); boothTable(X(612), Z(1305) - 0.95, false, -1); boothTable(X(680), Z(1305) - 0.95, false, -1);
   // the pillar in the middle, opposite the bar, with a fruit machine on its right
   const pillar = (x, z) => {
     k.texBox(0.56, H - 0.42, 0.56, x, (H - 0.42) / 2, z, BRICK, { tile: 0.75, collide: true, block: true });       // old red brick, floor to the capital
@@ -611,18 +581,13 @@ export async function buildPub(scene) {
       sconceGlow(k, x + dx * 1.3, 2.1, z + dz * 1.3, x, z); }
   };
   const PX = X(540), PZ = Z(830);
-  if (late()) await breath();
-  pillar(PX, PZ);
-  if (late()) await breath();
-  pillar(X(480), Z(1065));                                                                // a matching pillar at the end of the panelled half wall
-  if (late()) await breath();
-  pillar(X(455), Z(1165) - 0.35); pillar(PIL2_X, Z(1305) - 0.35);                  // the two along the walkway on the left (photo); the second right up against the end of the corridor wall (no gap)
+  if (late()) await breath(); pillar(PX, PZ);
+  if (late()) await breath(); pillar(X(480), Z(1065));                                                                // a matching pillar at the end of the panelled half wall
+  if (late()) await breath(); pillar(X(455), Z(1165) - 0.35); pillar(PIL2_X, Z(1305) - 0.35);                  // the two along the walkway on the left (photo); the second right up against the end of the corridor wall (no gap)
   // dark wood posts where the plan's walls end in the open room
-  if (late()) await breath();
-  for (const [x, z] of [[X(355), Z(605)], [X(715), Z(1305)], [X(790), Z(1305)]]) darkPost(x, z, 0.16, H - 0.5, DARKWOOD);
+  if (late()) await breath(); for (const [x, z] of [[X(355), Z(605)], [X(715), Z(1305)], [X(790), Z(1305)]]) darkPost(x, z, 0.16, H - 0.5, DARKWOOD);
   // dark posts at every corner of the DJ booth's half walls, floor to ceiling
-  if (late()) await breath();
-  for (const [x, z] of [[X(615), Z(710)], [X(475), Z(605) + 0.16], [X(475), Z(665)], [X(515), Z(705)], [X(535), Z(705)]]) { darkPost(x, z, 0.16, H, DARKWOOD); k.box(0.2, 0.06, 0.2, x, 1.13, z, 0x2a1a10); }
+  if (late()) await breath(); for (const [x, z] of [[X(615), Z(710)], [X(475), Z(605) + 0.16], [X(475), Z(665)], [X(515), Z(705)], [X(535), Z(705)]]) { darkPost(x, z, 0.16, H, DARKWOOD); k.box(0.2, 0.06, 0.2, x, 1.13, z, 0x2a1a10); }
   // DJ booth (2.31.182, the remodel): the console (a black carcass on a recessed plinth with aluminium corner trims, a
   // pink LED strip along the kick, a brushed top with an aluminium edge), two turntables (feet, platter with strobe dots,
   // a grooved record and label, the S tone arm on its pivot with a counterweight, headshell and cartridge, the arm
@@ -729,16 +694,14 @@ export async function buildPub(scene) {
     k.label('DJ BOOTH — NO REQUESTS FOR "THE PIE SONG"', 1.4, 0.3, [mx, 0.55, zf + 0.006], [0, 0, 0], { bg: '#111', fg: '#ff4fa3', border: '#ff4fa3', size: 40, glow: true });   // on the front of the DJ desk
     k.spawns.push(new THREE.Vector3(mx, 1.05, z0 + 0.65));
   };
-  if (late()) await breath();
-  djBooth();
+  if (late()) await breath(); djBooth();
   // ================================================================ the bar, from the photo of the real one
   // oak counter with raised and fielded panels, a polished top with a rounded nosing, green drip mats, chrome
   // fonts and hand pumps, a foot rail on little posts; one open space behind it (in at the right-hand end,
   // through the flap), a tiled back bar with optics under cream arched panelling, globe lights on the canopy
   const OAK1 = 0x8a5a30, OAK2 = 0x9a6a3a, OAKD = 0x5a3418, TOPC = 0x5a3216, CHROMEC = 0xd8dce0, RAILC = 0x6a5a3a;
   const underBottles = [];          // every bottle in the underbar (speed rail, fridges): drawn together at the end
-  if (late()) await breath();
-  const PINT = lathe([[0, 0], [0.026, 0], [0.028, 0.008], [0.033, 0.11], [0.036, 0.122], [0.035, 0.14], [0.032, 0.14], [0.03, 0.122], [0.026, 0.012], [0, 0.012]], 12);   // a nonic pint glass, 14cm
+  if (late()) await breath(); const PINT = lathe([[0, 0], [0.026, 0], [0.028, 0.008], [0.033, 0.11], [0.036, 0.122], [0.035, 0.14], [0.032, 0.14], [0.03, 0.122], [0.026, 0.012], [0, 0.012]], 12);   // a nonic pint glass, 14cm
   const UTOP = 0.935;      // the underbar's steel top
   const counter = (ax, ay, bx, by, depth = 0.55, side = 1, balls = [1, 1]) => {
     const x0 = X(ax), z0 = Z(ay), x1 = X(bx), z1 = Z(by), dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, ry = Math.atan2(-dz, dx);
@@ -834,14 +797,10 @@ export async function buildPub(scene) {
     }
     return { x0, z0, ux, uz, nx, nz, L, ry, at, depth, rail, drawRail, food };
   };
-  if (late()) await breath();
-  const bar1 = counter(695, 605 + 0.08 / S, 695, 845, 0.55, -1, [1, 0]);      // (starting at the top wall's face)
-  if (late()) await breath();
-  const bar2 = counter(695, 845, 735, 965, 0.55, -1, [0, 0]);
-  if (late()) await breath();
-  const bar3 = counter(735, 965, 795, 985, 0.55, -1, [0, 0]);
-  if (late()) await breath();
-  const bar4 = counter(795, 985, 795, 1230, 0.36, -1, [0, 1]);
+  if (late()) await breath(); const bar1 = counter(695, 605 + 0.08 / S, 695, 845, 0.55, -1, [1, 0]);      // (starting at the top wall's face)
+  if (late()) await breath(); const bar2 = counter(695, 845, 735, 965, 0.55, -1, [0, 0]);
+  if (late()) await breath(); const bar3 = counter(735, 965, 795, 985, 0.55, -1, [0, 0]);
+  if (late()) await breath(); const bar4 = counter(795, 985, 795, 1230, 0.36, -1, [0, 1]);
   // where two straight runs of the bar meet at an angle, the wedge between them (and the ends the underbar stops short
   // of) is filled: the oak carcass, the polished top, the staff-side cupboard and its steel worktop, all carried round
   // the corner so there's no gap to see into
@@ -872,8 +831,7 @@ export async function buildPub(scene) {
       Pt(lathe([[0.03, 0], [0.03, 0.008], [0.014, 0.016], [0.012, 0.1], [0.016, 0.12]], 10), 0xa8863a, KM, 0.7, cx, 0, cz); Pt(rodX(0.027, 0.03, 14).rotateY(bis), 0xa8863a, KM, 0.8, cx, 0.14, cz); }
     for (let o = A.depth; o <= A.depth + UD; o += 0.18) { const x = px + (A.nx + B.nx) * 0.5 * o, z = pz + (A.nz + B.nz) * 0.5 * o; blk(x - 0.15, z - 0.15, x + 0.15, z + 0.15, 0.96); }
   };
-  if (late()) await breath();
-  joint(bar1, bar2); joint(bar2, bar3); joint(bar3, bar4); for (const b of [bar1, bar2, bar3, bar4]) b.drawRail();
+  if (late()) await breath(); joint(bar1, bar2); joint(bar2, bar3); joint(bar3, bar4); for (const b of [bar1, bar2, bar3, bar4]) b.drawRail();
   // (all the underbar's bottles, and the back-bar fridges' too: one instanced body, shoulder and neck each, standing upright)
   // (each bottle [x, y, z, glass, { turn, s, label, cap }]: turned in its row, a mixer shorter and slimmer, its own label
   // and cap colours; the labels a big one on the front, a little one on the back and one round the neck, so a bottle
@@ -921,19 +879,15 @@ export async function buildPub(scene) {
     const sn = new THREE.TorusGeometry(0.05, 0.007, 6, 12, Math.PI); sn.rotateY(Math.PI / 2); PC(b, sn, CHROMEC, KM, 0.85, s2, 1.12, O + 0.06);   // the swan neck
     PC(b, lathe([[0.007, 0], [0.009, 0.02]], 8), CHROMEC, KM, 0.85, s2, 1.1, O + 0.11); };
   // what's on (real brands, the owner's call): lagers, a stout, ciders on the fonts; cask ales on the pumps
-  if (late()) await breath();
-  [['guinness', 'carling', 'strongbow'], ['stella', 'peroni', 'madri'], ['coors', 'guinness', 'thatchers'], ['moretti', 'heineken', 'darkfruit']].forEach((br, i) => font(bar1, [0.9, 2.1, 3.6, 4.8][i], br));
-  if (late()) await breath();
-  for (const [s2, c, br] of [[1.5, 0x0f2a5a, 'doombar'], [2.7, 0x13325e, 'gkipa'], [3.0, 0xa51e22, 'londonpride']]) pump(bar1, s2, c, br);
-  if (late()) await breath();
-  [['carling', 'amstel', 'strongbow'], ['guinness', 'sanmiguel', 'johnsmiths'], ['coors', 'stella', 'thatchers']].forEach((br, i) => font(bar4, [0.8, 2.6, 4.4][i], br)); pump(bar4, 1.7, 0xeef4f8, 'ghostship');
+  if (late()) await breath(); [['guinness', 'carling', 'strongbow'], ['stella', 'peroni', 'madri'], ['coors', 'guinness', 'thatchers'], ['moretti', 'heineken', 'darkfruit']].forEach((br, i) => font(bar1, [0.9, 2.1, 3.6, 4.8][i], br));
+  if (late()) await breath(); for (const [s2, c, br] of [[1.5, 0x0f2a5a, 'doombar'], [2.7, 0x13325e, 'gkipa'], [3.0, 0xa51e22, 'londonpride']]) pump(bar1, s2, c, br);
+  if (late()) await breath(); [['carling', 'amstel', 'strongbow'], ['guinness', 'sanmiguel', 'johnsmiths'], ['coors', 'stella', 'thatchers']].forEach((br, i) => font(bar4, [0.8, 2.6, 4.4][i], br)); pump(bar4, 1.7, 0xeef4f8, 'ghostship');
   // the food spots along each bar, moved clear of the fonts and pumps (two were inside one)
   const clearTaps = (b, taps) => { const done = [];
     for (const f of b.food) { let best = f.s2, bd = Infinity;
       for (let s = 0.4; s <= b.L - 0.4; s += 0.05) if (taps.every(t => Math.abs(t - s) >= 0.32) && done.every(d => Math.abs(d - s) >= 0.6) && Math.abs(s - f.s2) < bd) { bd = Math.abs(s - f.s2); best = s; }
       done.push(best); const [x, z] = b.at(best, 0.25); k.spawns[f.i].set(x, 1.2, z); } };
-  if (late()) await breath();
-  clearTaps(bar1, [0.9, 2.1, 3.6, 4.8, 1.5, 2.7, 3.0, 5.4]);      // (and the till)
+  if (late()) await breath(); clearTaps(bar1, [0.9, 2.1, 3.6, 4.8, 1.5, 2.7, 3.0, 5.4]);      // (and the till)
   clearTaps(bar4, [0.8, 2.6, 4.4, 1.7]);
   { const b = bar1; solidOn(b, 5.4, 0.3, 0.19, 0.18, 1.08, 1.18); PC(b, bev(0.38, 0.1, 0.36, 0.01), 0x1c1c1c, KP, 0.4, 5.4, 1.13, 0.3); PC(b, bev(0.3, 0.012, 0.004, 0.002), 0x333333, KP, 0.3, 5.4, 1.15, 0.481);   // the cash drawer
     PC(b, lathe([[0.07, 0], [0.07, 0.01], [0.02, 0.02], [0.016, 0.12]], 14), 0x222222, KP, 0.4, 5.4, 1.18, 0.33);        // the stand
@@ -1185,15 +1139,12 @@ export async function buildPub(scene) {
         Pt(bev(0.085, 0.03, 0.345, 0.006), 0xd8d0c0, KS, 0.25, W - 0.0425, 2.555, z0, [0, 0, 0], ZA); Pt(bev(0.072, 0.025, 0.32, 0.004), 0xcfc6b4, KS, 0.25, W - 0.036, 2.5275, z0, [0, 0, 0], ZA); }   // ...and moulded cap
     }
   };
-  if (late()) await breath();
-  backBar(X(855) - 0.08, Z(605) + 0.625, Z(920), { skip: [[Z(600), Z(640)]], tileEnd: 0.04 });                                 // one long back bar (the staff room's way in is from the far end)
+  if (late()) await breath(); backBar(X(855) - 0.08, Z(605) + 0.625, Z(920), { skip: [[Z(600), Z(640)]], tileEnd: 0.04 });                                 // one long back bar (the staff room's way in is from the far end)
   // the second, behind the long run, fitted out like a real bar: a double sink with a mixer tap and the glass washer
   // built in under the top, an ice well, mixers and cordials, a rack of clean glasses, bar towels, the till, a bottle bin
   { const W = X(895) - 0.08, z0 = Z(1015);
-    if (late()) await breath();
-    backBar(W, Z(1012), Z(1228), { skip: [[z0, z0 + 1.95]], wells: [[z0 + 0.08, z0 + 0.64, 'sink'], [z0 + 1.38, z0 + 1.9, 'ice']], washer: [z0 + 0.68, z0 + 1.34], clear: [[z0 + 3.38, z0 + 3.82], [z0 + 4.04, z0 + 4.72]] });      // (the glass rack, the till)
-    if (late()) await breath();
-    backBarKit(W, z0);
+    if (late()) await breath(); backBar(W, Z(1012), Z(1228), { skip: [[z0, z0 + 1.95]], wells: [[z0 + 0.08, z0 + 0.64, 'sink'], [z0 + 1.38, z0 + 1.9, 'ice']], washer: [z0 + 0.68, z0 + 1.34], clear: [[z0 + 3.38, z0 + 3.82], [z0 + 4.04, z0 + 4.72]] });      // (the glass rack, the till)
+    if (late()) await breath(); backBarKit(W, z0);
     k.spawns.push(new THREE.Vector3(W - 0.3, 0.98, z0 + 2.9));
   }
   // the working side of the counter: a speed rail of spirits, shakers, a garnish tray (lemons, limes), a stack of trays,
@@ -1202,8 +1153,7 @@ export async function buildPub(scene) {
   // (a door with a window onto a rack of glasses, a green display, steam), dirty-glass trays on one side, clean
   // racks on the other, and a big sign so you can't miss it
   { const wx = X(1045) - 0.08 - 0.33, wz = 3.5, WL = 1.6;      // (against the wall's face)
-    if (late()) await breath();
-    R(wx - 0.33, wz - WL / 2, wx + 0.33, wz + WL / 2, 0.88, 0.44, 0x9aa0a6, { collide: true, block: true }); k.colliders.push({ min: new THREE.Vector3(wx - 0.35, 0.87, wz - WL / 2 - 0.02), max: new THREE.Vector3(wx + 0.33, 0.92, wz + WL / 2 + 0.02) });      // (and the steel top's surface, 0.92)
+    if (late()) await breath(); R(wx - 0.33, wz - WL / 2, wx + 0.33, wz + WL / 2, 0.88, 0.44, 0x9aa0a6, { collide: true, block: true }); k.colliders.push({ min: new THREE.Vector3(wx - 0.35, 0.87, wz - WL / 2 - 0.02), max: new THREE.Vector3(wx + 0.33, 0.92, wz + WL / 2 + 0.02) });      // (and the steel top's surface, 0.92)
     { const W2 = (g, c, kd, gl, x, y, z, rot = [0, 0, 0], grain = null) => Pt(g, c, kd, gl, x, y, z, rot, grain), F = wx - 0.33;
       W2(bev(0.7, 0.04, WL + 0.04, 0.008), 0xd0d4da, KM, 0.75, wx, 0.9, wz, [0, 0, 0], ZA); W2(bev(0.02, 0.1, WL + 0.04, 0.006), 0xd0d4da, KM, 0.75, wx + 0.34, 0.97, wz, [0, 0, 0], ZA);   // the steel top, an upstand at the back
       W2(bev(0.012, 0.012, WL + 0.04, 0.005), 0xd0d4da, KM, 0.8, F - 0.015, 0.925, wz, [0, 0, 0], ZA);                                                   // its marine edge
@@ -1223,8 +1173,7 @@ export async function buildPub(scene) {
     const c = document.createElement('canvas'); c.width = 512; c.height = 160; const g = c.getContext('2d'); g.fillStyle = '#0b2a4a'; g.beginPath(); g.roundRect(6, 6, 500, 148, 24); g.fill(); g.lineWidth = 8; g.strokeStyle = '#7fd3ff'; g.stroke();
     // (the words sized to sit inside the border, a pint glass drawn beside them: 2.31.272's sign-fit test found the words
     // running off the picture, after an icon only some phones have a font for)
-    if (late()) await breath();
-    let f = 64; do { g.font = `900 ${f}px Arial Black, Arial`; f -= 2; } while (g.measureText('GLASS WASHER').width > 380 && f > 20);
+    if (late()) await breath(); let f = 64; do { g.font = `900 ${f}px Arial Black, Arial`; f -= 2; } while (g.measureText('GLASS WASHER').width > 380 && f > 20);
     const tw = g.measureText('GLASS WASHER').width, gx = 256 - (tw + 56) / 2;
     g.beginPath(); g.moveTo(gx, 44); g.lineTo(gx + 36, 44); g.lineTo(gx + 30, 100); g.lineTo(gx + 6, 100); g.closePath();
     g.fillStyle = 'rgba(159,224,255,0.35)'; g.fill(); g.lineWidth = 5; g.lineJoin = 'round'; g.strokeStyle = '#fff'; g.stroke();
@@ -1232,8 +1181,7 @@ export async function buildPub(scene) {
     g.textAlign = 'center'; g.font = '700 26px Arial'; g.fillStyle = '#9fe0ff'; g.fillText('EMPTIES IN HERE · 65°C', 256, 128);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.44), new THREE.MeshBasicMaterial({ map: t })); sg.position.set(X(1045) - 0.085, 1.75, wz); sg.rotation.y = -Math.PI / 2; scene.add(sg);
     k.room_glassWasher = new THREE.Vector3(wx - 0.85, 0, wz); }
-  if (late()) await breath();
-  drawBottles(underBottles);
+  if (late()) await breath(); drawBottles(underBottles);
   // the working side of the counter (2.31.175, the remodel): a garnish tray (six wells, a smoked lid propped open on
   // its hinge, lemon and lime slices: rind, pith and segments), a Boston shaker (the tin with its rolled rim, the
   // mixing glass upside down in it) and a Hawthorne strainer (its spring, its handle) lying by it
@@ -1258,14 +1206,12 @@ export async function buildPub(scene) {
   };
   for (const b of [bar1, bar4]) { if (late()) await breath();
     // (the speed rail is part of the underbar now)
-    if (late()) await breath();
-    for (let s2 = 0.9; s2 < b.L - 0.6; s2 += 1.6) { if (late()) await breath(); garnish(b, s2, b.depth > 0.45 ? 0.48 : 0.25); }
+    if (late()) await breath(); for (let s2 = 0.9; s2 < b.L - 0.6; s2 += 1.6) { if (late()) await breath(); garnish(b, s2, b.depth > 0.45 ? 0.48 : 0.25); }
     { const [x, z] = b.at(0.5, 0.42); for (let i = 0; i < 5; i++) Pt(PINT.clone().scale(1.25, 1.0, 1.25), 0xe8f4f8, KG, 0.95, x, (b.depth > 0.45 ? 1.08 : UTOP) + i * 0.1, z); }       // a tower of pint glasses, stacked inside each other
   }
   // on the back bar by the MONSTER fridge: three open display boxes of crisps and nuts, a stack of round trays, a radio.
   // (on the counter top itself: it runs from the wall at X(855) - 0.08 out 0.55, its top at 0.88)
-  if (late()) await breath();
-  barSnacks(k, R, X(855) - 0.08, [Z(640), Z(662), Z(684)], Z(708), Z(728));
+  if (late()) await breath(); barSnacks(k, R, X(855) - 0.08, [Z(640), Z(662), Z(684)], Z(708), Z(728));
   // under the counter on the staff side: drip trays, a second sink, a bin, more glasses
   // along the top wall: the MONSTER fridge and the coffee machine, a chalkboard
   // the MONSTER fridge behind the bar (2.31.175, the remodel): a black cabinet on levelling feet with a louvred kick
@@ -1323,12 +1269,10 @@ export async function buildPub(scene) {
     k.label('MONSTER', FW - 0.1, 0.24, [fxc, FH + 0.1, fz1 + 0.022], [0, 0, 0], { tex: hdr, glow: true });
     k.pool(fxc, 0, fz1 + 0.6, 1.8, 0x9fffb0); blk(fx0, fz0, fx1, fz1 + 0.06, FH + 0.2);
   };
-  if (late()) await breath();
-  monsterFridge();
+  if (late()) await breath(); monsterFridge();
   // the coffee counter: an oak cabinet on a plinth, two fielded doors with brass knobs, a polished top with a bullnose
   { const x0 = 3.37, x1 = X(760) - 0.005, z0 = Z(605) + 0.13, z1 = Z(605) + 0.62, xc = (x0 + x1) / 2, zc = (z0 + z1) / 2, w = x1 - x0;
-    if (late()) await breath();
-    solid(x0, z0, x1, z1, 0, 0.935);
+    if (late()) await breath(); solid(x0, z0, x1, z1, 0, 0.935);
     Pt(bev(w - 0.04, 0.795, z1 - z0 - 0.04, 0.006), OAKB, KW, 0.35, xc, 0.4975, zc - 0.01, [0, 0, 0], YA);
     Pt(bev(w - 0.08, 0.1, 0.03, 0.004), 0x161616, KP, 0.3, xc, 0.05, z1 - 0.06, [0, 0, 0], XA);
     for (const s of [-1, 1]) { const dc = xc + s * (w / 4 - 0.01), dw = w / 2 - 0.03, dh = 0.68, yc = 0.48;
@@ -1356,8 +1300,7 @@ export async function buildPub(scene) {
     P(new THREE.CylinderGeometry(0.005, 0.005, 0.18, 6), CHROMEC, KM, 0.85, 0.2, 1.08, 0.19, [0.3, 0, 0.15]);              // the steam wand
     P(new THREE.CylinderGeometry(0.03, 0.03, 0.012, 18).rotateX(Math.PI / 2), CHROMEC, KM, 0.85, 0, 1.3, 0.176); P(new THREE.CylinderGeometry(0.025, 0.025, 0.004, 18).rotateX(Math.PI / 2), 0xf4f4f0, KG, 0.8, 0, 1.3, 0.183);   // the gauge
     for (const [w, d, x, z] of [[0.44, 0.01, 0, 0.16], [0.44, 0.01, 0, -0.16], [0.01, 0.32, -0.22, 0], [0.01, 0.32, 0.22, 0]]) P(bev(w, 0.01, d, 0.003), CHROMEC, KM, 0.85, x, 1.39, z);   // the cup rail on its posts
-    if (late()) await breath();
-    for (const [x, z] of [[-0.22, -0.16], [0.22, -0.16], [-0.22, 0.16], [0.22, 0.16]]) P(new THREE.CylinderGeometry(0.006, 0.006, 0.045, 8), CHROMEC, KM, 0.85, x, 1.37, z);
+    if (late()) await breath(); for (const [x, z] of [[-0.22, -0.16], [0.22, -0.16], [-0.22, 0.16], [0.22, 0.16]]) P(new THREE.CylinderGeometry(0.006, 0.006, 0.045, 8), CHROMEC, KM, 0.85, x, 1.37, z);
     for (let i = 0; i < 6; i++) P(lathe([[0.012, 0], [0.016, 0.03], [0.02, 0.06], [0.018, 0.07]], 10).rotateX(Math.PI), 0xf4f4f0, KG, 0.8, -0.15 + (i % 3) * 0.15, 1.42, -0.06 + Math.floor(i / 3) * 0.12); }
   k.label('COFFEES\u00a0—\u00a0CAPPUCCINO\u00a0· LATTE\u00a0· AMERICANO (RONNIE: ONE OF EACH)', 0.7, 0.45, [3.45, 1.75, Z(605) + 0.1], [0, 0, 0], { bg: '#1f3f8a', fg: '#fff', border: '#fff', size: 34 });
   k.label("THE OYSTERFLEET", 1.46, 0.3, [X(695) - 0.155, 2.796, (Z(605) + Z(845)) / 2], [0, -Math.PI / 2, 0], { tex: pubSignTex(), glow: true });   // on the canopy front, over the bar (between its rail and its cornice: the floor above used to hide the cornice, and the sign's top with it)
@@ -1406,8 +1349,7 @@ export async function buildPub(scene) {
     Pt(lathe([[0.012, 0], [0.008, 0.012], [0.0, 0.02]], 10).rotateX(Math.PI), 0xb87333, KM, 0.7, x, CY - 0.69, z);
     k.lamp(x, CY - 0.58, z, 0xffe2a8, 0.1); k.pool(x, 1.1, z, 0.9, 0xffc070); k.pool(x, 0, z, 1.4, 0xffb060);
   };
-  if (late()) await breath();
-  for (const b of [bar1, bar4]) for (let s2 = 0.6; s2 < b.L; s2 += 1.3) { if (late()) await breath(); const [x, z] = b.at(s2, 0.2); globe(x, z); }
+  if (late()) await breath(); for (const b of [bar1, bar4]) for (let s2 = 0.6; s2 < b.L; s2 += 1.3) { if (late()) await breath(); const [x, z] = b.at(s2, 0.2); globe(x, z); }
   { const [x, z] = bar2.at(bar2.L / 2, 0.2); globe(x, z); }
   for (let z = Z(640); z < Z(920); z += 1.1) k.lamp(X(800), CY - 0.02, z, 0xfffbe8, 0.035, true, 'down');
   // the cream bulkhead over the raised area's edge
@@ -1447,25 +1389,17 @@ export async function buildPub(scene) {
     k.halo(x + nx * 0.1, 1.1, z + nz * 0.1, 1.0, 0xffd400);
     blk(cx - 0.4, cz - 0.4, cx + 0.4, cz + 0.4, 1.8);
   };
-  if (late()) await breath();
-  machine(PX + 0.31 + 0.5, PZ, Math.PI / 2);                                              // by the pillar, facing the bar
-  if (late()) await breath();
-  barChair(PX + 0.81 + 0.72, PZ, Math.PI / 2);                                            // a tall chair to sit at it
+  if (late()) await breath(); machine(PX + 0.31 + 0.5, PZ, Math.PI / 2);                                              // by the pillar, facing the bar
+  if (late()) await breath(); barChair(PX + 0.81 + 0.72, PZ, Math.PI / 2);                                            // a tall chair to sit at it
   // a tall leafy fig in a pot on the machine's right
-  if (late()) await breath();
-  figTree(k, PX + 0.62, PZ - 0.8, { h: 2.15 });
+  if (late()) await breath(); figTree(k, PX + 0.62, PZ - 0.8, { h: 2.15 });
   // the gambling room: machines down both walls and along the end, stools in front
-  if (late()) await breath();
-  for (let z = Z(1430); z < Z(1600); z += 0.9) machine(X(795) + 0.08 + 0.5, z, Math.PI / 2);
-  if (late()) await breath();
-  for (let z = Z(1330); z < Z(1600); z += 0.9) { if (late()) await breath(); machine(X(975) - 0.08 - 0.5, z, -Math.PI / 2); }
+  if (late()) await breath(); for (let z = Z(1430); z < Z(1600); z += 0.9) machine(X(795) + 0.08 + 0.5, z, Math.PI / 2);
+  if (late()) await breath(); for (let z = Z(1330); z < Z(1600); z += 0.9) { if (late()) await breath(); machine(X(975) - 0.08 - 0.5, z, -Math.PI / 2); }
   for (const x of [X(850), X(920)]) machine(x, Z(1620) - 0.58, Math.PI);
-  if (late()) await breath();
-  for (let z = Z(1430); z < Z(1600); z += 0.9) k.stool(X(795) + 1.25, z, 0x7a1f2a, BRASS);
-  if (late()) await breath();
-  k.label('THE GAMBLING ROOM — NO RONNIES BEYOND THIS POINT (HE WILL EAT THE CHIPS)', 2.2, 0.4, [X(795) - 0.1, 2.45, Z(1368)], [0, -Math.PI / 2, 0], { bg: '#111', fg: '#ffd400', border: '#ffd400', size: 36 });
-  if (late()) await breath();
-  k.label('FRUIT MACHINE PAYOUT: CHIPS. RONNIE HAS WON 900 TIMES. THE MACHINE IS EMPTY.', 1.0, 0.45, [X(885), 2.1, Z(1620) - 0.1], [0, Math.PI, 0], { bg: '#1a1a3a', fg: '#ffd400', border: '#ffd400', size: 34 });
+  if (late()) await breath(); for (let z = Z(1430); z < Z(1600); z += 0.9) k.stool(X(795) + 1.25, z, 0x7a1f2a, BRASS);
+  if (late()) await breath(); k.label('THE GAMBLING ROOM — NO RONNIES BEYOND THIS POINT (HE WILL EAT THE CHIPS)', 2.2, 0.4, [X(795) - 0.1, 2.45, Z(1368)], [0, -Math.PI / 2, 0], { bg: '#111', fg: '#ffd400', border: '#ffd400', size: 36 });
+  if (late()) await breath(); k.label('FRUIT MACHINE PAYOUT: CHIPS. RONNIE HAS WON 900 TIMES. THE MACHINE IS EMPTY.', 1.0, 0.45, [X(885), 2.1, Z(1620) - 0.1], [0, Math.PI, 0], { bg: '#1a1a3a', fg: '#ffd400', border: '#ffd400', size: 34 });
   k.light(X(885), 2.3, Z(1460), 0xffe0a0, 4, 6);
 
   // ================================================================ staff room + back room (beer kegs)
@@ -1476,12 +1410,10 @@ export async function buildPub(scene) {
       for (const dx of [-0.35, 0.35]) { Pt(bev(0.3, 0.02, 0.3, 0.006), 0x333333, KM, 0.5, tx + dx, 0.71, tz); Pt(lathe([[0.03, 0], [0.03, 0.66], [0.04, 0.68], [0.04, 0.7]], 14), 0x333333, KM, 0.6, tx + dx, 0.01, tz, [0, 0, 0], YA);
         for (const a of [0.785, 2.356, 3.927, 5.498]) { Pt(bev(0.36, 0.03, 0.05, 0.012, 2), 0x333333, KM, 0.6, tx + dx + Math.cos(a) * 0.17, 0.03, tz + Math.sin(a) * 0.17, [0, -a, 0]); Pt(new THREE.CylinderGeometry(0.02, 0.022, 0.012, 10), 0x111111, KL, 0.2, tx + dx + Math.cos(a) * 0.33, 0.006, tz + Math.sin(a) * 0.33); } } }
     blk(x0 + 1.4, z0 + 1.6, x0 + 2.8, z0 + 2.6, 0.76);
-    if (late()) await breath();
-    k.chair(x0 + 1.75, z0 + 1.25, Math.PI, 0x1e4ea8); k.chair(x0 + 2.45, z0 + 1.25, Math.PI, 0x1e4ea8); k.chair(x0 + 1.75, z0 + 2.95, 0, 0x1e4ea8); k.chair(x0 + 2.45, z0 + 2.95, 0, 0x1e4ea8);
+    if (late()) await breath(); k.chair(x0 + 1.75, z0 + 1.25, Math.PI, 0x1e4ea8); k.chair(x0 + 2.45, z0 + 1.25, Math.PI, 0x1e4ea8); k.chair(x0 + 1.75, z0 + 2.95, 0, 0x1e4ea8); k.chair(x0 + 2.45, z0 + 2.95, 0, 0x1e4ea8);
     k.spawns.push(new THREE.Vector3(x0 + 1.8, 0.84, z0 + 2.1), new THREE.Vector3(x0 + 2.4, 0.84, z0 + 2.1));
     for (let z = z0 + 0.2; z < z0 + 2.2; z += 0.45) {      // lockers: a steel carcass, a door with vents, a number, a handle and a padlock, on a plinth
-      if (late()) await breath();
-      const fx = x1 - 0.45, zc = z + 0.215; Pt(bev(0.37, 1.8, 0.43, 0.008), 0x607d8b, KP, 0.5, x1 - 0.265, 1.0, zc); k.blockers.push({ x0: fx, x1: x1 - 0.08, z0: z, z1: z + 0.43, y1: 1.9 });
+      if (late()) await breath(); const fx = x1 - 0.45, zc = z + 0.215; Pt(bev(0.37, 1.8, 0.43, 0.008), 0x607d8b, KP, 0.5, x1 - 0.265, 1.0, zc); k.blockers.push({ x0: fx, x1: x1 - 0.08, z0: z, z1: z + 0.43, y1: 1.9 });
       Pt(bev(0.36, 0.1, 0.41, 0.006), 0x37474f, KP, 0.4, x1 - 0.265, 0.05, zc);
       Pt(bev(0.016, 1.7, 0.4, 0.006), 0x6d8d9c, KP, 0.55, fx - 0.004, 1.0, zc);
       for (let v = 0; v < 5; v++) for (const vy of [1.72, 0.3]) Pt(bev(0.006, 0.012, 0.22, 0.004), 0x263238, KP, 0.2, fx - 0.012, vy + v * 0.025, zc);
@@ -1504,10 +1436,8 @@ export async function buildPub(scene) {
       for (let i = 0; i < 3; i++) { const cx = sx - 0.5 + i * 0.5; Pt(cushion(0.49, 0.14, 0.58, 0.05, 0.02 + i * 0.008), 0x3b4d57, KF, 0.12, cx, 0.36, z1 - 0.6); Pt(cushion(0.49, 0.4, 0.14, 0.06, 0.03), 0x3b4d57, KF, 0.12, cx, 0.64, z1 - 0.36, [-0.18, 0, 0]); }
       for (const sd of [-1, 1]) { Pt(bev(0.15, 0.48, 0.8, 0.05, 2), 0x37474f, KF, 0.1, sx + sd * (L / 2 - 0.075), 0.35, z1 - 0.5); Pt(new THREE.CylinderGeometry(0.09, 0.09, 0.8, 16).rotateX(Math.PI / 2), 0x37474f, KF, 0.1, sx + sd * (L / 2 - 0.075), 0.6, z1 - 0.5); }
       for (const fx of [-L / 2 + 0.08, L / 2 - 0.08]) for (const fz of [z1 - 0.84, z1 - 0.16]) Pt(lathe([[0.025, 0], [0.03, 0.06], [0.035, 0.1]], 10), 0x3a2414, KW, 0.5, sx + fx, 0, fz); }
-    if (late()) await breath();
-    k.label("STAFF FOOD ALLOWANCE: ONE (1) BAG OF CRISPS. RONNIE THIS MEANS YOU. — THE GAFFER", 1.3, 0.7, [x0 + 1.0, 1.6, z0 + 0.09], [0, 0, 0], { bg: '#fff', fg: '#111' });
-    if (late()) await breath();
-    k.label('STAFF ROOM', 0.9, 0.2, [X(895) - 0.09, 2.45, Z(950)], [0, -Math.PI / 2, 0], { bg: '#1b3a2a', fg: '#d4af37', border: null, size: 60 });
+    if (late()) await breath(); k.label("STAFF FOOD ALLOWANCE: ONE (1) BAG OF CRISPS. RONNIE THIS MEANS YOU. — THE GAFFER", 1.3, 0.7, [x0 + 1.0, 1.6, z0 + 0.09], [0, 0, 0], { bg: '#fff', fg: '#111' });
+    if (late()) await breath(); k.label('STAFF ROOM', 0.9, 0.2, [X(895) - 0.09, 2.45, Z(950)], [0, -Math.PI / 2, 0], { bg: '#1b3a2a', fg: '#d4af37', border: null, size: 60 });
     k.lamp((x0 + x1) / 2, H - 0.02, (z0 + z1) / 2, 0xffffff, 0.12);
   }
   { const x0 = X(895), x1 = X(1045), z0 = Z(975), z1 = Z(1305);
@@ -1553,8 +1483,7 @@ export async function buildPub(scene) {
         else if (t === 1) box(z, y, 0.36, 0.3, 0xc8a070, 0xd8c8a0, 0xf0e8d0);                                                   // cases
         else if (t === 2) box(z, y, 0.36, 0.28, 0xd8202a, 0xe8e8e8, 0xffd400);                                                   // crisps
         else box(z, y, 0.36, 0.32, 0x7a1a2a, 0xd8c8a0, 0xf0e8d0); } };                                                           // wine
-    if (late()) await breath();
-    racking();
+    if (late()) await breath(); racking();
     // the gas: a white board on stand-offs carrying the regulators (bodies, gauges with dials, knobs, outlets on a
     // manifold), a line to each keg in a steel tray along the ceiling
     const gasPanel = () => { const px = x1 - 0.08, pz0 = z0 + 0.1, pz1 = z0 + 1.4, pc = (pz0 + pz1) / 2;
@@ -1578,8 +1507,7 @@ export async function buildPub(scene) {
         Pt(new THREE.CylinderGeometry(0.008, 0.008, H - 0.2 - 0.63, 6), col, KP, 0.6, kx + 0.04, (0.63 + H - 0.2) / 2, kz);     // up from the coupler...
         const dz = z0 + 1.2 - 0.08 + (i % 6) * 0.03 - kz; Pt(rodZ(0.008, Math.abs(dz) + 0.016, 6), col, KP, 0.6, kx + 0.04, H - 0.2, kz + dz / 2); }   // ...and over into the tray
     };
-    if (late()) await breath();
-    gasPanel();
+    if (late()) await breath(); gasPanel();
     // the cellar cooler, a thermometer, the log sheet on a clipboard
     R(x1 - 0.5, z1 - 1.6, x1 - 0.08, z1 - 0.6, 0.6, H - 0.4, 0xd8dce0); for (let i = 0; i < 8; i++) R(x1 - 0.51, z1 - 1.55 + i * 0.12, x1 - 0.5, z1 - 1.5 + i * 0.12, 0.45, H - 0.4, 0x8a9098);
     k.box(0.02, 0.2, 0.06, x1 - 0.09, 1.5, z1 - 2.0, 0xffffff); k.box(0.005, 0.15, 0.01, x1 - 0.102, 1.5, z1 - 2.0, 0xd32f2f);
@@ -1596,8 +1524,7 @@ export async function buildPub(scene) {
       Pt(lathe([[0.11, 0], [0.12, 0.02], [0.12, 0.78], [0.1, 0.84], [0.05, 0.88], [0.035, 0.9]], 18), 0x1565c0, KP, 0.55, gx, 0, gz); k.blockers.push({ x0: gx - 0.12, x1: gx + 0.12, z0: gz - 0.12, z1: gz + 0.12, y1: 0.9 });
       Pt(new THREE.CylinderGeometry(0.04, 0.04, 0.025, 12), 0x9aa0a6, KM, 0.6, gx, 0.9, gz); Pt(lathe([[0.016, 0], [0.016, 0.06], [0.01, 0.07]], 10), 0xc9a24a, KM, 0.8, gx, 0.91, gz);
       Pt(new THREE.TorusGeometry(0.028, 0.005, 5, 14).rotateX(Math.PI / 2), 0x222222, KP, 0.4, gx, 0.98, gz); Pt(rodX(0.009, 0.05, 8), 0xc9a24a, KM, 0.8, gx + 0.03, 0.95, gz); }
-    if (late()) await breath();
-    k.label('BEER KEGS — RONNIE IS NOT A KEG. STOP LYING DOWN IN HERE.', 1.4, 0.4, [x1 - 0.1, 1.8, (z0 + z1) / 2], [0, -Math.PI / 2, 0], { bg: '#fff', fg: '#111', border: '#c0392b', size: 36 });
+    if (late()) await breath(); k.label('BEER KEGS — RONNIE IS NOT A KEG. STOP LYING DOWN IN HERE.', 1.4, 0.4, [x1 - 0.1, 1.8, (z0 + z1) / 2], [0, -Math.PI / 2, 0], { bg: '#fff', fg: '#111', border: '#c0392b', size: 36 });
     k.label('BACK ROOM', 0.9, 0.25, [x0 - 0.1, 2.4, Z(1268)], [0, -Math.PI / 2, 0], { bg: '#1b3a2a', fg: '#d4af37', border: null, size: 60 });
     k.lamp((x0 + x1) / 2, H - 0.02, (z0 + z1) / 2, 0xffffff, 0.1);
   }
@@ -1656,8 +1583,7 @@ export async function buildPub(scene) {
       for (const [a, b] of [[z0, doorZ0 - 0.1], [doorZ1 + 0.1, z1]]) SB(x1 - 0.035, a, x1 - 0.02, b, 1.79, 1.815, SSL, 0.75, 0.004); }
     for (let z = z0 + 1.2; z < z1; z += 2.4) { const cx = (x0 + x1) / 2;
       SB(cx - 0.06, z - 0.66, cx + 0.06, z + 0.66, H - 0.05, H, 0xf2f2f0, 0.5, 0.008, KP);                                      // the batten
-      if (late()) await breath();
-      Pt(new THREE.CylinderGeometry(0.06, 0.06, 1.24, 12, 1, false, Math.PI / 2, Math.PI).rotateX(Math.PI / 2), 0xfafaf8, KG, 0.6, cx, H - 0.05, z);   // the opal diffuser
+      if (late()) await breath(); Pt(new THREE.CylinderGeometry(0.06, 0.06, 1.24, 12, 1, false, Math.PI / 2, Math.PI).rotateX(Math.PI / 2), 0xfafaf8, KG, 0.6, cx, H - 0.05, z);   // the opal diffuser
       for (const e of [-1, 1]) Pt(bev(0.13, 0.065, 0.02, 0.006), 0xe8e8e6, KP, 0.5, cx, H - 0.05, z + e * 0.63);
       k.lamp(cx, H - 0.08, z, 0xf4fbff, 0.09, false); }
     k.pool((x0 + x1) / 2, 0, (z0 + z1) / 2, 5, 0xf4fbff); k.light((x0 + x1) / 2, 2.6, (z0 + z1) / 2, 0xf8fbff, 3, 9);
@@ -1705,8 +1631,7 @@ export async function buildPub(scene) {
       glow(new THREE.BoxGeometry(0.56, 0.006, 0.34), x0 + 0.37, T - 0.002, z0 + 1.68, 0xff4a10);
       for (let i = 0; i < 7; i++) glow(new THREE.ConeGeometry(0.015, 0.06, 5), x0 + 0.14 + i * 0.075, T + 0.04, z0 + 1.56 + (i % 3) * 0.1, i % 2 ? 0xffb020 : 0xff6a10);
       k.lamp(x0 + 0.37, 1.0, z0 + 1.68, 0xff5a20, 0.05);
-      if (late()) await breath();
-      Pt(bev(0.18, 0.02, 0.1, 0.008), 0x6a2a14, KF, 0.35, x0 + 0.27, T + 0.03, z0 + 1.61); for (let i = 0; i < 3; i++) SB(x0 + 0.19 + i * 0.06, z0 + 1.57, x0 + 0.2 + i * 0.06, z0 + 1.65, T + 0.04, T + 0.041, 0x1a0a04, 0.2, 0.0004, KF);   // the steak and its bar marks
+      if (late()) await breath(); Pt(bev(0.18, 0.02, 0.1, 0.008), 0x6a2a14, KF, 0.35, x0 + 0.27, T + 0.03, z0 + 1.61); for (let i = 0; i < 3; i++) SB(x0 + 0.19 + i * 0.06, z0 + 1.57, x0 + 0.2 + i * 0.06, z0 + 1.65, T + 0.04, T + 0.041, 0x1a0a04, 0.2, 0.0004, KF);   // the steak and its bar marks
       for (const z of [z0 + 1.72, z0 + 1.8]) TU([[0, 0], [0.044, 0], [0.047, 0.006], [0.045, 0.014], [0, 0.016]], 14, 0x5a2e14, KF, 0.35, x0 + 0.5, T + 0.02, z);
       for (let i = 0; i < 4; i++) knob(fx + 0.012, 0.85, z0 + 1.1 + i * 0.22, 1, 1.0 + i * 0.4);
       SB(fx - 0.004, z0 + 1.01, fx + 0.012, z0 + 1.89, 0.78, T - 0.035, SSL, 0.7, 0.004); sDoor(fx, z0 + 1.02, z0 + 1.45, 0.2, 0.74, 1, -1); sDoor(fx, z0 + 1.45, z0 + 1.88, 0.2, 0.74, 1, 1);
@@ -1733,8 +1658,7 @@ export async function buildPub(scene) {
         for (let i = 1; i < 4; i++) for (const x of [bx0, bx1]) RY(0.0018, by - 0.06, by + 0.06, x, zc - 0.115 + 0.23 * i / 4, 0xb8bcc2, 0.7, 4);
         SB(bx0, zc - 0.113, bx1, zc + 0.113, by - 0.062, by - 0.058, 0x9aa0a8, 0.6, 0.001);                                    // its mesh floor
         RX(0.007, bx1, x0 + 0.76, by + 0.06, zc, SSL, 0.85, 8); Pt(bev(0.12, 0.028, 0.028, 0.01), 0x1a1a1a, KP, 0.4, x0 + 0.76, by + 0.06, zc, [0, 0, 0], XA);   // the handle and grip
-        if (late()) await breath();
-        if (up) { Pt(new THREE.TorusGeometry(0.02, 0.004, 5, 10, Math.PI), SSL, KM, 0.8, x0 + 0.13, T + 0.24, zc, [0, Math.PI / 2, 0]); RY(0.003, by + 0.06, T + 0.24, bx0 - 0.01, zc, SSL, 0.8, 5);
+        if (late()) await breath(); if (up) { Pt(new THREE.TorusGeometry(0.02, 0.004, 5, 10, Math.PI), SSL, KM, 0.8, x0 + 0.13, T + 0.24, zc, [0, Math.PI / 2, 0]); RY(0.003, by + 0.06, T + 0.24, bx0 - 0.01, zc, SSL, 0.8, 5);
           for (let i = 0; i < 16; i++) Pt(bev(0.011, 0.011, 0.07 + (i % 3) * 0.01, 0.003), [0xf2c24a, 0xe8b23a, 0xf6d060][i % 3], KF, 0.3, bx0 + 0.03 + (i % 5) * 0.06, by - 0.045 + Math.floor(i / 5) * 0.012, zc - 0.07 + ((i * 7) % 5) * 0.035, [0, i * 0.7, 0.2]); }   // chips draining
         knob(fx + 0.012, 0.88, zc, 1, up ? 1.2 : 0.3); Pt(new THREE.CylinderGeometry(0.007, 0.007, 0.012, 8).rotateZ(Math.PI / 2), up ? 0x40ff60 : 0xff4020, KG, 0.9, fx + 0.018, 0.88, zc + 0.08); }
       SB(fx - 0.004, z0 + 1.91, fx + 0.012, z0 + 2.74, 0.8, T - 0.035, SSL, 0.7, 0.004);
@@ -1775,8 +1699,7 @@ export async function buildPub(scene) {
       // the top, cut round the bowls: strips front and back, between and either side; the drainer ribbed
       SB(x0, za + 0.002, x0 + 0.12, zb - 0.002, T - 0.03, T, SSL, 0.75, 0.004); SB(x0 + 0.6, za + 0.002, fx + 0.02, zb - 0.002, T - 0.03, T, SSL, 0.75, 0.004);
       for (const [a, b] of [[za + 0.002, bowls[0][0]], [bowls[0][1], bowls[1][0]], [bowls[1][1], zb - 0.002]]) SB(x0 + 0.12, a, x0 + 0.6, b, T - 0.03, T, SSL, 0.75, 0.004);
-      if (late()) await breath();
-      for (let z = bowls[1][1] + 0.08; z < zb - 0.08; z += 0.05) SB(x0 + 0.14, z - 0.006, x0 + 0.58, z + 0.006, T, T + 0.004, SSL, 0.8, 0.002);
+      if (late()) await breath(); for (let z = bowls[1][1] + 0.08; z < zb - 0.08; z += 0.05) SB(x0 + 0.14, z - 0.006, x0 + 0.58, z + 0.006, T, T + 0.004, SSL, 0.8, 0.002);
       RZ(0.009, za + 0.006, zb - 0.006, fx + 0.011, T - 0.004, SSL, 0.85, 10); SB(x0, za + 0.002, x0 + 0.018, zb - 0.002, T - 0.005, T + 0.25, SSL, 0.75, 0.004);
       for (const [a, b] of bowls) { SB(x0 + 0.12, a, x0 + 0.6, b, T - 0.33, T - 0.31, SS, 0.6, 0.004);                          // each bowl: floor and walls
         for (const x of [x0 + 0.12, x0 + 0.6]) SB(x - 0.008, a, x + 0.008, b, T - 0.33, T - 0.02, SS, 0.6, 0.003);
@@ -1799,8 +1722,7 @@ export async function buildPub(scene) {
       RX(0.012, rx, rx + 0.12, 1.75, rz, 0xd0d4d8, 0.85, 8);
       { const tz = za + 0.575; TU([[0, 0], [0.03, 0], [0.03, 0.012], [0.02, 0.02], [0, 0.02]], 12, 0xd0d4d8, KM, 0.85, x0 + 0.05, T, tz);
         const cv = new THREE.CatmullRomCurve3([[0, 0, 0], [0, 0.22, 0], [0.08, 0.3, 0], [0.18, 0.24, 0]].map(([a, b, c]) => new THREE.Vector3(a, b, c)));
-        if (late()) await breath();
-        Pt(new THREE.TubeGeometry(cv, 12, 0.012, 8), 0xd0d4d8, KM, 0.85, x0 + 0.05, T + 0.02, tz);
+        if (late()) await breath(); Pt(new THREE.TubeGeometry(cv, 12, 0.012, 8), 0xd0d4d8, KM, 0.85, x0 + 0.05, T + 0.02, tz);
         for (const s of [-1, 1]) { Pt(rodZ(0.012, 0.06, 8), 0xd0d4d8, KM, 0.85, x0 + 0.05, T + 0.12, tz + s * 0.05); Pt(bev(0.09, 0.01, 0.016, 0.004), 0xd0d4d8, KM, 0.85, x0 + 0.09, T + 0.13, tz + s * 0.08, [0, 0, 0.3]); } }
       // the dishwasher: a cabinet with its panel and buttons, the hood up on its handle, the wash arm inside, a rack going in
       const da = zb, db = z0 + 6.8; solid(x0, da, fx, db, 0, 1.5);
@@ -1867,12 +1789,10 @@ export async function buildPub(scene) {
           else if (t === 3) { SB(cx - 0.1, zz - 0.055, cx + 0.1, zz + 0.055, y0, y0 + 0.03, 0xc8a878, 0.2, 0.006, KF); for (let e = 0; e < 6; e++) Pt(new THREE.SphereGeometry(0.02, 8, 6).scale(1, 1.25, 1), 0xf2e8d8, KP, 0.4, cx - 0.06 + (e % 3) * 0.06, y0 + 0.045, zz - 0.025 + Math.floor(e / 3) * 0.05); }   // eggs
           else if (t === 4) TU([[0, 0], [0.065, 0], [0.072, 0.008], [0.072, 0.06], [0.065, 0.068], [0, 0.068]], 18, 0xf2c94c, KP, 0.4, cx, y0, zz);   // a cheese
           else for (let e = 0; e < 4; e++) TU([[0, 0], [0.012, 0], [0.03, 0.08], [0.02, 0.1], [0, 0.1]], 6, 0x43a047, KF, 0.3, cx - 0.08 + e * 0.05, y0, zz); } };   // herbs
-      if (late()) await breath();
-      fridge(z1 - 1.9, 'MEAT', false); fridge(z1 - 1.15, 'DAIRY & VEG', true); }
+      if (late()) await breath(); fridge(z1 - 1.9, 'MEAT', false); fridge(z1 - 1.15, 'DAIRY & VEG', true); }
     // Ronnie's shelf: a white chest freezer (a lid with a handle recess and a lock, the hinge line, a vent grille, castors)
     { const fa = x0, fb = x0 + 1.2, za = z1 - 0.72, zb = z1, zc = (za + zb) / 2; solid(fa, za, fb, zb, 0, 0.87);
-      if (late()) await breath();
-      SB(fa + 0.01, za + 0.02, fb - 0.01, zb - 0.01, 0.06, 0.82, 0xf4f4f4, 0.6, 0.03, KP);
+      if (late()) await breath(); SB(fa + 0.01, za + 0.02, fb - 0.01, zb - 0.01, 0.06, 0.82, 0xf4f4f4, 0.6, 0.03, KP);
       SB(fa, za, fb, zb, 0.82, 0.87, 0xf6f6f6, 0.65, 0.02, KP); SB(fa + 0.02, za - 0.004, fb - 0.02, za + 0.02, 0.8, 0.82, 0x9aa0a8, 0.3, 0.004, KP);   // the lid, the gasket line
       SB(fa + 0.45, za - 0.012, fa + 0.75, za + 0.01, 0.78, 0.83, 0xd8d8d8, 0.4, 0.008, KP); TU([[0, 0], [0.01, 0], [0.01, 0.008], [0, 0.008]], 8, 0xd8dce0, KM, 0.8, fa + 0.85, 0.75, za + 0.02, [-Math.PI / 2, 0, 0]);
       for (let i = 0; i < 8; i++) SB(fb - 0.012, za + 0.12 + i * 0.06, fb - 0.004, za + 0.15 + i * 0.06, 0.12, 0.3, 0x9aa0a8, 0.3, 0.002, KP);
@@ -1898,13 +1818,11 @@ export async function buildPub(scene) {
       k.lamp(lx, H - 0.9, z, 0xff6a20, 0.07); k.pool(lx, 0.94, z, 0.9, 0xff8a40); k.spawns.push(new THREE.Vector3(lx, 1.02, z)); }
     { SB(x1 - 0.05, z0 + 0.7, x1, z0 + 3.7, 1.57, 1.63, 0xb8bcc2, 0.7, 0.006); SB(x1 - 0.052, z0 + 0.7, x1 - 0.044, z0 + 3.7, 1.585, 1.615, 0x2a2a2a, 0.3, 0.002, KP);   // the ticket rail
       for (const z of [z0 + 0.65, z0 + 3.75]) SB(x1 - 0.06, z - 0.03, x1, z + 0.03, 1.56, 1.64, 0x9aa0a8, 0.6, 0.004);
-      if (late()) await breath();
-      for (let z = z0 + 0.8; z < z0 + 3.6; z += 0.22) { SB(x1 - 0.057, z - 0.055, x1 - 0.053, z + 0.055, 1.38, 1.6, 0xfbfbf6, 0.15, 0.001, KF); for (let l = 0; l < 4; l++) SB(x1 - 0.058, z - 0.045, x1 - 0.057, z + 0.03, 1.545 - l * 0.035, 1.551 - l * 0.035, 0x555555, 0.2, 0.0004, KP); } }
+      if (late()) await breath(); for (let z = z0 + 0.8; z < z0 + 3.6; z += 0.22) { SB(x1 - 0.057, z - 0.055, x1 - 0.053, z + 0.055, 1.38, 1.6, 0xfbfbf6, 0.15, 0.001, KF); for (let l = 0; l < 4; l++) SB(x1 - 0.058, z - 0.045, x1 - 0.057, z + 0.03, 1.545 - l * 0.035, 1.551 - l * 0.035, 0x555555, 0.2, 0.0004, KP); } }
     for (const z of [z0 + 0.8, z0 + 3.6]) { for (let i = 0; i < 8; i++) TU([[0, 0], [0.08, 0], [0.09, 0.004], [0.125, 0.012], [0.13, 0.016], [0.12, 0.016], [0.088, 0.01], [0, 0.008]], 20, 0xffffff, KG, 0.85, px0 + 0.2, 0.95 + i * 0.016, z);   // stacks of plates
       k.colliders.push({ min: new THREE.Vector3(px0 + 0.2 - 0.12, 0.95, z - 0.12), max: new THREE.Vector3(px0 + 0.2 + 0.12, 0.95 + 8 * 0.016, z + 0.12) }); }      // (solid: no food spot dropped into a stack)
     TU([[0, 0], [0.06, 0], [0.06, 0.008], [0.05, 0.012], [0.05, 0.02], [0.03, 0.04], [0.008, 0.048], [0.006, 0.07], [0.012, 0.072], [0, 0.076]], 16, 0xd4af37, KM, 0.85, x1 - 0.15, 0.95, z0 + 2.2);   // the bell
-    if (late()) await breath();
-    k.label('SERVICE! (RONNIE: THAT DOES NOT MEAN YOU)', 0.9, 0.22, [x1 - 0.025, 2.1, z0 + 2.2], [0, -Math.PI / 2, 0], { bg: '#222', fg: '#ffd400', border: null, size: 40 });
+    if (late()) await breath(); k.label('SERVICE! (RONNIE: THAT DOES NOT MEAN YOU)', 0.9, 0.22, [x1 - 0.025, 2.1, z0 + 2.2], [0, -Math.PI / 2, 0], { bg: '#222', fg: '#ffd400', border: null, size: 40 });
     { const cc = [px0 + 0.16, z0 + 2.75];      // the cutlery caddy: four steel pots of knives, forks, spoons and steak knives; napkins; the ticket printer
       for (let i = 0; i < 4; i++) { const x = cc[0] + (i % 2) * 0.1, z = cc[1] + Math.floor(i / 2) * 0.1; TU([[0, 0], [0.034, 0], [0.036, 0.004], [0.04, 0.11], [0.043, 0.115], [0.038, 0.118], [0.035, 0.112], [0.031, 0.008], [0, 0.008]], 14, 0xb8bcc2, KM, 0.75, x, 0.95, z);
         for (let c = 0; c < 6; c++) { const a = c * 1.05, ox = Math.cos(a) * 0.018, oz = Math.sin(a) * 0.018; Pt(bev(0.006, 0.17, 0.012, 0.002), 0xdfe2e6, KM, 0.85, x + ox, 1.045, z + oz, [oz * 6, 0, -ox * 6]);
@@ -1969,8 +1887,7 @@ export async function buildPub(scene) {
         Pt(bev(0.16, 0.016, 0.026, 0.006), 0x9aa0a8, KM, 0.7, px, 0.285 + hh - 0.02, pz + (i % 2 ? 0.2 : -0.2), [0, Math.PI / 2, 0]); }
       for (const [z, col] of [[iz0 + 0.35, 0xc89a5a], [iz0 + 0.85, 0x2e7d32], [iz0 + 1.35, 0xd32f2f]]) { Pt(bev(0.4, 0.022, 0.3, 0.008), col, col === 0xc89a5a ? KW : KP, 0.35, ix0 + 0.3, IT + 0.011, z); Pt(new THREE.CylinderGeometry(0.012, 0.012, 0.023, 10), 0x2a2a2a, KP, 0.2, ix0 + 0.14, IT + 0.012, z); }   // colour-coded boards
       { const kx = ix1 - 0.125, kz = iz0 + 0.275; Pt(bev(0.15, 0.2, 0.15, 0.012), 0x2a1a10, KW, 0.45, kx, IT + 0.118, kz, [0.35, 0, 0]);   // the knife block, its handles
-        if (late()) await breath();
-        for (let i = 0; i < 4; i++) { Pt(bev(0.014, 0.1, 0.022, 0.006), 0x111111, KP, 0.45, kx - 0.045 + i * 0.03, IT + 0.24, kz + 0.04, [0.35, 0, 0]); Pt(new THREE.CylinderGeometry(0.003, 0.003, 0.016, 6).rotateZ(Math.PI / 2), SSL, KM, 0.8, kx - 0.045 + i * 0.03, IT + 0.25, kz + 0.044); } }
+        if (late()) await breath(); for (let i = 0; i < 4; i++) { Pt(bev(0.014, 0.1, 0.022, 0.006), 0x111111, KP, 0.45, kx - 0.045 + i * 0.03, IT + 0.24, kz + 0.04, [0.35, 0, 0]); Pt(new THREE.CylinderGeometry(0.003, 0.003, 0.016, 6).rotateZ(Math.PI / 2), SSL, KM, 0.8, kx - 0.045 + i * 0.03, IT + 0.25, kz + 0.044); } }
       SB(ix0 + 0.16, iz0 + 1.7, ix0 + 0.44, iz0 + 2.5, IT, IT + 0.02, SSL, 0.8, 0.004);
       for (let i = 0; i < 6; i++) TU([[0, 0], [0.048, 0], [0.052, 0.006], [0.05, 0.016], [0.044, 0.02], [0, 0.021]], 14, 0xb0303a, KF, 0.4, ix0 + 0.3, IT + 0.02, iz0 + 1.8 + i * 0.13);   // burgers ready to cook
       for (let i = 0; i < 3; i++) { const za = iz0 + 2.65 + i * 0.25; SB(ix0 + 0.1, za, ix1 - 0.1, za + 0.2, IT, IT + 0.07, 0xd8dce0, 0.8, 0.008); SB(ix0 + 0.09, za - 0.01, ix1 - 0.09, za + 0.21, IT + 0.07, IT + 0.076, 0xd8dce0, 0.8, 0.003);   // gastronorm trays
@@ -2013,8 +1930,7 @@ export async function buildPub(scene) {
     // ---- more of a real kitchen: the salamander grill over the range, the combi oven on its stand, a utensil rail over the
     // sinks, a stick blender on its bracket, a fly killer
     { const sx0 = x0, sx1 = x0 + 0.46, sz0 = z0 + 0.12, sz1 = z0 + 0.88, sy = 1.56;
-      if (late()) await breath();
-      SB(sx0 + 0.02, sz0, sx1, sz1, sy - 0.16, sy - 0.12, SS, 0.6, 0.008); SB(sx0 + 0.02, sz0, sx1, sz1, sy + 0.1, sy + 0.16, SS, 0.6, 0.012);   // the body: floor, roof
+      if (late()) await breath(); SB(sx0 + 0.02, sz0, sx1, sz1, sy - 0.16, sy - 0.12, SS, 0.6, 0.008); SB(sx0 + 0.02, sz0, sx1, sz1, sy + 0.1, sy + 0.16, SS, 0.6, 0.012);   // the body: floor, roof
       for (const z of [sz0 + 0.01, sz1 - 0.01]) SB(sx0 + 0.02, z - 0.01, sx1, z + 0.01, sy - 0.16, sy + 0.16, SS, 0.6, 0.006); SB(sx0 + 0.02, sz0, sx0 + 0.05, sz1, sy - 0.16, sy + 0.16, SS, 0.6, 0.006);
       SB(sx0 + 0.05, sz0 + 0.02, sx1 - 0.01, sz1 - 0.02, sy + 0.09, sy + 0.1, 0x1a1a1a, 0.3, 0.002, KP);                         // the dark inside of the roof
       for (let i = 0; i < 4; i++) glow(new THREE.BoxGeometry(0.34, 0.012, 0.02), sx0 + 0.24, sy + 0.08, sz0 + 0.18 + i * 0.13, 0xff3a10);
@@ -2054,8 +1970,7 @@ export async function buildPub(scene) {
       TU([[0, 0], [0.03, 0], [0.034, 0.05], [0.034, 0.24], [0.028, 0.27], [0, 0.28]], 12, 0x37474f, KP, 0.45, bx, 1.24, bz); Pt(bev(0.012, 0.05, 0.03, 0.004), 0xd32f2f, KP, 0.5, bx + 0.03, 1.44, bz);
       RY(0.012, 0.95, 1.24, bx, bz, 0xd0d4d8, 0.85, 8); TU([[0.012, 0.05], [0.035, 0.02], [0.04, 0], [0.032, -0.002], [0, 0.03]], 12, 0xd0d4d8, KM, 0.85, bx, 0.95, bz, [Math.PI, 0, 0]); }
     { const fz = z1 - 0.02;      // the fly killer: a white case with a front grille over its blue tubes, hung on chains from a wall plate
-      if (late()) await breath();
-      SB(-11.6, fz - 0.07, -11.0, fz - 0.03, 2.26, 2.46, 0xeeeeee, 0.5, 0.008, KP); for (const x of [-11.6, -11.0]) SB(x - 0.01, fz - 0.12, x + 0.01, fz - 0.03, 2.24, 2.48, 0xeeeeee, 0.5, 0.004, KP);
+      if (late()) await breath(); SB(-11.6, fz - 0.07, -11.0, fz - 0.03, 2.26, 2.46, 0xeeeeee, 0.5, 0.008, KP); for (const x of [-11.6, -11.0]) SB(x - 0.01, fz - 0.12, x + 0.01, fz - 0.03, 2.24, 2.48, 0xeeeeee, 0.5, 0.004, KP);
       for (const y of [2.3, 2.4]) glow(new THREE.CylinderGeometry(0.012, 0.012, 0.5, 8).rotateZ(Math.PI / 2), -11.3, y, fz - 0.082, 0x5a7aff); k.lamp(-11.3, 2.35, fz - 0.12, 0x6a8aff, 0.06);
       for (let i = 0; i < 12; i++) RY(0.0015, 2.25, 2.47, -11.57 + i * 0.049, fz - 0.115, 0xcccccc, 0.6, 4); for (const y of [2.25, 2.47]) RX(0.004, -11.6, -11.0, y, fz - 0.115, 0xcccccc, 0.6, 5);
       for (const x of [-11.5, -11.1]) { RY(0.002, 2.46, 2.6, x, fz - 0.05, 0x888888, 0.6, 4); } SB(-11.55, fz - 0.065, -11.05, fz + 0.02, 2.6, 2.62, 0xeeeeee, 0.5, 0.004, KP); }
@@ -2109,8 +2024,7 @@ export async function buildPub(scene) {
       const kindOf = (c) => c === 0xc9a24a || c === 0x2a2a2a ? [KM, 0.75] : c === 0x8a8a8a ? [KS, 0.2] : [KW, 0.4];
       const piece = (s0, s1, y0, y1, d0, d1, color) => { const [x, z] = at((s0 + s1) / 2, (d0 + d1) / 2), [kd, gl] = kindOf(color); Pt(bev(s1 - s0, y1 - y0, d1 - d0, Math.min(0.008, (Math.min(s1 - s0, y1 - y0, d1 - d0)) / 2 - 1e-4), 2), color, kd, gl, x, (y0 + y1) / 2, z, [0, ry, 0], y1 - y0 > s1 - s0 ? YA : XA); };
       const OAKDR = 0x5a3418, OAKDL = 0x7a4a24, BR = 0xc9a24a;
-      if (late()) await breath();
-      const st = new THREE.Mesh(new THREE.PlaneGeometry(LL - 0.2, 2.2), new THREE.MeshBasicMaterial({ map: streetViewTex(1, true), color: 0xd8d8d8 }));
+      if (late()) await breath(); const st = new THREE.Mesh(new THREE.PlaneGeometry(LL - 0.2, 2.2), new THREE.MeshBasicMaterial({ map: streetViewTex(1, true), color: 0xd8d8d8 }));
       void st;      // (no photo of a street: the real car park's out there now)
       piece(0, 0.12, 0.03, H, 0.05, 0.16, OAKDR); piece(LL - 0.12, LL, 0.03, H, 0.05, 0.16, OAKDR);                 // the frame
       piece(0.12, LL - 0.12, 2.28, 2.4, 0.05, 0.16, OAKDR); piece(0.12, LL - 0.12, H - 0.1, H, 0.05, 0.16, OAKDR);
@@ -2210,8 +2124,7 @@ export async function buildPub(scene) {
       const ds = LW / 2 + 0.15;                                                                           // the office door
       const pB = (s0, s1, y0, y1, e0, e1, color, kd = KW, gl = 0.4) => { const [x, z] = at((s0 + s1) / 2, (e0 + e1) / 2); Pt(bev(s1 - s0, y1 - y0, e1 - e0, Math.min(0.008, (e1 - e0) / 2 - 1e-4), 2), color, kd, gl, x, (y0 + y1) / 2, z, [0, ry, 0], XA); };
       pB(ds - 0.55, ds + 0.55, 0, 2.22, d0, d0 + 0.06, 0x8a5a2a); pB(ds - 0.47, ds + 0.47, 0, 2.14, d0 + 0.06, d0 + 0.08, 0xa06a32);   // the architrave, the leaf
-      if (late()) await breath();
-      pB(ds - 0.4, ds + 0.4, 0.08, 0.92, d0 + 0.08, d0 + 0.09, 0x8a5a26); pB(ds - 0.34, ds + 0.34, 0.14, 0.86, d0 + 0.09, d0 + 0.1, 0xb07a3e);
+      if (late()) await breath(); pB(ds - 0.4, ds + 0.4, 0.08, 0.92, d0 + 0.08, d0 + 0.09, 0x8a5a26); pB(ds - 0.34, ds + 0.34, 0.14, 0.86, d0 + 0.09, d0 + 0.1, 0xb07a3e);
       pB(ds - 0.4, ds + 0.4, 1.06, 2.1, d0 + 0.08, d0 + 0.095, 0xe8eef0, KG, 0.6); pB(ds - 0.36, ds + 0.36, 1.1, 2.06, d0 + 0.095, d0 + 0.1, 0xd6dde0, KG, 0.6);   // frosted glass
       pB(ds - 0.01, ds + 0.01, 1.1, 2.06, d0 + 0.1, d0 + 0.106, 0x8a5a26); pB(ds - 0.36, ds + 0.36, 1.57, 1.59, d0 + 0.1, d0 + 0.106, 0x8a5a26);
       { const [x, z] = at(ds + 0.38, d0 + 0.084); Pt(bev(0.05, 0.2, 0.008, 0.003, 2), 0xd4af37, KM, 0.75, x, 1.0, z, [0, ry, 0]);          // a brass handle on its backplate, a keyhole
@@ -2266,13 +2179,10 @@ export async function buildPub(scene) {
       k.label('mat', door.L - 0.5, 0.75, [mx, 0.016, mz], [-Math.PI / 2, 0, door.ry], { tex: mt }); }
     // the waiting bench along the left wall (a leather booth bench, as in the bar), framed old photos over it, the welcome sign above
     { const bx = X(615) + 0.08, bz0 = Z(470), bz1 = Z(585);
-      if (late()) await breath();
-      bench(true, bx, bz0, bz1, 1);
+      if (late()) await breath(); bench(true, bx, bz0, bz1, 1);
       const photo = (seed) => canvasTex(160, 120, (g, w, h) => { g.fillStyle = '#e8dcc0'; g.fillRect(0, 0, w, h); g.fillStyle = '#5a4a3a'; g.fillRect(12, 12, w - 24, h - 24); g.fillStyle = '#b8a888'; g.fillRect(12, 60 + seed * 5, w - 24, 48 - seed * 5); for (let i = 0; i < 4 + seed; i++) { g.fillStyle = '#2a1e14'; g.fillRect(20 + i * 25, 40 + (i % 2) * 8, 10, 30); g.beginPath(); g.arc(25 + i * 25, 36 + (i % 2) * 8, 6, 0, 7); g.fill(); } g.fillStyle = '#3a2a1a'; g.font = 'italic 10px Georgia'; g.fillText(['The Oysterfleet, 1952', 'Darts team, 1978', 'Opening night, 1931'][seed % 3], 18, h - 4); });
-      if (late()) await breath();
-      [[bz0 + 0.5, 1.6, 0], [bz0 + 1.25, 1.72, 1], [bz0 + 2.0, 1.6, 2]].forEach(([z, y, sd]) => pictureAt(bx + 0.004, y, z, 1, 0, 0.42, 0.3, photo(sd)));
-      if (late()) await breath();
-      k.label('WELCOME TO THE OYSTERFLEET — PLEASE KEEP RONNIE AWAY FROM THE BAR SNACKS', 2.2, 0.36, [bx + 0.004, 2.6, (bz0 + bz1) / 2], [0, Math.PI / 2, 0], { bg: '#1b3a2a', fg: '#d4af37', border: '#d4af37', size: 38 }); }
+      if (late()) await breath(); [[bz0 + 0.5, 1.6, 0], [bz0 + 1.25, 1.72, 1], [bz0 + 2.0, 1.6, 2]].forEach(([z, y, sd]) => pictureAt(bx + 0.004, y, z, 1, 0, 0.42, 0.3, photo(sd)));
+      if (late()) await breath(); k.label('WELCOME TO THE OYSTERFLEET — PLEASE KEEP RONNIE AWAY FROM THE BAR SNACKS', 2.2, 0.36, [bx + 0.004, 2.6, (bz0 + bz1) / 2], [0, Math.PI / 2, 0], { bg: '#1b3a2a', fg: '#d4af37', border: '#d4af37', size: 38 }); }
     // coat hooks with coats on the back wall, an umbrella stand by the door, two big plants
     // the coat rack (2.31.182): a moulded oak board with brass double hooks on backplates, a hat shelf on scrolled
     // brackets over it; real coats hanging off it by their loops (shoulders, sleeves, cuffs, collars or hoods, buttons,
@@ -2337,8 +2247,7 @@ export async function buildPub(scene) {
         C(new THREE.TorusGeometry(0.046, 0.006, 4, 12), 0x1a2a4a, [ux2, 1.25, uz2], [Math.PI / 2, 0, 0]);
         C(lathe([[0, 0], [0.004, 0], [0.006, 0.03], [0, 0.03]], 6), 0xc0c4c8, [ux2, 0.86, uz2], [0, 0, 0], [1, 1, 1], KM, 0.8); }
       blk(hx - 0.32, rz0, hx + 0.02, rz1 + 0.1, 1.9); };
-    if (late()) await breath();
-    coatRack();
+    if (late()) await breath(); coatRack();
     // the umbrella stand: a spun-brass drum with rolled rims, a drip tray under it, three brollies in it
     const brollyStand = () => { const ux = X(835) - 0.24, uz = Z(497);
       Pt(lathe([[0, 0], [0.15, 0], [0.155, 0.008], [0.15, 0.02], [0, 0.02]], 20), 0x2a2a2a, KM, 0.5, ux, 0, uz);
@@ -2350,11 +2259,9 @@ export async function buildPub(scene) {
         Pt(new THREE.CylinderGeometry(0.006, 0.006, 0.66, 6), 0x111111, KM, 0.6, x, 0.36, z);                                   // the shaft
         Pt(new THREE.TorusGeometry(0.035, 0.008, 6, 10, Math.PI), 0x3a2416, KW, 0.5, x + 0.035, 1.04, z, [0, (i - 1) * 0.6, 0]); }   // the crook handle
     };
-    if (late()) await breath();
-    brollyStand();
+    if (late()) await breath(); brollyStand();
     {
-      if (late()) await breath();
-      for (const [px, pz, ps] of [[0.7, -9.08, 0.6], [4.05, -9.95, 1.15]]) { if (late()) await breath(); pottedPlant(k, px, pz, { s: ps, pot: 0x2a2420, rim: 0xc9a24a }); }
+      if (late()) await breath(); for (const [px, pz, ps] of [[0.7, -9.08, 0.6], [4.05, -9.95, 1.15]]) { if (late()) await breath(); pottedPlant(k, px, pz, { s: ps, pot: 0x2a2420, rim: 0xc9a24a }); }
     }
     // lights: two glass globes over the counter, downlights, a wall lamp by the door
     for (const z of [-13.3, -12.0]) { const x = 2.75; k.cyl(0.004, 0.004, 0.6, x, H - 0.3, z, 0x222222, 4); k.cyl(0.03, 0.045, 0.06, x, H - 0.63, z, 0xb87333, 10); for (let i = 0; i < 6; i++) { const r = new THREE.TorusGeometry(0.11, 0.004, 4, 16); r.rotateY(i / 6 * Math.PI); k.parts.push(part(r, 0xf0e6c8, [x, H - 0.77, z])); } k.lamp(x, H - 0.77, z, 0xffe2a8, 0.1); k.pool(x, 1.15, z, 0.9, 0xffc070); }
@@ -2464,14 +2371,10 @@ export async function buildPub(scene) {
   { const x0 = X(175), x1 = X(415), z0 = Z(305), z1 = Z(465), wi = 0.08, dz0 = Z(465) - 0.08, doorX = X(365);
     clad(x0 + wi, z0 + wi, x1 - wi, z0 + 0.1, WTILE, 2.0, 0.5); clad(x0 + wi, z0 + wi, x0 + 0.1, z1 - wi, WTILE, 2.0, 0.5);
     clad(x0 + wi, z1 - 0.1, doorX - 0.1, z1 - wi, WTILE, 2.0, 0.5); clad(x1 - 0.1, z0 + wi, x1 - wi, z1 - wi, WTILE, 2.0, 0.5);
-    if (late()) await breath();
-    urinalRow(x0 + 0.55, z0 + 0.1, x1 - 0.5, z0 + 0.1, 0, 1);                       // the back wall
-    if (late()) await breath();
-    urinalRow(x0 + 0.1, z0 + 0.65, x0 + 0.1, z1 - 0.5, 1, 0);                      // the left wall
-    if (late()) await breath();
-    urinalRow(x0 + 0.65, dz0 - 0.02, doorX - 0.35, dz0 - 0.02, 0, -1);             // the wall with the door
-    if (late()) await breath();
-    sinks(x1 - 0.1, z1 - 2.85, z1 - 1.1, -1); dryer(x1 - 0.19, z1 - 0.55, -Math.PI / 2);
+    if (late()) await breath(); urinalRow(x0 + 0.55, z0 + 0.1, x1 - 0.5, z0 + 0.1, 0, 1);                       // the back wall
+    if (late()) await breath(); urinalRow(x0 + 0.1, z0 + 0.65, x0 + 0.1, z1 - 0.5, 1, 0);                      // the left wall
+    if (late()) await breath(); urinalRow(x0 + 0.65, dz0 - 0.02, doorX - 0.35, dz0 - 0.02, 0, -1);             // the wall with the door
+    if (late()) await breath(); sinks(x1 - 0.1, z1 - 2.85, z1 - 1.1, -1); dryer(x1 - 0.19, z1 - 0.55, -Math.PI / 2);
     Pt(bev(0.1, 0.2, 0.11, 0.03, 2), 0xeceff1, KP, 0.65, x1 - 0.155, 1.2, z1 - 2.98); Pt(bev(0.006, 0.06, 0.05, 0.004), 0x9fd4e8, KG, 0.9, x1 - 0.211, 1.23, z1 - 2.98);   // soap dispenser with its window
     Pt(bev(0.03, 0.03, 0.06, 0.01), CHROME, KM, 0.85, x1 - 0.215, 1.12, z1 - 2.98);
     k.blockers.push({ x0: x1 - 0.45, x1: x1 - 0.11, z0: z1 - 0.67, z1: z1 - 0.33, y1: 0.55 });                   // paper towel bin: brushed steel, a rolled rim, a swing lid
@@ -2493,8 +2396,7 @@ export async function buildPub(scene) {
   // Disabled toilet: toilet with grab rails, a low sink, the red pull cord
   { const x0 = X(215), x1 = X(355), z0 = Z(465), z1 = Z(605);
     clad(x0 + 0.08, z0 + 0.08, x1 - 0.08, z0 + 0.1, WTILE, 2.0, 0.5);
-    if (late()) await breath();
-    toilet(x0 + 0.7, z0 + 0.08, 1);
+    if (late()) await breath(); toilet(x0 + 0.7, z0 + 0.08, 1);
     for (const dx of [0.3, 1.1]) { Pt(rodZ(0.017, 0.7, 12), 0xf4f4f2, KG, 0.6, x0 + dx, 0.75, z0 + 0.6); Pt(rodZ(0.022, 0.17, 12), 0xf4f4f2, KG, 0.6, x0 + dx, 0.75, z0 + 0.185); }   // a drop-down rail
     Pt(rodZ(0.017, 0.7, 12), 0xf4f4f2, KG, 0.6, x0 + 0.17, 0.85, z0 + 0.65);                                      // the wall rail on two stand-offs, with round flanges
     for (const fz of [z0 + 0.32, z0 + 0.98]) { Pt(rodX(0.014, 0.08, 10), 0xf4f4f2, KG, 0.6, x0 + 0.125, 0.85, fz); Pt(rodX(0.035, 0.008, 16), 0xf4f4f2, KG, 0.6, x0 + 0.087, 0.85, fz); }
@@ -2506,30 +2408,21 @@ export async function buildPub(scene) {
   // Women's
   { const x0 = X(415), x1 = X(615), z0 = Z(345), z1 = Z(605);
     clad(x0 + 0.08, z0 + 0.08, x1 - 0.08, z0 + 0.1, GTILE, 2.0, 0.5); clad(x1 - 0.1, z0 + 0.08, x1 - 0.08, z1 - 0.08, GTILE, 2.0, 0.5);
-    if (late()) await breath();
-    cubicles(x0 + 0.1, 4, 1.0, z0 + 0.08, z0 + 1.6, true);
-    if (late()) await breath();
-    sinks(x1 - 0.08, z1 - 2.4, z1 - 0.6, -1); dryer(x0 + 0.17, z1 - 1.6, Math.PI / 2);
-    if (late()) await breath();
-    k.label('WOMEN', 0.8, 0.25, [(X(430) + X(472)) / 2, 2.4, z1 + 0.09], [0, 0, 0], { bg: '#c2185b', fg: '#fff', border: null, size: 90 });
+    if (late()) await breath(); cubicles(x0 + 0.1, 4, 1.0, z0 + 0.08, z0 + 1.6, true);
+    if (late()) await breath(); sinks(x1 - 0.08, z1 - 2.4, z1 - 0.6, -1); dryer(x0 + 0.17, z1 - 1.6, Math.PI / 2);
+    if (late()) await breath(); k.label('WOMEN', 0.8, 0.25, [(X(430) + X(472)) / 2, 2.4, z1 + 0.09], [0, 0, 0], { bg: '#c2185b', fg: '#fff', border: null, size: 90 });
     k.label("CHLOE'S MIRROR SELFIE SPOT", 0.9, 0.25, [x1 - 0.1, 2.15, z1 - 1.5], [0, -Math.PI / 2, 0], { bg: '#fce4ec', fg: '#c2185b', border: null, size: 40 });
     k.lamp((x0 + x1) / 2, H - 0.01, (z0 + z1) / 2, 0xffffff, 0.12);
   }
   k.label('TOILETS →', 0.7, 0.22, [X(385), 2.5, Z(605) + 0.09], [0, 0, 0], { bg: '#1b3a2a', fg: '#d4af37', border: null, size: 60 });
 
   // ================================================================ the conservatory: booths, tables, a glass roof
-  if (late()) await breath();
-  bench(false, Z(1305) + 0.1, -5.75, X(700), 1);                                                     // "Tables with booth" along the partition
-  if (late()) await breath();
-  boothTable(X(390), Z(1305) + 0.95, false, 1); boothTable(X(510), Z(1305) + 0.95, false, 1); boothTable(X(635), Z(1305) + 0.95, false, 1);
-  if (late()) await breath();
-  bench(true, COR_X1 + 0.08, Z(1390), Z(1530), 1);                                       // "Table booth" on the corridor wall
-  if (late()) await breath();
-  boothTable(COR_X1 + 0.95, Z(1420), true, 1); boothTable(COR_X1 + 0.95, Z(1500), true, 1);
-  if (late()) await breath();
-  freeTable(X(655), Z(1465), true);
-  if (late()) await breath();
-  for (const px of [325, 430, 540]) { if (late()) await breath(); freeTable(X(px), Z(1590), true); }
+  if (late()) await breath(); bench(false, Z(1305) + 0.1, -5.75, X(700), 1);                                                     // "Tables with booth" along the partition
+  if (late()) await breath(); boothTable(X(390), Z(1305) + 0.95, false, 1); boothTable(X(510), Z(1305) + 0.95, false, 1); boothTable(X(635), Z(1305) + 0.95, false, 1);
+  if (late()) await breath(); bench(true, COR_X1 + 0.08, Z(1390), Z(1530), 1);                                       // "Table booth" on the corridor wall
+  if (late()) await breath(); boothTable(COR_X1 + 0.95, Z(1420), true, 1); boothTable(COR_X1 + 0.95, Z(1500), true, 1);
+  if (late()) await breath(); freeTable(X(655), Z(1465), true);
+  if (late()) await breath(); for (const px of [325, 430, 540]) { if (late()) await breath(); freeTable(X(px), Z(1590), true); }
   { const x0 = X(195), x1 = X(715), z0 = Z(1305), z1 = Z(1645);
     const glassM = new THREE.MeshLambertMaterial({ color: 0xdfeef4, transparent: true, opacity: 0.14, depthWrite: false, side: THREE.DoubleSide });
     for (const x of CONS_WIN) { const w = 2.2, h = WIN_Y1 - WIN_Y0, yc = (WIN_Y0 + WIN_Y1) / 2;
@@ -2626,8 +2519,7 @@ export async function buildPub(scene) {
     }
     k.label('THE CONSERVATORY — PLEASE DO NOT TAP ON THE GLASS (RONNIE: OR LICK IT)', 2.2, 0.4, [x0 + 0.12, 2.35, z1 - 1.8], [0, Math.PI / 2, 0], { bg: '#fff', fg: '#2e7d32', border: '#2e7d32', size: 36 });
     // plants in the corners
-    if (late()) await breath();
-    for (const [x, z] of [[x1 - 0.55, z1 - 0.55], [COR_X1 + 0.48, z1 - 0.5]]) { if (late()) await breath(); pottedPlant(k, x, z, { s: 1.0, pot: 0xb05a32 }); }
+    if (late()) await breath(); for (const [x, z] of [[x1 - 0.55, z1 - 0.55], [COR_X1 + 0.48, z1 - 0.5]]) { if (late()) await breath(); pottedPlant(k, x, z, { s: 1.0, pot: 0xb05a32 }); }
   }
 
   // ================================================================ lights, beams, cladding, telly, signs
@@ -2674,10 +2566,8 @@ export async function buildPub(scene) {
     Pt(new THREE.TorusGeometry(0.172, 0.005, 6, 28).rotateX(Math.PI / 2), 0x1f7a3a, KG, 0.75, x, H - 1.01, z);
     Pt(lathe([[0.022, 0], [0.026, 0.01], [0.026, 0.04], [0.016, 0.05]], 12), 0xc9a24a, KM, 0.7, x, H - 0.9, z); k.lamp(x, H - 1.0, z, 0xfff0c0, 0.05); k.pool(x, 0.76, z, 1.4, 0xffe0a0); };
   for (const [x, z] of [[X(370), Z(1065) - 0.5], [X(430), Z(1065) - 0.5], [X(370), Z(1065) + 0.49]]) greenPendant(x, z);
-  if (late()) await breath();
-  [[X(300), Z(760)], [X(400), Z(870)], [X(580), Z(1000)], [X(400), Z(1150)], [X(600), Z(1180)], [X(820), Z(780)]].forEach(([x, z], i) => i < 5 && chandelier(x, z));
-  if (late()) await breath();
-  flushShades();
+  if (late()) await breath(); [[X(300), Z(760)], [X(400), Z(870)], [X(580), Z(1000)], [X(400), Z(1150)], [X(600), Z(1180)], [X(820), Z(780)]].forEach(([x, z], i) => i < 5 && chandelier(x, z));
+  if (late()) await breath(); flushShades();
   for (const [x, z, ry] of [[X(195) + 0.1, Z(1100) + 1.45, 1], [X(195) + 0.1, Z(1250), 1], [X(195) + 0.1, Z(700), 1]]) { k.lamp(x + 0.08, 2.05, z, 0xff5040, 0.07); Pt(lathe([[0.05, 0], [0.05, 0.01], [0.035, 0.016]], 16).rotateZ(-Math.PI / 2), 0x2a1a10, KW, 0.5, x, 2.05, z);
     Pt(lathe([[0.02, 0], [0.06, 0.04], [0.068, 0.1], [0.064, 0.13], [0.04, 0.14]], 16), 0x8a1a1a, KF, 0.1, x + 0.08, 1.99, z); Pt(new THREE.TorusGeometry(0.066, 0.004, 4, 18).rotateX(Math.PI / 2), 0xc9a24a, KM, 0.7, x + 0.08, 2.12, z); }
   // warm candles and pools of light on every table
@@ -2698,8 +2588,7 @@ export async function buildPub(scene) {
     P(bev(2.0, 1.15, 0.035, 0.012, 2), 0x111111, KP, 0.6, 0, 0, 0.022); P(bev(1.7, 0.9, 0.04, 0.02, 1), 0x1a1a1a, KP, 0.3, 0, 0, -0.012);
     P(bev(0.42, 0.32, 0.006, 0.002), 0x2a2a2a, KM, 0.5, 0, 0, -0.037); for (const ax of [-0.15, 0.15]) P(bev(0.04, 0.36, 0.006, 0.003), 0x333333, KM, 0.55, ax, 0, -0.031);   // the wall plate and its arms (it's flat to the wall)
     P(bev(0.3, 0.012, 0.004, 0.002), 0x555555, KM, 0.7, 0, -0.56, 0.04); P(new THREE.SphereGeometry(0.004, 6, 4), 0xff2020, KG, 0.9, 0.85, -0.56, 0.04); regTV(k.label('tv', 1.9, 1.05, [x + Math.sin(ry) * 0.05, y, z + Math.cos(ry) * 0.05], [0, ry, 0], { tex: tvTex(), glow: true }), 1.9, 1.05); };
-  if (late()) await breath();
-  tv(X(250), 2.25, Z(605) + 0.12, 0);
+  if (late()) await breath(); tv(X(250), 2.25, Z(605) + 0.12, 0);
   tv(X(885), 2.2, Z(1305) + 0.12, 0);
   // street-view windows with burgundy curtains on the raised area's outside wall... (none: it's an inside wall) -> on the restaurant side
   const signs = [
@@ -2717,8 +2606,7 @@ export async function buildPub(scene) {
     ['CAUTION: RONNIE SWEAT', 0.42, 0.5, [X(620) + 0.55 - Math.sin(Math.PI / 4) * 0.022, 0.38, Z(1270) - 0.6 + Math.cos(Math.PI / 4) * 0.022], [0, -Math.PI / 4, 0], { bg: '#ffd400', fg: '#111', border: '#111', size: 60 }],
     ['TOILET ATTENDANT: NONE. RONNIE, PLEASE STOP OFFERING.', 0.9, 0.3, [X(415) - 0.1, 2.2, Z(560)], [0, -Math.PI / 2, 0], { bg: '#fff', fg: '#111', border: '#1f4fbf', size: 34 }],
   ];
-  if (late()) await breath();
-  for (const [t, w, h, pos, rot, o] of signs) { if (late()) await breath(); k.label(t, w, h, pos, rot, o); }
+  if (late()) await breath(); for (const [t, w, h, pos, rot, o] of signs) { if (late()) await breath(); k.label(t, w, h, pos, rot, o); }
   { const cx = X(620) + 0.55, cz = Z(1270) - 0.6; k.blockers.push({ x0: cx - 0.22, x1: cx + 0.22, z0: cz - 0.22, z1: cz + 0.22, y1: 0.7 }); { const g = new THREE.BoxGeometry(0.46, 0.7, 0.03); g.translate(0, 0.35, 0); g.rotateY(-Math.PI / 4); g.translate(cx, 0, cz); k.parts.push(part(g, 0xffd400)); for (const sx of [-1, 1]) { const f = new THREE.BoxGeometry(0.03, 0.03, 0.4); f.translate(sx * 0.2, 0.015, 0); f.rotateY(-Math.PI / 4); f.translate(cx, 0, cz); k.parts.push(part(f, 0x222222)); } } }   // its A-frame stand
   // ---- the wall between the main room and the conservatory, from the photo
   { const zc = Z(1305), PANEL = 0x4a2e1a, FRAME = 0xf4f2ec, glassM = new THREE.MeshLambertMaterial({ color: 0xdff0f4, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide });
@@ -2744,23 +2632,20 @@ export async function buildPub(scene) {
         for (const s4 of [-1, 1]) F(0.016, top - 2.05, 0.06, mx + s4 * bw * 0.21, (top + 2.05) / 2, zc); }
       blk(x0, zc - 0.1, x1, zc + 0.1, H);
     };
-    if (late()) await breath();
-    winWall(-5.9, X(452)); winWall(X(565) + 0.17, X(715) - T2);   // (the conservatory's way in is now from the corridor end, -8.24 to -5.9)
+    if (late()) await breath(); winWall(-5.9, X(452)); winWall(X(565) + 0.17, X(715) - T2);   // (the conservatory's way in is now from the corridor end, -8.24 to -5.9)
     R(-6.0, zc - 0.1, -5.9, zc + 0.1, H - 0.5, (H - 0.5) / 2, DARKWOOD, { block: true });                                                     // a dark post at the edge of the way in
     // the cubby: brick on three sides, set back into the conservatory side
     // the brick corner (from the photo): a brick wall in line with the windows, its booth meeting the partition's
     // booth in an L, the old beer mirror under a brick arch and the telly above, lights either side, a brick pier
     const cx0 = X(452), cx1 = X(565), cz = zc;
     R(cx0, zc - 0.08, cx1, zc + 0.08, H, H / 2, PLASTER, { collide: true, block: true });
-    if (late()) await breath();
-    clad(cx0 + 0.08, zc - 0.1, cx1, zc - 0.08, BRICK, H, 0.75); clad(cx0, zc + 0.08, cx1, zc + 0.1, BRICK, H, 0.75);
+    if (late()) await breath(); clad(cx0 + 0.08, zc - 0.1, cx1, zc - 0.08, BRICK, H, 0.75); clad(cx0, zc + 0.08, cx1, zc + 0.1, BRICK, H, 0.75);
     k.texBox(0.34, H, 0.3, cx1, H / 2, zc - 0.07, BRICK, { tile: 0.75, collide: true, block: true });                         // brick pier where it meets the windows
     bench(false, cz - 0.08, cx0 + 0.635, cx1 - 0.2, -1);                                                                             // the booth along the brick
     for (const x of [X(500), X(540)]) { const tz = zc - 0.9; put(CYL(0.28, 0.28, 0.035, 20), 0x2a1810, x, tz, 0, 0, 0.74, 0); put(CYL(0.035, 0.035, 0.7, 8), 0x161616, x, tz, 0, 0, 0.37, 0); put(CYL(0.22, 0.24, 0.04, 16), 0x161616, x, tz, 0, 0, 0.02, 0);
       k.colliders.push({ min: new THREE.Vector3(x - 0.195, 0.72, tz - 0.195), max: new THREE.Vector3(x + 0.195, 0.76, tz + 0.195) }); k.blockers.push({ x0: x - 0.28, x1: x + 0.28, z0: tz - 0.28, z1: tz + 0.28, y1: 0.76 }); tentCard(x - 0.1, 0.757, tz, 0);
       k.spawns.push(new THREE.Vector3(x + 0.12, 0.84, tz)); }
-    if (late()) await breath();
-    const mir = canvasTex(256, 160, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#9aa4a8'); gr.addColorStop(0.5, '#d8e0e2'); gr.addColorStop(1, '#8a9498'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = '#c9a24a'; g.font = '700 25px Georgia, serif'; g.textAlign = 'center'; g.fillText('OYSTER STOUT', w / 2, 62, w - 40); g.font = 'italic 17px Georgia, serif'; g.fillText('is good for Ronnie', w / 2, 96, w - 40); g.strokeStyle = '#c9a24a'; g.lineWidth = 3; g.strokeRect(14, 14, w - 28, h - 28); });
+    if (late()) await breath(); const mir = canvasTex(256, 160, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#9aa4a8'); gr.addColorStop(0.5, '#d8e0e2'); gr.addColorStop(1, '#8a9498'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = '#c9a24a'; g.font = '700 25px Georgia, serif'; g.textAlign = 'center'; g.fillText('OYSTER STOUT', w / 2, 62, w - 40); g.font = 'italic 17px Georgia, serif'; g.fillText('is good for Ronnie', w / 2, 96, w - 40); g.strokeStyle = '#c9a24a'; g.lineWidth = 3; g.strokeRect(14, 14, w - 28, h - 28); });
     const mc = (cx0 + 0.56 + cx1) / 2, fz = zc - 0.1;
     R(mc - 0.55, fz - 0.02, mc + 0.55, fz, 0.7, 1.45, 0x2a1a10); k.label('mirror', 1.0, 0.6, [mc, 1.45, fz - 0.026], [0, Math.PI, 0], { tex: mir });
     const arch = new THREE.TorusGeometry(0.6, 0.05, 6, 18, Math.PI); arch.rotateY(Math.PI); k.parts.push(part(arch, 0x7a3020, [mc, 1.8, fz - 0.02], [0, 0, 0], [1, 0.35, 1]));
@@ -2768,11 +2653,9 @@ export async function buildPub(scene) {
     for (const x of [mc - 0.86, mc + 0.86]) { k.box(0.1, 0.16, 0.05, x, 2.0, fz - 0.03, 0x1a1a1a); k.lamp(x, 2.08, fz - 0.07, 0xffd8a0, 0.05); sconceGlow(k, x, 2.0, fz - 0.09, x, fz + 1); }
     k.lamp(mc, H - 0.01, zc - 0.6, 0xfffbe8, 0.04); k.light(mc, 2.2, zc - 1.0, 0xffc884, 2.5, 4);
     // a fern in a pot by the window and the pillar, like the photo
-    if (late()) await breath();
-    pottedPlant(k, -5.55, zc - 0.42, { s: 0.95, pot: 0x5a3a22, fronds: 22 });
+    if (late()) await breath(); pottedPlant(k, -5.55, zc - 0.42, { s: 0.95, pot: 0x5a3a22, fronds: 22 });
     // posters on the pillar and brick
-    if (late()) await breath();
-    k.label('MATCH NIGHT — ALL GAMES SHOWN (RONNIE: ALL PIES EATEN)', 0.42, 0.6, [PIL2_X + 0.29, 1.6, zc - 0.35], [0, Math.PI / 2, 0], { bg: '#1a1a3a', fg: '#ffd400', border: '#c9a24a', size: 36 });
+    if (late()) await breath(); k.label('MATCH NIGHT — ALL GAMES SHOWN (RONNIE: ALL PIES EATEN)', 0.42, 0.6, [PIL2_X + 0.29, 1.6, zc - 0.35], [0, Math.PI / 2, 0], { bg: '#1a1a3a', fg: '#ffd400', border: '#c9a24a', size: 36 });
   }
   // ---- the corridor and its back door: a half-glazed door hooked open against the wall, the push bar, an EXIT sign,
   // a BEER GARDEN finger sign, downlights, a framed print, a fire extinguisher, a coir mat; outside a step, a lantern
@@ -2870,12 +2753,10 @@ export async function buildPub(scene) {
       regTV(k.label('tv', 1.22, 0.69, [x + 0.0805, ty, tz], [0, Math.PI / 2, 0], { tex: tvTex(), glow: true }), 1.22, 0.69); }
     k.light(x + 0.6, 2.5, zc, 0xff3a3a, 2.2, 4); k.lamp(x + 0.08, 2.92, Z(1215), 0xff4040, 0.06);
   };
-  if (late()) await breath();
-  dresser();
+  if (late()) await breath(); dresser();
   // real warm lights over the bar and the middle of the room
   k.light(X(720), 2.3, Z(900), 0xffb060, 7, 9);
-  if (late()) await breath();
-  k.light(X(420), 2.4, Z(1050), 0xffc884, 5, 10);
+  if (late()) await breath(); k.light(X(420), 2.4, Z(1050), 0xffc884, 5, 10);
   k.light(X(320), 2.4, Z(780), 0xffc884, 4, 7);
   k.pool(PX, 0, PZ, 2.2, 0xffe0b0);
 
@@ -2891,8 +2772,7 @@ export async function buildPub(scene) {
     const flr = (x0, z0, x1, z1, tex, rep2, y = 0.004) => { const m = k.floor(x0, z0, x1, z1, tex, y, rep2); return m; };
     // ---- the back of the pub from outside: black weatherboard with white windows, a brick wing, a tiled roof
     const weather = canvasTex(256, 128, (g, w, h) => { for (let y = 0; y < h; y += 16) { g.fillStyle = '#1e2228'; g.fillRect(0, y, w, 16); g.fillStyle = '#2a2e36'; g.fillRect(0, y, w, 4); g.fillStyle = '#121418'; g.fillRect(0, y + 14, w, 2); } });
-    if (late()) await breath();
-    const brickO = oldBrickTex();
+    if (late()) await breath(); const brickO = oldBrickTex();
     // upstairs: weatherboard right along the back of the building
     const CX0 = X(195), CX1 = X(715);
     const WX0 = CX0 - 0.1;      // the building's back-left corner: the corridor's outside wall (the restaurant is a lower building further left and forward)
@@ -2918,8 +2798,7 @@ export async function buildPub(scene) {
     { const rf = new THREE.PlaneGeometry(GX1 - B.x0 + 0.6, 4.2), tiles = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#7a3a2a'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 16) for (let x = (y / 16 % 2) * 12; x < w; x += 24) { g.fillStyle = ['#8a4a32', '#6a3222', '#9a5238'][(x + y) % 3]; g.fillRect(x + 1, y + 1, 22, 14); } }); tiles.wrapS = tiles.wrapT = THREE.RepeatWrapping; tiles.repeat.set(Math.round(4 * (GX1 - B.x0 + 0.6) / 4.2), 4);      // (as many across as fit at the tiles' own shape: 16 had them three times too wide)
       const m = new THREE.Mesh(rf, new THREE.MeshLambertMaterial({ map: tiles, side: THREE.DoubleSide })); m.rotation.x = -Math.PI / 2 + 0.6;
       for (const [x0, x1, z] of [[WX0 - 0.3, CX0, GZ], [CX1, GX1 + 0.3, GZ], [CX0 - 0.1, CX1 + 0.1, GZ]]) { const r = m.clone(); r.geometry = new THREE.PlaneGeometry(x1 - x0, 4.2); { const u = r.geometry.attributes.uv; for (let i = 0; i < u.count; i++) u.setX(i, u.getX(i) * (x1 - x0) / (GX1 - B.x0 + 0.6)); }      /* (the tiles their own size: the whole roof's 16 across squeezed into each short piece) */ r.position.set((x0 + x1) / 2, H + 3.9 + 1.2, z - 1.6); scene.add(r); } }
-    if (late()) await breath();
-    k.box(1.9, 0.08, 0.94, (2.93 + 4.63) / 2, 2.55, GZ + 0.58, 0x1a1a1a); for (const sd of [-1, 1]) k.box(0.05, 0.05, 1.0, (2.93 + 4.63) / 2 + sd * 0.9, 2.45, GZ + 0.55, 0x1a1a1a, { rot: [0.5, 0, 0] });   // a canopy over the door
+    if (late()) await breath(); k.box(1.9, 0.08, 0.94, (2.93 + 4.63) / 2, 2.55, GZ + 0.58, 0x1a1a1a); for (const sd of [-1, 1]) k.box(0.05, 0.05, 1.0, (2.93 + 4.63) / 2 + sd * 0.9, 2.45, GZ + 0.55, 0x1a1a1a, { rot: [0.5, 0, 0] });   // a canopy over the door
     k.lamp(2.6, 2.3, GZ + 0.2, 0xfff0d0, 0.06); k.lamp(5.0, 2.3, GZ + 0.2, 0xfff0d0, 0.06);
     // (everything from here on is laid out the other way round, then mirrored so the river is on the right as you walk out)
     const mark = { p: k.parts.length, c: k.colliders.length, b: k.blockers.length, s: k.spawns.length, l: (k.lights || []).length, o: scene.children.length, r: (k.boxRec || []).length,
@@ -2944,12 +2823,10 @@ export async function buildPub(scene) {
         P(new THREE.SphereGeometry(0.035, 10, 8), DKW, 0.45, s, h + 0.115, YA); } };
     const railX = (x0, x1, z, h = 1.0) => { railPart(true, x0, x1, z, h, 0); blk(x0, z - 0.06, x1, z + 0.06, h); };
     const railZ = (x, z0, z1, h = 1.0, y0 = 0) => { railPart(false, z0, z1, x, h, y0); blk(x - 0.06, z0, x + 0.06, z1, h + y0); };
-    if (late()) await breath();
-    railX(GX0, -6.4, 19.4); railX(-4.8, 5.4, 19.4); railX(7.0, GX1, 19.4); railZ(GX0, GZ + 0.11, 19.28);
+    if (late()) await breath(); railX(GX0, -6.4, 19.4); railX(-4.8, 5.4, 19.4); railX(7.0, GX1, 19.4); railZ(GX0, GZ + 0.11, 19.28);
     // picnic bench: top of five planks, two seats, A-frame legs, cross braces (local x along the table)
     // (the parasols: Thatchers Gold, as in a real pub's garden (real brands: the owner's call): gold, an apple with its leaf and stalk, the name up each panel)
-    if (late()) await breath();
-    const UMB = canvasTex(128, 256, (g, w, h) => { g.fillStyle = '#e8b923'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,0.18)'; for (let x = 0; x < w; x += 32) g.fillRect(x, 0, 4, h);
+    if (late()) await breath(); const UMB = canvasTex(128, 256, (g, w, h) => { g.fillStyle = '#e8b923'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,0.18)'; for (let x = 0; x < w; x += 32) g.fillRect(x, 0, 4, h);
       const ay = h * 0.34; g.fillStyle = '#9a1a22'; g.beginPath(); g.arc(w / 2 - 8, ay, 16, 0, 6.3); g.arc(w / 2 + 8, ay, 16, 0, 6.3); g.fill();
       g.fillStyle = 'rgba(255,255,255,0.3)'; g.beginPath(); g.ellipse(w / 2 - 12, ay - 6, 4, 7, 0.5, 0, 6.3); g.fill();
       g.strokeStyle = '#4a2a10'; g.lineWidth = 3; g.beginPath(); g.moveTo(w / 2, ay - 12); g.quadraticCurveTo(w / 2 + 1, ay - 20, w / 2 + 4, ay - 25); g.stroke();
@@ -3050,8 +2927,7 @@ export async function buildPub(scene) {
         for (let i = 0; i < 6; i++) { const a2 = i / 6 * Math.PI * 2 + y * 3; Pt(new THREE.SphereGeometry(0.006, 6, 4), 0x3a3a3a, KM, 0.5, x + Math.cos(a2) * (r + 0.004), y, z + Math.sin(a2) * (r + 0.004)); } }
       Pt(lathe([[0, 0], [0.34, 0], [0.355, 0.006], [0.36, 0.02], [0.355, 0.034], [0.34, 0.04], [0, 0.04]], 32), 0x5a3a20, KW, 0.4, x, 0.9, z, [0, 0, 0], XA);
       k.colliders.push({ min: new THREE.Vector3(x - 0.25, 0.88, z - 0.25), max: new THREE.Vector3(x + 0.25, 0.94, z + 0.25) }); blk(x - 0.33, z - 0.33, x + 0.33, z + 0.33, 0.94); k.spawns.push(new THREE.Vector3(x, 1.0, z)); };
-    if (late()) await breath();
-    const HEDGE = hedgeTex(), hedge = (x0, z0, x1, z1, h = 1.3) => leafyHedge(k, x0, z0, x1, z1, h, { step: 0.26, r: 0.17, core: 0x467438, clean: true, coreTex: HEDGE });   // (fewer, bigger, evener cards: a clipped hedge, not noise)
+    if (late()) await breath(); const HEDGE = hedgeTex(), hedge = (x0, z0, x1, z1, h = 1.3) => leafyHedge(k, x0, z0, x1, z1, h, { step: 0.26, r: 0.17, core: 0x467438, clean: true, coreTex: HEDGE });   // (fewer, bigger, evener cards: a clipped hedge, not noise)
     // a low trellis under the hedges (2.31.192): posts with pyramid caps about 1.8m apart, a capping rail, a bottom rail,
     // and diamond laths both ways between them in two layers, each lath cut off square at the rails and the posts
     const lattice = (x0, x1, z) => { const yb = 0.08, yt = 0.52, nn = Math.max(1, Math.round((x1 - x0) / 1.8)), ps = [];
@@ -3083,13 +2959,10 @@ export async function buildPub(scene) {
     // (these straddle the line the garden is widened at, z 19.3: they stay where they are, whole; without keepZ the
     // far end of each, its legs and end grain, was moved 1m away from the rest: tests/mapaudit)
     const keepZ = (f) => { const m0 = k.parts.length, s0 = k.spawns.length; f(); for (let i = m0; i < k.parts.length; i++) k.parts[i].userData.keepZ = true; for (let i = s0; i < k.spawns.length; i++) k.spawns[i].keepZ = true; };      // (its food spots too: one was moved off the round table into thin air by the railing)
-    if (late()) await breath();
-    keepZ(() => { for (const x of [-8.6, -3.6, -1.6, 0.4, 2.4, 4.4]) bench(x, 18.75, Math.PI / 2, 0, x === 0.4 ? true : false); });   // (and room to get by behind them, along the rail: the stream's Imposter job is fished from there; at 18.95 the gap was too tight to stand in)   // longways, out from the building: a clear walkway in front of them (none in front of the door)
+    if (late()) await breath(); keepZ(() => { for (const x of [-8.6, -3.6, -1.6, 0.4, 2.4, 4.4]) bench(x, 18.75, Math.PI / 2, 0, x === 0.4 ? true : false); });   // (and room to get by behind them, along the rail: the stream's Imposter job is fished from there; at 18.95 the gap was too tight to stand in)   // longways, out from the building: a clear walkway in front of them (none in front of the door)
     for (const [x, c] of []) { R(x - 0.3, 19.68, x + 0.3, 20.28, 0.42, 0.21, c, { collide: true, block: true }); R(x - 0.3, 19.68, x + 0.3, 20.28, 0.05, 0.445, 0xffffff); }
-    if (late()) await breath();
-    { const px = 8.85, pz = 19.3; keepZ(() => roundT(px, pz)); const pm = new THREE.MeshLambertMaterial({ color: 0xc8189a, side: THREE.DoubleSide }); MM.compose(V3.set(px, 2.05, pz), QQ.identity(), S1); k.instance(openG, pm, MM.clone()); MM.compose(V3.set(px, 0, pz), QQ.identity(), S1); k.instance(poleG, poleM, MM.clone()); }
-    if (late()) await breath();
-    lampPost(7.4, 19.0);
+    if (late()) await breath(); { const px = 8.85, pz = 19.3; keepZ(() => roundT(px, pz)); const pm = new THREE.MeshLambertMaterial({ color: 0xc8189a, side: THREE.DoubleSide }); MM.compose(V3.set(px, 2.05, pz), QQ.identity(), S1); k.instance(openG, pm, MM.clone()); MM.compose(V3.set(px, 0, pz), QQ.identity(), S1); k.instance(poleG, poleM, MM.clone()); }
+    if (late()) await breath(); lampPost(7.4, 19.0);
     // ---- the stream: slate chippings, sleeper edges, bright green water, mooring posts, reeds; the bridge over it
     flr(GX0, 19.4, GX1, 20.02, SLATE, 0.6, 0.003); flr(GX0, 21.98, GX1, 22.9, SLATE, 0.6, 0.003);   // slate chippings either side of the water
     for (const z of [19.95, 22.05]) R(GX0, z - 0.06, GX1 + 7, z + 0.06, 0.25, -0.12, 0x3a3a34);   // the stream's sides
@@ -3121,21 +2994,17 @@ export async function buildPub(scene) {
       k.colliders.push({ min: new THREE.Vector3(bx0, -0.2, bz0), max: new THREE.Vector3(bx1, 0.2, bz1) });
     }
     // ---- the garden's near side: lattice under hedges, a gap for the bridge
-    if (late()) await breath();
-    lattice(GX0 + 0.06, -6.5, 23.0); lattice(-4.7, 5.3, 23.0); lattice(7.0, 7.3, 23.0); hedge(GX0, 23.0, -6.5, 23.7, 1.25); hedge(-4.7, 23.0, 5.3, 23.7, 1.25); hedge(7.1, 23.0, 7.6, 23.7, 1.25);
+    if (late()) await breath(); lattice(GX0 + 0.06, -6.5, 23.0); lattice(-4.7, 5.3, 23.0); lattice(7.0, 7.3, 23.0); hedge(GX0, 23.0, -6.5, 23.7, 1.25); hedge(-4.7, 23.0, 5.3, 23.7, 1.25); hedge(7.1, 23.0, 7.6, 23.7, 1.25);
     // ---- the patio: block paving, rows of picnic benches, the outdoor bar in the middle
-    if (late()) await breath();
-    flr(GX0, 22.9, 7.6, GZ1, PAVE, 0.9, 0.005); flr(7.6, GZ1 - 2, GX1, GZ1, PAVE, 0.9, 0.005);      // (and on past the end of the raised deck, out to the back fence: no floor there showed the low land 33cm down)
-    if (late()) await breath();
-    railZ(GX0, 22.9, GZ1); hedge(GX0 + 0.08, 27.0, GX0 + 0.8, GZ1 - 0.1, 1.6);
+    if (late()) await breath(); flr(GX0, 22.9, 7.6, GZ1, PAVE, 0.9, 0.005); flr(7.6, GZ1 - 2, GX1, GZ1, PAVE, 0.9, 0.005);      // (and on past the end of the raised deck, out to the back fence: no floor there showed the low land 33cm down)
+    if (late()) await breath(); railZ(GX0, 22.9, GZ1); hedge(GX0 + 0.08, 27.0, GX0 + 0.8, GZ1 - 0.1, 1.6);
     // the smoking shelter on the left (2.31.192): a timber frame (posts, beams, sloping side rails, a purlin), shiplap boarding
     // inside it on three sides, a corrugated roof falling to the front with a fascia, a box gutter and its downpipe; three
     // stools (turned seats, splayed legs, foot rings, backs), a poseur table with an ashtray, a steel cigarette bin on the
     // wall and a bulkhead light
     { const sx0 = GX0 + 0.1, sx1 = GX0 + 2.6, sz0 = 23.9, sz1 = 26.8, SL = Math.tan(0.08), yR = (x) => 2.42 - (x - sx0) * SL;   // the roof sheet's underside
       const POST = 0x2a2420, BOARD = [0x3a2e26, 0x342a22, 0x3e3228], STEEL = 0x9aa0a6, xb = sx0 + 0.05, xf = sx1 - 0.06, zm = (sz0 + sz1) / 2;   // (the front posts 1cm back: a bench end stops at them)
-      if (late()) await breath();
-      for (const x of [xb, xf]) { for (const z of [sz0 + 0.05, sz1 - 0.05, ...(x === xb ? [zm] : [])]) { Pt(bev(0.1, yR(x) - 0.15, 0.1, 0.008), POST, KW, 0.3, x, (yR(x) - 0.15) / 2, z, [0, 0, 0], YA);
+      if (late()) await breath(); for (const x of [xb, xf]) { for (const z of [sz0 + 0.05, sz1 - 0.05, ...(x === xb ? [zm] : [])]) { Pt(bev(0.1, yR(x) - 0.15, 0.1, 0.008), POST, KW, 0.3, x, (yR(x) - 0.15) / 2, z, [0, 0, 0], YA);
           Pt(bev(0.13, 0.006, 0.13, 0.002), 0x222222, KM, 0.5, x, 0.003, z); }      // the posts on steel shoes
         Pt(bev(0.1, 0.15, sz1 - sz0, 0.008), POST, KW, 0.3, x, yR(x) - 0.075, zm, [0, 0, 0], ZA); }   // the beams
       for (const z of [sz0 + 0.05, sz1 - 0.05]) Pt(bev(xf - xb - 0.1, 0.12, 0.08, 0.006), POST, KW, 0.3, (xb + xf) / 2, yR((xb + xf) / 2) - 0.06, z, [0, 0, -0.08], XA);   // the side rails, on the slope
@@ -3166,24 +3035,17 @@ export async function buildPub(scene) {
         Pt(bev(0.24, 0.42, 0.12, 0.012), 0x5a6066, KM, 0.6, bx, 1.15, bz); Pt(bev(0.22, 0.012, 0.1, 0.004), 0x2a2e32, KM, 0.5, bx, 1.366, bz); Pt(bev(0.16, 0.004, 0.02, 0.002), 0x111111, KP, 0.3, bx, 1.374, bz);
         for (let i = 0; i < 5; i++) Pt(bev(0.012, 0.004, 0.07, 0.001), 0x9aa0a6, KM, 0.6, bx - 0.08 + i * 0.04, 1.374, bz); }
       { const ly = 2.0, lx = sx0 + 0.122;      // the bulkhead light on the back wall
-        if (late()) await breath();
-        Pt(bev(0.06, 0.14, 0.26, 0.02, 2), 0x1a1a1a, KP, 0.4, lx + 0.03, ly, zm); Pt(bev(0.012, 0.1, 0.22, 0.012, 2), 0xfff4d8, KG, 0.9, lx + 0.064, ly, zm); k.lamp(lx + 0.08, ly, zm, 0xfff0d0, 0.05); } }
+        if (late()) await breath(); Pt(bev(0.06, 0.14, 0.26, 0.02, 2), 0x1a1a1a, KP, 0.4, lx + 0.03, ly, zm); Pt(bev(0.012, 0.1, 0.22, 0.012, 2), 0xfff4d8, KG, 0.9, lx + 0.064, ly, zm); k.lamp(lx + 0.08, ly, zm, 0xfff0d0, 0.05); } }
     // benches in rows like the photo (umbrellas furled, a few open), barrels for standing
     // (the patio's furniture, from here to the planters, is kept as its own piece: the Boss Fight in the beer garden stacks
     // it all away for a clear arena, and puts it back after. See patioMark / room.patio below)
     const patioMark = { cd: leafCards(k).length, p: k.parts.length, c: k.colliders.length, b: k.blockers.length, s: k.spawns.length, inst: new Map([...(k.inst || new Map())].map(([key, v]) => [key, v.list.length])) };
-    if (late()) await breath();
-    for (const x of [-3.4, -0.6, 2.2]) { if (late()) await breath(); bench(x, 24.8, 0, 0, x === -3.4 ? true : false); }
-    if (late()) await breath();
-    for (const x of [-6.3, -3.6]) bench(x, 27.4, 0, 0, false);      // (the first clear of the smoking shelter)
-    if (late()) await breath();
-    for (const z of [29.6, 32.4, 35.2]) { if (late()) await breath(); bench(-7.6, z, Math.PI / 2, 0, z === 32.4 ? false : null); }
-    if (late()) await breath();
-    for (const [x, z, u] of [[4.6, 27.0, false], [4.6, 29.8, true], [4.6, 32.6, false], [4.6, 35.4, false]]) { if (late()) await breath(); bench(x, z, 0, 0, u); }
-    if (late()) await breath();
-    for (const x of [-6.0, -3.0, 0.0, 3.0]) { if (late()) await breath(); roundT(x, 38.6, 0, x === 0 ? true : false); }
-    if (late()) await breath();
-    barrel(-5.4, 30.9); barrel(2.6, 26.9); barrel(2.8, 37.0); barrel(-5.6, 35.6);
+    if (late()) await breath(); for (const x of [-3.4, -0.6, 2.2]) { if (late()) await breath(); bench(x, 24.8, 0, 0, x === -3.4 ? true : false); }
+    if (late()) await breath(); for (const x of [-6.3, -3.6]) bench(x, 27.4, 0, 0, false);      // (the first clear of the smoking shelter)
+    if (late()) await breath(); for (const z of [29.6, 32.4, 35.2]) { if (late()) await breath(); bench(-7.6, z, Math.PI / 2, 0, z === 32.4 ? false : null); }
+    if (late()) await breath(); for (const [x, z, u] of [[4.6, 27.0, false], [4.6, 29.8, true], [4.6, 32.6, false], [4.6, 35.4, false]]) { if (late()) await breath(); bench(x, z, 0, 0, u); }
+    if (late()) await breath(); for (const x of [-6.0, -3.0, 0.0, 3.0]) { if (late()) await breath(); roundT(x, 38.6, 0, x === 0 ? true : false); }
+    if (late()) await breath(); barrel(-5.4, 30.9); barrel(2.6, 26.9); barrel(2.8, 37.0); barrel(-5.6, 35.6);
     // planters, full of flowers (2.31.187): a timber planter (corner posts with ball finials, boards on every side, a
     // capping rail, the soil), leafy plants and flowers on stems (a cup of petals, a seed head)
     const planter = (x, z) => { const PW = 0x5a3a20, PD = 0x4a2e18;
@@ -3201,10 +3063,8 @@ export async function buildPub(scene) {
         Pt(new THREE.CylinderGeometry(0.004, 0.005, fy - 0.47, 4), 0x3a6a2a, KF, 0.1, fx, (fy + 0.47) / 2, fz);                // the stem
         Pt(lathe([[0, 0], [0.012, 0.004], [0.034, 0.016], [0.04, 0.026], [0.03, 0.022], [0.01, 0.012], [0, 0.012]], 10), col, KF, 0.25, fx, fy - 0.012, fz);   // the petals
         Pt(new THREE.SphereGeometry(0.011, 8, 6), i % 4 === 1 ? 0xc87a10 : 0xffd23a, KF, 0.2, fx, fy + 0.004, fz); } };
-    if (late()) await breath();
-    for (const [x, z] of [[1.6, 26.9], [-4.6, 37.0]]) planter(x, z);
-    if (late()) await breath();
-    patioMark.end = { cd: leafCards(k).length, p: k.parts.length, c: k.colliders.length, b: k.blockers.length, s: k.spawns.length, inst: new Map([...(k.inst || new Map())].map(([key, v]) => [key, v.list.length])) };
+    if (late()) await breath(); for (const [x, z] of [[1.6, 26.9], [-4.6, 37.0]]) planter(x, z);
+    if (late()) await breath(); patioMark.end = { cd: leafCards(k).length, p: k.parts.length, c: k.colliders.length, b: k.blockers.length, s: k.spawns.length, inst: new Map([...(k.inst || new Map())].map(([key, v]) => [key, v.list.length])) };
     // ---- the outdoor bar (2.31.187, the remodel): an octagon on a low boarded platform with a nosed edge; chamfered
     // posts on plinth blocks with capitals and knee braces up to a moulded ring beam; a balustrade either side of the
     // open front (handrail, bottom rail, square balusters, newels with ball caps); panelled counters (stiles, rails,
@@ -3272,12 +3132,10 @@ export async function buildPub(scene) {
         for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; W(BT.clone(), [0x2e5a2a, 0x8a4a1a, 0xd4a017, 0xe8e8e8][i % 4], KG, 0.85, gx + Math.cos(a) * 0.75, 1.2, gz + Math.sin(a) * 0.75, 0, YA); }
         blk(gx - 0.95, gz - 0.95, gx + 0.95, gz + 0.95, 1.2); for (let i = 0; i < 8; i++) { const a = ang(i) + Math.PI / 8; k.lamp(gx + Math.cos(a) * (RR - 0.4), top - 0.05, gz + Math.sin(a) * (RR - 0.4), 0xffe2a8, 0.05); } }
     };
-    if (late()) await breath();
-    outdoorBar();
+    if (late()) await breath(); outdoorBar();
     { const gx = -1.2, gz = 31.4, RR = 3.2, top = 2.65, ang = (i) => i / 8 * Math.PI * 2 + Math.PI / 8;
       // the roof: an octagonal cone of dark shingles, a ring beam, a finial
-      if (late()) await breath();
-      const sh = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#6a5446'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 14) for (let x = (y / 14 % 2) * 10; x < w; x += 20) { g.fillStyle = ['#8a6c54', '#9c7c60', '#7e624c', '#a48466'][(x * 3 + y * 7) % 4]; g.fillRect(x + 1, y + 1, 18, 12); g.fillStyle = 'rgba(255,235,200,0.18)'; g.fillRect(x + 1, y + 1, 18, 2); g.fillStyle = 'rgba(30,18,10,0.4)'; g.fillRect(x, y + 12, 20, 2); } }); sh.wrapS = sh.wrapT = THREE.RepeatWrapping; sh.repeat.set(6, 3);
+      if (late()) await breath(); const sh = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#6a5446'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 14) for (let x = (y / 14 % 2) * 10; x < w; x += 20) { g.fillStyle = ['#8a6c54', '#9c7c60', '#7e624c', '#a48466'][(x * 3 + y * 7) % 4]; g.fillRect(x + 1, y + 1, 18, 12); g.fillStyle = 'rgba(255,235,200,0.18)'; g.fillRect(x + 1, y + 1, 18, 2); g.fillStyle = 'rgba(30,18,10,0.4)'; g.fillRect(x, y + 12, 20, 2); } }); sh.wrapS = sh.wrapT = THREE.RepeatWrapping; sh.repeat.set(6, 3);
       const roof = new THREE.ConeGeometry(RR + 0.75, 2.3, 8, 1, false); roof.rotateY(Math.PI / 8);
       const rm = new THREE.Mesh(roof, new THREE.MeshLambertMaterial({ map: sh, emissive: 0x3a4048, emissiveMap: sh })); rm.position.set(gx, top + 1.15, gz); scene.add(rm);      // (a sky-tinted fill: the cone's steep north side only sees the sky, never a black silhouette)
       { const oct = (r) => Array.from({ length: 8 }, (_, i) => new THREE.Vector2(r * Math.cos(ang(i)), -r * Math.sin(ang(i)))), sh2 = new THREE.Shape(oct(RR + 0.1)); sh2.holes.push(new THREE.Path(oct(RR - 0.1).reverse()));      // (the hole wound the other way round: ExtrudeGeometry only fixes that when it flips the outline, so the inside faced out)   // the ring beam: a solid octagonal frame on the capitals
@@ -3308,10 +3166,8 @@ export async function buildPub(scene) {
       for (const x of [7.38, 7.53]) Pt(bev(0.14, 0.028, L, 0.006), 0x4e3e30, KW, 0.3, x, 0.136, zc, [0, 0, 0], ZA);
       Pt(bev(0.024, 0.15, L, 0.004), 0x3a2e28, KW, 0.3, 7.588, 0.225, zc, [0, 0, 0], ZA); Pt(bev(0.05, 0.03, L, 0.012, 2), 0x4e3e30, KW, 0.35, 7.575, 0.315, zc, [0, 0, 0], ZA);
       Pt(bev(GX1 - 7.6, 0.3, 0.024, 0.004), 0x3a2e28, KW, 0.3, (7.6 + GX1) / 2, 0.15, za - 0.012, [0, 0, 0], XA); }
-    if (late()) await breath();
-    railZ(GX1 - 0.05, 19.4, GZ1 - 2, 1.0, 0.3); railX(7.6, GX1, GZ1 - 2, 1.0);
-    if (late()) await breath();
-    for (const z of [24.4, 27.4, 30.4, 33.4, 36.4]) { if (late()) await breath(); roundT(9.2, z, 0.3, true); }
+    if (late()) await breath(); railZ(GX1 - 0.05, 19.4, GZ1 - 2, 1.0, 0.3); railX(7.6, GX1, GZ1 - 2, 1.0);
+    if (late()) await breath(); for (const z of [24.4, 27.4, 30.4, 33.4, 36.4]) { if (late()) await breath(); roundT(9.2, z, 0.3, true); }
     for (const z of [25.9, 31.9]) { R(10.05, z - 0.5, 10.6, z + 0.5, 0.55, 0.575, 0x5a3a20, { block: true }); for (const dz of [-0.3, 0.05, 0.38]) leafyBall(k, 10.32, 0.98, z + dz, 0.26, { n: 28, r: 0.075 }); }
     for (const z of [23.0, 29.0, 35.0]) lampPost(10.55, z, 0.3);
     // ---- the river beyond the railing: reeds on the bank, the water, the far bank
@@ -3322,36 +3178,26 @@ export async function buildPub(scene) {
           k.box(0.025, h, 0.06, x, h / 2 - 0.035, z, [0x6a9a3a, 0x8aa84a, 0x5a8a2a, 0xa8b860][i % 4], { rot: [rx, ry, rz] }); } }
     }
     // ---- the far end: hedges and a fence, the houses beyond, trees
-    if (late()) await breath();
-    hedge(GX0 + 0.1, GZ1 - 0.9, 7.6, GZ1 - 0.1, 1.7); railX(GX0, GX1, GZ1 - 0.05, 1.8);
+    if (late()) await breath(); hedge(GX0 + 0.1, GZ1 - 0.9, 7.6, GZ1 - 0.1, 1.7); railX(GX0, GX1, GZ1 - 0.05, 1.8);
     // the houses round the garden: a terrace across the end (their back gardens run up to the pub's fence), another down the left
-    if (late()) await breath();
-    terrace(k, scene, { ox: -18.4, oz: GZ1 + 8.5, ry: 0, n: 6, w: 4.9, D: 7.6, garden: 8.3, brick: brickO, seed: 2 });
-    if (late()) await breath();
-    terrace(k, scene, { ox: -19.0, oz: 16.4, ry: -Math.PI / 2, n: 6, w: 4.6, D: 7.4, garden: 8.8, brick: brickO, seed: 5 });
-    if (late()) await breath();
-    for (const [x, z, r] of [[-11.5, 30, 2.4], [-12, 40, 2.8], [6, GZ1 + 2.0, 1.8], [12, GZ1 + 4, 2.6], [-6, GZ1 + 2.5, 1.6]]) { if (late()) await breath(); Pt(lathe([[0, 0], [0.42, 0], [0.32, 0.06], [0.26, 0.25], [0.22, 1.5], [0.18, 3.4], [0, 3.42]], 10), 0x5a4030, KW, 0.15, x, 0, z, [0, 0, 0], YA);
+    if (late()) await breath(); terrace(k, scene, { ox: -18.4, oz: GZ1 + 8.5, ry: 0, n: 6, w: 4.9, D: 7.6, garden: 8.3, brick: brickO, seed: 2 });
+    if (late()) await breath(); terrace(k, scene, { ox: -19.0, oz: 16.4, ry: -Math.PI / 2, n: 6, w: 4.6, D: 7.4, garden: 8.8, brick: brickO, seed: 5 });
+    if (late()) await breath(); for (const [x, z, r] of [[-11.5, 30, 2.4], [-12, 40, 2.8], [6, GZ1 + 2.0, 1.8], [12, GZ1 + 4, 2.6], [-6, GZ1 + 2.5, 1.6]]) { if (late()) await breath(); Pt(lathe([[0, 0], [0.42, 0], [0.32, 0.06], [0.26, 0.25], [0.22, 1.5], [0.18, 3.4], [0, 3.42]], 10), 0x5a4030, KW, 0.15, x, 0, z, [0, 0, 0], YA);
       for (let i = 0; i < 3; i++) { if (late()) await breath(); const a = i * 2.1, g = new THREE.CylinderGeometry(0.06, 0.11, 1.35, 6); g.rotateZ(-0.6); g.rotateY(-a); Pt(g, 0x5a4030, KW, 0.15, x + Math.cos(a) * 0.36, 3.35, z + Math.sin(a) * 0.36, [0, 0, 0], YA); } leafyBall(k, x, 3.9, z, r); leafyBall(k, x + r * 0.45, 3.5, z - r * 0.3, r * 0.65); leafyBall(k, x - r * 0.4, 3.7, z + r * 0.35, r * 0.6); }
     // ---- sunshine
     k.light(-2, 9, 28, 0xfff4e0, 3.2, 26); k.light(6, 8, 21, 0xfff4e0, 2.4, 16); k.light(9, 7, 34, 0xfff4e0, 2.2, 16);
     for (const [x, z] of [[-2, 28], [6, 22], [9, 33], [-6, 36]]) k.pool(x, 0, z, 8, 0xfff8e0);
-    if (late()) await breath();
-    shiftGarden(k, scene, mark, 19.3, DW); for (const p of POSTS) { if (late()) await breath(); if (p[1] > 19.3) p[1] += DW; } railZ(GX0, 19.28, 19.4 + DW);
-    if (late()) await breath();
-    mirrorGarden(k, scene, mark, GX0 + GX1);
-    if (late()) await breath();
-    for (const [x, z, a, brand] of barFonts) fontBadge(k, [GX0 + GX1 - x, 1.42, z + DW], -a, brand);      // (where the garden's turning and moving back took the bar)
-    if (late()) await breath();
-    patio = takePatio(k, scene, patioMark);
-    if (late()) await breath();
-    buildLake(k, scene);
+    if (late()) await breath(); shiftGarden(k, scene, mark, 19.3, DW); for (const p of POSTS) { if (late()) await breath(); if (p[1] > 19.3) p[1] += DW; } railZ(GX0, 19.28, 19.4 + DW);
+    if (late()) await breath(); mirrorGarden(k, scene, mark, GX0 + GX1);
+    if (late()) await breath(); for (const [x, z, a, brand] of barFonts) fontBadge(k, [GX0 + GX1 - x, 1.42, z + DW], -a, brand);      // (where the garden's turning and moving back took the bar)
+    if (late()) await breath(); patio = takePatio(k, scene, patioMark);
+    if (late()) await breath(); buildLake(k, scene);
   }
   // ---------------- the walls: dark wood skirting, embossed burgundy anaglypta to the dado, a dark dado rail,
   // cream damask paper above, a moulded cornice, and old framed pictures here and there (never on top of a sign)
   // the ceiling's downlights, each one moved (or left out) where its trim would run into a wall's cornice, a bulkhead or a canopy
   const deepIn = (x, z, m) => [[0, 0], [m, 0], [-m, 0], [0, m], [0, -m]].every(([a, b]) => inside(x + a, z + b) && !inNewArea(x + a, z + b)) && !(k.colliders || []).some(c => c.max.y > H - 0.3 && x > c.min.x - m && x < c.max.x + m && z > c.min.z - m && z < c.max.z + m);
-  if (late()) await breath();
-  for (const [x0, z0] of downAt) { const clear = (x, z) => !(k.boxRec || []).some(r => r.max[1] > H - 0.06 && (r.min[1] < 0.05 || r.min[1] > 1.9) && x > r.min[0] - 0.19 && x < r.max[0] + 0.19 && z > r.min[2] - 0.19 && z < r.max[2] + 0.19);
+  if (late()) await breath(); for (const [x0, z0] of downAt) { const clear = (x, z) => !(k.boxRec || []).some(r => r.max[1] > H - 0.06 && (r.min[1] < 0.05 || r.min[1] > 1.9) && x > r.min[0] - 0.19 && x < r.max[0] + 0.19 && z > r.min[2] - 0.19 && z < r.max[2] + 0.19);
     const spot = [[0, 0], [0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3], [0.3, 0.3], [-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3]].map(([dx, dz]) => [x0 + dx, z0 + dz]).find(([x, z]) => clear(x, z) && deepIn(x, z, 0.2));
     if (spot) k.lamp(spot[0], H - 0.01, spot[1], 0xfffbe8, 0.035, true, 'down'); }
   // on the ceiling, clear of the lights and anything up there: smoke alarms (a domed body, vent slots, a test button,
@@ -3399,27 +3245,22 @@ export async function buildPub(scene) {
         const m = new THREE.Mesh(g, mat(tex)); m.position.set(x, y0 + h / 2, z); m.rotation.y = ry; scene.add(m); };
       band(0.15, 0.75, 0.006, lower, 0.5); band(0.95, H - 1.1, 0.005, upper, 0.6);
       { const [x0, z0] = at(0.08, 0), [x1, z1] = at(LW - 0.08, 0); dressSeg(x0, z0, x1, z1, nx, nz, t0); }
-      if (late()) await breath();
-      { const [px, pz] = at(LW / 2, t0 + 0.006); pictureAt(px, 1.72, pz, nx, nz, 0.76, 0.5, paintingTex(3)); }
+      if (late()) await breath(); { const [px, pz] = at(LW / 2, t0 + 0.006); pictureAt(px, 1.72, pz, nx, nz, 0.76, 0.5, paintingTex(3)); }
       // and the bit of the bar's back wall that shows through the way in (its face towards the entrance)
       { const x0 = X(695) - T2, x1 = X(755) + 0.02, c = Z(605) - T2, L = x1 - x0, cx = (x0 + x1) / 2;
-        if (late()) await breath();
-        k.texBox(L, 0.75, 0.006, cx, 0.15 + 0.375, c - 0.003, lower, { tile: 0.5 }); k.texBox(L, H - 1.1, 0.005, cx, 0.95 + (H - 1.1) / 2, c - 0.0025, upper, { tile: 0.6 });
+        if (late()) await breath(); k.texBox(L, 0.75, 0.006, cx, 0.15 + 0.375, c - 0.003, lower, { tile: 0.5 }); k.texBox(L, H - 1.1, 0.005, cx, 0.95 + (H - 1.1) / 2, c - 0.0025, upper, { tile: 0.6 });
         dressSeg(x0, c, x1, c, 0, -1, 0); }
       for (const s2 of [0.45, LW - 0.45]) { const [lx, lz] = at(s2, t0 + 0.006); wallLamp(lx, 1.95, lz, nx, nz); }
     }
-    if (late()) await breath();
-    const art = [0, 1, 2, 3, 4, 5].map(paintingTex);
-    if (late()) await breath();
-    const faces = k.wallFaces({ colors: new Set([WALL, PLASTER]), minH: H - 0.05, inside, skip: (f) => inNewArea(f.axis === 'x' ? f.c + f.dir * 0.25 : (f.a0 + f.a1) / 2, f.axis === 'x' ? (f.a0 + f.a1) / 2 : f.c + f.dir * 0.25) || (f.c > GZ - 0.2 && f.dir > 0 && f.axis === 'z') || f.axis === 'z' && f.c < Z(470) && f.c > Z(300) && f.dir > 0 && f.a0 > X(160) && f.a1 < X(420) });
+    if (late()) await breath(); const art = [0, 1, 2, 3, 4, 5].map(paintingTex);
+    if (late()) await breath(); const faces = k.wallFaces({ colors: new Set([WALL, PLASTER]), minH: H - 0.05, inside, skip: (f) => inNewArea(f.axis === 'x' ? f.c + f.dir * 0.25 : (f.a0 + f.a1) / 2, f.axis === 'x' ? (f.a0 + f.a1) / 2 : f.c + f.dir * 0.25) || (f.c > GZ - 0.2 && f.dir > 0 && f.axis === 'z') || f.axis === 'z' && f.c < Z(470) && f.c > Z(300) && f.dir > 0 && f.a0 > X(160) && f.a1 < X(420) });
     // where a face ends at a doorway, the rails and the skirting stop at the architrave's plinth block
     const atDoor = (f, a) => lintels.some(l => (l.alongX ? f.axis === 'z' : f.axis === 'x') && Math.abs(l.c + f.dir * T2 - f.c) < 0.01 && (Math.abs(l.a0 - a) < 0.02 || Math.abs(l.a1 - a) < 0.02));
     const fseg = (f, a0, a1) => f.axis === 'z' ? [a0, f.c, a1, f.c, 0, f.dir] : [f.c, a0, f.c, a1, f.dir, 0];
     const paper = (f, a, b, y0, h, depth, tex, tile) => { a += 0.001; b -= 0.001; const cx = (a + b) / 2, L = b - a, o = f.c + f.dir * (depth / 2 + 0.0008);
       if (f.axis === 'x') k.texBox(depth, h, L, o, y0 + h / 2, cx, tex, { tile }); else k.texBox(L, h, depth, cx, y0 + h / 2, o, tex, { tile }); };
     let n = 0;
-    if (late()) await breath();
-    for (const f of faces) { if (late()) await breath();
+    if (late()) await breath(); for (const f of faces) { if (late()) await breath();
       const inPub = f.a1 - f.a0 > 0.6, p0 = f.axis === 'z' && Math.abs(f.a0 - (X(195) + T2)) < 0.03 ? X(195) + T2 : f.a0 + (atDoor(f, f.a0) ? 0.045 : 0), p1 = f.a1 - (atDoor(f, f.a1) ? 0.045 : 0);
       paper(f, p0, p1, 0.15, 0.75, 0.004, lower, 0.5);                                         // anaglypta
       paper(f, p0, p1, 0.95, H - 1.1, 0.003, upper, 0.6);                                      // damask paper
@@ -3450,8 +3291,7 @@ export async function buildPub(scene) {
       paper(f, a0, a1, WIN_Y1, H - 0.15 - WIN_Y1, 0.003, upper, 0.6); runFace(f, a0, a1, H - 0.15, PROF.cornice, CORC, KP, 0.25); }
   }
   const diningTables = []; await buildRestaurant(k, scene, { chairsAt, tables: diningTables });
-  if (late()) await breath();
-  await buildCarPark(k, scene, { brick: oldBrickTex() });
+  if (late()) await breath(); await buildCarPark(k, scene, { brick: oldBrickTex() });
   // the pub's outside, from the photo of the real Oysterfleet (see oysterExterior.js): soft orange-red brick on every
   // wall that faces out, up to where the black weatherboarding of the floors above starts
   const ceiled = (x, z) => CEIL.some(P => inPoly(P, x, z)) || LOW.some(n => inPoly(REST[n], x, z)) || (KITCHEN_W.length > 2 && inPoly(KITCHEN_W, x, z));      // (under the ceiling: see above)
@@ -3461,8 +3301,7 @@ export async function buildPub(scene) {
       if (Math.abs(nx) < 0.01 || Math.abs(nz) < 0.01) { const alongX = Math.abs(z1 - z0) < 0.01; k.texBox(alongX ? L : 0.04, EH, alongX ? 0.04 : L, cx, EH / 2, cz, BR, { tile: 1.2 }); }
       else { const g = new THREE.PlaneGeometry(L, EH), uv = g.attributes.uv; for (let q = 0; q < uv.count; q++) uv.setXY(q, uv.getX(q) * L / 1.2, uv.getY(q) * EH / 1.2);      // (the same picture, not a copy of it: UVs in metres)
         g.rotateY(Math.atan2(nx, nz)); g.translate(cx + nx * 0.02, EH / 2, cz + nz * 0.02); slant.push(g); } };
-    if (late()) await breath();
-    face(-10.2, -16.08, -4.44, -16.08, 0, -1); face(-4.44, -16.08, -4.44, -15.12, 1, 0); face(-4.44, -15.12, 0.36, -15.12, 0, -1); face(0.36, -15.12, 0.36, -12.24, 1, 0);
+    if (late()) await breath(); face(-10.2, -16.08, -4.44, -16.08, 0, -1); face(-4.44, -16.08, -4.44, -15.12, 1, 0); face(-4.44, -15.12, 0.36, -15.12, 0, -1); face(0.36, -15.12, 0.36, -12.24, 1, 0);
     face(0.36, -12.24, 2.28, -14.16, -0.7, -0.7); face(2.28, -14.16, 4.2, -14.16, 0, -1); face(5.64, -13.2, 5.64, -11.28, 1, 0); face(5.64, -11.28, 3.72, -8.88, 0.78, 0.62);
     face(6.12, -8.88, 6.12, -6.84, 1, 0); face(6.12, -6.84, X(1045), -6.84, 0, -1); face(X(1045), -6.84, X(1045), 8.1, 1, 0); face(-16.7, -14.45, -10.2, -14.45, 0, -1); face(-10.2, -14.45, -10.2, -16.08, -1, 0);
     face(4.68, 15.48, 9.0, 15.48, 0, 1); face(9.0, 7.92, 9.0, 15.48, 1, 0);      // (the gambling room's outside walls)
@@ -3500,16 +3339,13 @@ export async function buildPub(scene) {
     const SHIRTS = [['W', -3.75, 1.75, {}], ['W', -5.25, 1.75, { name: 'TOMMY', num: 4, c1: '#1d3f8f', c2: '#ffffff', hoops: true }]];
     for (const [w, t, h = 0.3] of SOCKETS) { const [x, z, a, f] = on(w, t); socket(k, x, f + h, z, a); }
     for (const [w, t, n = 1] of SWITCHES) { const [x, z, a, f] = on(w, t); lightSwitch(k, x, f + 1.25, z, a, n); }
-    if (late()) await breath();
-    for (const [w, t, len] of RADS) { if (late()) await breath(); const [x, z, a] = on(w, t, 0); radiator(k, x, z, a, len); }
+    if (late()) await breath(); for (const [w, t, len] of RADS) { if (late()) await breath(); const [x, z, a] = on(w, t, 0); radiator(k, x, z, a, len); }
     for (const [w, t, kind] of FIRE) { const [x, z, a, f] = on(w, t); extinguisher(k, x, z, a, kind); callPoint(k, x + Math.cos(a) * 0.45, f + 1.4, z - Math.sin(a) * 0.45, a); }
-    if (late()) await breath();
-    for (const [w, t, y, spec] of POSTERS) { if (late()) await breath(); const [x, z, a, f] = on(w, t, 0.004); poster(k, { ...spec, pos: [x, f + y, z], rot: [0, a, 0] }); }
+    if (late()) await breath(); for (const [w, t, y, spec] of POSTERS) { if (late()) await breath(); const [x, z, a, f] = on(w, t, 0.004); poster(k, { ...spec, pos: [x, f + y, z], rot: [0, a, 0] }); }
     for (const [w, t, y, spec] of SHIRTS) { const [x, z, a, f] = on(w, t); framedShirt(k, x, f + y, z, a, spec); }
     // the dartboard: in the gambling room, on its end wall by the way in, left of the racing telly (x 5.89 on; its open doors
     // reach 0.42 either side), the lane to the oche clear of the machines and stools
-    if (late()) await breath();
-    { const [x, z, a] = on('CN', 5.3); dartboard(k, x, z, a); }
+    if (late()) await breath(); { const [x, z, a] = on('CN', 5.3); dartboard(k, x, z, a); }
     // worn paths in the carpet (where everyone walks): in from the door and along the bar, round the corner to the far end of
     // it, up to the toilets; and on the tiles behind the bar, the staff's own. Split where the floor changes height (the raised
     // end), never laid over an edge
@@ -3520,10 +3356,8 @@ export async function buildPub(scene) {
       for (let j = 0; j <= n + 1; j++) { const f = j <= n ? h(j / n) : null;
         if (run && f !== run[1]) { const t1 = (j - 1) / n; if (t1 > run[0]) floorWear(k, ...P(run[0]), ...P(t1), wide, y0 ?? run[1] + 0.002, kind); run = null; }
         if (!run && f !== null && j <= n) run = [j / n, f]; } } };
-    if (late()) await breath();
-    lane([[1.15, -8.75], [1.5, -6.0], [1.62, -2.6]], 1.0);                                        // in at the door, along the bar
-    if (late()) await breath();
-    lane([[1.62, -2.6], [2.5, 0.3], [3.4, 1.05], [4.0, 1.6], [4.0, 5.8]], 0.9);                    // round its corner, down the far run
+    if (late()) await breath(); lane([[1.15, -8.75], [1.5, -6.0], [1.62, -2.6]], 1.0);                                        // in at the door, along the bar
+    if (late()) await breath(); lane([[1.62, -2.6], [2.5, 0.3], [3.4, 1.05], [4.0, 1.6], [4.0, 5.8]], 0.9);                    // round its corner, down the far run
     lane([[-1.0, -5.5], [-3.2, -6.8], [-5.15, -8.6]], 0.8);                                       // to the toilets
     lane([[3.15, -8.1], [3.15, -2.9]], 0.7, 'tile', 0.013);                                       // behind the bar
   }
@@ -3540,23 +3374,16 @@ export async function buildPub(scene) {
         v(X(722), GZ, X(788), GZ, 0, 2.2),                                                           // the passage's garden door
         [[LANTERN[0], H, LANTERN[1]], [LANTERN[2], H, LANTERN[1]], [LANTERN[2], H, LANTERN[3]], [LANTERN[0], H, LANTERN[3]]]] }); })();   // the roof lantern
   k.cellKey = (bb, c, def, w) => w ? def : SL.cellKey(bb, c, def);      // (the restaurant's own patches as they were: it has its doorway wedge, below)
-  if (late()) await breath();
-  shiftChairs();      // (before the chairs are drawn and the squad's paths are worked out)
-  if (late()) await breath();
-  dorm.build(scene);
-  if (late()) await breath();
-  const sky = skyDome(scene);
-  if (late()) await breath();
-  scene.fog = new THREE.Fog(HAZE.clone(), 1e4, 2e4);                 // haze outdoors only (set as you go out: see onBeforeRender)
+  if (late()) await breath(); shiftChairs();      // (before the chairs are drawn and the squad's paths are worked out)
+  if (late()) await breath(); dorm.build(scene);
+  if (late()) await breath(); const sky = skyDome(scene);
+  if (late()) await breath(); scene.fog = new THREE.Fog(HAZE.clone(), 1e4, 2e4);                 // haze outdoors only (set as you go out: see onBeforeRender)
   // the land all round (ground.js: long gentle swells, rough grass), flat under the lake and the land behind the restaurant
   groundPatch(k, { x0: -120, z0: -90, x1: 120, z1: 150, y: -0.33, step: 3, amp: 0.16, bias: 0, wave: 7, seed: 41, edge: 0, kind: 'rough', tile: 1.6,
     flat: [{ x0: -60, z0: 14, x1: -8, z1: 64, pad: 4 }, { x0: REST_BOUNDS.x0, z0: 2.5, x1: GX0 + 0.05, z1: 34, pad: 3 }] });
-  if (late()) await breath();
-  backLand(k, scene);
-  if (late()) await breath();
-  await tagAll(k, (hex) => guessKind(hex, KNOWN));      // (every part says what it's made of: surface.js; the ones built with sp() already do)
-  if (late()) await breath();
-  const room = await k.finish({
+  if (late()) await breath(); backLand(k, scene);
+  if (late()) await breath(); await tagAll(k, (hex) => guessKind(hex, KNOWN));      // (every part says what it's made of: surface.js; the ones built with sp() already do)
+  if (late()) await breath(); const room = await k.finish({
     name: 'The Oysterfleet',
     sky: 0xffe2c0, ground: 0x5e4032, hemiI: 1.4, sun: 0xffe8c8, sunI: 0.6, sunPos: [-6, 10, 5], ambient: 0.26,
     start: { x: 4.45, z: -12.95, yaw: 2.6 },     // on the mat inside the front doors, facing into the pub          // in reception, facing the desk
@@ -3583,15 +3410,13 @@ export async function buildPub(scene) {
   // From the pub you can only see the restaurant down the corridor, through its doorway in the pub's left wall:
   // anything of the restaurant's outside that line of sight is behind walls, so it isn't drawn.
   { const west = [], bx = new THREE.Box3(), DX = X(195), DZ0 = Z(1090), DZ1 = Z(1145), cam = new THREE.Vector3();
-    if (late()) await breath();
-    for (const o of scene.children.slice(sceneStart)) if (o.isMesh && !o.isInstancedMesh && o.geometry) { o.geometry.computeBoundingBox(); bx.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); if (bx.max.x < -13.6) west.push({ o, x0: bx.min.x, x1: bx.max.x, z0: bx.min.z, z1: bx.max.z }); }
+    if (late()) await breath(); for (const o of scene.children.slice(sceneStart)) if (o.isMesh && !o.isInstancedMesh && o.geometry) { o.geometry.computeBoundingBox(); bx.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); if (bx.max.x < -13.6) west.push({ o, x0: bx.min.x, x1: bx.max.x, z0: bx.min.z, z1: bx.max.z }); }
     // The restaurant from outside, all the way round (it's the same building as the pub): brick walls with white
     // windows, a white coping along the top, and a flat roof (it's a single-storey extension). Built once and always
     // there; every face points outwards, so from inside none of it is seen. Edges that join another room or the pub get
     // no wall (the doorways stay open), and where a taller room rises above a lower one's roof, its wall carries on up.
     { const BRK = BR; BRK.wrapS = BRK.wrapT = THREE.RepeatWrapping;
-      if (late()) await breath();
-      const HT = { main: REST_H, side: 3.0, hall: 3.0, ladies: 3.0, gents: 3.0, kitchen: 3.0 }, names = ['main', 'side', 'hall', 'ladies', 'gents'];
+      if (late()) await breath(); const HT = { main: REST_H, side: 3.0, hall: 3.0, ladies: 3.0, gents: 3.0, kitchen: 3.0 }, names = ['main', 'side', 'hall', 'ladies', 'gents'];
       const RESTE = Object.entries(REST), whereIs = (x, z) => { for (let i = 0; i < RESTE.length; i++) if (inPoly(RESTE[i][1], x, z)) return HT[RESTE[i][0]]; return inside(x, z) || x > -10.25 ? Infinity : 0; };   // (the height of whatever's there: 0 = open air)
       const wpos = [], wuv = [], bits = [], roofs = [], WH = 0xf4f4f0, GL = 0x2a3640;
       const quad = (xa, za, xb, zb, y0, y1, nx, nz) => { const o = 0.1, A = [xa + nx * o, y0, za + nz * o], B = [xb + nx * o, y0, zb + nz * o], C = [xb + nx * o, y1, zb + nz * o], D = [xa + nx * o, y1, za + nz * o];
@@ -3640,8 +3465,7 @@ export async function buildPub(scene) {
     // (every piece of the level, sorted by side: the restaurant's, which hide behind its own doorway below, left out; the
     // land all round cut up so each part goes with its side; the bulbs, the bottles and the other rows of one thing one by one)
     { const skip = new Set(west.map(w => w.o));
-      if (late()) await breath();
-      await SL.sort(scene, scene.children.slice(sceneStart).filter(o => !skip.has(o) && !o.userData.sign && o.name !== 'food batch'),
+      if (late()) await breath(); await SL.sort(scene, scene.children.slice(sceneStart).filter(o => !skip.has(o) && !o.userData.sign && o.name !== 'food batch'),
         { cut: (o) => !o.isInstancedMesh && !o.userData.cell && (/^ground: /.test(o.name) || o.geometry.attributes.position.count > 3000),
           fine: (o) => o.name === 'bulbs' || !!o.userData.static }); }
     // (and both put back straight after each draw: between draws every piece of the level is showing, so a ray, a test or

@@ -74,14 +74,11 @@ export async function buildRestaurant(scene) {
   // floors: oak parquet laid herringbone everywhere, the dining room's claret carpet (a brass edge), the foyer's marble,
   // the kitchen's quarry tiles
   k.floor(-12, -9, 12, 9, parquetTex(), 0.002, 0.792);
-  if (late()) await breath();
-  k.floor(-6, -5.2, 6, 5.0, claretTex(), 0.003, 0.9);
+  if (late()) await breath(); k.floor(-6, -5.2, 6, 5.0, claretTex(), 0.003, 0.9);
   k.floor(6.5, 5.2, 12, 9, marbleTex(), 0.004, 0.8);
-  if (late()) await breath();
-  k.floor(-12, -9, 6.2, -6.2, quarryTex(), 0.003, 0.6);
+  if (late()) await breath(); k.floor(-12, -9, 6.2, -6.2, quarryTex(), 0.003, 0.6);
   { const P = put(k, 0, 0, 0); for (const zz of [-5.2, 5.0]) P(bev(12.04, 0.01, 0.035, 0.003), RC.BRASS, METAL, 0, 0.007, zz, [0, 0, 0], { gloss: 0.8 }); for (const xx of [-6, 6]) P(bev(0.035, 0.01, 10.2, 0.003), RC.BRASS, METAL, xx, 0.007, -0.1, [0, 0, 0], { gloss: 0.8 }); }
-  if (late()) await breath();
-  restCeiling(scene);
+  if (late()) await breath(); restCeiling(scene);
   // the coffered ceiling's grid (1.5m coffers wherever they keep clear of the walls); the chandeliers and pendants hang
   // from it (under a beam or a boss: from its soffit). Built at the end, round them
   const ceil = cofferPlan(H, { x0: -12, z0: -9, nx: 16, nz: 12, cell: 1.5, walls: [[-12.08, -9.08, 12.08, -8.92], [-12.08, 8.92, 12.08, 9.08], [-12.08, -9.08, -11.92, 9.08], [11.92, -9.08, 12.08, 9.08],
@@ -94,91 +91,66 @@ export async function buildRestaurant(scene) {
     marks.push({ x: axis === 'x' ? a : c, y: 1.9 + 0.12, z: axis === 'x' ? c : a, w: w + 0.45, h: h + 0.6 });
     for (const [bx, by, bz] of giltFrame(k, axis, c, a, 1.9, w, h, d, { light })) k.lamp(bx, by, bz, 0xffe0a0, 0.012, false);
     k.label('art', w, h, [x, 1.9, z], [0, ry, 0], { tex }); };
-  if (late()) await breath();
-  painting('z', -11.92, 6.5, 1, 1.4, 1.0, paintTex(0)); painting('z', -11.92, -3.0, 1, 1.2, 0.9, paintTex(1)); painting('x', 8.92, 0, -1, 1.8, 1.1, paintTex(2), true);
+  if (late()) await breath(); painting('z', -11.92, 6.5, 1, 1.4, 1.0, paintTex(0)); painting('z', -11.92, -3.0, 1, 1.2, 0.9, paintTex(1)); painting('x', 8.92, 0, -1, 1.8, 1.1, paintTex(2), true);
 
   // ================================================================ the pass and the kitchen (north)
-  if (late()) await breath();
-  wallZ(-6.2, -12, -2.0); wallZ(-6.2, 2.0, 4.3); R(4.38, -6.3, 6.12, -6.1, H - 2.2, 2.2 + (H - 2.2) / 2, RED);   // pass opening at x -2..2, kitchen door at 4.3..6.2
-  if (late()) await breath();
-  pass(k, -1.92, 1.92, -6.4, -6.0, 1.0, [-1.4, -0.5, 0.4, 1.3]);                             // the pass counter, its gantry and heat lamps
+  if (late()) await breath(); wallZ(-6.2, -12, -2.0); wallZ(-6.2, 2.0, 4.3); R(4.38, -6.3, 6.12, -6.1, H - 2.2, 2.2 + (H - 2.2) / 2, RED);   // pass opening at x -2..2, kitchen door at 4.3..6.2
+  if (late()) await breath(); pass(k, -1.92, 1.92, -6.4, -6.0, 1.0, [-1.4, -0.5, 0.4, 1.3]);                             // the pass counter, its gantry and heat lamps
   R(-1.92, -6.3, 1.92, -6.1, H - 2.3, 2.3 + (H - 2.3) / 2, RED);                           // bulkhead over it
-  if (late()) await breath();
-  for (const x of [-1.4, -0.5, 0.4, 1.3]) k.lamp(x, 1.76, -6.2, 0xff6a20, 0.07);
+  if (late()) await breath(); for (const x of [-1.4, -0.5, 0.4, 1.3]) k.lamp(x, 1.76, -6.2, 0xff6a20, 0.07);
   for (let x = -1.6; x <= 1.6; x += 0.8) { passPlate(k, x, 1.0, -6.2); spawn(x, 1.1, -6.2); }
   // the restaurant's name in gilt on the bulkhead over the pass, the SERVICE panel hung under it (lit, both from the bulkhead)
-  if (late()) await breath();
-  ws('La Grande Portion', 'z', 1, -6.1, 0, 2.86, { style: 'fascia', w: 3.2, h: 0.5 }, 0);
-  if (late()) await breath();
-  signAt(k, 'SERVICE! (RONNIE: THAT DOES NOT MEAN YOU)', { style: 'lit', at: [0, 2.07, -6.24], ry: 0, w: 1.6, h: 0.24, top: 2.3 });
-  if (late()) await breath();
-  wallX(6.2, -9, -6.2);
+  if (late()) await breath(); ws('La Grande Portion', 'z', 1, -6.1, 0, 2.86, { style: 'fascia', w: 3.2, h: 0.5 }, 0);
+  if (late()) await breath(); signAt(k, 'SERVICE! (RONNIE: THAT DOES NOT MEAN YOU)', { style: 'lit', at: [0, 2.07, -6.24], ry: 0, w: 1.6, h: 0.24, top: 2.3 });
+  if (late()) await breath(); wallX(6.2, -9, -6.2);
   // swing doors into the kitchen, propped open
   swingDoor(k, 4.36, -6.3, 1.2); swingDoor(k, 6.1, -6.3, Math.PI - 1.2);
   for (const [x, z, ry] of [[4.36, -6.3, 1.2], [6.1, -6.3, Math.PI - 1.2]]) for (let i = 0; i < 4; i++) {      // (each leaf stops you: four small footprints along it)
     const t = (i + 0.5) / 4 * 0.9, cx = x + Math.cos(ry) * t, cz = z - Math.sin(ry) * t; k.blockers.push({ x0: cx - 0.07, x1: cx + 0.07, z0: cz - 0.07, z1: cz + 0.07, y1: 2.0 }); }
   ws('KITCHEN: STAFF AND SMOKE ALARMS ONLY', 'z', 1, -6.1, 5.25, 2.62, { style: 'plaque', w: 0.9, h: 0.22 }, 0);
-  if (late()) await breath();
-  kitchen(k, spawn);
+  if (late()) await breath(); kitchen(k, spawn);
 
   // ================================================================ private dining room (west, behind glass)
-  if (late()) await breath();
-  wallZ(-0.2, -12, -6.2, H, RED);                                                        // its south wall
+  if (late()) await breath(); wallZ(-0.2, -12, -6.2, H, RED);                                                        // its south wall
   R(-6.2, -6.12, -6.0, -1.5, 0.9, 0.45, RED, { block: true });                              // low wall...
   k.colliders.push({ min: new THREE.Vector3(-6.24, 0, -6.12), max: new THREE.Vector3(-5.96, 0.95, -1.5) },      // (food lands on its capping, glassScreen)
     { min: new THREE.Vector3(-6.13, 0.95, -6.12), max: new THREE.Vector3(-6.07, H, -1.6) });                    // (and bounces off the glass, not through it)
   { const gh = H - 0.9; pane(4.7, gh, -6.1, 0.9 + gh / 2, -3.85, Math.PI / 2);   // ...with glass above (see-through)
-    if (late()) await breath();
-    glassScreen(k, -6.1, -6.12, -1.6, H, -1.525, -0.28); }                                    // its panelled dado, gilt glazing bars, the pilaster door post and the doorway's trim
+    if (late()) await breath(); glassScreen(k, -6.1, -6.12, -1.6, H, -1.525, -0.28); }                                    // its panelled dado, gilt glazing bars, the pilaster door post and the doorway's trim
   k.blockers.push({ x0: -6.2, x1: -6.0, z0: -1.6, z1: -1.45, y1: H });
   R(-6.15, -1.45, -6.05, -0.2, H - 2.3, 2.3 + (H - 2.3) / 2, RED);                        // over the doorway
-  if (late()) await breath();
-  ws('PRIVATE DINING ROOM', 'x', 1, -6.05, -0.83, 2.62, { style: 'plaque', w: 0.95, h: 0.2 }, 0);   // (a brass plate on the header over its door)
-  if (late()) await breath();
-  clothTable(k, -9.1, -3.2, 1.0, 3.8, { cloth: CLOTH, chairs: 4, chairColor: CHAIR, seat: VELVET, spots: 3, places: true });   // (a metre clear at each end: the squad walk round it to the far side's seats)
-  if (late()) await breath();
-  k.chair(-9.1, -5.45, Math.PI, CHAIR, VELVET); place(k, -9.1, 0.763, -4.9, Math.PI);
+  if (late()) await breath(); ws('PRIVATE DINING ROOM', 'x', 1, -6.05, -0.83, 2.62, { style: 'plaque', w: 0.95, h: 0.2 }, 0);   // (a brass plate on the header over its door)
+  if (late()) await breath(); clothTable(k, -9.1, -3.2, 1.0, 3.8, { cloth: CLOTH, chairs: 4, chairColor: CHAIR, seat: VELVET, spots: 3, places: true });   // (a metre clear at each end: the squad walk round it to the far side's seats)
+  if (late()) await breath(); k.chair(-9.1, -5.45, Math.PI, CHAIR, VELVET); place(k, -9.1, 0.763, -4.9, Math.PI);
   { const py = pendant(k, -9.0, -3.0, H - 1.05, ceil.at(-9.0, -3.0)); k.lamp(-9.0, py, -3.0, 0xffe6a8, 0.1, false); k.halo(-9.0, py, -3.0, 1.6, 0xffe6a8); hung.push([-9.0, -3.0]); }   // (from the boss where the beams cross)
-  if (late()) await breath();
-  cabinet(k, { x: -11.7, z: -3.2, ry: -Math.PI / 2, w: 4.8, d: 0.4, h: 0.9, col: DARK, rows: [[0.18, 4, 'drawer'], [0, 4, 'door']], knobCol: GOLD }); ghost(k, -11.9, 0, -5.6, -11.5, 0.9, -0.8);   // sideboard
+  if (late()) await breath(); cabinet(k, { x: -11.7, z: -3.2, ry: -Math.PI / 2, w: 4.8, d: 0.4, h: 0.9, col: DARK, rows: [[0.18, 4, 'drawer'], [0, 4, 'door']], knobCol: GOLD }); ghost(k, -11.9, 0, -5.6, -11.5, 0.9, -0.8);   // sideboard
   spawn(-11.7, 1.0, -4.5); spawn(-11.7, 1.0, -2.0);
   // a three-tier birthday cake on the private table
-  if (late()) await breath();
-  for (const [x, y, z] of cake(k, -9.1, 0.763, -2.2)) k.lamp(x, y, z, 0xffb84d, 0.012);
+  if (late()) await breath(); for (const [x, y, z] of cake(k, -9.1, 0.763, -2.2)) k.lamp(x, y, z, 0xffb84d, 0.012);
   for (const [r, y0, y1] of [[0.19, 0.763, 0.868], [0.155, 0.868, 0.988], [0.113, 0.988, 1.108], [0.07, 1.108, 1.218]]) k.colliders.push({ min: new THREE.Vector3(-9.1 - r, y0, -2.2 - r), max: new THREE.Vector3(-9.1 + r, y1, -2.2 + r) });   // (its stand and tiers: food lands on the cake)
   for (let i = k.spawns.length - 1; i >= 0; i--) if (Math.hypot(k.spawns[i].x + 9.1, k.spawns[i].z + 2.2) < 0.4) k.spawns.splice(i, 1);      // (no food spot in the cake)
-  if (late()) await breath();
-  ws("RONNIE'S BIRTHDAY. GUESTS: RONNIE. CAKE PORTIONS: RONNIE.", 'z', -1, -0.28, -9.0, 2.0, { style: 'gilt', title: 'PRIVATE FUNCTION', w: 2.0, h: 0.72 });
+  if (late()) await breath(); ws("RONNIE'S BIRTHDAY. GUESTS: RONNIE. CAKE PORTIONS: RONNIE.", 'z', -1, -0.28, -9.0, 2.0, { style: 'gilt', title: 'PRIVATE FUNCTION', w: 2.0, h: 0.72 });
   ws('ROMANTIC CANDLELIT DINNER. RONNIE ATE ONE OF THE CANDLES. IT WAS VANILLA.', 'x', 1, -11.92, -5.0, 1.75, { style: 'card', w: 0.95, h: 0.55 });
 
   // ================================================================ the wine bar (east): the customers' counter and its stools, the
   // staff's aisle, the back bar; the waiter's station in the alcove behind; the lounge and the music cabinet
   const BAR_GAP = -1.65;      // (the waiters' pick-up place: no stool, the taps, a sink under them; Date Night's bar raid stands here)
-  if (late()) await breath();
-  { const b = bar2(k, 9.7, 10.35, -5.6, 1.6, 1.1, { gap: BAR_GAP });
+  if (late()) await breath(); { const b = bar2(k, 9.7, 10.35, -5.6, 1.6, 1.1, { gap: BAR_GAP });
     for (const [x, y, z] of b.spots) spawn(x, y, z); spawn(10.02, 1.18, BAR_GAP);
-    if (late()) await breath();
-    for (const z of [-5.1, -4.4, -3.7, -3.0, -2.3, -1.0, -0.3, 0.4, 1.1]) k.stool(9.27, z, VELVET, GOLD);
-    if (late()) await breath();
-    for (const [i, t] of b.taps.entries()) signAt(k, ['1664', "RONNIE'S RESERVE"][i], { style: 'badge', at: [t.x, t.y, t.z], ry: -Math.PI / 2, w: 0.05, h: 0.09, bg: ['#1f3d8f', '#5a0f18'][i], fg: i ? undefined : '#ffffff' });   // (the pump clips: Kronenbourg 1664, the French lager, and the house's own)
-    if (late()) await breath();
-    const bb = backBar(k, 11.9155, -5.7, 1.7, { open: [2] }); for (const p of bb.panes) { if (late()) await breath(); pane(...p); }
+    if (late()) await breath(); for (const z of [-5.1, -4.4, -3.7, -3.0, -2.3, -1.0, -0.3, 0.4, 1.1]) k.stool(9.27, z, VELVET, GOLD);
+    if (late()) await breath(); for (const [i, t] of b.taps.entries()) signAt(k, ['1664', "RONNIE'S RESERVE"][i], { style: 'badge', at: [t.x, t.y, t.z], ry: -Math.PI / 2, w: 0.05, h: 0.09, bg: ['#1f3d8f', '#5a0f18'][i], fg: i ? undefined : '#ffffff' });   // (the pump clips: Kronenbourg 1664, the French lager, and the house's own)
+    if (late()) await breath(); const bb = backBar(k, 11.9155, -5.7, 1.7, { open: [2] }); for (const p of bb.panes) { if (late()) await breath(); pane(...p); }
     signAt(k, 'Le Bar', { style: 'fascia', at: [bb.board[0], bb.board[1], bb.board[2]], ry: -Math.PI / 2, w: bb.board[3] - 0.06, h: bb.board[4] - 0.06 });
     for (const [x, y, z] of bb.bulbs) k.lamp(x, y, z, 0xffd9a0, 0.02, false);
     espresso(k, 11.64, 0.92, -2.0, Math.PI / 2); till(k, 11.455, 0.92, -3.48, Math.PI / 2);
     signAt(k, 'LA MARZOCCO', { style: 'badge', at: [11.39, 1.275, -2.0], ry: -Math.PI / 2, w: 0.22, h: 0.04, bg: '#ecebe8', fg: '#b3191f' });   // (the maker's name over its groups)
     spawn(11.43, 1.0, -0.5); spawn(11.43, 1.0, 0.95); spawn(11.43, 1.0, -4.6);
-    if (late()) await breath();
-    barMat(k, 10.42, 11.24, -5.45, -2.9); barMat(k, 10.42, 11.24, -1.2, 1.45);
-    if (late()) await breath();
-    for (let z = -5; z <= 1; z += 2) { if (late()) await breath(); const py = pendant(k, 10.02, z, H - 1.15, ceil.at(10.02, z), 0.15, 0xd89a4a); k.lamp(10.02, py, z, 0xffb050, 0.05, false); k.halo(10.02, py, z, 1.1, 0xffb050); hung.push([10.02, z]); }
-    if (late()) await breath();
-    for (const [x, y, z] of waiterStation(k, 8.2, -8.6405, Math.PI, 2.4)) spawn(x, y, z);
+    if (late()) await breath(); barMat(k, 10.42, 11.24, -5.45, -2.9); barMat(k, 10.42, 11.24, -1.2, 1.45);
+    if (late()) await breath(); for (let z = -5; z <= 1; z += 2) { if (late()) await breath(); const py = pendant(k, 10.02, z, H - 1.15, ceil.at(10.02, z), 0.15, 0xd89a4a); k.lamp(10.02, py, z, 0xffb050, 0.05, false); k.halo(10.02, py, z, 1.1, 0xffb050); hung.push([10.02, z]); }
+    if (late()) await breath(); for (const [x, y, z] of waiterStation(k, 8.2, -8.6405, Math.PI, 2.4)) spawn(x, y, z);
   }
-  if (late()) await breath();
-  ws("RED, WHITE, AND WHATEVER RONNIE HASN'T FINISHED", 'x', -1, 11.92, -7.55, 1.75, { style: 'slate', title: 'WINE LIST', w: 1.0, h: 0.9 });
-  if (late()) await breath();
-  ws('TIPS: 12.5% SERVICE. RONNIE: 12.5% OF THE KITCHEN.', 'z', 1, -8.92, 8.2, 1.85, { style: 'card', w: 0.85, h: 0.45 });
+  if (late()) await breath(); ws("RED, WHITE, AND WHATEVER RONNIE HASN'T FINISHED", 'x', -1, 11.92, -7.55, 1.75, { style: 'slate', title: 'WINE LIST', w: 1.0, h: 0.9 });
+  if (late()) await breath(); ws('TIPS: 12.5% SERVICE. RONNIE: 12.5% OF THE KITCHEN.', 'z', 1, -8.92, 8.2, 1.85, { style: 'card', w: 0.85, h: 0.45 });
   // lounge: armchairs round low tables, half-screened by a planter
   const armchair = (x, z, ry) => { clubChair(k, x, z, ry, VELVET); k.blockers.push({ x0: x - 0.39, x1: x + 0.39, z0: z - 0.39, z1: z + 0.39, y1: 0.42 }); k.seats.push({ x: x - Math.sin(ry) * 0.06, z: z - Math.cos(ry) * 0.06, yaw: ry + Math.PI, h: 0.42 }); };
   for (const [x, z] of [[7.2, 2.6], [7.2, -4.2]]) { if (late()) await breath();
@@ -186,10 +158,8 @@ export async function buildRestaurant(scene) {
     armchair(x - 0.9, z, -Math.PI / 2); armchair(x + 0.9, z, Math.PI / 2);
     spawn(x, 0.55, z);
   }
-  if (late()) await breath();
-  musicCabinet(k);
-  if (late()) await breath();
-  ws('PLEASE DO NOT EAT FROM OTHER TABLES (RONNIE)', 'x', -1, 11.92, 3.62, 1.88, { style: 'card', w: 1.1, h: 0.45 });
+  if (late()) await breath(); musicCabinet(k);
+  if (late()) await breath(); ws('PLEASE DO NOT EAT FROM OTHER TABLES (RONNIE)', 'x', -1, 11.92, 3.62, 1.88, { style: 'card', w: 1.1, h: 0.45 });
 
   // ================================================================ foyer (south-east), walled off from the dining room
   wallX(6.5, 5.2, 9, H, RED); wallZ(5.2, 6.5, 8.4, H, RED); wallZ(5.2, 10.6, 12, H, RED);   // archway at x 8.4..10.6
@@ -197,32 +167,25 @@ export async function buildRestaurant(scene) {
   for (const [a, b] of [[8.405, 8.48], [10.52, 10.595]]) { ghost(k, a, 0, 5.096, b, 2.47, 5.12); ghost(k, a, 0, 5.28, b, 2.47, 5.304); }   // (the wall dressing stops at the architrave)
   ws('SALLE À MANGER', 'z', 1, 5.28, 9.5, 2.82, { style: 'gilt', w: 1.5, h: 0.3 }, 0);
   // maître d' lectern with the booking ledger open on it, a brass sign stand, velvet ropes, waiting bench, coats
-  if (late()) await breath();
-  lectern(k, 9.5, 6.65, 0.6, 0.5, 0.85);
+  if (late()) await breath(); lectern(k, 9.5, 6.65, 0.6, 0.5, 0.85);
   ledger(k, 'THE BOOK\nTABLE 1: RONNIE (x4 SEATS).\nTABLE 2: RONNIE (OVERFLOW).', 9.5, 0.972 + 0.011 * Math.cos(0.35), 6.666 + 0.011 * Math.sin(0.35), 0.35);
-  if (late()) await breath();
-  signStand(k, 'PLEASE WAIT TO BE SEATED. RONNIE: PLEASE WAIT OUTSIDE.', 10.45, 7.6, 0);
+  if (late()) await breath(); signStand(k, 'PLEASE WAIT TO BE SEATED. RONNIE: PLEASE WAIT OUTSIDE.', 10.45, 7.6, 0);
   // (the posts and ropes stop you; the gap's off to the podium's side, so you and the squad can get round it to the door)
-  if (late()) await breath();
-  for (const x of [7.5, 8.2, 10.2, 11.0]) { stanchion(k, x, 6.0, 0.95); k.blockers.push({ x0: x - 0.05, x1: x + 0.05, z0: 5.95, z1: 6.05, y1: 0.99 }); }
+  if (late()) await breath(); for (const x of [7.5, 8.2, 10.2, 11.0]) { stanchion(k, x, 6.0, 0.95); k.blockers.push({ x0: x - 0.05, x1: x + 0.05, z0: 5.95, z1: 6.05, y1: 0.99 }); }
   for (const [a, b] of [[7.5, 8.2], [10.2, 11.0]]) { rope(k, [a, 6.0], [b, 6.0], 0.85); k.blockers.push({ x0: a, x1: b, z0: 5.97, z1: 6.03, y1: 0.87 }); }
   waitingBench(k, 11.3, 11.92, 6.0, 8.6);
-  if (late()) await breath();
-  cloakroom(k, 6.6, 7.2, 7.6, 8.8, 2.0, [0x222222, 0x5a3a22, 0x1d2b5a, 0x7a1f3d]);           // the cloakroom and the coats
+  if (late()) await breath(); cloakroom(k, 6.6, 7.2, 7.6, 8.8, 2.0, [0x222222, 0x5a3a22, 0x1d2b5a, 0x7a1f3d]);           // the cloakroom and the coats
   ws("DRESS CODE: SMART. RONNIE'S TROUSERS: STRAINED.", 'x', -1, 11.92, 7.3, 1.85, { style: 'card', w: 0.9, h: 0.42 });
   // the way in from the street: a pair of glazed mahogany doors under a fanlight (shut: the street's a picture behind the
   // glass, at its own scale, the far pavement a little under eye height)
-  if (late()) await breath();
-  { const d = entranceDoors(k, 9.5, 8.92, 0, { fan: 0.52 });      // (its cornice meets the wall's)
-    if (late()) await breath();
-    for (const [w, h, gx, gy, gz, ry] of d.panes) pane(w, h, gx, gy, gz, ry);
+  if (late()) await breath(); { const d = entranceDoors(k, 9.5, 8.92, 0, { fan: 0.52 });      // (its cornice meets the wall's)
+    if (late()) await breath(); for (const [w, h, gx, gy, gz, ry] of d.panes) pane(w, h, gx, gy, gz, ry);
     const [vw, vh, vx, vy, vz, vry] = d.view, g = new THREE.PlaneGeometry(vw, vh), uv = g.attributes.uv, S = 0.42;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.5 + (uv.getX(i) - 0.5) * vw * S * 0.75, (vy + (uv.getY(i) - 0.5) * vh - 1.15) * S + 0.22);
     const view = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: streetViewTex(3), color: 0xdddddd })); view.position.set(vx, vy, vz); view.rotation.y = vry; scene.add(view);
     marks.push({ x: 9.5, y: 1.6, z: 8.92, w: 2.5, h: 3.2 }); }
   ws("Starter: the bread basket (all of them)\nMain: whatever Ronnie isn't having\nDessert: the trolley (if it's still here)\nCheese: ask Ronnie where it went", 'z', -1, 8.92, 11.05, 1.36, { style: 'menu', title: 'Menu', w: 0.44, h: 0.56 });
-  if (late()) await breath();
-  ws("\"THE PORTIONS ARE ENORMOUS. THE MAN AT THE NEXT TABLE STILL ASKED FOR MINE.\" A CRITIC", 'z', -1, 8.92, 7.95, 1.4, { style: 'card', w: 0.46, h: 0.42 });
+  if (late()) await breath(); ws("\"THE PORTIONS ARE ENORMOUS. THE MAN AT THE NEXT TABLE STILL ASKED FOR MINE.\" A CRITIC", 'z', -1, 8.92, 7.95, 1.4, { style: 'card', w: 0.46, h: 0.42 });
   // the door to the toilets, by the cloakroom (where Chloe goes), its sign over it and a word for Ronnie beside it
   looDoor(k, 6.58, 6.25, -Math.PI / 2);
   ws('TOILETS', 'x', 1, 6.58, 6.25, 2.36, { style: 'plaque', picto: 'loo', w: 0.5, h: 0.16 });
@@ -230,37 +193,27 @@ export async function buildRestaurant(scene) {
 
   // ================================================================ booths along the back (south)
   const BOOTHS = BOOTH_X;
-  if (late()) await breath();
-  banquette(k, -11.9, 6.42, 7.75, 8.9, BOOTHS);                                             // (the banquette and its dividers: one fitting)
-  if (late()) await breath();
-  for (const x of BOOTHS) { if (late()) await breath(); boothDivider(k, x, 7.2, 8.88, 1.5); }
+  if (late()) await breath(); banquette(k, -11.9, 6.42, 7.75, 8.9, BOOTHS);                                             // (the banquette and its dividers: one fitting)
+  if (late()) await breath(); for (const x of BOOTHS) { if (late()) await breath(); boothDivider(k, x, 7.2, 8.88, 1.5); }
   for (const x of BOOTHS) { if (late()) await breath();
     const cx = Math.min(x + 1.5, (x + 0.06 + 6.42) / 2);   // (the last booth stops at the foyer wall)
-    if (late()) await breath();
-    clothTable(k, cx, 7.15, 1.4, 0.75, { cloth: CLOTH, chairs: 0, spots: 1, places: [[cx - 0.3, 6.92, Math.PI], [cx + 0.3, 6.92, Math.PI]] });
-    if (late()) await breath();
-    k.chair(cx - 0.3, 6.42, Math.PI, CHAIR, VELVET); k.chair(cx + 0.3, 6.42, Math.PI, CHAIR, VELVET);
+    if (late()) await breath(); clothTable(k, cx, 7.15, 1.4, 0.75, { cloth: CLOTH, chairs: 0, spots: 1, places: [[cx - 0.3, 6.92, Math.PI], [cx + 0.3, 6.92, Math.PI]] });
+    if (late()) await breath(); k.chair(cx - 0.3, 6.42, Math.PI, CHAIR, VELVET); k.chair(cx + 0.3, 6.42, Math.PI, CHAIR, VELVET);
     k.lamp(cx, candle(k, cx, 0.763, 7.38), 7.38, 0xffb84d, 0.03);
     const rsv = { [-7.5]: 'RESERVED', [1.5]: "RESERVED: RONNIE'S SECOND DINNER" }[x];
     if (rsv) tentCard(k, rsv, cx + 0.5, 0.763, 7.3, 0, rsv.length > 10 ? { w: 0.17, h: 0.085 } : {});
   }
-  if (late()) await breath();
-  ws('ALL YOU CAN EAT: SUSPENDED (SEE RONNIE)', 'z', -1, 8.92, -3.0, 2.15, { style: 'gilt', w: 1.5, h: 0.42 });
-  if (late()) await breath();
-  ws("RONNIE'S TASTING MENU: 12 TASTES OF EACH COURSE.", 'z', -1, 8.92, 3.0, 2.12, { style: 'card', title: 'TASTING MENU: 12 COURSES', w: 1.3, h: 0.62 });
+  if (late()) await breath(); ws('ALL YOU CAN EAT: SUSPENDED (SEE RONNIE)', 'z', -1, 8.92, -3.0, 2.15, { style: 'gilt', w: 1.5, h: 0.42 });
+  if (late()) await breath(); ws("RONNIE'S TASTING MENU: 12 TASTES OF EACH COURSE.", 'z', -1, 8.92, 3.0, 2.12, { style: 'card', title: 'TASTING MENU: 12 COURSES', w: 1.3, h: 0.62 });
 
   // ================================================================ main dining room
   // low planter screens break the room into smaller areas (gaps to walk through)
-  if (late()) await breath();
-  planter(k, -5.97, -1.9, -4.2, -1.5); planter(k, -2.6, -2.9, -1.2, -2.5); planter(k, 1.2, -2.9, 2.6, -2.5); planter(k, 4.2, -1.9, 6.0, -1.5);
-  if (late()) await breath();
-  planter(k, -6.0, 3.3, -4.4, 3.7); planter(k, 4.4, 3.3, 6.0, 3.7);
+  if (late()) await breath(); planter(k, -5.97, -1.9, -4.2, -1.5); planter(k, -2.6, -2.9, -1.2, -2.5); planter(k, 1.2, -2.9, 2.6, -2.5); planter(k, 4.2, -1.9, 6.0, -1.5);
+  if (late()) await breath(); planter(k, -6.0, 3.3, -4.4, 3.7); planter(k, 4.4, 3.3, 6.0, 3.7);
   // the date table (round, for two) with a rose and two candles
-  if (late()) await breath();
-  clothTable(k, DATE_TABLE.x, DATE_TABLE.z, 1.0, 1.0, { round: true, cloth: CLOTH, chairs: 0, spots: 1, places: [[DATE_TABLE.x, DATE_TABLE.z - 0.33, Math.PI], [DATE_TABLE.x, DATE_TABLE.z + 0.33, 0, { bare: true }]] });   // (Ronnie's napkin: gone)
+  if (late()) await breath(); clothTable(k, DATE_TABLE.x, DATE_TABLE.z, 1.0, 1.0, { round: true, cloth: CLOTH, chairs: 0, spots: 1, places: [[DATE_TABLE.x, DATE_TABLE.z - 0.33, Math.PI], [DATE_TABLE.x, DATE_TABLE.z + 0.33, 0, { bare: true }]] });   // (Ronnie's napkin: gone)
   k.chair(DATE_TABLE.x, DATE_TABLE.z - 0.75, Math.PI, CHAIR, VELVET);
-  if (late()) await breath();
-  k.chair(DATE_TABLE.x, DATE_TABLE.z + 0.78, 0, CHAIR, VELVET);
+  if (late()) await breath(); k.chair(DATE_TABLE.x, DATE_TABLE.z + 0.78, 0, CHAIR, VELVET);
   roseVase(k, DATE_TABLE.x - 0.2, 0.763, DATE_TABLE.z);
   // the other diners' tables, in little groups between the planters, each where it is in its evening (MEALS); a candle in
   // the middle. The food comes on the plate nearest the date table (its napkin's on someone's lap)
@@ -268,10 +221,8 @@ export async function buildRestaurant(scene) {
   for (const [t, [x, z]] of DINER_TABLES.entries()) { if (late()) await breath();
     const m = MEALS[t], A = [0, 1, 2, 3].map(i => i / 4 * Math.PI * 2 + 0.4), at = (a, r) => [x + Math.sin(a) * r, z + Math.cos(a) * r];
     const far = (i) => { const [px, pz] = at(A[i], 0.36); return Math.hypot(px - DATE_TABLE.x, pz - DATE_TABLE.z); }, food = m.done ? -1 : m.laid.reduce((b, i) => b < 0 || far(i) < far(b) ? i : b, -1);
-    if (late()) await breath();
-    clothTable(k, x, z, 1.1, 1.1, { round: true, cloth: CLOTH, chairs: 0, spots: 0, places: m.laid.map(i => [...at(A[i], 0.36), A[i], { bare: i === food, wine: (m.wine || [])[i] || 0, done: !!m.done }]) });
-    if (late()) await breath();
-    for (const c of DINER_CHAIRS[t]) { if (late()) await breath(); k.chair(c.x, c.z, c.ry, CHAIR); }
+    if (late()) await breath(); clothTable(k, x, z, 1.1, 1.1, { round: true, cloth: CLOTH, chairs: 0, spots: 0, places: m.laid.map(i => [...at(A[i], 0.36), A[i], { bare: i === food, wine: (m.wine || [])[i] || 0, done: !!m.done }]) });
+    if (late()) await breath(); for (const c of DINER_CHAIRS[t]) { if (late()) await breath(); k.chair(c.x, c.z, c.ry, CHAIR); }
     k.lamp(x, candle(k, x, 0.763, z), z, 0xffb84d, 0.03);
     for (const [what, i, da, r] of m.on || []) { const [px, pz] = at(A[i] + da, r);
       if (what === 'bottle') wineBottle(k, px, 0.763, pz, A[i] * 3); else if (what === 'bread') breadBasket(k, px, 0.763, pz, A[i] + 0.5); else billFolder(k, px, 0.763, pz, A[i] + 0.2); }
@@ -285,26 +236,18 @@ export async function buildRestaurant(scene) {
     else { const [px, pz] = at(A[3] - 0.3, 0.3); spawn(px, 0.84, pz); }      // (finished: on the cloth where a place was cleared)
   }
   // tonight's special, chalked on a slate on the kitchen wall; the chef's warning by the pass
-  if (late()) await breath();
-  ws("EVERYTHING (RONNIE'S TABLE)", 'z', 1, -6.12, -4.0, 1.75, { style: 'slate', title: "TONIGHT'S SPECIAL", w: 1.3, h: 0.95 });
-  if (late()) await breath();
-  ws("CHEF'S RECOMMENDATION: DON'T LET RONNIE NEAR THE PASS", 'z', 1, -6.12, 3.15, 1.72, { style: 'card', w: 0.75, h: 0.5 });
+  if (late()) await breath(); ws("EVERYTHING (RONNIE'S TABLE)", 'z', 1, -6.12, -4.0, 1.75, { style: 'slate', title: "TONIGHT'S SPECIAL", w: 1.3, h: 0.95 });
+  if (late()) await breath(); ws("CHEF'S RECOMMENDATION: DON'T LET RONNIE NEAR THE PASS", 'z', 1, -6.12, 3.15, 1.72, { style: 'card', w: 0.75, h: 0.5 });
   // dessert trolley (Date Night: grab from it while Chloe isn't looking)
-  if (late()) await breath();
-  dessertTrolley(k, 2.75, -2.15, 4.15, -1.45, 0.85);
+  if (late()) await breath(); dessertTrolley(k, 2.75, -2.15, 4.15, -1.45, 0.85);
   for (const dx of [-0.45, 0, 0.45]) spawn(3.45 + dx, 0.95, -1.8);
-  if (late()) await breath();
-  signAt(k, 'DESSERT TROLLEY (NOT FOR RONNIE)', { style: 'gilt', at: [3.45, 0.55, -1.4525], ry: 0, w: 1.2, h: 0.27, bare: true, lz: 0.0012 });
+  if (late()) await breath(); signAt(k, 'DESSERT TROLLEY (NOT FOR RONNIE)', { style: 'gilt', at: [3.45, 0.55, -1.4525], ry: 0, w: 1.2, h: 0.27, bare: true, lz: 0.0012 });
   // grand piano in the corner (with a pianist's empty stool)
-  if (late()) await breath();
-  grandPiano(k, -9.95, 2.05); k.stool(-9.95, 1.5, 0x111111, 0x333333, 0.5);      // (keyboard toward the room; the table by the piano a little way off)
-  if (late()) await breath();
-  ws('THE PIANIST QUIT AFTER RONNIE REQUESTED "THE CHEESEBURGER SONG" 40 TIMES', 'x', 1, -11.92, 2.9, 1.95, { style: 'plaque', w: 0.72, h: 0.32 });
+  if (late()) await breath(); grandPiano(k, -9.95, 2.05); k.stool(-9.95, 1.5, 0x111111, 0x333333, 0.5);      // (keyboard toward the room; the table by the piano a little way off)
+  if (late()) await breath(); ws('THE PIANIST QUIT AFTER RONNIE REQUESTED "THE CHEESEBURGER SONG" 40 TIMES', 'x', 1, -11.92, 2.9, 1.95, { style: 'plaque', w: 0.72, h: 0.32 });
   // lobster tank (glowing)
-  if (late()) await breath();
-  lobsterTank(k, 4.6, 5.8, 6.2, 6.15);                                                    // (cabinet, the tank on it, the hood; the lobsters printed on its back)
-  if (late()) await breath();
-  k.label('lobsters', 1.5, 0.7, [5.4, 1.1, 6.118], [0, Math.PI, 0], { tex: tankTex(), glow: true });
+  if (late()) await breath(); lobsterTank(k, 4.6, 5.8, 6.2, 6.15);                                                    // (cabinet, the tank on it, the hood; the lobsters printed on its back)
+  if (late()) await breath(); k.label('lobsters', 1.5, 0.7, [5.4, 1.1, 6.118], [0, Math.PI, 0], { tex: tankTex(), glow: true });
   pane(1.55, 0.64, 5.4, 1.07, 5.812, 0); for (const x of [4.612, 6.188]) pane(0.3, 0.64, x, 1.07, 5.975, Math.PI / 2);
   ws('LOBSTERS: RONNIE HAS NAMED ALL OF THEM. AND EATEN TWO.', 'z', -1, 5.79, 5.4, 1.6, { style: 'plaque', w: 1.1, h: 0.2 }, 0);
 
@@ -331,8 +274,7 @@ export async function buildRestaurant(scene) {
         light(sconce(k, f.axis === 'x' ? 'z' : 'x', f.c, a, 1.95, f.dir));
       }
     }
-    if (late()) await breath();
-    for (const x of BOOTH_X) { if (late()) await breath(); light(sconce(k, 'x', 8.92, x, 1.95, -1, { arms: 2, span: 0.2 })); }   // (over each booth divider, a light either side)
+    if (late()) await breath(); for (const x of BOOTH_X) { if (late()) await breath(); light(sconce(k, 'x', 8.92, x, 1.95, -1, { arms: 2, span: 0.2 })); }   // (over each booth divider, a light either side)
     for (const x of [7.95, 11.05]) light(sconce(k, 'x', 8.92, x, 1.95, -1));                  // (either side of the way in)
   }
 
@@ -342,8 +284,7 @@ export async function buildRestaurant(scene) {
     for (const [lx, ly, lz] of L) k.lamp(lx, ly, lz, 0xffe6a8, 0.035);
     k.lamp(g[0], g[1], g[2], 0xffe6a8, 0.085, false); k.halo(g[0], g[1], g[2], 1.6, 0xffe6a8);      // (the globe: the old big glow round it)
   };
-  if (late()) await breath();
-  [[-3.5, -3.5], [3.5, -3.5], [0, 0.6], [-6.5, 2.6], [6.5, 2.6], [-3, 4.0], [3, 4.0]].forEach(([x, z]) => { chandelier(x, z); k.bakeLamps.push([x, H - 0.9, z, 1.3, 6.5]); hung.push([x, z]); });
+  if (late()) await breath(); [[-3.5, -3.5], [3.5, -3.5], [0, 0.6], [-6.5, 2.6], [6.5, 2.6], [-3, 4.0], [3, 4.0]].forEach(([x, z]) => { chandelier(x, z); k.bakeLamps.push([x, H - 0.9, z, 1.3, 6.5]); hung.push([x, z]); });
 
   // ================================================================ windows, candlelight, the coffered ceiling
   // box sash windows on the street (restfit sashWindow; the street a picture behind them), velvet curtains on a pole
@@ -351,15 +292,12 @@ export async function buildRestaurant(scene) {
     const view = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.0), new THREE.MeshBasicMaterial({ map: streetViewTex(i + 6), color: 0xdddddd }));
     view.position.set(x, 2.05, 8.92 - 0.006); view.rotation.y = Math.PI; scene.add(view);
     for (const [w, h, gx, gy, gz, ry] of sashWindow(k, 'x', 8.92, x, 2.05, 1.2, 1.0, -1)) pane(w, h, gx, gy, gz, ry);
-    if (late()) await breath();
-    curtain(k, 'x', 8.92, x - 0.6, x + 0.6, -1, 0x7a1020, { top: 2.74, bottom: 1.32, ty: 1.78 });
+    if (late()) await breath(); curtain(k, 'x', 8.92, x - 0.6, x + 0.6, -1, 0x7a1020, { top: 2.74, bottom: 1.32, ty: 1.78 });
     k.halo(x, 2.05, 8.92 - 0.2, 1.32, 0x9ab8ff);
   }
-  if (late()) await breath();
-  cofferedCeiling(k, ceil, hung);
+  if (late()) await breath(); cofferedCeiling(k, ceil, hung);
   // candlelight: a warm pool on every table, chandelier light on the carpet, two real warm lights
-  if (late()) await breath();
-  for (const [x, z] of [[DATE_TABLE.x, DATE_TABLE.z], ...DINER_TABLES]) k.pool(x, 0.77, z, 1.2, 0xffb060);
+  if (late()) await breath(); for (const [x, z] of [[DATE_TABLE.x, DATE_TABLE.z], ...DINER_TABLES]) k.pool(x, 0.77, z, 1.2, 0xffb060);
   for (let x = -10.5; x < 6; x += 3.0) k.pool(x + 1.5, 0.77, 7.15, 1.0, 0xffb060);
   for (const [x, z] of [[-3.5, -3.5], [3.5, -3.5], [0, 0.6], [-6.5, 2.6], [6.5, 2.6], [-3, 4.0], [3, 4.0]]) k.pool(x, 0, z, 3.4, 0xffd090);
   // pools no wider than what they lie on: a round pool wider than its table or counter hangs in the air past it and lights

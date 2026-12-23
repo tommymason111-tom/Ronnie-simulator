@@ -2091,7 +2091,8 @@ let frameErrs = 0;
 // in turns: in one go it stopped the page for 5 s. Never held longer than 12 s, whatever happens)
 let firstHeld = !renderer.xr.isPresenting; G.firstHeld = firstHeld;
 const firstReady = async () => { const mark = (k) => performance.mark('first: ' + k); mark('start'); await breath(); if (gone) return; await warmUpload(); mark('sent'); releaseTextures(renderer, scene); if (gone || window.__glLost) return; newMenuShot(); menuCam.rotation.set(-0.12, menuShot.yaw, 0, 'YXZ'); menuCam.aspect = camera.aspect; menuCam.fov = camera.fov; menuCam.updateProjectionMatrix(); await warmFirst(renderer, scene, menuCam); mark('done'); };
-if (firstHeld) Promise.race([firstReady().catch(e => console.warn('first frame', e)), new Promise(r => setTimeout(r, 12000))]).then(() => { firstHeld = G.firstHeld = false; if (gone) return; fitCamera(); FRAMES.on = true; clock.getDelta(); });
+if (firstHeld) Promise.race([firstReady().catch(e => console.warn('first frame', e)), new Promise(r => setTimeout(r, 30000))])      // (the warm-up has limits of its own, shaderwarm.js: this is only for one that never ends. At 12 s a slow device ran out in the garden, and had all that was left to do in one 10 s stop)
+  .then(() => { firstHeld = G.firstHeld = false; if (gone) return; fitCamera(); FRAMES.on = true; clock.getDelta(); });
 renderer.setAnimationLoop(() => { if (window.__glLost || firstHeld && !renderer.xr.isPresenting) return; try { FRAMES.next(); frame(); } catch (e) { window.__crash && window.__crash('frame', e); if (frameErrs++ < 5) console.error('frame', e); try { renderer.render(scene, camera); } catch (e2) {} } });
 
 // Debug handle for testing in a desktop browser console.

@@ -89,8 +89,7 @@ export async function buildSupermarket(scene) {
     const g = new THREE.ShapeGeometry(new THREE.Shape(INSIDE[2].map(([x, z]) => new THREE.Vector2(x, z)))); g.rotateX(Math.PI / 2);
     const uv = g.attributes.uv, pa = g.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, pa.getX(i) / 0.6, pa.getZ(i) / 0.6);
     const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: t, side: THREE.DoubleSide })); m.position.y = 0.0035; scene.add(m); }
-  if (late()) await breath();
-  k.floor(11, 9.0, 14.4, 14.7, tileTex('#7a7a78', '#707070', '#5a5a58', 64), 0.003, 1.0);           // foyer
+  if (late()) await breath(); k.floor(11, 9.0, 14.4, 14.7, tileTex('#7a7a78', '#707070', '#5a5a58', 64), 0.003, 1.0);           // foyer
   R(11.3, 10.0, 13.9, 13.9, 0.012, 0.007, 0x2a2a2a);
   wallZ(-14.7, -11, 8.5); wallX(-11, -14.7, 14.7); wallZ(14.7, 11, 14.4);
   // the front: wall above the windows, glass below (you can see out to the car park; still solid)
@@ -103,11 +102,9 @@ export async function buildSupermarket(scene) {
     const stripMat = new THREE.MeshLambertMaterial({ color: 0xcfe8f0, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false });
     const sg = new THREE.PlaneGeometry(0.2, 2.06);      // (a strip from each clip on the rail)
     for (let i = 0, z = -5.108; z < -4.08; z += 0.13, i++) { const m = new THREE.Mesh(sg, stripMat); m.position.set(3.4 + (i % 2 ? 0.012 : -0.012), 1.105, z); m.rotation.y = Math.PI / 2 + Math.sin(i * 1.7) * 0.18; m.rotation.z = Math.sin(i * 2.3) * 0.02; m.renderOrder = 3; scene.add(m); }
-    if (late()) await breath();
-    stripDoorKit(frame(k, 3.4, -4.6, FACE.nx), 1.236, zb + 0.22 + 4.6, 1.35);      // jambs, buffers, head, strip rail and clips, the sign box, the keypad (the opening: the wall ends, -5.22 .. -3.98)
+    if (late()) await breath(); stripDoorKit(frame(k, 3.4, -4.6, FACE.nx), 1.236, zb + 0.22 + 4.6, 1.35);      // jambs, buffers, head, strip rail and clips, the sign box, the keypad (the opening: the wall ends, -5.22 .. -3.98)
     // hazard tape across the floor at the threshold
-    if (late()) await breath();
-    const tape = canvasTex(256, 32, (g, w, h) => { for (let x = -32; x < w + 32; x += 32) { g.fillStyle = '#ffd400'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 16, 0); g.lineTo(x + 32, h); g.lineTo(x + 16, h); g.fill(); g.fillStyle = '#111'; g.beginPath(); g.moveTo(x + 16, 0); g.lineTo(x + 32, 0); g.lineTo(x + 48, h); g.lineTo(x + 32, h); g.fill(); } });
+    if (late()) await breath(); const tape = canvasTex(256, 32, (g, w, h) => { for (let x = -32; x < w + 32; x += 32) { g.fillStyle = '#ffd400'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 16, 0); g.lineTo(x + 32, h); g.lineTo(x + 16, h); g.fill(); g.fillStyle = '#111'; g.beginPath(); g.moveTo(x + 16, 0); g.lineTo(x + 32, 0); g.lineTo(x + 48, h); g.lineTo(x + 32, h); g.fill(); } });
     k.label('tape', zb - za, 0.1, [3.2, 0.006, (za + zb) / 2], [-Math.PI / 2, 0, Math.PI / 2], { tex: tape });
     // notices and a keypad beside it
     k.lamp(3.25, 1.43, zb + 0.22, 0x39ff14, 0.01, false);
@@ -115,8 +112,7 @@ export async function buildSupermarket(scene) {
     // a cage trolley of stock waiting by the door, a tall bin
     const cz = za - 0.33, cp = frame(k, 2.975, cz, FACE.nx);      // (its open front to the shop)
     rollCage(cp, 0.54, 0.55, 1.45); col(2.7, 0.12, cz - 0.27, 3.25, 0.15, cz + 0.27);
-    if (late()) await breath();
-    for (let i = 0; i < 6; i++) carton(2.73 + (i % 2) * 0.26, cz - 0.22, 2.97 + (i % 2) * 0.26, cz + 0.22, 0.3, 0.301 + Math.floor(i / 2) * 0.302, [0xc8a070, 0xd6b48a, 0xb8905a][i % 3]);
+    if (late()) await breath(); for (let i = 0; i < 6; i++) carton(2.73 + (i % 2) * 0.26, cz - 0.22, 2.97 + (i % 2) * 0.26, cz + 0.22, 0.3, 0.301 + Math.floor(i / 2) * 0.302, [0xc8a070, 0xd6b48a, 0xb8905a][i % 3]);
     blk(2.68, cz - 0.29, 3.27, cz + 0.29, 1.7);
     tallBin(frame(k, 3.03, zb + 0.11, FACE.nx)); blk(2.85, zb - 0.07, 3.21, zb + 0.29, 0.96); ghost(2.89, 0, zb - 0.02, 3.17, 0.8, zb + 0.24);
   }
@@ -130,11 +126,9 @@ export async function buildSupermarket(scene) {
   wallX(11, G2[1], 9.5); wallX(11, 11.7, 12.6); wallX(11, 14.4, 14.54);
   for (const [z0, z1] of [[9.5, 11.7], [12.6, 14.4]]) { R(10.92, z0, 11.08, z1, H - 2.4, 2.4 + (H - 2.4) / 2, WALL); doorFrame(frame(k, 11, (z0 + z1) / 2, FACE.nx), z1 - z0, z0 < 10 ? 0.35 : 0);
     if (z0 < 10) for (const [a, b] of [[z0, z0 + 0.44], [z1 - 0.44, z1]]) { blk(10.92, a, 11.08, b, 2.4); col(10.92, 0, a, 11.08, 2.4, b); } }      // (its glass side panels: the way through is between them)
-  if (late()) await breath();
-  sign('ENTRANCE', 1.4, 0.3, [10.88, 2.6, 10.6], [0, -Math.PI / 2, 0], BS); sign('EXIT', 1.0, 0.3, [10.88, 2.6, 13.5], [0, -Math.PI / 2, 0], { ...BS, bg: '#fff', fg: '#1e4ea8' });
+  if (late()) await breath(); sign('ENTRANCE', 1.4, 0.3, [10.88, 2.6, 10.6], [0, -Math.PI / 2, 0], BS); sign('EXIT', 1.0, 0.3, [10.88, 2.6, 13.5], [0, -Math.PI / 2, 0], { ...BS, bg: '#fff', fg: '#1e4ea8' });
   sign('NO ENTRY', 0.6, 0.25, [11.095, 2.7, 13.5], [0, Math.PI / 2, 0], { bg: '#c62828', fg: '#fff', border: null, size: 60 });
-  if (late()) await breath();
-  queueRail(k, 10.63, 12.7, 10.63, 13.1); swingGate(frame(k, 10.63, 14.3, FACE.nz), 0.7); blk(9.9, 14.25, 10.68, 14.36, 1.05);      // the exit: a rail, a one-way gate standing open
+  if (late()) await breath(); queueRail(k, 10.63, 12.7, 10.63, 13.1); swingGate(frame(k, 10.63, 14.3, FACE.nz), 0.7); blk(9.9, 14.25, 10.68, 14.36, 1.05);      // the exit: a rail, a one-way gate standing open
   k.blockers.push({ x0: 10.55, x1: 10.7, z0: 12.62, z1: 13.1, y1: 1.0 });
   // the foyer: glass doors out to the car park, flowers along the wall
   // (the doors themselves are the outside's: lidlExterior.js; here the wall is open to them, lined, with a ramp up to the paving)
@@ -142,18 +136,14 @@ export async function buildSupermarket(scene) {
   { const put = frame(k, 14.32, 11.8, FACE.px);      // (+z out through the opening; x along the wall, towards -z)
     for (const e of [-1, 1]) put(bev(0.02, 2.6, 0.25, 0.004), 0x3a3c40, METAL, 0.45, e * 1.24, 1.3, 0.125);
     put(bev(2.46, 0.02, 0.25, 0.004), 0x3a3c40, METAL, 0.45, 0, 2.59, 0.125);
-    if (late()) await breath();
-    put(moulding([[0, 0], [0.28, 0], [0.28, 0.12], [0.26, 0.12]], 2.46), 0x8a8e94, METAL, 0.5, 0, 0, 0); }
+    if (late()) await breath(); put(moulding([[0, 0], [0.28, 0], [0.28, 0.12], [0.26, 0.12]], 2.46), 0x8a8e94, METAL, 0.5, 0, 0, 0); }
   k.colliders.push({ min: new THREE.Vector3(14.32, 0, 10.55), max: new THREE.Vector3(14.6, 2.6, 13.05) }); blk(14.32, 10.55, 14.6, 13.05, 2.6);
   sign(BRAND, 2.2, 0.55, [14.305, 3.0, 11.8], [0, -Math.PI / 2, 0], { tex: logoTex(), glow: true });
-  if (late()) await breath();
-  flowerStand(frame(k, 12.75, 9.425, 0), 3.1, 9); blk(11.2, 9.1, 14.3, 9.75, 0.3); ghost(11.2, 0, 9.1, 14.3, 0.1, 9.75);
-  if (late()) await breath();
-  sign('FRESH FLOWERS £2.99 (RONNIE ATE THE DAFFODILS)', 2.4, 0.3, [12.8, 1.55, 9.1], [0, 0, 0], { bg: '#ffd400', fg: '#1e4ea8', border: null, size: 40 });
+  if (late()) await breath(); flowerStand(frame(k, 12.75, 9.425, 0), 3.1, 9); blk(11.2, 9.1, 14.3, 9.75, 0.3); ghost(11.2, 0, 9.1, 14.3, 0.1, 9.75);
+  if (late()) await breath(); sign('FRESH FLOWERS £2.99 (RONNIE ATE THE DAFFODILS)', 2.4, 0.3, [12.8, 1.55, 9.1], [0, 0, 0], { bg: '#ffd400', fg: '#1e4ea8', border: null, size: 40 });
   // lights
   // (the lights themselves: LED panels set into the ceiling grid, built after the aisles are widened: ceilingPanels below)
-  if (late()) await breath();
-  for (let x = -9.5; x <= 2.5; x += 3) for (let z = -12; z <= 13; z += 5) k.pool(x, 0, z, 3.2, 0xf4f8ff);
+  if (late()) await breath(); for (let x = -9.5; x <= 2.5; x += 3) for (let z = -12; z <= 13; z += 5) k.pool(x, 0, z, 3.2, 0xf4f8ff);
   k.bakeLamps = []; for (let x = -9.5; x <= 2.5; x += 3) for (let z = -13.5; z <= 13.5; z += 2.25) k.bakeLamps.push([widenX(x), H - 0.06, z, 0.4, 5]);   // (the strip lights, for the baked light falloff)
   for (let x = 4.5; x <= 10.5; x += 3) for (const z of [10, 12, 14]) k.bakeLamps.push([widenX(x), H - 0.06, z, 0.4, 5]);
   for (const [x, z] of [[5.5, 11], [8.5, 11.5], [12.7, 11.8]]) k.pool(x, 0, z, 3, 0xf4f8ff);
@@ -234,12 +224,9 @@ export async function buildSupermarket(scene) {
   };
 
   // ---- back wall: MILK, then more fridges
-  if (late()) await breath();
-  chiller('x', -14.62, -10.9, -6.1, 1, ['milk', 'milk', 'milk', 'yog'], 'MILK', 0.95);      // (its first metre is boxed in by the freezers' corner: no food you can't reach)
-  if (late()) await breath();
-  chiller('x', -14.62, -6.0, 2.65, 1, ['meat', 'yog', 'yog', 'yog'], 'CHEESE, HAM & YOGHURTS');
-  if (late()) await breath();
-  sign('MILK: 4 PINTS FOR £1.45 (RONNIE: "IS THAT ONE SERVING?")', 2.4, 0.4, [-8.5, 2.75, -14.61], [0, 0, 0], { bg: '#fff', fg: '#1e4ea8', border: '#ffd400', size: 40 });
+  if (late()) await breath(); chiller('x', -14.62, -10.9, -6.1, 1, ['milk', 'milk', 'milk', 'yog'], 'MILK', 0.95);      // (its first metre is boxed in by the freezers' corner: no food you can't reach)
+  if (late()) await breath(); chiller('x', -14.62, -6.0, 2.65, 1, ['meat', 'yog', 'yog', 'yog'], 'CHEESE, HAM & YOGHURTS');
+  if (late()) await breath(); sign('MILK: 4 PINTS FOR £1.45 (RONNIE: "IS THAT ONE SERVING?")', 2.4, 0.4, [-8.5, 2.75, -14.61], [0, 0, 0], { bg: '#fff', fg: '#1e4ea8', border: '#ffd400', size: 40 });
   // ---- top half: all low, so you can see right over it
   const ZA0 = -12.3, ZA1 = -5.9, ZB0 = -3.5, ZB1 = 3.5;
   const AX = -7.7, BX = -4.5, CX = -1.3;
@@ -269,11 +256,9 @@ export async function buildSupermarket(scene) {
     k.pool(fx + dir * 0.8, 0, zc, Math.min(4, len), 0xdff2ff);
     blk(Math.min(x, fx) - 0.02, z0, Math.max(x, fx) + 0.02, z1, H2 + 0.1);
   };
-  if (late()) await breath();
-  freezerBank(-10.95, -13.6, -6.2, 1);
+  if (late()) await breath(); freezerBank(-10.95, -13.6, -6.2, 1);
   // the freezer island: chest freezers back to back
-  if (late()) await breath();
-  freezerBank(AX, ZA0, ZA1, -1); freezerBank(AX, ZA0, ZA1, 1);                          // the freezer aisle: tall, doors both sides
+  if (late()) await breath(); freezerBank(AX, ZA0, ZA1, -1); freezerBank(AX, ZA0, ZA1, 1);                          // the freezer aisle: tall, doors both sides
   // the MIDDLE AISLE: wire basket bins on a low plinth, special buys tipped in, price cards on sticks
   // (each bin's card: its own product's name and price, MIDDLE OF LIDL over it)
   const cards = new Map(), cardFor = (d) => cards.get(d.key) || cards.set(d.key, canvasTex(256, 128, (g, w, h) => {
@@ -301,19 +286,15 @@ export async function buildSupermarket(scene) {
     }
     blk(x - W / 2, z0, x + W / 2, z1, TOPY);
   };
-  if (late()) await breath();
-  baskets(BX, ZA0, ZA1); baskets(CX, ZA0, ZA1);
+  if (late()) await breath(); baskets(BX, ZA0, ZA1); baskets(CX, ZA0, ZA1);
   // the meat: a low double-sided chiller island
-  if (late()) await breath();
-  freezerBank(0.85, ZA0 + 0.3, ZA1 - 0.3, -1, ['meat', 'meat', 'meat', 'meat']); freezerBank(0.85, ZA0 + 0.3, ZA1 - 0.3, 1, ['meat', 'yog', 'meat', 'yog']);   // tall glass-door fridges, both sides
+  if (late()) await breath(); freezerBank(0.85, ZA0 + 0.3, ZA1 - 0.3, -1, ['meat', 'meat', 'meat', 'meat']); freezerBank(0.85, ZA0 + 0.3, ZA1 - 0.3, 1, ['meat', 'yog', 'meat', 'yog']);   // tall glass-door fridges, both sides
   // the right-hand wall: dairy & salad fridges, the MONSTER fridge
-  if (late()) await breath();
-  freezerBank(3.32, -11.9, -6.0, -1, ['yog', 'milk', 'meat', 'yog']);                   // dairy, salads & ready meals: glass-door fridges
+  if (late()) await breath(); freezerBank(3.32, -11.9, -6.0, -1, ['yog', 'milk', 'meat', 'yog']);                   // dairy, salads & ready meals: glass-door fridges
   // the MONSTER fridge: black cabinet, lit green inside, three shelves packed with real cans behind a glass door
   { const x1 = 3.32, x0 = 2.7, z0 = -14.0, z1 = -12.3, zc = (z0 + z1) / 2, FH = 2.0;
     const SH = [0.16, 0.6, 1.04, 1.48], D = x1 - x0, dh = FH - 0.125;
-    if (late()) await breath();
-    glassDoors(k, x1, zc, FACE.nx, z1 - z0, D, FH, { shelves: SH, shelfTo: D - 0.03, body: BLACK, liner: 0x0e2a12, header: 0x0a0a0a, doors: 2, frameCol: 0x111111, hdrH: 0.28 });
+    if (late()) await breath(); glassDoors(k, x1, zc, FACE.nx, z1 - z0, D, FH, { shelves: SH, shelfTo: D - 0.03, body: BLACK, liner: 0x0e2a12, header: 0x0a0a0a, doors: 2, frameCol: 0x111111, hdrH: 0.28 });
     ghost(x1 - 0.06, 0, z0, x1, FH, z1); ghost(x0, 0, z0, x1, 0.12, z1);
     SH.forEach(y => { col(x0 + 0.05, y - 0.0125, z0 + 0.06, x1 - 0.02, y + 0.0125, z1 - 0.06);
       stock.addRun('can', x0 + 0.17, y + 0.013, z0 + 0.1, z1 - 0.1, -1, { back: x1 - 0.065, tick: [x1 - 0.589, y - 0.0075], clear: 0.4, shade: 0.95, only: (d) => d.mon, keep: spotsAlong(z0 + 0.3, z1 - 0.2, 0.4) });      // (MONSTER only, rows of it back to the liner)
@@ -329,23 +310,15 @@ export async function buildSupermarket(scene) {
   k.pool(2.5, 0, -13.1, 2.4, 0x9fffb0);
   // ---- bottom half: alcohol, toiletries, chocolate sweets & crisps, veg
   // (bottom shelf to top; the heavy things low, the light ones up high)
-  if (late()) await breath();
-  wallShelf(-10.86, ZB0, ZB1, 1, ['bottle', 'wine', 'wine', 'can']);
-  if (late()) await breath();
-  shelf(AX, ZB0, ZB1, ['bottle', 'wine', 'wine', 'wine'], ['clean', 'clean', 'toil', 'toil']);
-  if (late()) await breath();
-  shelf(BX, ZB0, ZB1, ['roll', 'toil', 'toil', 'roll'], ['biscuit', 'choc', 'sweets', 'crisps']);
-  if (late()) await breath();
-  shelf(CX, ZB0, ZB1, ['crisps', 'choc', 'sweets', 'crisps'], ['tin', 'pasta', 'cereal', 'spread']);
-  if (late()) await breath();
-  sign('ALCOHOL — CHALLENGE 25 (RONNIE: CHALLENGE 25 SAUSAGE ROLLS)', 2.4, 0.4, [-10.87, 2.45, 0], [0, Math.PI / 2, 0], { bg: '#fff', fg: '#1e4ea8', border: '#ffd400', size: 40 });
+  if (late()) await breath(); wallShelf(-10.86, ZB0, ZB1, 1, ['bottle', 'wine', 'wine', 'can']);
+  if (late()) await breath(); shelf(AX, ZB0, ZB1, ['bottle', 'wine', 'wine', 'wine'], ['clean', 'clean', 'toil', 'toil']);
+  if (late()) await breath(); shelf(BX, ZB0, ZB1, ['roll', 'toil', 'toil', 'roll'], ['biscuit', 'choc', 'sweets', 'crisps']);
+  if (late()) await breath(); shelf(CX, ZB0, ZB1, ['crisps', 'choc', 'sweets', 'crisps'], ['tin', 'pasta', 'cereal', 'spread']);
+  if (late()) await breath(); sign('ALCOHOL — CHALLENGE 25 (RONNIE: CHALLENGE 25 SAUSAGE ROLLS)', 2.4, 0.4, [-10.87, 2.45, 0], [0, Math.PI / 2, 0], { bg: '#fff', fg: '#1e4ea8', border: '#ffd400', size: 40 });
   // stacks at the ends of the aisles, along the cross aisle (and the front)
-  if (late()) await breath();
-  endStack(AX, ZA1, 'can:zapp', 1); endStack(BX, ZA1, 'bottle:cola', 1); endStack(CX, ZA1, 'crisps:sharing', 1);
-  if (late()) await breath();
-  endStack(AX, ZB0, 'choc:family', -1); endStack(BX, ZB0, 'can:cola', -1); endStack(CX, ZB0, 'wine:red', -1);
-  if (late()) await breath();
-  endStack(AX, ZB1, 'bottle:still', 1); endStack(BX, ZB1, 'choc:milk', 1); endStack(CX, ZB1, 'crisps:tortilla', 1);
+  if (late()) await breath(); endStack(AX, ZA1, 'can:zapp', 1); endStack(BX, ZA1, 'bottle:cola', 1); endStack(CX, ZA1, 'crisps:sharing', 1);
+  if (late()) await breath(); endStack(AX, ZB0, 'choc:family', -1); endStack(BX, ZB0, 'can:cola', -1); endStack(CX, ZB0, 'wine:red', -1);
+  if (late()) await breath(); endStack(AX, ZB1, 'bottle:still', 1); endStack(BX, ZB1, 'choc:milk', 1); endStack(CX, ZB1, 'crisps:tortilla', 1);
   // fruit and veg: black crates on stands, the produce itself real (pick it up... it's veg, Ronnie)
   const PRODUCE = { apple: 0.036, orange: 0.037, pear: 0.04, tomato: 0.03, pepper: 0.04, banana: 0.04, cucumber: 0.025, carrot: 0.03, broccoli: 0.05, cauliflower: 0.05, celery: 0.04, sprout: 0.02 };
   const fillCrate = (type, cx, cz, w, d, y, tilt = 0, rotY = 0) => {
@@ -375,22 +348,17 @@ export async function buildSupermarket(scene) {
       else stock.ticket('produce:' + t, x + (col2 ? 1 : -1) * (w / 2 + 0.004), 0.64, cz, col2 ? Math.PI / 2 : -Math.PI / 2); });
     k.texBox(w - 0.02, 0.034, 0.005, x, 0.64, z + d / 2 + 0.0025, PRICES, { tile: 0.5, fitV: true }); k.texBox(w - 0.02, 0.034, 0.005, x, 0.64, z - d / 2 - 0.0025, PRICES, { tile: 0.5, fitV: true });
   };
-  if (late()) await breath();
-  crates(0.95, -2.3, 0.95, 2.0, ['broccoli', 'carrot', 'cauliflower', 'pepper', 'cucumber', 'tomato'], 3);
-  if (late()) await breath();
-  crates(0.95, 0.15, 0.95, 2.0, ['sprout', 'celery', 'pepper', 'carrot', 'broccoli', 'tomato'], 3);
-  if (late()) await breath();
-  crates(0.95, 2.45, 0.95, 1.6, ['apple', 'orange', 'banana', 'pear'], 2);
+  if (late()) await breath(); crates(0.95, -2.3, 0.95, 2.0, ['broccoli', 'carrot', 'cauliflower', 'pepper', 'cucumber', 'tomato'], 3);
+  if (late()) await breath(); crates(0.95, 0.15, 0.95, 2.0, ['sprout', 'celery', 'pepper', 'carrot', 'broccoli', 'tomato'], 3);
+  if (late()) await breath(); crates(0.95, 2.45, 0.95, 1.6, ['apple', 'orange', 'banana', 'pear'], 2);
   // the fruit & veg wall along the right-hand wall: three angled tiers of crates under a mirror
   { const x = 3.32, z0 = -3.6, z1 = 2.4, types = ['apple', 'orange', 'banana', 'pear', 'tomato', 'pepper', 'carrot', 'broccoli', 'cucumber', 'cauliflower'];
     // a black steel stand: base, uprights every bay, three shelves stepping back up the wall, crates on each
     const put = frame(k, x, (z0 + z1) / 2, FACE.nx), L = z1 - z0;      // (lz: out from the wall, -x; lx: +z)
-    if (late()) await breath();
-    put(bev(L, 0.3, 0.75, 0.01), BLACK, PAINT, 0.35, 0, 0.15, 0.375); put(bev(L - 0.02, 0.06, 0.012, 0.004), 0x18191b, PAINT, 0.3, 0, 0.05, 0.75);
+    if (late()) await breath(); put(bev(L, 0.3, 0.75, 0.01), BLACK, PAINT, 0.35, 0, 0.15, 0.375); put(bev(L - 0.02, 0.06, 0.012, 0.004), 0x18191b, PAINT, 0.3, 0, 0.05, 0.75);
     k.blockers.push({ x0: x - 0.75, x1: x, z0, z1, y1: 0.3 }); blk(x - 0.8, z0, x, z1, 1.6); ghost(x - 0.75, 0, z0, x, 0.3, z1); ghost(x - 0.03, 0, z0, x, 1.6, z1 + 0.35);
     for (let a = -L / 2 + 0.02; a <= L / 2 - 0.02 + 1e-3; a += (L - 0.04) / 5) put(bev(0.04, 1.2, 0.04, 0.008), BLACK, PAINT, 0.4, a, 0.9, 0.02);
-    if (late()) await breath();
-    [[0.42, 0.7], [0.82, 0.5], [1.2, 0.3]].forEach(([y, d], ti) => {
+    if (late()) await breath(); [[0.42, 0.7], [0.82, 0.5], [1.2, 0.3]].forEach(([y, d], ti) => {
       put(bev(L, 0.04, d + 0.05, 0.008), 0x2a2c30, PAINT, 0.35, 0, y - 0.02, (d + 0.05) / 2); col(x - d - 0.05, y - 0.04, z0, x, y, z1);
       for (let a = -L / 2 + 0.3; a < L / 2; a += (L - 0.6) / 4) put(bracket(d, 0.12, 0.012), BLACK, PAINT, 0.4, a, y - 0.04, 0);
       k.texBox(0.005, 0.03, z1 - z0 - 0.02, x - d - 0.0528, y - 0.02, (z0 + z1) / 2, PRICES, { tile: 0.5, fitV: true });
@@ -398,20 +366,16 @@ export async function buildSupermarket(scene) {
         stock.ticket('produce:' + types[i % types.length], x - d - 0.0593, y - 0.02, z + 0.3, -Math.PI / 2); }      // (its ticket in the tier's channel, under it)
     });
     // the mirror in a black frame over the top shelf
-    if (late()) await breath();
-    put(bev(L, 0.68, 0.03, 0.01), BLACK, PAINT, 0.4, 0, 1.85, 0.015);
+    if (late()) await breath(); put(bev(L, 0.68, 0.03, 0.01), BLACK, PAINT, 0.4, 0, 1.85, 0.015);
     k.label('mirror', z1 - z0 - 0.06, 0.6, [x - 0.0315, 1.85, (z0 + z1) / 2], [0, -Math.PI / 2, 0], { tex: mirrorTex(), glow: true });
     sign('FRESH FRUIT & VEG — RONNIE HAS NEVER BEEN IN THIS SECTION', 3.2, 0.35, [x - 0.03, 2.45, (z0 + z1) / 2], [0, -Math.PI / 2, 0], { bg: '#2e7d32', fg: '#fff', border: '#ffd400', size: 40 });
     k.spawns.push(new THREE.Vector3(x - 0.3, 1.45, -1.0));
   }
   sign('BANANAS: 5 FOR 50p (RONNIE: "WHAT\'S A BANANA?")', 0.9, 0.3, [0.95, 0.42, 3.256], [0, 0, 0], { bg: '#ffd400', fg: '#1e4ea8', border: null, size: 36 });
   // ---- the hanging aisle signs
-  if (late()) await breath();
-  hang('FREEZERS', -9.0, -9.1, 1.8, 0); hang('MIDDLE AISLE', (AX + BX) / 2, -9.1, 2.0, 0); hang('MIDDLE AISLE', (BX + CX) / 2, -9.1, 2.0, 0); hang('FRESH MEAT', 2.2, -9.1, 1.6, 0);
-  if (late()) await breath();
-  hang('ALCOHOL', -9.2, 0, 1.8, 0); hang('TOILETRIES & HOUSEHOLD', (AX + BX) / 2, 0, 2.6, 0); hang('CHOCOLATE, SWEETS & CRISPS', (BX + CX) / 2, 0, 2.6, 0); hang('FRUIT & VEG', 2.1, 0, 1.6, 0);
-  if (late()) await breath();
-  { const t = canvasTex(1024, 256, (g, w, h) => { g.fillStyle = '#ffd400'; g.fillRect(0, 0, w, h); g.fillStyle = '#1e4ea8'; g.fillRect(0, 0, w, 40); g.fillRect(0, h - 40, w, 40); drawLogo(g, 118, h / 2, 150); g.fillStyle = '#1e4ea8'; g.font = `italic 900 100px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Middle of Lidl', 606, h / 2 + 4, 780); });      // (the logo, and the aisle's name as the shop writes it)
+  if (late()) await breath(); hang('FREEZERS', -9.0, -9.1, 1.8, 0); hang('MIDDLE AISLE', (AX + BX) / 2, -9.1, 2.0, 0); hang('MIDDLE AISLE', (BX + CX) / 2, -9.1, 2.0, 0); hang('FRESH MEAT', 2.2, -9.1, 1.6, 0);
+  if (late()) await breath(); hang('ALCOHOL', -9.2, 0, 1.8, 0); hang('TOILETRIES & HOUSEHOLD', (AX + BX) / 2, 0, 2.6, 0); hang('CHOCOLATE, SWEETS & CRISPS', (BX + CX) / 2, 0, 2.6, 0); hang('FRUIT & VEG', 2.1, 0, 1.6, 0);
+  if (late()) await breath(); { const t = canvasTex(1024, 256, (g, w, h) => { g.fillStyle = '#ffd400'; g.fillRect(0, 0, w, h); g.fillStyle = '#1e4ea8'; g.fillRect(0, 0, w, 40); g.fillRect(0, h - 40, w, 40); drawLogo(g, 118, h / 2, 150); g.fillStyle = '#1e4ea8'; g.font = `italic 900 100px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Middle of Lidl', 606, h / 2 + 4, 780); });      // (the logo, and the aisle's name as the shop writes it)
     const mx = (BX + CX) / 2, mz = -11.4; hangingSign(k, mx, mz, 3.64, 0, H, H - 0.95, 0.94);
     for (const ry of [0, Math.PI]) sign('MIDDLE OF ' + BRAND, 3.6, 0.9, [mx, H - 0.95, mz + (ry ? -0.0115 : 0.0115)], [0, ry, 0], { tex: t, glow: true }); }
 
@@ -446,8 +410,7 @@ export async function buildSupermarket(scene) {
     // the glass screen (with a header above it), a blue BAKERY band, bins along the front
     glass((ax + bx) / 2, 1.4, (az + bz) / 2, L, 2.8, ry);
     k.box(L + 0.1, H - 2.8, 0.16, (ax + bx) / 2, 2.8 + (H - 2.8) / 2, (az + bz) / 2, WALL, { rot: [0, ry, 0] }); (k.ceilCuts ||= []).push([ax, az, bx, bz, 0.08]);      // (the ceiling grid stops at it)
-    if (late()) await breath();
-    bakeryGlazing(frame(k, (ax + bx) / 2, (az + bz) / 2, ry), L, Math.min(1.2, L), rP(ux, uz));      // shoe, head, posts with beads, the fascia
+    if (late()) await breath(); bakeryGlazing(frame(k, (ax + bx) / 2, (az + bz) / 2, ry), L, Math.min(1.2, L), rP(ux, uz));      // shoe, head, posts with beads, the fascia
     for (const [px, pz] of ax === G0[0] ? [[ax, az], [bx, bz]] : [[bx, bz]]) { k.box(0.34, H, 0.34, px, H / 2, pz, WALL, { rot: [0, Math.PI / 4, 0] }); k.box(0.36, 0.3, 0.36, px, 3.0, pz, BLUE, { rot: [0, Math.PI / 4, 0] }); blk(px - 0.2, pz - 0.2, px + 0.2, pz + 0.2, H); }   // the corners
     for (let s = 0; s <= L; s += 0.18) { const x = ax + ux * s, z = az + uz * s; blk(x - 0.1, z - 0.1, x + 0.1, z + 0.1, H); }
     sign('BAKERY', 1.6, 0.4, [(ax + bx) / 2 + nx * 0.11, 3.0, (az + bz) / 2 + nz * 0.11], [0, ry, 0], BS);
@@ -495,10 +458,8 @@ export async function buildSupermarket(scene) {
       for (const y of [0.5, 1.0, 1.5]) { const [px, pz] = at(0, 0.455); k.label('oven', 1.1, 0.36, [px, y, pz], [0, ry, 0], { tex: oven, glow: true }); k.halo(px + s * 0.1, y, pz + c * 0.1, 0.9, 0xff9a40); }
       blk(x - 0.65, z - 0.65, x + 0.65, z + 0.65, 1.9);
     };
-    if (late()) await breath();
-    deckOven(8.0, 0.0, -Math.PI / 2); deckOven(8.0, 1.5, -Math.PI / 2); deckOven(8.0, 3.0, -Math.PI / 2);
-    if (late()) await breath();
-    deckOven(9.75, 5.12, 0);
+    if (late()) await breath(); deckOven(8.0, 0.0, -Math.PI / 2); deckOven(8.0, 1.5, -Math.PI / 2); deckOven(8.0, 3.0, -Math.PI / 2);
+    if (late()) await breath(); deckOven(9.75, 5.12, 0);
     // a rack oven (tall, the door open a crack) and a proving cabinet against the stock-room wall
     rackOven(frame(k, 4.25, -0.76, 0)); blk(3.6, -1.32, 4.9, -0.2, 2.62); ghost(3.6, 0.1, -1.32, 4.9, 2.4, -0.2);
     k.label('oven', 0.7, 1.6, [4.1, 1.1, -0.1685], [0, 0, 0], { tex: ovenTall, glow: true }); k.halo(4.1, 1.1, 0.0, 1.4, 0xff9a40);      // (the window in its door)
@@ -511,19 +472,15 @@ export async function buildSupermarket(scene) {
         if (i % 2 === 0) { const type = types[(i / 2) % types.length]; for (let j = 0; j < 6; j++) dorm.add(type, x - 0.18 + (j % 3) * 0.18, y + 0.006 + (BAKE_SIZE[type] || 0.03), z - 0.2 + Math.floor(j / 3) * 0.3, rnd() * 6.28, 0); } }
       blk(x - 0.36, z - 0.41, x + 0.36, z + 0.41, 1.8);
     };
-    if (late()) await breath();
-    rack(5.0, 1.5, ['croissant', 'painchoc', 'muffin']); rack(6.6, 3.4, ['swirl', 'icedbun', 'pretzel']); rack(9.3, 6.6, ['doughnut', 'croissant', 'cookie']);
+    if (late()) await breath(); rack(5.0, 1.5, ['croissant', 'painchoc', 'muffin']); rack(6.6, 3.4, ['swirl', 'icedbun', 'pretzel']); rack(9.3, 6.6, ['doughnut', 'croissant', 'cookie']);
     // the stainless bench with dough, a rolling pin, flour, baguettes cooling
-    if (late()) await breath();
-    { const bp = frame(k, 6.4, 0.25, 0); bakeBench(bp, 1.6, 0.7); benchDough(bp, [[-0.5, -0.15], [-0.25, -0.15], [0, -0.15]], [0.35, -0.22], [-0.65, 0.15]); }
+    if (late()) await breath(); { const bp = frame(k, 6.4, 0.25, 0); bakeBench(bp, 1.6, 0.7); benchDough(bp, [[-0.5, -0.15], [-0.25, -0.15], [0, -0.15]], [0.35, -0.22], [-0.65, 0.15]); }
     col(5.6, 0.88, -0.1, 7.2, 0.92, 0.6); blk(5.6, -0.1, 7.2, 0.6, 0.92); ghost(5.6, 0.88, -0.1, 7.2, 0.92, 0.6);
     for (let i = 0; i < 4; i++) dorm.add('baguette', 6.2 + i * 0.05, 0.945, 0.45 - i * 0.06, 0.2, 0);
     for (const [x, z] of [[3.7, 1.6], [3.7, 2.1], [4.15, 1.75]]) flourSack(frame(k, x, z, 0.3));
     blk(3.5, 1.4, 4.4, 2.3, 0.7);
-    if (late()) await breath();
-    sign('BAKE-OFF — RONNIE IS NOT ALLOWED BEHIND THE GLASS', 2.0, 0.3, [5.8, 2.6, -1.3], [0, 0, 0], { bg: '#fff3e0', fg: '#8a4a10', border: '#ffd400', size: 38 });
-    if (late()) await breath();
-    for (const [x, z] of [[5.5, 1.0], [8.2, 1.5], [9.8, 6.2]]) { k.lamp(x, H - 0.05, z, 0xfff1d8, 0.1, true, 'down'); k.pool(x, 0, z, 2.6, 0xffd8a0); }
+    if (late()) await breath(); sign('BAKE-OFF — RONNIE IS NOT ALLOWED BEHIND THE GLASS', 2.0, 0.3, [5.8, 2.6, -1.3], [0, 0, 0], { bg: '#fff3e0', fg: '#8a4a10', border: '#ffd400', size: 38 });
+    if (late()) await breath(); for (const [x, z] of [[5.5, 1.0], [8.2, 1.5], [9.8, 6.2]]) { k.lamp(x, H - 0.05, z, 0xfff1d8, 0.1, true, 'down'); k.pool(x, 0, z, 2.6, 0xffd8a0); }
     k.light(6.2, 2.6, 2.0, 0xffb060, 3.5, 7);
     for (const z of [0.0, 1.5, 3.0]) k.spawns.push(new THREE.Vector3(6.4, 0.95, 0.2));
   }
@@ -533,10 +490,8 @@ export async function buildSupermarket(scene) {
   RAIL(-10.86, 5.27, -7.67, 5.27);
   hangingSign(k, -9.3, 5.3, 2.6, 0, H, 2.4, 0.42, 0xffffff);      // (hung on wires like the aisle signs)
   sign('CUSTOMER SERVICE (RONNIE: PLEASE STOP ASKING FOR THE MANAGER\'S LUNCH)', 2.6, 0.35, [-9.3, 2.4, 5.312], [0, 0, 0], { bg: '#fff', fg: '#1e4ea8', border: '#ffd400', size: 36 });
-  if (late()) await breath();
-  RAIL(-9.93, 6.6, -7.13, 6.6); RAIL(-7.13, 6.6, -7.13, 7.8); RAIL(-7.13, 7.8, -4.93, 7.8); RAIL(-4.93, 7.8, -4.93, 12.33, { a: 10.0 - 10.065, w: 1.9, h: 0.36, y: 0.73, side: -1, col: 0x111133 }); RAIL(-10.86, 7.8, -8.33, 7.8);
-  if (late()) await breath();
-  const kiosk = (x, z, dir) => {      // dir: which way the customer stands (+x or -x of it)
+  if (late()) await breath(); RAIL(-9.93, 6.6, -7.13, 6.6); RAIL(-7.13, 6.6, -7.13, 7.8); RAIL(-7.13, 7.8, -4.93, 7.8); RAIL(-4.93, 7.8, -4.93, 12.33, { a: 10.0 - 10.065, w: 1.9, h: 0.36, y: 0.73, side: -1, col: 0x111133 }); RAIL(-10.86, 7.8, -8.33, 7.8);
+  if (late()) await breath(); const kiosk = (x, z, dir) => {      // dir: which way the customer stands (+x or -x of it)
     const yaw = dir > 0 ? Math.PI / 2 : -Math.PI / 2, T = 0.32, put = frame(k, x, z, yaw), at = put.at;
     selfCheckout(put, T); col(x - 0.3, 0, z - 0.2, x + 0.3, 0.88, z + 0.2); ghost(x - 0.3, 0, z - 0.2, x + 0.3, 0.88, z + 0.2);
     { const m = k.label('scan', 0.42, 0.3, [0, 0, 0], [0, 0, 0], { tex: kioskTex(), glow: true }); const [px, pz] = at(0, -0.17 + 0.022 * Math.cos(T)); m.position.set(px, 1.42 + 0.022 * Math.sin(T), pz); m.rotation.order = 'YXZ'; m.rotation.set(-T, yaw, 0); }
@@ -545,15 +500,11 @@ export async function buildSupermarket(scene) {
     k.spawns.push(new THREE.Vector3(at(-0.45, 0.02)[0], 0.7, at(-0.45, 0.02)[1]));
     { const [px, pz] = at(0.45, 0.02); dorm.add('lidlbag', px, 0.821 + 0.16, pz, yaw); }
   };
-  if (late()) await breath();
-  for (const z of [9.0, 10.4, 11.8, 13.2]) { if (late()) await breath(); kiosk(-10.4, z, 1); }
-  if (late()) await breath();
-  for (const z of [9.0, 10.4, 11.8]) kiosk(-5.65, z, -1);
-  if (late()) await breath();
-  hang('SELF CHECKOUTS', -8.0, 10.6, 2.4, 0);
+  if (late()) await breath(); for (const z of [9.0, 10.4, 11.8, 13.2]) { if (late()) await breath(); kiosk(-10.4, z, 1); }
+  if (late()) await breath(); for (const z of [9.0, 10.4, 11.8]) kiosk(-5.65, z, -1);
+  if (late()) await breath(); hang('SELF CHECKOUTS', -8.0, 10.6, 2.4, 0);
   sign('UNEXPECTED ITEM IN BAGGING AREA: RONNIE', 1.8, 0.3, [-4.8735, 0.73, 10.0], [0, Math.PI / 2, 0], { bg: '#003', fg: '#ff5252', border: null, size: 34, glow: true });
-  if (late()) await breath();
-  [[-3.45, '3'], [-0.99, '2'], [1.53, '1']].forEach(([x, n]) => {
+  if (late()) await breath(); [[-3.45, '3'], [-0.99, '2'], [1.53, '1']].forEach(([x, n]) => {
     tillCounter(k, x, 7.15, 12.3, 10.6); col(x - 0.4, 0, 7.15, x + 0.4, 0.85, 12.3); blk(x - 0.4, 7.15, x + 0.4, 12.3, 0.85); ghost(x - 0.4, 0, 7.15, x + 0.4, 0.85, 12.3);
     swivelChair(frame(k, x - 0.725, 11.05, FACE.px)); blk(x - 1.0, 10.7, x - 0.45, 11.4, 1.0);       // the cashier's seat
     tillPole(k, x + 0.345, 7.2, 0.862, 2.85, n === '3' ? { w: 0.9, h: 0.3, y: 2.35 } : null);      // (till 3 has Oliver's board on it too)
@@ -569,8 +520,7 @@ export async function buildSupermarket(scene) {
     blk(x + 0.5, 7.15, x + 1.06, 8.2, 1.37);
     dorm.add('lidlbag', x - 0.19, 0.89 + 0.16, 11.9, 0.2); dorm.add('lidlbag', x + 0.19, 0.89 + 0.16, 11.45, -0.3);
   });
-  if (late()) await breath();
-  sign('TILL 3: OLIVER (FILMING YOU)', 0.9, 0.3, [-3.105, 2.35, 7.2435], [0, 0, 0], { bg: '#fff', fg: '#1e4ea8', border: '#ffd400', size: 40 });
+  if (late()) await breath(); sign('TILL 3: OLIVER (FILMING YOU)', 0.9, 0.3, [-3.105, 2.35, 7.2435], [0, 0, 0], { bg: '#fff', fg: '#1e4ea8', border: '#ffd400', size: 40 });
   // magazines: proper shelving (four sloping shelves, a magazine every 20cm, all of them throwable)
   const magShelf = (x0, x1, z, sides) => {      // along x at z, faces -z and/or +z
     const len = x1 - x0, xc = (x0 + x1) / 2;
@@ -584,10 +534,8 @@ export async function buildSupermarket(scene) {
   };
   magShelf(3.45, 7.0, 12.2, [1]);                 // magazines on the exit-lane side only
   { const x = 3.4, z0 = 8.3, z1 = 12.1, zc = (z0 + z1) / 2, len = z1 - z0;      // along the end of the tills, facing into the entrance and exit side
-    if (late()) await breath();
-    magRack(frame(k, x, zc, FACE.px), len, [1]); col(x - 0.06, 0, z0, x + 0.06, 1.55, z1); ghost(x - 0.06, 0, z0, x + 0.06, 1.55, z1);
-    if (late()) await breath();
-    [0.35, 0.7, 1.05, 1.4].forEach(y => { col(x + 0.06, y - 0.01, z0, x + 0.28, y + 0.01, z1);
+    if (late()) await breath(); magRack(frame(k, x, zc, FACE.px), len, [1]); col(x - 0.06, 0, z0, x + 0.06, 1.55, z1); ghost(x - 0.06, 0, z0, x + 0.06, 1.55, z1);
+    if (late()) await breath(); [0.35, 0.7, 1.05, 1.4].forEach(y => { col(x + 0.06, y - 0.01, z0, x + 0.28, y + 0.01, z1);
       k.texBox(0.005, 0.033, len - 0.08, x + 0.2915, y - 0.0125, zc, PRICES, { tile: 0.5, fitV: true });
       for (let z = z0 + 0.12; z < z1 - 0.08; z += 0.2) dorm.add('magazine', x + 0.17, y + 0.02, z, 0, Math.floor(rnd() * 8), 0, -0.35); });
     blk(x - 0.06, z0, x + 0.3, z1, 1.55);
@@ -605,8 +553,7 @@ export async function buildSupermarket(scene) {
   for (const [x, z, ry] of [[-6.1, -8.0, 0.4], [-2.9, 1.5, 2.0], [-9.0, -1.2, 1.0], [2.2, -9.5, 3.0], [-6.0, 4.6, 0.8], [5.0, 10.6, 2.4], [-9.3, -4.6, 1.6], [-2.9, -8.6, 2.2], [7.5, 9.8, 0.6]]) dorm.add('lidlbag', x, 0.16, z, ry);
 
   // ================================================================ the back stock room (STAFF ONLY)
-  if (late()) await breath();
-  sign('STAFF ONLY (YES, RONNIE, THAT MEANS YOU)', 1.3, 0.32, [3.175, 2.62, -4.6], [0, -Math.PI / 2, 0], { bg: '#c62828', fg: '#fff', border: null, size: 44, glow: true });
+  if (late()) await breath(); sign('STAFF ONLY (YES, RONNIE, THAT MEANS YOU)', 1.3, 0.32, [3.175, 2.62, -4.6], [0, -Math.PI / 2, 0], { bg: '#c62828', fg: '#fff', border: null, size: 44, glow: true });
   k.box(0.02, 0.4, 0.3, 3.31, 1.5, -3.9 + 0.62, 0xffffff); sign('AUTHORISED PERSONNEL ONLY · HI-VIS BEYOND THIS POINT', 0.28, 0.38, [3.297, 1.5, -3.9 + 0.62], [0, -Math.PI / 2, 0], { bg: '#fff', fg: '#c62828', border: '#c62828', size: 40 });
   k.box(0.02, 0.32, 0.3, 3.31, 1.5, -5.3 - 0.35, 0x1e4ea8); sign('CAUTION: FORKLIFTS & RONNIES', 0.28, 0.3, [3.297, 1.5, -5.3 - 0.35], [0, -Math.PI / 2, 0], { bg: '#ffd400', fg: '#111', border: '#111', size: 40 });
   const pallet = (x, z, c, h) => {      // a pallet, and on it a load of boxes (2 x 2 a layer, taped) or of shrink-wrapped packs
@@ -615,16 +562,12 @@ export async function buildSupermarket(scene) {
       for (let i = 0; i < n; i++) for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) carton(x - 0.547 + a * 0.55, z - 0.447 + b * 0.45, x - 0.003 + a * 0.55, z - 0.003 + b * 0.45, lh - 0.003, 0.144 + i * lh + (lh - 0.003) / 2, [0xc8a070, 0xd6b48a, 0xb8905a][(i + a + b) % 3]);
     } else packLoad(pp, 1.1, 0.9, h, 0.144, c);
     col(x - 0.55, 0.144, z - 0.45, x + 0.55, 0.144 + h, z + 0.45); blk(x - 0.6, z - 0.5, x + 0.6, z + 0.5, 0.144 + h); k.spawns.push(new THREE.Vector3(x, 0.144 + h + 0.08, z)); };
-  if (late()) await breath();
-  pallet(5.0, -13.6, 0xc8a070, 1.1); pallet(6.6, -13.6, 0x39a845, 0.9); pallet(7.4, -11.0, 0xc8a070, 1.4); pallet(5.0, -11.0, 0xe8e8e8, 0.8);
-  if (late()) await breath();
-  sign('MONSTER: 4,000 CANS. ORDERED BY: ???. DRUNK BY: ONE MAN.', 1.0, 0.4, [6.6, 0.6, -13.147], [0, 0, 0], { bg: '#111', fg: '#39ff14', border: '#39ff14', size: 36, glow: true });
+  if (late()) await breath(); pallet(5.0, -13.6, 0xc8a070, 1.1); pallet(6.6, -13.6, 0x39a845, 0.9); pallet(7.4, -11.0, 0xc8a070, 1.4); pallet(5.0, -11.0, 0xe8e8e8, 0.8);
+  if (late()) await breath(); sign('MONSTER: 4,000 CANS. ORDERED BY: ???. DRUNK BY: ONE MAN.', 1.0, 0.4, [6.6, 0.6, -13.147], [0, 0, 0], { bg: '#111', fg: '#39ff14', border: '#39ff14', size: 36, glow: true });
   for (const z of [-8.4, -7.2]) { if (late()) await breath(); rollCage(frame(k, 5.8, z, FACE.nx), 0.7, 0.8, 1.5); col(5.4, 0.12, z - 0.35, 6.2, 0.15, z + 0.35); carton(5.43, z - 0.3, 6.17, z + 0.3, 0.9, 0.601, 0xd6b48a); blk(5.38, z - 0.37, 6.22, z + 0.37, 1.7); }      // roll cages of stock
   palletTruck(frame(k, 6.92, -6.35, 0)); blk(6.85, -6.62, 7.98, -6.08, 0.2); blk(6.46, -6.46, 6.96, -6.24, 1.55);      // (the forks you can step over; the pump and the tiller up to its handle you can't)
-  if (late()) await breath();
-  palletRack(frame(k, 8.21, -8.6, FACE.nx), 7.6, 0.42, [0.1, 1.0, 1.9, 2.8], 2); for (const y of [0.1, 1.0, 1.9, 2.8]) for (const [z0, z1] of [[-12.36, -8.64], [-8.56, -4.84]]) col(8.0, y - 0.025, z0, 8.42, y + 0.028, z1);      // (each bay's wire deck: none over the upright between them)
-  if (late()) await breath();
-  for (let z = -12.2; z < -5.0; z += 0.55) for (const y of [0.13, 1.03, 1.93]) if (![-12.36, -8.6, -4.84].some(u => z < u + 0.07 && z + 0.45 > u - 0.07)) { const h = 0.4 + ((z * 7 + y) % 0.3);
+  if (late()) await breath(); palletRack(frame(k, 8.21, -8.6, FACE.nx), 7.6, 0.42, [0.1, 1.0, 1.9, 2.8], 2); for (const y of [0.1, 1.0, 1.9, 2.8]) for (const [z0, z1] of [[-12.36, -8.64], [-8.56, -4.84]]) col(8.0, y - 0.025, z0, 8.42, y + 0.028, z1);      // (each bay's wire deck: none over the upright between them)
+  if (late()) await breath(); for (let z = -12.2; z < -5.0; z += 0.55) for (const y of [0.13, 1.03, 1.93]) if (![-12.36, -8.6, -4.84].some(u => z < u + 0.07 && z + 0.45 > u - 0.07)) { const h = 0.4 + ((z * 7 + y) % 0.3);
     carton(8.03, z, 8.4, z + 0.45, h, y + h / 2, [0xc8a070, 0xd6b48a, 0xb8905a][Math.abs(Math.round(z * 3 + y)) % 3]); col(8.03, y, z, 8.4, y + h, z + 0.45); }      // (food thrown up there lands on the boxes, not in them)
   blk(7.95, -12.4, 8.5, -4.8, 3);
   { const tp = frame(k, 4.7, -2.9, 0); staffTable(tp, 1.4, 1.0); mugAndWrapper(tp, [0.5, 0.3], [-0.55, 0.3], 0.76); } col(4.0, 0.72, -3.4, 5.4, 0.76, -2.4); blk(4.0, -3.4, 5.4, -2.4, 0.76);
@@ -634,8 +577,7 @@ export async function buildSupermarket(scene) {
   sign("OLIVER'S LOCKER: CONTAINS ONE (1) EMERGENCY SANDWICH. IT'S GONE. RONNIE.", 0.36, 0.5, [7.4, 1.4, -2.0175], [0, Math.PI, 0], { bg: '#fff', fg: '#111', border: null, size: 30 });
   sign('STAFF ROTA — Oliver: tills · Oliver: filming customers · Aidan W: sitting down (knee) · Ronnie: BANNED', 1.3, 0.7, [3.5, 1.6, -2.6], [0, Math.PI / 2, 0], { bg: '#fffde7', fg: '#111', border: '#1e4ea8', size: 34 });
   sign('BAKE-OFF →', 0.8, 0.25, [6.5, 2.4, -1.5], [0, Math.PI, 0], { bg: '#fff3e0', fg: '#8a4a10', border: null, size: 50 });
-  if (late()) await breath();
-  for (let z = -13; z < -2; z += 4) k.lamp(6.0, H - 0.1, z, 0xffffff, 0.08, true, 'down');
+  if (late()) await breath(); for (let z = -13; z < -2; z += 4) k.lamp(6.0, H - 0.1, z, 0xffffff, 0.08, true, 'down');
 
   // ================================================================ branding + jokes
   sign(BRAND, 4, 0.95, [-10.88, 3.35, -4.7], [0, Math.PI / 2, 0], { tex: logoTex(), glow: true });
@@ -646,19 +588,15 @@ export async function buildSupermarket(scene) {
     ['LOST CHILD? PLEASE WAIT BY THE TILLS. LOST RONNIE? CHECK THE BAKERY.', 0.8, 0.5, [10.915, 2.0, 12.15], [0, -Math.PI / 2, 0], { bg: '#e3f2fd', fg: '#0d47a1', border: '#0d47a1', size: 36 }],
     ['TROLLEY £1 COIN. RONNIE\'S TROLLEY NEEDS A MORTGAGE.', 1.4, 0.35, [12.7, 2.3, 14.58], [0, Math.PI, 0], { bg: '#fff', fg: '#1e4ea8', border: '#ffd400', size: 36 }],
   ];
-  if (late()) await breath();
-  for (const [t, w, h, pos, rot, o] of jokes) sign(t, w, h, pos, rot, o);
-  if (late()) await breath();
-  for (const x of [13.33, 13.88]) { if (late()) await breath(); const put = frame(k, x, 13.78, FACE.nz); for (const lz of [-0.31, 0, 0.31]) trolley(put, lz); }      // two rows of three, nested (31cm apart, so the wires of one don't lie exactly on the next one's)
+  if (late()) await breath(); for (const [t, w, h, pos, rot, o] of jokes) sign(t, w, h, pos, rot, o);
+  if (late()) await breath(); for (const x of [13.33, 13.88]) { if (late()) await breath(); const put = frame(k, x, 13.78, FACE.nz); for (const lz of [-0.31, 0, 0.31]) trolley(put, lz); }      // two rows of three, nested (31cm apart, so the wires of one don't lie exactly on the next one's)
   blk(13.05, 12.8, 14.2, 14.6, 1.1);
-  if (late()) await breath();
-  basketStack(frame(k, 11.6, 14.3, 0), 12, [BLUE, YEL]);
+  if (late()) await breath(); basketStack(frame(k, 11.6, 14.3, 0), 12, [BLUE, YEL]);
   blk(11.25, 14.05, 11.95, 14.55, 1);
 
   // ---------------- the walls: a grey kick strip, a blue-and-grey bumper rail at trolley height, steel corner guards
   // at the ends, Lidl posters in frames, and the safety kit (fire extinguishers on stands, fire point signs, CCTV)
-  if (late()) await breath();
-  { const signs = scene.children.filter(o => o.isMesh && o.userData.sign).map(o => o.position.clone());
+  if (late()) await breath(); { const signs = scene.children.filter(o => o.isMesh && o.userData.sign).map(o => o.position.clone());
     const posters = [0, 1, 2, 3, 4].map(lidlPosterTex);
     const faces = k.wallFaces({ colors: new Set([WALL]), minH: H - 0.05, inside: (x, z) => inside(x, z) && !(x > 11 && z > 9), skip: (f) => f.axis === 'z' && f.c > 14.4 });
     let n = 0; const later = [];      // (the dressing's ghosts go in after every face is dressed: clearInFront must see the bare walls)
@@ -687,15 +625,13 @@ export async function buildSupermarket(scene) {
     }
     for (const g of later) g();
   }
-  if (late()) await breath();
-  widenAisles(k, scene, sceneStart, stock, dorm);
+  if (late()) await breath(); widenAisles(k, scene, sceneStart, stock, dorm);
   // ================================================================ the afternoon's mess (a tidy shop, a busy day): a basket left on
   // the floor in the sweets aisle with somebody's shopping still in it, a trolley parked by the wine, a crisp packet
   // dropped further up, receipts by the tills and the self-checkouts. (Laid out once the aisles are widened, each where
   // its middle goes (widenAt): out in a walkway, widening would pull its parts apart.)
   { const W = widenAt;
-    if (late()) await breath();
-    { const bp = frame(k, W(-2.62, 1.3), 1.3, 0.35); basketStack(bp, 1, [BLUE]);
+    if (late()) await breath(); { const bp = frame(k, W(-2.62, 1.3), 1.3, 0.35); basketStack(bp, 1, [BLUE]);
       for (const [key, lx, lz, turn] of [['crisps:cheese', -0.05, 0.04, Math.PI / 2], ['can:monster', 0.14, -0.03, 0]]) { const [px, pz] = bp.at(lx, lz); stock.item(key, px, 0.0135, pz, 0.35 + turn, { lie: true }); }
       const [cx, cz] = bp.at(0, 0); col(cx - 0.25, 0.002, cz - 0.25, cx + 0.25, 0.014, cz + 0.25); blk(cx - 0.27, cz - 0.27, cx + 0.27, cz + 0.27, 0.24);
       stock.item('crisps:salted', W(-2.2, -0.4), 0.0025, -0.4, 0.8, { lie: true }); }
@@ -708,23 +644,15 @@ export async function buildSupermarket(scene) {
       const c = Math.cos(ry), sn = Math.sin(ry), L = [sn * l, 0, c * l], Wd = [c * 0.06, 0, -sn * 0.06];
       gq([x - (L[0] + Wd[0]) / 2, 0.0032, z - (L[2] + Wd[2]) / 2], L, Wd, 3); }
   }
-  if (late()) await breath();
-  ceilingPanels(k, scene);
-  if (late()) await breath();
-  const logoSq = logoSqTex(), sky = await buildLidlExterior(k, scene, { x0: widenX(-11), logo: logoTex, logoSq: () => logoSq });      // (one picture for the pylons' four faces: they pack as one)
-  if (late()) await breath();
-  shopAtlas(k, scene, cartons, WALL);
-  if (late()) await breath();
-  grimeMesh(scene, grime);
-  if (late()) await breath();
-  stock.build(scene);
-  if (late()) await breath();
-  for (const [v, st] of stackSpots) stock.stockSpot(v, st);
+  if (late()) await breath(); ceilingPanels(k, scene);
+  if (late()) await breath(); const logoSq = logoSqTex(), sky = await buildLidlExterior(k, scene, { x0: widenX(-11), logo: logoTex, logoSq: () => logoSq });      // (one picture for the pylons' four faces: they pack as one)
+  if (late()) await breath(); shopAtlas(k, scene, cartons, WALL);
+  if (late()) await breath(); grimeMesh(scene, grime);
+  if (late()) await breath(); stock.build(scene);
+  if (late()) await breath(); for (const [v, st] of stackSpots) stock.stockSpot(v, st);
   for (const b of stock.keepOut) if (!b.isEmpty()) k.colliders.push({ min: b.min.clone(), max: b.max.clone(), products: true });      // (food thrown onto a shelf comes to rest on the products, not sunk in among them)
-  if (late()) await breath();
-  dorm.build(scene);
-  if (late()) await breath();
-  await tagAll(k, (hex) => guessKind(hex, KNOWN));      // (every part says what it's made of: surface.js; the ones built with sp() already do)
+  if (late()) await breath(); dorm.build(scene);
+  if (late()) await breath(); await tagAll(k, (hex) => guessKind(hex, KNOWN));      // (every part says what it's made of: surface.js; the ones built with sp() already do)
   const room = await k.finish({
     name: 'Lidl',
     sky: 0xf4f8ff, ground: 0x8a8884, hemiI: 1.85, sun: 0xfff4e4, sunI: 1.2, sunPos: [5, 10, 3], ambient: 0.4,      // (less flat fill, more of a warm key from one side: the shelves get a lit side and a shadow side)

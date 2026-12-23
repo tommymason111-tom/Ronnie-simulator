@@ -350,11 +350,9 @@ export class Kit {
     }
     for (const f of ENDS.splice(0)) f();
     await groundReady(this); flushGround(this);      // (the level's lawns and verges, one mesh each kind: ground.js)
-    if (late()) await breath();
-    this.flushInstances();
+    if (late()) await breath(); this.flushInstances();
     this.mergeTexBoxes();
-    if (late()) await breath();
-    this.zfixed = this.separateCoplanar();
+    if (late()) await breath(); this.zfixed = this.separateCoplanar();
     for (const r of this.boxRec || []) r.g = null;      // (only needed to fix the flicker above; kept the shapes alive)
     // contact shadows on the floor under the low furniture people walk round (tables, sofas, counters, bins)
     for (const b of this.blockers) { const w = b.x1 - b.x0, d = b.z1 - b.z0, h = b.y1 ?? 2;
@@ -428,10 +426,8 @@ export class Kit {
     room.foliage = this.foliage || [];      // (every hedge / bush / tree crown footprint [x0, z0, x1, z1]: tests/foliagewalls)
     room.npools = this.npools;
     room.kitLights = { lamps: this.lamps, halos: this.halos, lights, windows: this.wxWindows };      // (weather.js: a warm pool under the outdoor lamps at night)
-    if (late()) await breath();
-    room.nav = new NavGrid(room);
-    if (late()) await breath();
-    room.tommySpots = room.nav.sampleSpots(spotCount);
+    if (late()) await breath(); room.nav = new NavGrid(room);
+    if (late()) await breath(); room.tommySpots = room.nav.sampleSpots(spotCount);
     room.zfixed = this.zfixed;
     await bake.finish(tiled);
     return room;
