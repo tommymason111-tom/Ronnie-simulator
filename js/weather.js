@@ -142,7 +142,10 @@ if (wxA.x > 0.5) {
   L.basic.vertexShader = '#define WX_BASIC\n' + L.basic.vertexShader; L.basic.fragmentShader = '#define WX_BASIC\n' + L.basic.fragmentShader;
   for (const k of ['basic', 'lambert', 'phong', 'standard', 'physical']) { if (!L[k]) continue; for (const n in U) L[k].uniforms[n] = { value: U[n] }; L[k].uniforms.wxMask = { value: NEUTRAL }; }
 })();
-const setMask = (tex) => { for (const k of ['basic', 'lambert', 'phong', 'standard', 'physical']) if (THREE.ShaderLib[k]) THREE.ShaderLib[k].uniforms.wxMask.value = tex; };
+// (one to a game: the last one's 1MB on the chip goes as the next is put up. three.js copies it for every material it's in, and none of
+// those copies was ever let go of, so it's handed the very same one instead)
+let MASK = null;
+const setMask = (tex) => { if (MASK && MASK !== tex) MASK.dispose(); MASK = tex; tex.clone = () => tex; for (const k of ['basic', 'lambert', 'phong', 'standard', 'physical']) if (THREE.ShaderLib[k]) THREE.ShaderLib[k].uniforms.wxMask.value = tex; };
 
 // ---------------------------------------------------------------- little helpers
 const clamp01 = (x) => Math.min(1, Math.max(0, x));

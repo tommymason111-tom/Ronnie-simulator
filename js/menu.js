@@ -884,7 +884,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   });
 
   // ---------------------------------------------------------------- TITLE: bouncing letters, Ronnie, catch-the-food
-  $$('.bounce').forEach(el => { el.innerHTML = [...el.textContent].map((ch, i) => ch === ' ' ? ' ' : `<span style="--d:${i * 0.07}s">${ch}</span>`).join(''); });
+  $$('.bounce').forEach(el => { el.innerHTML = [...el.textContent].map((ch, i) => ch === ' ' ? ' ' : `<span data-c="${ch}" style="--d:${i * 0.07}s">${ch}</span>`).join(''); });
   const say = $('#ronnie-says');      // (the old flat drawing of Ronnie is gone, the owner 2026-12-04: only the 3D one)
   let sayT = 0;
   // ---- RONNIE'S MOOD (the home screen). Tapping him gets him to talk, in his real voice (pre-made clips: ronnielines.js 'home.*',

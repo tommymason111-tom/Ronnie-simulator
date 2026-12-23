@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { sp, bev, turned, WOOD, FABRIC, METAL, GLAZE, PAINT, STONE } from './surface.js';
 import { put, onWall, rodG, ring, shade, mould } from './gardenfit.js';
+import { canvasGone } from '../textures.js';
 import { pipeRun, pipeClip, gutterRun, downpipeRun, ridgeRun, aerial } from './gardenfit3.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z), UP = V3(0, 1, 0), XA = V3(1, 0, 0), ZA = V3(0, 0, 1);
@@ -472,7 +473,7 @@ export function flower(k, x, z, h, c, { ground = 0.06, kind = 0, size = 0.045, s
 // body merged into one wing along the hinge (it turns about its own length as the wing flaps, so it looks still)
 let _wingTex = null;
 export function wingTex() {
-  if (_wingTex) return _wingTex;
+  if (_wingTex && !canvasGone(_wingTex)) return _wingTex;
   const S = 128, cv = document.createElement('canvas'); cv.width = S * 4; cv.height = S; const g = cv.getContext('2d');
   const kinds = [['#f4f2ea', '#2a2a2a', 'white'], ['#e8e04a', '#c8a020', 'brim'], ['#d8782a', '#3a1a0a', 'comma'], ['#7aa4f0', '#f0f0f0', 'blue']];
   kinds.forEach(([bg, mk, name], i) => { const ox = i * S;
