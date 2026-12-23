@@ -23,15 +23,19 @@ const pocket = (em, sx) => at(em, sx * (wide(em) + 0.07), 0.9, -0.07);
 function go(t, keys) { const o = { p: keys[0][2].clone(), al: keys[0][3], bk: keys[0][4] };
   for (let i = 1; i < keys.length; i++) { const [a, b, p, al, bk] = keys[i]; if (t <= a) break; const k = ramp(t, a, b); o.p.lerp(p, k); o.al = dirN(o.al, al, k); o.bk = dirN(o.bk, bk, k); } return o; }
 const reach = (em, S, o, spot, pole, k = 1) => { if (k > 0) B.reach(em, S, o.p, spot, o.al, o.bk, B.dirW(em, ...pole, V()), k); };
+// (Tommy's arms are turned out off his own trunk every frame (js/tommyanim.js clearArms), which took his hands a good 15cm off where they
+// were going: his wrists hold on where they're put, only his elbows give, and they may sit in against his open shirt)
+function pin(em) { const r = em.c.rag; if (em.warm || !r.anim2) return; const f = r.frameNo || 0, w = em.w ?? 1, a = r.armRoom || (r.armRoom = { f: 0, u: 0, l: 0 }), pn = r.armPin || (r.armPin = {}); a.f = f; a.u = 0.05 * w; a.l = 0.06 * w;
+  for (const S of ['L', 'R']) { const d = r.parts['lArm' + S].def, p = pn[S] || (pn[S] = { f: -9, d: 0, fix: null }); p.f = f; p.d = d.a.distanceTo(d.b) - (r.handLen || 0.165 * em.kH); p.fix = null; } }
 // (the back of a hand from its fingers' way and which way its thumb points)
 const back = (S, al, th) => { const c = [al[1] * th[2] - al[2] * th[1], al[2] * th[0] - al[0] * th[2], al[0] * th[1] - al[1] * th[0]]; return S === 'R' ? c : c.map(v => -v); };
 
 // ===================================================================== RONNIE: a sausage roll
 // lying along x: the end in his fist at +x, the end he eats at -x; a shape for each bite taken out of it
-const ROLL = { R: 0.024, x1: 0.047, ends: [-0.088, -0.062, -0.036] }, ROLL_AT = [0, -0.05, -0.068];
+const ROLL = { R: 0.026, x1: 0.047, ends: [-0.1, -0.073, -0.046] }, ROLL_AT = [0, -0.045, -0.076];
 const ROLL_GRIP = { thumb: 0.55, index: 0.64, middle: 0.67, ring: 0.7, pinky: 0.74 };
 const rollGeo = (n) => K.geo('idl_roll' + n, () => { const { R, x1, ends } = ROLL, x0 = ends[n], L = x1 - x0, jag = (a) => (n ? 0.005 * Math.sin(a * 5 + n) + 0.003 * Math.sin(a * 11) + 0.007 * Math.cos(a) : 0);
-  const g = new THREE.CylinderGeometry(R, R, L, 22, 7, true).rotateZ(Math.PI / 2).translate((x0 + x1) / 2, 0, 0), p = part(g, 0xffffff), P = p.attributes.position, C = p.attributes.color, c = new THREE.Color(), dark = new THREE.Color(0xb06a22), light = new THREE.Color(0xe9b566);
+  const g = new THREE.CylinderGeometry(R, R, L, 22, 7, true).rotateZ(Math.PI / 2).translate((x0 + x1) / 2, 0, 0), p = part(g, 0xffffff), P = p.attributes.position, C = p.attributes.color, c = new THREE.Color(), dark = new THREE.Color(0x9a5418), light = new THREE.Color(0xdc9c4a);
   for (let i = 0; i < P.count; i++) { const x = P.getX(i), a = Math.atan2(P.getY(i), P.getZ(i)), e = Math.min(1, (x1 - x) / 0.012, n ? 1 : (x - x0) / 0.012), puff = 0.9 + 0.1 * Math.sqrt(Math.max(0, e)) + 0.03 * Math.sin(x * 260 + a * 3);
     P.setXYZ(i, x - x0 < 0.001 ? x + jag(a) : x, P.getY(i) * puff * 0.88, P.getZ(i) * puff); c.copy(light).lerp(dark, Math.max(0, Math.min(1, 0.45 + 0.5 * Math.sin(a) + 0.18 * Math.sin(x * 190 + a * 2)))); C.setXYZ(i, c.r, c.g, c.b); }
   p.computeVertexNormals(); const out = [p], cap = (x, s, col, r, d) => out.push(part(new THREE.CircleGeometry(r, 18).rotateY(s * Math.PI / 2), col, [x, 0, 0], [0, 0, 0], [1, 0.88, 1]));
@@ -41,10 +45,10 @@ const rollGeo = (n) => K.geo('idl_roll' + n, () => { const { R, x1, ends } = ROL
 function snack(em, t) {
   const P = em.c.rag.pose, b1 = 1.5, b2 = 3.55, n = t < b1 ? 0 : t < b2 ? 1 : 2, eat = up(t, 1.0, 1.4, b1 + 0.12, b1 + 0.5) + up(t, 3.05, 3.45, b2 + 0.12, b2 + 0.5), chew = up(t, b1 + 0.3, b1 + 0.5, 2.95, 3.1) + up(t, b2 + 0.3, b2 + 0.5, 5.3, 5.6), look = up(t, 0.55, 0.9, 1.1, 1.4);
   turn(P.chest, -0.03 + 0.04 * eat, -0.05 * eat); turn(P.head, 0.2 * look + 0.06 * eat + 0.03 * chew * Math.sin(t * 9), -0.18 * look - 0.06 * eat, 0.04 * chew * Math.sin(t * 2.2));
-  const lips = B.mouth(em, -0.002, 0.004 - 0.012 * pulse(t, b1, 0.12) - 0.012 * pulse(t, b2, 0.12), V()), pk = pocket(em, -1), side = at(em, -wide(em) - 0.12, 1.06, 0.16), chest = at(em, -0.1, 1.2, 0.33);
+  const lips = B.mouth(em, -0.002, 0.004 - 0.016 * (up(t, b1 - 0.12, b1, b1 + 0.1, b1 + 0.2) + up(t, b2 - 0.12, b2, b2 + 0.1, b2 + 0.2)), V()), end = ROLL.ends[0] + (ROLL.ends[1] - ROLL.ends[0]) * ramp(t, b1 + 0.12, b1 + 0.6) + (ROLL.ends[2] - ROLL.ends[1]) * ramp(t, b2 + 0.12, b2 + 0.6), pk = pocket(em, -1), side = at(em, -wide(em) - 0.12, 1.06, 0.16), chest = at(em, -0.1, 1.2, 0.33);
   const dA = [-0.1, -0.95, -0.25], dB = back('R', dA, [0.1, -0.2, 1]), sA = [0.1, 0.05, 1], sB = back('R', sA, [0.3, 1, 0]), cA = [0.62, 0.5, 0.6], cB = back('R', cA, [0.4, 0.35, -0.85]), mA = [0.62, 0.76, 0.1], mB = back('R', mA, [0.05, 0.12, -1]);
   const o = go(t, [[0, 0, pk, dA, dB], [0.4, 0.75, side, sA, sB], [0.65, 1.05, chest, cA, cB], [1.0, 1.42, lips, mA, mB], [b1 + 0.12, b1 + 0.6, chest, cA, cB], [3.0, 3.47, lips, mA, mB], [b2 + 0.12, b2 + 0.6, chest, cA, cB], [5.2, 5.5, side, sA, sB], [5.4, 5.8, pk, dA, dB]]);
-  reach(em, 'R', o, [ROLL_AT[0] + ROLL.ends[n], ROLL_AT[1], ROLL_AT[2]], [-0.75, -0.75, -0.1]);
+  reach(em, 'R', o, [end, ROLL_AT[1], ROLL_AT[2]], [-0.75, -0.75, -0.1]);
   const roll = em.prop('roll', () => { const g = new THREE.Group(); for (let i = 0; i < 3; i++) g.add(B.mesh(rollGeo(i), B.VC(), 'r' + i)); return g; }), k = up(t, 0.06, 0.34, 5.78, 6.0);
   roll.visible = k > 0.01; roll.userData.k = Math.max(0.01, k); if (roll.children) roll.children.forEach((m, i) => { m.visible = i === n; });
   B.hold(em, roll, 'R', ROLL_AT);
@@ -58,9 +62,9 @@ function belly(em, t) {
   turn(P.chest, -0.09 * on, 0, 0.02 * rub * Math.sin(a)); turn(P.head, 0.32 * down - 0.05 * on * (1 - down), 0.05 * rub, 0.05 * on * (1 - down));
   B.face(em, { smile: 0.6 * on, shut: 0.55 * rub * (1 - down), brow: 0.2 * hit, jaw: 0.08 * hit });
   const y0 = r.parts.uLegL.def.a.y, along = {}, bk = {};
-  if (!em.warm) for (const [S, sx] of [['L', 1], ['R', -1]]) { const F = K.surface(r, sx * (S === 'R' ? 0.06 : 0.1) * s, y0 + (S === 'R' ? 0.2 : 0.12) * s, 0.03 * s), p = K.onPart(em, 'pelvis', F.p, 0, V()).lerp(K.onPart(em, 'chest', F.p, 0, V()), 0.5), nq = K.fk(em, 'pelvis', 0).q, n = V().copy(F.n).applyQuaternion(nq);
-    p.addScaledVector(n, (0.026 + (S === 'R' ? lift : 0)) * s); if (S === 'R') p.add(B.dirW(em, 0.045 * s * Math.sin(a) * rub, 0.036 * s * (Math.cos(a) - 1) * rub, -0.008 * s * rub * Math.abs(Math.sin(a)), V()));
-    K.reach(em, S, p, 0.075, on, [0.9, 0.5]); along[S] = [-sx * 0.88, S === 'R' ? -0.12 : -0.28, 0.12]; bk[S] = [F.n.x, F.n.y, F.n.z]; }
+  if (!em.warm) for (const [S, sx] of [['L', 1], ['R', -1]]) { const F = K.surface(r, sx * (S === 'R' ? 0.06 : 0.1) * s, y0 + (S === 'R' ? 0.2 : 0.12) * s, 0.03 * s), p = K.onPart(em, 'pelvis', F.p, 0, V()).lerp(K.onPart(em, 'chest', F.p, 0, V()), 0.5), N = [sx * 0.16, 0.06, 0.98], n = V().set(...N).applyQuaternion(K.fk(em, 'pelvis', 0).q);      // (his shirt's folds point all ways: straight out of him)
+    p.addScaledVector(n, (0.046 + (S === 'R' ? lift : 0)) * s); if (S === 'R') p.add(B.dirW(em, 0.045 * s * Math.sin(a) * rub, 0.036 * s * (Math.cos(a) - 1) * rub, -0.008 * s * rub * Math.abs(Math.sin(a)), V()));
+    K.reach(em, S, p, 0.075, on, [0.9, 0.5]); along[S] = [-sx * 0.88, S === 'R' ? -0.12 : -0.3, 0.36]; bk[S] = [sx * 0.36, 0.06, 0.93]; }
   return { hand: { L: 'palm', R: 'palm' }, along, back: bk };
 }
 
@@ -74,10 +78,11 @@ const watchGeo = () => K.geo('idl_watch', () => { const p = [], gold = 0xd9b04c,
   for (const [a, l, w] of [[0.95, 0.0075, 0.0015], [-1.0, 0.011, 0.001]]) p.push(part(new THREE.BoxGeometry(w, 0.0005, l), 0xffffff, [Math.sin(a) * l / 2, y + 0.0078, Math.cos(a) * l / 2], [0, a, 0]));
   return merge(p); });
 function watch(em, t) {
+  pin(em);
   const P = em.c.rag.pose, D = em.dur, on = up(t, 0.1, 0.8, D - 1.0, D - 0.35), look = up(t, 0.45, 0.9, 2.85, 3.15), smug = up(t, 2.9, 3.2, D - 0.9, D - 0.4), nod = look * (Math.sin(Math.PI * Math.min(1, Math.max(0, (t - 1.9) / 0.8)) * 2) ** 2);
   turn(P.chest, 0.05 * look - 0.05 * smug, 0.06 * look); turn(P.head, 0.34 * look + 0.14 * nod - 0.07 * smug + 0.1 * pulse(t, 3.75, 0.13), 0.1 * look, 0.09 * smug);
   // his left wrist up in front of him, the back of it to his face; his right hand draws the sleeve back off it, then taps the glass
-  const lA = [-0.95, 0.1, 0.2], lB = [0, 0.8, -0.6], w = at(em, 0.07, 1.2, 0.3), L = go(t, [[0, 0, at(em, wide(em) + 0.08, 0.86, 0.06), [0.05, -1, 0.1], [0.95, 0, 0.2]], [0.1, 0.8, w, lA, lB], [D - 1.05, D - 0.4, at(em, wide(em) + 0.08, 0.86, 0.06), [0.05, -1, 0.1], [0.95, 0, 0.2]]]);
+  const lA = [-0.95, 0.1, 0.2], lB = [0, 0.8, -0.6], w = at(em, 0.05, 1.2, 0.3), L = go(t, [[0, 0, at(em, wide(em) + 0.08, 0.86, 0.06), [0.05, -1, 0.1], [0.95, 0, 0.2]], [0.1, 0.8, w, lA, lB], [D - 1.05, D - 0.4, at(em, wide(em) + 0.08, 0.86, 0.06), [0.05, -1, 0.1], [0.95, 0, 0.2]]]);
   reach(em, 'L', L, [0, 0, 0.022], [0.75, -0.75, -0.1], on);
   const off = (al, bk, u = 0) => w.clone().add(B.dirW(em, lA[0] * al + lB[0] * bk, lA[1] * al + lB[1] * bk + u, lA[2] * al + lB[2] * bk, V()).multiplyScalar(em.kH)), home = at(em, -wide(em) - 0.08, 0.86, 0.06), hA = [-0.05, -1, 0.1], hB = [-0.95, 0, 0.2];
   const gA = [0.75, -0.1, 0.62], gB = [0.1, 0.92, -0.2], tA = [0.6, -0.72, 0.3], tB = [0.1, 0.5, 0.85], tap = Math.max(pulse(t, 3.35, 0.07), pulse(t, 3.65, 0.07)), pt = t > 2.2;
@@ -89,6 +94,7 @@ function watch(em, t) {
 }
 // both hands on the front of his top: two tugs down; then a bit of dust off his shoulder
 function topTug(em, t) {
+  pin(em);
   const r = em.c.rag, P = r.pose, s = em.kH, D = em.dur, tug = Math.max(up(t, 0.9, 1.05, 1.2, 1.4), up(t, 1.45, 1.6, 1.85, 2.05)), look = up(t, 0.25, 0.6, 1.7, 2.1), br = up(t, 2.1, 2.6, 3.75, 4.3), proud = up(t, 1.8, 2.2, D - 0.8, D - 0.3), w = (t - 2.6) / 0.42, st = br > 0 && w > 0 && w < 2.4 ? 0.5 - 0.5 * Math.cos(w * Math.PI * 2) : 0;
   turn(P.chest, 0.05 * look - 0.07 * proud - 0.05 * tug, 0.06 * br); turn(P.head, 0.36 * look - 0.09 * proud + 0.1 * br, 0.5 * br, -0.05 * br);
   const along = {}, bk = {}, y0 = r.parts.uLegL.def.a.y, held = {};
@@ -129,19 +135,19 @@ function jot(em, t) {
 // her right hand: her hair back behind her ear, then out in front of her, the nails to her
 function hair(em, t) {
   const P = em.c.rag.pose, D = em.dur, tuck = up(t, 0.3, 0.8, 1.7, 2.1), nails = up(t, 2.0, 2.5, D - 1.0, D - 0.5), tilt = Math.sin((t - 2.5) * 2.6);
-  turn(P.chest, 0, -0.04 * nails); turn(P.head, 0.05 * tuck + 0.24 * nails, 0.12 * tuck - 0.2 * nails, -0.11 * tuck + 0.07 * nails * tilt);
-  const home = at(em, -wide(em) - 0.08, 0.86, 0.06), hA = [-0.05, -1, 0.1], hB = [-0.95, 0, 0.2], H = (x, y, z) => B.onHead(em, x, y, z, V()), nA = dirN([0.3, 0.93, 0.12], [0.02, 0.96, 0.2], 0.5 + 0.5 * tilt), nB = [0.12, 0.12, -0.98];
-  const o = go(t, [[0, 0, home, hA, hB], [0.15, 0.8, H(-0.088, 0.035, 0.07), [0.35, 0.8, -0.35], [-0.75, 0.25, 0.6]], [0.8, 1.25, H(-0.1, 0.02, -0.02), [0.3, 0.6, -0.72], [-0.85, 0.2, 0.35]], [1.2, 1.7, H(-0.095, -0.075, -0.045), [0.35, 0.15, -0.9], [-0.88, 0.1, 0.2]], [1.75, 2.5, at(em, -0.13, 1.37, 0.32), nA, nB], [D - 1.05, D - 0.35, home, hA, hB]]);
-  reach(em, 'R', o, TIPS, [-0.8, -0.7, 0.15], up(t, 0.1, 0.6, D - 0.8, D - 0.3));
+  turn(P.chest, 0, -0.04 * nails); turn(P.head, 0.05 * tuck + 0.36 * nails, 0.12 * tuck - 0.06 * nails, -0.11 * tuck + 0.07 * nails * tilt);
+  const home = at(em, -wide(em) - 0.08, 0.86, 0.06), hA = [-0.05, -1, 0.1], hB = [-0.95, 0, 0.2], H = (x, y, z) => B.onHead(em, x, y, z, V()), nA = dirN([0.86, 0.46, 0.2], [0.68, 0.66, 0.3], 0.5 + 0.5 * tilt), nB = [0.12, 0.42, -0.9];
+  const o = go(t, [[0, 0, home, hA, hB], [0.15, 0.8, H(-0.098, 0.045, 0.045), [0.35, 0.72, -0.5], [-0.75, 0.25, 0.6]], [0.8, 1.25, H(-0.1, 0.02, -0.02), [0.3, 0.6, -0.72], [-0.85, 0.2, 0.35]], [1.2, 1.7, H(-0.095, -0.075, -0.045), [0.35, 0.15, -0.9], [-0.88, 0.1, 0.2]], [1.75, 2.5, at(em, 0.03, 1.27, 0.3), nA, nB], [D - 1.05, D - 0.35, home, hA, hB]]);
+  reach(em, 'R', o, TIPS, [-0.5, -1, 0.4], up(t, 0.1, 0.6, D - 0.8, D - 0.3));
   B.face(em, { smile: 0.3 * tuck + 0.45 * up(t, 3.7, 4.0, D - 0.8, D - 0.4), brow: 0.35 * up(t, 2.7, 3.0, D - 1.0, D - 0.6), shut: 0.25 * tuck });
-  return { hand: { R: t > 1.9 ? { thumb: 0.12, index: 0.12, middle: 0.16, ring: 0.2, pinky: 0.22 } : { thumb: 0.35, index: 0.24, middle: 0.28, ring: 0.34, pinky: 0.4 } }, along: { R: o.al }, back: { R: o.bk } };
+  return { hand: { R: t > 1.9 ? { thumb: 0.2, index: 0.22, middle: 0.28, ring: 0.33, pinky: 0.38 } : { thumb: 0.35, index: 0.24, middle: 0.28, ring: 0.34, pinky: 0.4 } }, along: { R: o.al }, back: { R: o.bk } };
 }
 
 // ===================================================================== LEWIS: a look at the bicep
 function bicep(em, t) {
   const P = em.c.rag.pose, s = em.kH, D = em.dur, on = up(t, 0.15, 0.85, D - 0.95, D - 0.3), pump = Math.max(up(t, 1.0, 1.25, 1.5, 1.75), up(t, 1.85, 2.1, D - 1.2, D - 0.9)), look = up(t, 0.6, 1.0, 3.6, 3.95), pk = up(t, 2.2, 2.65, 3.4, 3.85), poke = Math.max(pulse(t, 2.8, 0.08), pulse(t, 3.1, 0.08)), you = up(t, 3.7, 4.0, D - 0.7, D - 0.3);
   turn(P.chest, -0.04 * on, -0.1 * look, 0.03 * pump); turn(P.head, 0.06 * look + 0.14 * pulse(t, 3.35, 0.12) - 0.05 * you, -0.8 * look, 0.08 * you);
-  const U = mixv([0.95, 0.02, 0.3], [0.96, 0.16, 0.24], pump), F = mixv([-0.02, 0.98, 0.24], [-0.5, 0.86, 0.05], pump), r = em.c.rag, u0 = r.pose.uArmR.clone(), l0 = r.pose.lArmR.clone(), mid = [0.55, -0.55, 0.45];
+  const U = mixv([0.95, 0.02, 0.3], [0.96, 0.16, 0.24], pump), F = mixv([-0.02, 0.98, 0.24], [-0.68, 0.73, 0.03], pump), r = em.c.rag, u0 = r.pose.uArmR.clone(), l0 = r.pose.lArmR.clone(), mid = [0.55, -0.55, 0.45];
   // (up by way of out in front of him, so the forearm never swings through his head)
   em.standArms('R', -1, dirN(mid, U, ramp(on, 0.35, 1)), dirN([0.1, 0.1, 1], F, ramp(on, 0.35, 1))); const kk = ramp(on, 0, 0.45); r.pose.uArmR.copy(u0.slerp(r.pose.uArmR, kk)); r.pose.lArmR.copy(l0.slerp(r.pose.lArmR, kk));
   const top = B.shoulder(em, 'R', 0, V()).add(B.dirW(em, -U[0] * 0.15, U[1] * 0.15 + 0.045 + 0.035 * (1 - poke), U[2] * 0.15 + 0.03 + 0.02 * (1 - poke), V()).multiplyScalar(s)), al = [-0.93, -0.1, -0.12], b = [0.05, 0.75, 0.62];
