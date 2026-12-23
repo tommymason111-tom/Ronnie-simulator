@@ -868,15 +868,15 @@ export class SearchDestroy {
     if (pu) this.puppets.set(f.id, pu); return pu;
   }
   botsIn(n) { const Q = this.botsDue; while (Q && Q.length && n-- > 0) { const f = this.F.get(Q.shift()); if (f && f.bot && !this.puppets.has(f.id)) this.botLast = { pu: this.makePuppet(f), t: this.clock }; } }
-  // the next once the last one's whole: your own team first (stood round you), the other side's from the middle of the shop's time on; the nearest of them. A moment between two, for the shop to answer
+  // the next once the last one's whole: the other side first, the nearest of them, then your own (one of yours turning up late does no harm; one of theirs does). A moment between two, for the shop to answer
   // your taps and the gun you've picked to be in your hands. Any still to come at GO go on coming the same way, never all at once (they're there to be
   // hit all along: that's where the host has them, headOf). Nobody who's down: next round
   botsCome() {
     const Q = this.botsDue, L = this.botLast, t = this.clock, buy = this.phase === 'buy', on = !L.pu || !!(L.pu.c && L.pu.c.rag && L.pu.c.rag.mesh);
     if (L.pu && (on || t - L.t > 4)) { L.pu = null; L.t = t; } else if (!on) return;
     if (t - (this.shopTouch ?? -9) < 0.4 || (buy && this.endsAt - t > 4 && t - L.t < 0.25)) return;
-    const my = this.g.player.head, mt = (this.mine() || {}).team, mates = buy && this.endsAt - t > 7, at = new THREE.Vector3(); let k = -1, best = Infinity;
-    Q.forEach((id, i) => { const f = this.F.get(id); if (!f || !f.alive) return; const h = this.headOf(id, at), d = (h ? Math.hypot(h.x - my.x, h.z - my.z) : 500) + ((f.team === mt) === mates ? 0 : 1000); if (d < best) { best = d; k = i; } });
+    const my = this.g.player.head, mt = (this.mine() || {}).team, at = new THREE.Vector3(); let k = -1, best = Infinity;
+    Q.forEach((id, i) => { const f = this.F.get(id); if (!f || !f.alive) return; const h = this.headOf(id, at), d = (h ? Math.hypot(h.x - my.x, h.z - my.z) : 500) + (f.team === mt ? 1000 : 0); if (d < best) { best = d; k = i; } });
     if (k >= 0) { Q.unshift(Q.splice(k, 1)[0]); this.botsIn(1); }
   }
   // NOBODY'S HURT BY A BOT THEY CAN'T SEE: how many of the living this screen has no body for yet; each game tells the others when that changes (sdGun u), and
