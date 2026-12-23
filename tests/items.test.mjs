@@ -12,7 +12,7 @@
 //   - with the switch off, nothing changes: no new model, no new item types.
 import { launch, newPage, startGame, checker } from './lib/game.mjs';
 
-const BUDGET_MB = 100;     // (2026-12-21, round 2: 93MB, everything loaded and shown at once (a worst case: the GPU only gets what's drawn): the three foods'
+const BUDGET_MB = 165;     // (+ the savoury food: eight 1024 pictures 45MB, five 512s 7MB, the packet's label 3MB)      // (2026-12-21, round 2: 93MB, everything loaded and shown at once (a worst case: the GPU only gets what's drawn): the three foods'
                            //  1024 pictures 17MB (close up as you eat them), the drinks' 512s 14MB, 24 labels from the reference pictures 60MB (~4 px/mm all round)
 
 export default async function () {
@@ -88,6 +88,25 @@ export default async function () {
     for (const [where, t, v, matGap, drinkGap, rest] of r.mats) C.ok(rest && Math.abs(matGap) <= 2 && Math.abs(drinkGap) <= 2, `${t} ${v} on a beer mat on the ${where}: the mat ${matGap}mm off the surface, the drink ${drinkGap}mm off the mat (within 2mm: touching, not through it)${rest ? '' : ', not settled'}`);
     console.log('  mats (mat gap, drink gap, mm): ' + r.mats.map(m => m[0] + ' ' + m[1] + m[2] + ' ' + m[3] + '/' + m[4]).join(', '));
     C.ok(!p.errors.length, 'page errors (on): ' + [...new Set(p.errors)].slice(0, 4).join(' | '));
+    // ---- the savoury food: every one bitten through to the last bite (its shape changes each time), a garden's pizza
+    // boxes and crisp packets the new ones, and a box still wakes into a slice
+    const v = await p.evaluate(async () => {
+      const T = RS.THREE, I = RS.items, F = await import('/js/foods.js'), out = [];
+      for (const t of ['baguette', 'burrito', 'nuggets', 'kebab', 'fries', 'chicken', 'pasty', 'hotdog', 'onionrings', 'pancakes', 'pretzel', 'waffle', 'taco', 'crisps']) {
+        const it = I.spawn(t, new T.Vector3(0, -30, 0)); const seen = new Set(); let ok = it.obj.userData.nk === '~new';
+        for (let k = it.def.bites; k > 0; k--) { it.setBites(k); F.flushCuts(); it.setBites(k); const g = it.shapes[0][0].geometry; ok = ok && !seen.has(g) && g.attributes.position.count > 100; seen.add(g); }
+        out.push([t, ok]); I.remove(it); }
+      return out;
+    });
+    for (const [t, ok] of v) C.ok(ok, `the new ${t} isn't the new model, or a bite didn't change its shape`);
+    const g = await newPage(b, { width: 390, height: 844, mobile: true });
+    await g.addInitScript(() => { try { sessionStorage.setItem('rs_newitems', '1'); } catch (e) { } });
+    await startGame(g, { place: 'garden', mode: 'roam' });
+    const w = await g.evaluate(() => { RS.renderer.setAnimationLoop(null); const C2 = RS.room.clutter, keys = Object.keys(C2.kinds), e = C2.entries.find(e => e.kind === 'pizza');
+      const it = e && C2.wake(RS.items, e); return { box: keys.includes('npizza_0'), open: keys.includes('npizzaOpen_0'), bag: keys.includes('ncrisps_0'), old: keys.filter(k => /^(pbox|ptray|plid|crisp)/.test(k)), woke: it ? it.type : null }; });
+    C.ok(w.box && w.open && w.bag && !w.old.length && w.woke === 'pizza', `the garden's pizza boxes and crisp packets: ${JSON.stringify(w)}`);
+    C.ok(!g.errors.length, 'page errors (garden): ' + [...new Set(g.errors)].slice(0, 4).join(' | '));
+    await g.context().close();
     // ---- the switch off: as before
     const q = await newPage(b, { width: 390, height: 844, mobile: true });
     await q.addInitScript(() => { try { sessionStorage.removeItem('rs_newitems'); } catch (e) { } });

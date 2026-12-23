@@ -57,6 +57,12 @@ async function make(key, L) {
   } else if (from.label) {      // (another label, made first, laid on this shape as it is: a crushed can's print is the same wrap as the can's)
     const o = LABELS[from.label], f = path.join(OUT, o.base + '__' + from.label + '.webp'); if (!fs.existsSync(f)) await make(from.label, o);
     const src = await sharp(f).resize(W, H, { fit: 'fill', kernel: 'lanczos3' }).removeAlpha().raw().toBuffer(); src.copy(out); have.fill(1); info = 'label ' + from.label;
+  } else if (from.photo && from.quad) {      // (a flat pack seen at a slant: its face's four corners in the picture (top left, top right, bottom right, bottom left), laid on both faces of the pack, the back's mirrored so it reads)
+    const ph = await sharp(path.join(RAW, from.photo)).removeAlpha().raw().toBuffer({ resolveWithObject: true }), pw = ph.info.width, phh = ph.info.height, [a, b, c, d] = from.quad, B = S.b;
+    for (let k = 0; k < W * H; k++) { if (G.tri[k] < 0) continue; const x = G.pos[k * 3], in2 = (t) => 0.012 + 0.976 * Math.min(1, Math.max(0, t));
+      const u0 = (x - B.lo[0]) / B.size[0], u = in2(G.nrm[k * 3 + 2] < 0 ? 1 - u0 : u0), v = in2((B.hi[1] - G.pos[k * 3 + 1]) / B.size[1]);
+      const at = (e) => (a[e] * (1 - u) + b[e] * u) * (1 - v) + (d[e] * (1 - u) + c[e] * u) * v, col = bilin(ph.data, pw, phh, at(0) / pw, at(1) / phh); out[k * 3] = col[0]; out[k * 3 + 1] = col[1]; out[k * 3 + 2] = col[2]; have[k] = 1; }
+    info = 'photo quad ' + pw;
   } else if (from.photo) {
     const ph = await sharp(path.join(RAW, from.photo)).removeAlpha().raw().toBuffer({ resolveWithObject: true }), pw = ph.info.width, phh = ph.info.height;
     const box = from.box || findBox(ph.data, pw, phh), cam = fitCamera(S, box, from.phi !== undefined ? from.phi : disc ? undefined : 15), wt = new Float32Array(W * H);
