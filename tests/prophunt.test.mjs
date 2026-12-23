@@ -48,7 +48,7 @@ async function onePlace(place, WHO) {
     // the host changes the game to Prop Hunt: everyone's game follows
     await ev(H, () => RS.newGame('prophunt'));
     for (const p of pages) await p.waitForFunction(() => { return window.RS && document.body.classList.contains('ready') && RS.director.prophunt; }, null, { timeout: 240000, polling: 700 })
-      .catch(async () => { throw new Error(p.pname + ' not in Prop Hunt: ' + JSON.stringify(await ev(p, () => ({ mode: RS.director.mode, ph: !!RS.director.prophunt }))) + ' errors: ' + p.errors.slice(0, 3).join(' | ')); });
+      .catch(async () => { throw new Error(p.pname + ' not in Prop Hunt: ' + JSON.stringify(await Promise.all(pages.map(q => ev(q, () => ({ mode: RS.director.mode, ph: !!RS.director.prophunt, held: !!RS.director.lateHold, host: RS.net.host, on: RS.net.status, players: RS.net.players.size })).then(r => ({ ...r, n: q.pname }))))) + ' errors: ' + p.errors.slice(0, 3).join(' | ')); });
     for (const p of pages) await ev(p, () => { RS.renderer.__render = RS.renderer.render; RS.renderer.render = () => {}; });
     await sleep(5000);
     log('in prop hunt');
