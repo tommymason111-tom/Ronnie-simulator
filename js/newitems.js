@@ -51,6 +51,18 @@ export const ITEMS = {
   lager: { n: 3, at: (v) => ({ model: LAGERS[v % 3][0], label: LAGERS[v % 3][1] }) },
   glass: { at: () => ({ model: 'glass_tumbler' }) },
   sodacup: { at: () => ({ model: 'red_soda_cup', tint: { body: '#b3121a', lid: '#f1f1ec', straw: '#f4f4f0' } }) },      // (ready, not in the game yet: the game's soft drink is a see-through tumbler whose level drops)
+  // (THINGS AND DRINKS, 2026-12-23. The wine and the soft drink are a model round a drink of the game's own (foods.js
+  //  newFill), so their level still goes down as they're drunk; rough: the shine of the body)
+  wine: { at: () => ({ model: 'wine_glass' }) },
+  coffee: { at: () => ({ model: 'espresso_cup', rough: 0.22 }) },
+  mug: { at: () => ({ model: 'white_mug', rough: 0.22 }) },
+  cup: { at: () => ({ model: 'white_paper_cup', rough: 0.75 }) },
+  soft: { at: () => ({ model: 'white_paper_cup', rough: 0.75 }) },
+  lidlbag: { at: () => ({ model: 'lidl_grocery_bag', rough: 0.7 }) },
+  bat: { at: () => ({ model: 'ping_pong_paddle', rough: 0.45 }) },
+  poop: { at: () => ({ model: 'poop_emoji', rough: 0.35 }) },
+  dart: { at: () => ({ model: 'red_dart', rough: 0.35 }) },
+  sodagun: { at: () => ({ model: 'toy_gun', rough: 0.35 }) },
 };
 export function specOf(type, v = 0) { const I = ITEMS[type]; if (!NEW_ON || !I) return null; if (I.food) return { model: I.food, food: true, surf: I.surf }; return I.at ? I.at(v | 0) : null; }
 export const modelsOf = (type) => { const I = ITEMS[type]; if (!I) return []; if (I.food) return [I.food]; const s = new Set(); for (let v = 0; v < (I.n || 6); v++) { const x = I.at(v); if (x) s.add(x.model); } return [...s]; };
@@ -60,6 +72,11 @@ if (NEW_ON) {      // (their holds: a pint of lager round the glass like a pint,
   defineGrip('lager', 'wrap', { pt: [0.5, 0.42, 0.5], up: '+y', drink: 62 }); defineGrip('crushed', 'wrap', { pt: [0.5, 0.5, 0.5], up: '+y', spread: [0, 0, 1, 2] });
   if (GRIPS.condiment) GRIPS.condiment = { ...GRIPS.condiment, up: '+y' };
   HOLD.lager = HOLD.pint; HOLD.crushed = HOLD.can;
+}
+
+if (NEW_ON) {      // (the new soft-drink gun is a pistol: held by its grip, the first finger on its trigger, nozzle away)
+  defineGrip('sodagun', 'trigger', { pt: [0.5, 0.62, 0.2], up: '+y' });
+  HOLD.sodagun = { ...HOLD.sodagun, at: [0, -0.015, -0.04], r: 0.018 };
 }
 
 // ------------------------------------------------------------------------------------------- loading
@@ -96,6 +113,8 @@ export const allModels = () => [...READY.values()];      // (tests/items.test.mj
 export function whenReady(type, v, f) { const s = specOf(type, v); if (!s) return false; if (READY.has(s.model)) return false; load(s.model); if (!WAIT.has(s.model)) WAIT.set(s.model, []); WAIT.get(s.model).push(f); return true; }
 // what a place shows from the start (its tables, its displays) loaded before it's built; the rest as they're needed
 const EVERYWHERE = ['burger', 'pizza', 'sausageroll', 'can'], PLACES = { pub: ['beer', 'cider', 'spirit', 'condiment', 'beermat', 'pint', 'lager', 'glass', 'crushed'], garden: ['beer', 'cider', 'shake', 'crushed'] };
+// (things and drinks: where each is seen from the start)
+for (const [place, types] of [['pub', ['wine', 'coffee', 'mug', 'cup', 'soft', 'sodagun', 'poop']], ['shop', ['lidlbag']], ['restaurant', ['wine']], ['garden', ['bat', 'dart']]]) (PLACES[place] = PLACES[place] || []).push(...types);
 export function preload(place) { if (!NEW_ON) return Promise.resolve(); const names = new Set(); for (const t of [...EVERYWHERE, ...(PLACES[place] || [])]) for (const m of modelsOf(t)) names.add(m); return Promise.all([...names].map(load)); }
 
 // a downloaded model, unpacked: its parts (by material name) as plain float geometry in the item's frame, the lighter
@@ -133,6 +152,8 @@ function partMat(model, spec, part) {
   else if (part === 'liquid') m = new THREE.MeshStandardMaterial({ map: model.map, roughness: 0.3 });
   else { const surf = k === 'can' ? { metalness: 0.75, roughness: 0.3 } : k === 'bottle' ? { roughness: 0.18 } : k === 'mat' ? { roughness: 0.92 } : { roughness: 0.6 };
     m = new THREE.MeshStandardMaterial(tint ? { color: tint, ...surf, roughness: 0.3 } : model.map ? { map: model.map, ...surf } : { vertexColors: true, ...surf }); }
+  if (spec.rough !== undefined && part === 'body') m.roughness = spec.rough;
+  if (model.name === 'wine_glass' && part === 'shell') m.opacity = 0.13;      // (clearer than the tumbler: the wine's colour is what you see)
   m.userData.keep = true; m.userData.newItem = true; m.name = 'new item ' + part;
   MATS_BY.set(key, m); return m;
 }

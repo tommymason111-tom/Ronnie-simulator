@@ -16,5 +16,14 @@
   "pint_corona": {"src": "corona beer 3d model.glb", "kind": "pint", "fit": {"axis": "y", "size": [null, 0.155, null]}, "glass": {"wall": 0.002, "open": 0.9, "keep": "green"}, "print": {"kind": "wrap", "y": [0.0, 0.97], "maxNy": 0.6}, "tex": 512, "lod1": 0.35},
   "pint_madri": {"src": "beer glass 3d model.glb", "kind": "pint", "fit": {"axis": "y", "size": [null, 0.178, null]}, "glass": {"wall": 0.002, "open": 0.9}, "print": {"kind": "wrap", "y": [0.0, 0.97], "maxNy": 0.6}, "tex": 512, "lod1": 0.35},
   "red_soda_cup": { "src": "red soda cup 3d model.glb", "kind": "cup", "fit": { "axis": "y", "size": [null, 0.17, null] }, "split": [["straw", 0.55, 1, 0.12], ["lid", 0.6, 0.74]], "tex": 0, "lod1": 0.35 },
-  "glass_tumbler": { "src": "glass tumbler 3d model.glb", "kind": "pint", "fit": { "axis": "y", "size": [null, 0.1417, null] }, "centre": [0, 0.0009, 0], "glass": { "liquid": false, "open": 0.92 }, "tex": 0, "lod1": 0.35 }
+  "glass_tumbler": { "src": "glass tumbler 3d model.glb", "kind": "pint", "fit": { "axis": "y", "size": [null, 0.1417, null] }, "centre": [0, 0.0009, 0], "glass": { "liquid": false, "open": 0.92 }, "tex": 0, "lod1": 0.35 },
+  "wine_glass": {"src": "red wine 3d model.glb", "kind": "pint", "fit": {"axis": "y", "size": [null, 0.152, null]}, "centre": [0, -0.011, 0], "glass": {"liquid": false, "open": 0.95}, "tex": 0, "lod1": 0.35},
+  "espresso_cup": {"src": "espresso cup 3d model.glb", "kind": "cup", "rot": [0, -90, 0], "fit": {"free": true, "size": [0.1035, 0.08, 0.072]}, "centre": [0.0158, 0, 0], "tex": 256, "lod1": 0.35},
+  "white_mug": {"src": "white mug 3d model.glb", "kind": "cup", "rot": [0, -96, 0], "fit": {"free": true, "size": [0.1035, 0.08, 0.072]}, "centre": [0.0158, 0, 0], "tex": 256, "lod1": 0.35},
+  "white_paper_cup": {"src": "white paper cup 3d model.glb", "kind": "cup", "fit": {"axis": "y", "size": [null, 0.092, null]}, "tex": 256, "lod1": 0.35},
+  "lidl_grocery_bag": {"src": "lidl grocery bag 3d model.glb", "kind": "other", "rot": [0, -90, 0], "fit": {"free": true, "size": [0.3, 0.408, 0.15]}, "centre": [0, 0.044, 0], "tex": 512, "lod1": 0.35},
+  "ping_pong_paddle": {"src": "ping pong paddle 3d model.glb", "kind": "other", "rot": [90, -7, -90], "fit": {"axis": "y", "size": [null, 0.257, null]}, "centre": [0, -0.0215, 0], "tex": 512, "lod1": 0.35},
+  "poop_emoji": {"src": "poop emoji 3d model.glb", "kind": "other", "fit": {"free": true, "size": [0.122, 0.114, 0.122]}, "centre": [0, 0.021, 0], "tex": 256, "lod1": 0.35},
+  "red_dart": {"src": "red dart 3d model.glb", "kind": "other", "rot": [143.5, 13.1, 0], "fit": {"free": true, "size": [0.042, 0.042, 0.1425]}, "centre": [0, 0, -0.0038], "tex": 256, "lod1": 0.35},
+  "toy_gun": {"src": "toy gun 3d model.glb", "kind": "other", "fit": {"axis": "y", "size": [null, 0.165, null]}, "centre": [0, -0.02, 0], "tex": 512, "lod1": 0.35}
 }

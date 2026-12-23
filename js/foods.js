@@ -917,8 +917,20 @@ function foodMatStandIns(scene) {
   const ms = [foodMat, foodPrintMat(), brandLambert()], all = ms.flatMap(m => { const b = new THREE.InstancedMesh(g, m, 1); b.setMatrixAt(0, new THREE.Matrix4()); return [new THREE.Mesh(g, m), b]; });
   for (const o of all) { o.frustumCulled = false; o.raycast = () => {}; o.layers.set(31); o.name = 'food surface warm-up'; scene.add(o); }
 }
+// THE DRINK IN A NEW MODEL (newitems.js: the wine glass and the paper cup are only the vessel): the game's own drink,
+// in the colours levelCut knows (LIQUID), so it goes down as it's drunk. Made once, fitted to the model's inside
+const fillCache = {};
+function fillGeo(type, v) {
+  const k = type + (v ? 1 : 0); if (fillCache[k]) return fillCache[k]; let g;
+  if (type === 'wine') g = merge([part(new THREE.LatheGeometry([[0, -0.0095], [0.012, -0.0085], [0.019, -0.003], [0.026, 0.004], [0.031, 0.012], [0.033, 0.022], [0, 0.022]].map(([x, y]) => new THREE.Vector2(x, y)), 24), v ? 0xf2e2a0 : 0x7a0a24)]);
+  else { const p = [part(cyl(0.0295, 0.0212, 0.072, 20), v ? 0xff8a00 : 0x3a1a0a, [0, -0.004, 0])];
+    for (let i = 0; i < 4; i++) p.push(part(box(0.014, 0.014, 0.014), 0xf0faff, [Math.cos(i * 1.6) * 0.014, 0.031, Math.sin(i * 1.6) * 0.014], [i, i * 2, 0]));
+    p.push(part(cyl(0.003, 0.003, 0.12, 6), v ? 0x2a8aff : 0xff3a3a, [0.012, 0.04, 0], [0, 0, -0.2])); g = merge(p); }
+  g.userData.keepCPU = true; return (fillCache[k] = g);
+}
+function newFill(lod, type, v) { if (type !== 'wine' && type !== 'soft') return; for (const L of lod.levels) L.object.add(new THREE.Mesh(fillGeo(type, v), vcLambert)); }
 const sizedMesh = (type, v) => {
-  if (NEW_ON) { const o = itemObject(type, v, HI_NEAR); if (o) { const k = bigFor(FOODS[type]); if (k !== 1) o.scale.multiplyScalar(k); return o; } }      // (a new model, when they're on and it's in: newitems.js)
+  if (NEW_ON) { const o = itemObject(type, v, HI_NEAR); if (o) { newFill(o, type, v); const k = bigFor(FOODS[type]); if (k !== 1) o.scale.multiplyScalar(k); return o; } }      // (a new model, when they're on and it's in: newitems.js)
   let m = meshFor(type, v);
   const nf = NEW_ON && HIALL[type] ? newFood(type) : null;      // (a food's new close-up: newitems.js)
   if (nf) { const lod = new THREE.LOD(), hk = '~' + type, hg = hiCache[hk] || (hiCache[hk] = sealSolid(solidOnly(nf.geo(), type))); lod.addLevel(new THREE.Mesh(hg, nf.mat), 0); lod.addLevel(m, HI_NEAR); lod.userData.newModel = type; m = lod; queueFar(type, hg); }
