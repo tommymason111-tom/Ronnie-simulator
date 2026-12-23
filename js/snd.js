@@ -1,6 +1,6 @@
 // SEARCH AND DESTROY: two teams, one bomb, no second chances. Played at the Oysterfleet ('pub'), in Lidl ('shop') and
 // round Lewis's house ('garden'), on your own (with the squad as bots) or in a room of up to 12.
-//   - RED v BLUE (THE GREASY SPOONS v THE SALAD DODGERS with FOOD WEAPONS on). One side ATTACKS: they carry THE BOMB (a round black bomb, a fuse and a timer;
+//   - RED v BLUE. One side ATTACKS: they carry THE BOMB (a round black bomb, a fuse and a timer;
 //     the same bomb with food weapons on) and plant it at bomb site A or B. The other side DEFENDS: stop the plant, or defuse it once it's down.
 //   - FULL TEAMS: however many people there are (one on their own, a room of 2, 5, 11...), the host fills both sides up
 //     with the squad as bots, to the map's size (five a side in the pub and Lidl, four in Lewis's garden; more if there
@@ -15,7 +15,7 @@
 //     a recap of who got you and with what, a look at them, and you watch a team-mate.
 //   - Round won by: wiping the other team out, the bomb going off (attackers), the bomb defused or the clock running
 //     out before a plant (defenders). Sides swap at half time; first to 4 rounds (3 short, 6 long) wins.
-//   - PICK-UPS dotted round the map: ammo boxes and health kits (FOOD WEAPONS on: burgers), nothing else (the owner's call).
+//   - PICK-UPS dotted round the map: ammo boxes and health kits, nothing else (the owner's call).
 // The HOST's game is the referee: the teams, the money, what everyone's carrying, the clock, every hit and kill, the
 // bomb, the dropped guns, the pick-ups and the bots (the squad, run on the host and sent out ten times a second).
 // Everyone sends their own shots (seen and heard by all) and their hits, buys and grabs (checked by the host). The
@@ -32,7 +32,7 @@ import { prepAhead } from './bodyprep.js';
 import { foodRest, restFood } from './foods.js';
 import { vcLambert } from './geo.js';
 import { orbitEye } from './imposter.js';
-import { HP, GUNS, GUN, PRIMARIES, SIDEARMS, effRange, FREE_GUN, PICKS, PICK_KINDS, MAPS, pickModel, plinthGeo, bombGeo, bombLightGeo, bombFace, BOMB_FACE, siteTexture, newGun, falloff, maxHit, money, TEAMS, SDW, foodGuns, laptopGeo, laptopScreen, LAPTOP_LID, blastKind } from './sndkit.js';
+import { HP, GUNS, GUN, PRIMARIES, SIDEARMS, effRange, FREE_GUN, PICKS, PICK_KINDS, MAPS, pickModel, plinthGeo, bombGeo, bombLightGeo, bombFace, BOMB_FACE, siteTexture, newGun, falloff, maxHit, money, TEAMS, SDW, laptopGeo, laptopScreen, LAPTOP_LID, blastKind } from './sndkit.js';
 import { UI } from './sndui.js';
 import { GUNSYS } from './sndguns.js';
 import { pushPose } from './net.js';      // (the bots' bodies on a guest: played back like a player's)
@@ -455,7 +455,7 @@ export class SearchDestroy {
     const H = this.H, ids = [...this.F.keys()], aw = [];
     const top = (f, min = 1) => { let b = null, bv = min - 1e-9; for (const id of ids) { const v = f(this.stat(id)); if (v > bv) { bv = v; b = id; } } return b ? [b, Math.round(bv)] : null; };
     const a = (ico, name, r, unit) => { if (r) aw.push([ico, name, r[0], r[1] + unit]); };
-    a('\uE065', 'TOP FRAGGER', top(s => s.k), ' KILLS'); a('\uE06A', 'HEADHUNTER', top(s => s.hs), ' HEADSHOTS'); a('\uE07B', 'TEAM PLAYER', top(s => s.as, 2), ' ASSISTS'); a('\uE02D', 'MOST VALUABLE', top(s => s.mvp, 2), ' MVPS'); a('\uE026', foodGuns() ? 'CURRY CHEF' : 'DEMOLITION EXPERT', top(s => s.pl), ' PLANTS'); a('\uE01A', 'BOMB SQUAD', top(s => s.df), ' DEFUSES'); a(foodGuns() ? '\uE000' : '\uE076', foodGuns() ? 'SNACK RAIDER' : 'SCAVENGER', top(s => s.pk, 3), ' PICK-UPS');
+    a('\uE065', 'TOP FRAGGER', top(s => s.k), ' KILLS'); a('\uE06A', 'HEADHUNTER', top(s => s.hs), ' HEADSHOTS'); a('\uE07B', 'TEAM PLAYER', top(s => s.as, 2), ' ASSISTS'); a('\uE02D', 'MOST VALUABLE', top(s => s.mvp, 2), ' MVPS'); a('\uE026', 'DEMOLITION EXPERT', top(s => s.pl), ' PLANTS'); a('\uE01A', 'BOMB SQUAD', top(s => s.df), ' DEFUSES'); a('\uE076', 'SCAVENGER', top(s => s.pk, 3), ' PICK-UPS');
     const st = {}; for (const id of ids) { const s = this.stat(id); st[id] = [s.k, s.d, s.hs, Math.round(s.dmg), s.pl, s.df, s.pk, s.as, s.mvp]; }
     const win = H.sc.R >= this.win ? 'R' : 'B'; this.overMsg = { win, sc: { ...H.sc }, st, aw }; this.send('sdOver', { ...this.overMsg });
     // (PLAYER STATS: what each player did, for their username; the bots have none, stats.js)
@@ -663,7 +663,7 @@ export class SearchDestroy {
     const at = new THREE.Vector3(p.x, p.y + 0.5, p.z); this.burst(at, [K.col, 0xffffff], 12, 1.4);
     if (by !== this.me) { sfx('sd_pickup', at, 0.6); return; }
     track('sdPicks');
-    if (K.heal) { sfx('sd_heal', null, 1); this.pop(`${K.icon} ${foodGuns() ? 'NOM! ' : ''}+${K.heal} \uE028`, '#a8d08d');  }
+    if (K.heal) { sfx('sd_heal', null, 1); this.pop(`${K.icon} +${K.heal} \uE028`, '#a8d08d');  }
     else if (p.k === 'ammo') { this.refill(); sfx('sd_ammo', null, 1); this.pop('\uE076 AMMO TOPPED UP', '#f0b440'); }
     if (this.g.renderer.xr.isPresenting) this.g.showBanner(K.icon + ' ' + K.name, K.line);
   }
@@ -697,7 +697,7 @@ export class SearchDestroy {
     if (m.st && typeof m.st === 'object') this.statsIn = m.st; if (m.sc && typeof m.sc === 'object') this.sc = { R: Number(m.sc.R) || 0, B: Number(m.sc.B) || 0 };
     const win = m.win === 'B' ? 'B' : 'R', me = this.mine(), won = me && me.team === win; sfx(won ? 'sd_win' : 'sd_lose', null, 1);
     if (won) track('sdMatch');
-    this.splash(TEAMS[win].col, `<p>GAME OVER</p><h1>${TEAMS[win].ico} ${TEAMS[win].short} WIN THE MATCH</h1><div class="sc"><b style="color:${TEAMS.R.col}">${this.sc.R}</b> – <b style="color:${TEAMS.B.col}">${this.sc.B}</b></div><p class="sm">${won ? 'GET IN!' : (foodGuns() ? 'UNLUCKY. GO AND GET A KEBAB.' : 'UNLUCKY. NEXT TIME.')}</p>`, 2600);
+    this.splash(TEAMS[win].col, `<p>GAME OVER</p><h1>${TEAMS[win].ico} ${TEAMS[win].short} WIN THE MATCH</h1><div class="sc"><b style="color:${TEAMS.R.col}">${this.sc.R}</b> – <b style="color:${TEAMS.B.col}">${this.sc.B}</b></div><p class="sm">${won ? 'GET IN!' : ('UNLUCKY. NEXT TIME.')}</p>`, 2600);
     this.showEnd();      // (the live HUD goes; the final scoreboard and PLAY AGAIN / back to the lobby or menu)
     if (this.g.renderer.xr.isPresenting) this.g.showBanner('GAME OVER', `${TEAMS[win].short} WIN ${this.sc.R}–${this.sc.B}`);
   }

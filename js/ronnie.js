@@ -39,7 +39,7 @@ export const ronnie = {
 function meRonnie() { const n = RS && RS.net; return !n || !n.connected || !n.char || n.char === 'ronnie'; }
 const D = () => RS && RS.director;
 // (Search & Destroy with FOOD WEAPONS off: no food in the mode, so his lines there about curry and the like are left out)
-const sdFood = () => { try { return localStorage.getItem('rs_foodguns') === '1'; } catch (e) { return false; } };
+const sdFood = () => false;      // (the food guns are out: sndkit.js)
 function pick(key) {
   let list = L[key]; if (list && key.startsWith('snd.') && !sdFood()) list = list.filter(l => !/curry|burger|kebab|sausage|sauce|gravy|beans|monstor|monster/i.test(l)); if (!list || !list.length) return null;
   const rec = S.recent[key] || (S.recent[key] = []);

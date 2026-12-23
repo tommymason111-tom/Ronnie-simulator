@@ -7,7 +7,7 @@
 // pooled: a few instanced meshes and a handful of reused ones, made once, so nothing's built mid-round.
 import * as THREE from 'three';
 import { sfx } from './audio.js';
-import { casingGeo, splatTexture, flashGeo, flashTexture, foodGuns, GUN, GUNS, SDW } from './sndkit.js';
+import { casingGeo, splatTexture, flashGeo, flashTexture, GUN, GUNS, SDW } from './sndkit.js';
 import { weaponWarmProbe, setWeaponEnv } from './weapons/mat.js';
 import { gunsAhead, firstGuns } from './gunsahead.js';
 import { flashSize, caseSize, backBlast, gunFx } from './weapons/asset.js';
@@ -84,7 +84,7 @@ export const FX = {
     this.trs.push({ a: a.clone(), dir: b.clone().sub(a).divideScalar(d), d, t: 0, speed: 170, len: G.pellets > 1 ? 2.2 : 3.2, w: (mine ? 0.011 : 0.02) * big, life: d / 170 + 0.06, c: G.tr || 0xfff3c4, i: mine ? 0.8 : 1, roll: Math.random() * 3 });
     if (G.id !== 'sausage' && G.id !== 'baguette') return;
     const m = this.trailPool[this.trailI++ % N_TRAIL], u = m.userData; u.a = a.clone(); u.b = b.clone(); u.d = d; u.t = 0; u.life = 0.9; u.w = (mine ? 0.02 : 0.03) * big; u.roll = Math.random() * 3;
-    m.material.color.setHex(foodGuns() ? (G.tr || 0xffffff) : 0xe9e6df); m.material.opacity = 0; m.visible = true;
+    m.material.color.setHex(0xe9e6df); m.material.opacity = 0; m.visible = true;
   },
   // the flash at someone's muzzle (your own gun's is on the gun itself: sndguns.js)
   // (sized by the gun's own fx, js/weapons/guns.js; a crossbow has none; a rocket's backblast out of the back of the tube,
@@ -106,8 +106,7 @@ export const FX = {
   impact(at, n, G) {
     if (!at || !n) return; const pel = G.pellets > 1;
     if (n.y > 0.9) { const fl = this.floor(at.x, at.z); if (fl > at.y + 0.002 && fl < at.y + 0.6) at = _v3.copy(at).setY(fl); }      // (a shot into the floor is stopped at the floor under the shooter: on a raised deck, its mark goes on the deck)
-    if (foodGuns()) { this.mark(at, n, G.splat || 0xbbbbbb, pel ? 0.07 : G.id === 'sausage' ? 0.2 : G.dmg > 45 ? 0.15 : 0.1); this.burst(_v.copy(at).addScaledVector(n, 0.03), [G.tr || 0xdddddd, G.splat || 0xbfbfbf, 0xffffff], pel ? 2 : 5, 0.8); }
-    else { const big = pel ? 0.6 : G.id === 'sausage' ? 1.6 : G.dmg > 45 ? 1.3 : 1; this.hole(at, n, 0.052 * big); _v.copy(at).addScaledVector(n, 0.02); this.grit(_v, n, pel ? 2 : 4, pel ? 1 : 3);
+    { const big = pel ? 0.6 : G.id === 'sausage' ? 1.6 : G.dmg > 45 ? 1.3 : 1; this.hole(at, n, 0.052 * big); _v.copy(at).addScaledVector(n, 0.02); this.grit(_v, n, pel ? 2 : 4, pel ? 1 : 3);
       this.puff(_v, { c: 0xa39a8e, a: 0.42 + 0.12 * Math.min(1, big), s0: 0.04 * big, s1: 0.2 * big + 0.06, life: 0.45 + 0.2 * big, v: _v2.copy(n).multiplyScalar(0.5 + 0.3 * big), up: 0.08, drag: 3.5 }); }
     if ((this.impT = (this.impT || 0)) < this.clock) { this.impT = this.clock + 0.05; sfx('sd_impact', at, 0.45); }
   },

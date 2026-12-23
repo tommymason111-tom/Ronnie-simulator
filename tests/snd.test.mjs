@@ -333,10 +333,9 @@ async function guns(b, C) {
       s.clearMarks(); s.puffs.length = 0; s.impact(wall, n, G('monstor')); out.hit = [s.holeM.count, s.markM.count, s.puffs.length];
       s.floor = () => 0.3; s.impact(new Th.Vector3(2, 0.15, 2), new Th.Vector3(0, 1, 0), G('monstor')); delete s.floor; const mm = new Th.Matrix4(); s.holeM.getMatrixAt(s.holeM.count - 1, mm); out.deck = +(new Th.Vector3().setFromMatrixPosition(mm).y - 0.3).toFixed(3);
       s.puffs.length = 0; s.flash(a, G('beans'), dir); out.smoke = s.puffs.length; s.puffs.length = 0; s.flash(a, G('xbow'), dir); out.bowSmoke = s.puffs.length;
-      K.setFoodGuns(true); const h0 = s.holeM.count; s.impact(wall, n, G('monstor')); out.food = [s.holeM.count - h0, s.markM.count]; K.setFoodGuns(false);
       T.step(2); out.after = [s.trM.count, vis(), s.puffM.count]; return out; });
     C.ok(te.tr[0] === 1 && te.tr[1] && te.tr[2] === 0 && te.trail === 1 && te.hit[0] === 1 && te.hit[1] === 0 && te.hit[2] >= 1 && Math.abs(te.deck - 0.008) < 0.002 && te.smoke >= 1 && te.bowSmoke === 0
-      && te.food[0] === 0 && te.food[1] === 1 && te.after.every(v => v === 0), `guns: tracers, bullet holes, dust and smoke (real guns; food guns' splats; gone after): ${JSON.stringify(te)}`);
+      && te.after.every(v => v === 0), `guns: tracers, bullet holes, dust and smoke (gone after): ${JSON.stringify(te)}`);
     // THE VINDALOO (js/weapons/items.js): the bomb on the floor and in your hands is the remodelled one, in the weapon
     // material; planting it, its screen and keypad face you (it was turned away) and the screen counts your typing (it
     // only changed when it was on the floor); its blinking lights sit on its two lights and the fuse's end
@@ -409,13 +408,10 @@ async function guns(b, C) {
         if (hits) bad.push([g, hits, +(s.my.adsK || 0).toFixed(2), first, +(s.vm.userData.drop || 0).toFixed(3)]); s.my.ads = false; T.step(0.4); }
       return bad; }, GUN_IDS);
     C.ok(!sights.length, `guns: aimed in, the gun covers the middle of the view: ${JSON.stringify(sights)}`);
-    // real guns by default; FOOD WEAPONS (settings) swaps names, shop pictures and models, and builds no shaders
-    const fw = await ev(p, async () => { const K = await import('./js/sndkit.js'), s = T.s(), R = RS.renderer, out = {}, nm = () => { const ph = s.phase; s.closePicker(); s.phase = 'buy'; s.openPicker(); const n = document.querySelector('#sd-pick .card[data-g="ketchup"] .nm').textContent; s.closePicker(); s.phase = ph; return n; };
-      const ph0 = s.phase; K.setFoodGuns(false); out.real = [K.GUN.ketchup.name, K.GUN.scotch.name, nm()]; const m0 = K.gunModel('ketchup'); const p0 = R.info.programs.length;
-      K.setFoodGuns(true); out.food = [K.GUN.ketchup.name, K.GUN.scotch.name, nm()]; const m1 = K.gunModel('ketchup'); s.loadGun('cheese'); s.my.drawEnd = 0; T.step(0.3); out.vmFood = s.vm && s.vm.userData.food;
-      K.setFoodGuns(false); T.step(0.3); out.vmReal = s.vm && s.vm.userData.food === false; out.models = m0 !== m1; out.progs = R.info.programs.length - p0; s.phase = ph0; return out; });
-    C.ok(fw.real[0] === '9MM PISTOL' && fw.real[1] === 'GRENADE LAUNCHER' && /9MM PISTOL/.test(fw.real[2]) && /KETCHUP/.test(fw.food[0]) && /SCOTCH/.test(fw.food[1]) && /KETCHUP/.test(fw.food[2]) && fw.models && fw.vmFood && fw.vmReal && fw.progs === 0,
-      `guns: real guns by default, FOOD WEAPONS switching names, shop and models with no new shaders: ${JSON.stringify(fw)}`);
+    // the guns are the real-looking ones, whatever was picked before (the food guns and their switch are out: 2.31.476)
+    const fw = await ev(p, async () => { const K = await import('./js/sndkit.js'), s = T.s(), ph = s.phase; s.closePicker(); s.phase = 'buy'; s.openPicker(); const n = document.querySelector('#sd-pick .card[data-g="ketchup"] .nm').textContent; s.closePicker(); s.phase = ph;
+      return { shop: n, own: K.GUNS.every(G => K.gunModel(G.id).pbr), names: K.GUNS.map(G => G.name).join(), kept: localStorage.getItem('rs_foodguns') }; });
+    C.ok(/9MM PISTOL/.test(fw.shop) && fw.own && !/KETCHUP|SCOTCH|BEAN|CHEESE|GRAVY|SAUSAGE|BAGUETTE/i.test(fw.names) && fw.kept === null, `guns: every gun is the real-looking one, with its own model and name: ${JSON.stringify(fw)}`);
     // range: past its type's reach a gun does next to nothing (a sniper doesn't drop off); two of each type, all free; the bots' levels
     const rg = await ev(p, async () => { const K = await import('./js/sndkit.js'), s = T.s(), types = {}; for (const G of K.GUNS) types[G.type] = (types[G.type] || 0) + 1;
       const lv = ['easy', 'normal', 'hard'].map(k => { history.replaceState(null, '', location.pathname + location.search.replace(/&?bots=\w+/, '') + '&bots=' + k); s.lvlT = null; return s.botLvl().aim; });

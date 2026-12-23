@@ -61,7 +61,7 @@ export default async function () { const C = checker('settings'), b = await laun
         chip('auto').click(); await w8(100); o.q.auto = ls('rs_quality') === 'auto' && /AUTO picked/.test(q('#set-quality-note').textContent);
         // GAME: the switches, kept on the device
         const flip = async (id, key) => { const e = q(id), a = e.getAttribute('aria-checked'), s0 = ls(key); e.click(); await w8(250); const r = { from: a, to: e.getAttribute('aria-checked'), was: s0, now: ls(key) }; e.click(); await w8(250); r.back = e.getAttribute('aria-checked') === a; return r; };
-        o.food = await flip('#set-food', 'rs_foodguns'); o.stats = await flip('#set-stats', 'rs_stats2');
+        o.food = !!q('#set-food'); o.stats = await flip('#set-stats', 'rs_stats2');
         q('#set-stats').click(); await w8(250); const ns = document.getElementById('net-stats'); o.statsHiddenHere = !ns || getComputedStyle(ns).display === 'none'; q('#set-stats').click(); await w8(250);      // (main.js reads rs_stats2 as a game starts)
         o.you = !!q('#set-you #set-friends');
         // SOUND: seven sliders, two switches, RESET
@@ -85,7 +85,8 @@ export default async function () { const C = checker('settings'), b = await laun
       C.ok(r.opensOnGame, `${n}: SETTINGS didn't open on GAME`);
       C.ok(r.chips === 'auto,ultra,high,medium,low', `${n}: the quality chips are ${r.chips}`);
       C.ok(r.q.ls === 'low' && r.q.on && r.q.others === 1 && r.q.note && r.q.auto, `${n}: the quality chips don't pick and keep it: ${JSON.stringify(r.q)}`);
-      for (const k of ['food', 'stats']) { const s = r[k]; C.ok(s.from !== s.to && s.now === (s.to === 'true' ? '1' : '0') && s.back, `${n}: the ${k} switch doesn't switch and keep it: ${JSON.stringify(s)}`); }
+      C.ok(!r.food, `${n}: the food guns' switch is still in Settings`);
+      for (const k of ['stats']) { const s = r[k]; C.ok(s.from !== s.to && s.now === (s.to === 'true' ? '1' : '0') && s.back, `${n}: the ${k} switch doesn't switch and keep it: ${JSON.stringify(s)}`); }
       C.ok(r.statsHiddenHere, `${n}: the FPS readout shows on the title screen`);
       C.ok(r.you, `${n}: USERNAME, PICTURE & BACKUP isn't in the YOU card`);
       C.ok(r.sliders === 7 && r.switches === 2, `${n}: SOUND has ${r.sliders} sliders and ${r.switches} switches (want 7 and 2)`);

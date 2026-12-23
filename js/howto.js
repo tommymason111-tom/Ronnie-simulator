@@ -369,23 +369,17 @@ function sdBomb(g, x, y, k = 1, t = 0) {      // THE BOMB: a round black cartoon
   g.fillStyle = '#ff3030'; g.beginPath(); g.arc(20, -13, 3, 0, 7); g.fill();
   g.restore();
 }
-// a real-looking gun, side on, in gunmetal and black (FOOD WEAPONS off): long guns get a stock, pistols don't
+// a real-looking gun, side on, in gunmetal and black: long guns get a stock, pistols don't
 function sdGunReal(g, x, y, w, kd) { const k = w / 200, long = !/PISTOL|BURST|REVOLVER/.test(kd); g.save(); g.translate(x - w / 2, y - 22 * k); g.scale(k, k);
   g.fillStyle = '#34373c'; rr(g, long ? 50 : 70, 10, long ? 90 : 100, 24, 4); g.fill(); g.fillStyle = '#26282c'; rr(g, long ? 0 : 20, 16, long ? 60 : 56, 9, 3); g.fill();
   g.fillStyle = '#1b1c1f'; rr(g, long ? 120 : 140, 28, 18, 34, 4); g.fill(); if (long) { rr(g, 140, 12, 58, 18, 4); g.fill(); rr(g, 92, 32, 16, 30, 3); g.fill(); } g.restore(); }
-function sdGun(g, id, x, y, w) {      // a gun, side on, in its own colours (a simple version of the pick screen's)
-  const cols = { ketchup: ['#d32f2f', '#2b2c30', '#f4f4f0'], beans: ['#ff7a1a', '#18191b', '#8a5a2e'], sausage: ['#9a5a3a', '#2e4a2e', '#ffd21a'], cheese: ['#ffc107', '#1a1a1c', '#ff9800'], monstor: ['#141416', '#7cff3a', '#26282c'], gravy: ['#5a5e66', '#f4f2ea', '#6d3b1f'], brown: ['#5a2a14', '#24252a', '#e8d9a8'], mustard: ['#ffc400', '#8a5a2e', '#d32f2f'], baguette: ['#d9a35b', '#141416', '#c9ced4'], flamer: ['#d32f2f', '#2b2c30', '#ff9f1c'], scotch: ['#c98a3c', '#3a3d42', '#ffd400'], xbow: ['#7a5230', '#1e1f22', '#ffd54a'] }[id] || ['#888', '#333', '#ccc'];
-  const k = w / 200; g.save(); g.translate(x - w / 2, y - 30 * k); g.scale(k, k);
-  g.fillStyle = cols[1]; rr(g, 10, 22, 120, 12, 5); g.fill(); g.fillStyle = cols[0]; rr(g, 60, 16, 90, 30, 8); g.fill(); g.fillStyle = cols[2]; rr(g, 70, 44, 22, 34, 6); g.fill();
-  g.fillStyle = cols[1]; g.save(); g.translate(150, 40); g.rotate(0.3); rr(g, -8, 0, 18, 34, 5); g.fill(); g.restore(); g.fillStyle = cols[0]; rr(g, 150, 18, 44, 24, 6); g.fill(); g.restore();
-}
 function searchDestroy(g, W, H, page, device) {
-  const fy = H * 0.74, pc = device === 'pc', vr = device === 'vr', fw = (() => { try { return localStorage.getItem('rs_foodguns') === '1'; } catch (e) { return false; } })();      // (FOOD WEAPONS off: nothing food)
-  const gun = (id, x, y, w, kd) => fw ? sdGun(g, id, x, y, w) : sdGunReal(g, x, y, w, kd);
+  const fy = H * 0.74, pc = device === 'pc', vr = device === 'vr';
+  const gun = (id, x, y, w, kd) => sdGunReal(g, x, y, w, kd);
   if (page === 'intro') {
     floorScene(g, W, H, '#5a2a14', '#3a1a0c');
     sdSite(g, W * 0.3, fy + 10, 70, 'A'); sdSite(g, W * 0.72, fy + 10, 70, 'B'); sdBomb(g, W * 0.3, fy - 4, 0.75);
-    label(g, fw ? '🍳 GREASY SPOONS' : '🟥 RED TEAM', W * 0.22, 34, { size: 16, border: '#ff5a3d' }); label(g, 'v', W / 2, 34, { size: 16, border: '#fff' }); label(g, fw ? '🥗 SALAD DODGERS' : '🟦 BLUE TEAM', W * 0.78, 34, { size: 16, border: '#3da5ff' });
+    label(g, '🟥 RED TEAM', W * 0.22, 34, { size: 16, border: '#ff5a3d' }); label(g, 'v', W / 2, 34, { size: 16, border: '#fff' }); label(g, '🟦 BLUE TEAM', W * 0.78, 34, { size: 16, border: '#3da5ff' });
     label(g, '💣 PLANT IT', W * 0.3, H * 0.4, { size: 15, border: '#ff9f1c' }); label(g, '🔧 OR DEFUSE IT', W * 0.72, H * 0.4, { size: 15, border: '#39ff14' });
     emoji(g, '🧍', W * 0.12, fy - 20, 52); emoji(g, '🧍', W * 0.9, fy - 20, 52); return;
   }
@@ -393,14 +387,14 @@ function searchDestroy(g, W, H, page, device) {
     bg(g, W, H, '#2a1458', '#0c0818'); const P = [['cheese', '🧀', '£1,200', 'SMG'], ['beans', '🫘', '£1,100', 'SHOTGUN'], ['monstor', '🥫', '£2,500', 'RIFLE'], ['baguette', '🥖', '£2,300', 'RIFLE'], ['sausage', '🌭', '£4,000', 'SNIPER'], ['gravy', '🍗', '£4,500', 'LMG']];
     P.forEach(([id, ic, pr, kd], i) => { const cx = W * (0.18 + (i % 3) * 0.32), cy = 104 + Math.floor(i / 3) * 96, own = i === 2, no = i >= 4; g.globalAlpha = no ? 0.5 : 1;
       g.fillStyle = own ? 'rgba(57,255,20,0.22)' : 'rgba(255,255,255,0.08)'; rr(g, cx - 92, cy - 42, 184, 86, 14); g.fill(); g.lineWidth = 3; g.strokeStyle = own ? '#39ff14' : 'rgba(255,255,255,0.3)'; g.stroke();
-      gun(id, cx, cy - 8, 130, kd); if (fw) emoji(g, ic, cx - 70, cy - 24, 22); g.fillStyle = no ? '#ff6b6b' : '#39ff14'; g.font = `900 16px ${FONT}`; g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillText(own ? 'YOURS' : pr, cx + 82, cy + 28); g.globalAlpha = 1; });
-    (fw ? ['🍅', '🟫', '🌭'] : ['🔫', '🔫', '🔫']).forEach((e, i) => { const x = W * (0.3 + i * 0.2); g.fillStyle = 'rgba(255,255,255,0.08)'; rr(g, x - 52, 262, 104, 52, 12); g.fill(); emoji(g, e, x - 22, 288, 26); g.fillStyle = '#39ff14'; g.font = `900 14px ${FONT}`; g.textAlign = 'left'; g.fillText(['FREE', '£400', '£700'][i], x - 4, 289); });
+      gun(id, cx, cy - 8, 130, kd); g.fillStyle = no ? '#ff6b6b' : '#39ff14'; g.font = `900 16px ${FONT}`; g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillText(own ? 'YOURS' : pr, cx + 82, cy + 28); g.globalAlpha = 1; });
+    ['🔫', '🔫', '🔫'].forEach((e, i) => { const x = W * (0.3 + i * 0.2); g.fillStyle = 'rgba(255,255,255,0.08)'; rr(g, x - 52, 262, 104, 52, 12); g.fill(); emoji(g, e, x - 22, 288, 26); g.fillStyle = '#39ff14'; g.font = `900 14px ${FONT}`; g.textAlign = 'left'; g.fillText(['FREE', '£400', '£700'][i], x - 4, 289); });
     label(g, '🛒 THE SHOP · 💷 £2,000', W / 2, 26, { size: 17, border: '#39ff14' }); return;
   }
   if (page === 'arsenal') {      // the twelve guns
     bg(g, W, H, '#14202e', '#0a0f18'); const A = [['ketchup', '🍅', 'PISTOL'], ['brown', '🟫', 'BURST'], ['mustard', '🌭', 'REVOLVER'], ['cheese', '🧀', 'SMG'], ['beans', '🫘', 'SHOTGUN'], ['monstor', '🥫', 'RIFLE'], ['baguette', '🥖', 'MARKSMAN'], ['sausage', '🌭', 'SNIPER'], ['gravy', '🍗', 'GATLING'], ['flamer', '🌶️', 'FLAMER'], ['scotch', '🥚', 'LAUNCHER'], ['xbow', '🍟', 'CROSSBOW']];
     A.forEach(([id, ic, kd], i) => { const cx = W * (0.135 + (i % 4) * 0.243), cy = 84 + Math.floor(i / 4) * 90, bw = W * 0.23; g.fillStyle = 'rgba(255,255,255,0.07)'; rr(g, cx - bw / 2, cy - 38, bw, 80, 12); g.fill();
-      const food = (() => { try { return localStorage.getItem('rs_foodguns') === '1'; } catch (e) { return false; } })(); if (food) { sdGun(g, id, cx + 8, cy - 6, bw * 0.72); emoji(g, ic, cx - bw / 2 + 18, cy - 18, 20); } else sdGunReal(g, cx, cy - 6, bw * 0.8, kd); g.fillStyle = '#ffd400'; g.font = `900 13px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(kd, cx, cy + 30); });
+      sdGunReal(g, cx, cy - 6, bw * 0.8, kd); g.fillStyle = '#ffd400'; g.font = `900 13px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(kd, cx, cy + 30); });
     label(g, '🔫 TWELVE GUNS · 🎯 HEADS HURT MOST · 🪟 WINDOWS SMASH', W / 2, 22, { size: 13 }); return;
   }
   if (page === 'shoot') {
@@ -415,14 +409,14 @@ function searchDestroy(g, W, H, page, device) {
     label(g, '💣 HOLD PLANT · 3s', W * 0.2, H * 0.22, { size: 15, border: '#ff9f1c' }); label(g, '🔧 HOLD DEFUSE · 6s', W * 0.82, H * 0.56, { size: 15, border: '#39ff14' }); label(g, '⏱ 40s · BEEP BEEP BEEP', W * 0.2, H * 0.38, { size: 14, border: '#ff3b3b' }); return;
   }
   if (page === 'picks') {
-    floorScene(g, W, H, '#1e4ea8', '#122a66'); const items = [['📦', '#ffd400', 'FULL AMMO'], [fw ? '🍔' : '🩹', '#39ff14', '+50 ❤']];
+    floorScene(g, W, H, '#1e4ea8', '#122a66'); const items = [['📦', '#ffd400', 'FULL AMMO'], ['🩹', '#39ff14', '+50 ❤']];
     items.forEach(([e, c, t], i) => { const x = W * (0.3 + i * 0.4); g.strokeStyle = c; g.lineWidth = 5; g.beginPath(); g.ellipse(x, fy + 22, 36, 10, 0, 0, 7); g.stroke(); emoji(g, e, x, fy - 14 + Math.sin(i) * 6, 50); label(g, t, x, fy - 62, { size: 13, border: c }); });
     label(g, '🚶 WALK OVER ONE TO GRAB IT', W / 2, 30, { size: 16 }); return;
   }
   // rounds: the score, the sides swapping at half time
   bg(g, W, H, '#14202e', '#0a0f18'); g.fillStyle = '#ff5a3d'; rr(g, W / 2 - 160, 60, 110, 70, 14); g.fill(); g.fillStyle = '#3da5ff'; rr(g, W / 2 + 50, 60, 110, 70, 14); g.fill();
   g.fillStyle = '#fff'; g.font = `900 44px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('3', W / 2 - 105, 97); g.fillText('2', W / 2 + 105, 97); g.font = `900 26px ${FONT}`; g.fillText('–', W / 2, 97);
-  emoji(g, fw ? '🍳' : '🟥', W / 2 - 105, 40, 30); emoji(g, fw ? '🥗' : '🟦', W / 2 + 105, 40, 30); arrow(g, W * 0.3, H * 0.68, W * 0.7, H * 0.68, '#ffd400'); arrow(g, W * 0.7, H * 0.82, W * 0.3, H * 0.82, '#ffd400');
+  emoji(g, '🟥', W / 2 - 105, 40, 30); emoji(g, '🟦', W / 2 + 105, 40, 30); arrow(g, W * 0.3, H * 0.68, W * 0.7, H * 0.68, '#ffd400'); arrow(g, W * 0.7, H * 0.82, W * 0.3, H * 0.82, '#ffd400');
   label(g, '🔁 HALF TIME: SIDES SWAP', W / 2, H * 0.56, { size: 15 }); label(g, '🏆 FIRST TO 4', W / 2, H * 0.94, { size: 15, border: '#39ff14' });
 }
 

@@ -9,7 +9,7 @@
 // again makes nothing new. Drag to turn it (the turning stops while you do and comes back gently after), pinch or the
 // mouse wheel to zoom, RESET to put it back.
 import * as THREE from 'three';
-import { gunPreview, foodGuns, falloff, GUNS, HP, BLAST, blastKind } from './sndkit.js';
+import { gunPreview, falloff, GUNS, HP, BLAST, blastKind } from './sndkit.js';
 import { envMaps } from './quality.js';
 import { gunReady, firstGuns } from './gunsahead.js';
 
@@ -92,7 +92,7 @@ function held() {
   see(S.scene); see(S.bgScene); for (const M of S.models.values()) see(M.wrap); return { geos: g.size, texs: t.size };
 }
 function prep(id) {
-  const k = (foodGuns() ? 'f:' : 'r:') + id; let M = S.models.get(k); if (M) return M;
+  const k = id; let M = S.models.get(k); if (M) return M;
   const g = shopModel(id); g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.scale.set(1, 1, 1); g.updateMatrixWorld(true);
   const box = new THREE.Box3(), shown = (o) => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; };
   g.traverse(o => { if (!o.isMesh || !o.geometry || !shown(o)) return; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); _b.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); box.union(_b);

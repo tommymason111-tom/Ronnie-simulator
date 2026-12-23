@@ -11,7 +11,7 @@ resetAwards();
 
 // [icon, title, joke, how notable (0 = doesn't apply, more = funnier to give)]
 // (Search & Destroy with FOOD WEAPONS off, the default: its awards have no food in them)
-const sdFood = () => { try { return localStorage.getItem('rs_foodguns') === '1'; } catch (e) { return false; } };
+const sdFood = () => false;      // (the food guns are out: sndkit.js)
 const AWARDS = [
   (s) => ['\uE088', 'HOOVER OF THE YEAR', `${s.bites} bites. Dyson have been in touch.`, s.bites >= 15 ? s.bites / 15 : 0],
   (s) => ['\uE062', 'COMBO KING', `A x${s.combo} combo. Didn't stop to breathe.`, s.combo >= 6 ? s.combo / 5 : 0],

@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import { sfx } from './audio.js';
 import { track } from './awards.js';
 import { SQUAD } from './squad.js';
-import { GUN, GUNS, FREE_GUN, falloff, newGun, gunModel, foodGuns, handGeos, gunHere, beanShellGeo, pliersGeo, bombGeo, flashGeo, flashTexture, projGeo, blastKind } from './sndkit.js';
+import { GUN, GUNS, FREE_GUN, falloff, newGun, gunModel, handGeos, gunHere, beanShellGeo, pliersGeo, bombGeo, flashGeo, flashTexture, projGeo, blastKind } from './sndkit.js';
 import { vcLambert, vcPhong } from './geo.js';
 import { poseGun } from './weapons/anim.js';
 import { flashSize, wpnRound } from './weapons/asset.js';
@@ -55,7 +55,7 @@ const UNDER_ROLL = 20;      // (degrees)
 // their tips, and the hand read as a cradle under the gun, not closed on it)
 const UNDER_SPREAD = [10, 0, -8, -20];
 function fpGrips(id, under = false, back = 0, tp = false) {
-  const tw = window.__fpgrip || null, fk = id + (foodGuns() ? ':f' : ':r') + (under ? ':u' : '') + (back ? ':b' + Math.round(back * 100) : '') + (tp ? ':t' : '') + (tw ? JSON.stringify(tw) : ''); if (FPG[fk]) return FPG[fk];      // (__fpgrip: { L, R } spec changes, for tuning)
+  const tw = window.__fpgrip || null, fk = id + ':r' + (under ? ':u' : '') + (back ? ':b' + Math.round(back * 100) : '') + (tp ? ':t' : '') + (tw ? JSON.stringify(tw) : ''); if (FPG[fk]) return FPG[fk];      // (__fpgrip: { L, R } spec changes, for tuning)
   const M = gunModel(id), g0 = newGun(id), N = g0.userData.nodes || {}, nL = N.grip_L, kind = nL && nL.userData.kind;
   const long = kind ? kind !== 'cup' : M.fore.z < -0.08;
   const frame = (o, at) => { if (o) { o.updateMatrix(); return o.matrix.clone(); } return new THREE.Matrix4().makeTranslation(at.x, at.y, at.z); };
@@ -124,7 +124,7 @@ function cupCaps(rag, g, gq) { g.updateMatrixWorld(true); return handCaps(rag, '
 // (how far any joint's moved between two readings: the hand's still on the grip once that's next to nothing)
 const capsMoved = (A, B) => { let m = 0; for (let i = 0; i < A.length; i++) m = Math.max(m, A[i].a.distanceTo(B[i].a), A[i].b.distanceTo(B[i].b)); return m; };
 function cupGrip(id, who, rag, g, gq) {
-  const tw = window.__fpcup || null, key = id + (foodGuns() ? ':f' : ':r') + ':cup:' + who + (tw ? JSON.stringify(tw) : ''); if (CUPS.has(key)) return CUPS.get(key);
+  const tw = window.__fpcup || null, key = id + ':r' + ':cup:' + who + (tw ? JSON.stringify(tw) : ''); if (CUPS.has(key)) return CUPS.get(key);
   const F = gq.R.frame, caps = cupCaps(rag, g, gq); if (!caps) return null;      // (not kept: asked again when the hand can be read)
   // (held by the grip's left side, a little below and in front of its middle: the palm there, the fingers round the front.
   // A spot on the gun, not on the firing hand: as the others see him that hand's fingers are posed, not fitted, and
@@ -194,7 +194,7 @@ function slab(o, d, b) {
 
 // a launcher's or the crossbow's round in flight: the real gun's own (js/weapons/guns.js round, in the guns' material),
 // or with FOOD WEAPONS on the old food one (a scotch egg, a chip on a fork)
-const projMesh = (G, kind) => { const geo = !foodGuns() && wpnRound(G.id), m = new THREE.Mesh(geo || projGeo(kind), geo ? wpnMaterial() : vcLambert); m.userData.round = !!geo; return m; };
+const projMesh = (G, kind) => { const geo = wpnRound(G.id), m = new THREE.Mesh(geo || projGeo(kind), geo ? wpnMaterial() : vcLambert); m.userData.round = !!geo; return m; };
 
 export const GUNSYS = {
   // ------------------------------------------------------------------ the loadout
@@ -475,7 +475,7 @@ export const GUNSYS = {
     const P = this.g.player, t = this.clock, alive = !!(me && me.alive && this.inRound()), G = this.curG(), my = this.my;
     const scoped = G.scope && my.adsK > 0.85, acting = !!my.act;
     const flatOn = alive && !xr && P.flatMode && !!P.camera && !this.pickOpen;
-    if (flatOn && (!this.vm || this.vm.userData.gun !== my.gun || this.vm.userData.food !== foodGuns() || this.vm.userData.team !== (me && me.team))) this.buildVM(me);
+    if (flatOn && (!this.vm || this.vm.userData.gun !== my.gun || this.vm.userData.team !== (me && me.team))) this.buildVM(me);
     if (this.vm) { this.vm.visible = flatOn && !(my.proneK > 0.3); if (flatOn) this.poseVM(dt, G, scoped, acting); }      // (hidden while you're lying at the laptop)
     this.vGun = this.vm ? this.vm.userData.g : null; if (this.vGun) this.vGun.visible = flatOn && !scoped && !acting;
     const grip = P.flatGrip; if (grip) { if (flatOn && grip.visible) { grip.visible = false; this.gripHid = true; } else if (!flatOn && this.gripHid) { grip.visible = true; this.gripHid = false; } }
@@ -514,7 +514,7 @@ export const GUNSYS = {
     // (your own character's arms and hands hold it instead: fparms.js. The gun's drawn through their lens, at its real size)
     // (once they're built: the old hands until then)
     const fpWant = !FP_OFF && !!fpArms.use(this.net.char || 'ronnie');
-    vm.userData = { gun: this.my.gun, food: foodGuns(), team: me ? me.team : null, g, rH, lH, lHold, shell, heldMag, flash: fl, actG, bomb, pl, aH, sway: new THREE.Vector2(), swayV: new THREE.Vector2(), bob: 0, kick: 0, fpWant, fpOn: false };
+    vm.userData = { gun: this.my.gun, team: me ? me.team : null, g, rH, lH, lHold, shell, heldMag, flash: fl, actG, bomb, pl, aH, sway: new THREE.Vector2(), swayV: new THREE.Vector2(), bob: 0, kick: 0, fpWant, fpOn: false };
     vm.userData.fp = true; P.camera.add(vm); this.vm = vm;      // (fp: first-person, hidden while you watch your own emote: main.js fpHide)
     this.fpSwitch();
   },
@@ -700,7 +700,7 @@ export const GUNSYS = {
     // fingers are read where they are); till the fit's made, the posed cup)
     let cg = null;
     if (CU && fpArms.fitted('R', gq.R) && fpArms.body && fpArms.body.rag) { if (U.cupG !== g) { U.cupG = g; U.cupN = 0; } U.cupN++;
-      if (U.cupN > 24 || CUPS.has(this.my.gun + (foodGuns() ? ':f' : ':r') + ':cup:' + fpArms.ch)) { const c = cupGrip(this.my.gun, fpArms.ch, fpArms.body.rag, g, gq);
+      if (U.cupN > 24 || CUPS.has(this.my.gun + ':r' + ':cup:' + fpArms.ch)) { const c = cupGrip(this.my.gun, fpArms.ch, fpArms.body.rag, g, gq);
         if (c) { if (fpArms.fitted('L', c)) cg = c; else fpArms.prefit([{ S: 'L', grip: c }], true); } } }
     const lp = pp && pp.hand && !back ? _w.set(pp.hand[0], pp.hand[1], pp.hand[2]) : _w.set(M.fore.x, M.fore.y, M.fore.z), base = gq.long ? { obj: g, grip: gq.L, soft: !!(pp && pp.tilt > 0.02) }
       : cg ? { obj: g, grip: cg }      // (fitted round the firing hand's fingers on the grip, cupGrip)
@@ -764,7 +764,7 @@ export const GUNSYS = {
       // same two (main.js), so the hands are on it however fast they run or turn, 2.31.294)
       if (av.lookQ && av.pos && !av.first && isFinite(av.pos.x)) { q = _q.copy(av.lookQ); h.copy(av.pos); } _qi.copy(q).invert();      // (_qi: back into the head's frame, below)
       const want = GUN[f.gun] ? f.gun : FREE_GUN; if (!gunHere(want)) { gunReady(want); if (!this.rGuns.has(id)) continue; }      // (one that's still being made, right at the start of a first game: in their hands the moment it is)
-      let gm = this.rGuns.get(id); if (gm && gunHere(want) && (gm.userData.gun !== f.gun || gm.userData.food !== foodGuns())) { if (gm.userData.gun !== f.gun) f.swT = this.clock; this.grp.remove(gm); gm = null; } if (!gm) { gm = newGun(want); this.grp.add(gm); this.rGuns.set(id, gm); }      // (swT: a switch, the new one comes up into their hands)
+      let gm = this.rGuns.get(id); if (gm && gunHere(want) && gm.userData.gun !== f.gun) { if (gm.userData.gun !== f.gun) f.swT = this.clock; this.grp.remove(gm); gm = null; } if (!gm) { gm = newGun(want); this.grp.add(gm); this.rGuns.set(id, gm); }      // (swT: a switch, the new one comes up into their hands)
       // crouched (a player who's crouching, a bot planting or defusing): the hips down and the knees bent (gait.js);
       // sprinting (a player on SPRINT, a bot on the move that hasn't fired for a bit): the gun down across the body
       const pv = this.prevH || (this.prevH = new Map()), p0 = pv.get(id), d0 = p0 ? Math.hypot(h.x - p0[0], h.z - p0[1]) : 0, spd = dt > 0 && d0 < 1.5 ? d0 / dt : 0; pv.set(id, [h.x, h.z]);      // (d0 under 1.5m: not a respawn's jump across the map)

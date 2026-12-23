@@ -12,7 +12,7 @@ import { MapView } from './minimap.js';
 import { svg } from './menuart.js';
 import { pcolDot, pcolOf } from './pcolors.js';      // (each player's own colour: a dot by their name, the team's colour stays the team's)      // (drawn icons on its menus, not emoji)
 import { viewW, viewH } from './perf.js';      // (the screen's size without a layout)
-import { HP, GUNS, GUN, PRIMARIES, SIDEARMS, FREE_GUN, gunBars, drawGunArt, gunArtHere, foodGuns, money, TEAMS, SDW } from './sndkit.js';
+import { HP, GUNS, GUN, PRIMARIES, SIDEARMS, FREE_GUN, gunBars, drawGunArt, gunArtHere, money, TEAMS, SDW } from './sndkit.js';
 import { artReady, ART_W, ART_H } from './gunsahead.js';
 import { SHOP, gunSheet, gunTraits } from './sndshop.js';      // (the shop's showcase, and a gun's numbers)
 
@@ -368,7 +368,7 @@ export const UI = {
     el.className = 'on';
     // (each card's picture drawn once and its canvas put back in the new card every round: twelve new canvases, each
     // with its own drawing context, every time the shop opened was a freeze between rounds on a phone)
-    el.querySelectorAll('.card canvas').forEach((c) => { const k = (foodGuns() ? 'f' : 'r') + c.closest('.card').dataset.g; let a = CARD_ART.get(k);
+    el.querySelectorAll('.card canvas').forEach((c) => { const k = c.closest('.card').dataset.g; let a = CARD_ART.get(k);
       if (!a) { a = c; CARD_ART.set(k, a); const id = c.closest('.card').dataset.g, paint = () => drawGunArt(c.getContext('2d'), id, 6, 4, ART_W, ART_H); if (gunArtHere(id, ART_W, ART_H)) paint(); else artReady(id).then(paint); } else c.replaceWith(a); });      // (painted beforehand: gunsahead.js)
     // (a tap does its thing at once; never while a finger's turning or pinching the gun: a gesture never presses a button)
     const on = (sel, f) => el.querySelectorAll(sel).forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); const sw = this.shopSwallow; if (sw && sw.b === b && performance.now() - sw.t < 400) { this.shopSwallow = null; return; } if (!this.stageHeld && this.pickOpen) f(b, e); }));
