@@ -194,52 +194,56 @@ function pad(px, S, tri, rings) {
     cov.set(next); if (!add.length) break; }
   return out;
 }
-
-// THE BAKED LIGHT TAKEN OUT (delight: { body: '#rrggbb', green: '#rrggbb', hue, r }): Tripo paints its studio light into the
-// picture (a tomato pink-white on one side, a cucumber grey), which under the game's own lamps washes out. Every texel is
-// scaled by (the colour wanted there / the mean of its piece of the picture round it): the light goes, what's fine (pores,
-// streaks, spots) stays. `body` and `green` (its leaves and stalk, told apart by hue) are the old model's colours; `hue` is
-// how far the picture's own broad hue is kept (an apple's blush), at those colours' richness; `r` the blur (of the picture). The picture is changed in place.
+// THE BAKED LIGHT TAKEN OUT (delight: { ref, strength, sigma, all, red }): Tripo paints its studio light into the picture as a
+// broad pale wash down one side (a tomato pink-white, a cucumber grey). The wash is measured ON THE MODEL, not in the
+// picture, so it's the same both sides of every seam: the body's colour blurred widely in 3D (sigma, a fraction of its
+// size). Where that is paler than the unwashed colour (ref: the richest fifth of the body, or given for a model that's
+// washed all over), every texel there is scaled by (ref / the blurred colour) ^ strength: broad and smooth, so blush,
+// speckle and streaks stay. Stalks and leaves are left alone: only the biggest connected part (all: every part), and with
+// `red` (a red or orange fruit) no green texels.
 async function delight(d, img, tex0, { P, I, UV, y0, H }) {
-  const S = img.info.width, px = img.data, R = raster(S, I, UV, P, y0, H), n = S * S, at = new Int32Array(n).fill(-1), cls = new Uint8Array(n);
+  const S = img.info.width, px = img.data, n = S * S;
+  // (drawn last first: the triangles that close a model's holes are at the end and stretch across the picture, and must
+  //  not take other triangles' texels)
+  const Ir = []; for (let t = I.length / 3 - 1; t >= 0; t--) Ir.push(I[t * 3], I[t * 3 + 1], I[t * 3 + 2]);
+  const R = raster(S, Ir, UV, P, y0, H);
   const LIN = new Float32Array(256).map((_, i) => lin(i / 255)), srgb = (v) => v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055;
-  // (a 3D grid of the model: the broad colour is the mean of what's near on the surface, not near in the picture's pieces)
+  // the body: the connected part with the most points (points welded by place: the picture's seams split them)
+  const np = P.length / 3, par = Array.from({ length: np }, (_, i) => i), find = (a) => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; }, join = (a, b) => { par[find(a)] = find(b); };
+  const weld = new Map(); for (let i = 0; i < np; i++) { const k = [0, 1, 2].map(e => Math.round(P[i * 3 + e] * 2e4)).join(); if (weld.has(k)) join(i, weld.get(k)); else weld.set(k, i); }
+  for (let t = 0; t < I.length / 3; t++) { join(I[t * 3 + 1], I[t * 3]); join(I[t * 3 + 2], I[t * 3]); }
+  const count = new Map(); for (let i = 0; i < np; i++) count.set(find(i), (count.get(find(i)) || 0) + 1);
+  const main = [...count].sort((a, b) => b[1] - a[1])[0][0];
   const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity]; for (let i = 0; i < P.length; i++) { lo[i % 3] = Math.min(lo[i % 3], P[i]); hi[i % 3] = Math.max(hi[i % 3], P[i]); }
-  const cell = Math.max(...hi.map((h, e) => h - lo[e])) * (d.cell || 0.07), dim = hi.map((h, e) => Math.floor((h - lo[e]) / cell) + 3), sum = new Float64Array(dim[0] * dim[1] * dim[2] * 8);
-  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const k = y * S + x, t = R.tri[k]; if (t < 0) continue;
-    const id = [I[t * 3], I[t * 3 + 1], I[t * 3 + 2]], v = id.map(i => [UV[i * 2] * S, UV[i * 2 + 1] * S]), ed = (a, c, qx, qy) => (c[0] - a[0]) * (qy - a[1]) - (c[1] - a[1]) * (qx - a[0]), A = ed(v[0], v[1], v[2][0], v[2][1]);
-    const w = [ed(v[1], v[2], x + 0.5, y + 0.5) / A, ed(v[2], v[0], x + 0.5, y + 0.5) / A]; w.push(1 - w[0] - w[1]);
-    const c = [0, 1, 2].map(e => Math.min(dim[e] - 2, Math.max(1, Math.floor((w[0] * P[id[0] * 3 + e] + w[1] * P[id[1] * 3 + e] + w[2] * P[id[2] * 3 + e] - lo[e]) / cell) + 1)));
-    const r = px[k * 3], g = px[k * 3 + 1], b2 = px[k * 3 + 2], mx = Math.max(r, g, b2), ch = mx - Math.min(r, g, b2);
-    let hue = 0; if (ch) hue = 60 * (mx === r ? ((g - b2) / ch + 6) % 6 : mx === g ? (b2 - r) / ch + 2 : (r - g) / ch + 4);
-    cls[k] = d.green && hue > 52 && hue < 190 && ch > mx * 0.15 ? 1 : 0;
-    at[k] = (c[0] + dim[0] * (c[1] + dim[1] * c[2]));
-    const o = at[k] * 8 + cls[k] * 4; sum[o] += LIN[r]; sum[o + 1] += LIN[g]; sum[o + 2] += LIN[b2]; sum[o + 3]++; }
-  // the broad colour round the model (3D): only its HUE is wanted (an apple's blush), at the old model's richness
-  const T = [d.body, d.green || d.body].map(hex), hueK = d.hue === undefined ? 0.6 : d.hue, mean = new Map();
-  const around = (cellAt, c) => { const key = cellAt * 2 + c; let m = mean.get(key); if (m) return m; m = [0, 0, 0, 0];
-    for (let dz = -1; dz <= 1; dz++) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const o = (cellAt + dx + dim[0] * (dy + dim[1] * dz)) * 8 + c * 4; if (o < 0 || o >= sum.length) continue; const w = 1 / (1 + dx * dx + dy * dy + dz * dz);
-      for (let e = 0; e < 4; e++) m[e] += sum[o + e] * w; }
-    for (let e = 0; e < 3; e++) m[e] /= m[3] || 1;
-    // its hue with the target's saturation and brightness: the target's strongest and weakest channel kept, the middle one by the hue
-    const t = [0, 1, 2].map(e => srgb(T[c][e])), q = [0, 1, 2].map(e => srgb(m[e])), tx = Math.max(...t), tn = Math.min(...t), qx = Math.max(...q), qn = Math.min(...q);
-    const same = qx - qn > 0.04 ? q.map(v => tn + (v - qn) / (qx - qn) * (tx - tn)) : t;
-    m = [0, 1, 2].map(e => T[c][e] * (1 - hueK) + lin(same[e]) * hueK); mean.set(key, m); return m; };
-  // the light on it: each piece of the picture's own local mean (a box blur in the piece, three times over: the pieces were
-  // painted from different sides, so the light steps at their edges)
-  const par = Array.from({ length: P.length / 3 }, (_, i) => i), find = (a) => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; };
-  for (let t = 0; t < I.length / 3; t++) { const a = find(I[t * 3]); par[find(I[t * 3 + 1])] = a; par[find(I[t * 3 + 2])] = a; }
-  const pieces = new Map(); for (let k = 0; k < n; k++) { if (at[k] < 0) continue; const key = find(I[R.tri[k] * 3]) * 2 + cls[k]; let l = pieces.get(key); if (!l) pieces.set(key, l = []); l.push(k); }
-  const rad = Math.max(2, Math.round(S * (d.r || 0.03))), out = Buffer.from(px);
-  for (const [key, list] of pieces) { const c = key & 1;
-    let x0 = S, x1 = 0, y0b = S, y1 = 0; for (const k of list) { const x = k % S, y = (k / S) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0b = Math.min(y0b, y); y1 = Math.max(y1, y); }
-    const w = x1 - x0 + 1, h = y1 - y0b + 1; let A = [0, 1, 2, 3].map(() => new Float64Array(w * h));
-    for (const k of list) { const j = ((k / S | 0) - y0b) * w + (k % S) - x0; for (let e = 0; e < 3; e++) A[e][j] = LIN[px[k * 3 + e]]; A[3][j] = 1; }
-    for (let pass = 0; pass < 3; pass++) for (const [len, lines, step, stride] of [[w, h, 1, w], [h, w, w, 1]]) A = A.map(src => { const dst = new Float64Array(w * h), acc = new Float64Array(len + 1);
-      for (let q = 0; q < lines; q++) { const o = q * stride; for (let i = 0; i < len; i++) acc[i + 1] = acc[i] + src[o + i * step]; for (let i = 0; i < len; i++) dst[o + i * step] = acc[Math.min(len, i + rad + 1)] - acc[Math.max(0, i - rad)]; } return dst; });
-    for (const k of list) { const j = ((k / S | 0) - y0b) * w + (k % S) - x0, want = around(at[k], c);
-      for (let e = 0; e < 3; e++) { const L = A[e][j] / (A[3][j] || 1), v = LIN[px[k * 3 + e]] * Math.min(3, want[e] / Math.max(0.004, L)); out[k * 3 + e] = Math.round(Math.min(1, srgb(v)) * 255); } } }
-  // (the texels between the pieces filled from their edges again, so no pale seam shows, then the picture handed back)
+  const size = Math.max(...hi.map((h, e) => h - lo[e])), sigma = size * (d.sigma || 0.1), cell = sigma / 1.5, dim = hi.map((h, e) => Math.ceil((h - lo[e]) / cell) + 4), N3 = dim[0] * dim[1] * dim[2];
+  const grid = new Float64Array(N3 * 4), at = new Float32Array(n * 3).fill(NaN);
+  for (let k = 0; k < n; k++) { const t = R.tri[k]; if (t < 0) continue; const id = [Ir[t * 3], Ir[t * 3 + 1], Ir[t * 3 + 2]]; if (!d.all && find(id[0]) !== main) continue;
+    const r = px[k * 3], g = px[k * 3 + 1], b = px[k * 3 + 2];
+    if (d.red) { const mx = Math.max(r, g, b), ch = mx - Math.min(r, g, b); if (ch > mx * 0.12) { const hue = 60 * (mx === r ? ((g - b) / ch + 6) % 6 : mx === g ? (b - r) / ch + 2 : (r - g) / ch + 4); if (hue > 62 && hue < 200) continue; } }
+    const x = (k % S) + 0.5, y = ((k / S) | 0) + 0.5, v = id.map(i => [UV[i * 2] * S, UV[i * 2 + 1] * S]), ed = (a, c, qx, qy) => (c[0] - a[0]) * (qy - a[1]) - (c[1] - a[1]) * (qx - a[0]), A = ed(v[0], v[1], v[2][0], v[2][1]);
+    const w0 = ed(v[1], v[2], x, y) / A, w1 = ed(v[2], v[0], x, y) / A, w = [w0, w1, 1 - w0 - w1];
+    for (let e = 0; e < 3; e++) at[k * 3 + e] = Math.min(dim[e] - 2.001, Math.max(0, (w[0] * P[id[0] * 3 + e] + w[1] * P[id[1] * 3 + e] + w[2] * P[id[2] * 3 + e] - lo[e]) / cell + 1.5));
+    const o = (Math.round(at[k * 3]) + dim[0] * (Math.round(at[k * 3 + 1]) + dim[1] * Math.round(at[k * 3 + 2]))) * 4;
+    grid[o] += LIN[r]; grid[o + 1] += LIN[g]; grid[o + 2] += LIN[b]; grid[o + 3]++; }
+  // (a Gaussian blur along each axis in turn: sigma is 1.5 cells)
+  const K = [-4, -3, -2, -1, 0, 1, 2, 3, 4].map(i => Math.exp(-i * i / 4.5));
+  let cur = grid; for (const [step, len] of [[1, dim[0]], [dim[0], dim[1]], [dim[0] * dim[1], dim[2]]]) { const next = new Float64Array(N3 * 4);
+    for (let c = 0; c < N3; c++) { const q = Math.floor(c / step) % len; for (let j = -4; j <= 4; j++) { if (q + j < 0 || q + j >= len) continue; const o = (c + j * step) * 4; for (let e = 0; e < 4; e++) next[c * 4 + e] += cur[o + e] * K[j + 4]; } }
+    cur = next; }
+  const sample = (k) => { const f = [0, 1, 2].map(e => at[k * 3 + e]), i = f.map(Math.floor), m = [0, 0, 0, 0];
+    for (let c = 0; c < 8; c++) { let w = 1; const q = [0, 1, 2].map(e => { const up = (c >> e) & 1; w *= up ? f[e] - i[e] : 1 - (f[e] - i[e]); return i[e] + up; }); const o = (q[0] + dim[0] * (q[1] + dim[1] * q[2])) * 4; for (let e = 0; e < 4; e++) m[e] += cur[o + e] * w; }
+    return [m[0] / m[3], m[1] / m[3], m[2] / m[3]]; };
+  const pale = (c) => srgb(Math.min(...c)) / Math.max(0.01, srgb(Math.max(...c)));   // (0 rich .. 1 grey or white)
+  const list = []; for (let k = 0; k < n; k++) if (!Number.isNaN(at[k * 3])) list.push(k);
+  let ref = d.ref ? hex(d.ref) : null;
+  if (!ref) { const some = list.filter((_, i) => i % 7 === 0).map(k => { const c = sample(k); return [pale(c), c]; }).sort((a, b) => a[0] - b[0]).slice(0, Math.ceil(list.length / 7 * 0.2));
+    ref = [0, 1, 2].map(e => some.reduce((a, q) => a + q[1][e], 0) / some.length); }
+  const p0 = pale(ref), strength = d.strength || 0.65, out = Buffer.from(px);
+  for (const k of list) { const F = sample(k), x = Math.min(1, Math.max(0, (pale(F) - p0 - 0.02) / 0.18)), amount = strength * x * x * (3 - 2 * x);
+    // (the colour taken most of the way back, the brightness only part way: a washed side keeps its light; no channel
+    //  left pinned at black or white)
+    const mF = Math.max(...F), mR = Math.max(...ref), light = Math.min(1.2, Math.max(0.5, mR / Math.max(0.004, mF))) ** (amount * 0.4);
+    for (let e = 0; e < 3; e++) { const gain = Math.min(1.5, Math.max(0.1, (ref[e] / mR) / Math.max(0.004, F[e] / mF))) ** amount * light; out[k * 3 + e] = Math.min(250, Math.max(6, Math.round(srgb(Math.min(1, LIN[px[k * 3 + e]] * gain)) * 255))); } }
   pad(out, S, R.tri, 24).copy(px);
   tex0.setImage(await sharp(px, { raw: { width: S, height: S, channels: 3 } }).png().toBuffer()).setMimeType('image/png');
 }

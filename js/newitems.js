@@ -62,18 +62,18 @@ export const ITEMS = {
   icedbun: { food: 'iced_finger', surf: [0.55, 0.25], inside: 0xf2dfb4, show: true },
   cupcake: { food: 'pink_cupcake', surf: [0.45, 0.2], inside: 0xf0d69c },
   doughnut: { food: 'pink_donut', surf: [0.55, 0.2], inside: 0xeecb8a, show: true },
-  banana: { food: 'banana', surf: [0.3, 0.25], inside: 0xf7ecc4, show: true, spec: 0.25 },
-  orange: { food: 'orange', surf: [0.25, 0.8], inside: 0xf7a428, show: true, spec: 0.25 },
-  pear: { food: 'pear', surf: [0.3, 0.35], inside: 0xf1efc6, show: true, spec: 0.25 },
-  apple: { food: 'red_apple', surf: [0.3, 0.12], inside: 0xf4ecc4, show: true, spec: 0.5 },
-  broccoli: { food: 'broccoli', surf: [0.2, 0.6], inside: 0xb4d088, show: true, spec: 0.25 },
-  sprout: { food: 'brussels_sprout', surf: [0.35, 0.3], inside: 0xd6e49a, show: true, spec: 0.25 },
-  carrot: { food: 'carrot', surf: [0.3, 0.5], inside: 0xf28c2a, show: true, spec: 0.25 },
-  cauliflower: { food: 'cauliflower', surf: [0.2, 0.5], inside: 0xf1ecd8, show: true, spec: 0.25 },
-  celery: { food: 'celery_vegetable', surf: [0.4, 0.3], inside: 0xc4dc98, show: true, spec: 0.25 },
-  cucumber: { food: 'green_cucumber', surf: [0.55, 0.4], inside: 0xd6e8b0, show: true, spec: 0.4 },
-  pepper: { food: 'red_bell_pepper', surf: [0.45, 0.1], inside: 0xd63224, show: true, spec: 0.55 },
-  tomato: { food: 'red_tomato', surf: [0.35, 0.1], inside: 0xe0452c, show: true, spec: 0.55 },
+  banana: { food: 'banana', surf: [0.3, 0.25], inside: 0xf7ecc4, show: true, spec: 0.2 },
+  orange: { food: 'orange', surf: [0.25, 0.8], inside: 0xf7a428, show: true, spec: 0.2, tone: 0.8 },
+  pear: { food: 'pear', surf: [0.4, 0.35], inside: 0xf1efc6, show: true, spec: 0.2, tone: 0.9 },
+  apple: { food: 'red_apple', surf: [0.5, 0.12], inside: 0xf4ecc4, show: true, spec: 0.2, tone: 0.85 },
+  broccoli: { food: 'broccoli', surf: [0.2, 0.6], inside: 0xb4d088, show: true, spec: 0.2 },
+  sprout: { food: 'brussels_sprout', surf: [0.35, 0.3], inside: 0xd6e49a, show: true, spec: 0.2 },
+  carrot: { food: 'carrot', surf: [0.3, 0.5], inside: 0xf28c2a, show: true, spec: 0.2, tone: 0.75 },
+  cauliflower: { food: 'cauliflower', surf: [0.2, 0.5], inside: 0xf1ecd8, show: true, spec: 0.2 },
+  celery: { food: 'celery_vegetable', surf: [0.4, 0.3], inside: 0xc4dc98, show: true, spec: 0.2 },
+  cucumber: { food: 'green_cucumber', surf: [0.5, 0.4], inside: 0xd6e8b0, show: true, spec: 0.2, tone: 0.85 },
+  pepper: { food: 'red_bell_pepper', surf: [0.5, 0.1], inside: 0xd63224, show: true, spec: 0.2, tone: 0.85 },
+  tomato: { food: 'red_tomato', surf: [0.5, 0.1], inside: 0xe0452c, show: true, spec: 0.2, tone: 0.92 },
 };
 export const insideOf = (type) => { const I = ITEMS[type]; return NEW_ON && I && I.food && READY.has(I.food) ? I.inside : undefined; };
 export function specOf(type, v = 0) { const I = ITEMS[type]; if (!NEW_ON || !I) return null; if (I.food) return { model: I.food, food: true, surf: I.surf }; return I.at ? I.at(v | 0) : null; }
@@ -167,17 +167,20 @@ function glassMat(model) {
 // the food's own material: its picture, with foodMat's pores and shine (foodmodels.js); a bite's cut face (its uv is
 // brands.js NULL_UV) takes the points' colour (the inside) instead of the picture
 const FOOD_MATS = new Map();
-function foodMaterial(model) {
-  if (FOOD_MATS.has(model.name)) return FOOD_MATS.get(model.name);
-  // (spec: how much of the standard material's shine a food keeps: fruit and veg under Lidl's lamps went pale with all of it)
-  const uSpec = { value: (Object.values(ITEMS).find(I => I.food === model.name) || {}).spec ?? 1 };
+function foodMaterial(model, display = false) {
+  const key = model.name + (display ? '|display' : ''); if (FOOD_MATS.has(key)) return FOOD_MATS.get(key);
+  // (spec: how much of the standard material's shine a shop's display copies keep: a whole crate of fruit under Lidl's
+  //  lamps goes pale with all of it)
+  // (tone: and how much of its picture's light they keep)
+  const I = display && Object.values(ITEMS).find(I => I.food === model.name) || {}, uSpec = { value: I.spec ?? 1 };
   const m = new THREE.MeshStandardMaterial({ map: model.map, vertexColors: true, roughness: 0.8, metalness: 0 });
+  m.color.setScalar(I.tone ?? 1);
   m.onBeforeCompile = (sh) => { foodPatch(sh); sh.uniforms.uSpec = uSpec; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSpec;')
     .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.directSpecular *= uSpec; reflectedLight.indirectSpecular *= uSpec;'); sh.fragmentShader = sh.fragmentShader
     .replace('#include <map_fragment>', `float nIn = 0.0;\n#ifdef USE_MAP\nnIn = step(abs(vMapUv.x - ${NULL_UV[0].toFixed(7)}) + abs(vMapUv.y - ${NULL_UV[1].toFixed(7)}), 0.0002);\ndiffuseColor.rgb *= mix(texture2D(map, vMapUv).rgb, vec3(1.0), nIn);\n#endif`)
     .replace('#include <color_fragment>', '#if defined( USE_COLOR )\ndiffuseColor.rgb *= mix(vec3(1.0), vColor, nIn);\n#endif'); };
   m.customProgramCacheKey = () => 'food-surface-map'; m.userData.keep = true; m.userData.newFood = true; m.name = 'new food ' + model.name;
-  FOOD_MATS.set(model.name, m); return m;
+  FOOD_MATS.set(key, m); return m;
 }
 
 // ------------------------------------------------------------------------------------------- what foods.js asks for
@@ -229,6 +232,6 @@ export function displayParts(type, v) {
 // a food in a shop's display: its own lighter levels, drawn with the close-up's picture and material
 function foodDisplay(m, s) {
   if (!m.display) { const surf = (g) => { const n = g.attributes.position.count, a = new Float32Array(n * 2); for (let i = 0; i < n; i++) { a[i * 2] = s.surf[0]; a[i * 2 + 1] = s.surf[1]; } g.setAttribute('surf', new THREE.BufferAttribute(a, 2)); return g; };
-    const near = surf(m.lod1[0].geo); if (m.lod2[0]) near.userData.distant = surf(m.lod2[0].geo); m.display = [[near, foodMaterial(m)]]; }
+    const near = surf(m.lod1[0].geo); if (m.lod2[0]) near.userData.distant = surf(m.lod2[0].geo); m.display = [[near, foodMaterial(m, true)]]; }
   return m.display;
 }
