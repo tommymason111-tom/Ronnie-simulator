@@ -18,7 +18,7 @@ import { TASKS, IMP, VENTS, FUSE } from './imposter.js';
 import { newKeys, keyWith, fp, seal, open, openAny } from './impseal.js';      // (Imposter: its own key, its role sealed for it alone, 2.31.345)
 import { MAPS as SD_MAPS, GUNS as SD_GUNS } from './sndkit.js';
 
-const NAMES = ['LEWIS', 'CHLOE', 'ETHAN', 'HARRY', 'AIDAN O', 'NOAH', 'OLIVER', 'DYLAN', 'CONNOR', 'ALFIE', 'BEN', 'IAN', 'JOE'];
+const WHO = ['lewis', 'chloe', 'ethan', 'harry', 'aidan', 'noah', 'oliver', 'dylan', 'connor', 'alfie', 'ben', 'ian', 'joe'];      // (who joins, in this order; then round again: BOT LEWIS 2)
 const rnd = (a, b) => a + Math.random() * (b - a), pick = (l) => l[Math.floor(Math.random() * l.length)];
 const r3 = (v) => Math.round(v * 1000) / 1000, r2 = (v) => Math.round(v * 100) / 100;
 const HEARD = new Set(['welcome', 'host', 'join', 'leave', 'setup', 'restart', 'rcheck', 'phRound', 'phGo', 'phFound', 'phHit', 'phEnd', 'phOver', 'imStart', 'imDead', 'imMeet', 'imRes', 'imRound', 'imWin', 'imLobby', 'imRef', 'imWho', 'imNo', 'imSabOn', 'imSabOff', 'imGone', 'imJoin',
@@ -33,8 +33,10 @@ class FakePlayer {
     let pick = null; try { const l = (sessionStorage.getItem('rs_fakechars') || '').split(',').filter(c => SQUAD[c]); if (l.length) pick = l[i % l.length];
       const same = sessionStorage.getItem('rs_fakesame'); if (same) { const mine = (localStorage.getItem('rs_mp_char') || '').replace(/^aidano$/, 'aidan'); pick = SQUAD[same] ? same : SQUAD[mine] && mine !== 'ronnie' ? mine : 'aidan'; }
       else if (!pick && sessionStorage.getItem('rs_fakedup') === '1') pick = chars[Math.floor(Math.random() * chars.length)]; } catch (e) {}
-    const ch = pick || chars.find(c => c.toUpperCase().startsWith(NAMES[i % NAMES.length].slice(0, 4))) || chars[i % chars.length] || 'ethan';
-    this.i = i; this.char = ch; this.name = `BOT ${NAMES[i % NAMES.length]}${i >= NAMES.length ? ' ' + (Math.floor(i / NAMES.length) + 1) : ''}`; this.id = null; this.hostId = null; this.poses = new Map(); this.alive = true;
+    // (a bot's always who its name says: BOT DYLAN is Dylan. Told to play somebody else (above), it goes by their name instead: a room
+    // of ten 'all the same as you' had BOT DYLAN, BOT CHLOE and the rest, every one of them Harry)
+    const own = WHO[i % WHO.length], ch = pick || (SQUAD[own] ? own : chars[i % chars.length]) || 'ethan', turn = pick ? i : Math.floor(i / WHO.length);
+    this.i = i; this.char = ch; this.name = `BOT ${String((SQUAD[ch] || {}).name || ch).replace(/^(?!Aidan)(\w+) .*/, '$1').toUpperCase()}${turn ? ' ' + (turn + 1) : ''}`; this.id = null; this.hostId = null; this.poses = new Map(); this.alive = true;
     this.pos = null; this.yaw = Math.random() * 6.28; this.path = []; this.waitT = rnd(0.5, 2); this.eatT = 0; this.t0 = performance.now();
     this.keys = newKeys(); this.hk = null;      // (Imposter: its key; the host's)
     this.mode = null; this.ph = null; this.im = null; this.boss = null; this.sentAt = 0; this.last = ''; this.heard = new Map();

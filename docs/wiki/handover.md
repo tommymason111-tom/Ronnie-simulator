@@ -1,6 +1,6 @@
 # Handover: picking the work back up in a new session (2026-12-04)
 
-Start a new session on this repo and type `/chief-of-staff`. CLAUDE.md, docs/WHERE.md and this wiki carry everything; the game's code and git history are the rest. Live game: 2.31.82 on `claude/ronnie-webxr-quest-x7q4x5`.
+Start a new session on this repo and type `/chief-of-staff`. CLAUDE.md, docs/WHERE.md and this wiki carry everything; the game's code and git history are the rest. Live game (2026-12-23): 2.31.464 on `claude/ronnie-webxr-quest-x7q4x5`.
 
 ## Paused when the weekly limit hit (2026-12-04; resets 2026-12-06 16:00 UTC)
 AAA review round 3 scored 4.6/10 (effects 3.0, post 3.7, materials 4.6, lighting 4.8, models 4.8, characters 5.0, UI 6.3; worst scenes beer garden 3.6, Lidl inside 4.0, bedroom 4.0, conservatory 4.2; shots in the old session's scratchpad, gone). Three fix agents stopped part-way; their unfinished work is on these local branches (only in this container: if it's gone, redo the briefs):

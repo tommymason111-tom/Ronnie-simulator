@@ -33,6 +33,8 @@ for f in sorted(glob.glob(os.path.join(ROOT, 'assets/portraits/**/*.webp'), recu
     faces.update(open(f, 'rb').read())
 html = re.sub(r"window\.FACE_V = '[^']*'", "window.FACE_V = '?f=" + faces.hexdigest()[:10] + "'", html)
 html = re.sub(r'src="\./js/menu\.js(\?v=[^"]*)?"', 'src="./js/menu.js?v=' + v + '"', html)
+html = re.sub(r'src="\./js/(lobbydata|lobbyfit|lobbytown|lobbyui)\.js(\?v=[^"]*)?"', r'src="./js/\1.js?v=' + v + '"', html)
+html = re.sub(r'href="\./css/lobby\.css(\?v=[^"]*)?"', 'href="./css/lobby.css?v=' + v + '"', html)
 html = re.sub(r'src="\./js/loadart\.js(\?v=[^"]*)?"', 'src="./js/loadart.js?v=' + v + '"', html)
 html = re.sub(r'src="\./js/(loadink|loadscene/dogs)\.js(\?v=[^"]*)?"', r'src="./js/\1.js?v=' + v + '"', html)
 html = re.sub(r'src="\./js/playposter\.js(\?v=[^"]*)?"', 'src="./js/playposter.js?v=' + v + '"', html)

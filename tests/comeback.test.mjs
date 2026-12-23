@@ -20,7 +20,7 @@ const PARTS = (process.env.CB || 'dev,solo,room').split(',');
 
 const counted = (p) => p.addInitScript(() => { if (window.top !== window) return; sessionStorage.setItem('rs_t_loads', String(+(sessionStorage.getItem('rs_t_loads') || 0) + 1)); });
 const loads = (p) => p.evaluate(() => +sessionStorage.getItem('rs_t_loads') || 0);
-const TITLE = () => { const s = document.querySelector('#start .screen.on'); return !!(s && s.dataset.s === 'title' && !document.body.classList.contains('ready') && !window.__gameOn); };
+const TITLE = () => { const s = document.querySelector('#start .screen.on'); return !!(s && ['title', 'players'].includes(s.dataset.s) && !document.body.classList.contains('ready') && !window.__gameOn); };      // ('players' is the new lobby's home, js/lobbyui.js: where a game lets you out)
 const now = (p) => p.evaluate(() => ({ place: window.RS && RS.room && RS.room.placeId, mode: window.RS && RS.director && (RS.director.fullMode || RS.director.mode), dev: !!window.__devMode, at: location.search.replace(/&?(relay|u)=[^&]*/g, '') })).catch(e => ({ err: String(e).slice(0, 80) }));
 // in, through the loading and PLAY, and running
 async function inGame(p, timeout = 240000) {

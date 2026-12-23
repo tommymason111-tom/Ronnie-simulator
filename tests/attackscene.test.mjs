@@ -67,7 +67,7 @@ export default async function () {
         C.ok(r0.on, `${tag} ${key}: its scene never started`); if (!r0.on) continue;
         // during it: a few moments through
         const bad = [];
-        for (const f of [0.12, 0.35, 0.6, 0.85]) {
+        for (const f of key === 'worm' ? [0.05, 0.12, 0.35, 0.45, 0.6, 0.7, 0.85, 0.93] : [0.12, 0.35, 0.6, 0.85]) {      // (Joe's: his words and the scores change all the way through)
           const r = await p.evaluate(async ({ f, ft }) => {
             const fx = RS.director.g.fx; if (!fx.cut) return { gone: true };
             await window.__run(Math.max(0, f * fx.cut.dur - fx.cut.t));

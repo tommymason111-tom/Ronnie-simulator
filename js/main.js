@@ -46,11 +46,13 @@ import { FoodDetail } from './fooddetail.js';      // (steam off hot food, conde
 import { EMOTES, CHAR_EMOTES, EmotePlayer, emoteInfo, warmEmotes, emoteStats } from './emotes.js';
 import { mergeMaterialGroups, atlasSigns, viewW, viewH, forgetSigns } from './perf.js';
 import { warmShaders, learnShaders, warmGone } from './shaderwarm.js';
+import { SAFARI } from './letgo.js';
 import { kitDrop } from './emotekit/common.js';
+import { forgetProducts } from './levels/stock.js';
 import { track, trackMax } from './awards.js';
 import { roomNum, setOpts } from './roomopts.js';
 import { VoiceChat } from './voicechat.js';
-import { sweep, releaseLevelGeometry, releaseTextures, noteLevelTextures, releaseLevelCanvases, uploadNow, freeGame, markGame, reap, limboSize, revive, REVIVED } from './memory.js';
+import { sweep, releaseLevelGeometry, releaseTextures, noteLevelTextures, releaseLevelCanvases, uploadNow, freeGame, markGame, reap, clearOut, dropNow, limboSize, revive, REVIVED } from './memory.js';
 import { Music } from './music.js';
 import { PowerUps } from './powerups.js';
 import { buildMix, MIX_CSS } from './mixui.js';
@@ -124,7 +126,7 @@ window.__memNet = (room, place) => {
 (async () => { for (;;) {
   // wait for the start screen: where are we playing, and what mode?
   const SEL = await (window.ronnieMenu || Promise.resolve({ place: 'pub', mode: 'everyone' }));
-  const left = new Promise(r => { GAME.left = r; }); GAME.n++; MEMNET.games++; MEMNET.places.add(SEL.place); GAME.busy = true;      // (busy: from its loading to its end)
+  const left = new Promise(r => { GAME.left = r; }); window.__crashGame = ++GAME.n; MEMNET.games++; MEMNET.places.add(SEL.place); GAME.busy = true;      // (busy: from its loading to its end)
   try { await runGame(SEL); }
   catch (e) { if (e && e.no3d) return; console.error('game', e); try { window.__crash && window.__crash('caught', e, { where: 'starting the game' }); } catch (er) {} try { window.__life.end(); } catch (er) {}
     // (it broke while it was being built: the loading screen's still up, so the page starts again behind it, into the same game. Never again and again)
@@ -136,6 +138,9 @@ window.__memNet = (room, place) => {
   try { sessionStorage.removeItem('rs_buildfail'); } catch (e) {}
   await left; GAME.exit = null;
 } })();
+// the last game's world, swept up before anything else is made (memory.js clearOut): as a game ends, and again behind the
+// loading screen before the next one's built (then for 1.5s at most). As one ends it's done in the gaps, nobody waiting on it: the menus never stop for it. (window.__swept: whoever else wants to start on a clean page)
+function sweepUp(ms = 0) { return (window.__swept = (ms ? new Promise(r => setTimeout(r, ms)) : Promise.resolve()).then(() => clearOut(renderer, [window.__lastScene, window.__lastStage], ms ? { ms: 8000, each: SAFARI ? 4 : 8, nap: 40, stop: () => GAME.busy } : {})).catch(() => -1)); }
 async function runGame(SEL) {
 // ...and make sure everyone's actually arrived before the game starts (so nobody's invisible)
 { const st = document.getElementById('status'); let done = false;
@@ -145,6 +150,8 @@ async function runGame(SEL) {
   if (NEW_ITEMS) await Promise.race([preloadItems(SEL.place), new Promise(r => setTimeout(r, 15000))]);      // (the new item models a place shows from the start, when they're on: newitems.js)
   // (the place is built in one go next: tick the step and let it be drawn first. The loading animations keep going
   // while it builds; in the headset the page's frames are paused, so don't wait long for one)
+  if (GAME.n > 1) { window.__crashStep = 'loading: clearing up'; window.__crashBeat && window.__crashBeat(); }
+  await GAME.clear; window.__sweptIn = await sweepUp();      // (the last game's: gone before this one's made)
   if (window.__ls) { window.__ls('place'); await new Promise(r => { let d = false; const go = () => { if (!d) { d = true; r(); } }; requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 60); }); } }
 
 // ---------------- renderer / scene ----------------
@@ -165,10 +172,11 @@ camera.position.set(0, 1.6, 0);
 
 const BUILD = { bedroom: buildRoom, pub: buildPub, shop: buildSupermarket, restaurant: buildRestaurant, garden: buildGarden, grid: buildGrid };
 drawLater(true); try { window.__howto && window.__howto.dropCache && window.__howto.dropCache(); } catch (e) {}      // (the level's signs drawn as they're needed, and the menu's place pictures let go: not held at the peak of the build (textures.js, howto.js))
+if (SEL.place !== 'shop') dropNow(forgetProducts());      // (Lidl's sheet of products, kept for the next game there: not while we're somewhere else)
 markGame();      // (what this game's level makes from here on is its own: memory.js freeGame lets it go when the game ends)
 const room = (BUILD[SEL.place] || buildRoom)(scene);
 const tvShows = new TVShows(scene, room);      // (the tellies show programmes: before the signs are packed, so their screens stay their own)
-revive(renderer, scene);      // (a picture a cache kept from the last game on this page, its canvas let go of: drawn again first, memory.js)
+{ const was = REVIVED.blank, bad = revive(renderer, scene), n = REVIVED.blank - was, msg = n && `memory: wanted again after its game (${GAME.was || '?'}, then ${SEL.place}), ${n} of them, ${bad ? 'started again' : 'made do'}: ${REVIVED.last}`; if (bad) throw new Error(msg); if (n) try { window.__crashNote && window.__crashNote(msg, { where: 'memory' }); } catch (e) {} } GAME.was = SEL.place;      // (something a cache kept from the last game on this page that went with it: reported, and shown soft or flat if it can be, or else the page starts again behind the loading screen, where there was no last game (the catch above). memory.js)
 atlasSigns(scene, { onSheet: (t) => uploadNow(renderer, t) }); drawLater(false); mergeMaterialGroups(scene);      // (fewer draws, same picture: see perf.js. Each sheet goes to the chip as it's made: memory.js)
 const learnShader = learnShaders(renderer, scene);
 const levelMeshes = []; scene.traverse(o => { if (o.isMesh) levelMeshes.push(o); });      // (the level itself: see memory.js)
@@ -2081,7 +2089,7 @@ net.char = net.char || (window.ronnieMP && window.ronnieMP.char().id) || 'ronnie
   // (and the room's options, and whether it's locked or full: only the lobby did that, so anyone could walk into a locked
   // room's game, and a late arrival played by the normal rules, not the room's)
   const roomDoor = (m) => { const R = window.ronnieMP || {}; if (!net.host || !R.role || !window.__roomOpts) return true;
-    if ((R.locked && !m.back) || net.players.size + 1 > Math.min(net.max || 20, roomNum('max'))) { net.send({ t: 'kick', to: m.id, why: R.locked && !m.back ? 'locked' : 'full' }); return false; }
+    const shut = R.locked && !m.mate; if (shut || net.players.size + 1 > Math.min(net.max || 20, roomNum('max'))) { net.send({ t: 'kick', to: m.id, why: shut ? 'locked' : 'full' }); return false; }
     net.send({ t: 'ropts', to: m.id, o: { ...window.__roomOpts }, lock: R.locked ? 1 : 0 }); return true; };
   // (sentDefs cleared: someone new needs the looks of everyone already about, e.g. Run the Pub's crowd, sent again)
   // (the game being played, for someone joining or coming back: while it's still loading the director's on its own
@@ -2091,7 +2099,10 @@ net.char = net.char || (window.ronnieMP && window.ronnieMP.char().id) || 'ronnie
   // someone waiting in the room asking what's on (they missed the start, or came back to the lobby): the host tells them
   // (not once the game's over: they'd load into a finished game on their own. They keep asking, and come in to the next one)
   net.on.whatgame = (m, p) => { if (net.host && p && p.id && !G.over) net.send({ t: 'setup', to: p.id, place: room.placeId, mode: hostMode(), warm: warm ? 1 : 0 }); };
-  net.on.leave = () => { chip(); window.__rc && window.__rc.left(); }; net.on.status = () => chip();
+  net.on.leave = () => { chip(); window.__rc && window.__rc.left(); };
+  // (back in after a dropped line: the game that's on asks the host how things stand there and then, not at the next frame drawn. After
+  // whatever else the room's welcome says: hosting may have moved on)
+  net.on.status = (s) => { chip(); if (s === 'connected') queueMicrotask(() => { for (const d of [director.prophunt, director.imposter, director.snd]) if (d && d.askBack) d.askBack(); }); };
   // (out of the room for good: the game carries on, on your own, and says so instead of the room chip just going)
   net.on.gone = (why) => { chip(); try { sessionStorage.removeItem('rs_inroom'); } catch (e) {} showBanner('\uE060 ' + (why === 'replaced' ? 'OPEN ON ANOTHER TAB' : 'LOST THE ROOM'), why === 'replaced' ? 'THIS ROOM IS OPEN SOMEWHERE ELSE' : 'PLAYING ON YOUR OWN NOW'); };
   window.__rc = createReadyCheck({ net, start: (id) => startForAll(id), modeName: (id) => (PAUSE_MODES[id] ? PAUSE_MODES[id][1] : String(id).toUpperCase()), inVR: () => renderer.xr.isPresenting, portrait: (ch) => './assets/portraits/' + String(ch || 'ronnie').replace(/[^a-z0-9_]/gi, '') + '.webp' + (window.FACE_V || '') });
@@ -2855,7 +2866,7 @@ window.RS.hint = (t) => touch.hint(t);      // (the game's hint along the middle
 let gone = false;
 function exitGame(to = 'title', o = {}) {
   if (gone) return false; gone = true; window.__crashStep = 'leaving the game'; window.__crashBeat && window.__crashBeat();
-  const step = (k, f) => { try { f(); } catch (e) { console.warn('leaving the game: ' + k, e); try { window.__crash && window.__crash('caught', e, { where: 'leaving the game: ' + k }); } catch (er) {} } };
+  const took = window.__lastExit = {}, step = (k, f) => { const t0 = performance.now(); try { f(); took[k] = Math.round(performance.now() - t0); } catch (e) { console.warn('leaving the game: ' + k, e); try { window.__crash && window.__crash('caught', e, { where: 'leaving the game: ' + k }); } catch (er) {} } };
   step('loop', () => renderer.setAnimationLoop(null));
   step('vr', () => { const s = renderer.xr.getSession(); if (s) s.end().catch(() => {}); });
   step('modes', () => { const d = director; d.running = false; for (const k of ['imposter', 'boss', 'prophunt', 'snd', 'bbqm', 'date']) if (d[k]) { step(k, () => d[k].dispose()); d[k] = null; }
@@ -2880,6 +2891,7 @@ function exitGame(to = 'title', o = {}) {
   GAME.exit = null; GAME.busy = false; window.__gameOn = false;
   step('menu', () => { if (window.__menuBack) window.__menuBack(to, o); });
   if (GAME.left) GAME.left();
+  GAME.clear = sweepUp(300);      // (once this one's really over: nothing above still has hold of it)
   return true;
 }
 GAME.exit = exitGame;

@@ -126,6 +126,21 @@ function skinStat(S) {
   return o.map(x => x / (b - a));
 }
 const TONE = new WeakMap();
+// WORKED OUT ONCE A PERSON, not once a body: each new body has a shape of its own, so Imposter's thrown-out film (impeject.js)
+// read the same people's pictures back off the graphics chip and went over every point of them again at every vote. Kept
+// by the small picture it's read from (one a person's model, and gone when that is: ragdoll.js skinOf), under a print of
+// everything else it's worked out from (of the points, every seventh number: a body that differs, in its size, the quality's
+// detail or its hands, differs all over): one that's any different is worked out itself.
+// Each body gets its own copy of the points' numbers (a body let go of has its arrays emptied: squad.js dispose)
+const ONCE = new WeakMap();
+function printOf(rag, mesh, geo, DG, HN) {
+  const sum = [];
+  for (const a of [...['position', 'normal', 'uv', 'skinIndex', 'skinWeight'].map(n => geo.attributes[n]), geo.index]) { if (!a) continue; const A = a.array;
+    if (!A || a.isInterleavedBufferAttribute || A.byteOffset % 4) return null;
+    const W = new Uint32Array(A.buffer, A.byteOffset, A.byteLength >> 2); let h = 2166136261, k = 5381; for (let i = 0; i < W.length; i += 7) { h = Math.imul(h ^ W[i], 16777619); k = (Math.imul(k, 33) + W[i]) | 0; } sum.push(A.length, h, k); }
+  const hd = rag.parts.head.def, V = (v) => v ? [v.x, v.y, v.z] : 0, c = rag.rig && rag.rig.coarse;
+  return JSON.stringify([sum, !!rag.armsToned, mesh.material.map.flipY !== false, V(hd.a), V(hd.b), HN.map(H => [V(H.wr), V(H.al), V(H.pa), H.HL]), [...DG], rag.list.map(q => q.def.name), mesh.skeleton ? mesh.skeleton.bones.map(b => b.name) : 0, c ? Array.from(c) : 0]);
+}
 export function skinTone(rag) {
   const mesh = rag && rag.mesh, geo = mesh && mesh.geometry; if (!geo || !rag.parts || !rag.list) return null;
   let T = TONE.get(geo); if (T !== undefined) return T; T = null;
@@ -133,6 +148,12 @@ export function skinTone(rag) {
     const img = mesh.material.map && mesh.material.map.userData && mesh.material.map.userData.thumb, uv = geo.attributes.uv, pos = geo.attributes.position, nrm = geo.attributes.normal;
     const si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight;
     if (img && uv && pos && nrm && si && sw) {
+      const HN = [];
+      for (const S of ['L', 'R']) { const side = 'lArm' + S, D = rag.digits && rag.digits[side], ax = rag.handAxes && rag.handAxes[side]; if (D || ax) HN.push({ wr: (D ? D.wrist : ax.wrist), al: (D ? D.along : ax.along).clone().normalize(), pa: (D ? D.palm : ax.palm).clone().normalize(), HL: D ? D.HL : 0.18 }); }
+      // (the fingers' bones: a palm's tone is its own, the fingers' skin is left as it is)
+      const DG = new Set(); for (const S of ['L', 'R']) { const D = rag.digits && rag.digits['lArm' + S]; if (D) for (const k in D.h.roles) DG.add(D.h.roles[k]); }
+      const print = printOf(rag, mesh, geo, DG, HN); let known = ONCE.get(img); if (!known) ONCE.set(img, known = new Map());
+      const K = print && known.get(print); if (K) { if (K.w) geo.setAttribute('aTone', new THREE.BufferAttribute(K.w.slice(), 1)); TONE.set(geo, K.T); return K.T; }
       const N = img.width, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, N, N);
       const d = g.getImageData(0, 0, N, N).data, flip = mesh.material.map.flipY !== false;
       const texAt = (uu, vv) => { const x = Math.min(N - 1, Math.max(0, Math.floor(uu * N))), y = Math.min(N - 1, Math.max(0, Math.floor((flip ? 1 - vv : vv) * N))), k = (y * N + x) * 4; return [d[k], d[k + 1], d[k + 2]]; };
@@ -147,10 +168,7 @@ export function skinTone(rag) {
       // (the face: the front of the head from the chin to the brows (hair, brows, eyes and a cap's peak aren't skin-coloured
       // and are left out by the colour test; stubble and shadows by taking the lighter middle of what's left))
       const hd = rag.parts.head.def, hy0 = hd.a.y, hh = (hd.b ? hd.b.y : hy0 + 0.25) - hy0, fy0 = hy0 + 0.08 * hh, fy1 = hy0 + 0.6 * hh, fz = hd.a.z;
-      const face = [], hand = [], legs = [], palm = [], fing = [], pw = new Float32Array(pos.count), lw = new Float32Array(pos.count), w = new Float32Array(pos.count), v = new THREE.Vector3(), u = new THREE.Vector3(), HN = [];
-      for (const S of ['L', 'R']) { const side = 'lArm' + S, D = rag.digits && rag.digits[side], ax = rag.handAxes && rag.handAxes[side]; if (D || ax) HN.push({ wr: (D ? D.wrist : ax.wrist), al: (D ? D.along : ax.along).clone().normalize(), pa: (D ? D.palm : ax.palm).clone().normalize(), HL: D ? D.HL : 0.18 }); }
-      // (the fingers' bones: a palm's tone is its own, the fingers' skin is left as it is)
-      const DG = new Set(); for (const S of ['L', 'R']) { const D = rag.digits && rag.digits['lArm' + S]; if (D) for (const k in D.h.roles) DG.add(D.h.roles[k]); }
+      const face = [], hand = [], legs = [], palm = [], fing = [], pw = new Float32Array(pos.count), lw = new Float32Array(pos.count), w = new Float32Array(pos.count), v = new THREE.Vector3(), u = new THREE.Vector3();
       const n = new THREE.Vector3();
       const reg = new Uint8Array(pos.count);      // (1 the face, 2 the back of a hand, 3 a leg, 4 a palm, 5 a finger's underside)
       for (let i = 0; i < pos.count; i++) {
@@ -191,6 +209,7 @@ export function skinTone(rag) {
         T = { face: F, hand: Hd, leg: Lg, palm: Pm, fingers: Fg, gain, gainL, gainP, n: [face.length, hand.length, legs.length, palm.length, fing.length] };
         geo.setAttribute('aTone', new THREE.BufferAttribute(w, 1));
       }
+      if (print) { if (known.size >= 4) known.clear(); known.set(print, { T, w: T && w.slice() }); }
     }
   } catch (e) { console.warn('skin tone', e); T = null; }
   TONE.set(geo, T); return T;

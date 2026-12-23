@@ -3,6 +3,7 @@
 // foliage (hedges and trees covered in hundreds of overlapping leaf clumps, not smooth shapes).
 import * as THREE from 'three';
 import { part } from '../geo.js';
+import { canvasGone } from '../textures.js';
 import { tag, GLAZE, STONE } from './surface.js';
 import { groundPatch } from './ground.js';
 
@@ -96,7 +97,7 @@ const shade = (c, k) => new THREE.Color(c).multiplyScalar(k).getHex();
 let LEAF_MAT = null;
 const WIND = { value: 0 };
 function leafMat() {
-  if (LEAF_MAT) return LEAF_MAT;
+  if (LEAF_MAT && !canvasGone(LEAF_MAT.map)) return LEAF_MAT;      // (canvasGone: gone with an earlier game on this page: drawn again. The same for each picture below)
   const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
   let s0 = 77; const r = () => (s0 = (s0 * 16807) % 2147483647) / 2147483647;
   for (let cell = 0; cell < 4; cell++) {
@@ -157,7 +158,7 @@ function clump(k, x, y, z, r, greens = GREENS, cx = x, cy = y - 1, cz = z, jit =
 // shadow (one shared picture for every hedge with no picture of its own; grey-green, tinted per hedge)
 let HEDGE_CORE = null;
 function hedgeCoreTex() {
-  if (HEDGE_CORE) return HEDGE_CORE;
+  if (HEDGE_CORE && !canvasGone(HEDGE_CORE)) return HEDGE_CORE;
   const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
   let s0 = 41; const r = () => (s0 = (s0 * 16807) % 2147483647) / 2147483647;
   g.fillStyle = 'rgb(46,54,40)'; g.fillRect(0, 0, 256, 256);
@@ -205,7 +206,7 @@ export function leafyCone(k, x, y0, z, R, H) {
 // shader, and every tuft in the level in one draw). Scattered over the rectangle, skipping where keep(x, z) says no.
 let GRASS_MAT = null;
 function grassMat() {
-  if (GRASS_MAT) return GRASS_MAT;
+  if (GRASS_MAT && !canvasGone(GRASS_MAT.map)) return GRASS_MAT;
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
   let s0 = 31; const r = () => (s0 = (s0 * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < 70; i++) { const x = 8 + r() * 112, h = 50 + r() * 76, lean = (r() - 0.5) * 34, w = 2 + r() * 2.5, v = 150 + Math.floor(r() * 100);
@@ -372,11 +373,11 @@ export function terrace(k, scene, { ox, oz, ry = 0, n = 5, w = 5.0, D = 7.5, eav
   const c = new THREE.Vector3(L / 2, 0, D / 2).applyMatrix4(M4), hx = Math.abs(Math.cos(ry)) * L / 2 + Math.abs(Math.sin(ry)) * D / 2, hz = Math.abs(Math.sin(ry)) * L / 2 + Math.abs(Math.cos(ry)) * D / 2;
   k.blockers.push({ x0: c.x - hx, x1: c.x + hx, z0: c.z - hz, z1: c.z + hz, y1: eave });
 }
-const texMats = new Map();
-function texMatOf(t) { if (!texMats.has(t.uuid)) { t.wrapS = t.wrapT = THREE.RepeatWrapping; texMats.set(t.uuid, new THREE.MeshLambertMaterial({ map: t, side: THREE.DoubleSide })); } return texMats.get(t.uuid); }
+const texMats = new WeakMap();      // (by the picture itself, never its uuid: two pictures can have the same one if the dice are the same, tests/gamefree, and an old one goes with its picture)
+function texMatOf(t) { let m = texMats.get(t); if (!m) { t.wrapS = t.wrapT = THREE.RepeatWrapping; texMats.set(t, m = new THREE.MeshLambertMaterial({ map: t, side: THREE.DoubleSide })); } return m; }
 let ROOF = null;
 function roofTex() {
-  if (ROOF) return ROOF;
+  if (ROOF && !canvasGone(ROOF)) return ROOF;
   const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
   g.fillStyle = '#6a3a2c'; g.fillRect(0, 0, 256, 256);
   for (let y = 0; y < 256; y += 16) for (let x = (y / 16 % 2) * 12; x < 256 + 24; x += 24) { g.fillStyle = ['#7a4232', '#5e3226', '#86503a', '#6a3a2c', '#704030'][(x * 7 + y * 3) % 5]; g.fillRect(x + 1, y + 1, 22, 13); g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x, y + 13, 24, 3); }

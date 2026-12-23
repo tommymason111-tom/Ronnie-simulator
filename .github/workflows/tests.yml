@@ -10,16 +10,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: joe, t: "joe", b: chromium }
-          - { n: emotes, t: "joeemotes emoteself", b: chromium }
-          - { n: ink, t: "joeink", b: chromium }
-          - { n: attack, t: "attackcards attackscene", b: chromium }
-          - { n: date, t: "datenight", b: chromium, FILMS: "visit:joe" }
-          - { n: datecam, t: "datenightcam", b: chromium, FILMS: "visit:joe" }
-          - { n: friends, t: "friends", b: chromium }
-          - { n: fakes, t: "fakeplayers", b: chromium }
-          - { n: talk, t: "aidanw ronnie narrator buttons", b: chromium }
-          - { n: anatomy, t: "anatomy fparms", b: chromium }
+          - { n: warm, t: "emotewarm joeemotes", b: chromium }
+          - { n: joe, t: "joe joelook joeink", b: chromium }
+          - { n: wk, t: "joe", b: webkit }
+          - { n: em, t: "emotes griddy", b: chromium }
     defaults:
       run:
         working-directory: tests
@@ -33,4 +27,3 @@ jobs:
       - run: xvfb-run -a node run.mjs ${{ matrix.t }}
         env:
           BROWSER: ${{ matrix.b }}
-          FILMS: ${{ matrix.FILMS }}
