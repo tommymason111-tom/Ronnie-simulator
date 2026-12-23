@@ -57,8 +57,8 @@ const UNPACK = { busy: 0, wait: [] };
 const unpackSlot = () => new Promise(r => { if (UNPACK.busy < 2) { UNPACK.busy++; r(); } else UNPACK.wait.push(r); });
 const unpackDone = () => { const n = UNPACK.wait.shift(); if (n) n(); else UNPACK.busy--; };
 const HERE = new Set();      // (the models that have arrived)
-// their pictures, for js/astc.js to hold smaller on the chip (main.js, behind the loading screen): each person's skin, then their surface detail
-export const folkPictures = () => [...HERE].flatMap(g => [[g.__skin && g.__skin.packed && g.__skin.map, 'skin']]).filter(([t]) => t && t.isDataTexture);
+// their pictures, for js/astc.js to hold smaller on the chip (main.js, behind the loading screen): each person's skin, and their surface detail
+export const folkPictures = () => [...HERE].flatMap(g => [[g.__skin && g.__skin.packed && g.__skin.map, 'skin'], [g.__normal, 'relief']]).filter(([t]) => t && t.isDataTexture);
 export function fetchModel(url) {
   if (!MODELS.has(url)) {
     const p = (async () => {

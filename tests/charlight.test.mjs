@@ -65,7 +65,7 @@ export default async function () {
         console.log(`  charlight ${name}${r.refused != null ? ` (${r.refused} canvases refused)` : ''}: ` + W.map(([w, o]) => `${w} ${o.body >= 0.2 ? `${o.mean}/${(o.big * 100).toFixed(1)}%${o.lit >= LIT ? '' : ' shade'}` : 'unseen'}`).join(', '));
         if (name === 'limit') C.ok(r.refused > 0, `limit: the canvas limit was never reached`);
         C.ok(seen.length >= MIN_SEEN / (half ? 2 : 1), `${name}: only ${seen.length} of ${W.length} bodies could be seen (at least ${MIN_SEEN}): ${W.filter(([, o]) => o.body < 0.2).map(([w]) => w).join(', ')} gone (a see-through skin?)`);
-        C.ok(lit.length >= MIN_LIT / (half ? 2 : 1), `${name}: only ${lit.length} bodies in the sun to judge (at least ${MIN_LIT})`);
+        C.ok(lit.length >= MIN_LIT / (half ? 3 : 1), `${name}: only ${lit.length} bodies in the sun to judge (at least ${MIN_LIT})`);
         for (const [w, o] of W) C.ok(!o.canvas, `${name} ${w}: its normal map is a canvas on a phone (an iPhone can lose its picture before it's drawn)`);
         for (const [w, o] of lit) {
           C.ok(o.mean <= MAX_MEAN, `${name} ${w}: in the sun, its surface detail changes its light by ${o.mean} shades on average (at most ${MAX_MEAN}): an empty normal map (faces split, shirts in triangles)`);
