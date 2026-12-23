@@ -155,6 +155,7 @@ surfMat.onBeforeCompile = (sh) => {
     .replace('#include <lights_phong_fragment>', '#include <lights_phong_fragment>\n' + GLSL_SPEC)
     .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n' + GLSL_ENV);
 };
+surfMat.onBeforeCompile.noValues = true;      // (matviews.js: its shader has no values set from outside)
 surfMat.customProgramCacheKey = () => 'rs-surf-1' + (LITE ? 'l' : '');
 
 // many copies of one tagged shape (a chair, a bottle): merged parts into one geometry for an InstancedMesh

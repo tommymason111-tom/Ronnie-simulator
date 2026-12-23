@@ -47,6 +47,7 @@ import { FoodDetail } from './fooddetail.js';      // (steam off hot food, conde
 import { EMOTES, CHAR_EMOTES, EmotePlayer, emoteInfo, warmEmotes, emoteStats } from './emotes.js';
 import { mergeMaterialGroups, atlasSigns, viewW, viewH, forgetSigns } from './perf.js';
 import { warmShaders, learnShaders, warmGone } from './shaderwarm.js';
+import { materialViews } from './matviews.js';
 import { SAFARI } from './letgo.js';
 import { kitDrop } from './emotekit/common.js';
 import { forgetProducts } from './levels/stock.js';
@@ -2935,6 +2936,7 @@ renderer.xr.enabled = true;
 renderer.xr.setReferenceSpaceType('local-floor');
 renderer.xr.setFoveation(1);
 document.getElementById('app').appendChild(renderer.domElement);
+renderer.__views = materialViews(renderer);      // (a material drawn two ways in a frame keeps a shader for each: matviews.js)
 // (every picture drawn into off the screen (shadows, the map, mirrors...) is noted, so a game's own are let go of when it ends: exitGame)
 renderer.__rtUsed = new Set(); { const srt = renderer.setRenderTarget.bind(renderer); renderer.setRenderTarget = (rt, a, b) => { if (rt) renderer.__rtUsed.add(rt); return srt(rt, a, b); }; }
 // iPhones can take the graphics chip's memory back (the app in the background, or short of memory). three.js can't
