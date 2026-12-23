@@ -1723,6 +1723,7 @@
     // address. This tab was in a room (menu.js markRoom): straight back in (menu.js __autoRejoin), behind this same
     // loading screen if it was in a game or loading one. Three times in ten minutes at most: never round and round)
     (function () { try { var s = JSON.parse(sessionStorage.getItem('rs_seamless') || 'null'); sessionStorage.removeItem('rs_seamless'); if (s && !(Date.now() - s.t < 60000)) s = null;
+      var ni = /[?&]newitems=([01])/.exec(location.search); if (ni) { if (ni[1] === '1') sessionStorage.setItem('rs_newitems', '1'); else sessionStorage.removeItem('rs_newitems'); }      // (the owner's link to try the new objects: ?newitems=1, for this tab; js/newitems.js)
       if (!/[?&](lobby|join|go|devmp|pick)=/.test(location.search)) { var r = JSON.parse(sessionStorage.getItem('rs_inroom') || 'null');
         if (r && r.code && Date.now() - r.t < 180000) { var n = JSON.parse(sessionStorage.getItem('rs_autorejoin') || '[]').filter(function (t) { return Date.now() - t < 600000; });
           if (n.length < 3) { n.push(Date.now()); sessionStorage.setItem('rs_autorejoin', JSON.stringify(n)); window.__autoRejoin = r;

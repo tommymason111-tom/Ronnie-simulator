@@ -21,6 +21,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { foodPatch } from './foodmodels.js';
 import { NULL_UV } from './brands.js';
+import { insideMap } from './inside.js';
 import { defineGrip, GRIPS } from './grips.js';
 import { HOLD } from './hold.js';
 
@@ -51,8 +52,69 @@ export const ITEMS = {
   lager: { n: 3, at: (v) => ({ model: LAGERS[v % 3][0], label: LAGERS[v % 3][1] }) },
   glass: { at: () => ({ model: 'glass_tumbler' }) },
   sodacup: { at: () => ({ model: 'red_soda_cup', tint: { body: '#b3121a', lid: '#f1f1ec', straw: '#f4f4f0' } }) },      // (ready, not in the game yet: the game's soft drink is a see-through tumbler whose level drops)
+  // (THINGS AND DRINKS, 2026-12-23. The wine and the soft drink are a model round a drink of the game's own (foods.js
+  //  newFill), so their level still goes down as they're drunk; rough: the shine of the body)
+  wine: { at: () => ({ model: 'wine_glass' }) },
+  coffee: { at: () => ({ model: 'espresso_cup', rough: 0.22 }) },
+  mug: { at: () => ({ model: 'white_mug', rough: 0.22 }) },
+  cup: { at: () => ({ model: 'white_paper_cup', rough: 0.75 }) },
+  soft: { at: () => ({ model: 'white_paper_cup', rough: 0.75 }) },
+  lidlbag: { at: () => ({ model: 'lidl_grocery_bag', rough: 0.7 }) },
+  bat: { at: () => ({ model: 'ping_pong_paddle', rough: 0.45 }) },
+  poop: { at: () => ({ model: 'poop_emoji', rough: 0.35 }) },
+  dart: { at: () => ({ model: 'red_dart', rough: 0.35 }) },
+  sodagun: { at: () => ({ model: 'toy_gun', rough: 0.35 }) },
+  chair: { at: () => ({ model: 'wooden_chair', rough: 0.55 }) },      // (the pub's chairs; its bar stools aren't items: SCENERY)
+  // (the savoury food; label: a food whose own picture is replaced by one made from the reference, tools/items/labels.json)
+  baguette: { food: 'baguette_bread', surf: [0.25, 0.5] },
+  burrito: { food: 'burrito', surf: [0.3, 0.4] },
+  nuggets: { food: 'chicken_nuggets', surf: [0.3, 0.45] },
+  kebab: { food: 'chicken_wrap', surf: [0.3, 0.4] },
+  fries: { food: 'french_fries', surf: [0.35, 0.35] },
+  chicken: { food: 'fried_chicken_leg', surf: [0.45, 0.45] },
+  pasty: { food: 'golden_empanada', surf: [0.45, 0.35] },
+  hotdog: { food: 'hot_dog', surf: [0.4, 0.3] },
+  onionrings: { food: 'onion_rings', surf: [0.4, 0.45] },
+  pancakes: { food: 'pancakes', surf: [0.45, 0.3] },
+  pretzel: { food: 'pretzel', surf: [0.55, 0.3] },
+  waffle: { food: 'strawberry_waffle', surf: [0.3, 0.45] },
+  taco: { food: 'taco', surf: [0.25, 0.45] },
+  crisps: { food: 'walkers_snack_bag', label: 'walkers', surf: [0.75, 0.1] },
+  // ---- sweet food, fruit and veg (inside: the colour a bite's cut face shows; show: its far level is the model's own, for shop displays)
+  choc: { food: 'chocolate_bar', surf: [0.6, 0.1], inside: 0x5e2f16 },
+  cookie: { food: 'chocolate_chip_cookie', surf: [0.2, 0.5], inside: 0xc98a46, show: true },
+  muffin: { food: 'chocolate_muffin', surf: [0.3, 0.5], inside: 0x4e2814, show: true },
+  painchoc: { food: 'chocolate_pastry', surf: [0.45, 0.5], inside: 0xe8c07c, show: true },
+  churros: { food: 'churros_in_cup', surf: [0.25, 0.5], inside: 0xe8b868 },
+  swirl: { food: 'cinnamon_roll', surf: [0.45, 0.4], inside: 0xe2b470, show: true },
+  croissant: { food: 'croissant', surf: [0.45, 0.5], inside: 0xf0d494, show: true },
+  icedbun: { food: 'iced_finger', surf: [0.55, 0.25], inside: 0xf2dfb4, show: true },
+  cupcake: { food: 'pink_cupcake', surf: [0.45, 0.2], inside: 0xf0d69c },
+  doughnut: { food: 'pink_donut', surf: [0.55, 0.2], inside: 0xeecb8a, show: true },
+  banana: { food: 'banana', surf: [0.3, 0.25], inside: 0xf7ecc4, show: true, spec: 0.2 },
+  orange: { food: 'orange', surf: [0.25, 0.8], inside: 0xf7a428, show: true, spec: 0.2, tone: 0.8 },
+  pear: { food: 'pear', surf: [0.4, 0.35], inside: 0xf1efc6, show: true, spec: 0.2, tone: 0.9 },
+  apple: { food: 'red_apple', surf: [0.5, 0.12], inside: 0xf4ecc4, show: true, spec: 0.2, tone: 0.85 },
+  broccoli: { food: 'broccoli', surf: [0.2, 0.6], inside: 0xb4d088, show: true, spec: 0.2 },
+  sprout: { food: 'brussels_sprout', surf: [0.35, 0.3], inside: 0xd6e49a, show: true, spec: 0.2 },
+  carrot: { food: 'carrot', surf: [0.3, 0.5], inside: 0xf28c2a, show: true, spec: 0.2, tone: 0.75 },
+  cauliflower: { food: 'cauliflower', surf: [0.2, 0.5], inside: 0xf1ecd8, show: true, spec: 0.2 },
+  celery: { food: 'celery_vegetable', surf: [0.4, 0.3], inside: 0xc4dc98, show: true, spec: 0.2 },
+  cucumber: { food: 'green_cucumber', surf: [0.5, 0.4], inside: 0xd6e8b0, show: true, spec: 0.2, tone: 0.85 },
+  pepper: { food: 'red_bell_pepper', surf: [0.5, 0.1], inside: 0xd63224, show: true, spec: 0.2, tone: 0.85 },
+  tomato: { food: 'red_tomato', surf: [0.5, 0.1], inside: 0xe0452c, show: true, spec: 0.2, tone: 0.92 },
 };
-export function specOf(type, v = 0) { const I = ITEMS[type]; if (!NEW_ON || !I) return null; if (I.food) return { model: I.food, food: true, surf: I.surf }; return I.at ? I.at(v | 0) : null; }
+// models that are only ever part of a level's scenery (levels/clutter.js: the pizza boxes; the crisp packet is the food's)
+export const SCENERY = ['pizza_box', 'pepperoni_pizza', 'walkers_snack_bag'];
+const SCENE_LABEL = { pizza_box: 'pizzalid' };      // (its lid as the reference picture has it)
+// [geometry, material] for each part of a scenery model. null: not on, or not loaded
+export function sceneParts(name) {
+  const m = NEW_ON ? READY.get(name) : null; if (!m) return null;
+  const I = Object.values(ITEMS).find(x => x.food === name), spec = I && I.label ? { label: I.label } : SCENE_LABEL[name] ? { label: SCENE_LABEL[name] } : {};
+  return (m.lod1.length ? m.lod1 : m.hi).map(p => [p.geo, partMat(m, spec, p.part)]);      // (the lighter level where it has one: the packets)
+}
+export const insideOf = (type) => { const I = ITEMS[type]; return NEW_ON && I && I.food && READY.has(I.food) ? I.inside : undefined; };
+export function specOf(type, v = 0) { const I = ITEMS[type]; if (!NEW_ON || !I) return null; if (I.food) return { model: I.food, food: true, surf: I.surf, label: I.label }; return I.at ? I.at(v | 0) : null; }
 export const modelsOf = (type) => { const I = ITEMS[type]; if (!I) return []; if (I.food) return [I.food]; const s = new Set(); for (let v = 0; v < (I.n || 6); v++) { const x = I.at(v); if (x) s.add(x.model); } return [...s]; };
 // a random variant, for an item placed without one (a pub table gets a mix)
 export function pickNew(type) { const I = ITEMS[type]; return I && I.n ? Math.floor(Math.random() * I.n) : 0; }
@@ -60,6 +122,11 @@ if (NEW_ON) {      // (their holds: a pint of lager round the glass like a pint,
   defineGrip('lager', 'wrap', { pt: [0.5, 0.42, 0.5], up: '+y', drink: 62 }); defineGrip('crushed', 'wrap', { pt: [0.5, 0.5, 0.5], up: '+y', spread: [0, 0, 1, 2] });
   if (GRIPS.condiment) GRIPS.condiment = { ...GRIPS.condiment, up: '+y' };
   HOLD.lager = HOLD.pint; HOLD.crushed = HOLD.can;
+}
+
+if (NEW_ON) {      // (the new soft-drink gun is a pistol: held by its grip, the first finger on its trigger, nozzle away)
+  defineGrip('sodagun', 'trigger', { pt: [0.5, 0.62, 0.2], up: '+y' });
+  HOLD.sodagun = { ...HOLD.sodagun, at: [0, -0.015, -0.04], r: 0.018 };
 }
 
 // ------------------------------------------------------------------------------------------- loading
@@ -86,6 +153,8 @@ export const ready = (name) => READY.get(name) || null;
 const texLoader = new THREE.TextureLoader();
 async function loadLabels(m) {
   const keys = new Set(); for (const I of Object.values(ITEMS)) if (I.at) for (let v = 0; v < (I.n || 6); v++) { const s = I.at(v); if (s && s.model === m.name && s.label) keys.add(s.label); }
+  for (const I of Object.values(ITEMS)) if (I.food === m.name && I.label) keys.add(I.label);
+  if (SCENE_LABEL[m.name]) keys.add(SCENE_LABEL[m.name]);
   m.labels = {}; const disc = !!m.ext.disc || m.ext.print === 'atlas';
   await Promise.all([...keys].map(async (k) => { try { const t = await texLoader.loadAsync(ASSET + 'labels/' + m.name + '__' + k + '.webp?v=' + VER);
     t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; t.wrapS = disc ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping;
@@ -96,26 +165,33 @@ export const allModels = () => [...READY.values()];      // (tests/items.test.mj
 export function whenReady(type, v, f) { const s = specOf(type, v); if (!s) return false; if (READY.has(s.model)) return false; load(s.model); if (!WAIT.has(s.model)) WAIT.set(s.model, []); WAIT.get(s.model).push(f); return true; }
 // what a place shows from the start (its tables, its displays) loaded before it's built; the rest as they're needed
 const EVERYWHERE = ['burger', 'pizza', 'sausageroll', 'can'], PLACES = { pub: ['beer', 'cider', 'spirit', 'condiment', 'beermat', 'pint', 'lager', 'glass', 'crushed'], garden: ['beer', 'cider', 'shake', 'crushed'] };
-export function preload(place) { if (!NEW_ON) return Promise.resolve(); const names = new Set(); for (const t of [...EVERYWHERE, ...(PLACES[place] || [])]) for (const m of modelsOf(t)) names.add(m); return Promise.all([...names].map(load)); }
+// (things and drinks: where each is seen from the start)
+for (const [place, types] of [['pub', ['wine', 'coffee', 'mug', 'cup', 'soft', 'sodagun', 'poop']], ['shop', ['lidlbag']], ['restaurant', ['wine']], ['garden', ['bat', 'dart']]]) (PLACES[place] = PLACES[place] || []).push(...types);
+// (models that are only scenery, per place)
+PLACES.pub.push('chair');
+// (the savoury food: the garden's start food and its mess, Lidl's bakery bins)
+PLACES.garden.push('hotdog', 'chicken', 'crisps'); PLACES.shop.push('baguette', 'pretzel');
+const SCENE_AT = { garden: ['pizza_box', 'pepperoni_pizza'], pub: ['wooden_stool'] };
+
+PLACES.shop.push(...Object.keys(ITEMS).filter(t => ITEMS[t].show));      // (Lidl's produce and bakery displays)
+export function preload(place) { if (!NEW_ON) return Promise.resolve(); const names = new Set(); for (const t of [...EVERYWHERE, ...(PLACES[place] || [])]) for (const m of modelsOf(t)) names.add(m); for (const m of SCENE_AT[place] || []) names.add(m); return Promise.all([...names].map(load)); }
 
 // a downloaded model, unpacked: its parts (by material name) as plain float geometry in the item's frame, the lighter
 // level's parts (the same points, their own triangles), its picture and what the pipeline noted (box, band, disc, rim)
 function unpack(name, gltf) {
-  gltf.scene.updateMatrixWorld(true); const out = { name, ext: {}, hi: [], lod1: [], map: null };
+  gltf.scene.updateMatrixWorld(true); const out = { name, ext: {}, hi: [], lod1: [], lod2: [], map: null };
   gltf.scene.traverse(o => { if (o.userData && (o.userData.box || o.userData.band || o.userData.disc)) out.ext = o.userData; });
   const GET = ['getX', 'getY', 'getZ', 'getW'], floatAttr = (a) => { const n = a.count, s = a.itemSize, f = new Float32Array(n * s); for (let i = 0; i < n; i++) for (let k = 0; k < s; k++) f[i * s + k] = a[GET[k]](i); return new THREE.BufferAttribute(f, s); };
-  const seen = new Map();      // (the lighter level shares the close-up's points)
+  // (each level's mesh with its own points: the compression renumbers each primitive's, so a lighter level's indices are no
+  //  good on the close-up's points: its far shapes came out as speckled rubbish)
   gltf.scene.traverse(o => {
-    if (!o.isMesh) return; const lod = /_lod1/.test(o.name) || /_lod1/.test(o.parent && o.parent.name || ''), part = o.material.name || 'body';
-    let base = seen.get(part);
-    if (!base) { const src = o.geometry, g = new THREE.BufferGeometry();
-      for (const [k, a] of Object.entries(src.attributes)) g.setAttribute(k, floatAttr(a));
-      g.applyMatrix4(o.matrixWorld); seen.set(part, base = g); }
-    const g = lod ? new THREE.BufferGeometry() : base;
-    if (lod) for (const [k, a] of Object.entries(base.attributes)) g.setAttribute(k, a);
-    g.setIndex(o.geometry.index ? new THREE.BufferAttribute(Uint32Array.from(o.geometry.index.array), 1) : null);
+    if (!o.isMesh) return; const nm = o.name + ' ' + (o.parent && o.parent.name || ''), lod = /_lod1/.test(nm) ? 'lod1' : /_lod2/.test(nm) ? 'lod2' : '', part = o.material.name || 'body';
+    const src = o.geometry, g = new THREE.BufferGeometry();
+    for (const [k, a] of Object.entries(src.attributes)) g.setAttribute(k, floatAttr(a));
+    g.applyMatrix4(o.matrixWorld);
+    g.setIndex(src.index ? new THREE.BufferAttribute(Uint32Array.from(src.index.array), 1) : null);
     g.computeBoundingSphere(); g.computeBoundingBox(); g.userData.keepCPU = true;
-    (lod ? out.lod1 : out.hi).push({ part, geo: g });
+    out[lod || 'hi'].push({ part, geo: g });
     if (o.material.map && !out.map) { out.map = o.material.map; out.map.anisotropy = 8; out.map.userData.keepCPU = true; }
   });
   return out;
@@ -127,12 +203,14 @@ const KIND = (m) => /^can/.test(m) ? 'can' : /^bottle/.test(m) ? 'bottle' : /^be
 function partMat(model, spec, part) {
   const key = model.name + '|' + (spec.label || '') + '|' + part + '|' + JSON.stringify(spec.tint || {}); if (MATS_BY.has(key)) return MATS_BY.get(key);
   const k = KIND(model.name), tint = spec.tint && spec.tint[part]; let m;
-  if (part === 'print') { const surf = model.name === 'can_crushed' ? { metalness: 0.1, roughness: 0.5 } : k === 'can' ? { metalness: 0.35, roughness: 0.35 } : k === 'mat' ? { roughness: 0.88 } : k === 'glass' ? { roughness: 0.3 } : { roughness: 0.22 }, map = model.labels && model.labels[spec.label];
+  if (part === 'print') { const surf = model.name === 'pizza_box' ? { roughness: 0.85 } : model.name === 'can_crushed' ? { metalness: 0.1, roughness: 0.5 } : k === 'can' ? { metalness: 0.35, roughness: 0.35 } : k === 'mat' ? { roughness: 0.88 } : k === 'glass' ? { roughness: 0.3 } : { roughness: 0.22 }, map = model.labels && model.labels[spec.label];
     m = new THREE.MeshStandardMaterial(map ? { map, ...surf } : { vertexColors: true, ...surf }); }
   else if (part === 'shell') m = glassMat(model);
   else if (part === 'liquid') m = new THREE.MeshStandardMaterial({ map: model.map, roughness: 0.3 });
   else { const surf = k === 'can' ? { metalness: 0.75, roughness: 0.3 } : k === 'bottle' ? { roughness: 0.18 } : k === 'mat' ? { roughness: 0.92 } : { roughness: 0.6 };
     m = new THREE.MeshStandardMaterial(tint ? { color: tint, ...surf, roughness: 0.3 } : model.map ? { map: model.map, ...surf } : { vertexColors: true, ...surf }); }
+  if (spec.rough !== undefined && part === 'body') m.roughness = spec.rough;
+  if (model.name === 'wine_glass' && part === 'shell') m.opacity = 0.13;      // (clearer than the tumbler: the wine's colour is what you see)
   m.userData.keep = true; m.userData.newItem = true; m.name = 'new item ' + part;
   MATS_BY.set(key, m); return m;
 }
@@ -144,21 +222,28 @@ function glassMat(model) {
 // the food's own material: its picture, with foodMat's pores and shine (foodmodels.js); a bite's cut face (its uv is
 // brands.js NULL_UV) takes the points' colour (the inside) instead of the picture
 const FOOD_MATS = new Map();
-function foodMaterial(model) {
-  if (FOOD_MATS.has(model.name)) return FOOD_MATS.get(model.name);
-  const m = new THREE.MeshStandardMaterial({ map: model.map, vertexColors: true, roughness: 0.8, metalness: 0 });
-  m.onBeforeCompile = (sh) => { foodPatch(sh); sh.fragmentShader = sh.fragmentShader
-    .replace('#include <map_fragment>', `float nIn = 0.0;\n#ifdef USE_MAP\nnIn = step(abs(vMapUv.x - ${NULL_UV[0].toFixed(7)}) + abs(vMapUv.y - ${NULL_UV[1].toFixed(7)}), 0.0002);\ndiffuseColor.rgb *= mix(texture2D(map, vMapUv).rgb, vec3(1.0), nIn);\n#endif`)
+function foodMaterial(model, label, type, display = false) {
+  const key = model.name + (display ? '|display' : ''); if (FOOD_MATS.has(key)) return FOOD_MATS.get(key);
+  // (spec: how much of the standard material's shine a shop's display copies keep: a whole crate of fruit under Lidl's
+  //  lamps goes pale with all of it)
+  // (tone: and how much of its picture's light they keep)
+  const I = display && Object.values(ITEMS).find(I => I.food === model.name) || {}, uSpec = { value: I.spec ?? 1 };
+  const m = new THREE.MeshStandardMaterial({ map: (label && model.labels && model.labels[label]) || model.map, vertexColors: true, roughness: 0.8, metalness: 0 });
+  m.color.setScalar(I.tone ?? 1);
+  const inside = insideMap(type, model);      // (a bite's cut face: inside.js; its uv is 2..3 across)
+  m.onBeforeCompile = (sh) => { foodPatch(sh); sh.uniforms.uSpec = uSpec; sh.uniforms.insideMap = { value: inside || model.map }; sh.fragmentShader = 'uniform sampler2D insideMap;\nuniform float uSpec;\n' + sh.fragmentShader
+    .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.directSpecular *= uSpec; reflectedLight.indirectSpecular *= uSpec;')
+    .replace('#include <map_fragment>', `float nIn = 0.0;\n#ifdef USE_MAP\nnIn = step(abs(vMapUv.x - ${NULL_UV[0].toFixed(7)}) + abs(vMapUv.y - ${NULL_UV[1].toFixed(7)}), 0.0002);\ndiffuseColor.rgb *= vMapUv.x > 1.5 ? texture2D(insideMap, vec2(vMapUv.x - 2.0, vMapUv.y)).rgb : mix(texture2D(map, vMapUv).rgb, vec3(1.0), nIn);\n#endif`)
     .replace('#include <color_fragment>', '#if defined( USE_COLOR )\ndiffuseColor.rgb *= mix(vec3(1.0), vColor, nIn);\n#endif'); };
-  m.customProgramCacheKey = () => 'food-surface-map'; m.userData.keep = true; m.userData.newFood = true; m.name = 'new food ' + model.name;
-  FOOD_MATS.set(model.name, m); return m;
+  m.customProgramCacheKey = () => 'food-surface-map-inside'; m.userData.keep = true; m.userData.newFood = true; m.name = 'new food ' + model.name;
+  FOOD_MATS.set(key, m); return m;
 }
 
 // ------------------------------------------------------------------------------------------- what foods.js asks for
 // a food's close-up: { geo: () => a fresh copy of its shape (colour, uv, surf), mat } or null (not on / not loaded yet)
-export function newFood(type) {
-  const s = specOf(type); if (!s || !s.food) return null; const m = READY.get(s.model); if (!m) { load(s.model); return null; }
-  return { mat: foodMaterial(m), geo: () => { const src = m.hi[0].geo, g = src.clone(); g.setIndex(src.index.clone()); const n = g.attributes.position.count, sf = new Float32Array(n * 2);
+export function newFood(type, warming = false) {
+  const s = specOf(type); if (!s || !s.food) return null; const m = READY.get(s.model); if (!m) { if (!warming) load(s.model); return null; }      // (warming every food's shapes (foods.js) doesn't fetch a model no place has shown)
+  return { mat: foodMaterial(m, s.label, type), geo: () => { const src = m.hi[0].geo, g = src.clone(); g.setIndex(src.index.clone()); const n = g.attributes.position.count, sf = new Float32Array(n * 2);
     for (let i = 0; i < n; i++) { sf[i * 2] = s.surf[0]; sf[i * 2 + 1] = s.surf[1]; } g.setAttribute('surf', new THREE.BufferAttribute(sf, 2)); g.userData.newModel = s.model; return g; } };
 }
 // a whole item (a drink, a mat, a bottle): a level of detail, the close-up's parts, then the lighter level past `far`
@@ -196,6 +281,19 @@ export function footOf(type, v = 0, rx = 0, rz = 0) {
 // a display's parts (dormant.js instancing): [geometry, material] for each part of the close-up, its lighter level as
 // the far patch's shape (geo.userData.distant). null: not covered / not loaded
 export function displayParts(type, v) {
-  const s = specOf(type, v); if (!s || s.food) return null; const m = READY.get(s.model); if (!m) return null;
+  const s = specOf(type, v); if (!s) return null; const m = READY.get(s.model); if (!m) return null;
+  if (s.food) return ITEMS[type].show ? foodDisplay(m, s) : null;
   return m.hi.map((p, i) => { const lo = m.lod1[i]; if (lo) p.geo.userData.distant = lo.geo; return [p.geo, partMat(m, s, p.part)]; });
+}
+// a scenery model's parts ([geometry, material], its lighter level as the far shape): the pub's bar stools. null: not on /
+// not loaded yet
+export function sceneryParts(name) {
+  const m = NEW_ON ? READY.get(name) : null; if (!m) return null;
+  return m.hi.map((p, i) => { const lo = m.lod1[i]; if (lo) p.geo.userData.distant = lo.geo; return [p.geo, partMat(m, { model: name, rough: 0.55 }, p.part)]; });
+}
+// a food in a shop's display: its own lighter levels, drawn with the close-up's picture and material
+function foodDisplay(m, s) {
+  if (!m.display) { const surf = (g) => { const n = g.attributes.position.count, a = new Float32Array(n * 2); for (let i = 0; i < n; i++) { a[i * 2] = s.surf[0]; a[i * 2 + 1] = s.surf[1]; } g.setAttribute('surf', new THREE.BufferAttribute(a, 2)); return g; };
+    const near = surf(m.lod1[0].geo); if (m.lod2[0]) near.userData.distant = surf(m.lod2[0].geo); m.display = [[near, foodMaterial(m, s.label, null, true)]]; }
+  return m.display;
 }

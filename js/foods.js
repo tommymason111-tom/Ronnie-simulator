@@ -14,7 +14,8 @@ import { brandLambert, setPrintUV, atlasUV, NULL_UV, isNullUV } from './brands.j
 import { loadSfx } from './audio.js';
 import { sp, bev, turned, surfMat, WOOD } from './levels/surface.js';
 import { PROP, propGeo, addItemNodes } from './weapons/items.js';
-import { NEW_ON, newFood, itemObject, displayParts, whenReady, pickNew, footOf } from './newitems.js';
+import { NEW_ON, newFood, itemObject, displayParts, whenReady, pickNew, footOf, insideOf } from './newitems.js';
+import { hasInside, insidePart, crispMouth, warm } from './inside.js';
 
 // ---------- geometry ----------
 function burgerGeo() {
@@ -527,6 +528,8 @@ const _bv = new THREE.Vector3(), _bn = new THREE.Vector3(), INSIDE = new THREE.C
 // mouth's curve is made of narrow flat strips (MOUTH of them), and everything is cut along the strips' edges first, so
 // every cut edge and the face over it meet exactly: nothing to see through along the seam.
 const INSIDE_OF = { crisps: 0xe8b43a };      // (what's inside, where it isn't the food's own colour: a bag of crisps is full of crisps)
+const HULL = new Set(['burrito', 'crisps', 'hotdog']), HULL_EACH = new Set(['waffle']);      // (waffle: each piece's golden points, its cut never chains)
+if (NEW_ON) Object.assign(INSIDE_OF, { burrito: 0x9a5630, kebab: 0x96603c, taco: 0x8a4a26 });      // (the new models' cut faces: their filling, not the wrapper's colour)
 const MOUTH = 28, OUTB = 32768, blockPool = [], piecesMemo = new WeakMap();      // (blockPool: the cuts' working space, kept and reused: less for the garbage collector)
 function* biteCutSteps(geo, type, frac, late) {
   const src = geo.index ? geo.toNonIndexed() : geo, names = Object.keys(src.attributes), S = names.map(n => src.attributes[n]), P = names.indexOf('position'), N = names.indexOf('normal'), Cc = names.indexOf('color'), Uv = names.indexOf('uv');
@@ -551,7 +554,8 @@ function* biteCutSteps(geo, type, frac, late) {
     if (fu <= 0) out.push(u); if ((fu <= 0) !== (fw <= 0)) { const m = lerpV(u, w, val); out.push(m); if (cut) cut.push(m); } } return out; };
   const { kid, comp, pieces } = piecesMemo.get(geo) || piecesMemo.set(geo, yield* solidPiecesSteps(src, late)).get(geo), out = names.map(() => ({ done: [], cur: blockPool.pop() || new Float32Array(OUTB), n: 0 })), push = (v) => v.forEach((a, k) => { const o = out[k]; for (const x of a) { if (o.n === OUTB) { o.done.push(o.cur); o.cur = blockPool.pop() || new Float32Array(OUTB); o.n = 0; } o.cur[o.n++] = x; } });      // (in fixed blocks: never one big copy as it grows)
   const key = (v) => Math.round(v[P][0] * 1e6) + ',' + Math.round(v[P][1] * 1e6) + ',' + Math.round(v[P][2] * 1e6);
-  const segs = new Map(), TN = pos.count / 3, PA = new Float32Array(pos.count), PP = new Float32Array(pos.count), kind = new Uint8Array(TN);      // (0 kept whole, 1 near the bite, 2 bitten off)
+  const sealAll = !!geo.userData.newModel && insideOf(type) === undefined;      // (the savoury models: newitems.js. The sweet ones are bitten as made)
+  const once = new Set(), segs = new Map(), TN = pos.count / 3, PA = new Float32Array(pos.count), PP = new Float32Array(pos.count), kind = new Uint8Array(TN);      // (0 kept whole, 1 near the bite, 2 bitten off)
   let inside = 0;
   for (let i = 0; i < pos.count; i++) { if (!(i & 2047) && late()) yield; _bv.fromBufferAttribute(pos, i).sub(cen); PA[i] = _bv.dot(d) - c; PP[i] = _bv.dot(b); if (PA[i] > arcAt(PP[i])) inside++; }
   const near = new Set(), ek = (i, j) => kid[i] < kid[j] ? kid[i] * 4194304 + kid[j] : kid[j] * 4194304 + kid[i];
@@ -580,21 +584,28 @@ function* biteCutSteps(geo, type, frac, late) {
     const tri = [vAt(i), vAt(i + 1), vAt(i + 2)], pmin = Math.min(PP[i], PP[i + 1], PP[i + 2]), pmax = Math.max(PP[i], PP[i + 1], PP[i + 2]);
     let polys = [tri];
     for (let k = 1; k < MOUTH; k++) { const pk = KN[k]; if (pk <= pmin || pk >= pmax) continue; const L = (v) => pOf(v) - pk, Rr = (v) => pk - pOf(v); polys = polys.flatMap(q => [clip(q, L), clip(q, Rr)]).filter(q => q.length >= 3); }
-    const pc = comp[t] >= 0 && pieces.get(comp[t]), solid = pc && pc.solid;
+    const pc = comp[t] >= 0 && pieces.get(comp[t]), solid = pc && (pc.solid || sealAll);      // (a new model's pieces aren't all closed (a wrapper round a filling): whatever outline closes is filled)
     for (const q of polys) { const cut = []; fan(clip(q, fOf, cut));
-      if (solid && cut.length === 2) { let L = segs.get(comp[t]); if (!L) segs.set(comp[t], L = []); L.push([key(cut[0]), key(cut[1]), cut[0], cut[1]]); } }
+      if (solid && cut.length === 2) { let L = segs.get(comp[t]); if (!L) segs.set(comp[t], L = []); const k0 = key(cut[0]), k1 = key(cut[1]);
+        if (!sealAll || (k0 !== k1 && !once.has(k0 + ';' + k1) && !once.has(k1 + ';' + k0))) { once.add(k0 + ';' + k1); L.push([k0, k1, cut[0], cut[1]]); } } }      // (once each: a twinned piece gives every edge twice)
   }
   // the face over each solid piece's cut: its outline chained from the cut edges, filled on the mouth's strips
   const on = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
   const uv = (v) => { _bv.set(...v[P]).sub(cen); return new THREE.Vector2(_bv.dot(b), _bv.dot(A)); };
   const outN = (x) => { _bv.set(...x).sub(cen); const pa = _bv.dot(d) - c, pp = _bv.dot(b); return on.copy(d).multiplyScalar(-pa).addScaledVector(b, -pp).normalize(); };      // (out of the food, into the mouth)
   const lift = (q) => { _bv.copy(cen).addScaledVector(d, c + arcAt(q.x)).addScaledVector(b, q.x).addScaledVector(A, q.y); return [_bv.x, _bv.y, _bv.z]; };
-  for (const L of segs.values()) { if (late()) yield;
+  const hull = geo.userData.newModel && HULL.has(type);      // (a shell too ragged to chain: one face over the hull of everything cut)
+  for (const L of hull ? [[].concat(...segs.values())] : segs.values()) { if (late()) yield;
+    if (!L.length) continue;
     const at = new Map(); L.forEach((s, k) => { for (const e of [s[0], s[1]]) (at.get(e) || at.set(e, []).get(e)).push(k); });
     const used = new Uint8Array(L.length), loops = [];
     for (let k0 = 0; k0 < L.length; k0++) { if (!(k0 & 63) && late()) yield; if (used[k0]) continue; used[k0] = 1; const loop = [L[k0][2]], start = L[k0][0]; let e = L[k0][1], pt = L[k0][3];
       for (let guard = 0; guard < L.length && e !== start; guard++) { loop.push(pt); const nx = (at.get(e) || []).find(k => !used[k]); if (nx === undefined) break; used[nx] = 1; const s = L[nx]; if (s[0] === e) { e = s[1]; pt = s[3]; } else { e = s[0]; pt = s[2]; } }
       if (e === start && loop.length >= 3) loops.push(loop); }
+    const each = geo.userData.newModel && HULL_EACH.has(type);
+    if (hull || each) { const q = L.flatMap(s => [s[2], s[3]]).filter(v => !each || warm(v[Cc])).map(v => [uv(v), v]).sort((m, n) => m[0].x - n[0].x || m[0].y - n[0].y), turn = (o, m, n) => (m.x - o.x) * (n.y - o.y) - (m.y - o.y) * (n.x - o.x);
+      const half = (list) => { const h = []; for (const p of list) { while (h.length > 1 && turn(h[h.length - 2][0], h[h.length - 1][0], p[0]) <= 0) h.pop(); h.push(p); } h.pop(); return h; };
+      loops.length = 0; const ring = [...half(q), ...half([...q].reverse())]; if (ring.length >= 3) loops.push(ring.map(p => p[1])); }
     if (!loops.length) continue;
     if (late()) yield;
     const flat = loops.map(l => l.map(uv)), area = flat.map(l => Math.abs(THREE.ShapeUtils.area(l)));
@@ -602,12 +613,23 @@ function* biteCutSteps(geo, type, frac, late) {
     if (late()) yield;
     const depth = flat.map((l, k) => flat.filter((m, j) => j !== k && area[j] > area[k] && inPoly(l[0], m)).length);
     for (let k = 0; k < flat.length; k++) { const outer = flat[k]; if (depth[k] % 2 || area[k] < 1e-12) continue; if (late()) yield;
+      const inner = Uv >= 0 && geo.userData.newModel && hasInside(type);      // (the new models' own insides: inside.js)
       const holes = flat.map((l, j) => j).filter(j => depth[j] === depth[k] + 1 && inPoly(flat[j][0], outer)), all = [...outer, ...holes.flatMap(j => flat[j])];
       if (late()) yield;
       let tris; try { tris = THREE.ShapeUtils.triangulateShape(outer, holes.map(j => flat[j])); } catch (e) { continue; }
       const avg = loops[k][0].map(a => a.map(() => 0)); for (const v of loops[k]) v.forEach((a, n) => a.forEach((x, q) => { avg[n][q] += x / loops[k].length; }));
-      if (Cc >= 0) { if (INSIDE_OF[type]) _bcol.set(INSIDE_OF[type]); else _bcol.setRGB(...avg[Cc]).lerp(INSIDE, 0.35); avg[Cc] = [_bcol.r, _bcol.g, _bcol.b]; }
+      if (Cc >= 0) { const own = insideOf(type) || INSIDE_OF[type]; if (own) _bcol.set(own); else _bcol.setRGB(...avg[Cc]).lerp(INSIDE, 0.35); avg[Cc] = [_bcol.r, _bcol.g, _bcol.b]; }
+      const part = inner ? insidePart(type, Cc >= 0 ? loops[k].reduce((s, v) => [s[0] + v[Cc][0] / loops[k].length, s[1] + v[Cc][1] / loops[k].length, s[2] + v[Cc][2] / loops[k].length], [0, 0, 0]) : [1, 0.6, 0.2], area[k] > Math.max(...area) * 0.2) : null;
       if (Uv >= 0) avg[Uv] = NULL_UV.slice();      // (the inside isn't printed)
+      if (inner && !part && type === 'pancakes') avg[Cc] = [0.05, 0.05, 0.16];      // (a blueberry's cut)
+      if (part === 'crisps' || (inner && type === 'crisps')) {
+        let deep = 0; for (const v of loops[k]) { _bv.set(...v[P]).sub(cen); deep = Math.max(deep, Math.abs(_bv.dot(b))); }
+        crispMouth(outer, lift, d, deep * 0.9, (p, uvs, nOut) => { e1.set(p[1][0] - p[0][0], p[1][1] - p[0][1], p[1][2] - p[0][2]); e2.set(p[2][0] - p[0][0], p[2][1] - p[0][1], p[2][2] - p[0][2]); e1.cross(e2).normalize();
+          const flip = e1.dot(nOut) < 0; if (flip) e1.negate(); for (const q of (flip ? [0, 2, 1] : [0, 1, 2])) { const v = avg.map(a => a.slice()); v[P] = p[q]; v[Uv] = uvs[q]; if (N >= 0) v[N] = [e1.x, e1.y, e1.z]; push(v); } });
+        continue;
+      }
+      // (the picture over this piece: its own width and height on the cut)
+      const bx = outer.map(q => q.x), by = outer.map(q => q.y), x0b = Math.min(...bx), wb = Math.max(...bx) - x0b || 1, y0b = Math.min(...by), hb = Math.max(...by) - y0b || 1;
       // (each of its triangles cut along the strips too, in the flat, then put on the curve)
       const faces = []; let w = 0; for (const tr of tris) { if (!(++w & 7) && late()) yield; let polys = [tr.map(m => all[m])]; const xs = polys[0].map(q => q.x), x0 = Math.min(...xs), x1 = Math.max(...xs);
         for (let kk = 1; kk < MOUTH; kk++) { const pk = KN[kk]; if (pk <= x0 || pk >= x1) continue;
@@ -615,7 +637,7 @@ function* biteCutSteps(geo, type, frac, late) {
           polys = polys.flatMap(q => [cl(q, 1), cl(q, -1)]).filter(q => q.length >= 3); }
         for (const q of polys) for (let m = 1; m + 1 < q.length; m++) faces.push([q[0], q[m], q[m + 1]].map(lift)); }
       let sgn = 0; for (const [a, b2, c2] of faces) { e1.set(b2[0] - a[0], b2[1] - a[1], b2[2] - a[2]); e2.set(c2[0] - a[0], c2[1] - a[1], c2[2] - a[2]); sgn += e1.cross(e2).dot(outN(a)); }
-      for (const f3 of faces) { if (!(++w & 31) && late()) yield; for (const q of (sgn >= 0 ? [0, 1, 2] : [0, 2, 1])) { const v = avg.map(a => a.slice()); v[P] = f3[q]; if (N >= 0) { outN(f3[q]); v[N] = [on.x, on.y, on.z]; } push(v); } }
+      for (const f3 of faces) { if (!(++w & 31) && late()) yield; for (const q of (sgn >= 0 ? [0, 1, 2] : [0, 2, 1])) { const v = avg.map(a => a.slice()); v[P] = f3[q]; if (part) { const at2 = uv(v), s0 = Math.min(1, Math.max(0, (at2.x - x0b) / wb)), s1 = Math.min(1, Math.max(0, 1 - (at2.y - y0b) / hb)); v[Uv] = [2.01 + 0.98 * (part === 'map' ? s0 : part === 'left' ? s0 * 0.5 : 0.5 + s0 * 0.5), 0.01 + 0.98 * s1]; } if (N >= 0) { outN(f3[q]); v[N] = [on.x, on.y, on.z]; } push(v); } }
     }
   }
   const g = new THREE.BufferGeometry();
@@ -696,7 +718,7 @@ function* farPrep(hi, late) {
 }
 function* farSteps(hi, late, budget = FAR_TRIS) {
   const P = hi.attributes.position.array, Cl = hi.attributes.color.array, n = P.length / 3;
-  const UV = hi.attributes.uv ? hi.attributes.uv.array : null, SA = UV ? 10 : 7;      // (a printed close-up: the print's uv comes along, brands.js)
+  const UV = !hi.attributes.uv ? null : hi.userData.newModel ? new Float32Array(n * 2).map((_, i) => NULL_UV[i & 1]) : hi.attributes.uv.array, SA = UV ? 10 : 7;      // (a printed close-up: the print's uv comes along, brands.js)
   if (!hi.boundingBox) hi.computeBoundingBox(); const lo = hi.boundingBox.min, sz = hi.boundingBox.getSize(new THREE.Vector3());
   const pre = yield* farPrep(hi, late), face = pre.face, Nm = pre.Nm, wt = pre.wt;
   const cid = new Int32Array(n); let nc = 0, tris = [];
@@ -898,7 +920,7 @@ export function warmFood() { if (foodRest.hold) return true;
   while (warmJobs.length) { try { warmJobs.shift()(); return true; } catch (e) {} }
   if (pumpCuts(6)) return true;      // (the bites, a slice at a time)
   if (biteBytes > BITE_CAP * 0.75) return false;      // (full enough: the rest are made when they're wanted)
-  while (warmList.length) { const [type, k] = warmList.shift(); try { warmStages(type, sizedMesh(type, 0), warmJobs, k); return true; } catch (e) {} }
+  while (warmList.length) { const [type, k] = warmList.shift(); try { warmStages(type, sizedMesh(type, 0, true), warmJobs, k); return true; } catch (e) {} }
   return false;
 }
 // A GAME WITH NO FOOD IN IT (Search & Destroy, once it's cleared it all away: snd.js): what the food keeps for next time is let go of,
@@ -939,11 +961,23 @@ function foodMatStandIns(scene) {
   const ms = [foodMat, foodPrintMat(), brandLambert()], all = ms.flatMap(m => { const b = new THREE.InstancedMesh(g, m, 1); b.setMatrixAt(0, new THREE.Matrix4()); return [new THREE.Mesh(g, m), b]; });
   for (const o of all) { o.frustumCulled = false; o.raycast = () => {}; o.layers.set(31); o.name = 'food surface warm-up'; scene.add(o); }
 }
-const sizedMesh = (type, v) => {
-  if (NEW_ON) { const o = itemObject(type, v, HI_NEAR); if (o) { const k = bigFor(FOODS[type]); if (k !== 1) o.scale.multiplyScalar(k); return o; } }      // (a new model, when they're on and it's in: newitems.js)
+// THE DRINK IN A NEW MODEL (newitems.js: the wine glass and the paper cup are only the vessel): the game's own drink,
+// in the colours levelCut knows (LIQUID), so it goes down as it's drunk. Made once, fitted to the model's inside
+const fillCache = {};
+function fillGeo(type, v) {
+  const k = type + (v ? 1 : 0); if (fillCache[k]) return fillCache[k]; let g;
+  if (type === 'wine') g = merge([part(new THREE.LatheGeometry([[0, -0.0095], [0.012, -0.0085], [0.019, -0.003], [0.026, 0.004], [0.031, 0.012], [0.033, 0.022], [0, 0.022]].map(([x, y]) => new THREE.Vector2(x, y)), 24), v ? 0xf2e2a0 : 0x7a0a24)]);
+  else { const p = [part(cyl(0.0295, 0.0212, 0.072, 20), v ? 0xff8a00 : 0x3a1a0a, [0, -0.004, 0])];
+    for (let i = 0; i < 4; i++) p.push(part(box(0.014, 0.014, 0.014), 0xf0faff, [Math.cos(i * 1.6) * 0.014, 0.031, Math.sin(i * 1.6) * 0.014], [i, i * 2, 0]));
+    p.push(part(cyl(0.003, 0.003, 0.12, 6), v ? 0x2a8aff : 0xff3a3a, [0.012, 0.04, 0], [0, 0, -0.2])); g = merge(p); }
+  g.userData.keepCPU = true; return (fillCache[k] = g);
+}
+function newFill(lod, type, v) { if (type !== 'wine' && type !== 'soft') return; for (const L of lod.levels) L.object.add(new THREE.Mesh(fillGeo(type, v), vcLambert)); }
+const sizedMesh = (type, v, warming = false) => {
+  if (NEW_ON) { const o = itemObject(type, v, HI_NEAR); if (o) { newFill(o, type, v); const k = bigFor(FOODS[type]); if (k !== 1) o.scale.multiplyScalar(k); return o; } }      // (a new model, when they're on and it's in: newitems.js)
   let m = meshFor(type, v);
-  const nf = NEW_ON && HIALL[type] ? newFood(type) : null;      // (a food's new close-up: newitems.js)
-  if (nf) { const lod = new THREE.LOD(), hk = '~' + type, make = () => sealSolid(solidOnly(nf.geo(), type)), hg = closeUp(hk, make); lod.addLevel(new THREE.Mesh(hg, nf.mat), 0); lod.addLevel(m, HI_NEAR); lod.userData.newModel = type; m = lod; queueFar(type, () => closeUp(hk, make)); }
+  const nf = NEW_ON && HIALL[type] ? newFood(type, warming) : null;      // (a food's new close-up: newitems.js)
+  if (nf) { const lod = new THREE.LOD(), hk = '~' + type, make = () => { const g = sealSolid(solidOnly(nf.geo(), type)); g.userData.newModel = type; return g; }, hg = closeUp(hk, make); lod.addLevel(new THREE.Mesh(hg, nf.mat), 0); lod.addLevel(m, HI_NEAR); lod.userData.newModel = type; m = lod; queueFar(type, () => closeUp(hk, make)); }
   else if (HIALL[type]) { const lod = new THREE.LOD(); lod.addLevel(new THREE.Mesh(hiOf(type), PRINTED.has(type) ? foodPrintMat() : foodMat), 0); lod.addLevel(m, HI_NEAR); m = lod; queueFar(type, () => hiOf(type)); }
   else if (type === 'pint') { const lod = new THREE.LOD(); lod.addLevel(new THREE.Mesh(pintGeo(), pintMat()), 0); lod.addLevel(m, HI_NEAR); m = lod; }
   else if (PROP[type]) { const lod = new THREE.LOD(), hi = new THREE.Mesh(propGeo(type), foodMat); hi.name = type + ' close up'; addItemNodes(hi, type); lod.addLevel(hi, 0); lod.addLevel(m, HI_NEAR); m = lod; }      // (the soda gun, shake and dart made like the guns close up, in the food look: weapons/items.js PROP; their hold on the close-up's nodes)      // (the detailed pint close up: pint.js)
