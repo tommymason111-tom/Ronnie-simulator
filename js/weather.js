@@ -20,6 +20,8 @@
 // Imposter's lights-out and its fog are left in charge while they're on (see dim() in imposter.js and fogLock).
 import * as THREE from 'three';
 import { weatherSound, thunder } from './audio.js';
+import { late, breath } from './breath.js';
+import { drawInTurns, readBack } from './drawturns.js';
 
 // ---------------------------------------------------------------- the kinds of weather
 // cloud cover, how dark it gets, rain, snow, hail, wind, fog, lightning, heat (all 0..1); fine: drizzle-sized drops
@@ -173,7 +175,7 @@ function skyDir(tod, decl, south, out) {
 }
 
 // ---------------------------------------------------------------- the map of the level (see the top)
-function buildMap(renderer, scene, room, outdoor) {
+async function buildMap(renderer, scene, room, outdoor) {
   if (!outdoor) {      // all indoors: one texel says so
     const d = new Uint8Array([255, 0, 255, 255]), t = new THREE.DataTexture(d, 1, 1); t.needsUpdate = true; t.userData.keep = true;
     return { tex: t, box: { x0: -1e4, z0: -1e4, w: 2e4, d: 2e4 }, res: 1, data: d, inside: () => 1, top: () => 13 };
@@ -201,21 +203,21 @@ function buildMap(renderer, scene, room, outdoor) {
   const was = { bg: scene.background, fog: scene.fog, ov: scene.overrideMaterial, obr: scene.onBeforeRender, rt: renderer.getRenderTarget(), cc: renderer.getClearColor(new THREE.Color()), ca: renderer.getClearAlpha(), sh: renderer.shadowMap.autoUpdate, xr: renderer.xr.enabled };
   try {
     scene.background = null; scene.fog = null; scene.overrideMaterial = hm; scene.onBeforeRender = () => {}; renderer.shadowMap.autoUpdate = false; renderer.xr.enabled = false;
-    renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.render(scene, cam); renderer.readRenderTargetPixels(rt, 0, 0, RES, RES, buf);
+    renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 1); renderer.clear(); await drawInTurns(renderer, scene, cam); await readBack(renderer, rt, RES, RES, buf);
   } catch (e) { console.warn('weather map', e); }
   finally { scene.background = was.bg; scene.fog = was.fog; scene.overrideMaterial = was.ov; scene.onBeforeRender = was.obr; renderer.setRenderTarget(was.rt); renderer.setClearColor(was.cc, was.ca); renderer.shadowMap.autoUpdate = was.sh; renderer.xr.enabled = was.xr; for (const o of hidden) o.visible = true; rt.dispose(); hm.dispose(); }
   const data = new Uint8Array(RES * RES * 4), indoors = room.indoors || (() => false), sx = W / RES, sz = D / RES;
   const enc = (h) => Math.max(0, Math.min(255, Math.round((h + 1) / 14 * 255)));
-  for (let j = 0; j < RES; j++) for (let i = 0; i < RES; i++) {
+  for (let j = 0; j < RES; j++) { if (late()) await breath(); for (let i = 0; i < RES; i++) {
     const x = x0 + (i + 0.5) * sx, z = z0 + (j + 0.5) * sz, r = RES - 1 - j, p = (r * RES + i) * 4;
     const h = ((buf[p] * 256 + buf[p + 1]) / 65535) * 16 - 1, inn = indoors(x, z), q = (j * RES + i) * 4;
     data[q] = inn ? 255 : 0; data[q + 1] = 0; data[q + 2] = inn ? Math.max(enc(h), enc(4.2)) : enc(h); data[q + 3] = 255;
-  }
+  } }
   // lamp light at night: a warm pool under every lamp outdoors (street lights, the garden's lights)
   const pools = [], L = room.kitLights || {}, lw = new Float32Array(RES * RES), ly = new Float32Array(RES * RES);
   for (const h of (L.halos && L.halos.list) || []) if (h[3] >= 0.5) pools.push([h[0], h[1], h[2], 1.4 + h[3] * 2.3, 0.85]);
   for (const [, list] of L.lamps || []) for (const l of list) pools.push([l[0], l[1], l[2], 1.2 + l[3] * 6, 0.2]);
-  for (const [x, y, z, R0, k] of pools) {
+  for (const [x, y, z, R0, k] of pools) { if (late()) await breath();
     if (indoors(x, z) || y > 9) continue; const R = R0 * (0.75 + Math.min(1, y / 5) * 0.25);
     const i0 = Math.max(0, Math.floor((x - R - x0) / sx)), i1 = Math.min(RES - 1, Math.ceil((x + R - x0) / sx)), j0 = Math.max(0, Math.floor((z - R - z0) / sz)), j1 = Math.min(RES - 1, Math.ceil((z + R - z0) / sz));
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const dx = x0 + (i + 0.5) * sx - x, dz = z0 + (j + 0.5) * sz - z, d = Math.hypot(dx, dz) / R; if (d >= 1) continue;
@@ -454,7 +456,7 @@ function sway(m, amt, inst) { if (!m || m.userData.wxSway) return; m.userData.wx
       transformed.xz += uWxWind.xz * k * (0.55 + 0.45 * sin(ph)) + vec2(sin(ph * 2.3 + wb.y * 3.0), cos(ph * 1.9 + wb.x)) * k * 0.25; }`); };
   m.customProgramCacheKey = () => 'wxsway' + (inst ? 'i' : '') + amt; m.needsUpdate = true; }
 
-export function setupWeather({ renderer, scene, room, camera, place }) {
+export async function setupWeather({ renderer, scene, room, camera, place }) {
   const outdoor = OUTDOOR.has(place), PL = PLACE[place] || PLACE.bedroom;
   const S = { want: 'auto', time: 'cycle', type: 'clear', tod: 0.36, daySecs: DAY_SECS, autoT: 200 + Math.random() * 120, host: true, t: 0 };
   // remembered on this device (and ?wx=rain&tod=0.9 in the address, for testing)
@@ -466,7 +468,7 @@ export function setupWeather({ renderer, scene, room, camera, place }) {
   const acc = { wet: P.rain > 0.2 ? 0.8 : 0, snowLie: P.snow > 0.2 ? 0.7 : 0, drift: new THREE.Vector2(), fall: 0, cloudDrift: new THREE.Vector2(), flash: 0, flashT: 0, boltT: 6, boltK: 0, boltA: 0, thunderAt: -1, thunderD: 0, gust: 0, gustT: 0, inside: 0 };
 
   // -- the map, and every lit surface pointed at it
-  const map = buildMap(renderer, scene, room, outdoor);
+  const map = await buildMap(renderer, scene, room, outdoor);
   setMask(map.tex);
   Object.assign(U.wxBox, { x: map.box.x0, y: map.box.z0, z: 1 / map.box.w, w: 1 / map.box.d });
   if (!scene.fog) scene.fog = new THREE.Fog(0x9db7ff, 1e4, 2e4);      // (every place has a fog from the start, so no shader changes when it's needed)

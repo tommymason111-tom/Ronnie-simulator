@@ -10,6 +10,8 @@
 //    things that never change and are never let go of.
 import * as THREE from 'three';
 import { letGo, sweepNow } from './letgo.js';
+import { CORE, crewNow } from './crew.js';
+import { late, breath } from './breath.js';
 
 const SEEN = { geo: new Set(), mat: new Set(), tex: new Set() };
 const KEEP = new WeakSet();
@@ -53,44 +55,39 @@ export function sweep(scene, extra) {
 // a shape whose copy is let go of (nothing can read it back, so nothing sees the change): its normals and colours sent to
 // the chip as 16-bit numbers instead of 32-bit ones (the level's colours and normals are a third of its ~125MB of shapes
 // on the chip; 16 bits is finer than the screen can show either: the picture's identical)
-function compact(g) {
-  for (const [k, T, lo, n] of [['normal', Int16Array, -1, 3], ['color', Uint16Array, 0, 3], ['surf', Int16Array, -1, 4]]) { const a = g.attributes[k];
-    if (!a || a.isInterleavedBufferAttribute || !(a.array instanceof Float32Array) || a.itemSize !== n) continue;
-    const s = a.array, max = T === Int16Array ? 32767 : 65535; let ok = true; for (let i = 0; i < s.length; i++) if (!(s[i] >= lo && s[i] <= 1)) { ok = false; break; }
-    if (!ok) continue;      // (a colour over 1, a normal that isn't one: kept as it is)
-    const d = new T(s.length); for (let i = 0; i < s.length; i++) d[i] = Math.round(s[i] * max);
-    const na = new THREE.BufferAttribute(d, n, true); na.name = a.name; g.setAttribute(k, na); }
-  share(g);
-}
 // ...and every corner that's exactly the same as one before it (same place, normal, colour, uv) sent once, with a list of
 // which corners each triangle uses: the level's boxes and cylinders repeat ~40% of their corners (~20MB less on the
-// chip at the pub; the same triangles in the same order: the picture's identical)
+// chip at the pub; the same triangles in the same order: the picture's identical). (The sums: levels/bakecore.js pack)
 const SHARE = ['position', 'normal', 'color', 'uv', 'uv1', 'surf'];      // (surf: what a part is made of, levels/surface.js)
-// (its working space, kept and reused: a new lookup table and list for every shape was ~110MB thrown away loading the pub,
-// all in the one long step a phone is most likely to close the page in; tests/memsweep, 2.31.224)
-let SH_TABLE = new Int32Array(0), SH_REMAP = new Uint32Array(0);
-function share(g) {
-  const keys = Object.keys(g.attributes), A = keys.map(k => g.attributes[k]), P = g.attributes.position;
-  if (g.index || !P || !keys.every(k => SHARE.includes(k)) || A.some(a => !a.array || a.isInterleavedBufferAttribute || a.isInstancedBufferAttribute) || (g.morphAttributes && Object.keys(g.morphAttributes).length)) return;
-  const n = P.count; if (n < 6) return;
-  const raw = A.map(a => ({ v: a.array, s: a.itemSize }));
-  const same = (i, j) => { for (const { v, s } of raw) for (let c = 0; c < s; c++) if (v[i * s + c] !== v[j * s + c]) return false; return true; };
-  const pb = new Uint32Array(P.array.buffer, P.array.byteOffset, n * 3);
-  let size = 1; while (size < n * 2) size <<= 1;
-  if (SH_TABLE.length < size) SH_TABLE = new Int32Array(size);
-  if (SH_REMAP.length < n) SH_REMAP = new Uint32Array(n);
-  const table = SH_TABLE.fill(-1, 0, size), remap = SH_REMAP, first = [];
-  for (let i = 0; i < n; i++) {
-    let h = (Math.imul(pb[i * 3] ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(pb[i * 3 + 1], 0xc2b2ae35) ^ Math.imul(pb[i * 3 + 2], 0x27d4eb2f)) >>> 0;
-    for (const { v, s } of raw) if (v !== P.array) for (let c = 0; c < s; c++) h = Math.imul(h ^ (v[i * s + c] * 4099 | 0), 0x01000193) >>> 0;
-    let k = h & (size - 1);
-    for (;;) { const e = table[k]; if (e < 0) { table[k] = first.length; remap[i] = first.length; first.push(i); break; } if (same(first[e], i)) { remap[i] = e; break; } k = (k + 1) & (size - 1); }
-  }
-  const u = first.length; if (u > n * 0.85) return;      // (hardly any repeats: the list would cost more than it saves)
-  for (let ai = 0; ai < A.length; ai++) { const a = A[ai], s = a.itemSize, src = a.array, d = new src.constructor(u * s);
-    for (let j = 0; j < u; j++) for (let c = 0; c < s; c++) d[j * s + c] = src[first[j] * s + c];
-    const na = new THREE.BufferAttribute(d, s, a.normalized); na.name = a.name; g.setAttribute(keys[ai], na); }
-  g.setIndex(new THREE.BufferAttribute(u < 65536 ? Uint16Array.from(remap.subarray(0, n)) : remap.slice(0, n), 1));
+// what pack() is given of a shape: its lists of numbers, and whether its corners can be shared
+function partsOf(g) {
+  const keys = Object.keys(g.attributes), at = keys.map(k => g.attributes[k]);
+  const share = !g.index && !!g.attributes.position && keys.every(k => SHARE.includes(k)) && !at.some(a => !a.array || a.isInterleavedBufferAttribute || a.isInstancedBufferAttribute) && !(g.morphAttributes && Object.keys(g.morphAttributes).length);
+  const A = []; keys.forEach((k, i) => { const a = at[i]; if (a.array && !a.isInterleavedBufferAttribute && (share || ['normal', 'color', 'surf'].includes(k))) A.push({ k, v: a.array, s: a.itemSize, norm: a.normalized }); });
+  return { A, share };
+}
+// ...and what comes back, put on it
+function putParts(g, A, index) {
+  for (const { k, v, s, norm, made } of A) { const a = g.attributes[k]; if (!made) { a.array = v; continue; } const na = new THREE.BufferAttribute(v, s, norm); na.name = a.name; g.setAttribute(k, na); }
+  if (index) g.setIndex(new THREE.BufferAttribute(index, 1));
+}
+function compact(g) { const { A, share } = partsOf(g), index = CORE.pack(A, share); putParts(g, A, index); }
+const canPack = (o) => { const g = o.geometry; return !(!g || KEEP.has(g) || (g.userData && g.userData.keepCPU) || o.isSkinnedMesh || (g.morphAttributes && Object.keys(g.morphAttributes).length)); };
+// THE WHOLE LEVEL PACKED BEFORE IT'S FIRST DRAWN (main.js), by the crew (crew.js), with the screen free meanwhile: every
+// shape made small, then marked to be let go of the moment it's sent (releaseLevelGeometry, below, finds it done). The
+// small ones go over in bundles. A list two shapes share is copied, not handed over: the other still needs it
+const PACKED = new WeakSet();
+export async function packLevel(meshes) {
+  const crew = crewNow(), uses = new Map(), G = [];
+  for (const o of meshes) { if (late()) await breath(); const g = o.geometry; if (!canPack(o) || PACKED.has(g)) continue; PACKED.add(g);
+    if (!g.boundingSphere) g.computeBoundingSphere(); if (!g.boundingBox) g.computeBoundingBox();      // (worked out first: they need the shape)
+    const P = partsOf(g); G.push([g, P]); for (const b of new Set(P.A.map(a => a.v.buffer))) uses.set(b, (uses.get(b) || 0) + 1); }
+  if (!crew) { for (const [g, { A, share }] of G) { if (late()) await breath(); const index = CORE.pack(A, share); putParts(g, A, index); } return; }
+  const size = (P) => P.A.reduce((n, a) => n + a.v.length, 0), jobs = []; let bag = [], n = 0;
+  const send = () => { if (!bag.length) return; const list = bag, w = n; bag = []; n = 0; const T = new Set(); for (const [, { A }] of list) for (const a of A) if (uses.get(a.v.buffer) === 1) T.add(a.v.buffer);
+    jobs.push(crew.ask(-1, { do: 'pack', shapes: list.map(([, P]) => P) }, [...T], w).then(({ shapes }) => { list.forEach(([g], i) => putParts(g, shapes[i].A, shapes[i].index)); })); };
+  for (const q of G.sort((a, b) => size(b[1]) - size(a[1]))) { if (late()) await breath(); bag.push(q); n += size(q[1]); if (n > 400000 || bag.length >= 60) send(); }
+  send(); await Promise.all(jobs);
 }
 // throw away the ordinary-memory copy of the level's shapes, once they're on the graphics chip
 export function releaseLevelGeometry(meshes, max = 120) {
@@ -98,9 +95,9 @@ export function releaseLevelGeometry(meshes, max = 120) {
   let n = 0, bytes = 0;
   for (const o of meshes) { if (n >= max) break; const g = o.geometry; if (!g || KEEP.has(g) || (g.userData && g.userData.keepCPU) || o.isSkinnedMesh || (g.morphAttributes && Object.keys(g.morphAttributes).length)) continue;
     if (!g.boundingSphere) g.computeBoundingSphere(); if (!g.boundingBox) g.computeBoundingBox();      // (worked out first: they need the shape)
-    KEEP.add(g); g.__cpuFreed = true; o.userData.cpuFreed = true; n++; compact(g);
+    KEEP.add(g); g.__cpuFreed = true; o.userData.cpuFreed = true; n++; if (!PACKED.has(g)) compact(g);
     for (const a of [...Object.values(g.attributes), g.index]) if (a && a.array && a.onUpload) { bytes += a.array.byteLength; a.onUpload(function () { this.array = null; }); a.needsUpdate = true; } }
-  if (n) { SH_TABLE = new Int32Array(0); SH_REMAP = new Uint32Array(0); }      // (share()'s working space, ~22MB at the pub, let go once the level's done: it was kept for the whole game, 2.31.225)
+  if (n) CORE.rest();      // (pack()'s working space, ~22MB at the pub, let go once the level's done: it was kept for the whole game, 2.31.225)
   return n;
 }
 // ...and of the photos inside models (characters, hands, food): only once they're actually on the chip. (Pictures the
@@ -292,7 +289,7 @@ export function freeGame(roots, targets = [], renderer = null) {
   }
   for (const rt of targets) { if (!rt || rt.__keep || (rt.texture && rt.texture.userData && rt.texture.userData.keep)) continue; try { rt.dispose(); out.rt++; } catch (e) {} }
   for (const kind of ['geo', 'mat', 'tex']) SEEN[kind].clear();      // (nothing of that game held here any more: the next one's noted as it's seen)
-  LEVELTEX.length = 0; SH_TABLE = new Int32Array(0); SH_REMAP = new Uint32Array(0);
+  LEVELTEX.length = 0; CORE.rest();
   return out;
 }
 // (a game starting: what's made from here on is that game's (a cache made before it is kept as it is, above))

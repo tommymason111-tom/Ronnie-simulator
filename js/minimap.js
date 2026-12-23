@@ -8,6 +8,8 @@
 // Modes put their own marks on it (you, your team, the bomb sites...) and show it two ways: a small map that turns with
 // you (under the top-left box: tap it for the big one) and the big map, north up, with a CLOSE button.
 import * as THREE from 'three';
+import { late, breath } from './breath.js';
+import { readBack } from './drawturns.js';
 
 const CUT = 2.25;      // (how far above the floor the level's cut off: under the ceilings, over the furniture)
 
@@ -19,7 +21,7 @@ function texAvg(t, cache) {
 }
 
 // the plan: { cv (a canvas, north up: x across, z down), x0, z0, w, d (metres), ppm (pixels a metre) }
-export function buildPlan(renderer, scene, room, opts = {}) {
+export async function buildPlan(renderer, scene, room, opts = {}) {
   const B = room.bounds || { x0: -10, x1: 10, z0: -10, z1: 10 }, pad = opts.pad ?? 2;
   const x0 = B.x0 - pad, x1 = B.x1 + pad, z0 = B.z0 - pad, z1 = B.z1 + pad, W = x1 - x0, D = z1 - z0;
   const ppm = Math.min(28, 1024 / Math.max(W, D)), RW = Math.max(16, Math.round(W * ppm)), RH = Math.max(16, Math.round(D * ppm));
@@ -55,7 +57,8 @@ export function buildPlan(renderer, scene, room, opts = {}) {
   const was = { bg: scene.background, fog: scene.fog, ov: scene.overrideMaterial, obr: scene.onBeforeRender, rt: renderer.getRenderTarget(), cc: renderer.getClearColor(new THREE.Color()), ca: renderer.getClearAlpha(), sh: renderer.shadowMap.autoUpdate, xr: renderer.xr.enabled };
   let ok = false;
   try { scene.background = null; scene.fog = null; scene.overrideMaterial = mat; scene.onBeforeRender = () => {}; renderer.shadowMap.autoUpdate = false; renderer.xr.enabled = false;
-    renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(scene, cam); renderer.readRenderTargetPixels(rt, 0, 0, RW, RH, buf); ok = true;
+    renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(scene, cam);      // (in one go: the weather's map, made just before, already sent every shape to the chip, in turns)
+    await readBack(renderer, rt, RW, RH, buf); ok = true;
   } catch (e) { console.warn('map', e); }
   finally { scene.background = was.bg; scene.fog = was.fog; scene.overrideMaterial = was.ov; scene.onBeforeRender = was.obr; renderer.setRenderTarget(was.rt); renderer.setClearColor(was.cc, was.ca); renderer.shadowMap.autoUpdate = was.sh; renderer.xr.enabled = was.xr;
     for (const o of hidden) o.visible = true; for (const [o, f] of hooked) o.onBeforeRender = f; rt.dispose(); mat.dispose(); }
@@ -64,13 +67,13 @@ export function buildPlan(renderer, scene, room, opts = {}) {
   const cv = document.createElement('canvas'); cv.width = RW; cv.height = RH; const g = cv.getContext('2d'), img = g.createImageData(RW, RH), o = img.data;
   const H = new Float32Array(RW * RH), S = (v) => Math.round(255 * Math.pow(Math.min(1, v / 255), 1 / 2.2));
   for (let j = 0; j < RH; j++) for (let i = 0; i < RW; i++) { const p = ((RH - 1 - j) * RW + i) * 4; H[j * RW + i] = buf[p + 3] ? buf[p + 3] / 255 * 4 - 1 : -9; }
-  for (let j = 0; j < RH; j++) for (let i = 0; i < RW; i++) {
+  for (let j = 0; j < RH; j++) { if (late()) await breath(); for (let i = 0; i < RW; i++) {
     const p = ((RH - 1 - j) * RW + i) * 4, q = (j * RW + i) * 4, h = H[j * RW + i];
     if (h < -5) { o[q] = 34; o[q + 1] = 44; o[q + 2] = 40; o[q + 3] = 255; continue; }      // (nothing there: off the edge)
-    const hl = i > 1 && j > 1 ? H[(j - 2) * RW + i - 2] : h, hn = Math.max(...[[-1, 0], [1, 0], [0, -1], [0, 1]].map(([a, b]) => { const ii = i + a, jj = j + b; return ii >= 0 && jj >= 0 && ii < RW && jj < RH ? Math.abs(H[jj * RW + ii] - h) : 0; }));
+    const hl = i > 1 && j > 1 ? H[(j - 2) * RW + i - 2] : h, hn = Math.max(i > 0 ? Math.abs(H[j * RW + i - 1] - h) : 0, i + 1 < RW ? Math.abs(H[j * RW + i + 1] - h) : 0, j > 0 ? Math.abs(H[(j - 1) * RW + i] - h) : 0, j + 1 < RH ? Math.abs(H[(j + 1) * RW + i] - h) : 0);
     let k = 1 + Math.max(-0.35, Math.min(0.2, (h - hl) * 0.9)); if (hl - h > 0.15) k *= 0.72; if (hn > 0.22) k *= 0.62;      // (lit from the top left, a shadow below anything taller, an outline round the edges)
     k *= 0.9 + Math.min(0.25, Math.max(0, h - base) * 0.12);      // (the higher, the lighter)
-    o[q] = Math.min(255, S(buf[p]) * k); o[q + 1] = Math.min(255, S(buf[p + 1]) * k); o[q + 2] = Math.min(255, S(buf[p + 2]) * k); o[q + 3] = 255; }
+    o[q] = Math.min(255, S(buf[p]) * k); o[q + 1] = Math.min(255, S(buf[p + 1]) * k); o[q + 2] = Math.min(255, S(buf[p + 2]) * k); o[q + 3] = 255; } }
   g.putImageData(img, 0, 0);
   // the walls: the level's tall collision boxes, dark with a light edge
   const P = (x, z) => [(x - x0) * ppm, (z - z0) * ppm];

@@ -9,6 +9,8 @@
 // the last material using one throws the program away, and it was built all over again the next time).
 // Nothing here changes how anything looks.
 import * as THREE from 'three';
+import { late, breath } from './breath.js';
+import { drawInTurns } from './drawturns.js';
 
 const KEY = 'rs_shader_sigs', MAX_LEARNT = 80, BATCH = 4, NO_KIDS = Object.freeze([]);
 // first letter: the material (L Lambert, B Basic, P Phong, S sprite, K line); then m: picture, v: vertex colours,
@@ -86,6 +88,37 @@ export function warmShaders(renderer, scene, camera) {
   q.all = (async () => { let p = q.p, r = await p; while (tail !== p) { p = tail; r = await p.catch(() => r); } return r; })();
   return q.all;
 }
+// one thing for each material on each kind of thing: what makes a program of its own
+function oneOfEach(scene, only, one = new Map()) {
+  (only ? scene.traverseVisible : scene.traverse).call(scene, o => { if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !o.material || only && !only(o)) return;
+    const k = [].concat(o.material).map(m => m && m.id).join(',') + (o.isInstancedMesh ? 'i' : '') + (o.instanceColor ? 'c' : '') + (o.isSkinnedMesh ? 's' : '') + (o.isBatchedMesh ? 'b' : '') + (o.morphTargetInfluences ? 'm' : '') + (o.receiveShadow ? 'r' : '');
+    if (!one.has(k)) one.set(k, o); });
+  return one;
+}
+// their programs asked for, a few at a time (false: the game's gone meanwhile)
+async function compileEach(renderer, scene, camera, one) {
+  let made = 0;
+  for (const o of one.values()) for (const m of [].concat(o.material)) { if (!m) continue; if (late()) await breath();
+    const n = renderer.info.programs.length, kids = o.children, mats = o.material; o.children = NO_KIDS; o.material = m;
+    try { renderer.compile(o, camera, scene); } catch (e) { console.warn('shader warm-up', e); } finally { o.children = kids; o.material = mats; }
+    made += renderer.info.programs.length - n;
+    if (made >= BATCH) { made = 0; await calm(renderer); } if (GONE.has(scene)) return false; }
+  return true;
+}
+// BEFORE A LEVEL'S FIRST FRAME (2.31.477): that frame built every program it needed, one after another with the page stopped
+// (5 s of a pub's loading). They're built here instead, a few at a time in the background, then each is drawn with once, into
+// one pixel behind the loading screen, a few a turn (a phone's chip finishes making a program the first time it draws with it)
+// What the first view has in it comes first; the rest while there's time (WARM_MS), so it's ready when you turn round
+const WARM_MS = 4000;
+export async function warmFirst(renderer, scene, camera) {
+  scene.updateMatrixWorld(); camera.updateMatrixWorld(); const see = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  const one = oneOfEach(scene, o => !o.frustumCulled || o.isSprite || see.intersectsObject(o)), first = new Set(one.values()); oneOfEach(scene, () => true, one);
+  if (!await compileEach(renderer, scene, camera, one)) return; await waitReady(renderer); if (GONE.has(scene)) return;
+  // (the canvas made tiny for it: at its real size each turn put a whole blank screen up, 200 ms of a software-drawn page's time)
+  const was = renderer.getSize(new THREE.Vector2()), o = { all: true, dot: true, meshes: 3, settle: true }, until = performance.now() + WARM_MS; renderer.setSize(4, 4, false);
+  try { await drawInTurns(renderer, scene, camera, { ...o, only: first, until: until + 2000 }); await drawInTurns(renderer, scene, camera, { ...o, only: new Set([...one.values()].filter(m => !first.has(m))), until }); }
+  finally { const now = renderer.getSize(new THREE.Vector2()); if (now.x === 4 && now.y === 4 && !GONE.has(scene)) renderer.setSize(was.x, was.y, false); }      // (turned round meanwhile: main.js fitCamera has already sized it)
+}
 const dropped = (grp, mine) => { grp.removeFromParent(); for (const o of grp.children) if (o.geometry) o.geometry.dispose(); for (const m of mine) try { m.dispose(); } catch (e) {} return { skipped: true }; };
 async function warmOnce(renderer, scene, camera) {
   if (GONE.has(scene)) return { skipped: true };
@@ -102,19 +135,12 @@ async function warmOnce(renderer, scene, camera) {
   // (~45 programs in one long task, or all building side by side) is a big moment for a phone's graphics on top of the
   // level going up (an iPhone closed the page loading a first Search & Destroy: tests/shaderburst.test.mjs).
   // One of each material on each kind of thing: the same programs renderer.compile(scene) made, just spread out
-  const one = new Map(); scene.traverse(o => { if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !o.material) return;
-    const k = [].concat(o.material).map(m => m && m.id).join(',') + (o.isInstancedMesh ? 'i' : '') + (o.instanceColor ? 'c' : '') + (o.isSkinnedMesh ? 's' : '') + (o.isBatchedMesh ? 'b' : '') + (o.morphTargetInfluences ? 'm' : '') + (o.receiveShadow ? 'r' : '');
-    if (!one.has(k)) one.set(k, o); });
+  const one = oneOfEach(scene);
   // (each thing alone, a material at a time: renderer.compile builds everything under what it's handed, so a model's root
   // took the whole model's programs in one go, 22 at once now and then on a first visit (whenever the level's first frame
   // hadn't built them before the warm-up got there), and a thing with a list of materials all of them (12 at once). Its
   // branch and the rest of its list are let go of just while it's built, and put straight back: compile doesn't wait)
-  let made = 0;
-  for (const o of one.values()) for (const m of [].concat(o.material)) { if (!m) continue;
-    const n = renderer.info.programs.length, kids = o.children, mats = o.material; o.children = NO_KIDS; o.material = m;
-    try { renderer.compile(o, camera, scene); } catch (e) { console.warn('shader warm-up', e); } finally { o.children = kids; o.material = mats; }
-    made += renderer.info.programs.length - n;
-    if (made >= BATCH) { made = 0; await calm(renderer); if (GONE.has(scene)) return dropped(grp, mine); } }
+  if (!await compileEach(renderer, scene, camera, one)) return dropped(grp, mine);
   await waitReady(renderer); if (GONE.has(scene)) return dropped(grp, mine);
   // sunny places draw shadows too, with their own programs: one hidden 1-pixel frame with everything in it builds them
   if (renderer.shadowMap.enabled && !renderer.xr.isPresenting) {
