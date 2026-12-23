@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import * as K from '../emotekit/kitb.js';
 import { part, merge } from '../geo.js';
-import { pintModel } from '../pint.js';
+import { pintModel, pintRadius, setPintLevel, PINT } from '../pint.js';
 import { spatulaModel, SPAT_AT } from '../emotekit/ian.js';
 
 const { X, Y, Z, ramp, mixv, dirN, eq, atOf, atFor, inHandQ } = K;
@@ -54,15 +54,17 @@ function frontman(em, t) {
 
 // ===================================================================== CONNOR
 // A PINT: a sip of his stout, the foam it leaves on his lip, wiped off with the back of his other hand
+// (held as the can is, its side in his palm: CAN_Q below)
+const CAN_Q = eq([0, 0, Math.PI / 2]), CAN_P = [0, -0.03, -0.065], PINT_AT = [-0.012, -0.012 - pintRadius(PINT.gY), -0.062], PINT_RIM = atOf(PINT_AT, [0, PINT.top, pintRadius(PINT.top)], CAN_Q);
 const foam = () => K.mesh(K.geo('id_foam', () => merge([-1, 0, 1].map(i => part(new THREE.SphereGeometry(0.0085, 10, 6), 0xf6ead2, [i * 0.0115, -0.0018 * Math.abs(i), -0.002 * Math.abs(i)], [0, 0, 0], [1, 0.62, 0.55])))), K.VC(), 'foam');
 function stout(em, t) {
   const P = em.c.rag.pose, D = em.dur, on = bump(t, 0.05, 0.6, D - 0.55, D - 0.05), sip = bump(t, 0.9, 1.45, 2.5, 3.0), wipe = bump(t, 3.45, 3.85, 4.25, 4.65), w = ramp(t, 3.85, 4.2), tilt = sip * (0.75 + 0.3 * ramp(t, 1.4, 2.4));
   em.legsStand(0.11);
   turn(P, 'chest', -0.05 * sip); turn(P, 'head', -0.26 * sip + 0.08 * wipe, -0.12 * wipe);
-  hang(em); em.standArms('R', -1, mixv([0.2, -1, 0.05], [0.24, -0.9, 0.3], on), mixv([0.12, -1, 0.15], [-0.22, 0.12, 0.97], on));
-  K.sip(em, 'R', sip, tilt);
-  const p = em.prop('pint', pintModel); em.holdGlass(p, 'R', { tilt, drink: sip, lvl: 1 - 0.18 * ramp(t, 1.4, 2.5), visible: t > 0.05 && t < D - 0.12 });
-  p.scale.setScalar(em.kH * outK(t, D)); K.late(em, () => { p.scale.setScalar(em.kH * outK(t, D)); });
+  hang(em);
+  const pole = K.dirW(em, -0.8, -0.8, -0.1, _v2), cAl = [0.3, 0.05, 0.95], cBk = [-0.95, 0, 0.3], d = [0, Math.sin(tilt), Math.cos(tilt)], db = [-1, 0, 0];
+  K.reach(em, 'R', K.at(em, -0.2, 1.13, 0.34, _v), CAN_P, cAl, cBk, pole, on); if (sip > 0) K.reach(em, 'R', K.mouth(em, -0.006, 0.002, _v), PINT_RIM, d, db, pole, sip);
+  const p = em.prop('pint', pintModel); p.userData.k = outK(t, D); p.visible = t > 0.05 && t < D - 0.12; if (!em.warm) setPintLevel(p, 1 - 0.18 * ramp(t, 1.4, 2.5), tilt); K.hold(em, p, 'R', PINT_AT, null, CAN_Q);
   // the foam: there when the glass comes away, gone as the hand goes across
   const f = em.prop('foam', foam), fk = ramp(t, 2.3, 2.45) * (1 - ramp(w, 0.3, 0.75)); f.visible = fk > 0.02; f.userData.k = Math.max(0.01, fk);
   K.late(em, () => { if (!f.parent) return; K.mouthNow(em, 0.012, 0.001, f.position, f.quaternion); f.scale.setScalar(em.kH * f.userData.k); });
@@ -70,7 +72,8 @@ function stout(em, t) {
   const al = [-0.93, 0.3, 0.12], bk = [-0.1, 0.1, -1];
   if (wipe > 0) K.reach(em, 'L', K.mouth(em, 0.006, 0.006, _v).add(K.dirW(em, (0.03 + 0.05 * w) * em.kH, 0, 0, _v2)), [0, 0.016, -0.1], al, bk, K.dirW(em, 0.9, -0.7, 0.3, _v2), wipe);
   K.face(em, { shut: 0.65 * sip + 0.3 * wipe, jaw: 0.14 * sip, brow: 0.35 * bump(t, 2.9, 3.1, 3.4, 3.7), smile: 0.5 * bump(t, 4.3, 4.6, D - 0.4, D) });
-  return { hand: { L: wipe > 0.4 ? { thumb: 0.4, index: 0.35, middle: 0.4, ring: 0.45, pinky: 0.5 } : undefined, R: 'grip' }, along: wipe > 0 ? { L: dirN(HANG.L.al, al, wipe) } : null, back: wipe > 0 ? { L: dirN(HANG.L.bk, bk, wipe) } : null };
+  return { hand: { L: wipe > 0.4 ? { thumb: 0.4, index: 0.35, middle: 0.4, ring: 0.45, pinky: 0.5 } : undefined, R: on > 0.3 ? K.GRIP.can : undefined },
+    along: { R: dirN(dirN(HANG.R.al, cAl, on), d, sip), ...(wipe > 0 ? { L: dirN(HANG.L.al, al, wipe) } : null) }, back: { R: dirN(dirN(HANG.R.bk, cBk, on), db, sip), ...(wipe > 0 ? { L: dirN(HANG.L.bk, bk, wipe) } : null) } };
 }
 // TRYING NOT TO: bolt upright, arms pinned to his sides, and his right foot starts tapping. He catches it, stops it,
 // looks up as if nothing happened... and out it goes again, the toe pointed this time
@@ -81,7 +84,7 @@ function itchy(em, t) {
   const r = em.c.rag, P = r.pose, D = em.dur, on = bump(t, 0.05, 0.45, D - 0.4, D - 0.05), B = 0.3, a = bump(t, 0.7, 0.85, 2.3, 2.42), pt = bump(t, 3.7, 3.95, 4.95, 5.2);
   const tap = a * Math.pow(Math.max(0, Math.sin((t - 0.7) / B * Math.PI)), 1.0) * (0.5 + 0.5 * ramp(t, 0.8, 1.8)), tp = pt * Math.max(0, Math.sin((t - 3.95) / B * Math.PI)), down = bump(t, 1.75, 2.0, 2.6, 2.85), away = bump(t, 2.95, 3.2, 3.7, 4.0);
   em.legsStand(0.06);
-  for (const [S, sx] of [['L', 1], ['R', -1]]) { r.aim('uArm' + S, sx * (0.2 - 0.0 * on), -1, 0.05 - 0.07 * on); r.aim('lArm' + S, sx * 0.13, -1, 0.15 - 0.13 * on); }
+  for (const [S, sx] of [['L', 1], ['R', -1]]) { r.aim('uArm' + S, sx * 0.2, -1, 0.05 - 0.07 * on); r.aim('lArm' + S, sx * 0.13, -1, 0.15 - 0.13 * on); }
   turn(P, 'chest', -0.06 * on); turn(P, 'head', -0.1 * on + 0.5 * down, 0.5 * away - 0.16 * down, 0);
   // tapping: on the heel, the toes up and down; then the foot out in front, its toe tapping
   if (!em.warm) { K.legTo(em, 'R', ankle(em, 'R', 0.012 * tap + 0.03 * pt + 0.035 * tp, 0.17 * pt, 0.02 * pt), K.dirW(em, -0.15, 0.1, 1, _v2)); foot(em, 'R', -0.34 * tap + 0.42 * pt); }
@@ -99,7 +102,7 @@ const canTex = () => K.tex('id_can', 512, 256, (g, w, h) => { g.fillStyle = '#cc
 const CAN = [[0, -0.056], [0.026, -0.0605], [0.033, -0.052], [0.033, -0.045], [0.033, 0.045], [0.0315, 0.052], [0.0285, 0.0575], [0.0285, 0.0612], [0.0265, 0.0612], [0.026, 0.0565], [0, 0.0565]];
 const canGeo = () => K.geo('id_can', () => { const g = K.lathe(CAN, 24), U = g.attributes.uv, n = CAN.length; for (let i = 0; i < U.count; i++) { const j = i % n; U.setY(i, j === 3 ? 0.12 : j === 4 ? 0.88 : j < 3 ? 0.03 : 0.97); } return g; });
 const canMesh = () => K.mesh(canGeo(), K.phong('id_canM', { map: canTex(), shininess: 80, specular: 0x777777 }), 'can');
-const CAN_AT = [-0.005, -0.045, -0.062], CAN_Q = eq([0, 0, Math.PI / 2]), CAN_RIM = atOf(CAN_AT, [0, 0.0612, 0.0255], CAN_Q), CAN_P = [0, -0.03, -0.065];
+const CANG = { thumb: 0.55, index: 0.64, middle: 0.67, ring: 0.7, pinky: 0.74 }, CAN_AT = [-0.005, -0.045, -0.062], CAN_RIM = atOf(CAN_AT, [0, 0.0612, 0.0255], CAN_Q);
 // ONE LEFT?: a swig of his Pepsi Max; not much came out: shaken by his ear, then a look down the hole. Gone
 function can(em, t) {
   const P = em.c.rag.pose, D = em.dur, on = bump(t, 0.05, 0.55, D - 0.55, D - 0.05), up = bump(t, 0.75, 1.2, 2.15, 2.5), a = 0.35 + 1.0 * ramp(t, 1.1, 2.0), ear = bump(t, 2.5, 2.9, 3.95, 4.3), sh = bump(t, 2.95, 3.05, 3.75, 3.9) * Math.sin((t - 2.95) * 27), peer = bump(t, 4.2, 4.55, 5.35, 5.6);
@@ -110,11 +113,11 @@ function can(em, t) {
   let al = dirN(HANG.R.al, C[0].al, on), bk = dirN(HANG.R.bk, C[0].bk, on);
   K.reach(em, 'R', K.at(em, -0.13, 1.16 + 0.08 * peer, 0.3, _v), CAN_P, C[0].al, C[0].bk, pole, on);
   if (up > 0) { const d = [0, Math.sin(a), Math.cos(a)], b = [-1, 0, 0]; K.reach(em, 'R', K.mouth(em, -0.004, 0.003, _v), CAN_RIM, d, b, pole, up); al = dirN(al, d, up); bk = dirN(bk, b, up); }
-  if (ear > 0) { const d = [0.25, 0.8, 0.5], b = [-0.75, 0.05, 0.65]; K.reach(em, 'R', K.onHead(em, -0.17, -0.03, 0.09, _v).add(_v3.set(0, 0.022 * sh * em.kH, 0)), CAN_P, d, b, K.dirW(em, -1, -0.7, 0.1, _v2), ear); al = dirN(al, d, ear); bk = dirN(bk, b, ear); }
+  if (ear > 0) { const d = [0.1, 0.55, 0.8], b = [-0.95, 0, 0.12]; K.reach(em, 'R', K.onHead(em, -0.165, -0.03, 0.1, _v).add(_v3.set(0, 0.022 * sh * em.kH, 0)), CAN_P, d, b, K.dirW(em, -0.7, -1, 0.2, _v2), ear); al = dirN(al, d, ear); bk = dirN(bk, b, ear); }
   if (peer > 0) { const d = [0.3, 0.25, 0.92]; al = dirN(al, d, peer * 0.6); }
   const c = em.prop('can', canMesh); c.userData.k = outK(t, D); c.visible = t > 0.05 && t < D - 0.12; K.hold(em, c, 'R', CAN_AT, null, CAN_Q);
   K.face(em, { jaw: 0.22 * up, shut: 0.6 * up * ramp(t, 1.0, 1.5) + 0.3 * ear, brow: -0.35 * ear + 0.3 * peer, sad: 0.6 * bump(t, 4.6, 4.9, D - 0.3, D) });
-  return { hand: { R: on > 0.3 ? K.GRIP.can : undefined }, along: { R: al }, back: { R: bk } };
+  return { hand: { R: on > 0.3 ? CANG : undefined }, along: { R: al }, back: { R: bk } };
 }
 // ONE MORE GAME: thumbs going on a controller, steering the thing with his whole top half; a near miss, then he's in
 const padGeo = () => K.geo('id_pad', () => { const p = [], W = 0xeceef2, B = 0x1b1c20, G = 0x2c2e35, add = (g, c, pos, rot) => p.push(part(g, c, pos, rot));
@@ -144,17 +147,17 @@ function pad(em, t) {
 
 // ===================================================================== IAN
 // NOT IMPRESSED: arms folded, a slow shake of the head, muttering to himself; a look off to the side, and another shake
+const FOLD = { L: { p: [-0.14, 1.13, 0.24], al: [-0.95, 0.05, -0.1], bk: [0, 0.2, 1] }, R: { p: [0.16, 1.19, 0.29], al: [0.95, 0, -0.22], bk: [0.25, 0.15, 1] } };
 function folded(em, t) {
   const r = em.c.rag, P = r.pose, D = em.dur, on = bump(t, 0.05, 0.6, D - 0.6, D - 0.05), s1 = bump(t, 0.9, 1.2, 2.5, 2.9), away = bump(t, 2.9, 3.3, 4.0, 4.3), s2 = bump(t, 4.2, 4.4, 5.2, 5.5), sh = Math.sin(t * 5.4) * (s1 + 0.7 * s2);
   em.legsStand(0.14);
   turn(P, 'chest', -0.04 * on, 0.05 * away, 0.02 * Math.sin(t * 0.9) * on); turn(P, 'head', 0.1 * on + 0.05 * (s1 + s2), 0.22 * sh - 0.45 * away, 0.05 * away);
   hang(em);
+  // the left forearm across the top of his belly, the right one over it, its hand on his left arm
   const H = { along: {}, back: {} };
-  // the left forearm across him, the right one over it, its hand on his left arm; the left hand tucked under the right arm
-  const T = { L: { p: [-0.11, 1.17, 0.19], al: [-0.97, 0.12, 0.05], bk: [0.05, 0.1, 1] }, R: { p: [0.15, 1.22, 0.235], al: [0.94, 0.25, -0.12], bk: [0.15, 0.2, 1] } };
-  for (const [S, sx] of [['L', 1], ['R', -1]]) { const h = T[S]; K.reach(em, S, K.at(em, ...h.p, _v), [0, -0.012, -0.08], h.al, h.bk, K.dirW(em, sx * 0.75, -1, 0.1, _v2), on); H.along[S] = dirN(HANG[S].al, h.al, on); H.back[S] = dirN(HANG[S].bk, h.bk, on); }
+  for (const [S, sx] of [['L', 1], ['R', -1]]) { const h = FOLD[S]; K.reach(em, S, K.at(em, ...h.p, _v), [0, -0.012, -0.08], h.al, h.bk, K.dirW(em, sx * 0.9, -0.8, 0.1, _v2), on); H.along[S] = dirN(HANG[S].al, h.al, on); H.back[S] = dirN(HANG[S].bk, h.bk, on); }
   K.face(em, { brow: -0.6 * on, angry: 0.3 * on, sad: 0.2 * on, shut: 0.15 * on + 0.3 * s1, jaw: Math.max(K.talk(t, 1.1, 0.5, 0.2), K.talk(t, 1.8, 0.7, 0.24), K.talk(t, 3.4, 0.4, 0.18), K.talk(t, 4.5, 0.6, 0.22)) });
-  return { hand: { L: K.GRIP.flat, R: K.GRIP.cradle }, ...H };
+  return { hand: { L: K.GRIP.cradle, R: K.GRIP.cradle }, ...H };
 }
 // THE SPATULA: turned over in his hand, one side then the other, looked over like a man who takes his barbecue seriously; a nod
 const SP_AX = [0.3, 0.8, 0.5], SP_R = new THREE.Quaternion().setFromAxisAngle(Z, Math.PI / 2);
@@ -171,7 +174,7 @@ function spatula(em, t) {
   const sp = em.prop('spatula', spatulaModel); sp.userData.k = outK(t, D); sp.visible = t > 0.05 && t < D - 0.12; K.hold(em, sp, 'R', SPAT_AT, null, _q2.copy(SP_R).multiply(_q.setFromAxisAngle(Y, roll)).clone());
   K.face(em, { brow: -0.3 * on + 0.6 * nod, shut: 0.18 * on, jaw: 0.05, smile: 0.35 * nod });
   const g = 0.84 - 0.26 * rolling;
-  return { hand: { L: 'fist', R: { thumb: 0.7 - 0.2 * rolling, index: g, middle: g + 0.04, ring: g + 0.06, pinky: g + 0.08 } }, along: { R: dirN(HANG.R.al, fa, on), L: dirN(HANG.L.al, hp.al, on) }, back: { R: dirN(HANG.R.bk, ba, on), L: dirN(HANG.L.bk, hp.bk, on) } };
+  return { hand: { L: 'fist', R: { thumb: 0.48, index: g, middle: g + 0.04, ring: g + 0.06, pinky: g + 0.08 } }, along: { R: dirN(HANG.R.al, fa, on), L: dirN(HANG.L.al, hp.al, on) }, back: { R: dirN(HANG.R.bk, ba, on), L: dirN(HANG.L.bk, hp.bk, on) } };
 }
 
 export const C = {
