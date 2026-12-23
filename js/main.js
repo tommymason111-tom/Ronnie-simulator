@@ -1886,7 +1886,7 @@ function frame(simDt) {
   if (bannerT > 0) {
     bannerT -= dt;
     const k = 2.6 - bannerT;
-    let pop = k < 0.25 ? k / 0.25 * 1.15 : 1.15 - Math.min(0.15, (k - 0.25));
+    let pop = k < 0.08 ? k / 0.08 * 1.15 : 1.15 - Math.min(0.15, (k - 0.08));      // (up in 80 ms, like the words: fx.js)
     if (bannerSlam) { pop = k < 0.14 ? 2.3 - k / 0.14 * 1.3 : 1 + 0.1 * Math.exp(-(k - 0.14) * 9) * Math.cos((k - 0.14) * 30);      // (a stage name SLAMS in: huge, down hard, a wobble)
       if (k >= 0.14 && !banner.slammed) { banner.slammed = true; juice.shake(0.6, 'slam'); } if (k < 0.14) banner.slammed = false; }
     let bs = renderer.xr.isPresenting ? 0.6 : 1;        // (headset: smaller, so it's all in the middle of your view)
@@ -2083,7 +2083,7 @@ function meterFace() { try { return net.connected && net.char ? net.char : 'ronn
 const faceLanded = () => { G.wristDirty = true; }; onFaceLoad(faceLanded);
 setYou(meterFace, (id) => id === 'tommy' ? 'Tommy' : (SQUAD_MP[id] && SQUAD_MP[id].name) || (SQUAD[id] && SQUAD[id].name));      // (who the lines about you name: youname.js. Tommy isn't in SQUAD: his name was missing, and Ben's film called him Ron)
 attackFx.victim = () => { const id = meterFace(); return { id, name: youName(id) }; };
-setTimeout(() => { try { preloadInkTurkey(meterFace()); } catch (e) {} }, 4000);      // (your ink body for Ben's film, ready long before he turns up)      // (Ben's ink film is about you)      // (a face picture landed: redraw the meter so it's never left on the placeholder)
+setTimeout(() => { try { if (!(window.InkFolk && window.InkFolk.resting)) preloadInkTurkey(meterFace()); } catch (e) {} }, 4000);      // (your ink body for Ben's film, ready long before he turns up)      // (Ben's ink film is about you)      // (a face picture landed: redraw the meter so it's never left on the placeholder)
 net.char = net.char || (window.ronnieMP && window.ronnieMP.char().id) || 'ronnie';
 { const $ = (id) => document.getElementById(id);
   const chip = () => { const n = net.players.size + 1, re = net.status === 'reconnecting';

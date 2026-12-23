@@ -34,7 +34,8 @@ import { SquadMember, SQUAD } from './squad.js';
 import { Tommy, TOMMY_DEF } from './tommy.js';
 import { modelFor, loadClips } from './rig.js';
 import { fetchModel, skinsAgain } from './ragdoll.js';
-import { EmotePlayer, emoteInfo, CHAR_EMOTES, warmEmotes } from './emotes.js';
+import { EmotePlayer, emoteInfo, CHAR_EMOTES, warmEmotes, isIdle } from './emotes.js';
+import { Stand } from './idles.js';      // (how they stand and what they get up to while they wait)
 import { forgetWorld } from './physics.js';
 import { sfx } from './audio.js';
 import { voiceLine, playSong, fadeSong } from './voices.js';
@@ -70,7 +71,7 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
     const key = 'lob_' + m.id;
     m.em = new EmotePlayer(c, sc, (txt, at, snd, sid) => { if (snd) sfx(snd, null, 0.8 * m.vol, sid); if (!txt || !at) return; const show = () => word(m.id, txt); if (!voiceLine(m.ch, txt, null, { key: key + txt, pri: 3, vol: m.vol, onStart: show })) show(); },
       () => { playSong(null, key, m.vol); return () => fadeSong(key); }, (l) => word(m.id, l));
-    m.em.char = m.ch; m.t0 = performance.now();
+    m.em.char = m.ch; m.st = new Stand(m.ch); m.t0 = performance.now();
   }
   // their skin, a copy of their own: off the game's while it still has its spare one, or read again from the model after a game
   async function own(m) {
@@ -88,12 +89,14 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
   function step(m, dt) {
     const c = m.c, g = c.rag; if (!g.mesh || !g.pose) return; if (!m.skin) { m.skin = 1; own(m).catch((e) => { console.warn('lobby3d', m.ch, e); m.bad = true; told(m.id); }); }
     // where they are on the screen, and how fast that is on their own two feet
+    const idl = m.em.active && isIdle(m.em.id); if (idl && (tread || m.go || m.bye)) { m.em.stop(); m.st.wait(); }      // (off somewhere: whatever they were up to is put away)
     let sp = tread && !m.em.active ? tread.dir * 1.5 : 0; if (m.go && m.up) { const f = m.go, t = Math.min(1, (f.t += dt) / f.s), e = f.walk ? t : ease(t), x = m.x; m.x = lerp(f.x, f.to.x, e); m.y = lerp(f.y, f.to.y, e); m.k = lerp(f.k, f.to.k, e); if (f.w !== f.to.w) m.w = t >= 1 ? f.to.w : { X: lerp(f.w.X, f.to.w.X, e), h: lerp(f.w.h, f.to.w.h, e), d: lerp(f.w.d, f.to.w.d, e), p: lerp(f.w.p, f.to.w.p, e) }; sp = (m.x - x) / m.k / dt; if (t >= 1) { m.go = null; if (m.bye) { drop(m); return; } } }
     m.sp = lerp(m.sp, sp, 1 - Math.exp(-dt * 12)); const v = Math.abs(m.sp); m.ww = lerp(m.ww, v > 0.25 ? 1 : 0, 1 - Math.exp(-dt * 9)); if (m.ww < 0.004) m.ww = 0;
     if (m.sv) { m.yaw += m.sv * dt; m.sv *= Math.exp(-dt * 3.2); if (Math.abs(m.sv) < 0.02) m.sv = 0; }      // (let go of mid-turn: carries on a little)
     if (m.rnd) { m.rnd.t = Math.min(1, m.rnd.t + dt / 1.1); m.yaw = lerp(m.rnd.a, m.rnd.b, ease(m.rnd.t)); if (m.rnd.t >= 1) m.rnd = null; }
     m.face = lerp(m.face, v > 0.25 ? Math.sign(m.sp) * 1.15 : 0, 1 - Math.exp(-dt * 8));
     g.root.x = 0; g.root.z = 0; g.yaw = m.yaw + m.face; c.setIdlePose(c.t += dt); if (m.ww) c.walkPose(dt, Math.min(3.4, v), m.ww); g.pose.head.identity();
+    if (!m.em.active) { const calm = m.up && !m.ww && !m.go && !tread; m.st.pose(g.pose, dt, calm); const id = calm && !m.sv && !m.rnd && Math.abs(m.yaw % 6.283) < 0.6 ? m.st.due(dt) : null; if (id) m.em.start(id); }
     if (m.em.active) m.em.update(m.em.t < 0.1 ? Math.min(0.05, dt) : dt, false); else if (c.flinchDir) c.applyFlinch(dt);
     g.animate(Math.min(0.05, dt)); g.sync(); if (m.em.active) m.em.place(); else if (m.was) { m.was = false; const f = m.done; m.done = null; if (f) f(); }
     c.fx.position.set(0, 0, 0);
@@ -172,9 +175,9 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
     turn(id, yaw, v = 0) { const m = men.get(id); if (m) { m.rnd = null; m.yaw = yaw; m.sv = v; } }, yaw: (id) => { const m = men.get(id); return m ? m.yaw : 0; },
     spin(id) { const m = men.get(id); if (m) { m.sv = 0; m.yaw = 0; m.rnd = { a: -Math.PI * 2, b: 0, t: 0 }; } }, front(id) { const m = men.get(id); if (m) { m.sv = 0; m.rnd = { a: Math.atan2(Math.sin(m.yaw), Math.cos(m.yaw)), b: 0, t: 0.4 }; } },
     tread(dir, s = 0) { tread = s > 0 ? { dir, t: s } : null; },      // everybody walks on the spot, this way (1: to the right), for so long
-    knock(id, side = 1) { const m = men.get(id); if (m && m.up && !m.em.active) m.c.flinch(new THREE.Vector3(side, 0, -0.35), 0.42); },
-    play(id, emote, { vol = 1, done = null } = {}) { const m = men.get(id); if (!m || !m.up || m.bad || !emoteInfo(emote)) return false; m.vol = vol; m.em.start(emote); m.was = true; m.done = done; return true; },
-    stop(id) { const m = men.get(id); if (m && m.em && m.em.active) { m.em.stop(); fadeSong('lob_' + id); } }, playing: (id) => { const m = men.get(id); return !!(m && m.em && m.em.active); },
+    knock(id, side = 1) { const m = men.get(id); if (m && m.up && m.em.active && isIdle(m.em.id)) m.em.stop(); if (m && m.up && !m.em.active) m.c.flinch(new THREE.Vector3(side, 0, -0.35), 0.42); },
+    play(id, emote, { vol = 1, done = null } = {}) { const m = men.get(id); if (!m || !m.up || m.bad || !emoteInfo(emote)) return false; m.vol = vol; m.em.start(emote); m.st.wait(); m.was = true; m.done = done; return true; },
+    stop(id) { const m = men.get(id); if (m && m.em && m.em.active) { m.em.stop(); fadeSong('lob_' + id); } }, playing: (id) => { const m = men.get(id); return !!(m && m.em && m.em.active && !isIdle(m.em.id)); },
     ready: (id) => { const m = men.get(id); return !!(m && m.up && !m.bad); }, failed: (id) => { const m = men.get(id); return !!(m && m.bad); }, onReady(f) { told = f; }, onFrame(f) { moved = f; }, men, canvas,
     head(id) { const m = men.get(id); if (!m || !m.up || m.bad || m.hide || !m.c) return null; return seen(m, m.w, m.c.headPos(new THREE.Vector3())); }, behind(b) { boxes = b || []; }, people,
     size(w, h, ratio) { W = w; H = h; r.setPixelRatio(ratio); r.setSize(w, h, false); },
