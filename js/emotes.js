@@ -60,7 +60,9 @@ export const CHAR_EMOTES = {
   ronnie: [{ id: 'drum', name: 'BELLY DRUM', icon: '\uE06E', dur: 4.4 }, { id: 'loco', name: 'MANGO LOCO', icon: '\uE043', dur: 4.6 }, { id: 'fridge', name: 'FRIDGE RAID', icon: '\uE09C', dur: 5.0 }, { id: 'nap', name: 'FOOD COMA', icon: '\uE09D', dur: 5.2 }],
 };
 const ALL = [...EMOTES, ...Object.values(CHAR_EMOTES).flat(), { id: 'ballthrow', name: 'THE FINAL BALL', icon: '\uE059', dur: 2.2 }];   // (the last one is Tommy's attack, not on the wheel)
-export const emoteInfo = (id) => ALL.find(e => e.id === id);
+export const emoteInfo = (id) => ALL.find(e => e.id === id) || IDLE.get(id);
+// (the lobby's idles, js/idles.js: played like an emote, on nobody's wheel; a match never loads them)
+const IDLE = new Map(); export const addIdles = (l) => { for (const e of l) IDLE.set(e.id, e); }, isIdle = (id) => IDLE.has(id);
 
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
@@ -156,7 +158,7 @@ export class EmotePlayer {
     warmQ.add(this); this.c = c; this.scene = scene; this.onWord = onWord; this.onSong = onSong; this.onLyric = onLyric; this.id = null; this.t = 0; this.w = 0; this.props = {}; this.lastBeat = -1;
   }
   get active() { return !!this.id; }
-  start(id) { const e = emoteInfo(id); if (!e) return; if (this.id) this.stop(); this.id = this.lastId = id; loadSfx('em_' + id, ...Object.keys(EM_SHARED).filter(k => k.startsWith(id + '_')).map(k => EM_SHARED[k])); this.dur = e.dur; this.t = 0; this.lastBeat = -1; this.marks = {}; this.tblAt = null; }
+  start(id) { const e = emoteInfo(id); if (!e) return; if (this.id) this.stop(); this.id = this.lastId = id; if (!IDLE.has(id)) loadSfx('em_' + id, ...Object.keys(EM_SHARED).filter(k => k.startsWith(id + '_')).map(k => EM_SHARED[k])); this.dur = e.dur; this.t = 0; this.lastBeat = -1; this.marks = {}; this.tblAt = null; }
   stop() { this.id = null; this.glasses = this.post = null; this.hide(); this.clearProps(); this.unstretch(); if (this.undo) { for (const f of this.undo) try { f(); } catch (e) {} this.undo = null; } }
   onStop(f) { (this.undo || (this.undo = [])).push(f); }
   hide() { const r = this.c.rag; if (r.handsPre === this._pre) r.handsPre = null; if (r.handPose) for (const k in r.handPose) releaseHand(r, k); }
@@ -218,7 +220,7 @@ export class EmotePlayer {
     for (const k in r.pose) base[k] = r.pose[k].clone();
     const bob0 = r.bob || 0;
     this.glasses = null; this.post = null;      // (post: this frame's after-the-body-moves jobs, e.g. a prop held in the jointed hand: emotekit/kitb.js late())
-    const out = this[this.id](t, vr) || {};      // sets r.pose.* (and returns the hand shapes, hip bob, whole-body turns)
+    const own = IDLE.get(this.id), out = (own ? own.f(this, t) : this[this.id](t, vr)) || {};      // sets r.pose.* (and returns the hand shapes, hip bob, whole-body turns)
     for (const k in r.pose) { if (vr && !out.full && /Arm/.test(k)) { r.pose[k].copy(base[k]); continue; } r.pose[k].copy(base[k].slerp(r.pose[k], w)); }
     if (out.spin) { _q.setFromAxisAngle(Y, out.spin * w); for (const k in r.pose) r.pose[k].premultiply(_q); }      // the whole body turns round
     if (out.flip) { _q.setFromAxisAngle(X, out.flip * (out.flipNoBlend ? 1 : w)); for (const k in r.pose) r.pose[k].premultiply(_q); }      // ...or over (round the hips)
