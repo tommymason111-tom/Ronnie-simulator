@@ -524,8 +524,11 @@
   addEventListener('rs-screen', follow); new MutationObserver(follow).observe($('#start'), { attributes: true, attributeFilter: ['class'] });
   const vrWatch = new MutationObserver(() => { if (headset()) follow(); }); for (const e of [document.body, root]) vrWatch.observe(e, { attributes: true, attributeFilter: ['class'] });
   // (a finger on a button: news that comes in then is drawn once it lifts. An iPhone drops a press if its button was swapped for a new one under the finger)
+  // (it's drawn after the press has done its job, not just after the finger's up: the press comes a moment later, and on a slow phone that
+  // can be longer than any wait. No press (a scroll, a long hold): half a second after, and once more round for one that's queued)
   let held = 0; const due = new Map(), easy = (k, f) => () => { if (held && performance.now() - held < 3000) due.set(k, f); else f(); };
-  lob.addEventListener('pointerdown', () => { held = performance.now(); }, true); for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { const h = held; if (h) setTimeout(() => { if (held !== h) return; held = 0; const q = [...due.values()]; due.clear(); for (const f of q) f(); }, 60); }, true);
+  const settle = (...ms) => { const h = held; if (h) setTimeout(() => { if (held !== h) return; if (ms.length > 1) { settle(...ms.slice(1)); return; } held = 0; const q = [...due.values()]; due.clear(); for (const f of q) f(); }, ms[0]); };
+  lob.addEventListener('pointerdown', () => { held = performance.now(); }, true); addEventListener('pointerup', () => settle(450, 60), true); addEventListener('pointercancel', () => settle(60), true); addEventListener('click', () => settle(0), true);
   // someone came, went, got ready, changed character: only what changed is drawn again
   let sig = '', names = new Map();
   addEventListener('rs-lobby', easy('lobby', () => {
