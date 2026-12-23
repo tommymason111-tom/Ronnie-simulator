@@ -238,7 +238,8 @@ function pumpOther() {
 const QUEUE = []; let qOn = false;
 function pump() {
   if (qOn || !QUEUE.length) return; qOn = true;
-  const go = () => { qOn = false; const x = QUEUE.shift(); if (x) { const b = fpArms.bodies.get(x.ch); if (b && b.ready) fitFor(b, x.S, x.grip); } pump(); };
+  const go = () => { qOn = false; const x = QUEUE.shift(); if (x) { const b = fpArms.bodies.get(x.ch); if (b && b.ready) { const t0 = performance.now(); fitFor(b, x.S, x.grip); fitStats.made++; fitStats.log.push([x.k, 'made', Math.round(t0), Math.round(performance.now() - t0)]); } } pump(); };
+export const fitStats = { file: 0, kept: 0, made: 0, not: 0, late: 0, log: [] };
   if (typeof requestIdleCallback === 'function') requestIdleCallback(go, { timeout: 2000 }); else setTimeout(go, 80);
 }
 
