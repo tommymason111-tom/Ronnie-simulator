@@ -720,8 +720,8 @@ export class DateNight {
       if (hide) { gr.visible = false; this.hidNear.push(gr); } }
   }
   restoreNear() { for (const gr of this.hidNear) gr.visible = true; this.hidNear.length = 0; }
-  // (the shots of a visit keep clear of Ronnie and Chloe: one that gets within `near` of either goes round to a side `off` or more from both; the rest stay as they are)
-  shot(name, o) { this.cam = { name, t: 0, o: this.scene && this.scene.id === 'visit' ? { near: 0.3, off: 0.6, ...o } : o }; }
+  // (the shots of a visit, or of the waiter, keep clear of Ronnie and Chloe: one that gets within `near` of either goes round to a side `off` or more from both; the rest stay as they are)
+  shot(name, o) { this.cam = { name, t: 0, o: this.scene && (this.scene.id === 'visit' || this.scene.id === 'waiter') ? { near: 0.3, off: 0.6, ...o } : o }; }
   chloeHead() { const c = this.chloe; return c && !c.dnHidden ? c.headPos(new THREE.Vector3()) : V(CHL.x, 1.23, CHL.z); }
   ronHead() { const r = this.ron; return r && r.rag.mesh ? r.headPos(new THREE.Vector3()) : V(RON.x, 1.3, RON.z); }
 
