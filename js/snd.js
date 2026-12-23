@@ -107,7 +107,7 @@ export class SearchDestroy {
     this.feedLog = []; this.btnWas = {}; this.handlers = {}; this.prevOn = {}; this.dmgDirs = [];
     this.grp = new THREE.Group(); this.grp.name = 'search and destroy'; g.scene.add(this.grp);
     this.panel = new Panel({ scene: g.scene, player: g.player, renderer: g.renderer });
-    this.buildWalls(); this.buildWorld(); this.initFx(); this.buildUI(); BEHIND.rest = this.restFn = () => this.bodyRest();
+    this.buildWalls(); this.buildWorld(); this.initFx(); this.buildUI(); this.line = { own: null, at: 0, q: [], now: new WeakSet() }; BEHIND.rest = this.restFn = (shown, g) => this.bodyRest(shown, g);
     if (!(g.renderer && g.renderer.xr && g.renderer.xr.isPresenting) && fpArms.use(this.net.char || 'ronnie')) this.fpPrefit();      // (your own arms for your guns, built while the level loads: fparms.js)
     this.updateSpeed();
     // nobody punches, grabs or eats anything: it's guns only. No food lying about either
@@ -880,6 +880,7 @@ export class SearchDestroy {
   // hit all along: that's where the host has them, headOf). Nobody who's down: next round
   botsCome() {
     const Q = this.botsDue, L = this.botLast, t = this.clock, buy = this.phase === 'buy', on = !L.pu || !!(L.pu.c && L.pu.c.rag && L.pu.c.rag.mesh);
+    if (!on && this.line.q.some(e => e.g === L.pu.c.rag)) { L.t = t; return; }      // (theirs is waiting its turn: nextBody)
     if (L.pu && (on || t - L.t > 4)) { L.pu = null; L.t = t; } else if (!on) return;
     if (t - (this.shopTouch ?? -9) < 0.4 || (buy && !this.goWait && this.endsAt - t > 4 && t - L.t < 0.25)) return;
     const my = this.g.player.head, mt = (this.mine() || {}).team, at = new THREE.Vector3(); let k = -1, best = Infinity;
@@ -890,11 +891,26 @@ export class SearchDestroy {
   // and the host's bots leave a player alone till theirs has them all (twenty seconds into the round at most). An older game says nothing: it had them all first
   undrawn() { let n = 0; const mt = (this.mine() || {}).team; for (const [id, f] of this.F) { if (id === this.me || !f.alive || f.team === mt) continue; const av = this.avatar(id), g = av && av.c && av.c.rag; if (f.bot ? !(g && g.mesh) : g && !g.mesh) n++; } return n; }
   blind(id) { return this.phase === 'live' && this.clock - (this.goAt ?? -99) < 20 && (id === this.me ? this.undrawn() : this.unseen.get(id) || 0) > 0; }
-  // (ragdoll.js BEHIND: everybody's bodies in this game made a piece at a time, a frame drawn between two; a finger on the shop's answered first)
-  bodyRest(shown) {
-    if (this.disposed || document.hidden || (shown && !(this.covering || this.pickOpen))) return null;
-    const frame = () => new Promise(r => { let d = false; const go = () => { if (!d) { d = true; r(); } }; requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 120); });
-    return this.restLine = (this.restLine || Promise.resolve()).then(async () => { await frame(); for (let i = 0; i < 12 && this.clock - (this.shopTouch ?? -9) < 0.25; i++) await frame(); });
+  // ONE BODY AT A TIME (ragdoll.js BEHIND: a piece, a frame drawn, the next piece; a finger on the shop's answered first), whole before the next one's begun: the other side's
+  // players first, the nearest of them, then its bots, then your own side's players, then its bots. (Six players' bodies taking turns, a piece each, were all of them done only at the very
+  // end.) A PLAYER's is made in one go once the round's live, or if they turn up with nothing over the screen: a short stop beats somebody there you can't see
+  bodyRest(shown, g) {
+    const L = this.line, mine = L.own === g; if (this.disposed || document.hidden) return null;
+    if (!mine && !shown) { if (!this.covering && !this.pickOpen) L.now.add(g); return new Promise(go => { L.q.push({ g, go }); this.lineOn(); }).then(() => this.restFrame()); }
+    L.at = performance.now(); const end = () => { if (shown && L.own === g) L.own = null; }; if (this.atOnce(g)) { end(); return null; } return this.restFrame().then(end);
+  }
+  aFrame() { return new Promise(r => { let d = false; const go = () => { if (!d) { d = true; r(); } }; requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 120); }); }
+  async restFrame() { await this.aFrame(); for (let i = 0; i < 12 && this.clock - (this.shopTouch ?? -9) < 0.25; i++) await this.aFrame(); }
+  async lineOn() { const L = this.line; if (L.on) return; L.on = true; while (L.q.length) { await this.aFrame(); this.nextBody(); } L.on = false; }
+  bodyOf(g) { const is = (a) => a && a.c && a.c.rag === g; for (const [id, pu] of this.puppets) if (is(pu)) return { id, bot: true }; for (const p of this.net.players.values()) if (is(p.avatar)) return { id: String(p.id) }; return is(this.g.selfBody && this.g.selfBody()) ? { id: this.me } : null; }
+  atOnce(g) { const w = this.bodyOf(g); return !!w && !w.bot && ((this.phase !== 'wait' && this.phase !== 'buy') || this.line.now.has(g)); }
+  // whose is next, if the one being made is whole (or gone, or stuck for four seconds). A player's that's to be made in one go doesn't wait for a bot's; your own side waits for the other side's bots still due
+  nextBody() {
+    const L = this.line, o = L.own, t = performance.now(); L.q = L.q.filter(e => !e.g.gone); if (this.disposed) { for (const e of L.q.splice(0)) e.go(); return; }
+    const busy = o && !o.gone && t - L.at < (o.mesh ? 500 : 4000), mt = (this.mine() || {}).team, my = this.g.player.head, at = new THREE.Vector3(), due = (this.botsDue || []).some(id => { const f = this.F.get(id); return f && f.alive && f.team !== mt; }); let k = null, best = Infinity;
+    for (const e of L.q) { const w = this.bodyOf(e.g), f = w && this.F.get(w.id), own = !w || w.id === this.me || (!!f && f.team === mt), now = this.atOnce(e.g); if (busy ? !now || this.atOnce(o) : own && due && !now) continue;
+      const h = w && this.headOf(w.id, at), r = (now ? 0 : 1e4) + (own ? 2000 : 0) + (w && w.bot ? 1000 : 0) + (h ? Math.min(999, Math.hypot(h.x - my.x, h.z - my.z)) : 500); if (r < best) { best = r; k = e; } }
+    if (k) { L.q.splice(L.q.indexOf(k), 1); L.own = k.g; L.at = t; k.go(); }
   }
   // a bot's pose, as a player's game would send it: head, which way it looks, its hands (the right one up with the gun)
   botPoseMsg(x, z, yaw, pitch, crouch) {
@@ -1146,7 +1162,7 @@ export class SearchDestroy {
   // the state of play (the tests, the wrist)
   hudState() { const me = this.mine(); return { phase: this.phase, round: this.round, win: this.win, sc: { ...this.sc }, att: this.att, team: me && me.team, alive: !!(me && me.alive), hp: me ? me.hp : 0, gun: this.my.gun, slot: this.my.cur, mag: this.my.mag, reserve: this.my.reserve, reloading: !!this.my.reloadEnd, ads: this.my.adsK, mode: this.fireMode(), cash: this.cash[this.me] || 0, bomb: this.bomb.st, left: Math.max(0, this.endsAt - this.clock) }; }
   dispose() {
-    const g = this.g; this.disposed = true; if (BEHIND.rest === this.restFn) BEHIND.rest = null; if (foodRest.hold === this) foodRest.hold = null; try { this.closePicker(); } catch (e) {} this.panel.close(true); if (this.panel.wrap) this.panel.wrap.remove(); if (this.panel.mesh) g.scene.remove(this.panel.mesh); if (this.panel.dot) g.scene.remove(this.panel.dot);
+    const g = this.g; this.disposed = true; if (BEHIND.rest === this.restFn) BEHIND.rest = null; this.nextBody(); if (foodRest.hold === this) foodRest.hold = null; try { this.closePicker(); } catch (e) {} this.panel.close(true); if (this.panel.wrap) this.panel.wrap.remove(); if (this.panel.mesh) g.scene.remove(this.panel.mesh); if (this.panel.dot) g.scene.remove(this.panel.dot);
     g.scene.remove(this.grp); for (const [, pu] of this.puppets) { try { pu.dispose && pu.dispose(); } catch (e) {} } this.puppets.clear();
     this.disposeGuns(); this.disposeFx(); setMuffle(0); if (this.wristHid && g.player.wrist && !document.body.classList.contains('gameover')) g.player.wrist.visible = true;
     for (const [id] of this.F) { const av = id === this.me ? (g.selfBody && g.selfBody()) : (this.net.players.get(id) || {}).avatar; if (av) { av.impHidden = false; av.impBody = false; av.tagTeam = null; av.prone = null; av.proneK = 0; av.proneAt = null; if (av.tag && id !== this.me) av.tag.visible = true; } }
