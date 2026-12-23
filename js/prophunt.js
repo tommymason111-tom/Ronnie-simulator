@@ -1137,14 +1137,15 @@ body.prophunt.flat #ph-feed { display: flex; } #ph-feed div { background: rgba(1
   }
 
   // ------------------------------------------------------------------ every frame
+  askBack() { const n = this.net.drops || 0; if (this.netDrops == null) this.netDrops = n;
+    else if (n !== this.netDrops && this.net.status === 'on') { this.netDrops = n; if (!this.host && this.phase !== 'waiting' && this.phase !== 'over') this.net.send({ t: 'phHello', to: this.net.hostId || undefined }); } }      // (main.js calls it the moment we're back in, too: waiting for the next frame, a phone that's slow to draw one stayed on its old round)
   update(dt) {
     const g = this.g, P = g.player, xr = g.renderer.xr.isPresenting, t = now(), me = this.mine();
     if (this.host) this.hostUpdate(dt);
     // (back after the line dropped mid-game: ask the host how things stand. Who was found, swaps, locks, knackered seekers
     // said while we were away were never heard: the found stood about as props on this phone until the next round.
     // Counted while hosting too: a host whose line drops is back as a player (hosting moved on), and has to ask the same)
-    { const n = this.net.drops || 0; if (this.netDrops == null) this.netDrops = n;
-      else if (n !== this.netDrops && this.net.status === 'on') { this.netDrops = n; if (!this.host && this.phase !== 'waiting' && this.phase !== 'over') this.net.send({ t: 'phHello', to: this.net.hostId || undefined }); } }
+    this.askBack();
     this.bots.update(dt);
     if ((this.foodT = (this.foodT || 0) - dt) <= 0) { this.foodT = 1; this.clearFood(); }
     this.panel.update(dt);
