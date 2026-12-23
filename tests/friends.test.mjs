@@ -266,7 +266,7 @@ async function layoutPart(C, b) {
   try {
     for (const [W, Hh] of [[390, 844], [844, 390], [1280, 720]]) for (const pm of (process.env.FR_MODES || 'pub/everyone,garden/boss').split(',')) { const [place, mode] = pm.split('/');
       const p = await newPage(b, { width: W, height: Hh, mobile: W < 900, oldmenu: true }); await p.addInitScript(() => localStorage.setItem('rs_notes', JSON.stringify([{ k: 'acc', id: 'AAAAAA', u: 'someone', at: Date.now() }])));
-      await startGame(p, { place, mode, extra: relay }); await sleep(2500);
+      const t0 = Date.now(); await startGame(p, { place, mode, extra: relay, ms: 600000 }); console.log(`  friends ${W}x${Hh} ${pm}: ready after ${Math.round((Date.now() - t0) / 1000)}s`); await sleep(2500);      // (two whole games are still going from the last part: slow on GitHub's machines)
       const st = await ev(p, () => { const b2 = document.getElementById('fr-bell'); return !b2 || b2.hidden || !b2.checkVisibility(); });
       C.ok(st, `${W}x${Hh} ${pm}: the bell shows in the game (home only)`);
       C.ok(!p.errors.length, `${W}x${Hh} ${pm}: page errors: ${p.errors.slice(0, 2).join(' | ')}`); await p.context().close(); }
