@@ -43,7 +43,7 @@ export function workerWith(consts) {
 export const SLOW_MACHINE = { SILENT_MS: +(process.env.ST_SILENT_MS || 600000) };
 
 // ---- a light player (no game): a real player as far as the room and everyone's game can tell
-export function lightPlayer(url, code, { name, char = 'ethan', build = '', seed = 1, sd = null, still = 0.4, anchor = null, path = false, tap = null, hz20 = process.env.ST_HZ20 === '1' } = {}) {
+export function lightPlayer(url, code, { name, char = 'ethan', build = '', seed = 1, sd = null, still = 0.4, anchor = null, path = false, tap = null, games = null, hz20 = process.env.ST_HZ20 === '1' } = {}) {
   const pid = Array.from({ length: 10 }, (_, k) => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor((Math.sin(seed * 91.7 + k * 13.1) * 0.5 + 0.5) * 31) % 31]).join('');
   let s = seed >>> 0; const rnd = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const st = { id: null, hostId: null, got: 0, gotB: 0, byType: {}, sent: 0, sentB: 0, opened: 0, closes: [], refused: null, welcome: null, sdLog: [], poses: new Map(), team: null, alive: true, kills: 0, shots: 0, hits: 0, reloads: 0, switches: 0, path: [] };      // (path: true: where it really was, [t, x, z] as it moves, kept for lib/demo.mjs)
@@ -59,13 +59,16 @@ export function lightPlayer(url, code, { name, char = 'ethan', build = '', seed 
     ws.on('close', (c, r) => { st.closes.push([c, String(r)]); });
     ws.on('error', () => {});
   };
+  // (games: a name test for the real games. A light player can't run a game: hosting that falls to it (they were all put out at once,
+  // held up loading on a slow machine) goes to a real one as soon as there's one here, the first of them by choice)
+  const real = new Map(), handOn = () => { if (!games || !st.id || st.hostId !== st.id) return; const to = [...real].filter(([id]) => st.others && st.others.has(id)).sort((a, b) => (a[1] < b[1] ? 1 : -1))[0]; if (to) { st.handed = (st.handed || 0) + 1; send({ t: 'giveHost', to: to[0] }); } };
   const on = (m) => {
     const t = m.t;
-    if (t === 'welcome') { st.id = m.id; st.hostId = m.hostId; st.welcome = m; st.others = new Set((m.players || []).map(q => q.id)); return; }
+    if (t === 'welcome') { st.id = m.id; st.hostId = m.hostId; st.welcome = m; st.others = new Set((m.players || []).map(q => q.id)); for (const q of m.players || []) if (games && games.test(q.name || '')) real.set(q.id, q.name); return; }
     if (t === 'refused') { st.refused = m.why || '?'; return; }
-    if (t === 'host') { st.hostId = m.id; return; }
+    if (t === 'host') { st.hostId = m.id; handOn(); return; }
     if (t === 'restart') { st.team = null; SDs.live = false; return; }      // (the host's put another game on: out of the last one's round)
-    if (t === 'join') { st.others && st.others.add(m.id); send({ t: 'hi', to: m.id, name, char, v: build }); send({ t: 'ready', r: 1, to: m.id }); return; }
+    if (t === 'join') { st.others && st.others.add(m.id); if (games && games.test(m.name || '')) real.set(m.id, m.name); handOn(); send({ t: 'hi', to: m.id, name, char, v: build }); send({ t: 'ready', r: 1, to: m.id }); return; }
     if (t === 'leave') { st.poses.delete(m.id); st.others && st.others.delete(m.id); return; }
     if (t === 'rcheck' && typeof m.k === 'string') { setTimeout(() => send({ t: 'rready', k: m.k, r: 1 }), 150 + rnd() * 300); return; }
     if (t === 'p' && m.f && Array.isArray(m.h)) { st.poses.set(m.f, { x: m.h[0], z: m.h[2], y: m.h[1] }); if (!P.anchor) { P.anchor = { x: m.h[0], z: m.h[2], y: m.h[1] }; P.x = P.anchor.x + (rnd() - 0.5) * 3; P.z = P.anchor.z + (rnd() - 0.5) * 3; } return; }
