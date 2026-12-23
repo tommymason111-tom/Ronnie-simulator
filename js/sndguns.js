@@ -520,7 +520,8 @@ export const GUNSYS = {
   // (this gun's grips fitted: if not, first in the queue)
   fpReady() { const q = fpGrips(this.my.gun, fpArms.under), ok = fpArms.fitted('R', q.R) && (!q.L || fpArms.fitted('L', q.L)); if (!ok) fpArms.prefit([{ S: 'R', grip: q.R }, q.L && { S: 'L', grip: q.L }], true); return ok; },
   // every gun's grips fitted in the background once your arms are built (yours first): never a stutter picking one up
-  fpPrefit() { if (FP_OFF) return; const ids = [...new Set([this.my.gun, ...GUNS.map(g => g.id)])]; fpArms.prefit([{ S: 'L', grip: bombGrip() }, ...ids.flatMap(id => { const q = fpGrips(id, fpArms.under); return [{ S: 'R', grip: q.R }, q.L && { S: 'L', grip: q.L }]; })]);
+  fpPrefit() { if (FP_OFF) return; fpArms.hush = () => !this.disposed && this.phase === 'live';      // (none worked out in the middle of a round: js/fparms.js pump)
+    const ids = [...new Set([this.my.gun, ...GUNS.map(g => g.id)])]; fpArms.prefit([{ S: 'L', grip: bombGrip() }, ...ids.flatMap(id => { const q = fpGrips(id, fpArms.under); return [{ S: 'R', grip: q.R }, q.L && { S: 'L', grip: q.L }]; })]);
     // (and every gun's shaders through the arms' lens, the real guns' as well as the food ones: switching is never a stutter)
     for (const id of ids) fpArms.warmFor(newGun(id)); const bx = new THREE.BoxGeometry(0.01, 0.01, 0.01); bx.setAttribute('color', new THREE.Float32BufferAttribute(new Array(bx.attributes.position.count * 3).fill(1), 3)); fpArms.warmFor(new THREE.Mesh(bx, wpnMaterial()));
     if (this.vm) fpArms.warmFor(this.vm);
