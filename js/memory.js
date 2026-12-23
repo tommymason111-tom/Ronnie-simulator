@@ -10,7 +10,7 @@
 //    things that never change and are never let go of.
 import * as THREE from 'three';
 import { letGo, sweepNow } from './letgo.js';
-import { squeeze, squeezePics } from './astc.js';
+import { squeeze, squeezePics, canSqueeze } from './astc.js';
 
 const SEEN = { geo: new Set(), mat: new Set(), tex: new Set() };
 const KEEP = new WeakSet();
@@ -158,13 +158,17 @@ export function uploadSmall(renderer, t) {
 }
 // THE LEVEL'S OTHER PICTURES the same (walls, floors, window views, the cans' labels), before any of them's been sent or drawn, one after another behind
 // the loading screen, each canvas freed as its picture's done: what's held only goes down. Only what's drawn once and never again (__once): not the
-// tellies, the fruit machines' screens or a scoreboard; and only what's solid (a cut-out, a see-through sign and a picture a shader reads are left, unless it's
-// marked solid). Whatever can't be is sent as it was (releaseLevelCanvases). alive: this game's still on
+// tellies, the fruit machines' screens or a scoreboard. A sheet of see-through signs too, last, if it's a big one (CLEAR pixels: fine lettering comes out
+// rough in a small one's little copies). Left: a cut-out (its edge is where its see-through passes half), and a picture a shader reads, unless it's marked
+// solid. Whatever can't be is sent as it was (releaseLevelCanvases). alive: this game's still on
+const CLEAR = 1024 * 512, sized = (t) => !!t.image && t.image.width * t.image.height;
+// (a sheet that's one of those: not sent yet, its canvas kept till then. Said by whoever makes it: main.js, atlasSigns)
+export const waitsForBlocks = (t) => canSqueeze() && isCanvas(t.image) && !t.userData.solid && sized(t) >= CLEAR;
 export async function squeezeLevel(renderer, meshes, alive) {
-  if (typeof WeakRef === 'undefined') return 0; const by = new Map(), add = (t, see) => { const im = t && t.isTexture && !t.isRenderTargetTexture && t.image; if (!im || !isCanvas(im) || !im.__once || im.__draw || !im.width) return; let g = by.get(t.source); if (!g) by.set(t.source, g = { ts: new Set(), im, see: false }); g.ts.add(t); g.see = g.see || (see && !t.userData.solid); };
-  for (const o of meshes) for (const m of [].concat(o.material || [])) if (m) { const see = !!m.transparent || m.alphaTest > 0 || !!m.alphaHash || !!m.uniforms; for (const k of texKeys) add(m[k], see); if (m.uniforms) for (const u of Object.values(m.uniforms)) add(u && u.value, see); }
-  const area = (g) => g.im.width * g.im.height, l = [...by.values()].filter(g => !g.see).sort((a, b) => area(b) - area(a));      // (the biggest first: a slow phone only gets through some)
-  return squeezePics(renderer, l.map(({ ts: s, im }) => { const ts = [...s]; return [ts, 'level', () => { if (ts.some(x => x.userData.keepCPU)) return; for (const x of ts) KEEP.add(x); letCanvasGo(ts[0], im); }]; }), alive);
+  if (typeof WeakRef === 'undefined') return 0; const by = new Map(), add = (t, see, cut) => { const im = t && t.isTexture && !t.isRenderTargetTexture && t.image; if (!im || !isCanvas(im) || !im.__once || im.__draw || !im.width) return; let g = by.get(t.source); if (!g) by.set(t.source, g = { ts: new Set(), im, size: sized(t), see: false, cut: false }); g.ts.add(t); g.see = g.see || see; g.cut = g.cut || (cut && !t.userData.solid); };
+  for (const o of meshes) for (const m of [].concat(o.material || [])) if (m) { const see = !!m.transparent, cut = m.alphaTest > 0 || !!m.alphaHash || !!m.uniforms; for (const k of texKeys) add(m[k], see, cut); if (m.uniforms) for (const u of Object.values(m.uniforms)) add(u && u.value, see, cut); }
+  const l = [...by.values()].filter(g => !g.cut && (!g.see || g.size >= CLEAR)).sort((a, b) => a.see - b.see || b.size - a.size);      // (the biggest first: a slow phone only gets through some)
+  return squeezePics(renderer, l.map(({ ts: s, im, see }) => { const ts = [...s]; return [ts, see ? 'clear' : 'level', () => { if (ts.some(x => x.userData.keepCPU)) return; for (const x of ts) KEEP.add(x); letCanvasGo(ts[0], im); }]; }), alive);
 }
 const letCanvasGo = (t, im) => { KEEP.add(t); if (t.source) KEEP.add(t.source); thumbOf(t, im); t.__cvRef = new WeakRef(im); LEVELSRC.add(t.source); t.source.data = { width: im.width, height: im.height }; return freeCanvas(t, im); };
 // ...and one a level's own shader is handed (the skyline all round the pub and Lidl, 4096 x 288: 5MB): noteLevelTextures looks at a

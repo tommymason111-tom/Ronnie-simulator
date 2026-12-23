@@ -19,10 +19,12 @@
 import * as THREE from 'three';
 
 // the steps an end colour can take: the nearest one to each of 0..255 (its code, and what it's drawn as), as the ASTC specification
-// unpacks them (C.2.13): 192 of them (a trit and six bits), or 40 (a quint and three bits) where a block has two pairs of ends
+// unpacks them (C.2.13): 192 of them (a trit and six bits), 40 (a quint and three bits) where a block has two pairs of ends, or 48 (a trit
+// and four bits) where they've see-through in them as well and 16 steps between
 const near = (n, val) => { const out = []; for (let v = 0; v < 256; v++) { let b = 0; for (let c = 1; c < n; c++) if (Math.abs(val(c) - v) < Math.abs(val(b) - v)) b = c; out.push([b, val(b)]); } return out; };
 const unpack = (A, B, DC) => (A & 128) | (((DC + B) ^ A) >> 2);
 const STEPS = near(192, (c) => { const m = c & 63, f = (k) => (m >> k) & 1; return unpack(m & 1 ? 511 : 0, f(5) << 8 | f(4) << 7 | f(3) << 6 | f(2) << 5 | f(1) << 4 | f(5), (c >> 6) * 5); });
+const STEPS48 = near(48, (c) => { const m = c & 15, f = (k) => (m >> k) & 1; return unpack(m & 1 ? 511 : 0, f(3) << 8 | f(2) << 7 | f(1) << 6 | f(3) << 2 | f(2) << 1 | f(1), (c >> 4) * 22); });
 const STEPS40 = near(40, (c) => { const b = (c >> 1) & 1, d = (c >> 2) & 1; return unpack(c & 1 ? 511 : 0, d << 8 | b << 7 | d << 2 | b << 1 | d, (c >> 3) * 26); });
 // five trits in eight bits (C.2.12): unpacked for all 256, turned round
 const TRITS = (() => { const out = new Array(243).fill(-1); for (let T = 0; T < 256; T++) { const b = (k) => (T >> k) & 1; let C, t0, t1, t2, t3, t4;
@@ -43,7 +45,7 @@ const SHAPES = (() => { const seen = new Set(), out = []; for (let n = 0; n < 10
 
 const VERT = `#version 300 es
 void main() { gl_Position = vec4(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0, 0.0, 1.0); }`;
-const FRAG = `#version 300 es
+const PARTS = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D; precision highp usampler2D;
 uniform sampler2D src; uniform usampler2D tab; uniform int lod, shapes; uniform ivec2 size; uniform vec2 cut; out uvec4 o;
 vec3 enc(vec3 l) { return floor(mix(1.055 * pow(max(l, vec3(0.0031308)), vec3(1.0 / 2.4)) - 0.055, l * 12.92, lessThanEqual(l, vec3(0.0031308))) * 255.0 + 0.5); }
@@ -96,7 +98,8 @@ bool shared2(inout float best, bool all) {
       uvec2 x; for (int k = 0; k < 2; k++) { uvec3 a = E[k * 2], b = E[k * 2 + 1]; x[k] = three(a.r, b.r, a.g) | (three(b.g, a.b, b.b) << 16); }
       o = uvec4(0x42u | (1u << 11) | (seed << 13) | (8u << 25) | (x.x << 29), (x.x >> 3) | (x.y << 29), x.y >> 3, rev(w)); } }
   return got; }
-void main() {
+`;
+const FRAG = PARTS + `void main() {
   ivec2 at = ivec2(gl_FragCoord.xy) * 4; vec3 lo = vec3(1.0), hi = vec3(0.0), mu = vec3(0.0);
   for (int i = 0; i < 16; i++) { p[i] = texelFetch(src, min(at + ivec2(i & 3, i >> 2), size - 1), lod).rgb; lo = min(lo, p[i]); hi = max(hi, p[i]); }
   if (lo == hi) { uvec3 c = uvec3(enc(lo)) * 257u; o = uvec4(0xfffffdfcu, 0xffffffffu, c.r | (c.g << 16), c.b | 0xffff0000u); return; }      // (all one colour: exact)
@@ -131,7 +134,77 @@ void main() {
   uint w0 = 0u, w1 = 0u; for (int i = 0; i < 8; i++) { w0 |= uint(bw[i]) << (4 * i); w1 |= uint(bw[8 + i]) << (4 * i); }
   o = uvec4(s.x, s.y, rev(w1), rev(w0));
 }`;
-
+// Drawn over what FRAG made of a see-through picture (which it takes for solid): only the blocks with any see-through in them
+const FRAG_SEE = PARTS + `// A BLOCK WITH SEE-THROUGH IN IT (the tops of the trees against the sky, a letter's edge): one line through colour and see-through together, either
+// 16 steps along it and 48 a channel at its ends or 8 and 192; or shared between two lines, 4 steps along each and 40 a channel: what's solid on
+// one, what isn't on the other, which is one colour, lighter to darker, and its see-through. Whichever's nearest. A pixel's colour counts for as much
+// as it's seen; not for nothing where it isn't seen at all, if one next to it is, as they're mixed when it's drawn bigger
+vec4 s4[16]; float seen[16]; float T4[16];
+bool in4(int i, uint m, uint k) { return ((m >> i) & 1u) == k; }
+// (how far along the way they're spread the most each of the pixels of side k of m is, 0..1, and the ends of the line through them)
+void ends4(uint m, uint k, inout vec4 A, inout vec4 B) { vec3 xa = vec3(0.0), xb = vec3(0.0); float aa = 0.0, ab = 0.0, bb = 0.0, ca = 0.0, ya = 0.0, yb = 0.0, za = 0.0, zb = 0.0;
+  for (int i = 0; i < 16; i++) if (in4(i, m, k)) { float b = T4[i], a = 1.0 - b, w = seen[i]; aa += w * a * a; ab += w * a * b; bb += w * b * b; xa += w * a * s4[i].rgb; xb += w * b * s4[i].rgb; ya += a * a; ca += a * b; yb += b * b; za += a * s4[i].a; zb += b * s4[i].a; }
+  float d = aa * bb - ab * ab; if (abs(d) > 1e-3) { A.rgb = (xa * bb - xb * ab) / d; B.rgb = (xb * aa - xa * ab) / d; } d = ya * yb - ca * ca; if (abs(d) > 1e-3) { A.a = (za * yb - zb * ca) / d; B.a = (zb * ya - za * ca) / d; } }
+void line4(uint m, uint k, out vec4 A, out vec4 B) {
+  vec3 mu = vec3(0.0); float am = 0.0, sw = 0.0, n = 0.0; for (int i = 0; i < 16; i++) if (in4(i, m, k)) { mu += seen[i] * s4[i].rgb; sw += seen[i]; am += s4[i].a; n += 1.0; } mu /= sw; am /= n;
+  mat4 C = mat4(0.0); vec4 v[16]; for (int i = 0; i < 16; i++) if (in4(i, m, k)) { v[i] = vec4(sqrt(seen[i]) * (s4[i].rgb - mu), 1.7 * (s4[i].a - am)); C += outerProduct(v[i], v[i]); }
+  vec4 ax = C[3]; float top = C[3][3]; for (int c = 0; c < 3; c++) if (C[c][c] > top) { top = C[c][c]; ax = C[c]; }
+  for (int g = 0; g < 8; g++) { ax = C * ax; float x = max(max(abs(ax.x), abs(ax.y)), max(abs(ax.z), abs(ax.w))); if (x < 1e-6) { ax = vec4(1.0); break; } ax /= x; }
+  float t0 = 1e9, t1 = -1e9; for (int i = 0; i < 16; i++) if (in4(i, m, k)) { T4[i] = dot(v[i], ax); t0 = min(t0, T4[i]); t1 = max(t1, T4[i]); } for (int i = 0; i < 16; i++) if (in4(i, m, k)) T4[i] = (T4[i] - t0) / max(t1 - t0, 1e-6);
+  A = B = vec4(mu, am); ends4(m, k, A, B); }
+float miss(vec4 r, int i) { return seen[i] * dot(r.rgb, r.rgb) + 3.0 * r.a * r.a; }
+vec4 between(vec4 a, vec4 b, float z) { return floor((floor(((a * 256.0 + 128.0) * (64.0 - z) + (b * 256.0 + 128.0) * z + 32.0) / 64.0)) / 256.0); }
+void put4(inout uvec4 s, inout int at, uint v, int n) { int i = at >> 5, k = at & 31; s[i] |= v << k; if (k + n > 32) s[i + 1] |= v >> (32 - k); at += n; }
+// the side of a shared block that isn't solid: a colour, how dark it is at the other end, and the see-through at each
+float fade(uint m, uint k, out uvec3 cA, out uvec3 cB, inout uint ws) {
+  vec4 A, B; { vec3 mu = vec3(0.0); float sw = 0.0, a0 = 255.0, a1 = 0.0; for (int i = 0; i < 16; i++) if (in4(i, m, k)) { mu += seen[i] * s4[i].rgb; sw += seen[i]; a0 = min(a0, s4[i].a); a1 = max(a1, s4[i].a); }      // (from the least see-through to the most, to begin with)
+    A = vec4(mu / sw, a0); B = vec4(mu / sw, a1); for (int i = 0; i < 16; i++) if (in4(i, m, k)) T4[i] = (s4[i].a - a0) / max(a1 - a0, 1.0); ends4(m, k, A, B); } float best = 1e18; uint keep = 0u;
+  for (int g = 0; g < 3; g++) { if (dot(A.rgb, A.rgb) > dot(B.rgb, B.rgb)) { vec4 x = A; A = B; B = x; } float S = dot(B.rgb, B.rgb) < 1.0 ? 255.0 : clamp(256.0 * dot(max(A.rgb, 0.0), B.rgb) / dot(B.rgb, B.rgb), 0.0, 255.0); vec3 E = vec3(S, A.a, B.a);
+    uvec3 a, b; vec3 c, e; for (int n = 0; n < 3; n++) { uvec4 q = texelFetch(tab, ivec2(int(clamp(B[n], 0.0, 255.0) + 0.5), 2), 0); a[n] = q.x; c[n] = float(q.y); q = texelFetch(tab, ivec2(int(clamp(E[n], 0.0, 255.0) + 0.5), 2), 0); b[n] = q.x; e[n] = float(q.y); }
+    vec4 lo = vec4(floor(c * e.x / 256.0), e.y), hi = vec4(c, e.z), L[4]; float Z[4]; Z[0] = 0.0; Z[1] = 21.0; Z[2] = 43.0; Z[3] = 64.0; for (int j = 0; j < 4; j++) L[j] = between(lo, hi, Z[j]);
+    float err = 0.0; uint w = 0u; for (int i = 0; i < 16; i++) if (in4(i, m, k)) { float f = 1e18; int z = 0; for (int j = 0; j < 4; j++) { float x = miss(L[j] - s4[i], i); if (x < f) { f = x; z = j; } } err += f; w |= uint(z) << (2 * i); T4[i] = Z[z] / 64.0; }
+    if (err < best) { best = err; cA = a; cB = b; keep = w; } if (err == 0.0) break; A = lo; B = hi; ends4(m, k, A, B); }
+  ws |= keep; return best; }
+bool sharedClear(inout float best) {
+  // which pixels aren't solid, are barely there, aren't there at all: the shapes most like each
+  uvec3 set = uvec3(0u); for (int i = 0; i < 16; i++) { float a = s4[i].a; if (a < 255.0) set.x |= 1u << i; if (a < 128.0) set.y |= 1u << i; if (a == 0.0) set.z |= 1u << i; }
+  ivec4 like[3]; ivec4 id3[3]; for (int g = 0; g < 3; g++) { like[g] = ivec4(99); id3[g] = ivec4(-1); }
+  for (int n = 0; n < shapes; n++) { uvec4 q = texelFetch(tab, ivec2(n & 255, 4 + (n >> 8)), 0); uvec3 v = set ^ uvec3(q.x | (q.y << 8)); v -= (v >> 1) & 0x5555u; v = (v & 0x3333u) + ((v >> 2) & 0x3333u); v = (v + (v >> 4)) & 0x0f0fu; ivec3 h = ivec3((v + (v >> 8)) & 31u); h = min(h, 16 - h);
+    for (int g = 0; g < 3; g++) if (h[g] < like[g].w) { ivec4 L = like[g], I = id3[g]; int x = h[g]; if (x < L.x) { like[g] = ivec4(x, L.xyz); id3[g] = ivec4(n, I.xyz); } else if (x < L.y) { like[g] = ivec4(L.x, x, L.yz); id3[g] = ivec4(I.x, n, I.yz); } else if (x < L.z) { like[g] = ivec4(L.xy, x, L.z); id3[g] = ivec4(I.xy, n, I.z); } else { like[g].w = x; id3[g].w = n; } } }
+  bool got = false; for (int i = 0; i < 16; i++) p[i] = s4[i].rgb;
+  for (int j = 0; j < 12; j++) { int n = id3[j >> 2][j & 3]; if (n < 0) continue; bool again = false; for (int i = 0; i < (j >> 2) * 4; i++) if (id3[i >> 2][i & 3] == n) again = true; if (again) continue;
+    uvec4 q = texelFetch(tab, ivec2(n & 255, 4 + (n >> 8)), 0); uint m = q.x | (q.y << 8), seed = q.z | (q.w << 8), w = 0u, M = 0u; float e = 0.0; uint E[12];
+    for (uint k = 0u; k < 2u && e < best; k++) { bool solid = true; vec3 sm = vec3(0.0), ax; mat3 T = mat3(0.0); float c = 0.0; for (int i = 0; i < 16; i++) if (in4(i, m, k)) { if (s4[i].a < 255.0) solid = false; sm += p[i]; T += outerProduct(p[i], p[i]); c += 1.0; }
+      uvec3 a, b; int o6 = int(k) * 6; if (solid) { off(sm, T, c, ax); e += side(m, k, sm / c, ax, a, b, w); for (int x = 0; x < 3; x++) { E[o6 + x * 2] = a[x]; E[o6 + x * 2 + 1] = b[x]; } } else { e += fade(m, k, a, b, w); M |= 2u << (2u * k); for (int x = 0; x < 3; x++) { E[o6 + x] = a[x]; E[o6 + 3 + x] = b[x]; } } }
+    if (e < best) { best = e; got = true; uvec2 x; for (int k = 0; k < 2; k++) x[k] = three(E[k * 6], E[k * 6 + 1], E[k * 6 + 2]) | (three(E[k * 6 + 3], E[k * 6 + 4], E[k * 6 + 5]) << 16);
+      uint f = M == 0u ? 32u : M == 10u ? 40u : 3u | (M << 4);      // (what each side is: both the same kind, or one of each)
+      o = uvec4(0x42u | (1u << 11) | (seed << 13) | ((f & 63u) << 23) | (x.x << 29), (x.x >> 3) | (x.y << 29), (x.y >> 3) | ((f >> 6) << 30), rev(w)); } }
+  return got; }
+void through(float most) {
+  for (int i = 0; i < 16; i++) { float r = max(s4[i].a / 255.0, 0.35 * most); seen[i] = r * r + 1e-5; }
+  vec4 A0, B0; line4(0u, 0u, A0, B0); float best = 1e18; uint bv[8]; int bw[16], bk = 0;
+  for (int kind = 0; kind < 2; kind++) { vec4 A = A0, B = B0; int row = kind == 0 ? 8 : 0, N = kind == 0 ? 16 : 8;
+    for (int g = 0; g < 4; g++) { uvec4 a, b; vec4 vA, vB; ivec4 iA = ivec4(clamp(A, 0.0, 255.0) + 0.5), iB = ivec4(clamp(B, 0.0, 255.0) + 0.5);
+      for (int c = 0; c < 4; c++) { uvec4 q = texelFetch(tab, ivec2(iA[c], row), 0); a[c] = q.x; vA[c] = float(q.y); q = texelFetch(tab, ivec2(iB[c], row), 0); b[c] = q.x; vB[c] = float(q.y); }
+      if (vB.x + vB.y + vB.z < vA.x + vA.y + vA.z) { vec4 x = vA; vA = vB; vB = x; uvec4 u = a; a = b; b = u; }
+      vec4 L[16]; float Z[16]; for (int j = 0; j < N; j++) { int u = kind == 0 ? (j << 2) | (j >> 2) : (j << 3) | j; Z[j] = float(u > 32 ? u + 1 : u); L[j] = between(vA, vB, Z[j]); }
+      float err = 0.0; int ws[16]; for (int i = 0; i < 16; i++) { float e = 1e18; for (int j = 0; j < N; j++) { float f = miss(L[j] - s4[i], i); if (f < e) { e = f; ws[i] = j; } } err += e; T4[i] = Z[ws[i]] / 64.0; }
+      if (err < best) { best = err; bk = kind; bw = ws; for (int c = 0; c < 4; c++) { bv[c * 2] = a[c]; bv[c * 2 + 1] = b[c]; } }
+      if (err == 0.0) break; A = vA; B = vB; ends4(0u, 0u, A, B); } }
+  if (best > cut.x * 0.1 && sharedClear(best)) return;
+  int n = bk == 0 ? 4 : 6, at = 17; uvec4 s = uvec4((bk == 0 ? 0x242u : 0x53u) | (12u << 13), 0u, 0u, 0u); uint lo = (1u << n) - 1u;
+  uint T = texelFetch(tab, ivec2(int((bv[0] >> n) + 3u * (bv[1] >> n) + 9u * (bv[2] >> n) + 27u * (bv[3] >> n) + 81u * (bv[4] >> n)), 1), 0).x, U = texelFetch(tab, ivec2(int((bv[5] >> n) + 3u * (bv[6] >> n) + 9u * (bv[7] >> n)), 1), 0).x;
+  put4(s, at, bv[0] & lo, n); put4(s, at, T & 3u, 2); put4(s, at, bv[1] & lo, n); put4(s, at, (T >> 2) & 3u, 2); put4(s, at, bv[2] & lo, n); put4(s, at, (T >> 4) & 1u, 1); put4(s, at, bv[3] & lo, n); put4(s, at, (T >> 5) & 3u, 2); put4(s, at, bv[4] & lo, n); put4(s, at, T >> 7, 1);
+  put4(s, at, bv[5] & lo, n); put4(s, at, U & 3u, 2); put4(s, at, bv[6] & lo, n); put4(s, at, (U >> 2) & 3u, 2); put4(s, at, bv[7] & lo, n); put4(s, at, (U >> 4) & 1u, 1);
+  uvec4 w = uvec4(0u); int wa = 0, wn = bk == 0 ? 4 : 3; for (int i = 0; i < 16; i++) put4(w, wa, uint(bw[i]), wn); o = uvec4(s.x, s.y, s.z | rev(w.y), rev(w.x)); }
+void main() {
+  ivec2 at = ivec2(gl_FragCoord.xy) * 4; float a0 = 1.0; bool same = true;
+  for (int i = 0; i < 16; i++) { s4[i] = texelFetch(src, min(at + ivec2(i & 3, i >> 2), size - 1), lod); a0 = min(a0, s4[i].a); same = same && s4[i] == s4[0]; }
+  if (a0 == 1.0) discard; for (int i = 0; i < 16; i++) s4[i] = vec4(enc(s4[i].rgb), floor(s4[i].a * 255.0 + 0.5));
+  if (same) { uvec4 c = uvec4(s4[0]) * 257u; o = uvec4(0xfffffdfcu, 0xffffffffu, c.r | (c.g << 16), c.b | (c.a << 16)); return; }
+  float most = 0.0; for (int i = 0; i < 36; i++) most = max(most, texelFetch(src, clamp(at + ivec2(i % 6, i / 6) - 1, ivec2(0), size - 1), lod).a);      // (the most there is of anything in it or next to it)
+  through(most);
+}`;
 // A BODY'S SURFACE DETAIL (its normal map: which way each point of the skin faces) is no picture: a line between two colours bends every
 // slope that isn't on it. So it's held as the two numbers that matter, across and up, each on its own with 8 steps a block and
 // 11-bit ends (EAC RG11, the same 16 bytes for 4 x 4 pixels; every iPhone has it), and how far it faces out is worked out as it's drawn:
@@ -168,6 +241,7 @@ const KINDS = {
   sign: { frag: FRAG, format: THREE.RGBA_ASTC_4x4_Format, cut: [500, 1500] },
   skin: { frag: FRAG, format: THREE.RGBA_ASTC_4x4_Format, cut: [500, 1500] },
   level: { frag: FRAG, format: THREE.RGBA_ASTC_4x4_Format, cut: [500, 1500] },
+  clear: { frag: FRAG_SEE, over: 'level', format: THREE.RGBA_ASTC_4x4_Format, cut: [500, 1500] },      // (its see-through's used. The rest's isn't, whatever it is, and they're solid)
   relief: { frag: FRAG_RG, format: 'COMPRESSED_RG11_EAC', cut: [0, 0] },
 };
 const KIT = new WeakMap();      // (each renderer's own: the shaders, their table, where the blocks are drawn; a shader that's false: it can't)
@@ -175,28 +249,30 @@ function baseOf(renderer) { let k = KIT.get(renderer); if (!k) { const gl = rend
 // (that renderer's shader for a kind, tried on the test card first; or false)
 function kitOf(renderer, kind) {
   const K = KINDS[kind], gl = renderer.getContext(); let base, k = false; if (!(gl instanceof WebGL2RenderingContext) || gl.isContextLost()) return false;
-  base = baseOf(renderer); if (base.by.has(K.frag)) return base.by.get(K.frag);
-  try { if (K.frag === FRAG) { const x = gl.getExtension('WEBGL_compressed_texture_astc'); if (x && (!x.getSupportedProfiles || x.getSupportedProfiles().includes('ldr'))) k = build(gl, base, FRAG); }
+  base = baseOf(renderer); if (base.by.has(K.frag)) return base.by.get(K.frag); const under = K.over ? kitOf(renderer, K.over) : null; if (under === false) return false;
+  try { if (K.frag !== FRAG_RG) { const x = gl.getExtension('WEBGL_compressed_texture_astc'); if (x && (!x.getSupportedProfiles || x.getSupportedProfiles().includes('ldr'))) k = build(gl, base, K.frag); }
     else { const x = gl.getExtension('WEBGL_compressed_texture_etc'); if (x && canRG()) { gl.COMPRESSED_RG11_EAC = x.COMPRESSED_RG11_EAC; k = build(gl, base, FRAG_RG); } } } catch (e) { console.warn('astc', e); }      // (three.js r170 doesn't know EAC RG11: it looks a format it doesn't know up on the context by name)
-  base.by.set(K.frag, k);
-  if (k) { let ok = false; try { ok = K.frag === FRAG ? testCard(renderer, k) : testRelief(renderer, k); } catch (e) { console.warn('astc', e); } if (!ok) { console.warn('astc: this chip drew the test card wrong, so its pictures are held as they were'); gl.deleteProgram(k.pr); base.by.set(K.frag, k = false); } }
+  if (k) k.under = under; base.by.set(K.frag, k);
+  if (k) { let ok = false; try { ok = K.frag === FRAG_RG ? testRelief(renderer, k) : testCard(renderer, k, !!under); } catch (e) { console.warn('astc', e); } if (!ok) { console.warn('astc: this chip drew the test card wrong, so its pictures are held as they were'); gl.deleteProgram(k.pr); base.by.set(K.frag, k = false); } }
   return k;
 }
 const plain = (gl, t) => { gl.bindTexture(gl.TEXTURE_2D, t); for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, p, gl.NEAREST); for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, p, gl.CLAMP_TO_EDGE); };
 // (a shader set going, not waited for: early's asks, or build's)
 function start(gl, frag) { const pr = gl.createProgram(); for (const [ty, src] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, frag]]) { const s = gl.createShader(ty); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(pr, s); gl.deleteShader(s); } gl.linkProgram(pr); return pr; }
 // (behind the loading screen: they're made ready beside the page, where the browser can, rather than with everything held up)
-async function early(renderer, kinds) {
+async function early(renderer, kinds, next = []) {
   const gl = renderer.getContext(), x = gl instanceof WebGL2RenderingContext && gl.getExtension('KHR_parallel_shader_compile'); if (!x) return; const base = baseOf(renderer), t0 = performance.now(), on = [];
-  for (const K of new Set(kinds.map(k => KINDS[k].frag))) if (!base.by.has(K) && !base.going.has(K)) { const pr = start(gl, K); base.going.set(K, pr); on.push(pr); }
+  const go = (K) => { if (base.by.has(K)) return null; if (!base.going.has(K)) base.going.set(K, start(gl, K)); return base.going.get(K); }, fragsOf = (k) => (KINDS[k].over ? fragsOf(KINDS[k].over) : []).concat(KINDS[k].frag);
+  for (const K of new Set(kinds.flatMap(fragsOf))) { const pr = go(K); if (pr) on.push(pr); }
+  for (const K of new Set(next.flatMap(fragsOf))) go(K);      // (wanted after these: set going, not waited for)
   while (on.some(pr => !gl.getProgramParameter(pr, x.COMPLETION_STATUS_KHR)) && performance.now() - t0 < 5000 && !gl.isContextLost()) await new Promise(r => setTimeout(r, 8));
 }
 function build(gl, base, frag) {
   const pr = base.going.get(frag) || start(gl, frag); base.going.delete(frag);
   if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error('astc shader: ' + gl.getProgramInfoLog(pr));
-  if (frag === FRAG && !base.tab) { const px = new Uint8Array(256 * 8 * 4), row = (r, l, f) => l.forEach((x, i) => px.set(f(x), (r * 256 + i) * 4)); row(0, STEPS, (x) => x); row(1, TRITS, (x) => [x]); row(2, STEPS40, (x) => x); row(3, QUINTS, (x) => [x]); row(4, SHAPES, ([m, n]) => [m & 255, m >> 8, n & 255, n >> 8]);
+  if (frag !== FRAG_RG && !base.tab) { const px = new Uint8Array(256 * 9 * 4), row = (r, l, f) => l.forEach((x, i) => px.set(f(x), (r * 256 + i) * 4)); row(0, STEPS, (x) => x); row(1, TRITS, (x) => [x]); row(2, STEPS40, (x) => x); row(3, QUINTS, (x) => [x]); row(4, SHAPES, ([m, n]) => [m & 255, m >> 8, n & 255, n >> 8]); row(8, STEPS48, (x) => x);
     base.tab = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); plain(gl, base.tab); gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8UI, 256, 8, 0, gl.RGBA_INTEGER, gl.UNSIGNED_BYTE, px); }
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8UI, 256, 9, 0, gl.RGBA_INTEGER, gl.UNSIGNED_BYTE, px); }
   return { pr, base, u: Object.fromEntries(['src', 'tab', 'lod', 'size', 'shapes', 'cut'].map(n => [n, gl.getUniformLocation(pr, n)])) };
 }
 
@@ -207,18 +283,19 @@ function* blocks(renderer, k, kind, t, w, h, levels, most = null) {
   const gl = renderer.getContext(), B = k.base, src = renderer.properties.get(t).__webglTexture; if (!src) return null;
   const sizes = []; let total = 0; for (let i = 0; i < levels; i++) { const W = Math.max(1, w >> i), H = Math.max(1, h >> i); sizes.push([W, H, total]); total += blocksOf(W, H) * 16; }
   if (!B.buf || B.buf.byteLength < total) B.buf = new ArrayBuffer(total); const buf = B.buf;      // (one lot of memory, used for every one)
-  const bw = (w + 3) >> 2, bh = (h + 3) >> 2;
+  const bw = (w + 3) >> 2, bh = (h + 3) >> 2, KS = k.under ? [k.under, k] : [k];      // (see-through: the solid pass, then its own over it)
   const ready = () => { while (gl.getError() !== gl.NO_ERROR && !gl.isContextLost()); gl.activeTexture(gl.TEXTURE0);
     if (!B.out || B.W < bw || B.H < bh) { if (B.out) gl.deleteTexture(B.out); B.out = gl.createTexture(); B.W = Math.max(B.W, bw); B.H = Math.max(B.H, bh); plain(gl, B.out); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32UI, B.W, B.H); }
     gl.bindFramebuffer(gl.FRAMEBUFFER, B.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, B.out, 0); gl.drawBuffers([gl.COLOR_ATTACHMENT0]); if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) return false;
     for (const c of [gl.BLEND, gl.DEPTH_TEST, gl.STENCIL_TEST, gl.CULL_FACE, gl.RASTERIZER_DISCARD, gl.SAMPLE_ALPHA_TO_COVERAGE]) gl.disable(c); gl.enable(gl.SCISSOR_TEST); gl.colorMask(true, true, true, true);
-    gl.useProgram(k.pr); gl.bindVertexArray(B.vao); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); gl.pixelStorei(gl.PACK_ALIGNMENT, 4); gl.uniform1i(k.u.src, 0); if (k.u.tab) { gl.uniform1i(k.u.tab, 1); gl.uniform1i(k.u.shapes, SHAPES.length); gl.uniform2f(k.u.cut, ...(globalThis.__squeezeQuick ? [1e9, 1e9] : KINDS[kind].cut)); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, B.tab); gl.bindSampler(1, null); }
+    gl.bindVertexArray(B.vao); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); gl.pixelStorei(gl.PACK_ALIGNMENT, 4); for (const q of KS) { gl.useProgram(q.pr); gl.uniform1i(q.u.src, 0); if (q.u.tab) { gl.uniform1i(q.u.tab, 1); gl.uniform1i(q.u.shapes, SHAPES.length); gl.uniform2f(q.u.cut, ...(globalThis.__squeezeQuick ? [1e9, 1e9] : KINDS[kind].cut)); } }
+    if (k.u.tab) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, B.tab); gl.bindSampler(1, null); }
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, src); gl.bindSampler(0, null); return true; };
   const rest = () => { const bad = gl.getError() !== gl.NO_ERROR || gl.isContextLost(); renderer.resetState(); return !bad; };      // (three.js keeps its own note of what's bound: told it's all changed)
   if (!ready()) { renderer.resetState(); return null; } let left = most ? most() : Infinity, did = 0;
   for (let i = 0; i < sizes.length; i++) { const [W, H, at] = sizes[i], a = (W + 3) >> 2, b = (H + 3) >> 2;
     for (let y = 0; y < b;) { const n = left === Infinity ? b : Math.min(b - y, Math.max(1, Math.floor(left / a)));
-      gl.viewport(0, 0, a, b); gl.scissor(0, y, a, n); gl.uniform1i(k.u.lod, i); gl.uniform2i(k.u.size, W, H); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.readPixels(0, y, a, n, gl.RGBA_INTEGER, gl.UNSIGNED_INT, new Uint32Array(buf, at + y * a * 16, a * n * 4)); y += n; left -= a * n; did += a * n;
+      gl.viewport(0, 0, a, b); gl.scissor(0, y, a, n); for (const q of KS) { gl.useProgram(q.pr); gl.uniform1i(q.u.lod, i); gl.uniform2i(q.u.size, W, H); gl.drawArrays(gl.TRIANGLES, 0, 3); } gl.readPixels(0, y, a, n, gl.RGBA_INTEGER, gl.UNSIGNED_INT, new Uint32Array(buf, at + y * a * 16, a * n * 4)); y += n; left -= a * n; did += a * n;
       if (left <= 0 && !(y >= b && i === sizes.length - 1)) { if (!rest()) return null; yield did; did = 0; if (gl.isContextLost() || !renderer.properties.get(t).__webglTexture || !ready()) return null; left = most(); } } }
   if (!rest()) return null; if (most) yield did;
   return sizes.map(([W, H, at]) => ({ data: new Uint8Array(buf, at, blocksOf(W, H) * 16), width: W, height: H }));
@@ -241,15 +318,16 @@ precision highp float; uniform highp sampler2D s; out vec4 o; void main() { vec4
   for (const x of [gl.BLEND, gl.DEPTH_TEST, gl.SCISSOR_TEST, gl.CULL_FACE, gl.STENCIL_TEST]) gl.disable(x); gl.useProgram(pr); gl.bindVertexArray(B.vao); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, renderer.properties.get(z).__webglTexture); gl.viewport(0, 0, N, N); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.readPixels(0, 0, N, N, gl.RGBA, gl.UNSIGNED_BYTE, got);
   const err = gl.getError(); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, null); gl.deleteRenderbuffer(rb); gl.deleteProgram(pr); renderer.resetState(); z.dispose(); return err === gl.NO_ERROR ? got : null;
 }
-// A TEST CARD, once, before anything's trusted to it: a small picture (flat colours, letters' edges, a slope of colour) squeezed, drawn back
+// A TEST CARD, once, before anything's trusted to it: a small picture (flat colours, letters' edges, a slope of colour, see-through) squeezed, drawn back
 // by the chip and looked at. A chip or a browser that gets it wrong never gets a sign
-function testCard(renderer, k) {
+function testCard(renderer, k, see) {
   const N = 32, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#c0392b'; g.fillRect(0, 0, N, N); g.fillStyle = '#f4ead2'; g.fillRect(0, 0, 16, 16); g.fillStyle = '#12233f'; g.beginPath(); g.arc(8, 8, 5.3, 0, 7); g.fill();
   const gr = g.createLinearGradient(16, 0, 32, 0); gr.addColorStop(0, '#1b8a3a'); gr.addColorStop(1, '#ffe14d'); g.fillStyle = gr; g.fillRect(16, 0, 16, 16);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const want = g.getImageData(0, 0, N, N).data, z = squeezed(renderer, k, t); t.dispose(); if (!z) return false;
-  const got = drawnBack(renderer, z, N, 'o = vec4(mix(1.055 * pow(max(l.rgb, vec3(0.0031308)), vec3(1.0 / 2.4)) - 0.055, l.rgb * 12.92, lessThanEqual(l.rgb, vec3(0.0031308))), 1.0);'); if (!got) return false;
-  let worst = 0; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) for (let j = 0; j < 3; j++) worst = Math.max(worst, Math.abs(got[((N - 1 - y) * N + x) * 4 + j] - want[(y * N + x) * 4 + j]));      // (upside down on the chip, as three.js sends a canvas)
-  MADE.card = worst; return worst <= 24;
+  if (see) { g.clearRect(0, 16, 32, 16); g.beginPath(); g.arc(8, 24, 5.3, 0, 7); g.fillStyle = '#c0392b'; g.fill(); const gf = g.createLinearGradient(18, 0, 32, 0); gf.addColorStop(0, 'rgba(27,63,139,0)'); gf.addColorStop(1, 'rgba(27,63,139,1)'); g.fillStyle = gf; g.fillRect(16, 16, 16, 16); }      // (see-through: a round one's edge, and a fade)
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const want = g.getImageData(0, 0, N, N).data, z = squeezed(renderer, k, t, see ? 'clear' : 'sign'); t.dispose(); if (!z) return false;
+  const got = drawnBack(renderer, z, N, 'o = vec4(mix(1.055 * pow(max(l.rgb, vec3(0.0031308)), vec3(1.0 / 2.4)) - 0.055, l.rgb * 12.92, lessThanEqual(l.rgb, vec3(0.0031308))), l.a);'); if (!got) return false;
+  let worst = 0, clear = 0; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const a = ((N - 1 - y) * N + x) * 4, b = (y * N + x) * 4; let e = Math.abs(got[a + 3] - want[b + 3]); for (let j = 0; j < 3; j++) e = Math.max(e, Math.abs(got[a + j] * got[a + 3] - want[b + j] * want[b + 3]) / 255); if (y < 16) worst = Math.max(worst, e); else clear = Math.max(clear, e); }      // (upside down on the chip, as three.js sends a canvas)
+  if (see) MADE.clear = clear; else MADE.card = Math.max(worst, clear); return worst <= 24 && clear <= 48;
 }
 // (and the surface detail's: round bumps with a sharp crease between; its blue nothing, as the shader counts on)
 function testRelief(renderer, k) {
@@ -259,6 +337,7 @@ function testRelief(renderer, k) {
   const got = drawnBack(renderer, z, N, 'o = l;'); if (!got) return false; let worst = 0; for (let i = 0; i < want.length; i++) worst = Math.max(worst, Math.abs(got[i] - want[i])); MADE.bumps = worst; return worst <= 12;
 }
 const allowed = () => typeof window === 'undefined' || !(window.__glLost || window.__noAstc);      // (__noAstc: the tests' before-and-after)
+export const canSqueeze = () => allowed() && MADE.n > 0;      // (it has: a place's solid sheets of signs are done first)
 const note = (kind, n, ms) => { const q = MADE.by[kind] || (MADE.by[kind] = { n: 0, blocks: 0, ms: 0, longest: 0 }); q.blocks += n; q.ms += ms; q.longest = Math.max(q.longest, ms); };
 
 // A PICTURE THE GAME HAS DRAWN (a canvas texture, solid), as an ASTC one on the chip in its place; the first is let go of. null if it can't be
@@ -269,7 +348,7 @@ export function squeeze(renderer, t) {
   if (z) { globalThis.__squeezed && globalThis.__squeezed(renderer, t, z);      // (tests/astc.test.mjs: the two of them side by side)
     const w = t.image.width, h = t.image.height; t.dispose(); const ms = performance.now() - t0; MADE.n++; MADE.ms += ms; let n = 0; for (let i = levelsOf(t, w, h) - 1; i >= 0; i--) n += blocksOf(Math.max(1, w >> i), Math.max(1, h >> i)); note('sign', n, ms); MADE.by.sign.n++; } return z;
 }
-export const MADE = { n: 0, ms: 0, card: -1, bumps: -1, by: {}, waits: [] };      // (how many sheets, how long they took, the test cards' worst pixel; and by kind: how many, their blocks, how long, the longest go without a breath: tests)
+export const MADE = { n: 0, ms: 0, card: -1, clear: -1, bumps: -1, by: {}, waits: [] };      // (how many sheets, how long they took, the test cards' worst pixel; and by kind: how many, their blocks, how long, the longest go without a breath: tests)
 // (the working memory let go of, once a level's sheets are done; the shaders are kept for the next game)
 export function restSqueezer(renderer) { const k = KIT.get(renderer); if (!k) return; const gl = renderer.getContext(); if (k.out && !gl.isContextLost()) gl.deleteTexture(k.out); k.out = null; k.W = k.H = 0; k.buf = null; }
 
@@ -295,18 +374,19 @@ function* inPlace(renderer, ts, kind, most) {
 // animation keeps going. ms: the longest it may take in all (a very slow chip; __squeezeMs: the tests, whose chip is a program): whatever isn't
 // done by then stays as it was. alive: still wanted?
 const EACH = 12; export const SMALLEST = 256 * 256;      // (SMALLEST: anything under this many pixels is a third of a megabyte or less, and left alone)
-async function work(renderer, jobs, { alive = () => true, ms = globalThis.__squeezeMs || 6000 } = {}) {
+async function work(renderer, jobs, { alive = () => true, ms = globalThis.__squeezeMs || 6000, next = [] } = {}) {
   const t0 = performance.now(); let most = 4096, n = 0; const breath = () => new Promise(r => setTimeout(r, 0)), on = () => allowed() && alive();
-  if (!on() || !jobs.length) return 0; try { await early(renderer, jobs.map(j => j[1])); } catch (e) { console.warn('astc', e); }
+  if (!on() || !jobs.length) return 0; let last = '';
   for (const [ts, kind, done] of jobs) { if (!on() || performance.now() - t0 > ms) break;
-    try { const g = inPlace(renderer, ts, kind, () => most); for (;;) { const a = performance.now(), r = g.next(), d = performance.now() - a; if (r.done) { note(kind, 0, d); if (r.value) { MADE.by[kind].n++; n++; if (done) done(); } break; }
+    try { if (kind !== last) { await early(renderer, [last = kind], jobs.map(j => j[1]).concat(next)); if (!on()) break; }
+      const g = inPlace(renderer, ts, kind, () => most); for (;;) { const a = performance.now(), r = g.next(), d = performance.now() - a; if (r.done) { note(kind, 0, d); if (r.value) { MADE.by[kind].n++; n++; if (done) done(); } break; }
       note(kind, r.value, d); most = Math.round(Math.min(65536, Math.max(256, most * Math.min(2, Math.max(0.35, EACH / Math.max(1, d)))))); await breath(); if (!on()) { g.return(); break; } } } catch (e) { console.warn('astc', e); }
   }
   if (alive()) restSqueezer(renderer); MADE.waits.push({ n, of: jobs.length, ms: Math.round(performance.now() - t0) }); return n;
 }
 const big = (t) => { const im = t && t.image; return !!im && im.width * im.height >= SMALLEST; };
 // pics: [[picture, 'skin' or 'relief']]
-export const squeezeFolk = (renderer, pics) => work(renderer, pics.filter(([t, kind]) => big(t) && !isSqueezed(t) && t.isDataTexture && t.userData.stand !== 1 && (kind === 'skin') === (t.colorSpace === THREE.SRGBColorSpace) && (kind !== 'skin' || t.userData.solid)).map(([t, kind]) => [[t], kind]));
-// THE LEVEL'S OWN PICTURES (memory.js squeezeLevel). groups: [[textures that share a canvas], 'level', what to do when it's done]
+export const squeezeFolk = (renderer, pics) => work(renderer, pics.filter(([t, kind]) => big(t) && !isSqueezed(t) && t.isDataTexture && t.userData.stand !== 1 && (kind === 'skin') === (t.colorSpace === THREE.SRGBColorSpace) && (kind !== 'skin' || t.userData.solid)).map(([t, kind]) => [[t], kind]), { next: ['clear'] });
+// THE LEVEL'S OWN PICTURES (memory.js squeezeLevel). groups: [[textures that share a canvas], 'level' or 'clear' (see-through), what to do when it's done]
 const like = (t) => [t.flipY, t.generateMipmaps, t.colorSpace, t.format, t.type, t.premultiplyAlpha].join();
 export const squeezePics = (renderer, groups, alive) => work(renderer, groups.filter(([ts]) => big(ts[0]) && !ts.every(t => isSqueezed(t) && renderer.properties.get(t).__webglTexture) && ts.every(t => t.colorSpace === THREE.SRGBColorSpace && !t.premultiplyAlpha && t.format === THREE.RGBAFormat && t.type === THREE.UnsignedByteType && like(t) === like(ts[0]))), { alive, ms: globalThis.__squeezeMs || 4000 });
