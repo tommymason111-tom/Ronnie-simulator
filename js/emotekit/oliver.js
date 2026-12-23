@@ -319,7 +319,9 @@ export function folded(em, k, bob = 0) {
   K.reach(em, 'L', _fh.copy(p).addScaledVector(l, FOLD.lx * kH).addScaledVector(f, FOLD.lz * kH), FOLD.tip, k, [0.9, 0.5], bob);
   K.reach(em, 'R', _fh.copy(p).addScaledVector(l, -FOLD.rx * kH).addScaledVector(f, FOLD.rz * kH).setY(p.y + FOLD.up * kH), FOLD.tip, k, [0.9, 0.5], bob);
 }
-const FOLD = { y: -0.035, lx: -0.025, rx: -0.035, lz: 0.03, rz: 0.062, up: 0.014, tip: 0.05 }, _fo = new THREE.Vector3(), _ff = new THREE.Vector3(), _fl = new THREE.Vector3(), _fh = new THREE.Vector3();
+const FOLD = { y: -0.035, lx: -0.04, rx: -0.03, lz: 0.03, rz: 0.062, up: 0.014, tip: 0.05 }, _fo = new THREE.Vector3(), _ff = new THREE.Vector3(), _fl = new THREE.Vector3(), _fh = new THREE.Vector3();
+// (how they're turned as they're folded: the backs of both to the front, his fingers across him and down)
+export const foldTurn = (t) => (t > 0.12 ? { back: { L: [0.1, 0.2, 1], R: [-0.1, 0.25, 1] }, along: { L: [-0.85, -0.5, 0.08], R: [0.85, -0.5, 0.08] } } : null);
 // The meme, dead still: feet together, hands folded in front, head tipped forward, eyes on you. The boom as it comes up
 // (his head jolts back, eyes wide), then nothing in his face, nodding slowly; one slow blink
 export function honest(em, t) {
