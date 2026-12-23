@@ -21,7 +21,7 @@
 // Everyone sends their own shots (seen and heard by all) and their hits, buys and grabs (checked by the host). The
 // screens, the HUD and the scoreboard are in sndui.js, the effects in sndfx.js, the models in sndkit.js.
 import * as THREE from 'three';
-import { sfx, setMuffle, loadSfx } from './audio.js';
+import { sfx, setMuffle, loadSfx, titleRest } from './audio.js';
 import { Panel } from './impgames.js';
 import { track } from './awards.js';
 import { roomNum, inRoom, optNum } from './roomopts.js';
@@ -106,7 +106,7 @@ export class SearchDestroy {
     // the level loaded) used to play the whole match on its own with bots, never hearing the room again; a host's,
     // everyone else's game waited for a round that never came. Getting back in, it says hello and is dealt in)
     this.g = g; this.net = g.net; this.online = !!(g.net.connected || (g.net.id && g.net.wanted && g.net.status === 'reconnecting')); this.me = (this.online && g.net.id) || 'me'; this.host = !this.online || !!g.net.host;
-    this.place = MAPS[g.room.placeId] ? g.room.placeId : 'pub'; this.M = MAPS[this.place]; loadSfx('guns'); if (g.room.nav) g.room.nav.prune(this.M.att[0], this.M.att[1]);      // (patches of floor nobody can walk to are out of the nav grid: the bots only aim for cells they can reach)
+    this.place = MAPS[g.room.placeId] ? g.room.placeId : 'pub'; this.M = MAPS[this.place]; loadSfx('guns'); titleRest(); if (g.room.nav) g.room.nav.prune(this.M.att[0], this.M.att[1]);      // (patches of floor nobody can walk to are out of the nav grid: the bots only aim for cells they can reach)
     this.clock = 0; this.phase = 'wait'; this.F = new Map(); this.round = 0; this.win = winTarget(); this.half = this.win - 1; this.sc = { R: 0, B: 0 }; this.att = 'R';
     this.pk = []; this.bomb = { st: 'none' }; this.puppets = new Map(); this.rGuns = new Map(); this.kick = {}; this.botPose = new Map(); this.endsAt = 0; this.bombAt = 0;
     this.cash = {}; this.drops = new Map(); this.hist = []; this.dmgLog = []; this.unseen = new Map(); this.inAt = new Map(); this.newIn = new Set(); this.here = new Set(); this.asks = [];      // (here: whose game is up; asks: my buys the host hasn't answered yet)
