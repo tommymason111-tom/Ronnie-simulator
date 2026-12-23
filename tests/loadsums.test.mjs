@@ -28,7 +28,16 @@ export default async function () {
       for (let q = 0; q < 100; q++) { const g = geo(3 + Math.floor(R() * 40), 1), kind = Math.floor(R() * 8), gl = R(), d = new T.Vector3(R() - 0.5, R(), R() - 0.5).normalize(); tag(g, kind, gl, d);
         const u = (v) => Math.round(Math.max(-1, Math.min(1, v)) * 127), w = d.clone().normalize(), want = [u(kind / 8), u(gl), u(w.x), u(w.z)], a = g.attributes.surf.array; for (let i = 0; i < a.length; i++) if (a[i] !== want[i & 3]) { out.tag++; break; } }
       return out; });
-    console.log('  ' + JSON.stringify(r));
+    // THE ROOM'S MESSAGES HELD WHILE A PLACE IS MADE (js/net.js hold / release): heard once, in order, with what comes in meanwhile
+    // after them; one that throws costs only itself (it left a guest deaf to the room for good); held again part-way: none lost
+    const n = await p.evaluate(async () => { const { Net } = await import('./js/net.js'), wait = (t) => new Promise(q => setTimeout(q, t)), out = {}; const quiet = (e) => { if (/bad one/.test(e.message)) { out.told = (out.told || 0) + 1; e.preventDefault(); e.stopImmediatePropagation(); } }; window.addEventListener('error', quiet, true);
+      const make = (f) => { const n = new Net(), got = []; n.handle = (m) => { got.push(m.k); if (f) f(m, n); }; return [n, got, (k) => n.recv(JSON.stringify({ t: 'x', k }))]; };
+      { const [n, got, say] = make((m, n) => { if (m.k === 2) throw new Error('bad one'); if (m.k === 3) n.recv('{"t":"x","k":9}'); }); say(0); n.hold(); for (let k = 1; k <= 5; k++) say(k); out.kept = got.join(); n.release(); say(6); await wait(60); say(7); out.order = got.join(); }
+      { const [n, got, say] = make((m, n) => { if (m.k === 2) n.hold(); }); n.hold(); for (let k = 1; k <= 4; k++) say(k); n.release(); await wait(60); say(5); out.again = got.join(); n.release(); await wait(60); out.all = got.join(); }
+      window.removeEventListener('error', quiet, true); return out; });
+    console.log('  ' + JSON.stringify(r) + ' ' + JSON.stringify(n));
+    C.ok(n.kept === '0' && n.order.replace(/,9/, '') === '0,1,2,3,4,5,6,7' && n.told === 1, `held messages: heard ${n.order} (0 to 7 in order, and 9 once), ${n.told} error(s) reported (1)`);
+    C.ok(n.again === '1,2' && n.all === '1,2,3,4,5', `held again part-way: ${n.again}, then ${n.all}`);
     C.ok(!r.box && !r.sphere && !r.odd, `the box or sphere round a shape came out different: ${r.box} boxes, ${r.sphere} spheres of 300, ${r.odd} of the odd ones`);
     C.ok(r.cells > 20000 && r.free > 1000 && !r.nav, `the walking grid: ${r.nav} of ${r.cells} cells different (${r.free} free)`);
     C.ok(!r.tag, `${r.tag} of 100 surface tags different`);

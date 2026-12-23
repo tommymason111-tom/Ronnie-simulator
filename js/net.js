@@ -159,10 +159,13 @@ export class Net {
   // WHILE A LEVEL'S MADE (main.js) what the room says is kept in order, and heard once the game's there to hear it. (The
   // build used to stop the page, so it waited in the browser. Now the page carries on, and the menus' handlers, with no
   // game behind them yet, would have taken it all.) Let go: a slice at a time, anything new joining the end of the queue
-  hold() { if (!this.held) this.held = []; }
-  release() { const Q = this.held; if (!Q || this.letting) return; this.letting = true; let i = 0;
-    const go = () => { const t0 = performance.now(); while (i < Q.length && performance.now() - t0 < 12) { const d = Q[i++]; this.held = null; try { this.recv(d); } finally { this.held = Q; } }
-      if (i < Q.length) { setTimeout(go, 0); return; } this.held = null; this.letting = false; };
+  // (one that goes wrong costs itself only, and is still reported, as when it came straight in: the rest are heard. Held
+  // again before they're all out (another game already): what's left waits with the new ones)
+  hold() { this.letting = (this.letting || 0) + 1; if (!this.held) this.held = []; }
+  release() { const Q = this.held; if (!Q) return; const me = this.letting = (this.letting || 0) + 1;
+    const go = () => { const t0 = performance.now();
+      while (Q.length && this.letting === me && performance.now() - t0 < 12) { const d = Q.shift(); this.held = null; try { this.recv(d); } catch (e) { setTimeout(() => { throw e; }); } finally { this.held = Q; } }
+      if (this.letting !== me) return; if (Q.length) setTimeout(go, 0); else this.held = null; };
     setTimeout(go, 0); }
   // the connection's gone: keep trying to get back in as the same player (the room hands everything back), quicker at
   // first; everyone else stays where they were meanwhile. Gives up after about three minutes
