@@ -82,10 +82,11 @@ export function sightlines({ roomsAt, ceilAt, polys, portals: quads, holes = [],
     let same = k === f.shown; for (let j = 0; same && j < k; j++) same = f.list[j] === f.cur[j];
     if (same) return;
     const o = f.o, A = o.instanceMatrix.array, Cl = o.instanceColor ? o.instanceColor.array : null;
-    for (let j = 0; j < k; j++) { const i = f.list[j]; A.set(f.M.subarray(i * 16, i * 16 + 16), j * 16); if (Cl) Cl.set(f.C.subarray(i * 3, i * 3 + 3), j * 3); }
+    const M = f.M, C = f.C;      // (number by number: a view on the list for each one was 1,000 made a frame, running through the pub)
+    for (let j = 0; j < k; j++) { let i = f.list[j] * 16, to = j * 16; for (const end = to + 16; to < end;) A[to++] = M[i++]; if (Cl) { i = f.list[j] * 3; to = j * 3; Cl[to] = C[i]; Cl[to + 1] = C[i + 1]; Cl[to + 2] = C[i + 2]; } }
     o.instanceMatrix.clearUpdateRanges(); o.instanceMatrix.addUpdateRange(0, Math.max(1, k) * 16); o.instanceMatrix.needsUpdate = true;
     if (Cl) { o.instanceColor.clearUpdateRanges(); o.instanceColor.addUpdateRange(0, Math.max(1, k) * 3); o.instanceColor.needsUpdate = true; }
-    f.cur.set(f.list.subarray(0, k)); f.shown = k;
+    for (let j = 0; j < k; j++) f.cur[j] = f.list[j]; f.shown = k;
   };
   const fineAll = () => { for (const f of FINE) { if (f.shown !== f.n || !f.ordered) { for (let i = 0; i < f.n; i++) f.list[i] = i; pack(f, f.n); f.ordered = true; } f.o.count = f.n; } };
   return {
