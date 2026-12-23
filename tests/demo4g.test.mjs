@@ -127,7 +127,7 @@ const RUN = {
   // ---- lines lost and found
   async drop(C) {
     const R = await demoRoom({ real: process.env.DEMO_REAL ? REAL : 2 }),      // (two real games unless told: with three, the machine's own hold-ups swamped the seconds)
-      bits = [], G = R.G[0];
+      bits = [], G = R.G[0], held = [];      // (held: [what, from, to]: stretches to say what was holding each page up)
     try {
       await begin(C, R, 'drop'); const going = { snd: 'live', imposter: 'play', prophunt: 'seek' }[kind()];
       const live = (secs = 300) => waitFor(async () => { const HP = await hostOf(R), h = await look(HP); if (h.phase === 'over') { await ev(HP, () => document.getElementById('over-again').click()); await R.ready(C, 'drop'); await sleep(4000); await begin(C, R, 'drop'); return null; } return !going || h.phase === going ? h : null; }, secs, 300);      // (the game's over: the host puts it on again)
@@ -176,9 +176,16 @@ const RUN = {
         if (x) { await R.take(); const m = G.D.marks.filter(m => m[0] > t0), when = (f) => { const k = m.find(f); return k ? k[0] - t0 : null; }, joined = when(m => m[1] === 'welcome' || (m[1] === 'line' && m[2] === 'on')), play = when(m => m[1] === 'play' && m[2] === 'up'), c = play ? (cpuIn(G, t0, t0 + play) || [null])[0] : null;
           word('page reload', x); bits.push(`(of it: PLAY up ${s1(play)}, then in ${s1(x.r && play != null ? x.r.ms - play : null)}${c ? `; the page's own work ${s1(c)}` : ''}; no download counted)`); say(`drop page reload: in the room ${s1(joined)}, PLAY up ${s1(play)}`); await findPid(G); await ev(G, (o) => window.__dm.start(o), { pilot: 77, pr: 0.5 }); } }
       // the host's
-      word('host line dead 5s', await lose('host line dead 5s', await hostOf(R), 5000, async () => { const p = await hostOf(R); L.outage(p.key, 5000); L.cut(p.key, { server: 'hang' }); }));
+      const hd0 = nowT(), hd = await lose('host line dead 5s', await hostOf(R), 5000, async () => { const p = await hostOf(R); L.outage(p.key, 5000); L.cut(p.key, { server: 'hang' }); });
+      word('host line dead 5s', hd); if (hd) held.push(['host line dead 5s', hd0, nowT()]);
       const hp = await hostOf(R), x = await lose('host line cut 5s', hp, 5000, () => { L.outage(hp.key, 5000); L.cut(hp.key); });
       word('host line cut 5s', x); if (x) { const moved = x.hostNow !== hp; C.ok(moved, 'drop: hosting never moved when the host\'s line was cut'); bits.push(`hosting ${moved ? 'moved to ' + x.hostNow.key : 'did NOT move'}`); }
+      // what held each page up from just before the host's line went to its being back (a player just back from a reload too): the
+      // page's own work, and waiting for the graphics or another process, kept apart
+      await R.take(); await R.profiled(); for (const [tag, from, to] of held) for (const p of R.pages) { const f = freezes(p, [[from, to]]), at = (t) => `${((t - from) / 1000).toFixed(1)}s in`;
+        say(`drop ${tag}: ${p.key}'s page over ${s1(to - from)}: ${f.n} freezes over 100ms of its own work, ${s1(f.list.reduce((n, l) => n + l.own, 0))} of it in all; ${f.waits.length} long waits, ${s1(f.waits.reduce((n, w) => n + w.wall, 0))} on the clock with ${s1(f.waits.reduce((n, w) => n + w.own, 0))} of its own work`);
+        for (const l of f.list.slice().sort((a, b) => b.own - a.own).slice(0, 5)) say(`drop ${tag}: ${p.key} own work ${l.own}ms (${l.wall}ms on the clock) ${at(l.t)}: ${hot(p, l.t, l.ms) || l.by || '?'}`);
+        for (const w of f.waits.slice().sort((a, b) => b.wall - a.wall).slice(0, 5)) say(`drop ${tag}: ${p.key} waited ${w.wall}ms with ${w.own}ms of its own work ${at(w.t)}: ${hot(p, w.t, w.ms) || '?'}`); }
       const a = await agree(R, 15); C.ok(!a.bad.length, `drop: at the end the games disagree: ${a.bad.slice(0, 4).join(' | ')}`); await R.take(); const crashes = clean(C, R, 'drop'), net = netLate(R);
       line('drop', [...bits, a.bad.length ? 'DISAGREE at the end: ' + a.bad[0].slice(0, 120) : 'every game agrees at the end', `crashes ${crashes}`, `machine: sum ${R.pages.map(p => p.speed).join('/')}ms, node late ${net.node}ms`]);
     } finally { await R.close(); }
