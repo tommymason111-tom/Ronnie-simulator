@@ -150,6 +150,13 @@ export function uploadNow(renderer, t) {
   KEEP.add(t); if (t.source) KEEP.add(t.source);
   t.__cvRef = new WeakRef(im); LEVELSRC.add(t.source); t.source.data = { width: im.width, height: im.height }; return freeCanvas(t, im);
 }
+// ...and one a level's own shader is handed (the skyline all round the pub and Lidl, 4096 x 1024: 17MB): noteLevelTextures looks at a
+// material's ordinary pictures only, so it was kept all game. Only what's drawn once (__once) and never again. A lost 3D context that
+// comes back starts the page again (main.js), which draws it again, exactly the same (tests/skyline.test.mjs)
+export function uploadShaderPics(renderer, meshes) {
+  let n = 0; for (const o of meshes) for (const m of [].concat(o.material || [])) if (m.uniforms) for (const u of Object.values(m.uniforms)) { const t = u && u.value; if (t && t.isTexture && t.image && t.image.__once && t.image.width && uploadNow(renderer, t)) n++; }
+  return n;
+}
 // A canvas drawn once and held by nothing but its texture (textures.js canvasTex, perf.js's sign sheets: marked __once),
 // whose texture has let go of it: its pixels freed now (a canvas sized 0 x 0 keeps no picture), not whenever the browser
 // next cleans up. Safari held ~250MB of these through a load at the pub (2.31.213), and counts canvases against a hard
