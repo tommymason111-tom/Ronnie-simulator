@@ -598,7 +598,7 @@ function* garmentSteps(rag, src, spec, G) {
   const nv2 = nv + extra.length;
   let S1w = S1; for (const v of extra) { const s = uv[v * 2] + 2 * Href; if (s > S1w) S1w = s; }
   // (the picture covers the garment: a metre is as many pixels both ways; its longer side `size` pixels)
-  const size = spec.size || 1024, Sw = S1w - S0 + 0.02, Yh = y1 - y0 + 0.02, ppm = size / Math.max(Sw, Yh), PW = Math.ceil(Sw * ppm / 4) * 4, PH = Math.ceil(Yh * ppm / 4) * 4;
+  const size = spec.size || 1024, Sw = S1w - S0 + 0.02, Yh = y1 - y0 + 0.02, ppm = size / Math.max(Sw, Yh), PW = Math.ceil(Sw * ppm / 4) * 4 || 4, PH = Math.ceil(Yh * ppm / 4) * 4 || 4;      // (|| 4: a garment whose cut keeps nothing of this body still has a picture with a size: Oliver's armband's was 0 x 0, an error on the graphics chip each time)
   const PP = { S0: S0 - 0.01, S1: S1 + 0.01, Y0: y0 - 0.01, Y1: y1 + 0.01, w: PW, h: PH, ppm, kH, Href, seam: seamBack ? 'back' : 'front',
     x: (s) => (s - (S0 - 0.01)) * ppm, y: (y) => ((y1 + 0.01) - y) * ppm };
   // (where a print goes, in metres from the middle line, as you look at it: + to your right, front or back)
