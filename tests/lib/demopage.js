@@ -96,6 +96,8 @@
     if (R.renderer.info && R.renderer.info.programs && R.renderer.info.programs.length !== nProg) { D.prog.push([Math.round(t), R.renderer.info.programs.length - nProg]); nProg = R.renderer.info.programs.length; }
     if (t - lastPing > 1000) { lastPing = t; if (n.status === 'on' && n.rtt) D.pings.push(Math.round(n.rtt)); }
     drawing = !!(D.on && D.opt.draw && t - drew > D.opt.draw); if (drawing) drew = t;
+    // (a hit still unanswered: its target down by then (someone else got them first), or still up: a hit lost)
+    for (let i = D.wait.length - 1; i >= 0; i--) { const w = D.wait[i], age = t - w[0]; if (age > 1500 && w[2] == null) { const f = s && (s.F.get(w[1]) || s.F.get(+w[1])); w[2] = f && f.alive ? 1 : 0; } if (age > 5000) { D.wait.splice(i, 1); if (w[2]) D.unheard = (D.unheard || 0) + 1; else D.gone = (D.gone || 0) + 1; } }
     if (!D.on) return;
     if (D.opt.pilot && m && d.running) { if (!ap) ap = pilotNew(D.opt.pilot); try { if (s) sdPlay(s, dt); else if (d.imposter) imPlay(d.imposter, dt); else phPlay(d.prophunt, dt); } catch (e) { if (D.errs++ < 3) mark('pilot error', String(e.stack || e).slice(0, 200)); } }
     if (t - lastS < 30) return; lastS = t;
@@ -114,7 +116,7 @@
   D.start = (o = {}) => { D.opt = { ...o }; D.on = true; if (o.pilot && window.RS && RS.onFrame) generic(); if (o.pr && window.RS) RS.renderer.setPixelRatio(o.pr); };
   D.stop = () => { D.on = false; };
   D.take = () => { const N = window.__nm, long = (N ? N.long : []).map(l => { let dr = 0; for (const [a, ms] of D.draws) { const x = Math.max(a, l.t), y = Math.min(a + ms, l.t + l.ms); if (y > x) dr += y - x; } const f = D.loaf.find(q => q.t < l.t + l.ms && q.t + q.ms > l.t); return { t: l.t, ms: l.ms, draw: Math.round(dr), by: f ? f.by : [] }; });
-    const fk = D.fk || {}; D.fk = {}; const out = { fk, S: D.S, marks: D.marks, hits: D.hits, pings: D.pings, long, prog: D.prog, sent: { ...D.sent }, unheard: D.wait.filter(w => now() - w[0] > 3000).length, errs: D.errs, drops: window.RS && RS.net ? RS.net.drops || 0 : 0, id: window.RS && RS.net ? RS.net.id : null };
+    const fk = D.fk || {}; D.fk = {}; const out = { fk, S: D.S, marks: D.marks, hits: D.hits, pings: D.pings, long, prog: D.prog, sent: { ...D.sent }, unheard: D.unheard || 0, gone: D.gone || 0, errs: D.errs, drops: window.RS && RS.net ? RS.net.drops || 0 : 0, id: window.RS && RS.net ? RS.net.id : null };
     D.S = []; D.marks = []; D.hits = []; D.pings = []; D.prog = []; D.draws = []; D.loaf = []; if (N) N.long.length = 0; return out; };
   // the game's own fake players, run in this page (js/fakeplayers.js), each on its own pretend line; where each really was is kept
   D.fakes = async (code, n, base) => { const m = await import('./js/fakeplayers.js'); let k = 0; const c = window.__fakes = m.startFakePlayers(code, n, { toString: () => `${base}FK${k++ % n}` }); D.fk = {};
