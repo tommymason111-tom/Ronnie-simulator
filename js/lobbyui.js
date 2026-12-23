@@ -64,7 +64,7 @@
     Object.assign(S, { w, h, z, low, wide: w >= 700, ins }); S.st = Math.max(0, ins[0]); S.sb = Math.max(0, ins[2] - 10);
     lob.style.cssText = `width:${w}px;height:${h}px;${z === 1 ? '' : `transform:scale(${z});`}--st:${S.st}px;--sb:${S.sb}px;--sl:${ins[3]}px;--sr:${ins[1]}px`;
     lob.classList.toggle('wide', S.wide); lob.classList.toggle('low', low); lob.classList.toggle('tab', !S.wide && w > 460);
-    if (!same) untown(); if (S.on && S.pg && (!same || first)) draw(0, 1);
+    if (!same) { if (van) van.skip(); else untown(); } if (S.on && S.pg && (!same || first)) draw(0, 1);
   }
   let sizeT = 0; addEventListener('resize', () => { clearTimeout(sizeT); sizeT = setTimeout(size, 80); });
   addEventListener('focusout', (e) => { if (lob.contains(e.target)) setTimeout(() => size(), 150); });
@@ -396,18 +396,19 @@
   const fetchPl = (pl) => Promise.race([Promise.all([drawn('sk_' + pl), drawn((S.wide ? 'wd_' : 'st_') + pl), all().length > 2 && hiGet(pl)]), nap(4000)]);
   async function roll() {
     if (rolling || !S.on || S.pg !== 'home' || streetPl() === goalPl()) return; const me = rolling = {}, still = () => rolling === me && S.on && S.pg === 'home';
-    try { while (still() && S.plc !== goalPl()) { const to = goalPl(); await fetchPl(to); if (still() && to === goalPl()) await slide(to); } } catch (e) { console.warn('lobby street', e); if (still()) { S.plc = goalPl(); redraw(); } } finally { rolling = null; }
+    try { while (still() && S.plc !== goalPl()) { const to = goalPl(), wide = S.wide; await fetchPl(to); if (still() && to === goalPl() && wide === S.wide) await slide(to); } } catch (e) { console.warn('lobby street', e); if (still()) { S.plc = goalPl(); redraw(); } } finally { rolling = null; }
   }
   async function slide(to) {
     const pg = $('.pg', pgs), O = window.LobbyTown.ORDER, dir = O.indexOf(to) > O.indexOf(S.plc) ? 1 : -1, shown = () => (pg.classList.contains('hi') ? $('#lob-hi img', pg) : $('#lob-bg .str', pg)), o = shown(), sky = $('#lob-bg', pg).firstElementChild.cloneNode(), was = document.createElement('div'), cs = getComputedStyle(o.parentNode);
     was.id = 'lob-was'; was.style.transform = cs.transform; was.style.transformOrigin = cs.transformOrigin; was.append(o.cloneNode());
     S.plc = to; S.cut = 1; try { redraw(); } finally { S.cut = 0; } const bg = $('#lob-bg', pg), n = shown(), old = was.firstChild; if (!bg || !n) return; bg.after(was); bg.firstElementChild.after(sky);
-    const go = (e, k, ms, how = 'linear') => { const a = e.animate(k, { duration: ms, easing: how, fill: 'both' }); return a.finished.then(() => a.cancel(), () => {}); }, run = [go(sky, [{ opacity: 1 }, { opacity: 0 }], calm ? 350 : 900)];
+    const A = [], go = (e, k, ms, how = 'linear') => { const a = e.animate(k, { duration: ms, easing: how, fill: 'both' }); A.push(a); return a.finished.then(() => a.cancel(), () => {}); }, run = [go(sky, [{ opacity: 1 }, { opacity: 0 }], calm ? 350 : 900)];
     if (calm) run.push(go(old, [{ opacity: 1 }, { opacity: 0 }], 350));
     else { const a = old.getBoundingClientRect(), b = n.getBoundingClientRect(), D = dir > 0 ? a.right - b.left : b.right - a.left, at = (e, q, x) => `${(x * D * dir / (q.width / (e.offsetWidth || q.width))).toFixed(1)}px 0px`, ease = 'cubic-bezier(.42,.02,.35,1)';
       run.push(go(old, [{ translate: '0px 0px' }, { translate: at(old, a, -1) }], 1000, ease), go(n, [{ translate: at(n, b, 1) }, { translate: '0px 0px' }], 1000, ease)); if (T3) T3.tread(dir, 0.95);
       for (const e of $$('.pl:not(.on3)', pg)) { e.classList.add('walk'); setTimeout(() => e.classList.remove('walk'), 960); } }
-    await Promise.race([Promise.all(run), nap(1400)]); was.remove(); sky.remove(); if (T3) T3.tread(0);
+    await Promise.race([Promise.all(run), nap(1400)]); was.remove(); sky.remove(); for (const a of A) a.cancel();      // (put away or too busy to draw halfway: the new street's where it belongs now, not still on its way in with nothing beside it)
+    if (T3) T3.tread(0);
   }
   // ---- THE MAP (the MAP button): the town over the lobby. Tap a place: the van drives there and you're off. A second tap: there now
   let town = null, van = null;
