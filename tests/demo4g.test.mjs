@@ -90,8 +90,8 @@ async function sums(C, R, tag, from, to) {
   say(`${tag}: shots fired/hits claimed by the real games: ${sent}; hits never answered ${R.pages.map(p => p.D.unheard).join('/')}; pretend network ${net.up}+${net.down}ms (p50), ${net.p95}ms (p95); on-the-clock freezes ${F.map(f => `${f.wall} (${f.wallWorst}ms)`).join(', ')}`);
   return { F, d, bits: [
     `freezes over 100ms (own work) ${R.pages.map((p, i) => p.busy ? '' : `${p.key} ${F[i].n}${F[i].n ? ` worst ${F[i].worst}ms` : ''}`).filter(Boolean).join(', ')} in ${mins.toFixed(1)} min; over 50ms ${F.map(f => f.over50).join('/')}`,
-    L && `others drawn ${L.late}ms late (p95 ${L.late95}), jumps ${L.jumps}, biggest ${L.biggest}m, ${L.off}m off`,
-    W && `real games drawn ${W.late}ms late, jumps ${W.jumps}, biggest ${W.biggest}m`,
+    L && `others drawn ${L.late}ms late (p95 ${L.late95}), jumps ${L.jumps - L.after} (biggest ${L.clear}m) and ${L.after} just after a freeze (${L.biggest}m), ${L.off}m off`,
+    W && `real games drawn ${W.late}ms late, jumps ${W.jumps - W.after} (biggest ${W.clear}m) and ${W.after} just after a freeze (${W.biggest}m)`,
     hits.length && `hits back ${pct(hits, 0.5)}ms (p95 ${pct(hits, 0.95)}, ${hits.length})`,
     pings.length && `ping ${pct(pings, 0.5)}ms (p95 ${pct(pings, 0.95)})`,
     `shaders built in play ${prog}`, `lines dropped ${R.pages.reduce((a, p) => a + p.D.drops, 0)}`],
