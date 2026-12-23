@@ -47,7 +47,7 @@ export default async function () {
       out.again = { finished: un.filter(g => g.mesh).length, inScene: old.filter(g => g.group.parent).length, rest: !!s2 && BEHIND.rest === s2.restFn }; RS.newGame('roam'); await wait(300); out.end = BEHIND.rest === null; return out; });
     console.log('  bodybehind mid:', JSON.stringify(mid)); C.ok(!mid.none, `the match: ${mid.none}`);
     if (mid.blind) C.ok(mid.blind.due > 0 && !mid.blind.eyed && !mid.blind.lost && !mid.blind.left && mid.blind.then === 30, `bots you can't see: ${JSON.stringify(mid.blind)}`);
-    if (mid.blind) C.ok(/other side/.test(mid.blind.said) && mid.blind.heldT && Math.max(...mid.blind.heldT) < 9, `GO with nobody's body in wasn't held for eight seconds at most: ${JSON.stringify(mid.blind)}`);
+    if (mid.blind) C.ok(/^the enemies$/.test(mid.blind.said) && mid.blind.heldT && Math.max(...mid.blind.heldT) < 9, `GO with nobody's body in wasn't held for eight seconds at most: ${JSON.stringify(mid.blind)}`);
     if (!mid.none) { C.ok(!mid.left.mesh && !mid.left.inScene, `somebody who'd left was finished anyway: ${JSON.stringify(mid.left)}`);
       C.ok(mid.exit.undone > 0 && !mid.exit.finished && !mid.exit.inScene && mid.exit.rest && !mid.exit.snd, `half-made bodies went on into the next mode: ${JSON.stringify(mid.exit)}`); C.ok(mid.next.mesh, 'nobody could be made in the mode after');
       C.ok(!mid.again.finished && !mid.again.inScene && mid.again.rest && mid.end, `a match started again: ${JSON.stringify(mid.again)} ${mid.end}`); }

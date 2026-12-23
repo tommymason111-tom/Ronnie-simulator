@@ -472,7 +472,7 @@ export class SearchDestroy {
   holdGo(H, t) {
     if (this.round !== 1 || !(H.held || H.ends === H.due)) return false; const at = performance.now(); if (!H.held) { H.held = at; H.heldT = t; H.wt = ''; }
     const left = 8 - Math.max((at - H.held) / 1000, t - H.heldT), L = [...this.F.values()].filter(f => !f.bot && f.alive && (f.id === this.me ? this.undrawn() : this.net.players.has(f.id) && this.unseen.get(f.id)) > 0); if (left <= 0 || !L.length) return false;
-    H.ends = t + left; const w = L.length > 1 ? L.length + ' players' : this.online ? L[0].name || 'a player' : 'the other side'; if (w !== H.wt) { H.wt = w; H.clockT = 0; } return true;
+    H.ends = t + left; const w = L.length > 1 ? L.length + ' players' : this.online ? L[0].name || 'a player' : 'the enemies'; if (w !== H.wt) { H.wt = w; H.clockT = 0; } return true;
   }
   hostUpdate(dt) {
     if (this.phase === 'wait' && !this.H) { const w = this.missing(), left = Math.min(this.startT -= dt, (this.startAt - performance.now()) / 1000); if (left <= 0 || !w.length) { if (!this.lpRoutes && this.g.room.nav) this.findRoutes(); else this.hostStart(); } else this.coverSay(`Waiting for ${w.length === 1 ? w[0].name || 'a player' : w.length + ' players'}`, left); return; }

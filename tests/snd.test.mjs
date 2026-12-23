@@ -612,6 +612,12 @@ async function solo(b, C) {
     C.ok(buy.closed && buy.kept === 'mustard' && buy.shopBtn && buy.reopen, `solo: CLOSE didn't close the shop (keeping the guns), or SHOP didn't open it again: ${JSON.stringify(buy)}`);
     C.ok(buy.monstor.gun === 'monstor' && buy.monstor.mag === 30, `solo: the rifle: ${JSON.stringify(buy.monstor)}`);
     // ---- live: shooting a bot stood in front of me
+    // (GO held for a slow phone: WAITING FOR and the longest it can say, on the shop's bar and on the one at the top with the shop shut, nothing cut or on top of anything)
+    for (const w of ['THE ENEMIES', 'MWMWMWMWMWMW']) for (const open of [true, false]) { const seen = await ev(p, ([w, open]) => { const s = T.s(); Object.defineProperty(s, 'goWait', { configurable: true, get: () => w, set() {} }); if (open) { if (!s.pickOpen) s.openPicker(); } else s.closePicker(); s.H.ends = s.clock + 9; T.step(0.5);
+        const e = document.querySelector(open ? '#sd-pick .rb .rt small' : '#sd-top .mid small'), r = e && e.getBoundingClientRect(), box = document.querySelector(open ? '#sd-pick .rb' : '#sd-top').getBoundingClientRect(); return { t: e && e.textContent, cut: !!e && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow !== 'visible', l: r && Math.round(r.left), r: r && Math.round(r.right), bl: Math.round(box.left), br: Math.round(box.right), W: innerWidth }; }, [w, open]);
+      const tp = await textProblems(p, open ? '#sd-pick' : '#sd-ui'); console.log('  snd waiting:', JSON.stringify(seen), JSON.stringify(tp.slice(0, 3))); if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + `/snd-wait-${open ? 'shop' : 'top'}-${w.length}.png` });
+      C.ok(seen.t === 'WAITING FOR ' + w && !seen.cut && seen.l >= 0 && seen.r <= seen.W && seen.bl >= 0 && seen.br <= seen.W && !tp.length, `solo: WAITING FOR ${w} doesn't fit (${open ? 'the shop' : 'the top bar'}): ${JSON.stringify([seen, tp.slice(0, 3)])}`); }
+    await ev(p, () => { const s = T.s(); delete s.goWait; s.goWait = ''; s.closePicker(); s.H.ends = s.clock + 9; T.step(0.2); });
     const nd = await everybodyDrawn(p); C.ok(!nd, `solo: ${nd} bots never drawn`);
     const shoot = await ev(p, () => { const s = T.s(); s.closePicker(); s.botsFrozen = true; s.H.ends = s.clock; T.step(0.8); const me = s.mine();
       const e = T.target(6), head = s.headOf(e.id, new RS.THREE.Vector3());
