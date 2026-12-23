@@ -40,7 +40,7 @@ const Y0 = 0.7, DY = 0.02, NB = 24, CLOTH_ROOM = 0.017;
 const PROF = new WeakMap();
 export function torsoProfile(rag) {
   const m = rag.mesh; if (!m || !m.skeleton || !m.geometry) return null;
-  let p = PROF.get(m.geometry); if (p) return p;
+  let p = PROF.get(m.skeleton); if (p) return p;      // (by his skeleton: the same body whichever level of detail is on it)
   const g = m.geometry, P = g.attributes.position, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight, names = m.skeleton.bones.map(b => b.name || '');
   if (!P || !SI || !SW) return null;
   const top = rag.parts.chest.def.b.y, NS = Math.max(1, Math.ceil((top - Y0) / DY));
@@ -68,7 +68,7 @@ export function torsoProfile(rag) {
   // (a body in layers (js/layers.js): the profile is its real body's, and the arms keep room for the shirt and the
   // overshirt between them and it, as an arm does on a person in two baggy layers)
   p.cloth = rag.layers ? CLOTH_ROOM : 0;
-  PROF.set(m.geometry, p); return p;
+  PROF.set(m.skeleton, p); return p;
 }
 // how far a point (bind pose) is inside the torso grown by `rad` (m, 0 outside), and the way out (bind, x z)
 const _out = { d: 0, nx: 0, nz: 0 };

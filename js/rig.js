@@ -292,7 +292,7 @@ const DQ = { blend: 0, soft: 1, corr: 2, face: 3, finger: 4 };
 // fifteen of the hand's own skin bones (three a digit), so each finger bends at its own joints. rag.digits[side]: the
 // joints (bind space) and their axes, for this file's skin and for js/grips.js. Off with sessionStorage rs_digits = '0'.
 const HANDS = new WeakMap();
-function bindDigits(rag, rig, geo, k) {
+function* bindDigits(rag, rig, geo, k) {
   if (ss('rs_digits') === '0' || !geo || !geo.index) return;
   const names = rig.bones.map(b => b.name), ND = k.ND;
   let A = HANDS.get(rig);
@@ -300,7 +300,7 @@ function bindDigits(rag, rig, geo, k) {
   const si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight;
   rag.digits = {}; rag.modelKey = rig.who || names.length + ':' + rig.joints.tip.join(',');
   for (const S of ['L', 'R']) {
-    const h = A[S]; if (!h) continue; const side = 'lArm' + S;
+    const h = A[S]; if (!h) continue; yield; const side = 'lArm' + S;
     // (the skin: each point of the hand onto its digit's bones)
     const F = h.fix; for (let j = 0; j < F.v.length; j++) { const v = F.v[j]; for (let c = 0; c < 4; c++) { si.array[v * 4 + c] = F.i[j * 4 + c]; sw.array[v * 4 + c] = F.w[j * 4 + c]; } }
     si.needsUpdate = sw.needsUpdate = true;
@@ -696,8 +696,8 @@ function* bindSkin(rag, rig, geo) {
   faceRigid(k, names, J, geo);
   faceExpressions(k, names, B, ND, J);
   yield; shoulderSkin(rag, rig, k, names); shoulderLayers(rag, k, names, geo); yield;
-  limbRigid(rag, k, names, geo); yield;
-  bindDigits(rag, rig, geo, k); yield;
+  yield* limbRigid(rag, k, names, geo); yield;
+  yield* bindDigits(rag, rig, geo, k); yield;
   // (the bones by the work they need: syncSkin runs one tight pass for each)
   const ix = (f) => Int16Array.from([...Array(K).keys()].filter(f));
   k.iBlend = ix(j => k.kind[j] !== DQ.finger); k.iFace = ix(j => k.kind[j] === DQ.face); k.iFinger = ix(j => k.kind[j] === DQ.finger);
@@ -867,7 +867,7 @@ function shoulderLayers(rag, k, names, geo) {
     for (const o of V) { const t = o.to.reduce((s, x) => s + x[1], 0); for (let q = 0; q < 4; q++) { SI.setComponent(o.v, q, o.to[q] ? o.to[q][0] : 0); SW.setComponent(o.v, q, o.to[q] ? o.to[q][1] / t : 0); } } }
   SI.needsUpdate = SW.needsUpdate = true;
 }
-function limbRigid(rag, k, names, geo) {
+function* limbRigid(rag, k, names, geo) {
   const DI = k.di, DW = k.dw, H = k.head, d = [], nw = new Map(), K = k.K, ND = k.ND, specs = limbSpecs(rag, names, ND);
   for (const sp of specs) {
     const a = sp.a, dir = sp.b.clone().sub(a), L = dir.length(); if (L < 0.05) { sp.skip = true; continue; } dir.normalize();
@@ -917,12 +917,12 @@ function limbRigid(rag, k, names, geo) {
     Object.assign(sp, { L, dir, at, upAt, v0, v1, shU, shH, mine });
   }
   // ---- the skin's points on each limb (once a model: the same weights for every body made from it)
-  if (!geo || !geo.attributes.skinIndex || LIMB_DONE.has(geo)) return; LIMB_DONE.add(geo);
+  if (!geo || !geo.attributes.skinIndex || LIMB_DONE.has(geo)) return;
   const P = geo.attributes.position, SI = geo.attributes.skinIndex, SW = geo.attributes.skinWeight, n4 = P.count * 4;
   const si = new Int32Array(n4), sw = new Float32Array(n4), was = new Uint8Array(P.count);      // (as numbers: a glTF's weights may be stored as bytes)
   for (let v = 0; v < P.count; v++) for (let q = 0; q < 4; q++) { si[v * 4 + q] = SI.getComponent(v, q); sw[v * 4 + q] = SW.getComponent(v, q); }
   for (const sp of specs) {
-    if (sp.skip) continue; const { a, at, upAt, v0, v1, shU, shH, mine, R } = sp, strict = !sp.prox, mid = new Set(sp.mid);
+    if (sp.skip) continue; yield; const { a, at, upAt, v0, v1, shU, shH, mine, R } = sp, strict = !sp.prox, mid = new Set(sp.mid);
     for (let v = 0; v < P.count; v++) {
       at(P.getX(v) - a.x, P.getY(v) - a.y, P.getZ(v) - a.z, _tr); const t = _tr[0];
       if (!(t >= v0 && t <= v1) || _tr[1] > R * R) continue;
@@ -947,6 +947,7 @@ function limbRigid(rag, k, names, geo) {
       was[v] = 1;
     }
   }
+  if (LIMB_DONE.has(geo)) return; LIMB_DONE.add(geo);      // (another body of the same model got there first, between two slices of this one: the same weights)
   for (let v = 0; v < P.count; v++) if (was[v]) for (let q = 0; q < 4; q++) { SI.setComponent(v, q, si[v * 4 + q]); SW.setComponent(v, q, sw[v * 4 + q]); }
   SI.needsUpdate = SW.needsUpdate = true;
 }
