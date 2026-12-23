@@ -2,19 +2,28 @@
 // second each on a slow phone, twenty-odd of them, in its first round of Search & Destroy; now they come worked out (tools/hands/fpfits.mjs, assets/squad/fpfits).
 //   keys: for everyone you can play, every hold Search & Destroy asks for comes from the file, none worked out here: in THIS browser (the danger: numbers
 //         that differ in the last place in Safari's engine, and an iPhone quietly using none of them). BROWSER=webkit runs it there
-//   same: Ronnie's, worked out here from nothing, are the file's (so no hold looks different, and a file left behind by a change to the fitter shows)
+//   same: worked out here from nothing, they're the file's, for each of FITS_WHO (Ronnie; all: everybody): so no hold looks different, and a file left
+//         behind by a change to the fitter shows. The palm and the wrist where each puts them on the gun, in mm, and each finger joint's turn, in degrees
 //   pick: the file's asked for the moment you pick somebody on the menu, not when the game's already loading (nothing waits for it)
 //   hush: with no file at all, none is worked out while a round's being played (the hands are drawn the old way, never empty); at the round's end the
 //         gun in your hands is done first, then the rest, and your own arms take over
 //   round: a first-ever game's first round, upright phone, the processor slowed 4x (Chromium only): how many were worked out during it and the longest.
 //         FITS_BOTH=1: without the file first, then with it, one after the other
-// FITS_PART=keys,same,pick,hush,round  FITS_CHARS=ronnie,tommy  FITS_SECS=90
+// FITS_PART=keys,same,pick,hush,round  FITS_CHARS=ronnie,tommy  FITS_WHO=chloe,joe  FITS_SECS=90
 import fs from 'fs';
 import path from 'path';
 import { launch, newPage, startGame, sleep, checker, ROOT, BROWSER } from './lib/game.mjs';
 const PARTS = (process.env.FITS_PART || 'keys,same,pick,hush,round').split(','), SECS = +(process.env.FITS_SECS || 90);
 const CHARS = (process.env.FITS_CHARS || 'ronnie,tommy,ethan,ben,lewis,chloe,aidanw,aidan,dylan,ian,oliver,noah,harry,alfie,connor,joe').split(',');
+const WHO = process.env.FITS_WHO === 'all' ? CHARS : (process.env.FITS_WHO || 'ronnie').split(',').map(x => x.trim()).filter(Boolean), MM = 1, DEG = 1;
 const FILE = (ch) => JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/squad/fpfits/' + ch + '.json'), 'utf8'));
+// how far apart two fits hold a thing ([how deep, the thing's place against the hand (16, by columns: so the other way round for where the hand is on it, palmOn), 15 joints' turns (xyzw)]): the palm and the wrist (`hands`: js/fparms.js
+// Body.nums, left then right: two lengths, the wrist, the palm, the hand's length), in mm, and the joint that's turned furthest from the other's, in degrees
+export function apart(a, b, hands, S) {
+  const o = S === 'L' ? 0 : 9, on = (f, p) => [0, 1, 2].map(c => [0, 1, 2].reduce((t, r) => t + f[1 + c * 4 + r] * (p[r] - f[13 + r]), 0)); let mm = 0, deg = 0;
+  for (const i of [2, 5]) { const p = hands.slice(o + i, o + i + 3), x = on(a, p), y = on(b, p); mm = Math.max(mm, Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]) * 1000); }
+  for (let j = 0; j < 15; j++) { const x = a.slice(17 + j * 4, 21 + j * 4), y = b.slice(17 + j * 4, 21 + j * 4), n = Math.hypot(...x) * Math.hypot(...y); let d = 0; if (n) { const s = x.reduce((t, v, i) => t + v * y[i], 0) < 0 ? -1 : 1, e = Math.hypot(...x.map((v, i) => v - s * y[i])); d = 4 * Math.asin(Math.min(1, e / 2)) * 180 / Math.PI; } else if (Math.hypot(...x) !== Math.hypot(...y)) d = 180; deg = Math.max(deg, d); }
+  return { at: on(a, hands.slice(o + 5, o + 8)), mm: Number.isFinite(mm) ? mm : 999, deg: Number.isFinite(deg) ? deg : 180 }; }
 // (the background work given its turn at once: these pages aren't being timed)
 const quick = () => { window.requestIdleCallback = (f) => setTimeout(() => f({ timeRemaining: () => 50 }), 0); };
 // (in the page) no file, a round being played, the background work given its turns by hand: what's worked out, and what's drawn in your hands
@@ -64,11 +73,15 @@ export default async function () {
         C.ok(r.want >= 20, `${ch}: only ${r.want} holds asked for`); C.ok(r.file === r.want && !r.made, `${ch}: ${r.file} of ${r.want} holds came from the file, ${r.made} worked out here (${r.notForIt} not for this one, ${r.late} late): ${(r.who || []).join(' ')}. Run tools/hands/fpfits.mjs if a gun, a hold or a model changed`); }
       console.log(`  fpfits: ${BROWSER}: ${file} of ${want} holds from the file, ${CHARS.length} people`); C.ok(!p.errors.length, `page errors: ${p.errors.slice(0, 3).join(' | ')}`); await p.context().close(); }
     if (PARTS.includes('same')) { const p = await newPage(b, { width: 390, height: 844, mobile: true }); await p.addInitScript(quick); await p.addInitScript(() => { globalThis.__FPFITS = []; try { sessionStorage.setItem('rs_fpship', '0'); } catch (e) {} });
-      await startGame(p, { place: 'pub', mode: 'snd' }); await p.evaluate(() => RS.renderer.setAnimationLoop(null)); const r = await p.evaluate(ASK, 'ronnie'), got = await p.evaluate(() => globalThis.__FPFITS.filter(e => e.ch === 'ronnie')), F = FILE('ronnie');
-      let move = 0, turn = 0, n = 0; for (const e of got) { const f = F.fits[e.k]; if (!f) continue; n++; for (let i = 0; i < 77; i++) { const d = Math.abs(f.f[i] - e.f[i]); if (i >= 13 && i <= 15) move = Math.max(move, d); else if (i) turn = Math.max(turn, d); } }
-      console.log(`  fpfits: ${BROWSER}: ${n} of ${r.want} worked out here against the file's: the hand ${(move * 1000).toFixed(1)}mm apart at most, the joints ${turn.toFixed(4)}`);
-      C.ok(r.made === r.want && n === r.want, `with the file off, ${r.made} of ${r.want} were worked out here, ${n} of them in the file`);
-      if (BROWSER === 'chromium') C.ok(move <= 0.0005 && turn <= 0.005, `the file's holds aren't the game's own any more: the hand ${(move * 1000).toFixed(1)}mm off, the joints ${turn.toFixed(4)}. Run tools/hands/fpfits.mjs`); await p.context().close(); }
+      await startGame(p, { place: 'pub', mode: 'snd' }); await p.evaluate(() => RS.renderer.setAnimationLoop(null));
+      for (const ch of WHO) { const r = await p.evaluate(ASK, ch), got = await p.evaluate((ch) => globalThis.__FPFITS.filter(e => e.ch === ch), ch), F = FILE(ch), L = [];
+        for (const e of got) { const f = F.fits[e.k]; if (f) L.push({ k: e.k, ...apart(f.f, e.f, e.hands, e.k[0]) }); }
+        const off = L.filter(x => x.mm > MM || x.deg > DEG).sort((a, b) => b.mm - a.mm || b.deg - a.deg), top = (k) => L.reduce((m, x) => Math.max(m, x[k]), 0);
+        console.log(`  fpfits: ${BROWSER}: same ${ch}: ${L.length} of ${r.want} worked out here against the file's: the hand ${top('mm').toFixed(2)}mm apart at most, a finger joint ${top('deg').toFixed(2)} degrees`);
+        for (const x of off) console.log(`     ${ch} ${x.k}: the hand ${x.mm.toFixed(1)}mm apart, a joint ${x.deg.toFixed(1)} degrees`);
+        C.ok(r.want >= 20 && r.made === r.want && L.length === r.want, `${ch}: with the file off, ${r.made} of ${r.want} were worked out here, ${L.length} of them in the file`);
+        C.ok(!off.length, `${ch}: ${off.length} of the file's holds aren't what the game works out (${off.slice(0, 5).map(x => `${x.k} ${x.mm.toFixed(1)}mm ${x.deg.toFixed(1)}deg`).join(', ')}). Run tools/hands/fpfits.mjs`); }
+      C.ok(!p.errors.length, `page errors: ${p.errors.slice(0, 3).join(' | ')}`); await p.context().close(); }
     if (PARTS.includes('pick')) { const p = await newPage(b, { width: 390, height: 844, mobile: true }), asked = []; p.on('request', r => { const m = /fpfits\/(\w+)\.json/.exec(r.url()); if (m) asked.push(m[1]); });
       await p.goto('http://game.local/index.html', { timeout: 240000, waitUntil: 'domcontentloaded' }); await p.waitForFunction(() => window.MenuCore && window.__fpShip, null, { timeout: 120000, polling: 300 });
       await p.evaluate(() => window.MenuCore.setChar('chloe')); for (let i = 0; i < 50 && !asked.includes('chloe'); i++) await sleep(100);
