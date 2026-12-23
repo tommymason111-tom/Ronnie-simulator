@@ -6,6 +6,7 @@
 // the doc — their own line banks, and their signature "intervention".
 // To swap in a real 3D model later, give them a GLB like Tommy's.
 import * as THREE from 'three';
+import { isLent } from './letgo.js';
 import * as CANNON from 'cannon-es';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Character, ballistic } from './character.js';
@@ -405,7 +406,7 @@ export const SQUAD = {
 const CAN_FREE = typeof ArrayBuffer !== 'undefined' && typeof ArrayBuffer.prototype.transfer === 'function';
 function freeShape(g) {
   if (CAN_FREE && g) for (const a of [...Object.values(g.attributes), g.index]) { const t = a && !a.isInterleavedBufferAttribute && a.array;
-    if (t && t.byteLength > 64 && t.byteLength === t.buffer.byteLength) try { t.buffer.transfer(0); } catch (e) {} }
+    if (t && t.byteLength > 64 && t.byteLength === t.buffer.byteLength && !isLent(t)) try { t.buffer.transfer(0); } catch (e) {} }
 }
 function prep(geo, color, boneIndex, matrix, colorFn = null) {
   let g = geo.index ? geo.toNonIndexed() : geo; if (g !== geo) freeShape(geo);

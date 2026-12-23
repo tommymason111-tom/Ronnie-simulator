@@ -3,6 +3,11 @@
 //
 // 1. letGo(...): a big list of numbers, a picture or a canvas that nothing uses any more: emptied there and then. (Only ever
 //    something nobody else has: a list let go of is empty for everyone who held it.) Returns how many bytes went.
+// LENT: a list several things hold at once (js/handmesh.js bodyCopy: every body of a model reads the one list of its bone weights,
+// normals and triangles). Never let go of by any one of them: it goes with the last thing that holds it
+const LENT = new WeakSet();
+export const lend = (arr) => { LENT.add(arr.buffer); return arr; };
+export const isLent = (arr) => !!(arr && LENT.has(arr.buffer || arr));
 const isBuf = (x) => typeof ArrayBuffer !== 'undefined' && x instanceof ArrayBuffer;
 let PORT = null;
 export function letGo(...things) {
@@ -11,7 +16,7 @@ export function letGo(...things) {
     try {
       if (typeof ImageBitmap !== 'undefined' && x instanceof ImageBitmap) { n += x.width * x.height * 4; x.close(); continue; }
       if ((typeof HTMLCanvasElement !== 'undefined' && x instanceof HTMLCanvasElement) || (typeof OffscreenCanvas !== 'undefined' && x instanceof OffscreenCanvas)) { n += x.width * x.height * 4; x.width = x.height = 0; continue; }
-      const b = isBuf(x) ? x : ArrayBuffer.isView(x) ? x.buffer : null; if (!isBuf(b) || !b.byteLength) continue;
+      const b = isBuf(x) ? x : ArrayBuffer.isView(x) ? x.buffer : null; if (!isBuf(b) || !b.byteLength || LENT.has(b)) continue;
       const was = b.byteLength;
       if (typeof b.transfer === 'function') b.transfer(0);
       else { if (!PORT) { const c = new MessageChannel(); c.port2.close(); PORT = c.port1; } PORT.postMessage(null, [b]); }      // (an older iPhone (before iOS 17.4): posted to a door with nobody behind it)
