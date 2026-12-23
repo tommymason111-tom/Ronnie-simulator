@@ -312,6 +312,14 @@ const rnd = (i) => { const x = Math.sin(i * 91.7 + 13.1) * 43758.5453; return x 
 const keepM = (m) => { m.userData.keep = true; return m; };
 
 // ===================================================================== MY HONEST REACTION
+// (js/emotes.js's own, the original, plays; this is its hands: folded low in front of him, the right over the left. They hung
+// 30cm apart, never meeting (the owner, 2026-12-23))
+export function folded(em, k, bob = 0) {
+  if (em.warm || k <= 0) return; const r = em.c.rag, kH = em.kH, y = r.parts.uLegL.def.a.y + FOLD.y * kH, S = K.surface(r, 0, y, 0.05 * kH), p = K.onPart(em, 'pelvis', S.p, bob, _fo), f = _ff.set(Math.sin(r.yaw), 0, Math.cos(r.yaw)), l = _fl.set(f.z, 0, -f.x);
+  K.reach(em, 'L', _fh.copy(p).addScaledVector(l, FOLD.lx * kH).addScaledVector(f, FOLD.lz * kH), FOLD.tip, k, [0.9, 0.5], bob);
+  K.reach(em, 'R', _fh.copy(p).addScaledVector(l, -FOLD.rx * kH).addScaledVector(f, FOLD.rz * kH).setY(p.y + FOLD.up * kH), FOLD.tip, k, [0.9, 0.5], bob);
+}
+const FOLD = { y: -0.035, lx: -0.025, rx: -0.035, lz: 0.03, rz: 0.062, up: 0.014, tip: 0.05 }, _fo = new THREE.Vector3(), _ff = new THREE.Vector3(), _fl = new THREE.Vector3(), _fh = new THREE.Vector3();
 // The meme, dead still: feet together, hands folded in front, head tipped forward, eyes on you. The boom as it comes up
 // (his head jolts back, eyes wide), then nothing in his face, nodding slowly; one slow blink
 export function honest(em, t) {
