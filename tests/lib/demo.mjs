@@ -143,11 +143,15 @@ export function drawn(R, spans, { real = true } = {}) {
     for (const [a, b] of spans) { const dr = []; for (const s of o.D.S) if (s.t >= a && s.t <= b && s.o[id] && !s.dead.includes(id)) dr.push([s.t, s.o[id][0], s.o[id][1]]); const r = one(w.tr.filter(x => x[0] >= a - 2000 && x[0] <= b), dr); if (r) res.push({ obs: o.key, who: w.key, light: !w.p, ...r }); } }
   // (a page held up shows everyone where they've got to in one go as it comes back, and plays what it missed quicker for a moment: a
   // jump within 2.5s of the watcher's own page (or the watched one's) being held up over 200ms is put down to that, not to the network)
-  const held = new Map(R.pages.map(p => [p.key, p.D.long.filter(l => l.ms > 200).map(l => [l.t, l.t + l.ms])])), near = (k, t) => (held.get(k) || []).some(([a, b]) => t > a - 200 && t < b + 2500);
+  // (and any stretch over 200ms with no frame at all: on a machine with no graphics chip the browser itself can leave a page waiting, no task to show for it)
+  const gaps = (S) => { const out = []; for (let i = 1; i < S.length; i++) if (S[i].t - S[i - 1].t > 200) out.push([S[i - 1].t, S[i].t]); return out; };
+  const held = new Map(R.pages.map(p => [p.key, [...p.D.long.filter(l => l.ms > 200).map(l => [l.t, l.t + l.ms]), ...gaps(p.D.S)]])), near = (k, t) => (held.get(k) || []).some(([a, b]) => t > a - 200 && t < b + 2500);
   for (const r of res) { r.after = r.jumps.filter(j => near(r.obs, j[0]) || (!r.light && near(r.who, j[0]))).length; r.clear = Math.max(0, ...r.jumps.filter(j => !(near(r.obs, j[0]) || (!r.light && near(r.who, j[0])))).map(j => j[1])); }
+  // (how much of the time could be judged: each game's frames clear of any hold-up)
+  let ok = 0, tot = 0; for (const p of R.pages) for (const x of p.D.S) if (spans.some(([a, b]) => x.t >= a && x.t <= b)) { tot++; if (!near(p.key, x.t)) ok++; }
   if (process.env.DEMO_DUMP) fs.writeFileSync(process.env.DEMO_DUMP, JSON.stringify({ spans, pages: R.pages.map(p => ({ key: p.key, id: p.D.id, S: p.D.S, marks: p.D.marks, long: p.D.long })), truth: truth.map(w => ({ key: w.key, id: w.id(), tr: w.tr })), res }));
   const L = res.filter(r => r.light), sum = (L) => L.length ? { n: L.length, late: Math.round(pct(L.map(r => r.D), 0.5)), late95: Math.round(pct(L.map(r => r.D), 0.95)), off: +pct(L.map(r => r.p95), 0.5).toFixed(2), jumps: L.reduce((a, r) => a + r.jumps.length, 0), after: L.reduce((a, r) => a + r.after, 0), clear: +Math.max(...L.map(r => r.clear)).toFixed(2), biggest: +Math.max(...L.map(r => r.big)).toFixed(2) } : null;
-  return { light: sum(L), real: sum(res.filter(r => !r.light)), all: res }; }
+  return { light: sum(L), real: sum(res.filter(r => !r.light)), all: res, clean: tot ? Math.round(ok / tot * 100) : 0 }; }
 // the moments it's really being played (S&D: from a second and a half after GO to the round's end; Imposter's play, Prop Hunt's seeking), by
 // the host's game, in 20s pieces; the other modes: all of it
 export function playSpans(R, from, to, live = ['live', 'play', 'seek', undefined]) {
