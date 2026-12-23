@@ -52,6 +52,9 @@ async function build(name, spec) {
   // 1-2. read, turned, sized, centred; the print found (shape.mjs, shared with labels.mjs)
   const { P, N, I, UV, n, T, img, tex0, doc, b, H, y0, fN, fy, rMax, pr, printTris, band, inBand, uvOf } = await shape(spec, RAW);
 
+  // (delight: the pale light baked into the raw picture taken out, before anything is coloured from it)
+  if (spec.delight && img && UV) await delight(spec.delight, img, tex0, { P, I, UV, y0, H });
+
   // 3. a colour for every point: the picture softened (a 64 x 64 copy), sRGB to linear
   const C = new Float32Array(n * 3).fill(0.8);
   if (img && UV) { const soft = await sharp(Buffer.from(tex0.getImage())).removeAlpha().resize(64, 64, { kernel: 'cubic' }).raw().toBuffer();
@@ -190,4 +193,37 @@ function pad(px, S, tri, rings) {
     for (const [i, c] of add) for (let e = 0; e < 3; e++) out[i * 3 + e] = Math.round(c[e]);
     cov.set(next); if (!add.length) break; }
   return out;
+}
+
+// THE BAKED LIGHT TAKEN OUT (delight: { body: '#rrggbb', green: '#rrggbb', keep }): Tripo paints its studio light into the
+// picture (a tomato pink-white on one side, a cucumber grey), which under the game's own lamps washes out. Every texel is
+// scaled by (the item's own colour / the colour round it on the model): what's broad (the light) goes, what's fine (pores,
+// streaks, spots) stays. `body` and `green` (its leaves and stalk, told apart by hue) are the old model's colours; `keep`
+// is how much of the picture's own broad colour stays (an apple's blush). The picture is changed in place.
+async function delight(d, img, tex0, { P, I, UV, y0, H }) {
+  const S = img.info.width, px = img.data, R = raster(S, I, UV, P, y0, H), n = S * S, at = new Int32Array(n).fill(-1), cls = new Uint8Array(n);
+  const LIN = new Float32Array(256).map((_, i) => lin(i / 255)), srgb = (v) => v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055;
+  // (a 3D grid of the model: the broad colour is the mean of what's near on the surface, not near in the picture's pieces)
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity]; for (let i = 0; i < P.length; i++) { lo[i % 3] = Math.min(lo[i % 3], P[i]); hi[i % 3] = Math.max(hi[i % 3], P[i]); }
+  const cell = Math.max(...hi.map((h, e) => h - lo[e])) * (d.cell || 0.07), dim = hi.map((h, e) => Math.floor((h - lo[e]) / cell) + 3), sum = new Float64Array(dim[0] * dim[1] * dim[2] * 8);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const k = y * S + x, t = R.tri[k]; if (t < 0) continue;
+    const id = [I[t * 3], I[t * 3 + 1], I[t * 3 + 2]], v = id.map(i => [UV[i * 2] * S, UV[i * 2 + 1] * S]), ed = (a, c, qx, qy) => (c[0] - a[0]) * (qy - a[1]) - (c[1] - a[1]) * (qx - a[0]), A = ed(v[0], v[1], v[2][0], v[2][1]);
+    const w = [ed(v[1], v[2], x + 0.5, y + 0.5) / A, ed(v[2], v[0], x + 0.5, y + 0.5) / A]; w.push(1 - w[0] - w[1]);
+    const c = [0, 1, 2].map(e => Math.min(dim[e] - 2, Math.max(1, Math.floor((w[0] * P[id[0] * 3 + e] + w[1] * P[id[1] * 3 + e] + w[2] * P[id[2] * 3 + e] - lo[e]) / cell) + 1)));
+    const r = px[k * 3], g = px[k * 3 + 1], b2 = px[k * 3 + 2], mx = Math.max(r, g, b2), ch = mx - Math.min(r, g, b2);
+    let hue = 0; if (ch) hue = 60 * (mx === r ? ((g - b2) / ch + 6) % 6 : mx === g ? (b2 - r) / ch + 2 : (r - g) / ch + 4);
+    cls[k] = d.green && hue > 52 && hue < 190 && ch > mx * 0.15 ? 1 : 0;
+    at[k] = (c[0] + dim[0] * (c[1] + dim[1] * c[2]));
+    const o = at[k] * 8 + cls[k] * 4; sum[o] += LIN[r]; sum[o + 1] += LIN[g]; sum[o + 2] += LIN[b2]; sum[o + 3]++; }
+  const T = [d.body, d.green || d.body].map(hex), keep = d.keep === undefined ? 0.06 : d.keep, mean = new Map();
+  const around = (cellAt, c) => { const key = cellAt * 2 + c; let m = mean.get(key); if (m) return m; m = [0, 0, 0, 0];
+    for (let dz = -1; dz <= 1; dz++) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const o = (cellAt + dx + dim[0] * (dy + dim[1] * dz)) * 8 + c * 4; if (o < 0 || o >= sum.length) continue; const w = 1 / (1 + dx * dx + dy * dy + dz * dz);
+      for (let e = 0; e < 4; e++) m[e] += sum[o + e] * w; }
+    for (let e = 0; e < 3; e++) m[e] /= m[3] || 1; mean.set(key, m); return m; };
+  const out = Buffer.from(px);
+  for (let k = 0; k < n; k++) { if (at[k] < 0) continue; const c = cls[k], L = around(at[k], c);
+    for (let e = 0; e < 3; e++) { const want = T[c][e] * (1 - keep) + L[e] * keep, v = LIN[px[k * 3 + e]] * Math.min(3, want / Math.max(0.004, L[e])); out[k * 3 + e] = Math.round(Math.min(1, srgb(v)) * 255); } }
+  // (the texels between the pieces filled from their edges again, so no pale seam shows, then the picture handed back)
+  pad(out, S, R.tri, 24).copy(px);
+  tex0.setImage(await sharp(px, { raw: { width: S, height: S, channels: 3 } }).png().toBuffer()).setMimeType('image/png');
 }
