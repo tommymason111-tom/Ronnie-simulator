@@ -15,6 +15,8 @@ const NOISE = `
     return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y); }
   float fbm(vec2 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { v += a * noise(p); p *= 2.03; a *= 0.5; } return v; }
   float fbm3(vec2 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 3; i++) { v += a * noise(p); p *= 2.03; a *= 0.5; } return v; }`;
+// (the skyline's painted 1024 rows high, 0.38 of a radian, and nothing's more than 278 up: only the bottom 288 are held, 5MB on the chip, not 17)
+const PANO_H = 288;
 const SKY_FS = `uniform float uTime; uniform vec3 uSun; uniform sampler2D uPano; varying vec3 vDir;` + NOISE + `
   void main() {
     vec3 d = normalize(vDir); float h = max(d.y, 0.0);
@@ -31,7 +33,7 @@ const SKY_FS = `uniform float uTime; uniform vec3 uSun; uniform sampler2D uPano;
       col = mix(col, cloud, cov * smoothstep(0.0, 0.18, d.y) * 0.92);
     }
     // the distant world painted all the way round: hills, the town, trees, the estuary (hazed by distance)
-    float az = atan(d.x, d.z) / 6.2831853 + 0.5, el = asin(clamp(d.y, -1.0, 1.0)), pv = (el + 0.08) / 0.38;
+    float az = atan(d.x, d.z) / 6.2831853 + 0.5, el = asin(clamp(d.y, -1.0, 1.0)), pv = (el + 0.08) / 0.38 * ${(1024 / PANO_H).toFixed(8)};
     if (pv >= 0.0 && pv <= 1.0) { vec4 pc = texture2D(uPano, vec2(az, pv)); col = mix(col, pc.rgb, pc.a); }
     gl_FragColor = vec4(col, 1.0);
     #include <colorspace_fragment>
@@ -264,7 +266,7 @@ export function pottedPlant(k, x, z, { s = 1, pot = 0x2a2420, rim = null, fronds
 // ---- the painted distance (sampled by the sky): u = compass bearing (+z at the middle, -x at a quarter: the river),
 // v = height above the horizon, -0.08 to +0.30 radians. Layers from far (very hazy) to near (less hazy).
 function panoramaTex() {
-  const W = 4096, H = 1024, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  const W = 4096, H = 1024, c = document.createElement('canvas'); c.width = W; c.height = PANO_H; const g = c.getContext('2d'); g.translate(0, PANO_H - H);
   const E0 = -0.08, E1 = 0.30, PXR = H / (E1 - E0), HZ = (1 - (0 - E0) / (E1 - E0)) * H;      // pixels per radian, the horizon line
   let sd = 7; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   const hz = [223, 239, 251];
@@ -304,7 +306,7 @@ function panoramaTex() {
   for (let x = 0; x < W; x += 6) { const u = x / W, rw = riverW(u), h = (1 - rw) * Math.max(0, 22 + bump(x, [[0.013, 14, 0], [0.041, 7, 2], [0.11, 3, 1]])) ;
     if (h > 4) { g.fillStyle = mixc(['#2e4a26', '#36542c', '#2a4422'][Math.floor(x / 6) % 3], 0.3); g.beginPath(); g.arc(x + 3, HZ - h + 4, 6 + (h % 5), 0, 7); g.fill(); g.fillRect(x, HZ - h + 4, 6, h - 4); }
     if (rw > 0.3) { g.fillStyle = mixc('#8a8a5a', 0.4); g.fillRect(x, HZ - 2 - R() * 3, 6, 5); } }
-  c.__once = true;      // (drawn once, a new one for every world: its 17MB let go of as soon as it's on the chip, main.js uploadShaderPics)
+  c.__once = true;      // (drawn once, a new one for every world: its 5MB let go of as soon as it's on the chip, main.js uploadShaderPics)
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter;
   return t;
 }

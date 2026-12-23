@@ -10,7 +10,7 @@
 //    things that never change and are never let go of.
 import * as THREE from 'three';
 import { letGo, sweepNow } from './letgo.js';
-import { squeeze } from './astc.js';
+import { squeeze, squeezePics } from './astc.js';
 
 const SEEN = { geo: new Set(), mat: new Set(), tex: new Set() };
 const KEEP = new WeakSet();
@@ -137,8 +137,7 @@ export function releaseLevelCanvases(renderer, uploadMax = 24) {
     let p = props.get(t);
     if ((!p || !p.__webglTexture) && up < uploadMax) { try { renderer.initTexture(t); up++; } catch (e) { LEVELTEX.splice(i, 1); continue; } p = props.get(t); }
     if (!p || !p.__webglTexture || t.version === 0 || (p.__version !== undefined && p.__version !== t.version)) continue;      // (not on the chip yet, or due an update)
-    KEEP.add(t); if (t.source) KEEP.add(t.source);
-    thumbOf(t, im); t.__cvRef = new WeakRef(im); LEVELSRC.add(t.source); t.source.data = { width: im.width, height: im.height }; LEVELTEX.splice(i, 1); n++; freeCanvas(t, im);
+    letCanvasGo(t, im); LEVELTEX.splice(i, 1); n++;
   }
   return n;
 }
@@ -157,7 +156,18 @@ export function uploadSmall(renderer, t) {
   const z = squeeze(renderer, t); if (!z) return null;
   KEEP.add(z); KEEP.add(z.source); z.__cvRef = new WeakRef(im); LEVELSRC.add(z.source); freeCanvas(t, im); return z;
 }
-// ...and one a level's own shader is handed (the skyline all round the pub and Lidl, 4096 x 1024: 17MB): noteLevelTextures looks at a
+// THE LEVEL'S OTHER PICTURES the same (walls, floors, window views, the cans' labels), before any of them's been sent or drawn, one after another behind
+// the loading screen, each canvas freed as its picture's done: what's held only goes down. Only what's drawn once and never again (__once): not the
+// tellies, the fruit machines' screens or a scoreboard; and only what's solid (a cut-out, a see-through sign and a picture a shader reads are left, unless it's
+// marked solid). Whatever can't be is sent as it was (releaseLevelCanvases). alive: this game's still on
+export async function squeezeLevel(renderer, meshes, alive) {
+  if (typeof WeakRef === 'undefined') return 0; const by = new Map(), add = (t, see) => { const im = t && t.isTexture && !t.isRenderTargetTexture && t.image; if (!im || !isCanvas(im) || !im.__once || im.__draw || !im.width) return; let g = by.get(t.source); if (!g) by.set(t.source, g = { ts: new Set(), im, see: false }); g.ts.add(t); g.see = g.see || (see && !t.userData.solid); };
+  for (const o of meshes) for (const m of [].concat(o.material || [])) if (m) { const see = !!m.transparent || m.alphaTest > 0 || !!m.alphaHash || !!m.uniforms; for (const k of texKeys) add(m[k], see); if (m.uniforms) for (const u of Object.values(m.uniforms)) add(u && u.value, see); }
+  const area = (g) => g.im.width * g.im.height, l = [...by.values()].filter(g => !g.see).sort((a, b) => area(b) - area(a));      // (the biggest first: a slow phone only gets through some)
+  return squeezePics(renderer, l.map(({ ts: s, im }) => { const ts = [...s]; return [ts, 'level', () => { if (ts.some(x => x.userData.keepCPU)) return; for (const x of ts) KEEP.add(x); letCanvasGo(ts[0], im); }]; }), alive);
+}
+const letCanvasGo = (t, im) => { KEEP.add(t); if (t.source) KEEP.add(t.source); thumbOf(t, im); t.__cvRef = new WeakRef(im); LEVELSRC.add(t.source); t.source.data = { width: im.width, height: im.height }; return freeCanvas(t, im); };
+// ...and one a level's own shader is handed (the skyline all round the pub and Lidl, 4096 x 288: 5MB): noteLevelTextures looks at a
 // material's ordinary pictures only, so it was kept all game. Only what's drawn once (__once) and never again. A lost 3D context that
 // comes back starts the page again (main.js), which draws it again, exactly the same (tests/skyline.test.mjs)
 export function uploadShaderPics(renderer, meshes) {

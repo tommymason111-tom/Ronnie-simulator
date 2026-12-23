@@ -167,6 +167,7 @@ export const canRG = () => THREE.ShaderChunk.normal_fragment_maps.includes('RS_R
 const KINDS = {
   sign: { frag: FRAG, format: THREE.RGBA_ASTC_4x4_Format, cut: [500, 1500] },
   skin: { frag: FRAG, format: THREE.RGBA_ASTC_4x4_Format, cut: [500, 1500] },
+  level: { frag: FRAG, format: THREE.RGBA_ASTC_4x4_Format, cut: [500, 1500] },
   relief: { frag: FRAG_RG, format: 'COMPRESSED_RG11_EAC', cut: [0, 0] },
 };
 const KIT = new WeakMap();      // (each renderer's own: the shaders, their table, where the blocks are drawn; a shader that's false: it can't)
@@ -268,7 +269,7 @@ export function squeeze(renderer, t) {
   if (z) { globalThis.__squeezed && globalThis.__squeezed(renderer, t, z);      // (tests/astc.test.mjs: the two of them side by side)
     const w = t.image.width, h = t.image.height; t.dispose(); const ms = performance.now() - t0; MADE.n++; MADE.ms += ms; let n = 0; for (let i = levelsOf(t, w, h) - 1; i >= 0; i--) n += blocksOf(Math.max(1, w >> i), Math.max(1, h >> i)); note('sign', n, ms); MADE.by.sign.n++; } return z;
 }
-export const MADE = { n: 0, ms: 0, card: -1, bumps: -1, by: {} };      // (how many sheets, how long they took, the test cards' worst pixel; and by kind: how many, their blocks, how long, the longest go without a breath: tests)
+export const MADE = { n: 0, ms: 0, card: -1, bumps: -1, by: {}, waits: [] };      // (how many sheets, how long they took, the test cards' worst pixel; and by kind: how many, their blocks, how long, the longest go without a breath: tests)
 // (the working memory let go of, once a level's sheets are done; the shaders are kept for the next game)
 export function restSqueezer(renderer) { const k = KIT.get(renderer); if (!k) return; const gl = renderer.getContext(); if (k.out && !gl.isContextLost()) gl.deleteTexture(k.out); k.out = null; k.W = k.H = 0; k.buf = null; }
 
@@ -278,25 +279,34 @@ export function restSqueezer(renderer) { const k = KIT.get(renderer); if (!k) re
 // from that, a strip at a time; then they go up in its place. If that ever failed, it's a picture that's gone, and ragdoll.js reads it from the model again
 const NOTHING = new Uint8Array(4);
 export const isSqueezed = (t) => !!t && t.userData.small !== undefined && t.userData.small === t.version;      // (sent up again since, by anybody: plain)
-function* inPlace(renderer, t, kind, most) {
-  const k = kitOf(renderer, kind), w = t.image.width, h = t.image.height; if (!k) return false; renderer.initTexture(t); const v = t.version, mips = yield* blocks(renderer, k, kind, t, w, h, levelsOf(t, w, h), most); if (!mips || t.version !== v || !allowed()) return false;
-  const gl = renderer.getContext(), was = [t.format, t.generateMipmaps]; globalThis.__squeezing && globalThis.__squeezing(renderer, t, kind);
-  t.image = { data: NOTHING, width: w, height: h }; t.dispose();      // (NOTHING: never sent; it says there's no need for the little copy to go up, ragdoll.js ifLost)
-  t.isDataTexture = false; t.isCompressedTexture = true; t.format = KINDS[kind].format; t.generateMipmaps = false; t.mipmaps = mips; t.needsUpdate = true;      // (three.js sends it as what it says it is, just this once)
-  try { renderer.initTexture(t); } finally { t.isDataTexture = true; delete t.isCompressedTexture; [t.format, t.generateMipmaps] = was; t.mipmaps = []; }
-  if (gl.getError() !== gl.NO_ERROR || gl.isContextLost()) { t.image = { data: null, width: w, height: h }; t.dispose(); k.base.by.set(KINDS[kind].frag, false); return false; }
-  t.userData.small = t.version; return true;
+// ts: the textures that share the one picture (copies with their own repeats): one lot of blocks does them all
+function* inPlace(renderer, ts, kind, most) {
+  const t = ts[0], im = t.image, k = kitOf(renderer, kind), w = im.width, h = im.height, data = !!t.isDataTexture; if (!k) return false; renderer.initTexture(t); const v = t.version, mips = yield* blocks(renderer, k, kind, t, w, h, levelsOf(t, w, h), most); if (!mips || t.version !== v || !allowed()) return false;
+  const gl = renderer.getContext(); globalThis.__squeezing && globalThis.__squeezing(renderer, t, kind, ts); let bad = false;
+  t.source.data = data ? { data: NOTHING, width: w, height: h } : { width: w, height: h };      // (NOTHING: never sent; it says there's no need for the little copy to go up, ragdoll.js ifLost)
+  for (const x of ts) { const was = [x.format, x.generateMipmaps, x.flipY]; x.dispose();
+    x.isDataTexture = false; x.isCompressedTexture = true; x.format = KINDS[kind].format; x.generateMipmaps = x.flipY = false; x.mipmaps = mips; x.needsUpdate = true;      // (three.js sends it as what it says it is, just this once)
+    try { renderer.initTexture(x); } finally { delete x.isCompressedTexture; if (data) x.isDataTexture = true; else delete x.isDataTexture; [x.format, x.generateMipmaps, x.flipY] = was; x.mipmaps = []; } x.userData.small = x.version; }
+  if (gl.getError() !== gl.NO_ERROR || gl.isContextLost()) { bad = true; k.base.by.set(KINDS[kind].frag, false); if (data) t.source.data = { data: null, width: w, height: h }; }
+  if (!data) t.source.data = im;      // (a canvas: whoever asked lets it go, memory.js)
+  if (bad) for (const x of ts) { delete x.userData.small; x.dispose(); if (!data) x.needsUpdate = true; } return !bad;
 }
-// pics: [[picture, 'skin' or 'relief']]. Behind the loading screen: a breath every EACH ms, so its animation keeps going. ms: the longest it may
-// take in all (a very slow chip; __squeezeMs: the tests, whose chip is a program): whatever isn't done by then stays as it was
-const EACH = 12, SMALLEST = 256 * 256;      // (SMALLEST: anything under this many pixels is a third of a megabyte or less, and left alone)
-export async function squeezeFolk(renderer, pics, ms = globalThis.__squeezeMs || 6000) {
-  const t0 = performance.now(); let most = 4096, n = 0; const breath = () => new Promise(r => setTimeout(r, 0));
-  if (!allowed() || !pics.length) return 0; try { await early(renderer, pics.map(p => p[1])); } catch (e) { console.warn('astc', e); }
-  for (const [t, kind] of pics) {
-    if (!allowed() || performance.now() - t0 > ms) break; const im = t && t.image; if (!im || !t.isDataTexture || !(im.width * im.height >= SMALLEST) || isSqueezed(t) || t.userData.stand === 1 || (kind === 'skin') !== (t.colorSpace === THREE.SRGBColorSpace) || (kind === 'skin' && !t.userData.solid)) continue;
-    let g, r; try { g = inPlace(renderer, t, kind, () => most); for (;;) { const a = performance.now(); r = g.next(); const d = performance.now() - a; if (r.done) { if (r.value) { note(kind, 0, d); MADE.by[kind].n++; n++; } break; }
-      note(kind, r.value, d); most = Math.round(Math.min(65536, Math.max(256, most * Math.min(2, Math.max(0.35, EACH / Math.max(1, d)))))); await breath(); if (!allowed()) { g.return(); break; } } } catch (e) { console.warn('astc', e); }
+// jobs: [[textures that share a picture], its kind, what to do when it's done]. Behind the loading screen: a breath every EACH ms, so its
+// animation keeps going. ms: the longest it may take in all (a very slow chip; __squeezeMs: the tests, whose chip is a program): whatever isn't
+// done by then stays as it was. alive: still wanted?
+const EACH = 12; export const SMALLEST = 256 * 256;      // (SMALLEST: anything under this many pixels is a third of a megabyte or less, and left alone)
+async function work(renderer, jobs, { alive = () => true, ms = globalThis.__squeezeMs || 6000 } = {}) {
+  const t0 = performance.now(); let most = 4096, n = 0; const breath = () => new Promise(r => setTimeout(r, 0)), on = () => allowed() && alive();
+  if (!on() || !jobs.length) return 0; try { await early(renderer, jobs.map(j => j[1])); } catch (e) { console.warn('astc', e); }
+  for (const [ts, kind, done] of jobs) { if (!on() || performance.now() - t0 > ms) break;
+    try { const g = inPlace(renderer, ts, kind, () => most); for (;;) { const a = performance.now(), r = g.next(), d = performance.now() - a; if (r.done) { note(kind, 0, d); if (r.value) { MADE.by[kind].n++; n++; if (done) done(); } break; }
+      note(kind, r.value, d); most = Math.round(Math.min(65536, Math.max(256, most * Math.min(2, Math.max(0.35, EACH / Math.max(1, d)))))); await breath(); if (!on()) { g.return(); break; } } } catch (e) { console.warn('astc', e); }
   }
-  restSqueezer(renderer); return n;
+  if (alive()) restSqueezer(renderer); MADE.waits.push({ n, of: jobs.length, ms: Math.round(performance.now() - t0) }); return n;
 }
+const big = (t) => { const im = t && t.image; return !!im && im.width * im.height >= SMALLEST; };
+// pics: [[picture, 'skin' or 'relief']]
+export const squeezeFolk = (renderer, pics) => work(renderer, pics.filter(([t, kind]) => big(t) && !isSqueezed(t) && t.isDataTexture && t.userData.stand !== 1 && (kind === 'skin') === (t.colorSpace === THREE.SRGBColorSpace) && (kind !== 'skin' || t.userData.solid)).map(([t, kind]) => [[t], kind]));
+// THE LEVEL'S OWN PICTURES (memory.js squeezeLevel). groups: [[textures that share a canvas], 'level', what to do when it's done]
+const like = (t) => [t.flipY, t.generateMipmaps, t.colorSpace, t.format, t.type, t.premultiplyAlpha].join();
+export const squeezePics = (renderer, groups, alive) => work(renderer, groups.filter(([ts]) => big(ts[0]) && !ts.every(t => isSqueezed(t) && renderer.properties.get(t).__webglTexture) && ts.every(t => t.colorSpace === THREE.SRGBColorSpace && !t.premultiplyAlpha && t.format === THREE.RGBAFormat && t.type === THREE.UnsignedByteType && like(t) === like(ts[0]))), { alive, ms: globalThis.__squeezeMs || 4000 });

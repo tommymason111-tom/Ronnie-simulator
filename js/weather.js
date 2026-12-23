@@ -529,7 +529,7 @@ export function setupWeather({ renderer, scene, room, camera, place }) {
   const WU = { uCloudCol: { value: new THREE.Color() }, uFogCol: { value: new THREE.Color() }, uDusk: { value: new THREE.Color(1, 1, 1) }, uNightK: { value: 0 }, uCloud: { value: 0 }, uRain: { value: 0 }, uSnow: { value: 0 }, uFog: { value: 0 }, uTime: { value: 0 }, uFlash: { value: 0 }, uDark: { value: 0 }, uOut: { value: 1 } };
   { const done = new Map();
     scene.traverse(o => { const m = o.material; if (!o.isMesh || !m || !m.isMeshBasicMaterial || !m.map || !m.map.userData || !m.map.userData.view) return;
-      let wm = done.get(m); if (!wm) { const vs = viewSet(m.map); if (!vs) return;
+      let wm = done.get(m); if (!wm) { const vs = viewSet(m.map); if (!vs) return; vs.day.userData.solid = true;      // (its shader uses no see-through: memory.js squeezeLevel)
         wm = new THREE.ShaderMaterial({ uniforms: { ...WU, uDay: { value: vs.day }, uNight: { value: vs.night }, uSkyM: { value: vs.sky }, uTint: { value: m.color.clone() } }, vertexShader: W_VS, fragmentShader: W_FS, side: m.side });
         done.set(m, wm); }
       o.material = wm; }); }

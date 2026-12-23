@@ -8,10 +8,12 @@
 //   lost   the 3D context lost in a game and given back: into the game again, its sheets made again, not blank
 //   folk   people's pictures: everybody's is a squeezed one, in place, and looks the same as the plain one it was made from (FOLK below); one that's gone
 //          from the chip comes back plain, the right picture, and is squeezed again the next time
+//   level  a place's other pictures (PLACES, as same): every one that's drawn once and big enough is a squeezed one, in place, its canvas let go of, and looks
+//          the same as the plain one it was made from (LEVEL below)
 import fs from 'fs';
 import { launch, newPage, checker, sleep, ROOT } from './lib/game.mjs';
 import { phonePage } from './lib/memsweep.mjs';
-const PARTS = (process.env.AS || 'rig,same,lost,folk').split(','), PLACES = (process.env.PLACES || 'pub').split(','), PHONE = { width: 390, height: 844, mobile: true };
+const PARTS = (process.env.AS || 'rig,same,lost,folk,level').split(','), PLACES = (process.env.PLACES || 'pub').split(','), PHONE = { width: 390, height: 844, mobile: true };
 const GLMEM = fs.readFileSync(ROOT + '/tests/lib/glmem.js', 'utf8'), GAME = (pl) => `http://game.local/index.html?go=1&place=${pl}&mode=roam`;
 // % of pixels more than 16 out of 255 at full size, at the three smaller sizes (by place: Lidl's little labels, four colours in four pixels, are as near as
 // ASTC gets; what it reaches is 0.19, 0.21, 0.55 and 1.51, and the worst patches were looked at five times life size: no difference to see), and the
@@ -22,6 +24,8 @@ const LIMITS = { full: 0.04, small: { pub: 0.4, garden: 0.4, restaurant: 0.9, sh
 // (surface detail, their normal maps: how far each point's direction is turned, in degrees, on average; 'worst', the most of any point more than 10 degrees out, %.
 // The black between a picture's pieces, facing inwards, is on nobody: not counted, but it's in the smaller copies' edges: Lewis and Aidan, 1.1 and 1.8, looked at close up under side light, no difference to see; everybody else 0.4 and 0.35)
 const FOLK = { skin: { full: 40.5, small: 34.5, worst: 70 }, relief: { full: -1.3, small: -2.2, worst: 0.4 } };
+// a place's other pictures: % of pixels more than 16 out of 255 at full size, at the smaller sizes, and the worst pixel
+const LEVEL = { full: 0.5, small: 9, worst: 130 };      // (what it reaches: 0.13, 8.0 (a crisp packet's little copies, looked at from 40cm and from 2m) and 93; the pub 0.13, 3.2 and 93)
 // a picture read back off the chip, one of its sizes (as the chip draws it, 0..255 again)
 const BACK = () => { window.__raw = (R, t, lv, w, h) => __back(R, t, lv, w, h, 1); window.__back = (R, t, lv, w, h, raw) => { const gl = R.getContext(), pr = gl.createProgram(), sh = (y, s) => { const x = gl.createShader(y); gl.shaderSource(x, s); gl.compileShader(x); gl.attachShader(pr, x); gl.deleteShader(x); };
   sh(gl.VERTEX_SHADER, '#version 300 es\nvoid main(){gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0.,1.);}'); sh(gl.FRAGMENT_SHADER, '#version 300 es\nprecision highp float;uniform highp sampler2D s;uniform int lv;out vec4 o;void main(){vec3 l=texelFetch(s,ivec2(gl_FragCoord.xy),lv).rgb;o=vec4(mix(1.055*pow(max(l,vec3(.0031308)),vec3(1./2.4))-.055,l*12.92,lessThanEqual(l,vec3(.0031308))),1.);}'.replace(/o=.*$/, (m) => raw ? 'o=vec4(l,1.);}' : m)); gl.linkProgram(pr);
@@ -105,8 +109,21 @@ async function folk(C, b) {
   console.log('  astc folk, gone and back:', JSON.stringify(g)); C.ok(g.o.every(([plain, w]) => plain && w <= 1) && g.n === g.o.length && g.again.every(([s, st, db]) => s && !st && (db >= 40 || (db <= 0 && db >= -1))) && g.gl === 0, `folk: a picture gone from the chip didn't come back right: ${JSON.stringify(g)}`);
   C.ok(!p.errors.length, `folk: ${p.errors.slice(0, 3).join(' | ')}`); await p.context().close();
 }
+async function level(C, b, pl) {
+  const p = await phonePage(b); await p.addInitScript(BACK); await p.addInitScript(() => { Object.defineProperty(window, '__squeezeQuick', { get: () => (window.RS ? 0 : 1), set() {} }); window.__squeezeMs = 1e9; window.__was = new Map(); window.__squeezing = (R, t, kind, ts) => { if (kind === 'level') __was.set(t, { n: ts.length, l: [0, 1, 2, 3].slice(0, t.generateMipmaps ? 4 : 1).map(i => __back(R, t, i, t.image.width >> i, t.image.height >> i)) }); }; });
+  await start(p, pl); await p.waitForFunction(() => !RS.squeezing, null, { timeout: 60000 });
+  const r = await p.evaluate(async () => { const A = await import('./js/astc.js'), R = RS.renderer, out = { l: [], by: A.MADE.by.level, card: A.MADE.card, plain: new Map() }, K = ['map', 'bumpMap', 'roughnessMap', 'emissiveMap', 'alphaMap'], seen = new Set();
+    for (const [t, was] of __was) { const W = t.image.width, H = t.image.height, o = { size: W + 'x' + H, who: t.__who || t.name || '', n: was.n, squeezed: A.isSqueezed(t), canvas: !!t.image.getContext && !t.userData.keepCPU, full: 0, small: 0, worst: 0 }, e = window.__glmem.of(R.properties.get(t).__webglTexture); o.bytes = e && e.sum; o.want = 0; for (let i = 0; i < (t.generateMipmaps ? Math.floor(Math.log2(Math.max(W, H))) + 1 : 1); i++) o.want += Math.ceil(Math.max(1, W >> i) / 4) * Math.ceil(Math.max(1, H >> i) / 4) * 16;
+      was.l.forEach((a, i) => { const z = __back(R, t, i, W >> i, H >> i); let n = 0; for (let k = 0; k < a.length; k += 4) { let q = 0; for (let c = 0; c < 3; c++) q = Math.max(q, Math.abs(a[k + c] - z[k + c])); if (q > 16) n++; if (q > o.worst) o.worst = q; } n = n / (a.length / 4) * 100; if (i) o.small = Math.max(o.small, n); else o.full = n; }); was.l = null; out.l.push(o); }
+    const cut = new Set(); RS.scene.traverse(o => { for (const m of [].concat(o.material || [])) if (m) { const see = m.transparent || m.alphaTest > 0; if (see) for (const k of K) if (m[k]) cut.add(m[k].source); for (const u of Object.values(m.uniforms || {})) if (u && u.value && u.value.isTexture && (see || !u.value.userData.solid)) cut.add(u.value.source); } });      // (see-through, or a shader's own: left as they are)
+    RS.scene.traverse(o => { for (const m of [].concat(o.material || [])) if (m) for (const t of [...K.map(k => m[k]), ...Object.values(m.uniforms || {}).map(u => u && u.value)]) if (t && t.isTexture && !seen.has(t) && !cut.has(t.source)) { seen.add(t); const im = t.image; if (im && im.__once && im.width * im.height >= A.SMALLEST && !A.isSqueezed(t) && o.name !== 'signs') out.plain.set(t, `${im.width}x${im.height} ${t.__who || o.name || ''}`); } }); out.plain = [...out.plain.values()]; return out; });
+  console.log(`  astc ${pl}, its other pictures: ${r.l.length} (${(r.l.reduce((a, x) => a + x.bytes, 0) / 1048576).toFixed(1)}MB), ${r.by && r.by.blocks} blocks, ${r.by && Math.round(r.by.ms)}ms, ${r.by && Math.round(r.by.longest)}ms the longest without a breath (software drawing); the card ${Math.round(r.card)} out; plain: ${r.plain.join(', ') || 'none'}`);
+  for (const [k, F] of Object.entries(LEVEL)) { const l = [...r.l].sort((a, z) => z[k] - a[k]); console.log(`    ${k}: ` + l.slice(0, 4).map(x => `${x[k].toFixed(3)} (${x.size} ${x.who})`).join(', ')); C.ok(l.every(x => x[k] <= F), `${pl}: doesn't look the same: ${k}: ${l.filter(x => x[k] > F).map(x => `${x.size} ${x.who} ${x[k].toFixed(3)}`)} (${F} at most)`); }
+  C.ok(r.l.length >= 3, `${pl}: only ${r.l.length} squeezed: the test isn't testing anything`); C.ok(r.l.every(x => x.squeezed && !x.canvas), `${pl}: not squeezed, or still has its canvas: ${r.l.filter(x => !x.squeezed || x.canvas).map(x => x.size + ' ' + x.who)}`); C.ok(r.plain.length <= 1, `${pl}: held plain: ${r.plain}`);      // (one: the can Ronnie brings, not the level's)
+  C.ok(r.l.every(x => x.bytes === x.want), `${pl}: the meter counts ${r.l.filter(x => x.bytes !== x.want).map(x => x.size + ' ' + x.bytes + ' not ' + x.want)}`); C.ok(!p.errors.length, `${pl}: ${p.errors.slice(0, 3).join(' | ')}`); await p.context().close();
+}
 export default async function () {
   const C = checker('astc'), b = await launch();
-  try { for (const k of PARTS) for (const pl of k === 'same' ? PLACES : ['']) await ({ same, rig, lost, folk })[k](C, b, pl); } catch (e) { C.ok(false, String(e.stack || e).slice(0, 400)); } finally { await b.close(); }
+  try { for (const k of PARTS) for (const pl of k === 'same' || k === 'level' ? PLACES : ['']) await ({ same, rig, lost, folk, level })[k](C, b, pl); } catch (e) { C.ok(false, String(e.stack || e).slice(0, 400)); } finally { await b.close(); }
   return C.fails;
 }
