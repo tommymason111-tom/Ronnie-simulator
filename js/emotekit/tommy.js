@@ -13,6 +13,7 @@
 // show you how), a wait... and he eats it himself.
 import * as THREE from 'three';
 import * as K from './common.js';
+import { anatomy } from '../anatomy.js';
 
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
 const ss = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)), ramp = (t, a, b) => ss((t - a) / (b - a)), bump = (t, a, b, c, d) => ramp(t, a, b) * (1 - ramp(t, c, d));
@@ -28,7 +29,7 @@ function fitText(g, txt, x, y, size, maxW, weight = '900') { let s = size; do { 
 
 // ===================================================================== MY BALL
 // the ball: skin (wrinkled, a seam down the middle, mottled, faint veins), curly hairs rooted in it; one shape for everyone
-const BALL_R = 0.045;
+const BALL_R = 0.045, PALM = 0.004, PALM_AT = 0.085;      // (PALM: from the middle of his hand to the skin of his palm, PALM_AT: from his wrist to the middle of his palm)
 const ballGeo = () => K.geo('tm-ball', () => { const R = BALL_R, g = new THREE.SphereGeometry(R, 36, 26), p = g.attributes.position, v = new THREE.Vector3();
   for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const n = Math.sin(v.x * 260) * Math.sin(v.y * 240) * Math.sin(v.z * 280), seam = Math.exp(-Math.pow(v.x / R * 7, 2)) * (v.z > 0 ? 1 : 0.5);
     v.multiplyScalar(1 + n * 0.03 + Math.sin(v.y * 90 + v.z * 40) * 0.018 - seam * 0.035); v.y *= 1.1; p.setXYZ(i, v.x, v.y, v.z); }
@@ -51,6 +52,7 @@ const ballTex = () => K.tex('tm-ballskin', 256, 128, (g, w, h) => {
 });
 const HAIR = K.keepMat(new THREE.LineBasicMaterial({ color: 0x2a180c }));
 export function ballModel() { const g = new THREE.Group(); g.name = 'tball'; g.add(mesh(ballGeo(), lam(0xffffff, { map: ballTex(), emissive: 0x24130a })), new THREE.LineSegments(hairGeo(), HAIR)); return g; }
+const FLAT = { thumb: 0.1, index: 0.03, middle: 0.03, ring: 0.04, pinky: 0.05 };
 // each throw: [let go, caught]. His hand: a dip before it goes, a flick up as it goes, a give as it lands in it (y, m)
 const TOSS = [[2.35, 3.2], [3.55, 4.4]];
 const handOff = (t) => TOSS.reduce((s, [a, z]) => s - 0.06 * bump(t, a - 0.32, a - 0.15, a - 0.15, a) + 0.08 * bump(t, a - 0.12, a, a, a + 0.16) - 0.05 * bump(t, z - 0.03, z + 0.04, z + 0.04, z + 0.28), 0);
@@ -65,7 +67,7 @@ export function ball(em, t) {
   b.visible = out;
   // ---- the ball: in his hand (a whole-hand hold round it), or up in the air between his hands' let-go and catch
   const bob = (-0.02 * strain - 0.015 * jerk) * kH;
-  let look = null;
+  let look = null, hAl = null, hBk = null;
   if (!warm && out) {
     b.scale.setScalar(kH * (1 + 0.04 * Math.sin(t * 9)));      // (it throbs, a bit)
     if (up) { const [a, z] = TOSS[ti], s = st['t' + ti] || (st['t' + ti] = {});
@@ -74,25 +76,45 @@ export function ball(em, t) {
       const T = z - a, k = (t - a) / T, p1 = _a.copy(s.p0).addScaledVector(Y, (handOff(z) - handOff(a)) * kH);
       b.position.lerpVectors(s.p0, p1, k).addScaledVector(Y, 4.9 * T * T * k * (1 - k)); b.rotation.x = s.r0 + 9 * (t - a);
       look = b.position;
+    } else if (tuck > 0.5 || t < 1.87) { if (st.held) { K.letGo(em, 'R'); const h = r.holds && r.holds.lArmR; if (h) h.out = 0.999; st.held = false; }      // (the grip done with there and then, his hand still on its way: ending on its own 0.2s on, it turned his flat hand edge on for a frame)
+       if (b.parent !== em.scene) em.scene.attach(b); look = b.position;      // (under his palm, pushed in: placed below)
     } else { st.held = K.hold(em, 'R', b, 'apple', { key: 'apple#tball' }); look = st.held ? b.position : null; }
   }
   // ---- his body: bent to it; leant back and knees going with each tug; watching the ball (up, and back down)
   let lk = 0; if (look) { const hp = K.fk(em, 'head', bob).p, dx = look.x - hp.x, dz = look.z - hp.z; lk = Math.atan2(look.y - hp.y, Math.max(0.15, Math.hypot(dx, dz))); }
   const lookUp = Math.max(0, lk), lookDn = Math.max(0, -lk);
   em.legsStand(0.12 + 0.04 * strain, 0.25 * strain + 0.12 * jerk);
-  P.pelvis.setFromAxisAngle(X, 0.06 * reach - 0.05 * strain);
-  P.chest.setFromAxisAngle(X, 0.2 * reach * (1 - strain) + 0.08 * strain - 0.14 * jerk - 0.1 * pop - 0.1 * lookUp * show).multiply(_q.setFromAxisAngle(Z, Math.sin(t * 13) * 0.04 * strain));
-  const headDown = look ? -Math.max(-0.5, Math.min(1.0, lk)) * 0.8 : 0.45 * reach + 0.1 * strain;
+  // (doubled over it while his hand's down there, hips tucked under, that shoulder dipped and turned in: his arm's 49cm from the shoulder to
+  // the palm, and stood up straight the front of his shorts is 60 from it)
+  const on = Math.max(reach, tuck), popped = t > 1.68 ? 1 - ramp(t, 1.74, 1.88) : 0;      // (popped: out it comes, under his palm, before his hand closes round it)
+  P.pelvis.setFromAxisAngle(X, -0.24 * on - 0.04 * jerk);
+  P.chest.setFromAxisAngle(X, 0.8 * on - 0.08 * jerk - 0.1 * pop - 0.1 * lookUp * show).multiply(_q.setFromAxisAngle(Z, 0.22 * on + Math.sin(t * 13) * 0.04 * strain)).multiply(_q.setFromAxisAngle(Y, 0.3 * on));
+  const headDown = look ? -Math.max(-0.5, Math.min(1.0, lk)) * 0.8 : 0.75 * reach + 0.1 * strain;
   P.head.setFromAxisAngle(X, headDown + 0.1 * (1 - show) * tuck).multiply(_q.setFromAxisAngle(Z, 0.14 * strain * (0.5 + jerk)));
   K.face(em, { jaw: Math.max(0.12 * strain * (1 - jerk), 0.55 * pop, 0.28 * lookUp * show), blink: Math.max(0.75 * strain * jerk, 0.3 * strain), brow: Math.max(0.9 * pop, 0.45 * show * (1 - lookDn)) });
   // ---- his arms: the right one down the front of his shorts / up in front of him / back down; the left out for balance
   em.standArms('R', -1, [0.15, -0.9, 0.3], [-0.2, -0.5, 0.8]);
   em.standArms('L', 1, mixv([0.25, -1, 0.05], [0.45, -0.6, 0.3], strain), mixv([0.2, -1, 0.1], [0.6, -0.2, 0.5], strain));
   if (!warm) {
-    const yW = r.parts.uLegL.def.a.y + 0.06 * kH, n = _b, inT = onFront(em, 'pelvis', -0.02 * kH, yW, bob, _c, n);
-    inT.addScaledVector(n, (-0.015 + 0.05 * jerk) * kH).addScaledVector(Y, (-0.035 + 0.03 * jerk) * kH);
-    const H = K.onFloor(em, -0.12, 1.18 + handOff(t) / kH, 0.34, _d), at = _e.copy(inT).lerp(H, Math.max(show, Math.min(1, pop * 2)) * (1 - tuck));
-    K.reach(em, 'R', at, 0.075, ramp(t, 0.15, 0.5) * (1 - ramp(t, 5.45, 5.75)), [0.6, 0.6], bob);      // (in, out, up and back in: never dropped in between)
+    // (the front of his shorts at the top of his legs, well under the waistband: the palm flat on it, fingers down, a cloth's thickness off, tugging
+    // out and up; tucking it back, the ball between them till it's gone in. Placed by the wrist, as the hand's turned to lie on him)
+    const n = onFront(em, 'pelvis', -0.01 * kH, r.parts.uLegL.def.a.y - 0.075 * kH, bob, _c, _b) && _b, thick = PALM + 1.3 * BALL_R * tuck * (1 - ramp(t, 5.12, 5.24));
+    n.lerp(_a.set(0, 0, 1).applyQuaternion(K.fk(em, 'pelvis', bob).q), 0.8).normalize();      // (which way his front faces there, folds in the cloth apart)
+    const al = K.leftOf(r, _a).multiplyScalar(0.42).addScaledVector(Y, -0.9); al.addScaledVector(n, -al.dot(n)).normalize();
+    const palm = _c.addScaledVector(n, (thick + 0.03 * jerk) * kH).addScaledVector(Y, 0.02 * jerk * kH);
+    const inT = palm.addScaledVector(al, -PALM_AT * kH);
+    const H = K.onFloor(em, -0.12, 1.18 + handOff(t) / kH, 0.34, _d), at = _e.copy(inT).lerp(H, Math.max(show, Math.min(1, pop * 2)) * (1 - tuck)).addScaledVector(K.fwdOf(r, _f), 0.12 * bump(t, 1.7, 1.77, 1.8, 1.95) * kH);      // (out in front of him as it pops, not up through his belly)
+    K.reach(em, 'R', at, THREE.MathUtils.lerp(0.075, r.handLen || 0.165 * kH, on), ramp(t, 0.15, 0.5) * (1 - ramp(t, 5.45, 5.75)), [0.6 + 0.4 * on, 0.6 - 0.3 * on], bob);      // (in, out, up and back in: never dropped in between)
+    if (out && (tuck > 0.5 || t < 1.87)) { const p = _f.copy(at).addScaledVector(al, PALM_AT * kH).addScaledVector(n, -(PALM + 0.8 * BALL_R) * kH);      // (the ball under his palm: out it comes with it; and from where his hand had it, back in between his palm and his shorts)
+      if (t < 1.87) b.position.copy(p); else { const o = st.off || (st.off = b.position.clone().sub(p)); b.position.copy(p).addScaledVector(o, 1 - ramp(tuck, 0.5, 0.85)); } }
+    // (it's his own front he's holding: his arm isn't kept off it as it is the rest of the time (tommyanim.js clearArms turned the whole arm
+    // out at the shoulder, and left the hand 30cm out to his side))
+    // (eased off well before and after his hand's there, or it jumped 15 to 29cm in a frame as that came on and went off)
+    const by = Math.max(ramp(on, 0, 0.4), bump(t, 1.6, 1.68, 1.72, 1.95));
+    if (by > 0.01) { const f = r.frameNo || 0, ar = r.armRoom || (r.armRoom = { f: 0, u: 0, l: 0 }); ar.f = f; ar.u = 0.14 * by; ar.l = 0.18 * by;
+      // (the hand turned flat to him as it gets there, from the way his forearm has it, and back as it leaves)
+      const A = anatomy(r), h = A && A.hands.R, k = Math.max(ramp(on, 0.2, 0.9), popped);
+      if (h && (on > 0.01 || popped > 0)) { _q2.setFromAxisAngle(Y, -r.yaw); hAl = _f.copy(h.along).applyQuaternion(P.lArmR).lerp(al.applyQuaternion(_q2), k).normalize().toArray(); hBk = _f.copy(h.palm).negate().applyQuaternion(P.lArmR).lerp(n.applyQuaternion(_q2), k).normalize().toArray(); } }
   }
   if (!warm && t >= 5.22 && st.held) { K.letGo(em, 'R'); st.held = false; }
   // ---- the lines and the sounds
@@ -100,7 +122,7 @@ export function ball(em, t) {
   em.at(t, 1.7, 'p', () => em.say('POP!', null, 'pop')); em.at(t, 2.0, 'a', () => em.say('THE FINAL BALL.'));
   TOSS.forEach(([a, z], i) => { em.at(t, a, 'w' + i, () => em.say('', null, 'whoosh')); em.at(t, z, 'c' + i, () => em.say('', null, 'slap')); });
   em.at(t, 5.2, 'in', () => em.say('', null, 'squish'));
-  return { hand: { L: strain > 0.3 ? 'grip' : 'open', R: st.held ? undefined : reach > 0.5 || tuck > 0.5 ? 'grip' : up ? 'open' : undefined }, bob };
+  return { hand: { L: strain > 0.3 ? 'grip' : 'open', R: st.held ? undefined : hAl ? FLAT : up ? 'open' : undefined }, along: hAl && !st.held ? { R: hAl } : undefined, back: hBk && !st.held ? { R: hBk } : undefined, bob };
 }
 
 // ===================================================================== ONE DAY OLDER
