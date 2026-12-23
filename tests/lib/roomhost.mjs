@@ -6,7 +6,9 @@
 //      stalls, outages, cuts), changeable while they play: host.links.set(key, 'g4'), host.links.outage(key, 5000)...
 // stats: what the room server did (in/out messages, by type, bytes, and the worker's own time per message, which
 // leaves out this stand-in's sending: workerd does that part in the runtime)
+import fs from 'fs';
 import http from 'http';
+import os from 'os';
 import path from 'path';
 import { pathToFileURL } from 'url';
 import { WebSocketServer } from 'ws';
@@ -17,6 +19,11 @@ import { Links } from './netem.mjs';
 const typeOf = (s) => { const k = s.indexOf('"t":"'); return k < 0 || k > 60 ? '?' : s.slice(k + 5, s.indexOf('"', k + 5)).slice(0, 16); };
 export async function startRoomHost({ links = new Links(), port = 0, worker = path.join(ROOT, 'server/worker.js') } = {}) {
   installGlobals();
+  // ROOM_SILENT_MS=600000: any test's room waits that long for a silent player, not the live room's minute. A slow test machine
+  // holds a page over a minute building a level: the room put it out, and its hosting with it. (A copy of the worker with that
+  // one number changed; a test that brings its own worker keeps it. Unset: server/worker.js as deployed)
+  const quiet = +(process.env.ROOM_SILENT_MS || 0); if (quiet > 0 && worker === path.join(ROOT, 'server/worker.js')) { const src = fs.readFileSync(worker, 'utf8'), re = /const SILENT_MS = [^;]+;/; if (!re.test(src)) throw new Error('worker.js has no SILENT_MS');
+    worker = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'rs-room-')), 'worker.js'); fs.writeFileSync(worker, src.replace(re, `const SILENT_MS = ${quiet};`)); console.log(`   (the room waits ${quiet / 1000}s for a silent player, not its own minute)`); }
   const mod = await import(pathToFileURL(worker).href + '?t=' + Date.now());
   const { env, roomFor, rooms } = makeEnv(mod.Room);
   const stats = { in: 0, out: 0, rooms: new Set(), bytesIn: 0, bytesOut: 0, byType: {}, ns: 0n, maxNs: 0n, sendNs: 0n, joins: 0, refused: 0, closes: 0, log: [] }, T0 = Date.now(), note = (who, x) => { const t = Date.now(); stats.log.push([t, who, x]); if (process.env.ROOM_LOG) console.log(`   [room +${((t - T0) / 1000).toFixed(1)}s] ${who} ${typeof x === 'number' ? `heard from again after ${(x / 1000).toFixed(1)}s` : x}`); };      // (ROOM_LOG=1 prints it as it happens. log: [when, who (link key), what]: a line silent over 10s, and who was told a player had gone, was put out or was the host now)

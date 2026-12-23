@@ -35,6 +35,21 @@ export function cpuIn(p, t0, t1) {
   const at = (t) => { let lo = 0, hi = c.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (c[m][0] <= t) lo = m; else hi = m; } const [a, b] = [c[lo], c[hi]], k = b[0] > a[0] ? (t - a[0]) / (b[0] - a[0]) : 0; return [a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; };
   const a = at(t0), b = at(t1); return [b[0] - a[0], b[1] - a[1]]; }
 
+// ---- which function it was: each real game's own work sampled every 10ms (Chromium's profiler; DEMO_PROF=0 leaves it out), a minute at
+// a time. hot(p, t, ms): the way down to what took most of that stretch, and the functions that did the most themselves
+const MONO = () => performance.timeOrigin + performance.now() - Number(process.hrtime.bigint()) / 1e6;      // (the profiler's clock to ours: the same machine's)
+export async function profile(p) {
+  p.prof = []; if (process.env.DEMO_PROF === '0') return () => {}; let c, on = true; const go = async () => { c = await p.context().newCDPSession(p); await c.send('Profiler.enable'); await c.send('Profiler.setSamplingInterval', { interval: 10000 }); await c.send('Profiler.start'); };
+  const cut = async (again) => { const { profile: f } = await c.send('Profiler.stop'); if (again) await c.send('Profiler.start'); const off = MONO(); let t = f.startTime; const at = f.timeDeltas.map(d => (t += d) / 1000 + off), by = new Map(f.nodes.map(n => [n.id, n])); for (const n of f.nodes) for (const k of n.children || []) by.get(k).up = n.id; p.prof.push({ at, ids: f.samples, by }); };
+  try { await go(); } catch (e) { return () => {}; } const loop = (async () => { while (on) { for (let i = 0; i < 60 && on; i++) await sleep(1000); try { await cut(on); } catch (e) { on = false; } } })();
+  return async () => { on = false; await loop; }; }
+const fnName = (n) => { const c = n.callFrame, u = (c.url || '').replace(/^.*\//, '').replace(/\?.*/, ''); return `${c.functionName || 'function'}${u ? ` ${u}:${c.lineNumber + 1}:${c.columnNumber + 1}` : ''}`; };
+export function hot(p, t, ms) {
+  const inc = new Map(), self = new Map(); let n = 0; for (const f of p.prof || []) { if (!f.at.length || f.at[f.at.length - 1] < t || f.at[0] > t + ms) continue; for (let i = 0; i < f.at.length; i++) { if (f.at[i] < t || f.at[i] > t + ms) continue; let q = f.by.get(f.ids[i]); if (!q || /^\((idle|program|root)\)$/.test(q.callFrame.functionName)) continue; n++; self.set(fnName(q), (self.get(fnName(q)) || 0) + 1);
+    const way = []; for (; q && q.callFrame.functionName !== '(root)'; q = f.by.get(q.up)) way.unshift(fnName(q)); let key = ''; for (const w of way) { key += '\n' + w; inc.set(key, (inc.get(key) || 0) + 1); } } }
+  if (n < 5) return ''; let key = '', path = []; for (;;) { let b = null, bn = 0; for (const [k, v] of inc) if (k.startsWith(key + '\n') && k.indexOf('\n', key.length + 1) < 0 && v > bn) { b = k; bn = v; } if (!b || bn < n * 0.4) break; path.push(`${b.slice(key.length + 1)} ${Math.round(bn / n * 100)}%`); key = b; }
+  return `${path.slice(-7).join(' > ')} || most itself: ${[...self].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => `${k} ${Math.round(v / n * 100)}%`).join(', ')}`; }
+
 // what the room heard and said since t0: the longest anyone was silent (a page held up building a level: the live room puts a
 // player out after a minute, and their hosting with them), and every time someone was put out or hosting moved
 export function roomSaid(host, tag, t0) { const L = host.stats.log.filter(e => e[0] >= t0), q = {}, told = new Map(); for (const [t, who, x] of L) { if (typeof x === 'number') q[who] = Math.max(q[who] || 0, x); else if (x.startsWith('told') && !told.has(x)) told.set(x, `+${((t - t0) / 1000).toFixed(0)}s ${who} ${x}`); }
@@ -65,10 +80,11 @@ export async function demoRoom({ place = PLACE, mode = MODE, n = N, real = REAL,
     roomSaid(host, 'getting in', T0);
     const R = { host, b, pages, H, G, lights, fakes, code, mode, place, n, net, loop, draw }; R0 = R;
     R.start = async () => { for (const [i, p] of pages.entries()) await ev(p, (o) => window.__dm.start(o), { pilot: 11 + i, draw: i === 1 ? draw : 0, pr: i === 1 ? 0.3 : 0.5 }); };
-    R.take = async () => { for (const p of pages) { const x = await ev(p, () => window.__dm.take()).catch(() => null); if (!x) continue; const D = p.D; for (const k of ['S', 'marks', 'hits', 'pings', 'long', 'prog']) for (const e of x[k]) D[k].push(e); for (const k in x.sent) D.sent[k] = x.sent[k]; for (const id in x.fk || {}) (D.fk[id] || (D.fk[id] = [])).push(...x.fk[id]); D.unheard = x.unheard; D.drops = Math.max(D.drops, x.drops); D.id = x.id || D.id; D.errs = x.errs; } };
+    R.take = async () => { for (const p of pages) { const x = await ev(p, () => window.__dm.take()).catch(() => null); if (!x) continue; const D = p.D; for (const k of ['S', 'marks', 'hits', 'pings', 'long', 'prog']) for (const e of x[k]) D[k].push(e); for (const k in x.sent) D.sent[k] = x.sent[k]; for (const id in x.fk || {}) (D.fk[id] || (D.fk[id] = [])).push(...x.fk[id]); D.unheard = x.unheard; D.gone = x.gone; D.drops = Math.max(D.drops, x.drops); D.id = x.id || D.id; D.errs = x.errs; } };
     // (the page's notes brought over every few seconds, so a reload loses little and none of it piles up)
     let busy = false; const h = setInterval(async () => { if (busy) return; busy = true; try { await R.take(); } catch (e) {} busy = false; }, 5000);
-    R.close = async () => { clearInterval(h); stopCpu(); loop.disable(); for (const l of lights) l.stop(); await b.close().catch(() => {}); await host.close(); };
+    const profs = await Promise.all(pages.map(p => profile(p))); R.profiled = async () => { await Promise.all(profs.map(f => f())); };
+    R.close = async () => { clearInterval(h); await Promise.race([R.profiled(), sleep(5000)]).catch(() => {}); stopCpu(); loop.disable(); for (const l of lights) l.stop(); await b.close().catch(() => {}); await host.close(); };
     // the READY card: each guest taps READY, the light players and fakes answer by themselves, the host START
     R.ready = async (C, tag) => { for (const g of pages) if (!await ev(g, () => ronnieMP.net.host)) { await g.waitForFunction(() => document.querySelector('#rc-card.on .rc-ready'), null, { timeout: 30000 }).catch(() => {}); await ev(g, () => { const r = document.querySelector('#rc-card .rc-ready'); if (r && !r.classList.contains('on')) r.click(); }); }
       for (const p of pages) if (await ev(p, () => ronnieMP.net.host)) { const go = await p.waitForFunction(() => { const g = document.querySelector('#rc-card .rc-go'); return g && !g.disabled; }, null, { timeout: 45000 }).then(() => true, () => false); C.ok(go, `${tag}: the READY card never let the host start: ${await ev(p, () => (document.querySelector('#rc-card .rc-sum') || {}).textContent)}`); await ev(p, () => { const g = document.querySelector('#rc-card .rc-go'); if (g) g.click(); }); } };
@@ -102,21 +118,22 @@ export function freezes(p, spans) {
   const out = { n: 0, worst: 0, over50: 0, wall: 0, wallWorst: 0, list: [] }, D = p.D, ph = D.marks.filter(m => m[1] === 'phase');
   for (const l of D.long) { if (!spans.some(([a, b]) => l.t >= a && l.t <= b)) continue; const wall = l.ms - l.draw; if (wall >= 100) { out.wall++; out.wallWorst = Math.max(out.wallWorst, wall); }
     const c = cpuIn(p, l.t, l.t + l.ms), own = c ? Math.max(0, Math.min(wall, Math.round(c[0] - l.draw * Math.min(1, c[0] / l.ms)))) : wall; if (own >= 50) out.over50++; if (own < 100) continue;
-    out.n++; out.worst = Math.max(out.worst, own); let at = null; for (const m of ph) if (m[0] <= l.t) at = m; out.list.push({ t: l.t, own, wall, at: at ? `${at[2]} +${((l.t - at[0]) / 1000).toFixed(1)}s` : '-', by: l.by.join(' / ') }); }
+    out.n++; out.worst = Math.max(out.worst, own); let at = null; for (const m of ph) if (m[0] <= l.t) at = m; out.list.push({ t: l.t, ms: l.ms, own, wall, at: at ? `${at[2]} +${((l.t - at[0]) / 1000).toFixed(1)}s` : '-', by: l.by.join(' / ') }); }
   out.list.sort((a, b) => b.own - a.own); return out; }
 
 // ---- where everyone's drawn against where they really were. spans: [from, to] when they're all moving about freely
 const posAt = (tr, t) => { let lo = 0, hi = tr.length - 1; if (hi < 1 || t < tr[0][0] || t > tr[hi][0]) return null; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (tr[m][0] <= t) lo = m; else hi = m; } const a = tr[lo], b = tr[hi], k = b[0] > a[0] ? (t - a[0]) / (b[0] - a[0]) : 0; return [a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; };
-function one(tr, dr) {      // tr: where they were [t, x, z]; dr: where they were drawn
+export function one(tr, dr) {      // tr: where they were [t, x, z]; dr: where they were drawn
   if (tr.length < 15 || dr.length < 20) return null; let mv = 0; for (let i = 1; i < tr.length; i++) mv += Math.hypot(tr[i][1] - tr[i - 1][1], tr[i][2] - tr[i - 1][2]); if (mv < 2) return null;
   let best = null; const step = Math.max(1, Math.floor(dr.length / 150));
   for (let D = 0; D <= 1500; D += 10) { let n = 0, sx = 0, sz = 0; const e = []; for (let i = 0; i < dr.length; i += step) { const q = posAt(tr, dr[i][0] - D); if (!q) continue; const x = dr[i][1] - q[0], z = dr[i][2] - q[1]; sx += x; sz += z; n++; e.push([x, z]); } if (n < 12) continue; const bx = sx / n, bz = sz / n; let ss = 0; for (const [x, z] of e) ss += (x - bx) ** 2 + (z - bz) ** 2; const rms = Math.sqrt(ss / n); if (!best || rms < best.rms) best = { D, rms, bx, bz }; }
   if (!best) return null; const jumps = []; let big = 0, bigAt = 0; const off = [];
   for (const d of dr) { const q = posAt(tr, d[0] - best.D); if (q) off.push(Math.hypot(d[1] - q[0] - best.bx, d[2] - q[1] - best.bz)); }
-  // (a jump: a tenth of a second where they're drawn moving further than they really did in any tenth around then, give or take 0.3s)
-  for (let i = 0, j = 0; i < dr.length; i++) { while (j < dr.length && dr[j][0] - dr[i][0] < 100) j++; if (j >= dr.length) break; const a = dr[i], b = dr[j]; if (b[0] - a[0] > 200) continue; let o = Infinity;
-    for (let k = -300; k <= 300; k += 25) { const ta = posAt(tr, a[0] - best.D + k), tb = posAt(tr, b[0] - best.D + k); if (ta && tb) o = Math.min(o, Math.hypot(b[1] - a[1] - (tb[0] - ta[0]), b[2] - a[2] - (tb[1] - ta[1]))); }
-    if (o === Infinity) continue; if (o > big) { big = o; bigAt = a[0]; } if (o > 0.45) { jumps.push([a[0], o]); i = j - 1; } }
+  // (a jump: a tenth of a second in which they're drawn going 0.35m further than they really went in any tenth from 2s before to half a
+  // second after. Drawn standing still, or catching up half as quick again, isn't one: checked with made-up paths, 2.5 to 6m/s)
+  for (let i = 0, j = 0; i < dr.length; i++) { while (j < dr.length && dr[j][0] - dr[i][0] < 100) j++; if (j >= dr.length) break; const a = dr[i], b = dr[j]; if (b[0] - a[0] > 200) continue; const went = Math.hypot(b[1] - a[1], b[2] - a[2]); let o = Infinity;
+    if (went < 0.35) o = 0; else for (let k = -2000; k <= 500; k += 50) { const ta = posAt(tr, a[0] - best.D + k), tb = posAt(tr, b[0] - best.D + k); if (ta && tb) o = Math.min(o, went - Math.hypot(tb[0] - ta[0], tb[1] - ta[1])); }
+    if (o === Infinity) continue; if (o > big) { big = o; bigAt = a[0]; } if (o > 0.35) { jumps.push([a[0], o]); i = j - 1; } }
   return { D: best.D, rms: best.rms, p95: pct(off, 0.95), jumps, big, bigAt }; }
 export function drawn(R, spans, { real = true } = {}) {
   const res = []; const truth = []; for (const l of R.lights) truth.push({ key: l.key, id: () => String(l.st.id), tr: l.st.path });

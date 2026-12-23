@@ -11,11 +11,12 @@
 //             load   a first visit and a second one, on no network, 4G and weak 4G (the files from a local web server set up
 //                    like the real one): MB, and seconds till the menu, the lobby and a pub game (DEMO_LOADS= none,g4,g4weak)
 //   DEMO_MODE= snd | imposter | prophunt | everyone     DEMO_NET= g4 | g4weak (everyone's, the host's too)     DEMO_PLACE= pub
-//   DEMO_N= players (7)     DEMO_REAL= real games among them (3; the rest are light Node players)     DEMO_MAX= minutes a game at most (14)
+//   DEMO_N= players (7)     DEMO_REAL= real games among them (3; the rest are light Node players)     DEMO_MAX= minutes a game at most (18)
 //   DEMO_GAMES= the games `three` plays, in order (snd,everyone,imposter), instead of the same one three times     DEMO_ROOM=live  the
 //                    room's own rule as deployed: anyone silent a minute is put out, their hosting with them (ten minutes otherwise)
 //   DEMO_SECS= seconds of THE WHOLE SQUAD, which has no end of its own (240), or of each spell of blip (60)     DEMO_LIVE= Prop Hunt's
 //                    seconds of seeking a round (its own 3 to 4 minutes otherwise)
+//   DEMO_SOFT= minutes into a game when the host's game starts ending rounds quickly, to see it out on a slow machine (11; three: 5)
 //   DEMO_FAST=1  short rounds (the host's game ends them): only to check the test itself
 // WHAT TO TRUST: 'own' freezes (the page's thread's own work, however busy the machine; the fixed sum's ms beside them says
 // how fast this machine is), jumps, lateness (while 'node late' is under 30ms), drops, agreement, and seconds to be back
@@ -31,9 +32,9 @@ import { hostRoom, pickGame, tapIn } from './lib/room.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';
 import { startWebHost } from './lib/webhost.mjs';
 import { PROFILES } from './lib/netem.mjs';
-import { demoRoom, agree, differ, look, freezes, drawn, playSpans, netLate, findPid, say, ev, pct, N, NET, PLACE, MODE, GAMES, cpuIn, lost, roomSaid } from './lib/demo.mjs';
+import { demoRoom, agree, differ, look, freezes, drawn, playSpans, netLate, findPid, say, ev, pct, N, NET, PLACE, MODE, GAMES, REAL, cpuIn, hot, lost, roomSaid } from './lib/demo.mjs';
 
-const PARTS = (process.env.DEMO || 'match').split(','), FAST = process.env.DEMO_FAST === '1', MAX = +(process.env.DEMO_MAX || 14) * 60000;
+const PARTS = (process.env.DEMO || 'match').split(','), FAST = process.env.DEMO_FAST === '1', MAX = +(process.env.DEMO_MAX || 18) * 60000;
 const nowT = () => performance.timeOrigin + performance.now(), s1 = (ms) => ms == null ? 'never' : (ms / 1000).toFixed(1) + 's';
 const line = (part, bits) => console.log(`DEMO4G ${part} ${GAMES.join('+') || MODE} ${NET} ${PLACE} ${N}p${process.env.DEMO_ROOM === 'live' ? ' (the room\'s own minute)' : ''} | ${bits.filter(Boolean).join(' | ')}`);
 const waitFor = async (f, secs, every = 250) => { const t0 = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t0 > secs * 1000) return null; await sleep(every); } };
@@ -65,15 +66,16 @@ async function begin(C, R, tag) {
 }
 // ---- one whole game, from where it is now to its end. DEMO_LIVE: S&D's and Prop Hunt's seconds of play a round, cut short
 // by the host's game (only with DEMO_FAST for S&D; Prop Hunt's own rounds are 3 to 4 minutes of seeking each)
-async function playGame(C, R, tag) {
-  const t0 = nowT(), k = kind(), out = { bad: [], rounds: 0, done: false }, cap = +(process.env.DEMO_LIVE || (FAST ? 12 : 0)); await begin(C, R, tag); out.from = nowT();
+async function playGame(C, R, tag, soft = 11) {      // (soft: after so many minutes the host's game ends each round quickly, so a slow machine still sees the match out; DEMO_SOFT)
+  const t0 = nowT(), k = kind(), out = { bad: [], rounds: 0, done: false, cut: 0 }, cap0 = +(process.env.DEMO_LIVE || (FAST ? 12 : 0)), softMs = +(process.env.DEMO_SOFT || soft) * 60000; await begin(C, R, tag); out.from = nowT();
   const check = async (what, news) => { const a = await agree(R, 6); if (a.bad.length) out.bad.push(`${what}: ${a.bad.slice(0, 3).join('; ')}`); if (news || a.bad.length) say(`${tag}: ${what}, ${a.bad.length ? 'DISAGREE ' + a.bad.slice(0, 3).join('; ') : `every game agrees (${s1(a.ms)})`}`); };
   const secs = +(process.env.DEMO_SECS || (FAST ? 25 : 240)); let was = '', at = nowT() + 15000, ends = 0;
   while (nowT() - t0 < MAX) {
     const HP = await hostOf(R), h = await look(HP); if (h.phase === 'over') { out.done = true; break; }
     if (!k) { if (nowT() - out.from > secs * 1000) { out.done = true; break; } if (nowT() > at) { at = nowT() + 20000; out.rounds++; await check('playing', false); } await sleep(1000); continue; }      // (THE WHOLE SQUAD has no end of its own: DEMO_SECS of it)
-    if (k === 'snd' && FAST) await ev(HP, (n) => { const s = RS.director.snd; if (!s || !s.host || !s.H) return; if (s.phase === 'buy') s.H.ends = Math.min(s.H.ends, s.clock + 1); else if (s.phase === 'live' && s.H.ends - s.clock < 115 - n) s.hostEnd(s.att, 'wiped'); else if (s.phase === 'post' && s.H.nextAt) s.H.nextAt = Math.min(s.H.nextAt, s.clock + 2); }, cap).catch(() => {});
-    if (k === 'prophunt' && cap) await ev(HP, ([n, fast]) => { const s = RS.director.prophunt, t = performance.now() / 1000; if (!s || !s.host || !s.H) return; if (s.phase === 'hide' && fast) s.H.ends = Math.min(s.H.ends, t + 8); if (s.phase === 'seek') { if (s.__r !== s.round) { s.__r = s.round; s.__t = t; } if (t - s.__t > n) s.H.ends = Math.min(s.H.ends, t); } }, [cap, FAST]).catch(() => {});
+    const quick = FAST || nowT() - out.from > softMs, cap = quick && !FAST ? 15 : cap0; if (quick && !FAST && !out.cut && (k === 'snd' || k === 'prophunt')) { out.cut = 1; out.full = out.rounds; out.fullTo = nowT(); say(`${tag}: ${out.rounds} rounds played in full; the rest cut short by the host's game, to see the match out`); }
+    if (k === 'snd' && quick) await ev(HP, (n) => { const s = RS.director.snd; if (!s || !s.host || !s.H) return; if (s.phase === 'buy') s.H.ends = Math.min(s.H.ends, s.clock + 1); else if (s.phase === 'live' && s.H.ends - s.clock < 115 - n) s.hostEnd(s.att, 'wiped'); else if (s.phase === 'post' && s.H.nextAt) s.H.nextAt = Math.min(s.H.nextAt, s.clock + 2); }, cap).catch(() => {});
+    if (k === 'prophunt' && cap) await ev(HP, ([n, fast]) => { const s = RS.director.prophunt, t = performance.now() / 1000; if (!s || !s.host || !s.H) return; if (s.phase === 'hide' && fast) s.H.ends = Math.min(s.H.ends, t + 8); if (s.phase === 'seek') { if (s.__r !== s.round) { s.__r = s.round; s.__t = t; } if (t - s.__t > n) s.H.ends = Math.min(s.H.ends, t); } }, [cap, quick]).catch(() => {});
     if (k === 'snd') { const e = h.sc ? h.sc.R + h.sc.B : 0; if (e > ends) { ends = e; out.rounds++; await check(`round ${h.round} over, ${JSON.stringify(h.sc)}`, true); } }
     else { const news = h.phase !== was; if (news || nowT() > at) { was = h.phase; at = nowT() + 20000; if (news && (h.phase === 'roundend' || h.phase === 'meeting')) out.rounds++; await check(`${h.round ? `round ${h.round} ` : ''}${h.phase}`, news); } }
     await sleep(700);
@@ -88,16 +90,19 @@ async function playGame(C, R, tag) {
 // what every real game went through between two moments, in the words of the summary
 async function sums(C, R, tag, spans) {      // (spans: [from, to] of each game, not the changing between them)
   await R.take(); const inside = (t) => spans.some(([a, b]) => t >= a && t <= b), F = R.pages.map(p => freezes(p, spans)), mins = spans.reduce((n, [a, b]) => n + b - a, 0) / 60000;
-  for (const [i, f] of F.entries()) for (const l of f.list.slice(0, 6)) say(`${tag}: ${R.pages[i].key} held up ${l.own}ms of its own work (${l.wall}ms on the clock) at ${l.at}: ${l.by || '?'}`);
+  await R.profiled(); for (const [i, f] of F.entries()) for (const l of f.list.slice(0, 6)) { const p = R.pages[i], near = l.own > 1500 ? p.D.marks.filter(m => m[0] > l.t - 2500 && m[0] < l.t + l.wall + 1500 && !/^(phase|sc|alive|in)$/.test(m[1])).slice(0, 24).map(m => `${((m[0] - l.t) / 1000).toFixed(1)}s ${m[1] === 'msg' ? '' : m[1] + ' '}${m[2]}`).join(', ') : '';
+    say(`${tag}: ${p.key} held up ${l.own}ms of its own work (${l.wall}ms on the clock) at ${l.at}, ${new Date(l.t).toISOString().slice(11, 21)}: ${hot(p, l.t, l.ms) || l.by || '?'}${near ? `; what happened round it: ${near}` : ''}`); }
+  { const made = R.pages.map(p => p.D.marks.filter(m => m[1] === 'body' && inside(m[0]))); say(`${tag}: other people's bodies in play: ${made.map((l, i) => `${R.pages[i].key} ${l.filter(m => /^made/.test(m[2])).length} made, ${l.filter(m => /^let go/.test(m[2])).length} let go`).join('; ')}; the test's own pilot over 40ms: ${R.pages.map(p => p.D.marks.filter(m => m[1] === 'pilot').length).join('/')} times, worst ${Math.max(0, ...R.pages.flatMap(p => p.D.marks.filter(m => m[1] === 'pilot').map(m => +(String(m[2]).match(/(\d+)ms/) || [0, 0])[1])))}ms`); }
   const d = drawn(R, spans.flatMap(([a, b]) => playSpans(R, a, b))), L = d.light, W = d.real, net = netLate(R), hits = R.pages.flatMap(p => p.key === 'H' ? [] : p.D.hits.filter(h => inside(h[0])).map(h => h[1])), pings = R.pages.flatMap(p => p.D.pings), prog = R.pages[1] ? R.pages[1].D.prog.filter(p => spans.some(([a, b]) => p[0] > a + 15000 && p[0] < b)).reduce((a, p) => a + Math.max(0, p[1]), 0) : 0;
   for (const r of d.all.filter(r => r.jumps.length).sort((a, b) => b.big - a.big).slice(0, 6)) say(`${tag}: ${r.obs} saw ${r.who} jump ${r.jumps.length} times, ${r.big.toFixed(2)}m at most, at ${new Date(r.bigAt).toISOString().slice(14, 23)}`);
   const sent = R.pages.map(p => `${p.key} ${p.D.sent.shot || 0}/${p.D.sent.hit || 0}`).join(' ');
-  say(`${tag}: shots fired/hits claimed by the real games: ${sent}; hits never answered ${R.pages.map(p => p.D.unheard).join('/')}; pretend network ${net.up}+${net.down}ms (p50), ${net.p95}ms (p95); on-the-clock freezes ${F.map(f => `${f.wall} (${f.wallWorst}ms)`).join(', ')}`);
+  say(`${tag}: shots fired/hits claimed by the real games: ${sent}; hits never answered with their target still up ${R.pages.map(p => p.D.unheard).join('/')} (target already down ${R.pages.map(p => p.D.gone || 0).join('/')}); pretend network ${net.up}+${net.down}ms (p50), ${net.p95}ms (p95); on-the-clock freezes ${F.map(f => `${f.wall} (${f.wallWorst}ms)`).join(', ')}`);
   return { F, d, bits: [
     `freezes over 100ms (own work) ${R.pages.map((p, i) => p.busy ? '' : `${p.key} ${F[i].n}${F[i].n ? ` worst ${F[i].worst}ms` : ''}`).filter(Boolean).join(', ')} in ${mins.toFixed(1)} min; over 50ms ${F.map(f => f.over50).join('/')}`,
     L && `others drawn ${L.late}ms late (p95 ${L.late95}), jumps ${L.jumps - L.after} (biggest ${L.clear}m) and ${L.after} just after a freeze (${L.biggest}m), ${L.off}m off`,
     W && `real games drawn ${W.late}ms late, jumps ${W.jumps - W.after} (biggest ${W.clear}m) and ${W.after} just after a freeze (${W.biggest}m)`,
     hits.length && `hits back ${pct(hits, 0.5)}ms (p95 ${pct(hits, 0.95)}, ${hits.length})`,
+    hits.length && `hits unanswered ${R.pages.reduce((a, p) => a + p.D.unheard, 0)}`,
     pings.length && `ping ${pct(pings, 0.5)}ms (p95 ${pct(pings, 0.95)})`,
     `shaders built in play ${prog}`, `lines dropped ${lost(R)}`],
     trust: `machine: sum ${R.pages.map(p => p.speed).join('/')}ms, node late ${net.node}ms${net.node > 30 ? ' (TOO SLOW: lateness not to be trusted)' : ''}` };
@@ -110,15 +115,16 @@ const RUN = {
   async match(C) {
     const R = await demoRoom();
     try {
-      const g = await playGame(C, R, 'match'); roomSaid(R.host, 'in play', g.from); const S = await sums(C, R, 'match', [[g.from, g.to]]), crashes = clean(C, R, 'match'), dropped = lost(R);
+      const g = await playGame(C, R, 'match'); roomSaid(R.host, 'in play', g.from); const S = await sums(C, R, 'match', [[g.from, g.fullTo || g.to]]), crashes = clean(C, R, 'match'), dropped = lost(R);
       C.ok(!dropped, `match: lines dropped with nobody cutting them: ${dropped}`);
-      line('match', [`${g.done ? 'played to the end' : 'NOT FINISHED'} (${g.rounds} ${kind() === 'imposter' ? 'meetings' : kind() ? 'rounds' : 'checks'}, ${s1(g.to - g.from)})`, g.bad.length ? `DISAGREE: ${g.bad.length} times, ${g.bad[0].slice(0, 160)}` : 'every game agrees', ...S.bits, `crashes ${crashes}`, S.trust]);
+      line('match', [`${g.done ? 'played to the end' : 'NOT FINISHED'} (${g.rounds} ${kind() === 'imposter' ? 'meetings' : kind() ? 'rounds' : 'checks'}${g.cut ? `, the last ${g.rounds - g.full} cut short` : ''}, ${s1(g.to - g.from)})`, g.bad.length ? `DISAGREE: ${g.bad.length} times, ${g.bad[0].slice(0, 160)}` : 'every game agrees', ...S.bits, `crashes ${crashes}`, S.trust]);
     } finally { await R.close(); }
   },
 
   // ---- lines lost and found
   async drop(C) {
-    const R = await demoRoom(), bits = [], G = R.G[0];
+    const R = await demoRoom({ real: process.env.DEMO_REAL ? REAL : 2 }),      // (two real games unless told: with three, the machine's own hold-ups swamped the seconds)
+      bits = [], G = R.G[0];
     try {
       await begin(C, R, 'drop'); const going = { snd: 'live', imposter: 'play', prophunt: 'seek' }[kind()];
       const live = (secs = 300) => waitFor(async () => { const HP = await hostOf(R), h = await look(HP); if (h.phase === 'over') { await ev(HP, () => document.getElementById('over-again').click()); await R.ready(C, 'drop'); await sleep(4000); await begin(C, R, 'drop'); return null; } return !going || h.phase === going ? h : null; }, secs, 300);      // (the game's over: the host puts it on again)
@@ -139,11 +145,13 @@ const RUN = {
         // (and fighting again: out until the next round if the room had heard it go)
         const alive = await waitFor(async () => { const x = await look(p); return !x.F || kind() === 'prophunt' ? 1 : x.F[id] && x.F[id][kind() === 'snd' ? 1 : 0] ? nowT() - up : null; }, r ? 1 : 0.1);
         await R.take(); const mk = p.D.marks.filter(m => m[0] > at), lines = mk.filter(m => m[1] === 'line').map(m => `${m[2]} +${((m[0] - at) / 1000).toFixed(1)}s`);
+        // (how long this machine had the page (and the one watching for it) held up while it was getting back: seconds a phone wouldn't have)
+        const till = r ? up + r.ms : nowT(), heldFor = (q) => q.D.long.filter(l => l.t + l.ms > at && l.t < till).reduce((n, l) => n + Math.min(l.t + l.ms, till) - Math.max(l.t, at), 0), eye = R.pages.find(q => q !== p) || p, held = [heldFor(p), heldFor(eye)];
         const hostNow = await hostOf(R), told = Math.max(0, ...R.pages.filter(q => q !== p).map(q => q.D.marks.filter(m => m[0] > at && m[1] === 'leave' && String(m[2]) === String(id)).length));
-        say(`drop ${tag}: line back ${s1(st.on)}, same game ${s1(st.same)}, playing with everyone ${s1(r && r.ms)} after the signal; before ${JSON.stringify(F0)} after ${JSON.stringify(F1)}; alive ${alive != null}; hosting ${hp0.key} -> ${hostNow.key}; others told it left: ${told}; ${lines.join(', ')}${r ? '' : '; STILL ' + (st.bad || 'line ' + af.line)}`);
+        say(`drop ${tag}: line back ${s1(st.on)}, same game ${s1(st.same)}, playing with everyone ${s1(r && r.ms)} after the signal; before ${JSON.stringify(F0)} after ${JSON.stringify(F1)}; alive ${alive != null}; hosting ${hp0.key} -> ${hostNow.key}; others told it left: ${told}; meanwhile this machine held its page ${s1(held[0])} and the one watching ${s1(held[1])}; ${lines.join(', ')}${r ? '' : '; STILL ' + (st.bad || 'line ' + af.line)}`);
         C.ok(r && r.ms <= 10000, `drop ${tag}: ${r ? `back after ${s1(r.ms)}, over 10s` : 'never back in the same game: ' + (st.bad || af.line)}`); C.ok(kept, `drop ${tag}: side or score not kept: before ${JSON.stringify(F0)} after ${JSON.stringify(F1)}`);
-        return { r, kept, st, at, up, hostNow, alive: alive != null }; };
-      const word = (tag, x) => x && bits.push(`${tag} ${s1(x.r && x.r.ms)}${x.kept ? '' : ' SCORE LOST'}${x.alive ? '' : ' (out till the next round)'}`);
+        return { r, kept, st, at, up, hostNow, held, alive: alive != null }; };
+      const word = (tag, x) => x && bits.push(`${tag} ${s1(x.r && x.r.ms)}${x.kept ? '' : ' SCORE LOST'}${x.alive ? '' : ' (out till the next round)'}${Math.max(...x.held) > 3000 ? ` (pages held up ${s1(Math.max(...x.held))} meanwhile: SLOW MACHINE)` : ''}`);
       const L = R.host.links;
       word('signal out 5s', await lose('signal out 5s', G, 5000, () => L.outage(G.key, 5000)));
       word('guest line dead 5s', await lose('guest line dead 5s', G, 5000, () => { L.outage(G.key, 5000); L.cut(G.key, { server: 'hang' }); }));
@@ -171,7 +179,7 @@ const RUN = {
       const spell = async (f) => { const a = nowT(); while (nowT() - a < secs * 1000) { await held(); await f(nowT() - a); await sleep(500); } await R.take(); return [a, nowT()]; }, n0 = R.lights.map(l => (l.st.byType.leave || [0])[0]);
       const calm = await spell(async () => {}); let k = 0, last = 0; const blips = await spell(async (t) => { if (t - last < 3000 || t > secs * 1000 - 4000) return; last = t; const p = R.pages[k++ % R.pages.length]; R.host.links.outage(p.key, 500); p.blips = (p.blips || 0) + 1; });
       await R.take(); const cut = ([a, b]) => { const out = []; for (let t = a; b - t > 4000; t += 20000) out.push([t, Math.min(b, t + 20000)]); return out; }, A = drawn(R, cut(calm)), B = drawn(R, cut(blips)), left = R.pages.reduce((n, p) => n + p.D.marks.filter(m => m[1] === 'leave' && m[0] > calm[0]).length, 0) + R.lights.reduce((n, l, i) => n + (l.st.byType.leave || [0])[0] - n0[i], 0), dropped = lost(R);
-      for (const r of B.all.filter(r => r.big > 0.45).sort((a, b) => b.big - a.big).slice(0, 6)) say(`blip: ${r.obs} saw ${r.who} jump ${r.big.toFixed(2)}m`);
+      for (const r of B.all.filter(r => r.big > 0.35).sort((a, b) => b.big - a.big).slice(0, 6)) say(`blip: ${r.obs} saw ${r.who} jump ${r.big.toFixed(2)}m`);
       const w = (D) => [D.light, D.real].map((x, i) => x && `${i ? 'real games' : 'light players'}: jumps ${x.jumps}, biggest ${x.biggest}m, ${x.late}ms late`).filter(Boolean).join('; ');
       const big = Math.max(0, ...B.all.map(r => r.big)), nJ = B.all.reduce((n, r) => n + r.jumps.length, 0); C.ok(!nJ, `blip: with half-second signal losses people jumped ${nJ} times, ${big.toFixed(2)}m at most`); C.ok(!left, `blip: someone was told someone left ${left} times`); C.ok(!dropped, `blip: ${dropped} lines given up on over half a second`);
       const crashes = clean(C, R, 'blip'), net = netLate(R);
@@ -217,12 +225,12 @@ const RUN = {
         if (!ok) C.ok(false, `three ${tag}: not everyone's in the new game: ${JSON.stringify((await Promise.all(R.pages.map(look))).map((x, i) => [R.pages[i].key, x.mode, x.run, x.line, x.room && x.room.length, x.round, x.phase]))}`); return ok ? nowT() - t0 : null; };
       const after = R.mode === 'everyone' ? 'snd' : 'everyone', moves = [];
       const over = async () => { await sleep(5000); await R.take(); return told(); }, again = async () => { const h0 = await over(); await ev(await hostOf(R), () => document.getElementById('over-again').click()); await ready(); moves.push(await into('PLAY AGAIN', NOW, h0)); }, change = async (to) => { const h0 = await over(); await pick(to); NOW = to; moves.push(await into(`changed to ${to}`, to, h0)); };
-      if (GAMES.length) for (const [i, g] of GAMES.entries()) { if (i) await (g === NOW ? again() : change(g)); games.push(await playGame(C, R, `game ${i + 1} (${g})`)); }
+      if (GAMES.length) for (const [i, g] of GAMES.entries()) { if (i) await (g === NOW ? again() : change(g)); games.push(await playGame(C, R, `game ${i + 1} (${g})`, 5)); }
       else {
-        games.push(await playGame(C, R, 'game 1')); await again(); games.push(await playGame(C, R, 'game 2'));
+        games.push(await playGame(C, R, 'game 1', 5)); await again(); games.push(await playGame(C, R, 'game 2', 5));
         await change(after); await sleep(20000); { const a = await agree(R, 8); C.ok(!a.bad.length, `three: in ${after} the games disagree: ${a.bad.slice(0, 3).join(' | ')}`); }
-        await change(R.mode); games.push(await playGame(C, R, 'game 3')); }
-      const S = await sums(C, R, 'three', games.map(g => [g.from, g.to])), crashes = clean(C, R, 'three'), dropped = lost(R); C.ok(!dropped, `three: lines dropped with nobody cutting them: ${dropped}`);
+        await change(R.mode); games.push(await playGame(C, R, 'game 3', 5)); }
+      const S = await sums(C, R, 'three', games.map(g => [g.from, g.fullTo || g.to])), crashes = clean(C, R, 'three'), dropped = lost(R); C.ok(!dropped, `three: lines dropped with nobody cutting them: ${dropped}`);
       const gone = R.lights.filter(l => l.st.closes.length || l.st.sdLog.filter(e => e[0] === 'sdOver').length < (GAMES.length ? GAMES.filter(g => g === 'snd').length : R.mode === 'snd' ? 3 : 0)).map(l => l.key); C.ok(!gone.length, `three: light players dropped or missed a match's end: ${gone.join(', ')}`);
       line('three', [`${games.filter(g => g.done).length} of ${games.length} games played to the end (${games.map(g => s1(g.to - g.from)).join(', ')})`, `into the next game ${moves.map(s1).join(', ')}`, games.some(g => g.bad.length) ? `DISAGREE: ${games.flatMap(g => g.bad)[0].slice(0, 160)}` : 'every game agrees after each', gone.length ? `LEFT BEHIND: ${gone.join(', ')}` : 'nobody left behind', `crashes ${crashes}`, ...S.bits, S.trust]);
     } finally { NOW = MODE; await R.close(); }

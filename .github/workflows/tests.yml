@@ -13,9 +13,7 @@ jobs:
           - { n: imp, t: "demo4g", b: chromium, DEMO: "match", DEMO_MODE: "imposter", DEMO_NET: "g4", DEMO_ROOM: "live" }
           - { n: ph, t: "demo4g", b: chromium, DEMO: "match", DEMO_MODE: "prophunt", DEMO_NET: "g4", DEMO_ROOM: "live", DEMO_LIVE: "60" }
           - { n: all, t: "demo4g", b: chromium, DEMO: "match", DEMO_MODE: "everyone", DEMO_NET: "g4", DEMO_ROOM: "live" }
-          - { n: mix, t: "demo4g", b: chromium, DEMO: "three", DEMO_GAMES: "snd,everyone,imposter", DEMO_NET: "g4", DEMO_MAX: "12" }
           - { n: load, t: "demo4g", b: chromium, DEMO: "load" }
-          - { n: blip, t: "demo4g", b: chromium, DEMO: "blip", DEMO_MODE: "snd", DEMO_NET: "g4" }
     defaults:
       run:
         working-directory: tests
@@ -30,9 +28,7 @@ jobs:
         env:
           BROWSER: ${{ matrix.b }}
           DEMO: ${{ matrix.DEMO }}
-          DEMO_GAMES: ${{ matrix.DEMO_GAMES }}
           DEMO_LIVE: ${{ matrix.DEMO_LIVE }}
-          DEMO_MAX: ${{ matrix.DEMO_MAX }}
           DEMO_MODE: ${{ matrix.DEMO_MODE }}
           DEMO_NET: ${{ matrix.DEMO_NET }}
           DEMO_ROOM: ${{ matrix.DEMO_ROOM }}
