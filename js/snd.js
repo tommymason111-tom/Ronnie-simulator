@@ -578,9 +578,9 @@ export class SearchDestroy {
     for (const [, D] of this.drops) this.grp.remove(D.mesh); this.drops.clear(); this.clearMarks(); for (const pr of this.projs || []) this.grp.remove(pr.m); this.projs = []; for (const s2 of this.stuck || []) this.grp.remove(s2.m); this.stuck = []; this.dmgLog = []; this.deathCam = null; this.boughtNow = {}; this.asks.length = 0; this.mendGlass();
     this.phase = 'buy'; this.endsAt = this.clock + (Number(m.bt) || SD.BUY_T); this.countN = null; this.warmHold = this.clock + 1;      // (warmHeld below)
     // bots on everyone's game: a puppet each (made once, kept round to round)
-    // (the match's first round: the shop opens straight away and they come in behind it, one at a time, your own team first (botsCome). Each is half a
-    // second and more of a phone's work, and PICKING TEAMS stayed up for all of them: twenty seconds on a slow one)
-    { const mt = (this.mine() || {}).team; this.botsDue = [...this.F.values()].filter(f => f.bot && !this.puppets.has(f.id)).sort((a, b) => (b.team === mt) - (a.team === mt)).map(f => f.id); this.botLast = { pu: null, t: this.clock }; } if (this.round > 1 || late) this.botsIn(99);
+    // (the shop opens straight away and they come in behind it, one at a time (botsCome). Each is half a second and more of a phone's work, and PICKING
+    // TEAMS stayed up for all of them: twenty seconds on a slow one)
+    this.botsDue = [...this.F.values()].filter(f => f.bot && !this.puppets.has(f.id)).map(f => f.id); this.botLast = { pu: null, t: this.clock };
     for (const [id, pu] of this.puppets) if (!this.F.has(id)) { pu.dispose && pu.dispose(); this.puppets.delete(id); }
     // (last round's dead get up)
     for (const [id] of this.F) { const av = this.avatar(id); if (av && av.down > 1e5) av.down = 0.001; }
@@ -604,7 +604,7 @@ export class SearchDestroy {
   // And all through a live round: one emote's props can be most of a tenth of a second in one go. It carries on in the shop
   warmHeld() { return !this.disposed && (this.phase === 'live' || this.blasting() || this.phase === 'post' || this.clock < (this.warmHold || 0)); }
   goLive() {
-    this.botsIn(99); this.closePicker(); const me = this.mine(), att = me && me.team === this.att;
+    this.closePicker(); const me = this.mine(), att = me && me.team === this.att;
     sfx('sd_go', null, 1); this.splash(att ? '#ff9f1c' : '#4fc3ff', att ? `<p>${this.bomb.id === this.me ? '\uE026 YOU\'VE GOT ' + SDW.bomb : 'ATTACK'}</p><h1>GO GO GO!</h1><p>${this.bomb.id === this.me ? 'Get it to site A or B and hold PLANT' : `Get ${SDW.bomb} planted at A or B`}</p>` : '<p>DEFEND</p><h1>HOLD THEM OFF!</h1><p>Guard A and B. If it\'s planted: DEFUSE it</p>', 1800);
     if (this.g.renderer.xr.isPresenting) this.g.showBanner('GO GO GO!', att ? 'PLANT AT A OR B' : 'DEFEND A AND B');
   }
@@ -867,20 +867,23 @@ export class SearchDestroy {
     if (pu) this.puppets.set(f.id, pu); return pu;
   }
   botsIn(n) { const Q = this.botsDue; while (Q && Q.length && n-- > 0) { const f = this.F.get(Q.shift()); if (f && f.bot && !this.puppets.has(f.id)) this.botLast = { pu: this.makePuppet(f), t: this.clock }; } }
-  // the first round's, behind the shop: the next once the last one's body is on, with a moment between when the shop answers
-  // your taps, and never under a finger that's just moved. With the shop shut or seconds to go, one straight after another
-  botsCome() { const L = this.botLast, t = this.clock, on = !L.pu || !!(L.pu.c && L.pu.c.rag && L.pu.c.rag.mesh);
-    if (L.pu && (on || t - L.t > 1)) { L.pu = null; L.t = t; } else if (!on) return;
-    if (this.pickOpen && this.endsAt - t > 4 && (t - L.t < 0.25 || t - (this.shopTouch ?? -9) < 0.5)) return; this.botsIn(1); }
-  // (ragdoll.js BEHIND: everybody's bodies made a piece at a time, a frame drawn between two, while PICKING TEAMS or the shop's over them; a finger on
-  // the shop's answered first. Straight through once there's nothing over them, or nearly no time)
-  bodyRest() {
-    if (this.disposed || document.hidden || !(this.covering || this.pickOpen) || (this.phase === 'buy' && this.endsAt - this.clock < 2.5)) return null;
-    const frame = () => new Promise(r => { let d = false; const go = () => { if (!d) { d = true; r(); } }; requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 120); });
-    return this.restLine = (this.restLine || Promise.resolve()).then(async () => { await frame(); for (let i = 0; i < 12 && this.pickOpen && this.clock - (this.shopTouch ?? -9) < 0.25; i++) await frame(); });
+  // the next once the last one's whole: your own team first while you're choosing, then whoever's nearest. A moment between two, for the shop to answer
+  // your taps and the gun you've picked to be in your hands. Any still to come at GO go on coming the same way, never all at once (they're there to be
+  // hit all along: that's where the host has them, headOf). Nobody who's down: next round
+  botsCome() {
+    const Q = this.botsDue, L = this.botLast, t = this.clock, buy = this.phase === 'buy', on = !L.pu || !!(L.pu.c && L.pu.c.rag && L.pu.c.rag.mesh);
+    if (L.pu && (on || t - L.t > 4)) { L.pu = null; L.t = t; } else if (!on) return;
+    if (t - (this.shopTouch ?? -9) < 0.4 || (buy && this.endsAt - t > 4 && t - L.t < 0.25)) return;
+    const my = this.g.player.head, mt = (this.mine() || {}).team, at = new THREE.Vector3(); let k = -1, best = Infinity;
+    Q.forEach((id, i) => { const f = this.F.get(id); if (!f || !f.alive) return; const h = this.headOf(id, at), d = (h ? Math.hypot(h.x - my.x, h.z - my.z) : 500) + (buy && f.team !== mt ? 1000 : 0); if (d < best) { best = d; k = i; } });
+    if (k >= 0) { Q.unshift(Q.splice(k, 1)[0]); this.botsIn(1); }
   }
-  // (the shop's shutting: anyone of yours still to come is there first, they're stood next to you)
-  matesIn() { const me = this.mine(); if (me && this.phase === 'buy' && !this.disposed) this.botsIn((this.botsDue || []).filter(id => (this.F.get(id) || {}).team === me.team).length); }
+  // (ragdoll.js BEHIND: everybody's bodies in this game made a piece at a time, a frame drawn between two; a finger on the shop's answered first)
+  bodyRest(shown) {
+    if (this.disposed || document.hidden || (shown && !(this.covering || this.pickOpen))) return null;
+    const frame = () => new Promise(r => { let d = false; const go = () => { if (!d) { d = true; r(); } }; requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 120); });
+    return this.restLine = (this.restLine || Promise.resolve()).then(async () => { await frame(); for (let i = 0; i < 12 && this.clock - (this.shopTouch ?? -9) < 0.25; i++) await frame(); });
+  }
   // a bot's pose, as a player's game would send it: head, which way it looks, its hands (the right one up with the gun)
   botPoseMsg(x, z, yaw, pitch, crouch) {
     const y0 = this.floor(x, z), hy = y0 + 1.62 - (crouch ? 0.45 : 0), cp = Math.cos(pitch), fx = -Math.sin(yaw) * cp, fz = -Math.cos(yaw) * cp, fy = Math.sin(pitch), rx = Math.cos(yaw), rz = -Math.sin(yaw);

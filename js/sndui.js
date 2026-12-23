@@ -537,7 +537,7 @@ export const UI = {
   },
   closePicker() {
     document.body.classList.remove('sd-picking');
-    if (this.pickOpen) { this.matesIn(); this.pickOpen = false; this.pickEl.className = ''; this.pickEl.innerHTML = ''; this.shopT = null; this.shopInsp = false; this.stageHeld = false; this.shopLay = null; this.g.player.menuLock = false; clearInterval(this.pickTimer); SHOP.close();
+    if (this.pickOpen) { this.shopTouch = this.clock; this.pickOpen = false; this.pickEl.className = ''; this.pickEl.innerHTML = ''; this.shopT = null; this.shopInsp = false; this.stageHeld = false; this.shopLay = null; this.g.player.menuLock = false; clearInterval(this.pickTimer); SHOP.close();
       removeEventListener('resize', this.onShopSize); if (window.visualViewport) visualViewport.removeEventListener('resize', this.onShopSize); try { window.__layoutHud && window.__layoutHud(); } catch (e) {}
       if (this.introDue) setTimeout(() => !this.disposed && this.introDue && this.introBanner(), this.phase === 'live' ? 1900 : 0); }      // (the intro waits for the shop, and the GO GO GO! splash)
     if (this.panel.open && this.panel.cur && this.panel.cur.sdPick) this.panel.close(true);

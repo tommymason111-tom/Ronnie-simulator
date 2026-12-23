@@ -256,10 +256,11 @@ const _cv = new CANNON.Vec3(), _cv2 = new CANNON.Vec3(), _sq = new THREE.Quatern
 const Y_AXIS = new THREE.Vector3(0, 1, 0);
 
 // PUT TOGETHER BEHIND SOMETHING: while a game has the screen covered (Search & Destroy's PICKING TEAMS and its shop: snd.js bodyRest), the bodies
-// being made rest a frame between the pieces of it, one body's piece at a time: half a second and more each in one go. rest() -> a promise, or null:
-// now, all in one go, as everywhere else. Never your own arms (they outlast the game)
+// being made rest a frame between the pieces of it, one body's piece at a time: half a second and more each in one go. rest(shown) -> a promise, or
+// null: now, all in one go, as everywhere else (shown: it's on the screen already, all but its skin's tone). Never your own arms (they outlast the
+// game). Somebody gone in the meantime (they left, or the game did) is never finished: nothing of them turns up in whatever comes next
 export const BEHIND = { rest: null };
-const behind = (rag) => (BEHIND.rest && !rag.fp ? BEHIND.rest() : null);
+const behind = (rag, shown = false) => { const p = BEHIND.rest && !rag.fp ? BEHIND.rest(shown) : null; return p && p.then(() => (rag.gone ? new Promise(() => {}) : null)); };
 
 export class Ragdoll {
   constructor(scene, physics, bodyOpts = {}) {
@@ -376,6 +377,7 @@ export class Ragdoll {
 
   // Remove this ragdoll from the physics world (used when a squad member leaves).
   dispose() {
+    this.gone = true;
     for (const j of this.joints) this.world.removeConstraint(j.c);
     for (const p of this.list) this.world.removeBody(p.body);
     this.world.removeEventListener('preStep', this._ctrl);
@@ -506,7 +508,7 @@ export class Ragdoll {
     // a model with its own skeleton (tools/rig: smooth weights, twist bones): no cutting into pieces, its bones ride on
     // the parts (rig.js). (A piece at a time: measured on a stand-in that reads as this body, and put on in one go at the end, so
     // nothing ever finds this one half done)
-    const rig = rigOf(src); if (rig) { gap = behind(this); if (gap) { await gap; const T = Object.create(this); for (const _ of bindRigSteps(T, rig, geo)) { gap = behind(this); if (gap) await gap; } Object.assign(this, T); useClips(this); } else bindRig(this, rig, geo); this.rigged = true; this.armsToned = !!rig.tone;      /* (tools/rig/armtone.py) */ let geoH = geo; if (!HANDMESH_OFF()) try { geoH = (hands2On(url) && hands2(this, rig, geo, hands2Pre, { rebuild: this.remakeFingers, url, map: mat.map })) || handMesh(this, rig, geo, { rebuild: this.remakeFingers, pre: handsPre, url, map: mat.map }); } catch (e) { console.warn('handmesh', e); } if (geoH.attributes.color) mat.vertexColors = true;      /* (hands made again: the new skin's own colours, js/hands2.js) */ this.finishModel(geoH, mat, false); if (rig.layers) try { addLayers(this, gltf, src, mat, rig, toFloat); this.states = new TommyStates(this); } catch (e) { console.warn('layers', e); } gap = behind(this); if (gap) await gap; { const T = skinTone(this); if (T) { paint.uToneGain.value.fromArray(T.gain); if (T.gainL) paint.uToneGainL.value.fromArray(T.gainL); if (T.gainP) paint.uToneGainP.value.fromArray(T.gainP); } } return; }
+    const rig = rigOf(src); if (rig) { gap = behind(this); if (gap) { await gap; const T = Object.create(this); for (const _ of bindRigSteps(T, rig, geo)) { gap = behind(this); if (gap) await gap; } Object.assign(this, T); useClips(this); } else bindRig(this, rig, geo); this.rigged = true; this.armsToned = !!rig.tone;      /* (tools/rig/armtone.py) */ let geoH = geo; if (!HANDMESH_OFF()) try { geoH = (hands2On(url) && hands2(this, rig, geo, hands2Pre, { rebuild: this.remakeFingers, url, map: mat.map })) || handMesh(this, rig, geo, { rebuild: this.remakeFingers, pre: handsPre, url, map: mat.map }); } catch (e) { console.warn('handmesh', e); } if (geoH.attributes.color) mat.vertexColors = true;      /* (hands made again: the new skin's own colours, js/hands2.js) */ this.finishModel(geoH, mat, false); if (rig.layers) try { addLayers(this, gltf, src, mat, rig, toFloat); this.states = new TommyStates(this); } catch (e) { console.warn('layers', e); } gap = behind(this, true); if (gap) await gap; { const T = skinTone(this); if (T) { paint.uToneGain.value.fromArray(T.gain); if (T.gainL) paint.uToneGainL.value.fromArray(T.gainL); if (T.gainP) paint.uToneGainP.value.fromArray(T.gainP); } } return; }
 
     // ---- automatic skinning: weight each vertex by closeness to each bone segment ----
     const pos = geo.attributes.position, n = pos.count;
