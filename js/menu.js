@@ -1424,7 +1424,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     const isBoss = () => !!net.host;
     const sendOpts = (to) => net.send(to ? { t: 'ropts', to, o: { ...mp.RO.roomOpts }, lock: mp.locked ? 1 : 0 } : { t: 'ropts', o: { ...mp.RO.roomOpts }, lock: mp.locked ? 1 : 0 });      // (the room only reads "to" near the start)
     net.on.join = (m) => { hi(m.id); if (isBoss()) { const n = net.players.size + 1, max = Math.min(net.max || 20, mp.RO.optNum('max'));
-        if (mp.locked || n > max) { net.send({ t: 'kick', to: m.id, why: mp.locked ? 'locked' : 'full' }); } else { sendOpts(m.id); tellPlace(m.id); mp.sayPick(m.id); if (mp.ready) net.send({ t: 'ready', r: 1, to: m.id }); } }
+        const shut = mp.locked && !m.mate; if (shut || n > max) { net.send({ t: 'kick', to: m.id, why: shut ? 'locked' : 'full' }); } else { sendOpts(m.id); tellPlace(m.id); mp.sayPick(m.id); if (mp.ready) net.send({ t: 'ready', r: 1, to: m.id }); } }
       else if (mp.ready) net.send({ t: 'ready', r: 1, to: m.id });
       sysChat(`${(m.name || 'Someone')} joined`); sndUI('join'); lobby(); };
     // (back in after the line dropped, e.g. a phone away from the browser for a bit: to everyone else that's somebody new coming in,
