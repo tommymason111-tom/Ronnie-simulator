@@ -1,10 +1,10 @@
-// NOBODY'S SKIN UNPACKED WHILE A PLACE IS BUILT (js/picsin.js; js/ragdoll.js fetchModel, foldSkins), 390x844 with touch:
+// NOBODY'S SKIN UNPACKED WHILE A PLACE IS BUILT (js/picsin.js; js/ragdoll.js fetchModel, foldSkins), 390x844 with touch, as an iPhone:
 //   - everybody's pictures, unpacked from the JPEGs kept with their model, are the same to the last dot as read the old way, and again after being folded away
 //   - from the menus with the whole squad here, a place is built with nobody's skin unpacked, in memory or on the chip; and in the game after it too
 //   - packed off the page's thread (js/pixpack.js) or on it, the same
 //   - after PLAY nobody's pictures are unpacked who was there from the start, and people who aren't in the game never have theirs unpacked at all
-import { launch, newPage, checker, sleep } from './lib/game.mjs';
-import { soloMenus } from './lib/memsweep.mjs';
+import { launch, checker, sleep } from './lib/game.mjs';
+import { soloMenus, phonePage } from './lib/memsweep.mjs';
 export default async function () {
   const C = checker('lazyskins'), b = await launch();
   const all = (p, fold) => p.evaluate(async (fold) => { const R = await import('./js/ragdoll.js'), Q = await import('./js/squad.js'), P = await import('./js/bodyprep.js'), out = {}; let ms = 0;
@@ -13,12 +13,12 @@ export default async function () {
       out[u] = [h(g.__skin && g.__skin.map), h(g.__normal), g.__skin.map.colorSpace, g.__skin.map.flipY, g.__skin.map.wrapS, g.__skin.map.channel, !!g.__pics].join('|'); }
     return { out, ms: Math.round(ms), PICS: { ...R.PICS } }; }, fold);
   try {
-    const got = []; for (const mode of ['old', 'new', 'here', 'folded']) { const p = await newPage(b, { width: 390, height: 844, mobile: true }); if (mode === 'here') await p.addInitScript(() => { try { sessionStorage.setItem('rs_pixpack', '0'); } catch (e) {} }); if (mode === 'old') await p.addInitScript(() => { try { sessionStorage.setItem('rs_lazyskins', '0'); } catch (e) {} });
+    const got = []; for (const mode of ['old', 'new', 'here', 'folded']) { const p = await phonePage(b, { dsf: 1 }); if (mode === 'here') await p.addInitScript(() => { try { sessionStorage.setItem('rs_pixpack', '0'); } catch (e) {} }); if (mode === 'old') await p.addInitScript(() => { try { sessionStorage.setItem('rs_lazyskins', '0'); } catch (e) {} });
       await p.goto('http://game.local/index.html', { timeout: 60000 }); await p.waitForFunction(() => window.GAME_BUILD && document.querySelector('.playbtn, #lob3, #go'), null, { timeout: 60000 }).catch(() => {}); const r = await all(p, mode === 'folded'); got.push(r); await p.context().close(); }
     const [was, now, here, back] = got, n = Object.keys(was.out).length; C.ok(n >= 14, `only ${n} models`);
     for (const u in was.out) { const w = was.out[u].replace(/\|\w+$/, ''); C.ok(/\d+:/.test(w) && !/no data/.test(w), `${u}: nothing to compare (${w})`); C.ok(now.out[u] === w + '|true', `${u}: its pictures aren't the same: ${was.out[u]} / ${now.out[u]}`); C.ok(here.out[u] === w + '|true', `${u}: not the same with no worker: ${here.out[u]}`); C.ok(back.out[u] === w + '|true', `${u}: not the same once folded away and back: ${back.out[u]}`); }
     console.log(`  lazyskins: ${n} people's pictures the same; back from being folded ${Math.round(back.ms / n)} ms each; of the page's own time: ${(now.PICS.ms / n).toFixed(1)} ms each, ${(here.PICS.ms / n).toFixed(1)} with no worker`); C.ok(now.PICS.away === n, `${now.PICS.away} of ${n} packed off the page's thread`);
-    { const p = await newPage(b, { width: 390, height: 844, mobile: true });
+    { const p = await phonePage(b, { dsf: 1 });
       await p.addInitScript(() => { window.__at = []; let q = null; const o = (v) => function (k) { __at.push([String(k), window.__out ? window.__out() : null]); return v.apply(this, arguments); }; Object.defineProperty(window, '__ls', { configurable: true, get: () => q, set: (v) => { q = v && o(v); } }); });
       await p.goto('http://game.local/index.html', { timeout: 60000 });
       await p.evaluate(async () => { const R = await import('./js/ragdoll.js'), Q = await import('./js/squad.js'); const us = Object.keys(Q.SQUAD).map(Q.squadUrl).filter(Boolean); await Promise.all(us.map(R.bringModel)); window.__G = await Promise.all(us.map(R.bringModel)); window.__PICS = R.PICS;
