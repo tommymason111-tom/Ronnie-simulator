@@ -1270,7 +1270,7 @@ body.flat.mpon #chat-log { display: flex; }
     const rpTight = compact && innerWidth < innerHeight && !(innerWidth >= 760);
     for (const id of compact ? (rpTight ? ['snackscore'] : ['rp-orders', 'snackscore']) : ['menu-btn', 'chat-btn', 'vc-bar', 'rp-orders', 'snackscore']) { const el = $(id), r = R(el); if (!r) continue;
       if (ry !== null) el.style.top = ry + 'px'; const r2 = R(el); ry = r2.bottom + gap; rightLeft = Math.min(rightLeft, r2.left); placed.push(r2); }
-    for (const id of ['menu-btn', 'chat-btn', 'vc-bar']) { const el = $(id); if (el) el.dataset.rowed = compact ? '1' : ''; }
+    for (const id of ['menu-btn', 'chat-btn', 'vc-bar']) { const el = $(id), v = compact ? '1' : ''; if (el && el.dataset.rowed !== v) el.dataset.rowed = v; }
     let rightBottom = ry === null ? 0 : ry;
     const drop = (el) => { let r = R(el); for (let k = 0; k < 8 && r; k++) { const hit = placed.find(p => over(r, p)); if (!hit) break; el.style.top = (hit.bottom + gap) + 'px'; r = R(el); } return r; };
     let chipLeftB = 0, chipB = 0;
@@ -2817,7 +2817,8 @@ function arbitrateNotes(dt = 1 / 60) {
       const top = at && at.y0 !== y0 - a ? Math.round(at.y0 + a) + 'px' : '', left = at && at.x0 !== x0 - a ? Math.round(at.x0 + a) + 'px' : '', vis = at ? '' : 'hidden';
       if (el.style.top !== top) el.style.top = top; if (el.style.left !== left) el.style.left = left; if (el.style.visibility !== vis) el.style.visibility = vis; if (at) placed.push(at); } }
   for (const sg of SIGNS) if (sg.visible && sg.parent && sg.parent.visible) { const r = noteBox(sg, sg.scale.x, sg.scale.y); if (r) placed.push(r); }      // (the bar's name signs: GUINNESS TAP: a floating word never sits on one)
-  for (const id of WORD_AVOID) { const e = document.getElementById(id); if (!e || !e.getClientRects().length) continue; const c = getComputedStyle(e); if (c.visibility === 'hidden' || +c.opacity < 0.2) continue; const r = e.getBoundingClientRect(); if (r.width > 2 && r.height > 2) placed.push({ x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }); }
+  // (only while a word's up: measuring all of these every frame, with nothing to keep off them, was half a millisecond)
+  if (words.live.some(w => w.t / w.life <= 0.85)) for (const id of WORD_AVOID) { const e = document.getElementById(id); if (!e || !e.getClientRects().length) continue; const c = getComputedStyle(e); if (c.visibility === 'hidden' || +c.opacity < 0.2) continue; const r = e.getBoundingClientRect(); if (r.width > 2 && r.height > 2) placed.push({ x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }); }
   // the floating words, oldest first: slide up clear of everything placed; no room (or off the top), they go quickly
   for (const w of words.live) { if (w.t / w.life > 0.85) continue; let r = noteBox(w.s, w.s.scale.x * 0.92, w.s.scale.y * 0.8); if (!r) continue;
     // (an upright phone: never in the middle of the screen either (the owner's rule): DOG DOWN! sat 44% down)

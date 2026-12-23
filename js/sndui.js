@@ -25,6 +25,8 @@ const CARD_ART = new Map();      // (the shop cards' gun pictures, by look and g
 // (when a tap happened: the event's own time, when the finger did it, not when a busy phone got round to it)
 const tapAt = (e, now) => (e && e.timeStamp > 0 && e.timeStamp <= now + 1 ? e.timeStamp : now);
 const pic = (c) => `./assets/portraits/${esc(String(c || 'ronnie').replace(/[^a-z0-9_]/gi, ''))}.webp${window.FACE_V || ''}`;
+// (every frame: written only when it's changed, or the browser lays the page out again for it the next time anything's measured)
+const hide = (e, v) => { if (e.hidden !== v) e.hidden = v; }, write = (e, s) => { if (e.textContent !== s) e.textContent = s; };
 const nm = (f) => esc(String(f.name || '').replace(/^\uE027 /, ''));
 // (a player's own colour, a dot by their username: never a bot's)
 function pdot(net, me, f) { return !f || f.bot || !net ? '' : pcolDot(net, f.id === me ? 'me' : f.id); }
@@ -626,12 +628,12 @@ export const UI = {
   drawHud(me) {
     const B = this.B, t = this.clock, alive = !!(me && me.alive && this.inRound()), G = this.curG(), cap = G.mag, buy = this.phase === 'buy';
     document.body.classList.toggle('sd-alive', alive);      // (EMOTE only once you're out: its corner's needed for the gun's buttons)
-    B.fire.hidden = !alive; B.reload.hidden = !alive; B.watch.hidden = !(me && !me.alive && this.inRound()); B.view.hidden = B.watch.hidden || !this.spect; B.guns.hidden = !(buy && alive && !this.pickOpen);
-    const other = this.my.slots[this.my.cur === 'P' ? 'S' : 'P']; B.swap.hidden = true;      /* (no SWAP button: a tap on the ammo box swaps) */ if (!B.swap.hidden) { const og = GUN[other.g], k = og.id + '|' + this.my.cur; if (k !== this.swapKey) { this.swapKey = k; B.swap.querySelector('b').textContent = og.icon; } }
-    B.aim.hidden = !alive; B.aim.classList.toggle('on', !!this.my.ads); if (this.crouchEl) this.crouchEl.classList.toggle('on', !!this.my.crouch);
+    hide(B.fire, !alive); hide(B.reload, !alive); hide(B.watch, !(me && !me.alive && this.inRound())); hide(B.view, B.watch.hidden || !this.spect); hide(B.guns, !(buy && alive && !this.pickOpen));
+    const other = this.my.slots[this.my.cur === 'P' ? 'S' : 'P']; hide(B.swap, true);      /* (no SWAP button: a tap on the ammo box swaps) */ if (!B.swap.hidden) { const og = GUN[other.g], k = og.id + '|' + this.my.cur; if (k !== this.swapKey) { this.swapKey = k; B.swap.querySelector('b').textContent = og.icon; } }
+    hide(B.aim, !alive); B.aim.classList.toggle('on', !!this.my.ads); if (this.crouchEl) this.crouchEl.classList.toggle('on', !!this.my.crouch);
     B.fire.classList.toggle('off', this.phase !== 'live'); B.reload.classList.toggle('need', alive && this.my.mag === 0 && this.my.reserve > 0 && !this.my.reloadEnd);
-    const w = alive ? this.actWhat() : null; B.act.hidden = !w && !this.my.act; if (!B.act.hidden) { const k = (this.my.act && this.my.act.k) || (w && w.k); B.act.classList.toggle('defuse', k === 'defuse'); B.act.classList.toggle('grab', k === 'grab'); B.act.classList.toggle('on', !!this.my.act);
-      B.act.querySelector('b').textContent = k === 'defuse' ? '\uE01A' : k === 'grab' ? (GUN[w.g] || G).icon : '\uE026'; B.act.querySelector('.al').textContent = k === 'defuse' ? 'DEFUSE' : k === 'grab' ? 'TAKE' : 'PLANT'; }
+    const w = alive ? this.actWhat() : null; hide(B.act, !w && !this.my.act); if (!B.act.hidden) { const k = (this.my.act && this.my.act.k) || (w && w.k); B.act.classList.toggle('defuse', k === 'defuse'); B.act.classList.toggle('grab', k === 'grab'); B.act.classList.toggle('on', !!this.my.act);
+      write(B.act.querySelector('b'), k === 'defuse' ? '\uE01A' : k === 'grab' ? (GUN[w.g] || G).icon : '\uE026'); write(B.act.querySelector('.al'), k === 'defuse' ? 'DEFUSE' : k === 'grab' ? 'TAKE' : 'PLANT'); }
     this.ammoEl.style.display = alive ? '' : 'none';
     if (alive) { const mode = this.fireMode(), key = this.my.gun + '|' + this.my.mag + '|' + this.my.reserve + '|' + cap + '|' + mode + '|' + this.my.cur + '|' + (this.my.slots.P && this.my.slots.P.g); if (key !== this.ammoKey) { this.ammoKey = key; this.ammoEl.querySelector('.ic').textContent = G.icon; this.ammoEl.querySelector('.num b').textContent = this.my.mag; this.ammoEl.querySelector('.num em').textContent = '/ ' + this.my.reserve;
         this.ammoEl.querySelector('small').textContent = G.type; const sp = this.ammoEl.querySelector('.sl .p'), ss = this.ammoEl.querySelector('.sl .s'); sp.textContent = this.my.slots.P ? GUN[this.my.slots.P.g].icon : '·'; ss.textContent = GUN[this.my.slots.S.g].icon; sp.classList.toggle('on', this.my.cur === 'P'); ss.classList.toggle('on', this.my.cur === 'S');
@@ -694,7 +696,7 @@ export const UI = {
         let best = null; for (const [dx, dy] of [[0, 54], [0, -54], [-44, 0], [44, 0], [0, 108], [0, -108], [-44, 54], [-44, -54], [44, 54], [44, -54], [-88, 0], [88, 0]]) { const nx = Math.max(x0, Math.min(x1, x + dx)), ny = Math.max(y0, Math.min(y1, y + dy)); if (!hit(nx, ny) && !onBtn(nx, ny)) { best = [nx, ny]; break; } }
         if (best) { x = best[0]; y = best[1]; } else for (let k = 0; k < 4 && hit(x, y); k++) { y += y + 54 > y1 ? -54 : 54; clear(); } }
       took.push([x, y]);
-      d.style.left = Math.round(x) + 'px'; d.style.top = Math.round(y) + 'px'; d.classList.toggle('off', off); const ar = d.querySelector('i'); ar.textContent = off ? (Math.abs(x - W / 2) > Math.abs(y - (y0 + y1) / 2) ? (x < W / 2 ? '\uE050' : '\uE004') : (y < (y0 + y1) / 2 ? '\uE052' : '\uE053')) : '';
+      d.style.left = Math.round(x) + 'px'; d.style.top = Math.round(y) + 'px'; d.classList.toggle('off', off); const ar = d.querySelector('i'); write(ar, off ? (Math.abs(x - W / 2) > Math.abs(y - (y0 + y1) / 2) ? (x < W / 2 ? '\uE050' : '\uE004') : (y < (y0 + y1) / 2 ? '\uE052' : '\uE053')) : '');
       const sp = d.querySelector('span'), txt3 = m.nodist ? '' : Math.round(Math.hypot(m.p.x - my.x, m.p.z - my.z)) + 'm'; if (sp.textContent !== txt3) sp.textContent = txt3; });
   },
   // THE MAP (minimap.js): the small one under the top-left box (it turns with you; tap it, or M, for the big one)
