@@ -25,14 +25,17 @@
 //           both streets have got there. The guest can look at the map and not touch. Less motion: it fades
 //   bots    a test room's bots are who their names say
 //   game    in the headset the old pages show instead. PLAY starts the game picked, with nothing of the lobby left in the page, and leaving it lands back in the lobby
+//   pulled  a guest coming in on a game that's already going gets that one, though it's been locked since for the next
 // NL= picks the parts (default all). SHOT_DIR= saves pictures
 import fs from 'fs';
 import path from 'path';
 import { WebSocket } from 'ws';
+import { AsyncLocalStorage } from 'async_hooks';
 import { launch, newPage as page0, sleep, checker, ROOT } from './lib/game.mjs';
-const newPage = async (...a) => { const p = await page0(...a); p.setDefaultTimeout(150000); p.setDefaultNavigationTimeout(180000); return p; };      // (a page load or a tap can be a minute with nothing but a processor to draw on)
+const MINE = new AsyncLocalStorage();      // (the pages the part that's running has open: any it leaves when something breaks are shut, or they'd go on drawing under the parts after it, and slow them down)
+const newPage = async (...a) => { const p = await page0(...a); const l = MINE.getStore(); if (l) l.push(p); p.setDefaultTimeout(150000); p.setDefaultNavigationTimeout(180000); return p; };      // (a page load or a tap can be a minute with nothing but a processor to draw on)
 import { startRoomHost } from './lib/roomhost.mjs';
-const PARTS = (process.env.NL || 'title,back,name,pages,you,room,view,crowd,props,heads,bots,town,roads,friends,game,bring').split(','), DIR = process.env.SHOT_DIR || '';
+const PARTS = (process.env.NL || 'title,back,name,pages,you,room,view,crowd,props,heads,bots,town,roads,friends,game,pulled,bring').split(','), DIR = process.env.SHOT_DIR || '';
 const lib = (f) => fs.readFileSync(path.join(ROOT, 'tests/lib', f), 'utf8');
 const SIZES = [['phone', 390, 844, true], ['small', 360, 640, true], ['side', 844, 390, true], ['pc', 1280, 720, false], ['tablet', 820, 1180, true]];
 const named = (p, n = 'big_ron_99') => p.addInitScript((n) => { try { if (!localStorage.getItem('rs_uname')) localStorage.setItem('rs_uname', n); } catch (e) {} }, n);
@@ -44,6 +47,8 @@ const act = (p, a, ...x) => p.evaluate(([a, x]) => { LobbyUI.act[a](...x); }, [a
 // of friends or the room) presses it, finds it isn't the same button, and presses again: a switch goes on and straight off)
 const finger = async (p, q) => { const [x, y] = await p.evaluate((q) => { const r = document.querySelector(q).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, q); await p.touchscreen.tap(x, y); };
 const until = (p, f, a, timeout = 45000) => p.waitForFunction(f, a, { timeout }).then(() => true, () => false);
+// (where a page had got to, for a wait that ran out. One that's stuck building a place can't answer: that's an answer too)
+const where = (p) => Promise.race([p.evaluate(() => ({ step: window.__crashStep, setup: !!window.__setupSeen, going: MenuCore.going(), ready: document.body.classList.contains('ready'), built: !!window.RS, loading: !!document.querySelector('#loadscreen.on'), net: window.ronnieMP && ronnieMP.net && ronnieMP.net.status })).catch(e => String(e).slice(0, 80)), sleep(20000).then(() => 'too busy to say')]);
 const live = (id) => { const T = LobbyUI.three(); return !!T && T.ready(id); };
 const home = (p) => p.evaluate(() => document.querySelector('.playbtn').click()).then(() => until(p, () => LobbyUI.state.pg === 'home'));
 
@@ -171,6 +176,15 @@ export default async function () {
   // (asked once more if the wait runs out: a page that's busy that long never got to say)
   const up = () => !!document.querySelector('#lob .pg.hi #lob-hi img') && document.querySelector('#lob-hi img').naturalWidth > 0;
   // five in on a bad line: the picture from higher up fails twice, and the camera still goes up when it comes.
+  const pulled = async () => {
+    const host = await startRoomHost(), code = 'LATE'; let ws; try {
+      // (the host here is only a line to the room: it says what's on, then who it is, as a host in a game does)
+      await new Promise((ok) => { ws = new WebSocket(`${host.url}/room/${code}?name=HOSTY&pid=hosty12345`); let me = null; ws.on('error', () => {}); ws.on('message', (d) => { const m = JSON.parse(d); if (m.t === 'welcome') { me = m.id; ok(); } const to = m.t === 'join' && m.id !== me ? m.id : m.t === 'whatgame' ? m.f : null; if (!to) return; for (const x of [{ t: 'setup', place: 'garden', mode: 'roam' }, { t: 'hi', name: 'HOSTY', char: 'tommy' }]) ws.send(JSON.stringify({ to, ...x })); }); setTimeout(ok, 10000); });
+      const p = await newPage(b, { width: 390, height: 844, mobile: true }); await named(p, 'Latecomer'); await p.goto('http://game.local/index.html?x=1&relay=' + encodeURIComponent(host.url)); await sleep(1200); await home(p);
+      await p.evaluate((c) => { MenuCore.setPick('pub', 'everyone'); RSLocks.set(['roam']); LobbyUI.state.join = c; LobbyUI.act.join(); }, code);
+      const ok = await until(p, () => document.body.classList.contains('ready'), null, 240000), got = await p.evaluate(() => MenuCore.pick()); C.ok(ok && got.place === 'garden' && got.mode === 'roam', `pulled: the host's playing Free Roam in the garden, the guest got ${JSON.stringify([ok, got, await where(p)])}`);
+    } finally { if (ws) ws.close(); await host.close(); }
+  };
   const view = async () => {
     const p = await newPage(b, { width: 390, height: 844, mobile: true }); await named(p); let no = 0; await p.route('**/hi_pub.webp*', r => (no++ < 2 ? r.abort() : r.fallback())); await p.goto('http://game.local/index.html'); await sleep(1200); await home(p); await fill(p, 5);
     C.ok(await until(p, up, null, 60000) || await p.evaluate(up), `view: the picture didn't come the first ${no} times, and the camera never went up`); C.ok(no > 2, `view: the picture was only asked for ${no} times`);
@@ -340,7 +354,7 @@ export default async function () {
       const mk = async (n) => { const p = await newPage(b, { width: 390, height: 844, mobile: true }); await named(p, n); p.on('dialog', d => { p.asked = (p.asked || 0) + 1; d.dismiss(); }); await p.goto('http://game.local/index.html?x=1' + R); return p; }, [H, G] = await Promise.all([mk('big_ron_99'), mk('Guesty')]); await sleep(1200);
       await home(H); await act(H, 'host'); if (!(await until(H, () => ronnieMP.net && ronnieMP.net.connected))) { C.ok(false, 'bring: no room: ' + JSON.stringify(await H.evaluate(() => [LobbyUI.state.pg, MenuCore.screen(), MenuCore.status()]))); return; } const code = await H.evaluate(() => ronnieMP.net.code); await act(H, 'close'); await home(G); await G.evaluate((c) => { LobbyUI.state.join = c; LobbyUI.act.join(); }, code);
       if (await until(G, () => MenuCore.screen() === 'mpchar' || (ronnieMP.net && ronnieMP.net.players.size), null, 30000) && await G.evaluate(() => MenuCore.screen() === 'mpchar')) await act(G, 'joinroom'); C.ok(await until(H, () => ronnieMP.net.players.size === 1), 'bring: the guest never got in'); await H.evaluate(() => MenuCore.setPick('garden', 'roam')); await act(G, 'ready'); await until(H, () => !MenuCore.waiting().length); await act(H, 'start');
-      const inGame = () => !!window.RS && document.body.classList.contains('ready') && !document.querySelector('#loadscreen.on'); C.ok((await Promise.all([until(H, inGame, null, 240000), until(G, inGame, null, 240000)])).every(Boolean), 'bring: the game never started'); const room = () => H.evaluate(() => { const n = ronnieMP.net; return { on: n.connected, st: n.status, host: n.host, mates: n.players.size, bring: !!ronnieMP.bringAll, lob: document.documentElement.classList.contains('lob') }; });      // (nobody can press anything till the loading screen's gone)
+      const inGame = () => !!window.RS && document.body.classList.contains('ready') && !document.querySelector('#loadscreen.on'); const t0 = Date.now(), got = await Promise.all([H, G].map((q) => until(q, inGame, null, 240000).then((ok) => [ok, Math.round((Date.now() - t0) / 1000) + 's']))); if (!got.every(q => q[0])) { C.ok(false, 'bring: the game never started: ' + JSON.stringify([got, await where(H), await where(G)])); return; } const room = () => H.evaluate(() => { const n = ronnieMP.net; return { on: n.connected, st: n.status, host: n.host, mates: n.players.size, bring: !!ronnieMP.bringAll, lob: document.documentElement.classList.contains('lob') }; });      // (nobody can press anything till the loading screen's gone)
       C.ok(await until(H, () => ronnieMP.net.connected && ronnieMP.net.host && ronnieMP.net.players.size === 1, null, 90000), 'bring: the host and their mate aren\'t together in the game: ' + JSON.stringify(await room())); for (const q of [H, G]) await q.evaluate(() => RS.renderer.setAnimationLoop(null)); const press = () => H.evaluate(() => document.getElementById('pause-quit').click());
       await press(); const d = await H.evaluate(() => { const e = document.getElementById('lob-bring'); return e && { t: e.textContent, b: [...e.querySelectorAll('button')].map(x => { const r = x.getBoundingClientRect(); return r.width > 100 && r.height >= 44 && r.left >= 8 && r.right <= innerWidth - 8 && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) !== null && x.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }) }; }); await pic(H, 'bring');
       C.ok(d && /BRING THE LOBBY/.test(d.t) && d.b.length === 3 && d.b.every(Boolean) && !H.asked, `bring: the host should be asked: ${JSON.stringify([d, H.asked || 0, await room()])}`); if (!d) return; await H.evaluate(() => document.querySelector('#lob-bring [data-b="no"]').click()); C.ok(await H.evaluate(() => !document.getElementById('lob-bring') && MenuCore.gone() && ronnieMP.net.connected), 'bring: STAY IN THE GAME should change nothing');
@@ -351,8 +365,8 @@ export default async function () {
     } finally { await host.close(); }
   };
   try {
-    const jobs = []; for (const k of PARTS) { if (k === 'title') for (const s of SIZES) jobs.push(() => title(s)); else if (['pages', 'crowd', 'heads', 'town'].includes(k)) for (const s of SIZES.filter(q => !process.env.SIZE || q[0] === process.env.SIZE)) jobs.push(() => ({ pages, crowd, heads, town })[k](s)); else jobs.push({ back, name, you, room, view, props, bots, roads, friends, game, bring }[k]); }
-    let i = 0; const run = async () => { while (i < jobs.length) { const j = jobs[i++]; try { await j(); } catch (e) { C.ok(false, 'CRASHED: ' + String(e.stack || e).slice(0, 400)); } } }; await Promise.all([run(), run()]);      // (two at a time)
+    const jobs = []; for (const k of PARTS) { if (k === 'title') for (const s of SIZES) jobs.push(() => title(s)); else if (['pages', 'crowd', 'heads', 'town'].includes(k)) for (const s of SIZES.filter(q => !process.env.SIZE || q[0] === process.env.SIZE)) jobs.push(() => ({ pages, crowd, heads, town })[k](s)); else jobs.push({ back, name, you, room, view, props, bots, roads, friends, game, pulled, bring }[k]); }
+    let i = 0; const run = async () => { while (i < jobs.length) { const j = jobs[i++], open = []; try { await MINE.run(open, j); } catch (e) { C.ok(false, 'CRASHED: ' + String(e.stack || e).slice(0, 400)); } for (const p of open) await p.context().close().catch(() => {}); } }; await Promise.all([run(), run()]);      // (two at a time)
   } finally { await b.close(); }
   return C.fails;
 }
