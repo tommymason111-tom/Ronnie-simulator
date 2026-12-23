@@ -1334,7 +1334,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   // back, and drops altogether if the page was still gliding from a scroll), the highlight first, the sound and saving after
   const pickChar = (c) => { if (!c || c.dataset.id === mpChar && c.classList.contains('sel')) return; mpChar = c.dataset.id;
     for (const m of cgrid.children) { m.classList.add('settled'); m.classList.toggle('sel', m === c); } cgrid.classList.add('has-sel');
-    requestAnimationFrame(() => { try { localStorage.setItem('rs_mp_char', mpChar); } catch (er) {} blip(400, 0.07, 'triangle', 0.08); }); };
+    requestAnimationFrame(() => { try { localStorage.setItem('rs_mp_char', mpChar); if (window.__fpShip) window.__fpShip(mpChar); } catch (er) {} blip(400, 0.07, 'triangle', 0.08); }); };      // (__fpShip: how their hands hold the guns, js/fparms.js)
   let cDown = null;
   const unpress = () => { for (const m of cgrid.querySelectorAll('.press')) m.classList.toggle('press', false); };
   cgrid.addEventListener('pointerdown', (e) => { const c = e.target.closest('.mate'); cDown = c ? { c, x: e.clientX, y: e.clientY, id: e.pointerId } : null; if (c) c.classList.add('press'); });
