@@ -369,6 +369,8 @@ function strip(name, n, front, back, fr) {
 // O: how far each point across it (SM a length) is lifted along N, over whatever's under it;
 // E: where each is from the middle instead, by EW (0..1 a length)
 const _sT = new THREE.Vector3(), _sW = new THREE.Vector3(), _sN = new THREE.Vector3(), _sm = new THREE.Matrix4();
+// (turned end for end and top to bottom: its words the right way up from behind as it hangs round his neck, and from in front once it's wound)
+function turnWords(sc, on) { if (!!sc.userData.turned === on) return; sc.userData.turned = on; const U = sc.userData.geo.attributes.uv; for (let i = 0; i < U.array.length; i++) U.array[i] = 1 - U.array[i]; U.needsUpdate = true; }
 function layStrip(sc, C, N, W, kH, O = null, E = null, EW = null) {
   const n = C.length - 1, P = sc.userData.geo.attributes.position;
   for (let i = 0; i <= n; i++) { _sT.subVectors(C[Math.min(n, i + 1)], C[Math.max(0, i - 1)]).normalize(); _sW.crossVectors(N[i], _sT); if (_sW.lengthSq() < 1e-6) _sW.set(0, 1, 0); _sW.normalize(); const w = W(i) / 2;
@@ -471,7 +473,7 @@ export function reds(em, t) {
     // (from one to the next by the way each length of it points, so it's never longer or shorter than it is)
     _C[0].copy(_A[0]).lerp(f, held); for (let i = 0; i <= SN; i++) { const j = Math.max(1, i); _db.set(0, 0, 0); _N[i].set(0, 0, 0); for (const [w, Ps, Ns] of [[kA, _A, _AN], [kB, _BB, _BN], [kC, _CC, _CN]]) if (w > 0) { _db.addScaledVector(_da.subVectors(Ps[j], Ps[j - 1]).normalize(), w); _N[i].addScaledVector(Ns[i], w); } if (i) _C[i].copy(_C[i - 1]).addScaledVector(_db.normalize(), ds); _C[i].lerp(_da.copy(_A[i]).lerp(f, i ? 0 : held), kA); if (kC > 0) _C[i].lerp(_CC[i], pull * kC); if (_N[i].lengthSq() < 1e-6) _N[i].set(0, 1, 0); _N[i].normalize(); }
     const wide = (i) => { const s = i * ds, u = i / SN, A = wideA(s, NP.hang, L, kH), B = 0.12, C = lerp(0.15, 0.09, pull); return kH * lerp(lerp(0.034, 1, 1 - held) || 0.034, kA * A + kB * B + kC * C, held > 0.5 ? ss(s / (0.13 * kH)) : 1) * (u >= 0 ? 1 : 0); };
-    _O.fill(0.05 * kH * ss(clamp01(kA * (1 - kA) * 16))); layStrip(sc, _C, _N, wide, kH, _O, kA > 0 || (kC > 0 && pull > 0) ? _EA : null, _EW); });
+    _O.fill(0.05 * kH * ss(clamp01(kA * (1 - kA) * 16))); turnWords(sc, t < T_UP); layStrip(sc, _C, _N, wide, kH, _O, kA > 0 || (kC > 0 && pull > 0) ? _EA : null, _EW); });
   // ---- his face, what he says
   const say = (a, d) => (t > a && t < a + d ? 0.35 + 0.4 * Math.abs(Math.sin((t - a) * 12)) : 0);
   K.face(em, { jaw: Math.max(say(0.98, 0.7), say(3.5, 0.45), say(T_PULL + 0.24, 0.6), 0.5 * jolt), brow: 0.3 + 0.4 * swing + 0.4 * win, smile: Math.max(0.7 * swing, 0.95 * win), blink: 0.5 * blind, surprise: 0.7 * jolt });
@@ -495,7 +497,7 @@ function neckerchief(r) {
     for (const q of [0.66, 0.33]) put(0.056 * q * k, wy + 0.07 * q * k, front(0.056 * q * k, wy + 0.07 * q * k, 0.004), F); put(0, wy, front(0, wy, 0.004), F);
     // (its middle a roll's thickness clear of his jacket all the way round)
     const D = ease2(Float64Array.from(P, (p, i) => S().clear(p, M[i], 0.0155 * k)), P.length, 1, 6), C = new THREE.CatmullRomCurve3(P.map((p, i) => p.clone().addScaledVector(M[i], D[i])), false, 'centripetal'), t = new THREE.TubeGeometry(C, 130, 0.0125 * k, 10), Q = t.attributes.position, si = [], sw = [], c = new THREE.Vector3();
-    for (let i = 0; i <= 130; i++) { const L = S().by(C.getPointAt(i / 130, c), 4); for (let j = 0; j <= 10; j++) for (let n = 0; n < 4; n++) { si.push(L[n] ? L[n][0] : 0); sw.push(L[n] ? L[n][1] : 0); } } if (si.length !== Q.count * 4) throw new Error('roll'); return skinned(t, si, sw); });
+    for (let i = 0; i <= 130; i++) { const m = new Map(); for (let q = -12; q <= 12; q += 3) for (const [b, w] of S().by(C.getPointAt(clamp01((i + q) / 130), c), 4)) m.set(b, (m.get(b) || 0) + w * (1 - Math.abs(q) / 15)); const L = [...m].sort((a, b) => b[1] - a[1]).slice(0, 4), sum = L.reduce((a, b) => a + b[1], 0); for (const e of L) e[1] /= sum; for (let j = 0; j <= 10; j++) for (let n = 0; n < 4; n++) { si.push(L[n] ? L[n][0] : 0); sw.push(L[n] ? L[n][1] : 0); } } if (si.length !== Q.count * 4) throw new Error('roll'); return skinned(t, si, sw); });
   const tex = K.tex('joe_roll', 256, 32, (c, w, h) => { c.fillStyle = '#1c6b3c'; c.fillRect(0, 0, w, h); c.lineWidth = 7; c.strokeStyle = '#f2c230'; for (let x = -64; x < w + 64; x += 64) { c.beginPath(); c.moveTo(x, h + 4); c.lineTo(x + 40, -4); c.stroke(); } c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 2; for (let x = -64; x < w + 64; x += 16) { c.beginPath(); c.moveTo(x, h + 4); c.lineTo(x + 40, -4); c.stroke(); } });
   tex.wrapS = THREE.RepeatWrapping; tex.repeat.set(3, 1); piece(roll, K.mat.std(0xffffff, { rough: 0.9, map: tex }));
   // (its cloth: green, a gold edge the same width all the way down however wide it is there; wide(v): how wide, metres)
@@ -596,11 +598,23 @@ function morrisons(g, x, y, w, col = MY) { g.save(); g.translate(x, y); g.textAl
   g.strokeStyle = col; g.lineCap = 'round'; g.lineWidth = f * 0.13; for (const a of [-0.5, 0, 0.5]) { g.beginPath(); g.moveTo(Math.sin(a) * f * 0.72, -f * 0.55 - Math.cos(a) * f * 0.2); g.lineTo(Math.sin(a) * f * 1.35, -f * 0.55 - Math.cos(a) * f * 0.72); g.stroke(); } g.restore(); }
 // the body warmer, cut to his own jacket: to just above its hem, armholes straight round the tops of its sleeves (his arms are out to his
 // sides as he was scanned, so that's one clean ring), a V at the neck. Dark green, quilted across, the shop's name on his back and chest
+// (its lining: the very bit of his own jacket it covers, in the same green. It moves as he does, point for point, so where his arms
+// push the padding out through the cloth it's green that shows)
+function lining(r) {
+  const kH = r.height / 1.68, G = r.mesh.geometry, P = G.attributes.position, geo = K.geo('joe_lining|' + (r.modelKey || '') + '|' + P.count, () => {
+    const cut = warmerSpec(r).cut, y0 = r.parts.uLegL.def.a.y, y1 = r.parts.head.def.a.y + 0.12 * kH, I = G.index, n = I ? I.count : P.count, v = new THREE.Vector3(), ok = new Int8Array(P.count), map = new Map(), idx = [], w = { head: 0 };
+    const inside = (i) => { if (!ok[i]) { const y = P.getY(i); ok[i] = y > y0 && y < y1 && Math.abs(P.getX(i)) < 0.42 * kH && cut(v.fromBufferAttribute(P, i), w) > 0.006 * kH ? 1 : -1; } return ok[i] > 0; };
+    for (let t = 0; t < n; t += 3) { const q = [0, 1, 2].map(c => (I ? I.getX(t + c) : t + c)); if (q.every(inside)) for (const i of q) { let m = map.get(i); if (m === undefined) map.set(i, m = map.size); idx.push(m); } }
+    const g = new THREE.BufferGeometry(), from = [...map.keys()]; for (const k of ['position', 'normal', 'skinIndex', 'skinWeight']) { const a = G.attributes[k], z = a.itemSize, o = new a.array.constructor(from.length * z), b = new THREE.BufferAttribute(o, z, a.normalized); from.forEach((i, m) => { for (let c = 0; c < z; c++) b.setComponent(m, c, a.getComponent(i, c)); }); g.setAttribute(k, b); }
+    return g.setIndex(idx); });
+  const m = new THREE.SkinnedMesh(geo, K.mat.std('#0a4f2f', { rough: 0.85, side: THREE.DoubleSide })); m.material.polygonOffset = true; m.material.polygonOffsetFactor = -1; m.material.polygonOffsetUnits = -4;      // (drawn just in front of his jacket, both sides of it: under his arms the padding folds over itself)
+  m.name = 'lining'; m.frustumCulled = false; return m;
+}
 function warmerSpec(rag) { const kH = rag.height / 1.68, D = {}; for (const d of rag.defs) D[d.name] = d; const neck = D.head.a.y, hem = D.uLegL.a.y + 0.036 * kH, nz = D.head.a.z, cz = D.chest.a.z, pit = D.uArmL.a.y - 0.085 * kH, sh = Math.abs(D.uArmL.a.x) + 0.145 * kH;
   return { cut: (p, w) => Math.min(p.y - hem, sh - 0.6 * (p.y - pit) - Math.abs(p.x), neck - 0.21 * kH + Math.abs(p.x) * 1.55 + Math.max(0, cz + 0.04 * kH - p.z) * 4 - p.y, Math.max(Math.hypot(p.x, p.z - nz) - 0.1 * kH, neck - 0.08 * kH - p.y), (0.3 - w.head) * 0.2),
     hole: 0.3, smoothCut: 6, size: 1024, seam: 'front', bumpScale: 0.9, color: MG, inner: '#083d25', shininess: 22, specular: 0x1c2a22, off: (p) => (0.009 + 0.009 * ss(clamp01((Math.abs(p.x) / kH - 0.12) / 0.06)) * ss(clamp01((p.y - hem) / (0.12 * kH))) * (1 - ss(clamp01((p.y - neck + 0.09 * kH) / (0.05 * kH))))) * kH, rim: { r: 0.0036, w: 0.006, color: '#0a4f2f', stitch: '#0e6b40' },
     paint: (g, P) => { g.fillStyle = MG; g.fillRect(0, 0, P.w, P.h); for (let y = P.Y0; y < P.Y1; y += 0.075 * kH) { const Yp = P.y(y), h = 0.075 * kH * P.ppm, gr = g.createLinearGradient(0, Yp - h, 0, Yp); gr.addColorStop(0, 'rgba(0,0,0,.34)'); gr.addColorStop(0.3, 'rgba(255,255,255,.09)'); gr.addColorStop(0.75, 'rgba(255,255,255,.02)'); gr.addColorStop(1, 'rgba(0,0,0,.3)'); g.fillStyle = gr; g.fillRect(0, Yp - h, P.w, h); }
-      morrisons(g, P.backX(0), P.y(neck - 0.2 * kH), 0.27 * kH * P.ppm); morrisons(g, P.frontX(0), P.y(neck - 0.285 * kH), 0.13 * kH * P.ppm); },
+      morrisons(g, P.backX(0), P.y(neck - 0.2 * kH), 0.27 * kH * P.ppm); for (const d of [0.0004, -0.0004]) morrisons(g, P.frontX(d), P.y(neck - 0.285 * kH), 0.13 * kH * P.ppm); },
     bump: (g, P) => { g.fillStyle = 'rgba(0,0,0,.6)'; for (let y = P.Y0; y < P.Y1; y += 0.075 * kH) g.fillRect(0, P.y(y) - 1, P.w, 3); },
     spec: (g, P) => { g.fillStyle = '#3a3a3a'; g.fillRect(0, 0, P.w, P.h); } }; }
 const picture = (key, w, h, draw, o) => K.tex(key, w, h, draw, o);
@@ -649,7 +663,7 @@ const T_CHIK = [0.92, 1.25, 1.58], T_SET = 2.72, T_PAT = 3.86, T_DOWN = 4.12, T_
 function easeArm(em, S, k, fn) { const P = em.c.rag.pose, u = P['uArm' + S], l = P['lArm' + S], u0 = u.clone(), l0 = l.clone(); fn(); if (k < 1) { u.copy(u0.slerp(u, k)); l.copy(l0.slerp(l, k)); } }
 export function aisle4(em, t) {
   const r = em.c.rag, P = r.pose, kH = em.kH, warm = !!em.warm;
-  const vest = em.prop('warmer', () => K.garment(em, 'morrisons', warmerSpec(r))), badge = em.prop('badge', badgeModel), sd19 = em.prop('sticker', () => card(0.05, 0.035, stickerTex(), { side: THREE.DoubleSide })), stand_ = em.prop('stand', standModel), gun = em.prop('gun', gunModel), pf = K.puff(em, 'puff', 10);
+  const vest = em.prop('warmer', () => K.garment(em, 'morrisons', warmerSpec(r))), lin = em.prop('lining', () => lining(r)), badge = em.prop('badge', badgeModel), sd19 = em.prop('sticker', () => card(0.05, 0.035, stickerTex(), { side: THREE.DoubleSide })), stand_ = em.prop('stand', standModel), gun = em.prop('gun', gunModel), pf = K.puff(em, 'puff', 10);
   const tins = LEVELS.flatMap((n, l) => Array.from({ length: n }, (_, i) => em.prop('tin' + l + i, tinModel))), tagOn = em.prop('tag', () => card(0.03, 0.021, stickerTex())); if (warm) { tinFall(); return { hand: { L: 'palm', R: 'palm' } }; }
   const { sd, stop } = plan(em, 'shop', shopPlan), NS = sd > 0 ? 'L' : 'R', FS = sd > 0 ? 'R' : 'L', fy = floorAt(r.root.x, r.root.z), wear = ramp(t, 0.03, 0.42) * (1 - ramp(t, 8.45, 8.78)), pop = K.endAt ? ramp(t, 0.02, 0.2) : 1;
   // ---- the beats
@@ -688,7 +702,7 @@ export function aisle4(em, t) {
     const aimAt = price > 0.05 ? lid.clone().add(_v.set(0, -0.05, 0)) : up_ > 0.05 ? mouth.clone().add(_v.set(0, 0.02, 0)).lerp(chestSpot.p, over) : null;
     gun.visible = t > 0.26 && t < 8.55; if (gun.visible) K.hold(em, FS, gun, 'pricegun' + FS, aimAt ? { aim: { at: aimAt, axis: '+z', up: '+y' } } : { up: false }); }
   // ---- the clothes, the badge, the stickers
-  K.wear(em, vest, wear); K.under(em, MG, r.parts.uLegL.def.a.y + 0.055 * kH, r.parts.uArmL.def.a.y - 0.088 * kH); const GV = vest.userData.G;
+  K.wear(em, vest, wear); if (!em.warm) { putOn(em, lin); lin.visible = wear > 0.6; } const GV = vest.userData.G;
   if (GV && GV.ready && !badge.userData.b) { const f = GV.near(_v.set(-0.085 * kH, r.parts.head.def.a.y - 0.155 * kH, 0.6)), g2 = GV.near(_v.set(sd * 0.05 * kH, chestSpot.y, 0.6)); badge.userData.b = flatOn(f.p, f.n, 0.004 * kH); sd19.userData.b = flatOn(g2.p, g2.n, 0.003 * kH, 0.14); }
   if (badge.userData.b) { K.pin(em, badge, 'chest', badge.userData.b.p, badge.userData.b.q); badge.scale.setScalar(kH); badge.visible = wear > 0.8; if (t > T_ME) { K.pin(em, sd19, 'chest', sd19.userData.b.p, sd19.userData.b.q); sd19.scale.setScalar(kH); } } sd19.visible = t > T_ME && wear > 0.5 && !!badge.userData.b;
   if (tagOn.parent !== tins[9]) { tins[9].add(tagOn); tagOn.position.set(0, TIN_H / 2 - 0.0025, 0); tagOn.rotation.set(-Math.PI / 2, 0, 0.3); } tagOn.visible = t > T_CHIK[0];
