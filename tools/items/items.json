@@ -25,5 +25,7 @@
   "ping_pong_paddle": {"src": "ping pong paddle 3d model.glb", "kind": "other", "rot": [90, -7, -90], "fit": {"axis": "y", "size": [null, 0.257, null]}, "centre": [0, -0.0215, 0], "tex": 512, "lod1": 0.35},
   "poop_emoji": {"src": "poop emoji 3d model.glb", "kind": "other", "fit": {"free": true, "size": [0.122, 0.114, 0.122]}, "centre": [0, 0.021, 0], "tex": 256, "lod1": 0.35},
   "red_dart": {"src": "red dart 3d model.glb", "kind": "other", "rot": [143.5, 13.1, 0], "fit": {"free": true, "size": [0.042, 0.042, 0.1425]}, "centre": [0, 0, -0.0038], "tex": 256, "lod1": 0.35},
-  "toy_gun": {"src": "toy gun 3d model.glb", "kind": "other", "fit": {"axis": "y", "size": [null, 0.165, null]}, "centre": [0, -0.02, 0], "tex": 512, "lod1": 0.35}
+  "toy_gun": {"src": "toy gun 3d model.glb", "kind": "other", "fit": {"axis": "y", "size": [null, 0.165, null]}, "centre": [0, -0.02, 0], "tex": 512, "lod1": 0.35},
+  "wooden_chair": {"src": "wooden chair 3d model.glb", "kind": "other", "rot": [0, 90, 0], "fit": {"free": true, "size": [0.5, 0.96, 0.49]}, "centre": [0, 0.18, 0.025], "tex": 512, "lod1": 0.35},
+  "wooden_stool": {"src": "wooden stool 3d model.glb", "kind": "other", "fit": {"free": true, "size": [0.4, 0.82, 0.4]}, "centre": [0, 0.41, 0], "tex": 512, "lod1": 0.35}
 }

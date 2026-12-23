@@ -63,6 +63,7 @@ export const ITEMS = {
   poop: { at: () => ({ model: 'poop_emoji', rough: 0.35 }) },
   dart: { at: () => ({ model: 'red_dart', rough: 0.35 }) },
   sodagun: { at: () => ({ model: 'toy_gun', rough: 0.35 }) },
+  chair: { at: () => ({ model: 'wooden_chair', rough: 0.55 }) },      // (the pub's chairs; its bar stools aren't items: SCENERY)
 };
 export function specOf(type, v = 0) { const I = ITEMS[type]; if (!NEW_ON || !I) return null; if (I.food) return { model: I.food, food: true, surf: I.surf }; return I.at ? I.at(v | 0) : null; }
 export const modelsOf = (type) => { const I = ITEMS[type]; if (!I) return []; if (I.food) return [I.food]; const s = new Set(); for (let v = 0; v < (I.n || 6); v++) { const x = I.at(v); if (x) s.add(x.model); } return [...s]; };
@@ -115,7 +116,10 @@ export function whenReady(type, v, f) { const s = specOf(type, v); if (!s) retur
 const EVERYWHERE = ['burger', 'pizza', 'sausageroll', 'can'], PLACES = { pub: ['beer', 'cider', 'spirit', 'condiment', 'beermat', 'pint', 'lager', 'glass', 'crushed'], garden: ['beer', 'cider', 'shake', 'crushed'] };
 // (things and drinks: where each is seen from the start)
 for (const [place, types] of [['pub', ['wine', 'coffee', 'mug', 'cup', 'soft', 'sodagun', 'poop']], ['shop', ['lidlbag']], ['restaurant', ['wine']], ['garden', ['bat', 'dart']]]) (PLACES[place] = PLACES[place] || []).push(...types);
-export function preload(place) { if (!NEW_ON) return Promise.resolve(); const names = new Set(); for (const t of [...EVERYWHERE, ...(PLACES[place] || [])]) for (const m of modelsOf(t)) names.add(m); return Promise.all([...names].map(load)); }
+// (models that are only scenery, per place)
+const SCENERY = { pub: ['wooden_stool'] };
+PLACES.pub.push('chair');
+export function preload(place) { if (!NEW_ON) return Promise.resolve(); const names = new Set(SCENERY[place] || []); for (const t of [...EVERYWHERE, ...(PLACES[place] || [])]) for (const m of modelsOf(t)) names.add(m); return Promise.all([...names].map(load)); }
 
 // a downloaded model, unpacked: its parts (by material name) as plain float geometry in the item's frame, the lighter
 // level's parts (the same points, their own triangles), its picture and what the pipeline noted (box, band, disc, rim)
@@ -218,4 +222,10 @@ export function footOf(type, v = 0, rx = 0, rz = 0) {
 export function displayParts(type, v) {
   const s = specOf(type, v); if (!s || s.food) return null; const m = READY.get(s.model); if (!m) return null;
   return m.hi.map((p, i) => { const lo = m.lod1[i]; if (lo) p.geo.userData.distant = lo.geo; return [p.geo, partMat(m, s, p.part)]; });
+}
+// a scenery model's parts ([geometry, material], its lighter level as the far shape): the pub's bar stools. null: not on /
+// not loaded yet
+export function sceneryParts(name) {
+  const m = NEW_ON ? READY.get(name) : null; if (!m) return null;
+  return m.hi.map((p, i) => { const lo = m.lod1[i]; if (lo) p.geo.userData.distant = lo.geo; return [p.geo, partMat(m, { model: name, rough: 0.55 }, p.part)]; });
 }
