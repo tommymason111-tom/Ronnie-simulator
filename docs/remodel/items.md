@@ -108,6 +108,15 @@ projected onto the base from a camera matched to it, its unseen back filled from
   reference pictures at ~4 px/mm 64 MB: the 24 of them, all round, mipmapped). The GPU only gets what's drawn.
 - Frame (headless software GL): median 18.0 -> 20.6 ms, with 24 more drinks on the pub's tables when it's on.
 
+## The look-over of all 66 (2026-12-23, upright phone, new beside old: branch `claude/x-items-sheets`)
+
+- After `labels.mjs`: `python3 tools/items/labelgaps.py <key>` (once per fresh label) takes the photo's grey background off the cans' and
+  the whiskey's sides. A model already built: `node items/build.mjs --relight <name>` takes its pale wash out (its `delight`), once.
+- Food rests on what it lands on by its own foot (`foods.js seat()`). The old food still hovers 2-8 cm up.
+- Search & Destroy has no food, so it doesn't fetch the food's models (`newitems.js want`, `restModels`).
+- A room with one player on the new models: `mpsync.js PLAIN` (a lager is a pint, a crushed can a can, for the others);
+  things only the new models build in are `own`, last in `dormant.js`'s list. `tests/itemsroom.test.mjs`.
+
 ## Not done yet / known
 
 - The pub's decoration: full pints (pubDress.js), the mats, sauces, whisky, the Monster fridge and the garden's cans and

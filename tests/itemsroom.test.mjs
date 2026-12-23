@@ -17,7 +17,7 @@ export default async function () {
         await pickGame(H, 'pub', 'everyone'); await Promise.all([tapIn(H), tapIn(G)]); await freeRun(H); await freeRun(G); await sleep(6000);
         const put = await H.evaluate(async () => { const T = RS.THREE, P = RS.player, f = P.camera.getWorldDirection(new T.Vector3()); f.y = 0; f.normalize(); const NI = await import('/js/newitems.js'), CF = await import('/js/config.js');
           const types = ['burger', 'can', 'pint', 'chair', 'condiment', ...(NI.NEW_ON ? ['lager', 'crushed'] : [])]; window.__put = types.filter(t => CF.FOODS[t]).map((t, i) => RS.items.spawn(t, P.head.clone().addScaledVector(f, 1).add(new T.Vector3(i * 0.2 - 0.6, 0, 0)), null, 1)); return NI.NEW_ON; });
-        await sleep(5000);
+        const mine = await H.evaluate(() => window.__put.map(i => i.nid)); await G.waitForFunction((l) => l.every(n => RS.items.items.some(i => i.nid === n && !i.dead)), mine, { timeout: 45000, polling: 500 }).catch(() => {}); await sleep(2500);      // (a busy test machine: as long as it takes, up to 45s)
         const see = (p) => p.evaluate(async () => { const NI = await import('/js/newitems.js'), E = RS.room.dormant.entries, k = E.findIndex(e => e.own); return { on: NI.NEW_ON, net: RS.items.items.filter(i => i.nid && !i.dead).map(i => [i.nid, i.type, i.obj.userData.nk || '', i.obj.children.length > 0]), own: k < 0 || E.slice(k).every(e => e.own), extra: k < 0 ? 0 : E.length - k,
           mine: (window.__put || []).map(i => i.nid) }; });
         const h = await see(H), g = await see(G), there = new Map(g.net.map(x => [x[0], x]));
