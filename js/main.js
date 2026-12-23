@@ -2089,7 +2089,7 @@ net.char = net.char || (window.ronnieMP && window.ronnieMP.char().id) || 'ronnie
   // (and the room's options, and whether it's locked or full: only the lobby did that, so anyone could walk into a locked
   // room's game, and a late arrival played by the normal rules, not the room's)
   const roomDoor = (m) => { const R = window.ronnieMP || {}; if (!net.host || !R.role || !window.__roomOpts) return true;
-    if ((R.locked && !m.back) || net.players.size + 1 > Math.min(net.max || 20, roomNum('max'))) { net.send({ t: 'kick', to: m.id, why: R.locked && !m.back ? 'locked' : 'full' }); return false; }
+    const shut = R.locked && !m.mate; if (shut || net.players.size + 1 > Math.min(net.max || 20, roomNum('max'))) { net.send({ t: 'kick', to: m.id, why: shut ? 'locked' : 'full' }); return false; }
     net.send({ t: 'ropts', to: m.id, o: { ...window.__roomOpts }, lock: R.locked ? 1 : 0 }); return true; };
   // (sentDefs cleared: someone new needs the looks of everyone already about, e.g. Run the Pub's crowd, sent again)
   // (the game being played, for someone joining or coming back: while it's still loading the director's on its own
