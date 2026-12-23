@@ -11,10 +11,9 @@ jobs:
       matrix:
         include:
           - { n: wk, t: "places", b: webkit, PLACES: "pub" }
-          - { n: wkf, t: "fpfits", b: webkit, FITS_PART: "keys,same,pick" }
-          - { n: fits, t: "fpfits", b: chromium, FITS_PART: "keys,same,pick,hush" }
-          - { n: solo, t: "snd", b: chromium, SND_ONLY: "solo,end" }
-          - { n: roam, t: "places", b: chromium, PLACES: "pub,shop" }
+          - { n: tone, t: "skintone impeject", b: chromium }
+          - { n: warm, t: "emotewarm sndfire", b: chromium }
+          - { n: mp, t: "mp", b: chromium, ROOM_SILENT_MS: "600000" }
     defaults:
       run:
         working-directory: tests
@@ -28,6 +27,5 @@ jobs:
       - run: xvfb-run -a node run.mjs ${{ matrix.t }}
         env:
           BROWSER: ${{ matrix.b }}
-          FITS_PART: ${{ matrix.FITS_PART }}
           PLACES: ${{ matrix.PLACES }}
-          SND_ONLY: ${{ matrix.SND_ONLY }}
+          ROOM_SILENT_MS: ${{ matrix.ROOM_SILENT_MS }}

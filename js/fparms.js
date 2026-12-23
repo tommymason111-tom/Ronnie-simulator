@@ -122,7 +122,7 @@ function shrugOf(A, S, st, v, Wt) {
 }
 
 class Body {
-  constructor(ch) { this.ch = ch; this.ready = false; this.failed = false; ship(ch); }
+  constructor(ch) { this.ch = ch; this.ready = false; this.failed = false; }
   async load() {
     const def = defOf(this.ch); if (!def || !def.model) throw new Error('fparms: no model for ' + this.ch);
     const mf = modelFor(def), holder = new THREE.Group();
@@ -185,7 +185,7 @@ class Body {
       this.arm[S] = { sh, el, wr, u0, f0, h0, r0, Lu: sh.distanceTo(el), Lf: el.distanceTo(wr), U, F, ax, H: an && an.hands[S], side: 'lArm' + S, hc: rag.handC['lArm' + S].clone(), reach: 0, miss: 0 };
     }
     // (the hands' own shape, in a few numbers: a kept fit is only for these hands)
-    const D = rag.digits || {}; this.url = mf.url; this.nums = ['L', 'R'].flatMap(S => { const A = this.arm[S], d = D[SIDE[S]]; return [A.Lu, A.Lf, ...A.wr.toArray(), ...A.hc.toArray(), d ? d.HL || 0 : 0]; }).map(r4); this.sig = hashStr([mf.url, ...this.nums].join(','));
+    const D = rag.digits || {}; this.sig = hashStr([mf.url, ...['L', 'R'].flatMap(S => { const A = this.arm[S], d = D[SIDE[S]]; return [A.Lu, A.Lf, ...A.wr.toArray(), ...A.hc.toArray(), d ? d.HL || 0 : 0]; })].map(v => typeof v === 'number' ? r4(v) : v).join(','));
     this.ready = true;
     return this;
   }
@@ -204,45 +204,19 @@ const saveSoon = () => { if (saveT) return; saveT = setTimeout(() => { saveT = 0
 const r4 = (v) => Math.round(v * 1e4) / 1e4;
 function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
 // (a thing's shape, in a few numbers: its corners' count and their sums)
-function shapeNums(obj) { let n = 0, a = 0, b = 0, c = 0; obj.updateMatrixWorld(true);
+function shapeSig(obj) { let n = 0, a = 0, b = 0, c = 0; obj.updateMatrixWorld(true);
   obj.traverse(o => { const p = o.geometry && o.geometry.attributes && o.geometry.attributes.position; if (!p) return; const e = o.matrixWorld.elements;
     for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); a += e[0] * x + e[4] * y + e[8] * z + e[12]; b += e[1] * x + e[5] * y + e[9] * z + e[13]; c += e[2] * x + e[6] * y + e[10] * z + e[14]; n++; } });
-  return [n, r4(a), r4(b), r4(c)]; }
-const shapeSig = (t) => hashStr(t.join(':'));
-// THE GUNS' HOLDS, WORKED OUT BEFOREHAND (2026-12-23): a phone that had never played fitted every gun to your hands in its first round of
-// Search & Destroy, half a second to a second each on a slow one, twenty-odd of them. tools/hands/fpfits.mjs runs the game and keeps
-// what it works out, a file a person (assets/squad/fpfits); it's looked in when this device has nothing of its own.
-// Never a stale one: it says which model, hold and shape each was made for, and that's checked. By the numbers themselves, near enough,
-// not by the hash the device's own are kept under: another browser's sines can differ in the last place, and one digit there is another hash
-// (an iPhone would have used none of them, and said nothing). Not in the file, or the file late or missing: fitted here, as ever.
-// fitStats, tests/fpfits.test.mjs. sessionStorage rs_fpship = '0': without it
-let VER = ''; try { VER = new URL(import.meta.url).search; } catch (e) {}      // (?v=<game version>: tools/stamp.py)
-const SHIP = new Map(), near = (a, b, by) => Array.isArray(a) && a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) <= by);
-export const fitStats = { file: 0, kept: 0, made: 0, not: 0, late: 0, log: [] };      // (from the file, from this device, worked out here; the file's isn't for this one, isn't here yet; log: [what, how, when, how long])
-function ship(ch) {
-  if (!/^[a-z]+$/.test(ch) || ss('rs_fpship') === '0') return null; if (SHIP.has(ch)) return SHIP.get(ch).got; const s = { d: null, on: true }; SHIP.set(ch, s);
-  return s.got = fetch('./assets/squad/fpfits/' + ch + '.json' + VER).then(r => r.ok ? r.json() : null).then(d => { if (d && d.fmt === 1 && d.fits) s.d = d; }).catch(() => {}).then(() => { s.on = false; for (const x of QUEUE) if (x.ch === ch) x.hard = false; });      // (come in the middle of a round: looked at again)
-}
-function shipped(body, S, g, spec, t) {
-  const s = SHIP.get(body.ch), d = s && s.d, e = d && d.fits[S + '|' + g.key]; if (s && s.on) fitStats.late++; if (!e) return null;
-  if (d.url === body.url && near(d.hands, body.nums, 2.5e-4) && e.s === spec && e.t[0] === t[0] && near(e.t, t, 1e-3) && Array.isArray(e.f) && e.f.length === 77) return e.f;
-  fitStats.not++; return null;
-}
-// (yours, asked for as the page opens and the moment you pick somebody (menu.js pickChar), before the game's own files: it's a few KB, and nothing
-// waits for it, so asked for with your arms it came three holds too late)
-window.__fpShip = ship; try { ship((localStorage.getItem('rs_mp_char') || 'ronnie').replace('aidano', 'aidan')); } catch (e) {}
-// (ready: only if it's worked out already, by this device or in the file; if not, undefined, and nothing's kept)
-function fitFor(body, S, g, ready = false) {
+  return hashStr(n + ':' + r4(a) + ':' + r4(b) + ':' + r4(c)); }
+function fitFor(body, S, g) {
   const key = body.ch + '|' + S + '|' + g.key; let b = FITS.get(key); if (b !== undefined) return b;
   const D = body.rag.digits && body.rag.digits[SIDE[S]]; b = null;
-  if (D) { const t0 = performance.now(); let how = 'made'; try { const obj = g.surf(), spec = hashStr(JSON.stringify(g.spec)), t = shapeNums(obj), sk = body.sig + '|' + S + '|' + g.key + '|' + spec + '|' + shapeSig(t), own = store()[sk], kept = own && own.length === 77 ? own : shipped(body, S, g, spec, t);
-    how = !kept ? 'made' : kept === own ? 'kept' : 'file'; if (!kept && ready) return undefined;
-    if (kept) b = { pen: kept[0], T: new THREE.Matrix4().fromArray(kept, 1), q: Float32Array.from(kept.slice(17)), kept: true };
+  if (D) { try { const obj = g.surf(), sk = body.sig + '|' + S + '|' + g.key + '|' + hashStr(JSON.stringify(g.spec)) + '|' + shapeSig(obj), kept = store()[sk];
+    if (kept && kept.length === 77) b = { pen: kept[0], T: new THREE.Matrix4().fromArray(kept, 1), q: Float32Array.from(kept.slice(17)), kept: true };
     else { const Sf = surfaceOf('fp|' + g.key, obj, g.spec.abs ? new THREE.Vector3(...g.spec.abs) : null); if (Sf) b = fitGrip(D, Sf, g.spec, 1);
       if (b && !b.T.elements.every(Number.isFinite)) b = null;
-      if (b) { STORE[sk] = [r4(b.pen), ...b.T.elements.map(r4), ...Array.from(b.q, r4)]; saveSoon(); if (globalThis.__FPFITS) globalThis.__FPFITS.push({ ch: body.ch, url: body.url, hands: body.nums, k: S + '|' + g.key, s: spec, t, f: STORE[sk] }); } }
-    if (b) b.Ti = b.T.clone().invert(); } catch (e) { console.warn('fparms grip', g.key, e); b = null; }
-    fitStats[how]++; if (fitStats.log.length < 400) fitStats.log.push([key, how, Math.round(t0), Math.round(performance.now() - t0)]); }
+      if (b) { STORE[sk] = [r4(b.pen), ...b.T.elements.map(r4), ...Array.from(b.q, r4)]; saveSoon(); } }
+    if (b) b.Ti = b.T.clone().invert(); } catch (e) { console.warn('fparms grip', g.key, e); b = null; } }
   FITS.set(key, b); return b;
 }
 // A grip fitted to SOMEBODY ELSE'S hand (a body in the world, holding a gun: js/tphold.js through js/sndguns.js), kept per
@@ -264,11 +238,8 @@ function pumpOther() {
 const QUEUE = []; let qOn = false;
 function pump() {
   if (qOn || !QUEUE.length) return; qOn = true;
-  // (never worked out while a round's being played (fpArms.hush, js/sndguns.js: half a second to a second each on a slow phone): only what's
-  // ready is taken then, and the rest (hard) wait for the shop or the round's end, the hands drawn the old way till they're done, as ever)
-  const go = () => { qOn = false; const quiet = !!(fpArms.hush && fpArms.hush()), i = quiet ? QUEUE.findIndex(x => !x.hard) : 0; if (i < 0) { qOn = true; setTimeout(() => { qOn = false; pump(); }, 500); return; }
-    const x = QUEUE.splice(i, 1)[0]; if (x) { const b = fpArms.bodies.get(x.ch); if (b && b.ready && fitFor(b, x.S, x.grip, quiet) === undefined) { x.hard = true; QUEUE.splice(i, 0, x); } } pump(); };
-  if (typeof requestIdleCallback === 'function') requestIdleCallback(go, { timeout: QUEUE[0].soon && fpArms.hush ? 300 : 2000 }); else setTimeout(go, 80);      // (soon: the gun in your hands, in S&D: done in the shop you bought it in, before the round)
+  const go = () => { qOn = false; const x = QUEUE.shift(); if (x) { const b = fpArms.bodies.get(x.ch); if (b && b.ready) fitFor(b, x.S, x.grip); } pump(); };
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(go, { timeout: 2000 }); else setTimeout(go, 80);
 }
 
 // ---------------------------------------------------------------- THE ARMS
@@ -339,7 +310,7 @@ export class FPArms {
   // grips likely to be needed soon, fitted in the background ([{ S, grip }])
   prefit(list, first = false) { if (!this.ch) return; const b = this.bodies.get(this.ch), add = [];
     for (const x of list) { if (!x || !x.grip) continue; const k = this.ch + '|' + x.S + '|' + x.grip.key; if (FITS.has(k)) continue;
-      const i = QUEUE.findIndex(q => q.k === k); if (i >= 0 && !first) continue; const q = i >= 0 ? QUEUE.splice(i, 1)[0] : { k, ch: this.ch, S: x.S, grip: x.grip }; if (first) q.soon = true; add.push(q); }
+      const i = QUEUE.findIndex(q => q.k === k); if (i >= 0) { if (!first) continue; QUEUE.splice(i, 1); } add.push({ k, ch: this.ch, S: x.S, grip: x.grip }); }
     if (!add.length) return; if (first) QUEUE.unshift(...add); else QUEUE.push(...add); if (b && b.ready) pump(); else if (b) b.whenReady = () => pump(); }
   get pending() { return QUEUE.length + (qOn ? 1 : 0) + WARMING.size; }      // (grips still to fit, shaders still to build, in the background)
   // is this grip fitted yet (or kept)?
