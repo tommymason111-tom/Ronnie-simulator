@@ -660,13 +660,13 @@ const hiCache = {};
 // (one piece of work per call: a food's shapes, then each of its bitten stages on its own, as a bite is a real cut)
 let warmList = null; const warmJobs = [];
 export function warmFood() {
-  if (!warmList) { warmList = []; for (let k = 1; k < 16; k++) for (const t of Object.keys(FOODS)) if (k === 1 || (biteable(FOODS[t]) && k < FOODS[t].bites)) warmList.push([t, k]); }      // (every food's first bite, then every second bite...)
+  if (!warmList) { warmList = Object.keys(FOODS).filter(t => HIALL[t]).map(t => [t, 0]); for (let k = 1; k < 16; k++) for (const t of Object.keys(FOODS)) if (k === 1 || (biteable(FOODS[t]) && k < FOODS[t].bites)) warmList.push([t, k]); }      // (every food's own shape first (0), so nothing's made on the spot as it's thrown or picked up; then every first bite, every second...)
   while (warmJobs.length) { try { warmJobs.shift()(); return true; } catch (e) {} }
   if (pumpCuts(6)) return true;      // (the bites, a slice at a time)
   if (biteBytes > BITE_CAP * 0.75) return false;      // (full enough: the rest are made when they're wanted)
   while (warmList.length) { const [type, k] = warmList[0], need = shapeNeeded(type);
     if (need && backroom.usable()) { if (!closeAway) fetchClose(type, need); return true; }      // (its close-up made in the back room first)
-    warmList.shift(); try { warmStages(type, sizedMesh(type, 0), warmJobs, k); return true; } catch (e) {} }
+    warmList.shift(); if (!k) return true; try { warmStages(type, sizedMesh(type, 0), warmJobs, k); return true; } catch (e) {} }
   return false;
 }
 // (is this food's close-up shape still to be made? A new model's (newitems.js): the shape it came with goes to the back room)

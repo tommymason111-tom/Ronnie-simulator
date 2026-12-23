@@ -124,9 +124,9 @@ async function warmOnce(renderer, scene, camera) {
     const n = renderer.info.programs.length, kids = o.children, mats = o.material; o.children = NO_KIDS; o.material = m;
     try { renderer.compile(o, camera, scene); } catch (e) { console.warn('shader warm-up', e); } finally { o.children = kids; o.material = mats; }
     made += renderer.info.programs.length - n;
-    if (made >= BATCH) { made = 0; await calm(renderer); t1 = performance.now(); if (GONE.has(scene)) return dropped(grp, mine); }
+    if (made >= BATCH) { made = 0; await calm(renderer); await getReady(renderer); t1 = performance.now(); if (GONE.has(scene)) return dropped(grp, mine); }
     else if (performance.now() - t1 > 8) { await rest(); t1 = performance.now(); if (GONE.has(scene)) return dropped(grp, mine); } }
-  await waitReady(renderer); if (GONE.has(scene)) return dropped(grp, mine);
+  await waitReady(renderer); await getReady(renderer); if (GONE.has(scene)) return dropped(grp, mine);
   // sunny places draw shadows too, with their own programs: one hidden 1-pixel frame with everything in it builds them
   if (renderer.shadowMap.enabled && !renderer.xr.isPresenting) {
     // (stand-ins that cast shadows too, one for each kind of shadow program: plain, instanced, a body with a skeleton,
