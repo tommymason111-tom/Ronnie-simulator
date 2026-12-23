@@ -649,6 +649,9 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
       // (and his own shapes' arrays, ~8MB: only his head and the model it came from, never the food (shared with the game's))
       const drop = (g) => { if (g && g.attributes) for (const a of [...Object.values(g.attributes), g.index]) if (a && a.array && !a.isInterleavedBufferAttribute) { a.array = new a.array.constructor(0); a.count = 0; } };
       drop(geo); gltf.scene.traverse(o => drop(o.geometry));
+      // (the food round him: put down, not emptied. He's held till the title's next wanted, and with him went six foods' close-ups, ~20MB,
+      // through a match that has no food in it: foods.js restFood)
+      for (const o of tray) { world.remove(o); o.clear(); } tray.length = 0; eating = dragging = null;
     },
     pause, resume,
     enterVR,
