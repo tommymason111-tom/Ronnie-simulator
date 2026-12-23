@@ -726,8 +726,11 @@ export const squadSome = (ids, n) => bodySome(ids.filter(id => SQUAD[id] && SQUA
 const CAST_ALL = Object.keys(SQUAD).filter(s => !SQUAD[s].playerOnly && SQUAD[s].model);
 export function neededFor(mode, place, players = [], room = false) {
   const all = { ids: CAST_ALL, any: 0 }, m = String(mode || ''), ids = players.filter(c => SQUAD[c] && SQUAD[c].model);
-  const N = m === 'date' ? { ids: [...CAST_ALL, 'ronnie'], any: 0 } : m.startsWith('snd') && !room ? { ids: [], any: 9 }      // (five a side, the bots whoever's in: snd.js balance. In a room every phone needs whoever the host picked: everyone)
-    : /^(date|snd|prophunt|imposter)/.test(m) ? all : /^boss/.test(m) ? { ids: ['noah', 'lewis', 'chloe'], any: 0 } : /^runpub/.test(m) ? { ids: ['lewis', 'ben', 'aidan', 'connor', 'chloe'], any: 0 }
+  const N = m === 'date' ? { ids: [...CAST_ALL, 'ronnie'], any: 0 } : m.startsWith('snd') && !room ? { ids: [], any: 9 }      // (five a side, the bots whoever's in: snd.js balance)
+    // (in a room: the players, then as many of the squad as make up ten, the same ones on every phone: the host's bots are whoever's made there first. The rest come down after)
+    : m.startsWith('snd') ? { ids: CAST_ALL.filter(c => !players.includes(c)).slice(0, Math.max(0, 10 - new Set(players).size)), any: 0 }
+    : /^(prophunt|imposter)/.test(m) ? { ids: [], any: 0 }      // (nobody in them but the players)
+    : /^boss/.test(m) ? { ids: ['noah', 'lewis', 'chloe'], any: 0 } : /^runpub/.test(m) ? { ids: ['lewis', 'ben', 'aidan', 'connor', 'chloe'], any: 0 }
     : m === 'bbq' ? { ids: ['ian', 'lewis'], any: 4 } : m === 'catch' ? { ids: ['harry'], any: 0 } : m === 'veggie' ? { ids: [], any: 6 }
     : /^(classic|bulkoff)/.test(m) ? { ids: [], any: 0 } : place === 'shop' ? { ids: ['oliver', 'aidanw'], any: 3 }      // (Lidl's staff: three on the tills)
     : /^(roam|everyone|intervention)$/.test(m) ? { ids: [], any: 0 } : all;      // (a game this doesn't know: everyone)
