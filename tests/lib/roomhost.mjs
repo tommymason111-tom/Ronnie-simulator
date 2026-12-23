@@ -63,7 +63,7 @@ export async function startRoomHost({ links = new Links(), port = 0, worker = pa
     for (const m of sock.got.splice(0)) out(m);      // (the welcome went out before the socket was wired up; over the pretend network like the rest)
     sock.send = (s) => { if (sock.closed) throw new Error('closed'); const a = process.hrtime.bigint(); out(s); stats.sendNs += process.hrtime.bigint() - a; };
     sock.close = (c, r) => { sock.closed = true; sock.code = c; sock.reason = r; toClient(2, () => { try { ws.close(c || 1000, r || ''); } catch (e) {} }); };      // (after anything sent before it, as a real close does)
-    if (link) links.track(link.key, { dead: false, cut(server) { this.dead = true; if (server === 'silent') { silent = true; try { ws.terminate(); } catch (e) {} return; } try { ws.terminate(); } catch (e) {} } });
+    if (link) links.track(link.key, { dead: false, cut(server) { this.dead = true; if (server === 'hang') { silent = true; return; } if (server === 'silent') { silent = true; try { ws.terminate(); } catch (e) {} return; } try { ws.terminate(); } catch (e) {} } });
     ws.on('message', (d) => { stats.in++; const m = d.toString(); stats.bytesIn += m.length; const t = typeOf(m), e = stats.byType[t] || (stats.byType[t] = [0, 0]); e[0]++; e[1] += m.length;
       toRoom(m.length, () => { if (sock.closed || silent) return; const s0 = stats.sendNs, a = process.hrtime.bigint(); R.room.webSocketMessage(sock, m); const ns = process.hrtime.bigint() - a - (stats.sendNs - s0); stats.ns += ns; if (ns > stats.maxNs) stats.maxNs = ns; }); });
     ws.on('close', () => { if (silent) return; if (!sock.closed) { sock.closed = true; stats.closes++; R.room.webSocketClose(sock, 1000, '', true); } });
