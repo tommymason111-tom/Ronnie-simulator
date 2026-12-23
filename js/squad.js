@@ -1067,7 +1067,8 @@ export class SquadMember extends Character {
   wormEm() { return this._wormEm || (this._wormEm = new EmotePlayer(this, this.scene, (txt, at, snd, sid) => {
     if (snd) sfx(snd, this.headPos(new THREE.Vector3()), 0.8, sid);
     if (this.dnPose !== 'worm' && /[A-Z]/.test(txt || '') && txt[0] !== '*') this.say(/WORM/.test(txt) ? 'worm' : txt, this._wormEm.t > 8 ? 4 : 3.9); })); }
-  wormStep(dt, t) { const em = this.wormEm(); if (t - dt <= 0) em.start('worm'); if (em.active) em.update(dt, false); }
+  // (started once per attack, by a flag: working it out from the clock missed the start at 60 frames a second, and he just stood there)
+  wormStep(dt) { const em = this.wormEm(); if (!this._wormOn) { this._wormOn = true; em.start('worm'); } if (em.active) em.update(dt, false); }
   // (Date Night: over and over, till he's told to stop)
   wormLoop(t) { const em = this.wormEm(), dt = Math.max(0, Math.min(0.1, t - (this._wormT ?? t))); this._wormT = t; if (!em.active) em.start('worm'); if (em.active) em.update(dt, false); }
 
@@ -1158,7 +1159,7 @@ export class SquadMember extends Character {
       r.pose.head.setFromAxisAngle(_v.set(1, 0, 0), Math.sin(this.t * 4) * 0.08);
       if (this.attack === 'bbq') this.signPose(this.t, ctx);
       if (this.announceT <= 0) {                           // ...then the attack itself
-        this.signT = this.attack === 'worm' ? wormLen() : SIGN_T[this.attack] ?? 1.6; this.signDur = this.signT;
+        this.signT = this.attack === 'worm' ? wormLen() : SIGN_T[this.attack] ?? 1.6; this.signDur = this.signT; this._wormOn = false;
         if (this.attack !== 'bbq') this.startAttackProps();
         // (the attack's effect itself is fired by the director, so it always lands)
       }
@@ -1169,7 +1170,7 @@ export class SquadMember extends Character {
       const st = this.signDur - this.signT;
       if (this.attack === 'siu' && st > 0.3 && st < 0.9) this.rag.yaw += Math.PI * dt / 0.6;     // the spin in the air
       else this.turnTo(Math.atan2(ctx.head.x - this.pos.x, ctx.head.z - this.pos.z), dt, this.attack === 'siu' ? 2 : 7);
-      if (this.attack === 'worm') this.wormStep(dt, st); else this.signPose(st, ctx);
+      if (this.attack === 'worm') this.wormStep(dt); else this.signPose(st, ctx);
       return;
     }
     // attacks that are the whole move
