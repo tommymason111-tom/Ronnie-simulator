@@ -10,9 +10,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: imp, t: "demo4g", b: chromium, DEMO: "match", DEMO_MODE: "imposter", DEMO_NET: "g4", DEMO_ROOM: "live" }
-          - { n: ph, t: "demo4g", b: chromium, DEMO: "match", DEMO_MODE: "prophunt", DEMO_NET: "g4", DEMO_ROOM: "live", DEMO_LIVE: "60" }
-          - { n: all, t: "demo4g", b: chromium, DEMO: "match", DEMO_MODE: "everyone", DEMO_NET: "g4", DEMO_ROOM: "live" }
+          - { n: imp, t: "demo4g", b: chromium, DEMO: "match", DEMO_MODE: "imposter", DEMO_NET: "g4" }
+          - { n: ph, t: "demo4g", b: chromium, DEMO: "match", DEMO_MODE: "prophunt", DEMO_NET: "g4", DEMO_LIVE: "60" }
+          - { n: all, t: "demo4g", b: chromium, DEMO: "match", DEMO_MODE: "everyone", DEMO_NET: "g4" }
           - { n: load, t: "demo4g", b: chromium, DEMO: "load" }
     defaults:
       run:
@@ -31,4 +31,3 @@ jobs:
           DEMO_LIVE: ${{ matrix.DEMO_LIVE }}
           DEMO_MODE: ${{ matrix.DEMO_MODE }}
           DEMO_NET: ${{ matrix.DEMO_NET }}
-          DEMO_ROOM: ${{ matrix.DEMO_ROOM }}
