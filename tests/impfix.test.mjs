@@ -126,8 +126,8 @@ export default async function () {
       I.__pos.set(B.id, V(FUSE.at[0] + 8, FUSE.at[1])); I.hostIn('imF', { k: 'lights' }, B.id); const far = !!I.sab; I.__pos.set(B.id, V(...FUSE.at)); I.hostIn('imF', { k: 'lights' }, B.id);
       return { on, ghost, far, fixed: !I.sab }; }, gap.v1);
     ok(() => fix.on && fix.ghost && fix.far && fix.fixed, `9: the lights fixed by a ghost (or from across the pub), or not by the living at the fuse box: ${JSON.stringify(fix)}`);
-    const gone = await ev(async () => { const I = RS.director.imposter, bots = window.__fakes.bots, G = bots.filter(x => !x.im.imp && x.alive).pop(); window.__frames.length = 0; I.hostGone(G.id); await new Promise(r => setTimeout(r, 1500));
-      const heard = bots.filter(x => x !== G && window.__frames.some(([u, d]) => u.includes(x.pid) && d.includes('"imGone"') && d.includes(G.id))).length; return { heard, of: bots.length - 1, left: I.players.get(G.id).left, id: G.id }; });
+    const gone = await ev(async () => { const I = RS.director.imposter, bots = window.__fakes.bots, G = bots.filter(x => !x.im.imp && x.alive).pop(); window.__frames.length = 0; I.hostGone(G.id); const t0 = performance.now(), hear = () => bots.filter(x => x !== G && window.__frames.some(([u, d]) => u.includes(x.pid) && d.includes('"imGone"') && d.includes(G.id))).length; while (hear() < bots.length - 1 && performance.now() - t0 < 20000) await new Promise(r => setTimeout(r, 250));      // (seconds a frame on GitHub's machines)
+      const heard = hear(); return { s: Math.round((performance.now() - t0) / 100) / 10, heard, of: bots.length - 1, left: I.players.get(G.id).left, id: G.id }; });
     ok(() => gone.heard === gone.of && gone.left, `6: someone gone wasn't told to everyone: ${JSON.stringify(gone)}`);
 
     // ---- 9: the fake players report a body, sabotage, fix the lights and use a trapdoor (their own play, run by hand)
@@ -152,8 +152,9 @@ export default async function () {
 
     // ---- 9: a player who joins mid-game is dealt in, one of the faithful with jobs
     const before = await ev(() => RS.director.imposter.bar.total);
-    await ev((n) => window.__fakes.set(n + 1), N);
-    const joined = await p.waitForFunction(() => { const I = RS.director.imposter, x = window.__fakes.bots[window.__fakes.bots.length - 1]; return x.id && x.im && x.im.role && I.players.has(x.id); }, null, { timeout: 30000, polling: 500 }).then(() => true, () => false);
+    const tj = Date.now(); await ev((n) => window.__fakes.set(n + 1), N);
+    const joined = await p.waitForFunction(() => { const I = RS.director.imposter, x = window.__fakes.bots[window.__fakes.bots.length - 1]; return x.id && x.im && x.im.role && I.players.has(x.id); }, null, { timeout: 90000, polling: 500 }).then(() => true, () => false);
+    console.log(`  impfix: gone, heard by all in ${gone.s}s; a joiner dealt in ${((Date.now() - tj) / 1000).toFixed(1)}s after joining`);      // (three rounds of messages at the referee's own two-second beat, which is game time: 20 to 30 seconds at half a second a frame)
     const join = await ev(() => { const I = RS.director.imposter, x = window.__fakes.bots[window.__fakes.bots.length - 1], q = x.id && I.players.get(x.id); return { imp: x.im && x.im.imp, tasks: q ? q.tasks.length : 0, theirs: x.im ? x.im.tasks.length : 0, total: I.bar.total }; });
     ok(() => joined && join.imp === false && join.tasks > 0 && join.theirs === join.tasks && join.total === before + join.tasks, `9: someone who joined mid-game wasn't dealt in with jobs: ${JSON.stringify(join)}`);
 
