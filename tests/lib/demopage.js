@@ -97,6 +97,8 @@
     hookNet(n); hookBodies(n);
     note('mode', d.fullMode || d.mode); note('line', n.status); note('hosting', !!n.host); note('hostId', n.hostId); note('in', n.players.size + 1);
     const m = s || d.imposter || d.prophunt || null; note('phase', m ? `${m.round || 0} ${m.phase}` : '-'); if (s) { const me = s.mine(); note('alive', !!(me && me.alive)); note('sc', s.sc ? `${s.sc.R}-${s.sc.B}` : '-'); }
+    // (whose bodies are made, of S&D's bots and the players: a page just loaded again is short of them for a while)
+    if (s && t - (D.bodyT || 0) > 100) { D.bodyT = t; try { let b = 0, bm = 0, q = 0, qm = 0; for (const f of s.F.values()) if (f.bot) { b++; const u = s.puppets.get(f.id); if (u && u.c && u.c.rag && u.c.rag.mesh) bm++; } for (const o of n.players.values()) { q++; const v = o.avatar; if (v && v.c && v.c.rag && v.c.rag.mesh) qm++; } note('bodies', `${bm}/${b} bots, ${qm}/${q} players`); note('cover', s.covering ? 'up' : 'gone'); } catch (e) { note('bodies', '?'); } }
     if (R.renderer.info && R.renderer.info.programs && R.renderer.info.programs.length !== nProg) { D.prog.push([Math.round(t), R.renderer.info.programs.length - nProg]); nProg = R.renderer.info.programs.length; }
     if (t - lastPing > 1000) { lastPing = t; if (n.status === 'on' && n.rtt) D.pings.push(Math.round(n.rtt)); }
     drawing = !!(D.on && D.opt.draw && t - drew > D.opt.draw); if (drawing) drew = t;

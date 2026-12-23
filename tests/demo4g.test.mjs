@@ -114,6 +114,19 @@ function clean(C, R, tag) {
   for (const p of R.pages) { C.ok(!p.crashed, `${tag} ${p.key}: the page crashed`); C.ok(!p.errors.length, `${tag} ${p.key}: page errors: ${[...new Set(p.errors)].slice(0, 3).join(' | ')}`); const cr = p.crashes.filter(c => !/^(start|hang)$/.test(c.k)); p.realCrashes = cr.length; C.ok(!cr.length, `${tag} ${p.key}: crash reports: ${JSON.stringify(cr.slice(0, 2)).slice(0, 400)}`); for (const c of p.crashes.filter(c => c.k === 'hang')) say(`${tag}: ${p.key} "${c.m}" ${c.t}s in (this machine building a level, if it's while loading)`); C.ok(!p.D.errs, `${tag} ${p.key}: the test's own pilot broke: ${JSON.stringify(p.D.marks.filter(m => m[1] === 'pilot error').slice(0, 1))}`); }
   return R.pages.reduce((a, p) => a + p.crashed + p.realCrashes, 0); }
 
+// a page loaded again in the middle of a round: when it could do what, and each time it was held up for 300ms or more: the page's own work or
+// waiting (the graphics, or something else on this machine), in which function, how many bodies it had. x: { t0, back, to, w, same }
+function reloadTold(R, G, x, bits) {
+  const M = G.D.marks.filter(m => m[0] >= x.t0), find = (k, v) => M.find(m => m[1] === k && (v == null || v(String(m[2])))), T = (m) => m ? m[0] : null, sec = (t) => t == null ? 'never' : s1(t - x.t0), last = (k, t) => { let r = '-'; for (const m of M) if (m[1] === k && m[0] <= t) r = m[2]; return r; };
+  const up = T(find('play', v => v === 'up')), run = T(find('playing')), dealt = T(find('phase', v => !/wait|^-$/.test(v))), alive = T(find('alive', v => v === 'true')), all = T(M.find(m => m[1] === 'bodies' && /^(\d+)\/\1 bots, (\d+)\/\2 /.test(m[2]) && m[0] >= (dealt || 0)));
+  say(`reload ${G.key}: PLAY up ${sec(up)}, in the game ${sec(run)}, in the round ${sec(dealt)}, PICKING TEAMS gone ${sec(T(find('cover', v => v === 'gone')))}, the test calls it back ${sec(x.back)}, up and playing again ${sec(alive)}, everybody's body made ${sec(all)}${x.w ? '' : ' (stopped waiting)'}; watched until ${sec(x.to)}${x.same ? '' : '; A NEW PROCESS: the own work before it was back is not to be trusted'}`);
+  say(`reload ${G.key}: bodies: ${M.filter(m => m[1] === 'bodies').map(m => `${sec(m[0])} ${m[2]}`).slice(0, 40).join('; ')}`); say(`reload ${G.key}: rounds: ${M.filter(m => m[1] === 'phase').map(m => `${sec(m[0])} ${m[2]}`).slice(0, 20).join('; ')}`);
+  const lap = (L, l) => (L || []).reduce((a, [f, t]) => a + Math.max(0, Math.min(t, l.t + l.ms) - Math.max(f, l.t)), 0), H = G.D.long.filter(l => l.t >= x.t0 && l.t < x.to).map(l => { const wall = l.ms - (l.draw || 0), c = cpuIn(G, l.t, l.t + l.ms); return { t: l.t, ms: l.ms, by: l.by, wall, own: c ? Math.max(0, Math.min(wall, Math.round(c[0]))) : null, test: lap(G.cuts, l) > l.ms * 0.5 ? 'THE TEST\'S PROFILER' : lap(G.stops, l) > l.ms * 0.5 ? 'THE WHOLE MACHINE STOPPED' : '' }; }).filter(l => l.wall >= 300);
+  const stage = (name, a, b, n) => { if (a == null || b == null || b <= a) return null; const L = H.filter(l => l.t >= a && l.t < b && !l.test), sum = (f) => L.reduce((q, l) => q + f(l), 0), wall = sum(l => l.wall), own = sum(l => l.own || 0), w = L.reduce((q, l) => Math.max(q, l.wall), 0);
+    say(`reload ${G.key}: ${name} (${s1(b - a)}): held 300ms or more ${L.length} times, ${s1(wall)} in all: ${s1(own)} its own work, ${s1(wall - own)} waiting; longest ${s1(w)}`); for (const l of H.filter(l => l.t >= a && l.t < b).sort((p, q) => q.wall - p.wall).slice(0, n).sort((p, q) => p.t - q.t)) say(`reload ${G.key}:   ${sec(l.t)} held ${l.wall}ms, own work ${l.own == null ? '?' : l.own}ms${l.test ? ' ' + l.test : ''}; round ${last('phase', l.t)}; bodies ${last('bodies', l.t)} -> ${last('bodies', l.t + l.ms + 400)}: ${hot(G, l.t, l.ms) || (l.by || []).join(' / ') || '?'}`); return { n: L.length, wall, own, w }; };
+  stage('loading, before PLAY', x.t0, up, 5); stage('from PLAY to in the round', up, dealt || x.back, 12); const on = stage('from in the round to up and playing', dealt, alive || x.to, 20), z = alive ? stage('once playing', alive, x.to, 12) : null;
+  bits.push(`after a reload: PLAY ${sec(up)}, in the round ${sec(dealt)}, playing ${sec(alive)}, all bodies ${sec(all)}, held in the round before playing ${on ? `${on.n} times ${s1(on.wall)} (own ${s1(on.own)}, longest ${s1(on.w)})` : '-'}, once playing ${z ? `${z.n} times ${s1(z.wall)} (own ${s1(z.own)}, longest ${s1(z.w)})` : '-'}`); }
+
 const RUN = {
   async match(C) {
     const R = await demoRoom();
@@ -127,7 +140,7 @@ const RUN = {
   // ---- lines lost and found
   async drop(C) {
     const R = await demoRoom({ real: process.env.DEMO_REAL ? REAL : 2 }),      // (two real games unless told: with three, the machine's own hold-ups swamped the seconds)
-      bits = [], G = R.G[0], held = [];      // (held: [what, from, to]: stretches to say what was holding each page up)
+      bits = [], G = R.G[0], held = []; let again = null;      // (held: [what, from, to]: stretches to say what was holding each page up)
     try {
       await begin(C, R, 'drop'); const going = { snd: 'live', imposter: 'play', prophunt: 'seek' }[kind()];
       const live = (secs = 300) => waitFor(async () => { const HP = await hostOf(R), h = await look(HP); if (h.phase === 'over') { await ev(HP, () => document.getElementById('over-again').click()); await R.ready(C, 'drop'); await sleep(4000); await begin(C, R, 'drop'); return null; } return !going || h.phase === going ? h : null; }, secs, 300);      // (the game's over: the host puts it on again)
@@ -174,7 +187,9 @@ const RUN = {
       // the page loaded again in the middle of the game (PLAY tapped as soon as it's up)
       { let t0 = 0; const x = await lose('page reload', G, 0, async () => { t0 = nowT(); G.pid0 = G.pid; await G.reload({ waitUntil: 'domcontentloaded', timeout: 120000 }); await ev(G, () => window.__dm.tapPlay()); });
         if (x) { await R.take(); const m = G.D.marks.filter(m => m[0] > t0), when = (f) => { const k = m.find(f); return k ? k[0] - t0 : null; }, joined = when(m => m[1] === 'welcome' || (m[1] === 'line' && m[2] === 'on')), play = when(m => m[1] === 'play' && m[2] === 'up'), c = play ? (cpuIn(G, t0, t0 + play) || [null])[0] : null;
-          word('page reload', x); bits.push(`(of it: PLAY up ${s1(play)}, then in ${s1(x.r && play != null ? x.r.ms - play : null)}${c ? `; the page's own work ${s1(c)}` : ''}; no download counted)`); say(`drop page reload: in the room ${s1(joined)}, PLAY up ${s1(play)}`); await findPid(G); await ev(G, (o) => window.__dm.start(o), { pilot: 77, pr: 0.5 }); } }
+          word('page reload', x); bits.push(`(of it: PLAY up ${s1(play)}, then in ${s1(x.r && play != null ? x.r.ms - play : null)}${c ? `; the page's own work ${s1(c)}` : ''}; no download counted)`); say(`drop page reload: in the room ${s1(joined)}, PLAY up ${s1(play)}`); await findPid(G); await ev(G, (o) => window.__dm.start(o), { pilot: 77, pr: 0.5 });
+          // (told to look at the reload: watched until it's up again in a round with everybody's body made, and a while longer)
+          if (only || process.env.DEMO_AFTER) { const w = await waitFor(async () => { await R.take(); const v = await look(G), bd = G.D.marks.filter(m => m[0] > t0 && m[1] === 'bodies').pop(), all = bd && /^(\d+)\/\1 bots, (\d+)\/\2 /.test(bd[2]); return v.run && v.F && v.F[v.me] && v.F[v.me][1] && all; }, +(process.env.DEMO_AFTER || 200), 500); await sleep(20000); again = { t0, back: x.r ? t0 + x.r.ms : null, to: nowT(), w, same: G.pid === G.pid0 }; } } }
       // the host's
       const hd0 = nowT(), hd = await lose('host line dead 5s', await hostOf(R), 5000, async () => { const p = await hostOf(R); L.outage(p.key, 5000); L.cut(p.key, { server: 'hang' }); });
       word('host line dead 5s', hd); if (hd) held.push(['host line dead 5s', hd0, nowT()]);
@@ -186,6 +201,7 @@ const RUN = {
         say(`drop ${tag}: ${p.key}'s page over ${s1(to - from)}: ${f.n} freezes over 100ms of its own work, ${s1(f.list.reduce((n, l) => n + l.own, 0))} of it in all; ${f.waits.length} long waits, ${s1(f.waits.reduce((n, w) => n + w.wall, 0))} on the clock with ${s1(f.waits.reduce((n, w) => n + w.own, 0))} of its own work`);
         for (const l of f.list.slice().sort((a, b) => b.own - a.own).slice(0, 5)) say(`drop ${tag}: ${p.key} own work ${l.own}ms (${l.wall}ms on the clock) ${at(l.t)}: ${hot(p, l.t, l.ms) || l.by || '?'}`);
         for (const w of f.waits.slice().sort((a, b) => b.wall - a.wall).slice(0, 5)) say(`drop ${tag}: ${p.key} waited ${w.wall}ms with ${w.own}ms of its own work ${at(w.t)}: ${hot(p, w.t, w.ms) || '?'}`); }
+      if (again) reloadTold(R, G, again, bits);
       const a = await agree(R, 15); C.ok(!a.bad.length, `drop: at the end the games disagree: ${a.bad.slice(0, 4).join(' | ')}`); await R.take(); const crashes = clean(C, R, 'drop'), net = netLate(R);
       line('drop', [...bits, a.bad.length ? 'DISAGREE at the end: ' + a.bad[0].slice(0, 120) : 'every game agrees at the end', `crashes ${crashes}`, `machine: sum ${R.pages.map(p => p.speed).join('/')}ms, node late ${net.node}ms`]);
     } finally { await R.close(); }
