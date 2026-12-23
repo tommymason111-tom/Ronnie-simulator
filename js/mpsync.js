@@ -18,9 +18,11 @@ import { toYou } from './youname.js';
 import { track } from './awards.js';
 import { roomNum } from './roomopts.js';
 import { juice } from './juice.js';
+import { NEW_ON } from './newitems.js';
 import { holdItem, holdsPost } from './grips.js';      // (what other players hold, in their bodies' hands)
 
 const TYPES = Object.keys(FOODS);
+const PLAIN = { lager: 'pint', crushed: 'can' };      // (the new item models' own things, js/newitems.js: what somebody without them switched on sees instead)
 const SNAP_HZ = 20;             // (the host's word on everything, 20 times a second: only what's changed, the whole lot once a second)
 const q3 = (v) => Math.round(v * 1000) / 1000, q2 = (v) => Math.round(v * 100) / 100;
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
@@ -81,6 +83,7 @@ export class MPSync {
     const D = room.dormant;
     if (D) { const wake0 = D.wake.bind(D);
       D.wake = (its, e) => { const i = D.entries.indexOf(e);
+        if (this.on && !this.host && e.own && !this.hostNew) return null;      // (a full pint only the new item models have, and the host hasn't got them: it stays on its table)
         if (this.on && !this.host) { e.woken = true; for (const im of e.group.meshes) { im.setMatrixAt(e.index, new THREE.Matrix4().makeScale(0, 0, 0)); im.instanceMatrix.needsUpdate = true; } this.net.send({ t: 'wake', i }); return null; }
         const it = wake0(its, e); if (this.on) this.net.send({ t: 'woke', i }); return it; }; }
     // speech: a host's character speaking tells everyone what they said
@@ -260,10 +263,10 @@ export class MPSync {
       if (!full && it.remoteOwner) continue;      // (someone else has it: they're telling everyone where it is)
       it.netSent = true;
       const r = it.obj.quaternion, s = it.obj.scale.x;
-      its.push([it.nid, TYPES.indexOf(it.type), it.variant || 0, q3(it.pos.x), q3(it.pos.y), q3(it.pos.z), q2(r.x), q2(r.y), q2(r.z), q2(r.w), q2(s), it.empty ? 1 : 0, it.heldBy ? (it.heldBy.remote || 'h') : 0, it.bitesLeft]);      // (bites left: everyone sees the bites out of it)
+      its.push([it.nid, TYPES.indexOf(PLAIN[it.type] || it.type), it.variant || 0, q3(it.pos.x), q3(it.pos.y), q3(it.pos.z), q2(r.x), q2(r.y), q2(r.z), q2(r.w), q2(s), it.empty ? 1 : 0, it.heldBy ? (it.heldBy.remote || 'h') : 0, it.bitesLeft, ...(PLAIN[it.type] ? [TYPES.indexOf(it.type)] : [])]);      // (bites left: everyone sees the bites out of it; last, what it really is, for somebody who has the new models too)
     }
     if (full || chars.length || its.length) this.net.send({ t: 'snap', c: chars, i: its, full: full ? 1 : 0, ts: Math.round(performance.now()) });      // (nothing's moved: nothing sent. An empty one went to everyone 20 times a second)
-    if ((this.dirT -= 1 / SNAP_HZ) <= 0) { this.dirT = 0.5; const d = this.director; this.net.send({ t: 'dir', mode: d.fullMode || d.mode, left: d.timeLeft, hud: d.hud(), running: d.running }); }
+    if ((this.dirT -= 1 / SNAP_HZ) <= 0) { this.dirT = 0.5; const d = this.director; this.net.send({ t: 'dir', mode: d.fullMode || d.mode, left: d.timeLeft, hud: d.hud(), running: d.running, ...(NEW_ON ? { nm: 1 } : {}) }); }
   }
   // food anyone throws hits the other players too
   remoteHits() {
@@ -354,10 +357,10 @@ export class MPSync {
     // the food
     const listed = new Set();
     for (const r of m.i) {
-      const [nid, ti, v, x, y, z, qx, qy, qz, qw, s, empty, held, bl] = r; listed.add(nid);
-      if (this.dead.has(nid) || !TYPES[ti]) continue;      // (a thing this game doesn't have: the new item models' pint of lager or crushed can, from a player with them switched on)
+      const [nid, ti, v, x, y, z, qx, qy, qz, qw, s, empty, held, bl, nt] = r, type = TYPES[nt] || TYPES[ti]; listed.add(nid);
+      if (this.dead.has(nid) || !type) continue;      // (a thing this game doesn't have)
       let it = this.byNid.get(nid);
-      if (!it || it.dead) { this.mirroring = true; try { it = this.items.spawn(TYPES[ti], new THREE.Vector3(x, y, z), null, v); } finally { this.mirroring = false; } it.netMirror = true; it.nid = nid; this.byNid.set(nid, it); it.obj.quaternion.set(qx, qy, qz, qw); it.resting = true; it.spawnScale = 1; }
+      if (!it || it.dead) { this.mirroring = true; try { it = this.items.spawn(type, new THREE.Vector3(x, y, z), null, v); } finally { this.mirroring = false; } it.netMirror = true; it.nid = nid; this.byNid.set(nid, it); it.obj.quaternion.set(qx, qy, qz, qw); it.resting = true; it.spawnScale = 1; }
       if (typeof bl === 'number' && bl < it.bitesLeft) it.setBites(bl);      // (someone's had a bite: only ever fewer, so a late snapshot never puts one back)
       if (this.heldLocally(it) || it.ownedHere || (it.ownerId && performance.now() - (it.ownSeen || 0) < 600)) continue;      // (mine, or someone else's who's telling us where it is)
       it.netT = { p: new THREE.Vector3(x, y, z), q: new THREE.Quaternion(qx, qy, qz, qw), s };
@@ -369,7 +372,7 @@ export class MPSync {
     const at = c.headPos(new THREE.Vector3()); if (this.player && this.player.head && at.distanceTo(this.player.head) > TALK_RANGE) return;      // (someone talking near another player, not you: not your conversation)      // (a real voice: the bubble comes up as the sound starts, here too: voices.js)
     const text = toYou(m.text);      // (the host's line as written, to Ron: your own name in it)
     if (!voiceLine(c.id, text, c.headPos(new THREE.Vector3()), { key: 'npc_' + c.id, onStart: (dur) => c.showLine(text, 3, dur) })) c.showLine(text, 3, 0); }
-  on_dir(m) { if (this.host) return; const d = this.director; d.hostHud = m.hud; d.timeLeft = m.left; if (m.mode && m.mode !== (d.fullMode || d.mode) && d.startRemote) d.startRemote(m.mode); }
+  on_dir(m) { if (this.host) return; this.hostNew = !!m.nm; const d = this.director; d.hostHud = m.hud; d.timeLeft = m.left; if (m.mode && m.mode !== (d.fullMode || d.mode) && d.startRemote) d.startRemote(m.mode); }
   on_woke(m) { const D = this.room.dormant; if (!D) return; const e = D.entries[m.i]; if (e && !e.woken) { e.woken = true; for (const im of e.group.meshes) { im.setMatrixAt(e.index, new THREE.Matrix4().makeScale(0, 0, 0)); im.instanceMatrix.needsUpdate = true; } } }
   // the game's over: the host's receipt, with YOUR score on it (it carried the host's own EAT SCORE, size and records)
   on_end(m) { if (this.host) return; this.director.running = false;

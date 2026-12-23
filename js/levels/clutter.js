@@ -8,7 +8,7 @@ import { canvasTex } from '../textures.js';
 import { label, walkersBag } from '../brands.js';
 import { canGeo as energyGeo, canMat, CAN_H } from '../energycan.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { NEW_ON, footOf, displayParts } from '../newitems.js';
+import { NEW_ON, footOf, displayParts, sceneParts } from '../newitems.js';
 
 const BRANDS = [
   { energy: 0 }, { energy: 1 }, { energy: 2 },      // (MONSTER ENERGY: energycan.js's 500ml cans, the classic, JUICED MANGO LOCO, ULTRA WHITE)
@@ -153,6 +153,10 @@ function newOf(kind, v) {
   const n = kind === 'can' || kind === 'canLying' ? { type: 'can', v: NEW_CAN[b] } : kind === 'canCrushed' ? { type: 'crushed', v: NEW_CRUSHED[b] } : kind === 'bottle' || kind === 'bottleLying' ? { type: v % 2 ? 'cider' : 'beer', v: 0 } : null;
   if (!n) return null; n.parts = displayParts(n.type, n.v); n.f = footOf(n.type, n.v); return n.parts && n.f ? n : null;
 }
+// (and the pizza boxes and crisp packets: shut, open with the pizza in, and the packet laid on its back)
+const BAG_FLAT = new THREE.Matrix4().makeTranslation(0, 0.031, 0).multiply(new THREE.Matrix4().makeRotationX(-Math.PI / 2)).multiply(new THREE.Matrix4().makeScale(1.5, 1.5, 1.5));
+const SCENE = { pizza: ['pizza_box'], pizzaOpen: ['pepperoni_pizza'], crisps: ['walkers_snack_bag', BAG_FLAT] };
+function newScene(kind) { const s = SCENE[kind], parts = s && sceneParts(s[0]); return parts ? { parts, local: s[1] || null } : null; }
 const _zero = new THREE.Matrix4().makeScale(0, 0, 0), _w = new THREE.Vector3();
 
 export class Clutter {
@@ -203,7 +207,9 @@ export class Clutter {
         M.compose(V.set(it.x, it.y, z), Q, scl || S); if (local) M.multiply(local);
         const pk = part(key, geo, mat); ent.parts.push([key, pk.m.length]); pk.m.push(M.clone());
       };
-      const nt = newOf(it.kind, it.v);
+      const nt = newOf(it.kind, it.v), ns = !nt && NEW_ON ? newScene(it.kind) : null;
+      if (ns) { ns.parts.forEach(([geo, mat], i) => place('n' + it.kind + '_' + i, geo, mat, ns.local)); }
+      else
       if (nt) { ent.nt = nt; ent.yaw = it.yaw; const lying = it.kind === 'canLying' || it.kind === 'bottleLying', up = new THREE.Matrix4().makeTranslation(0, nt.f.foot, 0);
         nt.parts.forEach(([geo, mat], i) => place('n' + nt.type + nt.v + '_' + i, geo, mat, lying ? layDown(nt.f.r, nt.f.h / 2).multiply(up) : up));
       } else if (it.kind === 'can' || it.kind === 'canLying' || it.kind === 'canCrushed') {
