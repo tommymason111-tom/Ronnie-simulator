@@ -35,6 +35,16 @@ export default async function () {
       { const [n, got, say] = make((m, n) => { if (m.k === 2) throw new Error('bad one'); if (m.k === 3) n.recv('{"t":"x","k":9}'); }); say(0); n.hold(); for (let k = 1; k <= 5; k++) say(k); out.kept = got.join(); n.release(); say(6); await wait(60); say(7); out.order = got.join(); }
       { const [n, got, say] = make((m, n) => { if (m.k === 2) n.hold(); }); n.hold(); for (let k = 1; k <= 4; k++) say(k); n.release(); await wait(60); say(5); out.again = got.join(); n.release(); await wait(60); out.all = got.join(); }
       window.removeEventListener('error', quiet, true); return out; });
+    // A GAME LEFT WHILE SOMETHING WAITS ITS TURN (js/lifetime.js clears a game's timers when it ends): the wait still ends. It
+    // didn't, now and then: the shader queue stood still for good, and every later game on the page was held in memory
+    const left = await p.evaluate(async () => { const { breath } = await import('./js/breath.js'), { settled, drawInTurns, FRAMES } = await import('./js/drawturns.js'), THREE = await import('three');
+      const gl = { SYNC_GPU_COMMANDS_COMPLETE: 1, TIMEOUT_EXPIRED: 2, fenceSync: () => 1, flush() {}, deleteSync() {}, clientWaitSync: () => 0 }, rend = { getContext: () => gl, getRenderTarget: () => null, setRenderTarget() {}, setScissorTest() {}, setScissor() {}, setViewport() {}, getViewport: v => v, render() {}, shadowMap: {} };
+      const sc = new THREE.Scene(); sc.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial()));
+      window.__life.begin(); FRAMES.on = true;
+      const P = { 'a turn (breath.js)': Promise.all(Array.from({ length: 9 }, () => breath())), 'the chip catching up (drawturns.js settled)': settled(rend), 'a turn before a frame (drawturns.js FRAMES)': drawInTurns(rend, sc, new THREE.PerspectiveCamera(), { dot: true }) };
+      await new Promise(q => { const c = new MessageChannel(); c.port1.onmessage = q; c.port2.postMessage(0); }); window.__life.end();
+      const stuck = []; for (const k in P) if (!await Promise.race([P[k].then(() => true, () => true), new Promise(q => setTimeout(q, 1500, false))])) stuck.push(k); FRAMES.on = false; FRAMES.q.length = 0; return stuck; });
+    C.ok(!left.length, `left waiting for ever by a game that ended: ${left.join(', ')} (lifetime.js PERSIST)`);
     console.log('  ' + JSON.stringify(r) + ' ' + JSON.stringify(n));
     C.ok(n.kept === '0' && n.order.replace(/,9/, '') === '0,1,2,3,4,5,6,7' && n.told === 1, `held messages: heard ${n.order} (0 to 7 in order, and 9 once), ${n.told} error(s) reported (1)`);
     C.ok(n.again === '1,2' && n.all === '1,2,3,4,5', `held again part-way: ${n.again}, then ${n.all}`);
