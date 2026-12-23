@@ -45,7 +45,7 @@ const VERT = `#version 300 es
 void main() { gl_Position = vec4(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0, 0.0, 1.0); }`;
 const FRAG = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D; precision highp usampler2D;
-uniform sampler2D src; uniform usampler2D tab; uniform int lod, shapes; uniform ivec2 size; out uvec4 o;
+uniform sampler2D src; uniform usampler2D tab; uniform int lod, shapes; uniform ivec2 size; uniform vec2 cut; out uvec4 o;
 vec3 enc(vec3 l) { return floor(mix(1.055 * pow(max(l, vec3(0.0031308)), vec3(1.0 / 2.4)) - 0.055, l * 12.92, lessThanEqual(l, vec3(0.0031308))) * 255.0 + 0.5); }
 uint rev(uint v) { v = ((v >> 1) & 0x55555555u) | ((v & 0x55555555u) << 1); v = ((v >> 2) & 0x33333333u) | ((v & 0x33333333u) << 2); v = ((v >> 4) & 0x0f0f0f0fu) | ((v & 0x0f0f0f0fu) << 4);
   v = ((v >> 8) & 0x00ff00ffu) | ((v & 0x00ff00ffu) << 8); return (v >> 16) | (v << 16); }
@@ -121,7 +121,7 @@ void main() {
     // the best ends for those steps, for the next go
     float det = saa * sbb - sab * sab; if (err == 0.0 || abs(det) < 1e-4) break; A = (xa * sbb - xb * sab) / det; B = (xb * saa - xa * sab) / det;
   }
-  bool two = false; for (int k = 0; k < 2; k++) if (best > (k == 0 ? 500.0 : 1500.0)) { if (shared2(best, k == 1)) two = true; } else break;
+  bool two = false; for (int k = 0; k < 2; k++) if (best > (k == 0 ? cut.x : cut.y)) { if (shared2(best, k == 1)) two = true; } else break;
   if (two) return;
   // packed: 4 x 4 steps of 16, one set of ends, plain colour; the ends as a run of six (trit + 6 bits); the steps from the far end backwards
   uvec2 s = uvec2(0x242u | (8u << 13), 0u); int n = 17; uint v[6]; v[0] = bA.r; v[1] = bB.r; v[2] = bA.g; v[3] = bB.g; v[4] = bA.b; v[5] = bB.b;
@@ -132,53 +132,113 @@ void main() {
   o = uvec4(s.x, s.y, rev(w1), rev(w0));
 }`;
 
-const KIT = new WeakMap();      // (each renderer's own: the shader, its table, where the blocks are drawn; false: it can't)
-function kitOf(renderer) {
-  if (KIT.has(renderer)) return KIT.get(renderer);
-  const gl = renderer.getContext(); let k = false;
-  try { const x = gl instanceof WebGL2RenderingContext && !gl.isContextLost() && gl.getExtension('WEBGL_compressed_texture_astc');
-    if (x && (!x.getSupportedProfiles || x.getSupportedProfiles().includes('ldr'))) k = build(gl); } catch (e) { console.warn('astc', e); }
-  KIT.set(renderer, k);
-  if (k) { let ok = false; try { ok = testCard(renderer, k); } catch (e) { console.warn('astc', e); } if (!ok) { console.warn('astc: this chip drew the test card wrong, so its pictures are held as they were'); drop(gl, k); KIT.set(renderer, k = false); } }
+// A BODY'S SURFACE DETAIL (its normal map: which way each point of the skin faces) is no picture: a line between two colours bends every
+// slope that isn't on it. So it's held as the two numbers that matter, across and up, each on its own with 8 steps a block and
+// 11-bit ends (EAC RG11, the same 16 bytes for 4 x 4 pixels; every iPhone has it), and how far it faces out is worked out as it's drawn:
+// a direction is one long, so two sides give the third (THREE.ShaderChunk below, for materials that say RS_RG). Each point is made one long
+// first, as the shader does after: exactly the same direction. The 16 tables of steps: the four up; the four down are one more each
+const FRAG_RG = `#version 300 es
+precision highp float; precision highp int; precision highp sampler2D;
+uniform sampler2D src; uniform int lod; uniform ivec2 size; out uvec4 o;
+const vec4 T[16] = vec4[16](vec4(2, 5, 8, 14), vec4(2, 6, 9, 12), vec4(1, 4, 7, 12), vec4(1, 3, 5, 12), vec4(2, 5, 7, 11), vec4(2, 6, 8, 10), vec4(3, 6, 7, 10), vec4(2, 4, 7, 10),
+  vec4(1, 5, 7, 9), vec4(1, 4, 7, 9), vec4(1, 3, 7, 9), vec4(1, 4, 6, 9), vec4(2, 3, 6, 9), vec4(0, 1, 2, 9), vec4(3, 5, 7, 8), vec4(2, 4, 6, 8));
+uint swap(uint v) { return (v >> 24) | ((v >> 8) & 0xff00u) | ((v << 8) & 0xff0000u) | (v << 24); }
+uvec2 side(float v[16]) {
+  float lo = 1e9, hi = -1e9, sum = 0.0, best = 1e18; for (int i = 0; i < 16; i++) { lo = min(lo, v[i]); hi = max(hi, v[i]); sum += v[i]; } int bt = 0, bm = 0; float bb = 0.0;
+  for (int t = 0; t < 16; t++) { vec4 P = T[t] + 0.5; float m0 = floor((hi - lo) / (16.0 * P.w)), last = -1.0;
+    for (int j = 0; j < 3; j++) { float m = clamp(m0 + float(j) - (m0 > 1.0 ? 1.0 : 0.0), 0.0, 15.0); if (m == last) continue; last = m; float s = m == 0.0 ? 1.0 : m * 8.0;
+      for (int g = 0; g < 2; g++) { float c = g == 0 ? (lo + hi) * 0.5 : sum / 16.0, b = clamp(floor((c + 0.5 * s - 4.0) / 8.0 + 0.5), 0.0, 255.0), z = b * 8.0 + 4.0 - 0.5 * s, e = 0.0;
+        for (int i = 0; i < 16 && e < best; i++) { vec4 d = abs(abs(v[i] - z) - P * s); float q = min(min(d.x, d.y), min(d.z, d.w)); e += q * q; }
+        if (e < best) { best = e; bt = t; bm = int(m); bb = b; } } } }
+  vec4 P = T[bt] + 0.5; float s = bm == 0 ? 1.0 : float(bm) * 8.0, z = bb * 8.0 + 4.0 - 0.5 * s; uvec2 w = uvec2((uint(bb) << 24) | (uint(bm) << 20) | (uint(bt) << 16), 0u);
+  for (int i = 0; i < 16; i++) { float x = v[i] - z; vec4 d = abs(abs(x) - P * s); uint q = 0u; float e = d.x; if (d.y < e) { e = d.y; q = 1u; } if (d.z < e) { e = d.z; q = 2u; } if (d.w < e) q = 3u; if (x > 0.0) q += 4u;
+    int at = 45 - 3 * ((i & 3) * 4 + (i >> 2)); if (at >= 32) w.x |= q << (at - 32); else { w.y |= q << at; if (at > 29) w.x |= q >> (32 - at); } }
+  return uvec2(swap(w.x), swap(w.y)); }
+void main() {
+  ivec2 at = ivec2(gl_FragCoord.xy) * 4; float X[16], Y[16];
+  for (int i = 0; i < 16; i++) { vec3 n = texelFetch(src, min(at + ivec2(i & 3, i >> 2), size - 1), lod).xyz * 2.0 - 1.0; n.z = max(n.z, 0.0); float l = length(n); n = l < 0.02 ? vec3(0.0, 0.0, 1.0) : n / l; X[i] = (n.x * 0.5 + 0.5) * 2047.0; Y[i] = (n.y * 0.5 + 0.5) * 2047.0; }
+  o = uvec4(side(X), side(Y)); }`;
+// (its blue is always nothing: a real one never is, so the same shader draws either, whichever's on the chip)
+{ const C = THREE.ShaderChunk, was = 'vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;';
+  if (C.normal_fragment_maps.includes(was)) C.normal_fragment_maps = C.normal_fragment_maps.replace(was, `${was}\n#ifdef RS_RG\n\tif (mapN.z < -0.99) mapN.z = sqrt(max(0.0, 1.0 - dot(mapN.xy, mapN.xy)));\n#endif`); }
+export const canRG = () => THREE.ShaderChunk.normal_fragment_maps.includes('RS_RG');
+
+// the kinds: signs' sheets, people's skin (a photo: a finer search was a tenth of a decibel better, at five times the work), and surface detail
+const KINDS = {
+  sign: { frag: FRAG, format: THREE.RGBA_ASTC_4x4_Format, cut: [500, 1500] },
+  skin: { frag: FRAG, format: THREE.RGBA_ASTC_4x4_Format, cut: [500, 1500] },
+  relief: { frag: FRAG_RG, format: 'COMPRESSED_RG11_EAC', cut: [0, 0] },
+};
+const KIT = new WeakMap();      // (each renderer's own: the shaders, their table, where the blocks are drawn; a shader that's false: it can't)
+function baseOf(renderer) { let k = KIT.get(renderer); if (!k) { const gl = renderer.getContext(); KIT.set(renderer, k = { gl, by: new Map(), going: new Map(), vao: gl.createVertexArray(), fb: gl.createFramebuffer(), tab: null, out: null, W: 0, H: 0, buf: null }); } return k; }
+// (that renderer's shader for a kind, tried on the test card first; or false)
+function kitOf(renderer, kind) {
+  const K = KINDS[kind], gl = renderer.getContext(); let base, k = false; if (!(gl instanceof WebGL2RenderingContext) || gl.isContextLost()) return false;
+  base = baseOf(renderer); if (base.by.has(K.frag)) return base.by.get(K.frag);
+  try { if (K.frag === FRAG) { const x = gl.getExtension('WEBGL_compressed_texture_astc'); if (x && (!x.getSupportedProfiles || x.getSupportedProfiles().includes('ldr'))) k = build(gl, base, FRAG); }
+    else { const x = gl.getExtension('WEBGL_compressed_texture_etc'); if (x && canRG()) { gl.COMPRESSED_RG11_EAC = x.COMPRESSED_RG11_EAC; k = build(gl, base, FRAG_RG); } } } catch (e) { console.warn('astc', e); }      // (three.js r170 doesn't know EAC RG11: it looks a format it doesn't know up on the context by name)
+  base.by.set(K.frag, k);
+  if (k) { let ok = false; try { ok = K.frag === FRAG ? testCard(renderer, k) : testRelief(renderer, k); } catch (e) { console.warn('astc', e); } if (!ok) { console.warn('astc: this chip drew the test card wrong, so its pictures are held as they were'); gl.deleteProgram(k.pr); base.by.set(K.frag, k = false); } }
   return k;
 }
-function build(gl) {
-  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error('astc shader: ' + gl.getShaderInfoLog(s)); return s; };
-  const pr = gl.createProgram(), a = sh(gl.VERTEX_SHADER, VERT), b = sh(gl.FRAGMENT_SHADER, FRAG); gl.attachShader(pr, a); gl.attachShader(pr, b); gl.linkProgram(pr); gl.deleteShader(a); gl.deleteShader(b);
-  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error('astc shader: ' + gl.getProgramInfoLog(pr));
-  const px = new Uint8Array(256 * 8 * 4), row = (r, l, f) => l.forEach((x, i) => px.set(f(x), (r * 256 + i) * 4)); row(0, STEPS, (x) => x); row(1, TRITS, (x) => [x]); row(2, STEPS40, (x) => x); row(3, QUINTS, (x) => [x]); row(4, SHAPES, ([m, n]) => [m & 255, m >> 8, n & 255, n >> 8]);
-  const plain = (t) => { gl.bindTexture(gl.TEXTURE_2D, t); for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, p, gl.NEAREST); for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, p, gl.CLAMP_TO_EDGE); };
-  const tab = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); plain(tab); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8UI, 256, 8, 0, gl.RGBA_INTEGER, gl.UNSIGNED_BYTE, px);
-  return { pr, tab, plain, u: Object.fromEntries(['src', 'tab', 'lod', 'size', 'shapes'].map(n => [n, gl.getUniformLocation(pr, n)])), vao: gl.createVertexArray(), fb: gl.createFramebuffer(), out: null, W: 0, H: 0, buf: null };
+const plain = (gl, t) => { gl.bindTexture(gl.TEXTURE_2D, t); for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, p, gl.NEAREST); for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, p, gl.CLAMP_TO_EDGE); };
+// (a shader set going, not waited for: early's asks, or build's)
+function start(gl, frag) { const pr = gl.createProgram(); for (const [ty, src] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, frag]]) { const s = gl.createShader(ty); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(pr, s); gl.deleteShader(s); } gl.linkProgram(pr); return pr; }
+// (behind the loading screen: they're made ready beside the page, where the browser can, rather than with everything held up)
+async function early(renderer, kinds) {
+  const gl = renderer.getContext(), x = gl instanceof WebGL2RenderingContext && gl.getExtension('KHR_parallel_shader_compile'); if (!x) return; const base = baseOf(renderer), t0 = performance.now(), on = [];
+  for (const K of new Set(kinds.map(k => KINDS[k].frag))) if (!base.by.has(K) && !base.going.has(K)) { const pr = start(gl, K); base.going.set(K, pr); on.push(pr); }
+  while (on.some(pr => !gl.getProgramParameter(pr, x.COMPLETION_STATUS_KHR)) && performance.now() - t0 < 5000 && !gl.isContextLost()) await new Promise(r => setTimeout(r, 8));
 }
-function drop(gl, k) { gl.deleteProgram(k.pr); for (const t of [k.tab, k.out]) if (t) gl.deleteTexture(t); gl.deleteFramebuffer(k.fb); gl.deleteVertexArray(k.vao); k.buf = null; }
+function build(gl, base, frag) {
+  const pr = base.going.get(frag) || start(gl, frag); base.going.delete(frag);
+  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error('astc shader: ' + gl.getProgramInfoLog(pr));
+  if (frag === FRAG && !base.tab) { const px = new Uint8Array(256 * 8 * 4), row = (r, l, f) => l.forEach((x, i) => px.set(f(x), (r * 256 + i) * 4)); row(0, STEPS, (x) => x); row(1, TRITS, (x) => [x]); row(2, STEPS40, (x) => x); row(3, QUINTS, (x) => [x]); row(4, SHAPES, ([m, n]) => [m & 255, m >> 8, n & 255, n >> 8]);
+    base.tab = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); plain(gl, base.tab); gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8UI, 256, 8, 0, gl.RGBA_INTEGER, gl.UNSIGNED_BYTE, px); }
+  return { pr, base, u: Object.fromEntries(['src', 'tab', 'lod', 'size', 'shapes', 'cut'].map(n => [n, gl.getUniformLocation(pr, n)])) };
+}
 
 const blocksOf = (w, h) => ((w + 3) >> 2) * ((h + 3) >> 2);
-// the picture t (already on the chip, its smaller copies made) turned into blocks, all its sizes: [{ data, width, height }], or null
-function blocks(renderer, k, t, w, h, levels) {
-  const gl = renderer.getContext(), src = renderer.properties.get(t).__webglTexture; if (!src) return null;
+// the picture t (already on the chip, its smaller copies made) turned into blocks, all its sizes: [{ data, width, height }], or null.
+// most(): how many blocks to do before stopping for a breath (yield: the next lot when it's asked for); none: all in one go
+function* blocks(renderer, k, kind, t, w, h, levels, most = null) {
+  const gl = renderer.getContext(), B = k.base, src = renderer.properties.get(t).__webglTexture; if (!src) return null;
   const sizes = []; let total = 0; for (let i = 0; i < levels; i++) { const W = Math.max(1, w >> i), H = Math.max(1, h >> i); sizes.push([W, H, total]); total += blocksOf(W, H) * 16; }
-  if (!k.buf || k.buf.byteLength < total) k.buf = new ArrayBuffer(total);      // (one lot of memory, used for every sheet)
-  const bw = (w + 3) >> 2, bh = (h + 3) >> 2; let ok = true; while (gl.getError() !== gl.NO_ERROR && !gl.isContextLost());
-  gl.activeTexture(gl.TEXTURE0);
-  if (!k.out || k.W < bw || k.H < bh) { if (k.out) gl.deleteTexture(k.out); k.out = gl.createTexture(); k.W = Math.max(k.W, bw); k.H = Math.max(k.H, bh); k.plain(k.out); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32UI, k.W, k.H); }
-  gl.bindFramebuffer(gl.FRAMEBUFFER, k.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, k.out, 0); gl.drawBuffers([gl.COLOR_ATTACHMENT0]);
-  if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) ok = false;
-  if (ok) { for (const c of [gl.BLEND, gl.DEPTH_TEST, gl.STENCIL_TEST, gl.SCISSOR_TEST, gl.CULL_FACE, gl.RASTERIZER_DISCARD, gl.SAMPLE_ALPHA_TO_COVERAGE]) gl.disable(c); gl.colorMask(true, true, true, true);
-    gl.useProgram(k.pr); gl.bindVertexArray(k.vao); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); gl.pixelStorei(gl.PACK_ALIGNMENT, 4); gl.uniform1i(k.u.src, 0); gl.uniform1i(k.u.tab, 1); gl.uniform1i(k.u.shapes, SHAPES.length); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, k.tab); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, src); gl.bindSampler(0, null); gl.bindSampler(1, null);
-    sizes.forEach(([W, H, at], i) => { const a = (W + 3) >> 2, b = (H + 3) >> 2; gl.viewport(0, 0, a, b); gl.uniform1i(k.u.lod, i); gl.uniform2i(k.u.size, W, H); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.readPixels(0, 0, a, b, gl.RGBA_INTEGER, gl.UNSIGNED_INT, new Uint32Array(k.buf, at, a * b * 4)); });
-    if (gl.getError() !== gl.NO_ERROR || gl.isContextLost()) ok = false; }
-  renderer.resetState();      // (three.js keeps its own note of what's bound: told it's all changed)
-  return ok ? sizes.map(([W, H, at]) => ({ data: new Uint8Array(k.buf, at, blocksOf(W, H) * 16), width: W, height: H })) : null;
+  if (!B.buf || B.buf.byteLength < total) B.buf = new ArrayBuffer(total); const buf = B.buf;      // (one lot of memory, used for every one)
+  const bw = (w + 3) >> 2, bh = (h + 3) >> 2;
+  const ready = () => { while (gl.getError() !== gl.NO_ERROR && !gl.isContextLost()); gl.activeTexture(gl.TEXTURE0);
+    if (!B.out || B.W < bw || B.H < bh) { if (B.out) gl.deleteTexture(B.out); B.out = gl.createTexture(); B.W = Math.max(B.W, bw); B.H = Math.max(B.H, bh); plain(gl, B.out); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32UI, B.W, B.H); }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, B.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, B.out, 0); gl.drawBuffers([gl.COLOR_ATTACHMENT0]); if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) return false;
+    for (const c of [gl.BLEND, gl.DEPTH_TEST, gl.STENCIL_TEST, gl.CULL_FACE, gl.RASTERIZER_DISCARD, gl.SAMPLE_ALPHA_TO_COVERAGE]) gl.disable(c); gl.enable(gl.SCISSOR_TEST); gl.colorMask(true, true, true, true);
+    gl.useProgram(k.pr); gl.bindVertexArray(B.vao); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); gl.pixelStorei(gl.PACK_ALIGNMENT, 4); gl.uniform1i(k.u.src, 0); if (k.u.tab) { gl.uniform1i(k.u.tab, 1); gl.uniform1i(k.u.shapes, SHAPES.length); gl.uniform2f(k.u.cut, ...(globalThis.__squeezeQuick ? [1e9, 1e9] : KINDS[kind].cut)); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, B.tab); gl.bindSampler(1, null); }
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, src); gl.bindSampler(0, null); return true; };
+  const rest = () => { const bad = gl.getError() !== gl.NO_ERROR || gl.isContextLost(); renderer.resetState(); return !bad; };      // (three.js keeps its own note of what's bound: told it's all changed)
+  if (!ready()) { renderer.resetState(); return null; } let left = most ? most() : Infinity, did = 0;
+  for (let i = 0; i < sizes.length; i++) { const [W, H, at] = sizes[i], a = (W + 3) >> 2, b = (H + 3) >> 2;
+    for (let y = 0; y < b;) { const n = left === Infinity ? b : Math.min(b - y, Math.max(1, Math.floor(left / a)));
+      gl.viewport(0, 0, a, b); gl.scissor(0, y, a, n); gl.uniform1i(k.u.lod, i); gl.uniform2i(k.u.size, W, H); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.readPixels(0, y, a, n, gl.RGBA_INTEGER, gl.UNSIGNED_INT, new Uint32Array(buf, at + y * a * 16, a * n * 4)); y += n; left -= a * n; did += a * n;
+      if (left <= 0 && !(y >= b && i === sizes.length - 1)) { if (!rest()) return null; yield did; did = 0; if (gl.isContextLost() || !renderer.properties.get(t).__webglTexture || !ready()) return null; left = most(); } } }
+  if (!rest()) return null; if (most) yield did;
+  return sizes.map(([W, H, at]) => ({ data: new Uint8Array(buf, at, blocksOf(W, H) * 16), width: W, height: H }));
 }
+const drain = (g) => { let r; do r = g.next(); while (!r.done); return r.value; };
 const levelsOf = (t, w, h) => (t.generateMipmaps && t.minFilter !== THREE.NearestFilter && t.minFilter !== THREE.LinearFilter ? Math.floor(Math.log2(Math.max(w, h))) + 1 : 1);
-function squeezed(renderer, k, t) {
-  const w = t.image.width, h = t.image.height; renderer.initTexture(t); const mips = blocks(renderer, k, t, w, h, levelsOf(t, w, h)); if (!mips) return null;
-  const z = new THREE.CompressedTexture(mips, w, h, THREE.RGBA_ASTC_4x4_Format, THREE.UnsignedByteType, t.mapping, t.wrapS, t.wrapT, t.magFilter, t.minFilter, t.anisotropy, t.colorSpace);
+function squeezed(renderer, k, t, kind = 'sign') {
+  const w = t.image.width, h = t.image.height; renderer.initTexture(t); const mips = drain(blocks(renderer, k, kind, t, w, h, levelsOf(t, w, h))); if (!mips) return null;
+  const z = new THREE.CompressedTexture(mips, w, h, KINDS[kind].format, THREE.UnsignedByteType, t.mapping, t.wrapS, t.wrapT, t.magFilter, t.minFilter, t.anisotropy, t.colorSpace);
   z.name = t.name; z.needsUpdate = true; renderer.initTexture(z); const gl = renderer.getContext(), bad = gl.getError() !== gl.NO_ERROR || gl.isContextLost();
   z.mipmaps = mips.map(m => ({ data: null, width: m.width, height: m.height }));      // (on the chip: that memory's the next sheet's)
   if (bad) { z.dispose(); return null; } return z;
+}
+// (a small one, N across, squeezed: read back as the chip draws it, 0..255. body: the shader's, from s)
+function drawnBack(renderer, z, N, body) {
+  const gl = renderer.getContext(), B = baseOf(renderer), got = new Uint8Array(N * N * 4), pr = gl.createProgram(), sh = (ty, s) => { const x = gl.createShader(ty); gl.shaderSource(x, s); gl.compileShader(x); gl.attachShader(pr, x); gl.deleteShader(x); };
+  sh(gl.VERTEX_SHADER, VERT); sh(gl.FRAGMENT_SHADER, `#version 300 es
+precision highp float; uniform highp sampler2D s; out vec4 o; void main() { vec4 l = texelFetch(s, ivec2(gl_FragCoord.xy), 0); ${body} }`); gl.linkProgram(pr);
+  const rb = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.RGBA8, N, N); gl.bindFramebuffer(gl.FRAMEBUFFER, B.fb); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, rb);
+  for (const x of [gl.BLEND, gl.DEPTH_TEST, gl.SCISSOR_TEST, gl.CULL_FACE, gl.STENCIL_TEST]) gl.disable(x); gl.useProgram(pr); gl.bindVertexArray(B.vao); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, renderer.properties.get(z).__webglTexture); gl.viewport(0, 0, N, N); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.readPixels(0, 0, N, N, gl.RGBA, gl.UNSIGNED_BYTE, got);
+  const err = gl.getError(); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, null); gl.deleteRenderbuffer(rb); gl.deleteProgram(pr); renderer.resetState(); z.dispose(); return err === gl.NO_ERROR ? got : null;
 }
 // A TEST CARD, once, before anything's trusted to it: a small picture (flat colours, letters' edges, a slope of colour) squeezed, drawn back
 // by the chip and looked at. A chip or a browser that gets it wrong never gets a sign
@@ -186,24 +246,57 @@ function testCard(renderer, k) {
   const N = 32, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#c0392b'; g.fillRect(0, 0, N, N); g.fillStyle = '#f4ead2'; g.fillRect(0, 0, 16, 16); g.fillStyle = '#12233f'; g.beginPath(); g.arc(8, 8, 5.3, 0, 7); g.fill();
   const gr = g.createLinearGradient(16, 0, 32, 0); gr.addColorStop(0, '#1b8a3a'); gr.addColorStop(1, '#ffe14d'); g.fillStyle = gr; g.fillRect(16, 0, 16, 16);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const want = g.getImageData(0, 0, N, N).data, z = squeezed(renderer, k, t); t.dispose(); if (!z) return false;
-  const gl = renderer.getContext(), got = new Uint8Array(N * N * 4), pr = gl.createProgram(), sh = (ty, s) => { const x = gl.createShader(ty); gl.shaderSource(x, s); gl.compileShader(x); gl.attachShader(pr, x); gl.deleteShader(x); };
-  sh(gl.VERTEX_SHADER, VERT); sh(gl.FRAGMENT_SHADER, `#version 300 es
-precision highp float; uniform highp sampler2D s; out vec4 o; void main() { vec3 l = texelFetch(s, ivec2(gl_FragCoord.xy), 0).rgb; o = vec4(mix(1.055 * pow(max(l, vec3(0.0031308)), vec3(1.0 / 2.4)) - 0.055, l * 12.92, lessThanEqual(l, vec3(0.0031308))), 1.0); }`); gl.linkProgram(pr);
-  const rb = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.RGBA8, N, N); gl.bindFramebuffer(gl.FRAMEBUFFER, k.fb); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, rb);
-  for (const x of [gl.BLEND, gl.DEPTH_TEST, gl.SCISSOR_TEST, gl.CULL_FACE, gl.STENCIL_TEST]) gl.disable(x); gl.useProgram(pr); gl.bindVertexArray(k.vao); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, renderer.properties.get(z).__webglTexture); gl.viewport(0, 0, N, N); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.readPixels(0, 0, N, N, gl.RGBA, gl.UNSIGNED_BYTE, got);
-  const err = gl.getError(); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, null); gl.deleteRenderbuffer(rb); gl.deleteProgram(pr); renderer.resetState(); z.dispose(); if (err !== gl.NO_ERROR) return false;
+  const got = drawnBack(renderer, z, N, 'o = vec4(mix(1.055 * pow(max(l.rgb, vec3(0.0031308)), vec3(1.0 / 2.4)) - 0.055, l.rgb * 12.92, lessThanEqual(l.rgb, vec3(0.0031308))), 1.0);'); if (!got) return false;
   let worst = 0; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) for (let j = 0; j < 3; j++) worst = Math.max(worst, Math.abs(got[((N - 1 - y) * N + x) * 4 + j] - want[(y * N + x) * 4 + j]));      // (upside down on the chip, as three.js sends a canvas)
   MADE.card = worst; return worst <= 24;
 }
+// (and the surface detail's: round bumps with a sharp crease between; its blue nothing, as the shader counts on)
+function testRelief(renderer, k) {
+  const N = 32, px = new Uint8Array(N * N * 4), want = []; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const a = ((x % 16) - 7.5) / 11, b = ((y % 16) - 7.5) / 11, l = Math.hypot(a, b, 1), i = (y * N + x) * 4; px.set([a / l * 127.5 + 127.5, b / l * 127.5 + 127.5, 1 / l * 127.5 + 127.5, 255].map(Math.round), i);
+    const n = [0, 1, 2].map(j => px[i + j] / 127.5 - 1), q = Math.hypot(...n); want.push(n[0] / q * 127.5 + 127.5, n[1] / q * 127.5 + 127.5, 0, 255); }
+  const t = new THREE.DataTexture(px, N, N, THREE.RGBAFormat); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; const z = squeezed(renderer, k, t, 'relief'); t.dispose(); if (!z) return false;
+  const got = drawnBack(renderer, z, N, 'o = l;'); if (!got) return false; let worst = 0; for (let i = 0; i < want.length; i++) worst = Math.max(worst, Math.abs(got[i] - want[i])); MADE.bumps = worst; return worst <= 12;
+}
+const allowed = () => typeof window === 'undefined' || !(window.__glLost || window.__noAstc);      // (__noAstc: the tests' before-and-after)
+const note = (kind, n, ms) => { const q = MADE.by[kind] || (MADE.by[kind] = { n: 0, blocks: 0, ms: 0, longest: 0 }); q.blocks += n; q.ms += ms; q.longest = Math.max(q.longest, ms); };
 
 // A PICTURE THE GAME HAS DRAWN (a canvas texture, solid), as an ASTC one on the chip in its place; the first is let go of. null if it can't be
 // (the caller goes on with the one it has). Its spare copy is NOT kept: it can't be sent to the chip again (memory.js looks after that)
 export function squeeze(renderer, t) {
-  if (!t || !t.image || !t.image.width || t.colorSpace !== THREE.SRGBColorSpace || !t.userData.solid || t.premultiplyAlpha || (typeof window !== 'undefined' && (window.__glLost || window.__noAstc))) return null;      // (__noAstc: the tests' before-and-after)
-  const k = kitOf(renderer); if (!k) return null; const t0 = performance.now(); let z = null; try { z = squeezed(renderer, k, t); } catch (e) { console.warn('astc', e); }
+  if (!t || !t.image || !t.image.width || t.colorSpace !== THREE.SRGBColorSpace || !t.userData.solid || t.premultiplyAlpha || !allowed()) return null;
+  const k = kitOf(renderer, 'sign'); if (!k) return null; const t0 = performance.now(); let z = null; try { z = squeezed(renderer, k, t); } catch (e) { console.warn('astc', e); }
   if (z) { globalThis.__squeezed && globalThis.__squeezed(renderer, t, z);      // (tests/astc.test.mjs: the two of them side by side)
-    t.dispose(); MADE.n++; MADE.ms += performance.now() - t0; } return z;
+    const w = t.image.width, h = t.image.height; t.dispose(); const ms = performance.now() - t0; MADE.n++; MADE.ms += ms; let n = 0; for (let i = levelsOf(t, w, h) - 1; i >= 0; i--) n += blocksOf(Math.max(1, w >> i), Math.max(1, h >> i)); note('sign', n, ms); MADE.by.sign.n++; } return z;
 }
-export const MADE = { n: 0, ms: 0, card: -1 };      // (how many, how long they took, the test card's worst pixel: tests)
-// (the working memory let go of, once a level's sheets are done; the shader's kept for the next game)
+export const MADE = { n: 0, ms: 0, card: -1, bumps: -1, by: {} };      // (how many sheets, how long they took, the test cards' worst pixel; and by kind: how many, their blocks, how long, the longest go without a breath: tests)
+// (the working memory let go of, once a level's sheets are done; the shaders are kept for the next game)
 export function restSqueezer(renderer) { const k = KIT.get(renderer); if (!k) return; const gl = renderer.getContext(); if (k.out && !gl.isContextLost()) gl.deleteTexture(k.out); k.out = null; k.W = k.H = 0; k.buf = null; }
+
+// PEOPLE'S PICTURES (ragdoll.js skinOf, phoneNormal), in place: everything that holds one goes on holding the same one, and only what's on
+// the chip behind it changes, so all that looks after them (nobody drawn black: ragdoll.js; memory.js; the lobby's own copies,
+// lobby3d.js) needn't know. It goes up plain first, as it always did, and the chip makes its smaller copies; the blocks are made
+// from that, a strip at a time; then they go up in its place. If that ever failed, it's a picture that's gone, and ragdoll.js reads it from the model again
+const NOTHING = new Uint8Array(4);
+export const isSqueezed = (t) => !!t && t.userData.small !== undefined && t.userData.small === t.version;      // (sent up again since, by anybody: plain)
+function* inPlace(renderer, t, kind, most) {
+  const k = kitOf(renderer, kind), w = t.image.width, h = t.image.height; if (!k) return false; renderer.initTexture(t); const v = t.version, mips = yield* blocks(renderer, k, kind, t, w, h, levelsOf(t, w, h), most); if (!mips || t.version !== v || !allowed()) return false;
+  const gl = renderer.getContext(), was = [t.format, t.generateMipmaps]; globalThis.__squeezing && globalThis.__squeezing(renderer, t, kind);
+  t.image = { data: NOTHING, width: w, height: h }; t.dispose();      // (NOTHING: never sent; it says there's no need for the little copy to go up, ragdoll.js ifLost)
+  t.isDataTexture = false; t.isCompressedTexture = true; t.format = KINDS[kind].format; t.generateMipmaps = false; t.mipmaps = mips; t.needsUpdate = true;      // (three.js sends it as what it says it is, just this once)
+  try { renderer.initTexture(t); } finally { t.isDataTexture = true; delete t.isCompressedTexture; [t.format, t.generateMipmaps] = was; t.mipmaps = []; }
+  if (gl.getError() !== gl.NO_ERROR || gl.isContextLost()) { t.image = { data: null, width: w, height: h }; t.dispose(); k.base.by.set(KINDS[kind].frag, false); return false; }
+  t.userData.small = t.version; return true;
+}
+// pics: [[picture, 'skin' or 'relief']]. Behind the loading screen: a breath every EACH ms, so its animation keeps going. ms: the longest it may
+// take in all (a very slow chip; __squeezeMs: the tests, whose chip is a program): whatever isn't done by then stays as it was
+const EACH = 12, SMALLEST = 256 * 256;      // (SMALLEST: anything under this many pixels is a third of a megabyte or less, and left alone)
+export async function squeezeFolk(renderer, pics, ms = globalThis.__squeezeMs || 6000) {
+  const t0 = performance.now(); let most = 4096, n = 0; const breath = () => new Promise(r => setTimeout(r, 0));
+  if (!allowed() || !pics.length) return 0; try { await early(renderer, pics.map(p => p[1])); } catch (e) { console.warn('astc', e); }
+  for (const [t, kind] of pics) {
+    if (!allowed() || performance.now() - t0 > ms) break; const im = t && t.image; if (!im || !t.isDataTexture || !(im.width * im.height >= SMALLEST) || isSqueezed(t) || t.userData.stand === 1 || (kind === 'skin') !== (t.colorSpace === THREE.SRGBColorSpace) || (kind === 'skin' && !t.userData.solid)) continue;
+    let g, r; try { g = inPlace(renderer, t, kind, () => most); for (;;) { const a = performance.now(); r = g.next(); const d = performance.now() - a; if (r.done) { if (r.value) { note(kind, 0, d); MADE.by[kind].n++; n++; } break; }
+      note(kind, r.value, d); most = Math.round(Math.min(65536, Math.max(256, most * Math.min(2, Math.max(0.35, EACH / Math.max(1, d)))))); await breath(); if (!allowed()) { g.return(); break; } } } catch (e) { console.warn('astc', e); }
+  }
+  restSqueezer(renderer); return n;
+}

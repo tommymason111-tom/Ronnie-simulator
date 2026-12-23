@@ -33,7 +33,7 @@ import { startAmbience, stopAmbience, ambience } from './ambience.js';
 import { buildPub } from './levels/pub.js';
 import { buildSupermarket } from './levels/supermarket.js';
 import { buildRestaurant } from './levels/restaurant.js';
-import { preloadModels, FLOOR } from './ragdoll.js';
+import { preloadModels, folkPictures, FLOOR } from './ragdoll.js';
 import { prepAhead } from './bodyprep.js';
 import { SQUAD } from './squad.js';
 import { modelFor } from './rig.js';
@@ -55,7 +55,7 @@ import { track, trackMax } from './awards.js';
 import { roomNum, setOpts } from './roomopts.js';
 import { VoiceChat } from './voicechat.js';
 import { sweep, releaseLevelGeometry, releaseTextures, noteLevelTextures, releaseLevelCanvases, uploadNow, uploadSmall, uploadShaderPics, freeGame, markGame, reap, clearOut, dropNow, limboSize, revive, REVIVED } from './memory.js';
-import { restSqueezer } from './astc.js';
+import { restSqueezer, squeezeFolk } from './astc.js';
 import { Music } from './music.js';
 import { PowerUps } from './powerups.js';
 import { buildMix, MIX_CSS } from './mixui.js';
@@ -170,6 +170,7 @@ if (!renderer) renderer = makeRenderer();      // (made the first time a game st
 renderer.setPixelRatio(quality.pixelRatio()); renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; renderer.shadowMap.enabled = false; renderer.shadowMap.autoUpdate = true;
 renderer.localClippingEnabled = false; renderer.clippingPlanes = []; renderer.autoClear = true; renderer.setClearColor(0x000000, 1); renderer.setRenderTarget(null); renderer.domElement.style.display = '';
+if (quality.PHONE) await squeezeFolk(renderer, folkPictures());      // (everybody's skin and surface detail, a quarter of the size on the chip and their spare copies gone, before the place is built on top: astc.js. A computer keeps its big ones)
 window.__life.begin();      // (from here on, whatever this game hooks onto the page is noted, and taken off when it ends)
 GAME.xr = xrSnap(renderer);      // (and on the renderer's VR parts, which outlast it too: xrRestore when it ends)
 

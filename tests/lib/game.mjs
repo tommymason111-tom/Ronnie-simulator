@@ -45,6 +45,9 @@ export async function newPage(browser, { width = 900, height = 560, mobile = fal
   if (process.env.RS_SS) await page.addInitScript((kv) => { try { for (const p of kv.split(',')) { const [k, v] = p.split('='); sessionStorage.setItem(k, v); } } catch (e) {} }, process.env.RS_SS);      // (RS_SS=rs_x=0,rs_y=1: switches for A/B runs)
   // (RS_SEED=7: the page's Math.random from a seed, so two runs draw the same squad, spawns and spread: what still differs between them is real time, a file arriving sooner or later)
   if (process.env.RS_SEED) await page.addInitScript((seed) => { let a = seed >>> 0; Math.random = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }, +process.env.RS_SEED);
+  // (js/astc.js's blocks in a hurry: one line through the colours for every block, a sixth of the work for a graphics chip that's a program. Not as pretty, exactly the same size: astc.test.mjs has the real ones.
+  // And everybody's, however long they take. SQUEEZE_MS=0.01: nobody's people's pictures, for a before-and-after)
+  await page.addInitScript((ms) => { window.__squeezeQuick = 1; window.__squeezeMs = ms; }, +process.env.SQUEEZE_MS || 60000);
   if (process.env.NOASTC) await page.addInitScript(() => { window.__noAstc = true; });      // (NOASTC=1: sign sheets held as they were before js/astc.js, for a before-and-after)
   // (and the username prompt, js/friends.js: friends.test.mjs has it, with { uname: true })
   if (oldmenu) await page.addInitScript(() => { try { sessionStorage.setItem('rs_oldmenu', '1'); } catch (e) {} });      // (the menu pages from before the new home screen and lobby, js/lobbyui.js: still in the page, for the tests of their own layout)

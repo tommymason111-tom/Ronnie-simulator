@@ -56,6 +56,9 @@ export const FLOOR = { at: null };
 const UNPACK = { busy: 0, wait: [] };
 const unpackSlot = () => new Promise(r => { if (UNPACK.busy < 2) { UNPACK.busy++; r(); } else UNPACK.wait.push(r); });
 const unpackDone = () => { const n = UNPACK.wait.shift(); if (n) n(); else UNPACK.busy--; };
+const HERE = new Set();      // (the models that have arrived)
+// their pictures, for js/astc.js to hold smaller on the chip (main.js, behind the loading screen): each person's skin, then their surface detail
+export const folkPictures = () => [...HERE].flatMap(g => [[g.__skin && g.__skin.packed && g.__skin.map, 'skin']]).filter(([t]) => t && t.isDataTexture);
 export function fetchModel(url) {
   if (!MODELS.has(url)) {
     const p = (async () => {
@@ -66,7 +69,7 @@ export function fetchModel(url) {
           const res = await fetch(url); if (!res.ok) throw new Error('model ' + res.status + ' ' + url);
           const data = await res.arrayBuffer();
           await unpackSlot();
-          try { const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder); const g = await ld.parseAsync(data, THREE.LoaderUtils.extractUrlBase(url)); g.parser = null; g.__url = url; packPictures(g); g.__hands = hands; g.__hands2 = hands2On(url) ? fetchHands2(url) : null; return g; }      // (the loader keeps the whole download and its pieces too: only the model's needed)
+          try { const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder); const g = await ld.parseAsync(data, THREE.LoaderUtils.extractUrlBase(url)); g.parser = null; g.__url = url; packPictures(g); g.__hands = hands; g.__hands2 = hands2On(url) ? fetchHands2(url) : null; HERE.add(g); return g; }      // (the loader keeps the whole download and its pieces too: only the model's needed)
           finally { unpackDone(); } }
         catch (e) { err = e; await new Promise(r => setTimeout(r, 600 * (i + 1))); }
       }
@@ -170,7 +173,7 @@ export function skinOf(gltf, old) {
         // on a piece's edge or on a dark fleck in it read as bright, and painted a remade finger dark (Noah's little finger))
         for (let y = 0; y < lh; y++) for (let x = 0; x < lw; x++) { let m = 255; for (let yy = Math.floor(y * h / lh), y1 = Math.max(yy + 1, Math.floor((y + 1) * h / lh)); yy < y1; yy++) for (let xx = Math.floor(x * w / lw), x1 = Math.max(xx + 1, Math.floor((x + 1) * w / lw)); xx < x1; xx++) { const o = (yy * w + xx) * 4, l = 0.299 * px[o] + 0.587 * px[o + 1] + 0.114 * px[o + 2]; if (l < m) m = l; } L[y * lw + x] = m; }
         t.userData.lum = { w: lw, h: lh, data: L }; }
-      t.userData.keep = true; t.userData.thumb = out.thumb; t.needsUpdate = true;
+      t.userData.keep = true; t.userData.solid = !!bare; t.userData.thumb = out.thumb; t.needsUpdate = true;      // (solid: no see-through in it, so it can be squeezed: astc.js)
       t.onUpdate = () => sentUp(t, gltf, w, h); ifLost(t);      // (on the chip: the spare copy goes)
       out = { map: t, alphaMap: null, packed: true, thumb: out.thumb };
       for (const im of bare ? [mi] : [mi, a.image]) try { im.close && im.close(); } catch (e) {}
@@ -486,6 +489,7 @@ export class Ragdoll {
     // (eyeballs baked into the model, e.g. Tommy's (tools/tommy_eyes.py): their picture is the corner of his texture below
     // eyeV and left of eyeU, and the skin paint and ULTRA's cloth detail (quality.js) leave it alone)
     const eye = old.userData || {}; if (eye.eyeV > 0 && eye.eyeU > 0) mat.defines = { RS_EYEV: eye.eyeV.toFixed(5), RS_EYEU: eye.eyeU.toFixed(5) };
+    if (mat.normalMap) mat.defines = { ...mat.defines, RS_RG: '' };      // (it may be held as two numbers, not three: js/astc.js)
     mat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, paint);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vBindY; attribute float aTone; varying float vTone;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBindY = position.y; vTone = aTone;');

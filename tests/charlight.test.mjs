@@ -29,13 +29,13 @@ const CASES = {
 export default async function () {
   const C = checker('charlight'), b = await launch(), SHOT = process.env.CHARLIGHT_SHOT;
   try {
-    for (const [name, f] of Object.entries(CASES)) {
+    for (const [name, f] of Object.entries(CASES)) { const [cl, half] = (process.env.CL || '').split('/'); if (cl && !name.includes(cl)) continue;      // (CL=purge/1, CL=purge/2, CL=limit/1, CL=limit/2: one of them, half the squad, to keep a run under 90 seconds)
       const p = await newPage(b, { width: 390, height: 844, mobile: true });
       await p.addInitScript((ua) => { Object.defineProperty(navigator, 'userAgent', { get: () => ua }); Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 5 }); }, IPH);
       await p.addInitScript(f);
       try {
         await startGame(p, { place: 'garden', mode: 'roam', dev: true });
-        const r = await p.evaluate(async (SHOT) => {
+        const r = await p.evaluate(async ([SHOT, half]) => {
           const T = RS.THREE, R = RS.renderer, cv = R.domElement, gl = R.getContext(); R.setAnimationLoop(null);
           for (let i = 0; i < 400 && RS.cast.some(c => c.rag && !c.rag.mesh); i++) await new Promise(res => setTimeout(res, 50));      // (every body's model in)
           for (let i = 0; i < 30; i++) RS.sim(1 / 30);
@@ -44,7 +44,7 @@ export default async function () {
           const sd = sun.position.clone().sub(sun.target.position).normalize(), W = cv.width, H = cv.height, out = { who: {}, shots: [], refused: window.__refused };
           const grab = (cam) => { R.render(RS.scene, cam); const px = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
           const lum = (p, i) => 0.3 * p[i] + 0.59 * p[i + 1] + 0.11 * p[i + 2];
-          for (const c of RS.cast) { const mesh = c.rag && c.rag.mesh; if (!mesh || !mesh.material) continue;
+          for (const c of RS.cast.filter((c, i) => !half || i % 2 === half - 1)) { const mesh = c.rag && c.rag.mesh; if (!mesh || !mesh.material) continue;
             const m = mesh.material, nm = m.normalMap, im = nm && nm.image, part = c.rag.parts.chest || c.rag.parts.head; if (!part) continue;
             const o = out.who[c.id] = { canvas: !!(im && typeof HTMLCanvasElement !== 'undefined' && im instanceof HTMLCanvasElement), normal: !!nm };
             const hp = part.body.position, cam = new T.PerspectiveCamera(50, W / H, 0.05, 100);
@@ -59,13 +59,13 @@ export default async function () {
             Object.assign(o, { body: +(n / all).toFixed(2), lit: n ? Math.round(lit / n) : 0, mean: n ? +(d / n).toFixed(1) : 0, big: n ? +(big / n).toFixed(3) : 0 });
           }
           return out;
-        }, !!SHOT);
+        }, [!!SHOT, +half || 0]);
         if (r.err) { C.ok(false, `${name}: ${r.err}`); continue; }
         const W = Object.entries(r.who), seen = W.filter(([, o]) => o.body >= 0.2), lit = seen.filter(([, o]) => o.normal && o.lit >= LIT);
         console.log(`  charlight ${name}${r.refused != null ? ` (${r.refused} canvases refused)` : ''}: ` + W.map(([w, o]) => `${w} ${o.body >= 0.2 ? `${o.mean}/${(o.big * 100).toFixed(1)}%${o.lit >= LIT ? '' : ' shade'}` : 'unseen'}`).join(', '));
         if (name === 'limit') C.ok(r.refused > 0, `limit: the canvas limit was never reached`);
-        C.ok(seen.length >= MIN_SEEN, `${name}: only ${seen.length} of ${W.length} bodies could be seen (at least ${MIN_SEEN}): ${W.filter(([, o]) => o.body < 0.2).map(([w]) => w).join(', ')} gone (a see-through skin?)`);
-        C.ok(lit.length >= MIN_LIT, `${name}: only ${lit.length} bodies in the sun to judge (at least ${MIN_LIT})`);
+        C.ok(seen.length >= MIN_SEEN / (half ? 2 : 1), `${name}: only ${seen.length} of ${W.length} bodies could be seen (at least ${MIN_SEEN}): ${W.filter(([, o]) => o.body < 0.2).map(([w]) => w).join(', ')} gone (a see-through skin?)`);
+        C.ok(lit.length >= MIN_LIT / (half ? 2 : 1), `${name}: only ${lit.length} bodies in the sun to judge (at least ${MIN_LIT})`);
         for (const [w, o] of W) C.ok(!o.canvas, `${name} ${w}: its normal map is a canvas on a phone (an iPhone can lose its picture before it's drawn)`);
         for (const [w, o] of lit) {
           C.ok(o.mean <= MAX_MEAN, `${name} ${w}: in the sun, its surface detail changes its light by ${o.mean} shades on average (at most ${MAX_MEAN}): an empty normal map (faces split, shirts in triangles)`);

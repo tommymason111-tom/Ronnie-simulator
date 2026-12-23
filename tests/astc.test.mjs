@@ -6,14 +6,20 @@
 //          drawn on again comes back out of its sheet with its new picture; and with no ASTC, a shader that won't build, a chip that
 //          draws it wrong, or the 3D lost half way: the plain sheet, the right colours, no error
 //   lost   the 3D context lost in a game and given back: into the game again, its sheets made again, not blank
+//   folk   people's pictures: everybody's is a squeezed one, in place, and looks the same as the plain one it was made from (FOLK below); one that's gone
+//          from the chip comes back plain, the right picture, and is squeezed again the next time
 import fs from 'fs';
 import { launch, newPage, checker, sleep, ROOT } from './lib/game.mjs';
-const PARTS = (process.env.AS || 'rig,same,lost').split(','), PLACES = (process.env.PLACES || 'pub').split(','), PHONE = { width: 390, height: 844, mobile: true };
+import { phonePage } from './lib/memsweep.mjs';
+const PARTS = (process.env.AS || 'rig,same,lost,folk').split(','), PLACES = (process.env.PLACES || 'pub').split(','), PHONE = { width: 390, height: 844, mobile: true };
 const GLMEM = fs.readFileSync(ROOT + '/tests/lib/glmem.js', 'utf8'), GAME = (pl) => `http://game.local/index.html?go=1&place=${pl}&mode=roam`;
 // % of pixels more than 16 out of 255 at full size, at the three smaller sizes (by place: Lidl's little labels, four colours in four pixels, are as near as
 // ASTC gets; what it reaches is 0.19, 0.21, 0.55 and 1.51, and the worst patches were looked at five times life size: no difference to see), and the
 // worst pixel anywhere (67). Drawn in the game it's far less: the pub's rooms are never more than 11 out, 12 views round Lidl never had 0.002% over 16
 const LIMITS = { full: 0.04, small: { pub: 0.4, garden: 0.4, restaurant: 0.9, shop: 2.2 }, worst: 110 };
+// people: how near, in decibels (what it reaches: 41 to 47 at full size, 35 to 41 the third copy down), and the worst pixel (51). Drawn close up, a face filling the
+// view, all sixteen were looked at next to the plain ones, at three times life size too: no difference to see
+const FOLK = { skin: { full: 40.5, small: 34.5, worst: 70 } };
 // a picture read back off the chip, one of its sizes (as the chip draws it, 0..255 again)
 const BACK = () => { window.__back = (R, t, lv, w, h) => { const gl = R.getContext(), pr = gl.createProgram(), sh = (y, s) => { const x = gl.createShader(y); gl.shaderSource(x, s); gl.compileShader(x); gl.attachShader(pr, x); gl.deleteShader(x); };
   sh(gl.VERTEX_SHADER, '#version 300 es\nvoid main(){gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0.,1.);}'); sh(gl.FRAGMENT_SHADER, '#version 300 es\nprecision highp float;uniform highp sampler2D s;uniform int lv;out vec4 o;void main(){vec3 l=texelFetch(s,ivec2(gl_FragCoord.xy),lv).rgb;o=vec4(mix(1.055*pow(max(l,vec3(.0031308)),vec3(1./2.4))-.055,l*12.92,lessThanEqual(l,vec3(.0031308))),1.);}'); gl.linkProgram(pr);
@@ -24,7 +30,7 @@ const sheetsOf = () => { const l = new Map(); RS.scene.traverse(o => { if (o.nam
 const start = async (p, pl) => { await p.goto(GAME(pl), { timeout: 80000 }); await p.waitForFunction(() => window.RS && document.body.classList.contains('ready'), null, { timeout: 80000 }); await p.evaluate(() => RS.renderer.setAnimationLoop(null)); };
 
 async function same(C, b, pl) {
-  const p = await newPage(b, PHONE); await p.addInitScript(BACK); await p.addInitScript(() => { window.__two = []; window.__squeezed = (r, t, z) => { t.dispose = () => {}; __two.push([t, z]); }; });
+  const p = await newPage(b, PHONE); await p.addInitScript(BACK); await p.addInitScript(() => { window.__squeezeQuick = 0; window.__two = []; window.__squeezed = (r, t, z) => { t.dispose = () => {}; __two.push([t, z]); }; });
   await start(p, pl); const l = await p.evaluate(sheetsOf), n = await p.evaluate(() => __two.length);
   C.ok(l.length > 0 && l.some(s => s.solid), `${pl}: no sign sheets at all: the test isn't testing anything`); C.ok(l.every(s => s.small === s.solid), `${pl}: held in full on the chip: ${l.filter(s => s.solid && !s.small).map(s => s.w + 'x' + s.h)}; see-through and squeezed: ${l.filter(s => !s.solid && s.small).length}`);
   console.log(`  astc ${pl}: ${n} sheets in ${await p.evaluate(async () => { const { MADE } = await import('./js/astc.js'); return Math.round(MADE.ms) + 'ms (software drawing), the test card ' + MADE.card; })} out`);
@@ -53,7 +59,7 @@ async function rig(C, b) {
   const map = fs.readFileSync(ROOT + '/index.html', 'utf8').match(/<script type="importmap">[\s\S]*?<\/script>/)[0], RED = [192, 57, 43], GREEN = [32, 192, 64], BLUE = [27, 63, 139], GOLD = [240, 192, 32], near = (a, z) => !!a && a.every((l, i) => l.every((v, k) => Math.abs(v - z[i][k]) <= 2));
   for (const how of ['as it is', 'no astc', 'shader', 'wrong', 'cut off']) {
     const p = await newPage(b, PHONE); await p.addInitScript({ content: GLMEM }); await p.route('http://game.local/__astc', r => r.fulfill({ contentType: 'text/html', body: '<!doctype html>' + map + '<body>' })); await p.goto('http://game.local/__astc');
-    const r = await p.evaluate(three, how).catch(e => ({ err: String(e).slice(0, 300) })); console.log('  astc rig', JSON.stringify(r)); await sleep(200);
+    await p.evaluate(() => { window.__squeezeQuick = 0; }); const r = await p.evaluate(three, how).catch(e => ({ err: String(e).slice(0, 300) })); console.log('  astc rig', JSON.stringify(r)); await sleep(200);
     C.ok(!r.err && r.packed === 3, `rig, ${how}: ${r.err || r.packed + ' of 3 signs packed'}`); C.ok(!p.errors.length, `rig, ${how}: ${p.errors.slice(0, 3).join(' | ')}`);
     if (how === 'cut off') { C.ok(r.lost && !r.small, `rig, the 3D lost half way: ${JSON.stringify(r)}`); await p.context().close(); continue; }
     C.ok(r.small === (how === 'as it is'), `rig, ${how}: the sheet's ${r.small ? 'an ASTC one' : 'the plain one'}`); C.ok(near(r.drawn, [RED, GREEN, BLUE]) && near(r.swept, [RED, GREEN, BLUE]), `rig, ${how}: the wrong colours: ${JSON.stringify(r.drawn)}, after a sweep ${JSON.stringify(r.swept)}`);
@@ -68,8 +74,23 @@ async function lost(C, b) {
     console.log(`  astc lost: ${was.filter(s => s.small).length} squeezed sheets before, ${now.filter(s => s.small).length} after, ${blank} blank`); C.ok(now.filter(s => s.small).length === was.filter(s => s.small).length && was.some(s => s.small), `lost: ${JSON.stringify(was)} before, ${JSON.stringify(now)} after`); C.ok(!blank, `lost: ${blank} sheets blank after`); }
   C.ok(!p.errors.length, `lost: ${p.errors.slice(0, 3).join(' | ')}`); await p.context().close();
 }
+async function folk(C, b) {
+  const p = await phonePage(b); await p.addInitScript(BACK); await p.addInitScript(() => { window.__squeezeQuick = 0; window.__squeezeMs = 1e9; window.__was = new Map(); window.__squeezing = (R, t, kind) => { __was.set(t, { kind, l: [0, 1, 2, 3].map(i => __back(R, t, i, t.image.width >> i, t.image.height >> i)) }); }; }); await start(p, 'grid');
+  const r = await p.evaluate(async () => { const { folkPictures } = await import('./js/ragdoll.js'), A = await import('./js/astc.js'), R = RS.renderer, all = folkPictures(), out = { l: [], card: A.MADE.card, by: A.MADE.by };
+    window.__near = (t, was) => { let full = 99, small = 99, worst = 0; was.l.forEach((a, i) => { const z = __back(R, t, i, t.image.width >> i, t.image.height >> i); let q = 0; for (let k = 0; k < a.length; k++) if (k % 4 < 3) { const d = Math.abs(a[k] - z[k]); q += d * d; if (d > worst) worst = d; } const db = 10 * Math.log10(65025 / Math.max(1e-9, q / (a.length * 0.75))); if (i) small = Math.min(small, db); else full = db; }); return { full, small, worst }; };
+    for (const [t, kind] of all) { const w = __was.get(t), e = window.__glmem.of(R.properties.get(t).__webglTexture); let want = 0; for (let i = 0; i < 12; i++) if (i <= Math.log2(Math.max(t.image.width, t.image.height))) want += Math.ceil(Math.max(1, t.image.width >> i) / 4) * Math.ceil(Math.max(1, t.image.height >> i) / 4) * 16; out.l.push({ kind, small: A.isSqueezed(t), spare: !!t.image.data, bytes: e && e.sum, want, ...(w ? __near(t, w) : {}) }); } return out; });
+  console.log('  astc folk: ' + Object.entries(r.by).map(([k, m]) => `${k}: ${m.n}, ${m.blocks} blocks, ${Math.round(m.ms)}ms, ${Math.round(m.longest)}ms the longest without a breath`).join('; ') + ' (software drawing)');
+  for (const kind of new Set(r.l.map(x => x.kind))) { const l = r.l.filter(x => x.kind === kind), F = FOLK[kind], m = (k, f) => f(...l.map(x => x[k])); C.ok(l.length >= 15 && l.every(x => x.small && !x.spare), `folk: ${kind}: ${l.filter(x => !x.small).length} of ${l.length} not squeezed, ${l.filter(x => x.spare).length} still have their spare copy`); if (!l.every(x => x.small)) continue;
+    console.log(`  astc folk ${kind}: ${m('full', Math.min).toFixed(1)}dB or nearer, smaller copies ${m('small', Math.min).toFixed(1)}, the worst pixel ${m('worst', Math.max)}, ${(l.reduce((a, x) => a + x.bytes, 0) / 1048576).toFixed(1)}MB`); C.ok(l.every(x => x.full >= F.full && x.small >= F.small && x.worst <= F.worst), `folk: ${kind} doesn't look the same: ${JSON.stringify(l.filter(x => !(x.full >= F.full && x.small >= F.small && x.worst <= F.worst)))}`);
+    C.ok(l.every(x => x.bytes === x.want), `folk: ${kind}: the meter counts ${l.map(x => x.bytes)}, their blocks are ${l.map(x => x.want)}`); }
+  const g = await p.evaluate(async () => { const { folkPictures } = await import('./js/ragdoll.js'), A = await import('./js/astc.js'), R = RS.renderer, l = folkPictures().slice(0, new Set(folkPictures().map(x => x[1])).size), o = [];      // (gone from the chip, whoever did it: the first one's; then drawn)
+    for (const [t] of l) { t.dispose(); R.initTexture(t); } for (let i = 0; i < 200 && l.some(([t]) => !(t.image.data && t.image.width >= 256)); i++) await new Promise(r => setTimeout(r, 50)); for (const [t] of l) { const plain = !A.isSqueezed(t) && t.isDataTexture; R.initTexture(t); o.push([plain, __near(t, __was.get(t)).worst]); }
+    const n = await A.squeezeFolk(R, l); return { o, n, again: l.map(([t]) => [A.isSqueezed(t), t.userData.stand || 0, Math.round(__near(t, __was.get(t)).full)]), gl: R.getContext().getError() }; });
+  console.log('  astc folk, gone and back:', JSON.stringify(g)); C.ok(g.o.every(([plain, w]) => plain && w <= 1) && g.n === g.o.length && g.again.every(([s, st, db]) => s && !st && db >= 40) && g.gl === 0, `folk: a picture gone from the chip didn't come back right: ${JSON.stringify(g)}`);
+  C.ok(!p.errors.length, `folk: ${p.errors.slice(0, 3).join(' | ')}`); await p.context().close();
+}
 export default async function () {
   const C = checker('astc'), b = await launch();
-  try { for (const k of PARTS) for (const pl of k === 'same' ? PLACES : ['']) await ({ same, rig, lost })[k](C, b, pl); } catch (e) { C.ok(false, String(e.stack || e).slice(0, 400)); } finally { await b.close(); }
+  try { for (const k of PARTS) for (const pl of k === 'same' ? PLACES : ['']) await ({ same, rig, lost, folk })[k](C, b, pl); } catch (e) { C.ok(false, String(e.stack || e).slice(0, 400)); } finally { await b.close(); }
   return C.fails;
 }

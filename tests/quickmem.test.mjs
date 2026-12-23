@@ -28,18 +28,19 @@ const bigServer = () => { const f = path.join(fs.mkdtempSync(path.join(os.tmpdir
 const bigPage = async (p) => { for (const [f, a, b] of [['js/fakeplayers.js', 'Math.min(19, k | 0)', 'Math.min(60, k | 0)'], ['js/main.js', "Math.min(net.max || 20, roomNum('max'))", '64']]) { const body = swap(fs.readFileSync(ROOT + '/' + f, 'utf8'), a, b); await p.route((u) => u.pathname === '/' + f, (r) => r.fulfill({ contentType: 'application/javascript', body })); } };
 // every body there is: the map's own people, and one for each player in the room
 const built = (n) => (p) => p.waitForFunction((n) => { const q = [...RS.net.players.values()], up = (c) => !!(c && c.rag && c.rag.mesh); return q.length >= n && q.every(x => x.avatar && up(x.avatar.c)) && [...RS.bodySpace.chars()].every(up); }, n, { timeout: 60000, polling: 300 });
-// drawing on a test machine is slow and holds nothing up in memory: the picture's drawn a couple of times a second, the game's own clock runs on
-const slowDraw = (p) => p.evaluate(() => { RS.renderer.setAnimationLoop(null); if (!window.__qmT) window.__qmT = setInterval(() => { try { RS.draw(); } catch (e) { console.error('quickmem draw', e); } }, 500); });
+// drawing on a test machine is slow and holds nothing up in memory: the picture's drawn a couple of times a second, less if each takes long, the game's own clock runs on
+const slowDraw = (p) => p.evaluate(() => { RS.renderer.setAnimationLoop(null); if (!window.__qmT) { const go = () => { const a = performance.now(); try { RS.draw(); } catch (e) { console.error('quickmem draw', e); } window.__qmT = setTimeout(go, Math.max(500, 3 * (performance.now() - a))); }; window.__qmT = setTimeout(go, 500); } });
 // what's really kept: swept up until a sweep finds nothing more (an old game's things hang on for a sweep or two: 46MB of them read as a leak)
 const settle = async (m) => { let s = await m.settled(); for (let k = 0; k < 4; k++) { const z = await m.settled(); if (!z) break; const d = s.est - z.est; s = z; if (Math.abs(d) < 2e6) break; } return s; };
 const bodies = (p) => p.evaluate(() => RS.bodySpace.chars().size);
 
 async function load(C, b, host) {
   const p = await testRoom(b, host, 1), m = await meter(b, p); m.watch(); await m.mark(); await m.churnStart();
-  await pickGame(p, PLACE, MODE); await tapIn(p); const ch = await m.churnStop(); await built(1)(p); const w = await m.window(), n = await bodies(p); await m.stop(); const s = await settle(m);
+  await pickGame(p, PLACE, MODE); await tapIn(p); log('in the game'); await slowDraw(p); const ch = await m.churnStop(); await built(1)(p); const w = await m.window(), n = await bodies(p); await m.stop(); const s = await settle(m);
   for (const [k, v] of Object.entries(w.steps)) log(`step ${k}: tab ${MiB(v.tab)}MB, held ${MB(v.est)}MB (arrays ${MB(v.ab)}, js ${MB(v.js)}, gpu ${MB(v.gpu)}, canvas ${MB(v.cv)})`);
   log(`LOAD ${PLACE}/${MODE}: tab peak ${MiB(w.tab)}MB, held peak ${parts(w.peak)}, throwaway ${(ch.bytes / 1e9).toFixed(1)}GB (${ch.top})`);
   log(`SETTLED, ${n} bodies: held ${MB(s.est)}MB (js ${MB(s.js)}, dom ${MB(s.emb)}, arrays ${MB(s.ab)}, textures ${MB(s.tex)}, shapes ${MB(s.buf)}, canvas ${MB(s.cv)}, pics ${MB(s.bm)}, sound ${MB(s.au)}), tab ${MiB(s.anon)}MB`);
+  log('pictures squeezed on the chip (js/astc.js; software drawing, in a hurry): ' + await p.evaluate(async () => Object.entries((await import('./js/astc.js')).MADE.by).map(([k, m]) => `${k} ${m.n}, ${m.blocks} blocks, ${Math.round(m.ms)}ms`).join('; ')));
   out.load = { tab: MiB(w.tab), held: MB(w.peak.est), churnGB: +(ch.bytes / 1e9).toFixed(2), steps: w.steps, settled: s, bodies: n, skipped: m.skipped() };
   C.ok(MiB(w.tab) <= LIMITS.tab, `load: the tab's private memory peaked at ${MiB(w.tab)}MB (limit ${LIMITS.tab})`); C.ok(MB(s.est) <= LIMITS.held, `load: ${MB(s.est)}MB held once settled (limit ${LIMITS.held})`); return p;
 }
