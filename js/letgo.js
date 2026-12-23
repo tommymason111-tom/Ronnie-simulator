@@ -31,7 +31,7 @@ export function letGo(...things) {
 //      a piece is 8MB and nothing's ever written in it. Chrome hands one out as a promise: no real memory behind it till it's
 //      written in (measured: 256MB of them held, and the page's own memory went from 15MB to 16). It has to hold on to them for a
 //      moment (one that's dropped at once goes in a quick little sweep, and the big one never comes: that's how it was first,
-//      and with a whole game's heap behind it nothing went), never more than `most` at once. All 64 in one go gets the big sweep
+//      and with a whole game's heap behind it nothing went), never more than `most` at once (each lot let go of by hand before the next: left for the browser, 2.8GB of them were counted at once, 2026-12-23). All 64 in one go gets the big sweep
 //      there and then (a pause: behind a loading screen only); a few at a time gets it done in the gaps (each: 8);
 //      Safari may clear a piece as it hands it over, which is real memory for a moment: there each is let go of (letGo)
 //      before the next is asked for, so there's never more than the one. (It counts what it's been asked for, not
@@ -49,7 +49,7 @@ export async function sweepNow(old, { ms = 1500, each = SAFARI ? 4 : 64, most = 
   const gone = () => left <= 0; if (gone()) return 0;
   for (let i = 1; performance.now() - t0 < ms && !stop(); i++) {
     await rest(0);
-    try { if (held.length >= most) held = []; for (let k = 0; k < each; k++) { const b = new ArrayBuffer(PIECE); if (drop) letGo(b); else held.push(b); } } catch (e) { no = true; }      // (none to be had: it'll have swept up before it said so)
-    await rest(nap); if (gone()) return i; if (no) break; }
-  return -1;
+    try { if (held.length >= most) { letGo(held); held = []; } for (let k = 0; k < each; k++) { const b = new ArrayBuffer(PIECE); if (drop) letGo(b); else held.push(b); } } catch (e) { no = true; }      // (none to be had: it'll have swept up before it said so)
+    await rest(nap); if (gone()) { letGo(held); return i; } if (no) break; }
+  letGo(held); return -1;
 }
