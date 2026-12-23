@@ -49,6 +49,7 @@ function noiseTex() {
   const t = new THREE.DataTexture(out, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
 }
 let TEX = null;
+export const blastsAhead = () => { textures(); };      // (made while the level loads: snd.js sndAhead)
 const textures = () => TEX || (TEX = {
   ring: softTex((g, c) => { const rg = g.createRadialGradient(c, c, 30, c, c, 62); rg.addColorStop(0, 'rgba(255,255,255,0)'); rg.addColorStop(0.7, 'rgba(255,240,200,0.9)'); rg.addColorStop(0.82, 'rgba(255,200,120,0.5)'); rg.addColorStop(1, 'rgba(255,160,60,0)'); g.fillStyle = rg; g.fillRect(0, 0, 128, 128); }),
   glow: softTex((g, c) => { const rg = g.createRadialGradient(c, c, 0, c, c, 63); rg.addColorStop(0, 'rgba(255,255,255,1)'); rg.addColorStop(0.16, 'rgba(255,251,238,0.96)'); rg.addColorStop(0.42, 'rgba(255,216,150,0.42)'); rg.addColorStop(1, 'rgba(255,150,70,0)'); g.fillStyle = rg; g.fillRect(0, 0, 128, 128); }),

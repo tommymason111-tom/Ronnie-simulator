@@ -36,7 +36,7 @@ import { pushPose } from './net.js';      // (the bots' bodies on a guest: playe
 import { reportGame } from './stats.js';      // (PLAYER STATS, at the end of a match)
 import { FX } from './sndfx.js';
 import { WORLD } from './sndworld.js';
-import { BLASTS } from './sndblast.js';      // (what goes off: THE BOMB, rockets, grenades)
+import { BLASTS, blastsAhead } from './sndblast.js';      // (what goes off: THE BOMB, rockets, grenades)
 import { fpArms } from './fparms.js';      // (your own arms holding your guns)
 import { holdItem, holdsPost, releaseItem } from './grips.js';      // (the carried bomb, in its carrier's hand)
 import { itemMesh } from './weapons/items.js';      // (THE BOMB and the laptop, made like the guns)
@@ -86,6 +86,11 @@ const gunOk = (g, slot) => typeof g === 'string' && GUN[g] && (!slot || GUN[g].s
 export const winTarget = () => { const k = roomNum('len'); return k < 0.8 ? 3 : k > 1.2 ? 6 : 4; };
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _m4 = new THREE.Matrix4(), _hit = new THREE.Vector3();
 
+// WHAT A MATCH NEEDS THAT TAKES TIME, made while the level's still loading (main.js), a piece at a time: your own arms and hands, the bomb at each
+// distance, the blasts' pictures. Each keeps what it's made, so the match finds it there. More than a second of a slow phone's time as PLAY was tapped
+export async function sndAhead(ch) {
+  for (const f of [() => fpArms.use(ch), () => itemMesh('bomb', 0), () => itemMesh('bomb', 1), () => itemMesh('bomb', 2), blastsAhead]) { await new Promise(r => setTimeout(r, 30)); try { f(); } catch (e) { console.warn('snd ahead', e); } }
+}
 export class SearchDestroy {
   // g: { scene, room, player, net, mp, words, renderer, camera, items, selfBody(), showBanner, makePuppet(p), director, crumbs }
   constructor(g) {

@@ -61,7 +61,7 @@ import { juice } from './juice.js';      // (flashes, shakes, pops, hit-stop: ev
 import { Imposter } from './imposter.js';
 import { BossFight } from './boss.js';      // (BOSS FIGHT)
 import { PropHunt } from './prophunt.js';
-import { SearchDestroy } from './snd.js';      // (SEARCH AND DESTROY)
+import { SearchDestroy, sndAhead } from './snd.js';      // (SEARCH AND DESTROY)
 import { gunsAhead, firstGuns } from './gunsahead.js';
 import { holdAim, holdPlace, holdHands, holdLetGo, underHand, underAfter } from './tphold.js';      // (a gun in someone else's hands: their body and it one thing)
 import { svg as iconSvg, theme as modeTheme } from './menuart.js';      // (the modes' own screens: drawn icons, each mode's look)
@@ -2073,6 +2073,7 @@ renderer.setAnimationLoop(() => { if (window.__glLost) return; try { frame(); } 
 // Debug handle for testing in a desktop browser console.
 // ---------------- multiplayer: the room was set up on the menu (SOLO / MULTIPLAYER), this carries it on ----------------
 const net = (window.ronnieMP && window.ronnieMP.net) || new Net();
+if (SEL.mode === 'snd' && !vrOn()) sndAhead(net.char || 'ronnie');      // (Search & Destroy: your own arms and the bomb, made now and not as PLAY's tapped)
 const NET_ON0 = { ...net.on };      // (the menus' own handlers for the room: put back when this game ends, exitGame)
 function meterFace() { try { return net.connected && net.char ? net.char : 'ronnie'; } catch (e) { return 'ronnie'; } }      // (whose face the eat meter shows)
 const faceLanded = () => { G.wristDirty = true; }; onFaceLoad(faceLanded);
