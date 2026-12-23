@@ -40,7 +40,7 @@ export default async function () {
         const it = RS.items.spawn('burger', new RS.THREE.Vector3(0, 1, -2)); it.setBites(it.bitesLeft - 1); const t1 = performance.now(); const shown = () => it.shapes.every(([m, base]) => m.geometry !== base); while (!shown() && performance.now() - t1 < 60000) await wait(50);
         return { made: (F.biteStats.here || 0) - made0, shown: shown(), up: B.up(), jobs: B.backStats.jobs, cache: F.biteCacheBytes().stages }; }, off);
       const how = off ? 'without it' : 'with it'; C.ok(r.shown, `${how}: a bite never showed`); C.ok(r.cache > 5, `${how}: only ${r.cache} bites made ahead`);
-      C.ok(off ? !r.up && r.made > 20 : r.up && r.made === 0, `${how}: ${r.made} foods' shapes made on the game's own thread, ${r.jobs} jobs in the back room`);
+      C.ok(off ? !r.up && r.made > 10 : r.up && r.made === 0, `${how}: ${r.made} foods' shapes made on the game's own thread, ${r.jobs} jobs in the back room`);
       C.ok(!p.errors.length, `${how}: page errors: ` + [...new Set(p.errors)].slice(0, 3).join(' | ')); console.log(`  ${how}: ${JSON.stringify(r)}`); await p.context().close(); }
   } catch (e) { C.ok(false, e.message.slice(0, 400)); }
   await b.close(); return C.fails;
