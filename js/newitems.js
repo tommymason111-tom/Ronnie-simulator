@@ -21,6 +21,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { foodPatch } from './foodmodels.js';
 import { NULL_UV } from './brands.js';
+import { insideMap } from './inside.js';
 import { defineGrip, GRIPS } from './grips.js';
 import { HOLD } from './hold.js';
 
@@ -176,13 +177,14 @@ function glassMat(model) {
 // the food's own material: its picture, with foodMat's pores and shine (foodmodels.js); a bite's cut face (its uv is
 // brands.js NULL_UV) takes the points' colour (the inside) instead of the picture
 const FOOD_MATS = new Map();
-function foodMaterial(model, label) {
+function foodMaterial(model, label, type) {
   if (FOOD_MATS.has(model.name)) return FOOD_MATS.get(model.name);
   const m = new THREE.MeshStandardMaterial({ map: (label && model.labels && model.labels[label]) || model.map, vertexColors: true, roughness: 0.8, metalness: 0 });
-  m.onBeforeCompile = (sh) => { foodPatch(sh); sh.fragmentShader = sh.fragmentShader
-    .replace('#include <map_fragment>', `float nIn = 0.0;\n#ifdef USE_MAP\nnIn = step(abs(vMapUv.x - ${NULL_UV[0].toFixed(7)}) + abs(vMapUv.y - ${NULL_UV[1].toFixed(7)}), 0.0002);\ndiffuseColor.rgb *= mix(texture2D(map, vMapUv).rgb, vec3(1.0), nIn);\n#endif`)
+  const inside = insideMap(type, model);      // (a bite's cut face: inside.js; its uv is 2..3 across)
+  m.onBeforeCompile = (sh) => { foodPatch(sh); sh.uniforms.insideMap = { value: inside || model.map }; sh.fragmentShader = 'uniform sampler2D insideMap;\n' + sh.fragmentShader
+    .replace('#include <map_fragment>', `float nIn = 0.0;\n#ifdef USE_MAP\nnIn = step(abs(vMapUv.x - ${NULL_UV[0].toFixed(7)}) + abs(vMapUv.y - ${NULL_UV[1].toFixed(7)}), 0.0002);\ndiffuseColor.rgb *= vMapUv.x > 1.5 ? texture2D(insideMap, vec2(vMapUv.x - 2.0, vMapUv.y)).rgb : mix(texture2D(map, vMapUv).rgb, vec3(1.0), nIn);\n#endif`)
     .replace('#include <color_fragment>', '#if defined( USE_COLOR )\ndiffuseColor.rgb *= mix(vec3(1.0), vColor, nIn);\n#endif'); };
-  m.customProgramCacheKey = () => 'food-surface-map'; m.userData.keep = true; m.userData.newFood = true; m.name = 'new food ' + model.name;
+  m.customProgramCacheKey = () => 'food-surface-map-inside'; m.userData.keep = true; m.userData.newFood = true; m.name = 'new food ' + model.name;
   FOOD_MATS.set(model.name, m); return m;
 }
 
@@ -190,7 +192,7 @@ function foodMaterial(model, label) {
 // a food's close-up: { geo: () => a fresh copy of its shape (colour, uv, surf), mat } or null (not on / not loaded yet)
 export function newFood(type) {
   const s = specOf(type); if (!s || !s.food) return null; const m = READY.get(s.model); if (!m) { load(s.model); return null; }
-  return { mat: foodMaterial(m, s.label), geo: () => { const src = m.hi[0].geo, g = src.clone(); g.setIndex(src.index.clone()); const n = g.attributes.position.count, sf = new Float32Array(n * 2);
+  return { mat: foodMaterial(m, s.label, type), geo: () => { const src = m.hi[0].geo, g = src.clone(); g.setIndex(src.index.clone()); const n = g.attributes.position.count, sf = new Float32Array(n * 2);
     for (let i = 0; i < n; i++) { sf[i * 2] = s.surf[0]; sf[i * 2 + 1] = s.surf[1]; } g.setAttribute('surf', new THREE.BufferAttribute(sf, 2)); g.userData.newModel = s.model; return g; } };
 }
 // a whole item (a drink, a mat, a bottle): a level of detail, the close-up's parts, then the lighter level past `far`

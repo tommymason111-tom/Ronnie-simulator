@@ -23,7 +23,7 @@
 //     compressed;
 //  8. writes assets/items/<name>.glb and prints what it made (triangles, bytes, picture size).
 import { EXTTextureWebP } from '@gltf-transform/extensions';
-import { shape, io } from './shape.mjs';
+import { shape, io, deepRed } from './shape.mjs';
 import { meshopt, prune } from '@gltf-transform/functions';
 import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
@@ -89,7 +89,8 @@ async function build(name, spec) {
   // the picture at the size the item needs, every texel told which triangle it's on and at what height
   let px = null, S = spec.tex || 1024, R = null; const ext = { box: null, print: pr ? pr.kind || 'wrap' : null };
   if (img && UV && spec.tex !== 0) { px = await sharp(img.data, { raw: { width: img.info.width, height: img.info.height, channels: 3 } }).resize(S, S, { kernel: 'lanczos3' }).raw().toBuffer(); R = raster(S, I, UV, P, y0, H);
-    if (spec.levels) for (let k = 0; k < px.length; k++) px[k] = Math.round(levels(px[k], spec.levels)); }
+    if (spec.levels) for (let k = 0; k < px.length; k++) px[k] = Math.round(levels(px[k], spec.levels));
+    if (spec.red) deepRed(px); }
   // the print's band: where it is (metres) and how far round (its radius); its label is made by labels.mjs
   if (pr && pr.kind !== 'disc' && printTris.length) { let rr = 0, k = 0;
     for (const t of printTris) for (let q = 0; q < 3; q++) { const i = I[t * 3 + q]; rr += Math.hypot(P[i * 3], P[i * 3 + 2]); k++; }

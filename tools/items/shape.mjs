@@ -12,6 +12,32 @@ export const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDepend
 // -> { P, N, I, UV, n, T, img (the raw picture, full size: { data, info } or null), tex0, doc, b (box), H, y0, fN (face
 //      normals), fy (face heights, fractions), rMax, pr (print spec), printTris, band { lo, hi } (metres), uvOf(t) -> the
 //      print's three uvs of triangle t (the wrap's seam mended: no triangle spans it) }
+function closeLid(P, I, n) {
+  const key = new Map(), id = []; for (let i = 0; i < n; i++) { const s = [0, 1, 2].map(e => Math.round(P[i * 3 + e] * 1e4)).join(); if (!key.has(s)) key.set(s, key.size); id[i] = key.get(s); }
+  const par = [...Array(key.size).keys()], f = (a) => { while (par[a] !== a) a = par[a] = par[par[a]]; return a; };
+  for (let t = 0; t < I.length; t += 3) { par[f(id[I[t]])] = f(id[I[t + 1]]); par[f(id[I[t + 1]])] = f(id[I[t + 2]]); }
+  const C = new Map(); for (let i = 0; i < n; i++) { const r = f(id[i]); if (!C.has(r)) C.set(r, []); C.get(r).push(i); }
+  const big = [...C.entries()].sort((a, b) => b[1].length - a[1].length).slice(0, 2), top = (l) => Math.max(...l.map(i => P[i * 3 + 1])), bot = (l) => Math.min(...l.map(i => P[i * 3 + 1]));
+  const [[root, lid], [, tray]] = top(big[0][1]) > top(big[1][1]) ? big : [big[1], big[0]];
+  // the lid's top, a plane fitted to what faces up on it
+  const S = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], r = [0, 0, 0];
+  for (let t = 0; t < I.length; t += 3) { if (f(id[I[t]]) !== root) continue; const p = [0, 1, 2].map(k => [0, 1, 2].map(e => P[I[t + k] * 3 + e])), u = p[1].map((x, e) => x - p[0][e]), v = p[2].map((x, e) => x - p[0][e]);
+    const nx = u[1] * v[2] - u[2] * v[1], ny = u[2] * v[0] - u[0] * v[2], nz = u[0] * v[1] - u[1] * v[0], a = Math.hypot(nx, ny, nz); if (ny < 0.85 * a || (p[0][1] + p[1][1] + p[2][1]) / 3 < (top(lid) + bot(lid)) / 2) continue;
+    for (const q of p) { const row = [q[0], q[2], 1]; for (let i = 0; i < 3; i++) { r[i] += a * row[i] * q[1]; for (let j = 0; j < 3; j++) S[i][j] += a * row[i] * row[j]; } } }
+  const det = (m) => m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+  const [a, b, c] = [0, 1, 2].map(k => det(S.map((row, i) => row.map((x, j) => j === k ? r[i] : x))) / det(S));
+  const target = top(tray) + (top(tray) - bot(tray)) * 0.08;
+  for (const i of lid) P[i * 3 + 1] -= a * P[i * 3] + b * P[i * 3 + 2] + c - target;
+  // square over the tray (it sat a little to one side: a black slot down the other), and what's inside put on the floor of
+  // the box (it stood through the shut lid)
+  const span = (l, e) => [Math.min(...l.map(i => P[i * 3 + e])), Math.max(...l.map(i => P[i * 3 + e]))];
+  for (const e of [0, 2]) { const L = span(lid, e), Tr = span(tray, e), s = (Tr[1] - Tr[0]) * 1.01 / (L[1] - L[0]), m = (Tr[0] + Tr[1]) / 2, ml = (L[0] + L[1]) / 2; for (const i of lid) P[i * 3 + e] = m + (P[i * 3 + e] - ml) * s; }
+  const floor = bot(tray) + (top(tray) - bot(tray)) * 0.2, main = new Set([...lid, ...tray]);
+  for (let i = 0; i < n; i++) if (!main.has(i)) P[i * 3 + 1] = floor;
+}
+// (`red`: a red the Tripo picture washed out to pink, taken back to red: only texels whose green and blue are about level
+//  and well under the red, so cardboard and cheese stay as they are)
+export function deepRed(px) { for (let k = 0; k < px.length; k += 3) { const r = px[k], g = px[k + 1], b = px[k + 2]; if (r - g < 30 || Math.abs(g - b) > (r - g) * 0.6) continue; px[k] = Math.round(r * 0.9); px[k + 1] = Math.round(g * 0.4); px[k + 2] = Math.round(b * 0.4); } }
 export const wrapAt = (x, y, z, band, turn = 0) => { let a = Math.atan2(x, z) / (2 * Math.PI) + 0.5 + turn; a -= Math.floor(a); return [a, (band.hi - y) / (band.hi - band.lo)]; };
 export async function shape(spec, RAW) {
   const src = path.join(RAW, spec.src);
@@ -28,6 +54,8 @@ export async function shape(spec, RAW) {
     let t = y * Math.cos(ax) - z * Math.sin(ax); z = y * Math.sin(ax) + z * Math.cos(ax); y = t;
     t = x * Math.cos(ay) + z * Math.sin(ay); z = -x * Math.sin(ay) + z * Math.cos(ay); x = t;
     t = x * Math.cos(az) - y * Math.sin(az); y = x * Math.sin(az) + y * Math.cos(az); x = t; A[i * 3] = x; A[i * 3 + 1] = y; A[i * 3 + 2] = z; } }
+  // (`close`: a box whose lid stands ajar: the lid (the higher of the two big pieces) sheared down level onto the tray)
+  if (spec.close) closeLid(P, I, n);
   const box = () => { const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity]; for (let i = 0; i < n; i++) for (let e = 0; e < 3; e++) { lo[e] = Math.min(lo[e], P[i * 3 + e]); hi[e] = Math.max(hi[e], P[i * 3 + e]); } return { lo, hi, size: hi.map((h, e) => h - lo[e]) }; };
   let b = box(); const fit = spec.fit || {}, AX = { x: 0, y: 1, z: 2 };
   let sc = [1, 1, 1];

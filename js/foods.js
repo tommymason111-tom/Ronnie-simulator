@@ -15,6 +15,7 @@ import { loadSfx } from './audio.js';
 import { sp, bev, turned, surfMat, WOOD } from './levels/surface.js';
 import { PROP, propGeo, addItemNodes } from './weapons/items.js';
 import { NEW_ON, newFood, itemObject, displayParts, whenReady, pickNew, footOf, foodWaiting } from './newitems.js';
+import { hasInside, insidePart, crispMouth, warm } from './inside.js';
 
 // ---------- geometry ----------
 function burgerGeo() {
@@ -527,7 +528,7 @@ const _bv = new THREE.Vector3(), _bn = new THREE.Vector3(), INSIDE = new THREE.C
 // mouth's curve is made of narrow flat strips (MOUTH of them), and everything is cut along the strips' edges first, so
 // every cut edge and the face over it meet exactly: nothing to see through along the seam.
 const INSIDE_OF = { crisps: 0xe8b43a };      // (what's inside, where it isn't the food's own colour: a bag of crisps is full of crisps)
-const HULL = new Set(['burrito']);
+const HULL = new Set(['burrito', 'crisps', 'hotdog']), HULL_EACH = new Set(['waffle']);      // (waffle: each piece's golden points, its cut never chains)
 if (NEW_ON) Object.assign(INSIDE_OF, { burrito: 0x9a5630, kebab: 0x96603c, taco: 0x8a4a26 });      // (the new models' cut faces: their filling, not the wrapper's colour)
 const MOUTH = 28, OUTB = 32768, blockPool = [], piecesMemo = new WeakMap();      // (blockPool: the cuts' working space, kept and reused: less for the garbage collector)
 function* biteCutSteps(geo, type, frac, late) {
@@ -600,7 +601,8 @@ function* biteCutSteps(geo, type, frac, late) {
     for (let k0 = 0; k0 < L.length; k0++) { if (!(k0 & 63) && late()) yield; if (used[k0]) continue; used[k0] = 1; const loop = [L[k0][2]], start = L[k0][0]; let e = L[k0][1], pt = L[k0][3];
       for (let guard = 0; guard < L.length && e !== start; guard++) { loop.push(pt); const nx = (at.get(e) || []).find(k => !used[k]); if (nx === undefined) break; used[nx] = 1; const s = L[nx]; if (s[0] === e) { e = s[1]; pt = s[3]; } else { e = s[0]; pt = s[2]; } }
       if (e === start && loop.length >= 3) loops.push(loop); }
-    if (hull) { const q = L.flatMap(s => [s[2], s[3]]).map(v => [uv(v), v]).sort((m, n) => m[0].x - n[0].x || m[0].y - n[0].y), turn = (o, m, n) => (m.x - o.x) * (n.y - o.y) - (m.y - o.y) * (n.x - o.x);
+    const each = geo.userData.newModel && HULL_EACH.has(type);
+    if (hull || each) { const q = L.flatMap(s => [s[2], s[3]]).filter(v => !each || warm(v[Cc])).map(v => [uv(v), v]).sort((m, n) => m[0].x - n[0].x || m[0].y - n[0].y), turn = (o, m, n) => (m.x - o.x) * (n.y - o.y) - (m.y - o.y) * (n.x - o.x);
       const half = (list) => { const h = []; for (const p of list) { while (h.length > 1 && turn(h[h.length - 2][0], h[h.length - 1][0], p[0]) <= 0) h.pop(); h.push(p); } h.pop(); return h; };
       loops.length = 0; const ring = [...half(q), ...half([...q].reverse())]; if (ring.length >= 3) loops.push(ring.map(p => p[1])); }
     if (!loops.length) continue;
@@ -610,12 +612,23 @@ function* biteCutSteps(geo, type, frac, late) {
     if (late()) yield;
     const depth = flat.map((l, k) => flat.filter((m, j) => j !== k && area[j] > area[k] && inPoly(l[0], m)).length);
     for (let k = 0; k < flat.length; k++) { const outer = flat[k]; if (depth[k] % 2 || area[k] < 1e-12) continue; if (late()) yield;
+      const inner = Uv >= 0 && geo.userData.newModel && hasInside(type);      // (the new models' own insides: inside.js)
       const holes = flat.map((l, j) => j).filter(j => depth[j] === depth[k] + 1 && inPoly(flat[j][0], outer)), all = [...outer, ...holes.flatMap(j => flat[j])];
       if (late()) yield;
       let tris; try { tris = THREE.ShapeUtils.triangulateShape(outer, holes.map(j => flat[j])); } catch (e) { continue; }
       const avg = loops[k][0].map(a => a.map(() => 0)); for (const v of loops[k]) v.forEach((a, n) => a.forEach((x, q) => { avg[n][q] += x / loops[k].length; }));
       if (Cc >= 0) { if (INSIDE_OF[type]) _bcol.set(INSIDE_OF[type]); else _bcol.setRGB(...avg[Cc]).lerp(INSIDE, 0.35); avg[Cc] = [_bcol.r, _bcol.g, _bcol.b]; }
+      const part = inner ? insidePart(type, Cc >= 0 ? loops[k].reduce((s, v) => [s[0] + v[Cc][0] / loops[k].length, s[1] + v[Cc][1] / loops[k].length, s[2] + v[Cc][2] / loops[k].length], [0, 0, 0]) : [1, 0.6, 0.2], area[k] > Math.max(...area) * 0.2) : null;
       if (Uv >= 0) avg[Uv] = NULL_UV.slice();      // (the inside isn't printed)
+      if (inner && !part && type === 'pancakes') avg[Cc] = [0.05, 0.05, 0.16];      // (a blueberry's cut)
+      if (part === 'crisps' || (inner && type === 'crisps')) {
+        let deep = 0; for (const v of loops[k]) { _bv.set(...v[P]).sub(cen); deep = Math.max(deep, Math.abs(_bv.dot(b))); }
+        crispMouth(outer, lift, d, deep * 0.9, (p, uvs, nOut) => { e1.set(p[1][0] - p[0][0], p[1][1] - p[0][1], p[1][2] - p[0][2]); e2.set(p[2][0] - p[0][0], p[2][1] - p[0][1], p[2][2] - p[0][2]); e1.cross(e2).normalize();
+          const flip = e1.dot(nOut) < 0; if (flip) e1.negate(); for (const q of (flip ? [0, 2, 1] : [0, 1, 2])) { const v = avg.map(a => a.slice()); v[P] = p[q]; v[Uv] = uvs[q]; if (N >= 0) v[N] = [e1.x, e1.y, e1.z]; push(v); } });
+        continue;
+      }
+      // (the picture over this piece: its own width and height on the cut)
+      const bx = outer.map(q => q.x), by = outer.map(q => q.y), x0b = Math.min(...bx), wb = Math.max(...bx) - x0b || 1, y0b = Math.min(...by), hb = Math.max(...by) - y0b || 1;
       // (each of its triangles cut along the strips too, in the flat, then put on the curve)
       const faces = []; let w = 0; for (const tr of tris) { if (!(++w & 7) && late()) yield; let polys = [tr.map(m => all[m])]; const xs = polys[0].map(q => q.x), x0 = Math.min(...xs), x1 = Math.max(...xs);
         for (let kk = 1; kk < MOUTH; kk++) { const pk = KN[kk]; if (pk <= x0 || pk >= x1) continue;
@@ -623,7 +636,7 @@ function* biteCutSteps(geo, type, frac, late) {
           polys = polys.flatMap(q => [cl(q, 1), cl(q, -1)]).filter(q => q.length >= 3); }
         for (const q of polys) for (let m = 1; m + 1 < q.length; m++) faces.push([q[0], q[m], q[m + 1]].map(lift)); }
       let sgn = 0; for (const [a, b2, c2] of faces) { e1.set(b2[0] - a[0], b2[1] - a[1], b2[2] - a[2]); e2.set(c2[0] - a[0], c2[1] - a[1], c2[2] - a[2]); sgn += e1.cross(e2).dot(outN(a)); }
-      for (const f3 of faces) { if (!(++w & 31) && late()) yield; for (const q of (sgn >= 0 ? [0, 1, 2] : [0, 2, 1])) { const v = avg.map(a => a.slice()); v[P] = f3[q]; if (N >= 0) { outN(f3[q]); v[N] = [on.x, on.y, on.z]; } push(v); } }
+      for (const f3 of faces) { if (!(++w & 31) && late()) yield; for (const q of (sgn >= 0 ? [0, 1, 2] : [0, 2, 1])) { const v = avg.map(a => a.slice()); v[P] = f3[q]; if (part) { const at2 = uv(v), s0 = Math.min(1, Math.max(0, (at2.x - x0b) / wb)), s1 = Math.min(1, Math.max(0, 1 - (at2.y - y0b) / hb)); v[Uv] = [2.01 + 0.98 * (part === 'map' ? s0 : part === 'left' ? s0 * 0.5 : 0.5 + s0 * 0.5), 0.01 + 0.98 * s1]; } if (N >= 0) { outN(f3[q]); v[N] = [on.x, on.y, on.z]; } push(v); } }
     }
   }
   const g = new THREE.BufferGeometry();

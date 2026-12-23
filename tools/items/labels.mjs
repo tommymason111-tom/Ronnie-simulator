@@ -22,7 +22,7 @@ import sharp from 'sharp';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { shape, wrapAt } from './shape.mjs';
+import { shape, wrapAt, deepRed } from './shape.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '../..');
 const SPECS = JSON.parse(fs.readFileSync(path.join(HERE, 'items.json'), 'utf8')), LABELS = JSON.parse(fs.readFileSync(path.join(HERE, 'labels.json'), 'utf8'));
@@ -84,6 +84,7 @@ async function make(key, L) {
     info = `photo ${pw} box ${box.join(',')} tilt ${(cam.phi * 180 / Math.PI).toFixed(1)} scale ${cam.sx.toFixed(0)}/${cam.sy.toFixed(0)}`;
   }
   if (L.levels) for (let k = 0; k < out.length; k++) out[k] = Math.round(Math.max(0, (out[k] - L.levels) / (255 - L.levels) * 255));
+  if (L.red) deepRed(out);
   const filled = pad(out, have, W, H);
   const file = path.join(OUT, L.base + '__' + key + '.webp');
   await sharp(filled, { raw: { width: W, height: H, channels: 3 } }).webp({ quality: 90, effort: 6 }).toFile(file);
