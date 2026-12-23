@@ -82,7 +82,7 @@ const btnProblems = async (p, scope) => { await p.evaluate(BTN); return p.evalua
 async function soloGame(b, { place = 'garden', width = 390, height = 844, mobile = true } = {}) {
   const p = await newPage(b, { width, height, mobile });
   await startGame(p, { place, mode: 'snd' }); await ev(p, HELP);
-  await ev(p, () => { RS.renderer.setAnimationLoop(null); const s = T.s(); s.startT = 0; for (let i = 0; i < 60 && s.phase !== 'buy'; i++) RS.sim(1 / 30); });
+  await ev(p, () => { RS.renderer.setAnimationLoop(null); const s = T.s(); s.startT = 0; for (let i = 0; i < 200 && !(s.phase === 'buy' && s.pickOpen); i++) RS.sim(1 / 30); });      // (the bots come in over a few frames, PICKING TEAMS up till they have; then the shop)
   return p;
 }
 // (a poll that does something each time round: re-standing on a spot while the network catches up, say)
@@ -219,7 +219,7 @@ async function fill(b, C) {
   try {
     const r = await ev(p, () => { const s = T.s(), out = {}, CH = ['lewis', 'noah', 'chloe', 'harry', 'oliver', 'dylan', 'connor', 'ethan', 'ian', 'alfie', 'ben', 'joe'];
       const people = (ids) => ids.map((id, i) => ({ id, name: 'P' + id, char: CH[i % CH.length] }));
-      const count = () => { const F = [...s.F.values()], t = (x) => F.filter(f => f.team === x), hum = F.filter(f => !f.bot), bots = F.filter(f => f.bot);
+      const count = () => { if (s.botsIn) s.botsIn(99); const F = [...s.F.values()], t = (x) => F.filter(f => f.team === x), hum = F.filter(f => !f.bot), bots = F.filter(f => f.bot);
         return { R: t('R').length, B: t('B').length, hR: t('R').filter(f => !f.bot).length, hB: t('B').filter(f => !f.bot).length, bots: bots.length, people: hum.length, tags: bots.every(f => /^\uE027 /.test(f.name)), chars: new Set(F.map(f => f.char)).size === F.length, puppets: s.puppets.size }; };
       for (const n of [1, 2, 5, 11, 17, 20]) { const ids = ['me', ...Array.from({ length: n - 1 }, (_, i) => 'p' + (i + 1))]; s.roster = () => people(ids); s.H = null; s.phase = 'wait'; s.hostStart(); out[n] = count(); }
       // between rounds: two of us, then five more join, then four leave (all from one side: the teams are evened up)
