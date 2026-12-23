@@ -1146,25 +1146,26 @@ function warmUpload() {
 // (and the odds and ends the first frame would work out all at once: where Tommy's arms rest on them, what people come in holding, which side of
 // each thing to eat faces you in your hand)
 function odds() {
-  const out = [], T = director.g && director.g.tommy, props = new Set(whoFor(SEL.mode, SEL.place, true).who.map(id => SQUAD[id] && SQUAD[id].look && SQUAD[id].look.prop).filter(Boolean));
+  const out = [], T = director.g && director.g.tommy, props = SEL.mode === 'roam0' ? [] : ['pint', 'jug', 'phone', 'rod'];
   if (T && T.rag && T.rag.anim2) out.push(() => torsoProfile(T.rag));
   for (const k of props) out.push(() => makeProp(k, 1));
-  if (props.has('pint') || /^runpub/.test(SEL.mode)) out.push(() => pintGeo());
+  if (props.length) out.push(() => pintGeo());
   for (const it of items.items || []) if (it.biteSide && !it.dead) out.push(() => it.biteSide());
   return out;
 }
 function dressRehearsal() {
-  const R = bodies.here(), D = { at: performance.now(), done: renderer.xr.isPresenting || window.__glLost };
-  if (!D.done) (async () => { const off = () => window.__glLost || renderer.xr.isPresenting || !window.RS || window.RS.scene !== scene;
-    try { for (const f of odds()) { await bodies.rest(); if (off()) return; try { f(); } catch (e) { console.warn('made ready', e); } }
-      for (const r of R) { await bodies.rest(); if (off()) return; for (const m of [].concat(r.mesh.material)) for (const k of ['map', 'normalMap', 'alphaMap', 'emissiveMap']) if (m[k] && m[k].image && m[k].version > 0) renderer.initTexture(m[k]);
-        await bodies.rest(); if (off()) return; const n = renderer.info.programs.length; renderer.compile(r.group, camera, scene); if (renderer.info.programs.length > n) await waitReady(renderer, 1500); }
-      const cam = camera.clone(false); cam.position.set(0, -900, 0); cam.rotation.set(-Math.PI / 2, 0, 0); cam.updateMatrixWorld(true);      // (looking at nothing: only what's told to be drawn anyway is)
-      for (let i = 0; i < R.length; i += 3) { await bodies.rest(); if (off()) return; const few = R.slice(i, i + 3).filter(r => bodies.here().includes(r)), sm = renderer.shadowMap, was = [sm.autoUpdate, sm.needsUpdate], fc = [];
+  const R = bodies.here(), D = window.__dress = { at: performance.now(), done: renderer.xr.isPresenting || window.__glLost };
+  if (!D.done) (async () => { const off = () => window.__glLost || renderer.xr.isPresenting || !window.RS || window.RS.scene !== scene || (window.__gameOn && !loadShown);
+    let t = performance.now(); const breathe = async () => { if (performance.now() - t < 40) return; await bodies.rest(); t = performance.now(); };      // (a breath now and then, not after every little thing: the page draws a frame in each)
+    try { for (const f of odds()) { await breathe(); if (off()) return; try { f(); } catch (e) { console.warn('made ready', e); } } D.odds = Math.round(performance.now() - D.at);
+      for (const r of R) { await breathe(); if (off()) return; for (const m of [].concat(r.mesh.material)) for (const k of ['map', 'normalMap', 'alphaMap', 'emissiveMap']) if (m[k] && m[k].image && m[k].version > 0) renderer.initTexture(m[k]);
+        await breathe(); if (off()) return; const n = renderer.info.programs.length; renderer.compile(r.group, camera, scene); if (renderer.info.programs.length > n) await waitReady(renderer, 1500); }
+      D.built = Math.round(performance.now() - D.at); const cam = new THREE.PerspectiveCamera(camera.fov, camera.aspect, camera.near, camera.far); cam.position.set(0, -900, 0); cam.rotation.set(-Math.PI / 2, 0, 0); cam.updateMatrixWorld(true);      // (looking at nothing: only what's told to be drawn anyway is)
+      for (let i = 0; i < R.length; i += 3) { await breathe(); if (off()) return; const few = R.slice(i, i + 3).filter(r => bodies.here().includes(r)), sm = renderer.shadowMap, was = [sm.autoUpdate, sm.needsUpdate], fc = [];
         try { sm.autoUpdate = sm.needsUpdate = false; for (const r of few) { scene.add(r.group); r.group.traverse(o => { if (o.isMesh) { fc.push([o, o.frustumCulled]); o.frustumCulled = false; } }); }
           renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.render(scene, cam); }
         finally { renderer.setScissorTest(false); [sm.autoUpdate, sm.needsUpdate] = was; for (const [o, f] of fc) o.frustumCulled = f; for (const r of few) scene.remove(r.group); } }
-      if (!off()) await getReady(renderer, bodies.rest);
+      D.drawn = Math.round(performance.now() - D.at); if (!off()) await getReady(renderer, bodies.rest);
     } catch (e) { console.warn('dress rehearsal', e); } finally { D.done = true; D.ms = Math.round(performance.now() - D.at); } })();
   return D;
 }

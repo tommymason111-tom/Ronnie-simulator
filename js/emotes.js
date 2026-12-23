@@ -120,18 +120,18 @@ function readOnly(o) {
     set: () => true, deleteProperty: () => true, defineProperty: () => true });
   _ro.set(o, p); _isRo.add(p); return p;
 }
-const NOOP = () => {};
+const NOOP = () => {}, LATER = {};
 // one emote played through on a stand-in, a quarter second at a time: yields after each moment
 function* harvest(ep, id) {
   const e = emoteInfo(id); if (!e || typeof ep[id] !== 'function') return;
   const sp = ep.spare || (ep.spare = new Map()), scene = new THREE.Group();
-  const d = Object.create(EmotePlayer.prototype);
+  const d = Object.create(EmotePlayer.prototype); let made = 0;      // (a crowd of people in one emote: one at a time, the same moment of it played again for the next. All of them at once was a third of a second)
   Object.assign(d, { warm: true, c: readOnly(ep.c), scene, props: {}, marks: new Proxy({}, { get: () => true, set: () => true }), id, dur: e.dur, t: 0, w: 1, lastBeat: -1, holding: null, glasses: null, undo: null,
     onWord: null, onSong: null, onLyric: NOOP, at: NOOP, say: NOOP, onStop: NOOP, inHand: NOOP, placeInHand: NOOP, holdGlass: NOOP, stop: NOOP, hide: NOOP, clearProps: NOOP, unstretch: NOOP });
   d.prop = (key, make) => { let p = d.props[key]; if (!p) { const sk = id + ':' + key; p = sp.get(sk);
-      if (!p) { try { p = make(); } catch (err) { p = null; } if (p && p.isObject3D && !_isRo.has(p) && !p.parent) sp.set(sk, p); else p = p || new THREE.Group(); }
+      if (!p) { if (made && performance.now() - made > 4) throw LATER; made = made || performance.now(); try { p = make(); } catch (err) { p = null; } if (p && p.isObject3D && !_isRo.has(p) && !p.parent) sp.set(sk, p); else p = p || new THREE.Group(); }
       d.props[key] = p; } return readOnly(p); };
-  for (let t = 0; t < e.dur; t += 0.25) { d.t = t; try { ep[id].call(d, t, false); } catch (err) { /* (a stand-in can't do everything: what it got to is kept) */ } yield; }
+  for (let t = 0; t < e.dur; t += 0.25) { d.t = t; made = 0; try { ep[id].call(d, t, false); } catch (err) { if (err === LATER) t -= 0.25; /* (a stand-in can't do everything: what it got to is kept) */ } yield; }
 }
 export function warmEmotes(ms = 1) {
   emoteStats.ready = false; const t0 = performance.now();
