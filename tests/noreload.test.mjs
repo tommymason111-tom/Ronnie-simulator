@@ -138,7 +138,7 @@ async function room(C, host) {
 // one page through 6 games: settled memory after each, judged against where it was after the first two
 function judgeMem(C, label, rows) {
   for (const [i, r] of rows.entries()) { C.ok(!r.scene, `${label}: after game ${i + 1} the game is still held in memory`); C.ok(!r.old, `${label}: after game ${i + 1}, ${r.old} canvas(es) of an earlier loading screen or title Ronnie are still held (loadart.js drop, ronnieHero.js HOOKS)`); C.ok(!r.live.listeners && !r.live.timers && !r.live.nodes, `${label}: after game ${i + 1} its hooks are still on the page: ${JSON.stringify(r.live)}`); }
-  for (const [i, r] of rows.entries()) if (r.small) C.ok(!r.small.twice && r.small.mb <= 1.3, `${label}: after game ${i + 1} the loading pictures' small copies are ${r.small.n}, ${r.small.mb} MB, ${r.small.twice} of them a second one of the same (loadink.js near: one each, 1.13 MB for all eight)`);
+  for (const [i, r] of rows.entries()) if (r.small) C.ok(!r.small.twice && r.small.mb <= 1.3, `${label}: after game ${i + 1} the loading pictures' small copies are ${r.small.n}, ${r.small.mb} MB, ${r.small.twice} of them a second one of the same (loadink.js near: one each, 1.28 MB for all nine)`);
   const z0 = rows[rows.length - 1]; C.ok(!z0 || !z0.blank, `${label}: ${z0 && z0.blank} picture(s) kept by a cache from an earlier game had nothing to send (memory.js revive: blank; the cache should make a new one, textures.js canvasGone)`);
   const z = rows[rows.length - 1], ai = Math.max(1, rows.findIndex((r, i) => i >= 1 && z && r.pl && r.pl === z.pl)), a = rows[ai]; if (!a || !z) return;      // (against the same place a round before)
   const d = { heap: z.heap - a.heap, geo: z.geo - a.geo, tex: z.tex - a.tex, prog: z.prog - a.prog, dom: z.dom - a.dom, limbo: z.limbo - a.limbo };
@@ -156,7 +156,7 @@ async function mem(C) {
     await p.goto('http://game.local/index.html', { timeout: 180000, waitUntil: 'domcontentloaded' });
     await p.waitForFunction(() => !!(document.querySelector('.playbtn') && window.ronnieMenu), null, { timeout: 120000 }); await sleep(1500);
     const rows = [], seq = ['pub/everyone', 'shop/roam', 'restaurant/roam', 'pub/everyone', 'shop/roam', 'restaurant/roam'];      // (three places: a fourth would start a fresh page, main.js __memNet)
-    // (each loading screen's people and each title Ronnie, noted as they go: none may still be held after the next game. Not the small soft copies, lsblur: loadink.js keeps those on purpose, `near`, one of each picture, eight for the screen's shape, 0.14 MB each at most, so there's something to show at once. Those are held to that: never two of one, never more than 1.3 MB)
+    // (each loading screen's people and each title Ronnie, noted as they go: none may still be held after the next game. Not the small soft copies, lsblur: loadink.js keeps those on purpose, `near`, one of each picture, nine for the screen's shape, 0.14 MB each at most, so there's something to show at once. Those are held to that: never two of one, never more than 1.3 MB)
     await p.evaluate(() => { const L = window.LoadArt, st = L.stop; window.__oldPics = []; window.__small = [];
       L.stop = function () { for (const c of document.querySelectorAll('#loadscreen .lsact canvas, #loadscreen .lsact img')) (c.classList.contains('lsblur') ? window.__small : window.__oldPics).push(new WeakRef(c)); return st.apply(this, arguments); }; });
     for (const [i, g] of seq.entries()) { const [pl, md] = g.split('/');
