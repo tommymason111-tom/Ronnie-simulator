@@ -265,11 +265,10 @@
   function toast(t) { if (!t || !S.on) return; nots().forEach(e => e.remove()); const e = document.createElement('div'); e.className = 'toast'; e.setAttribute('role', 'status'); e.innerHTML = esc(t).replace(/[^\s<>]{11,}/g, '<span>$&</span>'); lob.append(e); seatToast(); clearTimeout(toastT); toastT = setTimeout(() => e.remove(), 2650); }
   function seatToast() {
     const e = nots()[0]; if (!e) return; e.style.cssText = ''; if (S.pg !== 'home' || S.ov || !spots) return; const shapes = [S.w - 24, 250, 190, 140].map(m => { e.style.maxWidth = m + 'px'; return { m, w: e.offsetWidth, h: e.offsetHeight }; }).filter((q, i, A) => !i || q.w < A[i - 1].w);
-    const put = [...fixed(), ...spots.slots, ...spots.faces.map(f => f.b), ...spots.tags], find = (more) => FIT.notice({ shapes, walls: [...put, ...more], bodies: spots.bodies, W: S.w, H: S.h, top: 4 }), bubs = [...said.values()].map(b => b.at).filter(Boolean), free = find([]), q = find(bubs) || free;
-    const put_ = (q) => { e.style.cssText = `left:${q.x}px;top:${q.y}px;translate:none;max-width:${shapes[q.s].m}px`; if (said.size) follow3(1); }, dumb = () => [...said.values()].filter(b => !b.at).length;
-    if (!q) { e.style.visibility = 'hidden'; return; }      // (no room with everybody talking: they budge up for it)
-    // (along the top's better than over people: whoever's talking up there moves over, unless that leaves somebody with nowhere to say it)
-    if (free && q.c - free.c > 25) { const n = dumb(); for (const b of said.values()) b.shy = 0; put_(free); if (dumb() <= n) return; for (const b of said.values()) b.shy = 0; } put_(q);
+    const put = [...fixed(), ...spots.slots, ...spots.faces.map(f => f.b), ...spots.tags], w = who3(), B = talkers(w.heads);
+    // (along the top's better than over people: whoever's talking up there moves over, but only if everybody still gets their say)
+    const { at: q, said: got } = FIT.call({ shapes, walls: put, bodies: spots.bodies, W: S.w, H: S.h, top: 4, flat: S.low && S.wide }, B.list, { bodies: spots.bodies, W: S.w, H: S.h, walls: w.stuck }, [...said.values()].map(b => b.at).filter(Boolean));
+    if (!q) { e.style.visibility = 'hidden'; return; } e.style.cssText = `left:${q.x}px;top:${q.y}px;translate:none;max-width:${shapes[q.s].m}px`; if (got) B.move(got); else if (said.size) follow3(1);
   }
 
   // ---------------------------------------------------------------- the lobby: everybody in it, stood up to ten at a time.
@@ -344,11 +343,22 @@
   const hushAll = () => { for (const id of [...said.keys()]) hush(id); };
   // (after the lobby's been drawn again, or people have moved along)
   function resay() { for (const [id, b] of said) { if (!ppl.has(id)) hush(id); else if (!b.e.isConnected) $('#crowd').append(b.e); } if (said.size) follow3(1); }
+  // everybody's face as it is now, and what a bubble mustn't go on: buttons, names, INVITE boxes, faces, and where the face of anybody still
+  // on their way over is going to be
+  function who3() {
+    const { heads, walls } = FIT.faces(spots.faces, (id) => { const h = live3(id); return h && { x: h.x, y: h.y, b: faceBox(h.x, h.y, h.k / 100) }; }); return { heads, stuck: [...fixed(), ...spots.slots, ...spots.tags, ...walls] };
+  }
+  // everybody talking, as js/lobbyfit.js wants them, whoever couldn't get a word in first. move: their bubbles go there
+  function talkers(heads) {
+    const B = [...said.values()].filter(b => heads.has(b.id)).sort((a, b) => (b.shy || 0) - (a.shy || 0)), M = B.map(b => { const h = heads.get(b.id); return { x: h.x, y: h.y + h.b.h * 0.2 }; });
+    return { list: B.map((b, i) => ({ m: M[i], shapes: b.shapes, was: b.at, faces: [...heads].filter(([k]) => k !== b.id).map(([, f]) => f.b) })),
+      move(got) { B.forEach((b, i) => { const q = got[i]; b.at = q; b.off = q && { x: q.x - M[i].x, y: q.y - M[i].y }; show(b, q); }); bubT = performance.now(); } };
+  }
   // each bubble moves with its person, and finds itself a new place when it would run into something
   function follow3(now) {
-    if (!said.size || !spots || S.pg !== 'home') return; const heads = new Map(spots.faces.map(f => { const h = live3(f.id); return [f.id, h ? { x: h.x, y: h.y, b: faceBox(h.x, h.y, h.k / 100) } : f]; })), t = nots()[0], stuck = [...fixed(), ...spots.slots, ...spots.tags, ...(t && t.style.left ? [{ x: t.offsetLeft, y: t.offsetTop, w: t.offsetWidth, h: t.offsetHeight }] : [])];
+    if (!said.size || !spots || S.pg !== 'home') return; const { heads, stuck } = who3(), t = nots()[0]; if (t && t.style.left) stuck.push({ x: t.offsetLeft, y: t.offsetTop, w: t.offsetWidth, h: t.offsetHeight });
     const late = now || performance.now() - bubT > 150; let moved = 0;
-    for (const b of said.values()) { const h = heads.get(b.id); if (!h) continue; const m = { x: h.x, y: h.y + h.b.h * 0.2 }, walls = [...stuck, ...[...heads.values()].map(f => f.b), ...[...said.values()].filter(q => q !== b && q.at).map(q => q.at)];
+    for (const b of said.values()) { const h = heads.get(b.id); if (!h) continue; const m = { x: h.x, y: h.y + h.b.h * 0.2 }, walls = [...stuck, ...[...said.values()].filter(q => q !== b && q.at).map(q => q.at)];
       let q = b.at && b.off ? { ...b.at, x: m.x + b.off.x, y: m.y + b.off.y } : null; if (q) { const T = FIT.tail(q, m, walls); if (q.x < 4 || q.y < 4 || q.x + q.w > S.w - 4 || q.y + q.h > S.h - 4 || T.n < 5 || walls.some(k => FIT.hit(q, k, 1))) q = null; else { q.tip = T.tip; q.base = T.base; } }
       if (!q && !late) continue; if (!q) { moved = 1; const o = { bodies: spots.bodies, W: S.w, H: S.h }; q = FIT.bubble({ m, shapes: b.shapes, walls, faces: [...heads].filter(([k]) => k !== b.id).map(([, f]) => f.b), ...o, was: b.at });
         if (!q && !b.shy && said.size > 1) { b.shy = 1; return budge(heads, stuck, o); } if (q) b.off = { x: q.x - m.x, y: q.y - m.y }; }
@@ -356,11 +366,7 @@
     if (moved) bubT = performance.now();
   }
   // (somebody can't get a word in: everybody's bubble finds a place again, them first. Once a bubble, so two never take turns shoving)
-  function budge(heads, stuck, o) {
-    const B = [...said.values()].filter(b => heads.has(b.id)).sort((a, b) => (b.shy || 0) - (a.shy || 0)), M = B.map(b => { const h = heads.get(b.id); return { x: h.x, y: h.y + h.b.h * 0.2 }; });
-    const got = FIT.talk(B.map((b, i) => ({ m: M[i], shapes: b.shapes, was: b.at, faces: [...heads].filter(([k]) => k !== b.id).map(([, f]) => f.b) })), { ...o, walls: [...stuck, ...[...heads.values()].map(f => f.b)] });
-    B.forEach((b, i) => { const q = got[i]; b.at = q; b.off = q && { x: q.x - M[i].x, y: q.y - M[i].y }; show(b, q); }); bubT = performance.now();
-  }
+  function budge(heads, stuck, o) { const B = talkers(heads); B.move(FIT.talk(B.list, { ...o, walls: stuck })); }
   function show(b, q) {
     b.e.style.visibility = q ? 'visible' : 'hidden'; if (!q) return; b.e.style.maxWidth = b.shapes[q.s].m + 'px'; b.e.style.transform = `translate(${(q.x - S.w / 2).toFixed(1)}px,${(q.y - S.h).toFixed(1)}px)`;
     const s = q.base, side = s.v, x = s.x - q.x, y = s.y - q.y, tx = q.tip.x - q.x, ty = q.tip.y - q.y, dx = tx - x, dy = ty - y, d = Math.hypot(dx, dy) || 1, P = b.e.querySelectorAll('polygon'), out = side ? [0, Math.sign(dy)] : [Math.sign(dx), 0];
@@ -607,7 +613,7 @@
   size(1); follow();
 
   window.LobbyUI = {
-    on: () => S.on || (live() && C.screen() === 'title' && !C.gone()), state: S, act: ACT, toast, speak, follow, heroLayout, get spots() { return spots && { ...spots, fixed: fixed(), said: [...said.values()].filter(b => b.at).map(b => ({ id: b.id, ...b.at })) }; }, three: () => T3,
+    on: () => S.on || (live() && C.screen() === 'title' && !C.gone()), state: S, act: ACT, toast, speak, follow, heroLayout, get spots() { return spots && { ...spots, fixed: fixed(), said: [...said.values()].filter(b => b.at).map(b => ({ id: b.id, ...b.at })), mute: [...said.values()].filter(b => !b.at).map(b => b.id) }; }, three: () => T3,
     away() { S.away = true; drop3(); },      // (a game's loading: menu.js go)
     // the phone's BACK: true if there was something here to shut or go back from
     back() { const st = $('#settings'); if (st && !st.hidden) { click('#set-close'); return true; } const lb = $('#lb-modal .close'); if (lb) { lb.click(); return true; } if (!S.on) return false; if (S.ov) { ACT.close(); return true; } if (S.pg !== 'home') { go('home'); return true; } return false; },

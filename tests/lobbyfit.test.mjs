@@ -3,7 +3,8 @@
 //   the camera   the ground comes out where the bake says it is (tools/home/high.json), to a pixel
 //   people       feet on the ground the pictures keep clear, nobody off the sides, everybody's face clear of everybody in front
 //   names        a place for each, at the longest a name goes: off every face, button, INVITE box and each other
-//   words        four talking at once and a notice up: a bubble each
+//   words        four talking at once and a notice up: a bubble each. The notice goes along the top if they can all budge up, and never
+//                takes anybody's words away. And nobody's bubble goes where somebody still walking in is about to stand
 import fs from 'fs'; import path from 'path'; import vm from 'vm'; import { checker } from './lib/game.mjs';
 export default async function run() {
 const ROOT = path.join(path.dirname(new URL(import.meta.url).pathname), '..'), C = checker('lobbyfit'), yes = (c, m) => { C.ok(c, m); return !!c; }, w = {}; vm.runInNewContext(fs.readFileSync(ROOT + '/js/lobbyfit.js', 'utf8'), { window: w }); const F = w.LobbyFit;
@@ -15,7 +16,7 @@ const SIZES = [['phone', 390, 844], ['small', 390, 693], ['tablet', 529, 761], [
 // what's said, wrapped at each width the page tries (js/lobbyui.js speak), in letters as wide as an iPhone's
 const SAY = ['ONE DAY OLDER!', 'I CAN SEE MY HOUSE FROM HERE', 'GLAD ALL OVER, GLAD ALL OVER', 'NEXT STOP: ISTANBUL. NEW HAIR, LADS'].map(t => { const L = [160, 132, 205, 116].map(m => { const L = [0], W = t.split(' '); for (const x of W) { const c = x.length * 9.6; if (L[L.length - 1] && L[L.length - 1] + 4 + c > m - 27) L.push(c); else L[L.length - 1] += (L[L.length - 1] ? 4 : 0) + c; } return { w: Math.ceil(Math.max(...L) + 27), h: Math.round(L.length * 15.4 + 20), cut: Math.max(...L) > m - 27, thin: W.length > 3 && W.length / L.length < 1.3 }; }).filter(q => !q.cut), G = L.filter(q => !q.thin); return G.length ? G : L; });
 const HT = [1.79, 1.72, 1.87, 1.6, 1.78, 1.75, 1.8, 1.68, 1.83, 1.77]; 
-for (const [name, W, H, wide, low] of SIZES) for (const n of [5, 6, 7, 8, 9, 10, 15, 20]) {
+let caught = 0, moved = 0, tops = 0; for (const [name, W, H, wide, low] of SIZES) for (const n of [5, 6, 7, 8, 9, 10, 15, 20]) {
   const cap = n <= 6 ? 6 : n <= 8 ? 8 : 10, px = low ? 27 : wide ? 56 : Math.max(41, Math.min(55, 50 + (H - 749) * 0.055)), lh = px * 1.5, top = low ? 8 : wide ? 16 : 60, fl = wide ? (low ? 64 : 84) + 32 : 184, at = `${name} ${n}`;
   // (the round buttons with their words, two a side, one under the other)
   const btns = []; for (const x of [low ? 8 : 10, W - (low ? 66 : 82)]) for (let i = 0; i < 2; i++) btns.push({ x: x < W / 2 ? x : x, y: low ? 54 + i * 64 : 62 + i * 69, w: x < W / 2 ? 76 : low ? 60 : 72, h: 60 });
@@ -24,17 +25,24 @@ for (const [name, W, H, wide, low] of SIZES) for (const n of [5, 6, 7, 8, 9, 10,
   who.forEach((q, i) => { C.ok(q.y >= v.ground - 1, `${at}: ${i}'s feet are off the ground`); C.ok(q.b.x >= 0 && q.b.x + q.b.w <= W, `${at}: ${i} is off the side`); C.ok(q.b.y > (low ? 2 : top + lh * 0.9), `${at}: ${i}'s head is up in the name of the game (${Math.round(q.b.y)})`);
     who.forEach((o, j) => { if (o.z > q.z) C.ok(!F.hit(q.f, { x: o.x - 24 * o.k, y: o.y - o.H, w: 48 * o.k, h: o.H }) , `${at}: ${j} is stood in front of ${i}'s face`); }); });
   // what's on the page already: the name of the game, the round buttons with their words, the bottom ones, INVITE boxes, SEE EVERYONE
-  const lw = px * 3.2, walls = [{ x: W / 2 - lw / 2, y: top, w: lw, h: lh + px * 0.17 }, { x: 14, y: 8, w: 120, h: 44 }, { x: W - 160, y: 8, w: 146, h: 44 }, { x: 0, y: H - fl + (wide ? 32 : 28), w: W, h: fl }];
+  const lw = px * (low ? 4 : 3.2), walls = [{ x: W / 2 - lw / 2, y: top, w: lw, h: lh + px * 0.17 }, { x: 14, y: low ? 5 : 8, w: low ? 138 : 120, h: 44 }, low ? { x: W - 112, y: 5, w: 98, h: 44 } : { x: W - 160, y: 8, w: 146, h: 44 }, { x: 0, y: H - fl + (wide ? 32 : 28), w: W, h: fl }];
   walls.push(...btns); if (n > 10) walls.push({ x: W / 2 - 90, y: low ? 58 : top + lh + 2, w: 180, h: 32 });
   who.forEach((q, i) => { for (const b of walls) C.ok(!F.hit(q.f, b), `${at}: ${i}'s face is behind a button`); });
   const slots = []; for (let i = n; i < cap; i++) { const s = v.at[i], k = s.k / 100, sw = Math.max(46, Math.min(76, 52 * k)), sh = sw * 1.36; slots.push({ x: s.x - sw / 2, y: s.y - 172 * k * s.r + 6, w: sw, h: sh }); } walls.push(...slots);
   const tags = who.map((q, i) => ({ w: i % 3 === 0 ? (wide ? 150 : 104) : i % 3 === 1 ? 38 : wide ? 110 : 84, h: wide ? 20 : 17, i })), faces = who.map(q => q.f), L = F.names({ tags, who, walls: [...walls, ...faces], W });
   L.forEach((q, i) => { if (!yes(!!q, `${at}: no room for ${i}'s name`)) return; for (const b of [...walls, ...faces, ...L.slice(i + 1).filter(Boolean)]) C.ok(!F.hit(q, b), `${at}: ${i}'s name is on something`); C.ok(q.x >= 0 && q.x + q.w <= W, `${at}: ${i}'s name runs off`); C.ok(q.y < who[i].y - who[i].H * 0.3, `${at}: ${i}'s name is down at their feet: ${((who[i].y - q.y) / who[i].H).toFixed(2)}`); C.ok(Math.abs(q.x + q.w / 2 - who[i].x) < q.w / 2 + 24 * who[i].k, `${at}: ${i}'s name is nowhere near them`); });
-  const put = [...walls, ...faces, ...L.filter(Boolean)], bod = who.map(q => q.b), nt = F.notice({ shapes: [[Math.min(W - 24, 330), 40], [250, 58], [190, 58], [140, 76]].map(([w, h]) => ({ w, h })), walls: put, bodies: bod, W, H, top: 4 }); C.ok(!!nt, `${at}: no room for a notice`); if (nt) put.push(nt);
+  const put = [...walls, ...faces, ...L.filter(Boolean)], bod = who.map(q => q.b), nt = F.notice({ shapes: [[Math.min(W - 24, 330), 40], [250, 58], [190, 58], [140, 76]].map(([w, h]) => ({ w, h })), walls: put, bodies: bod, W, H, top: 4, flat: !!low }); C.ok(!!nt, `${at}: no room for a notice`); if (nt) put.push(nt);
   const who4 = [0, 1, Math.min(n - 2, 4), Math.min(n, 10) - 1], said = F.talk(who4.map((i, k4) => ({ m: { x: who[i].hx, y: who[i].hy + who[i].f.h * 0.2 }, shapes: SAY[k4], faces: faces.filter((_, j) => j !== i) })), { walls: put, bodies: bod, W, H });
   const sure = SIZES.findIndex(q => q[0] === name) < 5; if (!sure) C.ok(said.filter(Boolean).length >= 2, `${at}: only ${said.filter(Boolean).length} of 4 can get a word in`);      // (four long ones at once on a very short page: one waits its turn)
   said.forEach((q, k) => { if (!sure && !q) return; if (yes(!!q, `${at}: no room for what ${who4[k]} says`)) for (const b of [...put, ...said.slice(k + 1).filter(Boolean)]) C.ok(!F.hit(q, b), `${at}: what ${who4[k]} says is over something`); });
+  // the notice coming up while they're talking: everybody keeps their bubble, it's off all of them, and on its side it's along the top
+  const list = who4.map((i, k4) => ({ m: { x: who[i].hx, y: who[i].hy + who[i].f.h * 0.2 }, shapes: SAY[k4], faces: faces.filter((_, j) => j !== i) })), base = put.filter(b => b !== nt), o4 = { walls: base, bodies: bod, W, H }, first = F.talk(list, o4), nsh = [[Math.min(W - 24, 330), 40], [250, 58], [190, 58], [140, 76]].map(([w, h]) => ({ w, h }));
+  if (first.every(Boolean)) { const c = F.call({ shapes: nsh, walls: base, bodies: bod, W, H, top: 4, flat: !!low }, list, o4, first), now = c.said || first; if (yes(!!c.at, `${at}: no room for a notice while they're talking`)) { C.ok(now.every(Boolean), `${at}: the notice took somebody's words away`); if (c.said) { moved++; for (const q of c.said) for (const b of [...base, c.at]) C.ok(!F.hit(q, b), `${at}: making room for the notice put a bubble on something`); } const room = !!low && nsh.some(z => { for (let x = 5; x <= W - z.w - 5; x += 2) if (!base.some(b => F.hit({ x, y: 4, ...z }, b, 9))) return F.talk(list, { ...o4, walls: [...base, { x, y: 4, ...z }] }).every(Boolean); return false; }); if (room) { tops++; C.ok(c.at.y + c.at.h < 90, `${at}: the notice is over people (${Math.round(c.at.y)} down), and there's room along the top`); } } }
+  // somebody still walking in: nobody's bubble goes where their face is about to be
+  for (const j of who.keys()) { const live = (i) => (i === j ? { x: W + 60, y: who[j].hy, b: { ...who[j].f, x: W + 60 - who[j].f.w / 2 } } : null), S = who.map((q, i) => ({ id: i, x: q.hx, y: q.hy, b: q.f })), { walls: wf } = F.faces(S, live), rest = [...walls, ...L.filter(Boolean)], i = j ? 0 : 1, say = (f) => F.bubble({ m: { x: who[i].hx, y: who[i].hy + who[i].f.h * 0.2 }, shapes: SAY[0], walls: [...rest, ...f], faces: [], bodies: bod, W, H });
+    const q = say(wf); if (q) C.ok(!F.hit(q, who[j].f), `${at}: a bubble's over the face of ${j}, who's walking in`); const was = say(S.map((f, i) => (live(i) || f).b)); if (was && F.hit(was, who[j].f)) caught++; }
 }
-return C;
+C.ok(caught > 0, 'the walking in check caught nothing done the old way: it proves nothing'); C.ok(tops > 5, 'hardly ever any room along the top on its side: it proves nothing'); C.ok(moved > 0, 'nobody ever had to budge up for the notice: it proves nothing');
+return C.fails;
 }
-if (process.argv[1] && process.argv[1].endsWith('lobbyfit.test.mjs')) console.log((await run()).fails.join('\n'));
+if (process.argv[1] && process.argv[1].endsWith('lobbyfit.test.mjs')) console.log((await run()).join('\n'));
