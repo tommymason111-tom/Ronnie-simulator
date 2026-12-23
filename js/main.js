@@ -1,7 +1,7 @@
 // RONNIE SIMULATOR — Phase 1 (WebXR / three.js, runs in the Meta Quest 3 browser,
 // and on phones / tablets / computers with on-screen controls).
 import * as THREE from 'three';
-import { NEW_ON as NEW_ITEMS, preload as preloadItems } from './newitems.js';
+import { NEW_ON as NEW_ITEMS, preload as preloadItems, want as newWant } from './newitems.js';
 import { STAGES, FOODS, TUNING, JUNK_TYPES, pickJunk, heightOf, widthOf, vrOn } from './config.js';
 import { buildRoom } from './room.js';
 import { buildGrid } from './levels/grid.js';
@@ -151,6 +151,7 @@ async function runGame(SEL) {
   window.__ls && window.__ls('squad');
   if (SEL.mode === 'snd') setTimeout(() => gunsAhead(firstGuns()), 0);      // (Search & Destroy's guns and their pictures: made a gun at a time while the level comes in)
   await Promise.race([MODEL_LOAD, new Promise(r => setTimeout(r, 25000))]); done = true;
+  newWant.food = SEL.mode !== 'snd';
   if (NEW_ITEMS) await Promise.race([preloadItems(SEL.place), new Promise(r => setTimeout(r, 15000))]);      // (the new item models a place shows from the start, when they're on: newitems.js)
   // (the place is built in one go next: tick the step and let it be drawn first. The loading animations keep going
   // while it builds; in the headset the page's frames are paused, so don't wait long for one)

@@ -131,6 +131,8 @@ if (NEW_ON) {      // (the new soft-drink gun is a pistol: held by its grip, the
 
 // ------------------------------------------------------------------------------------------- loading
 const LOADS = new Map(), READY = new Map(), WAIT = new Map();
+// (a game with no food in it (Search & Destroy) doesn't fetch the food's models: main.js and snd.js say so. ~100MB)
+export const want = { food: true };
 export const stats = { loads: 0, bytes: 0, ms: 0, failed: 0 };
 let loader = null;
 export function load(name) {
@@ -162,7 +164,7 @@ async function loadLabels(m) {
 }
 export const allModels = () => [...READY.values()];      // (tests/items.test.mjs: what's loaded)
 // call f once this type's model for variant v is in (now, if it already is)
-export function whenReady(type, v, f) { const s = specOf(type, v); if (!s) return false; if (READY.has(s.model)) return false; load(s.model); if (!WAIT.has(s.model)) WAIT.set(s.model, []); WAIT.get(s.model).push(f); return true; }
+export function whenReady(type, v, f) { const s = specOf(type, v); if (!s || (s.food && !want.food)) return false; if (READY.has(s.model)) return false; load(s.model); if (!WAIT.has(s.model)) WAIT.set(s.model, []); WAIT.get(s.model).push(f); return true; }
 // what a place shows from the start (its tables, its displays) loaded before it's built; the rest as they're needed
 const EVERYWHERE = ['burger', 'pizza', 'sausageroll', 'can'], PLACES = { pub: ['beer', 'cider', 'spirit', 'condiment', 'beermat', 'pint', 'lager', 'glass', 'crushed'], garden: ['beer', 'cider', 'shake', 'crushed'] };
 // (things and drinks: where each is seen from the start)
@@ -174,7 +176,7 @@ PLACES.garden.push('hotdog', 'chicken', 'crisps'); PLACES.shop.push('baguette', 
 const SCENE_AT = { garden: ['pizza_box', 'pepperoni_pizza'], pub: ['wooden_stool'] };
 
 PLACES.shop.push(...Object.keys(ITEMS).filter(t => ITEMS[t].show));      // (Lidl's produce and bakery displays)
-export function preload(place) { if (!NEW_ON) return Promise.resolve(); const names = new Set(); for (const t of [...EVERYWHERE, ...(PLACES[place] || [])]) for (const m of modelsOf(t)) names.add(m); for (const m of SCENE_AT[place] || []) names.add(m); return Promise.all([...names].map(load)); }
+export function preload(place) { if (!NEW_ON) return Promise.resolve(); const names = new Set(); for (const t of [...EVERYWHERE, ...(PLACES[place] || [])]) if (want.food || !ITEMS[t].food) for (const m of modelsOf(t)) names.add(m); for (const m of SCENE_AT[place] || []) names.add(m); return Promise.all([...names].map(load)); }
 
 // a downloaded model, unpacked: its parts (by material name) as plain float geometry in the item's frame, the lighter
 // level's parts (the same points, their own triangles), its picture and what the pipeline noted (box, band, disc, rim)
@@ -239,10 +241,17 @@ function foodMaterial(model, label, type, display = false) {
   FOOD_MATS.set(key, m); return m;
 }
 
+// and the food's models a game before it fetched are let go of too (foods.js restFood), but not one a place shows in its
+// displays or its mess: fetched again when there's food about
+export function restModels() {
+  for (const I of Object.values(ITEMS)) { const m = I.food && !I.show && !SCENERY.includes(I.food) && READY.get(I.food); if (!m) continue;
+    READY.delete(I.food); LOADS.delete(I.food); FOOD_MATS.delete(m.name); if (m.map) m.map.dispose(); for (const t of Object.values(m.labels || {})) if (t) t.dispose(); }
+}
+
 // ------------------------------------------------------------------------------------------- what foods.js asks for
 // a food's close-up: { geo: () => a fresh copy of its shape (colour, uv, surf), mat } or null (not on / not loaded yet)
 export function newFood(type, warming = false) {
-  const s = specOf(type); if (!s || !s.food) return null; const m = READY.get(s.model); if (!m) { if (!warming) load(s.model); return null; }      // (warming every food's shapes (foods.js) doesn't fetch a model no place has shown)
+  const s = specOf(type); if (!s || !s.food) return null; const m = READY.get(s.model); if (!m) { if (!warming && want.food) load(s.model); return null; }      // (warming every food's shapes (foods.js) doesn't fetch a model no place has shown)
   return { mat: foodMaterial(m, s.label, type), geo: () => { const src = m.hi[0].geo, g = src.clone(); g.setIndex(src.index.clone()); const n = g.attributes.position.count, sf = new Float32Array(n * 2);
     for (let i = 0; i < n; i++) { sf[i * 2] = s.surf[0]; sf[i * 2 + 1] = s.surf[1]; } g.setAttribute('surf', new THREE.BufferAttribute(sf, 2)); g.userData.newModel = s.model; return g; } };
 }

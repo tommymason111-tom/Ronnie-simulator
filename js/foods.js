@@ -14,7 +14,7 @@ import { brandLambert, setPrintUV, atlasUV, NULL_UV, isNullUV } from './brands.j
 import { loadSfx } from './audio.js';
 import { sp, bev, turned, surfMat, WOOD } from './levels/surface.js';
 import { PROP, propGeo, addItemNodes } from './weapons/items.js';
-import { NEW_ON, newFood, itemObject, displayParts, whenReady, pickNew, footOf, insideOf } from './newitems.js';
+import { NEW_ON, newFood, itemObject, displayParts, whenReady, pickNew, footOf, insideOf, restModels } from './newitems.js';
 import { hasInside, insidePart, crispMouth, warm } from './inside.js';
 
 // ---------- geometry ----------
@@ -933,6 +933,7 @@ export function restFood(im) {
   for (const [geo, b] of im.batches) if (was.has(geo) || stages.has(geo)) { if (b.im) { im.scene.remove(b.im); b.im.dispose(); } im.batches.delete(geo); }
   for (const [k, x] of [...biteLRU]) biteDrop(k, x);
   for (let i = cutJobs.length - 1; i >= 0; i--) if (!cutJobs[i].make) cutJobs.splice(i, 1);
+  if (NEW_ON) restModels();      // (the new food's pictures: newitems.js)
   warmList = null; warmJobs.length = 0;      // (made ready in quiet moments again, once there's food about)
   for (const [k, g] of his) { delete hiCache[k]; if (typeof WeakRef !== 'undefined') hiGone.set(k, new WeakRef(g)); try { g.dispose(); } catch (e) {} }      // (off the chip too: anything still showing one sends it again)
   for (const it of [...waiting]) it.setBites(it.bitesLeft);      // (somebody's still holding a bitten one: its cut asked for again)

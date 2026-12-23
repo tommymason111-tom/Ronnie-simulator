@@ -27,6 +27,7 @@ export class Dormant {
     if (NEW_ON && e.surf !== undefined) { const f = footOf(type, v, rx, rz); if (f) { e.pos.y = e.surf + f.foot; e.top = e.surf + f.h; e.reach = f.r; } else delete e.surf; }
     this.entries.push(e); return e; }
   build(scene) {
+    if (NEW_ON) this.entries = [...this.entries.filter(e => !e.own), ...this.entries.filter(e => e.own)];      // (own: only there with the new models on. Last, so a room's players mean the same thing by the same number: mpsync.js 'wake')
     const groups = new Map();
     for (const e of this.entries) {
       const key = e.type + ':' + (['magazine', 'spirit', 'condiment', 'beermat', 'chair', 'lager'].includes(e.type) ? e.v : 0) + ':' + Math.floor(e.pos.x / 5) + ',' + Math.floor(e.pos.z / 5);   // (5m patches: off-screen ones aren't drawn)
