@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import { Ragdoll, fetchModel, bringModel, modelIn } from './ragdoll.js';
 import { anim2Wanted, torsoProfile } from './tommyanim.js';
 import { rest } from './shaderwarm.js';
+import { anatomy } from './anatomy.js';
 
 // (somewhere for a body to be while it's nowhere: a world that takes no notice)
 const NOWHERE = { world: { addBody() {}, removeBody() {}, addConstraint() {}, removeConstraint() {}, addEventListener() {}, removeEventListener() {} }, STEP: 1 / 90, alpha: 1, walls: null };
@@ -36,7 +37,8 @@ export function some(list, n) {
 async function make(url, body, shoes, mine) {
   if (mine !== age || WAITING.has(url)) return; const t0 = performance.now(), rag = new Ragdoll(new THREE.Group(), NOWHERE, body || {}); rag.rest_ = rest;
   if (anim2Wanted(body)) rag.anim2 = true;
-  try { await rag.loadModel(url); if (shoes) { await rest(); rag.wearShoes(shoes); } if (rag.anim2) { await rest(); torsoProfile(rag); } } catch (e) { CANT.add(url); letGo(rag); throw e; }
+  try { await rag.loadModel(url); if (shoes) { await rest(); rag.wearShoes(shoes); } if (rag.anim2) { await rest(); torsoProfile(rag); }
+    await rest(); try { anatomy(rag); } catch (e) { /* (measured when it's wanted, as before) */ } rag.anatomy = null; }      // (the hands measured, a tenth of a second on a phone that emotes.js would take out of a frame of the game. Kept with the model: only who it is isn't known yet) catch (e) { CANT.add(url); letGo(rag); throw e; }
   rag.rest_ = null; bodyStats.made++; bodyStats.ms += performance.now() - t0;
   if (mine !== age) return letGo(rag); WAITING.set(url, rag);
 }
