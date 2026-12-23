@@ -39,12 +39,28 @@ await MeshoptEncoder.ready; await MeshoptSimplifier.ready;
 
 const args = process.argv.slice(2);
 if (!args.length || args.includes('--list')) { console.log('items:', Object.keys(SPECS).filter(k => !k.startsWith('_')).join(' ')); process.exit(0); }
+// --relight <name ...>: `delight` (below) on a finished assets/items/<name>.glb, no raw model needed: its picture, and its
+// points' colours made again from it. (Once only per build: a second go would take out more.)
+if (args.includes('--relight')) { for (const name of args.filter(a => !a.startsWith('--'))) await relight(name, SPECS[name]); process.exit(0); }
 const names = args.includes('--all') ? Object.keys(SPECS).filter(k => !k.startsWith('_')) : args;
 if (!RAW) { console.error('RAW=<folder of the raw .glb files> node items/build.mjs <name>'); process.exit(1); }
 fs.mkdirSync(OUT, { recursive: true });
 const report = [];
 for (const name of names) { const spec = SPECS[name]; if (!spec) { console.error('no such item in items.json:', name); process.exit(1); } report.push(await build(name, spec)); }
 console.table(report);
+
+async function relight(name, spec) {
+  const file = path.join(ROOT, 'assets/items', name + '.glb'), doc = await io.read(file), root = doc.getRoot(), mesh = root.listMeshes().find(m => m.getName() === name) || root.listMeshes()[0];
+  const flat = (a) => { const n = a.getCount(), k = a.getElementSize(), f = new Float32Array(n * k), e = []; for (let i = 0; i < n; i++) { a.getElement(i, e); for (let j = 0; j < k; j++) f[i * k + j] = e[j]; } return f; };
+  const P = [], UV = [], I = []; for (const q of mesh.listPrimitives()) { const at = P.length / 3; for (const x of flat(q.getAttribute('POSITION'))) P.push(x); for (const x of flat(q.getAttribute('TEXCOORD_0'))) UV.push(x); for (const i of q.getIndices().getArray()) I.push(at + i); }
+  const tex = root.listTextures()[0], img = await sharp(Buffer.from(tex.getImage())).removeAlpha().raw().toBuffer({ resolveWithObject: true }); let y0 = Infinity, y1 = -Infinity; for (let i = 1; i < P.length; i += 3) { y0 = Math.min(y0, P[i]); y1 = Math.max(y1, P[i]); }
+  await delight(spec.delight, img, tex, { P: Float32Array.from(P), I: Uint32Array.from(I), UV: Float32Array.from(UV), y0, H: y1 - y0 });
+  const png = Buffer.from(tex.getImage()), soft = await sharp(png).removeAlpha().resize(64, 64, { kernel: 'cubic' }).raw().toBuffer(), done = new Set();
+  tex.setImage(await sharp(png).webp({ quality: spec.q || 92, effort: 6 }).toBuffer()).setMimeType('image/webp');
+  for (const m of root.listMeshes()) for (const q of m.listPrimitives()) { const c = q.getAttribute('COLOR_0'); if (!c || done.has(c)) continue; done.add(c); const uv = flat(q.getAttribute('TEXCOORD_0')), e = [];
+    for (let i = 0; i < c.getCount(); i++) { c.getElement(i, e); const v = sample(soft, 64, 64, 3, uv[i * 2], uv[i * 2 + 1]); for (let j = 0; j < 3; j++) e[j] = lin(v[j] / 255); c.setElement(i, e); } }
+  await io.write(file, doc); console.log(name, Math.round(fs.statSync(file).size / 1024) + 'KB');
+}
 
 // ---------------------------------------------------------------------------------------------------------------
 async function build(name, spec) {

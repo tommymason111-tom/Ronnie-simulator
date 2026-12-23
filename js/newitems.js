@@ -27,7 +27,7 @@ import { HOLD } from './hold.js';
 
 const ss = (k) => { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
 export const NEW_ON = ss('rs_newitems') === '1';
-const VER = 3;      // (bump when assets/items/*.glb or labels/*.webp change: the downloads' cache-buster)
+const VER = 4;      // (bump when assets/items/*.glb or labels/*.webp change: the downloads' cache-buster)
 const ASSET = new URL('../assets/items/', import.meta.url).href;
 
 // ------------------------------------------------------------------------------------------- which model each item gets
@@ -79,7 +79,7 @@ export const ITEMS = {
   pretzel: { food: 'pretzel', surf: [0.55, 0.3] },
   waffle: { food: 'strawberry_waffle', surf: [0.3, 0.45] },
   taco: { food: 'taco', surf: [0.25, 0.45] },
-  crisps: { food: 'walkers_snack_bag', label: 'walkers', surf: [0.75, 0.1] },
+  crisps: { food: 'walkers_snack_bag', label: 'walkers', surf: [0.75, 0.1], far: true },
   // ---- sweet food, fruit and veg (inside: the colour a bite's cut face shows; show: its far level is the model's own, for shop displays)
   choc: { food: 'chocolate_bar', surf: [0.6, 0.1], inside: 0x5e2f16 },
   cookie: { food: 'chocolate_chip_cookie', surf: [0.2, 0.5], inside: 0xc98a46, show: true },
@@ -252,7 +252,9 @@ export function restModels() {
 // a food's close-up: { geo: () => a fresh copy of its shape (colour, uv, surf), mat } or null (not on / not loaded yet)
 export function newFood(type, warming = false) {
   const s = specOf(type); if (!s || !s.food) return null; const m = READY.get(s.model); if (!m) { if (!warming && want.food) load(s.model); return null; }      // (warming every food's shapes (foods.js) doesn't fetch a model no place has shown)
-  return { mat: foodMaterial(m, s.label, type), geo: () => { const src = m.hi[0].geo, g = src.clone(); g.setIndex(src.index.clone()); const n = g.attributes.position.count, sf = new Float32Array(n * 2);
+  // (far: from across the room it's the model's own lighter level, print and all: a packet's name was a blur in the far shapes' colours)
+  const far = ITEMS[type].far && m.lod1[0] ? m.lod1[0].geo : null; if (far && !far.attributes.surf) { const n = far.attributes.position.count, a = new Float32Array(n * 2); for (let i = 0; i < n; i++) { a[i * 2] = s.surf[0]; a[i * 2 + 1] = s.surf[1]; } far.setAttribute('surf', new THREE.BufferAttribute(a, 2)); }
+  return { far, mat: foodMaterial(m, s.label, type), geo: () => { const src = m.hi[0].geo, g = src.clone(); g.setIndex(src.index.clone()); const n = g.attributes.position.count, sf = new Float32Array(n * 2);
     for (let i = 0; i < n; i++) { sf[i * 2] = s.surf[0]; sf[i * 2 + 1] = s.surf[1]; } g.setAttribute('surf', new THREE.BufferAttribute(sf, 2)); g.userData.newModel = s.model; return g; } };
 }
 // a whole item (a drink, a mat, a bottle): a level of detail, the close-up's parts, then the lighter level past `far`
