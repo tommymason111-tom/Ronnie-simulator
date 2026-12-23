@@ -378,7 +378,8 @@ export class SearchDestroy {
   }
   // (blast: { at, why } when something went off: sndblast.js hostBlastAt)
   hostDamage(v, by, d, z, from, G, blast) {
-    const V = this.F.get(v); if (!V || !V.alive) return; if (this.blind(v) && by !== v && !(blast && blast.why) && (this.F.get(by) || {}).bot) return;      // (THE BOMB's for everyone) if (typeof z === 'boolean') z = z ? 1 : 0;
+    const V = this.F.get(v); if (!V || !V.alive) return; if (this.blind(v) && by !== v && !(blast && blast.why) && (this.F.get(by) || {}).bot) return;      // (THE BOMB's for everyone)
+    if (typeof z === 'boolean') z = z ? 1 : 0;
     const lost = Math.min(V.hp, d); V.hp = Math.max(0, V.hp - d); const st = this.stat(by); st.dmg += lost;
     const db = this.H.dmgBy[v] || (this.H.dmgBy[v] = {}); db[by] = (db[by] || 0) + lost; const rs = this.H.rs[by] || (this.H.rs[by] = { k: 0, dmg: 0, ob: 0 }); rs.dmg += lost;
     if (!G && !blast) { const S = this.F.get(by); G = GUN[S && S.gun] || GUN[FREE_GUN]; }
