@@ -23,10 +23,12 @@ export async function startWebHost() {
   const packed = new Map(); let cdn = '', P = null, files = 0, bytes = 0; const free = { down: 0, up: 0 };
   // a line in front of a server: each piece waits its turn for the bandwidth (shared by every connection), then half the there-and-back time
   const front = (to) => net.createServer((c) => { const s = net.connect(to.address().port, '127.0.0.1'); c.setNoDelay(true); s.setNoDelay(true); let first = P ? P.rtt : 0;      // (the connection's own there-and-back first)
-    const lane = (from, out, way) => { let held = 0, last = 0; from.on('data', (b) => { if (way === 'down') bytes += b.length; if (!P) { out.write(b); return; } const now = performance.now();
-      for (let i = 0; i < b.length; i += 4096) { const x = b.subarray(i, i + 4096); free[way] = Math.max(now, free[way]) + x.length / (P[way] * 125) * 1000; held += x.length; const at = last = Math.max(last, free[way] + P.rtt / 2 + first); setTimeout(() => { held -= x.length; if (!out.destroyed) out.write(x); if (held < 131072 && from.isPaused()) from.resume(); }, at - now); }
-      first = 0; if (held > 262144) from.pause(); });
-      from.on('end', () => setTimeout(() => out.end(), P ? Math.max(0, last - performance.now()) + 5 : 0)); from.on('error', () => out.destroy()); from.on('close', () => setTimeout(() => out.destroy(), 3000)); };
+    // (one queue, let out in order by one timer: a timer for each piece can go off out of turn, and the bytes arrive jumbled)
+    const lane = (from, out, way) => { let held = 0, last = 0, timer = null; const Q = [], due = () => { timer = null; const t = performance.now(); while (Q.length && Q[0][0] <= t) { const x = Q.shift()[1]; held -= x.length; if (!out.destroyed) out.write(x); } if (held < 131072 && from.isPaused()) from.resume(); if (Q.length) timer = setTimeout(due, Math.max(1, Q[0][0] - t)); }; from.on('data', (b) => { if (way === 'down') bytes += b.length; if (!P && !Q.length) { out.write(b); return; } const now = performance.now();
+      for (let i = 0; i < b.length; i += 4096) { const x = b.subarray(i, i + 4096); if (P) { free[way] = Math.max(now, free[way]) + x.length / (P[way] * 125) * 1000; last = Math.max(last, free[way] + P.rtt / 2 + first); } held += x.length; Q.push([last, x]); }
+      first = 0; if (held > 262144) from.pause(); if (!timer) timer = setTimeout(due, Math.max(1, Q[0][0] - now)); });
+      const then = (f) => { const go = () => (Q.length ? setTimeout(go, 20) : f()); go(); };
+      from.on('end', () => then(() => out.end())); from.on('error', () => out.destroy()); from.on('close', () => then(() => setTimeout(() => out.destroy(), 3000))); };
     lane(c, s, 'up'); lane(s, c, 'down'); });
   const get = (f) => { let e = packed.get(f); if (!e) { let b = fs.readFileSync(f); const text = /\.(m?js|html|css|json|svg|webmanifest|txt)$/.test(f); if (/\.(html|m?js)$/.test(f) && !f.startsWith(NM)) b = Buffer.from(String(b).replaceAll('https://cdn.jsdelivr.net/npm/', cdn));
       e = { tag: '"' + crypto.createHash('md5').update(b).digest('hex').slice(0, 16) + '"', b: text ? zlib.gzipSync(b, { level: 6 }) : b, text }; packed.set(f, e); } return e; };
