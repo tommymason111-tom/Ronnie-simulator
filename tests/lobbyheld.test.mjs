@@ -15,6 +15,6 @@ export default async function () {
     const r = await p.evaluate(() => ({ was: !!window.__lastStage, held: !!(window.__lastStage && __lastStage.deref()) })); console.log(`  lobbyheld ${what}: ${JSON.stringify(r)}`);
     C.ok(at, `${what}: the loading screen never got to its sweep`); C.ok(r.was, `${what}: nobody was up in the lobby, so nothing was tested`); C.ok(!r.held, `${what}: the lobby's stage is still held as the place is about to be built`);
     C.ok(!p.errors.length, `${what}: page errors: ${p.errors.slice(0, 3).join(' | ')}`); await p.context().close(); };
-  try { await Promise.all([one('everyone up', 16000), one('tapped through quickly', 8000)]); } finally { await b.close(); }
+  try { await Promise.all([one('everyone up', 24000), one('tapped through quickly', 8000)]); } finally { await b.close(); }
   return C.fails;
 }

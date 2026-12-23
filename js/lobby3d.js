@@ -46,6 +46,9 @@ const LOW = { X: 0, h: UP, d: FAR, p: 0 };      // (the camera from somebody whe
 const lerp = THREE.MathUtils.lerp, ease = (t) => 1 - Math.pow(1 - t, 3), who = (ch) => (ch === 'tommy' || SQUAD[ch] ? ch : 'ronnie');
 
 // their model fetched and unpacked before the lobby opens
+// (a picture's on the chip: its spare copy goes. Made out here, holding the picture and its size and nothing else: made in the stage, it held the whole
+// stage, and the numbers it was copied from, for as long as memory.js had the picture noted, which is till a game's running: tests/lobbyheld.test.mjs)
+const sentUp = (n, width, height) => () => { n.source.data = { data: null, width, height }; };
 export const ahead = (ch) => { loadClips(); return fetchModel(modelFor(who(ch) === 'tommy' ? TOMMY_DEF : SQUAD[who(ch)]).url).catch(() => {}); };
 export const emoteOf = (ch, i) => ((CHAR_EMOTES[ch] || [])[i] || {}).id;
 
@@ -80,7 +83,7 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
     let fresh = null; const made = new Map(), all = [...mats].flatMap(x => SL.map(k => x[k])).filter(t => t && (t === body.map || t === body.normalMap || t === body.alphaMap)); if (all.some(t => !has(t) && !kept[slot(t)])) { fresh = await skinsAgain(modelFor(m.ch === 'tommy' ? TOMMY_DEF : SQUAD[m.ch]).url, () => m.gone); if (!fresh) return; }
     const copy = (t) => { if (!t || !all.includes(t)) return t; let n = made.get(t) || kept[slot(t)]; if (n) return n; const f = has(t) ? t : t === body.map ? fresh.map : t === body.normalMap ? fresh.normalMap : fresh.alphaMap; if (!f) return null;
       const i = f.image; n = f.isDataTexture ? new THREE.DataTexture(i.data, i.width, i.height, f.format, f.type) : new THREE.Texture(i); for (const k of ['colorSpace', 'flipY', 'wrapS', 'wrapT', 'channel', 'magFilter', 'minFilter', 'generateMipmaps', 'rotation', 'anisotropy']) n[k] = f[k]; for (const k of ['offset', 'repeat', 'center']) n[k].copy(f[k]);
-      n.userData = { ...t.userData }; n.onUpdate = () => { n.source.data = { data: null, width: i.width, height: i.height }; }; n.needsUpdate = true; made.set(t, n); kept[slot(t)] = n; return n; };
+      n.userData = { ...t.userData }; n.onUpdate = sentUp(n, i.width, i.height); n.needsUpdate = true; made.set(t, n); kept[slot(t)] = n; return n; };
     const next = [...mats].map(x => [x, SL.map(k => copy(x[k]))]); if (m.gone) return; ours.set(m.ch, kept);
     // (ULTRA's skin and cloth detail is a picture on the game renderer's own chip (quality.js): switched off here)
     for (const [x, T] of next) { SL.forEach((k, i) => { if (x[k] !== T[i]) x[k] = T[i]; }); const f = x.onBeforeCompile, key = 'lob|' + x.customProgramCacheKey(); x.customProgramCacheKey = () => key; x.onBeforeCompile = function (sh, q) { f.call(this, sh, q); if (sh.uniforms.uDetail) { sh.uniforms.uDetail = { value: null }; sh.uniforms.uDetStr = { value: 0 }; } }; x.needsUpdate = true; }
@@ -182,7 +185,8 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
     head(id) { const m = men.get(id); if (!m || !m.up || m.bad || m.hide || !m.c) return null; return seen(m, m.w, m.c.headPos(new THREE.Vector3())); }, behind(b) { boxes = b || []; }, people,
     size(w, h, ratio) { W = w; H = h; r.setPixelRatio(ratio); r.setSize(w, h, false); },
     pause() { if (!on) return; on = false; cancelAnimationFrame(raf); raf = 0; for (const m of [...men.values()]) if (m.bye) drop(m); else S.stop(m.id); r.clear(); }, resume() { if (on || dead) return; on = true; last = performance.now(); raf = requestAnimationFrame(frame); },
-    dispose() { if (dead) return; S.pause(); dead = true; const one = [...men.values()].find(m => m.sc); if (one && typeof WeakRef !== 'undefined') window.__lastStage = new WeakRef(one.sc);      // (main.js sweepUp: swept up before a game's built)
+    dispose() { if (dead) return; S.pause(); dead = true; for (const k of ['addBodyEvent', 'removeBodyEvent']) if (world[k]) world[k].body = null;      // (the last body in and out of it, which cannon-es keeps, and their whole stage with them)
+      const one = [...men.values()].find(m => m.sc); if (one && typeof WeakRef !== 'undefined') window.__lastStage = new WeakRef(one.sc);      // (main.js sweepUp: swept up before a game's built)
       for (const m of [...men.values()]) drop(m); queue.length = 0; for (const f of flats.values()) if (f.ok) { f.tex.dispose(); f.mesh.geometry.dispose(); f.mesh.material.dispose(); } flats.clear(); envRT.dispose(); canvas.removeEventListener('webglcontextlost', onLost);
       canvas.width = canvas.height = 1; r.dispose(); try { r.forceContextLoss(); } catch (e) { /* already lost */ } forgetWorld(); },      // (the canvas made tiny FIRST: once its context's lost, an iPhone keeps the picture it had, ~50MB, till it gets round to the canvas)
     // (the tests: how bright somebody is, drawn this moment, from their knees to the top of their head. 0-255; a black shape is under 10)
