@@ -978,17 +978,25 @@ async function quest(b, C) {
 }
 
 // ------------------------------------------------------------------ two real games in a room
+// (what each player's doing, every five seconds: `slow` or `stuck`? TL=0 turns it off)
+const TL_PAGE = () => { const T = window.__tl = { f: 0, gap: 0, big: [], t: performance.now(), log: [] }; const f = () => { T.f++; requestAnimationFrame(f); }; requestAnimationFrame(f);
+  setInterval(() => { const n = performance.now(), g = n - T.t; T.t = n; if (g > T.gap) T.gap = g; if (g > 3000) T.big.push([Math.round(n / 1000), Math.round(g / 1000), window.__crashStep || '']); }, 50); };
+function timeline(pages) { if (process.env.TL === '0') return () => {}; const t0 = Date.now(); let on = true;
+  for (const p of pages) { p.on('console', m => { const x = m.text(); if (/snd|net|room|host|restart|error|warn|memory|lost|context/i.test(x) || m.type() === 'error') console.log(`  tl ${((Date.now() - t0) / 1000).toFixed(0)}s ${p.pname} says ${x.slice(0, 260)}`); }); p.on('websocket', w => { console.log(`  tl ${((Date.now() - t0) / 1000).toFixed(0)}s ${p.pname} socket opened`); w.on('close', () => console.log(`  tl ${((Date.now() - t0) / 1000).toFixed(0)}s ${p.pname} SOCKET CLOSED`)); w.on('framereceived', d => { const x = String(d.payload); if (/"t":"(restart|warm|sd(Wait|State|Round|Hello)|host|rc|peers|leave|kick)/.test(x)) console.log(`  tl ${((Date.now() - t0) / 1000).toFixed(0)}s ${p.pname} < ${x.slice(0, 110)}`); }); w.on('framesent', d => { const x = String(d.payload); if (/"t":"(restart|warm|sdHello|sdWait|sdState|sdRound|host|rc)/.test(x)) console.log(`  tl ${((Date.now() - t0) / 1000).toFixed(0)}s ${p.pname} > ${x.slice(0, 110)}`); }); });
+    (async () => { while (on) { const a = Date.now(); const r = await Promise.race([p.evaluate(() => { const T = window.__tl, d = window.RS && RS.director, n = window.ronnieMP && ronnieMP.net, s = d && d.snd, o = { f: T.f, gap: +(T.gap / 1000).toFixed(1), step: window.__crashStep || '', ready: document.body.classList.contains('ready') ? 1 : 0, mode: d && d.mode, snd: s ? s.phase + (s.pickOpen ? '+shop' : '') : null, lock: window.RS && RS.player ? RS.player.menuLock : null, rc: !!(window.__rc && window.__rc.on), net: n ? [n.status, n.host ? 'HOST' : 'guest', 'drops ' + (n.drops || 0), n.players ? n.players.size : -1].join(' ') : null, big: T.big.splice(0), heap: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e6) : 0 }; T.f = 0; T.gap = 0; return o; }).catch(e => 'gone: ' + e.message.slice(0, 80)), new Promise(q => setTimeout(() => q('NO ANSWER'), 60000))]);
+      if (on) console.log(`  tl ${((a - t0) / 1000).toFixed(0)}s ${p.pname} (answered in ${Date.now() - a}ms) ${typeof r === 'string' ? r : JSON.stringify(r)}`); await new Promise(q => setTimeout(q, 5000)); } })(); }
+  return () => { on = false; }; }
 async function mp(C) {
-  const host = await startRoomHost(), b = await launch();
+  let stopTL = () => {}; const host = await startRoomHost(), b = await launch();
   try {
     const WHO = [['HOSTY', 'lewis'], ['GUESTY', 'chloe']], pages = [];
-    for (const [name, ch] of WHO) { const p = await newPage(b, { width: 480, height: 360 }); p.pname = name; p.ch = ch; pages.push(p); await p.goto('http://game.local/index.html?relay=' + encodeURIComponent(host.url), { timeout: 240000 }); await p.waitForTimeout(1200); }
+    for (const [name, ch] of WHO) { const p = await newPage(b, { width: 480, height: 360 }); p.pname = name; p.ch = ch; pages.push(p); await p.addInitScript(TL_PAGE); await p.goto('http://game.local/index.html?relay=' + encodeURIComponent(host.url), { timeout: 240000 }); await p.waitForTimeout(1200); }
     const cl = (p, s) => ev(p, (s) => document.querySelector(s).click(), s);
     const join = async (p, code) => { await cl(p, '.playbtn'); await sleep(400); await cl(p, '#pick-multi'); await sleep(400);
       await ev(p, ([n, c]) => { localStorage.setItem('rs_uname', n); document.querySelector(`#char-grid .mate[data-id="${c}"]`).click(); }, [p.pname, p.ch]); await cl(p, '#char-next'); await sleep(400);
       if (!code) { await cl(p, '#mp-host2'); await p.waitForFunction(() => window.ronnieMP && ronnieMP.net && ronnieMP.net.code && ronnieMP.net.status === 'on', null, { timeout: 60000 }); return ev(p, () => ronnieMP.net.code); }
       await ev(p, (c) => { document.querySelector('#mp-code2').value = c; document.querySelector('#mp-join2').click(); }, code); await p.waitForFunction(() => window.ronnieMP && ronnieMP.net && ronnieMP.net.status === 'on', null, { timeout: 60000 }); };
-    const [H, G] = pages, code = await join(H); await join(G, code);
+    stopTL = timeline(pages); const [H, G] = pages, code = await join(H); await join(G, code);
     await cl(H, '#room-go'); await sleep(400); await ev(H, () => document.querySelector('.scene[data-id="garden"]').click()); await sleep(300);
     await ev(H, () => document.querySelector('.screen[data-s="place"] .bigbtn').click()); await sleep(500);
     await ev(H, () => { const f = () => document.querySelector('.flip[data-id="roam"]'); f() && f().click(); }); await sleep(300);
@@ -996,7 +1004,7 @@ async function mp(C) {
     await ev(G, () => { const m = window.ronnieMP; if (m && m.role === 'join' && !m.ready) document.querySelector('#room-ready').click(); }); await sleep(1500); await cl(H, '#go');
     for (const p of pages) await p.waitForFunction(() => { const st = document.getElementById('start'), inGame = window.RS && document.body.classList.contains('ready') && st && st.classList.contains('gone');
       if (inGame) { const bt = document.querySelector('#play-flat'); if (bt && bt.offsetParent) bt.click(); } return inGame && !RS.player.menuLock; }, null, { timeout: 300000, polling: 700 });
-    await ev(H, () => RS.newGame('snd'));
+    console.log('  tl NEWGAME'); await ev(H, () => RS.newGame('snd'));
     for (const p of pages) await p.waitForFunction(() => { return window.RS && RS.director.snd; }, null, { timeout: 240000, polling: 700 });
     for (const p of pages) { await ev(p, HELP); await ev(p, () => { RS.renderer.__render = RS.renderer.render; RS.renderer.render = () => {}; }); }
     await ev(H, () => { T.s().startT = 0; });
@@ -1129,7 +1137,7 @@ async function mp(C) {
     for (const p of pages) { const cr = p.crashes.filter(c => !['start', 'hang'].includes(c.k)); C.ok(!cr.length, `mp: ${p.pname}: crash reports: ` + cr.slice(0, 2).map(c => JSON.stringify(c).slice(0, 200)).join(' | ')); }
     console.log(`  mp: teams ${tH}; guest's hit left the bot on ${hpH}; ${pki.k} picked up; final ${await ev(H, () => JSON.stringify(T.s().sc))}`);
   } catch (e) { C.ok(false, `mp: ${e.message.slice(0, 400)}`); }
-  finally { await b.close(); await host.close(); }
+  finally { stopTL(); await b.close(); await host.close(); }
 }
 
 // ------------------------------------------------------------------ the developer test room's fake players
