@@ -17,7 +17,7 @@ async function mp(b, C) {
     await Promise.all([tapIn(H), tapIn(G)]);
     for (const p of [H, G]) { await ev(p, () => { RS.renderer.render = () => {}; }); await freeRun(p); }
     // a new S&D game from here, the way RESTART starts one: how long each took, and what the joiner sees
-    const start = async (before) => { if (before) await ev(before[0], before[1]); await ev(H, () => { window.__t0 = Date.now(); RS.newGame('snd'); }); };
+    const start = async (before) => { if (before) await ev(before[0], before[1]); await ev(H, () => { window.__t0 = Date.now(); RS.newGame('snd'); RS.net.send({ t: 'restart', mode: 'snd' }); }); };      // (and the joiner's with it, as main.js startForAll)
     const dealt = async (p, ms = 30000) => p.waitForFunction(() => RS.director.snd && RS.director.snd.round > 0 && RS.director.snd.phase === 'buy', null, { timeout: ms, polling: 50 }).then(() => true, () => false);
     // ---- both in: dealt as soon as they are
     // (the way a room starts one: the READY card, a second to tap it, START)
@@ -40,6 +40,10 @@ async function mp(b, C) {
     // ---- everybody's there in the end, on both, a body at a time (none of them made in the moment the round goes live)
     for (const [n, p] of [['host', H], ['joiner', G]]) { const all = await p.waitForFunction(() => { const s = RS.director.snd; if (!s) return false; if (s.phase === 'live' && !s._go) s._go = { due: s.botsDue.length, n: s.puppets.size }; return s._go && [...s.F.values()].every(f => !f.bot || !f.alive || (s.puppets.get(f.id) && s.puppets.get(f.id).c.rag.mesh)) ? s._go : false; }, null, { timeout: 60000, polling: 50 }).then(h => h.jsonValue(), () => null);
       C.ok(all, `mp: the ${n}'s bots never all turned up`); if (all) console.log(`  sndstart mp: the ${n}'s round went live with ${all.due} of its bots' bodies still to come`); }
+    // ---- a joiner whose screen hasn't got everybody's body yet: their game says so, and the host's bots can't hurt them (a player still can); all in, they can
+    { const id = await ev(G, () => { const s = RS.director.snd; s.undrawn = () => 2; return s.me; }), said = (n) => H.waitForFunction(([id, n]) => (RS.director.snd.unseen.get(id) || 0) === n, [id, n], { timeout: 10000, polling: 50 }).then(() => true, () => false);
+      const hit = () => ev(H, (id) => { const s = RS.director.snd, V = s.F.get(id), foe = [...s.F.values()].find(f => f.bot && f.team !== V.team), was = [s.phase, s.goAt, V.alive]; s.phase = 'live'; s.goAt = s.clock; V.alive = true; V.hp = 100; s.hostDamage(id, foe.id, 10, 0, null, null); const bot = 100 - V.hp; s.hostDamage(id, s.me, 10, 0, null, null); const all = 100 - V.hp; [s.phase, s.goAt, V.alive] = was; return { bot, player: all - bot }; }, id);
+      const a = await said(2), x = await hit(); await ev(G, () => { delete RS.director.snd.undrawn; }); const c = await said(0), y = await hit(); C.ok(a && c && x.bot === 0 && x.player === 10 && y.bot === 10, `mp: a joiner hurt by a bot they can't see: ${JSON.stringify({ a, x, c, y })}`); }
     // ---- somebody whose game never says it's up: the countdown, then on without them; and they find the shop open when they get here
     await start([G, () => { const n = RS.net, was = n.send.bind(n); window.__was = was; window.__shut = true; n.send = (m) => { if (window.__shut && m && m.t === 'sdHello') return; return was(m); }; window.__deaf = setInterval(() => { const s = RS.director.snd; if (s && !s._deaf) { s._deaf = true; const ap = s.apply.bind(s); s.apply = (k, m) => { if (window.__shut && k !== 'sdWait') return; return ap(k, m); }; } }, 5); }]);
     await H.waitForFunction(() => RS.director.snd && RS.director.snd.phase === 'wait', null, { timeout: 30000, polling: 20 }).catch(() => {}); await sleep(700);

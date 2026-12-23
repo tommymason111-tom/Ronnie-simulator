@@ -102,7 +102,7 @@ export class SearchDestroy {
     this.place = MAPS[g.room.placeId] ? g.room.placeId : 'pub'; this.M = MAPS[this.place]; loadSfx('guns'); if (g.room.nav) g.room.nav.prune(this.M.att[0], this.M.att[1]);      // (patches of floor nobody can walk to are out of the nav grid: the bots only aim for cells they can reach)
     this.clock = 0; this.phase = 'wait'; this.F = new Map(); this.round = 0; this.win = winTarget(); this.half = this.win - 1; this.sc = { R: 0, B: 0 }; this.att = 'R';
     this.pk = []; this.bomb = { st: 'none' }; this.puppets = new Map(); this.rGuns = new Map(); this.kick = {}; this.botPose = new Map(); this.endsAt = 0; this.bombAt = 0;
-    this.cash = {}; this.drops = new Map(); this.hist = []; this.dmgLog = []; this.here = new Set(); this.asks = [];      // (here: whose game is up; asks: my buys the host hasn't answered yet)
+    this.cash = {}; this.drops = new Map(); this.hist = []; this.dmgLog = []; this.unseen = new Map(); this.here = new Set(); this.asks = [];      // (here: whose game is up; asks: my buys the host hasn't answered yet)
     this.my = this.newMy();
     this.feedLog = []; this.btnWas = {}; this.handlers = {}; this.prevOn = {}; this.dmgDirs = [];
     this.grp = new THREE.Group(); this.grp.name = 'search and destroy'; g.scene.add(this.grp);
@@ -118,7 +118,7 @@ export class SearchDestroy {
     const fromHost = (p) => !!p && p.id === this.net.hostId;
     for (const k of HOST_MSGS) on(k, (m, p) => { if (!this.host && fromHost(p) && (!m.to || m.to === this.me)) this.apply(k, m); });
     on('sdHello', (m, p) => { if (!p) return; this.here.add(String(p.id)); if (this.host) this.hostHello(p.id); });
-    on('sdGun', (m, p) => { if (p) this.setGun(String(p.id), m.g); });
+    on('sdGun', (m, p) => { if (!p) return; if (m.u !== undefined) this.unseen.set(String(p.id), Number(m.u) || 0); this.setGun(String(p.id), m.g); });      // (u: how many of us their screen has no body for yet: blind)
     on('sdShot', (m, p) => { if (!p) return; this.remoteShot(this.botOr(m, p), m); });
     on('sdProj', (m, p) => { if (!p || !v3ok(m.a) || !v3ok(m.v)) return; this.remoteProj(this.botOr(m, p), m); });
     on('sdBlast', (m, p) => { if (this.host && p) this.hostBlastAsk(String(p.id), m); });      // (a guest's rocket or grenade went off: sndblast.js)
@@ -378,7 +378,7 @@ export class SearchDestroy {
   }
   // (blast: { at, why } when something went off: sndblast.js hostBlastAt)
   hostDamage(v, by, d, z, from, G, blast) {
-    const V = this.F.get(v); if (!V || !V.alive) return; if (typeof z === 'boolean') z = z ? 1 : 0;
+    const V = this.F.get(v); if (!V || !V.alive) return; if (this.blind(v) && by !== v && !(blast && blast.why) && (this.F.get(by) || {}).bot) return;      // (THE BOMB's for everyone) if (typeof z === 'boolean') z = z ? 1 : 0;
     const lost = Math.min(V.hp, d); V.hp = Math.max(0, V.hp - d); const st = this.stat(by); st.dmg += lost;
     const db = this.H.dmgBy[v] || (this.H.dmgBy[v] = {}); db[by] = (db[by] || 0) + lost; const rs = this.H.rs[by] || (this.H.rs[by] = { k: 0, dmg: 0, ob: 0 }); rs.dmg += lost;
     if (!G && !blast) { const S = this.F.get(by); G = GUN[S && S.gun] || GUN[FREE_GUN]; }
@@ -586,7 +586,7 @@ export class SearchDestroy {
     for (const [id] of this.F) { const av = this.avatar(id); if (av && av.down > 1e5) av.down = 0.001; }
     // me: back to my spawn with what I'm carrying (full)
     const me = this.mine(); this.my.ads = false; this.my.adsK = 0; this.cancelReload(); this.my.firing = false; this.my.picked = false; this.my.act = null; this.my.burst = 0; this.my.cyc = null; this.my.crouch = false; this.g.player.ghost = false; this.g.player.sprint = false; this.spect = null;
-    if (me) { const sp = m.sp && Array.isArray(m.sp[this.me]) ? m.sp[this.me] : null; if (sp && finite(...sp)) this.respawnAt(sp[0], sp[1], sp[2]); this.setLoadout(me.load.P, me.load.S, true); me.gun = this.my.gun; if (!late) this.openPicker(); this.net.send({ t: 'sdGun', g: this.my.gun });
+    if (me) { const sp = m.sp && Array.isArray(m.sp[this.me]) ? m.sp[this.me] : null; if (sp && finite(...sp)) this.respawnAt(sp[0], sp[1], sp[2]); this.setLoadout(me.load.P, me.load.S, true); me.gun = this.my.gun; if (!late) this.openPicker(); this.net.send({ t: 'sdGun', g: this.my.gun, u: this.saidU = this.undrawn() });
       if (!this.introShown) { this.introShown = true; if (this.pickOpen) this.introDue = true; else this.introBanner(); }      // (not under the shop: when it closes, sndui.js)
       if (me.moved && !late) this.toast(`\uE006 TEAMS EVENED UP: YOU'RE ON ${TEAMS[me.team].short} NOW`); }
     if (m.sp && typeof m.sp === 'object') for (const [id, f] of this.F) if (f.bot && Array.isArray(m.sp[id]) && finite(...m.sp[id])) { const s = m.sp[id], bp = this.botPose.get(id) || {}; Object.assign(bp, { x: s[0], z: s[1], tx: s[0], tz: s[1], yaw: s[2], tyaw: s[2], pitch: 0, fl: 0 }); this.botPose.set(id, bp); }
@@ -604,7 +604,7 @@ export class SearchDestroy {
   // And all through a live round: one emote's props can be most of a tenth of a second in one go. It carries on in the shop
   warmHeld() { return !this.disposed && (this.phase === 'live' || this.blasting() || this.phase === 'post' || this.clock < (this.warmHold || 0)); }
   goLive() {
-    this.closePicker(); const me = this.mine(), att = me && me.team === this.att;
+    this.goAt = this.clock; this.closePicker(); const me = this.mine(), att = me && me.team === this.att;
     sfx('sd_go', null, 1); this.splash(att ? '#ff9f1c' : '#4fc3ff', att ? `<p>${this.bomb.id === this.me ? '\uE026 YOU\'VE GOT ' + SDW.bomb : 'ATTACK'}</p><h1>GO GO GO!</h1><p>${this.bomb.id === this.me ? 'Get it to site A or B and hold PLANT' : `Get ${SDW.bomb} planted at A or B`}</p>` : '<p>DEFEND</p><h1>HOLD THEM OFF!</h1><p>Guard A and B. If it\'s planted: DEFUSE it</p>', 1800);
     if (this.g.renderer.xr.isPresenting) this.g.showBanner('GO GO GO!', att ? 'PLANT AT A OR B' : 'DEFEND A AND B');
   }
@@ -784,7 +784,7 @@ export class SearchDestroy {
       if (b.reloadT && t >= b.reloadT) { const n = Math.min(G.mag - b.mag, b.reserve); b.mag += n; b.reserve -= n; b.reloadT = 0; }
       // look for someone to shoot: the closest enemy it can see, in front of it (or whoever's just shot it)
       if ((b.think -= dt) <= 0) { b.think = 0.18 + Math.random() * 0.1; let best = null, bd = Math.min(SD.SPOT_R, effRange(G) * 1.1) * this.botLvl().range; const q = new THREE.Vector3();
-        for (const [oid, o] of this.F) { if (!o.alive || o.team === f.team || !this.headOf(oid, q)) continue; const d = head.distanceTo(q); if (d > bd) continue;
+        for (const [oid, o] of this.F) { if (!o.alive || o.team === f.team || this.blind(oid) || !this.headOf(oid, q)) continue; const d = head.distanceTo(q); if (d > bd) continue;
           const ang = Math.abs(((Math.atan2(-(q.x - b.x), -(q.z - b.z)) - b.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI); if (ang > 1.25 && b.lastHurt !== oid) continue;
           if (!this.canSee(head, q)) continue; best = oid; bd = d; }
         if (best !== b.target) { b.target = best; b.seeT = t + (0.35 + Math.random() * 0.45) * this.botLvl().react / b.skill; } }
@@ -867,17 +867,21 @@ export class SearchDestroy {
     if (pu) this.puppets.set(f.id, pu); return pu;
   }
   botsIn(n) { const Q = this.botsDue; while (Q && Q.length && n-- > 0) { const f = this.F.get(Q.shift()); if (f && f.bot && !this.puppets.has(f.id)) this.botLast = { pu: this.makePuppet(f), t: this.clock }; } }
-  // the next once the last one's whole: your own team first while you're choosing, then whoever's nearest. A moment between two, for the shop to answer
+  // the next once the last one's whole: your own team first (stood round you), the other side's from the middle of the shop's time on; the nearest of them. A moment between two, for the shop to answer
   // your taps and the gun you've picked to be in your hands. Any still to come at GO go on coming the same way, never all at once (they're there to be
   // hit all along: that's where the host has them, headOf). Nobody who's down: next round
   botsCome() {
     const Q = this.botsDue, L = this.botLast, t = this.clock, buy = this.phase === 'buy', on = !L.pu || !!(L.pu.c && L.pu.c.rag && L.pu.c.rag.mesh);
     if (L.pu && (on || t - L.t > 4)) { L.pu = null; L.t = t; } else if (!on) return;
     if (t - (this.shopTouch ?? -9) < 0.4 || (buy && this.endsAt - t > 4 && t - L.t < 0.25)) return;
-    const my = this.g.player.head, mt = (this.mine() || {}).team, at = new THREE.Vector3(); let k = -1, best = Infinity;
-    Q.forEach((id, i) => { const f = this.F.get(id); if (!f || !f.alive) return; const h = this.headOf(id, at), d = (h ? Math.hypot(h.x - my.x, h.z - my.z) : 500) + (buy && f.team !== mt ? 1000 : 0); if (d < best) { best = d; k = i; } });
+    const my = this.g.player.head, mt = (this.mine() || {}).team, mates = buy && this.endsAt - t > 7, at = new THREE.Vector3(); let k = -1, best = Infinity;
+    Q.forEach((id, i) => { const f = this.F.get(id); if (!f || !f.alive) return; const h = this.headOf(id, at), d = (h ? Math.hypot(h.x - my.x, h.z - my.z) : 500) + ((f.team === mt) === mates ? 0 : 1000); if (d < best) { best = d; k = i; } });
     if (k >= 0) { Q.unshift(Q.splice(k, 1)[0]); this.botsIn(1); }
   }
+  // NOBODY'S HURT BY A BOT THEY CAN'T SEE: how many of the living this screen has no body for yet; each game tells the others when that changes (sdGun u), and
+  // the host's bots leave a player alone till theirs has everybody (twenty seconds into the round at most). An older game says nothing: it had them all first
+  undrawn() { let n = 0; for (const [id, f] of this.F) { if (id === this.me || !f.alive) continue; const av = this.avatar(id), g = av && av.c && av.c.rag; if (f.bot ? !(g && g.mesh) : g && !g.mesh) n++; } return n; }
+  blind(id) { return this.phase === 'live' && this.clock - (this.goAt ?? -99) < 20 && (id === this.me ? this.undrawn() : this.unseen.get(id) || 0) > 0; }
   // (ragdoll.js BEHIND: everybody's bodies in this game made a piece at a time, a frame drawn between two; a finger on the shop's answered first)
   bodyRest(shown) {
     if (this.disposed || document.hidden || (shown && !(this.covering || this.pickOpen))) return null;
@@ -904,6 +908,7 @@ export class SearchDestroy {
   update(dt) {
     dt = Math.min(dt, 0.1); this.clock += dt; const g = this.g, P = g.player, xr = g.renderer.xr.isPresenting, t = this.clock, me = this.mine();
     if (this.botsDue && this.botsDue.length) this.botsCome();
+    if (this.online && me && this.phase !== 'wait') { const n = this.undrawn(); if (!n !== !this.saidU) this.net.send({ t: 'sdGun', g: this.my.gun, u: this.saidU = n }); }
     if (this.host) this.hostUpdate(dt);
     this.coverTick(xr);
     // (the match is over: the final scoreboard is the end screen on a phone or computer, so the receipt card behind it goes)
