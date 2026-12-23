@@ -36,7 +36,7 @@ html.lob #fr-bell { display: none !important; }      /* (the lobby has its own) 
 #lob .play small { position: absolute; left: 0; right: 0; bottom: 13px; font: 700 13px/1 var(--tx); text-transform: none; letter-spacing: 0; text-align: center; }
 #lob .play.wait { font-size: 25px; padding-bottom: 24px; }
 #lob .play.rdy { font-size: 19px; } #lob .play.rdy.is { color: var(--cream); text-shadow: 0 2px 0 rgba(6,8,32,.8); background: linear-gradient(#2b40a4, #1a2873) padding-box, var(--edge) border-box; border: 1.5px solid transparent; } #lob .rdy.is::after { display: none; }
-#lob .nt { border-left: 3px solid var(--c, transparent); } #lob .nt.nr { color: #d6dcf6; }
+#lob .nt { border-left: 3px solid var(--c, transparent); } #lob .nt.nr { color: #d6dcf6; } #lob .nt.hold { opacity: 0 !important; transition: none; }
 #lob .row.on b, #lob .row u { color: var(--soft); } #lob .row[style] .por { box-shadow: 0 0 0 1px var(--ink), 0 0 0 3.5px var(--c); }
 #lob .bdg { min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #c8283c; font: 700 13px/20px var(--tx); text-align: center; color: #fff; }
 #lob .kk.brs { color: #ffd98f; padding: 0 9px; min-width: 76px; } #lob .kk.brs::before { border-color: #c08a35; background: rgba(120,80,20,.28); } #lob .kk.brs:disabled { color: var(--soft); } #lob .kk.brs:disabled::before { border-color: rgba(160,182,255,.3); background: none; } #lob .kk.sm { min-width: 46px; }

@@ -265,8 +265,11 @@
   function toast(t) { if (!t || !S.on) return; nots().forEach(e => e.remove()); const e = document.createElement('div'); e.className = 'toast'; e.setAttribute('role', 'status'); e.innerHTML = esc(t).replace(/[^\s<>]{11,}/g, '<span>$&</span>'); lob.append(e); seatToast(); clearTimeout(toastT); toastT = setTimeout(() => e.remove(), 2650); }
   function seatToast() {
     const e = nots()[0]; if (!e) return; e.style.cssText = ''; if (S.pg !== 'home' || S.ov || !spots) return; const shapes = [S.w - 24, 250, 190, 140].map(m => { e.style.maxWidth = m + 'px'; return { m, w: e.offsetWidth, h: e.offsetHeight }; }).filter((q, i, A) => !i || q.w < A[i - 1].w);
-    const put = [...fixed(), ...spots.slots, ...spots.faces.map(f => f.b), ...spots.tags], find = (more) => FIT.notice({ shapes, walls: [...put, ...more], bodies: spots.bodies, W: S.w, H: S.h, top: 4 }), bubs = [...said.values()].map(b => b.at).filter(Boolean), q = find(bubs) || (bubs.length && find([]));
-    if (q) { e.style.cssText = `left:${q.x}px;top:${q.y}px;translate:none;max-width:${shapes[q.s].m}px`; if (said.size) follow3(1); } else e.style.visibility = 'hidden';      // (no room with everybody talking: they budge up for it)
+    const put = [...fixed(), ...spots.slots, ...spots.faces.map(f => f.b), ...spots.tags], find = (more) => FIT.notice({ shapes, walls: [...put, ...more], bodies: spots.bodies, W: S.w, H: S.h, top: 4 }), bubs = [...said.values()].map(b => b.at).filter(Boolean), free = find([]), q = find(bubs) || free;
+    const put_ = (q) => { e.style.cssText = `left:${q.x}px;top:${q.y}px;translate:none;max-width:${shapes[q.s].m}px`; if (said.size) follow3(1); }, dumb = () => [...said.values()].filter(b => !b.at).length;
+    if (!q) { e.style.visibility = 'hidden'; return; }      // (no room with everybody talking: they budge up for it)
+    // (along the top's better than over people: whoever's talking up there moves over, unless that leaves somebody with nowhere to say it)
+    if (free && q.c - free.c > 25) { const n = dumb(); for (const b of said.values()) b.shy = 0; put_(free); if (dumb() <= n) return; for (const b of said.values()) b.shy = 0; } put_(q);
   }
 
   // ---------------------------------------------------------------- the lobby: everybody in it, stood up to ten at a time.
@@ -421,12 +424,12 @@
     const capn = slotsFor(n), seen = new Set(), V = hiView(n), L = rows(P, V), tags = [], room = inRoom(), slots = slotsAt(P, L, capn); c.classList.toggle('still', !!first);
     P.slice(0, 10).forEach((p, i) => { const s = L[i]; let o = ppl.get(p.id), neu = false; seen.add(p.id);
       if (o && o.f !== p.f) { o.e.remove(); o.t.remove(); o = null; ppl.delete(p.id); }
-      if (!o) { neu = !first && !S.seen.has(p.id); const t = document.createElement('span'); t.className = 'nt'; o = { e: body(p), t, f: p.f }; c.append(o.e, t); ppl.set(p.id, o); if (neu && !calm && T3) { const q = o, id = p.id; q.from = 1; q.e.classList.add('hold'); setTimeout(() => { q.from = 0; q.e.classList.remove('hold'); if (T3) T3.here(id); }, 3000); }      // (in 3D they walk in, once their model's here: 3 seconds at most)
+      if (!o) { neu = !first && !S.seen.has(p.id); const t = document.createElement('span'); t.className = 'nt'; o = { e: body(p), t, f: p.f }; c.append(o.e, t); ppl.set(p.id, o); if (neu && !calm && T3) { const q = o, id = p.id; q.from = 1; q.e.classList.add('hold'); setTimeout(() => { q.from = 0; q.e.classList.remove('hold'); q.t.classList.remove('hold'); if (T3) T3.here(id); }, 3000); }      // (in 3D they walk in, once their model's here: 3 seconds at most)
        
         if (neu && !calm) { const side = s.x < 0 || (!s.x && i % 2) ? -1 : 1; o.e.style.transform = tf(side * (S.w / 2 + 90), s.y, s.k, s.r); t.style.opacity = 0; t.style.transform = `translate(${side * (S.w / 2 + 90)}px,${-s.y - 120}px) translate(-50%,0)`; o.e.classList.add('walk'); setTimeout(() => o.e.classList.remove('walk'), 720); void o.e.offsetWidth; } if (o.from) o.from = { x: S.w / 2 + (s.x < 0 || (!s.x && i % 2) ? -1 : 1) * (S.w / 2 + 90) }; }
       o.s = s;
       o.e.style.zIndex = s.z; o.e.style.transform = tf(s.x, s.y, s.k, s.r); o.e.setAttribute('aria-label', p.n + (p.you ? '. Change character' : ''));
-      o.t.innerHTML = (p.host && room ? ic('crown') : room && p.r ? ic('tick') : '') + `<b>${esc(p.n)}</b>`; o.t.className = 'nt' + (p.you ? ' you' : '') + (room && !p.host && !p.r ? ' nr' : ''); o.t.style.setProperty('--c', p.col || 'transparent'); o.t.style.opacity = 1;
+      o.t.innerHTML = (p.host && room ? ic('crown') : room && p.r ? ic('tick') : '') + `<b>${esc(p.n)}</b>`; o.t.className = 'nt' + (o.from ? ' hold' : '') + (p.you ? ' you' : '') + (room && !p.host && !p.r ? ' nr' : ''); o.t.style.setProperty('--c', p.col || 'transparent'); o.t.style.opacity = 1;
       o.t.classList.toggle('sm', n > 6 && !S.wide && !V); for (const r of [0, 1, 2]) o.t.classList.toggle('r' + r, !!V && s.row === r); tags.push({ o, w: o.t.offsetWidth || 80, h: o.t.offsetHeight || 22, i }); });
     seat(tags, L, P, slots);
     for (const [k, o] of ppl) if (!seen.has(k)) { ppl.delete(k); pend.delete(k); if (first || calm) { o.e.remove(); o.t.remove(); } else { o.t.remove(); o.e.classList.add('bye'); setTimeout(() => o.e.remove(), 560); } }
@@ -449,8 +452,13 @@
   }
   function up3(id) {
     if (!T3 || !T3.ready(id)) { const o = ppl.get(id); if (o) o.e.classList.remove('hold'); return; }
-    if (id === 'lock') { const e = $('.spin', pgs); if (e) e.classList.add('on3'); if (whirling && !calm) T3.spin('lock'); whirling = false; } else { const o = ppl.get(id); if (!o) return; o.from = 0; o.e.classList.remove('hold'); o.e.classList.add('on3'); }
+    if (id === 'lock') { const e = $('.spin', pgs); if (e) e.classList.add('on3'); if (whirling && !calm) T3.spin('lock'); whirling = false; } else { const o = ppl.get(id); if (!o) return; if (o.from && o.t.classList.contains('hold')) walkTag(o); o.from = 0; o.e.classList.remove('hold'); o.e.classList.add('on3'); }
     const q = pend.get(id); if (q) { pend.delete(id); if (performance.now() - q.at < 9000) jig(id, q.i, q.btn); }
+  }
+  // (their name comes in off the side with them, not on its own to a spot with nobody in it)
+  function walkTag(o) {
+    const s = o.t.style, to = s.transform, x = o.from.x - S.w / 2; s.transition = 'none'; s.transform = to.replace(/^translate\([^,]+/, `translate(${x.toFixed(1)}px`); o.t.classList.remove('hold'); void o.t.offsetWidth;
+    s.transition = 'transform 1.3s linear'; s.transform = to; setTimeout(() => { s.transition = ''; }, 1400);
   }
   // who's on the stage, and where. ms: how long anybody new takes to walk in
   function stage3(ms = 0) {

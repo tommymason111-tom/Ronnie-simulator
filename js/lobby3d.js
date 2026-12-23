@@ -85,10 +85,10 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
     for (const [x, T] of next) { SL.forEach((k, i) => { if (x[k] !== T[i]) x[k] = T[i]; }); const f = x.onBeforeCompile, key = 'lob|' + x.customProgramCacheKey(); x.customProgramCacheKey = () => key; x.onBeforeCompile = function (sh, q) { f.call(this, sh, q); if (sh.uniforms.uDetail) { sh.uniforms.uDetail = { value: null }; sh.uniforms.uDetStr = { value: 0 }; } }; x.needsUpdate = true; }
     m.skin = 2;
   }
-  function step(m, dt) {
+  function step(m, dt, real = dt) {
     const c = m.c, g = c.rag; if (!g.mesh || !g.pose) return; if (!m.skin) { m.skin = 1; own(m).catch((e) => { console.warn('lobby3d', m.ch, e); m.bad = true; told(m.id); }); }
     // where they are on the screen, and how fast that is on their own two feet
-    let sp = tread && !m.em.active ? tread.dir * 1.5 : 0; if (m.go && m.up) { const f = m.go, t = Math.min(1, (f.t += dt) / f.s), e = f.walk ? t : ease(t), x = m.x; m.x = lerp(f.x, f.to.x, e); m.y = lerp(f.y, f.to.y, e); m.k = lerp(f.k, f.to.k, e); if (f.w !== f.to.w) m.w = t >= 1 ? f.to.w : { X: lerp(f.w.X, f.to.w.X, e), h: lerp(f.w.h, f.to.w.h, e), d: lerp(f.w.d, f.to.w.d, e), p: lerp(f.w.p, f.to.w.p, e) }; sp = (m.x - x) / m.k / dt; if (t >= 1) { m.go = null; if (m.bye) { drop(m); return; } } }
+    let sp = tread && !m.em.active ? tread.dir * 1.5 : 0; if (m.go && m.up) { const f = m.go, t = Math.min(1, (f.t += real) / f.s), e = f.walk ? t : ease(t), x = m.x; m.x = lerp(f.x, f.to.x, e); m.y = lerp(f.y, f.to.y, e); m.k = lerp(f.k, f.to.k, e); if (f.w !== f.to.w) m.w = t >= 1 ? f.to.w : { X: lerp(f.w.X, f.to.w.X, e), h: lerp(f.w.h, f.to.w.h, e), d: lerp(f.w.d, f.to.w.d, e), p: lerp(f.w.p, f.to.w.p, e) }; sp = (m.x - x) / m.k / real; if (t >= 1) { m.go = null; if (m.bye) { drop(m); return; } } }
     m.sp = lerp(m.sp, sp, 1 - Math.exp(-dt * 12)); const v = Math.abs(m.sp); m.ww = lerp(m.ww, v > 0.25 ? 1 : 0, 1 - Math.exp(-dt * 9)); if (m.ww < 0.004) m.ww = 0;
     if (m.sv) { m.yaw += m.sv * dt; m.sv *= Math.exp(-dt * 3.2); if (Math.abs(m.sv) < 0.02) m.sv = 0; }      // (let go of mid-turn: carries on a little)
     if (m.rnd) { m.rnd.t = Math.min(1, m.rnd.t + dt / 1.1); m.yaw = lerp(m.rnd.a, m.rnd.b, ease(m.rnd.t)); if (m.rnd.t >= 1) m.rnd = null; }
@@ -148,13 +148,13 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
   }
   function frame(now) {
     raf = on ? requestAnimationFrame(frame) : 0; if (!on || dead) return;
-    const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000)); last = now;
+    const real = Math.min(0.25, Math.max(0.001, (now - last) / 1000)), dt = Math.min(0.05, real); last = now;      // (real: walking in and moving along take as long on a slow phone as on a quick one, not for ever)
     if (queue.length && !busy) { const m = queue.shift(); if (men.get(m.id) === m && !m.gone) { busy = true; try { build(m); } catch (e) { console.warn('lobby3d', m.ch, e); m.bad = true; }
       const wait = () => { if (dead || m.gone || m.bad || m.up || performance.now() - m.t0 > 20000) busy = false; else setTimeout(wait, 60); }; wait(); } }      // (one model at a time: a phone unpacks each in one go)
     r.clear();
     if (tread && (tread.t -= dt) <= 0) tread = null;
     const list = [...men.values()].filter(m => m.c && !m.bad && !m.hide).sort((a, b) => a.z - b.z), up = [];
-    for (const m of list) { try { step(m, dt); } catch (e) { console.warn('lobby3d', m.ch, e); m.bad = true; told(m.id); continue; } if (m.up && !m.gone) up.push(m); }
+    for (const m of list) { try { step(m, dt, real); } catch (e) { console.warn('lobby3d', m.ch, e); m.bad = true; told(m.id); continue; } if (m.up && !m.gone) up.push(m); }
     if (up.some(m => m.em.active)) for (const m of men.values()) if ((!m.up || m.bad) && !m.hide && !m.bye && !(m.go && m.go.walk) && (flat(m.ch) || {}).ok) up.push(m);
     people(up.sort((a, b) => a.z - b.z)); moved();
     if (!busy && !queue.length && list.length) try { warmEmotes(list.some(m => m.em && m.em.active) ? 0.5 : 3); } catch (e) { /* (props made ahead: only ever a head start) */ }
@@ -165,7 +165,8 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
   const S = {
     set(list, ms = 0) { for (const m of [...men.values()]) { const q = list.find(q => q.id === m.id); if (!q && ms && m.up && !m.hide && !m.bye) { m.bye = true; m.go = { x: m.x, y: m.y, k: m.k, w: m.w, to: { x: m.x < canvas.clientWidth / 2 ? -120 : canvas.clientWidth + 120, y: m.y, k: m.k, w: m.w }, t: 0, s: 0.9, walk: 1 }; men.delete(m.id); m.id = 'bye' + m.id + performance.now(); men.set(m.id, m); } else if (!q ? !m.bye : q.ch !== m.ch) drop(m); }
       for (const q of list) { let m = men.get(q.id); const to = { x: q.x, y: q.y, k: q.k, w: q.v || LOW }; if (!m) { m = { id: q.id, ch: q.ch, n: 0, vol: 1, up: false, yaw: 0, face: 0, sp: 0, ww: 0, ...to }; men.set(q.id, m); queue.push(m); if (ms && q.from) m.go = { x: q.from.x, y: q.y, k: q.k, w: to.w, to, t: 0, s: ms / 1000, walk: 1 }; if (m.go) m.x = q.from.x; }
-        else if (ms && !m.hide && (Math.abs(to.x - (m.go ? m.go.to.x : m.x)) > 0.5 || Math.abs(to.y - (m.go ? m.go.to.y : m.y)) > 0.5 || Math.abs(to.k - (m.go ? m.go.to.k : m.k)) > 0.5)) m.go = { x: m.x, y: m.y, k: m.k, w: m.w, to, t: 0, s: straight(m.w) === straight(to.w) ? 0.7 : 0.9 }; else if (!m.go || !ms) { m.go = null; Object.assign(m, to); }
+        else if (ms && !m.up && m.go && m.go.walk) Object.assign(m.go, { y: to.y, k: to.k, w: to.w, to });      // (still waiting for their model: they walk to where they stand now)
+        else if (ms && m.up && !m.hide && (Math.abs(to.x - (m.go ? m.go.to.x : m.x)) > 0.5 || Math.abs(to.y - (m.go ? m.go.to.y : m.y)) > 0.5 || Math.abs(to.k - (m.go ? m.go.to.k : m.k)) > 0.5)) m.go = { x: m.x, y: m.y, k: m.k, w: m.w, to, t: 0, s: straight(m.w) === straight(to.w) ? 0.7 : 0.9 }; else if (!m.go || !ms || !m.up) { m.go = null; Object.assign(m, to); }
         m.z = q.z || 0; m.hide = !!q.hide; if (m.hide) S.stop(q.id); } },
     here(id) { const m = men.get(id); if (m && m.go && !m.up) { Object.assign(m, m.go.to); m.go = null; } },
     turn(id, yaw, v = 0) { const m = men.get(id); if (m) { m.rnd = null; m.yaw = yaw; m.sv = v; } }, yaw: (id) => { const m = men.get(id); return m ? m.yaw : 0; },
