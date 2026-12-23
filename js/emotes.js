@@ -492,7 +492,7 @@ export class EmotePlayer {
     const r = this.c.rag, P = r.pose, nod = Math.sin(t * 4.2) * 0.22 * ramp(t, 0.4, 0.8);
     r.aim('uLegL', 0.02, -1, 0); r.aim('lLegL', 0.015, -1, 0); r.aim('uLegR', -0.02, -1, 0); r.aim('lLegR', -0.015, -1, 0);
     this.standArms('L', 1, [0.12, -1, 0.32], [-0.45, -0.8, 0.35]); this.standArms('R', -1, [0.12, -1, 0.3], [-0.5, -0.8, 0.38]);
-    P.head.setFromAxisAngle(X, 0.3 + nod); P.chest.setFromAxisAngle(X, 0.04 + nod * 0.1);
+    P.head.setFromAxisAngle(X, 0.3 + nod); P.chest.setFromAxisAngle(X, 0.04 + nod * 0.1); OLIVER.folded(this, ramp(t, 0.05, 0.45));      // (one hand over the other)
     this.at(t, 0.5, 'a', () => this.say('MY HONEST REACTION'));
     return { hand: { L: 'open', R: 'open' } };
   }
