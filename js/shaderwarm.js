@@ -10,7 +10,7 @@
 // Nothing here changes how anything looks.
 import * as THREE from 'three';
 import { late, breath } from './breath.js';
-import { drawInTurns } from './drawturns.js';
+import { drawInTurns, settled } from './drawturns.js';
 
 const KEY = 'rs_shader_sigs', MAX_LEARNT = 80, BATCH = 4, NO_KIDS = Object.freeze([]);
 // first letter: the material (L Lambert, B Basic, P Phong, S sprite, K line); then m: picture, v: vertex colours,
@@ -109,14 +109,14 @@ async function compileEach(renderer, scene, camera, one) {
 // (5 s of a pub's loading). They're built here instead, a few at a time in the background, then each is drawn with once, into
 // one pixel behind the loading screen, a few a turn (a phone's chip finishes making a program the first time it draws with it)
 // What the first view has in it comes first; the rest while there's time (WARM_MS), so it's ready when you turn round
-const WARM_MS = 4000;
+const WARM_MS = 800, VIEW_MS = 6000;      // (longer for the rest made a slow device wait for things it may never look at)
 export async function warmFirst(renderer, scene, camera) {
   scene.updateMatrixWorld(); camera.updateMatrixWorld(); const see = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
   const one = oneOfEach(scene, false, o => !o.frustumCulled || o.isSprite || see.intersectsObject(o)), first = new Set(one.values()); oneOfEach(scene, false, null, one);
-  if (!await compileEach(renderer, scene, camera, one)) return; await waitReady(renderer); if (GONE.has(scene)) return;
+  if (!await compileEach(renderer, scene, camera, one)) return; await waitReady(renderer); await settled(renderer, 4000); if (GONE.has(scene)) return;      // (changing the canvas's size waits for the chip: once it's caught up, that's no wait)
   // (the canvas made tiny for it: at its real size each turn put a whole blank screen up, 200 ms of a software-drawn page's time)
-  const was = renderer.getSize(new THREE.Vector2()), o = { all: true, dot: true, meshes: 3, settle: true }, until = performance.now() + WARM_MS; renderer.setSize(4, 4, false);
-  try { await drawInTurns(renderer, scene, camera, { ...o, only: first, until: until + 2000 }); await drawInTurns(renderer, scene, camera, { ...o, only: new Set([...one.values()].filter(m => !first.has(m))), until }); }
+  const was = renderer.getSize(new THREE.Vector2()), o = { all: true, dot: true, meshes: 8, settle: true }, until = performance.now() + WARM_MS; renderer.setSize(4, 4, false);
+  try { await drawInTurns(renderer, scene, camera, { ...o, only: first, until: performance.now() + VIEW_MS }); await drawInTurns(renderer, scene, camera, { ...o, only: new Set([...one.values()].filter(m => !first.has(m))), until }); }
   finally { const now = renderer.getSize(new THREE.Vector2()); if (now.x === 4 && now.y === 4 && !GONE.has(scene)) renderer.setSize(was.x, was.y, false); }      // (turned round meanwhile: main.js fitCamera has already sized it)
 }
 const dropped = (grp, mine) => { grp.removeFromParent(); for (const o of grp.children) if (o.geometry) o.geometry.dispose(); for (const m of mine) try { m.dispose(); } catch (e) {} return { skipped: true }; };

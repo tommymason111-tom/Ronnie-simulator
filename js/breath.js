@@ -1,9 +1,10 @@
-// GIVING THE SCREEN A TURN WHILE A PLACE IS MADE (2.31.477). A place was built in one go: 14 s on the owner's friends'
+// GIVING THE SCREEN A TURN WHILE A PLACE IS MADE (2.31.477). A place was built in one go: 14 s on an
 // iPhone and 16-20 s on an iPad with the page stopped dead behind the loading screen (crash reports: "hang: game stopped
 // for 14s"). Now the build is written as a list of small steps, and between them: if (late()) await breath();
 //   late()    has the page been held for SLICE ms since its last turn? (costs a clock read)
 //   breath()  let the browser draw, answer a touch, and hear the room; then carry on
-// A step between two of those should be under ~40 ms on this machine (tests/loadstops.test.mjs fails on a long one).
+// Keep a step between two of those as short as you can (a few tens of ms on a computer); tests/loadstops.test.mjs fails when
+// any one stop goes over about a second.
 // A message to ourselves, not a timer: timers are held to 4 ms each, and to a second in a page that's out of sight. Every
 // eighth turn is a timer all the same, so a browser that serves messages first can't starve everything else.
 const SLICE = 24;
