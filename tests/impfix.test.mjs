@@ -19,11 +19,12 @@
 import fs from 'fs';
 import { launch, newPage, sleep, checker } from './lib/game.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';
+import { watchFrames, frameCost } from './lib/framecost.mjs';
 
 export default async function () {
   const C = checker('impfix'), host = await startRoomHost(), b = await launch(), N = Number(process.env.FAKES) || 8;
   try {
-    const p = await newPage(b, { width: 390, height: 844, mobile: true }), ev0 = (f, a) => p.evaluate(f, a);
+    const p = await newPage(b, { width: 390, height: 844, mobile: true }), ev0 = (f, a) => p.evaluate(f, a); await watchFrames(p);
     // (a step that throws is a failure, and the rest still run: each check is its own; on the game before the fixes they all fail)
     const ev = async (f, a) => { try { return await ev0(f, a); } catch (e) { C.ok(false, 'a step crashed: ' + String(e.message).split('\n')[0]); return {}; } };
     const ok = (f, msg) => { let r = false; try { r = f(); } catch (e) {} C.ok(r, msg); };
@@ -41,7 +42,7 @@ export default async function () {
     await p.waitForFunction(() => { const st = document.getElementById('start'), inGame = window.RS && document.body.classList.contains('ready') && st && st.classList.contains('gone');
       if (inGame) { const bt = document.querySelector('#play-flat'); if (bt && bt.offsetParent) bt.click(); } return inGame && !RS.player.menuLock; }, null, { timeout: 240000, polling: 700 });
     await ev(() => RS.newGame('imposter2'));
-    await p.waitForFunction(() => window.RS && RS.director.imposter, null, { timeout: 120000, polling: 500 }); await sleep(3000);
+    await p.waitForFunction(() => window.RS && RS.director.imposter, null, { timeout: 120000, polling: 500 }); await frameCost(p, 'until Imposter is up'); await sleep(3000);
     // the fake players stand still (they're moved by hand below); where anyone is, as the host sees it, can be set
     await ev(() => { const I = RS.director.imposter, bots = window.__fakes.bots; for (const x of bots) x.update = () => {};
       const P0 = I.posOf.bind(I); I.__pos = new Map(); I.posOf = (id) => I.__pos.get(id) || P0(id); window.__frames.length = 0; });
@@ -99,6 +100,7 @@ export default async function () {
       return { n: all.filter(m => m.t === 'imDead').length, k: all.filter(m => m.t === 'imDead' && 'k' in m).length, who: all.filter(m => m.t === 'imBar' && ('who' in m || 'task' in m)).length, imps: all.filter(m => m.t !== 'imWin' && 'imps' in m).length }; });
     ok(() => dead.n > 0 && !dead.k && !dead.who && !dead.imps, `2: a message says who killed who, who did which job, or who the imposters are: ${JSON.stringify(dead)}`);
 
+    await frameCost(p, 'the kills');
     // ---- 8 and 1 (meeting): the bell; a vote before the talking's done is turned down; a ghost isn't heard by the living
     const meet = await ev(async () => { const I = RS.director.imposter, bots = window.__fakes.bots, B = bots.filter(x => !x.im.imp && x.alive)[2]; I.H.emergCD = 0; I.emergCD = 0; I.hostIn('imM', {}, I.me);
       const talk = I.meeting ? I.meeting.open - performance.now() / 1000 : -1; I.lastNo = ''; I.hostIn('imV', { v: 'skip' }, I.me); const early = I.H.votes ? I.H.votes.size : -1, why = I.lastNo;
@@ -141,6 +143,7 @@ export default async function () {
     ok(() => bot.calls.includes('E:imM') && bot.calls.includes('E:imF') && bot.calls.includes('A:imS') && bot.sent.includes('imVent:1') && bot.sent.includes('imVent:0') && Math.hypot(bot.at[0] - bot.next[0], bot.at[1] - bot.next[1]) < 0.1,
       `9: the fake players don't report, fix, sabotage or use the trapdoors: ${JSON.stringify(bot)}`);
 
+    await frameCost(p, 'the meeting to the fake players');
     // ---- 3: hosting moves to one of the faithful (a fresh deal: fakes A and B the imposters). The new referee asks
     const hand = await ev(async () => { const I = RS.director.imposter, bots = window.__fakes.bots.filter(x => !I.players.get(x.id) || !I.players.get(x.id).left), [A, B, D] = bots;
       I.phase = 'waiting'; I.hostDeal({ imps: [A.id, B.id] }); await new Promise(r => setTimeout(r, 1500)); I.introT = 0.01; for (let i = 0; i < 40 && I.phase !== 'play'; i++) await new Promise(r => setTimeout(r, 250));
@@ -151,10 +154,13 @@ export default async function () {
     ok(() => hand.ready && hand.phase === 'play' && hand.imps && hand.emerg === 0 && hand.sab > 15 && hand.sab <= 25 && hand.kcd, `3: after a handover the referee forgot the game (imposters, meetings used, cooldowns): ${JSON.stringify(hand)}`);
 
     // ---- 9: a player who joins mid-game is dealt in, one of the faithful with jobs
-    const before = await ev(() => RS.director.imposter.bar.total);
+    const before = await ev(() => RS.director.imposter.bar.total); await frameCost(p, 'the handover');
     const tj = Date.now(); await ev((n) => window.__fakes.set(n + 1), N);
     const joined = await p.waitForFunction(() => { const I = RS.director.imposter, x = window.__fakes.bots[window.__fakes.bots.length - 1]; return x.id && x.im && x.im.role && I.players.has(x.id); }, null, { timeout: 90000, polling: 500 }).then(() => true, () => false);
     console.log(`  impfix: gone, heard by all in ${gone.s}s; a joiner dealt in ${((Date.now() - tj) / 1000).toFixed(1)}s after joining`);      // (three rounds of messages at the referee's own two-second beat, which is game time: 20 to 30 seconds at half a second a frame)
+    await frameCost(p, 'the joiner');
+    if (!joined) console.log('  the joiner: ' + JSON.stringify(await ev(() => { const I = RS.director.imposter, x = window.__fakes.bots[window.__fakes.bots.length - 1], n = I.net, of = (t) => window.__frames.filter(([u, d]) => u.includes(x.pid) && d.includes('"' + t + '"')).length;
+      return { id: x.id, line: x.ws && x.ws.readyState, mode: x.mode, askedIn: x.helloAt ? Math.round(performance.now() - x.helloAt) : null, beats: of('imRef'), starts: of('imStart'), known: !!(x.id && n.players.has(x.id)), host: I.host, hostId: n.hostId === n.id, phase: I.phase, beat: I.H && I.H.refT, sees: x.hostId === n.id, line0: n.status }; })));
     const join = await ev(() => { const I = RS.director.imposter, x = window.__fakes.bots[window.__fakes.bots.length - 1], q = x.id && I.players.get(x.id); return { imp: x.im && x.im.imp, tasks: q ? q.tasks.length : 0, theirs: x.im ? x.im.tasks.length : 0, total: I.bar.total }; });
     ok(() => joined && join.imp === false && join.tasks > 0 && join.theirs === join.tasks && join.total === before + join.tasks, `9: someone who joined mid-game wasn't dealt in with jobs: ${JSON.stringify(join)}`);
 
