@@ -285,7 +285,8 @@ export class Words {
       w.t += dt;
       const k = w.t / w.life;
       // (a score pops in past full size and wobbles back, tipping as it goes, like a sticker slapped on; other words swell)
-      const pop = w.pop ? (k < 0.08 ? k / 0.08 * 1.5 : 1 + 0.5 * Math.exp(-(k - 0.08) * 9) * Math.cos((k - 0.08) * 26)) : k < 0.15 ? k / 0.15 * 1.25 : 1.25 - Math.min(0.25, (k - 0.15) * 2);
+      // (full size in 80 ms however long it's up: it took 15% of its time, 0.2 s for a kill line; the owner, 2026-12-23: "words that pop up appear a bit slow")
+      const gr = Math.min(w.pop ? 0.08 : 0.15, 0.08 / w.life), pop = w.pop ? (k < gr ? k / gr * 1.5 : 1 + 0.5 * Math.exp(-(k - gr) * 9) * Math.cos((k - gr) * 26)) : k < gr ? k / gr * 1.25 : 1.25 - Math.min(0.25, (k - gr) * 2);
       if (w.pop) w.s.material.rotation = w.tilt * Math.exp(-k * 3) * Math.cos(k * 20);
       w.s.scale.set(w.size * 2.67 * pop, w.size * pop, 1);
       w.s.position.y += w.vy * dt;

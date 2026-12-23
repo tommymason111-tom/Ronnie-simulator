@@ -1885,7 +1885,7 @@ function frame(simDt) {
   if (bannerT > 0) {
     bannerT -= dt;
     const k = 2.6 - bannerT;
-    let pop = k < 0.25 ? k / 0.25 * 1.15 : 1.15 - Math.min(0.15, (k - 0.25));
+    let pop = k < 0.08 ? k / 0.08 * 1.15 : 1.15 - Math.min(0.15, (k - 0.08));      // (up in 80 ms, like the words: fx.js)
     if (bannerSlam) { pop = k < 0.14 ? 2.3 - k / 0.14 * 1.3 : 1 + 0.1 * Math.exp(-(k - 0.14) * 9) * Math.cos((k - 0.14) * 30);      // (a stage name SLAMS in: huge, down hard, a wobble)
       if (k >= 0.14 && !banner.slammed) { banner.slammed = true; juice.shake(0.6, 'slam'); } if (k < 0.14) banner.slammed = false; }
     let bs = renderer.xr.isPresenting ? 0.6 : 1;        // (headset: smaller, so it's all in the middle of your view)
