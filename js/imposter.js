@@ -1099,6 +1099,7 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
     if (this.replay) { if (this.phase === 'play') this.replay.record(dt); this.replay.update(dt); }
     if (this.film) try { this.film.update(dt); } catch (e) { console.warn('eject film', e); this.film && this.film.stop(); }      // (a broken film never holds up the game)
     if (this.needSpawn > 0 && --this.needSpawn === 0) this.respawnRing();          // (a frame in: everyone starts round the bell)
+    for (const np of this.net.players.values()) if (np.avatar && np.avatar.emote && !np.avatar.emote.never) np.avatar.emote.never = np.avatar.impNever = true;      // (nobody else's emote props made ahead in here (emotes.js warmEmotes): with 13 in the pub that was over 100MB, on phones already near their limit. An emote still plays: its props are made when it starts)
     if (this.host) this.hostUpdate(dt);
     // (back after the line dropped mid-game: ask the host how things stand (sync above). Counted while hosting too: a host
     // whose line drops is back as a player (hosting moved on), and has to ask the same)
@@ -1302,6 +1303,6 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
     const mp = this.g.mp; mp.noPunch = false; mp.chatGate = null; mp.chatRecvGate = null; this.g.player.noGrab = false;
     this.g.scene.fog = this.fog0 || null; this.g.scene.userData.fogLock = false; this.g.player.menuLock = false;
     for (const p of this.players.values()) { const av = this.avatar(p.id); if (av) { av.impBody = av.impHidden = av.impRed = av.tagLOS = false; av.impLaid = false; } }
-    for (const np of this.net.players.values()) if (np.avatar) np.avatar.noTag = false;      // (name tags back)
+    for (const np of this.net.players.values()) if (np.avatar) { np.avatar.noTag = false; if (np.avatar.impNever) np.avatar.impNever = np.avatar.emote.never = false; }      // (name tags back)
   }
 }
