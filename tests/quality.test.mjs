@@ -152,7 +152,9 @@ export default async function () {
         const t0 = Q.state.tier; out.start = t0;
         const kinds = () => { for (let i = 0; i < 40; i++) Q.frame(1 / 30); return JSON.stringify(Q.chars().map(c => c.levels.map(l => l.kind))); }; out.geo0 = kinds();
         out.ok58 = run(8, 17.2).tier; out.slow = run(4, 25).tier; out.drops1 = Q.state.drops; out.toast = Q.state.toast;
-        out.cooling = run(6, 25).tier; out.drops2 = Q.state.drops; out.after = run(10, 25).tier; out.drops3 = Q.state.drops; out.geo2 = kinds();
+        out.cooling = run(6, 25).tier; out.drops2 = Q.state.drops; out.after = run(10, 21).tier; out.drops3 = Q.state.drops; out.geo2 = kinds();      // (40fps to 48: it helped, and it's still slow)
+        // lower was no quicker: the picture's put back, and left alone unless it gets a good deal slower (an iPhone went to LOW for nothing, 2026-12-23)
+        Q.setChoice('auto'); Q.resetWatch(); const b0 = Q.state.backs, d3 = Q.state.drops; out.nh1 = run(4, 25).tier; out.nh2 = run(13, 25).tier; out.nh3 = run(40, 25).tier; out.nhN = [Q.state.backs - b0, Q.state.drops - d3]; out.nh4 = run(8, 45).tier;
         // busy (paused, a cut scene, the receipt): never
         Q.setChoice('auto'); Q.resetWatch(); const d0 = Q.state.drops; run(20, 30, true); out.busyDrops = Q.state.drops - d0;
         // a 72Hz screen / the Quest: 60fps is too slow there
@@ -165,7 +167,9 @@ export default async function () {
       c.ok(w.ok58 === w.start, `a 60Hz screen at 58fps doesn't step down (${w.start} -> ${w.ok58})`);
       c.ok(w.slow === order[i0 + 1] && w.drops1 === 1 && /lowered to/i.test(w.toast), `slow frames on AUTO step down one (${w.start} -> ${w.slow}, ${w.drops1}, "${w.toast}")`);
       c.ok(w.cooling === w.slow && w.drops2 === 1, `no second step within 10s (${w.cooling}, ${w.drops2})`);
-      c.ok(w.drops3 === 2 && w.after === order[i0 + 2], `still slow after 10s: one more step (${w.after}, ${w.drops3})`);
+      c.ok(w.drops3 === 2 && w.after === order[i0 + 2], `quicker for it but still slow after 10s: one more step (${w.after}, ${w.drops3})`);
+      c.ok(w.nh1 === order[i0 + 1] && w.nh2 === w.start && w.nh3 === w.start && w.nhN[0] === 1 && w.nhN[1] === 1, `a step down that was no quicker is put back, once, and not tried again (${w.nh1}, ${w.nh2}, ${w.nh3}, ${w.nhN})`);
+      c.ok(w.nh4 === order[i0 + 1], `a good deal slower than that: it does step down (${w.nh4})`);
       c.ok(w.geo0 === w.geo2 && w.geo0 !== '[]', `AUTO's step down kept everyone's model detail (only resolution and shadows drop): ${w.geo0} -> ${w.geo2}`);
       c.ok(w.busyDrops === 0, `never while busy (${w.busyDrops})`);
       c.ok(w.q72 === 1, `on a 72Hz screen 60fps steps down (${w.q72})`);

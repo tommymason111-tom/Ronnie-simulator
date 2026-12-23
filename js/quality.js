@@ -20,7 +20,7 @@
 // 0.25s: loading, a tab switch), the first seconds of play, and anything that isn't play (paused, a cut scene, the
 // receipt, the loading screen). The target is the screen's own refresh rate: 72 on the Quest (the headset's frame rate
 // in VR), the owner's 72 on fast screens, and on a 60Hz screen (most phones and laptops, which can never show more than
-// 60) it only steps down when it falls clearly under 60. One step down at a time, at most every 10s, never back up mid-game.
+// 60) it only steps down when it falls clearly under 60. One step down at a time, at most every 10s, and back up only if it was no quicker.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
@@ -599,10 +599,19 @@ export function frame(simDt, busy, cam) {
   W.list.push(dt); W.sum += dt; while (W.sum > WINDOW && W.list.length > 1) W.sum -= W.list.shift();
   if (W.sum < WINDOW * 0.95 || W.cool > 0) return;
   const fps = W.list.length / W.sum; W.fps = fps;
+  // (did the last step down speed it up? If not, the picture wasn't what was slow, and it's put back: an iPhone 15 Pro Max busy with ten
+  // people in Search & Destroy went down to LOW, a third of its screen's sharpness, and was no quicker for it. The owner, 2026-12-23.
+  // It doesn't try again unless it gets a good deal slower still)
+  if (W.before) { const b = W.before; W.before = 0; if (fps < b * 1.08) { stepBack(fps); return; } }
+  if (W.stuck && fps > W.stuck * 0.75) return;
   if (fps < dropBelow(targetHz())) stepDown(fps);
 }
+function stepBack(fps) {
+  S.dropped = W.prev.dropped; S.live = W.prev.live; W.stuck = fps; W.cool = COOLDOWN; W.list.length = 0; W.sum = 0; S.backs = (S.backs || 0) + 1;
+  applyLive(); refreshUI(); console.log('quality: back to', S.live, '(lower was no quicker:', Math.round(fps), 'fps)');
+}
 function stepDown(fps) {
-  const i = TIERS.indexOf(S.live); if (i < 0 || i >= TIERS.length - 1) return;
+  const i = TIERS.indexOf(S.live); if (i < 0 || i >= TIERS.length - 1) return; W.before = fps; W.prev = { dropped: S.dropped, live: S.live };
   S.dropped = TIERS[i + 1]; S.live = S.dropped; W.cool = COOLDOWN; W.list.length = 0; W.sum = 0; S.drops = (S.drops || 0) + 1;
   applyLive(); refreshUI();
   S.lastToast = `Quality lowered to ${NAMES[S.live]} to keep it smooth`;      // (silently: no message over the game, the owner's call)
@@ -612,7 +621,7 @@ function stepDown(fps) {
 // ================================================================= SETTINGS
 export function setChoice(c) {
   if (c !== 'auto' && !TIERS.includes(c)) return;
-  S.choice = c; S.dropped = null; try { localStorage.setItem(KEY, c); } catch (e) {}
+  S.choice = c; S.dropped = null; W.before = W.stuck = 0; try { localStorage.setItem(KEY, c); } catch (e) {}
   const was = S.live; S.live = want();
   if (was !== S.live) applyLive();
   refreshUI();
@@ -660,11 +669,11 @@ function toast(msg) {
 // for tests and the developer: what's going on
 const API = {
   get times() { return { sub: Math.round(TIMES.sub), dec: Math.round(TIMES.dec), detail: Math.round(TIMES.detail) }; },
-  get state() { return { choice: S.choice, tier: S.live, build: S.build, detected: DETECTED, dropped: S.dropped, drops: S.drops || 0, hz: HZ.value, fps: W.fps || 0, toast: S.lastToast || '' }; },
+  get state() { return { choice: S.choice, tier: S.live, build: S.build, detected: DETECTED, dropped: S.dropped, drops: S.drops || 0, backs: S.backs || 0, hz: HZ.value, fps: W.fps || 0, toast: S.lastToast || '' }; },
   setChoice, detectTier, dropBelow, estimateHz, frame, spec,
   setClock(f) { now = f || (() => performance.now()); W.last = 0; },
   setHz(h) { HZ.value = h; },
-  resetWatch() { S.grace = 0; W.grace = 0; W.cool = 0; W.list.length = 0; W.sum = 0; W.last = 0; },
+  resetWatch() { S.grace = 0; W.grace = 0; W.cool = 0; W.before = W.stuck = 0; W.list.length = 0; W.sum = 0; W.last = 0; },
   // every character's triangles (the level showing now, and each level)
   chars() { return [...RAGS].filter(r => r.qlod && r.mesh).map(r => ({ id: r.qlodId || '', tris: r.mesh.geometry.index.count / 3, levels: r.qlod.levels.map(l => ({ kind: l.kind, far: l.far, tris: l.geo.index.count / 3 })), cur: r.qlod.cur, base: r.qlod.base.index.count / 3 })); },
   detail: () => (DETAIL.value ? DETAIL.value.image.width || DETAIL.rt.width : 0),
