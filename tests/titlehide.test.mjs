@@ -64,7 +64,7 @@ export default async function () {
   try {
     await one('pages', async () => { for (const s of [[390, 844, true], [1280, 720, false]]) await pages(b, C, s); });
     await one('join', () => back(b, C, "killed in a room, and it can't be reached", 'ws://localhost:9', 'mp'));
-    await one('closed', async () => { const host = await startRoomHost(); try { await back(b, C, "killed in a room, and nobody's in it now", host.url, 'room'); } finally { await host.close(); } });
+    await one('closed', async () => { const host = await startRoomHost(); try { await back(b, C, "killed in a room, and nobody's in it now", host.url, 'mp'); } finally { await host.close(); } });
     await one('game', () => game(b, C));
   } finally { await b.close().catch(() => {}); }
   return C.fails;

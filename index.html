@@ -1746,8 +1746,12 @@
       var ni = /[?&]newitems=([01])/.exec(location.search); if (ni) { if (ni[1] === '1') sessionStorage.setItem('rs_newitems', '1'); else sessionStorage.removeItem('rs_newitems'); }      // (the owner's link to try the new objects: ?newitems=1, for this tab; js/newitems.js)
       if (!/[?&](lobby|join|go|devmp|pick)=/.test(location.search)) { var r = JSON.parse(sessionStorage.getItem('rs_inroom') || 'null');
         if (r && r.code && Date.now() - r.t < 180000) { var n = JSON.parse(sessionStorage.getItem('rs_autorejoin') || '[]').filter(function (t) { return Date.now() - t < 600000; });
-          if (n.length < 3) { n.push(Date.now()); sessionStorage.setItem('rs_autorejoin', JSON.stringify(n)); window.__autoRejoin = r;
+          // (it closed on us again on the way back into the game (rs_back, gone once it's in: main.js hideLoading), or too often:
+          // not round again behind the loading screen, but the menus, saying the game ended (menu.js sayEnded))
+          if (r.g && (n.length >= 3 || sessionStorage.getItem('rs_back'))) { window.__gameEnded = 1; sessionStorage.removeItem('rs_back'); sessionStorage.removeItem('rs_inroom'); sessionStorage.removeItem('rs_fakes'); s = null; }
+          else if (n.length < 3) { n.push(Date.now()); sessionStorage.setItem('rs_autorejoin', JSON.stringify(n)); window.__autoRejoin = r; if (r.g) sessionStorage.setItem('rs_back', '1');
             if (!s && r.g && r.place && r.mode) s = { place: r.place, mode: r.mode, label: r.label, hint: r.hint, ac: r.ac, ac2: r.ac2, bg: r.bg, mood: r.mood, sky: r.sky, ic: r.ic, pn: r.pn, pic: r.pic, tiny: r.tiny, foot: r.foot, t: Date.now(), room: true, why: 'back into the room' }; } } }
+      if (sessionStorage.getItem('rs_ended')) { sessionStorage.removeItem('rs_ended'); window.__gameEnded = 1; }
       if (!s) return;
       window.__seamless = s; var ls = document.getElementById('loadscreen'), st = ls.style;
       if (s.ac) st.setProperty('--ac', s.ac); if (s.ac2) st.setProperty('--ac2', s.ac2); if (s.bg) st.setProperty('--lsbg', s.bg); if (s.foot) st.setProperty('--lsfoot', s.foot); if (s.sky) { st.setProperty('--inksky', s.sky); ls.classList.add('ink'); } if (s.ic) ls.dataset.inkic = s.ic;

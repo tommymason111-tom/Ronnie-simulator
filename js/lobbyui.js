@@ -226,6 +226,7 @@
       const RO = mp.RO, o = RO ? RO.OPT_DEFS : [], first = o.find(d => d.imp);
       return pop('tall', 'Room options', `${gh('ROOM OPTIONS')}<div class="lst ops">${o.map(d => `${d === first ? '<div class="lb hh">FOR IMPOSTER</div>' : ''}<div class="lb">${esc(d.name.replace('IMPOSTER: ', ''))}</div>${seg('setopt:' + d.k, d.vals.map(v => [v[0], v[1]]), RO.roomOpts[d.k])}`).join('')}<p class="note">These count in this room's games. On your own it's always the normal game.</p></div><div class="two one"><button type="button" class="go" data-a="ov:lobby">DONE</button></div>`);
     },
+    ended() { return pop('', 'That game ended', `${gh('GAME ENDED')}<p class="note l" id="game-ended" style="margin:0;padding:0 16px 14px" role="status">${esc(S.ended || '')}</p>${rejoin() ? `<div class="two"><button type="button" class="ol" data-a="rejoin">REJOIN ${esc(rejoin())}</button><button type="button" class="go" data-a="close">OK</button></div>` : '<button type="button" class="go" data-a="close">OK</button>'}`); },
     closed() { const b = closed(), m = b && b.querySelector('.lc-more'); const t = m ? m.innerHTML.split(/<br><button/)[0] : ''; return pop('tall', 'The game closed last time', `${gh('LAST TIME')}<div class="lst clsd">${t}<p class="note l">Tell whoever is fixing the game what it says here.</p></div><div class="two"><button type="button" class="ol" data-a="close">KEEP IT</button><button type="button" class="go" data-a="clearclosed">CLEAR</button></div>`); },
   };
 
@@ -455,10 +456,13 @@
   // stands in till their model's ready. T3: the stage. It's made when it's first needed, and gone while a game's on
   let cv = document.createElement('canvas'), T3 = null, M3 = null, making = 0, losses = 0, whirling = false; const pend = new Map();
   const mod3 = () => (M3 ? Promise.resolve(M3) : import('./lobby3d.js').then(M => (M3 = M)));
+  // (behind a page's own loading screen (back into a room's game: index.html __seamless) nobody sees the lobby: its 3D people
+  // aren't made just to be thrown away as the game loads; made if the lobby shows after all, menu.js lsOff)
+  const covered = () => !!window.__seamless && !!document.querySelector('#loadscreen.on');
   const drop3 = () => { making = Math.abs(making) + 1; if (T3) { const t = T3; T3 = null; try { t.dispose(); } catch (e) { console.warn('lobby3d', e); } } cv.remove(); pend.clear(); $$('.on3, .hold', lob).forEach(e => e.classList.remove('on3', 'hold')); };
   function make3() {
     if (T3 || making < 0 || losses > 5) return; const k = making = Math.abs(making) + 1; making = -k;
-    Promise.all([mod3(), Promise.race([window.__swept, new Promise(r => setTimeout(r, 2500))])]).then(([M]) => { if (making !== -k) return; making = k; if (!S.on || S.away || T3 || !/^(home|squad)$/.test(S.pg)) return; cv.remove(); cv = document.createElement('canvas'); cv.id = 'lob3'; cv.setAttribute('aria-hidden', 'true');
+    Promise.all([mod3(), Promise.race([window.__swept, new Promise(r => setTimeout(r, 2500))])]).then(([M]) => { if (making !== -k) return; making = k; if (!S.on || S.away || covered() || T3 || !/^(home|squad)$/.test(S.pg)) return; cv.remove(); cv = document.createElement('canvas'); cv.id = 'lob3'; cv.setAttribute('aria-hidden', 'true');
       T3 = M.makeStage(cv, { pic: (ch) => u('s_' + ch), word: (id, w) => { const t = String(w || '').replace(/\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator}|\u200D|\uFE0F|\u20E3|\*/gu, '').replace(/\s+/g, ' ').trim(); if (!t) return; if (id === 'lock') say(t); else speak(id, t); }, lost: () => { losses++; drop3(); setTimeout(() => stage3(), 700); } });      // (a phone away from the browser can take the graphics away: made again)
       T3.onReady(up3); T3.onFrame(() => follow3()); if (spots) T3.behind(spots.slots.filter(q => q.under)); stage3(); }).catch((e) => { making = Math.abs(making); losses = 9; console.warn('lobby3d', e); for (const q of pend.values()) if (q.btn) q.btn.classList.remove('on', 'wait'); pend.clear(); });
   }
@@ -474,7 +478,7 @@
   }
   // who's on the stage, and where. ms: how long anybody new takes to walk in
   function stage3(ms = 0) {
-    const here = S.pg === 'home' ? $('#crowd') : S.pg === 'squad' ? $('.pg', pgs) : null; if (!S.on || S.away || !here) { if (T3) T3.pause(); return; }
+    const here = S.pg === 'home' ? $('#crowd') : S.pg === 'squad' ? $('.pg', pgs) : null; if (!S.on || S.away || covered() || !here) { if (T3) T3.pause(); return; }
     const L = [...ppl].filter(([, o]) => o.s).map(([id, o]) => ({ id, ch: o.f, x: S.w / 2 + o.s.x, y: S.h - o.s.y, k: 100 * o.s.k, z: o.s.z, v: o.s.v || null, hide: S.pg !== 'home', from: o.from }));
     if (S.pg === 'squad') { const { sh, p, cx } = geo(); L.push({ id: 'lock', ch: S.who, x: cx, y: sh - FLR, k: p, z: 9 }); } if (!T3) { if (L.length) make3(); return; }
     if (cv.parentNode !== here) here.append(cv); const box = S.pg === 'home' ? `left:${-S.w / 2}px;bottom:0;z-index:7;` : 'left:0;top:0;z-index:3;', px = Math.min((devicePixelRatio || 1) * S.z, 2 * S.z, Math.sqrt(4.2e6 / (S.w * S.h))), k = [S.w, S.h, px, box].join();
@@ -623,6 +627,9 @@
 
   window.LobbyUI = {
     on: () => S.on || (live() && C.screen() === 'title' && !C.gone()), state: S, act: ACT, toast, speak, follow, heroLayout, get spots() { return spots && { ...spots, fixed: fixed(), said: [...said.values()].filter(b => b.at).map(b => ({ id: b.id, ...b.at })), mute: [...said.values()].filter(b => !b.at).map(b => b.id) }; }, three: () => T3,
+    // (a game that ended while the phone had it closed: said over the home page as soon as that's up, menu.js sayEnded)
+    ended(t) { S.ended = String(t || ''); let n = 0; const up = () => { if (S.on && S.pg === 'home') open('ended'); else if (++n < 40) setTimeout(up, 100); }; up(); },
+    stage: () => stage3(),
     away() { S.away = true; drop3(); },      // (a game's loading: menu.js go)
     // the phone's BACK: true if there was something here to shut or go back from
     back() { const st = $('#settings'); if (st && !st.hidden) { click('#set-close'); return true; } const lb = $('#lb-modal .close'); if (lb) { lb.click(); return true; } if (!S.on) return false; if (S.ov) { ACT.close(); return true; } if (S.pg !== 'home') { go('home'); return true; } return false; },
