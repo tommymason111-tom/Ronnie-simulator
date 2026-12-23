@@ -2,6 +2,8 @@
 //   - no hit is lost: a second and a half of a guest's hits, held up by their line and all arriving at the host at once,
 //     every one of them counts (the host used to take a second's worth and a few over, and drop the rest); someone
 //     claiming hits without end still gets no more than their gun can fire
+//   - nothing's made ready in the background in the middle of a firefight: no food's shapes (S&D has none: one was a 0.8
+//     second freeze on a slowed phone) and no emote's props while the round's live. The props carry on in the shop
 import { launch, newPage, startGame, checker } from './lib/game.mjs';
 
 export default async function () {
@@ -30,6 +32,14 @@ export default async function () {
     for (const g of ['monstor', 'cheese', 'beans']) { const h = hits[g];
       C.ok(h.sent > 4 && h.took === h.sent, `${g}: ${h.sent} hits sent, a second and a half of them held up and arriving together: only ${h.took} counted (snd.js hostHit)`);
       C.ok(h.cheatPerS <= h.most + 0.5, `${g}: someone claiming hits without end got ${h.cheatPerS} a second (at most ${h.most}: snd.js hostHit)`); }
+    // ---- the background work: held while the round's live
+    const warm = await p.evaluate(async () => { const F = await import('./js/foods.js'), s = RS.director.snd, E = RS.emoteStats, out = {}, sim = (n) => { const a = E.warmMs; for (let i = 0; i < n; i++) RS.sim(1 / 30); return +(E.warmMs - a).toFixed(1); };
+      const made = () => Object.keys(F.foodStats).length + F.biteStats.slices.length, a = made(); let more = true; for (let i = 0; i < 40; i++) more = F.warmFood(); out.food = made() - a; out.more = more; out.live = sim(30); out.slices = made() - a;
+      s.phase = 'buy'; s.endsAt = s.clock + 60; s.H.ends = s.clock + 60; s.warmHold = 0; out.ready = E.ready; out.shop = sim(5); s.phase = 'live'; s.endsAt = s.clock + 90; s.H.ends = s.clock + 90; return out; });
+    console.log('  sndfire warm-ups:', JSON.stringify(warm));
+    C.ok(warm.food === 0 && warm.slices === 0 && warm.more, `foods' shapes were made in the background in Search & Destroy: ${JSON.stringify(warm)} (foods.js foodRest)`);
+    C.ok(warm.live === 0, `emotes' props were made in the background in a live round: ${JSON.stringify(warm)} (snd.js warmHeld)`);
+    C.ok(warm.shop > 0 || warm.ready, `the emotes' props didn't carry on in the shop: ${JSON.stringify(warm)}`);
     C.ok(!errs.length, `page errors: ${errs.slice(0, 3).join(' | ')}`);
   } catch (e) { C.ok(false, 'crashed: ' + (e.stack || e).toString().slice(0, 400)); }
   finally { await b.close(); }
