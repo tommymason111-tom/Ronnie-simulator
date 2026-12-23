@@ -28,7 +28,7 @@ import os from 'os';
 import path from 'path';
 import { chromium } from 'playwright';
 import { checker, sleep } from './lib/game.mjs';
-import { hostRoom, pickGame, tapIn } from './lib/room.mjs';
+import { namePick, pickGame, tapIn } from './lib/room.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';
 import { startWebHost } from './lib/webhost.mjs';
 import { PROFILES } from './lib/netem.mjs';
@@ -200,7 +200,11 @@ const RUN = {
             rooms.links.set('V', net === 'none' ? 'lan' : net); const mb = () => +(web.took().bytes / 1048576).toFixed(1), r = {}, t0 = Date.now();
             await p.goto(web.url + 'index.html?relay=' + encodeURIComponent(rooms.lab('V')), { waitUntil: 'commit', timeout: 300000 });
             await p.waitForFunction(() => !!(document.querySelector('.playbtn') && window.ronnieMenu), null, { timeout: 300000, polling: 100 }); r.menu = Date.now() - t0; r.menuMB = mb();
-            await hostRoom(p, 'VISITOR', 'lewis'); r.lobby = Date.now() - t0 - 900; r.lobbyMB = mb();      // (900: this test's own pauses between its taps)
+            // (a wait of minutes: on a first visit over 4G what HOST needs queues behind the downloads. The room's line and its screen timed apart)
+            await p.evaluate(() => { const h = setInterval(() => { const n = window.ronnieMP && ronnieMP.net, w = window.__visit || (window.__visit = {}); if (n && !w.asked) w.asked = Date.now(); if (n && n.status === 'on' && !w.on) w.on = Date.now(); if (document.querySelector('.screen.on[data-s="room"]') && !w.room) { w.room = Date.now(); if (w.on) clearInterval(h); } }, 50); });
+            await namePick(p, 'VISITOR', 'lewis'); let taps = 0, tapAt = 0;      // (HOST tapped, and again if the game gave up on the room (8s) and put the button back, as a person would)
+            const up = await waitFor(async () => { const x = await p.evaluate(() => { const n = window.ronnieMP && ronnieMP.net, b = document.querySelector('#mp-host2'); return { ok: !!(n && n.status === 'on' && document.querySelector('.screen.on[data-s="room"]')), st: n ? n.status : 'none', b: !!(b && b.getClientRects().length) }; }); if (x.ok) return true; if (x.b && !/on|connecting/.test(x.st) && Date.now() - tapAt > 3000) { tapAt = Date.now(); taps++; await p.evaluate(() => document.querySelector('#mp-host2').click()); } return false; }, 300, 200);
+            if (!up) throw new Error(`load ${net} ${visit}: no lobby in 5 minutes, HOST tapped ${taps} times: ${await p.evaluate(() => JSON.stringify({ scr: (document.querySelector('.screen.on') || {}).dataset, st: window.ronnieMP && ronnieMP.net && ronnieMP.net.status }))}`); if (taps > 1) say(`load ${net} ${visit} visit: HOST had to be tapped ${taps} times`); r.lobby = Date.now() - t0 - 900; r.lobbyMB = mb(); { const w = await p.evaluate(() => window.__visit || {}); say(`load ${net} ${visit} visit: HOST tapped, the room asked for ${s1((w.asked || 0) - t0)}, its line up ${s1((w.on || 0) - t0)}, the lobby on screen ${s1((w.room || 0) - t0)} after opening the page`); }      // (900: this test's own pauses between its taps)
             await sleep(+(process.env.DEMO_DWELL || 20) * 1000);      // (sat in the lobby while the others come in)
             await pickGame(p, PLACE, 'roam'); const t1 = Date.now(); await tapIn(p, 600000); r.play = Date.now() - t1; await sleep(1500); r.playMB = mb(); r.n = web.took().files;
             C.ok(!errs.length, `load ${net} ${visit}: page errors: ${errs.slice(0, 3).join(' | ')}`); (rows[net] || (rows[net] = {}))[visit] = r; say(`load ${net} ${visit} visit: ${fmt(r)}`);
