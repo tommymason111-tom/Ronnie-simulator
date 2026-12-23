@@ -45,11 +45,12 @@ Characters find their way round the big levels with a navigation grid, and don't
 
 ## The squad (design doc Part 5)
 
-Chloe, Lewis, Harry, Aidan, Noah, Oliver, Dylan, Connor, Ethan, Ian, Alfie and Ben use their own 3D models (`assets/squad/*.glb`). Each was cut from about 1–2 million triangles to 24k (extra detail kept on the face), with its texture and surface detail re-baked from the original, and is rigged at load time onto the same ragdoll as Tommy at their real height. Each person has their own lines and a signature **intervention**. When it starts they walk up to you and hit you with their signature move, shown on screen ("AIDAN FORCES YOU TO HAVE ONE MORE BEER!"):
+Chloe, Lewis, Harry, Aidan, Noah, Oliver, Dylan, Connor, Ethan, Ian, Alfie, Ben and Joe use their own 3D models (`assets/squad/*.glb`). Each was cut from about 1–2 million triangles to 24k (extra detail kept on the face), with its texture and surface detail re-baked from the original, and is rigged at load time onto the same ragdoll as Tommy at their real height. Each person has their own lines and a signature **intervention**. When it starts they walk up to you and hit you with their signature move, shown on screen ("AIDAN FORCES YOU TO HAVE ONE MORE BEER!"):
 
 Each attack slams an animated card in front of your face ("AIDAN ATTACKS! AIDAN FORCES YOU TO HAVE ONE MORE BEER!") and has its own animation and props:
 
 - Tommy trips you up (5s on the floor) · Noah tackles you · Aidan tips a pint down your throat (dizzy) · Harry shoves his dating app in your face and tells you his dating history (stuck) · Ethan's Pepsi Max attack (the screen fills up with Pepsi Max; can't eat) · Connor's Irish jig to "The Irish Washerwoman" on fiddle, whistle and bodhran (you bounce along) · Lewis thinks he's Ronaldo and makes you SIUUU with him (jump, spin, land; Portugal colours) · Ian either fires up his HEALTHY barbecue and throws grilled veg at you, or hooks you on his fishing rod (he takes turns) · Chloe holds up a salad (diet: can't eat) · Oliver's camera flash · Dylan sings you Oasis, Liam style, with feeling: hands behind his back at the mic, then the tambourine, the big crouch on the big note, pointing right at you (you're stuck listening) · Alfie nutmegs you (spun round three times, very dizzy, stars round your head) · Ben takes you to Turkey for a new hairline (an 8-scene cut scene: the pub, Southend Airport, the in-flight meal, Istanbul, the clinic, recovery, the big reveal)
+- Joe makes you watch his worm (stuck, no eating, his brothers hold up the scores)
 - Nobody repeats an attack until everyone else has had a go (Ian has two, so he gets two turns).
 
 
@@ -66,6 +67,7 @@ Each attack slams an animated card in front of your face ("AIDAN ATTACKS! AIDAN 
 | **Ian** | The Healthy Barbecue | Lewis's dad ("Lewy!"). Fishing rod in hand, moans about Canvey Lake, lobs grilled veg off the barbecue. |
 | **Alfie** | The Volley | Chelsea like Ron, tattoos (gave up on the back piece), Sunday league, pint in hand. Volleys fruit at your head. |
 | **Ben** | The Trip to Turkey | Chef, Chelsea, worked the Oysterfleet with Ronnie (and Lewis). Got his hairline done in Turkey, and takes Ronnie to get his done too. |
+| **Joe** | The Worm | Aidan and Connor's little brother (Irish, Liverpool, ex-Scout, works at Morrisons). Does his terrible worm on the floor in front of you: nobody eats till it's over. |
 | **Dylan** | The Ambush | Hides in the bin, leaps out and clings to your hand. Shake him off (or tap him on a phone). |
 
 

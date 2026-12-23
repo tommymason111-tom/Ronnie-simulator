@@ -12,6 +12,7 @@ export const POSES = {
   aidan_trolley: ['aidan', { uniform: 1, yaw: 14, stance: 'R', look: [0.45, 0], tilt: 2, hold: [['grip', 2.45, 0.42, 1.1]], L: { hand: 'grip', from: -1, dy: 0.05, bend: -1, reach: [0.6, 0.7, 0.66, 0.55] }, R: { hand: 'rest', to: [0.24, 0.92] } }],
   oliver_wave: ['oliver', { uniform: 1, yaw: -6, stance: 'L', sway: 0.02, mouth: 'grin', tilt: -3, R: { hand: 'wave', to: [0.66, -0.24], bend: 1, turn: 0.12 }, L: { hand: 'rest', to: [0.26, 0.92] } }],
   ronnie_date: ['ronnie', { yaw: 14, stance: 'R', look: [0.55, 0], tilt: 3, hold: [['roses', 1.95, 0.42, 1.12], ['bow', 0, -0.17, 1]], L: { hand: 'grip', from: -1, dy: 0.1, bend: -1, reach: [0.6, 0.7, 0.66, 0.55] }, R: { hand: 'rest', to: [0.24, 0.93] } }],
+  joe_burger: ['joe', { yaw: -14, stance: 'L', look: [-0.45, 0.1], tilt: -3, hold: [['burger', -0.1, 0.36, 1.25]], ...burger }],
   chloe_date: ['chloe', { yaw: -14, stance: 'L', look: [-0.5, 0], tilt: -4, hold: [['clutch', 0.15, 0.62, 1]], L: { hand: 'grip', from: 1, dy: 0.28, reach: [0.42, 0.5, 0.46, 0.36] }, R: { hand: 'rest', to: [0.2, 0.94] } }],
 };
 
@@ -33,6 +34,7 @@ export const LIFE = {
   lewis_wave: { ...wave('L', 0.62, -0.28), blink: 4100 },
   connor_pint: { ...eat(6, { L: P('connor_pint').L }, t => ['pint', lerp(0.3, 0.1, t), lerp(0.44, -0.16, t), 1.04], 80, 3100, 1100), blink: 4600 },
   ethan_burger: { ...eat(5, both('ethan_burger'), t => ['burger', lerp(-0.1, -0.05, t), lerp(0.36, -0.2, t), 1.25], 75, 2500, 700), blink: 3500 },
+  joe_burger: { ...eat(5, both('joe_burger'), t => ['burger', lerp(-0.1, -0.05, t), lerp(0.36, -0.2, t), 1.25], 75, 2300, 750), blink: 4000 },
   chloe_wave: { ...wave('R', 0.62, -0.26), blink: 3600 },
   lewis_tea: { ...eat(5, { L: P('lewis_tea').L }, t => ['mug', lerp(0.28, 0.1, t), lerp(0.36, -0.14, t), 1.45], 85, 3000, 1100), blink: 4100 },
   ian_rod: { ...hello('R'), blink: 3900 },

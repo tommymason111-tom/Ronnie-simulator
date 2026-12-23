@@ -15,7 +15,7 @@ export default async function () {
     const lines = fs.readFileSync(path.join(ROOT, f), 'utf8').split('\n');
     lines.forEach((l, i) => { const m = l.match(BANNED); if (m && !/^\s*\[?'2\.\d+\.\d+'/.test(l)) C.ok(false, `${f}:${i + 1} still has "${m[0]}"`); });      // (old update notes are history)
   }
-  const sq = fs.readFileSync(path.join(ROOT, 'js/squad.js'), 'utf8'), at = sq.indexOf('\n  aidanw: {'), block = sq.slice(at, sq.indexOf('\n  ben: {', at));
+  const sq = fs.readFileSync(path.join(ROOT, 'js/squad.js'), 'utf8'), at = sq.indexOf('\n  aidanw: {'), block = sq.slice(at, sq.indexOf('\n  },\n', at));
   const said = [...block.matchAll(/'((?:[^'\\]|\\.)+)'/g)].map(m => m[1]).filter(s => s.length > 20 && !/\.\/assets|^#/.test(s));
   const on = said.filter(s => /knee|spurs|physio|ice pack|brace|our year|trophy|hope that kills|rebuilding|season/i.test(s));
   C.ok(said.length >= 15 && on.length / said.length >= 0.75, `Aidan W's lines aren't mostly knee and Spurs: ${on.length}/${said.length}`);

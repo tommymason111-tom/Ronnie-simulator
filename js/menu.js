@@ -697,6 +697,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     { n: 'Alfie', c: '#034694', a: '\uE088', t: 'The nutmeg', l: 'I started a back piece once. It\'s just a dragon\'s tail now. On its own.' },
     { n: 'Aidan W', img: 'aidanw', c: '#132257', a: '\uE01F', t: 'Tells you about his knee', l: 'The knee and Spurs. Both rebuilding. Neither finished. Mostly the knee.' },
     { n: 'Ben', c: '#2f6fd6', a: '\uE08C', t: 'Takes you to Turkey', l: 'Got my hairline done in Turkey, Ron. Let me take you.' },
+    { n: 'Joe', c: '#00897b', a: '\uE07A', t: 'Shows you his worm', l: 'I do the best worm in Ireland, Ronnie. Nobody\'s checked. I have.' },
   ];
   const RONNIE_LINES = ['Pass us that burger.', 'Mmm. MMMM.', 'Is there any more?', 'Go on then. One more.', 'Is that a burger?', 'One more. Just one.', "I'm not hungry. I'm BORED.", 'UNLEASH THE MONSTER!', 'Who ate my pie? ...oh. Me.', 'Five a day? FIVE A DAY.', 'Chelsea, pies and MONSTER.'];
   const ok = (m, p) => PLACE_MODES[p].includes(m.id) && (!m.mp || mpOn());

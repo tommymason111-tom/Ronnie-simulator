@@ -18,9 +18,10 @@ window.LobbyData = {
 ['ian','IAN','#5f7434','Healthy barbecue, fishing rod','Canvey Lake, Ronnie. Disgrace. I pulled out a whole sofa once. Nice sofa, actually.',['SHOUTING ABUSE','GONE FISHING','BURGER FLIP','THE BIG CATCH']],
 ['alfie','ALFIE','#2c5796','The nutmeg',"I started a back piece once. It's just a dragon's tail now.",['SPECIAL STUFF','TOP BINS','HERE WE GO','THE BACK PIECE']],
 ['aidanw','AIDAN W','#33447c','Tells you about his knee','The knee and Spurs. Both rebuilding. Neither finished.',['THE KNEE','BEARD GROWTH','TROPHY CABINET','OUR YEAR']],
-['ben','BEN','#3e6cb0','Takes you to Turkey','Got my hairline done in Turkey, Ron. Let me take you.',['NEW HAIRLINE','MY BACK','TO TURKEY!','HAIR IN THE WIND']]],
+['ben','BEN','#3e6cb0','Takes you to Turkey','Got my hairline done in Turkey, Ron. Let me take you.',['NEW HAIRLINE','MY BACK','TO TURKEY!','HAIR IN THE WIND']],
+['joe','JOE','#1d776c','Shows you his worm',"I do the best worm in Ireland, Ronnie. Nobody's checked. I have.",['THE WORM','UP THE REDS','SCOUT\'S HONOUR','CLEAN UP, AISLE 4']]],
   // how high the top of each head is, in metres
-  HT: { ronnie: 1.8, tommy: 1.68, chloe: 1.7, lewis: 1.91, harry: 1.83, aidan: 1.78, noah: 1.73, oliver: 1.75, dylan: 1.65, connor: 1.8, ethan: 1.78, ian: 1.78, alfie: 1.8, aidanw: 1.68, ben: 1.8 },
+  HT: { ronnie: 1.8, tommy: 1.68, chloe: 1.7, lewis: 1.91, harry: 1.83, aidan: 1.78, noah: 1.73, oliver: 1.75, dylan: 1.65, connor: 1.8, ethan: 1.78, ian: 1.78, alfie: 1.8, aidanw: 1.68, ben: 1.8, joe: 1.68 },
   // the games: a line on the card, how to play it, and an icon
   GAMES: {
     everyone: ['Eat while the lads attack.', 'Keep Ronnie eating. Everybody he knows is coming to stop him.'],

@@ -51,6 +51,7 @@
     "./js/emotekit/griddy.js": "./js/emotekit/griddy.js?v=2.31.461",
     "./js/emotekit/harry.js": "./js/emotekit/harry.js?v=2.31.461",
     "./js/emotekit/ian.js": "./js/emotekit/ian.js?v=2.31.461",
+    "./js/emotekit/joe.js": "./js/emotekit/joe.js?v=2.31.461",
     "./js/emotekit/kitb.js": "./js/emotekit/kitb.js?v=2.31.461",
     "./js/emotekit/kitc.js": "./js/emotekit/kitc.js?v=2.31.461",
     "./js/emotekit/lewis.js": "./js/emotekit/lewis.js?v=2.31.461",
@@ -986,7 +987,7 @@
     #char-grid .mate.press { transform: scale(0.95); transition: transform .06s; }
     @media (hover: none) { #char-grid .mate:hover { transform: none; } #char-grid .mate.press { transform: scale(0.95); } }
     #mp-code-chip { position: relative; font: 900 18px Arial, sans-serif; color: #f0b440; margin: 4px 0 8px; } #mp-code-chip:empty { display: none; }
-    #roster { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; max-width: 760px; margin: 0 auto 12px; }
+    #roster { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; max-width: 760px; margin: 0 auto 24px; }
     .mate { background: rgba(28,44,140,0.94); border: 3px solid var(--c); border-radius: 16px; padding: 10px 6px; cursor: pointer; animation: popin .4s backwards cubic-bezier(.3,1.6,.5,1); transition: transform .15s; }
     .mate:hover { transform: translateY(-3px); }
     .mate.talk { background: var(--c); animation: talk .5s; } @keyframes talk { 30% { transform: scale(1.12) rotate(-4deg); } 60% { transform: scale(0.96) rotate(3deg); } }
@@ -1671,7 +1672,7 @@
     // opens, before you've touched anything: found later (back from a game, a mate on a newer one) it's put on behind
     // the next loading screen instead, never in the middle of a game or a menu (menu.js updateNow, 2.31.261)
     window.GAME_BUILD = '2.31.461';
-    window.FACE_V = '?f=39642284a9';   // (on the end of every face picture's address: changes when a face does, so no browser shows a saved old one; tools/stamp.py)
+    window.FACE_V = '?f=7e8792e8db';   // (on the end of every face picture's address: changes when a face does, so no browser shows a saved old one; tools/stamp.py)
     (() => { const touched = () => { window.__menuTouched = true; }; addEventListener('pointerdown', touched, { capture: true, once: true }); addEventListener('keydown', touched, { capture: true, once: true }); })();
     window.__checkVersion = (boot) => { try { fetch('./version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => {
       if (!j || !j.v || j.v === window.GAME_BUILD) return; const k = 'rs_reload_' + j.v; if (sessionStorage.getItem(k)) return;

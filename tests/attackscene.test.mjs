@@ -8,7 +8,7 @@
 import fs from 'fs';
 import { launch, newPage, startGame, checker } from './lib/game.mjs';
 
-const WHO = { tackle: 'noah', beer: 'aidan', dating: 'harry', pepsi: 'ethan', jig: 'connor', siu: 'lewis', rod: 'ian', diet: 'chloe', knee: 'aidanw', flash: 'oliver', oasis: 'dylan', nutmeg: 'alfie', turkey: 'ben' };
+const WHO = { tackle: 'noah', beer: 'aidan', dating: 'harry', pepsi: 'ethan', jig: 'connor', siu: 'lewis', rod: 'ian', diet: 'chloe', knee: 'aidanw', flash: 'oliver', oasis: 'dylan', nutmeg: 'alfie', turkey: 'ben', worm: 'joe' };
 const SIZES = (process.env.SIZES || '390x844,844x390,1280x720').split(',').map(s => s.split('x').map(Number));
 const KEYS = process.env.KEYS ? process.env.KEYS.split(',') : Object.keys(WHO);
 const SHOTS = process.env.SHOTS || '';

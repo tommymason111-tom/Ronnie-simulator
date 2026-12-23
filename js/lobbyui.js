@@ -205,7 +205,7 @@
       const s = SO[C.char()], j = C.screen() === 'mpchar' ? mp.pendingJoin || '' : null;
       return pop('chr', 'Your character', `${gh(j ? 'WHO ARE YOU TODAY?' : 'YOUR CHARACTER')}
       <div class="pvw"><img class="stg" src="${u('stage')}" alt=""><img class="bod d3" src="${u('s_' + s.id)}" alt="${s.n}"><div><h2>${s.n}</h2><p>${s.t}</p></div></div>
-      <div class="in2"><div class="heads" style="grid-template-columns:repeat(${Math.max(5, Math.ceil(SQ.length / 3))},1fr)">${heads('chr', s.id)}</div><p class="note">${inRoom() || j ? "In the game you're who you pick here." : "With mates you're who you pick here. On your own you're always Ronnie."}</p>${j !== null ? `<button type="button" class="go" data-a="joinroom">${j ? 'JOIN ROOM ' + esc(j) : 'CARRY ON'}</button>` : '<button type="button" class="go" data-a="close">DONE</button>'}</div>`);
+      <div class="in2"><div class="heads" style="grid-template-columns:repeat(${S.low ? 8 : SQ.length % 4 ? Math.max(5, Math.ceil(SQ.length / 3)) : 4},1fr)">${heads('chr', s.id)}</div><p class="note">${inRoom() || j ? "In the game you're who you pick here." : "With mates you're who you pick here. On your own you're always Ronnie."}</p>${j !== null ? `<button type="button" class="go" data-a="joinroom">${j ? 'JOIN ROOM ' + esc(j) : 'CARRY ON'}</button>` : '<button type="button" class="go" data-a="close">DONE</button>'}</div>`);
     },
     invite() {
       const n = mp.net, code = n && n.connected && n.code, f = F(), on = code && f && f.state.avail === true ? f.state.friends.filter(x => x.on) : [], st = statusText();

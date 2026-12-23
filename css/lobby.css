@@ -54,7 +54,7 @@ html.lob #fr-bell { display: none !important; }      /* (the lobby has its own) 
 #lob .pubs { height: 168px; pointer-events: none; } #lob .pubs > img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; } #lob .fcz { position: absolute; left: 0; right: 0; bottom: 12px; display: flex; justify-content: center; } #lob .fcz .por { width: 54px; height: 54px; margin: 0 -4px; }
 #lob .mats { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px 1px; } #lob .mats::-webkit-scrollbar { display: none; }
 #lob .mat { flex: 0 0 112px; min-width: 0; display: grid; justify-items: center; gap: 3px; font: 700 13px/1.1 var(--tx); text-align: center; white-space: nowrap; align-content: start; letter-spacing: -.01em; } #lob .mat .por { width: 48px; height: 48px; } #lob .mat small { font: 700 13px/1 var(--tx); color: #ffd980; } #lob .mat.no small { color: #ffb3b3; }
-#lob .heads { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; } #lob .in2 .heads { grid-auto-rows: 58px; }
+#lob .heads { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; } #lob .in2 .heads { grid-auto-rows: 56px; }
 #lob .tray { position: absolute; left: 0; right: 0; bottom: 0; z-index: 8; padding: 10px calc(14px + var(--sr)) 0 calc(14px + var(--sl)); background: url(../assets/home/rail.webp) 50% 0/440px 5px repeat-x, linear-gradient(#0e174f, #080d36); display: flex; flex-direction: column; gap: 10px; }
 #lob .pal { position: absolute; right: 14px; z-index: 6; } #lob .pal .go { min-width: 210px; }
 #lob .toast { position: absolute; left: 50%; top: calc(60px + var(--st)); translate: -50% 0; z-index: 70; box-sizing: border-box; padding: 10px 17px; border-radius: 12px; border: 1.5px solid transparent; background: var(--face) padding-box, var(--edge) border-box; box-shadow: 0 0 0 1px var(--ink), 0 6px 14px rgba(3,4,22,.5); text-align: center; font: 700 14.5px/1.2 var(--tx); width: max-content; max-width: 330px; animation: lobToast 2.6s both; pointer-events: none; }
@@ -198,7 +198,7 @@ html.lob #fr-bell { display: none !important; }      /* (the lobby has its own) 
 #lob .hint { position:absolute;left:14px;z-index:4;width:84px;font:500 13px/1.25 var(--tx);color:#dfe5fb;text-shadow:0 1px 3px rgba(4,6,30,.9);pointer-events:none }
 #lob .heads button { position:relative;overflow:hidden;border-radius:10px;background:radial-gradient(circle at 50% 34%,rgba(255,255,255,.3),transparent 62%),var(--c);border:1.5px solid rgba(255,240,205,.34);box-shadow:0 0 0 1px var(--ink) }
 #lob .heads img { position:absolute;left:50%;top:0;height:100%;aspect-ratio:2;translate:-50% 0;max-width:none }
-#lob .heads b { position:absolute;left:0;right:0;bottom:0;padding:2px 0 3px;font:700 13px/1 var(--tx);text-align:center;color:#fff;background:rgba(7,10,38,.8);letter-spacing:-.01em }
+#lob .heads b { position:absolute;left:0;right:0;bottom:0;padding:2px 0 3px;font:700 13px/1 var(--tx);text-align:center;color:#fff;background:rgba(7,10,38,.8);letter-spacing:-.04em;white-space:nowrap }
 #lob .heads .on { border-color:#ffcf6a;box-shadow:0 0 0 1.5px #ffcf6a,0 0 12px rgba(255,196,92,.55) }
 #lob .heads .on b { background:#f3bd55;color:var(--deep) }
 #lob .mv { display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:8px }
