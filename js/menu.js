@@ -1051,8 +1051,10 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   const artKick = () => { if (!artRaf) artRaf = requestAnimationFrame(artLoop); };
   const artAdd = (cv, kind, id, sel, v) => { const a = cv.__art = { cv, kind, id, sel, v, tap: 0, seed: (ARTS.size * 2.3) % 9 }; ARTS.add(a); artDraw(a, performance.now()); };
   const artTap = (cv) => { const a = cv && cv.__art; if (a) { a.tap = performance.now(); artKick(); } };
-  window.addEventListener('inkfolk', () => { const now = performance.now(); for (const a of ARTS) if (a.cv.isConnected) artDraw(a, now); });      // (a squad member's sprite sheet arrived: draw them in)
-  window.addEventListener('placecard', (e) => { const now = performance.now(); for (const a of ARTS) if ((a.kind === 'place' ? a.id === e.detail : a.id === 'roam' && e.detail === 'pub') && a.cv.isConnected) { artDraw(a, now); a.cv.dataset.v = (+a.cv.dataset.v || 0) + 1; } if (window.__mapThumbs) window.__mapThumbs(); const r = document.querySelector('#ready-place canvas'); if (r && place === e.detail) window.__howto.drawArt(r, 'place', place, {}); });      // (a place's picture arrived)
+  // (while a match is on (inkfolk.js rest), only one you can see: drawing the hidden ones asked for everybody's sheet again, ~80MB. They're drawn after it)
+  const artDue = (a) => a.cv.isConnected && !(window.InkFolk && window.InkFolk.resting && !a.cv.getClientRects().length);
+  window.addEventListener('inkfolk', () => { const now = performance.now(); for (const a of ARTS) if (!a.cv.__ink && artDue(a)) artDraw(a, now); const r = document.querySelector('#ready-mode canvas'); if (r && !r.__ink && artDue({ cv: r })) window.__howto.drawArt(r, 'mode', cardOf(mode), { t: 1, v: mode }); });      // (a squad member's sprite sheet arrived: draw them in, wherever somebody was missing)
+  window.addEventListener('placecard', (e) => { const now = performance.now(); for (const a of ARTS) if ((a.kind === 'place' ? a.id === e.detail : a.id === 'roam' && e.detail === 'pub') && artDue(a)) { artDraw(a, now); a.cv.dataset.v = (+a.cv.dataset.v || 0) + 1; } if (window.__mapThumbs) window.__mapThumbs(); const r = document.querySelector('#ready-place canvas'); if (r && place === e.detail) window.__howto.drawArt(r, 'place', place, {}); });      // (a place's picture arrived)
   const artRedraw = (cv) => { const a = cv && cv.__art; if (a) artDraw(a, performance.now()); };
 
   // ---------------------------------------------------------------- shared by the two pickers
