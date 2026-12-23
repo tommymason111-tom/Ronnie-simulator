@@ -14,7 +14,7 @@ import { brandLambert, setPrintUV, atlasUV, NULL_UV, isNullUV } from './brands.j
 import { loadSfx } from './audio.js';
 import { sp, bev, turned, surfMat, WOOD } from './levels/surface.js';
 import { PROP, propGeo, addItemNodes } from './weapons/items.js';
-import { NEW_ON, newFood, itemObject, displayParts, whenReady, pickNew, footOf } from './newitems.js';
+import { NEW_ON, newFood, itemObject, displayParts, inNow, pickNew, footOf, standIns } from './newitems.js';
 
 // ---------- geometry ----------
 function burgerGeo() {
@@ -804,8 +804,8 @@ export function levelGeo(type, geo, k) {
 const geoCache = {};
 const OLD_OF = { lager: 'pint', crushed: 'can' };
 function meshFor(type, v = 0) {
-  if (NEW_ON && OLD_OF[type]) return meshFor(OLD_OF[type], 0);      // (the new things (newitems.js), till their model's in: their old cousin)
-  if (type === 'can') return canMeshes(NEW_ON ? v % 3 : v);
+  if (OLD_OF[type]) return meshFor(OLD_OF[type], 0);      // (the new things (newitems.js) without their model: their old cousin)
+  if (type === 'can') return canMeshes(v % 3);      // (3..5: the new models' 330ml cans, from a player who has them)
   if (type === 'magazine' || type === 'lidlbag') { const g = new THREE.Group(); for (const [geo, mat] of (type === 'magazine' ? magazineParts(v) : bagParts())) g.add(new THREE.Mesh(geo, mat)); return g; }
   if (type === 'bat') return batMesh();
   if (type === 'spirit') return new THREE.Mesh(spiritGeo(v), vcLambert);
@@ -892,7 +892,8 @@ export function warmFood() {
   while (warmJobs.length) { try { warmJobs.shift()(); return true; } catch (e) {} }
   if (pumpCuts(6)) return true;      // (the bites, a slice at a time)
   if (biteBytes > BITE_CAP * 0.75) return false;      // (full enough: the rest are made when they're wanted)
-  while (warmList.length) { const [type, k] = warmList.shift(); try { warmStages(type, sizedMesh(type, 0), warmJobs, k); return true; } catch (e) {} }
+  while (warmList.length) { const [type, k] = warmList.shift(); if (!biteable(FOODS[type]) && !levelable(type)) continue; try { warmStages(type, sizedMesh(type, 0, true), warmJobs, k);      // (warming never fetches a new model: a place loads its own)
+    return true; } catch (e) {} }
   return false;
 }
 // every bitten stage (and drink level) of a food's shapes, made now rather than on the bite (or queued as jobs)
@@ -929,10 +930,10 @@ function fillGeo(type, v) {
   g.userData.keepCPU = true; return (fillCache[k] = g);
 }
 function newFill(lod, type, v) { if (type !== 'wine' && type !== 'soft') return; for (const L of lod.levels) L.object.add(new THREE.Mesh(fillGeo(type, v), vcLambert)); }
-const sizedMesh = (type, v) => {
-  if (NEW_ON) { const o = itemObject(type, v, HI_NEAR); if (o) { newFill(o, type, v); const k = bigFor(FOODS[type]); if (k !== 1) o.scale.multiplyScalar(k); return o; } }      // (a new model, when they're on and it's in: newitems.js)
+const sizedMesh = (type, v, warming = false) => {
+  if (NEW_ON) { const o = itemObject(type, v, HI_NEAR, warming); if (o) { newFill(o, type, v); const k = bigFor(FOODS[type]); if (k !== 1) o.scale.multiplyScalar(k); return o; } }      // (a new model, when they're on and it's in: newitems.js)
   let m = meshFor(type, v);
-  const nf = NEW_ON && HIALL[type] ? newFood(type) : null;      // (a food's new close-up: newitems.js)
+  const nf = NEW_ON && HIALL[type] ? newFood(type, warming) : null;      // (a food's new close-up: newitems.js)
   if (nf) { const lod = new THREE.LOD(), hk = '~' + type, hg = hiCache[hk] || (hiCache[hk] = sealSolid(solidOnly(nf.geo(), type))); lod.addLevel(new THREE.Mesh(hg, nf.mat), 0); lod.addLevel(m, HI_NEAR); lod.userData.newModel = type; m = lod; queueFar(type, hg); }
   else if (HIALL[type]) { const lod = new THREE.LOD(); lod.addLevel(new THREE.Mesh(hiCache[type] || (hiCache[type] = sealSolid(solidOnly(HIALL[type](), type))), PRINTED.has(type) ? foodPrintMat() : foodMat), 0); lod.addLevel(m, HI_NEAR); m = lod; queueFar(type, hiCache[type]); }
   else if (type === 'pint') { const lod = new THREE.LOD(); lod.addLevel(new THREE.Mesh(pintGeo(), pintMat()), 0); lod.addLevel(m, HI_NEAR); m = lod; }
@@ -1035,10 +1036,10 @@ export class Item {
   }
   setVariant(v) { if (this.variant === v) return; this.variant = v; this.obj.userData.variant = v; this.remodel(); }
   remodel() { const v = this.variant, s = this.obj.scale.x, lv = this.level; this.obj.clear(); this.obj.add(sizedMesh(this.type, v)); this.findShapes(); this.setBites(this.bitesLeft); this.setLevel(lv); this.obj.scale.setScalar(s); if (this.sizeK !== 1) { const k = this.sizeK; this.sizeK = 1; this.setSize(k); } this.newModel(); }
-  // (the new models, when they're on (newitems.js): its hold's name says which shape it is (grips.js), and one still on its
-  // way swaps in when it comes)
-  newModel() { if (!NEW_ON) return; const m = this.obj.children[0]; this.obj.userData.nk = m && m.userData.newModel ? '~new' : '';
-    if (!this.obj.userData.nk) whenReady(this.type, this.variant, () => { if (HIALL[this.type]) refar(this.type); this.remodel(); }); }
+  // (the new models (newitems.js): its hold's name says which shape it is (grips.js). One made before its model came keeps
+  //  the old look while it's out, never a swap in your hand: it gets the new one when it's next put out (spawn))
+  newModel() { if (!NEW_ON) return; const m = this.obj.children[0]; this.obj.userData.nk = m && m.userData.newModel ? '~new' : ''; }
+  freshen() { if (NEW_ON && !this.obj.userData.nk && inNow(this.type, this.variant)) { if (HIALL[this.type]) refar(this.type); this.remodel(); } }
   get pos() { return this.obj.position; }
   get eatFraction() { return this.bitesLeft / this.def.bites; }
 }
@@ -1054,6 +1055,7 @@ export class ItemManager {
     this.halos = haloLayer(scene);
     this.batchTick = 0; this.batches = new Map();      // food shape -> { im (one instanced draw for every bit of food with that shape), n }
     foodMatStandIns(scene);
+    if (NEW_ON) for (const o of standIns()) scene.add(o);      // (the new models' shaders, built with the level's)
   }
   // EVERY BIT OF FOOD WITH THE SAME SHAPE IN ONE DRAW: it was a draw each (~120 in the pub, ~160 in Lidl, each costing
   // the phone or headset the same however small the food); now it's one per kind of shape (~25-30). Called just before
@@ -1112,6 +1114,7 @@ export class ItemManager {
     const pool = this.pool[type] || (this.pool[type] = []);
     const it = pool.pop() || new Item(type, v ?? 0);
     if (v !== null && v !== undefined) it.setVariant(v);
+    it.freshen();
     if (it.sizeK !== 1) it.setSize(1);
     it.reset();
     it.obj.position.copy(pos);

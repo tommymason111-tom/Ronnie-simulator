@@ -1,7 +1,7 @@
 // RONNIE SIMULATOR — Phase 1 (WebXR / three.js, runs in the Meta Quest 3 browser,
 // and on phones / tablets / computers with on-screen controls).
 import * as THREE from 'three';
-import { NEW_ON as NEW_ITEMS, preload as preloadItems } from './newitems.js';
+import { NEW_ALL as ALL_ITEMS, preload as preloadItems, closePreload as closeItems, pictures as itemPictures } from './newitems.js';
 import { STAGES, FOODS, TUNING, JUNK_TYPES, pickJunk, heightOf, widthOf, vrOn } from './config.js';
 import { buildRoom } from './room.js';
 import { buildGrid } from './levels/grid.js';
@@ -146,8 +146,10 @@ async function runGame(SEL) {
 { const st = document.getElementById('status'); let done = false;
   setTimeout(() => { if (!done && st) st.textContent = 'Getting the squad ready…'; }, 400);
   window.__ls && window.__ls('squad');
+  // (the new item models this place shows from the start, downloading alongside the squad and counted in the pint)
+  const itemsIn = preloadItems(SEL.place, (k, n) => window.LoadArt && window.LoadArt.bar.step(0.3 + 0.09 * k / n, 0.4));
   await Promise.race([MODEL_LOAD, new Promise(r => setTimeout(r, 25000))]); done = true;
-  if (NEW_ITEMS) await Promise.race([preloadItems(SEL.place), new Promise(r => setTimeout(r, 15000))]);      // (the new item models a place shows from the start, when they're on: newitems.js)
+  await Promise.race([itemsIn, new Promise(r => setTimeout(r, 15000))]); closeItems();      // (one not in by now: the old drawn one, all game)
   // (the place is built in one go next: tick the step and let it be drawn first. The loading animations keep going
   // while it builds; in the headset the page's frames are paused, so don't wait long for one)
   if (GAME.n > 1) { window.__crashStep = 'loading: clearing up'; window.__crashBeat && window.__crashBeat(); }
@@ -268,8 +270,8 @@ if (room.big) {
   for (let i = 0; i < 140; i++) items.spawn(JUNK_TYPES[i % JUNK_TYPES.length], i < spots.length && items.items.every(it => it.pos.distanceToSquared(spots[i]) > 0.3 * 0.3) ? spots[i] : items.freeSpawn());
   items.respawnDelay = 1.5;
   items.minFood = 150;
-  // (the new item models, when they're on: drinks on the pub's tables, a mix of every can, bottle and pint: newitems.js)
-  if (NEW_ITEMS && SEL.place === 'pub') { const D = ['can', 'can', 'beer', 'cider', 'pint', 'lager', 'lager', 'crushed']; for (let i = 0; i < 24; i++) items.spawn(D[i % D.length], items.freeSpawn()); }
+  // (looking at the new item models, rs_newitems=1: extra drinks on the pub's tables, a mix of every can, bottle and pint)
+  if (ALL_ITEMS && SEL.place === 'pub') { const D = ['can', 'can', 'beer', 'cider', 'pint', 'lager', 'lager', 'crushed']; for (let i = 0; i < 24; i++) items.spawn(D[i % D.length], items.freeSpawn()); }
 }
 else {
   [['burger', 0], ['pizza', 1], ['doughnut', 2], ['can', 3]].forEach(([t, i]) => items.spawn(t, room.spawns[i]));
@@ -1077,7 +1079,7 @@ function warmUpload() {
   const sent = new Set(), send = (t) => { if (!t || !t.isTexture || sent.has(t) || t.isRenderTargetTexture || t.isVideoTexture || !(t.version > 0) || !t.image || t.image.complete === false) return;
     sent.add(t); try { renderer.initTexture(t); } catch (e) { console.warn('warm picture', e); } };
   const drew = uploadDrawn || []; uploadDrawn = null;
-  try { for (const o of drew) for (const m of [].concat(o.material || [])) if (m) { for (const k in m) send(m[k]); if (m.uniforms) for (const k in m.uniforms) send(m.uniforms[k] && m.uniforms[k].value); } }
+  try { itemPictures().forEach(send); for (const o of drew) for (const m of [].concat(o.material || [])) if (m) { for (const k in m) send(m[k]); if (m.uniforms) for (const k in m.uniforms) send(m.uniforms[k] && m.uniforms[k].value); } }
   catch (e) { console.warn('warm pictures', e); }
 }
 { let released = false, ticks = 0;

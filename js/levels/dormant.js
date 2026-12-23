@@ -19,14 +19,18 @@ function distantSwap(im, geo) {
 }
 
 export class Dormant {
-  constructor() { this.entries = []; }
+  constructor() { this.entries = []; this.last = []; }
   // an item of `type` (variant v) resting at (x, y, z) turned by yaw, optionally tipped (rx, rz)
   // (extra.surf: the top of what it stands on: a new model (newitems.js) is stood on it by its own foot, not where the old
   //  one's middle was)
   add(type, x, y, z, yaw = 0, v = 0, rx = 0, rz = 0, extra = null) { const e = { type, v, pos: new THREE.Vector3(x, y, z), rot: [rx, yaw, rz], woken: false, r: 0.12 }; if (extra) Object.assign(e, extra);
     if (NEW_ON && e.surf !== undefined) { const f = footOf(type, v, rx, rz); if (f) { e.pos.y = e.surf + f.foot; e.top = e.surf + f.h; e.reach = f.r; } else delete e.surf; }
     this.entries.push(e); return e; }
+  // (things only some players have, the new pints (newitems.js): after everything else when it's built, so a room's 'wake'
+  //  numbers mean the same things to everyone)
+  addLast(...a) { const e = this.add(...a); this.entries.pop(); this.last.push(e); return e; }
   build(scene) {
+    this.entries.push(...this.last.splice(0));
     const groups = new Map();
     for (const e of this.entries) {
       const key = e.type + ':' + (['magazine', 'spirit', 'condiment', 'beermat', 'chair', 'lager'].includes(e.type) ? e.v : 0) + ':' + Math.floor(e.pos.x / 5) + ',' + Math.floor(e.pos.z / 5);   // (5m patches: off-screen ones aren't drawn)

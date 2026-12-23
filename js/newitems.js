@@ -1,7 +1,6 @@
-// THE NEW ITEM MODELS (the owner's 71 Tripo models, 2026-12-21). Behind a switch until the owner approves the pictures:
-// sessionStorage rs_newitems = '1' (or developer mode's 👥 MULTIPLAYER page) turns them on; off, nothing here runs and the
-// game is exactly as it was.
-//
+// THE NEW ITEM MODELS (the owner's 71 Tripo models, 2026-12-21). A batch is on for players once the owner has approved it
+// (APPROVED, below); the rest are only there for looking. sessionStorage rs_newitems: unset = the approved ones, '1' = every
+// batch, '0' = none (the old drawn game, for comparing). Developer mode's 👥 MULTIPLAYER page turns through the three.
 // Each model is made game-ready by tools/items/build.mjs (docs/remodel/items.md: the recipe) into assets/items/<name>.glb:
 // its picture sized for a phone (WebP), quantised and meshopt-compressed, a lighter level of detail in the same file
 // (the same points, fewer triangles), a cans's/bottle's/mat's/pint's print cut out with the label's uv. Here:
@@ -23,10 +22,16 @@ import { foodPatch } from './foodmodels.js';
 import { NULL_UV } from './brands.js';
 import { defineGrip, GRIPS } from './grips.js';
 import { HOLD } from './hold.js';
+import { pack } from './texpack.js';
 
 const ss = (k) => { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
-export const NEW_ON = ss('rs_newitems') === '1';
-const VER = 2;      // (bump when assets/items/*.glb or labels/*.webp change: the downloads' cache-buster)
+const SW = ss('rs_newitems');
+export const NEW_ON = SW !== '0', NEW_ALL = SW === '1';
+// the items on for players (batch 1: food and drink; things, drinks and furniture): a new batch's stay off till it's added
+const APPROVED = new Set(['burger', 'pizza', 'sausageroll', 'can', 'crushed', 'beer', 'cider', 'spirit', 'condiment', 'shake', 'beermat', 'pint', 'lager', 'glass', 'sodacup',
+  'wine', 'coffee', 'mug', 'cup', 'soft', 'lidlbag', 'bat', 'poop', 'dart', 'sodagun', 'chair']);
+const onFor = (type) => NEW_ON && (NEW_ALL || APPROVED.has(type));
+const VER = 3;      // (bump when assets/items/*.glb or labels/*.webp change: the downloads' cache-buster)
 const ASSET = new URL('../assets/items/', import.meta.url).href;
 
 // ------------------------------------------------------------------------------------------- which model each item gets
@@ -65,12 +70,16 @@ export const ITEMS = {
   sodagun: { at: () => ({ model: 'toy_gun', rough: 0.35 }) },
   chair: { at: () => ({ model: 'wooden_chair', rough: 0.55 }) },      // (the pub's chairs; its bar stools aren't items: SCENERY)
 };
-export function specOf(type, v = 0) { const I = ITEMS[type]; if (!NEW_ON || !I) return null; if (I.food) return { model: I.food, food: true, surf: I.surf }; return I.at ? I.at(v | 0) : null; }
-export const modelsOf = (type) => { const I = ITEMS[type]; if (!I) return []; if (I.food) return [I.food]; const s = new Set(); for (let v = 0; v < (I.n || 6); v++) { const x = I.at(v); if (x) s.add(x.model); } return [...s]; };
+// (LATE: a place's model that wasn't in when the place was built (a slow or failed download): this game shows the old drawn
+//  one throughout, never a swap in front of you; it's kept for the next game if it does come)
+const LATE = new Set(); let WANT = [];
+export function specOf(type, v = 0) { const I = ITEMS[type]; if (!I || !onFor(type)) return null; const s = I.food ? { model: I.food, food: true, surf: I.surf } : I.at ? I.at(v | 0) : null; return s && !LATE.has(s.model) ? s : null; }
+// (is this type's model for variant v in and in use now?)
+export const inNow = (type, v = 0) => { const s = specOf(type, v); return !!s && READY.has(s.model); };
+export const modelsOf = (type) => { const I = ITEMS[type]; if (!I || !onFor(type)) return []; if (I.food) return [I.food]; const s = new Set(); for (let v = 0; v < (I.n || 6); v++) { const x = I.at(v); if (x) s.add(x.model); } return [...s]; };
 // a random variant, for an item placed without one (a pub table gets a mix)
 export function pickNew(type) { const I = ITEMS[type]; return I && I.n ? Math.floor(Math.random() * I.n) : 0; }
-if (NEW_ON) {      // (their holds: a pint of lager round the glass like a pint, a crushed can like a can; a squeeze bottle stands on its cap, so it's held that way up)
-  defineGrip('lager', 'wrap', { pt: [0.5, 0.42, 0.5], up: '+y', drink: 62 }); defineGrip('crushed', 'wrap', { pt: [0.5, 0.5, 0.5], up: '+y', spread: [0, 0, 1, 2] });
+if (NEW_ON) {      // (their holds: a squeeze bottle stands on its cap, so it's held that way up; lager and crushed are in grips.js)
   if (GRIPS.condiment) GRIPS.condiment = { ...GRIPS.condiment, up: '+y' };
   HOLD.lager = HOLD.pint; HOLD.crushed = HOLD.can;
 }
@@ -89,7 +98,7 @@ export function load(name) {
     if (!loader) { loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder); }
     for (let i = 0; i < 3; i++) {
       try { const t0 = performance.now(), res = await fetch(ASSET + name + '.glb?v=' + VER); if (!res.ok) throw new Error('item model ' + res.status + ' ' + name);
-        const buf = await res.arrayBuffer(), g = await loader.parseAsync(buf, ASSET), m = unpack(name, g); await loadLabels(m);
+        const buf = await res.arrayBuffer(), g = await loader.parseAsync(buf, ASSET), m = unpack(name, g); if (m.map) m.map = await packed(m.map); await loadLabels(m);
         stats.loads++; stats.bytes += buf.byteLength; stats.ms += performance.now() - t0; READY.set(name, m);
         const w = WAIT.get(name); WAIT.delete(name); if (w) for (const f of w) { try { f(); } catch (e) { console.warn('newitems', e); } }
         return m; }
@@ -99,15 +108,24 @@ export function load(name) {
   return LOADS.get(name);
 }
 export const ready = (name) => READY.get(name) || null;
-// a model's labels (every one its variants use), downloaded with it: m.labels[key] = the texture (null: failed, the print
-// then shows the model's own colours)
+// a picture packed for the graphics chip, an eighth the memory (texpack.js); as it is where the chip can't read them
+async function packed(t) {
+  const p = await pack(t.image).catch(e => { console.warn('newitems: not packed', e); return null; }); if (!p) return t;
+  const c = new THREE.CompressedTexture(p.levels, p.levels[0].width, p.levels[0].height, p.kind === 'etc' ? THREE.RGB_ETC2_Format : THREE.RGB_S3TC_DXT1_Format);
+  for (const k of ['colorSpace', 'wrapS', 'wrapT', 'anisotropy', 'channel', 'rotation', 'name']) c[k] = t[k];
+  c.offset.copy(t.offset); c.repeat.copy(t.repeat); c.center.copy(t.center); c.userData = { ...t.userData, packed: true };
+  c.minFilter = THREE.LinearMipmapLinearFilter; c.magFilter = THREE.LinearFilter; c.needsUpdate = true;
+  if (t.image.close) t.image.close(); t.dispose(); return c;
+}
+// a model's labels (every one its variants use), downloaded with it: m.labels[key] = the texture. One failing fails the
+// model (load tries again, then the old drawn one shows, never a blank can)
 const texLoader = new THREE.TextureLoader();
 async function loadLabels(m) {
   const keys = new Set(); for (const I of Object.values(ITEMS)) if (I.at) for (let v = 0; v < (I.n || 6); v++) { const s = I.at(v); if (s && s.model === m.name && s.label) keys.add(s.label); }
   m.labels = {}; const disc = !!m.ext.disc || m.ext.print === 'atlas';
   await Promise.all([...keys].map(async (k) => { try { const t = await texLoader.loadAsync(ASSET + 'labels/' + m.name + '__' + k + '.webp?v=' + VER);
     t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; t.wrapS = disc ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping;
-    t.userData = { keep: true, keepCPU: true, itemLabel: k }; t.needsUpdate = true; m.labels[k] = t; } catch (e) { console.warn('newitems: no label', m.name, k); m.labels[k] = null; stats.failed++; } }));
+    t.userData = { keep: true, keepCPU: true, itemLabel: k }; t.needsUpdate = true; m.labels[k] = await packed(t); } catch (e) { throw new Error('no label ' + m.name + ' ' + k); } }));
 }
 export const allModels = () => [...READY.values()];      // (tests/items.test.mjs: what's loaded)
 // call f once this type's model for variant v is in (now, if it already is)
@@ -119,25 +137,30 @@ for (const [place, types] of [['pub', ['wine', 'coffee', 'mug', 'cup', 'soft', '
 // (models that are only scenery, per place)
 const SCENERY = { pub: ['wooden_stool'] };
 PLACES.pub.push('chair');
-export function preload(place) { if (!NEW_ON) return Promise.resolve(); const names = new Set(SCENERY[place] || []); for (const t of [...EVERYWHERE, ...(PLACES[place] || [])]) for (const m of modelsOf(t)) names.add(m); return Promise.all([...names].map(load)); }
+export function preload(place, each = null) {
+  LATE.clear(); WANT = []; if (!NEW_ON) return Promise.resolve();
+  const names = new Set(SCENERY[place] || []); for (const t of [...EVERYWHERE, ...(PLACES[place] || [])]) for (const m of modelsOf(t)) names.add(m);
+  WANT = [...names]; let n = 0; return Promise.all(WANT.map(m => load(m).then(() => each && each(++n, names.size))));
+}
+// the loading's over (they're all in, or it's waited long enough): what isn't in stays old this game
+export function closePreload() { for (const m of WANT) if (!READY.has(m)) LATE.add(m); }
 
 // a downloaded model, unpacked: its parts (by material name) as plain float geometry in the item's frame, the lighter
 // level's parts (the same points, their own triangles), its picture and what the pipeline noted (box, band, disc, rim)
 function unpack(name, gltf) {
-  gltf.scene.updateMatrixWorld(true); const out = { name, ext: {}, hi: [], lod1: [], map: null };
+  gltf.scene.updateMatrixWorld(true); const out = { name, ext: {}, hi: [], lod1: [], lod2: [], map: null };
   gltf.scene.traverse(o => { if (o.userData && (o.userData.box || o.userData.band || o.userData.disc)) out.ext = o.userData; });
   const GET = ['getX', 'getY', 'getZ', 'getW'], floatAttr = (a) => { const n = a.count, s = a.itemSize, f = new Float32Array(n * s); for (let i = 0; i < n; i++) for (let k = 0; k < s; k++) f[i * s + k] = a[GET[k]](i); return new THREE.BufferAttribute(f, s); };
+  // (each level's mesh with its own points: the compression renumbers each primitive's, so a lighter level's indices are no
+  //  good on the close-up's points: its far shapes came out as speckled rubbish)
   gltf.scene.traverse(o => {
-    if (!o.isMesh) return; const lod = /_lod1/.test(o.name) || /_lod1/.test(o.parent && o.parent.name || ''), part = o.material.name || 'body';
-    // (the lighter level comes with its own points: the compression keeps only the ones its triangles use, in its own
-    //  order, so its indices mean nothing on the close-up's: till 2026-12-23 they were laid on those, and every new model
-    //  past 3m was a heap of shards)
+    if (!o.isMesh) return; const nm = o.name + ' ' + (o.parent && o.parent.name || ''), lod = /_lod1/.test(nm) ? 'lod1' : /_lod2/.test(nm) ? 'lod2' : '', part = o.material.name || 'body';
     const src = o.geometry, g = new THREE.BufferGeometry();
     for (const [k, a] of Object.entries(src.attributes)) g.setAttribute(k, floatAttr(a));
     g.applyMatrix4(o.matrixWorld);
     g.setIndex(src.index ? new THREE.BufferAttribute(Uint32Array.from(src.index.array), 1) : null);
     g.computeBoundingSphere(); g.computeBoundingBox(); g.userData.keepCPU = true;
-    (lod ? out.lod1 : out.hi).push({ part, geo: g });
+    out[lod || 'hi'].push({ part, geo: g });
     if (o.material.map && !out.map) { out.map = o.material.map; out.map.anisotropy = 8; out.map.userData.keepCPU = true; }
   });
   return out;
@@ -180,15 +203,15 @@ function foodMaterial(model) {
 
 // ------------------------------------------------------------------------------------------- what foods.js asks for
 // a food's close-up: { geo: () => a fresh copy of its shape (colour, uv, surf), mat } or null (not on / not loaded yet)
-export function newFood(type) {
-  const s = specOf(type); if (!s || !s.food) return null; const m = READY.get(s.model); if (!m) { load(s.model); return null; }
+export function newFood(type, warming = false) {
+  const s = specOf(type); if (!s || !s.food) return null; const m = READY.get(s.model); if (!m) { if (!warming) load(s.model); return null; }
   return { mat: foodMaterial(m), geo: () => { const src = m.hi[0].geo, g = src.clone(); g.setIndex(src.index.clone()); const n = g.attributes.position.count, sf = new Float32Array(n * 2);
     for (let i = 0; i < n; i++) { sf[i * 2] = s.surf[0]; sf[i * 2 + 1] = s.surf[1]; } g.setAttribute('surf', new THREE.BufferAttribute(sf, 2)); g.userData.newModel = s.model; return g; } };
 }
 // a whole item (a drink, a mat, a bottle): a level of detail, the close-up's parts, then the lighter level past `far`
 // metres. null: not covered, not on, or not loaded yet
-export function itemObject(type, v, far) {
-  const s = specOf(type, v); if (!s || s.food) return null; const m = READY.get(s.model); if (!m) { load(s.model); return null; }
+export function itemObject(type, v, far, warming = false) {
+  const s = specOf(type, v); if (!s || s.food) return null; const m = READY.get(s.model); if (!m) { if (!warming) load(s.model); return null; }
   const lod = new THREE.LOD(), hi = group(m, s, m.hi), lo = group(m, s, m.lod1.length ? m.lod1 : m.hi);
   hi.name = type + ' close up'; lod.addLevel(hi, 0); lod.addLevel(lo, far); lod.userData.newModel = s.model; return lod;
 }
@@ -226,6 +249,17 @@ export function displayParts(type, v) {
 // a scenery model's parts ([geometry, material], its lighter level as the far shape): the pub's bar stools. null: not on /
 // not loaded yet
 export function sceneryParts(name) {
-  const m = NEW_ON ? READY.get(name) : null; if (!m) return null;
+  const m = NEW_ON && !LATE.has(name) ? READY.get(name) : null; if (!m) return null;
   return m.hi.map((p, i) => { const lo = m.lod1[i]; if (lo) p.geo.userData.distant = lo.geo; return [p.geo, partMat(m, { model: name, rough: 0.55 }, p.part)]; });
 }
+
+// SHADERS AND PICTURES READY WHILE LOADING (so the first can, pint or bite of a game doesn't stop it): one unseen stand-in
+// for each material the place's models are drawn with (foods.js puts them in the scene; shaderwarm.js builds what's in it),
+// and their pictures, for main.js's warm-up to send to the graphics chip
+export function standIns() {
+  const out = new Map();
+  for (const type of Object.keys(ITEMS)) for (let v = 0; v < (ITEMS[type].n || 6); v++) { const s = specOf(type, v), m = s && READY.get(s.model); if (!m || !WANT.includes(s.model)) continue;
+    for (const p of m.hi) { const mat = s.food ? foodMaterial(m) : partMat(m, s, p.part); if (!s.food && !out.has(mat)) out.set(mat, p.geo); } }
+  return [...out].map(([mat, geo]) => { const o = new THREE.Mesh(geo, mat); o.layers.set(31); o.frustumCulled = false; o.raycast = () => {}; o.name = 'new item warm-up'; return o; });
+}
+export function pictures() { const out = []; for (const n of WANT) { const m = READY.get(n); if (m && !LATE.has(n)) { if (m.map) out.push(m.map); out.push(...Object.values(m.labels || {})); } } return out; }

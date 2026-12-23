@@ -1,8 +1,10 @@
 # New item models (Tripo): the recipe
 
-The owner's 71 Tripo models (2026-12-21) go into the game one batch at a time, behind a switch until the owner says
-they're the game's: `sessionStorage rs_newitems = '1'` (developer mode, MULTIPLAYER page, NEW ITEM MODELS (TEST)).
-Switch off = the game exactly as before (tests/items.test.mjs checks it).
+The owner's 71 Tripo models (2026-12-21) go into the game one batch at a time. A batch is on for players once the owner
+approves it: add its item types to `APPROVED` in `js/newitems.js` (batch 1 and the things/drinks/furniture batch are).
+`sessionStorage rs_newitems`: unset = the approved ones, `1` = every batch, `0` = none (dev mode, MULTIPLAYER page,
+NEW ITEM MODELS). A model or label that isn't in when a place is built keeps the old drawn item for that game.
+Place lists: `preload` in `js/newitems.js` (a type a place shows must be in its list).
 
 Batch 1 (2.31.448, 2026-12-21; labels from the reference pictures 2.31.449): every drink (cans, bottles, beer mats, pints, the empty glass), hamburger,
 pepperoni_pizza_slice, sausage_roll. Batches 2+ follow the same steps below, item by item, with no judgement calls.
@@ -21,17 +23,19 @@ projected onto the base from a camera matched to it, its unseen back filled from
 - `tools/items/build.mjs`: one model raw -> game-ready (`assets/items/<name>.glb`); `tools/items/items.json`: each
   model's settings. Needs `cd tools && npm install` once (sharp, gltf-transform, meshoptimizer).
 - `js/newitems.js`: which game item (and variant) gets which model and label (`ITEMS`), loading (one download per base
-  model, only for the place you're in: `preload`; the rest as they're needed: `whenReady`), materials, the far level.
+  model, only for the place you're in: `preload`; the rest as they're needed), warm-up stand-ins, materials, far level.
 - `tools/items/labels.mjs` + `tools/items/labels.json`: every label, made from its source into
   `assets/items/labels/<base>__<key>.webp` (`shape.mjs`: the base's shape and print, shared with build.mjs).
-- `js/foods.js`: `sizedMesh` asks newitems first (`itemObject` for a drink, `newFood` for a food); `Item.newModel` /
-  `remodel` swap a model in when it arrives; `itemParts` -> `displayParts` for dormant displays.
-- `js/config.js`: the item types that only exist with the switch on (`lager`, `crushed`).
+- `js/texpack.js`: every model picture and label is packed for the graphics chip as it arrives (BC1 on computers, ETC on
+  phones and the headset; in a worker), an eighth the memory of the plain picture; the files stay WebP.
+- `js/foods.js`: `sizedMesh` asks newitems first (`itemObject` for a drink, `newFood` for a food); `Item.freshen`
+  gives a pooled item its model when it's next put out (never a swap in your hand); `itemParts` -> `displayParts` for dormant displays.
+- `js/config.js`: the new item types (`lager`, `crushed`), always known (a room's players must agree on the list).
 - `js/foods.js` `seat()`: a new model at rest stands on what it landed on by its own foot (not its physics ball), on a
   beer mat if one's under it; `js/levels/dormant.js` `add(..., { surf })` does the same for the level's own (pub.js mats,
   sauces, spirits; pubDress.js's full pints; clutter.js's garden cans and bottles; the Monster fridge).
 - `tests/items.test.mjs`: every model loads, every item/variant gets it and has a hold, every label loads and isn't
-  blank, mats flat and drinks on them (2 mm), a bite and a drink work, GPU memory under budget, switch off = as before.
+  blank, mats flat and drinks on them (2 mm), a bite and a drink work, GPU memory under budget, the default, a failed download, switch off.
 
 ## Steps for one model (do them in order)
 
@@ -69,7 +73,7 @@ projected onto the base from a camera matched to it, its unseen back filled from
    (surf as the old food's `foodMat` numbers), or `{ n: <variants>, at: (v) => ({ model: '<name>', label: '<key>',
    tint: { part: '#hex' } }) }` for anything else (`null` from `at` keeps that variant's old look). Add the type to
    `PLACES` (or `EVERYWHERE`) in `preload` if a place shows it from the start. A NEW item type (not in `FOODS` yet):
-   add it in `js/config.js`'s switch-on block, a grip in newitems' switch-on block (`defineGrip`), and to `OLD_OF` in
+   add it at the end of `js/config.js` `FOODS`, a grip in newitems' switch-on block (`defineGrip`), and to `OLD_OF` in
    `js/foods.js` (the old shape it falls back to).
 6. **Make its labels** (`tools/items/labels.json`, one entry per variation: `"<key>": { "base": "<model>", "from": ... }`),
    then `cd tools && RAW=<raw folder> node items/labels.mjs <key ...>` (`PNG=<dir>` also writes each label and a

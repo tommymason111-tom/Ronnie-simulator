@@ -2,7 +2,7 @@
 // noting the loading step (window.__crashStep) of each new peak. Read window.__glmem. Added with page.addInitScript.
 (() => {
   const M = window.__glmem = { tex: 0, buf: 0, peak: 0, peakTex: 0, peakBuf: 0, peakAt: '', nTex: 0, nBuf: 0, steps: {}, live: new Set() };
-  const BPP = { 6408: 4, 6407: 3, 6409: 1, 6406: 1, 6410: 2, 32856: 4, 32849: 3, 33326: 4, 34836: 16, 34842: 8, 33321: 1, 33323: 2, 35907: 4, 6402: 4, 33189: 2, 36012: 4, 35056: 4 };
+  const BPP = { 6408: 4, 6407: 3, 6409: 1, 6406: 1, 6410: 2, 32856: 4, 32849: 3, 33326: 4, 34836: 16, 34842: 8, 33321: 1, 33323: 2, 35907: 4, 6402: 4, 33189: 2, 36012: 4, 35056: 4, 33776: 0.5, 35916: 0.5, 37492: 0.5, 37493: 0.5 };
   const T = new WeakMap(), B = new WeakMap(), curTex = {}, curBuf = {};
   const note = () => { const s = window.__crashStep || 'start', t = M.tex + M.buf; M.steps[s] = Math.max(M.steps[s] || 0, t);
     if (t > M.peak) { M.peak = t; M.peakTex = M.tex; M.peakBuf = M.buf; M.peakAt = s; } };

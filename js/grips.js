@@ -66,6 +66,8 @@ const P4 = [1, 2, 3, 4], P3 = [1, 2, 3], P2 = [1, 2], P1 = [1];
 export const GRIPS = {
   // ---- DRINKS: upright while held (the glass's axis along the hand's width, thumb up), tipped to the lips to drink
   pint: H('wrap', { pt: [0.5, 0.42, 0.5], up: '+y', drink: 62 }),      // (85mm across: the whole hand round it, the thumb round the near side)
+  lager: H('wrap', { pt: [0.5, 0.42, 0.5], up: '+y', drink: 62 }),      // (the new models' pint of lager, newitems.js: as a pint)
+  crushed: H('wrap', { pt: [0.5, 0.5, 0.5], up: '+y', spread: [0, 0, 1, 2] }),      // (a crushed can: as a can)
   glass: H('wrap', { pt: [0.5, 0.3, 0.5], up: '+y', drink: 58, spread: [-5, 0, 4, 10] }),      // (low on it, the fingers fanned)
   can: H('wrap', { pt: [0.5, 0.46, 0.5], up: '+y', drink: 70, spread: [0, 0, 1, 2] }),      // (medium wrap, fingers together)
   cup: H('wrap', { pt: [0.5, 0.5, 0.5], up: '+y', drink: 50, spread: [-3, 0, 3, 7] }),
@@ -136,7 +138,7 @@ export const GRIPS = {
   // ---- OTHER THINGS
   bat: H('wrap', { pt: [0.5, 0.2, 0.5], up: '+y', m1: ['+y', 'w'], m2: ['+z', '-n'], tilt: 25, dig: ['wrap', 'along', 'close', 'close', 'close'] }),      // (the shakehand grip: the handle slantwise across the palm, the forefinger along the back of the blade)
   lidlbag: H('hook', { pt: [0.5, 0.983, 0.75], up: '+y', flip: 2 }),      // (its handles over the fingers, the bag hanging)
-  chair: H('hook', { pt: [0.5, 1, 0.956], m1: ['+x', 'w'], m2: ['+y', '-a'] }),      // (by the top rail of its back)
+  chair: H('wrap', { pt: [0.5, 0.97, 0.956], m1: ['+x', 'w'], m2: ['+y', '-n'], up: '+y' }),      // (the hand over the top rail of its back, fingers and thumb round it, the chair hanging upright: a hook left the fingers flat beside the broad rail, seen from outside as not holding it)
   phone: H('slab', { abs: [0, -0.03, 0], tp: [0.012, 0.012, -0.006] }),      // (one-handed: the back on the fingers, the thumb free over the screen)
   phoneb: H('slab', { abs: [0, -0.03, 0], m2: ['-z', '-n'], tp: [0.012, 0.012, 0.006] }),      // (the same, a phone whose screen is its +z (the punters', Chloe's))
   note: H('pinch', { pf: P2, pre: [30, 35, 12], face: '-z', pt: [1, 0.5, 0.5], depth: 0.016 }),      // (a tenner: pinched by one end between the thumb and two fingers, waved)

@@ -1,5 +1,5 @@
-// THE NEW ITEM MODELS, (js/newitems.js, assets/items/, tools/items/build.mjs and labels.mjs; behind the switch
-// sessionStorage rs_newitems = '1', or developer mode's MULTIPLAYER page). On an upright phone (390x844) in the pub:
+// THE NEW ITEM MODELS, (js/newitems.js, assets/items/, tools/items/build.mjs and labels.mjs). Checked with every batch on
+// (sessionStorage rs_newitems = '1'). On an upright phone (390x844) in the pub:
 //   - every base model downloads and unpacks (its close-up parts and its lighter level; nothing failed);
 //   - every item and variant they cover (the drinks, cans, bottles, mats, pints and three foods) gets its new model,
 //     and every one has a hold (js/grips.js GRIPS);
@@ -9,12 +9,12 @@
 //   - the new items' GPU memory (their pictures, labels and shapes, all loaded at once) stays under BUDGET_MB;
 //   - a beer mat lands flat on a table top or the floor (its underside within 2mm) and a drink set down on it stands on it
 //     (its base within 2mm of the mat's top, not through it), the pub's own mats too (foods.js seat(), dormant.js);
-//   - with the switch off, nothing changes: no new model, no new item types.
+//   - as a player gets it (nothing set) the approved ones are on; a failed model or label leaves the old drawn one;
+//   - with the switch off ('0') nothing is downloaded and everything looks as it did, the new types included.
 import { launch, newPage, startGame, checker } from './lib/game.mjs';
 
-const BUDGET_MB = 115;     // (2026-12-21, round 2: 93MB, everything loaded and shown at once (a worst case: the GPU only gets what's drawn): the three foods'
-                           //  1024 pictures 17MB (close up as you eat them), the drinks' 512s 14MB, 24 labels from the reference pictures 60MB (~4 px/mm all round)
-                           // (2026-12-23, the things and drinks: +15MB, 108MB: eleven more models' pictures and shapes; the far level now has its own points)
+const BUDGET_MB = 40;      // (2026-12-23: the pictures and labels packed for the chip, texpack.js, an eighth of their plain size: with every batch of
+                           //  things and drinks loaded at once, 108MB before, ~30MB packed, shapes about half of it)
 
 export default async function () {
   const C = checker('items'), b = await launch();
@@ -26,7 +26,7 @@ export default async function () {
       RS.renderer.setAnimationLoop(null); RS.sim(0.5, 1 / 30);
       const T = RS.THREE, I = RS.items, NI = await import('/js/newitems.js'), G = await import('/js/grips.js');
       const step = (n) => { for (let i = 0; i < n; i++) RS.sim(1 / 30, 1 / 30); };
-      const out = { on: NI.NEW_ON, loads: [], items: [], labels: [], mem: 0 };
+      const out = { packed: 0, plain: 0, on: NI.NEW_ON, loads: [], items: [], labels: [], mem: 0 };
       // every base model
       const names = new Set(); for (const t of Object.keys(NI.ITEMS)) for (const m of NI.modelsOf(t)) names.add(m);
       for (const n of names) { const m = await NI.load(n); out.loads.push([n, !!m, m ? m.hi.length : 0, m ? m.lod1.length : 0, Object.values(NI.ITEMS).some(x => x.food === n)]); }
@@ -39,14 +39,17 @@ export default async function () {
       // every label on the shape it's used on: not blank
       const used = new Map(); for (const [type, spec] of Object.entries(NI.ITEMS)) if (spec.at) for (let v = 0; v < (spec.n || 6); v++) { const s = spec.at(v); if (s && s.label) used.set(s.label + '@' + s.model, [s.label, s.model]); }
       const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d', { willReadFrequently: true });
-      for (const [key, model] of used.values()) { const tex = (NI.ready(model).labels || {})[key], im = tex && tex.image; if (!im) { out.labels.push([key, model, 0, 0, 0, 0]); continue; } g.clearRect(0, 0, 64, 64); g.drawImage(im, 0, 0, 64, 64);
+      // (each drawn flat on the screen and read back, as the chip reads it: the pictures are packed, texpack.js)
+      const flat = new T.Scene(), eye = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), sheet = new T.Mesh(new T.PlaneGeometry(2, 2), new T.MeshBasicMaterial({ toneMapped: false, fog: false })); flat.add(sheet);
+      const draw = (t) => { const q = t.clone(); q.offset.set(0, 0); q.repeat.set(1, 1); q.rotation = 0; sheet.material.map = q; sheet.material.needsUpdate = true; RS.renderer.setSize(64, 64, false); RS.renderer.render(flat, eye); };
+      for (const [key, model] of used.values()) { const tex = (NI.ready(model).labels || {})[key], im = tex && tex.image; if (!im) { out.labels.push([key, model, 0, 0, 0, 0]); continue; } draw(tex); g.clearRect(0, 0, 64, 64); g.drawImage(RS.renderer.domElement, 0, 0, 64, 64);      // (drawn as the chip reads it: the pictures are packed, texpack.js)
         const d = g.getImageData(0, 0, 64, 64).data; let n = 0, s = 0, s2 = 0, ink = 0; for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 20) continue; const l = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; n++; s += l; s2 += l * l; ink++; }
         const sd = n ? Math.sqrt(Math.max(0, s2 / n - (s / n) ** 2)) : 0; out.labels.push([key, model, im.width, im.height, +sd.toFixed(1), ink]); }
       out.labelsUsed = used.size;
       // GPU memory of everything new, loaded at once: shapes (each attribute and index once), pictures and labels (RGBA + mips)
       const seenB = new Set(), seenT = new Set(); let bytes = 0;
       const geo = (gg) => { for (const a of [...Object.values(gg.attributes), gg.index]) if (a && !seenB.has(a)) { seenB.add(a); bytes += a.array.byteLength; } };
-      const tex = (t) => { if (t && !seenT.has(t)) { seenT.add(t); const im = t.image; if (im && im.width) bytes += im.width * im.height * 4 * 1.33; } };
+      const tex = (t) => { if (t && !seenT.has(t)) { seenT.add(t); const im = t.image; if (t.isCompressedTexture) { out.packed++; bytes += t.mipmaps.reduce((a, m) => a + m.data.byteLength, 0); } else if (im && im.width) { out.plain++; bytes += im.width * im.height * 4 * 1.33; } } };
       for (const m of NI.allModels()) { for (const pt of [...m.hi, ...m.lod1]) geo(pt.geo); tex(m.map); }
       const before = bytes; for (const [key, model] of used.values()) tex((NI.ready(model).labels || {})[key]); out.labelMem = +((bytes - before) / 1048576).toFixed(2);
       out.mem = +(bytes / 1048576).toFixed(2);
@@ -78,6 +81,7 @@ export default async function () {
     console.log(`  ${r.loads.length} models (${(r.stats.bytes / 1048576).toFixed(2)} MB downloaded, ${r.stats.failed} failed), ${r.items.length} items/variants, ${r.labelsUsed} labels, ${r.mem} MB GPU (labels ${r.labelMem}; budget ${BUDGET_MB})`);
     C.ok(r.on, 'the switch (sessionStorage rs_newitems) did not turn the new models on');
     for (const [n, ok, hi, lo, food] of r.loads) C.ok(ok && hi > 0 && (food || lo > 0), `model ${n}: loaded ${ok}, ${hi} close-up parts, ${lo} lighter-level parts`);      // (a food's far shape: foods.js farSteps)
+    C.ok(r.packed >= 40 && !r.plain, `pictures not packed for the chip: ${r.plain} plain, ${r.packed} packed`);
     C.ok(r.stats.failed === 0, `${r.stats.failed} model downloads failed`);
     for (const [t, v, nk, grip] of r.items) { C.ok(nk === '~new', `${t} ${v}: still the old model`); C.ok(grip, `${t} ${v}: no hold (js/grips.js GRIPS)`); }
     C.ok(r.items.length >= 26, `only ${r.items.length} items/variants checked`);
@@ -89,14 +93,30 @@ export default async function () {
     for (const [where, t, v, matGap, drinkGap, rest] of r.mats) C.ok(rest && Math.abs(matGap) <= 2 && Math.abs(drinkGap) <= 2, `${t} ${v} on a beer mat on the ${where}: the mat ${matGap}mm off the surface, the drink ${drinkGap}mm off the mat (within 2mm: touching, not through it)${rest ? '' : ', not settled'}`);
     console.log('  mats (mat gap, drink gap, mm): ' + r.mats.map(m => m[0] + ' ' + m[1] + m[2] + ' ' + m[3] + '/' + m[4]).join(', '));
     C.ok(!p.errors.length, 'page errors (on): ' + [...new Set(p.errors)].slice(0, 4).join(' | '));
-    // ---- the switch off: as before
+    await p.context().close();
+    // ---- as a player gets it (nothing set): the approved ones on; a model or a label that fails to download leaves the old
+    // drawn one, for the whole game (no swap in your hand), and nothing breaks
+    const d = await newPage(b, { width: 390, height: 844, mobile: true });
+    await d.route(/assets\/items\/(can_500\.glb|labels\/bottle_long__corona)/, x => x.abort());
+    await startGame(d, { place: 'pub', mode: 'roam' });
+    const u = await d.evaluate(async () => { RS.renderer.setAnimationLoop(null); RS.sim(0.3, 1 / 30); const NI = await import('/js/newitems.js'), T = RS.THREE, I = RS.items, P = RS.player;
+      const nk = (t, v) => { const it = I.spawn(t, new T.Vector3(0, -30, 0), null, v); const k = it.obj.userData.nk; I.remove(it); return k; };
+      const out = { on: NI.NEW_ON && !NI.NEW_ALL, burger: nk('burger', 0), can330: nk('can', 4), can500: nk('can', 0), beer: nk('beer', 0), spoons: 0 };
+      const it = I.spawn('can', P.head.clone().add(new T.Vector3(0, -0.3, -0.3)), null, 0); P.flatGrab(it); const shape = it.obj.children[0];
+      for (let i = 0; i < 30; i++) RS.sim(1 / 30, 1 / 30); out.kept = it.obj.children[0] === shape && !!shape; return out; });
+    C.ok(u.on && u.burger === '~new' && u.can330 === '~new', `the approved models aren't on by default: ${JSON.stringify(u)}`);
+    C.ok(u.can500 === '' && u.beer === '' && u.kept, `a failed model or label didn't leave the old one: ${JSON.stringify(u)}`);
+    C.ok(!d.errors.length, 'page errors (default): ' + [...new Set(d.errors)].slice(0, 4).join(' | '));
+    await d.context().close();
+    // ---- the switch off: the old drawn game, and what a player with them on can send it still shows
     const q = await newPage(b, { width: 390, height: 844, mobile: true });
-    await q.addInitScript(() => { try { sessionStorage.removeItem('rs_newitems'); } catch (e) { } });
+    await q.addInitScript(() => { try { sessionStorage.setItem('rs_newitems', '0'); } catch (e) { } });
     await startGame(q, { place: 'pub', mode: 'roam' });
-    const s = await q.evaluate(async () => { RS.renderer.setAnimationLoop(null); RS.sim(0.3, 1 / 30); const NI = await import('/js/newitems.js'), CF = await import('/js/config.js');
-      const it = RS.items.spawn('can', new RS.THREE.Vector3(0, -30, 0)); const nk = it.obj.userData.nk || '', nm = !!(it.obj.children[0] && it.obj.children[0].userData.newModel);
-      return { on: NI.NEW_ON, nk, nm, lager: !!CF.FOODS.lager, crushed: !!CF.FOODS.crushed, loads: NI.stats.loads }; });
-    C.ok(!s.on && !s.nk && !s.nm && !s.lager && !s.crushed && !s.loads, `with the switch off something changed: ${JSON.stringify(s)}`);
+    const s = await q.evaluate(async () => { RS.renderer.setAnimationLoop(null); RS.sim(0.3, 1 / 30); const NI = await import('/js/newitems.js');
+      let made = 0; for (const [t, v] of [['can', 0], ['can', 4], ['lager', 2], ['crushed', 1]]) { const it = RS.items.spawn(t, new RS.THREE.Vector3(0, -30, 0), null, v); RS.sim(1 / 30, 1 / 30);
+        if (!it.obj.userData.nk && it.obj.children[0] && !it.obj.children[0].userData.newModel) made++; RS.items.remove(it); }
+      return { on: NI.NEW_ON, made, loads: NI.stats.loads }; });
+    C.ok(!s.on && s.made === 4 && !s.loads, `with the switch off something changed: ${JSON.stringify(s)}`);
     C.ok(!q.errors.length, 'page errors (off): ' + [...new Set(q.errors)].slice(0, 4).join(' | '));
   } catch (e) { C.ok(false, e.message.slice(0, 300)); }
   await b.close(); return C.fails;

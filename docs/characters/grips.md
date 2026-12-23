@@ -119,7 +119,8 @@ it curls short of the thing; "tuck": it folds into the palm; "extend": it stays 
 | Burger | platform (one-handed) | bottom bun on the flat of the fingers, thumb along its side |
 | Nuggets, onion rings, pancakes, Chloe's salad bowl, paper plate | platform (Feix 32) | on the palm, fingers spread under it (a waiter's carry) |
 | Bat | shakehand grip, slantwise across the palm | first finger along the handle |
-| Lidl bag, chair | hook (15) | the handles (or top rail) over the fingers, hanging; thumb at rest |
+| Lidl bag | hook (15) | the handles over the fingers, hanging; thumb at rest |
+| chair | wrap | the hand over the top rail of its back, fingers and thumb round it, the chair upright below |
 | Phone | flat in the hand | back on the fingers, thumb free over the screen |
 | Fishing rod, spatula, microphone | power wrap round the handle | the head out past the thumb (spatula: thumb along its top) |
 | Jug | hook through the handle | four fingers through, thumb on top |

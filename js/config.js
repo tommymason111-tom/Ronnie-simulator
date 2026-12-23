@@ -94,13 +94,11 @@ export const FOODS = {
   coffee:    { label: 'Coffee', bulk: 4, bites: 1, radius: 0.04, mass: 0.3, drink: true },
   soft:      { label: 'Soft drink', bulk: 8, bites: 1, radius: 0.038, mass: 0.3, drink: true },
   sodagun:   { label: 'Soft-drink gun', bulk: 0, bites: 1, radius: 0.04, mass: 0.4, prop: true, gun: true },
+  // the new item models' new things (js/newitems.js; keep them last: a room's snapshot names a type by its place in this
+  // list, so every player knows them, models on or off): a pint of lager (its sounds a pint's), a crushed can to throw
+  lager:     { label: 'Pint of lager', bulk: 15, bites: 1, radius: 0.045, mass: 0.6, drink: true, lager: true, booze: true, sfx: 'pint' },
+  crushed:   { label: 'Crushed can', bulk: 0, bites: 1, radius: 0.04, mass: 0.05, prop: true, crushed: true, sfx: 'can' },
 };
-
-// the new item models' new things (js/newitems.js), only while they're switched on (sessionStorage rs_newitems = '1'): a
-// pint of lager (Foster's, Corona, Madrí: its sounds a pint's), a crushed can (rubbish to throw)
-try { if (sessionStorage.getItem('rs_newitems') === '1') Object.assign(FOODS, {
-  lager: { label: 'Pint of lager', bulk: 15, bites: 1, radius: 0.045, mass: 0.6, drink: true, lager: true, booze: true, sfx: 'pint' },
-  crushed: { label: 'Crushed can', bulk: 0, bites: 1, radius: 0.04, mass: 0.05, prop: true, crushed: true, sfx: 'can' } }); } catch (e) {}
 
 export const TUNING = {
   gravity: -9.81,
