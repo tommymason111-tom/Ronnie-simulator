@@ -48,7 +48,7 @@ import { foodGlow, warmFood, biteStats } from './foods.js';
 import { FoodDetail } from './fooddetail.js';      // (steam off hot food, condensation on cold drinks)
 import { EMOTES, CHAR_EMOTES, EmotePlayer, emoteInfo, warmEmotes, emoteStats } from './emotes.js';
 import { mergeMaterialGroups, atlasSigns, viewW, viewH, forgetSigns } from './perf.js';
-import { drawInTurns } from './drawturns.js';
+import { drawInTurns, FRAMES } from './drawturns.js';
 import { warmFirst, warmShaders, learnShaders, warmGone } from './shaderwarm.js';
 import { SAFARI } from './letgo.js';
 import { kitDrop } from './emotekit/common.js';
@@ -1089,7 +1089,7 @@ const UPLOAD_MAT = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: 
 const uploaded = new WeakSet(), sentPic = new WeakMap();
 async function warmUpload() {
   const fresh = new Set(); scene.traverseVisible(o => { if (o.geometry && o.material && !uploaded.has(o)) fresh.add(o); });
-  try { await drawInTurns(renderer, scene, camera, { only: fresh, all: true, dot: true, mat: UPLOAD_MAT }); } catch (e) { console.warn('warm', e); }
+  try { await drawInTurns(renderer, scene, camera, { only: fresh, all: true, dot: true, mat: UPLOAD_MAT, gone: () => gone }); if (gone) return; } catch (e) { console.warn('warm', e); }
   // (the pictures: what the stand-in doesn't send. Those of everything it drew, as before)
   const pics = new Set(), pic = (t) => { if (!t || !t.isTexture || t.isRenderTargetTexture || t.isVideoTexture || !(t.version > 0) || sentPic.get(t) === t.version) return; pics.add(t); };
   try { for (const o of fresh) { uploaded.add(o); for (const m of [].concat(o.material || [])) if (m) { for (const k in m) pic(m[k]); if (m.uniforms) for (const k in m.uniforms) pic(m.uniforms[k] && m.uniforms[k].value); } } }
@@ -2088,8 +2088,8 @@ let frameErrs = 0;
 // in turns: in one go it stopped the page for 5 s. Never held longer than 12 s, whatever happens)
 let firstHeld = !renderer.xr.isPresenting;
 const firstReady = async () => { const mark = (k) => performance.mark('first: ' + k); mark('start'); await breath(); if (gone) return; await warmUpload(); mark('sent'); releaseTextures(renderer, scene); if (gone || window.__glLost) return; newMenuShot(); menuCam.rotation.set(-0.12, menuShot.yaw, 0, 'YXZ'); menuCam.aspect = camera.aspect; menuCam.fov = camera.fov; menuCam.updateProjectionMatrix(); await warmFirst(renderer, scene, menuCam); mark('done'); };
-if (firstHeld) Promise.race([firstReady().catch(e => console.warn('first frame', e)), new Promise(r => setTimeout(r, 12000))]).then(() => { firstHeld = false; clock.getDelta(); });
-renderer.setAnimationLoop(() => { if (window.__glLost || firstHeld && !renderer.xr.isPresenting) return; try { frame(); } catch (e) { window.__crash && window.__crash('frame', e); if (frameErrs++ < 5) console.error('frame', e); try { renderer.render(scene, camera); } catch (e2) {} } });
+if (firstHeld) Promise.race([firstReady().catch(e => console.warn('first frame', e)), new Promise(r => setTimeout(r, 12000))]).then(() => { firstHeld = false; if (gone) return; fitCamera(); FRAMES.on = true; clock.getDelta(); });
+renderer.setAnimationLoop(() => { if (window.__glLost || firstHeld && !renderer.xr.isPresenting) return; try { FRAMES.next(); frame(); } catch (e) { window.__crash && window.__crash('frame', e); if (frameErrs++ < 5) console.error('frame', e); try { renderer.render(scene, camera); } catch (e2) {} } });
 
 // Debug handle for testing in a desktop browser console.
 // ---------------- multiplayer: the room was set up on the menu (SOLO / MULTIPLAYER), this carries it on ----------------
@@ -2891,7 +2891,7 @@ let gone = false;
 function exitGame(to = 'title', o = {}) {
   if (gone) return false; gone = true; window.__crashStep = 'leaving the game'; window.__crashBeat && window.__crashBeat();
   const took = window.__lastExit = {}, step = (k, f) => { const t0 = performance.now(); try { f(); took[k] = Math.round(performance.now() - t0); } catch (e) { console.warn('leaving the game: ' + k, e); try { window.__crash && window.__crash('caught', e, { where: 'leaving the game: ' + k }); } catch (er) {} } };
-  step('loop', () => renderer.setAnimationLoop(null)); step('tune', titleAhead);      // (the menus' tune, if the game let go of it: audio.js)
+  step('loop', () => { renderer.setAnimationLoop(null); FRAMES.on = false; while (FRAMES.q.length) FRAMES.next(); }); step('tune', titleAhead);      // (the menus' tune, if the game let go of it: audio.js)
   step('vr', () => { const s = renderer.xr.getSession(); if (s) s.end().catch(() => {}); });
   step('modes', () => { const d = director; d.running = false; for (const k of ['imposter', 'boss', 'prophunt', 'snd', 'bbqm', 'date']) if (d[k]) { step(k, () => d[k].dispose()); d[k] = null; }
     if (d.runpub) { step('runpub', () => d.runpub.cleanup()); d.runpub = null; } });

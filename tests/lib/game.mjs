@@ -12,7 +12,9 @@ export const BROWSER = process.env.BROWSER || 'chromium';
 export async function launch({ args = [] } = {}) {
   if (BROWSER === 'firefox') return firefox.launch({ headless: !process.env.HEADED, firefoxUserPrefs: { 'webgl.force-enabled': true, 'media.autoplay.default': 0 } });      // (headless Firefox has no WebGL on Linux: run it on a virtual screen, HEADED=1 under xvfb-run)
   if (BROWSER === 'webkit') return warmWebKit(await webkit.launch());
-  return chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-precise-memory-info', '--disable-features=BlockInsecurePrivateNetworkRequests,PrivateNetworkAccessSendPreflights,LocalNetworkAccessChecks', '--no-proxy-server', ...args] });
+  // (and no way out of this machine for the browser itself: newPage's own blocking lives in this process, so a run cut off part-way
+  // could leave a browser going with nothing between it and the real server. Its proxy is an address nothing answers at; localhost doesn't use it)
+  return chromium.launch({ args: ['--proxy-server=http://127.0.0.1:9', '--proxy-bypass-list=localhost;127.0.0.1', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-precise-memory-info', '--disable-features=BlockInsecurePrivateNetworkRequests,PrivateNetworkAccessSendPreflights,LocalNetworkAccessChecks', '--no-proxy-server', ...args] });
 }
 // (WebKit, as Playwright runs it on Linux, on a fresh machine: its compositor thread crashed (a null pointer inside
 // libWPEWebKit, the kernel log's segfault) on the first page or two it loaded, whatever they were, the pub or the

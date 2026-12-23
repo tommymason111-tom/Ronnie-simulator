@@ -89,8 +89,8 @@ export function warmShaders(renderer, scene, camera) {
   return q.all;
 }
 // one thing for each material on each kind of thing: what makes a program of its own
-function oneOfEach(scene, only, one = new Map()) {
-  (only ? scene.traverseVisible : scene.traverse).call(scene, o => { if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !o.material || only && !only(o)) return;
+function oneOfEach(scene, all, only = null, one = new Map()) {
+  (all ? scene.traverse : scene.traverseVisible).call(scene, o => { if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !o.material || only && !only(o)) return;
     const k = [].concat(o.material).map(m => m && m.id).join(',') + (o.isInstancedMesh ? 'i' : '') + (o.instanceColor ? 'c' : '') + (o.isSkinnedMesh ? 's' : '') + (o.isBatchedMesh ? 'b' : '') + (o.morphTargetInfluences ? 'm' : '') + (o.receiveShadow ? 'r' : '');
     if (!one.has(k)) one.set(k, o); });
   return one;
@@ -112,7 +112,7 @@ async function compileEach(renderer, scene, camera, one) {
 const WARM_MS = 4000;
 export async function warmFirst(renderer, scene, camera) {
   scene.updateMatrixWorld(); camera.updateMatrixWorld(); const see = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-  const one = oneOfEach(scene, o => !o.frustumCulled || o.isSprite || see.intersectsObject(o)), first = new Set(one.values()); oneOfEach(scene, () => true, one);
+  const one = oneOfEach(scene, false, o => !o.frustumCulled || o.isSprite || see.intersectsObject(o)), first = new Set(one.values()); oneOfEach(scene, false, null, one);
   if (!await compileEach(renderer, scene, camera, one)) return; await waitReady(renderer); if (GONE.has(scene)) return;
   // (the canvas made tiny for it: at its real size each turn put a whole blank screen up, 200 ms of a software-drawn page's time)
   const was = renderer.getSize(new THREE.Vector2()), o = { all: true, dot: true, meshes: 3, settle: true }, until = performance.now() + WARM_MS; renderer.setSize(4, 4, false);
@@ -135,7 +135,7 @@ async function warmOnce(renderer, scene, camera) {
   // (~45 programs in one long task, or all building side by side) is a big moment for a phone's graphics on top of the
   // level going up (an iPhone closed the page loading a first Search & Destroy: tests/shaderburst.test.mjs).
   // One of each material on each kind of thing: the same programs renderer.compile(scene) made, just spread out
-  const one = oneOfEach(scene);
+  const one = oneOfEach(scene, true);
   // (each thing alone, a material at a time: renderer.compile builds everything under what it's handed, so a model's root
   // took the whole model's programs in one go, 22 at once now and then on a first visit (whenever the level's first frame
   // hadn't built them before the warm-up got there), and a thing with a list of materials all of them (12 at once). Its
@@ -160,12 +160,10 @@ async function warmOnce(renderer, scene, camera) {
       else o = new THREE.Mesh(g, mat);
       o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; sg.add(o); }
     sg.updateMatrixWorld(true);
-    const was = [], hid = [], lods = []; scene.traverse(o => { if ((o.isMesh || o.isSprite) && o.frustumCulled) { was.push(o); o.frustumCulled = false; }
-      if (o.isLOD && o.autoUpdate) { lods.push(o); o.autoUpdate = false; }      // (every level of detail, near and far, shown for this one frame)
-      if ((o.isMesh || o.isLOD || o.isGroup) && !o.visible && o.name !== 'food batch') { hid.push(o); o.visible = true; } });      // (and whatever's hidden now but shown later)
-    const auto = renderer.shadowMap.autoUpdate; renderer.shadowMap.needsUpdate = true;
-    try { renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.render(scene, camera); } catch (e) { console.warn('shadow warm-up', e); }
-    renderer.setScissorTest(false); renderer.shadowMap.autoUpdate = auto; for (const o of was) o.frustumCulled = true; for (const o of hid) o.visible = false; for (const o of lods) o.autoUpdate = true;
+    // (one of each material and kind, and one of each that casts a shadow, hidden ones too: a few a turn. All of them in one
+    // hidden frame stopped the page for 5 s in the garden, just as the game began: tests/loadstops.test.mjs)
+    const of = new Set([...oneOfEach(scene, true).values(), ...oneOfEach(scene, true, o => o.castShadow).values()].filter(o => o.name !== 'food batch'));
+    try { await drawInTurns(renderer, scene, camera, { only: of, all: true, every: true, dot: true, meshes: 3, gone: () => GONE.has(scene) }); } catch (e) { console.warn('shadow warm-up', e); }
     scene.remove(sg); sg.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.skeleton) o.skeleton.dispose(); });
   }
   scene.remove(grp); for (const o of grp.children) if (o.geometry) o.geometry.dispose();
