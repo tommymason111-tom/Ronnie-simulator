@@ -666,7 +666,7 @@ export function warmFood() {
   if (biteBytes > BITE_CAP * 0.75) return false;      // (full enough: the rest are made when they're wanted)
   while (warmList.length) { const [type, k] = warmList[0], need = shapeNeeded(type);
     if (need && backroom.usable()) { if (!closeAway) fetchClose(type, need); return true; }      // (its close-up made in the back room first)
-    warmList.shift(); if (!k) return true; try { warmStages(type, sizedMesh(type, 0), warmJobs, k); return true; } catch (e) {} }
+    warmList.shift(); try { const m = sizedMesh(type, 0); if (k) warmStages(type, m, warmJobs, k); return true; } catch (e) {} }
   return false;
 }
 // (is this food's close-up shape still to be made? A new model's (newitems.js): the shape it came with goes to the back room)
