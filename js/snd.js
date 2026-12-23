@@ -309,6 +309,7 @@ export class SearchDestroy {
     if (L.S === FREE_GUN && Math.random() < 0.5) L.S = SIDEARMS[Math.floor(Math.random() * SIDEARMS.length)].id;
   }
   // the pick-ups: along the routes between the spawns and the sites, by each site, and a few dotted about elsewhere
+  findRoutes() { const nav = this.g.room.nav, M = this.M; return (this.lpRoutes = { paths: [M.att, M.def].flatMap(s => ['A', 'B'].map(L => nav.path(s[0], s[1], M[L][0], M[L][1]))), reach: reachable(nav, M.att) }); }
   hostLayPicks() {
     const nav = this.g.room.nav, out = []; if (!nav) return out; const M = this.M, used = [];
     let gap = 3.2; const ok = (x, z) => { const k = nav.idx(x, z); if (k < 0 || !nav.free[k]) return false; if (used.some(u => Math.hypot(u[0] - x, u[1] - z) < gap)) return false; for (const s of [M.att, M.att2, M.def].filter(Boolean)) if (Math.hypot(s[0] - x, s[1] - z) < 3.5) return false; return true; };
@@ -316,7 +317,7 @@ export class SearchDestroy {
       for (let i = 1; i < pts.length; i++) { if (want <= seg[i - 1]) { const k = want / seg[i - 1]; return [pts[i - 1].x + (pts[i].x - pts[i - 1].x) * k, pts[i - 1].y + (pts[i].y - pts[i - 1].y) * k]; } want -= seg[i - 1]; } return [pts[pts.length - 1].x, pts[pts.length - 1].y]; };
     const spots = [];
     // (the routes and what can be walked to from the attackers' spot never change on a map: found once, not every round)
-    const R = this.lpRoutes || (this.lpRoutes = { paths: [M.att, M.def].flatMap(s => ['A', 'B'].map(L => nav.path(s[0], s[1], M[L][0], M[L][1]))), reach: reachable(nav, M.att) });
+    const R = this.lpRoutes || this.findRoutes();
     for (const pa of R.paths) for (const f of [0.35, 0.65]) { const p = at(pa, f); if (p) spots.push(p); }
     for (const L of ['A', 'B']) for (const a of [0.6, 2.7, 4.6]) spots.push([M[L][0] + Math.cos(a) * (M[L][2] + 1.6), M[L][1] + Math.sin(a) * (M[L][2] + 1.6)]);
     for (let tries = 0; tries < 60 && spots.length < 26; tries++) { const s = [M.att, M.def, M.A, M.B][tries % 4]; spots.push([s[0] + (Math.random() - 0.5) * 16, s[1] + (Math.random() - 0.5) * 16]); }
@@ -464,7 +465,7 @@ export class SearchDestroy {
   }
   becomeGuest() { this.host = false; this.H = null; this.bots = null; }
   hostUpdate(dt) {
-    if (this.phase === 'wait' && !this.H) { const w = this.missing(), left = Math.min(this.startT -= dt, (this.startAt - performance.now()) / 1000); if (left <= 0 || !w.length) this.hostStart(); else this.coverSay(`Waiting for ${w.length === 1 ? w[0].name || 'a player' : w.length + ' players'}`, left); return; }
+    if (this.phase === 'wait' && !this.H) { const w = this.missing(), left = Math.min(this.startT -= dt, (this.startAt - performance.now()) / 1000); if (left <= 0 || !w.length) { if (!this.lpRoutes && this.g.room.nav) this.findRoutes(); else this.hostStart(); } else this.coverSay(`Waiting for ${w.length === 1 ? w[0].name || 'a player' : w.length + ' players'}`, left); return; }
     const H = this.H; if (!H) return; const t = this.clock;
     if (this.phase === 'buy' && t >= H.ends) { H.ends = t + SD.ROUND_T; this.send('sdGo', { rt: SD.ROUND_T }); }
     else if (this.phase === 'live') {
@@ -861,7 +862,7 @@ export class SearchDestroy {
     let pu = null; try { pu = this.g.makePuppet ? this.g.makePuppet({ id: f.id, name: f.name, char: f.char, bot: true }) : null; } catch (e) { console.warn('snd puppet', e); }
     if (pu) this.puppets.set(f.id, pu); return pu;
   }
-  botsIn(n = 1) { const Q = this.botsDue; if (!Q || !Q.length) return; while (Q.length && n > 0) { const f = this.F.get(Q.shift()); if (f && f.bot && !this.puppets.has(f.id)) { this.makePuppet(f); n--; } } if (Q.length || this.phase === 'wait') return; this.coverOff(); if (this.pickDue) { this.pickDue = false; if (this.phase === 'buy' && this.mine()) this.openPicker(); } }
+  botsIn(n = 1) { const Q = this.botsDue; if (!Q || !Q.length) return; while (Q.length && n > 0) { const f = this.F.get(Q.shift()); if (f && f.bot && !this.puppets.has(f.id)) { this.makePuppet(f); n--; } } if (Q.length || this.phase === 'wait') return; this.coverOff(); }
   // a bot's pose, as a player's game would send it: head, which way it looks, its hands (the right one up with the gun)
   botPoseMsg(x, z, yaw, pitch, crouch) {
     const y0 = this.floor(x, z), hy = y0 + 1.62 - (crouch ? 0.45 : 0), cp = Math.cos(pitch), fx = -Math.sin(yaw) * cp, fz = -Math.cos(yaw) * cp, fy = Math.sin(pitch), rx = Math.cos(yaw), rz = -Math.sin(yaw);
@@ -881,7 +882,9 @@ export class SearchDestroy {
   // ------------------------------------------------------------------ every frame
   update(dt) {
     dt = Math.min(dt, 0.1); this.clock += dt; const g = this.g, P = g.player, xr = g.renderer.xr.isPresenting, t = this.clock, me = this.mine();
-    if (this.botsDue && this.botsDue.length) this.botsIn(); else if (this.host) this.hostUpdate(dt);      // (nobody goes anywhere till everyone's there)
+    if (this.botsDue && this.botsDue.length) this.botsIn();
+    else if (this.pickDue) { this.pickDue = false; if (this.phase === 'buy' && this.mine()) this.openPicker(); }      // (the shop, the frame after the last of them)
+    else if (this.host) this.hostUpdate(dt);      // (nobody goes anywhere till everyone's there)
     this.coverTick(xr);
     // (the match is over: the final scoreboard is the end screen on a phone or computer, so the receipt card behind it goes)
     if (this.phase === 'over' && !g.renderer.xr.isPresenting && g.director && g.director.receipt && g.director.receipt.visible) g.director.receipt.visible = false;
