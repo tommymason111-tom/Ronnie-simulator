@@ -35,9 +35,16 @@ export function cpuIn(p, t0, t1) {
   const at = (t) => { let lo = 0, hi = c.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (c[m][0] <= t) lo = m; else hi = m; } const [a, b] = [c[lo], c[hi]], k = b[0] > a[0] ? (t - a[0]) / (b[0] - a[0]) : 0; return [a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; };
   const a = at(t0), b = at(t1); return [b[0] - a[0], b[1] - a[1]]; }
 
+// what the room heard and said since t0: the longest anyone was silent (a page held up building a level: the live room puts a
+// player out after a minute, and their hosting with them), and every time someone was put out or hosting moved
+export function roomSaid(host, tag, t0) { const L = host.stats.log.filter(e => e[0] >= t0), q = {}, told = new Map(); for (const [t, who, x] of L) { if (typeof x === 'number') q[who] = Math.max(q[who] || 0, x); else if (x.startsWith('told') && !told.has(x)) told.set(x, `+${((t - t0) / 1000).toFixed(0)}s ${who} ${x}`); }
+  const long = Object.entries(q).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, v]) => `${k} ${(v / 1000).toFixed(0)}s${v > 60000 ? ' (OVER THE LIVE ROOM\'S MINUTE)' : ''}`);
+  say(`${tag}: the room heard nothing from ${long.join(', ') || 'nobody for over 10s'}; ${told.size ? [...told.values()].slice(0, 8).join(' | ') : 'nobody was put out, hosting never moved'}`); }
+
 // ---- the room: real games (H the host, G1, G2...) through the real menus and lobby, light players for the rest
 export async function demoRoom({ place = PLACE, mode = MODE, n = N, real = REAL, net = NET, draw = +(process.env.DEMO_DRAW ?? 1500) } = {}) {
-  const host = await startRoomHost({ worker: workerWith(SLOW_MACHINE) }), b = await labLaunch(), pages = [], lights = [];
+  // (the room's own limit on silence, a minute, is ten here: this machine builds a level slower than any phone. DEMO_ROOM=live: as deployed)
+  const host = await startRoomHost(process.env.DEMO_ROOM === 'live' ? {} : { worker: workerWith(SLOW_MACHINE) }), b = await labLaunch(), pages = [], lights = [];
   const loop = monitorEventLoopDelay({ resolution: 10 }); loop.enable(); let stopCpu = () => {}, R0 = null; const T0 = Date.now();
   try {
     for (let i = 0; i < real; i++) { const p = await labPage(b, host, { key: i ? 'G' + i : 'H', net, warm: true }); await p.addInitScript(PAGE); p.crashed = 0; p.on('crash', () => { p.crashed++; }); p.D = { fk: {}, S: [], marks: [], hits: [], pings: [], long: [], prog: [], sent: {}, unheard: 0, drops: 0 }; pages.push(p); }
@@ -55,6 +62,7 @@ export async function demoRoom({ place = PLACE, mode = MODE, n = N, real = REAL,
     await H.waitForFunction((k) => { const m = window.ronnieMP; return m && m.net && m.net.players.size >= k && [...m.net.players.values()].every(q => q.ready); }, n - 1, { timeout: 120000, polling: 400 });
     await pickGame(H, place, mode); await Promise.all(pages.map(p => tapIn(p, 420000)));
     say(`${n} players in ${mode} at ${place}, everyone on ${net} (pretend): ${real} real games, ${lights.length} light, ${fakes} of the game's fakes; in after ${Math.round((Date.now() - T0) / 1000)}s; this machine does the fixed sum in ${pages.map(p => p.speed).join('/')}ms`);
+    roomSaid(host, 'getting in', T0);
     const R = { host, b, pages, H, G, lights, fakes, code, mode, place, n, net, loop, draw }; R0 = R;
     R.start = async () => { for (const [i, p] of pages.entries()) await ev(p, (o) => window.__dm.start(o), { pilot: 11 + i, draw: i === 1 ? draw : 0, pr: i === 1 ? 0.3 : 0.5 }); };
     R.take = async () => { for (const p of pages) { const x = await ev(p, () => window.__dm.take()).catch(() => null); if (!x) continue; const D = p.D; for (const k of ['S', 'marks', 'hits', 'pings', 'long', 'prog']) for (const e of x[k]) D[k].push(e); for (const k in x.sent) D.sent[k] = x.sent[k]; for (const id in x.fk || {}) (D.fk[id] || (D.fk[id] = [])).push(...x.fk[id]); D.unheard = x.unheard; D.drops = Math.max(D.drops, x.drops); D.id = x.id || D.id; D.errs = x.errs; } };
@@ -114,8 +122,12 @@ export function drawn(R, spans, { real = true } = {}) {
   if (real) for (const p of R.pages) truth.push({ key: p.key, p, id: () => String(p.D.id), tr: p.D.S.map(s => [s.t, s.me[0], s.me[1]]) });
   for (const o of R.pages) for (const w of truth) { if (w.p === o || w.host === o) continue; const id = w.id();
     for (const [a, b] of spans) { const dr = []; for (const s of o.D.S) if (s.t >= a && s.t <= b && s.o[id] && !s.dead.includes(id)) dr.push([s.t, s.o[id][0], s.o[id][1]]); const r = one(w.tr.filter(x => x[0] >= a - 2000 && x[0] <= b), dr); if (r) res.push({ obs: o.key, who: w.key, light: !w.p, ...r }); } }
+  // (a page held up shows everyone where they've got to in one go as it comes back, and plays what it missed quicker for a moment: a
+  // jump within 2.5s of the watcher's own page (or the watched one's) being held up over 200ms is put down to that, not to the network)
+  const held = new Map(R.pages.map(p => [p.key, p.D.long.filter(l => l.ms > 200).map(l => [l.t, l.t + l.ms])])), near = (k, t) => (held.get(k) || []).some(([a, b]) => t > a - 200 && t < b + 2500);
+  for (const r of res) { r.after = r.jumps.filter(j => near(r.obs, j[0]) || (!r.light && near(r.who, j[0]))).length; r.clear = Math.max(0, ...r.jumps.filter(j => !(near(r.obs, j[0]) || (!r.light && near(r.who, j[0])))).map(j => j[1])); }
   if (process.env.DEMO_DUMP) fs.writeFileSync(process.env.DEMO_DUMP, JSON.stringify({ spans, pages: R.pages.map(p => ({ key: p.key, id: p.D.id, S: p.D.S, marks: p.D.marks, long: p.D.long })), truth: truth.map(w => ({ key: w.key, id: w.id(), tr: w.tr })), res }));
-  const L = res.filter(r => r.light), sum = (L) => L.length ? { n: L.length, late: Math.round(pct(L.map(r => r.D), 0.5)), late95: Math.round(pct(L.map(r => r.D), 0.95)), off: +pct(L.map(r => r.p95), 0.5).toFixed(2), jumps: L.reduce((a, r) => a + r.jumps.length, 0), biggest: +Math.max(...L.map(r => r.big)).toFixed(2) } : null;
+  const L = res.filter(r => r.light), sum = (L) => L.length ? { n: L.length, late: Math.round(pct(L.map(r => r.D), 0.5)), late95: Math.round(pct(L.map(r => r.D), 0.95)), off: +pct(L.map(r => r.p95), 0.5).toFixed(2), jumps: L.reduce((a, r) => a + r.jumps.length, 0), after: L.reduce((a, r) => a + r.after, 0), clear: +Math.max(...L.map(r => r.clear)).toFixed(2), biggest: +Math.max(...L.map(r => r.big)).toFixed(2) } : null;
   return { light: sum(L), real: sum(res.filter(r => !r.light)), all: res }; }
 // the moments S&D's really being played (from a second and a half after GO to the round's end), by the host's game, in 20s pieces; the other modes: all of it
 export function playSpans(R, from, to, live = ['live']) {
