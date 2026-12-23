@@ -10,9 +10,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: tommy-1, t: "blackbody", b: chromium, BB: "net" }
-          - { n: tommy-2, t: "blackbody", b: chromium, BB: "net" }
-          - { n: tommy-3, t: "blackbody", b: chromium, BB: "net" }
+          - { n: prep, t: "bodyprep", b: chromium }
+          - { n: prepw, t: "bodyprep", b: webkit }
     defaults:
       run:
         working-directory: tests
@@ -26,4 +25,3 @@ jobs:
       - run: xvfb-run -a node run.mjs ${{ matrix.t }}
         env:
           BROWSER: ${{ matrix.b }}
-          BB: ${{ matrix.BB }}

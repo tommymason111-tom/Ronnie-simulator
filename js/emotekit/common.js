@@ -729,6 +729,12 @@ const SURF = new Map();
 function skinPoints(rag) {
   const g = rag.mesh && rag.mesh.geometry; if (!g || !g.attributes.position) return null;
   const P = g.attributes.position, N = g.attributes.normal, mp = g.morphAttributes && g.morphAttributes.position && g.morphAttributes.position[0], mi = rag.mesh.morphTargetInfluences ? rag.mesh.morphTargetInfluences[0] || 0 : 0;
+  // (read straight from the arrays: Joe's neckerchief asks 370 times, every point of him each time, and while it's made ahead of time he's
+  // behind a read-only stand-in (emotes.js readOnly), where each getX goes the long way round: 18 seconds of everybody's game standing
+  // still in the middle of a round. The same numbers either way)
+  const raw = (a) => a && !a.isInterleavedBufferAttribute && !a.normalized && a.itemSize === 3 && a.array instanceof Float32Array ? a.array : null, A = raw(P), B = mp ? raw(mp) : null;
+  if (A && !mp) return { n: P.count, x: (i) => A[i * 3], y: (i) => A[i * 3 + 1], z: (i) => A[i * 3 + 2], N };
+  if (A && B) return { n: P.count, x: (i) => A[i * 3] + B[i * 3] * mi, y: (i) => A[i * 3 + 1] + B[i * 3 + 1] * mi, z: (i) => A[i * 3 + 2] + B[i * 3 + 2] * mi, N };
   return { n: P.count, x: (i) => P.getX(i) + (mp ? mp.getX(i) * mi : 0), y: (i) => P.getY(i) + (mp ? mp.getY(i) * mi : 0), z: (i) => P.getZ(i) + (mp ? mp.getZ(i) * mi : 0), N };
 }
 export function surface(rag, x, y, rad = 0.03) {

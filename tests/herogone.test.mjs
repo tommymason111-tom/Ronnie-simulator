@@ -17,7 +17,8 @@ export default async function () {
     const ev = (f, a) => p.evaluate(f, a);
     // the share of skin-coloured pixels in the middle of his box (his face), from a real screenshot
     const skin = async () => {
-      const r = await ev(() => { const q = document.querySelector('.herobox').getBoundingClientRect(); return { x: q.left, y: q.top, width: q.width, height: q.height }; });
+      const r = await ev(() => { const m = document.documentElement.classList.contains('lob') && window.ronnieHero && window.ronnieHero.mouthScreen(); if (m) { const w = innerWidth * 0.5; return { x: m.x - w / 2, y: m.y - w * 0.62, width: w, height: w }; }      // (the new title: his box is the whole screen, so just round his face)
+        const q = document.querySelector('.herobox').getBoundingClientRect(); return { x: q.left, y: q.top, width: q.width, height: q.height }; });
       const buf = await p.screenshot({ clip: r, timeout: 120000 });
       return ev(async (b64) => { const im = new Image(); im.src = 'data:image/png;base64,' + b64; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
         const g = c.getContext('2d'); g.drawImage(im, 0, 0); const x0 = Math.round(im.width * 0.3), x1 = Math.round(im.width * 0.7), y0 = Math.round(im.height * 0.15), y1 = Math.round(im.height * 0.6);
@@ -39,7 +40,7 @@ export default async function () {
     await vis(true); await sleep(1200); await vis(false); await sleep(1200);
     await check('hidden and shown');
     await ev(() => document.querySelector('#start [data-go="squad"]').click()); await sleep(1200);
-    await ev(() => { const x = document.querySelector('#start .screen.on [data-back], #start .screen.on .back'); x && x.click(); }); await sleep(1500);
+    await ev(() => { const x = document.querySelector('#start .screen.on [data-back], #start .screen.on .back'); x && x.click(); window.__menuShow('title'); }); await sleep(1500);
     await check('MEET THE SQUAD and back');
     await p.setViewportSize({ width: 844, height: 390 }); await sleep(1200); await p.setViewportSize({ width: 390, height: 844 }); await sleep(1500);
     await check('on its side and back');

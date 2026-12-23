@@ -35,7 +35,7 @@ async function warmWebKit(b) {
 export const VR_ON = process.env.VR === '1' || /export const VR_ENABLED = true/.test(fs.readFileSync(path.join(ROOT, 'js/config.js'), 'utf8'));
 export function vrSkip(name) { if (VR_ON) return false; console.log(`skip ${name}: VR disabled (config VR_ENABLED is false; VR=1 runs it with the rs_vr dev toggle)`); return true; }
 // a page on http://game.local/ serving the repo; every crash report the game sends lands in page.crashes (and its __crashNotes in page.notes)
-export async function newPage(browser, { width = 900, height = 560, mobile = false, xr = false, warm = false, dsf = 1, video = null, uname = false } = {}) {
+export async function newPage(browser, { width = 900, height = 560, mobile = false, xr = false, warm = false, dsf = 1, video = null, uname = false, oldmenu = false } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height }, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: dsf, ...(video ? { recordVideo: { dir: video, size: { width, height } } } : {}) });
   const page = await ctx.newPage(); page.errors = []; page.crashes = []; page.notes = [];
   await ctx.routeWebSocket(/workers\.dev/, ws => ws.close());      // (nor its room server: a test's game always uses the local one)
@@ -46,6 +46,7 @@ export async function newPage(browser, { width = 900, height = 560, mobile = fal
   // (RS_SEED=7: the page's Math.random from a seed, so two runs draw the same squad, spawns and spread: what still differs between them is real time, a file arriving sooner or later)
   if (process.env.RS_SEED) await page.addInitScript((seed) => { let a = seed >>> 0; Math.random = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }, +process.env.RS_SEED);
   // (and the username prompt, js/friends.js: friends.test.mjs has it, with { uname: true })
+  if (oldmenu) await page.addInitScript(() => { try { sessionStorage.setItem('rs_oldmenu', '1'); } catch (e) {} });      // (the menu pages from before the new home screen and lobby, js/lobbyui.js: still in the page, for the tests of their own layout)
   if (!uname) await page.addInitScript(() => { try { sessionStorage.setItem('rs_nouname', '1'); } catch (e) {} });
   if (xr || process.env.VR === '1') await page.addInitScript(() => { try { sessionStorage.setItem('rs_vr', '1'); } catch (e) {} });      // (VR's dev toggle: VR is paused)
   // (a load that didn't finish is the browser's to report, not a page error: the game catches each. Chromium says "Failed to
@@ -93,3 +94,10 @@ export async function startGame(page, { place = 'pub', mode = 'roam', dev = fals
 export const sleep = (t) => new Promise(r => setTimeout(r, t));
 // little assertion helper: collects failures instead of stopping at the first
 export function checker(name) { const fails = []; return { ok(cond, msg) { if (!cond) fails.push(msg); }, fails, name }; }
+
+// SEARCH & DESTROY, EVERYBODY DRAWN: the bots' bodies come in behind the shop a piece at a time (snd.js bodyRest, real frames between), and till they're
+// all on, a bot can't hurt you (blind) and has no body to ask about. The game stepped, real frames in between, and the shop's clock put back after. -> how many never came
+export const everybodyDrawn = (page) => page.evaluate(async () => { const s = RS.director.snd, t0 = performance.now(), c0 = s.clock;
+  const left = () => [...s.F.values()].filter(f => f.bot).filter(f => { const c = (s.avatar(f.id) || {}).c; return !(c && c.rag && c.rag.mesh); }).length;
+  while (left() && performance.now() - t0 < 120000) { if (s.H) s.H.ends += 1 / 30; RS.sim(1 / 30); await new Promise(r => requestAnimationFrame(r)); }
+  if (s.H && s.H.due != null) s.H.due += s.clock - c0; return left(); });

@@ -34,6 +34,7 @@ import { buildPub } from './levels/pub.js';
 import { buildSupermarket } from './levels/supermarket.js';
 import { buildRestaurant } from './levels/restaurant.js';
 import { preloadModels, FLOOR } from './ragdoll.js';
+import { prepAhead } from './bodyprep.js';
 import { SQUAD } from './squad.js';
 import { modelFor } from './rig.js';
 import { buildGarden } from './levels/garden.js';
@@ -61,7 +62,8 @@ import { juice } from './juice.js';      // (flashes, shakes, pops, hit-stop: ev
 import { Imposter } from './imposter.js';
 import { BossFight } from './boss.js';      // (BOSS FIGHT)
 import { PropHunt } from './prophunt.js';
-import { SearchDestroy } from './snd.js';      // (SEARCH AND DESTROY)
+import { SearchDestroy, sndAhead } from './snd.js';      // (SEARCH AND DESTROY)
+import { gunsAhead, firstGuns } from './gunsahead.js';
 import { holdAim, holdPlace, holdHands, holdLetGo, underHand, underAfter } from './tphold.js';      // (a gun in someone else's hands: their body and it one thing)
 import { svg as iconSvg, theme as modeTheme } from './menuart.js';      // (the modes' own screens: drawn icons, each mode's look)
 import { createReadyCheck } from './readycheck.js';      // (READY CHECK before a room's new game)      // (PROP HUNT)
@@ -79,6 +81,7 @@ import { preloadInkTurkey } from './inkfilm.js';      // (Ben's film: your body'
 
 // start downloading everyone's 3D model now, while the menu is still up
 const MEDIA_ON = false;      // the DJ booth / music and the TVs (off for now)
+prepAhead([modelFor(TOMMY_DEF).url]);      // (and how Tommy's hands measure: his body's made in every game, playing or not, the moment it starts)
 const MODEL_LOAD = preloadModels([modelFor(TOMMY_DEF).url, ...Object.values(SQUAD).filter(d => !d.playerOnly && d.model).map(d => modelFor(d).url)], (k, n) => window.LoadArt && window.LoadArt.bar.step(0.04 + 0.34 * k / n, 0.04 + 0.34 * Math.min(1, (k + 1) / n), 4));   // (Ronnie's body only loads if someone plays as him)
 // ONE PAGE, GAME AFTER GAME (2.31.261, the owner: "everything stays within the game... like an app"). Everything below
 // runs once per game (runGame): leaving it (MAIN MENU, back to the room's lobby, CHANGE on the PLAY panel) takes it all
@@ -140,12 +143,13 @@ window.__memNet = (room, place) => {
 } })();
 // the last game's world, swept up before anything else is made (memory.js clearOut): as a game ends, and again behind the
 // loading screen before the next one's built (then for 1.5s at most). As one ends it's done in the gaps, nobody waiting on it: the menus never stop for it. (window.__swept: whoever else wants to start on a clean page)
-function sweepUp(ms = 0) { return (window.__swept = (ms ? new Promise(r => setTimeout(r, ms)) : Promise.resolve()).then(() => clearOut(renderer, [window.__lastScene], ms ? { ms: 8000, each: SAFARI ? 4 : 8, nap: 40, stop: () => GAME.busy } : {})).catch(() => -1)); }
+function sweepUp(ms = 0) { return (window.__swept = (ms ? new Promise(r => setTimeout(r, ms)) : Promise.resolve()).then(() => clearOut(renderer, [window.__lastScene, window.__lastStage], ms ? { ms: 8000, each: SAFARI ? 4 : 8, nap: 40, stop: () => GAME.busy } : {})).catch(() => -1)); }
 async function runGame(SEL) {
 // ...and make sure everyone's actually arrived before the game starts (so nobody's invisible)
 { const st = document.getElementById('status'); let done = false;
   setTimeout(() => { if (!done && st) st.textContent = 'Getting the squad ready…'; }, 400);
   window.__ls && window.__ls('squad');
+  if (SEL.mode === 'snd') setTimeout(() => gunsAhead(firstGuns()), 0);      // (Search & Destroy's guns and their pictures: made a gun at a time while the level comes in)
   await Promise.race([MODEL_LOAD, new Promise(r => setTimeout(r, 25000))]); done = true;
   if (NEW_ITEMS) await Promise.race([preloadItems(SEL.place), new Promise(r => setTimeout(r, 15000))]);      // (the new item models a place shows from the start, when they're on: newitems.js)
   // (the place is built in one go next: tick the step and let it be drawn first. The loading animations keep going
@@ -2071,6 +2075,7 @@ renderer.setAnimationLoop(() => { if (window.__glLost) return; try { frame(); } 
 // Debug handle for testing in a desktop browser console.
 // ---------------- multiplayer: the room was set up on the menu (SOLO / MULTIPLAYER), this carries it on ----------------
 const net = (window.ronnieMP && window.ronnieMP.net) || new Net();
+if (SEL.mode === 'snd' && !vrOn()) sndAhead(net.char || 'ronnie');      // (Search & Destroy: your own arms and the bomb, made now and not as PLAY's tapped)
 const NET_ON0 = { ...net.on };      // (the menus' own handlers for the room: put back when this game ends, exitGame)
 function meterFace() { try { return net.connected && net.char ? net.char : 'ronnie'; } catch (e) { return 'ronnie'; } }      // (whose face the eat meter shows)
 const faceLanded = () => { G.wristDirty = true; }; onFaceLoad(faceLanded);
@@ -2089,7 +2094,7 @@ net.char = net.char || (window.ronnieMP && window.ronnieMP.char().id) || 'ronnie
   // (and the room's options, and whether it's locked or full: only the lobby did that, so anyone could walk into a locked
   // room's game, and a late arrival played by the normal rules, not the room's)
   const roomDoor = (m) => { const R = window.ronnieMP || {}; if (!net.host || !R.role || !window.__roomOpts) return true;
-    if ((R.locked && !m.back) || net.players.size + 1 > Math.min(net.max || 20, roomNum('max'))) { net.send({ t: 'kick', to: m.id, why: R.locked && !m.back ? 'locked' : 'full' }); return false; }
+    const shut = R.locked && !m.mate; if (shut || net.players.size + 1 > Math.min(net.max || 20, roomNum('max'))) { net.send({ t: 'kick', to: m.id, why: shut ? 'locked' : 'full' }); return false; }
     net.send({ t: 'ropts', to: m.id, o: { ...window.__roomOpts }, lock: R.locked ? 1 : 0 }); return true; };
   // (sentDefs cleared: someone new needs the looks of everyone already about, e.g. Run the Pub's crowd, sent again)
   // (the game being played, for someone joining or coming back: while it's still loading the director's on its own
@@ -2099,7 +2104,10 @@ net.char = net.char || (window.ronnieMP && window.ronnieMP.char().id) || 'ronnie
   // someone waiting in the room asking what's on (they missed the start, or came back to the lobby): the host tells them
   // (not once the game's over: they'd load into a finished game on their own. They keep asking, and come in to the next one)
   net.on.whatgame = (m, p) => { if (net.host && p && p.id && !G.over) net.send({ t: 'setup', to: p.id, place: room.placeId, mode: hostMode(), warm: warm ? 1 : 0 }); };
-  net.on.leave = () => { chip(); window.__rc && window.__rc.left(); }; net.on.status = () => chip();
+  net.on.leave = () => { chip(); window.__rc && window.__rc.left(); };
+  // (back in after a dropped line: the game that's on asks the host how things stand there and then, not at the next frame drawn. After
+  // whatever else the room's welcome says: hosting may have moved on)
+  net.on.status = (s) => { chip(); if (s === 'connected') queueMicrotask(() => { for (const d of [director.prophunt, director.imposter, director.snd]) if (d && d.askBack) d.askBack(); }); };
   // (out of the room for good: the game carries on, on your own, and says so instead of the room chip just going)
   net.on.gone = (why) => { chip(); try { sessionStorage.removeItem('rs_inroom'); } catch (e) {} showBanner('\uE060 ' + (why === 'replaced' ? 'OPEN ON ANOTHER TAB' : 'LOST THE ROOM'), why === 'replaced' ? 'THIS ROOM IS OPEN SOMEWHERE ELSE' : 'PLAYING ON YOUR OWN NOW'); };
   window.__rc = createReadyCheck({ net, start: (id) => startForAll(id), modeName: (id) => (PAUSE_MODES[id] ? PAUSE_MODES[id][1] : String(id).toUpperCase()), inVR: () => renderer.xr.isPresenting, portrait: (ch) => './assets/portraits/' + String(ch || 'ronnie').replace(/[^a-z0-9_]/gi, '') + '.webp' + (window.FACE_V || '') });

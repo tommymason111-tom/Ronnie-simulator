@@ -1,0 +1,34 @@
+// HOW EVERYBODY'S HANDS HOLD EVERY GUN, WORKED OUT BEFOREHAND (js/fparms.js `shipped`): runs the game, has it fit each person's own hands to
+// THE BOMB and every gun in Search & Destroy the way it does on a phone that's never played, and keeps exactly what it worked out (the same
+// numbers it would keep on that phone), a file a person: assets/squad/fpfits/<who>.json { fmt, url, hands, fits: { 'R|<grip>': { s: the hold, t: the shape, f: the fit } } }
+//   node tools/hands/fpfits.mjs [who,who]
+// Again after a change to a gun, to its hold (js/sndguns.js fpGrips), to the fitter (js/grips.js) or to anybody's hands: till then the game sees
+// the file isn't for them and fits its own, and tests/fpfits.test.mjs says so. The food guns (a setting) aren't in it: fitted on the phone, as ever.
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), DIR = path.join(ROOT, 'assets/squad/fpfits');
+const { launch, newPage, startGame } = await import(path.join(ROOT, 'tests/lib/game.mjs'));
+const chars = (process.argv[2] || 'tommy,ronnie,ethan,ben,lewis,chloe,aidanw,aidan,dylan,ian,oliver,noah,harry,alfie,connor,joe').split(',');
+const b = await launch(); let bad = 0;
+try {
+  const p = await newPage(b, { width: 390, height: 844, mobile: true });
+  await p.addInitScript(() => { globalThis.__FPFITS = []; try { sessionStorage.setItem('rs_fpship', '0'); localStorage.removeItem('rs_fpfits1'); } catch (e) {} window.requestIdleCallback = (f) => setTimeout(() => f({ timeRemaining: () => 50 }), 0); });
+  p.on('console', m => { if (/fparms/.test(m.text())) console.log('  ', m.text().slice(0, 300)); });
+  await startGame(p, { place: 'pub', mode: 'snd' });
+  await p.evaluate(() => RS.renderer.setAnimationLoop(null));
+  fs.mkdirSync(DIR, { recursive: true });
+  for (const ch of chars) {
+    const r = await p.evaluate(async (ch) => { const A = RS.fpArms, body = A.use(ch), wait = (ms) => new Promise(r => setTimeout(r, ms)); RS.net.char = ch; A.hush = null;      // (the game goes on asking for whoever you are; the round goes on too, and none's worked out in one)
+      for (let i = 0; i < 1500 && !body.ready && !body.failed; i++) await wait(20); if (!body.ready) return { n: 0, want: -1, out: [] };
+      let want = 0; const pre = A.prefit; A.prefit = function (l, f) { want = l.filter(x => x && x.grip).length; A.__list = l.filter(x => x && x.grip); return pre.call(this, l, f); }; try { RS.director.snd.fpPrefit(); } finally { A.prefit = pre; }
+      for (let i = 0; i < 6000 && !A.__list.every(x => A.fitted(x.S, x.grip)); i++) await wait(20);
+      return { want, left: A.__list.filter(x => !A.fitted(x.S, x.grip)).length, out: globalThis.__FPFITS.filter(e => e.ch === ch) }; }, ch);
+    if (r.out.length !== r.want) { bad++; console.log(ch, 'NOT ALL FITTED:', r.out.length, 'of', r.want, 'still waiting', r.left); if (!r.out.length) continue; }
+    const e0 = r.out[0], fits = {}; for (const e of r.out) fits[e.k] = { s: e.s, t: e.t, f: e.f };
+    const f = path.join(DIR, ch + '.json'); fs.writeFileSync(f, JSON.stringify({ fmt: 1, url: e0.url, hands: e0.hands, fits }) + '\n');
+    console.log(ch, r.out.length, 'holds', fs.statSync(f).size, 'bytes');
+  }
+  if (p.errors.length) { bad++; console.log('page errors', p.errors.slice(0, 3)); }
+} finally { await b.close(); }
+process.exit(bad ? 1 : 0);

@@ -216,6 +216,7 @@ const onGun = (rag, g) => {
   return out; };
 // his own arms (first person) on each gun
 async function gunsMine(p, guns, fn) {
+  await p.evaluate(() => { RS.fpArms.hush = null; });      // (his new hands' holds aren't in the file: worked out at once, round or no round)
   await p.waitForFunction(() => RS.fpArms && RS.fpArms.ok && !RS.fpArms.pending, null, { timeout: 180000 });
   await p.evaluate(() => { RS.renderer.setAnimationLoop(null); const s = RS.director.snd; s.startT = 0;
     for (let i = 0; i < 600 && s.phase !== 'live'; i++) { if (s.phase === 'buy') { if (s.closePicker) s.closePicker(); if (s.H) s.H.ends = s.clock; } RS.sim(1 / 30); }

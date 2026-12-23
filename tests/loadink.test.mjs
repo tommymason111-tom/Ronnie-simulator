@@ -49,7 +49,8 @@ async function scenes(b, C) {
       C.ok(r.drift === r.clouds && r.clouds >= 5, `${tag}: ${r.drift} of ${r.clouds} clouds drift`); C.ok(!r.low, `${tag}: ${r.low} things cross the pint`);
       const pets = r.who.filter(w => /curly|black/.test(w)).length; C.ok(pets === (place === 'garden' ? 2 : 0), `${tag}: ${pets} dogs`); C.ok(r.who.length - pets >= 2, `${tag}: only ${r.who}`);
       r.feet.forEach((x, i) => { const [l, t, rr, bt] = r.rects[i]; C.ok(t > 844 * 0.3 && bt < 844, `${tag}: ${r.who[i]} is off the screen (${r.rects[i]})`); for (let j = 0; j < i; j++) C.ok(Math.abs(x - r.feet[j]) > (/curly|black/.test(r.who[i] + r.who[j]) ? 26 : 30), `${tag}: ${r.who[i]} stands in ${r.who[j]}`); });
-      const z = await p.evaluate(async () => { LoadArt.stop(); document.getElementById('loadscreen').classList.remove('on'); for (let i = 0; i < 100 && LoadInk.leaving; i++) await new Promise(r => setTimeout(r, 50)); const k = document.querySelector('.lsink'); return { left: k.children.length, urls: window.__urls.size, an: document.getAnimations().filter(a => k.contains(a.effect.target)).length, ink: document.getElementById('loadscreen').classList.contains('ink'), job: !!LoadInk.job }; });
+      const z = await p.evaluate(async () => { LoadArt.stop(); document.getElementById('loadscreen').classList.remove('on'); for (let i = 0; i < 100 && LoadInk.leaving; i++) await new Promise(r => setTimeout(r, 50)); for (let i = 0; i < 100 && window.__urls.size; i++) await new Promise(r => setTimeout(r, 100));      // (the lobby's character model being unpacked holds a few of its own for a moment: js/lobby3d.js ahead)
+        const k = document.querySelector('.lsink'); return { left: k.children.length, urls: window.__urls.size, an: document.getAnimations().filter(a => k.contains(a.effect.target)).length, ink: document.getElementById('loadscreen').classList.contains('ink'), job: !!LoadInk.job }; });
       C.ok(!z.left && !z.urls && !z.an && !z.ink && !z.job, `${tag}: not all let go of: ${JSON.stringify(z)}`);
     } }
   // got ready ahead, then shown: not fetched twice; and turned round part way through: the same time of day, the new shape
@@ -81,9 +82,9 @@ async function sizes(b, C) {
 
 function files(C) {
   const R = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), D = path.join(R, 'assets/ink/loading'), m = fs.readFileSync(path.join(R, 'js/loadink.js'), 'utf8').match(/const PICS = (\{.*?\});/), P = JSON.parse(m[1]), md5 = (...f) => { const h = crypto.createHash('md5'); for (const x of f) h.update(fs.readFileSync(path.join(D, x))); return h.digest('hex').slice(0, 8); }; let most = 0, n = 0;
-  for (const place in PL) for (const mood of PL[place]) for (const sh of 'abcdefgsr') { const k = `${place}_${mood}_${sh}`; if (!P[k] || !fs.existsSync(path.join(D, k + '.webp')) || !fs.existsSync(path.join(D, k + '.bin'))) { C.ok(false, `${k}: no picture`); continue; } n++;
+  for (const place in PL) for (const mood of place === 'pub' ? [...PL[place], 'day_joe'] : PL[place]) for (const sh of 'abcdefgsr') { const k = `${place}_${mood}_${sh}`; if (!P[k] || !fs.existsSync(path.join(D, k + '.webp')) || !fs.existsSync(path.join(D, k + '.bin'))) { C.ok(false, `${k}: no picture`); continue; } n++;
     C.ok(P[k][0] === md5(k + '.webp', k + '.bin'), `${k}: listed under an old print (run tools/loadcast/bake_load.mjs)`); const kb = (fs.statSync(path.join(D, k + '.webp')).size + fs.statSync(path.join(D, k + '.bin')).size) / 1024; most = Math.max(most, kb); C.ok(kb < 650, `${k}: ${Math.round(kb)} KB to fetch`); }
-  for (const sh of 'abcdefgsr') { const f = `small_${sh}.json`, o = JSON.parse(fs.readFileSync(path.join(D, f), 'utf8')); C.ok(P['small_' + sh][0] === md5(f), `${f}: listed under an old print`); C.ok(Object.keys(o).length === 8 && fs.statSync(path.join(D, f)).size < 40 * 1024, `${f}: ${Object.keys(o).length} stand-ins, ${fs.statSync(path.join(D, f)).size} bytes`); }
+  for (const sh of 'abcdefgsr') { const f = `small_${sh}.json`, o = JSON.parse(fs.readFileSync(path.join(D, f), 'utf8')); C.ok(P['small_' + sh][0] === md5(f), `${f}: listed under an old print`); C.ok(Object.keys(o).length === 9 && fs.statSync(path.join(D, f)).size < 40 * 1024, `${f}: ${Object.keys(o).length} stand-ins, ${fs.statSync(path.join(D, f)).size} bytes`); }
   console.log(`  ${n} pictures, the biggest load ${Math.round(most)} KB`);
 }
 

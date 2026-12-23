@@ -29,7 +29,7 @@
 //   - fakes: the developer test room's fake players fill seats (bots make up the rest), buy guns, walk, shoot, plant
 // SND_ONLY=maps,fill,guns,solo,teams,phone2,pc,quest,mp,fakes (default all; teams: just the phone's PICKING TEAMS / shop / spectate / site / bang, also in solo), PLACES=pub,shop,garden (for maps)
 import fs from 'fs';
-import { launch, newPage, startGame, sleep, checker } from './lib/game.mjs';
+import { launch, newPage, startGame, sleep, checker, everybodyDrawn } from './lib/game.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';
 
 const TXT = fs.readFileSync(new URL('./lib/textcheck.js', import.meta.url), 'utf8'), BTN = fs.readFileSync(new URL('./lib/btncheck.js', import.meta.url), 'utf8');
@@ -82,7 +82,7 @@ const btnProblems = async (p, scope) => { await p.evaluate(BTN); return p.evalua
 async function soloGame(b, { place = 'garden', width = 390, height = 844, mobile = true } = {}) {
   const p = await newPage(b, { width, height, mobile });
   await startGame(p, { place, mode: 'snd' }); await ev(p, HELP);
-  await ev(p, () => { RS.renderer.setAnimationLoop(null); const s = T.s(); s.startT = 0; for (let i = 0; i < 60 && s.phase !== 'buy'; i++) RS.sim(1 / 30); });
+  await ev(p, () => { RS.renderer.setAnimationLoop(null); const s = T.s(); s.startT = 0; for (let i = 0; i < 200 && !(s.phase === 'buy' && s.pickOpen); i++) RS.sim(1 / 30); s.botsIn(99); });      // (the bots come in one at a time behind the shop: all here now)
   return p;
 }
 // (a poll that does something each time round: re-standing on a spot while the network catches up, say)
@@ -217,9 +217,9 @@ async function maps(b, place, C) {
 async function fill(b, C) {
   const p = await soloGame(b, { place: 'pub', width: 640, height: 400, mobile: false });
   try {
-    const r = await ev(p, () => { const s = T.s(), out = {}, CH = ['lewis', 'noah', 'chloe', 'harry', 'oliver', 'dylan', 'connor', 'ethan', 'ian', 'alfie', 'ben'];
+    const r = await ev(p, () => { const s = T.s(), out = {}, CH = ['lewis', 'noah', 'chloe', 'harry', 'oliver', 'dylan', 'connor', 'ethan', 'ian', 'alfie', 'ben', 'joe'];
       const people = (ids) => ids.map((id, i) => ({ id, name: 'P' + id, char: CH[i % CH.length] }));
-      const count = () => { const F = [...s.F.values()], t = (x) => F.filter(f => f.team === x), hum = F.filter(f => !f.bot), bots = F.filter(f => f.bot);
+      const count = () => { if (s.botsIn) s.botsIn(99); const F = [...s.F.values()], t = (x) => F.filter(f => f.team === x), hum = F.filter(f => !f.bot), bots = F.filter(f => f.bot);
         return { R: t('R').length, B: t('B').length, hR: t('R').filter(f => !f.bot).length, hB: t('B').filter(f => !f.bot).length, bots: bots.length, people: hum.length, tags: bots.every(f => /^\uE027 /.test(f.name)), chars: new Set(F.map(f => f.char)).size === F.length, puppets: s.puppets.size }; };
       for (const n of [1, 2, 5, 11, 17, 20]) { const ids = ['me', ...Array.from({ length: n - 1 }, (_, i) => 'p' + (i + 1))]; s.roster = () => people(ids); s.H = null; s.phase = 'wait'; s.hostStart(); out[n] = count(); }
       // between rounds: two of us, then five more join, then four leave (all from one side: the teams are evened up)
@@ -248,6 +248,7 @@ async function guns(b, C) {
   try {
     // (the map's own pick-ups out of it, as in solo(): stood on a health kit, the 10 a hit took was eaten straight back
     // and "a hit the host was told about" read 0, one game in twenty)
+    const nd = await everybodyDrawn(p); C.ok(!nd, `guns: ${nd} bots never drawn`);
     await ev(p, () => { const s = T.s(); s.closePicker(); s.botsFrozen = true; s.H.ends = s.clock; T.step(0.3); s.noCheck = true; for (const q of s.pk) { q.on = false; q.back = 0; } });
     for (const g of GUN_IDS) {
       const r = await ev(p, (g) => { const s = T.s(), G = s.curG.call({ my: { gun: g } }), out = { g };
@@ -611,6 +612,13 @@ async function solo(b, C) {
     C.ok(buy.closed && buy.kept === 'mustard' && buy.shopBtn && buy.reopen, `solo: CLOSE didn't close the shop (keeping the guns), or SHOP didn't open it again: ${JSON.stringify(buy)}`);
     C.ok(buy.monstor.gun === 'monstor' && buy.monstor.mag === 30, `solo: the rifle: ${JSON.stringify(buy.monstor)}`);
     // ---- live: shooting a bot stood in front of me
+    // (GO held for a slow phone: WAITING FOR and the longest it can say, on the shop's bar and on the one at the top with the shop shut, nothing cut or on top of anything)
+    for (const w of ['THE ENEMIES', 'MWMWMWMWMWMW']) for (const open of [true, false]) { const seen = await ev(p, ([w, open]) => { const s = T.s(); Object.defineProperty(s, 'goWait', { configurable: true, get: () => w, set() {} }); if (open) { if (!s.pickOpen) s.openPicker(); } else s.closePicker(); s.H.ends = s.clock + 9; T.step(0.5);
+        const e = document.querySelector(open ? '#sd-pick .rb .rt small' : '#sd-top .mid small'), r = e && e.getBoundingClientRect(), box = document.querySelector(open ? '#sd-pick .rb' : '#sd-top').getBoundingClientRect(); return { t: e && e.textContent, cut: !!e && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow !== 'visible', l: r && Math.round(r.left), r: r && Math.round(r.right), bl: Math.round(box.left), br: Math.round(box.right), W: innerWidth }; }, [w, open]);
+      const tp = await textProblems(p, open ? '#sd-pick' : '#sd-ui'); console.log('  snd waiting:', JSON.stringify(seen), JSON.stringify(tp.slice(0, 3))); if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + `/snd-wait-${open ? 'shop' : 'top'}-${w.length}.png` });
+      C.ok(seen.t === 'WAITING FOR ' + w && !seen.cut && seen.l >= 0 && seen.r <= seen.W && seen.bl >= 0 && seen.br <= seen.W && !tp.length, `solo: WAITING FOR ${w} doesn't fit (${open ? 'the shop' : 'the top bar'}): ${JSON.stringify([seen, tp.slice(0, 3)])}`); }
+    await ev(p, () => { const s = T.s(); delete s.goWait; s.goWait = ''; s.closePicker(); s.H.ends = s.clock + 9; T.step(0.2); });
+    const nd = await everybodyDrawn(p); C.ok(!nd, `solo: ${nd} bots never drawn`);
     const shoot = await ev(p, () => { const s = T.s(); s.closePicker(); s.botsFrozen = true; s.H.ends = s.clock; T.step(0.8); const me = s.mine();
       const e = T.target(6), head = s.headOf(e.id, new RS.THREE.Vector3());
       const mag0 = s.my.mag, hp0 = e.hp; T.press('#sd-ui .fire'); T.step(0.05);
@@ -773,6 +781,7 @@ async function solo(b, C) {
   // ---- the phone's HUD (a fresh game): live with a primary, a gun to take, then out (the recap, the look at who got you) and watching
   const q = await soloGame(b, { place: 'pub' });
   try {
+    const nd = await everybodyDrawn(q); C.ok(!nd, `phone: ${nd} bots never drawn`);
     await ev(q, () => { const s = T.s(); T.rich(); s.pickGun('monstor'); s.closePicker(); s.botsFrozen = true; s.H.ends = s.clock; T.step(0.5); const h = RS.player.head; s.hostDrop('baguette', h.x + 0.4, h.z); T.step(0.2); });
     await sleep(3500); await ev(q, () => { T.clearPops(); T.step(0.3); });
     const t = await textProblems(q), bt = await btnProblems(q, '#sd-ui');
@@ -842,6 +851,7 @@ async function phoneSide(b, C) {
     await sleep(600); const t = await textProblems(p, '#sd-pick'), bt = await btnProblems(p, '#sd-pick');
     C.ok(!t.length, `phone on its side: the shop's text: ${JSON.stringify(t.slice(0, 3))}`); C.ok(!bt.length, `phone on its side: the shop's buttons: ${JSON.stringify(bt.slice(0, 3))}`);
     if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/snd-shop-side.png' });
+    const nd = await everybodyDrawn(p); C.ok(!nd, `phone on its side: ${nd} bots never drawn`);
     await ev(p, () => { const s = T.s(); s.pickGun('cheese'); s.closePicker(); s.botsFrozen = true; s.H.ends = s.clock; T.step(0.5); }); await sleep(3500); await ev(p, () => { T.clearPops(); T.step(0.3); });
     const t2 = await textProblems(p), bt2 = await btnProblems(p, '#sd-ui');
     C.ok(!t2.length, `phone on its side: text on text: ${JSON.stringify(t2.slice(0, 3))}`); C.ok(!bt2.length, `phone on its side: buttons: ${JSON.stringify(bt2.slice(0, 3))}`);

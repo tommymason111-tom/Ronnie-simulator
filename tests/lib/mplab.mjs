@@ -11,7 +11,7 @@ import { launch, newPage, sleep, ROOT } from './game.mjs';
 import { ev, openMenu, hostRoom, joinRoom, readyUp, pickGame, tapIn } from './room.mjs';
 
 const METER = fs.readFileSync(ROOT + '/tests/lib/netmeter.js', 'utf8'), PILOT = fs.readFileSync(ROOT + '/tests/lib/autopilot.js', 'utf8');
-export const CHARS = ['lewis', 'chloe', 'ethan', 'harry', 'noah', 'oliver', 'dylan', 'connor', 'alfie', 'ben', 'ian', 'aidanw'];
+export const CHARS = ['lewis', 'chloe', 'ethan', 'harry', 'noah', 'oliver', 'dylan', 'connor', 'alfie', 'ben', 'ian', 'aidanw', 'joe'];
 export const NAMES = ['HOSTY', 'BETH', 'KAZ', 'MO', 'JAY', 'PRIYA', 'SAM', 'ZOE', 'RAF', 'LEX', 'TIA', 'DEV'];
 export const pct = (a, q) => { if (!a.length) return 0; const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(q * s.length))]; };
 export const log = (...a) => { if (process.env.VERBOSE !== '0') console.log('  ', ...a); };

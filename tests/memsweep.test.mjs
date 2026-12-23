@@ -164,7 +164,7 @@ async function tour(C, list) {
         // MAIN MENU from the pause menu (the title, on the same page since 2.31.261: tests/noreload.test.mjs)
         await p.evaluate(() => document.getElementById('menu-btn').click()); await sleep(500);
         await p.evaluate(() => document.getElementById('pause-quit').click());
-        await p.waitForFunction(() => { const s = document.querySelector('#start .screen.on'); return s && s.dataset.s === 'title' && !window.RS; }, null, { timeout: 60000 }).catch(() => {});
+        await p.waitForFunction(() => { const s = document.querySelector('#start .screen.on'); return s && ['title', 'players'].includes(s.dataset.s) && !window.RS; }, null, { timeout: 60000 }).catch(() => {});
       } catch (e) { C.ok(false, `tour ${i + 1} ${place}/${mode}: ${String(e.message).slice(0, 300)}`); break; }
     }
   } catch (e) { C.ok(false, `tour: ${String(e.message).slice(0, 300)}`); }

@@ -1,4 +1,4 @@
-// A BUSY LOBBY, through the real room server (run locally). LOBBY20_ONLY=full,leave,back,spoof,ingame,ver,slow picks parts.
+// A BUSY LOBBY, through the real room server (run locally). LOBBY20_ONLY=full,leave,back,mates,spoof,ingame,ver,slow picks parts.
 //  full:  twenty in a room (four real games on upright phones, one a 12-letter name, and sixteen light players from
 //         lib/bots.mjs): everyone's card on every phone, nothing off the side or covered (a long name pushed the third
 //         column off the screen), a guest's READY button says it's ready, START waits for everyone, the 21st is turned
@@ -8,6 +8,8 @@
 //         runs on their phone (it loaded as a guest's, so nobody ran it: the clock never moved)
 //  back:  the host comes back from a game (their page reloads into the lobby and the room hands hosting on meanwhile):
 //         exactly one host afterwards, and it's them (both used to think they were the host)
+//  mates: a locked room lets a mate back in whose line dropped or whose page reloaded (it turned them away), and nobody the
+//         host's kicked, or who's new, however often they try
 //  spoof: a message that carries its own "f" (who it's from: the room puts that at the front) is still from whoever sent
 //         it: no nameless extra player (the Boss Fight's drops and Ian's food made one in everyone's game), and a guest
 //         can't pass off a kick as the host's
@@ -24,7 +26,7 @@ import { startRoomHost } from './lib/roomhost.mjs';
 import { startBot } from './lib/bots.mjs';
 import WebSocket from 'ws';
 import { ev, openMenu, hostRoom, joinRoom, readyUp, pickGame, tapIn, freeRun } from './lib/room.mjs';
-const ONLY = (process.env.LOBBY20_ONLY || process.env.LOBBY12_ONLY || 'full,leave,back,spoof,ingame,ver,slow').split(',');
+const ONLY = (process.env.LOBBY20_ONLY || process.env.LOBBY12_ONLY || 'full,leave,back,mates,spoof,ingame,ver,slow').split(',');
 const BTN = fs.readFileSync(new URL('./lib/btncheck.js', import.meta.url), 'utf8'), TXT = fs.readFileSync(new URL('./lib/textcheck.js', import.meta.url), 'utf8');
 const PHONE = { width: 390, height: 844, mobile: true };
 const lob = (p) => ev(p, () => ({ role: ronnieMP.role, host: !!(ronnieMP.net && ronnieMP.net.host), go: document.querySelector('#room-go').style.display !== 'none', ready: document.querySelector('#room-ready').style.display !== 'none', opts: !document.querySelector('#room-opts-btn').hidden, kick: document.querySelectorAll('#room-players [data-kick]').length, hostTag: [...document.querySelectorAll('#room-players .rp')].filter(e => [...e.querySelectorAll('.tag')].some(t => t.textContent === 'HOST')).map(e => e.querySelector('b').textContent) }));
@@ -108,6 +110,31 @@ export default async function () {
       C.ok(hosts[0] === 'HOSTY', `the host coming back from a game isn't the host any more: ${hosts}`);
       await done();
     }
+    if (ONLY.includes('mates')) {
+      const H = await fresh(); H.pname = 'HOST'; const code = await hostRoom(H, 'HOSTY', 'lewis');
+      const G = await fresh(); G.pname = 'GUEST'; await joinRoom(G, code, 'GUESTY', 'chloe'); const gid = await ev(G, () => ronnieMP.net.id);
+      await ev(H, () => document.querySelector('#room-opts [data-lock]').click()); C.ok(await ev(H, () => !!ronnieMP.locked), 'mates: the room isn\'t locked');
+      // in: both of them see each other, and still do a few seconds later (being turned away comes after getting in)
+      const hush = () => ev(G, () => { document.querySelector('#mp-status2').textContent = ''; });
+      const settled = async () => { await sleep(1500); await G.waitForFunction(() => window.ronnieMP && (ronnieMP.net && ronnieMP.net.connected && ronnieMP.net.status === 'on' || /locked/i.test(document.querySelector('#mp-status2').textContent)), null, { timeout: 40000, polling: 200 }).catch(() => {}); await sleep(4000); };
+      const back = async (how) => { await settled();
+        const g = await ev(G, () => ({ on: !!(ronnieMP.net && ronnieMP.net.status === 'on'), locked: !!ronnieMP.locked, msg: document.querySelector('#mp-status2').textContent })), h = await ev(H, (id) => ({ sees: ronnieMP.net.players.has(id), locked: !!ronnieMP.locked }), gid); C.ok(g.on && g.locked && h.sees && h.locked, `mates: ${how}, a mate isn't let back into the locked room: ${JSON.stringify({ g, h })}`); return g.on; };
+      const again = async () => { await hush(); await ev(G, (c) => MenuCore.join(c), code); await settled(); };
+      // (turned away: let in again with the lock off, so the next part starts with them in)
+      const inAgain = async () => { await ev(H, () => document.querySelector('#room-opts [data-lock]').click()); await again(); await ev(H, () => document.querySelector('#room-opts [data-lock]').click()); };
+      await hush(); await ev(G, () => ronnieMP.net.ws.close()); if (!await back('their line dropped')) await inAgain();
+      await hush(); await ev(G, () => ronnieMP.net.lost(true)); if (!await back('their line dropped and the room never heard')) await inAgain();
+      await G.reload({ timeout: 240000, waitUntil: 'domcontentloaded' }); await G.waitForFunction(() => !!(document.querySelector('.playbtn') && window.ronnieMenu), null, { timeout: 120000, polling: 300 }); await sleep(2500);
+      if (!await ev(G, () => !!ronnieMP.net)) await ev(G, () => { const r = document.querySelector('#rejoin-btn'); if (!r.hidden) r.click(); }); await back('their page reloaded');
+      // somebody new, twice: the second time the room server says they've been before
+      const sneak = () => new Promise((r) => { const ws = new WebSocket(`${host.url}/room/${code}?name=SNEAKY&pid=sneaky1234`), t = setTimeout(() => { ws.close(); r('let in'); }, 8000); ws.on('error', () => {}); ws.on('message', (d) => { const m = JSON.parse(d); if (m.t === 'kick') { clearTimeout(t); ws.close(); r(m.why); } }); });
+      for (const n of [1, 2]) { const w = await sneak(); C.ok(w === 'locked', `mates: somebody new, try ${n}: ${w}`); await sleep(500); }
+      // the host's KICK: out, and out again when they come back with the code
+      if (!await ev(G, () => !!(ronnieMP.net && ronnieMP.net.status === 'on'))) await inAgain();
+      await ev(H, (id) => MenuCore.kick(id), gid); await G.waitForFunction(() => !ronnieMP.net, null, { timeout: 20000, polling: 200 }).catch(() => {}); C.ok(await ev(G, () => !ronnieMP.net), 'mates: the kick didn\'t reach them'); await sleep(1000);
+      for (const n of [1, 2]) { await again(); const g = await ev(G, () => ({ out: !ronnieMP.net, msg: document.querySelector('#mp-status2').textContent })), h = await ev(H, (id) => ronnieMP.net.players.has(id), gid); C.ok(g.out && /locked/i.test(g.msg) && !h, `mates: kicked, and back in the locked room on try ${n}: ${JSON.stringify({ g, h })}`); }
+      await done();
+    }
     if (ONLY.includes('spoof')) {
       const H = await fresh(); H.pname = 'HOST'; const code = await hostRoom(H, 'HOSTY', 'lewis');
       const G = await fresh(); G.pname = 'GUEST'; await joinRoom(G, code, 'GUESTY', 'chloe');
@@ -130,6 +157,8 @@ export default async function () {
       const X = await fresh(); X.pname = 'LOCKEDOUT'; await tryJoin(X, 'NOSY');
       const x = await ev(X, () => ({ out: !ronnieMP.net, msg: document.querySelector('#mp-status2').textContent, loading: document.body.classList.contains('ready') || document.getElementById('loadscreen').classList.contains('on') }));
       C.ok(x.out && /locked/i.test(x.msg) && !x.loading, `someone got into a locked room's game: ${JSON.stringify(x)}`);
+      // (trying twice doesn't open it: the room server calls anyone who's had the code before 'back')
+      for (const n of [1, 2]) { const w = await new Promise((r) => { const ws = new WebSocket(`${host.url}/room/${code}?name=SNEAKY&pid=sneaky1234`), t = setTimeout(() => { ws.close(); r('let in'); }, 8000); ws.on('error', () => {}); ws.on('message', (d) => { const m = JSON.parse(d); if (m.t === 'kick') { clearTimeout(t); ws.close(); r(m.why); } }); }); C.ok(w === 'locked', `a locked room's game, somebody new, try ${n}: ${w}`); await sleep(500); }
       await ev(H, () => { ronnieMP.locked = false; });      // (there's no lock button in the game: as if it had been left open)
       const Y = await fresh(); Y.pname = 'LATE'; await tryJoin(Y, 'LATECOMER');
       const y = await ev(Y, () => ({ ...window.__roomOpts }));

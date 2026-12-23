@@ -10,7 +10,7 @@ import { part, merge, vcLambert, vcPhong, box, cyl, sph } from './geo.js';
 import { itemParts } from './foods.js';
 import { REAL, REAL_BUILD, grenadeParts } from './sndreal.js';
 import { lumpy, paint, noise } from './foodmodels.js';
-import { hasWpn, wpnModel, wpnGeos, addNodes, lodWatch, legacyNodes, HOLD, weaponPreview } from './weapons/asset.js';
+import { hasWpn, wpnModel, wpnGeos, wpnArt, artTris, hasGeos, addNodes, lodWatch, legacyNodes, HOLD, weaponPreview } from './weapons/asset.js';
 import { wpnMaterial } from './weapons/mat.js';
 import { itemGeo, BOMB_PTS } from './weapons/items.js';      // (THE BOMB and the laptop: made like the guns)
 
@@ -415,16 +415,13 @@ export function weaponInfo(id) {
     scope: !!G.scope, zoom: G.zoom, stats, hold: m.hold, real: W, sizeMM: bb ? [bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z].map(v => Math.round(v * 1000)) : null, tris: g0 ? g0.tris : null };
 }
 // the shop's picture of a real gun: its own model, side on (every triangle, nearest last, lit from above)
-function modelArt(g, id, x, y, w, h) {
-  const M0 = gunModel(id), M = M0.pbr ? { geos: M0.lodGeos(1), spinAt: M0.spinAt, actPiv: M0.act === 'cyl' ? M0.cylAt : M0.act === 'bolt' ? M0.actAt : null } : M0, tris = [], v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], n = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
-  for (const [geo, off] of [[M.geos.body, null], [M.geos.mag, null], [M.geos.act, M.actPiv || null], [M.geos.spin, M.spinAt]]) { if (!geo) continue; const P = geo.attributes.position, Cc = geo.attributes.color, I = geo.index; if (!P || !P.array) continue;
-    const cnt = I ? I.count : P.count; for (let t = 0; t < cnt; t += 3) { let r = 0, gg = 0, b = 0; for (let k = 0; k < 3; k++) { const i = I ? I.getX(t + k) : t + k; v[k].set(P.getX(i), P.getY(i), P.getZ(i)); if (off) v[k].add(off); if (Cc) { r += Cc.getX(i); gg += Cc.getY(i); b += Cc.getZ(i); } }
-      n.crossVectors(e1.subVectors(v[1], v[0]), e2.subVectors(v[2], v[0])).normalize(); const L = 0.5 + 0.5 * Math.max(0, n.y * 0.7 + Math.abs(n.x) * 0.5), c = (q) => Math.round(255 * Math.min(1, Math.pow(Math.max(0, q / 3), 1 / 2.2) * L));
-      tris.push([(v[0].x + v[1].x + v[2].x) / 3, v[0].z, -v[0].y, v[1].z, -v[1].y, v[2].z, -v[2].y, `rgb(${c(r)},${c(gg)},${c(b)})`]); } }
-  if (!tris.length) return; let u0 = 1e9, u1 = -1e9, w0 = 1e9, w1 = -1e9; for (const t of tris) for (let k = 1; k < 7; k += 2) { u0 = Math.min(u0, t[k]); u1 = Math.max(u1, t[k]); w0 = Math.min(w0, t[k + 1]); w1 = Math.max(w1, t[k + 1]); }
-  const sc = Math.min((w - 8) / (u1 - u0), (h - 6) / (w1 - w0)), ox = x + (w - (u1 - u0) * sc) / 2 - u0 * sc, oy = y + (h - (w1 - w0) * sc) / 2 - w0 * sc;
-  tris.sort((a, b) => a[0] - b[0]); g.save(); g.lineWidth = 0.6; g.lineJoin = 'round';
-  for (const t of tris) { g.fillStyle = g.strokeStyle = t[7]; g.beginPath(); g.moveTo(ox + t[1] * sc, oy + t[2] * sc); g.lineTo(ox + t[3] * sc, oy + t[4] * sc); g.lineTo(ox + t[5] * sc, oy + t[6] * sc); g.closePath(); g.fill(); g.stroke(); }
+function modelArt(g, id, x, y, w, h) { const s = artSteps(g, id, x, y, w, h); while (!s.next().done); }
+// (the same, some triangles at a time: gunsahead.js paints them all before the shop's first opened)
+function* artSteps(g, id, x, y, w, h) {
+  const M0 = gunModel(id), T = M0.pbr ? wpnArt(id) : artTris([[M0.geos.body, null], [M0.geos.mag, null], [M0.geos.act, M0.actPiv || null], [M0.geos.spin, M0.spinAt]]); if (!T.n) return; yield;
+  const { d, c, u0, u1, w0, w1 } = T, sc = Math.min((w - 8) / (u1 - u0), (h - 6) / (w1 - w0)), ox = x + (w - (u1 - u0) * sc) / 2 - u0 * sc, oy = y + (h - (w1 - w0) * sc) / 2 - w0 * sc;
+  g.save(); g.lineWidth = 0.6; g.lineJoin = 'round';
+  for (let i = 0, j = 0, k = 0; i < T.n; i++, j += 6, k += 3) { g.fillStyle = g.strokeStyle = `rgb(${c[k]},${c[k + 1]},${c[k + 2]})`; g.beginPath(); g.moveTo(ox + d[j] * sc, oy + d[j + 1] * sc); g.lineTo(ox + d[j + 2] * sc, oy + d[j + 3] * sc); g.lineTo(ox + d[j + 4] * sc, oy + d[j + 5] * sc); g.closePath(); g.fill(); g.stroke(); if (i % 150 === 149) yield; }
   g.restore();
 }
 // a shotgun shell for the one-at-a-time reload (a red hull and its brass base; a little tin of beans with FOOD WEAPONS on)
@@ -575,9 +572,15 @@ const rr = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x 
 // (each picture is drawn once per look and size, then copied: drawing every triangle of twelve guns took ~50ms on a
 // computer, so the shop opening each round froze a phone, and the headset's shop panel redraws it every frame)
 const ART = new Map(), ART_PAD = 24;
+const artKey = (id, w, h) => `${foodGuns() ? 'f' : 'r'}|${id}|${w}x${h}`, artCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.ceil(w) + 2 * ART_PAD; c.height = Math.ceil(h) + 2 * ART_PAD; return c; };
+export const gunArtHere = (id, w, h) => ART.has(artKey(id, w, h));
+// (painted a piece at a time, for next time: each next() is a millisecond or two)
+export function* gunArtSteps(id, w, h) { const key = artKey(id, w, h); if (ART.has(key)) return; const c = artCanvas(w, h), g = c.getContext('2d'); if (foodGuns()) paintGunArt(g, id, ART_PAD, ART_PAD, w, h); else yield* artSteps(g, id, ART_PAD, ART_PAD, w, h); if (!ART.has(key)) ART.set(key, c); }
+// (is this gun's model made already? newGun(id) is then next to nothing)
+export const gunHere = (id) => { const food = foodGuns(); return !!gunCache[(food ? 'f:' : 'r:') + id] || (!food && hasWpn(id) && hasGeos(id, 0)); };
 export function drawGunArt(g, id, x, y, w, h) {
-  const key = `${foodGuns() ? 'f' : 'r'}|${id}|${w}x${h}`; let c = ART.get(key);
-  if (!c) { c = document.createElement('canvas'); c.width = Math.ceil(w) + 2 * ART_PAD; c.height = Math.ceil(h) + 2 * ART_PAD; paintGunArt(c.getContext('2d'), id, ART_PAD, ART_PAD, w, h); ART.set(key, c); }
+  const key = artKey(id, w, h); let c = ART.get(key);
+  if (!c) { c = artCanvas(w, h); paintGunArt(c.getContext('2d'), id, ART_PAD, ART_PAD, w, h); ART.set(key, c); }
   g.drawImage(c, x - ART_PAD, y - ART_PAD);      // (a margin round it: some food pictures reach a little past their box, as they always did)
 }
 function paintGunArt(g, id, x, y, w, h) {

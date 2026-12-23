@@ -64,11 +64,13 @@ export default async function () {
     // ---- typing chat in a room: never spoken, never sent for a voice
     { const host = await startRoomHost(); try {
       const code = 'CHAT', ws = new WebSocket(`${host.url}/room/${code}?name=TOMMYBOT&pid=bot1234567`); let myId = null;
-      await new Promise((res) => { ws.on('message', (d) => { const m = JSON.parse(d.toString()); if (m.t === 'welcome') { myId = m.id; res(); } if (m.t === 'join' && m.id !== myId) { ws.send(JSON.stringify({ t: 'hi', to: m.id, name: 'TOMMYBOT', char: 'tommy' })); ws.send(JSON.stringify({ t: 'setup', to: m.id, place: 'pub', mode: 'roam' })); } }); setTimeout(res, 10000); });
+      await new Promise((res) => { ws.on('message', (d) => { const m = JSON.parse(d.toString()); if (m.t === 'welcome') { myId = m.id; res(); } if (m.t === 'join' && m.id !== myId) { ws.send(JSON.stringify({ t: 'hi', to: m.id, name: 'TOMMYBOT', char: 'tommy' })); ws.send(JSON.stringify({ t: 'setup', to: m.id, place: 'pub', mode: 'roam' })); } if (m.t === 'whatgame' && m.f) ws.send(JSON.stringify({ t: 'setup', to: m.f, place: 'pub', mode: 'roam' })); }); setTimeout(res, 10000); });
       const p = await newPage(b, { width: 390, height: 844, mobile: true }); watchTTS(p);
       await p.goto(`http://game.local/index.html?lobby=${code}&relay=${encodeURIComponent(host.url)}`, { timeout: 120000, waitUntil: 'domcontentloaded' });
       await p.waitForFunction(() => window.ronnieMP && ronnieMP.net && ronnieMP.net.status === 'on', null, { timeout: 60000 });
-      await p.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 180000 });
+      // (body.ready comes before the pub's built, but a page that's building can't be asked anything: half a minute here, minutes on
+      // GitHub, which has no graphics chip. If it still runs out, the page says where it had got to)
+      await p.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 480000 }).catch(async (e) => { throw new Error('the guest never got into the game: ' + JSON.stringify(await Promise.race([p.evaluate(() => ({ step: window.__crashStep, setup: !!window.__setupSeen, scr: MenuCore.screen(), going: MenuCore.going(), lobby: LobbyUI.state.on })), sleep(20000).then(() => 'too busy to say')])) + ' ' + e.message); });
       await p.waitForFunction(() => window.RS && document.body.classList.contains('ready'), null, { timeout: 180000 }); await p.evaluate(() => document.getElementById('play-flat').click()); await sleep(1500);
       const pose = { t: 'p', c: 'tommy', h: [1, 1.62, -2], q: [0, 0, 0, 1], l: [1, 1.62, -2], rh: [1.2, 1.4, -2.3], s: 1, st: 0, flat: 1 };
       for (let i = 0; i < 10; i++) { ws.send(JSON.stringify({ ...pose, ts: 1e6 + i * 100 })); await sleep(100); }

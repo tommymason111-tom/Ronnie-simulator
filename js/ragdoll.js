@@ -30,7 +30,7 @@ function toFloat(geo) { for (const k of Object.keys(geo.attributes)) { const a =
   return geo; }
 import { characterGroup, GROUP } from './physics.js';
 import { skinCaps, charGeo, charMat, shellGeo } from './quality.js';      // (QUALITY TIERS: quality.js)
-import { rigOf, bindRig, syncRig, rigWorld } from './rig.js';      // (a model with its own skeleton)
+import { rigOf, bindRig, bindRigSteps, useClips, syncRig, rigWorld } from './rig.js';      // (a model with its own skeleton)
 import { holdsPre, holdsPost } from './grips.js';      // (things held in the hands: their fit and place)
 import { skinTone } from './anatomy.js';      // (one skin tone head to toe: the arms' brought to the face's)
 import { handMesh } from './handmesh.js';      // (each character's own hands made fine enough to bend: joined fingers parted, joints spread)
@@ -77,15 +77,20 @@ export function fetchModel(url) {
 // nothing left to send, and a picture of nothing is black. So it's looked at each time somebody's made: a skin that's nowhere is
 // read from the model again first. And if one ever is sent up empty, the little copy of it goes up in its place at once, and
 // the real one as soon as it's read. tests/blackbody.test.mjs
-const onSomeChip = (t) => !!(t._listeners && t._listeners.dispose && t._listeners.dispose.length);      // (three.js hangs one on every picture it's sent up, one a renderer, and takes it off as it lets go)
+const onSomeChip = (t) => !!(t._listeners && t._listeners.dispose && t._listeners.dispose.some(f => !f.__ours));      // (three.js hangs one on every picture it's sent up, one a renderer, and takes it off as it lets go. __ours: ifLost's, below)
 const isBlank = (t) => !!t && t.isDataTexture && (t.userData.stand === 1 || (!(t.image && t.image.data) && !onSomeChip(t)));      // (stand: only its little copy's up)
 const blankOf = (g) => [g.__skin && g.__skin.map, g.__normal].filter(isBlank);
+const little = (t) => { const th = t.userData.thumb, px = th && th.getContext('2d').getImageData(0, 0, th.width, th.height).data; return px ? { data: px, width: th.width, height: th.height } : { data: new Uint8Array([128, 128, 255, 255]), width: 1, height: 1 }; };
+// (let go of with nothing left to send: its little copy's put in its place there and then, before anybody's drawn. It used to wait until the
+// empty one had been drawn once: one frame of a solid black Tommy, whenever he next came into view, 2026-12-22)
+function ifLost(t) { const f = () => { if (t.image && t.image.data) return; try { const im = little(t); t.image = im; t.userData.stand = 1; t.needsUpdate = true; } catch (e) { /* (sentUp, then) */ } }; f.__ours = true; t.addEventListener('dispose', f); }
 function sentUp(t, gltf, w, h) {      // (just been sent to the chip: the spare copy goes)
   if (globalThis.__HANDS2_KEEPTEX && t.image && t.image.data) return;      // (tools/hands/build2.mjs reads it, so it stays there)
-  if (!gltf.__url || (t.image && t.image.data)) { t.image = { data: null, width: w, height: h }; return; }
-  t.userData.stand = 1; SKINS.empty++; queueMicrotask(() => { try { if (t.image.data) return; const th = t.userData.thumb, px = th && th.getContext('2d').getImageData(0, 0, th.width, th.height).data; putBack(t, px ? { data: px, width: th.width, height: th.height } : { data: new Uint8Array([128, 128, 255, 255]), width: 1, height: 1 }); } catch (e) { /* the real one's coming */ } skinBack(gltf).catch((e) => console.warn('skin again', gltf.__url, e)); });
+  const again = () => { skinBack(gltf).catch((e) => console.warn('skin again', gltf.__url, e)); };
+  if (!gltf.__url || (t.image && t.image.data)) { t.image = { data: null, width: w, height: h }; if (gltf.__url && t.userData.stand === 1) again(); return; }      // (stand: that was its little copy going up, so the real one's wanted)
+  t.userData.stand = 1; SKINS.empty++; queueMicrotask(() => { try { if (t.image.data) return; putBack(t, little(t)); } catch (e) { /* the real one's coming */ } again(); });
 }
-const putBack = (t, im) => { t.dispose(); t.image = im; t.needsUpdate = true; };
+const putBack = (t, im) => { t.image = im; t.dispose(); t.needsUpdate = true; };      // (the picture first: ifLost)
 export const SKINS = { empty: 0, again: 0 };      // (how often each has happened: the tests)
 function skinBack(gltf) {
   if (gltf.__back) return gltf.__back;
@@ -126,7 +131,7 @@ function phoneNormal(gltf, n) {
     const t = new THREE.DataTexture(px, NM, NM, THREE.RGBAFormat); t.flipY = n.flipY; t.wrapS = n.wrapS; t.wrapT = n.wrapT; t.channel = n.channel; t.colorSpace = n.colorSpace;
     t.offset.copy(n.offset); t.repeat.copy(n.repeat); t.rotation = n.rotation; t.center.copy(n.center); t.anisotropy = 4; t.userData.keep = true;
     t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
-    t.onUpdate = () => sentUp(t, gltf, NM, NM);      // (on the chip: the spare copy goes)
+    t.onUpdate = () => sentUp(t, gltf, NM, NM); ifLost(t);      // (on the chip: the spare copy goes)
     return (gltf.__normal = t); } catch (e) { return (gltf.__normal = n); }
 }
 export function skinOf(gltf, old) {
@@ -148,6 +153,9 @@ export function skinOf(gltf, old) {
         for (let i = 3; i < px.length; i += 4) px[i] = al[i - 2]; }              // (the mask's green, as three.js reads it)
       else for (let i = 3; i < px.length; i += 4) px[i] = 255;
       c.width = c.height = 1;
+      // (and the little copy's numbers, while the page has the graphics' answer anyway: asked for later, as a body's made in the middle of a round (anatomy.js skinTone, emotes.js skinColour), the
+      // whole game stood still till the graphics had caught up)
+      if (out.thumb) try { out.thumb.__px = out.thumb.getContext('2d').getImageData(0, 0, 128, 128).data; } catch (e) {}
       const t = new THREE.DataTexture(px, w, h, THREE.RGBAFormat);
       t.colorSpace = THREE.SRGBColorSpace; t.flipY = m.flipY; t.wrapS = m.wrapS; t.wrapT = m.wrapT; t.channel = m.channel;
       t.offset.copy(m.offset); t.repeat.copy(m.repeat); t.rotation = m.rotation; t.center.copy(m.center);
@@ -158,7 +166,7 @@ export function skinOf(gltf, old) {
         for (let y = 0; y < lh; y++) for (let x = 0; x < lw; x++) { let m = 255; for (let yy = Math.floor(y * h / lh), y1 = Math.max(yy + 1, Math.floor((y + 1) * h / lh)); yy < y1; yy++) for (let xx = Math.floor(x * w / lw), x1 = Math.max(xx + 1, Math.floor((x + 1) * w / lw)); xx < x1; xx++) { const o = (yy * w + xx) * 4, l = 0.299 * px[o] + 0.587 * px[o + 1] + 0.114 * px[o + 2]; if (l < m) m = l; } L[y * lw + x] = m; }
         t.userData.lum = { w: lw, h: lh, data: L }; }
       t.userData.keep = true; t.userData.thumb = out.thumb; t.needsUpdate = true;
-      t.onUpdate = () => sentUp(t, gltf, w, h);      // (on the chip: the spare copy goes)
+      t.onUpdate = () => sentUp(t, gltf, w, h); ifLost(t);      // (on the chip: the spare copy goes)
       out = { map: t, alphaMap: null, packed: true, thumb: out.thumb };
       for (const im of bare ? [mi] : [mi, a.image]) try { im.close && im.close(); } catch (e) {}
     }
@@ -249,6 +257,13 @@ const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _v = new THREE.
 const _gv = new THREE.Vector3(), _gq = new THREE.Quaternion(), _gq2 = new THREE.Quaternion();
 const _cv = new CANNON.Vec3(), _cv2 = new CANNON.Vec3(), _sq = new THREE.Quaternion();
 const Y_AXIS = new THREE.Vector3(0, 1, 0);
+
+// PUT TOGETHER BEHIND SOMETHING: while a game has the screen covered (Search & Destroy's PICKING TEAMS and its shop: snd.js bodyRest), the bodies
+// being made rest a frame between the pieces of it, one body's piece at a time: half a second and more each in one go. rest(shown, rag) -> a promise, or
+// null: now, all in one go, as everywhere else (shown: it's on the screen already, all but its skin's tone). Never your own arms (they outlast the
+// game). Somebody gone in the meantime (they left, or the game did) is never finished: nothing of them turns up in whatever comes next
+export const BEHIND = { rest: null };
+const behind = (rag, shown = false) => { const p = BEHIND.rest && !rag.fp ? BEHIND.rest(shown, rag) : null; return p && p.then(() => (rag.gone ? new Promise(() => {}) : null)); };
 
 export class Ragdoll {
   constructor(scene, physics, bodyOpts = {}) {
@@ -359,12 +374,13 @@ export class Ragdoll {
   // placed by the animation, so the joints are taken out of the physics world: solving them was most of the physics
   // cost (every character's ten-odd joints, sixteen passes, every step, for nothing)
   syncJoints() {
-    const want = this.mode === 'ragdoll'; if (want === this.jointsOn) return; this.jointsOn = want;
+    const want = this.mode === 'ragdoll' && !this.resting; if (want === this.jointsOn) return; this.jointsOn = want;
     for (const j of this.joints) { if (want) this.world.addConstraint(j.c); else this.world.removeConstraint(j.c); }
   }
 
   // Remove this ragdoll from the physics world (used when a squad member leaves).
   dispose() {
+    this.gone = true;
     for (const j of this.joints) this.world.removeConstraint(j.c);
     for (const p of this.list) this.world.removeBody(p.body);
     this.world.removeEventListener('preStep', this._ctrl);
@@ -373,7 +389,7 @@ export class Ragdoll {
 
   // Joint limits (hinge range, twist) + joint friction. Runs every substep, muscles or not.
   limits() {
-    const limp = true;
+    const limp = true, push = this.lay ? 1 - this.lay.calm : 1;      // (push: a dead body quietening down (restWhenStill): the limits let go, as an arm folded past one was flung to and fro by it for good)
     for (const j of this.joints) {
       const qa = j.A.quaternion, qb = j.B.quaternion;
       _q.set(qa.x, qa.y, qa.z, qa.w).invert();
@@ -391,7 +407,7 @@ export class Ragdoll {
       let fix = 0;
       if (ang > hi) fix = Math.min(0, (hi - ang) * 30 - rel);
       else if (ang < lo) fix = Math.max(0, (lo - ang) * 30 - rel);
-      if (fix) {
+      fix *= push; if (fix) {
         const ia = 1 / j.A.mass, ib = 1 / j.B.mass, sum = ia + ib;
         wb.x += _v.x * fix * ib / sum; wb.y += _v.y * fix * ib / sum; wb.z += _v.z * fix * ib / sum;
         wa.x -= _v.x * fix * ia / sum; wa.y -= _v.y * fix * ia / sum; wa.z -= _v.z * fix * ia / sum;
@@ -419,6 +435,7 @@ export class Ragdoll {
 
   async loadModel(url) {
     const gltf = await fetchModel(url), handsPre = await gltf.__hands;      // (the finished hands, if made beforehand)
+    let gap = behind(this); if (gap) await gap;
     const hands2Pre = hands2On(url) ? await (gltf.__hands2 || (gltf.__hands2 = fetchHands2(url))) : null;      // (and the hands made again as one skin, if switched on: js/hands2.js)
     let src = null;
     gltf.scene.traverse(o => { if (o.isMesh && !src) src = o; });
@@ -492,8 +509,9 @@ export class Ragdoll {
 
     charMat(mat);      // (ULTRA's skin and cloth detail: quality.js)
     // a model with its own skeleton (tools/rig: smooth weights, twist bones): no cutting into pieces, its bones ride on
-    // the parts (rig.js)
-    const rig = rigOf(src); if (rig) { bindRig(this, rig, geo); this.rigged = true; this.armsToned = !!rig.tone;      /* (tools/rig/armtone.py) */ let geoH = geo; if (!HANDMESH_OFF()) try { geoH = (hands2On(url) && hands2(this, rig, geo, hands2Pre, { rebuild: this.remakeFingers, url, map: mat.map })) || handMesh(this, rig, geo, { rebuild: this.remakeFingers, pre: handsPre, url, map: mat.map }); } catch (e) { console.warn('handmesh', e); } if (geoH.attributes.color) mat.vertexColors = true;      /* (hands made again: the new skin's own colours, js/hands2.js) */ this.finishModel(geoH, mat, false); if (rig.layers) try { addLayers(this, gltf, src, mat, rig, toFloat); this.states = new TommyStates(this); } catch (e) { console.warn('layers', e); } { const T = skinTone(this); if (T) { paint.uToneGain.value.fromArray(T.gain); if (T.gainL) paint.uToneGainL.value.fromArray(T.gainL); if (T.gainP) paint.uToneGainP.value.fromArray(T.gainP); } } return; }
+    // the parts (rig.js). (A piece at a time: measured on a stand-in that reads as this body, and put on in one go at the end, so
+    // nothing ever finds this one half done)
+    const rig = rigOf(src); if (rig) { gap = behind(this); if (gap) { await gap; const T = Object.create(this); for (const _ of bindRigSteps(T, rig, geo)) { gap = behind(this); if (gap) await gap; } Object.assign(this, T); useClips(this); } else bindRig(this, rig, geo); this.rigged = true; this.armsToned = !!rig.tone;      /* (tools/rig/armtone.py) */ let geoH = geo; if (!HANDMESH_OFF()) try { geoH = (hands2On(url) && hands2(this, rig, geo, hands2Pre, { rebuild: this.remakeFingers, url, map: mat.map })) || handMesh(this, rig, geo, { rebuild: this.remakeFingers, pre: handsPre, url, map: mat.map }); } catch (e) { console.warn('handmesh', e); } if (geoH.attributes.color) mat.vertexColors = true;      /* (hands made again: the new skin's own colours, js/hands2.js) */ this.finishModel(geoH, mat, false); if (rig.layers) try { addLayers(this, gltf, src, mat, rig, toFloat); this.states = new TommyStates(this); } catch (e) { console.warn('layers', e); } gap = behind(this, true); if (gap) await gap; { const T = skinTone(this); if (T) { paint.uToneGain.value.fromArray(T.gain); if (T.gainL) paint.uToneGainL.value.fromArray(T.gainL); if (T.gainP) paint.uToneGainP.value.fromArray(T.gainP); } } return; }
 
     // ---- automatic skinning: weight each vertex by closeness to each bone segment ----
     const pos = geo.attributes.position, n = pos.count;
@@ -1158,7 +1176,7 @@ export class Ragdoll {
   // Switch between animated (kinematic) and ragdoll (dynamic) bodies.
   setMode(mode, strength = 0) {
     this.strength = mode === 'ragdoll' ? strength : 0;
-    if (mode === this.mode) return;
+    if (mode === this.mode) { this.stir(); return; } this.resting = false; if (this.lay) { this.lay = null; this.damp(0); }      // (knocked down again as it lay: limp again, or the speed it's given would slide it off for good)
     const dyn = mode === 'ragdoll'; if (dyn) { this._lastP = null; this.fkReady = false; this.intoRoom(); }
     for (const p of this.list) {
       const b = p.body;
@@ -1281,13 +1299,13 @@ export class Ragdoll {
 
   // ---- ragdoll mode: joint limits every substep, plus weak flailing muscles when held ----
   control() {
-    if (this.mode !== 'ragdoll') return;
+    if (this.mode !== 'ragdoll' || this.resting) return;
     this.yawQ.setFromAxisAngle(Y_AXIS, this.yaw);
     this.limits();
     // (the arms' joints with the girdle, as it moves)
     if (this.girdle) for (const j of this.joints) { if (!this.girdle.sc[j.def.name]) continue; const a = j.A.quaternion, b = j.B.quaternion, c = this.parts.chest.def.center;
       this.shoulderA(j.def, _gq2.set(a.x, a.y, a.z, a.w), _q.set(b.x, b.y, b.z, b.w), _v); j.c.pivotA.set(_v.x - c.x, _v.y - c.y, _v.z - c.z); }
-    if (this.anim2 && !this.fp) selfContact(this);      // (Tommy limp: his arms land against his torso, not through it)
+    if (this.anim2 && !this.fp && !(this.lay && this.lay.calm >= 1)) selfContact(this);      // (Tommy limp: his arms land against his torso, not through it)
     const s = this.strength;
     if (s <= 0.001) return;
     for (const p of this.list) {
@@ -1309,7 +1327,7 @@ export class Ragdoll {
   // the bone (a driver) a skin index stands for: a detailed rig's skin bones each belong to one (rig.js)
   coarseOf(b) { const c = this.rig && this.rig.coarse; return c ? c[b] : b; }
   sync() {
-    if (!this.bones) return;
+    if (!this.bones) return; if (this.resting) { if (this.restDrawn) return; this.restDrawn = true; }
     // (thrown about by the physics: drawn between its last two steps, as far as the frame is into the next (physics.js
     // alpha), so it moves as smoothly as the frames come, not in the steps' 1, 2, 1, 2 a frame)
     const a = this.mode === 'ragdoll' ? Math.min(1, Math.max(0, this.physics.alpha || 0)) : 1;
@@ -1421,7 +1439,7 @@ export class Ragdoll {
   }
 
   hit(part, point, impulse) {
-    if (this.mode !== 'ragdoll') return;
+    if (this.mode !== 'ragdoll') return; this.stir();
     const b = part.body;
     _cv.set(impulse.x, impulse.y, impulse.z);
     _cv2.set(point.x - b.position.x, point.y - b.position.y, point.z - b.position.z);
@@ -1429,7 +1447,32 @@ export class Ragdoll {
   }
 
   // Push the whole body (e.g. a big launch)
-  shove(vx, vy, vz) { for (const p of this.list) { p.body.velocity.x += vx; p.body.velocity.y += vy; p.body.velocity.z += vz; } }
+  shove(vx, vy, vz) { this.stir(); for (const p of this.list) { p.body.velocity.x += vx; p.body.velocity.y += vy; p.body.velocity.z += vz; } }
+
+  // A LIMP BODY THAT STAYS WHERE IT FELL (the dead in Search & Destroy, down till the next round: snd.js fall). It falls as it
+  // always did. Once its middle has come to rest (or three seconds on) what's left of its movement is damped away over a
+  // second (in a corner or a heap the arms could go on flapping all round), and as soon as no part of it moves it's left as it lies:
+  // out of the physics (joints and contacts with the floor: five of the dead were about a third of a guest's frame, till the
+  // round ended), and drawn from the skin it has, not worked out again every frame. A hit or a shove stirs it, and
+  // getting up (setMode) ends it. Asked each frame by whoever wants it
+  restWhenStill(dt) {
+    if (this.mode !== 'ragdoll' || this.resting) return;
+    const L = this.lay || (this.lay = { t: 0, next: 0, calm: 0, full: 0, at: null }); L.t += dt;
+    if (L.calm > 0 && L.calm < 1) { L.calm = Math.min(1, L.calm + dt); this.damp(L.calm); }
+    if ((L.next += dt) < 0.5) return; L.next = 0;
+    const was = L.at; L.at = this.list.map(p => { const a = p.body.position, q = p.body.quaternion; return [a.x, a.y, a.z, q.x, q.y, q.z, q.w]; }); if (!was) return;
+    let all = 0, mid = 0, turn = 1; L.at.forEach((n, i) => { const o = was[i], d = Math.hypot(n[0] - o[0], n[1] - o[1], n[2] - o[2]), k = this.list[i].name; if (d > all) all = d; if ((k === 'pelvis' || k === 'chest') && d > mid) mid = d; turn = Math.min(turn, Math.abs(n[3] * o[3] + n[4] * o[4] + n[5] * o[5] + n[6] * o[6])); });
+    const v = this.parts.pelvis.body.velocity, slow = Math.hypot(v.x, v.y, v.z) < 1; if (!L.calm && slow && (mid < 0.05 || (L.t >= 3 && mid < 0.5))) L.calm = 0.01;      // (slow: not at the top of a throw)
+    if (L.calm >= 1) L.full += 0.5;
+    if (!(slow && all < 0.01 && turn > 0.9994) && !(L.full && all < 0.03) && L.full < 2) return;      // (a centimetre and four degrees in half a second; quietened down, three centimetres; two seconds of that at the most)
+    this.resting = true; this.restDrawn = false; this.limp(false);
+  }
+  stir() { if (!this.lay) return; const up = this.resting; this.resting = false; this.lay = null; this.damp(0); if (up) this.limp(true); }
+  damp(k) { for (const p of this.list) { p.body.linearDamping = 0.08 + (0.9999 - 0.08) * k; p.body.angularDamping = 0.45 + (0.9999 - 0.45) * k; } }      // (k 0: as made, buildBodies)
+  limp(on) {
+    for (const p of this.list) { const b = p.body; b.type = on ? CANNON.Body.DYNAMIC : CANNON.Body.KINEMATIC; b.velocity.setZero(); b.angularVelocity.setZero(); b.previousPosition.copy(b.position); b.previousQuaternion.copy(b.quaternion); b.updateSolveMassProperties(); }
+    this.syncJoints();
+  }
 }
 
 function closestOnSeg(p, a, b, out) {

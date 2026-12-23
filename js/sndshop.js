@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { gunPreview, foodGuns, falloff, GUNS, HP, BLAST, blastKind } from './sndkit.js';
 import { envMaps } from './quality.js';
+import { gunReady, firstGuns } from './gunsahead.js';
 
 // THE ONE PREVIEW HOOK: the model the shop shows for a gun: the weapons' own asset system's preview (sndkit.js gunPreview:
 // the gun's full-detail model, its level of detail held at the best). Whatever this returns is measured, framed, lit and
@@ -211,10 +212,12 @@ export const SHOP = {
   // Every gun's model is made here too (each kind of material it has gets its shader, in the studio's light: the
   // remodelled guns' own material and the others' shop copy), so browsing never waits on one either
   warm(r) {
-    studio(); if (!r || S.warmed) return; S.warmed = true; const W = new THREE.Scene();
-    for (const G of GUNS) { const M = prep(G.id); if (!M.wrap.parent) W.add(M.wrap); }      // (in a scene of their own, lit by the studio's: never drawn)
-    const done = () => { for (const o of [...W.children]) W.remove(o); };      // (one the shop shows meanwhile has moved to the turntable already)
-    try { const p = r.compileAsync ? Promise.all([r.compileAsync(W, S.cam, S.scene), r.compileAsync(S.scene, S.cam), r.compileAsync(S.bgScene, S.cam)]) : (r.compile(W, S.cam, S.scene), r.compile(S.scene, S.cam), r.compile(S.bgScene, S.cam), Promise.resolve()); p.then(done, done); } catch (e) { done(); }
+    studio(); if (!r || S.warmed) return; S.warmed = true;
+    const build = (W) => { const done = () => { for (const o of [...W.children]) W.remove(o); };      // (one the shop shows meanwhile has moved to the turntable already)
+      try { (r.compileAsync ? r.compileAsync(W, S.cam, S.scene) : (r.compile(W, S.cam, S.scene), Promise.resolve())).then(done, done); } catch (e) { done(); } };
+    try { if (r.compileAsync) { r.compileAsync(S.scene, S.cam).catch(() => {}); r.compileAsync(S.bgScene, S.cam).catch(() => {}); } else { r.compile(S.scene, S.cam); r.compile(S.bgScene, S.cam); } } catch (e) {}
+    // (a gun at a time, each once it's been made (gunsahead.js), in a scene of its own lit by the studio's: never drawn)
+    (async () => { for (const id of [...new Set([...firstGuns(), ...GUNS.map(G => G.id)])]) { await gunReady(id); await new Promise(f => setTimeout(f, 30)); const M = prep(id); if (!M.wrap.parent) { const W = new THREE.Scene(); W.add(M.wrap); build(W); } } })().catch((e) => console.warn('shop warm', e));
   },
   // (the tests and the developer's numbers)
   stats() { return S ? { vis: +S.vis.toFixed(3), want: S.want, id: S.id, frames: S.frames, models: S.models.size, made: S.made, mats: S.mats.size, ...held(), yaw: +S.yaw.toFixed(3), pitch: +S.pitch.toFixed(3), zoom: +S.zoom.toFixed(3), tZoom: S.tZoom, idle: +S.idle.toFixed(2), drag: S.drag, vel: +S.vel.toFixed(3), roll: +S.roll.toFixed(3), pop: S.pop, rect: S.rect, fit: S.fit } : null; },
