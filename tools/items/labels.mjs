@@ -57,6 +57,10 @@ async function make(key, L) {
   } else if (from.label) {      // (another label, made first, laid on this shape as it is: a crushed can's print is the same wrap as the can's)
     const o = LABELS[from.label], f = path.join(OUT, o.base + '__' + from.label + '.webp'); if (!fs.existsSync(f)) await make(from.label, o);
     const src = await sharp(f).resize(W, H, { fit: 'fill', kernel: 'lanczos3' }).removeAlpha().raw().toBuffer(); src.copy(out); have.fill(1); info = 'label ' + from.label;
+  } else if (from.panel) {      // (a plain paper cup, drawn: its colour and a blank panel (u0, v0, u1, v1) on the front and again on the back, the colours the reference picture's, a little paper grain)
+    const c = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), q = from.panel, [u0, v0, u1, v1] = q.at, A = c(q.colour), B = c(q.on); let r = 7; const rnd = () => (r = r * 16807 % 2147483647) / 2147483647 - 0.5;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = y * W + x, u = (x + 0.5) / W, d = Math.min(...[u, (u + 0.5) % 1].map(p => Math.max((u0 - p) * W, (p - u1) * W, (v0 - (y + 0.5) / H) * H, ((y + 0.5) / H - v1) * H))), t = Math.max(0, Math.min(1, 0.5 - d)), g = rnd() * 5; for (let e = 0; e < 3; e++) out[k * 3 + e] = Math.round(Math.max(0, Math.min(255, B[e] + (A[e] - B[e]) * t + g))); have[k] = 1; }
+    info = 'panel';
   } else if (from.photo && from.quad) {      // (a flat pack seen at a slant: its face's four corners in the picture (top left, top right, bottom right, bottom left), laid on both faces of the pack, the back's mirrored so it reads)
     const ph = await sharp(path.join(RAW, from.photo)).removeAlpha().raw().toBuffer({ resolveWithObject: true }), pw = ph.info.width, phh = ph.info.height, B = S.b, at = homography(from.quad);
     for (let k = 0; k < W * H; k++) { if (G.tri[k] < 0) continue; const x = G.pos[k * 3], in2 = (t) => 0.012 + 0.976 * Math.min(1, Math.max(0, t));

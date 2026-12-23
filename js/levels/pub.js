@@ -378,7 +378,7 @@ export function buildPub(scene) {
   let chairN = 0; const chairsAt = [], barSpots = [];
   // the bar stools: the owner's wooden one with its burgundy cushion when the new models are on (newitems.js), standing
   // and blocking just as the turned one does
-  const stools = [], stoolModel = sceneryParts('wooden_stool');
+  const stools = [], stoolModel = sceneryParts('wooden_stool'), stoolModel2 = sceneryParts('wooden_stool_cream');      // (every other one has the cream cushion)
   const barStool = (x, z) => { if (!stoolModel) return k.stool(x, z, 0x7a1f2a, BRASS); stools.push([x, 0, z, 0]); k.blockers.push({ x0: x - 0.18, x1: x + 0.18, z0: z - 0.18, z1: z + 0.18, y1: 0.78 }); };
   // the honey-pine wheelback chairs: real things you can pick up and throw (drawn as one batch until you do)
   const pubChair = (x, z, ry) => {
@@ -3377,7 +3377,7 @@ export function buildPub(scene) {
   k.cellKey = (bb, c, def, w) => w ? def : SL.cellKey(bb, c, def);      // (the restaurant's own patches as they were: it has its doorway wedge, below)
   shiftChairs();      // (before the chairs are drawn and the squad's paths are worked out)
   dorm.build(scene);
-  if (stoolModel) standing(scene, stoolModel, stools);
+  if (stoolModel) { standing(scene, stoolModel, stoolModel2 ? stools.filter((s, i) => i % 2 === 0) : stools); if (stoolModel2) standing(scene, stoolModel2, stools.filter((s, i) => i % 2)); }
   const sky = skyDome(scene);
   scene.fog = new THREE.Fog(HAZE.clone(), 1e4, 2e4);                 // haze outdoors only (set as you go out: see onBeforeRender)
   // the land all round (ground.js: long gentle swells, rough grass), flat under the lake and the land behind the restaurant
