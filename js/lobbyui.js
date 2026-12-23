@@ -267,7 +267,7 @@
     const e = nots()[0]; if (!e) return; e.style.cssText = ''; if (S.pg !== 'home' || S.ov || !spots) return; const shapes = [S.w - 24, 250, 190, 140].map(m => { e.style.maxWidth = m + 'px'; return { m, w: e.offsetWidth, h: e.offsetHeight }; }).filter((q, i, A) => !i || q.w < A[i - 1].w);
     const put = [...fixed(), ...spots.slots, ...spots.faces.map(f => f.b), ...spots.tags], w = who3(), B = talkers(w.heads);
     // (along the top's better than over people: whoever's talking up there moves over, but only if everybody still gets their say)
-    const { at: q, said: got } = FIT.call({ shapes, walls: put, bodies: spots.bodies, W: S.w, H: S.h, top: 4, flat: S.low && S.wide }, B.list, { bodies: spots.bodies, W: S.w, H: S.h, walls: w.stuck }, [...said.values()].map(b => b.at).filter(Boolean));
+    const { at: q, said: got } = FIT.call({ shapes, walls: put, bodies: spots.bodies, W: S.w, H: S.h, top: 4, flat: S.low && S.wide }, B.list, { bodies: spots.bodies, W: S.w, H: S.h, walls: w.stuck }, B.list.map(q => q.was));
     if (!q) { e.style.visibility = 'hidden'; return; } e.style.cssText = `left:${q.x}px;top:${q.y}px;translate:none;max-width:${shapes[q.s].m}px`; if (got) B.move(got); else if (said.size) follow3(1);
   }
 
@@ -432,7 +432,7 @@
   function sync(first) {
     const c = $('#crowd'); if (!c) return; if (first) ppl.clear();
     const P = all(), n = P.length, m = $('#lob-more'); m.hidden = n <= 10; if (n > 10) m.innerHTML = `<span>+${n - 10} MORE</span> SEE EVERYONE`;      // (first: the names keep off it)
-    const capn = slotsFor(n), seen = new Set(), V = hiView(n), L = rows(P, V), tags = [], room = inRoom(), slots = slotsAt(P, L, capn); c.classList.toggle('still', !!first);
+    const capn = slotsFor(n), seen = new Set(), V = hiView(n), L = rows(P, V), tags = [], room = inRoom(), slots = slotsAt(P, L, capn); c.classList.toggle('still', !!first); c.classList.toggle('hi', !!V);      // (hi: the names are smaller from up there, and they're measured below)
     P.slice(0, 10).forEach((p, i) => { const s = L[i]; let o = ppl.get(p.id), neu = false; seen.add(p.id);
       if (o && o.f !== p.f) { o.e.remove(); o.t.remove(); o = null; ppl.delete(p.id); }
       if (!o) { neu = !first && !S.seen.has(p.id); const t = document.createElement('span'); t.className = 'nt'; o = { e: body(p), t, f: p.f }; c.append(o.e, t); ppl.set(p.id, o); if (neu && !calm && T3) { const q = o, id = p.id; q.from = 1; q.e.classList.add('hold'); setTimeout(() => { q.from = 0; q.e.classList.remove('hold'); q.t.classList.remove('hold'); if (T3) T3.here(id); }, 3000); }      // (in 3D they walk in, once their model's here: 3 seconds at most)
