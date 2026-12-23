@@ -30,6 +30,16 @@
     try { if (!o.p && window.__crashSel) { o.p = window.__crashSel.place || null; o.md = o.md || window.__crashSel.mode || null; } } catch (e) {}      // (picked on the menu, before the game's made)
     return o;
   }
+  // WHERE THE GAME HAD GOT TO, in the 24 letters a report has for it: 'r3 live 1 540g 312t' is Search & Destroy's round 3,
+  // the round on, one enemy left, 540 shapes and 312 pictures on the graphics chip. An iPhone closed the page twice in a match
+  // on 2026-12-23, and nothing said how far in, or how much it was holding (Safari doesn't tell a page its memory)
+  function at() {
+    var R = window.RS, o = []; try { if (!R) return '';
+      var s = R.director && R.director.snd, I = R.renderer && R.renderer.info && R.renderer.info.memory;
+      if (s && s.phase) { var n = 0, me = s.myTeam && s.myTeam(); if (s.F) s.F.forEach(function (f) { if (f.alive && !f.gone && f.team !== me) n++; }); o.push('r' + (s.round || 0), s.phase, n); }
+      if (I) o.push(I.geometries + 'g', I.textures + 't'); } catch (e) {}
+    return o.join(' ').slice(0, 24);
+  }
   function mem() { try { return performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null; } catch (e) { return null; } }
   // the stack, trimmed to the game's own files (file:line), no web addresses or query strings
   function stack(err) {
@@ -40,7 +50,7 @@
   function send(k, msg, st, extra, note) {
     msg = String(msg || '').slice(0, 220); var key = k + '|' + msg + '|' + (st || '').split(' < ')[0];
     if (sent[key] || nSent >= MAX) return; sent[key] = 1; nSent++;
-    var w = where(), body = { k: k, m: msg, s: st || '', v: window.GAME_BUILD || '?', d: device, b: browser, p: w.p, md: w.md, vr: w.vr, mp: w.mp, t: Math.round((Date.now() - started) / 1000), mem: mem(), f: crashed || note ? 0 : 1 };
+    var w = where(), body = { k: k, m: msg, s: st || '', v: window.GAME_BUILD || '?', d: device, b: browser, p: w.p, md: w.md, vr: w.vr, mp: w.mp, t: Math.round((Date.now() - started) / 1000), mem: mem(), where: at(), f: crashed || note ? 0 : 1 };
     if (k !== 'start' && !note) crashed = true;
     /* (the last real problem, kept on this device: the title screen shows it after the game closed on you) */
     if (k !== 'start' && k !== 'hang' && !note) { try { localStorage.setItem('rs_lasterr', JSON.stringify({ at: Date.now(), k: k, m: msg, s: (st || '').split(' < ').slice(0, 3).join(' < '), p: w.p, md: w.md, v: window.GAME_BUILD })); } catch (e) {} }
@@ -91,10 +101,10 @@
   try {
     var prev = JSON.parse(localStorage.getItem(RUN) || 'null');
     if (prev && !prev.bg && Date.now() - prev.last < 30 * 60 * 1000) { try { localStorage.setItem('rs_lastkill', JSON.stringify({ at: prev.last, st: prev.st || '', p: prev.p, md: prev.md, mp: prev.mp, fk: prev.fk || 0, mem: prev.mem, v: prev.v })); } catch (e) {} }
-    if (prev && !prev.bg && Date.now() - prev.last < 30 * 60 * 1000) setTimeout(function () { send('killed', 'session ended without closing (killed by the device?)' + (prev.st ? ' during: ' + prev.st : '') + (prev.fk ? ' (' + prev.fk + ' fake players)' : ''), '', { v: prev.v, p: prev.p, md: prev.md, vr: prev.vr, mp: prev.mp, mem: prev.mem, t: Math.round((prev.last - prev.t0) / 1000) }); }, 3000);
+    if (prev && !prev.bg && Date.now() - prev.last < 30 * 60 * 1000) setTimeout(function () { send('killed', 'session ended without closing (killed by the device?)' + (prev.st ? ' during: ' + prev.st : '') + (prev.fk ? ' (' + prev.fk + ' fake players)' : ''), '', { v: prev.v, p: prev.p, md: prev.md, vr: prev.vr, mp: prev.mp, mem: prev.mem, where: prev.at || '', t: Math.round((prev.last - prev.t0) / 1000) }); }, 3000);
   } catch (e) {}
   var t0 = Date.now(), lastTick = Date.now(), readyAt = 0;
-  function beat(bg) { try { var w = where(), f = window.__fakes && window.__fakes.bots ? window.__fakes.bots.length : 0; localStorage.setItem(RUN, JSON.stringify({ v: window.GAME_BUILD, t0: t0, last: Date.now(), p: w.p, md: w.md, vr: w.vr, mp: w.mp, mem: mem(), bg: !!bg, st: (String(window.__crashStep || '').slice(0, 40) + (window.__crashGame > 1 ? ', game ' + (window.__crashGame > 3 ? '4+' : window.__crashGame) + ' on the page' : '')), fk: f })); } catch (e) {} }
+  function beat(bg) { try { var w = where(), f = window.__fakes && window.__fakes.bots ? window.__fakes.bots.length : 0; localStorage.setItem(RUN, JSON.stringify({ v: window.GAME_BUILD, t0: t0, last: Date.now(), p: w.p, md: w.md, vr: w.vr, mp: w.mp, mem: mem(), at: at(), bg: !!bg, st: (String(window.__crashStep || '').slice(0, 40) + (window.__crashGame > 1 ? ', game ' + (window.__crashGame > 3 ? '4+' : window.__crashGame) + ' on the page' : '')), fk: f })); } catch (e) {} }
   // (__crashGame, main.js: which game on this page it is. An iPhone closed the page at "loading: place" 255s in, 2026-12-22, and nothing
   // said whether that was the first game or the second, built with the first still there)
   // (what the game was doing: window.__crashStep, set as it goes (the menu screen, each loading step, playing). A killed

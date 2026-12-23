@@ -1089,7 +1089,7 @@ function warmUpload() {
   setInterval(() => {
     if (!document.body.classList.contains('ready') || window.__glLost) return; ticks++;      // (nothing's let go of while the 3D context is lost: its objects belong to the old one)
     try {
-      if (ticks === 1) window.__ls && window.__ls('food');
+      if (ticks === 1 && window.__ls) { const was = window.__crashStep; window.__ls('food'); if (/^playing/.test(was || '')) window.__crashStep = was; }      // (already playing: a phone that closes the page an hour on isn't 'loading: food')
       if (ticks === 1 && !renderer.xr.isPresenting) warmUpload();
       // (every shader built a beat later, in the background (shaderwarm.js): not in the same moment as every picture and
       // shape going to the chip, with their spare copies still held. Both at once was the peak an iPhone closed the page at)
