@@ -583,14 +583,15 @@ function stageUp() {
 }
 
 // ---------------- stage-up banner ----------------
-const bannerCanvas = document.createElement('canvas'); bannerCanvas.width = 1024; bannerCanvas.height = 384;
-const bannerTex = new THREE.CanvasTexture(bannerCanvas); bannerTex.colorSpace = THREE.SRGBColorSpace;
+const bannerCanvas = document.createElement('canvas'); bannerCanvas.width = bannerCanvas.height = 0;      // (1.6MB: its size when a banner's first shown)
+const bannerTex = new THREE.CanvasTexture(bannerCanvas); bannerTex.colorSpace = THREE.SRGBColorSpace; bannerTex.version = 0;
 const _bnUp = new THREE.Vector3();
 const banner = new THREE.Sprite(new THREE.SpriteMaterial({ map: bannerTex, transparent: true, depthTest: false, depthWrite: false }));
 banner.renderOrder = 15; banner.visible = false; scene.add(banner);
 let bannerT = 0, bannerSlam = false;
 function showBanner(top, big) {
   if (attackFx.inScene) return attackFx.whenClear(() => showBanner(top, big));      // (an attack's scene is on: the banner waits for it, js/attackscene.js)
+  if (!bannerCanvas.width) { bannerCanvas.width = 1024; bannerCanvas.height = 384; }
   const g = bannerCanvas.getContext('2d'), w = 1024, h = 384;
   g.clearRect(0, 0, w, h);
   // developer mode: its own start-up message, as a terminal would print it
@@ -1642,8 +1643,8 @@ renderer.xr.addEventListener('sessionstart', () => { const s = renderer.xr.getSe
 const charEmotes = () => CHAR_EMOTES[net.char] || [];
 const charEmoteTitle = () => `${((SQUAD[net.char] && SQUAD[net.char].name) || 'MY').toUpperCase()}'S EMOTES`;
 const vrEmote = (() => {
-  const S = 512, cv = document.createElement('canvas'); cv.width = cv.height = S; const g = cv.getContext('2d');
-  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  const S = 512, cv = document.createElement('canvas'); cv.width = cv.height = 0; const g = cv.getContext('2d');      // (a headset's: its size when it's first opened)
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.version = 0;
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
   mesh.renderOrder = 61; mesh.visible = false; scene.add(mesh);
   let open = false, sel = -1, drawn = '', page = 0, bWas = false, okWas = false;
@@ -1651,7 +1652,7 @@ const vrEmote = (() => {
   const slots = () => { const own = charEmotes();
     if (page < 0) return [{ id: '__def', icon: '\uE0A4', name: 'DEFAULT EMOTES' }, { id: '__own', icon: own[0] ? own[0].icon : '\uE02D', name: charEmoteTitle() }];
     const list = page === 0 ? EMOTES : own; return own.length ? [...list, { id: '__back', icon: '\uE005', name: 'BACK' }] : list; };
-  const draw = () => { const L = slots(), key = page + '|' + sel + '|' + L.length; if (drawn === key) return; drawn = key; g.clearRect(0, 0, S, S); const n = L.length, c = S / 2;
+  const draw = () => { const L = slots(), key = page + '|' + sel + '|' + L.length; if (drawn === key) return; drawn = key; if (!cv.width) cv.width = cv.height = S; g.clearRect(0, 0, S, S); const n = L.length, c = S / 2;
     g.fillStyle = 'rgba(20,28,90,0.9)'; g.beginPath(); g.arc(c, c, 250, 0, Math.PI * 2); g.fill(); g.lineWidth = 8; g.strokeStyle = '#f0b440'; g.stroke();
     const r = n === 2 ? 100 : n > 6 ? 72 : 84;
     L.forEach((e, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n, two = page < 0, x = two ? c + (i ? 112 : -112) : c + Math.cos(a) * 165, y = two ? c + 40 : c + Math.sin(a) * 165, pg = e.id.startsWith('__');

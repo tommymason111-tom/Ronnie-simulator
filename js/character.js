@@ -73,9 +73,9 @@ export class Character {
     // speech bubble (its picture's sharp at any size: mipmapped, so it shrinks smoothly from far off instead of breaking
     // up into smeared, half-missing letters, the owner's iPhone 2.31.259; whether it shows: bubblesight.js)
     this.bubbleCanvas = document.createElement('canvas');
-    this.bubbleK = PHONE_UI ? 0.75 : 1; this.bubbleCanvas.width = BUB_W * this.bubbleK; this.bubbleCanvas.height = BUB_H * this.bubbleK;      // (a phone: 3/4 size, still sharp at phone size; ~1MB less each, with a whole squad that adds up)
+    this.bubbleK = PHONE_UI ? 0.75 : 1; this.bubbleCanvas.width = this.bubbleCanvas.height = 0;      // (nothing in it till their first line, as it is after each one (bubbleRest): ~1MB each for everyone who's never spoken. drawBubble gives it its size. bubbleK: a phone's is 3/4 size, still sharp at phone size)
     this.bubbleTex = new THREE.CanvasTexture(this.bubbleCanvas);
-    this.bubbleTex.colorSpace = THREE.SRGBColorSpace;
+    this.bubbleTex.colorSpace = THREE.SRGBColorSpace; this.bubbleTex.version = 0;      // (nothing to send yet)
     this.bubbleTex.generateMipmaps = true; this.bubbleTex.minFilter = THREE.LinearMipmapLinearFilter;
     this.bubble = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.bubbleTex, transparent: true, depthTest: false, depthWrite: false }));
     this.bubble.renderOrder = 12;

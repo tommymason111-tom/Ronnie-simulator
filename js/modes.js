@@ -1112,8 +1112,8 @@ export class Director {
 
   // ------------------------------------------------------------------ receipt
   buildReceipt() {
-    this.rc = document.createElement('canvas'); this.rc.width = 512; this.rc.height = 900;
-    this.rtex = new THREE.CanvasTexture(this.rc); this.rtex.colorSpace = THREE.SRGBColorSpace;
+    this.rc = document.createElement('canvas'); this.rc.width = this.rc.height = 0;      // (1.8MB: its size when there's a receipt to show)
+    this.rtex = new THREE.CanvasTexture(this.rc); this.rtex.colorSpace = THREE.SRGBColorSpace; this.rtex.version = 0;
     this.receipt = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.88), new THREE.MeshBasicMaterial({ map: this.rtex, transparent: true }));
     this.receipt.visible = false;
     this.g.scene.add(this.receipt);
@@ -1121,6 +1121,7 @@ export class Director {
   showReceipt(lines) {
     // (drawn in the mode's own look: awards.js's drawReceipt. The awards go at the bottom: yours, whoever's lines these are)
     const all = this.awardsFor || (this.awardsFor = pickAwards({ stage: this.g.stageNo ? this.g.stageNo() : 0, stageName: this.g.stageName ? this.g.stageName() : '' }));
+    if (!this.rc.width) { this.rc.width = 512; this.rc.height = 900; }
     const awards = { length: drawReceipt(this.rc.getContext('2d'), 512, 900, lines, all, this.awardShown, this.fullMode || this.mode) };
     this.rtex.needsUpdate = true;
     // hold it up in front of Ronnie
