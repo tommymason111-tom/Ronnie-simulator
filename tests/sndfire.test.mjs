@@ -4,6 +4,8 @@
 //     claiming hits without end still gets no more than their gun can fire
 //   - nothing's made ready in the background in the middle of a firefight: no food's shapes (S&D has none: one was a 0.8
 //     second freeze on a slowed phone) and no emote's props while the round's live. The props carry on in the shop
+//   - the dead cost nothing: once they've settled they're out of the physics and drawn as they lie (five of them were about
+//     a third of a slowed phone's frame), a hit stirs them, and the next round has them up on their feet at their team's start
 import { launch, newPage, startGame, checker } from './lib/game.mjs';
 
 export default async function () {
@@ -40,6 +42,29 @@ export default async function () {
     C.ok(warm.food === 0 && warm.slices === 0 && warm.more, `foods' shapes were made in the background in Search & Destroy: ${JSON.stringify(warm)} (foods.js foodRest)`);
     C.ok(warm.live === 0, `emotes' props were made in the background in a live round: ${JSON.stringify(warm)} (snd.js warmHeld)`);
     C.ok(warm.shop > 0 || warm.ready, `the emotes' props didn't carry on in the shop: ${JSON.stringify(warm)}`);
+    // ---- the dead: four bots down
+    const dead = await p.evaluate(async () => { const s = RS.director.snd, W = RS.physics.world, sim = (t) => { for (let i = 0; i < t * 30; i++) RS.sim(1 / 30); }, DYN = 1, out = {}; s.noCheck = true;
+      const ids = [...s.F.values()].filter(f => f.bot).slice(0, 4).map(f => f.id), rags = ids.map(id => s.avatar(id).c.rag), spots = (r) => r.list.map(q => q.body.position.toArray ? q.body.position.toArray() : [q.body.position.x, q.body.position.y, q.body.position.z]), far = (a, b) => Math.max(...a.map((v, i) => Math.hypot(v[0] - b[i][0], v[1] - b[i][1], v[2] - b[i][2])));
+      for (const id of ids) s.hostKill(id, s.me, false, '', null, 0);
+      sim(0.5); out.falling = rags.filter(r => r.mode === 'ragdoll' && !r.resting).length; out.t = rags.map(() => null);
+      for (let t = 0.5; t < 12; t += 0.1) { sim(0.1); rags.forEach((r, i) => { if (r.resting && out.t[i] === null) out.t[i] = +t.toFixed(1); }); }
+      out.resting = rags.map(r => !!r.resting); out.dyn = W.bodies.filter(q => q.type === DYN).length; out.joints = rags.reduce((n, r) => n + r.joints.filter(j => W.constraints.includes(j.c)).length, 0);
+      const at = rags.map(spots), low = rags.map(r => Math.min(...r.list.map(q => q.body.position.y))); sim(2); out.moved = +Math.max(...rags.map((r, i) => far(at[i], spots(r)))).toFixed(4); out.low = low.map(v => +v.toFixed(2));
+      // (their skin's as it was, and not worked out again)
+      const N = () => rags.reduce((n, r) => n + ((r.rig && r.rig.skin && r.rig.skin.simN) || 0), 0), n0 = N(); sim(1); out.skins = N() - n0; out.rigs = rags.filter(r => r.rig && r.rig.skin).length;
+      // a hit stirs one
+      { const r = rags[0], c = r.parts.chest; const p0 = spots(r); r.hit(c, c.body.position, new RS.THREE.Vector3(60, 60, 0)); out.stirred = !r.resting; sim(0.2); out.hit = +far(p0, spots(r)).toFixed(3); sim(9); out.again = !!r.resting; }
+      // the next round: up, and where they start
+      s.noCheck = false; const rd = s.round; for (const f of s.F.values()) if (f.alive && f.team !== s.myTeam()) s.hostKill(f.id, s.me, false, '', null, 0);
+      for (let i = 0; i < 40 && s.round === rd; i++) sim(0.5); sim(1.5); out.round = s.round - rd; out.modes = rags.map(r => r.mode + (r.resting ? ' resting' : '')); out.start = ids.map((id, i) => { const b = s.bots.get(id), q = rags[i].root; return b ? +Math.hypot(b.x - q.x, b.z - q.z).toFixed(2) : -1; }); return out; });
+    console.log('  sndfire dead:', JSON.stringify(dead));
+    C.ok(dead.falling === 4, `they didn't all fall: ${JSON.stringify(dead)}`);
+    C.ok(dead.t.every(t => t !== null && t >= 1 && t <= 9), `a dead body was left as it lay too soon, or not within 9 seconds: ${JSON.stringify(dead)}`);
+    C.ok(dead.resting.every(Boolean) && dead.dyn === 0 && dead.joints === 0, `the dead are still in the physics twelve seconds on: ${JSON.stringify(dead)} (ragdoll.js restWhenStill)`);
+    C.ok(dead.moved < 0.001 && dead.low.every(y => y > -0.1 && y < 0.6), `a body at rest moved, or isn't on the floor: ${JSON.stringify(dead)}`);
+    C.ok(dead.rigs > 0 && dead.skins === 0, `the skin of a body at rest is still worked out every frame: ${JSON.stringify(dead)}`);
+    C.ok(dead.stirred && dead.hit > 0.05 && dead.again, `a hit didn't stir a body at rest, or it never settled again: ${JSON.stringify(dead)}`);
+    C.ok(dead.round >= 1 && dead.modes.every(m => m === 'anim') && dead.start.every(d => d >= 0 && d < 0.6), `the next round they weren't up at their start: ${JSON.stringify(dead)}`);
     C.ok(!errs.length, `page errors: ${errs.slice(0, 3).join(' | ')}`);
   } catch (e) { C.ok(false, 'crashed: ' + (e.stack || e).toString().slice(0, 400)); }
   finally { await b.close(); }

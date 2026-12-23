@@ -875,7 +875,7 @@ export class SearchDestroy {
     // the bomb: where it is, and its beeping (faster and faster)
     this.bombTick(dt);
     // bots, other people's guns, the guns on the floor, the effects
-    this.puppetsUpdate(dt); this.bodies(); this.gunsDraw(dt, me, xr); this.dropsTick(t);
+    this.puppetsUpdate(dt); this.bodies(dt); this.gunsDraw(dt, me, xr); this.dropsTick(t);
     for (const p of this.pk) if (p.pop) { p.pop += dt * 3; if (p.pop >= 1) p.pop = 0; }
     this.drawPicks(t); this.animFx(dt); this.projTick(dt); this.previewTick(dt); if ((this.stepT = (this.stepT || 0) - dt) <= 0) { this.stepT = 0.1; this.stepsTick(); }
     if (xr) this.vrInput(P, me); else { this.drawHud(me); }
@@ -912,7 +912,7 @@ export class SearchDestroy {
     return y - k * 0.12 < 0.36 && (x - k * 0.25 < 0.42 || x + k * 0.25 > 0.7);
   }
   // everyone's body drawn right: the dead laid out, nobody hidden; enemies' name tags hidden (no seeing them through walls)
-  bodies() {
+  bodies(dt = 1 / 60) {
     const round = this.inRound(), mt = this.myTeam(), me = this.mine(), my = this.g.player.head, h = new THREE.Vector3();
     // (someone who came in mid-round sits it out, out of sight, till the next one: that's them too, on their own game)
     if (this.online) for (const [id, p] of this.net.players) if (!this.F.has(String(id)) && p.avatar) p.avatar.impHidden = round;
@@ -922,6 +922,7 @@ export class SearchDestroy {
       if (id === this.me) { av.impHidden = !!(round && !f.alive); continue; }
       // the dead: on the floor where they fell (a ragdoll, flung the way the shot went), or laid out if they can't ragdoll
       av.impHidden = false; av.impBody = !!(round && !f.alive && !(av.down > 0));
+      if (round && !f.alive && av.down > 1e5 && av.c && av.c.rag && av.c.rag.restWhenStill) av.c.rag.restWhenStill(dt);      // (settled: left as they lie, no physics till they're up again: ragdoll.js)
       // name tags: team-mates always (their tag is theirs); enemies red, and only while you can see them
       const enemy = round && mt && f.team !== mt;
       if (look && enemy && f.alive && this.headOf(id, h)) f.seen = this.canSee(my, h);
