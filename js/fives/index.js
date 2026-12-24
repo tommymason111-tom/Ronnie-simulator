@@ -14,6 +14,7 @@ import { sfx, audioCtx, initAudio } from '../audio.js';
 import { narrator } from '../narrator.js';
 import { fetchFives } from '../voices.js';
 import { reportGame } from '../stats.js';
+import { makePrize } from './prize.js';
 import { count, flush, newGame, rec, news } from '../progress.js';
 import { TROPHIES } from '../trophies.js';
 import { BEHIND } from '../ragdoll.js';
@@ -109,7 +110,7 @@ class Fives {
   begin(info = this.info()) {
     this.endMatch(); this.info_ = info; const o = info.opts; this.sides = info.sides; this.match = new Match({ seed: info.seed, sides: info.sides, opts: { ...o, levels: [max(1, o.level), o.level], goalT: this.room ? 5 : 6 } });
     if (this.room && this.host) { if (this.N) this.N.dispose(); this.N = this.net(this.shirts, info); } else if (this.N) { this.N.m = this.match; this.match.ghost = !this.host; }
-    this.me = this.room ? this.N.me : this.match.best(0, -1); this.side = this.me >= 5 ? 1 : 0; this.goals = []; this.late = 0; this.acc = 0; this.done = null; this.warned = false; this.first = true; this.half = 1; this.letGo();
+    this.me = this.room ? this.N.me : this.match.best(0, -1); this.side = this.me >= 5 ? 1 : 0; this.goals = []; this.late = 0; this.lifting = false; this.st0 = 0; this.acc = 0; this.done = null; this.warned = false; this.first = true; this.half = 1; this.letGo();
     this.go('line'); this.covered = true; const nm = this.names(); this.hud.mode(''); this.hud.names(nm[0], nm[1]); this.hud.score(0, 0); this.hud.clock(this.match.len, '1ST'); this.hud.pens(null); this.tags.names(this.match.men.map((m, i) => (info.names && info.names[i]) || nameOf(m.id)), COL, -1);
     this.hud.lineup({ title: info.cup || (this.o.rain ? 'A WET ONE' : 'TONIGHT IN THE CAGE'), names: nm, sides: this.sides, who: info.names, line: pick(['No slide tackles in the car park.', 'Winners get the last sausage roll.', 'Loser washes the bibs.', 'Shin pads are for other people.', 'Whoever kicks it over fetches it.']) }); this.say('start');
     this.ready_ = false; { const W = this.aim([...info.sides[0], ...info.sides[1]]); if (!this.pre || this.pre.k !== W.k) { this.unready(); this.pre = this.newPre(W); } } }
@@ -128,7 +129,7 @@ class Fives {
   *readyList(P, need) {
     if (!standIn) for (const k of need) if (k && !this.people.has(k)) { if (this.people.size >= HELD) for (const [q, p] of this.people) if (!need.includes(q)) { this.people.delete(q); try { p.dispose(); } catch (e) {} yield; break; } this.making = true; const p = this.person(k); this.making = false; if (p) this.people.set(k, p); yield; }
     while (this.snd.step()) yield; if (need.some(k => !k)) return;      // (still being picked)
-    P.cast = standIn ? [] : need.map(k => this.people.get(k) || null); P.view = View.makeView({ scene: this.g.scene, camera: this.cam, renderer: this.g.renderer, people: P.cast, place: this.cage, cols: COL }); yield;
+    P.cast = standIn ? [] : need.map(k => this.people.get(k) || null); P.view = View.makeView({ scene: this.g.scene, camera: this.cam, renderer: this.g.renderer, people: P.cast, place: this.cage, cols: COL, prize: this.prize || (this.prize = makePrize()) }); yield;
     if (P.view.warm) for (let i = 0; i < 900; i++) { const more = P.view.warm(6); if (more && more.then) { P.wait = true; const on = () => { P.wait = false; }; more.then(on, on); while (P.wait) yield; break; } if (!more) break; yield; } }
   // (a body's put together a few ms at a time, one body's turn a frame (ragdoll.js BEHIND): it was 280 ms in one go. A finger's answered first)
   rest(r) { let ours = false; for (const p of this.people.values()) if (p.c && p.c.rag === r) ours = true; if (!this.state || document.hidden || !(ours || this.making)) return null; const now = performance.now(), lazy = this.state !== 'line'; if (now - this.cutT < (lazy ? 9 : 20)) return Promise.resolve();
@@ -183,8 +184,10 @@ class Fives {
     const C = this.C; if (k === 'a') { this.hud.press('pass', d); d ? this.down('pass') : this.up('pass'); } else if (k === 'b') { this.hud.press('shoot', d); d ? this.down('shoot') : this.up('shoot'); } else if (k === 'x') { this.hud.press('tackle', d); if (d) this.down('tackle'); } else if (k === 'y') { if (d) { C.pass.on = false; C.pass.rel = true; C.pass.t = 0.32; } } else if (k === 'l1') { if (d && !this.room) this.nextMan(); } else if (k === 'r1') { this.hud.press('sig', d); if (d) this.down('sig'); } else if (k === 'l2') { if (d) C.skill = 2; } else if (k === 'r2') { this.hud.press('sprint', d); this.sprintOn(d); C.pSprint = d; } }
   // a swipe: a penalty (across: where, how far: how hard), or a dive. Any other time it's a tap to get on with it
   swipe(dx, dy, ms) { const m = this.match; if (!m) return; if (m.phase === 'pens') { const p = m.pen; if (abs(dx) + abs(dy) < 0.04) return; if (p.tk === this.me) { if (p.state === 'aim') this.sw = { x: max(-1, min(1, dx * 3.2)), t: 0.3 + min(0.55, max(0, dy) * 1.5) + (ms < 130 ? 0.12 : 0), n: 0 }; } else this.sw = { x: abs(dx) < 0.07 ? 0 : Math.sign(dx), t: 0, n: 0 }; return; } this.skip(); }
-  waiting4() { const m = this.match; return !!m && (m.phase === 'goal' || !!this.replay); }
-  skip() { const m = this.match; if (!m) return; if (this.replay) { this.endReplay(); return; } if (m.phase === 'goal' && m.pt > 0.8 && !this.room) m.skip(); }
+  // the final's won, and up it goes: whoever you were at the end has it (the pose and the row of them: view.js). A tap, or nine seconds, and it's the score
+  lift() { this.view && this.view.lift && this.view.lift(this.me); this.hud.msg('THE RONNIE CUP!', 'it holds four pints', 'goal us', 6, 10); buzz([80, 50, 80, 50, 200]); rumble(1, 1, 700); this.cheerAt = this.t + 1.7; }
+  waiting4() { const m = this.match; return !!m && (m.phase === 'goal' || !!this.replay || (m.phase === 'full' && this.t - this.st0 > 1.5)); }
+  skip() { const m = this.match; if (!m) return; if (this.replay) { this.endReplay(); return; } if (m.phase === 'full') { if (this.state === 'match' && this.waiting4()) this.toFull(); return; } if (m.phase === 'goal' && m.pt > 0.8 && !this.room) m.skip(); }
   // this step's buttons, as the match wants them (the way you see the pitch turned into the way it lies)
   input() {
     const C = this.C, I = this.I, p = this.padNow, s = this.side ? -1 : 1, m = this.match; let x = C.x, y = C.y; if (C.kx || C.ky) { const l = hypot(C.kx, C.ky); x = C.kx / l; y = C.ky / l; } if (p) { const b = p.b, dx = (b.right ? 1 : 0) - (b.left ? 1 : 0), dy = (b.up ? 1 : 0) - (b.down ? 1 : 0); if (p.lx || p.ly) { x = p.lx; y = -p.ly; } else if (dx || dy) { const l = hypot(dx, dy); x = dx / l; y = dy / l; } }
@@ -216,9 +219,9 @@ class Fives {
     if (this.state === 'match') { const wait = this.waiting4(); H.mode(pens ? 'pens' : wait || !w ? 'watch' : 'play', pens ? (m.pen.tk === this.me ? (m.pen.state === 'aim' ? 'SWIPE UP TO SHOOT' : 'GET READY') : w && w.slot === (1 - m.pen.at) * 5 ? 'SWIPE LEFT OR RIGHT TO DIVE' : '') : wait && !this.room ? 'TAP TO SKIP' : !w ? 'WATCHING: YOU\'RE ON NEXT' : ''); } H.pens(pens ? m.pen : null, this.side);
     if (w) { const o = b.owner, ball = o === this.me; H.btns({ ball, loose: o < 0, sw: this.canSwitch(), move: cardOf(w.id).sig[0], m: w.sig > 0 ? w.sig / w.sl : w.meter, tired: w.stam < 0.15, sprint: this.C.sprint || this.C.far || this.C.kSprint || this.C.pSprint }); }
     this.tags.names(m.men.map((q, i) => (this.info_.names && this.info_.names[i]) || nameOf(q.id)), COL, this.me); this.tags.move(m, this.me, !this.covered && !this.replay && m.phase !== 'full', this.tall, this.cam, dt, m.phase === 'goal' ? (this.goals.length ? this.goals[this.goals.length - 1].slot : -1) : -1, H.head); this.snd.crowd(this.covered ? 0.15 : 0.28 + (abs(b.z) > 8 ? 0.25 : 0) + (m.phase === 'goal' ? 0.3 : 0));
-    if (this.litAt && this.t > this.litAt) { this.litAt = 0; if (this.cage) this.cage.lights(true); } if (this.cage) this.cage.score(m.score[0], m.score[1], pens ? 'PENS' : max(0, left));
+    if (this.lifting && this.state === 'match' && this.t > this.cheerAt) { this.cheerAt = this.t + 2.2; this.snd.play('cheer', null, 0.8); } if (this.litAt && this.t > this.litAt) { this.litAt = 0; if (this.cage) this.cage.lights(true); } if (this.cage) this.cage.score(m.score[0], m.score[1], pens ? 'PENS' : max(0, left));
     if (!this.warned && m.half === 2 && left < 60 && m.len > 80) { this.warned = true; this.say('late'); }
-    if (this.state === 'match' && m.phase === 'full' && this.st0 && this.t - this.st0 > 3.4) this.toFull(); }
+    if (this.state === 'match' && m.phase === 'full' && this.st0 && this.t - this.st0 > (this.lifting ? 9 : 3.4)) this.toFull(); }
   tall = (i) => { const m = this.match.men[i], v = this.view; return m.act === 'fall' || m.act === 'slide' || m.act === 'dive' ? 0.9 : v && v.headY ? v.headY(i) : this.cast && this.cast[i] ? (this.cast[i].c.rag ? this.cast[i].c.rag.height : 1.75) : 1.85; };
 
   // ---------------------------------------------------------------- what's happened: the words, the sounds, the narrator
@@ -243,7 +246,7 @@ class Fives {
       case 'daft': { const D = { dogs: ['THE DOGS ARE ON!', 'dogs'], lights: ['WHO HAD THE METER?', 'lights'], heads: ['BIG HEADS!', 'heads'], fetch: ['OVER THE FENCE', ''] }[e.what]; if (D) { H.msg(D[0], '', 'food', 2, 4); if (D[1]) this.say(D[1]); } if (e.what === 'lights' && this.cage) { this.cage.lights(false); this.litAt = this.t + 9; } break; }
       case 'half': S.play('whistle', null, 1); this.toHalf(); break; case 'golden': this.capAt = 0; this.late = max(0, ceil((m.clock - m.len) * 45 / m.len)); H.msg('NEXT GOAL WINS', '', 'card', 2.4, 8); S.play('whistle'); this.say('winner'); break; case 'pens': this.capAt = 0; H.msg('PENALTIES', '', 'card', 2, 8); S.play('whistle3'); this.say('pens'); this.sw = null; break;
       case 'pentake': this.sw = null; H.msg(this.who(e.slot), 'to take', 'info', 1.5, 3); break; case 'penres': H.msg(e.in ? 'SCORED!' : 'NO!', this.who(e.slot), e.in === ours ? 'good' : 'bad', 1.3, 6); S.play(e.in ? 'net' : 'thump'); S.play(e.in === ours ? 'cheer' : 'groan', null, 0.7); break;
-      case 'full': S.play('whistle3', null, 1); this.done = { won: e.won, score: e.score, marks: e.marks, motm: e.motm, pens: e.pens }; this.tellGoals(); this.st0 = this.t; this.capAt = 0; { const w = e.won === this.side; H.msg('FULL TIME', e.won < 0 ? 'honours even' : w || this.me < 0 ? 'get in!' : 'unlucky', e.won < 0 ? 'info' : w ? 'good' : 'bad', 3, 9); S.play(w || this.me < 0 ? 'cheer' : 'groan'); this.say(this.cup && w && this.cup.round === 2 ? 'cup' : e.won < 0 ? 'drew' : w ? 'won' : 'lost'); this.count(); } break;
+      case 'full': S.play('whistle3', null, 1); this.done = { won: e.won, score: e.score, marks: e.marks, motm: e.motm, pens: e.pens }; this.tellGoals(); this.st0 = this.t; this.capAt = 0; { const w = e.won === this.side; H.msg('FULL TIME', e.won < 0 ? 'honours even' : w || this.me < 0 ? 'get in!' : 'unlucky', e.won < 0 ? 'info' : w ? 'good' : 'bad', 3, 9); S.play(w || this.me < 0 ? 'cheer' : 'groan'); this.lifting = !!(this.cup && w && this.cup.round === 2); if (this.lifting) this.lift(); this.say(this.lifting ? 'cup' : e.won < 0 ? 'drew' : w ? 'won' : 'lost'); this.count(); } break;
       case 'back': H.msg(n + ' IS BACK', 'crumbs and all', 'info', 1.4, 2); break; } }
   // the goal again, in slow motion, from two places (js/fives/replay.js): on your own only, where the match can wait for it. A tap ends it
   startReplay() { const v = this.view; if (!this.room && v && v.replay && this.match.phase === 'goal' && v.replay()) this.replay = { t: 0 }; }
@@ -268,7 +271,7 @@ class Fives {
       btns: this.cup ? [['leave', 'MAIN MENU'], ['cup', 'TO THE CUP', 'go']] : this.host ? [['leave', this.room ? 'LOBBY' : 'MAIN MENU'], ['sides', 'NEW SIDES'], ['again', 'AGAIN', 'go']] : [['leave', 'LOBBY']], wait: this.host ? '' : 'Again when the host says so' }); }
 
   dispose() {
-    if (BEHIND.rest === this.restFn) BEHIND.rest = null; this.endMatch(); this.unready(); if (this.N) this.N.dispose(); this.N = null; for (const p of this.people.values()) try { p.dispose(); } catch (e) { console.warn('fives people', e); } this.people.clear(); this.tags.dispose(); this.snd.dispose(); this.hud.dispose(); for (const f of this.offs) f(); const n = this.g.net; if (n && this.mk) n.makeAvatar = this.mk; this.g.player.rig.visible = true; document.body.classList.remove('fives', 'padnav'); this.state = ''; }
+    if (BEHIND.rest === this.restFn) BEHIND.rest = null; this.endMatch(); this.unready(); if (this.N) this.N.dispose(); this.N = null; for (const p of this.people.values()) try { p.dispose(); } catch (e) { console.warn('fives people', e); } this.people.clear(); if (this.prize) { this.prize.removeFromParent(); this.prize.geometry.dispose(); this.prize.material.dispose(); this.prize = null; } this.tags.dispose(); this.snd.dispose(); this.hud.dispose(); for (const f of this.offs) f(); const n = this.g.net; if (n && this.mk) n.makeAvatar = this.mk; this.g.player.rig.visible = true; document.body.classList.remove('fives', 'padnav'); this.state = ''; }
 }
 // when a goal went in, as a football match says it: a half's 45 minutes whatever length was picked, then what's added on, and NEXT GOAL WINS after all that
 function minute(half, clock, len, late) { const n = max(1, ceil(clock * 45 / len)), b = half === 1 ? 0 : 45; return half === 3 ? `90+${late + max(1, ceil(clock / 4))}'` : n > 45 ? `${b + 45}+${n - 45}'` : `${b + n}'`; }
