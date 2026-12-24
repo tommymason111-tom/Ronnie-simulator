@@ -39,6 +39,8 @@ export class Kit {
   async putAway(pick = null, all = false) {
     const boxes = all ? null : new Set((this.boxRec || []).map(r => r.g));
     for (let i = 0; i < this.parts.length; i++) { const g = this.parts[i]; if (isPut(g) || (boxes && boxes.has(g))) continue; if (late()) await breath(); if (pick) tagOne(g, pick); this.parts[i] = putAway(g); }
+    // (and the leaf cards so far are one shape, as finish makes them anyway: 31,000 little ones in a pub were 45MB while the rest was built)
+    for (const l of (this.cards || new Map()).values()) if (l.length > 1) { if (late()) await breath(); l.push(merge(l.splice(0))); }
   }
   // a coloured box; collide = food can sit on it, block = people/Ronnie can't walk through
   box(w, h, d, x, y, z, color, { collide = false, block = false, rot = null } = {}) {
