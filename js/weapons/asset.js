@@ -116,6 +116,7 @@ export function lodWatch(g, body) {
 export function setLod(g, q) {
   const U = g.userData, m = U.model, G = m.lodGeos(q); U.lod = q;
   for (const k of ['body', 'mag', 'act', 'spin']) { const ms = U.parts[k]; if (ms && G[k]) ms.geometry = G[k]; }
+  if (U.addon) U.addon.visible = q < 2;      // (what stands off a gun in a camo, js/camoaddons.js: nobody can see it from there)
 }
 
 // ---- for the shop (PART B) and the reference sheets: a full-detail gun of its own, centred on its middle, and what

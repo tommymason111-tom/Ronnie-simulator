@@ -23,7 +23,7 @@ export function gunReady(id) {
 }
 // (a card's picture, painted a few triangles at a time)
 async function picture(id) {
-  if (myCamo(id)) await camoAhead(myCamo(id));
+  if (myCamo(id)) await camoAhead(myCamo(id), id);
   if (gunArtHere(id, ART_W, ART_H)) return; await gunReady(id); if (hasWpn(id) && !hasGeos(id, 1)) await here(() => wpnGeos(id, 1));
   await breath(); const s = gunArtSteps(id, ART_W, ART_H); for (let done = false; !done;) { const t0 = performance.now(); timed(() => { do done = s.next().done; while (!done && performance.now() - t0 < 4); }); if (!done) await breath(8); }
 }
@@ -32,7 +32,7 @@ export const firstGuns = () => { let s = null; try { s = localStorage.getItem('r
 export async function gunsAhead(first = []) {
   // (these first, then the ones on the same tab of the shop as them: the first cards you see)
   const ids = [...new Set([...first.filter(id => GUN[id]), ...GUNS.filter(g => first.some(id => GUN[id] && GUN[id].type === g.type)).map(g => g.id), ...GUNS.map(g => g.id)])], real = (id) => hasWpn(id);
-  for (const id of first) if (myCamo(id)) await camoAhead(myCamo(id));
+  for (const id of first) if (myCamo(id)) await camoAhead(myCamo(id), id);
   for (const id of ids) { await gunReady(id); await artReady(id); }
   for (const id of ids) if (real(id)) { await here(() => wpnGeos(id, 2)); await here(() => wpnRound(id)); }
 }

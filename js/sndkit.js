@@ -215,7 +215,7 @@ function* artSteps(g, id, x, y, w, h) {
   // of them rubbed out; the pattern laid through that, at its size on the gun)
   const C = document.createElement('canvas'), q = C.getContext('2d'); C.width = g.canvas.width; C.height = g.canvas.height; q.lineWidth = 0.6; q.lineJoin = 'round'; const plate = CAMO[camo].look.metal === 1 || camo === 'darkmatter';
   for (let i = 0, j = 0; i < T.n; i++, j += 6) { const on = T.on[i] === 2 || (T.on[i] && plate), v = T.lit[i]; q.globalCompositeOperation = on ? 'source-over' : 'destination-out'; q.fillStyle = q.strokeStyle = on ? `rgb(${v},${v},${v})` : '#000'; q.beginPath(); q.moveTo(ox + d[j] * sc, oy + d[j + 1] * sc); q.lineTo(ox + d[j + 2] * sc, oy + d[j + 3] * sc); q.lineTo(ox + d[j + 4] * sc, oy + d[j + 5] * sc); q.closePath(); q.fill(); q.stroke(); if (i % 150 === 149) yield; }
-  const P = document.createElement('canvas'), p = P.getContext('2d'), S = camoSwatch(camo), k = 0.25 * sc / S.width; P.width = C.width; P.height = C.height; p.drawImage(C, 0, 0); p.globalCompositeOperation = 'multiply'; p.imageSmoothingQuality = 'high'; const tw = S.width * k, th = S.height * k; for (let X = (ox % tw) - tw; X < P.width; X += tw) for (let Y = (oy % th) - th; Y < P.height; Y += th) p.drawImage(S, X, Y, tw + 0.5, th + 0.5);
+  const P = document.createElement('canvas'), p = P.getContext('2d'), S = camoSwatch(camo, id), k = 0.25 * sc / S.width; P.width = C.width; P.height = C.height; p.drawImage(C, 0, 0); p.globalCompositeOperation = 'multiply'; p.imageSmoothingQuality = 'high'; const tw = S.width * k, th = S.height * k; for (let X = (ox % tw) - tw; X < P.width; X += tw) for (let Y = (oy % th) - th; Y < P.height; Y += th) p.drawImage(S, X, Y, tw + 0.5, th + 0.5);
   p.globalCompositeOperation = 'destination-in'; p.drawImage(C, 0, 0); g.drawImage(P, 0, 0);
 }
 // a shotgun shell for the one-at-a-time reload (a red hull and its brass base)
@@ -359,7 +359,7 @@ const rr = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x 
 // (each picture is drawn once per look and size, then copied: drawing every triangle of twelve guns took ~50ms on a
 // computer, so the shop opening each round froze a phone, and the headset's shop panel redraws it every frame)
 const ART = new Map(), ART_PAD = 24;
-const artCamo = (id) => { const c = myCamo(id); return c && camoSwatch(c) ? c : null; };      // (yours on that gun, once its picture's here)
+const artCamo = (id) => { const c = myCamo(id); return c && camoSwatch(c, id) ? c : null; };      // (yours on that gun, once its picture's here)
 const artKey = (id, w, h) => `${id}|${artCamo(id) || ''}|${w}x${h}`, artCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.ceil(w) + 2 * ART_PAD; c.height = Math.ceil(h) + 2 * ART_PAD; return c; };
 export const gunArtHere = (id, w, h) => ART.has(artKey(id, w, h));
 // (painted a piece at a time, for next time: each next() is a millisecond or two)

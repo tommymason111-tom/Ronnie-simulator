@@ -131,11 +131,13 @@ class Fives {
   ahead() { const W = this.want, now = performance.now(); if (!W || this.st < 0.5 || this.finger || now - this.fingerT < 220) return; if (this.view) { this.unview(); return; } let P = this.pre; if (P && P.k !== W.k) { this.unready(); return; } if (!P) P = this.pre = this.newPre(W); if (!P.done) this.work(P, 0); }
   newPre(W) { const P = { k: W.k, view: null, cast: null, done: false, wait: false }; P.jobs = this.readyList(P, W.need); return P; }
   unready() { const P = this.pre; this.pre = null; if (P && P.view) try { P.view.dispose(); } catch (e) { console.warn('fives view', e); } }
+  // whoever isn't playing: one of them's the ref (the same one on everybody's screen), five more are at the fence
+  watching(need) { const on = new Set(need.map(k => String(k).split('#')[0])), L = ALL.filter(id => !on.has(id)); let h = 0; for (const c of need.join()) h = (h * 31 + c.charCodeAt(0)) >>> 0; const ref = L.length ? L.splice(h % L.length, 1)[0] : null; return { crowd: L.slice(0, 5), ref }; }
   person(k) { for (const c of [k.split('#')[0], 'ronnie']) try { const p = this.mk ? this.mk({ id: 'fv_' + k, name: '', char: c }) : null; if (p) { p.noTag = true; return p; } } catch (e) { console.warn('fives person', k, e); } return null; }
   *readyList(P, need) {
     if (!standIn) for (const k of need) if (k && !this.people.has(k)) { if (this.people.size >= HELD) for (const [q, p] of this.people) if (!need.includes(q)) { this.people.delete(q); try { p.dispose(); } catch (e) {} yield; break; } this.making = true; const p = this.person(k); this.making = false; if (p) this.people.set(k, p); yield; }
     while (this.snd.step()) yield; if (need.some(k => !k)) return;      // (still being picked)
-    P.cast = standIn ? [] : need.map(k => this.people.get(k) || null); P.view = View.makeView({ scene: this.g.scene, camera: this.cam, renderer: this.g.renderer, people: P.cast, place: this.cage, cols: COL, prize: this.prize || (this.prize = makePrize()) }); yield;
+    P.cast = standIn ? [] : need.map(k => this.people.get(k) || null); P.view = View.makeView({ scene: this.g.scene, camera: this.cam, renderer: this.g.renderer, people: P.cast, place: this.cage, cols: COL, prize: this.prize || (this.prize = makePrize()), ...this.watching(need) }); yield;
     if (P.view.warm) for (let i = 0; i < 900; i++) { const more = P.view.warm(6); if (more && more.then) { P.wait = true; const on = () => { P.wait = false; }; more.then(on, on); while (P.wait) yield; break; } if (!more) break; yield; } }
   // (a body's put together a few ms at a time, one body's turn a frame (ragdoll.js BEHIND): it was 280 ms in one go. A finger's answered first)
   rest(r) { let ours = false; for (const p of this.people.values()) if (p.c && p.c.rag === r) ours = true; if (!this.state || document.hidden || !(ours || this.making)) return null; const now = performance.now(), lazy = this.state !== 'line'; if (now - this.cutT < (lazy ? 9 : 20)) return Promise.resolve();

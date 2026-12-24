@@ -1,17 +1,19 @@
 // 5-A-SIDE: THE CROWD. Whoever isn't playing, behind the fence: their own bodies at their lightest, in seven poses made beforehand
 // (assets/fives/<id>.fan, tools/fives/crowd.mjs), and the chip goes from one to the next. The lot of them is one draw: no bones, no skin worked
 // out, nothing made in play; a few numbers each a frame say where they are and which two poses they're between.
-//   const c = new Crowd(ids, spots, floor);   await c.load(step);   c.update(dt, ctx, m);   c.dispose();
+// And THE REF, in the same draw: one more of the squad who isn't playing (assets/fives/<id>.ref: seventeen poses, a walk and a jog among them), in a black
+// bib, a few metres off the ball, with a whistle, a card and no patience.
+//   const c = new Crowd(ids, spots, floor, ref);   await c.load(step);   c.update(dt, ctx, shade, m, hide);   c.on(event, m);   c.dispose();
 import * as THREE from 'three';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 let VER = ''; try { VER = new URL(import.meta.url).search; } catch (e) {}
-export const MOST = 6; const NP = 7, PIC = 512, TW = 2048, LOOKL = 0, LOOKR = 1, CLAP0 = 2, CLAP1 = 3, HOP0 = 4, HOP1 = 5, SULK = 6, { sin, cos, min, max, abs, atan2, exp, PI, random } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), sm = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
-// -> { n, at (NP places and ways out a point), uv, idx, pic }
-export async function fetchFan(id) {
-  const r = await fetch('./assets/fives/' + id + '.fan' + VER); if (!r.ok) throw new Error('fan ' + r.status); const b = await r.arrayBuffer(), h = new Uint32Array(b, 0, 8); if (h[0] !== 0x4e414635 || h[1] !== 1) throw new Error('fan file'); await MeshoptDecoder.ready;
-  const [n, ni, vl, il, jl] = [h[2], h[3], h[4], h[5], h[6]], pad = (v) => (v + 3) & ~3, V = new Uint8Array(n * 60), I = new Uint8Array(ni * 4); MeshoptDecoder.decodeVertexBuffer(V, n, 60, new Uint8Array(b, 32, vl)); MeshoptDecoder.decodeIndexBuffer(I, ni, 4, new Uint8Array(b, 32 + pad(vl), il));
-  const pic = await createImageBitmap(new Blob([new Uint8Array(b, 32 + pad(vl) + pad(il), jl)], { type: 'image/jpeg' })); return { id, n, v: new Int16Array(V.buffer), uv: new Uint16Array(V.buffer), idx: new Uint32Array(I.buffer), pic };
+export const MOST = 6; const PIC = 512, TW = 2048, STAND = 0, WALK = 1, JOG = 7, WHISTLE = 13, CARD = 14, POINT = 15, WAVE = 16, LOOKL = 0, LOOKR = 1, CLAP0 = 2, CLAP1 = 3, HOP0 = 4, HOP1 = 5, SULK = 6, { sin, cos, min, max, abs, atan2, floor, hypot, sign, exp, PI, random } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), sm = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+// -> { n points, np poses, w: 16-bit numbers a point, v: the points, more: a ref's steps and where their card is, idx, pic }
+export async function fetchFan(id, kind = 'fan') {
+  const r = await fetch('./assets/fives/' + id + '.' + kind + VER); if (!r.ok) throw new Error('fan ' + r.status); const b = await r.arrayBuffer(), h = new Uint32Array(b, 0, 8); if (h[0] !== 0x4e414635 || h[1] !== 2) throw new Error('fan file'); await MeshoptDecoder.ready;
+  const [n, ni, vl, il, jl, np] = [h[2], h[3], h[4], h[5], h[6], h[7]], st = np * 8 + 4, pad = (v) => (v + 3) & ~3, V = new Uint8Array(n * st), I = new Uint8Array(ni * 4); MeshoptDecoder.decodeVertexBuffer(V, n, st, new Uint8Array(b, 64, vl)); MeshoptDecoder.decodeIndexBuffer(I, ni, 4, new Uint8Array(b, 64 + pad(vl), il));
+  const pic = await createImageBitmap(new Blob([new Uint8Array(b, 64 + pad(vl) + pad(il), jl)], { type: 'image/jpeg' })); return { id, n, np, w: st / 2, v: new Int16Array(V.buffer), uv: new Uint16Array(V.buffer), more: [...new Float32Array(b, 32, 8)], idx: new Uint32Array(I.buffer), pic };
 }
 const VERT = `attribute vec2 aAt; attribute vec2 aPic; uniform highp isampler2D uVat; uniform vec4 uAt[${MOST}]; uniform vec4 uGo[${MOST}]; uniform float uN[${MOST}]; uniform float uTo[${MOST}]; uniform float uFl; varying vec2 vPic; flat varying float vWho;
 ivec4 fanRow(float i) { int k = int(i); return texelFetch(uVat, ivec2(k % ${TW}, k / ${TW}), 0); }
@@ -21,30 +23,35 @@ vec3 objectNormal = vec3(fn.x * fat.w + fn.z * fat.z, fn.y, -fn.x * fat.z + fn.z
 const SPOT = `vec3 fp = mix(mix(vec3(fa.xyz), vec3(fb.xyz), go.z), vec3(fc.xyz), uTo[who]) * 0.002; vec3 transformed = vec3(fp.x * fat.w + fp.z * fat.z + fat.x, fp.y + uFl, -fp.x * fat.z + fp.z * fat.w + fat.y);`;
 
 export class Crowd {
-  constructor(ids, spots, floor) {
-    this.ids = ids.slice(0, MOST); this.floor = floor; this.mesh = null; this.gone = false; this.t = 0; this.last = '';
+  constructor(ids, spots, floor, ref = null) {
+    this.ids = ids.slice(0, ref ? MOST - 1 : MOST); this.refId = ref; this.ref = null; this.card = null; this.floor = floor; this.mesh = null; this.in = false; this.gone = false;      // (in: they're all there and can be seen, view.js)
+    this.t = 0; this.last = '';
     this.at = Array.from({ length: MOST }, () => new THREE.Vector4(0, 0, 0, 1)); this.go = Array.from({ length: MOST }, () => new THREE.Vector4()); this.n = new Float32Array(MOST).fill(1); this.to = new Float32Array(MOST);      // (go: between which two poses, how far, and the one it's going to; to: how far to that)
     // (side: whose lot they're with. a, b, k: the two poses and how far from one to the other; how: what they're at; e: how far into it)
     this.who = this.ids.map((id, i) => { const s = spots[i % spots.length], w = { id, x: s[0], z: s[1], yaw: s[2], side: i % 2, how: 'look', e: 1, lk: 0.5, p: random() * 9, last: 0 }; this.at[i].set(w.x, w.z, sin(w.yaw), cos(w.yaw)); return w; });
   }
   // fetched, unpacked and put together: step(name, f) runs each bit of it in a turn of its own (view.js warm)
   async load(step) {
-    const F = []; for (const id of this.ids) { try { F.push(await fetchFan(id)); } catch (e) { console.warn('fives crowd', id, e); } if (this.gone) return null; } if (!F.length) return null; this.who = this.who.filter(w => F.some(f => f.id === w.id)); this.who.forEach((w, i) => this.at[i].set(w.x, w.z, sin(w.yaw), cos(w.yaw)));
-    const np = F.reduce((a, f) => a + f.n, 0), ni = F.reduce((a, f) => a + f.idx.length, 0), H = Math.ceil(np * NP / TW), vat = new Int16Array(TW * H * 4), at = new Float32Array(np * 2), pic = new Uint16Array(np * 2), idx = new Uint32Array(ni), px = new Uint8Array(PIC * PIC * 4 * F.length); let o = 0, q = 0, row = 0;
+    const F = (await Promise.all([...this.ids.map(id => [id, 'fan']), ...(this.refId ? [[this.refId, 'ref']] : [])].map(([id, k]) => fetchFan(id, k).catch(e => { console.warn('fives crowd', id, k, e); return null; })))).filter(Boolean); if (this.gone || !F.length) return null; this.who = this.who.filter(w => F.some(f => f.id === w.id && f.np === 7)); this.who.forEach((w, i) => this.at[i].set(w.x, w.z, sin(w.yaw), cos(w.yaw)));
+    const np = F.reduce((a, f) => a + f.n, 0), nr = F.reduce((a, f) => a + f.n * f.np, 0), ni = F.reduce((a, f) => a + f.idx.length, 0), H = Math.ceil(nr / TW), vat = new Int16Array(TW * H * 4), at = new Float32Array(np * 2), pic = new Uint16Array(np * 2), idx = new Uint32Array(ni), px = new Uint8Array(PIC * PIC * 4 * F.length); let o = 0, q = 0, row = 0;
     for (const [i, f] of F.entries()) {
-      await step('crowd ' + f.id, () => { this.n[i] = f.n; for (let v = 0; v < f.n; v++) { for (let j = 0; j < NP; j++) { const a = v * 30 + j * 4, t = (row + j * f.n + v) * 4; vat[t] = f.v[a]; vat[t + 1] = f.v[a + 1]; vat[t + 2] = f.v[a + 2]; vat[t + 3] = f.v[a + 3]; } at[(o + v) * 2] = i; at[(o + v) * 2 + 1] = row + v; pic[(o + v) * 2] = f.uv[v * 30 + 28]; pic[(o + v) * 2 + 1] = f.uv[v * 30 + 29]; } for (let k = 0; k < f.idx.length; k++) idx[q + k] = o + f.idx[k]; o += f.n; q += f.idx.length; row += f.n * NP; });
+      await step('crowd ' + f.id, () => { this.n[i] = f.n; for (let v = 0; v < f.n; v++) { for (let j = 0; j < f.np; j++) { const a = v * f.w + j * 4, t = (row + j * f.n + v) * 4; vat[t] = f.v[a]; vat[t + 1] = f.v[a + 1]; vat[t + 2] = f.v[a + 2]; vat[t + 3] = f.v[a + 3]; } at[(o + v) * 2] = i; at[(o + v) * 2 + 1] = row + v; pic[(o + v) * 2] = f.uv[v * f.w + f.w - 2]; pic[(o + v) * 2 + 1] = f.uv[v * f.w + f.w - 1]; } for (let k = 0; k < f.idx.length; k++) idx[q + k] = o + f.idx[k]; o += f.n; q += f.idx.length; row += f.n * f.np; });
       await step('crowd ' + f.id, () => { const c = document.createElement('canvas'); c.width = c.height = PIC; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(f.pic, 0, 0); f.pic.close(); px.set(x.getImageData(0, 0, PIC, PIC).data, i * PIC * PIC * 4); }); if (this.gone) return null;
     }
     const T = this.vat = new THREE.DataTexture(vat, TW, H, THREE.RGBAIntegerFormat, THREE.ShortType); T.internalFormat = 'RGBA16I'; T.minFilter = T.magFilter = THREE.NearestFilter; T.generateMipmaps = false; T.needsUpdate = true;
-    const M = this.map = new THREE.DataArrayTexture(px, PIC, PIC, F.length); M.format = THREE.RGBAFormat; M.colorSpace = THREE.SRGBColorSpace; M.generateMipmaps = true; M.minFilter = THREE.LinearMipmapLinearFilter; M.magFilter = THREE.LinearFilter; M.needsUpdate = true; T.onUpdate = () => { T.image.data = null; }; M.onUpdate = () => { M.image.data = null; };
+    const M = this.map = new THREE.DataArrayTexture(px, PIC, PIC, F.length); M.format = THREE.RGBAFormat; M.colorSpace = THREE.SRGBColorSpace; M.generateMipmaps = true; M.minFilter = THREE.LinearMipmapLinearFilter; M.magFilter = THREE.LinearFilter; M.needsUpdate = true; T.userData.keep = M.userData.keep = true;      // (js/memory.js would let go of them as not in the world: only our own shader has them)
+    T.onUpdate = () => { T.image.data = null; }; M.onUpdate = () => { M.image.data = null; };
     const g = this.geo = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(at, 2)); g.setAttribute('aAt', g.attributes.position); g.setAttribute('aPic', new THREE.BufferAttribute(pic, 2, true)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
     const m = this.mat = new THREE.MeshLambertMaterial(); m.onBeforeCompile = (s) => { Object.assign(s.uniforms, { uVat: { value: T }, uPics: { value: M }, uAt: { value: this.at }, uGo: { value: this.go }, uN: { value: this.n }, uTo: { value: this.to }, uFl: { value: this.floor } });
       s.vertexShader = VERT + s.vertexShader.replace('#include <beginnormal_vertex>', NORM).replace('#include <begin_vertex>', SPOT); s.fragmentShader = 'uniform highp sampler2DArray uPics; varying vec2 vPic; flat varying float vWho;\n' + s.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb *= texture(uPics, vec3(vPic, vWho)).rgb;'); }; m.customProgramCacheKey = () => 'fivescrowd';
-    const o_ = this.mesh = new THREE.Mesh(g, m); o_.frustumCulled = false; o_.raycast = () => {}; o_.name = 'fives crowd'; return o_;
+    const o_ = this.mesh = new THREE.Mesh(g, m); o_.frustumCulled = false; o_.raycast = () => {}; o_.name = 'fives crowd';
+    const R = F[F.length - 1]; if (R.np === 17) { this.ref = { i: F.length - 1, id: R.id, step: [R.more[0] || 1.4, R.more[1] || 2.6], x: 4.5, z: 0, vx: 0, vz: 0, sp: 0, yaw: -PI / 2, ph: 0, go: false, jog: false, side: 1, still: STAND, w: 1, act: '', t: 0, D: 0, fx: 0, fz: 0, q: [] };
+      this.card = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.17), new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, color: 0xffd21a, emissive: 0x3a2c00 })); this.card.name = 'fives card'; this.card.visible = false; this.card.raycast = () => {}; this.hold = [R.more[2], R.more[3] + 0.09, R.more[4]]; }
+    return o_;
   }
   turn(w, how) { if (w.how === how) return; w.how = how; w.e = 0; }
-  update(dt, ctx, shade) {
-    if (!this.mesh) return; this.t += dt; const over = ctx.phase === 'goal' || ctx.phase === 'full', near = abs(ctx.bz) > 8.5 && ctx.play;
+  update(dt, ctx, shade, m = null, hide = false) {
+    if (!this.in) return; if (this.ref && m) this.walk(dt, ctx, m, shade, hide); this.t += dt; const over = ctx.phase === 'goal' || ctx.phase === 'full', near = abs(ctx.bz) > 8.5 && ctx.play;
     for (let i = 0; i < this.who.length; i++) {
       const w = this.who[i], g = this.go[i], t = this.t + w.p, ours = ctx.goalBy === w.side; this.turn(w, over && ctx.goalBy >= 0 && ctx.pt > 0.12 + i * 0.05 && ctx.pt < 5 + i * 0.3 ? (ours ? 'hop' : 'sulk') : near && i % 3 !== 2 ? 'clap' : 'look');
       // (looking: their heads go with the ball)
@@ -53,5 +60,34 @@ export class Crowd {
       shade(w.x, w.z, 1.15, 0);
     }
   }
-  dispose() { this.gone = true; if (this.mesh) { this.mesh.removeFromParent(); this.geo.dispose(); this.mat.dispose(); this.vat.dispose(); this.map.dispose(); this.mesh = null; } }
+  // ---- the ref
+  on(e, m) {
+    const R = this.ref; if (!R) return; const men = m.men, at = (s) => (s >= 0 && men[s] ? men[s] : m.ball), add = (act, D, p, bad = false) => { if (R.q.length < 4) R.q.push({ act, D, x: p.x, z: p.z, bad }); };
+    if (e.k === 'whistle') { if (e.why === 'kickoff') add(WHISTLE, 0.65, m.ball); }
+    else if (e.k === 'foul') { R.q.length = 0; R.act = ''; const b = at(e.slot), g = { x: 0, z: (b.side ? 1 : -1) * 13 }; add(WHISTLE, 0.7, b); if (!e.pen) add(POINT, 1.1, g); else add(POINT, 1.6, { x: 0, z: m.ball.z > 0 ? 8 : -8 }); }
+    else if (e.k === 'card') { const p = R.q.pop(); if (e.dive) add(WHISTLE, 0.6, at(e.slot)); add(CARD, 1.9, at(e.slot), !!e.bin); if (p) R.q.push(p); }
+    else if (e.k === 'goal') { R.q.length = 0; add(WHISTLE, 0.6, m.ball); add(POINT, 1.6, { x: 0, z: 0 }); }
+    else if (e.k === 'tackle' || e.k === 'slip' || e.k === 'barge') { if (!R.q.length && !R.act && random() < 0.5) add(WAVE, 0.9, at(e.slot)); }      // (nothing wrong with that. Get up)
+    else if (e.k === 'pentake' || e.k === 'half' || e.k === 'full') { R.q.length = 0; add(WHISTLE, e.k === 'pentake' ? 0.7 : 1.5, m.ball); }
+  }
+  walk(dt, ctx, m, shade, hide) {
+    const R = this.ref, i = R.i, G = this.go[i], C = this.card; if (hide) { this.at[i].set(1e4, 1e4, 0, 1); C.visible = false; return; } const b = m.ball, bx = ctx.bx, bz = ctx.bz;
+    // what they're at: one thing after another, stood still for it
+    if (R.sp < 0.8) R.t += dt; if (R.act && R.t > R.D) R.act = ''; if (!R.act && R.q.length) { const q = R.q.shift(); R.act = q.act; R.D = q.D; R.t = 0; R.fx = q.x; R.fz = q.z; if (q.act === CARD) { C.material.color.setHex(q.bad ? 0xe8202a : 0xffd21a); C.material.emissive.setHex(q.bad ? 0x3a0408 : 0x3a2c00); } }
+    // where to: a few metres off the ball on the emptier side, a bit behind it. Out of the area at a penalty, by the half-way line at the end
+    if (bx > 1.8) R.side = -1; else if (bx < -1.8) R.side = 1; const w = b.owner >= 0 ? m.men[b.owner] : null; if (w) R.up = w.side ? 1 : -1; let tx = bx + R.side * 4, tz = bz - (R.up || 1) * 1.6; const ph = m.phase;
+    if (ph === 'goal') { tx = R.side * 3; tz = 0; } else if (ph === 'pens') { tx = R.side * 5.6; tz = sign(bz || 1) * 9.4; } else if (ph === 'full') { tx = 8; tz = 0; } tx = clamp(tx, -8.1, 8.1); tz = clamp(tz, -11, 11);
+    // (a goal: over by the middle, and gone there while the picture cuts to whoever scored: never stood in front of them)
+    { const s = ph === 'goal' && m.scorer >= 0 ? m.men[m.scorer] : null; if (!s || ctx.pt < 1.2) R.cut = false; else if (!R.cut) { R.cut = true; if (hypot(R.x - s.x, R.z - s.z) < 7) { R.x = s.x > 0 ? -3.4 : 3.4; R.z = s.z > 0 ? -1.5 : 1.5; R.vx = R.vz = 0; } } }
+    const dx = tx - R.x, dz = tz - R.z, d = hypot(dx, dz) || 1; R.go = !R.act && (R.go ? d > 0.7 : d > 2.1); let v = R.go ? clamp((d - 0.4) * 1.5, 0.9, 4.4) : 0, gx = dx / d * v, gz = dz / d * v;
+    if (!R.act) for (let k = 0; k <= m.men.length; k++) { const o = k < m.men.length ? m.men[k] : b; if (o.out > 0) continue; const ex = R.x - o.x, ez = R.z - o.z, e = hypot(ex, ez); if (e < 1.35 && e > 0.01) { const f = (1.35 - e) * 4.5 / e; gx += ex * f; gz += ez * f; } }      // (out of everybody's way)
+    { const ax = gx - R.vx, az = gz - R.vz, a = hypot(ax, az), k = a > 0 ? min(1, (R.act ? 18 : 11) * dt / a) : 0; R.vx += ax * k; R.vz += az * k; } R.x = clamp(R.x + R.vx * dt, -8.5, 8.5); R.z = clamp(R.z + R.vz * dt, -13, 13); R.sp = hypot(R.vx, R.vz);
+    const to = R.sp > 0.7 ? atan2(R.vx, R.vz) : R.act ? atan2(R.fx - R.x, R.fz - R.z) : atan2(bx - R.x, bz - R.z); let dy = to - R.yaw; dy -= floor((dy + PI) / (PI * 2)) * PI * 2; R.yaw += clamp(dy * (1 - exp(-dt * 9)), -7 * dt, 7 * dt);
+    // which poses: a pair of steps goes as far as it did when it was made, so their feet stay where they're put
+    const mv = R.sp > 0.45, jog = R.jog ? R.sp > 2.2 : R.sp > 2.7; if (mv) { if (jog !== R.jog && R.w <= 0) { R.still = (jog ? WALK : JOG) + floor(R.ph * 6) % 6; R.w = 1; } R.jog = jog; R.ph = (R.ph + R.sp * dt / R.step[jog ? 1 : 0]) % 1; const f = R.ph * 6, k = floor(f) % 6, B = jog ? JOG : WALK; G.x = B + k; G.y = B + (k + 1) % 6; G.z = f - floor(f); R.w = max(0, R.w - dt / 0.2); G.w = R.still; this.to[i] = sm(R.w); R.was = true; }
+    else { const want = R.act || STAND; if (R.was || want !== R.still) { if (!R.was) { G.x = G.y = R.still; G.z = 0; } R.was = false; R.still = want; R.w = 0; } R.w = min(1, R.w + dt / 0.2); G.w = R.still; this.to[i] = sm(R.w); }
+    const s = sin(R.yaw), c = cos(R.yaw), H = this.hold; this.at[i].set(R.x, R.z, s, c); shade(R.x, R.z, 1.15, 0);
+    C.visible = R.act === CARD && !mv && R.w > 0.55; if (C.visible) { C.position.set(R.x + H[0] * c + H[2] * s, this.floor + H[1], R.z - H[0] * s + H[2] * c); C.rotation.set(0, R.yaw, 0.12 * sin(R.t * 9)); }
+  }
+  dispose() { this.gone = true; if (this.card) { this.card.removeFromParent(); this.card.geometry.dispose(); this.card.material.dispose(); } if (this.mesh) { this.mesh.removeFromParent(); this.geo.dispose(); this.mat.dispose(); this.vat.dispose(); this.map.dispose(); this.mesh = null; } }
 }
