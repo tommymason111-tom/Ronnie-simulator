@@ -466,5 +466,5 @@ html.lob.lob-dive .screen[data-s="title"] #logo { translate: 0 -70px; opacity: 0
 #lob:has(#lob-ov > *) .liv *, #lob.town-on .liv * { animation-play-state:paused }
 @media (prefers-reduced-motion:reduce) { #lob .liv { display:none } }
 /* how big the picture icons are, where they're used */
-#lob .rb .pic { width:32px;height:32px } #lob .nav .pic { width:31px;height:31px;margin:-3px 0 -1px } #lob .por .pic { width:27px;height:27px } #lob .cp .pic { width:23px;height:23px;margin:-4px 0 }
+#lob .rb .pic { width:35px;height:35px } #lob .nav .pic { width:34px;height:34px;margin:-5px 0 -2px } #lob .por .pic { width:27px;height:27px } #lob .cp .pic { width:23px;height:23px;margin:-4px 0 }
 #lob .ol .pic { width:27px;height:27px;margin:-4px 0 } #lob .hctl { column-gap:7px;padding:6px 9px } #lob .hctl b { font-size:13px } #lob .hctl .pic { width:27px;height:27px } #lob .hd .cp:has(.pic) { padding-left:9px;padding-right:10px;gap:4px } #lob .slot .pic { width:27px;height:27px } #lob .crn .pic { width:25px;height:25px }
