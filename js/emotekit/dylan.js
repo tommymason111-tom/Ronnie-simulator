@@ -286,7 +286,7 @@ function bubbleFlock() { const g = new THREE.Group(); g.name = 'bubbles'; const 
 // the ground's LED scoreboard: the score in amber dots, FULL TIME in red under it
 const boardTex = () => K.tex('dy-whu-board', 512, 224, (g, w, h) => {
   g.fillStyle = '#2a2c31'; K.rrect(g, 0, 0, w, h, 16); g.fill(); g.fillStyle = '#050506'; K.rrect(g, 10, 10, w - 20, h - 20, 9); g.fill();
-  const cols = 100, rows = 42, cw = (w - 36) / cols, ch = (h - 36) / rows, s = document.createElement('canvas'); s.width = cols; s.height = rows; const q = s.getContext('2d');
+  const cols = 100, rows = 42, cw = (w - 36) / cols, ch = (h - 36) / rows, s = document.createElement('canvas'); s.width = cols; s.height = rows; const q = s.getContext('2d', { willReadFrequently: true });
   q.fillStyle = '#000'; q.fillRect(0, 0, cols, rows); q.fillStyle = '#fff'; q.textAlign = 'center'; q.textBaseline = 'middle';
   q.font = 'bold 15px Arial, sans-serif'; q.fillText('WEST HAM 0-3', cols / 2, 12); q.font = 'bold 11px Arial, sans-serif'; q.fillText('FULL TIME', cols / 2, 31);
   const d = q.getImageData(0, 0, cols, rows).data;
@@ -500,7 +500,7 @@ function legGeo(rag) {
 function kneeSkin(rag) {
   const key = rag.modelKey || 'body'; let c = SKINC.get(key); if (c) return c; c = new THREE.Color(0xe0a882);
   try { const img = rag.mesh.material.map && rag.mesh.material.map.userData.thumb, g = img && img.getContext && img.getContext('2d'), src = rag.mesh.geometry, P = src.attributes.position, U = src.attributes.uv, kn = rag.parts.lLegR.def.a;
-    if (g && U) { const d = g.getImageData(0, 0, img.width, img.height).data; let R = 0, G = 0, B = 0, n = 0;
+    if (g && U) { const d = g.getImageData(0, 0, img.width, img.height).data; let R = 0, G = 0, B = 0, n = 0;      // (chip: no, js/ragdoll.js skinOf makes the small copy to be read)
       for (let i = 0; i < P.count && n < 300; i++) { const y = P.getY(i); if (y > kn.y - 0.06 || y < kn.y - 0.17 || Math.abs(P.getX(i) - kn.x) > 0.06 || P.getZ(i) < kn.z + 0.01) continue; const px = Math.min(img.width - 1, Math.max(0, Math.floor(U.getX(i) * img.width))), py = Math.min(img.height - 1, Math.max(0, Math.floor(U.getY(i) * img.height))), k = (py * img.width + px) * 4; R += d[k]; G += d[k + 1]; B += d[k + 2]; n++; }
       if (n > 8) c = new THREE.Color().setRGB(R / n / 255, G / n / 255, B / n / 255, THREE.SRGBColorSpace); } } catch (e) { /* (the default) */ }
   SKINC.set(key, c); return c;

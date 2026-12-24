@@ -33,6 +33,13 @@ export default async function () {
     s.split('\n').forEach((l, i) => { if (/canvasGone\(|__gone|\(kept:|^export const CATS/.test(l)) return; for (const n of tops) { const e = n.replace(/\$/g, '\\$');
       if (new RegExp(`if \\(!?${e}(\\[[^\\]]+\\])?\\)|\\b${e}(\\[[^\\]]+\\])? \\|\\||\\b${e}\\.has\\(`).test(l)) C.ok(false, `${f}:${i + 1} the cache ${n} hands out what it kept without asking if it went with the last game (canvasGone, or say "(kept: why)"): ${l.trim().slice(0, 100)}`); }
       for (const m of l.matchAll(/(?:if \(!?|return |\? )(\w+)\.(\w+)(?:\) |\s*\|\| | \?)/g)) if (all.has(m[1]) && new RegExp(`\\b${m[1]}\\.${m[2]} = `).test(s)) C.ok(false, `${f}:${i + 1} ${m[1]}.${m[2]} is kept and handed out without asking if it went with the last game (canvasGone, or say "(kept: why)"): ${l.trim().slice(0, 100)}`); }); }
+  // a canvas that's read back (getImageData) says so when it's made ({ willReadFrequently: true }): one that doesn't is on the graphics chip, and
+  // reading it stops the whole page till the chip has finished everything else it was asked for (2 to 5 s each while a level loads, 2.31.491).
+  // Or, where it has to be there: read it after settled() (js/drawturns.js) and say "(chip: why)" on the line
+  for (const f of walk('js').filter(f => !/vendor/.test(f))) { const L = fs.readFileSync(path.join(ROOT, f), 'utf8').split('\n');
+    L.forEach((l, i) => { if (/\(chip:/.test(l)) return; for (const m of l.matchAll(/([\w.]+)\.getImageData\(/g)) { const v = m[1].replace(/\./g, '\\.'), before = L.slice(Math.max(0, i - 60), i).join('\n') + '\n' + l.slice(0, m.index);
+      const made = [...before.matchAll(new RegExp(`(?<![\\w.])${v}\\s*=\\s*([^;\\n]{0,160}?getContext\\('2d'[^)]*\\)|ctx2d\\([^)]*\\))`, 'g'))].pop();
+      if (made && !/willReadFrequently/.test(made[0])) C.ok(false, `${f}:${i + 1} ${m[1]} is read back but was made without { willReadFrequently: true }: it stops the page while the graphics chip catches up`); } }); }
   // each model's finished hands, made beforehand (tools/hands/build.mjs): made by the hand code as it is now. (A stale file
   // is never used wrongly, the game checks it fits and makes the hands itself if not, but then it costs every load time)
   const man = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/squad/hands.json'), 'utf8'));

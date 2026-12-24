@@ -88,7 +88,7 @@ const CURLS = HAND_SHAPES;
 function skinColour(rag) {
   if (rag._skinCol) return rag._skinCol; let col = new THREE.Color(0xe2b08c);
   try { const mesh = rag.mesh, img = mesh.material.map && (mesh.material.map.userData.thumb || mesh.material.map.image), uv = mesh.geometry.attributes.uv, si = mesh.geometry.attributes.skinIndex;
-    if (img && uv && si && rag.handBone) { const d = img.__px || (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.drawImage(img, 0, 0, 128, 128); return g.getImageData(0, 0, 128, 128).data; })();
+    if (img && uv && si && rag.handBone) { const d = img.__px || (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, 128, 128); return g.getImageData(0, 0, 128, 128).data; })();
       const hb = new Set(Object.values(rag.handBone)), S = [];
       for (let i = 0; i < uv.count && S.length < 400; i += 3) { if (!hb.has(rag.coarseOf ? rag.coarseOf(si.getX(i)) : si.getX(i))) continue; const px = Math.min(127, Math.max(0, Math.floor(uv.getX(i) * 128))), py = Math.min(127, Math.max(0, Math.floor(uv.getY(i) * 128))), k = (py * 128 + px) * 4; S.push([d[k], d[k + 1], d[k + 2]]); }
       // (the skin, not the sleeve round his wrist: reddish, not grey, black or a jacket's orange; the middle of those by brightness.
