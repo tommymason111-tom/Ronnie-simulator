@@ -2,7 +2,7 @@
 // code the first time somebody wears it (or its page is open): no files. One picture is 512 x 256 and covers 25 x 12.5 cm
 // of gun, and tiles both ways. Three kinds:
 //   a person's camo: a coloured picture;
-//   SILVER and GOLD: an engraving (r, g: which way the surface leans; b: how deep), the metal's colour is the shader's;
+//   GOLD: an engraving (r, g: which way the surface leans; b: how deep), the metal's colour is the shader's;
 //   DARK MATTER: r cloud, g the bright threads through it, b its constellations, a kind of map the shader moves about.
 // camoArt(id) -> { cv or data, kind, ... } for the shader; camoSwatch(id) -> a flat picture for a card or a page.
 export const CW = 512, CH = 256;
@@ -219,18 +219,8 @@ const FOOD = {
     for (const [x, y, r] of [[120, 70, 0.5], [376, 196, -0.6]]) at(g, x, y, 60, () => { g.save(); g.translate(2, 4); g.globalAlpha = 0.4; g.fillStyle = '#000'; g.fillRect(-9, -12, 18, 58); g.restore(); g.fillStyle = '#c89a5e'; g.beginPath(); g.roundRect(-9, -14, 18, 62, 7); g.fill(); for (const d of [-1, 1]) { g.beginPath(); g.moveTo(d * 9, -8); g.lineTo(d * 13, -48); g.lineTo(d * 4, -46); g.lineTo(d * 1.5, -14); g.fill(); } g.strokeStyle = '#9c7038'; g.lineWidth = 1.6; path(g, [[-4, 2], [-4, 40]]); g.stroke(); path(g, [[3, 0], [3, 42]]); g.stroke(); }, r); },
 };
 
-// ---- SILVER and GOLD: a drawing of what's cut into the metal (black: cut away), then which way it leans
+// ---- GOLD: a drawing of what's cut into the metal (black: cut away), then which way it leans
 const CUT = {
-  // SILVER: the good cutlery, and the scrolls off its handles
-  silver(g) {
-    g.lineCap = g.lineJoin = 'round'; const S = (w) => { g.lineWidth = w; g.strokeStyle = '#000'; };
-    const scroll = (d, k) => { g.beginPath(); for (let i = 0; i <= 40; i++) { const a = i / 40 * TAU * 1.35, q = (1 - i / 46) * 21 * k; g[i ? 'lineTo' : 'moveTo'](d * Math.cos(a) * q, Math.sin(a) * q); } g.stroke(); };
-    const fork = () => { g.beginPath(); g.moveTo(-9, -46); g.lineTo(-9, -28); g.quadraticCurveTo(-9, -18, -3, -15); g.lineTo(-4.5, 40); g.quadraticCurveTo(0, 47, 4.5, 40); g.lineTo(3, -15); g.quadraticCurveTo(9, -18, 9, -28); g.lineTo(9, -46); g.stroke(); for (const x of [-3, 3]) { path(g, [[x, -46], [x, -29]]); g.stroke(); } };
-    const knife = () => { g.beginPath(); g.moveTo(-3, 0); g.lineTo(-3, -46); g.bezierCurveTo(9, -40, 9, -14, 5, 0); g.closePath(); g.stroke(); g.beginPath(); g.roundRect(-4, 4, 9, 40, 4); g.stroke(); };
-    // (laid like bricks, so whatever part of a gun it is there's a whole one on it)
-    for (let j = 0; j < 4; j++) for (let i = 0; i < 8; i++) { const x = i * 64 + (j & 1) * 32, y = j * 64 + 32; if ((i + (j >> 1)) & 1) at(g, x, y, 34, () => { S(5); g.save(); g.rotate(0.62); fork(); g.restore(); g.save(); g.rotate(-0.62); knife(); g.restore(); }, 0, 0.56);
-      else at(g, x, y, 34, () => { S(5); for (const [dx, dy, r] of [[-21, -17, 0], [21, 17, 1]]) { g.save(); g.translate(dx, dy); if (r) g.scale(-1, -1); scroll(1, 1); g.restore(); } S(4.4); for (const d of [-1, 1]) { g.beginPath(); g.moveTo(d * 10, -d * 14); g.quadraticCurveTo(d * 30, -d * 12, d * 34, -d * 32); g.quadraticCurveTo(d * 14, -d * 32, d * 10, -d * 14); g.stroke(); } }, 0, 0.6); }
-  },
   // GOLD: burgers and crowns, the way a king would have had it done
   gold(g) {
     g.lineCap = g.lineJoin = 'round'; const S = (w) => { g.lineWidth = w; g.strokeStyle = '#000'; };

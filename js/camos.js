@@ -1,6 +1,6 @@
 // THE GUN CAMOS (Search & Destroy): which there are, whose joke each one is, and how to put one on a gun. The pictures are
 // js/camoart.js (fetched the first time one's wanted, drawn once each), the shader js/weapons/mat.js.
-//   CAMOS            the list, in the order they're earned: the mates', then SILVER, GOLD and DARK MATTER
+//   CAMOS            the list, in the order they're earned: the mates', then GOLD and DARK MATTER
 //   wearCamo(g, id)  this gun (sndkit.js newGun) in that camo; null: its own finish. Nothing is made for a gun with none
 //   myCamo(gun) / pickCamo(gun, id)   the one you've put on a gun: only one that gun has, that you've earned (js/progress.js, which
 //                    keeps it too: saved on the device, and with your username)
@@ -28,11 +28,11 @@ export const CAMOS = [
   ['cabinet', 'TROPHY CABINET', 'aidanw', 'Any day now.', { rough: 0.45 }],
   ['turkey', 'NEW HAIRLINE', 'ben', "Back from Turkey. Nobody's said anything.", { rough: 0.3, wear: 0.3 }],
   ['worm', 'LIVER BIRD', 'joe', "He's told you about Istanbul. Twice.", { rough: 0.35 }],
-  ['silver', 'SILVER', null, 'The good cutlery.', { rough: 0.2, metal: 1, bump: 0.9, wear: 0, tint: 0xe3e6ea, cut: 0.16 }],
   ['gold', 'GOLD', null, 'Solid. Like his breakfast.', { rough: 0.2, metal: 1, bump: 0.9, wear: 0, tint: 0xffc24a, cut: 0.2 }],
   ['darkmatter', 'DARK MATTER', null, "He's not been outside since Tuesday.", { rough: 0.12, wear: 0, bump: 1 }],
 ].map(([id, name, who, line, look]) => ({ id, name, who, line, look }));
-export const CAMO = Object.fromEntries(CAMOS.map(c => [c.id, c])); nameCamos(CAMOS);
+export const CAMO = Object.assign(Object.create(null), Object.fromEntries(CAMOS.map(c => [c.id, c])));      // (nothing in it but these, whatever name somebody sends)
+nameCamos(CAMOS);
 
 export const myCamo = (gun) => { const id = camoWorn(gun); return CAMO[id] ? id : null; };
 export const pickCamo = (gun, id) => putOn(gun, CAMO[id] ? id : null);

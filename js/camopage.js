@@ -1,8 +1,8 @@
 // THE GUN CAMOS PAGE: the locker's GUN CAMOS button (js/lobbyui.js fetches this file when it's pressed, and not before).
 // ALL THE GUNS (it opens on this): one camo on all thirteen, each with its numbers, as the shop at the start of a Search &
 // Destroy round lays a gun out (js/gunsheet.js: the same five bars). An arrow, a swipe or one of the little pictures changes the
-// camo; a tap on a gun is ONE GUN: it turns in front of you (a finger turns it); under it, its nine camos (js/progress.js
-// LADDER): the six mates' ones, SILVER, GOLD and DARK MATTER. Tap one to see it on the gun, how it's earned and how far along you
+// camo; a tap on a gun is ONE GUN: it turns in front of you (a finger turns it); under it, its eight camos (js/progress.js
+// LADDER): the six mates' ones, GOLD and DARK MATTER. Tap one to see it on the gun, how it's earned and how far along you
 // are; one you've earned goes straight on, and comes off with another tap. ALL GUNS (or BACK) goes back to the lot.
 //   show(box, kit)   the page is drawn into `box`; asked again (the lobby redraws its pages) it's the same page, moved in
 // The 3D is a little renderer of its own: made when the page opens, gone when it's left (it looks for itself), along with
@@ -42,7 +42,7 @@ function tile(id) {
   return `<button type="button" class="gc-t ${got ? 'got' : 'no'} ${on ? 'on' : ''} ${id === sel ? 'sel' : ''}" data-c="${id}" aria-pressed="${on}" aria-label="${C.name}. ${got ? (on ? 'On your gun' : 'Yours') : S.list.map(q => `${q.say}: ${q.have} of ${q.need}`).join('. ')}"><span class="gc-sw"><canvas width="${TW}" height="${TH}"></canvas>${C.who ? `<img src="${kit.face(C.who)}" alt="">` : ''}${got ? (on ? `<i class="ok">${kit.ic('tick')}</i>` : neu ? '<i class="new">NEW</i>' : '') : `<i class="lk">${kit.ic('lock')}</i>`}</span><b>${C.name}</b>${say ? `<span class="gc-p">${bar(...say)}<em>${many(say[0])}/${many(say[1])}</em></span>` : `<span class="gc-p on">${on ? 'WEARING IT' : 'YOURS'}</span>`}</button>`;
 }
 function draw() {
-  root.classList.toggle('all', view === 'all'); if (view === 'all') return drawAll(); painting++; looked();
+  root.classList.toggle('all', view === 'all'); if (view === 'all') return drawAll(); painting++;
   root.innerHTML = `<div class="chips sl gc-guns" role="group" aria-label="Guns"><button type="button" class="cp" data-v="all">${kit.ic('left')}ALL GUNS</button>${GUN_IDS.map(g => `<button type="button" class="cp ${g === gun ? 'on' : ''}" data-g="${g}" aria-pressed="${g === gun}">${GUN_SAY[g]}${fresh.some(x => x.startsWith(g + ':')) ? '<i class="dot"></i>' : ''}</button>`).join('')}</div>
     <div class="gc-in"><div class="gc-a"><div class="gc-st"><canvas aria-hidden="true"></canvas><div class="gc-nm"><b></b><span></span></div>${[['left', -1, 'The gun before'], ['right', 1, 'The next gun']].map(([i, n, t]) => `<button type="button" class="rb" data-n="${n}" aria-label="${t}">${kit.ic(i)}</button>`).join('')}</div><div class="pan gc-d" aria-live="polite"></div></div><div class="gc-g"></div></div>`;
   if (T) $('.gc-st canvas', root).replaceWith(T.cv); grid(); turn($('.gc-st', root));
@@ -128,9 +128,13 @@ function make() {
 }
 async function stage(THREE, RoomEnvironment, newGun, gunReady, lendWeapons) {
   const cv = document.createElement('canvas'); cv.setAttribute('aria-hidden', 'true'); const R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'high-performance' });
-  R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.12; R.setClearColor(0, 0); R.setSize(8, 8, false); await frame();
-  const room = new RoomEnvironment(), rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }), eye = new THREE.PerspectiveCamera(); R.setRenderTarget(rt); const c0 = R.compileAsync(room, eye).catch(() => {}); R.setRenderTarget(null); await c0; rt.dispose();      // (the lights' own shaders: the same, off to the side)
-  const pm = new THREE.PMREMGenerator(R), env = pm.fromScene(room, 0.04); pm.dispose(); room.dispose(); await frame();
+  R.toneMappingExposure = 1.12; R.setClearColor(0, 0); R.setSize(8, 8, false); await frame();
+  // (shaders are built off to the side where the browser can, and waited for a frame at a time: nothing's drawn with one till it's
+  // there. Not three.js's own compileAsync, which throws where nobody can catch it if the page is left meanwhile)
+  const gl = R.getContext(), settle = async () => { const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); if (!f) return; gl.flush(); for (let i = 0; i < 240 && here() && gl.getSyncParameter(f, gl.SYNC_STATUS) !== gl.SIGNALED; i++) await frame(); gl.deleteSync(f); };      // (the chip's done all it's been asked)
+  const build = async (s, c) => { R.compile(s, c); for (let i = 0; i < 240 && here() && R.info.programs.some(q => !q.isReady()); i++) await frame(); for (const q of [...R.info.programs]) { if (!here()) return; q.getUniforms(); await frame(); } };      // (one at a time: where it can't be built off to the side, asking for its inputs is what waits for it)
+  const room = new RoomEnvironment(), rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }), wall = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial({ side: THREE.BackSide })); room.add(wall); R.toneMapping = THREE.NoToneMapping; R.setRenderTarget(rt); const c0 = build(room, new THREE.PerspectiveCamera()); R.setRenderTarget(null); await c0; room.remove(wall);
+  const pm = new THREE.PMREMGenerator(R), env = pm.fromScene(room, 0.04); R.toneMapping = THREE.ACESFilmicToneMapping; pm.dispose(); rt.dispose(); wall.geometry.dispose(); wall.material.dispose(); room.dispose(); await frame();
   const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1, 0.05, 20), flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 20), stand = new THREE.Group(), lamp = (c, i, x, y, z) => { const l = new THREE.DirectionalLight(c, i); l.position.set(x, y, z); sc.add(l); };
   lamp(0xfff1dc, 2.6, -1.4, 2.4, 2.6); lamp(0xdfe8ff, 1, 2.6, 0.3, 1.6); lamp(0xffd08a, 1.5, 1.4, 1.8, -2.6); sc.add(new THREE.HemisphereLight(0xe8eef6, 0x2c2a52, 0.7), stand);
   // (this renderer's own handlers for things thrown away, found from a triangle of its own: js/weapons/mat.js lendWeapons)
@@ -140,9 +144,8 @@ async function stage(THREE, RoomEnvironment, newGun, gunReady, lendWeapons) {
   const lost = (e) => { e.preventDefault(); if (T === me) { T = null; me.off(); } }; cv.addEventListener('webglcontextlost', lost);
   const fit = () => { if (!size) return; const a = w / h, th = Math.tan(cam.fov * Math.PI / 360), L = size.z * 0.5, d = Math.max(L * 1.26 / (th * a), size.y * 0.5 * 1.25 / th) + L * 0.42; cam.position.set(0, d * 0.13, d); cam.lookAt(0, -size.y * 0.04, 0); };
   const live = (n) => T === me && n === turnN && !!root, V = new THREE.Vector3(), DPR = () => Math.min(2, (window.devicePixelRatio || 1) * Math.max(1, kit.z || 1));
-  // (the shader's built off to the side where the browser can, then drawn with once, tiny, and the chip left to finish: taking a
-  // picture off it before it has stops the page, a second of it here)
-  const ready = async (c) => { if (built) return; built = true; await R.compileAsync(sc, c).catch(() => {}); if (T !== me) return; R.render(sc, c); const gl = R.getContext(), f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); for (let i = 0; f && i < 240 && T === me && gl.getSyncParameter(f, gl.SYNC_STATUS) !== gl.SIGNALED; i++) await frame(); if (f) gl.deleteSync(f); };
+  // (drawn with once, tiny, and the chip left to finish: taking a picture off it before it has stops the page, a second of it here)
+  const ready = async (c) => { if (built) return; built = true; await build(sc, c); if (T !== me) return; R.render(sc, c); await settle(); };
   // one gun for its card: from the side and a little above, turned a touch, and just big enough to fill it, whatever hangs off it included
   const snap = (o, b) => {
     const p = $('canvas', b), W = p.clientWidth, H = p.clientHeight; if (!W || !H) return false; const k = DPR(); if (w !== W || h !== H || R.getPixelRatio() !== k) { w = W; h = H; R.setPixelRatio(k); R.setSize(W, H, false); }
@@ -167,7 +170,7 @@ async function stage(THREE, RoomEnvironment, newGun, gunReady, lendWeapons) {
       if (!drag) { if (Math.abs(vel) > 0.05) { yaw += vel * dt; vel *= Math.exp(-dt * 2.6); } else if ((rest -= dt) < 0 && !calm) yaw += dt * 0.55; }
       pop = Math.max(0, pop - dt * 3.2); const s = 1 - 0.14 * pop * pop; stand.rotation.y = yaw; stand.scale.setScalar(s); R.render(sc, cam); },
     off() { turnN++; back(onM, onT); if (g) { if (g.userData.addon) geos.add(g.userData.addon.geometry); stand.clear(); wearCamo(g, null); } for (const q of geos) if (onG) q.removeEventListener('dispose', onG); stand.clear(); g = null; cv.removeEventListener('webglcontextlost', lost); env.dispose(); R.dispose(); R.forceContextLoss(); },
-    info: () => ({ draws: R.info.render.calls, tris: R.info.render.triangles, tex: R.info.memory.textures, geos: R.info.memory.geometries, programs: R.info.programs.length }) };
+    info: () => ({ frame: R.info.render.frame, draws: R.info.render.calls, tris: R.info.render.triangles, tex: R.info.memory.textures, geos: R.info.memory.geometries, programs: R.info.programs.length }) };
   return me;
 }
 export const look = () => (T ? T.info() : null);      // (tests)
