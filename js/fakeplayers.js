@@ -10,6 +10,7 @@
 //   - BOSS FIGHT: it chips away at the boss with thrown food
 //   - SEARCH AND DESTROY: it picks a gun, walks to a site (the bomb carrier plants there; defenders guard, and defuse a
 //     planted bomb), picks up a dropped bomb, and shoots at enemies it can see
+//   - 5-A-SIDE: the computer plays its shirt; it's had enough of a goal's replay after a couple of seconds, and skips it
 //   - everything else: it wanders, stops, "eats" (its hand to its mouth)
 // startFakePlayers(code, n) -> { bots, set(n), stop() }. Nothing here is loaded unless developer mode asks for it.
 import { RELAY } from './net.js';
@@ -22,7 +23,7 @@ const WHO = ['lewis', 'chloe', 'ethan', 'harry', 'aidan', 'noah', 'oliver', 'dyl
 const rnd = (a, b) => a + Math.random() * (b - a), pick = (l) => l[Math.floor(Math.random() * l.length)];
 const r3 = (v) => Math.round(v * 1000) / 1000, r2 = (v) => Math.round(v * 100) / 100;
 const HEARD = new Set(['welcome', 'host', 'join', 'leave', 'setup', 'restart', 'rcheck', 'phRound', 'phGo', 'phFound', 'phHit', 'phEnd', 'phOver', 'imStart', 'imDead', 'imMeet', 'imRes', 'imRound', 'imWin', 'imLobby', 'imRef', 'imWho', 'imNo', 'imSabOn', 'imSabOff', 'imGone', 'imJoin',
-  'sdRound', 'sdLoad', 'sdGo', 'sdKill', 'sdBomb', 'sdBots', 'sdEnd', 'sdOver', 'bossS']);      // (what a fake acts on: FakePlayer.on, and wants() below)
+  'sdRound', 'sdLoad', 'sdGo', 'sdKill', 'sdBomb', 'sdBots', 'sdEnd', 'sdOver', 'bossS', 'fvR']);      // (what a fake acts on: FakePlayer.on, and wants() below)
 
 class FakePlayer {
   constructor(code, i, relay, pid0) {
@@ -87,6 +88,8 @@ class FakePlayer {
     if (t === 'p' && m.f && Array.isArray(m.h)) { this.poses.set(m.f, { x: m.h[0], z: m.h[2], at: performance.now() }); return; }
     if (t === 'setup' || t === 'restart') { this.mode = m.mode || this.mode; this.reset(); return; }
     if (t === 'rcheck' && typeof m.k === 'string') { this.later(rnd(150, 450), () => this.send({ t: 'rready', k: m.k, r: 1 })); return; }
+    // 5-A-SIDE: a goal's replay has come on (the host's word): seen enough of it in a moment
+    if (t === 'fvR') { if (m.s && Number.isFinite(m.g)) this.later(rnd(1800, 3000), () => this.send({ t: 'fvK', to: this.hostId, g: m.g })); return; }
     // PROP HUNT
     if (t === 'phRound' && Array.isArray(m.seek)) { this.im = null; this.boss = null; const seeker = m.seek.map(String).includes(String(this.id));
       this.ph = { role: seeker ? 'seeker' : 'hider', phase: 'hide', kind: null, locked: false, found: false, shotT: rnd(2, 4), tauntT: rnd(12, 25) };
