@@ -2,6 +2,7 @@
 // each corner once and say which each triangle uses (a quarter of the memory). On a plain page:
 //   every food's close-up is kept that way; its bitten stages and far shapes come out the same, to the last bit, as the ones cut from the
 //   same close-up opened out triangle by triangle, the way it was kept before
+//   so are Ronnie's six belly looks (js/belly.js), skin and shirt
 //   a shape with nothing to share is left as it was, and one shared keeps its triangles, their order and every number
 import fs from 'fs';
 import { launch, newPage, checker, ROOT } from './lib/game.mjs';
@@ -24,6 +25,7 @@ export default async function () {
         const hi = lod.levels[0].object.geometry, open = hi.toNonIndexed(); open.userData = hi.userData; kinds.push(type); now += size(hi); was += size(open);
         if (!hi.index || hi.attributes.position.count > hi.index.count * 0.5) bad.push(type + ': not kept once a corner');
         if (F.biteable(D) && ['burger', 'waffle', 'crisps', 'pizza', 'icecream', 'kebab'].includes(type)) for (let k = 1; k < D.bites; k++) { const w = same(cut(type, open, k, D.bites), cut(type, hi, k, D.bites)); if (w) bad.push(`${type} bite ${k}: ${w}`); } }
+      const BL = new (await import('./js/belly.js')).Belly(); for (let st = 0; st < 6; st++) { BL.setStage(st); for (const k of ['skin', 'tee']) { const x = BL[k].geometry; if (!x.index || x.attributes.position.count > x.index.count * 0.5 || !(x.boundingSphere || (x.computeBoundingSphere(), x.boundingSphere)).radius) bad.push('belly look ' + st + ' ' + k + ': not kept once a corner'); } }
       return { bad, n: kinds.length, was: was / 1048576, now: now / 1048576 }; });
     console.log(`  shapeshare: ${r.n} foods' close-ups ${r.was.toFixed(0)}MB as triangles, ${r.now.toFixed(0)}MB each corner once`);
     C.ok(r.n >= 35, `only ${r.n} foods looked at`); for (const x of r.bad.slice(0, 8)) C.ok(false, x); C.ok(r.now < r.was * 0.35, `the close-ups are ${r.now.toFixed(0)}MB of ${r.was.toFixed(0)}`);

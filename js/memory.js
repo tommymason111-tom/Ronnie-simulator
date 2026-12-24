@@ -25,6 +25,9 @@ const KEEP = new WeakSet();
       // draws on it still has it; if nobody does, nothing can have changed, and the chip's copy stays as it is)
       if (v && this.__cvRef) { const c = this.__cvRef.deref(); if (!c || !c.width) return; this.source.data = c; this.__cvRef = null; }      // (gone, or freed by freeCanvas: the chip's copy stays as it is)
       if (v && this.__onRedraw) { const f = this.__onRedraw; this.__onRedraw = null; try { f(); } catch (e) {} }      // (a sign packed onto a shared sheet (perf.js) being drawn on: it comes back out as its own sign)
+      // (a swell on the chip (three.js makes each body's belly swell into a picture of its own, and lets it go with the body's shape): its spare
+      // copy's dropped once it's sent. The sweeper leaves it be: let go of every few seconds as something not in the world, it was sent again each time)
+      if (v && this.isDataArrayTexture && this.type === THREE.FloatType) { d.set.call(this, v); this.onUpdate = () => { this.onUpdate = null; this.image.data = null; }; return; }
       d.set.call(this, v); if (v) SEEN.tex.add(this); } }); } }           // let go of the spare copy: never dispose these (they couldn't be sent again)
 // a level shape whose spare copy is gone can't be sent to the chip again, so it must never be let go of (by anything)
 // (and nothing at all is let go of while the 3D context is lost, or back but the page not started again yet (main.js

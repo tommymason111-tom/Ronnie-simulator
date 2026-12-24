@@ -3,6 +3,7 @@
 // showing), then it splits and rips (holes, frayed edges), until it's just tatters across his chest.
 // Built in a unit space (radius ~1, front of the belly towards -z) and scaled to the belly's size by the player.
 import * as THREE from 'three';
+import { shareCorners } from './geo.js';
 
 const SKIN = new THREE.Color(0xf1c4a6), CREASE = new THREE.Color(0xb47a62), PINK = new THREE.Color(0xe8a090), NAVEL = new THREE.Color(0x7a4a3a);
 const TEE = new THREE.Color(0x1f4fbf), TEE_DARK = new THREE.Color(0x15398c), FRAY = new THREE.Color(0x8aa6e6);
@@ -75,9 +76,9 @@ function build(st, shirt) {
       C.set([cc.r, cc.g, cc.b], (j * 3 + k) * 3); } });
     const N = new Float32Array(keep.length * 9); keep.forEach((t, j) => { for (let k = 0; k < 3; k++) N.set([g.attributes.normal.getX(t + k), g.attributes.normal.getY(t + k), g.attributes.normal.getZ(t + k)], (j * 3 + k) * 3); });
     ng.setAttribute('position', new THREE.BufferAttribute(P, 3)); ng.setAttribute('color', new THREE.BufferAttribute(C, 3)); ng.setAttribute('normal', new THREE.BufferAttribute(N, 3));
-    g.dispose(); return ng;
+    g.dispose(); return shareCorners(ng);      // (each corner kept once: a quarter of the memory, the same numbers)
   }
-  g.deleteAttribute('orig'); return g;
+  g.deleteAttribute('orig'); return shareCorners(g);
 }
 
 export class Belly {

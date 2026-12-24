@@ -4,6 +4,8 @@
 //              the older iPhones' message to nobody); a picture closed; a canvas with no size
 //   sweep      an old world (60,000 things pointing at each other, 160MB of lists, a canvas, a 3D context's textures) dropped the way a
 //              finished game is: gone after sweepNow, and how many rounds and how long it took. Three in a row
+//   remade     a list that can be worked out again: kept till it's been sent to the chip, dropped a while after the last who asked, made again the
+//              same for the next, never dropped under somebody using it, and never once somebody's put their own in
 //   held       an old world something still holds: sweepNow gives up, quickly, rather than going on for ever
 // and for the log, not a pass or a fail: whether the browser would have swept by itself in 3 seconds, and the other way of asking
 import { launch, newPage, checker, sleep, BROWSER } from './lib/game.mjs';
@@ -24,6 +26,12 @@ export default async function () {
     C.ok(L.n1 === 8e6 && L.a1 === 0 && L.again === 0, `a list let go of is still there: ${JSON.stringify(L)}`);
     C.ok(L.n2 === 8e6 && L.a2 === 0, `a list let go of the older way is still there: ${JSON.stringify(L)}`);
     C.ok(L.n3 >= 512 * 512 * 4 && L.cv === 0 && L.bm === 0 && L.none === 0, `a canvas or a picture let go of is still there: ${JSON.stringify(L)}`);
+    const M = await p.evaluate(async () => { const { remade } = await import('./js/letgo.js'), rest = (t) => new Promise(r => setTimeout(r, t)), out = {}; let made = 0;
+      const make = () => { made++; return Float32Array.from({ length: 300 }, (_, i) => Math.sin(i)); }, at = { array: make(), count: 100, onUploadCallback() {} }; remade(at, make, 60); out.bytes = at.array.length;
+      await rest(250); out.unsent = at.held(); at.onUploadCallback(); const mine = at.array; await rest(300); out.sent = at.held(); out.mine = mine.length; const again = at.array; out.same = again !== mine && again.every((x, i) => x === mine[i]); out.made = made;
+      for (let i = 0; i < 12; i++) { at.array; await rest(20); } out.asked = at.held() && made === 2; await rest(300); out.gone = !at.held(); at.array = new Float32Array(3).fill(7); await rest(250); out.own = at.held() && at.array.length === 3 && at.array[0] === 7; return out; });
+    console.log(`  letgo ${BROWSER}: a list made again when asked: ${JSON.stringify(M)}`);
+    C.ok(M.unsent && !M.sent && M.gone && M.mine === 300, `kept till it's sent, then let go of: ${JSON.stringify(M)}`); C.ok(M.same && M.made === 2 && M.asked && M.own, `made again the same, kept while it's asked for: ${JSON.stringify(M)}`);
     // the old world. Made and dropped in turns of their own, so nothing on the stack still points at it
     await p.evaluate(() => {
       const keep = []; for (let i = 0; i < 60000; i++) keep.push({ i, a: [i] }); window.__keep = keep;      // (a page with things of its own to look after, as the game has)

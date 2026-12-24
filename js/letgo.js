@@ -25,6 +25,17 @@ export function letGo(...things) {
   return n;
 }
 
+// REMADE WHEN ASKED FOR: a list worked out from others that are staying (a body's belly swell: js/ragdoll.js), and that nobody needs once
+// it's on the chip but an emote now and then. attr: a three.js list with its numbers in; make: works the same numbers out again. Once
+// it's been sent, and nobody's asked for it for `ms`, it's dropped (dropped, not emptied: whoever's still reading it has it till they're
+// done), and the next to ask gets it made again
+export function remade(attr, make, ms = 4000) {
+  let kept = attr.array, sent = false, asked = false, own = false, timer = 0;
+  const tidy = () => { timer = 0; if (own) return; if (asked) { asked = false; timer = setTimeout(tidy, ms); } else kept = null; }, soon = () => { if (sent && !timer && !own) timer = setTimeout(tidy, ms); };
+  Object.defineProperty(attr, 'array', { configurable: true, enumerable: true, get() { asked = true; if (!kept) { kept = make(); soon(); } return kept; }, set(v) { kept = v; own = true; } });      // (set: somebody's put their own in: theirs stays)
+  attr.held = () => !!kept; const up = attr.onUploadCallback; attr.onUploadCallback = function () { up.call(this); sent = true; asked = false; soon(); }; return attr;
+}
+
 // 2. sweepNow(old): the browser asked to sweep up, until everything in old (WeakRefs) has been. A backup: what matters is let
 //    go of by hand. A page can't order a sweep, but every browser does one once it's been asked for enough memory, so it's
 //    asked for some, a piece at a time, and it's all dropped again. ON A PHONE THAT'S NEARLY FULL this has to be safe, so:
