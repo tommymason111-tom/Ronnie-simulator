@@ -1,0 +1,15 @@
+// THE CAGE by itself (tests/cage.test.mjs, tools): the place, a renderer set as the game sets its own, and nothing else. sheet(list): pictures side by side
+import * as THREE from 'three';
+import './js/quality.js'; import './js/weather.js';
+import { buildCage, cage, dropCage } from './js/levels/cage.js';
+const W = innerWidth, H = innerHeight, R = window.R = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); R.setPixelRatio(devicePixelRatio); R.setSize(W, H); document.body.appendChild(R.domElement); R.toneMapping = THREE.CustomToneMapping; R.toneMappingExposure = 1.05; R.info.autoReset = false;
+window.THREE = THREE; window.cage = cage; window.dropCage = dropCage; window.cam = new THREE.PerspectiveCamera(50, W / H, 0.05, 95);
+window.up = async () => { const scene = window.scene = new THREE.Scene(); scene.fog = new THREE.Fog(0, 1e4, 2e4); const t0 = performance.now(), room = window.room = await buildCage(scene); room.camera = cam; await room.warm(R, scene, cam); return { all: Math.round(performance.now() - t0), steps: cage.steps.slice() }; };
+// a few plain people, so there's something its light falls on and its shadows come from
+window.dummies = (list) => { const g = new THREE.CapsuleGeometry(0.24, 1.15, 4, 10), h = new THREE.SphereGeometry(0.15, 12, 10), men = []; for (const [x, z, c] of list) { const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: c })), k = new THREE.Mesh(h, new THREE.MeshLambertMaterial({ color: 0xc58c66 })); m.position.set(x, 0.82, z); k.position.y = 0.92; m.add(k); scene.add(m); men.push({ x, z, act: 'run', rad: 0.36, out: 0 }); } cage.follow({ men }); };
+window.look = ([x, y, z, a, b, c, mood = 'night', fov = 50]) => { cage.mood({ dusk: /dusk/.test(mood), rain: /rain/.test(mood) }); cam.fov = +fov; cam.position.set(+x, +y, +z); cam.lookAt(+a, +b, +c); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); room.update(0.1);
+  if (/off/.test(mood)) { cage.lights(false, 1); for (let k = 0; k < 12; k++) room.update(0.1); } if (/net/.test(mood)) { cage.net(0, 0.9, 1.2, 18); room.update(0.06); room.update(0.06); } };
+window.frame = () => { R.info.reset(); R.render(scene, cam); return { calls: R.info.render.calls, tris: R.info.render.triangles }; };
+window.sheet = async (list) => { if (!window.scene) { window.first = await up(); dummies([[0.6, 0.4, 0xffdd22], [-3.4, -2.6, 0xffdd22], [3.7, -5.2, 0xffdd22], [-1.2, -8.6, 0xff3344], [2.4, -9.9, 0xff3344], [0.2, -13.0, 0x33cc66], [-5.5, 4.4, 0xff3344], [4.4, 1.6, 0xff3344], [0, 12.9, 0x44aaff], [1.9, 6.8, 0xffdd22]]); cage.score(2, 1, 107, ['RON', 'TOM']); }
+  const D = R.domElement, cv = document.createElement('canvas'); cv.width = D.width * list.length; cv.height = D.height; const g = cv.getContext('2d'), info = []; list.forEach((l, i) => { look(l); info.push(frame()); g.drawImage(D, i * D.width, 0); if (/off/.test(l[6] || '')) { cage.lights(true); for (let k = 0; k < 30; k++) room.update(0.1); } }); return { png: cv.toDataURL('image/webp', 0.9).split(',')[1], info, steps: window.first.steps, all: window.first.all }; };
+window.rigReady = true;

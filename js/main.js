@@ -213,6 +213,7 @@ const photos = () => room.familyPhotos && setTimeout(() => import('./portraits.j
 if (room.shadows) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; }     // sunny places get real sun shadows
 room.placeId = BUILD[SEL.place] ? SEL.place : 'bedroom';
 quality.attach({ renderer, scene, camera, room });      // (the tier's picture, shadows and detail: quality.js)
+if (room.warm) await room.warm(renderer, scene, camera);      // (a place that puts itself on the chip a piece at a time, every shader made: levels/cage.js)
 room.camera = camera;              // (the level's light pool follows whoever's looking)
 room.start = room.start || { x: 0.05, z: 0.45, yaw: 0 };
 // Tommy turns up a few metres from where you start
@@ -2956,6 +2957,7 @@ function exitGame(to = 'title', o = {}) {
   step('graphics', () => { window.__lastScene = new WeakRef(scene); window.__lastFree = freeGame([scene, camera, banner, director.receipt, menuCam, thirdCam], [...renderer.__rtUsed], renderer); renderer.__rtUsed.clear();
     const all = []; scene.traverse(x => all.push(x)); for (const x of all) if (x !== scene) x.removeFromParent(); scene.background = null; scene.environment = null; renderer.renderLists.dispose(); });
   step('canvas', () => { renderer.domElement.style.display = 'none'; });
+  step('place', () => { if (room.drop) room.drop(); });
   step('page', () => { window.__lastLife = window.__life.end(); });
   GAME.exit = null; GAME.busy = false; hurry(false); window.__gameOn = false;
   step('menu', () => { if (window.__menuBack) window.__menuBack(to, o); });

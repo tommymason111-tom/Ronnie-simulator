@@ -45,6 +45,7 @@ const PLACE = {
   bedroom: { inNight: [0.5, 0.5, 0.62], sunLo: 0.08 },
   shop: { south: [0.3, 0.9], haze: [27, 39.5], skyOwn: 0, inNight: [0.95, 0.95, 0.96], sunDist: 14 },      // (its car park and front are real outdoors now, lidlExterior.js)
   restaurant: { inNight: [0.95, 0.9, 0.86], sunLo: 0.5 },
+  cage: { inNight: [1, 1, 1], sunLo: 1 },      // (its own weather and light: levels/cage.js mood)
 };
 
 // ---------------------------------------------------------------- the shared bits every lit surface reads
