@@ -24,7 +24,7 @@ export class Pile {
     for (let j = 0; j + 1 < V.length; j++) for (let i = 0; i + 1 < U.length; i++) {
       let u0 = U[i], u1 = U[i + 1], v0 = V[j], v1 = V[j + 1], s; if (o.m) { const f = (x, L) => { const q = x * L / o.m; return q; }; const bu = floor(f(u0, W) + 1e-4), bv = floor(f(v0, H) + 1e-4); s = [f(u0, W) - bu, f(u1, W) - bu, f(v0, H) - bv, f(v1, H) - bv]; if (bu & 1) { s[0] = 1 - s[0]; s[1] = 1 - s[1]; } } else s = [u0, u1, v0, v1];
       if (o.flip) { s[0] = 1 - s[0]; s[1] = 1 - s[1]; } const X = (t) => R[0] + e + (R[2] - 2 * e) * min(1, max(0, t)), Y = (t) => R[1] + e + (R[3] - 2 * e) * (1 - min(1, max(0, t)));
-      const k = this.v.length; for (const [u, v, su, sv] of [[u0, v0, s[0], s[2]], [u1, v0, s[1], s[2]], [u1, v1, s[1], s[3]], [u0, v1, s[0], s[3]]]) this.v.push({ p: at(u, v), n, uv: o.rot ? [X(sv), Y(su)] : [X(su), Y(sv)], c: mix(col, top, v), em: o.em || 0, gl: o.gl || 0, side: o.side || 0, tw: o.tw });
+      const k = this.v.length; for (const [u, v, su, sv] of [[u0, v0, s[0], s[2]], [u1, v0, s[1], s[2]], [u1, v1, s[1], s[3]], [u0, v1, s[0], s[3]]]) this.v.push({ p: at(u, v), n, uv: o.rot ? [X(sv), Y(su)] : [X(su), Y(sv)], c: mix(col, top, v), em: o.em || 0, gl: o.gl || 0, side: o.side || 0, tw: o.tw, noshade: o.ns });
       this.i.push(k, k + 1, k + 2, k, k + 2, k + 3); }
   }
   // a box, its middle at x, y, z. f: per face { px, nx, py, ny, pz, nz }: options of its own, or false for not there
@@ -37,7 +37,7 @@ export class Pile {
   pole(a, b, r0, r1 = r0, seg = 8, o = {}) {
     const ax = norm(sub(b, a)), up = abs(ax[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], x = norm(cross(up, ax)), y = cross(ax, x), L = len(sub(b, a)), n = o.one ? 1 : max(1, ceil(L / (o.cell || 1.2)));
     o = { ...this.d, ...o }; const R = this.A[o.uv || 'plain'], col = hex(o.c ?? 0xffffff), rot = (v) => this.M.map(r => r[0] * v[0] + r[1] * v[1] + r[2] * v[2]);
-    const k0 = this.v.length; for (let j = 0; j <= n; j++) for (let i = 0; i <= seg; i++) { const t = i / seg * 2 * PI, r = r0 + (r1 - r0) * j / n, d = add([x[0] * cos(t), x[1] * cos(t), x[2] * cos(t)], y, sin(t)), c = add(a, ax, L * j / n); this.v.push({ p: this.P(add(c, d, r)), n: norm(rot(d)), uv: [R[0] + 1 + (R[2] - 2) * i / seg, R[1] + 1 + (R[3] - 2) * (j / n)], c: col, em: o.em || 0, gl: o.gl || 0, side: o.side || 0, tw: o.tw }); }
+    const k0 = this.v.length; for (let j = 0; j <= n; j++) for (let i = 0; i <= seg; i++) { const t = i / seg * 2 * PI, r = r0 + (r1 - r0) * j / n, d = add([x[0] * cos(t), x[1] * cos(t), x[2] * cos(t)], y, sin(t)), c = add(a, ax, L * j / n); this.v.push({ p: this.P(add(c, d, r)), n: norm(rot(d)), uv: [R[0] + 1 + (R[2] - 2) * i / seg, R[1] + 1 + (R[3] - 2) * (j / n)], c: col, em: o.em || 0, gl: o.gl || 0, side: o.side || 0, tw: o.tw, noshade: o.ns }); }
     for (let j = 0; j < n; j++) for (let i = 0; i < seg; i++) { const q = k0 + j * (seg + 1) + i; this.i.push(q, q + 1, q + seg + 2, q, q + seg + 2, q + seg + 1); }
     if (o.cap) { const c = this.v.length; this.v.push({ ...this.v[k0], p: this.P(b), n: norm(rot(ax)) }); for (let i = 0; i < seg; i++) { const v = this.v[k0 + n * (seg + 1) + i], w = this.v[k0 + n * (seg + 1) + i + 1], q = this.v.length; this.v.push({ ...v, n: norm(rot(ax)) }, { ...w, n: norm(rot(ax)) }); this.i.push(c, q, q + 1); } }
   }
