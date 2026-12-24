@@ -54,8 +54,8 @@ function grid() {
 // (the camos' pictures, one a breath: some take a few hundredths of a second to draw)
 let painting = 0;
 async function paint() {
-  const me = ++painting; for (const b of $$('.gc-t, .gc-s', root)) { const id = b.dataset.c || b.dataset.a, cv = $('canvas', b); let p = tiles.get(id);
-    if (!p) { await breath(16); const big = me === painting && await camoPicture(id, gun); if (me !== painting || !root) return; if (!big) continue; p = document.createElement('canvas'); p.width = TW; p.height = TH; const g = p.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(big, 0, 0, big.width * 0.92, big.width * 0.92 * TH / TW, 0, 0, TW, TH); tiles.set(id, p); }
+  const me = ++painting; for (const b of $$('.gc-t, .gc-s', root)) { const id = b.dataset.c || b.dataset.a, cv = $('canvas', b), on = b.dataset.a ? GUN_IDS[0] : gun, k = camoKey(id, on); let p = tiles.get(k);
+    if (!p) { await breath(16); const big = me === painting && await camoPicture(id, on); if (me !== painting || !root) return; if (!big) continue; p = document.createElement('canvas'); p.width = TW; p.height = TH; const g = p.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(big, 0, 0, big.width * 0.92, big.width * 0.92 * TH / TW, 0, 0, TW, TH); tiles.set(k, p); }
     cv.getContext('2d').drawImage(p, 0, 0, cv.width, cv.height); }
 }
 function tap(ev) {
