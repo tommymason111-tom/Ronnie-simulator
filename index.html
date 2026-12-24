@@ -699,6 +699,7 @@
     #go.pressed { transform: scale(0.92); filter: brightness(1.2); transition: transform .12s; }
     #boot { position: fixed; inset: 0; z-index: 95; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: radial-gradient(circle at 50% 25%, #22358a 0%, #121d58 45%, #060a22 100%); transition: opacity .35s; }
     #boot.done { opacity: 0; pointer-events: none; }
+    #boot:not(.done) ~ #start { visibility: hidden; }      /* (nothing of the title's drawn while this covers it: its rays, falling food and buttons were, every frame, by the same chip that was making Ronnie ready) */
     #boot .bl { font: 900 clamp(40px, 13vw, 76px)/0.95 Impact, "Arial Black", sans-serif; color: #f0b440; text-align: center; text-shadow: 3px 3px 0 #ff7a00, 6px 6px 0 #7a2a00; }
     #boot .bl span { font-size: 0.72em; }
     #boot .bbar { width: min(260px, 70vw); height: 12px; border-radius: 8px; background: rgba(255,255,255,0.15); overflow: hidden; }

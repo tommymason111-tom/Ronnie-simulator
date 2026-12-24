@@ -25,7 +25,7 @@ export async function onChip(r, scene, cam, gone = never, into = null, by = (f) 
 const started = (r, scene, cam, into = null) => { const had = new Set(r.info.programs || []); r.compile(scene, cam, into); return (r.info.programs || []).filter(q => !had.has(q)); };
 async function built(r, L, gone) { if (!L.length) return;
   for (const t0 = performance.now(); performance.now() - t0 < 8000 && L.some(q => !q.isReady());) { await wait(8); if (gone()) return; }
-  await settled(r, 8000); for (const q of L) { await wait(0); if (gone() || r.getContext().isContextLost()) return; q.getUniforms(); }      // (one at a time: where they can't be built off to the side, this is what waits for each)
+  for (const q of L) { await settled(r, 8000); if (gone() || r.getContext().isContextLost()) return; q.getUniforms(); }      // (one at a time: where they can't be built off to the side, this is what waits for each)
 }
 
 export async function roomLight(r, gone = never) {
