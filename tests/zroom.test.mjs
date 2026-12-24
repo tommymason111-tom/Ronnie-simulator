@@ -1,0 +1,10 @@
+// two games in one room: what each is doing, every 15 s (investigation only)
+import * as G from './lib/game.mjs'; import * as R from './lib/room.mjs'; import { startRoomHost } from './lib/roomhost.mjs'; const { launch, newPage, sleep, checker } = G;
+export default async function () { const C = checker('zroom');
+const host = await startRoomHost(), b = await launch(), t0 = Date.now(), at = () => ((Date.now() - t0) / 1000).toFixed(0) + 's'; 
+const mk = async () => { const p = await newPage(b, { width: 390, height: 844, mobile: true }); await p.addInitScript(() => { window.__fr = 0; const f = () => { __fr++; requestAnimationFrame(f); }; requestAnimationFrame(f); }); await R.openMenu(p, host.url); return p; };
+const H = await mk(), P = await mk(), code = await R.hostRoom(H, 'HOSTY', 'lewis'); await R.joinRoom(P, code, 'BETH', 'chloe'); await R.readyUp(P); await sleep(500); console.log(' ', at(), 'in the room'); await R.pickGame(H, 'pub', process.env.MODES || 'everyone'); console.log(' ', at(), 'start pressed');
+const see = (p) => Promise.race([p.evaluate(() => ({ step: window.__crashStep, ready: document.body.classList.contains('ready'), run: !!(window.RS && RS.director && RS.director.running), fr: __fr, vis: document.visibilityState, st: (document.getElementById('start') || {}).className, scr: (document.querySelector('.screen.on') || { dataset: {} }).dataset.s, errs: 0 })), sleep(2500).then(() => 'busy')]).catch(e => String(e).slice(0, 80));
+for (;;) { const [h, g] = await Promise.all([see(H), see(P)]); console.log(' ', at(), 'HOST', JSON.stringify(h), '| GUEST', JSON.stringify(g)); for (const p of [H, P]) R.ev(p, () => { const bt = document.querySelector('#play-flat'); if (window.RS && document.body.classList.contains('ready') && bt && bt.offsetParent) bt.click(); }).catch(() => {}); if (h.run && g.run) { console.log('BOTH IN'); break; } if (H.errors.length + P.errors.length) console.log('errors', JSON.stringify([H.errors.slice(0, 2), P.errors.slice(0, 2)]).slice(0, 400)); if (Date.now() - t0 > 480000) { C.ok(false, 'never both in'); break; } await sleep(15000); }
+await b.close(); return C.fails;
+}
