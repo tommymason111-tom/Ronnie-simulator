@@ -8,6 +8,7 @@ import { OPTS, CARDS, cardOf, overall } from './data.js';
 import { makeHud, loadCss, nameOf, COL } from './hud.js';
 import { makeTags } from './tags.js';
 import { makeSounds } from './sound.js';
+import { shout, TIMES } from './shout.js';
 import { LINES } from './lines.js';
 import { readPad, onPad, rumble, padDir, padMenu } from './pad.js';
 import { sfx, audioCtx, initAudio } from '../audio.js';
@@ -46,7 +47,7 @@ const ROOM = { mins: 'fvmin', level: 'fvlev', scran: 'fvscr', daft: 'fvdaft', ru
 class Fives {
   constructor(g) { fetchFives();
     this.g = g; const net = g.net; this.room = !!(net && net.connected && Net); this.saved = load(); this.o = cleanOpts(this.saved.o); this.char = CARDS[net && net.char] ? net.char : 'ronnie';
-    this.state = ''; this.t = 0; this.st = 0; this.acc = 0; this.ev = []; this.me = -1; this.side = 0; this.match = null; this.view = null; this.N = null; this.people = new Map(); this.how = 'shuffle'; this.sel = null; this.turn = -1; this.cup = null; this.goals = []; this.covered = true; this.still = true; this.replay = null; this.capAt = 0; this.queue = [];
+    this.state = ''; this.t = 0; this.st = 0; this.acc = 0; this.ev = []; this.me = -1; this.side = 0; this.match = null; this.view = null; this.N = null; this.people = new Map(); this.how = 'shuffle'; this.sel = null; this.turn = -1; this.cup = null; this.goals = []; this.covered = true; this.still = true; this.replay = null; this.capAt = 0; this.queue = []; this.call = { had: 0, next: 0, look: 0, end: 0, backs: 0, slot: -1 };
     this.cam = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.3, 160); this.cam.position.set(0, 8.5, 12); this.cam.lookAt(0, 0, -3);
     this.C = { x: 0, y: 0, far: false, sprint: false, last: 0, pass: hold(), shoot: hold(), tackle: 0, skill: 0, sig: 0, kx: 0, ky: 0, keys: new Set() }; this.I = { mx: 0, mz: 0, sprint: 0, pass: 0, shoot: 0, tackle: 0, skill: 0, sig: 0 }; this.map = new Map(); this.own = -1; this.ownT = 0; this.sw = null;
     document.body.classList.add('fives'); if (g.touch) g.touch.show(false); g.player.rig.visible = false;
@@ -159,7 +160,7 @@ class Fives {
   kickOff() { if (!this.ready_ || this.state !== 'line') return; newGame(); this.touched = { s: -1, p: -1 }; this.hadNews = new Set(news()); this.covered = false; this.hud.hide(); this.toPlay(); if (this.host) this.snd.play('drum', null, 0.5); }
   toPlay() { this.go('match'); this.covered = false; this.still = false; this.hud.hide(); }
   unview() { const v = this.view; this.view = null; if (this.cage) this.cage.follow(null); if (v) try { v.dispose(); } catch (e) { console.warn('fives view', e); } }
-  endMatch() { this.show = null; this.replayAt = 0; this.unview(); this.match = null; this.replay = null; this.tags.mesh.visible = false; this.snd.crowd(0); }
+  endMatch() { this.tags.say(-1); Object.assign(this.call, { next: 0, look: 0, end: 0, backs: 0 }); this.show = null; this.replayAt = 0; this.unview(); this.match = null; this.replay = null; this.tags.mesh.visible = false; this.snd.crowd(0); }
 
   // ---------------------------------------------------------------- in a room
   net(shirts, info) { return Net.makeNet({ net: this.g.net, match: this.match, shirts, info, onInfo: (i, s) => this.told(i, s), onHost: (h) => this.handed(h) }); }
@@ -229,12 +230,18 @@ class Fives {
     for (let i = 0; i < E.length; i++) { if (this.touched) try { this.mine(E[i]); } catch (e) { console.warn('fives numbers', e); } this.on(E[i]); } if (this.replayAt && (m.phase !== 'goal' || m.pt > this.replayAt)) { this.replayAt = 0; this.startReplay(); } this.page(dt); }
   one(E) { const m = this.match; if (!this.room) { if (this.ownT > 0) this.ownT -= DT; const b = m.best(this.side, this.me), o = m.ball.owner, ours = m.phase !== 'play' || (o >= 0 && m.men[o].side === this.side) || m.aim === b; if (ours || this.ownT <= 0 || m.men[this.own].out) { this.ownT = 0; this.wear(b); } } else if (this.N.me !== this.me) { this.wear(this.N.me); }
     let L; if (this.room) L = this.N.step(this.me >= 0 ? this.input() : null); else { this.map.clear(); if (this.me >= 0) this.map.set(this.me, this.input()); L = m.step(DT, this.map); } for (const e of L) E.push(e); }
+  // your mates shout for it while you've got it (js/fives/shout.js): since when you've had it, when the next one may be, when this one's name goes back up
+  calling(m) {
+    const C = this.call, t = this.t; if (C.end && (t > C.end || m.phase !== 'play' || this.me === C.slot)) { C.end = 0; this.tags.say(-1); }
+    if (this.me < 0 || m.ball.owner !== this.me || this.covered || this.replay) { C.had = t; return; } if (t < C.next || t < C.look) return; C.look = t + 0.2;
+    const s = shout(m, this.me, t > C.backs), w = s & 3; if (s < 0 || (w !== 3 && t - C.had < TIMES.had)) return; C.slot = s >> 2; C.end = t + TIMES.up; C.next = C.end + TIMES.gap + random() * TIMES.more; if (w === 3) C.backs = t + TIMES.on;
+    this.tags.say(C.slot, w); this.snd.play(m.men[C.slot].id === 'chloe' ? 'oi2' : w ? 'oi' : 'ere', null, 0.32); }
   page(dt) {
     const m = this.match, H = this.hud, w = this.me >= 0 ? m.men[this.me] : null, b = m.ball, pens = m.phase === 'pens'; H.score(m.score[0], m.score[1]); const len = m.half === 3 ? 60 : m.len, left = len - m.clock;
     H.clock(pens ? 0 : max(0, left), pens ? 'PENS' : left <= 0 && m.phase === 'play' && m.half < 3 ? 'ADDED' : ['1ST', '2ND', 'GOLDEN'][m.half - 1], m.half === 2 && left < 15);
     if (this.state === 'match') { const wait = this.waiting4(); H.mode(pens ? 'pens' : wait || !w ? 'watch' : 'play', pens ? (m.pen.tk === this.me ? (m.pen.state === 'aim' ? 'SWIPE UP TO SHOOT' : 'GET READY') : w && w.slot === (1 - m.pen.at) * 5 ? 'SWIPE LEFT OR RIGHT TO DIVE' : '') : wait && !this.room ? 'TAP TO SKIP' : wait && this.show ? this.show.hint : !w ? 'WATCHING: YOU\'RE ON NEXT' : ''); } H.pens(pens ? m.pen : null, this.side);
     if (w) { const o = b.owner, ball = o === this.me; H.btns({ ball, loose: o < 0, sw: this.canSwitch(), move: cardOf(w.id).sig[0], m: w.sig > 0 ? w.sig / w.sl : w.meter, tired: w.stam < 0.15, sprint: this.C.sprint || this.C.far || this.C.kSprint || this.C.pSprint }); }
-    this.tags.names(m.men.map((q, i) => (this.info_.names && this.info_.names[i]) || nameOf(q.id)), COL, this.me); this.tags.move(m, this.me, !this.covered && !this.replay && m.phase !== 'full', this.tall, this.cam, dt, m.phase === 'goal' ? (this.goals.length ? this.goals[this.goals.length - 1].slot : -1) : -1, H.head, H.keep); this.snd.beat(this.clapping(m, dt)); this.snd.crowd(this.covered ? 0.15 : 0.28 + (abs(b.z) > 8 ? 0.25 : 0) + (m.phase === 'goal' ? 0.3 : 0));
+    this.calling(m); this.tags.names(m.men.map((q, i) => (this.info_.names && this.info_.names[i]) || nameOf(q.id)), COL, this.me); this.tags.move(m, this.me, !this.covered && !this.replay && m.phase !== 'full', this.tall, this.cam, dt, m.phase === 'goal' ? (this.goals.length ? this.goals[this.goals.length - 1].slot : -1) : -1, H.head, H.keep); this.snd.beat(this.clapping(m, dt)); this.snd.crowd(this.covered ? 0.15 : 0.28 + (abs(b.z) > 8 ? 0.25 : 0) + (m.phase === 'goal' ? 0.3 : 0));
     if (this.lifting && this.state === 'match' && this.t > this.cheerAt) { this.cheerAt = this.t + 2.2; this.snd.play('cheer', null, 0.8); } if (this.litAt && this.t > this.litAt) { this.litAt = 0; if (this.cage) this.cage.lights(true); } if (this.cage) this.cage.score(m.score[0], m.score[1], pens ? 'PENS' : max(0, left));
     if (!this.warned && m.half === 2 && left < 60 && m.len > 80) { this.warned = true; this.say('late'); }
     if (this.state === 'match' && m.phase === 'full' && this.st0 && this.t - this.st0 > (this.lifting ? 9 : 3.4)) this.toFull(); }
