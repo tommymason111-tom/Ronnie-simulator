@@ -1,5 +1,6 @@
 // 5-A-SIDE: what the narrator says about it. Fixed words only (js/narrator.js plays a line from its clip; one with no clip yet is shown
-// as a caption and not heard), nobody's name in them. No imports: tools/voice_lines/fives.json is written from this (tools/fives_lines.mjs)
+// as a caption and not heard), nobody's name in them. No imports. The clips: `node tools/narrator_lines.mjs`, then `python3 tools/voices.py narrator
+// nPczCjzI2devNBz1zQrb --emphasis` makes the new ones; fetched only when somebody goes into 5-a-side (js/voices.js fetchFives)
 export const LINES = {
   start: ['Five a side. Ten people. One pie.', 'Under the lights. Over the hill.', 'Welcome to the cage. Mind the goalpost.', 'Boots on. Bellies in.'],
   kickoff: ['And they are off. Some of them slowly.', 'Off we go.', 'The whistle. The hope. The wheezing.'],

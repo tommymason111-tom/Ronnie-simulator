@@ -12,6 +12,7 @@ import { LINES } from './lines.js';
 import { readPad, onPad, rumble } from './pad.js';
 import { sfx, audioCtx, initAudio } from '../audio.js';
 import { narrator } from '../narrator.js';
+import { fetchFives } from '../voices.js';
 import { reportGame } from '../stats.js';
 import { count, flush, newGame, rec } from '../progress.js';
 import { BEHIND } from '../ragdoll.js';
@@ -35,7 +36,7 @@ const okFive = (f) => Array.isArray(f) && f.length === 5 && f.every(id => CARDS[
 const glove = (id) => { const [p, , , , d, e] = cardOf(id).c; return d * 0.6 + e * 0.5 - p * 0.55; };
 
 class Fives {
-  constructor(g) {
+  constructor(g) { fetchFives();
     this.g = g; const net = g.net; this.room = !!(net && net.connected && Net); this.saved = load(); this.o = cleanOpts(this.saved.o); this.char = CARDS[net && net.char] ? net.char : 'ronnie';
     this.state = ''; this.t = 0; this.st = 0; this.acc = 0; this.ev = []; this.me = -1; this.side = 0; this.match = null; this.view = null; this.N = null; this.people = new Map(); this.how = 'shuffle'; this.sel = null; this.turn = -1; this.cup = null; this.goals = []; this.covered = true; this.still = true; this.replay = null; this.capAt = 0; this.queue = [];
     this.cam = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.3, 160); this.cam.position.set(0, 8.5, 12); this.cam.lookAt(0, 0, -3);

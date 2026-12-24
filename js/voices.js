@@ -9,6 +9,7 @@
 // exact moment the sound starts. A newer line from the same speaker cancels an older one still getting ready, so you
 // never hear the last bubble's line under the new one.
 // Characters without a voice here are left as they were.
+import { LINES as FIVES } from './fives/lines.js';
 import { SONG } from './dylansong.js';
 import { audioCtx, decodeClip, playBuffer, duckVoice, voicePlaying, fadeVoice, setRetch } from './audio.js';
 
@@ -31,12 +32,18 @@ const RAW = new Map(), DEC = new Map(), DEC_MAX = 16;
 const ready = fetch('./assets/voices/manifest.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(j => { MAN = j || {}; loaded = true; preload(); });
 const has = (who, h) => !!(MAN[who] && MAN[who].lines && MAN[who].lines.includes(h));
 const clipURL = (who, h) => `./assets/voices/${who}/${h}.mp3?v=${(MAN[who] && MAN[who].v) || 1}`;
+// (5-a-side's commentary, 1 MB of it, isn't fetched with the rest: only when somebody goes in (js/fives/index.js))
+const fivesLines = () => new Set(Object.values(FIVES).flat().map(t => lineHash(cleanLine(t))));
+export const fetchFives = () => ready.then(() => { const L = fivesLines(); fetchAll(((MAN.narrator && MAN.narrator.lines) || []).filter(h => L.has(h)).map(h => ['narrator', h])); });
 function preload() {
-  const todo = []; for (const who of VOICED) for (const h of (MAN[who] && MAN[who].lines) || []) todo.push([who, h]);
+  const todo = [], later = fivesLines(); for (const who of VOICED) for (const h of (MAN[who] && MAN[who].lines) || []) if (who !== 'narrator' || !later.has(h)) todo.push([who, h]);
+  fetchAll(todo);
+  songBuf(); for (const h of (MAN.ronnie && MAN.ronnie.retch) || []) retchFetch(h);      // (his retches: a few little clips, below)
+}
+function fetchAll(todo) {
   let i = 0; const next = () => { if (i >= todo.length) return; const [who, h] = todo[i++], k = who + '/' + h;
     if (RAW.has(k)) return next(); fetch(clipURL(who, h)).then(r => r.ok ? r.arrayBuffer() : null).then(ab => { if (ab) RAW.set(k, ab); }).catch(() => {}).then(next); };
   for (let n = 0; n < 4; n++) next();      // (four at a time)
-  songBuf(); for (const h of (MAN.ronnie && MAN.ronnie.retch) || []) retchFetch(h);      // (his retches: a few little clips, below)
 }
 // ---- RONNIE'S RETCH (2.31.263): the gag when veg gets in is his real voice (his clone: assets/voices/ronnie/retch/, how
 // they were made: tools/voices.py's header). One of three at random, never the same one twice running, on the voice bus (the
