@@ -16,7 +16,9 @@ const FOOD = async () => { const F = await import('./js/foods.js'), T = RS.THREE
   const near = (it) => { let g = null; it.obj.traverse(o => { if (!g && o.isLOD && o.levels[0] && o.levels[0].object.geometry) g = o.levels[0].object.geometry; }); return g; };
   const kinds = ['waffle', 'icecream', 'cupcake', 'sausageroll', 'doughnut', 'taco', 'choc', 'kebab', 'hotdog', 'burrito', 'pizza', 'onionrings', 'pancakes', 'fries', 'nuggets', 'pasty', 'crisps', 'burger', 'churros', 'chicken', 'cookie'];
   const all = () => { const r = {}; for (const t of kinds) { const it = items.spawn(t, new T.Vector3(0, 1, 0)), g = near(it); r[t] = g ? sum(g) : 'no close-up'; items.remove(it); } return r; };
-  const first = all(); F.restFood(items); const kept = F.closeUps().kept, again = all();      // (let go of here and made again: the same?)
+  // (the food's own models are let go of with the rest and fetched again when there's food about: both goes have them all)
+  const N = await import('./js/newitems.js'), models = () => Promise.all([...new Set(kinds.flatMap(N.modelsOf))].map(N.load));
+  await models(); const first = all(); F.restFood(items); const kept = F.closeUps().kept; await models(); const again = all();      // (let go of here and made again: the same?)
   // a burger with a bite out of it, as it's eaten
   const b = items.spawn('burger', new T.Vector3(0, 1, 0)), whole = near(b), n0 = whole.attributes.position.count; b.setBites(b.def.bites - 1); F.flushCuts(); const bit = near(b), n1 = bit.attributes.position.count; items.remove(b);
   const world = items.items.filter(i => !i.dead).map(near).filter(Boolean).filter(g => !(g.attributes.position && g.attributes.position.array && g.attributes.position.array.length)).length;

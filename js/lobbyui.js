@@ -239,8 +239,8 @@
       <div class="two">${R ? `<button type="button" class="ol" data-a="leave">LEAVE</button><button type="button" class="go" data-a="ov:invite" ${mp.locked ? 'disabled' : ''}>INVITE</button>` : '<button type="button" class="ol" data-a="close">DONE</button><button type="button" class="go" data-a="ov:invite">INVITE</button>'}</div>`);
     },
     opts() {
-      const RO = mp.RO, o = RO ? RO.OPT_DEFS : [], first = o.find(d => d.imp);
-      return pop('tall', 'Room options', `${gh('ROOM OPTIONS')}<div class="lst ops">${o.map(d => `${d === first ? '<div class="lb hh">FOR IMPOSTER</div>' : ''}<div class="lb">${esc(d.name.replace('IMPOSTER: ', ''))}</div>${seg('setopt:' + d.k, d.vals.map(v => [v[0], v[1]]), RO.roomOpts[d.k])}`).join('')}<p class="note">These count in this room's games. On your own it's always the normal game.</p></div><div class="two one"><button type="button" class="go" data-a="ov:lobby">DONE</button></div>`);
+      const RO = mp.RO, o = RO ? RO.optList((picked() || C.pick()).mode) : [];
+      return pop('tall', 'Room options', `${gh('ROOM OPTIONS')}<div class="lst ops">${o.map(({ d, name, head }) => `${head ? `<div class="lb hh">FOR ${head}</div>` : ''}<div class="lb">${esc(name)}</div>${seg('setopt:' + d.k, d.vals.map(v => [v[0], v[1]]), RO.roomOpts[d.k])}`).join('')}<p class="note">These count in this room's games. On your own it's always the normal game.</p></div><div class="two one"><button type="button" class="go" data-a="ov:lobby">DONE</button></div>`);
     },
     ended() { return pop('', 'That game ended', `${gh('GAME ENDED')}<p class="note l" id="game-ended" style="margin:0;padding:0 16px 14px" role="status">${esc(S.ended || '')}</p>${rejoin() ? `<div class="two"><button type="button" class="ol" data-a="rejoin">REJOIN ${esc(rejoin())}</button><button type="button" class="go" data-a="close">OK</button></div>` : '<button type="button" class="go" data-a="close">OK</button>'}`); },
     closed() { const b = closed(), m = b && b.querySelector('.lc-more'); const t = m ? m.innerHTML.split(/<br><button/)[0] : ''; return pop('tall', 'The game closed last time', `${gh('LAST TIME')}<div class="lst clsd">${t}<p class="note l">Tell whoever is fixing the game what it says here.</p></div><div class="two"><button type="button" class="ol" data-a="close">KEEP IT</button><button type="button" class="go" data-a="clearclosed">CLEAR</button></div>`); },
@@ -273,7 +273,7 @@
     const pg = $('.pg', pgs); if (anim && !calm) pg.classList.add(S.iris ? 'iris' : 'in'); S.iris = S.nw = false; drawOv();
     if (st) $('.sc', pgs).scrollTop = st; if (cl) $('.chips.sl', pgs).scrollLeft = cl;
     const ch = $('#lob-chat'); if (ch) ch.scrollTop = ch.scrollHeight;
-    { const e = S.pg === 'camo' ? $('#lob-camo') : S.pg === 'scores' && S.tab === 'trophies' ? $('#lob-lb') : null; if (e) (S.pg === 'camo' ? import('./camopage.js') : import('./trophypage.js')).then(M => M.show(e, { ic, face, people: SO, wide: S.wide, z: S.z })).catch(() => { e.innerHTML = `<div class="sla msg">Couldn't get that. Check your internet.</div>`; }); }
+    { const e = S.pg === 'camo' ? $('#lob-camo') : S.pg === 'scores' && S.tab === 'trophies' ? $('#lob-lb') : null; if (e) (S.pg === 'camo' ? import('./camopage.js') : import('./trophypage.js')).then(M => M.show(e, { ic, face, people: SO, wide: S.wide, z: S.z, stage: lend3 })).catch(() => { e.innerHTML = `<div class="sla msg">Couldn't get that. Check your internet.</div>`; }); }
     if (S.pg !== 'home') untown(); if (S.pg === 'home') { sync(!part); roll(); } else { hushAll(); spots = null; seatToast(); stage3(); } if (S.pg === 'scores') getBoard(S.tab); if (S.pg === 'pro') getStats();
   }
   // a notice ('Ben is in'). In the lobby it goes where there's room for it (js/lobbyfit.js): never over the game's name, a face, a
@@ -479,9 +479,15 @@
   const drop3 = () => { making = Math.abs(making) + 1; if (T3) { const t = T3; T3 = null; try { t.dispose(); } catch (e) { console.warn('lobby3d', e); } } cv.remove(); pend.clear(); $$('.on3, .hold', lob).forEach(e => e.classList.remove('on3', 'hold')); };
   function make3() {
     if (T3 || making < 0 || losses > 5) return; const k = making = Math.abs(making) + 1; making = -k;
-    Promise.all([mod3(), Promise.race([window.__swept, new Promise(r => setTimeout(r, 2500))])]).then(([M]) => { if (making !== -k) return; making = k; if (!S.on || S.away || covered() || T3 || !/^(home|squad)$/.test(S.pg)) return; cv.remove(); cv = document.createElement('canvas'); cv.id = 'lob3'; cv.setAttribute('aria-hidden', 'true');
+    Promise.all([mod3(), Promise.race([window.__swept, new Promise(r => setTimeout(r, 2500))])]).then(([M]) => { if (making !== -k) return; making = k; if (!S.on || S.away || covered() || T3 || !/^(home|squad|camo)$/.test(S.pg)) return; cv.remove(); cv = document.createElement('canvas'); cv.id = 'lob3'; cv.setAttribute('aria-hidden', 'true');
       T3 = M.makeStage(cv, { pic: (ch) => u('s_' + ch), word: (id, w) => { const t = String(w || '').replace(/\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator}|\u200D|\uFE0F|\u20E3|\*/gu, '').replace(/\s+/g, ' ').trim(); if (!t) return; if (id === 'lock') say(t); else speak(id, t); }, lost: () => { losses++; drop3(); setTimeout(() => stage3(), 700); } });      // (a phone away from the browser can take the graphics away: made again)
       T3.onReady(up3); T3.onFrame(() => follow3()); if (spots) T3.behind(spots.slots.filter(q => q.under)); stage3(); }).catch((e) => { making = Math.abs(making); losses = 9; console.warn('lobby3d', e); for (const q of pend.values()) if (q.btn) q.btn.classList.remove('on', 'wait'); pend.clear(); });
+  }
+  // (the GUN CAMOS page draws its guns with the people's renderer, made if it isn't there yet: js/camopage.js. null: there's none to be had)
+  const px3 = () => Math.min((devicePixelRatio || 1) * S.z, 2 * S.z, Math.sqrt(4.2e6 / (S.w * S.h)));
+  async function lend3(taken) {
+    if (!T3) { make3(); for (const t0 = performance.now(); !T3 && making < 0 && performance.now() - t0 < 20000;) await new Promise(r => setTimeout(r, 40)); }
+    const t = T3; if (!t) return null; if (!cv._k && !cv._z) { cv._z = 1; t.size(S.w, S.h, px3()); } return t.lend(taken);
   }
   function up3(id) {
     if (!T3 || !T3.ready(id)) { const o = ppl.get(id); if (o) o.e.classList.remove('hold'); return; }
@@ -498,7 +504,7 @@
     const here = S.pg === 'home' ? $('#crowd') : S.pg === 'squad' ? $('.pg', pgs) : null; if (!S.on || S.away || covered() || !here) { if (T3) T3.pause(); return; }
     const L = [...ppl].filter(([, o]) => o.s).map(([id, o]) => ({ id, ch: o.f, x: S.w / 2 + o.s.x, y: S.h - o.s.y, k: 100 * o.s.k, z: o.s.z, v: o.s.v || null, hide: S.pg !== 'home', from: o.from }));
     if (S.pg === 'squad') { const { sh, p, cx } = geo(); L.push({ id: 'lock', ch: S.who, x: cx, y: sh - FLR, k: p, z: 9 }); } if (!T3) { if (L.length) make3(); return; }
-    if (cv.parentNode !== here) here.append(cv); const box = S.pg === 'home' ? `left:${-S.w / 2}px;bottom:0;z-index:7;` : 'left:0;top:0;z-index:3;', px = Math.min((devicePixelRatio || 1) * S.z, 2 * S.z, Math.sqrt(4.2e6 / (S.w * S.h))), k = [S.w, S.h, px, box].join();
+    T3.recall(); if (cv.parentNode !== here) here.append(cv); const box = S.pg === 'home' ? `left:${-S.w / 2}px;bottom:0;z-index:7;` : 'left:0;top:0;z-index:3;', px = px3(), k = [S.w, S.h, px, box].join();
     if (cv._k !== k) { cv._k = k; cv.style.cssText = box + `width:${S.w}px;height:${S.h}px`; T3.size(S.w, S.h, px); }
     T3.set(L, ms); T3.resume(); for (const [id, o] of ppl) if (T3.ready(id)) o.e.classList.add('on3'); const e = $('.spin', pgs); if (e) e.classList.toggle('on3', T3.ready('lock'));
   }
@@ -590,7 +596,7 @@
   const need = async (f) => { const t = await f(); toast(t === 'sent' ? 'Invite sent' : t && !/^https?:/.test(t) ? t : t || ''); };
   const click = (s) => { const b = $(s); if (b) b.click(); };
   const ACT = {
-    none() {}, back() { go(S.pg === 'camo' ? 'squad' : 'home'); }, tab(p) { if (p !== S.pg || S.ov) go(p); }, go(p) { go(p); }, close() { if (C.screen() === 'mpchar') { mp.pendingJoin = null; go('home'); return; } shut(); },
+    none() {}, back() { const one = S.pg === 'camo' && $('#lob-camo .gc:not(.all)'); if (one) { one.dispatchEvent(new Event('gcback')); return; } go(S.pg === 'camo' ? 'squad' : 'home'); }, tab(p) { if (p !== S.pg || S.ov) go(p); }, go(p) { go(p); }, close() { if (C.screen() === 'mpchar') { mp.pendingJoin = null; go('home'); return; } shut(); },
     ov(t) { if (t === 'invite') { if (mp.locked) { toast('Unlock the lobby first'); return; } open(t); if (!inRoom()) ACT.host(); return; } open(t); },
     title() { C.show('title', -1); }, settings() { click('#cog'); }, how() { C.show('how'); }, bell(e) { if (F()) F().bell(e); }, friends(v) { if (S.ov) shut(); if (F()) F().open(v); }, pstats() { lbMod().then(L => L.openStats()).catch(() => toast("Can't open that just now")); },
     host() { click('#mp-host2'); }, retry() { click('#devmp-retry'); }, rejoin() { click('#rejoin-btn'); }, clearclosed() { click('#last-close .lc-clear'); shut(); redraw(); },

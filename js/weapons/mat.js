@@ -26,6 +26,7 @@ export const SURF = {
   blued:     [0x1f2329, 0.24, 0.9, T.BRUSH],        // polished blued steel (the revolver)
   stainless: [0x9ea3a9, 0.3, 1.0, T.BRUSH],         // bare / stainless steel (pins, springs, a revolver's cylinder)
   bare:      [0x7d8288, 0.42, 1.0, T.BLAST],        // machined steel (bolt carriers, feed ramps, the bore)
+  bareWr:    [0x7d8288, 0.42, 0.94, T.BLAST],       // the same, where a camo's to go on it (it goes on nothing that's all metal: 0.95 up)
   alu:       [0x2a2c30, 0.5, 0.55, T.BLAST],        // hard-anodised aluminium (receivers, rails, handguards)
   aluTan:    [0x7f6d4d, 0.55, 0.35, T.BLAST],       // cerakoted aluminium
   aluOD:     [0x4b5034, 0.58, 0.3, T.BLAST],
@@ -207,13 +208,13 @@ export function camoMaterial(id) {
 }
 // (one nobody's wearing any more: its picture goes, and it's made again if it's asked for)
 export function dropCamoArt(id) { const c = CAMS.get(id); if (!c || !c.tex) return; c.tex.dispose(); c.tex = null; c.C.wCam.value = NONE; c.C.wCamK.value.set(0, 0, 0, 0); }
-// THE LOCKER'S OWN LITTLE RENDERER (js/camopage.js, only while that page's open) draws the same guns: these materials with its
-// light on them. What comes back gives the light back (unless a game's put its own on since) and lets go of that renderer:
-// (mat, tex) are its own handlers for something being thrown away, and left on these, they'd keep the whole of it for good
+// THE LOCKER'S GUNS (js/camopage.js, only while that page's open) are drawn by another renderer than the game's: these materials with its
+// light on them. What comes back gives the light back (unless a game's put its own on since) and takes them off that renderer:
+// (mat, tex) are its own handlers for something being thrown away (js/roomlight.js onLoan), and left on these, they'd keep the whole of it for good
 export function lendWeapons(env, intensity = 1) {
   const m0 = wpnMaterial(), was = m0.envMap, k = m0.envMapIntensity, all = () => [m0, ...[...CAMS.values()].map(c => c.m)]; for (const m of all()) { m.envMap = env; m.envMapIntensity = intensity; m.needsUpdate = true; }
-  return (mat, tex) => { for (const m of all()) { if (m.envMap === env) { m.envMap = was; m.envMapIntensity = k; m.needsUpdate = true; } if (mat) m.removeEventListener('dispose', mat); }
-    if (tex) for (const t of [detailTexture(), NONE, ...[...CAMS.values()].map(c => c.tex)]) if (t) t.removeEventListener('dispose', tex); };
+  return (mat, tex) => { for (const m of all()) { if (m.envMap === env) { m.envMap = was; m.envMapIntensity = k; m.needsUpdate = true; } if (mat && m.hasEventListener('dispose', mat)) mat({ target: m }); }
+    if (tex) for (const t of [detailTexture(), NONE, ...[...CAMS.values()].map(c => c.tex)]) if (t && t.hasEventListener('dispose', tex)) tex({ target: t }); };
 }
 export const camoReady = (id) => { const c = CAMS.get(id); return !!(c && c.tex); };
 export function setCamoArt(id, art, look = {}) {
