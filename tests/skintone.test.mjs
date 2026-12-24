@@ -7,7 +7,8 @@
 //     same as the first: the arms', legs' and palms' tone, and every point's share of it
 //   - what's remembered is exactly what working it out afresh gives, for people of every kind (evened arms, bare legs, a palm
 //     brought up)
-//   - a body that's any different is worked out itself, and letting a body go doesn't spoil the next one's
+//   - a body that's any different is worked out itself; the bodies of a person all read the one list (lent, js/letgo.js), and
+//     letting any of them go leaves it whole for the next
 import { launch, newPage, startGame, checker } from './lib/game.mjs';
 
 export default async function () {
@@ -31,10 +32,10 @@ export default async function () {
       for (const char of ['tommy', 'ronnie', 'chloe', 'ben', 'ethan', 'lewis', 'noah', 'harry', 'oliver', 'dylan', 'connor', 'ian', 'alfie', 'joe', 'aidan', 'aidanw']) {
         const A = await make(char, 1), a = seen(A.c.rag), keep = a.w, th = A.c.rag.mesh.material.map.userData.thumb, n1 = R(th), B = await make(char, 2), bb = seen(B.c.rag), g = B.c.rag, n2 = R(th);
         const cp = copy(th), fresh = again(g, cp), kept = again(g, th), other = again(g, cp, geo => geo.scale(1.001, 1.001, 1.001)), n4 = R(th), px = th.__px, now = was.call(cp.getContext('2d'), 0, 0, 128, 128).data; let far = px && px.length === now.length ? 0 : -1; if (!far) for (let i = 0; i < now.length; i++) if (px[i] !== now[i]) far++;
-        const own = a.raw !== bb.raw && a.raw.buffer !== bb.raw.buffer && a.raw.length === bb.raw.length;
-        A.dispose(); B.dispose(); const gone = bb.raw.length === 0; if (!gone) bb.raw.fill(7);
+        const shared = a.raw === bb.raw && a.raw.length > 0;
+        A.dispose(); B.dispose(); const whole = same(keep, bb.raw);
         const D = await make(char, 3), d = seen(D.c.rag); D.dispose();
-        out.push({ char, far, points: keep ? keep.length : 0, first: n1, second: n2 - n1, third: R(th) - n4, sameGain: JSON.stringify(a.gain) === JSON.stringify(bb.gain), sameW: same(keep, bb.w), own, gone,
+        out.push({ char, far, points: keep ? keep.length : 0, first: n1, second: n2 - n1, third: R(th) - n4, sameGain: JSON.stringify(a.gain) === JSON.stringify(bb.gain), sameW: same(keep, bb.w), shared, whole,
           fresh: fresh.reads, kept: kept.reads, other: other.reads, sameT: fresh.T === kept.T && fresh.T !== 'null', freshW: same(fresh.w, kept.w) && same(fresh.w, keep), after: same(keep, d.w) && JSON.stringify(d.gain) === JSON.stringify(a.gain), ms: [fresh.ms, kept.ms], legs: /"gainL":\[/.test(fresh.T), palms: /"gainP":\[/.test(fresh.T), toned: !!g.armsToned });
       }
       P.getImageData = was; P.drawImage = draw; return out; });
@@ -45,7 +46,7 @@ export default async function () {
       C.ok(o.sameGain && o.sameW, `${o.char}: the second body's skin isn't the first's: ${JSON.stringify(o)}`);
       C.ok(o.fresh === 1 && o.kept === 0 && o.freshW, `${o.char}: what's remembered isn't what working it out gives: ${JSON.stringify(o)}`);
       C.ok(o.other === 1, `${o.char}: a body with a different shape was given someone else's: ${JSON.stringify(o)}`);
-      C.ok(o.own && o.after, `${o.char}: bodies share one list of points, so letting one go spoiled the next: ${JSON.stringify(o)}`); }
+      C.ok(o.shared, `${o.char}: each body has a list of points of its own: ${JSON.stringify(o)}`); C.ok(o.whole && o.after, `${o.char}: letting a body go spoiled the list for the next: ${JSON.stringify(o)}`); }
     C.ok(!errs.length, `page errors: ${errs.slice(0, 3).join(' | ')}`);
   } catch (e) { C.ok(false, 'crashed: ' + (e.stack || e).toString().slice(0, 400)); }
   finally { await b.close(); }

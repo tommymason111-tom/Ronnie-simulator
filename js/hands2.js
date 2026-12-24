@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { readHands, unpackHands, handsPrint, packHands, gz } from './handdata.js';
 import { rebindDigits } from './rig.js';
-import { bodyCopy } from './handmesh.js';
+import { bodyCopy, wholeBones } from './handmesh.js';
 
 const ss = (k) => { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
 // (the models with such hands, and the switch that puts them on)
@@ -76,7 +76,7 @@ export function hands2(rag, rig, geo, pre, o = {}) {
     if (same) for (const k in g.attributes) { const a = g.attributes[k].array, b = back.attributes[k] && back.attributes[k].array; if (!b || a.length !== b.length || a.some((x, i) => x !== b[i])) { same = false; break; } }
     B.out.push({ url: o.url, print, stats: r.stats, same, bytes }); }
   if (!pre || !pre.head || !pre.head.rig) return null;
-  if (!c || c.n !== geo.attributes.position.count) { const print = handsPrint(geo, rag.digits, o.rebuild), g = unpackHands(THREE, geo, pre, print);
+  if (!c || c.n !== geo.attributes.position.count) { const print = handsPrint(geo, rag.digits, o.rebuild), g = wholeBones(unpackHands(THREE, geo, pre, print));
     if (!g) { console.warn('hands2: the file is not for this model (tools/hands/build2.mjs); the old hands made'); return null; }
     // (the new skin's own colours: the file's head has a byte a channel for each new point, 0..2 of the flat piece's)
     const col = pre.head.rig.col; if (col && col.b64) { const n = g.attributes.position.count, arr = new Float32Array(n * 3).fill(1), bs = atob(col.b64), o0 = (n - col.n) * 3; for (let i = 0; i < bs.length; i++) arr[o0 + i] = bs.charCodeAt(i) / 127.5; g.setAttribute('color', new THREE.BufferAttribute(arr, 3)); }

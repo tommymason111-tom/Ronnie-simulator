@@ -154,6 +154,6 @@
    ]
   }
  },
- "src": "803982a4e2a5",
+ "src": "552f7309e678",
  "note": "tools/hands/build.mjs: each model's finished hands (js/handdata.js). Run it again when js/handmesh.js, handrig.js, handdata.js or a model changes"
 }

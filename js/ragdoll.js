@@ -23,9 +23,11 @@ import { animPost, selfContact } from './tommyanim.js';
 import { TommyStates } from './tommystates.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-// (Tommy's scan is shipped compressed: meshopt, quantized ints. Every attribute is turned back into plain floats before the skinning works on it)
+// (Tommy's scan is shipped compressed: meshopt, quantized ints. Every attribute is turned back into plain floats before the skinning works on it, but for
+// the bones' numbers: whole ones, so they're kept as such, in half the room (they were 14MB of the squad's shapes))
 function toFloat(geo) { for (const k of Object.keys(geo.attributes)) { const a = geo.attributes[k]; if (a.array instanceof Float32Array && !a.normalized && !a.isInterleavedBufferAttribute) continue;
-    const n = a.count, sz = a.itemSize, out = new Float32Array(n * sz); for (let i = 0; i < n; i++) for (let c = 0; c < sz; c++) out[i * sz + c] = a.getComponent(i, c);
+    const whole = k === 'skinIndex'; if (whole && a.array instanceof Uint16Array && !a.isInterleavedBufferAttribute) continue;
+    const n = a.count, sz = a.itemSize, out = new (whole ? Uint16Array : Float32Array)(n * sz); for (let i = 0; i < n; i++) for (let c = 0; c < sz; c++) out[i * sz + c] = a.getComponent(i, c);
     geo.setAttribute(k, new THREE.BufferAttribute(out, sz)); }
   return geo; }
 import { characterGroup, GROUP } from './physics.js';

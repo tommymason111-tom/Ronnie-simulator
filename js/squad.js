@@ -741,7 +741,7 @@ export class SquadMember extends Character {
     // punter's stylised body, buildBody) let go now, not whenever the browser next tidies up, or a game change builds the
     // next crowd on top of the last one's (~1.2MB a body: the Cup Final's 38 on a Friday's 32 was ~40MB at once)
     const q = this.rag.qlod, own = q ? [q.base, q.sub, ...q.dec.values()] : [this.rag.mesh && this.rag.mesh.geometry];
-    // (each body's own: js/handmesh.js hands every body, the first too, a copy of the shape it keeps for the model, 2.31.420)
+    // (never the lists js/handmesh.js keeps for the model, which its bodies all read: those are lent, js/letgo.js, and freeShape leaves them be)
     for (const g of new Set(own)) if (g) { g.dispose(); freeShape(g); for (const a of [...Object.values(g.attributes), g.index]) if (a && a.array && !a.isInterleavedBufferAttribute) { a.array = new a.array.constructor(0); a.count = 0; } }
     if (this.extra) this.extra.forEach(o => this.scene.remove(o));
     if (this._wormEm) { this._wormEm.dispose(); this._wormEm = null; }

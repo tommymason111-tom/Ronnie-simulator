@@ -722,19 +722,21 @@ function handModels(digits, g, n0) {
 // (where a remade finger's texture comes from: 'back', the scan's own finger's back; 'dorsum', the back of the hand)
 const FINGER_TEX = 'dorsum';
 const MADE = new WeakMap();
-// A body's copy of the finished shape kept for its model: its own list of places, and everything else (normals, picture places, bone
-// weights, colours, triangles: over three quarters of it) the kept one's very own lists, read by both and written by neither. They were
-// copied, so a Search & Destroy at the pub held every body's shape twice, ~20MB (tests/bodyshare.test.mjs checks nothing's
-// ever written in them). The places are still copied: Joe's emotes keep notes per body by that list (js/emotekit/joe.js). On the chip it's as it was
+// A body's copy of the finished shape kept for its model: the kept one's very own lists (places, normals, picture places, bone weights,
+// colours, triangles), read by both and written by neither. They were copied, so a Search & Destroy at the pub held every body's shape
+// twice, ~20MB (tests/bodyshare.test.mjs checks nothing's ever written in them). What's worked out for one body and no other is noted
+// by its tag, never by one of its lists. On the chip it's as it was
 export function bodyCopy(geo) {
   const g = new THREE.BufferGeometry(), same = (a) => { const b = new THREE.BufferAttribute(lend(a.array), a.itemSize, a.normalized); b.name = a.name; b.usage = a.usage; b.gpuType = a.gpuType; return b; };
-  for (const [k, a] of Object.entries(geo.attributes)) g.setAttribute(k, k === 'position' || a.isInterleavedBufferAttribute ? a.clone() : same(a));
+  for (const [k, a] of Object.entries(geo.attributes)) g.setAttribute(k, a.isInterleavedBufferAttribute ? a.clone() : same(a));
   if (geo.index) g.setIndex(same(geo.index));
   g.tag = new Set();      // (this body's own: what an emote notes about it is noted by this, js/emotekit/joe.js bodyKey)
   g.name = geo.name; g.userData = geo.userData; for (const q of geo.groups) g.addGroup(q.start, q.count, q.materialIndex);
   if (geo.boundingBox) g.boundingBox = geo.boundingBox.clone(); if (geo.boundingSphere) g.boundingSphere = geo.boundingSphere.clone();
   return g;
 }
+// (the bones' numbers out of a hands file: whole ones, held as such, as the model's own are: js/ragdoll.js toFloat)
+export function wholeBones(g) { const a = g && g.attributes.skinIndex; if (a && a.array instanceof Float32Array) g.setAttribute('skinIndex', new THREE.BufferAttribute(Uint16Array.from(a.array), a.itemSize)); return g; }
 export function handMesh(rag, rig, geo, o = {}) {
   if (!rag.digits || !geo || !geo.index) return geo;
   // (a hand whose fingers are made again: straight, so posed from straight (rig.js digitPose), not from the scan's curl)
@@ -744,7 +746,7 @@ export function handMesh(rag, rig, geo, o = {}) {
   for (const D of Object.values(rag.digits)) if (D.h.skin0) { D.h.skin = D.h.skin0; D.h.model = D.h.model0; D.h.modelMeshed = false; }      // (made again from the scan's)
   // (made beforehand: tools/hands/build.mjs, js/handdata.js. Only if it was made from this very skin and these digits)
   const B = globalThis.__HANDS_BUILD, print = (o.pre || B) && handsPrint(geo, rag.digits, o.rebuild), geo0 = B && geo.clone();      // (B: tools/hands/build.mjs is making the files)
-  if (o.pre && !o.fresh && !B) { const g = unpackHands(THREE, geo, o.pre, print);
+  if (o.pre && !o.fresh && !B) { const g = wholeBones(unpackHands(THREE, geo, o.pre, print));
     if (g) { g.userData = { ...geo.userData, handN0: geo.attributes.position.count, handsPre: true }; const stats = { ...(o.pre.head.stats || {}), pre: true, ms: Math.round(performance.now() - t0) };
       handModels(rag.digits, g, geo.attributes.position.count); MADE.set(rig, { n: geo.attributes.position.count, geo: g, stats }); handMesh.last = stats; (handMesh.all || (handMesh.all = [])).push(stats);
       return bodyCopy(g); }

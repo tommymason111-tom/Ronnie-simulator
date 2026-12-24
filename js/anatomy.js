@@ -29,6 +29,7 @@
 //                                brought to the face's in the material (ragdoll.js: a gain per colour, on skin-coloured
 //                                texels only, eased over the joints by the skin weights). No colour is picked by hand
 import * as THREE from 'three';
+import { lend } from './letgo.js';
 
 // how far each digit curls for each hand shape (0 straight .. 1 a tight fist). The thumb's curl swings it across the
 // palm (rig.js digitPose); pinky is the little finger. Since 2.31.360 the hands are fine enough to close all the way
@@ -131,7 +132,7 @@ const TONE = new WeakMap();
 // by the small picture it's read from (one a person's model, and gone when that is: ragdoll.js skinOf), under a print of
 // everything else it's worked out from (of the points, every seventh number: a body that differs, in its size, the quality's
 // detail or its hands, differs all over): one that's any different is worked out itself.
-// Each body gets its own copy of the points' numbers (a body let go of has its arrays emptied: squad.js dispose)
+// Every body reads the one list of the points' numbers (lent: js/letgo.js, so a body let go of leaves it be: squad.js dispose)
 const ONCE = new WeakMap();
 function printOf(rag, mesh, geo, DG, HN) {
   const sum = [];
@@ -153,7 +154,7 @@ export function skinTone(rag) {
       // (the fingers' bones: a palm's tone is its own, the fingers' skin is left as it is)
       const DG = new Set(); for (const S of ['L', 'R']) { const D = rag.digits && rag.digits['lArm' + S]; if (D) for (const k in D.h.roles) DG.add(D.h.roles[k]); }
       const print = printOf(rag, mesh, geo, DG, HN); let known = ONCE.get(img); if (!known) ONCE.set(img, known = new Map());
-      const K = print && known.get(print); if (K) { if (K.w) geo.setAttribute('aTone', new THREE.BufferAttribute(K.w.slice(), 1)); TONE.set(geo, K.T); return K.T; }
+      const K = print && known.get(print); if (K) { if (K.w) geo.setAttribute('aTone', new THREE.BufferAttribute(K.w, 1)); TONE.set(geo, K.T); return K.T; }
       const px = img.__px, N = px ? 128 : img.width, read = () => { const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, N, N); return g.getImageData(0, 0, N, N).data; };      // (__px: read as the model came, ragdoll.js skinOf)
       const d = px || read(), flip = mesh.material.map.flipY !== false;
       const texAt = (uu, vv) => { const x = Math.min(N - 1, Math.max(0, Math.floor(uu * N))), y = Math.min(N - 1, Math.max(0, Math.floor((flip ? 1 - vv : vv) * N))), k = (y * N + x) * 4; return [d[k], d[k + 1], d[k + 2]]; };
@@ -209,7 +210,7 @@ export function skinTone(rag) {
         T = { face: F, hand: Hd, leg: Lg, palm: Pm, fingers: Fg, gain, gainL, gainP, n: [face.length, hand.length, legs.length, palm.length, fing.length] };
         geo.setAttribute('aTone', new THREE.BufferAttribute(w, 1));
       }
-      if (print) { if (known.size >= 4) known.clear(); known.set(print, { T, w: T && w.slice() }); }
+      if (print) { if (known.size >= 4) known.clear(); known.set(print, { T, w: T && lend(w) }); }
     }
   } catch (e) { console.warn('skin tone', e); T = null; }
   TONE.set(geo, T); return T;
