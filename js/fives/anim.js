@@ -136,7 +136,7 @@ export class Body {
     this.from = new Float32Array(FN); this.fbob = 0; this.cur = new Float32Array(FN); this.jump = 0; this.gm = 1;
     this.kick = { on: 0, t: 0, i: 0, by: 0, kind: 'kick', dir: 0 }; this.n = 0; this.w = {}; for (const k of LAYS) this.w[k] = 0;
     this.fk = r.defs.map(() => ({ p: new THREE.Vector3(), q: new THREE.Quaternion() })); this.pi = PARTS.map(n => r.defs.indexOf(r.parts[n].def));
-    this.palm = { L: new THREE.Vector3(), R: new THREE.Vector3() }; this.face = 0; this.shimmy = 0; this.t = slot * 0.37; this.hue = 0; this.sat = false; this.stay = null; this.emoting = null; this.hx = this.hz = 0; this.party = ''; this.turnTo = null; this.spot = null;      // (spot: stood exactly there, whatever the match says: the line-up at the end)
+    this.palm = { L: new THREE.Vector3(), R: new THREE.Vector3() }; this.face = 0; this.shimmy = 0; this.t = slot * 0.37; this.hue = 0; this.sat = false; this.stay = null; this.emoting = null; this.hx = this.hz = 0; this.party = ''; this.turnTo = null; this.spot = null; this.lift = -1; this.wide = 0;      // (lift: how long they've been at lifting the cup, wide: how much further out to reach for their palms to be on its handles (view.js carry). spot: stood exactly there, whatever the match says: the line-up at the end)
     // (hx, hz: how far the view's put them from the match's place for them, round whoever's scored; party: jumping about, and how)
   }
   get ready() { return !!(this.r.modelLoaded && this.r.mesh); }
@@ -149,7 +149,7 @@ export class Body {
     { go('run', 0, { stun: 0.9 }); m.stun = 0; yield; go('run', 0, { out: 5 }); m.out = 0; yield; go('eat', 0.1, { sc: 'can' }); yield; } go('run', 0, null); this.fresh();
   }
   // as if they'd just walked on (a new match, a replay, back from one)
-  fresh() { this.first = true; this.act = ''; this.at = 0; this.clip = null; this.ct = 0; this.k = 1; this.jump = 0; this.dvOn = this.siu = this.flop = false; this.kick.on = 0; this.stunMax = 0; this.hx = this.hz = 0; this.party = ''; this.turnTo = this.spot = null; this.lk.y = this.lk.p = 0; for (const k of LAYS) this.w[k] = 0; this.c.crouchK = 0; this.g.reset = true; }
+  fresh() { this.first = true; this.act = ''; this.at = 0; this.clip = null; this.ct = 0; this.k = 1; this.jump = 0; this.dvOn = this.siu = this.flop = false; this.kick.on = 0; this.stunMax = 0; this.hx = this.hz = 0; this.party = ''; this.lift = -1; this.wide = 0; this.turnTo = this.spot = null; this.lk.y = this.lk.p = 0; for (const k of LAYS) this.w[k] = 0; this.c.crouchK = 0; this.g.reset = true; }
   pose(n) { let p = this.poses.get(n); if (!p) this.poses.set(n, p = compile(this.r, n)); return p; }
 
   // ---- where they're drawn: the match's place for them, eased, moving at the speed they really move (so the feet have real ground to cover)
@@ -241,7 +241,7 @@ export class Body {
   look(dt, m, ctx, k) {
     let x = ctx.bx, y = ctx.by, z = ctx.bz; if (ctx.lookAt >= 0 && ctx.lookAt !== this.slot) { const o = ctx.bodies[ctx.lookAt]; if (o) { x = o.x; z = o.z; y = 1.5; } }
     const dx = x - this.x, dz = z - this.z, d = max(0.35, hypot(dx, dz)); let ty = wrap(atan2(dx, dz) - this.yaw), tp = atan2(1.55 * this.kH - y, d); if (abs(ty) > 2.1) ty *= 0.3; ty = clamp(ty, -1.05, 1.05); tp = clamp(tp, -0.6, 0.62);
-    if (ctx.has) { tp = clamp(tp * 0.55, 0, 0.42); ty *= 0.6; } const L = this.lk, q = 1 - exp(-dt * 9); L.y += (ty - L.y) * q; L.p += (tp - L.p) * q;
+    if (this.lift >= 0) tp = ty = 0; if (ctx.has) { tp = clamp(tp * 0.55, 0, 0.42); ty *= 0.6; } const L = this.lk, q = 1 - exp(-dt * 9); L.y += (ty - L.y) * q; L.p += (tp - L.p) * q;
     if (k >= 1) { this.r.pose.head.setFromAxisAngle(Y, L.y).multiply(_q.setFromAxisAngle(X, L.p)); this.r.pose.chest.premultiply(_q.setFromAxisAngle(Y, L.y * 0.18)); }
   }
 
@@ -276,12 +276,16 @@ export class Body {
   lean(p, y, z) { const q = this.r.pose.chest; if (z) q.premultiply(_q.setFromAxisAngle(Z, z)); if (p) q.premultiply(_q.setFromAxisAngle(X, p)); if (y) q.premultiply(_q.setFromAxisAngle(Y, y)); }
   nod(p, y = 0) { this.r.pose.head.premultiply(_q.setFromAxisAngle(X, p)); if (y) this.r.pose.head.premultiply(_q.setFromAxisAngle(Y, y)); }
   // a hand to a spot (x, y, z as they face, metres up from the floor), the elbow bent the way it goes
-  reach(S, x, y, z, w, out = 0.6) {
-    if (w <= 0.002) return; const r = this.r, P = r.pose, U = r.parts['uArm' + S].def, L = r.parts['lArm' + S].def, ch = r.parts.chest.def, sd = S === 'L' ? 1 : -1; r.computeFK(this.fk); const T = this.fk[this.pi[1]];
-    r.shoulderA(U, T.q, this.fk[this.pi[S === 'L' ? 3 : 5]].q, _v3).sub(ch.center).applyQuaternion(T.q).add(T.p); const s = sin(r.yaw), c = cos(r.yaw), ox = _v3.x - r.root.x, oz = _v3.z - r.root.z, hx = ox * c - oz * s, hz = ox * s + oz * c;
-    _v.set(x - hx, y - _v3.y, z - hz); const L1 = U.a.distanceTo(U.b), L2 = L.a.distanceTo(L.b) + 0.05, d = clamp(_v.length(), abs(L1 - L2) + 0.02, L1 + L2 - 0.005); _v.normalize(); const a = (L1 * L1 - L2 * L2 + d * d) / (2 * d), h = sqrt(max(0, L1 * L1 - a * a));
-    _v2.set(sd * out, -1, -0.35).addScaledVector(_v, -_v2.dot(_v)); if (_v2.lengthSq() < 1e-5) _v2.set(sd, 0, 0); _v2.normalize(); const ex = _v.x * a + _v2.x * h, ey = _v.y * a + _v2.y * h, ez = _v.z * a + _v2.z * h, fx = _v.x * d - ex, fy = _v.y * d - ey, fz = _v.z * d - ez;
-    P['uArm' + S].slerp(_q.setFromUnitVectors(U.dir, _v4.set(ex, ey, ez).normalize()), w); P['lArm' + S].slerp(_q.setFromUnitVectors(L.dir, _v4.set(fx, fy, fz).normalize()), w);
+  reach(S, x, y, z, w, out = 0.6, up = false) {      // (up: too high for them, it's still straight under it, as high as they go)
+    if (w <= 0.002) return; const r = this.r, P = r.pose, U = r.parts['uArm' + S].def, L = r.parts['lArm' + S].def, ch = r.parts.chest.def, sd = S === 'L' ? 1 : -1; r.computeFK(this.fk); const T = this.fk[this.pi[1]], sh = _v3;
+    r.shoulderA(U, T.q, this.fk[this.pi[S === 'L' ? 3 : 5]].q, sh).sub(ch.center).applyQuaternion(T.q).add(T.p); const s = sin(r.yaw), c = cos(r.yaw), L1 = U.a.distanceTo(U.b), L2 = L.a.distanceTo(L.b) + 0.05, M = L1 + L2 - 0.005; let ex = 0, ey = 0, ez = 0, d = 0;
+    for (let k = 0; k < 3; k++) {      // (the shoulder goes with the arm: once for the way it was, again for the way it's going)
+      const ox = sh.x - r.root.x, oz = sh.z - r.root.z, hx = ox * c - oz * s, hz = ox * s + oz * c; _v.set(x - hx, y - sh.y, z - hz); if (up && _v.length() > M) _v.y = sqrt(max(0.01, M * M - _v.x * _v.x - _v.z * _v.z));
+      d = clamp(_v.length(), abs(L1 - L2) + 0.02, M); _v.normalize(); const a = (L1 * L1 - L2 * L2 + d * d) / (2 * d), h = sqrt(max(0, L1 * L1 - a * a));
+      _v2.set(sd * out, -1, -0.35).addScaledVector(_v, -_v2.dot(_v)); if (_v2.lengthSq() < 1e-5) _v2.set(sd, 0, 0); _v2.normalize(); ex = _v.x * a + _v2.x * h; ey = _v.y * a + _v2.y * h; ez = _v.z * a + _v2.z * h;
+      if (!r.shoulderMoved(S, T.p, T.q, sh, _v4.set(sh.x + ex * c + ez * s, sh.y + ey, sh.z - ex * s + ez * c))) break;
+    }
+    P['uArm' + S].slerp(_q.setFromUnitVectors(U.dir, _v4.set(ex, ey, ez).normalize()), w); P['lArm' + S].slerp(_q.setFromUnitVectors(L.dir, _v4.set(_v.x * d - ex, _v.y * d - ey, _v.z * d - ez).normalize()), w);
   }
 
   // ---- over the run: every layer eased in and out by its own weight
@@ -301,6 +305,8 @@ export class Body {
     const over = ctx.phase === 'goal' || ctx.phase === 'full', won = over && ctx.goalBy >= 0 && m.side === ctx.goalBy, lost = over && ctx.goalBy >= 0 && m.side !== ctx.goalBy, ch = a === 'cheer' && !this.emoting, v = this.slot % 3, run = ramp(sp, 0.6, 1.6);
     w = this.on('plane', (ch && sp > 0.9) || (won && ctx.scorer === this.slot && sp > 1.2), dt, 8); if (w) { const b = 0.35 * sin(t * 3.2); this.arm('L', 1, 0.12 + b, 0.05, 1, 0.12 + b * 1.3, 0.1, w); this.arm('R', -1, 0.12 - b, 0.05, -1, 0.12 - b * 1.3, 0.1, w); this.roll(-b * 0.4 * w); this.nod(-0.2 * w); }
     w = this.on('cheer', (ch && sp <= 0.9) || (won && ctx.scorer !== this.slot && ctx.pt > 0.3 + this.slot * 0.04), dt, 8); if (w) { const p = t * (6.5 + v) + this.slot, b = 0.5 + 0.5 * sin(p); if (v === 0) this.both(0.42, 0.95, 0.1, 0.2 + 0.12 * sin(p), 1, 0.12, w); else if (v === 1) { this.arm('R', -0.35, 0.5 + 0.45 * b, 0.55, -0.12, 0.7 + 0.3 * b, 0.45, w); this.arm('L', 0.45, -0.75, 0.25, 0.2, -0.1, 0.95, w * 0.8); } else { const g = 0.07 + 0.14 * b; this.both(0.3, 0.2, 0.85, -0.55 + g * 2.6, 0.55, 0.7, w); } this.nod(-0.16 * w); this.curl(v === 0 ? 0.12 : 0.85); }
+    // the cup, a hand on each handle: held at the chest, up over their head, and bounced about up there
+    if (this.lift >= 0) { const l = this.lift, u = sm(ramp(l, 0.45, 1.15)), b = l > 1.15 ? abs(sin((l - 1.15) * 5.4)) * (0.05 + 0.02 * sin(l * 1.3)) : 0, y = (1.22 * kH) * (1 - u) + (this.r.height + 0.36) * u - 0.05 * (1 - u) - b, z = (0.36 * (1 - u) + 0.1 * u + 0.12 * bell(l, 0.45, 0.7, 0.8, 1.15)) * kH; w = ramp(l, 0, 0.25); this.lean((0.08 * (1 - u) - 0.06 * u) * w, 0, 0); this.reach('L', 0.15 + this.wide, y, z, w, 0.9, true); this.reach('R', -0.15 - this.wide, y, z, w, 0.9, true); this.curl(0.95); this.nod(-0.3 * u * w); }
     w = this.on('sulk', a === 'sulk' || (lost && !m.keeper && sp < 2.6) || (lost && m.keeper), dt, 5); if (w) { if (v === 0 || m.keeper) { this.both(0.72, -0.62, -0.28, -0.52, -0.72, 0.42, w); this.nod(0.32 * w); } else if (v === 1) { this.both(0.72, 0.62, 0.22, -0.72, 0.5, -0.05, w); this.nod(0.12 * w); this.lean(-0.06 * w, 0, 0); } else { this.both(0.16, -1, 0.02, 0.1, -1, 0.12, w); this.nod(0.5 * w); this.lean(0.16 * w, 0, 0); } }
     // ---- the sixteen signature moves (js/fives/data.js): who does what. sg: how long into it (whatever they're doing meanwhile)
     w = this.on('wall', sig === 'wall', dt, 10); if (w) { const b = sin(sg * 11) * 0.1; this.lean(-0.24 * w, b * w, 0); this.both(0.95, -0.12, 0.3, 0.75, 0.5, 0.55, w); this.nod(-0.1 * w); this.curl(0.75); }      // (BELLY BLOCK: belly out, arms wide, nothing gets by)
