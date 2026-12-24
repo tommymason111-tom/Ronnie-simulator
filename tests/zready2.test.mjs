@@ -1,5 +1,6 @@
 // (not for the game's own suite: how long to "ready", straight into the pub, and what it was doing if it never is)
-import { launch, newPage, checker, problems } from './lib/game.mjs';
+import { launch, newPage, checker } from './lib/game.mjs';
+import { problems } from './lib/memsweep.mjs';
 export default async function () {
   const C = checker('zready2'), b = await launch();
   for (let i = 0; i < 2; i++) {
