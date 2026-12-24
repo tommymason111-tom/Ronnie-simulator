@@ -31,7 +31,7 @@
   //            stop moving) | 'none'
   //   hud:     'full' | 'corner' (only PAUSE / CHAT / VOICE: the corner's buttons stay) | 'none'
   //   notes:   the notification classes that may come up (NOTE, below); the rest wait in the queue
-  const ALL_NOTES = ['contextual', 'info', 'objective', 'player', 'round', 'system', 'connection', 'critical'];
+  const ALL_NOTES = ['contextual', 'info', 'objective', 'player', 'round', 'system', 'trophy', 'connection', 'critical'];
   const URGENT = ['connection', 'critical'];
   const R = (game, input, hud, prompts, notes, chat, mic) => ({ game, input, hud, prompts, notes, chat, mic });
   const RULES = {
@@ -50,16 +50,16 @@
     username:           R('none', 'menu', 'none', false, URGENT, false, false),
     poster:             R('none', 'menu', 'corner', false, ['player', 'system', ...URGENT], true, true),
     play:               R('runs', 'game', 'full', true, ALL_NOTES, true, true),
-    spectating:         R('runs', 'game', 'full', false, ['info', 'objective', 'player', 'round', 'system', ...URGENT], true, true),
+    spectating:         R('runs', 'game', 'full', false, ['info', 'objective', 'player', 'round', 'system', 'trophy', ...URGENT], true, true),
     reconnecting:       R('runs', 'game', 'full', true, ['objective', 'round', 'system', ...URGENT], true, true),
     paused:             R('held', 'menu', 'none', false, ['system', ...URGENT], false, true),      // (system: what the menu's own buttons say back)
     chat:               R('runs', 'typing', 'full', false, ['objective', 'player', 'round', 'system', ...URGENT], true, true),
     'emote-select':     R('runs', 'pick', 'full', false, ['objective', 'round', ...URGENT], true, true),
     'weapon-select':    R('runs', 'menu', 'corner', false, ['round', 'system', ...URGENT], true, true),
     'mode-ui':          R('runs', 'menu', 'corner', false, ['round', 'system', ...URGENT], true, true),
-    'ready-card':       R('runs', 'game', 'full', false, ['player', 'system', ...URGENT], true, true),      // (the game carries on behind the card: you can walk about)
+    'ready-card':       R('runs', 'game', 'full', false, ['player', 'system', 'trophy', ...URGENT], true, true),      // (the game carries on behind the card: you can walk about)
     'round-transition': R('runs', 'none', 'corner', false, ['round', ...URGENT], true, true),
-    'end-of-game':      R('none', 'menu', 'corner', false, ['player', 'system', ...URGENT], true, true),
+    'end-of-game':      R('none', 'menu', 'corner', false, ['player', 'system', 'trophy', ...URGENT], true, true),
   };
 
   // THE LAYERS: everything that comes up over a screen, the top one first (as the page stacks them). test() is cheap: classes,
@@ -210,6 +210,8 @@ html:not([data-ui="title"]):not([data-ui="notifications"]) #fr-bell { display: n
   //   objective   what to do now                                     player      someone joined, left, did something
   //   round       a round starting or ending (bigger)                system      what a setting or button did, voice chat
   //   connection  the line to the room (amber, a pulsing dot)        critical    something's gone wrong (red)
+  //   trophy      a trophy or a gun camo earned (js/progress.js), with its own little picture (icon, tier): it waits its turn,
+  //               however long that is, and never shows while an attack's scene is on (attackscene.js)
   // The rules:
   //   - only the classes the state allows come up (RULES notes: under the pause menu only what its own buttons say back,
   //     the connection and errors); the rest wait in the queue, and one that's waited longer than its class's `stale` is
@@ -230,6 +232,7 @@ html:not([data-ui="title"]):not([data-ui="notifications"]) #fr-bell { display: n
     info:       { pri: 3, ttl: 2600, stale: 4000, look: 'card' },
     player:     { pri: 4, ttl: 3200, stale: 6000, look: 'card' },
     system:     { pri: 4, ttl: 3200, stale: 3000, look: 'card' },
+    trophy:     { pri: 4, ttl: 4600, stale: 0, look: 'card won' },
     objective:  { pri: 5, ttl: 3400, stale: 5000, look: 'card' },
     round:      { pri: 6, ttl: 2800, stale: 2500, look: 'big' },
     connection: { pri: 8, ttl: 9000, stale: 0, look: 'warn', over: true },
@@ -253,6 +256,10 @@ html:not([data-ui="title"]):not([data-ui="notifications"]) #fr-bell { display: n
 #rs-notes .rs-note.warn { border-color: var(--m-brass, #f0b440); background: linear-gradient(180deg, rgba(92,58,8,0.96), rgba(40,24,4,0.96)); }
 #rs-notes .rs-note.warn::before { content: ''; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--m-brass, #f0b440); animation: rsnPulse 1s ease-in-out infinite; }
 #rs-notes .rs-note.error { border-color: #ff6b5e; background: linear-gradient(180deg, rgba(120,24,24,0.97), rgba(54,8,8,0.97)); color: #fff; }
+#rs-notes .rs-note.won { padding: 6px 14px 7px 7px; gap: 10px; box-shadow: 0 6px 16px rgba(0,0,0,.35), 0 0 0 3px rgba(240,180,64,.28); } #rs-notes .rs-note.won small { font-size: 12px; }
+#rs-notes .won > i { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; box-shadow: 0 0 0 2px #0b1238; background: linear-gradient(135deg, #cfe0ff, #5a78d8 55%, #22358a); } #rs-notes .won > i svg { width: 22px; height: 22px; }
+#rs-notes .won > .b { background: linear-gradient(135deg, #ffd9b0, #d98a4e 45%, #7c3d17); } #rs-notes .won > .s { background: linear-gradient(135deg, #fff, #b8c2d2 45%, #6b7488); } #rs-notes .won > .g { background: linear-gradient(135deg, #fff3c0, #f3b947 45%, #a8661a); }
+#rs-notes .won > .p { background: linear-gradient(135deg, #fff, #bfe6fa 45%, #6f8fd0); } #rs-notes .won > .d { background: radial-gradient(circle at 35% 35%, #ffb35c, #7a2ce0 45%, #12062e 85%); }
 .rsui-way { visibility: hidden !important; }
 @keyframes rsnPulse { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { #rs-notes .rs-note { transition: opacity .15s linear; transform: translate3d(var(--x, 0px), var(--y, 0px), 0) !important; } }`;
@@ -261,7 +268,7 @@ html:not([data-ui="title"]):not([data-ui="notifications"]) #fr-bell { display: n
   const same = (a, o) => (o.key ? a.key === o.key : !a.key && a.cls === o.cls && a.text === o.text);
   function notify(text, o = {}) {
     const cls = NOTE[o.cls] ? o.cls : 'info', K = NOTE[cls], now = performance.now();
-    const n = { id: ++seq, cls, key: o.key ? String(o.key) : '', text: String(text == null ? '' : text), sub: o.sub ? String(o.sub) : '', ttl: o.ttl || K.ttl, stale: o.stale != null ? o.stale : K.stale, pri: K.pri + (o.pri || 0), t: now, count: 1, el: null, stay: !!o.stay,
+    const n = { id: ++seq, cls, key: o.key ? String(o.key) : '', text: String(text == null ? '' : text), sub: o.sub ? String(o.sub) : '', icon: o.icon || '', tier: o.tier || '', ttl: o.ttl || K.ttl, stale: o.stale != null ? o.stale : K.stale, pri: K.pri + (o.pri || 0), t: now, count: 1, el: null, stay: !!o.stay,
       game: !!(window.__life && window.__life.active && window.__life.gameCalls(/\/js\/uistate\.js/)) };      // (a game's notes go when it ends)
     stats.notes++;
     // (the same again: one note with a count, its time starting again; a status's update doesn't count)
@@ -276,6 +283,7 @@ html:not([data-ui="title"]):not([data-ui="notifications"]) #fr-bell { display: n
   function draw(a) {
     const el = a.el; if (!el) return; const on = el.classList.contains('in');
     el.className = 'rs-note ' + a.cls + ' ' + NOTE[a.cls].look + (on ? ' in' : ''); el.textContent = '';
+    if (a.icon && window.Icons) { const i = document.createElement('i'); i.className = a.tier; i.innerHTML = window.Icons.svg(a.icon); el.appendChild(i); }
     const t = document.createElement('div'), b = document.createElement('b'); b.textContent = a.text; t.appendChild(b);
     if (a.count > 1) { const c = document.createElement('em'); c.textContent = '×' + a.count; t.appendChild(c); }
     if (a.sub) { const s = document.createElement('small'); s.textContent = a.sub; t.appendChild(s); }
@@ -288,17 +296,22 @@ html:not([data-ui="title"]):not([data-ui="notifications"]) #fr-bell { display: n
   }
   // (several in one go (the same tick) are sorted together before any shows: the most important first, not the first called)
   let pumpQ = false; const later = () => { if (!pumpQ) { pumpQ = true; queueMicrotask(pump); } };
+  // (a trophy: over the panel Imposter's and Prop Hunt's results are on, too: most of theirs are won as the game ends. It waits
+  // while Search & Destroy says something big in that same place: a round won, the bomb down. In a game on an upright phone it
+  // comes up on its own, above the middle of the screen, or not yet: topSpace)
+  const may = (r, a) => (a.cls === 'trophy' ? !globalThis.RS_ATKSCENE && (bodyHas('sd-over') || (!has('sd-splash', 'on') && !bodyHas('sd-splash-on'))) && (!upGame() || (!others() && !!topSpace())) && (r.notes.includes('trophy') || cur.layer === 'job') : r.notes.includes(a.cls));
   // what shows now: the most important of what's up and what's waiting, as many as the region holds; stale ones go
   function pump() {
     pumpQ = false; const now = performance.now(), r = RULES[cur.state] || RULES.menu;
     for (let i = queue.length - 1; i >= 0; i--) { const a = queue[i], st = a.stale; if (st && !a.stay && now - a.t > st) { queue.splice(i, 1); stats.dropped++; } }
     // (up but no longer allowed (the pause menu's opened over it): a nudge goes; anything else waits out of sight, its time running)
-    for (const a of notes) if (!a.leaving && !a.hidden && !r.notes.includes(a.cls)) { if (NOTE[a.cls].stale && NOTE[a.cls].stale < 1000) leave(a); else { a.hidden = true; if (a.el) a.el.classList.remove('in'); } }
-    for (const a of notes) if (a.hidden && !a.leaving && r.notes.includes(a.cls)) { a.hidden = false; if (a.el) a.el.classList.add('in'); }
+    for (const a of notes) if (!a.leaving && !a.hidden && !may(r, a)) { if (NOTE[a.cls].stale && NOTE[a.cls].stale < 1000) leave(a); else { a.hidden = true; if (a.el) a.el.classList.remove('in'); } }
+    for (const a of notes) if (a.hidden && a.cls === 'trophy') a.until = now + a.ttl;      // (its time starts again: it's not a thing to miss)
+    for (const a of notes) if (a.hidden && !a.leaving && may(r, a)) { a.hidden = false; if (a.el) a.el.classList.add('in'); }
     const up = notes.filter(a => !a.leaving && !a.hidden);
     if (queue.length || up.length > 1) {
       const R = where(), room = Math.max(1, Math.min(cap(), Math.floor((R.maxH + GAP) / (NH + GAP))));
-      const wait = queue.filter(a => r.notes.includes(a.cls) && (R.ok || NOTE[a.cls].over));
+      const wait = queue.filter(a => may(r, a) && (R.ok && !(R.on && a.cls === 'trophy') || NOTE[a.cls].over));      // (R.on: that room's on top of something. Nobody needs telling of a trophy that badly)
       // (among equals, what's up already stays: nothing flickers)
       const want = new Set([...up, ...wait].sort((a, b) => b.pri - a.pri || (b.el ? 1 : 0) - (a.el ? 1 : 0) || a.t - b.t).slice(0, room));
       // a more important one has come while the region's full: the least important up makes way (back to the queue, its time kept)
@@ -346,18 +359,44 @@ html:not([data-ui="title"]):not([data-ui="notifications"]) #fr-bell { display: n
     return best;
   }
   // in a game: round what layout() placed and the HUD's other boxes (worked out at most every 120ms, and only while a note's about)
-  function gameSpace() {
-    const now = performance.now(); if (space && space.at >= lay.at && now - space.at < 1000) return space; if (space && now - space.at < 120) return space;
+  const upGame = () => innerHeight > innerWidth && innerWidth < 760 && inPlay(), inPlay = () => cur.screen === 'play' && !!lay && !BOXES[cur.layer] && performance.now() - lay.at < 3000;
+  const others = () => { const r = RULES[cur.state] || RULES.menu; return [...notes.filter(a => !a.leaving && !a.hidden), ...queue].some(a => a.cls !== 'trophy' && r.notes.includes(a.cls)); };
+  // (a trophy on an upright phone: the first gap above the middle of the screen, over in a corner if that's where there is one,
+  // with room for two lines when it's a narrow one; null: nowhere yet)
+  let topAt = 0, topS = null;
+  function topSpace() {
+    const now = performance.now(); if (now - topAt < 120) return topS; topAt = now; topS = null;
+    const obs = [...gameObs()[0], ...['sd-pop', 'sd-multi', 'sd-count'].map(id => box($(id))).filter(Boolean)], W = innerWidth, lim = innerHeight * 0.3, from = Math.max(10, safeTop()) + 4;
+    for (const w0 of [380, 300, 250]) { const w = Math.min(w0, W - 16), nh = w < 330 ? NH + 20 : NH + 6;
+      for (const x of [(W - w) / 2, 8 + sideC[0], W - 8 - w - sideC[1]]) { let y = from; for (let i = 0; i < 16; i++) { const hs = obs.filter(p => hit({ left: x, right: x + w, top: y, bottom: y + nh }, p)); if (!hs.length) break; y = Math.max(...hs.map(p => p.bottom)) + GAP; }
+        if (y + nh <= lim && (!topS || y < topS.y)) topS = { x, y, w, maxH: Math.min(lim, ...obs.filter(p => p.top >= y && p.left < x + w && p.right > x).map(p => p.top - GAP)) - y, ok: true, in: 'top of the game' }; }
+      if (topS) break; }
+    return topS;
+  }
+  function gameObs() {
     const obs = [...lay.placed];
     for (const id of ['menu-btn', 'chat-btn', 'vc-bar', 'mp-chip', 'stick', 'btn-eat', 'btn-throw', 'btn-sprint', 'btn-emote', 'btn-zoom', 'btn-crouch', ...avoidIds]) { if (id === 'rs-notes') continue; const r = box($(id)); if (r) obs.push(r); }
+    if (cur.layer === 'job') for (const e of document.querySelectorAll('#imp-panel > *')) { const r = box(e); if (r) obs.push(r); }
     // (and the game's own big notes that are up already, the banner and the attack card (main.js RS.notes()): they keep off
     // the notifications, but one with nowhere else to go (Search & Destroy on a phone on its side) stayed on them; 2.31.369)
     const n0 = obs.length; try { for (const n of (window.RS && window.RS.notes ? window.RS.notes() : [])) if (/^(banner|attack card)/.test(n.k)) obs.push({ left: n.x0, top: n.y0, right: n.x1, bottom: n.y1 }); } catch (e) {}
-    const H = innerHeight, W = innerWidth, from = Math.max(lay.mid, Math.max(10, safeTop()) + 4), lim = H > W && W < 760 ? H * 0.7 : H * 0.6;
+    return [obs, n0];
+  }
+  function gameSpace() {
+    const now = performance.now(); if (space && space.at >= lay.at && now - space.at < 1000) return space; if (space && now - space.at < 120) return space;
+    const [obs, n0] = gameObs(), H = innerHeight, W = innerWidth, from = Math.max(lay.mid, Math.max(10, safeTop()) + 4), lim = H > W && W < 760 ? H * 0.7 : H * 0.6;
     space = band(obs, from, lim);
     if (!space.ok && obs.length > n0) { const s2 = band(obs.slice(0, n0), from, lim); if (s2.ok) space = s2; }      // (no room round them: they're the ones that move)
     space.at = now; space.in = 'game';
     return space;
+  }
+  // a game's end: between the receipt (RSUI.receipt: main.js placeReceipt says where it is) or Search & Destroy's own board and the
+  // buttons, else beside it, else above it: never on it, or on a button
+  function endSpace() {
+    const W = innerWidth, H = innerHeight, sd = box($('sd-end')), rc = RSUI.receipt, m = sd || (rc && box($('over')) ? { left: rc[0], top: rc[1], right: rc[2], bottom: rc[3] } : null); if (!m) return null;
+    const obs = [m, ...['over', 'menu-btn', 'chat-btn', 'vc-bar', 'mp-chip'].map(id => box($(id))).filter(Boolean)], top = Math.max(10, safeTop() + 6), u = band(obs, m.bottom + GAP, H - 4); if (u && u.ok && u.w > 280) return { ...u, in: 'under' };
+    const wd = Math.min(340, W - m.right - 24 - sideC[1]); if (wd >= 200) { const x = W - 12 - sideC[1] - wd; let y = top; for (const p of obs.slice(1).sort((a, c) => a.top - c.top)) if (hit({ left: x, right: x + wd, top: y, bottom: y + NH + 14 }, p)) y = p.bottom + GAP; if (y + NH < H * 0.7) return { x, y, w: wd, maxH: H * 0.7 - y, ok: true, in: 'beside' }; }
+    const a = band(obs, top, H - 4); return a && a.ok && a.maxH >= NH + 12 ? { ...a, in: 'above' } : null;
   }
   // in a menu: above the box that's up if there's room, else under it, else beside it, else over its own top with its
   // heading making way (a phone on its side: 2.31.369; a note there is what its own buttons say back, and short)
@@ -368,7 +407,8 @@ html:not([data-ui="title"]):not([data-ui="notifications"]) #fr-bell { display: n
     // gun's panel and every button: sndui.js)
     if (cur.layer === 'shop') { const st = box(document.querySelector('#sd-pick .stg')); if (st && st.width > 120) { const w2 = Math.min(380, st.width - 16);
       return { x: st.left + (st.width - w2) / 2, y: st.top + 20, w: w2, maxH: Math.max(NH, Math.min(NH * 2 + GAP, st.height * 0.3)), ok: true, in: 'shop' }; } }
-    if (cur.screen === 'play' && lay && !BOXES[cur.layer] && performance.now() - lay.at < 3000) return gameSpace();
+    if (inPlay()) return (upGame() && !others() && [...notes, ...queue].some(a => a.cls === 'trophy') && topSpace()) || gameSpace();
+    if (cur.layer === 'end') { const e = endSpace(); if (e) return e; }
     let b = null, be = null; const sel = BOXES[cur.layer];
     if (sel) for (const e of document.querySelectorAll(sel)) { const q = box(e); if (q && q.width > 40 && q.height > 40) { b = q; be = e; break; } }
     if (b) { if (b.top - top >= NH + 6) return { x, y: top, w, maxH: b.top - 6 - top, ok: true, in: 'above' };
@@ -389,7 +429,7 @@ html:not([data-ui="title"]):not([data-ui="notifications"]) #fr-bell { display: n
         let x0 = 8, x1 = W - 8; for (const c of [...be.querySelectorAll('button, input, select')].map(raw)) if (c && c.top < floor && c.bottom > y) { if (c.right <= W / 2) x0 = Math.max(x0, c.right + 8); else if (c.left >= W / 2) x1 = Math.min(x1, c.left - 8); else x1 = x0; }
         const hw = Math.min(w / 2, W / 2 - x0, x1 - W / 2);
         if (floor - y >= Math.min(NH - 4, need || NH) && hw >= 80) return { x: W / 2 - hw, y, w: hw * 2, maxH: floor - y, ok: true, in: 'over', way }; }
-      return { x, y: top, w, maxH: NH * 2 + GAP, ok: true, in: 'over' }; }
+      return { x, y: top, w, maxH: NH * 2 + GAP, ok: true, in: 'over', on: true }; }
     const r = band([...document.querySelectorAll('#start > .screen.on > *, #cog, #fr-bell, #fr-open, #lb-open, #menu-btn, #chat-btn, #vc-bar')].map(box).filter(Boolean), top, H * 0.7);
     return r.ok ? { ...r, in: 'menu' } : { x, y: top, w, maxH: NH * 2 + GAP, ok: true, in: 'top' };
   }
