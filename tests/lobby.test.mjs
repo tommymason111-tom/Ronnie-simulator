@@ -117,7 +117,8 @@ export default async function () {
     C.ok(/START/.test(open), `START didn't unlock when everyone was ready: ${open}`);
     await cl(H, '#go');
     for (const p of [H, G]) { await p.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 120000 }); }
-    for (const p of [H, G]) { await p.waitForFunction(() => window.RS && document.body.classList.contains('ready'), null, { timeout: 180000 }); await ev(p, () => document.getElementById('play-flat').click()); }
+    // (two whole games building at once on one machine with no graphics chip: GitHub's slowest takes over three minutes)
+    for (const p of [H, G]) { await p.waitForFunction(() => window.RS && document.body.classList.contains('ready'), null, { timeout: 420000 }); await ev(p, () => document.getElementById('play-flat').click()); }
     await sleep(3000);
     await ev(H, () => { RS.renderer.setAnimationLoop(null); RS.director.nextAttackT = 0.5; RS.sim(3, 1 / 30); });
     const after = await ev(H, () => ({ attacking: RS.director.attackInProgress(), current: !!RS.director.current }));
@@ -145,7 +146,7 @@ export default async function () {
     await ev(X, (c) => { document.querySelector('#mp-code2').value = c; document.querySelector('#mp-join2').click(); }, code);
     await X.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 60000 }).catch(() => {});
    
-    const late = await X.waitForFunction(() => window.RS && document.body.classList.contains('ready'), null, { timeout: 180000 }).then(() => true).catch(() => false);
+    const late = await X.waitForFunction(() => window.RS && document.body.classList.contains('ready'), null, { timeout: 420000 }).then(() => true).catch(() => false);
     if (late) { await ev(X, () => document.getElementById('play-flat').click()); await sleep(1500); }
     const lateMode = late ? await ev(X, () => RS.director.mode) : await ev(X, () => document.querySelector('#room-msg') && document.querySelector('#room-msg').textContent);
     C.ok(late && lateMode === 'runpub', `a mate joining mid-game wasn't pulled into it: ${JSON.stringify(lateMode)}`);
