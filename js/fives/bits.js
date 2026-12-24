@@ -55,23 +55,23 @@ class Dog {
 // late: while its picture's still on its way
 export function held(k, late = null) { if (k === 'mic' || k === 'bottle2l') return attackProp(k); if (k === 'burger' || k === 'can') { const it = new Item(k), o = it.obj; if (late && it.waiting) { late.push(it); return o; } o.scale.setScalar(1); o.userData = { variant: 0 }; o.item = it; return o; } return makeProp(k); }
 
-const NC = 130;
+const NC = 130, none = () => {};      // (none: here, not made where it's used, or it'd keep everything about it alive)
 export class Bits {
   constructor({ on, root, keep, bodies, ids, mat, floor, place, cols }) {
     this.on = on; this.root = root; this.bodies = bodies; this.ids = ids; this.floor = floor; this.cols = cols; this.lob = (place && place.spots && place.spots.lob) || [[-10.5, 2.4, -7], [10.5, 2.4, 7], [-5.5, 2.6, -16.5], [4, 2.6, 16.5]]; this.extra = []; this.held = new Map(); this.food = {}; this.t = 0; this.scr = null; this.hk = 1; this.heads = []; this.hand = bodies.map(() => null);
-    const add = (o, n) => { o.name = o.name || n; o.traverse(m => { m.frustumCulled = false; m.raycast = () => {}; }); o.visible = false; root.add(o); return o; }, lent = (o, n) => { this.extra.push(o); return add(o, n); };      // (lent: the game's own shapes and pictures: taken off the chip at the end, not thrown away)
+    const add = (o, n) => { o.name = o.name || n; o.traverse(m => { m.frustumCulled = false; m.raycast = none; }); o.visible = false; root.add(o); return o; }, lent = (o, n) => { this.extra.push(o); return add(o, n); };      // (lent: the game's own shapes and pictures: taken off the chip at the end, not thrown away)
     this.dogs = DOG.map((_, i) => { const d = new Dog(i, mat); keep(d.g); add(d.m, 'fives dog'); return d; });
     this.crates = new THREE.InstancedMesh(keep(crateGeo()), mat, 4); this.crates.count = 0; add(this.crates, 'fives crate');
     const pg = new THREE.CircleGeometry(1, 40), P = pg.attributes.position; for (let i = 1; i < P.count; i++) { const a = atan2(P.getY(i), P.getX(i)), k = 1 + 0.13 * sin(a * 3 + 1) + 0.08 * sin(a * 7); P.setXY(i, P.getX(i) * k, P.getY(i) * k); } pg.rotateX(-PI / 2);
-    this.puddle = new THREE.Mesh(keep(pg), keep(new THREE.MeshPhongMaterial({ color: 0xc47a12, specular: 0xffe0a0, shininess: 90, transparent: true, opacity: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }))); add(this.puddle, 'fives puddle'); this.pud = 0;
+    this.kinds = HELD; this.puddle = new THREE.Mesh(keep(pg), keep(new THREE.MeshPhongMaterial({ color: 0x8a4c0a, specular: 0xffe0a0, shininess: 90, transparent: true, opacity: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }))); add(this.puddle, 'fives puddle'); this.pud = 0;
     this.con = new THREE.InstancedMesh(keep(new THREE.PlaneGeometry(0.075, 0.05)), keep(new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), NC); this.con.instanceMatrix.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < NC; i++) { this.con.setMatrixAt(i, HID); this.con.setColorAt(i, _c.set(0xffffff)); } this.con.instanceColor.setUsage(THREE.DynamicDrawUsage); add(this.con, 'fives confetti'); this.cp = new Float32Array(NC * 9); this.ci = 0; this.cl = 0;
     this.lent = lent;
   }
   // what's in people's hands and what comes over the fence, one at a time (warm)
   *make(scran) {
     if (this.on.held) for (const id of new Set(this.ids)) { const k = HELD[id]; if (!k || this.held.has(k)) continue; this.held.set(k, this.lent(held(k), 'fives ' + k)); if (k === 'phone') holdsAhead(k, this.held.get(k)); yield; }
-    if (scran && this.on.daft) { const one = (k, o, type) => { o.scale.setScalar(1); const c = [this.lent(o, 'fives ' + k)]; for (let i = 0; i < 2; i++) c.push(this.lent(this.copy(o), 'fives ' + k)); c.push(this.lent(this.copy(o), 'fives ' + k)); this.food[k] = { type, all: c, used: [-1, -1, -1] }; };      // (three for hands, the last for the pitch)
-      const lt = []; let bg = held('burger', lt), cn = held('can', lt); for (const t0 = performance.now(); lt.some(i => i.waiting) && performance.now() - t0 < 4000;) yield; if (lt.length) { bg = held('burger'); cn = held('can'); } this.files = [holdsAhead('burger', bg), holdsAhead('can', cn)]; for (const o of [bg, cn]) o.item.setLevel(2);      // (their shapes are read by then: from here on the lighter ones, nobody's nose is in it)
+    if (scran) { const one = (k, o, type) => { o.scale.setScalar(1); const c = [this.lent(o, 'fives ' + k)]; for (let i = 0; i < 2; i++) c.push(this.lent(this.copy(o), 'fives ' + k)); c.push(this.lent(this.copy(o), 'fives ' + k)); this.food[k] = { type, all: c, used: [-1, -1, -1] }; };      // (three for hands, the last for the pitch)
+      const lt = []; let bg = held('burger', lt), cn = held('can', lt); for (const t0 = performance.now(); lt.some(i => i.waiting) && performance.now() - t0 < 4000;) yield; if (lt.length) { bg = held('burger'); cn = held('can'); } this.files = [holdsAhead('burger', bg), holdsAhead('can', cn)];
       one('burger', bg, 'burger'); yield; one('can', cn, 'can'); yield; _s.set(0.12, 0.08, 0.12); new THREE.Box3().setFromObject(bg).getSize(_s); const r = min(_s.x, _s.z) / 2, h = _s.y * 0.72, m = new THREE.Mesh(pieGeo(r, h), new THREE.MeshLambertMaterial({ vertexColors: true })); m.position.y = -(_s.y - h) / 2; const g = new THREE.Group(); g.add(m); one('pie', g, 'burger'); yield; }
   }
   // (their holds, off the file, before anybody's asked to hold one)
@@ -83,8 +83,8 @@ export class Bits {
   // ---- into the hand, before the body's drawn (anim.js calls it): what this one's holding now, if anything
   hold(o, m) {
     let ob = null, type = ''; const s = o.slot; OPT.eat = 0; OPT.aim = null; OPT.key = undefined;
-    if (m.out > 0) { ob = this.take('pie', s); type = 'burger'; OPT.eat = o.eatK || 0; }
-    else if (m.act === 'eat') { const k = m.sc || 'burger'; ob = this.take(k, s); type = (this.food[k] || this.food.burger || {}).type; OPT.eat = o.eatK || 0; if (o.at > 0.52) ob = null; }
+    if (m.out > 0) { if (o.sat) { ob = this.take('pie', s); type = 'burger'; OPT.eat = o.eatK || 0; } }
+    else if (m.act === 'eat') { if (o.at <= 0.52) { const k = m.sc || 'burger'; ob = this.take(k, s); type = (this.food[k] || this.food.burger || {}).type; OPT.eat = o.eatK || 0; } }
     else if (m.sig > 0 && m.act !== 'fall' && m.act !== 'kick') { const k = HELD[m.id], t = m.sl ? m.sl - m.sig : o.at; if (k && !(k === 'pint' && t > 1.15) && !(k === 'bottle2l' && t > 1.3) ) { ob = this.held.get(k); type = k; if (k === 'phone') OPT.aim = AIMH; else if (k === 'rod') OPT.aim = AIMF; if (k === 'bottle2l') OPT.eat = o.eatK || 0; if (k === 'phone') o.c.headPos(AIMH.at); if (k === 'rod') AIMF.at.set(o.x + sin(o.yaw) * 6, 1 - 0.2, o.z + cos(o.yaw) * 6); } }
     const sd = type === 'phone' && m.id === 'harry' ? 'lArmL' : 'lArmR', was = this.hand[s]; if (was && was !== ob) { was.visible = false; releaseItem(o.r, 'lArmR'); releaseItem(o.r, 'lArmL'); for (const k in this.food) { const U = this.food[k].used, i = U.indexOf(s); if (i >= 0 && this.food[k].all[i] === was) U[i] = -1; } } this.hand[s] = ob; if (!ob) return;
     ob.visible = !!holdItem(o.r, sd, ob, type, OPT);
@@ -99,10 +99,10 @@ export class Bits {
     // the dogs: one after the ball, the other after that one
     const g = this.on.daft ? m.dog : null, [A, B] = this.dogs; if (g) { const near = !A.m.visible; if (near) { B.x = g.x + 1; B.z = g.z + 0.5; B.f = g.f; } A.put(g.x, g.z, g.f, dt, F); const dx = A.x - sin(A.f) * 0.95 + cos(A.f) * 0.5 - B.x, dz = A.z - cos(A.f) * 0.95 - sin(A.f) * 0.5 - B.z, d = hypot(dx, dz), v = min(d * 4.5, 9.5) * dt / (d || 1); B.put(B.x + dx * min(v, 1), B.z + dz * min(v, 1), d > 0.12 ? atan2(dx, dz) : A.f, dt, F); shade(A.x, A.z, 0.95, 0); shade(B.x, B.z, 0.8, 0); } else if (A.m.visible) A.m.visible = B.m.visible = false;
     // the sin bin's crate, as high as they sit
-    let n = 0; for (const o of this.bodies) if (this.on.held && o && o.sat && !o.first && n < 4) { const h = max(0.2, o.r.parts.pelvis.body.position.y - 0.13 * o.kH); _m.compose(_v.set(o.x - sin(o.yaw) * 0.05, F, o.z - cos(o.yaw) * 0.05), _q.setFromAxisAngle(UP, o.yaw), _s.set(1, h, 1)); this.crates.setMatrixAt(n++, _m); } this.crates.visible = n > 0; if (n) { this.crates.count = n; this.crates.instanceMatrix.needsUpdate = true; }
+    let n = 0; for (const o of this.bodies) if (o && o.sat && !o.first && n < 4) { const h = max(0.2, o.r.parts.pelvis.body.position.y - 0.13 * o.kH); _m.compose(_v.set(o.x - sin(o.yaw) * 0.05, F, o.z - cos(o.yaw) * 0.05), _q.setFromAxisAngle(UP, o.yaw), _s.set(1, h, 1)); this.crates.setMatrixAt(n++, _m); } this.crates.visible = n > 0; if (n) { this.crates.count = n; this.crates.instanceMatrix.needsUpdate = true; }
     // a pint on the floor
     if (this.on.held) for (const w of m.men) if (w.sk === 'slick' && w.sig > 0 && w.sl) { const t = w.sl - w.sig; if (t > 0.3 && t < 0.42 && this.pud <= 0) { const o = this.bodies[w.slot]; this.pud = w.sig; this.pd = w.sig; if (o) { this.puddle.position.set(clamp(o.x + sin(o.yaw) * 2.1, -W + 1.6, W - 1.6), F + 0.005, clamp(o.z + cos(o.yaw) * 2.1, -L + 1.6, L - 1.6)); this.puddle.rotation.y = o.yaw; this.burst(o.x + sin(o.yaw) * 0.9, 1.05, o.z + cos(o.yaw) * 0.9, 22, BEER, 2.6, 1.6, o.yaw); } } }
-    if (this.pud > 0) { this.pud -= dt; const p = this.puddle, a = this.pd - this.pud, k = 1.75 * ramp(a, 0.1, 0.6); p.visible = k > 0.01; p.scale.set(k, 1, k); p.material.opacity = 0.78 * min(1, this.pud / 0.8); if (this.pud <= 0) p.visible = false; }
+    if (this.pud > 0) { this.pud -= dt; const p = this.puddle, a = this.pd - this.pud, k = 1.2 * ramp(a, 0.1, 0.6); p.visible = k > 0.01; p.scale.set(k, 1, k); p.material.opacity = 0.62 * min(1, this.pud / 0.8); if (this.pud <= 0) p.visible = false; }
     // BIG HEADS, in and out
     const want = this.on.daft && m.odd && m.odd.what === 'heads' && m.odd.t > 0.4 ? 2 : 1; if (this.hk !== want) { this.hk += clamp(want - this.hk, -dt * 2.6, dt * 2.6); if (abs(this.hk - want) < 0.01) this.hk = want; this.big(); }
     if (this.cl > 0) this.fall(dt);

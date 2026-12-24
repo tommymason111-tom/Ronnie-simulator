@@ -12,14 +12,15 @@ const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebK
 // (every kind of report there is: an error, a failed promise, a caught one, a note, lost graphics, a freeze, the last session killed, and the "start" that counts sessions)
 function reports(url, { webdriver, ua = LINUX, beacon = true } = {}) {
   const u = new URL(url), to = [], on = {}, timers = [], beats = [], add = (k, f) => { (on[k] = on[k] || []).push(f); }; let now = 1e12;
-  const store = { rs_run: JSON.stringify({ v: '1', t0: now - 60000, last: now - 5000, p: 'pub', md: 'roam', bg: false, st: 'playing' }) }, put = (a, body) => { to.push([String(a), JSON.parse(body).k]); return true; };
+  const store = { rs_run: JSON.stringify({ v: '1', t0: now - 60000, last: now - 5000, p: 'pub', md: 'roam', bg: false, st: 'playing' }) }, put = (a, body) => { to.push([String(a), JSON.parse(body).k, body]); return true; };
   const w = { URLSearchParams, URL, WeakSet, JSON, Math, String, Error, location: u, console: { error() {}, warn() {} }, Date: class extends Date { static now() { return now; } }, GAME_BUILD: '1', addEventListener: add, performance: {},
     navigator: { userAgent: ua, webdriver, maxTouchPoints: 0, sendBeacon: beacon ? put : undefined }, fetch: (a, o) => { put(a, o.body); return Promise.resolve(); }, setTimeout: (f) => { timers.push(f); }, setInterval: (f) => { beats.push(f); },
     localStorage: { getItem: k => store[k] || null, setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } }, document: { visibilityState: 'visible', hidden: false, body: { classList: { contains: () => true } }, addEventListener: add } };
   w.window = w; vm.runInContext(SRC, vm.createContext(w)); const fire = (k, e) => (on[k] || []).forEach(f => f(e));
   fire('error', { error: new Error('an error'), target: w }); fire('unhandledrejection', { reason: new Error('a promise') }); w.__crash('frame', new Error('a frame')); w.__crashNote('a note'); fire('webglcontextlost', { target: { width: 1, height: 1 } });
+  fire('error', { message: 'ResizeObserver loop completed with undelivered notifications.', target: w }); fire('error', { message: 'something real', filename: 'x.js', lineno: 3, target: w });
   for (const ms of [1000, 20000, 30000]) { now += ms; beats.forEach(f => f()); } timers.forEach(f => f());
-  return { to: [...new Set(to.map(t => t[0]))], kinds: [...new Set(to.map(t => t[1]))].sort().join() };
+  return { to: [...new Set(to.map(t => t[0]))], kinds: [...new Set(to.map(t => t[1]))].sort().join(), said: to.map(t => t[2]).join('\n') };
 }
 
 export default async function () {
@@ -33,6 +34,8 @@ export default async function () {
   for (const ua of [LINUX, IPHONE]) is('a test on the real site', 'https://tommymason111-tom.github.io/ronnie-simulator/', { ua, webdriver: true }, quiet);
   // ?crash= is obeyed everywhere
   for (const [at, o] of [['http://game.local/index.html', { webdriver: true }], ['https://tommymason111-tom.github.io/ronnie-simulator/', {}]]) is(`?crash= at ${at}`, `${at}?crash=${encodeURIComponent('http://crash.local/crash')}`, o, (a) => a === 'http://crash.local/crash');
+  // the browser's own note that something was resized twice in a frame isn't a crash; an error with nothing but its message still is
+  { const r = reports('https://tommymason111-tom.github.io/ronnie-simulator/'); C.ok(!/ResizeObserver/.test(r.said), 'a browser\'s ResizeObserver note was sent as a crash'); C.ok(/something real/.test(r.said), 'an error with only a message wasn\'t sent'); }
   // and nobody else sends there
   const files = ['js', 'tools', 'tests'].flatMap(d => readdirSync(join(ROOT, d), { recursive: true }).map(f => join(d, String(f)))).filter(f => /\.(m?js|py|html)$/.test(f) && !/node_modules/.test(f) && !/js\/crash\.js$|crashquiet\.test\.mjs$/.test(f)).concat('index.html');
   C.ok(files.length > 200, `only ${files.length} files looked through`); for (const f of files) C.ok(!/workers\.dev\/crash(?!es)/.test(readFileSync(join(ROOT, f), 'utf8')), `${f} has the real /crash address in it: only js/crash.js may`);

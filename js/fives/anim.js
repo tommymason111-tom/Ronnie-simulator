@@ -16,6 +16,7 @@ const bell = (t, a, b, c, d) => ramp(t, a, b) * (1 - ramp(t, c, d));
 export const PARTS = ['pelvis', 'chest', 'head', 'uArmL', 'lArmL', 'uArmR', 'lArmR', 'uLegL', 'lLegL', 'uLegR', 'lLegR'];
 const NP = PARTS.length, LEGS = [7, 8, 9, 10], LEG = ['uLegL', 'lLegL', 'uLegR', 'lLegR'], FN = NP * 4 + 2;      // (a pose: 11 turns, then how far each foot's pointed)
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _v4 = new THREE.Vector3(), _e = new THREE.Euler();
+const IN = 8.45, OUT = 9.72;      // (the gate, half way along each side, from in here and from out there)
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
 
 // ---- KEY POSES, as seen from the way they face: x to their left, y up, z ahead. p, c, h: the hips, chest and head [lean forward, turn about
@@ -86,7 +87,7 @@ const CLIPS = {
   slide: { k: [[0.12, 'sl1', 'o'], [0.26, 'sl2', 's'], [0.55, 'sl2', 'l'], [0.76, 'sl3', 's'], [0.95, 'stand', 's']], m: 1 },
   dive: { k: [[0.07, 'dv0', 'o'], [0.26, 'dv1', 's'], [0.46, 'dv2', 's'], [0.68, 'dv3', 'o'], [0.95, 'dv3', 'l'], [1.16, 'dv4', 's'], [1.36, 'fu3', 's'], [1.5, 'stand', 's']], jump: [0.05, 0.5, 1], m: 1 },
   header: { k: [[0.02, 'hd0', 'o'], [0.075, 'hd1', 's'], [0.2, 'hd1', 'l'], [0.36, 'hd2', 's'], [0.52, 'stand', 's']], jump: [-0.12, 0.34, 1] },
-  siu: { k: [[0.16, 'su0', 'o'], [0.36, 'su1', 'o'], [0.56, 'su1', 'l'], [0.68, 'su2', 'o'], [1.05, 'su2', 'l']], jump: [0.18, 0.66, 0.42], spin: [0.2, 0.64, 1] },
+  siu: { k: [[0.16, 'su0', 'o'], [0.36, 'su1', 'o'], [0.56, 'su1', 'l'], [0.68, 'su2', 'o'], [1.05, 'su2', 'l']], jump: [0.18, 0.66, 0.34], spin: [0.2, 0.64, 1] },
   worm: { k: [[0.14, 'wm0', 's'], [0.28, 'wm1', 's'], [0.42, 'wm2', 's'], [0.56, 'wm3', 's']], loop: 0.56, m: 0 },
   hop: { k: [[0.1, 'hp0', 's'], [0.24, 'hp1', 'o'], [0.4, 'hp1', 'l'], [0.56, 'hp0', 's']], loop: 0.56, jump: [0.14, 0.5, 0.2] },
   hug: { k: [[0.1, 'hg0', 's'], [0.24, 'hg1', 'o'], [0.4, 'hg1', 'l'], [0.56, 'hg0', 's']], loop: 0.56, jump: [0.14, 0.5, 0.15] },
@@ -136,7 +137,7 @@ export class Body {
     this.from = new Float32Array(FN); this.fbob = 0; this.cur = new Float32Array(FN); this.jump = 0; this.gm = 1;
     this.kick = { on: 0, t: 0, i: 0, by: 0, kind: 'kick', dir: 0 }; this.n = 0; this.w = {}; for (const k of LAYS) this.w[k] = 0;
     this.fk = r.defs.map(() => ({ p: new THREE.Vector3(), q: new THREE.Quaternion() })); this.pi = PARTS.map(n => r.defs.indexOf(r.parts[n].def));
-    this.palm = { L: new THREE.Vector3(), R: new THREE.Vector3() }; this.face = 0; this.shimmy = 0; this.t = slot * 0.37; this.hue = 0; this.sat = false; this.stay = null; this.emoting = null; this.hx = this.hz = 0; this.party = ''; this.turnTo = null; this.spot = null;      // (spot: stood exactly there, whatever the match says: the line-up at the end)
+    this.palm = { L: new THREE.Vector3(), R: new THREE.Vector3() }; this.face = 0; this.shimmy = 0; this.t = slot * 0.37; this.hue = 0; this.sat = false; this.stay = null; this.emoting = null; this.hx = this.hz = 0; this.party = ''; this.turnTo = null; this.spot = null; this.lift = -1; this.wide = this.seat = this.off = 0; this.gm = null; this.hd = {};      // (hd: palmOf each hand. seat: how far along the bench, sent off after somebody else. lift: how long they've been at lifting the cup, wide: how much further out to reach for their palms to be on its handles (view.js carry). spot: stood exactly there, whatever the match says: the line-up at the end)
     // (hx, hz: how far the view's put them from the match's place for them, round whoever's scored; party: jumping about, and how)
   }
   get ready() { return !!(this.r.modelLoaded && this.r.mesh); }
@@ -146,15 +147,15 @@ export class Body {
   *rehearse(ctx, sig) {
     const m = { slot: this.slot, id: (this.p.p && this.p.p.char) || '', x: this.slot, z: 0, vx: 0, vz: 0, face: 0, act: 'run', t: 0, side: this.slot > 4 ? 1 : 0, keeper: this.slot % 5 === 0, out: 0, stun: 0, sig: 0, sk: sig[1], sl: sig[2], hs: 0, dx: 1, dt: 0.3, stam: 1 };
     const go = (act, t, o) => { m.act = act; m.t = t; m.sig = act === 'sig' ? max(0.1, m.sl - t) : 0; m.sc = act === 'eat' ? 'burger' : ''; Object.assign(m, o); this.step(1 / 60, m, ctx); }; for (const a of ['run', 'kick', 'pass', 'header', 'slide', 'fall', 'up', 'sig', 'dive', 'hold', 'throw', 'poke', 'skill', 'barge', 'eat', 'cheer', 'sulk', 'run']) { go(a, 0, { vz: a === 'run' || a === 'sig' ? 4 : 0 }); go(a, 0.1, null); yield; go(a, 0.3, null); yield; }
-    { go('run', 0, { stun: 0.9 }); m.stun = 0; yield; go('run', 0, { out: 5 }); m.out = 0; yield; go('eat', 0.1, { sc: 'can' }); yield; } go('run', 0, null); this.fresh();
+    { go('run', 0, { stun: 0.9 }); m.stun = 0; yield; this.first = true; go('run', 0, { out: 5 }); m.out = 0; yield; go('eat', 0.1, { sc: 'can' }); yield; } go('run', 0, null); this.fresh();
   }
   // as if they'd just walked on (a new match, a replay, back from one)
-  fresh() { this.first = true; this.act = ''; this.at = 0; this.clip = null; this.ct = 0; this.k = 1; this.jump = 0; this.dvOn = this.siu = this.flop = false; this.kick.on = 0; this.stunMax = 0; this.hx = this.hz = 0; this.party = ''; this.turnTo = this.spot = null; this.lk.y = this.lk.p = 0; for (const k of LAYS) this.w[k] = 0; this.c.crouchK = 0; this.g.reset = true; }
+  fresh() { this.first = true; this.off = 0; this.act = ''; this.at = 0; this.clip = null; this.ct = 0; this.k = 1; this.jump = 0; this.dvOn = this.siu = this.flop = false; this.kick.on = 0; this.stunMax = 0; this.hx = this.hz = 0; this.party = ''; this.lift = -1; this.wide = 0; this.turnTo = this.spot = null; this.lk.y = this.lk.p = 0; for (const k of LAYS) this.w[k] = 0; this.c.crouchK = 0; this.g.reset = true; }
   pose(n) { let p = this.poses.get(n); if (!p) this.poses.set(n, p = compile(this.r, n)); return p; }
 
   // ---- where they're drawn: the match's place for them, eased, moving at the speed they really move (so the feet have real ground to cover)
   place(dt, m, ctx) {
-    const S = this.spot, tx = S ? S.x : m.x + (m.ox || 0) + this.hx, tz = S ? S.z : m.z + (m.oz || 0) + this.hz, face = this.turnTo === null ? m.face : this.turnTo; let ex = tx - this.x, ez = tz - this.z; const far = hypot(ex, ez);
+    const S = this.spot, tx = S ? S.x : m.x + (m.ox || 0) + this.hx, tz = S ? S.z : m.z + (m.oz || 0) + this.hz + (m.out > 0 ? this.seat : 0), face = this.turnTo === null ? m.face : this.turnTo; let ex = tx - this.x, ez = tz - this.z; const far = hypot(ex, ez);
     if (this.first || far > 3.6 || !(dt >= 0)) { this.first = false; this.x = tx; this.z = tz; this.yaw = face; this.yawV = 0; this.vx = S ? 0 : m.vx || 0; this.vz = S ? 0 : m.vz || 0; this.r.placeAt(tx, tz, face); this.g.reset = true; this.g.hard = far > 3.6; this.sp = hypot(this.vx, this.vz); return; }
     const px = this.x, pz = this.z, mvx = S ? 0 : m.vx || 0, mvz = S ? 0 : m.vz || 0; this.x += mvx * dt; this.z += mvz * dt; ex = tx - this.x; ez = tz - this.z; let k = 1 - exp(-11 * dt); const e = hypot(ex, ez), lim = (2.6 + e * 5) * dt; if (e * k > lim) k = lim / e;
     this.x += ex * k; this.z += ez * k;
@@ -176,7 +177,7 @@ export class Body {
   }
   want(m, ctx) {
     const a = this.act, t = this.at;
-    if (m.out > 0) { this.sat = true; return ['sit', 1]; } this.sat = false;
+    if (m.out > 0 && this.off === 3) { this.sat = true; return ['sit', 1]; } this.sat = false;
     if (a === 'fall') return [this.fall || 'fallF', t]; if (a === 'up') return [this.fall === 'fallB' || this.fall === 'flop' ? 'upB' : 'upF', t];
     if (a === 'slide') return [this.sl || 'slide', t]; if (a === 'header') return ['header', t];
     // (a dive goes on to the ground and back up again whatever the match calls it by then: it's a catch, and they're holding it, in mid air)
@@ -187,7 +188,21 @@ export class Body {
     return null;
   }
 
+  // sent off, or gone for the ball: the match has them on the bench there and then. Here they take the card, trudge off to the gate and sit down (up again and stood at the gate by
+  // the time they're due back); or they run out and along the outside of the fence for it, and back. Somebody else's place, handed to everything below as if it was the match's
+  // off: 0 on the pitch, 1 going to the gate, 2 outside it, 3 sat down
+  away(dt, m, ctx) {
+    const s = m.x < 0 ? -1 : 1, bin = !m.fetch; let G = this.gm; if (!G) G = this.gm = { ...m }; if (!(dt >= 0)) dt = 0;
+    if (!this.off) { Object.assign(G, m); G.sig = G.stun = G.down = G.out = G.dx = 0; G.sc = ''; this.off = 1; this.wait = bin ? 1.5 : 0.25; this.offz = ctx.bz < 0 ? -1 : 1; G.x = this.x; G.z = this.z; G.face = this.yaw; if (this.first) { this.off = bin && m.out > 1.7 && ctx.crate !== false ? 3 : 2; G.x = s * OUT; G.z = 0; } }
+    const up = m.out < 1.7, z = m.z + this.seat; if (this.off === 3) { if (bin && !up) return m; this.off = 2; G.x = m.x; G.z = z; }
+    let tx = s * IN, tz = 0; if (this.off === 1) { if ((this.wait -= dt) > 0) { tx = G.x; tz = G.z; } else if (hypot(tx - G.x, G.z) < 0.12) { this.off = 2; G.x = s * OUT; G.z = 0; this.first = true; } }      // (through the gate: they're the other side of it)
+    if (this.off === 2) { if (!bin) { tx = s * OUT; tz = this.offz * clamp(m.out * 5 - 1.5, 0, 7.5); } else if (up) { tx = s * OUT; tz = this.seat * 0.8; } else { tx = m.x; tz = z; } }
+    const dx = tx - G.x, dz = tz - G.z, d = hypot(dx, dz), v = min(bin ? 3 : 5.6, d * 6), k = d > 1e-3 ? min(1, v * dt / d) : 0; G.vx = d > 1e-3 ? dx / d * v : 0; G.vz = d > 1e-3 ? dz / d * v : 0; G.x += dx * k; G.z += dz * k; if (d > 0.3) G.face = atan2(dx, dz); else if (this.off === 2) G.face = -s * PI / 2;
+    if (this.off === 2 && bin && !up && d < 0.12 && ctx.crate !== false) this.off = 3;      // (stood by it till there's something to sit on)
+    if (this.off === 1 && this.wait > 0 && (m.act === 'slide' || m.act === 'fall' || m.act === 'up')) { G.act = m.act; G.t = m.t; } else { G.t = G.act === 'run' ? G.t + dt : 0; G.act = 'run'; } return G;
+  }
   step(dt, m, ctx) {
+    if (m.out > 0) m = this.away(dt, m, ctx); else if (this.off) { this.off = 0; this.first = true; }
     const r = this.r, c = this.c, P = r.pose; if (!r.modelLoaded) return; this.t += dt; c.t = (c.t || 0) + dt; ctx.has = ctx.owner === this.slot; this.id = m.id;
     this.place(dt, m, ctx); r.root.x = this.x; r.root.z = this.z; r.yaw = this.yaw; r.moveVel.set(this.vx, 0, this.vz);
     // the act's own clock is the match's, smoothed over its ticks
@@ -203,7 +218,7 @@ export class Body {
     else { this.g.update(dt, true, 1); this.look(dt, m, ctx, 1); this.legs(dt, m, ctx); this.lay(dt, m, ctx); }
     if (this.k < 1) this.blend(sm(this.k), name); else if (name) this.ground(1, null);
     if (spin) { r.yaw = this.yaw + spin; }
-    if (this.emoting) { this.p.emote.update(dt, false); } if (this.sat) this.binned(dt);
+    if (this.emoting) { this.p.emote.update(dt, false); } if (this.sat) this.binned(dt); else if (this.off && this.gm && !m.fetch) this.nod(0.42);
     if (m.stun > 0) this.stunned(dt, m, ctx); else this.stunMax = 0;
     if (this.before) this.before(this, m, ctx); r.animate(dt); r.sync(); if (this.emoting) this.p.emote.place(); if (this.after) this.after(this, m, ctx);
     const fx = c.fx; if (fx) fx.position.set(this.x, 0, this.z);
@@ -241,7 +256,7 @@ export class Body {
   look(dt, m, ctx, k) {
     let x = ctx.bx, y = ctx.by, z = ctx.bz; if (ctx.lookAt >= 0 && ctx.lookAt !== this.slot) { const o = ctx.bodies[ctx.lookAt]; if (o) { x = o.x; z = o.z; y = 1.5; } }
     const dx = x - this.x, dz = z - this.z, d = max(0.35, hypot(dx, dz)); let ty = wrap(atan2(dx, dz) - this.yaw), tp = atan2(1.55 * this.kH - y, d); if (abs(ty) > 2.1) ty *= 0.3; ty = clamp(ty, -1.05, 1.05); tp = clamp(tp, -0.6, 0.62);
-    if (ctx.has) { tp = clamp(tp * 0.55, 0, 0.42); ty *= 0.6; } const L = this.lk, q = 1 - exp(-dt * 9); L.y += (ty - L.y) * q; L.p += (tp - L.p) * q;
+    if (this.lift >= 0) tp = ty = 0; if (ctx.has) { tp = clamp(tp * 0.55, 0, 0.42); ty *= 0.6; } const L = this.lk, q = 1 - exp(-dt * 9); L.y += (ty - L.y) * q; L.p += (tp - L.p) * q;
     if (k >= 1) { this.r.pose.head.setFromAxisAngle(Y, L.y).multiply(_q.setFromAxisAngle(X, L.p)); this.r.pose.chest.premultiply(_q.setFromAxisAngle(Y, L.y * 0.18)); }
   }
 
@@ -250,7 +265,7 @@ export class Body {
     const K = this.kick, g = this.g; if (t > 0.3) { K.on = 0; return; } K.t = t; K.kind = a; K.on = 1; K.by = clamp(ctx.by - 0.11, 0, 0.9);
     // the leg that's behind or already coming through; stood still, their right
     const L = g.feet[0], R = g.feet[1], s = sin(this.yaw), c = cos(this.yaw), al = (f) => (f.ax - this.x) * s + (f.az - this.z) * c; let i = 1; if (this.sp > 0.8) { if (L.stance !== R.stance) i = L.stance ? 1 : 0; else i = al(L) < al(R) ? 0 : 1; } K.i = i;
-    if (a === 'skill') K.spin = (this.slot + this.n) % 3 === 0 ? 0 : (this.n & 1 ? 1 : -1); const f = g.feet[i]; if (f.stance && g._hip === undefined) g.swingPoint(f, i, 0, _v); if (f.stance) g.lift(f, f.ph);
+    if (a === 'skill') { const d = m.dx || 0; K.spin = d === 1 || d === -1 ? d : 0; K.drag = d === 2; } const f = g.feet[i]; if (f.stance && g._hip === undefined) g.swingPoint(f, i, 0, _v); if (f.stance) g.lift(f, f.ph);
   }
   legs(dt, m, ctx) {
     const K = this.kick; if (!K.on) return; const g = this.g, r = this.r, P = r.pose; K.t += dt; const t = K.t, i = K.i, sd = i === 0 ? 1 : -1, kH = this.kH, f = g.feet[i], kind = K.kind; let x, y, z, pt, w, out = 0, D_ = 0.42;
@@ -258,7 +273,9 @@ export class Body {
     else if (kind === 'pass') { const a = ramp(t, 0, 0.055), b = ramp(t, 0.055, 0.16), e = ramp(t, 0.16, 0.26); z = -0.28 + 0.7 * a + 0.12 * b - 0.3 * e; y = 0.22 - 0.09 * a + 0.24 * b - 0.18 * e; x = sd * (0.12 - 0.08 * a - 0.05 * b); pt = 0; out = 0.95 * a * (1 - e); D_ = 0.34; w = ramp(t, 0, 0.025) * (1 - ramp(t, 0.2, D_)); }
     else if (kind === 'poke') { const a = ramp(t, 0, 0.09), e = ramp(t, 0.12, 0.26); z = 0.2 + 0.52 * a - 0.4 * e; y = 0.16 - 0.03 * a; x = sd * 0.06; pt = 0.35 * a; D_ = 0.32; w = ramp(t, 0, 0.04) * (1 - ramp(t, 0.18, D_)); }
     else { D_ = 0.45; if (K.spin) { this.r.yaw = this.yaw + K.spin * TAU * sm(t / 0.42) * (t < 0.42 ? 1 : 0); if (t >= D_) K.on = 0; g.update(0, true, 1); g.lastYaw = this.yaw; this.look(0, m, ctx, 1); this.roll(0.12 * K.spin * bell(t, 0, 0.12, 0.3, 0.44)); return; }
-      const a = t / 0.34 * TAU * 0.8 - 0.4; z = 0.42 + 0.2 * sin(a); x = sd * (0.02 - 0.2 * cos(a)); y = 0.2 + 0.05 * sin(a * 0.5); pt = 0.3; w = ramp(t, 0, 0.05) * (1 - ramp(t, 0.32, D_)); this.roll(-sd * 0.2 * sin(clamp(t / 0.4, 0, 1) * TAU)); }
+      // a drag-back: their sole on top of it, and it comes back with them, still looking where they were going
+      if (K.drag) { const u = ramp(t, 0.06, 0.34); z = K.z = 0.5 - 0.2 * u; x = sd * 0.03; y = 0.235 + 0.05 * bell(t, 0, 0.05, 0.05, 0.1); pt = 0.16; w = ramp(t, 0, 0.05) * (1 - ramp(t, 0.34, D_)); const q = bell(t, 0, 0.1, 0.3, D_); P.chest.premultiply(_q.setFromAxisAngle(X, 0.16 * q)); this.arm('L', 0.8, -0.35, 0.2, 0.5, -0.1, 0.75, 0.6 * q); this.arm('R', -0.8, -0.35, 0.2, -0.5, -0.1, 0.75, 0.6 * q); }
+      else { const a = t / 0.34 * TAU * 0.8 - 0.4; z = 0.42 + 0.2 * sin(a); x = sd * (0.02 - 0.2 * cos(a)); y = 0.2 + 0.05 * sin(a * 0.5); pt = 0.3; w = ramp(t, 0, 0.05) * (1 - ramp(t, 0.32, D_)); this.roll(-sd * 0.2 * sin(clamp(t / 0.4, 0, 1) * TAU)); } }
     if (t >= D_) K.on = 0; w = clamp(w, 0, 1); if (w <= 0.001) return;
     const s = sin(r.yaw), c = cos(r.yaw), wx = this.x + (x * c + z * s) * kH, wz = this.z + (-x * s + z * c) * kH, wy = 0.02 + y * kH + g.leg[i].ank.y * 0.4;
     f.ax += (wx - f.ax) * w; f.ay += (wy - f.ay) * w; f.az += (wz - f.az) * w; f.fyaw = r.yaw + (f.fyaw - r.yaw) * (1 - w) + sd * out * w;
@@ -276,12 +293,17 @@ export class Body {
   lean(p, y, z) { const q = this.r.pose.chest; if (z) q.premultiply(_q.setFromAxisAngle(Z, z)); if (p) q.premultiply(_q.setFromAxisAngle(X, p)); if (y) q.premultiply(_q.setFromAxisAngle(Y, y)); }
   nod(p, y = 0) { this.r.pose.head.premultiply(_q.setFromAxisAngle(X, p)); if (y) this.r.pose.head.premultiply(_q.setFromAxisAngle(Y, y)); }
   // a hand to a spot (x, y, z as they face, metres up from the floor), the elbow bent the way it goes
-  reach(S, x, y, z, w, out = 0.6) {
-    if (w <= 0.002) return; const r = this.r, P = r.pose, U = r.parts['uArm' + S].def, L = r.parts['lArm' + S].def, ch = r.parts.chest.def, sd = S === 'L' ? 1 : -1; r.computeFK(this.fk); const T = this.fk[this.pi[1]];
-    r.shoulderA(U, T.q, this.fk[this.pi[S === 'L' ? 3 : 5]].q, _v3).sub(ch.center).applyQuaternion(T.q).add(T.p); const s = sin(r.yaw), c = cos(r.yaw), ox = _v3.x - r.root.x, oz = _v3.z - r.root.z, hx = ox * c - oz * s, hz = ox * s + oz * c;
-    _v.set(x - hx, y - _v3.y, z - hz); const L1 = U.a.distanceTo(U.b), L2 = L.a.distanceTo(L.b) + 0.05, d = clamp(_v.length(), abs(L1 - L2) + 0.02, L1 + L2 - 0.005); _v.normalize(); const a = (L1 * L1 - L2 * L2 + d * d) / (2 * d), h = sqrt(max(0, L1 * L1 - a * a));
-    _v2.set(sd * out, -1, -0.35).addScaledVector(_v, -_v2.dot(_v)); if (_v2.lengthSq() < 1e-5) _v2.set(sd, 0, 0); _v2.normalize(); const ex = _v.x * a + _v2.x * h, ey = _v.y * a + _v2.y * h, ez = _v.z * a + _v2.z * h, fx = _v.x * d - ex, fy = _v.y * d - ey, fz = _v.z * d - ez;
-    P['uArm' + S].slerp(_q.setFromUnitVectors(U.dir, _v4.set(ex, ey, ez).normalize()), w); P['lArm' + S].slerp(_q.setFromUnitVectors(L.dir, _v4.set(fx, fy, fz).normalize()), w);
+  palmOf(n) { const r = this.r, L = r.parts[n].def, C = r.handC && r.handC[n], d = new THREE.Vector3().subVectors(C || L.b, L.a), l = d.length() + (C ? 0 : 0.05); return { d: d.normalize(), l }; }      // (from the elbow to the middle of the palm: which way, how far)
+  reach(S, x, y, z, w, out = 0.6, up = false) {      // (up: too high for them, it's still straight under it, as high as they go)
+    if (w <= 0.002) return; const r = this.r, P = r.pose, U = r.parts['uArm' + S].def, L = r.parts['lArm' + S].def, ch = r.parts.chest.def, sd = S === 'L' ? 1 : -1; r.computeFK(this.fk); const T = this.fk[this.pi[1]], sh = _v3;
+    r.shoulderA(U, T.q, this.fk[this.pi[S === 'L' ? 3 : 5]].q, sh).sub(ch.center).applyQuaternion(T.q).add(T.p); const s = sin(r.yaw), c = cos(r.yaw), H = this.hd[S] || (this.hd[S] = this.palmOf('lArm' + S)), L1 = U.a.distanceTo(U.b), L2 = H.l, M = L1 + L2 - 0.005; let ex = 0, ey = 0, ez = 0, d = 0;
+    for (let k = 0; k < 3; k++) {      // (the shoulder goes with the arm: once for the way it was, again for the way it's going)
+      const ox = sh.x - r.root.x, oz = sh.z - r.root.z, hx = ox * c - oz * s, hz = ox * s + oz * c; _v.set(x - hx, y - sh.y, z - hz); if (up && _v.length() > M) _v.y = sqrt(max(0.01, M * M - _v.x * _v.x - _v.z * _v.z));
+      d = clamp(_v.length(), abs(L1 - L2) + 0.02, M); _v.normalize(); const a = (L1 * L1 - L2 * L2 + d * d) / (2 * d), h = sqrt(max(0, L1 * L1 - a * a));
+      _v2.set(sd * out, -1, -0.35).addScaledVector(_v, -_v2.dot(_v)); if (_v2.lengthSq() < 1e-5) _v2.set(sd, 0, 0); _v2.normalize(); ex = _v.x * a + _v2.x * h; ey = _v.y * a + _v2.y * h; ez = _v.z * a + _v2.z * h;
+      if (!r.shoulderMoved(S, T.p, T.q, sh, _v4.set(sh.x + ex * c + ez * s, sh.y + ey, sh.z - ex * s + ez * c))) break;
+    }
+    P['uArm' + S].slerp(_q.setFromUnitVectors(U.dir, _v4.set(ex, ey, ez).normalize()), w); P['lArm' + S].slerp(_q.setFromUnitVectors(H.d, _v4.set(_v.x * d - ex, _v.y * d - ey, _v.z * d - ez).normalize()), w);
   }
 
   // ---- over the run: every layer eased in and out by its own weight
@@ -296,11 +318,12 @@ export class Body {
     // winding one up: held down to shoot, the arms come out and the chest back as it fills
     w = this.on('wind', ctx.has && m.hs > 0.05 && !m.keeper, dt, 10); if (w) { const p = min(1, (m.hs || 0) / 0.7); this.arm('L', 0.85, -0.35, 0.35, 0.6, -0.1, 0.8, w * (0.35 + 0.5 * p)); this.arm('R', -0.8, -0.5, -0.45, -0.6, -0.5, 0, w * (0.35 + 0.5 * p)); this.lean(-0.12 * p * w, 0, 0); }
     if (a === 'barge') { const sd = this.bargeS || 1, k = bell(at, 0, 0.1, 0.2, 0.4); this.roll(-sd * 0.42 * k); this.lean(0.16 * k, sd * 0.3 * k, 0); this.arm(sd > 0 ? 'L' : 'R', sd * 0.25, -1, -0.1, -sd * 0.2, -0.15, 1, k); this.arm(sd > 0 ? 'R' : 'L', -sd * 0.7, -0.6, 0.3, -sd * 0.4, -0.2, 0.8, k * 0.8); }
-    if (a === 'eat') { const k = bell(at, 0, 0.16, 0.5, 0.7); this.mouth('R', k, 0.5 + 0.5 * sin(at * 26)); }
     // celebrating, and not
     const over = ctx.phase === 'goal' || ctx.phase === 'full', won = over && ctx.goalBy >= 0 && m.side === ctx.goalBy, lost = over && ctx.goalBy >= 0 && m.side !== ctx.goalBy, ch = a === 'cheer' && !this.emoting, v = this.slot % 3, run = ramp(sp, 0.6, 1.6);
     w = this.on('plane', (ch && sp > 0.9) || (won && ctx.scorer === this.slot && sp > 1.2), dt, 8); if (w) { const b = 0.35 * sin(t * 3.2); this.arm('L', 1, 0.12 + b, 0.05, 1, 0.12 + b * 1.3, 0.1, w); this.arm('R', -1, 0.12 - b, 0.05, -1, 0.12 - b * 1.3, 0.1, w); this.roll(-b * 0.4 * w); this.nod(-0.2 * w); }
     w = this.on('cheer', (ch && sp <= 0.9) || (won && ctx.scorer !== this.slot && ctx.pt > 0.3 + this.slot * 0.04), dt, 8); if (w) { const p = t * (6.5 + v) + this.slot, b = 0.5 + 0.5 * sin(p); if (v === 0) this.both(0.42, 0.95, 0.1, 0.2 + 0.12 * sin(p), 1, 0.12, w); else if (v === 1) { this.arm('R', -0.35, 0.5 + 0.45 * b, 0.55, -0.12, 0.7 + 0.3 * b, 0.45, w); this.arm('L', 0.45, -0.75, 0.25, 0.2, -0.1, 0.95, w * 0.8); } else { const g = 0.07 + 0.14 * b; this.both(0.3, 0.2, 0.85, -0.55 + g * 2.6, 0.55, 0.7, w); } this.nod(-0.16 * w); this.curl(v === 0 ? 0.12 : 0.85); }
+    // the cup, a hand on each handle: held at the chest, up over their head, and bounced about up there
+    if (this.lift >= 0) { const l = this.lift, u = sm(ramp(l, 0.45, 1.15)), b = l > 1.15 ? abs(sin((l - 1.15) * 5.4)) * (0.05 + 0.02 * sin(l * 1.3)) : 0, y = (1.22 * kH) * (1 - u) + (this.r.height + 0.36) * u - 0.05 * (1 - u) - b, z = (0.36 * (1 - u) + 0.1 * u + 0.12 * bell(l, 0.45, 0.7, 0.8, 1.15)) * kH; w = ramp(l, 0, 0.25); this.lean((0.08 * (1 - u) - 0.06 * u) * w, 0, 0); this.reach('L', 0.15 + this.wide, y, z, w, 0.9, true); this.reach('R', -0.15 - this.wide, y, z, w, 0.9, true); this.curl(0.95); this.nod(-0.3 * u * w); }
     w = this.on('sulk', a === 'sulk' || (lost && !m.keeper && sp < 2.6) || (lost && m.keeper), dt, 5); if (w) { if (v === 0 || m.keeper) { this.both(0.72, -0.62, -0.28, -0.52, -0.72, 0.42, w); this.nod(0.32 * w); } else if (v === 1) { this.both(0.72, 0.62, 0.22, -0.72, 0.5, -0.05, w); this.nod(0.12 * w); this.lean(-0.06 * w, 0, 0); } else { this.both(0.16, -1, 0.02, 0.1, -1, 0.12, w); this.nod(0.5 * w); this.lean(0.16 * w, 0, 0); } }
     // ---- the sixteen signature moves (js/fives/data.js): who does what. sg: how long into it (whatever they're doing meanwhile)
     w = this.on('wall', sig === 'wall', dt, 10); if (w) { const b = sin(sg * 11) * 0.1; this.lean(-0.24 * w, b * w, 0); this.both(0.95, -0.12, 0.3, 0.75, 0.5, 0.55, w); this.nod(-0.1 * w); this.curl(0.75); }      // (BELLY BLOCK: belly out, arms wide, nothing gets by)
@@ -309,17 +332,22 @@ export class Body {
     w = this.on('freeze', sig === 'freeze', dt, 12); if (w) { if (m.id === 'oliver') { this.arm('R', -0.22, 0.3, 0.95, -0.02, 0.45, 0.95, w); this.arm('L', 0.5, 0.45, 0.55, 0.2 + 0.2 * sin(sg * 14), 1, 0.2, w); this.lean(-0.08 * w, 0, 0); } else if (m.id === 'dylan') { const p = sin(sg * 9); this.arm('R', -0.5, -0.75, 0.35, 0.3, 0.72, 0.6, w); this.arm('L', 0.85, 0.35 + 0.35 * p, 0.3, 0.6, 0.9, 0.25 + 0.2 * p, w); this.lean(-0.16 * w, 0.1 * p, 0); this.nod(-0.18 * w); } else { const n = floor(sg * 3.4) % 5, p = 0.5 + 0.5 * sin(sg * 21); this.arm('R', -0.2, 0.05, 1, -0.06, 0.12 + 0.12 * p, 1, w); this.arm('L', 0.4, -0.7, 0.45, 0.12, 0.62, 0.75, w); this.nod(0.05, 0.12 * sin(sg * 7 + n)); } }
     w = this.on('speed', sig === 'speed', dt, 10); if (w) { if (m.id === 'harry') { const p = (sg * 1.7) % 1, s = bell(p, 0, 0.2, 0.55, 0.9); this.arm('L', 0.3, -0.45, 0.8, -0.2, 0.55, 0.8, w); this.arm('R', -0.35, -0.55, 0.65, 0.35 - 0.5 * s, 0.45, 0.85, w * 0.9); this.nod(0.24 * w); } else if (m.id === 'ethan') { const k = bell(sg, 0.05, 0.25, 0.95, 1.2); this.mouth('R', k, 0); this.nod(-0.25 * k); } else { const p = 0.5 + 0.5 * sin(sg * 2.6); this.arm('R', -0.75, 0.5, 0.15, 0.35 - 0.2 * p, 0.85, 0.1 - 0.5 * p, w * ramp(sg % 2.4, 0, 0.3) * (1 - ramp(sg % 2.4, 1.2, 1.6))); this.nod(-0.24 * w, 0.2 * sin(sg * 2.6) * w); this.lean(-0.1 * w, 0, 0); } }
     w = this.on('slick', sig === 'slick' && sg < 1.1, dt, 14); if (w) { const a1 = ramp(sg, 0, 0.22), b = ramp(sg, 0.22, 0.38), e = ramp(sg, 0.7, 1.1); this.arm('R', -0.75 + 1.05 * b, -0.1 + 0.1 * a1, 0.1 + 0.8 * b, -0.8 + 1.2 * b, 0.35 - 0.35 * b, 0.25 + 0.8 * b, w * (1 - e)); this.lean(0.12 * b * w, (-0.4 * a1 + 0.9 * b) * w * (1 - e), 0); this.arm('L', 0.8, -0.4, -0.2, 0.6, 0, 0.4, w * 0.7 * (1 - e)); }
-    w = this.on('charge', sig === 'charge', dt, 10); if (w) { this.arm('R', -0.35, -0.85, 0.15, 0.32, -0.1, 0.95, w); this.arm('L', 0.28, 0.02 + 0.1 * sin(t * 9), 0.98, 0.1, 0.12, 1, w); this.lean(0.34 * w, 0.18 * w, 0); this.nod(-0.05); }
+    w = this.on('charge', sig === 'charge', dt, 10); if (w) { this.reach('R', -0.31 * kH, 0.98 * kH, 0.3 * kH, w, 1);      // (tucked in at their ribs)
+       this.arm('L', 0.28, 0.02 + 0.1 * sin(t * 9), 0.98, 0.1, 0.12, 1, w); this.lean(0.3 * w, 0.14 * w, 0); this.nod(-0.05); }
     w = this.on('dance', sig === 'dance', dt, 10); if (w) this.jig(w);
     w = this.on('megs', sig === 'megs', dt, 8); if (w) { const p = sin(t * 11); this.both(0.75, -0.5, 0.1, 0.55 + 0.15 * p, -0.35, 0.6, w * 0.9); this.roll(0.12 * p * w); this.lean(0.16 * w, 0.12 * cos(t * 11) * w, 0); this.nod(0.12 * w); }
     if (sig === 'rocket' && !this.siu) { this.lean(-0.05, 0, 0); this.curl(0.9); }
+    if (a === 'eat') { const k = bell(at, 0, 0.16, 0.5, 0.7); this.mouth('R', k, 0.5 + 0.5 * sin(at * 26)); }      // (last: a mouthful in the middle of a move is still a mouthful)
   }
   // a hand to their own mouth and back (k), chewing (n)
-  mouth(S, k, n) { if (k <= 0) return; const sd = S === 'L' ? 1 : -1, h = this.r.height; this.reach(S, sd * 0.05, h * 0.88 - 0.015 * n, (0.2 + 0.03 * n) * this.kH, k, 1.1); this.eatK = k; }
+  mouth(S, k, n) {      // (where their mouth really is, however they're leaning: what's in the hand just in front of it)
+    if (k <= 0) return; const r = this.r, sd = S === 'L' ? 1 : -1, q = this.kH; r.computeFK(this.fk); const T = this.fk[this.pi[2]], M = _v.set(0, -0.085 * q, 0.115 * q).applyQuaternion(T.q).add(T.p), s = sin(r.yaw), c = cos(r.yaw), dx = M.x - r.root.x, dz = M.z - r.root.z;
+    this.reach(S, dx * c - dz * s + sd * 0.01, M.y - (0.03 + 0.012 * n) * q, dx * s + dz * c + (0.075 + 0.02 * n) * q, k, 1.1); this.eatK = k;
+  }
   // the jig: body bolt upright, arms down by the sides, the shins flicked up and across on every step
   jig(w) {
     const P = this.r.pose, g = this.g; this.both(0.1, -1, 0, 0.07, -1, 0.02, w); P.chest.slerp(_q.setFromAxisAngle(X, -0.03), w); this.nod(-0.08 * w); this.curl(0.85);
-    const r = this.r; for (let i = 0; i < 2; i++) { const f = g.feet[i], sd = i ? -1 : 1; if (f.stance) continue; const u = sin(PI * clamp(f.w, 0, 1)) * w, s = sin(r.yaw), c = cos(r.yaw), x = -sd * 0.12 * u * this.kH, z = 0.34 * u * this.kH; f.ax += x * c + z * s; f.az += -x * s + z * c; f.ay += 0.34 * u * this.kH; }
+    const r = this.r, q = w * (1 - 0.6 * ramp(this.sp, 2, 5)); for (let i = 0; i < 2; i++) { const f = g.feet[i], sd = i ? -1 : 1; if (f.stance) continue; const u = sin(PI * clamp(f.w, 0, 1)) * q, s = sin(r.yaw), c = cos(r.yaw), x = -sd * 0.12 * u * this.kH, z = 0.34 * u * this.kH; f.ax += x * c + z * s; f.az += -x * s + z * c; f.ay += 0.34 * u * this.kH; }
     r.bob = g.bob0; g.solveLegs(true); const b = g.bob0; this.own(); g.bob0 = b;
   }
   // megged: a look down between their own legs, then behind them. Frozen to the spot by somebody's nonsense: hands to their head
@@ -333,7 +361,7 @@ export class Body {
   stash() { const e = this.p.emote, sp = e.spare || (e.spare = new Map()), id = e.id; for (const k in e.props) { const p = e.props[k]; p.removeFromParent(); sp.set(id + ':' + k, p); } e.props = {}; e.holding = null; }
   still() { const was = this.emoting; if (was) this.snap(); if (this.p.emote && this.p.emote.active) { this.stash(); this.p.emote.stop(); } this.emoting = null; if (was) { this.k = 0; this.kd = 0.3; this.g.reset = true; } }
   // in the sin bin: a pie in the right hand, up for a bite every few seconds, chewing on it in between
-  binned(dt) { const u = (this.t * 0.31) % 1, k = bell(u, 0.05, 0.2, 0.42, 0.56), h = this.r.height; this.binT = (this.binT || 0) + dt; const y = this.r.parts.pelvis.body.position.y; this.reach('R', -0.13 * this.kH, y + 0.2 * this.kH, 0.3 * this.kH, 1 - k * 0.999, 0.5); if (k > 0) { const P = this.fk[this.pi[2]].p; this.reach('R', -0.03, P.y - 0.03 * this.kH, (P.z - this.r.root.z) * cos(this.yaw) + (P.x - this.r.root.x) * sin(this.yaw) + 0.2 * this.kH, k, 1); this.eatK = k; } this.nod(0.12 * (1 - k) + 0.03 * sin(this.t * 9) * (u > 0.5 && u < 0.95 ? 1 : 0), 0.35 * sin(this.t * 0.4)); }
+  binned(dt) { const u = (this.t * 0.31) % 1, k = bell(u, 0.05, 0.2, 0.42, 0.56), h = this.r.height; this.binT = (this.binT || 0) + dt; const y = this.r.parts.pelvis.body.position.y; this.reach('R', -0.13 * this.kH, y + 0.2 * this.kH, 0.3 * this.kH, 1 - k * 0.999, 0.5); this.mouth('R', k, 0.5 + 0.5 * sin(this.t * 24) * (k > 0.95 ? 1 : 0)); this.nod(0.12 * (1 - k) + 0.03 * sin(this.t * 9) * (u > 0.5 && u < 0.95 ? 1 : 0), 0.35 * sin(this.t * 0.4)); }
   // how high the top of their head is, as drawn (a name to go over it)
   get headY() { const r = this.r, h = r.parts.head.body.position.y + 0.13 * this.kH; return h > 0 && h < 4 ? h : r.height; }
   dispose() { this.before = null; this.still(); this.c.crouchK = 0; const r = this.r; if (r.moveVel) r.moveVel.set(0, 0, 0); this.after = null; this.poses.clear(); }

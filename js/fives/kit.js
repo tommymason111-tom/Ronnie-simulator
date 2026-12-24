@@ -28,7 +28,7 @@ export const forgetLods = () => FILES.clear();
 // ---- the bib's look: the game's plain cloth, pushed out along the skin, cut to shape
 function numbers() {
   const c = document.createElement('canvas'); c.width = 320; c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; NUM.forEach((n, i) => { g.font = '900 ' + (n > 9 ? 50 : 60) + 'px "Arial Black", Impact, Arial, sans-serif'; g.fillText(String(n), 32 + i * 64, 35, 58); });
-  const t = new THREE.CanvasTexture(c); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 2; return t;
+  const t = new THREE.CanvasTexture(c); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 2; t.userData.keep = true; return t;      // (js/memory.js can't see it's in use: only our own shader has it)
 }
 const VTX = 'uniform float uPush; varying vec3 vBib;\n', FRG = `uniform vec4 uBib; uniform vec3 uTrim; uniform vec3 uInk; uniform vec3 uZ; uniform sampler2D uNum; varying vec3 vBib;
 float bibEdge(vec3 p) {

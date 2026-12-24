@@ -36,6 +36,42 @@ Ten people from the squad in a floodlit cage by the estuary. On an upright phone
 29. **Room options**: 2, 4 or 6 minutes, bots' level, rush keepers, scran, daft moments, weather, and sides: SHUFFLE, KEEP or PICK.
 30. **A controller**: a PS5 (or any) pad by Bluetooth: sticks to run and aim, X pass, O shoot, square tackle, R2 sprint, triangle through ball, with the buttons shown on the screen when one's there. Built so other modes can use it later.
 
+### Where each of the 30 is
+Looked at one by one (2026-12-24, live from 2.31.499; *new* = built that round). *A match* is the average over 80 four-minute matches of bots played in Node (no browser); *seen* is one six-minute match in the real game at 390x844, run fast, with what was drawn, said and heard counted. **29 done, 1 part, none missing.**
+
+| # | What | Where | How it's known |
+|---|---|---|---|
+| 1 | The cage | DONE | `fives.test.mjs` plays in it, `fivesview.test.mjs` looks at it; the scoreboard and floodlights work off the match |
+| 2 | A real ball | DONE | off the post 2.1 a match, the boards 5.7; spin takes it 0.23 m across in 0.67 s |
+| 3 | Real passing | DONE | 229 a match, 11 of them lobs; tap, through ball, lob and one-touch all from the one button; PAS on the card counts (new: 90s and 40s used to pass the same) |
+| 4 | Shooting | DONE | 31 a match, 2.3 of them headers, 5.8 goals; wide or over 1.5 and out over the fence 0.8 (new: it was 0.03 and 0); held too long, yours goes over too (`FV=fence`) |
+| 5 | Skills | DONE | step-over, drag-back and roulette by the way the stick's pushed (new, `FV=skills`), 33 a match and 2.8 nutmegs; each drawn as itself from 2.31.500 (looked at side by side: a foot over it, the sole on it with their arms out, a turn round it) |
+| 6 | Tackles | PART | 25 a match, a barge 1.5, slides that give fouls away. They go over in played moves (forwards, backwards, a flop), not the physics ragdoll the list says |
+| 7 | Keepers | DONE | 19 saves a match: caught 8.8, parried 8.6, tipped over 0.7, belly 0.7; RUSH KEEPERS has them off their line |
+| 8 | You're the nearest one | DONE | you're who the pass goes to, and SWITCH gives you another (`fivesgoal.test.mjs`); in a room you stay yourself (`fivesroom.test.mjs`) |
+| 9 | Mates who play | DONE | they shout for it (new: HERE!, THROUGH!, SQUARE IT!, MAN ON!, over their heads and out loud, `FV=shout`, `fivesgoal.test.mjs`); RONNIE'S ON FIRE beat SUNDAY LEAGUE 16 out of 16 |
+| 10 | Player cards | DONE | sixteen of them; pace, shot, passing and tackling each measured, 90 against 40 (`FV=cards`) |
+| 11 | Pick your five | DONE | captains in turn on your own, and in a room (new: two people, a pick each, everybody watching, `fivesdraft.test.mjs`); SORT IT OUT / SHUFFLE |
+| 12 | Signature moves | DONE | all sixteen people's go off (about 21 a match, eleven kinds). what they hold is drawn from 2.31.501, checked for each move that holds something (`fivesview.test.mjs`) |
+| 13 | Scran | DONE | 6.8 a match come over, 6.5 are eaten; seen on the pitch and in the hand; a pie: shot 22.9 to 27.0 m/s, legs 6.75 to 6.07 |
+| 14 | Legs go | DONE | 6.75 m/s fresh, 5.33 spent; half time gives back 0.6 of it |
+| 15 | Fouls | DONE | 6.8 a match, a penalty 0.7, cards 1.4, the bin 0.2 with its crate and pie; the wall stands till it's taken (new: it was there 10 times in 37, now 37, `FV=wall`) |
+| 16 | The ref | DONE | one of the squad who isn't playing, by the touchline with a whistle and a card (`js/fives/crowd.js`); 16 whistles a match |
+| 17 | Restarts, all quick | DONE | seconds, middle and worst: kick-off 1.2 / 2.0, free kick 1.1 / 2.9, corner 1.4 / 1.9, goal throw 1.5 / 1.9, kick-in 1.1 / 1.9; over two seconds twice in 1394 (new: kick-offs were 1.7 / 2.7). A penalty has its walk-up: 2.1 / 2.9. After a card it waits while the ref shows it: 2.1 / 2.7. `FV=restart` |
+| 18 | Celebrations | DONE | the scorer's own one, mates round them; seen for 1.8 s before the replay (new: the replay used to cover it) |
+| 19 | Replays | DONE | two cameras, a tap gets on with it, then straight to the kick-off (new, `fivesgoal.test.mjs`); together in a room, with 10 in shirts and 3 watching (`fivesfakes.test.mjs`) |
+| 20 | Commentary | DONE | 67 lines, every one has its clip and every kind is said; the cup's two endings no longer mixed up |
+| 21 | The crowd | DONE | groans, cheers, drum and claps heard in the match; no songs |
+| 22 | Weather and light | DONE | wet, the ball runs 12.7 m where it runs 12.0 dry, and they slip 8.9 times a match, never in the dry; dusk and night on the sides screen |
+| 23 | Daft moments | DONE | dogs, the lights and BIG HEADS seen in the match; over the fence, one of them goes for it and comes back (new, `FV=fence`); the jog off and back is drawn from 2.31.500 (`fivesview.test.mjs`) |
+| 24 | Shoot-out | DONE | `FV=pens`, the swipes in `fivesui.test.mjs` |
+| 25 | Golden goal, added time | DONE | one match in five goes to NEXT GOAL WINS, one in eleven to penalties |
+| 26 | The Ronnie Cup | DONE | won, lost and lifted (`fivescup.test.mjs`) |
+| 27 | Full time | DONE | `fivesui.test.mjs`: scorers and minutes, ratings, MAN OF THE MATCH; NEW SIDES works again |
+| 28 | Numbers that last | DONE | goals, assists, megs, saves and wins kept, six trophies; the board on SCORES has its server half up from 2026-12-24, 19:21 UTC |
+| 29 | Room options | DONE | all of them, host's word (`fivesroom.test.mjs`); winners stay on and whoever watched is on next (`fivesfakes.test.mjs`) |
+| 30 | A controller | DONE | `fivespad.test.mjs`, with pretend ones. Nobody's held a real pad to it yet |
+
 ## How it's built
 | File | What | Whose half |
 |---|---|---|

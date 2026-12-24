@@ -28,5 +28,5 @@ export const LINES = {
   won: ['Full time. Glory. Then crisps.', 'They have done it. Limp home, heroes.'],
   lost: ['Full time. Nobody speak in the car.', 'Beaten. Blame the pitch.'],
   drew: ['Full time. Honours even. Knees less so.'],
-  cup: ['They have won the cup! It holds four pints!', 'Out of the cup. Straight to the kebab shop.'],
+  cup: ['They have won the cup! It holds four pints!'], cupout: ['Out of the cup. Straight to the kebab shop.'],
 };
