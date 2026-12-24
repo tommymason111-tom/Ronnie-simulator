@@ -51,6 +51,9 @@ async function play(p, secs = PLAY_S) {
   await p.evaluate((s) => { const seen = new Set(), it = (RS.items && RS.items.items || []).filter(i => { const d = i.def; if (i.dead || i.heldBy || !d || d.bites < 2 || d.drink || d.prop || d.veg || d.poop || seen.has(i.type)) return false; seen.add(i.type); return true; }).slice(0, 12);
     for (const i of it) RS.bite(i); RS.sim(s, 1 / 30); }, secs).catch((e) => { p.errors.push('play: ' + e.message); });      // (one bite of each kind of food about, then the game's clock run on)
   await sleep(2500);
+  // (and drawn: what a new game puts on the graphics chip goes there as it's first drawn. A slow machine hadn't drawn one frame of it in 2.5 s, so that game was measured
+  // with the last one's still on it, and the next one, drawn, looked like 46-54MB left behind. 2.31.493)
+  await p.evaluate(() => new Promise(r => { const f = RS.renderer.info.render, n = f.frame, t = performance.now(), go = () => (f.frame - n >= 12 || performance.now() - t > 30000 ? r() : setTimeout(go, 60)); go(); })).catch(() => {}); await sleep(500);
 }
 // one window's numbers into a row, its budget checks into C
 const ROOM_TOTAL = +(process.env.ROOM_BUDGET_MB || 1250) * 1e6;      // (a 12-player room's own, higher budget: see lib/memsweep.mjs)
