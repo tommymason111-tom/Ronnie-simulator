@@ -1,6 +1,7 @@
 // 5-A-SIDE: THE VIEW (docs/fives.md). Draws a match's state (js/fives/sim.js) and never changes it: everybody's bodies (js/fives/anim.js), the
 // ball, the cameras, the replays (js/fives/replay.js), the crowd at the fence and the daft bits.
-//   const view = makeView({ scene, camera, renderer, people, crowd, place });      people[slot]: ten of the squad's avatars (RS.net.makeAvatar)
+//   const view = makeView({ scene, camera, renderer, people, crowd, place });      people[slot]: ten of the squad's avatars (RS.net.makeAvatar);
+//                                            crowd: who's watching, by name (js/fives/crowd.js: six of them at most)
 //   await view.warm();                       // everything made ahead, a piece at a time, behind the line-up (nobody's drawn till then, or the first update)
 //   view.update(dt, match, meSlot);          // every frame. meSlot -1: just watching (as side 0)
 //   view.events(match.step(...));            // after every tick
@@ -14,7 +15,11 @@ import { cardOf } from './data.js';
 import { Warm } from './warm.js';
 import { Kit, fetchLod } from './kit.js';
 import { Bits } from './bits.js';
+import { Crowd } from './crowd.js';
 import { Tape, speed, lasts, eye } from './replay.js';
+import { warmOne } from '../emotes.js';
+import { loadSfx } from '../audio.js';
+import { holdsFile } from '../grips.js';
 import { Body, clamp, sm, ramp, wrap, forget } from './anim.js';
 
 const { W, L, GW, GH, R } = PITCH, { sin, cos, abs, min, max, hypot, atan2, PI, exp, tan, sqrt } = Math, TAU = PI * 2, FY = 0.02;      // (FY: how high the floor's drawn: everybody's feet are on it)
@@ -45,19 +50,19 @@ const TR = 18;      // (the streak's points)
 // how each of them celebrates: one of their own emotes (js/emotes.js)
 const CHEER = { ronnie: 'drum', tommy: 'ball', chloe: 'ears', lewis: 'siu', harry: 'spike', aidan: 'drunk', noah: 'bellybounce', oliver: 'live', dylan: 'airguitar', connor: 'jig', ethan: 'hala', ian: 'abuse', alfie: 'topbins', aidanw: 'year', ben: 'windy', joe: 'worm' }, ROOM = { worm: 2.1, bellybounce: 2, ball: 1.7, topbins: 1.7, spike: 1.6 };      // (ROOM: how far off everybody stands for it)
 
-export const ON = { party: true, held: false, daft: false };      // (what's finished: each goes on as it's been looked at)
+export const ON = { party: true, crowd: false, held: false, daft: false };      // (what's finished: each goes on as it's been looked at)
 
 export function makeView({ scene, camera, renderer, people, crowd = [], place = null, opts = {}, cols = ['#ffa133', '#5cc8ff'] }) {
   const root = new THREE.Group(); root.name = 'fives'; scene.add(root); const mine = [];      // (mine: everything to let go of)
   const keep = (o) => { mine.push(o); return o; }, mesh = (g, m, o = 0) => { const x = new THREE.Mesh(keep(g), keep(m)); x.frustumCulled = false; x.renderOrder = o; root.add(x); return x; };
-  const bodies = people.map((p, i) => (p ? new Body(p, i) : null)), ids = people.map(p => (p ? whoIs(p) : '')); people = [...people, ...crowd]; const fans = crowd.map((p, i) => (p ? new Body(p, 20 + i) : null)), fxWas = people.map(p => (p && p.c.fx ? p.c.fx.visible : null));
+  const bodies = people.map((p, i) => (p ? new Body(p, i) : null)), ids = people.map(p => (p ? whoIs(p) : '')); people = [...people]; const fxWas = people.map(p => (p && p.c.fx ? p.c.fx.visible : null));
   for (const p of people) if (p) { if (p.c.fx) p.c.fx.visible = false; if (p.tag) p.tag.visible = false; p.noTag = true; p.c.active = false; }
 
   const seen = people.map(p => (p ? p.c.rag.group.visible : true)); let on = false, gone = false, warming = null; const show = (v) => { on = v; people.forEach((p, i) => { if (p) p.c.rag.group.visible = v && seen[i] !== false; }); }; show(false);
 
   // ---- bibs, and a lighter body each for across the pitch (js/fives/kit.js)
-  const kit = new Kit(), all = [...bodies, ...fans], dress = all.map(() => null), lods = people.map(p => (p ? fetchLod(whoIs(p)) : null)), NEAR = 6.2;
-  const wear = (i, lod) => { const b = all[i]; if (!b || dress[i] || !b.ready || gone) return; dress[i] = kit.dress(b.r, lod, i > 9 ? -1 : i > 4 ? 1 : 0, i % 5); if (i > 9) kit.level(dress[i], 2); };
+  const kit = new Kit(), all = [...bodies], dress = all.map(() => null), lods = people.map(p => (p ? fetchLod(whoIs(p)) : null)), NEAR = 6.2;
+  const wear = (i, lod) => { const b = all[i]; if (!b || dress[i] || !b.ready || gone) return; dress[i] = kit.dress(b.r, lod, i > 4 ? 1 : 0, i % 5); };
   lods.forEach((l, i) => l && l.then(d => { lods[i] = d; if (on) wear(i, d); }));      // (not waited for by anything: whoever starts without theirs gets it when it comes)
 
   // ---- the ball, its streak, everybody's shadows, my ring, the arrow over whoever I'd pass to
@@ -73,13 +78,18 @@ export function makeView({ scene, camera, renderer, people, crowd = [], place = 
 
   // what everybody's posing looks at: one, reused
   const ctx = { play: false, owner: -1, bx: 0, by: R, bz: 0, bvy: 0, lookAt: -1, bodies, phase: '', goalBy: -1, scorer: -1, pt: 0, has: false }, V = { t: 0, me: -1, side: 0, match: null };
-  const st = { warm: 0, warmWhat: '', ms: 0, frames: 0 }, tape = new Tape(bodies.length); let bits = null, rp = null, back = null;
-  const things = () => bits || ((ON.party || ON.held || ON.daft) && !gone ? bits = new Bits({ on: ON, root, keep, bodies, ids, mat: vc, floor: FY, place, cols }) : null);
+  const st = { warm: 0, warmWhat: '', piece: 0, pieceWhat: '' }, tape = new Tape(bodies.length); let bits = null, rp = null, back = null;
+  // (what's thrown, held and dropped: made once play's on, out of sight, and only there once all of it's ready)
+  let made = null; const things = async (Q) => {
+    if (!(ON.party || ON.held || ON.daft)) return; while (!gone && !(V.on > 6)) await Q.frame(); await Q.do('bits', () => { made = new Bits({ on: ON, root, keep, bodies, ids, mat: vc, floor: FY, place, cols }); }); if (gone) return; await Q.list('things', made.make(opts.scran !== false)); await Promise.race([made.settled(), new Promise(r => setTimeout(r, 3000))]); if (gone) return;
+    const L = made.list(), M = []; for (const o of L) M.push(...Q.meshes(o)); await Q.shaders('', M); await Q.pictures('', M); await lull(); await Q.send(M); if (gone) return; for (const o of L) o.visible = false; bits = made;
+  };
   // (the place's own long shadows go under where people are drawn, js/levels/cage.js)
   const drawn = { men: bodies.map(() => ({ x: 0, z: 0, act: 'run', rad: 0.3, out: 0 })) };
   for (const b of bodies) if (b) b.before = (o, m) => { if (bits) bits.hold(o, m); };
-  // the crowd: where they stand (the place's own spots, behind the goals first: that's where the camera looks), what they are to anim.js
-  const spots = ((place && place.spots && place.spots.crowd) || [-6.2, -3.4, 3.4, 6.1].flatMap(x => [[x, -14.9, 0], [x, 14.9, PI]])), ends = [...spots.filter(s => abs(s[1]) > 14 && abs(s[0]) < 6.5), ...spots.filter(s => abs(s[1]) <= 14 && abs(s[1]) < 7)], stand = fans.map((_, i) => { const n = ends.length || 1, half = ends.filter(s => abs(s[1]) > 14), pick = i < half.length ? half[(i % 2 ? half.length - 1 - (i >> 1) : (i >> 1))] : ends[(i * 5) % n]; return { slot: 20 + i, id: '', side: i % 2, keeper: false, fan: true, x: pick[0], z: pick[1], vx: 0, vz: 0, face: pick[2], act: 'run', t: 0, sig: 0, stun: 0, out: 0, hs: 0, dx: 0, dt: 0, wait: i * 0.013 }; });
+  // the crowd: where they stand (the place's own spots, behind the goals first: that's where the camera looks)
+  const spots = ((place && place.spots && place.spots.crowd) || [-6.2, -3.4, 3.4, 6.1].flatMap(x => [[x, -14.9, 0], [x, 14.9, PI]])), by = (f, k) => spots.filter(f).sort((a, b) => k(a) - k(b)), A = by(q => q[1] < -14, q => abs(q[0])), Z = by(q => q[1] > 14, q => abs(q[0])), seat = []; for (let i = 0; i < 4; i++) for (const q of [A[i], Z[i]]) if (q) seat.push(q);
+  const fans = crowd.length && ON.crowd ? new Crowd(crowd, seat, FY) : null;
 
   // ---------------------------------------------------------------------------------------- the ball, as it's drawn
   // On somebody's foot it's rolled on by it: pushed out as their foot comes through (their gait's own step), caught up with by the next.
@@ -140,13 +150,12 @@ export function makeView({ scene, camera, renderer, people, crowd = [], place = 
 
   // ---------------------------------------------------------------------------------------- a frame
   function drawFrom(dt, m) {
-    if (ON.party) pile(m);
+    ctx.dt = dt; if (ON.party) pile(m);
     const b = m.ball; ctx.play = m.phase === 'play'; ctx.owner = b.owner; ctx.phase = m.phase; ctx.goalBy = m.phase === 'full' ? m.won : m.goalBy === undefined ? -1 : m.goalBy; ctx.scorer = m.scorer === undefined ? -1 : m.scorer; ctx.pt = m.pt || 0; ctx.bvy = b.vy; ctx.bx = b.x + (b.ox || 0); ctx.by = b.y + (b.oy || 0); ctx.bz = b.z + (b.oz || 0); ctx.lookAt = m.phase === 'goal' && ctx.pt > 0.8 ? ctx.scorer : -1; shI = 0; rgI = 0;
     for (let i = 0; i < bodies.length; i++) { const o = bodies[i], w = m.men[i]; if (!o || !w || !o.ready) continue; o.step(dt, w, ctx); hands(o, w, b.owner === i); shade(o.x, o.z, o.clip && !o.sat ? 1.5 : 1.25, o.jump); const D = drawn.men[i]; D.x = o.x; D.z = o.z; D.act = w.act; D.rad = w.rad; D.out = w.out; if (w.sig > 0) ring(o.x, o.z, 0.62 + 0.07 * sin(V.t * 9), 0xffb300); }
     drawBall(dt, m); shade(B.x, B.z, 0.42, B.y - R);
     if (bits) { bits.update(dt, m, shade); if (m.scr && m.scr.t > 0.7) ring(m.scr.x, m.scr.z, 0.42 + 0.05 * sin(V.t * 6), 0xffffff); }
-    // (the crowd: each of them ten times a second, a few a frame)
-    for (let i = 0; i < fans.length; i++) { const o = fans[i], w = stand[i]; if (!o || !o.ready) continue; w.wait += dt; if (w.wait >= 0.1 || o.first) { w.t += w.wait; o.step(min(0.2, w.wait), w, ctx); w.wait = 0; } shade(o.x, o.z, 1.1, 0); }
+    if (fans) fans.update(dt, ctx, shade);
     shadows.count = shI; shadows.instanceMatrix.needsUpdate = true;
   }
   const ringsOn = () => { rings.visible = rgI > 0; if (rgI) { rings.count = rgI; rings.instanceMatrix.needsUpdate = true; rings.instanceColor.needsUpdate = true; } };
@@ -156,14 +165,30 @@ export function makeView({ scene, camera, renderer, people, crowd = [], place = 
   // ---------------------------------------------------------------------------------------- got ready, a piece at a time (warm.js)
   async function warm() {
     const Q = new Warm(renderer, scene, camera, () => gone), cx = { ...ctx, play: true, bodies: all, bz: -3 }; st.steps = Q.steps;
-    // what's ours first: small, and the same for everybody. Then what's held, thrown and dropped
-    await Q.do('bits', things); if (gone) return; if (bits) await Q.list('things', bits.make(opts.scran !== false)); if (bits) await Promise.race([bits.settled(), new Promise(r => setTimeout(r, 3000))]); const ours = Q.meshes(root); arrow.visible = false; await Q.shaders('', ours); await Q.pictures('', ours); await Q.send(ours);
-    // then the people, one at a time: measured, their moves gone through, their pictures and shaders, their body itself, their own celebration
-    for (const [i, b] of all.entries()) { if (!b) continue; for (const t0 = performance.now(); !b.ready && !gone && performance.now() - t0 < 20000;) await Q.frame(); if (gone || !b.ready) continue; const id = whoIs(b.p), fan = i > 9;
-      await Q.list('moves ' + id, b.prepare(fan)); const l = await lods[i]; if (gone) return; await Q.do('bib ' + id, () => { wear(i, l); kit.level(dress[i], fan ? 2 : 1); }); const L = Q.meshes(b.r.group).filter(m => m.visible); await Q.pictures(id, L); await Q.shaders(id, L); await Q.list('body ' + id, b.rehearse(cx, cardOf(id).sig, fan)); await Q.send(L);
-      if (ON.party && !fan && CHEER[id]) { const P = [], G = new THREE.Group(); await Q.list('emote ' + id, b.learn(CHEER[id], P)); if (gone) return; G.visible = false; root.add(G); for (const p of P) G.add(p); const M = Q.meshes(G); await Q.shaders(id, M); await Q.pictures(id, M); await Q.send(M); for (const p of P) p.removeFromParent(); root.remove(G); } }
+    // what's ours first: small, and the same for everybody
+    const ours = Q.meshes(root); arrow.visible = false; await Q.shaders('', ours); await Q.pictures('', ours); await Q.send(ours);
+    // then the people, one at a time: measured, their moves gone through, their pictures and shaders, their body itself
+    for (const [i, b] of all.entries()) { if (!b) continue; for (const t0 = performance.now(); !b.ready && !gone && performance.now() - t0 < 20000;) await Q.frame(); if (gone || !b.ready) continue; const id = whoIs(b.p);
+      await Q.list('moves ' + id, b.prepare()); const l = await lods[i]; if (gone) return; await Q.do('bib ' + id, () => { wear(i, l); kit.level(dress[i], 1); }); const L = Q.meshes(b.r.group).filter(m => m.visible); await Q.pictures(id, L); await Q.shaders(id, L); await Q.list('body ' + id, b.rehearse(cx, cardOf(id).sig)); await Q.send(L); }
+    // whoever's at the fence
+    if (fans) { const c = await fans.load((k, f) => Q.do(k, f)); if (gone) return; if (c) { root.add(c); c.visible = false; const L = [c]; await Q.do('crowd map', () => renderer.initTexture(fans.map)); await Q.do('crowd poses', () => renderer.initTexture(fans.vat)); await Q.shaders('crowd', L); await Q.send(L); c.visible = true; } }
     if (bits) bits.clear(); for (const b of all) if (b) b.fresh();
+    if (ON.party) { CL.Q = new Warm(renderer, scene, camera, () => gone, true); st.steps2 = CL.Q.steps; for (const b of bodies) if (b && b.p.emote && b.p.emote.learnt === CHEER[whoIs(b.p)]) b.learnt = b.p.emote.learnt; const go = () => { CL.on = true; }; holdsFile().then(go, go); things(CL.Q).catch(e => console.warn('fives things', e)); }
     st.warm = Math.round(Q.longest * 10) / 10; st.warmWhat = Q.what;
+  }
+
+  // ---- everybody's own celebration, got ready while the match is on: a piece a frame, as the lobby does it (js/emotes.js warmOne). The two big pieces
+  // (their hands measured, the first moment of it) wait for the ball to be out of play. Whoever's just scored goes first. The line-up waits for none of it
+  const CL = { on: false, busy: false, big: false, o: null, g: null, wait: 0, half: new Map(), begun: new Set(), Q: null };
+  const calm = () => !!rp || (!!V.match && V.on > 6 && V.match.phase !== 'play'), lull = async () => { for (const t = V.on || 0; !gone && !calm() && (V.on || 0) < max(6, t + 10);) await CL.Q.frame(); };      // (calm: the ball's out of play, and it isn't the kick-off they came in on)
+  function *learn(o) { const id = ids[o.slot]; let n = 0; for (const _ of warmOne(o.p.emote, CHEER[id])) { CL.big = ++n < 2; yield; } CL.big = false; loadSfx('em_' + CHEER[id]); }
+  function ahead(dt, m) {
+    if (!CL.on || CL.busy || gone || (V.on < 6 && m.phase !== 'goal')) return; if (!CL.o) { let best = null, bs = -1; for (const o of bodies) { if (!o || !o.ready || o.learnt || !o.p.emote || !CHEER[ids[o.slot]]) continue; const w = m.men[o.slot], k = (m.phase === 'goal' && m.scorer === o.slot ? 20 : 0) + (o.slot === V.me ? 5 : 0) + (w.keeper ? 0 : 1 + o.slot % 5); if (k > bs) { bs = k; best = o; } } if (!best) { CL.on = false; return; } CL.o = best; CL.g = CL.half.get(best) || learn(best); CL.half.set(best, CL.g); CL.big = !CL.begun.has(best); CL.begun.add(best); CL.wait = 0; }
+    const o = CL.o; if (m.phase === 'goal' && m.scorer >= 0 && m.scorer !== o.slot && bodies[m.scorer] && !bodies[m.scorer].learnt) { CL.o = null; return; } CL.wait += dt; if (CL.big && !calm() && CL.wait < 8) return;
+    const t = performance.now(); let end = true; try { do { end = CL.g.next().done; } while (!end && !CL.big && performance.now() - t < 3); } catch (e) { console.warn('fives emote', e); o.learnt = 'no'; CL.o = null; return; } const ms = performance.now() - t; CL.Q.note(CHEER[ids[o.slot]], ms); if (ms > st.piece) { st.piece = ms; st.pieceWhat = CHEER[ids[o.slot]]; } if (!end) return;
+    // (then its things' pictures and shaders, one a frame, out of sight)
+    CL.busy = true; const G = new THREE.Group(), id = CHEER[ids[o.slot]], P = []; for (const [k, p] of o.p.emote.spare || []) if (k.startsWith(id + ':') && !p.parent) { P.push(p); G.add(p); } G.visible = false; root.add(G); const M = CL.Q.meshes(G); const done = () => { for (const p of P) if (p.parent === G) p.removeFromParent(); G.removeFromParent(); o.learnt = o.p.emote.learnt = id; CL.o = null; CL.busy = false; };
+    (async () => { await CL.Q.shaders(id, M); await CL.Q.pictures(id, M); await lull(); await CL.Q.send(M); })().then(done, done);
   }
 
   // ---- replays: the tape's cuts one after another, then back to the match
@@ -174,16 +199,16 @@ export function makeView({ scene, camera, renderer, people, crowd = [], place = 
     cam.wf = eye(c, cam.want, cam.wl, B, null, P); if (rp.cut) { cam.p.copy(cam.want); cam.l.copy(cam.wl); cam.fov = cam.wf; } else { const e = 1 - exp(-dt * 7); cam.p.lerp(cam.want, e); cam.l.lerp(cam.wl, e); cam.fov += (cam.wf - cam.fov) * e; } rp.cut = false; putCam(); levels(); return true;
   }
   function endBack() { rp = null; rewind(); cam.first = true; cam.kind = V.match ? V.match.phase : ''; cam.t = 2; V.did = -1; if (V.match && V.match.phase === 'goal') { drawFrom(0.016, V.match); pile(V.match); for (const o of bodies) if (o && (o.hx || o.hz)) { o.first = true; o.k = 1; } } }
-  function levels() { camera.getWorldPosition(_v3); const z = tan(camera.fov * PI / 360) / 0.5; for (let i = 0; i < all.length; i++) { const K = dress[i], b = all[i]; if (!K) { if (b && lods[i] && !lods[i].then) wear(i, lods[i]); continue; } if (i > 9) continue; const d = hypot(_v3.x - b.x, _v3.y - 1, _v3.z - b.z) * z; kit.level(K, d < NEAR * (K.lv ? 0.94 : 1.06) ? 0 : 1); } }
+  function levels() { camera.getWorldPosition(_v3); const z = tan(camera.fov * PI / 360) / 0.5; for (let i = 0; i < all.length; i++) { const K = dress[i], b = all[i]; if (!K) { if (b && lods[i] && !lods[i].then) wear(i, lods[i]); continue; } const d = hypot(_v3.x - b.x, _v3.y - 1, _v3.z - b.z) * z; kit.level(K, d < NEAR * (K.lv ? 0.94 : 1.06) ? 0 : 1); } }
   // a goal: their mates pile in on whoever scored, arms round them, all jumping; then they stand back and it's the scorer's own one
   const PHI = new Float32Array(10), orbit = (s) => s.yaw + 0.5 + max(0, cam.t - 1.25) * 0.16;
   function pile(m) {
     if (m.phase === 'full') { lineUp(m); return; } if (V.line) { V.line = false; for (const o of bodies) if (o) { o.fresh(); } }
-    const s = m.phase === 'goal' && m.scorer >= 0 ? bodies[m.scorer] : null, S = s ? m.men[m.scorer] : null, there = !!s && s.ready && !s.first && s.sp < 1.2 && m.pt > 0.7, own = !!s && !!s.emoting, sx = S ? S.x + (S.ox || 0) : 0, sz = S ? S.z + (S.oz || 0) : 0, orb = s ? orbit(s) : 0; let near = 0, N = 0;
+    const s = m.phase === 'goal' && m.scorer >= 0 ? bodies[m.scorer] : null, S = s ? m.men[m.scorer] : null, there = !!s && s.ready && !s.first && s.sp < 1.2 && m.pt > 0.7, own = !!s && (!!s.emoting || (V.did === m.scorer && s.party === 'knees')), sx = S ? S.x + (S.ox || 0) : 0, sz = S ? S.z + (S.oz || 0) : 0, orb = s ? orbit(s) : 0; let near = 0, N = 0;
     // (round them evenly, in the order they came, but not between them and the camera)
     if (there) for (let i = 0; i < 10; i++) { const o = bodies[i], w = m.men[i]; PHI[i] = -1; if (!o || o === s || w.side !== S.side || w.keeper || w.out > 0) continue; const x = w.x + (w.ox || 0) - sx, z = w.z + (w.oz || 0) - sz; if (hypot(x, z) > 2.3) continue; PHI[i] = ((atan2(x, z) - orb) % TAU + TAU) % TAU; N++; }
     for (let i = 0; i < bodies.length; i++) { const o = bodies[i], w = m.men[i]; if (!o || o === s) continue; o.hx = o.hz = 0; o.turnTo = null; o.party = ''; if (!there || PHI[i] < 0) continue; let k = 0; for (let q = 0; q < 10; q++) if (PHI[q] >= 0 && PHI[q] < PHI[i]) k++; const a = orb + (N > 1 ? 1.2 + (TAU - 2.4) * k / (N - 1) : clamp(PHI[i], 1.2, TAU - 1.2)); const r = own ? ROOM[s.emoting] || 1.45 : 0.6 * (s.kH + o.kH) / 2 + 0.06; o.hx = clamp(sx + sin(a) * r, -W + 0.35, W - 0.35) - w.x - (w.ox || 0); o.hz = clamp(sz + cos(a) * r, -L + 0.35, L - 0.35) - w.z - (w.oz || 0); o.turnTo = atan2(s.x - o.x, s.z - o.z); const at = hypot(o.x - s.x, o.z - s.z); if (own ? i % 3 === 0 : at < r + 0.4) o.party = own ? 'hop' : 'hug'; if (at < 1.2) near++; }
-    if (s) s.party = there && !own && near ? 'hop' : '';
+    if (s && s.party !== 'knees') s.party = there && !own && near ? 'hop' : '';
   }
   // full time: there they are in a row, whoever won, jumping about, the best of them out in front; the others behind, not
   function lineUp(m) {
@@ -192,22 +217,23 @@ export function makeView({ scene, camera, renderer, people, crowd = [], place = 
       const q = bodies[(1 - w1) * 5 + k]; if (q) { if (first) { q.still(); q.fresh(); } (q.spot || (q.spot = new THREE.Vector3())).set((k - 2) * 1.5 * s + 0.3, 0, s * (-1.4 - (k * 2 % 3) * 0.9)); q.turnTo = (w1 ? PI : 0) + ((k * 7) % 5 - 2) * 0.5; } }
   }
   // whoever scored, once they've stopped running: one of their own. At the end, the winners, one after another
+  const cheer = (o) => o.learnt === CHEER[ids[o.slot]] && o.emote(o.learnt);      // (not ready yet: down on their knees, arms out)
   function emotes(m) {
-    if (m.phase === 'goal') { const o = m.scorer >= 0 ? bodies[m.scorer] : null; if (o && m.pt > 2.3 && o.sp < 0.9 && !o.emoting && V.did !== m.scorer && m.men[m.scorer].side === m.goalBy) { V.did = m.scorer; o.emote(CHEER[ids[m.scorer]]); } }
-    else if (m.phase === 'full') { V.fullT = (V.fullT || 0) + V.dt; const i = (m.won === 1 ? 5 : 0) + (V.star || 0), o = bodies[i]; if (m.won >= 0 && V.fullT > 1 && V.did !== i && o && !o.emoting) { V.did = i; o.emote(CHEER[ids[i]]); } }
-    else { if (V.did !== -1) { V.did = -1; V.fullT = 0; for (const o of bodies) if (o && o.emoting) o.still(); } }
+    if (m.phase === 'goal') { const o = m.scorer >= 0 ? bodies[m.scorer] : null; if (o && m.pt > 2.3 && o.sp < 0.9 && !o.emoting && V.did !== m.scorer && m.men[m.scorer].side === m.goalBy) { V.did = m.scorer; if (!cheer(o)) { o.party = 'knees'; } } }
+    else if (m.phase === 'full') { V.fullT = (V.fullT || 0) + V.dt; const i = (m.won === 1 ? 5 : 0) + (V.star || 0), o = bodies[i]; if (m.won >= 0 && V.fullT > 1 && V.did !== i && o && !o.emoting) { V.did = i; cheer(o); } }
+    else { if (V.did !== -1) { V.did = -1; V.fullT = 0; for (const o of bodies) if (o) { if (o.emoting) o.still(); o.party = ''; } } }
   }
 
   const api = {
-    camera: true, stats: st, bodies, root, ball: B, cam,
+    camera: true, crowd: fans, stats: st, bodies, root, ball: B, cam,
     get replaying() { return !!rp; }, skipReplay() { if (rp) endBack(); },
     // the last goal again: -> how many seconds it takes (0: nothing worth showing). Keep calling update; view.replaying goes false when it's over
     replay(o = {}) { const cuts = on && !rp ? tape.cuts() : null; if (!cuts) return 0; if (o.cuts) cuts.length = min(cuts.length, o.cuts); const by = tape.by >= 0 ? tape.by : 0, e = B.z > 0 ? 1 : -1; rp = { cuts, i: 0, t: cuts[0].from, cut: true, at: { slot: by, x: 0, z: 0, gx: clamp(B.x, -GW, GW), gz: e, side: 1 } }; rewind(); return lasts(cuts); },
     headY(slot) { const b = bodies[slot]; return b && b.ready && !b.first ? b.headY : 1.75; },
     get ready() { return all.every(b => !b || b.ready); },
     update(dt, match, meSlot = -1) {
-      if (!match) return; dt = clamp(dt || 0, 0, 0.1); if (!on) { show(true); things(); if (place && place.follow) place.follow(drawn); } V.t += dt; V.dt = dt; V.match = match; V.me = meSlot; V.side = meSlot >= 0 ? (meSlot >= 5 ? 1 : 0) : 0;
-      if (rp && playBack(dt, match)) return;
+      if (!match) return; dt = clamp(dt || 0, 0, 0.1); if (!on) { show(true); if (place && place.follow) place.follow(drawn); } V.t += dt; V.on = (V.on || 0) + dt; V.dt = dt; V.match = match; V.me = meSlot; V.side = meSlot >= 0 ? (meSlot >= 5 ? 1 : 0) : 0;
+      ahead(dt, match); if (rp && playBack(dt, match)) return;
       drawFrom(dt, match); tape.rec(dt, match); emotes(match);
       const me = meSlot >= 0 ? bodies[meSlot] : null; if (me && me.ready && match.phase !== 'full' && !(match.men[meSlot].out > 0)) ring(me.x, me.z, 0.5, 0xffe14a); ringsOn();
       // (who a pass would go to: asked ten times a second)
@@ -220,7 +246,7 @@ export function makeView({ scene, camera, renderer, people, crowd = [], place = 
     warm() { return warming || (warming = warm().catch(e => console.warn('fives warm', e))); },
     dispose() {
       gone = true; show(true); people.forEach((p, i) => { if (p) p.c.rag.group.visible = seen[i]; });
-      rp = null; if (place && place.follow && on) place.follow(null); if (bits) bits.dispose(); for (const b of all) if (b) b.dispose(); kit.dispose(); people.forEach((p, i) => { if (!p) return; if (p.c.fx && fxWas[i] !== null) p.c.fx.visible = fxWas[i]; p.noTag = false; }); if (camera.fov !== fovWas) { camera.fov = fovWas; camera.updateProjectionMatrix(); }
+      rp = null; if (place && place.follow && on) place.follow(null); if (made) made.dispose(); if (fans) fans.dispose(); for (const b of all) if (b) b.dispose(); kit.dispose(); people.forEach((p, i) => { if (!p) return; if (p.c.fx && fxWas[i] !== null) p.c.fx.visible = fxWas[i]; p.noTag = false; }); if (camera.fov !== fovWas) { camera.fov = fovWas; camera.updateProjectionMatrix(); }
       scene.remove(root); shadows.dispose(); rings.dispose(); for (const o of mine) o.dispose(); mine.length = 0; root.clear(); forget();
     },
   };
