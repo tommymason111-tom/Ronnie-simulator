@@ -115,10 +115,12 @@ export const emoteStats = { built: 0, spare: 0, hands: 0, warmMs: 0, ready: fals
 const warmQ = new Set();
 function dropProp(p) { p.traverse(o => { if (o.geometry && !o.geometry.userData.shared && !o.isSprite) o.geometry.dispose(); }); }      // (a sprite's shape is every sprite's: three.js shares it)
 // a read-only look-alike of an object (and of everything reached through it): reads go to the real one, changes go nowhere
-const _ro = new WeakMap(), _isRo = new WeakSet();
+// (the body's own points are handed over as they are: nothing writes to those, and an emote that reads its way round a whole skin (Noah's belly, the print
+// on Lewis's bib) took ten times as long through a look-alike: 300 ms in one piece)
+const _ro = new WeakMap(), _isRo = new WeakSet(), RAW = new WeakSet(), rawBody = (r) => { for (const g of [r.mesh.geometry, r.qlod && r.qlod.base]) if (g) for (const k in g.attributes) RAW.add(g.attributes[k]); if (r.mesh.geometry.index) RAW.add(r.mesh.geometry.index); };
 function readOnly(o) {
   if (o === null || (typeof o !== 'object' && typeof o !== 'function') || _isRo.has(o)) return o;
-  if (typeof o === 'function' || o instanceof Map || o instanceof Set || o instanceof WeakMap || ArrayBuffer.isView(o) || (typeof Node !== 'undefined' && o instanceof Node) || (typeof ImageBitmap !== 'undefined' && o instanceof ImageBitmap)) return o;
+  if (typeof o === 'function' || RAW.has(o) || o instanceof Map || o instanceof Set || o instanceof WeakMap || ArrayBuffer.isView(o) || (typeof Node !== 'undefined' && o instanceof Node) || (typeof ImageBitmap !== 'undefined' && o instanceof ImageBitmap)) return o;
   let p = _ro.get(o); if (p) return p;
   p = new Proxy(o, { get: (t, k) => { const v = Reflect.get(t, k); const d = Object.getOwnPropertyDescriptor(t, k); return d && !d.configurable && !d.writable ? v : readOnly(v); },
     set: () => true, deleteProperty: () => true, defineProperty: () => true });
@@ -128,7 +130,7 @@ const NOOP = () => {};
 // one emote played through on a stand-in, a quarter second at a time: yields after each moment
 function* harvest(ep, id) {
   const e = emoteInfo(id); if (!e || typeof ep[id] !== 'function') return;
-  const sp = ep.spare || (ep.spare = new Map()), scene = new THREE.Group();
+  const sp = ep.spare || (ep.spare = new Map()), scene = new THREE.Group(); rawBody(ep.c.rag);
   const d = Object.create(EmotePlayer.prototype);
   Object.assign(d, { warm: true, c: readOnly(ep.c), scene, props: {}, marks: new Proxy({}, { get: () => true, set: () => true }), id, dur: e.dur, t: 0, w: 1, lastBeat: -1, holding: null, glasses: null, undo: null,
     onWord: null, onSong: null, onLyric: NOOP, at: NOOP, say: NOOP, onStop: NOOP, inHand: NOOP, placeInHand: NOOP, holdGlass: NOOP, stop: NOOP, hide: NOOP, clearProps: NOOP, unstretch: NOOP });
@@ -152,6 +154,11 @@ export function warmEmotes(ms = 1) {
       if (performance.now() - t0 > ms) { emoteStats.warmMs += performance.now() - t0; return true; } }
   }
   emoteStats.warmMs += performance.now() - t0; emoteStats.ready = true; return false;
+}
+// just the one emote for just this body, a moment a turn, for whoever's asking (5-a-side: js/fives/view.js, while the match is on): its clothes, then its props
+export function* warmOne(ep, id) {
+  const r = ep.c && ep.c.rag; if (!r || !r.mesh || !r.pose) return; if (r.handPose && !ep.anat) { ep.anat = anatomy(r); yield; } ep.warmed = ep.warmed || new Set(); if (ep.warmed.has(id)) return;
+  for (const g = harvest(ep, id); ;) { while (kitBusy()) { warmKit(2); yield; } if (g.next().done) break; yield; } ep.warmed.add(id);
 }
 export class EmotePlayer {
   constructor(c, scene, onWord, onSong, onLyric) {

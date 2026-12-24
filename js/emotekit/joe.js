@@ -56,18 +56,18 @@ function shape(r) {
   const names = r.bones.map(b => b.name || ''), coarse = r.rig && r.rig.coarse, of = names.map((_, i) => { const c = coarse ? coarse[i] : i, nm = names[c] || '', d = r.defs[c];
     if (/^(foot|toe)_/.test(nm)) return nm.endsWith('l') ? 'footL' : 'footR'; if (/^neck/.test(nm)) return 'head'; if (/^spine/.test(nm)) return 'spine'; if (/^thigh/.test(nm)) return nm.endsWith('l') ? 'uLegL' : 'uLegR';
     if (/^(hand|fingers|middle|thumb|index|ring|pinky)/.test(nm)) return 'hand' + (/_l|l$/.test(nm) ? 'L' : 'R'); return d ? d.name : ''; });
-  const dirs = []; for (const x of [-0.7, 0, 0.7]) for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, c = Math.sqrt(1 - x * x); dirs.push([x, Math.sin(a) * c, Math.cos(a) * c]); }
-  const best = {}, hands = { L: 0, R: 0 }, A = anatomy(r), knee = { L: 0, R: 0 }, arm = { L: 0, R: 0 };
+  const SN = new Float64Array(16), CS = new Float64Array(16), KN = {}; for (let k = 0; k < 16; k++) { SN[k] = Math.sin(k * Math.PI / 8); CS[k] = Math.cos(k * Math.PI / 8); } for (const S of ['L', 'R']) { const a = D['lLeg' + S].a; KN['uLeg' + S] = KN['lLeg' + S] = { S, y: a.y, z: a.z }; }
+  const best = {}, hands = { L: 0, R: 0 }, A = anatomy(r), knee = { L: 0, R: 0 }, arm = { L: 0, R: 0 }, cp = (v) => new THREE.Vector3().copy(v), HN = {}, UA = {}; for (const S of ['L', 'R']) { const H = A && A.hands[S], u = D['uArm' + S]; HN[S] = H ? { wrist: cp(H.wrist), along: cp(H.along), palm: cp(H.palm) } : null; UA[S] = { a: cp(u.a), dir: cp(u.dir) }; }      // (read once: this goes over every point of him)
   for (let i = 0; i < n; i++) {
     let w = 0, j = 0; for (let k = 0; k < 4; k++) if (sw[i * 4 + k] > w) { w = sw[i * 4 + k]; j = si[i * 4 + k]; }
     let p = of[j]; const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2]; if (!p) continue;
-    if (p === 'handL' || p === 'handR' || p === 'lArmL' || p === 'lArmR') { const S = p.slice(-1), H = A && A.hands[S]; if (H) { _v.set(x, y, z).sub(H.wrist); if (_v.dot(H.along) > 0) hands[S] = Math.max(hands[S], _v.dot(H.palm)); } continue; }
-    if (p === 'uArmL' || p === 'uArmR') { const u = D[p], S = p.slice(-1); _v.set(x, y, z).sub(u.a); const l = _v.dot(u.dir); if (l > 0.02 && l < 0.12) arm[S] = Math.max(arm[S], Math.sqrt(Math.max(0, _v.lengthSq() - l * l))); continue; }
+    if (p === 'handL' || p === 'handR' || p === 'lArmL' || p === 'lArmR') { const S = p.slice(-1), H = HN[S]; if (H) { _v.set(x, y, z).sub(H.wrist); if (_v.dot(H.along) > 0) hands[S] = Math.max(hands[S], _v.dot(H.palm)); } continue; }
+    if (p === 'uArmL' || p === 'uArmR') { const S = p.slice(-1), u = UA[S]; _v.set(x, y, z).sub(u.a); const l = _v.dot(u.dir); if (l > 0.02 && l < 0.12) arm[S] = Math.max(arm[S], Math.sqrt(Math.max(0, _v.lengthSq() - l * l))); continue; }
     if (PARTS.indexOf(p) < 0) continue;
-    const S = p.slice(-1); if (/Leg/.test(p) && Math.abs(y - D['lLeg' + S].a.y) < 0.04) knee[S] = Math.max(knee[S], z - D['lLeg' + S].a.z);
-    const b = best[p] || (best[p] = dirs.map(() => [-Infinity, -1])); for (let k = 0; k < dirs.length; k++) { const d = dirs[k], v = d[0] * x + d[1] * y + d[2] * z; if (v > b[k][0]) { b[k][0] = v; b[k][1] = i; } }
+    const K = KN[p]; if (K && Math.abs(y - K.y) < 0.04) knee[K.S] = Math.max(knee[K.S], z - K.z);
+    const b = best[p] || (best[p] = { v: new Float64Array(48).fill(-Infinity), i: new Int32Array(48).fill(-1) }), V = b.v, I = b.i; for (let k = 0; k < 16; k++) { const u = SN[k] * y + CS[k] * z, c = u * 0.7141428428542850, l = c - 0.7 * x, m = c + 0.7 * x; if (l > V[k]) { V[k] = l; I[k] = i; } if (u > V[k + 16]) { V[k + 16] = u; I[k + 16] = i; } if (m > V[k + 32]) { V[k + 32] = m; I[k + 32] = i; } }      // (the 48 ways out: 16 round, tipped to each side)
   }
-  s = { hull: {}, palm: hands, knee, D, arm }; for (const p of PARTS) { const u = new Set((best[p] || []).map(b => b[1])); s.hull[p] = [...u].filter(i => i >= 0).map(i => new THREE.Vector3(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2])); }
+  s = { hull: {}, palm: hands, knee, D, arm }; for (const p of PARTS) { const u = new Set(best[p] ? best[p].i : []); s.hull[p] = [...u].filter(i => i >= 0).map(i => new THREE.Vector3(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2])); }
   SHAPES.set(key, s); return s;
 }
 // his pose worked out this frame (ragdoll.js computeFK's own sums, the whole body turned round by `spin` as emotes.js does
