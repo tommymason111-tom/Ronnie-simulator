@@ -69,6 +69,7 @@
     return o.apply(console, arguments); }; });
   window.addEventListener('error', function (e) {
     if (e && e.target && e.target !== window && (e.target.src || e.target.href)) return;      // (a file that didn't load: not a crash of ours)
+    if (e && !e.error && /^ResizeObserver loop/.test(e.message || '')) return;      // (the browser's note that something was resized twice in one frame: nothing's wrong)
     var err = e && e.error; send('error', (err && err.message) || (e && e.message) || 'error', stack(err) || ((e && e.filename ? String(e.filename).split('/').pop().split('?')[0] : '') + ':' + (e && e.lineno || 0)));
   });
   window.addEventListener('unhandledrejection', function (e) { var r = e && e.reason; send('promise', (r && r.message) || String(r), stack(r)); });
