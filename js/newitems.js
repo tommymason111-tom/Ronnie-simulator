@@ -250,8 +250,8 @@ function foodLook(map, inside, uSpec) {
     .replace('#include <color_fragment>', '#if defined( USE_COLOR )\ndiffuseColor.rgb *= mix(vec3(1.0), vColor, nIn);\n#endif'); };
   m.customProgramCacheKey = () => 'food-surface-map-inside'; m.userData.keep = true; m.userData.newFood = true; return m;
 }
-// the kinds of material the new food and cans are drawn in, wearing whatever picture's given: for a renderer to have their shaders before any of them's here (the title's Ronnie)
-export const foodKinds = (map) => !NEW_ON ? [] : [foodLook(map, map, { value: 1 }), new THREE.MeshStandardMaterial({ map, metalness: 0.75, roughness: 0.3 })].map((m, i) => { m.userData.kind = i ? 0 : 1; return m; });
+// what the new food's drawn in, wearing whatever pictures it's given: for a renderer to have its shader before any of it's here (the title's Ronnie)
+export const foodStand = (map, inside) => NEW_ON ? foodLook(map, inside, { value: 1 }) : null;
 
 // and the food's models a game before it fetched are let go of too (foods.js restFood), but not one a place shows in its
 // displays or its mess: fetched again when there's food about

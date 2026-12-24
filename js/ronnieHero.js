@@ -18,7 +18,7 @@ import { itemSoon } from './foods.js';
 import { breath, goFirst } from './breath.js';
 import { settled } from './drawturns.js';
 import { onChip } from './roomlight.js';
-import { foodKinds } from './newitems.js';
+import { foodStand, specOf, ready } from './newitems.js';
 import { XRControllerModelFactory } from 'three/addons/webxr/XRControllerModelFactory.js';
 import { XRHandModelFactory } from 'three/addons/webxr/XRHandModelFactory.js';
 import { DomPanel } from './vrdom.js';
@@ -72,10 +72,10 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
   renderer.setSize(W(), H(), false);
   renderer.xr.enabled = true;
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
-  // (left: nobody wants him any more, a game's begun. onShow: waits while he isn't being drawn, the title's behind another screen say; false once he's
+  // (left: nobody wants him any more, a game's begun. onShow: waits while he isn't being drawn, the title's behind another screen say (idle: five seconds of that will do); false once he's
   // stopped. noted: whatever has his renderer look at the food, with what it hooks on noted: HOOKS)
-  let running = true, stopped = false, showing = false, waiting = []; const left = () => stopped || !!(document.getElementById('start') || holder).classList.contains('gone');
-  const wake = () => { const w = waiting; waiting = []; for (const f of w) f(); }, onShow = async () => { while (!stopped && !(running && showing)) await new Promise(r => waiting.push(r)); return !stopped; };
+  let running = true, stopped = false, showing = false, idle = false, restT = 0, waiting = []; const left = () => stopped || !!(document.getElementById('start') || holder).classList.contains('gone');
+  const wake = () => { const w = waiting; waiting = []; for (const f of w) f(); }, onShow = async (rest = false) => { while (!stopped && !((showing || here) && (running || rest && idle))) await new Promise(r => waiting.push(r)); return !stopped; };
   const noted = (f) => { HOOKS = hooks; try { return f(); } finally { HOOKS = null; } };
   const canvas = renderer.domElement; canvas.style.cssText = 'width:100%;height:100%;display:block;touch-action:none;cursor:grab';
   const scene = new THREE.Scene();
@@ -95,8 +95,10 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
     SPOTS.forEach((p, i) => { const r = RING[i % 6]; p.set(r[0] * 0.334 * Math.min(L.wide, L.spread || 1.75), EYE_Y + r[1] * L.ry, 0.24); }); fadeU.value.set(0.07, 0.25); }
 
   // ---- his looks: skin, the inside of his mouth, his tongue ----
-  const blank = new THREE.DataTexture(new Uint8Array([200, 190, 255, 255]), 1, 1), tongueMat = new THREE.MeshStandardMaterial({ color: 0xb8434f, roughness: 0.5 }); blank.needsUpdate = true;      // (blank: till his own pictures come)
-  const mat = new THREE.MeshStandardMaterial({ map: blank, normalMap: blank, roughness: 0.75, metalness: 0 });
+  // (blank: one dot, read by the chip the way the picture it stands in for will be: some build that into the shader too)
+  const blank = (sharp, colour = true) => { const t = new THREE.DataTexture(new Uint8Array([200, 190, 255, 255]), 1, 1); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = sharp; if (colour) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
+  const tongueMat = new THREE.MeshStandardMaterial({ color: 0xb8434f, roughness: 0.5 });
+  const mat = new THREE.MeshStandardMaterial({ map: blank(1), normalMap: blank(1, false), roughness: 0.75, metalness: 0 });
   // only his body fades out, right at the bottom of the shirt (the food never fades)
   mat.transparent = true;
   const fadeU = { value: new THREE.Vector2(-1, -0.9) };
@@ -110,16 +112,24 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vBodyY;\nvarying float vCrease;\nvarying vec4 vClean;\nuniform vec2 uFade;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, nonPerturbedNormal, vClean.a));').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.a = opacity;\ndiffuseColor.rgb = mix(diffuseColor.rgb, vClean.rgb * (1.0 + 0.07 * (fract(sin(dot(floor(vMapUv * 1024.0), vec2(12.9898, 78.233))) * 43758.5453) - 0.5)), vClean.a);\ndiffuseColor.rgb *= 1.0 - 0.38 * clamp(vCrease, 0.0, 1.0);').replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a *= smoothstep(uFade.x, uFade.y, vBodyY);');
   };
   const dark = new THREE.MeshBasicMaterial({ color: 0x2a0606, side: THREE.BackSide });
+  let fi = Math.floor(Math.random() * FOODS.length);
+  let fc = 0; const nextType = () => (++fc % 7 === 0 ? 'broccoli' : FOODS[fi++ % FOODS.length]);      // (now and then a bad one: he spits it out)
+  // (what's round him to begin with. here: its models are all in already, back from a game: it's made alongside him, so he comes with it)
+  const first = Array.from({ length: layout ? 6 : 3 }, nextType), here = first.every(t => { const q = specOf(t); return q && ready(q.model); }), food = foodStand(blank(8), blank(4)); let foodIn = null;
   // HIS SHADERS, WHILE HIS HEAD'S ON ITS WAY: they were most of the wait for his first picture (over half a second of the page standing still, on a slow machine many), and
   // they go by what kind of thing's drawn, not by its points. So two triangles of each kind, him first and then the food, are drawn into one dot nobody sees
   let lost = false, healing = false, deadT = 0, still = false;      // (still: he holds still, the page doesn't, while the chip's making the food's first shader ready: a frame drawn meanwhile would wait for it)
   const oneDot = () => { const k = 1 / renderer.getPixelRatio(); renderer.setScissor(0, 0, k, k); renderer.setScissorTest(true); try { noted(() => renderer.render(scene, camera)); } finally { renderer.setScissorTest(false); } };
   const standIns = async (mats, rt = null) => { const G = new THREE.Group(), F = (a, n) => new THREE.Float32BufferAttribute(a, n), six = (v) => [].concat(...Array(6).fill(v));
-    for (const m of mats) { const g = new THREE.BufferGeometry(), food = !!m.userData.kind, own = m === mat; g.setAttribute('position', F([-9, -9, 0, 9, -9, 0, 0, 9, 0, 9, -9, 0, -9, -9, 0, 0, 9, 0], 3)); g.setAttribute('normal', F(six([0, 0, 1]), 3)); g.setAttribute('uv', F(six([0.5, 0.5]), 2));
-      if (food) { g.setAttribute('color', F(six([1, 1, 1]), 3)); g.setAttribute('surf', F(six([0.4, 0.4]), 2)); } if (own) { g.setAttribute('aClean', F(six([1, 1, 1, 0]), 4)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(six([0, 1, 0, 0]), 4)); g.setAttribute('skinWeight', F(six([1, 0, 0, 0]), 4)); } else g.setIndex([0, 1, 2, 3, 4, 5]);
+    for (const m of mats) { const g = new THREE.BufferGeometry(), own = m === mat; g.setAttribute('position', F([-9, -9, 0, 9, -9, 0, 0, 9, 0, 9, -9, 0, -9, -9, 0, 0, 9, 0], 3)); g.setAttribute('normal', F(six([0, 0, 1]), 3)); g.setAttribute('uv', F(six([0.5, 0.5]), 2));
+      if (m === food) { g.setAttribute('color', F(six([1, 1, 1]), 3)); g.setAttribute('surf', F(six([0.4, 0.4]), 2)); } if (own) { g.setAttribute('aClean', F(six([1, 1, 1, 0]), 4)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(six([0, 1, 0, 0]), 4)); g.setAttribute('skinWeight', F(six([1, 0, 0, 0]), 4)); } else g.setIndex([0, 1, 2, 3, 4, 5]);
       const o = own ? new THREE.SkinnedMesh(g, m) : new THREE.Mesh(g, m); if (own) { const A = new THREE.Bone(), B = new THREE.Bone(); A.add(B); o.add(A); o.bind(new THREE.Skeleton([A, B])); } o.frustumCulled = false; G.add(o); }
-    await onChip(renderer, G, camera, left, scene, noted); if (left() || lost) return; world.visible = false; scene.add(G); if (rt) { still = true; renderer.setRenderTarget(rt); } try { oneDot(); } finally { if (rt) renderer.setRenderTarget(null); scene.remove(G); world.visible = true; for (const o of G.children) { o.geometry.dispose(); if (o.skeleton) o.skeleton.dispose(); } } try { await settled(renderer, 4000); } finally { if (rt) { still = false; rt.dispose(); } } };
-  const early = (async () => { await standIns([mat, dark, tongueMat]); })().catch(e => console.warn('his shaders', e));
+    await onChip(renderer, G, camera, left, scene, noted); await dotOf(G, rt); for (const o of G.children) { o.geometry.dispose(); if (o.skeleton) o.skeleton.dispose(); } };
+  // (one thing alone drawn into one dot, and the chip let finish. rt: into that, and he holds still meanwhile; else his own canvas, before it's on the page)
+  const dotOf = async (G, rt) => { if (left() || lost) return; world.visible = false; scene.add(G); if (rt) { still = true; renderer.setRenderTarget(rt); }
+    try { oneDot(); } finally { if (rt) renderer.setRenderTarget(null); scene.remove(G); world.visible = true; } try { await settled(renderer, 4000); } finally { still = false; } };
+  let off = null; const offPage = () => { if (!off) { off = new THREE.WebGLRenderTarget(8, 8, { samples: 4, colorSpace: THREE.SRGBColorSpace }); off.isXRRenderTarget = true; } return off; };      // (drawn on as if it was his canvas, so with the same shaders)
+  const oops = (e) => console.warn('his shaders', e); let line = standIns([mat, dark, tongueMat]).catch(oops); if (here && food) line = foodIn = line.then(() => standIns([food])).catch(oops); const early = line;      // (line: one after another)
 
   const file = await new THREE.FileLoader().setResponseType('arraybuffer').loadAsync('./assets/ronnie_head.glb'), over = goFirst('ronnie'), fed = goFirst('his food', 6000);
   const gltf = await new GLTFLoader().parseAsync(file, './assets/');
@@ -168,20 +178,17 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
   if (layout) for (let i = 0; i < 3; i++) SPOTS.push(new THREE.Vector3());
   const box3 = new THREE.Box3(), size3 = new THREE.Vector3();      // (how big the food round him is drawn. On the new title a long bit (a hot dog) is drawn smaller, so it turns round without going off the side)
   const TRAY = (o) => { if (!L) return 1.55; if (!o.userData.rad) { const k = o.scale.x, q = o.quaternion.clone(); o.scale.setScalar(1); o.quaternion.identity(); box3.setFromObject(o).getSize(size3); o.userData.rad = Math.max(0.02, Math.hypot(size3.x, size3.z) / 2, size3.y / 2); o.scale.setScalar(k); o.quaternion.copy(q); } return Math.min(L.tray, 0.118 * Math.min(L.wide, 1.3) / o.userData.rad); };
-  let fi = Math.floor(Math.random() * FOODS.length);
-  let fc = 0; const nextType = () => (++fc % 7 === 0 ? 'broccoli' : FOODS[fi++ % FOODS.length]);      // (now and then a bad one: he spits it out)
   // A PIECE, WITHOUT STOPPING THE PAGE: its place on the tray is kept by an empty one while it's made (its model fetched, its shape worked out a bit at
   // a time, its shader and picture on the chip), then it pops in. Six of them made at once was the most of a second, the first thing anybody saw
   const makeFood = (type) => { const o = new THREE.Group(); Object.assign(o.userData, { type, wait: true, pop: 0 }); o.scale.setScalar(0.01); world.add(o); o.userData.made = serve(o).catch(e => { console.warn('the title\'s food', e); return false; }); return o; };
-  const kinds = foodKinds(blank), had = []; let line = Promise.resolve();
-  const kindIn = (i) => had[i] || !kinds[i] ? had[i] : (had[i] = line = line.then(async () => { if (!await onShow()) return; const rt = new THREE.WebGLRenderTarget(8, 8, { samples: 4, colorSpace: THREE.SRGBColorSpace }); rt.isXRRenderTarget = true;      // (drawn as if it was his canvas: the same shader)
-    await standIns([kinds[i]], rt); }));
-  async function serve(place) { const type = place.userData.type, kind = kindIn(type === 'can' ? 1 : 0), it = await itemSoon(type, 0, onShow); if (!it) return false; await kind; const o = it.obj, m = o.children[0];      // (no golden food: the owner took it out)
+  const foodReady = () => foodIn || !food ? foodIn : (foodIn = line = line.then(async () => { if (await onShow()) await standIns([food], offPage()); }).catch(oops));
+  async function serve(place) { const type = place.userData.type, shader = type === 'can' ? null : foodReady(), it = await itemSoon(type, 0, () => onShow(true)); if (!it) return false; await shader; const o = it.obj, m = o.children[0];      // (no golden food: the owner took it out)
     if (m) m.scale.setScalar(1);      // (no in-game glow or extra size on the title screen)
-    await onChip(renderer, m && m.isLOD ? m.levels[0].object : o, camera, left, scene, noted); if (!await onShow()) return false; const i = tray.indexOf(place); if (i < 0) return false;
-    Object.assign(o.userData, { type, bites: type === 'can' ? 1 : 3, home: place.userData.home, pop: 0, wait: false }); o.position.copy(place.position); o.scale.setScalar(0.01); world.remove(place); world.add(o); tray[i] = o; return true; }
+    await onChip(renderer, m && m.isLOD ? m.levels[0].object : o, camera, left, scene, noted); if (!await onShow()) return false; if (type === 'can') { o.position.set(0, EYE_Y, 0); o.scale.setScalar(1); await (line = line.then(() => dotOf(o, showing ? offPage() : null)).catch(oops)); }      // (the one that isn't food)
+    if (!await onShow()) return false; const i = tray.indexOf(place); if (i < 0) return false;
+    Object.assign(o.userData, { type, bites: type === 'can' ? 1 : 3, home: place.userData.home, pop: showing ? 0 : 1, wait: false }); o.position.copy(place.position); o.scale.setScalar(showing ? 0.01 : TRAY(o)); world.remove(place); world.add(o); tray[i] = o; return true; }
   if (layout) frameUp();
-  const tray = SPOTS.map((p) => { const o = makeFood(nextType()); o.position.copy(p); o.userData.home = p; return o; }); Promise.all(tray.map(o => o.userData.made)).then(fed);
+  const tray = SPOTS.map((p, i) => { const o = makeFood(first[i]); o.position.copy(p); o.userData.home = p; return o; }); Promise.all(tray.map(o => o.userData.made)).then(fed);
 
   // ---- animation state ----
   const knock = { x: { x: 0, v: 0 }, y: { x: 0, v: 0 }, z: { x: 0, v: 0 } }; let asleep = false, sleepK = 0;
@@ -645,11 +652,11 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
   // for over half a second while the chip caught up, on a slow one for many)
   await early; await sent; try { if (!left() && !lost) { oneDot(); await settled(renderer, 4000); } } catch (e) { console.warn('his first picture', e); }
   last = performance.now(); showing = true; over(); holder.appendChild(canvas); wake(); lost = lost || renderer.getContext().isContextLost(); if (lost) deadCheck(); renderer.setAnimationLoop(frame);
-  function pause() { if (renderer.xr.isPresenting) return; fed();
+  function pause() { if (renderer.xr.isPresenting) return; fed(); clearTimeout(restT); restT = setTimeout(() => { idle = true; wake(); }, 5000);      // (the page he's behind has the first of it: his food's shapes are finished after that, ready for when he's back)
     if (diving) { diving = null; jawOpen = jawTarget = nod = 0; for (const o of tray) o.position.copy(o.userData.home); reframe = !!layout; }      // (he's himself again next time)
     for (const c of crumbList) world.remove(c); crumbList.length = 0; if (eating) { world.remove(eating.o); eating = null; jawTarget = 0; }      // (nothing left over, mid-bite, when the menu moves on)
     if (running) { running = false; renderer.setAnimationLoop(null); } }
-  function resume() { if (!running && !stopped) { reframe = !!layout; running = true; last = performance.now(); renderer.setAnimationLoop(frame); wake(); } }
+  function resume() { if (!running && !stopped) { clearTimeout(restT); idle = false; reframe = !!layout; running = true; last = performance.now(); renderer.setAnimationLoop(frame); wake(); } }
   // PLAY in VR: keep drawing him in the headset while the level loads, until the
   // game takes the session over (window.__menuVRRelease, called by main.js)
   let disposed = false;
@@ -658,7 +665,7 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
     ready: true,
     canvas,
     stop() {
-      canvas.remove(); stopped = true; wake(); fed(); skinJpeg = null; clearTimeout(deadT); document.removeEventListener('visibilitychange', deadCheck);
+      canvas.remove(); stopped = true; clearTimeout(restT); wake(); fed(); skinJpeg = null; clearTimeout(deadT); document.removeEventListener('visibilitychange', deadCheck);
       if (handing && renderer.xr.isPresenting) { panel.visible = false; menu.hide(); say('LOADING…', 30); showLoadArt(); return; }
       if (disposed) return; disposed = true;      // (stopped again, back from a game (menu.js __menuBack): the VR hand-off's renderer goes then)
       running = false; renderer.setAnimationLoop(null); canvas.width = canvas.height = 1;      // (tiny first: once its context's lost an iPhone keeps the picture it had till it gets round to the canvas)

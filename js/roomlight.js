@@ -4,7 +4,8 @@
 // waits for everything the graphics chip's been given. So both are done here a bit at a time, and nothing's asked of the chip
 // while it's busy (js/drawturns.js settled).
 //   shadersIn(r, scene, cam, gone, into)   every shader that scene needs, ready to draw with (into: it's a thing going into that scene, by its lights)
-//   onChip(r, scene, cam, gone, into, by)  those, then every picture it's drawn with sent, one a turn (by: runs whatever touches the renderer)
+//   onChip(r, scene, cam, gone, into, by)  those, then every picture it's drawn with sent, one a turn (by: runs whatever touches the renderer). The chip may still be at it
+//                                    after
 //   roomLight(r, gone)               a room's soft light for its shiny things (a render target: its .texture is scene.environment);
 //                                    null if the page was left meanwhile (gone())
 //   onLoan(r, env, back)             a renderer somebody else's page draws with for a while (the locker's guns, with the people's: a second
@@ -18,11 +19,11 @@ export async function shadersIn(r, scene, cam, gone = never, into = null) { cons
 export async function onChip(r, scene, cam, gone = never, into = null, by = (f) => f()) {
   await by(() => shadersIn(r, scene, cam, gone, into)); const T = new Set(), add = (t) => { if (t && t.isTexture && !t.isRenderTargetTexture && t.image) T.add(t); };
   scene.traverse(o => { for (const m of [].concat(o.material || [])) { for (const v of Object.values(m)) add(v); for (const u of Object.values(r.properties.get(m).uniforms || {})) add(u && u.value); } });
-  for (const t of T) { if (t.image.decode) await t.image.decode().catch(() => {}); await settled(r, 4000); if (gone()) return; by(() => r.initTexture(t)); } await settled(r, 4000);
+  for (const t of T) { if (t.image.decode) await t.image.decode().catch(() => {}); await wait(0); if (gone()) return; by(() => r.initTexture(t)); }
 }
 // (three.js's compileAsync would do, but it throws where nobody can catch it if the page is left meanwhile)
 const started = (r, scene, cam, into = null) => { const had = new Set(r.info.programs || []); r.compile(scene, cam, into); return (r.info.programs || []).filter(q => !had.has(q)); };
-async function built(r, L, gone) {
+async function built(r, L, gone) { if (!L.length) return;
   for (const t0 = performance.now(); performance.now() - t0 < 8000 && L.some(q => !q.isReady());) { await wait(8); if (gone()) return; }
   await settled(r, 8000); for (const q of L) { await wait(0); if (gone() || r.getContext().isContextLost()) return; q.getUniforms(); }      // (one at a time: where they can't be built off to the side, this is what waits for each)
 }
