@@ -891,8 +891,17 @@ const hiOf = (type) => closeUp(type, () => solidHi(solidOnly(HIALL[type](), type
 // a piece that's already part of the food, starting from the biggest.
 export const foodStats = {};
 // these foods' close-up shapes made ahead, with turns in between (breath.js): a place loading puts dozens down one after another
-export async function foodsReady(types) { for (const type of new Set(types)) { if (!HIALL[type] || hiCache[type] || hiGone.has(type)) continue;
-  if (turnUp()) await breath(); const g = HIALL[type](); if (turnUp()) await breath(); const s = solidOnly(g, type); if (turnUp()) await breath(); const w = sealSolid(s); if (turnUp()) await breath(); if (!hiCache[type]) hiCache[type] = shareCorners(w); } }
+export async function foodsReady(types) { for (const type of new Set(types)) if (HIALL[type]) await shapeSoon(type, type, HIALL[type]); }
+async function shapeSoon(k, type, make, done) { const w0 = hiGone.get(k); if (hiCache[k] || w0 && w0.deref()) return;
+  if (turnUp()) await breath(); const g = make(); if (turnUp()) await breath(); const s = solidOnly(g, type); if (turnUp()) await breath(); const w = sealSolid(s); if (turnUp()) await breath(); if (hiCache[k]) return; hiCache[k] = shareCorners(w); if (done) done(hiCache[k]); }
+// an item for somewhere that has only a few and can wait for them (the title's Ronnie): made once its new model's in, a bit at a time. The
+// old shapes, 100 to 300 ms a food, are only worked out if the model can't be had: an Item makes them first and nobody ever sees them
+// (still: is it wanted yet? asked after each wait. null: it isn't)
+export async function itemSoon(type, v = 0, still = async () => true) {
+  let lost = false; if (NEW_ON) await new Promise(r => { if (!whenReady(type, v, r, () => { lost = true; r(); })) r(); }); if (!await still()) return null;
+  const nf = NEW_ON && !lost && HIALL[type] ? newFood(type, true) : null; if (nf) await shapeSoon('~' + type, type, nf.geo, g => { g.userData.newModel = type; }); else if (HIALL[type]) await foodsReady([type]);
+  await breath(); if (!await still()) return null; const it = new Item(type, v); if (lost) it.asIs(); return it;
+}
 function solidOnly(geo, name) {
   const pos = geo.attributes.position, n = pos.count, idx = geo.index ? geo.index.array : null, T = idx ? idx.length / 3 : n / 3, P = pos.array;
   // vertices at the same spot are the same vertex; triangles sharing one are the same piece
@@ -1110,6 +1119,7 @@ export class Item {
   newModel() { if (!NEW_ON) return; const m = this.obj.children[0]; this.obj.userData.nk = m && m.userData.newModel ? '~new' : '';
     const n = this.waits = (this.waits | 0) + 1; this.waiting = false; if (this.obj.userData.nk) return;
     if (whenReady(this.type, this.variant, () => { if (n !== this.waits) return; if (HIALL[this.type]) refar(this.type); this.remodel(); }, () => { if (n !== this.waits) return; this.waiting = false; if (m) m.visible = true; if (this.onModel) this.onModel(); })) { this.waiting = true; if (m) m.visible = false; } }
+  asIs() { this.waits++; this.waiting = false; const m = this.obj.children[0]; if (m) m.visible = true; }      // (its new model's been asked for and can't be had: the old one, now)
   get pos() { return this.obj.position; }
   get eatFraction() { return this.bitesLeft / this.def.bites; }
 }

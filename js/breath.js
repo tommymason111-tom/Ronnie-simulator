@@ -22,3 +22,10 @@ export function breath() {
 }
 // a list gone through with turns in between
 export async function each(list, f) { for (let i = 0; i < list.length; i++) { if (late()) await breath(); f(list[i], i); } }
+// WHO'S FIRST ON THE TITLE: Ronnie, from his head's arrival to his first picture, then the food round him (ronnieHero.js). Everything else goes on downloading, but
+// the food's models aren't unpacked till he's in (newitems.js), nor the squad's bodies till the food is too (ragdoll.js): he was made in one go once, and nothing else
+// got a look in; made in turns, all of it took one between each two of his, and he came later.
+// goFirst(who, most) says so and gives what to call when it's over (it's over after `most` ms anyway); await after(who, ...) waits for that
+const FIRST = {};
+export function goFirst(who, most = 4000) { let end; const p = FIRST[who] = new Promise(r => { end = () => { if (FIRST[who] === p) delete FIRST[who]; r(); }; }); setTimeout(end, most); return end; }
+export const after = (...who) => Promise.all(who.map(w => FIRST[w]));

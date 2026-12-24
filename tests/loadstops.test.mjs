@@ -4,15 +4,34 @@
 // longest single stop (the browser's own "longtask" list): under LIMIT ms while the place is made, and under DRAW ms once it's
 // being drawn for the first time (main.js firstReady, till you can play), where a stop is mostly the software drawing.
 // The limits go up with how slow this machine is (a fixed sum, timed in the page as it opens), never down.
+// THE TITLE too (PLACES=title): opened by a browser that's never seen it, till Ronnie and the food round him are up: no stop over TITLE ms. He and his food were
+// made in one go, 1.3 s here and several on a slow machine, the first thing every player saw (ronnieHero.js, 2.31.495)
 // And nothing let go of too soon: no picture sent once its canvas was emptied, and the glow still on.
-// PLACES=pub,shop   LIMIT=n   DRAW=n   PROFILE=1 (names the functions in the longest stops)   Simulated: the drawing's done in software here, which makes stops a real chip wouldn't have.
+// PLACES=title,pub,shop   TITLE=n   LIMIT=n   DRAW=n   PROFILE=1 (names the functions in the longest stops)   Simulated: the drawing's done in software here, which makes stops a real chip wouldn't have.
 import { launch, newPage, checker } from './lib/game.mjs';
-const PLACES = (process.env.PLACES ?? 'pub,shop,garden,restaurant').split(',').filter(Boolean), LIMIT = +(process.env.LIMIT || 1200), DRAW = +(process.env.DRAW || 4500);
+const PLACES = (process.env.PLACES ?? 'title,pub,shop,garden,restaurant').split(',').filter(Boolean), LIMIT = +(process.env.LIMIT || 1200), DRAW = +(process.env.DRAW || 4500), TITLE = +(process.env.TITLE || 300);
+
+async function title(b, C) {
+  const p = await newPage(b, { width: 390, height: 844, mobile: true });
+  try {
+    await p.addInitScript(() => { const S = window.__stops = { list: [], up: 0, fed: 0 }, t = performance.now(); let a = 1; for (let i = 0; i < 3e7; i++) a = Math.imul(a ^ i, 16777619); S.a = a; S.sum = S.from = performance.now(); S.sum -= t;
+      new PerformanceObserver(l => { for (const e of l.getEntries()) S.list.push([Math.round(e.startTime), Math.round(e.duration)]); }).observe({ type: 'longtask', buffered: true });
+      const look = () => { const h = window.ronnieHero, now = performance.now(); if (h && !S.up) S.up = now; if (h && h.trayScreen().length > 5 && h.trayScreen().every(f => f.free)) S.fed = now; else requestAnimationFrame(look); }; requestAnimationFrame(look); });
+    await p.goto('http://game.local/index.html', { timeout: 240000 });
+    const there = await p.waitForFunction(() => window.__stops.fed, null, { timeout: 60000, polling: 250 }).then(() => true, () => false); await p.waitForTimeout(500);
+    const r = await p.evaluate(() => window.__stops), slow = Math.max(1, r.sum / 60), L = r.list.filter(x => x[0] >= r.from).sort((x, y) => y[1] - x[1]);
+    console.log(`  title: longest stops ${L.slice(0, 5).map(x => x[1]).join(', ')} ms (limit ${Math.round(TITLE * slow)}); he's there at ${(r.up / 1000).toFixed(1)} s, his food at ${(r.fed / 1000).toFixed(1)} s; the sum took ${Math.round(r.sum)} ms`);
+    C.ok(there, `title: Ronnie or the food round him never came (he: ${Math.round(r.up)} ms)`);
+    C.ok(!L.length || L[0][1] <= TITLE * slow, `title: the page stopped for ${L[0] && L[0][1]} ms in one go, ${L[0] && L[0][0]} ms in: over ${Math.round(TITLE * slow)}. Whatever takes that long needs a turn in the middle, and nothing's to be drawn before its shader's ready (ronnieHero.js standIns, roomlight.js onChip)`);
+    C.ok(!p.errors.length, `title: page errors: ${p.errors.slice(0, 3).join(' | ')}`);
+  } finally { await p.context().close(); }
+}
 
 export default async function () {
   const C = checker('loadstops'), b = await launch();
   try {
-    for (const run of [...PLACES, 'tidy']) { const tidy = run === 'tidy', place = tidy ? 'restaurant' : run;      // (tidy: one more load with the memory tidy-up, every 2 s in the game, run every 20 ms, so it always lands between two pictures: only the last checks)
+    if (PLACES.includes('title')) await title(b, C);
+    for (const run of PLACES.join() === 'title' ? [] : [...PLACES.filter(p => p !== 'title'), 'tidy']) { const tidy = run === 'tidy', place = tidy ? 'restaurant' : run;      // (tidy: one more load with the memory tidy-up, every 2 s in the game, run every 20 ms, so it always lands between two pictures: only the last checks)
       const p = await newPage(b, { width: 390, height: 844, mobile: true });
       try {
         if (tidy) await p.addInitScript(() => { const si = window.setInterval; window.setInterval = (f, t, ...a) => si(f, t === 2000 ? 20 : t, ...a); });
