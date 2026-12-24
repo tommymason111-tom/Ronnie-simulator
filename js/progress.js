@@ -176,6 +176,7 @@ export function putOn(gun, id) { const r = rec(); if (!own(LADDER, gun) || (id &
 // ---------------------------------------------------------------- said on the screen
 const NAMES = {}; export const nameCamos = (list) => { for (const c of list) NAMES[c.id] = c.name; };      // (js/camos.js has their names)
 function tell(L) {
+  if (document.body && document.body.classList.contains('fives')) return;      // (5-A-SIDE's own screen has the score where these come up: it says so at full time, js/fives/index.js)
   const U = window.RSUI; if (!U || !U.notify) return; const T = Object.fromEntries(TROPHIES.map(t => [t.id, t]));
   for (const x of L) { const [a, b] = x.split(':');
     if (b) U.notify(NAMES[b] || b.toUpperCase(), { cls: 'trophy', key: 'got:' + x, sub: `New camo: ${GUN_SAY[a]}. It's in the locker`, icon: 'target', tier: b === 'gold' ? 'g' : b === 'silver' ? 's' : b === 'darkmatter' ? 'd' : 'c' });
