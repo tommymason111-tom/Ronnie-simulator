@@ -114,6 +114,7 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
   try { const ti = gltf.parser.associations.get(old.map); const tx = ti && gltf.parser.json.textures[ti.textures];
     const bv = tx && gltf.parser.json.images[tx.source].bufferView;
     if (bv !== undefined) skinJpeg = new Blob([await gltf.parser.getDependency('bufferView', bv)], { type: gltf.parser.json.images[tx.source].mimeType || 'image/jpeg' }); } catch (e) {}
+  gltf.parser = null;      // (the loader, with the whole file still in its hands, 3.3MB: nothing's asked of it after this)
   const redecodeSkin = async () => { const t = mat.map; if (!skinJpeg || !t) return false;
     let im = null;
     try { im = typeof createImageBitmap !== 'undefined' ? await createImageBitmap(skinJpeg, { premultiplyAlpha: 'none' }) : null; } catch (e) { im = null; }
