@@ -22,8 +22,8 @@ Pub, free roam, 2 players, emulated iPhone (`QM=load|frame node tests/run.mjs qu
 - Real devices, .484/.485 (crash reports to 07:50 24 Dec): 20 s then 11 s with the page stopped while the pub loads, iPhone and iPad; one iPhone killed in the menu's player page after 474 s. .486's longest stop is under 0.2 s simulated: check the reports after it's been played.
 
 ## 2.31.474 to 2.31.485 (2026-12-23)
-.474/.475 S&D holds less, hands and held things kept once; .476 food guns gone, fewer sounds held; .477 no emote props for bots; .478 never stuck on an old page, lobby idles, Oliver's hands; .479 pop-up words full size in 80 ms, everybody's idles; .480 Tommy's MY BALL; .480 to .482 an iPhone starts each new game on a fresh page; .483 the new objects behind `?newitems=1` (66, five more in .485); .484 less memory in a match.
-- Held until the owner says: x-imposter 8db3f63 (vote crash, host loss), x-idles b213db9 (8 idles that snapped), x-anim's other emotes.
+.474/.475 S&D holds less, hands and held things kept once; .476 food guns gone, fewer sounds held; .477 no emote props for bots; .478 never stuck on an old page, lobby idles, Oliver's hands; .479 pop-up words full size in 80 ms, everybody's idles; .480 Tommy's MY BALL; .480 to .482 an iPhone starts each new game on a fresh page; .483 the new objects behind `?newitems=1` (66, five more in .485), on for everyone in .486; .484 less memory in a match.
+- In .486 too, on the owner's word ("combine all of this into one game now on the main link"): x-imposter (vote crash, host loss), x-idles, the pub's built-in item numbers. Not in: x-anim's other six emotes (unfinished).
 
 ## Demo day, 2026-12-23 (2.31.466 to 2.31.473, all SIMULATED unless it says so)
 | Version | What it did |

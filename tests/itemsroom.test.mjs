@@ -12,7 +12,7 @@ export default async function () {
   try {
     for (const hostOn of [true, false]) { const b = await launch(), who = hostOn ? 'host has them' : 'guest has them';
       try {
-        const page = async (on) => { const p = await newPage(b, { width: 390, height: 844, mobile: true }); await p.addInitScript((on) => { try { if (on) sessionStorage.setItem('rs_newitems', '1'); else sessionStorage.removeItem('rs_newitems'); } catch (e) {} }, on); await openMenu(p, host.url); return p; };
+        const page = async (on) => { const p = await newPage(b, { width: 390, height: 844, mobile: true }); await p.addInitScript((on) => { try { if (on) sessionStorage.setItem('rs_newitems', '1'); else sessionStorage.setItem('rs_newitems', '0'); } catch (e) {} }, on); await openMenu(p, host.url); return p; };
         const H = await page(hostOn), G = await page(!hostOn);
         const code = await hostRoom(H, 'HOSTY', 'lewis'); await joinRoom(G, code, 'BETH', 'chloe'); await readyUp(G); await sleep(800);
         await pickGame(H, 'pub', 'everyone'); await Promise.all([tapIn(H), tapIn(G)]); await freeRun(H); await freeRun(G); await sleep(6000);

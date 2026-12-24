@@ -1,6 +1,6 @@
-// THE NEW ITEM MODELS (the owner's 71 Tripo models, 2026-12-21). Behind a switch until the owner approves the pictures:
-// sessionStorage rs_newitems = '1' (or developer mode's 👥 MULTIPLAYER page) turns them on; off, nothing here runs and the
-// game is exactly as it was.
+// THE NEW ITEM MODELS (the owner's 71 Tripo models, 2026-12-21). On for everyone since 2.31.486 (the owner,
+// 2026-12-24): sessionStorage rs_newitems = '0' (?newitems=0, or developer mode's 👥 MULTIPLAYER page) turns them off for
+// that tab; off, nothing here runs and the game has its old drawn objects.
 //
 // Each model is made game-ready by tools/items/build.mjs (docs/remodel/items.md: the recipe) into assets/items/<name>.glb:
 // its picture sized for a phone (WebP), quantised and meshopt-compressed, a lighter level of detail in the same file
@@ -26,7 +26,7 @@ import { defineGrip, GRIPS } from './grips.js';
 import { HOLD } from './hold.js';
 
 const ss = (k) => { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
-export const NEW_ON = ss('rs_newitems') === '1';
+export const NEW_ON = ss('rs_newitems') !== '0';
 const VER = 5;      // (bump when assets/items/*.glb or labels/*.webp change: the downloads' cache-buster)
 const ASSET = new URL('../assets/items/', import.meta.url).href;
 

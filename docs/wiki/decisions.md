@@ -347,3 +347,4 @@
 - 2026-12-23: Joe is on the Oysterfleet loading screen at random: each load shows either Tommy or Joe in the same spot.
 - 2026-12-23: the light plan (light, smooth, quick to test, no visible quality loss; milestone 1, then the final goal). Quality beats targets. Side branch first, live only on the owner's word.
 - 2026-12-24: jobs 1 to 3 of the light plan put live on the owner's word (2.31.486), before the iPhone check the plan asked for. "Just make it to 1 million triangles": job 4 goes straight through all its steps.
+- 2026-12-24: everything finished goes into one game on the main link (2.31.486): the light plan's jobs 1 to 3, Imposter's fixes, matching item numbers, the idles fix, and the new objects on for everyone (`?newitems=0` is the old ones).

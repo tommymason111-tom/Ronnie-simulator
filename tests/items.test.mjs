@@ -126,7 +126,7 @@ export default async function () {
     await g.context().close();
     // ---- the switch off: as before
     const q = await newPage(b, { width: 390, height: 844, mobile: true });
-    await q.addInitScript(() => { try { sessionStorage.removeItem('rs_newitems'); } catch (e) { } });
+    await q.addInitScript(() => { try { sessionStorage.setItem('rs_newitems', '0'); } catch (e) { } });
     await startGame(q, { place: 'pub', mode: 'roam' });
     const s = await q.evaluate(async () => { RS.renderer.setAnimationLoop(null); RS.sim(0.3, 1 / 30); const NI = await import('/js/newitems.js'), CF = await import('/js/config.js');
       const it = RS.items.spawn('can', new RS.THREE.Vector3(0, -30, 0)); const nk = it.obj.userData.nk || '', nm = !!(it.obj.children[0] && it.obj.children[0].userData.newModel);
