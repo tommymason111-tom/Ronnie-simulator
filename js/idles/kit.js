@@ -77,11 +77,12 @@ export function grab(em, H, S, g, type, key, opts = null) {
   SEAT.set(h, em.marks['h' + S] = seat = { b, q, at: (p) => { const w = v3(p[0], p[1], p[2]).multiplyScalar(s).applyMatrix4(b.T).sub(wr).applyMatrix4(M); return [w.x / u, w.y / u, w.z / u]; } }); return seat;
 }
 const basis = (a, b, m) => { a.normalize(); b.addScaledVector(a, -b.dot(a)); if (b.lengthSq() < 1e-6) { b.set(a.y, a.z, a.x); b.addScaledVector(a, -b.dot(a)); } b.normalize(); return m.makeBasis(a, b, _w.crossVectors(a, b)); };
-// o: { p: the prop's point, to: where it goes (world), ax: its axis, dir: that axis's way (his frame), bk: the back of the hand's way, as near as can be, pole }
-export function carry(em, H, S, k, h, { p = [0, 0, 0], to, ax = [0, 1, 0], dir = [0, 1, 0], bk, pole }) {
+// o: { p: the prop's point, to: where it goes (world), ax: its axis, dir: that axis's way (his frame), bk: the back of the hand's way, as near as can be, pole;
+//      or q: just how it's turned (his frame), whatever that makes of the hand }
+export function carry(em, H, S, k, h, { p = [0, 0, 0], to, ax = [0, 1, 0], dir = [0, 1, 0], bk, pole, q = null }) {
   if (!(k > 0) || em.warm) return;
-  const M1 = basis(_u.set(...ax).applyQuaternion(h.q), _d.set(0, 1, 0), new THREE.Matrix4()), M2 = basis(_u.set(...dir), _d.set(...bk), new THREE.Matrix4());
-  _q3.setFromRotationMatrix(M2.multiply(M1.transpose())); const al = _u.set(0, 0, -1).applyQuaternion(_q3).toArray(), b = _d.set(0, 1, 0).applyQuaternion(_q3).toArray();
+  if (q) _q3.copy(q).multiply(_q2.copy(h.q).invert()); else { const M1 = basis(_u.set(...ax).applyQuaternion(h.q), _d.set(0, 1, 0), new THREE.Matrix4()), M2 = basis(_u.set(...dir), _d.set(...bk), new THREE.Matrix4());
+  _q3.setFromRotationMatrix(M2.multiply(M1.transpose())); } const al = _u.set(0, 0, -1).applyQuaternion(_q3).toArray(), b = _d.set(0, 1, 0).applyQuaternion(_q3).toArray();
   go(em, H, S, k, to, h.at(p), al, b, pole, null);
 }
 // a held thing's point put right on a spot: how far it landed from it, what the hand's moved by next (settles in a few frames). The spot, put right
@@ -107,11 +108,15 @@ export function foot(em, S, up, fwd, out, a) {
 
 // ---------------------------------------------------------------- holds of their own
 // a thin thing by its end, like a pencil or a lipstick: it sticks out past the fingertips along its +z | a bar across the palm, along x |
-// a round thing in a fist, upright | a little flat thing by its edge (-y), standing up out of the fingers
+// a round thing in a fist, upright | a crumb in the fingertips | a pair of glasses by one hinge | a little glass by its rim, from above | on the flat of the hand |
+// a little flat thing by its edge (-y), standing up out of the fingers
 K.defineGrip('idl_stick', 'pinch', { pf: [1, 2], pre: [40, 45, 18], face: '+y', into: '+z', abs: [0, 0, 0], depth: 0, dig: ['pinch', 'pinch', 'pinch', 'loose', 'loose'] });
 K.defineGrip('idl_bar', 'wrap', { abs: [0, 0, 0], m1: ['+x', 'w'], m2: ['+y', '-n'] });
 K.defineGrip('idl_round', 'wrap', { abs: [0, 0, 0], spread: [0, 0, 1, 2] });
 K.defineGrip('idl_bit', 'pinch', { pf: [1], pre: [25, 30, 12], face: '-z', into: '+y', abs: [0, 0, 0], depth: 0 });
+K.defineGrip('idl_specs', 'pinch', { pf: [1], pre: [25, 30, 12], face: '-z', into: '+x', abs: [0, 0, 0], depth: 0.006 });
+K.defineGrip('idl_rim', 'pinch', { pf: [1, 2], pre: [30, 35, 14], face: '-z', into: '-y', abs: [0, 0, 0], depth: 0 });
+K.defineGrip('idl_flat', 'platform', { abs: [0, 0, 0] });
 K.defineGrip('idl_card', 'pinch', { pf: [1, 2], pre: [30, 35, 12], face: '-z', into: '+y', abs: [0, 0, 0], depth: 0.014 });
 
 // ---------------------------------------------------------------- a few things more than one of them has
