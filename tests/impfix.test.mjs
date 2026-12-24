@@ -59,8 +59,9 @@ export default async function () {
     // ---- 2: what everyone else's phone can read of the deal
     const seal = await ev(async () => { const S = await import('./js/impseal.js'), I = RS.director.imposter, bots = window.__fakes.bots, hk = I.hk;
       const st = window.__frames.map(([u, d]) => [u, JSON.parse(d)]).filter(([u, m]) => m.t === 'imStart' && bots.some(x => u.includes(x.pid)));
-      const m = st.length ? st[0][1] : {}, crew = bots.filter(x => x.im && !x.im.imp), opened = crew.map(x => Object.values(m.r || {}).filter(r => S.open(S.keyWith(x.keys, hk), r)).length);
-      return { got: st.length, clear: 'imps' in m, nr: Object.keys(m.r || {}).length, opened, crewKnow: crew.filter(x => x.im.imps.size).length, impKnows: bots[0].im && [...bots[0].im.imps].sort().join() === [I.me, bots[0].id].sort().join() }; });
+      const R = {}; for (const [, m] of st) for (const [id, r] of Object.entries(m.r || {})) (R[id] = R[id] || []).push(r);      // (every deal that went out: on a slow machine the first goes before the keys are in, and each player's own is sent again)
+      const crew = bots.filter(x => x.im && !x.im.imp), opened = crew.map(x => Object.values(R).filter(l => l.some(r => S.open(S.keyWith(x.keys, hk), r))).length);
+      return { got: st.length, clear: st.some(([, m]) => 'imps' in m), nr: Object.keys(R).length, opened, crewKnow: crew.filter(x => x.im.imps.size).length, impKnows: bots[0].im && [...bots[0].im.imps].sort().join() === [I.me, bots[0].id].sort().join() }; });
     ok(() => seal.got && !seal.clear && seal.nr === N && seal.opened.every(n => n === 1) && !seal.crewKnow && seal.impKnows, `2: the deal tells others who the imposters are (or a role isn't sealed for its own player alone): ${JSON.stringify(seal)}`);
 
     // ---- 7: a wall between them: no kill, no report (a wall found in the pub: a thin box, a spot each side within reach)
