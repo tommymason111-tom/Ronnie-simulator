@@ -64,7 +64,7 @@ export default async function () {
     await p.evaluate(() => document.querySelector('.mp-th[data-id="pub"]').click()); await sleep(400);
     // THE PLACES' CARDS (howto.js CARD, assets/ink/cards): each map's big card, its thumbnail and FREE ROAM's street are the baked pictures from the
     // loading screens; every file the picker can ask for is there; no canvases beyond the picker's own; nothing's redrawn while nobody on the card moves
-    const files = ['pub', 'garden', 'shop', 'restaurant'].flatMap(i => ['s', 'w', 't', 'x', 'w_life', 't_life', 'x_life'].map(k => i + '_' + k)).concat('pub_b'), gone = files.filter(n => !fs.existsSync(path.join(ROOT, 'assets/ink/cards', n + '.webp')));
+    const files = ['pub', 'garden', 'shop', 'restaurant'].flatMap(i => ['s', 'w', 't', 'x', 'w_life', 't_life', 'x_life'].map(k => i + '_' + k)).concat('pub_b', ['s', 'w', 't', 'x'].map(k => 'cage_' + k)), gone = files.filter(n => !fs.existsSync(path.join(ROOT, 'assets/ink/cards', n + '.webp')));
     C.ok(!gone.length, `cards missing from assets/ink/cards: ${gone}`);
     const md = crypto.createHash('md5'); for (const n of fs.readdirSync(path.join(ROOT, 'assets/ink/cards')).filter(n => n.endsWith('.webp')).sort()) md.update(n).update(fs.readFileSync(path.join(ROOT, 'assets/ink/cards', n)));
     C.ok(fs.readFileSync(path.join(ROOT, 'js/howto.js'), 'utf8').includes(`const CARD_V = '${md.digest('hex').slice(0, 8)}'`), 'the cards have changed but not their addresses (CARD_V in js/howto.js): players would be shown saved old ones. Run node tools/loadcast/bake_cards.mjs');
@@ -141,12 +141,12 @@ export default async function () {
     // ---- in a room the solo-only maps are hidden (and counted out)
     await p.evaluate(() => { window.ronnieMP.role = 'host'; document.getElementById('room-go').click(); }); await sleep(1500);
     m = await map(); const shown = await p.evaluate(() => [...document.querySelectorAll('#place-track .scene')].filter(s => s.getClientRects().length && !s.hidden).map(s => s.dataset.id));
-    C.ok(/MAP \d OF 3/.test(m.sign) && m.ths === 3 && !shown.some(id => /bedroom|restaurant/.test(id)), `a room's map picker shows solo-only maps: ${JSON.stringify({ m, shown })}`);
+    C.ok(/MAP \d OF 4/.test(m.sign) && m.ths === 4 && !shown.some(id => /bedroom|restaurant/.test(id)), `a room's map picker shows solo-only maps: ${JSON.stringify({ m, shown })}`);
     C.ok(m.games.length === 8, `a room's games menu at the pub: ${m.games}`);
     { await p.evaluate(() => document.querySelector('.mp-th[data-id="pub"]').click()); await sleep(500); const base = await p.evaluate(rects, MAPQ); for (const id of ['garden', 'shop', 'pub']) { await p.evaluate((id) => document.querySelector(`.mp-th[data-id="${id}"]`).click(), id); await sleep(350);
         const dr = drift(base, await p.evaluate(rects, MAPQ)); C.ok(!dr.length, `a room map ${id}: the layout moved: ${dr.slice(0, 6)} ${JSON.stringify(await p.evaluate(rects, MAPQ))}`); } }
     for (let k = 0; k < 4; k++) await p.evaluate(() => document.querySelector('.mp-ar[data-d="1"]').click());
-    await sleep(300); m = await map(); C.ok(/MAP 3 OF 3/.test(m.sign) && !/BEDROOM|PORTION/.test(m.sign), `stepping a room's maps reached a solo-only one: ${m.sign}`);
+    await sleep(300); m = await map(); C.ok(/MAP 4 OF 4/.test(m.sign) && !/BEDROOM|PORTION/.test(m.sign), `stepping a room's maps reached a solo-only one: ${m.sign}`);
     C.ok(!p.errors.length, 'page errors: ' + [...new Set(p.errors)].slice(0, 3).join(' | '));
     await p.close();
   } finally { await b.close(); }
