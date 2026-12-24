@@ -90,12 +90,11 @@ export async function gz(bytes, un) {
 }
 let VER = ''; try { VER = new URL(import.meta.url).search; } catch (e) {}      // (?v=<game version>: tools/stamp.py)
 // A model's hands file, fetched with it: the bytes read back, or null (none, old, or this browser can't unzip)
-// (hold: waited for before they're read, once they're here: js/breath.js after)
-export async function fetchHands(url, hold) {
+export async function fetchHands(url) {
   try { if (typeof DecompressionStream === 'undefined' || !/_rig\.glb(\?|$)/.test(url)) return null;      // (made for the rigged models: assets/squad/hands.json)
     // (asked for as this game version's: the file is made again when the hand code changes, and a browser's old copy
     // could otherwise still fit the model and its digits (the check is on what it was made from, not how))
     const res = await fetch(url.split('?')[0].replace(/\.glb$/, '.hands') + (VER || ''));
-    if (!res.ok) return null; const b = await res.arrayBuffer(); if (hold) await hold(); return readHands(await gz(new Uint8Array(b), true)); }
+    if (!res.ok) return null; return readHands(await gz(new Uint8Array(await res.arrayBuffer()), true)); }
   catch (e) { return null; }
 }

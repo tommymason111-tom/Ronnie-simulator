@@ -50,12 +50,12 @@ export const signed = (a, b) => !!a && !!b && a.k === b.k && a.v.length === b.v.
 const SWITCHES = ['rs_thumbband', 'rs_thax', 'rs_jointband', 'rs_farcut', 'rs_palmface', 'rs_thenar', 'rs_own', 'rs_ownrig', 'rs_handsmooth'];
 const off = () => { try { return !!globalThis.__PREP_BUILD || !!globalThis.HR_DBG || sessionStorage.getItem('rs_prep') === '0' || SWITCHES.some(k => sessionStorage.getItem(k) != null); } catch (e) { return false; } };
 const here = new Map(), asked = new Set(), known = new Set(), whoOf = (url) => (/([^/]+)_rig\.glb(\?|$)/.exec(url) || [])[1];      // (here: what's come, till it's used; known: whose hands this page has already, rig.js HANDS)
-// the files of the people about to be needed, one after another in that order, each asked for once (hold: waited for before one's read: js/breath.js after)
-export async function prepAhead(urls, hold) {
+// the files of the people about to be needed, one after another in that order, each asked for once
+export async function prepAhead(urls) {
   if (typeof DecompressionStream === 'undefined' || off()) return;
   for (const url of urls) { const who = whoOf(url); if (!who || asked.has(who) || known.has(who)) continue; asked.add(who);
     try { const res = await fetch(url.split('?')[0].replace(/\.glb$/, '.prep') + VER); if (!res.ok) continue;
-      const b = await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); if (hold) await hold(); const d = readPrep(new Uint8Array(b)); if (d && !known.has(who)) here.set(who, d); } catch (e) {} }
+      const d = readPrep(new Uint8Array(await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())); if (d && !known.has(who)) here.set(who, d); } catch (e) {} }
 }
 export const prepStats = { used: 0, made: 0, ms: 0, known };      // (hands read from a file, measured here, and how long both took)
 // the hands of this skin: from the file if it's for it, else measured now (rig.js bindDigits)

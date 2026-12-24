@@ -67,14 +67,13 @@ export const folkPictures = () => [...HERE].flatMap(g => [[g.__skin && g.__skin.
 const titleFirst = () => after('ronnie', 'his food');
 export function fetchModel(url) {
   if (!MODELS.has(url)) {
-    prepAhead([url], titleFirst);      // (and their hands as measured, a small file beside it, in every game and the lobby: it was only Search & Destroy that asked, and everywhere else each person's were measured again as they came, tens of MB of numbers thrown away a person. js/bodyprep.js; never waited for. tests/prepall.test.mjs)
+    prepAhead([url]);      // (and their hands as measured, a small file beside it, in every game and the lobby: it was only Search & Destroy that asked, and everywhere else each person's were measured again as they came, tens of MB of numbers thrown away a person. js/bodyprep.js; never waited for. tests/prepall.test.mjs)
     const p = (async () => {
       let err;
       for (let i = 0; i < 4; i++) {
         try {
-          const hands = fetchHands(url, titleFirst);      // (its finished hands, made beforehand: js/handdata.js, tools/hands/build.mjs)
           const res = await fetch(url); if (!res.ok) throw new Error('model ' + res.status + ' ' + url);
-          const data = await res.arrayBuffer();
+          const data = await res.arrayBuffer(), hands = titleFirst().then(() => fetchHands(url));      // (its finished hands, made beforehand: js/handdata.js, tools/hands/build.mjs)
           await titleFirst(); await unpackSlot();      // (the title's before anybody: breath.js)
           try { const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder); const g = await ld.parseAsync(data, THREE.LoaderUtils.extractUrlBase(url)); g.parser = null; g.__url = url; packPictures(g); g.__hands = hands; g.__hands2 = hands2On(url) ? fetchHands2(url) : null; HERE.add(g); return g; }      // (the loader keeps the whole download and its pieces too: only the model's needed)
           finally { unpackDone(); } }
