@@ -26,6 +26,7 @@ export const SURF = {
   blued:     [0x1f2329, 0.24, 0.9, T.BRUSH],        // polished blued steel (the revolver)
   stainless: [0x9ea3a9, 0.3, 1.0, T.BRUSH],         // bare / stainless steel (pins, springs, a revolver's cylinder)
   bare:      [0x7d8288, 0.42, 1.0, T.BLAST],        // machined steel (bolt carriers, feed ramps, the bore)
+  bareWr:    [0x7d8288, 0.42, 0.94, T.BLAST],       // the same, where a camo's to go on it (it goes on nothing that's all metal: 0.95 up)
   alu:       [0x2a2c30, 0.5, 0.55, T.BLAST],        // hard-anodised aluminium (receivers, rails, handguards)
   aluTan:    [0x7f6d4d, 0.55, 0.35, T.BLAST],       // cerakoted aluminium
   aluOD:     [0x4b5034, 0.58, 0.3, T.BLAST],

@@ -32,7 +32,7 @@ const TRACK = { bites: 'bites', combo: 'combo', size: 'size', veg: 'veg', drinks
   dnSneak: 'sneak', dnRaid: 'raid', dnBusted: 'busted', sdPlants: 'pl', sdDefuses: 'df' };
 
 // ---------------------------------------------------------------- THE GUNS. Six of the mates' camos on each, mixed so all sixteen
-// are about, in the order they're earned; then SILVER (all six), GOLD (a harder set) and DARK MATTER (GOLD on all thirteen)
+// are about, in the order they're earned; then GOLD (all six and a harder set) and DARK MATTER (GOLD on all thirteen)
 export const LADDER = {
   ketchup: ['stout', 'tall', 'eleven', 'cheese', 'bubbles', 'worm'], brown: ['jig', 'unbox', 'scrum', 'tail', 'lake', 'turkey'], mustard: ['tail', 'cabinet', 'rage', 'greens', 'eleven', 'chester'],
   cheese: ['cheese', 'bubbles', 'jig', 'turkey', 'unbox', 'scrum'], beans: ['scrum', 'lake', 'stout', 'worm', 'tall', 'cabinet'], monstor: ['greens', 'rage', 'worm', 'cabinet', 'chester', 'jig'],
@@ -40,7 +40,7 @@ export const LADDER = {
   scotch: ['unbox', 'cabinet', 'stout', 'worm', 'eleven', 'turkey'], rpg: ['rage', 'bubbles', 'tail', 'chester', 'lake', 'greens'], flamer: ['worm', 'chester', 'turkey', 'rage', 'scrum', 'tail'],
   xbow: ['eleven', 'stout', 'cabinet', 'unbox', 'jig', 'bubbles'] };
 export const GUN_IDS = Object.keys(LADDER);
-const METAL = ['silver', 'gold', 'darkmatter'];
+const METAL = ['gold', 'darkmatter'];
 export const camosOf = (gun) => [...(LADDER[gun] || []), ...METAL];
 export const GUN_SAY = { ketchup: '9MM PISTOL', brown: 'MACHINE PISTOL', mustard: 'REVOLVER', cheese: 'SMG', beans: 'PUMP SHOTGUN', monstor: 'ASSAULT RIFLE', baguette: 'BATTLE RIFLE', sausage: 'SNIPER RIFLE',
   gravy: 'MINIGUN', scotch: 'GRENADE LAUNCHER', rpg: 'RPG-7', flamer: 'FLAMETHROWER', xbow: 'CROSSBOW' };      // (js/sndreal.js REAL's names, here so the menus needn't fetch the guns: the test holds them together)
@@ -54,7 +54,7 @@ const tasksOf = (gun) => { const s = SOFT[gun] || 1, n = (x) => Math.max(1, Math
 const TASKS = Object.fromEntries(GUN_IDS.map(g => [g, tasksOf(g)]));
 
 const num = (v, top) => (Number.isFinite(v) && v > 0 ? Math.min(Math.floor(v), top) : 0);
-const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k), CAMO_RE = /^[a-z0-9]{2,12}$/;
+const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const blank = () => ({ n: {}, g: {}, w: {}, wt: {} });
 // anything that says it's a record (off this device, or the server's) -> one that is
 const nums = (r) => { const o = { n: {}, g: {} }; if (!r || typeof r !== 'object') return o;
@@ -62,7 +62,7 @@ const nums = (r) => { const o = { n: {}, g: {} }; if (!r || typeof r !== 'object
   for (const g of GUN_IDS) { const a = r.g && r.g[g]; if (!Array.isArray(a)) continue; const b = GUN_MAX.map((m, i) => num(a[i], m)); if (b.some(Boolean)) o.g[g] = b; } return o; };
 export function clean(r) {
   const o = { ...blank(), ...nums(r) }; if (!r || typeof r !== 'object') return o;
-  for (const g of GUN_IDS) { const t = num(r.wt && r.wt[g], 9e15); if (t) o.wt[g] = t; if (r.w && typeof r.w === 'object' && own(r.w, g) && CAMO_RE.test(r.w[g])) o.w[g] = r.w[g]; }
+  for (const g of GUN_IDS) { const t = num(r.wt && r.wt[g], 9e15); if (t) o.wt[g] = t; if (r.w && typeof r.w === 'object' && own(r.w, g) && camosOf(g).includes(r.w[g])) o.w[g] = r.w[g]; }      // (one it hasn't got, or that's been taken out of the game since, SILVER: none on it)
   return o;
 }
 // b's numbers go on top of a's: added up; a best in one game (or one life), the higher
@@ -84,8 +84,7 @@ const golds = (r) => GUN_IDS.filter(g => goldOn(r, g)).length;
 export function camoState(gun, id, r = rec()) {
   if (!own(LADDER, gun)) return null; const T = TASKS[gun], a = gunNums(r, gun), line = ([i, n]) => ({ say: SAY[i](n), have: Math.min(n, a[i]), need: n }), i = LADDER[gun].indexOf(id), six = sixOf(r, gun);
   if (i >= 0) return { got: did(a, T.six[i]), list: [line(T.six[i])] };
-  if (id === 'silver') return { got: six === 6, list: [{ say: "Get all six mates' camos", have: six, need: 6 }] };
-  if (id === 'gold') return { got: goldOn(r, gun), list: [...(six < 6 ? [{ say: 'Get SILVER first', have: six, need: 6 }] : []), ...T.gold.map(line)] };
+  if (id === 'gold') return { got: goldOn(r, gun), list: [...(six < 6 ? [{ say: "Get all six mates' camos first", have: six, need: 6 }] : []), ...T.gold.map(line)] };
   if (id === 'darkmatter') { const n = golds(r); return { got: n === GUN_IDS.length, list: [{ say: `GOLD on all ${GUN_IDS.length} guns`, have: n, need: GUN_IDS.length }] }; }
   return null;
 }
@@ -125,8 +124,8 @@ function changed(quiet) {
   if (quiet || fresh.length || performance.now() - savedAt > 5000) save(); dispatchEvent(new Event('rs-rec'));
 }
 // (what's been got and not looked at yet: the pages mark them NEW)
-export function news() { try { const l = JSON.parse(localStorage.getItem('rs_recnew') || '[]'); return Array.isArray(l) ? l.filter(x => typeof x === 'string') : []; } catch (e) { return []; } }
-export function seen(f) { const l = news(), k = l.filter(x => !f(x)); if (k.length !== l.length) try { localStorage.setItem('rs_recnew', JSON.stringify(k)); } catch (e) {} }
+export function news() { try { const l = JSON.parse(localStorage.getItem('rs_recnew') || '[]'); return Array.isArray(l) ? l.filter(x => typeof x === 'string' && (!x.includes(':') || GUN_IDS.some(g => x.startsWith(g + ':') && camosOf(g).includes(x.slice(g.length + 1))))) : []; } catch (e) { return []; } }
+export function seen(f) { const l = news(), k = l.filter(x => !f(x)); try { if (JSON.stringify(k) !== localStorage.getItem('rs_recnew') && localStorage.getItem('rs_recnew')) localStorage.setItem('rs_recnew', JSON.stringify(k)); } catch (e) {} }
 
 // ---------------------------------------------------------------- the counting
 let pend = {}, guns = {}, game = {}, last = 0, life = {};
@@ -173,7 +172,7 @@ const NAMES = {}; export const nameCamos = (list) => { for (const c of list) NAM
 function tell(L) {
   const U = window.RSUI; if (!U || !U.notify) return; const T = Object.fromEntries(TROPHIES.map(t => [t.id, t]));
   for (const x of L) { const [a, b] = x.split(':');
-    if (b) U.notify(NAMES[b] || b.toUpperCase(), { cls: 'trophy', key: 'got:' + x, sub: `New camo: ${GUN_SAY[a]}. It's in the locker`, icon: 'target', tier: b === 'gold' ? 'g' : b === 'silver' ? 's' : b === 'darkmatter' ? 'd' : 'c' });
+    if (b) U.notify(NAMES[b] || b.toUpperCase(), { cls: 'trophy', key: 'got:' + x, sub: `New camo: ${GUN_SAY[a]}. It's in the locker`, icon: 'target', tier: b === 'gold' ? 'g' : b === 'darkmatter' ? 'd' : 'c' });
     else U.notify(T[a].name, { cls: 'trophy', key: 'got:' + x, sub: `${TIERS[T[a].tier]} TROPHY: ${T[a].how}`, icon: 'trophy', tier: T[a].tier, pri: T[a].tier === 'p' ? 1 : 0 }); }
 }
 
