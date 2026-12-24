@@ -1133,7 +1133,7 @@ export function surfaceDone(key) { if (SURFS.has(key)) SURFS.set(key, undefined)
 // phone's screen to the eyes}), key (the surface's cache name if not the type), eat (0-1: how far it's come up to the
 // mouth, for a body with no eating clip)
 const BAKES = new Map(), _m4 = new THREE.Matrix4(), _m42 = new THREE.Matrix4(), _q4 = new THREE.Quaternion(), _q5 = new THREE.Quaternion(), _v4 = new THREE.Vector3(), _v5 = new THREE.Vector3(), _v6 = new THREE.Vector3(), _s4 = new THREE.Vector3();
-export const gripStats = { bakes: 0, ms: 0, worst: 0, ready: 0 };      // (ready: taken from a file, holdsAhead)
+export const gripStats = { bakes: 0, ms: 0, worst: 0, ready: 0, made: (() => { try { return sessionStorage.getItem('rs_holdsmade') === '1' ? [] : null; } catch (e) { return null; } })() };      // (ready: taken from a file, holdsAhead)
 // (sessionStorage rs_grips = '0': none of it, the way things were held before 2.31.274: placed at the hand, as it is)
 const OFF = (() => { try { return sessionStorage.getItem('rs_grips') === '0'; } catch (e) { return false; } })();
 export function holdItem(rag, side, obj, type, opts = {}) {

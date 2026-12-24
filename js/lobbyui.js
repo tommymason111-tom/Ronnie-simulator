@@ -106,9 +106,9 @@
   // the street behind the lobby. Upright: [where the feet are down the picture, where the roof starts]; wide: how far down the feet are
   const UP = { pub: [796, 318], garden: [800, 290], shop: [790, 300], restaurant: [790, 300] }, WD = { pub: 0.79, garden: 0.86, shop: 0.87, restaurant: 0.86 };
   function street(pl) {
-    const { top, lh, fl } = hometop(), W = S.w, H = S.h; let sky, st;
+    const { top, lh, fl } = hometop(), W = S.w, H = S.h, LL = window.LobbyLife; let sky, st;
     if (S.wide) { const fy = WD[pl], k = Math.max(W / 1920, fl / (1200 * (1 - fy)) + 0.01), w = 1920 * k, h = 1200 * k; sky = `<img class="bg cover" src="${u('sk_' + pl)}" alt="">`; st = `<img class="bg str" src="${u('wd_' + pl)}" alt="" style="left:${(W - w) / 2}px;top:${H - fl - fy * h}px;width:${w}px;height:${h}px;transform-origin:50% ${fy * h}px">`; }
-    else { const z = W / 390, [fy, roof] = UP[pl], y = H - fl - Math.max(712, Math.min(fy, (H - fl - top - lh * 0.86) / z + roof)) * z, bw = `top:${Math.min(y, 0)}px;left:0;width:${W}px;height:${844 * z}px`; sky = `<img class="bg" src="${u('sk_' + pl)}" alt="" style="${bw}">`; st = `<img class="bg str" src="${u('st_' + pl)}" alt="" style="${bw.replace(/^top:[^;]*/, `top:${y}px`)};transform-origin:50% ${H - fl - y}px">`; }
+    else { const z = W / 390, [fy, roof] = UP[pl], y = H - fl - Math.max(712, Math.min(fy, (H - fl - top - lh * 0.86) / z + roof)) * z, bw = `top:${Math.min(y, 0)}px;left:0;width:${W}px;height:${844 * z}px`; sky = `<img class="bg" src="${u('sk_' + pl)}" alt="" style="${bw}">`; st = `<img class="bg str" src="${u('st_' + pl)}" alt="" style="${bw.replace(/^top:[^;]*/, `top:${y}px`)};transform-origin:50% ${H - fl - y}px">` + (LL ? LL.html(pl, bw.replace(/^top:[^;]*/, `top:${y}px`), W) : ''); if (LL) sky += LL.sky(W); }      // (and what moves in it: js/lobbylife.js)
     return `<div id="lob-bg" style="transform-origin:50% ${H - fl}px">${sky}<div class="rays" style="left:${W / 2 - 600}px;top:${top + lh / 2 - 600}px"></div>${st}</div><div class="dusk" style="height:${fl + 90}px"></div>`;
   }
   const sidePl = () => (picked() || C.pick()).place;

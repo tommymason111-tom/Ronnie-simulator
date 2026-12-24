@@ -9,8 +9,8 @@ const all = fs.readdirSync(DIR).filter(f => /_rig\.glb$/.test(f)).map(f => f.rep
 let out; const t0 = Date.now(), PAGES = +(process.env.PAGES || 2);
 try {
   const lists = Array.from({ length: PAGES }, (_, i) => people.filter((_, k) => k % PAGES === i));
-  const got = await Promise.all(lists.map(async (list) => { const p = await newPage(b, { width: 390, height: 844, mobile: true }); await p.addInitScript(() => { sessionStorage.setItem('rs_holdfile', '0'); }); await startGame(p, { place: 'grid', mode: 'roam', dev: true });
-    await p.evaluate(async () => { RS.renderer.setAnimationLoop(null); const G = await import('./js/grips.js'); G.gripStats.made = []; });
+  const got = await Promise.all(lists.map(async (list) => { const p = await newPage(b, { width: 390, height: 844, mobile: true }); await p.addInitScript(() => { sessionStorage.setItem('rs_holdfile', '0'); sessionStorage.setItem('rs_holdsmade', '1'); });      // (from the page's start: the squad on the test map are holding their things before we get going) await startGame(p, { place: 'grid', mode: 'roam', dev: true });
+    await p.evaluate(async () => { RS.renderer.setAnimationLoop(null); });
     for (const ch of list) { const r = await p.evaluate(async (ch) => {
       const G = await import('./js/grips.js'), E = await import('./js/emotes.js'), S = await import('./js/squad.js'), I = await import('./js/idles.js'), T = await import('three'), wait = (ms) => new Promise(r => setTimeout(r, ms)), n0 = G.gripStats.made.length, bad = [];
       const av = RS.net.makeAvatar({ id: 'ah-' + ch, name: '', char: ch }), g = av.c.rag; for (let i = 0; i < 1500 && !g.mesh; i++) await wait(20); if (!g.mesh || !g.digits) return { ch, bad: ['no hands'] };
