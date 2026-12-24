@@ -377,7 +377,7 @@ async function friendsApi(room, req) {
   if (req.method !== 'POST') return json({ error: 'post only' }, 405);
   const ip = req.headers.get('x-ip') || '?';
   if (!frLimit(F, 'ip:' + ip, 150, 60000)) return json({ error: 'slow down' }, 429);
-  let b; try { const txt = await req.text(); if (txt.length > 30000) throw 0; b = JSON.parse(txt); if (txt.length > 1500 && !(b && b.a === 'setpic')) throw 0; } catch (e) { return json({ error: 'bad' }, 400); }
+  let b; try { const txt = await req.text(); if (txt.length > 30000) throw 0; b = JSON.parse(txt); if (txt.length > (b && b.a === 'rec' ? 4000 : 1500) && !(b && b.a === 'setpic')) throw 0; } catch (e) { return json({ error: 'bad' }, 400); }
   if (!b || typeof b !== 'object' || Array.isArray(b) || typeof b.a !== 'string' || typeof b.k !== 'string' || !/^[a-z0-9]{20,40}$/.test(b.k)) return json({ error: 'bad' }, 400);
   const get = async (code) => { if (typeof code !== 'string' || !FR_RE.test(code)) return null; if (F.cache.has(code)) return F.cache.get(code);
     const r = (await st.get('u:' + code)) || null; if (r) { if (F.cache.size > 20000) F.cache.clear(); F.cache.set(code, r); } return r; };
@@ -411,7 +411,7 @@ async function friendsApi(room, req) {
     const inv = (F.inv.get(code) || []).filter(x => now - x.at < FR_INV_MS && me.fr.includes(x.f)); F.inv.delete(code);
     const nt = await Promise.all(me.nt.map(async (x) => { const r = await get(x.f); return r ? { k: x.k, at: x.at, ...pub(x.f, r) } : null; }));
     if (me.nt.length) { me.nt = []; dirty = true; }
-    return ok({ now, me: { u: me.u, uAt: me.uAt || 0, pic: face(me), c: me.c, next: me.uAt ? me.uAt + UN_EVERY_MS : 0 }, friends, inq: await list(me.inq.map(x => x.f)), out: await list(me.out), bl: await list(me.bl), inv, nt: nt.filter(Boolean) });
+    return ok({ now, rec: 1, me: { u: me.u, uAt: me.uAt || 0, pic: face(me), c: me.c, next: me.uAt ? me.uAt + UN_EVERY_MS : 0 }, friends, inq: await list(me.inq.map(x => x.f)), out: await list(me.out), bl: await list(me.bl), inv, nt: nt.filter(Boolean) });
   }
   if (b.a === 'check' || b.a === 'name') {
     const u = str(b.u); if (!UN_RE.test(u)) return json({ error: '3 to 16 letters, numbers or _' }, 400);
@@ -462,8 +462,14 @@ async function friendsApi(room, req) {
     if (S) for (const bk of Object.keys(STAT_BOARDS)) { const v = STAT_BOARDS[bk](S.m || {}); if (v > 0) ranks[bk] = statRank(statBoard(room, all, bk), v); }
     return ok({ p: pub(id, r), m: S ? S.m : {}, ranks, mine: id === code ? 1 : undefined });
   }
-  // everything else is about someone else: you need a username first
   if (!me.u) return json({ error: 'pick a username first' }, 403);
+  // TROPHIES AND GUN CAMOS (below): your own record goes in, and comes back put together with the one kept here
+  if (b.a === 'rec') {
+    if (!frLimit(F, 'rec:' + code, 30, 900000)) return json({ error: 'slow down' }, 429);
+    const was = (await st.get('r:' + code)) || null, { r, no, up } = recIn(was, b.r, now, me.at || now); if (up) await st.put('r:' + code, r);
+    return ok({ r: { v: 1, n: r.n, g: r.g, w: r.w, wt: r.wt }, no: no.length ? no : undefined });
+  }
+  // everything else is about someone else
   let id = typeof b.id === 'string' ? b.id.toUpperCase() : '';
   if (!id && typeof b.u === 'string' && UN_RE.test(b.u)) id = (await st.get('n:' + b.u.toLowerCase())) || '';
   const them = await get(id);
@@ -554,6 +560,37 @@ async function statsIn(room, req) {
   }
   if (n && F.stB) F.stB.clear();
   return json({ ok: 1, n });
+}
+
+// ---- TROPHIES AND GUN CAMOS (js/progress.js; written 2026-12-24): each USERNAME's own record of what they've done, kept with
+// the friends ('r:<id>' each), so a new phone with the same account has it all. What's been unlocked is never sent or kept: the
+// game works it out from these numbers. It comes from the player's own game, signed in with their key, so only they can write it,
+// and a number is only taken if it could be true:
+//   - only the numbers below, whole ones, none over the most it can ever be (REC, GUN_TOP: the same tops as js/progress.js KEYS);
+//   - none going up faster than anybody could play: an hour's worth (three times what a good player does), and half as much
+//     again for every hour since it last went up (or since the account was made), two weeks at the most;
+//   - a gun's have to agree with each other (no more headshots than kills, and so on);
+//   - one that fails is left as it was here (its name comes back in `no`); the rest still count;
+//   - two phones: the higher number wins, nothing's ever lost.
+// [the most it can be, the most in an hour; none: it's a best in one game, not a total]
+const REC = { bites: [1e6, 8000], combo: [500], size: [10], veg: [1e5, 600], drinks: [2e5, 1500], tvs: [2e4, 200], tommy: [1e5, 900], walk: [5e7, 40000], squad: [1e5, 40], runpub: [1e5, 30], served: [5e5, 900], carded: [5e4, 200],
+  fights: [5e4, 200], night: [5000], sneak: [1e5, 1200], raid: [1e5, 900], busted: [1e4, 120], ko: [5e4, 60], trolley: [200000], score: [6000], eatw: [1e5, 40], impw: [1e5, 30], impi: [1e5, 30], jobs: [1e5, 240],
+  hid: [5e4, 100], finds: [1e5, 240], phw: [1e5, 30], bossw: [1e5, 40], pl: [5e4, 90], df: [5e4, 90] };
+const REC_GUNS = ['ketchup', 'brown', 'mustard', 'cheese', 'beans', 'monstor', 'baguette', 'sausage', 'gravy', 'scotch', 'rpg', 'flamer', 'xbow'];
+// (a gun's: kills, headshots, lives with two or more, rounds won with a kill from it, bombs planted or defused with it out, most kills in one life)
+const GUN_TOP = [1e5, 1e5, 5e4, 5e4, 5e4, 20], GUN_HOUR = [400, 300, 120, 90, 90, 0], REC_HOURS = 336;
+function recIn(was, r, now, born) {
+  const has = (o, k) => !!o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k), W = was || { n: {}, g: {}, w: {}, wt: 0, t: {} }, out = { v: 1, n: { ...W.n }, g: { ...W.g }, w: { ...W.w }, wt: W.wt || 0, t: { ...W.t }, at: W.at || 0 }, no = []; let up = false;
+  const whole = (v, top) => Number.isInteger(v) && v >= 0 && v <= top, room = (k, hour) => hour * (1 + 0.5 * Math.min(REC_HOURS, Math.max(0, now - (W.t && W.t[k] ? W.t[k] * 60000 : born)) / 3600000)), at = Math.floor(now / 60000);
+  if (!r || typeof r !== 'object' || Array.isArray(r)) return { r: out, no: ['all'], up };
+  for (const k of Object.keys(REC)) { if (!has(r.n, k)) continue; const v = r.n[k], old = out.n[k] || 0, [top, hour] = REC[k];
+    if (!whole(v, top) || (hour && v > old + room(k, hour))) { no.push(k); continue; } if (v > old) { out.n[k] = v; if (hour) out.t[k] = at; up = true; } }
+  for (const g of REC_GUNS) { if (!has(r.g, g)) continue; const a = r.g[g], old = out.g[g] || [0, 0, 0, 0, 0, 0];
+    if (!Array.isArray(a) || a.length !== 6 || !a.every((v, i) => whole(v, GUN_TOP[i]) && (!GUN_HOUR[i] || v <= old[i] + room(g, GUN_HOUR[i]))) || a[1] > a[0] || a[2] * 2 > a[0] || a[3] > a[0] || a[5] > a[0]) { no.push(g); continue; }
+    if (a.some((v, i) => v > old[i])) { out.g[g] = a.map((v, i) => Math.max(v, old[i])); out.t[g] = at; up = true; } }
+  // the camo on each gun: whichever phone chose last (which ones they've earned, the game knows)
+  if (r.w && typeof r.w === 'object' && Number.isInteger(r.wt) && r.wt > out.wt && r.wt < now + 300000) { out.wt = r.wt; out.w = {}; for (const g of REC_GUNS) if (has(r.w, g) && typeof r.w[g] === 'string' && /^[a-z]{2,12}$/.test(r.w[g])) out.w[g] = r.w[g]; up = true; }
+  if (up) out.at = now; return { r: out, no, up };
 }
 
 // ---- MODE LOCKS: one special room keeps the list of games locked for everyone (ids like "imposter", at most 40)

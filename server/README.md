@@ -63,6 +63,16 @@ back to `modelocks.json` in the repo while this isn't deployed). `POST /locks` w
 (developer mode's MODE LOCKS page). Needs a Worker secret `DEV_LOCK_KEY` (set as for `ELEVENLABS_KEY` above); with no secret
 set nobody can change the list. Kept in one Durable Object (`__locks__`); no new bindings.
 
+## Trophies and gun camos (`/fr` action `rec`; written 2026-12-24, NOT deployed: waiting for the owner's OK)
+
+One small record per USERNAME (`r:<friends id>`): the numbers the trophies and the gun camos are earned with, and the camo on
+each gun (`js/progress.js`). The game sends its own (`{a:'rec', k, r:{v:1, n, g, w, wt}}`, at most every 45 seconds, only with
+a username) and gets back the two put together: the higher number wins, so nothing is lost between two phones. Unlocks are
+never sent: they're worked out from the numbers. `recIn` takes a number only if it's a known one, whole, under its top, no
+faster than anybody could play (`REC`, `GUN_HOUR`), and a gun's agree with each other; one that fails stays as it was and
+is named in `no`. 30 saves in 15 minutes per player. The heartbeat says `rec: 1`: until a server that says so is live, the
+game keeps to the copy on the device and never asks. Tested locally: `tests/trophies.test.mjs` (`TR=server`).
+
 ## Player stats (`/fr` actions `board` and `stats`; written 2026-12-13, NOT deployed: waiting for the owner's OK)
 
 Lifetime stats per USERNAME (the friends account, so a rename keeps them; usernames are unique), from real games in a room
