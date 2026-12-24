@@ -49,6 +49,7 @@ import { FoodDetail } from './fooddetail.js';      // (steam off hot food, conde
 import { EMOTES, CHAR_EMOTES, EmotePlayer, emoteInfo, warmEmotes, emoteStats } from './emotes.js';
 import { mergeMaterialGroups, atlasSigns, viewW, viewH, forgetSigns } from './perf.js';
 import { drawInTurns, FRAMES } from './drawturns.js';
+import { holdsFile } from './grips.js';
 import { warmFirst, warmShaders, learnShaders, warmGone } from './shaderwarm.js';
 import { materialViews } from './matviews.js';
 import { SAFARI } from './letgo.js';
@@ -1598,7 +1599,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && pla
 
 // the loading screen goes once the first frame of the level has been drawn
 let loadShown = true;
-function hideLoading() { hurry(false); window.__crashStep = 'playing ' + (director.fullMode || director.mode || ''); net.loading = 0;      /* (loaded: its pings stop saying so, net.js) */ try { sessionStorage.removeItem('rs_back'); } catch (e) {}      /* (back in the game after the phone closed it: index.html) */ if (!loadShown) return; loadShown = false; if (SEL.mode === 'snd') loadSfx('guns');      /* (the guns' sounds asked for the moment loading's done, not at PLAY: on 4G the last of them came after GO) */ const ls = document.getElementById('loadscreen'); if (ls && ls.classList.contains('on')) { window.__ls && window.__ls('go'); setTimeout(() => { ls.classList.add('fade'); setTimeout(() => ls.classList.remove('on', 'fade'), 320); }, 220); } }
+function hideLoading() { hurry(false); const step = () => { window.__crashStep = 'playing ' + (director.fullMode || director.mode || ''); }; step(); net.loading = 0;      /* (loaded: its pings stop saying so, net.js) */ try { sessionStorage.removeItem('rs_back'); } catch (e) {}      /* (back in the game after the phone closed it: index.html) */ if (!loadShown) return; loadShown = false; if (SEL.mode === 'snd') loadSfx('guns');      /* (the guns' sounds asked for the moment loading's done, not at PLAY: on 4G the last of them came after GO) */ const ls = document.getElementById('loadscreen'); if (ls && ls.classList.contains('on')) { window.__ls && window.__ls('go'); step();      /* (__ls says 'loading: go': every crash in a game was being reported as one in the loading) */ setTimeout(() => { ls.classList.add('fade'); setTimeout(() => ls.classList.remove('on', 'fade'), 320); }, 220); } }
 const menuCam = new THREE.PerspectiveCamera(70, 1, 0.05, 40), menuShot = { t: 0, yaw: 0, dir: 1 };
 // ---------------- the pause menu in the headset ----------------
 // The phone's pause menu, drawn on a panel that floats in front of you: point a controller (or your hand) at a
@@ -2104,7 +2105,7 @@ let frameErrs = 0;
 let firstHeld = !renderer.xr.isPresenting; G.firstHeld = firstHeld;
 // (a phone: the level's pictures a quarter of the size before any of that (memory.js squeezeLevel), or they'd all go up plain. It has a limit of its own)
 let squeezed = !quality.PHONE || !firstHeld; const small = async () => { const turn = GAME.n, on = () => GAME.busy && GAME.n === turn; try { await squeezeLevel(renderer, levelMeshes, on); } catch (e) { console.warn('squeeze', e); } squeezed = true; };
-const firstReady = async () => { const mark = (k) => performance.mark('first: ' + k); mark('start'); await breath(); if (gone) return; await warmUpload(); mark('sent'); releaseTextures(renderer, scene); if (gone || window.__glLost) return; newMenuShot(); menuCam.rotation.set(-0.12, menuShot.yaw, 0, 'YXZ'); menuCam.aspect = camera.aspect; menuCam.fov = camera.fov; menuCam.updateProjectionMatrix(); await warmFirst(renderer, scene, menuCam); mark('done'); };
+const firstReady = async () => { const mark = (k) => performance.mark('first: ' + k); mark('start'); await Promise.all([breath(), holdsFile()]); if (gone) return; await warmUpload(); mark('sent'); releaseTextures(renderer, scene); if (gone || window.__glLost) return; newMenuShot(); menuCam.rotation.set(-0.12, menuShot.yaw, 0, 'YXZ'); menuCam.aspect = camera.aspect; menuCam.fov = camera.fov; menuCam.updateProjectionMatrix(); await warmFirst(renderer, scene, menuCam); mark('done'); };
 if (firstHeld) (squeezed ? Promise.resolve() : small()).then(() => Promise.race([firstReady().catch(e => console.warn('first frame', e)), new Promise(r => setTimeout(r, 30000))]))      // (the warm-up has limits of its own, shaderwarm.js: this is only for one that never ends. At 12 s a slow device ran out in the garden, and had all that was left to do in one 10 s stop)
   .then(() => { firstHeld = G.firstHeld = false; if (gone) return; fitCamera(); FRAMES.on = true; clock.getDelta(); });
 renderer.setAnimationLoop(() => { if (window.__glLost || firstHeld && !renderer.xr.isPresenting) return; try { FRAMES.next(); frame(); } catch (e) { window.__crash && window.__crash('frame', e); if (frameErrs++ < 5) console.error('frame', e); try { renderer.render(scene, camera); } catch (e2) {} } });

@@ -134,7 +134,7 @@ export async function warmFirst(renderer, scene, camera) {
       for (const k of [q ? q.id : m, cast]) if (k && !used.has(k)) { used.add(k); fresh = true; } }
     if (fresh) draw.add(o); }
   // (the canvas made tiny for it: at its real size each turn put a whole blank screen up, 200 ms of a software-drawn page's time)
-  const was = renderer.getSize(new THREE.Vector2()), o = { all: true, dot: true, meshes: 8, settle: true }; renderer.setSize(4, 4, false);
+  const was = renderer.getSize(new THREE.Vector2()), o = { all: true, dot: true, meshes: window.__warmTurn || 1, settle: true }; renderer.setSize(4, 4, false);
   try { await drawInTurns(renderer, scene, camera, { ...o, every: true, only: draw, until: performance.now() + VIEW_MS }); warmFirst.last = { things: one.size, view: first.size, drawn: draw.size }; }
   finally { const now = renderer.getSize(new THREE.Vector2()); if (now.x === 4 && now.y === 4 && !GONE.has(scene)) renderer.setSize(was.x, was.y, false); }      // (turned round meanwhile: main.js fitCamera has already sized it)
 }

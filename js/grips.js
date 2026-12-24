@@ -1162,9 +1162,10 @@ function bakeFor(rag, side, h) {
   if (h.bake && h.scale === s) return h.bake;
   const D = rag.digits && rag.digits[side]; if (!D) return null;
   const key = rag.modelKey + '|' + side + '|' + h.key + '|' + s;
-  let b = BAKES.get(key) || aheadOf(rag.modelKey, side, h.key, s, D); if (b) BAKES.set(key, b);
+  let b = BAKES.get(key) || aheadOf(rag.modelKey, side, h.key, s, D) || fromAll(key, h, D); if (b) BAKES.set(key, b);
   if (!b) { const S = surfaceOf(h.key, h.obj, h.spec.abs ? new THREE.Vector3(...h.spec.abs) : null); if (!S) return null; b = fitGrip(D, S, h.spec, s);
     if (!b || !b.T.elements.every(Number.isFinite)) { console.warn('grips: no fit for', h.type); return null; } BAKES.set(key, b);
+    if (gripStats.made) gripStats.made.push({ key, type: h.type, spec: JSON.stringify(h.spec), looks: thingLooks(h.obj), hand: handLooks(D), b });      // (tools/hands/allholds.mjs)
     gripStats.bakes++; gripStats.ms += b.ms; gripStats.worst = Math.max(gripStats.worst, b.pen); }
   h.bake = b; h.scale = s; return b;
 }
@@ -1187,6 +1188,14 @@ export async function holdsAhead(type, obj) {
     if (d.spec === JSON.stringify(GRIPS[type]) && near(d.looks, looks, 1e-3)) AHEAD.set(type, d.who); else console.warn('grips: the file\'s holds are not for this one, fitted here (node tools/hands/holds.mjs): ' + type); } catch (e) {}
 }
 function aheadOf(who, side, key, s, D) { const F = AHEAD.get(key), e = F && F[who + '|' + side], b = e && e.at[s]; if (!b || !near(e.hand, handLooks(D), 2.5e-4)) return null; gripStats.ready++; return { ...b, T: new THREE.Matrix4().fromArray(b.T), ms: 0 }; }
+// EVERYTHING ELSE THE SQUAD HOLDS, THE SAME WAY (2.31.487): what each of them carries about a level and what's in their hands in their emotes and
+// idles, in one file (assets/squad/all_holds.prep, tools/hands/allholds.mjs). Fitted as they were wanted, they were over a second of a pub's first
+// frame and a stop for each new person's emote in the lobby. Checked just as the bomb's are: another shape, hand or spec, and it's fitted on the spot
+let ALLH = null, allP = null; const LOOKS = new WeakMap();
+export function holdsFile() { return allP || (allP = (async () => { try { if (OFF || typeof DecompressionStream === 'undefined' || sessionStorage.getItem('rs_holdfile') === '0') return;
+  const res = await fetch('./assets/squad/all_holds.prep' + VER); if (!res.ok) { allP = null; return; } ALLH = readPrep(new Uint8Array(await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())); } catch (e) { allP = null; } })()); }
+function fromAll(key, h, D) { const e = ALLH && ALLH.at[key]; if (!e || ALLH.spec[e.type] !== JSON.stringify(h.spec) || !near(e.hand, handLooks(D), 2.5e-4)) return null;
+  let l = LOOKS.get(h.obj); if (!l) LOOKS.set(h.obj, l = thingLooks(h.obj)); if (!near(e.looks, l, 1e-3)) return null; gripStats.ready++; return { ...e.b, T: new THREE.Matrix4().fromArray(e.b.T), ms: 0 }; }
 // the old bodies' hold (no finger bones: one curl for the fingers): the thing against the palm, the palm turned to it,
 // and, round something (a glass, a ball, a handle), the fingers curled as far as wraps them round it: a finger's
 // length round a circle its radius (a pint: about half way; a thin handle: a fist). Anything else, the hold's own curl

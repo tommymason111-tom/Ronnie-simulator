@@ -37,6 +37,7 @@ import { fetchModel, skinsAgain } from './ragdoll.js';
 import { EmotePlayer, emoteInfo, CHAR_EMOTES, warmEmotes, isIdle } from './emotes.js';
 import { Stand } from './idles.js';      // (how they stand and what they get up to while they wait)
 import { forgetWorld } from './physics.js';
+import { holdsFile } from './grips.js'; holdsFile();      // (how each of them holds what's in their emotes, from a file: never worked out while you watch)
 import { sfx } from './audio.js';
 import { voiceLine, playSong, fadeSong } from './voices.js';
 
