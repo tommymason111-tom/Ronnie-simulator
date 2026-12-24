@@ -14,7 +14,7 @@
 // EMOTESC=harry,ian (default: the ones overhauled so far, DONE)
 import { launch, newPage, startGame, checker } from './lib/game.mjs';
 
-const CH = { harry: ['date', 'spike', 'swipe', 'van'], ian: ['abuse', 'cast', 'flip', 'boot'], noah: ['bellybounce', 'conversion', 'scrum', 'tryline'],
+const CH = { harry: ['date', 'spike', 'swipe', 'van'], ian: ['abuse', 'cast', 'flip', 'boot'], noah: ['bellybounce', 'onebite', 'reddevil', 'tryline'],
   alfie: ['sugar', 'topbins', 'signing', 'tattoo'], connor: ['ynwa', 'round', 'jig', 'slip'] };
 const DONE = ['harry', 'ian', 'connor', 'noah', 'alfie'];
 const ONLY = (process.env.EMOTESC || DONE.join(',')).split(',').filter(c => CH[c]);
@@ -53,7 +53,7 @@ export default async function () {
         const E = av.emote;      // (his own hands make the gestures: js/anatomy.js; nothing to load)
         step(20);
         const rag = av.c.rag, kH = rag.height / 1.68;
-        const look = () => JSON.stringify({ face: rag.emoteFace || null, hide: rag.handHide, paint: rag.paint ? ['uOrange', 'uHair', 'uCoat'].map(k => +rag.paint[k].value.toFixed(3)) : null,
+        const look = () => JSON.stringify({ face: rag.emoteFace || null, head: rag.headBig || 1, hide: rag.handHide, paint: rag.paint ? ['uOrange', 'uHair', 'uCoat'].map(k => +rag.paint[k].value.toFixed(3)) : null,
           stretch: rag.stretchS || null, scale: rag.group ? rag.group.scale.toArray().map(x => +x.toFixed(3)) : null, prop: av.c.prop ? av.c.prop.visible : null, hands: ['L', 'R'].map(S => { const hp = rag.handPose['lArm' + S]; return [!!hp.fc, !!hp.thumbAt, +Math.abs(hp.q.w).toFixed(4)]; }), handsPre: !!rag.handsPre, glasses: !!E.glasses, post: !!E.post });
         const base = look(), n0 = count();
         const clean = (how) => { const bad = []; if (Object.keys(E.props).length) bad.push('props kept: ' + Object.keys(E.props).join(','));

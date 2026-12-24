@@ -23,7 +23,8 @@
 //   fk(em, part, bob)  this frame's pose worked out now: { p, q } (world) of a part (all parts with no part named), to
 //                       aim at the head where it's about to be, not where it was last frame
 //   face(em, { jaw, blink, brow })  the face this frame (eased in and out with the emote): jaw 0..2.2 (1 a bite, 2 wide
-//                       open, singing), blink 0..1 (eyes narrowed), brow -1 (knitted) .. 1.5 (raised)
+//                       open, singing), blink 0..1 (eyes narrowed), brow -1 (knitted) .. 1.5 (raised); gags: gape 0..1 (the
+//                       mouth as wide as a burger), full 0..1 (cheeks stuffed)
 //   pin(em, obj, part, at, q)  fixed to a body part (or a rig bone by name: 'spine_02', 'neck'...) so it moves with it,
 //                       no lag; at: a point of the body in its bind pose (the model's own metres), q: its turn there
 //   bindInfo(rag) -> { parts: { pelvis: { a, b, c }, ... }, kH, h }  the body's parts in its bind pose (ends, centre)
@@ -172,7 +173,7 @@ export function face(em, f) {
   if (em.warm) return; const r = em.c.rag, w = em.w ?? 1;
   if (!em._faced) { em._faced = true; em.onStop(() => { r.emoteFace = null; em._faced = false; }); }      // (rig.js emoteFace, shared with kitb.js face)
   const br = f.brow || 0;      // (no mood given: brows up reads as pleased, brows down as fierce; lightly)
-  r.emoteFace = { jaw: (f.jaw || 0) * w, shut: (f.blink || 0) * w, brow: br * w, smile: (f.smile ?? (br > 0.2 ? 0.35 : 0)) * w, sad: (f.sad || 0) * w, angry: (f.angry ?? (br < -0.3 ? 0.35 : 0)) * w, surprise: (f.surprise || 0) * w, talk: (f.talk || 0) * w };
+  r.emoteFace = { jaw: (f.jaw || 0) * w, shut: (f.blink || 0) * w, brow: br * w, smile: (f.smile ?? (br > 0.2 ? 0.35 : 0)) * w, sad: (f.sad || 0) * w, angry: (f.angry ?? (br < -0.3 ? 0.35 : 0)) * w, surprise: (f.surprise || 0) * w, talk: (f.talk || 0) * w, gape: (f.gape || 0) * w, full: (f.full || 0) * w };
 }
 // ================================================================ ON THE BODY
 // the body's bind pose: each part's two ends and centre (metres, the model's own frame: +x its left, +y up, +z ahead)

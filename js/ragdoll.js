@@ -1371,6 +1371,8 @@ export class Ragdoll {
     if (this.uniform && this.uniform.morphTargetInfluences) this.uniform.morphTargetInfluences[0] = fatNow;     // (the belly: see addBellyMorph)
     if (this.fat > 0.001) for (const name of ['uLegL', 'uLegR']) { const part = this.parts[name]; if (!part) continue; const k = 1 + 0.22 * this.fat; this.bones[this.list.indexOf(part)].scale.set(k, 1, k); }   // thicker thighs
     if (this.hideHead) { const hb = this.bones[this.list.indexOf(this.parts.head)]; hb && hb.scale.setScalar(0.001); }   // (your own body, seen from inside your head)
+    // (a head swollen up, an emote's gag (Noah's ONE BITE): bigger from his chin up. headBig: 1 as it is; never the head you look out of)
+    else if (this.headBig && this.headBig !== 1) { const p = this.parts.head, hb = this.bones[this.list.indexOf(p)]; if (hb) { hb.scale.setScalar(this.headBig); hb.position.add(_hp.copy(p.def.center).sub(p.def.a).setY(p.def.center.y - p.def.a.y + 0.08).multiplyScalar(this.headBig - 1).applyQuaternion(hb.quaternion)); } }
     // a limb that's come off (an emote): it shrinks away into the joint it hung from, leaving a stump
     if (this.partHide) for (const name in this.partHide) { if (!this.partHide[name]) continue; const part = this.parts[name], bone = part && this.bones[this.list.indexOf(part)]; if (!bone) continue;
       const b = part.body, c = part.def.center, a = part.def.a;
