@@ -3,6 +3,7 @@
 // shoulders), and printed onto the canvas over a painted backdrop with a caption.
 import * as THREE from 'three';
 import { fetchModel, skinOf } from './ragdoll.js';
+import { readBack } from './drawturns.js';
 
 async function personMesh(url) {
   const gltf = await fetchModel(url);
@@ -53,8 +54,9 @@ export async function paintPhotos(renderer, slots) {
     const rt = new THREE.WebGLRenderTarget(W, Hh - 26); rt.texture.colorSpace = THREE.SRGBColorSpace;
     const prevRT = renderer.getRenderTarget(), prevXR = renderer.xr.enabled, prevC = new THREE.Color(), prevA = renderer.getClearAlpha(); renderer.getClearColor(prevC);
     const prevClip = renderer.localClippingEnabled; renderer.localClippingEnabled = true; renderer.xr.enabled = false; renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(scene, cam);
-    const px = new Uint8Array(W * (Hh - 26) * 4); renderer.readRenderTargetPixels(rt, 0, 0, W, Hh - 26, px);
-    renderer.setRenderTarget(prevRT); renderer.setClearColor(prevC, prevA); renderer.xr.enabled = prevXR; renderer.localClippingEnabled = prevClip; rt.dispose(); scene.remove(grp);
+    const px = new Uint8Array(W * (Hh - 26) * 4);
+    renderer.setRenderTarget(prevRT); renderer.setClearColor(prevC, prevA); renderer.xr.enabled = prevXR; renderer.localClippingEnabled = prevClip; scene.remove(grp);
+    await readBack(renderer, rt, W, Hh - 26, px); rt.dispose();      // (asked for, and the page carries on till it comes: read on the spot, it stopped for 5 s)
     const tmp = document.createElement('canvas'); tmp.width = W; tmp.height = Hh - 26; const tg = tmp.getContext('2d'), img = tg.createImageData(W, Hh - 26);
     for (let y = 0; y < Hh - 26; y++) img.data.set(px.subarray((Hh - 27 - y) * W * 4, (Hh - 26 - y) * W * 4), y * W * 4);   // (flip it the right way up)
     tg.putImageData(img, 0, 0);

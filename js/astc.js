@@ -302,7 +302,7 @@ function* blocks(renderer, k, kind, t, w, h, levels, most = null, wait = false) 
   for (let i = 0; i < sizes.length; i++) { const [W, H, at] = sizes[i], a = (W + 3) >> 2, b = (H + 3) >> 2;
     for (let y = 0; y < b;) { const n = left === Infinity ? b : Math.min(b - y, Math.max(1, Math.floor(left / a)));
       gl.viewport(0, 0, a, b); gl.scissor(0, y, a, n); for (const q of KS) { gl.useProgram(q.pr); gl.uniform1i(q.u.lod, i); gl.uniform2i(q.u.size, W, H); gl.drawArrays(gl.TRIANGLES, 0, 3); }
-      if (wait) { gl.flush(); if (!rest()) return null; yield 0; if (gl.isContextLost() || !ready()) return null; }      // (asked for; read once whoever's asking says it's done)
+      if (wait) { gl.flush(); renderer.resetState(); yield 0; if (gl.isContextLost() || gl.getError() !== gl.NO_ERROR || !ready()) return null; }      // (asked for; read once whoever's asking says it's done)
       gl.readPixels(0, y, a, n, gl.RGBA_INTEGER, gl.UNSIGNED_INT, new Uint32Array(buf, at + y * a * 16, a * n * 4)); y += n; left -= a * n; did += a * n;
       if (left <= 0 && !(y >= b && i === sizes.length - 1)) { if (!rest()) return null; yield did; did = 0; if (gl.isContextLost() || !renderer.properties.get(t).__webglTexture || !ready()) return null; left = most(); } } }
   if (!rest()) return null; if (most) yield did;
@@ -312,7 +312,8 @@ function* blocks(renderer, k, kind, t, w, h, levels, most = null, wait = false) 
 const EACH = 12, nextLot = (most, d) => Math.round(Math.min(65536, Math.max(256, most * Math.min(2, Math.max(0.35, EACH / Math.max(1, d))))));
 const levelsOf = (t, w, h) => (t.generateMipmaps && t.minFilter !== THREE.NearestFilter && t.minFilter !== THREE.LinearFilter ? Math.floor(Math.log2(Math.max(w, h))) + 1 : 1);
 async function squeezed(renderer, k, t, kind = 'sign') {      // (a test card)
-  const w = t.image.width, h = t.image.height; renderer.initTexture(t); const g = blocks(renderer, k, kind, t, w, h, levelsOf(t, w, h), null, true); let r; while (!(r = g.next()).done) await settled(renderer, 5000); return asNew(renderer, t, kind, w, h, r.value);
+  const w = t.image.width, h = t.image.height; renderer.initTexture(t); await settled(renderer, 12000);      // (what the chip's still busy with from making the level first: asking it anything before that stopped the page till it had answered, 7.5 s in the pub)
+  const g = blocks(renderer, k, kind, t, w, h, levelsOf(t, w, h), null, true); let r; while (!(r = g.next()).done) await settled(renderer, 5000); return asNew(renderer, t, kind, w, h, r.value);
 }
 function asNew(renderer, t, kind, w, h, mips) {
   if (!mips) return null; const z = new THREE.CompressedTexture(mips, w, h, KINDS[kind].format, THREE.UnsignedByteType, t.mapping, t.wrapS, t.wrapT, t.magFilter, t.minFilter, t.anisotropy, t.colorSpace);
@@ -357,7 +358,7 @@ const note = (kind, n, ms) => { const q = MADE.by[kind] || (MADE.by[kind] = { n:
 export async function squeeze(renderer, t) {
   if (!t || !t.image || !t.image.width || t.colorSpace !== THREE.SRGBColorSpace || !t.userData.solid || t.premultiplyAlpha || !allowed()) return null;
   const t0 = performance.now(); let z = null, most = 4096;
-  try { await early(renderer, ['sign']); const k = await makeKit(renderer, 'sign'); if (!k) return null; const w = t.image.width, h = t.image.height; renderer.initTexture(t); await breath();
+  try { await early(renderer, ['sign']); const k = await makeKit(renderer, 'sign'); if (!k) return null; const w = t.image.width, h = t.image.height; renderer.initTexture(t); await settled(renderer, 12000);
     const g = blocks(renderer, k, 'sign', t, w, h, levelsOf(t, w, h), () => most); let r, a = performance.now();
     while (!(r = g.next()).done) { most = nextLot(most, performance.now() - a); await breath(); a = performance.now(); }
     z = asNew(renderer, t, 'sign', w, h, r.value); } catch (e) { console.warn('astc', e); }
