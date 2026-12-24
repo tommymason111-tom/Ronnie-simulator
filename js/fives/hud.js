@@ -24,7 +24,7 @@ export function makeHud(o) {
   document.body.appendChild(el); const $ = (q) => el.querySelector(q), $$ = (q) => [...el.querySelectorAll(q)];
   const E = { a: $('.fv-top em.a'), b: $('.fv-top em.b'), na: $('.nm.a b'), nb: $('.nm.b b'), clk: $('time b'), hf: $('time small'), msg: $('.fv-msg'), mb: $('.fv-msg b'), ms: $('.fv-msg small'), cap: $('.fv-cap'), zone: $('.fv-zone'), st: $('.fv-stick'), kn: $('.fv-stick i'), sw: $('.fv-sw'), pk: $('.fv-pk'), hint: $('.fv-hint'), scr: $('.fv-scr') }, BT = Object.fromEntries($$('.fv-b').map(b => [b.dataset.k, b]));
   const was = {}, set = (k, v, f) => { if (was[k] === v) return; was[k] = v; f(v); }, off = [], on = (t, e, f, x) => { t.addEventListener(e, f, x); off.push(() => t.removeEventListener(e, f, x)); };
-  let VW = innerWidth, VH = innerHeight, dead = false; const size = () => { VW = innerWidth; VH = innerHeight; el.classList.toggle('wide', VW > VH); el.classList.toggle('low', VH < 480); rest(); }; on(window, 'resize', size); on(window, 'orientationchange', () => setTimeout(() => dead || size(), 200));
+  let VW = innerWidth, VH = innerHeight, dead = false, safe = 0; const size = () => { VW = innerWidth; VH = innerHeight; safe = Math.max(0, (parseFloat(getComputedStyle(el.querySelector('.fv-top')).top) || 10) - 10); el.classList.toggle('wide', VW > VH); el.classList.toggle('low', VH < 480); rest(); }; on(window, 'resize', size); on(window, 'orientationchange', () => setTimeout(() => dead || size(), 200));
   const touchy = () => el.classList.contains('tch'), setTouch = (v) => { if (touchy() !== v) el.classList.toggle('tch', v); };
   setTouch(!!(window.matchMedia && matchMedia('(pointer: coarse)').matches) || (navigator.maxTouchPoints > 0 && 'ontouchstart' in window));
 
@@ -53,7 +53,9 @@ export function makeHud(o) {
   const row = (name, note, body) => `<div class="rw"><span><b>${name}</b>${note ? `<small>${note}</small>` : ''}</span>${body}</div>`, YN = [[1, 'ON'], [0, 'OFF']];
   const line = (ids, who, side, stars) => ids.map((id, i) => `<div class="ln" style="--d:${(side + i * 2) * 0.09}s"><span class="ph">${por(id)}</span><b>${esc((who && who[i]) || nameOf(id))}${i ? '' : '<small>IN GOAL</small>'}</b><em>${stars ? stars[i] : overall(id)}</em></div>`).join('');
 
-  const H = { el, get scr() { return scr; }, face, press, touchy,
+  const H = { el, get scr() { return scr; },
+    // (how far down the screen the score comes, and any words up under it: 0..1. Reckoned, not measured)
+    get head() { const now = performance.now(); return Math.min(0.24, ((now < E.msg._t || now < E.cap._t ? 66 + Math.min(72, VH * 0.096) + (now < E.cap._t && VH >= 480 ? 44 : 0) : 58) + safe) / VH); }, face, press, touchy,
     names(a, b) { set('na', a, (v) => { E.na.textContent = v; E.na.classList.toggle('lng', v.length > 9); }); set('nb', b, (v) => { E.nb.textContent = v; E.nb.classList.toggle('lng', v.length > 9); }); },
     score(a, b) { set('a', a, (v) => { E.a.textContent = v; bump(E.a); }); set('b', b, (v) => { E.b.textContent = v; bump(E.b); }); },
     clock(left, half, late) { set('c', mmss(left), (v) => { E.clk.textContent = v; }); set('h', half, (v) => { E.hf.textContent = v; }); set('lt', !!late, (v) => E.clk.classList.toggle('late', v)); },
@@ -65,7 +67,7 @@ export function makeHud(o) {
     mode(m, hint = '') { set('mode', m, (v) => { el.dataset.m = v; if (!v) E.msg.classList.remove('on'); if (v !== 'play') { held.clear(); for (const k in BT) press(k, false); if (sid !== null) sup(); H.power(false); } }); set('hint', hint, (v) => { E.hint.innerHTML = v; }); },
     pad(kind) { set('pad', kind || '', (v) => { el.classList.toggle('pad', !!v); for (const k in BT) { const g = v ? glyph(PADK[k], v) : KEYS[k], n = BT[k].lastChild; n.textContent = g; n.className = v ? 'p-' + PADK[k] : ''; } }); },
     msg(big, small = '', cls = '', secs = 1.6, pri = 1) { if (E.msg._t > performance.now() && pri < E.msg._p) return; E.msg._p = pri; E.msg._t = performance.now() + secs * 1000; E.mb.textContent = big; E.msg.style.setProperty('--n', Math.max(5, big.length)); E.ms.innerHTML = small; E.msg.className = 'fv-msg ' + cls; void E.mb.textContent; requestAnimationFrame(() => { E.msg.classList.add('on'); }); clearTimeout(E.msg._o); E.msg._o = setTimeout(() => E.msg.classList.remove('on'), secs * 1000); },
-    cap(t, secs = 3.2) { E.cap.firstChild.textContent = t; E.cap.classList.toggle('on', !!t); clearTimeout(E.cap._o); if (t) E.cap._o = setTimeout(() => E.cap.classList.remove('on'), secs * 1000); },
+    cap(t, secs = 3.2) { E.cap.firstChild.textContent = t; E.cap.classList.toggle('on', !!t); E.cap._t = t ? performance.now() + secs * 1000 : 0; clearTimeout(E.cap._o); if (t) E.cap._o = setTimeout(() => E.cap.classList.remove('on'), secs * 1000); },
     pens(p, mine) { const k = p ? JSON.stringify([p.log, p.at, mine]) : ''; set('pk', k, () => { E.pk.innerHTML = p ? [0, 1].map(s => `<span class="${p.at === s ? 'now' : ''}" style="--c:${COL[s]}">${Array.from({ length: Math.max(3, p.log[s].length + (p.at === s && p.log[s].length >= 3 ? 1 : 0)) }, (_, i) => `<i class="${p.log[s][i] === undefined ? '' : p.log[s][i] ? 'in' : 'out'}"></i>`).slice(-5).join('')}</span>`).join('') : ''; }); },
     // ---- pick your five. s: { sides, bench, sel, card, how, turn, who, guest, room, cup, ready }
     pick(s) { if (scr !== 'pick' || was.pickRoom !== s.room + '|' + s.guest) { was.pickRoom = s.room + '|' + s.guest;
