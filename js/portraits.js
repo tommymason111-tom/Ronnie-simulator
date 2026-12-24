@@ -3,7 +3,7 @@
 // shoulders), and printed onto the canvas over a painted backdrop with a caption.
 import * as THREE from 'three';
 import { fetchModel, skinOf } from './ragdoll.js';
-import { readBack } from './drawturns.js';
+import { readBack, settled } from './drawturns.js';
 import { late, breath } from './breath.js';
 
 async function personMesh(url) {
@@ -39,7 +39,7 @@ export async function paintPhotos(renderer, slots) {
   const back = [];      // (each one's picture asked for as it's drawn, then all of them filled in as they come: one at a time, the last frames on the wall stood empty for seconds)
   for (const s of slots) {
     const meshes = (await Promise.all(s.who.map(u => people[u]))).filter(Boolean);
-    if (!meshes.length) continue; if (late()) await breath();
+    if (!meshes.length) continue; if (!back.length) await settled(renderer, 4000); else if (late()) await breath();      // (the first one builds the photos' own shader: once the chip's free to)
     const { canvas: c } = s, W = c.width, Hh = c.height;
     // stand them side by side, shoulder to shoulder, heads lined up roughly
     const grp = new THREE.Group(); let x = 0, top = 0, minTop = Infinity;

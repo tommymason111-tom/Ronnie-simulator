@@ -107,7 +107,7 @@ function unclip(renderer) {
 }
 // their programs asked for, a few at a time (false: the game's gone meanwhile)
 async function compileEach(renderer, scene, camera, one) {
-  let made = 0; unclip(renderer);
+  let made = 0; await settled(renderer, 4000); if (GONE.has(scene)) return false; unclip(renderer);      // (its first go builds the dot's own shader and asks about it on the spot: with the chip still busy sending the level up, 1.4 s of the page waiting for the answer)
   for (const o of one.values()) for (const m of [].concat(o.material)) { if (!m) continue; if (late()) await breath();
     const n = renderer.info.programs.length, kids = o.children, mats = o.material; o.children = NO_KIDS; o.material = m;
     try { renderer.compile(o, camera, scene); } catch (e) { console.warn('shader warm-up', e); } finally { o.children = kids; o.material = mats; }
