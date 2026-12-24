@@ -108,7 +108,8 @@ export class MPSync {
   on_char(m, p) { if (!p || !m.c) return; p.char = String(m.c).slice(0, 20); if (p.avatar) { p.avatar.dispose(); p.avatar = null; } this.words.show(`${p.name || 'A mate'} IS NOW ${(SQUAD[p.char] || { name: p.char === 'tommy' ? 'Tommy' : 'Ronnie' }).name.toUpperCase()}`, this.player.head.clone().addScaledVector(this.player.fwd, 1.2), '#f0b440', 0.1, 1.6); }
   // chat (multiplayer): a message to everyone; it shows over your character's head and in everyone's chat log
   chat(text) { if (!this.net.connected) return false; text = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 90); if (!text) return false;
-    const gate = this.chatGate ? this.chatGate() : { ok: true }; if (!gate.ok) { this.onChatBlocked && this.onChatBlocked(gate.why); return false; }     // (Imposter: only in meetings; ghosts only to ghosts)
+    const gate = this.chatGate ? this.chatGate() : { ok: true }; if (!gate.ok) { this.onChatBlocked && this.onChatBlocked(gate.why); return false; }
+    const rest = typeof window !== 'undefined' && window.__chatRest ? window.__chatRest() : 0; if (rest) { this.onChatBlocked && this.onChatBlocked(`Easy! The chat's back in ${rest}s`); return false; }     // (six in a row, quickly: menu.js)     // (Imposter: only in meetings; ghosts only to ghosts)
     const send = () => { track('chats'); this.net.send(gate.ghost ? { t: 'chat', s: text, g: 1 } : { t: 'chat', s: text }); this.onChat && this.onChat((gate.ghost ? '\uE07F ' : '') + text, null); };
     // (playing someone with a real voice: get the message's voice made first, so it's waiting on the server for everyone
     // else the moment the message arrives, and their bubble and voice come up together)

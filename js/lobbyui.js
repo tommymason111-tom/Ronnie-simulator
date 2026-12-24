@@ -71,7 +71,7 @@
 
   const NAV = () => (S.wide ? 0 : 72) + S.sb, DECK = 84;
   // the lobby's own sizes: the logo (px tall), where it starts, and the floor (up from the bottom)
-  const hometop = () => { const px = S.low ? 27 : S.wide ? 56 : Math.max(41, Math.min(55, 50 + (S.h - 749) * 0.055)); return { px, lh: px * 1.5, top: S.low ? 8 : (S.wide ? 16 : 60) + S.st, fl: S.wide ? (S.low ? 64 : DECK) + 32 + S.sb : NAV() + DECK + 28 }; };
+  const hometop = () => { const px = S.low ? 27 : S.wide ? 56 : Math.max(46, Math.min(63, 58 + (S.h - 749) * 0.055)); return { px, lh: px * 1.62, top: S.low ? 8 : (S.wide ? 16 : 60) + S.st, fl: S.wide ? (S.low ? 64 : DECK) + 32 + S.sb : NAV() + DECK + 28 }; };
   // the locker's: the tray of faces, where the floor is, and pixels to a metre (the pictures of people are 2.06 m tall, and start 4.5 cm under the floor)
   // (wide: the faces go down the left side, three across, and the person has the rest of the room. cx: the middle of the stand)
   // (COLS: faces across, three rows of them on a phone and five down the side of anything wider, however many there are)
@@ -94,7 +94,7 @@
   const nav = () => `<nav class="nav" aria-label="Pages">${[['home', 'house', 'HOME'], ['games', 'dice', 'GAMES'], ['squad', 'people', 'SQUAD'], ['room', 'chat', 'MATES'], ['scores', 'trophy', 'SCORES']].map(([p, i, t]) => `<button type="button" data-a="tab:${p}" class="${S.pg === p ? 'on' : ''}" ${S.pg === p ? 'aria-current="page"' : ''}>${ic(i)}${t}${p === 'room' ? badge(unreadChat(), 'lob-un') : ''}</button>`).join('')}</nav>`;
   const wall = (t, b, x, foot) => `<div class="pg wall p-${S.pg}">${hd(t, x)}${b}${foot || ''}${nav()}</div>`;
   const moves = (s, a) => s.e.map((e, i) => `<button type="button" data-a="${a}:${i}"><i style="background-image:url(${u('t_' + s.id)});background-position:${i / 3 * 100}% 0"></i><span>${e}</span></button>`).join('');
-  const heads = (a, cur) => SQ.map(q => `<button type="button" class="${q.id === cur ? 'on' : ''}" style="--c:${q.c}" data-a="${a}:${q.id}" aria-label="${q.n}" aria-pressed="${q.id === cur}"><img src="${wide(q.id)}" alt="" draggable="false"><b>${q.n}</b></button>`).join('');
+  const heads = (a, cur) => SQ.map(q => `<button type="button" class="${q.id === cur ? 'on' : ''}" style="--c:${q.c}" data-a="${a}:${q.id}" aria-label="${q.n}" aria-pressed="${q.id === cur}"><img src="${wide(q.id)}" alt="" decoding="sync" draggable="false"><b>${q.n}</b></button>`).join('');
 
   // ---------------------------------------------------------------- the games: which can be played here, by this many
   const placesOf = (cid) => C.places().filter(p => C.cardsFor(p.id, true).some(m => m.id === cid));
@@ -121,39 +121,39 @@
     return `<div class="deck">${card}${guest ? `<button type="button" class="go play rdy ${mp.ready ? 'is' : ''}" data-a="ready" aria-pressed="${!!mp.ready}">${mp.ready ? `${ic('tick')}READY` : "I'M READY"}</button>` : `<button type="button" class="go play ${wait ? 'wait' : ''}" data-a="start">PLAY${wait ? `<small>WAITING FOR ${wait}</small>` : ''}</button>`}</div>`;
   }
   const rejoin = () => { const b = $('#rejoin-btn'); return b && !b.hidden && !inRoom() ? b.querySelector('b').textContent : ''; }, closed = () => $('#last-close');
-  const sideL = () => `${cap(rb('swap', 'ov:chr', 'Change character'), 'CHARACTER')}${cap(rb('map', 'town', 'Map. Change where you are'), 'MAP')}${rejoin() ? cap(rb('door' in ICON ? 'door' : 'key', 'rejoin', 'Back into room ' + rejoin()), 'REJOIN ' + esc(rejoin())) : ''}`;
-  const sideR = () => `${cap(rb(S.dance ? 'back' : 'hudEmote', 'dance', S.dance ? 'Back to your character' : 'Emotes'), S.dance ? 'BACK' : 'EMOTE')}${closed() ? cap(rb('receipt', 'ov:closed', 'The game closed last time. Details'), 'CLOSED') : ''}`;
+  const sideL = () => `${cap(rb('swap', 'ov:chr', 'Change character'), 'CHARACTER')}${rejoin() ? cap(rb('door' in ICON ? 'door' : 'key', 'rejoin', 'Back into room ' + rejoin()), 'REJOIN ' + esc(rejoin())) : ''}`;
+  const sideR = () => `${cap(rb(S.dance ? 'back' : 'hudEmote', 'dance', S.dance ? 'Back to your character' : 'Emotes'), S.dance ? 'BACK' : 'EMOTE')}${cap(rb('map', 'town', 'Map. Change where you are'), 'MAP')}${closed() ? cap(rb('receipt', 'ov:closed', 'The game closed last time. Details'), 'CLOSED') : ''}`;
   const X = {
     home() {
-      const { px, lh, top } = hometop(), n = myName(), bell = F() && F().state.avail === true;
+      const { px, lh, top } = hometop(), sdt = S.wide || S.low ? '' : ` style="top:${Math.round(top + lh + 8)}px"`, n = myName(), bell = F() && F().state.avail === true;
       return `<div class="pg home${S.dance ? ' dancing' : ''}">${street(streetPl())}
       <div class="hd"><button type="button" class="me ${n.length > 11 ? 'lng' : ''}" data-a="go:pro" aria-label="${esc(n)}. Your profile">${porOf(me())}<span>${esc(n)}</span></button><span class="sp"></span>${bell ? rb('bell', 'bell', 'Notifications', badge(F().unread())) : ''}${rb('people', 'ov:lobby', 'Who is in the lobby', badge(all().length, 'lob-n'))}${rb('gear', 'settings', 'Settings')}</div>
-      ${logo(px, top)}<div class="side l">${sideL()}</div><div class="side r">${sideR()}</div>
+      ${logo(px, top)}<div class="side l"${sdt}>${sideL()}</div><div class="side r"${sdt}>${sideR()}</div>
       <div id="crowd"></div><button type="button" id="lob-more" data-a="ov:lobby" style="top:${S.low ? 52 : top + lh - 4}px" hidden></button>${deck()}${nav()}</div>`;
     },
     games() {
       const L = gamesHere(), p = picked(), cur = p ? C.cardOf(p.mode) : '', guest = inRoom() && !boss();
-      return wall('GAMES', `<div class="chips sl">${[['all', 'ALL'], ...(C.room() ? [] : [['solo', 'ON YOUR OWN'], ['mates', 'WITH MATES']]), ...C.places().map(q => [q.id, q.name])].map(([k, t]) => `<button type="button" class="cp ${S.flt === k ? 'on' : ''}" aria-pressed="${S.flt === k}" data-a="flt:${k}">${t}</button>`).join('')}</div><div class="sc">${guest ? '<p class="note">The host picks the game. Have a look at what there is.</p>' : ''}<div class="g2">${L.map((m, i) => { const lk = lockedGame(m.id), on = m.id === cur; return `<button type="button" class="card tile ${i === 0 && L.length % 2 && !lk ? 'big' : ''} ${on ? 'on' : ''} ${lk ? 'lk' : ''}" data-a="mode:${m.id}" ${lk ? 'disabled' : ''}><img src="${u('m_' + m.id)}" alt="" loading="lazy"><i class="bd">${C.pcount(m.id, C.room() || !!m.mp)}</i>${lk ? '<i class="tg">LOCKED</i>' : on ? '<i class="tg">PICKED</i>' : ''}<span><b>${gmName(m.id)}</b>${(GAMES[m.id] || [''])[0]}</span></button>`; }).join('')}</div></div>`, rb('book', 'how', 'How to play'));
+      return wall('GAMES', `<div class="chips sl">${[['all', 'ALL'], ...(C.room() ? [] : [['solo', 'ON YOUR OWN'], ['mates', 'WITH MATES']]), ...C.places().map(q => [q.id, q.name])].map(([k, t]) => `<button type="button" class="cp ${S.flt === k ? 'on' : ''}" aria-pressed="${S.flt === k}" data-a="flt:${k}">${t}</button>`).join('')}</div><div class="sc">${guest ? '<p class="note">The host picks the game. Have a look at what there is.</p>' : ''}<div class="g2">${L.map((m, i) => { const lk = lockedGame(m.id), on = m.id === cur; return `<button type="button" class="card tile ${i === 0 && L.length % 2 && !lk ? 'big' : ''} ${on ? 'on' : ''} ${lk ? 'lk' : ''}" data-a="mode:${m.id}" ${lk ? 'disabled' : ''}><img src="${u('m_' + m.id)}" alt="" decoding="sync"><i class="bd">${C.pcount(m.id, C.room() || !!m.mp)}</i>${lk ? '<i class="tg">LOCKED</i>' : on ? '<i class="tg">PICKED</i>' : ''}<span><b>${gmName(m.id)}</b>${(GAMES[m.id] || [''])[0]}</span></button>`; }).join('')}</div></div>`, rb('book', 'how', 'How to play'));
     },
     squad() {
       const s = SO[S.who], { t, tray, foot, sh, p, tw, cx } = geo(), h = 2.06 * p, w = h * 470 / 900, bw = Math.max(440, sh * 0.8), is = C.char() === s.id;
-      const btn = `<button type="button" class="go" data-a="pal:${s.id}" ${is ? 'disabled' : ''}>${is ? 'YOU ARE ' + s.n : 'PLAY AS ' + s.n}</button>`;
+      const btn = `<button type="button" class="go" data-a="pal:${s.id}" ${is ? 'disabled' : ''}>${is ? 'YOU ARE ' + s.n : 'PLAY AS ' + s.n}</button>`, sqb = `<button type="button" class="ol" data-a="emo">${ic('people')}SQUAD</button>`;
       return `<div class="pg lock">${S.w > 460 ? `<div class="rm" style="--cx:${cx}px;--cy:${sh * 0.6}px"></div>` : `<img class="bg" src="${u('stage')}" alt="" style="left:${cx - bw / 2}px;bottom:${foot - 8}px;width:${bw}px;height:${bw * 620 / 440}px">`}${hd('THE LOCKER')}
-      <div class="nmb" style="bottom:${foot + (S.wide ? 74 : 63)}px"><h2>${s.n}</h2><p>${s.t}</p></div>${S.wide ? `<div class="pal" style="bottom:${foot + 14}px">${btn}</div>` : ''}<div class="bs">${cap(rb('speaker', 'speak', 'Hear ' + s.n), 'HEAR')}${cap(rb(S.emo ? 'people' : 'hudEmote', 'emo', S.emo ? 'Back to the characters' : 'Emotes'), S.emo ? 'SQUAD' : 'EMOTES')}</div>
+      <div class="nmb" style="bottom:${foot + (S.wide ? 74 : 63)}px"><h2>${s.n}</h2><p>${s.t}</p></div>${S.wide ? `<div class="pal${S.emo ? ' two emb' : ''}" style="bottom:${foot + 14}px">${S.emo ? sqb : ''}${btn}</div>` : ''}<div class="bs">${cap(rb('speaker', 'speak', 'Hear ' + s.n), 'HEAR')}${cap(rb(S.emo ? 'people' : 'hudEmote', 'emo', S.emo ? 'Back to the characters' : 'Emotes'), S.emo ? 'SQUAD' : 'EMOTES')}</div>
       <img class="pod" src="${u('podium')}" alt="" style="left:${cx - 130}px;top:${sh - FLR - 20}px"><div class="spin" data-spin="${s.id}" tabindex="0" role="img" aria-label="${s.n} in 3D. Drag, or press left and right, to turn them round. Tap to hear them" style="left:${cx - w / 2}px;top:${sh - FLR - h + 0.045 * p}px;width:${w}px;height:${h}px"><img alt="" src="${u('s_' + s.id)}" draggable="false"></div>${S.spun ? '' : `<div class="hint" style="bottom:${foot + (S.wide ? 14 : 66)}px;${S.wide ? `left:${tw + 16}px` : ''}">Drag to turn. Tap to hear them.</div>`}
-      <div class="tray" style="${S.wide ? `width:${tw}px` : `height:${foot}px`}">${S.emo ? `<div class="mv" style="height:${S.wide ? Math.min(460, t * 5 + 28) : tray}px">${moves(s, 'act')}</div>` : `<div class="heads" style="grid-auto-rows:${t}px;grid-template-columns:repeat(${COLS()},1fr)">${heads('who', S.who)}</div>`}${S.wide ? '' : btn}</div></div>`;
+      <div class="tray" style="${S.wide ? `width:${tw}px` : `height:${foot}px`}">${S.emo ? `<div class="mv" style="height:${S.wide ? Math.min(460, t * 5 + 28) : tray}px">${moves(s, 'act')}</div>` : `<div class="heads" style="grid-auto-rows:${t}px;grid-template-columns:repeat(${COLS()},1fr)">${heads('who', S.who)}</div>`}${S.wide ? '' : S.emo ? `<div class="two emb">${sqb}${btn}</div>` : btn}</div></div>`;
     },
     room() {
       const P = all(), st = statusText(), ph = `<div class="card pubs"><img src="${u('set_bar')}" alt=""><div class="fcz">${P.slice(0, 5).map(p => porOf(p)).join('')}</div></div>`;
       if (!inRoom()) return wall('MATES', `<div class="sc fill">${ph}${st ? `<div class="sla stt" role="status">${esc(st)}${$('#devmp-retry') ? '<button type="button" class="cp on" data-a="retry">TRY AGAIN</button>' : ''}</div>` : ''}
         <div class="pan pad"><h2>HAVE YOUR MATES ROUND</h2><p>Open a lobby and send them the code. Up to 20 of you, on any phone or computer.</p><button type="button" class="go" data-a="host">OPEN A LOBBY</button></div>
         <div class="sla code"><label for="lob-code" class="vh">Your mate's room code</label><input type="text" id="lob-code" value="${esc(S.join)}" maxlength="4" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Room code"><button type="button" class="cp on" data-a="join">GET IN</button></div>
-        <div class="pan">${rejoin() ? `<button type="button" class="row" data-a="rejoin"><span class="por">${ic('back')}</span><span><b>Back into room ${esc(rejoin())}</b><small>You were in there a minute ago</small></span>${ic('right')}</button>` : ''}${friendsRow()}</div></div>`);
-      return wall('MATES', `<div class="sc">${st ? `<div class="sla stt" role="status">${esc(st)}</div>` : ''}<div class="sla code"><span>Your room code<b>${esc(mp.net.code || '')}</b></span><button type="button" class="cp on" data-a="share">SHARE</button></div>
-        <button type="button" class="card who3" data-a="ov:lobby"><span class="fcs">${P.slice(0, 4).map(p => porOf(p)).join('')}</span><span class="tx"><b>${P.length} OF ${C.max()} HERE</b>${boss() ? 'See everyone, or kick someone out' : 'See everyone in the lobby'}</span>${ic('right')}</button>
-        <div class="mats">${P.map(p => `<div class="mat ${p.r || p.host ? '' : 'no'}">${porOf(p)}<span>${esc(p.n)}</span><small>${p.host ? 'HOST' : p.r ? 'READY' : 'NOT YET'}</small></div>`).join('')}</div>
-        <div class="sla chat" id="lob-chat" aria-live="polite">${chatHTML()}</div><div class="chips sl qk">${['ready?', 'one sec, eating', 'wait for me', 'GO GO GO'].map(c => `<button type="button" class="cp" data-a="chat:${c}">${c}</button>`).join('')}</div>
-        <div class="cin"><label for="lob-say" class="vh">Say something to the lobby</label><input type="text" id="lob-say" maxlength="90" autocomplete="off" enterkeyhint="send" placeholder="Say something" value="${esc(S.draft)}"><button type="button" class="cp on" data-a="send">SEND</button></div><div class="pan">${friendsRow()}</div></div>`, `<button type="button" class="cp" data-a="ov:invite">${ic('plus')}INVITE</button>`);
+        <div class="pan">${rejoin() ? `<button type="button" class="row" data-a="rejoin"><span class="por">${ic('back')}</span><span><b>Back into room ${esc(rejoin())}</b><small>You were in there a minute ago</small></span>${ic('right')}</button>` : ''}${friendsRow()}</div></div>`, friendsBtn());
+      return wall('MATES', `<div class="sc fill rmc">${st ? `<div class="sla stt" role="status">${esc(st)}</div>` : ''}<div class="rtop"><div class="sla code"><span>Room code<b>${esc(mp.net.code || '')}</b></span><button type="button" class="cp on" data-a="share">SHARE</button></div>
+        <button type="button" class="card hctl" data-a="ov:lobby">${ic(boss() ? 'crown' : 'people')}<b>${boss() ? 'HOST CONTROLS' : 'WHO IS HERE'}</b><small>${P.length} of ${C.max()} in</small></button></div>
+        <div class="sla chat" id="lob-chat" aria-live="polite">${chatHTML()}</div>
+        <div class="cin"><label for="lob-say" class="vh">Say something to the lobby</label><input type="text" id="lob-say" maxlength="90" autocomplete="off" enterkeyhint="send" placeholder="Say something" value="${esc(S.draft)}"><button type="button" class="cp on" data-a="send">SEND</button></div>
+        <div class="chips qk">${QUICK.map(c => `<button type="button" class="cp" data-a="chat:${c}">${c}</button>`).join('')}</div></div>`, `${friendsBtn()}<button type="button" class="cp" data-a="ov:invite">${ic('plus')}INVITE</button>`);
     },
     scores() {
       const T = [['eatoff', 'EAT-OFF'], ['sweep', 'SWEEP'], ['runpub1', 'QUIET NIGHT'], ['runpub', 'FRIDAY NIGHT'], ['runpub3', 'CUP FINAL'], ['ranked', 'RANKED']];
@@ -167,6 +167,9 @@
     },
   };
   const statusText = () => { const t = document.createElement('div'); t.innerHTML = C.status(); const b = t.querySelector('button'); if (b) b.remove(); return C.plain(t.textContent); };
+  // (what the quick chats say: the owner's words, 2026-12-24)
+  const QUICK = ['ready?', 'one sec, eating', 'GOOD GAME', 'WHAT A SAVE', 'RONNIE IS FAT'];
+  const friendsBtn = () => { const f = F(), n = f ? f.state.inq.length : 0; return f ? `<button type="button" class="cp frb" data-a="friends:friends">${ic('people')}FRIENDS${n ? `<i class="bdg">${n}</i>` : ''}</button>` : ''; };
   const friendsRow = () => { const f = F(), on = f && f.state.avail === true, k = on ? f.state.friends.filter(x => x.on).length : 0; return f ? `<button type="button" class="row" data-a="friends:friends"><span class="por">${ic('people')}</span><span><b>Friends</b><small>${on ? (k ? `${k} online now` : f.state.friends.length ? 'Nobody online just now' : 'Add your mates by username') : "Can't reach them just now"}</small></span>${f.state.inq.length ? `<i class="bdg">${f.state.inq.length}</i>` : ''}${ic('right')}</button>` : ''; };
   const chatHTML = () => C.roomChat.slice(-30).map(c => (c.sys ? `<div class="sys">${esc(c.s)}</div>` : `<div><b>${esc(c.who)}:</b> ${esc(c.s)}</div>`)).join('') || '<div class="sys">Nobody has said anything yet.</div>';
 
@@ -543,10 +546,31 @@
     if (S.ov) drawOv();
   }));
   addEventListener('rs-chat', () => { if (!S.on) return; const c = $('#lob-chat'); if (c) { c.innerHTML = chatHTML(); c.scrollTop = c.scrollHeight; S.chatN = C.roomChat.filter(x => !x.sys).length; return; } const b = $('#lob-un'); if (b) { const n = unreadChat(); b.hidden = !n; b.textContent = n > 9 ? '9+' : n; } });
+  let restT = 0; addEventListener('rs-chatrest', (e) => { if (!S.on) return; const s = e.detail || 8; toast(`Easy! The chat's back in ${s} second${s === 1 ? '' : 's'}`); lob.classList.add('hush'); clearTimeout(restT); restT = setTimeout(() => lob.classList.remove('hush'), s * 1000); });
   addEventListener('rs-status', easy('status', () => { if (!S.on) return; const t = statusText(); if (S.ov && S.ov.t === 'invite') drawOv(); else if (S.pg === 'room') draw(); else toast(t); }));
   addEventListener('rs-locks', easy('locks', () => { if (!S.on) return; if (C.fixPick() && S.pg === 'home') { redraw(); return; } if (S.pg === 'games') draw(); }));
   const fr = () => { if (!S.on) return; if (S.pg === 'home') { const b = $('.hd [data-a="bell"]', pgs), on = F() && F().state.avail === true; if (!!b !== !!on) { redraw(); return; } if (b) { const e = $('em', b), n = F().unread(); e.hidden = !n; e.textContent = n > 9 ? '9+' : n; } } if (S.ov && /^(lobby|invite)$/.test(S.ov.t)) drawOv(); };
   addEventListener('rs-friends', easy('friends', fr));
+
+  // THE SIGN'S EDIBLE (the owner, 2026-12-24): each tap takes a bite out of the letter nearest it (two for RONNIE's, one for
+  // SIMULATOR's). All gone: a burp, it pops back, and it can't be done again for 3 s. (Drawn on the letters themselves: a
+  // redraw that leaves the sign alone, patch(), leaves the bites too; one that makes it afresh, it's whole again)
+  const BITE = [[74, 22, 0.24], [88, 42, 0.18], [58, 8, 0.17], [22, 66, 0.27], [44, 84, 0.22], [12, 44, 0.16]]; let signRest = 0;
+  const eatSnd = (n) => import('./audio.js').then(A => { try { A.initAudio(); A.sfx(n, null, 0.8); } catch (e) {} }).catch(() => {});
+  function nibble(ev) {
+    const lg = $('.lgo', pgs), now = performance.now(); if (!lg || now < signRest) return;
+    const left = $$('i', lg).filter(i => !i.classList.contains('ate')); if (!left.length) return;
+    const far = (i) => { const r = i.getBoundingClientRect(); return Math.hypot(r.left + r.width / 2 - ev.clientX, r.top + r.height / 2 - ev.clientY); };
+    const i = left.reduce((a, b) => far(b) < far(a) ? b : a), big = !!i.closest('.l1'), n = (+i.dataset.n || 0) + 1, r = i.getBoundingClientRect(); i.dataset.n = n;
+    if (n < (big ? 2 : 1)) { i.classList.add('bit'); i.style.setProperty('--m', BITE.map(([x, y, e]) => `radial-gradient(circle at ${x}% ${y}%,#0000 ${e}em,#000 calc(${e}em + 1px))`).join()); } else i.classList.add('ate');
+    if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) {}
+    const last = left.length === 1 && i.classList.contains('ate'); eatSnd(last ? 'burp' : big ? 'chomp' : 'munch');
+    if (!calm) { const o = lob.getBoundingClientRect(), k = o.width / (lob.offsetWidth || 1) || 1; for (let c = 0; c < 7; c++) { const d = document.createElement('span'), z = 3 + Math.random() * 5, a = Math.random() * 6.28, f = 18 + Math.random() * 34; d.className = 'crumb'; d.style.cssText = `left:${(r.left + r.width / 2 - o.left) / k}px;top:${(r.top + r.height * 0.55 - o.top) / k}px;width:${z}px;height:${z}px;background:${big && c % 2 ? '#f6e7c8' : c % 3 ? '#f0b440' : '#b07f22'}`; lob.append(d);
+      d.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${Math.cos(a) * f}px,${Math.sin(a) * f * 0.6 - 10}px)`, opacity: 1, offset: 0.4 }, { transform: `translate(${Math.cos(a) * f * 1.4}px,${70 + Math.random() * 50}px) rotate(200deg)`, opacity: 0 }], { duration: 620 + Math.random() * 260, easing: 'ease-out' }).onfinish = () => d.remove(); } }
+    if (!last) return; signRest = now + 700 + 3000;
+    setTimeout(() => { $$('i', lg).forEach((e, q) => { e.classList.remove('bit', 'ate'); e.style.removeProperty('--m'); delete e.dataset.n; if (!calm) e.animate([{ transform: 'scale(0)' }, { transform: 'scale(1.25)', offset: 0.6 }, { transform: 'none' }], { duration: 380, delay: q * 22, easing: 'ease-out', fill: 'backwards' }); }); eatSnd('ready'); }, 700);
+  }
+  lob.addEventListener('pointerdown', (ev) => { if (ev.target.closest && ev.target.closest('.lgo i')) nibble(ev); });
 
   // ---------------------------------------------------------------- what the buttons do (data-a="what:with")
   const need = async (f) => { const t = await f(); toast(t === 'sent' ? 'Invite sent' : t && !/^https?:/.test(t) ? t : t || ''); };
@@ -607,7 +631,12 @@
   addEventListener('rs-screen', () => { if (live()) still(); }); document.addEventListener('focusout', () => setTimeout(() => { if (live() && !(document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName))) still(); }, 80));
 
   // the lobby's pictures are fetched while you're on the title (the pub first), so it never opens on an empty street
-  const warm = () => setTimeout(async () => { if (C.gone()) return; const p = streetPl(), c = C.char(), L = ['sk_' + p, (S.wide ? 'wd_' : 'st_') + p, 's_' + c, 'm_' + C.cardOf(C.pick().mode)]; for (const k of L) { const i = new Image(); i.src = u(k); try { await i.decode(); } catch (e) {} } if (!C.gone() && !C.going()) mod3().then(M => M.ahead(c)).catch(() => {}); }, 900);
+  const warm = () => setTimeout(async () => { if (C.gone()) return; const p = streetPl(), c = C.char(), L = ['sk_' + p, (S.wide ? 'wd_' : 'st_') + p, 's_' + c, 'm_' + C.cardOf(C.pick().mode)]; for (const k of L) { const i = new Image(); i.src = u(k); try { await i.decode(); } catch (e) {} } if (!C.gone() && !C.going()) mod3().then(M => M.ahead(c)).catch(() => {}); fetchAll(); }, 900);
+  // then every other picture of the menus (2 MB in all), a few at a time and out of the way of anything that's wanted now, and
+  // held on to: GAMES, the locker's faces and everybody's emotes are there the moment their page opens (the owner, 2026-12-24:
+  // the faces took 10 s to come)
+  const HELD = new Map(); async function fetchAll() { if (HELD.size) return; const c = C.char(), ids = [c, ...SQ.map(q => q.id).filter(q => q !== c)], L = [u('t_' + c), ...SQ.map(q => wide(q.id)), ...SQ.map(q => face(q.id)), u('wall2'), u('stage'), u('podium'), ...Object.keys(D.GAMES).map(k => u('m_' + k)), u('set_bar'), ...ids.map(q => u('s_' + q)), ...ids.map(q => u('t_' + q)), ...C.places().map(p => u('tn_' + p.id))].filter((x, i, a) => a.indexOf(x) === i);
+    let n = 0; const one = async () => { while (n < L.length && !C.gone() && !C.going()) { const src = L[n++], i = new Image(); try { i.fetchPriority = 'low'; } catch (e) {} HELD.set(src, i); await new Promise(r => { i.onload = i.onerror = r; i.src = src; }); } }; await Promise.all([one(), one(), one(), one()]); }
   if (!/[?&]go=1/.test(location.search)) { if (document.readyState === 'complete') warm(); else addEventListener('load', warm, { once: true }); }
   // where Ronnie goes on the title: centred between the logo and PLAY, as big as fits, his food in a ring round him (ronnieHero.js layout)
   function heroLayout() {
