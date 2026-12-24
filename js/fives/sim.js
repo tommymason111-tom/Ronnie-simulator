@@ -140,8 +140,8 @@ export class Match {
     const b = this.ball, q = to || this.mate(m, mx, mz), lv = m.human ? 0.8 : this.level[m.side].err, thr = m.keeper; let tx, tz, lob = hold > 0.5;
     if (q) { const thru = hold > 0.2, A = this.way(m.side); let d = hypot(q.x - m.x, q.z - m.z), sp = clamp(Math.sqrt(30 + 3.9 * d) * 1.02, 8, 18), t = lob ? 0.55 + d * 0.045 : d / (sp * 0.78); tx = q.x + q.vx * t * 0.85; tz = q.z + q.vz * t * 0.85; if (thru) { tz += A * (1.6 + min(1, hold) * 3.4); } tx = clamp(tx, -W + 0.7, W - 0.7); tz = clamp(tz, -L + 0.8, L - 0.8); this.aim = q.slot; }
     else { const l = hypot(mx, mz), ux = l ? mx / l : Math.sin(m.face), uz = l ? mz / l : Math.cos(m.face); tx = clamp(b.x + ux * 9, -W + 0.5, W - 0.5); tz = clamp(b.z + uz * 9, -L + 0.5, L - 0.5); this.aim = -1; }
-    let dx = tx - b.x, dz = tz - b.z; const d = max(0.6, hypot(dx, dz)), e = (1.12 - m.pas / 100) * 0.2 * this.bell() * lv, c = Math.cos(e), s = Math.sin(e); [dx, dz] = [(dx * c - dz * s) / d, (dx * s + dz * c) / d]; m.face = Math.atan2(dx, dz); m.st.passes++; m.meter = min(1, m.meter + (m.keeper ? 0 : 0.035));
-    if (lob) { const t = 0.55 + d * 0.045; this.boot(m, dx * d / t, G * t / 2, dz * d / t, 0, thr ? 'throw' : 'pass'); } else { const v = clamp(Math.sqrt(30 + 3.9 * d) * 1.02, 8, 18); this.boot(m, dx * v, 0.4, dz * v, 0, thr ? 'throw' : 'pass'); }
+    let dx = tx - b.x, dz = tz - b.z; const d = max(0.6, hypot(dx, dz)), bad = max(0.1, 1.25 - m.pas / 80), e = bad * 0.5 * this.bell() * lv, c = Math.cos(e), s = Math.sin(e); [dx, dz] = [(dx * c - dz * s) / d, (dx * s + dz * c) / d]; m.face = Math.atan2(dx, dz); m.st.passes++; m.meter = min(1, m.meter + (m.keeper ? 0 : 0.035));
+    if (lob) { const t = 0.55 + d * 0.045; this.boot(m, dx * d / t, G * t / 2, dz * d / t, 0, thr ? 'throw' : 'pass'); } else { const v = clamp(Math.sqrt(30 + 3.9 * d) * 1.02, 8, 18) * (1 + this.bell() * bad * 0.6 * lv); this.boot(m, dx * v, 0.4, dz * v, 0, thr ? 'throw' : 'pass'); }
     this.say('pass', { slot: m.slot, to: q ? q.slot : -1, lob });
   }
   shoot(m, hold, mx, mz, head) {
