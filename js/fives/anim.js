@@ -318,7 +318,6 @@ export class Body {
     // winding one up: held down to shoot, the arms come out and the chest back as it fills
     w = this.on('wind', ctx.has && m.hs > 0.05 && !m.keeper, dt, 10); if (w) { const p = min(1, (m.hs || 0) / 0.7); this.arm('L', 0.85, -0.35, 0.35, 0.6, -0.1, 0.8, w * (0.35 + 0.5 * p)); this.arm('R', -0.8, -0.5, -0.45, -0.6, -0.5, 0, w * (0.35 + 0.5 * p)); this.lean(-0.12 * p * w, 0, 0); }
     if (a === 'barge') { const sd = this.bargeS || 1, k = bell(at, 0, 0.1, 0.2, 0.4); this.roll(-sd * 0.42 * k); this.lean(0.16 * k, sd * 0.3 * k, 0); this.arm(sd > 0 ? 'L' : 'R', sd * 0.25, -1, -0.1, -sd * 0.2, -0.15, 1, k); this.arm(sd > 0 ? 'R' : 'L', -sd * 0.7, -0.6, 0.3, -sd * 0.4, -0.2, 0.8, k * 0.8); }
-    if (a === 'eat') { const k = bell(at, 0, 0.16, 0.5, 0.7); this.mouth('R', k, 0.5 + 0.5 * sin(at * 26)); }
     // celebrating, and not
     const over = ctx.phase === 'goal' || ctx.phase === 'full', won = over && ctx.goalBy >= 0 && m.side === ctx.goalBy, lost = over && ctx.goalBy >= 0 && m.side !== ctx.goalBy, ch = a === 'cheer' && !this.emoting, v = this.slot % 3, run = ramp(sp, 0.6, 1.6);
     w = this.on('plane', (ch && sp > 0.9) || (won && ctx.scorer === this.slot && sp > 1.2), dt, 8); if (w) { const b = 0.35 * sin(t * 3.2); this.arm('L', 1, 0.12 + b, 0.05, 1, 0.12 + b * 1.3, 0.1, w); this.arm('R', -1, 0.12 - b, 0.05, -1, 0.12 - b * 1.3, 0.1, w); this.roll(-b * 0.4 * w); this.nod(-0.2 * w); }
@@ -338,6 +337,7 @@ export class Body {
     w = this.on('dance', sig === 'dance', dt, 10); if (w) this.jig(w);
     w = this.on('megs', sig === 'megs', dt, 8); if (w) { const p = sin(t * 11); this.both(0.75, -0.5, 0.1, 0.55 + 0.15 * p, -0.35, 0.6, w * 0.9); this.roll(0.12 * p * w); this.lean(0.16 * w, 0.12 * cos(t * 11) * w, 0); this.nod(0.12 * w); }
     if (sig === 'rocket' && !this.siu) { this.lean(-0.05, 0, 0); this.curl(0.9); }
+    if (a === 'eat') { const k = bell(at, 0, 0.16, 0.5, 0.7); this.mouth('R', k, 0.5 + 0.5 * sin(at * 26)); }      // (last: a mouthful in the middle of a move is still a mouthful)
   }
   // a hand to their own mouth and back (k), chewing (n)
   mouth(S, k, n) {      // (where their mouth really is, however they're leaning: what's in the hand just in front of it)
