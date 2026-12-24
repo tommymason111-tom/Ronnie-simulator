@@ -108,14 +108,13 @@ export function foot(em, S, up, fwd, out, a) {
 
 // ---------------------------------------------------------------- holds of their own
 // a thin thing by its end, like a pencil or a lipstick: it sticks out past the fingertips along its +z | a bar across the palm, along x |
-// a round thing in a fist, upright | a crumb in the fingertips | a pair of glasses by one hinge | a little glass by its rim, from above | on the flat of the hand |
+// a round thing in a fist, upright | a crumb in the fingertips | a pair of glasses by one hinge | on the flat of the hand |
 // a little flat thing by its edge (-y), standing up out of the fingers
 K.defineGrip('idl_stick', 'pinch', { pf: [1, 2], pre: [40, 45, 18], face: '+y', into: '+z', abs: [0, 0, 0], depth: 0, dig: ['pinch', 'pinch', 'pinch', 'loose', 'loose'] });
 K.defineGrip('idl_bar', 'wrap', { abs: [0, 0, 0], m1: ['+x', 'w'], m2: ['+y', '-n'] });
 K.defineGrip('idl_round', 'wrap', { abs: [0, 0, 0], spread: [0, 0, 1, 2] });
 K.defineGrip('idl_bit', 'pinch', { pf: [1], pre: [25, 30, 12], face: '-z', into: '+y', abs: [0, 0, 0], depth: 0 });
 K.defineGrip('idl_specs', 'pinch', { pf: [1], pre: [25, 30, 12], face: '-z', into: '+x', abs: [0, 0, 0], depth: 0.006 });
-K.defineGrip('idl_rim', 'pinch', { pf: [1, 2], pre: [30, 35, 14], face: '-z', into: '-y', abs: [0, 0, 0], depth: 0 });
 K.defineGrip('idl_flat', 'platform', { abs: [0, 0, 0] });
 K.defineGrip('idl_card', 'pinch', { pf: [1, 2], pre: [30, 35, 12], face: '-z', into: '+y', abs: [0, 0, 0], depth: 0.014 });
 
