@@ -562,8 +562,8 @@
   addEventListener('rs-friends', easy('friends', fr));
 
   // THE SIGN'S EDIBLE (the owner, 2026-12-24): a tap anywhere on it takes a bite out of some letter or other (two for RONNIE's, one
-  // for SIMULATOR's: 21 to finish it). All gone, and only then: a burp, it pops back, and it can't be done again for 3 s
-  let signRest = 0;
+  // for SIMULATOR's: 21 to finish it). All gone, and only then: a burp, it pops back, and it can't be done again for 3 s. Left alone half eaten for six and a half seconds, it grows back
+  let signRest = 0, growT = 0;
   const eatSnd = (n) => import('./audio.js').then(A => { try { A.initAudio(); A.sfx(n, null, 0.8); } catch (e) {} }).catch(() => {});
   function nibble() {
     const letters = $$('.lgo i', pgs), left = EAT.map((n, q) => q).filter(q => EAT[q] < full(q)); if (letters.length !== 15 || !left.length || performance.now() < signRest) return;
@@ -573,8 +573,10 @@
     eatSnd(last ? 'burp' : big ? 'chomp' : 'munch');
     if (!calm) { const o = lob.getBoundingClientRect(), k = o.width / (lob.offsetWidth || 1) || 1; for (let c = 0; c < 7; c++) { const d = document.createElement('span'), z = 3 + Math.random() * 5, a = Math.random() * 6.28, f = 18 + Math.random() * 34; d.className = 'crumb'; d.style.cssText = `left:${(r.left + r.width / 2 - o.left) / k}px;top:${(r.top + r.height * 0.55 - o.top) / k}px;width:${z}px;height:${z}px;background:${big && c % 2 ? '#f6e7c8' : c % 3 ? '#f0b440' : '#b07f22'}`; lob.append(d);
       d.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${Math.cos(a) * f}px,${Math.sin(a) * f * 0.6 - 10}px)`, opacity: 1, offset: 0.4 }, { transform: `translate(${Math.cos(a) * f * 1.4}px,${70 + Math.random() * 50}px) rotate(200deg)`, opacity: 0 }], { duration: 620 + Math.random() * 260, easing: 'ease-out' }).onfinish = () => d.remove(); } }
-    if (!last) return; signRest = performance.now() + 700 + 3000;
-    setTimeout(() => { EAT.fill(0); $$('.lgo i', pgs).forEach((e, n) => { e.classList.remove('bit', 'ate'); e.style.removeProperty('--m'); if (!calm) e.animate([{ transform: 'scale(0)' }, { transform: 'scale(1.25)', offset: 0.6 }, { transform: 'none' }], { duration: 380, delay: n * 22, easing: 'ease-out', fill: 'backwards' }); }); if (S.on && S.pg === 'home') eatSnd('ready'); }, 700);
+    if (last) signRest = performance.now() + 700 + 3000; clearTimeout(growT); growT = setTimeout(() => {
+      let n = 0; $$('.lgo i', pgs).forEach((e, q) => { const was = EAT[q]; if (!was) return; e.classList.remove('bit', 'ate'); e.style.removeProperty('--m'); if (!calm) e.animate([{ transform: `scale(${was < full(q) ? 0.75 : 0})` }, { transform: 'scale(1.2)', offset: 0.6 }, { transform: 'none' }], { duration: 380, delay: n++ * 22, easing: 'ease-out', fill: 'backwards' }); });
+      EAT.fill(0); if (last && S.on && S.pg === 'home') eatSnd('ready');
+    }, last ? 700 : 6500);
   }
   // (anywhere on it: between the letters, and where one's been eaten, as well. A button or a notice on top of it is still itself)
   lob.addEventListener('pointerdown', (ev) => { const T = ev.target; if (S.pg !== 'home' || S.ov || (T.closest && T.closest('button, a, input, .toast, .bub, .ovl'))) return; for (const l of $$('.lgo > span', pgs)) { const a = l.firstElementChild.getBoundingClientRect(), b = l.lastElementChild.getBoundingClientRect(); if (ev.clientX > a.left - 12 && ev.clientX < b.right + 12 && ev.clientY > a.top - 10 && ev.clientY < a.bottom + 14) { nibble(); return; } } });

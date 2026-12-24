@@ -1,0 +1,36 @@
+// 5-A-SIDE's facts (docs/fives.md): everybody's card and signature move, the bots' levels, the options, the Cup's sides. No three.js, no page
+// card: PAC SHO PAS DRI DEF EAT. sig: name, what kind it is (js/fives/sim.js _sig), how long it lasts
+export const CARDS = {
+  ronnie: { c: [41, 88, 62, 55, 70, 99], joke: 'Covers every blade of grass. Usually by lying on it.', sig: ['BELLY BLOCK', 'wall', 3.2] },
+  tommy: { c: [74, 71, 78, 76, 66, 45], joke: 'It\'s his ball. He will take it home.', sig: ['MY BALL', 'magnet', 0.9] },
+  chloe: { c: [82, 80, 79, 81, 60, 38], joke: 'Counts your passes and your calories.', sig: ['COUNTING CALORIES', 'freeze', 1.8] },
+  lewis: { c: [86, 90, 58, 84, 40, 40], joke: 'Every day\'s leg day. No day\'s passing day.', sig: ['SIUUU', 'rocket', 8] },
+  harry: { c: [78, 70, 66, 79, 50, 50], joke: 'Longest he\'s stayed at one club: eleven days.', sig: ['SWIPE RIGHT', 'speed', 4] },
+  aidan: { c: [58, 74, 72, 68, 61, 77], joke: 'Just the one half, then he\'s off. Still on.', sig: ['SPILT PINT', 'slick', 5] },
+  noah: { c: [72, 60, 55, 48, 92, 85], joke: 'Has been told it\'s football. Twice.', sig: ['TRY TIME', 'charge', 2.6] },
+  oliver: { c: [70, 66, 74, 72, 63, 60], joke: 'Films the free kick, then takes it.', sig: ['GOING LIVE', 'freeze', 1.6] },
+  dylan: { c: [62, 72, 80, 75, 45, 58], joke: 'Plays the second album\'s best football.', sig: ['ENCORE', 'freeze', 2] },
+  connor: { c: [76, 69, 73, 83, 55, 66], joke: 'Quick feet. All from the jig.', sig: ['IRISH JIG', 'dance', 4] },
+  ethan: { c: [71, 79, 70, 72, 52, 80], joke: 'Plays like FIFA. Rages like it too.', sig: ['PEPSI MAX', 'speed', 5] },
+  ian: { c: [35, 58, 76, 50, 78, 72], joke: 'Shouts at the ref, the ball and the lake.', sig: ['GONE FISHING', 'magnet', 1.3] },
+  alfie: { c: [80, 77, 75, 91, 44, 48], joke: 'Your legs are open. He\'s noticed.', sig: ['THE NUTMEG', 'megs', 4.5] },
+  aidanw: { c: [49, 73, 81, 70, 57, 55], joke: 'The knee\'s fine. The knee\'s not fine.', sig: ['THE KNEE', 'flop', 1.4] },
+  ben: { c: [66, 75, 77, 74, 58, 54], joke: 'New hair. Same first touch.', sig: ['HAIR IN THE WIND', 'speed', 4.5] },
+  joe: { c: [63, 61, 59, 65, 64, 62], joke: 'Best worm in Ireland. Nobody\'s checked.', sig: ['THE WORM', 'worm', 2.6] },
+};
+export const STAT = ['PAC', 'SHO', 'PAS', 'DRI', 'DEF', 'EAT'];
+const FALL = { c: [65, 65, 65, 65, 65, 65], joke: '', sig: ['HAVE IT', 'rocket', 6] };
+export const cardOf = (id) => CARDS[id] || FALL;
+export const overall = (id) => { const [p, s, a, d, f, e] = cardOf(id).c, t = [p, s, a, d, f].sort((x, y) => y - x); return Math.round(t[0] * 0.3 + t[1] * 0.25 + t[2] * 0.2 + t[3] * 0.13 + t[4] * 0.07 + e * 0.05); };
+// bots: how fast they think (s), how wrong their kicks are, how often they go in, how good the keeper is, how quick they are
+export const LEVELS = [
+  { name: 'SUNDAY LEAGUE', think: 0.42, err: 1.9, tackle: 0.22, keep: -0.16, pace: 0.86, press: 0.6 },
+  { name: 'DECENT', think: 0.3, err: 1.35, tackle: 0.36, keep: -0.05, pace: 0.93, press: 0.8 },
+  { name: 'SEMI-PRO', think: 0.2, err: 1, tackle: 0.5, keep: 0.03, pace: 0.98, press: 0.95 },
+  { name: 'RONNIE\'S ON FIRE', think: 0.13, err: 0.72, tackle: 0.64, keep: 0.1, pace: 1.03, press: 1 },
+];
+export const OPTS = { mins: 4, level: 1, rush: false, scran: true, daft: true, rain: false, golden: true, pens: true, goalT: 5 };
+export const SCRAN = ['pie', 'burger', 'can'];
+// the Cup's sides (you're the first): names, and who's in them (the keeper first). Whoever's in yours is swapped out of theirs (cup.js)
+export const CUP = [['YOUR LOT', null], ['LIDL MIDDLE AISLE', ['oliver', 'harry', 'joe', 'ben', 'ethan']], ['AFC ONE MORE PINT', ['aidan', 'ian', 'dylan', 'connor', 'tommy']], ['DYNAMO KEBAB', ['ethan', 'aidan', 'noah', 'lewis', 'harry']],
+  ['INTER MY NAN', ['ben', 'chloe', 'oliver', 'alfie', 'dylan']], ['SPORTING LUNCH', ['noah', 'ronnie', 'aidan', 'ethan', 'joe']], ['REAL SOCIABLE', ['tommy', 'dylan', 'aidanw', 'chloe', 'lewis']], ['PIE EATERS ATHLETIC', ['ian', 'noah', 'ronnie', 'aidanw', 'alfie']]];
