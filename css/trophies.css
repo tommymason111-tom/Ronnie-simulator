@@ -12,7 +12,7 @@
 .gc-in::-webkit-scrollbar { display: none; }
 .gc-a { flex: 1 0 auto; display: flex; flex-direction: column; gap: 8px; }
 .gc-st { position: relative; flex: 1 0 172px; max-height: 280px; touch-action: pan-y; cursor: grab; border-radius: 16px; background: radial-gradient(ellipse 62% 58% at 50% 46%, rgba(255,214,130,.34), rgba(90,120,230,.16) 58%, transparent 74%); }
-.gc-st canvas { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% - 42px); display: block; }
+.gc-cv { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% - 42px); overflow: hidden; pointer-events: none; }
 #lob .gc-st .rb { position: absolute; top: 50%; margin-top: -22px; } #lob .gc-st .rb[data-n="-1"] { left: 0; } #lob .gc-st .rb[data-n="1"] { right: 0; }
 .gc-nm { position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; pointer-events: none; text-shadow: 0 1px 3px rgba(4,6,30,.95), 0 0 9px rgba(8,12,48,.9); }
 .gc-nm b { font: 400 17px/1.1 var(--hd); display: block; } .gc-nm span { font: 600 14px/1.2 var(--tx); color: var(--soft); }
