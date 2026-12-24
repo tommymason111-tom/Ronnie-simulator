@@ -38,7 +38,7 @@ export class Match {
     else { const d = (m) => hypot(m.x - b.x, m.z - b.z) - (m.human ? 5 : 0); tk = [...of].sort((p, q) => d(p) - d(q))[0]; } tk = tk || mates[0] || this.men[side * 5];
     this.set = { kind, side, x: b.x, z: b.z, tk: tk.slot, live: false }; const A = this.way(side);
     for (const m of this.men) { if (m.out) continue; m.buf = null; if (m.act !== 'fall' && m.act !== 'up') this.do(m, 'run'); const [hx, hz] = this.home(m, kind === 'kickoff' ? 0 : b.x, kind === 'kickoff' ? 0 : b.z, m.side === side && kind !== 'kickoff'); m.tx = hx; m.tz = hz; const a = this.way(m.side);
-      if (kind === 'kickoff') { m.tz = m.keeper ? -a * (L - 0.9) : -a * max(0.9, abs(hz) * 0.9); if (a * m.tz > -0.6) m.tz = -a * 0.9; if (m.side !== side && hypot(m.tx, m.tz) < 2.6) { m.tz = -a * 2.7; } }
+      if (kind === 'kickoff') [m.tx, m.tz] = this.kickSpot(m, side);
       else if (kind === 'pen' && !m.keeper && m !== tk) { m.tx = clamp(m.tx * 1.2, -W + 1, W - 1); m.tz = A * (L - 8.6 - (m.slot % 3)); }
       else if (m.side !== side && !m.keeper) { const dx = m.tx - b.x, dz = m.tz - b.z, d = hypot(dx, dz) || 1; if (d < 3) { const gx = 0 - b.x, gz = -A * -L - b.z, g = hypot(gx, gz) || 1; m.tx = clamp(b.x + gx / g * 3 + (m.role - 2) * 0.55 * (gz / g), -W + 0.6, W - 0.6); m.tz = clamp(b.z + gz / g * 3 - (m.role - 2) * 0.55 * (gx / g), -L + 0.6, L - 0.6); } } }
     // near enough to shoot from: the two nearest stand side by side in front of the near post till it's taken (man), and leave the keeper the other half
@@ -48,6 +48,8 @@ export class Match {
     if (kind === 'kickoff') { tk.tx = 0; tk.tz = -A * 0.45; } else if (kind === 'goalthrow') { tk.tx = b.x; tk.tz = b.z - A * 0.4; } else if (kind === 'pen') { tk.tx = b.x; tk.tz = b.z - A * 0.6; } else { const gx = -b.x * 0.6, gz = A * L * 0.7 - b.z, g = hypot(gx, gz) || 1; tk.tx = clamp(b.x - gx / g * 0.45, -W + 0.3, W - 0.3); tk.tz = clamp(b.z - gz / g * 0.45, -L + 0.3, L - 0.3); }
     if (kind !== 'kickoff') this.say('set', { set: kind, side, slot: tk.slot });
   }
+  // where somebody stands for a kick-off that side's taking
+  kickSpot(m, side) { const a = this.way(m.side), [x, hz] = this.home(m, 0, 0, false); let z = m.keeper ? -a * (L - 0.9) : -a * max(0.9, abs(hz) * 0.9); if (a * z > -0.6) z = -a * 0.9; if (m.side !== side && hypot(x, z) < 2.6) z = -a * 2.7; return [x, z]; }
   home(m, bx, bz, up) { const A = this.way(m.side); if (m.keeper) return [clamp(bx * 0.22, -GW * 0.7, GW * 0.7), -A * (L - 0.8)]; const [rx, rd] = ROLE[m.role], k = clamp((bz * A + L) / (2 * L), 0, 1), d = clamp(rd * 0.55 + k * 0.5 + (up ? 0.07 : -0.09), 0.1, 0.92); return [clamp(rx * W * 0.92 + bx * 0.24, -W + 0.8, W - 0.8), A * (d * 2 * L - L)]; }
   do(m, act) { m.act = act; m.t = 0; }
   busy(m) { return m.down > 0 || m.stun > 0 || m.act === 'slide' || m.act === 'dive' || m.act === 'fall' || m.act === 'up' || m.act === 'eat'; }
@@ -85,8 +87,8 @@ export class Match {
   }
 
   setPlay(dt) {
-    const s = this.set, b = this.ball, tk = this.men[s.tk], T = s.kind === 'kickoff' || s.kind === 'pen' ? 1.1 : 0.7; b.x = s.x; b.z = s.z; b.y = R; b.vx = b.vy = b.vz = 0;
-    if (tk.down > 0) { tk.down = min(tk.down, 0.2); } if (this.pt > T && hypot(tk.x - tk.tx, tk.z - tk.tz) < 0.35 || this.pt > T + 1.1) { if (hypot(tk.x - tk.tx, tk.z - tk.tz) > 0.5) { tk.x = tk.tx; tk.z = tk.tz; } this.phase = 'play'; this.pt = 0; this.calm = s.kind === 'pen' ? 4 : 2.2; b.owner = tk.slot; tk.own = 0; tk.face = Math.atan2(b.x - tk.x, b.z - tk.z); this.last = tk.slot; this.prev = -1; if (s.kind === 'kickoff') this.say('whistle', { why: 'kickoff' }); else if (s.kind === 'pen') this.say('whistle', { why: 'pen' }); }
+    const s = this.set, b = this.ball, tk = this.men[s.tk], T = s.kind === 'kickoff' ? 0.75 : s.kind === 'pen' ? 1.1 : 0.7, X = s.kind === 'pen' ? 1.1 : 0.55; b.x = s.x; b.z = s.z; b.y = R; b.vx = b.vy = b.vz = 0;
+    if (tk.down > 0) { tk.down = min(tk.down, 0.2); } if (this.pt > T && hypot(tk.x - tk.tx, tk.z - tk.tz) < 0.35 && (s.kind !== 'kickoff' || this.men.every(m => m.out || m.slot === this.scorer || hypot(m.x - m.tx, m.z - m.tz) < 2.5)) || this.pt > T + X) { if (hypot(tk.x - tk.tx, tk.z - tk.tz) > 0.5) { tk.x = tk.tx; tk.z = tk.tz; } this.phase = 'play'; this.pt = 0; this.calm = s.kind === 'pen' ? 4 : 2.2; b.owner = tk.slot; tk.own = 0; tk.face = Math.atan2(b.x - tk.x, b.z - tk.z); this.last = tk.slot; this.prev = -1; if (s.kind === 'kickoff') this.say('whistle', { why: 'kickoff' }); else if (s.kind === 'pen') this.say('whistle', { why: 'pen' }); }
   }
 
   // ---- who's nearest the ball on each side, and where it'll be when they get there
@@ -104,7 +106,9 @@ export class Match {
     if (play && I && !m.keeper) { wx = I.mx; wz = I.mz; sprint = !!I.sprint; this.press(m, I, has); if (!wx && !wz && !has && (this.aim === m.slot && b.owner < 0)) { wx = m.mx - m.x; wz = m.mz - m.z; const d = hypot(wx, wz); if (d < 0.3) wx = wz = 0; else { wx /= d; wz /= d; sprint = d > 2; } } }
     else if (play && m.keeper) { const w = this.keeper(m, I, dt); wx = w[0]; wz = w[1]; sprint = true; }
     else if (play) { m.bt -= dt; if (m.wall && this.calm <= 0) m.wall = 0; if (m.bt <= 0 && !m.wall) { m.bt = this.level[m.side].think * (0.75 + this.rnd() * 0.5); if (!this.busy(m)) this.think(m); } const dx = m.tx - m.x, dz = m.tz - m.z, d = hypot(dx, dz); if (d > 0.18) { const k = min(1, d / 0.9); wx = dx / d * k; wz = dz / d * k; } sprint = (m.run > 0 || m.wall > 0) && d > 1 && m.stam > 0.12; }
-    else { const g = this.phase === 'goal' && m.side === this.goalBy && this.scorer >= 0 ? this.men[this.scorer] : null; if (this.phase === 'half' || this.phase === 'full') { m.tx = (m.role - 2) * 1.2 * (m.side ? 1 : 1); m.tz = -this.way(m.side) * 3.2; } else if (g && g !== m && !m.keeper) { const a = m.slot * 1.9; m.tx = clamp(g.x + Math.cos(a) * 1.05, -W + 0.5, W - 0.5); m.tz = clamp(g.z + Math.sin(a) * 1.05, -L + 0.5, L - 0.5); } else if (g === m) { if (m.act !== 'cheer' && this.pt > 0.9 && !this.busy(m)) this.do(m, 'cheer'); m.tx = clamp(m.gx, -W + 1.6, W - 1.6); m.tz = clamp(m.gz, -L + 1.6, L - 1.6); }
+    else { const g = this.phase === 'goal' && m.side === this.goalBy && this.scorer >= 0 ? this.men[this.scorer] : null; if (this.phase === 'half' || this.phase === 'full') { m.tx = (m.role - 2) * 1.2 * (m.side ? 1 : 1); m.tz = -this.way(m.side) * 3.2; }
+      // (a goal: whoever let it in walks back while the others are at it; the mates go a moment before it's over)
+      else if (this.phase === 'goal' && this.pt > (m.side !== this.goalBy ? 1.6 : this.o.goalT - 1.7) && g !== m && !this.busy(m)) { if (m.act === 'sulk') this.do(m, 'run'); [m.tx, m.tz] = this.kickSpot(m, 1 - this.goalBy); } else if (g && g !== m && !m.keeper) { const a = m.slot * 1.9; m.tx = clamp(g.x + Math.cos(a) * 1.05, -W + 0.5, W - 0.5); m.tz = clamp(g.z + Math.sin(a) * 1.05, -L + 0.5, L - 0.5); } else if (g === m) { if (m.act !== 'cheer' && this.pt > 0.9 && !this.busy(m)) this.do(m, 'cheer'); m.tx = clamp(m.gx, -W + 1.6, W - 1.6); m.tz = clamp(m.gz, -L + 1.6, L - 1.6); }
       const dx = m.tx - m.x, dz = m.tz - m.z, d = hypot(dx, dz); if (d > 0.12) { const k = min(1, d / 0.8); wx = dx / d * k; wz = dz / d * k; } sprint = d > 2.5; if (this.phase === 'set' && this.set.tk === m.slot) sprint = true; }
     if (play && has && this.calm > 0 && !m.keeper) { this.calm -= dt; still = true; if (wx || wz) m.face = Math.atan2(wx, wz); if (this.calm <= 0 && this.set) { this.calm = 0; if (this.set.kind === 'pen') this.shoot(m, 0.45, 0, 0); else this.passTo(m, 0, 0, 0); } } if (!has && this.calm > 0 && (b.owner < 0 || this.men[b.owner].side === undefined)) this.calm = 0;
     // (nobody within three metres of a free kick till it's taken. The wall may have to come past it)
@@ -136,8 +140,8 @@ export class Match {
     const b = this.ball, q = to || this.mate(m, mx, mz), lv = m.human ? 0.8 : this.level[m.side].err, thr = m.keeper; let tx, tz, lob = hold > 0.5;
     if (q) { const thru = hold > 0.2, A = this.way(m.side); let d = hypot(q.x - m.x, q.z - m.z), sp = clamp(Math.sqrt(30 + 3.9 * d) * 1.02, 8, 18), t = lob ? 0.55 + d * 0.045 : d / (sp * 0.78); tx = q.x + q.vx * t * 0.85; tz = q.z + q.vz * t * 0.85; if (thru) { tz += A * (1.6 + min(1, hold) * 3.4); } tx = clamp(tx, -W + 0.7, W - 0.7); tz = clamp(tz, -L + 0.8, L - 0.8); this.aim = q.slot; }
     else { const l = hypot(mx, mz), ux = l ? mx / l : Math.sin(m.face), uz = l ? mz / l : Math.cos(m.face); tx = clamp(b.x + ux * 9, -W + 0.5, W - 0.5); tz = clamp(b.z + uz * 9, -L + 0.5, L - 0.5); this.aim = -1; }
-    let dx = tx - b.x, dz = tz - b.z; const d = max(0.6, hypot(dx, dz)), e = (1.12 - m.pas / 100) * 0.2 * this.bell() * lv, c = Math.cos(e), s = Math.sin(e); [dx, dz] = [(dx * c - dz * s) / d, (dx * s + dz * c) / d]; m.face = Math.atan2(dx, dz); m.st.passes++; m.meter = min(1, m.meter + (m.keeper ? 0 : 0.035));
-    if (lob) { const t = 0.55 + d * 0.045; this.boot(m, dx * d / t, G * t / 2, dz * d / t, 0, thr ? 'throw' : 'pass'); } else { const v = clamp(Math.sqrt(30 + 3.9 * d) * 1.02, 8, 18); this.boot(m, dx * v, 0.4, dz * v, 0, thr ? 'throw' : 'pass'); }
+    let dx = tx - b.x, dz = tz - b.z; const d = max(0.6, hypot(dx, dz)), bad = max(0.1, 1.25 - m.pas / 80), e = bad * 0.5 * this.bell() * lv, c = Math.cos(e), s = Math.sin(e); [dx, dz] = [(dx * c - dz * s) / d, (dx * s + dz * c) / d]; m.face = Math.atan2(dx, dz); m.st.passes++; m.meter = min(1, m.meter + (m.keeper ? 0 : 0.035));
+    if (lob) { const t = 0.55 + d * 0.045; this.boot(m, dx * d / t, G * t / 2, dz * d / t, 0, thr ? 'throw' : 'pass'); } else { const v = clamp(Math.sqrt(30 + 3.9 * d) * 1.02, 8, 18) * (1 + this.bell() * bad * 0.6 * lv); this.boot(m, dx * v, 0.4, dz * v, 0, thr ? 'throw' : 'pass'); }
     this.say('pass', { slot: m.slot, to: q ? q.slot : -1, lob });
   }
   shoot(m, hold, mx, mz, head) {
@@ -239,7 +243,7 @@ export class Match {
     const drib = 0.3 + m.dri * 0.0022 + min(2.5, sp) * 0.06 - (sp < 1.1 ? 0.2 : 0) - (m.own > 3 ? 0.3 : 0) + n() * 0.6;
     if (shot > 0.6 && shot >= ps && shot >= drib * 0.92) { this.shoot(m, d > 4 && this.rnd() < 0.16 * lv.err ? 1.5 + this.rnd() * 1.5 : 0.3 + min(0.5, d * 0.045) + this.rnd() * 0.15, 0, A); return; }      // (leaning back a bit, some of them)
     if (pq && ps > drib) { const run = A * (pq.vz) > 2.5 && this.rnd() < 0.45; this.passTo(m, 0, 0, run ? 0.3 : hypot(pq.x - m.x, pq.z - m.z) > 8.5 && this.gap(m.x, m.z, pq.x, pq.z, m.side) < 1 ? 0.55 : 0.05, pq); return; }
-    if (sp < 1.5 && this.rnd() < 0.05 + m.dri * 0.0022) { const z = this.rnd(), a = z < 0.16 ? m.face + PI : z < 0.45 ? m.face + (b.x * Math.cos(m.face) > 0 ? -1.57 : 1.57) : Math.atan2(-b.x * 0.15, A) + (this.rnd() - 0.5) * 1.6; this.skill(m, Math.sin(a), Math.cos(a)); }
+    if (sp < 1.5 && this.rnd() < 0.05 + m.dri * 0.0022) { const z = this.rnd(), a = z < 0.1 ? m.face + PI : z < 0.3 ? m.face + (b.x * Math.cos(m.face) > 0 ? -1.57 : 1.57) : m.face + (this.rnd() - 0.5) * 1.6; this.skill(m, Math.sin(a), Math.cos(a)); }
     let bs = -1e9; const base = Math.atan2(-b.x * 0.22, gz - b.z || A); for (let i = 0; i < 7; i++) { const a = base + (i - 3) * 0.45, x = b.x + Math.sin(a) * 3, z = b.z + Math.cos(a) * 3; if (abs(x) > W - 0.7 || abs(z) > L - 0.7) continue; const s = min(2.2, this.gap(b.x, b.z, x, z, m.side)) - abs(i - 3) * 0.16; if (s > bs) { bs = s; m.tx = x; m.tz = z; } } if (bs === -1e9) { m.tx = b.x * 0.5; m.tz = b.z + A * 0.5; } m.run = bs > 1.6 || sp > 3 ? 1 : 0;
   }
 

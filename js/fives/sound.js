@@ -10,6 +10,8 @@ const nz = () => random() * 2 - 1;
 // a lot of people at once: a few bands of noise at vowel pitches, each wandering a little
 function crowd(s, vow, env, bright = 1) { const F = vow.map(([f, q, v]) => ({ f, v, b: band(f, q), p: random() * 6 })); return buf(s, (t) => { const n = nz(); let o = 0; for (const x of F) o += x.b(n, x.f * (1 + 0.05 * sin(t * 5.1 + x.p) + 0.03 * sin(t * 11.7 + x.p * 2))) * x.v; return tanh(o * env(t) * 1.3 * bright) * 0.8; }); }
 function hands(n, late) { const at = Array.from({ length: n }, () => [random() * random() * late, 0.5 + random() * 0.6]), a = band(1250, 1.5), b = band(2600, 2); return buf(0.32, (t) => { let e = 0; for (const [o, v] of at) if (t >= o) e += v * exp(-(t - o) * 130); const x = nz() * e; return tanh((a(x) * 0.9 + b(x) * 0.4) * 0.8 + nz() * exp(-t * 26) * 0.03) * 0.8; }); }
+// somebody shouting: a buzz (the throat) through three bands, sliding from one vowel to the next. f0: how high the voice is
+function voice(s, f0, V, W, loud) { const F = V.map((f, i) => band(f, i ? 9 : 7)); let p = 0; return buf(s, (t) => { const u = t / s, k = u < 0.35 ? 0 : min(1, (u - 0.35) / 0.4), d = f0 * (1 + 0.16 * sin(PI * min(1, u * 1.5)) - 0.22 * u * u) * (1 + 0.012 * sin(T * 27 * t)) / R; p = (p + d) % 1; const x = (p < 0.62 ? sin(PI * p / 0.62) ** 2 : 0) - 0.31 + nz() * 0.06 - (p < 0.62 && p + d >= 0.62 ? 1.4 : 0), e = min(1, t * 38) * (u < 0.55 ? 1 : exp(-(u - 0.55) * 6.5)) * min(1, (s - t) * 60); let o = 0; for (let i = 0; i < 3; i++) o += F[i](x, V[i] + (W[i] - V[i]) * k * k * (3 - 2 * k)) * (1 - i * 0.27); return tanh(o * e * loud) * 0.8; }); }
 // the crowd keeping time, eight to a bar: when the drum goes, when the hands do
 const BAR = { drum: [0, 4], clap: [2, 5, 6] }, STEP = 0.27;
 const MAKE = {
@@ -28,6 +30,8 @@ const MAKE = {
   cheer: () => crowd(2.8, [[640, 5, 1.1], [1080, 6, 0.8], [2450, 7, 0.35]], (t) => min(1, t * 7) * (t < 1.3 ? 1 : exp(-(t - 1.3) * 1.9))),
   groan: () => { const g = crowd(1.5, [[430, 6, 1.2], [760, 7, 0.7]], (t) => min(1, t * 9) * exp(-t * 1.9)); return g; },
   ooh: () => crowd(1.2, [[350, 8, 1.3], [820, 7, 0.55]], (t) => min(1, t * 6) * exp(-t * 2.3)),
+  // ('oi!', twice over: a low voice and a higher one; and ''ere!')
+  oi: () => voice(0.36, 178, [470, 820, 2500], [330, 2050, 2700], 1.5), oi2: () => voice(0.34, 262, [520, 900, 2800], [360, 2350, 3100], 1.5), ere: () => voice(0.4, 190, [540, 1750, 2550], [520, 1350, 2450], 1.7),
   // (goes round and round: the end's faded into the start)
   murmur: () => { const F = 0.6, L = 5, a = crowd(L + F, [[310, 2.4, 0.8], [620, 3, 0.5], [1250, 4, 0.18]], (t) => 0.5 + 0.12 * sin(t * 2.1) + 0.1 * sin(t * 4.7 + 1)), n = Math.floor(L * R), f = Math.floor(F * R), o = a.slice(0, n); for (let i = 0; i < f; i++) { const k = i / f; o[i] = a[i] * k + a[n + i] * (1 - k); } return o; },
 };

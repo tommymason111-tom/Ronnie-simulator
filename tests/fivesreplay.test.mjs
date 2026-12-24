@@ -22,7 +22,7 @@ export default async function () {
     C.ok(h.ph === 'goal' && g.ph === 'goal' && h.score === g.score && h.hint === 'TAP TO SKIP' && g.hint === 'TAP TO SKIP' && Math.abs(h.pt - g.pt) < 1, `under it: ${JSON.stringify([h, g].map(x => ({ ...x, men: 0 })))}`);
     C.ok((await Promise.all([H, G].map(p => till(p, () => { const f = RS.director.fives; return !f.replay && !f.view.replaying && !f.show && f.match.phase !== 'goal'; }, null, 25000)))).every(Boolean), 'it never ended by itself');
     await Promise.all([H, G].map(p => till(p, () => RS.director.fives.match.phase === 'play'))); await sleep(700); [h, g] = await Promise.all([see(H), see(G)]); const off = h.men.map((q, i) => Math.hypot(q[0] - g.men[i][0], q[1] - g.men[i][1])).sort((x, y) => x - y); C.ok(h.score === g.score && Math.abs(h.clock - g.clock) < 1.2 && off[5] < 1.5, `after it: ${h.score} at ${h.clock} / ${g.score} at ${g.clock}, half of them within ${off[5].toFixed(2)} m`);
-    C.ok(await ev(H, () => RS.director.fives.match.o.goalT) === 5, 'the next goal\'s pause is still the long one');
+    C.ok(await ev(H, () => RS.director.fives.match.o.goalT) === 7, 'the next goal\'s pause is still the long one');
     // 2: the joiner's had enough: only theirs ends. Then the host has
     C.ok(await goal(), 'no second goal'); r = await both(); C.ok(r[0] && r[1], `the second replay: ${r}`); await sleep(500); await G.touchscreen.tap(195, 330); await sleep(500); [h, g] = await Promise.all([see(H), see(G)]);
     C.ok(!g.re && !g.v && g.ph === 'goal' && /1 OF 2/.test(g.hint) && h.v && h.ph === 'goal' && h.show.join() === '1,2,false', `the joiner's skipped: ${JSON.stringify([h, g].map(x => ({ ...x, men: 0 })))}`); if (SHOTS) await G.screenshot({ path: `${SHOTS}/replay_wait.png` });
