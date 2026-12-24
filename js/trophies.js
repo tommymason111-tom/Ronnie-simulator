@@ -55,4 +55,7 @@ export const TROPHIES = [
   ['bed', 'p', 'all', 'GO TO BED, RONNIE', 'Get every other trophy', "There's nothing left. He's looked.", 'all', 0],
 ].map(([id, tier, grp, name, how, joke, key, n]) => ({ id, tier, grp, name, how, joke, key, n }));
 TROPHIES[TROPHIES.length - 1].n = TROPHIES.length - 1;
+// Once the platinum's got it's got, whatever's added to the list afterwards (js/progress.js keeps it as a number of its own, `plat`). These are the others
+// there were before that was written down: a record from then with every one of them had it. (Not to be added to)
+export const FIRST = 'starter bored fridge breathe floor veg again telly helping walk squad shift settle tyler outside till saw bandit chester bigshop tofu gob champ knew wasnt employee bin seen furniture biglad shirts warning ticktick turnoff eyebrows paint sitdown heavy outdoors'.split(' ');
 export const TIERS = { b: 'BRONZE', s: 'SILVER', g: 'GOLD', p: 'PLATINUM' };
