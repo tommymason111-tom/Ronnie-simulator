@@ -131,7 +131,7 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
   let off = null; const offPage = () => { if (!off) { off = new THREE.WebGLRenderTarget(8, 8, { samples: 4, colorSpace: THREE.SRGBColorSpace }); off.isXRRenderTarget = true; } return off; };      // (drawn on as if it was his canvas, so with the same shaders)
   const oops = (e) => console.warn('his shaders', e); let line = standIns([mat, dark, tongueMat]).catch(oops); if (here && food) line = foodIn = line.then(() => standIns([food])).catch(oops); const early = line;      // (line: one after another)
 
-  const file = await new THREE.FileLoader().setResponseType('arraybuffer').loadAsync('./assets/ronnie_head.glb'), over = goFirst('ronnie'), fed = goFirst('his food', 6000);
+  const file = await new THREE.FileLoader().setResponseType('arraybuffer').loadAsync('./assets/ronnie_head.glb'), none = () => {}, over = left() ? none : goFirst('ronnie'), fed = left() ? none : goFirst('his food', 6000);      // (a game's begun meanwhile: it waits for nobody)
   const gltf = await new GLTFLoader().parseAsync(file, './assets/');
   let src = null; gltf.scene.traverse(o => { if (!src && o.isMesh) src = o; });
   src.updateWorldMatrix(true, false);

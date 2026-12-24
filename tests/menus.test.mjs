@@ -20,7 +20,13 @@ export default async function () {
       const p = await newPage(b, { width: w, height: h, mobile: true });
       try {
         // LET'S EAT with a finger
-        await p.goto('http://game.local/index.html?x=1', { timeout: 120000, waitUntil: 'domcontentloaded' }); await sleep(2500);
+        await p.goto('http://game.local/index.html?x=1', { timeout: 120000, waitUntil: 'domcontentloaded' });
+        // (the first loading screen, LOADING RONNIE, lies over everything till he's in: by itself, and what a finger on PLAY gets then is PLAY. It used to be 2.5 s and hope: a tap while he was
+        // being made waited for the page to wake up, and by then it was off. The page doesn't stand still any more, so a tap on it is a tap on a loading screen)
+        const off = await p.waitForFunction(() => !document.getElementById('boot'), null, { timeout: 40000, polling: 50 }).then(() => true, () => false); await sleep(1500);
+        C.ok(off && (await onScreen(p, '.playbtn')).top, `${name}: the first loading screen ${off ? "went, and a finger on PLAY doesn't get it" : 'never went'}`);
+        // (and nothing in a game waits for him: somebody who says they're first and never finishes, breath.js)
+        await p.evaluate(async () => { const B = await import('./js/breath.js'); B.goFirst('ronnie', 1e8); B.goFirst('his food', 1e8); window.__waits = 1; B.after('ronnie', 'his food').then(() => { window.__waits = 0; }); });
         // the settings cog: with SOUND & FEEL open (a long box) its CLOSE and are still on screen and on top
         await p.evaluate(() => { document.getElementById('cog').click(); }); await sleep(400);
         await p.evaluate(() => document.getElementById('set-mixbtn').click()); await sleep(900);
@@ -36,6 +42,7 @@ export default async function () {
         const tapped = await tapSel(p, '#lob .play'); await sleep(400);      // (LET'S EAT is the new lobby's PLAY now, js/lobbyui.js)
         const ls = await p.evaluate(() => document.getElementById('loadscreen').classList.contains('on') || document.body.classList.contains('ready'));
         C.ok(tapped && ls, `${name}: LET'S EAT tapped with a finger didn't start anything (tapped ${tapped}, loading ${ls})`);
+        await p.waitForFunction(() => document.getElementById('start').classList.contains('gone'), null, { timeout: 30000 }).catch(() => {}); await sleep(1000); C.ok(await p.evaluate(() => window.__waits === 0), `${name}: a second into the game, it's still waiting for the title's Ronnie`);
         await p.waitForFunction(() => window.RS && document.body.classList.contains('ready'), null, { timeout: 180000 });
         await p.waitForFunction(() => !document.getElementById('loadscreen').classList.contains('on'), null, { timeout: 120000 }).catch(() => {});      // (the loading screen's gone)
         await p.evaluate(() => document.getElementById('play-flat').click()); await sleep(2500);
