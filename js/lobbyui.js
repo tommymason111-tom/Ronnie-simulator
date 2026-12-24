@@ -73,7 +73,9 @@
 
   const NAV = () => (S.wide ? 0 : 72) + S.sb, DECK = 84;
   // the lobby's own sizes: the logo (px tall), where it starts, and the floor (up from the bottom)
-  const hometop = () => { const px = S.low ? 27 : S.wide ? 56 : Math.max(46, Math.min(63, 58 + (S.h - 749) * 0.055)); return { px, lh: px * 1.62, top: S.low ? 8 : (S.wide ? 16 : 60) + S.st, fl: S.wide ? (S.low ? 64 : DECK) + 32 + S.sb : NAV() + DECK + 28 }; };
+  // (a short screen: the buttons stay up beside the sign, which is as big as fits between them. Under it they'd be over people's faces with four in)
+  const short = () => !S.wide && !S.low && S.h < 790;
+  const hometop = () => { const px = S.low ? 27 : S.wide ? 56 : Math.max(46, Math.min(63, 58 + (S.h - 749) * 0.055, short() ? (S.w - 168) / 4.32 : 99)); return { px, lh: px * 1.62, top: S.low ? 8 : (S.wide ? 16 : 60) + S.st, fl: S.wide ? (S.low ? 64 : DECK) + 32 + S.sb : NAV() + DECK + 28 }; };
   // the locker's: the tray of faces, where the floor is, and pixels to a metre (the pictures of people are 2.06 m tall, and start 4.5 cm under the floor)
   // (wide: the faces go down the left side, three across, and the person has the rest of the room. cx: the middle of the stand)
   // (COLS: faces across, three rows of them on a phone and five down the side of anything wider, however many there are)
@@ -123,11 +125,13 @@
     return `<div class="deck">${card}${guest ? `<button type="button" class="go play rdy ${mp.ready ? 'is' : ''}" data-a="ready" aria-pressed="${!!mp.ready}">${mp.ready ? `${ic('tick')}READY` : "I'M READY"}</button>` : `<button type="button" class="go play ${wait ? 'wait' : ''}" data-a="start">PLAY${wait ? `<small>WAITING FOR ${wait}</small>` : ''}</button>`}</div>`;
   }
   const rejoin = () => { const b = $('#rejoin-btn'); return b && !b.hidden && !inRoom() ? b.querySelector('b').textContent : ''; }, closed = () => $('#last-close');
-  const sideL = () => `${cap(rb('swap', 'ov:chr', 'Change character'), 'CHARACTER')}${rejoin() ? cap(rb('door' in ICON ? 'door' : 'key', 'rejoin', 'Back into room ' + rejoin()), 'REJOIN ' + esc(rejoin())) : ''}`;
-  const sideR = () => `${cap(rb(S.dance ? 'back' : 'hudEmote', 'dance', S.dance ? 'Back to your character' : 'Emotes'), S.dance ? 'BACK' : 'EMOTE')}${cap(rb('map', 'town', 'Map. Change where you are'), 'MAP')}${closed() ? cap(rb('receipt', 'ov:closed', 'The game closed last time. Details'), 'CLOSED') : ''}`;
+  // (MAP's under EMOTE, clear of the pub's sign; on a short screen it's under CHARACTER, one more on the right would reach somebody's face)
+  const mapB = () => cap(rb('map', 'town', 'Map. Change where you are'), 'MAP'), mapL = short;
+  const sideL = () => `${cap(rb('swap', 'ov:chr', 'Change character'), 'CHARACTER')}${mapL() ? mapB() : ''}${rejoin() ? cap(rb('door' in ICON ? 'door' : 'key', 'rejoin', 'Back into room ' + rejoin()), 'REJOIN ' + esc(rejoin())) : ''}`;
+  const sideR = () => `${cap(rb(S.dance ? 'back' : 'hudEmote', 'dance', S.dance ? 'Back to your character' : 'Emotes'), S.dance ? 'BACK' : 'EMOTE')}${mapL() ? '' : mapB()}${closed() ? cap(rb('receipt', 'ov:closed', 'The game closed last time. Details'), 'CLOSED') : ''}`;
   const X = {
     home() {
-      const { px, lh, top } = hometop(), sdt = S.wide || S.low ? '' : ` style="top:${Math.round(top + lh + 8)}px"`, n = myName(), bell = F() && F().state.avail === true;
+      const { px, lh, top } = hometop(), sdt = S.wide || S.low || short() ? '' : ` style="top:${Math.round(top + lh + 8)}px"`, n = myName(), bell = F() && F().state.avail === true;
       return `<div class="pg home${S.dance ? ' dancing' : ''}">${street(streetPl())}
       <div class="hd"><button type="button" class="me ${n.length > 11 ? 'lng' : ''}" data-a="go:pro" aria-label="${esc(n)}. Your profile">${porOf(me())}<span>${esc(n)}</span></button><span class="sp"></span>${bell ? rb('bell', 'bell', 'Notifications', badge(F().unread())) : ''}${rb('people', 'ov:lobby', 'Who is in the lobby', badge(all().length, 'lob-n'))}${rb('gear', 'settings', 'Settings')}</div>
       ${logo(px, top)}<div class="side l"${sdt}>${sideL()}</div><div class="side r"${sdt}>${sideR()}</div>
