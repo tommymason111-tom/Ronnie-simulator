@@ -10,6 +10,7 @@ import { part, merge, vcLambert, vcPhong, box, cyl, sph } from './geo.js';
 import { REAL, grenadeParts } from './sndreal.js';
 import { hasWpn, wpnModel, wpnGeos, wpnArt, hasGeos, addNodes, lodWatch, HOLD, weaponPreview } from './weapons/asset.js';
 import { wpnMaterial } from './weapons/mat.js';
+import { CAMO, wearCamo, myCamo, camoSwatch } from './camos.js';      // (the patterns on them)
 import { itemGeo, BOMB_PTS } from './weapons/items.js';      // (THE BOMB and the laptop: made like the guns)
 
 // ------------------------------------------------------------------ the guns
@@ -167,7 +168,7 @@ export function gunModel(id) { return gunCache[id] || (gunCache[id] = wpnModel(h
 // The parts are meshes named part_body, part_mag, part_act, part_spin (userData.parts); the named attachment nodes
 // (grip_R, grip_L, hand_L, muzzle, eject, sight, mag, stock: js/weapons/asset.js) are Object3Ds on it (userData.nodes).
 // The real guns are drawn in the weapons' own material (js/weapons/mat.js) and change their level of detail by distance
-export function newGun(id) {
+export function newGun(id, camo = null) {      // (camo: js/camos.js; none: its own finish)
   const m = gunModel(id), g = new THREE.Group(); g.name = 'gun ' + id; const mat = wpnMaterial();
   const add = (k, geo) => { if (!geo) return null; const ms = new THREE.Mesh(geo, mat); ms.name = 'part_' + k; g.add(ms); return ms; };
   const body = add('body', m.geos.body);
@@ -178,13 +179,13 @@ export function newGun(id) {
   if (mag && m.hideMag) mag.visible = false;
   g.userData = { gun: id, muzzle: m.muzzle, eject: m.eject, sight: m.sight, fore: m.fore, model: m, parts: { body, mag, act, spin }, rest: { mag: mag ? mag.position.clone() : null, act: act ? act.position.clone() : null }, lod: 0 };
   g.userData.nodes = addNodes(g, m); if (body) lodWatch(g, body);
-  return g;
+  if (camo) wearCamo(g, camo); return g;
 }
 // FOR THE SHOP (and anything else that shows a gun off): gunPreview(id) is the gun's own model, centred on the origin
 // ({ object, gun, size, radius, dispose }: js/weapons/asset.js weaponPreview); weaponInfo(id) is everything about it, read
 // from GUNS (the stats with their units, and a 0..1 bar for each against the best gun at it) and its model (the real
 // gun's name, how it's held, its size and triangles). Nothing here changes a gun
-export const gunPreview = (id) => weaponPreview(id, newGun);
+export const gunPreview = (id) => weaponPreview(id, (i) => newGun(i, myCamo(i)));
 const hitDmg = (G) => blastKind(G) ? HP : G.dmg * (G.pellets || 1);      // (a rocket or a grenade on you: a kill)
 const SPEC = [      // [key, label, unit, from a gun, bigger is better]
   ['dmg', 'DAMAGE', 'HP a hit', G => hitDmg(G), 1], ['rpm', 'FIRE RATE', 'rounds/min', G => Math.round(60 / G.rate), 1],
@@ -205,11 +206,17 @@ export function weaponInfo(id) {
 function modelArt(g, id, x, y, w, h) { const s = artSteps(g, id, x, y, w, h); while (!s.next().done); }
 // (the same, some triangles at a time: gunsahead.js paints them all before the shop's first opened)
 function* artSteps(g, id, x, y, w, h) {
-  const T = wpnArt(id); if (!T.n) return; yield;
+  const T = wpnArt(id); if (!T.n) return; yield; const camo = artCamo(id);
   const { d, c, u0, u1, w0, w1 } = T, sc = Math.min((w - 8) / (u1 - u0), (h - 6) / (w1 - w0)), ox = x + (w - (u1 - u0) * sc) / 2 - u0 * sc, oy = y + (h - (w1 - w0) * sc) / 2 - w0 * sc;
   g.save(); g.lineWidth = 0.6; g.lineJoin = 'round';
   for (let i = 0, j = 0, k = 0; i < T.n; i++, j += 6, k += 3) { g.fillStyle = g.strokeStyle = `rgb(${c[k]},${c[k + 1]},${c[k + 2]})`; g.beginPath(); g.moveTo(ox + d[j] * sc, oy + d[j + 1] * sc); g.lineTo(ox + d[j + 2] * sc, oy + d[j + 3] * sc); g.lineTo(ox + d[j + 4] * sc, oy + d[j + 5] * sc); g.closePath(); g.fill(); g.stroke(); if (i % 150 === 149) yield; }
-  g.restore();
+  g.restore(); if (!camo) return; yield;
+  // (in a camo: the parts that wear it painted white, as they're lit, on a picture of their own with whatever's in front
+  // of them rubbed out; the pattern laid through that, at its size on the gun)
+  const C = document.createElement('canvas'), q = C.getContext('2d'); C.width = g.canvas.width; C.height = g.canvas.height; q.lineWidth = 0.6; q.lineJoin = 'round'; const plate = CAMO[camo].look.metal === 1 || camo === 'darkmatter';
+  for (let i = 0, j = 0; i < T.n; i++, j += 6) { const on = T.on[i] === 2 || (T.on[i] && plate), v = T.lit[i]; q.globalCompositeOperation = on ? 'source-over' : 'destination-out'; q.fillStyle = q.strokeStyle = on ? `rgb(${v},${v},${v})` : '#000'; q.beginPath(); q.moveTo(ox + d[j] * sc, oy + d[j + 1] * sc); q.lineTo(ox + d[j + 2] * sc, oy + d[j + 3] * sc); q.lineTo(ox + d[j + 4] * sc, oy + d[j + 5] * sc); q.closePath(); q.fill(); q.stroke(); if (i % 150 === 149) yield; }
+  const P = document.createElement('canvas'), p = P.getContext('2d'), S = camoSwatch(camo), k = 0.25 * sc / S.width; P.width = C.width; P.height = C.height; p.drawImage(C, 0, 0); p.globalCompositeOperation = 'multiply'; p.imageSmoothingQuality = 'high'; const tw = S.width * k, th = S.height * k; for (let X = (ox % tw) - tw; X < P.width; X += tw) for (let Y = (oy % th) - th; Y < P.height; Y += th) p.drawImage(S, X, Y, tw + 0.5, th + 0.5);
+  p.globalCompositeOperation = 'destination-in'; p.drawImage(C, 0, 0); g.drawImage(P, 0, 0);
 }
 // a shotgun shell for the one-at-a-time reload (a red hull and its brass base)
 let shellGeo = null;
@@ -352,7 +359,8 @@ const rr = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x 
 // (each picture is drawn once per look and size, then copied: drawing every triangle of twelve guns took ~50ms on a
 // computer, so the shop opening each round froze a phone, and the headset's shop panel redraws it every frame)
 const ART = new Map(), ART_PAD = 24;
-const artKey = (id, w, h) => `${id}|${w}x${h}`, artCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.ceil(w) + 2 * ART_PAD; c.height = Math.ceil(h) + 2 * ART_PAD; return c; };
+const artCamo = (id) => { const c = myCamo(id); return c && camoSwatch(c) ? c : null; };      // (yours on that gun, once its picture's here)
+const artKey = (id, w, h) => `${id}|${artCamo(id) || ''}|${w}x${h}`, artCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.ceil(w) + 2 * ART_PAD; c.height = Math.ceil(h) + 2 * ART_PAD; return c; };
 export const gunArtHere = (id, w, h) => ART.has(artKey(id, w, h));
 // (painted a piece at a time, for next time: each next() is a millisecond or two)
 export function* gunArtSteps(id, w, h) { const key = artKey(id, w, h); if (ART.has(key)) return; const c = artCanvas(w, h), g = c.getContext('2d'); yield* artSteps(g, id, ART_PAD, ART_PAD, w, h); if (!ART.has(key)) ART.set(key, c); }

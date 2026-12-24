@@ -29,6 +29,7 @@ import { SQUAD } from './squad.js';
 import { TOMMY_DEF } from './tommy.js';
 import { modelFor } from './rig.js';
 import { prepAhead } from './bodyprep.js';
+import { myCamo, camoOk } from './camos.js';      // (the guns' patterns)
 import { foodRest, restFood } from './foods.js';
 import { want as newWant } from './newitems.js';
 import { vcLambert } from './geo.js';
@@ -128,7 +129,7 @@ export class SearchDestroy {
     const fromHost = (p) => !!p && p.id === this.net.hostId;
     for (const k of HOST_MSGS) on(k, (m, p) => { if (!this.host && fromHost(p) && (!m.to || m.to === this.me)) this.apply(k, m); });
     on('sdHello', (m, p) => { if (!p) return; const id = String(p.id); this.here.add(id); if (Number(m.u) > 0) { this.unseen.set(id, Number(m.u)); this.newIn.add(id); this.inAt.set(id, this.clock); } if (this.host) this.hostHello(p.id); });
-    on('sdGun', (m, p) => { if (!p) return; if (m.u !== undefined) { this.unseen.set(String(p.id), Number(m.u) || 0); if (this.newIn.delete(String(p.id))) this.inAt.set(String(p.id), this.clock); } this.setGun(String(p.id), m.g); });      // (u: how many of the other side their screen has no body for yet: blind, holdGo)
+    on('sdGun', (m, p) => { if (!p) return; if (m.u !== undefined) { this.unseen.set(String(p.id), Number(m.u) || 0); if (this.newIn.delete(String(p.id))) this.inAt.set(String(p.id), this.clock); } this.setGun(String(p.id), m.g); if (gunOk(m.g)) this.gunCamo(String(p.id), m.g, camoOk(m.c)); });      // (u: how many of the other side their screen has no body for yet: blind, holdGo)
     on('sdShot', (m, p) => { if (!p) return; this.remoteShot(this.botOr(m, p), m); });
     on('sdProj', (m, p) => { if (!p || !v3ok(m.a) || !v3ok(m.v)) return; this.remoteProj(this.botOr(m, p), m); });
     on('sdBlast', (m, p) => { if (this.host && p) this.hostBlastAsk(String(p.id), m); });      // (a guest's rocket or grenade went off: sndblast.js)
@@ -340,7 +341,7 @@ export class SearchDestroy {
     if (!this.H || this.phase === 'wait') { this.net.send({ t: 'sdWait', to: id, left: r2(Math.max(0, Math.min(this.startT || 0, ((this.startAt || 0) - performance.now()) / 1000))) }); return; }
     const f = {}; for (const [k, v] of this.F) { const s = this.stat(k); f[k] = [v.alive ? 1 : 0, Math.round(v.hp), 0, v.gun || FREE_GUN, s.k, s.d, s.as, s.pl, s.df, s.mvp]; }      // (2 was armour: kept, so an older game still finds the rest)
     const ld = {}, cash = {}; for (const [k] of this.F) { ld[k] = this.loadMsg(k); cash[k] = Math.round(this.H.cash[k] ?? SD.CASH0); }
-    const drops = [...this.H.drops.values()].map(d => [d.d, d.g, d.x, d.z]);
+    const drops = [...this.H.drops.values()].map(d => [d.d, d.g, d.x, d.z, d.c || 0]);
     this.net.send({ t: 'sdState', to: id, round: this.roundMsg || null, ph: this.phase, left: Math.max(0, (this.H.ends || 0) - this.clock), fs: f, bomb: this.bombMsg || null, sc: this.H.sc, pkOn: this.pk.map(p => p.on ? 1 : 0), over: this.overMsg || null, ld, cash, drops, hist: this.H.hist.slice(-12), gl: (this.windows || []).filter(w => w.broken).map(w => w.i) });
   }
   // a buy in the shop: only while the round's being set up, only what you can afford. A gun you bought this round and
@@ -351,20 +352,20 @@ export class SearchDestroy {
     if (this.phase !== 'buy' || !P.alive || had === G.id) { if (from !== this.me && !P.bot) this.net.send({ t: 'sdLoad', to: from, id: from, p: L.P || '', s: L.S || FREE_GUN, c: Math.round(H.cash[from] ?? SD.CASH0), no: had === G.id ? 0 : 2 }); return; } const b = H.bought[from] || (H.bought[from] = {}); let c = H.cash[from] ?? SD.CASH0;
     const refund = b[G.slot] && b[G.slot].g === had ? b[G.slot].cost : 0;
     if (G.cost > c + refund) { this.send('sdLoad', { id: from, p: L.P || '', s: L.S || FREE_GUN, c: Math.round(c), no: 1 }); return; }
-    c += refund - G.cost; if (had && !refund && had !== FREE_GUN) { const q = this.posOf(from, new THREE.Vector3()); if (q) this.hostDrop(had, q.x, q.z); }
+    c += refund - G.cost; if (had && !refund && had !== FREE_GUN) { const q = this.posOf(from, new THREE.Vector3()); if (q) this.hostDrop(had, q.x, q.z, from); }
     L[G.slot] = G.id; b[G.slot] = { g: G.id, cost: G.cost }; H.cash[from] = c; this.send('sdLoad', { id: from, p: L.P || '', s: L.S || FREE_GUN, c: Math.round(c) });
   }
   // a gun on the floor: where someone went down, or left there in the shop. Anyone alive can pick it up
-  hostDrop(g, x, z) {
+  hostDrop(g, x, z, from) {      // (from: whose it was, for the camo on it)
     const H = this.H; if (!H || !GUN[g] || !finite(x, z)) return; const nav = this.g.room.nav; if (nav) { const k = nav.nearestFree(x, z); if (k >= 0) { const c = nav.center(k); if (Math.hypot(c.x - x, c.y - z) < 1.5) { x = c.x; z = c.y; } } }
     if (H.drops.size >= SD.DROPS) { const [old] = H.drops.keys(); H.drops.delete(old); this.send('sdDrop', { d: old, on: 0 }); }
-    const d = H.dropN++; H.drops.set(d, { d, g, x: r2(x), z: r2(z) }); this.send('sdDrop', { d, g, p: [r2(x), r2(z)], on: 1 });
+    const d = H.dropN++, P = this.F.get(from), c = (from === this.me ? myCamo(g) : P && P.camo && P.camo[g]) || undefined; H.drops.set(d, { d, g, c, x: r2(x), z: r2(z) }); this.send('sdDrop', { d, g, c, p: [r2(x), r2(z)], on: 1 });
   }
   hostGrab(from, d) {
     const H = this.H; if (!H || (this.phase !== 'live' && this.phase !== 'buy')) return; const P = this.F.get(from), D = H.drops.get(Number(d)); if (!P || !P.alive || !D) return;
     const at = this.posOf(from, new THREE.Vector3()); if (!at || Math.hypot(at.x - D.x, at.z - D.z) > SD.GRAB_R + 1) return;
     const G = GUN[D.g], L = this.load(from), had = L[G.slot]; L[G.slot] = G.id; H.drops.delete(D.d); this.send('sdDrop', { d: D.d, on: 0 });
-    if (had && had !== FREE_GUN) this.hostDrop(had, at.x + 0.3, at.z + 0.3);
+    if (had && had !== FREE_GUN) this.hostDrop(had, at.x + 0.3, at.z + 0.3, from);
     if (P.bot) { const B = this.bots && this.bots.get(from); if (B) { B.gun = L.P || L.S; B.mag = GUN[B.gun].mag; B.reserve = GUN[B.gun].reserve; P.gun = B.gun; } }
     this.send('sdLoad', { id: from, p: L.P || '', s: L.S || FREE_GUN, c: Math.round(H.cash[from] ?? SD.CASH0), k: G.slot });
   }
@@ -406,7 +407,7 @@ export class SearchDestroy {
     this.send('sdKill', { v, by: by || '', g: G ? G.i : -1, hs: hs ? 1 : 0, w: why || '', as: as.slice(0, 4), z: z === 1 || z === 2 ? z : 0, ds, bp });
     if (enemy) this.send('sdCash', { c: this.cashMsg() });
     // (what they were carrying is left where they fell: their best gun, for anyone)
-    const L = this.load(v), drop = L.P || (L.S !== FREE_GUN ? L.S : null); if (drop && pa && why !== 'left') this.hostDrop(drop, pa.x, pa.z); H.load[v] = { P: null, S: FREE_GUN };
+    const L = this.load(v), drop = L.P || (L.S !== FREE_GUN ? L.S : null); if (drop && pa && why !== 'left') this.hostDrop(drop, pa.x, pa.z, v); H.load[v] = { P: null, S: FREE_GUN };
     if (this.bomb.st === 'carried' && this.bomb.id === v) { const p = pa || new THREE.Vector3(this.M.att[0], 0, this.M.att[1]); this.hostBomb({ st: 'dropped', p: [r2(p.x), r2(p.z)] }); }
     this.hostCheckEnd();
   }
@@ -469,7 +470,7 @@ export class SearchDestroy {
     for (const [id, f] of this.F) { H.team[id] = f.team; if (f.bot) { H.bots.push({ id, char: f.char, name: f.name }); const n = Number(String(id).slice(3)); if (isFinite(n)) H.botN = Math.max(H.botN, n + 1); }
       H.cash[id] = this.cash[id] ?? SD.CASH0; H.load[id] = { P: f.load ? f.load.P : null, S: f.load ? f.load.S : FREE_GUN };
       H.stats[id] = { k: f.k || 0, d: f.d || 0, as: f.a || 0, hs: f.hs || 0, dmg: f.dmg || 0, pl: f.pl || 0, df: f.df || 0, pk: 0, w: 0, mvp: f.mvp || 0 }; }
-    for (const [d, D] of this.drops) { H.drops.set(d, { d, g: D.g, x: D.x, z: D.z }); H.dropN = Math.max(H.dropN, d + 1); }
+    for (const [d, D] of this.drops) { H.drops.set(d, { d, g: D.g, c: D.c, x: D.x, z: D.z }); H.dropN = Math.max(H.dropN, d + 1); }
     // the bots carry on from where they were drawn
     this.bots = new Map(); for (const b of H.bots) { const f = this.F.get(b.id), bp = this.botPose.get(b.id); this.botSpawn(b.id, bp ? [bp.x, bp.z, bp.yaw] : null); const B = this.bots.get(b.id); if (B && f) B.alive = f.alive; }
     for (const [id, f] of this.F) if (!f.bot && id !== this.me && !this.net.players.has(id)) this.hostLeft(id);
@@ -542,7 +543,7 @@ export class SearchDestroy {
       if (m.ld && typeof m.ld === 'object') this.loadsIn(m.ld); this.cashIn(m.cash);
       if (Array.isArray(m.gl)) for (const i of m.gl.slice(0, 200)) if (Number.isInteger(i)) this.breakGlass(i, true);
       if (Array.isArray(m.drops)) { if (same) { const on = new Set(m.drops.map(e => Array.isArray(e) ? Number(e[0]) : -1)); for (const d of [...this.drops.keys()]) if (!on.has(d)) this.dropNews({ d, on: 0 }); }      // (picked up while we were away)
-        for (const e of m.drops.slice(0, SD.DROPS)) if (Array.isArray(e)) this.dropNews({ d: e[0], g: e[1], p: [e[2], e[3]], on: 1 }); }
+        for (const e of m.drops.slice(0, SD.DROPS)) if (Array.isArray(e)) this.dropNews({ d: e[0], g: e[1], p: [e[2], e[3]], c: e[4], on: 1 }); }
       if (Array.isArray(m.hist)) this.hist = m.hist.filter(h => Array.isArray(h) && (h[0] === 'R' || h[0] === 'B')).slice(-12).map(h => [h[0], String(h[1] || '').slice(0, 10)]);
       const l = Number(m.left) || 0; if (m.ph === 'live') { this.phase = 'live'; if (!same) this.goAt = this.clock; this.endsAt = this.clock + l; this.closePicker(); } else if (m.ph === 'buy') { this.endsAt = this.clock + l;
         // (in time for the shop: it opens for them too, for what's left of it. And a buy the line lost is put right)
@@ -563,11 +564,11 @@ export class SearchDestroy {
     const P = gunOk(m.p, 'P'), S = gunOk(m.s, 'S') || FREE_GUN; F.load = { P, S }; if (finite(m.c)) this.cash[id] = clamp(Math.round(m.c), 0, SD.CASH_MAX);
     if (F.bot) { F.gun = P || S; return; }
     if (id !== this.me) return;
-    if (m.no) { sfx('sd_nocash', null, 0.8); this.toast(m.no === 2 ? 'THE SHOP HAD JUST SHUT' : 'NOT ENOUGH MONEY'); this.setLoadout(P, S); if (F.gun !== this.my.gun) { F.gun = this.my.gun; this.net.send({ t: 'sdGun', g: this.my.gun }); } this.shopRefresh && this.shopRefresh(); return; }
+    if (m.no) { sfx('sd_nocash', null, 0.8); this.toast(m.no === 2 ? 'THE SHOP HAD JUST SHUT' : 'NOT ENOUGH MONEY'); this.setLoadout(P, S); if (F.gun !== this.my.gun) { F.gun = this.my.gun; this.net.send({ t: 'sdGun', g: this.my.gun, c: myCamo(this.my.gun) || undefined }); } this.shopRefresh && this.shopRefresh(); return; }
     const was = { P: this.my.slots.P && this.my.slots.P.g, S: this.my.slots.S && this.my.slots.S.g };
     if (m.k === 'P' || m.k === 'S') { const G = GUN[m.k === 'P' ? P : S]; if (G) { this.giveGun(G.id, G.mag, Math.ceil(G.reserve / 2)); sfx('sd_grab', null, 0.9); this.pop(`${G.icon} PICKED UP THE ${G.name}`, G.col); } }
     else { this.setLoadout(P, S); const nw = P && P !== was.P ? P : S !== was.S ? S : null; if (nw) { const G = GUN[nw]; this.switchTo(G.slot, true); this.my.drawEnd = this.clock + G.draw; sfx('sd_buy', null, 0.9); this.pop(`${G.icon} ${G.name}${G.cost ? ' · ' + money(G.cost) : ''}`, G.col); (this.boughtNow || (this.boughtNow = {}))[G.slot] = { g: G.id, cost: G.cost }; track('sdBuys'); try { if (G.slot === 'P') localStorage.setItem('rs_sd_gun', G.id); } catch (e) {} } }
-    F.gun = this.my.gun; this.net.send({ t: 'sdGun', g: this.my.gun }); this.shopRefresh && this.shopRefresh();
+    F.gun = this.my.gun; this.net.send({ t: 'sdGun', g: this.my.gun, c: myCamo(this.my.gun) || undefined }); this.shopRefresh && this.shopRefresh();
   }
   // a gun on the floor, or gone from it
   dropNews(m) {
@@ -575,8 +576,8 @@ export class SearchDestroy {
     if (!m.on) { if (was) { this.grp.remove(was.mesh); this.drops.delete(d); } return; }
     const g = gunOk(m.g); if (!g || !Array.isArray(m.p) || !finite(m.p[0], m.p[1]) || Math.abs(m.p[0]) > 1e3 || Math.abs(m.p[1]) > 1e3) return; if (was) this.grp.remove(was.mesh);
     while (this.drops.size >= SD.DROPS) { const [old, o] = this.drops.entries().next().value; this.grp.remove(o.mesh); this.drops.delete(old); }
-    const mesh = newGun(g); mesh.scale.setScalar(1.2); const y = this.floor(m.p[0], m.p[1]); mesh.position.set(m.p[0], y + 0.06, m.p[1]); mesh.rotation.set(0, Math.random() * 6.28, Math.PI / 2 * 0.95, 'YXZ'); this.grp.add(mesh);
-    this.drops.set(d, { d, g, x: m.p[0], z: m.p[1], y, mesh, t0: this.clock });
+    const c = camoOk(m.c), mesh = newGun(g, c); mesh.scale.setScalar(1.2); const y = this.floor(m.p[0], m.p[1]); mesh.position.set(m.p[0], y + 0.06, m.p[1]); mesh.rotation.set(0, Math.random() * 6.28, Math.PI / 2 * 0.95, 'YXZ'); this.grp.add(mesh);
+    this.drops.set(d, { d, g, c, x: m.p[0], z: m.p[1], y, mesh, t0: this.clock });
   }
   startRound(m, late) {
     if (!m || !Array.isArray(m.list)) return;
@@ -586,7 +587,7 @@ export class SearchDestroy {
     for (const e of m.list.slice(0, SD.MAX)) { if (!Array.isArray(e) || e[0] == null) continue;      // (everyone in the round: it was the first 16, from rooms of 12, and in a room of 20 the last four were never dealt in)
       const id = String(e[0]), team = e[3] === 'B' ? 'B' : 'R', was = keep.get(id);
       const gn = m.gn && typeof m.gn === 'object' ? gunOk(m.gn[id]) : null, c = (k) => was ? was[k] || 0 : 0;
-      this.F.set(id, { id, name: String(e[1] || 'PLAYER').slice(0, 22), char: String(e[2] || 'ronnie').slice(0, 20), team, bot: !!e[4], alive: true, hp: SD.HP, gun: gn || (was ? was.gun : FREE_GUN), load: { P: null, S: FREE_GUN },
+      this.F.set(id, { id, name: String(e[1] || 'PLAYER').slice(0, 22), char: String(e[2] || 'ronnie').slice(0, 20), team, bot: !!e[4], alive: true, hp: SD.HP, gun: gn || (was ? was.gun : FREE_GUN), load: { P: null, S: FREE_GUN }, camo: was ? was.camo : null,
         k: c('k'), d: c('d'), a: c('a'), pl: c('pl'), df: c('df'), mvp: c('mvp'), hs: c('hs'), dmg: c('dmg'), rk: 0, moved: Array.isArray(m.mv) && m.mv.map(String).includes(id) }); }
     this.round = Number(m.r) || 1; this.win = Number(m.win) || this.win; this.half = Number(m.half) || this.half; this.att = m.att === 'B' ? 'B' : 'R';
     if (m.sc && typeof m.sc === 'object') this.sc = { R: Number(m.sc.R) || 0, B: Number(m.sc.B) || 0 };
@@ -605,7 +606,7 @@ export class SearchDestroy {
     for (const [id] of this.F) { const av = this.avatar(id); if (av && av.down > 1e5) av.down = 0.001; }
     // me: back to my spawn with what I'm carrying (full)
     const me = this.mine(); this.my.ads = false; this.my.adsK = 0; this.cancelReload(); this.my.firing = false; this.my.picked = false; this.my.act = null; this.my.burst = 0; this.my.cyc = null; this.my.crouch = false; this.g.player.ghost = false; this.g.player.sprint = false; this.spect = null;
-    if (me) { const sp = m.sp && Array.isArray(m.sp[this.me]) ? m.sp[this.me] : null; if (sp && finite(...sp)) this.respawnAt(sp[0], sp[1], sp[2]); this.setLoadout(me.load.P, me.load.S, true); me.gun = this.my.gun; if (!late) this.openPicker(); this.net.send({ t: 'sdGun', g: this.my.gun, u: this.saidU = this.undrawn() });
+    if (me) { const sp = m.sp && Array.isArray(m.sp[this.me]) ? m.sp[this.me] : null; if (sp && finite(...sp)) this.respawnAt(sp[0], sp[1], sp[2]); this.setLoadout(me.load.P, me.load.S, true); me.gun = this.my.gun; if (!late) this.openPicker(); this.net.send({ t: 'sdGun', g: this.my.gun, c: myCamo(this.my.gun) || undefined, u: this.saidU = this.undrawn() });
       if (!this.introShown) { this.introShown = true; if (this.pickOpen) this.introDue = true; else this.introBanner(); }      // (not under the shop: when it closes, sndui.js)
       if (me.moved && !late) this.toast(`\uE006 TEAMS EVENED UP: YOU'RE ON ${TEAMS[me.team].short} NOW`); }
     if (m.sp && typeof m.sp === 'object') for (const [id, f] of this.F) if (f.bot && Array.isArray(m.sp[id]) && finite(...m.sp[id])) { const s = m.sp[id], bp = this.botPose.get(id) || {}; Object.assign(bp, { x: s[0], z: s[1], tx: s[0], tz: s[1], yaw: s[2], tyaw: s[2], pitch: 0, fl: 0 }); this.botPose.set(id, bp); }
@@ -934,7 +935,7 @@ export class SearchDestroy {
   update(dt) {
     dt = Math.min(dt, 0.1); this.clock += dt; const g = this.g, P = g.player, xr = g.renderer.xr.isPresenting, t = this.clock, me = this.mine();
     if (this.botsDue && this.botsDue.length) this.botsCome();
-    if (this.online && me && this.phase !== 'wait') { const n = this.undrawn(); if (!n !== !this.saidU) this.net.send({ t: 'sdGun', g: this.my.gun, u: this.saidU = n }); }
+    if (this.online && me && this.phase !== 'wait') { const n = this.undrawn(); if (!n !== !this.saidU) this.net.send({ t: 'sdGun', g: this.my.gun, c: myCamo(this.my.gun) || undefined, u: this.saidU = n }); }
     if (this.host) this.hostUpdate(dt);
     this.coverTick(xr);
     // (the match is over: the final scoreboard is the end screen on a phone or computer, so the receipt card behind it goes)

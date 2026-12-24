@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { gunPreview, falloff, GUNS, HP, BLAST, blastKind } from './sndkit.js';
 import { envMaps } from './quality.js';
 import { gunReady, firstGuns } from './gunsahead.js';
+import { wearCamo, myCamo } from './camos.js';
 
 // THE ONE PREVIEW HOOK: the model the shop shows for a gun: the weapons' own asset system's preview (sndkit.js gunPreview:
 // the gun's full-detail model, its level of detail held at the best). Whatever this returns is measured, framed, lit and
@@ -92,8 +93,8 @@ function held() {
   see(S.scene); see(S.bgScene); for (const M of S.models.values()) see(M.wrap); return { geos: g.size, texs: t.size };
 }
 function prep(id) {
-  const k = id; let M = S.models.get(k); if (M) return M;
-  const g = shopModel(id); g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.scale.set(1, 1, 1); g.updateMatrixWorld(true);
+  const k = id; let M = S.models.get(k); if (M) { wearCamo(M.gun, myCamo(id)); return M; }
+  const g = shopModel(id), gun = g.children[0]; g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.scale.set(1, 1, 1); g.updateMatrixWorld(true);
   const box = new THREE.Box3(), shown = (o) => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; };
   g.traverse(o => { if (!o.isMesh || !o.geometry || !shown(o)) return; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); _b.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); box.union(_b);
     o.material = Array.isArray(o.material) ? o.material.map(shopMat) : shopMat(o.material); o.castShadow = o.receiveShadow = false; });
@@ -101,7 +102,7 @@ function prep(id) {
   const ctr = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()), h = size.clone().multiplyScalar(0.5);
   g.position.copy(ctr).negate(); const wrap = new THREE.Group(); wrap.name = 'shop ' + id; wrap.add(g);
   const corners = []; for (let i = 0; i < 8; i++) corners.push(new THREE.Vector3(i & 1 ? h.x : -h.x, i & 2 ? h.y : -h.y, i & 4 ? h.z : -h.z));
-  M = { k, id, wrap, size, corners, fits: new Map(), best: new Map() }; S.models.set(k, M); S.made++; return M;
+  M = { k, id, wrap, gun, size, corners, fits: new Map(), best: new Map() }; S.models.set(k, M); S.made++; return M;
 }
 // how big a gun can be drawn in a box of this shape, tipped over by roll: every corner of it, turned all the way round,
 // inside the box (with the camera a little above, through its real perspective: the near end of a long gun turned

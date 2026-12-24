@@ -35,15 +35,17 @@ export const dropGeos = (id, q) => geoCache.delete(id + ':' + q);
 export function putGeos(id, q, g) { const key = id + ':' + q; if (!geoCache.has(key)) geoCache.set(key, g); }
 // A GUN SIDE ON, FOR THE SHOP'S PICTURE OF IT: every triangle of these shapes ([geometry, how far it's moved]), the
 // farthest first, lit from above: { n, d: six numbers each, c: its colour, and the picture's edges }. sndkit.js paints it
+// (lit: how light it is, white; on: does it wear a camo, by the shader's own rule (mat.js): 0 no, 1 only a plate, 2 yes)
+const camoOn = (S, i) => !S || S.array[i * 4 + 3] >> 5 > 4 || S.getX(i) <= 0.1 || S.getZ(i) <= 0.45 ? 0 : S.getY(i) < 0.95 ? 2 : 1;
 export function artTris(parts) {
   const tris = [], v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], n = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
-  for (const [geo, off] of parts) { if (!geo) continue; const P = geo.attributes.position, Cc = geo.attributes.color, I = geo.index; if (!P || !P.array) continue;
+  for (const [geo, off] of parts) { if (!geo) continue; const P = geo.attributes.position, Cc = geo.attributes.color, Su = geo.attributes.surf, I = geo.index; if (!P || !P.array) continue;
     const cnt = I ? I.count : P.count; for (let t = 0; t < cnt; t += 3) { let r = 0, gg = 0, b = 0; for (let k = 0; k < 3; k++) { const i = I ? I.getX(t + k) : t + k; v[k].set(P.getX(i), P.getY(i), P.getZ(i)); if (off) v[k].add(off); if (Cc) { r += Cc.getX(i); gg += Cc.getY(i); b += Cc.getZ(i); } }
       n.crossVectors(e1.subVectors(v[1], v[0]), e2.subVectors(v[2], v[0])).normalize(); const L = 0.5 + 0.5 * Math.max(0, n.y * 0.7 + Math.abs(n.x) * 0.5), c = (q) => Math.round(255 * Math.min(1, Math.pow(Math.max(0, q / 3), 1 / 2.2) * L));
-      tris.push([(v[0].x + v[1].x + v[2].x) / 3, v[0].z, -v[0].y, v[1].z, -v[1].y, v[2].z, -v[2].y, c(r), c(gg), c(b)]); } }
+      tris.push([(v[0].x + v[1].x + v[2].x) / 3, v[0].z, -v[0].y, v[1].z, -v[1].y, v[2].z, -v[2].y, c(r), c(gg), c(b), Math.round(255 * Math.min(1, 0.25 + L * 0.85)), camoOn(Su, I ? I.getX(t) : t)]); } }
   let u0 = 1e9, u1 = -1e9, w0 = 1e9, w1 = -1e9; for (const t of tris) for (let k = 1; k < 7; k += 2) { u0 = Math.min(u0, t[k]); u1 = Math.max(u1, t[k]); w0 = Math.min(w0, t[k + 1]); w1 = Math.max(w1, t[k + 1]); }
-  tris.sort((a, b) => a[0] - b[0]); const d = new Float64Array(tris.length * 6), c = new Uint8Array(tris.length * 3); tris.forEach((t, i) => { for (let k = 0; k < 6; k++) d[i * 6 + k] = t[k + 1]; for (let k = 0; k < 3; k++) c[i * 3 + k] = t[k + 7]; });
-  return { n: tris.length, d, c, u0, u1, w0, w1 };
+  tris.sort((a, b) => a[0] - b[0]); const d = new Float64Array(tris.length * 6), c = new Uint8Array(tris.length * 3), lit = new Uint8Array(tris.length), on = new Uint8Array(tris.length); tris.forEach((t, i) => { for (let k = 0; k < 6; k++) d[i * 6 + k] = t[k + 1]; for (let k = 0; k < 3; k++) c[i * 3 + k] = t[k + 7]; lit[i] = t[10]; on[i] = t[11]; });
+  return { n: tris.length, d, c, lit, on, u0, u1, w0, w1 };
 }
 const artGot = new Map(); export const putArt = (id, T) => artGot.set(id, T);
 export function wpnArt(id) { const T = artGot.get(id); if (T) { artGot.delete(id); return T; } const W = WPN[id], g = wpnGeos(id, 1), at = (a) => a ? new THREE.Vector3(...a) : null; return artTris([[g.body, null], [g.mag, null], [g.act, at(pivOf(W))], [g.spin, at(W.pts.spinAt)]]); }
