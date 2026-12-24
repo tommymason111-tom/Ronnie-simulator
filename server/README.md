@@ -107,7 +107,7 @@ is the one in the room) and they have a username; 45 s apart on each device and 
 rewards (the owner). The game only sends when the room's welcome has `stats: 1`, so nothing is sent before this is live,
 and the PLAYER STATS page says "not switched on yet". Tested locally: `tests/stats.test.mjs` (and the room-server tests).
 
-## TO DEPLOY NOW: signing in by username, trophies and camos, player stats (the owner said yes, 2026-12-24)
+## DEPLOYED 2026-12-24, 11:25 UTC: signing in by username, trophies and camos, player stats (the owner said yes, 2026-12-24)
 
 Everything in this folder's `worker.js`, in one go: the three sections above were never live. **No new bindings, no new secrets,
 no migration**: it's the same `Room` class and the same `ROOMS` binding. New kinds of key turn up in the Durable Objects' storage as
