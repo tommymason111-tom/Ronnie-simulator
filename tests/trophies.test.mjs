@@ -8,7 +8,7 @@
 //   locker  the locker's GUN CAMOS page at 390x844 (and a small phone, and a computer): all the words fit, every button can be
 //           pressed, a camo that's earned goes on with a tap and off with another, one that isn't doesn't, the gun's there and
 //           turns, and it's all let go of when the page is left
-//   page    the SCORES page's TROPHIES part at the same three sizes: all forty, their pictures drawn, every word fits
+//   page    the SCORES page's TROPHIES part at the same three sizes: all forty-six, their pictures drawn, every word fits
 //   game    a real game of Search & Destroy in the pub: kills by the host's word count for the gun they were with, the notice comes
 //           up clear of everything and out of the middle, and waits while an attack's scene is on
 // TR= picks the parts (default all). SHOT_DIR= saves pictures
@@ -29,7 +29,7 @@ async function server(C) {
     const fr = async (b) => { const r = await mod.default.fetch(new Request('https://x/fr', { method: 'POST', body: JSON.stringify(b), headers: { 'cf-connecting-ip': '10.7.0.' + (ip++ % 250) } }), env, {}); let j = null; try { j = await r.json(); } catch (e) {} return { st: r.status, j }; };
     const K = (n) => ('reckey' + n + 'x'.repeat(30)).slice(0, 24), acct = async (n, u) => { const j = (await fr({ a: 'hb', k: K(n) })).j; if (u) await fr({ a: 'name', k: K(n), u }); return { k: K(n), id: j.id, j }; };
     const A = await acct(1, 'Ally_A'), B = await acct(2, 'Bob_B'), N = await acct(3, ''), Q = {}, rec = (who, r, d = 'visitaaa', q) => fr({ a: 'rec', k: who.k, d, q: q || (Q[d] = (Q[d] || 0) + 1), n: {}, g: {}, w: {}, wt: {}, ...r }), FS = roomFor('__friends__').state.storage;
-    C.ok(A.j.rec === 1, 'the heartbeat should say the server takes records');
+    C.ok(A.j.rec === 2, 'the heartbeat should say the server takes records, 5-a-side\'s numbers and all');
     C.ok((await rec(N, { n: { bites: 5 } }, 'visitnnn')).st === 403 && (await fr({ a: 'rec', k: K(9), d: 'visitnnn', q: 1, n: { bites: 5 } })).st === 403, 'a record from nobody (no username, no account) was taken');
     let j = (await rec(A, { n: { bites: 400, tvs: 3, combo: 12 }, g: { ketchup: [20, 4, 2, 5, 1, 3] }, w: { ketchup: 'stout' }, wt: { ketchup: T - 1000 } })).j;
     C.ok(j.ok && !j.no && j.r.n.bites === 400 && j.r.g.ketchup.join() === '20,4,2,5,1,3' && j.r.w.ketchup === 'stout', `a real record: ${JSON.stringify(j)}`);
@@ -66,8 +66,8 @@ const RULES = async () => {
   ok(!P.camoState('monstor', 'gold', R({ g: { monstor: [500, 200, 0, 90, 3, 5] } })).got, 'GOLD without the six'); for (const g of ['rpg', 'scotch']) ok(P.camosOf(g).every(id => !P.camoState(g, id, R({})).list.some(t => /headshot/.test(t.say))), `${g} asks for headshots`);
   const full = Object.fromEntries(P.GUN_IDS.map(g => [g, [200, 80, 30, 40, 9, 6]])), some = { ...full }; delete some.xbow; ok(!P.camoState('ketchup', 'darkmatter', R({ g: some })).got && P.camoState('ketchup', 'darkmatter', R({ g: full })).got, 'DARK MATTER should be GOLD on all thirteen');
   ok(!P.camoState('ketchup', 'greens', R({ g: full })) && !P.camoState('laser', 'gold', R({})), 'a camo that gun doesn\'t have');
-  // the trophies: forty, each one can be got, and the last with all the others
-  const keys = new Set([...Object.keys(P.KEYS), 'kills', 'heads', 'life', 'camos', 'golds', 'dark', 'all']); ok(TROPHIES.length === 40 && new Set(TROPHIES.map(t => t.id)).size === 40 && new Set(TROPHIES.map(t => t.name)).size === 40, `${TROPHIES.length} trophies, or two the same`);
+  // the trophies: forty-six, each one can be got, and the last with all the others
+  const keys = new Set([...Object.keys(P.KEYS), 'kills', 'heads', 'life', 'camos', 'golds', 'dark', 'all']); ok(TROPHIES.length === 46 && new Set(TROPHIES.map(t => t.id)).size === 46 && new Set(TROPHIES.map(t => t.name)).size === 46, `${TROPHIES.length} trophies, or two the same`);
   for (const t of TROPHIES) { ok(keys.has(t.key) && t.n > 0 && (!P.KEYS[t.key] || t.n <= P.KEYS[t.key][0]), `${t.id} can't be got: ${t.key} ${t.n}`); ok(!P.KEYS[t.key] || !P.KEYS[t.key][2] || t.n <= P.KEYS[t.key][1], `${t.id}: more than a game can hold`); }
   ok(got({}) === '' && P.trophies(R({ n: Object.fromEntries(Object.keys(P.KEYS).map(k => [k, P.KEYS[k][0]])), g: full })).every(t => t.got), 'with everything done, every trophy should be got (and none with nothing)'); { const L = P.trophies(R({ n: Object.fromEntries(Object.keys(P.KEYS).map(k => [k, P.KEYS[k][0]])), g: some })); ok(!L.find(t => t.id === 'bed').got && L.filter(t => !t.got).length === 2, 'the last one should wait for all the others'); }
   // put together; rubbish
@@ -85,6 +85,9 @@ const RULES = async () => {
   const calls = []; let reply = () => null; window.RSFriends = { state: { id: 'ABC234', rec: true, me: { u: 'ron' } }, api: async (b) => { const q = JSON.parse(JSON.stringify(b)); calls.push(q); return reply(q); } }; await P.newGame(); await RSProgress.push(); P.count('tvs', 4); P.flush(true); ok(calls.length === 1 && calls[0].n.tvs === 106 && by().ABC234.b.n.tvs === 106 && by().ABC234.p.n.tvs === 4 && P.rec().n.tvs === 110, `the first batch: ${JSON.stringify([calls, by().ABC234])}`);
   reply = (q) => { P.count('tvs', 3); P.flush(true); return { ok: 1, r: { n: { tvs: 500, bites: 70 }, g: { ketchup: [40, 1, 1, 1, 1, 6] }, w: { ketchup: 'stout' }, wt: { ketchup: 9e12 } } }; }; await RSProgress.push(); ok(calls[1].q === calls[0].q && calls[1].d === calls[0].d && calls[1].n.tvs === 106 && P.rec().n.tvs === 507 && P.rec().n.bites === 70 && P.rec().g.ketchup[0] === 40 && myCamo('ketchup') === 'stout' && !by().ABC234.b && by().ABC234.p.n.tvs === 7, `the same batch again, and the other phone's: ${JSON.stringify([calls[1], by().ABC234])}`);
   reply = (q) => ({ ok: 1, no: ['tvs'], r: { n: { tvs: 500, bites: 70 }, g: { ketchup: [40, 1, 1, 1, 1, 6] }, w: {}, wt: {} } }); await RSProgress.push(); ok(calls[2].q === calls[0].q + 1 && calls[2].n.tvs === 7 && P.rec().n.tvs === 507 && by().ABC234.p.n.tvs === 7, `what it won't have yet should wait: ${JSON.stringify(by().ABC234)}`);
+  // 5-a-side's numbers: a server from before them is never sent them (it'd say yes and drop them); they wait here, whatever comes back, and go up once it takes them
+  { const F = window.RSFriends.state, n0 = calls.length; await P.newGame(); reply = () => ({ ok: 1, r: { n: { tvs: 507, bites: 70 }, g: {}, w: {}, wt: {} } }); P.count('fvg', 2); P.count('fvp', 1); P.flush(true); await RSProgress.push(); await RSProgress.push(); ok(calls.length > n0 && calls.slice(n0).every(c => !c.n || !('fvg' in c.n)) && P.rec().n.fvg === 2 && by().ABC234.p.n.fvg === 2 && !by().ABC234.b, `an older server and 5-a-side: ${JSON.stringify([calls.slice(n0), by().ABC234])}`);
+    F.recV = 2; reply = (q) => ({ ok: 1, r: { n: { tvs: 507, bites: 70, ...(q.n || {}) }, g: {}, w: {}, wt: {} } }); const n1 = calls.length; await RSProgress.push(); ok(calls[n1].n.fvg === 2 && calls[n1].n.fvp === 1 && P.rec().n.fvg === 2 && !by().ABC234.p.n.fvg, `and one that takes them: ${JSON.stringify([calls.slice(n1), by().ABC234])}`); P.count('tvs', 7); P.flush(true); }
   localStorage.setItem('rs_fcode', 'XYZ234'); ok(!P.rec().n.tvs && by().ABC234.p.n.tvs === 7, 'somebody else\'s account has this one\'s record');
   return { out, KEYS: P.KEYS, GUN_MAX: P.GUN_MAX, GUNS: P.GUN_IDS };
 };
@@ -119,9 +122,9 @@ async function locker(C, b, size) {
 }
 async function page(C, b, size) {
   const n = size[0], p = await lobby(b, size); await p.evaluate(() => LobbyUI.act.tab('scores')); await sleep(300); if (n === 'phone') C.ok(/1/.test(await p.$eval('[data-a="board:trophies"]', e => (e.querySelector('.bdg') || {}).textContent || '')), 'the TROPHIES button should say one\'s new'); await p.click('[data-a="board:trophies"]');
-  const drawn = () => [...document.querySelectorAll('.tr-c canvas')].length === 40 && [...document.querySelectorAll('.tr-c canvas')].every(c => c.getContext('2d').getImageData(64, 60, 1, 1).data[3] > 0); C.ok(await until(p, drawn), `${n}: forty trophies, all drawn`); await sleep(200); await p.evaluate(() => { document.querySelector('#lob .sc').scrollTop = 0; }); await pic(p, 'trophies_' + n); await fits(C, p, `trophies ${n}`);
+  const drawn = () => [...document.querySelectorAll('.tr-c canvas')].length === 46 && [...document.querySelectorAll('.tr-c canvas')].every(c => c.getContext('2d').getImageData(64, 60, 1, 1).data[3] > 0); C.ok(await until(p, drawn), `${n}: forty-six trophies, all drawn`); await sleep(200); await p.evaluate(() => { document.querySelector('#lob .sc').scrollTop = 0; }); await pic(p, 'trophies_' + n); await fits(C, p, `trophies ${n}`);
   if (n === 'phone') { const r = await p.evaluate(() => ({ got: [...document.querySelectorAll('.tr-c.got')].length, top: document.querySelector('.tr-top h2').textContent, neu: [...document.querySelectorAll('.tr-c .new')].map(e => e.parentNode.querySelector('b').textContent).join(), prog: [...document.querySelectorAll('.tr-c')].find(e => /FRIDGE/.test(e.textContent)).querySelector('.tr-p em').textContent, left: JSON.parse(localStorage.getItem('rs_recnew')).join() }));
-    C.ok(r.got > 5 && r.top === `${r.got} OF 40` && r.neu === 'NOTHING ON ANYWAY' && r.prog === '2,140/10,000' && r.left === 'monstor:silver', JSON.stringify(r)); await p.click('[data-a="board:eatoff"]'); await sleep(200); C.ok(await p.$eval('#lob-lb', e => !e.querySelector('.tr-c')), 'the boards should come back'); }
+    C.ok(r.got > 5 && r.top === `${r.got} OF 46` && r.neu === 'NOTHING ON ANYWAY' && r.prog === '2,140/10,000' && r.left === 'monstor:silver', JSON.stringify(r)); await p.click('[data-a="board:eatoff"]'); await sleep(200); C.ok(await p.$eval('#lob-lb', e => !e.querySelector('.tr-c')), 'the boards should come back'); }
   C.ok(!p.errors.filter(e => !/leaderboard|\/lb|\/fr|Failed to load|ERR_/.test(e)).length, `trophies ${n}: page errors: ` + [...new Set(p.errors)].slice(0, 3).join(' | ')); await p.context().close();
 }
 async function game(C, b) {

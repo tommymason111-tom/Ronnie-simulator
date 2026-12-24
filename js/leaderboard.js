@@ -5,6 +5,7 @@
 // friends server adds them up, server/worker.js statsIn): a board for each (the top 20 and where you are) and anyone's page
 // (tap a name). Until the server has them they say "not switched on yet".
 import { RELAY, devicePid } from './net.js';
+import { rec } from './progress.js';
 
 export const LB_NAMES = { eatoff: ['\uE00B', 'EAT-OFF'], sweep: ['\uE00C', 'SUPERMARKET SWEEP'], runpub1: ['\uE084', 'RUN THE PUB · QUIET NIGHT'], runpub: ['\uE017', 'RUN THE PUB · FRIDAY NIGHT'], runpub3: ['\uE062', 'RUN THE PUB · CUP FINAL'], ranked: ['\uE015', 'RANKED EAT-OFF'] };
 const UNIT = { eatoff: (s) => s + ' pts', sweep: (s) => s.toLocaleString() + ' kcal', runpub1: (s) => '£' + s, runpub: (s) => '£' + s, runpub3: (s) => '£' + s, ranked: (s) => s + ' rating' };
@@ -55,6 +56,8 @@ export const getStatBoard = (b) => api({ a: 'board', b });
 export const getStats = (q) => api({ a: 'stats', ...(q || {}) });
 const picOf = (p) => (window.RSFriends && window.RSFriends.picSrc ? window.RSFriends.picSrc(p.pic, p.id, p.c) : `./assets/portraits/ink/${p.c || 'ronnie'}.webp${window.FACE_V || ''}`);
 const myName = () => { try { return (window.RSFriends && window.RSFriends.state && window.RSFriends.state.me && window.RSFriends.state.me.u) || ''; } catch (e) { return ''; } };
+// (5-A-SIDE's board not there yet: what you've done is counted on your own phone meanwhile)
+const ownFives = () => { const n = rec().n, L = [['fvw', 'WINS'], ['fvg', 'GOALS'], ['fva', 'ASSISTS'], ['fvm', 'NUTMEGS'], ['fvs', 'SAVES'], ['fvp', 'MATCHES']]; return `<div class="msg">This board isn't switched on yet (or you're offline). Yours are being kept on this phone.</div><div class="sp-card"><h4>YOURS SO FAR</h4><div class="sp-grid">${L.map(([k, t]) => `<div><b>${(n[k] || 0).toLocaleString()}</b><small>${t}</small></div>`).join('')}</div></div>`; };
 const OFF = '<div class="msg">Player stats aren\'t switched on yet (or you\'re offline). They count games played in a room, by username.</div>';
 
 // ---- the leaderboards screen (from the title screen): first = a board's name, 'stats' for PLAYER STATS
@@ -132,7 +135,7 @@ export function openBoards(first = 'eatoff') {
     const B = G[2].find(y => y[0] === b) || G[2][0]; sb = B[0]; view('stats'); const tok = el.__tok = {};
     el.querySelectorAll('.tabs.sub button').forEach(x => x.classList.toggle('on', x.dataset.s === sb)); list.innerHTML = '<div class="msg">Loading…</div>'; you.textContent = '';
     const d = await getStatBoard(sb); if (!live(tok)) return;
-    if (!d || !d.ok) { list.innerHTML = d && d.error === 'slow down' ? '<div class="msg">Easy, Ron. Try again in a minute.</div>' : OFF; return; }
+    if (!d || !d.ok) { list.innerHTML = d && d.error === 'slow down' ? '<div class="msg">Easy, Ron. Try again in a minute.</div>' : G[0] === 'fives' ? ownFives() : OFF; return; }
     const unit = (v) => `${Number(v).toLocaleString()} ${B[2]}`;
     list.innerHTML = d.top.length ? d.top.map((r, i) => `<button type="button" class="row${r.me ? ' me' : ''}" data-id="${esc(r.id)}" style="animation-delay:${i * 0.03}s"><span class="rk${r.rank <= 3 ? ' m' + r.rank : ''}">${r.rank}</span>${img(r)}<span class="nm">${esc(r.u)}</span><span class="sc">${unit(r.v)}</span></button>`).join('')
       : '<div class="msg">Nobody\'s on this one yet. Play it in a room to be the first!</div>';

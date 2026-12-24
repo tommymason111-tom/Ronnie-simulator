@@ -14,6 +14,8 @@ import { sfx, audioCtx, initAudio } from '../audio.js';
 import { narrator } from '../narrator.js';
 import { fetchFives } from '../voices.js';
 import { reportGame } from '../stats.js';
+import { count, flush, newGame, rec, news } from '../progress.js';
+import { TROPHIES } from '../trophies.js';
 import { BEHIND } from '../ragdoll.js';
 
 const DT = PITCH.DT, ALL = Object.keys(CARDS), KEY = 'rs_fives', { hypot, min, max, abs, random, floor } = Math, pick = (l) => l[floor(random() * l.length)];
@@ -137,7 +139,12 @@ class Fives {
   // behind the line-up: whatever's left of that, whoever isn't playing gone, and the place told what's on
   prepare() { const P = this.pre; if (this.ready_ || !P) return; if (!P.done) { this.work(P, 5); return; } if (!P.view && !standIn) return; for (const [k, p] of this.people) if (!this.want.need.includes(k)) { this.people.delete(k); try { p.dispose(); } catch (e) {} return; }
     this.view = P.view; this.cast = P.cast; this.pre = null; const K = this.cage; if (K) { K.mood({ rain: !!this.match.o.rain }); K.follow(this.match); K.lights(true); K.score(0, 0, this.match.len, this.boardNames()); } this.ready_ = true; }
-  kickOff() { if (!this.ready_ || this.state !== 'line') return; this.covered = false; this.hud.hide(); this.toPlay(); if (this.host) this.snd.play('drum', null, 0.5); }
+  // what's yours, for good (js/progress.js: kept with your username, on your own and in a room): the goals, assists, megs and saves of the man
+  // you're being. On your own you may be somebody else by the time it goes in, so it's whoever you were when you hit it
+  mine(e) { const me = this.me, T = this.touched, m = this.match; if (e.k === 'shot' || e.k === 'pass') { if (me >= 0 && e.slot === me) T[e.k === 'shot' ? 's' : 'p'] = me; else if (e.k === 'shot' && !this.room) T.s = -1; return; }
+    const was = (s, k) => s >= 0 && (this.room ? s === me : s === T[k]); if (e.k === 'goal') { if (!e.own && was(e.slot, 's')) count('fvg'); else if (!e.own && was(e.assist, 'p')) count('fva'); T.s = T.p = -1; } else if (e.k === 'meg' && e.slot === me) count('fvm'); else if (e.k === 'save' && e.slot === me) count('fvs'); else if (e.k === 'full' && me >= 0) { count('fvp'); if (e.won === this.side) count('fvw'); flush(true); } }
+  career() { const w = this.hadNews ? news().filter(x => !this.hadNews.has(x)).map(x => TROPHIES.find(t => t.id === x)).filter(Boolean) : []; if (w.length) return `${w.length > 1 ? w.length + ' NEW TROPHIES' : 'NEW TROPHY'}: ${w.map(t => t.name).join(', ')}`; const n = rec().n, L = [['fvw', 'win'], ['fvg', 'goal'], ['fva', 'assist'], ['fvm', 'meg'], ['fvs', 'save']].filter(([k]) => n[k]).map(([k, t]) => `${n[k].toLocaleString()} ${t}${n[k] > 1 ? 's' : ''}`); return L.length ? 'YOURS SO FAR: ' + L.join(', ') : ''; }
+  kickOff() { if (!this.ready_ || this.state !== 'line') return; newGame(); this.touched = { s: -1, p: -1 }; this.hadNews = new Set(news()); this.covered = false; this.hud.hide(); this.toPlay(); if (this.host) this.snd.play('drum', null, 0.5); }
   toPlay() { this.go('match'); this.covered = false; this.still = false; this.hud.hide(); }
   unview() { const v = this.view; this.view = null; if (this.cage) this.cage.follow(null); if (v) try { v.dispose(); } catch (e) { console.warn('fives view', e); } }
   endMatch() { this.unview(); this.match = null; this.replay = null; this.tags.mesh.visible = false; this.snd.crowd(0); }
@@ -194,7 +201,7 @@ class Fives {
     if (this.state === 'half' && this.st > (this.room ? 4 : 12)) { if (!this.room) m.skip(); this.toPlay(); }
     if (!hold_) { this.acc = min(this.acc + dt, DT * 4); while (this.acc >= DT) { this.acc -= DT; this.one(E); } }
     if (this.replay) this.tickReplay(dt); else if (shown && this.view) { this.view.update(dt, m, this.me); if (E.length && this.view.events) this.view.events(E); }
-    for (let i = 0; i < E.length; i++) this.on(E[i]); if (this.replayAt && this.t > this.replayAt) { this.replayAt = 0; this.startReplay(); } this.page(dt); }
+    for (let i = 0; i < E.length; i++) { if (this.touched) try { this.mine(E[i]); } catch (e) { console.warn('fives numbers', e); } this.on(E[i]); } if (this.replayAt && this.t > this.replayAt) { this.replayAt = 0; this.startReplay(); } this.page(dt); }
   one(E) { const m = this.match; if (!this.room) { if (this.ownT > 0) this.ownT -= DT; const b = m.best(this.side, this.me), o = m.ball.owner, ours = m.phase !== 'play' || (o >= 0 && m.men[o].side === this.side) || m.aim === b; if (ours || this.ownT <= 0 || m.men[this.own].out) { this.ownT = 0; this.wear(b); } } else if (this.N.me !== this.me) { this.wear(this.N.me); }
     let L; if (this.room) L = this.N.step(this.me >= 0 ? this.input() : null); else { this.map.clear(); if (this.me >= 0) this.map.set(this.me, this.input()); L = m.step(DT, this.map); } for (const e of L) E.push(e); }
   page(dt) {
@@ -243,7 +250,7 @@ class Fives {
     const m = this.match, d = this.done || { won: m.won, score: m.score, marks: m.marks(), motm: 0 }; if (!this.done) this.done = d; this.go('full'); this.aim([...this.sides[0], ...this.sides[1]]); this.covered = true; this.still = true; this.hud.mode(''); const w = d.won === this.side, mm = d.motm, q = m.men[mm], st = q.st, bits = [[st.goals, 'goal'], [st.assists, 'assist'], [st.megs, 'nutmeg'], [st.saves, 'save'], [st.tackles, 'tackle']].filter(x => x[0]).slice(0, 3).map(([n, t]) => `${n} ${t}${n > 1 ? 's' : ''}`).join(', ');
     if (this.cup && this.tie && !this.tie.said) { this.tie.said = true; Cup.played(this.cup, m.score[0], m.score[1], d.pens || null); Cup.save(this.cup); }
     this.queue = this.room && this.N ? [...this.N.shirts.filter((p, s) => p && d.won === (s < 5 ? 0 : 1)), ...this.folk().filter(p => !this.N.shirts.includes(p))] : [];
-    const at = (t) => `${Math.max(1, Math.ceil(t / 60 * 90 / (m.len * 2 / 60)))}'`; const G = [0, 1].map(s => [...this.goals.filter(g => g.side === s).reduce((M, g) => { const n = this.who(g.slot) + (g.own ? ' (OG)' : ''); return M.set(n, (M.has(n) ? M.get(n) + ', ' : '') + at(g.t)); }, new Map())].map(([n, t]) => `${n} ${t}`)); this.hud.full({ title: d.won < 0 ? 'A DRAW' : this.me < 0 ? 'FULL TIME' : w ? 'YOU WON' : 'YOU LOST', names: this.names(), score: m.score, pens: d.pens, goals: G, motm: { id: q.id, name: this.who(mm), why: bits || 'Ran about a lot. Ate nothing.', mark: d.marks[mm].toFixed(1) }, sides: this.sides, who: this.info_.names, marks: d.marks.map(v => v.toFixed(1)),
+    const at = (t) => `${Math.max(1, Math.ceil(t / 60 * 90 / (m.len * 2 / 60)))}'`; const G = [0, 1].map(s => [...this.goals.filter(g => g.side === s).reduce((M, g) => { const n = this.who(g.slot) + (g.own ? ' (OG)' : ''); return M.set(n, (M.has(n) ? M.get(n) + ', ' : '') + at(g.t)); }, new Map())].map(([n, t]) => `${n} ${t}`)); this.hud.full({ title: d.won < 0 ? 'A DRAW' : this.me < 0 ? 'FULL TIME' : w ? 'YOU WON' : 'YOU LOST', names: this.names(), score: m.score, pens: d.pens, goals: G, motm: { id: q.id, name: this.who(mm), why: bits || 'Ran about a lot. Ate nothing.', mark: d.marks[mm].toFixed(1) }, sides: this.sides, who: this.info_.names, marks: d.marks.map(v => v.toFixed(1)), career: this.career(),
       btns: this.cup ? [['leave', 'MAIN MENU'], ['cup', 'TO THE CUP', 'go']] : this.host ? [['leave', this.room ? 'LOBBY' : 'MAIN MENU'], ['sides', 'NEW SIDES'], ['again', 'AGAIN', 'go']] : [['leave', 'LOBBY']], wait: this.host ? '' : 'Again when the host says so' }); }
 
   dispose() {

@@ -202,7 +202,7 @@ export class Net {
   }
   handle1(m) {
     switch (m.t) {
-      case 'welcome': { const again = this.status === 'reconnecting', wasHost = this.host; this.id = m.id; this.host = m.host; this.hostId = m.hostId || (m.host ? m.id : null); this.hostName = m.hostName || ''; this.orig = m.orig || null; this.saved = m.saved || null; this.back = !!m.back; this.max = m.max || this.max; this.statsOk = !!m.stats; this.status = 'on'; this.tries = 0; for (const o of this.stale || []) try { o.close(); } catch (e) {} this.stale = [];
+      case 'welcome': { const again = this.status === 'reconnecting', wasHost = this.host; this.id = m.id; this.host = m.host; this.hostId = m.hostId || (m.host ? m.id : null); this.hostName = m.hostName || ''; this.orig = m.orig || null; this.saved = m.saved || null; this.back = !!m.back; this.max = m.max || this.max; this.statsOk = !!m.stats; this.statsFives = !!m.fives; this.status = 'on'; this.tries = 0; for (const o of this.stale || []) try { o.close(); } catch (e) {} this.stale = [];
         const listed = new Set(m.players.map(p => p.id));
         for (const id of [...this.players.keys()]) if (!listed.has(id)) this.drop(id);      // (anyone who left while we were away)
         for (const p of m.players) { const o = this.players.get(p.id); if (o) Object.assign(o, { name: p.name, host: p.host, char: p.char || o.char }); else this.players.set(p.id, { id: p.id, name: p.name, host: p.host, char: p.char || undefined }); }

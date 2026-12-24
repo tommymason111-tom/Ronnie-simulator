@@ -26,7 +26,12 @@ export const KEYS = {
   bites: [1e6, 3000], combo: [500, 500, 1], size: [10, 10, 1], veg: [1e5, 500], drinks: [2e5, 800], tvs: [2e4, 100], tommy: [1e5, 500], walk: [5e7, 15000], squad: [1e5, 1],
   runpub: [1e5, 1], served: [5e5, 300], carded: [5e4, 60], fights: [5e4, 60], night: [5000, 5000, 1], sneak: [1e5, 400], raid: [1e5, 300], busted: [1e4, 10],
   ko: [5e4, 20], trolley: [200000, 200000, 1], score: [6000, 6000, 1], eatw: [1e5, 1], impw: [1e5, 1], impi: [1e5, 1], jobs: [1e5, 40],
-  hid: [5e4, 12], finds: [1e5, 60], phw: [1e5, 1], bossw: [1e5, 1], pl: [5e4, 20], df: [5e4, 20] };
+  hid: [5e4, 12], finds: [1e5, 60], phw: [1e5, 1], bossw: [1e5, 1], pl: [5e4, 20], df: [5e4, 20],
+  fvp: [1e5, 1], fvw: [1e5, 1], fvg: [1e5, 30], fva: [1e5, 30], fvm: [1e5, 40], fvs: [1e5, 60] };      // (5-A-SIDE: matches, wins, goals, assists, megs, saves)
+// (numbers that came after the server did, and which of its versions, its heartbeat's `rec`, first takes them. One that's older would say yes
+// and drop them, so till then they stay here, waiting, and nobody's told)
+const SINCE = { fvp: 2, fvw: 2, fvg: 2, fva: 2, fvm: 2, fvs: 2 }, serverRec = () => { const s = window.RSFriends && window.RSFriends.state; return (s && s.recV) || 1; }, takes = (k) => !(SINCE[k] > serverRec());
+const goes = (x) => ({ n: Object.fromEntries(Object.entries(x.n).filter(([k]) => takes(k))), g: x.g }), stays = (x) => ({ n: Object.fromEntries(Object.entries(x.n).filter(([k]) => !takes(k))), g: {} });
 export const GUN_MAX = [1e5, 1e5, 5e4, 5e4, 5e4, 20];
 const TRACK = { bites: 'bites', combo: 'combo', size: 'size', veg: 'veg', drinks: 'drinks', tvs: 'tvs', tommy: 'tommy', walk: 'walk', served: 'served', carded: 'carded', fights: 'fights', ko: 'ko',
   dnSneak: 'sneak', dnRaid: 'raid', dnBusted: 'busted', sdPlants: 'pl', sdDefuses: 'df' };
@@ -171,6 +176,7 @@ export function putOn(gun, id) { const r = rec(); if (!own(LADDER, gun) || (id &
 // ---------------------------------------------------------------- said on the screen
 const NAMES = {}; export const nameCamos = (list) => { for (const c of list) NAMES[c.id] = c.name; };      // (js/camos.js has their names)
 function tell(L) {
+  if (document.body && document.body.classList.contains('fives')) return;      // (5-A-SIDE's own screen has the score where these come up: it says so at full time, js/fives/index.js)
   const U = window.RSUI; if (!U || !U.notify) return; const T = Object.fromEntries(TROPHIES.map(t => [t.id, t]));
   for (const x of L) { const [a, b] = x.split(':');
     if (b) U.notify(NAMES[b] || b.toUpperCase(), { cls: 'trophy', key: 'got:' + x, sub: `New camo: ${GUN_SAY[a]}. It's in the locker`, icon: 'target', tier: b === 'gold' ? 'g' : b === 'silver' ? 's' : b === 'darkmatter' ? 'd' : 'c' });
@@ -184,7 +190,7 @@ const VISIT = Array.from(crypto.getRandomValues(new Uint8Array(8)), x => 'abcdef
 let batch = 0, ask = true, busy = null, at = -1e9, againT = 0;
 const ready = () => { const F = window.RSFriends; return !!(F && F.api && F.state && F.state.rec && F.state.me && F.state.me.u && F.state.id && F.state.id === idNow() && !devLike()); };
 export async function sync(slow) {
-  if (!ready()) return false; const r = rec(); if (!some(r.p) && !r.b && !ask) return true;
+  if (!ready()) return false; const r = rec(); if (!some(goes(r.p)) && !r.b && !ask) return true;
   const wait = (slow ? 300000 : 45000) - (performance.now() - at); if (slow && wait > 0) return false; if (busy || wait > 0) { if (!againT) againT = setTimeout(() => { againT = 0; sync(); }, Math.max(1000, wait)); return false; }
   return send(r);
 }
@@ -193,9 +199,9 @@ export async function push() { flush(true); if (busy) await busy; return ready()
 function send(r) {
   busy = (async () => {
     at = performance.now(); ask = false; const same = () => store.by[me] === r;
-    if (!r.b && some(r.p)) { r.b = { ...r.p, d: VISIT, q: ++batch }; r.p = { n: {}, g: {} }; save(); }      // (kept, with its number, before it's sent: if the answer never comes it's the same batch again)
+    if (!r.b && some(goes(r.p))) { r.b = { ...goes(r.p), d: VISIT, q: ++batch }; r.p = stays(r.p); save(); }      // (kept, with its number, before it's sent: if the answer never comes it's the same batch again)
     const j = await window.RSFriends.api({ a: 'rec', ...(r.b || {}), w: r.w, wt: r.wt }); if (!j || !j.ok || !j.r) { if (same()) ask = true; return false; }
-    const no = Array.isArray(j.no) ? j.no : [], was = JSON.stringify([r.n, r.g, r.w]), T = clean(j.r);
+    const no = [...(Array.isArray(j.no) ? j.no : []), ...(r.b ? Object.keys(r.b.n).filter(k => !takes(k)) : [])], was = JSON.stringify([r.n, r.g, r.w]), T = clean(j.r);
     if (r.b) { if (no.includes('all')) add(r.p, r.b); else for (const o of ['n', 'g']) for (const k of no) if (own(r.b[o], k)) add(r.p, { n: {}, g: {}, [o]: { [k]: r.b[o][k] } }); delete r.b; }
     add(T, r.p); r.n = T.n; r.g = T.g; wear(r, T); if (same() && JSON.stringify([r.n, r.g, r.w]) !== was) changed(true); else save(); return true;
   })().catch(() => false).finally(() => { busy = null; });
