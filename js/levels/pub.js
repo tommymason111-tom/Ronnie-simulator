@@ -3739,7 +3739,7 @@ function paintingTex(i) {
   i %= 6; if (PAINT_T.has(i) && !canvasGone(PAINT_T.get(i))) return PAINT_T.get(i);      // (canvasGone: packed onto a sign sheet in an earlier game on this page)
   let sd = 101 + i * 977; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   const W = 384, Hh = 288, base = document.createElement('canvas'); base.width = W; base.height = Hh;
-  const g = base.getContext('2d'), flow = [];      // flow: [x0, y0, x1, y1, angle]: the brush direction over a region (else diagonal)
+  const g = base.getContext('2d', { willReadFrequently: true }), flow = [];      // flow: [x0, y0, x1, y1, angle]: the brush direction over a region (else diagonal)
   const grad = (y0, y1, stops) => { const gr = g.createLinearGradient(0, y0, 0, y1); stops.forEach(([t, c]) => gr.addColorStop(t, c)); return gr; };
   const blob = (x, y, rx, ry, c, a = 0) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, a, 0, 7); g.fill(); };
   const poly = (c, pts) => { g.fillStyle = c; g.beginPath(); pts.forEach(([x, y], j) => j ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); };

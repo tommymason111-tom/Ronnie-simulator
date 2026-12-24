@@ -34,7 +34,8 @@ function* grassSteps(kind) {
   const had = TEX.get(kind); if (had && !canvasGone(had.map) && !canvasGone(had.nrm)) return had;      // (canvasGone: let go of in an earlier game on this page: drawn again, 2.31.277)
   const N = kind === 'lawn' ? 512 : 256, rough = kind !== 'lawn';
   const cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d');
-  const hv = document.createElement('canvas'); hv.width = hv.height = N; const h = hv.getContext('2d');
+  const hv = document.createElement('canvas'); hv.width = hv.height = N; const h = hv.getContext('2d', { willReadFrequently: true });      // (read straight back below: never asked of the graphics chip)
+ 
   let sd = kind === 'lawn' ? 11 : 29; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   g.fillStyle = rough ? '#5a883c' : '#5a8a34'; g.fillRect(0, 0, N, N); h.fillStyle = '#404040'; h.fillRect(0, 0, N, N);
   // the soil showing between the blades, in places

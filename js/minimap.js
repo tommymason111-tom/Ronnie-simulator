@@ -9,7 +9,7 @@
 // you (under the top-left box: tap it for the big one) and the big map, north up, with a CLOSE button.
 import * as THREE from 'three';
 import { late, breath } from './breath.js';
-import { readBack } from './drawturns.js';
+import { readBack, settled } from './drawturns.js';
 
 const CUT = 2.25;      // (how far above the floor the level's cut off: under the ceilings, over the furniture)
 
@@ -18,6 +18,18 @@ function texAvg(t, cache) {
   try { const im = t.image; if (im && (im.width || im.videoWidth) && !(im.data)) { const cv = document.createElement('canvas'); cv.width = cv.height = 4; const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, 4, 4); const d = g.getImageData(0, 0, 4, 4).data; let r = 0, gg = 0, b = 0, a = 0;
     for (let i = 0; i < d.length; i += 4) { const w = d[i + 3] / 255; r += d[i] * w; gg += d[i + 1] * w; b += d[i + 2] * w; a += w; } if (a > 0.5) c = new THREE.Color(r / a / 255, gg / a / 255, b / a / 255).convertSRGBToLinear(); } } catch (e) { c = null; }
   cache.set(t, c); return c;
+}
+
+// ...all of them at once: drawn tiny, side by side, and read back in one go when the graphics have caught up. Read one at a time as
+// each thing was drawn, every one stopped the page till the chip had answered: about a second for a level
+async function avgAll(renderer, list, cache) {
+  const L = [...new Set(list)].filter(t => { const im = t && t.image; return im && (im.width || im.videoWidth) && !im.data && !cache.has(t); }); if (!L.length) return;
+  await settled(renderer); const N = 64, cv = document.createElement('canvas'); cv.width = 4 * Math.min(N, L.length); cv.height = 4 * Math.ceil(L.length / N); const g = cv.getContext('2d'), bad = new Set(); if (!g) return;
+  for (let i = 0; i < L.length; i++) { if (late()) await breath(); try { g.drawImage(L[i].image, i % N * 4, Math.floor(i / N) * 4, 4, 4); } catch (e) { bad.add(i); } }
+  await settled(renderer); let D; try { D = g.getImageData(0, 0, cv.width, cv.height).data; } catch (e) { return; }
+  L.forEach((t, i) => { let r = 0, gg = 0, b = 0, a = 0; for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { const o = ((Math.floor(i / N) * 4 + y) * cv.width + i % N * 4 + x) * 4, w = D[o + 3] / 255; r += D[o] * w; gg += D[o + 1] * w; b += D[o + 2] * w; a += w; }
+    cache.set(t, bad.has(i) || a <= 0.5 ? null : new THREE.Color(r / a / 255, gg / a / 255, b / a / 255).convertSRGBToLinear()); });
+  cv.width = cv.height = 1;
 }
 
 // the plan: { cv (a canvas, north up: x across, z down), x0, z0, w, d (metres), ppm (pixels a metre) }
@@ -48,9 +60,11 @@ export async function buildPlan(renderer, scene, room, opts = {}) {
   // each thing in its own colour: set just before it's drawn
   const colOf = (m) => { col.setRGB(1, 1, 1); if (!m) return col; if (m.color) col.copy(m.color); const t = m.map && texAvg(m.map, cache); if (t) col.multiply(t); if (m.emissive && m.emissiveIntensity > 0.5 && !m.map) col.add(m.emissive); return col; };
   const before = function (r, sc, c2, geo, m2, group) { const ms = this.material, m = Array.isArray(ms) ? ms[(group && group.materialIndex) || 0] : ms; mat.uniforms.uCol.value.copy(colOf(m)); mat.uniforms.uVC.value = geo && geo.attributes.color && m && m.vertexColors ? 1 : 0; if (geo && !geo.boundingBox) geo.computeBoundingBox(); const bb = geo && geo.boundingBox; mat.uniforms.uY.value.set(bb ? bb.min.y : 0, bb ? bb.max.y : 0); mat.uniformsNeedUpdate = true; };
+  const skips = (o, ms) => { let skip = o.isSprite || o.isPoints || o.isLine || !!o.userData.foliage || (o.renderOrder && Math.abs(o.renderOrder) >= 90);
+    if (!skip && o.isMesh) for (const m of ms) if (!m || m.isShaderMaterial || m.blending === THREE.AdditiveBlending || (m.transparent && m.opacity < 0.4) || m.colorWrite === false) skip = true; return skip; };
+  { const maps = []; scene.traverseVisible(o => { if (!o.isMesh || !o.material) return; const ms = [].concat(o.material); if (!skips(o, ms)) for (const m of ms) if (m.map) maps.push(m.map); }); await avgAll(renderer, maps, cache); }
   scene.traverse(o => { if (!o.visible) return; const ms = o.material ? [].concat(o.material) : [];
-    let skip = o.isSprite || o.isPoints || o.isLine || !!o.userData.foliage || (o.renderOrder && Math.abs(o.renderOrder) >= 90);
-    if (!skip && o.isMesh) for (const m of ms) if (!m || m.isShaderMaterial || m.blending === THREE.AdditiveBlending || (m.transparent && m.opacity < 0.4) || m.colorWrite === false) skip = true;
+    const skip = skips(o, ms);
     if (skip && (o.isMesh || o.isSprite || o.isPoints || o.isLine)) { o.visible = false; hidden.push(o); return; }
     if (o.isMesh) { hooked.push([o, o.onBeforeRender]); o.onBeforeRender = before; } });
   const rt = new THREE.WebGLRenderTarget(RW, RH), buf = new Uint8Array(RW * RH * 4);
