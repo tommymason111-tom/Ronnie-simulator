@@ -36,6 +36,7 @@ export const ST_GROUPS = [
   ['snd', 'S&D', [['sd_w', 'WINS', 'wins'], ['sd_k', 'KILLS', 'kills'], ['sd_hs', 'HEADSHOTS', 'headshots'], ['sd_pl', 'PLANTS', 'plants'], ['sd_df', 'DEFUSES', 'defuses']]],
   ['imposter', 'IMPOSTER', [['im_cw', 'WINS AS THE FAITHFUL', 'wins'], ['im_iw', 'WINS AS THE IMPOSTER', 'wins']]],
   ['prophunt', 'PROP HUNT', [['ph_w', 'WINS', 'wins'], ['ph_f', 'PROPS FOUND', 'found']]],
+  ['fives', '5-A-SIDE', [['fv_w', 'WINS', 'wins'], ['fv_gl', 'GOALS', 'goals'], ['fv_mg', 'NUTMEGS', 'megs']]],
   ['boss', 'BOSS FIGHT', [['boss_w', 'WINS', 'wins'], ['boss_dmg', 'DAMAGE', 'damage']]],
   ['eatoff', 'RANKED EAT-OFF', [['eo_w', 'WINS', 'wins']]],
 ];
@@ -44,6 +45,7 @@ const PAGE = [
   ['snd', 'SEARCH & DESTROY', [['g', 'GAMES'], ['w', 'WINS', 'sd_w'], ['k', 'KILLS', 'sd_k'], ['d', 'DEATHS'], ['kd', 'K/D'], ['hs', 'HEADSHOTS', 'sd_hs'], ['as', 'ASSISTS'], ['pl', 'PLANTS', 'sd_pl'], ['df', 'DEFUSES', 'sd_df'], ['mvp', 'ROUND MVPS']]],
   ['imposter', 'IMPOSTER', [['g', 'GAMES'], ['cw', 'WINS AS THE FAITHFUL', 'im_cw'], ['iw', 'WINS AS THE IMPOSTER', 'im_iw'], ['ig', 'TIMES THE IMPOSTER'], ['ik', 'KILLS'], ['jobs', 'JOBS DONE']]],
   ['prophunt', 'PROP HUNT', [['g', 'GAMES'], ['w', 'WINS', 'ph_w'], ['f', 'PROPS FOUND', 'ph_f'], ['sv', 'ROUNDS SURVIVED']]],
+  ['fives', '5-A-SIDE', [['g', 'GAMES'], ['w', 'WINS', 'fv_w'], ['gl', 'GOALS', 'fv_gl'], ['as', 'ASSISTS'], ['mg', 'NUTMEGS', 'fv_mg'], ['sv', 'SAVES'], ['mvp', 'MAN OF THE MATCH']]],
   ['boss', 'BOSS FIGHT', [['g', 'GAMES'], ['w', 'WINS', 'boss_w'], ['dmg', 'DAMAGE', 'boss_dmg']]],
   ['eatoff', 'RANKED EAT-OFF', [['g', 'GAMES'], ['w', 'WINS', 'eo_w'], ['b', 'BEST SCORE'], ['e', 'TOTAL POINTS']]],
 ];

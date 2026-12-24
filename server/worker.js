@@ -562,7 +562,7 @@ async function friendsApi(room, req) {
 // every 45 seconds on each device (two on one name, in two rooms, both count) and 60 a day at most each.
 // Nothing else: no streaks, no rewards (the owner)
 // (what one game can add to each number, at most; imp: they were the imposter; e: a ranked eat-off's score)
-const STAT_CAP = { snd: { k: 80, d: 30, hs: 80, as: 80, pl: 20, df: 20, mvp: 20 }, imposter: { imp: 1, ik: 19, jobs: 40 }, prophunt: { f: 60, sv: 12 }, boss: { dmg: 12000 },
+const STAT_CAP = { snd: { k: 80, d: 30, hs: 80, as: 80, pl: 20, df: 20, mvp: 20 }, imposter: { imp: 1, ik: 19, jobs: 40 }, prophunt: { f: 60, sv: 12 }, boss: { dmg: 12000 }, fives: { gl: 30, as: 30, mg: 40, sv: 60, mvp: 1 },
   eatoff: { e: 6000 }, squad: {}, runpub: {}, bbq: {}, sweep: {}, date: {} };
 const STAT_ROOM_MS = 45000, STAT_GAP_MS = 45000, STAT_DAY = 60;
 const sOf = (m, mode, k) => (m && m[mode] && m[mode][k]) || 0;
@@ -570,7 +570,8 @@ const sOf = (m, mode, k) => (m && m[mode] && m[mode][k]) || 0;
 const STAT_BOARDS = { wins: (m) => Object.values(m || {}).reduce((s, x) => s + ((x && x.w) || 0), 0),
   sd_w: (m) => sOf(m, 'snd', 'w'), sd_k: (m) => sOf(m, 'snd', 'k'), sd_hs: (m) => sOf(m, 'snd', 'hs'), sd_pl: (m) => sOf(m, 'snd', 'pl'), sd_df: (m) => sOf(m, 'snd', 'df'),
   im_cw: (m) => sOf(m, 'imposter', 'cw'), im_iw: (m) => sOf(m, 'imposter', 'iw'), ph_w: (m) => sOf(m, 'prophunt', 'w'), ph_f: (m) => sOf(m, 'prophunt', 'f'),
-  boss_w: (m) => sOf(m, 'boss', 'w'), boss_dmg: (m) => sOf(m, 'boss', 'dmg'), eo_w: (m) => sOf(m, 'eatoff', 'w') };
+  boss_w: (m) => sOf(m, 'boss', 'w'), boss_dmg: (m) => sOf(m, 'boss', 'dmg'), eo_w: (m) => sOf(m, 'eatoff', 'w'),
+  fv_w: (m) => sOf(m, 'fives', 'w'), fv_gl: (m) => sOf(m, 'fives', 'gl'), fv_mg: (m) => sOf(m, 'fives', 'mg') };
 // everyone's stats, read once and kept while the room's awake; each board sorted once until the next game counts
 async function statAll(room) { const F = room.fr || (room.fr = { cache: new Map(), pres: new Map(), inv: new Map(), rl: new Map() });
   if (!F.st) { const all = new Map(); for (const [k, v] of await room.state.storage.list({ prefix: 's:' })) all.set(k.slice(2), v); F.st = F.st || all; } return F.st; }

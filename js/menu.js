@@ -681,7 +681,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     { id: 'garden', ico: '\uE029', name: "LEWIS'S HOUSE", desc: 'A sunny back garden. Ian is on the barbecue. Lewy is fetching plates.', bg: 'linear-gradient(160deg,#4aa8f0,#5a9a36)', props: ['\uE000', '\uE034', '\uE035', '\uE08E', '\uE08B'] },
     { id: 'shop', ico: '\uE00C', name: 'LIDL', desc: 'Aisles, the middle aisle, the bakery and a wall of MONSTER.', bg: 'linear-gradient(160deg,#1e4ea8,#ffd400)', props: ['\uE00C', '\uE03A', '\uE03F', '\uE036', '\uE0A9'] },
     { id: 'restaurant', ico: '\uE02A', name: 'LA GRANDE PORTION', desc: 'Fancy dinner. Date night with Chloe (and the lads at the other tables).', bg: 'linear-gradient(160deg,#5a0f18,#1a0508)', props: ['\uE02A', '\uE013', '\uE091', '\uE037', '\uE06E'] },
-    { id: 'cage', ico: '\uE08E', name: 'THE CAGE', desc: 'A fenced five-a-side pitch behind the leisure centre. Floodlights, a tea hut, and the sea.', bg: 'linear-gradient(160deg,#1f3f8a,#1d6d3b)', props: ['\uE08E', '\uE013', '\uE03F', '\uE08E', '\uE002'] },
+    { id: 'cage', ico: '\uE08E', name: 'THE CAGE', desc: 'A fenced five-a-side pitch behind the leisure centre. Floodlights, a tea hut, and the sea.', bg: 'linear-gradient(160deg,#1f3f8a,#1d6d3b)', props: ['\uE08E', '\uE03A', '\uE03F', '\uE08E', '\uE002'] },
     { id: 'bedroom', ico: '\uE02B', name: "RONNIE'S BEDROOM", desc: 'Where it all begins. Small, cosy, full of cans.', bg: 'linear-gradient(160deg,#3a2a6a,#1f4fbf)', props: ['\uE02B', '\uE03F', '\uE074', '\uE033', '\uE03F'] },
   ];
   // (developer mode's own map: never on the normal place picker)
@@ -807,7 +807,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
       if (v.toUpperCase() === 'FATTY') { try { localStorage.setItem('rs_devok', '1'); } catch (e) {} $('#dev-code').hidden = true; $('#dev-maps').hidden = false; $('#dev-msg').textContent = ''; blip(880, 0.06); try { $('#dev-pin').blur(); setTimeout(() => $('#dev-maps').scrollIntoView({ behavior: 'smooth', block: 'center' }), 60); } catch (e) {} return; }
       $('#dev-msg').textContent = 'WRONG CODE. TRY AGAIN.'; $('#dev-pin').value = ''; };
     // ...then which map to test on (the Oysterfleet, any of the others, or the empty test grid)
-    $('#dev-maps').innerHTML = '<div class="dv-maps-h">&gt;_ CHOOSE A MAP</div>' + [['grid', '\uE055', 'TEST GRID'], ['pub', '\uE017', 'OYSTERFLEET'], ['garden', '\uE029', "LEWIS'S HOUSE"], ['shop', '\uE00C', 'LIDL'], ['restaurant', '\uE02A', 'LA GRANDE PORTION'], ['bedroom', '\uE02B', 'BEDROOM']]
+    $('#dev-maps').innerHTML = '<div class="dv-maps-h">&gt;_ CHOOSE A MAP</div>' + [['grid', '\uE055', 'TEST GRID'], ['pub', '\uE017', 'OYSTERFLEET'], ['garden', '\uE029', "LEWIS'S HOUSE"], ['shop', '\uE00C', 'LIDL'], ['restaurant', '\uE02A', 'LA GRANDE PORTION'], ['bedroom', '\uE02B', 'BEDROOM'], ['cage', '\uE08E', 'THE CAGE (5-A-SIDE)']]
       .map(([id, ic, nm]) => `<button data-map="${id}"><b>${ic}</b>${nm}</button>`).join('');
     // (2.31.341, the owner on his iPhone: "sometimes going into developer mode freezes for a second and refreshes the page".
     // It did: picking a map loaded the whole page again (?go=1&place=..&mode=roam). Now it starts here like any other game,
@@ -1773,7 +1773,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
       // (straight from the title: the 3D Ronnie there stops drawing now, as he does when you leave the title for the pickers,
       // so the loading screen comes up at once and the level isn't built while he's still being drawn every frame)
       if (window.ronnieHero) try { window.ronnieHero.pause(); } catch (e) {}
-      place = ALLPLACES.some(p => p.id === pl) ? pl : 'grid'; mode = 'roam';
+      place = ALLPLACES.some(p => p.id === pl) ? pl : 'grid'; mode = place === 'cage' ? 'fives' : 'roam';
       go(); return true;
     };
     // ---- LOADING: LOADING, the place and mode, a drawing of the place, the pint filling, one funny line
@@ -1821,6 +1821,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
       prophunt: { ac: '#b388ff', ac2: '#4a148c', ink: '#fff', chips: [['\uE01C', 'Become anything'], ['\uE01D', 'Find the hiders'], ['\uE01E', 'Taunt for points']] },
       roam:     { ac: '#7dd3fc', ac2: '#0369a1', chips: [['\uE07A', 'Explore'], ['\uE020', 'No attacks'], ['\uE021', 'No timer']] },
       boss:     { ac: '#ff4d4d', ac2: '#7a0010', ink: '#fff', chips: [['\uE022', 'Giant boss'], ['\uE000', 'Throw food'], ['\uE07B', 'Solo or co-op']] },      // (BOSS FIGHT)
+      fives:    { ac: '#6be07a', ac2: '#14532d', chips: [['\uE08E', 'Pick your five'], ['\uE00B', '4 minutes'], ['\uE002', 'The Ronnie Cup']] },      // (5-A-SIDE)
       snd:      { ac: '#ff9f1c', ac2: '#7a2e00', ink: '#fff', chips: [['\uE00C', 'Buy guns'], ['\uE026', 'Plant or defuse'], ['\uE027', 'Bots fill teams']] },      // (SEARCH AND DESTROY)
     };
     // developer mode (the code was right): its own start card, a hacker's terminal, instead of the game's
@@ -1897,6 +1898,12 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
         { pic: 'boss:food', title: 'FIGHT BACK WITH FOOD', lines: [vr ? '\uE06A Grab food and throw it at them: a swing in their direction goes where you mean' : pc ? '\uE06A Click food to pick it up, then click the boss (or Space) to throw it' : '\uE06A Tap food to pick it up, then TAP THE BOSS to throw it there', '\uE06A HEADSHOTS do double. Out of puff? Hit the glowing WEAK SPOT for triple', '\uE0A1 Eat to power up: the bigger you get, the harder you throw'] },
         { pic: 'boss:floor', title: 'WATCH THE FLOOR', lines: ['\uE056 Red circle: a SLAM is coming. Get out of it', '\uE057 Green middle, red all round: get IN CLOSE', '\uE056 Red lane: a CHARGE. Side-step it. \uE06A Targets: giant food landing there'] },
         { pic: 'boss:hearts', title: 'HEARTS', lines: ['You have five hearts. Every hit knocks you down and takes one', 'Finish a bit of food: a heart back', 'Three phases, each one harder. Lose all your hearts and the boss wins', C.pause] }, controls ];
+      // 5-A-SIDE (js/fives/index.js)
+      PAGES.fives = [
+        { pic: 'fv:pitch', title: '5-A-SIDE', lines: ['Five of yours, five of theirs, a fenced cage and 4 minutes', 'Pick the sides, or let the game SORT IT OUT', 'You\'re whoever\'s nearest the ball. In a room you\'re yourself, all match, and the squad fill the empty shirts'] },
+        { pic: 'fv:pad', title: 'THE BUTTONS', lines: [pc ? 'WASD or the arrows to run, Shift to sprint. J passes, K shoots, L tackles' : 'Put your left thumb down anywhere on the left to run. Push it right out to sprint', 'PASS: tap for a pass, hold for one in behind, hold longer to lob it', 'SHOOT: hold for power. A full ring is best. Red goes over the fence', 'TACKLE turns into SKILL when you\'ve got the ball: point the stick and beat them'] },
+        { pic: 'fv:sig', title: 'MEGS AND MOVES', lines: ['Everybody has a move of their own. Passes, tackles and nutmegs fill it; the gold button lets it go', 'Skill it straight at somebody and it might go through their legs: MEGS', 'Steer after you shoot to bend it. Playing a controller? Bluetooth it to your phone and press anything'] },
+        { pic: 'fv:pie', title: 'SCRAN AND BOTHER', lines: ['Pies and cans come over the fence. A pie: harder shots, slower legs. A can: quicker for a bit', 'Slide in late and you\'re in the book. Twice and you\'re in the sin bin with a pie', 'Level at the end? Next goal wins, then penalties: swipe to shoot, swipe to dive', 'THE RONNIE CUP: eight sides, three games, four pints'] }, controls ];
       // PROP HUNT
       PAGES.prophunt = [
         { pic: 'ph:intro', title: 'PROP HUNT', lines: ['Hide and seek, but the hiders turn into things', 'Each round: a few SEEKERS, everyone else HIDES. Teams swap every round', 'Most points after four rounds wins'] },

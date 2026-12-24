@@ -8,7 +8,7 @@
 // prophunt.js hostOver, modes.js end and rankedEnd).
 
 // the director's mode -> what it's counted as
-const OF = { snd: 'snd', imposter: 'imposter', imposter2: 'imposter', prophunt: 'prophunt', boss: 'boss', bulkoffr: 'eatoff', everyone: 'squad',
+const OF = { snd: 'snd', imposter: 'imposter', imposter2: 'imposter', prophunt: 'prophunt', boss: 'boss', fives: 'fives', bulkoffr: 'eatoff', everyone: 'squad',
   runpub: 'runpub', runpub1: 'runpub', runpub3: 'runpub', bbq: 'bbq', sweep: 'sweep', date: 'date' };
 export const statMode = (mode) => (typeof mode === 'string' && Object.prototype.hasOwnProperty.call(OF, mode) ? OF[mode] : null);
 // developer mode, or fake players about: nothing counts
