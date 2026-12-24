@@ -31,10 +31,10 @@ export default async function () {
       const H = ps[0];
       for (const p of ps) p.loads = 0;
       await pickGame(H, 'pub', mode);
-      const into = async (p) => { const ok = await tapIn(p, 180000).then(() => true, () => false); C.ok(ok, `${mode} ${p.pname}: never got into the game (${await ev(p, () => location.search + ' ' + document.body.className).catch(e => e.message)})`); };
+      const t0 = Date.now(), into = async (p) => { const ok = await tapIn(p, 180000).then(() => true, () => false); console.log(`  ${mode} ${p.pname}: ${ok ? 'in' : 'NOT in'} after ${((Date.now() - t0) / 1000).toFixed(0)} s`); C.ok(ok, `${mode} ${p.pname}: never got into the game (${await ev(p, () => location.search + ' ' + document.body.className).catch(e => e.message)})`); };
       // in a warm-up the host presses START (no warm-up in Prop Hunt / Imposter). late: a slow first load on the guest
       // (nothing cached yet): the host starts the game while the guest's is still loading / on its PLAY screen
-      const go = async () => { if (await ev(H, () => !!(RS.warm && RS.warm()))) await ev(H, () => { const bt = document.querySelector('#warm-bar button'); if (bt) bt.click(); }); };
+      const go = async () => { if (await ev(H, () => !!(window.RS && RS.warm && RS.warm()))) await ev(H, () => { const bt = document.querySelector('#warm-bar button'); if (bt) bt.click(); }); };
       if (late) { await G_hold(ps[1]); await ev(ps[1], () => { window.__starts = []; const d = RS.director, f = d.start.bind(d); d.start = (m) => { window.__starts.push(m + '[' + window.__pendingWarm + ',' + window.__setupWarm + ',' + new Error().stack.split('\n').slice(2, 5).map(x => x.trim().split(' ')[1]).join('<') + ']'); return f(m); }; }); await into(H); await sleep(4000); await go(); await sleep(2500); await into(ps[1]); await sleep(3000);
         const n = await ev(ps[1], () => window.__starts); C.ok(n && n.length === 1, `${mode} BETH: a guest still on the PLAY screen when the host started built the game ${n && n.length} times (${n}): twice over at the heaviest moment of a first load`); }
       else { for (const p of ps) await into(p); await go(); }
