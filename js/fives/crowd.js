@@ -10,6 +10,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 let VER = ''; try { VER = new URL(import.meta.url).search; } catch (e) {}
 export const MOST = 6; const PIC = 512, TW = 2048, STAND = 0, WALK = 1, JOG = 7, WHISTLE = 13, CARD = 14, POINT = 15, WAVE = 16, LOOKL = 0, LOOKR = 1, CLAP0 = 2, CLAP1 = 3, HOP0 = 4, HOP1 = 5, SULK = 6, { sin, cos, min, max, abs, atan2, floor, hypot, sign, exp, PI, random } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), sm = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 // -> { n points, np poses, w: 16-bit numbers a point, v: the points, more: a ref's steps and where their card is, idx, pic }
+const none = () => {}, sent = (t) => { t.image.data = null; };      // (on the chip: our copy goes)
 export async function fetchFan(id, kind = 'fan') {
   const r = await fetch('./assets/fives/' + id + '.' + kind + VER); if (!r.ok) throw new Error('fan ' + r.status); const b = await r.arrayBuffer(), h = new Uint32Array(b, 0, 8); if (h[0] !== 0x4e414635 || h[1] !== 2) throw new Error('fan file'); await MeshoptDecoder.ready;
   const [n, ni, vl, il, jl, np] = [h[2], h[3], h[4], h[5], h[6], h[7]], st = np * 8 + 4, pad = (v) => (v + 3) & ~3, V = new Uint8Array(n * st), I = new Uint8Array(ni * 4); MeshoptDecoder.decodeVertexBuffer(V, n, st, new Uint8Array(b, 64, vl)); MeshoptDecoder.decodeIndexBuffer(I, ni, 4, new Uint8Array(b, 64 + pad(vl), il));
@@ -31,7 +32,8 @@ export class Crowd {
     this.who = this.ids.map((id, i) => { const s = spots[i % spots.length], w = { id, x: s[0], z: s[1], yaw: s[2], side: i % 2, how: 'look', e: 1, lk: 0.5, p: random() * 9, last: 0 }; this.at[i].set(w.x, w.z, sin(w.yaw), cos(w.yaw)); return w; });
   }
   // fetched, unpacked and put together: step(name, f) runs each bit of it in a turn of its own (view.js warm)
-  async load(step) {
+  // (on its own, away from load: a function made in here and kept, even an empty one, keeps every array in here with it: 15 MB for the whole match)
+  async gather(step) {
     const F = (await Promise.all([...this.ids.map(id => [id, 'fan']), ...(this.refId ? [[this.refId, 'ref']] : [])].map(([id, k]) => fetchFan(id, k).catch(e => { console.warn('fives crowd', id, k, e); return null; })))).filter(Boolean); if (this.gone || !F.length) return null; this.who = this.who.filter(w => F.some(f => f.id === w.id && f.np === 7)); this.who.forEach((w, i) => this.at[i].set(w.x, w.z, sin(w.yaw), cos(w.yaw)));
     const np = F.reduce((a, f) => a + f.n, 0), nr = F.reduce((a, f) => a + f.n * f.np, 0), ni = F.reduce((a, f) => a + f.idx.length, 0), H = Math.ceil(nr / TW), vat = new Int16Array(TW * H * 4), at = new Float32Array(np * 2), pic = new Uint16Array(np * 2), idx = new Uint32Array(ni), px = new Uint8Array(PIC * PIC * 4 * F.length); let o = 0, q = 0, row = 0;
     for (const [i, f] of F.entries()) {
@@ -40,13 +42,16 @@ export class Crowd {
     }
     const T = this.vat = new THREE.DataTexture(vat, TW, H, THREE.RGBAIntegerFormat, THREE.ShortType); T.internalFormat = 'RGBA16I'; T.minFilter = T.magFilter = THREE.NearestFilter; T.generateMipmaps = false; T.needsUpdate = true;
     const M = this.map = new THREE.DataArrayTexture(px, PIC, PIC, F.length); M.format = THREE.RGBAFormat; M.colorSpace = THREE.SRGBColorSpace; M.generateMipmaps = true; M.minFilter = THREE.LinearMipmapLinearFilter; M.magFilter = THREE.LinearFilter; M.needsUpdate = true; T.userData.keep = M.userData.keep = true;      // (js/memory.js would let go of them as not in the world: only our own shader has them)
-    T.onUpdate = () => { T.image.data = null; }; M.onUpdate = () => { M.image.data = null; };
+    T.onUpdate = M.onUpdate = sent; const R = F[F.length - 1]; return { T, M, at, pic, idx, R: { i: F.length - 1, id: R.id, np: R.np, more: R.more } };
+  }
+  async load(step) {
+    const G = await this.gather(step); if (!G) return null; const { T, M, at, pic, idx, R } = G;
     const g = this.geo = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(at, 2)); g.setAttribute('aAt', g.attributes.position); g.setAttribute('aPic', new THREE.BufferAttribute(pic, 2, true)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
     const m = this.mat = new THREE.MeshLambertMaterial(); m.onBeforeCompile = (s) => { Object.assign(s.uniforms, { uVat: { value: T }, uPics: { value: M }, uAt: { value: this.at }, uGo: { value: this.go }, uN: { value: this.n }, uTo: { value: this.to }, uFl: { value: this.floor } });
       s.vertexShader = VERT + s.vertexShader.replace('#include <beginnormal_vertex>', NORM).replace('#include <begin_vertex>', SPOT); s.fragmentShader = 'uniform highp sampler2DArray uPics; varying vec2 vPic; flat varying float vWho;\n' + s.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb *= texture(uPics, vec3(vPic, vWho)).rgb;'); }; m.customProgramCacheKey = () => 'fivescrowd';
-    const o_ = this.mesh = new THREE.Mesh(g, m); o_.frustumCulled = false; o_.raycast = () => {}; o_.name = 'fives crowd';
-    const R = F[F.length - 1]; if (R.np === 17) { this.ref = { i: F.length - 1, id: R.id, step: [R.more[0] || 1.4, R.more[1] || 2.6], x: 4.5, z: 0, vx: 0, vz: 0, sp: 0, yaw: -PI / 2, ph: 0, go: false, jog: false, side: 1, still: STAND, w: 1, act: '', t: 0, D: 0, fx: 0, fz: 0, q: [] };
-      this.card = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.17), new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, color: 0xffd21a, emissive: 0x3a2c00 })); this.card.name = 'fives card'; this.card.visible = false; this.card.raycast = () => {}; this.hold = [R.more[2], R.more[3] + 0.09, R.more[4]]; }
+    const o_ = this.mesh = new THREE.Mesh(g, m); o_.frustumCulled = false; o_.raycast = none; o_.name = 'fives crowd';
+    if (R.np === 17) { this.ref = { i: R.i, id: R.id, step: [R.more[0] || 1.4, R.more[1] || 2.6], x: 4.5, z: 0, vx: 0, vz: 0, sp: 0, yaw: -PI / 2, ph: 0, go: false, jog: false, side: 1, still: STAND, w: 1, act: '', t: 0, D: 0, fx: 0, fz: 0, q: [] };
+      this.card = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.17), new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, color: 0xffd21a, emissive: 0x3a2c00 })); this.card.name = 'fives card'; this.card.visible = false; this.card.raycast = none; this.hold = [R.more[2], R.more[3] + 0.09, R.more[4]]; }
     return o_;
   }
   turn(w, how) { if (w.how === how) return; w.how = how; w.e = 0; }
