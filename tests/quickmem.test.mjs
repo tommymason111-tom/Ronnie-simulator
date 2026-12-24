@@ -72,7 +72,8 @@ async function frame(C, b, host) {
     await p.waitForFunction(() => document.body.classList.contains('ready') && window.RS, null, { timeout: 80000, polling: 300 }); await p.evaluate(() => { const q = document.querySelector('#play-flat'); if (q) q.click(); }); await sleep(1500); await built(0)(p); }
   else { p = await testRoom(b, host, 1, (p) => p.addInitScript({ content: GLC })); await pickGame(p, PLACE, MODE); await tapIn(p); await built(1)(p); }
   const r = await p.evaluate(async (worst) => { RS.renderer.setAnimationLoop(null); __glc.watch(RS); const st = RS.room.start, rig = RS.player.rig, v = [], one = (o) => { RS.draw(); const l = []; for (let k = 0; k < 3; k++) { __glc.start(); RS.draw(); l.push(__glc.stop()); } l.sort((a, b) => a.calls - b.calls); v.push({ ...o, ...l[1] }); };
-    RS.draw(); await new Promise(r => setTimeout(r, 1500)); RS.draw();
+    RS.draw(); await new Promise(r => setTimeout(r, 1500)); RS.draw(); for (let i = 0; i < 12 && RS.far && !RS.far.models.size; i++) RS.draw(); for (let i = 0; i < 100 && RS.far && RS.far.waiting; i++) await new Promise(r => setTimeout(r, 100));      // (people's shorter lists, fetched once you're playing: farpeople.js)
+    RS.draw();
     for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) { rig.rotation.y = yaw; one({ yaw: +yaw.toFixed(2) }); }
     for (const [name, x, z, yaw] of worst) { rig.position.set(x, RS.room.floorAt ? RS.room.floorAt(x, z) || 0 : 0, z); rig.rotation.y = yaw; RS.draw(); one({ yaw, name }); }
     return { v, at: [st.x, st.z], quality: RS.quality && RS.quality.state, pr: RS.renderer.getPixelRatio(), size: RS.renderer.domElement.width + 'x' + RS.renderer.domElement.height }; }, WORST[PLACE] || []);

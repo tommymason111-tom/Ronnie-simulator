@@ -17,6 +17,8 @@
 import * as THREE from 'three';
 import { late, breath } from '../breath.js';
 import { PROVEN } from './wallsproven.js';
+import { printShapes, farOf, farLevel, letGoFar, farTick, wantsJoin, joinAt, joinNow, joined } from './farblocks.js';      // (blocks further off: shorter lists over the same corners)
+import { farEyes, FAR_PX } from '../farpeople.js';
 
 const BLOCK = 1.25, FEW = 500, GAP = 128 * 3;      // (metres (a shape over 120 m across, the land, in bigger ones); a triangle longer than its block goes in with the big ones, four times the size; shapes of fewer triangles are asked about whole; a gap this small (corners) is drawn through, not a piece of its own)
 const N = 2048, S = N / 8, BLKS = new WeakMap();      // (geometry > its blocks: { n, start, count, box: where it is in its own space })
@@ -53,7 +55,7 @@ export async function cutBlocks(meshes) {
     used.forEach(([, q], k) => { start[k] = at[k] = s; count[k] = num[q] * 3; slot[q] = k; s += count[k]; const e = k * 6; box[e] = box[e + 1] = box[e + 2] = Infinity; box[e + 3] = box[e + 4] = box[e + 5] = -Infinity; });
     for (let t = 0; t < T; t += 2048) putIn(I, V, of, slot, at, box, out, t, Math.min(T, t + 2048));
     I.set(out.subarray(0, T * 3)); for (const [, q] of used) num[q] = 0; BLKS.set(g, { n, start, count, box, wide: I.BYTES_PER_ELEMENT }); }
-  OF = NUM = OUT = new Uint32Array(0);
+  OF = NUM = OUT = new Uint32Array(0); printShapes(meshes, BLKS); if (globalThis.__farTool) globalThis.__farTool(meshes, BLKS);      // (tools/far/blocks.mjs reads them here, before their copies go)
 }
 
 // ------------------------------------------------------------------ the walls
@@ -78,6 +80,7 @@ export const drawAll = (on) => { HOLD += on ? 1 : -1; };
 const TURNS = new WeakMap(), turns = (m) => { let q = TURNS.get(m); if (q === undefined || q.by !== m.customProgramCacheKey) TURNS.set(m, q = { by: m.customProgramCacheKey, is: m.customProgramCacheKey() === 'billboard' }); return q.is; };
 // (its corners where its shape says, and hidden by what's in front of it)
 const plain = (m) => m && !m.isShaderMaterial && m.depthTest !== false && !(m.userData && m.userData.wxSway) && (m.onBeforeCompile === THREE.Material.prototype.onBeforeCompile || !turns(m));
+const HIT = new Uint8Array(8), big3 = (m, i) => Math.sqrt(Math.max(m[i] * m[i] + m[i + 1] * m[i + 1] + m[i + 2] * m[i + 2], m[i + 4] * m[i + 4] + m[i + 5] * m[i + 5] + m[i + 6] * m[i + 6], m[i + 8] * m[i + 8] + m[i + 9] * m[i + 9] + m[i + 10] * m[i + 10]));
 export class Walls {
   constructor(scene, room, meshes) {
     this.scene = scene; this.cam = null; this.off = false; this.noWalls = false; this.on = false; this.f = 0; this.k = 1; this.px = 0; this.stats = { asked: 0, drawn: 0, runs: 0 };
@@ -92,13 +95,13 @@ export class Walls {
       // (something pulled nearer so it lies on another (polygonOffset: marks on a floor, a sign's print): it can come out through the foot of a wall. off: by how much)
       const ms = [].concat(o.material); if (!ms.every(plain)) continue; const off = ms.reduce((n, m) => (m.polygonOffset ? Math.max(n, 0.01 - Math.min(0, m.polygonOffsetFactor), 0.01 - Math.min(0, m.polygonOffsetUnits)) : n), 0);
       if (!g.boundingBox && !(g.attributes.position && g.attributes.position.array)) continue;
-      const K = !off && !o.isInstancedMesh && oneOf(o) && !o.material.transparent ? BLKS.get(g) : null, r = { o, g, im: o.isInstancedMesh ? o.instanceMatrix : null, v: 0, c: 0, dg: null, m: new Float64Array(16), box: new Float32Array(6), K, B: null, s: null, k: null, n: 0, tot: 0, f: 0, moves: 0, off };
+      const K = !off && !o.isInstancedMesh && oneOf(o) && !o.material.transparent ? BLKS.get(g) : null, r = { o, g, im: o.isInstancedMesh ? o.instanceMatrix : null, v: 0, c: 0, dg: null, m: new Float64Array(16), box: new Float32Array(6), K, B: null, s: null, k: null, lv: null, near: 0, n: 0, tot: 0, f: 0, moves: 0, off };
       if (K) { r.B = new Float32Array(K.n * 6); r.s = new Int32Array(K.n); r.k = new Int32Array(K.n); blocks += K.n; }
       o.updateMatrixWorld(true); this.place(r); o.blk = r; this.recs.push(r); if (K) this.holders.push(o); }
     this.blocks = blocks;
   }
   // where a shape (or each of a row) is now
-  place(r) { const o = r.o, g = o.geometry, dg = g.userData.distant || null; if (!g.boundingBox) g.computeBoundingBox(); r.g = g; r.m.set(o.matrixWorld.elements); r.moves++;
+  place(r) { const o = r.o, g = o.geometry, dg = g.userData.distant || null; if (!g.boundingBox) g.computeBoundingBox(); r.g = g; r.m.set(o.matrixWorld.elements); r.moves++; r.big = 0;
     if (r.im) { r.im = o.instanceMatrix; r.v = r.im.version; r.c = o.count; r.dg = dg; const A = r.im.array, B = _b.makeEmpty(), q = r.box; q[0] = q[1] = q[2] = Infinity; q[3] = q[4] = q[5] = -Infinity; if (dg && !dg.boundingBox) dg.computeBoundingBox();
       for (let i = 0; i < o.count; i++) { if (!A[i * 16] && !A[i * 16 + 1] && !A[i * 16 + 2]) continue;      // (one that's been picked up: shrunk to nothing, dormant.js)
         _m.fromArray(A, i * 16).premultiply(o.matrixWorld); for (const s of dg ? [g, dg] : [g]) { B.copy(s.boundingBox).applyMatrix4(_m); q[0] = Math.min(q[0], B.min.x); q[1] = Math.min(q[1], B.min.y); q[2] = Math.min(q[2], B.min.z); q[3] = Math.max(q[3], B.max.x); q[4] = Math.max(q[4], B.max.y); q[5] = Math.max(q[5], B.max.z); } }
@@ -115,17 +118,27 @@ export class Walls {
     const w = cam.matrixWorld.elements, p = cam.projectionMatrix.elements; this.x = w[12]; this.y = w[13]; this.z = w[14];
     for (let j = 0; j < this.holders.length; j++) if (!this.same(this.holders[j].blk)) this.noWalls = true;      // (a piece of the level itself moved: its walls may have gone with it, so they hide nothing more)
     if (!this.noWalls && this.F.length) this.look(cam.near * Math.hypot(1, 1 / p[0], 1 / p[5]) + 0.02);      // (as near a wall as the edge of the picture starts: seen through)
-    this.px = 2 / (p[5] * Math.max(1, r ? r.getCurrentViewport(_v4).w : 300)); this.f++; this.cam = cam; let asked = 0, drawn = 0, runs = 0;
+    this.px = 2 / (p[5] * Math.max(1, r ? r.getCurrentViewport(_v4).w : 300)); this.f++; this.cam = cam; let asked = 0, drawn = 0, runs = 0; const far = !farLevel.off && farLevel.D.length > 0 && farEyes(cam, this.scene); farTick();
+    if (far) { this.V = cam.matrixWorldInverse.elements; this.fk = FAR_PX * this.px; this.wide2 = 1 + 1 / (p[0] * p[0]) + 1 / (p[5] * p[5]); }
     const L = this.recs; for (let j = 0; j < L.length; j++) { const r = L[j]; if (!r.o.visible) continue;
       if (!this.same(r)) { if (r.moves > 40) { r.f = -1; continue; } this.place(r); }      // (something always on the move: just drawn, from now on.)
       if (r.f === -1) continue; r.f = this.f; asked++; const B = r.box; if (r.off ? this.goneOff(r) : this.gone(B, 0)) { r.n = 0; continue; }
-      drawn++; const K = r.K; if (!K) { r.n = -1; continue; }
-      let n = 0, end = -GAP - 1, tot = 0; const A = r.B, ss = r.s, kk = r.k; asked += K.n;
-      for (let i = 0; i < K.n; i++) { if (this.gone(A, i * 6)) continue; const s = K.start[i], c = K.count[i]; if (s - end <= GAP) { kk[n - 1] += s - end + c; } else { ss[n] = s; kk[n++] = c; } end = s + c; }
-      for (let i = 0; i < n; i++) { tot += kk[i]; ss[i] *= K.wide; } r.n = n; r.tot = tot; runs += n; }
+      drawn++; const K = r.K, F = far ? farOf(r.g) : undefined, live = F !== undefined && F.live; if (!K) { r.n = -1; if (live) this.pick(r, 0, F.L, this.deep(B, 0) / this.size(r)); else if (r.lv !== null) r.lv[0] = 0; continue; }
+      let n = 0, end = -GAP - 1, tot = 0; const A = r.B; asked += K.n; if (live && r.s.length < K.n * 2) { r.s = new Int32Array(K.n * 2); r.k = new Int32Array(K.n * 2); }
+      let some = 0; const S0 = r.s, K0 = r.k; if (live && r.lv === null) r.lv = new Uint8Array(K.n); const big = live ? this.size(r) : 1;
+      for (let i = 0; i < K.n; i++) { if (this.gone(A, i * 6)) continue; if (live) { const l = this.pick(r, i, F.L, this.deep(A, i * 6) / big); if (l > 0) { some++; HIT[l] = 1; r.lv[i] = l | 128; continue; } } const s = K.start[i], c = K.count[i]; if (s - end <= GAP) { K0[n - 1] += s - end + c; } else { S0[n] = s; K0[n++] = c; } end = s + c; }
+      if (some) for (let l = 1; l <= F.L; l++) { if (!HIT[l]) continue; HIT[l] = 0; const fs = F.s[l - 1], fc = F.c[l - 1]; end = -1; for (let i = 0; i < K.n; i++) { if (r.lv[i] !== (l | 128)) continue; r.lv[i] = l; const s = fs[i], c = fc[i]; if (s === end) K0[n - 1] += c; else { S0[n] = s; K0[n++] = c; } end = s + c; } }
+      for (let i = 0; i < n; i++) { tot += K0[i]; S0[i] *= K.wide; } r.n = n; r.tot = tot; runs += n; }
     const t = this.stats; t.asked = asked; t.drawn = drawn; t.runs = runs;
   }
   end() { this.cam = null; this.on = false; }
+  // how far off a box is, as far as the size of a slip on the screen goes: as if straight ahead, on a phone (its nearest depth; things off to the side of a wide picture are drawn bigger)
+  deep(B, i) { const V = this.V, x = (B[i] + B[i + 3]) / 2, y = (B[i + 1] + B[i + 4]) / 2, z = (B[i + 2] + B[i + 5]) / 2, hx = x - B[i], hy = y - B[i + 1], hz = z - B[i + 2], ab = Math.abs, d = -(V[2] * x + V[6] * y + V[10] * z + V[14]) - (ab(V[2]) * hx + ab(V[6]) * hy + ab(V[10]) * hz); if (!(d > 0.3)) return 0;
+    const h = hx + hy + hz, u = (ab(V[0] * x + V[4] * y + V[8] * z + V[12]) + h) / d, w = (ab(V[1] * x + V[5] * y + V[9] * z + V[13]) + h) / d; return d * this.fk / Math.sqrt(Math.min(this.wide2, 1 + u * u + w * w)); }
+  // which list, then (0: the full one), with a little slack at each line
+  pick(r, i, L, d) { if (r.lv === null) r.lv = new Uint8Array(1); const D = farLevel.D, F = farOf(r.g); let l = r.lv[i] & 127; while (l < L && d >= D[l] * 1.05) l++; while (l > 0 && d < D[l - 1]) l--; r.lv[i] = l; while (l > 0 && F.s[l - 1][i] < 0) l--; return l; }
+  // how much bigger than it was made it's drawn
+  size(r) { if (r.big > 0) return r.big; const m = r.m; let q = big3(m, 0); if (r.im) { const A = r.im.array; let k = 0; for (let i = 0; i < r.c; i++) k = Math.max(k, big3(A, i * 16)); q *= k; } return (r.big = q || 1); }
   // a box out of the picture, or wholly behind walls
   gone(B, i) { const P = this.P, O = this.O; for (let k = 0; k < 6; k++) { const q = k * 4, u = k * 3; if (P[q] * B[i + O[u]] + P[q + 1] * B[i + O[u + 1]] + P[q + 2] * B[i + O[u + 2]] + P[q + 3] < 0) return true; }
     return this.on && this.hides(B[i], B[i + 1], B[i + 2], B[i + 3], B[i + 4], B[i + 5]); }
@@ -173,14 +186,17 @@ export class Walls {
 // matviews.js wraps it (main.js), which has to hear of every go a see-through thing gets, drawn or not)
 let PEND = null;
 export function blockDraws(renderer) {
-  if (renderer.__blocks) return; renderer.__blocks = true; const gl = renderer.getContext(), one = gl.drawElements, draw = renderer.renderBufferDirect;
-  gl.drawElements = function (mode, count, type, at) { const r = PEND; if (r === null) return one.call(gl, mode, count, type, at); PEND = null; const ext = r.n > 1 && renderer.extensions.has('WEBGL_multi_draw') ? renderer.extensions.get('WEBGL_multi_draw') : null;      // (asked for each time: a lost context's is no good after)
+  if (renderer.__blocks) return; renderer.__blocks = true; const gl = renderer.getContext(), one = gl.drawElements, many = gl.drawElementsInstanced, draw = renderer.renderBufferDirect;
+  gl.drawElementsInstanced = function (mode, count, type, at, n) { joinNow(gl); return many.call(gl, mode, count, type, at, n); };
+  gl.drawElements = function (mode, count, type, at) { joinNow(gl); const r = PEND; if (r === null) return one.call(gl, mode, count, type, at); PEND = null; const ext = r.n > 1 && renderer.extensions.has('WEBGL_multi_draw') ? renderer.extensions.get('WEBGL_multi_draw') : null;      // (asked for each time: a lost context's is no good after)
     if (ext) ext.multiDrawElementsWEBGL(mode, r.k, 0, type, r.s, 0, r.n); else for (let i = 0; i < r.n; i++) one.call(gl, mode, r.k[i], type, r.s[i]); };
   renderer.renderBufferDirect = function (cam, scene, geometry, material, o, group) {
     if (W === null || cam !== W.cam || scene !== W.scene) return draw.call(this, cam, scene, geometry, material, o, group);
-    const r = o.blk; if (r === undefined || r.f !== W.f || r.n < 0) { if (r === undefined && W.on && W.behind(o, material)) return; return draw.call(this, cam, scene, geometry, material, o, group); }
+    const r = o.blk; if (r === undefined || r.f !== W.f || r.n < 0) { if (r === undefined && W.on && W.behind(o, material)) return; if (r === undefined || r.n !== -1 || r.f !== W.f || geometry !== r.g || material.wireframe) return draw.call(this, cam, scene, geometry, material, o, group);
+      if (r.lv !== null && r.lv[0] > 0) { const F = farOf(geometry); let l = r.lv[0]; while (l > 0 && F.c[l - 1][0] === 0) l--; if (l > 0) { const R = geometry.drawRange, I = geometry.index; R.start = F.s[l - 1][0]; R.count = F.c[l - 1][0]; I.count = R.start + R.count; try { return draw.call(this, cam, scene, geometry, material, o, group); } finally { R.start = 0; R.count = Infinity; I.count = F.full; } } }      // (a thing drawn whole, or a row of one: its short list's after its own)
+      if (!wantsJoin(geometry)) return draw.call(this, cam, scene, geometry, material, o, group); joinAt(geometry); try { return draw.call(this, cam, scene, geometry, material, o, group); } finally { joined(geometry, gl); } }
     if (r.n === 0) return; if (geometry !== r.g || material.wireframe) return draw.call(this, cam, scene, geometry, material, o, group);
-    const R = geometry.drawRange, c = R.count; R.count = r.tot; PEND = r; try { draw.call(this, cam, scene, geometry, material, o, group); } finally { PEND = null; R.count = c; } };
+    const R = geometry.drawRange, c = R.count; R.count = r.tot; PEND = r; const J = wantsJoin(geometry); if (J) joinAt(geometry); try { draw.call(this, cam, scene, geometry, material, o, group); } finally { PEND = null; R.count = c; if (J) joined(geometry, gl); } };
 }
 // a level's just been made (main.js), all of it: from here on it's drawn this way
 export function hideBehindWalls(renderer, scene, room, meshes) {
@@ -190,5 +206,5 @@ export function hideBehindWalls(renderer, scene, room, meshes) {
   scene.onAfterRender = function (...a) { w.end(); if (after) after.apply(this, a); };
   return (room.walls = w);
 }
-export const letGoWalls = () => { W = null; PEND = null; };
+export const letGoWalls = () => { W = null; PEND = null; letGoFar(); };
 export const wallsNow = () => W;

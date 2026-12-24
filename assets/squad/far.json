@@ -1,0 +1,68 @@
+{
+ "files": {
+  "aidan_rig.far": {
+   "glb": "95df7c88436e",
+   "hands": "57f85aa24f16"
+  },
+  "aidanw_rig.far": {
+   "glb": "f400e948df71",
+   "hands": "2f971b45aea9"
+  },
+  "alfie_rig.far": {
+   "glb": "c9a206746c79",
+   "hands": "b1c711c9c719"
+  },
+  "ben_rig.far": {
+   "glb": "1f1e918fec7c",
+   "hands": "192f6e72be1d"
+  },
+  "chloe_rig.far": {
+   "glb": "da686182437a",
+   "hands": "d5939bcb0e84"
+  },
+  "connor_rig.far": {
+   "glb": "2390e1c02e46",
+   "hands": "7302651da85f"
+  },
+  "dylan_rig.far": {
+   "glb": "0f1df0768ed7",
+   "hands": "17e2bc0742a8"
+  },
+  "ethan_rig.far": {
+   "glb": "d0b819cae5ba",
+   "hands": "cf0d6c4ad59c"
+  },
+  "harry_rig.far": {
+   "glb": "96c61d83347a",
+   "hands": "6b9e5bec9472"
+  },
+  "ian_rig.far": {
+   "glb": "ee9fd2aa700f",
+   "hands": "13b642f138d7"
+  },
+  "joe_rig.far": {
+   "glb": "0ac7a8ceafae",
+   "hands": "f2422382e665"
+  },
+  "lewis_rig.far": {
+   "glb": "aef06fa0df28",
+   "hands": "eaeafe2d0c80"
+  },
+  "noah_rig.far": {
+   "glb": "715abbea8906",
+   "hands": "1ae2930d3d9f"
+  },
+  "oliver_rig.far": {
+   "glb": "a2de1f8d9f1f",
+   "hands": "234b255e887e"
+  },
+  "ronnie_rig.far": {
+   "glb": "601421bc7df4",
+   "hands": "9eec34210d69"
+  },
+  "tommy_rig.far": {
+   "glb": "7b233995d73b",
+   "hands": "611f358ba658"
+  }
+ }
+}
