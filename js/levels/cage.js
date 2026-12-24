@@ -15,13 +15,13 @@ import { drawInTurns } from '../drawturns.js';
 
 const MADE = '36df9aeddf';      // (tools/cage/build.mjs writes it: the three files go together)
 const W = 9, L = 14, GW = 1.85, GH = 1.75, MEN = 12, DROPS = 900, FILES = ['cage.bin', 'atlas.webp', 'turf.webp'];
-let got = null, S = null;      // (the files on their way; the place that's up)
+let got = null, S = null; const off = () => S === null;      // (the files on their way; the place that's up, or null: dropCage lets go of it as its game ends, so nothing of one game's is handed to the next)
 const steps = []; const step = (k, f) => { const t = performance.now(), r = f(), ms = performance.now() - t; steps.push({ k, ms: +ms.toFixed(1) }); return r; };
 
 const picture = (b) => typeof createImageBitmap === 'function' ? createImageBitmap(b).catch(() => tag(b)) : tag(b);
 const tag = (b) => new Promise((r, x) => { const i = new Image(); i.onload = () => { URL.revokeObjectURL(i.src); r(i); }; i.onerror = x; i.src = URL.createObjectURL(b); });
 const load = (f, n = 0) => fetch('./assets/cage/' + f + '?v=' + MADE).then(r => { if (!r.ok) throw new Error('cage: ' + f + ' ' + r.status); return f.endsWith('.bin') ? r.arrayBuffer() : r.blob().then(picture); }).catch(e => { if (n > 2) throw e; return new Promise(r => setTimeout(r, 400 * (n + 1))).then(() => load(f, n + 1)); });
-const files = () => got || (got = Promise.all(FILES.map(f => load(f))).catch(e => { got = null; throw e; }));
+const files = () => got || (got = Promise.all(FILES.map(f => load(f))).catch(e => { got = null; throw e; }));      // (kept: only from the card being opened till the place is built: files, no game's textures)
 
 // ---------------------------------------------------------------- the shaders
 const NEAR = `
@@ -191,7 +191,7 @@ export async function buildCage(scene) {
 
 // ---------------------------------------------------------------- while it's on
 function update(dt) {
-  if (!S) return; const { U } = S; dt = Math.min(0.1, Math.max(0, dt || 0)); U.uT.value = (U.uT.value + dt) % 600; const c = this && this.camera; if (c && c.isPerspectiveCamera && c.far < 95) { c.far = 95; c.updateProjectionMatrix(); }
+  if (off()) return; const { U } = S; dt = Math.min(0.1, Math.max(0, dt || 0)); U.uT.value = (U.uT.value + dt) % 600; const c = this && this.camera; if (c && c.isPerspectiveCamera && c.far < 95) { c.far = 95; c.updateProjectionMatrix(); }
   let lit = 0; for (let i = 0; i < 4; i++) { let k = S.base[i]; if (S.flick[i] > 0) { S.flick[i] -= dt; const t = S.flick[i]; k = t > 0 ? (Math.sin(t * 61 + i) + Math.sin(t * 23) > 0.4 - (1.6 - t) * 0.8 ? 0.9 : 0.08) : k; } U.uF.value.setComponent(i, k); lit += k / 4; }
   if (Math.abs(lit - S.dim) > 0.002) { S.dim = lit; const M = MOOD[S.mood], q = 0.35 + 0.65 * lit; S.key.intensity = M.keyI * q; S.rim.intensity = M.rimI * q; }
   for (let e = 0; e < 2; e++) { const h = S.hit[e]; if (!h) continue; h.t += dt; const v = U.uHit.value[e], a = h.a * Math.exp(-h.t * 3.4); v.z = a * (0.35 + 0.65 * Math.cos(h.t * 9)) * Math.min(1, h.t * 18); v.w = a * 0.2 * Math.min(1, h.t * 6); if (h.t > 2.4) { v.z = v.w = 0; S.hit[e] = null; } }
@@ -202,22 +202,22 @@ export const cage = {
   spots: null, room: null, steps,
   prefetch: () => files().then(() => true, () => false),
   mood({ rain = false, dusk = false, night = !dusk } = {}) {
-    if (!S) return; const M = MOOD[S.mood = night ? 'night' : 'dusk'], { U } = S; U.uAmb.value.set(...M.amb); U.uFC.value.set(...M.flood); if (rain) { U.uAmb.value.multiplyScalar(0.92); U.uFC.value.multiplyScalar(0.92); }
+    if (off()) return; const M = MOOD[S.mood = night ? 'night' : 'dusk'], { U } = S; U.uAmb.value.set(...M.amb); U.uFC.value.set(...M.flood); if (rain) { U.uAmb.value.multiplyScalar(0.92); U.uFC.value.multiplyScalar(0.92); }
     U.uDusk.value = night ? 0 : 1; U.uRain.value = U.uWet.value = rain ? 1 : 0; S.rain.visible = !!rain; U.uHaze.value.set(...(night ? [0.03, 0.036, 0.055] : [0.3, 0.22, 0.24]));
     S.hemi.color.set(M.sky); S.hemi.groundColor.set(M.floor); S.hemi.intensity = M.hemi; S.key.color.set(M.key); S.key.intensity = M.keyI; S.rim.color.set(M.rim); S.rim.intensity = M.rimI; S.dim = 1;
   },
-  lights(on = true, i = null) { if (!S) return; if (on) { for (let k = 0; k < 4; k++) if (!S.base[k]) { S.base[k] = 1; S.flick[k] = 1.6; } } else { const k = i === null ? Math.floor(Math.random() * 4) : i & 3; S.base[k] = 0; S.flick[k] = 0.7; } },
-  net(side, x = 0, y = 0.8, v = 12) { if (!S) return; const e = side ? 1 : 0; S.hit[e] = { t: 0, a: Math.min(0.62, 0.14 + Math.abs(+v || 0) * 0.026) }; const h = S.U.uHit.value[e]; h.x = Math.max(-GW, Math.min(GW, +x || 0)); h.y = Math.max(0.1, Math.min(GH, +y || 0)); },
+  lights(on = true, i = null) { if (off()) return; if (on) { for (let k = 0; k < 4; k++) if (!S.base[k]) { S.base[k] = 1; S.flick[k] = 1.6; } } else { const k = i === null ? Math.floor(Math.random() * 4) : i & 3; S.base[k] = 0; S.flick[k] = 0.7; } },
+  net(side, x = 0, y = 0.8, v = 12) { if (off()) return; const e = side ? 1 : 0; S.hit[e] = { t: 0, a: Math.min(0.62, 0.14 + Math.abs(+v || 0) * 0.026) }; const h = S.U.uHit.value[e]; h.x = Math.max(-GW, Math.min(GW, +x || 0)); h.y = Math.max(0.1, Math.min(GH, +y || 0)); },
   score(a, b, clock = 0, names = null) {
-    if (!S) return; const n = typeof clock === 'number' ? Math.floor(clock) : clock; if (!names && a === S.a && b === S.b && n === S.n) return; S.a = a; S.b = b; S.n = n;      // (asked every frame: nothing made unless it's changed)
+    if (off()) return; const n = typeof clock === 'number' ? Math.floor(clock) : clock; if (!names && a === S.a && b === S.b && n === S.n) return; S.a = a; S.b = b; S.n = n;      // (asked every frame: nothing made unless it's changed)
     if (names) S.names = names.map(n => String(n || '').toUpperCase().slice(0, 4)); const s = Math.max(0, Math.floor(+clock || 0)), t = typeof clock === 'string' && isNaN(+clock) ? clock.toUpperCase().slice(0, 10) : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, N = S.names || ['HOME', 'AWAY'], k = [a, b, t, N].join('|'); if (k === S.said) return; S.said = k; const p = S.px; p.fill(0);
     write(p, N[0], 2, 1); write(p, N[1], 62 - N[1].length * 6 + 1, 1); const A = String(Math.min(99, a | 0)), B = String(Math.min(99, b | 0)); write(p, A, 16 - A.length * 6, 10, 2); write(p, B, 48 - B.length * 6 + 1, 10, 2); write(p, '-', 30, 13); write(p, t, 32 - t.length * 3, 25); S.dots.needsUpdate = true;
   },
-  follow(match) { if (!S) return; S.match = match || null; S.shade.visible = !!match; if (!match) for (const v of S.U.uMen.value) v.z = 0; },
-  cutaway(on = true) { if (S) S.U.uCut.value = on ? 1 : 0; },
+  follow(match) { if (off()) return; S.match = match || null; S.shade.visible = !!match; if (!match) for (const v of S.U.uMen.value) v.z = 0; },
+  cutaway(on = true) { if (!off()) S.U.uCut.value = on ? 1 : 0; },
   // everything on the chip and every shader made before it's seen, one thing a turn (main.js, once the picture's settings are final)
   async warm(renderer, scene, camera) {
-    if (!S || S.scene !== scene) return steps; const { U, meshes } = S; for (const k of ['uAtlas', 'uTurf', 'uDots']) { await breath(); step('send ' + k, () => renderer.initTexture(U[k].value)); }
+    if (off() || S.scene !== scene) return steps; const { U, meshes } = S; for (const k of ['uAtlas', 'uTurf', 'uDots']) { await breath(); step('send ' + k, () => renderer.initTexture(U[k].value)); }
     for (const m of meshes) { await breath(); step('ask ' + m.name, () => renderer.compile(m, camera, scene)); }
     const L0 = performance.now(), P = () => meshes.every(m => { const p = renderer.properties.get(m.material).currentProgram; return !p || !p.isReady || p.isReady(); }); while (!P() && performance.now() - L0 < 4000) await new Promise(r => setTimeout(r, 4));      // (made on the browser's own threads, where it can)
     const small = meshes.slice().sort((x, y) => (x.name === 'cage glow' ? -1 : 0) - (y.name === 'cage glow' ? -1 : 0));      // (the first thing drawn pays for the chip waking up: a small one)
