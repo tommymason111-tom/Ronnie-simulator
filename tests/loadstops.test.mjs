@@ -5,7 +5,7 @@
 // being drawn for the first time (main.js firstReady, till you can play), where a stop is mostly the software drawing.
 // The limits go up with how slow this machine is (a fixed sum, timed in the page as it opens), never down.
 // And nothing let go of too soon: no picture sent once its canvas was emptied, and the glow still on.
-// PLACES=pub,shop   LIMIT=n   DRAW=n   Simulated: the drawing's done in software here, which makes stops a real chip wouldn't have.
+// PLACES=pub,shop   LIMIT=n   DRAW=n   PROFILE=1 (names the functions in the longest stops)   Simulated: the drawing's done in software here, which makes stops a real chip wouldn't have.
 import { launch, newPage, checker } from './lib/game.mjs';
 const PLACES = (process.env.PLACES ?? 'pub,shop,garden,restaurant').split(',').filter(Boolean), LIMIT = +(process.env.LIMIT || 1200), DRAW = +(process.env.DRAW || 4500);
 
@@ -22,11 +22,16 @@ export default async function () {
           // (a picture sent after its canvas was emptied goes up blank)
           const P = WebGL2RenderingContext.prototype, sub = P.texSubImage2D; S.blank = 0; P.texSubImage2D = function (...a) { const c = a[a.length - 1]; if (c instanceof HTMLCanvasElement && !(c.width && c.height)) S.blank++; return sub.apply(this, a); };
           Object.defineProperty(window, '__crashStep', { get: () => step, set(v) { step = v; if (v === 'loading: place' && !S.place) S.place = performance.now(); } }); });
+        // (PROFILE=1: what the page was running in its longest stops, from the browser's own profiler)
+        let cd = null; if (process.env.PROFILE) { cd = await p.context().newCDPSession(p); await cd.send('Profiler.enable'); await cd.send('Profiler.setSamplingInterval', { interval: 4000 }); await cd.send('Performance.enable'); await cd.send('Profiler.start'); }
         await p.goto(`http://game.local/index.html?go=1&place=${place}&mode=roam`, { timeout: 240000 });
         await p.waitForFunction(() => window.RS && document.body.classList.contains('ready') && !document.querySelector('#loadscreen.on'), null, { timeout: 240000, polling: 250 });
         const r = await p.evaluate(() => new Promise(res => setTimeout(() => res({ ...window.__stops, end: performance.now(), first: (performance.getEntriesByName('first: start')[0] || {}).startTime || 1e9 }), 100)));
         const slow = Math.max(1, r.sum / 60), top = (f) => r.list.filter(x => x[0] + x[1] > r.place && f(x[0])).sort((x, y) => y[1] - x[1]), built = top(t => t < r.first), drawn = top(t => t >= r.first);
         console.log(`  ${run}: longest stops making it ${built.slice(0, 4).map(x => x[1]).join(', ')} ms (limit ${Math.round(LIMIT * slow)}), first drawing it ${drawn.slice(0, 4).map(x => x[1]).join(', ')} ms (limit ${Math.round(DRAW * slow)}); playable at ${(r.end / 1000).toFixed(1)} s; the sum took ${Math.round(r.sum)} ms`);
+        if (cd) { const now = await p.evaluate(() => performance.now()), mono = (await cd.send('Performance.getMetrics')).metrics.find(m => m.name === 'Timestamp').value * 1000, { profile: P } = await cd.send('Profiler.stop'), par = new Map(), node = new Map(P.nodes.map(n => [n.id, n])); for (const n of P.nodes) for (const c of n.children || []) par.set(c, n.id);
+          for (const [a, d] of [...built.slice(0, 4), ...drawn.slice(0, 2)]) { const lo = (a - now + mono) * 1000, hi = lo + d * 1000, all = new Map(), self = new Map(); let ts = P.startTime; const name = (n) => `${n.callFrame.functionName || 'anon'} ${n.callFrame.url.split('/').pop().split('?')[0]}:${n.callFrame.lineNumber + 1}:${n.callFrame.columnNumber}`; P.samples.forEach((id, i) => { ts += P.timeDeltas[i]; if (ts < lo || ts > hi) return; const w = P.timeDeltas[i] / 1000, seen = new Set(), me = name(node.get(id)); self.set(me, (self.get(me) || 0) + w); for (let k = id; k !== undefined; k = par.get(k)) { const nm = name(node.get(k)); if (!seen.has(nm)) { seen.add(nm); all.set(nm, (all.get(nm) || 0) + w); } } });
+            const top = (m, n) => [...m].sort((x, y) => y[1] - x[1]).slice(0, n).map(x => `${Math.round(x[1])} ${x[0]}`).join('\n      '); console.log(`  STOP ${d} ms at ${a}\n    in all:\n      ${top(all, 14)}\n    itself:\n      ${top(self, 6)}`); } }
         C.ok(r.place > 0, `${place}: never got to building the place, so nothing was measured`);
         if (!tidy) for (const [what, L, max] of [['making it', built, LIMIT * slow], ['first drawing it', drawn, DRAW * slow]])
           C.ok(!L.length || L[0][1] <= max, `${place}: ${what}, the page stopped for ${L[0] && L[0][1]} ms in one go ("${L[0] && L[0][2]}", ${L[0] && L[0][0]} ms in): over ${Math.round(max)}. Whatever takes that long needs a turn in the middle: if (late()) await breath();`);
