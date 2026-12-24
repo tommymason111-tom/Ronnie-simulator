@@ -48,7 +48,7 @@ import { foodGlow, warmFood, foodsReady, biteStats } from './foods.js';
 import { FoodDetail } from './fooddetail.js';      // (steam off hot food, condensation on cold drinks)
 import { EMOTES, CHAR_EMOTES, EmotePlayer, emoteInfo, warmEmotes, emoteStats } from './emotes.js';
 import { mergeMaterialGroups, atlasSigns, viewW, viewH, forgetSigns } from './perf.js';
-import { drawInTurns, FRAMES, settled } from './drawturns.js';
+import { drawInTurns, FRAMES, inTurnOf } from './drawturns.js';
 import { holdsFile } from './grips.js';
 import { warmFirst, warmShaders, learnShaders, warmGone } from './shaderwarm.js';
 import { materialViews } from './matviews.js';
@@ -1110,9 +1110,10 @@ async function sendFresh() {
   const pics = new Set(), pic = (t) => { if (!t || !t.isTexture || t.isRenderTargetTexture || t.isVideoTexture || !(t.version > 0) || sentPic.get(t) === t.version) return; pics.add(t); };
   try { for (const o of fresh) { uploaded.add(o); for (const m of [].concat(o.material || [])) if (m) { for (const k in m) pic(m[k]); if (m.uniforms) for (const k in m.uniforms) pic(m.uniforms[k] && m.uniforms[k].value); } } }
   catch (e) { console.warn('warm pictures', e); }
+  const turn = inTurnOf(renderer, 4000);
   for (const t of pics) { if (late()) await breath(); if (gone || window.__glLost) return; if (!t.image || t.image.complete === false) continue;
     // (a big one goes up once the chip's done with what it's been given: sent on top of that, the page stood waiting in the sending, 1.2 to 1.8 s for one 1024 picture)
-    if ((t.image.width || 0) * (t.image.height || 0) > 250000) { await settled(renderer, 4000); if (gone || window.__glLost) return; }
+    if ((t.image.width || 0) * (t.image.height || 0) > 250000) { await turn(); if (gone || window.__glLost) return; }
     try { renderer.initTexture(t); sentPic.set(t, t.version); } catch (e) { console.warn('warm picture', e); } }
 }
 { let released = false, ticks = 0;

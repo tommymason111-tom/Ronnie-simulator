@@ -45,6 +45,11 @@ export async function settled(renderer, most = 1500) {
   for (const t0 = performance.now(); performance.now() - t0 < most;) { await new Promise(r => setTimeout(r, 4)); const s = gl.clientWaitSync(f, 0, 0); if (s !== gl.TIMEOUT_EXPIRED) break; }
   gl.deleteSync(f);
 }
+// the same for a run of things sent one after another: each waits for the one BEFORE LAST to be done, so there's always one on the
+// chip while the next is got ready (waiting for each in turn left it idle in between: 1 to 2 s on a level's load)
+export function inTurnOf(renderer, most = 1500) {
+  let last = null; return async () => { const was = last; last = settled(renderer, most); if (was) await was; };
+}
 // what was drawn, read back without the page standing waiting for the chip to finish. (Where that can't be done: waiting)
 export async function readBack(renderer, rt, w, h, buf) {
   try { await renderer.readRenderTargetPixelsAsync(rt, 0, 0, w, h, buf); } catch (e) { renderer.readRenderTargetPixels(rt, 0, 0, w, h, buf); }
