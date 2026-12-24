@@ -134,6 +134,14 @@ export class Body {
   get ready() { return !!(this.r.modelLoaded && this.r.mesh); }
   // everything this body needs worked out before play: call till it says true, a bit at a time
   *prepare() { points(this.r); yield; for (const n in CLIPS) { const C = CLIPS[n]; for (const k of C.k) { this.pose(k[1]); if (C.m) this.pose(k[1] + '~'); } yield; } }
+  // every move done once out of sight, a frame of each: nothing about a body is for the first time in play. ctx: a stand-in match's
+  *rehearse(ctx, sk) {
+    const m = { slot: this.slot, id: this.p.char || '', x: this.slot, z: 0, vx: 0, vz: 0, face: 0, act: 'run', t: 0, side: this.slot > 4 ? 1 : 0, keeper: this.slot % 5 === 0, out: 0, stun: 0, sig: 0, sk, sl: 3, hs: 0, dx: 1, dt: 0.3, stam: 1 };
+    const go = (act, t, o) => { m.act = act; m.t = t; m.sig = act === 'sig' ? 1 : 0; Object.assign(m, o); this.step(1 / 60, m, ctx); }; for (const a of ['run', 'kick', 'pass', 'header', 'slide', 'fall', 'up', 'sig', 'dive', 'hold', 'throw', 'poke', 'skill', 'barge', 'eat', 'cheer', 'sulk', 'run']) { go(a, 0, { vz: a === 'run' || a === 'sig' ? 4 : 0 }); go(a, 0.1, null); yield; go(a, 0.3, null); yield; }
+    go('run', 0, { stun: 0.9 }); m.stun = 0; yield; go('run', 0, { out: 5 }); m.out = 0; yield; go('run', 0, null); this.fresh();
+  }
+  // as if they'd just walked on (a new match, a replay, back from one)
+  fresh() { this.first = true; this.act = ''; this.at = 0; this.clip = null; this.ct = 0; this.k = 1; this.jump = 0; this.dvOn = this.siu = this.flop = false; this.kick.on = 0; this.stunMax = 0; this.lk.y = this.lk.p = 0; for (const k of LAYS) this.w[k] = 0; this.c.crouchK = 0; this.g.reset = true; }
   pose(n) { let p = this.poses.get(n); if (!p) this.poses.set(n, p = compile(this.r, n)); return p; }
 
   // ---- where they're drawn: the match's place for them, eased, moving at the speed they really move (so the feet have real ground to cover)
