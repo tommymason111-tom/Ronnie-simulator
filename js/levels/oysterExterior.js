@@ -35,9 +35,10 @@ function nrmFrom(hc, S) {      // (heights 0..1 in a canvas -> a wrapped Sobel -
   const t = new THREE.DataTexture(out, N, M, THREE.RGBAFormat); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
-// a height canvas the size of a picture, cleared to a level
+// a height canvas the size of a picture, cleared to a level (kept off the graphics chip: nrmFrom reads it straight back, and asked of the chip the
+// whole page stopped till it had caught up, 4.8 s for the walls on a slow machine)
 const grey = (v) => { const n = Math.max(0, Math.min(255, Math.round(v * 255))); return `rgb(${n},${n},${n})`; };
-const hCanvas = (w, h, v) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = grey(v); g.fillRect(0, 0, w, h); return [c, g]; };
+const hCanvas = (w, h, v) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = grey(v); g.fillRect(0, 0, w, h); return [c, g]; };
 let hs = 7; const hr = () => (hs = (hs * 16807) % 2147483647) / 2147483647;      // (the relief's own wobble: the colours' sequence untouched)
 export function photoBrickTex() {      // (one per level: buildExterior hands it back for the pub's and the restaurant's own brick faces)
   const [hc, hg] = hCanvas(512, 512, 0.12);
