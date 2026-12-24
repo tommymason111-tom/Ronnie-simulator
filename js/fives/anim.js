@@ -87,7 +87,7 @@ const CLIPS = {
   slide: { k: [[0.12, 'sl1', 'o'], [0.26, 'sl2', 's'], [0.55, 'sl2', 'l'], [0.76, 'sl3', 's'], [0.95, 'stand', 's']], m: 1 },
   dive: { k: [[0.07, 'dv0', 'o'], [0.26, 'dv1', 's'], [0.46, 'dv2', 's'], [0.68, 'dv3', 'o'], [0.95, 'dv3', 'l'], [1.16, 'dv4', 's'], [1.36, 'fu3', 's'], [1.5, 'stand', 's']], jump: [0.05, 0.5, 1], m: 1 },
   header: { k: [[0.02, 'hd0', 'o'], [0.075, 'hd1', 's'], [0.2, 'hd1', 'l'], [0.36, 'hd2', 's'], [0.52, 'stand', 's']], jump: [-0.12, 0.34, 1] },
-  siu: { k: [[0.16, 'su0', 'o'], [0.36, 'su1', 'o'], [0.56, 'su1', 'l'], [0.68, 'su2', 'o'], [1.05, 'su2', 'l']], jump: [0.18, 0.66, 0.42], spin: [0.2, 0.64, 1] },
+  siu: { k: [[0.16, 'su0', 'o'], [0.36, 'su1', 'o'], [0.56, 'su1', 'l'], [0.68, 'su2', 'o'], [1.05, 'su2', 'l']], jump: [0.18, 0.66, 0.34], spin: [0.2, 0.64, 1] },
   worm: { k: [[0.14, 'wm0', 's'], [0.28, 'wm1', 's'], [0.42, 'wm2', 's'], [0.56, 'wm3', 's']], loop: 0.56, m: 0 },
   hop: { k: [[0.1, 'hp0', 's'], [0.24, 'hp1', 'o'], [0.4, 'hp1', 'l'], [0.56, 'hp0', 's']], loop: 0.56, jump: [0.14, 0.5, 0.2] },
   hug: { k: [[0.1, 'hg0', 's'], [0.24, 'hg1', 'o'], [0.4, 'hg1', 'l'], [0.56, 'hg0', 's']], loop: 0.56, jump: [0.14, 0.5, 0.15] },
@@ -333,7 +333,8 @@ export class Body {
     w = this.on('freeze', sig === 'freeze', dt, 12); if (w) { if (m.id === 'oliver') { this.arm('R', -0.22, 0.3, 0.95, -0.02, 0.45, 0.95, w); this.arm('L', 0.5, 0.45, 0.55, 0.2 + 0.2 * sin(sg * 14), 1, 0.2, w); this.lean(-0.08 * w, 0, 0); } else if (m.id === 'dylan') { const p = sin(sg * 9); this.arm('R', -0.5, -0.75, 0.35, 0.3, 0.72, 0.6, w); this.arm('L', 0.85, 0.35 + 0.35 * p, 0.3, 0.6, 0.9, 0.25 + 0.2 * p, w); this.lean(-0.16 * w, 0.1 * p, 0); this.nod(-0.18 * w); } else { const n = floor(sg * 3.4) % 5, p = 0.5 + 0.5 * sin(sg * 21); this.arm('R', -0.2, 0.05, 1, -0.06, 0.12 + 0.12 * p, 1, w); this.arm('L', 0.4, -0.7, 0.45, 0.12, 0.62, 0.75, w); this.nod(0.05, 0.12 * sin(sg * 7 + n)); } }
     w = this.on('speed', sig === 'speed', dt, 10); if (w) { if (m.id === 'harry') { const p = (sg * 1.7) % 1, s = bell(p, 0, 0.2, 0.55, 0.9); this.arm('L', 0.3, -0.45, 0.8, -0.2, 0.55, 0.8, w); this.arm('R', -0.35, -0.55, 0.65, 0.35 - 0.5 * s, 0.45, 0.85, w * 0.9); this.nod(0.24 * w); } else if (m.id === 'ethan') { const k = bell(sg, 0.05, 0.25, 0.95, 1.2); this.mouth('R', k, 0); this.nod(-0.25 * k); } else { const p = 0.5 + 0.5 * sin(sg * 2.6); this.arm('R', -0.75, 0.5, 0.15, 0.35 - 0.2 * p, 0.85, 0.1 - 0.5 * p, w * ramp(sg % 2.4, 0, 0.3) * (1 - ramp(sg % 2.4, 1.2, 1.6))); this.nod(-0.24 * w, 0.2 * sin(sg * 2.6) * w); this.lean(-0.1 * w, 0, 0); } }
     w = this.on('slick', sig === 'slick' && sg < 1.1, dt, 14); if (w) { const a1 = ramp(sg, 0, 0.22), b = ramp(sg, 0.22, 0.38), e = ramp(sg, 0.7, 1.1); this.arm('R', -0.75 + 1.05 * b, -0.1 + 0.1 * a1, 0.1 + 0.8 * b, -0.8 + 1.2 * b, 0.35 - 0.35 * b, 0.25 + 0.8 * b, w * (1 - e)); this.lean(0.12 * b * w, (-0.4 * a1 + 0.9 * b) * w * (1 - e), 0); this.arm('L', 0.8, -0.4, -0.2, 0.6, 0, 0.4, w * 0.7 * (1 - e)); }
-    w = this.on('charge', sig === 'charge', dt, 10); if (w) { this.arm('R', -0.35, -0.85, 0.15, 0.32, -0.1, 0.95, w); this.arm('L', 0.28, 0.02 + 0.1 * sin(t * 9), 0.98, 0.1, 0.12, 1, w); this.lean(0.34 * w, 0.18 * w, 0); this.nod(-0.05); }
+    w = this.on('charge', sig === 'charge', dt, 10); if (w) { this.reach('R', -0.31 * kH, 0.98 * kH, 0.3 * kH, w, 1);      // (tucked in at their ribs)
+       this.arm('L', 0.28, 0.02 + 0.1 * sin(t * 9), 0.98, 0.1, 0.12, 1, w); this.lean(0.3 * w, 0.14 * w, 0); this.nod(-0.05); }
     w = this.on('dance', sig === 'dance', dt, 10); if (w) this.jig(w);
     w = this.on('megs', sig === 'megs', dt, 8); if (w) { const p = sin(t * 11); this.both(0.75, -0.5, 0.1, 0.55 + 0.15 * p, -0.35, 0.6, w * 0.9); this.roll(0.12 * p * w); this.lean(0.16 * w, 0.12 * cos(t * 11) * w, 0); this.nod(0.12 * w); }
     if (sig === 'rocket' && !this.siu) { this.lean(-0.05, 0, 0); this.curl(0.9); }
@@ -346,7 +347,7 @@ export class Body {
   // the jig: body bolt upright, arms down by the sides, the shins flicked up and across on every step
   jig(w) {
     const P = this.r.pose, g = this.g; this.both(0.1, -1, 0, 0.07, -1, 0.02, w); P.chest.slerp(_q.setFromAxisAngle(X, -0.03), w); this.nod(-0.08 * w); this.curl(0.85);
-    const r = this.r; for (let i = 0; i < 2; i++) { const f = g.feet[i], sd = i ? -1 : 1; if (f.stance) continue; const u = sin(PI * clamp(f.w, 0, 1)) * w, s = sin(r.yaw), c = cos(r.yaw), x = -sd * 0.12 * u * this.kH, z = 0.34 * u * this.kH; f.ax += x * c + z * s; f.az += -x * s + z * c; f.ay += 0.34 * u * this.kH; }
+    const r = this.r, q = w * (1 - 0.6 * ramp(this.sp, 2, 5)); for (let i = 0; i < 2; i++) { const f = g.feet[i], sd = i ? -1 : 1; if (f.stance) continue; const u = sin(PI * clamp(f.w, 0, 1)) * q, s = sin(r.yaw), c = cos(r.yaw), x = -sd * 0.12 * u * this.kH, z = 0.34 * u * this.kH; f.ax += x * c + z * s; f.az += -x * s + z * c; f.ay += 0.34 * u * this.kH; }
     r.bob = g.bob0; g.solveLegs(true); const b = g.bob0; this.own(); g.bob0 = b;
   }
   // megged: a look down between their own legs, then behind them. Frozen to the spot by somebody's nonsense: hands to their head

@@ -51,7 +51,7 @@ const TR = 18;      // (the streak's points)
 // how each of them celebrates: one of their own emotes (js/emotes.js)
 const CHEER = { ronnie: 'drum', tommy: 'ball', chloe: 'ears', lewis: 'siu', harry: 'spike', aidan: 'drunk', noah: 'bellybounce', oliver: 'live', dylan: 'airguitar', connor: 'jig', ethan: 'hala', ian: 'abuse', alfie: 'topbins', aidanw: 'year', ben: 'windy', joe: 'worm' }, ROOM = { worm: 2.1, bellybounce: 2, ball: 1.7, topbins: 1.7, spike: 1.6 };      // (ROOM: how far off everybody stands for it)
 
-export const ON = { party: true, crowd: true, held: false, daft: true };      // (what's finished: each goes on as it's been looked at)
+export const ON = { party: true, crowd: true, held: true, daft: true };      // (what's finished: each goes on as it's been looked at)
 
 export function makeView({ scene, camera, renderer, people, crowd = [], ref = null, prize = null, place = null, opts = {}, cols = ['#ffa133', '#5cc8ff'] }) {
   const root = new THREE.Group(); root.name = 'fives'; scene.add(root); const mine = [];      // (mine: everything to let go of)
@@ -101,7 +101,7 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
       if (M.keeper || M.act === 'hold') { const a = P.palm.L, c = P.palm.R; if (P.inHands) { x = (a.x + c.x) / 2; y = (a.y + c.y) / 2; z = (a.z + c.z) / 2; } }
       else if (M.act === 'skill' && P.kick.on && P.kick.drag && P.kick.t > 0.03) { const d = (P.kick.z + 0.02) * P.kH, e = -0.04 * (P.kick.i ? 1 : -1) * P.kH, s = sin(P.yaw), c = cos(P.yaw); x = P.x + s * d + c * e; z = P.z + c * d - s * e; y = R; }      // (under their sole)
       else if (M.act !== 'skill' && !(M.sig > 0 && M.sk === 'charge')) { const g = P.g, ph = g.ph - 0.5 + (1 - g.duty) * 0.3, u = ph - Math.floor(ph), v = P.sp, push = clamp(0.03 + v * 0.05, 0, 0.32) * ramp(v, 0.4, 1.4), d = (0.36 + 4 * u * (1 - u) * push) * P.kH + 0.05, s = sin(P.yaw), c = cos(P.yaw), sd = 0.07 * P.kH; x = P.x + s * d - c * sd; z = P.z + c * d + s * sd; y = R; }
-      else if (M.sig > 0 && M.sk === 'charge' && P.palm) { x = (P.palm.L.x + P.palm.R.x) / 2; y = P.palm.R.y; z = (P.palm.L.z + P.palm.R.z) / 2; const s = sin(P.yaw), c = cos(P.yaw); x = P.palm.R.x + s * 0.02 + c * 0.05; z = P.palm.R.z + c * 0.02 - s * 0.05; }
+      else if (M.sig > 0 && M.sk === 'charge' && P.palm) { x = (P.palm.L.x + P.palm.R.x) / 2; y = P.palm.R.y; z = (P.palm.L.z + P.palm.R.z) / 2; const s = sin(P.yaw), c = cos(P.yaw); x = P.palm.R.x + s * 0.01 + c * 0.09; y += 0.05; z = P.palm.R.z + c * 0.01 - s * 0.09; }
     }
     if (B.first || hypot(x - B.x, z - B.z) > 9) { B.first = false; B.ex = B.ey = B.ez = 0; B.owner = o; } else if (o !== B.owner || (o >= 0 && (M.act === 'skill') !== B.skill)) { if (B.owner >= 0 && o < 0) { const w = m.men[B.owner]; if (w && (w.act === 'kick' || w.act === 'pass' || w.act === 'throw') && w.t < 0.05) B.hold = 0.05 - w.t; } B.ex = B.x - x; B.ey = B.y - y; B.ez = B.z - z; B.owner = o; B.fast = o < 0; } B.skill = o >= 0 && M.act === 'skill';
     if (B.hold > 0) { B.hold -= dt; B.ex = B.x - x + (B.vx || 0) * dt * 0.4; B.ey = B.y - y; B.ez = B.z - z + (B.vz || 0) * dt * 0.4; } else { const k = exp(-dt * (o >= 0 ? 13 : 20)); B.ex *= k; B.ey *= k; B.ez *= k; }
