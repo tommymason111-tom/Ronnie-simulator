@@ -1,7 +1,7 @@
 // 5-A-SIDE: THE VIEW (docs/fives.md). Draws a match's state (js/fives/sim.js) and never changes it: everybody's bodies (js/fives/anim.js), the
 // ball, the cameras, the replays (js/fives/replay.js), the crowd at the fence and the daft bits.
 //   const view = makeView({ scene, camera, renderer, people, crowd, place });      people[slot]: ten of the squad's avatars (RS.net.makeAvatar);
-//                                            crowd: who's watching, by name (js/fives/crowd.js: six of them at most)
+//                                            crowd: who's watching, by name, ref: who's reffing (js/fives/crowd.js: six of them at most, the ref included)
 //   await view.warm();                       // everything made ahead, a piece at a time, behind the line-up (nobody's drawn till then, or the first update)
 //   view.update(dt, match, meSlot);          // every frame. meSlot -1: just watching (as side 0)
 //   view.events(match.step(...));            // after every tick
@@ -50,9 +50,9 @@ const TR = 18;      // (the streak's points)
 // how each of them celebrates: one of their own emotes (js/emotes.js)
 const CHEER = { ronnie: 'drum', tommy: 'ball', chloe: 'ears', lewis: 'siu', harry: 'spike', aidan: 'drunk', noah: 'bellybounce', oliver: 'live', dylan: 'airguitar', connor: 'jig', ethan: 'hala', ian: 'abuse', alfie: 'topbins', aidanw: 'year', ben: 'windy', joe: 'worm' }, ROOM = { worm: 2.1, bellybounce: 2, ball: 1.7, topbins: 1.7, spike: 1.6 };      // (ROOM: how far off everybody stands for it)
 
-export const ON = { party: true, crowd: false, held: false, daft: false };      // (what's finished: each goes on as it's been looked at)
+export const ON = { party: true, crowd: true, held: false, daft: false };      // (what's finished: each goes on as it's been looked at)
 
-export function makeView({ scene, camera, renderer, people, crowd = [], place = null, opts = {}, cols = ['#ffa133', '#5cc8ff'] }) {
+export function makeView({ scene, camera, renderer, people, crowd = [], ref = null, place = null, opts = {}, cols = ['#ffa133', '#5cc8ff'] }) {
   const root = new THREE.Group(); root.name = 'fives'; scene.add(root); const mine = [];      // (mine: everything to let go of)
   const keep = (o) => { mine.push(o); return o; }, mesh = (g, m, o = 0) => { const x = new THREE.Mesh(keep(g), keep(m)); x.frustumCulled = false; x.renderOrder = o; root.add(x); return x; };
   const bodies = people.map((p, i) => (p ? new Body(p, i) : null)), ids = people.map(p => (p ? whoIs(p) : '')); people = [...people]; const fxWas = people.map(p => (p && p.c.fx ? p.c.fx.visible : null));
@@ -77,7 +77,7 @@ export function makeView({ scene, camera, renderer, people, crowd = [], place = 
   const trail = mesh(tg, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false }), 3); trail.visible = false; let trailT = 0, trailN = 0, hot = false;
 
   // what everybody's posing looks at: one, reused
-  const ctx = { play: false, owner: -1, bx: 0, by: R, bz: 0, bvy: 0, lookAt: -1, bodies, phase: '', goalBy: -1, scorer: -1, pt: 0, has: false }, V = { t: 0, me: -1, side: 0, match: null };
+  const ctx = { play: false, owner: -1, bx: 0, by: R, bz: 0, bvy: 0, lookAt: -1, bodies, phase: '', goalBy: -1, scorer: -1, pt: 0, has: false }, V = { t: 0, on: 0, me: -1, side: 0, match: null };
   const st = { warm: 0, warmWhat: '', piece: 0, pieceWhat: '' }, tape = new Tape(bodies.length); let bits = null, rp = null, back = null;
   // (what's thrown, held and dropped: made once play's on, out of sight, and only there once all of it's ready)
   let made = null; const things = async (Q) => {
@@ -89,7 +89,7 @@ export function makeView({ scene, camera, renderer, people, crowd = [], place = 
   for (const b of bodies) if (b) b.before = (o, m) => { if (bits) bits.hold(o, m); };
   // the crowd: where they stand (the place's own spots, behind the goals first: that's where the camera looks)
   const spots = ((place && place.spots && place.spots.crowd) || [-6.2, -3.4, 3.4, 6.1].flatMap(x => [[x, -14.9, 0], [x, 14.9, PI]])), by = (f, k) => spots.filter(f).sort((a, b) => k(a) - k(b)), A = by(q => q[1] < -14, q => abs(q[0])), Z = by(q => q[1] > 14, q => abs(q[0])), seat = []; for (let i = 0; i < 4; i++) for (const q of [A[i], Z[i]]) if (q) seat.push(q);
-  const fans = crowd.length && ON.crowd ? new Crowd(crowd, seat, FY) : null;
+  const fans = (crowd.length || ref) && ON.crowd ? new Crowd(crowd, seat, FY, ref) : null;
 
   // ---------------------------------------------------------------------------------------- the ball, as it's drawn
   // On somebody's foot it's rolled on by it: pushed out as their foot comes through (their gait's own step), caught up with by the next.
@@ -155,7 +155,7 @@ export function makeView({ scene, camera, renderer, people, crowd = [], place = 
     for (let i = 0; i < bodies.length; i++) { const o = bodies[i], w = m.men[i]; if (!o || !w || !o.ready) continue; o.step(dt, w, ctx); hands(o, w, b.owner === i); shade(o.x, o.z, o.clip && !o.sat ? 1.5 : 1.25, o.jump); const D = drawn.men[i]; D.x = o.x; D.z = o.z; D.act = w.act; D.rad = w.rad; D.out = w.out; if (w.sig > 0) ring(o.x, o.z, 0.62 + 0.07 * sin(V.t * 9), 0xffb300); }
     drawBall(dt, m); shade(B.x, B.z, 0.42, B.y - R);
     if (bits) { bits.update(dt, m, shade); if (m.scr && m.scr.t > 0.7) ring(m.scr.x, m.scr.z, 0.42 + 0.05 * sin(V.t * 6), 0xffffff); }
-    if (fans) fans.update(dt, ctx, shade);
+    if (fans) fans.update(dt, ctx, shade, m, !!rp);
     shadows.count = shI; shadows.instanceMatrix.needsUpdate = true;
   }
   const ringsOn = () => { rings.visible = rgI > 0; if (rgI) { rings.count = rgI; rings.instanceMatrix.needsUpdate = true; rings.instanceColor.needsUpdate = true; } };
@@ -170,11 +170,16 @@ export function makeView({ scene, camera, renderer, people, crowd = [], place = 
     // then the people, one at a time: measured, their moves gone through, their pictures and shaders, their body itself
     for (const [i, b] of all.entries()) { if (!b) continue; for (const t0 = performance.now(); !b.ready && !gone && performance.now() - t0 < 20000;) await Q.frame(); if (gone || !b.ready) continue; const id = whoIs(b.p);
       await Q.list('moves ' + id, b.prepare()); const l = await lods[i]; if (gone) return; await Q.do('bib ' + id, () => { wear(i, l); kit.level(dress[i], 1); }); const L = Q.meshes(b.r.group).filter(m => m.visible); await Q.pictures(id, L); await Q.shaders(id, L); await Q.list('body ' + id, b.rehearse(cx, cardOf(id).sig)); await Q.send(L); }
-    // whoever's at the fence
-    if (fans) { const c = await fans.load((k, f) => Q.do(k, f)); if (gone) return; if (c) { root.add(c); c.visible = false; const L = [c]; await Q.do('crowd map', () => renderer.initTexture(fans.map)); await Q.do('crowd poses', () => renderer.initTexture(fans.vat)); await Q.shaders('crowd', L); await Q.send(L); c.visible = true; } }
     if (bits) bits.clear(); for (const b of all) if (b) b.fresh();
-    if (ON.party) { CL.Q = new Warm(renderer, scene, camera, () => gone, true); st.steps2 = CL.Q.steps; for (const b of bodies) if (b && b.p.emote && b.p.emote.learnt === CHEER[whoIs(b.p)]) b.learnt = b.p.emote.learnt; const go = () => { CL.on = true; }; holdsFile().then(go, go); things(CL.Q).catch(e => console.warn('fives things', e)); }
+    { CL.Q = new Warm(renderer, scene, camera, () => gone, true); st.steps2 = CL.Q.steps; for (const b of bodies) if (b && b.p.emote && b.p.emote.learnt === CHEER[whoIs(b.p)]) b.learnt = b.p.emote.learnt; const go = () => { CL.on = true; }; if (ON.party) holdsFile().then(go, go); company(CL.Q).catch(e => console.warn('fives crowd', e)).then(() => things(CL.Q)).catch(e => console.warn('fives things', e)); }
     st.warm = Math.round(Q.longest * 10) / 10; st.warmWhat = Q.what;
+  }
+
+  // whoever's at the fence, and the ref: got ready behind the line-up too, but it never waits for them. Kicked off already: nothing in the first six seconds, then they're
+  // there from the next time the ball's out of play
+  async function company(Q) {
+    if (!fans) return; const hold = async () => { while (!gone && V.on > 0 && V.on < 6) await Q.frame(); }, c = await fans.load(async (k, f) => { await hold(); return Q.do(k, f); }); if (gone || !c) return; root.add(c); c.visible = false; const L = [c]; if (fans.card) { root.add(fans.card); L.push(fans.card); }
+    await hold(); await Q.do('crowd map', () => renderer.initTexture(fans.map)); await hold(); await Q.do('crowd poses', () => renderer.initTexture(fans.vat)); await hold(); await Q.shaders('crowd', L); await hold(); if (V.on > 0) await lull(); await Q.send(L); if (gone) return; c.visible = fans.in = true;
   }
 
   // ---- everybody's own celebration, got ready while the match is on: a piece a frame, as the lobby does it (js/emotes.js warmOne). The two big pieces
@@ -240,7 +245,7 @@ export function makeView({ scene, camera, renderer, people, crowd = [], place = 
       if (me && (V.askT = (V.askT || 0) - dt) <= 0) { V.askT = 0.1; const w = match.men[meSlot], i = w.in, ok = match.ball.owner === meSlot && match.phase === 'play' && match.mate, q = ok ? match.mate(w, i ? i.mx : 0, i ? i.mz : 0) : null; V.to = q ? q.slot : -1; } const T = me && V.to >= 0 ? bodies[V.to] : null; arrow.visible = !!T && match.phase === 'play' && match.ball.owner === meSlot;
       aimCam(dt, match); levels(); if (arrow.visible) { arrow.position.set(T.x, T.r.height + 0.34 + 0.05 * sin(V.t * 7), T.z); camera.getWorldQuaternion(arrow.quaternion); }
     },
-    events(list) { for (const e of list) { const b = e.slot >= 0 ? bodies[e.slot] : null; if (e.k === 'shot') { hot = !!e.rocket || e.v > 27; tape.shot(e.slot); } else if (e.k === 'goal') { tape.goal(e.own ? -1 : e.slot); if (bits) bits.goal(e.side, 0, B.z); } else if (e.k === 'full' && bits && e.won >= 0) for (const s of [-2, 0, 2]) bits.burst(s, 0.4, (e.won ? -1 : 1) * 2.4, 40, [cols[e.won], '#ffffff', '#ffe14a'], 8, 1.6); else if (e.k === 'sig' && e.kind === 'flop' && b) b.flop = true; else if (e.k === 'barge' && b && bodies[e.on]) { const o = bodies[e.on]; b.bargeS = sin(atan2(o.x - b.x, o.z - b.z) - b.yaw) >= 0 ? 1 : -1; } } },
+    events(list) { for (const e of list) { if (fans && V.match) fans.on(e, V.match); const b = e.slot >= 0 ? bodies[e.slot] : null; if (e.k === 'shot') { hot = !!e.rocket || e.v > 27; tape.shot(e.slot); } else if (e.k === 'goal') { tape.goal(e.own ? -1 : e.slot); if (bits) bits.goal(e.side, 0, B.z); } else if (e.k === 'full' && bits && e.won >= 0) for (const s of [-2, 0, 2]) bits.burst(s, 0.4, (e.won ? -1 : 1) * 2.4, 40, [cols[e.won], '#ffffff', '#ffe14a'], 8, 1.6); else if (e.k === 'sig' && e.kind === 'flop' && b) b.flop = true; else if (e.k === 'barge' && b && bodies[e.on]) { const o = bodies[e.on]; b.bargeS = sin(atan2(o.x - b.x, o.z - b.z) - b.yaw) >= 0 ? 1 : -1; } } },
     look(kind) { cam.force = kind || null; cam.first = !kind; },
     screen(slot, out, up = 0.28) { const o = bodies[slot]; if (!o) return null; out.set(o.x, o.headY + up, o.z).project(camera); out.x = out.x * 0.5 + 0.5; out.y = 0.5 - out.y * 0.5; return out; },
     warm() { return warming || (warming = warm().catch(e => console.warn('fives warm', e))); },
