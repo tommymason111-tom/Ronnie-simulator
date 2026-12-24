@@ -146,7 +146,7 @@ export class Music {
     this.button.position.set(...S.button); scene.add(this.button); this.drawButton();
     this.srcPos = new THREE.Vector3(...(S.source || S.button));
   }
-  drawButton() {
+  drawButton() { if (!this.btnCv) return;      // (a place with no music button: the cage)
     const g = this.btnCv.getContext('2d'), st = this.state, on = st.playing && st.key, inf = on ? this.info(st.key) : null, sig = on ? 'p' + st.key : 'idle';
     if (sig === this.btnSig) return; this.btnSig = sig;
     g.clearRect(0, 0, 320, 128);

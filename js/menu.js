@@ -680,6 +680,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     { id: 'garden', ico: '\uE029', name: "LEWIS'S HOUSE", desc: 'A sunny back garden. Ian is on the barbecue. Lewy is fetching plates.', bg: 'linear-gradient(160deg,#4aa8f0,#5a9a36)', props: ['\uE000', '\uE034', '\uE035', '\uE08E', '\uE08B'] },
     { id: 'shop', ico: '\uE00C', name: 'LIDL', desc: 'Aisles, the middle aisle, the bakery and a wall of MONSTER.', bg: 'linear-gradient(160deg,#1e4ea8,#ffd400)', props: ['\uE00C', '\uE03A', '\uE03F', '\uE036', '\uE0A9'] },
     { id: 'restaurant', ico: '\uE02A', name: 'LA GRANDE PORTION', desc: 'Fancy dinner. Date night with Chloe (and the lads at the other tables).', bg: 'linear-gradient(160deg,#5a0f18,#1a0508)', props: ['\uE02A', '\uE013', '\uE091', '\uE037', '\uE06E'] },
+    { id: 'cage', ico: '\uE08E', name: 'THE CAGE', desc: 'A fenced five-a-side pitch behind the leisure centre. Floodlights, a tea hut, and the sea.', bg: 'linear-gradient(160deg,#1f3f8a,#1d6d3b)', props: ['\uE08E', '\uE013', '\uE03F', '\uE08E', '\uE002'] },
     { id: 'bedroom', ico: '\uE02B', name: "RONNIE'S BEDROOM", desc: 'Where it all begins. Small, cosy, full of cans.', bg: 'linear-gradient(160deg,#3a2a6a,#1f4fbf)', props: ['\uE02B', '\uE03F', '\uE074', '\uE033', '\uE03F'] },
   ];
   // (developer mode's own map: never on the normal place picker)
@@ -695,15 +696,16 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     { id: 'boss', ico: '\uE022', name: 'BOSS FIGHT', line: 'Bring down a giant mate', desc: 'A GIANT one of the lads drops out of the sky. Eat to power up, throw food to bring them down. Three phases, a new boss every time. On your own or everyone together.', stars: 3, who: 'Noah, Lewis, Chloe, Tommy (in turn)' },      // (BOSS FIGHT: boss.js)
     { id: 'prophunt', ico: '\uE01C', name: 'PROP HUNT', line: 'Hide as a keg, a bin, a gnome', n: '2-20', desc: 'Multiplayer only. Hide and seek where the hiders turn into things: a keg, a bin, a gnome. Seekers check anything that looks off, but the wrong thing costs them health. Taunt for points. Teams swap every round.', stars: 3, who: '2-12 players', mp: true },      // (PROP HUNT)
     { id: 'snd', ico: '\uE026', name: 'SEARCH & DESTROY', line: 'Plant or defuse THE BOMB', n: '1-20', desc: 'Multiplayer only. Two teams, one bomb, no respawns. Pick any gun you like every round (two of each type, free), find ammo boxes and health kits round the map, and plant or defuse THE BOMB. Full teams every time: the squad fill any empty seats as bots.', stars: 3, who: '1-12 players, the squad fill empty seats as bots', mp: true },      // (SEARCH AND DESTROY: snd.js)
+    { id: 'fives', ico: '\uE08E', name: '5-A-SIDE', line: 'Pick your five. Mind the pies', n: '1-20', desc: 'Five a side in the cage, under the lights. Pick your five from the squad, play four minutes, argue about it. Nutmegs, signature moves, pies on the pitch, dogs on the pitch. On your own (or in the Ronnie Cup), or everyone in the room at once with the squad filling the empty shirts.', stars: 2, who: 'The whole squad, five a side', place: 'cage' },      // (5-A-SIDE: js/fives/index.js)
     { id: 'roam', ico: '\uE07A', name: 'FREE ROAM', line: 'Look round. Nobody attacks', desc: 'Have a look round and explore. Everyone is here, but nobody attacks you. No timer.', stars: 0, who: 'Everyone (no attacks)' },
   ];
   // each place has its own games: Lidl is Supermarket Sweep, Lewis's is Ian's barbecue,
   // La Grande Portion is date night; the pub and the bedroom have the squad and the eat-off
-  const PLACE_MODES = { pub: ['everyone', 'runpub', 'imposter', 'boss', 'prophunt', 'snd', 'eatoff', 'roam'], bedroom: ['everyone', 'eatoff', 'roam'], shop: ['sweep', 'prophunt', 'snd', 'roam'], garden: ['bbq', 'boss', 'prophunt', 'snd', 'roam'], restaurant: ['date', 'roam'], grid: ['roam'] };
+  const PLACE_MODES = { pub: ['everyone', 'runpub', 'imposter', 'boss', 'prophunt', 'snd', 'eatoff', 'roam'], bedroom: ['everyone', 'eatoff', 'roam'], shop: ['sweep', 'prophunt', 'snd', 'roam'], garden: ['bbq', 'boss', 'prophunt', 'snd', 'roam'], restaurant: ['date', 'roam'], cage: ['fives'], grid: ['roam'] };
   // Run the Pub's three nights: how busy, how patient, how big the tips
   const RP_DIFF = { runpub1: ['\uE084', 'QUIET NIGHT'], runpub: ['\uE017', 'FRIDAY NIGHT'], runpub3: ['\uE062', 'CUP FINAL'] };
   const IMP_MIN = { 1: 3, 2: 7 };      // (Imposter: the fewest players for that many imposters, one for every three: imposter.js impsFor)
-  const GAME_IDS = ['everyone', 'runpub', 'runpub1', 'runpub3', 'sweep', 'bbq', 'date', 'bulkoff', 'bulkoff2', 'bulkoffr', 'imposter', 'imposter2', 'boss', 'prophunt', 'snd', 'roam', 'roam0'];
+  const GAME_IDS = ['everyone', 'runpub', 'runpub1', 'runpub3', 'sweep', 'bbq', 'date', 'bulkoff', 'bulkoff2', 'bulkoffr', 'imposter', 'imposter2', 'boss', 'prophunt', 'snd', 'fives', 'roam', 'roam0'];
   const cardOf = (id) => id === 'runpub1' || id === 'runpub3' ? 'runpub' : id === 'bulkoff' || id === 'bulkoff2' || id === 'bulkoffr' ? 'eatoff' : id === 'imposter2' ? 'imposter' : id === 'roam0' ? 'roam' : id;      // the eat-off card covers 1P and 2P
   const modeInfo = (id) => { const m = MODES.find(x => x.id === cardOf(id)); return cardOf(id) === 'runpub' ? { ...m, name: 'RUN THE PUB · ' + RP_DIFF[id][1] } : id === 'bulkoff' ? { ...m, ico: '\uE00B', name: 'EAT-OFF · 1 PLAYER' } : id === 'bulkoff2' ? { ...m, ico: '\uE02C', name: 'EAT-OFF · 2 PLAYERS' } : id === 'bulkoffr' ? { ...m, ico: '\uE015', name: 'RANKED EAT-OFF', desc: 'Everyone in the room at once: 60 seconds, most eaten wins, and your online rating goes up or down.' } : id === 'imposter' ? { ...m, name: 'IMPOSTER · 1 IMPOSTER' } : /^imposter[234]$/.test(id) ? { ...m, name: `IMPOSTER · ${id.slice(8)} IMPOSTERS`, nv: `${IMP_MIN[id.slice(8)]}-20` } : id === 'roam' ? { ...m, name: 'FREE ROAM · WITH THE SQUAD' } : id === 'roam0' ? { ...m, ico: '\uE079', name: 'FREE ROAM · JUST YOU', desc: 'The place to yourself: no NPCs at all. Have a proper look round.' } : m; };
   const mpOn = () => !!(window.ronnieMP && window.ronnieMP.role);
@@ -727,7 +729,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   ];
   const RONNIE_LINES = ['Pass us that burger.', 'Mmm. MMMM.', 'Is there any more?', 'Go on then. One more.', 'Is that a burger?', 'One more. Just one.', "I'm not hungry. I'm BORED.", 'UNLEASH THE MONSTER!', 'Who ate my pie? ...oh. Me.', 'Five a day? FIVE A DAY.', 'Chelsea, pies and MONSTER.'];
   const ok = (m, p) => PLACE_MODES[p].includes(m.id) && (!m.mp || mpOn());
-  const PLACE_NAME = { restaurant: 'La Grande Portion', shop: 'Lidl', garden: "Lewis's House", pub: 'the Oysterfleet', bedroom: "Ronnie's bedroom" };
+  const PLACE_NAME = { restaurant: 'La Grande Portion', shop: 'Lidl', garden: "Lewis's House", pub: 'the Oysterfleet', bedroom: "Ronnie's bedroom", cage: 'the Cage' };
 
   const q = new URLSearchParams(location.search);
   // (developer mode lasts while you're in the game it started, through any reload of it (an update): it ends back here)
