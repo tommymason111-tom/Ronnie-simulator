@@ -617,7 +617,7 @@ async function statsIn(room, req) {
 const REC = { bites: [1e6, 8000], combo: [500], size: [10], veg: [1e5, 600], drinks: [2e5, 1500], tvs: [2e4, 200], tommy: [1e5, 900], walk: [5e7, 40000], squad: [1e5, 40], runpub: [1e5, 30], served: [5e5, 900], carded: [5e4, 200],
   fights: [5e4, 200], night: [5000], sneak: [1e5, 1200], raid: [1e5, 900], busted: [1e4, 120], ko: [5e4, 60], trolley: [200000], score: [6000], eatw: [1e5, 40], impw: [1e5, 30], impi: [1e5, 30], jobs: [1e5, 240],
   hid: [5e4, 100], finds: [1e5, 240], phw: [1e5, 30], bossw: [1e5, 40], pl: [5e4, 90], df: [5e4, 90],
-  fvp: [1e5, 30], fvw: [1e5, 30], fvg: [1e5, 300], fva: [1e5, 240], fvm: [1e5, 300], fvs: [1e5, 360] };      // (5-A-SIDE: matches, wins, goals, assists, megs, saves. A heartbeat's `rec: 2` says these are taken)
+  fvp: [1e5, 30], fvw: [1e5, 30], fvg: [1e5, 300], fva: [1e5, 240], fvm: [1e5, 300], fvs: [1e5, 360], plat: [1, 0] };      // (5-A-SIDE: matches, wins, goals, assists, megs, saves; plat 1: they've had the platinum. A heartbeat's `rec: 2` says these are taken)
 const REC_GUNS = ['ketchup', 'brown', 'mustard', 'cheese', 'beans', 'monstor', 'baguette', 'sausage', 'gravy', 'scotch', 'rpg', 'flamer', 'xbow'];
 // (a gun's: kills, headshots, lives with two or more, rounds won with a kill from it, bombs planted or defused with it out, most kills in one life)
 const GUN_TOP = [1e5, 1e5, 5e4, 5e4, 5e4, 20], GUN_HOUR = [400, 300, 120, 90, 90, 0], REC_HOURS = 336, REC_DEVS = 80;

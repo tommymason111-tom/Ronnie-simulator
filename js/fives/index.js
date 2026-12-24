@@ -9,7 +9,7 @@ import { makeHud, loadCss, nameOf, COL } from './hud.js';
 import { makeTags } from './tags.js';
 import { makeSounds } from './sound.js';
 import { LINES } from './lines.js';
-import { readPad, onPad, rumble } from './pad.js';
+import { readPad, onPad, rumble, padDir, padMenu } from './pad.js';
 import { sfx, audioCtx, initAudio } from '../audio.js';
 import { narrator } from '../narrator.js';
 import { fetchFives } from '../voices.js';
@@ -172,16 +172,22 @@ class Fives {
   // you're somebody else now: whatever the last one was in the middle of holding is forgotten
   wear(s) { if (s === this.me) return; const m = this.match, o = this.me >= 0 ? m.men[this.me] : null; if (o && !this.room) { o.hs = o.hp = 0; o.ht = o.hk = o.hg = 0; } this.me = s; if (s >= 0) this.side = s >= 5 ? 1 : 0; }
   key(e, d) { if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName) || this.state === '' || document.body.classList.contains('paused')) return; const K = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', KeyJ: 'pass', Space: 'pass', KeyK: 'shoot', KeyL: 'tackle', KeyI: 'sig', KeyU: 'skill', ShiftLeft: 'sprint', ShiftRight: 'sprint' }[e.code]; if (!K || this.state !== 'match') return; e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat) return; const C = this.C;
-    if (K.length === 1) { d ? C.keys.add(K) : C.keys.delete(K); C.kx = (C.keys.has('r') ? 1 : 0) - (C.keys.has('l') ? 1 : 0); C.ky = (C.keys.has('u') ? 1 : 0) - (C.keys.has('d') ? 1 : 0); return; } this.hud.press(K, d); if (K === 'sprint') { if (d) { const n = performance.now(); if (n - C.last < 320 && this.hasBall()) C.skill = 2; C.last = n; } C.kSprint = d; return; } d ? this.down(K) : this.up(K); if (d && K === 'pass' && this.waiting4()) this.skip(); }
-  padKey(k, d) { if (document.body.classList.contains('paused')) { if (k === 'start' && d) { const r = document.getElementById('resume') || document.querySelector('#pause [id*=resume]'); if (r) r.click(); } return; } if (k === 'start') { if (d) this.g.pause(); return; } if (this.hud.scr) { if (d) this.hud.nav(k); return; } if (this.state !== 'match') return; if (d && this.waiting4() && (k === 'a' || k === 'b')) { this.skip(); return; }
-    const C = this.C; if (k === 'a') { this.hud.press('pass', d); d ? this.down('pass') : this.up('pass'); } else if (k === 'b') { this.hud.press('shoot', d); d ? this.down('shoot') : this.up('shoot'); } else if (k === 'x') { this.hud.press('tackle', d); if (d) this.down('tackle'); } else if (k === 'y') { if (d) { C.pass.on = false; C.pass.rel = true; C.pass.t = 0.32; } } else if (k === 'l1') { if (d && !this.room) this.nextMan(); } else if (k === 'r1') { this.hud.press('sig', d); if (d) this.down('sig'); } else if (k === 'l2') { if (d) C.skill = 2; } else if (k === 'r2') { this.hud.press('sprint', d); C.pSprint = d; } }
+    if (K.length === 1) { d ? C.keys.add(K) : C.keys.delete(K); C.kx = (C.keys.has('r') ? 1 : 0) - (C.keys.has('l') ? 1 : 0); C.ky = (C.keys.has('u') ? 1 : 0) - (C.keys.has('d') ? 1 : 0); return; } this.hud.press(K, d); if (K === 'sprint') { this.sprintOn(d); C.kSprint = d; return; } d ? this.down(K) : this.up(K); if (d && K === 'pass' && this.waiting4()) this.skip(); }
+  // the pause menu, worked with the controller. (On your own nothing moves on while it's up, so main.js has it read here instead)
+  padPause(k) { const R = document.getElementById('pause'), at = [...R.querySelectorAll('.pback')].find(b => b.offsetWidth), on = document.getElementById('pause-resume'); if (k === 'start') on.click(); else padMenu(R, k, () => (at || on).click(), '#pause-resume'); }
+  resting() { const p = readPad(); this.padSeen(p); if (p) { const d = padDir(); if (d) this.padPause(d); } }
+  // whose buttons are up: the controller's from when it's used, till somebody touches the screen or it goes
+  padSeen(p) { const k = p && p.used > this.fingerT ? p.kind : ''; this.hud.pad(k); if (this.padB !== !!k) { this.padB = !!k; document.body.classList.toggle('padnav', !!k); } }
+  sprintOn(d) { const C = this.C; if (d) { const n = performance.now(); if (n - C.last < 320 && this.hasBall()) C.skill = 2; C.last = n; } }
+  padKey(k, d) { if (document.body.classList.contains('paused')) { if (d) this.padPause(k); return; } if (k === 'start') { if (d) this.g.pause(); return; } if (this.hud.scr) { if (d) this.hud.nav(k); return; } if (this.state !== 'match') return; if (d && this.waiting4() && (k === 'a' || k === 'b')) { this.skip(); return; }
+    const C = this.C; if (k === 'a') { this.hud.press('pass', d); d ? this.down('pass') : this.up('pass'); } else if (k === 'b') { this.hud.press('shoot', d); d ? this.down('shoot') : this.up('shoot'); } else if (k === 'x') { this.hud.press('tackle', d); if (d) this.down('tackle'); } else if (k === 'y') { if (d) { C.pass.on = false; C.pass.rel = true; C.pass.t = 0.32; } } else if (k === 'l1') { if (d && !this.room) this.nextMan(); } else if (k === 'r1') { this.hud.press('sig', d); if (d) this.down('sig'); } else if (k === 'l2') { if (d) C.skill = 2; } else if (k === 'r2') { this.hud.press('sprint', d); this.sprintOn(d); C.pSprint = d; } }
   // a swipe: a penalty (across: where, how far: how hard), or a dive. Any other time it's a tap to get on with it
   swipe(dx, dy, ms) { const m = this.match; if (!m) return; if (m.phase === 'pens') { const p = m.pen; if (abs(dx) + abs(dy) < 0.04) return; if (p.tk === this.me) { if (p.state === 'aim') this.sw = { x: max(-1, min(1, dx * 3.2)), t: 0.3 + min(0.55, max(0, dy) * 1.5) + (ms < 130 ? 0.12 : 0), n: 0 }; } else this.sw = { x: abs(dx) < 0.07 ? 0 : Math.sign(dx), t: 0, n: 0 }; return; } this.skip(); }
   waiting4() { const m = this.match; return !!m && (m.phase === 'goal' || !!this.replay); }
   skip() { const m = this.match; if (!m) return; if (this.replay) { this.endReplay(); return; } if (m.phase === 'goal' && m.pt > 0.8 && !this.room) m.skip(); }
   // this step's buttons, as the match wants them (the way you see the pitch turned into the way it lies)
   input() {
-    const C = this.C, I = this.I, p = this.padNow, s = this.side ? -1 : 1, m = this.match; let x = C.x, y = C.y; if (C.kx || C.ky) { const l = hypot(C.kx, C.ky); x = C.kx / l; y = C.ky / l; } if (p && (p.lx || p.ly)) { x = p.lx; y = -p.ly; }
+    const C = this.C, I = this.I, p = this.padNow, s = this.side ? -1 : 1, m = this.match; let x = C.x, y = C.y; if (C.kx || C.ky) { const l = hypot(C.kx, C.ky); x = C.kx / l; y = C.ky / l; } if (p) { const b = p.b, dx = (b.right ? 1 : 0) - (b.left ? 1 : 0), dy = (b.up ? 1 : 0) - (b.down ? 1 : 0); if (p.lx || p.ly) { x = p.lx; y = -p.ly; } else if (dx || dy) { const l = hypot(dx, dy); x = dx / l; y = dy / l; } }
     if (this.quiet) { I.mx = I.mz = I.sprint = I.pass = I.shoot = I.tackle = I.skill = I.sig = 0; return I; }
     if (!x && !y && !C.x && !C.y) C.sprint = false; I.sprint = C.sprint || C.far || C.kSprint || C.pSprint ? 1 : 0;
     for (const k of ['pass', 'shoot']) { const h = C[k]; if (h.on) { h.t += DT; I[k] = h.t; } else if (h.rel) { if (h.t < DT) { h.t = 0.05; I[k] = 0.05; } else if (h.rel === true) { I[k] = h.t; h.rel = 1; } else { I[k] = 0; h.t = 0; h.rel = false; } } else I[k] = 0; }
@@ -192,7 +198,7 @@ class Fives {
 
   // ---------------------------------------------------------------- every frame
   update(dt) {
-    this.t += dt; this.st += dt; const p = this.padNow = readPad(), H = this.hud; H.pad(p && performance.now() - p.used < 20000 ? p.kind : ''); this.quiet = document.body.classList.contains('paused');
+    this.t += dt; this.st += dt; const p = this.padNow = readPad(), H = this.hud; this.padSeen(p); this.quiet = document.body.classList.contains('paused'); if (p && (this.quiet || H.scr)) { const d = padDir(); if (d) this.quiet ? this.padPause(d) : H.nav(d); }
     if (this.state === 'pick') { if (this.room) { if (!this.g.net.host) { this.join(); return; } if (this.tellAt && this.t > this.tellAt) this.tellSides(); if ((this.lt = (this.lt || 0) + dt) > 1) { this.lt = 0; this.crew(); } } if (this.turn === 1 && this.t > this.pickAt) this.theirPick(); this.ahead(); return; } if (this.state === 'wait' || this.state === 'cup') { this.ahead(); return; }
     if (this.state === 'line') { this.prepare(); if (this.ready_) { H.lineReady('KICK OFF'); if (this.st > (this.first ? 3.4 : 2.2)) this.kickOff(); } return; }
     if (this.state !== 'match' && this.state !== 'half' && this.state !== 'full') return; const m = this.match; if (!m) return; const shown = !(this.state === 'full' && this.covered); if (!shown) this.ahead();
@@ -262,7 +268,7 @@ class Fives {
       btns: this.cup ? [['leave', 'MAIN MENU'], ['cup', 'TO THE CUP', 'go']] : this.host ? [['leave', this.room ? 'LOBBY' : 'MAIN MENU'], ['sides', 'NEW SIDES'], ['again', 'AGAIN', 'go']] : [['leave', 'LOBBY']], wait: this.host ? '' : 'Again when the host says so' }); }
 
   dispose() {
-    if (BEHIND.rest === this.restFn) BEHIND.rest = null; this.endMatch(); this.unready(); if (this.N) this.N.dispose(); this.N = null; for (const p of this.people.values()) try { p.dispose(); } catch (e) { console.warn('fives people', e); } this.people.clear(); this.tags.dispose(); this.snd.dispose(); this.hud.dispose(); for (const f of this.offs) f(); const n = this.g.net; if (n && this.mk) n.makeAvatar = this.mk; this.g.player.rig.visible = true; document.body.classList.remove('fives'); this.state = ''; }
+    if (BEHIND.rest === this.restFn) BEHIND.rest = null; this.endMatch(); this.unready(); if (this.N) this.N.dispose(); this.N = null; for (const p of this.people.values()) try { p.dispose(); } catch (e) { console.warn('fives people', e); } this.people.clear(); this.tags.dispose(); this.snd.dispose(); this.hud.dispose(); for (const f of this.offs) f(); const n = this.g.net; if (n && this.mk) n.makeAvatar = this.mk; this.g.player.rig.visible = true; document.body.classList.remove('fives', 'padnav'); this.state = ''; }
 }
 // when a goal went in, as a football match says it: a half's 45 minutes whatever length was picked, then what's added on, and NEXT GOAL WINS after all that
 function minute(half, clock, len, late) { const n = max(1, ceil(clock * 45 / len)), b = half === 1 ? 0 : 45; return half === 3 ? `90+${late + max(1, ceil(clock / 4))}'` : n > 45 ? `${b + 45}+${n - 45}'` : `${b + n}'`; }
