@@ -29,7 +29,7 @@
 // copy goes with the first renderer that takes it, and whoever came second drew that person as a black shape (own, below).
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { roomLight } from './roomlight.js';
 import { SquadMember, SQUAD } from './squad.js';
 import { Tommy, TOMMY_DEF } from './tommy.js';
 import { modelFor, loadClips } from './rig.js';
@@ -57,7 +57,7 @@ export const emoteOf = (ch, i) => ((CHAR_EMOTES[ch] || [])[i] || {}).id;
 export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null } = {}) {
   const r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, stencil: true, powerPreference: 'high-performance' });      // (stencil: it shares the depth buffer's own 32 bits, so it costs nothing)
   r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; r.autoClear = false; r.setClearColor(0, 0);
-  const pm = new THREE.PMREMGenerator(r), envRT = pm.fromScene(new RoomEnvironment(), 0.04); pm.dispose();
+  let envRT = null; roomLight(r, () => dead).then(e => { envRT = e; }).catch(e => console.warn('lobby3d: no light', e));      // (nobody's made or drawn till it's there and the chip's done: the first picture on a cold phone stood the page still, 4 s of it on a slow machine)
   // (how this renderer lets go of a picture: found from a tiny one of its own. A skin's own dispose() would take it off the game's renderer too)
   const probe = new THREE.DataTexture(new Uint8Array(4), 1, 1); probe.needsUpdate = true; r.initTexture(probe); const letGo = (probe._listeners && probe._listeners.dispose || [])[0]; probe.dispose();
   const world = new CANNON.World(), men = new Map(), queue = []; let W = 1, H = 1, on = false, raf = 0, last = 0, dead = false, busy = false, ours = new Map(), told = () => {}, moved = () => {}, boxes = [], tread = null;
@@ -162,10 +162,10 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
     });
   }
   function frame(now) {
-    raf = on ? requestAnimationFrame(frame) : 0; if (!on || dead) return;
+    raf = on ? requestAnimationFrame(frame) : 0; if (!on || dead) return; if (!envRT) { last = now; return; }
     const dt = Math.min(0.25, Math.max(0.001, (now - last) / 1000)); last = now;      // (a real quarter of a second, not the game's twentieth: walking in, turning round and emotes take as long on a slow phone as on a quick one)
     if (queue.length && !busy) { const m = queue.shift(); if (men.get(m.id) === m && !m.gone) { busy = true; try { build(m); } catch (e) { console.warn('lobby3d', m.ch, e); m.bad = true; }
-      const wait = () => { if (dead || m.gone || m.bad || m.up || performance.now() - m.t0 > 20000) busy = false; else setTimeout(wait, 60); }; wait(); } }      // (one model at a time: a phone unpacks each in one go)
+      const wait = () => { if (dead || m.gone || m.bad || m.up || (m.hide && m.c.rag.mesh) || performance.now() - m.t0 > 20000) busy = false; else setTimeout(wait, 60); }; wait(); } }      // (one model at a time: a phone unpacks each in one go. Somebody out of sight is never up: the next one waited 20 s for them, gone to the locker as the lobby opened)
     r.clear();
     if (tread && (tread.t -= dt) <= 0) tread = null;
     const list = [...men.values()].filter(m => m.c && !m.bad && !m.hide).sort((a, b) => a.z - b.z), up = [];
@@ -193,10 +193,10 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
     ready: (id) => { const m = men.get(id); return !!(m && m.up && !m.bad); }, failed: (id) => { const m = men.get(id); return !!(m && m.bad); }, onReady(f) { told = f; }, onFrame(f) { moved = f; }, men, canvas,
     head(id) { const m = men.get(id); if (!m || !m.up || m.bad || m.hide || !m.c) return null; return seen(m, m.w, m.c.headPos(new THREE.Vector3())); }, behind(b) { boxes = b || []; }, people,
     size(w, h, ratio) { W = w; H = h; r.setPixelRatio(ratio); r.setSize(w, h, false); },
-    pause() { if (!on) return; on = false; cancelAnimationFrame(raf); raf = 0; for (const m of [...men.values()]) if (m.bye) drop(m); else S.stop(m.id); r.clear(); }, resume() { if (on || dead) return; on = true; last = performance.now(); raf = requestAnimationFrame(frame); },
+    pause() { if (!on) return; on = false; cancelAnimationFrame(raf); raf = 0; for (const m of [...men.values()]) if (m.bye) drop(m); else S.stop(m.id); if (envRT) r.clear(); }, resume() { if (on || dead) return; on = true; last = performance.now(); raf = requestAnimationFrame(frame); },
     dispose() { if (dead) return; S.pause(); dead = true; for (const k of ['addBodyEvent', 'removeBodyEvent']) if (world[k]) world[k].body = null;      // (the last body in and out of it, which cannon-es keeps, and their whole stage with them)
       const one = [...men.values()].find(m => m.sc); if (one && typeof WeakRef !== 'undefined') window.__lastStage = new WeakRef(one.sc);      // (main.js sweepUp: swept up before a game's built)
-      for (const m of [...men.values()]) drop(m); queue.length = 0; for (const f of flats.values()) if (f.ok) { f.tex.dispose(); f.mesh.geometry.dispose(); f.mesh.material.dispose(); } flats.clear(); envRT.dispose(); canvas.removeEventListener('webglcontextlost', onLost);
+      for (const m of [...men.values()]) drop(m); queue.length = 0; for (const f of flats.values()) if (f.ok) { f.tex.dispose(); f.mesh.geometry.dispose(); f.mesh.material.dispose(); } flats.clear(); if (envRT) envRT.dispose(); canvas.removeEventListener('webglcontextlost', onLost);
       canvas.width = canvas.height = 1; r.dispose(); try { r.forceContextLoss(); } catch (e) { /* already lost */ } forgetWorld(); },      // (the canvas made tiny FIRST: once its context's lost, an iPhone keeps the picture it had, ~50MB, till it gets round to the canvas)
     // (the tests: how bright somebody is, drawn this moment, from their knees to the top of their head. 0-255; a black shape is under 10)
     lit(id) { const m = men.get(id), g = r.getContext(), k = r.getPixelRatio(), w = Math.round(0.24 * m.k * k), h = Math.round(1.1 * m.k * k), px = new Uint8Array(w * h * 4), cam = aim(m, m.w, m.cam, upCam); r.clear(); r.render(m.sc, cam); g.readPixels(Math.round(m.x * k - w / 2), Math.round((H - m.y + 0.55 * m.k) * k), w, h, g.RGBA, g.UNSIGNED_BYTE, px); let n = 0, t = 0; for (let i = 0; i < px.length; i += 4) if (px[i + 3] > 200) { n++; t += px[i] + px[i + 1] + px[i + 2]; } return n ? Math.round(t / n / 3) : -1; },
