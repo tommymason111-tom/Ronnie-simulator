@@ -2,7 +2,7 @@
 // (pick your five, options, the line-up, half time, the Cup, full time). css/fives.css is its look. js/fives/index.js runs it.
 // The page is only written to when something's changed, and nothing on it's measured as you play: sizes are read when the screen turns.
 import { cardOf, overall, STAT, LEVELS } from './data.js';
-import { glyph } from './pad.js';
+import { glyph, padMenu } from './pad.js';
 export const NAME = { ronnie: 'RONNIE', tommy: 'TOMMY', chloe: 'CHLOE', lewis: 'LEWIS', harry: 'HARRY', aidan: 'AIDAN O', noah: 'NOAH', oliver: 'OLIVER', dylan: 'DYLAN', connor: 'CONNOR', ethan: 'ETHAN', ian: 'IAN', alfie: 'ALFIE', aidanw: 'AIDAN W', ben: 'BEN', joe: 'JOE' };
 export const nameOf = (id) => NAME[id] || String(id || '?').toUpperCase();
 export const COL = ['#ffa133', '#5cc8ff'];      // (the bibs: side 0, side 1)
@@ -44,7 +44,9 @@ export function makeHud(o) {
 
   // ---- the full screens. Every button on them says what it does in data-a ("name" or "name:value")
   on(E.scr, 'click', (e) => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const a = b.dataset.a, i = a.indexOf(':'); o.blip(b.classList.contains('go')); o.act(i < 0 ? a : a.slice(0, i), i < 0 ? null : a.slice(i + 1)); });
-  let scr = ''; const show = (k, html) => { scr = k; E.scr.hidden = !k; el.dataset.scr = k; document.body.classList.toggle('fives-scr', !!k); if (k) { E.scr.className = 'fv-scr s-' + k; if (html != null) E.scr.innerHTML = html; if (el.classList.contains('pad')) focusFirst(); } else E.scr.innerHTML = ''; };
+  // (which button the controller's on: kept here, not read off the page, since a press on a phone moves the focus to haptics.js's own switch)
+  let scr = '', shownAt = 0, spot = ''; E.scr.addEventListener('focusin', (e) => { spot = e.target.dataset.a || ''; });
+  const show = (k, html) => { const was = k && k === scr ? spot : ''; if (k !== scr) shownAt = performance.now(); scr = k; E.scr.hidden = !k; el.dataset.scr = k; document.body.classList.toggle('fives-scr', !!k); if (k) { E.scr.className = 'fv-scr s-' + k; if (html != null) E.scr.innerHTML = html; if (el.classList.contains('pad')) { const b = was && E.scr.querySelector(`[data-a="${CSS.escape(was)}"]:not(:disabled)`); if (b) b.focus({ preventScroll: true }); else focusFirst(); } } else E.scr.innerHTML = ''; };
   const focusFirst = () => { const b = E.scr.querySelector('.go:not(:disabled)') || E.scr.querySelector('[data-a]'); if (b) b.focus({ preventScroll: true }); };
   const cell = (a) => `<button type="button" class="fv-c" data-a="${a}"><span class="ph"><img alt="" draggable="false"></span><b></b><em></em></button>`;
   const fill = (b, id, x = {}) => { const k = `${id}|${x.sel ? 1 : 0}|${x.who || ''}|${x.off ? 1 : 0}|${x.me ? 1 : 0}`; if (b._k === k) return; b._k = k; b.classList.toggle('none', !id); b.classList.toggle('sel', !!x.sel); b.classList.toggle('me', !!x.me); b.disabled = !!x.off; const [ph, n, r] = b.children, im = ph.firstChild; if (id) { if (im.dataset.id !== id) { im.dataset.id = id; im.src = face(id); } n.textContent = x.who || nameOf(id); r.textContent = overall(id); b.setAttribute('aria-label', `${x.who || nameOf(id)}, ${overall(id)}`); } else { im.removeAttribute('src'); delete im.dataset.id; n.textContent = '?'; r.textContent = ''; } };
@@ -98,8 +100,8 @@ ${row('SCRAN', 'pies and cans over the fence', seg('scran', YN, +p.scran))}${row
     wait(t, sub) { show('wait', `<div class="bx">${ic('ball')}<h1>${esc(t)}</h1><p>${esc(sub)}</p></div>`); },
     hide() { if (scr) show(''); },
     // a controller on a full screen: up down left right moves to the nearest button that way, a presses it, b goes back
-    nav(k) { if (!scr) return; const c = document.activeElement && E.scr.contains(document.activeElement) ? document.activeElement : null; if (k === 'a') { if (c) c.click(); else focusFirst(); return; } if (k === 'b') { const b = E.scr.querySelector('.bk[data-a]'); if (b) b.click(); return; } if (!c) { focusFirst(); return; }
-      const V = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[k]; if (!V) return; const a = c.getBoundingClientRect(), x = a.left + a.width / 2, y = a.top + a.height / 2; let best = null, bs = 1e9; for (const b of E.scr.querySelectorAll('[data-a]:not(:disabled)')) { if (b === c || b.hidden) continue; const r = b.getBoundingClientRect(); if (!r.width) continue; const dx = r.left + r.width / 2 - x, dy = r.top + r.height / 2 - y, f = dx * V[0] + dy * V[1], s = Math.abs(dx * V[1]) + Math.abs(dy * V[0]); if (f > 6 && f + s * 2 < bs) { bs = f + s * 2; best = b; } } if (best) best.focus(); },
+    // (worked with a controller. Still thumping the button from the match as a screen comes up isn't an answer to it)
+    nav(k) { if (!scr || (k === 'a' && performance.now() - shownAt < 450)) return; const b = E.scr.querySelector('.bk[data-a]'); padMenu(E.scr, k, () => { if (b) b.click(); }, '.go'); },
     dispose() { dead = true; for (const f of off) f(); clearTimeout(E.msg._o); clearTimeout(E.cap._o); el.remove(); document.body.classList.remove('fives-scr'); } };
   function bump(e) { e.classList.remove('bp'); requestAnimationFrame(() => e.classList.add('bp')); }
   size(); H.pad(''); H.mode(''); return H;
