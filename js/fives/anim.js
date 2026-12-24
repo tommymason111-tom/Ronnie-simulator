@@ -36,7 +36,9 @@ const POSES = {
   fb1: { p: [-28, 0, 0], c: [-18, 0, 0], h: [12, 0, 0], al: [0.8, 0.1, 0.55, 0.55, 0.5, 0.6], ar: [-0.8, 0, 0.6, -0.5, 0.5, 0.7], ll: [0.1, -0.75, 0.7, 0.05, -0.8, 0.6], lr: [-0.05, -1, 0.15, -0.05, -0.9, -0.2] },
   fb2: { p: [-60, 0, 0], c: [-42, 0, 0], h: [-2, 0, 0], al: [0.9, -0.45, -0.2, 0.7, -0.7, 0.1], ll: [0.15, 0.3, 1, 0.1, -0.15, 1], lr: [-0.12, 0.12, 1, -0.1, -0.6, 0.8] },
   fb3: { p: [-88, 0, 0], c: [-85, 0, 0], h: [-74, -22, 0], al: [0.9, -0.1, -0.3, 0.75, -0.1, -0.6], ar: [-0.95, -0.1, 0.1, -0.9, -0.08, 0.4], ll: [0.12, 0.5, 0.85, 0.08, -0.85, 0.5], lr: [-0.15, -0.02, 1, -0.2, -0.04, 1], fr: 0.4 },
-  bu1: { p: [-28, 0, 0], c: [2, 0, 0], h: [10, 0, 0], al: [0.35, -0.85, -0.45, 0.25, -0.95, -0.15], ar: [-0.3, -0.7, 0.4, -0.08, -0.25, 0.95], ll: [0.12, 0.35, 0.95, 0.05, -0.9, 0.45], lr: [-0.2, 0.05, 1, -0.1, -0.8, 0.65] },
+  // (sat up, the seat on the floor and both feet flat by it; then rocked forward over them into a squat: the seat never hangs in the air on the way)
+  bu1: { p: [-24, 0, 0], c: [6, 0, 0], h: [10, 0, 0], al: [0.35, -0.85, -0.45, 0.25, -0.95, -0.15], ar: [-0.3, -0.7, 0.4, -0.08, -0.25, 0.95], ll: [0.16, 0.76, 0.62, 0.05, -0.9, 0.42], lr: [-0.22, 0.7, 0.68, -0.1, -0.85, 0.52] },
+  bu2: { p: [30, 0, 0], c: [44, 0, 0], h: [8, 0, 0], al: [0.25, -0.75, 0.6, 0.04, -0.6, 0.8], ar: [-0.3, -0.8, 0.5, -0.1, -0.7, 0.7], ll: [0.18, 0.3, 0.94, 0.06, -0.95, -0.3], lr: [-0.22, 0.28, 0.94, -0.1, -0.93, -0.35] },
   // ...and over and over (tucked, lying: turned about the way they went)
   ro: { p: [86, 0, 0], c: [80, 0, 0], h: [70, 0, 0], al: [0.35, -0.6, 0.6, -0.35, -0.75, 0.5], ll: [0.1, -0.5, -0.9, 0.08, 0.1, -1], lr: [-0.1, -0.35, -0.95, -0.08, 0.2, -1], fl: 0.5, fr: 0.5 },
   // THE KNEE. Down in instalments, then hold it and roll about
@@ -83,7 +85,7 @@ const CLIPS = {
   fallR: { k: [[0.14, 'ff1', 'i'], [0.32, 'ro', 'l'], [0.44, 'ro+90', 'l'], [0.56, 'ro+180', 'l'], [0.7, 'ro+270', 'l'], [0.9, 'ff3', 'o']], m: 1 },
   flop: { k: [[0.16, 'fk0', 'o'], [0.34, 'fk0', 'l'], [0.52, 'fb2', 'i'], [0.68, 'fk1', 'o'], [0.95, 'fk1+28', 's'], [1.3, 'fk1-28', 's'], [1.65, 'fk1+22', 's'], [2, 'fk1', 's']] },
   upF: { k: [[0.18, 'fu1', 's'], [0.34, 'fu2', 's'], [0.46, 'fu3', 's'], [0.56, 'stand', 's']] },
-  upB: { k: [[0.17, 'bu1', 's'], [0.34, 'fu2', 's'], [0.46, 'fu3', 's'], [0.56, 'stand', 's']] },
+  upB: { k: [[0.16, 'bu1', 's'], [0.32, 'bu2', 's'], [0.45, 'fu3', 's'], [0.56, 'stand', 's']] },
   slide: { k: [[0.12, 'sl1', 'o'], [0.26, 'sl2', 's'], [0.55, 'sl2', 'l'], [0.76, 'sl3', 's'], [0.95, 'stand', 's']], m: 1 },
   dive: { k: [[0.07, 'dv0', 'o'], [0.26, 'dv1', 's'], [0.46, 'dv2', 's'], [0.68, 'dv3', 'o'], [0.95, 'dv3', 'l'], [1.16, 'dv4', 's'], [1.36, 'fu3', 's'], [1.5, 'stand', 's']], jump: [0.05, 0.5, 1], m: 1 },
   header: { k: [[0.02, 'hd0', 'o'], [0.075, 'hd1', 's'], [0.2, 'hd1', 'l'], [0.36, 'hd2', 's'], [0.52, 'stand', 's']], jump: [-0.12, 0.34, 1] },
@@ -111,20 +113,24 @@ function compile(rag, name) {
 
 // the outermost points of each part of their real skin, so a body lying down lies ON the pitch: ten directions a part, once per model
 const POINTS = new Map(), DIRS = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1], [0.7, 0, 0.7], [-0.7, 0, 0.7], [0.7, 0, -0.7], [-0.7, 0, -0.7]];
+// (and each foot's own, from its ankle, which turns: the sole, its corners, the back of the heel, the ends of the toes)
+const SOLE = [[0, -1, 0], [0, -0.7, 0.7], [0, -0.7, -0.7], [0, 0, 1], [0, 0, -1], [0, 0.6, 0.8], [0.5, -0.8, 0.35], [-0.5, -0.8, 0.35], [0.5, -0.8, -0.35], [-0.5, -0.8, -0.35]], FEET = ['lLegL', 'lLegR'];
 export function points(rag) {
   const key = rag.modelKey || rag; let r = POINTS.get(key); if (r) return r;
-  const n = PARTS.length, ND = DIRS.length, best = new Float32Array(n * ND).fill(-1e9), out = new Float32Array(n * ND * 3), defs = PARTS.map(p => rag.parts[p].def);
+  const n = PARTS.length, ND = DIRS.length, best = new Float32Array((n + 2) * ND).fill(-1e9), out = new Float32Array((n + 2) * ND * 3), feet = FEET.map(f => (rag.footAxes && rag.footAxes[f] && rag.footBone && rag.footBone[f] != null ? rag.footAxes[f].ankle : null)), defs = PARTS.map(p => rag.parts[p].def);
   for (let i = 0; i < n; i++) for (let d = 0; d < ND; d++) { const e = d % 2 ? defs[i].a : defs[i].b, t = defs[i].t || 0.06; out[(i * ND + d) * 3] = e.x - defs[i].center.x; out[(i * ND + d) * 3 + 1] = e.y - defs[i].center.y - t; out[(i * ND + d) * 3 + 2] = e.z - defs[i].center.z; }
   const geo = rag.qlod ? rag.qlod.base : rag.mesh && rag.mesh.geometry, P = geo && geo.attributes.position, SI = geo && geo.attributes.skinIndex, co = rag.rig && rag.rig.coarse;
   if (P && SI && !P.isInterleavedBufferAttribute) {
     // (which part each bone goes with: its own, or, a hand or a foot or one of the spine's, the nearest)
-    const nb = co ? co.length : (rag.bones || []).length, part = new Int8Array(nb).fill(-1), list = rag.list.map(p => PARTS.indexOf(p.name)), seg = new THREE.Line3(), at = rag.rig && rag.rig.centre;
-    for (let b = 0; b < nb; b++) { const c = co ? co[b] : b; if (c < list.length) { part[b] = list[c]; continue; } if (!at || !at[c]) continue; let bd = 1e9; for (let i = 0; i < n; i++) { seg.set(defs[i].a, defs[i].b); const q = seg.closestPointToPoint(at[c], true, _v).distanceToSquared(at[c]); if (q < bd) { bd = q; part[b] = i; } } }
+    const nb = co ? co.length : (rag.bones || []).length, part = new Int8Array(nb).fill(-1), list = rag.list.map(p => PARTS.indexOf(p.name)), seg = new THREE.Line3(), at = rag.rig && rag.rig.centre, nm = (rag.rig && rag.rig.names) || [];
+    for (let b = 0; b < nb; b++) { const c = co ? co[b] : b, f = feet[0] && (c === rag.footBone[FEET[0]] || nm[c] === 'toe_l') ? 0 : feet[1] && (c === rag.footBone[FEET[1]] || nm[c] === 'toe_r') ? 1 : -1; if (f >= 0) { part[b] = n + f; continue; } if (c < list.length) { part[b] = list[c]; continue; } if (!at || !at[c]) continue; let bd = 1e9; for (let i = 0; i < n; i++) { seg.set(defs[i].a, defs[i].b); const q = seg.closestPointToPoint(at[c], true, _v).distanceToSquared(at[c]); if (q < bd) { bd = q; part[b] = i; } } }
     const pa = P.array, sa = SI.array;
-    for (let v = 0, N = P.count; v < N; v += 2) { const i = part[sa[v * 4]]; if (i === undefined || i < 0) continue; const c = defs[i].center, x = pa[v * 3] - c.x, y = pa[v * 3 + 1] - c.y, z = pa[v * 3 + 2] - c.z;
-      for (let d = 0; d < ND; d++) { const w = DIRS[d], q = x * w[0] + y * w[1] + z * w[2], k = i * ND + d; if (q > best[k]) { best[k] = q; out[k * 3] = x; out[k * 3 + 1] = y; out[k * 3 + 2] = z; } } }
+    for (let v = 0, N = P.count; v < N; v += 2) { const i = part[sa[v * 4]]; if (i === undefined || i < 0) continue; const ft = i >= n, c = ft ? feet[i - n] : defs[i].center, x = pa[v * 3] - c.x, y = pa[v * 3 + 1] - c.y, z = pa[v * 3 + 2] - c.z;
+      for (let d = 0; d < ND; d++) { const w = ft ? SOLE[d] : DIRS[d], q = x * w[0] + y * w[1] + z * w[2], k = i * ND + d; if (q > best[k]) { best[k] = q; out[k * 3] = x; out[k * 3 + 1] = y; out[k * 3 + 2] = z; } } }
   }
-  r = { out, n: n * ND, ND }; POINTS.set(key, r); return r;
+  // (from the middle of the shin to the ankle, for a foot that has skin of its own)
+  const ank = feet.map((a, f) => { const c = defs[PARTS.indexOf(FEET[f])].center; return a && best[(n + f) * ND] > -1e8 ? [a.x - c.x, a.y - c.y, a.z - c.z] : null; });
+  r = { out, n: n * ND, ND, ank }; POINTS.set(key, r); return r;
 }
 
 const FIN = { L: 'lArmL', R: 'lArmR' };
@@ -246,6 +252,8 @@ export class Body {
   ground(k, gb) {
     const r = this.r, pt = points(r), O = pt.out, ND = pt.ND; r.bob = 0; r.computeFK(this.fk); let lo = 1e9;
     for (let i = 0; i < NP; i++) { const T = this.fk[this.pi[i]], q = T.q, a = 2 * (q.x * q.y + q.w * q.z), b = 1 - 2 * (q.x * q.x + q.z * q.z), c = 2 * (q.y * q.z - q.w * q.x); for (let d = 0, o = i * ND * 3; d < ND; d++, o += 3) { const y = T.p.y + a * O[o] + b * O[o + 1] + c * O[o + 2]; if (y < lo) lo = y; } }
+    for (let f = 0; f < 2; f++) { const A = pt.ank[f]; if (!A) continue; const T = this.fk[this.pi[PARTS.indexOf(FEET[f])]], q = T.q, fp = r.footPose && r.footPose[FEET[f]], h = T.p.y + 2 * (q.x * q.y + q.w * q.z) * A[0] + (1 - 2 * (q.x * q.x + q.z * q.z)) * A[1] + 2 * (q.y * q.z - q.w * q.x) * A[2]; _q.copy(q); if (fp) _q.multiply(fp.q);
+      const a = 2 * (_q.x * _q.y + _q.w * _q.z), b = 1 - 2 * (_q.x * _q.x + _q.z * _q.z), c = 2 * (_q.y * _q.z - _q.w * _q.x); for (let d = 0, o = (NP + f) * ND * 3; d < ND; d++, o += 3) { const y = h + a * O[o] + b * O[o + 1] + c * O[o + 2]; if (y < lo) lo = y; } }
     const on = 0.012 - lo + this.jump; r.bob = gb == null ? (this.k < 1 ? this.fbob + (on - this.fbob) * ramp(k, 0, 0.55) : on) : on + (gb - on) * k;
     if (gb == null && this.k < 1 && r.bob < on - 0.04) r.bob = on - 0.04;
   }
