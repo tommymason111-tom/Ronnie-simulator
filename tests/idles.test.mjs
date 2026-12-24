@@ -7,7 +7,7 @@
 //   locker  the same person on the stand: it plays there, and the emote buttons work in the middle of one
 //   match   a game never fetches js/idles.js or anybody's own
 //   real    everybody's real ones (js/idles/*.js): each plays right through on the stand with no error, no jump, silent, and nothing left behind
-// ID= picks the parts
+// ID= picks the parts, WHO=a,b whose real ones
 import { launch, newPage, startGame, sleep, checker } from './lib/game.mjs';
 const PARTS = (process.env.ID || 'stand,own,locker,match,real').split(',');
 const T0 = 150000;
@@ -72,8 +72,8 @@ export default async function () {
           await p.tap('#lob [data-a^="act:"]'); const r = await p.evaluate(() => { const T = LobbyUI.three(), a = T.playing('lock'), busy = !!document.querySelector('#lob .pg.busy'); __run(9); const e = T.playing('lock'); return { a, busy, e, still: !!document.querySelector('#lob .pg.busy') }; });
           C.ok(r.a && r.busy && !r.e && !r.still, `locker: the emote button in the middle of one: ${JSON.stringify(r)}`);
         }
-        if (PARTS.includes('real')) { const all = await p.evaluate(async () => { const I = await import('./js/idles.js'); return Object.entries(I.OWN).map(([ch, l]) => [ch, l.map(e => [e.id, e.dur])]); });
-          for (const [ch, l] of all) { await stand(ch); for (const [id, dur] of l) { const r = await p.evaluate(([id, dur]) => { const m = LobbyUI.three().men.get('lock'), kids = m.sc.children.length; m.st.next = 1e9; __run(0.5); SND = 0; m.em.start(id); let last = null, jump = 0, at = 0; __run(dur + 1, () => { const a = ['lArmL', 'lArmR', 'head'].map(k => __at(m, k)); if (last) a.forEach((v, i) => { const d = v.distanceTo(last[i]); if (d > jump) { jump = d; at = m.em.t; } }); last = a; }); return { jump: Math.round(jump * 100), at: +at.toFixed(2), left: m.sc.children.length - kids, on: m.em.active, snd: SND, bad: !!m.bad, word: !!document.querySelector('#lob .bub') }; }, [id, dur]);
+        if (PARTS.includes('real')) { const all = await p.evaluate(async () => { const I = await import('./js/idles.js'); return Object.entries(I.OWN).map(([ch, l]) => [ch, l.map(e => [e.id, e.dur])]); }), who = (process.env.WHO || '').split(',').filter(Boolean);
+          for (const [ch, l] of all) { if (who.length && !who.includes(ch)) continue; await stand(ch); for (const [id, dur] of l) { const r = await p.evaluate(([id, dur]) => { const m = LobbyUI.three().men.get('lock'), kids = m.sc.children.length; m.st.next = 1e9; __run(0.5); SND = 0; m.em.start(id); let last = null, jump = 0, at = 0; __run(dur + 1, () => { const a = ['lArmL', 'lArmR', 'head'].map(k => __at(m, k)); if (last) a.forEach((v, i) => { const d = v.distanceTo(last[i]); if (d > jump) { jump = d; at = m.em.t; } }); last = a; }); return { jump: Math.round(jump * 100), at: +at.toFixed(2), left: m.sc.children.length - kids, on: m.em.active, snd: SND, bad: !!m.bad, word: !!document.querySelector('#lob .bub') }; }, [id, dur]);
             C.ok(r.jump < 14 && !r.left && !r.on && !r.snd && !r.bad && !r.word, `real: ${ch} ${id}: ${JSON.stringify(r)}`); } } }
       }
       errs('lobby', p); await p.context().close();
