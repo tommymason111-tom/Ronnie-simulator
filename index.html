@@ -699,7 +699,7 @@
     #go.pressed { transform: scale(0.92); filter: brightness(1.2); transition: transform .12s; }
     #boot { position: fixed; inset: 0; z-index: 95; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: radial-gradient(circle at 50% 25%, #22358a 0%, #121d58 45%, #060a22 100%); transition: opacity .35s; }
     #boot.done { opacity: 0; pointer-events: none; }
-    #boot:not(.done) ~ #start { visibility: hidden; }      /* (nothing of the title's drawn while this covers it: its rays, falling food and buttons were, every frame, by the same chip that was making Ronnie ready) */
+    #boot.over:not(.done) ~ #start { visibility: hidden; }      /* (nothing of the title's drawn while this covers it: its rays, falling food and buttons were, every frame, by the same chip that was making Ronnie ready. .over: the little script before #start, the only thing that puts it on, and only while this is really in sight. On this itself, not on the page: gone with it, and never put back after a game by lifetime.js) */
     #boot .bl { font: 900 clamp(40px, 13vw, 76px)/0.95 Impact, "Arial Black", sans-serif; color: #f0b440; text-align: center; text-shadow: 3px 3px 0 #ff7a00, 6px 6px 0 #7a2a00; }
     #boot .bl span { font-size: 0.72em; }
     #boot .bbar { width: min(260px, 70vw); height: 12px; border-radius: 8px; background: rgba(255,255,255,0.15); overflow: hidden; }
@@ -1804,6 +1804,16 @@
       if (s.pic && s.pn) { var im = function (c, u) { var i = new Image(); i.alt = ''; i.decoding = 'sync'; i.className = c; i.style.visibility = 'hidden'; var up = function () { if (!i.dataset.off && i.naturalWidth) i.style.visibility = ''; }; i.onload = function () { setTimeout(up, 1200); }; i.src = u; ls.querySelector('.lsink').appendChild(i); if (i.decode) i.decode().then(up, function () {}); return i; }; if (s.tiny) { var d = document.createElement('div'); d.className = 'lsrows'; d.style.background = s.tiny; ls.querySelector('.lsink').appendChild(d); } im('lspic', s.pic).dataset.n = s.pn; }      // (its picture too, straight away: loadink.js takes it over; out of sight till it's whole)
       document.getElementById('ls-place').textContent = s.label || ''; document.getElementById('ls-hint').textContent = s.hint || '';
       ls.classList.add('on'); document.getElementById('boot').style.visibility = 'hidden'; } catch (e) {} })();
+  </script>
+  <script>
+    // (the title isn't drawn under "Loading Ronnie…" (#boot.over ~ #start above) for as long as that's really there and solid, and never a moment longer, whatever takes it
+    // away: .done, a style, a rule, taken out altogether. Looked at whenever it's changed and every frame; off once, it's off for good. Set up before it goes on: 15 s at the
+    // very most, and anything going wrong here means it's off: a title drawn under there is only a bit of work, a title nobody can see is a broken game. tests/titlehide PART=boot)
+    (function () { var b = document.getElementById('boot'), off = false, eye = null; if (!b) return;
+      var end = function () { off = true; b.classList.remove('over'); try { if (eye) eye.disconnect(); } catch (e) {} };
+      var look = function () { if (off) return; try { var s = getComputedStyle(b); if (!b.isConnected || b.classList.contains('done') || !b.getClientRects().length || s.visibility !== 'visible' || !(+s.opacity >= 1)) end(); } catch (e) { end(); } };
+      try { setTimeout(end, 15000); eye = new MutationObserver(look); eye.observe(b, { attributes: true }); eye.observe(b.parentNode, { childList: true });
+        var each = function () { look(); if (!off) requestAnimationFrame(each); }; requestAnimationFrame(each); look(); if (!off) b.classList.add('over'); } catch (e) { end(); } })();
   </script>
   <div id="start" class="t-title">
     <div id="rain"></div>
