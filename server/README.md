@@ -107,6 +107,13 @@ is the one in the room) and they have a username; 45 s apart on each device and 
 rewards (the owner). The game only sends when the room's welcome has `stats: 1`, so nothing is sent before this is live,
 and the PLAYER STATS page says "not switched on yet". Tested locally: `tests/stats.test.mjs` (and the room-server tests).
 
+## DEPLOYED 2026-12-24, 19:21 UTC: 5-a-side's numbers and boards (the owner said "Update whatever is needed", 2026-12-24)
+
+`worker.js` as it is here (115433f6): eight lines more than the 11:25 one. `welcome` says `fives: 1`, `/fr`'s heartbeat `rec: 2`; match results for
+`fives` are taken (capped a match) and six numbers of it in each player's own record; three boards, `fv_w`, `fv_gl`, `fv_mg`. Same bindings and keys, no
+migration, nobody was in a room. Checked after: what runs is this file byte for byte, `/`, `/fr`, `/lb`, `/locks`, `/crashes` and the three boards answer.
+**Rollback:** the same upload with `git show 90e66119:server/worker.js`.
+
 ## DEPLOYED 2026-12-24, 11:25 UTC: signing in by username, trophies and camos, player stats (the owner said yes, 2026-12-24)
 
 Everything in this folder's `worker.js`, in one go: the three sections above were never live. **No new bindings, no new secrets,

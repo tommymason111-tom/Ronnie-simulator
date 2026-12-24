@@ -68,7 +68,7 @@ Looked at one by one (2026-12-24, live from 2.31.499; *new* = built that round).
 | 25 | Golden goal, added time | DONE | one match in five goes to NEXT GOAL WINS, one in eleven to penalties |
 | 26 | The Ronnie Cup | DONE | won, lost and lifted (`fivescup.test.mjs`) |
 | 27 | Full time | DONE | `fivesui.test.mjs`: scorers and minutes, ratings, MAN OF THE MATCH; NEW SIDES works again |
-| 28 | Numbers that last | PART | goals, assists, megs, saves and wins kept, six trophies. The board on SCORES needs a server update the owner hasn't asked for yet |
+| 28 | Numbers that last | DONE | goals, assists, megs, saves and wins kept, six trophies; the board on SCORES has its server half up from 2026-12-24, 19:21 UTC |
 | 29 | Room options | DONE | all of them, host's word (`fivesroom.test.mjs`); winners stay on and whoever watched is on next (`fivesfakes.test.mjs`) |
 | 30 | A controller | DONE | `fivespad.test.mjs`, with pretend ones. Nobody's held a real pad to it yet |
 
