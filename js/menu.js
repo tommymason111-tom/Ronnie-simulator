@@ -1620,7 +1620,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
       } catch (e) { console.warn('test room', e); try { window.__crash && window.__crash('caught', e, { where: 'dev test room' }); } catch (er) {}
         show('mp'); mpStatus(`Couldn't set up the test room (${String(e && e.message || e).slice(0, 80)}). <button type="button" id="devmp-retry" class="midbtn">\uE006 TRY AGAIN</button>`);
         const rb = document.getElementById('devmp-retry'); if (rb) rb.addEventListener('click', () => open()); } };
-    if (n > 0 && ok) { window.__devmpOpening = true; setTimeout(open, 0); }
+    if (n > 0 && ok) { window.__devmpOpening = true; setTimeout(open, 0); if (q.get('devmp')) window.bootDone(); }
     // (2.31.341: the dev panel's OPEN TEST ROOM in a game, on this page: the game's taken down (main.js exitGame) and the
     // room opens here, instead of loading the page again with ?devmp)
     window.__devmpOpen = (k) => { n = Math.max(1, Math.min(19, +k || 1)); try { sessionStorage.setItem('rs_devmp_ok', '1'); } catch (e) {} open(); }; }

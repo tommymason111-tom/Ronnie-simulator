@@ -2158,7 +2158,7 @@
     let tries = 0, busy = false;
     // (a link straight into a game (?go: the graphics coming back, an update, developer mode's maps) never shows the title
     // screen: he was made anyway and thrown away at once, ~150MB more held while the squad and the place load, 2.31.224)
-    let straight = (() => { try { return !!new URLSearchParams(location.search).get('go') || !!window.__seamless; } catch (e) { return false; } })();
+    let straight = (() => { try { const q = new URLSearchParams(location.search); return !!q.get('go') || !!window.__seamless || !!q.get('devmp') && sessionStorage.getItem('rs_devmp_ok') === '1';      /* (a test room opens straight on its lobby: he was two seconds of its first moments, for a title nobody saw) */ } catch (e) { return false; } })();
     // (never while a game's on: coming back to the tab mid-game (an iPhone, after another app) used to build him again behind
     // the game if he hadn't been made before it started, ~150MB on top of the level, 2.31.351)
     const go = () => { if (straight || busy || box.classList.contains('three') || tries >= 4 || document.getElementById('start').classList.contains('gone')) return; busy = true; tries++;

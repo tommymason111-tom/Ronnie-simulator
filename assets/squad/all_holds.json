@@ -1,5 +1,5 @@
 {
  "note": "tools/hands/allholds.mjs: how everybody holds what they carry and what is in their emotes, as js/grips.js fits it. Run it again when the fit changes",
  "fit": "7037e0fa5886",
- "holds": 27
+ "holds": 34
 }

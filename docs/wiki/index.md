@@ -7,6 +7,8 @@ Dated history, not a description of the present: every claim has a date or a com
 ## Owner's decisions and preferences
 - [decisions.md](decisions.md): the owner's calls (looks, sounds, voices, rules), dated.
 
+- [requests-2026-12-24.md](requests-2026-12-24.md): the owner's big notes list after testing 2.31.486, ticked off as it's done.
+
 ## Recurring problems
 - [problems.md](problems.md): things that keep going wrong for agents and what fixed them, dated.
 
