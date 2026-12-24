@@ -26,7 +26,7 @@ async function avgAll(renderer, list, cache) {
   const L = [...new Set(list)].filter(t => { const im = t && t.image; return im && (im.width || im.videoWidth) && !im.data && !cache.has(t); }); if (!L.length) return;
   await settled(renderer); const N = 64, cv = document.createElement('canvas'); cv.width = 4 * Math.min(N, L.length); cv.height = 4 * Math.ceil(L.length / N); const g = cv.getContext('2d'), bad = new Set(); if (!g) return;
   for (let i = 0; i < L.length; i++) { if (late()) await breath(); try { g.drawImage(L[i].image, i % N * 4, Math.floor(i / N) * 4, 4, 4); } catch (e) { bad.add(i); } }
-  await settled(renderer); let D; try { D = g.getImageData(0, 0, cv.width, cv.height).data; } catch (e) { return; }
+  await settled(renderer); let D; try { D = g.getImageData(0, 0, cv.width, cv.height).data; } catch (e) { return; }      // (chip: the pictures are on it; asked once, after it's settled)
   L.forEach((t, i) => { let r = 0, gg = 0, b = 0, a = 0; for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { const o = ((Math.floor(i / N) * 4 + y) * cv.width + i % N * 4 + x) * 4, w = D[o + 3] / 255; r += D[o] * w; gg += D[o + 1] * w; b += D[o + 2] * w; a += w; }
     cache.set(t, bad.has(i) || a <= 0.5 ? null : new THREE.Color(r / a / 255, gg / a / 255, b / a / 255).convertSRGBToLinear()); });
   cv.width = cv.height = 1;
