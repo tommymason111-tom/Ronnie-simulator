@@ -24,7 +24,7 @@ jobs:
           - { n: prep, t: "bodyprep", b: chromium }
           - { n: rmodel, t: "ronniemodel", b: chromium }
           - { n: menus, t: "menus", b: chromium }
-          - { n: wk, t: "titlescreen", b: chromium, BROWSER: "webkit" }
+          - { n: wk, t: "titlescreen", b: webkit }
           - { n: mem, t: "quickmem", b: chromium, QM: "load" }
     defaults:
       run:
@@ -39,5 +39,4 @@ jobs:
       - run: xvfb-run -a node run.mjs ${{ matrix.t }}
         env:
           BROWSER: ${{ matrix.b }}
-          BROWSER: ${{ matrix.BROWSER }}
           QM: ${{ matrix.QM }}
