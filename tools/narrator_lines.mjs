@@ -9,6 +9,7 @@
 //     (showBanner('...', '...') anywhere, and each mode's opening banner: its name and SHORT line in modes.js)
 // The ids are the game's own (voices.js lineHash/cleanLine over the text as the game passes it); what ElevenLabs gets is
 // that text in ordinary case (a banner's CAPITALS would be shouted).
+import { LINES } from '../js/fives/lines.js';
 import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
 import { gameHashers } from './ronnie_lines.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -62,7 +63,9 @@ export function narratorLines() {
     while ((m = re.exec(s))) { const [a, b] = args(s, m.index + m[0].length); if (/^`?STAGE/.test(a || '')) continue; banner(literal(a || ''), literal(b || '')); } }
   // each mode's opening banner (modes.js: showBanner(m.name, SHORT[id] || 'EAT EVERYTHING'))
   { const sh = md.slice(md.indexOf('const SHORT = {')), shEnd = sh.indexOf('};'), S = {}; for (const m of sh.slice(0, shEnd).matchAll(/(\w+): '((?:[^'\\]|\\.)*)'/g)) S[m[1]] = str("'" + m[2] + "'", 0)[0];
-    const mo = md.slice(md.indexOf('export const MODES = {')); for (const m of mo.slice(0, mo.indexOf('\n};')).matchAll(/^\s+(\w+):\s+\{ name: (['"])((?:[^\\]|\\.)*?)\2/gm)) { if (m[1] === 'boss') continue; banner([m[3].replace(/\\'/g, "'")], [S[m[1]] || 'EAT EVERYTHING']); } }
+    const mo = md.slice(md.indexOf('export const MODES = {')); for (const m of mo.slice(0, mo.indexOf('\n};')).matchAll(/^\s+(\w+):\s+\{ name: (['"])((?:[^\\]|\\.)*?)\2/gm)) { if (m[1] === 'boss' || m[1] === 'fives') continue; banner([m[3].replace(/\\'/g, "'")], [S[m[1]] || 'EAT EVERYTHING']); } }
+  // 5-a-side's commentary (js/fives/lines.js: fixed words, all of them his)
+  for (const l of Object.values(LINES)) for (const t of l) out.push([t, /!/.test(t) ? 'card' : 'own']);
   return out;
 }
 
