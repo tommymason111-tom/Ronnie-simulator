@@ -9,17 +9,26 @@ import { RELAY, devicePid } from './net.js';
 export const LB_NAMES = { eatoff: ['\uE00B', 'EAT-OFF'], sweep: ['\uE00C', 'SUPERMARKET SWEEP'], runpub1: ['\uE084', 'RUN THE PUB · QUIET NIGHT'], runpub: ['\uE017', 'RUN THE PUB · FRIDAY NIGHT'], runpub3: ['\uE062', 'RUN THE PUB · CUP FINAL'], ranked: ['\uE015', 'RANKED EAT-OFF'] };
 const UNIT = { eatoff: (s) => s + ' pts', sweep: (s) => s.toLocaleString() + ' kcal', runpub1: (s) => '£' + s, runpub: (s) => '£' + s, runpub3: (s) => '£' + s, ranked: (s) => s + ' rating' };
 const base = () => { let r = RELAY; try { r = window.__relay || new URLSearchParams(location.search).get('relay') || RELAY; } catch (e) {} return r.replace(/^ws/, 'http').replace(/\/$/, ''); };
-const me = () => { let n = 'Ronnie', c = 'ronnie'; try { n = localStorage.getItem('rs_uname') || n; c = localStorage.getItem('rs_mp_char') || c; } catch (e) {} return { n, c, pid: devicePid() }; };
+const me = () => { let n = 'Ronnie', c = 'ronnie'; try { n = localStorage.getItem('rs_uname') || n; c = localStorage.getItem('rs_mp_char') || c; } catch (e) {} return { n, c, pid: scoreId() }; };
 async function call(path, body) {
   try { const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 6000);
     const r = await fetch(base() + path, body ? { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'text/plain' }, signal: ctl.signal } : { signal: ctl.signal });
     clearTimeout(t); if (!r.ok) return null; return await r.json(); } catch (e) { return null; }
 }
 // a finished game's score (only ever your best is kept); -> { rank, best } or null
-export function submitScore(b, s) { const m = me(); if (!LB_NAMES[b] || !m.pid || !(s >= 0)) return Promise.resolve(null); return call('/lb', { b, s: Math.round(s), pid: m.pid, n: m.n, c: m.c }); }
-export function getBoard(b) { const m = me(); return call(`/lb?b=${encodeURIComponent(b)}&pid=${m.pid || ''}`); }
+// WHOSE ROW IS YOURS: somebody with a username is on the boards by their account, so it's the same one whichever device they're
+// on (once the server signs people in by name: friends.js rs_srvin); anybody else by their device, as before. The rows this
+// device had go over to the account the first time (server/worker.js lbMove)
+const acct = () => { try { const c = localStorage.getItem('rs_fcode') || ''; return localStorage.getItem('rs_srvin') === '1' && localStorage.getItem('rs_uname') && !localStorage.getItem('rs_uname_want') && /^[A-HJ-NP-Z2-9]{6}$/.test(c) ? c.toLowerCase() : ''; } catch (e) { return ''; } };
+export const scoreId = () => acct() || devicePid();
+let moving = null;
+const mine = () => { const a = acct(); try { if (!a || localStorage.getItem('rs_lbmoved') === a) return Promise.resolve(); } catch (e) { return Promise.resolve(); }
+  const m = me(); return moving || (moving = call('/lb', { move: 1, pid: a, was: devicePid(), n: m.n, c: m.c }).then(r => { if (r && r.ok) try { localStorage.setItem('rs_lbmoved', a); } catch (e) {} moving = null; })); };
+export async function submitScore(b, s) { if (!LB_NAMES[b] || !(s >= 0)) return null; await mine(); const m = me(); if (!m.pid) return null; return call('/lb', { b, s: Math.round(s), pid: m.pid, n: m.n, c: m.c }); }
+export async function getBoard(b) { await mine(); const m = me(); return call(`/lb?b=${encodeURIComponent(b)}&pid=${m.pid || ''}`); }
 // a ranked match's results (everyone's game sends the same match; it's counted once) -> rows with new ratings
-export function postRanked(rows, match) { return call('/rank', { rows, match }); }
+// (one person on two devices in it: their better one)
+export function postRanked(rows, match) { const by = new Map(); for (const r of rows) if (!by.has(r.pid) || r.s > by.get(r.pid).s) by.set(r.pid, r); return by.size < 2 ? Promise.resolve(null) : call('/rank', { rows: [...by.values()], match }); }
 
 // ---- PLAYER STATS: the boards by game, [group, chip, [[board, chip, unit]]] (the boards are worker.js STAT_BOARDS)
 export const ST_GROUPS = [

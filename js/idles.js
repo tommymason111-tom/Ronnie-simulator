@@ -12,8 +12,13 @@ import { A } from './idles/a.js';
 import { B } from './idles/b.js';
 import { C } from './idles/c.js';
 import { D } from './idles/d.js';
+import { E } from './idles/e.js';
+import { F } from './idles/f.js';
+import { G } from './idles/g.js';
+import { H } from './idles/h.js';
 
 export const OWN = { ...A, ...B, ...C, ...D };
+for (const more of [E, F, G, H]) for (const c in more) OWN[c] = [...(OWN[c] || []), ...more[c]];      // (four or five more each)
 for (const l of Object.values(OWN)) addIdles(l);
 
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1), _q = new THREE.Quaternion();

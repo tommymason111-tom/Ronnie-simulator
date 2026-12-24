@@ -17,6 +17,7 @@ import { vcLambert, vcPhong } from './geo.js';
 import { poseGun } from './weapons/anim.js';
 import { flashSize, wpnRound } from './weapons/asset.js';
 import { gunReady, firstGuns } from './gunsahead.js';
+import { myCamo, wearCamo } from './camos.js';
 // (your own gun's flash: sized by its fx, js/weapons/guns.js; none on a crossbow; a gun without one keeps the old sizes)
 const fpFlash = (G) => flashSize(G.id, 0.75, 0.3) ?? (G.pellets > 1 || G.dmg > 45 ? 0.16 : 0.1);
 import { setHold, heldPlaced } from './tphold.js';      // (other people's guns: held by their bodies, js/tphold.js)
@@ -223,7 +224,7 @@ export const GUNSYS = {
     this.stash(); this.cancelReload(); this.my.cur = slot; this.my.gun = s.g; this.my.mag = s.mag; this.my.reserve = s.res;
     const G = this.curG(); this.my.ads = false; this.my.burst = 0; this.my.cyc = null; this.my.spin = 0; this.my.insp = 0; this.my.drawEnd = this.clock + G.draw; this.my.bloom = G.spread * 0.5; this.updateSpeed();
     const me = this.mine && this.mine(); if (me) me.gun = G.id;
-    if (!quiet) { sfx('sd_swap', null, 0.8); this.net.send({ t: 'sdGun', g: G.id }); }
+    if (!quiet) { sfx('sd_swap', null, 0.8); this.net.send({ t: 'sdGun', g: G.id, c: myCamo(G.id) || undefined }); }
     return true;
   },
   swapGun() { const o = this.my.cur === 'P' ? 'S' : 'P'; if (this.switchTo(o)) this.pop(`${this.curG().icon} ${this.curG().name}`, this.curG().col); },
@@ -484,7 +485,7 @@ export const GUNSYS = {
     my.scoped = scoped;
     // VR: on the right controller
     const h = xr ? (P.hands || []).find(h => h.source && h.handedness === 'right' && h.ctrl) : null, vrOn = alive && !!h && !acting;
-    if (vrOn && (!this.vrGun || this.vrGun.userData.gun !== my.gun)) { if (this.vrGun && this.vrGun.parent) this.vrGun.parent.remove(this.vrGun); this.vrGun = newGun(my.gun); this.vrGun.userData.fp = true; this.vrGun.add(this.mkFlash()); }
+    if (vrOn && (!this.vrGun || this.vrGun.userData.gun !== my.gun)) { if (this.vrGun && this.vrGun.parent) this.vrGun.parent.remove(this.vrGun); this.vrGun = newGun(my.gun, myCamo(my.gun)); this.vrGun.userData.fp = true; this.vrGun.add(this.mkFlash()); }
     if (this.vrGun) { if (vrOn && this.vrGun.parent !== h.ctrl) h.ctrl.add(this.vrGun); if (!vrOn && this.vrGun.parent) this.vrGun.parent.remove(this.vrGun); this.vrGun.visible = vrOn;
       if (vrOn) this.poseVR(dt, G, h); }
     this.othersGuns(dt);
@@ -492,7 +493,7 @@ export const GUNSYS = {
   // your hands and the gun: built for this gun, your skin and your team's sleeves
   buildVM(me) {
     const P = this.g.player; if (this.vm && this.vm.parent) this.vm.parent.remove(this.vm);
-    const vm = new THREE.Group(); vm.name = 'sd view model'; const g = newGun(this.my.gun), ch = SQUAD[this.net.char || 'ronnie'], skin = (ch && ch.look && ch.look.skin) || 0xf1c3a5, hg = handGeos(skin, SLEEVE[me ? me.team : 'R'] || 0xff5a3d);
+    const vm = new THREE.Group(); vm.name = 'sd view model'; const g = newGun(this.my.gun, myCamo(this.my.gun)), ch = SQUAD[this.net.char || 'ronnie'], skin = (ch && ch.look && ch.look.skin) || 0xf1c3a5, hg = handGeos(skin, SLEEVE[me ? me.team : 'R'] || 0xff5a3d);
     const rH = new THREE.Mesh(hg.r, vcLambert), lH = new THREE.Mesh(hg.l, vcLambert), lHold = new THREE.Group(); rH.name = 'right hand'; lH.name = 'left hand'; rH.userData.fpSkip = lH.userData.fpSkip = true;      /* (never in your own arms' view: fparms.js fpify) */ g.add(rH); g.add(lHold); lHold.add(lH);
     const shell = new THREE.Mesh(beanShellGeo(), vcPhong); shell.visible = false; shell.position.set(0.0, 0.0, -0.03); lHold.add(shell);
     // (a launcher's rocket or a crossbow's bolt in the hand that loads it, not a shotgun shell: the gun's own one, its
@@ -530,6 +531,8 @@ export const GUNSYS = {
     // (and THE BOMB's screen, as it's drawn in your hands planting it: its seconds' picture through the arms' lens)
     const wf = this.bombMesh && this.face && this.bombMesh.children.find(o => o.isMesh && o.material.map === this.face.tex); if (wf) fpArms.warmFor(wf);
     (async () => { for (const id of [...new Set([this.my.gun, ...firstGuns(), ...GUNS.map(g => g.id)])]) { await gunReady(id); await new Promise(r => setTimeout(r, 30)); if (this.disposed) return; const q = fpGrips(id, fpArms.under); fpArms.prefit([{ S: 'R', grip: q.R }, q.L && { S: 'L', grip: q.L }]); fpArms.warmFor(newGun(id)); } })().catch((e) => console.warn('snd arms', e)); },
+  // someone's camo on the gun they've just got out (said with it: sdGun c), on the one in their hands if it's there already
+  gunCamo(id, g, c) { const f = this.F.get(id); if (!f) return; (f.camo || (f.camo = {}))[g] = c; const gm = this.rGuns && this.rGuns.get(id); if (gm && gm.userData.gun === g) wearCamo(gm, c); },
   // your own arms take over the view model once they're built (fparms.js): the gun's drawn through their lens
   fpSwitch() {
     const U = this.vm && this.vm.userData; if (!U || !U.fpWant || U.fpOn || !fpArms.ok || !this.fpReady()) return;
@@ -764,7 +767,7 @@ export const GUNSYS = {
       // same two (main.js), so the hands are on it however fast they run or turn, 2.31.294)
       if (av.lookQ && av.pos && !av.first && isFinite(av.pos.x)) { q = _q.copy(av.lookQ); h.copy(av.pos); } _qi.copy(q).invert();      // (_qi: back into the head's frame, below)
       const want = GUN[f.gun] ? f.gun : FREE_GUN; if (!gunHere(want)) { gunReady(want); if (!this.rGuns.has(id)) continue; }      // (one that's still being made, right at the start of a first game: in their hands the moment it is)
-      let gm = this.rGuns.get(id); if (gm && gunHere(want) && gm.userData.gun !== f.gun) { if (gm.userData.gun !== f.gun) f.swT = this.clock; this.grp.remove(gm); gm = null; } if (!gm) { gm = newGun(want); this.grp.add(gm); this.rGuns.set(id, gm); }      // (swT: a switch, the new one comes up into their hands)
+      let gm = this.rGuns.get(id); if (gm && gunHere(want) && gm.userData.gun !== f.gun) { if (gm.userData.gun !== f.gun) f.swT = this.clock; this.grp.remove(gm); gm = null; } if (!gm) { gm = newGun(want, f.camo && f.camo[want]); this.grp.add(gm); this.rGuns.set(id, gm); }      // (swT: a switch, the new one comes up into their hands)
       // crouched (a player who's crouching, a bot planting or defusing): the hips down and the knees bent (gait.js);
       // sprinting (a player on SPRINT, a bot on the move that hasn't fired for a bit): the gun down across the body
       const pv = this.prevH || (this.prevH = new Map()), p0 = pv.get(id), d0 = p0 ? Math.hypot(h.x - p0[0], h.z - p0[1]) : 0, spd = dt > 0 && d0 < 1.5 ? d0 / dt : 0; pv.set(id, [h.x, h.z]);      // (d0 under 1.5m: not a respawn's jump across the map)

@@ -99,7 +99,7 @@ export async function startGame(page, { place = 'pub', mode = 'roam', dev = fals
 }
 export const sleep = (t) => new Promise(r => setTimeout(r, t));
 // little assertion helper: collects failures instead of stopping at the first
-export function checker(name) { const fails = []; return { ok(cond, msg) { if (!cond) fails.push(msg); }, fails, name }; }
+export function checker(name) { const fails = []; return { ok(cond, msg) { if (!cond) { fails.push(msg); if (process.env.SAY) console.log('   x ' + msg); } }, fails, name }; }      // (SAY=1: said as it happens, for a run that's cut off)
 
 // SEARCH & DESTROY, EVERYBODY DRAWN: the bots' bodies come in behind the shop a piece at a time (snd.js bodyRest, real frames between), and till they're
 // all on, a bot can't hurt you (blind) and has no body to ask about. The game stepped, real frames in between, and the shop's clock put back after. -> how many never came

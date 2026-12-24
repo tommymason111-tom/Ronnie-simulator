@@ -4,7 +4,7 @@
 //      checked by type and size, a few an hour), a stranger's status never shown, invites only to friends who are online
 //      (and not spammed), "accepted" notifications, blocking, rate limits, nothing ever throws
 //   2. real games through the real (local) room server, on upright phones: the username prompt (first open: LATER; needed
-//      for FRIENDS and multiplayer; taken names refused live), search and add, the BELL (request -> ACCEPT in its list ->
+//      for FRIENDS and multiplayer; a name that's there is welcomed back), search and add, the BELL (request -> ACCEPT in its list ->
 //      "accepted" on theirs), pictures (a face, an uploaded photo seen by a friend), see each other online, an INVITE while
 //      playing (the bell's count, no pop-up, the bell sits on nothing on the HUD; JOIN from its list), JOIN a friend's
 //      room, ADD FRIEND from the lobby (with pictures on the cards), RECENT PLAYERS, block; no friends server: SOON
@@ -174,11 +174,11 @@ async function gamesPart(C, b) {
     const pf = await ev(A, FIT, '#fr-uname button, #fr-uname input, #fr-uname h2, #fr-uname p'); C.ok(!pf.length, 'the username prompt on a phone: ' + pf.join(' | '));
     await A.click('#fr-uname [data-save]'); await A.waitForFunction(() => !document.getElementById('fr-uname'));
     C.ok(await ev(A, () => RSFriends.state.me.u === 'Alfa_Lad'), 'A has no username after saving');
-    // B: LATER, then needs one for FRIENDS (and "ALFA_LAD" is taken whatever the case)
+    // B: LATER, then needs one for FRIENDS (and "ALFA_LAD" is known whatever the case: tests/username.test.mjs signs in as him)
     await B.waitForSelector('#fr-uname', { timeout: 20000 }); await B.click('#fr-uname [data-later]'); await sleep(300);
     await ev(B, () => document.getElementById('fr-open').click()); await sleep(400);
     C.ok(await ev(B, () => !!document.getElementById('fr-uname') && !document.getElementById('fr-modal')), 'FRIENDS opened without a username');
-    await B.fill('#fr-un-in', 'ALFA_LAD'); await sleep(400); await answered(B); C.ok(/taken/i.test(await ev(B, () => document.getElementById('fr-un-av').textContent)), 'a taken name (other case) wasn\'t refused');
+    await B.fill('#fr-un-in', 'ALFA_LAD'); await sleep(400); await answered(B); C.ok(/^Welcome back, Alfa_Lad/.test(await ev(B, () => document.getElementById('fr-un-av').textContent)), 'a name that\'s there (other case) isn\'t welcomed back');
     await pickName(B, 'bravo_b'); await B.waitForSelector('#fr-modal');
     // B searches "alf" and adds
     await B.fill('#fr-find', 'alf'); await B.waitForSelector('#fr-modal .found [data-addid]', { timeout: 10000 });

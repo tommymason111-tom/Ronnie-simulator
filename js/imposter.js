@@ -15,6 +15,7 @@
 // The HOST's game is the referee (roles, kills, meetings, votes, who's won); everyone's game shows it.
 import * as THREE from 'three';
 import { sfx } from './audio.js';
+import { count, flush, sync } from './progress.js';      // (the trophies)
 import { reportGame } from './stats.js';      // (PLAYER STATS, at the end of a game)
 import { pintGeo, pintMat } from './pint.js';
 import { vcLambert } from './geo.js';
@@ -989,6 +990,7 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
     // first the game's best moment, played back (impreplay.js); then the result
     if (!this.replayDone && this.replay) { this.replayDone = true; if (this.replay.play(() => this.win(m))) return; }
     const imps = (this.impList || []).map(id => this.players.get(id)).filter(Boolean), me = this.mine(), mine = me && (m.side === 'imposter' ? this.impList.includes(this.me) : !this.impList.includes(this.me));
+    if (me) { count('jobs', me.done ? me.done.size : 0); if (mine) count(m.side === 'imposter' ? 'impi' : 'impw'); flush(true); sync(); }      // (the trophies)
     sfx(mine ? 'victory' : 'sadviolin', null, 1);
     const playB = { x: 40, y: 430, w: 200, h: 56 }, lobbyB = { x: 272, y: 430, w: 200, h: 56 };
     // the case file: every suspect's role, what happened to them, what they did (kills, jobs, the votes that threw them out), the MVP

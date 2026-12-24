@@ -56,6 +56,7 @@ import { SAFARI } from './letgo.js';
 import { kitDrop } from './emotekit/common.js';
 import { forgetProducts } from './levels/stock.js';
 import { track, trackMax } from './awards.js';
+import { gameDone, bestOf } from './progress.js';
 import { roomNum, setOpts } from './roomopts.js';
 import { VoiceChat } from './voicechat.js';
 import { sweep, packLevel, releaseLevelGeometry, releaseTextures, noteLevelTextures, releaseLevelCanvases, uploadNow, uploadSmall, uploadShaderPics, squeezeLevel, waitsForBlocks, freeGame, markGame, reap, clearOut, dropNow, limboSize, revive, REVIVED } from './memory.js';
@@ -591,7 +592,7 @@ function startLoco() {
 }
 
 function stageUp() {
-  G.stage++;
+  G.stage++; trackMax('size', G.stage + 1);
   const st = STAGES[G.stage];
   G.scaleFrom = player.scale; G.scaleTo = st.scale; G.scaleT = 0;
   player.setBelly(st.belly);
@@ -931,7 +932,7 @@ function hudExtras() {
 function eatOffVs() { const d = director, me = Math.round((d.stats && d.stats.bulk) || 0);
   if (d.mode === 'bulkoff2' && d.player2 && d.player2.stage === 2) return { me, them: d.player2.p1 || 0, name: 'PLAYER 1' };
   if (d.mode === 'bulkoffr' && d.rkLive && d.rkLive.size) { let b = null; for (const r of d.rkLive.values()) if (!b || r.s > b.s) b = r; return { me, them: b.s, name: b.n.toUpperCase() }; }
-  if (d.mode === 'bulkoff' || d.mode === 'bulkoff2') { let best = 0; try { best = +(localStorage.getItem('rs_best_bulkoff') || localStorage.getItem('rs_best_ch' + 'onkoff') || 0) || 0; } catch (e) {} return { me, them: best, name: 'YOUR BEST' }; }      // (on your own: your best ever, the score to beat)
+  if (d.mode === 'bulkoff' || d.mode === 'bulkoff2') { let best = 0; try { best = +(localStorage.getItem('rs_best_bulkoff') || localStorage.getItem('rs_best_ch' + 'onkoff') || 0) || 0; } catch (e) {} best = Math.max(best, bestOf('score')); return { me, them: best, name: 'YOUR BEST' }; }      // (on your own: your best ever, the score to beat)
   return null; }
 // RANKED EAT-OFF: everyone in the room in order (the top-left ladder, eatoffhud.js)
 function eatOffRows() { const d = director; if (d.mode !== 'bulkoffr' || !net.connected) return null; const me = Math.round((d.stats && d.stats.bulk) || 0);
@@ -1448,7 +1449,7 @@ const pauseEl = document.getElementById('pause');
 function gameOver(lines) {
   if (G.over) return;
   if (paused && !renderer.xr.isPresenting) setPaused(false);      // (a menu left open as the game ends (multiplayer carries on while you're in it): it closes, so the receipt and its buttons aren't under it)
-  G.over = true; player.menuLock = true; player.noTurn = true; player.flatMove = { x: 0, z: 0 };
+  G.over = true; gameDone(director); player.menuLock = true; player.noTurn = true; player.flatMove = { x: 0, z: 0 };
   document.body.classList.add('gameover'); touch.show(false); if (player.wrist) player.wrist.visible = false;
   const leaveTxt = net.connected ? iconSvg('back') + ' RETURN TO LOBBY' : iconSvg('home') + ' MAIN MENU';
   document.body.dataset.mt = modeTheme(director.fullMode || director.mode); if (window.PlayPoster) document.body.style.setProperty('--hud-ac', window.PlayPoster.info(director.fullMode || director.mode).ac);      // (the buttons wear the mode's look: index.html's MODE THEMES)
@@ -1468,7 +1469,8 @@ function placeReceipt() { const rc = director.receipt; if (!rc || !G.over) retur
   const d = 0.62, vh = 2 * d * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2), vw = vh * camera.aspect, px = Math.max(200, window.innerHeight);
   const btn = document.getElementById('over'), bh = (btn && btn.offsetHeight ? btn.offsetHeight : 70) + 28, mb = document.getElementById('menu-btn'), mr = mb && mb.getClientRects().length ? mb.getBoundingClientRect() : null, topGap = Math.max(14, mr ? Math.ceil(mr.bottom) + 8 : 0);      // (the receipt starts below the pause button's row: nothing sits on it)
   const availH = vh * (1 - (bh + topGap) / px), sc = Math.min(availH / 0.88, (vw * 0.94) / 0.5);
-  rc.scale.setScalar(sc); rc.position.set(0, vh / 2 - (topGap / px) * vh - 0.44 * sc, -d); }
+  rc.scale.setScalar(sc); rc.position.set(0, vh / 2 - (topGap / px) * vh - 0.44 * sc, -d);
+  if (window.RSUI) { const W = window.innerWidth, w = 0.25 * sc / vh * px; window.RSUI.receipt = [W / 2 - w, topGap, W / 2 + w, topGap + 0.88 * sc / vh * px]; } }      // (where it is on the screen: the notifications keep off it)
 window.addEventListener('resize', () => setTimeout(placeReceipt, 60));
 const leaveGame = () => exitGame(net.connected && net.code ? 'lobby' : 'title');      // (MAIN MENU at the end: the title, or the room's lobby. No reload: exitGame, at the bottom)
 document.getElementById('over-leave').addEventListener('click', leaveGame);

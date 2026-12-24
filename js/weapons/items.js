@@ -1,5 +1,5 @@
 // THE S&D ITEMS, made the same way as the guns (js/weapons/kit.js and the weapon material, js/weapons/mat.js: real
-// size, metres, each surface its own material): THE VINDALOO (the bomb) and the defuser's laptop. Each comes with
+// size, metres, each surface its own material): THE BOMB and the defuser's laptop. Each comes with
 // named nodes in its own space, like the guns' (grip_R / grip_L for the hands: the weapons' NODES notes), and the
 // game's own spots on it (the bomb's timer face, its two lights, the fuse's end, the keypad; the laptop's screen and
 // keys). sndkit.js bombGeo / bombLightGeo / laptopGeo hand them out; tools/weapons/sheet.mjs draws their sheets.
@@ -9,10 +9,10 @@ import { wpnMaterial } from './mat.js';
 
 const PI = Math.PI, UP = [-PI / 2, 0, 0];      // (a lathe turns round z: this stands it up, round y)
 
-// ---- THE VINDALOO: a proper cartoon bomb, made for real. A cast-iron ball painted black (its casting seam round it),
+// ---- THE BOMB: a proper cartoon bomb, made for real. A cast-iron ball painted black (its casting seam round it),
 // a steel neck bolted on top with a braided fuse curling out of it (its end burnt black; the spark is the game's own
 // bright bit), a webbing strap round its middle with a buckle, holding the timer on its front: a plastic box with its
-// screen (the seconds: the game's own picture, BOMB_FACE), a keypad, two lights, a VINDALOO chilli label, and the red,
+// screen (the seconds: the game's own picture, BOMB_FACE), a keypad, two lights, a chilli label, and the red,
 // blue and yellow wires from the box into the neck. Its space: the floor under the ball at the origin, +y up, +z its
 // front (the timer), +x its right.
 const BR = 0.11, BY = 0.11, FZ = 0.131;      // the ball's radius and its middle's height; the timer box's front
@@ -50,7 +50,7 @@ function bomb(k) {
   // the keypad (right, under the screen: where your finger goes planting it), two rows of four keys on a recessed pad
   k.box(0.0035, 0.026, 0.066, { s: 'rubberSm', c: 0x16171a, r0: 0.002, rot: [0, PI / 2, 0], at: [0.033, 0.084, FZ] });
   k.fine(k => { for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) k.box(0.0034, 0.008, 0.0125, { s: 'rubberSm', c: r === 1 && c === 3 ? 0x9b2b22 : 0x4a4d53, r0: 0.0016, rot: [0, PI / 2, 0], at: [0.0105 + c * 0.015, 0.0899 - r * 0.0118, FZ + 0.0021] }); }, 1);
-  // the label (left, under the screen): an orange plate with THE VINDALOO's chilli on it
+  // the label (left, under the screen): an orange plate with a chilli on it
   k.box(0.0012, 0.026, 0.06, { s: 'yellow', c: 0xe8920f, r: 0.5, r0: 0.003, rot: [0, PI / 2, 0], at: [-0.035, 0.084, FZ + 0.0004] });
   const ch = []; for (let i = 0; i <= 12; i++) { const t = i / 12, u = -0.021 + 0.042 * t, c = 0.0045 - 0.011 * t * t, h = 0.0058 * Math.pow(1 - t, 0.75) * (0.62 + 0.38 * Math.sin(Math.min(1, t * 3 + 0.3) * PI / 2)) + 0.0004; ch.push([u, c + h], [u, c - h]); }
   const out = ch.filter((_, i) => i % 2 === 0), back = ch.filter((_, i) => i % 2 === 1).reverse();
@@ -89,7 +89,7 @@ function laptop(k) {
 }
 
 export const ITEM = {
-  bomb: { name: 'THE VINDALOO', build: bomb, wear: 0.5,
+  bomb: { name: 'THE BOMB', build: bomb, wear: 0.5,
     close: [['key', [0.3, 0.35, 1], 0.045], ['spark', [0.6, 0.4, 1], 0.05]], shots: [['fp', 'PLANTING IT (FIRST PERSON, PHONE)'], ['planted', 'PLANTED (IN THE PUB)'], ['carried', 'CARRIED BY ANOTHER PLAYER'], ['defuse', 'BEING DEFUSED']],
     // the hands (other players' and your own: anatomy.js / fparms.js): both sides of the ball on the strap, palms in;
     // a finger on the keypad planting it

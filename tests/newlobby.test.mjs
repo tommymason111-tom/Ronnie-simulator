@@ -11,7 +11,7 @@
 //   room    a host and a guest on the real room server: INVITE opens a room, in by its code, ready, a game picked reaches the guest,
 //           an emote's seen by the other one, a guest whose line drops comes back as who they were, nobody but the host has KICK, kicked (SURE? first) and told so; 4, 6, 8 and 10 spots
 //           as the room fills, and a button for the rest
-//   friends two phones on the real friends server: a taken name's refused on the sign, FRIENDS finds a mate, the bell counts the
+//   friends two phones on the real friends server: a name that's there is welcomed back on the sign (tests/username.test.mjs goes in as them), FRIENDS finds a mate, the bell counts the
 //           request and the invite, and JOIN lands you in their lobby
 //   bring   the host's MAIN MENU in a game with mates in asks if the lobby comes too, and BRING EVERYONE lands everybody back in it
 //   crowd   2, 4, 5, 6, 8, 10, 15 and 20 in at all five sizes (more than four: from higher up, everybody's feet on that picture's ground), some with long names, four of them talking at once and a notice up: no name, bubble or
@@ -337,7 +337,7 @@ export default async function () {
       const mk = async () => { const p = await newPage(b, { width: 390, height: 844, mobile: true, uname: true }); await p.goto('http://game.local/index.html?x=1' + R); await until(p, () => window.RSFriends && RSFriends.code(), null, 120000); return p; }, [A, B] = await Promise.all([mk(), mk()]);
       const sign = async (p, n) => { await p.evaluate(() => document.querySelector('.playbtn').click()); await until(p, () => document.querySelector('#fr-un-in')); await p.fill('#fr-un-in', n); }, free = (p) => until(p, () => { const e = document.querySelector('#fr-uname [data-save]'); return e && !e.disabled; }), go = (p) => p.evaluate(() => document.querySelector('#fr-uname [data-save]').click()), inn = (p) => until(p, () => LobbyUI.state.pg === 'home' && !document.querySelector('#fr-uname, #lob-gulp'));
       await sign(A, 'Alfa_Lad'); C.ok(await free(A), 'friends: a free name wasn\'t let through'); await go(A); C.ok(await inn(A), 'friends: A never got in');
-      await sign(B, 'ALFA_LAD'); C.ok(await until(B, () => /taken/i.test(document.getElementById('fr-un-av').textContent)), 'friends: a taken name isn\'t refused on the sign'); C.ok(await B.$eval('#fr-uname [data-save]', e => e.disabled), 'friends: a taken name can be saved');
+      await sign(B, 'ALFA_LAD'); C.ok(await until(B, () => /^Welcome back, Alfa_Lad/.test(document.getElementById('fr-un-av').textContent)), 'friends: a name that\'s there isn\'t welcomed back on the sign'); C.ok(await B.$eval('#fr-uname [data-save]', e => !e.disabled), 'friends: and can\'t be let in');
       await B.fill('#fr-un-in', 'bravo_b'); await free(B); await go(B); C.ok(await inn(B), 'friends: B never got in');
       // MATES > Friends: find A by name, add. A's bell (on the lobby's home page) counts it; ACCEPT from there
       await act(B, 'tab', 'room'); await B.evaluate(() => document.querySelector('[data-a="friends:friends"]').click()); C.ok(await until(B, () => document.querySelector('#fr-modal #fr-find')), 'friends: the Friends row didn\'t open them'); await B.fill('#fr-find', 'alf'); C.ok(await until(B, () => document.querySelector('#fr-modal .found [data-addid]')), 'friends: A wasn\'t found'); await B.evaluate(() => document.querySelector('#fr-modal .found [data-addid]').click()); await sleep(1200); await B.evaluate(() => RSFriends.close());

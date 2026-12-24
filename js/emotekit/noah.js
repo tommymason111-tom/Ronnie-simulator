@@ -1,17 +1,16 @@
-// NOAH'S EMOTES (group C): js/emotes.js hands each its turn (bellybounce(em, t), conversion, scrum, tryline). Built on
-// common.js (shared shapes, materials and pictures; the dust), kitc.js (the body's own FK, exact reaches), folk.js (the
-// opposing prop) and space.js (room for the posts, the ball's flight and the scrum).
+// NOAH'S EMOTES (group C): js/emotes.js hands each its turn (bellybounce(em, t), onebite, reddevil, tryline). Built on
+// common.js (shared shapes, materials, pictures, holds and clothes; the dust), kitc.js (the body's own FK, exact reaches)
+// and space.js (room for the posts).
 //
 // BELLY BOUNCE (4.2s): a crouch, a hop up and over flat (arms out in front: superman), down on his belly with a squash
 // and a puff of dust, two bounces (BOING, boing), a happy kick of the legs, then up onto his hands, sprung up onto his
 // feet: TA-DAA. His lowest point (belly, face, knees, toes or soles: his own shape) is always on the floor, never in it.
-// CONVERSION KICK (4.6s): a match ball stood on a kicking tee; a look at the posts, steps back, the run-up and the kick
-// (his boot through the ball as it goes); the ball flies end over end over the bar between the posts, set up ahead where
-// there's room (smaller posts where there's less; none at all: it flies off into the room there is, never through a
-// wall or the ceiling), lands, bounces and rolls to a stop.
-// SCRUM DOWN (4.4s): CROUCH, BIND, SET: an opposing prop (green and white hoops) crouches in, binds over his back and
-// engages him right shoulder to right shoulder, heads past each other, eyes on each other; HEAVE: Noah drives him back
-// off his feet and down onto his backside, and stands up a winner. No room in front of him: no opponent.
+// ONE BITE (8.8s): the burger he had for free: a big one in both his own hands, a look at it; his head swells up in three
+// goes, his mouth opens as wide as the burger, and the whole thing goes in in one; cheeks stuffed, chewing, a swallow (his
+// head back to its own size), a burp, and the bill held up: PAID stamped across it.
+// RED DEVIL (7.2s): his team: the United shirt on him (NOAH 7), black socks, his shorts white; horns and a tail pop out in a
+// puff of flame, the badge thumped twice, a knee slide with a roar; then the devil's fork out of the fire into his hand,
+// slammed on the floor in a ring of flames, and his hand on the badge.
 // TRY TIME (4.6s): the ball in his left hand tucked to his ribs, the run at the line, a dive over it, the ball grounded
 // on the line under both hands (exactly: the ball on the floor, his palms on it), up, arms in the air; the posts behind
 // the line where there's room.
@@ -20,15 +19,17 @@ import * as THREE from 'three';
 import * as K from './common.js';
 import * as KC from './kitc.js';
 import { anyHit, floorAt } from './space.js';
-import { folk } from './folk.js';
+import { HI, foodMat } from '../foodmodels.js';
+import { holding } from '../grips.js';
 
-const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0);
+const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const ss = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)), ramp = (t, a, b) => ss((t - a) / (b - a)), bump = (t, a, b, c, d) => ramp(t, a, b) * (1 - ramp(t, c, d));
 const lerp = (a, b, k) => a + (b - a) * k;
 const arc = (t, a, b, h) => (t > a && t < b ? 4 * h * ((t - a) / (b - a)) * (1 - (t - a) / (b - a)) : 0);      // (a hop: up and down again)
 const pulse = (t, a, d) => (t > a && t < a + d ? Math.sin(Math.PI * (t - a) / d) : 0);
-const _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _m = new THREE.Matrix4();
+const _q = new THREE.Quaternion(), _fq2 = new THREE.Quaternion(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _m = new THREE.Matrix4();
+const _f = new THREE.Vector3(), _l = new THREE.Vector3(), _w1 = new THREE.Vector3(), _w2 = new THREE.Vector3();
 const std = (c, o) => K.mat.std(c, o);
 
 // a point in his own frame, turned by `yaw` (x his left, y up from the floor fy, z ahead; metres for a 1.68m body)
@@ -146,7 +147,101 @@ export function bellybounce(em, t) {
   return { hand: { L: hs, R: hs }, along: H.along, back: H.back, bob, stretch: [1 - 0.17 * squash, 1 + 0.1 * squash], full: true };
 }
 
-// ======================================================================= THE BALL, THE TEE, THE POSTS
+// ======================================================================= ONE BITE
+// the burger: the game's own (foodmodels.js), a challenge-sized one. BG: its size, how wide and tall it is (metres)
+const BG = 1.5, BW = 0.076, BH = [-0.046, 0.068];
+const burgerModel = () => { const g = new THREE.Group(); g.name = 'onebiteburger'; const m = new THREE.Mesh(K.geo('nb_burger', () => HI.burger()), foodMat); m.castShadow = true; g.add(m); return g; };
+// what each hand is fitted to (never drawn): the burger's outline, plain. One for each hand, so both close on it properly;
+// the burger's drawn half-way between where the two of them have it
+const gripShape = () => { const g = new THREE.Group(); g.name = 'onebitegrip'; g.add(new THREE.Mesh(K.geo('nb_burgergrip', () => new THREE.LatheGeometry([[0.0005, -0.046], [0.052, -0.0458], [0.0625, -0.038], [0.0655, -0.02], [0.07, -0.004], [0.069, 0.008], [0.0655, 0.022], [0.061, 0.04], [0.045, 0.058], [0.02, 0.0668], [0.0005, 0.068]].map(([a, b]) => new THREE.Vector2(a, b)), 40)), std(0xffffff))); return g; };
+for (const [S, x] of [['L', '+x'], ['R', '-x']]) K.defineGrip('nbburger' + S, 'sphere', { pt: [0.5, 0.42, 0.5], m2: [x, '-n'], tilt: 42 });      // (the flat of each hand to its side, the fingers up and round the front of it, the thumbs on top)
+const _bm = new THREE.Matrix4(), _bq1 = new THREE.Quaternion(), _bq2 = new THREE.Quaternion(), _bv = [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector3());
+// the way it's turned (world): its front along f, its top as near up as that leaves it
+function turnOf(f, out) { const z = _bv[0].copy(f).normalize(), y = _bv[1].set(0, 1, 0).addScaledVector(z, -z.y).normalize(), x = _bv[2].crossVectors(y, z); return out.setFromRotationMatrix(_bm.makeBasis(x, y, z)); }
+// both hands on the burger, its middle at C (world), its front along f; `open`: how far the hands have come off it
+function twoHands(em, C, f, open, bob) {
+  const r = em.c.rag, s = em.kH * BG, Q = turnOf(f, _bq1), side = _bv[3].set(1, 0, 0).applyQuaternion(Q), tw = [];
+  // (each hand put right by how far out it was the frame before: the wrist it's reached by isn't quite the one its hand turns about)
+  let fx = em._nbFix; if (!fx || fx.marks !== em.marks) fx = em._nbFix = { marks: em.marks, L: new THREE.Vector3(), R: new THREE.Vector3(), C: new THREE.Vector3() }; fx.C.copy(C);
+  for (const [S, sx] of [['L', 1], ['R', -1]]) {
+    const G = em.prop('grip' + S, gripShape); G.visible = false; G.scale.setScalar(s); if (em.warm) continue;
+    const ok = K.hold(em, S, G, 'nbburger' + S, { key: 'nbburger' + S + '#nb', aim: { at: _bv[4].copy(C).addScaledVector(f, 60), axis: '+z', up: '+y' } }), h = ok && holding(r, 'lArm' + S), ax = r.handAxes['lArm' + S];
+    const W = _bv[5].copy(C);
+    if (h && ax) { const T = h.bake.T; _bv[0].setFromMatrixPosition(T).sub(ax.wrist).applyQuaternion(_bq2.setFromRotationMatrix(T).invert()).applyQuaternion(Q); W.sub(_bv[0]).add(fx[S]); tw.push(G); }
+    else W.addScaledVector(side, sx * BW * s);
+    W.addScaledVector(side, sx * open * em.kH); KC.armTo(em, S, W, D(r.yaw, sx * 0.85, -0.8, -0.25).normalize(), 0, bob); }
+  if (!open && tw.length === 2) K.late(em, () => { for (const S of ['L', 'R']) { const G = em.props['grip' + S]; if (G) fx[S].addScaledVector(_bv[0].copy(fx.C).sub(G.position), 0.6).clampLength(0, 0.09); } });
+  return tw; }
+// the bill: a till receipt, everything on it, nothing to pay; the stamp's a mark of its own, slammed on
+const BILL = { w: 0.15, h: 0.25 };
+const billTex = () => K.tex('nb_bill', 256, 426, (g, w, h) => { g.fillStyle = '#fbfaf4'; g.fillRect(0, 0, w, h); g.fillStyle = '#23211e'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const T = (s, x, y, z, a = 'center') => { g.font = `900 ${z}px Arial, sans-serif`; g.textAlign = a; g.fillText(s, x, y); }, line = (y) => { for (let x = 16; x < w - 16; x += 12) g.fillRect(x, y, 7, 2); };
+  T('THE BILL', w / 2, 40, 38); T('TABLE 8: NOAH', w / 2, 76, 20); line(98);
+  [['1 WHOLE BURGER', '£25'], ['EATEN IN ONE BITE', '-£25'], ['TIP', 'NICE TRY']].forEach(([a, b], i) => { T(a, 18, 128 + i * 34, 19, 'left'); T(b, w - 18, 128 + i * 34, 19, 'right'); }); line(220);
+  T('TO PAY', 18, 252, 26, 'left'); T('£0.00', w - 18, 252, 30, 'right'); line(280); T('HE DID IT IN ONE. WE SAW HIM.', w / 2, 398, 15); });
+const paidTex = () => K.tex('nb_paid', 256, 128, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = g.fillStyle = '#d3141c'; g.lineWidth = 11; K.rrect(g, 9, 9, w - 18, h - 18, 16); g.stroke(); g.lineWidth = 3; K.rrect(g, 21, 21, w - 42, h - 42, 9); g.stroke();
+  g.font = '900 74px Arial Black, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('PAID', w / 2, h / 2 + 4, w - 56); });
+function billModel() { const g = new THREE.Group(); g.name = 'nbbill';
+  // (the paper: a little curl, as it came off the roll)
+  const pg = K.geo('nb_billg', () => { const q = new THREE.PlaneGeometry(BILL.w, BILL.h, 1, 14), p = q.attributes.position; for (let i = 0; i < p.count; i++) { const v = p.getY(i) / BILL.h; p.setZ(i, 0.05 * Math.max(0, v - 0.1) ** 2 * 1.6); } q.computeVertexNormals(); return q; });
+  const pm = new THREE.Mesh(pg, K.mat.lam(0xffffff, { map: billTex(), side: THREE.DoubleSide, emissive: 0x3a3a36 })); g.add(pm);
+  const st = new THREE.Mesh(K.geo('nb_paidg', () => new THREE.PlaneGeometry(0.135, 0.0675)), K.mat.basic(0xffffff, { map: paidTex(), transparent: true, side: THREE.DoubleSide })); st.name = 'paid'; st.position.set(0, -0.045, 0.004); st.rotation.z = 0.22; g.add(st); return g; }
+K.defineGrip('nbbill', 'pinch', { pf: [1, 2], pre: [30, 35, 12], face: '-z', pt: [0.5, 0, 0.5], into: '+y', depth: 0.022 });      // (by its bottom edge, the thumb on the front)
+// his head swells (js/ragdoll.js headBig): put right when it's over, however it ends
+function bigHead(em, s) { const r = em.c.rag; if (em.warm) return; if (!em._nbHead) { em._nbHead = true; em.onStop(() => { r.headBig = 1; em._nbHead = false; }); } r.headBig = 1 + (s - 1) * em.w; }
+// the middle of his open mouth, his head `s` times its size (as ragdoll.js swells it: up from his chin), on the pose so far; out: how far in front of it
+const _lp = new THREE.Vector3();
+function mouthAt(em, s, bob, out, to) { const r = em.c.rag, a = r.parts.head.def.a, L = K.lips(r), y0 = a.y - 0.08; _lp.set(L.x * s, y0 + (L.y - 0.016 - y0) * s, a.z + (L.z - a.z) * s + out); return KC.fk(em, 'head', _lp, 0, bob, to); }
+const THUMB_UP = { thumb: 0, index: 1, middle: 1, ring: 1, pinky: 1 };
+const T_IN = 3.2, T_SHUT = 3.47;
+export function onebite(em, t) {
+  const r = em.c.rag, Pz = r.pose, kH = em.kH, yaw = r.yaw, fy = floorAt(r.root.x, r.root.z);
+  // his head: swelling in three goes (and a wobble after each), biggest as it goes in; going down as he chews; a normal
+  // size again with the swallow
+  const pump = (a) => { const u = t - a; return u <= 0 ? 0 : 1 - Math.exp(-u * 11) * Math.cos(u * 21); };
+  const big = 1 + (0.3 * pump(1.6) + 0.3 * pump(1.92) + 0.32 * pump(2.24) + 0.1 * pulse(t, T_SHUT, 0.22)) * (1 - 0.35 * ramp(t, 3.85, 5.05)) * (1 - ramp(t, 5.2, 5.55)) + 0.07 * pulse(t, 5.55, 0.16);
+  bigHead(em, big);
+  const gape = ramp(t, 1.95, 2.3) * (1 - ramp(t, T_SHUT - 0.09, T_SHUT)), full = ramp(t, T_SHUT - 0.1, T_SHUT) * (1 - ramp(t, 5.2, 5.45)), chew = full * ramp(t, 3.65, 3.85), ch = Math.sin((t - 3.7) * 12.5);
+  const up = ramp(t, 2.6, 3.1), gone = ramp(t, T_IN, T_SHUT), look = ramp(t, 0.1, 0.4) * (1 - ramp(t, 1.45, 1.8)), sw = pulse(t, 5.2, 0.45), burp = bump(t, 5.8, 5.9, 6.2, 6.35), show = ramp(t, 6.55, 6.9);
+  // stood square, a lean back to open up, into it as it goes in; the swallow: chin down then up
+  for (const [S, sx] of [['L', 1], ['R', -1]]) { r.aim('uLeg' + S, sx * 0.13, -1, 0.05 * up); r.aim('lLeg' + S, sx * 0.09, -1, -0.05 * up); }
+  Pz.chest.setFromAxisAngle(X, -0.12 * bump(t, 1.7, 2.4, 2.9, 3.3) + 0.12 * pulse(t, 3.1, 0.5) - 0.1 * burp);
+  Pz.head.setFromAxisAngle(X, 0.34 * look - 0.24 * bump(t, 1.9, 2.4, 3.3, 3.75) + 0.05 * chew * ch + 0.3 * sw - 0.42 * burp);
+  // his arms when they've nothing to hold: down by his sides; a hand to his belly as he chews; the right one round behind
+  // him for the bill and up with it, the left a thumb up
+  const patL = bump(t, 3.95, 4.25, 5.45, 5.85), back = bump(t, 5.95, 6.25, 6.35, 6.6);
+  for (const [S, sx] of [['L', 1], ['R', -1]]) { const R = S === 'R';
+    const u = [sx * lerp(0.24, 0.42, patL), -0.95, 0.04 - (R ? 0.75 * back : 0)], l = [lerp(sx * 0.12, -sx * 0.62, patL), lerp(-0.95, -0.3, patL), lerp(0.22, 0.72, patL) - (R ? 0.75 * back : 0)];
+    aimMix(r, 'uArm' + S, u, R ? [sx * 0.36, -0.78, 0.42] : [sx * 0.34, -0.9, 0.2], show); aimMix(r, 'lArm' + S, l, R ? [sx * 0.22, 0.62, 0.72] : [sx * 0.08, 0.35, 0.92], show); }
+  const bob = -0.02 * kH * pulse(t, T_SHUT, 0.2), H = { along: {}, back: {} };
+  // THE BURGER: held out and looked at, turned a bit one way and the other; up to his mouth; in, in one
+  const bg = em.prop('burger', burgerModel); bg.visible = t < T_SHUT + 0.02;
+  if (bg.visible || t < 3.85) {
+    const turn = 0.24 * Math.sin((t - 0.3) * 3.3) * look, M = mouthAt(em, big, bob, 0.17 * kH, _v), C = P(em, yaw, fy, 0, 1.19, 0.36, _v2).lerp(M, up);
+    C.y += 0.05 * kH * arc(t, 2.6, 3.1, 1);
+    const f = D(yaw + turn, 0, -0.12 * look + 0.42 * up, 1, _v3).normalize(), off = ramp(t, T_IN + 0.12, T_IN + 0.3);
+    const handsAt = _w1.copy(C).addScaledVector(D(yaw, 0, 0, 1, _w2), -0.09 * kH * ramp(t, T_IN, T_IN + 0.15));
+    const down = ramp(t, 3.4, 3.8), keep = down > 0 ? ['L', 'R'].map(S => [r.pose['uArm' + S].clone(), r.pose['lArm' + S].clone()]) : null;
+    const tw = twoHands(em, handsAt, f, 0.05 * off, bob); if (keep) ['L', 'R'].forEach((S, i) => { r.pose['uArm' + S].copy(keep[i][0].slerp(r.pose['uArm' + S], 1 - down)); r.pose['lArm' + S].copy(keep[i][1].slerp(r.pose['lArm' + S], 1 - down)); });
+    if (off > 0) for (const S of ['L', 'R']) K.letGo(em, S);
+    const s = kH * BG * (t < 0.35 ? Math.max(0.01, 1 - Math.exp(-t * 16) * Math.cos(t * 17)) : 1), q = Math.sin(Math.PI * Math.min(1, gone * 1.15 + 0.12)) * ramp(t, T_IN - 0.05, T_IN + 0.02), Q = turnOf(f, new THREE.Quaternion());
+    const inside = mouthAt(em, big, bob, -0.06 * kH * big, new THREE.Vector3()), at = C.clone();
+    K.late(em, () => { if (!bg.parent) return; if (tw.length === 2 && !off) at.copy(tw[0].position).add(tw[1].position).multiplyScalar(0.5); else at.copy(C); if (gone > 0) at.lerp(inside, gone);
+      bg.position.copy(at); bg.quaternion.copy(Q); bg.scale.set(s * (1 - 0.34 * q) * (1 - 0.3 * gone), s * (1 - 0.2 * q) * (1 - 0.3 * gone), s * (1 + 0.12 * q)); }); }
+  // THE BILL
+  if (t > 6.27) { const b = em.prop('bill', billModel), F = D(yaw, 0.05, 0.02, 1, _w1).normalize(); b.scale.setScalar(kH); const jolt = pulse(t, 7.2, 0.14); r.aim('lArmR', -0.22, 0.62 - 0.1 * jolt, 0.72 - 0.25 * jolt);
+    if (show < 0.999) aimMix(r, 'lArmR', [-0.12 , -0.95, -0.5], [-0.22, 0.62, 0.72], show);
+    if (!em.warm) K.hold(em, 'R', b, 'nbbill', { key: 'nbbill#nb', aim: { at: _w2.copy(P(em, yaw, fy, 0, 1.2, 0, _w2)).addScaledVector(F, 60), axis: '+z', up: '+y' } });
+    const st = b.getObjectByName('paid'), k = ramp(t, 7.09, 7.2); st.visible = t > 7.09; st.scale.setScalar(lerp(2.6, 1, k)); }
+  K.face(em, { gape, full, jaw: gape * 0.8 + chew * (0.25 + 0.25 * ch) + 0.9 * burp + 0.35 * bump(t, 0.35, 0.45, 1.3, 1.5) + 0.3 * show, brow: 0.5 * look + 1.1 * gape - 0.4 * chew + 0.5 * show, blink: 0.05 + 0.75 * pulse(t, T_SHUT, 0.4) + 0.6 * sw + 0.5 * burp, smile: 0.6 * look + 1.2 * show });
+  em.at(t, 0.35, 'a', () => em.say('ONE BITE AND IT\'S FREE, YEAH?')); em.at(t, 1.6, 'b', () => em.say('', null, 'boing')); em.at(t, 2.24, 'b2', () => em.say('', null, 'boing'));
+  em.at(t, T_SHUT - 0.07, 'c', () => em.say('CHOMP!', null, 'chomp')); em.at(t, 4, 'd', () => em.say('MMMF. MMF.')); em.at(t, 5.23, 'e', () => em.say('GULP.', null, 'gulp'));
+  em.at(t, 5.83, 'f', () => em.say('BUUURP!', null, 'burp')); em.at(t, 7.15, 'g', () => em.say('', null, 'stamp')); em.at(t, 7.3, 'h', () => em.say('PAID IN FULL. WHAT\'S FOR PUDDING?'));
+  if (show > 0.3) { H.along.L = [0.1, 0.12, 1]; H.back.L = [1, 0.05, 0]; }      // (the thumb up)
+  return { hand: { L: show > 0.5 ? THUMB_UP : patL > 0.4 ? KC.CURL.flat : 'palm', R: patL > 0.4 ? KC.CURL.flat : 'palm' }, along: H.along, back: H.back, bob };
+}
+
+// ======================================================================= THE BALL, THE POSTS
 const RB = { L: 0.29, R: 0.096 };      // (a match ball: its length, its widest radius)
 // four panels (u round it), pimpled for grip, a band near each end, the maker's name down two panels, the seams stitched
 function rugbyTex() { return K.tex('nb_rball', 512, 256, (g, w, h) => {
@@ -160,11 +255,6 @@ function rugbyTex() { return K.tex('nb_rball', 512, 256, (g, w, h) => {
 export function rugbyBall() {
   const geo = K.geo('nb_rball', () => { const pts = []; for (let i = 0; i <= 28; i++) { const v = i / 28, s = Math.sin(Math.PI * v); pts.push(new THREE.Vector2(Math.max(0.003, RB.R * Math.pow(s, 0.82)), (v - 0.5) * RB.L)); } return new THREE.LatheGeometry(pts, 36); });
   const g = new THREE.Group(); g.name = 'rball'; const m = new THREE.Mesh(geo, std(0xffffff, { rough: 0.62, map: rugbyTex() })); m.castShadow = true; g.add(m); return g;
-}
-// a kicking tee: an orange plastic cone with a cup on top that the ball stands in
-function teeModel() {
-  const geo = K.geo('nb_tee', () => new THREE.LatheGeometry([[0.001, 0], [0.058, 0], [0.06, 0.006], [0.052, 0.014], [0.03, 0.034], [0.022, 0.058], [0.026, 0.07], [0.031, 0.074], [0.03, 0.077], [0.02, 0.072]].map(([a, b]) => new THREE.Vector2(a, b)), 28));
-  const g = new THREE.Group(); g.name = 'tee'; g.add(new THREE.Mesh(geo, std(0xff6a13, { rough: 0.45, side: THREE.DoubleSide }))); return g;
 }
 // rugby posts, W across, the bar Hb up, the uprights Hu high, padded at the foot (the pads' covers printed)
 const POSTS = [{ W: 5.6, Hb: 3.0, Hu: 6.2 }, { W: 4.2, Hb: 2.3, Hu: 3.9 }, { W: 3.0, Hb: 1.7, Hu: 2.7 }];
@@ -186,134 +276,126 @@ function lineModel(L) { return () => { const g = new THREE.Group(), D0 = TURF[1]
   const tm = new THREE.Mesh(tg, std(0xffffff, { rough: 0.95, map: turfTex(), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); tm.position.y = 0.01;      // (clear of the floor: no flicker) tm.receiveShadow = true;
   const m = new THREE.Mesh(K.geo('nb_line' + L, () => new THREE.PlaneGeometry(L, 0.08).rotateX(-Math.PI / 2)), std(0xf7f7f2, { rough: 0.8, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 })); m.position.y = 0.013; m.receiveShadow = true; g.add(tm, m); return g; }; }
 
-// ======================================================================= CONVERSION KICK
-// the posts and the ball's flight: a clear run ahead of the tee (the room's walls, things in it, its ceiling) for the
-// flight, the bounce and the roll; the biggest posts that fit, or none (and a flight into what room there is)
-function kickPlan(room, x, z, yaw, fy, k) {
-  const pt = pt2(x, z, yaw, k), top = room && room.bounds && room.bounds.y1 != null ? room.bounds.y1 - fy : 9;
-  const clear = (L, hw, h) => { const a = pt(0, 0.3), b = pt(0, 0.3 + L); return !room || !anyHit(room, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, yaw, L / 2 + MARGIN, hw + MARGIN, fy + 0.05, fy + h); };
-  for (let i = 0; i < POSTS.length; i++) { const S = POSTS[i]; for (const L of [9, 7.5, 6.2, 5.2]) { const Lk = L * k, apex = (S.Hb + 0.85) * k;
-    if (S.Hu * k + 0.15 > top || apex + 0.3 > top) continue; if (!clear(Lk + 1.4 * k, (S.W / 2 + 0.25) * k, Math.max(S.Hu * k, apex) + 0.2)) continue;
-    return { posts: i, d: 0.6 * L, land: L, apex: S.Hb + 0.85, end: L + 1.3 }; } }
-  for (const L of [5, 3.8, 2.8, 2]) { const apex = Math.min(1.8, (top - 0.4) / k); if (apex < 0.9) break; if (clear(L * k + 1.0 * k, 0.4 * k, apex * k + 0.25)) return { posts: -1, land: L, apex, end: L + 0.9 }; }
-  return { posts: -1, land: 1.1, apex: Math.max(0.6, Math.min(1.6, (top - 0.4) / k)), end: 1.5 };
+// ======================================================================= RED DEVIL
+// the kit: a Manchester United home shirt cut from his own skin (worn over his polo), black socks with a red and white
+// turnover; his own shorts painted white
+const UTD = '#c8101f', KFONT = 'Arial Black, Arial, sans-serif';
+const armAlong = (p, J, E) => { const ex = E.x - J.x, ey = E.y - J.y, ez = E.z - J.z; return ((p.x - J.x) * ex + (p.y - J.y) * ey + (p.z - J.z) * ez) / (ex * ex + ey * ey + ez * ez); };
+const knit = (g, P2, step) => { g.fillStyle = 'rgba(0,0,0,0.07)'; for (let y = 0; y < P2.h; y += step) for (let x = (y / step) % 2 ? step / 2 : 0; x < P2.w; x += step) g.fillRect(x, y, step / 2, step / 2); };
+function utdShirt(rag) {
+  const D2 = defs(rag), kH = rag.height / 1.68, neck = D2.head.a.y, nz = D2.head.a.z, hem = D2.uLegL.a.y - 0.07 * kH, elbow = Math.min(Math.abs(D2.uArmL.b.x), Math.abs(D2.uArmR.b.x)) + 0.02 * kH;
+  return {
+    cut: (p, w) => { const arm = w.uArmL + w.uArmR, fore = w.lArmL + w.lArmR + (w.hand || 0), S = Math.sign(p.x) === Math.sign(D2.uArmL.a.x) ? 'L' : 'R', sleeve = Math.min(arm > 0.35 ? (0.8 - armAlong(p, D2['uArm' + S].a, D2['uArm' + S].b)) * 0.25 : 1, elbow - Math.abs(p.x));      // (to just above the elbow, over his polo's own; never past it: his hands)
+      const collar = Math.max(Math.hypot(p.x, p.z - nz) - 0.092 * kH, neck - 0.055 * kH - p.y);      // (a round neck, his polo's own white collar out over it)
+      return Math.min(p.y - hem, sleeve, collar, (0.35 - fore) * 0.2, (0.3 - w.head) * 0.2); },
+    off: 0.017, press: [0.014 * kH, 1.33 * kH, 0.062 * kH, 0.09 * kH], seam: 'back', size: 512, color: UTD, inner: '#7f0a14', shininess: 26, specular: 0x3a3a3a, bumpScale: 0.6,
+    rim: { r: 0.003, w: 0.009, color: '#f6f4ee', stitch: '#d2cfc6' },
+    paint: (g, P2) => {
+      knit(g, P2, 4);
+      const word = (txt, cx, cy, cap, maxW, col = '#fff', wt = 900) => { let px = cap * P2.ppm / 0.72; g.font = `${wt} ${px}px ${KFONT}`; const ww = g.measureText(txt).width; if (ww > maxW * P2.ppm) { px *= maxW * P2.ppm / ww; g.font = `${wt} ${px}px ${KFONT}`; } g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(txt, cx, P2.y(cy)); };
+      word('Snapdragon', P2.frontX(0), neck - 0.235 * kH, 0.04 * kH, 0.3 * kH, '#fff', 700);
+      // the crest over his heart: a gold and red shield, a little devil on it with his fork
+      const cx = P2.frontX(0.1 * kH), cy = P2.y(neck - 0.135 * kH), s = 0.034 * kH * P2.ppm;
+      const sh = (k, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(cx - s * k, cy - s * k); g.lineTo(cx + s * k, cy - s * k); g.lineTo(cx + s * k, cy + 0.3 * s * k); g.quadraticCurveTo(cx + s * k, cy + s * k, cx, cy + 1.35 * s * k); g.quadraticCurveTo(cx - s * k, cy + s * k, cx - s * k, cy + 0.3 * s * k); g.closePath(); g.fill(); };
+      sh(1.14, '#ffffff'); sh(1, '#fbe122'); sh(0.7, '#b50d18'); g.strokeStyle = g.fillStyle = '#fbe122'; g.lineWidth = Math.max(1, s * 0.12); g.beginPath(); g.arc(cx - 0.12 * s, cy + 0.12 * s, 0.24 * s, 0, 7); g.fill(); for (const x of [-0.32, 0.08]) { g.beginPath(); g.moveTo(cx + (x - 0.05) * s, cy); g.lineTo(cx + x * s, cy - 0.42 * s); g.lineTo(cx + (x + 0.16) * s, cy); g.fill(); }
+      g.beginPath(); g.moveTo(cx + 0.38 * s, cy - 0.45 * s); g.lineTo(cx + 0.38 * s, cy + 0.6 * s); g.stroke();
+      // NOAH over a big 7 on his back (across the seam: drawn at both ends of the picture)
+      for (const bx of [P2.backX(0), P2.backX(0) - 2 * P2.Href * P2.ppm]) { word('NOAH', bx, neck - 0.12 * kH, 0.05 * kH, 0.3 * kH); word('7', bx, neck - 0.3 * kH, 0.21 * kH, 0.22 * kH); }
+    } };
 }
-// the kicking leg's sweep: back, through the ball (contact at TK), up high, down again
-const TK = 1.64;
-function kickLeg(t, th) {
-  const kf = [[1.38, 0, 0.15], [1.52, -0.55, 1.45], [TK, th, 0.0], [1.84, 1.3, 0.05], [2.25, 0.1, 0.15]];
-  if (t <= kf[0][0]) return [0, 0.15]; if (t >= kf[kf.length - 1][0]) return [kf[kf.length - 1][1], kf[kf.length - 1][2]];
-  for (let i = 1; i < kf.length; i++) if (t <= kf[i][0]) { const u = ss((t - kf[i - 1][0]) / (kf[i][0] - kf[i - 1][0])); return [lerp(kf[i - 1][1], kf[i][1], u), lerp(kf[i - 1][2], kf[i][2], u)]; }
+function utdSocks(rag) {
+  const D2 = defs(rag), kH = rag.height / 1.68, knee = D2.uLegL.b.y, top = knee - 0.09 * kH, foot = 0.105 * kH;
+  return { cut: (p, w) => Math.min(top - p.y, p.y - foot, (w.lLegL + w.lLegR - 0.5) * 0.2), off: 0.009, seam: 'back', size: 256, color: '#141416', inner: '#0c0c0e', shininess: 10, specular: 0x222222, rim: { r: 0.002, w: 0.005, color: '#141416', stitch: '#333333' },
+    paint: (g, P2) => { const y = (m) => P2.y(m); g.fillStyle = UTD; g.fillRect(0, y(top), P2.w, y(top - 0.05 * kH) - y(top)); g.fillStyle = '#f6f4ee'; g.fillRect(0, y(top - 0.05 * kH), P2.w, Math.max(2, y(top - 0.06 * kH) - y(top - 0.05 * kH))); } };
 }
-export function conversion(em, t) {
-  const r = em.c.rag, Pz = r.pose, kH = em.kH, yaw = r.yaw, fy = floorAt(r.root.x, r.root.z), st = plan(em, 'kick', kickPlan), D2 = defs(r);
-  // where the ball stands: where his boot meets it with the leg swung through at th (the ball's middle at the tee's
-  // cup plus half its length, upright, leant back a little)
-  const hip = D2.uLegR.a, Lg = D2.uLegR.a.distanceTo(D2.uLegR.b) + D2.lLegR.a.distanceTo(D2.lLegR.b), by = (0.074 + RB.L / 2 * 0.97) * kH, foot = 0.075 * kH;
-  const th = Math.acos(clamp01((hip.y - (by - foot * 0.4 - 0.02 * kH) - (r.paintBB ? r.paintBB.min : 0)) / Lg)), bz = (hip.z + Lg * Math.sin(th)) / kH + 0.13, bx = hip.x / kH;
-  const tee = em.prop('tee', teeModel), ball = em.prop('rball', rugbyBall);
-  P(em, yaw, fy, bx, 0, bz, tee.position); tee.position.y = fy; tee.rotation.set(0, yaw, 0); tee.scale.setScalar(kH);
-  // the run-up: steps back (in place), the run, the plant and the kick, the follow-through; watching it go, arms up
-  const back = bump(t, 0.45, 0.6, 0.85, 0.98), run = t > 0.98 && t < 1.4, look = bump(t, 0.05, 0.3, 0.4, 0.55), cheer = ramp(t, 2.65, 2.95), [kth, kkn] = kickLeg(t, th);
-  if (back > 0.01 || run) em.walkLegs(t, run ? 2.6 : -1.6, run ? 0.42 : 0.3 * back);
-  else { r.aim('uLegR', -0.07, -Math.cos(kth), Math.sin(kth)); r.aim('lLegR', -0.05, -Math.cos(kth - kkn), Math.sin(kth - kkn)); r.aim('uLegL', 0.09, -1, 0.06 * (t > 1.4 && t < 2.2 ? 1 : 0)); r.aim('lLegL', 0.07, -1, -0.05); }
-  const swing = t > 1.4 && t < 2.3 ? Math.sin(clamp01((t - 1.4) / 0.9) * Math.PI) : 0;
-  for (const [S, sx] of [['L', 1], ['R', -1]]) em.standArms(S, sx, [lerp(0.25 + 0.5 * swing * (S === 'L' ? 1 : 0.6), 0.35, cheer), lerp(-0.8 + 0.6 * swing, 1, cheer), lerp(0.15 - 0.4 * swing * (S === 'L' ? -1 : 1), 0.1, cheer)], [lerp(0.2, 0.25, cheer), lerp(-0.6 + 0.4 * swing, 1, cheer), lerp(0.35, 0, cheer)]);
-  Pz.chest.setFromAxisAngle(X, 0.22 * (run ? 1 : 0) + 0.25 * look - 0.25 * swing * (t > TK ? 1 : 0) - 0.1 * cheer); Pz.head.setFromAxisAngle(X, 0.35 * look - 0.45 * (t > 1.7 && t < 2.9 ? 1 : 0) - 0.25 * cheer);
-  // the ball: stood on the tee till his boot meets it; then the flight (end over end), the bounce, the roll
-  const fwd = D(yaw, 0, 0, 1, _v2), side = D(yaw, 1, 0, 0, _v3), s0 = bz * kH, T1 = TK + 1.15, T2 = T1 + 0.42, T3 = T2 + 0.7;
-  // (end over end: the top going away from him; it comes to rest on its side. Its middle never lower than its own
-  // half-height turned as it is: never into the floor)
-  const S1 = Math.PI * 3.5, S2 = S1 + 1.6, S3 = Math.PI * 4.5 + 0.25;
-  if (t < TK) { ball.position.copy(tee.position); ball.position.y = fy + by; ball.quaternion.setFromAxisAngle(X, -0.25).premultiply(_q.setFromAxisAngle(Y, yaw)); }
-  else { const y0 = by, y1 = RB.R * kH, Lf = st.land * kH; let s, y, spin;
-    if (t < T1) { const u = (t - TK) / (T1 - TK); s = Lf * u; y = y0 + (y1 - y0) * u + 4 * (st.apex * kH - y0 * 0.5) * u * (1 - u); spin = u * S1; }
-    else if (t < T2) { const u = (t - T1) / (T2 - T1); s = Lf + 0.7 * kH * u; y = y1 + 0.32 * kH * 4 * u * (1 - u); spin = S1 + u * (S2 - S1); }
-    else { const u = clamp01((t - T2) / (T3 - T2)), e = 1 - (1 - u) * (1 - u); s = Lf + 0.7 * kH + (st.end - st.land - 0.7) * kH * e; y = y1; spin = S2 + e * (S3 - S2); }
-    const a = -0.25 + spin, hh = Math.hypot(RB.L / 2 * Math.cos(a), RB.R * Math.sin(a)) * kH;
-    ball.position.copy(tee.position).addScaledVector(fwd, s); ball.position.y = fy + Math.max(y, hh); ball.quaternion.setFromAxisAngle(X, a).premultiply(_q.setFromAxisAngle(Y, yaw)); }
-  ball.scale.setScalar(kH);
-  if (st.posts >= 0) { const po = em.prop('posts' + st.posts, postsModel(st.posts)); P(em, yaw, fy, 0, 0, bz + st.d, po.position); po.position.y = fy; po.rotation.set(0, yaw, 0); po.scale.setScalar(kH); }
-  K.face(em, { jaw: cheer > 0.3 ? 0.85 : t > 1.5 && t < 1.75 ? 0.4 : 0.05, brow: look > 0.3 ? 0.3 : cheer > 0.3 ? 1.0 : -0.2, blink: 0.05 });
-  em.at(t, 0.15, 'a', () => em.say('RIGHT. FOCUS.')); em.at(t, TK, 'k', () => em.say('', null, 'thwack'));
-  em.at(t, 2.75, 'c', () => em.say(st.posts >= 0 ? ' OVER THE BAR! CONVERSION!' : ' WHAT A BOOT!', null, 'whistle'));
-  return { hand: { L: cheer > 0.5 ? 'fist' : 'open', R: cheer > 0.5 ? 'fist' : 'open' }, bob: lift(em, run ? Math.abs(Math.sin(t * 15)) * 0.03 * kH : 0), full: true };
+// a tapering, bent rod: `path(u)` its middle, `rad(u)` its thickness
+function taper(path, rad, n, m) { const p = [], ix = [], T = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3(), N = new THREE.Vector3(0, 0, 1);
+  for (let i = 0; i <= n; i++) { const u = i / n, c = path(u); T.copy(path(Math.min(1, u + 0.01))).sub(path(Math.max(0, u - 0.01))).normalize(); A.crossVectors(N, T).normalize(); B.crossVectors(T, A); const R = rad(u);
+    for (let j = 0; j < m; j++) { const a = j / m * Math.PI * 2; p.push(c.x + (A.x * Math.cos(a) + B.x * Math.sin(a)) * R, c.y + (A.y * Math.cos(a) + B.y * Math.sin(a)) * R, c.z + (A.z * Math.cos(a) + B.z * Math.sin(a)) * R); } }
+  for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = i * m + j, b = i * m + (j + 1) % m, c = a + m, d = b + m; ix.push(a, b, c, b, d, c); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); return g; }
+const RED_GLOSS = () => K.mat.phong(0xb80f1a, { shininess: 90, specular: 0x885555 }), GOLD = () => K.mat.phong(0xe3b23a, { shininess: 80, specular: 0x998866 });
+const hornModel = (sx) => () => { const g = new THREE.Group(); g.name = 'nbhorn'; const m = new THREE.Mesh(K.geo('nb_horn' + sx, () => taper((u) => new THREE.Vector3(sx * 0.052 * Math.sin(u * 2.5), -0.014 + 0.12 * u, 0.012 * u), (u) => 0.0215 * Math.pow(1 - u, 0.72) + 0.0006, 18, 14)), RED_GLOSS()); m.castShadow = true; g.add(m); return g; };
+// the tail: back and down from the seat of his shorts, round and up, a spade on the end
+const tailPath = (u) => new THREE.Vector3(0.05 * Math.sin(u * 5), -0.17 * Math.sin(u * 2.9) + 0.26 * u * u, -0.3 * Math.sin(u * 2.1));
+function tailModel() { const g = new THREE.Group(); g.name = 'nbtail'; const M = RED_GLOSS(); g.add(new THREE.Mesh(K.geo('nb_tail', () => taper(tailPath, (u) => 0.019 - 0.009 * u, 36, 10)), M));
+  const sp = new THREE.Mesh(K.geo('nb_spade', () => { const s = new THREE.Shape(); s.moveTo(0, 0.075); s.quadraticCurveTo(0.012, 0.03, 0.045, 0.004); s.quadraticCurveTo(0.018, 0.01, 0.006, -0.004); s.lineTo(-0.006, -0.004); s.quadraticCurveTo(-0.018, 0.01, -0.045, 0.004); s.quadraticCurveTo(-0.012, 0.03, 0, 0.075); return new THREE.ExtrudeGeometry(s, { depth: 0.008, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.003, bevelSegments: 2, curveSegments: 8 }).translate(0, 0, -0.004); }), M);
+  sp.position.copy(tailPath(1)); g.add(sp); return g; }
+// the fork: a red pole, gold prongs with barbs; its origin where his hand goes, its foot FORK.low below that
+const FORK = { low: 1.12, up: 0.42, r: 0.0125 };
+function forkModel() { const g = new THREE.Group(); g.name = 'nbfork';
+  const pole = K.geo('nb_pole', () => new THREE.CylinderGeometry(FORK.r, FORK.r, FORK.low + FORK.up, 16).translate(0, (FORK.up - FORK.low) / 2, 0));
+  const head = K.bake('nb_prongs', () => { const o = [], y0 = FORK.up; o.push([new THREE.CylinderGeometry(0.018, 0.018, 0.05, 16).translate(0, y0, 0), 0]);
+    o.push([new THREE.TorusGeometry(0.085, 0.0115, 10, 28, Math.PI).rotateZ(Math.PI).translate(0, y0 + 0.105, 0), 0]);
+    for (const x of [-0.085, 0, 0.085]) { const y = x ? y0 + 0.105 : y0 + 0.02, L = x ? 0.13 : 0.255; o.push([new THREE.CylinderGeometry(0.0095, 0.0115, L, 12).translate(x, y + L / 2, 0), 0]); o.push([new THREE.ConeGeometry(0.027, 0.075, 4).rotateY(Math.PI / 4).scale(1, 1, 0.5).translate(x, y + L + 0.03, 0), 0]); }
+    o.push([new THREE.SphereGeometry(0.018, 14, 10).translate(0, -FORK.low + 0.018, 0), 0]); return o; });
+  const a = new THREE.Mesh(pole, RED_GLOSS()), b = new THREE.Mesh(head, GOLD()); a.castShadow = b.castShadow = true; g.add(a, b); return g; }
+const forkGrip = () => { const g = new THREE.Group(); g.name = 'nbforkgrip'; g.add(new THREE.Mesh(K.geo('nb_polebit', () => new THREE.CylinderGeometry(FORK.r, FORK.r, 0.3, 16)), std(0xffffff))); return g; };
+K.defineGrip('nbfork', 'wrap', { abs: [0, 0, 0], m1: ['+y', 'w'], m2: ['-x', '-n'], spread: [0, 0, 2, 4] });
+// where a horn stands on his head, where the tail hangs from (his own shape, bind pose)
+const SPOTS = new WeakMap();
+function spots(r) {
+  const geo = r.mesh && r.mesh.geometry; let s = geo && SPOTS.get(geo); if (s) return s; const D2 = defs(r), kH = r.height / 1.68, h = D2.head.a, hip = D2.uLegL.a.y;
+  s = { '-1': new THREE.Vector3(-0.055 * kH, r.height - 0.03, h.z + 0.02), 1: new THREE.Vector3(0.055 * kH, r.height - 0.03, h.z + 0.02), tail: new THREE.Vector3(0, hip + 0.02 * kH, D2.pelvis.a.z - 0.13 * kH) };
+  if (geo) { const p = geo.attributes.position; let bz = 0; const by = { '-1': 0, 1: 0 };
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      if (y > h.y + 0.1 * kH) { for (const sx of [-1, 1]) if (Math.abs(x - sx * 0.054 * kH) < 0.013 * kH && Math.abs(z - h.z - 0.035 * kH) < 0.018 * kH && y > by[sx]) { by[sx] = y; s[sx].set(sx * 0.054 * kH, y, h.z + 0.035 * kH); } }
+      else if (Math.abs(x) < 0.03 * kH && Math.abs(y - hip - 0.03 * kH) < 0.02 * kH && z < bz) { bz = z; s.tail.set(0, hip + 0.03 * kH, z + 0.004); } }
+    SPOTS.set(geo, s); }
+  return s;
 }
-
-// ======================================================================= SCRUM DOWN
-// the opposing prop: an original big lad in green and white hoops
-const hoops = (g, w, h) => { g.fillStyle = '#f2f2ee'; for (let i = 0; i < 7; i++) g.fillRect(0, h * (0.04 + i * 0.15), w, h * 0.065); g.fillStyle = '#ffffff'; g.font = '900 54px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('3', 0, h * 0.42); g.fillText('3', w, h * 0.42); };
-export const PROP3 = { kind: 'adult', h: 1.84, girth: 1.3, skin: 0xc68e6a, hair: { style: 'buzz', color: 0x2a1d14 }, beard: 'short', top: { color: 0x17703a, sleeves: 'short', print: hoops, printKey: 'nb_hoops', trim: 0xffffff, collar: true },
-  bottom: { color: 0xf2f2ee, kind: 'shorts' }, socks: { color: 0x17703a, len: 0.85 }, shoes: { color: 0x111111, sole: 0x2a2a2a }, hands: 'grip', eyes: 0x3a2a1a };
-// room in front for him to come in, be driven back and land on his backside
-function scrumPlan(room, x, z, yaw, fy, k) { const pt = pt2(x, z, yaw, k), a = pt(-0.45, 0.35), b = pt(-0.45, 3.0);
-  return { opp: !room || !anyHit(room, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, yaw, 1.33 * k + MARGIN, 0.45 * k + MARGIN, fy + 0.05, fy + 1.9 * k) }; }
-// Noah at time t (absolute turns, his own frame): bent into the stance, the back flat, the head up, on the balls of his
-// feet; on HEAVE the legs drive (straightening, short steps); stood up at the end
-function scrumPose(em, t) {
-  const r = em.c.rag, Pz = r.pose, down = ramp(t, 0.25, 0.85) * (1 - ramp(t, 3.45, 3.9)), drive = ramp(t, 2.3, 2.6) * (1 - ramp(t, 3.05, 3.4)), ph = t > 2.3 && t < 3.1 ? Math.sin((t - 2.3) * 15) : 0;
-  for (const [S, sx] of [['L', 1], ['R', -1]]) { const st = (S === 'L' ? ph : -ph) * drive;
-    aimMix(r, 'uLeg' + S, [sx * 0.08, -1, 0], [sx * 0.21, lerp(-0.68, -0.86, drive), lerp(0.66, 0.4, drive) + 0.16 * st], down);
-    aimMix(r, 'lLeg' + S, [sx * 0.06, -1, 0], [sx * 0.1, lerp(-0.8, -0.62, drive), lerp(-0.58, -0.8, drive) - 0.1 * st], down); }
-  Pz.pelvis.setFromAxisAngle(X, 1.18 * down + 0.12 * drive); Pz.chest.setFromAxisAngle(X, 1.36 * down + 0.06 * drive); Pz.head.setFromAxisAngle(X, 0.5 * down);
-  return { down, drive };
-}
-// the middle of his back (the scan's own: the furthest-back point over his spine), his chest's frame
-const BACK = new WeakMap();
-function backPt(em) { const r = em.c.rag, geo = r.mesh && r.mesh.geometry; let b = geo && BACK.get(geo); if (b) return b; const D2 = defs(r), kH = em.kH, pos = geo && geo.attributes.position, y0 = lerp(D2.chest.a.y, D2.chest.b.y, 0.55);
-  b = new THREE.Vector3(0, y0, D2.chest.a.z - 0.14 * kH); if (pos) for (let i = 0; i < pos.count; i++) { if (Math.abs(pos.getX(i)) > 0.06 * kH || Math.abs(pos.getY(i) - y0) > 0.05 * kH) continue; if (pos.getZ(i) < b.z) b.z = pos.getZ(i); }
-  if (geo) BACK.set(geo, b); return b; }
-// his right shoulder (the joint) at time t, his bob as it is then
-function shoulderAt(em, t, out) { scrumPose(em, t); return KC.fk(em, 'uArmR', defs(em.c.rag).uArmR.a, 0, lift(em, 0), out); }
-const _sN = new THREE.Vector3(), _sO = new THREE.Vector3(), _bk = new THREE.Vector3(), _f = new THREE.Vector3(), _l = new THREE.Vector3(), _w1 = new THREE.Vector3(), _w2 = new THREE.Vector3();
-const _fq = new THREE.Quaternion();
-const flatFoot = (F, S) => F.b['foot' + S].quaternion.copy(F.acc('foot' + S, _fq).invert());
-export function scrum(em, t) {
-  const r = em.c.rag, kH = em.kH, yaw = r.yaw, fy = floorAt(r.root.x, r.root.z), st = plan(em, 'scrum', scrumPlan), D2 = defs(r);
-  const fwd = D(yaw, 0, 0, 1, _f), up = _l.set(0, 1, 0);
-  // the opposing prop: walks in crouched, binds at arm's length, engages on SET (the hit), is driven back on HEAVE, goes
-  // down onto his backside
-  let O = null, F = null; const fall = ramp(t, 3.05, 3.5), bind = ramp(t, 0.95, 1.35) * (1 - ramp(t, 2.98, 3.12));
-  if (st.opp) {
-    O = em.prop('prop3', () => folk(PROP3)); F = O.userData.folk; O.visible = true;
-    // where Noah's right shoulder is (when he's let go of: at that moment, the same whenever you look)
-    shoulderAt(em, Math.min(t, 3.05), _sN); const nbob = lift(em, 0);
-    const gap = 0.7 * kH * (1 - ramp(t, 0.2, 1.0)) + 0.32 * kH * (1 - ramp(t, 1.58, 1.72)) + 0.05 * kH * ramp(t, 2.4, 3.05), back = 0.78 * kH * ss(fall);
-    F.reset(); const crouch0 = ramp(t, 0.2, 0.8), crouch = crouch0 * (1 - fall), hipA = lerp(1.3 * crouch0, -0.5, fall);
-    F.turn('hips', hipA, 0, 0); F.turn('spine', 0.1 * crouch, 0, 0); F.turn('chest', 0.06 * crouch, 0, 0);
-    // (his right shoulder a shoulder's touch in front of Noah's, at its height, him facing Noah; sat: his hips down)
-    O.rotation.set(0, yaw + Math.PI, 0); const so = F.at('armR', _sO), hipY = F.J.thighL.y;
-    F.b.root.position.y = lerp((_sN.y - fy - so.y - 0.04) * crouch0, 0.24 - hipY, fall);
-    const want = _bk.copy(_sN).addScaledVector(fwd, 0.18 * kH + gap + back); D(yaw + Math.PI, so.x, 0, so.z, _v);
-    O.position.set(want.x - _v.x, fy, want.z - _v.z); O.updateMatrixWorld(true);
-    // feet: behind him on the balls of his feet (short steps walking in, scrabbling as he's driven); sat: out in front
-    const walk = 1 - ramp(t, 0.9, 1.0), scr = ramp(t, 2.4, 2.6) * (1 - fall);
-    for (const [S, sx] of [['L', 1], ['R', -1]]) { const hip = F.at('thigh' + S, _w1), ph = Math.sin(t * 13 + (S === 'L' ? 0 : Math.PI));
-      const fz = lerp(hip.z - 0.12 - 0.32 * crouch + 0.09 * ph * (walk + scr), hip.z + 0.56, fall), fyL = F.J['foot' + S].y + 0.05 * Math.max(0, ph) * walk * (1 - fall);
-      F.reachLeg(S, _w2.set(sx * 0.19, fyL, fz), fall > 0.5 ? [0, 1, 0.3] : [0, 0, 1], true); flatFoot(F, S); }
-    // arms: the right over Noah's back (bound on: his hand on Noah's shirt), the left on his own knee; sat: back on the
-    // floor behind him
-    const nb = KC.fk(em, 'chest', backPt(em), 0, nbob, _w1).addScaledVector(D(yaw, 1, 0, 0), 0.1 * kH).addScaledVector(fwd, -0.06 * kH); nb.y += 0.03 * kH;      // (across his back, a hand on his shirt)
-    const knee = (S) => F.at('shin' + S, new THREE.Vector3()).add(_v.set(S === 'L' ? 0.03 : -0.03, 0.08, 0.06));
-    if (fall > 0.5) for (const [S, sx] of [['L', 1], ['R', -1]]) F.reachArm(S, _w2.set(sx * 0.3, 0.2, F.at('thighL').z - 0.34), [sx * 0.5, 0.2, -0.6], true);
-    else { F.reachArm('R', F.toLocal(nb).lerp(knee('R'), 1 - bind), [-0.5, 0.7, 0.1], true); F.reachArm('L', knee('L'), [0.7, -0.2, -0.4], true); }
-    F.lookAt(KC.fk(em, 'head', D2.head.b, 0, nbob, _w1), t < 1.6 ? 1 : 0.5 + 0.5 * fall); F.done();
-    em.at(t, 3.42, 'f', () => em.say('', null, 'thud'));
-  }
-  // Noah: hands on his knees, then the right bound over the opponent's back (on his shirt); let go when he goes down;
-  // stood up, fists in the air
-  const { down, drive } = scrumPose(em, t), win = ramp(t, 3.65, 3.95), bob = lift(em, 0), H = { along: {}, back: {} };
-  for (const [S, sx] of [['L', 1], ['R', -1]]) em.standArms(S, sx, [lerp(0.2, 0.55, win), lerp(-1, 0.85, win), 0.1], [lerp(0.2, 0.3, win), lerp(-1, 0.95, win), lerp(0.15, 0, win)]);
-  if (down > 0.02) for (const [S, sx] of [['L', 1], ['R', -1]]) {
-    const kn = KC.fk(em, 'lLeg' + S, D2['lLeg' + S].a, 0, bob, _w1).addScaledVector(fwd, 0.05 * kH).addScaledVector(up, 0.07 * kH), hn = KC.fk(em, 'lArm' + S, D2['lArm' + S].b, 0, bob, _w2);
-    let at = hn.lerp(kn, down);
-    if (S === 'R' && F && bind > 0) { const ob = F.toWorld(F.at('chest', new THREE.Vector3()).lerp(F.at('spine', new THREE.Vector3()), 0.4)); ob.y += 0.17;      // (on his back, over his spine)
-      at = at.lerp(ob, bind * down); if (bind > 0.5) { H.along.R = KC.toBody(em, D(yaw, 0.35, -0.3, 1).normalize()); H.back.R = [0, 1, 0]; } }
-    KC.armTo(em, S, at, D(yaw, sx * 0.8, S === 'R' && bind > 0.3 ? 0.6 : 0.1, -0.4).normalize(), 0, bob); }
-  K.face(em, { jaw: drive > 0.2 ? 0.9 : 0.2, brow: drive > 0.2 ? -0.9 : win > 0.4 ? 1 : -0.3, blink: drive > 0.2 ? 0.6 : 0.05 });
-  em.at(t, 0.3, 'a', () => em.say('CROUCH...')); em.at(t, 1.0, 'b', () => em.say('BIND...')); em.at(t, 1.7, 'c', () => em.say('SET!', null, 'clack')); em.at(t, 2.3, 'd', () => em.say(' HEEEAAAVE!!', null, 'grunt'));
-  const hs = win > 0.3 ? 'fist' : down > 0.5 ? 'grip' : 'open';
-  return { hand: { L: hs, R: hs }, along: H.along, back: H.back, bob, full: true };
+// fire: tongues of flame (one picture, two materials) round a spot, burning up as `k` goes 0..1..0
+const flameTex = () => K.tex('nb_flame', 64, 128, (g, w, h) => { g.clearRect(0, 0, w, h); for (const [k, c] of [[1, 'rgba(225,38,12,0.85)'], [0.72, 'rgba(255,128,20,0.9)'], [0.42, 'rgba(255,226,110,0.95)']]) { g.fillStyle = c; g.shadowColor = c; g.shadowBlur = 9; const cx = w / 2, b = h - 12, r = 22 * k, top = 12 + (1 - k) * 84;
+  g.beginPath(); g.moveTo(cx + 4 * k, top); g.bezierCurveTo(cx + 3, top + 30 * k, cx + r * 1.25, b - 44 * k, cx + r, b - 16 * k); g.quadraticCurveTo(cx + r * 0.7, b, cx, b); g.quadraticCurveTo(cx - r * 0.9, b, cx - r, b - 20 * k); g.bezierCurveTo(cx - r * 1.1, b - 46 * k, cx - 2, top + 44 * k, cx + 4 * k, top); g.fill(); } });
+const fireModel = (n) => () => { const g = new THREE.Group(); g.name = 'nbfire'; const M = [0, 1].map(() => new THREE.SpriteMaterial({ map: flameTex(), transparent: true, depthWrite: false, opacity: 0 })); g.userData.M = M;
+  for (let i = 0; i < n; i++) { const s = new THREE.Sprite(M[i % 2]); s.center.set(0.5, 0.08); s.userData.a = i / n * Math.PI * 2; s.userData.r = K.rnd(i * 7 + 3); g.add(s); } g.visible = false; return g; };
+function fireAt(f, at, R, H, k, t) { f.visible = k > 0.01; if (!f.visible) return; f.position.copy(at); f.children.forEach((s, i) => { const { a, r } = s.userData, fl = 0.75 + 0.25 * Math.sin(t * (17 + 9 * r) + i * 2.1), hh = H * k * fl * (0.55 + 0.6 * r); s.position.set(Math.cos(a) * R * (0.85 + 0.25 * r), 0.005, Math.sin(a) * R * (0.85 + 0.25 * r)); s.scale.set(hh * 0.52, hh, 1); });
+  f.userData.M.forEach((m, i) => { m.opacity = Math.min(1, k * 1.6); m.rotation = 0.1 * Math.sin(t * 13 + i * 2); }); }
+const T_FORK = 3.75, T_SLAM = 4.55;
+export function reddevil(em, t) {
+  const r = em.c.rag, Pz = r.pose, kH = em.kH, yaw = r.yaw, fy = floorAt(r.root.x, r.root.z), D2 = defs(r), kin = ramp(t, 0, 0.32);
+  // the kit on; his own shorts white
+  K.wear(em, K.garment(em, 'utd_shirt', utdShirt(r)), kin); K.wear(em, K.garment(em, 'utd_socks', utdSocks(r)), kin);
+  K.under(em, 0xf4f3ee, D2.uLegL.b.y - 0.08 * kH, 1.25 * kH, kin, [UTD, D2.uLegL.a.y]);      // (and what's under the shirt red, up to his sunglasses)
+  // 0.45 the horns and the tail pop out; 0.7 the badge thumped twice; 1.35 a run on the spot into a knee slide (2.0-3.3),
+  // fists pumping; up; the fork out of the fire into his right hand (3.75), slammed down (4.55: a ring of flames)
+  const pop = (a) => { const u = t - a; return u <= 0 ? 0 : 1 - Math.exp(-u * 13) * Math.cos(u * 19); }, off = 1 - ramp(t, 6.95, 7.2);
+  const S0 = spots(r), hs = Math.max(0.001, pop(0.45) * off);
+  for (const sx of [1, -1]) { const h = em.prop('horn' + sx, hornModel(sx)); h.scale.setScalar(kH * hs * 1.05); K.pin(em, h, 'head', S0[sx], _q.setFromAxisAngle(Y, -sx * 0.35).multiply(_fq2.setFromAxisAngle(Z, -sx * 0.22))); }
+  { const tl = em.prop('tail', tailModel), sw = Math.sin(t * 5.2), k = Math.max(0.001, pop(0.55) * off); tl.scale.setScalar(kH * 1.1 * k); K.pin(em, tl, 'pelvis', S0.tail, _q.setFromAxisAngle(Y, 0.42 * sw).multiply(_fq2.setFromAxisAngle(X, 0.12 * Math.sin(t * 7.3)))); }
+  const runE = bump(t, 1.3, 1.45, 1.75, 1.9), down = ramp(t, 1.75, 2.05) * (1 - ramp(t, 3.25, 3.65)), hop = arc(t, 1.7, 2.02, 0.12 * kH), roar = bump(t, 2.0, 2.15, 3.05, 3.3), pumpF = Math.sin((t - 2.1) * 13) * roar;
+  const th = Math.max(pulse(t, 0.7, 0.22), pulse(t, 0.98, 0.22)), badge = bump(t, 0.55, 0.7, 1.2, 1.4), stand = ramp(t, 3.5, 3.8), slam = ramp(t, T_SLAM - 0.13, T_SLAM), jolt = pulse(t, T_SLAM, 0.22), proud = ramp(t, 4.9, 5.2);
+  let s = 0; if (runE > 0.01) s = em.walkLegs(t, 3.0, 0.55 * runE);
+  for (const [S, sx] of [['L', 1], ['R', -1]]) {
+    if (down > 0.01 || runE < 0.99) { aimMix(r, 'uLeg' + S, runE > 0.5 ? [sx * 0.1, -1, 0.3 * (S === 'L' ? s : -s)] : [sx * (0.15 + 0.07 * stand), -1, 0.06 * jolt], [sx * 0.3, -1, 0.42], down); aimMix(r, 'lLeg' + S, [sx * (0.1 + 0.06 * stand), -1, -0.04 - 0.1 * jolt], [sx * 0.1, -0.14, -1], down); }
+    const free = [sx * 0.25, -0.93, 0.12 - 0.5 * sx * s * runE], freeL = [sx * 0.1, lerp(-0.85, -0.15, runE), lerp(0.4, 0.95, runE)];
+    aimMix(r, 'uArm' + S, free, [sx * 0.85, 0.1 + 0.12 * pumpF, 0.3], roar); aimMix(r, 'lArm' + S, freeL, [sx * 0.25, 0.85 + 0.1 * pumpF, 0.35 - 0.2 * pumpF], roar); }
+  Pz.chest.setFromAxisAngle(X, 0.16 * runE - 0.3 * roar - 0.05 * stand + 0.1 * jolt + 0.05 * th);
+  Pz.head.setFromAxisAngle(X, 0.3 * badge - 0.28 * roar + 0.12 * jolt - 0.1 * proud).multiply(_q.setFromAxisAngle(Y, 0.18 * Math.sin((t - 4.9) * 2.2) * proud));
+  const bob = lift(em, hop), H = { along: {}, back: {} };
+  // the left fist on the badge (and flat on it at the end, his chin up)
+  const onB = Math.max(badge, 0.999 * bump(t, 4.85, 5.1, 6.7, 6.95));
+  if (onB > 0.01) { const B = K.onPart(em, 'chest', _w1.copy(K.surface(r, 0.1 * kH, D2.head.a.y - 0.155 * kH, 0.03).p).add(_w2.set(0, 0, (0.045 + 0.1 * (badge > 0.3 ? 1 - th : 0)) * kH)), bob, _v); const from = [r.pose.uArmL.clone(), r.pose.lArmL.clone()];
+    const [a, b] = KC.gripTo(em, 'L', B, [0, -0.02, -0.075], D(yaw, -0.93, 0.32, 0.1).normalize(), D(yaw, 0.1, 0.1, 1).normalize(), D(yaw, 0.75, -0.7, 0.2).normalize(), 0, bob); r.pose.uArmL.copy(from[0].slerp(r.pose.uArmL, onB)); r.pose.lArmL.copy(from[1].slerp(r.pose.lArmL, onB)); if (onB > 0.4) { H.along.L = a; H.back.L = b; } }
+  // the fork: his right hand out to it as it flares up; lifted, and its foot slammed on the floor beside him; stood there
+  const got = ramp(t, T_FORK - 0.15, T_FORK + 0.1) * off, hy = FORK.low + 0.2 * ramp(t, T_FORK + 0.15, T_SLAM - 0.2) * (1 - slam) + 0.035 * bump(t, 5.55, 5.65, 5.68, 5.76);
+  if (t > T_FORK - 0.16) {
+    const fk2 = em.prop('fork', forkModel), G = em.prop('forkgrip', forkGrip), C = P(em, yaw, fy, -0.4, hy, 0.26, _v3), Q = turnOf(D(yaw, 0, 0, 1, _w1), _bq1), from = [r.pose.uArmR.clone(), r.pose.lArmR.clone()]; G.visible = false; G.scale.setScalar(kH);
+    if (!em.warm) { const ok = K.hold(em, 'R', G, 'nbfork', { key: 'nbfork#nb', aim: { at: _w2.copy(C).addScaledVector(D(yaw, 0, 0, 1, _w1), 60), axis: '+z', up: '+y' } }), h = ok && holding(r, 'lArmR'), ax = r.handAxes.lArmR; const W = _bv[5].copy(C);
+      let fx = em._nbForkFix; if (!fx || fx.marks !== em.marks) fx = em._nbForkFix = { marks: em.marks, e: new THREE.Vector3() };
+      if (h && ax) { const T = h.bake.T; W.sub(_bv[0].setFromMatrixPosition(T).sub(ax.wrist).applyQuaternion(_bq2.setFromRotationMatrix(T).invert()).applyQuaternion(Q)); } W.add(fx.e);
+      KC.armTo(em, 'R', W, D(yaw, -0.8, -0.7, -0.4).normalize(), 0, bob); r.pose.uArmR.copy(from[0].slerp(r.pose.uArmR, got)); r.pose.lArmR.copy(from[1].slerp(r.pose.lArmR, got));
+      const at = C.clone(), q = Q.clone(), kf = Math.max(0.001, ramp(t, T_FORK - 0.15, T_FORK + 0.12) * off);
+      K.late(em, () => { if (!fk2.parent) return; if (ok && got > 0.999) fx.e.addScaledVector(_bv[0].copy(at).sub(G.position), 0.6).clampLength(0, 0.08); fk2.position.copy(ok ? G.position : at); fk2.position.y = Math.max(fk2.position.y, fy + FORK.low * kH * kf + 0.001);      // (its foot on the floor, never in it)
+        fk2.quaternion.copy(q); fk2.scale.setScalar(kH * kf); }); } }
+  // fire: at his feet as the horns come out, under the fork as it does, and all round him at the slam
+  const f1 = em.prop('fire1', fireModel(12)), f2 = em.prop('fire2', fireModel(22)); fireAt(f1, t < 2 ? P(em, yaw, fy, 0, 0, 0, _v) : P(em, yaw, fy, -0.4, 0, 0.26, _v), (t < 2 ? 0.34 : 0.1) * kH, (t < 2 ? 0.5 : 0.75) * kH, bump(t, 0.3, 0.45, 0.6, 1.0) + bump(t, T_FORK - 0.25, T_FORK - 0.05, T_FORK + 0.15, T_FORK + 0.5), t);
+  fireAt(f2, P(em, yaw, fy, 0, 0, 0, _v), (0.55 + 0.25 * ramp(t, T_SLAM, T_SLAM + 0.3)) * kH, 0.62 * kH, ramp(t, T_SLAM - 0.02, T_SLAM + 0.12) * (1 - ramp(t, 4.95, 5.7)), t);
+  const pf = K.puff(em, 'nb_puff', 12); K.puffAt(pf, P(em, yaw, fy, 0, 0.03, 0.15, _v), 0.75 * kH, (t - 2.02) / 0.5);
+  K.face(em, { jaw: 1.5 * roar + 0.5 * bump(t, 0.72, 0.8, 1.2, 1.35) + 0.9 * bump(t, T_SLAM, T_SLAM + 0.1, 4.95, 5.15) + 0.25 * proud, brow: roar > 0.3 ? 0.5 : -0.5 * stand, angry: 0.55 * bump(t, 4.3, 4.5, 4.95, 5.2), smile: 0.4 * roar + 1.1 * proud, blink: 0.3 * roar + 0.04 });
+  em.at(t, 0.42, 'a', () => em.say('', null, 'whoosh')); em.at(t, 0.72, 'b', () => em.say('GLORY GLORY!', null, 'thud')); em.at(t, 2.02, 'c', () => em.say('GET INNNN!', null, 'cheer'));
+  em.at(t, T_FORK - 0.1, 'd', () => em.say('', null, 'whoosh')); em.at(t, T_SLAM, 'e', () => em.say('RED DEVIL!', null, 'thud')); em.at(t, 5.35, 'f', () => em.say('TWENTY TITLES, RON. TWENTY.'));
+  return { hand: { L: onB > 0.3 && t > 4 ? KC.CURL.flat : 'fist', R: roar > 0.2 || runE > 0.2 || t < 3.4 ? 'fist' : 'open' }, along: H.along, back: H.back, bob, full: true };
 }
 
 // ======================================================================= TRY TIME

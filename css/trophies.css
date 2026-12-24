@@ -1,0 +1,48 @@
+/* GUN CAMOS (js/camopage.js) and TROPHIES (js/trophypage.js), in the lobby's look (css/lobby.css: its colours and its .pan, .cp and .rb).
+   Fetched with the first of those pages that's opened */
+#lob .pb { display: block; height: 8px; border-radius: 4px; background: rgba(6,9,40,.85); box-shadow: inset 0 0 0 1px rgba(226,168,74,.38); overflow: hidden; }
+#lob .pb u { display: block; height: 100%; min-width: 0; border-radius: 4px; background: linear-gradient(#ffe2a0, #e0992f); }
+#lob .new { font: 700 13px/1 var(--tx); padding: 3px 6px 4px; border-radius: 7px; background: #c8283c; color: #fff; box-shadow: 0 0 0 1px var(--ink); }
+
+/* ---- the camos. Upright: guns, the gun, the camo, all nine. Wide (.wd): the gun on the left, the nine on the right */
+#lob-camo { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.gc { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.gc .cp .dot { position: absolute; right: 3px; top: 6px; width: 9px; height: 9px; border-radius: 50%; background: #e2354b; box-shadow: 0 0 0 1.5px var(--ink); }
+.gc-in { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 9px; padding: 2px calc(14px + var(--sr)) calc(12px + var(--sb)) calc(14px + var(--sl)); }
+.gc-in::-webkit-scrollbar { display: none; }
+.gc-a { flex: 1 0 auto; display: flex; flex-direction: column; gap: 8px; }
+.gc-st { position: relative; flex: 1 0 172px; max-height: 280px; touch-action: pan-y; cursor: grab; border-radius: 16px; background: radial-gradient(ellipse 62% 58% at 50% 46%, rgba(255,214,130,.34), rgba(90,120,230,.16) 58%, transparent 74%); }
+.gc-st canvas { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% - 42px); display: block; }
+#lob .gc-st .rb { position: absolute; top: 50%; margin-top: -22px; } #lob .gc-st .rb[data-n="-1"] { left: 0; } #lob .gc-st .rb[data-n="1"] { right: 0; }
+.gc-nm { position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; pointer-events: none; text-shadow: 0 1px 3px rgba(4,6,30,.95), 0 0 9px rgba(8,12,48,.9); }
+.gc-nm b { font: 400 17px/1.1 var(--hd); display: block; } .gc-nm span { font: 600 14px/1.2 var(--tx); color: var(--soft); }
+#lob .gc-d { flex: none; min-height: 104px; padding: 9px 12px 10px; display: flex; flex-direction: column; justify-content: center; gap: 7px; }
+.gc-hd { display: flex; align-items: center; gap: 10px; } .gc-hd > img, .gc-ml { width: 40px; height: 40px; border-radius: 50%; flex: none; object-fit: cover; background: #3a55c8; box-shadow: 0 0 0 1px var(--ink), 0 0 0 2.5px #d99a35; }
+.gc-ml.silver { background: linear-gradient(135deg, #fff, #b8c2d2 40%, #6b7488); } .gc-ml.gold { background: linear-gradient(135deg, #fff3c0, #f3b947 45%, #a8661a); } .gc-ml.darkmatter { background: radial-gradient(circle at 35% 35%, #ffb35c, #7a2ce0 45%, #12062e 80%); }
+#lob .gc-hd h2 { font-size: 17px; } .gc-hd p { margin: 2px 0 0; font: 500 14px/1.2 var(--tx); color: #e2e7fb; }
+.gc-ok { margin: 0; display: flex; align-items: center; gap: 7px; font: 700 14px/1.2 var(--tx); color: #ffe3a8; } #lob .gc-ok .ico { width: 17px; height: 17px; }
+.gc-l { display: grid; gap: 5px 14px; } .gc-l.two { grid-template-columns: 1fr 1fr; } .gc-l > div { display: grid; grid-template-columns: 1fr auto; gap: 3px 6px; align-items: end; font: 600 14px/1.15 var(--tx); } .gc-l.two > div { font-size: 13px; }
+.gc-l em, .gc-p em { font-style: normal; font-weight: 700; color: #ffd980; white-space: nowrap; } .gc-l .pb { grid-column: 1 / -1; } .gc-l .did { color: #bfe6a8; } .gc-l .did em { color: #bfe6a8; } #lob .gc-l .did .pb u { background: linear-gradient(#cdf0b2, #6fae4e); }
+.gc-g { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+#lob .gc-t { position: relative; display: flex; flex-direction: column; min-width: 0; padding: 0; border-radius: 12px; overflow: hidden; text-align: center; border: 1.5px solid rgba(226,168,74,.45); background: linear-gradient(#1c2c80, #0f1850); box-shadow: 0 0 0 1px var(--ink), 0 3px 7px rgba(3,4,22,.35); transition: transform .08s; }
+#lob .gc-t:active { transform: scale(.975); } #lob .gc-t.sel { border-color: #ffe2a0; box-shadow: 0 0 0 1px var(--ink), 0 0 0 3px rgba(255,214,130,.55); } #lob .gc-t.on { background: linear-gradient(#e8b04a, #b87418); color: var(--deep); border-color: #ffe9b8; }
+.gc-sw { position: relative; display: block; height: 58px; } .gc-sw canvas { width: 100%; height: 100%; object-fit: cover; display: block; background: #16226a; } .gc-t.no .gc-sw canvas { opacity: .5; }
+.gc-sw img { position: absolute; left: 5px; bottom: -8px; width: 30px; height: 30px; border-radius: 50%; object-fit: cover; background: #3a55c8; box-shadow: 0 0 0 1.5px var(--ink), 0 0 0 3px #d99a35; }
+.gc-sw i { position: absolute; right: 5px; top: 5px; } .gc-sw i.lk, .gc-sw i.ok { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: rgba(8,12,44,.82); box-shadow: 0 0 0 1px rgba(226,168,74,.6); } .gc-sw i.ok { background: linear-gradient(#fdf1d8, #eedbb2); } #lob .gc-sw i .ico { width: 15px; height: 15px; }
+.gc-t > b { flex: 1; display: grid; place-items: center; padding: 11px 4px 0; min-height: 41px; font: 700 13.5px/1.05 var(--tx); letter-spacing: -.01em; }
+.gc-p { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px; height: 21px; padding: 0 8px 5px; font: 700 13px/1 var(--tx); } .gc-p.on { display: block; padding: 3px 4px 0; color: #ffe3a8; } #lob .gc-t.on .gc-p.on { color: var(--deep); }
+.gc.wd .gc-in { flex-direction: row; gap: 16px; align-items: stretch; } .gc.wd .gc-a { flex: 1.15; min-width: 0; } .gc.wd .gc-st { max-height: none; min-height: 130px; flex-basis: 130px; } .gc.wd .gc-g { flex: 1; align-content: start; max-width: 520px; }
+#lob:not(.low) .gc.wd .gc-sw { height: 84px; }
+
+/* ---- the trophies */
+#lob .tr-top { padding: 11px 14px 12px; } #lob .tr-top h2 { font-size: 20px; margin-bottom: 7px; } #lob .tr-top > .pb { height: 10px; }
+.tr-n { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 10px; } .tr-n span { display: grid; justify-items: center; gap: 2px; font: 700 13px/1 var(--tx); color: var(--soft); letter-spacing: -.02em; } .tr-n b { font: 400 16px/1.1 var(--hd); color: var(--cream); }
+.tr-n i { width: 17px; height: 17px; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--ink); } .tr-n .b i { background: linear-gradient(135deg, #ffd9b0, #d98a4e 45%, #7c3d17); } .tr-n .s i { background: linear-gradient(135deg, #fff, #b8c2d2 45%, #6b7488); } .tr-n .g i { background: linear-gradient(135deg, #fff3c0, #f3b947 45%, #a8661a); } .tr-n .p i { background: linear-gradient(135deg, #fff, #bfe6fa 45%, #6f8fd0); }
+#lob .tr-h { display: flex; align-items: baseline; gap: 8px; font-size: 16px; margin: 6px 2px -3px; } .tr-h em { margin-left: auto; font: 700 14px/1 var(--tx); color: #ffd980; }
+.tr-g { display: grid; grid-template-columns: 1fr; gap: 8px; } #lob.wide .tr-g { grid-template-columns: 1fr 1fr; } #lob.tab .tr-g { grid-template-columns: 1fr 1fr; }
+.tr-c { position: relative; display: flex; align-items: center; gap: 11px; min-height: 80px; padding: 8px 12px 8px 9px; border-radius: 13px; border: 1.5px solid rgba(160,182,255,.28); background: rgba(11,18,64,.72); box-shadow: 0 0 0 1px rgba(6,8,32,.55); }
+.tr-c.got { border-color: rgba(255,214,130,.8); background: linear-gradient(100deg, #2b40a4, #17246e); } .tr-c.got.p { background: linear-gradient(100deg, #4a7fc4, #2a3f9c); }
+.tr-c canvas { width: 66px; height: 66px; flex: none; } .tr-c > span { flex: 1; min-width: 0; } .tr-c b { display: block; font: 400 14.5px/1.15 var(--hd); color: var(--cream); text-shadow: 0 1.5px 0 rgba(6,8,32,.7); } .tr-c small { display: block; margin-top: 2px; font: 500 14px/1.2 var(--tx); color: var(--soft); }
+.tr-c q { display: block; margin-top: 2px; font: 400 16px/1.12 var(--ch); color: #ffe3a8; quotes: none; } .tr-p { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 9px; margin-top: 6px; } .tr-p em { font: 700 13px/1 var(--tx); color: #ffd980; }
+#lob .tr-c .new { position: absolute; right: 7px; top: -6px; }
+#lob .cp .bdg { margin-left: 1px; } #lob .cp .bdg[hidden] { display: none; }
