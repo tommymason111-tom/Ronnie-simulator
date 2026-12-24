@@ -5,7 +5,7 @@
 // being drawn for the first time (main.js firstReady, till you can play), where a stop is mostly the software drawing.
 // The limits go up with how slow this machine is (a fixed sum, timed in the page as it opens), never down.
 // THE TITLE too (PLACES=title): opened by a browser that's never seen it, till Ronnie and the food round him are up: no stop over TITLE ms. He and his food were
-// made in one go, 1.3 s here and several on a slow machine, the first thing every player saw (ronnieHero.js, 2.31.495)
+// made in one go, 1.3 s here and several on a slow machine, the first thing every player saw (ronnieHero.js, 2026-12-24)
 // And nothing let go of too soon: no picture sent once its canvas was emptied, and the glow still on.
 // PLACES=title,pub,shop   TITLE=n   LIMIT=n   DRAW=n   PROFILE=1 (names the functions in the longest stops)   Simulated: the drawing's done in software here, which makes stops a real chip wouldn't have.
 import { launch, newPage, checker } from './lib/game.mjs';
