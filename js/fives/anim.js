@@ -136,7 +136,7 @@ export class Body {
   *prepare() { points(this.r); yield; for (const n in CLIPS) { const C = CLIPS[n]; for (const k of C.k) { this.pose(k[1]); if (C.m) this.pose(k[1] + '~'); } yield; } }
   // every move done once out of sight, a frame of each: nothing about a body is for the first time in play. ctx: a stand-in match's
   *rehearse(ctx, sk) {
-    const m = { slot: this.slot, id: this.p.char || '', x: this.slot, z: 0, vx: 0, vz: 0, face: 0, act: 'run', t: 0, side: this.slot > 4 ? 1 : 0, keeper: this.slot % 5 === 0, out: 0, stun: 0, sig: 0, sk, sl: 3, hs: 0, dx: 1, dt: 0.3, stam: 1 };
+    const m = { slot: this.slot, id: (this.p.p && this.p.p.char) || '', x: this.slot, z: 0, vx: 0, vz: 0, face: 0, act: 'run', t: 0, side: this.slot > 4 ? 1 : 0, keeper: this.slot % 5 === 0, out: 0, stun: 0, sig: 0, sk, sl: 3, hs: 0, dx: 1, dt: 0.3, stam: 1 };
     const go = (act, t, o) => { m.act = act; m.t = t; m.sig = act === 'sig' ? 1 : 0; Object.assign(m, o); this.step(1 / 60, m, ctx); }; for (const a of ['run', 'kick', 'pass', 'header', 'slide', 'fall', 'up', 'sig', 'dive', 'hold', 'throw', 'poke', 'skill', 'barge', 'eat', 'cheer', 'sulk', 'run']) { go(a, 0, { vz: a === 'run' || a === 'sig' ? 4 : 0 }); go(a, 0.1, null); yield; go(a, 0.3, null); yield; }
     go('run', 0, { stun: 0.9 }); m.stun = 0; yield; go('run', 0, { out: 5 }); m.out = 0; yield; go('run', 0, null); this.fresh();
   }

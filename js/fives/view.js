@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { PITCH } from './sim.js';
 import { cardOf } from './data.js';
 import { Warm } from './warm.js';
+import { Kit, fetchLod } from './kit.js';
 import { Body, clamp, sm, ramp, wrap, forget } from './anim.js';
 
 const { W, L, GW, GH, R } = PITCH, { sin, cos, abs, min, max, hypot, atan2, PI, exp, tan, sqrt } = Math, FY = 0.02;      // (FY: how high the floor's drawn: everybody's feet are on it)
@@ -36,6 +37,7 @@ function shadowTex() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 const chevron = () => { const s = new THREE.Shape(); s.moveTo(-0.17, 0.16); s.lineTo(0, -0.04); s.lineTo(0.17, 0.16); s.lineTo(0.17, 0.3); s.lineTo(0, 0.1); s.lineTo(-0.17, 0.3); return new THREE.ShapeGeometry(s); };
+const whoIs = (p) => (p.p && p.p.char) || p.char || 'ronnie';      // (which of the squad an avatar is)
 const TR = 18;      // (the streak's points)
 
 export function makeView({ scene, camera, renderer, people, crowd = [], place = null }) {
@@ -45,6 +47,11 @@ export function makeView({ scene, camera, renderer, people, crowd = [], place = 
   for (const p of people) if (p) { if (p.c.fx) p.c.fx.visible = false; if (p.tag) p.tag.visible = false; p.noTag = true; p.c.active = false; }
 
   const seen = people.map(p => (p ? p.c.rag.group.visible : true)); let on = false, gone = false, warming = null; const show = (v) => { on = v; people.forEach((p, i) => { if (p) p.c.rag.group.visible = v && seen[i] !== false; }); }; show(false);
+
+  // ---- bibs, and a lighter body each for across the pitch (js/fives/kit.js)
+  const kit = new Kit(), dress = bodies.map(() => null), lods = people.map(p => (p ? fetchLod(whoIs(p)) : null)), NEAR = 6.2;
+  const wear = (i, lod) => { const b = bodies[i]; if (!b || dress[i] || !b.ready || gone) return; dress[i] = kit.dress(b.r, lod, i > 4 ? 1 : 0, i % 5); };
+  lods.forEach((l, i) => l && l.then(d => { lods[i] = d; if (on) wear(i, d); }));      // (not waited for by anything: whoever starts without theirs gets it when it comes)
 
   // ---- the ball, its streak, everybody's shadows, my ring, the arrow over whoever I'd pass to
   const ball = mesh(ballGeo(), new THREE.MeshLambertMaterial({ vertexColors: true })), B = { x: 0, y: R, z: 0, ex: 0, ey: 0, ez: 0, vx: 0, vy: 0, vz: 0, owner: -1, hold: 0, th: 0, dph: 0, first: true, px: 0, py: 0, pz: 0 };
@@ -132,8 +139,8 @@ export function makeView({ scene, camera, renderer, people, crowd = [], place = 
     // what's ours first: small, and the same for everybody
     const ours = Q.meshes(root); ring.visible = arrow.visible = false; await Q.shaders('', ours); await Q.pictures('', [shadows]); await Q.send(ours);
     // then the people, one at a time: measured, their moves gone through, their pictures and shaders, their body itself
-    for (const b of bodies) { if (!b) continue; for (const t0 = performance.now(); !b.ready && !gone && performance.now() - t0 < 20000;) await Q.frame(); if (gone || !b.ready) continue; const id = b.p.char || b.slot;
-      await Q.list('moves ' + id, b.prepare()); const L = Q.meshes(b.r.group).filter(m => m.visible); await Q.pictures(id, L); await Q.shaders(id, L); await Q.list('body ' + id, b.rehearse(cx, (cardOf(b.p.char || '') || {}).sig ? cardOf(b.p.char).sig[1] : 'speed')); await Q.send(L); }
+    for (const b of bodies) { if (!b) continue; for (const t0 = performance.now(); !b.ready && !gone && performance.now() - t0 < 20000;) await Q.frame(); if (gone || !b.ready) continue; const id = whoIs(b.p);
+      await Q.list('moves ' + id, b.prepare()); const l = await lods[b.slot]; await Q.do('bib ' + id, () => { wear(b.slot, l); kit.level(dress[b.slot], 1); }); const L = Q.meshes(b.r.group).filter(m => m.visible); await Q.pictures(id, L); await Q.shaders(id, L); await Q.list('body ' + id, b.rehearse(cx, cardOf(id).sig[1])); await Q.send(L); }
     st.warm = Math.round(Q.longest * 10) / 10; st.warmWhat = Q.what;
   }
 
@@ -146,7 +153,8 @@ export function makeView({ scene, camera, renderer, people, crowd = [], place = 
       const me = meSlot >= 0 ? bodies[meSlot] : null; ring.visible = !!me && me.ready && match.phase !== 'full' && !(match.men[meSlot].out > 0); if (ring.visible) { ring.position.set(me.x, FY + 0.012, me.z); }
       // (who a pass would go to: asked ten times a second)
       if (me && (V.askT = (V.askT || 0) - dt) <= 0) { V.askT = 0.1; const w = match.men[meSlot], i = w.in, ok = match.ball.owner === meSlot && match.phase === 'play' && match.mate, q = ok ? match.mate(w, i ? i.mx : 0, i ? i.mz : 0) : null; V.to = q ? q.slot : -1; } const T = me && V.to >= 0 ? bodies[V.to] : null; arrow.visible = !!T && match.phase === 'play' && match.ball.owner === meSlot;
-      aimCam(dt, match); if (arrow.visible) { arrow.position.set(T.x, T.r.height + 0.34 + 0.05 * sin(V.t * 7), T.z); camera.getWorldQuaternion(arrow.quaternion); }
+      aimCam(dt, match); camera.getWorldPosition(_v3); for (let i = 0; i < bodies.length; i++) { const K = dress[i], b = bodies[i]; if (!K) { if (b && lods[i] && !lods[i].then) wear(i, lods[i]); continue; } const d = hypot(_v3.x - b.x, _v3.y - 1, _v3.z - b.z) * tan(camera.fov * PI / 360) / 0.5; kit.level(K, d < NEAR * (K.lv ? 0.94 : 1.06) ? 0 : 1); }
+      if (arrow.visible) { arrow.position.set(T.x, T.r.height + 0.34 + 0.05 * sin(V.t * 7), T.z); camera.getWorldQuaternion(arrow.quaternion); }
     },
     events(list) { for (const e of list) { const b = e.slot >= 0 ? bodies[e.slot] : null; if (e.k === 'shot') hot = !!e.rocket || e.v > 27; else if (e.k === 'sig' && e.kind === 'flop' && b) b.flop = true; else if (e.k === 'barge' && b && bodies[e.on]) { const o = bodies[e.on]; b.bargeS = sin(atan2(o.x - b.x, o.z - b.z) - b.yaw) >= 0 ? 1 : -1; } } },
     look(kind) { cam.force = kind || null; cam.first = !kind; },
@@ -154,7 +162,7 @@ export function makeView({ scene, camera, renderer, people, crowd = [], place = 
     warm() { return warming || (warming = warm().catch(e => console.warn('fives warm', e))); },
     dispose() {
       gone = true; show(true); people.forEach((p, i) => { if (p) p.c.rag.group.visible = seen[i]; });
-      for (const b of bodies) if (b) b.dispose(); people.forEach((p, i) => { if (!p) return; if (p.c.fx && fxWas[i] !== null) p.c.fx.visible = fxWas[i]; p.noTag = false; }); if (camera.fov !== fovWas) { camera.fov = fovWas; camera.updateProjectionMatrix(); }
+      for (const b of bodies) if (b) b.dispose(); kit.dispose(); people.forEach((p, i) => { if (!p) return; if (p.c.fx && fxWas[i] !== null) p.c.fx.visible = fxWas[i]; p.noTag = false; }); if (camera.fov !== fovWas) { camera.fov = fovWas; camera.updateProjectionMatrix(); }
       scene.remove(root); shadows.dispose(); for (const o of mine) o.dispose(); mine.length = 0; root.clear(); forget();
     },
   };
