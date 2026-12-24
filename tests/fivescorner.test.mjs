@@ -4,7 +4,7 @@
 import { launch, newPage, sleep, checker } from './lib/game.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';
 import { ev, openMenu, hostRoom, joinRoom, readyUp, pickGame, tapIn } from './lib/room.mjs';
-import { PARTS, LIB } from './fivesui.test.mjs';
+import { PARTS, LIB, TAGS } from './fivesui.test.mjs';
 const SIZES = (process.env.SIZES || '390x844,360x640,844x390').split(',').map(s => s.split('x').map(Number)), SHOTS = process.env.SHOTS || '', till = (p, f, a, t = 40000) => p.waitForFunction(f, a, { timeout: t, polling: 50 }).then(() => true, () => false);
 export default async function () {
   const C = checker('fivescorner'), host = await startRoomHost(), b = await launch(); let H, G, n = 0;
@@ -20,7 +20,10 @@ export default async function () {
     await ev(H, () => { const f = RS.director.fives; f.kick_ = f.kickOff; f.kickOff = () => {}; f.act('kick'); }); await sleep(200); await look(H, 'line'); await ev(H, () => { RS.director.fives.kickOff = RS.director.fives.kick_; });
     C.ok(await till(H, () => { const f = RS.director.fives; return f.state === 'match' && f.match.phase === 'play'; }), 'the match never started'); await ev(H, () => { window.__hold = true; });
     const words = () => { const f = RS.director.fives, U = f.hud, m = U.el.querySelector('.fv-msg'); m._t = 0; U.msg('WHO HAD THE METER?', 'AIDAN W <i>through AIDAN O</i>', 'food', 9, 99); U.cap('Somebody has thrown a snack on. Focus, everybody.', 9); };
-    await look(H, 'play', words); await ev(H, () => { RS.director.fives.hud.mode('watch', 'WAITING FOR THE OTHERS: 1 OF 2 SKIPPED'); }); await look(H, 'replay', words);
+    await look(H, 'play', words);
+    // the names over their heads, as they run about (somebody scores: kicked off again, or there'd be nothing to look at): none under a button, a face or a line of chat
+    for (const [w, h] of SIZES) { await H.setViewportSize({ width: w, height: h }); await sleep(120); await busy(H, true); const o = await ev(H, (src) => { const f = RS.director.fives, tags = eval('(' + src + ')'), L = {}; let n = 0; f.hud.cap(''); f.hud.el.querySelector('.fv-msg')._t = 0; for (let i = 0; i < 260 && f.state === 'match'; i++) { if (f.match.phase === 'goal') { if (f.show) f.shown(); f.match.skip(); } __fr(1); for (const x of tags()) L[x] = 1; n += f.tags.boxes.filter(r => r.on).length; } return [Object.keys(L), n, f.state + ' ' + f.match.phase]; }, TAGS.toString()); C.ok(!o[0].length && o[1] > 300, `the names at ${w}x${h}: ${o[0].slice(0, 4).join(' | ')} (${o[1]} up, ${o[2]})`); console.log(`  names at ${w}x${h}: ${o[1]} looked at`); } await H.setViewportSize({ width: 390, height: 844 });
+    await ev(H, () => { RS.director.fives.hud.mode('watch', 'WAITING FOR THE OTHERS: 1 OF 2 SKIPPED'); }); await look(H, 'replay', words);
     await ev(H, () => { const f = RS.director.fives, U = f.hud; U.mode('pens', 'SWIPE LEFT OR RIGHT TO DIVE'); U.pens({ log: [[1, 0, 1, 1], [1, 1, 0]], at: 1 }, 0); }); await look(H, 'pens', words); await ev(H, () => { RS.director.fives.hud.pens(null, 0); });
     await ev(H, () => { const f = RS.director.fives, m = f.match; f.hud.cap(''); f.hud.el.querySelector('.fv-msg').classList.remove('on'); m.phase = 'play'; m.half = 1; m.clock = m.len - 0.1; m.added = 0; for (let i = 0; i < 900 && f.state !== 'half'; i++) __fr(1); }); C.ok(await ev(H, () => RS.director.fives.state === 'half'), 'no half time'); await look(H, 'half');
     await ev(H, () => { const f = RS.director.fives, m = f.match; for (let i = 0; i < 400 && m.phase !== 'play'; i++) __fr(1); m.half = 2; m.score = [3, 2]; f.goals = [[0, 2, "1'"], [0, 2, "45+3'"], [0, 3, "68'"], [1, 7, "9'"], [1, 8, "90'"]].map(([side, slot, at]) => ({ side, slot, at, own: false, n: '' })); m.added = 0; m.shot = null; m.ball.owner = 1; m.clock = m.len + 1; for (let i = 0; i < 400 && f.state !== 'full'; i++) __fr(1); }); C.ok(await ev(H, () => RS.director.fives.state === 'full'), 'no full time'); await look(H, 'full');
