@@ -96,7 +96,7 @@ function prep(id) {
   const k = id; let M = S.models.get(k); if (M) { wearCamo(M.gun, myCamo(id)); return M; }
   const g = shopModel(id), gun = g.children[0]; g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.scale.set(1, 1, 1); g.updateMatrixWorld(true);
   const box = new THREE.Box3(), shown = (o) => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; };
-  g.traverse(o => { if (!o.isMesh || !o.geometry || !shown(o)) return; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); _b.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); box.union(_b);
+  g.traverse(o => { if (!o.isMesh || !o.geometry || o.name === 'addon' || !shown(o)) return; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); _b.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); box.union(_b);
     o.material = Array.isArray(o.material) ? o.material.map(shopMat) : shopMat(o.material); o.castShadow = o.receiveShadow = false; });
   if (box.isEmpty()) box.set(new THREE.Vector3(-0.1, -0.1, -0.1), new THREE.Vector3(0.1, 0.1, 0.1));
   const ctr = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()), h = size.clone().multiplyScalar(0.5);

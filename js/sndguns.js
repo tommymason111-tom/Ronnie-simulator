@@ -17,13 +17,13 @@ import { vcLambert, vcPhong } from './geo.js';
 import { poseGun } from './weapons/anim.js';
 import { flashSize, wpnRound } from './weapons/asset.js';
 import { gunReady, firstGuns } from './gunsahead.js';
-import { myCamo, wearCamo } from './camos.js';
+import { myCamo, wearCamo, gunsGone } from './camos.js';
 // (your own gun's flash: sized by its fx, js/weapons/guns.js; none on a crossbow; a gun without one keeps the old sizes)
 const fpFlash = (G) => flashSize(G.id, 0.75, 0.3) ?? (G.pellets > 1 || G.dmg > 45 ? 0.16 : 0.1);
 import { setHold, heldPlaced } from './tphold.js';      // (other people's guns: held by their bodies, js/tphold.js)
 import { wpnMaterial } from './weapons/mat.js';
 import { itemMesh, BOMB_PTS } from './weapons/items.js';      // (THE BOMB in your hands, made like the guns)
-import { fpArms, fpify, fpLens, fpApparent, makeGrip, fitOther, FP_OFF } from './fparms.js';
+import { fpArms, fpify, fpMat, fpLens, fpApparent, makeGrip, fitOther, FP_OFF } from './fparms.js';
 import { defineGrip } from './grips.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -154,7 +154,7 @@ const _hs = new THREE.Vector3(), _fpOff = new THREE.Vector3(), FP_CUP = [-0.032,
 function gunPts(g) {
   if (g.userData.fpPts) return g.userData.fpPts;
   const out = [], a = new THREE.Vector3(), b = new THREE.Vector3(), M = new THREE.Matrix4();
-  g.traverse(m => { const pa = m.isMesh && m !== g && m.name !== 'flash' && m.geometry && m.geometry.attributes.position; if (!pa) return;
+  g.traverse(m => { const pa = m.isMesh && m !== g && m.name !== 'flash' && m.name !== 'addon' && m.geometry && m.geometry.attributes.position; if (!pa) return;
     M.identity(); let o = m; while (o && o !== g) { if (!o.visible) return; o.updateMatrix(); M.premultiply(o.matrix); o = o.parent; } if (o !== g) return;
     const I = m.geometry.index, n = I ? I.count : pa.count, at = (t) => I ? I.getX(t) : t;
     for (let t = 0; t + 2 < n; t += 3) for (let k = 0; k < 3; k++) { a.fromBufferAttribute(pa, at(t + k)).applyMatrix4(M); b.fromBufferAttribute(pa, at(t + (k + 1) % 3)).applyMatrix4(M); out.push(a.x, a.y, a.z, (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); } });
@@ -537,7 +537,7 @@ export const GUNSYS = {
   fpSwitch() {
     const U = this.vm && this.vm.userData; if (!U || !U.fpWant || U.fpOn || !fpArms.ok || !this.fpReady()) return;
     if (!fpArms.warmFor(this.vm)) return;      // (its shaders built first, in the background)
-    fpify(this.vm); U.rH.visible = U.lH.visible = U.aH.visible = false; U.fpOn = true; U.dropKey = null;
+    fpify(this.vm); U.g.userData.lens = fpMat; U.rH.visible = U.lH.visible = U.aH.visible = false; U.fpOn = true; U.dropKey = null;
   },
   mkFlash() { if (!flashMat) { flashMat = new THREE.MeshBasicMaterial({ map: flashTexture(), transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, color: 0xffd890 }); fGeo = flashGeo(); }
     const m = new THREE.Mesh(fGeo, flashMat); m.name = 'flash'; m.visible = false; m.frustumCulled = false; m.renderOrder = 6; return m; },
@@ -819,6 +819,6 @@ export const GUNSYS = {
       if (!gm.visible) av.gunHold = null; }
     for (const [id, gm] of this.rGuns) if (!live.has(id)) { this.grp.remove(gm); this.rGuns.delete(id); const av = this.avatar(id); if (av) { av.gunArm = false; av.gunHold = null; } }
   },
-  disposeGuns() { if (this.vm && this.vm.parent) this.vm.parent.remove(this.vm); this.vm = null; if (this.vrGun && this.vrGun.parent) this.vrGun.parent.remove(this.vrGun); for (const [id, gm] of this.rGuns) { if (gm.parent) gm.parent.remove(gm); const av = this.avatar(id); if (av) { av.gunArm = false; av.gunHold = null; } } this.rGuns.clear(); },
+  disposeGuns() { if (this.vm && this.vm.parent) this.vm.parent.remove(this.vm); this.vm = null; if (this.vrGun && this.vrGun.parent) this.vrGun.parent.remove(this.vrGun); for (const [id, gm] of this.rGuns) { if (gm.parent) gm.parent.remove(gm); const av = this.avatar(id); if (av) { av.gunArm = false; av.gunHold = null; } } this.rGuns.clear(); gunsGone(); },
 };
 export { slab, raySeg, GUNS };
