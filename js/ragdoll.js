@@ -151,7 +151,7 @@ export function skinOf(gltf, old) {
   if (gltf.__skin) return gltf.__skin;
   const m = old.map, a = old.aoMap, mi = m && m.image; let out = { map: m || null, alphaMap: a || null, thumb: null };
   try {
-    if (mi && mi.width) { const th = document.createElement('canvas'); th.width = th.height = 128; const tg = ctx2d(th); if (tg) { tg.drawImage(mi, 0, 0, 128, 128); out.thumb = th; } }      // (a little copy: emotes read skin colour from it)
+    if (mi && mi.width) { const th = document.createElement('canvas'); th.width = th.height = 128; const tg = ctx2d(th, { willReadFrequently: true }); if (tg) { tg.drawImage(mi, 0, 0, 128, 128); out.thumb = th; } }      // (a little copy: emotes read skin colour from it. Kept off the graphics chip, as it's read back below: asked of the chip, the whole page stopped till it had caught up, up to half a second a person as a game loads)
     const same = m && a && a.image && a.image.width && a.channel === m.channel      // (m: a model whose picture didn't decode (out of memory) has none, 2.31.224)
       && a.offset.equals(m.offset) && a.repeat.equals(m.repeat) && a.rotation === m.rotation;
     // (a model with no mask at all (the new-head models, 2026-12-13: colour and surface detail only) packed too: its
