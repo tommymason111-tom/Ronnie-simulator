@@ -39,19 +39,22 @@ export function ronnieLines(withKinds = false) {
 }
 // the words that pop up in a character's emotes (js/emotes.js: the first argument of every this.say(...) in their own
 // emotes' methods and the default emotes'), read out by Tommy and Ronnie (main.js SquadPuppet)
+const SFX_WORDS = ['BOM BOM BOM!', '\uE06E TA-DAAA!', 'AHHHH'];      // (shown over a sound that already says it: no clip)
 export function emoteLines(char) {
   const e = src('js/emotes.js'), ids = (row) => [...row.matchAll(/id: '(\w+)'/g)].map(m => m[1]);
   const mine = (e.match(new RegExp('\\n  ' + char + ': \\[.*')) || [''])[0], base = e.slice(e.indexOf('export const EMOTES'), e.indexOf('];', e.indexOf('export const EMOTES')));
   const out = [];
   for (const id of [...ids(base), ...ids(mine)]) {
     const i = e.search(new RegExp('\\n  ' + id + '\\(t[,)]')); if (i < 0) continue;
-    const j = e.slice(i + 1).search(/\n  (\/\/ ----|\w+\(t[,)])/), body = e.slice(i, j < 0 ? e.length : i + 1 + j);
+    const j = e.slice(i + 1).search(/\n  (\/\/ ----|\w+\(t[,)])/); let body = e.slice(i, j < 0 ? e.length : i + 1 + j);
+    // (most of them live in the character's own kit file: `nap(t) { return RONNIE.nap(this, t); }`)
+    if (new RegExp('return ' + char.toUpperCase() + '\\.' + id + '\\(').test(body)) { const kf = src('js/emotekit/' + char + '.js'), a = kf.indexOf('\nexport function ' + id + '('), z = kf.indexOf('\nexport function ', a + 1); body = a < 0 ? '' : kf.slice(a, z < 0 ? kf.length : z).replace(/\bem\.say\(/g, 'this.say('); }
     for (const m of body.matchAll(/this\.say\(/g)) {      // (the first argument only: the rest is where and the sound)
       let d = 0, k = m.index + m[0].length;
       for (; k < body.length; k++) { const c = body[k]; if (c === "'") { const [v, n] = str(body, k); out.push(v); k = n - 1; } else if ('([{'.includes(c)) d++; else if (')]}'.includes(c)) { if (!d--) break; } else if (c === ',' && !d) break; }
     }
   }
-  return [...new Set(out)];
+  return [...new Set(out)].filter(l => !SFX_WORDS.includes(l));
 }
 // how each kind of line is said (ElevenLabs v3's audio tags, before the line: the voice acts it, it isn't read out)
 export function tagFor(kind, t) {

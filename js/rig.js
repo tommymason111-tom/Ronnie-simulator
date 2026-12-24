@@ -692,8 +692,13 @@ const EXPR = {      // per bone name prefix: [up, out, forward] in mm for each e
     // (the mouth an 'O': the corners drawn in and forward, the lips rounded and pushed forward a little)
     mouth_corner: [0.3, -3.6, 1.3], lip_upper_01: [1, 0, 1.2], lip_upper_02: [0.9, -0.9, 1.1], lip_upper_03: [0.4, -1.3, 0.8],
     lip_lower_01: [-0.6, 0, 1.2], lip_lower_02: [-0.5, -0.9, 1.1], lip_lower_03: [-0.2, -1.3, 0.8] },
+  // (two gags, for an emote only (Noah's ONE BITE): the mouth stretched as wide as it goes, the jaw right down (syncSkin); cheeks stuffed full)
+  gape: { mouth_corner: [-3, 11, -2], lip_upper_01: [6, 0, 1], lip_upper_02: [5.6, 3, 0.8], lip_upper_03: [3, 7.5, 0], lip_lower_01: [-3, 0, 0], lip_lower_02: [-3, 3, 0], lip_lower_03: [-2.5, 7.5, 0],
+    cheek_01: [1.8, 2, 0], cheek_02: [0, 4, 0], cheek_03: [0, 6, 0], cheek_04: [-2, 5, 0], nostril: [1.6, 1.4, 0] },
+  full: { mouth_corner: [0.4, -1.5, 1.6], lip_upper_01: [-1.6, 0, 1.2], lip_upper_02: [-1.6, -0.3, 1.2], lip_upper_03: [-1, -0.6, 1.4], lip_lower_01: [4.4, 0, 1.6], lip_lower_02: [4, -0.3, 1.6], lip_lower_03: [2.6, -0.6, 1.4],
+    cheek_01: [1.5, 6, 5], cheek_02: [0, 11, 9], cheek_03: [0, 13, 11], cheek_04: [1.5, 11, 5] },
 };
-const EXN = Object.keys(EXPR), EX_SURPRISE = EXN.indexOf('surprise');
+const EXN = Object.keys(EXPR), EX_SURPRISE = EXN.indexOf('surprise'), EX_GAPE = EXN.indexOf('gape');
 function faceExpressions(k, names, B, ND, J) {
   const K = k.K, fs = Math.min(1.1, Math.max(0.85, (J.top[1] - J.head[1]) / 0.25)) * 0.001 * 2.0;      // (mm, by the face's size; x2: each bone carries only part of the skin round it, so the skin moves about 40% of its bones' way)
   k.ex = new Float32Array(K * 3 * EXN.length); k.exOn = false;
@@ -1045,7 +1050,7 @@ function syncSkin(rag, cheap) {
   // (expressions: the stronger of the emote's and setFace's each, eased in over ~0.15s and out over ~0.3s)
   let FX = rag.faceExpr; if (FX && FX.left) { FX.left -= dt; if (FX.left <= 0) FX = rag.faceExpr = null; }
   for (let q = 0; q < EXN.length; q++) { const e = EXN[q], tgt = Math.min(1.2, Math.max(EF ? EF[e] || 0 : 0, FX ? FX[e] || 0 : 0)), cur = F.ex[q];
-    F.ex[q] = cur + (tgt - cur) * Math.min(1, dt * (tgt > cur ? 7 : 4)); }
+    F.ex[q] = cur + (tgt - cur) * Math.min(1, dt * (q >= EX_GAPE ? 16 : tgt > cur ? 7 : 4)); }
   jawT = Math.max(jawT, 0.6 * F.ex[EX_SURPRISE]);      // (surprise drops the jaw: the mouth an 'O')
   if (FX) { jawT = Math.max(jawT, Math.min(2.2, FX.jaw || 0)); if (FX.brow || FX.shut) EF = { ...(EF || {}), brow: Math.max(EF ? EF.brow || 0 : 0, FX.brow || 0), shut: Math.max(EF ? EF.shut || 0 : 0, FX.shut || 0) }; }
   // (talking: the jaw opens and closes on syllables, ~4-6 a second, uneven like speech, with short pauses between phrases)
@@ -1061,7 +1066,7 @@ function syncSkin(rag, cheap) {
   if (rag.mode === 'ragdoll') F.blink = 1;
   F.lids = Math.max(F.blink, EF && EF.shut || 0);      // (eyes screwed shut / half shut for an emote, never kept after it)
   F.lids = Math.max(F.lids, 0.12 * F.ex[0] + 0.15 * F.ex[2]);      // (a smile and a glare narrow the eyes a little)
-  k.jawA = F.jaw * 0.09;
+  k.jawA = F.jaw * 0.09 + 0.44 * F.ex[EX_GAPE];
   // ---- breathing: about 14 a minute standing, quicker and deeper after running (how hard he's been going, eased)
   const Bz = k.breath0, pb = rag.bones[0].position; let sp = 0;
   if (Bz.last && dt > 0) sp = Math.hypot(pb.x - Bz.last.x, pb.z - Bz.last.z) / dt; (Bz.last || (Bz.last = new THREE.Vector3())).copy(pb);
