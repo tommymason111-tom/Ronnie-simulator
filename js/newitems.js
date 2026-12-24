@@ -138,7 +138,8 @@ export const stats = { loads: 0, bytes: 0, ms: 0, failed: 0 };
 let loader = null;
 export function load(name) {
   if (!LOADS.has(name)) LOADS.set(name, (async () => {
-    if (!loader) { loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder); }
+    if (!loader) { loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+      loader.register((p) => { p.textureLoader = new THREE.TextureLoader(); return { name: 'RS_plain_pictures' }; }); }      // (an ordinary picture, not a bitmap: the browser keeps its small file and lets the unpacked copy go once it's on the chip; a bitmap stays unpacked, 4MB each, for as long as the model's about)
     for (let i = 0; i < 3; i++) {
       try { const t0 = performance.now(), res = await fetch(ASSET + name + '.glb?v=' + VER); if (!res.ok) throw new Error('item model ' + res.status + ' ' + name);
         const buf = await res.arrayBuffer(), g = await loader.parseAsync(buf, ASSET), m = unpack(name, g); await loadLabels(m);
@@ -151,6 +152,9 @@ export function load(name) {
   return LOADS.get(name);
 }
 export const ready = (name) => READY.get(name) || null;
+// every picture of the models that are in: solid, so a phone's chip can hold them at a quarter of the size (main.js, astc.js squeezePics; the originals are
+// kept, for the title's Ronnie's own graphics context). The biggest first: a slow phone only gets through some
+export const pictures = () => [...new Set([...READY.values()].flatMap(m => [m.map, ...Object.values(m.labels || {})]))].filter(t => t && t.image && t.image.width).sort((a, b) => b.image.width * b.image.height - a.image.width * a.image.height);
 // a model's labels (every one its variants use), downloaded with it: m.labels[key] = the texture (null: failed, the print
 // then shows the model's own colours)
 const texLoader = new THREE.TextureLoader();
