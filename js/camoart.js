@@ -96,7 +96,7 @@ const ART = {
   },
   // OLIVER, MY HONEST REACTION: his jacket, black and orange, and his face about it
   unbox(g, R) {
-    fillAll(g, '#121212'); blots(g, R, 20, 62, ['#e8921c', '#f0a02c'], 40, 0.46, 1.5, 10); blots(g, R, 26, 48, ['#2a2a2a', '#0a0a0a'], 19, 0.45, 1.6, 9); blots(g, R, 16, 60, ['#b8660c'], 12, 0.45, 1.5, 8);
+    fillAll(g, '#121212'); blots(g, R, 20, 62, ['#ea5f08', '#e2570a'], 40, 0.46, 1.5, 10); blots(g, R, 26, 48, ['#2a2a2a', '#0a0a0a'], 19, 0.45, 1.6, 9); blots(g, R, 16, 60, ['#a33c06'], 12, 0.45, 1.5, 8);
     // (nothing. Not a thing)
     const me = () => { g.lineJoin = g.lineCap = 'round'; oval(g, 1.5, 4, 27, 32, 'rgba(0,0,0,0.5)'); oval(g, 0, 1, 26, 31, '#f1c7a4'); g.fillStyle = '#5a3a22'; g.beginPath(); g.moveTo(-26, 4); g.bezierCurveTo(-25, 40, 25, 40, 26, 4); g.quadraticCurveTo(18, 14, 9, 11); g.lineTo(-9, 11); g.quadraticCurveTo(-18, 14, -26, 4); g.fill();
       g.fillStyle = '#1c2a3c'; g.beginPath(); g.moveTo(-27, -10); g.bezierCurveTo(-26, -40, 26, -40, 27, -10); g.quadraticCurveTo(0, -20, -27, -10); g.fill(); g.fillStyle = '#121d2b'; g.beginPath(); g.moveTo(-23, -13); g.quadraticCurveTo(0, -24, 23, -13); g.quadraticCurveTo(0, -8, -23, -13); g.fill();

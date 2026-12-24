@@ -13,22 +13,23 @@ import * as THREE from 'three';
 import { SURF, T as TEX, packSurf } from './weapons/mat.js';
 import { BIRD } from './camoart.js';
 
-// T: [front z, back z, y, half its width, half the width a step down, that step's y]; S: [z, y, x, long, high]; L: [x, y, z];
-// B: [y, z, half width, half height]; N: [z, y, how high]
+// T: [front z, back z, y, half its width, half the width a step down, that step's y]; S: [z, y, x, long, high], the left (R: the
+// right, where that's somewhere else: your firing hand's on it); L: [x, y, z]; B: [y, z, half width, half height] (half: only
+// over the top of it, there's a hand under it); N: [z, y, how high]
 export const AT = {
   ketchup:  { on: 'act', T: [-0.118, 0.02, 0.0712, 0.0095, 0.0125, 0.0675], S: [-0.098, 0.056, 0.0126, 0.066, 0.023], L: [-0.0128, 0.048, -0.128], B: [0.057, -0.139, 0.0135, 0.0165] },
-  brown:    { on: 'act', T: [-0.118, 0.02, 0.0712, 0.0095, 0.0125, 0.0675], S: [-0.098, 0.056, 0.0126, 0.066, 0.023], L: [-0.0128, 0.05, -0.166], B: [0.0575, -0.158, 0.0135, 0.0165] },
+  brown:    { on: 'act', T: [-0.076, 0.03, 0.0712, 0.0095, 0.0125, 0.0675], S: [-0.034, 0.056, 0.0126, 0.066, 0.023], L: [-0.0128, 0.049, -0.06], B: [0.0575, -0.158, 0.0135, 0.0165], half: 1 },
   mustard:  { T: [-0.3, -0.075, 0.0742, 0.0042, 0.0098, 0.064], S: [-0.19, 0.051, 0.01, 0.16, 0.028], L: [0, 0.0345, -0.29], B: [0.054, -0.335, 0.0115, 0.0215] },
-  cheese:   { T: [-0.275, -0.145, 0.0865, 0.009, 0.0135, 0.081], S: [0.012, 0.061, 0.018, 0.09, 0.034], L: [0, 0.0475, -0.322], B: [0.059, -0.325, 0.0125, 0.0125], N: [-0.06, 0.0935, 0.028] },
-  beans:    { T: [-0.175, 0.01, 0.0812, 0.012, 0.0168, 0.076], S: [0.2, 0.002, 0.0202, 0.14, 0.048], L: [0, 0.0125, -0.47], B: [0.04, -0.603, 0.0155, 0.032] },
-  monstor:  { T: [-0.385, -0.1, 0.0985, 0.0095, 0.0225, 0.087], S: [0.03, 0.066, 0.0236, 0.085, 0.036], L: [0, 0.0362, -0.41], B: [0.07, -0.455, 0.0115, 0.0115], N: [-0.072, 0.0985, 0.032] },
-  flamer:   { T: [-0.2, -0.062, 0.0975, 0.0095, 0.027, 0.081], S: [0.05, 0.062, 0.0285, 0.085, 0.03], L: [0, 0.0345, -0.44], B: [0.062, -0.497, 0.0195, 0.0195] },
-  sausage:  { T: [-0.55, -0.365, 0.0893, 0.0205, 0.0252, 0.082], S: [-0.09, 0.062, 0.0202, 0.11, 0.034], L: [0, 0.027, -0.545], B: [0.07, -0.62, 0.0125, 0.0125] },
-  xbow:     { T: [-0.112, 0.0, 0.1395, 0.009, 0.017, 0.129], S: [-0.015, 0.068, 0.0224, 0.09, 0.03], L: [0, 0.0125, -0.4], B: [0.121, -0.112, 0.0215, 0.0215] },
+  cheese:   { T: [-0.153, -0.064, 0.0928, 0.0095, 0.0168, 0.087], S: [0.012, 0.061, 0.018, 0.09, 0.034], R: [-0.137, 0.066, 0.0168, 0.05, 0.028], L: [0, 0.0475, -0.34], B: [0.059, -0.334, 0.0125, 0.0125], N: [-0.06, 0.0935, 0.028] },
+  beans:    { T: [-0.175, -0.014, 0.0812, 0.012, 0.0168, 0.076], S: [0.2, 0.002, 0.0202, 0.14, 0.048], L: [0, 0.0125, -0.47], B: [0.04, -0.603, 0.0155, 0.032] },
+  monstor:  { T: [-0.227, -0.097, 0.0985, 0.0095, 0.0215, 0.087], S: [0.03, 0.066, 0.0176, 0.085, 0.036], R: [-0.192, 0.068, 0.0229, 0.07, 0.036], L: [0, 0.0362, -0.43], B: [0.07, -0.455, 0.0115, 0.0115], N: [-0.072, 0.0985, 0.032] },
+  flamer:   { T: [-0.2, -0.062, 0.0975, 0.0095, 0.027, 0.081], S: [0.05, 0.062, 0.0285, 0.085, 0.03], R: [-0.15, 0.066, 0.0335, 0.08, 0.03], L: [0, 0.0345, -0.44], B: [0.062, -0.497, 0.0195, 0.0195] },
+  sausage:  { T: [-0.278, -0.198, 0.1502, 0.0115, 0.0225, 0.14], S: [-0.115, 0.062, 0.0202, 0.11, 0.034], L: [0, 0.027, -0.545], B: [0.07, -0.62, 0.0125, 0.0125] },
+  xbow:     { T: [-0.112, 0.0, 0.1395, 0.009, 0.017, 0.129], S: [-0.015, 0.068, 0.0224, 0.09, 0.03], R: [0.17, 0.083, 0.0215, 0.08, 0.02], L: [0, 0.0125, -0.4], B: [0.121, -0.112, 0.0215, 0.0215] },
   gravy:    { T: [-0.16, -0.078, 0.1503, 0.044, 0.0535, 0.142], S: [-0.185, 0.095, 0.0522, 0.066, 0.042], L: [0, 0.044, -0.2], B: [0.095, -0.238, 0.0445, 0.0445] },
-  scotch:   { T: [-0.4, -0.245, 0.1152, 0.03, 0.0352, 0.109], S: [-0.325, 0.078, 0.0358, 0.13, 0.05], L: [0, 0.0475, -0.45], B: [0.0745, -0.45, 0.0275, 0.0275], N: [-0.075, 0.1225, 0.032] },
-  rpg:      { T: [-0.355, -0.15, 0.1162, 0.014, 0.0275, 0.105], S: [-0.25, 0.08, 0.035, 0.14, 0.036], L: [0, 0.0535, -0.42], B: [0.08, -0.405, 0.0265, 0.0265], N: [-0.115, 0.1175, 0.032] },
-  baguette: { T: [-0.44, -0.13, 0.0985, 0.0095, 0.0225, 0.087], S: [0.03, 0.066, 0.0236, 0.085, 0.036], L: [0, 0.0362, -0.465], B: [0.07, -0.52, 0.0115, 0.0115], N: [-0.115, 0.0985, 0.028] },
+  scotch:   { T: [-0.4, -0.245, 0.1152, 0.03, 0.0352, 0.109], S: [-0.035, 0.088, 0.0255, 0.07, 0.036], R: [-0.325, 0.078, 0.0358, 0.13, 0.05], L: [0, 0.0475, -0.45], B: [0.0745, -0.45, 0.0275, 0.0275], N: [-0.075, 0.1225, 0.032] },
+  rpg:      { T: [-0.2365, -0.12, 0.1162, 0.014, 0.0275, 0.105], S: [0.175, 0.08, 0.036, 0.09, 0.036], R: [-0.25, 0.08, 0.035, 0.14, 0.036], L: [0, 0.0535, -0.42], B: [0.08, -0.405, 0.0265, 0.0265], N: [-0.115, 0.1175, 0.032] },
+  baguette: { T: [-0.25, -0.125, 0.0985, 0.0095, 0.0215, 0.087], S: [0.03, 0.066, 0.0176, 0.085, 0.036], R: [-0.212, 0.068, 0.0232, 0.075, 0.036], L: [0, 0.0362, -0.475], B: [0.07, -0.52, 0.0115, 0.0115], N: [-0.115, 0.0985, 0.028] },
 };
 
 const TAU = Math.PI * 2, _c = new THREE.Color(), _v = new THREE.Vector3(), _n = new THREE.Vector3(), lerp = (a, b, t) => a + (b - a) * t;
@@ -73,7 +74,8 @@ class Pile {
 // ---- things more than one of them has
 // how high something can stand at x across the gun: under the line of the sights in the middle, a touch over it out at the sides
 // (scoped guns: the gun's put away as you look through the scope)
-const lid = (A, x = 0) => A.scope ? A.T[2] + 0.034 : A.sight + (Math.abs(x) < 0.0125 ? -0.002 : 0.007);
+const lid = (A, x = 0) => A.scope ? A.T[2] + 0.034 : A.sight + (Math.abs(x) < 0.0125 ? (A.N ? -0.008 : -0.002) : 0.004);
+const sideOf = (A, d) => (d > 0 && A.R) || A.S;
 // a spot on the top, u along it (0 the front, 1 the back, no more than `long` of it), v across it (-1..1, over the step and down): [x, y, z, how far it leans out]
 const onTop = (A, u, v, long = 1) => { const [z0, z1, y, w, w2, y2] = A.T, a = Math.abs(v), s = Math.sign(v), z = z0 + u * Math.min(long, z1 - z0); return a < 0.55 ? [s * w * a / 0.55, y, z, a * 0.5] : [s * lerp(w, w2, (a - 0.55) / 0.45), lerp(y, y2, (a - 0.55) / 0.45), z, 0.28 + (a - 0.55) * 1.6]; };
 // a lock of hair at p, leaning out by `lean`, swept back by `back`
@@ -123,7 +125,7 @@ const DO = {
   greens(P, A, R) {
     const hair = (p, nx, ny, len) => { const a0 = R() * TAU, q = [], n = 5, cr = 0.0022 + R() * 0.0018; for (let i = 0; i <= n; i++) { const t = i / n, a = a0 + t * (4.2 + R()), k = cr * Math.sqrt(t); q.push([p[0] + nx * len * t + Math.cos(a) * k * (1 - Math.abs(nx) * 0.7), p[1] + ny * len * t + Math.sin(a) * k * (1 - ny * 0.7), p[2] + Math.sin(a + 0.7) * k * 1.5 + t * 0.003]); } P.of(0x2c1812, 0.7).rod(q, (t) => 0.00062 * (1.05 - t), 3); };
     P.put(0, 0, 0); for (let i = 0; i < 15; i++) { const v = R() * 2 - 1, p = onTop(A, (i + R()) / 15, v, 0.2), h = Math.min(0.015, (lid(A, p[0]) - p[1]) * 0.8); hair(p, Math.sin(p[3]) * Math.sign(v), Math.cos(p[3]), Math.max(0.004, h) * (0.7 + R() * 0.3)); }
-    const [sz, sy, sx, sl, sh] = A.S; for (const d of [-1, 1]) for (let i = 0; i < 6; i++) hair([d * (sx - 0.001), sy + (R() - 0.5) * sh * 0.8, sz + (R() - 0.5) * sl * 0.9], d * 0.95, 0.25, 0.008 + R() * 0.005);
+    for (const d of [-1, 1]) for (let i = 0; i < 6; i++) { const [sz, sy, sx, sl, sh] = sideOf(A, d); hair([d * (sx - 0.001), sy + (R() - 0.5) * sh * 0.8, sz + (R() - 0.5) * sl * 0.9], d * 0.95, 0.25, 0.008 + R() * 0.005); }
     charm(P, A, 0.022, () => { const skin = hex(0xe79a86), dk = hex(0xd07a68), y = -0.0115; P.of(0xe79a86, 0.62).ball(0, y, 0, 0.0115, 0.0118, 0.0115, 14, (x, yy, z) => mixc(skin, dk, 0.5 + 0.5 * Math.sin(x * 9 + z * 7) * Math.cos(yy * 8))); const M = P.M; for (let i = 0; i < 26; i++) { const u = 1 - 2 * (i + 0.5) / 26, a = i * 2.4, s = Math.sqrt(1 - u * u), n = [s * Math.cos(a), u, s * Math.sin(a)], q = [0.0108, 0.0145, 0.0168].map((r, k) => [n[0] * r + k * 0.0008 * Math.sin(a * 3), y + n[1] * r - k * 0.0009, n[2] * r + k * 0.0009 * Math.cos(a * 5)]); P.of(0x4a2a20, 0.75).rod(q, (t) => 0.0006 * (1.02 - t), 3); } });
   },
   // CHLOE, CHESTER: tufts of him, and his tag
@@ -136,12 +138,12 @@ const DO = {
   },
   // LEWIS, CR7: his number, in gold, and the ball
   tall(P, A, R) {
-    const [sz, sy, sx, sl, sh] = A.S, h = Math.min(0.034, sh * 1.05), k = h / 30, seven = [[-10, 15], [11, 15], [11, 9], [1, -15], [-7, -15], [2, 7.5], [-10, 7.5]]; for (const d of [-1, 1]) { P.side(d, sx - 0.001, sy, sz, 1).of(0xf0b429, 0.24, 1); P.plate(seven.map(q => [(q[0] + q[1] * 0.16) * k, q[1] * k]), 0.0042, 0.001); }
+    const seven = [[-10, 15], [11, 15], [11, 9], [1, -15], [-7, -15], [2, 7.5], [-10, 7.5]]; for (const d of [-1, 1]) { const [sz, sy, sx, sl, sh] = sideOf(A, d), k = Math.min(0.036, sh * 1.1) / 30; P.side(d, sx - 0.001, sy, sz, 1).of(0xf0b429, 0.24, 1); P.plate(seven.map(q => [(q[0] + q[1] * 0.16) * k, q[1] * k]), 0.0042, 0.001); }
     charm(P, A, 0.022, () => { const Q = []; for (let i = 0; i < 12; i++) { const g = (1 + Math.sqrt(5)) / 2, v = [[0, 1, g], [0, 1, -g], [0, -1, g], [0, -1, -g], [1, g, 0], [1, -g, 0], [-1, g, 0], [-1, -g, 0], [g, 0, 1], [g, 0, -1], [-g, 0, 1], [-g, 0, -1]][i], l = Math.hypot(...v); Q.push(v.map(x => x / l)); } const au = hex(0xffc53a), dk = hex(0x6b3d05); P.of(0xffc53a, 0.22, 0.85).ball(0, -0.0125, 0, 0.0125, 0.0125, 0.0125, 22, (x, y, z) => { const m = Math.max(...Q.map(q => q[0] * x + q[1] * y + q[2] * z)); return m > 0.945 ? dk : au; }); });
   },
   // HARRY, ELEVEN DAYS: it was going so well
   eleven(P, A, R) {
-    const [sz, sy, sx, sl, sh] = A.S, k = Math.min(0.036, sh * 1.12) / 30; for (const d of [-1, 1]) for (const q of [-1, 1]) { P.side(d, sx - 0.001, sy, sz, 1).of(q > 0 ? 0xff3f72 : 0xe0214f, 0.26); P.M.multiply(new THREE.Matrix4().makeRotationZ(-q * 0.13)); P.plate(half(q, k, 1.7), 0.0038 + (q > 0 ? 0.0012 : 0), 0.0011); }
+    for (const d of [-1, 1]) for (const q of [-1, 1]) { const [sz, sy, sx, sl, sh] = sideOf(A, d), k = Math.min(0.036, sh * 1.12) / 30; P.side(d, sx - 0.001, sy, sz, 1).of(q > 0 ? 0xff3f72 : 0xe0214f, 0.26); P.M.multiply(new THREE.Matrix4().makeRotationZ(-q * 0.13)); P.plate(half(q, k, 1.7), 0.0038 + (q > 0 ? 0.0012 : 0), 0.0011); }
     charm(P, A, 0.02, () => { const M = P.M.clone(); for (const q of [-1, 1]) { P.M.copy(M); P.M.multiply(new THREE.Matrix4().makeRotationZ(-q * 0.2)); P.M.multiply(new THREE.Matrix4().makeTranslation(0, -0.0135 - (q < 0 ? 0.0012 : 0), 0)); P.of(q > 0 ? 0xff5f8c : 0xd81b48, 0.2).plate(half(q, 0.00095, 1.5), 0.005, 0.0012, 1); } });
     const [z0, z1, y, w, w2, y2] = A.T; P.put(0, 0, 0); for (let i = 0; i < 11; i++) { const z = z0 + 0.012 + i * 0.0068, x = i === 4 || i === 9 ? 1 : 0; if (z > z1) break; P.of(0xfff1f5, 0.4); if (x) continue; P.rod([[-w * 0.8, y + 0.0006, z], [w * 0.8, y + 0.0006, z]], 0.0011, 4); }
     for (const i of [0, 5]) P.rod([[-w * 0.95, y + 0.0012, z0 + 0.0085 + i * 0.0068], [w * 0.95, y + 0.0012, z0 + 0.0355 + i * 0.0068]], 0.0011, 4);
@@ -169,28 +171,28 @@ const DO = {
   },
   // DYLAN, BLOWING BUBBLES
   bubbles(P, A, R) {
-    const c = hex(0x8fd0f2), e = hex(0x2f86c8), k = hex(0xe66fb4), y0 = hex(0xf6e6a0), bub = (x, y, z, r) => { const f = R() * 6; P.of(0xffffff, 0.02).ball(x, y, z, r, r, r, r > 0.007 ? 12 : r > 0.004 ? 10 : 8, (a, b, q) => mixc(mixc(mixc(c, e, 0.5 - b * 0.5), k, 0.6 * Math.max(0, Math.sin(b * 4 + a * 2 + f))), y0, 0.5 * Math.max(0, Math.sin(q * 4 + b * 3 + f * 2) - 0.3))); };
+    const c = hex(0x8fd0f2), e = hex(0x2f86c8), k = hex(0xe66fb4), y0 = hex(0xf6e6a0), bub = (x, y, z, r) => { const f = R() * 6; P.of(0xffffff, 0.02).ball(x, y, z, r, r, r, r > 0.0075 ? 12 : r > 0.0045 ? 10 : 8, (a, b, q) => mixc(mixc(mixc(c, e, 0.5 - b * 0.5), k, 0.6 * Math.max(0, Math.sin(b * 4 + a * 2 + f))), y0, 0.5 * Math.max(0, Math.sin(q * 4 + b * 3 + f * 2) - 0.3))); };
     P.put(0, 0, 0); for (let i = 0; i < 7; i++) { const d = i & 1 ? 1 : -1, p = onTop(A, (i + 0.5) / 7, d * (0.5 + R() * 0.45), 0.2), hi = lid(A, p[0] + d * 0.006) - p[1], r = Math.max(0.0022, Math.min(0.0095, 0.003 + R() * 0.008, hi * 0.52)); bub(p[0] + d * r * 0.55, p[1] + r * 0.7, p[2], r); if (i % 3 === 0) bub(p[0] + d * r * 1.7, p[1] + r * 0.9, p[2] + r * 1.1, r * 0.5); }
-    const [sz, sy, sx, sl, sh] = A.S; for (const d of [-1, 1]) for (let i = 0; i < 3; i++) { const r = 0.003 + R() * 0.0035; bub(d * (sx + r * 0.5), sy + (R() - 0.5) * sh * 0.7, sz + (i - 1) * sl * 0.3, r); }
+    for (const d of [-1, 1]) for (let i = 0; i < 3; i++) { const [sz, sy, sx, sl, sh] = sideOf(A, d), r = 0.003 + R() * 0.0035; bub(d * (sx + r * 0.5), sy + (R() - 0.5) * sh * 0.7, sz + (i - 1) * sl * 0.3, r); }
     charm(P, A, 0.014, () => { P.of(0x7a1b38, 0.3); P.rod([[0, 0, 0], [0, -0.018, 0]], 0.0017, 6); const q = []; for (let i = 0; i <= 13; i++) { const a = i / 13 * TAU; q.push([Math.sin(a) * 0.0088, -0.0268 + Math.cos(a) * 0.0088, 0]); } P.of(0x4fb3e8, 0.3).rod(q, 0.0016, 5); bub(0.0005, -0.0268, 0, 0.0066); bub(0.008, -0.039, 0.002, 0.0036); });
   },
   // CONNOR, LUCKY CLOVER
   jig(P, A, R) {
-    const [sz, sy, sx, sl, sh] = A.S, r = Math.min(0.021, sh * 0.6); for (const d of [-1, 1]) for (const [dz, dy, k, a] of [[0, 0, 1, 0.1], [sl * 0.36, -sh * 0.16, 0.6, 0.5]]) { P.side(d, sx - 0.0012, sy + dy, sz + dz, 1).of(k === 1 ? 0x27ad58 : 0x178a42, 0.4); P.M.multiply(new THREE.Matrix4().makeRotationZ(a)); P.plate(clover(3, r * k), 0.0036, 0.0011); P.of(0x0f6a30, 0.45).rod([[0, 0, 0.0028], [r * k * 0.15, -r * k * 0.6, 0.0026], [r * k * 0.42, -r * k * 1.02, 0.0016]], 0.0011 * k + 0.0003, 4); }
+    for (const d of [-1, 1]) for (const i of [0, 1]) { const [sz, sy, sx, sl, sh] = sideOf(A, d), r = Math.min(0.021, sh * 0.6), [dz, dy, k, a] = i ? [sl * 0.36, -sh * 0.16, 0.6, 0.5] : [0, 0, 1, 0.1]; P.side(d, sx - 0.0012, sy + dy, sz + dz, 1).of(k === 1 ? 0x27ad58 : 0x178a42, 0.4); P.M.multiply(new THREE.Matrix4().makeRotationZ(a)); P.plate(clover(3, r * k), 0.0036, 0.0011); P.of(0x0f6a30, 0.45).rod([[0, 0, 0.0028], [r * k * 0.15, -r * k * 0.6, 0.0026], [r * k * 0.42, -r * k * 1.02, 0.0016]], 0.0011 * k + 0.0003, 4); }
     charm(P, A, 0.022, () => { P.M.multiply(new THREE.Matrix4().makeTranslation(0, -0.0125, 0)); P.of(0xf2bd38, 0.22, 1).plate(clover(4, 0.0135), 0.0036, 0.001, 1); P.rod([[0, -0.002, 0], [0.0018, -0.012, 0], [0.0055, -0.0185, 0]], 0.0011, 5); });
   },
   // ETHAN, PEPSI MAX: cold, and there's another one
   rage(P, A, R) {
-    const [sz, sy, sx, sl, sh] = A.S; P.put(0, 0, 0); for (const d of [-1, 1]) for (let i = 0; i < 13; i++) { const r = 0.0013 + R() * R() * 0.0028; P.of(0x9fd2f5, 0.04).ball(d * sx, sy + (R() - 0.5) * sh, sz + (R() - 0.5) * sl * 1.1, r * 0.75, r * 1.35, r, 5); } for (let i = 0; i < 14; i++) { const p = onTop(A, R(), R() * 1.9 - 0.95, 0.2), r = 0.0012 + R() * 0.0016; P.of(0xbfe2fa, 0.04).ball(p[0], p[1], p[2], r, r * 0.9, r * 1.2, 6); }
+    P.put(0, 0, 0); for (const d of [-1, 1]) for (let i = 0; i < 13; i++) { const [sz, sy, sx, sl, sh] = sideOf(A, d), r = 0.0013 + R() * R() * 0.0028; P.of(0x9fd2f5, 0.04).ball(d * sx, sy + (R() - 0.5) * sh, sz + (R() - 0.5) * sl * 1.1, r * 0.75, r * 1.35, r, 5); } for (let i = 0; i < 14; i++) { const p = onTop(A, R(), R() * 1.9 - 0.95, 0.2), r = 0.0012 + R() * 0.0016; P.of(0xbfe2fa, 0.04).ball(p[0], p[1], p[2], r, r * 0.9, r * 1.2, 6); }
     charm(P, A, 0.018, () => { P.of(0xffffff, 0.2, 0.35).turn([[0, -0.036, 0xb9c0c8], [0.0064, -0.036, 0xb9c0c8], [0.0088, -0.0335, 0x07080c], [0.0088, -0.026, 0x0a2f8c], [0.0088, -0.0215, 0x07080c], [0.0088, -0.004, 0x1c6cf0], [0.0088, -0.0032, 0x07080c], [0.0072, -0.001, 0xd4d9df], [0.0074, 0, 0xd4d9df], [0.0064, -0.0008, 0xaeb5bd], [0, -0.0008]], 14);
       const M = P.M.clone(); for (const s of [0, 1]) { P.M.copy(M); P.M.multiply(new THREE.Matrix4().makeRotationY(s * Math.PI)); const cy = -0.0128, r = 0.0062, arc = (a0, a1, c, wav) => { const q = []; for (let i = 0; i <= 8; i++) { const a = a0 + (a1 - a0) * i / 8; q.push([Math.cos(a) * r, cy + Math.sin(a) * r]); } for (const w of wav) q.push([w[0] * r, cy + w[1] * r]); P.of(c, 0.25).M.copy(M).multiply(new THREE.Matrix4().makeRotationY(s * Math.PI)).multiply(new THREE.Matrix4().makeTranslation(0, 0, 0.0062)); P.plate(q, 0.0032, 0.0002); };
         arc(0.42, Math.PI - 0.06, 0xe0142f, [[-0.5, 0.26], [0.1, 0.1]]); arc(Math.PI + 0.42, TAU - 0.06, 0x0b4fd0, [[0.5, -0.26], [-0.1, -0.1]]); P.of(0xffffff, 0.3).plate([[-r, cy], [-r * 0.9, cy - r * 0.4], [-r * 0.1, cy - r * 0.1], [r * 0.5, cy - r * 0.26], [r, cy], [r * 0.9, cy + r * 0.4], [r * 0.1, cy + r * 0.1], [-r * 0.5, cy + r * 0.26]], 0.0031, 0.0002); } });
   },
   // IAN, CANVEY LAKE: his line, his float, and what's on the end of it
   lake(P, A, R) {
-    const [z0, z1, y, w, w2, y2] = A.T, [lx, ly, lz] = A.L, X = lx < 0 ? lx - 0.003 : -0.006, zt = z0 + 0.01; P.put(0, 0, 0).of(0xc9b27a, 0.4); // (wound round the top, then down the side)
+    const [lx, ly, lz] = A.L, X = lx < 0 ? lx - 0.003 : -0.006, t = Math.abs(A.T[0] - lz) < 0.05, [by, bz, bw, bh] = A.B, [z0, , y, w, w2, y2] = t ? A.T : [bz - 0.005, 0, by + bh, bw * 0.45, bw, by + bh * 0.5], zt = z0 + 0.01; P.put(0, 0, 0).of(0xc9b27a, 0.4); // (wound round the barrel, or a pistol's top, then down the side)
     for (let i = 0; i < 5; i++) { const z = zt + i * 0.0026; P.rod([[-w2 - 0.0008, y2 - 0.004, z], [-w2 * 0.98, y2 + 0.0012, z], [-w * 0.9, y + 0.0012, z], [w * 0.9, y + 0.0012, z], [w2 * 0.98, y2 + 0.0012, z], [w2 + 0.0008, y2 - 0.004, z]], 0.0008, 3); }
-    P.rod([[-w2 - 0.0008, y2 - 0.004, zt], [-w2 - 0.0035, lerp(y2, ly, 0.45), lerp(zt, lz, 0.4)], [lerp(-w2, X, 0.6) - 0.002, lerp(y2, ly, 0.85), lerp(zt, lz, 0.8)], [X, ly - 0.012, lz], [X, ly - 0.05, lz]], 0.00065, 3);
+    if (Math.abs(zt - lz) > 0.16) P.rod([[X, ly + 0.001, lz], [X, ly - 0.05, lz]], 0.00065, 3); else P.rod([[-w2 - 0.0008, y2 - 0.004, zt], [-w2 - 0.0035, lerp(y2, ly, 0.45), lerp(zt, lz, 0.4)], [lerp(-w2, X, 0.6) - 0.002, lerp(y2, ly, 0.85), lerp(zt, lz, 0.8)], [X, ly - 0.012, lz], [X, ly - 0.05, lz]], 0.00065, 3);
     P.put(X, ly - 0.0125, lz).of(0xffffff, 0.22).turn([[0, -0.0215, 0x15181c], [0.0012, -0.021, 0x15181c], [0.0014, -0.017, 0xffffff], [0.0055, -0.0125, 0xffffff], [0.0072, -0.0085, 0xe11d1d], [0.0055, -0.0035, 0xe11d1d], [0.0014, -0.0002, 0xff7a1a], [0.0011, 0.0085, 0xff7a1a], [0, 0.0095]], 12);
     // (a small one. He'll say it was bigger)
     P.frame(X, ly - 0.05, lz, [0, 0.96, 0.28], [0, -0.28, 0.96], [1, 0, 0]).of(0x7d8a4a, 0.3).ball(-0.0125, 0, 0, 0.0128, 0.0056, 0.0036, 10, (a, b) => b > 0.1 ? hex(0x4a5a2a) : b < -0.45 ? hex(0xe3c98a) : hex(0x8c9a52)); P.of(0x5a6a30, 0.4).plate([[-0.0225, 0.001], [-0.031, 0.0078], [-0.0282, 0], [-0.031, -0.0078], [-0.0225, -0.001]], 0.0018, 0.0004, 1); P.plate([[-0.006, 0.0045], [-0.0125, 0.0092], [-0.0165, 0.004]], 0.0016, 0.0003, 1); for (const s of [-1, 1]) P.of(0xffffff, 0.2).ball(-0.0042, 0.0014, s * 0.0028, 0.0012, 0.0012, 0.0008, 6, (a, b, q) => Math.abs(q) > 0.75 ? hex(0x101010) : hex(0xffffff));
@@ -198,7 +200,7 @@ const DO = {
   // ALFIE, BLUE LION: a mane round the barrel, and his ears
   tail(P, A, R) {
     const [y, z, rx, ry] = A.B, big = Math.min(0.03, 0.012 + ry * 0.75), C = [0xd9861a, 0xa85a0c, 0xf0ac30].map(hex), D = [0x6e3804, 0x532803, 0x8a4c08].map(hex); P.put(0, 0, 0).of(0xf2b52c, 0.75);
-    for (let k = 0; k < 3; k++) for (let i = 0; i < 17; i++) { const a = (i + k * 0.5) / 17 * TAU, cx = Math.cos(a), cy = Math.sin(a), px = cx * rx * 0.96, py = y + cy * ry * 0.96, top = lid(A, px + cx * big * 0.6); let len = big * (1.05 - k * 0.1) * (0.85 + R() * 0.3); if (!A.scope && cy > 0.2) len = Math.min(len, Math.max(0.0035, (top - py) / cy * 0.98)); const c = (i + k) % 3; P.c = D[c]; P.rod([[px, py, z + k * 0.0055], [px + cx * len * 0.5, py + cy * len * 0.5, z + k * 0.0055 + 0.001], [px + cx * len * 0.95, py + cy * len * 0.95, z + k * 0.0055 + 0.007 + len * 0.25]], (t) => Math.min(0.0055, big * 0.24) * (1 - t * t), 4, C[c]); }
+    for (let k = 0; k < 3; k++) for (let i = 0; i < 17; i++) { const a = A.half ? ((i + k * 0.5) / 17.5 * 1.3 - 0.15) * Math.PI : (i + k * 0.5) / 17 * TAU, cx = Math.cos(a), cy = Math.sin(a), px = cx * rx * 0.96, py = y + cy * ry * 0.96, top = lid(A, px + cx * big * 0.6); let len = big * (1.05 - k * 0.1) * (0.85 + R() * 0.3); if (!A.scope && cy > 0.2) len = Math.min(len, Math.max(0.0035, (top - py) / cy * 0.98)); const c = (i + k) % 3; P.c = D[c]; P.rod([[px, py, z + k * 0.0055], [px + cx * len * 0.5, py + cy * len * 0.5, z + k * 0.0055 + 0.001], [px + cx * len * 0.95, py + cy * len * 0.95, z + k * 0.0055 + 0.007 + len * 0.25]], (t) => Math.min(0.0055, big * 0.24) * (1 - t * t), 4, C[c]); }
     for (const d of [-1, 1]) { const e = Math.min(0.0085, big * 0.36), ex = d * Math.max(0.0135 + e * 0.6, (rx + big * 0.55) * 0.72), ey = Math.min(y + (ry + big * 0.5) * 0.74, lid(A, ex) - e); P.of(0xe6a11e, 0.7).ball(ex, ey, z + 0.002, e, e, e * 0.5, 9); P.of(0x5c2c08, 0.8).ball(ex, ey, z + 0.002 - e * 0.32, e * 0.6, e * 0.6, e * 0.3, 7); }
     charm(P, A, 0.018, () => { P.of(0x0a4aa6, 0.25).plate([[-0.0105, 0], [0.0105, 0], [0.0105, -0.012], [0.007, -0.0195], [0, -0.0245], [-0.007, -0.0195], [-0.0105, -0.012]], 0.0036, 0.0009, 1); const M = P.M.clone(); for (const s of [0, 1]) { P.M.copy(M); P.M.multiply(new THREE.Matrix4().makeRotationY(s * Math.PI)); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; P.of(0xf2c541, 0.3).ball(Math.cos(a) * 0.0049, -0.0105 + Math.sin(a) * 0.0049, 0.0014, 0.0021, 0.0021, 0.0012, 5); } P.of(0xffe08a, 0.35).ball(0, -0.0105, 0.0014, 0.0044, 0.0044, 0.0021, 8); for (const d of [-1, 1]) P.of(0x201000, 0.3).ball(d * 0.0015, -0.0094, 0.0032, 0.0006, 0.0007, 0.0005, 5); P.ball(0, -0.0115, 0.0034, 0.0009, 0.0006, 0.0005, 5); } });
   },
@@ -207,11 +209,11 @@ const DO = {
     const W = 0.00058, line = (a, b, sag = 0) => { const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - sag, (a[2] + b[2]) / 2]; P.of(0xeef3ff, 0.5).rod(sag ? [a, m, b] : [a, b], W, 3); };
     const spider = (k) => { P.of(0x0a0a0e, 0.35).ball(0, 0, 0.0034 * k, 0.0036 * k, 0.0032 * k, 0.0044 * k, 8); P.ball(0, 0, -0.0022 * k, 0.0022 * k, 0.002 * k, 0.0024 * k, 6); for (const d of [-1, 1]) { for (let i = 0; i < 4; i++) { const a = -0.9 + i * 0.62; P.rod([[d * 0.0015 * k, 0, -0.0018 * k], [d * 0.0062 * k * Math.cos(a * 0.7), 0.0034 * k, (-0.0018 + Math.sin(a) * 0.0062) * k], [d * 0.0098 * k * Math.cos(a * 0.7), -0.0026 * k, (-0.0018 + Math.sin(a) * 0.0105) * k]], (t) => 0.0006 * k * (1.1 - t), 3); } P.of(0xff4030, 0.2).ball(d * 0.0009 * k, 0.0008 * k, -0.0042 * k, 0.0006 * k, 0.0006 * k, 0.0006 * k, 4); P.of(0x0a0a0e, 0.35); } };
     // a wheel of it over each side
-    const [sz, sy, sx, sl, sh] = A.S, rx = Math.min(sl * 0.5, 0.044), ry = Math.min(sh * 0.62, 0.028); for (const d of [-1, 1]) { P.side(d, sx, sy, sz, 1); const n = 8, E = [], c = [d * 0.004, 0.001, 0.0052]; for (let i = 0; i < n; i++) { const a = (i + 0.35 + (R() - 0.5) * 0.4) / n * TAU; E.push([Math.cos(a) * rx * (0.85 + R() * 0.3), Math.sin(a) * ry * (0.85 + R() * 0.25), 0.0002]); line(c, E[i]); } for (const t of [0.34, 0.62, 0.88]) for (let i = 0; i < n; i++) { const a = E[i], b = E[(i + 1) % n], f = (q) => [lerp(c[0], q[0], t), lerp(c[1], q[1], t), lerp(c[2], q[2], t)]; line(f(a), f(b)); } }
+    for (const d of [-1, 1]) { const [sz, sy, sx, sl, sh] = sideOf(A, d), rx = Math.min(sl * 0.5, 0.044), ry = Math.min(sh * 0.62, 0.028); P.side(d, sx, sy, sz, 1); const n = 8, E = [], c = [d * 0.004, 0.001, 0.0052]; for (let i = 0; i < n; i++) { const a = (i + 0.35 + (R() - 0.5) * 0.4) / n * TAU; E.push([Math.cos(a) * rx * (0.85 + R() * 0.3), Math.sin(a) * ry * (0.85 + R() * 0.25), 0.0002]); line(c, E[i]); } for (const t of [0.34, 0.62, 0.88]) for (let i = 0; i < n; i++) { const a = E[i], b = E[(i + 1) % n], f = (q) => [lerp(c[0], q[0], t), lerp(c[1], q[1], t), lerp(c[2], q[2], t)]; line(f(a), f(b)); } }
     // a fan in a corner: x0 the corner, u and v its two edges
     const fan = (o, u, v, n = 4, m = 3) => { const at = (i, t) => { const a = i / (n - 1) * Math.PI / 2, k = t * (1 - 0.16 * Math.sin(a * 2)); return o.map((q, j) => q + (u[j] * Math.cos(a) + v[j] * Math.sin(a)) * k); }; for (let i = 0; i < n; i++) line(o, at(i, 1)); for (let r = 1; r <= m; r++) for (let i = 0; i + 1 < n; i++) line(at(i, r / m * 0.9), at(i + 1, r / m * 0.9)); };
     P.put(0, 0, 0); if (A.N) { const [nz, ny, h] = A.N, k = Math.min(h, lid(A) - ny - 0.001); fan([0, ny, nz], [0, 0, -0.048], [0, k, 0], 5, 4); }
-    const [lx, ly, lz] = A.L, X = lx < 0 ? lx - 0.002 : 0; fan([X, ly, lz], [0, -0.002, -Math.min(0.036, Math.abs(A.muzzle - lz) * 0.9 + 0.012)], [0, -0.036, 0], 4, 3); line([X, ly - 0.036, lz], [X, ly - 0.05, lz]); P.put(X, ly - 0.0535, lz, -1.35, 0.5, 0); spider(1.25); P.put(A.S[2] + 0.0065, sy + ry * 0.35, sz + rx * 0.4, 0, 0, -Math.PI / 2); spider(0.62);
+    const [lx, ly, lz] = A.L, X = lx < 0 ? lx - 0.002 : 0; fan([X, ly, lz], [0, -0.002, -Math.min(0.036, Math.abs(A.muzzle - lz) * 0.9 + 0.012)], [0, -0.036, 0], 4, 3); line([X, ly - 0.036, lz], [X, ly - 0.05, lz]); P.put(X, ly - 0.0535, lz, -1.35, 0.5, 0); spider(1.25); { const [sz, sy, sx, sl, sh] = A.S; P.put(-sx - 0.0065, sy + Math.min(sh * 0.62, 0.028) * 0.35, sz + Math.min(sl * 0.5, 0.044) * 0.4, 0, 0, Math.PI / 2); spider(0.62); }
   },
   // BEN, NEW HAIRLINE: ruler-straight, and it stops there
   turkey(P, A, R) {
@@ -225,7 +227,7 @@ const DO = {
   },
   // JOE, LIVER BIRD: him, in gold, and the scarf
   worm(P, A, R) {
-    const [sz, sy, sx, sl, sh] = A.S, k = Math.min(0.042, sh * 1.3) / 54; for (const d of [-1, 1]) { P.side(d, sx - 0.001, sy, sz, 1).of(0xf0b429, 0.25, 1); P.plate(BIRD.map(q => [(d > 0 ? -1 : 1) * (q[0] - 2) * k, -(q[1] + 1.5) * k]), 0.0034, 0.0007); P.of(0x4a0710, 0.4).ball((d > 0 ? 1 : -1) * 13.5 * k, 22 * k, 0.0034, 0.001, 0.001, 0.0006, 5); }
+    for (const d of [-1, 1]) { const [sz, sy, sx, sl, sh] = sideOf(A, d), k = Math.min(0.042, sh * 1.3) / 54; P.side(d, sx - 0.001, sy, sz, 1).of(0xf0b429, 0.25, 1); P.plate(BIRD.map(q => [(d > 0 ? -1 : 1) * (q[0] - 2) * k, -(q[1] + 1.5) * k]), 0.0034, 0.0007); P.of(0x4a0710, 0.4).ball((d > 0 ? 1 : -1) * 13.5 * k, 22 * k, 0.0034, 0.001, 0.001, 0.0006, 5); }
     const [lx, ly, lz] = A.L, X = lx < 0 ? lx - 0.004 : 0, red = 0xd01230, wh = 0xf4efe6; P.put(0, 0, 0).of(red, 0.85).ball(X, ly - 0.004, lz, 0.0062, 0.0054, 0.0076, 9); for (const [q, len, dz] of [[-1, 0.056, -0.0072], [1, 0.046, 0.0072]]) { const n = Math.round(len / 0.0074), w = 0.0066; for (let i = 0; i < n; i++) { const f = (t) => [X + q * 0.0016 + Math.sin(t * 2.6 + q) * 0.0022 * q, ly - 0.005 - t * len, lz + dz * (0.35 + 0.65 * t) + Math.sin(t * 5) * 0.001], a = f(i / n), b = f((i + 1) / n); for (const s of [1, -1]) { P.of(i & 1 ? wh : red, 0.9); P.grid(1, 1, (r, c) => { const p = r ? b : a, z = (c ? 1 : -1) * w * s; return P.v(p[0] - s * 0.0011, p[1], p[2] + z, -s, 0, 0); }, 0); } for (const e of [-1, 1]) P.grid(1, 1, (r, c) => { const p = r ? b : a; return P.v(p[0] + (c ? -1 : 1) * 0.0011 * -e, p[1], p[2] + e * w, 0, 0, e); }, 0); if (i === n - 1) for (let j = 0; j < 5; j++) { const z = b[2] + (j / 4 - 0.5) * w * 1.8; P.of(j & 1 ? wh : red, 0.9).rod([[b[0], b[1] + 0.001, z], [b[0], b[1] - 0.0062, z + 0.0006]], 0.0009, 3); } } }
   },
 };
