@@ -136,7 +136,7 @@ export class Body {
     this.from = new Float32Array(FN); this.fbob = 0; this.cur = new Float32Array(FN); this.jump = 0; this.gm = 1;
     this.kick = { on: 0, t: 0, i: 0, by: 0, kind: 'kick', dir: 0 }; this.n = 0; this.w = {}; for (const k of LAYS) this.w[k] = 0;
     this.fk = r.defs.map(() => ({ p: new THREE.Vector3(), q: new THREE.Quaternion() })); this.pi = PARTS.map(n => r.defs.indexOf(r.parts[n].def));
-    this.palm = { L: new THREE.Vector3(), R: new THREE.Vector3() }; this.face = 0; this.shimmy = 0; this.t = slot * 0.37; this.hue = 0; this.sat = false; this.stay = null; this.emoting = null; this.hx = this.hz = 0; this.party = ''; this.turnTo = null; this.spot = null; this.lift = -1; this.wide = 0;      // (lift: how long they've been at lifting the cup, wide: how much further out to reach for their palms to be on its handles (view.js carry). spot: stood exactly there, whatever the match says: the line-up at the end)
+    this.palm = { L: new THREE.Vector3(), R: new THREE.Vector3() }; this.face = 0; this.shimmy = 0; this.t = slot * 0.37; this.hue = 0; this.sat = false; this.stay = null; this.emoting = null; this.hx = this.hz = 0; this.party = ''; this.turnTo = null; this.spot = null; this.lift = -1; this.wide = this.seat = 0; this.hd = {};      // (hd: palmOf each hand. seat: how far along the bench, sent off after somebody else. lift: how long they've been at lifting the cup, wide: how much further out to reach for their palms to be on its handles (view.js carry). spot: stood exactly there, whatever the match says: the line-up at the end)
     // (hx, hz: how far the view's put them from the match's place for them, round whoever's scored; party: jumping about, and how)
   }
   get ready() { return !!(this.r.modelLoaded && this.r.mesh); }
@@ -154,7 +154,7 @@ export class Body {
 
   // ---- where they're drawn: the match's place for them, eased, moving at the speed they really move (so the feet have real ground to cover)
   place(dt, m, ctx) {
-    const S = this.spot, tx = S ? S.x : m.x + (m.ox || 0) + this.hx, tz = S ? S.z : m.z + (m.oz || 0) + this.hz, face = this.turnTo === null ? m.face : this.turnTo; let ex = tx - this.x, ez = tz - this.z; const far = hypot(ex, ez);
+    const S = this.spot, tx = S ? S.x : m.x + (m.ox || 0) + this.hx, tz = S ? S.z : m.z + (m.oz || 0) + this.hz + (m.out > 0 ? this.seat : 0), face = this.turnTo === null ? m.face : this.turnTo; let ex = tx - this.x, ez = tz - this.z; const far = hypot(ex, ez);
     if (this.first || far > 3.6 || !(dt >= 0)) { this.first = false; this.x = tx; this.z = tz; this.yaw = face; this.yawV = 0; this.vx = S ? 0 : m.vx || 0; this.vz = S ? 0 : m.vz || 0; this.r.placeAt(tx, tz, face); this.g.reset = true; this.g.hard = far > 3.6; this.sp = hypot(this.vx, this.vz); return; }
     const px = this.x, pz = this.z, mvx = S ? 0 : m.vx || 0, mvz = S ? 0 : m.vz || 0; this.x += mvx * dt; this.z += mvz * dt; ex = tx - this.x; ez = tz - this.z; let k = 1 - exp(-11 * dt); const e = hypot(ex, ez), lim = (2.6 + e * 5) * dt; if (e * k > lim) k = lim / e;
     this.x += ex * k; this.z += ez * k;
@@ -176,7 +176,7 @@ export class Body {
   }
   want(m, ctx) {
     const a = this.act, t = this.at;
-    if (m.out > 0) { this.sat = true; return ['sit', 1]; } this.sat = false;
+    if (m.out > 0 && !m.fetch) { this.sat = true; return ['sit', 1]; } this.sat = false;
     if (a === 'fall') return [this.fall || 'fallF', t]; if (a === 'up') return [this.fall === 'fallB' || this.fall === 'flop' ? 'upB' : 'upF', t];
     if (a === 'slide') return [this.sl || 'slide', t]; if (a === 'header') return ['header', t];
     // (a dive goes on to the ground and back up again whatever the match calls it by then: it's a catch, and they're holding it, in mid air)
@@ -276,16 +276,17 @@ export class Body {
   lean(p, y, z) { const q = this.r.pose.chest; if (z) q.premultiply(_q.setFromAxisAngle(Z, z)); if (p) q.premultiply(_q.setFromAxisAngle(X, p)); if (y) q.premultiply(_q.setFromAxisAngle(Y, y)); }
   nod(p, y = 0) { this.r.pose.head.premultiply(_q.setFromAxisAngle(X, p)); if (y) this.r.pose.head.premultiply(_q.setFromAxisAngle(Y, y)); }
   // a hand to a spot (x, y, z as they face, metres up from the floor), the elbow bent the way it goes
+  palmOf(n) { const r = this.r, L = r.parts[n].def, C = r.handC && r.handC[n], d = new THREE.Vector3().subVectors(C || L.b, L.a), l = d.length() + (C ? 0 : 0.05); return { d: d.normalize(), l }; }      // (from the elbow to the middle of the palm: which way, how far)
   reach(S, x, y, z, w, out = 0.6, up = false) {      // (up: too high for them, it's still straight under it, as high as they go)
     if (w <= 0.002) return; const r = this.r, P = r.pose, U = r.parts['uArm' + S].def, L = r.parts['lArm' + S].def, ch = r.parts.chest.def, sd = S === 'L' ? 1 : -1; r.computeFK(this.fk); const T = this.fk[this.pi[1]], sh = _v3;
-    r.shoulderA(U, T.q, this.fk[this.pi[S === 'L' ? 3 : 5]].q, sh).sub(ch.center).applyQuaternion(T.q).add(T.p); const s = sin(r.yaw), c = cos(r.yaw), L1 = U.a.distanceTo(U.b), L2 = L.a.distanceTo(L.b) + 0.05, M = L1 + L2 - 0.005; let ex = 0, ey = 0, ez = 0, d = 0;
+    r.shoulderA(U, T.q, this.fk[this.pi[S === 'L' ? 3 : 5]].q, sh).sub(ch.center).applyQuaternion(T.q).add(T.p); const s = sin(r.yaw), c = cos(r.yaw), H = this.hd[S] || (this.hd[S] = this.palmOf('lArm' + S)), L1 = U.a.distanceTo(U.b), L2 = H.l, M = L1 + L2 - 0.005; let ex = 0, ey = 0, ez = 0, d = 0;
     for (let k = 0; k < 3; k++) {      // (the shoulder goes with the arm: once for the way it was, again for the way it's going)
       const ox = sh.x - r.root.x, oz = sh.z - r.root.z, hx = ox * c - oz * s, hz = ox * s + oz * c; _v.set(x - hx, y - sh.y, z - hz); if (up && _v.length() > M) _v.y = sqrt(max(0.01, M * M - _v.x * _v.x - _v.z * _v.z));
       d = clamp(_v.length(), abs(L1 - L2) + 0.02, M); _v.normalize(); const a = (L1 * L1 - L2 * L2 + d * d) / (2 * d), h = sqrt(max(0, L1 * L1 - a * a));
       _v2.set(sd * out, -1, -0.35).addScaledVector(_v, -_v2.dot(_v)); if (_v2.lengthSq() < 1e-5) _v2.set(sd, 0, 0); _v2.normalize(); ex = _v.x * a + _v2.x * h; ey = _v.y * a + _v2.y * h; ez = _v.z * a + _v2.z * h;
       if (!r.shoulderMoved(S, T.p, T.q, sh, _v4.set(sh.x + ex * c + ez * s, sh.y + ey, sh.z - ex * s + ez * c))) break;
     }
-    P['uArm' + S].slerp(_q.setFromUnitVectors(U.dir, _v4.set(ex, ey, ez).normalize()), w); P['lArm' + S].slerp(_q.setFromUnitVectors(L.dir, _v4.set(_v.x * d - ex, _v.y * d - ey, _v.z * d - ez).normalize()), w);
+    P['uArm' + S].slerp(_q.setFromUnitVectors(U.dir, _v4.set(ex, ey, ez).normalize()), w); P['lArm' + S].slerp(_q.setFromUnitVectors(H.d, _v4.set(_v.x * d - ex, _v.y * d - ey, _v.z * d - ez).normalize()), w);
   }
 
   // ---- over the run: every layer eased in and out by its own weight
@@ -321,7 +322,10 @@ export class Body {
     if (sig === 'rocket' && !this.siu) { this.lean(-0.05, 0, 0); this.curl(0.9); }
   }
   // a hand to their own mouth and back (k), chewing (n)
-  mouth(S, k, n) { if (k <= 0) return; const sd = S === 'L' ? 1 : -1, h = this.r.height; this.reach(S, sd * 0.05, h * 0.88 - 0.015 * n, (0.2 + 0.03 * n) * this.kH, k, 1.1); this.eatK = k; }
+  mouth(S, k, n) {      // (where their mouth really is, however they're leaning: what's in the hand just in front of it)
+    if (k <= 0) return; const r = this.r, sd = S === 'L' ? 1 : -1, q = this.kH; r.computeFK(this.fk); const T = this.fk[this.pi[2]], M = _v.set(0, -0.085 * q, 0.115 * q).applyQuaternion(T.q).add(T.p), s = sin(r.yaw), c = cos(r.yaw), dx = M.x - r.root.x, dz = M.z - r.root.z;
+    this.reach(S, dx * c - dz * s + sd * 0.01, M.y - (0.03 + 0.012 * n) * q, dx * s + dz * c + (0.075 + 0.02 * n) * q, k, 1.1); this.eatK = k;
+  }
   // the jig: body bolt upright, arms down by the sides, the shins flicked up and across on every step
   jig(w) {
     const P = this.r.pose, g = this.g; this.both(0.1, -1, 0, 0.07, -1, 0.02, w); P.chest.slerp(_q.setFromAxisAngle(X, -0.03), w); this.nod(-0.08 * w); this.curl(0.85);
@@ -339,7 +343,7 @@ export class Body {
   stash() { const e = this.p.emote, sp = e.spare || (e.spare = new Map()), id = e.id; for (const k in e.props) { const p = e.props[k]; p.removeFromParent(); sp.set(id + ':' + k, p); } e.props = {}; e.holding = null; }
   still() { const was = this.emoting; if (was) this.snap(); if (this.p.emote && this.p.emote.active) { this.stash(); this.p.emote.stop(); } this.emoting = null; if (was) { this.k = 0; this.kd = 0.3; this.g.reset = true; } }
   // in the sin bin: a pie in the right hand, up for a bite every few seconds, chewing on it in between
-  binned(dt) { const u = (this.t * 0.31) % 1, k = bell(u, 0.05, 0.2, 0.42, 0.56), h = this.r.height; this.binT = (this.binT || 0) + dt; const y = this.r.parts.pelvis.body.position.y; this.reach('R', -0.13 * this.kH, y + 0.2 * this.kH, 0.3 * this.kH, 1 - k * 0.999, 0.5); if (k > 0) { const P = this.fk[this.pi[2]].p; this.reach('R', -0.03, P.y - 0.03 * this.kH, (P.z - this.r.root.z) * cos(this.yaw) + (P.x - this.r.root.x) * sin(this.yaw) + 0.2 * this.kH, k, 1); this.eatK = k; } this.nod(0.12 * (1 - k) + 0.03 * sin(this.t * 9) * (u > 0.5 && u < 0.95 ? 1 : 0), 0.35 * sin(this.t * 0.4)); }
+  binned(dt) { const u = (this.t * 0.31) % 1, k = bell(u, 0.05, 0.2, 0.42, 0.56), h = this.r.height; this.binT = (this.binT || 0) + dt; const y = this.r.parts.pelvis.body.position.y; this.reach('R', -0.13 * this.kH, y + 0.2 * this.kH, 0.3 * this.kH, 1 - k * 0.999, 0.5); this.mouth('R', k, 0.5 + 0.5 * sin(this.t * 24) * (k > 0.95 ? 1 : 0)); this.nod(0.12 * (1 - k) + 0.03 * sin(this.t * 9) * (u > 0.5 && u < 0.95 ? 1 : 0), 0.35 * sin(this.t * 0.4)); }
   // how high the top of their head is, as drawn (a name to go over it)
   get headY() { const r = this.r, h = r.parts.head.body.position.y + 0.13 * this.kH; return h > 0 && h < 4 ? h : r.height; }
   dispose() { this.before = null; this.still(); this.c.crouchK = 0; const r = this.r; if (r.moveVel) r.moveVel.set(0, 0, 0); this.after = null; this.poses.clear(); }

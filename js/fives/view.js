@@ -51,7 +51,7 @@ const TR = 18;      // (the streak's points)
 // how each of them celebrates: one of their own emotes (js/emotes.js)
 const CHEER = { ronnie: 'drum', tommy: 'ball', chloe: 'ears', lewis: 'siu', harry: 'spike', aidan: 'drunk', noah: 'bellybounce', oliver: 'live', dylan: 'airguitar', connor: 'jig', ethan: 'hala', ian: 'abuse', alfie: 'topbins', aidanw: 'year', ben: 'windy', joe: 'worm' }, ROOM = { worm: 2.1, bellybounce: 2, ball: 1.7, topbins: 1.7, spike: 1.6 };      // (ROOM: how far off everybody stands for it)
 
-export const ON = { party: true, crowd: true, held: false, daft: false };      // (what's finished: each goes on as it's been looked at)
+export const ON = { party: true, crowd: true, held: false, daft: true };      // (what's finished: each goes on as it's been looked at)
 
 export function makeView({ scene, camera, renderer, people, crowd = [], ref = null, prize = null, place = null, opts = {}, cols = ['#ffa133', '#5cc8ff'] }) {
   const root = new THREE.Group(); root.name = 'fives'; scene.add(root); const mine = [];      // (mine: everything to let go of)
@@ -153,7 +153,7 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
   function drawFrom(dt, m) {
     ctx.dt = dt; if (ON.party) pile(m);
     const b = m.ball; ctx.play = m.phase === 'play'; ctx.owner = b.owner; ctx.phase = m.phase; ctx.goalBy = m.phase === 'full' ? m.won : m.goalBy === undefined ? -1 : m.goalBy; ctx.scorer = m.scorer === undefined ? -1 : m.scorer; ctx.pt = m.pt || 0; ctx.bvy = b.vy; ctx.bx = b.x + (b.ox || 0); ctx.by = b.y + (b.oy || 0); ctx.bz = b.z + (b.oz || 0); ctx.lookAt = m.phase === 'goal' && ctx.pt > 0.8 ? ctx.scorer : -1; shI = 0; rgI = 0;
-    for (let i = 0; i < bodies.length; i++) { const o = bodies[i], w = m.men[i]; if (!o || !w || !o.ready) continue; o.step(dt, w, ctx); hands(o, w, b.owner === i); shade(o.x, o.z, o.clip && !o.sat ? 1.5 : 1.25, o.jump); const D = drawn.men[i]; D.x = o.x; D.z = o.z; D.act = w.act; D.rad = w.rad; D.out = w.out; if (w.sig > 0) ring(o.x, o.z, 0.62 + 0.07 * sin(V.t * 9), 0xffb300); }
+    for (let i = 0; i < bodies.length; i++) { const o = bodies[i], w = m.men[i]; if (!o || !w || !o.ready) continue; if (w.out > 0) { let n = 0; for (let k = i < 5 ? 0 : 5; k < i; k++) if (m.men[k].out > 0) n++; o.seat = n * 0.95 * (w.z < 0 ? -1 : 1); } o.step(dt, w, ctx); hands(o, w, b.owner === i); shade(o.x, o.z, o.clip && !o.sat ? 1.5 : 1.25, o.jump); const D = drawn.men[i]; D.x = o.x; D.z = o.z; D.act = w.act; D.rad = w.rad; D.out = w.out; if (w.sig > 0) ring(o.x, o.z, 0.62 + 0.07 * sin(V.t * 9), 0xffb300); }
     drawBall(dt, m); shade(B.x, B.z, 0.42, B.y - R);
     if (bits) { bits.update(dt, m, shade); if (m.scr && m.scr.t > 0.7) ring(m.scr.x, m.scr.z, 0.42 + 0.05 * sin(V.t * 6), 0xffffff); }
     if (fans) fans.update(dt, ctx, shade, m, !!rp);
@@ -240,9 +240,10 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
     // the last goal again: -> how many seconds it takes (0: nothing worth showing). Keep calling update; view.replaying goes false when it's over
     replay(o = {}) { const cuts = on && !rp ? tape.cuts() : null; if (!cuts) return 0; if (o.cuts) cuts.length = min(cuts.length, o.cuts); const by = tape.by >= 0 ? tape.by : 0, e = B.z > 0 ? 1 : -1; rp = { cuts, i: 0, t: cuts[0].from, cut: true, at: { slot: by, x: 0, z: 0, gx: clamp(B.x, -GW, GW), gz: e, side: 1 } }; rewind(); return lasts(cuts); },
     headY(slot) { const b = bodies[slot]; return b && b.ready && !b.first ? b.headY : 1.75; },
-    get ready() { return all.every(b => !b || b.ready); },
+    get ready() { return all.every(b => !b || b.ready); }, get bits() { return bits; },
     update(dt, match, meSlot = -1) {
       if (!match) return; dt = clamp(dt || 0, 0, 0.1); if (!on) { show(true); if (place && place.follow) place.follow(drawn); } V.t += dt; V.on = (V.on || 0) + dt; V.dt = dt; V.match = match; V.me = meSlot; V.side = meSlot >= 0 ? (meSlot >= 5 ? 1 : 0) : 0;
+      if (!bits && !match.ghost) { match.scrT = max(match.scrT, 1.5); match.dogT = max(match.dogT, 8); match.oddT = max(match.oddT, 16); }      // (nothing comes over the fence, nobody's dogs are on and no heads swell till they can be drawn)
       ahead(dt, match); if (rp && playBack(dt, match)) return;
       drawFrom(dt, match); tape.rec(dt, match); emotes(match); if (prize) carry(match);
       const me = meSlot >= 0 ? bodies[meSlot] : null; if (me && me.ready && match.phase !== 'full' && !(match.men[meSlot].out > 0)) ring(me.x, me.z, 0.5, 0xffe14a); ringsOn();
