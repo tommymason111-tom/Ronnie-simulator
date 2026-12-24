@@ -133,7 +133,7 @@ function make() {
 }
 // a renderer of the page's own, the lobby not having one: nothing else left for the chip to do first
 async function ours(THREE, { roomLight, onLoan }, settled, taken) {
-  const busy = (globalThis.RS || {}).renderer; await breath(400); if (busy) await settled(busy, 8000); if (!here()) return null;      // (the lobby's going away, maybe, and this page with it)
+  const busy = globalThis.RS && globalThis.RS.renderer; await breath(400); if (busy) await settled(busy, 8000); if (!here()) return null;      // (the lobby's going away, maybe, and this page with it)
   const cv = document.createElement('canvas'); cv.setAttribute('aria-hidden', 'true'); const R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'high-performance' });
   R.toneMapping = THREE.ACESFilmicToneMapping; R.setClearColor(0, 0); await frame(); const end = () => { R.dispose(); R.forceContextLoss(); }, env = await roomLight(R, () => !here()); if (!env) { end(); return null; }
   const lost = (e) => { e.preventDefault(); taken(); }; cv.addEventListener('webglcontextlost', lost); return onLoan(R, env.texture, () => { cv.removeEventListener('webglcontextlost', lost); env.dispose(); end(); });
