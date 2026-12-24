@@ -1012,11 +1012,11 @@ body.flat #warm-bar.on { display: flex; } body.gameover #warm-bar, body.paused #
 
 // once a game's people are in: build their shaders (and their shadows') now, not the first time each is seen (shaderwarm.js)
 // (a character's model has just loaded: once the last of a batch is in, build its shaders too)
-{ let t = null; window.__onModelReady = () => { clearTimeout(t); window.__shaderWarm = null; ++warmGen; t = setTimeout(rewarm, 500); }; }
+{ let t = null; window.__onModelReady = () => { if (director.fives) return;      /* (5-A-SIDE readies its own people: js/fives/warm.js) */ clearTimeout(t); window.__shaderWarm = null; ++warmGen; t = setTimeout(rewarm, 500); }; }
 // (then your own first-person arms and what they'd hold through their lens (fparms.js warmUp): built with the level's,
 // not the first time a hand's wanted in play (food picked up, a knock-down), and counted in the same warm-up. The last
 // one asked for says when it's done (warmGen, up top): an earlier one's arms finishing later never says so for it)
-const fpWarm = () => { if (!player.flatMode || renderer.xr.isPresenting) return Promise.resolve();
+const fpWarm = () => { if (fivesOn || !player.flatMode || renderer.xr.isPresenting) return Promise.resolve();
   const seen = new Set(), things = []; for (const it of items.items) { if (it.dead || !it.obj || seen.has(it.type)) continue; seen.add(it.type); things.push(it.obj); }
   return fpArms.warmUp(net.char || 'ronnie', things).catch(() => {}); };
 function warmAll() { const gen = ++warmGen; return warmShaders(renderer, scene, camera).then(r => fpWarm().then(() => r)).then(r => { if (gen === warmGen) window.__shaderWarm = r; return r; }); }
