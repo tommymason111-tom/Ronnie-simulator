@@ -25,10 +25,9 @@ import { pickVeg, pickJunk, FOODS } from './config.js';
 import { RunPub } from './runpub.js';
 import { SpriteLayer } from './perf.js';
 import { resetAwards, pickAwards, track, drawReceipt } from './awards.js';
-import { count, flush } from './progress.js';
+import { count, flush, bestOf } from './progress.js';
 import { roomNum } from './roomopts.js';
-import { submitScore, postRanked } from './leaderboard.js';
-import { devicePid } from './net.js';
+import { submitScore, postRanked, scoreId } from './leaderboard.js';
 import { reportGame, statMode } from './stats.js';      // (PLAYER STATS: a room's game, at its end)
 import { DateNight } from './datenight.js';      // (DATE NIGHT: the films and their games)
 import { ronnie } from './ronnie.js';      // (Ronnie's own lines)
@@ -344,7 +343,7 @@ export class Director {
     } else if (this.mode === 'date' && this.date) {      // (DATE NIGHT: datenight.js)
       this.date.stop(); lines.push(...this.date.summary());
     } else if (this.mode === 'sweep') {
-      const sw = this.sweep, best = +(safeGet('rs_best_sweep_kcal') || 0), total = Math.round(sw.total);
+      const sw = this.sweep, best = Math.max(+(safeGet('rs_best_sweep_kcal') || 0), bestOf('trolley')), total = Math.round(sw.total);
       lines.length = 1;
       lines.push(['ITEMS IN THE TROLLEY', sw.items]);
       lines.push(['CALORIES IN THE TROLLEY', kc(total)]);
@@ -364,7 +363,7 @@ export class Director {
       lines.push(['CATCHES', `${st.caught} / ${st.thrown}`]);
       lines.push(['Harry: "Terrible decision."', '']);
     } else if (this.mode.startsWith('bulkoff')) {
-      const best = +(safeGet('rs_best_bulkoff') || safeGet('rs_best_ch' + 'onkoff') || 0);
+      const best = Math.max(+(safeGet('rs_best_bulkoff') || safeGet('rs_best_ch' + 'onkoff') || 0), bestOf('score'));      // (on any device: progress.js)
       const score = Math.round(st.bulk);
       if (this.mode === 'bulkoffr' && this.mp && this.mp.on) setTimeout(() => this.rankedEnd(score), 0);      // (everyone's scores in, the ratings, the placings)
       lines.push(['FOOD EATEN', g.G.eaten || 0]); lines.push(['CALORIES', kc(st.kcal || 0)]);
@@ -1141,7 +1140,7 @@ export class Director {
   // for the ratings, and tells everyone the placings (with the rating change, when the server has them)
   rankedWire() {
     const net = this.mp && this.mp.net; if (!net || this.rkWired === net) return; this.rkWired = net;
-    net.on.rkask = (m, p) => { if (p && p.host) net.send({ t: 'rk', to: p.id, s: Math.round(this.stats.bulk), pid: devicePid(), n: net.name || 'Ronnie', c: net.char || 'ronnie' }); };
+    net.on.rkask = (m, p) => { if (p && p.host) net.send({ t: 'rk', to: p.id, s: Math.round(this.stats.bulk), pid: scoreId(), n: net.name || 'Ronnie', c: net.char || 'ronnie' }); };
     net.on.rkL = (m, p) => { if (p && Number.isFinite(+m.s)) (this.rkLive || (this.rkLive = new Map())).set(p.id, { n: String(p.name || 'Player').slice(0, 16), s: Math.max(0, Math.min(1e6, Math.round(+m.s))) }); };
     net.on.rk = (m, p) => { if (this.rkRows && p && Number.isFinite(+m.s)) { this.rkRows.set(p.id, { pid: String(m.pid || ''), n: String(m.n || 'Player').slice(0, 16), c: String(m.c || 'ronnie').slice(0, 12), s: Math.max(0, Math.round(+m.s)) }); this.rkCheck && this.rkCheck(); } };
     net.on.rkres = (m, p) => { if (p && p.host && Array.isArray(m.rows)) { this.rkRows = null; this.showRanked(m.rows.slice(0, 20)); } };      // (the host's word: a guest's own wait ends)
@@ -1155,7 +1154,7 @@ export class Director {
   // EAT-OFF!"), until the host's word came
   rankedEnd(score) {
     const net = this.mp && this.mp.net; if (!net) return; this.rankedWire();
-    const mine = new Map([[net.id, { pid: devicePid(), n: net.name || 'Ronnie', c: net.char || 'ronnie', s: score }]]); this.rkRows = mine; net.send({ t: 'rkask' });
+    const mine = new Map([[net.id, { pid: scoreId(), n: net.name || 'Ronnie', c: net.char || 'ronnie', s: score }]]); this.rkRows = mine; net.send({ t: 'rkask' });
     const t0 = performance.now(), host = !!net.host, live = this.rkLive;
     const waitFor = () => live ? [...live.keys()].filter(id => net.players.has(id)) : [];
     const go = async () => {
@@ -1167,7 +1166,8 @@ export class Director {
       const res = host && rows.length >= 2 ? await postRanked(rows, `${net.code}-${Math.round(performance.timeOrigin + performance.now())}`) : null;
       const out = res && res.rows ? res.rows : rows.sort((a, b) => b.s - a.s).map((r, i) => ({ ...r, place: i + 1 }));
       if (host) net.send({ t: 'rkres', rows: out }); this.showRanked(out);
-      if (host) reportGame(net, 'bulkoffr', out.map(r => ({ id: r.pid, w: r.place === 1 ? 1 : 0, e: r.s })));      // (PLAYER STATS: the host's game only, stats.js)
+      const idOf = new Map([...mine].map(([id, r]) => [r.pid, id]));      // (the boards' name for somebody -> who they are in the room)
+      if (host) reportGame(net, 'bulkoffr', out.map(r => ({ id: idOf.get(r.pid) || r.pid, w: r.place === 1 ? 1 : 0, e: r.s })));      // (PLAYER STATS: the host's game only, stats.js)
     };
     const iv = setInterval(go, 250); this.rkCheck = host ? go : null;
   }
@@ -1182,7 +1182,7 @@ export class Director {
     reportGame(net, this.fullMode || this.mode, ids.map(id => ({ id })));
   }
   showRanked(rows) {
-    const me = devicePid(), lines = (this.lastLines || []).filter(l => !l[2]), mine = rows.find(r => r.pid === me);
+    const me = scoreId(), lines = (this.lastLines || []).filter(l => !l[2]), mine = rows.find(r => r.pid === me);
     lines.push(['\uE015 RANKED RESULT', '', 1]); const big = rows.length > 10;      // (a big room: the placings in two columns (awards.js), each with its score and the rating's change)
     for (const r of rows) lines.push([`${r.place}. ${String(r.n).toUpperCase()}${r.pid === me ? ' (YOU)' : ''}`, `${r.s}${r.r != null ? (big ? ` (${r.d >= 0 ? '+' : ''}${r.d})` : ` · ${r.r} (${r.d >= 0 ? '+' : ''}${r.d})`) : ''}`, 1]);
     const k = this.receiptT; this.showReceipt(lines); this.receiptT = k;

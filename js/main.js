@@ -56,7 +56,7 @@ import { SAFARI } from './letgo.js';
 import { kitDrop } from './emotekit/common.js';
 import { forgetProducts } from './levels/stock.js';
 import { track, trackMax } from './awards.js';
-import { gameDone } from './progress.js';
+import { gameDone, bestOf } from './progress.js';
 import { roomNum, setOpts } from './roomopts.js';
 import { VoiceChat } from './voicechat.js';
 import { sweep, packLevel, releaseLevelGeometry, releaseTextures, noteLevelTextures, releaseLevelCanvases, uploadNow, uploadSmall, uploadShaderPics, squeezeLevel, waitsForBlocks, freeGame, markGame, reap, clearOut, dropNow, limboSize, revive, REVIVED } from './memory.js';
@@ -928,7 +928,7 @@ function hudExtras() {
 function eatOffVs() { const d = director, me = Math.round((d.stats && d.stats.bulk) || 0);
   if (d.mode === 'bulkoff2' && d.player2 && d.player2.stage === 2) return { me, them: d.player2.p1 || 0, name: 'PLAYER 1' };
   if (d.mode === 'bulkoffr' && d.rkLive && d.rkLive.size) { let b = null; for (const r of d.rkLive.values()) if (!b || r.s > b.s) b = r; return { me, them: b.s, name: b.n.toUpperCase() }; }
-  if (d.mode === 'bulkoff' || d.mode === 'bulkoff2') { let best = 0; try { best = +(localStorage.getItem('rs_best_bulkoff') || localStorage.getItem('rs_best_ch' + 'onkoff') || 0) || 0; } catch (e) {} return { me, them: best, name: 'YOUR BEST' }; }      // (on your own: your best ever, the score to beat)
+  if (d.mode === 'bulkoff' || d.mode === 'bulkoff2') { let best = 0; try { best = +(localStorage.getItem('rs_best_bulkoff') || localStorage.getItem('rs_best_ch' + 'onkoff') || 0) || 0; } catch (e) {} best = Math.max(best, bestOf('score')); return { me, them: best, name: 'YOUR BEST' }; }      // (on your own: your best ever, the score to beat)
   return null; }
 // RANKED EAT-OFF: everyone in the room in order (the top-left ladder, eatoffhud.js)
 function eatOffRows() { const d = director; if (d.mode !== 'bulkoffr' || !net.connected) return null; const me = Math.round((d.stats && d.stats.bulk) || 0);

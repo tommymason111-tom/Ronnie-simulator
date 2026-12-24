@@ -92,12 +92,33 @@ function addNotes(list) {
 }
 const dropNote = (key) => saveNotes(notesStored().filter(n => noteKey(n) !== key));
 
+// SIGNING IN: the username is all it takes (the owner, 2026-12-24: it's only a joke game). A name that's new is made; one that's
+// there already is whoever typed it, on this device too, with all their things: friends, picture, stats, scores, trophies and
+// camos. They come with a key of their own (nk), so the account that was signed in here before still opens with its own key
+// (its backup) or its name. A server from before this says 'taken', as it did
+async function signIn(u) {
+  u = String(u || '').trim(); if (S.me.u && window.RSProgress) await Promise.race([window.RSProgress.push(), new Promise(r => setTimeout(r, 4000))]);      // (what the last one's done here goes with them first)
+  const nk = newKey(), was = S.me.u, j = await call({ a: 'name', u, nk }); if (!j || j.error || !j.u) return j;
+  if (j.back) {
+    LS.set('rs_fk', nk); LS.set('rs_facewant', ''); LS.set('rs_mypic', j.pic || ''); faceTried = false; if (was) { LS.set('rs_notes', '[]'); LS.set('rs_notes_seen', '[]'); LS.set('rs_recnew', '[]'); }
+    S.id = j.id; S.me = { u: j.u, pic: j.pic || '', next: 0 }; S.friends = []; S.inq = []; S.out = []; S.bl = [];
+    const c = FACES.includes(j.c) ? j.c : ''; if (c && c !== myChar()) { LS.set('rs_mp_char', c); try { window.MenuCore.setChar(c); } catch (e) {} }      // (who they play as)
+  }
+  S.me.u = j.u; LS.set('rs_fcode', j.id); LS.set('rs_uname', j.u); LS.set('rs_uname_want', ''); LS.set('rs_uname_asked', '1');
+  try { const n = window.ronnieMP.net; if (n && n.connected) window.ronnieMP.sayHi(); } catch (e) {}      // (the room they're in, if they are)
+  if (window.RSProgress) window.RSProgress.push(); return j;
+}
+// what the sign says to somebody it knows
+const HELLO = ["Your stool's still warm.", 'The usual?', "Everything's where you left it.", 'Ronnie saved you nothing.'];
+const hello = (u) => `Welcome back, ${u}! ${HELLO[[...u.toLowerCase()].reduce((a, c) => a + c.charCodeAt(0), 0) % HELLO.length]}`;
+
 // the new menus (lobbyui.js) ask for a name themselves, when PLAY is pressed. Nobody's kept out if the server can't be reached:
 // the name they typed is used, and asked for again on the next heartbeat that gets through
 const lobUI = () => document.documentElement.classList.contains('lob') && !document.body.classList.contains('hero-vr');
 const needName = () => !S.me.u && !LS.get('rs_uname', '') && !noName();
-async function wantName() { const w = LS.get('rs_uname_want', ''); if (!w || S.me.u || noName()) return; LS.set('rs_uname_want', '');
-  const j = await call({ a: 'name', u: w }); if (j && j.u && !j.error) { S.me.u = j.u; LS.set('rs_uname', j.u); draw(); } else if (!j) LS.set('rs_uname_want', w); else if (!inGame()) askName('need'); }
+let wanting = false;
+async function wantName() { const w = LS.get('rs_uname_want', ''); if (!w || S.me.u || noName() || wanting) return; wanting = true;
+  const j = await signIn(w); if (j && j.u && !j.error) { if (j.back && window.RSUI) window.RSUI.notify(hello(j.u), { cls: 'system', key: 'hello' }); draw(); if (j.back) setTimeout(hb, 50); } else if (j) { LS.set('rs_uname', ''); LS.set('rs_uname_want', ''); if (!inGame()) askName('need'); } wanting = false; }
 
 // ---- the heartbeat
 let hbT = 0, lastHb = 0, firstAsked = false;
@@ -113,8 +134,8 @@ async function keepFace() {
 async function hb() {
   clearTimeout(hbT); if (document.hidden) { hbT = setTimeout(hb, 15000); return; }
   lastHb = Date.now(); const before = S.inq.map(p => p.id).join();
-  const j = await call({ a: 'hb', c: myChar(), pid: devicePid(), ...doing() });
-  if (j && j.ok) { S.id = j.id; LS.set('rs_fcode', j.id); S.rec = !!j.rec; S.me = j.me || S.me; if (S.me.u || !(noName() || LS.get('rs_uname_want', ''))) LS.set('rs_uname', S.me.u || '');      // (tests, which skip the prompt, set rs_uname themselves: a server with no name for them doesn't wipe it)
+  const k0 = myKey(), j = await call({ a: 'hb', c: myChar(), pid: devicePid(), ...doing() }); if (myKey() !== k0) return hb();      // (signed in as somebody else meanwhile: that answer was the last one's)
+  if (j && j.ok) { S.id = j.id; LS.set('rs_fcode', j.id); S.rec = !!j.rec; LS.set('rs_srvin', j.in ? '1' : ''); S.me = j.me || S.me; if (S.me.u || !(noName() || LS.get('rs_uname_want', ''))) LS.set('rs_uname', S.me.u || '');      // (tests, which skip the prompt, set rs_uname themselves: a server with no name for them doesn't wipe it)
     LS.set('rs_mypic', S.me.pic || '');
     S.friends = j.friends || []; S.inq = j.inq || []; S.out = j.out || []; S.bl = j.bl || []; S.now = j.now || Date.now();
     addNotes([...(j.inv || []).map(v => ({ k: 'inv', id: v.f, ...v })), ...(j.nt || []).map(v => ({ ...v, k: 'acc' }))]); await keepFace();
@@ -252,9 +273,9 @@ function profileHtml() {
     <div class="bk"><b>YOUR PICTURE</b><div class="rules">A squad face, or your own photo (cut to a circle, kept small).</div>
     <div class="faces">${FACES.map(f => `<button data-face="${f}" class="${cur === 'ink:' + f ? 'on' : ''}" aria-label="${f}"><img src="./assets/portraits/ink/${f}.webp${window.FACE_V || ''}" alt=""></button>`).join('')}</div>
     <div class="two"><button class="go" data-upl="1">UPLOAD A PHOTO</button></div><input type="file" id="fr-file" accept="image/*" hidden></div>
-    <div class="bk"><b>BACK UP YOUR ACCOUNT</b><div class="rules">Keep this somewhere safe. If the browser's cleared, paste it back and your username and friends come back. Don't share it: it's your key.</div>
+    <div class="bk"><b>A NEW PHONE?</b><div class="rules">Type the same username on it and everything's there: your mates, scores, trophies and camos. No password, so be nice. This code does the same job, if you'd rather keep one.</div>
     <textarea id="fr-bk-out" rows="2" readonly>RSF-${myKey()}</textarea><div class="two"><button data-bkcopy="1">COPY BACKUP</button></div>
-    <textarea id="fr-bk-in" rows="2" placeholder="Paste a backup (RSF-...)" style="margin-top:6px"></textarea><div class="two"><button data-bkrest="1">RESTORE</button></div></div>`;
+    <textarea id="fr-bk-in" rows="2" placeholder="Paste an old backup (RSF-...)" style="margin-top:6px"></textarea><div class="two"><button data-bkrest="1">RESTORE</button></div></div>`;
 }
 function draw(force) {
   drawBtn(); drawBell(); decorateLobby(); if (notesEl) drawNotes();
@@ -334,32 +355,33 @@ let unEl = null;
 function askName(mode = 'first', then) {
   ensureCss(); if (unEl) unEl.remove();
   unEl = document.createElement('div'); unEl.id = 'fr-uname'; unEl.className = 'frm'; unEl.setAttribute('role', 'dialog'); unEl.setAttribute('aria-label', 'Pick a username');
-  const title = mode === 'change' ? 'CHANGE YOUR USERNAME' : 'PICK A USERNAME', why = mode === 'need' ? 'You need a username to play with mates and add friends.' : mode === 'change' ? 'You can change it once a day, so nobody can swap names to pretend to be someone else.' : 'Your mates find you by it, and it\'s how you show up in their friends list.';
+  const title = mode === 'change' ? 'CHANGE YOUR USERNAME' : 'PICK A USERNAME', why = mode === 'need' ? 'You need a username to play with mates and add friends.' : mode === 'change' ? 'A new one renames you (once a day). One that\'s yours already signs you in as that.' : 'Your mates find you by it. Been here before? Type the same one, on any phone, and all your things are there.';
   const sign = lobUI(), typed = () => unEl && unEl.querySelector('#fr-un-in').value.trim();
   if (sign) unEl.classList.add('sg');      // (the new menus: a pub sign on two chains drops down, with your name going up on it as you type. css/lobby.css)
   unEl.innerHTML = sign ? `<div class="sgn"><i class="chn"></i><i class="chn r"></i><div class="brd">${mode === 'first' ? '' : '<button type="button" class="sx" data-later="1" aria-label="Close">&times;</button>'}<div class="arms" aria-hidden="true"><small>THE</small><b></b><small>ARMS</small></div>
     <label for="fr-un-in">${title}</label><input type="text" id="fr-un-in" maxlength="16" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Username" value="${esc(mode === 'change' ? S.me.u : '')}">
-    <div class="avail" id="fr-un-av" aria-live="polite">${mode === 'change' ? 'You can change it once a day.' : "3 to 16 letters, numbers or underscores. Please don't use your full name."}</div><button type="button" class="sgo" data-save="1" disabled>${mode === 'change' ? 'CHANGE IT' : "THAT'S ME"}</button></div></div>` : `<div class="box"><h2>${I('person')}${title}</h2><p>${why}</p>
+    <div class="avail" id="fr-un-av" aria-live="polite">${mode === 'change' ? 'A new name renames you (once a day). One you had before signs you in as that.' : "Been here before? Type the same name. New? 3 to 16 letters, numbers or underscores, not your full name."}</div><button type="button" class="sgo" data-save="1" disabled>${mode === 'change' ? 'CHANGE IT' : "THAT'S ME"}</button></div></div>` : `<div class="box"><h2>${I('person')}${title}</h2><p>${why}</p>
     <input id="fr-un-in" maxlength="16" placeholder="e.g. big_ron_99" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(mode === 'change' ? S.me.u : '')}">
     <div class="rules">3 to 16 letters, numbers or _ · keep it friendly</div><div class="avail" id="fr-un-av"></div>
     <div class="two"><button data-later="1">${mode === 'first' ? 'LATER' : 'CANCEL'}</button><button class="go" data-save="1" disabled>${mode === 'change' ? 'CHANGE' : "THAT'S ME"}</button></div><div class="fr-msg"></div></div>`;
   document.body.appendChild(unEl);
   const arms = () => { const b = sign && unEl && unEl.querySelector('.arms b'); if (!b) return; const v = typed(); b.textContent = v || 'YOUR NAME'; b.classList.toggle('no', !v); b.style.fontSize = '34px'; const w = b.scrollWidth; if (w > 268) b.style.fontSize = Math.floor(34 * 268 / w) + 'px'; }; arms();
   const shut = (f) => { const e = unEl; unEl = null; if (!e) return f && f(); if (!sign) { e.remove(); return f && f(); } e.classList.add('up'); setTimeout(() => e.remove(), 400); if (f) setTimeout(f, 240); };      // (the sign's pulled back up)
-  const inp = unEl.querySelector('#fr-un-in'), av = unEl.querySelector('#fr-un-av'), go = unEl.querySelector('[data-save]'); let t = 0, seq = 0;
+  const SAVE = unEl.querySelector('[data-save]').textContent, inp = unEl.querySelector('#fr-un-in'), av = unEl.querySelector('#fr-un-av'), go = unEl.querySelector('[data-save]'); let t = 0, seq = 0;
   const check = async () => { const u = inp.value.trim(), my = ++seq; go.disabled = true;
     if (!u) { av.textContent = ''; return; } if (!UN_RE.test(u)) { av.className = 'avail no'; av.textContent = u.length < 3 ? 'At least 3 characters' : 'Only letters, numbers and _'; return; }
     if (u === S.me.u) { av.className = 'avail ok'; av.textContent = "That's your name now"; return; }
-    av.className = 'avail'; av.textContent = 'Checking…'; const j = await call({ a: 'check', u }); if (my !== seq) return;
-    if (j && j.ok) { av.className = 'avail ok'; av.textContent = sign ? 'That one is free' : '@' + u + ' is free!'; go.disabled = false; } else if (sign && !j && mode === 'first') { av.className = 'avail'; av.textContent = "Can't check it just now. You can still go in."; go.disabled = false; } else { av.className = 'avail no'; av.textContent = errText(j); } };
+    av.className = 'avail'; av.textContent = 'Checking…'; const j = await call({ a: 'check', u, in: 1 }); if (my !== seq) return; go.textContent = SAVE;
+    if (j && j.ok && j.back) { av.className = 'avail ok'; av.textContent = hello(j.u); if (mode === 'change') go.textContent = 'SIGN IN'; go.disabled = false; }
+    else if (j && j.ok) { av.className = 'avail ok'; av.textContent = sign ? 'That one is free' : '@' + u + ' is free!'; go.disabled = false; } else if (sign && !j && mode === 'first') { av.className = 'avail'; av.textContent = "Can't check it just now. You can still go in."; go.disabled = false; } else { av.className = 'avail no'; av.textContent = errText(j); } };
   inp.addEventListener('input', () => { inp.value = inp.value.replace(/[^A-Za-z0-9_]/g, '').slice(0, 16); arms(); clearTimeout(t); t = setTimeout(check, 350); });
   inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !go.disabled) go.click(); });
   unEl.addEventListener('click', async (e) => { const b = e.target.closest('button'); if (!b || b.disabled) return;
     if (b.dataset.later) { if (mode === 'first') LS.set('rs_uname_asked', '1'); shut(); return; }
-    if (b.dataset.save) { b.disabled = true; const j = await call({ a: 'name', u: inp.value.trim() });
+    if (b.dataset.save) { b.disabled = true; const j = await signIn(inp.value);
       if (sign && !j && mode === 'first') { const w = inp.value.trim(); LS.set('rs_uname', w); LS.set('rs_uname_want', w); LS.set('rs_uname_asked', '1'); inp.blur(); shut(then); return; }
       if (!j || j.error) { av.className = 'avail no'; av.textContent = errText(j); return; }
-      S.me.u = j.u; LS.set('rs_uname', j.u); LS.set('rs_uname_asked', '1'); if (sign) { inp.blur(); hb(); shut(then); return; } unEl.remove(); unEl = null; await hb(); if (then) then(); } });
+      if (sign) { inp.blur(); hb(); shut(then); return; } unEl.remove(); unEl = null; await hb(); if (then) then(); } });
   if (mode === 'change' && S.me.next > Date.now()) { av.className = 'avail no'; av.textContent = 'You can change it again ' + new Date(S.me.next).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' }) + '.'; }
   setTimeout(() => { try { inp.focus({ preventScroll: true }); } catch (e) {} }, 100);
   if (sign) { const vv = window.visualViewport, e = unEl, fit = () => { if (!e.isConnected) { if (vv) vv.removeEventListener('resize', fit); removeEventListener('resize', fit); return; }      // (as low as the middle, up just enough for the phone's keyboard, and smaller only if it has to be)

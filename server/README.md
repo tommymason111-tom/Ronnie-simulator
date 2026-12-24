@@ -44,17 +44,30 @@ Variables and Secrets → Add → Secret) and the character's voice id in `VOICE
 Each line is made once and then served from Cloudflare's cache; lines are cut at 160 characters and each person
 can ask for 12 a minute.
 
-## Friends (`POST /fr`)
+## Friends and signing in (`POST /fr`)
 
 Usernames, pictures, friend lists, requests, blocking, who's online, invites and notifications (`friendsApi()` in
-`worker.js`, kept in one special Durable Object, `__friends__`; `js/friends.js` is the game's side). No passwords: each
-device makes a secret key and the server keeps only its hash. Usernames: 3-16 letters/numbers/_, unique whatever the case,
-a basic rude-word list, changeable once a day. Pictures: a squad face, or an uploaded photo (webp/jpeg checked by its first
-bytes, 20KB at most, 6 an hour) stored in the Durable Object. Presence is a heartbeat every 15s while the game is open
-(online = heard from in the last 45s). Only friends see your status; invites only go to friends who are online, once per
-30s each; someone you blocked can't find, ask or invite you; every address and player is rate-limited and bodies are
-capped (1.5KB, 30KB for a photo). Deploying is the same as above (the same `worker.js`, no new bindings). Until it's
-deployed the game's FRIENDS button says SOON and there's no username prompt or bell.
+`worker.js`, kept in one special Durable Object, `__friends__`; `js/friends.js` is the game's side).
+
+**The username is all it takes** (the owner, 2026-12-24: it's a joke game; no PIN, no backup code). Typing a name that's there
+already, on any device, signs it in as that person: friends, picture, stats, scores, trophies, camos. Whatever the case, spaces at
+the ends ignored. Anybody who knows a name can play as it: that's the point, so nothing private is kept.
+- Each device has a secret key (only its hash is kept: `k:<hash>` -> the account). Signing in by name (`name` with `nk`, a fresh
+  key the game makes) points the NEW key at the account; a key in use is never pointed anywhere else, so old devices, old keys and
+  `RSF-` backups open what they always did. `j:<hash>` is when a device signed in by name.
+- A device that signed in by name less than a day ago can't change that name, and there's no way to delete an account, so nobody
+  can be wiped by somebody typing their name.
+- Two devices on one name at once: friends see the one that's most up to something, notifications and invites reach each of them,
+  a game on each counts, and everything they do is added up (below).
+- A game from before this (no `nk`, no `in`) still hears "that name is taken". The heartbeat says `in: 1`: until it does, the game
+  keeps its scores by device, as before.
+- 30 sign-ins an hour from one device, 60 from one address.
+
+A new name: 3-16 letters/numbers/_, a basic rude-word list, changeable once a day. Pictures: a squad face, or an uploaded photo
+(webp/jpeg checked by its first bytes, 20KB at most, 6 an hour) stored in the Durable Object. Presence is a heartbeat every 15s
+while the game is open (online = heard from in the last 45s). Only friends see your status; invites only go to friends who are
+online, once per 30s each; someone you blocked can't find, ask or invite you; every address and player is rate-limited and bodies
+are capped (1.5KB, 4KB for the trophies, 30KB for a photo). Tests: `tests/friends.test.mjs`, `tests/username.test.mjs`.
 
 ## Mode locks (`/locks`)
 
@@ -63,17 +76,25 @@ back to `modelocks.json` in the repo while this isn't deployed). `POST /locks` w
 (developer mode's MODE LOCKS page). Needs a Worker secret `DEV_LOCK_KEY` (set as for `ELEVENLABS_KEY` above); with no secret
 set nobody can change the list. Kept in one Durable Object (`__locks__`); no new bindings.
 
-## Trophies and gun camos (`/fr` action `rec`; written 2026-12-24, NOT deployed: waiting for the owner's OK)
+## Trophies and gun camos (`/fr` action `rec`)
 
-One small record per USERNAME (`r:<friends id>`): the numbers the trophies and the gun camos are earned with, and the camo on
-each gun (`js/progress.js`). The game sends its own (`{a:'rec', k, r:{v:1, n, g, w, wt}}`, at most every 45 seconds, only with
-a username) and gets back the two put together: the higher number wins, so nothing is lost between two phones. Unlocks are
-never sent: they're worked out from the numbers. `recIn` takes a number only if it's a known one, whole, under its top, no
-faster than anybody could play (`REC`, `GUN_HOUR`), and a gun's agree with each other; one that fails stays as it was and
-is named in `no`. 30 saves in 15 minutes per player. The heartbeat says `rec: 1`: until a server that says so is live, the
-game keeps to the copy on the device and never asks. Tested locally: `tests/trophies.test.mjs` (`TR=server`).
+One small record per USERNAME (`r:<friends id>`, under 3KB): the numbers the trophies and the gun camos are earned with, and the
+camo on each gun (`js/progress.js`). A device sends what's been done since it last said, as a numbered batch
+(`{a:'rec', k, d: this visit's word, q: 1, 2, 3..., n, g, w, wt}`, at most every 45 seconds), it's added on, and the lot comes
+back: two phones on one name add up, and a batch that comes twice counts once. Unlocks are never sent: they're worked out from the
+numbers. `recIn` takes a number only if it's a known one, whole, under its top, no faster than anybody could play (`REC`,
+`GUN_HOUR`), and a gun's agree with each other; one that fails isn't added and is named in `no` (the game keeps it for next time).
+30 saves in 15 minutes per device. The heartbeat says `rec: 1`: until then the game keeps to the copy on the device and never
+asks. Tested locally: `tests/trophies.test.mjs` (`TR=server`), `tests/username.test.mjs`.
 
-## Player stats (`/fr` actions `board` and `stats`; written 2026-12-13, NOT deployed: waiting for the owner's OK)
+## The score boards by username (`/lb`, `/rank`)
+
+With a username you're on the boards by your account (its id in small letters, as the `pid`), so it's one row on every device. The
+rows a device had come over once (`/lb` `{ move: 1, pid: <account>, was: <device>, n }`): moved if that row has the account's own
+name on it, copied if its name is nobody's, left alone if it's somebody else's (the boards' room asks the friends' room whose a
+name is, on an inside path, `/who-is`, no request from outside reaches). Nothing changes for a device without a username.
+
+## Player stats (`/fr` actions `board` and `stats`; written 2026-12-13)
 
 Lifetime stats per USERNAME (the friends account, so a rename keeps them; usernames are unique), from real games in a room
 only. The host's game sends `{"t":"stats", m, mode, rows}` over the room's own connection at a game's end (`js/stats.js`);
@@ -81,21 +102,37 @@ only. The host's game sends `{"t":"stats", m, mode, rows}` over the room's own c
 what one game can hold (`STAT_CAP`), once a game (45 s) per room, and never passes it on. It hands it to the friends room on
 an internal path (`/stats-in`, which no outside request reaches), where `statsIn` counts a player only if their own game,
 signed in with their key, says it's in that room now (the friends heartbeat's room code, under 45 s old, and its device pid
-is the one in the room) and they have a username; 45 s apart and 60 games a day at most each. Kept as `s:<id>` in `__friends__`. `board` gives the top 20 of a board (`STAT_BOARDS`) and your place
+is the one in the room) and they have a username; 45 s apart on each device and 60 games a day at most each. Kept as `s:<id>` in `__friends__`. `board` gives the top 20 of a board (`STAT_BOARDS`) and your place
 (ties share it); `stats` gives anyone's page (by `id` or `u`, yours with neither); 40 a minute per player. No streaks, no
 rewards (the owner). The game only sends when the room's welcome has `stats: 1`, so nothing is sent before this is live,
 and the PLAYER STATS page says "not switched on yet". Tested locally: `tests/stats.test.mjs` (and the room-server tests).
 
-**To deploy (the owner's go first):** the same `worker.js`, no new bindings, secrets or migration. From `server/`:
+## TO DEPLOY NOW: signing in by username, trophies and camos, player stats (the owner said yes, 2026-12-24)
 
-    printf '%s' '{"main_module":"worker.js","compatibility_date":"2025-09-01","bindings":[{"type":"durable_object_namespace","name":"ROOMS","class_name":"Room"}],"keep_bindings":["secret_text"]}' > /tmp/meta-deploy.json
-    curl -X PUT "https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/workers/scripts/ronnie-mp12" \
-      -H "Authorization: Bearer <TOKEN>" \
-      -F "metadata=@/tmp/meta-deploy.json;type=application/json" \
-      -F "worker.js=@worker.js;type=application/javascript+module"
+Everything in this folder's `worker.js`, in one go: the three sections above were never live. **No new bindings, no new secrets,
+no migration**: it's the same `Room` class and the same `ROOMS` binding. New kinds of key turn up in the Durable Objects' storage as
+they're used (`r:<id>`, `s:<id>`, `j:<hash>` in `__friends__`; account-named rows in `__leaderboard__`'s boards); nothing that's there is
+rewritten or needs converting. Rooms in play drop their connections for a second or two as the new code starts, and the games
+reconnect on their own, so a quiet moment is best.
 
-Rollback: upload the code deployed on 2026-12-07 the same way (`git show 74a54e92:server/worker.js > worker.js`); the
-stats already counted stay in storage, unused.
+1. Check it: `cd tests && TR=server node run.mjs trophies && UN=server node run.mjs username && FR_ONLY=server node run.mjs friends && STATS_ONLY=server node run.mjs stats && node run.mjs server`
+2. From `server/` (`<TOKEN>` needs Workers Scripts: Edit; `keep_bindings` keeps CRASH_KEY, ELEVENLABS_KEY and DEV_LOCK_KEY; no `migrations` block):
+
+       printf '%s' '{"main_module":"worker.js","compatibility_date":"2025-09-01","bindings":[{"type":"durable_object_namespace","name":"ROOMS","class_name":"Room"}],"keep_bindings":["secret_text"]}' > /tmp/meta-deploy.json
+       curl -X PUT "https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/workers/scripts/ronnie-mp12" \
+         -H "Authorization: Bearer <TOKEN>" \
+         -F "metadata=@/tmp/meta-deploy.json;type=application/json" \
+         -F "worker.js=@worker.js;type=application/javascript+module"
+
+3. See that it's up: `curl https://ronnie-mp12.ronnie-sim.workers.dev/` says "multiplayer: OK (up to 20 players a room)", and
+   `curl -X POST https://ronnie-mp12.ronnie-sim.workers.dev/fr -d '{"a":"hb","k":"deploycheckdeploycheck01"}'` has `"rec":1,"in":1` in it (that makes
+   one account with no name, which nobody sees). Then `/crashes` a few minutes later.
+4. The order doesn't matter: the game that's live now works with this server (it says "taken", as it does), and the new game works
+   with the server that's live now (it says "taken" too, and keeps everything on the phone till this is up). Both were tested.
+
+**Rollback:** upload what's live now the same way: `git show 74a54e92:server/worker.js`, the crash page's header line (2026-12-22) and `'joe'` in
+`FACES` (2026-12-23). Devices that signed in by name stay signed in (their keys are ordinary keys); records and stats stay in
+storage, unused, and phones keep what they've done since till it's back.
 
 ## Deployed 2026-12-23 (owner's go): Joe's face is allowed as a profile picture
 
