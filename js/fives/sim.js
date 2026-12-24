@@ -243,7 +243,7 @@ export class Match {
     const drib = 0.3 + m.dri * 0.0022 + min(2.5, sp) * 0.06 - (sp < 1.1 ? 0.2 : 0) - (m.own > 3 ? 0.3 : 0) + n() * 0.6;
     if (shot > 0.6 && shot >= ps && shot >= drib * 0.92) { this.shoot(m, d > 4 && this.rnd() < 0.16 * lv.err ? 1.5 + this.rnd() * 1.5 : 0.3 + min(0.5, d * 0.045) + this.rnd() * 0.15, 0, A); return; }      // (leaning back a bit, some of them)
     if (pq && ps > drib) { const run = A * (pq.vz) > 2.5 && this.rnd() < 0.45; this.passTo(m, 0, 0, run ? 0.3 : hypot(pq.x - m.x, pq.z - m.z) > 8.5 && this.gap(m.x, m.z, pq.x, pq.z, m.side) < 1 ? 0.55 : 0.05, pq); return; }
-    if (sp < 1.5 && this.rnd() < 0.05 + m.dri * 0.0022) { const z = this.rnd(), a = z < 0.16 ? m.face + PI : z < 0.45 ? m.face + (b.x * Math.cos(m.face) > 0 ? -1.57 : 1.57) : Math.atan2(-b.x * 0.15, A) + (this.rnd() - 0.5) * 1.6; this.skill(m, Math.sin(a), Math.cos(a)); }
+    if (sp < 1.5 && this.rnd() < 0.05 + m.dri * 0.0022) { const z = this.rnd(), a = z < 0.1 ? m.face + PI : z < 0.3 ? m.face + (b.x * Math.cos(m.face) > 0 ? -1.57 : 1.57) : m.face + (this.rnd() - 0.5) * 1.6; this.skill(m, Math.sin(a), Math.cos(a)); }
     let bs = -1e9; const base = Math.atan2(-b.x * 0.22, gz - b.z || A); for (let i = 0; i < 7; i++) { const a = base + (i - 3) * 0.45, x = b.x + Math.sin(a) * 3, z = b.z + Math.cos(a) * 3; if (abs(x) > W - 0.7 || abs(z) > L - 0.7) continue; const s = min(2.2, this.gap(b.x, b.z, x, z, m.side)) - abs(i - 3) * 0.16; if (s > bs) { bs = s; m.tx = x; m.tz = z; } } if (bs === -1e9) { m.tx = b.x * 0.5; m.tz = b.z + A * 0.5; } m.run = bs > 1.6 || sp > 3 ? 1 : 0;
   }
 
