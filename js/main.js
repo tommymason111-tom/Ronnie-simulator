@@ -1246,7 +1246,7 @@ body.flat.mpon #chat-log { display: flex; }
   // meter (a 3D box: player.wristFit). Each grows from its top-left corner. -> its rect at full size (fit 1), set(fit),
   // rect(fit) (where it is at that size), or null
   const topBox = () => {
-    for (const [id, v, on] of [['tl-hud', '--tlfit', (e) => e.classList.contains('on')], ['eo-hud', '--eofit', () => document.body.classList.contains('eo-on')]]) {
+    for (const [id, v, on] of [['tl-hud', '--tlfit', (e) => e.classList.contains('on')], ['eo-hud', '--eofit', () => document.body.classList.contains('eo-on')], ['fv-score', '--fvfit', () => document.body.classList.contains('fives')]]) {      // (5-A-SIDE's score, js/fives/hud.js)
       const el = document.getElementById(id); if (!el || !on(el)) continue; const r = R(el); if (!r) continue;
       const f0 = parseFloat(el.style.getPropertyValue(v)) || 1;
       return { left: r.left, top: r.top, right: r.left + r.width / f0, bottom: r.top + r.height / f0, set: (f) => { if (Math.abs(f - f0) > 0.002) el.style.setProperty(v, f.toFixed(3)); }, rect: () => R(el) };
@@ -1375,7 +1375,8 @@ body.flat.mpon #chat-log { display: flex; }
       else if (r2) { y = r2.bottom + gap; placed.push(r2); } } }
     // (measured shown: R() can't see a hidden box, so a line hidden for want of room was found fitting the next time and
     // shown, then hidden again: it blinked on and off in the middle of an upright phone, every other layout; 2.31.403)
-    if (net.connected) { log.style.left = x + 'px'; log.style.top = y + 'px'; if (log.style.visibility) log.style.visibility = ''; let lr = log.children.length ? drop(log) : null;
+    if (net.connected && window.__fvHud && document.body.classList.contains('fives')) window.__fvHud.corner(log, gap);      // (5-A-SIDE: it has its own place for them, and its screens' headings make room for the buttons: js/fives/hud.js)
+    else if (net.connected) { log.style.left = x + 'px'; log.style.top = y + 'px'; if (log.style.visibility) log.style.visibility = ''; let lr = log.children.length ? drop(log) : null;
       // (never down into the touch controls: on a landscape phone there's little room, so the oldest lines go first)
       // (the touch buttons it would run into: a phone on its side has SPRINT up beside it, so the lines go below any it'd
       // start on, never on top of one; then only as many lines as fit above the next; none fit and it waits out of sight)
