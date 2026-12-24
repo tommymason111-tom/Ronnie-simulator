@@ -125,13 +125,13 @@
     return `<div class="deck">${card}${guest ? `<button type="button" class="go play rdy ${mp.ready ? 'is' : ''}" data-a="ready" aria-pressed="${!!mp.ready}">${mp.ready ? `${ic('tick')}READY` : "I'M READY"}</button>` : `<button type="button" class="go play ${wait ? 'wait' : ''}" data-a="start">PLAY${wait ? `<small>WAITING FOR ${wait}</small>` : ''}</button>`}</div>`;
   }
   const rejoin = () => { const b = $('#rejoin-btn'); return b && !b.hidden && !inRoom() ? b.querySelector('b').textContent : ''; }, closed = () => $('#last-close');
-  // (MAP's under EMOTE, clear of the pub's sign; on a short screen it's under CHARACTER, one more on the right would reach somebody's face)
-  const mapB = () => cap(rb('map', 'town', 'Map. Change where you are'), 'MAP'), mapL = short;
+  // (MAP's under EMOTE, clear of the pub's sign; on a short screen, or with CLOSED up, it's under CHARACTER: one more on the right would reach somebody's face)
+  const mapB = () => cap(rb('map', 'town', 'Map. Change where you are'), 'MAP'), mapL = () => short() || (!S.wide && !S.low && !!closed());
   const sideL = () => `${cap(rb('swap', 'ov:chr', 'Change character'), 'CHARACTER')}${mapL() ? mapB() : ''}${rejoin() ? cap(rb('door' in ICON ? 'door' : 'key', 'rejoin', 'Back into room ' + rejoin()), 'REJOIN ' + esc(rejoin())) : ''}`;
   const sideR = () => `${cap(rb(S.dance ? 'back' : 'hudEmote', 'dance', S.dance ? 'Back to your character' : 'Emotes'), S.dance ? 'BACK' : 'EMOTE')}${mapL() ? '' : mapB()}${closed() ? cap(rb('receipt', 'ov:closed', 'The game closed last time. Details'), 'CLOSED') : ''}`;
   const X = {
     home() {
-      const { px, lh, top } = hometop(), sdt = S.wide || S.low || short() ? '' : ` style="top:${Math.round(top + lh + 8)}px"`, n = myName(), bell = F() && F().state.avail === true;
+      const { px, lh, top } = hometop(), sdt = S.wide || S.low ? '' : short() ? (closed() ? ' style="gap:2px"' : '') : ` style="top:${Math.round(top + lh + 8)}px"`, n = myName(), bell = F() && F().state.avail === true;
       return `<div class="pg home${S.dance ? ' dancing' : ''}">${street(streetPl())}
       <div class="hd"><button type="button" class="me ${n.length > 11 ? 'lng' : ''}" data-a="go:pro" aria-label="${esc(n)}. Your profile">${porOf(me())}<span>${esc(n)}</span></button><span class="sp"></span>${bell ? rb('bell', 'bell', 'Notifications', badge(F().unread())) : ''}${rb('people', 'ov:lobby', 'Who is in the lobby', badge(all().length, 'lob-n'))}${rb('gear', 'settings', 'Settings')}</div>
       ${logo(px, top)}<div class="side l"${sdt}>${sideL()}</div><div class="side r"${sdt}>${sideR()}</div>
