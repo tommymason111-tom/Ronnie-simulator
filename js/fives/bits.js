@@ -63,7 +63,7 @@ export class Bits {
     this.dogs = DOG.map((_, i) => { const d = new Dog(i, mat); keep(d.g); add(d.m, 'fives dog'); return d; });
     this.crates = new THREE.InstancedMesh(keep(crateGeo()), mat, 4); this.crates.count = 0; add(this.crates, 'fives crate');
     const pg = new THREE.CircleGeometry(1, 40), P = pg.attributes.position; for (let i = 1; i < P.count; i++) { const a = atan2(P.getY(i), P.getX(i)), k = 1 + 0.13 * sin(a * 3 + 1) + 0.08 * sin(a * 7); P.setXY(i, P.getX(i) * k, P.getY(i) * k); } pg.rotateX(-PI / 2);
-    this.puddle = new THREE.Mesh(keep(pg), keep(new THREE.MeshPhongMaterial({ color: 0xc47a12, specular: 0xffe0a0, shininess: 90, transparent: true, opacity: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }))); add(this.puddle, 'fives puddle'); this.pud = 0;
+    this.kinds = HELD; this.puddle = new THREE.Mesh(keep(pg), keep(new THREE.MeshPhongMaterial({ color: 0x8a4c0a, specular: 0xffe0a0, shininess: 90, transparent: true, opacity: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }))); add(this.puddle, 'fives puddle'); this.pud = 0;
     this.con = new THREE.InstancedMesh(keep(new THREE.PlaneGeometry(0.075, 0.05)), keep(new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), NC); this.con.instanceMatrix.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < NC; i++) { this.con.setMatrixAt(i, HID); this.con.setColorAt(i, _c.set(0xffffff)); } this.con.instanceColor.setUsage(THREE.DynamicDrawUsage); add(this.con, 'fives confetti'); this.cp = new Float32Array(NC * 9); this.ci = 0; this.cl = 0;
     this.lent = lent;
   }
@@ -102,7 +102,7 @@ export class Bits {
     let n = 0; for (const o of this.bodies) if (o && o.sat && !o.first && n < 4) { const h = max(0.2, o.r.parts.pelvis.body.position.y - 0.13 * o.kH); _m.compose(_v.set(o.x - sin(o.yaw) * 0.05, F, o.z - cos(o.yaw) * 0.05), _q.setFromAxisAngle(UP, o.yaw), _s.set(1, h, 1)); this.crates.setMatrixAt(n++, _m); } this.crates.visible = n > 0; if (n) { this.crates.count = n; this.crates.instanceMatrix.needsUpdate = true; }
     // a pint on the floor
     if (this.on.held) for (const w of m.men) if (w.sk === 'slick' && w.sig > 0 && w.sl) { const t = w.sl - w.sig; if (t > 0.3 && t < 0.42 && this.pud <= 0) { const o = this.bodies[w.slot]; this.pud = w.sig; this.pd = w.sig; if (o) { this.puddle.position.set(clamp(o.x + sin(o.yaw) * 2.1, -W + 1.6, W - 1.6), F + 0.005, clamp(o.z + cos(o.yaw) * 2.1, -L + 1.6, L - 1.6)); this.puddle.rotation.y = o.yaw; this.burst(o.x + sin(o.yaw) * 0.9, 1.05, o.z + cos(o.yaw) * 0.9, 22, BEER, 2.6, 1.6, o.yaw); } } }
-    if (this.pud > 0) { this.pud -= dt; const p = this.puddle, a = this.pd - this.pud, k = 1.75 * ramp(a, 0.1, 0.6); p.visible = k > 0.01; p.scale.set(k, 1, k); p.material.opacity = 0.78 * min(1, this.pud / 0.8); if (this.pud <= 0) p.visible = false; }
+    if (this.pud > 0) { this.pud -= dt; const p = this.puddle, a = this.pd - this.pud, k = 1.2 * ramp(a, 0.1, 0.6); p.visible = k > 0.01; p.scale.set(k, 1, k); p.material.opacity = 0.62 * min(1, this.pud / 0.8); if (this.pud <= 0) p.visible = false; }
     // BIG HEADS, in and out
     const want = this.on.daft && m.odd && m.odd.what === 'heads' && m.odd.t > 0.4 ? 2 : 1; if (this.hk !== want) { this.hk += clamp(want - this.hk, -dt * 2.6, dt * 2.6); if (abs(this.hk - want) < 0.01) this.hk = want; this.big(); }
     if (this.cl > 0) this.fall(dt);
