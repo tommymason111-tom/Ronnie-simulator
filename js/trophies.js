@@ -5,7 +5,7 @@
 // kills in one life), camos, golds (guns with GOLD on), dark. 'all': every other trophy.
 // Ids are for good (they're not saved anywhere: what's been done is, so a trophy's never lost, but a new name for one is a new one)
 export const GROUPS = [['eat', 'STUFFING HIS FACE'], ['runpub', 'RUN THE PUB'], ['date', 'DATE NIGHT'], ['shop', 'SWEEP, BARBECUE AND EAT-OFF'],
-  ['imposter', 'IMPOSTER'], ['prophunt', 'PROP HUNT'], ['boss', 'BOSS FIGHT'], ['snd', 'SEARCH AND DESTROY'], ['all', 'THE LOT']];
+  ['imposter', 'IMPOSTER'], ['prophunt', 'PROP HUNT'], ['boss', 'BOSS FIGHT'], ['fives', '5-A-SIDE'], ['snd', 'SEARCH AND DESTROY'], ['all', 'THE LOT']];
 export const TROPHIES = [
   ['starter', 'b', 'eat', 'THAT WAS THE STARTER', 'Eat 50 bites', "He's asked what's for main.", 'bites', 50],
   ['bored', 's', 'eat', "HE'S NOT HUNGRY", 'Eat 1,000 bites', "He's bored.", 'bites', 1000],
@@ -38,6 +38,12 @@ export const TROPHIES = [
   ['furniture', 'g', 'prophunt', 'PART OF THE FURNITURE', 'Win 15 games of Prop Hunt', 'Somebody sat on him.', 'phw', 15],
   ['biglad', 'b', 'boss', 'BIG LAD DOWN', 'Beat a boss', 'Mind your feet.', 'bossw', 1],
   ['shirts', 'g', 'boss', 'GIANT PROBLEM', 'Beat 25 bosses', "They've run out of big shirts.", 'bossw', 25],
+  ['jumper', 'b', 'fives', 'JUMPERS FOR GOALPOSTS', 'Score a goal in 5-A-SIDE', 'His mum wants the jumper back.', 'fvg', 1],
+  ['onplate', 's', 'fives', 'ON A PLATE', 'Set up 25 goals', "The first plate he's ever passed on.", 'fva', 25],
+  ['megs', 's', 'fives', 'MEGS!', 'Get 50 nutmegs', "They've all started standing funny.", 'fvm', 50],
+  ['safe', 's', 'fives', 'SAFE HANDS', 'Make 25 saves', 'Belly, mostly.', 'fvs', 25],
+  ['boot', 'g', 'fives', 'GOLDEN BOOT', 'Score 100 goals', "He can't see it when he looks down.", 'fvg', 100],
+  ['sunday', 'g', 'fives', 'SUNDAY LEAGUE LEGEND', 'Win 25 games of 5-A-SIDE', 'Paid in pies.', 'fvw', 25],
   ['warning', 'b', 'snd', 'WARNING SHOT', 'Get a kill', 'It hit him in the face.', 'kills', 1],
   ['ticktick', 'b', 'snd', 'TICK TICK', 'Plant the bomb 5 times', 'Somebody left a bag here.', 'pl', 5],
   ['turnoff', 's', 'snd', 'TURNED IT OFF', 'Defuse 15 bombs', 'And on again. Then off again.', 'df', 15],
@@ -49,4 +55,7 @@ export const TROPHIES = [
   ['bed', 'p', 'all', 'GO TO BED, RONNIE', 'Get every other trophy', "There's nothing left. He's looked.", 'all', 0],
 ].map(([id, tier, grp, name, how, joke, key, n]) => ({ id, tier, grp, name, how, joke, key, n }));
 TROPHIES[TROPHIES.length - 1].n = TROPHIES.length - 1;
+// Once the platinum's got it's got, whatever's added to the list afterwards (js/progress.js keeps it as a number of its own, `plat`). These are the others
+// there were before that was written down: a record from then with every one of them had it. (Not to be added to)
+export const FIRST = 'starter bored fridge breathe floor veg again telly helping walk squad shift settle tyler outside till saw bandit chester bigshop tofu gob champ knew wasnt employee bin seen furniture biglad shirts warning ticktick turnoff eyebrows paint sitdown heavy outdoors'.split(' ');
 export const TIERS = { b: 'BRONZE', s: 'SILVER', g: 'GOLD', p: 'PLATINUM' };

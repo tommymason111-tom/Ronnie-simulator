@@ -166,7 +166,15 @@
   function wx() {      // the weather you picked, over it, as everywhere else on this screen
     const sk = K().sky(), w = ls().querySelector('.lswx'), f = ls().querySelector('.lsfog'); if (!w) return; const out = !!(sk.rain || sk.hail || sk.snow); w.style.display = out ? 'block' : 'none'; w.classList.toggle('snow', !!sk.snow); w.querySelector('b').style.display = sk.storm ? '' : 'none'; f.style.display = sk.fog ? 'block' : 'none';
   }
+  // THE CAGE (5-A-SIDE): one picture (tools/home/cage.mjs), everybody in it, and somebody's keepy-uppies going on in front of them
+  function cage() {
+    clear(); enough(); const l = ls(), r = root(), up = innerHeight >= innerWidth, [w, h] = box(), W = up ? 1170 : 1920, H = up ? 2532 : 1200, s = Math.max(w / W, h / H), x0 = (w - W * s) / 2, y0 = (h - H * s) / 2; l.classList.add('ink'); l.dataset.inkic = 'ball'; l.dataset.mood = 'night'; l.style.setProperty('--inksky', 'linear-gradient(180deg, #050a24, #22388c 51%, #1f6a3c 51%, #12402f)');
+    const i = img(r, `./assets/home/${up ? 'ld' : 'lw'}_cage.webp`, null, null, null, null, 'lspic'); i.style.opacity = 0; whole(i).then(() => { i.style.opacity = ''; fadeIn(i, 140); }); const m = (up ? 402 : 279) * s, d = m * 0.25, bx = x0 + (up ? 700 : 1085) * s, by = y0 + (up ? 1930 : 975) * s, b = div(r, 'lsk', bx - d / 2, by - d, d, d); if (window.Icons) b.innerHTML = window.Icons.svg('ball'); b.style.fontSize = d + 'px'; const v = b.firstChild; if (v) v.style.cssText = `width:${d}px;height:${d}px;display:block`;
+    K().go(b, [{ transform: 'translate3d(0,0,0) rotate(0deg)' }, { transform: `translate3d(0,${-m * 0.95}px,0) rotate(170deg)` }], 520, { alt: true, ease: 'cubic-bezier(.2,.7,.4,1)' }); try { wx(); } catch (e) {} cageOn = true; return true;
+  }
+  let cageOn = false; addEventListener('resize', () => { if (cageOn) cage(); });
   function start(place) {
+    if (place === 'cage' && root() && !inVR()) { clearTimeout(warmT); return cage(); } cageOn = false;
     if (!PL[place] || !root()) return false; clearTimeout(warmT);
     const mood = moodFor(place); settle(place, mood); const J = make(place, mood); enough(); clear(J); try { localStorage.setItem('rs_lsmood', JSON.stringify({ ...moods(), [place]: mood })); } catch (e) {}
     on = { place, mood, J }; look(place, mood); try { wx(); } catch (e) {} street(J); if (J.done) act(J); return true;
@@ -175,7 +183,7 @@
   function clear(keep) { const o = on; on = null; const r = root(), J = keep ? null : job; if (o || J) away([o && o.act], [...(o ? [o.J, ...(o.old || [])] : []), J].filter(x => x !== keep)); if (r) for (const c of [...r.children]) if (!c.dataset.off && (!keep || c !== keep.im)) c.remove(); }
   // (all of it let go of: the pictures, their addresses, the animations; and the other time of day next time)
   function enough() { clearTimeout(aheadT); aheadT = 0; for (const n in kept) { free(kept[n].im); kept[n].off.abort(); delete kept[n]; } }      // (no more fetching ahead, and what's on its way dropped: the line's for the map that's loading, then for the game)
-  function stop() { clearTimeout(warmT); clear(); enough(); hold = null; const l = ls(); if (l) { l.classList.remove('ink'); delete l.dataset.inkic; delete l.dataset.mood; } }
+  function stop() { cageOn = false; clearTimeout(warmT); clear(); enough(); hold = null; const l = ls(); if (l) { l.classList.remove('ink'); delete l.dataset.inkic; delete l.dataset.mood; } }
   let warmT = 0, aheadT = 0;
   function warm(place, ms = 60) { clearTimeout(warmT); if (!PL[place] || on) return; warmT = later(() => { if (!on && !inVR()) make(place, moodFor(place)); }, ms); }
   // every map's, one after another, when there's nothing better to do (not on a line that's paid for by the byte)

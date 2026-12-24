@@ -155,12 +155,14 @@ window.__memNet = (room, place) => {
 function sweepUp(ms = 0) { return (window.__swept = (ms ? new Promise(r => setTimeout(r, ms)) : Promise.resolve()).then(() => clearOut(renderer, [window.__lastScene, window.__lastStage], ms ? { ms: 8000, each: SAFARI ? 4 : 8, nap: 40, stop: () => GAME.busy } : {})).catch(() => -1)); }
 const FIRST_FOOD = ['burger', 'pizza', 'doughnut', 'can', 'burger', 'doughnut', 'hotdog', 'fries', 'chicken', 'kebab', 'cookie', 'taco', 'pizza', 'burger'];      // (what a small place starts with)
 async function runGame(SEL) {
+// (5-A-SIDE: its code comes in while the people do, and none of the food, the plan of the place or the rest of a normal game is made for it)
+const fivesOn = SEL.mode === 'fives' || SEL.place === 'cage'; let FIVES = null; const fivesIn = fivesOn ? import('./fives/index.js').then(m => m.ready()).then(m => { FIVES = m; }).catch(e => { console.error('fives', e); }) : null;
 // ...and make sure everyone's actually arrived before the game starts (so nobody's invisible)
 { const st = document.getElementById('status'); let done = false;
   setTimeout(() => { if (!done && st) st.textContent = 'Getting the squad ready…'; }, 400);
   window.__ls && window.__ls('squad');
   if (SEL.mode === 'snd') setTimeout(() => gunsAhead(firstGuns()), 0);      // (Search & Destroy's guns and their pictures: made a gun at a time while the level comes in)
-  newWant.food = SEL.mode !== 'snd'; const newItems = NEW_ITEMS ? preloadItems(SEL.place, [...JUNK_TYPES, ...FIRST_FOOD]) : null;
+  newWant.food = SEL.mode !== 'snd' && !fivesOn; const newItems = NEW_ITEMS && !fivesOn ? preloadItems(SEL.place, [...JUNK_TYPES, ...FIRST_FOOD]) : null;
   await Promise.race([MODEL_LOAD, new Promise(r => setTimeout(r, 25000))]); done = true;
   if (NEW_ITEMS) await Promise.race([newItems, new Promise(r => setTimeout(r, 15000))]);      // (the new item models a place shows from the start, when they're on: newitems.js)
   // (the place is built in one go next: tick the step and let it be drawn first. The loading animations keep going
@@ -188,7 +190,8 @@ scene.background = new THREE.Color(0x9db7ff);
 const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.05, 40);
 camera.position.set(0, 1.6, 0);
 
-const BUILD = { bedroom: buildRoom, pub: buildPub, shop: buildSupermarket, restaurant: buildRestaurant, garden: buildGarden, grid: buildGrid };
+const BUILD = { bedroom: buildRoom, pub: buildPub, shop: buildSupermarket, restaurant: buildRestaurant, garden: buildGarden, grid: buildGrid,
+  cage: (s) => import('./levels/cage.js').then(m => m.buildCage(s)).catch(e => { console.warn('cage', e && e.message); return buildGrid(s); }) };      // (5-A-SIDE's cage: fetched only by a game that's in it)
 drawLater(true); try { window.__howto && window.__howto.dropCache && window.__howto.dropCache(); } catch (e) {}      // (the level's signs drawn as they're needed, and the menu's place pictures let go: not held at the peak of the build (textures.js, howto.js))
 if (SEL.place !== 'shop') dropNow(forgetProducts());      // (Lidl's sheet of products, kept for the next game there: not while we're somewhere else)
 markGame();      // (what this game's level makes from here on is its own: memory.js freeGame lets it go when the game ends)
@@ -210,6 +213,7 @@ const photos = () => room.familyPhotos && setTimeout(() => import('./portraits.j
 if (room.shadows) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; }     // sunny places get real sun shadows
 room.placeId = BUILD[SEL.place] ? SEL.place : 'bedroom';
 quality.attach({ renderer, scene, camera, room });      // (the tier's picture, shadows and detail: quality.js)
+if (room.warm) await room.warm(renderer, scene, camera);      // (a place that puts itself on the chip a piece at a time, every shader made: levels/cage.js)
 room.camera = camera;              // (the level's light pool follows whoever's looking)
 room.start = room.start || { x: 0.05, z: 0.45, yaw: 0 };
 // Tommy turns up a few metres from where you start
@@ -271,11 +275,11 @@ let time = 0;
 items.viewer = player.head;   // (food outlines show near you)
 items.avoid = () => { const out = [player.head]; try { for (const p of net.players.values()) if (p.pose && p.pose.h) out.push({ x: p.pose.h[0], z: p.pose.h[2] }); } catch (e) {} return out; };   // (net isn't set up yet while the first food goes out)
 // starting food: one of each on the snack station, more around the room
-await foodsReady([...(room.startFood || []), ...(room.big ? JUNK_TYPES : [])]);      // (their shapes first, a food at a time)
-for (const t of room.startFood || []) { if (late()) await breath(); items.spawn(t, items.freeSpawn()); }
+if (fivesIn) await fivesIn; else await foodsReady([...(room.startFood || []), ...(room.big ? JUNK_TYPES : [])]);      // (their shapes first, a food at a time)
+if (!fivesOn) for (const t of room.startFood || []) { if (late()) await breath(); items.spawn(t, items.freeSpawn()); }
 // special things placed by the level (the poop in the Oysterfleet toilet)
 const placeExtras = () => (room.extraItems || []).forEach(e => { if (items.items.some(i => i.type === e.type && !i.dead)) return; const it = items.spawn(e.type, e.pos); it.spawnScale = 1; it.obj.scale.setScalar(1); });
-placeExtras();
+if (!fivesOn) placeExtras();
 // fruit machines pay out in food: a little burst of it, flying out of the tray at you
 room.onPayout = (m) => {
   sfx('jackpot', m.front, 1); words.show('JACKPOT!', m.front.clone().add({ x: 0, y: 0.7, z: 0 }), '#f0b440', 0.22, 1.4);
@@ -286,7 +290,8 @@ room.onPayout = (m) => {
   }, 150 + i * 160);
 };
 // big places: loads more food, every kind, and it keeps topping up
-if (room.big) {
+if (fivesOn) { items.minFood = 0; items.topUpEvery = 1e9; }      // (5-A-SIDE: no food about, its own scran comes over the fence)
+else if (room.big) {
   // spread round every table, counter and bench in the place (each spot used once before any doubles up)
   const spots = room.spawns.slice().sort(() => Math.random() - 0.5);
   items.topUpEvery = 0.4;
@@ -302,7 +307,7 @@ else {
 }
 
 if (late()) await breath();      // (the last turn: from here to the end of runGame in one go)
-tommy.load(); photos();
+if (!fivesOn) tommy.load(); photos();
 
 // ---------------- events ----------------
 // a chair picked up: the space it stood in is free again
@@ -971,7 +976,7 @@ function startOnce() { window.__gameOn = true; titleMusic(false, 0.8);      // (
 let warm = null;
 const inRoom = () => !!(window.ronnieMP && window.ronnieMP.role);
 function needsWarm(m) { let skip = false; try { skip = sessionStorage.getItem('rs_nowarm') === '1'; } catch (e) {}
-  if (!inRoom() || /^(roam|imposter|prophunt|snd)/.test(m) || window.__devMode || skip) return false;
+  if (!inRoom() || /^(roam|imposter|prophunt|snd|fives)/.test(m) || window.__devMode || skip) return false;
   // (a guest joining a game that's already going: the host said whether it's still the warm-up; from the lobby, everyone's in it together)
   if (window.ronnieMP.role === 'join' && window.__setupWarm === false && !window.__pendingWarm) return false;
   return true; }      // (rs_nowarm: the test pages that test the modes themselves)
@@ -1007,15 +1012,15 @@ body.flat #warm-bar.on { display: flex; } body.gameover #warm-bar, body.paused #
 
 // once a game's people are in: build their shaders (and their shadows') now, not the first time each is seen (shaderwarm.js)
 // (a character's model has just loaded: once the last of a batch is in, build its shaders too)
-{ let t = null; window.__onModelReady = () => { clearTimeout(t); window.__shaderWarm = null; ++warmGen; t = setTimeout(rewarm, 500); }; }
+{ let t = null; window.__onModelReady = () => { if (director.fives) return;      /* (5-A-SIDE readies its own people: js/fives/warm.js) */ clearTimeout(t); window.__shaderWarm = null; ++warmGen; t = setTimeout(rewarm, 500); }; }
 // (then your own first-person arms and what they'd hold through their lens (fparms.js warmUp): built with the level's,
 // not the first time a hand's wanted in play (food picked up, a knock-down), and counted in the same warm-up. The last
 // one asked for says when it's done (warmGen, up top): an earlier one's arms finishing later never says so for it)
-const fpWarm = () => { if (!player.flatMode || renderer.xr.isPresenting) return Promise.resolve();
+const fpWarm = () => { if (fivesOn || !player.flatMode || renderer.xr.isPresenting) return Promise.resolve();
   const seen = new Set(), things = []; for (const it of items.items) { if (it.dead || !it.obj || seen.has(it.type)) continue; seen.add(it.type); things.push(it.obj); }
   return fpArms.warmUp(net.char || 'ronnie', things).catch(() => {}); };
 function warmAll() { const gen = ++warmGen; return warmShaders(renderer, scene, camera).then(r => fpWarm().then(() => r)).then(r => { if (gen === warmGen) window.__shaderWarm = r; return r; }); }
-function rewarm() { window.__shaderWarm = null; ++warmGen; setTimeout(() => { if (renderer.xr.isPresenting || window.__glLost) { window.__shaderWarm = { skipped: true }; return; } warmAll().catch(() => {}); }, 300); }
+function rewarm() { window.__shaderWarm = null; ++warmGen; setTimeout(() => { if (fivesOn || renderer.xr.isPresenting || window.__glLost) { window.__shaderWarm = { skipped: true }; return; }      /* (5-A-SIDE readies all it shows itself, js/fives/warm.js: 45 stand-ins built side by side with it held up its line-up) */ warmAll().catch(() => {}); }, 300); }
 function chosenMode() { const m = ['classic', 'intervention', 'veggie', 'catch'].includes(SEL.mode) || !SEL.mode ? 'everyone' : SEL.mode; return /^(imposter|prophunt)/.test(m) && !(window.ronnieMP && window.ronnieMP.role) ? 'everyone' : m; }   // old links still work
 { const pf = document.getElementById('play-flat'); pf.addEventListener('click', startFlat); pf.disabled = false; pf.innerHTML = (window.PlayPoster ? window.PlayPoster.label('play') : 'PLAY'); }
 
@@ -1075,7 +1080,8 @@ window.addEventListener('resize', fitCamera);
 // Things that take a while to make the first time (each of the belly's looks) are made beforehand, one piece at a time,
 // while nothing much is happening (before PLAY, or when a frame finishes early), not the moment they're needed (growing
 // a size stopped the game dead for a third of a second on a phone)
-{ const jobs = [() => player.bellyModel ? player.bellyModel.warm() : true, warmFood];      // (no belly yet: keep the job for later)
+{ const jobs = fivesOn ? [] : [() => player.bellyModel ? player.bellyModel.warm() : true, warmFood];      // (5-A-SIDE: no belly of yours to see, no food about to be bitten)
+      // (no belly yet: keep the job for later)
   const idle = window.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 3000 }) : (f) => setTimeout(() => f({ timeRemaining: () => 8 }), 400);
   let lastDone = performance.now();
   const tick = (dl) => { if (!jobs.length) return; const ready = document.body.classList.contains('ready');      // (while the loading screen's still up, any gap counts: nothing's being played yet)
@@ -1121,10 +1127,10 @@ async function sendFresh() {
            // (nothing's let go of while the 3D context is lost: its objects belong to the old one)
     try {
       if (ticks === 1 && window.__ls) { const was = window.__crashStep; window.__ls('food'); if (/^playing/.test(was || '')) window.__crashStep = was; }      // (already playing: a phone that closes the page an hour on isn't 'loading: food')
-      if (ticks === 1 && !renderer.xr.isPresenting) { warmUpload().catch(e => console.warn('warm', e)); return; }
+      if (ticks === 1 && !fivesOn && !renderer.xr.isPresenting) { warmUpload().catch(e => console.warn('warm', e)); return; }
       // (every shader built a beat later, in the background (shaderwarm.js): not in the same moment as every picture and
       // shape going to the chip, with their spare copies still held. Both at once was the peak an iPhone closed the page at)
-      if (ticks === 2 && !renderer.xr.isPresenting) warmAll().catch(e => console.warn('shaders', e));      // (one asked for since, a game's start: that one says when it's all done)
+      if (ticks === 2 && fivesOn) window.__shaderWarm = { skipped: true }; else if (ticks === 2 && !renderer.xr.isPresenting) warmAll().catch(e => console.warn('shaders', e));      // (one asked for since, a game's start: that one says when it's all done)
       if (!released && ticks > 2) { if (!releaseLevelGeometry(levelMeshes, 150)) released = true; }
       { releaseTextures(renderer, scene); releaseLevelCanvases(renderer); }      // (from the first beat: what warmUpload just sent lets go of its spare copy now)
       sweep(scene);
@@ -1155,6 +1161,9 @@ const director = new Director({
   makePropHunt: () => new PropHunt({ scene, room, player, net, mp, words, renderer, camera, items, selfBody: () => selfBody, showBanner: (a, b) => showBanner(a, b), leave: () => leaveGame(), makePuppet: (p) => net.makeAvatar ? net.makeAvatar(p) : null }),
   // SEARCH AND DESTROY (solo with bots, or a room): the whole game lives in snd.js; its bots are drawn like other players
   makeSnd: () => new SearchDestroy({ scene, room, player, net, mp, words, renderer, camera, items, crumbs, director, banner, selfBody: () => selfBody, showBanner: (a, b) => showBanner(a, b), makePuppet: (p) => net.makeAvatar ? net.makeAvatar(p) : null }),
+  // 5-A-SIDE (the cage, solo with bots or a room): the whole game lives in js/fives/index.js, which is only fetched for it
+  makeFives: () => { if (FIVES) return FIVES.start({ scene, room, player, net, mp, renderer, items, director, touch, makePuppet: (p) => net.makeAvatar ? net.makeAvatar(p) : null, leave: () => leaveGame(), again: () => hostNewGame('fives'), pause: () => setPaused(true) });
+    import('./fives/index.js').then(m => m.ready()).then(m => { FIVES = m; if (!gone && director.mode === 'fives' && !director.fives) director.start('fives'); }).catch(e => console.error('fives', e)); return null; },
   hint: (t) => touch.hint(t),
   stageName: () => stageNameOf(G.stage), stageNo: () => G.stage,
   // points that pop bubbles / press board buttons: palms, fingertips and held food
@@ -1551,10 +1560,11 @@ const PAUSE_MODES = {
   imposter: ['\uE019', 'IMPOSTER · 1 IMPOSTER', 'Multiplayer: do your jobs, find the imposter, vote them out'],
   imposter2: ['\uE019', 'IMPOSTER · 2 IMPOSTERS', 'Multiplayer: two imposters among you (7+ players)'],
   boss: ['\uE022', 'BOSS FIGHT', 'A giant mate: eat to power up, throw food to bring them down'],      // (BOSS FIGHT)
+  fives: ['\uE08E', '5-A-SIDE', 'Five a side in the cage: pass, shoot, nutmeg, eat a pie'],      // (5-A-SIDE)
   prophunt: ['\uE01C', 'PROP HUNT', 'Multiplayer: hide as a keg, a bin, a gnome... seekers find them'],      // (PROP HUNT)
   snd: ['\uE026', 'SEARCH & DESTROY', 'Multiplayer: two teams, one bomb: buy a gun, plant or defuse the bomb'],      // (SEARCH AND DESTROY)
 };
-const PLACE_GAMES = { pub: ['everyone', 'runpub1', 'runpub', 'runpub3', 'imposter', 'imposter2', 'boss', 'prophunt', 'snd', 'bulkoff', 'bulkoff2', 'bulkoffr', 'roam', 'roam0'], bedroom: ['everyone', 'bulkoff', 'bulkoff2', 'bulkoffr', 'roam', 'roam0'], shop: ['sweep', 'prophunt', 'snd', 'roam', 'roam0'], garden: ['bbq', 'boss', 'prophunt', 'snd', 'roam', 'roam0'], restaurant: ['date', 'roam', 'roam0'] };
+const PLACE_GAMES = { pub: ['everyone', 'runpub1', 'runpub', 'runpub3', 'imposter', 'imposter2', 'boss', 'prophunt', 'snd', 'bulkoff', 'bulkoff2', 'bulkoffr', 'roam', 'roam0'], bedroom: ['everyone', 'bulkoff', 'bulkoff2', 'bulkoffr', 'roam', 'roam0'], shop: ['sweep', 'prophunt', 'snd', 'roam', 'roam0'], garden: ['bbq', 'boss', 'prophunt', 'snd', 'roam', 'roam0'], restaurant: ['date', 'roam', 'roam0'], cage: ['fives'] };
 const modeTitle = () => { const m = director.fullMode; return (PAUSE_MODES[m] && PAUSE_MODES[m][1]) || (m === 'classic' ? 'CLASSIC' : m === 'intervention' ? 'THE SQUAD' : (m || '').toUpperCase()); };
 // GAME MODE (pause menu): the title menu's game picker (menu.js makePicker): the same 4:3 game cards, its choices
 // (the night, the players, the bots) and START in the panel under it. A guest's START asks the host for it instead
@@ -1805,11 +1815,11 @@ function frame(simDt) {
   chatUI.update(); music.update(Math.min(0.05, 1 / 60)); tvs.update(1 / 60); pauseEl.classList.toggle('playing', !!(music.state.playing && music.state.key));
   if (renderer.xr.isPresenting && simDt == null) { vrMenuButtons(); vrEmote.update(); vrDev.update(1 / 60); }
   if (paused && simDt == null && net.connected) { if (renderer.xr.isPresenting) { vrPause.open(); vrPause.update(1 / 60); } }
-  else if (paused && simDt == null) { clock.getDelta(); if (renderer.xr.isPresenting) { vrPause.open(); vrPause.update(1 / 60); } renderer.render(scene, camera); return; }    // frozen until RESUME
+  else if (paused && simDt == null) { clock.getDelta(); if (director.fives) director.fives.resting(); if (renderer.xr.isPresenting) { vrPause.open(); vrPause.update(1 / 60); } renderer.render(scene, camera); return; }    // frozen until RESUME
   fpArms.hide();      // (your first-person arms: only in a frame that poses them, just before it's drawn, below)
   const rawDt = simDt ?? Math.min(clock.getDelta(), 0.05), dt = juice.scale(rawDt);      // (hit-stop and slow-mo: juice.js)
   juice.update(rawDt);
-  try { selfBodyUpdate(dt); } catch (e) { if (!selfBodyErrs++) { window.__crash && window.__crash('frame', e, { where: 'self body' }); console.warn('self body', e); } }      // (with the real frame time: a fixed 1/60 made your own body's emotes run slow and its physics bodies run away)
+  if (!director.fives) try { selfBodyUpdate(dt); } catch (e) { if (!selfBodyErrs++) { window.__crash && window.__crash('frame', e, { where: 'self body' }); console.warn('self body', e); } }      // (with the real frame time: a fixed 1/60 made your own body's emotes run slow and its physics bodies run away)
   time += dt;
   // (the game that's on, told to the menu when it changes, for the page's address or the room's mark: a page Safari loads
   // again comes back into this place and game, menu.js __gameNow. The warm-up counts as the game that's coming)
@@ -1832,6 +1842,8 @@ function frame(simDt) {
     renderer.render(scene, menuCam);
     return;
   }
+
+  if (director.fives) { fivesFrame(dt, simDt); return; }      // (5-A-SIDE: just the match, the place and the weather. None of the food, bodies and physics of the other games)
 
   // growth tween (0.6s elastic "boing")
   if (G.scaleT < 1) {
@@ -2007,6 +2019,15 @@ function frame(simDt) {
   if (simDt == null) { if (shopV < 1) { fpHide(view); bodyHide(view, Character.ALL, selfBody && selfBody.c); try { renderer.render(scene, view); } finally { fpShow(); bodyShow(); } } if (shopV > 0) try { director.snd.shopDraw(renderer, shopV < 1); } catch (e) { console.warn('shop', e); } }      /* (__devCam: developer mode MODELS camera) */      // (Imposter's replay, the BOSS FIGHT entrance and a PROP HUNT hider's view of their prop have their own cameras)
   for (const gr of cineHid) gr.visible = true;
   learnShader();      // (a shader built during play: remember its kind, so next time it's built up front)
+}
+// 5-A-SIDE's frame (js/fives/index.js): the room's words, the match, the place, drawn through the match's own camera (not at all
+// while one of its full screens covers everything)
+function fivesFrame(dt, simDt) {
+  const f = director.fives; net.update(dt, player, G, scene); mp.update(dt); director.update(dt, ctx); room.update(dt); const cam = f.viewCam(), hid = f.covered; weather.update(dt, cam);
+  G.fpsFrames++; G.fpsT += dt; if (G.fpsT >= 1) { G.fps = Math.round(G.fpsFrames / G.fpsT); G.fpsFrames = 0; G.fpsT = 0; }
+  cam.updateMatrixWorld(); _a.setFromMatrixPosition(cam.matrixWorld); _c.set(0, 0, -1).transformDirection(cam.matrixWorld); _b.set(0, 1, 0).transformDirection(cam.matrixWorld); setListener(_a, _c, _b);
+  try { quality.frame(simDt, hid || paused || f.still, cam); } catch (e) { console.warn('quality', e); }
+  if (simDt == null && !hid) renderer.render(scene, cam); learnShader();
 }
 // your own emote, on a phone or a computer: the camera swings round in front of you so you can watch your character do
 // it (your own head shows while it does), then eases back to your eyes when it's done. While it plays you can move it
@@ -2921,7 +2942,7 @@ function exitGame(to = 'title', o = {}) {
   const took = window.__lastExit = {}, step = (k, f) => { const t0 = performance.now(); try { f(); took[k] = Math.round(performance.now() - t0); } catch (e) { console.warn('leaving the game: ' + k, e); try { window.__crash && window.__crash('caught', e, { where: 'leaving the game: ' + k }); } catch (er) {} } };
   step('loop', () => { renderer.setAnimationLoop(null); FRAMES.on = false; while (FRAMES.q.length) FRAMES.next(); }); step('tune', titleAhead);      // (the menus' tune, if the game let go of it: audio.js)
   step('vr', () => { const s = renderer.xr.getSession(); if (s) s.end().catch(() => {}); });
-  step('modes', () => { const d = director; d.running = false; for (const k of ['imposter', 'boss', 'prophunt', 'snd', 'bbqm', 'date']) if (d[k]) { step(k, () => d[k].dispose()); d[k] = null; }
+  step('modes', () => { const d = director; d.running = false; for (const k of ['imposter', 'boss', 'prophunt', 'snd', 'fives', 'bbqm', 'date']) if (d[k]) { step(k, () => d[k].dispose()); d[k] = null; }
     if (d.runpub) { step('runpub', () => d.runpub.cleanup()); d.runpub = null; } });
   step('cast', () => { for (const c of cast.slice(1)) step('cast ' + c.id, () => c.dispose()); cast.length = 1; step('tommy', () => tommy.dispose()); Character.ALL.clear(); });
   step('self', () => { if (selfBody) { selfBody.dispose(); selfBody = null; } });
@@ -2939,6 +2960,7 @@ function exitGame(to = 'title', o = {}) {
   step('graphics', () => { window.__lastScene = new WeakRef(scene); window.__lastFree = freeGame([scene, camera, banner, director.receipt, menuCam, thirdCam], [...renderer.__rtUsed], renderer); renderer.__rtUsed.clear();
     const all = []; scene.traverse(x => all.push(x)); for (const x of all) if (x !== scene) x.removeFromParent(); scene.background = null; scene.environment = null; renderer.renderLists.dispose(); });
   step('canvas', () => { renderer.domElement.style.display = 'none'; });
+  step('place', () => { if (room.drop) room.drop(); });
   step('page', () => { window.__lastLife = window.__life.end(); });
   GAME.exit = null; GAME.busy = false; hurry(false); window.__gameOn = false;
   step('menu', () => { if (window.__menuBack) window.__menuBack(to, o); });

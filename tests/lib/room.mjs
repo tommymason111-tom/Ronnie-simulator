@@ -31,6 +31,7 @@ const SUB = { bulkoff: 'eatoff', bulkoffr: 'eatoff', imposter: 'imposter', impos
 export async function pickGame(H, place, mode, go = true) {
   await ev(H, () => document.querySelector('#room-go').click()); await sleep(300);
   await ev(H, (pl) => { document.querySelector(`.scene[data-id="${pl}"]`).click(); document.querySelector('.screen[data-s="place"] .bigbtn').click(); }, place); await sleep(400);
+  if (await ev(H, () => !!document.querySelector('.screen.on[data-s="ready"]'))) { if (go) await ev(H, () => document.getElementById('go').click()); return; }      // (a place with the one game: no choosing)
   const card = SUB[mode] || mode;
   for (let k = 0; k < 4 && !(await ev(H, (m) => { const f = document.querySelector(`.flip[data-id="${m}"]`); return f && f.classList.contains('sel'); }, card)); k++) { await ev(H, (m) => document.querySelector(`.flip[data-id="${m}"]`).click(), card); await sleep(300); }
   if (SUB[mode]) await ev(H, (m) => document.querySelector(`#mode-grid .mp-step [data-v="${m}"]`).click(), mode);

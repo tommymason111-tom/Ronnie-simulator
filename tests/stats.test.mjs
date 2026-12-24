@@ -67,6 +67,11 @@ async function serverPart(C) {
       JSON.stringify({ t: 'stats', m: 'STAT-6', mode: '__proto__', rows: [{ id: B.pid, fc: B.id, k: 1 }] }), JSON.stringify({ t: 'stats', m: 'STAT-7', mode: 'snd', rows: { id: B.pid } }), JSON.stringify({ t: 'stats', m: 'STAT-8', mode: 'snd', rows: [null, 1, 'x', [], { id: 5, fc: 7 }] })]) {
       try { await say(sA, m); } catch (e) { C.ok(false, 'a nonsense report threw: ' + e.message); } }
     C.ok((await st(B)).snd.g === 1, 'a nonsense report counted');
+    // 5-a-side: a match's numbers, each cut to what a match can hold, and its boards
+    C.ok(JSON.parse(sA.got[0]).fives === 1, 'the welcome should say the room takes 5-a-side');
+    await tick(46000); await say(sA, { t: 'stats', m: 'STAT-F', mode: 'fives', rows: [{ id: A.pid, fc: A.id, w: 1, gl: 3, as: 1, mg: 999, mvp: 1 }, { id: B.pid, fc: B.id, gl: 1, sv: 4, dunk: 9 }] });
+    { const x = (await st(A)).fives, y = (await st(B)).fives; C.ok(x && x.g === 1 && x.w === 1 && x.gl === 3 && x.as === 1 && x.mg === 40 && x.mvp === 1 && y && y.g === 1 && !y.w && y.gl === 1 && y.sv === 4 && !('dunk' in y), `5-a-side: ${JSON.stringify([x, y])}`);
+      for (const [bk, v] of [['fv_w', 1], ['fv_gl', 3], ['fv_mg', 40]]) { const d = (await fr({ a: 'board', k: A.k, b: bk })).j; C.ok(d && d.ok && d.top[0] && d.top[0].v === v, `the ${bk} board: ${JSON.stringify(d).slice(0, 200)}`); } }
     // Imposter: who was who
     await tick(46000);
     await say(sA, { t: 'stats', m: 'STAT-9', mode: 'imposter', rows: [{ id: A.pid, fc: A.id, imp: 1, w: 1, ik: 3 }, { id: B.pid, fc: B.id, w: 0, jobs: 6 }, { id: Cc.pid, fc: Cc.id, w: 1, jobs: 2 }] });
@@ -175,6 +180,7 @@ async function uiPart(C, b) {
       const n1 = net(); out.ok = reportGame(n1, 'snd', [{ id: 'pidhost1', w: 1, k: 3 }, { id: 'pidg1', k: 2, d: -1 }, { id: 'pidg2', k: 9 }, { id: 'bot1', k: 4 }]); out.sent = n1.sent[0];
       out.guest = reportGame(net({ host: false }), 'snd', [{ id: 'pidg1', k: 1 }]); out.old = reportGame(net({ statsOk: false }), 'snd', [{ id: 'pidg1', k: 1 }]); out.solo = reportGame(null, 'snd', [{ id: 'x' }]); out.roam = reportGame(net(), 'roam', [{ id: 'pidg1' }]);
       sessionStorage.setItem('rs_dev', '1'); out.dev = reportGame(net(), 'snd', [{ id: 'pidg1', k: 1 }]); sessionStorage.removeItem('rs_dev');
+      out.fvOld = reportGame(net(), 'fives', [{ id: 'pidg1', gl: 1 }]); out.fvNew = reportGame(net({ statsFives: true }), 'fives', [{ id: 'pidg1', gl: 1 }]);      // (5-a-side: only a server that says it takes it)
       window.__fakes = {}; out.fakes = reportGame(net(), 'snd', [{ id: 'pidg1', k: 1 }]); delete window.__fakes;
       window.RSFriends.state.me.u = ''; const n2 = net(); reportGame(n2, 'snd', [{ id: 'pidhost1', k: 3 }, { id: 'pidg1', k: 2 }]); out.noname = n2.sent[0]; window.RSFriends.state.me.u = 'Big_Ron';
       // the modes' own ends
@@ -196,6 +202,7 @@ async function uiPart(C, b) {
     });
     const rows = (m) => (m && m.rows ? m.rows.map(r => Object.entries(r).map(([k, v]) => k + v).join('')).join('|') : String(m));
     C.ok(rg.ok && rg.sent && rg.sent.t === 'stats' && rg.sent.mode === 'snd' && /^ROOM-/.test(rg.sent.m) && rows(rg.sent) === 'idpidhost1fcHOSTAAw1k3|idpidg1fcGUESTAk2', `reportGame (only players with a username, the numbers kept): ${JSON.stringify(rg.sent)}`);
+    C.ok(rg.fvOld === false && rg.fvNew === true, `5-a-side: an older server was sent it, or one that takes it wasn't: ${rg.fvOld} ${rg.fvNew}`);
     C.ok(!rg.guest && !rg.old && !rg.solo && !rg.roam && !rg.dev && !rg.fakes && rows(rg.noname) === 'idpidg1fcGUESTAk2', `reportGame sent from a guest / an old server / no room / free roam / developer mode / fake players, or a host with no username: ${JSON.stringify(rg)}`);
     C.ok(rows(rg.snd) === 'idpidhost1fcHOSTAAw1k4d1hs2as1pl1mvp1|idpidg1fcGUESTAk1d3df1', `S&D's end (the bot has no username): ${rows(rg.snd)}`);
     C.ok(rows(rg.imp) === 'idpidhost1fcHOSTAAjobs2|idpidg1fcGUESTAimp1w1ik1|idpidg2fcGUESTBjobs1', `Imposter's end: ${rows(rg.imp)}`);

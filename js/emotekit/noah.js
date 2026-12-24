@@ -54,12 +54,13 @@ const aimMix = (r, n, a, b, k) => { const x = lerp(a[0], b[0], k), y = lerp(a[1]
 // chest, face), his knees, toes and soles, whichever is lowest now
 const FRONT = new WeakMap();
 function fronts(em) {
-  const r = em.c.rag, geo = r.mesh && r.mesh.geometry; let c = geo && FRONT.get(geo); if (c) return c;
+  const r = em.c.rag, geo = r.mesh && r.mesh.geometry, key = geo && geo.attributes.position; let c = key && FRONT.get(key); if (c) return c;      // (noted by its points: the same ones seen through the stand-in the emotes are made ahead on)
   const D2 = defs(r), kH = em.kH, pos = geo && geo.attributes.position, best = {}, put = (k, x, y, z, score) => { if (!best[k] || score > best[k].s) best[k] = { s: score, v: new THREE.Vector3(x, y, z) }; };
+  const pa = D2.pelvis.a.y - 0.04 * kH, pb = D2.pelvis.b.y, ha = D2.head.a.y, hz = D2.head.a.z + 0.05 * kH, LG = ['L', 'R'].map(S => { const d = D2['lLeg' + S]; return { S, a: { x: d.a.x, y: d.a.y }, b: { x: d.b.x, y: d.b.y } }; });      // (read once: this goes over every point of him)
   if (pos) for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-    if (Math.abs(x) < 0.12 * kH) { const part = y < D2.pelvis.a.y - 0.04 * kH ? null : y < D2.pelvis.b.y ? 'pelvis' : y < D2.head.a.y ? 'chest' : 'head'; if (part) put(part, x, y, z, z);
-      if (part === 'head' && z > D2.head.a.z + 0.05 * kH) put('chin', x, y, z, -y); }
-    for (const S of ['L', 'R']) { const a = D2['lLeg' + S].a, b = D2['lLeg' + S].b; if (Math.abs(x - a.x) > 0.1 * kH) continue;
+    if (Math.abs(x) < 0.12 * kH) { const part = y < pa ? null : y < pb ? 'pelvis' : y < ha ? 'chest' : 'head'; if (part) put(part, x, y, z, z);
+      if (part === 'head' && z > hz) put('chin', x, y, z, -y); }
+    for (const { S, a, b } of LG) { if (Math.abs(x - a.x) > 0.1 * kH) continue;
       if (Math.abs(y - a.y) < 0.05 * kH) put('knee' + S, x, y, z, z);
       if (Math.abs(y - (a.y + b.y) / 2) < 0.05 * kH) put('shin' + S, x, y, z, z); } }
   c = { pts: [], feet: [] };
@@ -76,7 +77,7 @@ function fronts(em) {
     const ball = fa && fa.ball != null ? fa.ball : F.toe - 0.06 * kH, sole = bins.reduce((m, v) => (v && v.y < m ? v.y : m), Infinity);
     for (const v of bins) if (v) c.feet.push([S, v, v.z > ball + 0.005 ? new THREE.Vector3(v.x, sole + 0.015 * kH, ball) : null]);
     if (!bins.some(Boolean)) for (const [y, z] of [[minY, F.heel + 0.012], [minY, F.toe - 0.012]]) c.feet.push([S, new THREE.Vector3(F.x, y, z)]); }
-  if (geo) FRONT.set(geo, c); return c;
+  if (key) FRONT.set(key, c); return c;
 }
 export function over(r, a) { if (!a) return; _q.setFromAxisAngle(X, a); for (const k in r.pose) r.pose[k].premultiply(_q); }
 // his lowest point now (belly, chest, face, knees, shins, heels or toes), the body's bob `bob` on top of this frame's

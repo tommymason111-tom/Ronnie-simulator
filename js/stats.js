@@ -8,7 +8,7 @@
 // prophunt.js hostOver, modes.js end and rankedEnd).
 
 // the director's mode -> what it's counted as
-const OF = { snd: 'snd', imposter: 'imposter', imposter2: 'imposter', prophunt: 'prophunt', boss: 'boss', bulkoffr: 'eatoff', everyone: 'squad',
+const OF = { snd: 'snd', imposter: 'imposter', imposter2: 'imposter', prophunt: 'prophunt', boss: 'boss', fives: 'fives', bulkoffr: 'eatoff', everyone: 'squad',
   runpub: 'runpub', runpub1: 'runpub', runpub3: 'runpub', bbq: 'bbq', sweep: 'sweep', date: 'date' };
 export const statMode = (mode) => (typeof mode === 'string' && Object.prototype.hasOwnProperty.call(OF, mode) ? OF[mode] : null);
 // developer mode, or fake players about: nothing counts
@@ -19,6 +19,7 @@ export function devLike() {
 // rows: [{ id: the player's id in the room, w: 1 if they won, and the mode's own numbers }] -> true if it was sent
 export function reportGame(net, mode, rows) {
   const sm = statMode(mode); if (!sm || !net || net.status !== 'on' || !net.host || !net.statsOk || devLike()) return false;
+  if (sm === 'fives' && !net.statsFives) return false;      // (a server from before 5-A-SIDE: not asked. Everybody's own numbers are kept on their own phone all the same: progress.js)
   const F = window.RSFriends, mine = F && F.code && F.state && F.state.me && F.state.me.u ? F.code() : '';      // (yours: only with a username)
   const fcOf = (id) => (id === net.id ? mine : ((net.players && net.players.get(id)) || {}).fc || '');
   const out = [], seen = new Set();

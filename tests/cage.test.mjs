@@ -1,0 +1,32 @@
+// THE CAGE (js/levels/cage.js), the place by itself: how many draws, triangles and MB, and how long each step of putting it up holds the page.
+// LIMITS are the brief's (docs/fives.md); PIC=file.webp PICS="x,y,z,tx,ty,tz,mood;..." draws it
+import fs from 'fs'; import path from 'path';
+import { launch, checker, ROOT, TYPES } from './lib/game.mjs';
+const LIMITS = { draws: 25, tris: 60000, mb: 40, step: 60, all: 400 };
+export async function cagePage(b, width = 390, height = 844, dsf = 1, init = null) {
+  const ctx = await b.newContext({ viewport: { width, height }, deviceScaleFactor: dsf }), p = await ctx.newPage(); p.errors = []; p.on('pageerror', e => p.errors.push(e.message)); p.on('console', m => { if (m.type() === 'error' || /THREE\.WebGLProgram/.test(m.text())) p.errors.push(m.text().slice(0, 900)); }); if (init) await p.addInitScript({ content: init });
+  const map = /<script type="importmap">[^]*?<\/script>/.exec(fs.readFileSync(ROOT + '/index.html', 'utf8'))[0], NM = ROOT + '/tests/node_modules/';
+  await p.route('**/*', (r) => { const u = r.request().url(); if (u.startsWith('blob:') || u.startsWith('data:')) return r.fallback(); if (u === 'http://game.local/__cage') return r.fulfill({ contentType: 'text/html', body: `<!doctype html><style>body{margin:0;background:#000}</style>${map}<script type="module" src="./__cagerig.js"></script>` });
+    const f = u.startsWith('http://game.local/__cagerig.js') ? ROOT + '/tests/lib/cagerig.js' : u.startsWith('https://cdn.jsdelivr.net/npm/three@0.170.0/') ? NM + 'three/' + u.split('three@0.170.0/')[1].split('?')[0] : u.startsWith('https://cdn.jsdelivr.net/npm/cannon-es') ? NM + 'cannon-es/dist/cannon-es.js' : u.startsWith('http://game.local/') ? path.join(ROOT, u.slice(18).split('?')[0]) : null;
+    if (f && fs.existsSync(f)) return r.fulfill({ body: fs.readFileSync(f), contentType: TYPES[path.extname(f)] || 'application/octet-stream' }); return r.abort(); });
+  await p.goto('http://game.local/__cage'); await p.waitForFunction(() => window.rigReady, null, { timeout: 60000 }).catch(() => { throw new Error('the cage never loaded: ' + p.errors.join(' | ')); }); return p;
+}
+export default async function () {
+  const C = checker('cage'), b = await launch();
+  try {
+    const p = await cagePage(b, 390, 844, 1, fs.readFileSync(ROOT + '/tests/lib/glmem.js', 'utf8')), r = await p.evaluate(async () => {
+      const r = await up(), m0 = window.__glmem ? __glmem.tex + __glmem.buf : 0; cage.score(3, 2, 95, ['RON', 'TOM']); dummies([[0, 0, 0xffffff]]); const views = [];
+      for (const v of [[1, 8.5, 11, 0.6, 0, -1.5], [0, 1.7, 3, 0, 1.6, -14], [0, 1.7, -3, 0, 1.6, 14], [14, 9, 20, 0, 0, 0], [0, 8.5, 21, 0, 0, 6, 'rain'], [8, 1.6, 2, -11, 1, 0, 'dusk'], [0, 60, 0.1, 0, 0, 0]]) { look(v); frame(); views.push(frame()); }
+      look([1, 8.5, 11, 0.6, 0, -1.5]); frame(); const P = R.info.programs.length; cage.mood({ rain: true, dusk: true }); cage.lights(false); cage.net(1, 0, 1, 20); cage.score(4, 2, 'FULL'); room.update(0.03); frame(); const late = R.info.programs.length - P;
+      // (junk said to it, and before it's up or after it's gone: nothing thrown)
+      cage.net(NaN, 'x', undefined, null); cage.score(undefined, -4, NaN, [null, 7]); cage.lights(false, 99); cage.lights(true); cage.mood(); cage.follow({ men: [] }); cage.follow(null); room.update(NaN); room.update(5); frame();
+      const at = [...room.colliders].length, nav = !!room.nav.path(-6, -10, 6, 10); dropCage(); cage.net(0, 0, 1, 9); cage.score(1, 1, 1); cage.mood({ rain: true }); room.update(0.1);
+      return { ...r, views, mb: +(m0 / 1e6).toFixed(1), late, at, nav }; });
+    const most = Math.max(...r.views.map(v => v.calls)), tris = Math.max(...r.views.map(v => v.tris)), long = r.steps.slice().sort((a, z) => z.ms - a.ms), sum = r.steps.reduce((a, s) => a + s.ms, 0);
+    console.log(`  cage: ${most} draws, ${tris} triangles at most, ${r.mb}MB on the chip; ${r.steps.length} steps, ${sum.toFixed(0)}ms in all (${r.all}ms from start to end), longest ${long.slice(0, 4).map(s => `${s.k} ${s.ms}`).join(', ')}`);
+    C.ok(most <= LIMITS.draws + 2, `${most} draws (limit ${LIMITS.draws}, and the test's own person)`); C.ok(tris <= LIMITS.tris, `${tris} triangles (limit ${LIMITS.tris})`); C.ok(r.mb > 1 && r.mb <= LIMITS.mb, `${r.mb}MB on the chip (limit ${LIMITS.mb})`);
+    C.ok(long[0].ms <= LIMITS.step, `${long[0].k} held the page ${long[0].ms}ms (limit ${LIMITS.step})`); C.ok(sum <= LIMITS.all, `${sum.toFixed(0)}ms of steps in all (limit ${LIMITS.all})`); C.ok(!r.late, `${r.late} shaders made in play`); C.ok(r.nav, 'nobody can walk across it'); C.ok(!p.errors.length, 'errors: ' + [...new Set(p.errors)].slice(0, 3).join(' | '));
+    if (process.env.PIC) { const s = await p.evaluate((l) => { window.scene = null; return sheet(l); }, (process.env.PICS || '1,8.5,11,0.6,0,-1.5').split(';').map(v => v.split(','))); fs.writeFileSync(process.env.PIC, Buffer.from(s.png, 'base64')); }
+  } finally { await b.close(); }
+  return C.fails;
+}

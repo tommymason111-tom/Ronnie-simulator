@@ -36,10 +36,10 @@ export default async function () {
     const map = () => p.evaluate(() => ({ cur: (document.querySelector('#place-track .scene.cur') || {}).dataset.id, sign: document.querySelector('.mp-sign').textContent, ths: [...document.querySelectorAll('.mp-th')].filter(t => !t.hidden).length,
       on: (document.querySelector('.mp-th.on') || {}).dataset.id, games: [...document.querySelectorAll('.mp-games li')].map(l => l.textContent), glab: document.querySelector('.mp-games .glab').textContent }));
     let m = await map();
-    C.ok(m.cur === 'pub' && /THE OYSTERFLEET\s*MAP 1 OF 4/.test(m.sign) && m.ths === 4 && m.on === 'pub', `the map picker's sign and strip: ${JSON.stringify(m)}`);
+    C.ok(m.cur === 'pub' && /THE OYSTERFLEET\s*MAP 1 OF 5/.test(m.sign) && m.ths === 5 && m.on === 'pub', `the map picker's sign and strip: ${JSON.stringify(m)}`);
     C.ok(m.games.length === 5 && /^5 GAMES AT THE OYSTERFLEET$/.test(m.glab) && m.games.every(g => /\d–\d+$/.test(g)) && m.games.some(g => /RUN THE PUB/.test(g)), `the map's games menu (with players): ${JSON.stringify(m)}`);
     await p.evaluate(() => document.querySelector('.mp-ar[data-d="1"]').click()); await sleep(500);
-    m = await map(); C.ok(m.cur === 'garden' && /MAP 2 OF 4/.test(m.sign) && m.on === 'garden' && m.games.some(g => /BARBECUE/.test(g)), `the › arrow didn't step the map: ${JSON.stringify(m)}`);
+    m = await map(); C.ok(m.cur === 'garden' && /MAP 2 OF 5/.test(m.sign) && m.on === 'garden' && m.games.some(g => /BARBECUE/.test(g)), `the › arrow didn't step the map: ${JSON.stringify(m)}`);
     // the next map peeks in on the right behind the frame (small, faded), the last one on the left; none at the ends; clear of the sign, strip and text
     const peek = () => p.evaluate(() => { const g = ['.l', '.r'].map(c => document.querySelector('.mp-ghost' + c)), fr = document.querySelector('.mp-frame').getBoundingClientRect(), vis = g.filter(x => !x.hidden),
       out = { ids: g.map(x => x.hidden ? '-' : x.dataset.id), vis: vis.length, bad: [] };
@@ -60,11 +60,11 @@ export default async function () {
     await swipe(120); m = await map(); C.ok(m.cur === 'garden', `a swipe back didn't step back: ${m.cur}`);
     await p.keyboard.press('ArrowLeft'); await sleep(400); m = await map(); C.ok(m.cur === 'pub', `the arrow key didn't step the map: ${m.cur}`);
     await p.evaluate(() => document.querySelector('.mp-th[data-id="restaurant"]').click()); await sleep(400); m = await map();
-    C.ok(m.cur === 'restaurant' && /MAP 4 OF 4/.test(m.sign), `tapping the strip didn't pick the map: ${JSON.stringify(m)}`);
+    C.ok(m.cur === 'restaurant' && /MAP 4 OF 5/.test(m.sign), `tapping the strip didn't pick the map: ${JSON.stringify(m)}`);
     await p.evaluate(() => document.querySelector('.mp-th[data-id="pub"]').click()); await sleep(400);
     // THE PLACES' CARDS (howto.js CARD, assets/ink/cards): each map's big card, its thumbnail and FREE ROAM's street are the baked pictures from the
     // loading screens; every file the picker can ask for is there; no canvases beyond the picker's own; nothing's redrawn while nobody on the card moves
-    const files = ['pub', 'garden', 'shop', 'restaurant'].flatMap(i => ['s', 'w', 't', 'x', 'w_life', 't_life', 'x_life'].map(k => i + '_' + k)).concat('pub_b'), gone = files.filter(n => !fs.existsSync(path.join(ROOT, 'assets/ink/cards', n + '.webp')));
+    const files = ['pub', 'garden', 'shop', 'restaurant'].flatMap(i => ['s', 'w', 't', 'x', 'w_life', 't_life', 'x_life'].map(k => i + '_' + k)).concat('pub_b', ['s', 'w', 't', 'x'].map(k => 'cage_' + k)), gone = files.filter(n => !fs.existsSync(path.join(ROOT, 'assets/ink/cards', n + '.webp')));
     C.ok(!gone.length, `cards missing from assets/ink/cards: ${gone}`);
     const md = crypto.createHash('md5'); for (const n of fs.readdirSync(path.join(ROOT, 'assets/ink/cards')).filter(n => n.endsWith('.webp')).sort()) md.update(n).update(fs.readFileSync(path.join(ROOT, 'assets/ink/cards', n)));
     C.ok(fs.readFileSync(path.join(ROOT, 'js/howto.js'), 'utf8').includes(`const CARD_V = '${md.digest('hex').slice(0, 8)}'`), 'the cards have changed but not their addresses (CARD_V in js/howto.js): players would be shown saved old ones. Run node tools/loadcast/bake_cards.mjs');
@@ -76,7 +76,7 @@ export default async function () {
     const big = await p.evaluate(async () => { const out = [], S = { t: [644, 562], w: [754, 472], x: [644, 258] }; for (const id of ['pub', 'garden', 'shop', 'restaurant']) for (const k in S) { const c = document.createElement('canvas'); [c.width, c.height] = S[k];
       for (let i = 0; i < 100 && !(c.__card || '').includes(id + '_' + k + '.webp?v='); i++) { window.__howto.drawArt(c, 'place', id, { t: 1, sel: true }); await new Promise(r => setTimeout(r, 50)); } if (!(c.__card || '').includes(id + '_' + k + '.webp?v=')) out.push(id + '_' + k); } return out; });
     C.ok(!big.length, `big cards that never came: ${big}`);
-    const nCv = await p.evaluate(() => document.querySelectorAll('.screen[data-s="place"] canvas').length); C.ok(nCv <= 12, `the map picker has grown extra canvases: ${nCv}`);
+    const nCv = await p.evaluate(() => document.querySelectorAll('.screen[data-s="place"] canvas').length); C.ok(nCv <= 14, `the map picker has grown extra canvases: ${nCv}`);
     // menu clicks never sound the same twice running (waveform and pitch change each click)
     await p.evaluate(() => { for (let k = 0; k < 30; k++) document.querySelector('.mp-ar[data-d="1"]:not(:disabled)') ? document.querySelector('.mp-ar[data-d="1"]:not(:disabled)').click() : document.querySelector('.mp-ar[data-d="-1"]').click(); });
     const bl = await p.evaluate(() => window.__blipLog.slice()); let same = 0; for (let i = 1; i < bl.length; i++) if (bl[i][0] === bl[i - 1][0] && bl[i][1] === bl[i - 1][1]) same++;
@@ -141,12 +141,12 @@ export default async function () {
     // ---- in a room the solo-only maps are hidden (and counted out)
     await p.evaluate(() => { window.ronnieMP.role = 'host'; document.getElementById('room-go').click(); }); await sleep(1500);
     m = await map(); const shown = await p.evaluate(() => [...document.querySelectorAll('#place-track .scene')].filter(s => s.getClientRects().length && !s.hidden).map(s => s.dataset.id));
-    C.ok(/MAP \d OF 3/.test(m.sign) && m.ths === 3 && !shown.some(id => /bedroom|restaurant/.test(id)), `a room's map picker shows solo-only maps: ${JSON.stringify({ m, shown })}`);
+    C.ok(/MAP \d OF 4/.test(m.sign) && m.ths === 4 && !shown.some(id => /bedroom|restaurant/.test(id)), `a room's map picker shows solo-only maps: ${JSON.stringify({ m, shown })}`);
     C.ok(m.games.length === 8, `a room's games menu at the pub: ${m.games}`);
     { await p.evaluate(() => document.querySelector('.mp-th[data-id="pub"]').click()); await sleep(500); const base = await p.evaluate(rects, MAPQ); for (const id of ['garden', 'shop', 'pub']) { await p.evaluate((id) => document.querySelector(`.mp-th[data-id="${id}"]`).click(), id); await sleep(350);
         const dr = drift(base, await p.evaluate(rects, MAPQ)); C.ok(!dr.length, `a room map ${id}: the layout moved: ${dr.slice(0, 6)} ${JSON.stringify(await p.evaluate(rects, MAPQ))}`); } }
     for (let k = 0; k < 4; k++) await p.evaluate(() => document.querySelector('.mp-ar[data-d="1"]').click());
-    await sleep(300); m = await map(); C.ok(/MAP 3 OF 3/.test(m.sign) && !/BEDROOM|PORTION/.test(m.sign), `stepping a room's maps reached a solo-only one: ${m.sign}`);
+    await sleep(300); m = await map(); C.ok(/MAP 4 OF 4/.test(m.sign) && !/BEDROOM|PORTION/.test(m.sign), `stepping a room's maps reached a solo-only one: ${m.sign}`);
     C.ok(!p.errors.length, 'page errors: ' + [...new Set(p.errors)].slice(0, 3).join(' | '));
     await p.close();
   } finally { await b.close(); }

@@ -9,6 +9,7 @@ rendered from the game's own code and models. If you remake one, keep its size t
 | `wd_*` | the same streets, wide (1920 x 1200, sky cut out) | the same |
 | `tn_*` | the four places, little (360 x 244), for the town map | `python3 tools/home/town.py` |
 | `hi_*`, `hw_*` | the four places from higher up, for more than four in the lobby: upright (1170 x 2532) and wide (1920 x 1200), sky cut out, over the same `sk_*`. The camera, and where the ground is at every distance: `tools/home/high.json` | `tools/home/high.mjs` (`js/loadscene/high.js`) |
+| `st_cage`, `wd_cage`, `hi_cage`, `hw_cage`, `sk_cage`, `tn_cage`, `m_fives` | the same for THE CAGE (5-A-SIDE), and the game's card | `node tools/home/cage.mjs` (drawn there, to the same camera; the squad from `tools/loadcast`) |
 | `m_*` | a picture for each game, in the loading screen's style | `js/loadart.js` people in `js/loadscene` places |
 | `p_*` | the squad, drawn, whole body. **Not used any more** (nobody's a drawing in the lobby since the 3D models): nothing loads them | `js/loadart.js` people |
 | `r_*` | Ronnie, drawn: standing, his three chewing frames, a blink. **Not used any more** either | the same |

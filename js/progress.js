@@ -18,7 +18,7 @@
 //   what's new     RSUI.notify, the 'trophy' class: at the top, clear of everything, and never while an attack's scene is on
 // Tests: tests/trophies.test.mjs
 import { devLike } from './stats.js';
-import { TROPHIES, TIERS } from './trophies.js';
+import { TROPHIES, TIERS, FIRST } from './trophies.js';
 
 // each number: [the most it can ever be, the most in one game, 1: it's a best, not a total]. (server/worker.js REC has the same
 // names and tops, and how fast each can go up: tests/trophies.test.mjs holds the two together)
@@ -26,7 +26,13 @@ export const KEYS = {
   bites: [1e6, 3000], combo: [500, 500, 1], size: [10, 10, 1], veg: [1e5, 500], drinks: [2e5, 800], tvs: [2e4, 100], tommy: [1e5, 500], walk: [5e7, 15000], squad: [1e5, 1],
   runpub: [1e5, 1], served: [5e5, 300], carded: [5e4, 60], fights: [5e4, 60], night: [5000, 5000, 1], sneak: [1e5, 400], raid: [1e5, 300], busted: [1e4, 10],
   ko: [5e4, 20], trolley: [200000, 200000, 1], score: [6000, 6000, 1], eatw: [1e5, 1], impw: [1e5, 1], impi: [1e5, 1], jobs: [1e5, 40],
-  hid: [5e4, 12], finds: [1e5, 60], phw: [1e5, 1], bossw: [1e5, 1], pl: [5e4, 20], df: [5e4, 20] };
+  hid: [5e4, 12], finds: [1e5, 60], phw: [1e5, 1], bossw: [1e5, 1], pl: [5e4, 20], df: [5e4, 20],
+  fvp: [1e5, 1], fvw: [1e5, 1], fvg: [1e5, 30], fva: [1e5, 30], fvm: [1e5, 40], fvs: [1e5, 60],      // (5-A-SIDE: matches, wins, goals, assists, megs, saves)
+  plat: [1, 1, 1] };      // (1: they've had the platinum, for good)
+// (numbers that came after the server did, and which of its versions, its heartbeat's `rec`, first takes them. One that's older would say yes
+// and drop them, so till then they stay here, waiting, and nobody's told)
+const SINCE = { fvp: 2, fvw: 2, fvg: 2, fva: 2, fvm: 2, fvs: 2, plat: 2 }, serverRec = () => { const s = window.RSFriends && window.RSFriends.state; return (s && s.recV) || 1; }, takes = (k) => !(SINCE[k] > serverRec());
+const goes = (x) => ({ n: Object.fromEntries(Object.entries(x.n).filter(([k]) => takes(k))), g: x.g }), stays = (x) => ({ n: Object.fromEntries(Object.entries(x.n).filter(([k]) => !takes(k))), g: {} });
 export const GUN_MAX = [1e5, 1e5, 5e4, 5e4, 5e4, 20];
 const TRACK = { bites: 'bites', combo: 'combo', size: 'size', veg: 'veg', drinks: 'drinks', tvs: 'tvs', tommy: 'tommy', walk: 'walk', served: 'served', carded: 'carded', fights: 'fights', ko: 'ko',
   dnSneak: 'sneak', dnRaid: 'raid', dnBusted: 'busted', sdPlants: 'pl', sdDefuses: 'df' };
@@ -74,7 +80,7 @@ export function add(a, b) {
 const wear = (a, b) => { for (const g in b.wt) if (b.wt[g] > (a.wt[g] || 0)) { a.wt[g] = b.wt[g]; if (b.w[g]) a.w[g] = b.w[g]; else delete a.w[g]; } return a; };
 const some = (x) => !!x && (Object.keys(x.n).length > 0 || Object.keys(x.g).length > 0);
 // one as it's kept on the device: with what the server's still to have (all of it, if it doesn't say)
-const kept = (j) => { const r = clean(j); r.p = j && j.p ? nums(j.p) : nums(r); const b = j && j.b; if (b && /^[a-z0-9]{8}$/.test(b.d) && num(b.q, 1e9)) r.b = { ...nums(b), d: b.d, q: b.q }; return r; };
+const kept = (j) => { const r = clean(j); r.p = j && j.p ? nums(j.p) : nums(r); const b = j && j.b; if (b && /^[a-z0-9]{8}$/.test(b.d) && num(b.q, 1e9)) r.b = { ...nums(b), d: b.d, q: b.q }; r.ed = j && (j.ed & 3) || 0; return r; };
 
 // ---------------------------------------------------------------- what a record has earned
 const gunNums = (r, g) => r.g[g] || [0, 0, 0, 0, 0, 0], did = (a, [i, n]) => a[i] >= n;
@@ -95,8 +101,13 @@ function sums(r) {
   return { kills: s(K), heads: s(H), life: Math.max(0, ...A.map(a => a[L])), camos: GUN_IDS.reduce((t, x) => t + sixOf(r, x), 0), golds: g, dark: g === GUN_IDS.length ? 1 : 0 };
 }
 export function trophies(r = rec()) {
-  const S = sums(r); let all = 0; return TROPHIES.map(t => { const v = t.key === 'all' ? all : own(S, t.key) ? S[t.key] : r.n[t.key] || 0, got = v >= t.n; if (got) all++; return { ...t, got, have: Math.min(v, t.n), need: t.n }; });
+  const S = sums(r); let all = 0; return TROPHIES.map(t => { const v = t.key === 'all' ? all : own(S, t.key) ? S[t.key] : r.n[t.key] || 0, got = v >= t.n; if (got) all++; const kept = t.key === 'all' && !got && !!r.n.plat; return { ...t, got: got || kept, have: kept ? t.n : Math.min(v, t.n), need: t.n }; });
 }
+// the platinum, written down the moment it's got. A record from before it was (r.ed: 1 this device's own has been looked at, 2 the server's first word too)
+// counts with the ones there were then: nobody loses it because there's more to get now
+function platinum(r, bit) {
+  const L = trophies(r), old = bit && !(r.ed & bit) && FIRST.every(id => L.some(t => t.id === id && t.got)); if (bit && !(r.ed & bit)) { r.ed |= bit; dirty = true; }
+  if (!r.n.plat && (old || L.find(t => t.key === 'all').got)) { r.n.plat = 1; r.p.n.plat = 1; dirty = true; } }
 // everything earned, as names: 'telly', 'ketchup:stout'
 const earned = (r) => new Set([...trophies(r).filter(t => t.got).map(t => t.id), ...GUN_IDS.flatMap(g => camosOf(g).filter(id => camoState(g, id, r).got).map(id => g + ':' + id))]);
 
@@ -109,8 +120,8 @@ function load() {
   const id = idNow(); if (id === me && has) return;
   if (!store.by[id]) store.by[id] = kept();
   // (played before anybody had signed in here: what was done is added to the first one who does)
-  if (id && store.by['']) { const r = store.by[id], x = store.by['']; add(r, x); add(r.p, x.p); wear(r, x); delete store.by['']; dirty = true; }
-  me = id; has = earned(store.by[id]); ver++; ask = true; if (dirty) save();
+  if (id && store.by['']) { const r = store.by[id], x = store.by['']; platinum(x, 1); add(r, x); add(r.p, x.p); wear(r, x); delete store.by['']; dirty = true; }
+  platinum(store.by[id], 1); me = id; has = earned(store.by[id]); ver++; ask = true; if (dirty) save();
 }
 export function rec() { load(); return store.by[me]; }
 // (the best somebody's done in one game, on whatever device: 'score', 'trolley'...)
@@ -119,7 +130,7 @@ export const version = () => { load(); return ver; };
 function save() { dirty = false; savedAt = performance.now(); try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
 // the numbers have changed: anything new earned? (quiet: they came from the server, already earned on another phone)
 function changed(quiet) {
-  ver++; dirty = true; const now = earned(store.by[me]), fresh = [...now].filter(x => !has.has(x)); has = now;
+  platinum(store.by[me], 0); ver++; dirty = true; const now = earned(store.by[me]), fresh = [...now].filter(x => !has.has(x)); has = now;
   if (fresh.length && !quiet) { tell(fresh); try { const l = [...new Set([...news(), ...fresh])].slice(-80); localStorage.setItem('rs_recnew', JSON.stringify(l)); } catch (e) {} }
   if (quiet || fresh.length || performance.now() - savedAt > 5000) save(); dispatchEvent(new Event('rs-rec'));
 }
@@ -170,6 +181,7 @@ export function putOn(gun, id) { const r = rec(); if (!own(LADDER, gun) || (id &
 // ---------------------------------------------------------------- said on the screen
 const NAMES = {}; export const nameCamos = (list) => { for (const c of list) NAMES[c.id] = c.name; };      // (js/camos.js has their names)
 function tell(L) {
+  if (document.body && document.body.classList.contains('fives')) return;      // (5-A-SIDE's own screen has the score where these come up: it says so at full time, js/fives/index.js)
   const U = window.RSUI; if (!U || !U.notify) return; const T = Object.fromEntries(TROPHIES.map(t => [t.id, t]));
   for (const x of L) { const [a, b] = x.split(':');
     if (b) U.notify(NAMES[b] || b.toUpperCase(), { cls: 'trophy', key: 'got:' + x, sub: `New camo: ${GUN_SAY[a]}. It's in the locker`, icon: 'target', tier: b === 'gold' ? 'g' : b === 'darkmatter' ? 'd' : 'c' });
@@ -183,7 +195,7 @@ const VISIT = Array.from(crypto.getRandomValues(new Uint8Array(8)), x => 'abcdef
 let batch = 0, ask = true, busy = null, at = -1e9, againT = 0;
 const ready = () => { const F = window.RSFriends; return !!(F && F.api && F.state && F.state.rec && F.state.me && F.state.me.u && F.state.id && F.state.id === idNow() && !devLike()); };
 export async function sync(slow) {
-  if (!ready()) return false; const r = rec(); if (!some(r.p) && !r.b && !ask) return true;
+  if (!ready()) return false; const r = rec(); if (!some(goes(r.p)) && !r.b && !ask) return true;
   const wait = (slow ? 300000 : 45000) - (performance.now() - at); if (slow && wait > 0) return false; if (busy || wait > 0) { if (!againT) againT = setTimeout(() => { againT = 0; sync(); }, Math.max(1000, wait)); return false; }
   return send(r);
 }
@@ -192,11 +204,11 @@ export async function push() { flush(true); if (busy) await busy; return ready()
 function send(r) {
   busy = (async () => {
     at = performance.now(); ask = false; const same = () => store.by[me] === r;
-    if (!r.b && some(r.p)) { r.b = { ...r.p, d: VISIT, q: ++batch }; r.p = { n: {}, g: {} }; save(); }      // (kept, with its number, before it's sent: if the answer never comes it's the same batch again)
+    if (!r.b && some(goes(r.p))) { r.b = { ...goes(r.p), d: VISIT, q: ++batch }; r.p = stays(r.p); save(); }      // (kept, with its number, before it's sent: if the answer never comes it's the same batch again)
     const j = await window.RSFriends.api({ a: 'rec', ...(r.b || {}), w: r.w, wt: r.wt }); if (!j || !j.ok || !j.r) { if (same()) ask = true; return false; }
-    const no = Array.isArray(j.no) ? j.no : [], was = JSON.stringify([r.n, r.g, r.w]), T = clean(j.r);
+    const no = [...(Array.isArray(j.no) ? j.no : []), ...(r.b ? Object.keys(r.b.n).filter(k => !takes(k)) : [])], was = JSON.stringify([r.n, r.g, r.w]), T = clean(j.r);
     if (r.b) { if (no.includes('all')) add(r.p, r.b); else for (const o of ['n', 'g']) for (const k of no) if (own(r.b[o], k)) add(r.p, { n: {}, g: {}, [o]: { [k]: r.b[o][k] } }); delete r.b; }
-    add(T, r.p); r.n = T.n; r.g = T.g; wear(r, T); if (same() && JSON.stringify([r.n, r.g, r.w]) !== was) changed(true); else save(); return true;
+    add(T, r.p); r.n = T.n; r.g = T.g; wear(r, T); platinum(r, 2); if (same() && JSON.stringify([r.n, r.g, r.w]) !== was) changed(true); else save(); return true;
   })().catch(() => false).finally(() => { busy = null; });
   return busy;
 }

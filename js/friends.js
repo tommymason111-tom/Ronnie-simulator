@@ -20,8 +20,8 @@ const I = (n) => (window.Icons ? window.Icons.svg(n) : '');
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ID_RE = /^[A-HJ-NP-Z2-9]{6}$/, UN_RE = /^[A-Za-z0-9_]{3,16}$/;
 const FACES = ['aidan', 'aidanw', 'alfie', 'ben', 'chloe', 'connor', 'dylan', 'ethan', 'harry', 'ian', 'joe', 'lewis', 'noah', 'oliver', 'ronnie', 'tommy'];
-const PLACES = { pub: 'the Oysterfleet', garden: "Lewis's", shop: 'Lidl', restaurant: 'La Grande Portion', bedroom: "Ronnie's bedroom", grid: 'the test grid' };
-const MODES = { everyone: 'The Whole Squad', sweep: 'Supermarket Sweep', bbq: "Ian's Barbecue", date: 'Date Night', eatoff: 'Eat-Off', bulkoff: 'Eat-Off', bulkoff2: 'Eat-Off', bulkoffr: 'Ranked Eat-Off', runpub: 'Run the Pub', runpub1: 'Run the Pub', runpub3: 'Run the Pub', imposter: 'Imposter', imposter2: 'Imposter', boss: 'Boss Fight', prophunt: 'Prop Hunt', snd: 'Search & Destroy', roam: 'Free Roam', roam0: 'Free Roam' };
+const PLACES = { pub: 'the Oysterfleet', garden: "Lewis's", shop: 'Lidl', restaurant: 'La Grande Portion', bedroom: "Ronnie's bedroom", grid: 'the test grid', cage: 'the Cage' };
+const MODES = { fives: '5-a-side', everyone: 'The Whole Squad', sweep: 'Supermarket Sweep', bbq: "Ian's Barbecue", date: 'Date Night', eatoff: 'Eat-Off', bulkoff: 'Eat-Off', bulkoff2: 'Eat-Off', bulkoffr: 'Ranked Eat-Off', runpub: 'Run the Pub', runpub1: 'Run the Pub', runpub3: 'Run the Pub', imposter: 'Imposter', imposter2: 'Imposter', boss: 'Boss Fight', prophunt: 'Prop Hunt', snd: 'Search & Destroy', roam: 'Free Roam', roam0: 'Free Roam' };
 const placeName = (p) => PLACES[p] || '';
 const ago = (t, now) => { const s = Math.max(0, (now - t) / 1000); return !t ? 'a while ago' : s < 90 ? 'just now' : s < 3600 ? Math.round(s / 60) + ' min ago' : s < 86400 ? Math.round(s / 3600) + 'h ago' : Math.round(s / 86400) + 'd ago'; };
 const LS = { get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
@@ -135,7 +135,7 @@ async function hb() {
   clearTimeout(hbT); if (document.hidden) { hbT = setTimeout(hb, 15000); return; }
   lastHb = Date.now(); const before = S.inq.map(p => p.id).join();
   const k0 = myKey(), j = await call({ a: 'hb', c: myChar(), pid: devicePid(), ...doing() }); if (myKey() !== k0) return hb();      // (signed in as somebody else meanwhile: that answer was the last one's)
-  if (j && j.ok) { S.id = j.id; LS.set('rs_fcode', j.id); S.rec = !!j.rec; LS.set('rs_srvin', j.in ? '1' : ''); S.me = j.me || S.me; if (S.me.u || !(noName() || LS.get('rs_uname_want', ''))) LS.set('rs_uname', S.me.u || '');      // (tests, which skip the prompt, set rs_uname themselves: a server with no name for them doesn't wipe it)
+  if (j && j.ok) { S.id = j.id; LS.set('rs_fcode', j.id); S.rec = !!j.rec; S.recV = Number(j.rec) || 0; LS.set('rs_srvin', j.in ? '1' : ''); S.me = j.me || S.me; if (S.me.u || !(noName() || LS.get('rs_uname_want', ''))) LS.set('rs_uname', S.me.u || '');      // (tests, which skip the prompt, set rs_uname themselves: a server with no name for them doesn't wipe it)
     LS.set('rs_mypic', S.me.pic || '');
     S.friends = j.friends || []; S.inq = j.inq || []; S.out = j.out || []; S.bl = j.bl || []; S.now = j.now || Date.now();
     addNotes([...(j.inv || []).map(v => ({ k: 'inv', id: v.f, ...v })), ...(j.nt || []).map(v => ({ ...v, k: 'acc' }))]); await keepFace();
