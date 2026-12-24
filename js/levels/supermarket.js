@@ -923,7 +923,7 @@ function grimeTex() {
     g.save(); g.translate(0, 256);
     for (let i = 0; i < 26; i++) { const rad = 40 + i * 3.2 + r() * 3; g.strokeStyle = `rgba(200,206,212,${0.06 + r() * 0.08})`; g.lineWidth = 1 + r() * 2.5; g.beginPath(); g.arc(128 + (r() - 0.5) * 10, 128 + (r() - 0.5) * 10, rad, r() * 2, 3 + r() * 3); g.stroke(); }
     g.restore();
-  });
+  }, { read: true });
   // (a canvas keeps no colour where it's clear, so the smaller mipmaps would mix the crumbs and marks with black and grey
   // them: the clear parts get each square's own colour here, in a picture of its own, the right way up)
   const d = t.image.getContext('2d').getImageData(0, 0, 512, 512).data, out = new Uint8Array(512 * 512 * 4), BG = [[168, 108, 48], [198, 204, 210], [198, 204, 210], [198, 204, 210]];
