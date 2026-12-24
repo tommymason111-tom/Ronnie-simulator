@@ -254,6 +254,7 @@ export function camoSwatch(id, look = {}) {
       O[o] = Math.min(255, r); O[o + 1] = Math.min(255, q); O[o + 2] = Math.min(255, b); O[o + 3] = 255; } g.putImageData(im, 0, 0); }
   SW.set(id, cv); return cv;
 }
+export const dropSwatch = (id) => SW.delete(id);
 // ---- what the shader asks for: { kind: 1 a picture, 2 a plate, 3 dark matter; cv (a canvas) or data (bytes, bottom row first) }
 export function camoArt(id) {
   if (id === 'darkmatter') return { kind: 3, data: darkMatter() };

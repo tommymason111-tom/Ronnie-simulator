@@ -20,6 +20,7 @@
 import * as THREE from 'three';
 import { heightOf } from './config.js';
 import { sfx, deafen, loadSfx } from './audio.js';
+import { count, flush, sync } from './progress.js';      // (the trophies)
 import { reportGame } from './stats.js';      // (PLAYER STATS, at the end of a game)
 import { Panel, rr, txt } from './impgames.js';
 import { part, merge, vcLambert, box, cyl, sph } from './geo.js';
@@ -580,6 +581,7 @@ export class PropHunt {
     if (!m || typeof m !== 'object') return; this.phase = 'over'; this.overM = m; if (m.tot && typeof m.tot === 'object') this.tot = { ...m.tot }; if (m.stats && typeof m.stats === 'object') this.stats = m.stats;
     for (const id of [...this.props.keys()]) this.dropProp(id); this.g.player.ghost = false; this.blind(false); this.syncPuppets();
     const ranked = this.ranked(), me = ranked.findIndex(r => r.id === this.me); sfx(me === 0 ? 'fanfare' : 'cheer', null, 1);
+    { const s = this.stats && this.stats[this.me]; if (s) { count('finds', s.finds); count('hid', s.survived); } if (me === 0 && ranked[0].pts > 0 && ranked.length > 1) count('phw'); flush(true); sync(); }      // (the trophies)
     this.panel.show(this.resultsScreen(m), { canClose: false });
     if (this.g.renderer.xr.isPresenting) this.g.showBanner('GAME OVER', ranked[0] ? ranked[0].name.toUpperCase() + ' WINS' : '');
   }

@@ -205,6 +205,16 @@ export function wpnMaterial() { return MAT || (MAT = make('weapon', camVals()));
 export function camoMaterial(id) {
   let c = CAMS.get(id); if (c) return c.m; const C = camVals(), m = make('weapon camo ' + id, C); m.envMap = wpnMaterial().envMap; m.envMapIntensity = MAT.envMapIntensity; CAMS.set(id, { m, C, tex: null }); return m;
 }
+// (one nobody's wearing any more: its picture goes, and it's made again if it's asked for)
+export function dropCamoArt(id) { const c = CAMS.get(id); if (!c || !c.tex) return; c.tex.dispose(); c.tex = null; c.C.wCam.value = NONE; c.C.wCamK.value.set(0, 0, 0, 0); }
+// THE LOCKER'S OWN LITTLE RENDERER (js/camopage.js, only while that page's open) draws the same guns: these materials with its
+// light on them. What comes back gives the light back (unless a game's put its own on since) and lets go of that renderer:
+// (mat, tex) are its own handlers for something being thrown away, and left on these, they'd keep the whole of it for good
+export function lendWeapons(env, intensity = 1) {
+  const m0 = wpnMaterial(), was = m0.envMap, k = m0.envMapIntensity, all = () => [m0, ...[...CAMS.values()].map(c => c.m)]; for (const m of all()) { m.envMap = env; m.envMapIntensity = intensity; m.needsUpdate = true; }
+  return (mat, tex) => { for (const m of all()) { if (m.envMap === env) { m.envMap = was; m.envMapIntensity = k; m.needsUpdate = true; } if (mat) m.removeEventListener('dispose', mat); }
+    if (tex) for (const t of [detailTexture(), NONE, ...[...CAMS.values()].map(c => c.tex)]) if (t) t.removeEventListener('dispose', tex); };
+}
 export const camoReady = (id) => { const c = CAMS.get(id); return !!(c && c.tex); };
 export function setCamoArt(id, art, look = {}) {
   camoMaterial(id); const c = CAMS.get(id), { C } = c, [w, h] = look.size || [0.25, 0.125]; if (c.tex) c.tex.dispose();

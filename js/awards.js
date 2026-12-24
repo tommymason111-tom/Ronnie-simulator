@@ -2,11 +2,12 @@
 // fit stamped onto the bottom of your receipt. Each player gets their own (in multiplayer too: the receipt's lines are
 // the host's, the awards are yours). Every award needs you to have actually done the thing; nothing fits, you get the
 // participation medal.
+import { heard, newGame } from './progress.js';      // (and for good: the trophies and the gun camos)
 import { theme, rosette, grain, rr as rrect, FONT } from './menuart.js';
 export const stats = {};
-export function resetAwards() { for (const k in stats) delete stats[k]; stats.t0 = performance.now(); }
-export function track(k, n = 1) { stats[k] = (stats[k] || 0) + n; }
-export function trackMax(k, v) { if (!(stats[k] >= v)) stats[k] = v; }
+export function resetAwards() { for (const k in stats) delete stats[k]; stats.t0 = performance.now(); newGame(); }
+export function track(k, n = 1) { stats[k] = (stats[k] || 0) + n; heard(k, n); }
+export function trackMax(k, v) { if (!(stats[k] >= v)) { stats[k] = v; heard(k, v); } }
 resetAwards();
 
 // [icon, title, joke, how notable (0 = doesn't apply, more = funnier to give)]

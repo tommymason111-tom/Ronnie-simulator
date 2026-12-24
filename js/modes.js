@@ -25,6 +25,7 @@ import { pickVeg, pickJunk, FOODS } from './config.js';
 import { RunPub } from './runpub.js';
 import { SpriteLayer } from './perf.js';
 import { resetAwards, pickAwards, track, drawReceipt } from './awards.js';
+import { count, flush } from './progress.js';
 import { roomNum } from './roomopts.js';
 import { submitScore, postRanked } from './leaderboard.js';
 import { devicePid } from './net.js';
@@ -1185,7 +1186,7 @@ export class Director {
     lines.push(['\uE015 RANKED RESULT', '', 1]); const big = rows.length > 10;      // (a big room: the placings in two columns (awards.js), each with its score and the rating's change)
     for (const r of rows) lines.push([`${r.place}. ${String(r.n).toUpperCase()}${r.pid === me ? ' (YOU)' : ''}`, `${r.s}${r.r != null ? (big ? ` (${r.d >= 0 ? '+' : ''}${r.d})` : ` · ${r.r} (${r.d >= 0 ? '+' : ''}${r.d})`) : ''}`, 1]);
     const k = this.receiptT; this.showReceipt(lines); this.receiptT = k;
-    if (mine) { const o = ['1ST', '2ND', '3RD'][mine.place - 1] || mine.place + 'TH'; this.g.showBanner(mine.place === 1 ? '\uE015 YOU WON THE RANKED EAT-OFF!' : `\uE015 YOU CAME ${o}`, mine.r != null ? `RATING ${mine.r} (${mine.d >= 0 ? '+' : ''}${mine.d})` : 'THE RATINGS AREN\'T SWITCHED ON YET'); sfx(mine.place === 1 ? 'award' : 'notify', null, 0.8); }
+    if (mine) { if (mine.place === 1 && rows.length > 1) { count('eatw'); flush(true); } const o = ['1ST', '2ND', '3RD'][mine.place - 1] || mine.place + 'TH'; this.g.showBanner(mine.place === 1 ? '\uE015 YOU WON THE RANKED EAT-OFF!' : `\uE015 YOU CAME ${o}`, mine.r != null ? `RATING ${mine.r} (${mine.d >= 0 ? '+' : ''}${mine.d})` : 'THE RATINGS AREN\'T SWITCHED ON YET'); sfx(mine.place === 1 ? 'award' : 'notify', null, 0.8); }
   }
   // the awards land one by one, each with a thump: redraw the receipt a few times a second while they come in
   stampAwards(lines, n) {
