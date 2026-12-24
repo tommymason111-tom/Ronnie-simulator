@@ -5,6 +5,7 @@
 import { bakeCore } from './levels/bakecore.js';
 
 export const CORE = bakeCore();      // (the page's own copy)
+export const PACKED = new WeakSet();      // (shapes made ready for the chip already: memory.js packLevel leaves them be)
 // the crew at work on the game that's loading (null: none)
 let now = null;
 export const crewNow = () => now;
@@ -14,11 +15,11 @@ export function letOff() { if (now) now.free(); now = null; CORE.rest(); }
 // (runs in the worker)
 function hand() {
   const C = self.CORE; let B = null, id = 0; const kept = new Map(), now = () => performance.now();
-  self.onmessage = (e) => { const m = e.data; let out = {}, send = []; const t0 = now();
+  self.onmessage = (e) => { const m = e.data; let out = {}, send = []; const t0 = now(), seal = (...a) => { out = B.seal(...a); send = out.A.map(a => a.v.buffer); if (out.index) send.push(out.index.buffer); };
     try {
       if (m.do === 'setup') B = C.baker(m.o);
-      else if (m.do === 'bake') { B.ao(m.p, m.n, m.c, m.counts); if (m.light) { const L = B.light(m.p, m.n); out = { sum: L.sum, cnt: L.cnt, id: ++id }; kept.set(id, [m, L.LA]); } else { out = { p: m.p, n: m.n, c: m.c }; send = [m.p.buffer, m.n.buffer, m.c.buffer]; } }
-      else if (m.do === 'lit') { const [k, LA] = kept.get(m.id); kept.delete(m.id); B.lit(k.c, LA, m.norm); out = { p: k.p, n: k.n, c: k.c }; send = [k.p.buffer, k.n.buffer, k.c.buffer]; }
+      else if (m.do === 'patch') { const L = B.start(m, m.light); if (L) { out = { sum: L.sum, cnt: L.cnt, id: ++id }; kept.set(id, [m, L.LA]); } else seal(m); }
+      else if (m.do === 'seal') { const k = kept.get(m.id); kept.delete(m.id); seal(...k, m.norm); }
       else if (m.do === 'pack') { out.shapes = m.shapes.map(({ A, share }) => ({ index: C.pack(A, share), A })); for (const s of out.shapes) { if (s.index) send.push(s.index.buffer); for (const a of s.A) send.push(a.v.buffer); } send = [...new Set(send)]; }
     } catch (err) { out = { err: String(err && err.stack || err) }; send = []; }
     out.ms = now() - t0; self.postMessage({ n: m.n0, out }, send); };

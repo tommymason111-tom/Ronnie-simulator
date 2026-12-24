@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { letGo, sweepNow } from './letgo.js';
 import { squeeze, squeezePics, canSqueeze } from './astc.js';
-import { CORE, crewNow } from './crew.js';
+import { CORE, crewNow, PACKED } from './crew.js';
 import { late, breath } from './breath.js';
 
 const SEEN = { geo: new Set(), mat: new Set(), tex: new Set() };
@@ -79,8 +79,7 @@ function compact(g) { const { A, share } = partsOf(g), index = CORE.pack(A, shar
 const canPack = (o) => { const g = o.geometry; return !(!g || KEEP.has(g) || (g.userData && g.userData.keepCPU) || o.isSkinnedMesh || (g.morphAttributes && Object.keys(g.morphAttributes).length)); };
 // THE WHOLE LEVEL PACKED BEFORE IT'S FIRST DRAWN (main.js), by the crew (crew.js), with the screen free meanwhile: every
 // shape made small, then marked to be let go of the moment it's sent (releaseLevelGeometry, below, finds it done). The
-// small ones go over in bundles. A list two shapes share is copied, not handed over: the other still needs it
-const PACKED = new WeakSet();
+// small ones go over in bundles, and a level's patches were made ready as they were baked (kit.js bakePatches). A list two shapes share is copied, not handed over: the other still needs it
 export async function packLevel(meshes) {
   const crew = crewNow(), uses = new Map(), G = [];
   for (const o of meshes) { if (late()) await breath(); const g = o.geometry; if (!canPack(o) || PACKED.has(g)) continue; PACKED.add(g);

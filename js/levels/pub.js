@@ -43,6 +43,7 @@ const X = (px) => (px - 600) * S, Z = (py) => (py - 975) * S;
 const KNOWN = new Map([[0xfbfbfb, [5, 0.85]], [0xf8f8f6, [5, 0.75]], [0x7a1f2a, [3, 0.5]], [0x7a1f24, [3, 0.5]], [0xd8b07a, [3, 0.45]], [0xb88e5a, [3, 0.4]],
   [0xeee6d6, [6, 0.12]], [0xf2ecdf, [6, 0.12]], [0xe9dcc6, [6, 0.12]], [0x1a1a1a, [6, 0.35]], [0x111111, [6, 0.35]], [0x222222, [6, 0.35]], [0x161616, [6, 0.4]],
   [0xb8bcc2, [4, 0.6]], [0x8a9098, [4, 0.55]], [0xc8ccd2, [4, 0.65]], [0xd8dce0, [4, 0.8]], [0xc8ccd0, [4, 0.7]], [0x9aa0a6, [4, 0.55]], [0xc9a24a, [4, 0.7]], [0xb87333, [4, 0.6]], [0xd4af37, [4, 0.7]]]);
+const KIND = (hex) => guessKind(hex, KNOWN);      // (what a piece nobody tagged is made of, by its colour)
 const GZ = Z(1645), GZ1 = GZ + 26, GX0 = -10, GX1 = X(1045);          // the beer garden behind the pub (metres)
 const CONS_WIN = [-6.85, -4.1, -1.35, 1.4], WIN_Y0 = 0.75, WIN_Y1 = 2.45;   // the conservatory's windows (centres, sill, head)
 const LANTERN = [-7.9, 8.55, 2.35, 15.5], LANTERN_UP = 0.28, LANTERN_RISE = 1.25;   // the conservatory's glass roof lantern: the hole in the ceiling [x0, z0, x1, z1], its upstand, and the pitch up to the ridge
@@ -2804,6 +2805,7 @@ export async function buildPub(scene) {
       for (const [x0, x1, z] of [[WX0 - 0.3, CX0, GZ], [CX1, GX1 + 0.3, GZ], [CX0 - 0.1, CX1 + 0.1, GZ]]) { const r = m.clone(); r.geometry = new THREE.PlaneGeometry(x1 - x0, 4.2); { const u = r.geometry.attributes.uv; for (let i = 0; i < u.count; i++) u.setX(i, u.getX(i) * (x1 - x0) / (GX1 - B.x0 + 0.6)); }      /* (the tiles their own size: the whole roof's 16 across squeezed into each short piece) */ r.position.set((x0 + x1) / 2, H + 3.9 + 1.2, z - 1.6); scene.add(r); } }
     if (late()) await breath(); k.box(1.9, 0.08, 0.94, (2.93 + 4.63) / 2, 2.55, GZ + 0.58, 0x1a1a1a); for (const sd of [-1, 1]) k.box(0.05, 0.05, 1.0, (2.93 + 4.63) / 2 + sd * 0.9, 2.45, GZ + 0.55, 0x1a1a1a, { rot: [0.5, 0, 0] });   // a canopy over the door
     k.lamp(2.6, 2.3, GZ + 0.2, 0xfff0d0, 0.06); k.lamp(5.0, 2.3, GZ + 0.2, 0xfff0d0, 0.06);
+    await k.putAway(KIND);      // (nothing moves what's been made so far again: put away small, crate.js)
     // (everything from here on is laid out the other way round, then mirrored so the river is on the right as you walk out)
     const mark = { p: k.parts.length, c: k.colliders.length, b: k.blockers.length, s: k.spawns.length, l: (k.lights || []).length, o: scene.children.length, r: (k.boxRec || []).length,
       fo: (k.foliage || []).length, lamps: new Map([...(k.lamps || new Map())].map(([c, l]) => [c, l.length])), halos: k.halos ? k.halos.list.length : 0, pools: k.pools ? k.pools.list.length : 0, cd: leafCards(k).length, inst: new Map([...(k.inst || new Map())].map(([key, v]) => [key, v.list.length])) };
@@ -3195,7 +3197,7 @@ export async function buildPub(scene) {
     if (late()) await breath(); mirrorGarden(k, scene, mark, GX0 + GX1);
     if (late()) await breath(); for (const [x, z, a, brand] of barFonts) fontBadge(k, [GX0 + GX1 - x, 1.42, z + DW], -a, brand);      // (where the garden's turning and moving back took the bar)
     if (late()) await breath(); patio = takePatio(k, scene, patioMark);
-    if (late()) await breath(); buildLake(k, scene);
+    if (late()) await breath(); buildLake(k, scene); await k.putAway(KIND);
   }
   // ---------------- the walls: dark wood skirting, embossed burgundy anaglypta to the dado, a dark dado rail,
   // cream damask paper above, a moulded cornice, and old framed pictures here and there (never on top of a sign)
@@ -3294,8 +3296,8 @@ export async function buildPub(scene) {
       paper(f, a0, a1, 0.15, WIN_Y0 - 0.045 - 0.15, 0.004, lower, 0.5); runFace(f, a0, a1, 0, PROF.skirt, SKC, KW, 0.45);
       paper(f, a0, a1, WIN_Y1, H - 0.15 - WIN_Y1, 0.003, upper, 0.6); runFace(f, a0, a1, H - 0.15, PROF.cornice, CORC, KP, 0.25); }
   }
-  const diningTables = []; await buildRestaurant(k, scene, { chairsAt, tables: diningTables });
-  if (late()) await breath(); await buildCarPark(k, scene, { brick: oldBrickTex() });
+  const diningTables = []; await buildRestaurant(k, scene, { chairsAt, tables: diningTables }); await k.putAway(KIND);
+  if (late()) await breath(); await buildCarPark(k, scene, { brick: oldBrickTex() }); await k.putAway(KIND);
   // the pub's outside, from the photo of the real Oysterfleet (see oysterExterior.js): soft orange-red brick on every
   // wall that faces out, up to where the black weatherboarding of the floors above starts
   const ceiled = (x, z) => CEIL.some(P => inPoly(P, x, z)) || LOW.some(n => inPoly(REST[n], x, z)) || (KITCHEN_W.length > 2 && inPoly(KITCHEN_W, x, z));      // (under the ceiling: see above)
@@ -3387,7 +3389,7 @@ export async function buildPub(scene) {
   groundPatch(k, { x0: -120, z0: -90, x1: 120, z1: 150, y: -0.33, step: 3, amp: 0.16, bias: 0, wave: 7, seed: 41, edge: 0, kind: 'rough', tile: 1.6,
     flat: [{ x0: -60, z0: 14, x1: -8, z1: 64, pad: 4 }, { x0: REST_BOUNDS.x0, z0: 2.5, x1: GX0 + 0.05, z1: 34, pad: 3 }] });
   if (late()) await breath(); backLand(k, scene);
-  if (late()) await breath(); await tagAll(k, (hex) => guessKind(hex, KNOWN));      // (every part says what it's made of: surface.js; the ones built with sp() already do)
+  if (late()) await breath(); await tagAll(k, KIND);      // (every part says what it's made of: surface.js; the ones built with sp() already do)
   if (late()) await breath(); const room = await k.finish({
     name: 'The Oysterfleet',
     sky: 0xffe2c0, ground: 0x5e4032, hemiI: 1.4, sun: 0xffe8c8, sunI: 0.6, sunPos: [-6, 10, 5], ambient: 0.26,

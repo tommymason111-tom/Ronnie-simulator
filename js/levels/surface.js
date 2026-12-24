@@ -15,6 +15,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { part, merge, vcLambert } from '../geo.js';
 import { quality } from '../quality.js';
+import { isPut } from './crate.js';
 import { late, breath } from '../breath.js';
 
 export const PLAIN = 0, WOOD = 1, FABRIC = 2, LEATHER = 3, METAL = 4, GLAZE = 5, PAINT = 6, STONE = 7;
@@ -40,8 +41,8 @@ export function sp(geo, color, kind, pos = [0, 0, 0], rot = [0, 0, 0], { gloss =
 // tag every untagged part a builder made since k.parts[i0], by colour: pick(hex) -> [kind, gloss] (or a kind, or null)
 export function tagRange(k, i0, pick) { for (let i = i0; i < k.parts.length; i++) tagOne(k.parts[i], pick); }
 // (the whole level's, with turns in between: breath.js)
-export async function tagAll(k, pick) { for (const g of k.parts.slice()) { if (late()) await breath(); tagOne(g, pick); } }
-function tagOne(g, pick) { if (g.attributes.surf) return; const c = g.attributes.color; if (!c) return;
+export async function tagAll(k, pick) { for (const g of k.parts.slice()) { if (late()) await breath(); if (!isPut(g)) tagOne(g, pick); } }      // (one that's been put away was tagged then: kit.js putAway)
+export function tagOne(g, pick) { if (g.attributes.surf) return; const c = g.attributes.color; if (!c) return;
     const hex = new THREE.Color(c.getX(0), c.getY(0), c.getZ(0)).getHex(), r = pick(hex); if (r == null) return;
     const [kind, gloss] = Array.isArray(r) ? r : [r, GLOSS[r]]; tag(g, kind, gloss); }
 // merge parts into one mesh: the shared surface material if any of them says what it's made of

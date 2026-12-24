@@ -40,6 +40,11 @@ export async function auditPage(browser, size) {
   // (and the level's shapes kept in memory: memory.js throws them away once they're on the graphics chip)
   const mem = patched(path.join(ROOT, 'js/memory.js'), [['a.onUpload(function () { this.array = null; });', '']]);
   await p.route(/^http:\/\/game\.local\/js\/memory\.js/, r => r.fulfill({ body: mem, contentType: 'application/javascript' }));
+  // (and a piece that's put away, crate.js, keeps the stack that made it; the patch it ends up in keeps its pieces' ranges)
+  const crate = patched(path.join(ROOT, 'js/levels/crate.js'), [
+    ['  return q;\n', '  if (globalThis.__rsAudit) { const A = globalThis.__rsAudit; A.src.set(q, A.src.get(g)); if (A.ranges.has(g)) A.ranges.set(q, A.ranges.get(g)); }\n  return q;\n'],
+    ['  return { g, surf, m:', '  if (globalThis.__rsAudit) { const A = globalThis.__rsAudit, R = []; let off = 0; for (const q of list) { const sub = A.ranges.get(q); if (sub) for (const r of sub) R.push({ s: off + r.s, n: r.n, src: r.src }); else R.push({ s: off, n: q.nc, src: A.src.get(q) }); off += q.nc; } A.ranges.set(g, R); }\n  return { g, surf, m:']]);
+  await p.route(/^http:\/\/game\.local\/js\/levels\/crate\.js/, r => r.fulfill({ body: crate, contentType: 'application/javascript' }));
   // (and a shape perf.js redraws with its faces regrouped by material, a product box, keeps the stack that made it:
   // it was left out of the audit as not the level's)
   const perf = patched(path.join(ROOT, 'js/perf.js'), [['ng.userData = g.userData; ng.name = g.name;', 'ng.userData = g.userData; ng.name = g.name; { const A = globalThis.__rsAudit; if (A && A.src.has(g) && !A.ranges.has(g)) A.src.set(ng, A.src.get(g)); }']]);

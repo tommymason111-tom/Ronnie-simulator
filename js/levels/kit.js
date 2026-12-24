@@ -7,26 +7,14 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvasTex, canvasGone, signTex, signFits, fitText, FONT } from '../textures.js';
 import { NavGrid } from '../nav.js';
 import { GlowBatch } from './glow.js';
-import { meshOf, sp, cushion, guessKind, WOOD, PAINT, FABRIC, LEATHER, METAL } from './surface.js';
+import { sp, cushion, guessKind, surfMat, tagOne, WOOD, PAINT, FABRIC, LEATHER, METAL } from './surface.js';
+import { putAway, isPut, boxOf, layOut, putAwayDone } from './crate.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { flushGround, groundReady } from './ground.js';
 import '../fastbounds.js';
 import { quality } from '../quality.js';
-import { CORE, crewNow } from '../crew.js';
+import { CORE, crewNow, PACKED } from '../crew.js';
 import { late, breath } from '../breath.js';
-
-// MEMORY WHILE A LEVEL'S MADE: a big level's ~46,000 pieces (the pub) and their merged copies were all held at once at
-// the end of the build, +~250MB at the very peak of loading (what an iPhone closes a page for). Each patch's pieces
-// let go of their arrays the moment the patch is merged: ArrayBuffer.transfer(0) frees one there and then (the
-// collector doesn't get a look in during a build). Only arrays no piece still to be merged shares; nothing else holds
-// a piece once it's merged. No transfer (Safari before 17.4): left to the collector, as before (2.31.225)
-const CAN_FREE = typeof ArrayBuffer !== 'undefined' && typeof ArrayBuffer.prototype.transfer === 'function';
-const bigBufs = (g) => { const out = []; for (const a of [...Object.values(g.attributes), g.index]) { const t = a && !a.isInterleavedBufferAttribute && a.array; if (t && t.byteLength > 64) out.push(t.buffer); } return out; };
-function freeOnceMerged(lists) {
-  if (!CAN_FREE) return (list) => { list.length = 0; };
-  const uses = new Map(); for (const list of lists) for (const g of list) for (const b of bigBufs(g)) uses.set(b, (uses.get(b) || 0) + 1);
-  return (list) => { for (const g of list) for (const b of bigBufs(g)) { const n = uses.get(b); if (n === undefined) continue; if (n > 1) { uses.set(b, n - 1); continue; } uses.delete(b); if (!b.detached) try { b.transfer(0); } catch (e) {} } list.length = 0; };
-}
 
 // something kept only while one level's made (carpark.js: the picture all its number plates share): let go of as the level's
 // finished. (Not 'at the end of this turn': a level's made over many of them now, breath.js)
@@ -44,6 +32,13 @@ export class Kit {
     this.spawns = [];                // where food appears
     this.seats = [];                 // every seat someone can sit on: { x, z, yaw (the way a sitter faces), h (seat top above the floor) }
     this.geoCache = new Map();
+  }
+  // MEMORY WHILE A LEVEL'S MADE (crate.js): every piece made so far put away small. Only where nothing will move, cut or
+  // paint any of them again (finish does whatever's left). All but the plain boxes, which finish may yet nudge apart
+  // (separateCoplanar). pick: what the untagged ones are made of, by their colour (surface.js tagAll)
+  async putAway(pick = null, all = false) {
+    const boxes = all ? null : new Set((this.boxRec || []).map(r => r.g));
+    for (let i = 0; i < this.parts.length; i++) { const g = this.parts[i]; if (isPut(g) || (boxes && boxes.has(g))) continue; if (late()) await breath(); if (pick) tagOne(g, pick); this.parts[i] = putAway(g); }
   }
   // a coloured box; collide = food can sit on it, block = people/Ronnie can't walk through
   box(w, h, d, x, y, z, color, { collide = false, block = false, rot = null } = {}) {
@@ -366,18 +361,20 @@ export class Kit {
     // (a level can sort its parts its own way instead, cellKey(box, centre, the patch it would go in, west of splitX): the pub
     // keeps what's inside its rooms, what's outside and what's in between in patches of their own, so a patch never mixes
     // them (pub.js, sightlines.js: what can be seen from where))
-    const cells = new Map(), c = new THREE.Vector3();
+    await this.putAway(null, true);
+    const cells = new Map(), c = new THREE.Vector3(), box = new THREE.Box3();
     for (const p of this.parts) { if (late()) await breath();
-      p.computeBoundingBox(); p.boundingBox.getCenter(c); const w = this.splitX != null && c.x < this.splitX, cs = w ? 6 : 12, def = (w ? 'W' : '') + Math.floor(c.x / cs) + ',' + Math.floor(c.z / cs), key = this.cellKey ? this.cellKey(p.boundingBox, c, def, w) : def; (cells.get(key) || cells.set(key, []).get(key)).push(p); }
+      boxOf(p, box).getCenter(c); const w = this.splitX != null && c.x < this.splitX, cs = w ? 6 : 12, def = (w ? 'W' : '') + Math.floor(c.x / cs) + ',' + Math.floor(c.z / cs), key = this.cellKey ? this.cellKey(box, c, def, w) : def; (cells.get(key) || cells.set(key, []).get(key)).push(p); }
     let L = null;
     if (this.bakeIn) { L = [];
       for (const [, list] of this.lamps || []) for (const [x, y, z, sz, fy] of list) L.push([x, y, z, fy ? 0.5 : THREE.MathUtils.clamp(sz * 8, 0.35, 1.2), 4.5]);
       L.push(...(this.bakeLamps || []));
       for (const { l } of this.lights || []) L.push([l.position.x, l.position.y, l.position.z, THREE.MathUtils.clamp(l.intensity / 4, 0.4, 1.5), Math.max(4.5, l.distance * 0.8)]); }
     const bake = await bakePatches(this.boxRec || [], L, this.bakeIn, this.bakeSpec);
-    const keys = [...cells.keys()], lists = [...cells.values()], done = freeOnceMerged(lists); this.parts = []; cells.clear();
-    for (let i = 0; i < lists.length; i++) { if (late()) await breath();
-      const counts = lists[i].map(g => g.attributes.position.count), m = meshOf(lists[i]); if (this.cellKey) m.userData.cell = keys[i]; this.scene.add(m); done(lists[i]); bake.patch(m.geometry, counts); }      // (the surface material if anything in the patch says what it's made of: surface.js)
+    this.parts = [];
+    for (const [key, list] of cells) { if (late()) await breath();
+      const { g, surf, m: made } = layOut(list), m = new THREE.Mesh(g, surf ? surfMat : vcLambert); if (this.cellKey) m.userData.cell = key; this.scene.add(m); bake.patch(g, made); cells.delete(key); }      // (the surface material if anything in the patch says what it's made of: surface.js. The shape's lists come with the baking, below)
+    putAwayDone();
     const tiled = (this.texMeshes || []).concat(this.bakeMeshes || []).filter(m => m.parent && m.geometry.attributes.color).map(m => (m.updateMatrixWorld(true), { g: m.geometry, M: m.matrixWorld }));
     // see-through leaf cards (outdoor.js foliage): one mesh for the whole level (one draw: they're all cheap cut-outs)
     for (const [mat, list] of this.cards || []) { if (!list.length) continue;
@@ -667,31 +664,30 @@ export function bakeLight(items, lamps, inside, o = {}) {
   items.forEach(({ g }, j) => { if (Ls[j]) relight(B, g.attributes.color, Ls[j], norm); });
 }
 
-// A WHOLE LEVEL'S SHADING AND LIGHT, once its pieces are merged into patches: each patch handed to the crew as it's made
-// (its arrays go over and come back), the signs and tiled walls (few points, each with its own place) done here. The
-// light needs the average over the whole level, so it's put on at the end, when everyone's said how lit theirs is.
-// patch(geometry, how many points each of its pieces has); then await finish(tiled: [{ g, M }])
+// A WHOLE LEVEL'S SHADING AND LIGHT, once its pieces are laid out in patches (crate.js): each patch handed to the crew as
+// it's made (its arrays go over, and come back made ready for the chip: bakecore.js start / seal), the signs and tiled
+// walls (few points, each with its own place) done here. The light needs the average over the whole level, so it's put
+// on at the end, when everyone's said how lit theirs is.
+// patch(its shape, its points: crate.js layOut); then await finish(tiled: [{ g, M }])
 async function bakePatches(boxes, lamps, inside, spec) {
   const crew = crewNow(), o = { boxes: boxList(boxes), lamps: lamps && lamps.length ? Float64Array.from(lamps.flat()) : null }, light = !!o.lamps;
   const B = CORE.baker({ ...o, boxes: crew ? null : o.boxes, inside: spec || inside }), jobs = [];
   if (crew) await crew.all({ do: 'setup', o: { ...o, inside: spec || true } });
   const useCrew = crew && (!light || spec);      // (a level that can only say where it's lit with a function of its own: done here)
   if (crew && !useCrew) B.ao = CORE.baker(o).ao;
-  const back = (g, r) => { g.attributes.position.array = r.p; g.attributes.normal.array = r.n; g.attributes.color.array = r.c; };
+  const back = (g, { A, index }) => { for (const { k, v, s, norm } of A) g.setAttribute(k, new THREE.BufferAttribute(v, s, !!norm)); if (index) g.setIndex(new THREE.BufferAttribute(index, 1)); PACKED.add(g); };
   return {
-    patch(g, counts) { const { position: P, normal: N, color: C } = g.attributes; if (!P || !N || !C) return;
-      if (!useCrew) { B.ao(P.array, N.array, C.array, counts); jobs.push({ g, r: light ? B.light(P.array, N.array) : null }); return; }
-      jobs.push({ g, r: crew.ask(-1, { do: 'bake', p: P.array, n: N.array, c: C.array, counts: Uint32Array.from(counts), light }, [P.array.buffer, N.array.buffer, C.array.buffer], P.count) }); },
+    patch(g, m) { jobs.push(useCrew ? { g, r: crew.ask(-1, { do: 'patch', ...m, light }, [m.p, m.n, m.c, m.s, m.ix].filter(Boolean).map(a => a.buffer), m.p.length) } : { g, m, r: B.start(m, light) }); },
     async finish(tiled) {
       let sum = 0, cnt = 0; const done = [];
       if (light) for (const { g, M } of tiled) { if (late()) await breath(); if (!litAttrs(g)) continue; const L = B.light(...inWorld(g, M)); sum += L.sum; cnt += L.cnt; done.push([g, L.LA]); }
       const R = await Promise.all(jobs.map(j => j.r));
-      if (!light) { if (useCrew) jobs.forEach((j, i) => back(j.g, R[i])); return; }
-      for (const r of R) { sum += r.sum; cnt += r.cnt; }
+      if (!light && useCrew) { jobs.forEach((j, i) => back(j.g, R[i])); return; }
+      if (light) for (const r of R) { sum += r.sum; cnt += r.cnt; }
       const norm = cnt ? cnt / sum : 1;
       for (const [g, LA] of done) relight(B, g.attributes.color, LA, norm);
-      if (!useCrew) { for (let i = 0; i < jobs.length; i++) { if (late()) await breath(); relight(B, jobs[i].g.attributes.color, R[i].LA, norm); } return; }
-      await Promise.all(jobs.map((j, i) => crew.ask(R[i].on, { do: 'lit', id: R[i].id, norm }).then(r => back(j.g, r))));
+      if (!useCrew) { for (let i = 0; i < jobs.length; i++) { if (late()) await breath(); const { g, m } = jobs[i]; back(g, B.seal(m, R[i] && R[i].LA, norm)); jobs[i] = R[i] = null; } return; }
+      await Promise.all(jobs.map((j, i) => crew.ask(R[i].on, { do: 'seal', id: R[i].id, norm }).then(r => back(j.g, r))));
     },
   };
 }

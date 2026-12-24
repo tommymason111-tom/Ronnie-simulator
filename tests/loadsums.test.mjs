@@ -1,6 +1,6 @@
 // THE QUICKER SUMS BEHIND A PLACE'S LOADING GIVE THE SAME ANSWERS as the plain ones they took over from (2.31.477): the box and
 // sphere round a shape (js/fastbounds.js, against three.js's own way, written out here), the walking grid (js/nav.js, every
-// cell against every blocker) and a part's surface tag (js/levels/surface.js). To the last bit. No drawing: a few seconds.
+// cell against every blocker), a part's surface tag (js/levels/surface.js) and a level's pieces put away small (js/levels/crate.js). To the last bit. No drawing: a few seconds.
 import { launch, newPage, checker } from './lib/game.mjs';
 
 export default async function () {
@@ -27,6 +27,22 @@ export default async function () {
           out.cells++; if (ok) out.free++; if (n.free[k] !== (ok ? 1 : 0)) out.nav++; } }
       for (let q = 0; q < 100; q++) { const g = geo(3 + Math.floor(R() * 40), 1), kind = Math.floor(R() * 8), gl = R(), d = new T.Vector3(R() - 0.5, R(), R() - 0.5).normalize(); tag(g, kind, gl, d);
         const u = (v) => Math.round(Math.max(-1, Math.min(1, v)) * 127), w = d.clone().normalize(), want = [u(kind / 8), u(gl), u(w.x), u(w.z)], a = g.attributes.surf.array; for (let i = 0; i < a.length; i++) if (a[i] !== want[i & 3]) { out.tag++; break; } }
+      // A LEVEL'S PIECES PUT AWAY SMALL (js/levels/crate.js), laid out in patches and made ready for the chip, against every corner
+      // written out and merged: the same shape to the last bit. (Little pieces and big, one colour or many, tagged or not, repeats or none, -0)
+      const { putAway, layOut, boxOf, putAwayDone } = await import('./js/levels/crate.js'), { CORE } = await import('./js/crew.js'), { mergeGeometries } = await import('three/addons/utils/BufferGeometryUtils.js'), { part } = await import('./js/geo.js');
+      Object.assign(out, { patches: 0, whole: 0, patch: 0, bounds: 0, sum: 0, shared: 0 });
+      const boxes = Float64Array.from({ length: 240 }, (_, i) => { const a = Math.floor(i / 6), v = ((a * 7919 + (i % 3) * 104729) % 600) / 100 - 3; return v + (i % 6 > 2 ? 0.5 : 0); }), B = CORE.baker({ boxes, lamps: Float64Array.from([0, 2, 0, 1, 4.5, 2, 2, 1, 0.7, 3]), inside: { rounds: [[0, 0, 2.5]] } });
+      const bytes = (a) => new Uint8Array(a.buffer, a.byteOffset, a.byteLength), eq = (a, b) => { if (!a || !b) return !a && !b; if (a.constructor !== b.constructor || a.length !== b.length) return false; const x = bytes(a), y = bytes(b); for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return false; return true; };
+      for (let q = 0; q < 60; q++) { const loose = q % 6 === 5, light = q % 4 !== 3, list = Array.from({ length: 1 + Math.floor(R() * 40) }, (_, i) => { const at = [(R() - 0.5) * 6, R() * 2, (R() - 0.5) * 6], s = 0.02 + R(), big = q === 7 && i === 0;
+          const h = loose && geo(30, 1); if (h) h.computeVertexNormals(); const g = loose ? part(h, 0x808080, at) : part(big ? new T.PlaneGeometry(30, 30, 300, 300) : R() < 0.5 ? new T.BoxGeometry(s, R(), s) : new T.SphereGeometry(s, 3 + Math.floor(R() * 12), 3 + Math.floor(R() * 9)), Math.floor(R() * 0xffffff), at, [R(), R(), 0]);
+          if (R() < 0.2) { const c = g.attributes.color.array; for (let v = 0; v < c.length; v += 9) c[v] = Math.round(R() * 3) / 3; } if (R() < 0.2) { const c = g.attributes.position.array; for (let v = 0; v < c.length; v += 3) if (Math.abs(c[v]) < 0.2) c[v] = R() < 0.5 ? 0 : -0; } if (q % 3 && R() < 0.7) tag(g, 1 + Math.floor(R() * 6)); return g; });
+        const any = list.some(g => g.attributes.surf), full = mergeGeometries(list.map(g => { const h = g.clone(); if (any && !h.attributes.surf) h.setAttribute('surf', new T.BufferAttribute(new Int8Array(h.attributes.position.count * 4), 4, true)); return h; }), false); full.computeBoundingSphere(); full.computeBoundingBox();
+        const F = full.attributes, wantBox = list.map(g => (g.computeBoundingBox(), g.boundingBox.clone())), counts = list.map(g => g.attributes.position.count); B.ao(F.position.array, F.normal.array, F.color.array, counts); const L = light ? B.light(F.position.array, F.normal.array) : null; if (L) B.lit(F.color.array, L.LA, 1.1);
+        const A = Object.keys(F).map(k => ({ k, v: F[k].array, s: F[k].itemSize })), index = CORE.pack(A, true);
+        const put = list.map(putAway), box = new T.Box3(); put.forEach((p, i) => { if (!boxOf(p, box).equals(wantBox[i])) out.bounds++; }); const { g, surf, m } = layOut(put), l = B.start(m, light), S = B.seal(m, l && l.LA, 1.1);
+        out.patches++; if (!index) out.whole++; else out.shared++; if (!!surf !== any || !g.boundingSphere.equals(full.boundingSphere) || !g.boundingBox.equals(full.boundingBox)) out.bounds++; if (L && (l.sum !== L.sum || l.cnt !== L.cnt)) out.sum++;
+        if (!eq(S.index, index) || S.A.length !== A.length || A.some((a, i) => a.k !== S.A[i].k || !eq(a.v, S.A[i].v))) out.patch++; }
+      putAwayDone();
       return out; });
     // THE ROOM'S MESSAGES HELD WHILE A PLACE IS MADE (js/net.js hold / release): heard once, in order, with what comes in meanwhile
     // after them; one that throws costs only itself (it left a guest deaf to the room for good); held again part-way: none lost
@@ -50,6 +66,7 @@ export default async function () {
     C.ok(n.again === '1,2' && n.all === '1,2,3,4,5', `held again part-way: ${n.again}, then ${n.all}`);
     C.ok(!r.box && !r.sphere && !r.odd, `the box or sphere round a shape came out different: ${r.box} boxes, ${r.sphere} spheres of 300, ${r.odd} of the odd ones`);
     C.ok(r.cells > 20000 && r.free > 1000 && !r.nav, `the walking grid: ${r.nav} of ${r.cells} cells different (${r.free} free)`);
+    C.ok(r.patches === 60 && r.whole > 3 && r.shared > 30 && !r.patch && !r.bounds && !r.sum, `a level's pieces put away and laid out (crate.js): of ${r.patches} patches (${r.shared} with shared corners, ${r.whole} without) ${r.patch} came out different, ${r.sum} with a different light total, ${r.bounds} boxes or spheres different`);
     C.ok(!r.tag, `${r.tag} of 100 surface tags different`);
   } finally { await b.close(); }
   return C.fails;
