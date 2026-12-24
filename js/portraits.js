@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { fetchModel, skinOf } from './ragdoll.js';
 import { readBack } from './drawturns.js';
+import { late, breath } from './breath.js';
 
 async function personMesh(url) {
   const gltf = await fetchModel(url);
@@ -35,10 +36,11 @@ export async function paintPhotos(renderer, slots) {
   for (const s of slots) for (const u of s.who) if (!people[u]) people[u] = personMesh(u).catch(() => null);
   const scene = new THREE.Scene();
   scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7a6a, 2.2)); const key = new THREE.DirectionalLight(0xfff4e8, 1.6); key.position.set(-1, 2, 3); scene.add(key);
+  const back = [];      // (each one's picture asked for as it's drawn, then all of them filled in as they come: one at a time, the last frames on the wall stood empty for seconds)
   for (const s of slots) {
     const meshes = (await Promise.all(s.who.map(u => people[u]))).filter(Boolean);
-    if (!meshes.length) continue;
-    const { canvas: c } = s, W = c.width, Hh = c.height, g = c.getContext('2d');
+    if (!meshes.length) continue; if (late()) await breath();
+    const { canvas: c } = s, W = c.width, Hh = c.height;
     // stand them side by side, shoulder to shoulder, heads lined up roughly
     const grp = new THREE.Group(); let x = 0, top = 0, minTop = Infinity;
     const placed = meshes.map(m => { const mm = m.clone(); mm.material = m.material.clone(); m.geometry.computeBoundingBox(); const b0 = m.geometry.boundingBox, sc = 1.8 / (b0.max.y - b0.min.y); mm.scale.setScalar(sc); const bb = b0.clone(); bb.min.multiplyScalar(sc); bb.max.multiplyScalar(sc); return { mm, bb, wd: 0.5 }; });   // (scaled to a person's height)
@@ -56,7 +58,9 @@ export async function paintPhotos(renderer, slots) {
     const prevClip = renderer.localClippingEnabled; renderer.localClippingEnabled = true; renderer.xr.enabled = false; renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(scene, cam);
     const px = new Uint8Array(W * (Hh - 26) * 4);
     renderer.setRenderTarget(prevRT); renderer.setClearColor(prevC, prevA); renderer.xr.enabled = prevXR; renderer.localClippingEnabled = prevClip; scene.remove(grp);
-    await readBack(renderer, rt, W, Hh - 26, px); rt.dispose();      // (asked for, and the page carries on till it comes: read on the spot, it stopped for 5 s)
+    back.push({ s, W, Hh, px, come: readBack(renderer, rt, W, Hh - 26, px).then(() => rt.dispose()) });      // (asked for, and the page carries on till it comes: read on the spot, it stopped for 5 s)
+  }
+  for (const { s, W, Hh, px, come } of back) { await come; const g = s.canvas.getContext('2d');
     const tmp = document.createElement('canvas'); tmp.width = W; tmp.height = Hh - 26; const tg = tmp.getContext('2d'), img = tg.createImageData(W, Hh - 26);
     for (let y = 0; y < Hh - 26; y++) img.data.set(px.subarray((Hh - 27 - y) * W * 4, (Hh - 26 - y) * W * 4), y * W * 4);   // (flip it the right way up)
     tg.putImageData(img, 0, 0);
