@@ -730,6 +730,7 @@ export function bodyCopy(geo) {
   const g = new THREE.BufferGeometry(), same = (a) => { const b = new THREE.BufferAttribute(lend(a.array), a.itemSize, a.normalized); b.name = a.name; b.usage = a.usage; b.gpuType = a.gpuType; return b; };
   for (const [k, a] of Object.entries(geo.attributes)) g.setAttribute(k, k === 'position' || a.isInterleavedBufferAttribute ? a.clone() : same(a));
   if (geo.index) g.setIndex(same(geo.index));
+  g.tag = new Set();      // (this body's own: what an emote notes about it is noted by this, js/emotekit/joe.js bodyKey)
   g.name = geo.name; g.userData = geo.userData; for (const q of geo.groups) g.addGroup(q.start, q.count, q.materialIndex);
   if (geo.boundingBox) g.boundingBox = geo.boundingBox.clone(); if (geo.boundingSphere) g.boundingSphere = geo.boundingSphere.clone();
   return g;
