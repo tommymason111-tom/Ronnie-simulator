@@ -37,7 +37,7 @@ Ten people from the squad in a floodlit cage by the estuary. On an upright phone
 30. **A controller**: a PS5 (or any) pad by Bluetooth: sticks to run and aim, X pass, O shoot, square tackle, R2 sprint, triangle through ball, with the buttons shown on the screen when one's there. Built so other modes can use it later.
 
 ### Where each of the 30 is
-Looked at one by one (2026-12-24, on `claude/fives-corner` over 2.31.498; *new* = built this round, live once that branch is). *A match* is the average over 80 four-minute matches of bots played in Node (no browser); *seen* is one six-minute match in the real game at 390x844, run fast, with what was drawn, said and heard counted. **26 done, 4 part, none missing.**
+Looked at one by one (2026-12-24, live from 2.31.499; *new* = built that round). *A match* is the average over 80 four-minute matches of bots played in Node (no browser); *seen* is one six-minute match in the real game at 390x844, run fast, with what was drawn, said and heard counted. **26 done, 4 part, none missing.**
 
 | # | What | Where | How it's known |
 |---|---|---|---|
