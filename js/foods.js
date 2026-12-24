@@ -937,9 +937,9 @@ function gridTouches({ first, next }, P, vs) {
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) { const f = first.get(nearCell(cx + a, cy + b, cz + c)); if (f === undefined) continue;
       for (let j = f; j >= 0; j = next[j]) { const dx = P[j * 3] - x, dy = P[j * 3 + 1] - y, dz = P[j * 3 + 2] - z; if (dx * dx + dy * dy + dz * dz < NEAR * NEAR) return true; } } }
   return false; }
-// (a loose piece put down on the nearest of the food's points (every step-th of them))
+// (a loose piece put down on the nearest of the food's points (every step-th of them). Too far one way already: not looked at any further, the same answer)
 function movedOn(P, vs, kept, step) { let bd = Infinity, bi = -1, bj = -1;
-  for (let k = 0; k < vs.length; k++) { const i = vs[k], x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; for (let m = 0; m < kept.length; m += step) { const j = kept[m], ax = P[j * 3] - x, ay = P[j * 3 + 1] - y, az = P[j * 3 + 2] - z, d = ax * ax + ay * ay + az * az; if (d < bd) { bd = d; bi = i; bj = j; } } }
+  for (let k = 0; k < vs.length; k++) { const i = vs[k], x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; for (let m = 0; m < kept.length; m += step) { const j = kept[m], ax = P[j * 3] - x, d1 = ax * ax; if (d1 >= bd) continue; const ay = P[j * 3 + 1] - y, d2 = d1 + ay * ay; if (d2 >= bd) continue; const az = P[j * 3 + 2] - z, d = d2 + az * az; if (d < bd) { bd = d; bi = i; bj = j; } } }
   if (bi < 0) return false; const dx = P[bj * 3] - P[bi * 3], dy = P[bj * 3 + 1] - P[bi * 3 + 1], dz = P[bj * 3 + 2] - P[bi * 3 + 2], L = Math.sqrt(bd), f = L > 0 ? Math.max(0, (L - 0.0008) / L) : 0;
   for (let k = 0; k < vs.length; k++) { const i = vs[k] * 3; P[i] += dx * f; P[i + 1] += dy * f; P[i + 2] += dz * f; } return true; }
 // make every food's shapes now (one kind per call), in quiet moments (main.js), so the first burger of the game doesn't
