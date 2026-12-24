@@ -370,7 +370,9 @@ export function stutter(em, t) {
   const h1 = hitOf(ST_B1, t, 0.07), h2 = hitOf(ST_B2, t, 0.08), hit = Math.max(h1 * cocky, h2 * beat), stuck = Math.max(bump(t, 1.95, 2.05, 3.4, 3.55), bump(t, 5.68, 5.78, 6.8, 6.9)), shake = Math.sin(t * 71) * 0.6 + Math.sin(t * 53 + 1) * 0.4;
   const breath = calm * Math.sin((t - 3.75) * 4.4);
   // ---- his body: his weight dropping into every one of them, his head jerking with it; a deep breath in between
-  const b = K.squat(r, 0.05 * cocky + (0.12 + 0.05 * wild) * beat + 0.2 * hit * (0.5 + 0.5 * beat) + 0.1 * out, 0.25);
+  // (his legs are the emote's own from the floor up, so his hips are too: started as he's still stepping back to his place, the walk's drop
+  // in his hips (up to 10 cm) stayed on under the emote's legs and put his feet through the floor)
+  const sq = K.squat(r, 0.05 * cocky + (0.12 + 0.05 * wild) * beat + 0.2 * hit * (0.5 + 0.5 * beat) + 0.1 * out, 0.25), b = sq - (r.bob || 0);
   P.pelvis.setFromAxisAngle(Y, -0.12 * cocky);
   P.chest.setFromAxisAngle(Y, -0.3 * cocky + 0.03 * shake * wild).multiply(_q.setFromAxisAngle(X, -0.05 * cocky + 0.1 * h1 * cocky - 0.09 * Math.max(0, breath) + (0.1 + 0.12 * wild + 0.1 * h2) * beat - 0.16 * out + 0.05 * hungry)).multiply(_q2.setFromAxisAngle(Z, 0.04 * shake * wild));
   P.head.setFromAxisAngle(Y, -0.42 * cocky + 0.05 * shake * wild + 0.1 * Math.sin(t * 9) * calm).multiply(_q.setFromAxisAngle(X, -0.08 * cocky + 0.2 * h1 * cocky - 0.1 * Math.max(0, breath) + (0.24 * h2 - 0.1) * beat - 0.24 * out + 0.12 * oh + 0.3 * hungry)).multiply(_q2.setFromAxisAngle(Z, 0.1 * cocky + 0.05 * shake * stuck + 0.12 * oh));
@@ -389,7 +391,7 @@ export function stutter(em, t) {
   }
   if (!warm) {
     K.reach(em, 'L', K.onFloor(em, 0.25, 1.02, -0.03), 0.075, cocky, [1, -0.4], b);
-    if (beat > 0) { const up = nextOf(ST_B2, t), lift = Math.max(0, 1 - h2 * 1.4) * (0.35 + 0.65 * Math.sin(Math.PI * Math.min(1, up))), palm = K.onFloor(em, 0.05, 1.1, 0.36, new THREE.Vector3()); palm.y += b - 0.03 * h2 * kH;
+    if (beat > 0) { const up = nextOf(ST_B2, t), lift = Math.max(0, 1 - h2 * 1.4) * (0.35 + 0.65 * Math.sin(Math.PI * Math.min(1, up))), palm = K.onFloor(em, 0.05, 1.1, 0.36, new THREE.Vector3()); palm.y += sq - 0.03 * h2 * kH;
       K.reach(em, 'L', palm, 0.06, beat, [0.8, 0.6], b); K.reach(em, 'R', _a.copy(palm).addScaledVector(Y, (0.055 + (0.16 + 0.08 * wild) * lift) * kH).addScaledVector(K.leftOf(r, _b), -0.02 * kH), 0.045, beat, [0.9, 0.5], b); }
     if (hungry > 0) { const yB = r.parts.uLegL.def.a.y + 0.17 * kH, rub = 0.03 * kH;
       for (const [S, s] of [['L', 1], ['R', -1]]) { const B = K.surface(r, s * 0.075 * kH, yB, 0.03 * kH), p = bodyAt(em, B.p, b, _a); p.addScaledVector(_b.copy(B.n).applyQuaternion(K.fk(em, 'pelvis', b).q), 0.026 * kH).addScaledVector(K.leftOf(r, _c), Math.cos(t * 7) * rub * s).addScaledVector(Y, Math.sin(t * 7) * rub * 0.8);
