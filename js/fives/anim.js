@@ -265,7 +265,7 @@ export class Body {
     const K = this.kick, g = this.g; if (t > 0.3) { K.on = 0; return; } K.t = t; K.kind = a; K.on = 1; K.by = clamp(ctx.by - 0.11, 0, 0.9);
     // the leg that's behind or already coming through; stood still, their right
     const L = g.feet[0], R = g.feet[1], s = sin(this.yaw), c = cos(this.yaw), al = (f) => (f.ax - this.x) * s + (f.az - this.z) * c; let i = 1; if (this.sp > 0.8) { if (L.stance !== R.stance) i = L.stance ? 1 : 0; else i = al(L) < al(R) ? 0 : 1; } K.i = i;
-    if (a === 'skill') K.spin = (this.slot + this.n) % 3 === 0 ? 0 : (this.n & 1 ? 1 : -1); const f = g.feet[i]; if (f.stance && g._hip === undefined) g.swingPoint(f, i, 0, _v); if (f.stance) g.lift(f, f.ph);
+    if (a === 'skill') { const d = m.dx || 0; K.spin = d === 1 || d === -1 ? d : 0; K.drag = d === 2; } const f = g.feet[i]; if (f.stance && g._hip === undefined) g.swingPoint(f, i, 0, _v); if (f.stance) g.lift(f, f.ph);
   }
   legs(dt, m, ctx) {
     const K = this.kick; if (!K.on) return; const g = this.g, r = this.r, P = r.pose; K.t += dt; const t = K.t, i = K.i, sd = i === 0 ? 1 : -1, kH = this.kH, f = g.feet[i], kind = K.kind; let x, y, z, pt, w, out = 0, D_ = 0.42;
@@ -273,7 +273,9 @@ export class Body {
     else if (kind === 'pass') { const a = ramp(t, 0, 0.055), b = ramp(t, 0.055, 0.16), e = ramp(t, 0.16, 0.26); z = -0.28 + 0.7 * a + 0.12 * b - 0.3 * e; y = 0.22 - 0.09 * a + 0.24 * b - 0.18 * e; x = sd * (0.12 - 0.08 * a - 0.05 * b); pt = 0; out = 0.95 * a * (1 - e); D_ = 0.34; w = ramp(t, 0, 0.025) * (1 - ramp(t, 0.2, D_)); }
     else if (kind === 'poke') { const a = ramp(t, 0, 0.09), e = ramp(t, 0.12, 0.26); z = 0.2 + 0.52 * a - 0.4 * e; y = 0.16 - 0.03 * a; x = sd * 0.06; pt = 0.35 * a; D_ = 0.32; w = ramp(t, 0, 0.04) * (1 - ramp(t, 0.18, D_)); }
     else { D_ = 0.45; if (K.spin) { this.r.yaw = this.yaw + K.spin * TAU * sm(t / 0.42) * (t < 0.42 ? 1 : 0); if (t >= D_) K.on = 0; g.update(0, true, 1); g.lastYaw = this.yaw; this.look(0, m, ctx, 1); this.roll(0.12 * K.spin * bell(t, 0, 0.12, 0.3, 0.44)); return; }
-      const a = t / 0.34 * TAU * 0.8 - 0.4; z = 0.42 + 0.2 * sin(a); x = sd * (0.02 - 0.2 * cos(a)); y = 0.2 + 0.05 * sin(a * 0.5); pt = 0.3; w = ramp(t, 0, 0.05) * (1 - ramp(t, 0.32, D_)); this.roll(-sd * 0.2 * sin(clamp(t / 0.4, 0, 1) * TAU)); }
+      // a drag-back: their sole on top of it, and it comes back with them, still looking where they were going
+      if (K.drag) { const u = ramp(t, 0.06, 0.34); z = K.z = 0.5 - 0.2 * u; x = sd * 0.03; y = 0.235 + 0.05 * bell(t, 0, 0.05, 0.05, 0.1); pt = 0.16; w = ramp(t, 0, 0.05) * (1 - ramp(t, 0.34, D_)); const q = bell(t, 0, 0.1, 0.3, D_); P.chest.premultiply(_q.setFromAxisAngle(X, 0.16 * q)); this.arm('L', 0.8, -0.35, 0.2, 0.5, -0.1, 0.75, 0.6 * q); this.arm('R', -0.8, -0.35, 0.2, -0.5, -0.1, 0.75, 0.6 * q); }
+      else { const a = t / 0.34 * TAU * 0.8 - 0.4; z = 0.42 + 0.2 * sin(a); x = sd * (0.02 - 0.2 * cos(a)); y = 0.2 + 0.05 * sin(a * 0.5); pt = 0.3; w = ramp(t, 0, 0.05) * (1 - ramp(t, 0.32, D_)); this.roll(-sd * 0.2 * sin(clamp(t / 0.4, 0, 1) * TAU)); } }
     if (t >= D_) K.on = 0; w = clamp(w, 0, 1); if (w <= 0.001) return;
     const s = sin(r.yaw), c = cos(r.yaw), wx = this.x + (x * c + z * s) * kH, wz = this.z + (-x * s + z * c) * kH, wy = 0.02 + y * kH + g.leg[i].ank.y * 0.4;
     f.ax += (wx - f.ax) * w; f.ay += (wy - f.ay) * w; f.az += (wz - f.az) * w; f.fyaw = r.yaw + (f.fyaw - r.yaw) * (1 - w) + sd * out * w;
