@@ -18,6 +18,8 @@ function distantSwap(im, geo) {
   im.onBeforeRender = (r, sc, cam) => { const dg = geo.userData.distant; if (!dg || !im.boundingSphere) return; _w.setFromMatrixPosition(cam.matrixWorld); const far = _w.distanceTo(im.boundingSphere.center) - im.boundingSphere.radius > DISTANT_M; im.geometry = far ? dg : geo; };
 }
 
+// (a room's players mean the same thing by the same number in `entries` (mpsync.js 'wake'/'woke'), so a level adds the same
+// things in the same order on every device: never by Math.random(), only seeded. tests/dormantroom.test.mjs)
 export class Dormant {
   constructor() { this.entries = []; }
   // an item of `type` (variant v) resting at (x, y, z) turned by yaw, optionally tipped (rx, rz)
