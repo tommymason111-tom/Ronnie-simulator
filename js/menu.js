@@ -776,8 +776,9 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   if (!GAME_IDS.includes(mode)) mode = 'everyone';      // old links to Classic / Squad Intervention / Catch
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   // settings cog (top corner of the title screen): shows the version you're playing
-  const when = (v) => { const w = GAME_WHEN[v]; if (!w) return ''; const d = new Date(w + ':00Z');
-    return d.toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Europe/London' }).replace(/ (am|pm)$/, '$1'); };
+  // (one formatter for all of them: toLocaleString makes a new one each time, a third of the page's first stop, 2026-12-24)
+  const dayAt = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Europe/London' });
+  const when = (v) => { const w = GAME_WHEN[v]; return w ? dayAt.format(new Date(w + ':00Z')).replace(/ (am|pm)$/, '$1') : ''; };
   $('#set-version').textContent = 'v' + GAME_VERSION; $('#set-date').textContent = when(GAME_VERSION); $('#set-date-row').hidden = !when(GAME_VERSION);      // (no date, no row)
   $('#set-updates').innerHTML = GAME_UPDATES.map(([v, list]) => `<div class="upd"><b>v${v}${when(v) ? ` <i>${when(v)}</i>` : ''}</b><ul>${list.map(t => `<li>${t}</li>`).join('')}</ul></div>`).join('');
   // (2.31.360) its pages: GAME, SOUND, ABOUT and DEV, one at a time under the tabs; it always opens on GAME. Each page's
@@ -1270,8 +1271,8 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   const chipsOf = (pl, room) => cardsFor(pl, room).map(m => `<li data-id="${m.id}">${SHORT[m.id] || plain(m.name)}<small>${pcount(m.id, room)}</small></li>`).join('');
   function fitGames() { const g = $('#place-info .mp-games'), ul = g && g.querySelector('ul'); if (!ul || !ul.clientWidth) return;
     const key = ul.clientWidth + '|' + PLACES.length;
-    if (fitGames.key !== key) { const t = document.createElement('ul'); t.style.cssText = `position:absolute;visibility:hidden;height:auto;width:${ul.clientWidth}px`; g.appendChild(t);
-      let h = 0; for (const q of PLACES) for (const room of [false, true]) { t.innerHTML = chipsOf(q.id, room); h = Math.max(h, t.offsetHeight); } t.remove(); fitGames.key = key; fitGames.h = h; }
+    if (fitGames.key !== key) { const w = ul.clientWidth, L = PLACES.flatMap(q => [false, true].map(room => { const t = document.createElement('ul'); t.style.cssText = `position:absolute;visibility:hidden;height:auto;width:${w}px`; t.innerHTML = chipsOf(q.id, room); return t; }));
+      g.append(...L); fitGames.h = Math.max(0, ...L.map(t => t.offsetHeight)); for (const t of L) t.remove(); fitGames.key = key; }      // (all of them put in, then all measured: the page laid out once, not once a list)
     if (fitGames.h) ul.style.height = fitGames.h + 'px'; }
   function drawPlace() {
     if (!okPlace(pi)) pi = PLACES.findIndex((p, i) => okPlace(i));
