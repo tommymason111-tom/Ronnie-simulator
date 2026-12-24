@@ -137,7 +137,7 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
   src.updateWorldMatrix(true, false);
   const old = src.material;
   const skin = [old.map, old.normalMap].filter(Boolean), sent = (async () => { if (old.map) old.map.colorSpace = THREE.SRGBColorSpace; for (const t of skin) { await settled(renderer, 4000); if (left() || lost) return; noted(() => renderer.initTexture(t)); } })().catch(e => console.warn('his skin', e));      // (on its way to the chip while his neck's done)
-  await breath(); let geo = await cutLips(bare(src.geometry.clone()).applyMatrix4(src.matrixWorld)); await healSeam(geo); geo = await cleanNeck(geo, old.map); await breath();
+  await breath(); let geo = bare(src.geometry.clone()).applyMatrix4(src.matrixWorld); await breath(); geo = await cutLips(geo); await healSeam(geo); geo = await cleanNeck(geo, old.map); await breath();
   mat.map = old.map; mat.normalMap = old.normalMap || null; if (!old.normalMap) mat.needsUpdate = true; if (mat.map) mat.map.colorSpace = THREE.SRGBColorSpace;
   // HIS GRAPHICS LOST AND BACK (an iPhone does this when the app's put away, or memory runs short). His face picture is
   // an ImageBitmap, and after a lost graphics context Safari can hand back an empty one: it went up blank and he
@@ -160,8 +160,8 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
   // ---- skeleton: head (root) + jaw hinged at the TMJ ----
   const rootBone = new THREE.Bone(), jaw = new THREE.Bone();
   jaw.position.copy(PIVOT); rootBone.add(jaw);
-  skinJaw(geo);
-  const head = new THREE.SkinnedMesh(geo, mat);
+  skinJaw(geo); await breath(); geo.computeBoundingSphere();
+  const head = new THREE.SkinnedMesh(geo, mat); head.boundingSphere = geo.boundingSphere.clone();      // (as he's made, the same: three.js asks for it bone by bone and point by point, a tenth of a second and more, only to put him in order of distance)
   head.add(rootBone); head.bind(new THREE.Skeleton([rootBone, jaw]));
   head.frustumCulled = false;
   const bust = new THREE.Group(); bust.add(head); world.add(bust);
@@ -650,7 +650,7 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
   }
   // (HIS FIRST PICTURE: his shaders built, his skin sent and one dot of him drawn before a whole frame's asked for. All in the first frame, the page stood still
   // for over half a second while the chip caught up, on a slow one for many)
-  await early; await sent; try { if (!left() && !lost) { oneDot(); await settled(renderer, 4000); } } catch (e) { console.warn('his first picture', e); }
+  await early; await sent; await breath(); try { if (!left() && !lost) { oneDot(); await settled(renderer, 4000); } } catch (e) { console.warn('his first picture', e); }
   last = performance.now(); showing = true; over(); holder.appendChild(canvas); wake(); lost = lost || renderer.getContext().isContextLost(); if (lost) deadCheck(); renderer.setAnimationLoop(frame);
   function pause() { if (renderer.xr.isPresenting) return; fed(); clearTimeout(restT); restT = setTimeout(() => { idle = true; wake(); }, 5000);      // (the page he's behind has the first of it: his food's shapes are finished after that, ready for when he's back)
     if (diving) { diving = null; jawOpen = jawTarget = nod = 0; for (const o of tray) o.position.copy(o.userData.home); reframe = !!layout; }      // (he's himself again next time)
