@@ -131,7 +131,7 @@ if (NEW_ON) {      // (the new soft-drink gun is a pistol: held by its grip, the
 }
 
 // ------------------------------------------------------------------------------------------- loading
-const LOADS = new Map(), READY = new Map(), WAIT = new Map();
+const LOADS = new Map(), READY = new Map(), WAIT = new Map(), LOST = new Map();
 // (a game with no food in it (Search & Destroy) doesn't fetch the food's models: main.js and snd.js say so. ~100MB)
 export const want = { food: true };
 export const stats = { loads: 0, bytes: 0, ms: 0, failed: 0 };
@@ -144,9 +144,9 @@ export function load(name) {
       try { const t0 = performance.now(), res = await fetch(ASSET + name + '.glb?v=' + VER); if (!res.ok) throw new Error('item model ' + res.status + ' ' + name);
         const buf = await res.arrayBuffer(), g = await loader.parseAsync(buf, ASSET), m = unpack(name, g); await loadLabels(m);
         stats.loads++; stats.bytes += buf.byteLength; stats.ms += performance.now() - t0; READY.set(name, m);
-        const w = WAIT.get(name); WAIT.delete(name); if (w) for (const f of w) { try { f(); } catch (e) { console.warn('newitems', e); } }
+        const w = WAIT.get(name); WAIT.delete(name); LOST.delete(name); if (w) for (const f of w) { try { f(); } catch (e) { console.warn('newitems', e); } }
         return m; }
-      catch (e) { if (i === 2) { stats.failed++; console.warn('newitems: no model', name, e); LOADS.delete(name); return null; } await new Promise(r => setTimeout(r, 500 * (i + 1))); } }
+      catch (e) { if (i === 2) { stats.failed++; console.warn('newitems: no model', name, e); LOADS.delete(name); const w = LOST.get(name); LOST.delete(name); WAIT.delete(name); if (w) for (const f of w) { try { f(); } catch (e) { console.warn('newitems', e); } } return null; } await new Promise(r => setTimeout(r, 500 * (i + 1))); } }
     return null;
   })());
   return LOADS.get(name);
@@ -168,8 +168,8 @@ async function loadLabels(m) {
     t.userData = { keep: true, keepCPU: true, itemLabel: k }; t.needsUpdate = true; m.labels[k] = t; } catch (e) { console.warn('newitems: no label', m.name, k); m.labels[k] = null; stats.failed++; } }));
 }
 export const allModels = () => [...READY.values()];      // (tests/items.test.mjs: what's loaded)
-// call f once this type's model for variant v is in (now, if it already is)
-export function whenReady(type, v, f) { const s = specOf(type, v); if (!s || (s.food && !want.food)) return false; if (READY.has(s.model)) return false; load(s.model); if (!WAIT.has(s.model)) WAIT.set(s.model, []); WAIT.get(s.model).push(f); return true; }
+// call f once this type's model for variant v is in (false: it already is, or there isn't one); lost: it can't be had
+export function whenReady(type, v, f, lost) { const s = specOf(type, v); if (!s || (s.food && !want.food)) return false; if (READY.has(s.model)) return false; load(s.model); if (!WAIT.has(s.model)) WAIT.set(s.model, []); WAIT.get(s.model).push(f); if (lost) { if (!LOST.has(s.model)) LOST.set(s.model, []); LOST.get(s.model).push(lost); } return true; }
 // what a place shows from the start (its tables, its displays) loaded before it's built; the rest as they're needed
 const EVERYWHERE = ['burger', 'pizza', 'sausageroll', 'can'], PLACES = { pub: ['beer', 'cider', 'spirit', 'condiment', 'beermat', 'pint', 'lager', 'glass', 'crushed'], garden: ['beer', 'cider', 'shake', 'crushed'] };
 // (things and drinks: where each is seen from the start)
@@ -181,7 +181,9 @@ PLACES.garden.push('hotdog', 'chicken', 'crisps'); PLACES.shop.push('baguette', 
 const SCENE_AT = { garden: ['pizza_box', 'pepperoni_pizza'], pub: ['wooden_stool', 'wooden_stool_cream'] };
 
 PLACES.shop.push(...Object.keys(ITEMS).filter(t => ITEMS[t].show));      // (Lidl's produce and bakery displays)
-export function preload(place) { if (!NEW_ON) return Promise.resolve(); const names = new Set(); for (const t of [...EVERYWHERE, ...(PLACES[place] || [])]) if (want.food || !ITEMS[t].food) for (const m of modelsOf(t)) names.add(m); for (const m of SCENE_AT[place] || []) names.add(m); return Promise.all([...names].map(load)); }
+// (and every food a match starts with (main.js: foods), so it's all there, new, when the loading screen goes: never the old one
+//  first, nor a gap. In before the place is built, their pictures are squeezed with the rest too)
+export function preload(place, foods = []) { if (!NEW_ON) return Promise.resolve(); const names = new Set(); for (const t of [...EVERYWHERE, ...(PLACES[place] || []), ...foods]) if (ITEMS[t] && (want.food || !ITEMS[t].food)) for (const m of modelsOf(t)) names.add(m); for (const m of SCENE_AT[place] || []) names.add(m); return Promise.all([...names].map(load)); }
 
 // a downloaded model, unpacked: its parts (by material name) as plain float geometry in the item's frame, the lighter
 // level's parts (the same points, their own triangles), its picture and what the pipeline noted (box, band, disc, rim)

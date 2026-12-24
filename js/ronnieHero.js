@@ -159,10 +159,12 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
   let fi = Math.floor(Math.random() * FOODS.length);
   let fc = 0; const nextType = () => (++fc % 7 === 0 ? 'broccoli' : FOODS[fi++ % FOODS.length]);      // (now and then a bad one: he spits it out)
   const makeFood = (type) => { const it = new Item(type); const o = it.obj;      // (no golden food: the owner took it out)
-    if (it.halo) o.remove(it.halo); for (const h of it.outline || []) h.visible = false; if (o.children[0]) o.children[0].scale.setScalar(1);   // (no in-game glow or extra size on the title screen)
-    o.userData.type = type; o.userData.bites = type === 'can' ? 1 : 3; o.scale.setScalar(TRAY(o)); world.add(o); return o; };
+    if (it.halo) o.remove(it.halo); for (const h of it.outline || []) h.visible = false; const plain = () => { if (o.children[0]) o.children[0].scale.setScalar(1); }; plain();   // (no in-game glow or extra size on the title screen)
+    o.userData.type = type; o.userData.bites = type === 'can' ? 1 : 3; o.scale.setScalar(TRAY(o)); world.add(o); o.userData.wait = !!it.waiting;
+    it.onModel = () => { plain(); delete o.userData.rad; if (o.userData.wait && !it.waiting) { o.userData.wait = false; o.userData.pop = 0; o.scale.setScalar(0.01); } };      // (its new model came: that size too, and it pops in then, not the old one first)
+    return o; };
   if (layout) frameUp();
-  const tray = SPOTS.map((p, i) => { const o = makeFood(nextType()); o.position.copy(p); o.userData.home = p; o.userData.pop = 1; return o; });
+  const tray = SPOTS.map((p, i) => { const o = makeFood(nextType()); o.position.copy(p); o.userData.home = p; o.userData.pop = o.userData.wait ? 0 : 1; return o; });
 
   // ---- animation state ----
   const knock = { x: { x: 0, v: 0 }, y: { x: 0, v: 0 }, z: { x: 0, v: 0 } }; let asleep = false, sleepK = 0;
@@ -242,7 +244,7 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
     ray.setFromCamera(ndc, camera);
     // grab the nearest food under the finger (generous: within ~45px)
     let best = null, bd = 1e9; const r = canvas.getBoundingClientRect();
-    for (const o of tray) { if (!o.visible || (eating && eating.o === o)) continue; const p = o.position.clone().project(camera); const dx = (p.x - ndc.x) * r.width / 2, dy = (p.y - ndc.y) * r.height / 2, d = Math.hypot(dx, dy); if (d < 48 && d < bd) { bd = d; best = o; } }
+    for (const o of tray) { if (!o.visible || o.userData.wait || (eating && eating.o === o)) continue; const p = o.position.clone().project(camera); const dx = (p.x - ndc.x) * r.width / 2, dy = (p.y - ndc.y) * r.height / 2, d = Math.hypot(dx, dy); if (d < 48 && d < bd) { bd = d; best = o; } }
     if (best) { dragging = best; dragPts = []; onGrab && onGrab(); try { canvas.setPointerCapture(e.pointerId); } catch (er) {} canvas.style.cursor = 'grabbing'; e.preventDefault(); }
   });
   canvas.addEventListener('pointermove', (e) => {
@@ -615,7 +617,7 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
     // tray food bobs and spins; new food pops in
     for (const o of tray) {
       if (diving || o === dragging || o.userData.held || (eating && eating.o === o)) continue;
-      if (o.userData.pop < 1) { o.userData.pop = Math.min(1, o.userData.pop + dt * 3); o.scale.setScalar(TRAY(o) * (1 - Math.pow(1 - o.userData.pop, 3))); }
+      if (o.userData.pop < 1 && !o.userData.wait) { o.userData.pop = Math.min(1, o.userData.pop + dt * 3); o.scale.setScalar(TRAY(o) * (1 - Math.pow(1 - o.userData.pop, 3))); }
       const h = o.userData.home; o.position.lerp(new THREE.Vector3(h.x, h.y + Math.sin(t * 2 + h.x * 9) * 0.015, h.z), Math.min(1, dt * 6));
       o.userData.spin = (o.userData.spin || Math.random() * 6) + dt * 0.7;
       o.rotation.set(o.userData.type === 'can' ? 0.15 : 0.85, o.userData.spin, 0, 'YXZ');

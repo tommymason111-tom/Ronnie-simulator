@@ -1104,11 +1104,12 @@ export class Item {
     this.obj.visible = true;
   }
   setVariant(v) { if (this.variant === v) return; this.variant = v; this.obj.userData.variant = v; this.remodel(); }
-  remodel() { const v = this.variant, s = this.obj.scale.x, lv = this.level; this.obj.clear(); this.obj.add(sizedMesh(this.type, v)); this.findShapes(); this.setBites(this.bitesLeft); this.setLevel(lv); this.obj.scale.setScalar(s); if (this.sizeK !== 1) { const k = this.sizeK; this.sizeK = 1; this.setSize(k); } this.newModel(); }
+  remodel() { const v = this.variant, s = this.obj.scale.x, lv = this.level; this.obj.clear(); this.obj.add(sizedMesh(this.type, v)); this.findShapes(); this.setBites(this.bitesLeft); this.setLevel(lv); this.obj.scale.setScalar(s); if (this.sizeK !== 1) { const k = this.sizeK; this.sizeK = 1; this.setSize(k); } this.newModel(); if (this.onModel) this.onModel(); }
   // (the new models, when they're on (newitems.js): its hold's name says which shape it is (grips.js), and one still on its
-  // way swaps in when it comes)
+  // way comes in when it's here: till then there's nothing to see, never the old one first (the owner, 2026-12-24); if it can't be had, the old one)
   newModel() { if (!NEW_ON) return; const m = this.obj.children[0]; this.obj.userData.nk = m && m.userData.newModel ? '~new' : '';
-    if (!this.obj.userData.nk) whenReady(this.type, this.variant, () => { if (HIALL[this.type]) refar(this.type); this.remodel(); }); }
+    const n = this.waits = (this.waits | 0) + 1; this.waiting = false; if (this.obj.userData.nk) return;
+    if (whenReady(this.type, this.variant, () => { if (n !== this.waits) return; if (HIALL[this.type]) refar(this.type); this.remodel(); }, () => { if (n !== this.waits) return; this.waiting = false; if (m) m.visible = true; if (this.onModel) this.onModel(); })) { this.waiting = true; if (m) m.visible = false; } }
   get pos() { return this.obj.position; }
   get eatFraction() { return this.bitesLeft / this.def.bites; }
 }

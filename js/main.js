@@ -150,13 +150,14 @@ window.__memNet = (room, place) => {
 // the last game's world, swept up before anything else is made (memory.js clearOut): as a game ends, and again behind the
 // loading screen before the next one's built (then for 1.5s at most). As one ends it's done in the gaps, nobody waiting on it: the menus never stop for it. (window.__swept: whoever else wants to start on a clean page)
 function sweepUp(ms = 0) { return (window.__swept = (ms ? new Promise(r => setTimeout(r, ms)) : Promise.resolve()).then(() => clearOut(renderer, [window.__lastScene, window.__lastStage], ms ? { ms: 8000, each: SAFARI ? 4 : 8, nap: 40, stop: () => GAME.busy } : {})).catch(() => -1)); }
+const FIRST_FOOD = ['burger', 'pizza', 'doughnut', 'can', 'burger', 'doughnut', 'hotdog', 'fries', 'chicken', 'kebab', 'cookie', 'taco', 'pizza', 'burger'];      // (what a small place starts with)
 async function runGame(SEL) {
 // ...and make sure everyone's actually arrived before the game starts (so nobody's invisible)
 { const st = document.getElementById('status'); let done = false;
   setTimeout(() => { if (!done && st) st.textContent = 'Getting the squad ready…'; }, 400);
   window.__ls && window.__ls('squad');
   if (SEL.mode === 'snd') setTimeout(() => gunsAhead(firstGuns()), 0);      // (Search & Destroy's guns and their pictures: made a gun at a time while the level comes in)
-  newWant.food = SEL.mode !== 'snd'; const newItems = NEW_ITEMS ? preloadItems(SEL.place) : null;
+  newWant.food = SEL.mode !== 'snd'; const newItems = NEW_ITEMS ? preloadItems(SEL.place, [...JUNK_TYPES, ...FIRST_FOOD]) : null;
   await Promise.race([MODEL_LOAD, new Promise(r => setTimeout(r, 25000))]); done = true;
   if (NEW_ITEMS) await Promise.race([newItems, new Promise(r => setTimeout(r, 15000))]);      // (the new item models a place shows from the start, when they're on: newitems.js)
   // (the place is built in one go next: tick the step and let it be drawn first. The loading animations keep going
@@ -294,7 +295,7 @@ if (room.big) {
 }
 else {
   [['burger', 0], ['pizza', 1], ['doughnut', 2], ['can', 3]].forEach(([t, i]) => items.spawn(t, room.spawns[i]));
-  ['burger', 'pizza', 'doughnut', 'can', 'burger', 'doughnut', 'hotdog', 'fries', 'chicken', 'kebab', 'cookie', 'taco', 'pizza', 'burger'].forEach(t => items.spawn(t, items.freeSpawn()));
+  FIRST_FOOD.forEach(t => items.spawn(t, items.freeSpawn()));
 }
 
 if (late()) await breath();      // (the last turn: from here to the end of runGame in one go)

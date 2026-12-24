@@ -134,5 +134,14 @@ export default async function () {
     C.ok(!s.on && !s.nk && !s.nm && !s.lager && !s.crushed && !s.loads, `with the switch off something changed: ${JSON.stringify(s)}`);
     C.ok(!q.errors.length, 'page errors (off): ' + [...new Set(q.errors)].slice(0, 4).join(' | '));
   } catch (e) { C.ok(false, e.message.slice(0, 300)); }
+  // the title's food (the owner, 2026-12-24: "massive", and "it flickers the old version first"): with the models slow to
+  // come there's never an old one to see, and it's its own size, not the game's 1.6 times
+  if (!C.fails.length) { const p = await newPage(b, { width: 390, height: 844, mobile: true }); await p.addInitScript(() => sessionStorage.setItem('rs_newitems', '1'));
+    await p.route('**/assets/items/**', async r => { await new Promise(f => setTimeout(f, 1200)); await r.fallback().catch(() => {}); });
+    await p.goto('http://game.local/index.html', { waitUntil: 'domcontentloaded' }); await p.waitForFunction(() => window.ronnieHero && ronnieHero._debug && ronnieHero.trayScreen().length, null, { timeout: 60000, polling: 50 });
+    const r = await p.evaluate(async () => { let top = ronnieHero._debug.head; while (top.parent) top = top.parent; const old = new Set(), big = new Set(), seen = new Set(), t0 = performance.now(); let n = 0;
+      while (performance.now() - t0 < 40000 && !(seen.size && seen.size >= n)) { n = 0; top.traverse(o => { const c = o.children[0]; if (!o.userData.type || !o.userData.home || !c) return; n++; if (!o.visible || !c.visible) return; if (!o.userData.nk) old.add(o.userData.type); else seen.add(o.userData.type); if (c.scale.x !== 1) big.add(o.userData.type + ' x' + c.scale.x); }); await new Promise(f => setTimeout(f, 50)); }
+      return { old: [...old], big: [...big], seen: seen.size, n }; });
+    if (r.old.length) C.fail('the title showed the old model first: ' + r.old.join(', ')); if (r.big.length) C.fail('the title\'s food is too big: ' + r.big.join(', ')); if (!r.n || r.seen < r.n) C.fail('the title\'s new food never came: ' + r.seen + ' of ' + r.n); await p.close(); }
   await b.close(); return C.fails;
 }
