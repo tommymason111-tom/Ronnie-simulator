@@ -80,6 +80,9 @@ html.lob #fr-bell { display: none !important; }      /* (the lobby has its own) 
 #lob .bg { position:absolute;z-index:-2;pointer-events:none;max-width:none }
 #lob .ico { display:inline-grid;place-items:center;width:22px;height:22px;flex:none }
 #lob .ico svg { width:100%;height:100%;overflow:visible }
+/* the picture icons (assets/home/icons.webp, tools/home/icons.mjs): each fills the same circle in the middle of its square, so at three quarters of a round
+   button's width every one's the same size, in the middle, and clear of the rim */
+#lob .ico.pic { background:url(../assets/home/icons.webp) calc(var(--i) / 13 * 100%) 0 / 1400% 100% no-repeat }
 #lob i { font-style:normal }
 #lob h1, #lob h2, #lob h3 { font:400 21px/1.1 var(--hd);text-transform:uppercase;letter-spacing:.01em;color:var(--cream);text-shadow:0 2px 0 rgba(6,8,32,.75) }
 #lob .card, #lob .pan, #lob .rb, #lob .me, #lob .go, #lob .ol, #lob .por { border:1.5px solid transparent;background:var(--face) padding-box,var(--edge) border-box;box-shadow:0 0 0 1px var(--ink),0 3px 8px rgba(3,4,22,.38) }
@@ -462,3 +465,6 @@ html.lob.lob-dive .screen[data-s="title"] #logo { translate: 0 -70px; opacity: 0
 /* (only while the lobby's own page is up: another page of the menus, or a sheet over it, and it's all put away or stopped) */
 #lob:has(#lob-ov > *) .liv *, #lob.town-on .liv * { animation-play-state:paused }
 @media (prefers-reduced-motion:reduce) { #lob .liv { display:none } }
+/* how big the picture icons are, where they're used */
+#lob .rb .pic { width:32px;height:32px } #lob .nav .pic { width:31px;height:31px;margin:-3px 0 -1px } #lob .por .pic { width:27px;height:27px } #lob .cp .pic { width:23px;height:23px;margin:-4px 0 }
+#lob .ol .pic { width:27px;height:27px;margin:-4px 0 } #lob .hctl { column-gap:7px;padding:6px 9px } #lob .hctl b { font-size:13px } #lob .hctl .pic { width:27px;height:27px } #lob .hd .cp:has(.pic) { padding-left:9px;padding-right:10px;gap:4px } #lob .slot .pic { width:27px;height:27px } #lob .crn .pic { width:25px;height:25px }

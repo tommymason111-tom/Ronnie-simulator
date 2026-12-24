@@ -24,7 +24,9 @@
   const u = (k) => `./assets/home/${k}.webp`, F = () => window.RSFriends;
   const face = (id) => `./assets/portraits/${id === 'aidan' ? 'aidano' : id}.webp${window.FACE_V || ''}`;
   const wide = (id) => face(id).replace('portraits/', 'portraits/wide/');      // (the same head, with shoulders to either side: for the tiles, which are wider than they're tall)
-  const ic = (n) => `<span class="ico" aria-hidden="true">${ICON[n] || ICON.star}</span>`;
+  // (the pictures in assets/home/icons.webp, in its order: tools/home/icons.mjs. The rest are the line drawings)
+  const PIC = ['house', 'dice', 'people', 'chat', 'trophy', 'swap', 'hudEmote', 'map', 'bell', 'friends', 'gear', 'speaker', 'plus', 'crown'];
+  const ic = (n) => { const i = PIC.indexOf(n); return i < 0 ? `<span class="ico" aria-hidden="true">${ICON[n] || ICON.star}</span>` : `<span class="ico pic" style="--i:${i}" aria-hidden="true"></span>`; };
   const SQ = D.SQ.map(([id, n, c, t, l, e]) => ({ id, n, c, t, l, e })), SO = Object.fromEntries(SQ.map(s => [s.id, s]));
   const plName = (id) => (C.PLACES.find(p => p.id === id) || {}).name || '', gm = (id) => C.MODES.find(m => m.id === id) || C.MODES[0], gmName = (id) => C.plain(gm(id).name);
   const num = (v) => Number(v || 0).toLocaleString('en-GB');
@@ -169,8 +171,8 @@
   const statusText = () => { const t = document.createElement('div'); t.innerHTML = C.status(); const b = t.querySelector('button'); if (b) b.remove(); return C.plain(t.textContent); };
   // (what the quick chats say: the owner's words, 2026-12-24)
   const QUICK = ['ready?', 'one sec, eating', 'GOOD GAME', 'WHAT A SAVE', 'RONNIE IS FAT'];
-  const friendsBtn = () => { const f = F(), n = f ? f.state.inq.length : 0; return f ? `<button type="button" class="cp frb" data-a="friends:friends">${ic('people')}FRIENDS${n ? `<i class="bdg">${n}</i>` : ''}</button>` : ''; };
-  const friendsRow = () => { const f = F(), on = f && f.state.avail === true, k = on ? f.state.friends.filter(x => x.on).length : 0; return f ? `<button type="button" class="row" data-a="friends:friends"><span class="por">${ic('people')}</span><span><b>Friends</b><small>${on ? (k ? `${k} online now` : f.state.friends.length ? 'Nobody online just now' : 'Add your mates by username') : "Can't reach them just now"}</small></span>${f.state.inq.length ? `<i class="bdg">${f.state.inq.length}</i>` : ''}${ic('right')}</button>` : ''; };
+  const friendsBtn = () => { const f = F(), n = f ? f.state.inq.length : 0; return f ? `<button type="button" class="cp frb" data-a="friends:friends">${ic('friends')}FRIENDS${n ? `<i class="bdg">${n}</i>` : ''}</button>` : ''; };
+  const friendsRow = () => { const f = F(), on = f && f.state.avail === true, k = on ? f.state.friends.filter(x => x.on).length : 0; return f ? `<button type="button" class="row" data-a="friends:friends"><span class="por">${ic('friends')}</span><span><b>Friends</b><small>${on ? (k ? `${k} online now` : f.state.friends.length ? 'Nobody online just now' : 'Add your mates by username') : "Can't reach them just now"}</small></span>${f.state.inq.length ? `<i class="bdg">${f.state.inq.length}</i>` : ''}${ic('right')}</button>` : ''; };
   const chatHTML = () => C.roomChat.slice(-30).map(c => (c.sys ? `<div class="sys">${esc(c.s)}</div>` : `<div><b>${esc(c.who)}:</b> ${esc(c.s)}</div>`)).join('') || '<div class="sys">Nobody has said anything yet.</div>';
 
   // ---- the boards and your numbers, kept for a minute
@@ -635,7 +637,7 @@
   // then every other picture of the menus (2 MB in all), a few at a time and out of the way of anything that's wanted now, and
   // held on to: GAMES, the locker's faces and everybody's emotes are there the moment their page opens (the owner, 2026-12-24:
   // the faces took 10 s to come)
-  const HELD = new Map(); async function fetchAll() { if (HELD.size) return; const c = C.char(), ids = [c, ...SQ.map(q => q.id).filter(q => q !== c)], L = [u('t_' + c), ...SQ.map(q => wide(q.id)), ...SQ.map(q => face(q.id)), u('wall2'), u('stage'), u('podium'), ...Object.keys(D.GAMES).map(k => u('m_' + k)), u('set_bar'), ...ids.map(q => u('s_' + q)), ...ids.map(q => u('t_' + q)), ...C.places().map(p => u('tn_' + p.id))].filter((x, i, a) => a.indexOf(x) === i);
+  const HELD = new Map(); async function fetchAll() { if (HELD.size) return; const c = C.char(), ids = [c, ...SQ.map(q => q.id).filter(q => q !== c)], L = [u('icons'), u('t_' + c), ...SQ.map(q => wide(q.id)), ...SQ.map(q => face(q.id)), u('wall2'), u('stage'), u('podium'), ...Object.keys(D.GAMES).map(k => u('m_' + k)), u('set_bar'), ...ids.map(q => u('s_' + q)), ...ids.map(q => u('t_' + q)), ...C.places().map(p => u('tn_' + p.id))].filter((x, i, a) => a.indexOf(x) === i);
     let n = 0; const one = async () => { while (n < L.length && !C.gone() && !C.going()) { const src = L[n++], i = new Image(); try { i.fetchPriority = 'low'; } catch (e) {} HELD.set(src, i); await new Promise(r => { i.onload = i.onerror = r; i.src = src; }); } }; await Promise.all([one(), one(), one(), one()]); }
   if (!/[?&]go=1/.test(location.search)) { if (document.readyState === 'complete') warm(); else addEventListener('load', warm, { once: true }); }
   // where Ronnie goes on the title: centred between the logo and PLAY, as big as fits, his food in a ring round him (ronnieHero.js layout)
