@@ -5,7 +5,25 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 - Code map: `docs/WHERE.md` (grep it).
 - Live branch: `claude/ronnie-webxr-quest-x7q4x5`.
 
-**Last updated:** 2026-12-23. **Live:** 2.31.473 (demo day: see below).
+**Last updated:** 2026-12-24. **Live:** 2.31.486 (the light plan's jobs 1 to 3: see below).
+
+## The light plan, from 2026-12-23 (owner: "light, smooth and quick to test, with NO visible quality loss"; side branch `claude/light`)
+Pub, free roam, 2 players, emulated iPhone (`QM=load|frame node tests/run.mjs quickmem`). All SIMULATED.
+| | .484 | .486 | Milestone 1 | Final |
+|---|---|---|---|---|
+| Loading peak (tab) | ~1,120 MB | 846 MB | 900 | 450 |
+| Settled, held | ~970 MB | 651 MB | 700 | 350 |
+| Thrown away while loading | ~11 GB | 2.4 GB | under 2 | |
+| Triangles, worst view | 3.01M from the start spot | 4.23M (pub outside), 6.49M (Lewis's), 2.79M (Lidl), 2.70M (restaurant) | 1M | 500k |
+| Draws, worst view | 404 from the start spot | 507 (pub), 350, 461, 121 | 200 | 100 |
+- Done, live in .486: 1 pictures squeezed on the phone (js/astc.js; only a real iPhone can show how many finish and how long it takes); 2 second copies freed; 3 loading made one thing at a time (docs/perf/loading.md).
+- In progress: 4 the work per frame. Walls hide rooms, shorter index lists for people and far blocks, joined props, Lewis's shadows through the same lists. Lewis's still shadows kept between frames would look very slightly different: the owner's OK first.
+- Then Part 3 (only what's in use loaded, compact skinned shapes, lighter menus), once the owner approves milestone 1.
+- Real devices, .484/.485 (crash reports to 07:50 24 Dec): 20 s then 11 s with the page stopped while the pub loads, iPhone and iPad; one iPhone killed in the menu's player page after 474 s. .486's longest stop is under 0.2 s simulated: check the reports after it's been played.
+
+## 2.31.474 to 2.31.485 (2026-12-23)
+.474/.475 S&D holds less, hands and held things kept once; .476 food guns gone, fewer sounds held; .477 no emote props for bots; .478 never stuck on an old page, lobby idles, Oliver's hands; .479 pop-up words full size in 80 ms, everybody's idles; .480 Tommy's MY BALL; .480 to .482 an iPhone starts each new game on a fresh page; .483 the new objects behind `?newitems=1` (66, five more in .485); .484 less memory in a match.
+- Held until the owner says: x-imposter 8db3f63 (vote crash, host loss), x-idles b213db9 (8 idles that snapped), x-anim's other emotes.
 
 ## Demo day, 2026-12-23 (2.31.466 to 2.31.473, all SIMULATED unless it says so)
 | Version | What it did |
