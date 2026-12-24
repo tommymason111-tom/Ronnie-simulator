@@ -27,6 +27,23 @@ export default async function () {
           out.cells++; if (ok) out.free++; if (n.free[k] !== (ok ? 1 : 0)) out.nav++; } }
       for (let q = 0; q < 100; q++) { const g = geo(3 + Math.floor(R() * 40), 1), kind = Math.floor(R() * 8), gl = R(), d = new T.Vector3(R() - 0.5, R(), R() - 0.5).normalize(); tag(g, kind, gl, d);
         const u = (v) => Math.round(Math.max(-1, Math.min(1, v)) * 127), w = d.clone().normalize(), want = [u(kind / 8), u(gl), u(w.x), u(w.z)], a = g.attributes.surf.array; for (let i = 0; i < a.length; i++) if (a[i] !== want[i & 3]) { out.tag++; break; } }
+      // SHAPES MADE, MOVED AND LIT WITHOUT THE WASTE (js/fastbounds.js, js/geo.js part and solidPieces, js/levels/roundbox.js) against three.js's own ways of
+      // doing it, to the last bit: a point at a time through Vector3, its RoundedBoxGeometry, its toNonIndexed; and places found by their text
+      Object.assign(out, { moved: 0, lit: 0, parts: 0, round: 0, places: 0, pieces: 0 });
+      { const { RoundedBoxGeometry: Theirs } = await import('three/addons/geometries/RoundedBoxGeometry.js'), { RoundedBoxGeometry: Ours } = await import('./js/levels/roundbox.js'), { part, weld, solidPieces, merge } = await import('./js/geo.js');
+        const same = (a, b) => a.length === b.length && !a.some((x, i) => !Object.is(x, b[i])), v = new T.Vector3(), w = new T.Vector3(), u = new T.Vector3();
+        const byHand = (a, f) => { const o = new Float32Array(a.count * 3); for (let i = 0; i < a.count; i++) f(v.fromBufferAttribute(a, i)).toArray(o, i * 3); return o; };
+        const shape = (q) => q % 5 === 0 ? new T.BoxGeometry(R(), R(), R()) : q % 5 === 1 ? new T.SphereGeometry(R(), 4 + Math.floor(R() * 9), 5) : q % 5 === 2 ? new T.CylinderGeometry(R(), R(), R(), 9) : q % 5 === 3 ? new T.IcosahedronGeometry(R(), 1) : new T.PlaneGeometry(R(), R(), 3, 2);
+        for (let q = 0; q < 60; q++) { const at = [(R() - 0.5) * 9, R() * 3, (R() - 0.5) * 9], rot = [R() * 6, R() * 6, R() * 6], scl = [R() * 2, R(), q % 7 ? 1 : -1], M = new T.Matrix4().compose(new T.Vector3(...at), new T.Quaternion().setFromEuler(new T.Euler(...rot)), new T.Vector3(...scl)), Nm = new T.Matrix3().getNormalMatrix(M);
+          const g = shape(q), m = g.clone(), P1 = byHand(g.attributes.position, x => x.applyMatrix4(M)), N1 = byHand(g.attributes.normal, x => x.applyNormalMatrix(Nm)); m.applyMatrix4(M); if (!same(m.attributes.position.array, P1) || !same(m.attributes.normal.array, N1)) out.moved++;
+          const o = g.index ? g.toNonIndexed() : g.clone(), col = new T.Color(0x3a7a5c), h = part(g.clone(), 0x3a7a5c, at, rot, scl); o.applyMatrix4(M); if (Object.keys(h.attributes).join() !== 'position,normal,color' || !same(h.attributes.position.array, o.attributes.position.array) || !same(h.attributes.normal.array, o.attributes.normal.array) || h.attributes.color.array.some((x, i) => x !== Math.fround(col.toArray()[i % 3])) || h.groups.length !== o.groups.length) out.parts++;
+          const l = q % 2 ? m : o, F = new Float32Array(l.attributes.position.count * 3), ix = l.index, A = l.attributes.position; for (let t = 0; t < (ix ? ix.count : A.count); t += 3) { const id = [0, 1, 2].map(k => ix ? ix.getX(t + k) : t + k), [a, b, c] = id.map(i => new T.Vector3().fromBufferAttribute(A, i)); u.subVectors(c, b).cross(w.subVectors(a, b)); for (const i of id) for (let k = 0; k < 3; k++) F[i * 3 + k] += u.getComponent(k); }
+          l.computeVertexNormals(); if (!same(l.attributes.normal.array, byHand(new T.BufferAttribute(F, 3), x => x.normalize()))) out.lit++;
+          const W = [R() + 0.02, R() + 0.02, R() + 0.02, 1 + q % 3, R() * 0.2], x = new Theirs(...W), y = new Ours(...W); if (Object.keys(y.attributes).join() !== Object.keys(x.attributes).join() || y.index || ['position', 'normal', 'uv'].some(k => !same(x.attributes[k].array, y.attributes[k].array)) || JSON.stringify(x.groups) !== JSON.stringify(y.groups)) out.round++;
+          const B = o.attributes.position, seen = new Map(), one = weld(B.array, B.count, 1e4).one; for (let i = 0; i < B.count; i++) { const k = [0, 1, 2].map(c => Math.round(B.array[i * 3 + c] * 1e4) + 0).join(); if (!seen.has(k)) seen.set(k, seen.size); if (one[i] !== seen.get(k)) { out.places++; break; } } }
+        // (a shape of three pieces: a ball, an open tube, a box inside-out)
+        const inside = part(new T.BoxGeometry(1, 1, 1), 1, [6, 0, 0]); { const a = inside.attributes.position.array; for (let i = 0; i < a.length; i += 9) for (let k = 0; k < 3; k++) [a[i + k], a[i + 6 + k]] = [a[i + 6 + k], a[i + k]]; }
+        const three = solidPieces(merge([part(new T.IcosahedronGeometry(1, 1), 1), part(new T.CylinderGeometry(1, 1, 1, 8, 1, true), 1, [3, 0, 0]), inside])), L = [...three.pieces.values()]; out.pieces = L.map(c => `${c.tris.length}${c.open ? 'open' : ''}${c.solid ? 'solid' : ''}${c.v < 0 ? 'in' : ''}`).join(); if (Math.abs(L[2].v / 6 + 1) > 1e-6) out.pieces += ' ' + L[2].v; }
       // A LEVEL'S PIECES PUT AWAY SMALL (js/levels/crate.js), laid out in patches and made ready for the chip, against every corner
       // written out and merged: the same shape to the last bit. (Little pieces and big, one colour or many, tagged or not, repeats or none, -0)
       const { putAway, layOut, boxOf, putAwayDone } = await import('./js/levels/crate.js'), { CORE } = await import('./js/crew.js'), { mergeGeometries } = await import('three/addons/utils/BufferGeometryUtils.js'), { part } = await import('./js/geo.js');
@@ -68,6 +85,8 @@ export default async function () {
     C.ok(r.cells > 20000 && r.free > 1000 && !r.nav, `the walking grid: ${r.nav} of ${r.cells} cells different (${r.free} free)`);
     C.ok(r.patches === 60 && r.whole > 3 && r.shared > 30 && !r.patch && !r.bounds && !r.sum, `a level's pieces put away and laid out (crate.js): of ${r.patches} patches (${r.shared} with shared corners, ${r.whole} without) ${r.patch} came out different, ${r.sum} with a different light total, ${r.bounds} boxes or spheres different`);
     C.ok(!r.tag, `${r.tag} of 100 surface tags different`);
+    C.ok(!r.moved && !r.lit && !r.parts && !r.round, `of 60 shapes, ${r.moved} moved, ${r.lit} lit, ${r.parts} parts and ${r.round} rounded boxes came out different from three.js's own`);
+    C.ok(!r.places && r.pieces === '80solid,16open,12in', `points at one place: ${r.places} of 60 shapes wrong; the pieces of three found: ${r.pieces}`);
   } finally { await b.close(); }
   return C.fails;
 }

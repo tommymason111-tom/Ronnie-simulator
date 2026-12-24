@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { late as turnUp, breath } from './breath.js';
 import { FOODS, TUNING, pickJunk } from './config.js';
-import { part, merge, vcLambert, cyl, sph, box, sealSolid, solidPiecesSteps, shareCorners } from './geo.js';
+import { part, merge, vcLambert, cyl, sph, box, sealSolid, solidPiecesSteps, shareCorners, weld } from './geo.js';
 import { energyCan, pickVariant } from './energycan.js';
 import { lidlLogo } from './brands.js';
 import { batMesh } from './pingpong.js';
@@ -890,41 +890,49 @@ const hiOf = (type) => closeUp(type, () => solidHi(solidOnly(HIALL[type](), type
 // crumb, a topping hovering over the cheese) is taken out. Pieces count as touching if they come within 2.5mm of
 // a piece that's already part of the food, starting from the biggest.
 export const foodStats = {};
-// (three whole numbers as one: joined up as text it was most of a food's making)
-const near3 = (x, y, z) => Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) < 65000 ? (x + 65536) * 17179869184 + (y + 65536) * 131072 + (z + 65536) : x + ',' + y + ',' + z;
 // these foods' close-up shapes made ahead, with turns in between (breath.js): a place loading puts dozens down one after another
 export async function foodsReady(types) { for (const type of new Set(types)) { if (!HIALL[type] || hiCache[type] || hiGone.has(type)) continue;
   if (turnUp()) await breath(); const g = HIALL[type](); if (turnUp()) await breath(); const s = solidOnly(g, type); if (turnUp()) await breath(); const w = sealSolid(s); if (turnUp()) await breath(); if (!hiCache[type]) hiCache[type] = shareCorners(w); } }
 function solidOnly(geo, name) {
-  const pos = geo.attributes.position, n = pos.count, idx = geo.index ? geo.index.array : null, T = idx ? idx.length / 3 : n / 3;
-  const vi = (t, k) => idx ? idx[t * 3 + k] : t * 3 + k;
+  const pos = geo.attributes.position, n = pos.count, idx = geo.index ? geo.index.array : null, T = idx ? idx.length / 3 : n / 3, P = pos.array;
   // vertices at the same spot are the same vertex; triangles sharing one are the same piece
-  const key = new Map(), id = new Int32Array(n); for (let i = 0; i < n; i++) { const k = near3(Math.round(pos.getX(i) * 1e4), Math.round(pos.getY(i) * 1e4), Math.round(pos.getZ(i) * 1e4)); let v = key.get(k); if (v === undefined) { v = key.size; key.set(k, v); } id[i] = v; }
-  const par = new Int32Array(key.size).map((_, i) => i), find = (a) => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; };
-  for (let t = 0; t < T; t++) { const a = find(id[vi(t, 0)]), b = find(id[vi(t, 1)]), c = find(id[vi(t, 2)]); par[b] = a; par[find(c)] = a; }
-  const comps = new Map(); for (let i = 0; i < n; i++) { const r = find(id[i]); (comps.get(r) || comps.set(r, []).get(r)).push(i); }
-  if (comps.size < 2) { foodStats[name] = { pieces: 1, removed: 0, tris: T }; return geo; }
-  const list = [...comps.values()].sort((a, b) => b.length - a.length), E = 0.006, cell = (x) => Math.floor(x / E), grid = new Map();
-  const addPiece = (vs) => { for (const i of vs) { const k = near3(cell(pos.getX(i)), cell(pos.getY(i)), cell(pos.getZ(i))); (grid.get(k) || grid.set(k, []).get(k)).push(i); } };
-  const touches = (vs) => { for (const i of vs) { const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), cx = cell(x), cy = cell(y), cz = cell(z);
-    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) { const g = grid.get(near3(cx + a, cy + b, cz + c)); if (g) for (const j of g) if ((pos.getX(j) - x) ** 2 + (pos.getY(j) - y) ** 2 + (pos.getZ(j) - z) ** 2 < E * E) return true; } } return false; };
-  const keep = new Set([0]); addPiece(list[0]);
-  for (let changed = true; changed;) { changed = false; for (let k = 1; k < list.length; k++) if (!keep.has(k) && touches(list[k])) { keep.add(k); addPiece(list[k]); changed = true; } }
+  const list = piecesOf(P, n, idx, T);
+  if (list.length < 2) { foodStats[name] = { pieces: 1, removed: 0, tris: T }; return geo; }
+  list.sort((a, b) => b.length - a.length); const grid = { first: new Map(), next: new Int32Array(n) };
+  const keep = new Set([0]); gridAdd(grid, P, list[0]);
+  for (let changed = true; changed;) { changed = false; for (let k = 1; k < list.length; k++) if (!keep.has(k) && gridTouches(grid, P, list[k])) { keep.add(k); gridAdd(grid, P, list[k]); changed = true; } }
   // anything still loose isn't thrown away: it's moved onto the food (the shortest way) until it touches, so the
   // toppings, seeds and chips all sit on it as one piece
   const keptV = []; for (const k of keep) for (const i of list[k]) keptV.push(i);
   const step = Math.max(1, Math.floor(keptV.length / 3000)); let moved = 0;
   for (let k = 1; k < list.length; k++) {
-    if (keep.has(k)) continue; const vs = list[k]; let bd = Infinity, bi = -1, bj = -1;
-    for (const i of vs) { const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i); for (let m = 0; m < keptV.length; m += step) { const j = keptV[m], d = (pos.getX(j) - x) ** 2 + (pos.getY(j) - y) ** 2 + (pos.getZ(j) - z) ** 2; if (d < bd) { bd = d; bi = i; bj = j; } } }
-    if (bi < 0) continue; const dx = pos.getX(bj) - pos.getX(bi), dy = pos.getY(bj) - pos.getY(bi), dz = pos.getZ(bj) - pos.getZ(bi), L = Math.sqrt(bd), f = L > 0 ? Math.max(0, (L - 0.0008) / L) : 0;
-    for (const i of vs) pos.setXYZ(i, pos.getX(i) + dx * f, pos.getY(i) + dy * f, pos.getZ(i) + dz * f);
+    if (keep.has(k)) continue; const vs = list[k]; if (!movedOn(P, vs, keptV, step)) continue;
     keep.add(k); for (const i of vs) keptV.push(i); moved++;
   }
   pos.needsUpdate = true; geo.computeBoundingSphere();
   foodStats[name] = { pieces: list.length, attached: list.length - moved, moved, tris: T };
   return geo;
 }
+// (its long loops, over plain lists, in functions of their own. The points of each piece, as lists of their numbers, the pieces in the order they come)
+function piecesOf(P, n, idx, T) {
+  const W = weld(P, n, 1e4), id = W.one, par = new Int32Array(W.many), find = (a) => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; }; for (let i = 0; i < par.length; i++) par[i] = i;
+  for (let t = 0; t < T; t++) { const a = find(id[idx ? idx[t * 3] : t * 3]), b = find(id[idx ? idx[t * 3 + 1] : t * 3 + 1]), c = find(id[idx ? idx[t * 3 + 2] : t * 3 + 2]); par[b] = a; par[find(c)] = a; }
+  const which = new Int32Array(W.many).fill(-1), list = []; for (let i = 0; i < n; i++) { const r = find(id[i]); if (which[r] < 0) { which[r] = list.length; list.push([]); } list[which[r]].push(i); }
+  return list;
+}
+// (points by the 6mm cell they're in: each cell's last point put in, and after each point the one before it there. A cell's number only has to differ from its neighbours')
+const NEAR = 0.006, nearCell = (x, y, z) => ((x & 1023) << 20) | ((y & 1023) << 10) | (z & 1023);
+function gridAdd({ first, next }, P, vs) { for (let k = 0; k < vs.length; k++) { const i = vs[k], c = nearCell(Math.floor(P[i * 3] / NEAR), Math.floor(P[i * 3 + 1] / NEAR), Math.floor(P[i * 3 + 2] / NEAR)), f = first.get(c); next[i] = f === undefined ? -1 : f; first.set(c, i); } }
+function gridTouches({ first, next }, P, vs) {
+  for (let k = 0; k < vs.length; k++) { const i = vs[k], x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], cx = Math.floor(x / NEAR), cy = Math.floor(y / NEAR), cz = Math.floor(z / NEAR);
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) { const f = first.get(nearCell(cx + a, cy + b, cz + c)); if (f === undefined) continue;
+      for (let j = f; j >= 0; j = next[j]) { const dx = P[j * 3] - x, dy = P[j * 3 + 1] - y, dz = P[j * 3 + 2] - z; if (dx * dx + dy * dy + dz * dz < NEAR * NEAR) return true; } } }
+  return false; }
+// (a loose piece put down on the nearest of the food's points (every step-th of them))
+function movedOn(P, vs, kept, step) { let bd = Infinity, bi = -1, bj = -1;
+  for (let k = 0; k < vs.length; k++) { const i = vs[k], x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; for (let m = 0; m < kept.length; m += step) { const j = kept[m], ax = P[j * 3] - x, ay = P[j * 3 + 1] - y, az = P[j * 3 + 2] - z, d = ax * ax + ay * ay + az * az; if (d < bd) { bd = d; bi = i; bj = j; } } }
+  if (bi < 0) return false; const dx = P[bj * 3] - P[bi * 3], dy = P[bj * 3 + 1] - P[bi * 3 + 1], dz = P[bj * 3 + 2] - P[bi * 3 + 2], L = Math.sqrt(bd), f = L > 0 ? Math.max(0, (L - 0.0008) / L) : 0;
+  for (let k = 0; k < vs.length; k++) { const i = vs[k] * 3; P[i] += dx * f; P[i + 1] += dy * f; P[i + 2] += dz * f; } return true; }
 // make every food's shapes now (one kind per call), in quiet moments (main.js), so the first burger of the game doesn't
 // stop it while its detailed shape is worked out. Returns false once they're all made.
 // (one piece of work per call: a food's shapes, then each of its bitten stages on its own, as a bite is a real cut)

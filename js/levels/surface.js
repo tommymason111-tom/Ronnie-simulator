@@ -11,7 +11,7 @@
 // edges), turned (a lathe: legs, spindles, finials). sp() makes a part (like geo.js part()) and tags it; tagRange()
 // tags parts a builder already made, by their colour.
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { RoundedBoxGeometry } from './roundbox.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { part, merge, vcLambert } from '../geo.js';
 import { quality } from '../quality.js';

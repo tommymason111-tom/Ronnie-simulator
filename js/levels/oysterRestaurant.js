@@ -8,7 +8,7 @@
 // patterned carpet, tall windows with drapes.
 import * as THREE from 'three';
 import { part, sealSolid } from '../geo.js';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { RoundedBoxGeometry } from './roundbox.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvasTex, tileTex, streetViewTex, bakeAO } from './kit.js';
 import { pottedPlant } from './outdoor.js';

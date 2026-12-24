@@ -136,17 +136,18 @@ function leafMat() {
   return (LEAF_MAT = m);
 }
 const _cq = new THREE.Quaternion(), _ce = new THREE.Euler(), _cv = new THREE.Vector3(), _cn = new THREE.Vector3(), _cm = new THREE.Matrix4();
+const _cc = new THREE.Color(), CARD = new THREE.BufferAttribute(Uint16Array.of(0, 2, 1, 2, 3, 1), 1);      // (every card's two triangles: the one list, only ever read)
 // one leaf card at (x,y,z), size s, facing a random way, lit as if its normal were n (out of the crown, a bit up)
+// (its four corners written straight in, as three.js's plane has them: there are 31,000 in a pub, and each was several shapes and lists thrown away)
 function card(k, x, y, z, s, col, nx, ny, nz, tip = 0) {
-  const cell = Math.floor(rnd() * 4), u0 = (cell % 2) * 0.5, v0 = Math.floor(cell / 2) * 0.5;
-  const g = new THREE.PlaneGeometry(s, s); g.deleteAttribute('normal');
+  const cell = Math.floor(rnd() * 4), u0 = (cell % 2) * 0.5, v0 = Math.floor(cell / 2) * 0.5, h = s / 2, g = new THREE.BufferGeometry(), P = Float32Array.of(-h, h, 0, s - h, h, 0, -h, -(s - h), 0, s - h, -(s - h), 0);
+  g.index = CARD; g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.BufferAttribute(Float32Array.of(u0, v0 + 0.5, u0 + 0.5, v0 + 0.5, u0, v0, u0 + 0.5, v0), 2));
   _cm.compose(_cv.set(x, y, z), _cq.setFromEuler(_ce.set((rnd() - 0.5) * 1.2, rnd() * 6.283, (rnd() - 0.5) * 1.2)), _cn.set(1, 1, 1)); g.applyMatrix4(_cm);
-  const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + uv.getX(i) * 0.5, v0 + uv.getY(i) * 0.5);
-  const n = g.attributes.position.count, N = new Float32Array(n * 3), C = new Float32Array(n * 3), cc = new THREE.Color(col);
-  _cn.set(nx, ny + 0.45, nz).normalize(); const P = g.attributes.position;
-  for (let i = 0; i < n; i++) { N.set([_cn.x, _cn.y, _cn.z], i * 3);
-    const t = tip ? THREE.MathUtils.clamp(((P.getX(i) - x) * nx + (P.getY(i) - y) * ny + (P.getZ(i) - z) * nz) / (s * 0.5), -1, 1) : 0, f = 1 + tip * t;   // (tip: the corner out of the clump lighter, the one into it darker)
-    C.set([cc.r * f, cc.g * f, cc.b * f], i * 3); }
+  const N = new Float32Array(12), C = new Float32Array(12), { r, g: gr, b } = _cc.set(col);
+  _cn.set(nx, ny + 0.45, nz).normalize();
+  for (let i = 0; i < 12; i += 3) { N[i] = _cn.x; N[i + 1] = _cn.y; N[i + 2] = _cn.z;
+    const t = tip ? THREE.MathUtils.clamp(((P[i] - x) * nx + (P[i + 1] - y) * ny + (P[i + 2] - z) * nz) / (s * 0.5), -1, 1) : 0, f = 1 + tip * t;   // (tip: the corner out of the clump lighter, the one into it darker)
+    C[i] = r * f; C[i + 1] = gr * f; C[i + 2] = b * f; }
   g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3));
   const m = leafMat(); k.cards = k.cards || new Map(); (k.cards.get(m) || k.cards.set(m, []).get(m)).push(g);
 }

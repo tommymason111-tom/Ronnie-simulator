@@ -9,7 +9,7 @@ import { NavGrid } from '../nav.js';
 import { GlowBatch } from './glow.js';
 import { sp, cushion, guessKind, surfMat, tagOne, WOOD, PAINT, FABRIC, LEATHER, METAL } from './surface.js';
 import { putAway, isPut, boxOf, layOut, putAwayDone } from './crate.js';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { RoundedBoxGeometry } from './roundbox.js';
 import { flushGround, groundReady } from './ground.js';
 import '../fastbounds.js';
 import { quality } from '../quality.js';

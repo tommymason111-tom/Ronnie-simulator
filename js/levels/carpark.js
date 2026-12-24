@@ -6,7 +6,7 @@
 // edge of the world.
 import * as THREE from 'three';
 import { part } from '../geo.js';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { RoundedBoxGeometry } from './roundbox.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvasTex, canvasGone, tileTex } from './kit.js';
 import { tag, sp, bev, turned, PAINT, GLAZE, METAL, LEATHER, STONE } from './surface.js';

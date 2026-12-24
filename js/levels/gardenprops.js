@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { part } from '../geo.js';
 import { sp, FABRIC } from './surface.js';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { RoundedBoxGeometry } from './roundbox.js';
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _q = new THREE.Quaternion(), _e = new THREE.Euler();
 const P = (k, g, col, pos = [0, 0, 0], rot = [0, 0, 0], scl = [1, 1, 1]) => { k.parts.push(part(g, col, pos, rot, scl)); };

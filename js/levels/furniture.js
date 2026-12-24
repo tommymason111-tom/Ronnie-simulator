@@ -3,7 +3,7 @@
 // drawers, handles, kick plinth), a TV with a picture on, stair carpet with brass rods, a
 // boarded fence, wheelie bins.
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { RoundedBoxGeometry } from './roundbox.js';
 import { part, cyl } from '../geo.js';
 import { canvasTex, canvasGone } from '../textures.js';
 import { bev, cushion, turned, WOOD, FABRIC, METAL, GLAZE, PAINT } from './surface.js';

@@ -3,19 +3,25 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { letGo } from './letgo.js';
+import './fastbounds.js';
 
-const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = new THREE.Vector3(), _p = new THREE.Vector3();
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _c = new THREE.Color();
 
+// A shape's triangles each with corners of their own (three.js's toNonIndexed), without the UVs that'd only be stripped
+function loose(geo) {
+  if (Object.keys(geo.morphAttributes).length || Object.values(geo.attributes).some(a => a.isInterleavedBufferAttribute)) return geo.toNonIndexed();
+  const g = new THREE.BufferGeometry(), ix = geo.index.array;
+  for (const k in geo.attributes) { if (k === 'uv') continue; const a = geo.attributes[k], s = a.itemSize, A = a.array, out = new A.constructor(ix.length * s); for (let i = 0, o = 0; i < ix.length; i++) for (let c = 0, f = ix[i] * s; c < s; c++) out[o++] = A[f + c]; g.setAttribute(k, new THREE.BufferAttribute(out, s, a.normalized)); }
+  for (const q of geo.groups) g.addGroup(q.start, q.count, q.materialIndex); return g;
+}
 // Prepare a primitive: transform it, paint it one colour, strip UVs.
 export function part(geo, color, pos = [0, 0, 0], rot = [0, 0, 0], scl = [1, 1, 1]) {
-  let g = geo.index ? geo.toNonIndexed() : geo;
+  const g = geo.index ? loose(geo) : geo;
   g.deleteAttribute('uv');
   _m.compose(_p.set(...pos), _q.setFromEuler(_e.set(...rot)), _s.set(...scl));
   g.applyMatrix4(_m);
-  const c = new THREE.Color(color);
-  const n = g.attributes.position.count;
-  const arr = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) { arr[i * 3] = c.r; arr[i * 3 + 1] = c.g; arr[i * 3 + 2] = c.b; }
+  _c.r = _c.g = _c.b = 1; const { r, g: gr, b } = _c.set(color), n = g.attributes.position.count, arr = new Float32Array(n * 3);
+  for (let i = 0; i < arr.length; i += 3) { arr[i] = r; arr[i + 1] = gr; arr[i + 2] = b; }
   g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
   return g;
 }
@@ -42,6 +48,19 @@ export const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 export const cyl = (rt, rb, h, seg = 16) => new THREE.CylinderGeometry(rt, rb, h, seg);
 export const sph = (r, ws = 12, hs = 8) => new THREE.SphereGeometry(r, ws, hs);
 
+// POINTS AT ONE PLACE ARE ONE POINT (to a Qth of a metre): `one` is each point's place by number (the first place met is 0, and so
+// on), `many` how many there are. The places are found again in a table of whole numbers (a Map kept every one of its keys and
+// entries as a thing of its own, tens of MB as the foods are made). A stretch at a time: weldSome(W, P, Q, from, to)
+export const weldOf = (n) => { let size = 8; while (size < n * 2) size <<= 1; return { table: new Int32Array(size), at: new Int32Array(n * 3), one: new Int32Array(n), many: 0 }; };
+export function weldSome(W, P, Q, from, to) {
+  const { table, at, one } = W, mask = table.length - 1; let many = W.many;
+  for (let i = from; i < to; i++) { const x = Math.round(P[i * 3] * Q) | 0, y = Math.round(P[i * 3 + 1] * Q) | 0, z = Math.round(P[i * 3 + 2] * Q) | 0;
+    let h = Math.imul(x, 0x9e3779b1) ^ Math.imul(y, 0x85ebca6b) ^ Math.imul(z, 0xc2b2ae35); h = (h ^ (h >>> 15)) & mask;
+    for (;;) { const e = table[h] - 1; if (e < 0) { table[h] = many + 1; at[many * 3] = x; at[many * 3 + 1] = y; at[many * 3 + 2] = z; one[i] = many++; break; }
+      if (at[e * 3] === x && at[e * 3 + 1] === y && at[e * 3 + 2] === z) { one[i] = e; break; } h = (h + 1) & mask; } }
+  W.many = many; return W;
+}
+export const weld = (P, n, Q) => weldSome(weldOf(n), P, Q, 0, n);
 // NO SEE-THROUGH: make a merged shape solid from every side. Its pieces are found again (triangles joined by a shared
 // edge). A closed piece facing inwards (drawn inside-out: you'd see through its near side to the inside of its far
 // side, and anything inside it, like seeds through the bottom of a bun) is turned the right way out; an open sheet
@@ -51,23 +70,33 @@ export const sph = (r, ws = 12, hs = 8) => new THREE.SphereGeometry(r, ws, hs);
 export const solidPieces = (g) => { const it = solidPiecesSteps(g); let r = it.next(); while (!r.done) r = it.next(); return r.value; };
 // (worked out a slice at a time: it yields whenever late() says the frame's time is up)
 export function* solidPiecesSteps(g, late = () => false) {
-  const pos = g.attributes.position, ix = g.index ? g.index.array : null, at = ix ? (i) => ix[i] : (i) => i, N = ix ? ix.length : pos.count, T = N / 3, keys = new Map(), one = new Int32Array(pos.count), Q = 1e5;
-  for (let i = 0; i < pos.count; i++) { if (!(i & 1023) && late()) yield; const x = Math.round(pos.getX(i) * Q), y = Math.round(pos.getY(i) * Q), z = Math.round(pos.getZ(i) * Q), k = Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) < 65000 ? (x + 65536) * 17179869184 + (y + 65536) * 131072 + (z + 65536) : x + ',' + y + ',' + z; let v = keys.get(k); if (v === undefined) keys.set(k, v = keys.size); one[i] = v; }
-  let kid = one; if (ix) { kid = new Int32Array(N); for (let i = 0; i < N; i++) { if (!(i & 16383) && late()) yield; kid[i] = one[ix[i]]; } }
-  const par = new Int32Array(T).map((_, i) => i), find = (a) => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; };
-  const edges = new Map(), ek = (a, b) => a < b ? a * 4194304 + b : b * 4194304 + a, comp = new Int32Array(T).fill(-1);
-  for (let t = 0; t < T; t++) { if (!(t & 511) && late()) yield; const a = kid[t * 3], b = kid[t * 3 + 1], c = kid[t * 3 + 2]; if (a === b || b === c || a === c) continue; comp[t] = t;
-    for (const e of [ek(a, b), ek(b, c), ek(c, a)]) { const o = edges.get(e); if (o) { o.n++; par[find(t)] = find(o.t); } else edges.set(e, { n: 1, t }); } }
-  const pieces = new Map(); for (let t = 0; t < T; t++) { if (!(t & 1023) && late()) yield; if (comp[t] >= 0) { const r = comp[t] = find(t); let c = pieces.get(r); if (!c) pieces.set(r, c = { tris: [], open: false, v: 0, va: 0 }); c.tris.push(t); } }
-  { let w = 0; for (const o of edges.values()) { if (!(++w & 2047) && late()) yield; if (o.n % 2) pieces.get(find(o.t)).open = true; } }
-  const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), X = new THREE.Vector3(), O = new THREE.Vector3();
-  let w = 0; for (const c of pieces.values()) { if (late()) yield;
-    O.set(0, 0, 0); for (const t of c.tris) O.add(A.fromBufferAttribute(pos, at(t * 3))); O.divideScalar(c.tris.length);
-    for (const t of c.tris) { if (!(++w & 1023) && late()) yield; A.fromBufferAttribute(pos, at(t * 3)).sub(O); B.fromBufferAttribute(pos, at(t * 3 + 1)).sub(O); C.fromBufferAttribute(pos, at(t * 3 + 2)).sub(O); const v = A.dot(X.crossVectors(B, C)); c.v += v; c.va += Math.abs(v); }
+  const P = numbers(g.attributes.position), n = g.attributes.position.count, ix = g.index ? g.index.array : null, N = ix ? ix.length : n, T = N / 3, W = weldOf(n);
+  for (let i = 0; i < n; i += 1024) { if (late()) yield; weldSome(W, P, 1e5, i, Math.min(n, i + 1024)); }
+  const one = W.one; let kid = one; if (ix) { kid = new Int32Array(N); for (let i = 0; i < N; i += 16384) { if (late()) yield; for (let j = i, e = Math.min(N, i + 16384); j < e; j++) kid[j] = one[ix[j]]; } }
+  // (triangles that share an edge are one piece. E: each edge by its lower point's list: the point at its other end, the first triangle on it, and whether an odd number are)
+  const par = new Int32Array(T), comp = new Int32Array(T).fill(-1), E = { first: new Int32Array(W.many).fill(-1), next: new Int32Array(N), to: new Int32Array(N), t: new Int32Array(N), odd: new Uint8Array(N), many: 0 };
+  for (let t = 0; t < T; t++) par[t] = t; for (let t = 0; t < T; t += 512) { if (late()) yield; joinSome(kid, par, comp, E, t, Math.min(T, t + 512)); }
+  const pieces = new Map(); for (let t = 0; t < T; t++) { if (!(t & 1023) && late()) yield; if (comp[t] >= 0) { const r = comp[t] = root(par, t); let c = pieces.get(r); if (!c) pieces.set(r, c = { tris: [], open: false, v: 0, va: 0 }); c.tris.push(t); } }
+  for (let e = 0; e < E.many; e++) { if (!(e & 2047) && late()) yield; if (E.odd[e]) pieces.get(root(par, E.t[e])).open = true; }
+  let w = 0; for (const c of pieces.values()) { if (late()) yield; const O = middle(c.tris, P, ix), m = c.tris.length;
+    for (let a = 0; a < m; a += 1024) { w += Math.min(m, a + 1024) - a; if (w > 1023) { w = 0; if (late()) yield; } volume(c, O, P, ix, a, Math.min(m, a + 1024)); }
     c.solid = !c.open && c.v > 0.05 * c.va;
   }
   return { kid, comp, pieces };
 }
+const root = (par, a) => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; };
+function joinSome(kid, par, comp, E, from, to) { const { first, next, to: other, t: on, odd } = E;
+  for (let t = from; t < to; t++) { const a = kid[t * 3], b = kid[t * 3 + 1], c = kid[t * 3 + 2]; if (a === b || b === c || a === c) continue; comp[t] = t;
+    for (let q = 0; q < 3; q++) { const u = q === 0 ? a : q === 1 ? b : c, v = q === 0 ? b : q === 1 ? c : a, lo = u < v ? u : v, hi = u < v ? v : u; let e = first[lo]; while (e >= 0 && other[e] !== hi) e = next[e];
+      if (e >= 0) { odd[e] ^= 1; par[root(par, t)] = root(par, on[e]); } else { e = E.many++; other[e] = hi; on[e] = t; odd[e] = 1; next[e] = first[lo]; first[lo] = e; } } }
+}
+// (the middle of a piece, by its triangles' first corners; and how much is inside it, seen from there: a stretch of its triangles at a time)
+function middle(tris, P, ix) { let x = 0, y = 0, z = 0; for (let k = 0; k < tris.length; k++) { const i = (ix ? ix[tris[k] * 3] : tris[k] * 3) * 3; x += P[i]; y += P[i + 1]; z += P[i + 2]; } const s = 1 / tris.length; return [x * s, y * s, z * s]; }
+function volume(c, O, P, ix, from, to) { const ox = O[0], oy = O[1], oz = O[2], tris = c.tris; let sum = c.v, all = c.va;
+  for (let k = from; k < to; k++) { const t = tris[k] * 3, i = (ix ? ix[t] : t) * 3, j = (ix ? ix[t + 1] : t + 1) * 3, l = (ix ? ix[t + 2] : t + 2) * 3;
+    const ax = P[i] - ox, ay = P[i + 1] - oy, az = P[i + 2] - oz, bx = P[j] - ox, by = P[j + 1] - oy, bz = P[j + 2] - oz, cx = P[l] - ox, cy = P[l + 1] - oy, cz = P[l + 2] - oz;
+    const v = ax * (by * cz - bz * cy) + ay * (bz * cx - bx * cz) + az * (bx * cy - by * cx); sum += v; all += Math.abs(v); }
+  c.v = sum; c.va = all; }
 export function sealSolid(geo, keepPairs = false) {
   const g = geo.index ? geo.toNonIndexed() : geo, pos = g.attributes.position, nor = g.attributes.normal;
   const { pieces } = solidPieces(g), flip = [], twin = [];
