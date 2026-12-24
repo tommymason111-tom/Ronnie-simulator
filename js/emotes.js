@@ -57,7 +57,7 @@ export const CHAR_EMOTES = {
   alfie: [{ id: 'sugar', name: 'SPECIAL STUFF', icon: '\uE048', dur: 5.6 }, { id: 'topbins', name: 'TOP BINS', icon: '\uE08E', dur: 4.95 , cam: 1.6 }, { id: 'signing', name: 'HERE WE GO', icon: '\uE077', dur: 4.8 , cam: 1.4 }, { id: 'tattoo', name: 'THE BACK PIECE', icon: '\uE091', dur: 4.8 , cam: 1.2 }],
   connor: [{ id: 'ynwa', name: 'YNWA SCARF', icon: '\uE079', dur: 5.0 }, { id: 'round', name: 'MY ROUND', icon: '\uE017', dur: 4.2 }, { id: 'jig', name: 'IRISH JIG', icon: '\uE089', dur: 5.0 }, { id: 'slip', name: 'THE SLIP', icon: '\uE043', dur: 5.0 , cam: 1.4 }],
   joe: [{ id: 'worm', name: 'THE WORM', icon: '\uE07A', dur: 10.6, cam: 1.2 }, { id: 'reds', name: 'UP THE REDS', icon: '\uE08E', dur: 5.0, cam: 1.25 }, { id: 'scout', name: 'SCOUT\'S HONOUR', icon: '\uE093', dur: 7.2 }, { id: 'aisle4', name: 'CLEAN UP, AISLE 4', icon: '\uE00C', dur: 8.8, cam: 1.15 }],
-  ronnie: [{ id: 'drum', name: 'BELLY DRUM', icon: '\uE06E', dur: 4.4 }, { id: 'loco', name: 'MANGO LOCO', icon: '\uE043', dur: 4.6 }, { id: 'fridge', name: 'FRIDGE RAID', icon: '\uE09C', dur: 5.5 }, { id: 'nap', name: 'FOOD COMA', icon: '\uE09D', dur: 5.2 }],
+  ronnie: [{ id: 'drum', name: 'BELLY DRUM', icon: '\uE06E', dur: 4.4 }, { id: 'loco', name: 'MANGO LOCO', icon: '\uE043', dur: 4.6 }, { id: 'fridge', name: 'FRIDGE RAID', icon: '\uE09C', dur: 5.5 }, { id: 'stutter', name: 'STUTTERING ATTACK', icon: '\uE0A2', dur: 9.7 }],
 };
 const ALL = [...EMOTES, ...Object.values(CHAR_EMOTES).flat(), { id: 'ballthrow', name: 'THE FINAL BALL', icon: '\uE059', dur: 2.2 }];   // (the last one is Tommy's attack, not on the wheel)
 export const emoteInfo = (id) => ALL.find(e => e.id === id) || IDLE.get(id);
@@ -457,7 +457,7 @@ export class EmotePlayer {
   // ---- RONNIE: the fridge raid: the fridge, the light, everything out of it and into him (js/emotekit/ronnie.js)
   fridge(t) { return RONNIE.fridge(this, t); }
   // ---- RONNIE: the food coma: big stretch and yawn, a pat of the belly, flat out, snoring (js/emotekit/ronnie.js)
-  nap(t) { return RONNIE.nap(this, t); }
+  stutter(t) { return RONNIE.stutter(this, t); }
 
   topbins(t) { return ALFIE.topbins(this, t); }
   // ---- CONNOR: an Irish jig: arms dead straight down, feet flying

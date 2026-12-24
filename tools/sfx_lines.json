@@ -189,7 +189,6 @@
 {"id": "em_slip_thud", "grp": "em_slip", "prompt": "a footballer falls flat on his back on a grass pitch, a soft heavy thud", "seconds": 0.6, "variants": 1},
 {"id": "em_slip_whistle", "grp": "em_slip", "prompt": "one short blast of a football referee's whistle", "seconds": 0.6, "variants": 1, "raw": true},
 {"id": "em_fridge_chomp", "grp": "em_fridge", "prompt": "a sneaky greedy bite of cold leftovers straight from the fridge, mouth sound", "seconds": 0.7, "variants": 3},
-{"id": "em_nap_snore", "grp": "em_nap", "prompt": "a man asleep in a chair, one long loud rattling snore", "seconds": 1.4, "variants": 1, "raw": true},
 {"id": "em_topbins_thwack", "grp": "em_topbins", "prompt": "a football struck hard and clean with a boot", "seconds": 0.5, "variants": 1},
 {"id": "em_topbins_cheer", "grp": "em_topbins", "prompt": "a five-a-side football crowd cheers a great goal", "seconds": 1.5, "variants": 1, "raw": true},
 {"id": "em_topbins_whoosh", "grp": "em_topbins", "prompt": "a knee slide celebration across wet grass, a long slick slide", "seconds": 0.8, "variants": 1},
