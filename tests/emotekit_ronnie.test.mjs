@@ -8,7 +8,7 @@ import { kitTest } from './lib/emotekit.mjs';
 export default kitTest('ronnie', {
   drum: { mid: 2 },
   loco: { mid: 1.8, hand: [{ prop: 'mango', side: 'R', from: 0.4, to: 3.3 }], mouth: [{ prop: 'mango', at: [0, 0.091, 0.022], from: 1.5, to: 2.4, max: 0.06 }] },
-  fridge: { mid: 2.5, hand: [{ prop: 'drumstick', side: 'R', from: 1.2, to: 1.7 }, { prop: 'cake', side: 'R', from: 2.2, to: 2.75 }, { prop: 'milk', side: 'R', from: 3.85, to: 4.4 }],
-    mouth: [{ prop: 'milk', at: [0, 0.214, 0], from: 4.1, to: 4.3, max: 0.06 }], near: [{ prop: 'fridge', part: 'pelvis', max: 1.3 }] },
+  fridge: { mid: 2.9, hand: [{ prop: 'drumstick', side: 'R', from: 1.6, to: 2.1 }, { prop: 'cake', side: 'R', from: 2.6, to: 3.15 }, { prop: 'milk', side: 'R', from: 4.25, to: 4.8 }],
+    mouth: [{ prop: 'milk', at: [0, 0.214, 0], from: 4.5, to: 4.66, max: 0.06 }], near: [{ prop: 'fridge', part: 'pelvis', max: 1.45 }] },
   nap: { mid: 3.5, near: [{ prop: 'pillow', part: 'head', max: 0.35, from: 2.9, to: 4.8 }] },
 }, { avatar: true });
