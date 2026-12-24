@@ -102,7 +102,8 @@ class Fives {
     else if (n === 'sky') { this.o = cleanOpts({ ...this.o, dusk: this.o.dusk ? 0 : 1 }); this.keep(); this.draw(); }
     else if (n === 'done') { this.hud.hide(); this.draw(); } else if (n === 'back' || n === 'leave') this.g.leave();
     else if (n === 'kick') { if (!this.cup && !this.room) { this.saved.sides = this.sides.map(s => s.slice()); this.keep(); } this.begin(); } else if (n === 'start') { if (this.state === 'line') this.kickOff(); } else if (n === 'second') { this.match.skip(); this.toPlay(); }
-    else if (n === 'again') { if (this.host) { if (this.room && this.how === 'pick') { this.endMatch(); this.toPick(); return; } if (this.how === 'shuffle' && !this.cup && this.room) this.sort(); this.begin(); } }      // (in a room: SHUFFLE, new sides each time; KEEP, the same; PICK, back to the sides first) else if (n === 'sides') { this.endMatch(); this.cup = null; this.toPick(); }
+    // (in a room: SHUFFLE, new sides each time; KEEP, the same; PICK, back to the sides first)
+    else if (n === 'again') { if (this.host) { if (this.room && this.how === 'pick') { this.endMatch(); this.toPick(); return; } if (this.how === 'shuffle' && !this.cup && this.room) this.sort(); this.begin(); } } else if (n === 'sides') { this.endMatch(); this.cup = null; this.toPick(); }
     else if (n === 'cup') this.toCup(); else if (n === 'cupback') { this.cup = null; this.tie = null; this.toPick(); } else if (n === 'cupgo') { this.tie = Cup.myTie(this.cup); if (this.tie) { this.sides = [this.cup.sides[0].five.slice(), this.tie.side.five.slice()]; this.shirts = new Array(10).fill(null); this.begin(); } } else if (n === 'cupnew') { this.cup = Cup.newCup(this.saved.five && okFive(this.saved.five) ? this.saved.five : this.sides[0], 'YOUR LOT', floor(random() * 1e9)); Cup.save(this.cup); this.toCup(); } }
 
   // ---------------------------------------------------------------- THE RONNIE CUP
