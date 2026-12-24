@@ -18,7 +18,7 @@ import { Ragdoll } from './ragdoll.js';
 import { modelFor } from './rig.js';
 import { SQUAD } from './squad.js';
 import { TOMMY_DEF } from './tommy.js';
-import { fitGrip, surfaceOf } from './grips.js';
+import { fitGrip, surfaceOf, surfaceDone } from './grips.js';
 import { anatomy, poseHand } from './anatomy.js';
 import { hands2On } from './hands2.js';
 
@@ -239,7 +239,7 @@ function fitFor(body, S, g, ready = false) {
   if (D) { const t0 = performance.now(); let how = 'made'; try { const obj = g.surf(), spec = hashStr(JSON.stringify(g.spec)), t = shapeNums(obj), sk = body.sig + '|' + S + '|' + g.key + '|' + spec + '|' + shapeSig(t), own = store()[sk], kept = own && own.length === 77 ? own : shipped(body, S, g, spec, t);
     how = !kept ? 'made' : kept === own ? 'kept' : 'file'; if (!kept && ready) return undefined;
     if (kept) b = { pen: kept[0], T: new THREE.Matrix4().fromArray(kept, 1), q: Float32Array.from(kept.slice(17)), kept: true };
-    else { const Sf = surfaceOf('fp|' + g.key, obj, g.spec.abs ? new THREE.Vector3(...g.spec.abs) : null); if (Sf) b = fitGrip(D, Sf, g.spec, 1);
+    else { const Sf = surfaceOf('fp|' + g.key, obj, g.spec.abs ? new THREE.Vector3(...g.spec.abs) : null); if (Sf) b = fitGrip(D, Sf, g.spec, 1); if (/^food:/.test(g.key)) surfaceDone('fp|' + g.key);
       if (b && !b.T.elements.every(Number.isFinite)) b = null;
       if (b) { STORE[sk] = [r4(b.pen), ...b.T.elements.map(r4), ...Array.from(b.q, r4)]; saveSoon(); if (globalThis.__FPFITS) globalThis.__FPFITS.push({ ch: body.ch, url: body.url, hands: body.nums, k: S + '|' + g.key, s: spec, t, f: STORE[sk] }); } }
     if (b) b.Ti = b.T.clone().invert(); } catch (e) { console.warn('fparms grip', g.key, e); b = null; }

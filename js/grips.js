@@ -1119,6 +1119,10 @@ function closeThumb(D, fit, S, T, s, st, spec, res, u, bendOnly = false) {
 
 
 // ======================================================================= HOLDING
+// (a thing's surface nobody will ask for again: a food in your own hand is fitted once, and the fit's kept for good (js/fparms.js fitFor). It's let go of there
+// and then, where the last six foods fitted were held all game (17 to 24MB). Its place among the six stays taken, so what else is kept, and
+// how long the next hold of anything takes to fit, is just as it was)
+export function surfaceDone(key) { if (SURFS.has(key)) SURFS.set(key, undefined); }
 // holdItem(rag, side, obj, type, opts): call each frame while the hand holds it (side 'lArmR' / 'lArmL'). The thing then
 // rides on the hand (placed in the body's own update, after the hand: never a frame behind), and the hand takes it as
 // a hand does (docs/characters/animation_principles.md): it opens wider than the thing first (the anticipation:
