@@ -3483,10 +3483,14 @@ export async function buildPub(scene) {
       cam.setFromMatrixPosition(camera.matrixWorld);
       const indoors = inside(cam.x, cam.z) || Object.values(REST).some(P => inPoly(P, cam.x, cam.z)), outFront = !indoors && (inCarPark(cam.x, cam.z) || cam.z < -15.2),      // (the restaurant's entrance hall and toilets reach out past the front: in there you're inside)
       outside = cam.z > Z(1305) || outFront; if (scene.fog && !scene.userData.fogLock) { scene.fog.near = outside ? 27 : 1e4; scene.fog.far = outside ? 39.5 : 2e4; }   // (Imposter sets its own: how far you can see)
+      // (the walls themselves hide what's behind them now (walls.js), and to the pixel: this rule could leave out a wall you can see, through the
+      // kitchen's door or a gap by the entrance, and show the restaurant or the sky in its place. It's only for a headset, which they don't do)
+      if (room.walls && !camera.isArrayCamera) return;
       const inPub = cam.x > DX + 0.05 && cam.z < Z(1305) && !outFront;          // (only from inside the pub itself is the restaurant hidden behind walls)
       if (outFront) { for (const w of west) w.o.visible = false; return; }
       for (const w of west) {
         if (!inPub) { w.o.visible = !(cam.z > GZ && w.z1 < GZ - 0.3); continue; }      // (out in the garden the restaurant is behind the pub's solid back wall)
+        if (w.x1 > -14.6) { w.o.visible = true; continue; }      // (what's on the wall it shares with the kitchen: you see that wall through the kitchen's door too, and with it gone, the restaurant's bottles and the sky behind them)
         // the wedge from the eye through the doorway, at the near and far x of this piece
         let lo = Infinity, hi = -Infinity;
         for (const x of [w.x0, w.x1]) { const t = (x - cam.x) / (DX - cam.x); for (const dz of [DZ0, DZ1]) { const z = cam.z + (dz - cam.z) * t; lo = Math.min(lo, z); hi = Math.max(hi, z); } }

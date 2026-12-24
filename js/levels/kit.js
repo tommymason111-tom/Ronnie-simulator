@@ -50,6 +50,7 @@ export class Kit {
     if (!rot || (!rot[0] && !rot[1] && !rot[2])) (this.boxRec = this.boxRec || []).push({ g, color, off: [0, 0, 0], min: [x - w / 2, y - h / 2, z - d / 2], max: [x + w / 2, y + h / 2, z + d / 2] });
     if (collide) this.colliders.push({ min: new THREE.Vector3(x - w / 2, y - h / 2, z - d / 2), max: new THREE.Vector3(x + w / 2, y + h / 2, z + d / 2) });
     if (block) this.blockers.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, y1: y + h / 2 });
+    if (rot && !rot[0] && !rot[2] && rot[1] && h > 2.4 && y - h / 2 < 0.3) (this.tallTurned = this.tallTurned || []).push([w, h, d, x, y, z, rot[1]]);
     if (rot && !rot[0] && !rot[2] && rot[1] && h > 1.4 && Math.min(w, d) < 0.6) { const L = Math.max(w, d), c = Math.cos(rot[1]), sn = Math.sin(rot[1]), along = w >= d ? [c, -sn] : [sn, c], n = Math.max(1, Math.ceil(L / 0.25)), t = Math.min(w, d) / 2 + 0.06;
       for (let i = 0; i < n; i++) { const k2 = (i + 0.5) / n - 0.5, px = x + along[0] * L * k2, pz = z + along[1] * L * k2, r = L / n / 2 + t; this.shotWalls.push({ min: new THREE.Vector3(px - r, y - h / 2, pz - r), max: new THREE.Vector3(px + r, y + h / 2, pz + r) }); } }
   }
@@ -350,6 +351,8 @@ export class Kit {
     if (late()) await breath(); this.flushInstances();
     this.mergeTexBoxes();
     if (late()) await breath(); this.zfixed = this.separateCoplanar();
+    // (its full-height boxes: walls that may hide what's behind them, once they've been tried: walls.js)
+    const tall = (this.boxRec || []).filter(r => r.max[1] - r.min[1] > 2.4 && r.min[1] < 0.3 && r.max[0] > r.min[0] && r.max[2] > r.min[2]).map(r => [0, 1, 2].map(a => r.max[a] - r.min[a]).concat([0, 1, 2].map(a => (r.max[a] + r.min[a]) / 2), 0)).concat(this.tallTurned || []);
     for (const r of this.boxRec || []) r.g = null;      // (only needed to fix the flicker above; kept the shapes alive)
     // contact shadows on the floor under the low furniture people walk round (tables, sofas, counters, bins)
     for (const b of this.blockers) { const w = b.x1 - b.x0, d = b.z1 - b.z0, h = b.y1 ?? 2;
@@ -390,7 +393,7 @@ export class Kit {
     const room = {
       name, big: true,
       colliders: this.colliders, shotWalls: this.shotWalls, blockers: this.blockers, spawns: this.spawns, bounds: this.bounds, seats: this.seats,
-      hemi, sun: dl, start, board, startFood,
+      hemi, sun: dl, start, board, startFood, tall,
       update(dt) {          // flickering lights (fires, candles)
         this.t = (this.t || 0) + dt;
         for (const L of lights) if (L.flicker) L.l.intensity = L.base * (1 - L.flicker * 0.5 + L.flicker * 0.5 * (Math.sin(this.t * 13) * 0.3 + Math.sin(this.t * 7.3) * 0.4 + Math.sin(this.t * 23) * 0.3));

@@ -49,6 +49,7 @@ import { FoodDetail } from './fooddetail.js';      // (steam off hot food, conde
 import { EMOTES, CHAR_EMOTES, EmotePlayer, emoteInfo, warmEmotes, emoteStats } from './emotes.js';
 import { mergeMaterialGroups, atlasSigns, viewW, viewH, forgetSigns } from './perf.js';
 import { drawInTurns, FRAMES } from './drawturns.js';
+import { cutBlocks, hideBehindWalls, letGoWalls, blockDraws } from './levels/walls.js';
 import { warmFirst, warmShaders, learnShaders, warmGone } from './shaderwarm.js';
 import { materialViews } from './matviews.js';
 import { SAFARI } from './letgo.js';
@@ -197,7 +198,7 @@ const tvShows = new TVShows(scene, room);      // (the tellies show programmes: 
 await atlasSigns(scene, { onSheet: async (t) => await uploadSmall(renderer, t) || (quality.PHONE && waitsForBlocks(t)) || uploadNow(renderer, t) }); restSqueezer(renderer); drawLater(false); if (late()) await breath(); mergeMaterialGroups(scene);      // (fewer draws, same picture: see perf.js. Each sheet goes to the chip as it's made: memory.js)
 const learnShader = learnShaders(renderer, scene);
 const levelMeshes = []; scene.traverse(o => { if (o.isMesh && !o.isSkinnedMesh) levelMeshes.push(o); });      // (the level itself: see memory.js. Not a model that's landed while it was being made: the table tennis player's hand)
-await packLevel(levelMeshes); letOff(); releaseLevelGeometry(levelMeshes, Infinity); noteLevelTextures(levelMeshes); uploadShaderPics(renderer, levelMeshes);      // (each piece's spare copy goes the moment it's first sent to the graphics chip: the peak while loading is what phones close a page for)
+await packLevel(levelMeshes); await cutBlocks(levelMeshes); letOff(); releaseLevelGeometry(levelMeshes, Infinity); noteLevelTextures(levelMeshes); uploadShaderPics(renderer, levelMeshes);      // (each piece's spare copy goes the moment it's first sent to the graphics chip: the peak while loading is what phones close a page for)
 const weather = await setupWeather({ renderer, scene, room, camera, place: BUILD[SEL.place] ? SEL.place : 'bedroom' });      // WEATHER + DAY/NIGHT (weather.js): its map of the level, sky, rain; weather.update(dt) each frame
 FLOOR.at = room.floorAt || null;
 room.plan = ['pub', 'shop', 'garden'].includes(SEL.place) ? await buildPlan(renderer, scene, room).catch(e => { console.warn('map', e); return null; }) : null;      // (THE MAP: the level from above, made now while it's empty: minimap.js)
@@ -205,6 +206,7 @@ const photos = () => room.familyPhotos && setTimeout(() => import('./portraits.j
 if (room.shadows) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; }     // sunny places get real sun shadows
 room.placeId = BUILD[SEL.place] ? SEL.place : 'bedroom';
 quality.attach({ renderer, scene, camera, room });      // (the tier's picture, shadows and detail: quality.js)
+hideBehindWalls(renderer, scene, room, levelMeshes);      // (what's behind a wall, or out of the picture, isn't drawn: levels/walls.js)
 room.camera = camera;              // (the level's light pool follows whoever's looking)
 room.start = room.start || { x: 0.05, z: 0.45, yaw: 0 };
 // Tommy turns up a few metres from where you start
@@ -2922,7 +2924,7 @@ function exitGame(to = 'title', o = {}) {
   step('map', () => { if (roamMap) { roamMap.dispose(); roamMap = null; } });
   step('sound', () => { stopLocoMusic(); bossMusic(false); weatherSound({}); setMuffle(0); setHush(false); setRush(false); setPitchScale(1); setMuted(false); stopAmbience(); endAmbience(); try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {} });
   step('services', () => { juice.reset(); quality.detach(); stopNarrator(); stopRonnie(); haptics.hook(null, null); if (haptics.hookShake) haptics.hookShake(null); Character.onBlink = null; Character.crowd = null; Gait.onLand = null;
-    Character.hearers = null; FLOOR.at = null; MPSync.cur = null; resetYou(); offFaceLoad(faceLanded); xrRestore(GAME.xr); GAME.xr = null; forgetWorld(); sightReset(); voicesReset(); forgetSigns(); bubbleReset(); fpArms.release(); warmGone(scene); kitDrop(); });
+    Character.hearers = null; FLOOR.at = null; MPSync.cur = null; resetYou(); offFaceLoad(faceLanded); xrRestore(GAME.xr); GAME.xr = null; forgetWorld(); sightReset(); voicesReset(); forgetSigns(); bubbleReset(); fpArms.release(); warmGone(scene); kitDrop(); letGoWalls(); });
   // (the level and everything else this game drew, let go of on the graphics chip; then the world taken apart, so
   // nothing that still looks at it (a cache, a list) finds it in one piece)
   step('graphics', () => { window.__lastScene = new WeakRef(scene); window.__lastFree = freeGame([scene, camera, banner, director.receipt, menuCam, thirdCam], [...renderer.__rtUsed], renderer); renderer.__rtUsed.clear();
@@ -2967,7 +2969,7 @@ renderer.xr.enabled = true;
 renderer.xr.setReferenceSpaceType('local-floor');
 renderer.xr.setFoveation(1);
 document.getElementById('app').appendChild(renderer.domElement);
-renderer.__views = materialViews(renderer);      // (a material drawn two ways in a frame keeps a shader for each: matviews.js)
+blockDraws(renderer); renderer.__views = materialViews(renderer);      // (a material drawn two ways in a frame keeps a shader for each: matviews.js)
 // (every picture drawn into off the screen (shadows, the map, mirrors...) is noted, so a game's own are let go of when it ends: exitGame)
 renderer.__rtUsed = new Set(); { const srt = renderer.setRenderTarget.bind(renderer); renderer.setRenderTarget = (rt, a, b) => { if (rt) renderer.__rtUsed.add(rt); return srt(rt, a, b); }; }
 // iPhones can take the graphics chip's memory back (the app in the background, or short of memory). three.js can't

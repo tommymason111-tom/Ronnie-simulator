@@ -17,6 +17,7 @@ import { sp, bev, turned, surfMat, WOOD } from './levels/surface.js';
 import { PROP, propGeo, addItemNodes } from './weapons/items.js';
 import { NEW_ON, newFood, itemObject, displayParts, whenReady, pickNew, footOf, insideOf, restModels } from './newitems.js';
 import { hasInside, insidePart, crispMouth, warm } from './inside.js';
+import { wallsNow } from './levels/walls.js';
 
 // ---------- geometry ----------
 function burgerGeo() {
@@ -1131,7 +1132,7 @@ export class ItemManager {
   // drawing). Each food's own shape stays where it was (the game moves it, holds it, scales it as it's eaten), just
   // not drawn itself. The close-up / far-away detail is picked the same way the LOD did (HI_NEAR from the camera).
   syncDraw(camera) {
-    const B = this.batches; for (const b of B.values()) b.n = 0;
+    const B = this.batches, walls = wallsNow(); for (const b of B.values()) b.n = 0;
     const cam = _bc.setFromMatrixPosition(camera.matrixWorld), zoom = camera.zoom || 1;
     _bfr.setFromProjectionMatrix(_bpm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));      // (only what this camera can see goes in: the batches draw every copy they're given)
     for (const it of this.items) {
@@ -1145,7 +1146,7 @@ export class ItemManager {
         else if (c.isMesh && !c.isInstancedMesh) m = c;
         if (!m || !isFoodMat(m.material) || !m.geometry) { if (c.isLOD && m) m.visible = true; continue; }      // (any other kind of material: drawn as it was)
         m.visible = false; m.userData.bv = true; m.updateWorldMatrix(true, false);
-        if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); if (!_bfr.intersectsSphere(_bsp.copy(m.geometry.boundingSphere).applyMatrix4(m.matrixWorld))) continue;
+        if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); if (!_bfr.intersectsSphere(_bsp.copy(m.geometry.boundingSphere).applyMatrix4(m.matrixWorld)) || (walls && walls.hidesBall(_bsp))) continue;      // (or it's behind a wall: walls.js)
         let b = B.get(m.geometry); if (!b) B.set(m.geometry, b = { im: null, n: 0, cap: 0 });
         if (b.n >= b.cap) this.growBatch(b, m.geometry, Math.max(8, b.cap * 2), m.material);
         b.im.setMatrixAt(b.n++, m.matrixWorld);

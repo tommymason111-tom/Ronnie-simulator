@@ -3,6 +3,7 @@
 // shapes are drawn, the screen gets a turn (breath.js), then a few more, into the same picture: the same picture.
 import * as THREE from 'three';
 import { late, breath } from './breath.js';
+import { drawAll } from './levels/walls.js';
 
 const POINTS = 200000, MESHES = 80;
 // o.only: these things alone; o.all: sprites, lines and dots too; o.meshes: how many a turn; o.dot: drawn into a single pixel,
@@ -33,9 +34,9 @@ export async function drawInTurns(renderer, scene, cam, o = {}) {
     const auto = renderer.autoClear, mat = scene.overrideMaterial, hid = [], cull = [], shown = [], lods = [], sm = renderer.shadowMap, was = renderer.getRenderTarget(), shUp = sm.autoUpdate;
     if (o.every) for (const m of turn) for (let x = m; x && x !== scene; x = x.parent) { if (!x.visible) { shown.push(x); x.visible = true; } if (x.isLOD && x.autoUpdate) { lods.push(x); x.autoUpdate = false; } }
     scene.traverseVisible(m => { if (!m.isMesh && !m.isSprite && !m.isPoints && !m.isLine) return; if (!turn.has(m)) { hid.push(m, m.layers.mask); m.layers.mask = 0; } else if (o.dot && m.frustumCulled) { cull.push(m); m.frustumCulled = false; } });
-    try { renderer.autoClear = !!o.dot; if (o.mat) scene.overrideMaterial = o.mat; if (o.dot) { sm.autoUpdate = false; sm.needsUpdate = [...turn].some(m => m.castShadow);      /* (the sun's shadow picture only for a turn with something in it that casts one) */ renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); }
+    drawAll(true); try { renderer.autoClear = !!o.dot; if (o.mat) scene.overrideMaterial = o.mat; if (o.dot) { sm.autoUpdate = false; sm.needsUpdate = [...turn].some(m => m.castShadow);      /* (the sun's shadow picture only for a turn with something in it that casts one) */ renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); }
       renderer.setRenderTarget(rt); renderer.render(scene, cam);
-    } finally { renderer.setRenderTarget(was); if (o.dot) { renderer.setScissorTest(false); sm.autoUpdate = shUp; sm.needsUpdate = true; } renderer.autoClear = auto; scene.overrideMaterial = mat; for (let k = 0; k < hid.length; k += 2) hid[k].layers.mask = hid[k + 1];
+    } finally { drawAll(false); renderer.setRenderTarget(was); if (o.dot) { renderer.setScissorTest(false); sm.autoUpdate = shUp; sm.needsUpdate = true; } renderer.autoClear = auto; scene.overrideMaterial = mat; for (let k = 0; k < hid.length; k += 2) hid[k].layers.mask = hid[k + 1];
       for (const m of cull) m.frustumCulled = true; for (const x of shown) x.visible = false; for (const x of lods) x.autoUpdate = true; }
   }
 }

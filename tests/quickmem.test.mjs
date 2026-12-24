@@ -23,7 +23,7 @@ const PARTS = (process.env.QM || 'load').split(','), PLACE = (process.env.PLACES
 // the browser sweeps, 2026-12-23); the frame's: FRAME
 const L = (k, n) => +(process.env['LIM_' + k] || n), LIMITS = { tab: L('TAB', 1200), held: L('HELD', 1010), perPlayer: L('PER', 18), again: L('AGAIN', 60) };      // (2.31.484: 1135, 975, 14.8, -)
 // one frame: [calls, runs, triangles], the most of the four views from the start, and of those and the worst spots
-const FRAME = { pub: { start: [420, 420, 3.2e6], worst: [530, 530, 4.4e6] }, shop: { start: [480, 480, 3e6], worst: [480, 480, 3e6] }, garden: { start: [400, 400, 6.8e6], worst: [400, 400, 6.8e6] }, restaurant: { start: [150, 150, 2.9e6], worst: [150, 150, 2.9e6] } };
+const FRAME = { pub: { start: [130, 180, 0.75e6], worst: [340, 510, 1.95e6] }, shop: { start: [340, 380, 1.55e6], worst: [430, 490, 2.4e6] }, garden: { start: [300, 350, 4.7e6], worst: [300, 350, 4.7e6] }, restaurant: { start: [90, 130, 1.05e6], worst: [140, 180, 2.1e6] } };
 // the worst views there are (2026-12-24: ~30 spots each, 6 ways round), eye at your height: [what, x, z, which way (radians)]
 const WORST = { pub: [['pub outside', -27.3, -9.1, 4.189], ['pub garden, looking in', 0, 18.2, 0]], shop: [['Lidl, most triangles', 8.3, 9.4, 1.047], ['Lidl, most draws', -16.6, -13, 4.189]],
   garden: [["Lewis's house", 2.35, 8.25, 0]], restaurant: [['restaurant, across', -10.9, 6.1, 5.236], ['restaurant, corner', 8.3, 7.6, 1.047]] };

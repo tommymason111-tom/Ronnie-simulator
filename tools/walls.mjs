@@ -1,0 +1,56 @@
+// THE WALLS THAT MAY HIDE WHAT'S BEHIND THEM (js/levels/walls.js), tried one by one, each side on its own:
+//   1. its face is whole: every square centimetre of it (inset by half of one) covered by what's really drawn, solid, there. A wall with
+//      a hole, a door or a window cut in it, or see-through, or that isn't where its box says, fails here
+//   2. nothing it hides ever shows: from spots in front of it, near and far, square on and aslant, at every height in HEIGHTS, the
+//      place is drawn whole, then only what that wall alone hides is drawn over it: if one pixel of that passes, the wall's out
+//   node tools/walls.mjs pub 1        one run (about a minute), seed 1: what it found is added to OUT (default tests/results/walls-pub.json). More seeds, more spots
+//   CONTROL=1 OUT=somewhere/else node tools/walls.mjs pub 1      walls that aren't there: they must be found out
+//   node tools/walls.mjs write        js/levels/wallsproven.js from what's been found: a side is on it with its face whole, EYES spots or more at five heights or more, and never a pixel
+import fs from 'fs'; import path from 'path';
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..'), [place = 'pub', seed = '1'] = process.argv.slice(2), OUT = process.env.OUT || ROOT + '/tests/results', EYES = +(process.env.EYES || 20), PLACES = ['pub', 'shop', 'garden', 'restaurant'], SECS = +(process.env.SECS || 34);
+const read = (p) => { try { return JSON.parse(fs.readFileSync(`${OUT}/walls-${p}.json`, 'utf8')); } catch (e) { return {}; } };
+const bits = (n) => { let c = 0; for (; n; n &= n - 1) c++; return c; };
+if (place === 'write') { const old = (await import(ROOT + '/js/levels/wallsproven.js')).PROVEN, all = {};
+  for (const p of PLACES) { const L = Object.entries(read(p)); all[p] = L.length ? L.filter(([, w]) => w.whole && w.eyes >= EYES && bits(w.high) > 4 && !w.bad).map(([k]) => k).join(' ') : old[p] || ''; console.log(p, all[p] ? all[p].split(' ').length : 0, 'of', L.length, 'sides:', L.filter(([, w]) => !w.whole).length, 'not whole,', L.filter(([, w]) => w.bad).length, 'something showed,', L.filter(([, w]) => w.whole && !w.bad && (w.eyes < EYES || bits(w.high) < 5)).length, 'not tried enough'); }
+  fs.writeFileSync(ROOT + '/js/levels/wallsproven.js', `// made by tools/walls.mjs (don't edit): each place's walls that were tried from in front and found solid, a side at a time: its two ends\n// along the floor (x, z, x, z), its foot and its top, in millimetres (walls.js)\nexport const PROVEN = {\n${PLACES.map(p => `  ${p}: '${all[p]}',`).join('\n')}\n};\n`); process.exit(0); }
+process.env.RS_SEED = '7'; const { launch, phonePage, testRoom, sleep } = await import(ROOT + '/tests/lib/memsweep.mjs'), { startRoomHost } = await import(ROOT + '/tests/lib/roomhost.mjs'), { pickGame, tapIn } = await import(ROOT + '/tests/lib/room.mjs'), { WALLCHECK } = await import(ROOT + '/tests/lib/wallcheck.mjs');
+const host = await startRoomHost({}), b = await launch(), t0 = Date.now(), log = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(0) + 's', ...a);
+try {
+  const before = async (p) => { await p.addInitScript({ content: WALLCHECK }); await p.addInitScript(() => { window.__wallsAll = true; window.__wallsTool = (meshes) => { window.__shapes = meshes.filter(o => o.geometry.attributes.position && o.geometry.attributes.position.array).map(o => ({ o, V: o.geometry.attributes.position.array, I: o.geometry.index && o.geometry.index.array })); }; }); }; let p;
+  if (place === 'restaurant') { p = await phonePage(b); await before(p); await p.addInitScript(() => { try { sessionStorage.setItem('rs_dev', '1'); } catch (e) {} }); await p.goto('http://game.local/index.html?go=1&place=restaurant&mode=date', { timeout: 80000 });
+    await p.waitForFunction(() => document.body.classList.contains('ready') && window.RS, null, { timeout: 80000, polling: 300 }); await p.evaluate(() => { const q = document.querySelector('#play-flat'); if (q) q.click(); }); await sleep(800); }
+  else { p = await testRoom(b, host, 1, before); await pickGame(p, place, 'roam'); await tapIn(p); }
+  log('in ' + await p.evaluate(() => RS.room.name)); const had = read(place), whole = Object.fromEntries(Object.entries(had).map(([k, w]) => [k, w.whole]));
+  const r = await p.evaluate(async ({ seed, SECS, known, CONTROL }) => {
+    const T = RS.THREE, R = RS.renderer, { facesOf, keyOf } = await import('./js/levels/walls.js'), W = RS.room.walls, F = W.faces, res = F.map(f => ({ key: keyOf(f), whole: known[keyOf(f)], eyes: 0, high: 0, bad: 0, cover: 0 })); R.setAnimationLoop(null); RS.draw(); const out = { boxes: (RS.room.tall || []).length, faces: F.length };
+    if (CONTROL) for (let i = 0; i < F.length; i++) { const f = F[i]; for (const [k, q] of [[0, f[4]], [1, f[5]], [2, f[4]], [3, f[5]]]) { f[k] -= q * 0.6; W.F[i * 8 + k] -= q * 0.6; } }      // (CONTROL=1: every wall said to be 60 cm nearer than it is: what stands against it must show, or this proves nothing)
+    // ---- 1. whole?
+    if (res.some(w => w.whole === undefined)) { const by = new Map(), q3 = (v) => Math.round(v * 500), G = F.map((f, i) => { const L = Math.hypot(f[2] - f[0], f[3] - f[1]), c = f[4] * f[0] + f[5] * f[1], nu = Math.floor(L * 100), nv = Math.floor((f[7] - f[6]) * 100), g = { i, f, L, c, ux: (f[2] - f[0]) / L, uz: (f[3] - f[1]) / L, nu, nv, on: new Uint8Array(nu * nv) };
+        for (let a = -1; a <= 1; a++) { const k = q3(f[4] * 0.2) + ',' + q3(f[5] * 0.2) + ',' + (q3(c) + a); (by.get(k) || by.set(k, []).get(k)).push(g); } return g; });
+      const A = new T.Vector3(), B = new T.Vector3(), C = new T.Vector3(), n = new T.Vector3(), e = new T.Vector3();
+      for (const { o, V, I } of window.__shapes) { if (!o.blk || !o.visible || !o.parent || o.isInstancedMesh) continue; const ms = [].concat(o.material); if (!ms.every(m => !m.transparent && !m.alphaTest && !m.alphaHash && m.visible !== false && m.side !== T.BackSide && m.colorWrite !== false && m.depthWrite !== false)) continue; const M = o.matrixWorld, nT = I ? I.length : V.length / 3, at = (k, v) => v.fromArray(V, (I ? I[k] : k) * 3).applyMatrix4(M);
+        for (let t = 0; t + 2 < nT; t += 3) { at(t, A); at(t + 1, B); at(t + 2, C); n.subVectors(B, A).cross(e.subVectors(C, A)); const l = n.length(); if (l < 1e-9 || Math.abs(n.y) > l * 1e-3) continue; const nx = -n.x / l, nz = -n.z / l, c = nx * A.x + nz * A.z, L = by.get(q3(nx * 0.2) + ',' + q3(nz * 0.2) + ',' + q3(c)); if (!L) continue;
+          for (const g of L) { if (nx * g.f[4] + nz * g.f[5] < 0.99999 || Math.abs(g.f[4] * A.x + g.f[5] * A.z - g.c) > 0.002) continue; const P = [A, B, C].map(v => [((v.x - g.f[0]) * g.ux + (v.z - g.f[1]) * g.uz) * 100 - 0.5, (v.y - g.f[6]) * 100 - 0.5]);
+            const u0 = Math.max(0, Math.ceil(Math.min(P[0][0], P[1][0], P[2][0]) - 0.01)), u1 = Math.min(g.nu - 1, Math.floor(Math.max(P[0][0], P[1][0], P[2][0]) + 0.01)), v0 = Math.max(0, Math.ceil(Math.min(P[0][1], P[1][1], P[2][1]) - 0.01)), v1 = Math.min(g.nv - 1, Math.floor(Math.max(P[0][1], P[1][1], P[2][1]) + 0.01)); if (u1 < u0 || v1 < v0) continue;
+            const E = [[0, 1], [1, 2], [2, 0]].map(([a, b]) => [P[a][1] - P[b][1], P[b][0] - P[a][0], P[a][0] * P[b][1] - P[b][0] * P[a][1]]), s = Math.sign(E[0][0] * P[2][0] + E[0][1] * P[2][1] + E[0][2]);
+            for (let v = v0; v <= v1; v++) for (let u = u0; u <= u1; u++) if (E.every(k => (k[0] * u + k[1] * v + k[2]) * s >= -1e-3 * (Math.abs(k[0]) + Math.abs(k[1])))) g.on[v * g.nu + u] = 1; } } }
+      for (const g of G) { let k = 0; for (const v of g.on) k += v; res[g.i].cover = +(k / g.on.length).toFixed(4); res[g.i].whole = k === g.on.length; } }
+    window.__shapes = null;
+    // ---- 2. does anything they hide show?
+    let a = seed * 7919 >>> 0; const rnd = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const HEIGHTS = [1.6, 0.12, 0.45, 0.9, 1.25, 2.1, 2.7, 3.3, 4.4], AWAY = [0.18, 0.5, 1.2, 2.5, 5, 9], chk = __wallcheck(RS, 180, 390), { cam, mark, clear, shows } = chk, pic = { spots: 0, tried: 0, idle: 0, specks: 0 }, n = F.length;
+    for (let i = 0; i < n; i++) { if (CONTROL) res[i].whole = true; if (!res[i].whole) chk.base[i] = 1; } const todo = res.map((_, i) => i).filter(i => res[i].whole), t0 = performance.now(); let k = seed * 11;
+    while (todo.length && performance.now() - t0 < SECS * 1000) { todo.sort((x, y) => res[x].eyes - res[y].eyes || (x * 7 + seed) % 13 - (y * 7 + seed) % 13); const i = todo[0], f = F[i], t = rnd(), hi = (k * 5 + (k / 9 | 0)) % HEIGHTS.length, y = HEIGHTS[hi], D = AWAY[k++ % AWAY.length], side = (rnd() - 0.5) * 3 * D, L = Math.hypot(f[2] - f[0], f[3] - f[1]), ux = (f[2] - f[0]) / L, uz = (f[3] - f[1]) / L, mx = f[0] + ux * L * t, mz = f[1] + uz * L * t;
+      cam.position.set(mx - f[4] * D + ux * side, y, mz - f[5] * D + uz * side); cam.lookAt(mx, y < 2 ? y + (rnd() - 0.5) * D * 0.5 : 1.5, mz); cam.updateMatrixWorld(); clear(); if (!mark(i)) { res[i].eyes += 0.05; pic.idle++; continue; }
+      // (and every other wall it looks at from in front that hides something from here)
+      const e = cam.position, front = [i]; for (const j of todo) if (j !== i && F[j][4] * (F[j][0] - e.x) + F[j][5] * (F[j][1] - e.z) > 0.02 && mark(j)) front.push(j); mark(null); pic.spots++; pic.tried += front.length; for (const j of front) { res[j].eyes++; res[j].high |= 1 << hi; }
+      if (shows(front)) for (const j of front) { clear(); mark(j); const what = shows([j]); if (what) { res[j].bad++; res[j].from = e.toArray().map(q => +q.toFixed(2)); res[j].what = what; } }
+      await new Promise(r => setTimeout(r, 0)); }
+    pic.specks = chk.specks; const err = R.getContext().getError(); chk.close();
+    return { ...out, pic, res, err }; }, { seed: +seed, SECS, known: whole, CONTROL: !!process.env.CONTROL });
+  for (const w of r.res) { const o = had[w.key]; if (!o) had[w.key] = { whole: w.whole, cover: w.cover, eyes: w.eyes, high: w.high, bad: w.bad, from: w.from, what: w.what }; else { o.eyes += w.eyes; o.high |= w.high; o.bad += w.bad; if (w.from) o.from = w.from; if (w.what) o.what = w.what; } }
+  fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(`${OUT}/walls-${place}.json`, JSON.stringify(had)); const L = Object.values(had), W = L.filter(w => w.whole);
+  log(`${r.boxes} boxes, ${r.faces} sides, ${W.length} whole (cover of the rest: ${L.filter(w => !w.whole).map(w => w.cover).sort((a, z) => z - a).slice(0, 12).join(' ')}); this run ${r.pic.spots} spots, ${r.pic.tried} walls tried, ${r.pic.idle} hid nothing, ${r.pic.specks} specks of the software drawer's; so far least tried ${W.map(w => Math.floor(w.eyes)).sort((a, z) => a - z).slice(0, 8).join(' ')} (heights ${W.map(w => bits(w.high)).sort((a, z) => a - z).slice(0, 8).join(' ')}), something showed behind ${W.filter(w => w.bad).length}; gl error ${r.err}`);
+  for (const [k, w] of Object.entries(had)) if (w.bad) console.log('  BAD', k, 'tried', w.eyes, 'showed', w.bad, 'from', w.from, w.what); if (p.errors.length) console.log('page errors: ' + p.errors.slice(0, 3).join(' | '));
+} finally { await b.close(); await host.close(); }
+process.exit(0);
