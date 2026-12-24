@@ -1,0 +1,38 @@
+// 5-A-SIDE: REPLAYS. The last few seconds of a match's state, twenty times a second, in arrays made once; a goal's played back from them in slow
+// motion from two places, by the same bodies, through the same drawing (js/fives/view.js): a replay is just a match that's already happened.
+import { ACTS, PITCH } from './sim.js';
+
+const { W, L } = PITCH, { sin, cos, abs, min, max, hypot, atan2, PI, floor } = Math, HZ = 20, SECS = 6, N = HZ * SECS, F = 12, G = 9, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), wrap = (a) => a - PI * 2 * Math.round(a / (PI * 2));
+export class Tape {
+  constructor(men = 10) { this.n = men; this.a = new Float32Array(N * men * F); this.k = new Uint8Array(N * men * 2); this.b = new Float32Array(N * G); this.o = new Int8Array(N); this.t = new Float32Array(N); this.ghost = null; this.clear(); }
+  clear() { this.i = 0; this.c = 0; this.at = 0; this.next = 0; this.shotAt = this.goalAt = -1; this.stop = 1e9; this.by = -1; }
+  bytes() { return this.a.byteLength + this.k.byteLength + this.b.byteLength + this.o.byteLength + this.t.byteLength; }
+  // every frame of play: a picture of the match each twentieth of a second
+  rec(dt, m) {
+    this.at += dt; if (this.goalAt >= 0 && m.phase !== 'goal') { if (m.phase !== 'play') return; this.clear(); } if (this.at < this.next || this.at > this.stop) return; this.next = this.at + 1 / HZ - 1e-3; const i = this.i; this.i = (i + 1) % N; if (this.c < N) this.c++; this.t[i] = this.at; const b = m.ball, B = this.b, q = i * G; B[q] = b.x + (b.ox || 0); B[q + 1] = b.y + (b.oy || 0); B[q + 2] = b.z + (b.oz || 0); B[q + 3] = b.vx; B[q + 4] = b.vy; B[q + 5] = b.vz; this.o[i] = b.owner;
+    for (let s = 0; s < this.n; s++) { const w = m.men[s], o = (i * this.n + s) * F, A = this.a, K = (i * this.n + s) * 2; A[o] = w.x + (w.ox || 0); A[o + 1] = w.z + (w.oz || 0); A[o + 2] = w.vx; A[o + 3] = w.vz; A[o + 4] = w.face; A[o + 5] = w.t; A[o + 6] = w.sig; A[o + 7] = w.stun; A[o + 8] = w.out; A[o + 9] = w.hs || 0; A[o + 10] = w.dx || 0; A[o + 11] = w.dt || 0; this.k[K] = max(0, ACTS.indexOf(w.act)); this.k[K + 1] = w.sc ? 1 : 0; }
+  }
+  shot(slot) { if (this.goalAt < 0) { this.shotAt = this.at; this.by = slot; } }
+  goal(slot) { this.goalAt = this.at; this.stop = this.at + 0.75; if (slot >= 0 && this.goalAt - this.shotAt > 2.6) { this.shotAt = this.goalAt - 0.9; this.by = slot; } }
+  // is there a goal on it worth showing? -> its two cuts: from, to (on the tape's own clock), and where from
+  cuts() { if (this.goalAt < 0 || this.c < 12) return null; const g = this.goalAt, first = this.t[(this.i - this.c + N) % N], s = max(first + 0.2, this.shotAt), e = min(this.at, g + 0.55); if (g - s < 0.05 || e <= s) return null; return [{ from: max(first, s - 1.15), to: e, kind: 'side', s, g }, { from: max(first, s - 0.3), to: min(e, g + 0.45), kind: 'behind', s, g }]; }
+  // the match as it was at t: a stand-in for it, the same one every time
+  see(t, m) {
+    let H = this.ghost; if (!H) H = this.ghost = { phase: 'play', pt: 0, goalBy: -1, scorer: -1, ball: { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, owner: -1 }, men: m.men.map(w => ({ slot: w.slot, id: w.id, side: w.side, keeper: w.keeper, sk: w.sk, sl: w.sl, rad: w.rad, x: 0, z: 0, vx: 0, vz: 0, face: 0, act: 'run', t: 0, sig: 0, stun: 0, out: 0, hs: 0, dx: 0, dt: 0, sc: '', down: 0 })), scr: null, dog: null, odd: null, pen: null, mate: null };
+    let i = (this.i - 1 + N) % N; for (let k = 1; k < this.c && this.t[i] > t; k++) i = (i - 1 + N) % N; const j = (i + 1) % N, end = j === this.i, dt = end ? 0 : this.t[j] - this.t[i], u = dt > 0 ? clamp((t - this.t[i]) / dt, 0, 1) : 0, B = this.b, p = i * G, q = (end ? i : j) * G, b = H.ball, mix = (a, c) => a + (c - a) * u;
+    b.x = mix(B[p], B[q]); b.y = mix(B[p + 1], B[q + 1]); b.z = mix(B[p + 2], B[q + 2]); b.vx = mix(B[p + 3], B[q + 3]); b.vy = mix(B[p + 4], B[q + 4]); b.vz = mix(B[p + 5], B[q + 5]); b.owner = this.o[u > 0.5 && !end ? j : i];
+    for (let s = 0; s < this.n; s++) { const w = H.men[s], A = this.a, o = (i * this.n + s) * F, e = ((end ? i : j) * this.n + s) * F, k0 = this.k[(i * this.n + s) * 2], k1 = this.k[((end ? i : j) * this.n + s) * 2]; w.x = mix(A[o], A[e]); w.z = mix(A[o + 1], A[e + 1]); w.vx = mix(A[o + 2], A[e + 2]); w.vz = mix(A[o + 3], A[e + 3]); w.face = A[o + 4] + wrap(A[e + 4] - A[o + 4]) * u;
+      const late = !end && (k1 !== k0 || A[e + 5] < A[o + 5]) && t >= this.t[j] - A[e + 5]; w.act = ACTS[late ? k1 : k0]; w.t = late ? A[e + 5] - (this.t[j] - t) : A[o + 5] + (t - this.t[i]); for (const [n, f] of FIELDS) w[n] = A[(u > 0.5 ? e : o) + f]; w.sc = this.k[(i * this.n + s) * 2 + 1] ? m.men[s].sc || 'burger' : ''; }
+    const past = t - this.goalAt; H.phase = past < 0 ? 'play' : 'goal'; H.pt = max(0, past); H.goalBy = m.goalBy === undefined ? -1 : m.goalBy; H.scorer = m.scorer === undefined ? -1 : m.scorer; return H;
+  }
+}
+const FIELDS = [['sig', 6], ['stun', 7], ['out', 8], ['hs', 9], ['dx', 10], ['dt', 11]];
+// how fast it runs at t: near enough as it was to the shot, then slow
+export const speed = (c, t) => (t < c.s - 0.18 ? (c.kind === 'side' ? 0.8 : 0.5) : t < c.g + 0.1 ? 0.38 : 0.5);
+export const lasts = (cuts) => { let s = 0; for (const c of cuts) for (let t = c.from; t < c.to; t += 0.01) s += 0.01 / speed(c, t); return s; };
+// where it's seen from: want / look (vectors), the ball and who shot it (bodies). -> the lens
+export function eye(c, want, look, B, by, at) {
+  const e = at.gz > 0 ? 1 : -1; if (c.kind === 'side') { want.set(at.side * (W - 1), 1.75, e * (L - 6.4)); look.set(B.x * 0.94, 0.7 + B.y * 0.4, B.z * 0.95 + e * L * 0.05); return 43; }
+  // behind whoever hit it, going after the ball
+  const dx = at.gx - at.x, dz = e * L - at.z, l = hypot(dx, dz) || 1, f = clamp(((B.x - at.x) * dx + (B.z - at.z) * dz) / l, 0, l) * 0.42; want.set(clamp(at.x + dx / l * (f - 3) + dz / l * 0.7 * at.side, -W + 0.5, W - 0.5), 2.0 + f * 0.05, clamp(at.z + dz / l * (f - 3) - dx / l * 0.7 * at.side, -L + 0.5, L - 0.5)); look.set(at.x + dx * 0.8 + (B.x - at.x - dx * 0.8) * 0.45, 0.8 + B.y * 0.3, at.z + dz * 0.8 + (B.z - at.z - dz * 0.8) * 0.45); return 50;
+}

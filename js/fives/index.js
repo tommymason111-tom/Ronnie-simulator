@@ -193,7 +193,7 @@ class Fives {
     if (this.state === 'half' && this.st > (this.room ? 4 : 12)) { if (!this.room) m.skip(); this.toPlay(); }
     if (!hold_) { this.acc = min(this.acc + dt, DT * 4); while (this.acc >= DT) { this.acc -= DT; this.one(E); } }
     if (this.replay) this.tickReplay(dt); else if (shown && this.view) { this.view.update(dt, m, this.me); if (E.length && this.view.events) this.view.events(E); }
-    for (let i = 0; i < E.length; i++) this.on(E[i]); this.page(dt); }
+    for (let i = 0; i < E.length; i++) this.on(E[i]); if (this.replayAt && this.t > this.replayAt) { this.replayAt = 0; this.startReplay(); } this.page(dt); }
   one(E) { const m = this.match; if (!this.room) { if (this.ownT > 0) this.ownT -= DT; const b = m.best(this.side, this.me), o = m.ball.owner, ours = m.phase !== 'play' || (o >= 0 && m.men[o].side === this.side) || m.aim === b; if (ours || this.ownT <= 0 || m.men[this.own].out) { this.ownT = 0; this.wear(b); } } else if (this.N.me !== this.me) { this.wear(this.N.me); }
     let L; if (this.room) L = this.N.step(this.me >= 0 ? this.input() : null); else { this.map.clear(); if (this.me >= 0) this.map.set(this.me, this.input()); L = m.step(DT, this.map); } for (const e of L) E.push(e); }
   page() {
@@ -230,9 +230,11 @@ class Fives {
       case 'half': S.play('whistle', null, 1); this.toHalf(); break; case 'golden': this.capAt = 0; H.msg('NEXT GOAL WINS', '', 'card', 2.4, 8); S.play('whistle'); this.say('winner'); break; case 'pens': this.capAt = 0; H.msg('PENALTIES', '', 'card', 2, 8); S.play('whistle3'); this.say('pens'); this.sw = null; break;
       case 'pentake': this.sw = null; H.msg(this.who(e.slot), 'to take', 'info', 1.5, 3); break; case 'penres': H.msg(e.in ? 'SCORED!' : 'NO!', this.who(e.slot), e.in === ours ? 'good' : 'bad', 1.3, 6); S.play(e.in ? 'net' : 'thump'); S.play(e.in === ours ? 'cheer' : 'groan', null, 0.7); break;
       case 'full': S.play('whistle3', null, 1); this.done = { won: e.won, score: e.score, marks: e.marks, motm: e.motm, pens: e.pens }; this.st0 = this.t; this.capAt = 0; { const w = e.won === this.side; H.msg('FULL TIME', e.won < 0 ? 'honours even' : w || this.me < 0 ? 'get in!' : 'unlucky', e.won < 0 ? 'info' : w ? 'good' : 'bad', 3, 9); S.play(w || this.me < 0 ? 'cheer' : 'groan'); this.say(this.cup && w && this.cup.round === 2 ? 'cup' : e.won < 0 ? 'drew' : w ? 'won' : 'lost'); this.count(); } break;
-      case 'back': H.msg(n + ' IS BACK', 'crumbs and all', 'info', 1.4, 2); break; }
-    if (this.replayAt && this.t > this.replayAt) this.replayAt = 0; }
-  startReplay() {} tickReplay() {} endReplay() { this.replay = null; }
+      case 'back': H.msg(n + ' IS BACK', 'crumbs and all', 'info', 1.4, 2); break; } }
+  // the goal again, in slow motion, from two places (js/fives/replay.js): on your own only, where the match can wait for it. A tap ends it
+  startReplay() { const v = this.view; if (!this.room && v && v.replay && this.match.phase === 'goal' && v.replay()) this.replay = { t: 0 }; }
+  tickReplay(dt) { this.view.update(dt, this.match, this.me); if (!this.view.replaying) this.endReplay(); }
+  endReplay() { if (this.view && this.view.skipReplay) this.view.skipReplay(); this.replay = null; }
   toHalf() { const m = this.match, T = (k) => [0, 1].map(s => m.men.filter(q => q.side === s).reduce((a, q) => a + q.st[k], 0)), R = [['SHOTS', 'shots'], ['SAVES', 'saves'], ['MEGS', 'megs'], ['TACKLES', 'tackles'], ['FOULS', 'fouls']].map(([n, k]) => [n, ...T(k)]); this.go('half'); this.hud.mode(''); this.letGo(); this.hud.half({ score: m.score, rows: R, solo: !this.room, line: pick(['Oranges for everybody. Pies for the brave.', 'Somebody\'s found a flask.', 'A team talk. Mostly breathing.']) }); this.say('half'); }
   // the numbers, for the board and each player's page (js/stats.js): the host's word, once
   count() { if (!this.room || !this.host || !this.done) return; const m = this.match, N = this.N; reportGame(this.g.net, 'fives', N.shirts.map((p, s) => p ? { id: p, w: this.done.won === (s < 5 ? 0 : 1) ? 1 : 0, gl: m.men[s].st.goals, as: m.men[s].st.assists, mg: m.men[s].st.megs, sv: m.men[s].st.saves, mvp: this.done.motm === s ? 1 : 0 } : null).filter(Boolean)); }

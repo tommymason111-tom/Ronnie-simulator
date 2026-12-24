@@ -133,12 +133,12 @@ export class Body {
   }
   get ready() { return !!(this.r.modelLoaded && this.r.mesh); }
   // everything this body needs worked out before play: call till it says true, a bit at a time
-  *prepare() { points(this.r); yield; for (const n in CLIPS) { const C = CLIPS[n]; for (const k of C.k) { this.pose(k[1]); if (C.m) this.pose(k[1] + '~'); } yield; } }
+  *prepare(fan) { points(this.r); yield; if (fan) return; for (const n in CLIPS) { const C = CLIPS[n]; for (const k of C.k) { this.pose(k[1]); if (C.m) this.pose(k[1] + '~'); } yield; } }
   // every move done once out of sight, a frame of each: nothing about a body is for the first time in play. ctx: a stand-in match's
-  *rehearse(ctx, sk) {
-    const m = { slot: this.slot, id: (this.p.p && this.p.p.char) || '', x: this.slot, z: 0, vx: 0, vz: 0, face: 0, act: 'run', t: 0, side: this.slot > 4 ? 1 : 0, keeper: this.slot % 5 === 0, out: 0, stun: 0, sig: 0, sk, sl: 3, hs: 0, dx: 1, dt: 0.3, stam: 1 };
-    const go = (act, t, o) => { m.act = act; m.t = t; m.sig = act === 'sig' ? 1 : 0; Object.assign(m, o); this.step(1 / 60, m, ctx); }; for (const a of ['run', 'kick', 'pass', 'header', 'slide', 'fall', 'up', 'sig', 'dive', 'hold', 'throw', 'poke', 'skill', 'barge', 'eat', 'cheer', 'sulk', 'run']) { go(a, 0, { vz: a === 'run' || a === 'sig' ? 4 : 0 }); go(a, 0.1, null); yield; go(a, 0.3, null); yield; }
-    go('run', 0, { stun: 0.9 }); m.stun = 0; yield; go('run', 0, { out: 5 }); m.out = 0; yield; go('run', 0, null); this.fresh();
+  *rehearse(ctx, sig, fan) {
+    const m = { slot: this.slot, id: (this.p.p && this.p.p.char) || '', x: this.slot, z: 0, vx: 0, vz: 0, face: 0, act: 'run', t: 0, side: this.slot > 4 ? 1 : 0, keeper: this.slot % 5 === 0, out: 0, stun: 0, sig: 0, sk: sig[1], sl: sig[2], fan, hs: 0, dx: 1, dt: 0.3, stam: 1 };
+    const go = (act, t, o) => { m.act = act; m.t = t; m.sig = act === 'sig' ? max(0.1, m.sl - t) : 0; m.sc = act === 'eat' ? 'burger' : ''; Object.assign(m, o); this.step(1 / 60, m, ctx); }; for (const a of fan ? ['run', 'cheer', 'sulk'] : ['run', 'kick', 'pass', 'header', 'slide', 'fall', 'up', 'sig', 'dive', 'hold', 'throw', 'poke', 'skill', 'barge', 'eat', 'cheer', 'sulk', 'run']) { go(a, 0, { vz: a === 'run' || a === 'sig' ? 4 : 0 }); go(a, 0.1, null); yield; go(a, 0.3, null); yield; }
+    if (!fan) { go('run', 0, { stun: 0.9 }); m.stun = 0; yield; go('run', 0, { out: 5 }); m.out = 0; yield; go('eat', 0.1, { sc: 'can' }); yield; } go('run', 0, null); this.fresh();
   }
   // as if they'd just walked on (a new match, a replay, back from one)
   fresh() { this.first = true; this.act = ''; this.at = 0; this.clip = null; this.ct = 0; this.k = 1; this.jump = 0; this.dvOn = this.siu = this.flop = false; this.kick.on = 0; this.stunMax = 0; this.lk.y = this.lk.p = 0; for (const k of LAYS) this.w[k] = 0; this.c.crouchK = 0; this.g.reset = true; }
@@ -185,7 +185,7 @@ export class Body {
     const t = m.t || 0; if (m.act !== this.act || t < this.at - 0.12) this.begin(m, ctx); else { this.at += dt; if (abs(this.at - t) > 0.1) this.at = t; else this.at += (t - this.at) * 0.25; }
     if (this.dvOn) this.dvT += dt; if (m.act === 'sig' && m.sk === 'worm') this.wormT = (this.wormT || 0) + dt * (0.7 + 0.12 * min(6, this.sp)); else this.wormT = 0;
     // an emote off the wheel: the whole body's
-    if (this.emoting && !this.p.emote.active) this.emoting = null;
+    if (this.emoting && (!this.p.emote.active || this.p.emote.t > this.p.emote.dur - 0.08)) this.still(); this.eatK = 0;
     const W = this.emoting ? null : this.want(m), name = W ? W[0] : null;
     if (name !== this.clip) { this.snap(); const was = this.clip; this.clip = name; this.k = 0; this.kd = !name ? 0.2 : name.startsWith('dive') || name === 'header' ? 0.05 : name.startsWith('up') ? 0.12 : name === 'sit' ? 0.01 : 0.11; if (!name) { this.g.reset = true; this.g.vx = this.vx; this.g.vz = this.vz; this.g.vb = this.sp; if (was === 'sit') this.k = 1; } }
     if (this.k < 1) this.k = min(1, this.k + dt / this.kd); this.ct = W ? W[1] : 0;
@@ -194,9 +194,9 @@ export class Body {
     else { this.g.update(dt, true, 1); this.look(dt, m, ctx, 1); this.legs(dt, m, ctx); this.lay(dt, m, ctx); }
     if (this.k < 1) this.blend(sm(this.k), name); else if (name) this.ground(1, null);
     if (spin) { r.yaw = this.yaw + spin; }
-    if (this.emoting) { this.p.emote.update(dt, false); }
+    if (this.emoting) { this.p.emote.update(dt, false); } if (this.sat) this.binned(dt);
     if (m.stun > 0) this.stunned(dt, m, ctx); else this.stunMax = 0;
-    r.animate(dt); r.sync(); if (this.emoting) this.p.emote.place(); if (this.after) this.after(this, m, ctx);
+    if (this.before) this.before(this, m, ctx); r.animate(dt); r.sync(); if (this.emoting) this.p.emote.place(); if (this.after) this.after(this, m, ctx);
     const fx = c.fx; if (fx) fx.position.set(this.x, 0, this.z);
   }
 
@@ -278,7 +278,7 @@ export class Body {
   // ---- over the run: every layer eased in and out by its own weight
   on(k, want, dt, up = 9) { const w = this.w; w[k] += ((want ? 1 : 0) - w[k]) * (1 - exp(-dt * up)); if (w[k] < 0.004 && !want) w[k] = 0; return w[k]; }
   lay(dt, m, ctx) {
-    const t = this.t, at = this.at, a = this.act, sig = m.sig > 0 && a !== 'kick' && a !== 'pass' ? m.sk : '', kH = this.kH, sp = this.sp; let w;
+    const t = this.t, at = this.at, a = this.act, sig = m.sig > 0 && a !== 'kick' && a !== 'pass' ? m.sk : '', kH = this.kH, sp = this.sp, sg = m.sig > 0 && m.sl ? m.sl - m.sig : at; let w;
     // the keeper: set, hands out, knees bent; or holding it; or letting go of it
     const set = m.keeper && !ctx.has && ctx.play && a === 'run' && hypot(ctx.bx - this.x, ctx.bz - this.z) < 13; w = this.on('set', set, dt, 7); this.c.crouchK = w * 0.34 + (this.w.wall * 0.12) + this.w.megs * 0.3 + this.w.charge * 0.25;
     if (w) { const h = 0.1 * sin(t * 3.1 + this.slot); this.both(0.62, -0.72, 0.42, 0.42, -0.05 + h * 0.3, 0.95, w * 0.9); this.lean(0.14 * w, 0, 0); }
@@ -289,17 +289,19 @@ export class Body {
     if (a === 'barge') { const sd = this.bargeS || 1, k = bell(at, 0, 0.1, 0.2, 0.4); this.roll(-sd * 0.42 * k); this.lean(0.16 * k, sd * 0.3 * k, 0); this.arm(sd > 0 ? 'L' : 'R', sd * 0.25, -1, -0.1, -sd * 0.2, -0.15, 1, k); this.arm(sd > 0 ? 'R' : 'L', -sd * 0.7, -0.6, 0.3, -sd * 0.4, -0.2, 0.8, k * 0.8); }
     if (a === 'eat') { const k = bell(at, 0, 0.16, 0.5, 0.7); this.mouth('R', k, 0.5 + 0.5 * sin(at * 26)); }
     // celebrating, and not
-    const won = ctx.phase === 'goal' && m.side === ctx.goalBy, lost = ctx.phase === 'goal' && m.side !== ctx.goalBy, ch = a === 'cheer' && !this.emoting, v = this.slot % 3, run = ramp(sp, 0.6, 1.6);
+    const won = ctx.phase === 'goal' && ctx.goalBy >= 0 && m.side === ctx.goalBy, lost = ctx.phase === 'goal' && ctx.goalBy >= 0 && m.side !== ctx.goalBy, ch = a === 'cheer' && !this.emoting, v = this.slot % 3, run = ramp(sp, 0.6, 1.6);
     w = this.on('plane', (ch && sp > 0.9) || (won && ctx.scorer === this.slot && sp > 1.2), dt, 8); if (w) { const b = 0.35 * sin(t * 3.2); this.arm('L', 1, 0.12 + b, 0.05, 1, 0.12 + b * 1.3, 0.1, w); this.arm('R', -1, 0.12 - b, 0.05, -1, 0.12 - b * 1.3, 0.1, w); this.roll(-b * 0.4 * w); this.nod(-0.2 * w); }
     w = this.on('cheer', (ch && sp <= 0.9) || (won && ctx.scorer !== this.slot && ctx.pt > 0.3 + this.slot * 0.04), dt, 8); if (w) { const p = t * (6.5 + v) + this.slot, b = 0.5 + 0.5 * sin(p); if (v === 0) this.both(0.42, 0.95, 0.1, 0.2 + 0.12 * sin(p), 1, 0.12, w); else if (v === 1) { this.arm('R', -0.35, 0.5 + 0.45 * b, 0.55, -0.12, 0.7 + 0.3 * b, 0.45, w); this.arm('L', 0.45, -0.75, 0.25, 0.2, -0.1, 0.95, w * 0.8); } else { const g = 0.07 + 0.14 * b; this.both(0.3, 0.2, 0.85, -0.55 + g * 2.6, 0.55, 0.7, w); } this.nod(-0.16 * w); this.curl(v === 0 ? 0.12 : 0.85); }
     w = this.on('sulk', a === 'sulk' || (lost && !m.keeper && sp < 2.6) || (lost && m.keeper), dt, 5); if (w) { if (v === 0 || m.keeper) { this.both(0.72, -0.62, -0.28, -0.52, -0.72, 0.42, w); this.nod(0.32 * w); } else if (v === 1) { this.both(0.72, 0.62, 0.22, -0.72, 0.5, -0.05, w); this.nod(0.12 * w); this.lean(-0.06 * w, 0, 0); } else { this.both(0.16, -1, 0.02, 0.1, -1, 0.12, w); this.nod(0.5 * w); this.lean(0.16 * w, 0, 0); } }
-    // ---- the sixteen signature moves (js/fives/data.js): who does what. at: how long into it
-    w = this.on('wall', sig === 'wall', dt, 10); if (w) { const b = sin(at * 11) * 0.1; this.lean(-0.24 * w, b * w, 0); this.both(0.95, -0.12, 0.3, 0.75, 0.5, 0.55, w); this.nod(-0.1 * w); this.curl(0.75); }      // (BELLY BLOCK: belly out, arms wide, nothing gets by)
-    w = this.on('magnet', sig === 'magnet', dt, 12); if (w) { if (m.id === 'ian') { const c1 = ramp(at, 0.05, 0.3), c2 = ramp(at, 0.3, 0.46), rl = at > 0.5 ? sin(at * 20) : 0; this.arm('R', -0.3, 0.35 + 0.4 * c1 - 0.75 * c2, 0.5 - 0.6 * c1 + 0.9 * c2, -0.12, 0.85 - 0.75 * c2, 0.2 - 0.6 * c1 + 1.2 * c2, w); this.arm('L', 0.35, -0.7, 0.55, -0.35 + 0.08 * rl, 0.1 + 0.16 * cos(at * 20) * (at > 0.5), 0.9, w); this.lean((0.12 * c2 - 0.14 * c1 - 0.12 * ramp(at, 0.6, 1)) * w, 0, 0); }
-      else { const p = sin(at * 13), pull = 0.5 + 0.5 * p; this.both(0.35, -0.3 - 0.3 * pull, 0.9 - 0.4 * pull, 0.15 - 0.1 * pull, 0.1 + 0.6 * pull, 1 - 0.55 * pull, w); this.lean(0.12 * w * (1 - pull), 0, 0); this.nod(0.1 * w); this.curl(0.2 + 0.7 * pull); } }
-    w = this.on('freeze', sig === 'freeze', dt, 12); if (w) { if (m.id === 'oliver') { this.arm('R', -0.22, 0.3, 0.95, -0.02, 0.45, 0.95, w); this.arm('L', 0.5, 0.45, 0.55, 0.2 + 0.2 * sin(at * 14), 1, 0.2, w); this.lean(-0.08 * w, 0, 0); } else if (m.id === 'dylan') { const p = sin(at * 9); this.arm('R', -0.5, -0.75, 0.35, 0.3, 0.72, 0.6, w); this.arm('L', 0.85, 0.35 + 0.35 * p, 0.3, 0.6, 0.9, 0.25 + 0.2 * p, w); this.lean(-0.16 * w, 0.1 * p, 0); this.nod(-0.18 * w); } else { const n = floor(at * 3.4) % 5, p = 0.5 + 0.5 * sin(at * 21); this.arm('R', -0.2, 0.05, 1, -0.06, 0.12 + 0.12 * p, 1, w); this.arm('L', 0.4, -0.7, 0.45, 0.12, 0.62, 0.75, w); this.nod(0.05, 0.12 * sin(at * 7 + n)); } }
-    w = this.on('speed', sig === 'speed', dt, 10); if (w) { if (m.id === 'harry') { const p = (at * 1.7) % 1, s = bell(p, 0, 0.2, 0.55, 0.9); this.arm('L', 0.3, -0.45, 0.8, -0.2, 0.55, 0.8, w); this.arm('R', -0.35, -0.55, 0.65, 0.35 - 0.5 * s, 0.45, 0.85, w * 0.9); this.nod(0.24 * w); } else if (m.id === 'ethan') { const k = bell(at, 0.05, 0.25, 0.95, 1.2); this.mouth('R', k, 0); this.nod(-0.25 * k); } else { const p = 0.5 + 0.5 * sin(at * 2.6); this.arm('R', -0.75, 0.5, 0.15, 0.35 - 0.2 * p, 0.85, 0.1 - 0.5 * p, w * ramp(at % 2.4, 0, 0.3) * (1 - ramp(at % 2.4, 1.2, 1.6))); this.nod(-0.24 * w, 0.2 * sin(at * 2.6) * w); this.lean(-0.1 * w, 0, 0); } }
-    w = this.on('slick', sig === 'slick' && at < 1.1, dt, 14); if (w) { const a1 = ramp(at, 0, 0.22), b = ramp(at, 0.22, 0.38), e = ramp(at, 0.7, 1.1); this.arm('R', -0.75 + 1.05 * b, -0.1 + 0.1 * a1, 0.1 + 0.8 * b, -0.8 + 1.2 * b, 0.35 - 0.35 * b, 0.25 + 0.8 * b, w * (1 - e)); this.lean(0.12 * b * w, (-0.4 * a1 + 0.9 * b) * w * (1 - e), 0); this.arm('L', 0.8, -0.4, -0.2, 0.6, 0, 0.4, w * 0.7 * (1 - e)); }
+    // at the fence, watching: fingers through the mesh, arms folded, or clapping along when it's near a goal
+    if (m.fan) { const busy = this.w.cheer + this.w.sulk > 0.3, near = abs(ctx.bz) > 8.5; w = this.on('fan', !busy, dt, 5); if (w) { if (v === 1 && near) { const c = 0.5 + 0.5 * sin(t * 9 + this.slot * 0.4); this.both(0.32, -0.45, 0.75, -0.42 + 0.34 * c, 0.42, 0.85, w); this.curl(0.1); } else if (v === 0) { this.both(0.3, -0.35 + 0.02 * sin(t), 0.8, 0.05, 0.72, 0.72, w); this.curl(0.55); } else { this.arm('L', 0.5, -0.95, 0.36, -0.95, 0.16, 0.42, w); this.arm('R', -0.5, -0.95, 0.3, 0.95, 0.02, 0.5, w); this.curl(0.4); } } }
+    // ---- the sixteen signature moves (js/fives/data.js): who does what. sg: how long into it (whatever they're doing meanwhile)
+    w = this.on('wall', sig === 'wall', dt, 10); if (w) { const b = sin(sg * 11) * 0.1; this.lean(-0.24 * w, b * w, 0); this.both(0.95, -0.12, 0.3, 0.75, 0.5, 0.55, w); this.nod(-0.1 * w); this.curl(0.75); }      // (BELLY BLOCK: belly out, arms wide, nothing gets by)
+    w = this.on('magnet', sig === 'magnet', dt, 12); if (w) { if (m.id === 'ian') { const c1 = ramp(sg, 0.05, 0.3), c2 = ramp(sg, 0.3, 0.46), rl = sg > 0.5 ? sin(sg * 20) : 0; this.arm('R', -0.3, 0.35 + 0.4 * c1 - 0.75 * c2, 0.5 - 0.6 * c1 + 0.9 * c2, -0.12, 0.85 - 0.75 * c2, 0.2 - 0.6 * c1 + 1.2 * c2, w); this.arm('L', 0.35, -0.7, 0.55, -0.35 + 0.08 * rl, 0.1 + 0.16 * cos(sg * 20) * (sg > 0.5), 0.9, w); this.lean((0.12 * c2 - 0.14 * c1 - 0.12 * ramp(sg, 0.6, 1)) * w, 0, 0); }
+      else { const p = sin(sg * 13), pull = 0.5 + 0.5 * p; this.both(0.35, -0.3 - 0.3 * pull, 0.9 - 0.4 * pull, 0.15 - 0.1 * pull, 0.1 + 0.6 * pull, 1 - 0.55 * pull, w); this.lean(0.12 * w * (1 - pull), 0, 0); this.nod(0.1 * w); this.curl(0.2 + 0.7 * pull); } }
+    w = this.on('freeze', sig === 'freeze', dt, 12); if (w) { if (m.id === 'oliver') { this.arm('R', -0.22, 0.3, 0.95, -0.02, 0.45, 0.95, w); this.arm('L', 0.5, 0.45, 0.55, 0.2 + 0.2 * sin(sg * 14), 1, 0.2, w); this.lean(-0.08 * w, 0, 0); } else if (m.id === 'dylan') { const p = sin(sg * 9); this.arm('R', -0.5, -0.75, 0.35, 0.3, 0.72, 0.6, w); this.arm('L', 0.85, 0.35 + 0.35 * p, 0.3, 0.6, 0.9, 0.25 + 0.2 * p, w); this.lean(-0.16 * w, 0.1 * p, 0); this.nod(-0.18 * w); } else { const n = floor(sg * 3.4) % 5, p = 0.5 + 0.5 * sin(sg * 21); this.arm('R', -0.2, 0.05, 1, -0.06, 0.12 + 0.12 * p, 1, w); this.arm('L', 0.4, -0.7, 0.45, 0.12, 0.62, 0.75, w); this.nod(0.05, 0.12 * sin(sg * 7 + n)); } }
+    w = this.on('speed', sig === 'speed', dt, 10); if (w) { if (m.id === 'harry') { const p = (sg * 1.7) % 1, s = bell(p, 0, 0.2, 0.55, 0.9); this.arm('L', 0.3, -0.45, 0.8, -0.2, 0.55, 0.8, w); this.arm('R', -0.35, -0.55, 0.65, 0.35 - 0.5 * s, 0.45, 0.85, w * 0.9); this.nod(0.24 * w); } else if (m.id === 'ethan') { const k = bell(sg, 0.05, 0.25, 0.95, 1.2); this.mouth('R', k, 0); this.nod(-0.25 * k); } else { const p = 0.5 + 0.5 * sin(sg * 2.6); this.arm('R', -0.75, 0.5, 0.15, 0.35 - 0.2 * p, 0.85, 0.1 - 0.5 * p, w * ramp(sg % 2.4, 0, 0.3) * (1 - ramp(sg % 2.4, 1.2, 1.6))); this.nod(-0.24 * w, 0.2 * sin(sg * 2.6) * w); this.lean(-0.1 * w, 0, 0); } }
+    w = this.on('slick', sig === 'slick' && sg < 1.1, dt, 14); if (w) { const a1 = ramp(sg, 0, 0.22), b = ramp(sg, 0.22, 0.38), e = ramp(sg, 0.7, 1.1); this.arm('R', -0.75 + 1.05 * b, -0.1 + 0.1 * a1, 0.1 + 0.8 * b, -0.8 + 1.2 * b, 0.35 - 0.35 * b, 0.25 + 0.8 * b, w * (1 - e)); this.lean(0.12 * b * w, (-0.4 * a1 + 0.9 * b) * w * (1 - e), 0); this.arm('L', 0.8, -0.4, -0.2, 0.6, 0, 0.4, w * 0.7 * (1 - e)); }
     w = this.on('charge', sig === 'charge', dt, 10); if (w) { this.arm('R', -0.35, -0.85, 0.15, 0.32, -0.1, 0.95, w); this.arm('L', 0.28, 0.02 + 0.1 * sin(t * 9), 0.98, 0.1, 0.12, 1, w); this.lean(0.34 * w, 0.18 * w, 0); this.nod(-0.05); }
     w = this.on('dance', sig === 'dance', dt, 10); if (w) this.jig(w);
     w = this.on('megs', sig === 'megs', dt, 8); if (w) { const p = sin(t * 11); this.both(0.75, -0.5, 0.1, 0.55 + 0.15 * p, -0.35, 0.6, w * 0.9); this.roll(0.12 * p * w); this.lean(0.16 * w, 0.12 * cos(t * 11) * w, 0); this.nod(0.12 * w); }
@@ -319,10 +321,18 @@ export class Body {
     if (meg) { const a = bell(T, 0, 0.14, 0.42, 0.55), b = bell(T, 0.45, 0.62, 0.86, 0.95); this.lean(0.5 * a, 0.75 * b, 0); this.nod(0.62 * a, 0.9 * b); this.both(0.7, -0.6, 0.35 * a, 0.5, -0.6, 0.6, max(a, b) * 0.85); }
     else { const k = min(1, m.stun * 6); this.both(0.75, 0.45, 0.35, -0.75, 0.55, 0.1, 0.92 * k); this.nod(0.06, 0.16 * sin(this.t * 6)); }
   }
-  emote(id) { const e = this.p.emote; if (!e || this.emoting) return; e.start(id); if (e.active) this.emoting = id; }
-  still() { if (this.p.emote && this.p.emote.active) this.p.emote.stop(); this.emoting = null; }
-  dispose() { this.still(); this.c.crouchK = 0; const r = this.r; if (r.moveVel) r.moveVel.set(0, 0, 0); this.after = null; this.poses.clear(); }
+  // one of their own emotes (js/emotes.js), whole body. Its things are kept for the next time (rather than thrown away and made again)
+  emote(id) { const e = this.p.emote; if (!e || this.emoting || !(this.emReady && this.emReady.has(id))) return false; this.snap(); e.start(id); if (e.active) { this.emoting = id; this.k = 0; this.kd = 0.25; } return e.active; }
+  stash() { const e = this.p.emote, sp = e.spare || (e.spare = new Map()), id = e.id; for (const k in e.props) { const p = e.props[k]; p.removeFromParent(); sp.set(id + ':' + k, p); } e.props = {}; e.holding = null; }
+  // it's gone through once out of sight and silent, a moment at a time: its things made, its first time over. -> those things
+  *learn(id, out) { const e = this.p.emote; if (!e) return; const w = e.onWord, s = e.onSong, l = e.onLyric; e.onWord = null; e.onSong = null; e.onLyric = () => {}; try { e.start(id); for (let t = 0; e.active && t < e.dur - 0.1; t += 0.3) { e.t = t; e.update(1e-4, false); if (t % 0.9 < 0.3) { this.r.animate(1e-4); this.r.sync(); e.place(); } yield; } } catch (x) { console.warn('fives emote', id, x); } finally { e.onWord = w; e.onSong = s; e.onLyric = l; } if (e.active) { for (const k in e.props) out.push(e.props[k]); this.stash(); e.stop(); (this.emReady || (this.emReady = new Set())).add(id); } }
+  still() { const was = this.emoting; if (was) this.snap(); if (this.p.emote && this.p.emote.active) { this.stash(); this.p.emote.stop(); } this.emoting = null; if (was) { this.k = 0; this.kd = 0.3; this.g.reset = true; } }
+  // in the sin bin: a pie in the right hand, up for a bite every few seconds, chewing on it in between
+  binned(dt) { const u = (this.t * 0.31) % 1, k = bell(u, 0.05, 0.2, 0.42, 0.56), h = this.r.height; this.binT = (this.binT || 0) + dt; const y = this.r.parts.pelvis.body.position.y; this.reach('R', -0.13 * this.kH, y + 0.2 * this.kH, 0.3 * this.kH, 1 - k * 0.999, 0.5); if (k > 0) { const P = this.fk[this.pi[2]].p; this.reach('R', -0.03, P.y - 0.03 * this.kH, (P.z - this.r.root.z) * cos(this.yaw) + (P.x - this.r.root.x) * sin(this.yaw) + 0.2 * this.kH, k, 1); this.eatK = k; } this.nod(0.12 * (1 - k) + 0.03 * sin(this.t * 9) * (u > 0.5 && u < 0.95 ? 1 : 0), 0.35 * sin(this.t * 0.4)); }
+  // how high the top of their head is, as drawn (a name to go over it)
+  get headY() { const r = this.r, h = r.parts.head.body.position.y + 0.13 * this.kH; return h > 0 && h < 4 ? h : r.height; }
+  dispose() { this.before = null; this.still(); this.c.crouchK = 0; const r = this.r; if (r.moveVel) r.moveVel.set(0, 0, 0); this.after = null; this.poses.clear(); }
 }
-const LAYS = ['set', 'hold', 'wind', 'plane', 'cheer', 'sulk', 'wall', 'magnet', 'freeze', 'speed', 'slick', 'charge', 'dance', 'megs'];
+const LAYS = ['set', 'hold', 'wind', 'plane', 'cheer', 'sulk', 'wall', 'magnet', 'freeze', 'speed', 'slick', 'charge', 'dance', 'megs', 'fan'];
 export const forget = () => POINTS.clear();
 export { CLIPS, POSES };
