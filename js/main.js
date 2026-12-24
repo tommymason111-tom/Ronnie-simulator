@@ -1020,7 +1020,7 @@ const fpWarm = () => { if (fivesOn || !player.flatMode || renderer.xr.isPresenti
   const seen = new Set(), things = []; for (const it of items.items) { if (it.dead || !it.obj || seen.has(it.type)) continue; seen.add(it.type); things.push(it.obj); }
   return fpArms.warmUp(net.char || 'ronnie', things).catch(() => {}); };
 function warmAll() { const gen = ++warmGen; return warmShaders(renderer, scene, camera).then(r => fpWarm().then(() => r)).then(r => { if (gen === warmGen) window.__shaderWarm = r; return r; }); }
-function rewarm() { window.__shaderWarm = null; ++warmGen; setTimeout(() => { if (renderer.xr.isPresenting || window.__glLost) { window.__shaderWarm = { skipped: true }; return; } warmAll().catch(() => {}); }, 300); }
+function rewarm() { window.__shaderWarm = null; ++warmGen; setTimeout(() => { if (fivesOn || renderer.xr.isPresenting || window.__glLost) { window.__shaderWarm = { skipped: true }; return; }      /* (5-A-SIDE readies all it shows itself, js/fives/warm.js: 45 stand-ins built side by side with it held up its line-up) */ warmAll().catch(() => {}); }, 300); }
 function chosenMode() { const m = ['classic', 'intervention', 'veggie', 'catch'].includes(SEL.mode) || !SEL.mode ? 'everyone' : SEL.mode; return /^(imposter|prophunt)/.test(m) && !(window.ronnieMP && window.ronnieMP.role) ? 'everyone' : m; }   // old links still work
 { const pf = document.getElementById('play-flat'); pf.addEventListener('click', startFlat); pf.disabled = false; pf.innerHTML = (window.PlayPoster ? window.PlayPoster.label('play') : 'PLAY'); }
 
@@ -1080,7 +1080,8 @@ window.addEventListener('resize', fitCamera);
 // Things that take a while to make the first time (each of the belly's looks) are made beforehand, one piece at a time,
 // while nothing much is happening (before PLAY, or when a frame finishes early), not the moment they're needed (growing
 // a size stopped the game dead for a third of a second on a phone)
-{ const jobs = [() => player.bellyModel ? player.bellyModel.warm() : true, warmFood];      // (no belly yet: keep the job for later)
+{ const jobs = fivesOn ? [] : [() => player.bellyModel ? player.bellyModel.warm() : true, warmFood];      // (5-A-SIDE: no belly of yours to see, no food about to be bitten)
+      // (no belly yet: keep the job for later)
   const idle = window.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 3000 }) : (f) => setTimeout(() => f({ timeRemaining: () => 8 }), 400);
   let lastDone = performance.now();
   const tick = (dl) => { if (!jobs.length) return; const ready = document.body.classList.contains('ready');      // (while the loading screen's still up, any gap counts: nothing's being played yet)
@@ -1126,10 +1127,10 @@ async function sendFresh() {
            // (nothing's let go of while the 3D context is lost: its objects belong to the old one)
     try {
       if (ticks === 1 && window.__ls) { const was = window.__crashStep; window.__ls('food'); if (/^playing/.test(was || '')) window.__crashStep = was; }      // (already playing: a phone that closes the page an hour on isn't 'loading: food')
-      if (ticks === 1 && !renderer.xr.isPresenting) { warmUpload().catch(e => console.warn('warm', e)); return; }
+      if (ticks === 1 && !fivesOn && !renderer.xr.isPresenting) { warmUpload().catch(e => console.warn('warm', e)); return; }
       // (every shader built a beat later, in the background (shaderwarm.js): not in the same moment as every picture and
       // shape going to the chip, with their spare copies still held. Both at once was the peak an iPhone closed the page at)
-      if (ticks === 2 && !renderer.xr.isPresenting) warmAll().catch(e => console.warn('shaders', e));      // (one asked for since, a game's start: that one says when it's all done)
+      if (ticks === 2 && fivesOn) window.__shaderWarm = { skipped: true }; else if (ticks === 2 && !renderer.xr.isPresenting) warmAll().catch(e => console.warn('shaders', e));      // (one asked for since, a game's start: that one says when it's all done)
       if (!released && ticks > 2) { if (!releaseLevelGeometry(levelMeshes, 150)) released = true; }
       { releaseTextures(renderer, scene); releaseLevelCanvases(renderer); }      // (from the first beat: what warmUpload just sent lets go of its spare copy now)
       sweep(scene);
