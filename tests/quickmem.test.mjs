@@ -5,7 +5,9 @@
 //   QM=players  the room filled up in the game, MB added per player: FAKES=2,20 (two counts keep it under 90 seconds: 2,10 / 2,20 / 2,50). (Over 20 is a test's room only: this test's own copy of
 //               the room server and of three lines of the game let them in. The live limit stays 20)
 //   QM=repeat   the same game three times on one page: what the third holds that the second didn't
-//   QM=frame    draw calls and triangles in one frame, counted at WebGL itself (lib/glcount.js), looking four ways from the start
+//   QM=frame    draw calls and triangles in one frame, counted at WebGL itself (lib/glcount.js), looking four ways from the start, then from
+//               the worst spots found in each place (WORST below: PLACES=pub, shop, garden, restaurant (Date Night, on your own)). The same people, food and
+//               spots each time (RS_SEED, 7). Calls: what the page asks for; runs: what the chip is asked for (a multi-draw's pieces, one by one)
 //   QM=tex      every picture on the graphics chip once settled: whose it is, size, format, MB (all of them in tests/results/quickmem-tex.json, TOP=n printed, 40)
 //   QM=meter    the meter itself: the clean-up's empty pieces aren't counted, a real 300MB is (and is over the leak limit)
 // PLACES=pub MODES=roam pick the map and the mode (the first of each). Nothing's measured until every body is built.
@@ -18,8 +20,13 @@ import { pickGame, tapIn } from './lib/room.mjs';
 const PARTS = (process.env.QM || 'load').split(','), PLACE = (process.env.PLACES || 'pub').split(',')[0], MODE = (process.env.MODES || 'roam').split(',')[0], FAKES = (process.env.FAKES || '2,20').split(',').map(Number), BIG = Math.max(...FAKES) > 19;
 // The pub's free roam, as reached (they only go down). tab: MiB of the tab's private memory at its peak; held: MB of everything counted once
 // settled, graphics memory in it; perPlayer: MB; again: MB (five games in a row read 1011, 973, 1001, 1019, 967: 25 either way is only when
-// the browser sweeps, 2026-12-23); calls and tris: the worst of the four views
-const L = (k, n) => +(process.env['LIM_' + k] || n), LIMITS = { tab: L('TAB', 1200), held: L('HELD', 1010), perPlayer: L('PER', 18), again: L('AGAIN', 60), calls: L('CALLS', 420), tris: L('TRIS', 3.15e6) };      // (2.31.484: 1135, 975, 14.8, -, 404, 3.01M)
+// the browser sweeps, 2026-12-23); the frame's: FRAME
+const L = (k, n) => +(process.env['LIM_' + k] || n), LIMITS = { tab: L('TAB', 1200), held: L('HELD', 1010), perPlayer: L('PER', 18), again: L('AGAIN', 60) };      // (2.31.484: 1135, 975, 14.8, -)
+// one frame: [calls, runs, triangles], the most of the four views from the start, and of those and the worst spots
+const FRAME = { pub: { start: [420, 420, 3.2e6], worst: [530, 530, 4.4e6] }, shop: { start: [480, 480, 3e6], worst: [480, 480, 3e6] }, garden: { start: [400, 400, 6.8e6], worst: [400, 400, 6.8e6] }, restaurant: { start: [150, 150, 2.9e6], worst: [150, 150, 2.9e6] } };
+// the worst views there are (2026-12-24: ~30 spots each, 6 ways round), eye at your height: [what, x, z, which way (radians)]
+const WORST = { pub: [['pub outside', -27.3, -9.1, 4.189], ['pub garden, looking in', 0, 18.2, 0]], shop: [['Lidl, most triangles', 8.3, 9.4, 1.047], ['Lidl, most draws', -16.6, -13, 4.189]],
+  garden: [["Lewis's house", 2.35, 8.25, 0]], restaurant: [['restaurant, across', -10.9, 6.1, 5.236], ['restaurant, corner', 8.3, 7.6, 1.047]] };
 const GLC = fs.readFileSync(ROOT + '/tests/lib/glcount.js', 'utf8'), t0 = Date.now(), log = (...a) => console.log('  quickmem', ((Date.now() - t0) / 1000).toFixed(0) + 's', ...a);
 const out = {}; const save = () => { try { fs.mkdirSync(ROOT + '/tests/results', { recursive: true }); fs.writeFileSync(ROOT + `/tests/results/quickmem-${PARTS.join('-')}.json`, JSON.stringify(out, null, 1)); } catch (e) {} };
 // a line changed in this test's own copy, and it has to be there to change
@@ -60,14 +67,22 @@ async function repeat(C, b, host) {
   const d = MB(rows[1].est - rows[0].est); log(`game 3 holds ${d}MB more than game 2`); C.ok(d <= LIMITS.again, `repeat: the third game holds ${d}MB more than the second (limit ${LIMITS.again})`); out.repeat = rows; return p;
 }
 async function frame(C, b, host) {
-  const p = await testRoom(b, host, 1, (p) => p.addInitScript({ content: GLC })); await pickGame(p, PLACE, MODE); await tapIn(p); await built(1)(p);
-  const r = await p.evaluate(async () => { RS.renderer.setAnimationLoop(null); __glc.watch(RS); const st = RS.room.start, rig = RS.player.rig, v = []; RS.draw(); await new Promise(r => setTimeout(r, 1500)); RS.draw();
-    for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) { rig.rotation.y = yaw; RS.draw(); const l = []; for (let k = 0; k < 3; k++) { __glc.start(); RS.draw(); l.push(__glc.stop()); } l.sort((a, b) => a.calls - b.calls); v.push({ yaw: +yaw.toFixed(2), ...l[1] }); }
-    return { v, quality: RS.quality && RS.quality.state, pr: RS.renderer.getPixelRatio(), size: RS.renderer.domElement.width + 'x' + RS.renderer.domElement.height }; });
-  for (const x of r.v) log(`looking ${x.yaw}: ${x.calls} draws, ${(x.tris / 1e6).toFixed(2)}M triangles  ` + Object.entries(x.by).map(([k, [c, t]]) => `${k} ${c}/${Math.round(t / 1e3)}k`).join(', '));
-  const w = r.v.slice().sort((a, z) => z.tris - a.tris)[0], c = Math.max(...r.v.map(x => x.calls)); log(`FRAME worst: ${c} draws, ${(w.tris / 1e6).toFixed(2)}M triangles at ${r.size} (x${r.pr})`);
+  process.env.RS_SEED = process.env.RS_SEED || '7'; const SOLO = PLACE === 'restaurant'; let p;
+  if (SOLO) { p = await phonePage(b); await p.addInitScript({ content: GLC }); await p.addInitScript(() => { try { sessionStorage.setItem('rs_dev', '1'); } catch (e) {} }); await p.goto('http://game.local/index.html?go=1&place=restaurant&mode=date', { timeout: 80000 });
+    await p.waitForFunction(() => document.body.classList.contains('ready') && window.RS, null, { timeout: 80000, polling: 300 }); await p.evaluate(() => { const q = document.querySelector('#play-flat'); if (q) q.click(); }); await sleep(1500); await built(0)(p); }
+  else { p = await testRoom(b, host, 1, (p) => p.addInitScript({ content: GLC })); await pickGame(p, PLACE, MODE); await tapIn(p); await built(1)(p); }
+  const r = await p.evaluate(async (worst) => { RS.renderer.setAnimationLoop(null); __glc.watch(RS); const st = RS.room.start, rig = RS.player.rig, v = [], one = (o) => { RS.draw(); const l = []; for (let k = 0; k < 3; k++) { __glc.start(); RS.draw(); l.push(__glc.stop()); } l.sort((a, b) => a.calls - b.calls); v.push({ ...o, ...l[1] }); };
+    RS.draw(); await new Promise(r => setTimeout(r, 1500)); RS.draw();
+    for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) { rig.rotation.y = yaw; one({ yaw: +yaw.toFixed(2) }); }
+    for (const [name, x, z, yaw] of worst) { rig.position.set(x, RS.room.floorAt ? RS.room.floorAt(x, z) || 0 : 0, z); rig.rotation.y = yaw; RS.draw(); one({ yaw, name }); }
+    return { v, at: [st.x, st.z], quality: RS.quality && RS.quality.state, pr: RS.renderer.getPixelRatio(), size: RS.renderer.domElement.width + 'x' + RS.renderer.domElement.height }; }, WORST[PLACE] || []);
+  const say = (x) => `${x.calls} draws${x.runs !== x.calls ? ` (${x.runs} runs)` : ''}, ${(x.tris / 1e6).toFixed(2)}M triangles`;
+  for (const x of r.v) log(`${x.name || 'start, looking ' + x.yaw}: ${say(x)}  ` + Object.entries(x.by).map(([k, [c, t]]) => `${k} ${c}/${Math.round(t / 1e3)}k`).join(', '));
+  const top = (l) => ({ ...l.slice().sort((a, z) => z.tris - a.tris)[0], calls: Math.max(...l.map(x => x.calls)), runs: Math.max(...l.map(x => x.runs)) }), S = r.v.filter(x => !x.name), w = top(S);
+  log(`FRAME from the start: ${say(w)} at ${r.size} (x${r.pr})`); if (r.v.length > S.length) log(`FRAME worst of all: ${say(top(r.v))}`);
   if (process.env.TOP) for (const [k, l] of [['most triangles', w.top], ['most draws', w.topCalls]]) log(k + ': ' + l.map(([n, [c, t]]) => `${n}: ${c}/${Math.round(t / 1e3)}k`).join(' · '));
-  out.frame = r; C.ok(c <= LIMITS.calls, `frame: ${c} draw calls (limit ${LIMITS.calls})`); C.ok(w.tris <= LIMITS.tris, `frame: ${w.tris} triangles (limit ${LIMITS.tris})`); return p;
+  out.frame = r; const F = FRAME[PLACE]; if (!F) return p;
+  for (const [what, q, [calls, runs, tris]] of [['from the start', w, F.start], ['worst', top(r.v), F.worst]]) { C.ok(q.calls <= calls, `frame ${what}: ${q.calls} draw calls (limit ${calls})`); C.ok(q.runs <= runs, `frame ${what}: ${q.runs} runs (limit ${runs})`); C.ok(q.tris <= tris, `frame ${what}: ${q.tris} triangles (limit ${tris})`); } return p;
 }
 async function tex(C, b, host) {
   const p = await testRoom(b, host, 1), m = await meter(b, p); await pickGame(p, PLACE, MODE); await tapIn(p); await slowDraw(p); await built(1)(p); const s = await settle(m); log('settled');
