@@ -186,11 +186,12 @@ html:not([data-ui="title"]):not([data-ui="notifications"]) #fr-bell { display: n
     const t = e.target; if (!t || !t.closest || !t.closest(GAME_CTL)) return;
     const s = sync(), up = s.layers.map(id => LAYER[id]).filter(Boolean);
     if (up.some(L => L.own && t.closest(L.own))) return;
-    const pop = up.find(L => L.pop), shut = up.some(L => L.block) || (performance.now() - closedAt < CLOSE_MS && !t.closest('#stick'));      // (walking off straight away is fine: the stick presses nothing)
+    const pop = up.find(L => L.pop), box = up.some(L => L.block), shut = box || (performance.now() - closedAt < CLOSE_MS && !t.closest('#stick'));      // (walking off straight away is fine: the stick presses nothing)
     if (!pop && !shut) return;
     e.stopImmediatePropagation(); e.preventDefault(); stats.blocked++;
     swallow = { x: e.clientX, y: e.clientY, t: e.timeStamp, until: performance.now() + 900 };
-    if (pop && pop.dismiss && !shut) { try { pop.dismiss(); stats.dismissed++; } catch (er) {} }
+    if (pop && pop.dismiss && !box) {      // (just after another box closed too: on a slow phone the tap was thrown away and the list stayed up)
+      try { pop.dismiss(); stats.dismissed++; } catch (er) {} }
   }, true);
   // (the click a stopped tap still makes: a button's click comes after its pointerdown, and stopping one doesn't stop the other)
   addEventListener('click', (e) => {

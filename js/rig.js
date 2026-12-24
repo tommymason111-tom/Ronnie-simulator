@@ -747,6 +747,12 @@ function* bindSkin(rag, rig, geo) {
   k.sp = { f: new Float32Array(springs.map(s => s[0])), z: new Float32Array(springs.map(s => s[1])), max: new Float32Array(springs.map(s => s[2])), x: new Float32Array(S * 3), v: new Float32Array(S * 3), pt: new Float32Array(S * 3), on: false };
   k.joints = joints; k.jang = new Float32Array(joints.length);
   k.hinge = new THREE.Vector3(0, J.head[1] + 0.082, J.head[2] - 0.035);
+  // (the gape's own shares of the jaw: that far down, the chin's three rows have to go together and the front of the neck give
+  // with them, or the skin between them tears)
+  k.jawG = new Float32Array(k.jaw); const more = [];
+  for (let j = 0; j < K; j++) { const nm = names[ND + j]; if (/^chin_0/.test(nm)) k.jawG[j] = /_[lr]$/.test(nm) ? 0.64 : 0.7;
+    const m = /^neck_0([123])_/.exec(nm); if (m) { const f = (k.head[j * 3 + 2] - k.hinge.z) / 0.07; k.jawG[j] = [0, 0.25, 0.52, 0.64][m[1]] * Math.min(1, Math.max(0, f)); if (k.jawG[j] > 0.01) more.push(j); } }
+  k.iGape = Int16Array.from([...k.iFace, ...more]);
   k.flen = Math.hypot(J.tip[0] - J.knuckle[0], J.tip[1] - J.knuckle[1], J.tip[2] - J.knuckle[2]);
   k.hand = { lArmL: names.indexOf('hand_l'), lArmR: names.indexOf('hand_r') };
   // the drivers' moves this frame: as dual quaternions (8 numbers) and as matrices (for the scaled ones)
@@ -1066,13 +1072,13 @@ function syncSkin(rag, cheap) {
   if (rag.mode === 'ragdoll') F.blink = 1;
   F.lids = Math.max(F.blink, EF && EF.shut || 0);      // (eyes screwed shut / half shut for an emote, never kept after it)
   F.lids = Math.max(F.lids, 0.12 * F.ex[0] + 0.15 * F.ex[2]);      // (a smile and a glare narrow the eyes a little)
-  k.jawA = F.jaw * 0.09 + 0.44 * F.ex[EX_GAPE];
+  k.jawA = F.jaw * 0.09;
   // ---- breathing: about 14 a minute standing, quicker and deeper after running (how hard he's been going, eased)
   const Bz = k.breath0, pb = rag.bones[0].position; let sp = 0;
   if (Bz.last && dt > 0) sp = Math.hypot(pb.x - Bz.last.x, pb.z - Bz.last.z) / dt; (Bz.last || (Bz.last = new THREE.Vector3())).copy(pb);
   Bz.e += (Math.min(1, sp / 4) - Bz.e) * Math.min(1, dt / (sp > 1 ? 4 : 10));
   Bz.ph += dt * 2 * Math.PI * (0.23 + 0.35 * Bz.e); k.br = Math.sin(Bz.ph) * (1 + 1.2 * Bz.e); }
-  const F = k.face, jawA = k.jawA, breath = k.br;
+  const F = k.face, jawA = k.jawA, gapeA = k.iGape && F.ex[EX_GAPE] > 0.001 ? 0.44 * F.ex[EX_GAPE] : 0, breath = k.br;
   // ---- the fingers' moves: each hand's, then its curl over the three joints (the middle finger's own curl, the rest's):
   // twelve matrices a body, worked out once here, not once for every finger bone
   const FC = k.fc || (k.fc = { lArmL: Array.from({ length: k.fcN || 16 }, () => new THREE.Matrix4()), lArmR: Array.from({ length: k.fcN || 16 }, () => new THREE.Matrix4()) });
@@ -1140,18 +1146,18 @@ function syncSkin(rag, cheap) {
     L[o + 9] = a0 * px + a3 * py + a6 * pz + tx; L[o + 10] = a1 * px + a4 * py + a7 * pz + ty; L[o + 11] = a2 * px + a5 * py + a8 * pz + tz;
   }
   // 2. the face's own moves, in the bind pose: the jaw turns about its hinge (x axis), lids and brows slide
-  const IF = k.iFace, hy0 = k.hinge.y, hz0 = k.hinge.z;
+  const IF = gapeA ? k.iGape : k.iFace, hy0 = k.hinge.y, hz0 = k.hinge.z;
   if (!cheap) for (let ii = 0; ii < IF.length; ii++) {
     const j = IF[ii], o = j * 12, h3 = j * 3; let hx = H[h3], hy = H[h3 + 1], hz = H[h3 + 2];
     if (k.exOn) { const EX = k.ex, FE = F.ex; for (let q = 0; q < FE.length; q++) { const w = FE[q]; if (w > 0.001) { const at = (q * k.K + j) * 3; hx += w * EX[at]; hy += w * EX[at + 1]; hz += w * EX[at + 2]; } }
       if (F.talkJ > 0.01 && EX.length) { const at = j * 3; hx += F.talkJ * 0.25 * EX[at]; hy -= F.talkJ * 0.15 * Math.abs(EX[at + 1]) * (k.jaw[j] > 0.3 ? 1 : 0); } }      // (talking: the corners move a touch with the jaw)
-    let py = hy, pz = hz; const f = k.jaw[j];
-    if (f && jawA) { const a = jawA * f, c = Math.cos(a), sn = Math.sin(a), dy = hy - hy0, dz = hz - hz0; py = hy0 + dy * c - dz * sn; pz = hz0 + dy * sn + dz * c;
+    let py = hy, pz = hz; const ja = jawA * k.jaw[j] + (gapeA ? gapeA * k.jawG[j] : 0);
+    if (ja) { const a = ja, c = Math.cos(a), sn = Math.sin(a), dy = hy - hy0, dz = hz - hz0; py = hy0 + dy * c - dz * sn; pz = hz0 + dy * sn + dz * c;
       // (its turn: A x the jaw's, about x)
       for (let r = 0; r < 3; r++) { const b1 = L[o + 3 + r], b2 = L[o + 6 + r]; L[o + 3 + r] = b1 * c + b2 * sn; L[o + 6 + r] = -b1 * sn + b2 * c; } }
     py += -0.0026 * k.blink[j] * F.lids + 0.003 * k.brow[j] * F.brow;
-    if (f && jawA) {      // (A has turned: the head's place from the bind pose's A, which is the turned one times the jaw's inverse)
-      const a = jawA * f, c = Math.cos(a), sn = Math.sin(a), y2 = py * c + pz * sn, z2 = -py * sn + pz * c;
+    if (ja) {      // (A has turned: the head's place from the bind pose's A, which is the turned one times the jaw's inverse)
+      const a = ja, c = Math.cos(a), sn = Math.sin(a), y2 = py * c + pz * sn, z2 = -py * sn + pz * c;
       L[o + 9] = L[o] * hx + L[o + 3] * y2 + L[o + 6] * z2 + T3[h3]; L[o + 10] = L[o + 1] * hx + L[o + 4] * y2 + L[o + 7] * z2 + T3[h3 + 1]; L[o + 11] = L[o + 2] * hx + L[o + 5] * y2 + L[o + 8] * z2 + T3[h3 + 2];
     } else { L[o + 9] = L[o] * hx + L[o + 3] * py + L[o + 6] * pz + T3[h3]; L[o + 10] = L[o + 1] * hx + L[o + 4] * py + L[o + 7] * pz + T3[h3 + 1]; L[o + 11] = L[o + 2] * hx + L[o + 5] * py + L[o + 8] * pz + T3[h3 + 2]; }
   }
