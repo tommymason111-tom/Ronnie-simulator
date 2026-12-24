@@ -16,7 +16,7 @@ const free = (a) => { if (CAN_FREE && a && !a.buffer.detached) try { a.buffer.tr
 const ROOM = 8192;      // points a crate holds (a bigger piece gets one its own size), and four corners to each
 let open = null;        // the crate being filled
 function crateFor(np, nc) {
-  if (!open || open.np + np > open.P.length / 3 || open.nc + nc > open.I.length) { const a = Math.max(ROOM, np), b = Math.max(ROOM * 4, nc);
+  if (!open || open.np + np > open.P.length / 3 || open.nc + nc > open.I.length) { const a = Math.max(ROOM, np), b = Math.max(ROOM * 4, nc);      // (kept: plain lists nothing's drawn from, never on the chip; let go of when the level's done, putAwayDone)
     open = { P: new Float32Array(a * 3), N: new Float32Array(a * 3), I: np > 65536 ? new Uint32Array(b) : new Uint16Array(b), np: 0, nc: 0, left: 0 }; }
   return open; }
 

@@ -14,6 +14,7 @@
 import { unpackHands, handsPrint, packHands, readHands } from './handdata.js';      // (the finished hands made beforehand: tools/hands/build.mjs)
 import * as THREE from 'three';
 import { lend } from './letgo.js';
+import { numbers } from './geo.js';
 
 
 // AFTER the hands are worked out (js/handrig.js, rig.js bindDigits): split finer, then each digit's share of every point
@@ -697,24 +698,35 @@ export function rebuildFingers(geo, digits, mask, which, map, o = {}) {
 // the finished skin: fitted to the scan's own coarse skin and weights, a hold was fitted to fingers the hand no longer has
 // (a can held 5-10mm off the made-again fingers, a burger's bun inside them). The hand's points as they now are, one per
 // 5mm cell for each part (the fitter's time stays what it was: the scan's own were about that far apart), each with its digit segments as the skin's weights say
+// (over plain lists, in functions of their own: a Map, two lists and a word of text for every point were ~20MB a person thrown away)
 function handModels(digits, g, n0) {
-  const CELL = 0.005;
-  const P = g.attributes.position, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight, n = P.count, DG = ['thumb', 'index', 'middle', 'ring', 'little'];
-  const Ds = Object.values(digits), part = Ds.map(D => { const m = new Map(); DG.forEach((dn, d) => { for (let sg = 0; sg < 3; sg++) m.set(D.h.roles[dn + sg], 1 + d * 3 + sg); }); return m; });
+  const Ds = Object.values(digits); if (Ds.every(D => !D.h.model || D.h.modelMeshed)) return;
+  const P = numbers(g.attributes.position), SI = numbers(g.attributes.skinIndex), SW = numbers(g.attributes.skinWeight), n = P.length / 3, DG = ['thumb', 'index', 'middle', 'ring', 'little'];
+  let top = 0; for (let i = 0; i < SI.length; i++) if (SI[i] > top) top = SI[i];
+  const part = Ds.map(D => { const m = new Uint8Array(top + 1); DG.forEach((dn, d) => { for (let sg = 0; sg < 3; sg++) m[D.h.roles[dn + sg]] = 1 + d * 3 + sg; }); return m; });      // (each bone's part)
   const owner = new Int8Array(n).fill(-1); Ds.forEach((D, k) => { for (const v of D.h.skin) owner[v] = k; });
-  for (let v = n0; v < n; v++) { let best = -1, bw = 0; for (let k = 0; k < Ds.length; k++) { let w = 0; for (let c = 0; c < 4; c++) if (part[k].has(SI.getComponent(v, c))) w += SW.getComponent(v, c); if (w > bw) { bw = w; best = k; } }
-    if (best < 0) { let bd = Infinity; Ds.forEach((D, k) => { const W = D.h.frame.wrist, d = (P.getX(v) - W[0]) ** 2 + (P.getY(v) - W[1]) ** 2 + (P.getZ(v) - W[2]) ** 2; if (d < bd) { bd = d; best = k; } }); }
-    owner[v] = best; }
+  newOwners(owner, n0, P, SI, SW, part, Ds.map(D => D.h.frame.wrist));
   Ds.forEach((D, k) => { const h = D.h, old = h.model; if (!old || h.modelMeshed) return;
-    const oldFa = new Map(); h.skin.forEach((v, q) => oldFa.set(v, old.fa[q]));
-    const cell = new Set(), Pq = [], pi = [], pw = [], fa = [], vs = [];
-    for (let v = 0; v < n; v++) { if (owner[v] !== k) continue;
-      const acc = new Map(); for (let c = 0; c < 4; c++) { const w = SW.getComponent(v, c); if (!(w > 0)) continue; const r = part[k].get(SI.getComponent(v, c)) || 0; acc.set(r, (acc.get(r) || 0) + w); }
-      const L4 = [...acc.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4), key = L4[0][0] + ':' + Math.round(P.getX(v) / CELL) + "," + Math.round(P.getY(v) / CELL) + "," + Math.round(P.getZ(v) / CELL);
-      if (cell.has(key)) continue; cell.add(key);
-      vs.push(v); Pq.push(P.getX(v), P.getY(v), P.getZ(v)); for (let c = 0; c < 4; c++) { pi.push(L4[c] ? L4[c][0] : 0); pw.push(L4[c] ? L4[c][1] : 0); } fa.push(oldFa.get(v) || 0); }
+    const oldFa = new Float32Array(n); for (let q = 0; q < h.skin.length; q++) oldFa[h.skin[q]] = old.fa[q];
+    const { vs, pi, pw } = holdPoints(owner, k, P, SI, SW, part[k]), m = vs.length, Pq = new Float32Array(m * 3), fa = new Float32Array(m); for (let q = 0; q < m; q++) { fa[q] = oldFa[vs[q]]; for (let c = 0; c < 3; c++) Pq[q * 3 + c] = P[vs[q] * 3 + c]; }
     h.skin0 = h.skin; h.model0 = old; h.skin = Uint32Array.from(vs);      // (h.skin: the model's points' numbers in the finished skin, as it was in the scan's)
-    h.model = { P: new Float32Array(Pq), pi: new Uint8Array(pi), pw: new Float32Array(pw), n: fa.length, fa: new Float32Array(fa) }; h.modelMeshed = true; D.fit = null; });
+    h.model = { P: Pq, pi: new Uint8Array(pi), pw: new Float32Array(pw), n: m, fa }; h.modelMeshed = true; D.fit = null; });
+}
+// (whose hand each new point is: the one its bones are most of; on neither's, the one with the nearer wrist)
+function newOwners(owner, n0, P, SI, SW, part, wrists) {
+  for (let v = n0; v < owner.length; v++) { let best = -1, bw = 0; for (let k = 0; k < part.length; k++) { const of = part[k]; let w = 0; for (let c = v * 4; c < v * 4 + 4; c++) if (of[SI[c]]) w += SW[c]; if (w > bw) { bw = w; best = k; } }
+    if (best < 0) { let bd = Infinity; for (let k = 0; k < wrists.length; k++) { const W = wrists[k], x = P[v * 3] - W[0], y = P[v * 3 + 1] - W[1], z = P[v * 3 + 2] - W[2], d = x * x + y * y + z * z; if (d < bd) { bd = d; best = k; } } }
+    owner[v] = best; }
+}
+// (hand k's points, the first in each 5mm cell for each part: their numbers, and four parts and shares each, the most first (of two the same, the one met first))
+function holdPoints(owner, k, P, SI, SW, of) {
+  const CELL = 0.005, cell = new Set(), vs = [], pi = [], pw = [], r4 = new Int32Array(4), w4 = new Float64Array(4);
+  for (let v = 0; v < owner.length; v++) { if (owner[v] !== k) continue; let m = 0;
+    for (let c = v * 4; c < v * 4 + 4; c++) { const w = SW[c]; if (!(w > 0)) continue; const r = of[SI[c]]; let i = 0; while (i < m && r4[i] !== r) i++; if (i === m) { r4[m] = r; w4[m++] = 0; } w4[i] += w; }
+    let a = 0; for (let i = 1; i < m; i++) if (w4[i] > w4[a]) a = i;
+    const key = (((r4[a] * 4096 + 2048 + Math.round(P[v * 3] / CELL)) * 4096) + 2048 + Math.round(P[v * 3 + 1] / CELL)) * 4096 + 2048 + Math.round(P[v * 3 + 2] / CELL); if (cell.has(key)) continue; cell.add(key);
+    vs.push(v); for (let c = 0; c < 4; c++) { let b = -1; for (let i = 0; i < m; i++) if (w4[i] >= 0 && (b < 0 || w4[i] > w4[b])) b = i; pi.push(b < 0 ? 0 : r4[b]); pw.push(b < 0 ? 0 : w4[b]); if (b >= 0) w4[b] = -1; } }
+  return { vs, pi, pw };
 }
 
 // The whole of it, once per body model (shared by everyone playing that character): joined fingers parted, the hand split

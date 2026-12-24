@@ -20,6 +20,13 @@ export function part(geo, color, pos = [0, 0, 0], rot = [0, 0, 0], scl = [1, 1, 
   return g;
 }
 
+// A shape's numbers as one plain list, to be read straight out in a long loop (asked for one at a time through getX and the like,
+// each was a throwaway of its own: hundreds of MB as the people load). Its own list where it's held plainly, else a copy
+export function numbers(a) {
+  if (a.array && !a.isInterleavedBufferAttribute && !a.normalized) return a.array;
+  const s = a.itemSize, out = new Float64Array(a.count * s); for (let i = 0; i < a.count; i++) for (let c = 0; c < s; c++) out[i * s + c] = a.getComponent(i, c); return out;
+}
+
 export function merge(parts) {
   const g = mergeGeometries(parts, false);
   parts.forEach(p => p.dispose());

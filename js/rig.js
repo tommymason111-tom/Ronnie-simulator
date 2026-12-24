@@ -15,6 +15,7 @@
 import * as THREE from 'three';
 import { analyseHands, DIGITS } from './handrig.js';
 import { handsOf } from './bodyprep.js';
+import { numbers } from './geo.js';
 import { thumbIK, FIST_POSE } from './anatomy.js';      // (each character's own hands: js/anatomy.js)
 
 const ss = (k) => { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
@@ -291,6 +292,7 @@ const DQ = { blend: 0, soft: 1, corr: 2, face: 3, finger: 4 };
 // fifteen of the hand's own skin bones (three a digit), so each finger bends at its own joints. rag.digits[side]: the
 // joints (bind space) and their axes, for this file's skin and for js/grips.js. Off with sessionStorage rs_digits = '0'.
 const HANDS = new WeakMap();
+const _pr = new Int32Array(4), _pw = new Float64Array(4);
 function* bindDigits(rag, rig, geo, k) {
   if (ss('rs_digits') === '0' || !geo || !geo.index) return;
   const names = rig.bones.map(b => b.name), ND = k.ND;
@@ -336,8 +338,9 @@ function* bindDigits(rag, rig, geo, k) {
       for (let q = 0; q < n; q++) { const v = h.skin[q]; P[q * 3] = pos[v * 3]; P[q * 3 + 1] = pos[v * 3 + 1]; P[q * 3 + 2] = pos[v * 3 + 2]; const j = at.get(v);
         let f = 0; for (let c = 0; c < 4; c++) { const w = swa[v * 4 + c]; if (w > 0) f += w * (1 - handShare(sia[v * 4 + c])); } fa[q] = f;
         if (j == null) { pi[q * 4] = 0; pw[q * 4] = 1; continue; }
-        const acc = new Map(); for (let c = 0; c < 4; c++) { const w = F.w[j * 4 + c]; if (!(w > 0)) continue; const r = roleOf.get(F.i[j * 4 + c]) || 0; acc.set(r, (acc.get(r) || 0) + w); }
-        [...acc.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).forEach(([r, w], c) => { pi[q * 4 + c] = r; pw[q * 4 + c] = w; }); }
+        let m = 0; for (let c = 0; c < 4; c++) { const w = F.w[j * 4 + c]; if (!(w > 0)) continue; const r = roleOf.get(F.i[j * 4 + c]) || 0; let i = 0; while (i < m && _pr[i] !== r) i++; if (i === m) { _pr[m] = r; _pw[m++] = 0; } _pw[i] += w; }
+        // (the most first; of two the same, the one met first)
+        for (let c = 0; c < m; c++) { let b = -1; for (let i = 0; i < m; i++) if (_pw[i] >= 0 && (b < 0 || _pw[i] > _pw[b])) b = i; pi[q * 4 + c] = _pr[b]; pw[q * 4 + c] = _pw[b]; _pw[b] = -1; } }
       h.model = { P, pi, pw, n, fa }; }
     // (a full curl of the thumb: across the palm towards the middle finger's middle bone, as in a fist)
     const fr = h.frame, aim = new THREE.Vector3(...fr.along).multiplyScalar(0.5).addScaledVector(V3(fr.palm), 0.55).addScaledVector(V3(fr.across), -0.3).normalize();
@@ -440,31 +443,62 @@ function segDist(a0, a1, b0, b1) {
   if (t < 0) { t = 0; s = a > 1e-12 ? Math.max(0, Math.min(1, -d / a)) : 0; } else if (t > 1) { t = 1; s = a > 1e-12 ? Math.max(0, Math.min(1, (b - d) / a)) : 0; }
   return _sd[3].copy(a0).addScaledVector(u, s).distanceTo(_sd[4].copy(b0).addScaledVector(v, t));
 }
+// (a fist's long loops, over plain lists and in functions of their own: a little list or Vector3 for every triangle and point was most
+// of what making a body threw away. The sums are three.js's own (Vector3, Triangle.closestPointToPoint, applyQuaternion), step for step)
+// The part each point of a hand mostly moves with
+function mostly(M) { const D = new Uint8Array(M.n); for (let q = 0; q < M.n; q++) { let bp = 0, bw = -1; for (let c = q * 4; c < q * 4 + 4; c++) if (M.pw[c] > bw) { bw = M.pw[c]; bp = M.pi[c]; } D[q] = bp; } return D; }
+// How many of the hand's own points face the palm's way (n)
+function facing(M, D, skin, NR, n) { const nx = n.x, ny = n.y, nz = n.z; let m = 0; for (let q = 0; q < M.n; q++) { if (D[q] !== 0) continue; const v = skin[q] * 3; if (NR[v] * nx + NR[v + 1] * ny + NR[v + 2] * nz > 0.3) m++; } return m; }
+// The palm's own triangles, fifteen numbers each: its corners, the way it faces, its middle. qOf: which of the hand's points each point of the skin is (+1)
+function palmTris(M, D, qOf, ia, nT, NR, n) { const nx = n.x, ny = n.y, nz = n.z, out = [];
+  for (let t = 0; t < nT; t++) { const a = ia ? ia[t * 3] : t * 3, b = ia ? ia[t * 3 + 1] : t * 3 + 1, c = ia ? ia[t * 3 + 2] : t * 3 + 2, A = qOf[a] - 1, B = qOf[b] - 1, C = qOf[c] - 1;
+    if (A < 0 || B < 0 || C < 0 || D[A] !== 0 || D[B] !== 0 || D[C] !== 0) continue;
+    let x = 0 + NR[a * 3] + NR[b * 3] + NR[c * 3], y = 0 + NR[a * 3 + 1] + NR[b * 3 + 1] + NR[c * 3 + 1], z = 0 + NR[a * 3 + 2] + NR[b * 3 + 2] + NR[c * 3 + 2]; const s = 1 / (Math.sqrt(x * x + y * y + z * z) || 1); x *= s; y *= s; z *= s; if (x * nx + y * ny + z * nz < 0.2) continue;
+    const P = M.P; for (let i = 0; i < 3; i++) out.push(P[A * 3 + i]); for (let i = 0; i < 3; i++) out.push(P[B * 3 + i]); for (let i = 0; i < 3; i++) out.push(P[C * 3 + i]); out.push(x, y, z); for (let i = 0; i < 3; i++) out.push((P[A * 3 + i] + P[B * 3 + i] + P[C * 3 + i]) * (1 / 3)); }
+  return Float64Array.from(out); }
+// Those of them near a finger's line (from at, across way w: no further than far)
+function bandOf(T, at, w, far) { const out = []; for (let t = 0; t < T.length; t += 15) if (Math.abs((T[t + 12] - at.x) * w.x + (T[t + 13] - at.y) * w.y + (T[t + 14] - at.z) * w.z) < far) out.push(t); return out; }
+// The nearest point of those triangles to P: [how far, which side of the triangle P is]
+function nearTris(T, band, P) { const x = P.x, y = P.y, z = P.z; let bd = Infinity, bs = 0;
+  for (let i = 0; i < band.length; i++) { const t = band[i], ax = T[t], ay = T[t + 1], az = T[t + 2], bx = T[t + 3], by = T[t + 4], bz = T[t + 5], cx = T[t + 6], cy = T[t + 7], cz = T[t + 8], ux = bx - ax, uy = by - ay, uz = bz - az, vx = cx - ax, vy = cy - ay, vz = cz - az; let px, py, pz;
+    const d1 = ux * (x - ax) + uy * (y - ay) + uz * (z - az), d2 = vx * (x - ax) + vy * (y - ay) + vz * (z - az), d3 = ux * (x - bx) + uy * (y - by) + uz * (z - bz), d4 = vx * (x - bx) + vy * (y - by) + vz * (z - bz), d5 = ux * (x - cx) + uy * (y - cy) + uz * (z - cz), d6 = vx * (x - cx) + vy * (y - cy) + vz * (z - cz), vc = d1 * d4 - d3 * d2, vb = d5 * d2 - d1 * d6, va = d3 * d6 - d5 * d4;
+    if (d1 <= 0 && d2 <= 0) { px = ax; py = ay; pz = az; } else if (d3 >= 0 && d4 <= d3) { px = bx; py = by; pz = bz; }      // (at a corner)
+    else if (vc <= 0 && d1 >= 0 && d3 <= 0) { const v = d1 / (d1 - d3); px = ax + ux * v; py = ay + uy * v; pz = az + uz * v; }      // (on an edge)
+    else if (d6 >= 0 && d5 <= d6) { px = cx; py = cy; pz = cz; }
+    else if (vb <= 0 && d2 >= 0 && d6 <= 0) { const w = d2 / (d2 - d6); px = ax + vx * w; py = ay + vy * w; pz = az + vz * w; }
+    else if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) { const w = (d4 - d3) / ((d4 - d3) + (d5 - d6)); px = bx + (cx - bx) * w; py = by + (cy - by) * w; pz = bz + (cz - bz) * w; }
+    else { const k = 1 / (va + vb + vc), v = vb * k, w = vc * k; px = ax + ux * v + vx * w; py = ay + uy * v + vy * w; pz = az + uz * v + vz * w; }      // (inside it)
+    const ex = px - x, ey = py - y, ez = pz - z, q = ex * ex + ey * ey + ez * ez; if (q < bd) { bd = q; bs = (x - px) * T[t + 9] + (y - py) * T[t + 10] + (z - pz) * T[t + 11]; } }
+  return [Math.sqrt(bd), bs]; }
+// A finger's thickness: how far its skin is from its line (from at, along e) over its middle, on average (0: none there)
+function thickness(M, D, d, at, e, L) { const x0 = at.x, y0 = at.y, z0 = at.z, ex = e.x, ey = e.y, ez = e.z, lo = 0.2 * L, hi = 0.85 * L; let rs = 0, rn = 0;
+  for (let q = 0; q < M.n; q++) { const b = D[q]; if (b < 1 + d * 3 || b > 3 + d * 3) continue; const x = M.P[q * 3] - x0, y = M.P[q * 3 + 1] - y0, z = M.P[q * 3 + 2] - z0, t = x * ex + y * ey + z * ez; if (t < lo || t > hi) continue; const px = x + ex * -t, py = y + ey * -t, pz = z + ez * -t; rs += Math.sqrt(px * px + py * py + pz * pz); rn++; }
+  return rn ? rs / rn : 0; }
+// Points (three numbers each) turned by q about a, then put down round b, into out
+function turned(pts, a, q, b, out) { const { x: ax, y: ay, z: az } = a, { x: qx, y: qy, z: qz, w: qw } = q, { x: bx, y: by, z: bz } = b;
+  for (let i = 0; i < pts.length; i += 3) { const vx = pts[i] - ax, vy = pts[i + 1] - ay, vz = pts[i + 2] - az, tx = 2 * (qy * vz - qz * vy), ty = 2 * (qz * vx - qx * vz), tz = 2 * (qx * vy - qy * vx);
+    out[i] = vx + qw * tx + qy * tz - qz * ty + bx; out[i + 1] = vy + qw * ty + qz * tx - qx * tz + by; out[i + 2] = vz + qw * tz + qx * ty - qy * tx + bz; }
+  return out; }
+// The least distance between two lots of points
+function apart(A, B) { let m = Infinity; for (let i = 0; i < A.length; i += 3) { const x = A[i], y = A[i + 1], z = A[i + 2]; for (let j = 0; j < B.length; j += 3) { const dx = x - B[j], dy = y - B[j + 1], dz = z - B[j + 2], q = dx * dx + dy * dy + dz * dz; if (q < m) m = q; } } return Math.sqrt(m); }
 // A fist fitted to one hand (bind space; see above): per finger [knuckle, middle, end joint] degrees, or null (no palm found)
 function fistFit(h, geo, tune) {
   const M = h.model, nA = geo.attributes.normal, fr = h.frame, HL = fr.HL; if (!M || !nA) return null;
-  const v3 = (a) => new THREE.Vector3(a[0], a[1], a[2]), n = v3(fr.palm), wr = v3(fr.wrist), acr = v3(fr.across), P = new THREE.Vector3(), N = new THREE.Vector3();
-  const dom = (q) => { let bp = 0, bw = -1; for (let c = 0; c < 4; c++) if (M.pw[q * 4 + c] > bw) { bw = M.pw[q * 4 + c]; bp = M.pi[q * 4 + c]; } return bp; };
-  const palm = [], pn = []; for (let q = 0; q < M.n; q++) { if (dom(q) !== 0) continue; N.fromBufferAttribute(nA, h.skin[q]); if (N.dot(n) > 0.3) { palm.push(new THREE.Vector3(M.P[q * 3], M.P[q * 3 + 1], M.P[q * 3 + 2])); pn.push(N.clone()); } }
-  if (palm.length < 20) return null;
+  const v3 = (a) => new THREE.Vector3(a[0], a[1], a[2]), n = v3(fr.palm), wr = v3(fr.wrist), acr = v3(fr.across), P = new THREE.Vector3(), part = mostly(M), NR = numbers(nA);
+  if (facing(M, part, h.skin, NR, n) < 20) return null;
   // (the palm as a surface: its own triangles (the hand's skin all round, facing the palm's way), not only its points: the
   // scans' palms are big coarse triangles with few points between the knuckles and the heel, so a fingertip on the palm
   // was 'nowhere near it' and every fit fell back to the plain shape (2026-12-14))
-  const qOf = new Map(); for (let q = 0; q < M.n; q++) qOf.set(h.skin[q], q);
-  const ia = geo.index ? geo.index.array : null, nT = ia ? ia.length / 3 : geo.attributes.position.count / 3, ptri = [], NA = new THREE.Vector3();
-  for (let t = 0; t < nT; t++) { const vs = ia ? [ia[t * 3], ia[t * 3 + 1], ia[t * 3 + 2]] : [t * 3, t * 3 + 1, t * 3 + 2], qs = vs.map(v => qOf.get(v));
-    if (qs.some(q => q == null || dom(q) !== 0)) continue; NA.set(0, 0, 0); for (const v of vs) NA.add(N.fromBufferAttribute(nA, v)); if (NA.normalize().dot(n) < 0.2) continue;
-    const [A, B, C] = qs.map(q => new THREE.Vector3(M.P[q * 3], M.P[q * 3 + 1], M.P[q * 3 + 2])); ptri.push({ T: new THREE.Triangle(A, B, C), n: NA.clone(), c: A.clone().add(B).add(C).divideScalar(3) }); }
-  const _cp = new THREE.Vector3();
+  const qOf = new Int32Array(geo.attributes.position.count); for (let q = 0; q < M.n; q++) qOf[h.skin[q]] = q + 1;
+  const ia = geo.index ? geo.index.array : null, tris = palmTris(M, part, qOf, ia, ia ? ia.length / 3 : geo.attributes.position.count / 3, NR, n);
   let ix = null; const geo4 = [], out = [null], alg0 = v3(fr.along), rest = (d) => Math.atan2(d.dot(n), d.dot(alg0)) * 180 / Math.PI;
   ['index', 'middle', 'ring', 'little'].forEach((fn, k) => { const f = h.fingers[fn], d = k + 1, mcp = v3(f.mcp), e1 = v3(f.d).normalize(), e2 = new THREE.Vector3().crossVectors(v3(f.fx), e1).normalize();
     const l1 = mcp.distanceTo(v3(f.pip)), l2 = v3(f.pip).distanceTo(v3(f.dip)), l3 = v3(f.dip).distanceTo(v3(f.tip)), ac0 = mcp.clone().sub(wr).dot(acr);
     // (the finger's thickness: its skin's distance from its line)
-    let rs = 0, rn = 0; for (let q = 0; q < M.n; q++) { const b = dom(q); if (b < 1 + d * 3 || b > 3 + d * 3) continue; P.set(M.P[q * 3], M.P[q * 3 + 1], M.P[q * 3 + 2]).sub(mcp); const t = P.dot(e1); if (t < 0.2 * f.L || t > 0.85 * f.L) continue; rs += P.addScaledVector(e1, -t).length(); rn++; }
-    const r = Math.min(0.06 * HL, Math.max(0.035 * HL, rn ? rs / rn : 0.045 * HL));
+    const r = Math.min(0.06 * HL, Math.max(0.035 * HL, thickness(M, part, d, mcp, e1, f.L) || 0.045 * HL));
     // (the palm's own triangles near this finger's line; the nearest point of them to a point of the curl, and which side of it)
-    const fxv = v3(f.fx), band = ptri.filter(o => Math.abs(o.c.clone().sub(mcp).dot(fxv)) < 2.5 * r + 0.04 * HL);
-    const near = (x, y) => { P.copy(mcp).addScaledVector(e1, x).addScaledVector(e2, y); let bd = Infinity, bs = 0; for (const o of band) { o.T.closestPointToPoint(P, _cp); const q = _cp.distanceToSquared(P); if (q < bd) { bd = q; bs = N.copy(P).sub(_cp).dot(o.n); } } return [Math.sqrt(bd), bs]; };
+    const fxv = v3(f.fx), band = bandOf(tris, mcp, fxv, 2.5 * r + 0.04 * HL);
+    const near = (x, y) => nearTris(tris, band, P.copy(mcp).addScaledVector(e1, x).addScaledVector(e2, y));
     // (curled until it touches, as a real fist closes: the knuckle to a real fist's right angle from the hand's own line
     // (a little more each finger out to the little one), then the middle and end joints together (the end joint about
     // two thirds of the middle one) on to a real fist's, short of where the fingertip would sink into the palm's skin
@@ -500,22 +534,19 @@ function fistFit(h, geo, tune) {
   out.pack = [0, 0, 0, 0, 0]; out.gap = [0, 0, 0, 0, 0];
   if (out[2] && geo4[2]) { const R = Math.PI / 180, nrm = v3(fr.palm), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), qc = new THREE.Quaternion();
     // (each finger's own skin over its middle bone, as it is in the bind: the face of the fist, where they press together)
-    const pts = [null, [], [], [], []]; for (let q = 0; q < M.n; q++) { const b = dom(q), d = Math.floor((b - 1) / 3), sg = (b - 1) % 3; if (b < 4 || sg !== 1 || !geo4[d]) continue;
-      pts[d].push(new THREE.Vector3(M.P[q * 3], M.P[q * 3 + 1], M.P[q * 3 + 2])); }
-    for (let d = 1; d <= 4; d++) { const st = Math.max(1, Math.ceil(pts[d].length / 220)); pts[d] = pts[d].filter((x, i) => i % st === 0); }
-    const buf = [null, [], [], [], []].map((a, d) => d && pts[d].map(() => new THREE.Vector3()));
+    const pts = [null, [], [], [], []]; for (let q = 0; q < M.n; q++) { const b = part[q], d = Math.floor((b - 1) / 3), sg = (b - 1) % 3; if (b < 4 || sg !== 1 || !geo4[d]) continue;
+      pts[d].push(M.P[q * 3], M.P[q * 3 + 1], M.P[q * 3 + 2]); }
+    for (let d = 1; d <= 4; d++) { const st = Math.max(1, Math.ceil(pts[d].length / 3 / 220)); pts[d] = Float64Array.from(pts[d].filter((x, i) => Math.floor(i / 3) % st === 0)); }
+    const buf = pts.map(p => p && new Float64Array(p.length));
     // (that skin as the closed finger has it, turned pk across the palm: the bones' turns as digitPose makes them)
     const pose = (d, pk) => { const g = geo4[d], [a1, a2] = out[d]; qa.setFromAxisAngle(g.fx, a1 * R).multiply(qb.setFromAxisAngle(nrm, pk)); qc.copy(qa).multiply(qb.setFromAxisAngle(g.fx, a2 * R));
-      const J1 = g.pip.clone().sub(g.mcp).applyQuaternion(qa).add(g.mcp), o = buf[d];
-      pts[d].forEach((p, i) => o[i].copy(p).sub(g.pip).applyQuaternion(qc).add(J1));
-      return o; };
+      return turned(pts[d], g.pip, qc, g.pip.clone().sub(g.mcp).applyQuaternion(qa).add(g.mcp), buf[d]); };
     const cap = (d, pk) => { const g = geo4[d], [a1, a2] = out[d]; qa.setFromAxisAngle(g.fx, a1 * R).multiply(qb.setFromAxisAngle(nrm, pk)); qc.copy(qa).multiply(qb.setFromAxisAngle(g.fx, a2 * R));
       const J1 = g.pip.clone().sub(g.mcp).applyQuaternion(qa).add(g.mcp); return [g.mcp.clone().lerp(J1, 0.45), J1, g.dip.clone().sub(g.pip).applyQuaternion(qc).add(J1)]; };
     const capGap = (A, B, rr) => Math.min(segDist(A[0], A[1], B[0], B[1]), segDist(A[1], A[2], B[1], B[2]), segDist(A[0], A[1], B[1], B[2]), segDist(A[1], A[2], B[0], B[1])) - rr;
-    const near = (A, B) => { let m = Infinity; for (const a of A) for (const b of B) { const q = a.distanceToSquared(b); if (q < m) m = q; } return Math.sqrt(m); };
     const fit = (d, ref) => { if (!out[d] || !geo4[d] || !out[ref] || !pts[d].length || !pts[ref].length) return;
-      const B = pose(ref, out.pack[ref]).map(v => v.clone()), CB = cap(ref, out.pack[ref]), rr = geo4[d].r + geo4[ref].r, touch = 0.012 * HL, deep = -(tune && tune.deep != null ? tune.deep : 0.3) * rr;
-      const gap = (pk) => near(pose(d, pk), B), over = (pk) => capGap(cap(d, pk), CB, rr);
+      const B = pose(ref, out.pack[ref]).slice(), CB = cap(ref, out.pack[ref]), rr = geo4[d].r + geo4[ref].r, touch = 0.012 * HL, deep = -(tune && tune.deep != null ? tune.deep : 0.3) * rr;
+      const gap = (pk) => apart(pose(d, pk), B), over = (pk) => capGap(cap(d, pk), CB, rr);
       // (towards the next finger: the way its skin comes nearer; no more than a real fist's fingers turn in, a sixth of a right angle: one that still isn't touching there is left
       // where it was (its skin's nearest the other finger somewhere else: turned on it'd cross over))
       // (the little finger goes with the ring finger first (one turned in to the middle finger left it 7-15 mm out on its own: Alfie, Tommy, Ronnie,
@@ -779,7 +810,7 @@ const KNE_A = 0.07, KNE_B = 0.06, KNE_RAMP = 0.04, ANK_A = 0.04, ANK_RAMP = 0.04
 // of it whole above the elbow's band, else over 8cm: eased in over 8cm, Tommy's arm raised to his mouth folded the top of
 // its sleeve inside out)
 const SHO_A = 0.1, SHO_RAMP = 0.14, SHO_CORE = 0, HIP_A = 0.14, HIP_RAMP = 0.08, THIGH_R = 0.16;
-const _tr = [0, 0];
+const _tr = new Float64Array(2);
 const ARMRING = /^(upperarm|forearm|elbow_corr|wrist_corr)_[lr]_/, LEGRING = /^(thigh|shin|knee_corr)_[lr]_/;
 function limbSpecs(rag, names, ND) {
   const out = [], idx = (n) => { const i = names.indexOf(n); return i >= 0 && i < ND ? i : -1; };
@@ -848,26 +879,41 @@ function shoulderSkin(rag, rig, k, names) {
 // head's, and left.) Once a model
 const LAYER_R = 0.022, LAYERS_DONE = new WeakSet();
 function* shoulderLayers(rag, k, names, geo) {
-  if (!rag.girdle || !geo.attributes.skinIndex || LAYERS_DONE.has(geo)) return; const both = [];
-  const P = geo.attributes.position, SI = geo.attributes.skinIndex, SW = geo.attributes.skinWeight, hd = names.indexOf('head'), ND = k.ND;
-  // (how much of a point is the head's)
-  const ofHead = (v) => { let h = 0; for (let q = 0; q < 4; q++) { const w = SW.getComponent(v, q); if (!(w > 0)) continue; const b = SI.getComponent(v, q); if (b < ND) { if (b === hd) h += w; continue; } const j = b - ND; if (k.kind[j] === DQ.face) { h += w; continue; } for (let c = 0; c < 4; c++) if (k.di[j * 4 + c] === hd) h += w * k.dw[j * 4 + c]; } return h; };
-  for (const S of ['L', 'R']) { yield; const a = rag.parts['uArm' + S].def.a, sg = Math.sign(a.x), jx = Math.abs(a.x), V = [], cells = new Map(), key = (x, y, z) => `${Math.floor(x / LAYER_R)},${Math.floor(y / LAYER_R)},${Math.floor(z / LAYER_R)}`;
-    // (eased in and out at the patch's edges: 1 inside it)
-    const part = (v) => { const x = P.getX(v) * sg, y = P.getY(v); return smooth((x - 0.03) / 0.025) * smooth((jx + 0.14 - x) / 0.04) * smooth((y - a.y + 0.03) / 0.04); };
-    for (let v = 0; v < P.count; v++) { const e = part(v); if (!(e > 0.01) || ofHead(v) > 0.45) continue; const w = []; for (let q = 0; q < 4; q++) if (SW.getComponent(v, q) > 0) w.push([SI.getComponent(v, q), SW.getComponent(v, q)]);
-      const o = { v, e, x: P.getX(v), y: P.getY(v), z: P.getZ(v), w }; V.push(o); const c = key(o.x, o.y, o.z); (cells.get(c) || cells.set(c, []).get(c)).push(o); }
-    const sum = new Map(); yield;
-    for (const o of V) { sum.clear(); let tot = 0;
-      for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (let l = -1; l < 2; l++) for (const n of cells.get(key(o.x + i * LAYER_R, o.y + j * LAYER_R, o.z + l * LAYER_R)) || []) {
-        const d = ((n.x - o.x) ** 2 + (n.y - o.y) ** 2 + (n.z - o.z) ** 2) / (LAYER_R * LAYER_R); if (d >= 1) continue; const g = (1 - d) ** 2; tot += g; for (const [b, w] of n.w) sum.set(b, (sum.get(b) || 0) + w * g); }
-      for (const [b, w] of sum) sum.set(b, w / tot * o.e); for (const [b, w] of o.w) sum.set(b, (sum.get(b) || 0) + w * (1 - o.e));
-      o.to = [...sum].sort((x, y) => y[1] - x[1]).slice(0, 4); }
-    both.push(...V); }
+  if (!rag.girdle || !geo.attributes.skinIndex || LAYERS_DONE.has(geo)) return; const both = [], SI = geo.attributes.skinIndex, SW = geo.attributes.skinWeight, hd = names.indexOf('head');
+  for (const S of ['L', 'R']) { yield; const q = layerPatch(numbers(geo.attributes.position), numbers(SI), numbers(SW), k, hd, rag.parts['uArm' + S].def.a); yield; layerShare(q, k.ND + k.K); both.push(q); }
   // (put on at the end, both sides at once: another body of the same model may have got there first, between two slices of this one. The sides share no points)
   if (LAYERS_DONE.has(geo)) return; LAYERS_DONE.add(geo);
-  for (const o of both) { const t = o.to.reduce((s, x) => s + x[1], 0); for (let q = 0; q < 4; q++) { SI.setComponent(o.v, q, o.to[q] ? o.to[q][0] : 0); SW.setComponent(o.v, q, o.to[q] ? o.to[q][1] / t : 0); } }
+  for (const { V, I, W } of both) for (let o = 0; o < V.length; o++) { let t = 0; for (let q = 0; q < 4; q++) t += W[o * 4 + q]; for (let q = 0; q < 4; q++) { SI.setComponent(V[o], q, I[o * 4 + q]); SW.setComponent(V[o], q, W[o * 4 + q] / t); } }
   SI.needsUpdate = SW.needsUpdate = true;
+}
+// (a cell's number: only neighbours have to differ, so it can go round again a long way off)
+const cellOf = (x, y, z) => ((Math.floor(x / LAYER_R) & 1023) << 20) | ((Math.floor(y / LAYER_R) & 1023) << 10) | (Math.floor(z / LAYER_R) & 1023);
+// One side's patch, in plain lists: each point's number (V), how far into the patch it is (E: 1 inside, eased out at the edges),
+// its place (X, three each), its bones and their shares (B, S, four each: a share of 0 is none), and the points of each
+// cell: the first of it, and after each the next (in the order they come in the skin)
+function layerPatch(P, SI, SW, k, hd, a) {
+  const ND = k.ND, sg = Math.sign(a.x), jx = Math.abs(a.x), V = [], E = [];
+  for (let v = 0, n = P.length / 3; v < n; v++) { const x = P[v * 3] * sg, y = P[v * 3 + 1], e = smooth((x - 0.03) / 0.025) * smooth((jx + 0.14 - x) / 0.04) * smooth((y - a.y + 0.03) / 0.04); if (!(e > 0.01)) continue;
+    // (how much of a point is the head's)
+    let h = 0; for (let q = v * 4; q < v * 4 + 4; q++) { const w = SW[q]; if (!(w > 0)) continue; const b = SI[q]; if (b < ND) { if (b === hd) h += w; continue; } const j = b - ND; if (k.kind[j] === DQ.face) { h += w; continue; } for (let c = 0; c < 4; c++) if (k.di[j * 4 + c] === hd) h += w * k.dw[j * 4 + c]; }
+    if (h > 0.45) continue; V.push(v); E.push(e); }
+  const n = V.length, X = new Float32Array(n * 3), B = new Uint16Array(n * 4), S = new Float32Array(n * 4), first = new Map(), next = new Int32Array(n);
+  for (let o = n - 1; o >= 0; o--) { const v = V[o]; for (let c = 0; c < 3; c++) X[o * 3 + c] = P[v * 3 + c]; for (let q = 0; q < 4; q++) { B[o * 4 + q] = SI[v * 4 + q]; S[o * 4 + q] = SW[v * 4 + q]; }
+    const c = cellOf(X[o * 3], X[o * 3 + 1], X[o * 3 + 2]), f = first.get(c); next[o] = f === undefined ? -1 : f; first.set(c, o); }
+  return { V, E, X, B, S, first, next };
+}
+// Each point's new bones and shares (I, W, four each, the most first): those of all the skin round it, by how near
+function layerShare(o, bones) {
+  const { V, E, X, B, S, first, next } = o, n = V.length, I = o.I = new Uint16Array(n * 4), W = o.W = new Float64Array(n * 4), sum = new Float64Array(bones), on = new Uint8Array(bones), who = new Int32Array(bones);      // (who: the bones met, in turn)
+  for (let v = 0; v < n; v++) { const x = X[v * 3], y = X[v * 3 + 1], z = X[v * 3 + 2], e = E[v]; let tot = 0, m = 0;
+    for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (let l = -1; l < 2; l++) { const f = first.get(cellOf(x + i * LAYER_R, y + j * LAYER_R, z + l * LAYER_R)); if (f === undefined) continue;
+      for (let p = f; p >= 0; p = next[p]) { const dx = X[p * 3] - x, dy = X[p * 3 + 1] - y, dz = X[p * 3 + 2] - z, d = (dx * dx + dy * dy + dz * dz) / (LAYER_R * LAYER_R); if (d >= 1) continue; const g = (1 - d) * (1 - d); tot += g;
+        for (let q = p * 4; q < p * 4 + 4; q++) if (S[q] > 0) { const b = B[q]; if (!on[b]) { on[b] = 1; who[m++] = b; sum[b] = 0; } sum[b] += S[q] * g; } } }
+    for (let i = 0; i < m; i++) sum[who[i]] = sum[who[i]] / tot * e;
+    for (let q = v * 4; q < v * 4 + 4; q++) if (S[q] > 0) { const b = B[q]; if (!on[b]) { on[b] = 1; who[m++] = b; sum[b] = 0; } sum[b] += S[q] * (1 - e); }
+    // (the four with the most; of two the same, the one met first)
+    for (let q = 0; q < 4 && q < m; q++) { let at = -1; for (let i = 0; i < m; i++) if (on[who[i]] === 1 && (at < 0 || sum[who[i]] > sum[at])) at = who[i]; on[at] = 2; I[v * 4 + q] = at; W[v * 4 + q] = sum[at]; }
+    for (let i = 0; i < m; i++) on[who[i]] = 0; }
 }
 function* limbRigid(rag, k, names, geo) {
   const DI = k.di, DW = k.dw, H = k.head, d = [], nw = new Map(), K = k.K, ND = k.ND, specs = limbSpecs(rag, names, ND);
@@ -880,7 +926,8 @@ function* limbRigid(rag, k, names, geo) {
     let dU = null, LU = 0, nA = null, nD = null, nL = 0;
     if (sp.prev) { dU = sp.prev.clone().sub(a); LU = Math.max(0.05, dU.length()); dU.normalize(); }
     if (sp.next) { nA = sp.next[0]; nD = sp.next[1].clone().sub(nA); nL = nD.length(); nD.normalize(); }
-    const at = (px, py, pz, out) => { const tf = px * dir.x + py * dir.y + pz * dir.z, cf = Math.min(L, Math.max(0, tf));
+    // (the point's read out of a list, X, from o: handed over as three numbers, each was a throwaway of its own)
+    const at = (X, o, out) => { const px = X[o] - a.x, py = X[o + 1] - a.y, pz = X[o + 2] - a.z, tf = px * dir.x + py * dir.y + pz * dir.z, cf = Math.min(L, Math.max(0, tf));
       const df = (px - dir.x * cf) ** 2 + (py - dir.y * cf) ** 2 + (pz - dir.z * cf) ** 2;
       if (dU) { const tu = px * dU.x + py * dU.y + pz * dU.z, cu = Math.min(LU, Math.max(0, tu)), du = (px - dU.x * cu) ** 2 + (py - dU.y * cu) ** 2 + (pz - dU.z * cu) ** 2;
         if (tu > 0 && du < df) { out[0] = -tu; out[1] = (px - dU.x * tu) ** 2 + (py - dU.y * tu) ** 2 + (pz - dU.z * tu) ** 2; return out; } }
@@ -900,7 +947,7 @@ function* limbRigid(rag, k, names, geo) {
       const [wm, wp, wd] = share(j), wa = wm + wd + (prox ? wp : 0);
       if (wa >= 0.5 || wm >= 0.5) { mine[j] = 1; shU[j] = wp; shH[j] = wd; }      // (this limb's: for its points, below)
       if (k.kind[j] === DQ.finger || !sp.re.test(names[ND + j] || '')) continue;      // (the limb's own rings: the palm's skin is the hand's)
-      at(H[j * 3] - a.x, H[j * 3 + 1] - a.y, H[j * 3 + 2] - a.z, _tr); const t = _tr[0];
+      at(H, j * 3, _tr); const t = _tr[0];
       if (!(t >= lo && t <= hi) || _tr[1] > sp.R * sp.R || !mine[j]) continue;
       const up = upAt(t), fo = 1 - up, f = Math.min(1, Math.max(0, t / L)), ramp = rampAt(t);
       nw.clear(); for (let q = 0; q < 4; q++) { const i = DI[j * 4 + q], w = DW[j * 4 + q]; if (w > 0) nw.set(i, (nw.get(i) || 0) + w * (1 - ramp)); }
@@ -920,38 +967,40 @@ function* limbRigid(rag, k, names, geo) {
   }
   // ---- the skin's points on each limb (once a model: the same weights for every body made from it)
   if (!geo || !geo.attributes.skinIndex || LIMB_DONE.has(geo)) return;
-  const P = geo.attributes.position, SI = geo.attributes.skinIndex, SW = geo.attributes.skinWeight, n4 = P.count * 4;
-  const si = new Int32Array(n4), sw = new Float32Array(n4), was = new Uint8Array(P.count);      // (as numbers: a glTF's weights may be stored as bytes)
-  for (let v = 0; v < P.count; v++) for (let q = 0; q < 4; q++) { si[v * 4 + q] = SI.getComponent(v, q); sw[v * 4 + q] = SW.getComponent(v, q); }
-  for (const sp of specs) {
-    if (sp.skip) continue; yield; const { a, at, upAt, v0, v1, shU, shH, mine, R } = sp, strict = !sp.prox, mid = new Set(sp.mid);
-    for (let v = 0; v < P.count; v++) {
-      at(P.getX(v) - a.x, P.getY(v) - a.y, P.getZ(v) - a.z, _tr); const t = _tr[0];
-      if (!(t >= v0 && t <= v1) || _tr[1] > R * R) continue;
-      let wa = 0; for (let q = 0; q < 4; q++) { const b = si[v * 4 + q] - ND; if (b >= 0 && mine[b]) wa += sw[v * 4 + q]; } if (wa < 0.5) continue;
-      const up = upAt(t);
-      let lost = 0;
-      for (let q = 0; q < 4; q++) { const w = sw[v * 4 + q], b = si[v * 4 + q] - ND; if (!(w > 0)) continue;
-        // (a limb hung from a ball joint (the upper arm, the thigh): none of its points on anything but its own bones, not
-        // the hip's or trunk's skin bones beside it either (the top of a thigh slid a centimetre up and down with the hips))
-        if (b < 0 || !mine[b]) { if (strict && !(b < 0 && mid.has(si[v * 4 + q]))) { lost += w; sw[v * 4 + q] = 0; } continue; }
-        const ex = Math.max(0, shU[b] - up) + shH[b], keep = 1 - Math.min(1, Math.max(0, (ex - 0.1) / 0.3));
-        if (keep < 1) { lost += w * (1 - keep); sw[v * 4 + q] = w * keep; } }
-      if (lost < 1e-4) continue;
-      // (to the nearest skin bone of this limb that moves as a point here should)
-      let best = -1, bd = Infinity; for (let j = 0; j < K; j++) { if (!mine[j] || k.kind[j] === DQ.finger || Math.abs(shU[j] - up) + shH[j] > 0.08) continue;
-        const dx = H[j * 3] - P.getX(v), dy = H[j * 3 + 1] - P.getY(v), dz = H[j * 3 + 2] - P.getZ(v), dd = dx * dx + dy * dy + dz * dz; if (dd < bd) { bd = dd; best = j; } }
-      if (best < 0) continue;
-      let slot = -1; for (let q = 0; q < 4; q++) if (si[v * 4 + q] === best + ND) slot = q;
-      if (slot < 0) { let mw = Infinity; for (let q = 0; q < 4; q++) if (sw[v * 4 + q] < mw) { mw = sw[v * 4 + q]; slot = q; } lost += sw[v * 4 + slot]; si[v * 4 + slot] = best + ND; sw[v * 4 + slot] = 0; }
-      sw[v * 4 + slot] += lost;
-      let tot = 0; for (let q = 0; q < 4; q++) tot += sw[v * 4 + q]; if (tot > 0) for (let q = 0; q < 4; q++) sw[v * 4 + q] /= tot;
-      was[v] = 1;
-    }
-  }
+  const P = geo.attributes.position, SI = geo.attributes.skinIndex, SW = geo.attributes.skinWeight;
+  const si = Int32Array.from(numbers(SI)), sw = Float32Array.from(numbers(SW)), was = new Uint8Array(P.count);      // (as numbers: a glTF's weights may be stored as bytes)
+  for (const sp of specs) { if (sp.skip) continue; yield; limbPoints(sp, numbers(P), si, sw, was, k); }
   if (LIMB_DONE.has(geo)) return; LIMB_DONE.add(geo);      // (another body of the same model got there first, between two slices of this one: the same weights)
   for (let v = 0; v < P.count; v++) if (was[v]) for (let q = 0; q < 4; q++) { SI.setComponent(v, q, si[v * 4 + q]); SW.setComponent(v, q, sw[v * 4 + q]); }
   SI.needsUpdate = SW.needsUpdate = true;
+}
+// (one limb's points: P where each is, si and sw its bones and their shares, changed here; was: marked where they were. A plain
+// function over plain lists: a loop this long inside a slice (function*) threw a number away at every step)
+function limbPoints(sp, P, si, sw, was, k) {
+  const { at, upAt, v0, v1, shU, shH, mine, R } = sp, { ND, head: H } = k, strict = !sp.prox, isMid = new Uint8Array(ND), own = Int32Array.from({ length: k.K }, (_, j) => j).filter(j => mine[j] && k.kind[j] !== DQ.finger); for (const i of sp.mid) if (i >= 0 && i < ND) isMid[i] = 1;
+  for (let v = 0; v < was.length; v++) { const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2], s = v * 4;
+    at(P, v * 3, _tr); const t = _tr[0];
+    if (!(t >= v0 && t <= v1) || _tr[1] > R * R) continue;
+    let wa = 0; for (let q = s; q < s + 4; q++) { const b = si[q] - ND; if (b >= 0 && mine[b]) wa += sw[q]; } if (wa < 0.5) continue;
+    const up = upAt(t);
+    let lost = 0;
+    for (let q = s; q < s + 4; q++) { const w = sw[q], b = si[q] - ND; if (!(w > 0)) continue;
+      // (a limb hung from a ball joint (the upper arm, the thigh): none of its points on anything but its own bones, not
+      // the hip's or trunk's skin bones beside it either (the top of a thigh slid a centimetre up and down with the hips))
+      if (b < 0 || !mine[b]) { if (strict && !(b < 0 && isMid[si[q]])) { lost += w; sw[q] = 0; } continue; }
+      const ex = Math.max(0, shU[b] - up) + shH[b], keep = 1 - Math.min(1, Math.max(0, (ex - 0.1) / 0.3));
+      if (keep < 1) { lost += w * (1 - keep); sw[q] = w * keep; } }
+    if (lost < 1e-4) continue;
+    // (to the nearest skin bone of this limb that moves as a point here should)
+    let best = -1, bd = Infinity; for (let i = 0; i < own.length; i++) { const j = own[i]; if (Math.abs(shU[j] - up) + shH[j] > 0.08) continue;
+      const dx = H[j * 3] - x, dy = H[j * 3 + 1] - y, dz = H[j * 3 + 2] - z, dd = dx * dx + dy * dy + dz * dz; if (dd < bd) { bd = dd; best = j; } }
+    if (best < 0) continue;
+    let slot = -1; for (let q = s; q < s + 4; q++) if (si[q] === best + ND) slot = q;
+    if (slot < 0) { let mw = Infinity; for (let q = s; q < s + 4; q++) if (sw[q] < mw) { mw = sw[q]; slot = q; } lost += sw[slot]; si[slot] = best + ND; sw[slot] = 0; }
+    sw[slot] += lost;
+    let tot = 0; for (let q = s; q < s + 4; q++) tot += sw[q]; if (tot > 0) for (let q = s; q < s + 4; q++) sw[q] /= tot;
+    was[v] = 1;
+  }
 }
 function faceRigid(k, names, J, geo) {
   const hd = names.indexOf('head'), nk = names.indexOf('neck'), hy = J.head[1], hz = J.head[2]; if (hd < 0 || hd >= k.ND) return;
