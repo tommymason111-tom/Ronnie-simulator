@@ -83,8 +83,8 @@ export class Bits {
   // ---- into the hand, before the body's drawn (anim.js calls it): what this one's holding now, if anything
   hold(o, m) {
     let ob = null, type = ''; const s = o.slot; OPT.eat = 0; OPT.aim = null; OPT.key = undefined;
-    if (m.out > 0 && !m.fetch) { ob = this.take('pie', s); type = 'burger'; OPT.eat = o.eatK || 0; }
-    else if (m.act === 'eat') { const k = m.sc || 'burger'; ob = this.take(k, s); type = (this.food[k] || this.food.burger || {}).type; OPT.eat = o.eatK || 0; if (o.at > 0.52) ob = null; }
+    if (m.out > 0) { if (o.sat) { ob = this.take('pie', s); type = 'burger'; OPT.eat = o.eatK || 0; } }
+    else if (m.act === 'eat') { if (o.at <= 0.52) { const k = m.sc || 'burger'; ob = this.take(k, s); type = (this.food[k] || this.food.burger || {}).type; OPT.eat = o.eatK || 0; } }
     else if (m.sig > 0 && m.act !== 'fall' && m.act !== 'kick') { const k = HELD[m.id], t = m.sl ? m.sl - m.sig : o.at; if (k && !(k === 'pint' && t > 1.15) && !(k === 'bottle2l' && t > 1.3) ) { ob = this.held.get(k); type = k; if (k === 'phone') OPT.aim = AIMH; else if (k === 'rod') OPT.aim = AIMF; if (k === 'bottle2l') OPT.eat = o.eatK || 0; if (k === 'phone') o.c.headPos(AIMH.at); if (k === 'rod') AIMF.at.set(o.x + sin(o.yaw) * 6, 1 - 0.2, o.z + cos(o.yaw) * 6); } }
     const sd = type === 'phone' && m.id === 'harry' ? 'lArmL' : 'lArmR', was = this.hand[s]; if (was && was !== ob) { was.visible = false; releaseItem(o.r, 'lArmR'); releaseItem(o.r, 'lArmL'); for (const k in this.food) { const U = this.food[k].used, i = U.indexOf(s); if (i >= 0 && this.food[k].all[i] === was) U[i] = -1; } } this.hand[s] = ob; if (!ob) return;
     ob.visible = !!holdItem(o.r, sd, ob, type, OPT);

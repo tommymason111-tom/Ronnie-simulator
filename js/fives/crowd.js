@@ -50,8 +50,8 @@ export class Crowd {
     const m = this.mat = new THREE.MeshLambertMaterial(); m.onBeforeCompile = (s) => { Object.assign(s.uniforms, { uVat: { value: T }, uPics: { value: M }, uAt: { value: this.at }, uGo: { value: this.go }, uN: { value: this.n }, uTo: { value: this.to }, uFl: { value: this.floor } });
       s.vertexShader = VERT + s.vertexShader.replace('#include <beginnormal_vertex>', NORM).replace('#include <begin_vertex>', SPOT); s.fragmentShader = 'uniform highp sampler2DArray uPics; varying vec2 vPic; flat varying float vWho;\n' + s.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb *= texture(uPics, vec3(vPic, vWho)).rgb;'); }; m.customProgramCacheKey = () => 'fivescrowd';
     const o_ = this.mesh = new THREE.Mesh(g, m); o_.frustumCulled = false; o_.raycast = none; o_.name = 'fives crowd';
-    if (R.np === 17) { this.ref = { i: R.i, id: R.id, step: [R.more[0] || 1.4, R.more[1] || 2.6], x: 4.5, z: 0, vx: 0, vz: 0, sp: 0, yaw: -PI / 2, ph: 0, go: false, jog: false, side: 1, still: STAND, w: 1, act: '', t: 0, D: 0, fx: 0, fz: 0, q: [] };
-      this.card = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.17), new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, color: 0xffd21a, emissive: 0x3a2c00 })); this.card.name = 'fives card'; this.card.visible = false; this.card.raycast = none; this.hold = [R.more[2], R.more[3] + 0.09, R.more[4]]; }
+    if (R.np === 17) { this.ref = { i: R.i, id: R.id, step: [R.more[0] || 1.4, R.more[1] || 2.6], x: 4.5, z: 0, vx: 0, vz: 0, sp: 0, yaw: -PI / 2, ph: 0, call: false, wait: 0, cx: 0, cz: 0, go: false, jog: false, side: 1, still: STAND, w: 1, act: '', t: 0, D: 0, fx: 0, fz: 0, q: [] };
+      this.card = new THREE.Mesh(new THREE.PlaneGeometry(0.17, 0.24), new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, color: 0xffd21a, emissive: 0x9a7400 })); this.card.name = 'fives card'; this.card.visible = false; this.card.raycast = none; this.hold = [R.more[2], R.more[3] + 0.12, R.more[4]]; }
     return o_;
   }
   turn(w, how) { if (w.how === how) return; w.how = how; w.e = 0; }
@@ -66,11 +66,11 @@ export class Crowd {
     }
   }
   // ---- the ref
-  on(e, m) {
-    const R = this.ref; if (!R) return; const men = m.men, at = (s) => (s >= 0 && men[s] ? men[s] : m.ball), add = (act, D, p, bad = false) => { if (R.q.length < 4) R.q.push({ act, D, x: p.x, z: p.z, bad }); };
+  on(e, m, bodies = null) {
+    const R = this.ref; if (!R) return; const men = m.men, at = (s) => (s >= 0 && bodies && bodies[s] && !bodies[s].first ? bodies[s] : s >= 0 && men[s] ? men[s] : m.ball), call = (p) => { R.call = true; R.wait = 1.1; R.cx = p.x; R.cz = p.z; }, add = (act, D, p, bad = false) => { if (R.q.length < 4) R.q.push({ act, D, x: p.x, z: p.z, bad }); };
     if (e.k === 'whistle') { if (e.why === 'kickoff') add(WHISTLE, 0.65, m.ball); }
-    else if (e.k === 'foul') { R.q.length = 0; R.act = ''; const b = at(e.slot), g = { x: 0, z: (b.side ? 1 : -1) * 13 }; add(WHISTLE, 0.7, b); if (!e.pen) add(POINT, 1.1, g); else add(POINT, 1.6, { x: 0, z: m.ball.z > 0 ? 8 : -8 }); }
-    else if (e.k === 'card') { const p = R.q.pop(); if (e.dive) add(WHISTLE, 0.6, at(e.slot)); add(CARD, 1.9, at(e.slot), !!e.bin); if (p) R.q.push(p); }
+    else if (e.k === 'foul') { R.q.length = 0; R.act = ''; const b = at(e.slot), g = { x: 0, z: ((men[e.slot] || {}).side ? 1 : -1) * 13 }; call(e.pen ? m.ball : b); add(WHISTLE, 0.7, b); if (!e.pen) add(POINT, 1.1, g); else add(POINT, 1.6, { x: 0, z: m.ball.z > 0 ? 8 : -8 }); }
+    else if (e.k === 'card') { const p = R.q.pop(); R.q.length = 0; call(at(e.slot)); add(CARD, 1.9, at(e.slot), !!e.bin); if (p && !e.dive) R.q.push(p); }      // (the card first, while everybody's looking)
     else if (e.k === 'goal') { R.q.length = 0; add(WHISTLE, 0.6, m.ball); add(POINT, 1.6, { x: 0, z: 0 }); }
     else if (e.k === 'tackle' || e.k === 'slip' || e.k === 'barge') { if (!R.q.length && !R.act && random() < 0.5) add(WAVE, 0.9, at(e.slot)); }      // (nothing wrong with that. Get up)
     else if (e.k === 'pentake' || e.k === 'half' || e.k === 'full') { R.q.length = 0; add(WHISTLE, e.k === 'pentake' ? 0.7 : 1.5, m.ball); }
@@ -78,14 +78,17 @@ export class Crowd {
   walk(dt, ctx, m, shade, hide) {
     const R = this.ref, i = R.i, G = this.go[i], C = this.card; if (hide) { this.at[i].set(1e4, 1e4, 0, 1); C.visible = false; return; } const b = m.ball, bx = ctx.bx, bz = ctx.bz;
     // what they're at: one thing after another, stood still for it
-    if (R.sp < 0.8) R.t += dt; if (R.act && R.t > R.D) R.act = ''; if (!R.act && R.q.length) { const q = R.q.shift(); R.act = q.act; R.D = q.D; R.t = 0; R.fx = q.x; R.fz = q.z; if (q.act === CARD) { C.material.color.setHex(q.bad ? 0xe8202a : 0xffd21a); C.material.emissive.setHex(q.bad ? 0x3a0408 : 0x3a2c00); } }
+    if (R.sp < 0.8) R.t += dt; if (R.act && R.t > R.D) R.act = ''; if (R.call && !R.act && (!R.q.length || m.phase === 'goal')) R.call = false; if (!R.act && R.q.length && !(R.call && (R.wait -= dt) > 0)) { const q = R.q.shift(); R.act = q.act; R.D = q.D; R.t = 0; R.fx = q.x; R.fz = q.z; if (q.act === CARD) { C.material.color.setHex(q.bad ? 0xe8202a : 0xffd21a); C.material.emissive.setHex(q.bad ? 0xa80812 : 0x9a7400); } }
     // where to: a few metres off the ball on the emptier side, a bit behind it. Out of the area at a penalty, by the half-way line at the end
     if (bx > 1.8) R.side = -1; else if (bx < -1.8) R.side = 1; const w = b.owner >= 0 ? m.men[b.owner] : null; if (w) R.up = w.side ? 1 : -1; let tx = bx + R.side * 4, tz = bz - (R.up || 1) * 1.6; const ph = m.phase;
-    if (ph === 'goal') { tx = R.side * 3; tz = 0; } else if (ph === 'pens') { tx = R.side * 5.6; tz = sign(bz || 1) * 9.4; } else if (ph === 'full') { tx = 8; tz = 0; } tx = clamp(tx, -8.1, 8.1); tz = clamp(tz, -11, 11);
+    if (ph === 'goal') { tx = R.side * 3; tz = 0; } else if (ph === 'pens') { tx = R.side * 5.6; tz = sign(bz || 1) * 9.4; } else if (ph === 'full') { tx = 8; tz = 0; } 
+    // a foul or a card: over there, in the picture: a step past the spot from wherever it's being watched from, and to whichever side they're coming from, so never in front of it
+    if (R.call) { let ux = R.cx - ctx.cx, uz = R.cz - ctx.cz; const q = hypot(ux, uz) || 1; ux /= q; uz /= q; const s = abs(R.cx) > 6 ? sign(-R.cx * uz) || 1 : (R.x - R.cx) * uz - (R.z - R.cz) * ux >= 0 ? 1 : -1; tx = R.cx + ux * 1.3 + uz * s * 1.5; tz = R.cz + uz * 1.3 - ux * s * 1.5; const far = hypot(tx - R.x, tz - R.z); if (far < 0.6 || (far > 5 && R.q.length && R.q[0].act === WHISTLE)) R.wait = 0; }
+    tx = clamp(tx, -8.1, 8.1); tz = clamp(tz, -11, 11);
     // (a goal: over by the middle, and gone there while the picture cuts to whoever scored: never stood in front of them)
     { const s = ph === 'goal' && m.scorer >= 0 ? m.men[m.scorer] : null; if (!s || ctx.pt < 1.2) R.cut = false; else if (!R.cut) { R.cut = true; if (hypot(R.x - s.x, R.z - s.z) < 7) { R.x = s.x > 0 ? -3.4 : 3.4; R.z = s.z > 0 ? -1.5 : 1.5; R.vx = R.vz = 0; } } }
-    const dx = tx - R.x, dz = tz - R.z, d = hypot(dx, dz) || 1; R.go = !R.act && (R.go ? d > 0.7 : d > 2.1); let v = R.go ? clamp((d - 0.4) * 1.5, 0.9, 4.4) : 0, gx = dx / d * v, gz = dz / d * v;
-    if (!R.act) for (let k = 0; k <= m.men.length; k++) { const o = k < m.men.length ? m.men[k] : b; if (o.out > 0) continue; const ex = R.x - o.x, ez = R.z - o.z, e = hypot(ex, ez); if (e < 1.35 && e > 0.01) { const f = (1.35 - e) * 4.5 / e; gx += ex * f; gz += ez * f; } }      // (out of everybody's way)
+    const dx = tx - R.x, dz = tz - R.z, d = hypot(dx, dz) || 1; R.go = !R.act && (R.go ? d > (R.call ? 0.4 : 0.7) : d > (R.call ? 0.6 : 2.1)); let v = R.go ? (R.call ? clamp(d * 4, 0.9, 6) : clamp((d - 0.4) * 1.5, 0.9, 4.4)) : 0, gx = dx / d * v, gz = dz / d * v;
+    { const near = R.act ? 0.8 : 1.35; for (let k = 0; k <= m.men.length; k++) { const o = k < m.men.length ? m.men[k] : b; if (o.out > 0) continue; const T = k < m.men.length ? 0.12 : 0.2, ex = R.x - o.x - (o.vx || 0) * T, ez = R.z - o.z - (o.vz || 0) * T, e = hypot(ex, ez); if (e < near && e > 0.01) { const f = (near - e) * 4.5 / e; gx += ex * f; gz += ez * f; } } }      // (out of everybody's way: where they'll be in a moment)
     { const ax = gx - R.vx, az = gz - R.vz, a = hypot(ax, az), k = a > 0 ? min(1, (R.act ? 18 : 11) * dt / a) : 0; R.vx += ax * k; R.vz += az * k; } R.x = clamp(R.x + R.vx * dt, -8.5, 8.5); R.z = clamp(R.z + R.vz * dt, -13, 13); R.sp = hypot(R.vx, R.vz);
     const to = R.sp > 0.7 ? atan2(R.vx, R.vz) : R.act ? atan2(R.fx - R.x, R.fz - R.z) : atan2(bx - R.x, bz - R.z); let dy = to - R.yaw; dy -= floor((dy + PI) / (PI * 2)) * PI * 2; R.yaw += clamp(dy * (1 - exp(-dt * 9)), -7 * dt, 7 * dt);
     // which poses: a pair of steps goes as far as it did when it was made, so their feet stay where they're put

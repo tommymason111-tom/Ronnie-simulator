@@ -16,6 +16,7 @@ const bell = (t, a, b, c, d) => ramp(t, a, b) * (1 - ramp(t, c, d));
 export const PARTS = ['pelvis', 'chest', 'head', 'uArmL', 'lArmL', 'uArmR', 'lArmR', 'uLegL', 'lLegL', 'uLegR', 'lLegR'];
 const NP = PARTS.length, LEGS = [7, 8, 9, 10], LEG = ['uLegL', 'lLegL', 'uLegR', 'lLegR'], FN = NP * 4 + 2;      // (a pose: 11 turns, then how far each foot's pointed)
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _v4 = new THREE.Vector3(), _e = new THREE.Euler();
+const IN = 8.45, OUT = 9.72;      // (the gate, half way along each side, from in here and from out there)
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
 
 // ---- KEY POSES, as seen from the way they face: x to their left, y up, z ahead. p, c, h: the hips, chest and head [lean forward, turn about
@@ -136,7 +137,7 @@ export class Body {
     this.from = new Float32Array(FN); this.fbob = 0; this.cur = new Float32Array(FN); this.jump = 0; this.gm = 1;
     this.kick = { on: 0, t: 0, i: 0, by: 0, kind: 'kick', dir: 0 }; this.n = 0; this.w = {}; for (const k of LAYS) this.w[k] = 0;
     this.fk = r.defs.map(() => ({ p: new THREE.Vector3(), q: new THREE.Quaternion() })); this.pi = PARTS.map(n => r.defs.indexOf(r.parts[n].def));
-    this.palm = { L: new THREE.Vector3(), R: new THREE.Vector3() }; this.face = 0; this.shimmy = 0; this.t = slot * 0.37; this.hue = 0; this.sat = false; this.stay = null; this.emoting = null; this.hx = this.hz = 0; this.party = ''; this.turnTo = null; this.spot = null; this.lift = -1; this.wide = this.seat = 0; this.hd = {};      // (hd: palmOf each hand. seat: how far along the bench, sent off after somebody else. lift: how long they've been at lifting the cup, wide: how much further out to reach for their palms to be on its handles (view.js carry). spot: stood exactly there, whatever the match says: the line-up at the end)
+    this.palm = { L: new THREE.Vector3(), R: new THREE.Vector3() }; this.face = 0; this.shimmy = 0; this.t = slot * 0.37; this.hue = 0; this.sat = false; this.stay = null; this.emoting = null; this.hx = this.hz = 0; this.party = ''; this.turnTo = null; this.spot = null; this.lift = -1; this.wide = this.seat = this.off = 0; this.gm = null; this.hd = {};      // (hd: palmOf each hand. seat: how far along the bench, sent off after somebody else. lift: how long they've been at lifting the cup, wide: how much further out to reach for their palms to be on its handles (view.js carry). spot: stood exactly there, whatever the match says: the line-up at the end)
     // (hx, hz: how far the view's put them from the match's place for them, round whoever's scored; party: jumping about, and how)
   }
   get ready() { return !!(this.r.modelLoaded && this.r.mesh); }
@@ -146,10 +147,10 @@ export class Body {
   *rehearse(ctx, sig) {
     const m = { slot: this.slot, id: (this.p.p && this.p.p.char) || '', x: this.slot, z: 0, vx: 0, vz: 0, face: 0, act: 'run', t: 0, side: this.slot > 4 ? 1 : 0, keeper: this.slot % 5 === 0, out: 0, stun: 0, sig: 0, sk: sig[1], sl: sig[2], hs: 0, dx: 1, dt: 0.3, stam: 1 };
     const go = (act, t, o) => { m.act = act; m.t = t; m.sig = act === 'sig' ? max(0.1, m.sl - t) : 0; m.sc = act === 'eat' ? 'burger' : ''; Object.assign(m, o); this.step(1 / 60, m, ctx); }; for (const a of ['run', 'kick', 'pass', 'header', 'slide', 'fall', 'up', 'sig', 'dive', 'hold', 'throw', 'poke', 'skill', 'barge', 'eat', 'cheer', 'sulk', 'run']) { go(a, 0, { vz: a === 'run' || a === 'sig' ? 4 : 0 }); go(a, 0.1, null); yield; go(a, 0.3, null); yield; }
-    { go('run', 0, { stun: 0.9 }); m.stun = 0; yield; go('run', 0, { out: 5 }); m.out = 0; yield; go('eat', 0.1, { sc: 'can' }); yield; } go('run', 0, null); this.fresh();
+    { go('run', 0, { stun: 0.9 }); m.stun = 0; yield; this.first = true; go('run', 0, { out: 5 }); m.out = 0; yield; go('eat', 0.1, { sc: 'can' }); yield; } go('run', 0, null); this.fresh();
   }
   // as if they'd just walked on (a new match, a replay, back from one)
-  fresh() { this.first = true; this.act = ''; this.at = 0; this.clip = null; this.ct = 0; this.k = 1; this.jump = 0; this.dvOn = this.siu = this.flop = false; this.kick.on = 0; this.stunMax = 0; this.hx = this.hz = 0; this.party = ''; this.lift = -1; this.wide = 0; this.turnTo = this.spot = null; this.lk.y = this.lk.p = 0; for (const k of LAYS) this.w[k] = 0; this.c.crouchK = 0; this.g.reset = true; }
+  fresh() { this.first = true; this.off = 0; this.act = ''; this.at = 0; this.clip = null; this.ct = 0; this.k = 1; this.jump = 0; this.dvOn = this.siu = this.flop = false; this.kick.on = 0; this.stunMax = 0; this.hx = this.hz = 0; this.party = ''; this.lift = -1; this.wide = 0; this.turnTo = this.spot = null; this.lk.y = this.lk.p = 0; for (const k of LAYS) this.w[k] = 0; this.c.crouchK = 0; this.g.reset = true; }
   pose(n) { let p = this.poses.get(n); if (!p) this.poses.set(n, p = compile(this.r, n)); return p; }
 
   // ---- where they're drawn: the match's place for them, eased, moving at the speed they really move (so the feet have real ground to cover)
@@ -176,7 +177,7 @@ export class Body {
   }
   want(m, ctx) {
     const a = this.act, t = this.at;
-    if (m.out > 0 && !m.fetch) { this.sat = true; return ['sit', 1]; } this.sat = false;
+    if (m.out > 0 && this.off === 3) { this.sat = true; return ['sit', 1]; } this.sat = false;
     if (a === 'fall') return [this.fall || 'fallF', t]; if (a === 'up') return [this.fall === 'fallB' || this.fall === 'flop' ? 'upB' : 'upF', t];
     if (a === 'slide') return [this.sl || 'slide', t]; if (a === 'header') return ['header', t];
     // (a dive goes on to the ground and back up again whatever the match calls it by then: it's a catch, and they're holding it, in mid air)
@@ -187,7 +188,21 @@ export class Body {
     return null;
   }
 
+  // sent off, or gone for the ball: the match has them on the bench there and then. Here they take the card, trudge off to the gate and sit down (up again and stood at the gate by
+  // the time they're due back); or they run out and along the outside of the fence for it, and back. Somebody else's place, handed to everything below as if it was the match's
+  // off: 0 on the pitch, 1 going to the gate, 2 outside it, 3 sat down
+  away(dt, m, ctx) {
+    const s = m.x < 0 ? -1 : 1, bin = !m.fetch; let G = this.gm; if (!G) G = this.gm = { ...m }; if (!(dt >= 0)) dt = 0;
+    if (!this.off) { Object.assign(G, m); G.sig = G.stun = G.down = G.out = G.dx = 0; G.sc = ''; this.off = 1; this.wait = bin ? 1.5 : 0.25; this.offz = ctx.bz < 0 ? -1 : 1; G.x = this.x; G.z = this.z; G.face = this.yaw; if (this.first) { this.off = bin && m.out > 1.7 && ctx.crate !== false ? 3 : 2; G.x = s * OUT; G.z = 0; } }
+    const up = m.out < 1.7, z = m.z + this.seat; if (this.off === 3) { if (bin && !up) return m; this.off = 2; G.x = m.x; G.z = z; }
+    let tx = s * IN, tz = 0; if (this.off === 1) { if ((this.wait -= dt) > 0) { tx = G.x; tz = G.z; } else if (hypot(tx - G.x, G.z) < 0.12) { this.off = 2; G.x = s * OUT; G.z = 0; this.first = true; } }      // (through the gate: they're the other side of it)
+    if (this.off === 2) { if (!bin) { tx = s * OUT; tz = this.offz * clamp(m.out * 5 - 1.5, 0, 7.5); } else if (up) { tx = s * OUT; tz = this.seat * 0.8; } else { tx = m.x; tz = z; } }
+    const dx = tx - G.x, dz = tz - G.z, d = hypot(dx, dz), v = min(bin ? 3 : 5.6, d * 6), k = d > 1e-3 ? min(1, v * dt / d) : 0; G.vx = d > 1e-3 ? dx / d * v : 0; G.vz = d > 1e-3 ? dz / d * v : 0; G.x += dx * k; G.z += dz * k; if (d > 0.3) G.face = atan2(dx, dz); else if (this.off === 2) G.face = -s * PI / 2;
+    if (this.off === 2 && bin && !up && d < 0.12 && ctx.crate !== false) this.off = 3;      // (stood by it till there's something to sit on)
+    if (this.off === 1 && this.wait > 0 && (m.act === 'slide' || m.act === 'fall' || m.act === 'up')) { G.act = m.act; G.t = m.t; } else { G.t = G.act === 'run' ? G.t + dt : 0; G.act = 'run'; } return G;
+  }
   step(dt, m, ctx) {
+    if (m.out > 0) m = this.away(dt, m, ctx); else if (this.off) { this.off = 0; this.first = true; }
     const r = this.r, c = this.c, P = r.pose; if (!r.modelLoaded) return; this.t += dt; c.t = (c.t || 0) + dt; ctx.has = ctx.owner === this.slot; this.id = m.id;
     this.place(dt, m, ctx); r.root.x = this.x; r.root.z = this.z; r.yaw = this.yaw; r.moveVel.set(this.vx, 0, this.vz);
     // the act's own clock is the match's, smoothed over its ticks
@@ -203,7 +218,7 @@ export class Body {
     else { this.g.update(dt, true, 1); this.look(dt, m, ctx, 1); this.legs(dt, m, ctx); this.lay(dt, m, ctx); }
     if (this.k < 1) this.blend(sm(this.k), name); else if (name) this.ground(1, null);
     if (spin) { r.yaw = this.yaw + spin; }
-    if (this.emoting) { this.p.emote.update(dt, false); } if (this.sat) this.binned(dt);
+    if (this.emoting) { this.p.emote.update(dt, false); } if (this.sat) this.binned(dt); else if (this.off && this.gm && !m.fetch) this.nod(0.42);
     if (m.stun > 0) this.stunned(dt, m, ctx); else this.stunMax = 0;
     if (this.before) this.before(this, m, ctx); r.animate(dt); r.sync(); if (this.emoting) this.p.emote.place(); if (this.after) this.after(this, m, ctx);
     const fx = c.fx; if (fx) fx.position.set(this.x, 0, this.z);
