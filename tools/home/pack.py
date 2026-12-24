@@ -23,7 +23,7 @@ EM={
   'aidanw':'knee,beard,spurs,year',
   'ben':'hairline,oldman,turkey,windy',
   'joe':'worm,reds,scout,aisle4'}
-WHEN = {'turkey': .3, 'knee': .3, 'acl': .3, 'fridge': .54, 'stutter': .71, 'onebite': .285, 'reddevil': .67}      # how far through an emote its button's picture is (else .55)
+WHEN = {'turkey': .3, 'knee': .3, 'acl': .3, 'fridge': .54, 'stutter': .39, 'onebite': .285, 'reddevil': .67}      # how far through an emote its button's picture is (else .55)
 D = sys.argv[1]; WHO = list(EM) if sys.argv[2] == 'all' else sys.argv[2].split(',')
 def save(im, k, q, aq=88): im.save(O + k + '.webp', 'WEBP', quality=q, method=5, alpha_quality=aq); print(k, im.size, os.path.getsize(O + k + '.webp') // 1024, 'KB')
 def stand(w): save(Image.open(f'{D}/{w}_00.png').convert('RGBA'), 's_' + w, 86)

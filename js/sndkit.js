@@ -284,7 +284,7 @@ export function plinthGeo() {
   return merge(p);
 }
 
-// ---- THE BOMB (THE VINDALOO): a proper cartoon bomb, made like the guns (js/weapons/items.js: a cast-iron ball, the
+// ---- THE BOMB: a proper cartoon bomb, made like the guns (js/weapons/items.js: a cast-iron ball, the
 // steel neck and its braided fuse, the strap and buckle, the timer box with its screen, keypad, lights, chilli label and
 // wires; the weapon material, so in snd.js and sndguns.js it's itemMesh('bomb')). Its screen (the seconds left: a
 // little picture of its own) and its blinking lights (their own bright bits) go where it says
