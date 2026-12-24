@@ -15,6 +15,7 @@ import { narrator } from '../narrator.js';
 import { fetchFives } from '../voices.js';
 import { reportGame } from '../stats.js';
 import { makePrize } from './prize.js';
+import { roomOpts, optNum, setNum, setOpts } from '../roomopts.js';
 import { count, flush, newGame, rec, news } from '../progress.js';
 import { TROPHIES } from '../trophies.js';
 import { BEHIND } from '../ragdoll.js';
@@ -37,6 +38,9 @@ const okFive = (f) => Array.isArray(f) && f.length === 5 && f.every(id => CARDS[
 // who goes in goal: big, stubborn and slow
 const glove = (id) => { const [p, , , , d, e] = cardOf(id).c; return d * 0.6 + e * 0.5 - p * 0.55; };
 
+// in a room it's the room's own settings that count (js/roomopts.js, the lobby's ROOM OPTIONS): the options screen here shows them and changes them
+const ROOM = { mins: 'fvmin', level: 'fvlev', scran: 'fvscr', daft: 'fvdaft', rush: 'fvrush', rain: 'fvrain', dusk: 'fvsky', golden: 'fvgold' };
+
 class Fives {
   constructor(g) { fetchFives();
     this.g = g; const net = g.net; this.room = !!(net && net.connected && Net); this.saved = load(); this.o = cleanOpts(this.saved.o); this.char = CARDS[net && net.char] ? net.char : 'ronnie';
@@ -51,13 +55,14 @@ class Fives {
     this.want = this.pre = null; this.cutT = 0; this.line = Promise.resolve(); BEHIND.rest = this.restFn = (shown, r) => this.rest(r); this.finger = 0; this.fingerT = 0; const now = () => performance.now(), touch = (e) => { this.finger = e.touches.length; this.fingerT = now(); }; for (const k of ['touchstart', 'touchend', 'touchcancel']) on(k, touch); on('pointerdown', () => { this.fingerT = now(); }); on('scroll', () => { this.fingerT = now(); });
     // (in a room the host's sides go round as they're picked, so everybody's phone can get ready for the same ten)
     if (this.room) for (const [k, f] of [['fvP', (q) => this.hint(q)], ['fvHi', (q, p) => { if (this.host && !this.N && p) this.tellSides(p.id); }], ['fvG', (q) => this.hearGoals(q)]]) { const was = net.on[k]; net.on[k] = f; this.offs.push(() => { if (was) net.on[k] = was; else delete net.on[k]; }); }
-    if (this.room && !net.host) this.join(); else { this.sort(); this.toPick(); }
+    if (this.room && !net.host) this.join(); else { if (this.room) this.roomO(); this.sort(); this.toPick(); }
   }
   get host() { return !this.room || !!this.g.net.host; }
   viewCam() { return this.cam; }
   fit() { this.cam.aspect = innerWidth / innerHeight; this.cam.updateProjectionMatrix(); }
   go(s) { this.state = s; this.st = 0; }
-  keep() { this.saved.o = this.o; store(this.saved); }
+  keep() { if (this.room) { for (const k in ROOM) setNum(ROOM[k], this.o[k]); setOpts({ fvsid: this.how }); const R = window.ronnieMP; if (this.host) this.g.net.send({ t: 'ropts', o: { ...roomOpts }, lock: R && R.locked ? 1 : 0 }); return; } this.saved.o = this.o; store(this.saved); }
+  roomO() { const o = {}; for (const k in ROOM) o[k] = optNum(ROOM[k]); this.o = cleanOpts(o); this.how = roomOpts.fvsid; }
 
   // ---------------------------------------------------------------- the sides
   folk() { const n = this.g.net; return this.room ? [n.id, ...n.players.keys()].filter(Boolean) : []; }
@@ -78,7 +83,7 @@ class Fives {
   hint(q) { const n = this.g.net, s = q && q.s; if (this.host || (n.hostId && q.f !== n.hostId) || !Array.isArray(s) || s.length !== 10 || !s.every(id => CARDS[id])) return; if (this.state === 'wait' || this.state === 'full') this.aim(s); }
   // (somebody's in or out while the sides are up: a bot's shirt for them, or their shirt to a bot)
   crew() { const F = this.folk(), sh = this.shirts; let ch = false; sh.forEach((p, i) => { if (p && !F.includes(p)) { sh[i] = null; ch = true; } }); for (const p of F) if (!sh.includes(p)) { const n = [0, 1].map(s => sh.slice(s * 5, s * 5 + 5).filter(Boolean).length), a = n[0] <= n[1] ? 0 : 5, k = [a + 1, a + 2, a + 3, a + 4, a, 6 - a, 7 - a, 8 - a, 9 - a, 5 - a].find(i => !sh[i]); if (k === undefined) break; const c = this.charOf(p), all = [...this.sides[0], ...this.sides[1]], w = all.findIndex((id, i) => id === c && !sh[i]); if (w >= 0) this.sides[w < 5 ? 0 : 1][w % 5] = all[k]; this.sides[k < 5 ? 0 : 1][k % 5] = c; sh[k] = p; ch = true; } if (ch) this.draw(); }
-  draw() { this.aim([...this.sides[0], ...this.sides[1]]); if (this.room && this.want.need.every(Boolean)) this.tellAt = this.t + 0.4; const full = [...this.sides[0], ...this.sides[1]].every(Boolean), t = this.turn; this.hud.pick({ sides: this.sides, bench: this.bench(), sel: this.sel, dusk: this.o.dusk, card: this.card, how: this.how, turn: t, room: this.room, guest: false, who: this.whoNames(), me: this.room ? this.shirts.indexOf(this.g.net.id) : -1, titles: this.cup ? ['YOUR FIVE FOR THE CUP', 'ON THE BENCH'] : this.room ? ['ORANGES', 'BLUES'] : ['YOUR FIVE', 'THEIR FIVE'], canKeep: okFive((this.saved.sides || [])[0]) && okFive(this.saved.sides[1]) && !this.room,
+  draw() { this.aim([...this.sides[0], ...this.sides[1]]); if (this.room && this.want.need.every(Boolean)) this.tellAt = this.t + 0.4; const full = [...this.sides[0], ...this.sides[1]].every(Boolean), t = this.turn; this.hud.pick({ sides: this.sides, bench: this.bench(), sel: this.sel, dusk: this.o.dusk, card: this.card, how: this.how, turn: t, room: this.room, guest: false, who: this.whoNames(), me: this.room ? this.shirts.indexOf(this.g.net.id) : -1, titles: this.cup ? ['YOUR FIVE FOR THE CUP', 'ON THE BENCH'] : this.room ? ['ORANGES', 'BLUES'] : ['YOUR FIVE', 'THEIR FIVE'], canKeep: this.room || (okFive((this.saved.sides || [])[0]) && okFive(this.saved.sides[1])),
     note: t === 0 ? 'YOUR PICK: TAP A CARD, TAP IT AGAIN TO HAVE THEM' : t === 1 ? 'THEY\'RE PICKING…' : this.sel != null ? 'NOW TAP WHO TO SWAP THEM WITH' : 'ON THE FENCE: TAP TWO TO SWAP THEM', ready: full, go: full ? 'KICK OFF' : `${[...this.sides[0], ...this.sides[1]].filter(Boolean).length} OF 10`, cup: !this.room && !!Cup }); }
   // a card tapped: on its own it's looked at, two in a row swap places. Picking in turn, the second tap has them
   tap(at) {
@@ -92,12 +97,12 @@ class Fives {
   theirPick() { const B = this.bench(), f = this.sides[1].filter(Boolean); this.take(1, B[min(B.length - 1, floor(random() * random() * 5))] || B[0]); this.draw(); return f; }
   act(n, v) {
     if (n === 'slot') this.tap(+v); else if (n === 'bench') this.tap('b' + v);
-    else if (n === 'how') { this.how = v; if (v === 'shuffle') this.sort(); else if (v === 'keep' && this.saved.sides) { this.sides = this.saved.sides.map(s => s.slice()); this.shirts = new Array(10).fill(null); this.turn = -1; this.sel = null; } else if (v === 'pick') { if (this.room) { this.sel = null; this.turn = -1; } else { this.sides = [[null, null, null, null, null], [null, null, null, null, null]]; this.shirts = new Array(10).fill(null); this.sel = null; this.turn = random() < 0.5 ? 0 : 1; this.pickAt = this.t + 0.8; } } this.draw(); }
+    else if (n === 'how') { this.how = v; if (this.room) this.keep(); if (v === 'shuffle') this.sort(); else if (this.room) { this.sel = null; this.turn = -1; } else if (v === 'keep' && this.saved.sides) { this.sides = this.saved.sides.map(s => s.slice()); this.shirts = new Array(10).fill(null); this.turn = -1; this.sel = null; } else if (v === 'pick') { this.sides = [[null, null, null, null, null], [null, null, null, null, null]]; this.shirts = new Array(10).fill(null); this.sel = null; this.turn = random() < 0.5 ? 0 : 1; this.pickAt = this.t + 0.8; } this.draw(); }
     else if (n === 'options') this.hud.options(this.o, !this.room); else if (n === 'opt') { const [k, x] = String(v).split('='); this.o = cleanOpts({ ...this.o, [k]: +x }); this.keep(); this.hud.options(this.o, !this.room); }
     else if (n === 'sky') { this.o = cleanOpts({ ...this.o, dusk: this.o.dusk ? 0 : 1 }); this.keep(); this.draw(); }
     else if (n === 'done') { this.hud.hide(); this.draw(); } else if (n === 'back' || n === 'leave') this.g.leave();
-    else if (n === 'kick') { if (!this.cup) { this.saved.sides = this.sides.map(s => s.slice()); this.keep(); } this.begin(); } else if (n === 'start') { if (this.state === 'line') this.kickOff(); } else if (n === 'second') { this.match.skip(); this.toPlay(); }
-    else if (n === 'again') { if (this.host) { if (this.how === 'shuffle' && !this.cup && this.room) this.sort(); this.begin(); } } else if (n === 'sides') { this.endMatch(); this.cup = null; this.toPick(); }
+    else if (n === 'kick') { if (!this.cup && !this.room) { this.saved.sides = this.sides.map(s => s.slice()); this.keep(); } this.begin(); } else if (n === 'start') { if (this.state === 'line') this.kickOff(); } else if (n === 'second') { this.match.skip(); this.toPlay(); }
+    else if (n === 'again') { if (this.host) { if (this.room && this.how === 'pick') { this.endMatch(); this.toPick(); return; } if (this.how === 'shuffle' && !this.cup && this.room) this.sort(); this.begin(); } }      // (in a room: SHUFFLE, new sides each time; KEEP, the same; PICK, back to the sides first) else if (n === 'sides') { this.endMatch(); this.cup = null; this.toPick(); }
     else if (n === 'cup') this.toCup(); else if (n === 'cupback') { this.cup = null; this.tie = null; this.toPick(); } else if (n === 'cupgo') { this.tie = Cup.myTie(this.cup); if (this.tie) { this.sides = [this.cup.sides[0].five.slice(), this.tie.side.five.slice()]; this.shirts = new Array(10).fill(null); this.begin(); } } else if (n === 'cupnew') { this.cup = Cup.newCup(this.saved.five && okFive(this.saved.five) ? this.saved.five : this.sides[0], 'YOUR LOT', floor(random() * 1e9)); Cup.save(this.cup); this.toCup(); } }
 
   // ---------------------------------------------------------------- THE RONNIE CUP
@@ -157,7 +162,7 @@ class Fives {
   told(i, shirts) { if (!i || typeof i !== 'object' || !Array.isArray(i.sides) || !okFive(i.sides[0]) || !okFive(i.sides[1])) return; this.shirts = shirts; const nm = Array.isArray(i.names) && i.names.length === 10 ? i.names.map(n => (typeof n === 'string' ? n.slice(0, 12) : null)) : null;
     if (this.info_ && this.info_.id === i.id && this.match) { this.info_.names = nm; this.me = this.N.me; this.side = this.me >= 5 ? 1 : 0; this.tags.names(this.match.men.map((m, k) => (nm && nm[k]) || nameOf(m.id)), COL, this.me); return; }
     this.begin({ id: +i.id || 0, seed: +i.seed || 1, sides: i.sides.map(s => s.slice()), opts: cleanOpts(i.opts), names: nm, cup: '' }); }
-  handed(now) { if (now && this.state === 'wait') { this.N.dispose(); this.N = null; this.match = null; this.sort(); this.toPick(); } else if (this.state === 'full') this.toFull(); if (now) this.hud.msg('YOU\'RE THE HOST NOW', '', 'info', 2); }
+  handed(now) { if (now) this.roomO(); if (now && this.state === 'wait') { this.N.dispose(); this.N = null; this.match = null; this.sort(); this.toPick(); } else if (this.state === 'full') this.toFull(); if (now) this.hud.msg('YOU\'RE THE HOST NOW', '', 'info', 2); }
   // somebody who's come in late (or was watching) has a bot's shirt
   late() { const N = this.N; if (!N || !this.host || this.state !== 'match') return; for (const p of this.folk()) if (!N.shirts.includes(p)) { const c = [0, 1].map(s => N.shirts.slice(s * 5, s * 5 + 5).filter(Boolean).length), s = c[0] <= c[1] ? 0 : 1; let k = -1; for (const q of [s, 1 - s]) { for (let i = 1; i < 5; i++) if (!N.shirts[q * 5 + i]) { k = q * 5 + i; break; } if (k >= 0) break; } if (k < 0) return; const nm = N.info.names || (N.info.names = new Array(10).fill(null)); nm[k] = this.nickOf(p); N.wear(k, p); this.shirts = N.shirts; this.told(N.info, N.shirts); return; } }
 
