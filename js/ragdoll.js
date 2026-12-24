@@ -506,7 +506,7 @@ export class Ragdoll {
     // between the knees and the neck), all from the model's own texture. Heights are bind-pose fractions of the model.
     geo.computeBoundingBox(); const bb = geo.boundingBox, hgt = bb.max.y - bb.min.y;
     const paint = this.paint = { uToneGain: { value: new THREE.Vector3(1, 1, 1) }, uToneGainL: { value: new THREE.Vector3(1, 1, 1) }, uToneGainP: { value: new THREE.Vector3(1, 1, 1) }, uGrey: { value: 0 }, uOrange: { value: 0 }, uHair: { value: 0 }, uHairCol: { value: new THREE.Color(0x39ff14) }, uCoat: { value: 0 }, uCoatCol: { value: new THREE.Color(0x14213d) },
-      uHairY: { value: bb.max.y - hgt * 0.065 }, uCoatY: { value: new THREE.Vector2(bb.min.y + hgt * 0.3, bb.min.y + hgt * 0.84) } };
+      uHairY: { value: bb.max.y - hgt * 0.065 }, uCoatY: { value: new THREE.Vector2(bb.min.y + hgt * 0.3, bb.min.y + hgt * 0.84) }, uCoatTop: { value: new THREE.Vector4(0, 0, 0, 1e3) } };      // (uCoatTop: a second colour from this height up, w)
     this.paintBB = { min: bb.min.y, h: hgt };
     // (eyeballs baked into the model, e.g. Tommy's (tools/tommy_eyes.py): their picture is the corner of his texture below
     // eyeV and left of eyeU, and the skin paint and ULTRA's cloth detail (quality.js) leave it alone)
@@ -515,7 +515,7 @@ export class Ragdoll {
     mat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, paint);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vBindY; attribute float aTone; varying float vTone;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBindY = position.y; vTone = aTone;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vBindY; varying float vTone; uniform vec3 uToneGain, uToneGainL, uToneGainP; float rsToneK = 0.0; vec3 rsToneG = vec3(1.0); uniform float uOrange, uHair, uHairY, uCoat, uGrey; uniform vec3 uHairCol, uCoatCol; uniform vec2 uCoatY;')
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vBindY; varying float vTone; uniform vec3 uToneGain, uToneGainL, uToneGainP; float rsToneK = 0.0; vec3 rsToneG = vec3(1.0); uniform float uOrange, uHair, uHairY, uCoat, uGrey; uniform vec3 uHairCol, uCoatCol; uniform vec2 uCoatY; uniform vec4 uCoatTop;')
         .replace('#include <map_fragment>', `#include <map_fragment>
         // (one skin head to toe: the arms' skin brought to the face's, js/anatomy.js skinTone; skin-coloured texels only)
         // (the legs' skin too: their weight is negative)
@@ -533,7 +533,7 @@ export class Ragdoll {
           float coat = uCoat * (1.0 - skin) * smoothstep(uCoatY.x - 0.02, uCoatY.x + 0.02, vBindY) * (1.0 - smoothstep(uCoatY.y - 0.02, uCoatY.y + 0.02, vBindY));
           c = mix(c, vec3(1.0, 0.17, 0.01) * (0.45 + lum * 1.1), uOrange * mix(0.8, 1.0, skin));
           c = mix(c, uHairCol * (0.75 + lum * 2.0), hair);
-          c = mix(c, uCoatCol * (0.7 + lum * 0.8), coat);
+          c = mix(c, mix(uCoatCol, uCoatTop.rgb, step(uCoatTop.w, vBindY)) * (0.7 + lum * 0.8), coat);
           diffuseColor.rgb = c; }
         // (just hit by another player in a room: a grey blink while they can't be hit again. mpsync.js guardFlash)
         if (uGrey > 0.0) { float gl = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42 + gl * 0.5), uGrey); }`)

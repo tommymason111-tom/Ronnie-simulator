@@ -34,8 +34,8 @@
 //                       by the cloth's thickness, a bound edge (thickness) round every opening, its own picture laid round
 //                       the body by real distance (words follow the body's curve, never stretched). See garment() below.
 //   wear(em, g, k)      on (or coming off) with the reveal: k 0..1, how much of it is on
-//   under(em, col, y0, y1, k)  his own clothes painted col between two heights (bind pose, metres; skin left): under a
-//                       garment, so a slit in it shows cloth
+//   under(em, col, y0, y1, k, top)  his own clothes painted col between two heights (bind pose, metres; skin left): under a
+//                       garment, so a slit in it shows cloth; top [colour, height]: another colour from there up
 //   puff(em, key)       a little burst of dust (a costume change, something appearing or going): puffAt(p, at, scale, t)
 //   cord(o)             a cable between two points (a radio's coiled lead, a lead, a hose): .userData.set(a, b, sag)
 //                       each frame (world points; sag: metres it hangs); o: r (thickness), coil (coil radius, 0: a
@@ -163,10 +163,12 @@ export function reach(em, S, at, tip = 0, k = 1, hint = null, bob = 0, sh0 = nul
 // the body's own clothes painted over between two heights (bind pose, metres), skin left as it is (ragdoll.js paint
 // uCoat): what's under a garment, so where the scan's folds leave a slit in the cloth you see cloth, not his shirt. Eased
 // with the emote; put back when it ends
-export function under(em, col, y0, y1, k = 1) {
+const _uc = new THREE.Color();
+export function under(em, col, y0, y1, k = 1, top = null) {
   if (em.warm) return; const p = em.c.rag.paint; if (!p || !p.uCoat || !p.uCoatY) return;
-  if (!em._kitUnder) { em._kitUnder = true; const oy = p.uCoatY.value.clone(), oc = p.uCoatCol.value.clone(); em.onStop(() => { p.uCoat.value = 0; p.uCoatY.value.copy(oy); p.uCoatCol.value.copy(oc); em._kitUnder = false; }); }
+  if (!em._kitUnder) { em._kitUnder = true; const oy = p.uCoatY.value.clone(), oc = p.uCoatCol.value.clone(); em.onStop(() => { p.uCoat.value = 0; p.uCoatY.value.copy(oy); p.uCoatCol.value.copy(oc); if (p.uCoatTop) p.uCoatTop.value.w = 1e3; em._kitUnder = false; }); }
   p.uCoat.value = Math.max(0, Math.min(1, k)) * (em.w ?? 1); p.uCoatCol.value.set(col); p.uCoatY.value.set(y0, y1);
+  if (top && p.uCoatTop) { _uc.set(top[0]); p.uCoatTop.value.set(_uc.r, _uc.g, _uc.b, top[1]); }
 }
 // ================================================================ THE FACE
 export function face(em, f) {
@@ -262,6 +264,8 @@ export function cord(o = {}) {
 //   rim: { r, w, color, stitch }  a bound edge (a binding tape round the edge: r its thickness, w how far it comes in
 //                         over the cloth; metres) round every opening; false: none
 //   inner: '#hex'         the inside of the cloth (seen through the openings)
+//   press                 [x, y, rx, ry] an oval on his front (bind pose, metres) where the cloth lies straight across under
+//                         whatever hangs on his own top there (sunglasses): that shows through, in front of it
 //   smoothCut             passes smoothing the cut's line (2)
 //   hole                  the scan's own holes the cloth closes over: openings shorter round than this (metres on a 1.68m
 //                         body, 0.2), or (len, centre) -> true to close it
@@ -465,6 +469,9 @@ function* garmentSteps(rag, src, spec, G) {
       const k = 1 / (a1 - a0), o = u * 3; O[o] += lam * (x * k - Ot[o]); O[o + 1] += lam * (y * k - Ot[o + 1]); O[o + 2] += lam * (z * k - Ot[o + 2]); if ((u & 31) === 31 && slice()) yield; } yield; }
   for (let u = 0; u < nu; u++) { if (!act[u]) continue; const o = u * 3, d = (O[o] - Pu[o]) * Ns[o] + (O[o + 1] - Pu[o + 1]) * Ns[o + 1] + (O[o + 2] - Pu[o + 2]) * Ns[o + 2], m = 0.8 * OFF[u];
     if (d < m) { O[o] += Ns[o] * (m - d); O[o + 1] += Ns[o + 1] * (m - d); O[o + 2] += Ns[o + 2] * (m - d); } }
+  // (something hung on his own top, sunglasses on his collar: the cloth goes straight across under it, and it shows)
+  if (spec.press) { const [px, py, rx, ry] = spec.press, zm = Pu.reduce((a, v, i) => a + (i % 3 === 2 ? v : 0), 0) / nu, L = []; for (let u = 0; u < nu; u++) { const o = u * 3; if (act[u] && Pu[o + 2] > zm && ((Pu[o] - px) / rx) ** 2 + ((Pu[o + 1] - py) / ry) ** 2 < 1) L.push(u); }
+    for (let it = 0; it < 260; it++) { for (const u of L) { const a0 = ST[u], a1 = ST[u + 1], o = u * 3; if (a1 === a0) continue; let x = 0, y = 0, z = 0; for (let j = a0; j < a1; j++) { const q = ADJ[j] * 3; x += O[q]; y += O[q + 1]; z += O[q + 2]; } const k = 1 / (a1 - a0); O[o] = x * k; O[o + 1] = y * k; O[o + 2] = z * k; } if ((it & 3) === 3 && slice()) yield; } }
   lap('cloth'); yield;
   // 3. the triangles: kept, dropped, or cut along the line (a new point where an edge crosses it, shared both sides)
   const map = new Int32Array(nu).fill(-1), edge = new Map(); let cap = 8192, nv = 0;

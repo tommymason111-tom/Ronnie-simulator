@@ -52,7 +52,7 @@ export const CHAR_EMOTES = {
   dylan: [{ id: 'acl', name: 'ACL EXPLOSION', icon: '\uE064', dur: 5.4 }, { id: 'airguitar', name: 'DON\'T LOOK BACK', icon: '\uE06C', dur: 13.1 }, { id: 'oompa', name: 'OOMPA LOOMPA', icon: '\uE044', dur: 5.4 }, { id: 'bubbles', name: 'BLOWING BUBBLES', icon: '\uE09E', dur: 5.6 }],
   ian: [{ id: 'abuse', name: 'SHOUTING ABUSE', icon: '\uE0A2', dur: 4.6 }, { id: 'cast', name: 'GONE FISHING', icon: '\uE09F', dur: 4.8, cam: 1.45 }, { id: 'flip', name: 'BURGER FLIP', icon: '\uE000', dur: 4.6 }, { id: 'boot', name: 'THE BIG CATCH', icon: '\uE01F', dur: 4.8, cam: 1.45 }],
   oliver: [{ id: 'honest', name: 'MY HONEST REACTION', icon: '\uE0A3', dur: 4.6 }, { id: 'live', name: 'GOING LIVE', icon: '\uE06F', dur: 4.4 }, { id: 'security', name: 'LIDL SECURITY', icon: '\uE008', dur: 4.8 }, { id: 'unbox', name: 'UNBOXING', icon: '\uE076', dur: 4.8 }],
-  noah: [{ id: 'bellybounce', name: 'BELLY BOUNCE', icon: '\uE079', dur: 4.2 }, { id: 'onebite', name: 'ONE BITE', icon: '\uE000', dur: 8.8 }, { id: 'tryline', name: 'TRY TIME', icon: '\uE08F', dur: 4.6 , cam: 1.4 }],
+  noah: [{ id: 'bellybounce', name: 'BELLY BOUNCE', icon: '\uE079', dur: 4.2 }, { id: 'onebite', name: 'ONE BITE', icon: '\uE000', dur: 8.8 }, { id: 'reddevil', name: 'RED DEVIL', icon: '\uE062', dur: 7.2 }, { id: 'tryline', name: 'TRY TIME', icon: '\uE08F', dur: 4.6 , cam: 1.4 }],
   harry: [{ id: 'date', name: 'ON A DATE', icon: '\uE028', dur: 6.0 }, { id: 'spike', name: 'TOUCHDOWN', icon: '\uE08F', dur: 4.4 }, { id: 'swipe', name: 'SWIPE RIGHT', icon: '\uE07C', dur: 4.4 }, { id: 'van', name: 'HARRY\'S VAN', icon: '\uE08D', dur: 9.0 , cam: 2.0 }],
   alfie: [{ id: 'sugar', name: 'SPECIAL STUFF', icon: '\uE048', dur: 5.6 }, { id: 'topbins', name: 'TOP BINS', icon: '\uE08E', dur: 4.95 , cam: 1.6 }, { id: 'signing', name: 'HERE WE GO', icon: '\uE077', dur: 4.8 , cam: 1.4 }, { id: 'tattoo', name: 'THE BACK PIECE', icon: '\uE091', dur: 4.8 , cam: 1.2 }],
   connor: [{ id: 'ynwa', name: 'YNWA SCARF', icon: '\uE079', dur: 5.0 }, { id: 'round', name: 'MY ROUND', icon: '\uE017', dur: 4.2 }, { id: 'jig', name: 'IRISH JIG', icon: '\uE089', dur: 5.0 }, { id: 'slip', name: 'THE SLIP', icon: '\uE043', dur: 5.0 , cam: 1.4 }],
@@ -103,7 +103,7 @@ function skinColour(rag) {
 // Runs on a character after its normal (idle / walk) pose has been set and before the ragdoll animates.
 // Arm/leg aims are directions in the character's own frame: +x to their left, +y up, +z the way they face.
 // an emote's sound that is another emote's recording (the same crowd roar), by its `<emote>_<sound>`
-const EM_SHARED = { worm_thud: 'em_tryline_thud', worm_body_fall: 'em_tryline_thud', worm_whoosh: 'em_backflip_whoosh', reds_whoosh: 'em_backflip_whoosh', reds_cheer: 'em_hala_cheer', year_cheer: 'em_hala_cheer', cast_reel: 'em_boot_whoosh', bellybounce_thud: 'em_tryline_thud', onebite_boing: 'em_bellybounce_boing', onebite_chomp: 'em_kebab_chomp', onebite_gulp: 'em_guinness_gulp', onebite_burp: 'em_guinness_burp', onebite_stamp: 'stamp' };
+const EM_SHARED = { worm_thud: 'em_tryline_thud', worm_body_fall: 'em_tryline_thud', worm_whoosh: 'em_backflip_whoosh', reds_whoosh: 'em_backflip_whoosh', reds_cheer: 'em_hala_cheer', year_cheer: 'em_hala_cheer', cast_reel: 'em_boot_whoosh', bellybounce_thud: 'em_tryline_thud', onebite_boing: 'em_bellybounce_boing', onebite_chomp: 'em_kebab_chomp', onebite_gulp: 'em_guinness_gulp', onebite_burp: 'em_guinness_burp', onebite_stamp: 'stamp', reddevil_whoosh: 'em_backflip_whoosh', reddevil_thud: 'em_tryline_thud', reddevil_cheer: 'em_tryline_cheer' };
 // EVERYTHING AN EMOTE NEEDS IS MADE BEFOREHAND, a little at a time (warmEmotes, every frame from main.js): each body's
 // pair of jointed hands, and the props of every emote it can do (its character's own and the default ones), so twenty
 // people starting emotes at the same moment build nothing (a 20-player room's phone stopped for a third of a frame
@@ -446,8 +446,9 @@ export class EmotePlayer {
   security(t) { return OLIVER.security(this, t); }
   // ---- OLIVER: the unboxing video: the parcel, the tape, the flaps, the FAKE shock face... it's a spatula (js/emotekit/oliver.js)
   unbox(t) { return OLIVER.unbox(this, t); }
-  // ---- NOAH: SCRUM DOWN, TRY TIME, BELLY BOUNCE, CONVERSION KICK (emotekit/noah.js)
+  // ---- NOAH: BELLY BOUNCE, ONE BITE, RED DEVIL, TRY TIME (emotekit/noah.js)
   onebite(t) { return NOAH.onebite(this, t); }
+  reddevil(t) { return NOAH.reddevil(this, t); }
   tryline(t) { return NOAH.tryline(this, t); }
   // ---- ALFIE: SPECIAL STUFF, TOP BINS, HERE WE GO, THE BACK PIECE (emotekit/alfie.js)
   signing(t) { return ALFIE.signing(this, t); }

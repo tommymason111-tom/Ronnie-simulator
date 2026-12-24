@@ -10,7 +10,7 @@ window.LobbyData = {
 ['lewis','LEWIS','#a83232','SIUUU like Ronaldo',"Leg day, Ron? Every day's leg day for you, bro.",['SIUUU','TOO TALL','LEG DAY','GLAD ALL OVER']],
 ['harry','HARRY','#7a2f49','His dating history','My longest relationship was eleven days.',['ON A DATE','TOUCHDOWN','SWIPE RIGHT',"HARRY'S VAN"]],
 ['aidan','AIDAN O','#3a7345','One more beer',"Just the one, Ronnie. That's what I said in 2016 and I'm still out.",['GUINNESS DREAM','SPLIT THE G','JUST THE ONE','3AM KEBAB']],
-['noah','NOAH','#2a62a0','The tackle',"I've tackled props, I've tackled locks, I've never tackled a man with his own moon.",['BELLY BOUNCE','CONVERSION KICK','SCRUM DOWN','TRY TIME']],
+['noah','NOAH','#2a62a0','The tackle',"I've tackled props, I've tackled locks, I've never tackled a man with his own moon.",['BELLY BOUNCE','ONE BITE','RED DEVIL','TRY TIME']],
 ['oliver','OLIVER','#b06e1c','Camera flash','Like, comment and subscribe, and pray for the bakery section.',['MY HONEST REACTION','GOING LIVE','LIDL SECURITY','UNBOXING']],
 ['dylan','DYLAN','#63378c','Sings you Oasis',"Second album's the best, Ronnie, don't even start.",['ACL EXPLOSION',"DON'T LOOK BACK",'OOMPA LOOMPA','BLOWING BUBBLES']],
 ['connor','CONNOR','#a5313c','Irish jig attack',"You'll never walk alone, Ronnie.",['YNWA SCARF','MY ROUND','IRISH JIG','THE SLIP']],

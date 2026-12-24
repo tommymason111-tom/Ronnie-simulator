@@ -8,6 +8,9 @@
 // ONE BITE (8.8s): the burger he had for free: a big one in both his own hands, a look at it; his head swells up in three
 // goes, his mouth opens as wide as the burger, and the whole thing goes in in one; cheeks stuffed, chewing, a swallow (his
 // head back to its own size), a burp, and the bill held up: PAID stamped across it.
+// RED DEVIL (7.2s): his team: the United shirt on him (NOAH 7), black socks, his shorts white; horns and a tail pop out in a
+// puff of flame, the badge thumped twice, a knee slide with a roar; then the devil's fork out of the fire into his hand,
+// slammed on the floor in a ring of flames, and his hand on the badge.
 // TRY TIME (4.6s): the ball in his left hand tucked to his ribs, the run at the line, a dive over it, the ball grounded
 // on the line under both hands (exactly: the ball on the floor, his palms on it), up, arms in the air; the posts behind
 // the line where there's room.
@@ -19,13 +22,13 @@ import { anyHit, floorAt } from './space.js';
 import { HI, foodMat } from '../foodmodels.js';
 import { holding } from '../grips.js';
 
-const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0);
+const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const ss = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)), ramp = (t, a, b) => ss((t - a) / (b - a)), bump = (t, a, b, c, d) => ramp(t, a, b) * (1 - ramp(t, c, d));
 const lerp = (a, b, k) => a + (b - a) * k;
 const arc = (t, a, b, h) => (t > a && t < b ? 4 * h * ((t - a) / (b - a)) * (1 - (t - a) / (b - a)) : 0);      // (a hop: up and down again)
 const pulse = (t, a, d) => (t > a && t < a + d ? Math.sin(Math.PI * (t - a) / d) : 0);
-const _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _m = new THREE.Matrix4();
+const _q = new THREE.Quaternion(), _fq2 = new THREE.Quaternion(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _m = new THREE.Matrix4();
 const _f = new THREE.Vector3(), _l = new THREE.Vector3(), _w1 = new THREE.Vector3(), _w2 = new THREE.Vector3();
 const std = (c, o) => K.mat.std(c, o);
 
@@ -272,6 +275,128 @@ function lineModel(L) { return () => { const g = new THREE.Group(), D0 = TURF[1]
   const tg = K.geo('nb_turf' + L, () => { const pg = new THREE.PlaneGeometry(L, D0).rotateX(-Math.PI / 2).translate(0, 0, (TURF[0] + TURF[1]) / 2), uv = pg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * L / 1.2, uv.getY(i) * D0 / 2.2); return pg; });
   const tm = new THREE.Mesh(tg, std(0xffffff, { rough: 0.95, map: turfTex(), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); tm.position.y = 0.01;      // (clear of the floor: no flicker) tm.receiveShadow = true;
   const m = new THREE.Mesh(K.geo('nb_line' + L, () => new THREE.PlaneGeometry(L, 0.08).rotateX(-Math.PI / 2)), std(0xf7f7f2, { rough: 0.8, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 })); m.position.y = 0.013; m.receiveShadow = true; g.add(tm, m); return g; }; }
+
+// ======================================================================= RED DEVIL
+// the kit: a Manchester United home shirt cut from his own skin (worn over his polo), black socks with a red and white
+// turnover; his own shorts painted white
+const UTD = '#c8101f', KFONT = 'Arial Black, Arial, sans-serif';
+const armAlong = (p, J, E) => { const ex = E.x - J.x, ey = E.y - J.y, ez = E.z - J.z; return ((p.x - J.x) * ex + (p.y - J.y) * ey + (p.z - J.z) * ez) / (ex * ex + ey * ey + ez * ez); };
+const knit = (g, P2, step) => { g.fillStyle = 'rgba(0,0,0,0.07)'; for (let y = 0; y < P2.h; y += step) for (let x = (y / step) % 2 ? step / 2 : 0; x < P2.w; x += step) g.fillRect(x, y, step / 2, step / 2); };
+function utdShirt(rag) {
+  const D2 = defs(rag), kH = rag.height / 1.68, neck = D2.head.a.y, nz = D2.head.a.z, hem = D2.uLegL.a.y - 0.07 * kH, elbow = Math.min(Math.abs(D2.uArmL.b.x), Math.abs(D2.uArmR.b.x)) + 0.02 * kH;
+  return {
+    cut: (p, w) => { const arm = w.uArmL + w.uArmR, fore = w.lArmL + w.lArmR + (w.hand || 0), S = Math.sign(p.x) === Math.sign(D2.uArmL.a.x) ? 'L' : 'R', sleeve = Math.min(arm > 0.35 ? (0.8 - armAlong(p, D2['uArm' + S].a, D2['uArm' + S].b)) * 0.25 : 1, elbow - Math.abs(p.x));      // (to just above the elbow, over his polo's own; never past it: his hands)
+      const collar = Math.max(Math.hypot(p.x, p.z - nz) - 0.092 * kH, neck - 0.055 * kH - p.y);      // (a round neck, his polo's own white collar out over it)
+      return Math.min(p.y - hem, sleeve, collar, (0.35 - fore) * 0.2, (0.3 - w.head) * 0.2); },
+    off: 0.017, press: [0.014 * kH, 1.33 * kH, 0.062 * kH, 0.09 * kH], seam: 'back', size: 512, color: UTD, inner: '#7f0a14', shininess: 26, specular: 0x3a3a3a, bumpScale: 0.6,
+    rim: { r: 0.003, w: 0.009, color: '#f6f4ee', stitch: '#d2cfc6' },
+    paint: (g, P2) => {
+      knit(g, P2, 4);
+      const word = (txt, cx, cy, cap, maxW, col = '#fff', wt = 900) => { let px = cap * P2.ppm / 0.72; g.font = `${wt} ${px}px ${KFONT}`; const ww = g.measureText(txt).width; if (ww > maxW * P2.ppm) { px *= maxW * P2.ppm / ww; g.font = `${wt} ${px}px ${KFONT}`; } g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(txt, cx, P2.y(cy)); };
+      word('Snapdragon', P2.frontX(0), neck - 0.235 * kH, 0.04 * kH, 0.3 * kH, '#fff', 700);
+      // the crest over his heart: a gold and red shield, a little devil on it with his fork
+      const cx = P2.frontX(0.1 * kH), cy = P2.y(neck - 0.135 * kH), s = 0.034 * kH * P2.ppm;
+      const sh = (k, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(cx - s * k, cy - s * k); g.lineTo(cx + s * k, cy - s * k); g.lineTo(cx + s * k, cy + 0.3 * s * k); g.quadraticCurveTo(cx + s * k, cy + s * k, cx, cy + 1.35 * s * k); g.quadraticCurveTo(cx - s * k, cy + s * k, cx - s * k, cy + 0.3 * s * k); g.closePath(); g.fill(); };
+      sh(1.14, '#ffffff'); sh(1, '#fbe122'); sh(0.7, '#b50d18'); g.strokeStyle = g.fillStyle = '#fbe122'; g.lineWidth = Math.max(1, s * 0.12); g.beginPath(); g.arc(cx - 0.12 * s, cy + 0.12 * s, 0.24 * s, 0, 7); g.fill(); for (const x of [-0.32, 0.08]) { g.beginPath(); g.moveTo(cx + (x - 0.05) * s, cy); g.lineTo(cx + x * s, cy - 0.42 * s); g.lineTo(cx + (x + 0.16) * s, cy); g.fill(); }
+      g.beginPath(); g.moveTo(cx + 0.38 * s, cy - 0.45 * s); g.lineTo(cx + 0.38 * s, cy + 0.6 * s); g.stroke();
+      // NOAH over a big 7 on his back (across the seam: drawn at both ends of the picture)
+      for (const bx of [P2.backX(0), P2.backX(0) - 2 * P2.Href * P2.ppm]) { word('NOAH', bx, neck - 0.12 * kH, 0.05 * kH, 0.3 * kH); word('7', bx, neck - 0.3 * kH, 0.21 * kH, 0.22 * kH); }
+    } };
+}
+function utdSocks(rag) {
+  const D2 = defs(rag), kH = rag.height / 1.68, knee = D2.uLegL.b.y, top = knee - 0.09 * kH, foot = 0.105 * kH;
+  return { cut: (p, w) => Math.min(top - p.y, p.y - foot, (w.lLegL + w.lLegR - 0.5) * 0.2), off: 0.009, seam: 'back', size: 256, color: '#141416', inner: '#0c0c0e', shininess: 10, specular: 0x222222, rim: { r: 0.002, w: 0.005, color: '#141416', stitch: '#333333' },
+    paint: (g, P2) => { const y = (m) => P2.y(m); g.fillStyle = UTD; g.fillRect(0, y(top), P2.w, y(top - 0.05 * kH) - y(top)); g.fillStyle = '#f6f4ee'; g.fillRect(0, y(top - 0.05 * kH), P2.w, Math.max(2, y(top - 0.06 * kH) - y(top - 0.05 * kH))); } };
+}
+// a tapering, bent rod: `path(u)` its middle, `rad(u)` its thickness
+function taper(path, rad, n, m) { const p = [], ix = [], T = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3(), N = new THREE.Vector3(0, 0, 1);
+  for (let i = 0; i <= n; i++) { const u = i / n, c = path(u); T.copy(path(Math.min(1, u + 0.01))).sub(path(Math.max(0, u - 0.01))).normalize(); A.crossVectors(N, T).normalize(); B.crossVectors(T, A); const R = rad(u);
+    for (let j = 0; j < m; j++) { const a = j / m * Math.PI * 2; p.push(c.x + (A.x * Math.cos(a) + B.x * Math.sin(a)) * R, c.y + (A.y * Math.cos(a) + B.y * Math.sin(a)) * R, c.z + (A.z * Math.cos(a) + B.z * Math.sin(a)) * R); } }
+  for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = i * m + j, b = i * m + (j + 1) % m, c = a + m, d = b + m; ix.push(a, b, c, b, d, c); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); return g; }
+const RED_GLOSS = () => K.mat.phong(0xb80f1a, { shininess: 90, specular: 0x885555 }), GOLD = () => K.mat.phong(0xe3b23a, { shininess: 80, specular: 0x998866 });
+const hornModel = (sx) => () => { const g = new THREE.Group(); g.name = 'nbhorn'; const m = new THREE.Mesh(K.geo('nb_horn' + sx, () => taper((u) => new THREE.Vector3(sx * 0.052 * Math.sin(u * 2.5), -0.014 + 0.12 * u, 0.012 * u), (u) => 0.0215 * Math.pow(1 - u, 0.72) + 0.0006, 18, 14)), RED_GLOSS()); m.castShadow = true; g.add(m); return g; };
+// the tail: back and down from the seat of his shorts, round and up, a spade on the end
+const tailPath = (u) => new THREE.Vector3(0.05 * Math.sin(u * 5), -0.17 * Math.sin(u * 2.9) + 0.26 * u * u, -0.3 * Math.sin(u * 2.1));
+function tailModel() { const g = new THREE.Group(); g.name = 'nbtail'; const M = RED_GLOSS(); g.add(new THREE.Mesh(K.geo('nb_tail', () => taper(tailPath, (u) => 0.019 - 0.009 * u, 36, 10)), M));
+  const sp = new THREE.Mesh(K.geo('nb_spade', () => { const s = new THREE.Shape(); s.moveTo(0, 0.075); s.quadraticCurveTo(0.012, 0.03, 0.045, 0.004); s.quadraticCurveTo(0.018, 0.01, 0.006, -0.004); s.lineTo(-0.006, -0.004); s.quadraticCurveTo(-0.018, 0.01, -0.045, 0.004); s.quadraticCurveTo(-0.012, 0.03, 0, 0.075); return new THREE.ExtrudeGeometry(s, { depth: 0.008, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.003, bevelSegments: 2, curveSegments: 8 }).translate(0, 0, -0.004); }), M);
+  sp.position.copy(tailPath(1)); g.add(sp); return g; }
+// the fork: a red pole, gold prongs with barbs; its origin where his hand goes, its foot FORK.low below that
+const FORK = { low: 1.12, up: 0.42, r: 0.0125 };
+function forkModel() { const g = new THREE.Group(); g.name = 'nbfork';
+  const pole = K.geo('nb_pole', () => new THREE.CylinderGeometry(FORK.r, FORK.r, FORK.low + FORK.up, 16).translate(0, (FORK.up - FORK.low) / 2, 0));
+  const head = K.bake('nb_prongs', () => { const o = [], y0 = FORK.up; o.push([new THREE.CylinderGeometry(0.018, 0.018, 0.05, 16).translate(0, y0, 0), 0]);
+    o.push([new THREE.TorusGeometry(0.085, 0.0115, 10, 28, Math.PI).rotateZ(Math.PI).translate(0, y0 + 0.105, 0), 0]);
+    for (const x of [-0.085, 0, 0.085]) { const y = x ? y0 + 0.105 : y0 + 0.02, L = x ? 0.13 : 0.255; o.push([new THREE.CylinderGeometry(0.0095, 0.0115, L, 12).translate(x, y + L / 2, 0), 0]); o.push([new THREE.ConeGeometry(0.027, 0.075, 4).rotateY(Math.PI / 4).scale(1, 1, 0.5).translate(x, y + L + 0.03, 0), 0]); }
+    o.push([new THREE.SphereGeometry(0.018, 14, 10).translate(0, -FORK.low + 0.018, 0), 0]); return o; });
+  const a = new THREE.Mesh(pole, RED_GLOSS()), b = new THREE.Mesh(head, GOLD()); a.castShadow = b.castShadow = true; g.add(a, b); return g; }
+const forkGrip = () => { const g = new THREE.Group(); g.name = 'nbforkgrip'; g.add(new THREE.Mesh(K.geo('nb_polebit', () => new THREE.CylinderGeometry(FORK.r, FORK.r, 0.3, 16)), std(0xffffff))); return g; };
+K.defineGrip('nbfork', 'wrap', { abs: [0, 0, 0], m1: ['+y', 'w'], m2: ['-x', '-n'], spread: [0, 0, 2, 4] });
+// where a horn stands on his head, where the tail hangs from (his own shape, bind pose)
+const SPOTS = new WeakMap();
+function spots(r) {
+  const geo = r.mesh && r.mesh.geometry; let s = geo && SPOTS.get(geo); if (s) return s; const D2 = defs(r), kH = r.height / 1.68, h = D2.head.a, hip = D2.uLegL.a.y;
+  s = { '-1': new THREE.Vector3(-0.055 * kH, r.height - 0.03, h.z + 0.02), 1: new THREE.Vector3(0.055 * kH, r.height - 0.03, h.z + 0.02), tail: new THREE.Vector3(0, hip + 0.02 * kH, D2.pelvis.a.z - 0.13 * kH) };
+  if (geo) { const p = geo.attributes.position; let bz = 0; const by = { '-1': 0, 1: 0 };
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      if (y > h.y + 0.1 * kH) { for (const sx of [-1, 1]) if (Math.abs(x - sx * 0.054 * kH) < 0.013 * kH && Math.abs(z - h.z - 0.035 * kH) < 0.018 * kH && y > by[sx]) { by[sx] = y; s[sx].set(sx * 0.054 * kH, y, h.z + 0.035 * kH); } }
+      else if (Math.abs(x) < 0.03 * kH && Math.abs(y - hip - 0.03 * kH) < 0.02 * kH && z < bz) { bz = z; s.tail.set(0, hip + 0.03 * kH, z + 0.004); } }
+    SPOTS.set(geo, s); }
+  return s;
+}
+// fire: tongues of flame (one picture, two materials) round a spot, burning up as `k` goes 0..1..0
+const flameTex = () => K.tex('nb_flame', 64, 128, (g, w, h) => { g.clearRect(0, 0, w, h); for (const [k, c] of [[1, 'rgba(225,38,12,0.85)'], [0.72, 'rgba(255,128,20,0.9)'], [0.42, 'rgba(255,226,110,0.95)']]) { g.fillStyle = c; g.shadowColor = c; g.shadowBlur = 9; const cx = w / 2, b = h - 12, r = 22 * k, top = 12 + (1 - k) * 84;
+  g.beginPath(); g.moveTo(cx + 4 * k, top); g.bezierCurveTo(cx + 3, top + 30 * k, cx + r * 1.25, b - 44 * k, cx + r, b - 16 * k); g.quadraticCurveTo(cx + r * 0.7, b, cx, b); g.quadraticCurveTo(cx - r * 0.9, b, cx - r, b - 20 * k); g.bezierCurveTo(cx - r * 1.1, b - 46 * k, cx - 2, top + 44 * k, cx + 4 * k, top); g.fill(); } });
+const fireModel = (n) => () => { const g = new THREE.Group(); g.name = 'nbfire'; const M = [0, 1].map(() => new THREE.SpriteMaterial({ map: flameTex(), transparent: true, depthWrite: false, opacity: 0 })); g.userData.M = M;
+  for (let i = 0; i < n; i++) { const s = new THREE.Sprite(M[i % 2]); s.center.set(0.5, 0.08); s.userData.a = i / n * Math.PI * 2; s.userData.r = K.rnd(i * 7 + 3); g.add(s); } g.visible = false; return g; };
+function fireAt(f, at, R, H, k, t) { f.visible = k > 0.01; if (!f.visible) return; f.position.copy(at); f.children.forEach((s, i) => { const { a, r } = s.userData, fl = 0.75 + 0.25 * Math.sin(t * (17 + 9 * r) + i * 2.1), hh = H * k * fl * (0.55 + 0.6 * r); s.position.set(Math.cos(a) * R * (0.85 + 0.25 * r), 0.005, Math.sin(a) * R * (0.85 + 0.25 * r)); s.scale.set(hh * 0.52, hh, 1); });
+  f.userData.M.forEach((m, i) => { m.opacity = Math.min(1, k * 1.6); m.rotation = 0.1 * Math.sin(t * 13 + i * 2); }); }
+const T_FORK = 3.75, T_SLAM = 4.55;
+export function reddevil(em, t) {
+  const r = em.c.rag, Pz = r.pose, kH = em.kH, yaw = r.yaw, fy = floorAt(r.root.x, r.root.z), D2 = defs(r), kin = ramp(t, 0, 0.32);
+  // the kit on; his own shorts white
+  K.wear(em, K.garment(em, 'utd_shirt', utdShirt(r)), kin); K.wear(em, K.garment(em, 'utd_socks', utdSocks(r)), kin);
+  K.under(em, 0xf4f3ee, D2.uLegL.b.y - 0.08 * kH, 1.25 * kH, kin, [UTD, D2.uLegL.a.y]);      // (and what's under the shirt red, up to his sunglasses)
+  // 0.45 the horns and the tail pop out; 0.7 the badge thumped twice; 1.35 a run on the spot into a knee slide (2.0-3.3),
+  // fists pumping; up; the fork out of the fire into his right hand (3.75), slammed down (4.55: a ring of flames)
+  const pop = (a) => { const u = t - a; return u <= 0 ? 0 : 1 - Math.exp(-u * 13) * Math.cos(u * 19); }, off = 1 - ramp(t, 6.95, 7.2);
+  const S0 = spots(r), hs = Math.max(0.001, pop(0.45) * off);
+  for (const sx of [1, -1]) { const h = em.prop('horn' + sx, hornModel(sx)); h.scale.setScalar(kH * hs * 1.05); K.pin(em, h, 'head', S0[sx], _q.setFromAxisAngle(Y, -sx * 0.35).multiply(_fq2.setFromAxisAngle(Z, -sx * 0.22))); }
+  { const tl = em.prop('tail', tailModel), sw = Math.sin(t * 5.2), k = Math.max(0.001, pop(0.55) * off); tl.scale.setScalar(kH * 1.1 * k); K.pin(em, tl, 'pelvis', S0.tail, _q.setFromAxisAngle(Y, 0.42 * sw).multiply(_fq2.setFromAxisAngle(X, 0.12 * Math.sin(t * 7.3)))); }
+  const runE = bump(t, 1.3, 1.45, 1.75, 1.9), down = ramp(t, 1.75, 2.05) * (1 - ramp(t, 3.25, 3.65)), hop = arc(t, 1.7, 2.02, 0.12 * kH), roar = bump(t, 2.0, 2.15, 3.05, 3.3), pumpF = Math.sin((t - 2.1) * 13) * roar;
+  const th = Math.max(pulse(t, 0.7, 0.22), pulse(t, 0.98, 0.22)), badge = bump(t, 0.55, 0.7, 1.2, 1.4), stand = ramp(t, 3.5, 3.8), slam = ramp(t, T_SLAM - 0.13, T_SLAM), jolt = pulse(t, T_SLAM, 0.22), proud = ramp(t, 4.9, 5.2);
+  let s = 0; if (runE > 0.01) s = em.walkLegs(t, 3.0, 0.55 * runE);
+  for (const [S, sx] of [['L', 1], ['R', -1]]) {
+    if (down > 0.01 || runE < 0.99) { aimMix(r, 'uLeg' + S, runE > 0.5 ? [sx * 0.1, -1, 0.3 * (S === 'L' ? s : -s)] : [sx * (0.15 + 0.07 * stand), -1, 0.06 * jolt], [sx * 0.3, -1, 0.42], down); aimMix(r, 'lLeg' + S, [sx * (0.1 + 0.06 * stand), -1, -0.04 - 0.1 * jolt], [sx * 0.1, -0.14, -1], down); }
+    const free = [sx * 0.25, -0.93, 0.12 - 0.5 * sx * s * runE], freeL = [sx * 0.1, lerp(-0.85, -0.15, runE), lerp(0.4, 0.95, runE)];
+    aimMix(r, 'uArm' + S, free, [sx * 0.85, 0.1 + 0.12 * pumpF, 0.3], roar); aimMix(r, 'lArm' + S, freeL, [sx * 0.25, 0.85 + 0.1 * pumpF, 0.35 - 0.2 * pumpF], roar); }
+  Pz.chest.setFromAxisAngle(X, 0.16 * runE - 0.3 * roar - 0.05 * stand + 0.1 * jolt + 0.05 * th);
+  Pz.head.setFromAxisAngle(X, 0.3 * badge - 0.28 * roar + 0.12 * jolt - 0.1 * proud).multiply(_q.setFromAxisAngle(Y, 0.18 * Math.sin((t - 4.9) * 2.2) * proud));
+  const bob = lift(em, hop), H = { along: {}, back: {} };
+  // the left fist on the badge (and flat on it at the end, his chin up)
+  const onB = Math.max(badge, 0.999 * bump(t, 4.85, 5.1, 6.7, 6.95));
+  if (onB > 0.01) { const B = K.onPart(em, 'chest', _w1.copy(K.surface(r, 0.1 * kH, D2.head.a.y - 0.155 * kH, 0.03).p).add(_w2.set(0, 0, (0.045 + 0.1 * (badge > 0.3 ? 1 - th : 0)) * kH)), bob, _v); const from = [r.pose.uArmL.clone(), r.pose.lArmL.clone()];
+    const [a, b] = KC.gripTo(em, 'L', B, [0, -0.02, -0.075], D(yaw, -0.93, 0.32, 0.1).normalize(), D(yaw, 0.1, 0.1, 1).normalize(), D(yaw, 0.75, -0.7, 0.2).normalize(), 0, bob); r.pose.uArmL.copy(from[0].slerp(r.pose.uArmL, onB)); r.pose.lArmL.copy(from[1].slerp(r.pose.lArmL, onB)); if (onB > 0.4) { H.along.L = a; H.back.L = b; } }
+  // the fork: his right hand out to it as it flares up; lifted, and its foot slammed on the floor beside him; stood there
+  const got = ramp(t, T_FORK - 0.15, T_FORK + 0.1) * off, hy = FORK.low + 0.2 * ramp(t, T_FORK + 0.15, T_SLAM - 0.2) * (1 - slam) + 0.035 * bump(t, 5.55, 5.65, 5.68, 5.76);
+  if (t > T_FORK - 0.16) {
+    const fk2 = em.prop('fork', forkModel), G = em.prop('forkgrip', forkGrip), C = P(em, yaw, fy, -0.4, hy, 0.26, _v3), Q = turnOf(D(yaw, 0, 0, 1, _w1), _bq1), from = [r.pose.uArmR.clone(), r.pose.lArmR.clone()]; G.visible = false; G.scale.setScalar(kH);
+    if (!em.warm) { const ok = K.hold(em, 'R', G, 'nbfork', { key: 'nbfork#nb', aim: { at: _w2.copy(C).addScaledVector(D(yaw, 0, 0, 1, _w1), 60), axis: '+z', up: '+y' } }), h = ok && holding(r, 'lArmR'), ax = r.handAxes.lArmR; const W = _bv[5].copy(C);
+      let fx = em._nbForkFix; if (!fx || fx.marks !== em.marks) fx = em._nbForkFix = { marks: em.marks, e: new THREE.Vector3() };
+      if (h && ax) { const T = h.bake.T; W.sub(_bv[0].setFromMatrixPosition(T).sub(ax.wrist).applyQuaternion(_bq2.setFromRotationMatrix(T).invert()).applyQuaternion(Q)); } W.add(fx.e);
+      KC.armTo(em, 'R', W, D(yaw, -0.8, -0.7, -0.4).normalize(), 0, bob); r.pose.uArmR.copy(from[0].slerp(r.pose.uArmR, got)); r.pose.lArmR.copy(from[1].slerp(r.pose.lArmR, got));
+      const at = C.clone(), q = Q.clone(), kf = Math.max(0.001, ramp(t, T_FORK - 0.15, T_FORK + 0.12) * off);
+      K.late(em, () => { if (!fk2.parent) return; if (ok && got > 0.999) fx.e.addScaledVector(_bv[0].copy(at).sub(G.position), 0.6).clampLength(0, 0.08); fk2.position.copy(ok ? G.position : at); fk2.position.y = Math.max(fk2.position.y, fy + FORK.low * kH * kf + 0.001);      // (its foot on the floor, never in it)
+        fk2.quaternion.copy(q); fk2.scale.setScalar(kH * kf); }); } }
+  // fire: at his feet as the horns come out, under the fork as it does, and all round him at the slam
+  const f1 = em.prop('fire1', fireModel(12)), f2 = em.prop('fire2', fireModel(22)); fireAt(f1, t < 2 ? P(em, yaw, fy, 0, 0, 0, _v) : P(em, yaw, fy, -0.4, 0, 0.26, _v), (t < 2 ? 0.34 : 0.1) * kH, (t < 2 ? 0.5 : 0.75) * kH, bump(t, 0.3, 0.45, 0.6, 1.0) + bump(t, T_FORK - 0.25, T_FORK - 0.05, T_FORK + 0.15, T_FORK + 0.5), t);
+  fireAt(f2, P(em, yaw, fy, 0, 0, 0, _v), (0.55 + 0.25 * ramp(t, T_SLAM, T_SLAM + 0.3)) * kH, 0.62 * kH, ramp(t, T_SLAM - 0.02, T_SLAM + 0.12) * (1 - ramp(t, 4.95, 5.7)), t);
+  const pf = K.puff(em, 'nb_puff', 12); K.puffAt(pf, P(em, yaw, fy, 0, 0.03, 0.15, _v), 0.75 * kH, (t - 2.02) / 0.5);
+  K.face(em, { jaw: 1.5 * roar + 0.5 * bump(t, 0.72, 0.8, 1.2, 1.35) + 0.9 * bump(t, T_SLAM, T_SLAM + 0.1, 4.95, 5.15) + 0.25 * proud, brow: roar > 0.3 ? 0.5 : -0.5 * stand, angry: 0.55 * bump(t, 4.3, 4.5, 4.95, 5.2), smile: 0.4 * roar + 1.1 * proud, blink: 0.3 * roar + 0.04 });
+  em.at(t, 0.42, 'a', () => em.say('', null, 'whoosh')); em.at(t, 0.72, 'b', () => em.say('GLORY GLORY!', null, 'thud')); em.at(t, 2.02, 'c', () => em.say('GET INNNN!', null, 'cheer'));
+  em.at(t, T_FORK - 0.1, 'd', () => em.say('', null, 'whoosh')); em.at(t, T_SLAM, 'e', () => em.say('RED DEVIL!', null, 'thud')); em.at(t, 5.35, 'f', () => em.say('TWENTY TITLES, RON. TWENTY.'));
+  return { hand: { L: onB > 0.3 && t > 4 ? KC.CURL.flat : 'fist', R: roar > 0.2 || runE > 0.2 || t < 3.4 ? 'fist' : 'open' }, along: H.along, back: H.back, bob, full: true };
+}
 
 // ======================================================================= TRY TIME
 // the line where the ball goes down (ahead of his head as he lies), the posts behind it where they fit
