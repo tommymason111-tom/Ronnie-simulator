@@ -37,7 +37,7 @@ Ten people from the squad in a floodlit cage by the estuary. On an upright phone
 30. **A controller**: a PS5 (or any) pad by Bluetooth: sticks to run and aim, X pass, O shoot, square tackle, R2 sprint, triangle through ball, with the buttons shown on the screen when one's there. Built so other modes can use it later.
 
 ### Where each of the 30 is
-Looked at one by one (2026-12-24, live from 2.31.499; *new* = built that round). *A match* is the average over 80 four-minute matches of bots played in Node (no browser); *seen* is one six-minute match in the real game at 390x844, run fast, with what was drawn, said and heard counted. **28 done, 2 part, none missing.**
+Looked at one by one (2026-12-24, live from 2.31.499; *new* = built that round). *A match* is the average over 80 four-minute matches of bots played in Node (no browser); *seen* is one six-minute match in the real game at 390x844, run fast, with what was drawn, said and heard counted. **29 done, 1 part, none missing.**
 
 | # | What | Where | How it's known |
 |---|---|---|---|
@@ -52,7 +52,7 @@ Looked at one by one (2026-12-24, live from 2.31.499; *new* = built that round).
 | 9 | Mates who play | DONE | they shout for it (new: HERE!, THROUGH!, SQUARE IT!, MAN ON!, over their heads and out loud, `FV=shout`, `fivesgoal.test.mjs`); RONNIE'S ON FIRE beat SUNDAY LEAGUE 16 out of 16 |
 | 10 | Player cards | DONE | sixteen of them; pace, shot, passing and tackling each measured, 90 against 40 (`FV=cards`) |
 | 11 | Pick your five | DONE | captains in turn on your own, and in a room (new: two people, a pick each, everybody watching, `fivesdraft.test.mjs`); SORT IT OUT / SHUFFLE |
-| 12 | Signature moves | PART | all sixteen people's go off (about 21 a match, eleven kinds). To do: what they hold isn't drawn yet (`ON.held` in `view.js`) |
+| 12 | Signature moves | DONE | all sixteen people's go off (about 21 a match, eleven kinds). what they hold is drawn from 2.31.501, checked for each move that holds something (`fivesview.test.mjs`) |
 | 13 | Scran | DONE | 6.8 a match come over, 6.5 are eaten; seen on the pitch and in the hand; a pie: shot 22.9 to 27.0 m/s, legs 6.75 to 6.07 |
 | 14 | Legs go | DONE | 6.75 m/s fresh, 5.33 spent; half time gives back 0.6 of it |
 | 15 | Fouls | DONE | 6.8 a match, a penalty 0.7, cards 1.4, the bin 0.2 with its crate and pie; the wall stands till it's taken (new: it was there 10 times in 37, now 37, `FV=wall`) |
