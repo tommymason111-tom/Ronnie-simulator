@@ -4,7 +4,9 @@
 //   - nothing of it left on the body or in the scene (none of its props, nor on anything else; nothing new showing on him; nothing more there than after the first go)
 //   - the character back as he was: his body shown, his face and hands let go, his stretch undone, his props all gone
 // and while it plays, per emote (spec):
-//   hand:  [{ prop, side: 'L'|'R', from, to, max }]  the prop stays where it was in that hand (no drift), to `max` metres
+//   hand:  [{ prop, side: 'L'|'R'|'near', from, to, max }]  the prop stays where it was in that hand (no drift), to `max` metres
+//          ('near': whichever hand it's in: an emote that turns the way there's room for uses either)
+//   as:    the emote's id, when the same one's played twice (another name for each);  wall: 'R'  something solid put on his right first
 //   mouth: [{ prop, at: [x,y,z] (on the prop), from, to, max, min }]  that point of the prop within `max` m of his lips (and
 //          never nearer than `min`)
 //   near:  [{ prop, part, max, from?, to? }]  the prop stays within `max` m of that part of him (the whole time it's showing, or from `from` s, to `to` s)
@@ -43,7 +45,7 @@ export function kitTest(char, specs, o = {}) {
         for (let i = 0; i < 60; i++) { RS.sim(1 / 30, 1 / 30); pup.update(1 / 30, pose()); } }, char);
       const ids = (process.env.EMOTES || '').split(',').filter(Boolean), list = Object.keys(specs).filter(id => !ids.length || ids.includes(id));
       for (const id of list) {
-        const r = await ev(PLAY, { id, spec: specs[id], other: o.other || 'griddy' });
+        const r = await ev(PLAY, { id: specs[id].as || id, spec: specs[id], other: o.other || 'griddy' });
         console.log(`  ${id}: ` + JSON.stringify(r.info));
         for (const f of r.fails) C.ok(false, `${char} ${id}: ${f}`);
       }
@@ -94,10 +96,14 @@ async function PLAY({ id, spec, other }) {
   // ---- to its end, watching its props
   const built0 = RS.emoteStats.built, forced0 = K.kitStats.forced, drift = {}, lips = {}, lipsMin = {}, near = {}, worn = {}, l0 = {};
   const sole0 = sole(), feet = {};
-  go(id); let t = 0;
+  // (something solid on his right, as big as a wardrobe: he's the one who has to go round it)
+  if (spec.wall) { const p = K.onFloor(em, spec.wall === 'R' ? -0.81 : 0.81, 0, -0.36), was = sb.c.room, box = { x0: p.x - 0.3, x1: p.x + 0.3, z0: p.z - 0.3, z1: p.z + 0.3, y1: p.y + 2 }; sb.c.room = { near: null, colliders: [], blockers: [box], bounds: null }; info.wall = spec.wall; go(id); step(2); sb.c.room = was; }
+  else go(id);
+  let t = spec.wall ? 2 * dt : 0;
   if (em.id !== id) { fails.push('it didn\'t start'); return { fails, info }; }
   while (em.active && t < 30) { step(); t += dt;
-    for (const [i, h] of (spec.hand || []).entries()) { const p = em.props[h.prop]; if (!p || t < h.from || t > h.to) continue; const M = handM(h.side); if (!M) continue; const w = wp(p);
+    for (const [i, h] of (spec.hand || []).entries()) { const p = em.props[h.prop]; if (!p || t < h.from || t > h.to) continue; const w = wp(p), off = (S) => { const M = handM(S); return M ? new T.Vector3().setFromMatrixPosition(M).distanceTo(w) : 9; };
+      if (h.side === 'near') { h.side = off('L') < off('R') ? 'L' : 'R'; info['hand_' + h.prop] = h.side; } const M = handM(h.side); if (!M) continue;
       if (!l0[i]) l0[i] = w.clone().applyMatrix4(M.clone().invert()); else drift[i] = Math.max(drift[i] || 0, l0[i].clone().applyMatrix4(M).distanceTo(w)); }
     for (const [i, m] of (spec.mouth || []).entries()) { const p = em.props[m.prop]; if (!p || t < m.from || t > m.to) continue; const d = wp(p, m.at).distanceTo(mouth()); lips[i] = Math.max(lips[i] || 0, d); lipsMin[i] = Math.min(lipsMin[i] ?? 9, d); }
     for (const [i, f] of (spec.feet || []).entries()) { if (t < f.from || t > f.to) continue; feet[i] = Math.max(feet[i] || 0, Math.abs(sole() - sole0)); }
