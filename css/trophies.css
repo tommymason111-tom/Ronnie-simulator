@@ -31,8 +31,25 @@
 .gc-sw i { position: absolute; right: 5px; top: 5px; } .gc-sw i.lk, .gc-sw i.ok { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: rgba(8,12,44,.82); box-shadow: 0 0 0 1px rgba(226,168,74,.6); } .gc-sw i.ok { background: linear-gradient(#fdf1d8, #eedbb2); } #lob .gc-sw i .ico { width: 15px; height: 15px; }
 .gc-t > b { flex: 1; display: grid; place-items: center; padding: 11px 4px 0; min-height: 41px; font: 700 13.5px/1.05 var(--tx); letter-spacing: -.01em; }
 .gc-p { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px; height: 21px; padding: 0 8px 5px; font: 700 13px/1 var(--tx); } .gc-p.on { display: block; padding: 3px 4px 0; color: #ffe3a8; } #lob .gc-t.on .gc-p.on { color: var(--deep); }
-.gc.wd .gc-in { flex-direction: row; gap: 16px; align-items: stretch; } .gc.wd .gc-a { flex: 1.15; min-width: 0; } .gc.wd .gc-st { max-height: none; min-height: 130px; flex-basis: 130px; } .gc.wd .gc-g { flex: 1; align-content: start; max-width: 520px; }
+.gc.wd .gc-in { flex-direction: row; gap: 16px; align-items: stretch; } .gc.wd .gc-a { flex: 1.15; min-width: 0; } .gc.wd .gc-st { max-height: none; min-height: 130px; flex-basis: 130px; } .gc.wd .gc-g { flex: 1; align-content: start; max-width: 520px; grid-auto-rows: max-content; overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain; margin: -4px; padding: 4px; } .gc-g::-webkit-scrollbar { display: none; } .gc.wd:not(.all) .gc-in { overflow: hidden; }
 #lob:not(.low) .gc.wd .gc-sw { height: 84px; }
+
+/* one camo on all the guns, each with its numbers as the shop in Search & Destroy has them (js/sndui.js .st: the same bars) */
+.gc-top { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 0 calc(14px + var(--sr)) 9px calc(14px + var(--sl)); }
+#lob .gc-pk { display: flex; align-items: center; gap: 6px; min-height: 86px; padding: 5px 6px; } .gc-pk .gc-hd { flex: 1; min-width: 0; } #lob .gc-pk .rb { flex: none; }
+.gc-ss { display: flex; gap: 7px; overflow-x: auto; scrollbar-width: none; padding: 3px; margin: 0 -3px; min-width: 0; } .gc-ss::-webkit-scrollbar { display: none; }
+#lob .gc-s { flex: none; width: 52px; height: 40px; padding: 0; border-radius: 10px; overflow: hidden; border: 1.5px solid rgba(226,168,74,.45); background: #16226a; box-shadow: 0 0 0 1px var(--ink); } #lob .gc-s.sel { border-color: #ffe2a0; box-shadow: 0 0 0 1px var(--ink), 0 0 0 3px rgba(255,214,130,.8); }
+.gc-s canvas { width: 100%; height: 100%; display: block; }
+.gc.all .gc-in { display: block; touch-action: pan-y; } .gc-al { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 9px; }
+#lob .gc-o { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 8px 12px 10px 10px; border-radius: 14px; text-align: left; color: var(--cream); border: 1.5px solid rgba(160,182,255,.28); background: linear-gradient(rgba(28,44,128,.86), rgba(12,18,66,.9)); box-shadow: 0 0 0 1px var(--ink), 0 3px 7px rgba(3,4,22,.35); transition: transform .08s; content-visibility: auto; contain-intrinsic-size: auto 156px; }
+#lob .gc-o:active { transform: scale(.985); } #lob .gc-o.on { border-color: #ffe2a0; box-shadow: 0 0 0 1px var(--ink), 0 0 0 3px rgba(255,214,130,.5); }
+.gc-oh { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 22px; } .gc-oh b { font: 400 15.5px/1.1 var(--hd); text-shadow: 0 1.5px 0 rgba(6,8,32,.7); }
+#lob .gc-oh i { display: flex; align-items: center; gap: 4px; font: 700 13px/1 var(--tx); padding: 4px 8px; border-radius: 8px; background: rgba(8,12,44,.7); color: #ffd980; box-shadow: 0 0 0 1px rgba(226,168,74,.45); white-space: nowrap; } #lob .gc-oh i.on { background: linear-gradient(#e8b04a, #b87418); color: var(--deep); } #lob .gc-oh i.new { background: #c8283c; color: #fff; } #lob .gc-oh i.lk { color: #d5dcf8; } #lob .gc-oh .ico { width: 13px; height: 13px; }
+.gc-ob { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 11px; align-items: center; }
+.gc-ob canvas { display: block; width: 100%; aspect-ratio: 17 / 11; opacity: 0; transition: opacity .18s; border-radius: 12px; background: radial-gradient(ellipse 60% 56% at 50% 50%, rgba(255,214,130,.26), rgba(90,120,230,.12) 60%, transparent 76%); } .gc-o.in .gc-ob canvas { opacity: 1; }
+.gc-nu { display: grid; grid-template-columns: 1fr auto; gap: 0 6px; font: 600 13px/15px var(--tx); color: var(--soft); } .gc-nu em { font-style: normal; font-weight: 700; color: #fff; white-space: nowrap; font-variant-numeric: tabular-nums; text-align: right; }
+.gc-nu s { grid-column: 1 / -1; display: block; height: 5px; margin: 1px 0 3px; border-radius: 3px; background: rgba(255,255,255,.12); overflow: hidden; text-decoration: none; } .gc-nu u { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #d99a2b, #f0b440 70%, #ffd27a); transform: scaleX(0); transform-origin: 0 50%; transition: transform .3s cubic-bezier(.2,.8,.2,1); }
+.gc.wd.all .gc-top { flex-direction: row; align-items: center; gap: 14px; } .gc.wd.all .gc-pk { flex: 0 1 430px; min-height: 74px; } .gc.wd .gc-ss { flex: 1 1 0; }
 
 /* ---- the trophies */
 #lob .tr-top { padding: 11px 14px 12px; } #lob .tr-top h2 { font-size: 20px; margin-bottom: 7px; } #lob .tr-top > .pb { height: 10px; }

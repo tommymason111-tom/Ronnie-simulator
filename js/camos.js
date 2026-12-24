@@ -39,19 +39,19 @@ export const pickCamo = (gun, id) => putOn(gun, CAMO[id] ? id : null);
 export const camoOk = (id) => typeof id === 'string' && CAMO[id] ? id : null;      // (one that came over the network)
 
 // (a picture's name: the camo's, except Ronnie's, a different food on every gun)
-const keyOf = (id, gun) => id === 'cheese' ? id + ':' + (GUN_IDS.includes(gun) ? gun : id) : id;
-const asked = new Map(), mine = () => new Set(GUN_IDS.map(g => myCamo(g) && keyOf(myCamo(g), g))); let ART = null, ADD = null;
+export const camoKey = (id, gun) => id === 'cheese' ? id + ':' + (GUN_IDS.includes(gun) ? gun : id) : id;
+const asked = new Map(), mine = () => new Set(GUN_IDS.map(g => myCamo(g) && camoKey(myCamo(g), g))); let ART = null, ADD = null;
 export const camoSwatch = (id, gun) => ART && CAMO[id] ? ART.camoSwatch(id, CAMO[id].look, gun) : null;
 export function camoAhead(id, gun) {
-  if (!CAMO[id]) return Promise.resolve(false); const k = keyOf(id, gun); let p = asked.get(k); if (p) return p;
+  if (!CAMO[id]) return Promise.resolve(false); const k = camoKey(id, gun); let p = asked.get(k); if (p) return p;
   p = Promise.all([import('./camoart.js'), import('./camoaddons.js')]).then(([A, B]) => { ART = A; ADD = B; setCamoArt(k, { w: A.CW, h: A.CH, ...A.camoArt(id, gun) }, CAMO[id].look); return true; }).catch((e) => { asked.delete(k); console.warn('camo', k, e); return false; });
   asked.set(k, p); return p;
 }
-// the locker's shut (js/camopage.js): the pictures of the ones not on any of your guns go
-export function camosTidy() { const on = mine(); if (ART) ART.tidySwatches(on); for (const [k, p] of [...asked]) if (!on.has(k)) { asked.delete(k); p.then(() => { if (!asked.has(k) && !mine().has(k)) dropCamoArt(k); }); } if (ADD) ADD.addonSweep(1); }
+// the pictures of the ones not on any of your guns go (keep: bar these, by camoKey), as another's looked at in the locker and as it's shut (js/camopage.js)
+export function camosTidy(keep = []) { const on = mine(); for (const k of keep) on.add(k); if (ART) ART.tidySwatches(mine()); for (const [k, p] of [...asked]) if (!on.has(k)) { asked.delete(k); p.then(() => { if (!asked.has(k)) dropCamoArt(k); }); } if (ADD) ADD.addonSweep(1); }
 export const camoPicture = async (id, gun) => { if (!ART) ART = await import('./camoart.js'); return camoSwatch(id, gun); };      // (its flat picture, whether or not a gun's wearing it)
 export function wearCamo(g, id) {
-  const U = g.userData, on = CAMO[id] ? id : null, lens = U.lens || ((m) => m); if ((U.camo || null) === on) return g; U.camo = on; const k = on && keyOf(on, U.gun);
+  const U = g.userData, on = CAMO[id] ? id : null, lens = U.lens || ((m) => m); if ((U.camo || null) === on) return g; U.camo = on; const k = on && camoKey(on, U.gun);
   const m = lens(on ? camoMaterial(k) : wpnMaterial()); for (const p in U.parts || {}) if (U.parts[p]) U.parts[p].material = m;
   if (U.addon) { ADD.addonOff(U.addon); U.addon = null; } U.dressed = on ? camoAhead(on, U.gun).then(() => stand(g, on)) : null; if (on && ADD && ADD.addonHere(on, U.gun)) hang(g, on); return g;
 }
