@@ -2,6 +2,7 @@
 // same line-up and the same match, each in a shirt of their own on opposite sides; both screens agree on the score, the clock and
 // (near enough) the ball; the joiner's stick moves the joiner's man on the host's screen; a goal's a goal on both. Then the host
 // leaves mid-match: the joiner takes it over and it plays on from the same score. SHOTS=dir keeps pictures
+import fs from 'fs';
 import { launch, newPage, sleep, checker } from './lib/game.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';
 import { ev, openMenu, hostRoom, joinRoom, readyUp, pickGame, tapIn, freeRun } from './lib/room.mjs';
@@ -9,6 +10,8 @@ const SHOTS = process.env.SHOTS || '';
 const look = (p) => ev(p, () => { const f = window.RS && RS.director && RS.director.fives, m = f && f.match; return f ? { st: f.state, me: f.me, side: f.side, host: f.host, ph: m && m.phase, t: m && +m.t.toFixed(2), clock: m && +m.clock.toFixed(1), score: m && m.score.slice(), ids: m && m.men.map(q => q.id).join(), ball: m && [m.ball.x, m.ball.z].map(v => +v.toFixed(2)), men: m && m.men.map(q => [+q.x.toFixed(2), +q.z.toFixed(2)]) } : null; }).catch(e => ({ err: String(e).slice(0, 80) }));
 const till = (p, f, a, t = 60000) => p.waitForFunction(f, a, { timeout: t, polling: 200 }).then(() => true, () => false);
 export default async function () {
+  // (nothing in the mode's own class written over, or there twice: `late` was a method and then a number too, and every frame that asked for it failed, in a room only)
+  { const src = fs.readFileSync(new URL('../js/fives/index.js', import.meta.url), 'utf8'), M = [...src.matchAll(/^  (?:get |\*)?(\w+)\([^)]*\) \{/gm)].map(m => m[1]), W = new Set([...src.matchAll(/this\.(\w+)\s*=(?!=)/g)].map(m => m[1])), bad = M.filter((n, i) => W.has(n) || M.indexOf(n) !== i); if (bad.length) return [`js/fives/index.js has two things called ${bad}`]; }
   const C = checker('fivesroom'), host = await startRoomHost(), b = await launch(); let H, G;
   try {
     [H, G] = await Promise.all([newPage(b, { width: 390, height: 844, mobile: true }), newPage(b, { width: 390, height: 844, mobile: true })]);
@@ -24,6 +27,8 @@ export default async function () {
     const on = await Promise.all([H, G].map(p => till(p, () => { const f = RS.director.fives; return f && f.state === 'match' && f.match.phase === 'play'; }, null, 60000))); C.ok(on[0] && on[1], `they aren't both playing: ${JSON.stringify([await look(H), await look(G)])}`); if (!on[0] || !on[1]) return C.fails;
     await sleep(1500); const [a, c] = await Promise.all([look(H), look(G)]); C.ok(a.ids === c.ids, `not the same ten: ${a.ids} / ${c.ids}`); for (const p of [H, G]) { const o = await ev(p, () => { const f = RS.director.fives, o = f.info_.opts; return [o.mins, o.level, o.rain, o.scran, o.dusk, f.match.len].join(); }); C.ok(o === '2,3,true,false,true,60', `${p === H ? 'the host' : 'the joiner'}'s match was given ${o}`); } C.ok(a.me >= 0 && c.me >= 0 && a.side !== c.side, `their shirts: ${a.me} and ${c.me}`); C.ok(Math.abs(a.clock - c.clock) < 1.2, `the clocks: ${a.clock} / ${c.clock}`);
     if (SHOTS) for (const [n, p] of [['host', H], ['guest', G]]) await p.screenshot({ path: `${SHOTS}/fivesroom_${n}.png` });
+    // not one frame of it fails (freeRun hides them), and somebody who comes in late has a bot's shirt within a couple of seconds
+    { const o = await ev(H, async () => { const f = RS.director.fives, up = f.update, bad = []; f.update = function (dt) { try { return up.call(f, dt); } catch (e) { bad.push(String(e)); } }; const pl = f.g.net.players; pl.set('late1', { id: 'late1', name: 'LATE', char: 'ben' }); await new Promise(r => setTimeout(r, 2600)); const k = f.N.shirts.indexOf('late1'), n = k >= 0 && f.info_.names[k]; pl.delete('late1'); if (k >= 0) f.N.wear(k, null); await new Promise(r => setTimeout(r, 1600)); delete f.update; return [bad.length, bad[0] || '', k >= 1, n, k >= 0 && f.info_.names[k]]; }); C.ok(o[0] === 0 && o[2] && o[3] === 'LATE' && o[4] === null, `in a room match: ${o[0]} frames failed (${o[1]}), the latecomer's shirt: ${o[2]}, ${o[3]}; gone again, it's called ${o[4]}`); }
     // the ball on both screens, a few looks: the joiner's a moment behind, never somewhere else altogether
     const d = []; for (let i = 0; i < 6; i++) { const [x, y] = await Promise.all([look(H), look(G)]); d.push(Math.hypot(x.ball[0] - y.ball[0], x.ball[1] - y.ball[1])); await sleep(350); } d.sort((x, y) => x - y); C.ok(d[2] < 4, `the ball's ${d.map(v => v.toFixed(1)).join(', ')} m apart on the two screens`);
     // the joiner's stick: held one way, their man goes that way on the host's screen
