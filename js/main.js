@@ -39,7 +39,7 @@ import { SQUAD } from './squad.js';
 import { modelFor } from './rig.js';
 import { buildGarden } from './levels/garden.js';
 import { buildPlan, MapView } from './minimap.js';
-import { late, breath } from './breath.js';
+import { late, breath, hurry } from './breath.js';
 import { takeOn, letOff } from './crew.js';
 import { Net, newCode } from './net.js';
 import { MPSync } from './mpsync.js';
@@ -136,8 +136,9 @@ window.__memNet = (room, place) => {
   // wait for the start screen: where are we playing, and what mode?
   const SEL = await (window.ronnieMenu || Promise.resolve({ place: 'pub', mode: 'everyone' }));
   const left = new Promise(r => { GAME.left = r; }); window.__crashGame = ++GAME.n; MEMNET.games++; MEMNET.places.add(SEL.place); GAME.busy = true;      // (busy: from its loading to its end)
+  hurry(true);      // (nobody's touching anything till it's in: hideLoading ends it)
   try { await runGame(SEL); }
-  catch (e) { letOff(); { const n = window.ronnieMP && window.ronnieMP.net; if (n && n.release) n.release(); } if (e && e.no3d) return; console.error('game', e); try { window.__crash && window.__crash('caught', e, { where: 'starting the game' }); } catch (er) {} try { window.__life.end(); } catch (er) {}
+  catch (e) { hurry(false); letOff(); { const n = window.ronnieMP && window.ronnieMP.net; if (n && n.release) n.release(); } if (e && e.no3d) return; console.error('game', e); try { window.__crash && window.__crash('caught', e, { where: 'starting the game' }); } catch (er) {} try { window.__life.end(); } catch (er) {}
     // (it broke while it was being built: the loading screen's still up, so the page starts again behind it, into the same game. Never again and again)
     let again = false; try { again = sessionStorage.getItem('rs_buildfail') === SEL.place + '/' + SEL.mode; sessionStorage.setItem('rs_buildfail', SEL.place + '/' + SEL.mode); } catch (er) {}
     // (in a room, back into the room and its game, not on your own: the owner's iPhone, in a room of two, was put out of it
@@ -1597,7 +1598,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && pla
 
 // the loading screen goes once the first frame of the level has been drawn
 let loadShown = true;
-function hideLoading() { window.__crashStep = 'playing ' + (director.fullMode || director.mode || ''); net.loading = 0;      /* (loaded: its pings stop saying so, net.js) */ try { sessionStorage.removeItem('rs_back'); } catch (e) {}      /* (back in the game after the phone closed it: index.html) */ if (!loadShown) return; loadShown = false; if (SEL.mode === 'snd') loadSfx('guns');      /* (the guns' sounds asked for the moment loading's done, not at PLAY: on 4G the last of them came after GO) */ const ls = document.getElementById('loadscreen'); if (ls && ls.classList.contains('on')) { window.__ls && window.__ls('go'); setTimeout(() => { ls.classList.add('fade'); setTimeout(() => ls.classList.remove('on', 'fade'), 320); }, 220); } }
+function hideLoading() { hurry(false); window.__crashStep = 'playing ' + (director.fullMode || director.mode || ''); net.loading = 0;      /* (loaded: its pings stop saying so, net.js) */ try { sessionStorage.removeItem('rs_back'); } catch (e) {}      /* (back in the game after the phone closed it: index.html) */ if (!loadShown) return; loadShown = false; if (SEL.mode === 'snd') loadSfx('guns');      /* (the guns' sounds asked for the moment loading's done, not at PLAY: on 4G the last of them came after GO) */ const ls = document.getElementById('loadscreen'); if (ls && ls.classList.contains('on')) { window.__ls && window.__ls('go'); setTimeout(() => { ls.classList.add('fade'); setTimeout(() => ls.classList.remove('on', 'fade'), 320); }, 220); } }
 const menuCam = new THREE.PerspectiveCamera(70, 1, 0.05, 40), menuShot = { t: 0, yaw: 0, dir: 1 };
 // ---------------- the pause menu in the headset ----------------
 // The phone's pause menu, drawn on a panel that floats in front of you: point a controller (or your hand) at a
@@ -2934,7 +2935,7 @@ function exitGame(to = 'title', o = {}) {
     const all = []; scene.traverse(x => all.push(x)); for (const x of all) if (x !== scene) x.removeFromParent(); scene.background = null; scene.environment = null; renderer.renderLists.dispose(); });
   step('canvas', () => { renderer.domElement.style.display = 'none'; });
   step('page', () => { window.__lastLife = window.__life.end(); });
-  GAME.exit = null; GAME.busy = false; window.__gameOn = false;
+  GAME.exit = null; GAME.busy = false; hurry(false); window.__gameOn = false;
   step('menu', () => { if (window.__menuBack) window.__menuBack(to, o); });
   if (GAME.left) GAME.left();
   GAME.clear = sweepUp(300);      // (once this one's really over: nothing above still has hold of it)

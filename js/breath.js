@@ -9,14 +9,16 @@
 // eighth turn is a timer all the same, so a browser that serves messages first can't starve everything else.
 // How long to work between two turns goes by what the last ones cost (2.31.486): a turn can take a slow machine far longer
 // than the 24 ms of work it came after, and a place took 6 minutes and more to make in 5,000 turns (two games on one
-// GitHub machine; live's took 3 to 4 in one go). So: three times what a turn costs, never under SLICE, never over MOST.
+// GitHub machine; live's took 3 to 4 in one go). So, behind a game's loading screen (hurry:
+// main.js): three times what a turn costs, never under SLICE, never over MOST. Anywhere else (the menus): SLICE.
 const SLICE = 24, MOST = 250;
-let since = 0, n = 0, wait = null, slice = SLICE;
+let since = 0, n = 0, wait = null, slice = SLICE, quick = false;
+export const hurry = (on) => { quick = on; slice = SLICE; };
 const port = typeof MessageChannel !== 'undefined' ? (() => { const c = new MessageChannel(); c.port1.onmessage = () => { const w = wait; wait = null; if (w) for (const r of w) r(); }; return c.port2; })() : null;
 export const late = () => performance.now() - since > slice;
 export function breath() {
   if (typeof window !== 'undefined' && window.__noBreath) return Promise.resolve();      // (a test comparing the build with itself: nothing else gets in between)
-  const t = performance.now(); return new Promise(r => { if (!port || ++n % 8 === 0) setTimeout(r, 0); else if (wait) wait.push(r); else { wait = [r]; port.postMessage(0); } }).then(() => { since = performance.now(); slice = Math.min(MOST, Math.max(SLICE, slice * 0.8, (since - t) * 3)); });
+  const t = performance.now(); return new Promise(r => { if (!port || ++n % 8 === 0) setTimeout(r, 0); else if (wait) wait.push(r); else { wait = [r]; port.postMessage(0); } }).then(() => { since = performance.now(); if (quick) slice = Math.min(MOST, Math.max(SLICE, slice * 0.8, (since - t) * 3)); });
 }
 // a list gone through with turns in between
 export async function each(list, f) { for (let i = 0; i < list.length; i++) { if (late()) await breath(); f(list[i], i); } }
