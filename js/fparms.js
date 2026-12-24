@@ -541,7 +541,8 @@ export class FPArms {
   }
   // (the game's over: its world let go of. The arms themselves are kept for the next one. Held here, every level played
   // stayed in memory after you'd left it, on the graphics chip too: tests/noreload.test.mjs NR=mem)
-  release() { this.hide(); if (this.root) this.root.removeFromParent(); this.want = { L: null, R: null }; this.scene = this.camera = null; }
+  release() { this.hide(); if (this.root) this.root.removeFromParent(); this.want = { L: null, R: null }; this.scene = this.camera = null; if (this.shows) this.shows.length = 0;
+    for (let i = QUEUE.length - 1; i >= 0; i--) if (!/^sd:/.test(QUEUE[i].grip.key)) QUEUE.splice(i, 1); }      // (and holds still to be worked out on that game's own things (fphand.js handsOver): asked for again in the next. S&D's guns are the same ones every game)
   dispose() { for (const b of this.bodies.values()) b.dispose(); this.bodies.clear(); this.body = null; if (this.root) this.root.removeFromParent(); }
 }
 // a grip: a thing's own mesh (surf() builds a copy of it in the grip's frame), a hold (grips.js spec) and a key

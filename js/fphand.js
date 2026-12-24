@@ -146,6 +146,10 @@ export function flatHand(P, ch, off, dt = 1 / 60, items = null) {
   if (lensOK) fpArms.carry('R', o, wa, at, 0, true);
   return true;
 }
+// A GAME'S OVER (main.js exitGame): nothing in here holds on to its things. What was waiting to be fitted is the last game's food, taken to
+// bits: its close-ups were kept into the next game (17 of them, in Search & Destroy, which had just let go of them all: 2026-12-24), and
+// a hold worked out from it then would be none at all. The next game's own are looked at as they turn up; what's been fitted is kept (KNOWN, fparms.js FITS)
+export function handsOver() { unlens(); H.it = H.grip = H.okFor = H.w = H.from = null; H.scan = 0; SEEN.clear(); PEND.length = 0; for (const m of [GRIPS, SIZE, GG, OG]) m.clear(); }
 flatHand.state = H;      // (for tests: what it's holding, how far its grip's closed, the hand it asked for, how much smaller it's shown)
 
 // A GUN IN YOUR HANDS outside Search & Destroy (Prop Hunt's seeker gun): where the game has it (a camera child: its
