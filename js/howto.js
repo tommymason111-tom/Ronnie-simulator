@@ -1586,6 +1586,17 @@ function car(g, x, y, col, s = 1, o = {}) {
   g.restore();
 }
 const PLACE_ART = {
+  // THE CAGE: the sky, the lights, the fence, a goal
+  cage(g) {
+    const sk = g.createLinearGradient(0, 0, 0, 120); sk.addColorStop(0, '#10123f'); sk.addColorStop(1, '#6a3f8a'); g.fillStyle = sk; g.fillRect(-20, -40, 360, 170); g.fillStyle = '#fff'; for (let i = 0; i < 26; i++) g.fillRect((i * 53) % 320, (i * 29) % 60, 1.2, 1.2);
+    for (const x of [26, 294]) { const l = g.createRadialGradient(x, 26, 2, x, 26, 46); l.addColorStop(0, 'rgba(255,246,205,0.95)'); l.addColorStop(1, 'rgba(255,240,180,0)'); g.fillStyle = l; g.fillRect(x - 46, -20, 92, 92); g.strokeStyle = '#8f97b8'; g.lineWidth = 3; g.beginPath(); g.moveTo(x, 28); g.lineTo(x, 122); g.stroke(); g.fillStyle = '#fffbe6'; g.strokeStyle = '#14101f'; g.lineWidth = 1.6; g.fillRect(x - 13, 18, 26, 13); g.strokeRect(x - 13, 18, 26, 13); }
+    g.strokeStyle = 'rgba(200,210,240,0.45)'; g.lineWidth = 0.7; g.beginPath(); for (let x = -60; x < 330; x += 7) { g.moveTo(x, 58); g.lineTo(x + 60, 118); g.moveTo(x + 60, 58); g.lineTo(x, 118); } g.stroke(); g.strokeStyle = '#8b95bd'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(-20, 58); g.lineTo(340, 58); for (let x = 0; x <= 320; x += 40) { g.moveTo(x, 58); g.lineTo(x, 118); } g.stroke();
+    const bd = [['#0f5a3a', -20, 70], ['#f6efe0', 50, 58], ['#2a49b4', 212, 58], ['#ffd21c', 270, 70]]; for (const [c, x, w] of bd) { g.fillStyle = c; g.fillRect(x, 108, w, 17); g.strokeStyle = '#14101f'; g.lineWidth = 1.4; g.strokeRect(x, 108, w, 17); }
+    const t = g.createLinearGradient(0, 124, 0, 200); t.addColorStop(0, '#2c8a43'); t.addColorStop(1, '#1c6a37'); g.fillStyle = t; g.fillRect(-20, 124, 360, 90); g.strokeStyle = '#fff'; g.lineWidth = 2.2; g.beginPath(); g.moveTo(-20, 126); g.lineTo(340, 126); g.moveTo(92, 126); g.ellipse(160, 126, 68, 26, 0, Math.PI, 0, true); g.stroke();
+    g.fillStyle = 'rgba(12,24,44,0.55)'; g.fillRect(118, 80, 84, 45); g.strokeStyle = 'rgba(238,242,255,0.75)'; g.lineWidth = 0.7; g.beginPath(); for (let x = 118; x <= 202; x += 6) { g.moveTo(x, 80); g.lineTo(x, 125); } for (let y = 84; y < 125; y += 6) { g.moveTo(118, y); g.lineTo(202, y); } g.stroke(); g.strokeStyle = '#14101f'; g.lineWidth = 5.4; g.strokeRect(118, 80, 84, 60 - 13); g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.moveTo(118, 127); g.lineTo(118, 80); g.lineTo(202, 80); g.lineTo(202, 127); g.stroke();
+    g.fillStyle = '#2b8641'; g.fillRect(110, 128, 100, 3); g.fillStyle = '#ffd21c'; g.strokeStyle = '#14101f'; g.lineWidth = 1.6; g.fillRect(128, 62, 64, 14); g.strokeRect(128, 62, 64, 14); g.fillStyle = '#14101f'; g.font = '900 9px "Arial Black", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('THE CAGE', 160, 69.5);
+    g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.ellipse(162, 183, 13, 3.4, 0, 0, 7); g.fill(); emoji(g, '\uE08E', 160, 172, 22);
+  },
   // THE OYSTERFLEET from its car park: black weatherboarding over a brick ground floor, orange tiled roofs, the gold lettering
   // on the boards, the little maroon "O Hotel & Pub" porch with flower barrels, the long wing to the right with its row of
   // white windows, and the maroon sign out by the road
