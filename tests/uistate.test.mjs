@@ -165,7 +165,7 @@ export default async function () {
         C.ok(ew.st === 'emote-select', `${n}: RSUI's state with the emote wheel open is ${ew.st}`);
         C.ok(ew.eat === false, `${n}: EAT took a press under the emote wheel`);
         C.ok(ew.own === true, `${n}: the emote button (its own) didn't take a press with the wheel open`);
-        await sleep(450);
+        await ev(() => window.RSUI.state); await sleep(450);      // (it's told the wheel's shut now: a slow machine's next frame can be later than that)
         // the room's list (a pop-up from the room chip): a tap outside closes it and presses nothing else
         if (await ev(() => !!document.getElementById('roster-pop'))) {
           await ev(() => document.getElementById('roster-pop').classList.add('on'));
