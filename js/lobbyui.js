@@ -84,7 +84,10 @@
 
   // ---------------------------------------------------------------- bits of page
   // the game's own logo: letters stacked on brass, with a bite out of the O. px: how tall RONNIE's letters are
-  const logo = (px, top) => `<div class="lgo" role="img" aria-label="Ronnie Simulator" style="top:${top}px;font-size:${px}px;--u:${(px / 75).toFixed(4)}px">${['RONNIE', 'SIMULATOR'].map((w, k) => `<span class="l${k + 1}" aria-hidden="true">${[...w].map(c => `<i>${c}</i>`).join('')}</span>`).join('')}</div>`;
+  const logo = (px, top) => `<div class="lgo" role="img" aria-label="Ronnie Simulator" style="top:${top}px;font-size:${px}px;--u:${(px / 75).toFixed(4)}px">${['RONNIE', 'SIMULATOR'].map((w, k) => `<span class="l${k + 1}" aria-hidden="true">${[...w].map((c, q) => `<i${eatenAs(q + k * 6)}>${c}</i>`).join('')}</span>`).join('')}</div>`;
+  // (what's been eaten of the sign, a count for each of its fifteen letters: kept here, so the lobby being drawn again doesn't put it back. Further down: nibble)
+  const EAT = Array(15).fill(0), BITES = [[[74, 22, 0.24], [88, 42, 0.18], [58, 8, 0.17], [22, 66, 0.27], [44, 84, 0.22], [12, 44, 0.16]], [[20, 20, 0.25], [8, 42, 0.17], [38, 8, 0.18], [80, 72, 0.26], [60, 88, 0.2], [92, 52, 0.15]], [[50, 10, 0.26], [28, 6, 0.16], [72, 10, 0.17], [16, 80, 0.23], [34, 92, 0.18], [86, 60, 0.18]], [[84, 78, 0.27], [66, 92, 0.18], [92, 56, 0.17], [14, 28, 0.22], [30, 12, 0.18], [6, 50, 0.14]]];
+  const full = (q) => (q < 6 ? 2 : 1), biteOf = (q) => BITES[(q * 7 + 3) % 4].map(([x, y, e]) => `radial-gradient(circle at ${x}% ${y}%,#0000 ${e}em,#000 calc(${e}em + 1px))`).join(), eatenAs = (q) => (!EAT[q] ? '' : EAT[q] < full(q) ? ` class="bit" style="--m:${biteOf(q)}"` : ' class="ate"');
   const por = (k, src) => `<span class="por"><img src="${src || face(k)}" alt="" draggable="false"></span>`;
   // (the photo they uploaded, or a drawn face they picked. The server gives everyone the drawn face of who they play as until they pick one: their real face goes up instead)
   const picOf = (pic, id, c) => (F() && pic && pic !== 'ink:' + c && pic !== 'ink:' + (c === 'aidan' ? 'aidano' : c) ? F().picSrc(pic, id, c) : '');
@@ -135,7 +138,7 @@
       return `<div class="pg home${S.dance ? ' dancing' : ''}">${street(streetPl())}
       <div class="hd"><button type="button" class="me ${n.length > 11 ? 'lng' : ''}" data-a="go:pro" aria-label="${esc(n)}. Your profile">${porOf(me())}<span>${esc(n)}</span></button><span class="sp"></span>${bell ? rb('bell', 'bell', 'Notifications', badge(F().unread())) : ''}${rb('people', 'ov:lobby', 'Who is in the lobby', badge(all().length, 'lob-n'))}${rb('gear', 'settings', 'Settings')}</div>
       ${logo(px, top)}<div class="side l"${sdt}>${sideL()}</div><div class="side r"${sdt}>${sideR()}</div>
-      <div id="crowd"></div><button type="button" id="lob-more" data-a="ov:lobby" style="top:${S.low ? 52 : top + lh - 4}px" hidden></button>${deck()}${nav()}</div>`;
+      <div id="crowd"></div><button type="button" id="lob-more" data-a="ov:lobby" style="top:${S.low ? 52 : Math.round(top + px * 1.72 + 4)}px" hidden></button>${deck()}${nav()}</div>`;
     },
     games() {
       const L = gamesHere(), p = picked(), cur = p ? C.cardOf(p.mode) : '', guest = inRoom() && !boss();
@@ -558,25 +561,23 @@
   const fr = () => { if (!S.on) return; if (S.pg === 'home') { const b = $('.hd [data-a="bell"]', pgs), on = F() && F().state.avail === true; if (!!b !== !!on) { redraw(); return; } if (b) { const e = $('em', b), n = F().unread(); e.hidden = !n; e.textContent = n > 9 ? '9+' : n; } } if (S.ov && /^(lobby|invite)$/.test(S.ov.t)) drawOv(); };
   addEventListener('rs-friends', easy('friends', fr));
 
-  // THE SIGN'S EDIBLE (the owner, 2026-12-24): each tap takes a bite out of the letter nearest it (two for RONNIE's, one for
-  // SIMULATOR's). All gone: a burp, it pops back, and it can't be done again for 3 s. (Drawn on the letters themselves: a
-  // redraw that leaves the sign alone, patch(), leaves the bites too; one that makes it afresh, it's whole again)
-  const BITE = [[74, 22, 0.24], [88, 42, 0.18], [58, 8, 0.17], [22, 66, 0.27], [44, 84, 0.22], [12, 44, 0.16]]; let signRest = 0;
+  // THE SIGN'S EDIBLE (the owner, 2026-12-24): a tap anywhere on it takes a bite out of some letter or other (two for RONNIE's, one
+  // for SIMULATOR's: 21 to finish it). All gone, and only then: a burp, it pops back, and it can't be done again for 3 s
+  let signRest = 0;
   const eatSnd = (n) => import('./audio.js').then(A => { try { A.initAudio(); A.sfx(n, null, 0.8); } catch (e) {} }).catch(() => {});
-  function nibble(ev) {
-    const lg = $('.lgo', pgs), now = performance.now(); if (!lg || now < signRest) return;
-    const left = $$('i', lg).filter(i => !i.classList.contains('ate')); if (!left.length) return;
-    const far = (i) => { const r = i.getBoundingClientRect(); return Math.hypot(r.left + r.width / 2 - ev.clientX, r.top + r.height / 2 - ev.clientY); };
-    const i = left.reduce((a, b) => far(b) < far(a) ? b : a), big = !!i.closest('.l1'), n = (+i.dataset.n || 0) + 1, r = i.getBoundingClientRect(); i.dataset.n = n;
-    if (n < (big ? 2 : 1)) { i.classList.add('bit'); i.style.setProperty('--m', BITE.map(([x, y, e]) => `radial-gradient(circle at ${x}% ${y}%,#0000 ${e}em,#000 calc(${e}em + 1px))`).join()); } else i.classList.add('ate');
+  function nibble() {
+    const letters = $$('.lgo i', pgs), left = EAT.map((n, q) => q).filter(q => EAT[q] < full(q)); if (letters.length !== 15 || !left.length || performance.now() < signRest) return;
+    const q = left[Math.floor(Math.random() * left.length)], i = letters[q], big = q < 6, r = i.getBoundingClientRect(), gone = ++EAT[q] >= full(q), last = gone && left.length === 1;
+    i.classList.toggle('bit', !gone); i.classList.toggle('ate', gone); if (!gone) i.style.setProperty('--m', biteOf(q));
     if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) {}
-    const last = left.length === 1 && i.classList.contains('ate'); eatSnd(last ? 'burp' : big ? 'chomp' : 'munch');
+    eatSnd(last ? 'burp' : big ? 'chomp' : 'munch');
     if (!calm) { const o = lob.getBoundingClientRect(), k = o.width / (lob.offsetWidth || 1) || 1; for (let c = 0; c < 7; c++) { const d = document.createElement('span'), z = 3 + Math.random() * 5, a = Math.random() * 6.28, f = 18 + Math.random() * 34; d.className = 'crumb'; d.style.cssText = `left:${(r.left + r.width / 2 - o.left) / k}px;top:${(r.top + r.height * 0.55 - o.top) / k}px;width:${z}px;height:${z}px;background:${big && c % 2 ? '#f6e7c8' : c % 3 ? '#f0b440' : '#b07f22'}`; lob.append(d);
       d.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${Math.cos(a) * f}px,${Math.sin(a) * f * 0.6 - 10}px)`, opacity: 1, offset: 0.4 }, { transform: `translate(${Math.cos(a) * f * 1.4}px,${70 + Math.random() * 50}px) rotate(200deg)`, opacity: 0 }], { duration: 620 + Math.random() * 260, easing: 'ease-out' }).onfinish = () => d.remove(); } }
-    if (!last) return; signRest = now + 700 + 3000;
-    setTimeout(() => { $$('i', lg).forEach((e, q) => { e.classList.remove('bit', 'ate'); e.style.removeProperty('--m'); delete e.dataset.n; if (!calm) e.animate([{ transform: 'scale(0)' }, { transform: 'scale(1.25)', offset: 0.6 }, { transform: 'none' }], { duration: 380, delay: q * 22, easing: 'ease-out', fill: 'backwards' }); }); eatSnd('ready'); }, 700);
+    if (!last) return; signRest = performance.now() + 700 + 3000;
+    setTimeout(() => { EAT.fill(0); $$('.lgo i', pgs).forEach((e, n) => { e.classList.remove('bit', 'ate'); e.style.removeProperty('--m'); if (!calm) e.animate([{ transform: 'scale(0)' }, { transform: 'scale(1.25)', offset: 0.6 }, { transform: 'none' }], { duration: 380, delay: n * 22, easing: 'ease-out', fill: 'backwards' }); }); if (S.on && S.pg === 'home') eatSnd('ready'); }, 700);
   }
-  lob.addEventListener('pointerdown', (ev) => { if (ev.target.closest && ev.target.closest('.lgo i')) nibble(ev); });
+  // (anywhere on it: between the letters, and where one's been eaten, as well. A button or a notice on top of it is still itself)
+  lob.addEventListener('pointerdown', (ev) => { const T = ev.target; if (S.pg !== 'home' || S.ov || (T.closest && T.closest('button, a, input, .toast, .bub, .ovl'))) return; for (const l of $$('.lgo > span', pgs)) { const a = l.firstElementChild.getBoundingClientRect(), b = l.lastElementChild.getBoundingClientRect(); if (ev.clientX > a.left - 12 && ev.clientX < b.right + 12 && ev.clientY > a.top - 10 && ev.clientY < a.bottom + 14) { nibble(); return; } } });
 
   // ---------------------------------------------------------------- what the buttons do (data-a="what:with")
   const need = async (f) => { const t = await f(); toast(t === 'sent' ? 'Invite sent' : t && !/^https?:/.test(t) ? t : t || ''); };
