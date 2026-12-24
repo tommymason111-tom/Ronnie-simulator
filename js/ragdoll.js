@@ -64,17 +64,18 @@ const unpackDone = () => { const n = UNPACK.wait.shift(); if (n) n(); else UNPAC
 const HERE = new Set();      // (the models that have arrived)
 // their pictures, for js/astc.js to hold smaller on the chip (main.js, behind the loading screen): each person's skin, and their surface detail
 export const folkPictures = () => [...HERE].flatMap(g => [[g.__skin && g.__skin.packed && g.__skin.map, 'skin'], [g.__normal, 'relief']]).filter(([t]) => t && t.isDataTexture);
+const titleFirst = () => after('ronnie', 'his food');
 export function fetchModel(url) {
   if (!MODELS.has(url)) {
-    prepAhead([url]);      // (and their hands as measured, a small file beside it, in every game and the lobby: it was only Search & Destroy that asked, and everywhere else each person's were measured again as they came, tens of MB of numbers thrown away a person. js/bodyprep.js; never waited for. tests/prepall.test.mjs)
+    prepAhead([url], titleFirst);      // (and their hands as measured, a small file beside it, in every game and the lobby: it was only Search & Destroy that asked, and everywhere else each person's were measured again as they came, tens of MB of numbers thrown away a person. js/bodyprep.js; never waited for. tests/prepall.test.mjs)
     const p = (async () => {
       let err;
       for (let i = 0; i < 4; i++) {
         try {
-          const hands = fetchHands(url);      // (its finished hands, made beforehand: js/handdata.js, tools/hands/build.mjs)
+          const hands = fetchHands(url, titleFirst);      // (its finished hands, made beforehand: js/handdata.js, tools/hands/build.mjs)
           const res = await fetch(url); if (!res.ok) throw new Error('model ' + res.status + ' ' + url);
           const data = await res.arrayBuffer();
-          await after('ronnie', 'his food'); await unpackSlot();      // (the title's before anybody: breath.js)
+          await titleFirst(); await unpackSlot();      // (the title's before anybody: breath.js)
           try { const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder); const g = await ld.parseAsync(data, THREE.LoaderUtils.extractUrlBase(url)); g.parser = null; g.__url = url; packPictures(g); g.__hands = hands; g.__hands2 = hands2On(url) ? fetchHands2(url) : null; HERE.add(g); return g; }      // (the loader keeps the whole download and its pieces too: only the model's needed)
           finally { unpackDone(); } }
         catch (e) { err = e; await new Promise(r => setTimeout(r, 600 * (i + 1))); }

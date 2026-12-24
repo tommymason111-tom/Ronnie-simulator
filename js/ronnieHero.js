@@ -714,7 +714,8 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
 
 // (his head's made a bit at a time: breath.js)
 const bare = (g) => { g.boundingBox = g.boundingSphere = null; return g; };      // (its bounds aren't wanted till it's done)
-let turned = 0; const turn = async () => { if (performance.now() - turned > 50) { await breath(); turned = performance.now(); } };
+// (a turn can take a slow machine longer than the work it came after: so, twice what the last one cost, never under 50 ms, never over 120)
+let turned = 0, slice = 50; const turn = async () => { const t = performance.now(); if (t - turned > slice) { await breath(); turned = performance.now(); slice = Math.min(120, Math.max(50, (turned - t) * 2)); } };
 
 // THE NECK, CLEANED: under the jaw, across the neck and out over the shoulders the scan's texture is a mess (islands of other
 // parts, pale streaks, dark specks, a ragged edge where the beard meets the neck, stretched grey triangles by the collar). For every
