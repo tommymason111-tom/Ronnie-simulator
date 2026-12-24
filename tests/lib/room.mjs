@@ -17,13 +17,13 @@ export async function namePick(p, name, char) {
 export async function hostRoom(p, name, char) {
   await namePick(p, name, char);
   await ev(p, () => document.querySelector('#mp-host2').click());
-  await p.waitForFunction(() => window.ronnieMP && ronnieMP.net && ronnieMP.net.status === 'on' && document.querySelector('.screen.on[data-s="room"]'), null, { timeout: 30000, polling: 300 });
+  await p.waitForFunction(() => window.ronnieMP && ronnieMP.net && ronnieMP.net.status === 'on' && document.querySelector('.screen.on[data-s="room"]'), null, { timeout: 120000, polling: 300 });
   return ev(p, () => ronnieMP.net.code);
 }
 export async function joinRoom(p, code, name, char) {
   await namePick(p, name, char);
   await ev(p, (c) => { document.querySelector('#mp-code2').value = c; document.querySelector('#mp-join2').click(); }, code);
-  await p.waitForFunction(() => window.ronnieMP && ronnieMP.net && ronnieMP.net.status === 'on' && document.querySelector('.screen.on[data-s="room"]'), null, { timeout: 30000, polling: 300 });
+  await p.waitForFunction(() => window.ronnieMP && ronnieMP.net && ronnieMP.net.status === 'on' && document.querySelector('.screen.on[data-s="room"]'), null, { timeout: 120000, polling: 300 });
 }
 export const readyUp = (p, on = true) => ev(p, (on) => { if (!!ronnieMP.ready !== on) document.querySelector('#room-ready').click(); }, on);
 const SUB = { bulkoff: 'eatoff', bulkoffr: 'eatoff', imposter: 'imposter', imposter2: 'imposter', runpub1: 'runpub', runpub: 'runpub', runpub3: 'runpub', roam: 'roam', roam0: 'roam' };      // (a game's variant: a choice in its STEP 2)

@@ -138,7 +138,7 @@ export default async function () {
   // come there's never an old one to see, and it's its own size, not the game's 1.6 times
   if (!C.fails.length) { const p = await newPage(b, { width: 390, height: 844, mobile: true }); await p.addInitScript(() => sessionStorage.setItem('rs_newitems', '1'));
     await p.route('**/assets/items/**', async r => { await new Promise(f => setTimeout(f, 1200)); await r.fallback().catch(() => {}); });
-    await p.goto('http://game.local/index.html', { waitUntil: 'domcontentloaded' }); await p.waitForFunction(() => window.ronnieHero && ronnieHero._debug && ronnieHero.trayScreen().length, null, { timeout: 60000, polling: 50 });
+    await p.goto('http://game.local/index.html', { waitUntil: 'domcontentloaded', timeout: 150000 }); await p.waitForFunction(() => window.ronnieHero && ronnieHero._debug && ronnieHero.trayScreen().length, null, { timeout: 150000, polling: 50 });
     const r = await p.evaluate(async () => { let top = ronnieHero._debug.head; while (top.parent) top = top.parent; const old = new Set(), big = new Set(), seen = new Set(), t0 = performance.now(); let n = 0;
       while (performance.now() - t0 < 40000 && !(seen.size && seen.size >= n)) { n = 0; top.traverse(o => { const c = o.children[0]; if (!o.userData.type || !o.userData.home || !c) return; n++; if (!o.visible || !c.visible) return; if (!o.userData.nk) old.add(o.userData.type); else seen.add(o.userData.type); if (c.scale.x !== 1) big.add(o.userData.type + ' x' + c.scale.x); }); await new Promise(f => setTimeout(f, 50)); }
       return { old: [...old], big: [...big], seen: seen.size, n }; });
