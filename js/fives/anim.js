@@ -226,7 +226,9 @@ export class Body {
     if (spin) { r.yaw = this.yaw + spin; }
     if (this.emoting) { this.p.emote.update(dt, false); } if (this.sat) this.binned(dt); else if (this.off && this.gm && !m.fetch) this.nod(0.42);
     if (m.stun > 0) this.stunned(dt, m, ctx); else this.stunMax = 0;
-    if (this.before) this.before(this, m, ctx); r.animate(dt); r.sync(); if (this.emoting) this.p.emote.place(); if (this.after) this.after(this, m, ctx);
+    if (this.before) this.before(this, m, ctx);
+    // (Tommy's own easing, js/tommyanim.js, holds his top half back from a sudden turn: in a roll it's left behind his hips, his arm 15 cm in the grass. Not while he's rolling)
+    const own = r.anim2; if (own && name && name.startsWith('fallR')) { r.anim2 = false; if (r._a2) r._a2.raw = null; } r.animate(dt); r.anim2 = own; r.sync(); if (this.emoting) this.p.emote.place(); if (this.after) this.after(this, m, ctx);
     const fx = c.fx; if (fx) fx.position.set(this.x, 0, this.z);
   }
 
@@ -254,7 +256,7 @@ export class Body {
     for (let i = 0; i < NP; i++) { const T = this.fk[this.pi[i]], q = T.q, a = 2 * (q.x * q.y + q.w * q.z), b = 1 - 2 * (q.x * q.x + q.z * q.z), c = 2 * (q.y * q.z - q.w * q.x); for (let d = 0, o = i * ND * 3; d < ND; d++, o += 3) { const y = T.p.y + a * O[o] + b * O[o + 1] + c * O[o + 2]; if (y < lo) lo = y; } }
     for (let f = 0; f < 2; f++) { const A = pt.ank[f]; if (!A) continue; const T = this.fk[this.pi[PARTS.indexOf(FEET[f])]], q = T.q, fp = r.footPose && r.footPose[FEET[f]], h = T.p.y + 2 * (q.x * q.y + q.w * q.z) * A[0] + (1 - 2 * (q.x * q.x + q.z * q.z)) * A[1] + 2 * (q.y * q.z - q.w * q.x) * A[2]; _q.copy(q); if (fp) _q.multiply(fp.q);
       const a = 2 * (_q.x * _q.y + _q.w * _q.z), b = 1 - 2 * (_q.x * _q.x + _q.z * _q.z), c = 2 * (_q.y * _q.z - _q.w * _q.x); for (let d = 0, o = (NP + f) * ND * 3; d < ND; d++, o += 3) { const y = h + a * O[o] + b * O[o + 1] + c * O[o + 2]; if (y < lo) lo = y; } }
-    const on = 0.012 - lo + this.jump; r.bob = gb == null ? (this.k < 1 ? this.fbob + (on - this.fbob) * ramp(k, 0, 0.55) : on) : on + (gb - on) * k;
+    const on = 0.012 - lo + this.jump; r.bob = gb == null ? (this.k < 1 ? this.fbob + (on - this.fbob) * ramp(k, 0, 0.55) : on) : on + (gb - on) * ramp(k, 0.75, 1);      // (back to the run's own height last of all: any sooner and they rise off the grass with their legs still folded)
     if (gb == null && this.k < 1 && r.bob < on - 0.04) r.bob = on - 0.04;
   }
   // the legs are ours this frame: the gait leaves them as they are (gait.js late)
