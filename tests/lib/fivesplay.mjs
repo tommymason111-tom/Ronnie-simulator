@@ -21,6 +21,18 @@ export function one(seed, k, level) {
   }
   return o;
 }
+// a person's ordinary shots at a bot keeper: 3 to 9 m out, up to 50 degrees off straight, nobody near enough to tackle them, a middling press (0.3 to 0.6 s) aimed at one corner
+// or the other, on the run. They get it 2 m further out and go straight at goal first, so the keeper's where he would be. Comes back as { in, saved, off } in % (off: wide, over, the frame, a block)
+export function person(level = 1, n = 600, seed = 1) {
+  let r = seed * 7919 >>> 0; const rnd = () => { r = (r * 1664525 + 1013904223) >>> 0; return r / 4294967296; }, T = { in: 0, saved: 0, off: 0 }, IN = new Map();
+  for (let k = 0; k < n; k++) {
+    const m = new Match({ seed: seed + k * 101, sides: five(k), opts: { mins: 4, level, scran: false, daft: false } }), me = m.men[1 + k % 4], d = 3 + rnd() * 6, a = (rnd() - 0.5) * 1.75, hold = 0.3 + rnd() * 0.3, to = rnd() < 0.5 ? -1 : 1, I = { mx: 0, mz: 0, sprint: 0, pass: 0, shoot: 0, tackle: 0, skill: 0, sig: 0 }; IN.clear(); IN.set(me.slot, I);
+    for (const q of m.men) if (!q.keeper) { q.x = (q.role - 2.5) * 3; q.z = 6 + q.side * 3; } const x0 = Math.sin(a) * (d + 2), z0 = -14 + Math.cos(a) * (d + 2); me.x = Math.max(-8, Math.min(8, x0)); me.z = z0; me.face = Math.atan2(-me.x, -14 - me.z); m.phase = 'play'; m.set = null; m.calm = 0; Object.assign(m.ball, { x: me.x, z: me.z, y: 0.11, owner: me.slot }); m.last = me.slot;
+    let t = 0, got = 'off', shot = false; while (t < 4) { const h = Math.hypot(me.x, -14 - me.z); if (!shot) { I.mx = -me.x / h; I.mz = (-14 - me.z) / h; if (h < d + 0.9 || t > 1.5) { I.shoot += 1 / 60; if (I.shoot >= hold) { I.shoot = 0; I.mx = to * (0.7 + rnd() * 0.3); I.mz = -0.5; shot = true; } } } const E = m.step(1 / 60, IN); t += 1 / 60; if (E.some(e => e.k === 'goal')) { got = 'in'; break; } if (E.some(e => e.k === 'save')) { got = 'saved'; break; } if (shot && (m.phase !== 'play' || (m.ball.owner >= 0 && m.ball.owner !== me.slot))) { if (m.ball.owner === 5) got = 'saved'; break; } }
+    T[got]++;
+  }
+  for (const k in T) T[k] = +(T[k] / n * 100).toFixed(0); return T;
+}
 const med = (a) => { a.sort((x, y) => x - y); return a.length ? a[a.length >> 1] : 0; };
 export function sum(L) {
   const T = {}; let own = []; for (const o of L) for (const k in o) if (k === 'own') own = own.concat(o.own); else T[k] = (T[k] || 0) + o[k]; const M = T.play / 60, N = L.length, f = (v, d = 2) => +v.toFixed(d);
@@ -29,4 +41,4 @@ export function sum(L) {
 }
 const me = fileURLToPath(import.meta.url);
 if (process.send && process.argv[2] === 'kid') { const [, , , a, n, lv, seed] = process.argv.map(Number), L = []; for (let i = a; i < n; i += 3) L.push(one(seed + i * 101, i, lv)); process.send(L, () => process.exit(0)); }
-else if (process.argv[1] === me) { const [n = 60, lv = 1, seed = 1] = process.argv.slice(2).map(Number), t = Date.now(); const R = await Promise.all([0, 1, 2].map(a => new Promise((ok, no) => { let L = []; const c = fork(me, ['kid', a, n, lv, seed]); c.on('message', (x) => { L = x; }); c.on('exit', (q) => (q ? no(new Error('a match fell over')) : ok(L))); }))); console.log(JSON.stringify(sum(R.flat()), null, 1), `${((Date.now() - t) / 1000).toFixed(0)} s`); }
+else if (process.argv[1] === me) { const [n = 60, lv = 1, seed = 1] = process.argv.slice(2).map(Number), t = Date.now(); const R = await Promise.all([0, 1, 2].map(a => new Promise((ok, no) => { let L = []; const c = fork(me, ['kid', a, n, lv, seed]); c.on('message', (x) => { L = x; }); c.on('exit', (q) => (q ? no(new Error('a match fell over')) : ok(L))); }))); const H = person(lv, 900, seed); console.log(JSON.stringify({ ...sum(R.flat()), 'a person\'s shots in %': H.in, 'saved %': H.saved, 'off %': H.off }, null, 1), `${((Date.now() - t) / 1000).toFixed(0)} s`); }

@@ -93,12 +93,32 @@ const m = new Match({ seed, sides: [[ids x5], [ids x5]], opts });   // ids: the 
 m.step(dt, inputs);        // dt fixed at 1/60. inputs: Map(slot 0..9 -> {mx, mz, sprint, pass, shoot, tackle, skill, sig}); mx,mz -1..1 in pitch metres' directions; pass/shoot: seconds held, let go = the press ends; no entry = a bot
 m.phase;                   // 'kickoff' | 'play' | 'goal' | 'set' | 'half' | 'pens' | 'full'
 m.score, m.clock, m.half, m.ball {x,y,z,vx,vy,vz,spin,owner}
+m.aimAt(slot, I)           // the slot of the mate a held PASS would go to right now, or -1. Changes nothing, uses no random numbers
 m.men[slot] {id, side, keeper, x,z, vx,vz, face, act, t, stam, meter, scran, down, out}
    // act: 'run' 'kick' 'pass' 'header' 'slide' 'barge' 'dive' 'hold' 'throw' 'fall' 'up' 'skill' 'sig' 'eat' 'cheer'; t: seconds into it
 m.events                   // [{t, k, ...}] since last step: 'goal' 'shot' 'save' 'post' 'pass' 'meg' 'tackle' 'foul' 'card' 'out' 'whistle' 'half' 'full' 'scran' 'daft' 'sig'
 m.snap() -> Uint8Array;  m.load(bytes)      // everything needed to carry on from there: at most 400 bytes
 ```
 The same seed and inputs give the same match, on any machine.
+
+## How it should play (the owner's brief, 2026-12-25: `docs/wiki/requests-2026-12-25-fives.md`)
+Like FIFA: slower, passed about, one man pressing. `node tests/lib/fivesplay.mjs [matches=60] [level=1] [seed=1]` measures it, no page. On DECENT, over 60 matches, on seeds it wasn't tuned on too:
+| What | Target | Before |
+|---|---|---|
+| The ball changes sides | 10 a minute or fewer | 25 |
+| Middle time on the ball | 0.8 s or more | 0.35 |
+| Passes that get there | 78 to 85% | 63% |
+| Goals a match | 5 to 8 | 6 |
+| End to end | under 3.5 a minute | 5.5 |
+| A person's ordinary shot (3 to 9 m, nobody near, a middling press at a corner) | 40 to 50% in | 9% |
+
+Where each is done, all in `js/fives/sim.js`:
+- **Pace:** `LEGS`, `top()`, and the legs in `man()` (a jog unless there's a reason, pulling up in time, sharp turns cost).
+- **Whose ball it is:** `hold()` keeps who's had it, how long, how many passes, and whether a break is on (one or nobody left ahead of it). Five times a second it hands out jobs.
+- **With it:** `keep()` gives a short option, a wide one and a safe one behind (`spot()` is where); `offer()` has them stand there 1.6 to 3 s, then move, one move in four a proper run. `onBall()` looks round first (`settle()`), looks after it for a pass and in its own half, and picks between a pass, a shot (`chance()`) and carrying it (`carry()`: flat out only on a break).
+- **Without it:** `chase()` picks one to press, one to cover, two to mark, and changes its mind only for somebody clearly better placed; a person on the move near the ball is the presser. `guard()` and `with()` keep them goal-side at their man's speed, and no further up than a middle block.
+- **Keepers:** `keeper()` takes time to see a shot (longer the worse he is) and `saves()` rolls once. Until he's seen it he only stops what hits him, so close in is easier than far out. Throws are short, to whoever's free.
+- **Harder levels** (`LEVELS` in `data.js`) read more and stand better (`see`, `late`, `look`, `off`, `step`); their legs are within 7% of each other.
 
 ## The limits (they come before any extra)
 Everything here is measured on an emulated iPhone, and is SIMULATED until the owner's phone says so.
