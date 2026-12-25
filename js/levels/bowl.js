@@ -17,8 +17,8 @@ import { PADS } from '../salad/data.js';
 import { load, open, geometry, ready } from '../salad/packed.js';
 import { write } from './dots.js';
 
-const MADE = '4192d85fa8';      // (tools/salad/bowl.mjs writes it: the files go together)
-const { W, L, H, GW, GH, GD, BR } = BOWL, FILES = ['bowl.bin', 'bowl.webp', 'grass.webp'], num = (v) => v.toFixed(3);
+const MADE = '61c217ee55';      // (tools/salad/bowl.mjs writes it: the files go together)
+const { W, L, H, GW, GH, GD, BR } = BOWL, HB = 4.02, FILES = ['bowl.bin', 'bowl.webp', 'grass.webp'], num = (v) => v.toFixed(3);
 export const SIDES = [0xff7a0a, 0x12a5ff];      // (side 0's orange and its half's +z; side 1's blue)
 let got = null, S = null; const off = () => S === null;      // (the files on their way; the place that's up, or null)
 const steps = []; const step = (k, f) => { const t = performance.now(), r = f(), ms = performance.now() - t; steps.push({ k, ms: +ms.toFixed(1) }); return r; };
@@ -41,7 +41,7 @@ const HALF = `uniform vec3 uOr, uBl; vec3 half2(float z, float soft) { return mi
 // a tomato all over it: how much there is here, and how thick (uSplat: x, y, seconds since, 0 to 1 how much; one an end)
 const SPLAT = `
   uniform vec4 uSplat[2];
-  vec2 splat(vec3 p, float e) { vec4 s = e > 0.0 ? uSplat[1] : uSplat[0]; if (s.w <= 0.0) return vec2(0.0); vec3 c = vec3(s.xy, e * ${num(L + GD)}), d = p - c; float grow = 1.0 - exp(-s.z * 14.0), a = atan(d.y, d.x + d.z * 0.7), r = length(d);
+  vec2 splat(vec3 p, float e) { vec4 s = e > 0.0 ? uSplat[1] : uSplat[0]; if (s.w <= 0.0) return vec2(0.0); vec3 c = vec3(s.xy, e * ${num(L + GD - 0.25)}), d = p - c; float grow = 1.0 - exp(-s.z * 14.0), a = atan(d.y, d.x + d.z * 0.7), r = length(d);
     float n = vn(vec2(a * 2.2 + 9.0, r * 0.35)) * 0.6 + vn(vec2(a * 7.0, r * 0.8 + 4.0)) * 0.55, R = (1.5 + 3.1 * n) * grow, k = smoothstep(R, R - 0.35, r);
     float lane = floor(p.x * 2.4 + p.z * 2.4), f = fract(p.x * 2.4 + p.z * 2.4) - 0.5, len = (0.6 + 3.6 * h2(vec2(lane, 3.0))) * min(1.0, s.z * 0.55) * step(0.35, h2(vec2(lane, 8.0))), top = c.y - 0.4;      // (and running down)
     float dr = smoothstep(0.34, 0.2, abs(f) + 0.12 * smoothstep(0.0, -len, p.y - top)) * step(p.y, top) * smoothstep(top - len - 0.12, top - len, p.y) * step(abs(p.x - c.x) + abs(p.z - c.z), 2.4 * grow);
@@ -52,40 +52,43 @@ const SH = {
   // the pitch: grass, stripes, lines, each half its side's
   pitch: [`attribute vec4 aE; varying vec3 vP; varying float vE; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; vE = aE.x; gl_Position = projectionMatrix * viewMatrix * w; }`,
   NOISE + LINE + HALF + SPLAT + `uniform sampler2D uGrass; varying vec3 vP; varying float vE;
-  void main() { vec2 p = vP.xz, a = abs(p), f = max(fwidth(p), 1e-4); vec3 t = texture2D(uGrass, p / 2.6).rgb, t2 = texture2D(uGrass, vec2(p.y - 0.31 * p.x, p.x + 0.31 * p.y) / 9.7).rgb; float lum = dot(t, vec3(0.3, 0.6, 0.1)) * 3.2, big = vn(p * 0.16 + 7.0);
-    float st = fract(p.y / 8.2 + 0.25), sw = fwidth(p.y) / 8.2 + 0.004, band = smoothstep(0.5 - sw, 0.5 + sw, st) - smoothstep(1.0 - sw, 1.0, st) + smoothstep(sw, 0.0, st) * 0.0; vec3 side = half2(p.y, 0.05);
+  void main() { vec2 p = vP.xz, a = abs(p), f = max(fwidth(p), 1e-4); vec3 t = texture2D(uGrass, p / 2.6).rgb, t2 = texture2D(uGrass, vec2(p.y - 0.31 * p.x, p.x + 0.31 * p.y) / 9.7).rgb; float close = smoothstep(11.0, 2.0, length(cameraPosition - vP)), lum = dot(t, vec3(0.3, 0.6, 0.1)) * 3.2, fine = close > 0.0 ? dot(texture2D(uGrass, vec2(p.x * 0.8 + p.y * 0.6, p.y * 0.8 - p.x * 0.6) / 0.86).rgb, vec3(0.3, 0.6, 0.1)) * 3.2 : 0.82; lum = mix(lum, lum * 0.45 + fine * 0.62, close * 0.8); float big = vn(p * 0.16 + 7.0);
+    float st = fract(p.y / 10.24 + 0.25), sw = fwidth(p.y) / 10.24 + 0.004, band = smoothstep(0.5 - sw, 0.5 + sw, st) - smoothstep(1.0 - sw, 1.0, st) + smoothstep(sw, 0.0, st) * 0.0; vec3 side = half2(p.y, 0.05);
     vec3 c = mix(vec3(0.075, 0.24, 0.028), vec3(0.12, 0.34, 0.045), band) * (0.55 + 0.45 * lum) * (0.75 + 0.8 * t2.g) * (0.85 + 0.3 * big);
-    c = mix(c, side * (0.25 + 0.55 * lum) * 0.62, 0.10 + 0.08 * band + 0.34 * smoothstep(20.0, 41.0, a.y));
-    float r = length(p), fr = dot(a, f) / max(r, 0.01), fc = max(f.x, f.y), lw = 0.11, bx = 14.0, bz = ${num(L)} - 9.0;
-    float l = max(mark(a.y, lw, f.y), max(mark(abs(r - 8.0), lw, fr), mark(r, 0.35, fr)));
-    l = max(l, max(mark(abs(a.y - bz), lw, f.y) * step(a.x, bx + lw), mark(abs(a.x - bx), lw, f.x) * step(bz - lw, a.y))); float rb = length(vec2(p.x, a.y - bz - 1.0)), fb = dot(vec2(a.x, abs(a.y - bz - 1.0)), f) / max(rb, 0.01); l = max(l, mark(abs(rb - 5.6), lw, fb) * step(a.y, bz));
+    c = mix(c, side * (0.25 + 0.55 * lum) * 0.62, 0.10 + 0.08 * band + 0.34 * smoothstep(24.0, 51.0, a.y));
+    float r = length(p), fr = dot(a, f) / max(r, 0.01), fc = max(f.x, f.y), lw = 0.12 + (fine - 0.8) * 0.055 * close, bx = 17.5, bz = ${num(L)} - 11.5;      // (painted on blades, not on a table: up close its edge is as rough as they are)
+   
+    float l = max(mark(a.y, lw, f.y), max(mark(abs(r - 10.0), lw, fr), mark(r, 0.4, fr)));
+    l = max(l, max(mark(abs(a.y - bz), lw, f.y) * step(a.x, bx + lw), mark(abs(a.x - bx), lw, f.x) * step(bz - lw, a.y))); float rb = length(vec2(p.x, a.y - bz - 1.6)), fb = dot(vec2(a.x, abs(a.y - bz - 1.6)), f) / max(rb, 0.01); l = max(l, mark(abs(rb - 7.0), lw, fb) * step(a.y, bz));
     float gl = mark(abs(a.y - ${num(L)}), 0.16, f.y) * step(a.x, ${num(GW)});
-    c = mix(c, vec3(0.78, 0.82, 0.76), l * (0.86 + 0.2 * (lum - 0.8))); vec3 col = c * (1.62 - 0.38 * smoothstep(10.0, 46.0, r)) * vec3(1.0, 0.985, 0.93);
+    c = mix(c, vec3(0.78, 0.82, 0.76), l * (0.86 + 0.2 * (lum - 0.8))); vec3 col = c * (1.62 - 0.38 * smoothstep(14.0, 60.0, r)) * vec3(1.0, 0.985, 0.93);
     vec3 V = normalize(cameraPosition - vP); col += vec3(0.10, 0.12, 0.13) * pow(1.0 - max(V.y, 0.0), 5.0) * lum;
     if (a.y > ${num(L)}) { col = mix(col * 0.5, side * 0.35, 0.45); } col = mix(col, side * 2.2 + 0.3, gl);
-    vec2 k = a.y > 30.0 ? splat(vP, sign(p.y)) : vec2(0.0); if (k.x > 0.0) col = mix(col, mush(vP.xzy, k), k.x * step(${num(L - 3)}, a.y));
+    vec2 k = a.y > ${num(L - 11)} ? splat(vP, sign(p.y)) : vec2(0.0); if (k.x > 0.0) col = mix(col, mush(vP.xzy, k), k.x * step(${num(L - 3)}, a.y));
     gl_FragColor = vec4(col, 1.0);` + OUT],
 
   // where the wall starts: the bright strip, then a white curve with the boards printed on it
-  base: [`attribute vec3 aN; attribute vec2 aW; varying vec3 vP, vN; varying vec2 vW; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; vN = aN; vW = aW * vec2(uLen, 24.0); gl_Position = projectionMatrix * viewMatrix * w; }`.replace('attribute vec3 aN', 'uniform float uLen; attribute vec3 aN'),
+  base: [`attribute vec3 aN; attribute vec2 aW; varying vec3 vP, vN; varying vec2 vW; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; vN = aN; vW = aW * vec2(uLen, 32.0); gl_Position = projectionMatrix * viewMatrix * w; }`.replace('attribute vec3 aN', 'uniform float uLen; attribute vec3 aN'),
   NOISE + LINE + HALF + `uniform sampler2D uAtlas; uniform float uLen, uT, uAds; uniform vec3 uEye; varying vec3 vP, vN; varying vec2 vW;
   void main() { float h = vW.y, s = vW.x, fh = max(fwidth(h), 1e-4); vec3 side = half2(vP.z, 0.05), N = normalize(vN), V = normalize(cameraPosition - vP);
-    vec3 c = mix(vec3(0.72, 0.76, 0.74), side, 0.16) * (0.5 + 0.34 * N.y + 0.12 * vP.y / 3.0);
-    float n = uAds, wd = uLen / n, q = s / wd, i = floor(q), u = fract(q) * wd / 10.0 - (wd / 10.0 - 1.0) * 0.5, v = (h - 1.62) / 2.5; vec2 du = vec2(dFdx(s) / 10.0, dFdx(h) / 2.5), dv = vec2(dFdy(s) / 10.0, dFdy(h) / 2.5);
-    if (u > 0.0 && u < 1.0 && v > 0.0 && v < 1.0) { float k = mod(i * 5.0, 16.0); vec2 at = vec2(mod(k, 2.0), floor(k * 0.5)), sz = vec2(0.5, 0.0952381); vec2 uv = (at + vec2(0.004 + 0.992 * u, 0.012 + 0.976 * (1.0 - v))) * sz; c = textureGrad(uAtlas, uv, du * sz * vec2(1.0, 1.0), vec2(dv.x, -dv.y) * sz).rgb * (0.62 + 0.3 * N.y + 0.14 * vP.y / 3.0) * 1.25; }
-    float strip = smoothstep(0.0 - fh, 0.0, h - 0.10) * smoothstep(fh, 0.0, h - 0.62), edge = mark(abs(h - 4.62), 0.09, fh); c = mix(c, side * 2.3 + 0.35, strip); c = mix(c, side * 1.5 + 0.1, edge); c = mix(c, c * 0.5, smoothstep(0.10, 0.0, h));
+    vec3 c = mix(vec3(0.72, 0.76, 0.74), side, 0.16) * (0.5 + 0.34 * N.y + 0.12 * vP.y / 2.56);
+    float wd = uAds, hf = uLen * 0.5, t = mod(s, hf), q = t < hf * 0.5 ? t / wd : 14.0 - (hf - t) / wd, i = floor(q) + 14.0 * floor(s / hf), u = fract(q) * wd / 10.0 - (wd / 10.0 - 1.0) * 0.5, v = (h - 1.14) / 2.5;      // (seven boards from the middle of a side to a post, and none of them cut off by it)
+    vec2 du = vec2(dFdx(s) / 10.0, dFdx(h) / 2.5), dv = vec2(dFdy(s) / 10.0, dFdy(h) / 2.5);
+    if (u > 0.0 && u < 1.0 && v > 0.0 && v < 1.0) { float k = mod(i * 5.0, 16.0); vec2 at = vec2(mod(k, 2.0), floor(k * 0.5)), sz = vec2(0.5, 0.0952381); vec2 uv = (at + vec2(0.004 + 0.992 * u, 0.012 + 0.976 * (1.0 - v))) * sz; c = textureGrad(uAtlas, uv, du * sz * vec2(1.0, 1.0), vec2(dv.x, -dv.y) * sz).rgb * (0.62 + 0.3 * N.y + 0.14 * vP.y / 2.56) * 1.25; }
+    float strip = smoothstep(0.0 - fh, 0.0, h - 0.08) * smoothstep(fh, 0.0, h - 0.56), edge = mark(abs(h - ${num(HB - 0.09)}), 0.08, fh); c = mix(c, side * 2.3 + 0.35, strip); c = mix(c, side * 1.5 + 0.1, edge); c = mix(c, c * 0.5, smoothstep(0.10, 0.0, h));
     float fre = pow(1.0 - max(0.0, dot(N, V)), 4.0); c += (vec3(0.16, 0.18, 0.24) + side * 0.1) * fre;
     gl_FragColor = vec4(c, 1.0);` + OUT],
 
   // the glass: ribs, faint lines so you can tell where it is, and a shine. Near the camera it isn't there
-  glass: [`uniform float uLen; attribute vec3 aN; attribute vec2 aW; varying vec3 vP, vN; varying vec2 vW; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; vN = aN; vW = aW * vec2(uLen, 24.0); gl_Position = projectionMatrix * viewMatrix * w; }`,
+  glass: [`uniform float uLen; attribute vec3 aN; attribute vec2 aW; varying vec3 vP, vN; varying vec2 vW; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; vN = aN; vW = aW * vec2(uLen, 32.0); gl_Position = projectionMatrix * viewMatrix * w; }`,
   NOISE + LINE + HALF + `uniform float uLen, uRibs, uCut; varying vec3 vP, vN; varying vec2 vW;
-  void main() { float roof = step(22.5, vW.y), h = vW.y, far = length(cameraPosition - vP); vec3 N = normalize(vN), V = (cameraPosition - vP) / max(far, 1e-3), R = reflect(-V, N), side = half2(vP.z, 6.0);
-    float q = vW.x / uLen * uRibs, wd = uRibs / uLen, rib = (1.0 - roof) * mark(abs(fract(q) - 0.5) / wd, 0.16, max(fwidth(q) / wd, 1e-4)), hoop = (1.0 - roof) * mark(abs(h - 12.0), 0.10, max(fwidth(h), 1e-4)); vec2 g = vP.xz / 8.0; float beam = roof * max(bars(g.x + 0.51, 0.02), bars(g.y + 0.51, 0.02));
-    vec2 c = roof > 0.5 ? vP.xz : vec2(vW.x, h); float fine = max(bars(c.x * 0.5 + 0.49, 0.02), bars(c.y * 0.5 + 0.49, 0.02)) * smoothstep(34.0, 6.0, far);
+  void main() { float roof = step(28.0, vW.y), h = vW.y, far = length(cameraPosition - vP); vec3 N = normalize(vN), V = (cameraPosition - vP) / max(far, 1e-3), R = reflect(-V, N), side = half2(vP.z, 6.0);
+    float q = vW.x / uLen * uRibs, wd = uRibs / uLen, rib = (1.0 - roof) * mark(abs(fract(q) - 0.5) / wd, 0.16, max(fwidth(q) / wd, 1e-4)), hoop = (1.0 - roof) * mark(abs(h - 11.2), 0.11, max(fwidth(h), 1e-4)); vec2 g = vP.xz / 10.24; float beam = roof * max(bars(g.x + 0.51, 0.02), bars(g.y + 0.51, 0.02));
+    vec2 c = roof > 0.5 ? vP.xz : vec2(vW.x, h); float fine = max(bars(c.x * 0.5 + 0.49, 0.02), bars(c.y * 0.5 + 0.49, 0.02)) * smoothstep(40.0, 6.0, far);
     float fre = 0.03 + 0.6 * pow(1.0 - max(0.0, dot(N, V)), 4.0), sheen = smoothstep(0.72, 0.98, sin(R.x * 3.1 + R.y * 5.0 + R.z * 2.2)) * 0.05; vec3 env = mix(vec3(0.05, 0.07, 0.13), vec3(0.5, 0.42, 0.5), smoothstep(-0.1, 0.5, R.y) * 0.6);
     vec3 col = env * fre + vec3(0.7, 0.85, 1.0) * sheen + vec3(0.02, 0.05, 0.04); float a = fre * 0.55 + sheen * 0.5 + 0.05;
-    float up = (1.0 - roof) * smoothstep(8.2, 4.7, h); col += side * up * 0.22; a += up * 0.10; float ln = fine * 0.16; col += vec3(0.55, 0.75, 0.8) * ln; a += ln;
+    float up = (1.0 - roof) * smoothstep(8.2, ${num(HB)}, h); col += side * up * 0.22; a += up * 0.10; float ln = fine * 0.16; col += vec3(0.55, 0.75, 0.8) * ln; a += ln;
+    if (abs(vP.z) > ${num(L - 0.05)} && abs(vP.x) < 7.7 && abs(h - ${num(HB + 11.4 - BOWL.R)}) < 3.9) rib = hoop = 0.0;      // (not across the scoreboard)
     float fr = max(max(rib, hoop), beam); vec3 fc = mix(vec3(0.62, 0.70, 0.72), side, 0.25) * (0.42 + 0.25 * V.y + 0.35 * fre); col = mix(col, fc, fr * 0.92); a = mix(a, 1.0, fr * mix(0.92, 0.5, roof));
     float near = smoothstep(1.2, 5.0, far) * (1.0 - 0.6 * uCut * smoothstep(14.0, 3.0, far)); gl_FragColor = vec4(col * near, a * near);` + OUT],
 
@@ -138,14 +141,14 @@ const SH = {
     float on = mix(texture2D(uDots, c).r * near, texture2D(uDots, q / vec2(64.0, 32.0)).r * 0.75, smoothstep(0.35, 0.9, f)); gl_FragColor = vec4(vec3(0.010, 0.012, 0.018) + vec3(0.02) * near * (1.0 - smoothstep(0.35, 0.9, f)) + vec3(2.2, 1.0, 0.16) * on, 1.0);` + OUT],
 };
 
-const ADS = 24, NR = 28, RR = [0, 0.55, 1];      // (the boards round it; the rings: how many corners round, and how far out each row of them is)
+const NR = 28, RR = [0, 0.55, 1];      // (the rings: how many corners round, and how far out each row of them is)
 export async function buildBowl(scene) {
   steps.length = 0; if (late()) await breath();
   const [buf, atlas, grass] = await files(); got = null;      // (nothing kept once it's on the chip: the browser has the files)
   const head = step('header', () => open(buf)); await breath();
   const C = (h) => { const c = new THREE.Color(h); return new THREE.Vector3(c.r, c.g, c.b); };
-  const U = { uT: { value: 0 }, uDusk: { value: 0.42 }, uOr: { value: C(SIDES[0]) }, uBl: { value: C(SIDES[1]) }, uLen: { value: head.len }, uRibs: { value: head.ribs }, uAds: { value: ADS }, uCut: { value: 0 }, uHop: { value: new THREE.Vector2() }, uGone: { value: 0 }, uEye: { value: new THREE.Vector3() }, uSplat: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uRing: { value: new THREE.Vector4() }, uAtlas: { value: null }, uGrass: { value: null }, uDots: { value: null } };
-  const map = (im, wrap) => { const t = new THREE.Texture(im); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = wrap; t.anisotropy = 4; t.needsUpdate = true; return t; };
+  const U = { uT: { value: 0 }, uDusk: { value: 0.42 }, uOr: { value: C(SIDES[0]) }, uBl: { value: C(SIDES[1]) }, uLen: { value: head.len }, uRibs: { value: head.ribs }, uAds: { value: (head.len / 4 - GW - 0.35) / 7 }, uCut: { value: 0 }, uHop: { value: new THREE.Vector2() }, uGone: { value: 0 }, uEye: { value: new THREE.Vector3() }, uSplat: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uRing: { value: new THREE.Vector4() }, uAtlas: { value: null }, uGrass: { value: null }, uDots: { value: null } };
+  const map = (im, wrap) => { const t = new THREE.Texture(im); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = wrap; t.anisotropy = 8; t.needsUpdate = true; return t; };
   U.uAtlas.value = map(atlas, THREE.ClampToEdgeWrapping); U.uGrass.value = map(grass, THREE.RepeatWrapping);
   const px = new Uint8Array(64 * 32), dots = U.uDots.value = new THREE.DataTexture(px, 64, 32, THREE.RedFormat); dots.magFilter = dots.minFilter = THREE.LinearFilter; dots.userData.keepCPU = true; dots.needsUpdate = true;
   const all = [], mat = (k, o = {}, more = {}) => { const [vertexShader, fragmentShader] = SH[k], uniforms = { ...more }; for (const u in U) if ((vertexShader + fragmentShader).includes(u)) uniforms[u] = U[u]; const m = new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms, ...o }); m.name = 'bowl ' + k; return m; };
@@ -154,12 +157,12 @@ export async function buildBowl(scene) {
   for (const [k, o, order, name] of [['pitch', {}, 1], ['base', {}, 1], ['goals', {}, 1], ['world', {}, 2], ['world', {}, 2, 'crowd'], ['sky', { depthWrite: false, side: THREE.DoubleSide }, 3], ['glow', light, 4], ['glass', clear, 5]]) { if (!head.meshes[name || k]) continue; step('shape ' + (name || k), () => { const [g, s] = geometry(head, name || k), m = up(k, g, o, order, s, undefined, name); if (k === 'sky' || k === 'glow') m.frustumCulled = false; }); if (late()) await breath(); }
   // the boost: every can, every tray, every ring they stand in, a draw each. (keepCPU: changed as it goes, so js/memory.js mustn't clear our copy)
   const P = PADS.map(([x, z, big], i) => ({ x, z, big, i, v: 1, to: 1 })), sets = step('boost', () => [1, 0].map(big => {
-    const l = P.filter(p => !!p.big === !!big), [g0, s] = geometry(head, big ? 'can' : 'chips'), g = new THREE.InstancedBufferGeometry(); g.userData.keepCPU = true; g.index = g0.index; for (const k in g0.attributes) g.setAttribute(k, g0.attributes[k]); const a = new THREE.InstancedBufferAttribute(new Float32Array(l.length * 4), 4); a.setUsage(THREE.DynamicDrawUsage); l.forEach((p, i) => a.setXYZW(i, p.x, p.z, 1, p.i * 1.7)); g.setAttribute('aP', a); g.instanceCount = l.length; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 60);
+    const l = P.filter(p => !!p.big === !!big), [g0, s] = geometry(head, big ? 'can' : 'chips'), g = new THREE.InstancedBufferGeometry(); g.userData.keepCPU = true; g.index = g0.index; for (const k in g0.attributes) g.setAttribute(k, g0.attributes[k]); const a = new THREE.InstancedBufferAttribute(new Float32Array(l.length * 4), 4); a.setUsage(THREE.DynamicDrawUsage); l.forEach((p, i) => a.setXYZW(i, p.x, p.z, 1, p.i * 1.7)); g.setAttribute('aP', a); g.instanceCount = l.length; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 90);
     const m = up('pad', g, {}, 1, 1, { uSpin: { value: big ? 0.9 : 0.6 }, uSize: { value: s }, uLift: { value: big ? 0.22 : 0.16 } }, big ? 'cans' : 'chips'); m.frustumCulled = false; return { l, a }; }));
-  step('rings', () => { const g = new THREE.InstancedBufferGeometry(); g.userData.keepCPU = true; g.setAttribute('position', new THREE.BufferAttribute(Float32Array.of(-1, 0, -1, -1, 0, 1, 1, 0, 1, 1, 0, -1), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const a = new THREE.InstancedBufferAttribute(new Float32Array(P.length * 4), 4), q = new Float32Array(P.length * 2); a.setUsage(THREE.DynamicDrawUsage); P.forEach((p, i) => { a.setXYZW(i, p.x, p.z, 1, p.i * 1.7); q[i * 2] = p.big ? 1.75 : 0.95; q[i * 2 + 1] = p.big ? 1 : 0; }); g.setAttribute('aP', a); g.setAttribute('aQ', new THREE.InstancedBufferAttribute(q, 2)); g.instanceCount = P.length; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 60); up('disc', g, clear, 6).frustumCulled = false; sets.push({ l: P, a }); });
+  step('rings', () => { const g = new THREE.InstancedBufferGeometry(); g.userData.keepCPU = true; g.setAttribute('position', new THREE.BufferAttribute(Float32Array.of(-1, 0, -1, -1, 0, 1, 1, 0, 1, 1, 0, -1), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const a = new THREE.InstancedBufferAttribute(new Float32Array(P.length * 4), 4), q = new Float32Array(P.length * 2); a.setUsage(THREE.DynamicDrawUsage); P.forEach((p, i) => { a.setXYZW(i, p.x, p.z, 1, p.i * 1.7); q[i * 2] = p.big ? 1.75 : 0.95; q[i * 2 + 1] = p.big ? 1 : 0; }); g.setAttribute('aP', a); g.setAttribute('aQ', new THREE.InstancedBufferAttribute(q, 2)); g.instanceCount = P.length; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 90); up('disc', g, clear, 6).frustumCulled = false; sets.push({ l: P, a }); });
   // the tomato's ring and its mark
-  const mk = step('mark', () => { const n = NR * RR.length, pos = new Float32Array(n * 6), r = new Float32Array(n * 6), I = []; for (let m = 0; m < 2; m++) RR.forEach((q, j) => { for (let i = 0; i < NR; i++) { const k = m * n + j * NR + i, a = i / NR * Math.PI * 2; r.set([Math.cos(a) * q, Math.sin(a) * q, m], k * 3); if (j) { const b = m * n + (j - 1) * NR, c = m * n + j * NR, e = (i + 1) % NR; I.push(b + i, b + e, c + e, b + i, c + e, c + i); } } }); const g = new THREE.BufferGeometry(), a = new THREE.BufferAttribute(pos, 3); g.userData.keepCPU = true; a.setUsage(THREE.DynamicDrawUsage); g.setAttribute('position', a); g.setAttribute('aR', new THREE.BufferAttribute(r, 3)); g.setIndex(I); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 60); const m = up('mark', g, { ...clear, side: THREE.DoubleSide }, 7); m.frustumCulled = false; return { a, r, n }; });
-  step('scoreboards', () => { const b = head.board || [[0, 10.2, -L - 1.2, 0], [0, 10.2, L + 1.2, Math.PI]], p = [], v = [], N = [], w = 6.4; b.forEach(([x, y, z, ry], i) => { const c = Math.cos(ry), n = Math.sin(ry); for (const [q, r] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { p.push(x + q * w * c, y + r * w / 2, z - q * w * n); v.push((q + 1) / 2, (r + 1) / 2); } N.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3); }); const e = new THREE.BufferGeometry(); e.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); e.setAttribute('uv', new THREE.Float32BufferAttribute(v, 2)); e.setIndex(N); up('board', e, {}, 2); });
+  const mk = step('mark', () => { const n = NR * RR.length, pos = new Float32Array(n * 6), r = new Float32Array(n * 6), I = []; for (let m = 0; m < 2; m++) RR.forEach((q, j) => { for (let i = 0; i < NR; i++) { const k = m * n + j * NR + i, a = i / NR * Math.PI * 2; r.set([Math.cos(a) * q, Math.sin(a) * q, m], k * 3); if (j) { const b = m * n + (j - 1) * NR, c = m * n + j * NR, e = (i + 1) % NR; I.push(b + i, b + e, c + e, b + i, c + e, c + i); } } }); const g = new THREE.BufferGeometry(), a = new THREE.BufferAttribute(pos, 3); g.userData.keepCPU = true; a.setUsage(THREE.DynamicDrawUsage); g.setAttribute('position', a); g.setAttribute('aR', new THREE.BufferAttribute(r, 3)); g.setIndex(I); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 90); const m = up('mark', g, { ...clear, side: THREE.DoubleSide }, 7); m.frustumCulled = false; return { a, r, n }; });
+  step('scoreboards', () => { const b = head.board, p = [], v = [], N = [], w = 7.6; b.forEach(([x, y, z, ry], i) => { const c = Math.cos(ry), n = Math.sin(ry); for (const [q, r] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { p.push(x + q * w * c, y + r * w / 2, z - q * w * n); v.push((q + 1) / 2, (r + 1) / 2); } N.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3); }); const e = new THREE.BufferGeometry(); e.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); e.setAttribute('uv', new THREE.Float32BufferAttribute(v, 2)); e.setIndex(N); up('board', e, {}, 2); });
   await breath();
   scene.background = new THREE.Color(0x0a0c1a);
   const hemi = new THREE.HemisphereLight(0xb8b4dc, 0x4f7a3c, 1.9), key = new THREE.DirectionalLight(0xffe6c4, 2.2); key.position.set(-14, 30, 10); scene.add(hemi, key);
@@ -174,14 +177,14 @@ export async function buildBowl(scene) {
 
 // ---------------------------------------------------------------- while it's on
 function update(dt) {
-  if (off()) return; const { U } = S; dt = Math.min(0.1, Math.max(0, dt || 0)); U.uT.value = (U.uT.value + dt) % 600; const c = this && this.camera; if (c && c.isPerspectiveCamera && c.far < 190) { c.far = 190; c.updateProjectionMatrix(); }
+  if (off()) return; const { U } = S; dt = Math.min(0.1, Math.max(0, dt || 0)); U.uT.value = (U.uT.value + dt) % 600; const c = this && this.camera; if (c && c.isPerspectiveCamera && c.far < 260) { c.far = 260; c.updateProjectionMatrix(); }
   let ch = false; for (const p of S.P) if (p.v !== p.to) { p.v = p.to > p.v ? Math.min(1, p.v + dt * 4) : Math.max(0, p.v - dt * 9); ch = true; } if (ch) for (const { l, a } of S.sets) { l.forEach((p, i) => a.setZ(i, p.v < 1 && p.to ? p.v * (1 + 0.35 * Math.sin(p.v * Math.PI)) : p.v)); a.needsUpdate = true; }
   for (let e = 0; e < 2; e++) { const s = S.splat[e]; if (!s) continue; s.t += dt; const v = U.uSplat.value[e], k = Math.max(0, 1 - Math.max(0, s.t - 3.6) / 1.2); v.set(s.x, s.y, s.t, k); if (k <= 0) S.splat[e] = null; }
   { const h = U.uHop.value; for (let e = 0; e < 2; e++) { const s = S.splat[e], to = s && s.t < 4.5 ? 1 : 0; h.setComponent(1 - e, h.getComponent(1 - e) + (to - h.getComponent(1 - e)) * (1 - Math.exp(-dt * (to ? 9 : 1.5)))); } }      // (a goal at one end: the other end's lot go up)
 }
 // a round patch laid on whatever's there: its middle's a spot on the bowl, and every corner's put back on to it
 const N = [0, 0, 0], Q = [0, 0, 0]; function lay(m, x, y, z, rad) {
-  const { a, r, n } = S.mk, p = a.array; out(x, y, z, N); const flat = N[1] > 0.999 && inside(x, 2.2, z) > 2 && Math.abs(z) < L; let ux = 1 - N[0] * N[0], uy = -N[0] * N[1], uz = -N[0] * N[2], l = Math.hypot(ux, uy, uz); if (l < 0.2) { ux = 0; uy = 0; uz = 1; l = 1; } ux /= l; uy /= l; uz /= l; const vx = N[1] * uz - N[2] * uy, vy = N[2] * ux - N[0] * uz, vz = N[0] * uy - N[1] * ux;
+  const { a, r, n } = S.mk, p = a.array; out(x, y, z, N); const flat = N[1] > 0.999 && Math.abs(z) < L && inside(x, BOWL.R * 2 + 0.1, z) > BOWL.R + rad; let ux = 1 - N[0] * N[0], uy = -N[0] * N[1], uz = -N[0] * N[2], l = Math.hypot(ux, uy, uz); if (l < 0.2) { ux = 0; uy = 0; uz = 1; l = 1; } ux /= l; uy /= l; uz /= l; const vx = N[1] * uz - N[2] * uy, vy = N[2] * ux - N[0] * uz, vz = N[0] * uy - N[1] * ux;
   for (let i = m * n; i < (m + 1) * n; i++) { const q = r[i * 3] * rad, w = r[i * 3 + 1] * rad; let X = x + ux * q + vx * w, Y = y + uy * q + vy * w, Z = z + uz * q + vz * w; if (!flat) for (let k = 0; k < 2; k++) { const d = inside(X, Y, Z); out(X, Y, Z, Q); X -= Q[0] * (d - 0.02); Y -= Q[1] * (d - 0.02); Z -= Q[2] * (d - 0.02); } else Y = 0.02; p[i * 3] = X; p[i * 3 + 1] = Y; p[i * 3 + 2] = Z; } a.needsUpdate = true;
 }
 const under = (x, y, z) => { for (let i = 0; i < 24; i++) { const d = inside(x, y, z); if (d < 0.02) break; y -= Math.max(0.01, d * 0.98); if (y <= 0) return 0; } return Math.max(0, y); };      // (straight down from there to whatever's under it)
