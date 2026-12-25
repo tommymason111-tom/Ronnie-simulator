@@ -6,7 +6,7 @@ import { shown } from './net.js';
 import { BOWL, room, out } from './sim.js';
 import { bowl } from '../levels/bowl.js';
 const { min, max, abs, hypot, exp, atan2, asin, sin, cos, PI, tan } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), N3 = [0, 0, 0], RAD = PI / 180;
-export const prefetch = (ids) => CARS_.prefetch(ids), warm = (r) => CARS_.warm(r);
+export const prefetch = (ids) => CARS_.prefetch(ids), warm = (r) => CARS_.warm(r), drop = () => CARS_.drop();
 
 // ---- everybody's name over their car: one picture, one draw
 class Names {
@@ -43,7 +43,7 @@ export class View {
   }
   // who's in what: a car's only made again if it's somebody else's
   crew(m, names, col) { const old = []; for (let s = 0; s < 10; s++) { const c = m.cars[s], h = this.cars[s]; if (h && (!c || h.id !== c.id)) { old.push(h); this.cars[s] = null; } if (c && !this.cars[s]) { const car = CARS_.make(c.id, c.side); this.root.add(car.obj); this.cars[s] = { id: c.id, car }; } } for (const h of old) { h.car.obj.removeFromParent(); h.car.dispose(); } this.names.say(names, col); }      // (the old ones go last: a car that's only changed seats keeps its shapes)
-  dispose() { for (const h of this.cars) if (h) { h.car.obj.removeFromParent(); h.car.dispose(); } this.cars.fill(null); this.tom.obj.removeFromParent(); if (this.tom.dispose) this.tom.dispose(); this.names.dispose(); this.fx.dispose(); this.root.removeFromParent(); }
+  dispose() { for (const h of this.cars) if (h) { h.car.obj.removeFromParent(); h.car.dispose(); } this.cars.fill(null); this.tom.obj.removeFromParent(); if (this.tom.dispose) this.tom.dispose(); this.names.dispose(); this.fx.dispose(); this.root.removeFromParent(); CARS_.drop(); }
 
   // a frame. me: whose car you're in (-1: watching), o: { ball: look at the tomato, cam, tall }
   update(dt, m, me, o) {
