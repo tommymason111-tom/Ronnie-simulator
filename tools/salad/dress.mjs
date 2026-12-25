@@ -1,6 +1,6 @@
 // THE SALAD BOWL's outside and its boost (tools/salad/bowl.mjs): what's round the glass, and what stands on the pads. It's a salad: cucumber for the front rows, croutons
 // for the back, lettuce behind them, cherry tomatoes and the like come to watch, pepper mills for floodlights, the servers crossed over each end, all on a chopping board
-import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url'; import { Pile, drawn, rod, join, both, box, curve, egg, cut, col, clamp, lerp } from './solid.mjs'; import { BOWL } from '../../js/salad/sim.js';
+import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url'; import { Pile, drawn, rod, join, both, box, curve, egg, cut, col, clamp, lerp } from './solid.mjs'; import { BOWL, room } from '../../js/salad/sim.js';
 const { PI, sin, cos, atan2, abs, min, max, sqrt, floor, hypot } = Math, { W, L, GW, GH } = BOWL, HERE = path.dirname(fileURLToPath(import.meta.url)), SHEET = JSON.parse(fs.readFileSync(HERE + '/bowl.json', 'utf8')), at = (n, e = 1) => { const r = SHEET[n], [w, h] = SHEET.size; return [(r[0] + e) / w, (r[1] + e) / h, (r[0] + r[2] - e) / w, (r[1] + r[3] - e) / h]; };
 const rnd = (i, k = 0) => { const v = sin(i * 127.1 + k * 311.7) * 43758.5453; return v - floor(v); }, M = (c, gloss = 0.3, o = {}) => ({ c: Array.isArray(c) ? c : col(c), gloss, ...o });
 // round the outside, d metres off the glass: t from 0 to 1 => a spot, and which way out it faces
@@ -46,8 +46,9 @@ export function dress({ S }) {
   // the bowl's own lip, all the way round
   { const P = S.cols.filter((_, i) => i % 2 === 0 || i === S.cols.length - 1).map(c => [c.p[0] - c.n[0] * 0.45, S.TOP + 0.3, c.p[2] - c.n[2] * 0.45]); world.tube(P, 0.42, 6, { caps: false, mat: M([0.50, 0.78, 0.68], 0.95, { em: 0.10 }) }); }
 
-  // round each goal's mouth, just behind the glass: a bright pipe in its side's colour
-  for (const e of [1, -1]) { const g = GW + 0.12, r = 0.9, t = GH + 0.12, P = [[-g, -0.6]]; for (let i = 0; i <= 5; i++) P.push([-g + r * (1 - cos(i / 5 * PI / 2)), t - r + r * sin(i / 5 * PI / 2)]); for (let i = 5; i >= 0; i--) P.push([g - r * (1 - cos(i / 5 * PI / 2)), t - r + r * sin(i / 5 * PI / 2)]); P.push([g, -0.6]); world.tube(P.map(([x, y]) => [x, y, e * (L + 0.10)]), 0.17, 8, { mat: M(e > 0 ? [1, 0.30, 0.02] : [0.03, 0.45, 1], 0.9, { em: 0.85 }) }); }
+  // round each goal's mouth, just behind the glass: a bright pipe in its side's colour. At its foot it comes in with the corner of the wall and the net's side, felt from where the post would have stood
+  const comes = (y) => { let a = 0, b = 1.2; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; room(GW - m, y, L - m) > 0 ? b = m : a = m; } return a; }, FOOT = [0.03, 0.1, 0.2, 0.32, 0.48, 0.7, 0.95].map(y => [y, comes(y)]); FOOT.unshift([-0.12, FOOT[0][1] + 0.12]);
+  for (const e of [1, -1]) { const g = GW + 0.12, r = 0.9, t = GH + 0.12, P = FOOT.map(([y, d]) => [-g + d, y, d]); for (let i = 0; i <= 5; i++) P.push([-g + r * (1 - cos(i / 5 * PI / 2)), t - r + r * sin(i / 5 * PI / 2)]); for (let i = 5; i >= 0; i--) P.push([g - r * (1 - cos(i / 5 * PI / 2)), t - r + r * sin(i / 5 * PI / 2)]); P.push(...FOOT.map(([y, d]) => [g - d, y, d]).reverse()); world.tube(P.map(([x, y, d = 0]) => [x, y, e * (L + 0.10 - d)]), 0.17, 8, { mat: M(e > 0 ? [1, 0.30, 0.02] : [0.03, 0.45, 1], 0.9, { em: 0.85 }) }); }
 
   for (const p of [can, chips]) p.shade({ floor: 0, far: 0.5 }); world.shade({ floor: -3, n: 32, far: 9 }); return { can, chips, world, glow, out: { board: [[0, 11.4, -L - 1.2, 0], [0, 11.4, L + 1.2, PI]] } };
 }

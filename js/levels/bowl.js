@@ -17,7 +17,7 @@ import { PADS } from '../salad/data.js';
 import { load, open, geometry, ready } from '../salad/packed.js';
 import { write } from './dots.js';
 
-const MADE = '61c217ee55';      // (tools/salad/bowl.mjs writes it: the files go together)
+const MADE = 'da0483c89f';      // (tools/salad/bowl.mjs writes it: the files go together)
 const { W, L, H, GW, GH, GD, BR } = BOWL, HB = 4.02, FILES = ['bowl.bin', 'bowl.webp', 'grass.webp'], num = (v) => v.toFixed(3);
 export const SIDES = [0xff7a0a, 0x12a5ff];      // (side 0's orange and its half's +z; side 1's blue)
 let got = null, S = null; const off = () => S === null;      // (the files on their way; the place that's up, or null)
