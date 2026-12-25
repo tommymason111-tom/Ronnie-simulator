@@ -5,7 +5,7 @@ import path from 'path'; import { fileURLToPath, pathToFileURL } from 'url';
 import { Rays, hemi, frame } from '../cage/shapes.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url)); export const ROOT = path.resolve(HERE, '../..');
 const at = process.env.MESHOPT || path.join(ROOT, 'tools/node_modules/meshoptimizer');
-export const { MeshoptEncoder: ENC, MeshoptSimplifier: SIM } = await import(pathToFileURL(path.join(at, 'index.module.js')).href); await ENC.ready; await SIM.ready; SIM.useExperimentalFeatures = true;
+export const { MeshoptEncoder: ENC, MeshoptSimplifier: SIM, MeshoptDecoder: DEC } = await import(pathToFileURL(path.join(at, 'index.module.js')).href); await ENC.ready; await SIM.ready; await DEC.ready; SIM.useExperimentalFeatures = true;
 const { sin, cos, PI, hypot, max, min, abs, floor, ceil, sqrt, round, atan2, sign } = Math;
 export const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 export const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -114,10 +114,14 @@ export class Pile {
   // and the same again the other way round
   twice(f) { const a = this.v.length, b = this.i.length; f(1); const n = this.v.length, m = this.i.length; for (let i = a; i < n; i++) { const v = this.v[i]; this.v.push({ ...v, p: [-v.p[0], v.p[1], v.p[2]], n: [-v.n[0], v.n[1], v.n[2]] }); } for (let i = b; i < m; i += 3) this.i.push(this.i[i] + n - a, this.i[i + 2] + n - a, this.i[i + 1] + n - a); return this; }
   with(d, f) { const a = this.v.length; f(); for (let i = a; i < this.v.length; i++) Object.assign(this.v[i], typeof d === 'function' ? d(this.v[i]) : d); return this; }
+  // (ghost: a small thing that throws no shade on anything else)
   // how much of the sky each corner sees, by rays through all of it (o.floor: there's ground at this height). dirs: how many
   shade({ n = 48, far = 0.8, floor: F = null, lift = 0.003, solid = null, under = 0.35 } = {}) {
-    const R = new Rays([solid || this]), D = hemi(n), seen = new Map(); let k = 0; for (const v of this.v) { if (v.a !== undefined && v.a !== null) continue; const key = v.p.map(x => round(x * 2000)).join() + v.n.map(x => round(x * 12)).join(); let a = seen.get(key); if (a === undefined) { const [x, y] = frame(v.n), o = add(v.p, v.n, lift); let s = 0;
-      for (const h of D) { const d = [0, 1, 2].map(q => x[q] * h[0] + y[q] * h[1] + v.n[q] * h[2]); let t = R.hit(o, d, far), g = 1; if (F !== null && d[1] < -1e-3) { const q = (F - o[1]) / d[1]; if (q < far * 3 && (!t || q < t)) { g = lerp(under, 1, clamp(q / (far * 3))); t = 0; } } s += t ? 0.75 * (t / far) ** 1.5 : g; } a = s / n; seen.set(key, a); k++; } v.a = a; } return this;
+    const src = solid || this, R = new Rays([src.v.some(v => v.ghost) ? { v: src.v, i: src.i.filter((_, k, l) => !src.v[l[k - k % 3]].ghost) } : src]), D = hemi(n), seen = new Map(); let k = 0; for (const v of this.v) { if (v.a !== undefined && v.a !== null) continue; const key = v.p.map(x => round(x * 2000)).join() + v.n.map(x => round(x * 12)).join(); let a = seen.get(key); if (a === undefined) { const [x, y] = frame(v.n), o = add(v.p, v.n, lift); let s = 0;
+      for (const h of D) { const d = [0, 1, 2].map(q => x[q] * h[0] + y[q] * h[1] + v.n[q] * h[2]); let t = R.hit(o, d, far), g = 1; if (F !== null && d[1] < -1e-3) { const q = (F - o[1]) / d[1]; if (q < far * 3 && (!t || q < t)) { g = lerp(under, 1, clamp(q / (far * 3))); t = 0; } } s += t ? 0.75 * (t / far) ** 1.5 : g; } a = s / n; seen.set(key, a); k++; } v.a = a; }
+    // (a corner buried in something else sees nothing, and would drag its dark right across a long triangle: it takes after the corners it's joined to)
+    for (let q = 0; q < 2; q++) { const S = new Map(); for (let i = 0; i < this.i.length; i += 3) for (let j = 0; j < 3; j++) { const v = this.v[this.i[i + j]]; if (v.a >= 0.07) continue; for (const h of [1, 2]) { const w = this.v[this.i[i + (j + h) % 3]].a; if (w < 0.07) continue; const e = S.get(v) || [0, 0]; e[0] += w; e[1]++; S.set(v, e); } } for (const [v, [a, b]] of S) v.a = a / b * 0.85; }
+    return this;
   }
 }
 const finish = (v, o) => { const mt = v.mt || PLAIN; return { p: v.p, n: v.n, c: mt.c, m: [mt.gloss ?? 0.4, mt.metal ?? 0, mt.em ?? 0], t: o.t || mt.t || 0, uv: v.uv || [0, 0], part: o.part || 0, w: typeof o.w === 'function' ? o.w(v.p) : o.w ?? 1, a: mt.em > 0.9 ? 1 : v.a }; }, PLAIN = { c: [0.5, 0.5, 0.5] };

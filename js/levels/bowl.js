@@ -17,7 +17,7 @@ import { PADS } from '../salad/data.js';
 import { load, open, geometry, ready } from '../salad/packed.js';
 import { write } from './dots.js';
 
-const MADE = '4c6ea177d8';      // (tools/salad/bowl.mjs writes it: the files go together)
+const MADE = '5573b685ae';      // (tools/salad/bowl.mjs writes it: the files go together)
 const { W, L, H, GW, GH, GD, BR } = BOWL, FILES = ['bowl.bin', 'bowl.webp', 'grass.webp'], num = (v) => v.toFixed(3);
 export const SIDES = [0xff7a0a, 0x12a5ff];      // (side 0's orange and its half's +z; side 1's blue)
 let got = null, S = null; const off = () => S === null;      // (the files on their way; the place that's up, or null)
@@ -97,7 +97,7 @@ const SH = {
     gl_FragColor = vec4(c, 1.0);` + OUT],
 
   // everything outside the glass. (Between the camera and the bowl, when it's got out there: not drawn)
-  world: [`uniform float uGone; uniform vec3 uEye; attribute vec4 aC, aM; attribute vec3 aN; attribute vec2 aU; varying vec4 vC, vM; varying vec3 vP, vN; varying vec2 vU; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; vN = aN; vC = vec4(aC.rgb * aC.rgb, aC.a); vM = aM; vU = aU; gl_Position = projectionMatrix * viewMatrix * w; }`,
+  world: [`uniform float uGone, uT; uniform vec2 uHop; uniform vec3 uEye; attribute vec4 aC, aM; attribute vec3 aN; attribute vec2 aU; varying vec4 vC, vM; varying vec3 vP, vN; varying vec2 vU; void main() { vec4 w = modelMatrix * vec4(position, 1.0); if (aM.y > 0.02) { float k = w.z > 0.0 ? uHop.x : uHop.y; w.y += abs(sin(uT * (2.2 + 2.5 * k + 2.0 * aM.y) + aM.y * 40.0)) * (0.10 + 1.3 * k); } vP = w.xyz; vN = aN; vC = vec4(aC.rgb * aC.rgb, aC.a); vM = aM; vU = aU; gl_Position = projectionMatrix * viewMatrix * w; }`,      // (aM.y: somebody watching, and their own beat; uHop: how pleased each end is)
   `uniform sampler2D uAtlas; uniform float uGone; varying vec4 vC, vM; varying vec3 vP, vN; varying vec2 vU;
   void main() { if (uGone > 0.0 && distance(cameraPosition, vP) < uGone) discard; vec3 b = vC.rgb; if (vM.w > 0.2) b *= texture2D(uAtlas, vU).rgb; vec3 N = normalize(vN), V = normalize(cameraPosition - vP), Lk = normalize(vec3(-0.35, 0.75, 0.25)), Hh = normalize(Lk + V); float up = N.y * 0.5 + 0.5;
     vec3 li = mix(vec3(0.16, 0.24, 0.14), vec3(0.42, 0.44, 0.66), up) * vC.a + vec3(1.15, 0.95, 0.72) * max(0.0, dot(N, Lk)) * vC.a + vec3(0.5, 0.62, 0.42) * max(0.0, -N.x * sign(vP.x) * 0.5 - N.z * sign(vP.z) * 0.3) * vC.a; vec3 c = b * li + pow(max(0.0, dot(N, Hh)), 8.0 + 90.0 * vM.x) * vM.x * vM.x * vec3(1.0, 0.92, 0.8) * vC.a; gl_FragColor = vec4(mix(c, b * 2.0, vM.z), 1.0);` + OUT],
@@ -144,7 +144,7 @@ export async function buildBowl(scene) {
   const [buf, atlas, grass] = await files(); got = null;      // (nothing kept once it's on the chip: the browser has the files)
   const head = step('header', () => open(buf)); await breath();
   const C = (h) => { const c = new THREE.Color(h); return new THREE.Vector3(c.r, c.g, c.b); };
-  const U = { uT: { value: 0 }, uDusk: { value: 0.42 }, uOr: { value: C(SIDES[0]) }, uBl: { value: C(SIDES[1]) }, uLen: { value: head.len }, uRibs: { value: head.ribs }, uAds: { value: ADS }, uCut: { value: 0 }, uGone: { value: 0 }, uEye: { value: new THREE.Vector3() }, uSplat: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uRing: { value: new THREE.Vector4() }, uAtlas: { value: null }, uGrass: { value: null }, uDots: { value: null } };
+  const U = { uT: { value: 0 }, uDusk: { value: 0.42 }, uOr: { value: C(SIDES[0]) }, uBl: { value: C(SIDES[1]) }, uLen: { value: head.len }, uRibs: { value: head.ribs }, uAds: { value: ADS }, uCut: { value: 0 }, uHop: { value: new THREE.Vector2() }, uGone: { value: 0 }, uEye: { value: new THREE.Vector3() }, uSplat: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uRing: { value: new THREE.Vector4() }, uAtlas: { value: null }, uGrass: { value: null }, uDots: { value: null } };
   const map = (im, wrap) => { const t = new THREE.Texture(im); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = wrap; t.anisotropy = 4; t.needsUpdate = true; return t; };
   U.uAtlas.value = map(atlas, THREE.ClampToEdgeWrapping); U.uGrass.value = map(grass, THREE.RepeatWrapping);
   const px = new Uint8Array(64 * 32), dots = U.uDots.value = new THREE.DataTexture(px, 64, 32, THREE.RedFormat); dots.magFilter = dots.minFilter = THREE.LinearFilter; dots.userData.keepCPU = true; dots.needsUpdate = true;
@@ -177,6 +177,7 @@ function update(dt) {
   if (off()) return; const { U } = S; dt = Math.min(0.1, Math.max(0, dt || 0)); U.uT.value = (U.uT.value + dt) % 600; const c = this && this.camera; if (c && c.isPerspectiveCamera && c.far < 190) { c.far = 190; c.updateProjectionMatrix(); }
   let ch = false; for (const p of S.P) if (p.v !== p.to) { p.v = p.to > p.v ? Math.min(1, p.v + dt * 4) : Math.max(0, p.v - dt * 9); ch = true; } if (ch) for (const { l, a } of S.sets) { l.forEach((p, i) => a.setZ(i, p.v < 1 && p.to ? p.v * (1 + 0.35 * Math.sin(p.v * Math.PI)) : p.v)); a.needsUpdate = true; }
   for (let e = 0; e < 2; e++) { const s = S.splat[e]; if (!s) continue; s.t += dt; const v = U.uSplat.value[e], k = Math.max(0, 1 - Math.max(0, s.t - 3.6) / 1.2); v.set(s.x, s.y, s.t, k); if (k <= 0) S.splat[e] = null; }
+  { const h = U.uHop.value; for (let e = 0; e < 2; e++) { const s = S.splat[e], to = s && s.t < 4.5 ? 1 : 0; h.setComponent(1 - e, h.getComponent(1 - e) + (to - h.getComponent(1 - e)) * (1 - Math.exp(-dt * (to ? 9 : 1.5)))); } }      // (a goal at one end: the other end's lot go up)
 }
 // a round patch laid on whatever's there: its middle's a spot on the bowl, and every corner's put back on to it
 const N = [0, 0, 0], Q = [0, 0, 0]; function lay(m, x, y, z, rad) {

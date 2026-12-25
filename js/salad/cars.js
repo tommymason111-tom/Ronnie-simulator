@@ -13,7 +13,7 @@ import { load, open, geometry, bytes, ready, picture as decode } from './packed.
 import { breath } from '../breath.js';
 export { trail } from './trail.js';
 
-const MADE = { aidan: '718d0535', aidanw: '7a455952', alfie: '7997095b', ben: 'cf9e1e0f', chloe: '60beb7b5', connor: 'e742f22b', decals: '27eaa561', dylan: 'a48bf5c7', ethan: '6e41a2ea', harry: '4f2a8cb7', ian: 'dcad6196', joe: '627e27e9', lewis: '82adcca5', noah: 'b40df8ce', oliver: '4034cf8c', ronnie: '8e997288', spare: '87780f54', tomato: '4e7286fa', tommy: '1337ab86' };      // (tools/salad/cars.mjs writes it: each file's own mark, so a changed one's fetched again)
+const MADE = { aidan: '1a8880da', aidanw: 'afede5cb', alfie: '7d9c8225', ben: 'bcc259aa', chloe: 'd4990973', connor: 'd6944e79', decals: '201b7c0e', dylan: '8b7da209', ethan: 'aa052462', harry: '1eafc2a4', ian: '2828602b', joe: '59c82baa', lewis: '063c72c2', noah: '4381a93e', oliver: '406e5675', p_aidan: '2e87520f', p_aidanw: 'd47f772c', p_alfie: '5e6c5b50', p_ben: 'f1b9e602', p_chloe: '80899e53', p_connor: 'd5d81a4a', p_dylan: '4a758a47', p_ethan: '6269cb12', p_harry: '24cbc288', p_ian: 'c444deb8', p_joe: '868266c6', p_lewis: '7f10bbb1', p_noah: 'a3a9bb7e', p_oliver: '378cfa7b', p_ronnie: '444f8ee7', p_spare: '9d4ae844', p_tommy: 'bfeada26', ronnie: 'd8cccbb8', spare: 'e95f90aa', tomato: '24442a66', tommy: '5f18bad7' };      // (tools/salad/cars.mjs writes it: each file's own mark, so a changed one's fetched again)
 export const SIDES = [0xff7a0a, 0x12a5ff];      // (as the bowl's halves)
 const OUT = `
     #include <tonemapping_fragment>
@@ -22,7 +22,7 @@ const OUT = `
 // what's shiny shows the place it's in: sky, a band of bright glass all round, grass. L: where the light's from
 const LOOK = `
   const vec3 LK = vec3(-0.412, 0.824, 0.389);
-  vec3 env(vec3 r) { vec3 c = mix(vec3(0.035, 0.13, 0.02), vec3(0.62, 0.44, 0.42), smoothstep(-0.12, 0.06, r.y)); c = mix(c, vec3(0.16, 0.19, 0.42), smoothstep(0.05, 0.75, r.y)); c += vec3(0.9, 0.86, 0.8) * smoothstep(0.035, 0.0, abs(r.y - 0.2)) * 0.5; float s = dot(r, LK); return c + vec3(1.0, 0.92, 0.78) * (smoothstep(0.93, 0.965, s) * 2.6 + smoothstep(0.5, 1.0, s) * 0.35); }
+  vec3 env(vec3 r) { vec3 c = mix(vec3(0.12, 0.15, 0.085), vec3(0.62, 0.44, 0.42), smoothstep(-0.12, 0.06, r.y)); c = mix(c, vec3(0.16, 0.19, 0.42), smoothstep(0.05, 0.75, r.y)); c += vec3(0.9, 0.86, 0.8) * smoothstep(0.035, 0.0, abs(r.y - 0.2)) * 0.5; float s = dot(r, LK); return c + vec3(1.0, 0.92, 0.78) * (smoothstep(0.93, 0.965, s) * 2.6 + smoothstep(0.5, 1.0, s) * 0.35); }
 `;
 const VERT = `
   attribute vec4 aN, aC, aM; attribute vec2 aU; uniform vec4 uW[6], uPv, uLean, uMv; uniform vec3 uNeck; uniform vec2 uWave; varying vec3 vN, vP; varying vec4 vC, vM; varying vec2 vU; varying float vA;
@@ -46,7 +46,7 @@ const BODY = [VERT + `
   void main() { vec3 b = vC.rgb; float t = vM.w, gl = vM.x, em = vM.z; if (t > 2.5) b = uSide; else if (t > 1.5) b *= texture2D(uWho, vU).rgb; else if (t > 0.5) { vec4 d = texture2D(uPics, vU); b = mix(b, d.rgb, d.a); }
     vec3 N = normalize(vN), V = normalize(cameraPosition - vP), R = reflect(-V, N); float ao = vC.a, nl = max(0.0, dot(N, LK)), up = N.y * 0.5 + 0.5, fr = pow(1.0 - max(0.0, dot(N, V)), 5.0);
     vec3 li = mix(vec3(0.16, 0.30, 0.12), vec3(0.62, 0.62, 0.86), up) * ao * ao + vec3(1.75, 1.55, 1.25) * nl * smoothstep(0.12, 0.75, ao) + vec3(0.30, 0.36, 0.5) * max(0.0, dot(N, normalize(vec3(0.6, 0.2, -0.7)))) * ao;
-    vec3 e = env(normalize(mix(N, R, 0.35 + 0.65 * gl))) * (0.25 + 0.75 * ao); vec3 c = b * li * (1.0 - vM.y) + e * mix(vec3((0.035 + 0.8 * fr) * gl * gl), b * (0.55 + 0.45 * gl) + fr * 0.4, vM.y); c = mix(c, b * 2.6 * (vA > 0.0 ? 0.25 + 1.3 * vA : 1.0), em);
+    vec3 e = env(normalize(mix(N, R, 0.35 + 0.65 * gl))) * (0.25 + 0.75 * ao); vec3 c = b * li * (1.0 - 0.62 * vM.y) + e * mix(vec3((0.035 + 0.8 * fr) * gl * gl), b * (0.55 + 0.45 * gl) + fr * 0.4, vM.y); c = mix(c, b * 2.6 * (vA > 0.0 ? 0.25 + 1.3 * vA : 1.0), em);
     gl_FragColor = vec4(c, 1.0);` + OUT];
 // what shines and what's seen through. Its parts: 0 the glow on the ground under it, 1 a flame (aN: which way out from its middle, aU.y: how far along), 2 glass, 3 a round glow (aU: its corner, aN.w: its size, half a metre at most), 4 the same, flashing
 const SHINE = [`attribute vec4 aN, aC, aM; attribute vec2 aU; uniform vec4 uLean, uMv; uniform vec3 uGp, uGn, uGf; uniform vec2 uFire; uniform vec2 uWave; varying vec4 vC; varying vec3 vN, vP, vQ;
@@ -99,4 +99,4 @@ export function tomato() {
 function free(g) { if (g.geo) for (const k in g.geo) g.geo[k].dispose(); if (g.tex) g.tex.dispose(); g.geo = g.tex = null; for (const [k, v] of GOT) if (v === g) GOT.delete(k); if (g.id === 'tomato') KEEP.all = null; }
 export function drop() { for (const g of new Set(GOT.values())) free(g); if (KEEP.pics) KEEP.pics.dispose(); KEEP.pics = KEEP.all = null; }
 export async function warm(renderer) { if (KEEP.pics) { renderer.initTexture(KEEP.pics); await breath(); } for (const g of new Set(GOT.values())) { if (!g.head) continue; shapes(g.id); await breath(); if (g.tex) { renderer.initTexture(g.tex); await breath(); } } }
-export function picture(id, w = 320, h = 200) { const i = new Image(); i.width = w; i.height = h; i.alt = ''; i.decoding = 'async'; i.src = './assets/salad/' + (MADE[id] ? id : 'spare') + '.webp?v=' + (MADE[id] || 0); return i; }
+export function picture(id, w = 320, h = 200) { const i = new Image(); i.width = w; i.height = h; i.alt = ''; i.decoding = 'async'; i.src = './assets/salad/' + (MADE[id] ? id : 'spare') + '.webp?v=' + (MADE['p_' + id] || 0); return i; }
