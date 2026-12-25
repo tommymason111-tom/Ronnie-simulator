@@ -1,0 +1,103 @@
+# ROCKET SALAD: car football in THE SALAD BOWL (the owner, 2026-12-25)
+
+The owner wanted car football of our own in the game, understood properly and written for this one, with everybody in their own car.
+
+Cars, a giant TOMATO, two goals, and a glass bowl you can drive up the sides of. 1 to 5 a side, bots fill the seats, five minutes, next goal wins if it's level. Our own name, art, cars, sounds and code. The sizes, the driving and the camera are the real thing's, 1:1 (the owner, 2026-12-25: "copy this exactly ... the size a 1:1 replica ... physics and gameplay exactly the same"), from what other people have measured and published: see THE NUMBERS.
+
+## Why that game's good, and what of it we keep
+1. **The car does the talking.** No kick button: how hard and where the ball goes is how fast, where and at what angle you hit it. Kept whole.
+2. **Boost is the game's money.** 33 a second, 100 in the tank; big ones in the corners and half way (MONSTER cans), small ones on the way (chips). Leaving a good place to fill up is the choice you keep making.
+3. **Jump, jump again, flip.** A jump, a second in the air, or push a way and flip that way: a burst of speed and a harder hit.
+4. **The walls are floor.** Everything's curved into everything else, so you drive up the side and across the top if you're quick.
+5. **It never stops.** No throw-ins, no fouls. A goal, a replay, a countdown, off again.
+6. **Hit somebody flat out and they're a write-off**, back in three seconds.
+7. **Easy to drive, years to be good at.** So on a phone: it drives itself forward, you steer; held down, the pedal pulls it back over on to its wheels; the camera watches the ball for you.
+
+## Ours
+- **THE SALAD BOWL**: 81.92 by 102.4 m, 20.48 high (the real size: THE NUMBERS), a glass bowl by the estuary, croutons for seats. The ball is a TOMATO: it splats all over whoever's net it's in.
+- **Everybody's own car** (`js/salad/data.js` CARS): all the same size and speed underneath, so it's fair; the look, the horn, the boost trail and what a goal does are theirs.
+
+| Who | Car |
+|---|---|
+| Ronnie | THE KEBAB VAN: a doner turning on the roof, chilli sauce trail |
+| Tommy | THE THREE-WHEELER: his, and you're not borrowing it |
+| Chloe | THE SALAD CONVERTIBLE: pink, lettuce on the back seat |
+| Lewis | THE BLACKED-OUT 4x4: OI OI on the plate, a barbell on the roof |
+| Harry | THE LOVE WAGON: hearts, roses, a heart-shaped back window |
+| Aidan | THE BARREL: a beer barrel on wheels, a pump for a gear stick |
+| Noah | THE DEMOLITION TRUCK: a digger's bucket on the front |
+| Oliver | THE INFLUENCER: white, too low, a ring light on the roof |
+| Dylan | THE WHEELIE BIN: green, a lid that flaps, speakers in the back |
+| Connor | THE ROUND: a green taxi, light always on, "just the one more" |
+| Ethan | THE CAN: a Pepsi Max can on its side |
+| Ian | THE BOAT: fishing boat on wheels, rods out the back |
+| Alfie | THE BOY RACER: Chelsea blue, a spoiler bigger than the car, tattoos down the side |
+| Aidan W | THE MOBILITY SCOOTER: the knee's fine |
+| Ben | THE HAIR TRANSPLANT: a full head of hair on the roof, in the wind |
+| Joe | THE WORM: a long bendy limo that wriggles |
+
+## Controls
+| | Phone | Keyboard | Pad |
+|---|---|---|---|
+| Steer | left stick, sideways | A D | left stick |
+| Go / back | goes by itself; pull the stick back to brake and reverse | W S | R2 / L2 |
+| Boost | hold BOOST | Shift | circle, R1 |
+| Jump, and again, or flip | JUMP; again with the stick pushed | Space | X |
+| Slide round | hold SLIDE | Q, Ctrl | square |
+| Horn (does nothing) | HORN | H | L1 |
+| Look at the tomato, or ahead | tap TOMATO | C | triangle |
+On a phone a thumb slid from BOOST on to JUMP presses both. In the air the stick tips the car: pushed up its nose goes down, sideways it turns; with SLIDE held it rolls.
+
+## THE NUMBERS
+A metre is 100 of the real thing's units. 120 ticks a second. Measured by other people: the [RLBot wiki's useful values](https://github.com/RLBot/RLBot/wiki/Useful-Game-Values), [RocketSim](https://github.com/ZealanL/RocketSim) (MIT), the arena's curves from [rl_ball_sym](https://github.com/VirxEC/rl_ball_sym) (measured with a script, none of its shapes are in here). Our own code. `tests/saladsim.test.mjs` SB=real holds the match to them.
+- **Arena**: 81.92 x 102.4 x 20.48; the corner walls on |x| + |z| = 80.64. Curves: side walls to floor 2.56, end walls to floor 1.6 (0.96 by the posts), to the roof 5.12, round the corners 8.74.
+- **Goals**: 17.92 wide, 6.4 high, 8.8 deep; the net's back a 2.4 arc, its roof coming down to it. In when all of the ball's past 51.2425.
+- **Ball**: radius 0.9275 (0.9125 to a car), a sixth of a car's weight, 60 m/s at most, spin 6 rad/s, keeps 0.6 of a bounce, slows 3% a second.
+- **Car**: 1.205 x 0.867 x 0.387, everybody's the same; on four sprung wheels. 14.1 m/s on the pedal, 23 on boost, flat out from 22 (kept down to 21 for a second). 16 m/s² away, brakes 35, rolls to a stop at 5.25. Boost 9.92 (10.58 in the air), 33.3 a second, gravity 6.5.
+- **Turning** (one over the radius): 0.69 standing, 0.40 at 5 m/s, 0.235 at 10, 0.1375 at 15, 0.088 at 23. Flat out with the wheel hard over: 12.34 m/s.
+- **Jumps**: 2.92 m/s at once and 14.58 m/s² while it's held, 0.2 s at most; another, or a flip, for 1.25 s after. A flip: 5 m/s that way (more sideways and backwards the quicker you're going), 0.65 s over, stopped by pulling the stick the other way.
+- **In the air**: turns 12.46, 9.11 and 38.3 rad/s² (nose, round, over), 5.5 rad/s at most. Nothing rights it but you.
+- **A hit**: the two lumps meeting, and 0.65 to 0.3 of how fast on top, flatter than it was. **A shunt**: up to 15 m/s on the floor, 19 in the air. Back 3 s after a write-off.
+- **Boost on the floor**: 6 big (100, back in 10 s), 28 small (12, 4 s). **Kick-offs**: the five usual spots.
+
+## How it's built
+| File | What |
+|---|---|
+| `js/salad/sim.js` | THE MATCH: the bowl's shape, the ball, the cars, boost, goals, the clock. Plain JavaScript, no three.js, no page, no clock of its own: runs in Node (`tests/saladsim.test.mjs`) |
+| `js/salad/bots.js` | Who goes, who stays, where they aim, when they jump. Four levels |
+| `js/salad/data.js` | Everybody's car, the pads, the levels, the options |
+| `js/salad/net.js` | The room: the host runs it, everybody else guesses ahead (as `js/fives/net.js`) |
+| `js/salad/index.js` | The mode: `ready`, `start`, `update(dt)`, `dispose`, wired in as 5-a-side is (`grep -n fives js/*.js`) |
+| `js/salad/view.js` | The frame: every car, the tomato, the names (one drawing), the camera, the goal again (6 s of it kept) |
+| `js/salad/cars.js`, `trail.js`, `packed.js` | The cars' own shapes and drivers, their boost trails, how their files are opened |
+| `js/salad/hud.js`, `css/salad.css`, `sound.js` | Score, clock, boost, buttons; engines, horns |
+| `js/levels/bowl.js`, `tools/salad/` | The place and the cars' shapes, made ahead with their light baked in |
+
+### The mode
+The game holds it in `director.fives`, as it does 5-a-side: the page, the pause screen and the frame treat both alike (`js/main.js` `saladOn`). On your own it opens on THE GARAGE: your car, how many a side, how long, how good the others are; what's picked is got ready behind the page, so DRIVE is instant.
+In a room there's no garage: everybody's in their own character's car. The host deals the seats (as even as they'll go), the squad's bots have the rest, and it's off once everybody's said they're there (`sbR`; 7 s at most). Room options: `sbn` (a side, at least), `sbmin`, `sblev` (`js/roomopts.js`).
+Messages: `sbHi` (hello), `sbS` (the match, from the host only), `sbN` (what you're pressing), `sbI` (who's in what, the host only), `sbR`, `sbH` (horn). The host's own `Match` is the real one; everybody else's runs on ahead and is eased back to it. If the host goes, the next one has the match from where it was.
+The camera (`view.js` chase) is the real one on its own settings: 90 degree picture along the long side of the screen, 2.7 m back, 1 m up, 3 degrees down, a little further back the quicker you go. On the tomato, the camera, the spot 1 m over your car and the tomato are in one line, so the tomato's in the middle and your car's in the same place under it (64% down upright, 75% on its side). Ours to add: against a wall it comes in and up, and it never loses your own car (`sal_cam`: 0.3% of the time upright).
+The menu, map and loading-screen pictures: `node tools/home/bowl.mjs`, and `node tools/home/bowl.mjs cards`. The how-to pictures are drawn by `js/howto.js` `saladPic`.
+Tests: `saladsim` (the match, the net, no page), `saladui` (every screen at every size, the thumbs), `saladroom` (two phones in a room).
+
+### The match's contract
+Metres, seconds, y up. x across (-40.96 to 40.96), z along (-51.2 to 51.2). Side 0 attacks -z, side 1 +z (as 5-a-side; the view turns round for side 1). A car's own axes: +z its nose, +y its roof, -x its right.
+```js
+import { Match, BOWL, room, out } from './sim.js';
+feel(x, y, z, n)         // both of these at once, worked out exactly
+room(x, y, z)            // how far that spot is from the nearest bit of the bowl, m: positive inside. The bowl's drawn from the same sum, so what you see is what you hit
+out(x, y, z, n)          // the way into the bowl from the nearest bit of it (n: [3] to fill)
+const m = new Match({ seed, sides: [[ids], [ids]], opts: { mins: 5, level: 1 } });      // 1 to 5 ids each side; slots 0..4 side 0, 5..9 side 1 (an empty seat is null)
+m.step(inputs)           // one 60th of a second. inputs: Map(slot -> { x, y, gas, boost, jump, slide }): x right, y up the stick (-1..1), gas -1..1, the rest held or not. No entry: a bot
+m.phase                  // 'count' (3 s, nobody moves) 'play' 'goal' 'full'; m.pt seconds into it; m.gold: next goal wins
+m.score, m.clock (seconds left), m.ball { x,y,z, vx,vy,vz, q:[4], wx,wy,wz }
+m.cars[slot]             // null, or { id, side, slot, x,y,z, vx,vy,vz, q:[4], wx,wy,wz, boost 0..100, on (its wheels are on something), flip 0..1 or -1, sup (flat out), out (s till it's back), burn (boosting), slip, steer, st: { goals, assists, saves, shots, touches, demos, points } }
+m.pads[i]                // { x, z, big, t: s till it's back, 0 there }
+m.path                   // where the ball's going: Float32Array of x,y,z every 1/20 s for 4 s
+m.events                 // since last step: { k, ... }: 'count' 'go' 'touch' {slot, v} 'bounce' {v} 'jump' 'flip' 'land' 'pad' {slot, big} 'shot' 'save' 'post' 'goal' {side, slot, mate, v} 'demo' {slot, by} 'back' 'gold' 'full'
+m.snap() -> Uint8Array; m.load(bytes)      // all of it, under 540 bytes
+```
+
+## Limits
+Entry within 2.5 s once the files are on the device, nothing built in the game: every shape's made ahead. Under 60 draws and 250k triangles with ten cars. Nothing on the screen over anything else, the middle of an upright phone clear. No other game's assets, sounds, names or text.

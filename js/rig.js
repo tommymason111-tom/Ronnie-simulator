@@ -847,6 +847,18 @@ function limbSpecs(rag, names, ND) {
 // shares userData between a geometry and its clones), so only the first body made from a model had its limbs' weights
 // worked out and every later one kept the model's (2.31.429; hidden while the hands were made: those come from the first))
 const LIMB_DONE = new WeakSet();
+export const limbStats = { made: 0, kept: 0 }; const LIMB_KEPT = new Map();      // (what they came to, by a sum of everything they were worked out from: the last 20 people's)
+// (two sums over every bit of the lot: the skin's points, bones and shares, the skin bones' own, and where the limbs are)
+function limbSign(P, si, sw, k, specs) {
+  let a = 0x811c9dc5, b = 0x9e3779b9; const f = new Float32Array(1), u = new Uint32Array(f.buffer), one = (x) => { a = Math.imul(a ^ x, 16777619); b = Math.imul(b + x | 0, 1597334677) ^ (b >>> 15); };
+  for (const A of [P, si, sw, k.di, k.dw, k.head, k.kind]) { if (!A) continue; one(A.length); if (!ArrayBuffer.isView(A)) { for (const x of A) { f[0] = x; one(u[0]); } continue; }
+    // (its bytes, four at a time)
+    const n = A.byteLength >> 2, B = A.byteOffset % 4 ? new Int32Array(A.slice().buffer, 0, n) : new Int32Array(A.buffer, A.byteOffset, n); let c = a | 0, d = b | 0; for (let i = 0; i < n; i++) { const x = B[i]; c = Math.imul(c ^ x, 16777619); d = Math.imul((d + x) | 0, 1597334677) ^ (d >>> 15); } a = c | 0; b = d | 0;
+    for (let i = (n << 2) / A.BYTES_PER_ELEMENT; i < A.length; i++) one(A[i]); }
+  const num = (x) => { f[0] = x; one(u[0]); }, any = (x) => { if (typeof x === 'number') num(x); else if (x && x.isVector3) { num(x.x); num(x.y); num(x.z); } else if (Array.isArray(x)) { one(x.length); x.forEach(any); } else if (typeof x === 'boolean') one(+x); };
+  for (const sp of specs) for (const q of ['skip', 'a', 'b', 'prev', 'next', 'mid', 'prox', 'dist', 'R', 'JA', 'JB', 'JR', 'start', 'end', 'ramp1', 'ramp2', 'split', 'L', 'v0', 'v1']) { one(q.length); any(sp[q]); }
+  return `${a >>> 0}.${b >>> 0}.${P.length}.${k.K}.${k.ND}`;
+}
 // THE SHOULDER'S SKIN WHERE THE SHOULDER IS (a body whose bind has its measured joint and girdle, squad.js rig.bind). The
 // model's weights were made round the rig tool's joint, further out: Chloe's top of the arm was only half the arm's 9cm
 // past her real shoulder, and whole 18cm past, so with the arm hanging it stayed out sideways, a corner like a pad's.
@@ -980,9 +992,15 @@ function* limbRigid(rag, k, names, geo) {
   if (!geo || !geo.attributes.skinIndex || LIMB_DONE.has(geo)) return;
   const P = geo.attributes.position, SI = geo.attributes.skinIndex, SW = geo.attributes.skinWeight;
   const si = Int32Array.from(numbers(SI)), sw = Float32Array.from(numbers(SW)), was = new Uint8Array(P.count);      // (as numbers: a glTF's weights may be stored as bytes)
+  // (kept: a round started again makes everybody's body again, and this was the longest part of each, 0.1 to 0.2 s a person in one go (2026-12-25). The answer only
+  // depends on what's signed here, every number of it, so it's never a stale one)
+  const sign = limbSign(numbers(P), si, sw, k, specs), kept = LIMB_KEPT.get(sign);
+  if (kept) { limbStats.kept++; LIMB_KEPT.delete(sign); LIMB_KEPT.set(sign, kept); if (LIMB_DONE.has(geo)) return; LIMB_DONE.add(geo); const { v: V, i: I, w: W } = kept; for (let n = 0; n < V.length; n++) for (let q = 0; q < 4; q++) { SI.setComponent(V[n], q, I[n * 4 + q]); SW.setComponent(V[n], q, W[n * 4 + q]); } SI.needsUpdate = SW.needsUpdate = true; return; }
   for (const sp of specs) { if (sp.skip) continue; yield; limbPoints(sp, numbers(P), si, sw, was, k); }
   if (LIMB_DONE.has(geo)) return; LIMB_DONE.add(geo);      // (another body of the same model got there first, between two slices of this one: the same weights)
   for (let v = 0; v < P.count; v++) if (was[v]) for (let q = 0; q < 4; q++) { SI.setComponent(v, q, si[v * 4 + q]); SW.setComponent(v, q, sw[v * 4 + q]); }
+  { let n = 0; for (let v = 0; v < P.count; v++) n += was[v]; const V = new Uint32Array(n), I = new Uint16Array(n * 4), W = new Float32Array(n * 4); n = 0; for (let v = 0; v < P.count; v++) if (was[v]) { V[n] = v; for (let q = 0; q < 4; q++) { I[n * 4 + q] = si[v * 4 + q]; W[n * 4 + q] = sw[v * 4 + q]; } n++; }
+    limbStats.made++; LIMB_KEPT.set(sign, { v: V, i: I, w: W }); if (LIMB_KEPT.size > 20) LIMB_KEPT.delete(LIMB_KEPT.keys().next().value); }
   SI.needsUpdate = SW.needsUpdate = true;
 }
 // (one limb's points: P where each is, si and sw its bones and their shares, changed here; was: marked where they were. A plain

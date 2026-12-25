@@ -10,6 +10,7 @@
 // (press a button with your hand, or tap it on a phone).
 import * as THREE from 'three';
 import { SquadMember, SQUAD, wormLen } from './squad.js';
+import { soonest, isIn, Latecomers } from './latecomers.js';
 import { DINER_SEATS } from './levels/restaurant.js';
 import { canvasTex, FONT } from './textures.js';
 import { sfx, playTune, shout, loadSfx, sfxOff } from './audio.js';
@@ -57,6 +58,8 @@ export const MODES = {
   boss:         { name: 'BOSS FIGHT', desc: 'A giant mate. Eat to power up, throw food to bring them down. Solo or co-op.', time: 0, places: ['pub', 'garden'] },      // (BOSS FIGHT: boss.js)
   // 5-A-SIDE (the cage only; solo with bots or a room): see js/fives/index.js
   fives:        { name: '5-A-SIDE', desc: 'Five a side in the cage, with the squad. Pass, shoot, nutmeg, eat a pie.', time: 0, place: 'cage' },
+  // ROCKET SALAD (the bowl only; solo with bots or a room): see js/salad/index.js. (this.fives holds it too: one match at a time)
+  salad:        { name: 'ROCKET SALAD', desc: 'Car football in a giant salad bowl. Everybody has their own car. Boost, jump, splat the tomato.', time: 0, place: 'bowl' },
   // PROP HUNT (multiplayer: the pub, Lidl, Lewis's): see prophunt.js
   prophunt:     { name: 'PROP HUNT', desc: 'Multiplayer hide and seek. Hiders turn into things, seekers find them.', time: 0, mp: true, hidden: true },
   // SEARCH AND DESTROY (the pub, Lidl, Lewis's; solo with bots or a room): see snd.js
@@ -66,11 +69,11 @@ export const MODES = {
 // what a room's 'restart' / 'warm' name. (Checking MODES alone dropped the nights: a guest never got the host's QUIET NIGHT
 // or CUP FINAL, nor any PLAY AGAIN of one)
 // the recordings a game can't play: not fetched, nor kept decoded, till another starts (audio.js sfxOff)
-export const soundsOff = (id) => id === 'snd' || id === 'fives' ? ['food', 'power'] : [];
+export const soundsOff = (id) => id === 'snd' || id === 'fives' || id === 'salad' ? ['food', 'power'] : [];
 export const isMode = (id) => typeof id === 'string' && Object.prototype.hasOwnProperty.call(MODES, id.replace(/^(runpub)[13]$/, '$1').replace(/^roam0$/, 'roam'));
 // which modes each place offers (also used by the start screen)
 export function modesFor(place) {
-  const only = { shop: ['sweep', 'snd', 'roam'], garden: ['bbq', 'boss', 'snd', 'roam'], restaurant: ['date', 'roam'], grid: ['roam'], cage: ['fives'] }[place];      // (boss: BOSS FIGHT)     // these places have one game each (and free roam)
+  const only = { shop: ['sweep', 'snd', 'roam'], garden: ['bbq', 'boss', 'snd', 'roam'], restaurant: ['date', 'roam'], grid: ['roam'], cage: ['fives'], bowl: ['salad'] }[place];      // (boss: BOSS FIGHT)     // these places have one game each (and free roam)
   if (only) return only;
   return Object.keys(MODES).filter(id => {
     const m = MODES[id];
@@ -225,6 +228,7 @@ export class Director {
     if (this.fives) { this.fives.dispose(); this.fives = null; }      // (5-A-SIDE)
     if (this.bbqm) { this.bbqm.dispose(); this.bbqm = null; }      // (IAN'S BARBECUE: bbqmode.js)
     if (this.date) { this.date.dispose(); this.date = null; }      // (DATE NIGHT: datenight.js)
+    if (this.late) { this.late.dispose(); this.late = null; }      // (whoever's still to come in: latecomers.js)
     this.hideTommy(false);
     this.mode = id; globalThis.RS_MODE = id; this.running = true; this.used.clear(); this.pending = null; this.lastHit = null;
     this.timeLeft = m.time > 0 && id !== 'imposter' && !/^bulkoff/.test(id) ? Math.round(m.time * roomNum('len')) : m.time;      // (a room's GAME LENGTH: short, normal, long; the eat-off is always 60 seconds)
@@ -244,17 +248,19 @@ export class Director {
     let squad = [];
     const big = !!g.room.big, everyone = Object.keys(SQUAD).filter(s => !/^p\d+$/.test(s) && !SQUAD[s].playerOnly && !(this.mp && this.mp.takenChars().has(s)));   // (anyone a player is playing as stays out)
     if (id === 'intervention') squad = big ? shuffle(everyone) : shuffle(everyone).slice(0, 4);
-    else if (id === 'everyone') squad = big ? shuffle(everyone) : shuffle(everyone).slice(0, 5);
+    else if (id === 'everyone') squad = big ? soonest(everyone) : soonest(everyone).slice(0, 5);
     else if (id === 'date') squad = ['chloe', ...shuffle(everyone.filter(s => s !== 'chloe'))];   // the whole squad is out for dinner too
     else if (id === 'veggie') squad = shuffle(['chloe', 'lewis', 'harry', 'noah', 'dylan', 'oliver', 'connor', 'ethan', 'ian', 'alfie', 'ben', 'joe']).slice(0, big ? 6 : 3);
     else if (id === 'catch') squad = ['harry'];
     else if (id === 'sweep') squad = ['oliver', 'aidanw'];        // both work at Lidl (Aidan W can't chase you: knee)
     else if (id === 'bbq') squad = ['ian', 'lewis', ...shuffle(everyone.filter(s => s !== 'ian' && s !== 'lewis')).slice(0, 4)];
-    else if (id === 'roam') squad = this.noNpc ? [] : big ? shuffle(everyone) : shuffle(everyone).slice(0, 6);   // everyone about, nobody attacking
+    else if (id === 'roam') squad = this.noNpc ? [] : big ? soonest(everyone) : soonest(everyone).slice(0, 6);   // everyone about, nobody attacking
     else if (id === 'runpub') squad = ['lewis', 'ben', 'aidan', 'connor', 'chloe'];      // the staff (punters and drop-ins come later)
     else if (id === 'classic') squad = [];
     else squad = [];
     if (this.remote) squad = [];                   // (multiplayer: the host's game brings the people)
+    // (somebody whose model isn't here yet (a first visit, on 4G) comes in when it is, from round a corner: latecomers.js. Never there and not drawn)
+    if (id === 'roam' || id === 'everyone') { const later = squad.filter(s => !isIn(s)); if (later.length) { squad = squad.filter(isIn); this.late = new Latecomers(this, later); } }
     this.roster = squad;
     // spawn spots: the nearest free hang-out spots around Ronnie (not on top of him)
     const head = g.player.head;
@@ -268,7 +274,7 @@ export class Director {
     });
     if (this.runpub) { this.runpub.cleanup(); this.runpub = null; }
     const SHORT = { snd: 'PLANT IT. DEFUSE IT. NO RESPAWNS', prophunt: 'HIDE AS ANYTHING. FIND THEM ALL', imposter: 'THERE IS AN IMPOSTER AMONG US', imposter2: 'THERE ARE TWO IMPOSTERS AMONG US', runpub: 'SERVE THE PUNTERS', sweep: 'GRAB THE GREEN GLOWS! DODGE OLIVER & AIDAN W', bbq: 'DON\'T LET IAN FEED YOU', classic: 'EAT EVERYTHING', everyone: 'EVERYONE IS HERE', intervention: 'NOBODY CAN STOP YOU', veggie: 'SWAT THE VEG', catch: 'CATCH IT IN YOUR MOUTH', bulkoff: '60 SECONDS', roam: 'HAVE A LOOK ROUND', bulkoff2: 'PLAYER ' + (this.player2 && this.player2.stage === 1 ? 2 : 1), date: 'DON\'T GET CAUGHT' };
-    if (id !== 'boss' && id !== 'snd' && id !== 'fives') g.showBanner(m.name, SHORT[id] || 'EAT EVERYTHING');      // (S&D shows it at your team's start: snd.js)      // (the boss fight has its own entrance)
+    if (id !== 'boss' && id !== 'snd' && id !== 'fives' && id !== 'salad') g.showBanner(m.name, SHORT[id] || 'EAT EVERYTHING');      // (S&D shows it at your team's start: snd.js)      // (the boss fight has its own entrance)
     if (id === 'bulkoff2') { this.player2 = this.player2 && this.player2.stage === 1 ? { stage: 2, p1: this.player2.p1 } : { stage: 1 }; }
     else this.player2 = null;
     // IMPOSTER (multiplayer, the Oysterfleet): no food, no squad, no Tommy: see imposter.js
@@ -284,7 +290,7 @@ export class Director {
     if (id === 'snd') { tommy.attacks = false; tommy.directed = false; tommy.active = false; this.pending = null; this.hideTommy(true); if (g.fx) g.fx.setCountdown(null); this.removeTrolley();
       this.snd = g.makeSnd ? g.makeSnd() : null; sfx('gamestart', null, 1); return; }
     // 5-A-SIDE (the cage): no food, no squad about, no Tommy; everything's in js/fives/index.js, on every game in a room
-    if (id === 'fives') { tommy.attacks = false; tommy.directed = false; tommy.active = false; this.pending = null; this.hideTommy(true); if (g.fx) g.fx.setCountdown(null); this.removeTrolley();
+    if (id === 'fives' || id === 'salad') { tommy.attacks = false; tommy.directed = false; tommy.active = false; this.pending = null; this.hideTommy(true); if (g.fx) g.fx.setCountdown(null); this.removeTrolley();
       this.fives = g.makeFives ? g.makeFives() : null; return; }
     if (id === 'bbq') this.bbqm = new BbqMode(this);      // (IAN'S BARBECUE: bbqmode.js, on every game in a room)
     if (this.remote) { tommy.attacks = false; tommy.directed = false; if (g.fx) g.fx.setCountdown(null); if (id === 'sweep') this.startSweep(true); else this.removeTrolley(); if (id === 'runpub') g.items.minFood = 0; return; }      // (Run the Pub has no food about: kept so if hosting comes here mid-shift, or the pub filled with 150 bits of food)      // (a guest in the sweep: their own trolley and score; the host runs the food and the squad)
@@ -444,6 +450,7 @@ export class Director {
       if (this.timeLeft <= 0) { this.timeLeft = 0; this.end(); return; }
     }
     const idle = (c) => c.state === 'idle' && !c.down;
+    if (this.late) this.late.update(dt);
     this.updateTills(dt);
     switch (this.mode) {
       case 'date': this.updateDate(dt, ctx); break;
@@ -898,13 +905,13 @@ export class Director {
   // doing every so often, so the place always feels alive.
   startRoam() {
     const g = this.g, room = g.room, squad = this.cast.filter(c => c !== g.tommy && !c.tillJob);
-    let acts = (room.activities || []).map(a => ({ ...a }));
+    const people = squad.length + (this.late ? this.late.left.length : 0); let acts = (room.activities || []).map(a => ({ ...a }));
     const pool = room.nav ? room.nav.sampleSpots(70, 1.2) : room.tommySpots.slice();
-    if (acts.length < squad.length + 3) {
+    if (acts.length < people + 3) {
       // spread spots right across the map (farthest-point sampling over the free hang-out spots)
       const picked = [], head = g.player.head;
       let cur = pool.reduce((b, s) => Math.hypot(s.x - head.x, s.y - head.z) > Math.hypot(b.x - head.x, b.y - head.z) ? s : b, pool[0]);
-      while (cur && picked.length < squad.length + 4 - acts.length) {
+      while (cur && picked.length < people + 4 - acts.length) {
         picked.push(cur);
         let best = null, bd = -1; for (const s of pool) { const d = Math.min(...picked.map(p => Math.hypot(p.x - s.x, p.y - s.y)), ...acts.map(a => Math.hypot(a.x - s.x, a.z - s.y))); if (d > bd) { bd = d; best = s; } }
         if (bd < 0.9) break; cur = best;

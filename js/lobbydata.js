@@ -29,6 +29,7 @@ window.LobbyData = {
     imposter: ['Do your jobs. Trust nobody.', 'Finish your jobs. One of you is up to no good.'],
     boss: ['Bring down a giant mate.', 'One of the squad is enormous. Throw everything at him.'],
     fives: ['Pick your five. Mind the pies.', 'Five a side in the cage. Pass it, shoot it, eat it.'],
+    salad: ['Car football. Splat the tomato.', 'Boost, jump, and stick a giant tomato in their goal.'],
     prophunt: ['Hide as a keg, a bin, a gnome.', 'Turn into something boring and keep very still.'],
     snd: ['Plant or defuse THE BOMB.', 'One side plants it, the other side stops it.'],
     eatoff: ['60 seconds. Eat everything.', 'Tap as fast as you can chew.'],

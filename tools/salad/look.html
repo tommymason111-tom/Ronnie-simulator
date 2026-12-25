@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><title>ROCKET SALAD: a look at the bowl and the cars (tools/salad/look.mjs)</title><style>body{margin:0;background:#000}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","cannon-es":"https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"}}</script><base href="/">
+<script type="module">
+import * as THREE from 'three';
+const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05; document.body.append(R.domElement); const fit = (w = innerWidth, h = innerHeight) => { R.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); };
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(68, 1, 0.1, 190); fit(); window.L = { THREE, R, scene, cam, fit, B: await import('/js/levels/bowl.js'), C: await import('/js/salad/cars.js'), M: await import('/js/salad/sim.js'), D: await import('/js/salad/data.js'), draw() { R.info.autoReset = false; R.info.reset(); R.render(scene, cam); return { draws: R.info.render.calls, tris: R.info.render.triangles }; }, see(p, t, fov = 68) { cam.fov = fov; cam.position.set(...p); cam.lookAt(...t); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); } }; document.body.dataset.ready = 1;
+</script>

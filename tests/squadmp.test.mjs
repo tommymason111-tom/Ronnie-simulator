@@ -27,6 +27,7 @@ export default async function () {
     const G = pages[1], gid = await ev(G, () => RS.net.id);
     for (const p of pages) await ev(p, () => { window.__cards = []; const f = RS.director.g.fx, s0 = f.showCard.bind(f); f.showCard = (o) => { __cards.push({ vs: o.vs, key: o.key }); return s0(o); }; });
     // the host's squad go for the guest
+    await H.waitForFunction((gid) => RS.director.cast.some(x => x !== RS.tommy && x.id !== 'tommy' && x.rag.mesh) && RS.director.mp.targets().some(q => q.id === gid), gid, { timeout: 60000, polling: 300 }).catch(() => {});      // (the squad come in as their files do, js/latecomers.js; and the guest has to have a body on the host's game to be gone for)
     await ev(H, (gid) => { const d = RS.director; d.mp.pickTarget = function (c) { const t = this.targets().find(q => q.id === gid); c.mpTarget = t; this.net.send({ t: 'coming', who: c.id, target: t.id, name: t.name }); return t; }; d.nextAttackT = 999; const c = d.cast.find(x => x.id === 'oliver') || d.cast.find(x => x !== RS.tommy && x.id !== 'tommy'); d.launch({ c, attack: d.nextAttack(c) || { key: 'flash' } }); }, gid);
     await H.waitForFunction(() => __cards.length > 0, null, { timeout: 90000, polling: 500 }).catch(() => {});
     await G.waitForFunction(() => __cards.length > 0, null, { timeout: 30000, polling: 500 }).catch(() => {});
@@ -44,14 +45,15 @@ export default async function () {
     await ev(H, () => { document.getElementById('pause-set-back') && document.getElementById('pause-set-back').click(); document.getElementById('pause-resume').click(); });
     const gp = await btns(G, false);
     C.ok(gp.includes('\uE006 ASK FOR A RESTART'), `the guest has no ASK FOR A RESTART: ${JSON.stringify(gp)}`);
-    await ev(G, () => document.getElementById('pause-restart').click()); await sleep(2500);
+    await ev(G, () => document.getElementById('pause-restart').click());
+    const heard = (re) => H.waitForFunction((re) => new RegExp(re, 'i').test([...document.querySelectorAll('#chat-log *, #chat-box *')].map(e => e.textContent).join(' | ')), re, { timeout: 30000, polling: 250 }).catch(() => {}); await heard('restart');      // (waited for, not a fixed 2.5 s: two games drawn on one slow machine took longer)
     const got = await ev(H, () => [...document.querySelectorAll('#chat-log *, #chat-box *')].map(e => e.textContent).join(' | '));
     C.ok(/restart/i.test(got), `the host never heard the guest ask for a restart: ${got.slice(0, 200)}`);
     // a guest's GAME MODE: there, and it asks the host
     await ev(G, () => { document.getElementById('menu-btn').click(); }); await sleep(300);
     const gm = await ev(G, () => { const b = document.getElementById('pause-mode'); return !!(b && b.offsetParent); });
     C.ok(gm, 'the guest has no GAME MODE button');
-    await ev(G, () => { document.getElementById('pause-mode').click(); const o = [...document.querySelectorAll('#pause-mode-list .flip')].find(b => !b.classList.contains('now')); o && o.click(); const g = document.querySelector('#pause-mode-list .mp-go'); g && g.click(); }); await sleep(2500);
+    await ev(G, () => { document.getElementById('pause-mode').click(); const o = [...document.querySelectorAll('#pause-mode-list .flip')].find(b => !b.classList.contains('now')); o && o.click(); const g = document.querySelector('#pause-mode-list .mp-go'); g && g.click(); }); await heard('Can we play');
     const got2 = await ev(H, () => [...document.querySelectorAll('#chat-log *, #chat-box *')].map(e => e.textContent).join(' | '));
     C.ok(/Can we play/i.test(got2), `the host never heard the guest ask for a game: ${got2.slice(0, 200)}`);
     // the host's phone goes to another app for a moment: hosting goes to BETH while they're away, and comes back

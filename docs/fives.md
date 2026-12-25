@@ -87,7 +87,7 @@ Looked at one by one (2026-12-24, live from 2.31.499; *new* = built that round).
 | `js/fives/index.js` | The mode itself: `start`, `update(dt)`, `dispose`, wired into `js/modes.js` as Boss Fight is (`grep -n "'boss'" js/*.js`) | B |
 
 ### The match's contract (both halves build to this; changing it means telling the other)
-Metres and seconds. The pitch: x across, -9 to 9; z along, -14 to 14; y up. Side 0 attacks -z, side 1 +z. The view turns the camera round for side 1, so everybody attacks up their own screen.
+Metres and seconds. The pitch: x across, -10 to 10; z along, -15.5 to 15.5; y up. Side 0 attacks -z, side 1 +z. The view turns the camera round for side 1, so everybody attacks up their own screen.
 ```js
 import { Match } from './sim.js';
 const m = new Match({ seed, sides: [[ids x5], [ids x5]], opts });   // ids: the squad's; index 0 of each side is the keeper

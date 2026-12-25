@@ -24,9 +24,13 @@ export const OPT_DEFS = [
   { k: 'fvscr', ico: '\uE000', name: '5-A-SIDE: SCRAN', vals: [['off', 'OFF', 0], ['on', 'ON', 1]], def: 'off', grp: 'fives' },
   { k: 'fvrush', ico: '\uE0A7', name: '5-A-SIDE: RUSH KEEPERS', vals: [['off', 'OFF', 0], ['on', 'ON', 1]], def: 'off', grp: 'fives' },
   { k: 'fvgold', ico: '\uE002', name: '5-A-SIDE: GOLDEN GOAL', vals: [['off', 'OFF', 0], ['on', 'ON', 1]], def: 'on', grp: 'fives' },
+  // ROCKET SALAD's own (js/salad/index.js deal)
+  { k: 'sbn', ico: '\uE009', name: 'ROCKET SALAD: A SIDE, AT LEAST', vals: [['1', '1', 1], ['2', '2', 2], ['3', '3', 3], ['4', '4', 4], ['5', '5', 5]], def: '3', grp: 'salad' },
+  { k: 'sbmin', ico: '\uE00B', name: 'ROCKET SALAD: HOW LONG', vals: [['2', '2 MIN', 2], ['3', '3 MIN', 3], ['5', '5 MIN', 5]], def: '5', grp: 'salad' },
+  { k: 'sblev', ico: '\uE027', name: 'ROCKET SALAD: THE BOTS', vals: [['0', 'LEARNER', 0], ['1', 'SUNDAY', 1], ['2', 'BOY RACER', 2], ['3', 'NO LICENCE', 3]], def: '1', grp: 'salad' },
 ];
 // the list as the lobby shows it (menu.js, lobbyui.js): everybody's first, then the picked game's own, then the other games' own. head: a game's name, over its first
-const GAMES = { imposter: 'IMPOSTER', fives: '5-A-SIDE' };
+const GAMES = { imposter: 'IMPOSTER', fives: '5-A-SIDE', salad: 'ROCKET SALAD' };
 export function optList(mode) {
   const own = Object.keys(GAMES).sort((a, b) => (b === mode) - (a === mode)), L = OPT_DEFS.filter(d => !d.grp).map(d => ({ d, name: d.name, head: '' }));
   for (const g of own) OPT_DEFS.filter(d => d.grp === g).forEach((d, i) => L.push({ d, name: d.name.replace(/^[^:]+: /, ''), head: i ? '' : GAMES[g] })); return L;
