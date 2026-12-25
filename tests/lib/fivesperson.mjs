@@ -1,4 +1,4 @@
-// HOW A PERSON'S WHOLE MATCH GOES at 5-A-SIDE, by sums: a stand-in for a person on side 0 (they're whoever's got it or is nearest it, as the game switches them, 0.6 s apart), bots for everybody else, as good as the game has them (index.js, levelsFor).
+// HOW A PERSON'S WHOLE MATCH GOES at 5-A-SIDE, by sums: a stand-in for a person on side 0 (they're whoever's got it or is nearest it, as the game switches them, 0.6 s apart), bots for everybody else, as good as the game has them (index.js: yours never worse than DECENT).
 // node tests/lib/fivesperson.mjs [matches] [levels] [kinds] [tree with js/fives]: goals for and against, how many won, and what the match was made of
 // idle: no thumbs. silly: random ones, another way to run and another button three times a second. tidy: somebody who only runs about and taps: at the ball (tapping TACKLE when it's near), at the goal with it (tapping PASS when they're crowded, with the stick at a mate
 // who's free, a fifth of a second after they see it), and SHOOT for 0.3 s inside 8 m, at a corner. keen: tidy, but they hold TACKLE to square up, letting go when it's a yard off and they're not behind him
@@ -9,7 +9,7 @@ const { Match } = await import(tree + '/js/fives/sim.js'), { CARDS } = await imp
 const five = (k) => { const p = [...IDS]; let s = k * 7919 + 1; for (let i = 15; i > 0; i--) { s = (Math.imul(s, 1103515245) + 12345) >>> 0; const j = (s >>> 8) % (i + 1); [p[i], p[j]] = [p[j], p[i]]; } return [p.slice(0, 5), p.slice(5, 10)]; };
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 export function match(kind, level, k, mins = 4) {
-  const m = new Match({ seed: 500 + k, sides: five(k), opts: { mins, levels: [Math.max(1, level - 1), level] } }), b = m.ball, A = m.way(0), I = { mx: 0, mz: 0, sprint: 0, pass: 0, shoot: 0, tackle: 0, skill: 0, sig: 0, lob: 0, thr: 0 }, M = new Map();
+  const m = new Match({ seed: 500 + k, sides: five(k), opts: { mins, levels: [Math.max(1, level), level] } }), b = m.ball, A = m.way(0), I = { mx: 0, mz: 0, sprint: 0, pass: 0, shoot: 0, tackle: 0, skill: 0, sig: 0, lob: 0, thr: 0 }, M = new Map();
   let me = 2, n = 0, sw = 0, r = k + 9, shoot = 0, pass = 0, tap = 0, rest = 0, seen = 0, to = null, side = 1, who = -1, t0 = 0, ours = false, runs = []; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
   const T = { for: 0, against: 0, won: 0, lost: 0, 'on the ball s': 0, 'shots me': 0, 'shots mates': 0, 'shots against': 0, 'goals me': 0, 'goals mates': 0, passes: 0, 'passes ok': 0, 'ours wins': 0, 'my wins': 0, 'taken off me': 0, 'fouls ours': 0, 'fouls theirs': 0, down: 0 }; let sent = false;
   while (m.phase !== 'full' && n++ < 60 * 700) {

@@ -102,19 +102,19 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
   const fans = (crowd.length || ref) && ON.crowd ? new Crowd(crowd, seat, FY, ref) : null;
 
   // ---------------------------------------------------------------------------------------- the ball, as it's drawn
-  // On somebody's foot it's rolled on by it: pushed out as their foot comes through (their gait's own step), caught up with by the next.
+  // On somebody's foot it's rolled on by it: pushed out as their foot comes through (their gait's own step), caught up with by the next; further out flat out.
   // Kicked, it waits the few hundredths the leg takes to get to it, then it's off and catches up with where the match has it
   function drawBall(dt, m) {
-    const b = m.ball, bx = b.x + (b.ox || 0), by = b.y + (b.oy || 0), bz = b.z + (b.oz || 0), o = b.owner, P = o >= 0 ? bodies[o] : null, M = o >= 0 ? m.men[o] : null; let x = bx, y = by, z = bz;
+    const b = m.ball, bx = b.x + (b.ox || 0), by = b.y + (b.oy || 0), bz = b.z + (b.oz || 0), o = b.owner, P = o >= 0 ? bodies[o] : null, M = o >= 0 ? m.men[o] : null; let x = bx, y = by, z = bz, foot = false;
     if (P && P.ready && !P.first) {
       if (M.keeper || M.act === 'hold') { const a = P.palm.L, c = P.palm.R; if (P.inHands) { x = (a.x + c.x) / 2; y = (a.y + c.y) / 2; z = (a.z + c.z) / 2; } }
       else if (M.act === 'skill' && P.kick.on && P.kick.drag && P.kick.t > 0.03) { const d = (P.kick.z + 0.02) * P.kH, e = -0.04 * (P.kick.i ? 1 : -1) * P.kH, s = sin(P.yaw), c = cos(P.yaw); x = P.x + s * d + c * e; z = P.z + c * d - s * e; y = R; }      // (under their sole)
-      else if (M.act !== 'skill' && !(M.sig > 0 && M.sk === 'charge')) { const g = P.g, ph = g.ph - 0.5 + (1 - g.duty) * 0.3, u = ph - Math.floor(ph), v = P.sp, push = clamp(0.03 + v * 0.05, 0, 0.32) * ramp(v, 0.4, 1.4), d = (0.36 + 4 * u * (1 - u) * push) * P.kH + 0.05, s = sin(P.yaw), c = cos(P.yaw), sd = 0.07 * P.kH; x = P.x + s * d - c * sd; z = P.z + c * d + s * sd; y = R; }
+      else if (M.act !== 'skill' && !(M.sig > 0 && M.sk === 'charge')) { const g = P.g, ph = g.ph - 0.5 + (1 - g.duty) * 0.3, u = ph - Math.floor(ph), v = P.sp, push = clamp(0.03 + v * 0.05, 0, 0.32) * ramp(v, 0.4, 1.4) + 0.16 * ramp(v, 4, 5.4), d = (0.36 + 4 * u * (1 - u) * push) * P.kH + 0.05, s = sin(P.yaw), c = cos(P.yaw), sd = 0.07 * P.kH; x = P.x + s * d - c * sd; z = P.z + c * d + s * sd; y = R; foot = true; }
       else if (M.sig > 0 && M.sk === 'charge' && P.palm) { x = (P.palm.L.x + P.palm.R.x) / 2; y = P.palm.R.y; z = (P.palm.L.z + P.palm.R.z) / 2; const s = sin(P.yaw), c = cos(P.yaw); x = P.palm.R.x + s * 0.01 + c * 0.09; y += 0.05; z = P.palm.R.z + c * 0.01 - s * 0.09; }
     }
     if (B.first || hypot(x - B.x, z - B.z) > 9) { B.first = false; B.ex = B.ey = B.ez = 0; B.owner = o; } else if (o !== B.owner || (o >= 0 && (M.act === 'skill') !== B.skill)) { if (B.owner >= 0 && o < 0) { const w = m.men[B.owner]; if (w && (w.act === 'kick' || w.act === 'pass' || w.act === 'throw') && w.t < 0.05) B.hold = 0.05 - w.t; } B.ex = B.x - x; B.ey = B.y - y; B.ez = B.z - z; B.owner = o; B.fast = o < 0; } B.skill = o >= 0 && M.act === 'skill';
     if (B.hold > 0) { B.hold -= dt; B.ex = B.x - x + (B.vx || 0) * dt * 0.4; B.ey = B.y - y; B.ez = B.z - z + (B.vz || 0) * dt * 0.4; } else { const k = exp(-dt * (o >= 0 ? 13 : 20)); B.ex *= k; B.ey *= k; B.ez *= k; }
-    const nx = x + B.ex, ny = max(R, y + B.ey), nz = z + B.ez; if (dt > 1e-4) { B.vx = (nx - B.x) / dt; B.vy = (ny - B.y) / dt; B.vz = (nz - B.z) / dt; }
+    const nx = x + B.ex, ny = max(R, y + B.ey), nz = z + B.ez; if (dt > 1e-4) { B.vx = (nx - B.x) / dt; B.vy = (ny - B.y) / dt; B.vz = (nz - B.z) / dt; if (foot) { B.vx = M.vx; B.vz = M.vz; } }      // (at somebody's feet: his own speed, not every touch, or the camera, which goes by it, rocks back and forth with them)
     const dx = nx - B.x, dz = nz - B.z, l = hypot(dx, dz); B.x = nx; B.y = ny; B.z = nz; ball.position.set(nx, ny + FY + R * (BALL - 1), nz);
     if (l > 1e-5 && l < 2 && !(M && M.keeper)) { _v.set(dz / l, 0, -dx / l); ball.quaternion.premultiply(_q.setFromAxisAngle(_v, l / R * (ny > R + 0.05 ? 0.4 : 1))).normalize(); }
     drawTrail(dt, m, l / max(dt, 1e-3));
