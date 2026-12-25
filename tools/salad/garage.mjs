@@ -1,9 +1,15 @@
 // ROCKET SALAD's garage (tools/salad/cars.mjs): what a car's made from. Metres, on the match's own axes: +z its nose, +y its roof, +x its LEFT; 0 is the car's place, 0.19 off the
-// floor. What gets hit is |x| under 0.44, y 0 to 0.4, z -0.5 to 0.74 (js/salad/sim.js CAR): bodywork keeps to it all round the bottom
+// floor. Bodywork's drawn to |x| under 0.44, y 0 to 0.4, z -0.5 to 0.74, all round the bottom, and fit() puts that where the match says the car is (js/salad/sim.js CAR: the
+// one box they've all got, and the four spots their wheels stand on)
 import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
 import { Rays } from '../cage/shapes.mjs'; import { Pile, File, DEC, weld, col, clamp, lerp, mix, add, sub, norm } from './solid.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), { PI, sin, cos, round, sqrt, abs, max, min } = Math;
-export const FLOOR = -0.19, PART = { body: 0, turn: 7, flap: 8, blow: 9, head: 10, bob: 11, flash: 12 };
+// what's drawn -> what's hit: [times, and then] for x, y, z. (The tail's let stick out a couple of centimetres: the back wheels do)
+const BOX = { x: 0.4335, y0: 0.0145, y1: 0.4015, z0: -0.488, z1: 0.7415, floor: -0.170 }, FIT = [[BOX.x / 0.44, 0], [(BOX.y1 - BOX.y0) / 0.4, BOX.y0], [(BOX.z1 - BOX.z0) / 1.24, BOX.z0 + 0.5 * (BOX.z1 - BOX.z0) / 1.24]], back = (v, a) => (v - FIT[a][1]) / FIT[a][0];
+export const GROUND = BOX.floor, FLOOR = back(BOX.floor, 1);
+// where the wheels stand, as they're drawn. The match has the front ones 0.5125 ahead and 0.259 out, the back ones 0.3375 behind and 0.295 out: the tyre's on that spot, with its outside nearer the bodywork's
+export const SPOTS = { f: { x: 0.309, z: back(0.5125, 2), r: 0.125 / FIT[2][0] }, b: { x: 0.338, z: back(-0.3375, 2), r: 0.15 / FIT[2][0] } }, ARCH = [[SPOTS.f.z, FLOOR + SPOTS.f.r + 0.004, SPOTS.f.r + 0.026, 0.205], [SPOTS.b.z, FLOOR + SPOTS.b.r + 0.004, SPOTS.b.r + 0.026, 0.235]];
+export const PART = { body: 0, turn: 7, flap: 8, blow: 9, head: 10, bob: 11, flash: 12 };
 // ---- what things are made of
 export const paint = (c, gloss = 0.86) => ({ c: col(c), gloss, metal: 0 }), matt = (c, gloss = 0.25) => ({ c: col(c), gloss, metal: 0 }), chrome = { c: [0.86, 0.87, 0.9], gloss: 0.95, metal: 1 }, steel = { c: [0.42, 0.44, 0.47], gloss: 0.6, metal: 0.9 }, gold = { c: [0.95, 0.62, 0.16], gloss: 0.9, metal: 1 }, alloy = { c: [0.60, 0.62, 0.66], gloss: 0.82, metal: 0.22 }, rubber = { c: [0.018, 0.018, 0.02], gloss: 0.32, metal: 0 }, black = { c: [0.012, 0.012, 0.014], gloss: 0.6, metal: 0 }, dark = { c: [0.03, 0.031, 0.036], gloss: 0.4, metal: 0 }, tint = { c: [0.012, 0.018, 0.026], gloss: 1, metal: 0 };
 export const lamp = (c, em = 0.92) => ({ c: col(c), gloss: 0.9, metal: 0, em }), white = lamp(0xfff4da), red = lamp(0xff1a10, 0.8), amber = lamp(0xff9a10, 0.8), side = { c: [1, 1, 1], gloss: 0.7, em: 0.62, t: 3 };
@@ -38,7 +44,7 @@ export class Car {
       if (s2 < 0) for (const v of q.v) { v.p = [-v.p[0], v.p[1], -v.p[2]]; v.n = [-v.n[0], v.n[1], -v.n[2]]; } return q; }, q = one(s), n0 = this.P.v.length; for (const v of q.v) this.P.v.push({ ...v, p: add(v.p, [x, y, z]), part: k + 1 }); for (const i of q.i) this.P.i.push(n0 + i); return this;
   }
   // four of them. f, b: { x, z, r, w } front and back; o as wheel()
-  wheels(f, b, o = {}) { let k = 0; for (const [q, st] of [[f, true], [b, false]]) for (const s of [1, -1]) if (q.x) this.wheel(k++, s * q.x, q.r + FLOOR, q.z, q.r, q.w, { ...o, ...q.o, steer: st }); return this; }
+  wheels(f, b, o = {}) { let k = 0; f = { ...f, ...SPOTS.f, w: max(0.13, min(f.w, 0.16)) }; b = { ...b, ...SPOTS.b, w: max(0.14, min(b.w, 0.17)) }; for (const [q, st] of [[f, true], [b, false]]) for (const s of [1, -1]) if (q.x) this.wheel(k++, s * q.x, q.r + FLOOR, q.z, q.r, q.w, { ...o, ...q.o, steer: st }); return this; }
   // a round lamp facing forwards (or back, dir -1) with a bright bezel
   light(x, y, z, r, dir = 1, mat = white, o = {}) { for (const s of o.one ? [1] : [1, -1]) { const p = new Pile(); p.turned([[r * 1.2, -r * 0.5], [r * 1.22, r * 0.12], [r * 1.05, r * 0.24], [r, r * 0.12]], 0, 0, 0, 2, 14, { mat: o.rim || chrome }); p.turned([[r, r * 0.1], [r * 0.7, r * 0.26], [0, r * 0.34]], 0, 0, 0, 2, 14, { mat }); this.add(p, s * x, y, z, o.rx || 0, (dir < 0 ? PI : 0) + s * (o.ry || 0), 0, 1, { ghost: 1 }); if (o.glow !== 0) this.glow([s * x, y, z + dir * r * 0.9], r * (o.glow || 2.6), mat.c, 0.5); } return this; }
   // another pile, put somewhere
@@ -70,7 +76,7 @@ export const arches = (L) => (x, y, z) => { x = abs(x); let d = 9; for (const [z
 // the bodywork: f is a hull still whole; hole: what's cut out for whoever's in it; wheels: [[z, y, r, from x], ...]; paint(p, n): what it's painted (nothing: `main`);
 // a strip along the sills in their side's colour, black under it. Returns the finished sum
 Car.prototype.body = function (f, { hole = null, arch = [], main, paint: P = null, inside = { c: [0.05, 0.05, 0.058], gloss: 0.25, metal: 0 }, sill = [-0.005, 0.03], under = dark, cuts = [], k = 0.022, tris = 2600, ...o }) {
-  this.main = main;
+  this.main = main; if (arch.length > 1) arch = [...ARCH, ...arch.slice(2)];
   const a = arch.length ? arches(arch) : null, parts = [hole, a].filter(Boolean), g = (x, y, z) => { let d = f(x, y, z); for (const q of parts) d = smax(d, -q(x, y, z), k); return d; };
   this.solid(g, (p, n) => { if (hole && hole(...p) < 0.007) return inside; if (a && a(...p) < 0.007) return under; if (sill && p[1] < sill[0]) return under; const q = P && P(p, n); if (q) return q; if (sill && p[1] < sill[1]) return side; return main; }, { tris, cuts: [...(hole ? [(x, y, z) => hole(x, y, z) - 0.007] : []), ...(a ? [(x, y, z) => a(x, y, z) - 0.007] : []), ...(sill ? sill.map(h => (x, y) => y - h) : []), ...cuts], ...o }); return g; };
 export const smax = (a, b, k) => { const h = max(k - abs(a - b), 0) / k; return max(a, b) + h * h * h * k / 6; };
@@ -83,6 +89,8 @@ Car.prototype.cloth = function (f, nu, nv, mat, o = {}) { this.P.sheet(f, nu, nv
 // what nobody'll ever see, taken off: a still triangle none of whose corners or middle can see out in any of `n` ways
 Car.prototype.trim = function (n = 96) { const P = this.P, R = new Rays([P]), D = []; for (let i = 0; i < n; i++) { const y = 1 - 2 * (i + 0.5) / n, a = i * 2.399963, r = sqrt(1 - y * y); if (y > -0.75) D.push([cos(a) * r, y, sin(a) * r]); } const I = []; let gone = 0;
   for (let i = 0; i < P.i.length; i += 3) { const t = [P.v[P.i[i]], P.v[P.i[i + 1]], P.v[P.i[i + 2]]], p = t.map(v => v.p), m = [0, 1, 2].map(c => (p[0][c] + p[1][c] + p[2][c]) / 3); let ok = t[0].part > 0 && t[0].part < PART.head || t[0].part > PART.head; if (!ok) { const a = sub(p[1], p[0]), b = sub(p[2], p[0]), fn = norm([a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]); o: for (const s of [m, ...p.map(q => mix(q, m, 0.12))]) { const e = add(s, fn, 0.0015); for (const d of D) if (d[0] * fn[0] + d[1] * fn[1] + d[2] * fn[2] > 0.02 && !R.hit(e, d, 3)) { ok = true; break o; } } } if (ok) I.push(P.i[i], P.i[i + 1], P.i[i + 2]); else gone++; } P.i = I; return gone; };
+// what's drawn put where the match says it is
+Car.prototype.fit = function () { const f = (p, n = 3) => p.map((v, a) => (a < n ? v * FIT[a][0] + FIT[a][1] : v)), I = this.info; for (const Q of [this.P, this.X]) for (const v of Q.v) v.p = f(v.p); this.W = this.W.map(w => f(w)); if (I.neck) I.neck = f(I.neck).map(v => +v.toFixed(4)); if (I.pivot) I.pivot = f(I.pivot).map(v => +v.toFixed(4)); return this; };
 // the mesh and what it's like, written: assets/salad/<id>.car
 const q8 = (x) => 255 * sqrt(clamp(x)), S = 8192;
 export function write(car, { pic: p = car.who || null, dir = [0, 0, 0] } = {}) {
