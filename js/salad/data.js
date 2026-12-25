@@ -38,7 +38,7 @@ export const LEVELS = [
   { name: 'BOY RACER', think: 0.13, err: 0.45, wait: 0.08, boost: 0.8, air: 3.6, top: 0.95, flip: 0.65, wits: 0.85 },
   { name: 'NO LICENCE', think: 0.08, err: 0.2, wait: 0, boost: 1, air: 5.5, top: 1, flip: 0.9, wits: 1 },
 ];
-export const OPTS = { mins: 3, level: 1, gold: true, goalT: 5 };      // (goalT: how long a goal's cheered and shown again, s)
+export const OPTS = { mins: 5, level: 1, gold: true, goalT: 5 };      // (goalT: how long a goal's cheered and shown again, s)
 export const POINTS = { goal: 100, assist: 50, save: 50, shot: 20, touch: 2, demo: 25 };
 
 // how tight it turns, one over the radius (m): tight when it's slow, wide when it's quick
