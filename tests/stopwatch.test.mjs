@@ -58,7 +58,7 @@ export default async function () {
     for (const [i, m] of MODES.entries()) {
       if (i) { await time(`on to ${m}`, `RS.hostNewGame ? RS.hostNewGame('${m}') : RS.newGame('${m}')`, `() => RS.director.running && (RS.director.fullMode === '${m}' || RS.director.mode === '${m}')`); await sleep(SECS * 1000); }
       await time(`${m}: the pause menu`, tap('menu-btn'), paused); await sleep(300); await time(`${m}: RESTART ROUND`, tap('pause-restart'), back); await sleep(SECS * 1000);
-      await time(`${m}: the pause menu again`, tap('menu-btn'), paused); await sleep(300); await time(`${m}: RESTART ROUND again`, tap('pause-restart'), back); await sleep(1500); }
+      await time(`${m}: the pause menu again`, tap('menu-btn'), paused); await sleep(300); await load(`${m}: RESTART ROUND again`, () => time(`${m}: RESTART ROUND again`, tap('pause-restart'), back)); await sleep(1500); }
     await time('MAIN MENU', "__gameExit('title')", "() => { const s = document.querySelector('#start .screen.on'); return s && ['title', 'players'].includes(s.dataset.s) && !window.RS && !document.querySelector('#loadscreen.on'); }"); await sleep(2500);
     await load('the same game again', async () => { const menus = soloMenus(p, PLACE, MODES[0]); await p.waitForFunction(() => document.querySelector('#loadscreen.on') || window.RS, null, { timeout: 60000, polling: 'raf' }).catch(() => {}); await time('the same game again', '0', playing, 90000); await menus; }); await sleep(1500);
     await time('back to the lobby', "__gameExit('lobby')", "() => { const e = document.querySelector('#lob .pg.home'); return e && e.checkVisibility() && !window.RS && !document.querySelector('#loadscreen.on'); }");
