@@ -7,7 +7,7 @@ export const NAME = { ronnie: 'RONNIE', tommy: 'TOMMY', chloe: 'CHLOE', lewis: '
 export const nameOf = (id) => NAME[id] || String(id || '?').toUpperCase();
 export const COL = ['#ffa133', '#5cc8ff'];      // (the bibs: side 0, side 1)
 const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const ic = (k) => (window.Icons ? window.Icons.svg(k) : ''), face = (id) => `./assets/portraits/${id}.webp${window.FACE_V || ''}`;
+const ic = (k) => (window.Icons ? window.Icons.svg(k) : ''), face = (id) => `./assets/portraits/${id === 'aidan' ? 'aidano' : id}.webp${window.FACE_V || ''}`;      // (the lobby's and everyone else's files: they're here already)
 const FACES = Object.keys(NAME).map(id => { const im = new Image(); im.fetchPriority = 'low'; im.src = face(id); return im; });      // (everybody's, fetched as the place loads and kept: the sides are the first thing on show)
 const por = (id, x = '') => `<img decoding="sync" src="${face(id)}" alt="" draggable="false"${x}>`;
 const mmss = (s) => { s = Math.max(0, Math.ceil(s - 0.001)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
