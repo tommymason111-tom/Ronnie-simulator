@@ -1,0 +1,42 @@
+// ROCKET SALAD's facts (docs/salad.md): everybody's car, the pads, the bots' levels, the options. No three.js, no page
+
+// everybody's own car: its name, its two colours, its joke, its horn (js/salad/sound.js), its boost trail and what a goal of theirs does (js/salad/fx.js). They all drive the same: it's fair
+export const CARS = {
+  ronnie: { name: 'THE KEBAB VAN', c: ['#ffd400', '#c62828'], joke: 'Passed its MOT. The inspector was hungry.', horn: 'jingle', trail: 'chilli', bang: 'kebab' },
+  tommy: { name: 'THE THREE-WHEELER', c: ['#f2c230', '#2a2a2e'], joke: 'It\'s his. You\'re not borrowing it.', horn: 'parp', trail: 'smoke', bang: 'broccoli' },
+  chloe: { name: 'THE SALAD CONVERTIBLE', c: ['#ff7eb6', '#ffffff'], joke: 'Lettuce on the back seat. It\'s got its belt on.', horn: 'toot', trail: 'petals', bang: 'lettuce' },
+  lewis: { name: 'THE BLACKED-OUT 4x4', c: ['#14161a', '#c9a227'], joke: 'Skips leg day. Never skips the lights.', horn: 'airhorn', trail: 'gold', bang: 'protein' },
+  harry: { name: 'THE LOVE WAGON', c: ['#d81b60', '#ffd1dc'], joke: 'Two seats. One\'s had eleven different people in it this month.', horn: 'smooch', trail: 'hearts', bang: 'hearts' },
+  aidan: { name: 'THE BARREL', c: ['#6d3b1a', '#e0a63a'], joke: 'Just the one lap.', horn: 'burp', trail: 'froth', bang: 'pints' },
+  noah: { name: 'THE DEMOLITION TRUCK', c: ['#ff9800', '#1b1b1b'], joke: 'Reverses with a beep. Forwards with a wall.', horn: 'reverse', trail: 'dust', bang: 'bricks' },
+  oliver: { name: 'THE INFLUENCER', c: ['#f4f6f8', '#b388ff'], joke: 'Rented till Tuesday. Filmed till Friday.', horn: 'ping', trail: 'likes', bang: 'flash' },
+  dylan: { name: 'THE WHEELIE BIN', c: ['#2e7d32', '#101410'], joke: 'Collected on Thursdays.', horn: 'riff', trail: 'notes', bang: 'rubbish' },
+  connor: { name: 'THE ROUND', c: ['#0f6b3f', '#f5f0dc'], joke: 'The meter\'s been on since Friday.', horn: 'fiddle', trail: 'clover', bang: 'stout' },
+  ethan: { name: 'THE CAN', c: ['#0b1e4a', '#cfd8e6'], joke: 'Do not shake before driving.', horn: 'psst', trail: 'fizz', bang: 'fizz' },
+  ian: { name: 'THE BOAT', c: ['#1565c0', '#f5f5f0'], joke: 'Never been on the lake. Never been off the drive.', horn: 'ship', trail: 'bubbles', bang: 'fish' },
+  alfie: { name: 'THE BOY RACER', c: ['#0a3dbd', '#ffffff'], joke: 'The spoiler\'s worth more than the car.', horn: 'boost', trail: 'flames', bang: 'fireworks' },
+  aidanw: { name: 'THE MOBILITY SCOOTER', c: ['#b71c1c', '#c8ccd2'], joke: 'The knee\'s fine. The knee\'s not fine.', horn: 'bell', trail: 'sparks', bang: 'crutches' },
+  ben: { name: 'THE HAIR TRANSPLANT', c: ['#5d4037', '#ffcc80'], joke: 'Four thousand grafts. Nought to sixty.', horn: 'snip', trail: 'hair', bang: 'wigs' },
+  joe: { name: 'THE WORM', c: ['#7cb342', '#33691e'], joke: 'Best in Ireland. Won\'t go in the garage.', horn: 'squelch', trail: 'slime', bang: 'worms' },
+};
+const FALL = { name: 'THE HIRE CAR', c: ['#9aa3ad', '#40464d'], joke: 'Excess applies.', horn: 'toot', trail: 'smoke', bang: 'fireworks' };
+export const carOf = (id) => CARS[id] || FALL;
+
+// where the boost is: [x, z, big]. The big ones (a can of MONSTER: all of it) half way and in the corners; the small ones (chips: 12) on the lines people drive
+const HALF = [[0, 34], [14, 33.5], [7.3, 26.5], [0, 22.5], [28, 20], [14, 18.4], [16, 8.3], [0, 8.2]];
+export const PADS = [[28, 0, 1], [-28, 0, 1], [24, 33, 1], [-24, 33, 1], [24, -33, 1], [-24, -33, 1], [8, 0, 0], [-8, 0, 0]].concat(HALF.flatMap(([x, z]) => (x ? [[x, z], [-x, z], [x, -z], [-x, -z]] : [[0, z], [0, -z]]).map(p => [p[0], p[1], 0])));
+
+// where a kick-off starts from, for side 1 (side 0 the other way round): x, z, and they all face the ball. The first's nearest and goes for it
+export const STARTS = [[-16, 20], [16, 20], [-2.4, 30], [2.4, 30], [0, 36]];
+export const BACKS = [[18, 36], [21, 36], [-18, 36], [-21, 36]];      // (back from being a write-off)
+
+// bots. think: how often they look (s); err: how far out their aim is (m); wait: how late they see a change (s); boost: how much of it they use on purpose, 0 to 1; air: how high they'll go for it (m);
+// turn: how hard they steer; flip: how often they flip into it; wits: how well they share out who goes and who stays
+export const LEVELS = [
+  { name: 'LEARNER', think: 0.34, err: 1.5, wait: 0.3, boost: 0.25, air: 1.6, top: 0.74, flip: 0.1, wits: 0.25 },
+  { name: 'SUNDAY DRIVER', think: 0.22, err: 0.85, wait: 0.18, boost: 0.55, air: 2.6, top: 0.86, flip: 0.35, wits: 0.6 },
+  { name: 'BOY RACER', think: 0.13, err: 0.45, wait: 0.08, boost: 0.8, air: 3.6, top: 0.95, flip: 0.65, wits: 0.85 },
+  { name: 'NO LICENCE', think: 0.08, err: 0.2, wait: 0, boost: 1, air: 5.5, top: 1, flip: 0.9, wits: 1 },
+];
+export const OPTS = { mins: 3, level: 1, gold: true, goalT: 5 };      // (goalT: how long a goal's cheered and shown again, s)
+export const POINTS = { goal: 100, assist: 50, save: 50, shot: 20, touch: 2, demo: 25 };
