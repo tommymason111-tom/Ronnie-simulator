@@ -241,6 +241,7 @@ export class Director {
     // cast: Tommy always, plus the squad this mode needs
     for (const c of g.cast.slice(1)) c.dispose();
     g.cast.length = 1;
+    this.roamActs = this.roamPool = null;      // (free roam's spots know who's on each: left, they kept its whole squad, bodies and all, through every game after it in the same place, ~27MB. tests/castgone.test.mjs)
     const tommy = g.tommy;
     tommy.attacks = id === 'classic';
     tommy.directed = false; tommy.tripping = 0;
