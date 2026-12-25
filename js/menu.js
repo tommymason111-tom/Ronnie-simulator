@@ -1742,7 +1742,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   window.ronnieMenu = new Promise((r) => { menuResolve = r; });
   {
     const go = (instant) => {
-      if (going) return; going = true; window.__crashSel = { place, mode }; if (window.LobbyUI) window.LobbyUI.away();      // (the lobby's 3D people let go of before the game's are made)
+      if (going) return; going = true; window.__playAt = performance.now(); window.__crashSel = { place, mode }; if (window.LobbyUI) window.LobbyUI.away();      // (the lobby's 3D people let go of before the game's are made)
            // (a crash report while it loads says where and what: crash.js)
       // (an update waiting (a newer version found, or the graphics lost while in the menus): put on now, behind this
       // loading screen, straight into this game or back into this room. Never in the middle of a game or a menu)
