@@ -18,11 +18,16 @@ const same = (a, b) => a === b || (a !== a && b !== b) || (typeof a === 'number'
 const plain = (v) => v === null || (typeof v !== 'object' && typeof v !== 'function');
 
 const NODE = ['name', 'visible', 'matrixAutoUpdate', 'renderOrder', 'castShadow', 'receiveShadow', 'frustumCulled', 'material', 'geometry', 'count', 'onBeforeRender', 'onAfterRender', 'customDepthMaterial', 'fog', 'background', 'environment', 'overrideMaterial', 'intensity', 'distance', 'angle', 'penumbra', 'decay', 'autoUpdate', 'skeleton', 'raycast'];
+// a light's shadow: how much of the place its picture takes in (fitted to the view as each frame's drawn, quality.js), and how it's drawn. (Not how big the picture is: that goes by the quality
+// setting, and quality.js sees to it as each game starts)
+const SHADOW = ['bias', 'normalBias', 'radius', 'blurSamples', 'intensity', 'autoUpdate'], SHADOW_CAM = ['left', 'right', 'top', 'bottom', 'near', 'far', 'fov', 'zoom'];
+const noteShadow = (s) => { const r = { v: {}, cam: {} }; for (const k of SHADOW) if (k in s) r.v[k] = s[k]; for (const k of SHADOW_CAM) if (k in s.camera) r.cam[k] = s.camera[k]; return r; };
 const SKIP_MAT = new Set(['uuid', 'id', 'version', '_listeners', 'defines', 'userData', 'uniformsGroups', '_alphaTest']);
 
 function noteNode(o) {
   const r = { o, up: o.parent, kids: o.children.slice(), v: {}, at: [...o.position.toArray(), ...o.quaternion.toArray(), ...o.scale.toArray()], m: o.matrixAutoUpdate ? null : o.matrix.toArray(), layers: o.layers.mask, ud: shallow(o.userData) };
   for (const k of NODE) if (k in o) r.v[k] = Array.isArray(o[k]) ? o[k].slice() : o[k];
+  if (o.isLight && o.shadow && o.shadow.camera) r.sh = noteShadow(o.shadow);
   for (const k of ['color', 'groundColor']) if (o[k] && o[k].isColor) (r.c || (r.c = {}))[k] = o[k].toArray();
   for (const k of ['instanceMatrix', 'instanceColor']) if (o[k]) (r.inst || (r.inst = {}))[k] = { a: o[k], n: o[k].version, arr: o[k].array ? o[k].array.slice() : null };
   return r;
@@ -75,6 +80,7 @@ export function differs(P) {
     const p = [...o.position.toArray(), ...o.quaternion.toArray(), ...o.scale.toArray()]; if (!near(r.at, p)) put('node', at, 'moved', r.at.map(x => +x.toFixed(3)).join(','), p.map(x => +x.toFixed(3)).join(','));
     if (r.m && !o.matrixAutoUpdate && !near(r.m, o.matrix.toArray())) put('node', at, 'matrix', '', '');
     if (o.layers.mask !== r.layers) put('node', at, 'layers', r.layers, o.layers.mask);
+    if (r.sh) { for (const k in r.sh.v) if (!same(r.sh.v[k], o.shadow[k])) put('node', at, 'its shadow: ' + k, r.sh.v[k], o.shadow[k]); for (const k in r.sh.cam) if (!same(r.sh.cam[k], o.shadow.camera[k])) put('node', at, 'its shadow takes in: ' + k, r.sh.cam[k], o.shadow.camera[k]); }
     for (const k in r.c || {}) if (!near(r.c[k], o[k].toArray())) put('node', at, k, r.c[k].join(','), o[k]);
     for (const k in r.inst || {}) { const w = r.inst[k], n = o[k]; if (n !== w.a) put('node', at, k, w.a, n); else if (w.arr && n.array && !near(w.arr, n.array)) { let c = 0; const s = n.itemSize; for (let i = 0; i < w.arr.length; i += s) for (let j = 0; j < s; j++) if (Math.abs(w.arr[i + j] - n.array[i + j]) > 1e-5) { c++; break; } put('node', at, k, w.arr.length / s + ' copies', c + ' of them moved'); } }
     ud('node', at, r.ud, o.userData); }
@@ -103,6 +109,7 @@ export function putBack(P, from = P.top) {
     o.position.fromArray(r.at, 0); o.quaternion.fromArray(r.at, 3); o.scale.fromArray(r.at, 7); o.layers.mask = r.layers; for (const k in r.c || {}) o[k].fromArray(r.c[k]);
     if (r.m) { o.matrix.fromArray(r.m); o.matrixWorldNeedsUpdate = true; }
     for (const k in r.inst || {}) { const w = r.inst[k]; if (o[k] !== w.a) o[k] = w.a; if (w.arr && w.a.array && w.a.array.length === w.arr.length && !near(w.arr, w.a.array)) { w.a.array.set(w.arr); w.a.needsUpdate = true; } }
+    if (r.sh) { Object.assign(o.shadow, r.sh.v); Object.assign(o.shadow.camera, r.sh.cam); o.shadow.camera.updateProjectionMatrix(); }
     odds(o.userData, r.ud); }
   for (const r of P.mats.values()) { const m = r.m; let again = false; for (const k in r.v) if (!same(r.v[k], m[k])) { if (REBUILD.has(k) || (m[k] && m[k].isTexture ? 1 : 0) !== (r.v[k] && r.v[k].isTexture ? 1 : 0)) again = true; tries(() => { m[k] = r.v[k]; }); }
     for (const k in r.flat) if (m[k] && !near(r.flat[k], flat(m[k]) || [])) tries(() => setFlat(m[k], r.flat[k])); for (const k in r.uni || {}) { const w = r.uni[k]; if (m.uniforms[k] !== w.u) m.uniforms[k] = w.u; if (w.u) { w.u.value = w.v; if (w.flat) setFlat(w.v, w.flat); } } odds(m.userData, r.ud); if (again) m.needsUpdate = true; }

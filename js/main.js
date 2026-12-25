@@ -255,7 +255,7 @@ const heldNet = window.ronnieMP && window.ronnieMP.net; if (heldNet) heldNet.hol
 const W = kept || await makePlace(SEL.place), { scene, room, tvShows, weather, learnShader, levelMeshes } = W; if (kept) markGame();
 FLOOR.at = room.floorAt || null;
 renderer.shadowMap.enabled = !!room.shadows; if (room.shadows) renderer.shadowMap.type = THREE.PCFSoftShadowMap;      // sunny places get real sun shadows
-const photos = () => room.familyPhotos && setTimeout(() => import('./portraits.js').then(m => m.paintPhotos(renderer, room.familyPhotos)).catch(e => console.warn('photos', e)), 400);   // family photos from the models
+const photos = () => room.familyPhotos && !W.photos && setTimeout(() => import('./portraits.js').then(m => m.paintPhotos(renderer, room.familyPhotos)).then(() => { W.photos = true; }).catch(e => console.warn('photos', e)), 400);   // family photos from the models
 quality.attach({ renderer, scene, camera, room }, !!kept);      // (the tier's picture, shadows and detail: quality.js)
 if (!kept && room.warm) await room.warm(renderer, scene, camera);      // (a place that puts itself on the chip a piece at a time, every shader made: levels/cage.js)
 if (!kept && KEEPS.has(SEL.place) && !fivesOn) { W.P = noteMade(scene, room); W.rts = new Set([...renderer.__rtUsed].filter(rt => !W.rts0.has(rt))); W.top = idsNow(); if (late()) await breath(); }      // (how it is now, with nobody in it yet: how it's put back)
@@ -3106,7 +3106,7 @@ window.__glLost = false;
 // (the context is lost at once but its 'lost' event comes a moment later: a shader first used in between asked WebGL
 // for its log, got null instead of text, and three.js threw "Cannot read properties of null (reading 'trim')")
 { const gl = renderer.getContext(); for (const f of ['getShaderInfoLog', 'getProgramInfoLog']) { const o = gl[f].bind(gl); gl[f] = (x) => o(x) ?? ''; } }
-renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); window.__glLost = true; console.warn('graphics context lost'); }, false);
+renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); window.__glLost = true; console.warn('graphics context lost'); dropPlace('the graphics gone'); }, false);
 renderer.domElement.addEventListener('webglcontextrestored', () => { window.__glLost = true;      // (a phone that dropped the graphics while the game was in the background: start again, back in your room, or the same place and game)
   // (in the menus, with no game on: not now. The next game's loading screen starts the page again behind it: menu.js)
   if (!GAME.busy) { window.__needReload = 'graphics'; return; }
