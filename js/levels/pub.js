@@ -392,9 +392,9 @@ export async function buildPub(scene) {
     // out where there's room behind it, so no way between the tables is narrowed
     const r = seeded(x, z, 5), out = r() < 0.22 ? -0.04 : r() * 0.15, side = (r() - 0.5) * 0.07, turn = (r() - 0.5) * (r() < 0.3 ? 0.45 : 0.14);
     const v = chairN % 3; chairN++;
-    const blk2 = { x0: x - 0.24, x1: x + 0.24, z0: z - 0.24, z1: z + 0.24, y1: 0.5, pad: 0.2 }; k.blockers.push(blk2); const seat = [x, z, ry]; seat.n = chairsAt.length; chairsAt.push(seat); const st = { x, z, yaw: ry + Math.PI, h: 0.48 }; k.seats.push(st);      // (pad: the squad's paths keep a body's width off it, nav.js; the full margin closed the gaps between chairs, and the far chair at a table was only got into across it)
+    const blk2 = { x0: x - 0.24, x1: x + 0.24, z0: z - 0.24, z1: z + 0.24, y1: 0.5, pad: 0.2 }; k.blockers.push(blk2); const seat = [x, z, ry]; chairsAt.push(seat); const st = { x, z, yaw: ry + Math.PI, h: 0.48 }; k.seats.push(st);      // (pad: the squad's paths keep a body's width off it, nav.js; the full margin closed the gaps between chairs, and the far chair at a table was only got into across it)
     const e = dorm.add('chair', x, 0.3, z, ry, v, 0, 0, { r: 0.38, onWake: () => { const i = chairsAt.indexOf(seat); if (i >= 0) chairsAt.splice(i, 1); k.room && k.room.takenBlocker && k.room.takenBlocker(blk2); },
-      onBack: () => { if (!chairsAt.includes(seat)) chairsAt.splice(seat.n, 0, seat); k.room && k.room.backBlocker && k.room.backBlocker(blk2); } });
+      onBack: () => { if (seat.n !== undefined && !chairsAt.includes(seat)) { const i = chairsAt.findIndex(s => s.n > seat.n); chairsAt.splice(i < 0 ? chairsAt.length : i, 0, seat); } k.room && k.room.backBlocker && k.room.backBlocker(blk2); } });
     chairMoves.push({ blk2, seat, st, e, ry, turn, to: [x + Math.sin(ry) * out + Math.cos(ry) * side, z + Math.cos(ry) * out - Math.sin(ry) * side] });
   };
   const chairMoves = [];
@@ -3416,7 +3416,8 @@ export async function buildPub(scene) {
   for (const o of scene.children.slice(sceneStart)) if (o.isMesh || o.isInstancedMesh) { o.updateMatrix(); o.updateMatrixWorld(true); o.matrixAutoUpdate = false; }   // (static: no per-frame matrix work)
   if (patio) room.patio = patioControl(room, patio);
   room.reliefMats = reliefFromMaps(scene.children.slice(sceneStart));      // (brick, tiles, carpet, boards get a relief from their own pictures: surface.js)
-  room.chairsAt = chairsAt; room.diningTables = diningTables; room.dormant = dorm; room.tvs = tvs; k.room = room;
+  chairsAt.forEach((s, i) => { s.n = i; }); room.chairsAt = chairsAt;      // (n: where each is in the list, so one that's been picked up goes back in its own place: pubChair's onBack)
+  room.diningTables = diningTables; room.dormant = dorm; room.tvs = tvs; k.room = room;
   room.barSpots = barSpots.concat([-6.4, -4.6, -2.8, -1.0, 0.8].map(z => ({ x: -18.1, z, yaw: Math.PI / 2 })));   // (the pub bar, and the restaurant's)
   // From the pub you can only see the restaurant down the corridor, through its doorway in the pub's left wall:
   // anything of the restaurant's outside that line of sight is behind walls, so it isn't drawn.

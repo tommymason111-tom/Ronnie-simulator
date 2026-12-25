@@ -14,6 +14,8 @@
 //   net      the safety net (main.js __memNet, menu.js updateNow), forced (rs_memcap=1): picking a second game starts
 //            the page again, hidden, behind the loading screen, which never goes away, and lands in that same game
 //   netroom  the same for a host and a guest in a real room of two pages: each comes back into the room and the game
+//   iphone   an iPhone gives no memory reading: the same place over and over plays 4 games on one page, straight back in, and starts
+//            fresh before the fifth; another place starts it fresh at once (as it always has). BROWSER=webkit too
 //   vr       the headset (VR=1): ENTER VR on the title, a game from the menus in the headset, MAIN MENU, and again
 // Default (no NR): flow, mem, net. VR: vr.test.mjs (into a game from the headset and out again).
 import { launch, newPage, sleep, checker, vrSkip } from './lib/game.mjs';
@@ -216,6 +218,23 @@ async function net(C) {
     const bad = problems(p); C.ok(!bad.length, 'net: ' + bad.join(' | '));
   } finally { await b.close(); }
 }
+async function iphone(C) {
+  const b = await launch();
+  try {
+    const p = await newPage(b, { width: 390, height: 844, mobile: true }); await counted(p);
+    await p.addInitScript(() => { Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 5, configurable: true }); Object.defineProperty(performance, 'memory', { get: () => undefined, configurable: true }); });
+    await p.goto('http://game.local/index.html', { timeout: 180000, waitUntil: 'domcontentloaded' });
+    const T = [], out = async () => { await p.evaluate(() => window.__gameExit('title')); await toTitle(p); await sleep(1200); };
+    for (let g = 1; g <= 6; g++) {
+      await p.waitForFunction(() => !!(document.querySelector('.playbtn') && window.ronnieMenu), null, { timeout: 120000 }); await sleep(800);
+      const pl = g === 6 ? 'shop' : 'pub', t0 = Date.now(); await soloMenus(p, pl, 'roam'); const n = await navs(p), k = await p.evaluate(() => window.__placeKept || 0); T.push(`${pl} ${Date.now() - t0}ms, page ${n.loads}, kept ${k}`);
+      C.ok(await place(p) === pl, `iphone: game ${g} is ${await place(p)}, not ${pl}`);
+      C.ok(n.loads === (g < 5 ? 1 : g === 5 ? 2 : 3), `iphone: game ${g} (${pl}) is on the page's load ${n.loads} (${n.why})`); if (g > 1 && g < 5) C.ok(k === g - 1, `iphone: game ${g} didn't walk back into the kept pub (${k})`);
+      if (g < 6) await out();
+    }
+    console.log('noreload iphone: ' + T.join(' | ')); const bad = problems(p); C.ok(!bad.length, 'iphone: ' + bad.join(' | '));
+  } finally { await b.close(); }
+}
 // ...and in a real room of two pages: the guest's page starts again (back into the room, then the game), then the host's
 // (back into the room, hosting again, and the game it picked starts for everyone)
 async function netRoom(C, host) {
@@ -305,8 +324,9 @@ export default async function () {
         else if (part === 'memroom') await memRoom(C, host);
         else if (part === 'net') await net(C);
         else if (part === 'netroom') await netRoom(C, host);
+        else if (part === 'iphone') await iphone(C);
         else if (part === 'vr') { if (!vrSkip('noreload vr')) await vr(C); }
-        else C.ok(false, `NR=${part}: no such part (flow, room, mem, memroom, net, netroom, vr)`);
+        else C.ok(false, `NR=${part}: no such part (flow, room, mem, memroom, net, netroom, iphone, vr)`);
       } catch (e) { C.ok(false, `${part}: ${String(e.stack || e.message).slice(0, 400)}`); }
     }
   } finally { if (host) await host.close(); }
