@@ -72,7 +72,7 @@ export function makeHud(o) {
     // ---- the garage: your car, whose you're having, how many, how good, how long. s: { id, o: { n, level, mins } }
     garage(s) { const c = carOf(s.id); show('gar', `<div class="hd"><button type="button" class="bk" data-a="back" aria-label="Back">${ic('back')}</button><h1>ROCKET SALAD</h1><span class="bk"></span></div>
 <div class="car" style="--p:${c.c[0]}"><div class="pc">${im(s.id)}</div><div class="wd"><small>${esc(nameOf(s.id))}'S</small><h2>${esc(c.name)}</h2><p>${esc(c.joke)}</p></div></div>
-<div class="cg">${Object.keys(CARS).map(id => `<button type="button" class="cc${id === s.id ? ' sel' : ''}" data-a="car:${id}" aria-label="${esc(nameOf(id))}, ${esc(carOf(id).name)}" aria-pressed="${id === s.id}">${im(id)}<b>${esc(nameOf(id))}</b></button>`).join('')}</div>
+<div class="cg">${Object.keys(CARS).map(id => `<button type="button" class="cc${id === s.id ? ' sel' : ''}" data-a="car:${id}" aria-label="${esc(nameOf(id))}, ${esc(carOf(id).name)}" aria-pressed="${id === s.id}"><span class="pc">${im(id)}</span><b>${esc(nameOf(id))}</b></button>`).join('')}</div>
 <div class="ls"><div class="rw"><span><b>A SIDE</b></span>${seg('n', [1, 2, 3, 4, 5].map(n => [n, n]), s.o.n)}</div><div class="rw"><span><b>MINUTES</b></span>${seg('mins', [[2, 2], [3, 3], [5, 5]], s.o.mins)}</div><div class="rw"><span><b>THE OTHERS</b></span>${seg('level', LEVELS.map((l, i) => [i, l.name]), s.o.level, 'v')}</div></div>
 <div class="ft"><button type="button" class="go" data-a="go">DRIVE</button></div>`); },
     wait(t, sub) { show('wait', `<div class="bx">${ic('car')}<h1>${esc(t)}</h1><p>${esc(sub)}</p></div>`); },
