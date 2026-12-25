@@ -3,6 +3,7 @@
 // The page is only written to when something's changed, and nothing on it's measured as you play: sizes are read when the screen turns.
 import { cardOf, overall, STAT, LEVELS } from './data.js';
 import { glyph, padMenu } from './pad.js';
+import { makeBoard } from './board.js';
 export const NAME = { ronnie: 'RONNIE', tommy: 'TOMMY', chloe: 'CHLOE', lewis: 'LEWIS', harry: 'HARRY', aidan: 'AIDAN O', noah: 'NOAH', oliver: 'OLIVER', dylan: 'DYLAN', connor: 'CONNOR', ethan: 'ETHAN', ian: 'IAN', alfie: 'ALFIE', aidanw: 'AIDAN W', ben: 'BEN', joe: 'JOE' };
 export const nameOf = (id) => NAME[id] || String(id || '?').toUpperCase();
 export const COL = ['#ffa133', '#5cc8ff'];      // (the bibs: side 0, side 1)
@@ -28,6 +29,7 @@ export function makeHud(o) {
   // (the white part of a ring is as far as a tap goes: nothing's shown till it's past that)
   for (const k of RING) { FILL[k] = BT[k].querySelector('.f'); BT[k].querySelector('.t').style.strokeDasharray = `${HD.TAP / HD[k] * 100} 200`; }
   const was = {}, set = (k, v, f) => { if (was[k] === v) return; was[k] = v; f(v); }, off = [], on = (t, e, f, x) => { t.addEventListener(e, f, x); off.push(() => t.removeEventListener(e, f, x)); };
+  const bd = makeBoard(el, () => o.board(), () => o.blip(false));
   let VW = innerWidth, VH = innerHeight, dead = false, safe = 0; const size = () => { VW = innerWidth; VH = innerHeight; safe = Math.max(0, (parseFloat(getComputedStyle(el.querySelector('.fv-top')).top) || 10) - 10); el.classList.toggle('wide', VW > VH); el.classList.toggle('low', VH < 480); rest(); }; on(window, 'resize', size); on(window, 'orientationchange', () => setTimeout(() => dead || size(), 200));
   const touchy = () => el.classList.contains('tch'), setTouch = (v) => { if (touchy() !== v) el.classList.toggle('tch', v); };
   setTouch(!!(window.matchMedia && matchMedia('(pointer: coarse)').matches) || (navigator.maxTouchPoints > 0 && 'ontouchstart' in window));
@@ -55,7 +57,7 @@ export function makeHud(o) {
   // (which button the controller's on: kept here, not read off the page, since a press on a phone moves the focus to haptics.js's own switch)
   const keep = [0, 1, 2].map(() => ({ on: false, l: 0, r: 0, t: 0, b: 0 }));      // (where nobody's name may go, -1..1: a room's buttons, who's talking, what they've typed)
   let scr = '', shownAt = 0, spot = ''; E.scr.addEventListener('focusin', (e) => { spot = e.target.dataset.a || ''; });
-  const show = (k, html) => { const was = k && k === scr ? spot : ''; if (k !== scr) shownAt = performance.now(); scr = k; E.scr.hidden = !k; el.dataset.scr = k; document.body.classList.toggle('fives-scr', !!k); if (k) { E.scr.className = 'fv-scr s-' + k; if (html != null) E.scr.innerHTML = html; if (el.classList.contains('pad')) { const b = was && E.scr.querySelector(`[data-a="${CSS.escape(was)}"]:not(:disabled)`); if (b) b.focus({ preventScroll: true }); else focusFirst(); } } else E.scr.innerHTML = ''; if (document.body.classList.contains('mpon') && window.__layoutHud) window.__layoutHud(); };
+  const show = (k, html) => { if (k) bd.shut(); const was = k && k === scr ? spot : ''; if (k !== scr) shownAt = performance.now(); scr = k; E.scr.hidden = !k; el.dataset.scr = k; document.body.classList.toggle('fives-scr', !!k); if (k) { E.scr.className = 'fv-scr s-' + k; if (html != null) E.scr.innerHTML = html; if (el.classList.contains('pad')) { const b = was && E.scr.querySelector(`[data-a="${CSS.escape(was)}"]:not(:disabled)`); if (b) b.focus({ preventScroll: true }); else focusFirst(); } } else E.scr.innerHTML = ''; if (document.body.classList.contains('mpon') && window.__layoutHud) window.__layoutHud(); };
   const focusFirst = () => { const b = E.scr.querySelector('.go:not(:disabled)') || E.scr.querySelector('[data-a]'); if (b) b.focus({ preventScroll: true }); };
   const cell = (a) => `<button type="button" class="fv-c" data-a="${a}"><span class="ph"><img alt="" decoding="sync" draggable="false"></span><b></b><em></em></button>`;
   const fill = (b, id, x = {}) => { const k = `${id}|${x.sel ? 1 : 0}|${x.who || ''}|${x.off ? 1 : 0}|${x.me ? 1 : 0}`; if (b._k === k) return; b._k = k; b.classList.toggle('none', !id); b.classList.toggle('sel', !!x.sel); b.classList.toggle('me', !!x.me); b.disabled = !!x.off; const [ph, n, r] = b.children, im = ph.firstChild; if (id) { if (im.dataset.id !== id) { im.dataset.id = id; im.src = face(id); } n.textContent = x.who || nameOf(id); n.className = n.textContent.length > 10 ? 'l2' : n.textContent.length > 8 ? 'l1' : ''; r.textContent = overall(id); b.setAttribute('aria-label', `${x.who || nameOf(id)}, ${overall(id)}`); } else { im.removeAttribute('src'); delete im.dataset.id; n.textContent = '?'; r.textContent = ''; } };
@@ -64,7 +66,7 @@ export function makeHud(o) {
   const row = (name, note, body) => `<div class="rw"><span><b>${name}</b>${note ? `<small>${note}</small>` : ''}</span>${body}</div>`, YN = [[1, 'ON'], [0, 'OFF']];
   const line = (ids, who, side, stars) => ids.map((id, i) => `<div class="ln" style="--d:${(side + i * 2) * 0.09}s"><span class="ph">${por(id)}</span><b style="--n:${String((who && who[i]) || nameOf(id)).split(' ').reduce((a, w) => Math.max(a, w.length), 1)}">${esc((who && who[i]) || nameOf(id))}${i ? '' : '<small>IN GOAL</small>'}</b><em>${stars ? stars[i] : overall(id)}</em></div>`).join('');
 
-  const H = { el, get scr() { return scr; },
+  const H = { el, bd, get scr() { return scr; },
     // (how far down the screen the score comes, and any words up under it: 0..1. Reckoned, not measured)
     get head() { const now = performance.now(); return Math.min(0.24, ((now < E.msg._t || now < E.cap._t ? 66 + Math.min(72, VH * 0.096) + (now < E.cap._t && VH >= 480 ? 44 : 0) : 66) + safe) / VH); }, keep, face, press, touchy, drop,
     names(a, b) { set('na', a, (v) => { E.na.textContent = v; E.na.classList.toggle('lng', v.length > 9); }); set('nb', b, (v) => { E.nb.textContent = v; E.nb.classList.toggle('lng', v.length > 9); }); },
@@ -121,11 +123,11 @@ ${row('SCRAN', 'pies and cans over the fence', seg('scran', YN, +p.scran))}${row
       const box = (e) => { if (!e || !e.checkVisibility || !e.checkVisibility({ visibilityProperty: true })) return null; const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2 ? r : null; }, id = (i) => box(document.getElementById(i)), hd = scr && box(E.scr.querySelector('.hd'));
       let left = 1e4; for (const i of ['menu-btn', 'chat-btn', 'vc-bar']) { const r = id(i); if (r) left = Math.min(left, r.left); } set('cor', !!hd && left < 1e4, (v) => el.classList.toggle('corner', v)); set('row', hd && left < 1e4 ? Math.max(0, Math.round((VW > VH && VH >= 480 ? VW : hd.right) - left + 8)) : 0, (v) => el.style.setProperty('--row', v + 'px'));
       if (!log.children.length) return; const wide = VW > VH, sl = Math.max(10, safe), vl = id('vc-list'); let l = sl, t = 0, b = 0, w = VW - sl * 2, up = true;
-      if (!scr) { const s = box(E.st), k = box($('.fv-btns')), h = box(E.hint); if (wide) { up = false; const q = box(E.pk.firstChild && E.pk) || box($('.fv-top')); t = Math.max(q ? q.bottom + gap : 58, vl ? vl.bottom + gap : 0); b = Math.min(s ? s.top : 1e4, h ? h.top : 1e4, VH * 0.83) - gap; w = VW * 0.28 - 10; } else { b = Math.min(s ? s.top : 1e4, k ? k.top : 1e4, h ? h.top : 1e4, VH * 0.83) - gap; t = VH * 0.7; } }
+      if (!scr) { const s = box(E.st), k = box($('.fv-btns')), h = box(E.hint); if (wide) { up = false; const q = box($('.scores')) || box(E.pk.firstChild && E.pk) || box($('.fv-top')); t = Math.max(q ? q.bottom + gap : 58, vl ? vl.bottom + gap : 0); b = Math.min(s ? s.top : 1e4, h ? h.top : 1e4, VH * 0.83) - gap; w = VW * 0.28 - 10; } else { b = Math.min(s ? s.top : 1e4, k ? k.top : 1e4, h ? h.top : 1e4, VH * 0.83) - gap; t = VH * 0.7; } }
       else if (scr === 'wait' || scr === 'half') { const q = box(E.scr.querySelector('.bx')); t = q ? q.bottom + 10 : VH * 0.7; b = VH - 12; }
       else if (scr !== 'opts' && scr !== 'cup') { const f = box(E.scr.querySelector('.ft')); if (f) { b = f.top - gap; l = f.left; w = f.width; for (const c of E.scr.children) { const q = c.classList.contains('ft') ? null : box(c.querySelector('.gb') || c); if (q && q.left < f.right && q.right > f.left) for (const g of c.matches('p, .cr, .gl') ? [c] : c.querySelectorAll('.fv-c, .ln, p, b, em')) { const r = box(g); if (r && r.left < f.right && r.right > f.left) t = Math.max(t, r.bottom + gap); } } } }
       const S = log.style; S.left = l + 'px'; S.maxWidth = w + 'px'; S.top = t + 'px'; const fits = () => log.offsetHeight <= b - t + 1; while (log.children.length > 1 && !fits()) log.firstChild.remove(); const ok = fits(); S.visibility = ok ? '' : 'hidden'; if (ok && up) S.top = Math.round(b - log.offsetHeight) + 'px'; } finally { mark(keep[2], ['chat-log']); } },
-    dispose() { window.__fvHud = null; { const l = document.getElementById('chat-log'); if (l) l.style.maxWidth = ''; } dead = true; for (const f of off) f(); clearTimeout(E.msg._o); clearTimeout(E.cap._o); el.remove(); document.body.classList.remove('fives-scr'); } };
+    dispose() { bd.dispose(); window.__fvHud = null; { const l = document.getElementById('chat-log'); if (l) l.style.maxWidth = ''; } dead = true; for (const f of off) f(); clearTimeout(E.msg._o); clearTimeout(E.cap._o); el.remove(); document.body.classList.remove('fives-scr'); } };
   function bump(e) { e.classList.remove('bp'); requestAnimationFrame(() => e.classList.add('bp')); }
   size(); H.pad(''); H.mode(''); window.__fvHud = H; return H;
 }

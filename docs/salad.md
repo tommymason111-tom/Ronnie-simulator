@@ -2,7 +2,7 @@
 
 The owner wanted car football of our own in the game, understood properly and written for this one, with everybody in their own car.
 
-Cars, a giant TOMATO, two goals, and a glass bowl you can drive up the sides of. 1 to 5 a side, bots fill the seats, five minutes, next goal wins if it's level. Our own name, art, cars, sounds and code. The sizes, the driving and the camera are the real thing's, 1:1 (the owner, 2026-12-25: "copy this exactly ... the size a 1:1 replica ... physics and gameplay exactly the same"), from what other people have measured and published: see THE NUMBERS.
+Cars, a giant football, two goals, and a glass bowl you can drive up the sides of. 1 to 5 a side, bots fill the seats, five minutes, next goal wins if it's level. Our own name, art, cars, sounds and code. The sizes, the driving and the camera are the real thing's, 1:1 (the owner, 2026-12-25: "copy this exactly ... the size a 1:1 replica ... physics and gameplay exactly the same"), from what other people have measured and published: see THE NUMBERS.
 
 ## Why that game's good, and what of it we keep
 1. **The car does the talking.** No kick button: how hard and where the ball goes is how fast, where and at what angle you hit it. Kept whole.
@@ -14,7 +14,7 @@ Cars, a giant TOMATO, two goals, and a glass bowl you can drive up the sides of.
 7. **Easy to drive, years to be good at.** So on a phone: it drives itself forward, you steer; held down, the pedal pulls it back over on to its wheels; the camera watches the ball for you.
 
 ## Ours
-- **THE SALAD BOWL**: 81.92 by 102.4 m, 20.48 high (the real size: THE NUMBERS), a glass bowl by the estuary, croutons for seats. The ball is a TOMATO: it splats all over whoever's net it's in.
+- **THE SALAD BOWL**: 81.92 by 102.4 m, 20.48 high (the real size: THE NUMBERS), a glass bowl by the estuary, croutons for seats. The ball is a white football with dark panels (it was a tomato till 2.31.515; the owner: "I need it to be a ball and not a tomato"). A goal goes off in the colour of whoever scored it: a flash, a ring running out over the net and the grass, the net shaking.
 - **Everybody's own car** (`js/salad/data.js` CARS): all the same size and speed underneath, so it's fair; the look, the horn, the boost trail and what a goal does are theirs.
 
 | Who | Car |
@@ -45,7 +45,7 @@ Cars, a giant TOMATO, two goals, and a glass bowl you can drive up the sides of.
 | Jump, and again, or flip | JUMP; again with the stick pushed | Space | X |
 | Slide round | hold SLIDE | Q, Ctrl | square |
 | Horn (does nothing) | HORN | H | L1 |
-| Look at the tomato, or ahead | tap TOMATO | C | triangle |
+| Look at the ball, or ahead | tap BALL | C | triangle |
 On a phone a thumb slid from BOOST on to JUMP presses both. In the air the stick tips the car: pushed up its nose goes down, sideways it turns; with SLIDE held it rolls.
 
 ## THE NUMBERS
@@ -68,7 +68,8 @@ A metre is 100 of the real thing's units. 120 ticks a second. Measured by other 
 | `js/salad/data.js` | Everybody's car, the pads, the levels, the options |
 | `js/salad/net.js` | The room: the host runs it, everybody else guesses ahead (as `js/fives/net.js`) |
 | `js/salad/index.js` | The mode: `ready`, `start`, `update(dt)`, `dispose`, wired in as 5-a-side is (`grep -n fives js/*.js`) |
-| `js/salad/view.js` | The frame: every car, the tomato, the names (one drawing), the camera, the goal again (6 s of it kept) |
+| `js/salad/wreck.js` | Somebody written off: the fire, and the car in bits |
+| `js/salad/view.js` | The frame: every car, the ball, the names (one drawing), the camera, the goal again (6 s of it kept) |
 | `js/salad/cars.js`, `trail.js`, `packed.js` | The cars' own shapes and drivers, their boost trails, how their files are opened |
 | `js/salad/hud.js`, `css/salad.css`, `sound.js` | Score, clock, boost, buttons; engines, horns |
 | `js/levels/bowl.js`, `tools/salad/` | The place and the cars' shapes, made ahead with their light baked in |
@@ -77,7 +78,11 @@ A metre is 100 of the real thing's units. 120 ticks a second. Measured by other 
 The game holds it in `director.fives`, as it does 5-a-side: the page, the pause screen and the frame treat both alike (`js/main.js` `saladOn`). On your own it opens on THE GARAGE: your car, how many a side, how long, how good the others are; what's picked is got ready behind the page, so DRIVE is instant.
 In a room there's no garage: everybody's in their own character's car. The host deals the seats (as even as they'll go), the squad's bots have the rest, and it's off once everybody's said they're there (`sbR`; 7 s at most). Room options: `sbn` (a side, at least), `sbmin`, `sblev` (`js/roomopts.js`).
 Messages: `sbHi` (hello), `sbS` (the match, from the host only), `sbN` (what you're pressing), `sbI` (who's in what, the host only), `sbR`, `sbH` (horn). The host's own `Match` is the real one; everybody else's runs on ahead and is eased back to it. If the host goes, the next one has the match from where it was.
-The camera (`view.js` chase) is the real one on its own settings: 90 degree picture along the long side of the screen, 2.7 m back, 1 m up, 3 degrees down, a little further back the quicker you go. On the tomato, the camera, the spot 1 m over your car and the tomato are in one line, so the tomato's in the middle and your car's in the same place under it (64% down upright, 75% on its side). Ours to add: against a wall it comes in and up, and it never loses your own car (`sal_cam`: 0.3% of the time upright).
+The camera (`view.js` chase) is the real one on its own settings: 90 degree picture along the long side of the screen, 2.7 m back, a little further back the quicker you go. **1.25 m up, not the default 1** (the owner, 2026-12-25: "I think the camera is slightly too low"). On the ball, the camera, the spot 1.25 m over your car *up the screen* and the ball are in one line, so the ball's in the middle and your car's in the same place under it, on the floor, up a wall, along one and on the roof. It never rolls with the car (the real one doesn't either). If that line comes from behind the glass the camera goes straight out through it, quickly, and whatever's in its way isn't drawn; it never squeezes up against your car (it used to: the ball was off the screen 47% of the time on a wall upright, 81% on its side; now 0%). `tests/saladcam.test.mjs`.
+
+**A write-off** (`wreck.js`, the owner: "more impressive, it currently jolts and you don't really see anything"): a flash, a ring along the grass, fire, smoke and sparks, and the car in 22 bits in its own two colours, bouncing till they stop, thrown on the way whoever hit it was going. Two draws while there's one about, none otherwise; all of it worked out on the graphics chip. If it's you, the camera stays put, eases back and watches, then comes round to the ball till you're back. The shake is a rumble (two sines dying away), not a new random jump every frame.
+
+**The scoreboard**: a tap on the score (Tab; BACK or SHARE on a controller), another shuts it: `js/fives/board.js`, 5-A-SIDE's as well. In a room the host sends everybody's numbers whenever one that's on it changes.
 The menu, map and loading-screen pictures: `node tools/home/bowl.mjs`, and `node tools/home/bowl.mjs cards`. The how-to pictures are drawn by `js/howto.js` `saladPic`.
 Tests: `saladsim` (the match, the net, no page), `saladui` (every screen at every size, the thumbs), `saladroom` (two phones in a room).
 

@@ -85,6 +85,8 @@ function files(C) {
   for (const place in PL) for (const mood of place === 'pub' ? [...PL[place], 'day_joe'] : PL[place]) for (const sh of 'abcdefgsr') { const k = `${place}_${mood}_${sh}`; if (!P[k] || !fs.existsSync(path.join(D, k + '.webp')) || !fs.existsSync(path.join(D, k + '.bin'))) { C.ok(false, `${k}: no picture`); continue; } n++;
     C.ok(P[k][0] === md5(k + '.webp', k + '.bin'), `${k}: listed under an old print (run tools/loadcast/bake_load.mjs)`); const kb = (fs.statSync(path.join(D, k + '.webp')).size + fs.statSync(path.join(D, k + '.bin')).size) / 1024; most = Math.max(most, kb); C.ok(kb < 650, `${k}: ${Math.round(kb)} KB to fetch`); }
   for (const sh of 'abcdefgsr') { const f = `small_${sh}.json`, o = JSON.parse(fs.readFileSync(path.join(D, f), 'utf8')); C.ok(P['small_' + sh][0] === md5(f), `${f}: listed under an old print`); C.ok(Object.keys(o).length === 9 && fs.statSync(path.join(D, f)).size < 40 * 1024, `${f}: ${Object.keys(o).length} stand-ins, ${fs.statSync(path.join(D, f)).size} bytes`); }
+  // (5-A-SIDE's and ROCKET SALAD's: one upright, one wide)
+  for (const [sh, pre] of [['u', 'ld'], ['w', 'lw']]) { const f = `small_${sh}.json`, o = JSON.parse(fs.readFileSync(path.join(D, f), 'utf8')); C.ok(P['small_' + sh][0] === md5(f) && Object.keys(o).length === 2, `${f}: listed under an old print`); for (const place of ['cage', 'bowl']) { const k = `${place}_night_${sh}`; C.ok(o[k] && P[k] && P[k][0] === md5(`../../home/${pre}_${place}.webp`) && P[k][1].length > 100, `${pre}_${place}.webp: drawn again since its stand-ins were made (run python3 tools/loadcast/bake_ball.py)`); n++; } }
   console.log(`  ${n} pictures, the biggest load ${Math.round(most)} KB`);
 }
 

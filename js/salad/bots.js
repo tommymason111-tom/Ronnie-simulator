@@ -1,4 +1,4 @@
-// ROCKET SALAD: THE BOTS (docs/salad.md). What somebody with nobody at the wheel does: looks where the tomato's going to be (m.path), and whose it is; goes round
+// ROCKET SALAD: THE BOTS (docs/salad.md). What somebody with nobody at the wheel does: looks where the ball's going to be (m.path), and whose it is; goes round
 // behind it and through it at their goal, or stays back, or fills up. What comes out is what a person would press: { x, y, gas, boost, jump, slide }. No three.js, no page
 import { LEVELS, bend } from './data.js';
 const { abs, min, max, sqrt, atan2, PI, sign } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), hyp = (a, b) => sqrt(a * a + b * b), wrap = (a) => { while (a > PI) a -= 2 * PI; while (a < -PI) a += 2 * PI; return a; };

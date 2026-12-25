@@ -1,4 +1,4 @@
-// ROCKET SALAD's own sounds, worked out here (no recordings): the engine, the boost, the tomato being hit, the squelch when it's in the net,
+// ROCKET SALAD's own sounds, worked out here (no recordings): the engine, the boost, the ball being hit, the bang when it's in the net (the net itself is 5-a-side's),
 // a pad, a jump, and everybody's horn. The crowd, the whistle and the drum are 5-a-side's (js/fives/sound.js). Each is made once a page, one
 // a frame, before anybody's driven anywhere (index.js's getting ready), and kept
 import { audioCtx, playBuffer, fxOut } from '../audio.js';
@@ -28,10 +28,14 @@ const MAKE = {
   burn: () => { const a = band(700, 0.9), b = band(2400, 1.2); return loop(buf(1.3, (t) => { const n = nz(); return tanh((a(n, 640 + 120 * sin(t * 23)) * 1.1 + b(n) * 0.4) * 1.2) * 0.6; }), 1.1, 0.2); },
   slide: () => { const a = band(1700, 5); return loop(buf(0.9, () => a(nz()) * 0.8), 0.7, 0.2); },
   jump: () => buf(0.2, (t) => (sin(T * (170 * t + 620 * t * t)) * 0.7 + nz() * exp(-t * 60) * 0.5) * env(t, 0.2, 0.004, 0.12)), flip: () => { const a = band(900, 1.3); return buf(0.4, (t) => a(nz(), 500 + 2600 * sin(PI * t / 0.4)) * sin(PI * t / 0.4) * 1.1); }, land: () => buf(0.22, (t) => tanh(sin(T * (72 * t - 60 * t * t)) * exp(-t * 20) * 1.5 + nz() * exp(-t * 70) * 0.4) * 0.6),
-  // the tomato: a wet thump, a big one, a bounce
-  hit: () => { const a = band(520, 1.6); return buf(0.26, (t) => tanh(sin(T * (120 * t - 150 * t * t)) * exp(-t * 17) * 1.3 + a(nz()) * exp(-t * 26) * 0.9) * 0.8); }, smack: () => { const a = band(900, 1.2); return buf(0.45, (t) => tanh(sin(T * (96 * t - 70 * t * t)) * exp(-t * 9) * 1.8 + a(nz(), 1500 - 2200 * t) * exp(-t * 14) * 1.4 + nz() * exp(-t * 140) * 0.8) * 0.85); }, bounce: () => buf(0.3, (t) => tanh(sin(T * (78 * t - 60 * t * t)) * exp(-t * 14) * 1.3) * 0.6),
-  // in the net: a boom and a very big squelch
-  splat: () => { const a = band(420, 1.3), b = band(1500, 1.6); return buf(1.7, (t) => tanh(sin(T * (58 * t - 14 * t * t)) * exp(-t * 3.2) * 1.9 + a(nz(), 900 * exp(-t * 2.4) + 160) * exp(-t * 3) * 1.5 + b(nz(), 700 + 900 * abs(sin(t * 27))) * exp(-t * 4.5) * (t > 0.08 ? 1 : 0) * 0.9 + nz() * exp(-t * 60)) * 0.9); },
+  // the ball: a thump off the leather, the air in it ringing; a real wallop; a bounce
+  hit: () => { const a = band(1900, 1.1); return buf(0.24, (t) => tanh((sin(T * (188 * t - 300 * t * t)) * exp(-t * 25) * 1.25 + sin(T * 408 * t) * exp(-t * 46) * 0.42 + a(nz()) * exp(-t * 105) * 1.1) * 1.3) * 0.8); },
+  smack: () => { const a = band(2300, 0.9); return buf(0.46, (t) => tanh((sin(T * (152 * t - 165 * t * t)) * exp(-t * 12) * 1.75 + sin(T * 336 * t) * exp(-t * 34) * 0.55 + a(nz(), 2600 * exp(-t * 9) + 300) * exp(-t * 58) * 1.9 + nz() * exp(-t * 270)) * 1.25) * 0.88); },
+  bounce: () => { const a = band(1300, 1); return buf(0.28, (t) => tanh((sin(T * (132 * t - 175 * t * t)) * exp(-t * 21) * 1.25 + sin(T * 372 * t) * exp(-t * 52) * 0.3 + a(nz()) * exp(-t * 130) * 0.5) * 1.2) * 0.62); },
+  // a goal: a boom that goes through the floor, with a crack on the front of it
+  boom: () => { const a = band(380, 0.9), b = band(1700, 1.2); return buf(1.7, (t) => tanh(sin(T * (66 * t - 17 * t * t)) * exp(-t * 2.9) * 2.1 + a(nz(), 1500 * exp(-t * 5) + 130) * exp(-t * 3.6) * 1.3 + b(nz(), 1900 * exp(-t * 7) + 300) * exp(-t * 15) * 0.7 + nz() * exp(-t * 95) * 0.8) * 0.9); },
+  // somebody written off: the bang, the fire, then the bits of it coming down
+  wreck: () => { const a = band(320, 0.8), b = band(2300, 3), c = band(5200, 9), L = [0.42, 0.58, 0.71, 0.9, 1.04, 1.27, 1.6], tin = (t) => { let v = 0; for (let i = 0; i < L.length; i++) if (t > L[i]) v += exp(-(t - L[i]) * (16 + i * 5)) * (1 - i * 0.09); return v; }; return buf(2.3, (t) => { const n = nz(), k = tin(t); return tanh(sin(T * (66 * t - 19 * t * t * (t < 1.2 ? 1 : 0))) * exp(-t * 3.4) * 2.3 + a(n, 1700 * exp(-t * 3.5) + 170) * exp(-t * 1.9) * 2.2 + n * exp(-t * 38) * 1.3 + (b(n) * 0.8 + c(n) * 0.7 + sin(T * 1870 * t) * 0.10 + sin(T * 2790 * t) * 0.07) * k) * 0.92; }); },
   pad: () => buf(0.16, (t) => (sin(T * (880 * t + 1500 * t * t)) * 0.5 + nz() * exp(-t * 90) * 0.4) * env(t, 0.16, 0.003, 0.1)), can: () => { const b = band(4000, 1.5); return buf(0.7, (t) => (t < 0.03 ? nz() * 0.7 : 0) + b(nz()) * exp(-t * 9) * 0.6 + sin(T * (330 * t + 300 * t * t)) * env(t, 0.5, 0.05, 0.3) * 0.35); },
   bump: () => buf(0.3, (t) => tanh((sin(T * 143 * t) * 0.7 + sin(T * 311 * t) * 0.4 + nz() * 0.7) * exp(-t * 19) * 1.6) * 0.7), beep: () => buf(0.16, (t) => sin(T * 660 * t) * env(t, 0.16, 0.005, 0.08) * 0.5), go: () => buf(0.5, (t) => (sin(T * 1320 * t) + sin(T * 1980 * t) * 0.3) * env(t, 0.5, 0.005, 0.35) * 0.42),
 };
