@@ -1596,7 +1596,7 @@ const PAUSE_MODES = {
   imposter2: ['\uE019', 'IMPOSTER · 2 IMPOSTERS', 'Multiplayer: two imposters among you (7+ players)'],
   boss: ['\uE022', 'BOSS FIGHT', 'A giant mate: eat to power up, throw food to bring them down'],      // (BOSS FIGHT)
   fives: ['\uE08E', '5-A-SIDE', 'Five a side in the cage: pass, shoot, nutmeg, eat a pie'],      // (5-A-SIDE)
-  salad: ['\uE08D', 'ROCKET SALAD', 'Car football in a salad bowl: boost, jump, splat the tomato'],      // (ROCKET SALAD)
+  salad: ['\uE08D', 'ROCKET SALAD', 'Car football in a salad bowl: boost, jump, score'],      // (ROCKET SALAD)
   prophunt: ['\uE01C', 'PROP HUNT', 'Multiplayer: hide as a keg, a bin, a gnome... seekers find them'],      // (PROP HUNT)
   snd: ['\uE026', 'SEARCH & DESTROY', 'Multiplayer: two teams, one bomb: buy a gun, plant or defuse the bomb'],      // (SEARCH AND DESTROY)
 };

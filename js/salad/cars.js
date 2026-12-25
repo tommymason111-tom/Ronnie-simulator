@@ -1,19 +1,19 @@
-// ROCKET SALAD: EVERYBODY'S OWN CAR, and the tomato (docs/salad.md; who has what: data.js CARS). Each one's made ahead, its driver sat in it and the light baked on
+// ROCKET SALAD: EVERYBODY'S OWN CAR, and the ball (docs/salad.md; who has what: data.js CARS). Each one's made ahead, its driver sat in it and the light baked on
 // (tools/salad/cars.mjs -> assets/salad/<id>.car), and moves on the chip: wheels, a turning doner, a flapping lid, hair in the wind. Two draws a car: itself, and what
 // shines or is seen through (the glass, the flames, the glow under it).
 //   await prefetch(ids)          their files. Before make(), or it's made of nothing
 //   const c = make(id, side)     { obj, set(car, dt), side(s), dispose() }: set reads the match's own car (sim.js), every frame it's drawn
-//   const t = tomato()           { obj, set(ball), dispose() }       (await prefetch([]) is enough for it)
+//   const b = ball()             { obj, set(ball), dispose() }       (nothing to fetch: it's drawn here)
 //   picture(id, w, h)            an <img> of it, for the menus: made ahead too (assets/salad/<id>.webp)
 //   warm(renderer)               everything prefetched on the chip, a piece a turn
 //   drop()                       all of it let go of, as the game ends
 import * as THREE from 'three';
-import { room, out, CAR } from './sim.js';
+import { room, out, CAR, BOWL } from './sim.js';
 import { load, open, geometry, bytes, ready, picture as decode } from './packed.js';
 import { breath } from '../breath.js';
 import { trail } from './trail.js'; export { trail };
 
-const MADE = { aidan: 'f4d3c1a8', aidanw: 'b8ddb5ef', alfie: '043515b6', ben: 'c777b79c', chloe: '5d858044', connor: '4d944d92', decals: '550fa9f8', dylan: 'ccc645b6', ethan: '91085f49', harry: '0b4897aa', ian: '9d6bc83e', joe: '8f6cea04', lewis: '5f26dc8e', noah: 'e6cc6744', oliver: 'ebd8ebe7', p_aidan: '42b7419a', p_aidanw: '0ade1fa0', p_alfie: '9dda7a7c', p_ben: 'fe99168c', p_chloe: 'baeca127', p_connor: '1510c36c', p_dylan: '3e0b6dd7', p_ethan: '8b06b072', p_harry: 'f3aa7e95', p_ian: 'e94b7fde', p_joe: '99e81ff9', p_lewis: '2edf7014', p_noah: '8a63af81', p_oliver: '67620d16', p_ronnie: 'a7ce4a4e', p_spare: '6b0163e8', p_tommy: '9e02a8fc', ronnie: 'ddebd408', spare: '8d599e24', tomato: '5a4e999d', tommy: 'b7e4062d' };      // (tools/salad/cars.mjs writes it: each file's own mark, so a changed one's fetched again)
+const MADE = { aidan: 'f4d3c1a8', aidanw: 'b8ddb5ef', alfie: '043515b6', ben: 'c777b79c', chloe: '5d858044', connor: '4d944d92', decals: '550fa9f8', dylan: 'ccc645b6', ethan: '91085f49', harry: '0b4897aa', ian: '9d6bc83e', joe: '8f6cea04', lewis: '5f26dc8e', noah: 'e6cc6744', oliver: 'ebd8ebe7', p_aidan: '42b7419a', p_aidanw: '0ade1fa0', p_alfie: '9dda7a7c', p_ben: 'fe99168c', p_chloe: 'baeca127', p_connor: '1510c36c', p_dylan: '3e0b6dd7', p_ethan: '8b06b072', p_harry: 'f3aa7e95', p_ian: 'e94b7fde', p_joe: '99e81ff9', p_lewis: '2edf7014', p_noah: '8a63af81', p_oliver: '67620d16', p_ronnie: 'a7ce4a4e', p_spare: '6b0163e8', p_tommy: '9e02a8fc', ronnie: 'ddebd408', spare: '8d599e24', tommy: 'b7e4062d' };      // (tools/salad/cars.mjs writes it: each file's own mark, so a changed one's fetched again)
 export const SIDES = [0xff7a0a, 0x12a5ff];      // (as the bowl's halves)
 const OUT = `
     #include <tonemapping_fragment>
@@ -70,7 +70,7 @@ const SHINE = [`attribute vec4 aN, aC, aM; attribute vec2 aU; uniform vec4 uLean
 const GOT = new Map(), KEEP = { pics: null, bits: null, all: null }, num = (h) => { const c = new THREE.Color(h); return new THREE.Vector3(c.r, c.g, c.b); };
 const texture = (im) => { const t = new THREE.Texture(im); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true; return t; };
 const fetchOne = (id) => { let g = GOT.get(id); if (!g) { g = { id, p: null, c: null }; g.p = Promise.all([load(id + '.car', MADE[id] || 0), ready()]).then(async ([b]) => { const h = open(b); g.head = h; g.pic = h.pic ? await decode(new Blob([bytes(h, h.pic)], { type: 'image/webp' })) : null; return g; }).catch(e => { GOT.delete(id); throw e; }); GOT.set(id, g); } return g.p; };
-const shared = () => KEEP.all || (KEEP.all = Promise.all([load('decals.webp', MADE.decals || 0).then(im => { KEEP.pics = texture(im); trail.use(KEEP.pics); }), fetchOne('tomato')]).catch(e => { KEEP.all = null; throw e; }));
+const shared = () => KEEP.all || (KEEP.all = Promise.all([load('decals.webp', MADE.decals || 0).then(im => { KEEP.pics = texture(im); trail.use(KEEP.pics); })]).catch(e => { KEEP.all = null; throw e; }));
 export const prefetch = (ids = []) => Promise.all([shared(), ...[...new Set(ids)].map(id => fetchOne(id).catch(e => { console.warn('salad car', id, e && e.message); return id === 'spare' ? null : fetchOne('spare').then(g => { GOT.set(id, g); }); }))]).then(() => true);
 // a car's shapes, opened the first time one of it's made and shared by any more (js/salad/packed.js)
 function shapes(id) { const g = GOT.get(id) || GOT.get('spare'); if (!g || !g.head) throw new Error('salad: ' + id + ' not fetched'); if (!g.geo) { g.geo = {}; for (const k in g.head.meshes) { g.geo[k] = geometry(g.head, k)[0]; } g.tex = g.pic ? texture(g.pic) : null; g.pic = null; g.head.buf = null; } return g; }
@@ -96,11 +96,34 @@ export function make(id, side = 0) {
     side(s) { U.uSide.value.copy(num(SIDES[s ? 1 : 0])); },
     dispose() { if (obj.parent) obj.parent.remove(obj); a.material.dispose(); b.material.dispose(); if (--g.uses <= 0) free(g); } };
 }
-export function tomato() {
-  const g = shapes('tomato'), U = { uW: { value: V4(6) }, uPv: { value: new THREE.Vector4() }, uNeck: { value: new THREE.Vector3() }, uWave: { value: new THREE.Vector2() }, uLean: { value: new THREE.Vector4() }, uMv: { value: new THREE.Vector4() }, uSide: { value: num(SIDES[0]) }, uPics: { value: KEEP.pics || none() }, uWho: { value: none() } }, a = mesh(g, 'body', U, BODY, {}, 0), obj = new THREE.Group(); obj.name = 'salad tomato'; obj.add(a);
-  return { obj, set(b) { obj.visible = b.y > -10; obj.position.set(b.x, b.y, b.z); obj.quaternion.set(b.q[0], b.q[1], b.q[2], b.q[3]); }, dispose() { if (obj.parent) obj.parent.remove(obj); a.material.dispose(); free(g); } };
+// THE BALL: a white football, twelve dark panels sewn in with twenty light ones. The panels are worked out for every pixel, so a seam's as sharp on the end of your nose as
+// it is from the other end, and each one's puffed up and goes down into the stitching. d: which way a spot is from the middle; the eighth of the ball it's in stands for the lot
+const PANELS = (() => { const p = (1 + Math.sqrt(5)) / 2, q = 1 / p, put = (v, r) => { const l = Math.hypot(...v) * r; return `F(${v.map(x => (x / l).toFixed(6)).join(', ')})`; };
+  return [...[[0, 1, p], [1, p, 0], [p, 0, 1]].map(v => put(v, 2.32744)), ...[[1, 1, 1], [q, 0, p], [-q, 0, p], [0, p, q], [0, p, -q], [p, q, 0], [p, -q, 0]].map(v => put(v, 2.26728))].join(' '); })();
+const BALL = [`varying vec3 vL, vP; void main() { vL = position; vec4 q = modelMatrix * vec4(position, 1.0); vP = q.xyz; gl_Position = projectionMatrix * viewMatrix * q; }`,
+`uniform mat3 uR; uniform vec4 uGap; varying vec3 vL, vP;` + LOOK + `
+  float h3(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+  float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec2 e = vec2(0.0, 1.0); return mix(mix(mix(h3(i), h3(i + e.yxx), f.x), mix(h3(i + e.xyx), h3(i + e.yyx), f.x), f.y), mix(mix(h3(i + e.xxy), h3(i + e.yxy), f.x), mix(h3(i + e.xyy), h3(i + e.yyy), f.x), f.y), f.z); }
+  float cover(float d, float w, float f) { return clamp((w - d) / f + 0.5, 0.0, 1.0) - clamp((-w - d) / f + 0.5, 0.0, 1.0); }
+  void main() { vec3 d = normalize(vL), a = abs(d); vec4 B = vec4(0.0), C = vec4(0.0); float px = max(length(dFdx(vL)), length(dFdy(vL))) + 1e-5;
+    #define F(x, y, z) { vec3 v = vec3(x, y, z); float s = dot(a, v); if (s > B.w) { C = B; B = vec4(v, s); } else if (s > C.w) C = vec4(v, s); }
+    ${PANELS}
+    // e: how far off the nearest seam, m; to: which way that is; dark: which sort of panel
+    vec3 g = C.xyz - B.xyz; float e = ${BOWL.BR} * (B.w - C.w) / length(g), pb = step(length(B.xyz), 0.4354), pc = step(length(C.xyz), 0.4354), dark = clamp((pb > 0.5 ? e : pc > 0.5 ? -e : -9.0) / px + 0.5, 0.0, 1.0); vec3 to = normalize(g - a * dot(g, a)) * (step(0.0, d) * 2.0 - 1.0);
+    float sew = cover(e, 0.013, px), dip = smoothstep(0.085, 0.0, e) * clamp(0.06 / px, 0.0, 1.0), pin = cover(abs(e - 0.075), 0.007, px) * pb;
+    vec3 n = d + to * (0.62 * dip + 0.10 * smoothstep(0.34, 0.0, e)); float grit = 0.5; if (px < 0.012) { float k = smoothstep(0.012, 0.004, px); grit = n3(vL * 105.0); vec3 x = dFdx(vL), y = dFdy(vL), r1 = cross(y, d), r2 = cross(d, x); float w = dot(x, r1); vec3 up = sign(w) * (dFdx(grit) * r1 + dFdy(grit) * r2); n -= up * 0.0012 * k / max(abs(w), 1e-9); grit = mix(0.5, grit, k); }      // (the leather's grain, close to)
+    vec3 b = mix(vec3(0.80, 0.815, 0.84), vec3(0.012, 0.015, 0.028), dark); b = mix(b, vec3(0.42, 0.46, 0.55), pin); b = mix(b, mix(vec3(0.05, 0.055, 0.075), vec3(0.10, 0.11, 0.14), dark), sew);
+    vec3 N = normalize(uR * n), V = normalize(cameraPosition - vP), R = reflect(-V, N); float gl = mix(0.62, 0.80, dark) - 0.12 * grit, near = mix(1.0, smoothstep(-1.15, 0.25, dot(N, uGap.xyz)), exp(-uGap.w * 1.1)), ao = near * (1.0 - 0.45 * dip), nl = max(0.0, dot(N, LK)), up = N.y * 0.5 + 0.5, fr = pow(1.0 - max(0.0, dot(N, V)), 5.0);
+    vec3 li = mix(vec3(0.27, 0.36, 0.24), vec3(0.62, 0.64, 0.84), up) * ao + vec3(1.02, 0.95, 0.84) * nl + vec3(0.30, 0.36, 0.5) * max(0.0, dot(N, normalize(vec3(0.6, 0.2, -0.7)))) * ao + 0.10;
+    vec3 c = b * li + env(R) * (0.035 + 0.75 * fr) * gl * gl * (0.3 + 0.7 * near) * (1.0 - 0.7 * sew);
+    gl_FragColor = vec4(c, 1.0);` + OUT];
+// (1,620 triangles: one more ring of them and nobody could tell)
+function round_() { const g0 = new THREE.IcosahedronGeometry(BOWL.BR, 8), p = g0.attributes.position, at = new Map(), v = [], ix = []; for (let i = 0; i < p.count; i++) { const k = [p.getX(i), p.getY(i), p.getZ(i)].map(x => Math.round(x * 4096)).join(); let j = at.get(k); if (j === undefined) { at.set(k, j = v.length / 3); v.push(p.getX(i), p.getY(i), p.getZ(i)); } ix.push(j); } g0.dispose(); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setIndex(ix); return g; }
+export function ball() {
+  const g = round_(), U = { uR: { value: new THREE.Matrix3() }, uGap: { value: new THREE.Vector4(0, 1, 0, 9) } }, a = mesh({ id: 'ball', geo: { ball: g } }, 'ball', U, BALL, {}, 0), obj = new THREE.Group(), M4 = new THREE.Matrix4(); obj.name = 'salad ball'; obj.add(a);
+  return { obj, set(b) { obj.visible = b.y > -10; obj.position.set(b.x, b.y, b.z); obj.quaternion.set(b.q[0], b.q[1], b.q[2], b.q[3]); U.uR.value.setFromMatrix4(M4.makeRotationFromQuaternion(obj.quaternion)); if (obj.visible) { out(b.x, b.y, b.z, N); U.uGap.value.set(N[0], N[1], N[2], Math.max(0, room(b.x, b.y, b.z) - BOWL.BR)); } }, dispose() { if (obj.parent) obj.parent.remove(obj); a.material.dispose(); g.dispose(); } };
 }
-function free(g) { if (g.geo) for (const k in g.geo) g.geo[k].dispose(); if (g.tex) g.tex.dispose(); g.geo = g.tex = null; for (const [k, v] of GOT) if (v === g) GOT.delete(k); if (g.id === 'tomato') KEEP.all = null; }
+function free(g) { if (g.geo) for (const k in g.geo) g.geo[k].dispose(); if (g.tex) g.tex.dispose(); g.geo = g.tex = null; for (const [k, v] of GOT) if (v === g) GOT.delete(k); }
 export function drop() { for (const g of new Set(GOT.values())) free(g); if (KEEP.pics) KEEP.pics.dispose(); KEEP.pics = KEEP.all = null; }
 export async function warm(renderer) { if (KEEP.pics) { renderer.initTexture(KEEP.pics); await breath(); } for (const g of new Set(GOT.values())) { if (!g.head) continue; shapes(g.id); await breath(); if (g.tex) { renderer.initTexture(g.tex); await breath(); } } }
 export function picture(id, w = 320, h = 200) { const i = new Image(); i.width = w; i.height = h; i.alt = ''; i.decoding = 'async'; i.src = './assets/salad/' + (MADE[id] ? id : 'spare') + '.webp?v=' + (MADE['p_' + id] || 0); return i; }

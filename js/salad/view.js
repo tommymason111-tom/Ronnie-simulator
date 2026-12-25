@@ -1,4 +1,4 @@
-// ROCKET SALAD: what's seen (docs/salad.md): everybody's car and the tomato put where the match says, the names over them, the camera and
+// ROCKET SALAD: what's seen (docs/salad.md): everybody's car and the ball put where the match says, the names over them, the camera and
 // the replays. The cars' own shapes are js/salad/cars.js, the place is js/levels/bowl.js. Nothing's made here while it's being played.
 import * as THREE from 'three';
 import * as CARS_ from './cars.js';
@@ -29,7 +29,7 @@ class Names {
   dispose() { this.mesh.removeFromParent(); this.mesh.geometry.dispose(); this.mesh.material.dispose(); this.t.dispose(); }
 }
 
-// ---- the last six seconds, thirty times a second: every car and the tomato, for the replay
+// ---- the last six seconds, thirty times a second: every car and the ball, for the replay
 const REC = 180, CAR_N = 13, ROW = 8 + 10 * CAR_N;
 class Tape {
   constructor() { this.d = new Float32Array(REC * ROW); this.n = 0; this.t = 0; }
@@ -42,20 +42,20 @@ class Tape {
 
 export class View {
   constructor(g) {
-    this.g = g; this.scene = g.scene; this.root = new THREE.Group(); this.root.name = 'salad'; this.scene.add(this.root); this.cars = new Array(10).fill(null); this.tom = CARS_.tomato(); this.root.add(this.tom.obj); this.names = new Names(); this.root.add(this.names.mesh); this.fx = CARS_.trail; this.root.add(this.fx.obj); this.wk = wreck; this.root.add(wreck.obj); this.wr = null;
+    this.g = g; this.scene = g.scene; this.root = new THREE.Group(); this.root.name = 'salad'; this.scene.add(this.root); this.cars = new Array(10).fill(null); this.ball = CARS_.ball(); this.root.add(this.ball.obj); this.names = new Names(); this.root.add(this.names.mesh); this.fx = CARS_.trail; this.root.add(this.fx.obj); this.wk = wreck; this.root.add(wreck.obj); this.wr = null;
     this.p = new THREE.Vector3(); this.q = new THREE.Quaternion(); this.sh = Array.from({ length: 10 }, () => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, q: [0, 0, 0, 1], steer: 0, on: true, burn: false, slip: 0, sup: false, out: 0, flip: -1 })); this.sb = { x: 0, y: 1, z: 0, vx: 0, vy: 0, vz: 0, q: [0, 0, 0, 1] }; this.tape = new Tape(); this.play = { ball: { x: 0, y: 0, z: 0, q: [0, 0, 0, 1] }, cars: Array.from({ length: 10 }, () => ({ q: [0, 0, 0, 1], f: [0, 0, 1], slip: 0, flip: -1, out: 1 })) }; this.rep = null;
     this.last = { x: 0, y: 1, z: 0 }; this.dir = new THREE.Vector3(0, 0, -1); this.pos = new THREE.Vector3(0, 6, 20); this.look = 0; this.pitch = -0.2; this.yaw = PI; this.fresh = true; this.shake = 0; this.tilt = 0; this.wall = this.wx = this.wz = 0; this.back = 0; this.lx = this.ly = 0; this.sw = 1; this.was = null; this.fov = 90; this.arrow = 0; this.pt = 0;
   }
   // who's in what: a car's only made again if it's somebody else's
   crew(m, names, col) { const old = []; for (let s = 0; s < 10; s++) { const c = m.cars[s], h = this.cars[s]; if (h && (!c || h.id !== c.id)) { old.push(h); this.cars[s] = null; } if (c && !this.cars[s]) { const car = CARS_.make(c.id, c.side); this.root.add(car.obj); this.cars[s] = { id: c.id, car }; } } for (const h of old) { h.car.obj.removeFromParent(); h.car.dispose(); } this.names.say(names, col); }      // (the old ones go last: a car that's only changed seats keeps its shapes)
-  dispose() { for (const h of this.cars) if (h) { h.car.obj.removeFromParent(); h.car.dispose(); } this.cars.fill(null); this.tom.obj.removeFromParent(); if (this.tom.dispose) this.tom.dispose(); this.names.dispose(); this.fx.dispose(); this.wk.dispose(); this.root.removeFromParent(); CARS_.drop(); }
+  dispose() { for (const h of this.cars) if (h) { h.car.obj.removeFromParent(); h.car.dispose(); } this.cars.fill(null); this.ball.obj.removeFromParent(); this.ball.dispose(); this.names.dispose(); this.fx.dispose(); this.wk.dispose(); this.root.removeFromParent(); CARS_.drop(); }
 
-  // a frame. me: whose car you're in (-1: watching), o: { ball: look at the tomato, cam, tall }
+  // a frame. me: whose car you're in (-1: watching), o: { ball: look at the ball, cam, tall }
   update(dt, m, me, o) {
     const live = !this.rep; if (live && (m.phase === 'play' || m.phase === 'goal' && m.pt < 0.05)) this.tape.put(m, dt); let src = m; if (this.rep) { const r = this.rep; r.t += dt * r.k; if (r.t >= r.len || !this.tape.get(max(0, r.from - r.t), this.play)) { this.rep = null; this.fresh = true; } else src = this.play; }
     // (ah: what's left over since the match's last step, driven on in a straight line, so nothing judders when the screen's not in step with it)
     const P = this.p, Q = this.q, ah = o.ahead || 0; for (let s = 0; s < 10; s++) { const h = this.cars[s], c = src.cars[s]; if (!h) { this.names.put(s, P, false); continue; } const on = !!c && !(c.out > 0); h.car.obj.visible = on; if (!on) { this.names.put(s, P, false); continue; } const d = this.sh[s]; shown(c, P, Q); if (live && ah) { P.x += c.vx * ah; P.y += c.vy * ah; P.z += c.vz * ah; } d.x = P.x; d.y = P.y; d.z = P.z; d.q[0] = Q.x; d.q[1] = Q.y; d.q[2] = Q.z; d.q[3] = Q.w; d.vx = c.vx || 0; d.vy = c.vy || 0; d.vz = c.vz || 0; d.steer = c.steer || 0; d.on = c.on; d.burn = !!c.burn; d.slip = c.slip || 0; d.sup = !!c.sup; d.flip = c.flip; h.car.set(d, dt); this.names.put(s, P, live ? s !== me : true); if (d.burn) this.smoke(s, h, d, dt); }
-    this.names.done(o.cam); { const b = src.ball; shown(b, P, Q); if (live && ah && b.y > -5) { P.x += b.vx * ah; P.y = Math.max(BOWL.BR * 0.97, P.y + b.vy * ah); P.z += b.vz * ah; } const d = this.sb; d.x = P.x; d.y = P.y; d.z = P.z; d.q[0] = Q.x; d.q[1] = Q.y; d.q[2] = Q.z; d.q[3] = Q.w; this.tom.obj.visible = b.y > -5; if (b.y > -5) { this.tom.set(d); this.last.x = d.x; this.last.y = d.y; this.last.z = d.z; } bowl.ring(d.x, d.y, d.z, b.y > -5, live && m.phase === 'play' ? m.path : null); }
+    this.names.done(o.cam); { const b = src.ball; shown(b, P, Q); if (live && ah && b.y > -5) { P.x += b.vx * ah; P.y = Math.max(BOWL.BR * 0.97, P.y + b.vy * ah); P.z += b.vz * ah; } const d = this.sb; d.x = P.x; d.y = P.y; d.z = P.z; d.q[0] = Q.x; d.q[1] = Q.y; d.q[2] = Q.z; d.q[3] = Q.w; this.ball.obj.visible = b.y > -5; if (b.y > -5) { this.ball.set(d); this.last.x = d.x; this.last.y = d.y; this.last.z = d.z; } bowl.ring(d.x, d.y, d.z, b.y > -5, live && m.phase === 'play' ? m.path : null); }
     this.fx.update(dt); this.wk.update(dt); bowl.pads(m.pads); this.rep ? this.repCam(dt, o.cam) : this.chase(dt, m, me, o); bowl.eye(o.cam.position);
   }
   smoke(s, h, d, dt) { h.pt = (h.pt || 0) + dt; if (h.pt < 0.016) return; h.pt = 0; const [x, y, z, w] = d.q, fx = 2 * (x * z + y * w), fy = 2 * (y * z - x * w), fz = 1 - 2 * (x * x + y * y); this.fx.puff(h.id, s < 5 ? 0 : 1, d.x - fx * 0.62, d.y - fy * 0.62 + 0.12, d.z - fz * 0.62, d.vx * 0.35 - fx * 3, d.vy * 0.35 - fy * 3 + 0.4, d.vz * 0.35 - fz * 3); }
@@ -99,7 +99,7 @@ export class View {
     let m = clamp((w.t - 1.5) / 0.9, 0, 1); m = m * m * (3 - 2 * m); const x = wx + (b.x - wx) * m, y = w.y * 0.5 + 0.7 + (b.y - w.y * 0.5 - 0.7) * m, z = wz + (b.z - wz) * m, r = soft(w.t < 0.4 ? 7 : 4.5); let a = atan2(x - E.x, z - E.z) - w.a; a = atan2(sin(a), cos(a)); w.a += a * r; w.p += (atan2(y - E.y, max(0.6, hypot(x - E.x, z - E.z))) - w.p) * r;
     this.yaw = w.a; this.pitch = w.p; this.fov += (fov - this.fov) * soft(4); this.arrow = 0; this.fresh = false; this.aim(cam, E, w.a, w.p, dt);
   }
-  // no car of your own in it (watching, or a ball that's not there): from up at the side, following the tomato
+  // no car of your own in it (watching, or a ball that's not there): from up at the side, following the ball
   stand(dt, m, cam, V, c) { const b = this.last, s = this.fresh ? 1 : 1 - exp(-dt * 2.4), k = b.z > 0 ? 1 : -1, tx = clamp(b.x * 0.55, -20, 20), tz = clamp(b.z - (c ? k * 13 : 14 * (this.pos.z >= b.z ? -1 : 1)), -41, 41), ty = 7.5; this.pos.x += (tx - this.pos.x) * s; this.pos.y += (ty - this.pos.y) * s; this.pos.z += (tz - this.pos.z) * s; const E = this.pos; let a = atan2(b.x - E.x, b.z - E.z) - this.yaw; a = atan2(sin(a), cos(a)); const r = this.fresh ? 1 : 1 - exp(-dt * 5); this.yaw += a * r; this.pitch += (atan2(b.y - E.y, max(2, hypot(b.x - E.x, b.z - E.z))) - this.pitch) * r; this.fresh = false; this.fov += (V.fov - this.fov) * (1 - exp(-dt * 5)); this.arrow = 0; this.aim(cam, E, this.yaw, this.pitch, dt); }
   aim(cam, E, yaw, pitch, dt) { let x = 0, y = 0; if (this.shake > 0.002) { this.shake *= exp(-dt * 6); const t = this.st = (this.st || 0) + dt, s = this.shake * 0.3; x = (sin(t * 58) + 0.6 * sin(t * 93 + 1)) * s; y = (sin(t * 71 + 2) + 0.6 * sin(t * 107)) * s; }      // (a rumble, not a jitter)
      cam.position.set(E.x + x, E.y + y, E.z); cam.rotation.set(pitch, yaw + PI, 0, 'YXZ'); if (abs(cam.fov - this.fov) > 0.05) { cam.fov = this.fov; cam.updateProjectionMatrix(); } }

@@ -1,7 +1,7 @@
 // ROCKET SALAD ONLINE (docs/salad.md), the way 5-a-side does it (js/fives/net.js): one game is the room's word (the host's). It runs the match
 // with everybody's buttons and sends the whole of it (under 450 bytes) twelve times a second. Everybody else runs the very same match in
 // between with their own buttons in it at once, so your own car never waits for the line; when the host's word comes it's loaded, the bit
-// since then is driven again, and whatever moved is eased over (ox/oy/oz on the cars and the tomato, oq the turn: how far from the truth
+// since then is driven again, and whatever moved is eased over (ox/oy/oz on the cars and the ball, oq the turn: how far from the truth
 // they're drawn). If the host goes, whoever the room picks carries on from their own copy.
 // Messages: sbHi (what's going on?), sbS (who's in which car, options), sbN (the match), sbI (my buttons)
 const DT = 1 / 60, SEND = 5, HEAR = 3, KEEP = 120, AGAIN = 24, SEATS = 10, MINE = new Set(['jump', 'flip', 'land']), n2 = (v) => Math.round((+v || 0) * 100) / 100, { min, max, hypot, abs, exp } = Math;
@@ -68,5 +68,5 @@ class SaladNet {
   on_host() { const now = this.host; this.m.ghost = !now; this.gap = 0; this.hist.length = 0; if (now) { this.m.cars.forEach((c, i) => { if (c && this.book[i]) Object.assign(c.st, this.book[i]); }); this.q.forEach(Q => { Q.length = 0; }); this.ack.fill(0); for (let s = 0; s < SEATS; s++) if (this.seats[s] && this.seats[s] !== this.net.id && !this.net.players.has(this.seats[s])) { this.seats[s] = null; this.held[s] = null; } this.tellAll(); } else { this.seq = 0; this.sent = null; this.net.send({ t: 'sbHi', to: this.net.hostId }); } if (this.onHost) this.onHost(now); }
   dispose() { for (const k in this.had) { if (this.had[k]) this.net.on[k] = this.had[k]; else delete this.net.on[k]; } this.had = {}; }
 }
-// where a car or the tomato's drawn: where it is, and what's left of where it was
+// where a car or the ball's drawn: where it is, and what's left of where it was
 export function shown(a, p, q) { if (a.ox === undefined) { p.set(a.x, a.y, a.z); q.set(a.q[0], a.q[1], a.q[2], a.q[3]); return; } p.set(a.x + a.ox, a.y + a.oy, a.z + a.oz); const o = a.oq ? over(a.oq, a.q) : a.q; q.set(o[0], o[1], o[2], o[3]); }

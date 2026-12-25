@@ -23,7 +23,7 @@ export function makeHud(o) {
   const el = document.createElement('div'); el.id = 'fv'; el.className = 'sb'; const B = (k, icon, label, x = '') => `<div class="fv-b ${k}" data-k="${k}" role="button" aria-label="${label}">${x}<span>${ic(icon)}</span><b>${label}</b><kbd></kbd></div>`;
   el.innerHTML = `<div class="fv-top" id="fv-score"><span class="nm a"><i></i><b></b></span><em class="a">0</em><time><b>0:00</b><small></small></time><em class="b">0</em><span class="nm b"><b></b><i></i></span></div>
 <div class="fv-msg" aria-live="polite"><b></b><small></small></div><div class="fv-cap"><span></span></div><div class="sb-at"><i></i></div><div class="fv-sw"></div><div class="fv-zone"></div><div class="fv-stick"><i></i></div>
-<div class="fv-btns">${B('horn', 'speaker', 'HORN')}${B('cam', 'eye', 'TOMATO')}${B('slide', 'car', 'SLIDE')}${B('boost', 'fire', 'BOOST', '<svg class="tk" viewBox="0 0 100 100"><circle class="k" cx="50" cy="50" r="44" pathLength="100"/><circle class="f" cx="50" cy="50" r="44" pathLength="100"/></svg>')}${B('jump', 'up', 'JUMP')}</div><div class="fv-hint"></div><div class="fv-scr" hidden></div>`;
+<div class="fv-btns">${B('horn', 'speaker', 'HORN')}${B('cam', 'eye', 'BALL')}${B('slide', 'car', 'SLIDE')}${B('boost', 'fire', 'BOOST', '<svg class="tk" viewBox="0 0 100 100"><circle class="k" cx="50" cy="50" r="44" pathLength="100"/><circle class="f" cx="50" cy="50" r="44" pathLength="100"/></svg>')}${B('jump', 'up', 'JUMP')}</div><div class="fv-hint"></div><div class="fv-scr" hidden></div>`;
   document.body.appendChild(el); const $ = (q) => el.querySelector(q), $$ = (q) => [...el.querySelectorAll(q)];
   const E = { a: $('.fv-top em.a'), b: $('.fv-top em.b'), na: $('.nm.a b'), nb: $('.nm.b b'), clk: $('time b'), hf: $('time small'), msg: $('.fv-msg'), mb: $('.fv-msg b'), ms: $('.fv-msg small'), cap: $('.fv-cap'), at: $('.sb-at'), zone: $('.fv-zone'), st: $('.fv-stick'), kn: $('.fv-stick i'), sw: $('.fv-sw'), hint: $('.fv-hint'), scr: $('.fv-scr'), tank: $('.tk .f') }, BT = Object.fromEntries($$('.fv-b').map(b => [b.dataset.k, b]));
   const was = {}, set = (k, v, f) => { if (was[k] === v) return; was[k] = v; f(v); }, off = [], on = (t, e, f, x) => { t.addEventListener(e, f, x); off.push(() => t.removeEventListener(e, f, x)); };
@@ -63,8 +63,8 @@ export function makeHud(o) {
     clock(left, gold) { set('c', gold ? 'GOLD' : mmss(left), (v) => { E.clk.textContent = v; }); set('h', gold ? 'NEXT GOAL' : '', (v) => { E.hf.textContent = v; }); set('lt', gold || left <= 20, (v) => E.clk.classList.toggle('late', !!v)); },
     // the tank, 0 to 100, and whether you're on it
     boost(v, burn, sup) { set('bo', Math.round(v), (n) => { E.tank.style.strokeDasharray = n + ' 200'; BT.boost.children[2].textContent = n; BT.boost.classList.toggle('out', n < 1); }); set('bu', !!burn, (b) => BT.boost.classList.toggle('on', b)); set('su', !!sup, (b) => BT.boost.classList.toggle('sup', b)); },
-    looking(ball) { set('cam', !!ball, (v) => { BT.cam.children[1].textContent = v ? 'TOMATO' : 'AHEAD'; BT.cam.classList.toggle('on', v); }); },
-    // which way the tomato is when it isn't on the screen: an arrow at the edge, on the side it's on. (a: -1 left, 1 right, 0 it's in sight)
+    looking(ball) { set('cam', !!ball, (v) => { BT.cam.children[1].textContent = v ? 'BALL' : 'AHEAD'; BT.cam.classList.toggle('on', v); }); },
+    // which way the ball is when it isn't on the screen: an arrow at the edge, on the side it's on. (a: -1 left, 1 right, 0 it's in sight)
     arrow(a) { set('ar', a, (v) => { E.at.className = 'sb-at' + (v ? v < 0 ? ' on l' : ' on r' : ''); }); },
     // 'play' the buttons, 'watch' none (a tap skips), '' nothing at all
     mode(m, hint = '') { set('mode', m, (v) => { el.dataset.m = v; hits = null; if (!v) E.msg.classList.remove('on'); if (v !== 'play') drop(); }); set('hint', hint, (v) => { E.hint.innerHTML = v; }); },

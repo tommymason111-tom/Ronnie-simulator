@@ -1,4 +1,4 @@
-// ROCKET SALAD: THE MATCH (docs/salad.md has the contract). The bowl, the tomato, ten cars, boost, goals, the clock. Plain JavaScript: no three.js, no
+// ROCKET SALAD: THE MATCH (docs/salad.md has the contract). The bowl, the ball, ten cars, boost, goals, the clock. Plain JavaScript: no three.js, no
 // page, no clock of its own, its own random numbers: it runs in Node (tests/saladsim.test.mjs). Metres and seconds, y up; x across, z along. Side 0
 // attacks -z, side 1 +z. A car's own axes: +z its nose, +y its roof, -x its right. The bots are js/salad/bots.js
 //
@@ -7,14 +7,14 @@
 import { PADS, STARTS, BACKS, LEVELS, OPTS, POINTS } from './data.js';
 import { drive } from './bots.js';
 // W, L: half the width and length; H: how high; K: where the corners are cut off (x + z); R: how round it is where the side walls meet the floor (RB, RP: the end wall, and by
-// the posts), RT: the roof, RV: round the corners, RN: in the nets. GW, GH, GD: half a goal's width, its height, its depth; LINE: past it (all of the ball) it's in. BR: the tomato's radius
+// the posts), RT: the roof, RV: round the corners, RN: in the nets. GW, GH, GD: half a goal's width, its height, its depth; LINE: past it (all of the ball) it's in. BR: the ball's radius
 export const BOWL = { W: 40.96, L: 51.2, H: 20.48, K: 80.64, R: 2.56, RB: 1.6, RP: 0.96, RT: 5.12, RV: 8.74, RN: 0.96, GW: 8.96, GH: 6.4, GD: 8.8, LINE: 51.2425, BR: 0.9275, DT: 1 / 60 };
 const { W, L, H, K, R, RB, RP, RT, RV, RN, GW, GH, LINE, BR, DT } = BOWL, h = DT / 2, { abs, min, max, sqrt, sin, cos, PI, exp, sign } = Math, SQ = Math.SQRT1_2;
 // a car: its box (halves, m) and where the box's middle is from the point it turns round, which rides RIDE off the floor
 export const CAR = { LX: 0.433497, LY: 0.1932955, LZ: 0.602535, UP: 0.20755, FWD: 0.138757, RIDE: 0.17 };
 // how it drives (m/s, m/s²): TOP flat out on boost, GO without it; SUP from here it's flat out enough to write somebody off
 export const DRIVE = { TOP: 23, GO: 14.1, SUP: 22, KEEP: 21, G: 6.5, BOOST: 9.91667, AIR: 10.58333, BURN: 100 / 3, JUMP: 2.91667, HOLD: 14.58333, HELD: 0.2, SPIN: 5.5, FLIP: 0.65 };
-const { TOP, SUP, KEEP, G, BOOST, AIR, BURN, JUMP, HOLD, HELD, SPIN, FLIP } = DRIVE, BC = 0.9125, BTOP = 60, BSPIN = 6;      // (BC: the tomato's radius to a car)
+const { TOP, SUP, KEEP, G, BOOST, AIR, BURN, JUMP, HOLD, HELD, SPIN, FLIP } = DRIVE, BC = 0.9125, BTOP = 60, BSPIN = 6;      // (BC: the ball's radius to a car)
 export const SEATS = 5, PHASES = ['count', 'play', 'goal', 'full'];
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), hyp = (a, b, c = 0) => sqrt(a * a + b * b + c * c), num = (v) => (typeof v === 'number' && v === v ? v : 0);
 // a curve: x, y, x, y ... straight lines between
@@ -55,7 +55,7 @@ const spin = (o, x, y, z, dt) => { const q = o.q, a = x * dt / 2, b = y * dt / 2
 export const axes = (c) => { const [x, y, z, w] = c.q, f = c.f, u = c.u, r = c.r; r[0] = 1 - 2 * (y * y + z * z); r[1] = 2 * (x * y + z * w); r[2] = 2 * (x * z - y * w); u[0] = 2 * (x * y - z * w); u[1] = 1 - 2 * (x * x + z * z); u[2] = 2 * (y * z + x * w); f[0] = 2 * (x * z + y * w); f[1] = 2 * (y * z - x * w); f[2] = 1 - 2 * (x * x + y * y); };
 const yaw = (q, a) => { q[0] = 0; q[1] = sin(a / 2); q[2] = 0; q[3] = cos(a / 2); };
 
-// ---------------------------------------------------------------- a car as a lump (everything per kilo of car; a tomato's a sixth of one)
+// ---------------------------------------------------------------- a car as a lump (everything per kilo of car; a ball's a sixth of one)
 const IR = 3 / (CAR.LZ ** 2 + CAR.LY ** 2), IU = 3 / (CAR.LZ ** 2 + CAR.LX ** 2), IF = 3 / (CAR.LX ** 2 + CAR.LY ** 2);      // (one over how hard it is to turn: nose up and down, round, over)
 // a shove j, a from its middle: how it goes, and how it turns
 const shove = (c, jx, jy, jz, ax, ay, az) => { c.vx += jx; c.vy += jy; c.vz += jz; const x = ay * jz - az * jy, y = az * jx - ax * jz, z = ax * jy - ay * jx, r = c.r, u = c.u, f = c.f, p = (x * r[0] + y * r[1] + z * r[2]) * IR, q = (x * u[0] + y * u[1] + z * u[2]) * IU, o = (x * f[0] + y * f[1] + z * f[2]) * IF; c.wx += r[0] * p + u[0] * q + f[0] * o; c.wy += r[1] * p + u[1] * q + f[1] * o; c.wz += r[2] * p + u[2] * q + f[2] * o; };
@@ -85,7 +85,7 @@ export class Match {
     this.cars = []; for (let i = 0; i < SEATS * 2; i++) { const s = i < SEATS ? 0 : 1, id = (sides[s] || [])[i % SEATS]; this.cars.push(id ? this.make(id, s, i) : null); }
     this.pads = PADS.map(([x, z, big]) => ({ x, z, big, t: 0 })); this.path = new Float32Array(81 * 3); this.pn = 0; this.by = -1; this.mate = -1; this.line(); this.plot();
   }
-  // (up: a jump's on; hop: it's left the ground by one; jt: how long since; dj: there's another left; aj: how long it's had to use it; flip: how far through one, 0 to 1, or -1; ft: how long since; lj: jump was down; hb: how far the slide's on; rt, rs: being tipped back over; tk: the tick it last kicked the tomato; kx: a shunt, for the end of the tick)
+  // (up: a jump's on; hop: it's left the ground by one; jt: how long since; dj: there's another left; aj: how long it's had to use it; flip: how far through one, 0 to 1, or -1; ft: how long since; lj: jump was down; hb: how far the slide's on; rt, rs: being tipped back over; tk: the tick it last kicked the ball; kx: a shunt, for the end of the tick)
   make(id, side, slot) { return { id, side, slot, x: 0, y: CAR.RIDE, z: 0, vx: 0, vy: 0, vz: 0, q: [0, 0, 0, 1], wx: 0, wy: 0, wz: 0, f: [0, 0, 1], u: [0, 1, 0], r: [1, 0, 0], boost: 100 / 3, on: true, up: false, hop: false, jt: 0, aj: 0, dj: 1, lj: false, flip: -1, flipped: false, ft: 0, fx: 0, fy: 0, hb: 0, rt: 0, rs: 1, bt: 0, sup: false, st1: 0, out: 0, burn: false, slip: 0, steer: 0, air: 0, near: 0, ht: -9, tk: -9, kx: 0, ky: 0, kz: 0, touch: 0, tn: [0, 1, 0], who: -1, wt: -9, human: false, n: [0, 1, 0], n0: [0, 1, 0], bot: null, st: { goals: 0, assists: 0, saves: 0, shots: 0, touches: 0, demos: 0, points: 0 } }; }
   rnd() { let t = this.s = (this.s + 0x6D2B79F5) >>> 0; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
   say(k, o) { this.events.push(o ? { k, ...o } : { k }); }
@@ -108,7 +108,7 @@ export class Match {
     if (play || this.phase === 'goal') { for (const p of this.pads) if (p.t > 0) p.t = max(0, p.t - DT); if (this.n % 3 === 0 || this.fresh) { this.plot(); this.fresh = false; } for (const c of this.cars) if (c) { if (c.out > 0) { c.out -= DT; if (c.out <= 0) { this.place(c, this.n, true); this.say('back', { slot: c.slot }); } continue; } this.feet(c, c.human ? inputs.get(c.slot) : drive(this, c)); } for (let i = 0; i < 2; i++) this.go(); }
     if (this.phase === 'play') this.end(); return this.events;
   }
-  // the time's up: it ends when the tomato next touches the floor, unless it's level
+  // the time's up: it ends when the ball next touches the floor, unless it's level
   end() { if (this.clock > 0 || this.gold || this.ghost) return; if (this.ball.y > BR + 0.12) return; if (this.score[0] === this.score[1] && this.opts.gold) { this.gold = true; this.say('gold'); } else { this.phase = 'full'; this.pt = 0; this.say('full'); } }
 
   // ---- what somebody's pressing, made safe
@@ -203,7 +203,7 @@ export class Match {
     if (this.phase !== 'full' && c.boost < 100 && c.y < 1.65) { let i = 0; for (const p of this.pads) { if (p.t <= 0) { const x = c.x - p.x, z = c.z - p.z, q = p.big ? 2.08 : 1.44; if (x * x + z * z < q * q) { c.boost = p.big ? 100 : min(100, c.boost + 12); p.t = p.big ? 10 : 4; this.say('pad', { slot: c.slot, i, big: p.big }); if (c.boost >= 100) break; } } i++; } }
   }
 
-  // the tomato: it falls, it bounces, it rolls. o: anything with x, y, z, vx, vy, vz, wx, wy, wz
+  // the ball: it falls, it bounces, it rolls. o: anything with x, y, z, vx, vy, vz, wx, wy, wz
   roll(o, dt, quiet) {
     o.vy -= G * dt; const k = 1 - 0.0305 * dt; o.vx *= k; o.vy *= k; o.vz *= k; o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; const d = room(o.x, o.y, o.z);
     if (d < BR) { out(o.x, o.y, o.z, N); const nx = N[0], ny = N[1], nz = N[2]; o.x += nx * (BR - d); o.y += ny * (BR - d); o.z += nz * (BR - d); const v = o.vx * nx + o.vy * ny + o.vz * nz; if (v < 0) { const px = o.vx - nx * v, py = o.vy - ny * v, pz = o.vz - nz * v, sx = px + (ny * o.wz - nz * o.wy) * -BR * -1, sy = py + (nz * o.wx - nx * o.wz) * BR, sz = pz + (nx * o.wy - ny * o.wx) * BR; const sl = hyp(sx, sy, sz), m = sl > 1e-5 ? -min(1, 2 * -v / sl) * 0.285 : 0, back = v < -0.2 ? -v * 0.6 : 0; const ix = sx * m, iy = sy * m, iz = sz * m; o.vx = px + nx * back + ix; o.vy = py + ny * back + iy; o.vz = pz + nz * back + iz; const g = 2.5 / BR; o.wx += (iy * nz - iz * ny) * g; o.wy += (iz * nx - ix * nz) * g; o.wz += (ix * ny - iy * nx) * g; if (!quiet && v < -1.2) this.say(ny < 0.3 && abs(o.z) > L - 2 && (abs(abs(o.x) - GW) < 1.2 || (abs(o.y - GH) < 1.2 && abs(o.x) < GW)) ? 'post' : 'bounce', { v: -v }); } }
@@ -212,7 +212,7 @@ export class Match {
   // where it's going, for four seconds, if nobody gets to it: the bots go by it, and so does the ring on the floor
   plot() { const b = this.ball, o = this.po || (this.po = {}), P = this.path; o.x = b.x; o.y = b.y; o.z = b.z; o.vx = b.vx; o.vy = b.vy; o.vz = b.vz; o.wx = b.wx; o.wy = b.wy; o.wz = b.wz; P[0] = o.x; P[1] = o.y; P[2] = o.z; this.pn = 81; this.in = 0; this.inT = 9; for (let i = 1; i < 81; i++) { this.roll(o, 1 / 40, true); this.roll(o, 1 / 40, true); P[i * 3] = o.x; P[i * 3 + 1] = o.y; P[i * 3 + 2] = o.z; if (abs(o.z) > LINE + BR * 0.5) { this.in = o.z < 0 ? -1 : 1; this.inT = i / 20; this.pn = i + 1; for (let j = i + 1; j < 81; j++) { P[j * 3] = o.x; P[j * 3 + 1] = o.y; P[j * 3 + 2] = o.z; } break; } } }
 
-  // a car on the tomato: two lumps meeting (it's a sixth of the weight, and it grips), and the kick that's added: from the car's middle through the tomato's, flatter than it
+  // a car on the ball: two lumps meeting (it's a sixth of the weight, and it grips), and the kick that's added: from the car's middle through the ball's, flatter than it
   // was and a bit less the way the car's pointing. Not on two ticks running
   hit(c) {
     const b = this.ball, f = c.f, u = c.u, r = c.r, dx = b.x - c.x, dy = b.y - c.y, dz = b.z - c.z; if (dx * dx + dy * dy + dz * dz > 3.6) return; const X = clamp(dx * r[0] + dy * r[1] + dz * r[2], -CAR.LX, CAR.LX), Y = clamp(dx * u[0] + dy * u[1] + dz * u[2], CAR.UP - CAR.LY, CAR.UP + CAR.LY), Z = clamp(dx * f[0] + dy * f[1] + dz * f[2], CAR.FWD - CAR.LZ, CAR.FWD + CAR.LZ);
