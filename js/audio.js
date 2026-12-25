@@ -107,12 +107,14 @@ export function setMuffle(k) { muffleK = Math.max(0, Math.min(1, +k || 0)); if (
 const MEDIA = new Set(), HELD = new Set(); let away = false;
 if (typeof HTMLMediaElement !== 'undefined' && !HTMLMediaElement.prototype.play.__rs) {
   const play0 = HTMLMediaElement.prototype.play;
-  const play = function () { MEDIA.add(this); if (away) { HELD.add(this); return Promise.resolve(); } return play0.apply(this, arguments); };
+  const play = function () { forget(); MEDIA.add(this); if (away) { HELD.add(this); return Promise.resolve(); } return play0.apply(this, arguments); };
   play.__rs = true; HTMLMediaElement.prototype.play = play;
 }
+// (stopped, and not on the page: nothing to silence. It's known again if it ever plays again. Each game's music player stayed on the list for the rest of the visit)
+function forget() { for (const el of MEDIA) if (el.paused && !el.isConnected && !el.srcObject && !HELD.has(el)) MEDIA.delete(el); }
 function goAway() { if (away) return; away = true;
   try { if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {}); } catch (e) {}
-  for (const el of MEDIA) { if (!el.paused && !el.ended) { HELD.add(el); try { el.pause(); } catch (e) {} } else if (!el.isConnected && el.paused && !el.srcObject) MEDIA.delete(el); } }
+  for (const el of MEDIA) { if (!el.paused && !el.ended) { HELD.add(el); try { el.pause(); } catch (e) {} } } forget(); }
 function comeBack() { if (!away) return; away = false;
   try { if (ctx && ctx.state === 'closed') rebuild(); if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); } catch (e) {}
   for (const el of HELD) { try { const r = el.play(); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
