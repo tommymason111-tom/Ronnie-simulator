@@ -52,8 +52,15 @@ export class Dormant {
     it.spawnScale = 1; it.obj.scale.setScalar(1); it.resting = true; it.shelf = true; it.fromClutter = true;
     it.obj.rotation.set(...e.rot);
     if (e.surf !== undefined) { it.surf = e.surf; if (e.type === 'beermat') it.matTop = e.top; }      // (foods.js seat(): what it stands on)
-    e.onWake && e.onWake(it, e);
+    e.onWake && e.onWake(it, e); it.from = e; e.it = it;
     return it;
+  }
+  // A NEW GAME IN THE SAME PLACE (main.js tidyPlace): everything that was picked up stands where it stood, and what became of it goes with the last game
+  putBack(items) {
+    let n = 0; for (const e of this.entries) { if (!e.woken) continue; e.woken = false; n++; const it = e.it; e.it = null; if (it && it.from === e && !it.dead) items.remove(it);
+      _m.compose(e.pos, _q.setFromEuler(_e.set(...e.rot)), _s); for (const im of e.group.meshes) { im.setMatrixAt(e.index, _m); im.instanceMatrix.needsUpdate = true; }
+      e.onBack && e.onBack(e); }
+    return n;
   }
   wakeNear(items, p, r) { for (const e of this.entries) if (!e.woken && e.pos.distanceToSquared(p) < (r + e.r - 0.12) * (r + e.r - 0.12)) this.wake(items, e); }
   wakeRay(items, ray, reach) {

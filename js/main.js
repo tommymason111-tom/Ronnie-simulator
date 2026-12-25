@@ -243,6 +243,7 @@ room.camera = camera;              // (the level's light pool follows whoever's 
 room.start = room.start || { x: 0.05, z: 0.45, yaw: 0 };
 // Tommy turns up a few metres from where you start
 if (room.big) room.tommySpots.sort((a, b) => Math.abs(Math.hypot(a.x - room.start.x, a.y - room.start.z) - 3) - Math.abs(Math.hypot(b.x - room.start.x, b.y - room.start.z) - 3));
+if (window.__onMade) window.__onMade(scene, room);      // (the place is made, and nobody's in it yet: tests/putback.test.mjs)
 if (late()) await breath();
 const player = new Player(renderer, scene, camera); if (late()) await breath();
 fpArms.attach(camera, renderer, scene);
@@ -340,6 +341,13 @@ if (SEL.mode === 'snd') after('the people').then(() => { if (!gone) tommy.load()
 // ---------------- events ----------------
 // a chair picked up: the space it stood in is free again
 room.takenBlocker = (b) => { physics.removeBox(b.x0, b.x1, b.z0, b.z1); const i = room.blockers.indexOf(b); if (i >= 0) room.blockers.splice(i, 1); };
+room.backBlocker = (b) => { if (room.blockers.includes(b)) return; room.blockers.push(b); physics.addBox(b.x0, b.x1, b.z0, b.z1, b.y1); };
+// A NEW GAME IN THE SAME PLACE (GAME MODE, RESTART ROUND) finds the place as it was made: the chairs, the bottles and the shop's displays that were picked up are back where
+// they stood, the mess in the garden too, and a smashed telly's mended. They used to stay as the last game left them, and a chair thrown about was gone for good after Search & Destroy
+function tidyPlace() {
+  for (const k of ['dormant', 'clutter']) if (room[k] && room[k].putBack) try { room[k].putBack(items); } catch (e) { console.warn('tidy ' + k, e); }
+  for (const tv of room.tvs || []) if (tv.broken && tv.whole) { const m = tv.label.material, crack = m.map; m.map = tv.whole; tv.whole = null; tv.broken = false; m.needsUpdate = true; if (crack) crack.dispose(); }
+}
 // a telly hit by something thrown: the screen cracks and goes dark, glass sprays out, a shower of sparks
 items.onTvSmash = (tv, p, u, v) => { track('tvs');
   sfx('smash', p, 1);
@@ -354,7 +362,7 @@ items.onTvSmash = (tv, p, u, v) => { track('tvs');
   for (let r = 8; r < 70; r += 14 + Math.random() * 10) { g.beginPath(); for (let i = 0; i <= 16; i++) { const a = i / 16 * Math.PI * 2, rr = r * (0.8 + Math.random() * 0.4); i ? g.lineTo(hx + Math.cos(a) * rr, hy + Math.sin(a) * rr) : g.moveTo(hx + Math.cos(a) * rr, hy + Math.sin(a) * rr); } g.stroke(); }
   g.fillStyle = 'rgba(255,255,255,0.9)'; g.beginPath(); g.arc(hx, hy, 5, 0, 7); g.fill();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-  tv.label.material.map = t; tv.label.material.needsUpdate = true;
+  tv.whole = tv.whole || tv.label.material.map; tv.label.material.map = t; tv.label.material.needsUpdate = true;      // (whole: put back by the next game here, tidyPlace)
   const out = p.clone().addScaledVector(tv.n, 1.2); out.y -= 0.6;
   attackFx.spray(p, out, 0xdfeff8, 14); attackFx.spray(p, p.clone().addScaledVector(tv.n, 0.8).setY(p.y + 0.3), 0xffd060, 10);
   words.show('SMASH!', p.clone().addScaledVector(tv.n, 0.3), '#ffffff', 0.12, 1.4);
@@ -913,7 +921,7 @@ function newGame(id, why) {
   const tag = document.getElementById('ready-tag'); if (tag && PAUSE_MODES[id]) tag.textContent = tag.textContent.replace(/·.*$/, '· ' + PAUSE_MODES[id][1]);
   for (const q of net.players.values()) if (q.avatar && q.avatar.fresh) try { q.avatar.fresh(); } catch (e) { console.warn('fresh', e); }      // (nobody left lying about by the last game: SquadPuppet.fresh)
   if (selfBody && selfBody.fresh) try { selfBody.fresh(); } catch (e) {}
-  sfxNewGame(); director.start(id); mpAfterStart(); rewarm(); if (director.imposter) director.imposter.needSpawn = 2; else { respawnPlayer(); if (director.snd) director.snd.toStart(); }      // (S&D: back to my team's start, never the pub door)
+  sfxNewGame(); tidyPlace(); director.start(id); mpAfterStart(); rewarm(); if (director.imposter) director.imposter.needSpawn = 2; else { respawnPlayer(); if (director.snd) director.snd.toStart(); }      // (S&D: back to my team's start, never the pub door)
   setTimeout(() => { try { sweep(scene); } catch (e) {} }, 1500);      // (Imposter puts everyone round the bell)
   if (why) showBanner(why, (PAUSE_MODES[id] ? PAUSE_MODES[id][1] : id.toUpperCase()));
 }

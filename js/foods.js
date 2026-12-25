@@ -1104,7 +1104,7 @@ export class Item {
     this.opened = false;
     this.chug = 0;
     this.thrownByPlayer = false;
-    this.shelf = false; this.fromClutter = false;
+    this.shelf = false; this.fromClutter = false; this.from = null;
     this.incoming = false;      // thrown at Ronnie by a character
     this.foodPass = false;      // ...and it's food (Harry's passes), not veg
     this.thrower = null;

@@ -166,7 +166,16 @@ export class Clutter {
   // swap a piece of mess for a real item (hidden decor, real food in its place) so it can be grabbed
   wake(items, e) {
     e.woken = true;
-    for (const [key, i] of e.parts) { const im = this.kinds[key].im; im.setMatrixAt(i, _zero); im.instanceMatrix.needsUpdate = true; }
+    for (const [key, i] of e.parts) { const k = this.kinds[key]; k.im.setMatrixAt(i, _zero); k.im.instanceMatrix.needsUpdate = true; }
+    const it = this.real(items, e); if (it) { it.from = e; e.it = it; } return it;
+  }
+  // (a new game in the same place: the mess back where it lay, and what became of it gone. As dormant.js putBack)
+  putBack(items) {
+    let n = 0; for (const e of this.entries) { if (!e.woken) continue; e.woken = false; n++; const it = e.it; e.it = null; if (it && it.from === e && !it.dead) items.remove(it);
+      for (const [key, i] of e.parts) { const k = this.kinds[key]; k.im.setMatrixAt(i, k.m[i]); k.im.instanceMatrix.needsUpdate = true; } }
+    return n;
+  }
+  real(items, e) {
     if (e.nt) { const { type, v, f } = e.nt, lying = e.kind === 'canLying' || e.kind === 'bottleLying';      // (a new model: newitems.js)
       const it = items.spawn(type, _w.copy(e.pos).add(new THREE.Vector3(0, lying ? f.r : f.foot, 0)), null, v);
       it.spawnScale = 1; it.obj.scale.setScalar(1); it.resting = true; it.fromClutter = true; it.surf = e.pos.y; it.obj.rotation.set(0, e.yaw, lying ? Math.PI / 2 : 0);
