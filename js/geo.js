@@ -82,7 +82,7 @@ export function* solidPiecesSteps(g, late = () => false) {
     for (let a = 0; a < m; a += 1024) { w += Math.min(m, a + 1024) - a; if (w > 1023) { w = 0; if (late()) yield; } volume(c, O, P, ix, a, Math.min(m, a + 1024)); }
     c.solid = !c.open && c.v > 0.05 * c.va;
   }
-  return { kid, comp, pieces };
+  return { kid, comp, pieces, many: W.many };
 }
 const root = (par, a) => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; };
 function joinSome(kid, par, comp, E, from, to) { const { first, next, to: other, t: on, odd } = E;
@@ -97,36 +97,45 @@ function volume(c, O, P, ix, from, to) { const ox = O[0], oy = O[1], oz = O[2], 
     const ax = P[i] - ox, ay = P[i + 1] - oy, az = P[i + 2] - oz, bx = P[j] - ox, by = P[j + 1] - oy, bz = P[j + 2] - oz, cx = P[l] - ox, cy = P[l + 1] - oy, cz = P[l + 2] - oz;
     const v = ax * (by * cz - bz * cy) + ay * (bz * cx - bx * cz) + az * (bx * cy - by * cx); sum += v; all += Math.abs(v); }
   c.v = sum; c.va = all; }
-export function sealSolid(geo, keepPairs = false) {
+export const sealSolid = (geo, keepPairs = false) => { const it = sealSolidSteps(geo, keepPairs); let r = it.next(); while (!r.done) r = it.next(); return r.value; };
+// (worked out a slice at a time, as solidPiecesSteps: a food's far shape was finished off in one go, 21 to 60 ms in the middle of a game. tests/farseal.test.mjs)
+export function* sealSolidSteps(geo, keepPairs = false, late = () => false) {
   const g = geo.index ? geo.toNonIndexed() : geo, pos = g.attributes.position, nor = g.attributes.normal;
-  const { pieces } = solidPieces(g), flip = [], twin = [];
-  for (const c of pieces.values()) { if (c.open) twin.push(...c.tris); else if (c.v < -0.2 * c.va) flip.push(...c.tris); else if (keepPairs && c.v < 0.05 * c.va) for (const t of c.tris) twin.push(t); }
+  const { kid, many, pieces } = yield* solidPiecesSteps(g, late), flip = [], twin = [];
+  for (const c of pieces.values()) { const l = c.open || (c.v >= -0.2 * c.va && keepPairs && c.v < 0.05 * c.va) ? twin : c.v < -0.2 * c.va ? flip : null; if (l) for (const t of c.tris) l.push(t); }
   // (keepPairs, for a shape simplified from another (foods.js farSteps): a closed piece too thin to tell inside from out
   // is drawn both sides too.
   // keepPairs: a triangle that already has one back to back with it is two-sided as it is: its twin would sit on its
-  // partner and fight it for the same pixels)
-  if (keepPairs && twin.length) { const kp = (i) => Math.round(pos.getX(i) * 1e5) + ':' + Math.round(pos.getY(i) * 1e5) + ':' + Math.round(pos.getZ(i) * 1e5);
-    const tk = (a, b, c) => (a < b && a < c) ? a + '|' + b + '|' + c : (b < c) ? b + '|' + c + '|' + a : c + '|' + a + '|' + b, keys = new Set();
-    for (let t = 0; t < pos.count / 3; t++) keys.add(tk(kp(t * 3), kp(t * 3 + 1), kp(t * 3 + 2)));
-    const keep = twin.filter(t => !keys.has(tk(kp(t * 3), kp(t * 3 + 2), kp(t * 3 + 1)))); twin.length = 0; twin.push(...keep); }
+  // partner and fight it for the same pixels. A triangle's key: its three points by number (the pieces' own weld), the lowest first, the same way round)
+  if (keepPairs && twin.length) { const big = many * many * many > 2 ** 52, tk = (a, b, c) => { if (!(a < b && a < c)) { if (b < c) { const x = a; a = b; b = c; c = x; } else { const x = c; c = b; b = a; a = x; } } return big ? a + ',' + b + ',' + c : (a * many + b) * many + c; }, keys = new Set(), T = pos.count / 3;
+    for (let t = 0; t < T; t++) { if (!(t & 511) && late()) yield; keys.add(tk(kid[t * 3], kid[t * 3 + 1], kid[t * 3 + 2])); }
+    let n = 0; for (let k = 0; k < twin.length; k++) { if (!(k & 511) && late()) yield; const t = twin[k]; if (!keys.has(tk(kid[t * 3], kid[t * 3 + 2], kid[t * 3 + 1]))) twin[n++] = t; } twin.length = n; }
   const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), X = new THREE.Vector3(), O = new THREE.Vector3();
   if (!flip.length && !twin.length) return g;
   const names = Object.keys(g.attributes), swap = (attr, i, j) => { for (let k = 0; k < attr.itemSize; k++) { const a = attr.array[i * attr.itemSize + k]; attr.array[i * attr.itemSize + k] = attr.array[j * attr.itemSize + k]; attr.array[j * attr.itemSize + k] = a; } };
   // (a turned piece's normals follow its faces, unless they already pointed out)
   const faceN = (t) => { A.fromBufferAttribute(pos, t * 3); B.fromBufferAttribute(pos, t * 3 + 1); C.fromBufferAttribute(pos, t * 3 + 2); return X.subVectors(C, B).cross(O.subVectors(A, B)); };
-  const agree = (list) => { let s = 0; if (nor) for (const t of list) { const f = faceN(t); for (let k = 0; k < 3; k++) s += f.x * nor.getX(t * 3 + k) + f.y * nor.getY(t * 3 + k) + f.z * nor.getZ(t * 3 + k); } return s; };
-  for (const t of flip) for (const n of names) swap(g.attributes[n], t * 3, t * 3 + 2);
-  if (nor && agree(flip) < 0) for (const t of flip) for (let k = 0; k < 3; k++) { const i = t * 3 + k; nor.setXYZ(i, -nor.getX(i), -nor.getY(i), -nor.getZ(i)); }
+  const face = function* (list) { let s = 0; if (nor) for (let j = 0; j < list.length; j++) { if (!(j & 511) && late()) yield; const t = list[j], f = faceN(t); for (let k = 0; k < 3; k++) s += f.x * nor.getX(t * 3 + k) + f.y * nor.getY(t * 3 + k) + f.z * nor.getZ(t * 3 + k); }
+    if (s < 0) for (let j = 0; j < list.length; j++) { if (!(j & 511) && late()) yield; for (let k = 0, i = list[j] * 3; k < 3; k++, i++) nor.setXYZ(i, -nor.getX(i), -nor.getY(i), -nor.getZ(i)); } };
+  for (let j = 0; j < flip.length; j++) { if (!(j & 511) && late()) yield; for (const n of names) swap(g.attributes[n], flip[j] * 3, flip[j] * 3 + 2); }
+  yield* face(flip);
   if (twin.length) {
-    if (nor && agree(twin) < 0) for (const t of twin) for (let k = 0; k < 3; k++) { const i = t * 3 + k; nor.setXYZ(i, -nor.getX(i), -nor.getY(i), -nor.getZ(i)); }
+    yield* face(twin);
     const n0 = pos.count, out = new THREE.BufferGeometry();
     for (const n of names) { const a = g.attributes[n], s = a.itemSize, arr = new a.array.constructor((n0 + twin.length * 3) * s); arr.set(a.array);
-      twin.forEach((t, j) => { for (let k = 0; k < 3; k++) { const src = (t * 3 + (2 - k)) * s, dst = (n0 + j * 3 + k) * s; for (let q = 0; q < s; q++) arr[dst + q] = n === 'normal' ? -a.array[src + q] : a.array[src + q]; } });
+      for (let j = 0; j < twin.length; j++) { if (!(j & 511) && late()) yield; const t = twin[j]; for (let k = 0; k < 3; k++) { const src = (t * 3 + (2 - k)) * s, dst = (n0 + j * 3 + k) * s; for (let q = 0; q < s; q++) arr[dst + q] = n === 'normal' ? -a.array[src + q] : a.array[src + q]; } }
       out.setAttribute(n, new THREE.BufferAttribute(arr, s, a.normalized)); }
-    out.computeBoundingSphere(); out.computeBoundingBox(); return out;
+    out.boundingBox = yield* boundsSteps(out, late); return out;
   }
   for (const n of names) g.attributes[n].needsUpdate = true;
-  g.computeBoundingSphere(); return g;
+  yield* boundsSteps(g, late); return g;
+}
+// (its sphere, set, and its box, given back: the same as three.js works out, a slice at a time)
+function* boundsSteps(g, late) {
+  const p = g.attributes.position, box = new THREE.Box3(), v = new THREE.Vector3(), c = new THREE.Vector3(); let r2 = 0;
+  for (let i = 0; i < p.count; i++) { if (!(i & 2047) && late()) yield; box.expandByPoint(v.fromBufferAttribute(p, i)); } box.getCenter(c);
+  for (let i = 0; i < p.count; i++) { if (!(i & 2047) && late()) yield; r2 = Math.max(r2, c.distanceToSquared(v.fromBufferAttribute(p, i))); }
+  g.boundingSphere = new THREE.Sphere(c, Math.sqrt(r2)); return box;
 }
 // EACH CORNER KEPT ONCE (2026-12-23): a shape built triangle by triangle holds most of its corners five or six times over (the pub's 21
 // close-up foods: 79MB, 19MB this way). Corners the same to the last bit in every list become one, and a list says which each

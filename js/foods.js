@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { late as turnUp, breath } from './breath.js';
 import { FOODS, TUNING, pickJunk } from './config.js';
-import { part, merge, vcLambert, cyl, sph, box, sealSolid, solidPiecesSteps, shareCorners, weld } from './geo.js';
+import { part, merge, vcLambert, cyl, sph, box, sealSolid, sealSolidSteps, solidPiecesSteps, shareCorners, weld } from './geo.js';
 import { energyCan, pickVariant } from './energycan.js';
 import { lidlLogo } from './brands.js';
 import { batMesh } from './pingpong.js';
@@ -697,6 +697,7 @@ function* opened(a, index, late) {
   if (!index) return a.array; const I = index.array, A = a.array, s = a.itemSize, o = new Float32Array(I.length * s);
   for (let i = 0, w = 0; i < I.length; i++) { if (!(i & 4095) && late()) yield; for (let q = 0, j = I[i] * s; q < s; q++) o[w++] = A[j + q]; } return o;
 }
+function* unprinted(n, late) { const o = new Float32Array(n * 2); for (let i = 0; i < n * 2; i += 2) { if (!(i & 16383) && late()) yield; o[i] = NULL_UV[0]; o[i + 1] = NULL_UV[1]; } if (late()) yield; return o; }
 function* farPrep(hi, P, late) {
   let pre = farPre.get(hi); if (pre) return pre;
   const n = P.length / 3, T = n / 3, Nm = new Float32Array(n * 3), wt = new Float64Array(T);
@@ -729,7 +730,7 @@ function* farPrep(hi, P, late) {
 }
 function* farSteps(hi, late, budget = FAR_TRIS) {
   const P = yield* opened(hi.attributes.position, hi.index, late), Cl = yield* opened(hi.attributes.color, hi.index, late), n = P.length / 3;
-  const UV = !hi.attributes.uv ? null : hi.userData.newModel ? new Float32Array(n * 2).map((_, i) => NULL_UV[i & 1]) : yield* opened(hi.attributes.uv, hi.index, late), SA = UV ? 10 : 7;      // (a printed close-up: the print's uv comes along, brands.js)
+  const UV = !hi.attributes.uv ? null : hi.userData.newModel ? yield* unprinted(n, late) : yield* opened(hi.attributes.uv, hi.index, late), SA = UV ? 10 : 7;      // (a printed close-up: the print's uv comes along, brands.js)
   if (!hi.boundingBox) hi.computeBoundingBox(); const lo = hi.boundingBox.min, sz = hi.boundingBox.getSize(new THREE.Vector3());
   const pre = yield* farPrep(hi, P, late), face = pre.face, Nm = pre.Nm, wt = pre.wt;
   const cid = new Int32Array(n); let nc = 0, tris = [];
@@ -785,18 +786,19 @@ function* farSteps(hi, late, budget = FAR_TRIS) {
   if (late()) yield;
   return g;
 }
+const farSealed = function* (hi, budget) { return yield* sealSolidSteps(yield* farSteps(hi, late, budget), true, late); };      // (and solid from every side)
 const farQueued = new Set();
 // (a food's new close-up came in after its far shapes were made from the old one: newitems.js, Item.remodel)
 export function refar(type) { if (!farQueued.has(type)) return; farQueued.delete(type); if (geoCache[type]) geoCache[type].userData.fromClose = false; }
 // (hiNow: asks for the close-up as the job starts, so a job that's waiting isn't what keeps it: restFood)
 function queueFar(type, hiNow) {
   if (farQueued.has(type) || !geoCache[type] || geoCache[type].userData.fromClose) return; farQueued.add(type); let hi = null;      // (far: whose it is: restFood)
-  cutJobs.push({ make: () => farSteps(hi = hiNow(), late, RICH.has(type) ? FAR_RICH : FAR_TRIS), far: type, geo: null, done: (g) => {
-    const old = geoCache[type], fresh = sealSolid(g, true); hi = null; if (!old) return;
+  cutJobs.push({ make: () => farSealed(hi = hiNow(), RICH.has(type) ? FAR_RICH : FAR_TRIS), far: type, geo: null, done: (fresh) => {
+    const old = geoCache[type]; hi = null; if (!old) return;
     for (const k of Object.keys(old.attributes)) old.deleteAttribute(k); for (const k of Object.keys(fresh.attributes)) old.setAttribute(k, fresh.attributes[k]); old.setIndex(fresh.index);
     old.computeBoundingSphere(); old.computeBoundingBox(); old.userData.fromClose = true; old.dispose();      // (in place: the renderer uploads the new one)
     // and a lighter one still for shop displays far across the room (levels/dormant.js swaps a patch to it past DISTANT_M)
-    cutJobs.push({ make: () => farSteps(hi = hiNow(), late, FAR_DISTANT), far: type, geo: null, done: (d) => { old.userData.distant = sealSolid(d, true); farPre.delete(hi); hi = null; } });
+    cutJobs.push({ make: () => farSealed(hi = hiNow(), FAR_DISTANT), far: type, geo: null, done: (d) => { old.userData.distant = d; farPre.delete(hi); hi = null; } });
     // its bitten stages were of the old shape: made again (any cut of it under way starts over)
     biteCache.delete(old); piecesMemo.delete(old); for (const [k, x] of [...biteLRU]) if (x.geo === old) biteDrop(k, x, true); for (const k of [...biteGone.keys()]) if (k.startsWith(old.uuid + ':')) biteGone.delete(k);
     const redo = cutJobs.filter(j => !j.make && j.geo === old); for (const j of redo) { cutJobs.splice(cutJobs.indexOf(j), 1); queueCut(j.type, old, j.taken, j.bites, false); }
