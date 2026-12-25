@@ -229,7 +229,7 @@ class Fives {
   next() { const m = this.match; let b = -1, t = 1e9; for (const q of m.men) if (q.side === this.side && !q.keeper && !q.out && q.slot !== this.me) { const v = (q.tm || 9) - (q.slot === this.K.next ? 0.35 : 0); if (v < t) { t = v; b = q.slot; } } return b; }
   nextMan() { const b = this.next(); if (b >= 0) { this.own = b; this.ownT = 1.4; this.wear(b); sfx('tick', null, 0.4); } }
   // what's marked on the grass (view.js): who a pass is going to, asked ten times a second, lit up once it's a held one; and who you'd be next
-  marks(dt) { const K = this.K, h = this.C.pass, got = this.hasBall() && this.match.phase === 'play'; K.next = this.canSwitch() ? this.next() : -1; K.held = got && h.on && !h.off && h.t >= HOLD.TAP; if (!got) { K.to = -1; K.t = 0; } else if ((K.t -= dt) <= 0) { K.t = 0.1; K.to = aimAt(this.match, this.me, this.I); } return K; }
+  marks(dt) { const K = this.K, h = this.C.pass, got = this.hasBall() && this.match.phase === 'play'; K.next = this.canSwitch() ? this.next() : -1; K.held = got && h.on && !h.off && h.t >= HOLD.TAP; if (!got) { K.to = -1; K.t = 0; } else if ((K.t -= dt) <= 0) { K.t = K.held ? 0 : 0.1; K.to = aimAt(this.match, this.me, this.I); } return K; }
   // you're somebody else now: whatever the last one was in the middle of holding is forgotten
   wear(s) { if (s === this.me) return; const m = this.match, o = this.me >= 0 ? m.men[this.me] : null; if (o && !this.room) { forget(o); o.hk = o.hg = 0; } { const T = this.C, two = [T.twice, T.tapAt]; this.cut(); [T.twice, T.tapAt] = two; } this.swT = 0; this.me = s; if (s >= 0) this.side = s >= 5 ? 1 : 0; }
   key(e, d) { if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName) || this.state === '' || document.body.classList.contains('paused')) return; const K = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', KeyJ: 'pass', Space: 'pass', KeyK: 'shoot', KeyL: 'tackle', KeyO: 'lob', KeyI: 'sig', KeyU: 'skill', ShiftLeft: 'sprint', ShiftRight: 'sprint' }[e.code]; if (!K || this.state !== 'match') return; e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat) return; const C = this.C;
@@ -267,7 +267,10 @@ class Fives {
     if (went && !C.pass.off) { I.lob = C.pass.lob; I.thr = C.pass.thr; if (!C.pass.on && !C.pass.rel) C.pass.lob = C.pass.thr = 0; } else if (C.twice) { if (C.tapBy === this.me) I.thr = 1; else if (C.twice === 2 && C.tapBy >= 0) through(m, C.tapBy, I); C.twice--; }
     for (const k of ['skill', 'sig']) { I[k] = C[k] === 2 ? 1 : 0; if (C[k]) C[k]--; }
     if (m.phase === 'pens' && this.sw) { const w = this.sw; x = w.x; y = 0; if (m.pen.tk === this.me && w.t) { I.shoot = w.n++ ? 0 : w.t; if (w.n > 3) this.sw = null; } else if (m.pen.state === 'done') this.sw = null; }
-    I.mx = x * s; I.mz = -y * s; return I;
+    I.mx = x * s; I.mz = -y * s;
+    // (the step a hold's let go in, they're still pushing the way they were while it was held: thumbs come off together, and it has to go to whoever was lit up)
+    if (C.pass.on || C.shoot.on) { C.ux = I.mx; C.uz = I.mz; C.aimed = true; } else if (C.aimed && (I.pass || I.shoot)) { I.mx = C.ux; I.mz = C.uz; } else C.aimed = false;
+    return I;
   }
 
   // ---------------------------------------------------------------- every frame

@@ -9,7 +9,7 @@ const SHOTS = process.env.SHOTS || '';
 export default async function () {
   const C = checker('fivescam');
   for (const [name, aspect] of [['upright', 390 / 844], ['wide', 844 / 390]]) for (const side of [0, 1]) for (const fps of [60, 20]) { let most = 0; class Kept extends Chase { step(...a) { super.step(...a); most = Math.max(most, Math.abs(this.p.z)); } }
-    const r = see(() => new Kept(), { matches: 2, aspect, side, fps }), v = Object.values(r), at = `${name}, ${side ? 'far' : 'near'} end, ${fps} a second: `; console.log('  ' + at + v.map(x => [].concat(x).join('/')).join('  '));
+    const r = see(() => new Kept(), { matches: 5, aspect, side, fps }), v = Object.values(r), at = `${name}, ${side ? 'far' : 'near'} end, ${fps} a second: `; console.log('  ' + at + v.map(x => [].concat(x).join('/')).join('  '));
     C.ok(v[0] < 1 && v[1] < 2, at + `the ball's off the picture ${v[0]}% and under your thumbs ${v[1]}%`); C.ok(v[2] < 4 && v[3] < 1, at + `at your own end it's lost ${v[2]}%, ${v[3]} s in one go`); if (fps === 60) C.ok(v[5][1] < 36, at + `it jerks: ${v[5][1]} m/s2`); C.ok(most <= L + OUT + 0.01, at + 'it went ' + most.toFixed(1) + ' m out'); }
   const b = await launch(); try {
     const p = await newPage(b, { width: 390, height: 844, mobile: true }), F = (f, a) => p.evaluate(f, a), till = (f, t = 45000) => p.waitForFunction(f, null, { timeout: t, polling: 30 }).then(() => true, () => false);
