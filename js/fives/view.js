@@ -54,7 +54,7 @@ const CHEER = { ronnie: 'drum', tommy: 'ball', chloe: 'ears', lewis: 'siu', harr
 
 export const ON = { party: true, crowd: true, held: true };      // (what's finished: each goes on as it's been looked at)
 
-export function makeView({ scene, camera, renderer, people, crowd = [], ref = null, prize = null, place = null, opts = {}, cols = ['#ffa133', '#5cc8ff'] }) {
+export function makeView({ scene, camera, renderer, people, crowd = [], ref = null, prize = null, place = null, cols = ['#ffa133', '#5cc8ff'] }) {
   const root = new THREE.Group(); root.name = 'fives'; scene.add(root); const mine = [];      // (mine: everything to let go of)
   const keep = (o) => { mine.push(o); return o; }, mesh = (g, m, o = 0) => { const x = new THREE.Mesh(keep(g), keep(m)); x.frustumCulled = false; x.renderOrder = o; root.add(x); return x; };
   const bodies = people.map((p, i) => (p ? new Body(p, i) : null)), ids = people.map(p => (p ? whoIs(p) : '')); people = [...people]; const fxWas = people.map(p => (p && p.c.fx ? p.c.fx.visible : null));
@@ -84,7 +84,8 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
   const st = { warm: 0, warmWhat: '', piece: 0, pieceWhat: '' }, tape = new Tape(bodies.length); let bits = null, rp = null, back = null;
   // (what's thrown, held and dropped: made once play's on, out of sight, and only there once all of it's ready)
   let made = null; const things = async (Q) => {
-    if (!(ON.party || ON.held)) return; while (!gone && !(V.on > 6)) await Q.frame(); await Q.do('bits', () => { made = new Bits({ on: ON, root, keep, bodies, ids, mat: vc, floor: FY, place, cols }); }); if (gone) return; await Q.list('things', made.make(!!opts.scran)); await Promise.race([made.settled(), new Promise(r => setTimeout(r, 3000))]); if (gone) return;
+    // (the pies, burgers and cans too, SCRAN or not: the sin bin and some people's own moves eat them)
+    if (!(ON.party || ON.held)) return; while (!gone && !(V.on > 6)) await Q.frame(); await Q.do('bits', () => { made = new Bits({ on: ON, root, keep, bodies, ids, mat: vc, floor: FY, place, cols }); }); if (gone) return; await Q.list('things', made.make(true)); await Promise.race([made.settled(), new Promise(r => setTimeout(r, 3000))]); if (gone) return;
     const L = made.list(), M = []; for (const o of L) M.push(...Q.meshes(o)); await Q.shaders('', M); await Q.pictures('', M); await lull(); await Q.send(M); if (gone) return; for (const o of L) o.visible = false; bits = made;
   };
   // (the place's own long shadows go under where people are drawn, js/levels/cage.js)
