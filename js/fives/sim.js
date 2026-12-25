@@ -66,7 +66,7 @@ export class Match {
     this.ranks(); for (const m of this.men) this.man(m, dt); this.bodies(); this.world(dt); this.physics(dt); if (this.phase === 'play') this.control();
     return this.events;
   }
-  clean(i, m) { const q = m.in || (m.in = {}); let x = +i.mx || 0, z = +i.mz || 0; if (!isFinite(x)) x = 0; if (!isFinite(z)) z = 0; const l = hypot(x, z); if (l > 1) { x /= l; z /= l; } q.mx = x; q.mz = z; q.sprint = i.sprint ? 1 : 0; q.pass = clamp(+i.pass || 0, 0, 3); q.shoot = clamp(+i.shoot || 0, 0, 3); q.tackle = i.tackle ? 1 : 0; q.skill = i.skill ? 1 : 0; q.sig = i.sig ? 1 : 0; return q; }
+  clean(i, m) { const q = m.in || (m.in = {}); let x = +i.mx || 0, z = +i.mz || 0; if (!isFinite(x)) x = 0; if (!isFinite(z)) z = 0; const l = hypot(x, z); if (l > 1) { x /= l; z /= l; } q.mx = x; q.mz = z; q.sprint = i.sprint ? 1 : 0; q.pass = clamp(+i.pass || 0, 0, 3); q.shoot = clamp(+i.shoot || 0, 0, 3); q.tackle = clamp(+i.tackle || 0, 0, 3); q.lob = i.lob ? 1 : 0; q.thr = i.thr ? 1 : 0; q.skill = i.skill ? 1 : 0; q.sig = i.sig ? 1 : 0; return q; }
   // ghost: this copy is only guessing until the host's word comes (js/fives/net.js), so it never decides a goal, a foul, an end
   clocks(dt) {
     if (this.phase !== 'play') return; this.clock += dt; if (this.kick > 0) this.kick -= dt; if (this.ghost) return;
@@ -127,7 +127,7 @@ export class Match {
   press(m, I, has) {
     const free = !this.busy(m) && m.act !== 'cheer', b = this.ball;
     if (m.hs > 0 && !I.shoot) { if (has && free) this.shoot(m, m.hs, I.mx, I.mz); else if (free && b.owner < 0) m.buf = { k: 's', h: m.hs, x: I.mx, z: I.mz, t: 0.55 }; } if (m.hp > 0 && !I.pass) { if (has && free) this.passTo(m, I.mx, I.mz, m.hp); else if (free && b.owner < 0) m.buf = { k: 'p', h: m.hp, x: I.mx, z: I.mz, t: 0.55 }; } m.hs = I.shoot; m.hp = I.pass;
-    if (I.tackle && !m.ht && free && !has) this.tackle(m, I.sprint && hypot(m.vx, m.vz) > 3.4); m.ht = I.tackle; if (I.skill && !m.hk && free && has && this.calm <= 0) this.skill(m, I.mx, I.mz); m.hk = I.skill; if (I.sig && !m.hg && free) this.special(m); m.hg = I.sig;
+    if (m.ht > 0 && !I.tackle && free && !has) this.tackle(m, I.sprint && hypot(m.vx, m.vz) > 3.4); m.ht = I.tackle; if (I.skill && !m.hk && free && has && this.calm <= 0) this.skill(m, I.mx, I.mz); m.hk = I.skill; if (I.sig && !m.hg && free) this.special(m); m.hg = I.sig;
     if (this.bend > 0 && this.last === m.slot && b.owner < 0 && (I.mx || I.mz)) { const s = hypot(b.vx, b.vz) || 1, c = (b.vx * I.mz - b.vz * I.mx) / s; b.spin = clamp(b.spin - c * 0.5, -7, 7); }
   }
 

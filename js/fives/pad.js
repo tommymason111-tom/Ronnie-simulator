@@ -1,7 +1,7 @@
 // CONTROLLERS (the Gamepad API: a PS5's, an Xbox's, any other, by Bluetooth or a lead). Written for 5-A-SIDE, for any mode to use:
 //   const p = readPad();             once a frame. null with no controller (nothing's looked at till one says hello)
 //   p.lx p.ly p.rx p.ry (-1..1, a dead zone taken off), p.b.a ... (0..1), p.kind 'ps' | 'xb'
-//   const off = onPad((name, down) => ...)   a button going down or coming up, told by readPad(). off() to stop
+//   const off = onPad((name, down, gone) => ...)   a button going down or coming up, told by readPad() (gone: it didn't come up, the controller went). off() to stop
 //   glyph(name, kind)                what to draw for it on the screen; rumble(strong, weak, ms)
 //   padDir()                         the left stick as a menu's arrows: 'up' | 'down' | 'left' | 'right' as it's pushed and again while it's held, else ''
 //   padMenu(root, k, back)           a menu worked with it: arrows go to the nearest button that way, a presses it, b is back() (or its .bk / .pback)
@@ -13,8 +13,8 @@ let here = 0, wired = false;
 function wire() { if (wired || typeof window === 'undefined') return; wired = true;
   window.addEventListener('gamepadconnected', () => { here++; }); window.addEventListener('gamepaddisconnected', () => { here = Math.max(0, here - 1); if (!here) drop(); });
   try { for (const g of (navigator.getGamepads && navigator.getGamepads()) || []) if (g) here++; } catch (e) {} }
-function drop() { P.on = false; P.i = -1; P.lx = P.ly = P.rx = P.ry = 0; for (const k of ORDER) { P.b[k] = 0; if (was[k]) { was[k] = 0; tell(k, false); } } }
-function tell(k, down) { for (const f of [...subs]) try { f(k, down); } catch (e) { console.warn('pad', e); } }
+function drop() { P.on = false; P.i = -1; P.lx = P.ly = P.rx = P.ry = 0; for (const k of ORDER) { P.b[k] = 0; if (was[k]) { was[k] = 0; tell(k, false, true); } } }
+function tell(k, down, gone = false) { for (const f of [...subs]) try { f(k, down, gone); } catch (e) { console.warn('pad', e); } }
 const dead = (v) => { const a = Math.abs(v || 0); return a < 0.14 ? 0 : Math.sign(v) * Math.min(1, (a - 0.14) / 0.8); };
 // (an iPhone calls an Xbox one 'Xbox Wireless Controller': a PS4's is a 'Wireless Controller' and nothing else)
 export const padKind = (id) => (/xbox|045e|xinput/i.test(id) ? 'xb' : /054c|playstation|dualsense|dualshock|wireless controller/i.test(id) ? 'ps' : 'xb');
