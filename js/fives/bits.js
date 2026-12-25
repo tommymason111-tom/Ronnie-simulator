@@ -37,7 +37,7 @@ export function held(k, late = null) { if (k === 'mic' || k === 'bottle2l') retu
 const NC = 130, none = () => {};      // (none: here, not made where it's used, or it'd keep everything about it alive)
 export class Bits {
   constructor({ on, root, keep, bodies, ids, mat, floor, place, cols }) {
-    this.on = on; this.root = root; this.bodies = bodies; this.ids = ids; this.floor = floor; this.cols = cols; this.lob = (place && place.spots && place.spots.lob) || [[-10.5, 2.4, -7], [10.5, 2.4, 7], [-5.5, 2.6, -16.5], [4, 2.6, 16.5]]; this.extra = []; this.held = new Map(); this.food = {}; this.t = 0; this.scr = null; this.hand = bodies.map(() => null);
+    this.on = on; this.root = root; this.bodies = bodies; this.ids = ids; this.floor = floor; this.cols = cols; this.lob = (place && place.spots && place.spots.lob) || [[-W - 1.5, 2.4, -L / 2], [W + 1.5, 2.4, L / 2], [-6, 2.6, -L - 2.5], [4.4, 2.6, L + 2.5]]; this.extra = []; this.held = new Map(); this.food = {}; this.t = 0; this.scr = null; this.hand = bodies.map(() => null);
     const add = (o, n) => { o.name = o.name || n; o.traverse(m => { m.frustumCulled = false; m.raycast = none; }); o.visible = false; root.add(o); return o; }, lent = (o, n) => { this.extra.push(o); return add(o, n); };      // (lent: the game's own shapes and pictures: taken off the chip at the end, not thrown away)
     this.crates = new THREE.InstancedMesh(keep(crateGeo()), mat, 4); this.crates.count = 0; add(this.crates, 'fives crate');
     const pg = new THREE.CircleGeometry(1, 40), P = pg.attributes.position; for (let i = 1; i < P.count; i++) { const a = atan2(P.getY(i), P.getX(i)), k = 1 + 0.13 * sin(a * 3 + 1) + 0.08 * sin(a * 7); P.setXY(i, P.getX(i) * k, P.getY(i) * k); } pg.rotateX(-PI / 2);
