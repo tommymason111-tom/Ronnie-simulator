@@ -24,10 +24,10 @@ export const cardOf = (id) => CARDS[id] || FALL;
 export const overall = (id) => { const [p, s, a, d, f, e] = cardOf(id).c, t = [p, s, a, d, f].sort((x, y) => y - x); return Math.round(t[0] * 0.3 + t[1] * 0.25 + t[2] * 0.2 + t[3] * 0.13 + t[4] * 0.07 + e * 0.05); };
 // bots: how fast they think (s), how wrong their kicks are, how often they go in, how good the keeper is, how quick they are
 export const LEVELS = [
-  { name: 'SUNDAY LEAGUE', think: 0.42, err: 1.9, tackle: 0.22, keep: -0.16, pace: 0.86, press: 0.6 },
-  { name: 'DECENT', think: 0.3, err: 1.35, tackle: 0.36, keep: -0.05, pace: 0.93, press: 0.8 },
-  { name: 'SEMI-PRO', think: 0.2, err: 1, tackle: 0.5, keep: 0.03, pace: 0.98, press: 0.95 },
-  { name: 'RONNIE\'S ON FIRE', think: 0.13, err: 0.72, tackle: 0.64, keep: 0.1, pace: 1.03, press: 1 },
+  { name: 'SUNDAY LEAGUE', think: 0.42, err: 1.9, tackle: 0.22, keep: -0.16, pace: 0.95, press: 0.6 },
+  { name: 'DECENT', think: 0.3, err: 1.35, tackle: 0.36, keep: -0.05, pace: 0.98, press: 0.8 },
+  { name: 'SEMI-PRO', think: 0.2, err: 1, tackle: 0.5, keep: 0.03, pace: 1, press: 0.95 },
+  { name: 'RONNIE\'S ON FIRE', think: 0.13, err: 0.72, tackle: 0.64, keep: 0.1, pace: 1.02, press: 1 },
 ];
 export const OPTS = { mins: 4, level: 1, rush: false, scran: true, daft: true, rain: false, golden: true, pens: true, goalT: 5 };
 export const SCRAN = ['pie', 'burger', 'can'];
