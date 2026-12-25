@@ -281,6 +281,8 @@ const stub = (t) => { const im = t.isTexture && !t.isRenderTargetTexture && !t.i
 // canvasGone); REVIVED.blank counts the ones that don't (tests/noreload.test.mjs: none). Every game used to start on a
 // fresh page and never met one)
 export const REVIVED = { blank: 0, last: '', names: new Set(), soft: 0 };      // (names: the first dozen kinds, to find the cache)
+{ const d = THREE.Texture.prototype.dispose; THREE.Texture.prototype.dispose = function () { try { this.__dw = Math.round(performance.now()) + ' ' + (window.__crashStep || '') + ' ' + new Error().stack.split('\n').slice(0, 6).map(l => l.replace(/https?:\/\/[^/]+\//, '').replace(/\?v=[^:]*/, '')).join(' <- '); } catch (e) {} return d.call(this); }; }
+let DG = null;
 const whose = (t, o) => { let up = '', q = o && o.parent; for (let k = 0; q && k < 4; k++, q = q.parent) if (q.name) up += ' < ' + q.name; const m = o && [].concat(o.material)[0], im = t.isTexture && t.image;
   return (o && (o.name || o.type)) + ' ' + (im ? (t.__was || im.width + 'x' + im.height) : t.type) + (t.name ? ' ' + t.name : '') + (m ? ' ' + (m.name || m.type) + (m.map === t ? '.map' : '') : '') + up + ' @' + (o && o.getWorldPosition ? o.getWorldPosition(o.position.clone()).toArray().map(v => v.toFixed(1)).join(',') : '') + ' v' + (o && o.geometry && o.geometry.attributes.position ? o.geometry.attributes.position.count : 0) + ' #' + t.id + ' ' + Object.keys(t.userData).join('/'); };
 const blank = (what) => { REVIVED.blank++; REVIVED.last = what; if (REVIVED.names.size < 12) REVIVED.names.add(what); };
@@ -291,7 +293,7 @@ const RELIEF = new Set(['normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'b
 export function revive(renderer, root) {
   const props = renderer.properties, met = new Map(); let n = 0, all = 0;
   const lost = (kind, t) => { if (t.__gone || (kind === 'tex' && t.image && t.image.__gone)) return true; if (kind !== 'tex' || !stub(t)) return false; const p = props.get(t); return !(p && p.__webglTexture); };
-  each(root, (kind, t, o) => { if (!met.has(t)) { const l = lost(kind, t); met.set(t, l); if (l) { all++; blank(whose(t, o)); t.onUpdate = null; } } if (!met.get(t)) return;
+  each(root, (kind, t, o) => { if (!met.has(t)) { const l = lost(kind, t); met.set(t, l); if (l) { all++; const pp = props.get(t); console.log('LOST ' + all + ' ' + JSON.stringify({ who: whose(t, o), tw: t.__who, own: !!t.__gone, im: !!(t.image && t.image.__gone), stub: stub(t), chip: !!pp.__webglTexture, init: !!pp.__webglInit, v: t.version, src: t.source && t.source.id, wrap: [t.wrapS, t.wrapT, t.repeat.x, t.repeat.y], vis: o && o.visible, mark: MARK, dis: t.__dw || 'never' })); blank(whose(t, o)); t.onUpdate = null; } } if (!met.get(t)) return;
     if (kind === 'tex' && (met.get(t) === 2 || softly(t))) { if (met.get(t) !== 2) { met.set(t, 2); REVIVED.soft++; } return; }
     if (kind === 'tex') { const M = [].concat(o.material || []).filter(m => texKeys.some(k => m[k] === t)); if (M.length && M.every(m => texKeys.every(k => m[k] !== t || RELIEF.has(k)))) { for (const m of M) for (const k of RELIEF) if (m[k] === t) { m[k] = null; m.needsUpdate = true; } if (met.get(t) !== 4) { met.set(t, 4); REVIVED.soft++; } return; } }
     if (met.get(t) === true) { met.set(t, 3); n++; } });
