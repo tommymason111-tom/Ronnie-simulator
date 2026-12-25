@@ -201,7 +201,7 @@ function packPictures(gltf) {
 // everybody's, ahead of any game (each: one more's arrived, for the loading screen's pint). Not till the title's Ronnie and the menus' pictures are here (js/ahead.js),
 // and three at a time, so whoever's picked in the lobby meanwhile (fetchModel) comes soon; a game's begun: all of them at once
 export function preloadModels(urls, each) {
-  let n = 0; const L = urls.slice(), rush = goFirst('three at a time', 1e6), hurry = after('three at a time'); return new Promise((ok) => {
+  let n = 0; const L = urls.slice(), rush = goFirst('three at a time', 1e6), hurry = after('three at a time'); return new Promise((ok) => { if (!L.length) { rush(); ok(); return; }
     const get = (u) => { const got = () => { n++; if (each) each(n, urls.length); if (n === urls.length) { rush(); ok(); } }; return fetchModel(u).then(got, got); };
     after('the title', 'the pages').then(() => { for (let i = 0; i < 3; i++) (async () => { while (L.length) await get(L.shift()); })(); hurry.then(() => { while (L.length) get(L.shift()); }); }); });
 }
