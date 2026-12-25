@@ -966,7 +966,10 @@ export function warmFood() { if (foodRest.hold) return true;
 export function restFood(im) {
   const his = Object.entries(hiCache), was = new Set(his.map(e => e[1])), stages = new Set([...biteLRU.values()].map(x => x.g));
   for (const t of Object.keys(im.pool)) if (HIALL[t]) { for (const it of im.pool[t]) waiting.delete(it); im.pool[t] = []; }
-  for (const [geo, b] of im.batches) if (was.has(geo) || stages.has(geo)) { if (b.im) { im.scene.remove(b.im); b.im.dispose(); } im.batches.delete(geo); }
+  // (every batch nothing left about is drawn with: the far shapes' as well, whose numbers are kept but not their copy on the chip, ~9MB; sent again as each is next
+  // drawn, as the close-ups are. They stayed till they'd been empty for 3,600 frames, a minute or two into the match)
+  const on = new Set(); for (const it of im.items) if (!it.dead) it.obj.traverse(o => { if (o.geometry) on.add(o.geometry); });
+  for (const [geo, b] of im.batches) if (was.has(geo) || stages.has(geo) || !on.has(geo)) { if (b.im) { im.scene.remove(b.im); b.im.dispose(); } im.batches.delete(geo); try { geo.dispose(); } catch (e) {} }
   for (const [k, x] of [...biteLRU]) biteDrop(k, x);
   // (and the far shapes still to make: one half made has its close-up and all its working lists in it, and nobody finishes it till this game's
   // over. Asked for again the next time each food's shown, from the close-up it's shown with then: left in the queue, they made the old
