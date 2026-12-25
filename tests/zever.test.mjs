@@ -1,0 +1,2 @@
+import { launch, newPage, startGame } from './lib/game.mjs';
+export default async function () { const b = await launch(); try { const p = await newPage(b, { width: 390, height: 844, mobile: true }), t = Date.now(); await startGame(p, { place: 'pub', mode: 'everyone' }); console.log('  in after ' + ((Date.now() - t) / 1000).toFixed(1) + ' s, errors ' + p.errors.length); return []; } finally { await b.close(); } }
