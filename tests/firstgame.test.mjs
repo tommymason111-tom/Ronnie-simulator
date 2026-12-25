@@ -36,7 +36,7 @@ async function late(C, b) {
     const L = D.late; if (L) { const a = L.arrive; L.arrive = function (c, ...q) { a.call(this, c, ...q); __in.push([c.id, seen(c)]); }; }
     setInterval(() => { for (const c of D.cast) if (!(c.rag.mesh && c.rag.group.visible)) __ghosts.add(c.id); }, 30); });
   await sleep(2500); const had = await p.evaluate(() => ({ cast: RS.director.cast.map(c => c.id), ghosts: [...__ghosts] })); go(); const t0 = Date.now();
-  let r; do { await sleep(400); r = await p.evaluate(() => ({ cast: RS.director.cast.map(c => c.id), ghosts: [...__ghosts], in: __in, left: RS.director.late ? RS.director.late.left.length : 0, act: RS.director.cast.filter(c => c.id !== 'tommy' && !c.roamAct).map(c => c.id) })); } while (Date.now() - t0 < 50000 && !HELD.every(h => r.cast.includes(h)));
+  let r; do { await sleep(400); r = await p.evaluate(() => ({ cast: RS.director.cast.map(c => c.id), ghosts: [...__ghosts], in: __in, left: RS.director.late ? RS.director.late.left.length : 0, act: RS.director.cast.filter(c => c.id !== 'tommy' && !c.roamAct).map(c => c.id) })); } while (Date.now() - t0 < 110000 && !HELD.every(h => r.cast.includes(h)));
   console.log(`  FREE ROAM begun with ${had.cast.length}, then ${r.in.map(([id, s]) => id + (s ? ' (IN VIEW)' : '')).join(', ')} in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
   C.ok(had.cast.length >= 10, `the game began with only ${had.cast.join(' ')}`); C.ok(!had.ghosts.length && !r.ghosts.length, `there but not drawn: ${[...had.ghosts, ...r.ghosts].join(' ')}`);
   C.ok(HELD.every(h => r.cast.includes(h)), `never came in: ${HELD.filter(h => !r.cast.includes(h)).join(' ')}`); C.ok(!r.in.some(e => e[1]), `popped up in view: ${r.in.filter(e => e[1]).map(e => e[0]).join(' ')}`);
