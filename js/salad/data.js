@@ -22,13 +22,13 @@ export const CARS = {
 const FALL = { name: 'THE HIRE CAR', c: ['#9aa3ad', '#40464d'], joke: 'Excess applies.', horn: 'toot', trail: 'smoke', bang: 'fireworks' };
 export const carOf = (id) => CARS[id] || FALL;
 
-// where the boost is: [x, z, big]. The big ones (a can of MONSTER: all of it) half way and in the corners; the small ones (chips: 12) on the lines people drive
-const HALF = [[0, 34], [14, 33.5], [7.3, 26.5], [0, 22.5], [28, 20], [14, 18.4], [16, 8.3], [0, 8.2]];
-export const PADS = [[28, 0, 1], [-28, 0, 1], [24, 33, 1], [-24, 33, 1], [24, -33, 1], [-24, -33, 1], [8, 0, 0], [-8, 0, 0]].concat(HALF.flatMap(([x, z]) => (x ? [[x, z], [-x, z], [x, -z], [-x, -z]] : [[0, z], [0, -z]]).map(p => [p[0], p[1], 0])));
+// where the boost is: [x, z, big]. The big ones (a can of MONSTER: all of it) half way and in the corners; the small ones (chips: 12) on the lines people drive. The real thing's own spots
+const four = (x, z, big) => [[x, z, big], [-x, z, big], [x, -z, big], [-x, -z, big]];
+export const PADS = [[35.84, 0, 1], [-35.84, 0, 1], ...four(30.72, 40.96, 1), [0, 42.4, 0], [0, -42.4, 0], ...four(17.92, 41.84, 0), ...four(9.4, 33.08, 0), [0, 28.16, 0], [0, -28.16, 0], ...four(35.84, 24.84, 0), ...four(17.88, 23, 0), ...four(20.48, 10.36, 0), [0, 10.24, 0], [0, -10.24, 0], [10.24, 0, 0], [-10.24, 0, 0]];
 
 // where a kick-off starts from, for side 1 (side 0 the other way round): x, z, and they all face the ball. The first's nearest and goes for it
-export const STARTS = [[-16, 20], [16, 20], [-2.4, 30], [2.4, 30], [0, 36]];
-export const BACKS = [[18, 36], [21, 36], [-18, 36], [-21, 36]];      // (back from being a write-off)
+export const STARTS = [[-20.48, 25.6], [20.48, 25.6], [-2.56, 38.4], [2.56, 38.4], [0, 46.08]];
+export const BACKS = [[23.04, 46.08], [26.88, 46.08], [-23.04, 46.08], [-26.88, 46.08]];      // (back from being a write-off)
 
 // bots. think: how often they look (s); err: how far out their aim is (m); wait: how late they see a change (s); boost: how much of it they use on purpose, 0 to 1; air: how high they'll go for it (m);
 // turn: how hard they steer; flip: how often they flip into it; wits: how well they share out who goes and who stays
@@ -42,4 +42,4 @@ export const OPTS = { mins: 3, level: 1, gold: true, goalT: 5 };      // (goalT:
 export const POINTS = { goal: 100, assist: 50, save: 50, shot: 20, touch: 2, demo: 25 };
 
 // how tight it turns, one over the radius (m): tight when it's slow, wide when it's quick
-export const bend = (v) => { v /= 0.88; return v < 5 ? 0.69 - 0.0584 * v : v < 10 ? 0.561 - 0.0326 * v : v < 15 ? 0.43 - 0.0195 * v : v < 17.5 ? 0.3025 - 0.011 * v : 0.18 - 0.004 * v; };
+export const bend = (v) => (v < 5 ? 0.69 - 0.0584 * v : v < 10 ? 0.561 - 0.0326 * v : v < 15 ? 0.43 - 0.0195 * v : v < 17.5 ? 0.3025 - 0.011 * v : 0.18 - 0.004 * v);
