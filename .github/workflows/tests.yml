@@ -10,7 +10,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: li, t: "loadinstant", b: chromium, PART: "games" }
+          - { n: gamefree, t: "gamefree", b: chromium }
+          - { n: loads1, t: "loads", b: chromium }
+          - { n: loads2, t: "loads", b: chromium }
     defaults:
       run:
         working-directory: tests
@@ -24,4 +26,3 @@ jobs:
       - run: xvfb-run -a node run.mjs ${{ matrix.t }}
         env:
           BROWSER: ${{ matrix.b }}
-          PART: ${{ matrix.PART }}
