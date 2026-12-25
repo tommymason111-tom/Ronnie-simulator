@@ -80,5 +80,5 @@ Played by real touches at 390x844 (a script): 2-2, 27 passes, 5 tackles, 5 shots
 - [x] (2.31.509) "Also when someone scores kickoff should spawn people in their own half again in position": all ten are put in their places at once, and the picture cuts to it (`toSet()`; view.js).
 - [x] (2.31.509) "Also people can't run Into the other half at kickoff their should be an invisible barrier for each team": until it's been played (`fences()`).
 - With no free balls off keepers and nobody caught out at kick-offs, a sensible person's DECENT match fell from 4.4-3.1 to 3.5-3.1, so a person's shots go in a bit more often: 3.9-3.1, 58% won.
-- [ ] "It also seems impossible to dribble past the ai team at the moment so this should be made slightly easier so they don't follow you exactly all the time."
-- [ ] "Make pitch slightly bigger too"
+- [x] (2.31.510) "It also seems impossible to dribble past the ai team at the moment so this should be made slightly easier so they don't follow you exactly all the time."
+- [x] (2.31.510) "Make pitch slightly bigger too"
