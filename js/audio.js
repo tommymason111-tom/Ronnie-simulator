@@ -1,4 +1,5 @@
 import { hapticFor } from './haptics.js';
+import { after } from './breath.js';
 // Procedural sound effects with the Web Audio API — no audio files to download.
 // Every sound is synthesised from oscillators and a shared noise buffer, so the
 // game loads instantly and costs almost nothing on the Quest.
@@ -958,7 +959,7 @@ const SMP = {}, smpWant = new Set(['eat']), smpOff = new Set(), smpQ = [], SMP_G
 export function loadSfx(...names) { let fresh = false; for (const n of names) if (!smpWant.has(n)) { smpWant.add(n); fresh = true; } if (fresh) smpPump(true); }
 export const sfxReady = (id) => !!(SMP[id] && SMP[id].left === 0);      // (the tests: every recording of it is in, or failed)
 function smpPump(scan) {
-  if (smpMan === null) { smpMan = false; fetch('./assets/sfx/manifest.json').then(r => r.ok ? r.json() : {}).catch(() => ({})).then(m => { smpMan = m; smpPump(true); }); }
+  if (smpMan === null) { smpMan = false; after('the title').then(() => fetch('./assets/sfx/manifest.json')).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(m => { smpMan = m; smpPump(true); }); }
   if (!smpMan) return;      // (no sound context needed: they download and decode from page load, ready for the first tap: decodeClip)
   if (scan) for (const id in smpMan) { const e = smpMan[id]; if (SMP[id] || smpOff.has(e.grp) || !(smpWant.has(id) || smpWant.has(e.grp))) continue;
     SMP[id] = { g: e.g || 1, grp: e.grp, bufs: [], last: -1, left: e.n, used: ctx ? ctx.currentTime : 0 }; for (let k = 0; k < e.n; k++) smpQ.push([id, k, SMP[id]]); }

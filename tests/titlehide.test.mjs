@@ -4,7 +4,9 @@
 // - covered and uncovered on every page of the menus: the same things visible, in the same places, scrolled to the same spot, the animations never started again;
 //   and not one dot of them drawn: a picture through the loading screen, not only what getComputedStyle says. What says it's visible is named;
 // - killed in a room, loaded again, and the room can't be reached; the same, and nobody's in the room any more: its own page, in sight;
-// - a game, then MAIN MENU: the title, in sight. PART=pages,join,closed,game
+// - a game, then MAIN MENU: the title, in sight;
+// - under "Loading Ronnie…" (#boot) the title's never hidden, but nothing in it moves (index.html, #boot.over); it all moves again the moment that's gone: done as always, or the
+//   other loading screen up instead of it, and with menu.js broken so that nobody ever takes it off, 15 s in. PART=pages,join,closed,game,boot
 import { launch, newPage, startGame, checker, sleep } from './lib/game.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';
 
@@ -30,7 +32,8 @@ const PEEK = 'html,body{background:#0f0!important} body>:not(#start):not(#loadsc
 
 async function pages(b, C, [w, h, m]) {
   const p = await page(b, w, h, m); await p.addInitScript((css) => { const o = new MutationObserver(() => { if (!document.head) return; o.disconnect(); const s = document.createElement('style'); s.textContent = css; document.head.append(s); }); o.observe(document, { childList: true, subtree: true }); }, PEEK); await p.route(/js\/main\.js/, r => r.fulfill({ body: '', contentType: 'application/javascript' })); await p.goto('http://game.local/index.html', { waitUntil: 'commit', timeout: 0 }); await p.waitForFunction(() => window.__lsShow && window.__menuShow && window.LoadInk, null, { timeout: 120000 });
-  await p.evaluate(() => { try { window.bootDone(); } catch (e) {} }); await p.waitForFunction(() => !document.getElementById('boot'), null, { timeout: 20000 }); await sleep(2500);
+  await p.evaluate(() => { try { window.bootDone(); } catch (e) {} }); await p.waitForFunction(() => !document.getElementById('boot'), null, { timeout: 20000 });
+  await p.waitForFunction(() => document.querySelector('.herobox.three, .herobox.nothree'), null, { timeout: 60000 }).catch(() => {}); await sleep(2500);      // (Ronnie's in: turning up while the menus are covered he'd count as something changed. He's made with the page running now, so 2.5 s wasn't always enough)
   for (const s of ['title', 'players', 'mpchar', 'place', 'mode', 'ready', 'squad', 'how']) { const tag = `${w}x${h} ${s}`; await p.evaluate((s) => { window.__menuShow(s); }, s); await sleep(1300);
     if (s === 'title') C.ok(await inked(p, await p.screenshot({ timeout: 150000, caret: 'initial' })) > 1000, `${tag}: the picture check can't see the menus when they're there`);
     const u = await p.evaluate(async () => { const on = document.querySelector('#start .screen.on'), rest = (ms) => new Promise(ok => setTimeout(ok, ms)); on.scrollTop = 40; await rest(120); const before = window.__snap(), ls = document.getElementById('loadscreen'); window.__lsShow('pub', 'everyone'); await rest(900);
@@ -54,6 +57,23 @@ async function back(b, C, tag, relay, want) {
   await p.waitForFunction(() => { const l = document.getElementById('loadscreen'); return window.__hide.covered > 0 && !l.classList.contains('on'); }, null, { timeout: 90000 }).catch(() => {}); await sleep(800); const s = await right(p, C, tag); C.ok(s === want, `${tag}: on '${s}', not '${want}'`); await p.context().close();
 }
 
+// (Loading Ronnie… over the title. His head never arrives, so it stays up till it's told to go)
+const WAYS = {
+  'done, as always': () => window.bootDone(),
+  'the other loading screen up instead, then gone': async () => { const l = document.getElementById('loadscreen'), bt = document.getElementById('boot'); l.classList.add('on'); bt.style.visibility = 'hidden'; bt.classList.remove('over'); await new Promise(ok => setTimeout(ok, 400)); l.classList.remove('on'); },
+  'taken out of the page': () => document.getElementById('boot').remove(),
+};
+async function boot(b, C) {
+  const open = async (js) => { const p = await page(b, 390, 844, true); await p.route(/ronnie_head/, () => {}); await p.route(/js\/main\.js/, r => r.fulfill({ body: '', contentType: 'application/javascript' })); if (js) await p.route(/js\/menu\.js/, r => r.fulfill({ body: js, contentType: 'application/javascript' }));
+    await p.goto('http://game.local/index.html', { waitUntil: 'load', timeout: 60000 }); await p.waitForFunction(() => document.getAnimations().some(a => a.effect && a.effect.target && a.effect.target.closest('#start')), null, { timeout: 30000 }).catch(() => {}); await sleep(300); return p; };
+  const now = (p) => p.evaluate(() => { const s = document.getElementById('start'), A = document.getAnimations().filter(a => a.animationName && a.effect && a.effect.target && s.contains(a.effect.target) && a.effect.getComputedTiming().iterations === Infinity), bt = document.getElementById('boot'); return { v: getComputedStyle(s).visibility, moving: A.filter(a => a.playState === 'running').length, still: A.filter(a => a.playState === 'paused').length, up: !!bt && !bt.classList.contains('done') && getComputedStyle(bt).visibility === 'visible', at: Math.round(performance.now()), bad: window.__hide.bad }; });
+  const J = JSON.stringify, broken = open('throw new Error("t: broken on purpose")');
+  for (const [k, f] of Object.entries(WAYS)) { const tag = `Loading Ronnie, ${k}`, p = await open(), a = await now(p); C.ok(a.up && a.v === 'visible' && a.still > 5 && !a.moving, `${tag}: under it the title's to be there and holding still (${J(a)})`);
+    await p.evaluate(f); await sleep(600); const z = await now(p); C.ok(z.v === 'visible' && !z.still && z.moving > 5 && !z.bad.length, `${tag}: the title's not in sight and moving again (${J(z)})`); console.log(`  ${tag}: ${a.still} things still under it, then ${z.moving} moving`); await p.context().close(); }
+  // (nobody to take it off: it covers the page as it always did, and what's under it goes again after 15 s, whatever's gone wrong)
+  const p = await broken; await p.waitForFunction(() => performance.now() > 16000, null, { timeout: 30000, polling: 200 }); const m = await now(p); C.ok(m.up && m.v === 'visible' && !m.still && !m.bad.length, `menu.js broken: ${J(m)}`); console.log(`  menu.js broken: Loading Ronnie still up at ${m.at} ms, ${m.still} things held still under it`); await p.context().close();
+}
+
 async function game(b, C) {
   const p = await page(b, 390, 844, true); await startGame(p, { place: 'bedroom', mode: 'roam' }); await sleep(1500); await p.evaluate(() => { window.__gameExit('title', { leaveRoom: true }); });
   await p.waitForFunction(() => { const s = document.querySelector('#start .screen.on'); return s && s.dataset.s === 'title' && !document.getElementById('start').classList.contains('gone'); }, null, { timeout: 60000 }).catch(() => {}); await sleep(1200); const s = await right(p, C, 'a game, then MAIN MENU', { covered: false }); C.ok(s === 'title', `MAIN MENU: on '${s}'`); C.ok(!p.errors.length, `MAIN MENU: page errors ${p.errors.slice(0, 3).join(' | ')}`); await p.context().close();
@@ -66,6 +86,7 @@ export default async function () {
     await one('join', () => back(b, C, "killed in a room, and it can't be reached", 'ws://localhost:9', 'mp'));
     await one('closed', async () => { const host = await startRoomHost(); try { await back(b, C, "killed in a room, and nobody's in it now", host.url, 'mp'); } finally { await host.close(); } });
     await one('game', () => game(b, C));
+    await one('boot', () => boot(b, C));
   } finally { await b.close().catch(() => {}); }
   return C.fails;
 }

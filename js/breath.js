@@ -20,5 +20,21 @@ export function breath() {
   if (typeof window !== 'undefined' && window.__noBreath) return Promise.resolve();      // (a test comparing the build with itself: nothing else gets in between)
   const t = performance.now(); return new Promise(r => { if (!port || ++n % 8 === 0) setTimeout(r, 0); else if (wait) wait.push(r); else { wait = [r]; port.postMessage(0); } }).then(() => { since = performance.now(); if (quick) slice = Math.min(MOST, Math.max(SLICE, slice * 0.8, (since - t) * 3)); });
 }
+// something long made with turns of its own in between: const turn = turns(); then await turn() between its steps (turn(true): one now, late or not; the first of all is).
+// A turn can take a slow machine longer than the work it came after: so, twice what the last one cost, never under 50 ms, never over 120
+export function turns() { let since = 0, slice = 50; return async (now = false) => { const t = performance.now(); if (!now && t - since <= slice) return; await breath(); since = performance.now(); slice = Math.min(120, Math.max(50, (since - t) * 2)); }; }
 // a list gone through with turns in between
 export async function each(list, f) { for (let i = 0; i < list.length; i++) { if (late()) await breath(); f(list[i], i); } }
+// WHO'S FIRST ON THE TITLE: Ronnie, from his head's arrival to his first picture, then the food round him (ronnieHero.js). Everything else goes on downloading, but
+// the food's models aren't unpacked till he's in (newitems.js), nor the squad's bodies till the food is too (ragdoll.js): he was made in one go once, and nothing else
+// got a look in; made in turns, all of it took one between each two of his, and he came later.
+// goFirst(who, most) says so and gives what to call when it's over (it's over after `most` ms anyway); await after(who, ...) waits for that.
+// Before them comes who has the line, one lot after another: 'the title', 'the pages' (js/ahead.js).
+// nobodyFirst(): a game's begun (main.js runGame), and nobody waits for him any more, him half made or not
+const FIRST = {};
+export function goFirst(who, most = 4000) { let end; const p = new Promise(r => { end = () => { if (FIRST[who] === p) delete FIRST[who]; r(); }; }); p.end = end; if (FIRST[who]) FIRST[who].end(); FIRST[who] = p; setTimeout(end, most); return end; }
+export const isIn = (who) => { if (FIRST[who]) FIRST[who].end(); };      // (said from somewhere else than where it was begun)
+export const nobodyFirst = () => { for (const who in FIRST) FIRST[who].end(); };
+export const after = (...who) => Promise.all(who.map(w => FIRST[w]));
+// (a page opening on its title, which index.html knows before anything's loaded: these two are in the queue from the start. Their longest is a line that's stuck altogether)
+if (typeof window !== 'undefined' && window.__straight === false) { goFirst('the title', 45000); goFirst('the pages', 90000); }

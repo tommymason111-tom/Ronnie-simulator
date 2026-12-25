@@ -22,14 +22,16 @@ export const STAT = ['PAC', 'SHO', 'PAS', 'DRI', 'DEF', 'EAT'];
 const FALL = { c: [65, 65, 65, 65, 65, 65], joke: '', sig: ['HAVE IT', 'rocket', 6] };
 export const cardOf = (id) => CARDS[id] || FALL;
 export const overall = (id) => { const [p, s, a, d, f, e] = cardOf(id).c, t = [p, s, a, d, f].sort((x, y) => y - x); return Math.round(t[0] * 0.3 + t[1] * 0.25 + t[2] * 0.2 + t[3] * 0.13 + t[4] * 0.07 + e * 0.05); };
-// bots: how fast they think (s), how wrong their kicks are, how often they go in, how good the keeper is, how quick they are
+// bots: how fast they think (s), how wrong their kicks are, how often they go in, how good the keeper is, how quick they are (hardly different: it's the rest that makes them better).
+// see: how much of the game they read, 0 to 1 (lanes about to shut, who's about to be free, passes to step in on); late: how long before they notice somebody's run off them (s);
+// look: how many spots they weigh up before standing in one; off: how far out of place they stand when defending (m); step: how often the one standing off steps in
 export const LEVELS = [
-  { name: 'SUNDAY LEAGUE', think: 0.42, err: 1.9, tackle: 0.22, keep: -0.16, pace: 0.86, press: 0.6 },
-  { name: 'DECENT', think: 0.3, err: 1.35, tackle: 0.36, keep: -0.05, pace: 0.93, press: 0.8 },
-  { name: 'SEMI-PRO', think: 0.2, err: 1, tackle: 0.5, keep: 0.03, pace: 0.98, press: 0.95 },
-  { name: 'RONNIE\'S ON FIRE', think: 0.13, err: 0.72, tackle: 0.64, keep: 0.1, pace: 1.03, press: 1 },
+  { name: 'SUNDAY LEAGUE', think: 0.42, err: 1.9, tackle: 0.22, keep: -0.18, pace: 0.95, see: 0, late: 0.7, look: 2, off: 1.2, step: 0.55 },
+  { name: 'DECENT', think: 0.3, err: 1.35, tackle: 0.36, keep: -0.1, pace: 0.98, see: 0.4, late: 0.45, look: 4, off: 0.65, step: 0.6 },
+  { name: 'SEMI-PRO', think: 0.2, err: 1, tackle: 0.5, keep: 0.03, pace: 1, see: 0.75, late: 0.25, look: 6, off: 0.3, step: 0.7 },
+  { name: 'RONNIE\'S ON FIRE', think: 0.13, err: 0.72, tackle: 0.64, keep: 0.1, pace: 1.02, see: 1, late: 0.1, look: 8, off: 0.1, step: 0.8 },
 ];
-export const OPTS = { mins: 4, level: 1, rush: false, scran: true, daft: true, rain: false, golden: true, pens: true, goalT: 5 };
+export const OPTS = { mins: 4, level: 1, rush: false, scran: false, rain: false, golden: true, pens: true, goalT: 5 };
 export const SCRAN = ['pie', 'burger', 'can'];
 // the Cup's sides (you're the first): names, and who's in them (the keeper first). Whoever's in yours is swapped out of theirs (cup.js)
 export const CUP = [['YOUR LOT', null], ['LIDL MIDDLE AISLE', ['oliver', 'harry', 'joe', 'ben', 'ethan']], ['AFC ONE MORE PINT', ['aidan', 'ian', 'dylan', 'connor', 'tommy']], ['DYNAMO KEBAB', ['ethan', 'aidan', 'noah', 'lewis', 'harry']],

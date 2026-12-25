@@ -38,6 +38,7 @@ import { holdsPre, holdsPost } from './grips.js';      // (things held in the ha
 import { skinTone } from './anatomy.js';      // (one skin tone head to toe: the arms' brought to the face's)
 import { handMesh } from './handmesh.js';      // (each character's own hands made fine enough to bend: joined fingers parted, joints spread)
 import { fetchHands } from './handdata.js';
+import { after, goFirst } from './breath.js';
 import { fetchHands2, hands2, hands2On } from './hands2.js';      // (hands made again as one skin, behind a switch: Tommy first)
 import { remade } from './letgo.js';
 import { addLayers } from './layers.js';      // (a model in layers: its shirt and overshirt on the body's skeleton)      // (the finished hands, made beforehand)
@@ -63,6 +64,7 @@ const unpackDone = () => { const n = UNPACK.wait.shift(); if (n) n(); else UNPAC
 const HERE = new Set();      // (the models that have arrived)
 // their pictures, for js/astc.js to hold smaller on the chip (main.js, behind the loading screen): each person's skin, and their surface detail
 export const folkPictures = () => [...HERE].flatMap(g => [[g.__skin && g.__skin.packed && g.__skin.map, 'skin'], [g.__normal, 'relief']]).filter(([t]) => t && t.isDataTexture);
+const titleFirst = () => after('ronnie', 'his food');
 export function fetchModel(url) {
   if (!MODELS.has(url)) {
     prepAhead([url]);      // (and their hands as measured, a small file beside it, in every game and the lobby: it was only Search & Destroy that asked, and everywhere else each person's were measured again as they came, tens of MB of numbers thrown away a person. js/bodyprep.js; never waited for. tests/prepall.test.mjs)
@@ -70,10 +72,9 @@ export function fetchModel(url) {
       let err;
       for (let i = 0; i < 4; i++) {
         try {
-          const hands = fetchHands(url);      // (its finished hands, made beforehand: js/handdata.js, tools/hands/build.mjs)
           const res = await fetch(url); if (!res.ok) throw new Error('model ' + res.status + ' ' + url);
-          const data = await res.arrayBuffer();
-          await unpackSlot();
+          const data = await res.arrayBuffer(), hands = titleFirst().then(() => fetchHands(url));      // (its finished hands, made beforehand: js/handdata.js, tools/hands/build.mjs)
+          await titleFirst(); await unpackSlot();      // (the title's before anybody: breath.js)
           try { const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder); const g = await ld.parseAsync(data, THREE.LoaderUtils.extractUrlBase(url)); g.parser = null; g.__url = url; packPictures(g); g.__hands = hands; g.__hands2 = hands2On(url) ? fetchHands2(url) : null; HERE.add(g); return g; }      // (the loader keeps the whole download and its pieces too: only the model's needed)
           finally { unpackDone(); } }
         catch (e) { err = e; await new Promise(r => setTimeout(r, 600 * (i + 1))); }
@@ -197,7 +198,13 @@ function packPictures(gltf) {
     if (!m || Array.isArray(m) || !m.map) return;
     skinOf(gltf, m); phoneNormal(gltf, m.normalMap); } catch (e) { console.warn('pack pictures', e); }
 }
-export const preloadModels = (urls, each) => { let n = 0; return Promise.allSettled(urls.map(u => { const p = fetchModel(u); if (each) p.then(() => each(++n, urls.length), () => each(++n, urls.length)); return p; })); };      // (each: one more arrived, for the loading screen's pint)
+// everybody's, ahead of any game (each: one more's arrived, for the loading screen's pint). Not till the title's Ronnie and the menus' pictures are here (js/ahead.js),
+// and three at a time, so whoever's picked in the lobby meanwhile (fetchModel) comes soon; a game's begun: all of them at once
+export function preloadModels(urls, each) {
+  let n = 0; const L = urls.slice(), rush = goFirst('three at a time', 1e6), hurry = after('three at a time'); return new Promise((ok) => { if (!L.length) { rush(); ok(); return; }
+    const get = (u) => { const got = () => { n++; if (each) each(n, urls.length); if (n === urls.length) { rush(); ok(); } }; return fetchModel(u).then(got, got); };
+    after('the title', 'the pages').then(() => { for (let i = 0; i < 3; i++) (async () => { while (L.length) await get(L.shift()); })(); hurry.then(() => { while (L.length) get(L.shift()); }); }); });
+}
 const legSide = (d) => d.name.includes('Leg') ? (d.name.endsWith('L') ? 1 : -1) : 0;
 
 // Bind pose (T-pose), measured from Tommy's model: metres, faces +Z, his left is +X.
@@ -274,9 +281,9 @@ const Y_AXIS = new THREE.Vector3(0, 1, 0);
 // PUT TOGETHER BEHIND SOMETHING: while a game has the screen covered (Search & Destroy's PICKING TEAMS and its shop: snd.js bodyRest), the bodies
 // being made rest a frame between the pieces of it, one body's piece at a time: half a second and more each in one go. rest(shown, rag) -> a promise, or
 // null: now, all in one go, as everywhere else (shown: it's on the screen already, all but its skin's tone). Never your own arms (they outlast the
-// game). Somebody gone in the meantime (they left, or the game did) is never finished: nothing of them turns up in whatever comes next
+// game). A body with turns of its own (rag.turns: the lobby's people, js/lobby3d.js, breath.js turns) takes those. Somebody gone in the meantime (they left, or the game did) is never finished: nothing of them turns up in whatever comes next
 export const BEHIND = { rest: null };
-const NEVER = () => new Promise(() => {}), behind = (rag, shown = false) => { if (rag.gone && !rag.fp) return NEVER(); const p = BEHIND.rest && !rag.fp ? BEHIND.rest(shown, rag) : null; return p && p.then(() => (rag.gone ? new Promise(() => {}) : null)); };
+const NEVER = () => new Promise(() => {}), behind = (rag, shown = false) => { if (rag.gone && !rag.fp) return NEVER(); const p = rag.turns ? rag.turns() : BEHIND.rest && !rag.fp ? BEHIND.rest(shown, rag) : null; return p && p.then(() => (rag.gone ? new Promise(() => {}) : null)); };
 
 // a body's belly swell, point by point (addBellyMorph: what's what)
 function swellOf({ pos, si, sw, torso, coarse, kH, y0, y1, bellyY, zc, W, D }) {
@@ -493,7 +500,7 @@ export class Ragdoll {
         if (y > 0.7 && y < 0.79 && Math.abs(x) < 0.08 * hh) { z0 = Math.min(z0, pa.getZ(i)); z1 = Math.max(z1, pa.getZ(i)); } }
       cx = cn ? cx / cn : mx0; const cz = z1 > z0 ? (z0 + z1) / 2 : (b0.min.z + b0.max.z) / 2;
       geo.translate(-cx, -b0.min.y, -cz); geo.scale(k0, k0, k0); }
-    const old = src.material;
+    if (this.turns) await behind(this); const old = src.material;
     // a little self-lighting from his own texture softens the low-poly facets under harsh lights
     const skin = skinOf(gltf, old);
     const mat = new THREE.MeshLambertMaterial({ map: skin.map, normalMap: phoneNormal(gltf, old.normalMap), color: 0xe6e6e6, emissive: 0x3a3a3a, emissiveMap: skin.map, side: old.side || THREE.FrontSide });   // (double-sided if the model says so)
@@ -544,7 +551,7 @@ export class Ragdoll {
     // a model with its own skeleton (tools/rig: smooth weights, twist bones): no cutting into pieces, its bones ride on
     // the parts (rig.js). (A piece at a time: measured on a stand-in that reads as this body, and put on in one go at the end, so
     // nothing ever finds this one half done)
-    const rig = rigOf(src); if (rig) { gap = behind(this); if (gap) { await gap; const T = Object.create(this); for (const _ of bindRigSteps(T, rig, geo)) { gap = behind(this); if (gap) await gap; } Object.assign(this, T); useClips(this); } else bindRig(this, rig, geo); this.rigged = true; this.armsToned = !!rig.tone;      /* (tools/rig/armtone.py) */ let geoH = geo; if (!HANDMESH_OFF()) try { const two = hands2On(url) && hands2(this, rig, geo, hands2Pre, { rebuild: this.remakeFingers, url, map: mat.map }); geoH = two || handMesh(this, rig, geo, { rebuild: this.remakeFingers, pre: handsPre && !handsPre.spent ? handsPre : null, url, map: mat.map }); if (geoH !== geo) { SHAPED.set(rig, two ? 2 : SHAPED.get(rig) || 1); if (two) spendHands(hands2Pre); spendHands(handsPre); } } catch (e) { console.warn('handmesh', e); } if (geoH.attributes.color) mat.vertexColors = true;      /* (hands made again: the new skin's own colours, js/hands2.js) */ this.finishModel(geoH, mat, false); if (rig.layers) try { addLayers(this, gltf, src, mat, rig, toFloat); this.states = new TommyStates(this); } catch (e) { console.warn('layers', e); } gap = behind(this, true); if (gap) await gap; { const T = skinTone(this); if (T) { paint.uToneGain.value.fromArray(T.gain); if (T.gainL) paint.uToneGainL.value.fromArray(T.gainL); if (T.gainP) paint.uToneGainP.value.fromArray(T.gainP); } } return; }
+    const rig = rigOf(src); if (rig) { gap = behind(this); if (gap) { await gap; const T = Object.create(this); for (const _ of bindRigSteps(T, rig, geo)) { gap = behind(this); if (gap) await gap; } Object.assign(this, T); useClips(this); if (this.turns) await behind(this); } else bindRig(this, rig, geo); this.rigged = true; this.armsToned = !!rig.tone;      /* (tools/rig/armtone.py) */ let geoH = geo; if (!HANDMESH_OFF()) try { const two = hands2On(url) && hands2(this, rig, geo, hands2Pre, { rebuild: this.remakeFingers, url, map: mat.map }); geoH = two || handMesh(this, rig, geo, { rebuild: this.remakeFingers, pre: handsPre && !handsPre.spent ? handsPre : null, url, map: mat.map }); if (geoH !== geo) { SHAPED.set(rig, two ? 2 : SHAPED.get(rig) || 1); if (two) spendHands(hands2Pre); spendHands(handsPre); } } catch (e) { console.warn('handmesh', e); } if (geoH.attributes.color) mat.vertexColors = true;      /* (hands made again: the new skin's own colours, js/hands2.js) */ this.finishModel(geoH, mat, false); if (rig.layers) try { addLayers(this, gltf, src, mat, rig, toFloat); this.states = new TommyStates(this); } catch (e) { console.warn('layers', e); } gap = behind(this, true); if (gap) await gap; { const T = skinTone(this); if (T) { paint.uToneGain.value.fromArray(T.gain); if (T.gainL) paint.uToneGainL.value.fromArray(T.gainL); if (T.gainP) paint.uToneGainP.value.fromArray(T.gainP); } } return; }
 
     // ---- automatic skinning: weight each vertex by closeness to each bone segment ----
     const pos = geo.attributes.position, n = pos.count;

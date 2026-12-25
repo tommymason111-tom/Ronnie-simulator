@@ -3,7 +3,8 @@
 // (sound.js) and the narrator (lines.js). In a room js/fives/net.js steps it instead, so everybody's on the same match.
 //   ready() (main.js, while the place is being made) then start(g) -> { update(dt), viewCam(), covered, still, dispose() }
 import * as THREE from 'three';
-import { Match, PITCH } from './sim.js';
+import * as SIM from './sim.js';
+import { tick, through, forget } from './net.js';
 import { OPTS, CARDS, cardOf, overall } from './data.js';
 import { makeHud, loadCss, nameOf, COL } from './hud.js';
 import { makeTags } from './tags.js';
@@ -21,6 +22,14 @@ import { count, flush, newGame, rec, news } from '../progress.js';
 import { TROPHIES } from '../trophies.js';
 import { BEHIND } from '../ragdoll.js';
 
+const { Match, PITCH } = SIM;
+// how long each button's held for, in seconds: under TAP it's a tap, its own number's the most there is in it, a shot past `over` goes over the bar. The match's own numbers
+// (js/fives/sim.js HOLD), so what the ring on the button shows is what happens
+export const HOLD = SIM.HOLD || { TAP: 0.18, pass: 0.8, shoot: 0.72, over: 0.95, tackle: 0.7 };
+// who a held PASS would go to now, with these buttons: their slot, or -1 (the match's aimAt; else whoever a tap would find)
+const aimAt = (m, slot, I) => { const r = m.aimAt ? m.aimAt(slot, I) : m.mate(m.men[slot], I.mx, I.mz); return typeof r === 'number' ? r : r ? r.slot : -1; };
+// a second tap of PASS within TWICE ms of the first makes a through ball of it (THRU: what it's sent as, in seconds held); SWAP: the least there is between one change of who you are and the next
+const HOLDS = ['pass', 'shoot', 'tackle'], TWICE = 250, THRU = 0.32, SWAP = 0.6;
 const DT = PITCH.DT, ALL = Object.keys(CARDS), KEY = 'rs_fives', { hypot, min, max, abs, random, floor, ceil } = Math, pick = (l) => l[floor(random() * l.length)];
 const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = floor(random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 let View = null, Net = null, Cup = null, standIn = false; const HELD = 12;
@@ -34,7 +43,7 @@ export function start(g) { return new Fives(g); }
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } };
 const store = (o) => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} };
 const N0 = (v, a, b, d) => (Number.isFinite(+v) ? min(b, max(a, +v)) : d);
-const cleanOpts = (o = {}) => ({ mins: [2, 4, 6].includes(+o.mins) ? +o.mins : OPTS.mins, level: floor(N0(o.level, 0, 3, OPTS.level)), scran: o.scran === undefined ? OPTS.scran : !!+o.scran, daft: o.daft === undefined ? OPTS.daft : !!+o.daft, rush: !!+o.rush, rain: !!+o.rain, dusk: !!+o.dusk, golden: o.golden === undefined ? OPTS.golden : !!+o.golden });
+const cleanOpts = (o = {}) => ({ mins: [2, 4, 6].includes(+o.mins) ? +o.mins : OPTS.mins, level: floor(N0(o.level, 0, 3, OPTS.level)), scran: o.scran === undefined ? OPTS.scran : !!+o.scran, rush: !!+o.rush, rain: !!+o.rain, dusk: !!+o.dusk, golden: o.golden === undefined ? OPTS.golden : !!+o.golden });
 const okFive = (f) => Array.isArray(f) && f.length === 5 && f.every(id => CARDS[id]);
 // who goes in goal: big, stubborn and slow
 const glove = (id) => { const [p, , , , d, e] = cardOf(id).c; return d * 0.6 + e * 0.5 - p * 0.55; };
@@ -42,19 +51,20 @@ const glove = (id) => { const [p, , , , d, e] = cardOf(id).c; return d * 0.6 + e
 // in a room it's the room's own settings that count (js/roomopts.js, the lobby's ROOM OPTIONS): the options screen here shows them and changes them
 // how long after a goal its replay comes on: they've piled in, and whoever scored has done their own one (it starts at 2.3 s)
 const SEEN = 4.2, GOALT = 7;
-const ROOM = { mins: 'fvmin', level: 'fvlev', scran: 'fvscr', daft: 'fvdaft', rush: 'fvrush', rain: 'fvrain', dusk: 'fvsky', golden: 'fvgold' };
+const ROOM = { mins: 'fvmin', level: 'fvlev', scran: 'fvscr', rush: 'fvrush', rain: 'fvrain', dusk: 'fvsky', golden: 'fvgold' };
 
 class Fives {
   constructor(g) { fetchFives();
-    this.g = g; const net = g.net; this.room = !!(net && net.connected && Net); this.saved = load(); this.o = cleanOpts(this.saved.o); this.char = CARDS[net && net.char] ? net.char : 'ronnie';
+    this.g = g; const net = g.net; this.room = !!(net && net.connected && Net); this.saved = load(); if (!this.saved.v) { this.saved.v = 1; if (this.saved.o) delete this.saved.o.scran; }      // (off unless you ask for it since 2.31.505: nothing lands in the middle of a match)
+    this.o = cleanOpts(this.saved.o); this.char = CARDS[net && net.char] ? net.char : 'ronnie';
     this.state = ''; this.t = 0; this.st = 0; this.acc = 0; this.ev = []; this.me = -1; this.side = 0; this.match = null; this.view = null; this.N = null; this.people = new Map(); this.how = 'shuffle'; this.sel = null; this.turn = -1; this.cup = null; this.goals = []; this.covered = true; this.still = true; this.replay = null; this.capAt = 0; this.queue = []; this.caps = this.draft = this.capWas = null; this.toldD = false; this.crewN = 0; this.call = { had: 0, next: 0, look: 0, end: 0, backs: 0, slot: -1 };
     this.cam = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.3, 160); this.cam.position.set(0, 8.5, 12); this.cam.lookAt(0, 0, -3);
-    this.C = { x: 0, y: 0, far: false, sprint: false, last: 0, pass: hold(), shoot: hold(), tackle: 0, skill: 0, sig: 0, kx: 0, ky: 0, keys: new Set() }; this.I = { mx: 0, mz: 0, sprint: 0, pass: 0, shoot: 0, tackle: 0, skill: 0, sig: 0 }; this.map = new Map(); this.own = -1; this.ownT = 0; this.sw = null;
+    this.C = { x: 0, y: 0, far: false, sprint: false, last: 0, pass: hold(), shoot: hold(), tackle: hold(), skill: 0, sig: 0, kx: 0, ky: 0, keys: new Set(), cut: 0, twice: 0, tapAt: -1e9, tapBy: -1, tapHad: false, l1: false }; this.I = { mx: 0, mz: 0, sprint: 0, pass: 0, shoot: 0, tackle: 0, skill: 0, sig: 0, lob: 0, thr: 0, cut: 0 }; this.K = { to: -1, next: -1, held: false, t: 0 }; this.swT = 9; this.ph = ''; this.map = new Map(); this.own = -1; this.ownT = 0; this.sw = null;
     document.body.classList.add('fives'); if (g.touch) g.touch.show(false); g.player.rig.visible = false;
     // (nobody's drawn as themselves walking about: the match has its own people)
     this.mk = net ? net.makeAvatar : null; if (net) { net.makeAvatar = null; for (const p of net.players.values()) if (p.avatar && p.avatar.impVis) p.avatar.impVis(false); }
-    this.hud = makeHud({ down: (k) => this.down(k), up: (k) => this.up(k), stick: (x, y, f) => { const C = this.C; if (f && !C.far) rumble(0.1, 0.2, 40); C.x = x; C.y = y; C.far = f; }, act: (n, v) => this.act(n, v), swipe: (x, y, ms) => this.swipe(x, y, ms), blip: (go) => { initAudio(); sfx(go ? 'ready' : 'tap', null, 0.4); } });
-    this.tags = makeTags(g.scene); this.snd = makeSounds(); this.offs = []; const on = (e, f) => { window.addEventListener(e, f, true); this.offs.push(() => window.removeEventListener(e, f, true)); }; on('keydown', (e) => this.key(e, true)); on('keyup', (e) => this.key(e, false)); on('blur', () => { this.finger = 0; this.letGo(); }); on('resize', () => this.fit()); this.offs.push(onPad((k, d) => this.padKey(k, d))); this.fit();
+    this.hud = makeHud({ hold: HOLD, down: (k) => this.down(k), up: (k) => this.up(k), cut: (k) => this.cut(k), slide: (v) => this.slide(v), stick: (x, y, f) => { const C = this.C; if (f && !C.far) rumble(0.1, 0.2, 40); C.x = x; C.y = y; C.far = f; }, act: (n, v) => this.act(n, v), swipe: (x, y, ms) => this.swipe(x, y, ms), blip: (go) => { initAudio(); sfx(go ? 'ready' : 'tap', null, 0.4); } });
+    this.tags = makeTags(g.scene); this.snd = makeSounds(); this.offs = []; const on = (e, f) => { window.addEventListener(e, f, true); this.offs.push(() => window.removeEventListener(e, f, true)); }; on('keydown', (e) => this.key(e, true)); on('keyup', (e) => this.key(e, false)); on('blur', () => { this.finger = 0; this.letGo(); }); on('visibilitychange', () => { if (document.hidden) { this.letGo(); if (this.N) this.N.rest(); } }); on('resize', () => this.fit()); this.offs.push(onPad((k, d, gone) => this.padKey(k, d, gone))); this.fit();
     this.want = this.pre = null; this.cutT = 0; this.line = Promise.resolve(); BEHIND.rest = this.restFn = (shown, r) => this.rest(r); this.finger = 0; this.fingerT = 0; const now = () => performance.now(), touch = (e) => { this.finger = e.touches.length; this.fingerT = now(); }; for (const k of ['touchstart', 'touchend', 'touchcancel']) on(k, touch); on('pointerdown', () => { this.fingerT = now(); }); on('scroll', () => { this.fingerT = now(); });
     // (in a room the host's sides go round as they're picked, so everybody's phone can get ready for the same ten)
     if (this.room) for (const [k, f] of [['fvP', (q) => this.hint(q)], ['fvHi', (q, p) => { if (this.host && !this.N && p) { this.tellSides(p.id); if (this.caps) this.tellDraft(p.id); } }], ['fvG', (q) => this.hearGoals(q)], ['fvD', (q) => this.hearDraft(q)], ['fvC', (q, p) => this.theirCap(q, p)], ['fvR', (q) => this.hearReplay(q)], ['fvK', (q, p) => { if (p && this.show && q && q.g === this.show.g) this.skipped(p.id); }]]) { const was = net.on[k]; net.on[k] = f; this.offs.push(() => { if (was) net.on[k] = was; else delete net.on[k]; }); }
@@ -193,27 +203,49 @@ class Fives {
   late() { const N = this.N; if (!N || !this.host || this.state !== 'match') return; { const nm = N.info.names; let gone = false; if (nm) nm.forEach((n, s) => { if (n && !N.shirts[s]) { nm[s] = null; gone = true; } }); if (gone) { N.tellAll(); this.told(N.info, N.shirts); } } for (const p of this.folk()) if (!N.shirts.includes(p)) { const c = [0, 1].map(s => N.shirts.slice(s * 5, s * 5 + 5).filter(Boolean).length), s = c[0] <= c[1] ? 0 : 1; let k = -1; for (const q of [s, 1 - s]) { for (let i = 1; i < 5; i++) if (!N.shirts[q * 5 + i]) { k = q * 5 + i; break; } if (k >= 0) break; } if (k < 0) return; const nm = N.info.names || (N.info.names = new Array(10).fill(null)); nm[k] = this.nickOf(p); N.wear(k, p); this.shirts = N.shirts; this.told(N.info, N.shirts); return; } }
 
   // ---------------------------------------------------------------- the buttons
-  down(k) { const C = this.C; initAudio(); if (this.state !== 'match') return;
-    if (k === 'pass' && this.canSwitch()) { this.nextMan(); this.C.pass.off = true; return; } if (k === 'pass' || k === 'shoot') { C[k].on = true; C[k].t = 0; C[k].rel = false; C[k].off = false; if (k === 'shoot') this.hud.power(true); }
-    else if (k === 'tackle') { if (this.hasBall()) C.skill = 2; else C.tackle = 2; } else if (k === 'skill' || k === 'sig') C[k] = 2;
+  // PASS, SHOOT and TACKLE are held and let go (`lob` is PASS with the lob already on it: a key and a button of its own); the rest are a press. With the ball TACKLE's a SKILL
+  down(k) { const C = this.C, lob = k === 'lob' ? 1 : 0; initAudio(); if (this.state !== 'match') return; if (lob) k = 'pass';
+    if (k === 'pass') { if (lob && C.pass.on && !C.pass.off) { C.pass.lob = 1; return; }
+      // (the second of two quick taps. The first went when it was let go, so this one turns it: js/fives/net.js through. Still waiting for the ball? Then it's what they'll do with it first time)
+      let thr = 0; if (!lob && performance.now() - C.tapAt < TWICE) { C.tapAt = -1e9; if (C.pass.rel || C.tapHad) { C.twice = 2; return; } thr = 1; }
+      if (this.canSwitch()) { this.nextMan(); C.pass = hold(); C.pass.on = C.pass.off = true; return; } C.pass = hold(); C.pass.on = true; C.pass.lob = lob; C.pass.thr = thr; }
+    else if (k === 'shoot') { C.shoot = hold(); C.shoot.on = true; }
+    else if (k === 'tackle') { if (this.hasBall()) C.skill = 2; else { C.tackle = hold(); C.tackle.on = true; } } else if (k === 'skill' || k === 'sig') C[k] = 2;
     else if (k === 'sprint') { const n = performance.now(); if (n - C.last < 320 && this.hasBall()) C.skill = 2; C.last = n; C.sprint = !C.sprint; } }
-  up(k) { const C = this.C; if (k === 'pass' || k === 'shoot') { if (C[k].on && !C[k].off) C[k].rel = true; C[k].on = false; C[k].off = false; if (k === 'shoot') this.hud.power(false); } }
-  letGo() { const C = this.C; C.keys.clear(); C.kx = C.ky = 0; C.x = C.y = 0; C.sprint = C.far = C.kSprint = C.pSprint = false; C.pass = hold(); C.shoot = hold(); C.tackle = C.skill = C.sig = 0; this.hud && this.hud.power(false); }
+  up(k) { const C = this.C; if (k === 'lob') k = 'pass'; const h = C[k]; if (!HOLDS.includes(k)) return; if (h.on && !h.off) { h.rel = true; if (k === 'pass') { if (h.thr) h.t = max(h.t, THRU); else if (!h.lob && h.t < HOLD.TAP) { C.tapAt = performance.now(); C.tapBy = this.me; C.tapHad = this.hasBall(); } } } h.on = h.off = false; }
+  // (a thumb slid up while it's holding PASS: a lob. Back down: not)
+  slide(v) { const h = this.C.pass; if (h.on && !h.off) h.lob = v ? 1 : 0; }
+  // a hold that isn't let go but cut short (the touch taken away, the page put out of sight, paused, the whistle, somebody else to be): forgotten here, and the match told
+  // to forget it (I.cut), or it'd take it for being let go and kick, or dive in. k: just that button
+  cut(k) { const C = this.C; for (const q of k ? [k] : HOLDS) C[q] = hold(); C.cut = 1; if (!k || k === 'pass') { C.twice = 0; C.tapAt = -1e9; } this.rings(); }
+  letGo() { const C = this.C; C.keys.clear(); C.kx = C.ky = 0; C.x = C.y = 0; C.sprint = C.far = C.kSprint = C.pSprint = C.l1 = false; C.skill = C.sig = 0; this.cut(); if (this.hud) this.hud.drop(); }
+  rings() { if (this.hud) for (const k of HOLDS) { const h = this.C[k]; this.hud.ring(k, h.on && !h.off ? h.t : 0); } }
+  // (SPRINT isn't one of them: R2 or Shift can be held all match)
+  get holding() { const C = this.C; return HOLDS.some(k => C[k].on || C[k].rel) || C.twice > 0; }
   hasBall() { const m = this.match; return !!m && this.me >= 0 && m.ball.owner === this.me; }
-  canSwitch() { const m = this.match; if (!m || this.room || m.phase !== 'play' || m.ball.owner < 0) return false; const o = m.men[m.ball.owner]; return !!o && o.side !== this.side; }
-  nextMan() { const m = this.match; let b = -1, t = 1e9; for (const q of m.men) if (q.side === this.side && !q.keeper && !q.out && q.slot !== this.me && (q.tm || 9) < t) { t = q.tm || 9; b = q.slot; } if (b >= 0) { this.own = b; this.ownT = 1.4; this.wear(b); sfx('tick', null, 0.4); } }
+  // PASS picks another of yours while it's theirs: at somebody's feet, or on its way from one of them to another
+  canSwitch() { const m = this.match; if (!m || this.room || m.phase !== 'play') return false; const b = m.ball.owner, o = m.men[b >= 0 ? b : b === -1 ? m.aim : -1]; return !!o && o.side !== this.side; }
+  // who that'd be: the nearest to it but you. (Whoever's marked stays marked unless somebody's clearly nearer, and it's always whoever's marked that you get)
+  next() { const m = this.match; let b = -1, t = 1e9; for (const q of m.men) if (q.side === this.side && !q.keeper && !q.out && q.slot !== this.me) { const v = (q.tm || 9) - (q.slot === this.K.next ? 0.35 : 0); if (v < t) { t = v; b = q.slot; } } return b; }
+  nextMan() { const b = this.next(); if (b >= 0) { this.own = b; this.ownT = 1.4; this.wear(b); sfx('tick', null, 0.4); } }
+  // what's marked on the grass (view.js): who a pass is going to, asked ten times a second, lit up once it's a held one; and who you'd be next
+  marks(dt) { const K = this.K, h = this.C.pass, got = this.hasBall() && this.match.phase === 'play'; K.next = this.canSwitch() ? this.next() : -1; K.held = got && h.on && !h.off && h.t >= HOLD.TAP; if (!got) { K.to = -1; K.t = 0; } else if ((K.t -= dt) <= 0) { K.t = K.held ? 0 : 0.1; K.to = aimAt(this.match, this.me, this.I); } return K; }
   // you're somebody else now: whatever the last one was in the middle of holding is forgotten
-  wear(s) { if (s === this.me) return; const m = this.match, o = this.me >= 0 ? m.men[this.me] : null; if (o && !this.room) { o.hs = o.hp = 0; o.ht = o.hk = o.hg = 0; } this.me = s; if (s >= 0) this.side = s >= 5 ? 1 : 0; }
-  key(e, d) { if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName) || this.state === '' || document.body.classList.contains('paused')) return; const K = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', KeyJ: 'pass', Space: 'pass', KeyK: 'shoot', KeyL: 'tackle', KeyI: 'sig', KeyU: 'skill', ShiftLeft: 'sprint', ShiftRight: 'sprint' }[e.code]; if (!K || this.state !== 'match') return; e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat) return; const C = this.C;
-    if (K.length === 1) { d ? C.keys.add(K) : C.keys.delete(K); C.kx = (C.keys.has('r') ? 1 : 0) - (C.keys.has('l') ? 1 : 0); C.ky = (C.keys.has('u') ? 1 : 0) - (C.keys.has('d') ? 1 : 0); return; } this.hud.press(K, d); if (K === 'sprint') { this.sprintOn(d); C.kSprint = d; return; } d ? this.down(K) : this.up(K); if (d && K === 'pass' && this.waiting4()) this.skip(); }
+  wear(s) { if (s === this.me) return; const m = this.match, o = this.me >= 0 ? m.men[this.me] : null; if (o && !this.room) { forget(o); o.hk = o.hg = 0; } { const T = this.C, two = [T.twice, T.tapAt]; this.cut(); [T.twice, T.tapAt] = two; } this.swT = 0; this.me = s; if (s >= 0) this.side = s >= 5 ? 1 : 0; }
+  key(e, d) { if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName) || this.state === '' || document.body.classList.contains('paused')) return; const K = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', KeyJ: 'pass', Space: 'pass', KeyK: 'shoot', KeyL: 'tackle', KeyO: 'lob', KeyI: 'sig', KeyU: 'skill', ShiftLeft: 'sprint', ShiftRight: 'sprint' }[e.code]; if (!K || this.state !== 'match') return; e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat) return; const C = this.C;
+    if (K.length === 1) { d ? C.keys.add(K) : C.keys.delete(K); C.kx = (C.keys.has('r') ? 1 : 0) - (C.keys.has('l') ? 1 : 0); C.ky = (C.keys.has('u') ? 1 : 0) - (C.keys.has('d') ? 1 : 0); return; } this.hud.press(K === 'lob' ? 'pass' : K, d); if (K === 'sprint') { this.sprintOn(d); C.kSprint = d; return; } d ? this.down(K) : this.up(K); if (d && K === 'pass' && this.waiting4()) this.skip(); }
   // the pause menu, worked with the controller. (On your own nothing moves on while it's up, so main.js has it read here instead)
   padPause(k) { const R = document.getElementById('pause'), at = [...R.querySelectorAll('.pback')].find(b => b.offsetWidth), on = document.getElementById('pause-resume'); if (k === 'start') on.click(); else padMenu(R, k, () => (at || on).click(), '#pause-resume'); }
-  resting() { const p = readPad(); this.padSeen(p); if (p) { const d = padDir(); if (d) this.padPause(d); } }
+  resting() { this.hush(true); const p = readPad(); this.padSeen(p); if (p) { const d = padDir(); if (d) this.padPause(d); } }
+  // (paused: whatever was held is let go, once)
+  hush(q) { if (q && !this.quiet) this.letGo(); this.quiet = q; }
   // whose buttons are up: the controller's from when it's used, till somebody touches the screen or it goes
   padSeen(p) { const k = p && p.used > this.fingerT ? p.kind : ''; this.hud.pad(k); if (this.padB !== !!k) { this.padB = !!k; document.body.classList.toggle('padnav', !!k); } }
   sprintOn(d) { const C = this.C; if (d) { const n = performance.now(); if (n - C.last < 320 && this.hasBall()) C.skill = 2; C.last = n; } }
-  padKey(k, d) { if (document.body.classList.contains('paused')) { if (d) this.padPause(k); return; } if (k === 'start') { if (d) this.g.pause(); return; } if (this.hud.scr) { if (d) this.hud.nav(k); return; } if (this.state !== 'match') return; if (d && this.waiting4() && (k === 'a' || k === 'b')) { this.skip(); return; }
-    const C = this.C; if (k === 'a') { this.hud.press('pass', d); d ? this.down('pass') : this.up('pass'); } else if (k === 'b') { this.hud.press('shoot', d); d ? this.down('shoot') : this.up('shoot'); } else if (k === 'x') { this.hud.press('tackle', d); if (d) this.down('tackle'); } else if (k === 'y') { if (d) { C.pass.on = false; C.pass.rel = true; C.pass.t = 0.32; } } else if (k === 'l1') { if (d && !this.room) this.nextMan(); } else if (k === 'r1') { this.hud.press('sig', d); if (d) this.down('sig'); } else if (k === 'l2') { if (d) C.skill = 2; } else if (k === 'r2') { this.hud.press('sprint', d); this.sprintOn(d); C.pSprint = d; } }
+  padKey(k, d, gone) { if (gone) { this.letGo(); return; } if (document.body.classList.contains('paused')) { if (d) this.padPause(k); return; } if (k === 'start') { if (d) this.g.pause(); return; } if (this.hud.scr) { if (d) this.hud.nav(k); return; } if (this.state !== 'match') return; if (d && this.waiting4() && (k === 'a' || k === 'b')) { this.skip(); return; }
+    const C = this.C; if (k === 'a') { this.hud.press('pass', d); d ? this.down('pass') : this.up('pass'); } else if (k === 'b') { this.hud.press('shoot', d); d ? this.down('shoot') : this.up('shoot'); } else if (k === 'x') { this.hud.press('tackle', d); d ? this.down('tackle') : this.up('tackle'); } else if (k === 'y') { if (d) { C.pass = hold(); C.pass.rel = true; C.pass.t = THRU; C.pass.thr = 1; } }
+    // (L1: a lob if it's yours or on its way to you, or else somebody else)
+    else if (k === 'l1') { if (d ? this.hasBall() || this.match.aim === this.me : C.l1) { C.l1 = d; this.hud.press('pass', d); d ? this.down('lob') : this.up('lob'); } else if (d && !this.room) this.nextMan(); } else if (k === 'r1') { this.hud.press('sig', d); if (d) this.down('sig'); } else if (k === 'l2') { if (d) C.skill = 2; } else if (k === 'r2') { this.hud.press('sprint', d); this.sprintOn(d); C.pSprint = d; } }
   // a swipe: a penalty (across: where, how far: how hard), or a dive. Any other time it's a tap to get on with it
   swipe(dx, dy, ms) { const m = this.match; if (!m) return; if (m.phase === 'pens') { const p = m.pen; if (abs(dx) + abs(dy) < 0.04) return; if (p.tk === this.me) { if (p.state === 'aim') this.sw = { x: max(-1, min(1, dx * 3.2)), t: 0.3 + min(0.55, max(0, dy) * 1.5) + (ms < 130 ? 0.12 : 0), n: 0 }; } else this.sw = { x: abs(dx) < 0.07 ? 0 : Math.sign(dx), t: 0, n: 0 }; return; } this.skip(); }
   // when the crowd keeps time (js/fives/sound.js beat): 1 the ball's been up one end a while, the last of a close one, a goal of yours, the cup; 2 the shoot-out, NEXT GOAL WINS
@@ -226,17 +258,24 @@ class Fives {
   // this step's buttons, as the match wants them (the way you see the pitch turned into the way it lies)
   input() {
     const C = this.C, I = this.I, p = this.padNow, s = this.side ? -1 : 1, m = this.match; let x = C.x, y = C.y; if (C.kx || C.ky) { const l = hypot(C.kx, C.ky); x = C.kx / l; y = C.ky / l; } if (p) { const b = p.b, dx = (b.right ? 1 : 0) - (b.left ? 1 : 0), dy = (b.up ? 1 : 0) - (b.down ? 1 : 0); if (p.lx || p.ly) { x = p.lx; y = -p.ly; } else if (dx || dy) { const l = hypot(dx, dy); x = dx / l; y = dy / l; } }
-    if (this.quiet) { I.mx = I.mz = I.sprint = I.pass = I.shoot = I.tackle = I.skill = I.sig = 0; return I; }
+    I.lob = I.thr = 0; I.cut = C.cut; C.cut = 0; if (this.quiet) { I.mx = I.mz = I.sprint = I.pass = I.shoot = I.tackle = I.skill = I.sig = 0; I.cut = 1; return I; }
     if (!x && !y && !C.x && !C.y) C.sprint = false; I.sprint = C.sprint || C.far || C.kSprint || C.pSprint ? 1 : 0;
-    for (const k of ['pass', 'shoot']) { const h = C[k]; if (h.on) { h.t += DT; I[k] = h.t; } else if (h.rel) { if (h.t < DT) { h.t = 0.05; I[k] = 0.05; } else if (h.rel === true) { I[k] = h.t; h.rel = 1; } else { I[k] = 0; h.t = 0; h.rel = false; } } else I[k] = 0; }
-    for (const k of ['tackle', 'skill', 'sig']) { I[k] = C[k] === 2 ? 1 : 0; if (C[k]) C[k]--; }
+    // (won it, or lost it, with the button for the other thing held: that's done with, without anything coming of it)
+    if (C.tackle.on && this.hasBall()) { this.cut('tackle'); I.cut = 1; } if (C.pass.on && !C.pass.off && this.canSwitch()) { this.cut('pass'); C.pass.on = C.pass.off = true; I.cut = 1; }
+    const went = C.pass.on || C.pass.rel; for (const k of HOLDS) { const h = C[k]; if (h.on && !h.off) { h.t += DT; I[k] = h.t; } else if (h.rel) { if (h.t < DT) { h.t = 0.05; I[k] = 0.05; } else if (h.rel === true) { I[k] = h.t; h.rel = 1; } else { I[k] = 0; h.t = 0; h.rel = false; } } else I[k] = 0; }
+    // (what kind of pass goes with it all the way, the step it's let go in too)
+    if (went && !C.pass.off) { I.lob = C.pass.lob; I.thr = C.pass.thr; if (!C.pass.on && !C.pass.rel) C.pass.lob = C.pass.thr = 0; } else if (C.twice) { if (C.tapBy === this.me) I.thr = 1; else if (C.twice === 2 && C.tapBy >= 0) through(m, C.tapBy, I); C.twice--; }
+    for (const k of ['skill', 'sig']) { I[k] = C[k] === 2 ? 1 : 0; if (C[k]) C[k]--; }
     if (m.phase === 'pens' && this.sw) { const w = this.sw; x = w.x; y = 0; if (m.pen.tk === this.me && w.t) { I.shoot = w.n++ ? 0 : w.t; if (w.n > 3) this.sw = null; } else if (m.pen.state === 'done') this.sw = null; }
-    I.mx = x * s; I.mz = -y * s; return I;
+    I.mx = x * s; I.mz = -y * s;
+    // (the step a hold's let go in, they're still pushing the way they were while it was held: thumbs come off together, and it has to go to whoever was lit up)
+    if (C.pass.on || C.shoot.on) { C.ux = I.mx; C.uz = I.mz; C.aimed = true; } else if (C.aimed && (I.pass || I.shoot)) { I.mx = C.ux; I.mz = C.uz; } else C.aimed = false;
+    return I;
   }
 
   // ---------------------------------------------------------------- every frame
   update(dt) {
-    this.t += dt; this.st += dt; const p = this.padNow = readPad(), H = this.hud; this.padSeen(p); this.quiet = document.body.classList.contains('paused'); if (p && (this.quiet || H.scr)) { const d = padDir(); if (d) this.quiet ? this.padPause(d) : H.nav(d); }
+    this.t += dt; this.st += dt; const p = this.padNow = readPad(), H = this.hud; this.padSeen(p); this.hush(document.body.classList.contains('paused')); if (p && (this.quiet || H.scr)) { const d = padDir(); if (d) this.quiet ? this.padPause(d) : H.nav(d); }
     if (this.state === 'pick') { if (this.room) { if (!this.g.net.host) { this.join(); return; } if (this.tellAt && this.t > this.tellAt) this.tellSides(); if ((this.lt = (this.lt || 0) + dt) > 1) { this.lt = 0; this.crew(); } } if (this.turn === 1 && this.t > this.pickAt) this.theirPick(); this.ahead(); return; } if (this.state === 'wait' || this.state === 'cup') { this.ahead(); return; }
     if (this.state === 'line') { this.prepare(); if (this.ready_) { H.lineReady('KICK OFF'); if (this.st > (this.first ? 3.4 : 2.2)) this.kickOff(); } return; }
     if (this.state !== 'match' && this.state !== 'half' && this.state !== 'full') return; const m = this.match; if (!m) return; const shown = !(this.state === 'full' && this.covered); if (!shown) this.ahead();
@@ -245,10 +284,14 @@ class Fives {
     if (this.state === 'half' && this.st > (this.room ? 4 : 12)) { if (!this.room) m.skip(); this.toPlay(); }
     if (!hold_) { this.acc = min(this.acc + dt, DT * 4); while (this.acc >= DT) { this.acc -= DT; this.one(E); } }
     if ((this.show || this.replay) && (m.phase !== 'goal' || this.state !== 'match')) this.shown();
-    if (this.replay) this.tickReplay(dt); else if (shown && this.view) { this.view.update(dt, m, this.me); if (E.length && this.view.events) this.view.events(E); }
+    if (this.replay) this.tickReplay(dt); else if (shown && this.view) { this.view.update(dt, m, this.me, this.marks(dt)); if (E.length && this.view.events) this.view.events(E); }
     for (let i = 0; i < E.length; i++) { if (this.touched) try { this.mine(E[i]); } catch (e) { console.warn('fives numbers', e); } this.on(E[i]); } if (this.replayAt && (m.phase !== 'goal' || m.pt > this.replayAt)) { this.replayAt = 0; this.startReplay(); } this.page(dt); }
-  one(E) { const m = this.match; if (!this.room) { if (this.ownT > 0) this.ownT -= DT; const b = m.best(this.side, this.me), o = m.ball.owner, ours = m.phase !== 'play' || (o >= 0 && m.men[o].side === this.side) || m.aim === b; if (ours || this.ownT <= 0 || m.men[this.own].out) { this.ownT = 0; this.wear(b); } } else if (this.N.me !== this.me) { this.wear(this.N.me); }
-    let L; if (this.room) L = this.N.step(this.me >= 0 ? this.input() : null); else { this.map.clear(); if (this.me >= 0) this.map.set(this.me, this.input()); L = m.step(DT, this.map); } for (const e of L) E.push(e); }
+  // (the whistle, a goal, the bell: a hold that was on in play is over. On your own you're whoever's best placed: never twice in SWAP seconds, never with a button held, unless you've been
+  // sent off; anything but play has its own man. PASS's pick is yours for a bit whoever's nearer)
+  one(E) { const m = this.match; if (m.phase !== this.ph) { if (this.ph === 'play') this.cut(); this.ph = m.phase; } this.swT += DT;
+    if (!this.room) { if (this.ownT > 0) this.ownT -= DT; const b = m.best(this.side, this.me), o = m.ball.owner, ours = m.phase !== 'play' || (o >= 0 && m.men[o].side === this.side) || m.aim === b, w = m.men[this.me], must = m.phase !== 'play' || !w || w.out > 0;
+      if ((ours || this.ownT <= 0 || m.men[this.own].out) && (b === this.me || must || (this.swT >= SWAP && !this.holding))) { this.ownT = 0; this.wear(b); } } else if (this.N.me !== this.me) { this.wear(this.N.me); }
+    let L; if (this.room) L = this.N.step(this.me >= 0 ? this.input() : null); else { this.map.clear(); if (this.me >= 0) this.map.set(this.me, this.input()); L = tick(m, this.map); } for (const e of L) E.push(e); }
   // your mates shout for it while you've got it (js/fives/shout.js): since when you've had it, when the next one may be, when this one's name goes back up
   calling(m) {
     const C = this.call, t = this.t; if (C.end && (t > C.end || m.phase !== 'play' || this.me === C.slot)) { C.end = 0; this.tags.say(-1); }
@@ -259,9 +302,9 @@ class Fives {
     const m = this.match, H = this.hud, w = this.me >= 0 ? m.men[this.me] : null, b = m.ball, pens = m.phase === 'pens'; H.score(m.score[0], m.score[1]); const len = m.half === 3 ? 60 : m.len, left = len - m.clock;
     H.clock(pens ? 0 : max(0, left), pens ? 'PENS' : left <= 0 && m.phase === 'play' && m.half < 3 ? 'ADDED' : ['1ST', '2ND', 'GOLDEN'][m.half - 1], m.half === 2 && left < 15);
     if (this.state === 'match') { const wait = this.waiting4(); H.mode(pens ? 'pens' : wait || !w ? 'watch' : 'play', pens ? (m.pen.tk === this.me ? (m.pen.state === 'aim' ? 'SWIPE UP TO SHOOT' : 'GET READY') : w && w.slot === (1 - m.pen.at) * 5 ? 'SWIPE LEFT OR RIGHT TO DIVE' : '') : wait && !this.room ? 'TAP TO SKIP' : wait && this.show ? this.show.hint : !w ? 'WATCHING: YOU\'RE ON NEXT' : ''); } H.pens(pens ? m.pen : null, this.side);
-    if (w) { const o = b.owner, ball = o === this.me; H.btns({ ball, loose: o < 0, sw: this.canSwitch(), move: cardOf(w.id).sig[0], m: w.sig > 0 ? w.sig / w.sl : w.meter, tired: w.stam < 0.15, sprint: this.C.sprint || this.C.far || this.C.kSprint || this.C.pSprint }); }
+    if (w) { const o = b.owner, ball = o === this.me; H.btns({ ball, loose: o < 0, sw: this.canSwitch(), move: cardOf(w.id).sig[0], m: w.sig > 0 ? w.sig / w.sl : w.meter, tired: w.stam < 0.15, sprint: this.C.sprint || this.C.far || this.C.kSprint || this.C.pSprint, lob: this.C.pass.on && this.C.pass.lob }); this.rings(); }
     this.calling(m); this.tags.names(m.men.map((q, i) => (this.info_.names && this.info_.names[i]) || nameOf(q.id)), COL, this.me); this.tags.move(m, this.me, !this.covered && !this.replay && m.phase !== 'full', this.tall, this.cam, dt, m.phase === 'goal' ? (this.goals.length ? this.goals[this.goals.length - 1].slot : -1) : -1, H.head, H.keep); this.snd.beat(this.clapping(m, dt)); this.snd.crowd(this.covered ? 0.15 : 0.28 + (abs(b.z) > 8 ? 0.25 : 0) + (m.phase === 'goal' ? 0.3 : 0));
-    if (this.lifting && this.state === 'match' && this.t > this.cheerAt) { this.cheerAt = this.t + 2.2; this.snd.play('cheer', null, 0.8); } if (this.litAt && this.t > this.litAt) { this.litAt = 0; if (this.cage) this.cage.lights(true); } if (this.cage) this.cage.score(m.score[0], m.score[1], pens ? 'PENS' : max(0, left));
+    if (this.lifting && this.state === 'match' && this.t > this.cheerAt) { this.cheerAt = this.t + 2.2; this.snd.play('cheer', null, 0.8); } if (this.cage) this.cage.score(m.score[0], m.score[1], pens ? 'PENS' : max(0, left));
     if (!this.warned && m.half === 2 && left < 60 && m.len > 80) { this.warned = true; this.say('late'); }
     if (this.state === 'match' && m.phase === 'full' && this.st0 && this.t - this.st0 > (this.lifting ? 9 : 3.4)) this.toFull(); }
   tall = (i) => { const m = this.match.men[i], v = this.view; return m.act === 'fall' || m.act === 'slide' || m.act === 'dive' ? 0.9 : v && v.headY ? v.headY(i) : this.cast && this.cast[i] ? (this.cast[i].c.rag ? this.cast[i].c.rag.height : 1.75) : 1.85; };
@@ -285,7 +328,7 @@ class Fives {
       case 'out': if (e.gone) S.play('fence', null, 0.6); break; case 'scran': H.msg('SCRAN!', { pie: 'a pie', burger: 'a burger', can: 'a can' }[e.kind] + ' over the fence', 'food', 1.6, 2); this.say('scran', 0.5); break;
       case 'eat': S.play('ooh', null, 0.3); sfx('chomp', null, 0.6); if (ours) H.msg({ pie: 'PIE EATEN', burger: 'BURGER EATEN', can: 'CAN DOWN' }[e.kind] || 'EATEN', `${n} <i>${e.kind === 'can' ? 'quicker for a bit' : 'harder shot, slower legs'}</i>`, 'food', 1.6, 2); this.say('eat', 0.4); break;
       case 'sig': H.msg(cardOf(m.men[e.slot].id).sig[0], n, 'sig', 1.7, 4); sfx('powerup', null, 0.5); this.say('sig', 0.35); if (mine) rumble(0.6, 1, 260); break; case 'slip': if (mine) H.msg('SLIPPED!', '', 'bad', 1, 1); break;
-      case 'daft': { const D = { dogs: ['THE DOGS ARE ON!', 'dogs'], lights: ['WHO HAD THE METER?', 'lights'], heads: ['BIG HEADS!', 'heads'], fetch: ['OVER THE FENCE', ''] }[e.what]; if (D) { H.msg(D[0], e.what === 'fetch' && n ? n + ' <i>has gone to get it</i>' : '', 'food', 2, 4); if (D[1]) this.say(D[1]); } if (e.what === 'lights' && this.cage) { this.cage.lights(false); this.litAt = this.t + 9; } break; }
+      case 'daft': if (e.what === 'fetch') H.msg('OVER THE FENCE', '', 'food', 2, 4); break;
       case 'half': S.play('whistle', null, 1); this.toHalf(); break; case 'golden': this.capAt = 0; this.goldAt = max(0, ceil((m.clock - m.len) * 45 / m.len)); H.msg('NEXT GOAL WINS', '', 'card', 2.4, 8); S.play('whistle'); this.say('winner'); break; case 'pens': this.capAt = 0; H.msg('PENALTIES', '', 'card', 2, 8); S.play('whistle3'); this.say('pens'); this.sw = null; break;
       case 'pentake': this.sw = null; H.msg(this.who(e.slot), 'to take', 'info', 1.5, 3); break; case 'penres': H.msg(e.in ? 'SCORED!' : 'NO!', this.who(e.slot), e.in === ours ? 'good' : 'bad', 1.3, 6); S.play(e.in ? 'net' : 'thump'); S.play(e.in === ours ? 'cheer' : 'groan', null, 0.7); break;
       case 'full': S.play('whistle3', null, 1); this.done = { won: e.won, score: e.score, marks: e.marks, motm: e.motm, pens: e.pens }; this.tellGoals(); this.st0 = this.t; this.capAt = 0; { const w = e.won === this.side; H.msg('FULL TIME', e.won < 0 ? 'honours even' : w || this.me < 0 ? 'get in!' : 'unlucky', e.won < 0 ? 'info' : w ? 'good' : 'bad', 3, 9); S.play(w || this.me < 0 ? 'cheer' : 'groan'); this.lifting = !!(this.cup && w && this.cup.round === 2); if (this.lifting) this.lift(); this.say(this.lifting ? 'cup' : e.won < 0 ? 'drew' : w ? 'won' : this.cup ? 'cupout' : 'lost'); this.count(); } break;
@@ -328,5 +371,5 @@ class Fives {
 }
 // when a goal went in, as a football match says it: a half's 45 minutes whatever length was picked, then what's added on, and NEXT GOAL WINS after all that
 function minute(half, clock, len, late) { const n = max(1, ceil(clock * 45 / len)), b = half === 1 ? 0 : 45; return half === 3 ? `90+${late + max(1, ceil(clock / 4))}'` : n > 45 ? `${b + 45}+${n - 45}'` : `${b + n}'`; }
-function hold() { return { on: false, t: 0, rel: false, off: false }; }
+function hold() { return { on: false, t: 0, rel: false, off: false, lob: 0, thr: 0 }; }
 const buzz = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };

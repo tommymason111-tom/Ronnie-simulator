@@ -5,7 +5,7 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 - Code map: `docs/WHERE.md` (grep it).
 - Live branch: `claude/ronnie-webxr-quest-x7q4x5`.
 
-**Last updated:** 2026-12-24. **Live:** 2.31.503 (S&D gives back the last game's food; 5-a-side: falls and getting up on the grass, what they hold in their moves drawn, the kick waits for the card, the ref in the picture, the walk to the sin bin, three skills drawn, captains, skills, walls, balls over the fence, the scran, the dogs, big heads and the cup lift drawn, goal replays in a room, the crowd at the fence and a ref; in a room, VOICE and CHAT clear of the score, typed lines shown; new-look gun camos with raised bits and a page showing one on every gun; 5-a-side, a first version, with dusk and its own room options: docs/fives.md; trophies, earned gun camos, signing in by username, 66 idles, new emotes, no more waiting on the graphics chip going into a game; the owner's 24 December list: `docs/wiki/requests-2026-12-24.md` has every item ticked off as it goes).
+**Last updated:** 2026-12-25. **Live:** 2.31.508 (every menu page opens with its pictures there; the title faster on 4G).
 
 ## The light plan, from 2026-12-23 (owner: "light, smooth and quick to test, with NO visible quality loss"; side branch `claude/light`)
 Pub, free roam, 2 players, emulated iPhone (`QM=load|frame node tests/run.mjs quickmem`). All SIMULATED.

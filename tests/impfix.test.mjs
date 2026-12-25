@@ -16,6 +16,8 @@
 //   9 ghosts can't fix a sabotage; someone who joins mid-game joins the faithful with jobs; the fake players report bodies,
 //     sabotage, fix the lights and use the trapdoors; a game of three: the imposter has to get both; the jobs dealt grow
 //     with the room.
+//   10 the role card's five seconds go by the clock, with no frame drawn; 11 a phone that missed the deal, or never got its
+//     role, asks again, and a new host gives none out till it knows who's who (the real thing, two phones: mpcatchup.test.mjs).
 import fs from 'fs';
 import { launch, newPage, sleep, checker } from './lib/game.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';
@@ -38,7 +40,7 @@ export default async function () {
     await ev(() => { document.querySelector('.scene[data-id="pub"]').click(); document.querySelector('.screen[data-s="place"] .bigbtn').click(); }); await sleep(500);
     await ev(() => { const f = document.querySelector('.flip[data-id="roam"]'); f && f.click(); document.querySelector('.screen[data-s="mode"] .bigbtn').click(); }); await sleep(500);
     await ev(() => document.getElementById('go').click());
-    await p.waitForFunction(() => { const st = document.getElementById('start'), inGame = window.RS && document.body.classList.contains('ready') && st && st.classList.contains('gone');
+    await p.waitForFunction(() => { const st = document.getElementById('start'), inGame = window.RS && document.body.classList.contains('ready') && st && st.classList.contains('gone') && !RS.G.firstHeld;      // (its first frame drawn: till then the loading screen's over PLAY, nobody can tap it, and nothing in the game moves: up to 30 s on a slow machine)
       if (inGame) { const bt = document.querySelector('#play-flat'); if (bt && bt.offsetParent) bt.click(); } return inGame && !RS.player.menuLock; }, null, { timeout: 240000, polling: 700 });
     await ev(() => RS.newGame('imposter2'));
     await p.waitForFunction(() => window.RS && RS.director.imposter, null, { timeout: 120000, polling: 500 }); await sleep(3000);
@@ -53,14 +55,23 @@ export default async function () {
     ok(() => deal.n === 2 && Math.abs(deal.cdA - deal.cdMe - 6) < 0.01, `4: the two imposters' first kills aren't 6s apart: ${JSON.stringify(deal)}`);
     const cds = await ev(() => { const I = RS.director.imposter, A = window.__fakes.bots[0]; return { me: I.killCD, host: I.H.killCD.get(I.me), A: A.im && A.im.killCD, hostA: I.H.killCD.get(A.id) }; });
     ok(() => Math.abs(cds.me - cds.host) < 1 && Math.abs(cds.A - cds.hostA) < 1, `5: an imposter's kill cooldown on its own phone isn't the referee's: ${JSON.stringify(cds)}`);
+    // ---- 10: the role card's five seconds go by the clock: not one frame reaches the game here, and it's still over in time
+    const clock = await ev(async () => { const I = RS.director.imposter, t0 = performance.now(); I.introT = 5; let n = 0; I.update = () => { n++; }; while (I.phase === 'intro' && performance.now() - t0 < 9000) await new Promise(r => setTimeout(r, 100));
+      const r = { phase: I.phase, s: Math.round((performance.now() - t0) / 100) / 10, held: n }; delete I.update; return r; });
+    ok(() => clock.phase === 'play' && clock.s > 3.9 && clock.s < 8, `10: the role card (5s) waits for frames, not the clock: ${JSON.stringify(clock)}`);
+    // (and a phone still behind its loading screen when the deal comes sees the whole of it once that's gone)
+    const held = await ev(async () => { const I = RS.director.imposter, G = RS.G, t0 = performance.now(), at = I.phase; I.phase = 'intro'; I.introT = 1; I.introAt = performance.now() / 1000; I.update = () => {}; clearInterval(I.introI); I.introI = setInterval(() => I.introTick(0), 250); G.firstHeld = true; await new Promise(r => setTimeout(r, 2500));
+      const under = I.phase; G.firstHeld = false; while (I.phase === 'intro' && performance.now() - t0 < 8000) await new Promise(r => setTimeout(r, 100)); const r = { at, under, then: I.phase, s: Math.round((performance.now() - t0) / 100) / 10 }; delete I.update; return r; });
+    ok(() => held.under === 'intro' && held.then === 'play' && held.s < 6, `10: the role card ran out behind the loading screen, or never ended after it: ${JSON.stringify(held)}`);
     await ev(() => { RS.director.imposter.introT = 0.01; });
-    await p.waitForFunction(() => RS.director.imposter.phase === 'play', null, { timeout: 20000 }).catch(() => {});
+    await p.waitForFunction(() => { const I = RS.director.imposter; return I.phase === 'play' && !I.introOver; }, null, { timeout: 20000 }).catch(() => {});
 
     // ---- 2: what everyone else's phone can read of the deal
     const seal = await ev(async () => { const S = await import('./js/impseal.js'), I = RS.director.imposter, bots = window.__fakes.bots, hk = I.hk;
       const st = window.__frames.map(([u, d]) => [u, JSON.parse(d)]).filter(([u, m]) => m.t === 'imStart' && bots.some(x => u.includes(x.pid)));
-      const m = st.length ? st[0][1] : {}, crew = bots.filter(x => x.im && !x.im.imp), opened = crew.map(x => Object.values(m.r || {}).filter(r => S.open(S.keyWith(x.keys, hk), r)).length);
-      return { got: st.length, clear: 'imps' in m, nr: Object.keys(m.r || {}).length, opened, crewKnow: crew.filter(x => x.im.imps.size).length, impKnows: bots[0].im && [...bots[0].im.imps].sort().join() === [I.me, bots[0].id].sort().join() }; });
+      const R = {}; for (const [, m] of st) for (const [id, r] of Object.entries(m.r || {})) (R[id] = R[id] || []).push(r);      // (every deal that went out: on a slow machine the first goes before the keys are in, and each player's own is sent again)
+      const crew = bots.filter(x => x.im && !x.im.imp), opened = crew.map(x => Object.values(R).filter(l => l.some(r => S.open(S.keyWith(x.keys, hk), r))).length);
+      return { got: st.length, clear: st.some(([, m]) => 'imps' in m), nr: Object.keys(R).length, opened, crewKnow: crew.filter(x => x.im.imps.size).length, impKnows: bots[0].im && [...bots[0].im.imps].sort().join() === [I.me, bots[0].id].sort().join() }; });
     ok(() => seal.got && !seal.clear && seal.nr === N && seal.opened.every(n => n === 1) && !seal.crewKnow && seal.impKnows, `2: the deal tells others who the imposters are (or a role isn't sealed for its own player alone): ${JSON.stringify(seal)}`);
 
     // ---- 7: a wall between them: no kill, no report (a wall found in the pub: a thin box, a spot each side within reach)
@@ -149,6 +160,14 @@ export default async function () {
       for (let i = 0; i < 40 && !I.H.ready; i++) await new Promise(r => setTimeout(r, 250));
       return { ready: I.H.ready, phase: I.phase, imps: [...I.roles.imps].sort().join() === imps, emerg: I.H.emerg.get(D.id), sab: I.H.sabCD, kcd: [A.id, B.id].every(id => I.H.killCD.has(id)) }; });
     ok(() => hand.ready && hand.phase === 'play' && hand.imps && hand.emerg === 0 && hand.sab > 15 && hand.sab <= 25 && hand.kcd, `3: after a handover the referee forgot the game (imposters, meetings used, cooldowns): ${JSON.stringify(hand)}`);
+
+    // ---- 11: nobody's left without a role: a phone still in the lobby (it missed the deal), or dealt in without its role (its key
+    // was lost on the way), asks again at the host's next word (imRef); and a new host that doesn't know the imposters yet says nothing
+    const heal = await ev(() => { const I = RS.director.imposter, sent = [], N = I.net, own = Object.prototype.hasOwnProperty.call(N, 'send'), s0 = N.send, ph = I.phase, ok0 = I.roleOk, ref = { t: 'imRef', e: {}, hk: I.hk };
+      const say = (f) => { sent.length = 0; f(); I.helloAt = I.keyAt = -99; I.apply('imRef', ref); return sent.join(); }, ready = I.H.ready;
+      N.send = (m) => { sent.push(m.t); }; I.host = false; const r = { missed: say(() => { I.phase = 'waiting'; }), noRole: say(() => { I.phase = 'play'; I.roleOk = false; }), fine: say(() => { I.roleOk = true; }), over: say(() => { I.phase = 'over'; I.roleOk = false; }) };
+      I.host = true; I.phase = ph; I.roleOk = ok0; if (own) N.send = s0; else delete N.send; I.H.ready = false; r.early = Object.keys(I.dealRoles()).length; I.H.ready = ready; r.roles = Object.keys(I.dealRoles()).length; return r; });
+    ok(() => heal.missed === 'imHello' && heal.noRole === 'imKey' && !heal.fine && !heal.over && heal.early === 0 && heal.roles > 0, `11: a player with no deal, or no role, doesn't ask again (or a new host hands out roles before it knows them): ${JSON.stringify(heal)}`);
 
     // ---- 9: a player who joins mid-game is dealt in, one of the faithful with jobs
     const before = await ev(() => RS.director.imposter.bar.total);

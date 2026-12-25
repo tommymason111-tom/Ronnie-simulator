@@ -22,6 +22,7 @@ import { warmOne } from '../emotes.js';
 import { loadSfx } from '../audio.js';
 import { holdsFile } from '../grips.js';
 import { Body, clamp, sm, ramp, wrap, forget } from './anim.js';
+import { Chase } from './chase.js';
 
 const { W, L, GW, GH, R } = PITCH, { sin, cos, abs, min, max, hypot, atan2, PI, exp, tan, sqrt } = Math, TAU = PI * 2, FY = 0.02;      // (FY: how high the floor's drawn: everybody's feet are on it)
 const BALL = 1.16;      // (drawn a touch bigger than it is: it has to be seen across the pitch on a phone)
@@ -51,9 +52,9 @@ const TR = 18;      // (the streak's points)
 // how each of them celebrates: one of their own emotes (js/emotes.js)
 const CHEER = { ronnie: 'drum', tommy: 'ball', chloe: 'ears', lewis: 'siu', harry: 'spike', aidan: 'drunk', noah: 'bellybounce', oliver: 'live', dylan: 'airguitar', connor: 'jig', ethan: 'hala', ian: 'abuse', alfie: 'topbins', aidanw: 'year', ben: 'windy', joe: 'worm' }, ROOM = { worm: 2.1, bellybounce: 2, ball: 1.7, topbins: 1.7, spike: 1.6 };      // (ROOM: how far off everybody stands for it)
 
-export const ON = { party: true, crowd: true, held: true, daft: true };      // (what's finished: each goes on as it's been looked at)
+export const ON = { party: true, crowd: true, held: true };      // (what's finished: each goes on as it's been looked at)
 
-export function makeView({ scene, camera, renderer, people, crowd = [], ref = null, prize = null, place = null, opts = {}, cols = ['#ffa133', '#5cc8ff'] }) {
+export function makeView({ scene, camera, renderer, people, crowd = [], ref = null, prize = null, place = null, cols = ['#ffa133', '#5cc8ff'] }) {
   const root = new THREE.Group(); root.name = 'fives'; scene.add(root); const mine = [];      // (mine: everything to let go of)
   const keep = (o) => { mine.push(o); return o; }, mesh = (g, m, o = 0) => { const x = new THREE.Mesh(keep(g), keep(m)); x.frustumCulled = false; x.renderOrder = o; root.add(x); return x; };
   const bodies = people.map((p, i) => (p ? new Body(p, i) : null)), ids = people.map(p => (p ? whoIs(p) : '')); people = [...people]; const fxWas = people.map(p => (p && p.c.fx ? p.c.fx.visible : null));
@@ -68,10 +69,17 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
 
   // ---- the ball, its streak, everybody's shadows, my ring, the arrow over whoever I'd pass to
   const vc = new THREE.MeshLambertMaterial({ vertexColors: true }), ball = mesh(ballGeo(), vc), B = { x: 0, y: R, z: 0, ex: 0, ey: 0, ez: 0, vx: 0, vy: 0, vz: 0, owner: -1, hold: 0, th: 0, dph: 0, first: true, px: 0, py: 0, pz: 0 };
+  ball.name = 'fives ball';
   const shTex = keep(shadowTex(!(place && place.follow))), shN = 36, shadows = new THREE.InstancedMesh(keep(new THREE.PlaneGeometry(1, 1)), keep(new THREE.MeshBasicMaterial({ map: shTex, transparent: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })), shN); shadows.frustumCulled = false; shadows.renderOrder = 1; shadows.instanceMatrix.setUsage(THREE.DynamicDrawUsage); root.add(shadows);
   // (rings on the floor: under me, under anybody whose signature move's on, round the food)
   const rings = new THREE.InstancedMesh(keep(new THREE.RingGeometry(0.8, 1, 40)), keep(new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.9, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })), 12); rings.frustumCulled = false; rings.renderOrder = 2; rings.instanceMatrix.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < 12; i++) rings.setColorAt(i, _c.set(0xffffff)); rings.instanceColor.setUsage(THREE.DynamicDrawUsage); root.add(rings); let rgI = 0;
   const ring = (x, z, r, col) => { if (rgI > 11) return; _m.compose(_v.set(x, FY + 0.012 + rgI * 0.0004, z), FLAT, _s.set(r, r, 1)); rings.setMatrixAt(rgI, _m); rings.setColorAt(rgI++, _c.set(col)); };
+  // (who a held pass is going to: a filled spot with a ring round it. Who you'd be next: four thick corners round their feet, edged dark, or they're lost on the pitch's own white lines. Shapes, not only colours, so neither's taken for the other or for
+  // your own thin ring on a small phone or by somebody who can't tell the colours. There from the start, so warm() readies them with the rest)
+  const spot = () => { const g = keep(new THREE.BufferGeometry()), P = [], arc = (r0, r1, a, b, n) => { for (let i = 0; i < n; i++) { const p = a + (b - a) * i / n, q = a + (b - a) * (i + 1) / n, V = (r, t) => [cos(t) * r, 0, -sin(t) * r]; P.push(...V(r0, p), ...V(r1, p), ...V(r1, q)); if (r0) P.push(...V(r0, p), ...V(r1, q), ...V(r0, q)); } }; return { arc, done: () => { g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); return g; } }; };
+  const flat = (col, o, geo, n) => { const q = mesh(geo, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: o, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), 2); q.name = n; q.visible = false; return q; };
+  const S1 = spot(), S2 = spot(), S3 = spot(); S1.arc(0, 0.56, 0, 2 * PI, 32); S1.arc(0.7, 0.88, 0, 2 * PI, 40); for (let i = 0; i < 4; i++) { const a = PI / 2 * i; S2.arc(0.5, 0.74, a + 0.42, a + 1.15, 8); S3.arc(0.44, 0.81, a + 0.33, a + 1.24, 8); }
+  const lit = flat(0xffffff, 0.78, S1.done(), 'fives-lit'), edge = flat(0x0a0b1f, 0.8, S3.done(), 'fives-next-edge'), nxt = flat(0xffffff, 1, S2.done(), 'fives-next'); nxt.renderOrder = 3;
   const arrow = mesh(chevron(), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, depthTest: false, depthWrite: false, fog: false, side: THREE.DoubleSide }), 9);
   const tp = new Float32Array(TR * 2 * 3), tc = new Float32Array(TR * 2 * 4), th = new Float32Array(TR * 4), ti = []; for (let i = 0; i < TR - 1; i++) ti.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
   const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.BufferAttribute(tp, 3).setUsage(THREE.DynamicDrawUsage)); tg.setAttribute('color', new THREE.BufferAttribute(tc, 4).setUsage(THREE.DynamicDrawUsage)); tg.setIndex(ti);
@@ -82,7 +90,8 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
   const st = { warm: 0, warmWhat: '', piece: 0, pieceWhat: '' }, tape = new Tape(bodies.length); let bits = null, rp = null, back = null;
   // (what's thrown, held and dropped: made once play's on, out of sight, and only there once all of it's ready)
   let made = null; const things = async (Q) => {
-    if (!(ON.party || ON.held || ON.daft)) return; while (!gone && !(V.on > 6)) await Q.frame(); await Q.do('bits', () => { made = new Bits({ on: ON, root, keep, bodies, ids, mat: vc, floor: FY, place, cols }); }); if (gone) return; await Q.list('things', made.make(opts.scran !== false)); await Promise.race([made.settled(), new Promise(r => setTimeout(r, 3000))]); if (gone) return;
+    // (the pies, burgers and cans too, SCRAN or not: the sin bin and some people's own moves eat them)
+    if (!(ON.party || ON.held)) return; while (!gone && !(V.on > 6)) await Q.frame(); await Q.do('bits', () => { made = new Bits({ on: ON, root, keep, bodies, ids, mat: vc, floor: FY, place, cols }); }); if (gone) return; await Q.list('things', made.make(true)); await Promise.race([made.settled(), new Promise(r => setTimeout(r, 3000))]); if (gone) return;
     const L = made.list(), M = []; for (const o of L) M.push(...Q.meshes(o)); await Q.shaders('', M); await Q.pictures('', M); await lull(); await Q.send(M); if (gone) return; for (const o of L) o.visible = false; bits = made;
   };
   // (the place's own long shadows go under where people are drawn, js/levels/cage.js)
@@ -93,19 +102,19 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
   const fans = (crowd.length || ref) && ON.crowd ? new Crowd(crowd, seat, FY, ref) : null;
 
   // ---------------------------------------------------------------------------------------- the ball, as it's drawn
-  // On somebody's foot it's rolled on by it: pushed out as their foot comes through (their gait's own step), caught up with by the next.
+  // On somebody's foot it's rolled on by it: pushed out as their foot comes through (their gait's own step), caught up with by the next; further out flat out.
   // Kicked, it waits the few hundredths the leg takes to get to it, then it's off and catches up with where the match has it
   function drawBall(dt, m) {
-    const b = m.ball, bx = b.x + (b.ox || 0), by = b.y + (b.oy || 0), bz = b.z + (b.oz || 0), o = b.owner, P = o >= 0 ? bodies[o] : null, M = o >= 0 ? m.men[o] : null; let x = bx, y = by, z = bz;
+    const b = m.ball, bx = b.x + (b.ox || 0), by = b.y + (b.oy || 0), bz = b.z + (b.oz || 0), o = b.owner, P = o >= 0 ? bodies[o] : null, M = o >= 0 ? m.men[o] : null; let x = bx, y = by, z = bz, foot = false;
     if (P && P.ready && !P.first) {
       if (M.keeper || M.act === 'hold') { const a = P.palm.L, c = P.palm.R; if (P.inHands) { x = (a.x + c.x) / 2; y = (a.y + c.y) / 2; z = (a.z + c.z) / 2; } }
       else if (M.act === 'skill' && P.kick.on && P.kick.drag && P.kick.t > 0.03) { const d = (P.kick.z + 0.02) * P.kH, e = -0.04 * (P.kick.i ? 1 : -1) * P.kH, s = sin(P.yaw), c = cos(P.yaw); x = P.x + s * d + c * e; z = P.z + c * d - s * e; y = R; }      // (under their sole)
-      else if (M.act !== 'skill' && !(M.sig > 0 && M.sk === 'charge')) { const g = P.g, ph = g.ph - 0.5 + (1 - g.duty) * 0.3, u = ph - Math.floor(ph), v = P.sp, push = clamp(0.03 + v * 0.05, 0, 0.32) * ramp(v, 0.4, 1.4), d = (0.36 + 4 * u * (1 - u) * push) * P.kH + 0.05, s = sin(P.yaw), c = cos(P.yaw), sd = 0.07 * P.kH; x = P.x + s * d - c * sd; z = P.z + c * d + s * sd; y = R; }
+      else if (M.act !== 'skill' && !(M.sig > 0 && M.sk === 'charge')) { const g = P.g, ph = g.ph - 0.5 + (1 - g.duty) * 0.3, u = ph - Math.floor(ph), v = P.sp, push = clamp(0.03 + v * 0.05, 0, 0.32) * ramp(v, 0.4, 1.4) + 0.16 * ramp(v, 4, 5.4), d = (0.36 + 4 * u * (1 - u) * push) * P.kH + 0.05, s = sin(P.yaw), c = cos(P.yaw), sd = 0.07 * P.kH; x = P.x + s * d - c * sd; z = P.z + c * d + s * sd; y = R; foot = true; }
       else if (M.sig > 0 && M.sk === 'charge' && P.palm) { x = (P.palm.L.x + P.palm.R.x) / 2; y = P.palm.R.y; z = (P.palm.L.z + P.palm.R.z) / 2; const s = sin(P.yaw), c = cos(P.yaw); x = P.palm.R.x + s * 0.01 + c * 0.09; y += 0.05; z = P.palm.R.z + c * 0.01 - s * 0.09; }
     }
     if (B.first || hypot(x - B.x, z - B.z) > 9) { B.first = false; B.ex = B.ey = B.ez = 0; B.owner = o; } else if (o !== B.owner || (o >= 0 && (M.act === 'skill') !== B.skill)) { if (B.owner >= 0 && o < 0) { const w = m.men[B.owner]; if (w && (w.act === 'kick' || w.act === 'pass' || w.act === 'throw') && w.t < 0.05) B.hold = 0.05 - w.t; } B.ex = B.x - x; B.ey = B.y - y; B.ez = B.z - z; B.owner = o; B.fast = o < 0; } B.skill = o >= 0 && M.act === 'skill';
     if (B.hold > 0) { B.hold -= dt; B.ex = B.x - x + (B.vx || 0) * dt * 0.4; B.ey = B.y - y; B.ez = B.z - z + (B.vz || 0) * dt * 0.4; } else { const k = exp(-dt * (o >= 0 ? 13 : 20)); B.ex *= k; B.ey *= k; B.ez *= k; }
-    const nx = x + B.ex, ny = max(R, y + B.ey), nz = z + B.ez; if (dt > 1e-4) { B.vx = (nx - B.x) / dt; B.vy = (ny - B.y) / dt; B.vz = (nz - B.z) / dt; }
+    const nx = x + B.ex, ny = max(R, y + B.ey), nz = z + B.ez; if (dt > 1e-4) { B.vx = (nx - B.x) / dt; B.vy = (ny - B.y) / dt; B.vz = (nz - B.z) / dt; if (foot) { B.vx = M.vx; B.vz = M.vz; } }      // (at somebody's feet: his own speed, not every touch, or the camera, which goes by it, rocks back and forth with them)
     const dx = nx - B.x, dz = nz - B.z, l = hypot(dx, dz); B.x = nx; B.y = ny; B.z = nz; ball.position.set(nx, ny + FY + R * (BALL - 1), nz);
     if (l > 1e-5 && l < 2 && !(M && M.keeper)) { _v.set(dz / l, 0, -dx / l); ball.quaternion.premultiply(_q.setFromAxisAngle(_v, l / R * (ny > R + 0.05 ? 0.4 : 1))).normalize(); }
     drawTrail(dt, m, l / max(dt, 1e-3));
@@ -121,17 +130,12 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
   let shI = 0; const shade = (x, z, s, h = 0) => { if (shI >= shN) return; const k = s * (1 - 0.45 * clamp(h / 2.5, 0, 1)); _m.compose(_v.set(x, FY + 0.004 + shI * 0.0002, z), FLAT, _s.set(k, k, 1)); shadows.setMatrixAt(shI++, _m); };
 
   // ---------------------------------------------------------------------------------------- the cameras
-  const cam = { p: new THREE.Vector3(), l: new THREE.Vector3(), fov: 53, first: true, out: 0, fx: 0, fz: 0, vx: 0, vz: 0, kind: '', t: 0, force: null, want: new THREE.Vector3(), wl: new THREE.Vector3(), wf: 50 }, fovWas = camera.fov;
-  function playCam(dt, m) {
-    const A = V.side ? 1 : -1, wide = ramp(camera.aspect, 0.8, 1.5), b = B, me = V.me >= 0 ? bodies[V.me] : null; let tx = b.x + clamp(b.vx, -14, 14) * 0.1, tz = b.z + clamp(b.vz, -14, 14) * 0.12, far = 0; if (me && !me.first) { far = hypot(me.x - b.x, me.z - b.z); tx += clamp(me.x - tx, -6, 6) * 0.36; tz += clamp(me.z - tz, -7, 7) * 0.2; }
-    if (cam.first) { cam.fx = tx; cam.fz = tz; cam.vx = cam.vz = 0; cam.out = 0; } else { const K = 26, st_ = min(dt, 0.04); cam.vx += (K * (tx - cam.fx) - 2 * sqrt(K) * cam.vx) * st_; cam.vz += (K * (tz - cam.fz) - 2 * sqrt(K) * cam.vz) * st_; cam.fx += cam.vx * st_; cam.fz += cam.vz * st_; }
-    cam.out += (clamp(far - 4, 0, 7) - cam.out) * (1 - exp(-dt * 1.8));      // (a long way from it: pulled back a bit, so both are in the picture)
-    const back = 9.8 + 1.2 * wide + cam.out * 0.35, up = 9.3 - 2.2 * wide + cam.out * 0.5, z0 = cam.fz - A * back, z = clamp(z0, -L + 0.5, L - 0.5), over = abs(z0 - z);      // (up against the fence behind their own goal: over it, not through it)
-    const x = clamp(cam.fx * 0.93, -W + 1, W - 1); cam.want.set(x, up + over * 0.4, z); cam.wl.set(x, 0.5, cam.fz + A * (1.9 + over * 0.25)); cam.wf = 53 - 9 * wide;      // (always square on to the pitch: up is up the pitch, and the lines stay straight)
-  }
+  // In play it's js/fives/chase.js's: out behind their own goal when play's down there, that end of the cage see-through (js/levels/cage.js eye)
+  const cam = { p: new THREE.Vector3(), l: new THREE.Vector3(), fov: 53, first: true, kind: '', t: 0, force: null, want: new THREE.Vector3(), wl: new THREE.Vector3(), wf: 50 }, fovWas = camera.fov, chase = new Chase();
+  function playCam(dt) { const me = V.me >= 0 ? bodies[V.me] : null; if (cam.first) chase.first = true; chase.step(dt, B, me && !me.first ? me : null, V.side ? 1 : -1, ramp(camera.aspect, 0.8, 1.5)); cam.want.copy(chase.p); cam.wl.copy(chase.l); cam.wf = chase.fov; }
   function aimCam(dt, m) {
-    const k = cam.force || (m.phase === 'pens' ? 'pens' : m.phase === 'full' ? 'line' : m.phase === 'goal' ? 'goal' : 'play'); if (k !== cam.kind) { cam.t = 0; cam.kind = k; } cam.t += dt; let cut = false, rate = 9;
-    playCam(dt, m); if (k !== 'play') { const c = (SHOT[k] || SHOT.play)(dt, m); cut = c.cut; rate = c.rate; }
+    const k = cam.force || (m.phase === 'pens' ? 'pens' : m.phase === 'full' ? 'line' : m.phase === 'goal' ? 'goal' : 'play'); if (k !== cam.kind) { cam.t = 0; cam.kind = k; } cam.t += dt; let cut = false, rate = k === 'play' ? 9 + 60 * ramp(cam.t, 0.1, 0.9) : 9;      // (back from a goal or a penalty it eases over; then it's chase.js that's gentle, not twice over)
+    playCam(dt); if (k !== 'play') { const c = (SHOT[k] || SHOT.play)(dt, m); cut = c.cut; rate = c.rate; }
     if (cam.first || cut) { cam.p.copy(cam.want); cam.l.copy(cam.wl); cam.fov = cam.wf; cam.first = false; } else { const e = 1 - exp(-dt * rate); cam.p.lerp(cam.want, e); cam.l.lerp(cam.wl, e); cam.fov += (cam.wf - cam.fov) * e; }
     putCam();
   }
@@ -147,7 +151,7 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
   };
   function putCam() {
     if (!api.camera) return; _m.lookAt(cam.p, cam.l, UP); _q.setFromRotationMatrix(_m); const pa = camera.parent; if (pa) { pa.updateWorldMatrix(true, false); _v.copy(cam.p); pa.worldToLocal(_v); camera.position.copy(_v); pa.getWorldQuaternion(_q2).invert(); camera.quaternion.copy(_q2).multiply(_q); } else { camera.position.copy(cam.p); camera.quaternion.copy(_q); }
-    if (abs(camera.fov - cam.fov) > 0.01) { camera.fov = cam.fov; camera.updateProjectionMatrix(); } camera.updateMatrixWorld();
+    if (abs(camera.fov - cam.fov) > 0.01) { camera.fov = cam.fov; camera.updateProjectionMatrix(); } camera.updateMatrixWorld(); if (place && place.eye) { const k = place.eye(cam.p.z); if (fans) fans.out.set(cam.p.z > 0 ? k : 0, cam.p.z < 0 ? k : 0); }
   }
 
   // ---------------------------------------------------------------------------------------- a frame
@@ -203,7 +207,7 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
   function rewind() { for (const b of all) if (b) { if (b.emoting) b.still(); b.fresh(); } B.first = true; trailT = 0; if (bits) bits.clear(); }
   function playBack(dt, m) {
     let c = rp.cuts[rp.i]; const t0 = rp.t; rp.t += dt * speed(c, rp.t); if (t0 < c.g && rp.t >= c.g && place && place.net) place.net(m.goalBy, m.ball.x, m.ball.y, 13); if (rp.t >= c.to) { if (++rp.i >= rp.cuts.length) { endBack(); return false; } c = rp.cuts[rp.i]; rp.t = c.from; rp.cut = true; rewind(); }
-    const G = tape.see(rp.t, m), v = speed(c, rp.t), P = rp.at; if (rp.cut) { const w = G.men[P.slot]; if (w) { P.x = w.x; P.z = w.z; } P.side = P.x > 0 ? -1 : 1; for (let i = 0; i < 3; i++) drawFrom(1 / 60, G); } drawFrom(dt * v, G); rgI = 0; ringsOn(); arrow.visible = false;
+    const G = tape.see(rp.t, m), v = speed(c, rp.t), P = rp.at; if (rp.cut) { const w = G.men[P.slot]; if (w) { P.x = w.x; P.z = w.z; } P.side = P.x > 0 ? -1 : 1; for (let i = 0; i < 3; i++) drawFrom(1 / 60, G); } drawFrom(dt * v, G); rgI = 0; ringsOn(); arrow.visible = lit.visible = nxt.visible = edge.visible = false;
     cam.wf = eye(c, cam.want, cam.wl, B, null, P); if (rp.cut) { cam.p.copy(cam.want); cam.l.copy(cam.wl); cam.fov = cam.wf; } else { const e = 1 - exp(-dt * 7); cam.p.lerp(cam.want, e); cam.l.lerp(cam.wl, e); cam.fov += (cam.wf - cam.fov) * e; } rp.cut = false; putCam(); levels(); return true;
   }
   function endBack() { rp = null; rewind(); cam.first = true; cam.kind = V.match ? V.match.phase : ''; cam.t = 2; V.did = -1; if (V.match && V.match.phase === 'goal') { drawFrom(0.016, V.match); pile(V.match); for (const o of bodies) if (o && (o.hx || o.hz)) { o.first = true; o.k = 1; } } }
@@ -242,15 +246,17 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
     replay(o = {}) { const cuts = on && !rp ? tape.cuts() : null; if (!cuts) return 0; if (o.cuts) cuts.length = min(cuts.length, o.cuts); const by = tape.by >= 0 ? tape.by : 0, e = B.z > 0 ? 1 : -1; rp = { cuts, i: 0, t: cuts[0].from, cut: true, at: { slot: by, x: 0, z: 0, gx: clamp(B.x, -GW, GW), gz: e, side: 1 } }; rewind(); return lasts(cuts); },
     headY(slot) { const b = bodies[slot]; return b && b.ready && !b.first ? b.headY : 1.75; },
     get ready() { return all.every(b => !b || b.ready); }, get bits() { return bits; },
-    update(dt, match, meSlot = -1) {
+    update(dt, match, meSlot = -1, look = null) {
       if (!match) return; dt = clamp(dt || 0, 0, 0.1); if (!on) { show(true); if (place && place.follow) place.follow(drawn); } V.t += dt; V.on = (V.on || 0) + dt; V.dt = dt; V.match = match; V.me = meSlot; V.side = meSlot >= 0 ? (meSlot >= 5 ? 1 : 0) : 0;
-      if (!bits && !match.ghost) { match.scrT = max(match.scrT, 1.5); match.dogT = max(match.dogT, 8); match.oddT = max(match.oddT, 16); }      // (nothing comes over the fence, nobody's dogs are on and no heads swell till they can be drawn)
+      if (!bits && !match.ghost) { match.scrT = max(match.scrT, 1.5); }      // (nothing comes over the fence till it can be drawn)
       ahead(dt, match); if (rp && playBack(dt, match)) return;
       drawFrom(dt, match); tape.rec(dt, match); emotes(match); if (prize) carry(match);
       const me = meSlot >= 0 ? bodies[meSlot] : null; if (me && me.ready && match.phase !== 'full' && !(match.men[meSlot].out > 0)) ring(me.x, me.z, 0.5, 0xffe14a); ringsOn();
-      // (who a pass would go to: asked ten times a second)
-      if (me && (V.askT = (V.askT || 0) - dt) <= 0) { V.askT = 0.1; const w = match.men[meSlot], i = w.in, ok = match.ball.owner === meSlot && match.phase === 'play' && match.mate, q = ok ? match.mate(w, i ? i.mx : 0, i ? i.mz : 0) : null; V.to = q ? q.slot : -1; } const T = me && V.to >= 0 ? bodies[V.to] : null; arrow.visible = !!T && match.phase === 'play' && match.ball.owner === meSlot;
+      // (who a pass would go to, whether it's a held one, and who you'd be next: js/fives/index.js marks)
+      const T = me && look && look.to >= 0 ? bodies[look.to] : null, N = me && look && look.next >= 0 && !T ? bodies[look.next] : null; arrow.visible = !!T && match.phase === 'play' && match.ball.owner === meSlot; lit.visible = arrow.visible && look.held; nxt.visible = edge.visible = !!N && N.ready && match.phase === 'play';
+      if (lit.visible) { const k = 1 + 0.07 * sin(V.t * 9); lit.position.set(T.x, FY + 0.018, T.z); lit.scale.set(k, 1, k); } if (nxt.visible) { nxt.position.set(N.x, FY + 0.02, N.z); edge.position.set(N.x, FY + 0.016, N.z); }
       aimCam(dt, match); levels(); if (arrow.visible) { arrow.position.set(T.x, T.r.height + 0.34 + 0.05 * sin(V.t * 7), T.z); camera.getWorldQuaternion(arrow.quaternion); }
+      if (arrow.visible) arrow.scale.setScalar(look.held ? 1.45 : 1);
     },
     events(list) { for (const e of list) { if (fans && V.match) fans.on(e, V.match, bodies); const b = e.slot >= 0 ? bodies[e.slot] : null; if (e.k === 'shot') { hot = !!e.rocket || e.v > 27; tape.shot(e.slot); } else if (e.k === 'goal') { tape.goal(e.own ? -1 : e.slot); if (bits) bits.goal(e.side, 0, B.z); } else if (e.k === 'full' && bits && e.won >= 0) for (const s of [-2, 0, 2]) bits.burst(s, 0.4, (e.won ? -1 : 1) * 2.4, 40, [cols[e.won], '#ffffff', '#ffe14a'], 8, 1.6); else if (e.k === 'sig' && e.kind === 'flop' && b) b.flop = true; else if (e.k === 'barge' && b && bodies[e.on]) { const o = bodies[e.on]; b.bargeS = sin(atan2(o.x - b.x, o.z - b.z) - b.yaw) >= 0 ? 1 : -1; } } },
     // (the final's won: this one's out in front with the cup, not the star with their celebration. prize: a mesh, its base in the middle and two handles. It's only in the place once it's lifted, so the next match's view, made early, can't take it)
