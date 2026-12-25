@@ -1,19 +1,33 @@
 // ROCKET SALAD: what comes out of the back of everybody's car on the boost (data.js CARS[id].trail: chilli, hearts, gold, froth...). One draw for the lot
 //   scene.add(trail.obj) once;  trail.puff(id, side, x, y, z, vx, vy, vz) as often as you like;  trail.update(dt) each frame;  trail.dispose()
+// The pictures are the bottom row of assets/salad/decals.webp (tools/salad/decals.py draws them, in KIND's order): js/salad/cars.js hands it over once it's here
 import * as THREE from 'three';
 import { CARS } from './data.js';
 
-const MOST = 600, KIND = ['smoke', 'chilli', 'petals', 'gold', 'hearts', 'froth', 'dust', 'likes', 'notes', 'clover', 'fizz', 'bubbles', 'flames', 'sparks', 'hair', 'slime'];
-const V = [`attribute vec4 aA, aB; uniform float uT; varying vec2 vQ; varying vec4 vC; varying float vK; void main() { float t = uT - aB.w, L = 0.75, k = t / L; vQ = position.xy; vK = aA.w; vC = vec4(1.0, 0.8, 0.5, 1.0 - k); vec4 m = viewMatrix * vec4(aA.xyz + aB.xyz * t * (1.0 - 0.4 * k), 1.0); m.xy += position.xy * (0.08 + 0.22 * k); gl_Position = t >= 0.0 && k < 1.0 ? projectionMatrix * m : vec4(2.0, 2.0, 2.0, 1.0); }`,
-  `varying vec2 vQ; varying vec4 vC; varying float vK; void main() { float a = smoothstep(1.0, 0.2, length(vQ)) * vC.a; if (a < 0.01) discard; gl_FragColor = vec4(vC.rgb * a, a * 0.5); }`];
-let O = null, at = 0, T = 0, hot = 0;
+const MOST = 640, LIFE = 0.8, KIND = ['smoke', 'chilli', 'petals', 'gold', 'hearts', 'froth', 'dust', 'likes', 'notes', 'clover', 'fizz', 'bubbles', 'flames', 'sparks', 'hair', 'slime'], N = KIND.length;
+// each: how it falls (m/s², up is more), how big it starts and ends (m), how it spins (radians/s); how much it glows, how far it's thrown about (m/s), how solid it is, 1 if it stays up the right way
+const HOW = [[1.2, 0.14, 0.42, 0.8, 0, 0.5, 0.6, 0], [-3.4, 0.13, 0.11, 7, 0.25, 1.3, 1, 0], [-1.0, 0.11, 0.10, 5, 0.1, 1.4, 1, 0], [-3.6, 0.10, 0.10, 6, 0.6, 1.2, 1, 0], [1.6, 0.09, 0.19, 0.6, 0.35, 0.9, 1, 1], [-0.6, 0.13, 0.24, 1.2, 0.1, 0.9, 0.95, 0], [0.5, 0.16, 0.40, 1.6, 0, 1.0, 0.9, 0], [1.8, 0.10, 0.17, 0, 0.4, 0.9, 1, 1], [1.4, 0.11, 0.18, 0.4, 0.5, 1.1, 1, 1], [-1.4, 0.10, 0.15, 3, 0.25, 1.2, 1, 0], [1.6, 0.12, 0.20, 1.0, 0.3, 1.0, 0.9, 0], [1.3, 0.07, 0.21, 0.3, 0.3, 1.0, 0.9, 1], [1.4, 0.24, 0.06, 2, 1.6, 0.5, 0.25, 0], [-4.0, 0.12, 0.05, 9, 1.8, 2.2, 0.3, 0], [-1.6, 0.11, 0.14, 8, 0, 1.3, 1, 0], [-4.6, 0.13, 0.10, 2, 0.2, 1.1, 1, 0]];
+const list = (k) => `vec4[${N}](${HOW.map(h => 'vec4(' + h.slice(k, k + 4).map(v => v.toFixed(2)).join(', ') + ')').join(', ')})`;
+const VS = `attribute vec4 aA, aB; uniform float uT; varying vec2 vQ, vU; varying vec4 vH; varying vec3 vS;
+  const vec4 K0[${N}] = ${list(0)}; const vec4 K1[${N}] = ${list(4)};
+  float h1(float n) { return fract(sin(n) * 43758.5453); }
+  void main() { float t = uT - aB.w, k = t / ${LIFE.toFixed(2)}; if (t < 0.0 || k >= 1.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; } float i = mod(aA.w, 32.0); int q = int(i + 0.5); vec4 a = K0[q], b = K1[q]; float s = aB.w * 91.7 + aA.x * 3.1 + aA.z * 1.7; vec3 r = vec3(h1(s), h1(s + 7.0), h1(s + 13.0)) * 2.0 - 1.0;
+    vec3 p = aA.xyz + (aB.xyz * (1.0 - 0.45 * k) + r * b.y) * t + vec3(0.0, 0.5 * a.x * t * t, 0.0); float z = mix(a.y, a.z, sqrt(k)) * (0.8 + 0.5 * h1(s + 21.0)) * smoothstep(0.0, 0.09, k) * smoothstep(1.0, 0.72, k); p.y = max(p.y, z * 0.8); float g = b.w > 0.5 ? sin(t * 5.0 + s) * 0.3 : s + a.w * t * sign(r.x), c = cos(g), n = sin(g);
+    vec4 m = viewMatrix * vec4(p, 1.0); m.xy += mat2(c, n, -n, c) * position.xy * z; vQ = position.xy; vU = vec2((i + 0.5 + position.x * 0.48) / 16.0, 0.9375 - position.y * 0.06); vH = vec4(b.x, b.z, k, 0.0); vS = aA.w > 31.5 ? vec3(0.006, 0.376, 1.0) : vec3(1.0, 0.195, 0.003); gl_Position = projectionMatrix * m; }`;
+const FS = `uniform sampler2D uPics; varying vec2 vQ, vU; varying vec4 vH; varying vec3 vS;
+  void main() { vec4 t = texture2D(uPics, vU); float d = min(1.0, length(vQ)), f = 1.0 - vH.z * vH.z, h = (1.0 - d) * (1.0 - d) * 0.28 * f; vec3 c = t.rgb * t.a * (0.92 + 1.5 * vH.x) * f + vS * h * (1.0 - t.a * vH.y); float a = t.a * vH.y * f; if (a + h < 0.006) discard; gl_FragColor = vec4(c, a);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }`;
+let O = null, at = 0, T = 0, hot = 0, pics = null;
 function made() {
   const g = new THREE.InstancedBufferGeometry(); g.userData.keepCPU = true; g.setAttribute('position', new THREE.BufferAttribute(Float32Array.of(-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); for (const k of ['aA', 'aB']) { const a = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); } for (let i = 0; i < MOST; i++) g.attributes.aB.setW(i, -99); g.instanceCount = MOST;
-  const m = new THREE.ShaderMaterial({ vertexShader: V[0], fragmentShader: V[1], uniforms: { uT: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }), o = new THREE.Mesh(g, m); o.name = 'salad trail'; o.frustumCulled = false; o.renderOrder = 9; o.raycast = () => {}; return o;
+  const m = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: { uT: { value: 0 }, uPics: { value: pics } }, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }), o = new THREE.Mesh(g, m); m.name = 'salad trail'; o.name = 'salad trail'; o.frustumCulled = false; o.renderOrder = 9; o.raycast = () => {}; return o;
 }
 export const trail = {
   get obj() { return O || (O = made()); },
-  puff(id, side, x, y, z, vx = 0, vy = 0, vz = 0) { const g = this.obj.geometry.attributes, k = Math.max(0, KIND.indexOf((CARS[id] || {}).trail)); g.aA.setXYZW(at, x, y, z, k + (side ? 32 : 0)); g.aB.setXYZW(at, vx, vy, vz, T); at = (at + 1) % MOST; g.aA.needsUpdate = g.aB.needsUpdate = true; hot = 1.2; },
-  update(dt) { if (!O) return; T += Math.min(0.1, Math.max(0, dt || 0)); O.material.uniforms.uT.value = T; hot -= dt; O.visible = hot > 0; },
+  use(t) { pics = t; if (O) O.material.uniforms.uPics.value = t; },
+  puff(id, side, x, y, z, vx = 0, vy = 0, vz = 0) { const g = this.obj.geometry.attributes, k = Math.max(0, KIND.indexOf((CARS[id] || {}).trail)); g.aA.setXYZW(at, x, y, z, k + (side ? 32 : 0)); g.aB.setXYZW(at, vx, vy, vz, T); at = (at + 1) % MOST; g.aA.needsUpdate = g.aB.needsUpdate = true; hot = LIFE + 0.3; },
+  update(dt) { if (!O) return; dt = Math.min(0.1, Math.max(0, dt || 0)); T += dt; if (T > 900 && hot <= 0) T = 0, O.geometry.attributes.aB.array.fill(-99), O.geometry.attributes.aB.needsUpdate = true; O.material.uniforms.uT.value = T; hot -= dt; O.visible = hot > 0; },
   dispose() { if (!O) return; if (O.parent) O.parent.remove(O); O.geometry.dispose(); O.material.dispose(); O = null; at = 0; T = 0; },
 };

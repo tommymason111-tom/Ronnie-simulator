@@ -11,9 +11,9 @@ import * as THREE from 'three';
 import { room, out, CAR } from './sim.js';
 import { load, open, geometry, bytes, ready, picture as decode } from './packed.js';
 import { breath } from '../breath.js';
-export { trail } from './trail.js';
+import { trail } from './trail.js'; export { trail };
 
-const MADE = { aidan: '1a8880da', aidanw: 'afede5cb', alfie: '7d9c8225', ben: 'bcc259aa', chloe: 'd4990973', connor: 'd6944e79', decals: '201b7c0e', dylan: '8b7da209', ethan: 'aa052462', harry: '1eafc2a4', ian: '2828602b', joe: '59c82baa', lewis: '063c72c2', noah: '4381a93e', oliver: '406e5675', p_aidan: '2e87520f', p_aidanw: 'd47f772c', p_alfie: '5e6c5b50', p_ben: 'f1b9e602', p_chloe: '80899e53', p_connor: 'd5d81a4a', p_dylan: '4a758a47', p_ethan: '6269cb12', p_harry: '24cbc288', p_ian: 'c444deb8', p_joe: '868266c6', p_lewis: '7f10bbb1', p_noah: 'a3a9bb7e', p_oliver: '378cfa7b', p_ronnie: '444f8ee7', p_spare: '9d4ae844', p_tommy: 'bfeada26', ronnie: 'd8cccbb8', spare: 'e95f90aa', tomato: '24442a66', tommy: '5f18bad7' };      // (tools/salad/cars.mjs writes it: each file's own mark, so a changed one's fetched again)
+const MADE = { aidan: 'f6591240', aidanw: '95753cb9', alfie: '9d52a160', ben: '6c207b80', chloe: 'f6dced8d', connor: '7255dc32', decals: '550fa9f8', dylan: '4b60fbf7', ethan: 'b5d8b19e', harry: '04347c5b', ian: '9c11d725', joe: 'c48f8194', lewis: 'eec7d9f0', noah: '35f88aef', oliver: 'e4ee4b34', p_aidan: '3dbacae0', p_aidanw: '587ae6c8', p_alfie: '45b8f8a7', p_ben: 'e3a59a3b', p_chloe: '55205094', p_connor: 'b4e49312', p_dylan: '22a5fe24', p_ethan: '614114e0', p_harry: '96f257b2', p_ian: 'd9cf78bf', p_joe: 'ca933336', p_lewis: '9f9ff453', p_noah: '65818660', p_oliver: 'fc170701', p_ronnie: '3a148a7e', p_spare: '13c509d2', p_tommy: '3732d124', ronnie: 'c073516f', spare: 'e95f90aa', tomato: '24442a66', tommy: 'ba1899b6' };      // (tools/salad/cars.mjs writes it: each file's own mark, so a changed one's fetched again)
 export const SIDES = [0xff7a0a, 0x12a5ff];      // (as the bowl's halves)
 const OUT = `
     #include <tonemapping_fragment>
@@ -57,16 +57,16 @@ const SHINE = [`attribute vec4 aN, aC, aM; attribute vec2 aU; uniform vec4 uLean
     q = modelMatrix * vec4(p, 1.0); vP = q.xyz; vN = mat3(modelMatrix) * aN.xyz; q = viewMatrix * q; if (k > 2.5) { q.xy += vQ.xy * aN.w * 0.5; q.z += 0.05; if (k > 3.5) vC.a *= 0.15 + 0.85 * step(0.0, sin(uMv.z * 9.0)); } gl_Position = (k < 1.5 && uFire.x < 0.02) ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * q; }`,
 `uniform vec3 uSide; uniform vec2 uFire; uniform vec4 uMv; varying vec4 vC; varying vec3 vN, vP, vQ;` + LOOK + `
   void main() { float k = vQ.z; vec4 o;
-    if (k < 0.5) { vec2 p = vQ.xy; vec2 b = abs(p * vec2(1.0, 1.25)) - vec2(0.30, 0.50); float d = length(max(b, 0.0)) + min(max(b.x, b.y), 0.0), s = smoothstep(0.20, -0.10, d), g = smoothstep(0.62, 0.0, d) * smoothstep(-0.12, 0.10, d); float e = (1.0 - smoothstep(0.8, 1.0, abs(p.x))) * (1.0 - smoothstep(0.8, 1.0, abs(p.y))); o = vec4(uSide * g * g * 1.15, s * 0.72 + g * 0.12) * uFire.y * e; }
+    if (k < 0.5) { vec2 p = vQ.xy; vec2 b = abs(p * vec2(1.0, 1.25)) - vec2(0.30, 0.50); float d = length(max(b, 0.0)) + min(max(b.x, b.y), 0.0), s = smoothstep(0.20, -0.10, d), g = smoothstep(0.62, 0.0, d) * smoothstep(-0.12, 0.10, d); float e = (1.0 - smoothstep(0.8, 1.0, abs(p.x))) * (1.0 - smoothstep(0.8, 1.0, abs(p.y))); o = vec4(uSide * pow(g, 3.2) * 0.55, s * 0.72 + g * 0.10) * uFire.y * e; }
     else if (k < 1.5) { float a = vQ.y * 0.5 + 0.5, e = abs(dot(normalize(vN), normalize(cameraPosition - vP))), f = (1.0 - a) * smoothstep(0.0, 0.5, e + 0.25); vec3 c = mix(vec3(3.2, 2.6, 1.9), mix(vC.rgb, uSide, 0.35) * 2.4, smoothstep(0.02, 0.45, a)); o = vec4(c * f, f * 0.3) * min(1.0, uFire.x * 1.5); }
     else if (k < 2.5) { vec3 N = normalize(vN), V = normalize(cameraPosition - vP); if (dot(N, V) < 0.0) N = -N; float fr = pow(1.0 - max(0.0, dot(N, V)), 4.0); vec3 e = env(reflect(-V, N)); o = vec4(e * (0.10 + 0.7 * fr) + vC.rgb * vC.a * 0.5, vC.a * 0.5 + 0.45 * fr); }
-    else { float d = min(1.0, length(vQ.xy)), a = 1.0 - d; o = vec4(vC.rgb * (a * a * 0.45 + pow(a, 6.0) * 1.8) * vC.a, 0.0); }
+    else { float d = min(1.0, length(vQ.xy)), a = 1.0 - d; o = vec4(vC.rgb * (pow(a, 3.4) * 0.20 + pow(a, 9.0) * 0.9) * vC.a, 0.0); }
     gl_FragColor = o;` + OUT];
 
 const GOT = new Map(), KEEP = { pics: null, bits: null, all: null }, num = (h) => { const c = new THREE.Color(h); return new THREE.Vector3(c.r, c.g, c.b); };
 const texture = (im) => { const t = new THREE.Texture(im); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true; return t; };
 const fetchOne = (id) => { let g = GOT.get(id); if (!g) { g = { id, p: null, c: null }; g.p = Promise.all([load(id + '.car', MADE[id] || 0), ready()]).then(async ([b]) => { const h = open(b); g.head = h; g.pic = h.pic ? await decode(new Blob([bytes(h, h.pic)], { type: 'image/webp' })) : null; return g; }).catch(e => { GOT.delete(id); throw e; }); GOT.set(id, g); } return g.p; };
-const shared = () => KEEP.all || (KEEP.all = Promise.all([load('decals.webp', MADE.decals || 0).then(im => { KEEP.pics = texture(im); }), fetchOne('tomato')]).catch(e => { KEEP.all = null; throw e; }));
+const shared = () => KEEP.all || (KEEP.all = Promise.all([load('decals.webp', MADE.decals || 0).then(im => { KEEP.pics = texture(im); trail.use(KEEP.pics); }), fetchOne('tomato')]).catch(e => { KEEP.all = null; throw e; }));
 export const prefetch = (ids = []) => Promise.all([shared(), ...[...new Set(ids)].map(id => fetchOne(id).catch(e => { console.warn('salad car', id, e && e.message); return id === 'spare' ? null : fetchOne('spare').then(g => { GOT.set(id, g); }); }))]).then(() => true);
 // a car's shapes, opened the first time one of it's made and shared by any more (js/salad/packed.js)
 function shapes(id) { const g = GOT.get(id) || GOT.get('spare'); if (!g || !g.head) throw new Error('salad: ' + id + ' not fetched'); if (!g.geo) { g.geo = {}; for (const k in g.head.meshes) { g.geo[k] = geometry(g.head, k)[0]; } g.tex = g.pic ? texture(g.pic) : null; g.pic = null; g.head.buf = null; } return g; }
