@@ -59,7 +59,9 @@ body.fives #vc-list.any, body.fives #vc-list.any.many { display: flex; flex-dire
    yellow; SHOOT's goes red and broken, and says OVER!, when it's going over the bar */
 #fv .pw { position: absolute; inset: 0; width: 100% !important; height: 100% !important; transform: rotate(-90deg); opacity: 0; pointer-events: none; } #fv .pow .pw { opacity: 1; } #fv .pw circle { fill: none; stroke-width: 9; stroke-dasharray: 0 200; }
 #fv .pw .k { stroke: rgba(6,8,32,.72); stroke-dasharray: none; } #fv .pw .f { stroke: #ffe03c; } #fv .pw .t { stroke: #fff; } #fv .over .pw :is(.f, .t) { stroke: #ff2a1c; stroke-dasharray: 7 5.5 !important; } #fv .fv-b.shoot.over { background: linear-gradient(#7d1410, #4a0a0c) padding-box, var(--edge) border-box; }
-#fv .fv-b.pass.lob span { transform: rotate(-50deg); } #fv .fv-b.pass.lob b { color: #ffe03c; }
+/* (what it says makes room for the ring) */
+#fv .pow b { transform: translateY(-2px) scale(.76); } #fv .pow span { transform: scale(.88); }
+#fv .fv-b.pass.lob span { transform: rotate(-50deg) scale(.88); } #fv .fv-b.pass.lob b { color: #ffe03c; }
 #fv kbd { position: absolute; right: -3px; top: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #f6e7c8; color: #141a3c; font: 700 11px/20px var(--tx); text-align: center; box-shadow: 0 1px 0 #000; z-index: 1; } #fv.tch:not(.pad) kbd { display: none; } #fv kbd:is(.p-a, .p-b, .p-x, .p-y) { font-size: 14px; background: #10131f; color: #fff; box-shadow: 0 0 0 1.5px currentColor; } #fv kbd.p-a { color: #8fb4ff; } #fv kbd.p-b { color: #ff8f8f; } #fv kbd.p-x { color: #f3a6e0; } #fv kbd.p-y { color: #7fe3b0; }
 #fv .fv-sw { position: absolute; inset: 0; pointer-events: auto; touch-action: none; } #fv[data-m=play] .fv-sw { display: none; }
 #fv .fv-hint { position: absolute; left: 0; right: 0; bottom: calc(15% + var(--sb)); text-align: center; font: 17px/1.1 var(--hd); color: #fff; text-shadow: 0 2px 0 var(--ink), 0 0 8px #000; } #fv .fv-hint:empty { display: none; } #fv[data-m=watch] .fv-hint { font-size: 13px; opacity: .85; bottom: calc(6% + var(--sb)); }
