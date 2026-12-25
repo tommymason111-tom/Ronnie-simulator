@@ -1114,12 +1114,18 @@ async function sendFresh() {
   const fresh = new Set(); scene.traverseVisible(o => { if (o.geometry && o.material && !uploaded.has(o) && !(o.isSkinnedMesh && o.frustumCulled && !see.intersectsObject(o))) fresh.add(o); });
   try { await drawInTurns(renderer, scene, camera, { only: fresh, all: true, dot: true, mat: UPLOAD_MAT, gone: () => gone }); if (gone) return; } catch (e) { console.warn('warm', e); }
   // (the pictures: what the stand-in doesn't send. Those of everything it drew, as before)
-  const pics = new Set(), pic = (t) => { if (!t || !t.isTexture || t.isRenderTargetTexture || t.isVideoTexture || !(t.version > 0) || sentPic.get(t) === t.version) return; pics.add(t); };
-  try { for (const o of fresh) { uploaded.add(o); for (const m of [].concat(o.material || [])) if (m) { for (const k in m) pic(m[k]); if (m.uniforms) for (const k in m.uniforms) pic(m.uniforms[k] && m.uniforms[k].value); } } }
+  const pics = new Map(), pic = (t, o) => { if (!t || !t.isTexture || t.isRenderTargetTexture || t.isVideoTexture || !(t.version > 0) || sentPic.get(t) === t.version) return; const l = pics.get(t); if (l) l.push(o); else pics.set(t, [o]); };
+  try { for (const o of fresh) { uploaded.add(o); for (const m of [].concat(o.material || [])) if (m) { for (const k in m) pic(m[k], o); if (m.uniforms) for (const k in m.uniforms) pic(m.uniforms[k] && m.uniforms[k].value, o); } } }
   catch (e) { console.warn('warm pictures', e); }
-  for (const t of pics) { if (late()) await breath(); if (gone || window.__glLost) return; if (!t.image || t.image.complete === false) continue;
+  // (still on something in the world? Asked again after every wait: Search & Destroy clears the food away as it starts, and throws its pictures
+  // away (foods.js restFood), while these are being sent. The food's, still on the list, went up all the same, for nobody, and nothing was left to
+  // let go of them: up to 78MB on the chip in a Search & Destroy after a game with food, tests/sndpics.test.mjs)
+  const has = (m, t) => { for (const k in m) if (m[k] === t) return true; if (m.uniforms) for (const k in m.uniforms) if (m.uniforms[k] && m.uniforms[k].value === t) return true; return false; };
+  const worn = (t, by) => by.some(o => { let r = o; while (r.parent) r = r.parent; return r === scene && [].concat(o.material || []).some(m => m && has(m, t)); });
+  for (const [t, by] of pics) { if (late()) await breath(); if (gone || window.__glLost) return; if (!t.image || t.image.complete === false) continue;
     // (a big one goes up once the chip's done with what it's been given: sent on top of that, the page stood waiting in the sending, 1.2 to 1.8 s for one 1024 picture)
     if ((t.image.width || 0) * (t.image.height || 0) > 250000) { await settled(renderer, 4000); if (gone || window.__glLost) return; }
+    if (!worn(t, by)) { for (const o of by) uploaded.delete(o); continue; }      // (put back later: sent then)
     try { renderer.initTexture(t); sentPic.set(t, t.version); } catch (e) { console.warn('warm picture', e); } }
 }
 { let released = false, ticks = 0;

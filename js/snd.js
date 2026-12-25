@@ -32,6 +32,7 @@ import { modelFor } from './rig.js';
 import { prepAhead } from './bodyprep.js';
 import { myCamo, camoOk } from './camos.js';      // (the guns' patterns)
 import { foodRest, restFood } from './foods.js';
+import { foodHands } from './fphand.js';
 import { want as newWant } from './newitems.js';
 import { vcLambert } from './geo.js';
 import { orbitEye } from './imposter.js';
@@ -123,7 +124,7 @@ export class SearchDestroy {
     this.updateSpeed();
     // nobody punches, grabs or eats anything: it's guns only. No food lying about either
     const mp = g.mp; if (mp) mp.noPunch = true; g.player.noGrab = true; g.player.flatDrop && g.player.flatDrop(); for (const h of g.player.hands || []) if (h.held) { h.held.heldBy = null; h.held = null; }
-    this.clearFood(); foodRest.hold = this; newWant.food = false; if (g.items) restFood(g.items);      // (and none made ready in the background till this is over: foods.js warmFood. What the food keeps for next time goes too: ~79MB)
+    this.clearFood(); foodRest.hold = this; newWant.food = false; if (g.items) restFood(g.items); foodHands();      // (and none made ready in the background till this is over: foods.js warmFood. What the food keeps for next time goes too: ~79MB)
     if (g.player.bellyModel) g.player.bellyModel.rest(true);      // (and nobody grows: ~10MB)
     // the messages
     const on = (k, f) => { this.handlers[k] = f; if (!(k in this.prevOn)) this.prevOn[k] = this.net.on[k]; this.net.on[k] = (m, p) => { try { f(m, p); } catch (e) { console.error('snd', k, e); } }; };

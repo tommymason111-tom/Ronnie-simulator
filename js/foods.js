@@ -891,8 +891,7 @@ const hiOf = (type) => closeUp(type, () => solidHi(solidOnly(HIALL[type](), type
 // a piece that's already part of the food, starting from the biggest.
 export const foodStats = {};
 // these foods' close-up shapes made ahead, with turns in between (breath.js): a place loading puts dozens down one after another
-// (not one whose new model's in (newitems.js): it's shown with that one's close-up, and this one was made and kept for nothing, ~26MB of them)
-export async function foodsReady(types) { for (const type of new Set(types)) if (HIALL[type] && !(NEW_ON && newFood(type, true))) await shapeSoon(type, type, HIALL[type]); }
+export async function foodsReady(types) { for (const type of new Set(types)) if (HIALL[type]) await shapeSoon(type, type, HIALL[type]); }
 async function shapeSoon(k, type, make, done) { const w0 = hiGone.get(k); if (hiCache[k] || w0 && w0.deref()) return;
   if (turnUp()) await breath(); const g = make(); if (turnUp()) await breath(); const s = solidOnly(g, type); if (turnUp()) await breath(); const w = sealSolid(s); if (turnUp()) await breath(); if (hiCache[k]) return; hiCache[k] = shareCorners(w); if (done) done(hiCache[k]); }
 // an item for somewhere that has only a few and can wait for them (the title's Ronnie): made once its new model's in, a bit at a time. The
