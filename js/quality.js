@@ -73,6 +73,7 @@ const SPEC = {
 export const spec = (t = S.live) => SPEC[t] || SPEC.high;
 // the pictures are made once per model when it loads: at the page's own tier
 export const skinCaps = () => ({ skin: SPEC[S.build].skin, normal: SPEC[S.build].normal, aniso: SPEC[S.build].aniso });
+export const buildTier = () => S.build;
 export const antialias = () => SPEC[S.build].aa;
 export function pixelRatio(t = S.live) { const [lo, hi] = spec(t).pr, d = (typeof window !== 'undefined' && window.devicePixelRatio) || 1; return Math.min(hi, Math.max(lo, d)); }
 
@@ -355,8 +356,10 @@ let R = null;      // { renderer, scene, camera, room }
 // a game ending (2.31.261: one page plays game after game): let go of its world (its renderer is kept: the next game's)
 export const bodies = () => [...RAGS];      // (everyone's body in the world: tests/bodyshare.test.mjs)
 export function detach() { R = null; BLOB = null; relevel = []; RAGS.clear(); }
-export function attach(o) {
+// (again: a place that's been kept from the last game (main.js keepPlace): it has all of its own already, and this only picks it up)
+export function attach(o, again = false) {
   R = o; S.t0 = now(); S.grace = 8;
+  if (again) { o.scene.traverse(x => { if (x.name === 'contact shadows' && x.isInstancedMesh) BLOB = x; }); o.renderer.toneMapping = THREE.CustomToneMapping; vignette(); applyLive(true); try { window.__quality = API; } catch (e) {} return; }
   makeDetail(o.renderer);
   if (!(o.room && o.room.shadows)) makeBlobs(o.scene);      // (every tier: one instanced draw, so nobody floats indoors)
   try { makeEnv(o.renderer, o.scene); } catch (e) { console.warn('quality: env', e); }

@@ -79,7 +79,8 @@ const handOver = (now) => { for (const m of KEEP) if (!now.includes(m)) try { m.
 let tail = Promise.resolve(), queued = null;
 // (the game's over: what's still to build for its world is dropped, and nothing of it is held here)
 const GONE = new WeakSet();
-export function warmGone(scene) { GONE.add(scene); if (queued && queued.scene === scene) queued = null; }
+export function warmGone(scene, camera = null) { GONE.add(camera || scene); if (queued && queued.scene === scene) queued = null; }      // (camera: just that game's gone (its camera), the place is kept: main.js keepPlace)
+const gone = (scene, camera) => GONE.has(scene) || GONE.has(camera);
 export function warmShaders(renderer, scene, camera) {
   const w = queued; if (w && w.renderer === renderer && w.scene === scene && w.camera === camera) return w.all;
   const q = queued = { renderer, scene, camera };
@@ -107,12 +108,12 @@ function unclip(renderer) {
 }
 // their programs asked for, a few at a time (false: the game's gone meanwhile)
 async function compileEach(renderer, scene, camera, one) {
-  let made = 0; await settled(renderer, 4000); if (GONE.has(scene)) return false; unclip(renderer);      // (its first go builds the dot's own shader and asks about it on the spot: with the chip still busy sending the level up, 1.4 s of the page waiting for the answer)
+  let made = 0; await settled(renderer, 4000); if (gone(scene, camera)) return false; unclip(renderer);      // (its first go builds the dot's own shader and asks about it on the spot: with the chip still busy sending the level up, 1.4 s of the page waiting for the answer)
   for (const o of one.values()) for (const m of [].concat(o.material)) { if (!m) continue; if (late()) await breath();
     const n = renderer.info.programs.length, kids = o.children, mats = o.material; o.children = NO_KIDS; o.material = m;
     try { renderer.compile(o, camera, scene); } catch (e) { console.warn('shader warm-up', e); } finally { o.children = kids; o.material = mats; }
     made += renderer.info.programs.length - n;
-    if (made >= BATCH) { made = 0; await calm(renderer); unclip(renderer); } if (GONE.has(scene)) return false; }
+    if (made >= BATCH) { made = 0; await calm(renderer); unclip(renderer); } if (gone(scene, camera)) return false; }
   return true;
 }
 // BEFORE A LEVEL'S FIRST FRAME (2.31.477): that frame built every program it needed, one after another with the page stopped
@@ -126,7 +127,7 @@ export async function warmFirst(renderer, scene, camera) {
   const one = oneOfEach(scene, false, o => !o.frustumCulled || o.isSprite || see.intersectsObject(o)), first = new Set(one.values()); oneOfEach(scene, false, null, one);
   for (const [k, o] of oneOfEach(scene, true, o => o.isSkinnedMesh)) if (!one.has(k)) { one.set(k, o); first.add(o); }      // (the people: that frame's the one that shows them)
   if (renderer.shadowMap.enabled) for (const o of oneOfEach(scene, false, o => o.castShadow).values()) first.add(o);      // (the sun's shadows: that frame draws them whether they're in view or not. Left to it, a 4.5 s stop in the garden)
-  if (!await compileEach(renderer, scene, camera, one)) return; await waitReady(renderer); await settled(renderer, 4000); if (GONE.has(scene)) return;      // (changing the canvas's size waits for the chip: once it's caught up, that's no wait)
+  if (!await compileEach(renderer, scene, camera, one)) return; await waitReady(renderer); await settled(renderer, 4000); if (gone(scene, camera)) return;      // (changing the canvas's size waits for the chip: once it's caught up, that's no wait)
   // (one thing for each program, not each material: it's the program's first use that costs, and most materials share one.
   // And one for each kind of shadow program: three.js picks those by these)
   const used = new Set(), draw = new Set(); for (const o of first) { let fresh = false;
@@ -136,11 +137,11 @@ export async function warmFirst(renderer, scene, camera) {
   // (the canvas made tiny for it: at its real size each turn put a whole blank screen up, 200 ms of a software-drawn page's time)
   const was = renderer.getSize(new THREE.Vector2()), o = { all: true, dot: true, meshes: window.__warmTurn || 1, settle: true }; renderer.setSize(4, 4, false);
   try { await drawInTurns(renderer, scene, camera, Object.assign(o, { every: true, only: draw, until: performance.now() + VIEW_MS })); warmFirst.last = { things: one.size, view: first.size, drawn: draw.size, over: o.over || 0 }; }
-  finally { const now = renderer.getSize(new THREE.Vector2()); if (now.x === 4 && now.y === 4 && !GONE.has(scene)) renderer.setSize(was.x, was.y, false); }      // (turned round meanwhile: main.js fitCamera has already sized it)
+  finally { const now = renderer.getSize(new THREE.Vector2()); if (now.x === 4 && now.y === 4 && !gone(scene, camera)) renderer.setSize(was.x, was.y, false); }      // (turned round meanwhile: main.js fitCamera has already sized it)
 }
 const dropped = (grp, mine) => { grp.removeFromParent(); for (const o of grp.children) if (o.geometry) o.geometry.dispose(); for (const m of mine) try { m.dispose(); } catch (e) {} return { skipped: true }; };
 async function warmOnce(renderer, scene, camera) {
-  if (GONE.has(scene)) return { skipped: true };
+  if (gone(scene, camera)) return { skipped: true };
   const sigs = [...new Set([...SIGS, ...learnt()])];
   const grp = new THREE.Group(); grp.name = 'shader warm-up';
   const mine = [];
@@ -160,7 +161,7 @@ async function warmOnce(renderer, scene, camera) {
   // hadn't built them before the warm-up got there), and a thing with a list of materials all of them (12 at once). Its
   // branch and the rest of its list are let go of just while it's built, and put straight back: compile doesn't wait)
   if (!await compileEach(renderer, scene, camera, one)) return dropped(grp, mine);
-  await waitReady(renderer); if (GONE.has(scene)) return dropped(grp, mine);
+  await waitReady(renderer); if (gone(scene, camera)) return dropped(grp, mine);
   // sunny places draw shadows too, with their own programs: one hidden 1-pixel frame with everything in it builds them
   if (renderer.shadowMap.enabled && !renderer.xr.isPresenting) {
     // (stand-ins that cast shadows too, one for each kind of shadow program: plain, instanced, a body with a skeleton,
@@ -182,7 +183,7 @@ async function warmOnce(renderer, scene, camera) {
     // (one of each material and kind, and one of each that casts a shadow, hidden ones too: a few a turn. All of them in one
     // hidden frame stopped the page for 5 s in the garden, just as the game began: tests/loadstops.test.mjs)
     const of = new Set([...oneOfEach(scene, true).values(), ...oneOfEach(scene, true, o => o.castShadow).values()].filter(o => o.name !== 'food batch'));
-    try { await drawInTurns(renderer, scene, camera, { only: of, all: true, every: true, dot: true, meshes: 3, gone: () => GONE.has(scene) }); } catch (e) { console.warn('shadow warm-up', e); }
+    try { await drawInTurns(renderer, scene, camera, { only: of, all: true, every: true, dot: true, meshes: 3, gone: () => gone(scene, camera) }); } catch (e) { console.warn('shadow warm-up', e); }
     scene.remove(sg); sg.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.skeleton) o.skeleton.dispose(); });
   }
   scene.remove(grp); for (const o of grp.children) if (o.geometry) o.geometry.dispose();

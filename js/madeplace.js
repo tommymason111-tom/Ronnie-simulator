@@ -3,7 +3,9 @@
 //   its pieces       where each is, what it hangs from, whether it shows, its shape and its material, every copy of a thing drawn many times over, every light
 //   its materials    colours, how see-through, which pictures, a shader's own numbers; and its pictures: where on the picture, and how many times it's been drawn again
 //   the room         the plain data the game goes by (what's solid, where food goes, the chairs that can be picked up, the seats, the map people walk by), all the way down
-// Not noted, since nothing can see it from here: what a level's own code keeps to itself (how far round a reel is). A level with something like that says how to put it back: room.fresh()
+// Not noted, since nothing can see it from here: what a level's own code keeps to itself (a lamp's flicker, how far round the sun is). What of that a game changes is put back by the
+// thing itself: GAME MODE needs it too (main.js tidyPlace). And a piece that may still be on its way when the place is done (userData.comesLate on the piece, comesLate on its data:
+// the table tennis player's hand): left alone altogether
 import * as THREE from 'three';
 
 // a value of three.js's own that's numbers inside (a colour, a position...): the numbers; anything else that isn't data: itself
@@ -40,7 +42,7 @@ const noteGeo = (g) => ({ g, idx: g.index, idxN: g.index ? g.index.version : 0, 
 const notData = (v) => typeof v === 'function' || v.isObject3D || v.isMaterial || v.isTexture || v.isBufferGeometry || v.isBufferAttribute || (typeof Node !== 'undefined' && v instanceof Node) || v instanceof WeakMap || v instanceof WeakSet || v instanceof Promise || (typeof WeakRef !== 'undefined' && v instanceof WeakRef) || (typeof AudioNode !== 'undefined' && v instanceof AudioNode);
 function noteData(root, name) {
   const recs = new Map(), todo = [[root, name]];
-  while (todo.length) { const [x, path] = todo.pop(); if (plain(x) || notData(x) || recs.has(x)) continue;
+  while (todo.length) { const [x, path] = todo.pop(); if (plain(x) || notData(x) || x.comesLate || recs.has(x)) continue;
     const a = flat(x); if (a) { recs.set(x, { path, flat: a }); continue; }
     if (ArrayBuffer.isView(x)) { recs.set(x, { path, arr: x.slice ? x.slice() : null }); continue; }
     if (x instanceof Map) { const e = [...x]; recs.set(x, { path, map: e }); for (const [k, v] of e) { todo.push([k, path + '(key)'], [v, path + '(' + String(plain(k) ? k : '').slice(0, 20) + ')']); } continue; }
@@ -50,11 +52,12 @@ function noteData(root, name) {
   return recs;
 }
 
-// everything the level's made of, noted. skip: things in it that are somebody else's to look after (the camera's own)
+const walk = (o, f) => { f(o); for (const c of o.children) if (!c.userData.comesLate) walk(c, f); };
+// everything the level's made of, noted
 export function noteMade(scene, room, more = {}) {
-  const P = { scene, room, nodes: new Map(), mats: new Map(), texs: new Map(), geos: new Map(), data: null, t: 0 }, t0 = performance.now();
+  const P = { scene, room, nodes: new Map(), mats: new Map(), texs: new Map(), geos: new Map(), data: null, t: 0, top: new THREE.Object3D().id }, t0 = performance.now();      // (top: everything made till now has a lower number)
   const tex = (t) => { if (t && t.isTexture && !P.texs.has(t)) P.texs.set(t, noteTex(t)); };
-  scene.traverse(o => { P.nodes.set(o, noteNode(o)); if (o.geometry && !P.geos.has(o.geometry)) P.geos.set(o.geometry, noteGeo(o.geometry));
+  walk(scene, o => { P.nodes.set(o, noteNode(o)); if (o.geometry && !P.geos.has(o.geometry)) P.geos.set(o.geometry, noteGeo(o.geometry));
     for (const m of [].concat(o.material || [])) if (m && !P.mats.has(m)) { const r = noteMat(m); P.mats.set(m, r); for (const k in r.v) tex(r.v[k]); if (r.uni) for (const k in r.uni) tex(r.uni[k].v); } });
   P.data = noteData({ room, ...more }, ''); P.t = performance.now() - t0; return P;
 }
@@ -67,7 +70,7 @@ export function differs(P) {
   const ud = (kind, at, was, now) => { for (const k of new Set([...Object.keys(was), ...Object.keys(now)])) { const w = was[k], n = now[k]; if (w instanceof Nums) { if (n !== w.v || !near(w.flat, flat(n) || [])) put(kind, at, 'userData.' + k, w.flat.join(','), n); } else if (!same(w, n)) put(kind, at, 'userData.' + k, w, n); } };
   for (const r of P.nodes.values()) { const o = r.o, at = pathOf(o, P.scene);
     if (o.parent !== r.up) put('node', at, 'hangs from', r.up, o.parent || undefined);
-    const gone = r.kids.filter(k => !o.children.includes(k)), more = o.children.filter(k => !P.nodes.has(k)); for (const k of gone) if (!k.parent) put('node', at, 'taken out', k, undefined); for (const k of more) put('added', at, 'added', undefined, k);
+    const gone = r.kids.filter(k => !o.children.includes(k)), more = o.children.filter(k => !P.nodes.has(k) && !k.userData.comesLate); for (const k of gone) if (!k.parent) put('node', at, 'taken out', k, undefined); for (const k of more) put('added', at, 'added', undefined, k);
     for (const k in r.v) { const w = r.v[k], n = o[k]; if (Array.isArray(w) ? !(Array.isArray(n) && n.length === w.length && w.every((x, i) => x === n[i])) : !same(w, n)) put('node', at, k, w, n); }
     const p = [...o.position.toArray(), ...o.quaternion.toArray(), ...o.scale.toArray()]; if (!near(r.at, p)) put('node', at, 'moved', r.at.map(x => +x.toFixed(3)).join(','), p.map(x => +x.toFixed(3)).join(','));
     if (r.m && !o.matrixAutoUpdate && !near(r.m, o.matrix.toArray())) put('node', at, 'matrix', '', '');
@@ -88,3 +91,26 @@ export function differs(P) {
     else for (const k of new Set([...Object.keys(r.v), ...Object.keys(x)])) { const d = Object.getOwnPropertyDescriptor(x, k); if (d && d.get) continue; if (!same(r.v[k], x[k])) put('data', at, k, r.v[k], x[k]); } }
   return out;
 }
+
+// ---- and put back. What the game added to the place comes out of it (returned: main.js lets go of it), everything noted is as it was. from: the place's own pieces are numbered from here
+// (three.js numbers everything as it's made): one of those that wasn't in the scene then and is now (a sign drawn on again, perf.js unpackSign) stays
+const REBUILD = new Set(['transparent', 'side', 'alphaTest', 'vertexColors', 'flatShading', 'fog', 'toneMapped', 'onBeforeCompile', 'customProgramCacheKey', 'combine']);
+export function putBack(P, from = P.top) {
+  const out = [], own = (c) => c.id >= from && c.id < P.top, tries = (f) => { try { f(); } catch (e) {} };      // (tries: something that can only be read)
+  for (const r of P.nodes.values()) for (const c of r.o.children.slice()) if (!P.nodes.has(c) && !own(c) && !c.userData.comesLate) { c.removeFromParent(); out.push(c); }
+  for (const r of P.nodes.values()) { const o = r.o; if (r.kids.length > o.children.length || r.kids.some((k, i) => o.children[i] !== k)) { const more = o.children.filter(k => !r.kids.includes(k) && !P.nodes.has(k)); for (const k of r.kids) { if (k.parent && k.parent !== o) { const i = k.parent.children.indexOf(k); if (i >= 0) k.parent.children.splice(i, 1); } k.parent = o; } o.children = [...r.kids, ...more]; }
+    for (const k in r.v) { const w = r.v[k]; if (Array.isArray(w)) { if (!Array.isArray(o[k]) || o[k].length !== w.length || w.some((x, i) => x !== o[k][i])) o[k] = w.slice(); } else if (o[k] !== w) tries(() => { o[k] = w; }); }
+    o.position.fromArray(r.at, 0); o.quaternion.fromArray(r.at, 3); o.scale.fromArray(r.at, 7); o.layers.mask = r.layers; for (const k in r.c || {}) o[k].fromArray(r.c[k]);
+    if (r.m) { o.matrix.fromArray(r.m); o.matrixWorldNeedsUpdate = true; }
+    for (const k in r.inst || {}) { const w = r.inst[k]; if (o[k] !== w.a) o[k] = w.a; if (w.arr && w.a.array && w.a.array.length === w.arr.length && !near(w.arr, w.a.array)) { w.a.array.set(w.arr); w.a.needsUpdate = true; } }
+    odds(o.userData, r.ud); }
+  for (const r of P.mats.values()) { const m = r.m; let again = false; for (const k in r.v) if (!same(r.v[k], m[k])) { if (REBUILD.has(k) || (m[k] && m[k].isTexture ? 1 : 0) !== (r.v[k] && r.v[k].isTexture ? 1 : 0)) again = true; tries(() => { m[k] = r.v[k]; }); }
+    for (const k in r.flat) if (m[k] && !near(r.flat[k], flat(m[k]) || [])) tries(() => setFlat(m[k], r.flat[k])); for (const k in r.uni || {}) { const w = r.uni[k]; if (m.uniforms[k] !== w.u) m.uniforms[k] = w.u; if (w.u) { w.u.value = w.v; if (w.flat) setFlat(w.v, w.flat); } } odds(m.userData, r.ud); if (again) m.needsUpdate = true; }
+  for (const { t, at } of P.texs.values()) { t.offset.fromArray(at, 0); t.repeat.fromArray(at, 2); t.rotation = at[4]; t.center.fromArray(at, 5); }
+  for (const r of P.geos.values()) { r.g.drawRange.start = r.from; r.g.drawRange.count = r.many; }
+  for (const [x, r] of P.data) tries(() => { if (r.flat) setFlat(x, r.flat); else if (r.arr) { if (x.length === r.arr.length) x.set(r.arr); } else if (r.map) { x.clear(); for (const [k, v] of r.map) x.set(k, v); } else if (r.set) { x.clear(); for (const v of r.set) x.add(v); }
+    else if (r.list) { x.length = r.list.length; for (let i = 0; i < r.list.length; i++) x[i] = r.list[i]; }
+    else { for (const k of Object.keys(x)) if (!(k in r.v)) { const d = Object.getOwnPropertyDescriptor(x, k); if (d && !d.get && d.configurable) delete x[k]; } for (const k in r.v) if (x[k] !== r.v[k]) tries(() => { x[k] = r.v[k]; }); } });
+  return out;
+}
+const odds = (u, was) => { for (const k of Object.keys(u)) if (!(k in was)) delete u[k]; for (const k in was) { const w = was[k]; if (w instanceof Nums) { u[k] = w.v; setFlat(w.v, w.flat); } else if (u[k] !== w) u[k] = w; } };

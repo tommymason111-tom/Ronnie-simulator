@@ -295,7 +295,10 @@ export function revive(renderer, root) {
   if (all) console.warn('memory: ' + all + ' picture(s) or shape(s) from an earlier game had nothing to send: ' + REVIVED.last);
   return n;
 }
-export function freeGame(roots, targets = [], renderer = null) {
+// (stays(kind, x): whether it's the place's, when the place is kept for the next game (main.js keepPlace): left exactly as it is, and still on the list of what's been seen,
+// for when the place goes too. since: what the place that's going was made after, if that's longer ago than this game)
+export function freeGame(roots, targets = [], renderer = null, { stays = null, since = null } = {}) {
+  if (since) MARK = since; const left = { geo: [], mat: [], tex: [] };
   const U = { geo: new Set(), mat: new Set(), tex: new Set() };
   for (const r of roots) if (r && r.traverse) each(r, (kind, x) => U[kind].add(x));
   for (const kind of ['geo', 'mat', 'tex']) for (const x of SEEN[kind]) U[kind].add(x);
@@ -304,9 +307,10 @@ export function freeGame(roots, targets = [], renderer = null) {
   for (const r of roots) if (r && r.traverse) r.traverse(o => { try { if (o.isInstancedMesh || o.isBatchedMesh) o.dispose(); if (o.isSkinnedMesh && o.skeleton) o.skeleton.dispose(); } catch (e) {} });
   // (a list of corners a shape that's staying uses as well: that shape waits with it, never half gone)
   const staying = new Set(), own = (kind, x) => !SHARED.has(x) && x.id >= MARK[kind] && !(x.userData && x.userData.keep) && goesNow(kind, x);
-  for (const x of U.geo) if (!own('geo', x)) for (const a of [x.index, ...Object.values(x.attributes)]) if (a) staying.add(a);
+  for (const x of U.geo) if (!own('geo', x) || (stays && stays('geo', x))) for (const a of [x.index, ...Object.values(x.attributes)]) if (a) staying.add(a);
   const alone = (x) => ![x.index, ...Object.values(x.attributes)].some(a => a && staying.has(a));
   for (const kind of ['geo', 'mat', 'tex']) for (const x of U[kind]) {
+    if (stays && stays(kind, x)) { left[kind].push(x); out.kept++; continue; }
     if (kind === 'tex' && (x.__onRedraw || x.__packedSigns)) { x.__onRedraw = null; x.__packedSigns = null; x.__packedN = 0; }      // (perf.js's packed signs: that game's own, held by a picture that can outlive it)
     const mine = x.id >= MARK[kind], keepFlag = !!(x.userData && x.userData.keep);
     // (a body's skin already on the chip has let go of its spare copy the same way (ragdoll.js skinOf, phoneNormal): somebody whose model came
@@ -318,9 +322,10 @@ export function freeGame(roots, targets = [], renderer = null) {
     try { x.dispose(); out[kind]++; } catch (e) {}
   }
   for (const rt of targets) { if (!rt || rt.__keep || (rt.texture && rt.texture.userData && rt.texture.userData.keep)) continue; try { rt.dispose(); out.rt++; } catch (e) {} }
-  for (const kind of ['geo', 'mat', 'tex']) SEEN[kind].clear();      // (nothing of that game held here any more: the next one's noted as it's seen)
-  LEVELTEX.length = 0; CORE.rest();
+  for (const kind of ['geo', 'mat', 'tex']) { SEEN[kind].clear(); for (const x of left[kind]) SEEN[kind].add(x); }      // (nothing of that game held here any more: the next one's noted as it's seen)
+  if (stays) { for (let i = LEVELTEX.length - 1; i >= 0; i--) if (!stays('tex', LEVELTEX[i])) LEVELTEX.splice(i, 1); } else LEVELTEX.length = 0; CORE.rest();
   return out;
 }
 // (a game starting: what's made from here on is that game's (a cache made before it is kept as it is, above))
 export function markGame() { MARK = ids(); TOLD = 0; return MARK; }
+export const idsNow = ids;

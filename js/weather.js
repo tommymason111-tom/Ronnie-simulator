@@ -459,12 +459,13 @@ function sway(m, amt, inst) { if (!m || m.userData.wxSway) return; m.userData.wx
 
 export async function setupWeather({ renderer, scene, room, camera, place }) {
   const outdoor = OUTDOOR.has(place), PL = PLACE[place] || PLACE.bedroom;
-  const S = { want: 'auto', time: 'cycle', type: 'clear', tod: 0.36, daySecs: DAY_SECS, autoT: 200 + Math.random() * 120, host: true, t: 0 };
+  const fresh = () => { const S = { want: 'auto', time: 'cycle', type: 'clear', tod: 0.36, daySecs: DAY_SECS, autoT: 200 + Math.random() * 120, host: true, t: 0 };
   // remembered on this device (and ?wx=rain&tod=0.9 in the address, for testing)
   try { const sv = JSON.parse(localStorage.getItem('rs_wx') || '{}'); if (WEATHERS[sv.w] || sv.w === 'auto') S.want = 'clear'; if (TIMES[sv.t]) S.time = sv.t; } catch (e) {}
   try { const q = new URLSearchParams(location.search); if (WEATHERS[q.get('wx')] || q.get('wx') === 'auto') S.want = 'clear'; if (TIMES[q.get('tm')]) S.time = q.get('tm'); if (q.get('tod') != null && isFinite(+q.get('tod'))) { S.time = 'fixed'; S.tod = ((+q.get('tod') % 1) + 1) % 1; } } catch (e) {}
   if (TIMES[S.time] && TIMES[S.time][2] != null) S.tod = TIMES[S.time][2];
-  S.want = 'clear'; S.type = 'clear';      // (always: no weather rolls)
+  S.want = 'clear'; S.type = 'clear'; S.blendRate = 1 / 25; return S; };      // (always: no weather rolls)
+  const S = fresh();
   const P = {}; for (const k of KEYS) P[k] = WEATHERS[S.type][k] || 0;      // the weather right now (eases towards the chosen one)
   const acc = { wet: P.rain > 0.2 ? 0.8 : 0, snowLie: P.snow > 0.2 ? 0.7 : 0, drift: new THREE.Vector2(), fall: 0, cloudDrift: new THREE.Vector2(), flash: 0, flashT: 0, boltT: 6, boltK: 0, boltA: 0, thunderAt: -1, thunderD: 0, gust: 0, gustT: 0, inside: 0 };
 
@@ -557,7 +558,6 @@ export async function setupWeather({ renderer, scene, room, camera, place }) {
   const cBuf = { a: new THREE.Color(), b: new THREE.Color() };
   let lastSend = 0, sentKey = '', sentTod = 0;
   function retarget(type, quick) { if (!WEATHERS[type]) return; S.type = type; S.blendRate = quick ? 1 / 6 : 1 / 25; }
-  S.blendRate = 1 / 25;
 
   function update(dt, cam) {
     dt = Math.min(Math.max(dt || 0, 0), 0.25); S.t += dt;
@@ -769,11 +769,17 @@ export async function setupWeather({ renderer, scene, room, camera, place }) {
     const W = WEATHERS[S.type]; ui.now.textContent = `Now: \uE00B ${clockText()}${S.time === 'cycle' ? ' (day cycle)' : ''}`;
     ui.note.textContent = guest ? '\uE05D The host picks the weather and the time' : (outdoor ? '' : 'You\'re indoors here: see it out of the windows (and hear it)');
   }
-  buildUI();
+  // A GAME STARTING HERE (main.js): the clock and the sky as they are at the start of any game, nobody's room yet, and the pause menu's page, which goes with the game (js/lifetime.js).
+  // The place, with all this in it, can be kept from the last game
+  function begin() {
+    for (const k in S) delete S[k]; Object.assign(S, fresh()); net = null; ui = null; lastSend = 0; sentKey = ''; sentTod = 0; snap();
+    Object.assign(acc, { fall: 0, flash: 0, flashT: 0, boltT: 6, boltK: 0, boltA: 0, thunderAt: -1, thunderD: 0, gust: 0, gustT: 0, inside: 0 }); acc.drift.set(0, 0); acc.cloudDrift.set(0, 0);
+    setMask(map.tex); Object.assign(U.wxBox, { x: map.box.x0, y: map.box.z0, z: 1 / map.box.w, w: 1 / map.box.d });
+    window.__weather = api; buildUI();
+  }
 
-  const api = { WEATHERS, TIMES, update, attachNet, setWeather, setTime, snap, state: S, params: P, acc, map, U, sky: skyMesh, parts,
+  const api = { begin, WEATHERS, TIMES, update, attachNet, setWeather, setTime, snap, state: S, params: P, acc, map, U, sky: skyMesh, parts,
     set(w, t, opts = {}) { if (w) { S.want = w; if (WEATHERS[w]) S.type = w; } if (t != null) { if (typeof t === 'number') { S.time = 'fixed'; S.tod = ((t % 1) + 1) % 1; } else if (TIMES[t]) S.time = t; } if (opts.snap !== false) snap(); drawUI(); },
     clock: clockText, get type() { return S.type; }, get tod() { return S.tod; }, hold(t) { S.hold = t; } };
-  window.__weather = api;
   return api;
 }
