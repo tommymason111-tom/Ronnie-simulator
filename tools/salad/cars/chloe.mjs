@@ -6,7 +6,7 @@ export default function () { const C = new Car('chloe'), P = C.P, hole = box(0, 
   const f = both(0.02, join(0.05, tub, wing), (x, y) => -0.055 - y);
   const g = C.body(f, { hole, arch: [[0.46, -0.02, 0.195, 0.26], [-0.28, -0.02, 0.195, 0.26]], main: K, inside: cream, tris: 2700, paint: (p) => (p[2] > 0.3 && Math.abs(p[0]) < 0.034 && p[1] > 0.2 ? W : null), cuts: [(x, y, z) => (z > 0.3 && y > 0.18 ? Math.abs(x) - 0.034 : 1)] });
   C.wheels({ x: 0.365, z: 0.46, r: 0.165, w: 0.13 }, { x: 0.365, z: -0.28, r: 0.165, w: 0.13 }, { style: 'disc', rim: W, hub: K, wall: true });
-  C.seat({ x: -0.13, y: 0.02, z: -0.05 }); C.screen({ w0: 0.33, w1: 0.27, y0: 0.365, y1: 0.55, z0: 0.36, z1: 0.25, wrap: 0.12, frame: W, r: 0.012 });
+  C.seat({ x: -0.13, y: 0.025, z: -0.11 }); C.screen({ w0: 0.33, w1: 0.27, y0: 0.365, y1: 0.55, z0: 0.36, z1: 0.25, wrap: 0.12, frame: W, r: 0.012 });
   C.light(0.27, 0.235, 0.665, 0.072, 1, undefined, { rim: W, ry: 0.18 }); for (const s of [1, -1]) for (let i = 0; i < 5; i++) { const a = (0.16 + i * 0.17) * PI, d = s * 0.27, dir = [cos(a) * s, sin(a)], r0 = 0.078, l = 0.052 + 0.012 * (i < 2 ? 1 : 0), q = (r, z) => [d + dir[0] * r, 0.235 + dir[1] * r, z]; P.tube([q(r0, 0.675), q(r0 + l * 0.55, 0.725), q(r0 + l, 0.735)], (t) => 0.0095 * (1 - 0.75 * t), 5, { mat: lash, caps: false }); }
   C.light(0.29, 0.21, -0.475, 0.042, -1, red, { rim: W }); C.bar(0.06, 0.735, 0.30, 0.13, 0.022, chrome); C.bar(0.05, -0.51, 0.32, 0.09, 0.022, chrome);
   // (a smile between the lamps)

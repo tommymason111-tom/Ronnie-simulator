@@ -17,7 +17,7 @@ import { PADS } from '../salad/data.js';
 import { load, open, geometry, ready } from '../salad/packed.js';
 import { write } from './dots.js';
 
-const MADE = '28ab7e25c4';      // (tools/salad/bowl.mjs writes it: the files go together)
+const MADE = '4192d85fa8';      // (tools/salad/bowl.mjs writes it: the files go together)
 const { W, L, H, GW, GH, GD, BR } = BOWL, FILES = ['bowl.bin', 'bowl.webp', 'grass.webp'], num = (v) => v.toFixed(3);
 export const SIDES = [0xff7a0a, 0x12a5ff];      // (side 0's orange and its half's +z; side 1's blue)
 let got = null, S = null; const off = () => S === null;      // (the files on their way; the place that's up, or null)
@@ -55,7 +55,7 @@ const SH = {
   void main() { vec2 p = vP.xz, a = abs(p), f = max(fwidth(p), 1e-4); vec3 t = texture2D(uGrass, p / 2.6).rgb, t2 = texture2D(uGrass, vec2(p.y - 0.31 * p.x, p.x + 0.31 * p.y) / 9.7).rgb; float lum = dot(t, vec3(0.3, 0.6, 0.1)) * 3.2, big = vn(p * 0.16 + 7.0);
     float st = fract(p.y / 8.2 + 0.25), sw = fwidth(p.y) / 8.2 + 0.004, band = smoothstep(0.5 - sw, 0.5 + sw, st) - smoothstep(1.0 - sw, 1.0, st) + smoothstep(sw, 0.0, st) * 0.0; vec3 side = half2(p.y, 0.05);
     vec3 c = mix(vec3(0.075, 0.24, 0.028), vec3(0.12, 0.34, 0.045), band) * (0.55 + 0.45 * lum) * (0.75 + 0.8 * t2.g) * (0.85 + 0.3 * big);
-    c = mix(c, side * (0.25 + 0.55 * lum) * 0.62, 0.2 + 0.1 * band + 0.28 * smoothstep(24.0, 41.0, a.y));
+    c = mix(c, side * (0.25 + 0.55 * lum) * 0.62, 0.10 + 0.08 * band + 0.34 * smoothstep(20.0, 41.0, a.y));
     float r = length(p), fr = dot(a, f) / max(r, 0.01), fc = max(f.x, f.y), lw = 0.11, bx = 14.0, bz = ${num(L)} - 9.0;
     float l = max(mark(a.y, lw, f.y), max(mark(abs(r - 8.0), lw, fr), mark(r, 0.35, fr)));
     l = max(l, max(mark(abs(a.y - bz), lw, f.y) * step(a.x, bx + lw), mark(abs(a.x - bx), lw, f.x) * step(bz - lw, a.y))); float rb = length(vec2(p.x, a.y - bz - 1.0)), fb = dot(vec2(a.x, abs(a.y - bz - 1.0)), f) / max(rb, 0.01); l = max(l, mark(abs(rb - 5.6), lw, fb) * step(a.y, bz));
@@ -99,7 +99,7 @@ const SH = {
   // everything outside the glass. (Between the camera and the bowl, when it's got out there: not drawn)
   world: [`uniform float uGone, uT; uniform vec2 uHop; uniform vec3 uEye; attribute vec4 aC, aM; attribute vec3 aN; attribute vec2 aU; varying vec4 vC, vM; varying vec3 vP, vN; varying vec2 vU; void main() { vec4 w = modelMatrix * vec4(position, 1.0); if (aM.y > 0.02) { float k = w.z > 0.0 ? uHop.x : uHop.y; w.y += abs(sin(uT * (2.2 + 2.5 * k + 2.0 * aM.y) + aM.y * 40.0)) * (0.10 + 1.3 * k); } vP = w.xyz; vN = aN; vC = vec4(aC.rgb * aC.rgb, aC.a); vM = aM; vU = aU; gl_Position = projectionMatrix * viewMatrix * w; }`,      // (aM.y: somebody watching, and their own beat; uHop: how pleased each end is)
   `uniform sampler2D uAtlas; uniform float uGone; varying vec4 vC, vM; varying vec3 vP, vN; varying vec2 vU;
-  void main() { if (uGone > 0.0 && distance(cameraPosition, vP) < uGone) discard; vec3 b = vC.rgb; if (vM.w > 0.2) b *= texture2D(uAtlas, vU).rgb; vec3 N = normalize(vN), V = normalize(cameraPosition - vP), Lk = normalize(vec3(-0.35, 0.75, 0.25)), Hh = normalize(Lk + V); float up = N.y * 0.5 + 0.5;
+  void main() { if (uGone > 0.0 && vP.y > -2.9 && distance(cameraPosition, vP) < uGone) discard; vec3 b = vC.rgb; if (vM.w > 0.2) b *= texture2D(uAtlas, vU).rgb; vec3 N = normalize(vN), V = normalize(cameraPosition - vP), Lk = normalize(vec3(-0.35, 0.75, 0.25)), Hh = normalize(Lk + V); float up = N.y * 0.5 + 0.5;
     vec3 li = mix(vec3(0.16, 0.24, 0.14), vec3(0.42, 0.44, 0.66), up) * vC.a + vec3(1.15, 0.95, 0.72) * max(0.0, dot(N, Lk)) * vC.a + vec3(0.5, 0.62, 0.42) * max(0.0, -N.x * sign(vP.x) * 0.5 - N.z * sign(vP.z) * 0.3) * vC.a; vec3 c = b * li + pow(max(0.0, dot(N, Hh)), 8.0 + 90.0 * vM.x) * vM.x * vM.x * vec3(1.0, 0.92, 0.8) * vC.a; gl_FragColor = vec4(mix(c, b * 2.0, vM.z), 1.0);` + OUT],
 
   // the boost: aP: x, z, how much of it's there, its own beat
