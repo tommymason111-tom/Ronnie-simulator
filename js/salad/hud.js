@@ -3,6 +3,7 @@
 // treats the two alike: js/main.js layout) with css/salad.css for what's its own. The page is only written to when something's changed.
 import { loadCss as fivesCss, nameOf, COL } from '../fives/hud.js';
 import { glyph, padMenu } from '../fives/pad.js';
+import { makeBoard } from '../fives/board.js';
 import { CARS, carOf, LEVELS } from './data.js';
 import { picture } from './cars.js';
 export { nameOf, COL };
@@ -26,6 +27,7 @@ export function makeHud(o) {
   document.body.appendChild(el); const $ = (q) => el.querySelector(q), $$ = (q) => [...el.querySelectorAll(q)];
   const E = { a: $('.fv-top em.a'), b: $('.fv-top em.b'), na: $('.nm.a b'), nb: $('.nm.b b'), clk: $('time b'), hf: $('time small'), msg: $('.fv-msg'), mb: $('.fv-msg b'), ms: $('.fv-msg small'), cap: $('.fv-cap'), at: $('.sb-at'), zone: $('.fv-zone'), st: $('.fv-stick'), kn: $('.fv-stick i'), sw: $('.fv-sw'), hint: $('.fv-hint'), scr: $('.fv-scr'), tank: $('.tk .f') }, BT = Object.fromEntries($$('.fv-b').map(b => [b.dataset.k, b]));
   const was = {}, set = (k, v, f) => { if (was[k] === v) return; was[k] = v; f(v); }, off = [], on = (t, e, f, x) => { t.addEventListener(e, f, x); off.push(() => t.removeEventListener(e, f, x)); };
+  const bd = makeBoard(el, () => o.board(), () => o.blip(false));
   let VW = innerWidth, VH = innerHeight, dead = false, safe = 0; const size = () => { VW = innerWidth; VH = innerHeight; safe = Math.max(0, (parseFloat(getComputedStyle($('.fv-top')).top) || 10) - 10); el.classList.toggle('wide', VW > VH); el.classList.toggle('low', VH < 480); rest(); hits = null; }; on(window, 'resize', size); on(window, 'orientationchange', () => setTimeout(() => dead || size(), 200));
   const touchy = () => el.classList.contains('tch'), setTouch = (v) => { if (touchy() !== v) el.classList.toggle('tch', v); };
   setTouch(!!(window.matchMedia && matchMedia('(pointer: coarse)').matches) || (navigator.maxTouchPoints > 0 && 'ontouchstart' in window));
@@ -51,11 +53,11 @@ export function makeHud(o) {
   on(E.scr, 'click', (e) => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const a = b.dataset.a, i = a.indexOf(':'); o.blip(b.classList.contains('go')); o.act(i < 0 ? a : a.slice(0, i), i < 0 ? null : a.slice(i + 1)); });
   let scr = '', shownAt = 0, spot = ''; E.scr.addEventListener('focusin', (e) => { spot = e.target.dataset.a || ''; });
   const focusFirst = () => { const b = E.scr.querySelector('.go:not(:disabled)') || E.scr.querySelector('[data-a]'); if (b) b.focus({ preventScroll: true }); };
-  const show = (k, html) => { const w = k && k === scr ? spot : '', y = k === scr ? E.scr.scrollTop : 0; if (k !== scr) shownAt = performance.now(); scr = k; E.scr.hidden = !k; el.dataset.scr = k; document.body.classList.toggle('fives-scr', !!k); if (k) { E.scr.className = 'fv-scr s-' + k; E.scr.innerHTML = html; E.scr.scrollTop = y; if (el.classList.contains('pad')) { const b = w && E.scr.querySelector(`[data-a="${CSS.escape(w)}"]:not(:disabled)`); if (b) b.focus({ preventScroll: true }); else focusFirst(); } } else E.scr.innerHTML = ''; if (document.body.classList.contains('mpon') && window.__layoutHud) window.__layoutHud(); };
+  const show = (k, html) => { if (k) bd.shut(); const w = k && k === scr ? spot : '', y = k === scr ? E.scr.scrollTop : 0; if (k !== scr) shownAt = performance.now(); scr = k; E.scr.hidden = !k; el.dataset.scr = k; document.body.classList.toggle('fives-scr', !!k); if (k) { E.scr.className = 'fv-scr s-' + k; E.scr.innerHTML = html; E.scr.scrollTop = y; if (el.classList.contains('pad')) { const b = w && E.scr.querySelector(`[data-a="${CSS.escape(w)}"]:not(:disabled)`); if (b) b.focus({ preventScroll: true }); else focusFirst(); } } else E.scr.innerHTML = ''; if (document.body.classList.contains('mpon') && window.__layoutHud) window.__layoutHud(); };
   const seg = (k, vals, cur, x = '') => `<div class="seg ${x}">${vals.map(([v, t]) => `<button type="button" class="${String(v) === String(cur) ? 'on' : ''}" aria-pressed="${String(v) === String(cur)}" data-a="opt:${k}=${v}">${t}</button>`).join('')}</div>`;
   const row = (q, s) => `<div class="cr1${q.me ? ' me' : ''}"><span class="pc">${im(q.id)}</span><b>${esc(q.name)}</b>${s ? `<em>${q.points}</em>` : ''}</div>`, side = (L, s, pts) => `<div class="sd ${s ? 'b' : 'a'}"><h2>${s ? 'BLUES' : 'ORANGES'}</h2>${L.map(q => row(q, pts)).join('')}</div>`;
 
-  const H = { el, get scr() { return scr; }, press, touchy, drop,
+  const H = { el, bd, get scr() { return scr; }, press, touchy, drop,
     names(a, b) { set('na', a, (v) => { E.na.textContent = v; E.na.classList.toggle('lng', v.length > 9); }); set('nb', b, (v) => { E.nb.textContent = v; E.nb.classList.toggle('lng', v.length > 9); }); },
     score(a, b) { set('a', a, (v) => { E.a.textContent = v; bump(E.a); }); set('b', b, (v) => { E.b.textContent = v; bump(E.b); }); },
     clock(left, gold) { set('c', gold ? 'GOLD' : mmss(left), (v) => { E.clk.textContent = v; }); set('h', gold ? 'NEXT GOAL' : '', (v) => { E.hf.textContent = v; }); set('lt', gold || left <= 20, (v) => E.clk.classList.toggle('late', !!v)); },
@@ -88,10 +90,10 @@ export function makeHud(o) {
       const box = (e) => { if (!e || !e.checkVisibility || !e.checkVisibility({ visibilityProperty: true })) return null; const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2 ? r : null; }, id = (i) => box(document.getElementById(i)), hd = scr && box(E.scr.querySelector('.hd'));
       let left = 1e4; for (const i of ['menu-btn', 'chat-btn', 'vc-bar']) { const r = id(i); if (r) left = Math.min(left, r.left); } set('cor', !!hd && left < 1e4, (v) => el.classList.toggle('corner', v)); set('row', hd && left < 1e4 ? Math.max(0, Math.round((VW > VH && VH >= 480 ? VW : hd.right) - left + 8)) : 0, (v) => el.style.setProperty('--row', v + 'px'));
       if (!log.children.length) return; const wide = VW > VH, sl = Math.max(10, safe), vl = id('vc-list'); let l = sl, t = 0, b = 0, w = VW - sl * 2, up = true;
-      if (!scr) { const s = box(E.st), k = box($('.fv-btns')); if (wide) { up = false; const q = box($('.fv-top')); t = Math.max(q ? q.bottom + gap : 58, vl ? vl.bottom + gap : 0); b = Math.min(s ? s.top : 1e4, VH * 0.83) - gap; w = VW * 0.28 - 10; } else { b = Math.min(s ? s.top : 1e4, k ? k.top : 1e4, VH * 0.83) - gap; t = VH * 0.7; } }
+      if (!scr) { const s = box(E.st), k = box($('.fv-btns')); if (wide) { up = false; const q = box($('.scores')) || box($('.fv-top')); t = Math.max(q ? q.bottom + gap : 58, vl ? vl.bottom + gap : 0); b = Math.min(s ? s.top : 1e4, VH * 0.83) - gap; w = VW * 0.28 - 10; } else { b = Math.min(s ? s.top : 1e4, k ? k.top : 1e4, VH * 0.83) - gap; t = VH * 0.7; } }
       else if (scr === 'wait') { const q = box(E.scr.querySelector('.bx')); t = q ? q.bottom + 10 : VH * 0.7; b = VH - 12; } else { const f = box(E.scr.querySelector('.ft')); if (f) { b = f.top - gap; l = f.left; w = f.width; for (const c of E.scr.querySelectorAll('.cr1, .rw, .cc')) { const r = box(c); if (r && r.left < f.right && r.right > f.left) t = Math.max(t, r.bottom + gap); } } }
       const Y = log.style; Y.left = l + 'px'; Y.maxWidth = w + 'px'; Y.top = t + 'px'; const fits = () => log.offsetHeight <= b - t + 1; while (log.children.length > 1 && !fits()) log.firstChild.remove(); const ok = fits(); Y.visibility = ok ? '' : 'hidden'; if (ok && up) Y.top = Math.round(b - log.offsetHeight) + 'px'; },
-    dispose() { window.__fvHud = null; const l = document.getElementById('chat-log'); if (l) l.style.maxWidth = ''; dead = true; for (const f of off) f(); clearTimeout(E.msg._o); clearTimeout(E.cap._o); el.remove(); document.body.classList.remove('fives-scr'); } };
+    dispose() { bd.dispose(); window.__fvHud = null; const l = document.getElementById('chat-log'); if (l) l.style.maxWidth = ''; dead = true; for (const f of off) f(); clearTimeout(E.msg._o); clearTimeout(E.cap._o); el.remove(); document.body.classList.remove('fives-scr'); } };
   function bump(e) { e.classList.remove('bp'); requestAnimationFrame(() => e.classList.add('bp')); }
   size(); H.pad(''); H.mode(''); H.looking(true); window.__fvHud = H; return H;
 }

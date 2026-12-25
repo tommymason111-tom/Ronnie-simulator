@@ -13,7 +13,7 @@
 /* where the tomato is, off the screen: up at the side, clear of the middle */
 #fv.sb .sb-at { position: absolute; top: 22%; width: 34px; height: 34px; border-radius: 50%; background: radial-gradient(circle at 38% 32%, #ff8a6b, #d42a1e 60%, #8f1512); border: 2px solid #fff; opacity: 0; transition: opacity .15s; } #fv.sb .sb-at.on { opacity: 1; } #fv.sb .sb-at.l { left: calc(22px + var(--sl)); } #fv.sb .sb-at.r { right: calc(22px + var(--sr)); }
 #fv.sb .sb-at i { position: absolute; top: 9px; border: 6px solid transparent; } #fv.sb .sb-at.l i { right: 100%; margin-right: 2px; border-right-color: #fff; } #fv.sb .sb-at.r i { left: 100%; margin-left: 2px; border-left-color: #fff; } #fv.sb[data-scr]:not([data-scr=""]) .sb-at, #fv.sb:not([data-m=play]) .sb-at { display: none; }
-#fv.sb:is([data-scr=gar], [data-scr=full], [data-scr=wait]) :is(.fv-top, .fv-msg) { display: none; }
+#fv.sb:is([data-scr=gar], [data-scr=full], [data-scr=wait]) :is(.fv-top, .fv-msg) { display: none; } #fv.sb.bdup .sb-at { top: max(22%, calc(var(--fvbd) + 10px)); }
 
 /* the garage */
 #fv.sb .fv-scr { background: radial-gradient(circle at 50% 24%, rgba(255,255,255,.12), transparent 46vmin), linear-gradient(var(--s1, #1d6b45), #0b2a2c 72%, #0b1238); }

@@ -4,7 +4,7 @@
 // never on the score, and only the scorer's in a goal's celebration. Then the thumbs: the stick, a tap and a held PASS, SHOOT, SPRINT.
 // Then TAP OR HOLD (ONLY=holds), by real touches at 390x844: what a tap, a hold, a slide up and a second tap of PASS each send and do; the ring against the match's own times; every way a hold's cut
 // short does nothing; who you are changes no oftener than every 0.6 s and never with a button held; and every ring up at once at every size, 320x568 too, touching nothing.
-// SIZES=390x844,...  ONLY=play,goal,holds  SHOTS=dir keeps pictures
+// SIZES=390x844,...  ONLY=play,board,goal,holds  SHOTS=dir keeps pictures
 import fs from 'fs';
 import { launch, newPage, startGame, sleep, checker } from './lib/game.mjs';
 const SIZES = (process.env.SIZES || '390x844,360x640,390x664,430x932,844x390,1280x720').split(',').map(s => s.split('x').map(Number)), ONLY = (process.env.ONLY || '').split(',').filter(Boolean), SHOTS = process.env.SHOTS || '';
@@ -47,6 +47,8 @@ export default async function () {
     // play, with the longest words there are up; then with a controller
     const words = () => { const f = RS.director.fives, H = f.hud, m = H.el.querySelector('.fv-msg'); m._t = 0; H.msg('WHO HAD THE METER?', 'AIDAN W <i>through AIDAN O</i>', 'food', 9, 99); H.cap('Somebody has thrown a snack on. Focus, everybody.', 9); H.btns({ ball: true, move: 'KICKED THE DOG', m: 1, sprint: 1 }); };
     await F(() => __fr(20)); await look('play', words); await F(() => { const f = RS.director.fives; f.hud.pad('xbox'); f.hud.btns({ ball: false, move: 'READ THE MENU', m: 0.4 }); }); await look('pad', words); await F(() => { const f = RS.director.fives, H = f.hud; H.pad(''); H.el.querySelector('.fv-msg').classList.remove('on'); H.el.querySelector('.fv-msg')._t = 0; H.cap(''); });
+    // the scoreboard: a tap on the score, and again (js/fives/board.js, the same one as ROCKET SALAD's: tests/saladui.test.mjs)
+    if (!ONLY.length || ONLY.includes('board')) { const at = await F(() => { window.__partsMore = ['.scores', '.scores .r b', '.scores .h i']; const r = document.getElementById('fv-score').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }); await p.touchscreen.tap(...at); C.ok(await F(() => document.querySelectorAll('#fv .scores .r:not(.h)').length === 10 && document.querySelector('#fv .scores').checkVisibility()), 'a tap on the score didn\'t open the scoreboard'); await look('board'); await p.touchscreen.tap(...at); C.ok(await F(() => !RS.director.fives.hud.bd.on), 'a second tap didn\'t shut the scoreboard'); await F(() => { window.__partsMore = []; }); }
     // the names, all through a bit of play, at each shape
     for (const [w, h] of SIZES.filter((s, i) => i < 1 || s[0] > s[1])) { await p.setViewportSize({ width: w, height: h }); await sleep(120); const T = await F((src) => { const f = RS.director.fives, tags = eval('(' + src + ')'), L = {}; for (let i = 0; i < 500; i++) { if (f.state === 'half') f.act('second'); if (f.state !== 'match') break; f.update(1 / 20); if (f.match.phase === 'goal') { if (f.goals.length) for (const x of tags(f.goals[f.goals.length - 1].slot)) L['goal: ' + x] = 1; f.skip(); } else for (const x of tags()) L[x] = 1; } return Object.keys(L); }, TAGS.toString()); C.ok(!T.length, `the names at ${w}x${h}: ${T.slice(0, 4).join(' | ')}`); } await p.setViewportSize({ width: 390, height: 844 }); await sleep(100);
     // a goal: only the scorer's name
