@@ -1,0 +1,18 @@
+// THE CAN: Pepsi Max on its side, ring pull for a nose, a straw for an aerial. Do not shake before driving
+import { Car, paint, matt, chrome, red, dark, side, black } from '../garage.mjs'; import { box, lathe, join, curve } from '../solid.mjs';
+const { PI, sin, cos, atan2, hypot } = Math, B = paint('#0b1e4a', 0.95), B2 = paint('#1450c8', 0.95), S = { c: [0.66, 0.69, 0.73], gloss: 0.88, metal: 0.55 }, Al = { c: [0.80, 0.83, 0.88], gloss: 0.9, metal: 0.7 };
+export default function () { const C = new Car('ethan'), P = C.P, Y = 0.165, R = 0.345, hole = box(0, 0.50, -0.06, 0.48, 0.66, 0.52, 0.13);
+  const pr = [[0, -0.455], [0.285, -0.455], [0.30, -0.445], [0.335, -0.40], [R, -0.36], [R, 0.52], [0.335, 0.555], [0.285, 0.635], [0.275, 0.652], [0, 0.652]], can = lathe(pr, 0, Y, 0, 2);
+  const wv = (x, y, z) => { const a = atan2(y - Y, x); return z - (0.395 + 0.045 * sin(a * 3)); }, wb = (x, y, z) => { const a = atan2(y - Y, x); return z + (0.315 + 0.035 * sin(a * 3 + 1)); };
+  C.body(can, { hole, main: B, inside: S, sill: null, paint: (p) => (p[2] > 0.545 || p[2] < -0.385 ? Al : wv(...p) > 0 || wb(...p) < 0 ? B2 : null), cuts: [(x, y, z) => z - 0.545, (x, y, z) => z + 0.385, wv, wb], tris: 2700, crease: 26 });
+  P.turned([[0.272, 0.645], [0.288, 0.660], [0.290, 0.680], [0.281, 0.690], [0.270, 0.685], [0.262, 0.650]], 0, Y, 0, 2, 30, { mat: Al }); P.turned([[0.262, 0.450], [0.268, 0.485], [0.278, 0.492], [0.288, 0.484], [0.296, 0.445]].map(([r, h]) => [r, -h]), 0, Y, 0, 2, 30, { mat: Al });
+  P.turned([[R, -0.012], [R + 0.013, -0.01], [R + 0.013, 0.01], [R, 0.012]], 0, Y, -0.30, 2, 28, { mat: side });
+  C.wheels({ x: 0.37, z: 0.42, r: 0.165, w: 0.11 }, { x: 0.37, z: -0.27, r: 0.165, w: 0.11 }, { style: 'disc', rim: Al, hub: B2 }); for (const z of [0.42, -0.27]) P.tube([[-0.36, -0.025, z], [0.36, -0.025, z]], 0.02, 6, { mat: dark });
+  C.seat({ x: 0, y: 0.075, z: -0.13 }); C.screen({ w0: 0.23, w1: 0.20, y0: 0.475, y1: 0.60, z0: 0.24, z1: 0.17, wrap: 0.06, frame: Al, r: 0.009 });
+  // the ring pull
+  const z = 0.672; { const L = []; for (let i = 0; i <= 18; i++) { const a = i / 18 * 2 * PI; L.push([cos(a) * 0.058, 0.155 + sin(a) * (0.075 + 0.012 * sin(a)), z + 0.008 + 0.012 * Math.max(0, -sin(a))]); } P.tube(L, 0.0155, 7, { mat: chrome, caps: false }); } P.solid(join(0.01, box(0, 0.255, z, 0.09, 0.055, 0.028, 0.012)), [-0.07, 0.2, 0.64], [0.07, 0.31, 0.71], { cell: 0.0115, tris: 70, mat: chrome }); P.turned([[0.020, 0.68], [0.018, 0.694], [0, 0.697]], 0, 0.255, 0, 2, 10, { mat: Al });
+  C.light(0.165, 0.27, 0.668, 0.05); C.light(0.165, 0.235, -0.462, 0.038, -1, red); C.main = { c: B.c, gloss: 0.9 }; C.stickers(can, 'pmax', 0.6, 0.215, 0.03, 0.56, 0.14, { nu: 6, nv: 4 }); for (const s of [1, -1]) C.sticker(can, 'globe', [s * 0.33, 0.62, 0.335], [-s * 0.0 + 0.0, 0, -s * 0.15], [-s * 0.105, 0.105, 0], [-s, -1, 0], 4, 4);
+  C.main = { c: Al.c, gloss: 0.8, metal: 0.4 }; C.sticker(can, 'globe', [0, 0.125, -0.7], [-0.25, 0, 0], [0, 0.25, 0], [0, 0, 1], 3, 3); C.main = B;
+  // a straw, bent, and the fizz it's losing
+  const st = [paint('#ffffff'), paint('#e0202c')], L = curve([[0.21, 0.40, -0.33], [0.225, 0.56, -0.36], [0.235, 0.66, -0.375], [0.262, 0.715, -0.40], [0.33, 0.755, -0.44]], 5, true); for (let i = 0; i + 1 < L.length; i++) P.tube([L[i], L[i + 1]], 0.0165, 8, { mat: st[i % 2], caps: i === L.length - 2 });
+  C.flame(-0.09, 0.02, -0.47, 0.055, 0x80c8ff); C.flame(0.09, 0.02, -0.47, 0.055, 0x80c8ff); for (const x of [-0.09, 0.09]) P.turned([[0.03, 0.06], [0.036, 0.0], [0.027, 0.0]].reverse(), x, 0.0, -0.50, 2, 10, { mat: chrome, flip: 1 }); void hypot; void matt; void black; return C; }

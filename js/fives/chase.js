@@ -2,8 +2,9 @@
 // Only sums, so it's measured without a page: node tests/lib/fivescam.mjs (how much of a match the ball's off the picture or under your
 // thumbs, and how gently it moves). The owner, 2026-12-25: it caught up too slowly, and with play down at your own end you saw nothing.
 //   const c = new Chase(); c.step(dt, ball { x, z, vx, vz }, me { x, z } | null, A (1: up the pitch is +z), wide 0..1); c.p, c.l, c.fov
+import { PITCH } from './sim.js';
 const { min, max, abs, sqrt, hypot, exp } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-export const W = 9, L = 14, OUT = 6.6;      // (OUT: how far behind their own goal it may stand. It sees through that end of the cage: js/levels/cage.js)
+export const { W, L } = PITCH, OUT = 6.6;      // (OUT: how far behind their own goal it may stand. It sees through that end of the cage: js/levels/cage.js)
 // (tried 72 ways on the same matches: the ball's off the picture or under your thumbs 1 frame in 1000, and it moves about as gently as it did)
 export const T = { k: 8, ff: 0.3, near: 1.2, away: 5, side: 1.2, soft: 1.5, pull: 30, grip: 3 };
 export class Chase {

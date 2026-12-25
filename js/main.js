@@ -45,7 +45,7 @@ import { takeOn, letOff } from './crew.js';
 import { Net, newCode } from './net.js';
 import { MPSync } from './mpsync.js';
 import { pcolOf, pcolDot } from './pcolors.js';      // (each player's own colour: a room can be twelve of the same character)
-import { foodGlow, warmFood, foodsReady, biteStats } from './foods.js';
+import { foodGlow, warmFood, foodsReady, foodOver, biteStats } from './foods.js';
 import { FoodDetail } from './fooddetail.js';      // (steam off hot food, condensation on cold drinks)
 import { EMOTES, CHAR_EMOTES, EmotePlayer, emoteInfo, warmEmotes, emoteStats } from './emotes.js';
 import { mergeMaterialGroups, atlasSigns, viewW, viewH, forgetSigns } from './perf.js';
@@ -77,7 +77,7 @@ import { svg as iconSvg, theme as modeTheme } from './menuart.js';      // (the 
 import { createReadyCheck } from './readycheck.js';      // (READY CHECK before a room's new game)      // (PROP HUNT)
 import { TVs } from './tv.js';
 import { fpArms, fpProj } from './fparms.js';      // (your own character's arms and hands in first person: fparms.js)
-import { flatHand } from './fphand.js';      // (and your own hand in the corner outside Search & Destroy, food and all)
+import { flatHand, handsOver } from './fphand.js';      // (and your own hand in the corner outside Search & Destroy, food and all)
 import { TVShows } from './tvshows.js';
 import { SquadMember as SquadMemberMP, SQUAD as SQUAD_MP } from './squad.js';
 import { TopLeftHud } from './tlhud.js';      // (each game's own top-left box on a phone or a computer: SWEEP, BARBECUE, DATE NIGHT, RUN THE PUB)
@@ -160,9 +160,9 @@ function sweepUp(ms = 0) { return (window.__swept = (ms ? new Promise(r => setTi
 let aheadOf = '', aheadSeen = ''; const menuFirst = window.__straight === false && !GAME.busy ? goFirst('this game', 30000) : null; async function gameAhead(now) {
   const C = window.MenuCore, p = C && C.pick && !GAME.busy && !C.going() && !C.gone() && C.pick(); if (!p || !p.place || !p.mode) return;
   const k = p.place + ' ' + p.mode; if (k !== aheadSeen && !now) { aheadSeen = k; return; } if (k === aheadOf) return; aheadOf = aheadSeen = k;
-  const M = window.ronnieMP, N = M && M.net, fives = p.mode === 'fives' || p.place === 'cage', folk = whoFor(fives ? 'fives' : p.mode, p.place, { me: (N && N.char) || (M && M.char && M.char().id) || 'ronnie', room: N && N.connected ? [...N.players.values()].map(q => q.char).filter(Boolean) : [] });
+  const M = window.ronnieMP, N = M && M.net, salad = p.mode === 'salad' || p.place === 'bowl', fives = salad || p.mode === 'fives' || p.place === 'cage', folk = whoFor(salad ? 'salad' : fives ? 'fives' : p.mode, p.place, { me: (N && N.char) || (M && M.char && M.char().id) || 'ronnie', room: N && N.connected ? [...N.players.values()].map(q => q.char).filter(Boolean) : [] });
   const first = goFirst('this game', 20000), quiet = goFirst('the people', 60000), theirs = [...folk.now, ...folk.then.slice(0, fives ? 10 : folk.some)]; sooner([...folk.now, ...folk.then].map(urlOf));
-  try { if (fives) { await import('./fives/index.js').then(m => m.ready()).catch(() => {}); return; } if (!NEW_ITEMS) return;  await preloadItems(p.place); if (p.mode !== 'snd') await preloadItems(p.place, [...JUNK_TYPES, ...FIRST_FOOD]); }
+  try { if (fives) { await import(salad ? './salad/index.js' : './fives/index.js').then(m => m.ready()).catch(() => {}); return; } if (!NEW_ITEMS) return;  await preloadItems(p.place); if (p.mode !== 'snd') await preloadItems(p.place, [...JUNK_TYPES, ...FIRST_FOOD]); }
   finally { first(); bring(theirs); const t0 = performance.now(); (async () => { while (performance.now() - t0 < 50000 && !GAME.busy && aheadOf === k && !theirs.every(folkHere)) await new Promise(r => setTimeout(r, 200)); quiet(); })(); }
 }
 after('the title', 'the pages').then(() => { const go = (now) => gameAhead(now).catch(e => console.warn('ahead', e)); go(true); if (menuFirst && !aheadOf) menuFirst(); setInterval(go, 1000, false); });
@@ -170,10 +170,11 @@ const FIRST_FOOD = ['burger', 'pizza', 'doughnut', 'can', 'burger', 'doughnut', 
 async function runGame(SEL) {
 nobodyFirst();      // (the title's Ronnie, half made: nothing of the game's waits for him, breath.js)
 // (5-A-SIDE: its code comes in while the people do, and none of the food, the plan of the place or the rest of a normal game is made for it)
-const fivesOn = SEL.mode === 'fives' || SEL.place === 'cage'; let FIVES = null;
-const R0 = window.ronnieMP && window.ronnieMP.net, folk = whoFor(fivesOn ? 'fives' : SEL.mode, SEL.place, { me: (R0 && R0.char) || (window.ronnieMP && window.ronnieMP.char().id) || 'ronnie', room: R0 && R0.connected ? [...R0.players.values()].map(p => p.char).filter(Boolean) : [] }), t0Folk = performance.now();
+// (ROCKET SALAD, js/salad/index.js, is held and treated just as 5-A-SIDE is: a match with its own cars or people, camera and page. MATCH: whose files)
+const saladOn = SEL.mode === 'salad' || SEL.place === 'bowl', MATCH = saladOn ? './salad/index.js' : './fives/index.js', fivesOn = saladOn || SEL.mode === 'fives' || SEL.place === 'cage'; let FIVES = null;
+const R0 = window.ronnieMP && window.ronnieMP.net, folk = whoFor(saladOn ? 'salad' : fivesOn ? 'fives' : SEL.mode, SEL.place, { me: (R0 && R0.char) || (window.ronnieMP && window.ronnieMP.char().id) || 'ronnie', room: R0 && R0.connected ? [...R0.players.values()].map(p => p.char).filter(Boolean) : [] }), t0Folk = performance.now();
 let firstFood = null; const theirs = goFirst('this game', 20000), quiet = goFirst('the people', 90000); sooner([...folk.now, ...folk.then].map(urlOf)); FOLK.small = null;
- const fivesIn = fivesOn ? import('./fives/index.js').then(m => m.ready()).then(m => { FIVES = m; }).catch(e => { console.error('fives', e); }) : null;
+ const fivesIn = fivesOn ? import(MATCH).then(m => m.ready()).then(m => { FIVES = m; }).catch(e => { console.error('fives', e); }) : null;
 // ...and make sure everyone's actually arrived before the game starts (so nobody's invisible)
 { const st = document.getElementById('status'); let done = false;
   setTimeout(() => { if (!done && st) st.textContent = 'Getting the squad ready…'; }, 400);
@@ -214,7 +215,8 @@ const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerH
 camera.position.set(0, 1.6, 0);
 
 const BUILD = { bedroom: buildRoom, pub: buildPub, shop: buildSupermarket, restaurant: buildRestaurant, garden: buildGarden, grid: buildGrid,
-  cage: (s) => import('./levels/cage.js').then(m => m.buildCage(s)).catch(e => { console.warn('cage', e && e.message); return buildGrid(s); }) };      // (5-A-SIDE's cage: fetched only by a game that's in it)
+  cage: (s) => import('./levels/cage.js').then(m => m.buildCage(s)).catch(e => { console.warn('cage', e && e.message); return buildGrid(s); }),      // (5-A-SIDE's cage: fetched only by a game that's in it)
+  bowl: (s) => import('./levels/bowl.js').then(m => m.buildBowl(s)).catch(e => { console.warn('bowl', e && e.message); return buildGrid(s); }) };      // (ROCKET SALAD's bowl: the same)
 drawLater(true); try { window.__howto && window.__howto.dropCache && window.__howto.dropCache(); } catch (e) {}      // (the level's signs drawn as they're needed, and the menu's place pictures let go: not held at the peak of the build (textures.js, howto.js))
 if (SEL.place !== 'shop') dropNow(forgetProducts());      // (Lidl's sheet of products, kept for the next game there: not while we're somewhere else)
 markGame();      // (what this game's level makes from here on is its own: memory.js freeGame lets it go when the game ends)
@@ -331,7 +333,7 @@ else {
 }
 
 // everybody it can't start without, and whoever's come while the place was made (latecomers.js folkIn); then the voices, once this game's people have the line no longer
-isIn('the place'); await folkIn(folk, Math.max(performance.now() + 6000, t0Folk + 40000)); if (folk.some || fivesOn) folkIn({ now: folk.now, then: folk.then, some: fivesOn ? 10 : 99 }, performance.now() + 60000).then(quiet); else quiet();
+isIn('the place'); await folkIn(folk, Math.max(performance.now() + 6000, t0Folk + 40000)); if (folk.some || (fivesOn && !saladOn)) folkIn({ now: folk.now, then: folk.then, some: fivesOn ? 10 : 99 }, performance.now() + 60000).then(quiet); else quiet();
 if (late()) await breath();      // (the last turn: from here to the end of runGame in one go)
 if (SEL.mode === 'snd') after('the people').then(() => { if (!gone) tommy.load(); }); else if (!fivesOn) tommy.load(); photos();      // (he's not in Search & Destroy: after everybody who is)
 
@@ -1002,7 +1004,7 @@ function startOnce() { window.__gameOn = true; titleMusic(false, 0.8);      // (
 let warm = null;
 const inRoom = () => !!(window.ronnieMP && window.ronnieMP.role);
 function needsWarm(m) { let skip = false; try { skip = sessionStorage.getItem('rs_nowarm') === '1'; } catch (e) {}
-  if (!inRoom() || /^(roam|imposter|prophunt|snd|fives)/.test(m) || window.__devMode || skip) return false;
+  if (!inRoom() || /^(roam|imposter|prophunt|snd|fives|salad)/.test(m) || window.__devMode || skip) return false;
   // (a guest joining a game that's already going: the host said whether it's still the warm-up; from the lobby, everyone's in it together)
   if (window.ronnieMP.role === 'join' && window.__setupWarm === false && !window.__pendingWarm) return false;
   return true; }      // (rs_nowarm: the test pages that test the modes themselves)
@@ -1139,12 +1141,18 @@ async function sendFresh() {
   const fresh = new Set(); scene.traverseVisible(o => { if (o.geometry && o.material && !uploaded.has(o) && !(o.isSkinnedMesh && o.frustumCulled && !see.intersectsObject(o))) fresh.add(o); });
   try { await drawInTurns(renderer, scene, camera, { only: fresh, all: true, dot: true, mat: UPLOAD_MAT, gone: () => gone }); if (gone) return; } catch (e) { console.warn('warm', e); }
   // (the pictures: what the stand-in doesn't send. Those of everything it drew, as before)
-  const pics = new Set(), pic = (t) => { if (!t || !t.isTexture || t.isRenderTargetTexture || t.isVideoTexture || !(t.version > 0) || sentPic.get(t) === t.version) return; pics.add(t); };
-  try { for (const o of fresh) { uploaded.add(o); for (const m of [].concat(o.material || [])) if (m) { for (const k in m) pic(m[k]); if (m.uniforms) for (const k in m.uniforms) pic(m.uniforms[k] && m.uniforms[k].value); } } }
+  const pics = new Map(), pic = (t, o) => { if (!t || !t.isTexture || t.isRenderTargetTexture || t.isVideoTexture || !(t.version > 0) || sentPic.get(t) === t.version) return; const l = pics.get(t); if (l) l.push(o); else pics.set(t, [o]); };
+  try { for (const o of fresh) { uploaded.add(o); for (const m of [].concat(o.material || [])) if (m) { for (const k in m) pic(m[k], o); if (m.uniforms) for (const k in m.uniforms) pic(m.uniforms[k] && m.uniforms[k].value, o); } } }
   catch (e) { console.warn('warm pictures', e); }
-  for (const t of pics) { if (late()) await breath(); if (gone || window.__glLost) return; if (!t.image || t.image.complete === false) continue;
+  // (still on something in the world? Asked again after every wait: Search & Destroy clears the food away as it starts, and throws its pictures
+  // away (foods.js restFood), while these are being sent. The food's, still on the list, went up all the same, for nobody, and nothing was left to
+  // let go of them: up to 78MB on the chip in a Search & Destroy after a game with food, tests/sndpics.test.mjs)
+  const has = (m, t) => { for (const k in m) if (m[k] === t) return true; if (m.uniforms) for (const k in m.uniforms) if (m.uniforms[k] && m.uniforms[k].value === t) return true; return false; };
+  const worn = (t, by) => by.some(o => { let r = o; while (r.parent) r = r.parent; return r === scene && [].concat(o.material || []).some(m => m && has(m, t)); });
+  for (const [t, by] of pics) { if (late()) await breath(); if (gone || window.__glLost) return; if (!t.image || t.image.complete === false) continue;
     // (a big one goes up once the chip's done with what it's been given: sent on top of that, the page stood waiting in the sending, 1.2 to 1.8 s for one 1024 picture)
     if ((t.image.width || 0) * (t.image.height || 0) > 250000) { await settled(renderer, 4000); if (gone || window.__glLost) return; }
+    if (!worn(t, by)) { for (const o of by) uploaded.delete(o); continue; }      // (put back later: sent then)
     try { renderer.initTexture(t); sentPic.set(t, t.version); } catch (e) { console.warn('warm picture', e); } }
 }
 { let released = false, ticks = 0;
@@ -1188,8 +1196,8 @@ const director = new Director({
   // SEARCH AND DESTROY (solo with bots, or a room): the whole game lives in snd.js; its bots are drawn like other players
   makeSnd: () => new SearchDestroy({ scene, room, player, net, mp, words, renderer, camera, items, crumbs, director, banner, selfBody: () => selfBody, showBanner: (a, b) => showBanner(a, b), makePuppet: (p) => net.makeAvatar ? net.makeAvatar(p) : null }),
   // 5-A-SIDE (the cage, solo with bots or a room): the whole game lives in js/fives/index.js, which is only fetched for it
-  makeFives: () => { if (FIVES) return FIVES.start({ scene, room, player, net, mp, renderer, items, director, touch, makePuppet: (p) => net.makeAvatar ? net.makeAvatar(p) : null, leave: () => leaveGame(), again: () => hostNewGame('fives'), pause: () => setPaused(true) });
-    import('./fives/index.js').then(m => m.ready()).then(m => { FIVES = m; if (!gone && director.mode === 'fives' && !director.fives) director.start('fives'); }).catch(e => console.error('fives', e)); return null; },
+  makeFives: () => { if (FIVES) return FIVES.start({ scene, room, player, net, mp, renderer, items, director, touch, makePuppet: (p) => net.makeAvatar ? net.makeAvatar(p) : null, leave: () => leaveGame(), again: () => hostNewGame(saladOn ? 'salad' : 'fives'), pause: () => setPaused(true) });
+    import(MATCH).then(m => m.ready()).then(m => { FIVES = m; if (!gone && (director.mode === 'fives' || director.mode === 'salad') && !director.fives) director.start(director.mode); }).catch(e => console.error('fives', e)); return null; },
   hint: (t) => touch.hint(t),
   stageName: () => stageNameOf(G.stage), stageNo: () => G.stage,
   // points that pop bubbles / press board buttons: palms, fingertips and held food
@@ -1537,7 +1545,7 @@ statsBtn();
 statsEl.addEventListener('click', () => { showStats = false; try { localStorage.setItem('rs_stats2', '0'); } catch (e) {} statsBtn(); });   // (tap the readout to hide it; it's off for everyone until the pause menu's FPS / PING button turns it on)
 setInterval(() => { if (!showStats) return; const n = (window.ronnieMP && window.ronnieMP.net) || null, on = n && n.connected;
   const ping = on ? Math.round(n.rtt || 0) : null, col = ping === null ? '#fff' : ping < 80 ? '#a8d08d' : ping < 160 ? '#f0b440' : '#ff5252';
-  statsEl.innerHTML = `FPS <b style="color:${G.fps >= 50 ? '#a8d08d' : G.fps >= 28 ? '#f0b440' : '#ff5252'}">${G.fps}</b>` + (on ? ` · PING <b style="color:${col}">${ping}ms</b> · ${n.players.size + 1} IN ROOM` : ' · SOLO') + ((q) => q.slow ? ` · SOUND <b style="color:#ff5252">-${q.behind}%</b>` : '')(soundLoad()); }, 500);      // (SOUND: only if the phone's ever fallen behind with it, and by how much last time: audio.js keepingUp)
+  statsEl.innerHTML = `FPS <b style="color:${G.fps >= 50 ? '#a8d08d' : G.fps >= 28 ? '#f0b440' : '#ff5252'}">${G.fps}</b>` + (performance.now() - loadedAt < 30000 ? ` · LOADED <b style="color:${loadedIn <= 2.5 ? '#a8d08d' : loadedIn <= 8 ? '#f0b440' : '#ff5252'}">${loadedIn.toFixed(1)}s</b>` : on ? ` · PING <b style="color:${col}">${ping}ms</b> · ${n.players.size + 1} IN ROOM` : ' · SOLO') + ((q) => q.slow ? ` · SOUND <b style="color:#ff5252">-${q.behind}%</b>` : '')(soundLoad()); }, 500);      // (SOUND: only if the phone's ever fallen behind with it, and by how much last time: audio.js keepingUp)
 // SOUND & FEEL: the sound mix and the buzz (mixui.js)
 { const st = document.createElement('style'); st.textContent = MIX_CSS; document.head.appendChild(st); }
 // SETTINGS (sound, sound & feel, controls, FPS): their own page; its pages come back to it
@@ -1566,7 +1574,7 @@ window.__gameBack = () => {
 document.getElementById('pause').addEventListener('click', (e) => { if (performance.now() - (window.__menuOpenAt || 0) < 450) { e.stopPropagation(); e.preventDefault(); } }, true);
 document.getElementById('pause-controls').addEventListener('click', () => {
   const touchy = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || 'ontouchstart' in window;
-  document.querySelectorAll('#pause .clist').forEach(l => l.classList.toggle('on', l.dataset.d === (renderer.xr.isPresenting ? 'vr' : director.fives ? 'fv' + (director.fives.padB ? 'pad' : touchy ? 'touch' : 'pc') : touchy ? 'touch' : 'pc')));      // (5-A-SIDE's buttons are its own)
+  document.querySelectorAll('#pause .clist').forEach(l => l.classList.toggle('on', l.dataset.d === (renderer.xr.isPresenting ? 'vr' : director.fives ? (saladOn ? 'sb' : 'fv') + (director.fives.padB ? 'pad' : touchy ? 'touch' : 'pc') : touchy ? 'touch' : 'pc')));      // (5-A-SIDE's buttons are its own, and ROCKET SALAD's)
   if (pauseEl.classList.contains('show-set')) { pauseEl.dataset.from = 'set'; pauseEl.classList.remove('show-set'); }
   pauseEl.classList.add('show-ctrls');
 });
@@ -1588,10 +1596,11 @@ const PAUSE_MODES = {
   imposter2: ['\uE019', 'IMPOSTER · 2 IMPOSTERS', 'Multiplayer: two imposters among you (7+ players)'],
   boss: ['\uE022', 'BOSS FIGHT', 'A giant mate: eat to power up, throw food to bring them down'],      // (BOSS FIGHT)
   fives: ['\uE08E', '5-A-SIDE', 'Five a side in the cage: pass, shoot, nutmeg, eat a pie'],      // (5-A-SIDE)
+  salad: ['\uE08D', 'ROCKET SALAD', 'Car football in a salad bowl: boost, jump, splat the tomato'],      // (ROCKET SALAD)
   prophunt: ['\uE01C', 'PROP HUNT', 'Multiplayer: hide as a keg, a bin, a gnome... seekers find them'],      // (PROP HUNT)
   snd: ['\uE026', 'SEARCH & DESTROY', 'Multiplayer: two teams, one bomb: buy a gun, plant or defuse the bomb'],      // (SEARCH AND DESTROY)
 };
-const PLACE_GAMES = { pub: ['everyone', 'runpub1', 'runpub', 'runpub3', 'imposter', 'imposter2', 'boss', 'prophunt', 'snd', 'bulkoff', 'bulkoff2', 'bulkoffr', 'roam', 'roam0'], bedroom: ['everyone', 'bulkoff', 'bulkoff2', 'bulkoffr', 'roam', 'roam0'], shop: ['sweep', 'prophunt', 'snd', 'roam', 'roam0'], garden: ['bbq', 'boss', 'prophunt', 'snd', 'roam', 'roam0'], restaurant: ['date', 'roam', 'roam0'], cage: ['fives'] };
+const PLACE_GAMES = { pub: ['everyone', 'runpub1', 'runpub', 'runpub3', 'imposter', 'imposter2', 'boss', 'prophunt', 'snd', 'bulkoff', 'bulkoff2', 'bulkoffr', 'roam', 'roam0'], bedroom: ['everyone', 'bulkoff', 'bulkoff2', 'bulkoffr', 'roam', 'roam0'], shop: ['sweep', 'prophunt', 'snd', 'roam', 'roam0'], garden: ['bbq', 'boss', 'prophunt', 'snd', 'roam', 'roam0'], restaurant: ['date', 'roam', 'roam0'], cage: ['fives'], bowl: ['salad'] };
 const modeTitle = () => { const m = director.fullMode; return (PAUSE_MODES[m] && PAUSE_MODES[m][1]) || (m === 'classic' ? 'CLASSIC' : m === 'intervention' ? 'THE SQUAD' : (m || '').toUpperCase()); };
 // GAME MODE (pause menu): the title menu's game picker (menu.js makePicker): the same 4:3 game cards, its choices
 // (the night, the players, the bots) and START in the panel under it. A guest's START asks the host for it instead
@@ -1640,7 +1649,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && pla
 
 // the loading screen goes once the first frame of the level has been drawn
 let loadShown = true;
-function hideLoading() { hurry(false); const step = () => { window.__crashStep = 'playing ' + (director.fullMode || director.mode || ''); }; step(); net.loading = 0;      /* (loaded: its pings stop saying so, net.js) */ try { sessionStorage.removeItem('rs_back'); } catch (e) {}      /* (back in the game after the phone closed it: index.html) */ if (!loadShown) return; loadShown = false; if (SEL.mode === 'snd') loadSfx('guns');      /* (the guns' sounds asked for the moment loading's done, not at PLAY: on 4G the last of them came after GO) */ const ls = document.getElementById('loadscreen'); if (ls && ls.classList.contains('on')) { window.__ls && window.__ls('go'); step();      /* (__ls says 'loading: go': every crash in a game was being reported as one in the loading) */ setTimeout(() => { ls.classList.add('fade'); setTimeout(() => ls.classList.remove('on', 'fade'), 320); }, 220); } }
+let loadedIn = 0, loadedAt = -1e9;      // (how long PLAY took to get into this game, seconds: on the FPS display for its first half a minute)
+function hideLoading() { if (window.__playAt) { loadedIn = (performance.now() - window.__playAt) / 1000; loadedAt = performance.now(); window.__playAt = 0; } hurry(false); const step = () => { window.__crashStep = 'playing ' + (director.fullMode || director.mode || ''); }; step(); net.loading = 0;      /* (loaded: its pings stop saying so, net.js) */ try { sessionStorage.removeItem('rs_back'); } catch (e) {}      /* (back in the game after the phone closed it: index.html) */ if (!loadShown) return; loadShown = false; if (SEL.mode === 'snd') loadSfx('guns');      /* (the guns' sounds asked for the moment loading's done, not at PLAY: on 4G the last of them came after GO) */ const ls = document.getElementById('loadscreen'); if (ls && ls.classList.contains('on')) { window.__ls && window.__ls('go'); step();      /* (__ls says 'loading: go': every crash in a game was being reported as one in the loading) */ setTimeout(() => { ls.classList.add('fade'); setTimeout(() => ls.classList.remove('on', 'fade'), 320); }, 220); } }
 const menuCam = new THREE.PerspectiveCamera(70, 1, 0.05, 40), menuShot = { t: 0, yaw: 0, dir: 1 };
 // ---------------- the pause menu in the headset ----------------
 // The phone's pause menu, drawn on a panel that floats in front of you: point a controller (or your hand) at a
@@ -2981,7 +2991,7 @@ function exitGame(to = 'title', o = {}) {
   step('map', () => { if (roamMap) { roamMap.dispose(); roamMap = null; } });
   step('sound', () => { stopLocoMusic(); bossMusic(false); weatherSound({}); setMuffle(0); setHush(false); setRush(false); setPitchScale(1); setMuted(false); stopAmbience(); endAmbience(); try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {} });
   step('services', () => { juice.reset(); quality.detach(); stopNarrator(); stopRonnie(); haptics.hook(null, null); if (haptics.hookShake) haptics.hookShake(null); Character.onBlink = null; Character.crowd = null; Gait.onLand = null;
-    Character.hearers = null; FLOOR.at = null; MPSync.cur = null; resetYou(); offFaceLoad(faceLanded); xrRestore(GAME.xr); GAME.xr = null; forgetWorld(); sightReset(); voicesReset(); forgetSigns(); bubbleReset(); fpArms.release(); warmGone(scene); kitDrop(); });
+    Character.hearers = null; FLOOR.at = null; MPSync.cur = null; resetYou(); offFaceLoad(faceLanded); xrRestore(GAME.xr); GAME.xr = null; forgetWorld(); sightReset(); voicesReset(); forgetSigns(); bubbleReset(); handsOver(); foodOver(); fpArms.release(); warmGone(scene); kitDrop(); });
   // (the level and everything else this game drew, let go of on the graphics chip; then the world taken apart, so
   // nothing that still looks at it (a cache, a list) finds it in one piece)
   step('graphics', () => { window.__lastScene = new WeakRef(scene); window.__lastFree = freeGame([scene, camera, banner, director.receipt, menuCam, thirdCam], [...renderer.__rtUsed], renderer); renderer.__rtUsed.clear();

@@ -27,6 +27,7 @@ export function whoFor(mode, place, { room = [], me = 'ronnie' } = {}) {
   const mine = [...new Set([...room, ...(room.length ? [me] : [])])], on = new Set([...mine, me]), L = soonest(SQUADDIES().filter(s => !on.has(s)), true), has = (l) => l.filter(s => !on.has(s) || mine.includes(s));
   const go = (now, then = [], some = 0) => { now = [...new Set([...mine, ...now])]; return { now, then: then.filter(s => !now.includes(s)), some }; }, plus = (l, n) => [...has(l), ...L.filter(s => !l.includes(s)).slice(0, n)];
   switch (String(mode || 'everyone').replace(/\d$/, '')) {
+    case 'salad': return { now: [], then: [], some: 0 };      // (nobody's own body: whoever's driving is part of their car, js/salad)
     case 'fives': return go([], [me, ...L]);      // (nobody's seen till the sides are picked, and the line-up's sheet stays up till all ten are whole: js/fives/index.js)
     // (you, for your own arms; and four of the nine bots (five a side: snd.js teamSize). The rest come in the 23 s from PLAY to GO: PICKING TEAMS, the shop, and it waits for the other side)
     case 'snd': return room.length ? go([me], L, 99) : go([me], L.slice(0, 9), 4);

@@ -33,6 +33,7 @@ import { EjectFilm, FILM_T } from './impeject.js';
 import { myKeys, keyWith, fp, seal, open, openAny } from './impseal.js';      // (each player's role sealed for them alone, 2.31.345)
 import { sightClear } from './bubblesight.js';
 import { foodRest, restFood } from './foods.js';
+import { foodHands } from './fphand.js';
 
 // (the host's room options set some of these at the start of each game: roomopts.js)
 export function impOpts() { IMP.KILL_CD = roomNum('kcd'); IMP.TASKS_EACH = roomNum('jobs'); IMP.MEET_T = roomNum('meet'); IMP.EMERGS = roomNum('emerg'); IMP.EJECTS = !!roomNum('ejects'); }
@@ -217,7 +218,7 @@ export class Imposter {
     this.panel = new Panel({ scene: g.scene, player: g.player, renderer: g.renderer });
     this.buildProps(); this.buildUI(); this.camWarm = warmCamFeeds({ renderer: g.renderer, scene: g.scene });      // (the cameras can be watched from the lobby on)
     // no food in this one: none at all, ever (the host's game takes it all away, and keeps it that way)
-    this.clearFood(); foodRest.hold = this; if (g.items) restFood(g.items);      // (and none made ready in the background till this is over, as in Search & Destroy: a few milliseconds of every frame, and the ~79MB of close-ups let go of)
+    this.clearFood(); foodRest.hold = this; if (g.items) restFood(g.items); foodHands();      // (and none made ready in the background till this is over, as in Search & Destroy: a few milliseconds of every frame, and the ~79MB of close-ups let go of)
     // the vision: you only see so far (further as an imposter; hardly at all with the lights out)
     this.fog0 = g.scene.fog; g.scene.fog = new THREE.Fog(0x05060a, 1e4, 2e4); g.scene.userData.fogLock = true;
     // nobody hits anybody, and you can only talk in meetings (ghosts only to ghosts)

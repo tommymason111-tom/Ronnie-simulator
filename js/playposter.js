@@ -10,7 +10,7 @@ const ICONS = window.Icons.ICONS;
 const icon = (k, col = '#14204f', cls = 'pp-ic') => window.Icons.svg(k, col, cls);
 
 // every game: its colour, the "vs" strap, the stamp and the tale of the tape (the mockup's data)
-const PLACE_IC = { pub: 'pint', garden: 'house', shop: 'trolley', restaurant: 'candle', bedroom: 'bed', grid: 'grid', cage: 'ball' };
+const PLACE_IC = { pub: 'pint', garden: 'house', shop: 'trolley', restaurant: 'candle', bedroom: 'bed', grid: 'grid', cage: 'ball', bowl: 'salad' };
 const NIGHT = { runpub1: 'A QUIET NIGHT', runpub: 'FRIDAY NIGHT', runpub3: 'THE CUP FINAL' };
 const INFO = {
   everyone: { ac: '#e8b04a', vs: 'RONNIE vs THE WHOLE SQUAD', stub: 'SOLO', f: [['burger', 'Eat it all'], ['forks', 'Squad attacks'], ['sizes', '10 sizes']] },
@@ -25,6 +25,7 @@ const INFO = {
   prophunt: { ac: '#9a7ae0', vs: 'HIDERS vs SEEKERS', stub: '2-20', f: [['mask', 'Become anything'], ['magnifier', 'Find the hiders'], ['horn', 'Taunt for points']] },
   boss:     { ac: '#c8323c', vs: 'THE SQUAD vs A GIANT MATE', stub: 'CO-OP', f: [['monster', 'Giant boss'], ['throw', 'Throw food'], ['coop', 'Solo or co-op']] },
   fives:    { ac: '#4fb35a', vs: 'YOUR LOT vs THEIR LOT', stub: '1-20', f: [['ball', 'Pick your five'], ['clock', '4 minutes'], ['trophy', 'The Ronnie Cup']] },
+  salad:    { ac: '#e0503a', vs: 'ORANGE vs BLUE', stub: '1-10', f: [['car', 'Your own car'], ['fire', 'Boost and flip'], ['clock', '3 minutes']] },
   snd:      { ac: '#e0832a', vs: 'ATTACKERS vs DEFENDERS', stub: '1-20', f: [['blaster', 'Buy guns'], ['bomb', 'Plant or defuse'], ['robot', 'Bots fill teams']] },
   roam:     { ac: '#6cc0e0', vs: 'RONNIE vs NOBODY AT ALL', stub: 'SOLO', f: [['feet', 'Explore'], ['dove', 'No attacks'], ['infinity', 'No timer']] },
 };

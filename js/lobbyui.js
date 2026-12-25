@@ -115,7 +115,7 @@
 
   // ---------------------------------------------------------------- the pages
   // the street behind the lobby. Upright: [where the feet are down the picture, where the roof starts]; wide: how far down the feet are
-  const UP = { pub: [796, 318], garden: [800, 290], shop: [790, 300], restaurant: [790, 300], cage: [796, 330] }, WD = { pub: 0.79, garden: 0.86, shop: 0.87, restaurant: 0.86, cage: 0.86 };
+  const UP = { pub: [796, 318], garden: [800, 290], shop: [790, 300], restaurant: [790, 300], cage: [796, 330], bowl: [796, 330] }, WD = { pub: 0.79, garden: 0.86, shop: 0.87, restaurant: 0.86, cage: 0.86, bowl: 0.86 };
   function street(pl) {
     const { top, lh, fl } = hometop(), W = S.w, H = S.h, LL = window.LobbyLife; let sky, st;
     if (S.wide) { const fy = WD[pl], k = Math.max(W / 1920, fl / (1200 * (1 - fy)) + 0.01), w = 1920 * k, h = 1200 * k; sky = `<img class="bg cover" src="${u('sk_' + pl)}" alt="">`; st = `<img class="bg str" src="${u('wd_' + pl)}" alt="" style="left:${(W - w) / 2}px;top:${H - fl - fy * h}px;width:${w}px;height:${h}px;transform-origin:50% ${fy * h}px">`; }
