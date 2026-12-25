@@ -32,10 +32,6 @@ export default async function () {
       for (const [t, d] of L.slice(0, WHO)) if (d > 150) console.log(`      ${Math.round(d)} ms at ${Math.round(t - r.t0)}: ${q.sc.filter(x => x[0] < t + d && x[0] + x[1] > t && x[1] > 20).sort((x, y) => y[1] - x[1]).slice(0, 4).map(x => `${Math.round(x[1])} ${x[2]}`).join(', ')}`);
       return row; };
     const act = (a) => `(() => { const b = document.querySelector('#lob [data-a="${a}"]'); if (b) b.click(); else { const [k, ...v] = '${a}'.split(':'); LobbyUI.act[k](...v); } })()`, up = (q) => `() => { const e = document.querySelector('${q}'); return e && e.checkVisibility(); }`, tap = (id) => `document.getElementById('${id}').click()`;
-    // the menus
-    await time('PLAY to the lobby', "document.querySelector('.playbtn').click()", up('#lob .pg.home')); await sleep(1200);
-    for (const [n, a, q] of [['GAMES', 'tab:games', '#lob .g2'], ['the LOCKER', 'tab:squad', '#lob .heads'], ['MATES', 'tab:room', '#lob .pubs'], ['PROFILE', 'go:pro', '#lob .pro'], ['the lobby again', 'tab:home', '#lob .pg.home'], ['the MAP', 'town', '#lob .town']]) { await time(n, act(a), up(q)); await sleep(500); }
-    await p.evaluate(() => { const x = document.querySelector('#lob .town .rb, #lob .town [data-a="close"]'); if (x) x.click(); }); await sleep(300);
     // (LOAD=1) a loading, step by step, and what the page's own thread did in it
     const load = async (name, f) => { if (!process.env.LOAD) return f(); const cd = await p.context().newCDPSession(p); await cd.send('Profiler.enable'); await cd.send('Profiler.setSamplingInterval', { interval: 2000 }); await p.evaluate(() => { window.__m0 = performance.now(); }); await cd.send('Profiler.start'); const r = await f(); const { profile: P } = await cd.send('Profiler.stop'); await cd.detach();
       const M = await p.evaluate(() => performance.getEntriesByType('mark').filter(m => m.startTime >= __m0).map(m => [Math.round(m.startTime - __m0), m.name])), node = new Map(P.nodes.map(n => [n.id, n])), par = new Map(), self = new Map(), all = new Map(), nm = (n) => `${n.callFrame.functionName || 'anon'} ${n.callFrame.url.split('/').pop().split('?')[0]}:${n.callFrame.lineNumber + 1}`; for (const n of P.nodes) for (const c of n.children || []) par.set(c, n.id);
@@ -50,6 +46,10 @@ export default async function () {
       console.log(`  WOKEN ${name}:`); for (const [k, [ms, n]] of [...woke].sort((x, y) => y[1][0] - x[1][0]).slice(0, 22)) console.log(`      woke ${Math.round(ms)} ms in ${n}: ${k}`);
       console.log(`  WAITS ${name}: ${Math.round(wk)} ms of its idle with a worker busy`); for (const [k, e] of [...by].sort((x, y) => x[0] - y[0])) if (e.all > 80) console.log(`      ${String(k < 0 ? 0 : M[k][0]).padStart(6)} ${k < 0 ? 'the menus' : M[k][1]}: ${Math.round(e.all)} ms, idle ${Math.round(e.idle)}, of it a worker ${Math.round(e.work)}`);
       console.log(`  LOAD ${name}: ${Math.round(whole)} ms, idle ${of('(idle)')}, the browser's own ${of('(program)')}, tidying ${of('(garbage')}`); let last = 0; for (const [t, n] of M) { if (t - last > 60) console.log(`      ${String(t).padStart(6)} (+${t - last}) ${n}`); last = t; } console.log('    itself:  ' + top(self, 22).join('\n             ')); console.log('    in all:  ' + top(all, 45).join('\n             ')); return r; };
+    // the menus
+    await load('PLAY to the lobby', async () => { await time('PLAY to the lobby', "document.querySelector('.playbtn').click()", up('#lob .pg.home')); await sleep(1200); });
+    for (const [n, a, q] of [['GAMES', 'tab:games', '#lob .g2'], ['the LOCKER', 'tab:squad', '#lob .heads'], ['MATES', 'tab:room', '#lob .pubs'], ['PROFILE', 'go:pro', '#lob .pro'], ['the lobby again', 'tab:home', '#lob .pg.home'], ['the MAP', 'town', '#lob .town']]) { await time(n, act(a), up(q)); await sleep(500); }
+    await p.evaluate(() => { const x = document.querySelector('#lob .town .rb, #lob .town [data-a="close"]'); if (x) x.click(); }); await sleep(300);
     // into a game, round it, restart it, and on to the next
     const playing = `() => window.RS && document.body.classList.contains('ready') && !document.querySelector('#loadscreen.on') && RS.director.running`;
     await p.evaluate(() => { try { LobbyUI.act.tab('home'); } catch (e) {} });
