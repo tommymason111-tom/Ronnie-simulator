@@ -40,6 +40,7 @@ const leftOver = (p) => p.evaluate(() => ({ live: window.__life.stats().live, sc
 async function gc(p) { const c = await p.context().newCDPSession(p); for (let i = 0; i < 3; i++) { await c.send('HeapProfiler.collectGarbage'); await sleep(250); } await c.detach(); }
 // the numbers after a collection (main.js __memNet also lets go of what the last game left and nothing holds)
 async function memNow(p) {
+  await p.evaluate(() => { window.__memNet(false); });      // (the place kept for the next game there, let go of first: main.js keepPlace. What's left is what mustn't grow)
   await gc(p); await sleep(300);
   return p.evaluate(() => { const n = window.__memNet(false); return { heap: Math.round(performance.memory.usedJSHeapSize / 1e6), geo: n.geo, tex: n.tex, prog: n.prog, limbo: n.limbo, blank: n.blank,
     small: (() => { const s = [...new Set((window.__small || []).map(w => w.deref()).filter(Boolean))]; return { n: s.length, twice: s.length - new Set(s.map(i => i.src)).size, mb: +(s.reduce((t, i) => t + i.naturalWidth * i.naturalHeight * 4, 0) / 1e6).toFixed(2) }; })(),

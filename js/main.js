@@ -174,18 +174,18 @@ const FIRST_FOOD = ['burger', 'pizza', 'doughnut', 'can', 'burger', 'doughnut', 
 // and PLAY in the same place walks straight back in. The making of it (makePlace, below runGame) was most of the wait. ONE at most; let go of when somewhere else is played, after KEEP_MS, when the
 // page has been away for half a minute, when memory's short or the graphics have gone. Not for 5-A-SIDE, ROCKET SALAD, the developer's rooms or a headset: those load as they always did, and so
 // does anything this can't take on. window.__keepPlace = false: never (tests, a before-and-after); true: in developer mode too
-const KEEPS = new Set(['pub', 'shop', 'garden', 'bedroom', 'restaurant']), KEEP_MS = 240000; let KEPT = null, keptT = 0, awayAt = 0;
+const KEEPS = new Set(['pub', 'shop', 'garden', 'bedroom', 'restaurant']), KEEP_MS = 240000; let KEPT = null, keptT = 0, heapT = 0, awayAt = 0;
 const developing = () => { try { return !!window.__fakes || !!sessionStorage.getItem('rs_fakes') || (sessionStorage.getItem('rs_dev') === '1' && window.__keepPlace !== true); } catch (e) { return false; } };
 const keepable = (W) => window.__keepPlace !== false && !!W.P && !window.__glLost && !window.__needReload && !vrOn() && !renderer.xr.isPresenting && !developing();
 // (short of memory: what the page holds once the game that's just ended has been swept up, as the safety net reads it (__memNet, above))
 function keepPlace(W) { dropPlace(); KEPT = W; clearTimeout(keptT); keptT = setTimeout(() => dropPlace('kept long enough'), KEEP_MS);
-  setTimeout(() => { const h = heapNow(); if (KEPT === W && h && Math.min(h, ...MEMNET.heaps.slice(-3)) > 520) dropPlace('memory ' + Math.round(h) + 'MB'); }, 15000); }
+  clearTimeout(heapT); heapT = setTimeout(() => { const h = heapNow(); if (KEPT && h && Math.min(h, ...MEMNET.heaps.slice(-3)) > 520) dropPlace('memory ' + Math.round(h) + 'MB'); }, 15000); }
 // (the one that's been kept, if it's where this game is and it's fit to be played in: otherwise it goes, before anything else is made)
 function takePlace(SEL) {
   const W = KEPT; if (!W) return null; let why = W.place !== SEL.place ? 'somewhere else' : SEL.mode === 'fives' || SEL.mode === 'salad' ? 'a match' : W.tier !== quality.buildTier() ? 'another quality' : !keepable(W) ? 'not now' : '';
   if (!why) try { const was = REVIVED.blank; revive(renderer, W.scene); if (REVIVED.blank !== was) why = 'something missing: ' + REVIVED.last; } catch (e) { why = String(e); }
   if (why) { dropPlace(why); return null; }
-  KEPT = null; clearTimeout(keptT); window.__placeKept = (window.__placeKept || 0) + 1; return W;
+  KEPT = null; clearTimeout(keptT); clearTimeout(heapT); window.__placeKept = (window.__placeKept || 0) + 1; return W;
 }
 // (what's the place's, on the graphics chip: noted, made while it was being made, or in it now)
 function placeOwn({ P, since, top, scene }) {
@@ -194,7 +194,7 @@ function placeOwn({ P, since, top, scene }) {
 }
 // (gone: just as a game's own world goes when it ends)
 function dropPlace(why) {
-  const W = KEPT; if (!W) return; KEPT = null; clearTimeout(keptT); if (why) console.log('the place kept from the last game: gone (' + why + ')');
+  const W = KEPT; if (!W) return; KEPT = null; clearTimeout(keptT); clearTimeout(heapT); if (why) console.log('the place kept from the last game: gone (' + why + ')');
   try { letPlaceGo(W, [], [...W.rts]); if (W.room.drop) W.room.drop(); forgetSigns(); if (!GAME.busy) GAME.clear = sweepUp(300); } catch (e) { console.warn('letting the place go', e); }
 }
 function letPlaceGo(W, more, rts) {

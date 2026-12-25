@@ -14,6 +14,7 @@
 //           a soft picture (or a flat relief) goes up for that game, and the page doesn't start again
 //   next    three pubs in a row, a stop on the menus in between: as each one's build starts, the old world's gone from the page
 //           and from the chip, and games 2 and 3 never peak more than a tenth over game 1
+// (a place isn't kept from one game to the next here (js/main.js keepPlace): all of it goes, and that's what's measured. GF=tour KEEP=1: kept, and let go of as somewhere else is played)
 import fs from 'fs';
 import { launch, newPage, checker, sleep, BROWSER, ROOT } from './lib/game.mjs';
 import { soloMenus, phonePage, problems, mark } from './lib/memsweep.mjs';
@@ -36,7 +37,7 @@ const blanks = (p) => p.evaluate(() => { const n = window.__memNet(false); retur
 
 // the page, on the menus. The safety net (main.js __memNet: a fresh page for a 4th place, or a big heap) held off: every game on the one page
 async function open(b) {
-  const p = await phonePage(b); await p.addInitScript(WATCH); p.loads = 0; p.on('load', () => p.loads++); await p.goto('http://game.local/index.html', { timeout: 240000 }); await sleep(2500);
+  const p = await phonePage(b); await p.addInitScript(WATCH); await p.addInitScript((k) => { window.__keepPlace = k; }, process.env.KEEP === '1'); p.loads = 0; p.on('load', () => p.loads++); await p.goto('http://game.local/index.html', { timeout: 240000 }); await sleep(2500);
   await p.evaluate(() => { const f = window.__memNet; window.__memNet = (...a) => { const o = f(...a); o.why = ''; return o; }; }); return p;
 }
 async function chance(C, b) {
