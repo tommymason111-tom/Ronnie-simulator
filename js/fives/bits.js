@@ -79,7 +79,6 @@ export class Bits {
     // a pint on the floor
     if (this.on.held) for (const w of m.men) if (w.sk === 'slick' && w.sig > 0 && w.sl) { const t = w.sl - w.sig; if (t > 0.3 && t < 0.42 && this.pud <= 0) { const o = this.bodies[w.slot]; this.pud = w.sig; this.pd = w.sig; if (o) { this.puddle.position.set(clamp(o.x + sin(o.yaw) * 2.1, -W + 1.6, W - 1.6), F + 0.005, clamp(o.z + cos(o.yaw) * 2.1, -L + 1.6, L - 1.6)); this.puddle.rotation.y = o.yaw; this.burst(o.x + sin(o.yaw) * 0.9, 1.05, o.z + cos(o.yaw) * 0.9, 22, BEER, 2.6, 1.6, o.yaw); } } }
     if (this.pud > 0) { this.pud -= dt; const p = this.puddle, a = this.pd - this.pud, k = 1.2 * ramp(a, 0.1, 0.6); p.visible = k > 0.01; p.scale.set(k, 1, k); p.material.opacity = 0.62 * min(1, this.pud / 0.8); if (this.pud <= 0) p.visible = false; }
-    // BIG HEADS, in and out
     if (this.cl > 0) this.fall(dt);
   }
   // ---- confetti (and a pint going everywhere): n bits from x, y, z, thrown up at v (out by o; dir: that way, or all round)

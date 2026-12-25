@@ -67,3 +67,8 @@ ORDER: 1, then 4 to 6, measure, then 2 and 3. Run FV=play on the fivesim test af
 
 ## Before (measured by us, `node tests/lib/fivesplay.mjs 60 1`, live 2.31.502)
 Changes 25.4 a minute, median 0.35 s on the ball, 63% of passes completed, 6.1 goals a match, 5.5 swings a minute, 29.8 shots, 15.6 saves, average 4.0 m/s, over 5 m/s 30% of the time. (The same as the owner's own numbers, near enough: 25, 0.37, 61%, 5.3.)
+
+## After (2.31.507, `node tests/lib/fivesplay.mjs 60 1 424242`, DECENT)
+Changes 9.2 a minute, median 1.35 s on the ball, 83% of passes completed, 6.2 goals a match, 3.4 swings a minute, 18.5 shots, 5.8 saves, average 2.6 m/s, over 5 m/s 6% of the time.
+A sensible person (`tests/lib/fivesperson.mjs`, 48 to 60 matches): DECENT 4.7-2.9, won 75%; SEMI-PRO 3.1-3.4, 38%; TOP 3.0-3.4, 42%; SUNDAY 6.9-1.7, 98%. Their clear shots on DECENT: a tap 45, 39 and 33 in 100 from 4 to 6, 6 to 8 and 8 to 11 m.
+A person's tapped shot is 0.17 easier to let in than the brief's keeper numbers say: with those alone three in four were saved. Bots' skills halved (34 a match looked silly).
