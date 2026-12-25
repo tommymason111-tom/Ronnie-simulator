@@ -92,7 +92,8 @@ export class Match {
   // ---- half a step: 120 a second
   go() {
     const b = this.ball; for (const c of this.cars) if (c && c.out <= 0) this.wheels(c);
-    this.roll(b, h); for (let i = 0; i < 10; i++) { const c = this.cars[i]; if (!c || c.out > 0) continue; if (this.phase !== 'full') this.hit(c); for (let j = i + 1; j < 10; j++) { const d = this.cars[j]; if (d && d.out <= 0) this.bump(c, d); } }
+    const there = b.y > -5; if (there) this.roll(b, h);      // (not once it's all over the net)
+    for (let i = 0; i < 10; i++) { const c = this.cars[i]; if (!c || c.out > 0) continue; if (there && this.phase !== 'full') this.hit(c); for (let j = i + 1; j < 10; j++) { const d = this.cars[j]; if (d && d.out <= 0) this.bump(c, d); } }
     if (this.phase === 'play' && !this.ghost && abs(b.z) > L + BR) this.goal(b.z < 0 ? 0 : 1);
   }
   wheels(c) {
