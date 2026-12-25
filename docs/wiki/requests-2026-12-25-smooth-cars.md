@@ -16,7 +16,7 @@
 - [x] "You should be able to click the score at the top to see the scoreboard" (5-A-SIDE has it too)
 
 ## Where it stands (25 December, 08:55 UTC)
-- Live: 2.31.512 (4G first game, S&D memory), 2.31.513 (ROCKET SALAD 1:1), 2.31.514 (its pictures).
+- Live: 2.31.516 (the place kept between games), over 2.31.512 (4G first game, S&D memory), 2.31.513 (ROCKET SALAD 1:1), 2.31.514 (its pictures).
 - 2.31.516: the made place kept between games (an iPhone: 4 games on one page in the same place, then the page starts fresh; it was 1). The menus hold about 200 MB more until the place goes (4 minutes, another place, 30 s away, short of memory).
 - Being made: the picked place made ahead behind the lobby (claude/trophies); the ~80MB S&D still holds after free roam, and sealSolid in small turns (claude/snd-held).
 - Seen, not done: 3 to 5 of GUN CAMOS's pictures (cheese on xbow, rpg, flamer, scotch; darkmatter on ketchup, brown) differ from what GitHub's machines draw, on 2.31.512 too: remake with tools/weapons/camopics.mjs, or find why it varies. tests/howto.test.mjs now and then looks before the place pictures are drawn.
@@ -24,4 +24,5 @@
 - Next for memory: `js/howto.js`'s pictures hold about 20 MB of canvases through every game.
 - Also on live before 2.31.515: `farshape` says the crisps' far shape isn't made from their close-up; `loadink` PART=scenes (clouds drifting) and its WebKit PART=real pass or fail by how slow the machine is.
 - Seen while checking 2.31.516, all on live too: `quickmem` QM=frame is over its own limits (from the start 482 to 491 draws, limit 420; 3.5M to 3.7M triangles, limit 3.2M; the worst spot 629 to 641, limit 530): crept up since 24 December, to be found (food 44 draws, map 520, people 9 in the pub garden). `uistate` (the hint and the stacked notes) and the tests of two real pages (`noreload` NR=netroom, `prophunt`, `impmeeting`, `keptroom` in Chromium) run out of time on GitHub's machines; they pass here. `noreload` NR=flow on WebKit: the phone's BACK doesn't open the pause menu in the test (the first touch it needs isn't counted there?): look at it on a real iPhone.
-- To fix, on live too: **a page loaded again mid-game in a room comes back into Free Roam, not the game that was on** (`comeback` CB=room, wanted `everyone`, got `roam`, every time, 2.31.515 and 516). A losing boss fight builds one shader during the fight, 2 times in 3 (`boss` BOSS_ONLY=defeat, both versions): name it and add it to shaderwarm.js SIGS. `seats`: 36 of the pub's 362 sits sink over 9 cm, the garden's lounger up to 27 cm (both versions).
+- Fixed for 2.31.517: a page loaded again in the first seconds of a room's next game came back into the game before it (`comeback` CB=room). `js/main.js` `noteGame` now says so the moment the game changes, not once its opening's over.
+- To fix, on live too: A losing boss fight builds one shader during the fight, 2 times in 3 (`boss` BOSS_ONLY=defeat, both versions): name it and add it to shaderwarm.js SIGS. `seats`: 36 of the pub's 362 sits sink over 9 cm, the garden's lounger up to 27 cm (both versions).

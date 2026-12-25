@@ -935,7 +935,7 @@ function newGame(id, why) {
   player.sprint = false;      // (a new game starts at a walk: updateTouchUI puts the SPRINT button right)
   if (G.over) { G.over = false; player.menuLock = false; player.noTurn = false; document.body.classList.remove('gameover'); delete document.body.dataset.mt; pauseEl.classList.remove('show-end'); if (player.flatMode) touch.show(true); if (player.wrist) player.wrist.visible = true;
     const rc = director.receipt; if (rc && rc.parent === camera) { camera.remove(rc); rc.visible = false; } }
-  setPaused(false); attackFx.removeAll(); SEL.mode = id; if (warm) { warm = null; warmUI.draw(); }
+  setPaused(false); attackFx.removeAll(); SEL.mode = id; if (warm) { warm = null; warmUI.draw(); } noteGame(id);
   const tag = document.getElementById('ready-tag'); if (tag && PAUSE_MODES[id]) tag.textContent = tag.textContent.replace(/·.*$/, '· ' + PAUSE_MODES[id][1]);
   for (const q of net.players.values()) if (q.avatar && q.avatar.fresh) try { q.avatar.fresh(); } catch (e) { console.warn('fresh', e); }      // (nobody left lying about by the last game: SquadPuppet.fresh)
   if (selfBody && selfBody.fresh) try { selfBody.fresh(); } catch (e) {}
@@ -1011,6 +1011,8 @@ function tlState() {
   return null; }
 function hostNewGame(id) { if (window.RSLocks && window.RSLocks.blocks && !window.__devMode && window.RSLocks.blocks(id, room.placeId, !!net.connected)) { showBanner('LOCKED', 'that game is locked for now'); return; }      // (MODE LOCKS: menu.js)
   if (window.__rc && net.connected && net.host && net.players.size) { setPaused(false); window.__rc.begin(id); return; } startForAll(id); }
+// (told the moment it changes, not once its opening's over: a page loaded again in those seconds came back into the game before it, Free Roam mostly)
+function noteGame(m) { if (!m || m === G.notedMode) return; G.notedMode = m; try { window.__gameNow && window.__gameNow(room.placeId, m); } catch (e) {} }
 function startForAll(id) { warm = null; newGame(id); if (net.connected && net.host) net.send({ t: 'restart', mode: id }); warmUI.draw(); }
 function startFlat() {
   initAudio();
@@ -1035,7 +1037,7 @@ function needsWarm(m) { let skip = false; try { skip = sessionStorage.getItem('r
   if (window.ronnieMP.role === 'join' && window.__setupWarm === false && !window.__pendingWarm) return false;
   return true; }      // (rs_nowarm: the test pages that test the modes themselves)
 function enterWarm(mode) {
-  warm = { mode, sayT: 0 }; SEL.mode = mode; director.start('roam'); mpAfterStart(); rewarm(); respawnPlayer();
+  warm = { mode, sayT: 0 }; SEL.mode = mode; noteGame(mode); director.start('roam'); mpAfterStart(); rewarm(); respawnPlayer();
   showBanner(renderer.xr.isPresenting && net.host ? 'WARM-UP · MENU BUTTON → START' : 'WARM-UP', (PAUSE_MODES[mode] ? PAUSE_MODES[mode][1] : mode.toUpperCase()) + ' NEXT'); warmUI.draw(); }
 function warmStart() {
   if (!warm || !net.host) return; const mode = warm.mode; warm = null; warmUI.draw();
@@ -1886,7 +1888,7 @@ function frame(simDt) {
   time += dt;
   // (the game that's on, told to the menu when it changes, for the page's address or the room's mark: a page Safari loads
   // again comes back into this place and game, menu.js __gameNow. The warm-up counts as the game that's coming)
-  { const m = (warm && warm.mode) || director.fullMode || director.mode; if (m && m !== G.notedMode && director.running !== false) { G.notedMode = m; try { window.__gameNow && window.__gameNow(room.placeId, m); } catch (e) {} } }
+  { const m = (warm && warm.mode) || director.fullMode || director.mode; if (director.running !== false) noteGame(m); }
   for (const f of (window.RS && window.RS.onFrame) || []) try { f(dt); } catch (e) { console.warn('onFrame', e); }      // (developer mode's test bench)
   const xr = renderer.xr.isPresenting;
   if (loadShown && !G.lsFirst) { G.lsFirst = true; const pa = window.__lsPlaceAt; if (pa) try { localStorage.setItem('rs_lsbuild', Math.min(30, (performance.now() - pa) / 1000).toFixed(1)); } catch (e) {} window.LoadArt && window.LoadArt.bar.step(0.9, 0.97, 0.6); }      // (the level's built and drawing: the pint's nearly full; how long the build took, for next time's pint)
