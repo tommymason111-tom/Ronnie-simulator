@@ -86,4 +86,29 @@ def limo(d, im): say(d, 'BEST IN IRELAND', 'black', 4, 3, 220, 29, (255, 255, 24
 pic('limo', 224, 32, 576, 264, limo)
 def hire(d, im): say(d, 'EXCESS APPLIES', 'bold', 4, 3, 188, 27, (40, 44, 52, O))
 pic('hire', 192, 30, 832, 200, hire)
+
+# ---- what comes out of the back of them (js/salad/trail.js): sixteen little pictures in a row along the bottom, in KIND's order
+def blob(im, L, c, blur=5):      # soft puffs: (x, y, r) each
+    m = Image.new('L', im.size, 0); q = ImageDraw.Draw(m); [q.ellipse(((x - r) * S, (y - r) * S, (x + r) * S, (y + r) * S), fill=int(a)) for x, y, r, a in L]; m = m.filter(ImageFilter.GaussianBlur(blur * S)); g = Image.new('RGBA', im.size, (*c, 0)); g.putalpha(m); im.alpha_composite(g)
+def t_smoke(d, im): blob(im, [(26, 34, 15, 210), (39, 28, 13, 210), (36, 40, 12, 190)], (214, 214, 220), 4)
+def t_chilli(d, im):
+    P = [(16 + t * 36, 40 - math.sin(t * 2.4) * 15 + t * 12) for t in np.linspace(0, 1, 30)]; [d.ellipse(((x - r) * S, (y - r) * S, (x + r) * S, (y + r) * S), fill=(226, 24, 14, O)) for i, (x, y) in enumerate(P) for r in [1.2 + 8 * math.sin(math.pi * min(1, (i + 4) / 33)) ** 0.8 * (1 - i / 42)]]; d.line([(16 * S, 38 * S), (9 * S, 29 * S)], fill=(60, 150, 40, O), width=5 * S); d.ellipse((12 * S, 32 * S, 24 * S, 44 * S), fill=(60, 150, 40, O)); d.line([(x * S, (y - 4) * S) for x, y in P[7:17]], fill=(255, 130, 110, O), width=2 * S)
+def t_petal(d, im): d.polygon([((32 + math.sin(t) * 17 * (0.7 + 0.3 * math.cos(t))) * S, (32 - math.cos(t) * 24) * S) for t in np.linspace(0, 2 * math.pi, 50)], fill=(255, 150, 200, O)); d.line((32 * S, 14 * S, 32 * S, 52 * S), fill=(255, 205, 226, O), width=3 * S)
+def t_gold(d, im): d.ellipse((8 * S, 8 * S, 56 * S, 56 * S), fill=(214, 150, 26, O)); d.ellipse((13 * S, 13 * S, 51 * S, 51 * S), fill=(255, 214, 84, O)); d.ellipse((25 * S, 25 * S, 39 * S, 39 * S), fill=(150, 98, 12, O)); d.arc((17 * S, 17 * S, 47 * S, 47 * S), 200, 280, fill=(255, 250, 214, O), width=4 * S)
+def t_heart(d, im): heart(d, 32, 30, 26, (255, 40, 92, O)); d.ellipse((17 * S, 14 * S, 27 * S, 24 * S), fill=(255, 176, 196, O))
+def t_froth(d, im): [(d.ellipse(((x - r) * S, (y - r) * S, (x + r) * S, (y + r) * S), fill=(255, 246, 222, O), outline=(232, 206, 156, O), width=S)) for x, y, r in ((22, 38, 13), (42, 38, 14), (32, 24, 14), (32, 44, 11), (47, 24, 6), (15, 22, 5))]
+def t_dust(d, im): blob(im, [(24, 34, 15, 190), (40, 30, 14, 190), (34, 42, 11, 170)], (214, 166, 108), 4); [d.rectangle((x * S, y * S, (x + w) * S, (y + w * 0.7) * S), fill=(176, 74, 44, O)) for x, y, w in ((16, 22, 9), (38, 40, 11), (42, 16, 7))]
+def t_like(d, im): d.rounded_rectangle((6 * S, 10 * S, 58 * S, 46 * S), 12 * S, fill=(255, 54, 96, O)); d.polygon([(24 * S, 44 * S), (40 * S, 44 * S), (32 * S, 56 * S)], fill=(255, 54, 96, O)); heart(d, 32, 28, 13, (255, 255, 255, O))
+def t_note(d, im): c = (190, 255, 90, O); d.ellipse((10 * S, 40 * S, 28 * S, 54 * S), fill=c); d.ellipse((36 * S, 34 * S, 54 * S, 48 * S), fill=c); d.line((26 * S, 46 * S, 26 * S, 14 * S), fill=c, width=5 * S); d.line((52 * S, 40 * S, 52 * S, 8 * S), fill=c, width=5 * S); d.polygon([(24 * S, 12 * S), (54 * S, 6 * S), (54 * S, 17 * S), (24 * S, 23 * S)], fill=c)
+def t_clover(d, im): [heart(d, 32 + math.cos(a) * 13, 28 + math.sin(a) * 13, 12, (66, 190, 74, O)) for k, a in enumerate((-math.pi / 2, math.pi / 6, math.pi * 5 / 6))]; d.line([(32 * S, 32 * S), (34 * S, 46 * S), (40 * S, 57 * S)], fill=(40, 140, 52, O), width=5 * S)
+def ringy(d, x, y, r, c, a=70): d.ellipse(((x - r) * S, (y - r) * S, (x + r) * S, (y + r) * S), fill=(*c, a), outline=(*c, O), width=max(2, int(r * 0.16 * S))); d.ellipse(((x - r * 0.55) * S, (y - r * 0.6) * S, (x - r * 0.15) * S, (y - r * 0.2) * S), fill=(255, 255, 255, O))
+def t_fizz(d, im): [ringy(d, x, y, r, (150, 214, 255), 120) for x, y, r in ((22, 40, 11), (42, 30, 9), (26, 18, 7), (44, 50, 6), (50, 14, 5))]
+def t_bubble(d, im): ringy(d, 32, 32, 27, (176, 236, 255), 46)
+def t_flame(d, im): blob(im, [(32, 38, 20, 255)], (255, 110, 10), 5); blob(im, [(32, 42, 12, 255)], (255, 220, 90), 3)
+def t_spark(d, im): d.polygon([((32 + math.cos(a * math.pi / 4) * r) * S, (32 + math.sin(a * math.pi / 4) * r) * S) for a in range(8) for r in [29 if a % 2 == 0 else 6]], fill=(255, 226, 130, O)); blob(im, [(32, 32, 7, 255)], (255, 255, 240), 2)
+def t_hair(d, im):      # a tuft, every strand from the one root and curling over at the end
+    for k in range(9):
+        a, c = (k - 4) * 0.17, ((93, 60, 48), (134, 92, 72), (70, 44, 35))[k % 3]; P = [(28 + (k - 4) * (0.8 + 2.6 * t) + 16 * t ** 3, 57 - (50 - abs(k - 4) * 3.4) * t + 9 * t ** 4, 4.2 * (1 - t) ** 0.6 + 0.5) for t in np.linspace(0, 1, 40)]; [d.ellipse(((x - r) * S, (y - r) * S, (x + r) * S, (y + r) * S), fill=(*c, O)) for x, y, r in P]
+def t_slime(d, im): c = (140, 214, 46, O); [d.ellipse(((x - r) * S, (y - r) * S, (x + r) * S, (y + r) * S), fill=c) for x, y, r in ((32, 34, 17), (18, 26, 7), (48, 28, 8), (24, 50, 6), (43, 50, 5), (36, 14, 5))]; d.ellipse((23 * S, 24 * S, 33 * S, 31 * S), fill=(232, 255, 176, O))
+for i, f in enumerate((t_smoke, t_chilli, t_petal, t_gold, t_heart, t_froth, t_dust, t_like, t_note, t_clover, t_fizz, t_bubble, t_flame, t_spark, t_hair, t_slime)): pic('t%d' % i, 64, 64, i * 64, 448, f)
 T.save('decals', 88)
