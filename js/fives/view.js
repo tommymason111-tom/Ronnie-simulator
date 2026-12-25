@@ -250,6 +250,7 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
       if (!match) return; dt = clamp(dt || 0, 0, 0.1); if (!on) { show(true); if (place && place.follow) place.follow(drawn); } V.t += dt; V.on = (V.on || 0) + dt; V.dt = dt; V.match = match; V.me = meSlot; V.side = meSlot >= 0 ? (meSlot >= 5 ? 1 : 0) : 0;
       if (!bits && !match.ghost) { match.scrT = max(match.scrT, 1.5); }      // (nothing comes over the fence till it can be drawn)
       ahead(dt, match); if (rp && playBack(dt, match)) return;
+      { const ko = match.phase === 'set' && !!match.set && match.set.kind === 'kickoff'; if (ko && !V.ko) { rewind(); cam.first = true; } V.ko = ko; }      // (a kick-off: they're all put back in their places at once, sim.js toSet, so it's a cut, not a slide)
       drawFrom(dt, match); tape.rec(dt, match); emotes(match); if (prize) carry(match);
       const me = meSlot >= 0 ? bodies[meSlot] : null; if (me && me.ready && match.phase !== 'full' && !(match.men[meSlot].out > 0)) ring(me.x, me.z, 0.5, 0xffe14a); ringsOn();
       // (who a pass would go to, whether it's a held one, and who you'd be next: js/fives/index.js marks)
