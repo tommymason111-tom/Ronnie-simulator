@@ -60,10 +60,10 @@ export default async function () {
       await ev(() => { const I = RS.director.imposter; I.introT = Math.min(I.introT, 0.05); });      // (the five-second intro: the test machine's frames are slow with a dozen fake players)
       await p.waitForFunction(() => { const I = RS.director.imposter; return I.phase === 'play' && !document.getElementById('imp-splash').classList.contains('on'); }, null, { timeout: 20000 }).catch(() => {});
       await sleep(600); await p.evaluate(CHECK);
-      const hud = await ev(() => ({ ov: window.__hudOverlap(), mid: window.__hudMiddle(), title: (document.querySelector('#imp-tasks h5') || {}).textContent, box: (() => { const r = document.getElementById('imp-tasks').getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); })(), ringed: [...document.querySelectorAll('#imp-tasks .crew .m')].filter(m => /255, 82, 82|ff5252/i.test(m.innerHTML)).length }));
-      C.ok(!hud.ov.length, `${tag}: things on the HUD overlap at 390x844: ${JSON.stringify(hud.ov.slice(0, 4))}`);
+      const hud = await ev(() => ({ now: (I => `${I.phase}, dealt ${((performance.now() / 1000) - I.introAt).toFixed(0)}s ago, card ${document.getElementById('imp-splash').classList.contains('on') ? document.querySelector('#imp-splash .card, #imp-splash').textContent.replace(/(CRIME SCENE|POLICE LINE) · DO NOT CROSS · /g, '').slice(0, 90) : 'down'}`)(RS.director.imposter), ov: window.__hudOverlap(), mid: window.__hudMiddle(), title: (document.querySelector('#imp-tasks h5') || {}).textContent, box: (() => { const r = document.getElementById('imp-tasks').getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); })(), ringed: [...document.querySelectorAll('#imp-tasks .crew .m')].filter(m => /255, 82, 82|ff5252/i.test(m.innerHTML)).length }));
+      C.ok(!hud.ov.length, `${tag}: things on the HUD overlap at 390x844 (${hud.now}): ${JSON.stringify(hud.ov.slice(0, 4))}`);
       C.ok(!hud.mid.length, `${tag}: something's in the middle of the screen: ${JSON.stringify(hud.mid)}`);
-      C.ok(hud.ringed === got - 1, `${tag}: the top-left crew should ring ${got - 1} fellow imposter(s) red, rings ${hud.ringed}: "${hud.title}"`);
+      C.ok(hud.ringed === got - 1, `${tag}: the top-left crew should ring ${got - 1} fellow imposter(s) red, rings ${hud.ringed}: "${hud.title}" (${hud.now})`);
       console.log(`  ${tag}: ${N + 1} players, top-left "${hud.title}" ${JSON.stringify(hud.box)}`);
       if (SHOTS) await p.screenshot({ path: `${SHOTS}/imp${got}-hud.png` });
       // the vote: throw out a fake imposter; the result counts the rest
