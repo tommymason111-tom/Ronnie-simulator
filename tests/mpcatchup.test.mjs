@@ -4,7 +4,7 @@
 // was wrong for the rest of the game. Now, back in the room, it asks the host (phHello / imHello) and the host's state is
 // applied in place (not dealt in again). Two phones in a room on the local room server, the guest's (SIMULATED) line cut
 // while the host's game moves on; back, the guest's game matches the host's. The guest draws no frames from the cut until
-// it's been looked at: it asked at its next frame, so a slow machine's was still on its old round when it was looked at. MODES=ph,imp
+// it's been looked at: it asked at its next frame, so a slow machine's was still on its old round when it was looked at. MODES=ph,imp (BELL=1: Imposter only as far as the deal)
 import { checker, sleep } from './lib/game.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';
 import { startBot } from './lib/bots.mjs';
@@ -62,11 +62,18 @@ export default async function () {
       try {
         for (const p of [H, G]) { await p.waitForFunction(() => RS.director.imposter, null, { timeout: LOAD, polling: 300 }); await ev(p, () => { RS.renderer.render = () => {}; }); }      // (not drawn: the pub's frames are slow on the test machine)
         await sleep(3000);
-        await ev(H, () => RS.director.imposter.hostDeal());
+        // (THE BELL RUNG WHILE A PHONE'S LINE IS DOWN: back in the room it has to be dealt in and given its role. It never heard the
+        // deal, and only a phone already in a game asked how things stood: it stood in the lobby, waiting for a bell that had
+        // been rung, for the rest of the game. No frame's drawn on it here from the cut on, so the role card has to end on the clock too)
+        const gid = await ev(G, () => ronnieMP.net.id);
+        await cutWhile(C, host, G, () => ev(H, () => { RS.director.imposter.hostDeal(); return true; }), () => { const s = RS.director.imposter; return s.phase === 'play' && s.roleOk; });
+        const dealt = await ev(G, () => { const s = RS.director.imposter, m = s.mine(); return { ph: s.phase, in: !!m, role: !!s.roleOk, imp: !!(m && m.imp), jobs: m ? m.tasks.length : 0, imps: [...s.players.values()].filter(p => p.realImp).length }; }), wasImp = await ev(H, (id) => RS.director.imposter.roles.imps.includes(id), gid);
+        C.ok(dealt.in && dealt.role && dealt.jobs > 0 && dealt.imp === wasImp && (wasImp || !dealt.imps), `Imposter: the bell rung while its line was down, the guest was never dealt in with a role of its own (${wasImp ? 'an imposter' : 'faithful'}): ${JSON.stringify(dealt)}`);
+        C.ok(dealt.ph === 'play', `Imposter: the guest's role card never ended with no frames drawn (the intro has to go by the clock): ${dealt.ph}`);
+        console.log(`  Imposter: the bell rung while the guest's line was down: dealt in ${dealt.in}, its role ${dealt.role}, ${dealt.ph}`); if (process.env.BELL) return C.fails;
         for (const p of [H, G]) await p.waitForFunction(() => RS.director.imposter.phase === 'play', null, { timeout: LOAD, polling: 300 });
         await G.waitForFunction(() => { const s = RS.director.imposter; return s.phase === 'play' && s.players.size === 4; }, null, { timeout: LOAD, polling: 300 });
         await ev(G, () => { RS.director.imposter.mine().__keep = 1; });
-        const gid = await ev(G, () => ronnieMP.net.id);
         const did = await cutWhile(C, host, G, () => ev(H, (gid) => { const s = RS.director.imposter, all = [...s.players.values()], imp = all.find(p => p.realImp);
           const v = all.find(p => !p.realImp && p.id !== s.me && p.id !== gid), by = all.find(p => p.alive && p.id !== v.id && !p.realImp);      // (a light player killed, reported by someone faithful)
           const q = s.posOf(by.id); s.send('imDead', { v: v.id, k: imp.id, p: q ? [q.x, q.z] : [1, 1] });      // (at the reporter's feet: a report's from close by, 2.31.345)

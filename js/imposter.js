@@ -246,7 +246,7 @@ export class Imposter {
     this.respawnRing();
     // the lobby: everyone wanders round the pub until the host rings the bell (3 or more players)
     this.needSpawn = 2; this.lobbyT = 0; g.player.noGrab = true; g.player.flatDrop && g.player.flatDrop(); for (const h of g.player.hands || []) if (h.held) { h.held.heldBy = null; h.held = null; }
-    this.sendKey(true); if (!this.host) this.net.send({ t: 'imHello' });
+    this.sendKey(true); if (!this.host) { this.helloAt = now(); this.net.send({ t: 'imHello' }); }
   }
   // ------------------------------------------------------------------ who's who
   mine() { return this.players.get(this.me); }
@@ -299,7 +299,8 @@ export class Imposter {
   }
   // each player's role, sealed for them alone (same size, imposter or not)
   roleOf(id) { const imps = this.roles ? this.roles.imps : []; return imps.includes(id) ? { imp: 1, imps, cd: Math.max(0, Math.ceil((this.H && this.H.killCD.get(id)) || 0)) } : { imp: 0 }; }
-  dealRoles(only) { const r = {}; if (!this.dealMsg) return r; for (const p of this.dealMsg.list) { if (only && p.id !== only) continue; const s = this.sealTo(p.id, this.roleOf(p.id), 240); if (s) r[p.id] = s; } return r; }
+  dealRoles(only) { const r = {}; if (!this.dealMsg || (this.H && !this.H.ready)) return r;      // (a new host still hearing who's who: an imposter would be told it's faithful. They ask again, imRef)
+    for (const p of this.dealMsg.list) { if (only && p.id !== only) continue; const s = this.sealTo(p.id, this.roleOf(p.id), 240); if (s) r[p.id] = s; } return r; }
   lobbyMsgOut() { const ks = {}; for (const p of this.roster()) if (PKS.has(p.id)) ks[p.id] = fp(PKS.get(p.id)); return { n: this.roster().length, hk: myKeys().pk, ks }; }
   // someone's game started late (or came back, or joined the room mid-game): the deal again (just their role in it),
   // then everything that's happened since. Someone who wasn't dealt in joins the faithful with jobs of their own
@@ -467,7 +468,8 @@ export class Imposter {
       // (the deal we're already playing: back after the line dropped, it's the host's imSync that brings us up to date, not
       // a fresh deal: no role card again, not sent back round the bell, nothing we've done forgotten. A role we didn't
       // have yet (our key reached the host after the deal) is taken now)
-      const key = m.gid ? 'g' + m.gid : JSON.stringify([m.list.map(p => p && p.id), m.tasks]);      // (a game's own id: someone who joined mid-game is in the list now, it's still the same game) this.setHk(m.hk);
+      const key = m.gid ? 'g' + m.gid : JSON.stringify([m.list.map(p => p && p.id), m.tasks]);      // (a game's own id: someone who joined mid-game is in the list now, it's still the same game)
+      this.setHk(m.hk);
       if (key === this.dealKey && this.phase !== 'waiting' && this.phase !== 'over') { if (!this.roleOk) this.takeRole(this.roleIn(m)); return; }
       this.dealKey = key; this.winMsg = null; this.deal = { list: m.list, tasks: m.tasks, n: m.n, tot: m.tot, small: m.small, gid: m.gid };
       impOpts(); (this.replay || (this.replay = new ImpReplay(this))).reset(); this.replayDone = false; this.players.clear(); this.bodies.forEach(b => this.dropBody(b)); this.bodies = []; this.lobbyMsg = null; this.jobsAt = null; this.ref = null;
@@ -475,7 +477,7 @@ export class Imposter {
       if (this.host && this.roles) for (const id of this.roles.imps) { const q = this.players.get(id); if (q) q.realImp = true; }
       this.impList = []; this.nImpsNow = m.n; this.bar = { done: 0, total: Number.isFinite(m.tot) ? m.tot : 0 }; this.roleOk = false;
       this.killCD = IMP.START_CD; this.sabCD = 14; this.emergCD = IMP.EMERG_CD; this.emergLeft = IMP.EMERGS; this.sab = null; this.spect = null; this.setVent(null);
-      this.phase = 'intro'; this.introT = 5; this.respawnRing();
+      this.phase = 'intro'; this.introT = 5; this.introAt = now(); clearInterval(this.introI); this.introI = setInterval(() => this.introTick(0), 250); this.respawnRing();
       if (!this.takeRole(this.roleIn(m))) { this.sendKey(true); this.syncPuppets(); }      // (no role for us in it: our key hadn't reached the host. It sends it again once it has)
       return;
     }
@@ -504,7 +506,11 @@ export class Imposter {
     if (k === 'imWin') { this.reveal(m); this.winMsg = m; this.win(m); return; }
     if (k === 'imNo') { if (m.key) this.sendKey(true); const n = m.why ? m : this.mineOf(m.s); if (!n || typeof n.why !== 'string') return; this.lastNo = n.why; this.toast(n.why); if (n.undo === 'vote' && this.meeting && !this.meeting.res) this.meeting.myVote = null; return; }
     if (k === 'imGone') { const p = this.players.get(m.id); if (!p || p.left) return; p.left = true; p.alive = false; if (this.meeting && this.meeting.pick === m.id) this.meeting.pick = null; this.toast(`${String(p.name).toUpperCase()} LEFT THE PUB`); this.syncPuppets(); return; }
-    if (k === 'imRef') { this.ref = m; this.setHk(m.hk); if (m.e && Number.isFinite(m.e[this.me])) this.emergLeft = m.e[this.me]; return; }
+    if (k === 'imRef') { this.ref = m; this.setHk(m.hk); if (m.e && Number.isFinite(m.e[this.me])) this.emergLeft = m.e[this.me];
+      // (the host says this every 2 seconds of a game. A phone whose line was down as the bell rang never heard the deal, and one whose
+      // key was lost on the way never got its role: neither asked again, and it stood in the lobby, or roleless, all game)
+      if (this.phase === 'waiting') { if (now() - (this.helloAt || -9) > 3) { this.helloAt = now(); this.net.send({ t: 'imHello' }); } } else if (this.phase !== 'over' && !this.roleOk && this.mine()) this.sendKey();
+      return; }
     if (k === 'imWho') { this.hk = null; this.setHk(m.hk); if (this.host) return; this.sendKey(true); const me = this.mine(), M = this.meeting;      // (a new host: tell it what's ours, sealed)
       this.ask('imMe', { imp: me && me.imp ? 1 : 0, imps: me && me.imp ? this.impList : undefined, cd: me && me.imp ? Math.max(0, this.killCD) : undefined, vote: M && !M.res && M.myVote ? M.myVote : undefined, done: me ? [...me.done] : [], full: this.oldH || undefined }); this.oldH = null; return; }
   }
@@ -515,6 +521,12 @@ export class Imposter {
     for (const b of this.bodies) if (!b.by && kb[b.id]) b.by = kb[b.id];
     this.jobsAt = m.jobs && typeof m.jobs === 'object' ? m.jobs : null; }
 
+  // the role card's five seconds, by the clock: a frame counts as 0.05s at most, so on a phone drawing 5 a second it was 20
+  // seconds of NOT NOW, and with none drawn it never ended. (A timer too, for a page that isn't drawing; `introOver`: what's drawn, at the next frame)
+  introTick(dt) {
+    if (this.phase === 'intro') { const t = now(); this.introT -= Math.max(dt, t - this.introAt); this.introAt = t; if (this.introT > 0) return; this.phase = 'play'; this.introOver = true; }
+    clearInterval(this.introI);
+  }
   // where things are, from the host: for a game that started late, and for one back after its line dropped mid-game (kills,
   // jobs, bodies, a meeting, the votes, a sabotage, the result said while it was away were never heard: the dead walked
   // about alive on that phone, it missed the meeting, and its jobs bar was wrong until the next game)
@@ -1130,7 +1142,8 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
     if (this.camsGame && (this.panel.cur !== this.camsGame || !(this.mine() && this.mine().alive))) { if (this.panel.cur === this.camsGame) this.panel.close(true); this.closeCams(); }
     if (this.camLeds) { const on = this.camWatchers.size > 0 && Math.floor(performance.now() / 450) % 2 === 0; for (const l of this.camLeds) l.material.color.setHex(on ? 0xff2020 : 0x330000); }
     { const mt = this.phase === 'meeting'; if (document.body.classList.contains('imp-meeting') !== mt) document.body.classList.toggle('imp-meeting', mt); }      // (the meeting: PAUSE, CHAT and VOICE over the vote screen, however the meeting started or ended)
-    if (this.phase === 'intro') { this.introT -= dt; if (this.introT <= 0) { this.phase = 'play'; this.setFog(); this.warmGhosts(); this.camWarm = warmCamFeeds({ renderer: this.g.renderer, scene: this.g.scene }); } }
+    if (this.phase === 'intro') this.introTick(dt);
+    if (this.introOver) { this.introOver = false; this.setFog(); this.warmGhosts(); this.camWarm = warmCamFeeds({ renderer: this.g.renderer, scene: this.g.scene }); }
     this.updateGhosts(dt);
     const me = this.mine(), alive = !!(me && me.alive);
     if (this.phase === 'play') { if (this.killCD > 0) this.killCD -= dt; if (this.sabCD > 0 && !this.sab) this.sabCD -= dt; if (this.emergCD > 0) this.emergCD -= dt; }
@@ -1313,7 +1326,7 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
   }
   dispose() {
     if (foodRest.hold === this) foodRest.hold = null;
-    clearTimeout(this.readyT); if (window.__voice && window.__voice.gate === this.voiceGate) window.__voice.gate = null;
+    clearTimeout(this.readyT); clearInterval(this.introI); if (window.__voice && window.__voice.gate === this.voiceGate) window.__voice.gate = null;
     if (this.film) this.film.stop();
     if (this.replay && this.replay.playing) { this.replay.playing.onDone = null; this.replay.stop(); }      // (a new game while the kill replay played: its stand-ins went, and everyone it hid came back. Left, they stayed hidden, 2.31.295)
     document.body.classList.remove('imp-meeting');

@@ -27,6 +27,8 @@ export default async function () {
       // the picker offers 1 or 2 (a room): STEP 2 of the Imposter card
       await ev(() => document.getElementById('room-go').click()); await sleep(400);
       await ev(() => { document.querySelector('.scene[data-id="pub"]').click(); document.querySelector('.screen[data-s="place"] .bigbtn').click(); }); await sleep(500);
+      // (the page slid in and still: it comes in from the right over 0.4 s, and on a slow machine the buttons were measured on the way, half off the screen)
+      await p.waitForFunction(() => { const s = document.querySelector('.screen[data-s="mode"]'); return s && s.classList.contains('on') && Math.abs(s.getBoundingClientRect().left) < 0.5; }, null, { timeout: 20000, polling: 200 }).catch(() => {});
       const opts = await ev(() => { const f = document.querySelector('.flip[data-id="imposter"]'); f && f.click(); return [...document.querySelectorAll('.mp-step [data-v]')].map(x => x.dataset.v + ':' + x.textContent); });
       C.ok(opts.length === 2 && ['imposter', 'imposter2'].every(v => opts.some(o => o.startsWith(v + ':'))), `${tag}: the picker should offer 1 or 2 imposters, nothing more: ${JSON.stringify(opts)}`);
       const fit = await ev(() => { const row = document.querySelector('.mp-step .mp-opts'); if (!row) return 'no row'; const bs = [...row.children].map(x => x.getBoundingClientRect()); return bs.every((r, i) => r.right <= innerWidth && r.left >= 0 && (i === 0 || Math.abs(r.top - bs[0].top) < 2)) ? '' : JSON.stringify(bs.map(r => [r.left, r.top, r.right].map(Math.round))); });
@@ -35,7 +37,7 @@ export default async function () {
       // into the pub (free roam first, as the dev room does), then the Imposter game with `want` imposters
       await ev(() => { const f = document.querySelector('.flip[data-id="roam"]'); f && f.click(); document.querySelector('.screen[data-s="mode"] .bigbtn').click(); }); await sleep(500);
       await ev(() => document.getElementById('go').click());
-      await p.waitForFunction(() => { const st = document.getElementById('start'), inGame = window.RS && document.body.classList.contains('ready') && st && st.classList.contains('gone');
+      await p.waitForFunction(() => { const st = document.getElementById('start'), inGame = window.RS && document.body.classList.contains('ready') && st && st.classList.contains('gone') && !RS.G.firstHeld;      // (its first frame drawn: till then the loading screen's over PLAY, nobody can tap it, and nothing in the game moves: up to 30 s on a slow machine)
         if (inGame) { const bt = document.querySelector('#play-flat'); if (bt && bt.offsetParent) bt.click(); } return inGame && !RS.player.menuLock; }, null, { timeout: 240000, polling: 700 });
       await ev(() => RS.newGame('imposter2'));
       await p.waitForFunction(() => window.RS && RS.director.imposter, null, { timeout: 120000, polling: 500 }); await sleep(2500);
