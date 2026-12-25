@@ -395,7 +395,7 @@ function streetTex() {
     g.fillStyle = '#fff'; g.fillRect(w * 0.3, h * 0.38, w * 0.26, h * 0.12);
     g.strokeStyle = '#c0392b'; g.lineWidth = 8; g.strokeRect(w * 0.3, h * 0.38, w * 0.26, h * 0.12);
     fitText(g, 'RONNIE EXCLUSION ZONE 50M', w * 0.31, h * 0.385, w * 0.24, h * 0.11, 40, { color: '#c0392b' });
-  });
+  }, { read: true });
   t.userData.view = {}; return t;      // (weather.js: the weather and the time of day out of the window)
 }
 

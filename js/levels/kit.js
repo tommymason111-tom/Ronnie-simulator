@@ -625,7 +625,7 @@ function streetViewTex0(seed, day) {
     g.fillStyle = '#111'; g.beginPath(); g.arc(290 - seed * 40, h * 0.88, 13, 0, 7); g.arc(360 - seed * 40, h * 0.88, 13, 0, 7); g.fill();
     g.fillStyle = '#222'; g.fillRect(80, h * 0.3, 6, h * 0.5);
     if (!day) { const gl = g.createRadialGradient(83, h * 0.3, 2, 83, h * 0.3, 90); gl.addColorStop(0, 'rgba(255,210,120,0.9)'); gl.addColorStop(1, 'rgba(255,210,120,0)'); g.fillStyle = gl; g.fillRect(0, 0, 200, h); }
-  });
+  }, { read: true });      // (weather.js reads its sky back: read from the graphics chip, the page stood still 2.6 s for it, 2026-12-25)
 }
 
 // BAKED AMBIENT OCCLUSION: corners, the bottoms of walls and counters, the undersides of tables and the insides of
