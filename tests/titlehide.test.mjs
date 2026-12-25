@@ -5,19 +5,16 @@
 //   and not one dot of them drawn: a picture through the loading screen, not only what getComputedStyle says. What says it's visible is named;
 // - killed in a room, loaded again, and the room can't be reached; the same, and nobody's in the room any more: its own page, in sight;
 // - a game, then MAIN MENU: the title, in sight;
-// - "Loading Ronnie…" (#boot) covers the title too, and nothing's drawn under it (index.html, #boot.over): every way it can go (done, a style, a rule, faded, taken out,
-//   under the other loading screen), with what takes it off broken, and with what watches it broken: never a page with nothing on it. PART=pages,join,closed,game,boot
+// - under "Loading Ronnie…" (#boot) the title's never hidden, but nothing in it moves (index.html, #boot.over); it all moves again the moment that's gone: done as always, or the
+//   other loading screen up instead of it, and with menu.js broken so that nobody ever takes it off, 15 s in. PART=pages,join,closed,game,boot
 import { launch, newPage, startGame, checker, sleep } from './lib/game.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';
 
 const PART = process.env.PART || '', part = (p) => !PART || PART.split(',').includes(p);
 
 function watch() {
-  const W = window.__hide = { bad: [], covered: 0, open: 0, boot: 0 }, raf = window.requestAnimationFrame.bind(window);
-  const f = () => { raf(f); const l = document.getElementById('loadscreen'), s = document.getElementById('start'); if (!l || !s || s.classList.contains('gone')) return; const up = l.classList.contains('on') && !l.classList.contains('fade'), v = getComputedStyle(s).visibility, bt = document.getElementById('boot'), bs = bt && getComputedStyle(bt);
-    // (Loading Ronnie's over it, really in sight and solid: hidden's fine, and so is not. Else hidden with nothing there is a blank page; one frame's allowed while it's still in the page, as this looks before the page's own look that same frame)
-    if (!up && v === 'hidden' && bt) { if (bt.getClientRects().length && bs.visibility === 'visible' && +bs.opacity >= 1) { W.boot++; W.blank = 0; return; } if ((W.blank = (W.blank || 0) + 1) < 2) return; } else W.blank = 0;
-    W[up ? 'covered' : 'open']++; if ((v === 'hidden') !== up && W.bad.length < 5) W.bad.push(`${up ? 'in sight under the loading screen' : 'out of sight with no loading screen'} at ${Math.round(performance.now())}`); }; raf(f);
+  const W = window.__hide = { bad: [], covered: 0, open: 0 }, raf = window.requestAnimationFrame.bind(window);
+  const f = () => { raf(f); const l = document.getElementById('loadscreen'), s = document.getElementById('start'); if (!l || !s || s.classList.contains('gone')) return; const up = l.classList.contains('on') && !l.classList.contains('fade'), v = getComputedStyle(s).visibility; W[up ? 'covered' : 'open']++; if ((v === 'hidden') !== up && W.bad.length < 5) W.bad.push(`${up ? 'in sight under the loading screen' : 'out of sight with no loading screen'} at ${Math.round(performance.now())}`); }; raf(f);
   // (everything in the menus but the falling food, which never stops: who's visible, where the page on show has its things, what's scrolled, what's moving and since when)
   window.__snap = (say) => { const s = document.getElementById('start'), all = [...s.querySelectorAll('*')].filter(e => !e.closest('#rain')), on = s.querySelector('.screen.on'), name = (e) => e.id || `${e.tagName}.${e.className && e.className.baseVal === undefined ? e.className : ''}#${all.indexOf(e)}`;
     const inSight = say ? all.filter(e => getComputedStyle(e).visibility === 'visible') : [];      // (which they are, when asked)
@@ -60,32 +57,21 @@ async function back(b, C, tag, relay, want) {
   await p.waitForFunction(() => { const l = document.getElementById('loadscreen'); return window.__hide.covered > 0 && !l.classList.contains('on'); }, null, { timeout: 90000 }).catch(() => {}); await sleep(800); const s = await right(p, C, tag); C.ok(s === want, `${tag}: on '${s}', not '${want}'`); await p.context().close();
 }
 
-// (Loading Ronnie… taken away every way there is. His head never arrives, so it stays up till it's told to go)
+// (Loading Ronnie… over the title. His head never arrives, so it stays up till it's told to go)
 const WAYS = {
   'done, as always': () => window.bootDone(),
-  'hidden by a style': () => { document.getElementById('boot').style.visibility = 'hidden'; },
-  'display: none': () => { document.getElementById('boot').style.display = 'none'; },
-  'see-through': () => { document.getElementById('boot').style.cssText += ';transition:none;opacity:0.6'; },
-  'hidden by a rule': () => { document.body.classList.add('t-rule'); },
-  'taken out of the page': () => { document.getElementById('boot').remove(); },
-  'the other loading screen over it, then gone': async () => { const l = document.getElementById('loadscreen'); l.classList.add('on'); document.getElementById('boot').style.visibility = 'hidden'; await new Promise(ok => setTimeout(ok, 400)); l.classList.remove('on'); },
+  'the other loading screen up instead, then gone': async () => { const l = document.getElementById('loadscreen'), bt = document.getElementById('boot'); l.classList.add('on'); bt.style.visibility = 'hidden'; bt.classList.remove('over'); await new Promise(ok => setTimeout(ok, 400)); l.classList.remove('on'); },
+  'taken out of the page': () => document.getElementById('boot').remove(),
 };
 async function boot(b, C) {
-  const open = async (init, js) => { const p = await page(b, 390, 844, true); await p.route(/ronnie_head/, () => {}); await p.route(/js\/main\.js/, r => r.fulfill({ body: '', contentType: 'application/javascript' })); if (js) await p.route(/js\/menu\.js/, r => r.fulfill({ body: js, contentType: 'application/javascript' }));
-    await p.addInitScript(() => { addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = 'body.t-rule #boot{visibility:hidden}'; document.head.append(s); }); }); if (init) await p.addInitScript(init);
-    await p.goto('http://game.local/index.html', { waitUntil: 'load', timeout: 60000 }); await p.waitForFunction(() => window.__hide.boot > 3 || performance.now() > 6000, null, { timeout: 30000 }); return p; };
-  const now = (p) => p.evaluate(() => { const s = document.getElementById('start'), bt = document.getElementById('boot'); return { v: getComputedStyle(s).visibility, over: !!bt && bt.classList.contains('over'), boot: window.__hide.boot, bad: window.__hide.bad, at: Math.round(performance.now()), up: !!bt && getComputedStyle(bt).visibility === 'visible' && +getComputedStyle(bt).opacity >= 1 }; });
-  for (const [k, f] of Object.entries(WAYS)) { const tag = `Loading Ronnie, ${k}`, p = await open(), a = await now(p); C.ok(a.v === 'hidden' && a.over && a.boot > 3, `${tag}: the title's drawn under it before it goes (${JSON.stringify(a)})`);
-    await p.evaluate(f); await sleep(500); const z = await now(p); C.ok(z.v === 'visible' && !z.over && !z.bad.length, `${tag}: the menus aren't in sight: a blank page (${JSON.stringify(z)})`);
-    // (and back in sight itself, whatever put it there: the title stays)
-    const y = await p.evaluate(async () => { const bt = document.getElementById('boot'); if (bt) { bt.style.cssText = ''; bt.classList.remove('done'); } document.body.classList.remove('t-rule'); await new Promise(ok => setTimeout(ok, 200)); return getComputedStyle(document.getElementById('start')).visibility; }); C.ok(y === 'visible', `${tag}: hidden again (${y})`);
-    console.log(`  ${tag}: ${a.boot} frames under it, then ${z.v}`); await p.context().close(); }
-  // (what takes it off never runs, a menu.js that's broken: it's in sight itself, and the title's there under it from 15 s on. What watches it broken, the frames never coming and changes never told: 15 s at the very most)
-  const L = await Promise.all([open(null, 'throw new Error("t: broken on purpose")'), open(() => { window.requestAnimationFrame = () => 0; window.MutationObserver = class { observe() {} disconnect() {} takeRecords() { return []; } }; })]); await L[1].evaluate(() => { document.getElementById('boot').style.visibility = 'hidden'; });
-  await Promise.all(L.map(p => p.waitForFunction(() => performance.now() > 16500, null, { timeout: 30000, polling: 200 })));
-  const [m, w] = [await now(L[0]), await now(L[1])]; C.ok(m.v === 'visible' && m.up && !m.bad.length, `menu.js broken: ${JSON.stringify(m)}`); C.ok(w.v === 'visible', `nothing watching it: the menus still out of sight at ${w.at} ms (${JSON.stringify(w)})`); console.log(`  menu.js broken: Loading Ronnie in sight ${m.up}, menus ${m.v}; nothing watching it: menus ${w.v} at ${w.at} ms`); for (const p of L) await p.context().close();
-  // (the watching can't even start: the title's never hidden)
-  const n = await open(() => { const f = MutationObserver.prototype.observe; MutationObserver.prototype.observe = function (e) { if (e && e.id === 'boot') throw new Error('t: broken on purpose'); return f.apply(this, arguments); }; }), nz = await now(n); C.ok(nz.v === 'visible' && !nz.over, `the watching can't start: ${JSON.stringify(nz)}`); await n.context().close();
+  const open = async (js) => { const p = await page(b, 390, 844, true); await p.route(/ronnie_head/, () => {}); await p.route(/js\/main\.js/, r => r.fulfill({ body: '', contentType: 'application/javascript' })); if (js) await p.route(/js\/menu\.js/, r => r.fulfill({ body: js, contentType: 'application/javascript' }));
+    await p.goto('http://game.local/index.html', { waitUntil: 'load', timeout: 60000 }); await p.waitForFunction(() => document.getAnimations().some(a => a.effect && a.effect.target && a.effect.target.closest('#start')), null, { timeout: 30000 }).catch(() => {}); await sleep(300); return p; };
+  const now = (p) => p.evaluate(() => { const s = document.getElementById('start'), A = document.getAnimations().filter(a => a.animationName && a.effect && a.effect.target && s.contains(a.effect.target) && a.effect.getComputedTiming().iterations === Infinity), bt = document.getElementById('boot'); return { v: getComputedStyle(s).visibility, moving: A.filter(a => a.playState === 'running').length, still: A.filter(a => a.playState === 'paused').length, up: !!bt && !bt.classList.contains('done') && getComputedStyle(bt).visibility === 'visible', at: Math.round(performance.now()), bad: window.__hide.bad }; });
+  const J = JSON.stringify, broken = open('throw new Error("t: broken on purpose")');
+  for (const [k, f] of Object.entries(WAYS)) { const tag = `Loading Ronnie, ${k}`, p = await open(), a = await now(p); C.ok(a.up && a.v === 'visible' && a.still > 5 && !a.moving, `${tag}: under it the title's to be there and holding still (${J(a)})`);
+    await p.evaluate(f); await sleep(600); const z = await now(p); C.ok(z.v === 'visible' && !z.still && z.moving > 5 && !z.bad.length, `${tag}: the title's not in sight and moving again (${J(z)})`); console.log(`  ${tag}: ${a.still} things still under it, then ${z.moving} moving`); await p.context().close(); }
+  // (nobody to take it off: it covers the page as it always did, and what's under it goes again after 15 s, whatever's gone wrong)
+  const p = await broken; await p.waitForFunction(() => performance.now() > 16000, null, { timeout: 30000, polling: 200 }); const m = await now(p); C.ok(m.up && m.v === 'visible' && !m.still && !m.bad.length, `menu.js broken: ${J(m)}`); console.log(`  menu.js broken: Loading Ronnie still up at ${m.at} ms, ${m.still} things held still under it`); await p.context().close();
 }
 
 async function game(b, C) {
