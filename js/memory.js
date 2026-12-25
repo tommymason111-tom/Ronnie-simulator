@@ -236,13 +236,10 @@ function toLimbo(renderer, kind, x) {
 // loading screen and the page starts again there, with a report (js/crash.js) saying which
 let DOT = null; export const dotOf = () => { if (!DOT) { DOT = document.createElement('canvas'); DOT.width = DOT.height = 1; DOT.__gone = true; } return DOT; };
 const goesNow = (kind, x) => (kind === 'geo' ? !!x.__cpuFreed : kind === 'tex' ? !!x.__cvRef || !!(x.source && LEVELSRC.has(x.source)) : false);
-// (shares: its picture is also one that's staying (a copy with other wrapping, of a sign in the place that's kept): only this copy goes, and the picture's left alone. It was swapped for the dot,
-// and a pub kept for the next game was thrown away as having lost a picture it still had: tests/keptroom.test.mjs on WebKit)
-function goNow(kind, x, shares = false) {
+function goNow(kind, x) {
   globalThis.__freedNow && globalThis.__freedNow(kind, x);      // (tests/gamefree.test.mjs: proves nothing alive held it)
   KEEP.delete(x);
   if (kind === 'geo') { THREE.BufferGeometry.prototype.dispose.__orig.call(x); x.__gone = true; x.__cpuFreed = false; x.index = null; x.attributes = { position: new THREE.BufferAttribute(new Float32Array(0), 3) }; x.morphAttributes = {}; x.groups = []; return; }
-  if (shares) { x.__cvRef = null; x.dispose(); x.__gone = true; x.__was = x.__was || (x.image ? x.image.width + 'x' + x.image.height : ''); return; }
   const c = x.__cvRef && x.__cvRef.deref(); x.__cvRef = null;
   if (c && c.width && isCanvas(c)) { x.source.data = c; KEEP.delete(x.source); x.dispose(); return; }      // (its canvas is still here (a scoreboard, drawn on by its own code): it can be sent again like anything else)
   x.dispose(); x.__gone = true; x.__was = x.__was || x.image.width + 'x' + x.image.height;
@@ -288,9 +285,13 @@ const blank = (what) => { REVIVED.blank++; REVIVED.last = what; if (REVIVED.name
 // new. Not for one with a stand-in (REVIVED.soft): a soft picture for one game beats a restart, and we're told either way. Nor for
 // a relief (bumps, shine): the wall's left flat
 const RELIEF = new Set(['normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'bumpMap', 'specularMap', 'displacementMap']);
+// (not lost either: on the chip under another of the same picture. three.js keeps one there for every texture with the same picture and settings, how often it repeats aside, and one nobody's
+// looked at yet (a far fence) finds it as it's first drawn. Counted as lost, an iPhone's pub kept for the next game was thrown away: tests/keptroom.test.mjs on WebKit)
+const chipKey = (t) => [t.source.id, t.wrapS, t.wrapT, t.wrapR || 0, t.magFilter, t.minFilter, t.anisotropy, t.internalFormat, t.format, t.type, t.generateMipmaps, t.premultiplyAlpha, t.flipY, t.unpackAlignment, t.colorSpace].join();
 export function revive(renderer, root) {
-  const props = renderer.properties, met = new Map(); let n = 0, all = 0;
-  const lost = (kind, t) => { if (t.__gone || (kind === 'tex' && t.image && t.image.__gone)) return true; if (kind !== 'tex' || !stub(t)) return false; const p = props.get(t); return !(p && p.__webglTexture); };
+  const props = renderer.properties, met = new Map(), chip = new Set(); let n = 0, all = 0;
+  each(root, (kind, t) => { if (kind !== 'tex' || t.__gone || !t.source) return; const p = props.get(t), q = props.get(t.source); if (p.__webglTexture && q.__version === t.source.version) chip.add(chipKey(t)); });
+  const lost = (kind, t) => { if (t.__gone || (kind === 'tex' && t.image && t.image.__gone)) return true; if (kind !== 'tex' || !stub(t)) return false; const p = props.get(t); return !(p && p.__webglTexture) && !chip.has(chipKey(t)); };
   each(root, (kind, t, o) => { if (!met.has(t)) { const l = lost(kind, t); met.set(t, l); if (l) { all++; blank(whose(t, o)); t.onUpdate = null; } } if (!met.get(t)) return;
     if (kind === 'tex' && (met.get(t) === 2 || softly(t))) { if (met.get(t) !== 2) { met.set(t, 2); REVIVED.soft++; } return; }
     if (kind === 'tex') { const M = [].concat(o.material || []).filter(m => texKeys.some(k => m[k] === t)); if (M.length && M.every(m => texKeys.every(k => m[k] !== t || RELIEF.has(k)))) { for (const m of M) for (const k of RELIEF) if (m[k] === t) { m[k] = null; m.needsUpdate = true; } if (met.get(t) !== 4) { met.set(t, 4); REVIVED.soft++; } return; } }
@@ -314,7 +315,6 @@ export function freeGame(roots, targets = [], renderer = null, { stays = null, p
   const staying = new Set(), own = (kind, x) => !SHARED.has(x) && its(kind, x) && !(x.userData && x.userData.keep) && goesNow(kind, x);
   for (const x of U.geo) if (!own('geo', x) || (stays && stays('geo', x))) for (const a of [x.index, ...Object.values(x.attributes)]) if (a) staying.add(a);
   for (const x of left.geo) for (const a of [x.index, ...Object.values(x.attributes)]) if (a) staying.add(a);
-  const pics = new Set(); for (const x of U.tex) if (x.source && (!own('tex', x) || (stays && stays('tex', x)))) pics.add(x.source); for (const x of left.tex) if (x.source) pics.add(x.source);
   const alone = (x) => ![x.index, ...Object.values(x.attributes)].some(a => a && staying.has(a));
   for (const kind of ['geo', 'mat', 'tex']) for (const x of U[kind]) {
     if (stays && stays(kind, x)) { left[kind].push(x); out.kept++; continue; }
@@ -324,7 +324,7 @@ export function freeGame(roots, targets = [], renderer = null, { stays = null, p
     // DURING this game had theirs thrown away here, with nothing left to send again, and stood in the next one as a solid black shape)
     const freed = KEEP.has(x) || (kind === 'tex' && x.isDataTexture && !!x.image && x.image.data === null) || !!x.__cpuFreed || !!x.__cvRef || !!(x.source && KEEP.has(x.source)) || stub(x);
     if (SHARED.has(x) || x.isRenderTargetTexture || x.isFramebufferTexture || x.isVideoTexture || (kind === 'mat' && keepFlag) || (keepFlag && !mine)) { out.kept++; continue; }      // (the shader warm-up's stand-ins, a cache made before this game)
-    if (freed && own(kind, x) && (kind !== 'geo' || alone(x))) { try { goNow(kind, x, kind === 'tex' && pics.has(x.source)); out.now++; } catch (e) { console.warn('let go of', kind, e); } continue; }
+    if (freed && own(kind, x) && (kind !== 'geo' || alone(x))) { try { goNow(kind, x); out.now++; } catch (e) { console.warn('let go of', kind, e); } continue; }
     if (freed) { if (toLimbo(renderer, kind, x)) out.limbo++; else out.kept++; continue; }      // (can't be sent again: let go of once nothing holds it)
     try { x.dispose(); out[kind]++; } catch (e) {}
   }
