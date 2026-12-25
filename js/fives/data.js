@@ -24,12 +24,13 @@ export const cardOf = (id) => CARDS[id] || FALL;
 export const overall = (id) => { const [p, s, a, d, f, e] = cardOf(id).c, t = [p, s, a, d, f].sort((x, y) => y - x); return Math.round(t[0] * 0.3 + t[1] * 0.25 + t[2] * 0.2 + t[3] * 0.13 + t[4] * 0.07 + e * 0.05); };
 // bots: how fast they think (s), how wrong their kicks are, how often they go in, how good the keeper is, how quick they are (hardly different: it's the rest that makes them better).
 // see: how much of the game they read, 0 to 1 (lanes about to shut, who's about to be free, passes to step in on); late: how long before they notice somebody's run off them (s);
-// look: how many spots they weigh up before standing in one; off: how far out of place they stand when defending (m); step: how often the one standing off steps in
+// look: how many spots they weigh up before standing in one; off: how far out of place they stand when defending (m); step: how often the one standing off steps in;
+// lag: how long ago they last saw what a person with the ball's doing (s); foot: how long a sharp turn close to them leaves them standing (s), as going in and missing does; back: how quick they are going backwards in front of them, of their best; nick: how much less often they get it off them, and twice that off somebody going across them at speed. sim.js track()
 export const LEVELS = [
-  { name: 'SUNDAY LEAGUE', think: 0.42, err: 1.9, tackle: 0.22, keep: -0.18, pace: 0.95, see: 0, late: 0.7, look: 2, off: 1.2, step: 0.55 },
-  { name: 'DECENT', think: 0.3, err: 1.35, tackle: 0.36, keep: -0.1, pace: 0.98, see: 0.4, late: 0.45, look: 4, off: 0.65, step: 0.6 },
-  { name: 'SEMI-PRO', think: 0.2, err: 1, tackle: 0.5, keep: 0.03, pace: 1, see: 0.75, late: 0.25, look: 6, off: 0.3, step: 0.7 },
-  { name: 'RONNIE\'S ON FIRE', think: 0.13, err: 0.72, tackle: 0.64, keep: 0.1, pace: 1.02, see: 1, late: 0.1, look: 8, off: 0.1, step: 0.8 },
+  { name: 'SUNDAY LEAGUE', think: 0.42, err: 1.9, tackle: 0.22, keep: -0.18, pace: 0.95, see: 0, late: 0.7, look: 2, off: 1.2, step: 0.55, lag: 0.45, foot: 0.7, back: 0.76, nick: 0.22 },
+  { name: 'DECENT', think: 0.3, err: 1.35, tackle: 0.36, keep: -0.1, pace: 0.98, see: 0.4, late: 0.45, look: 4, off: 0.65, step: 0.6, lag: 0.36, foot: 0.6, back: 0.8, nick: 0.18 },
+  { name: 'SEMI-PRO', think: 0.2, err: 1, tackle: 0.5, keep: 0.03, pace: 1, see: 0.75, late: 0.25, look: 6, off: 0.3, step: 0.7, lag: 0.26, foot: 0.45, back: 0.87, nick: 0.13 },
+  { name: 'RONNIE\'S ON FIRE', think: 0.13, err: 0.72, tackle: 0.64, keep: 0.1, pace: 1.02, see: 1, late: 0.1, look: 8, off: 0.1, step: 0.8, lag: 0.17, foot: 0.32, back: 0.93, nick: 0.08 },
 ];
 export const OPTS = { mins: 4, level: 1, rush: false, scran: false, rain: false, golden: true, pens: true, goalT: 5 };
 export const SCRAN = ['pie', 'burger', 'can'];

@@ -73,3 +73,12 @@ Changes 9.2 a minute, median 1.35 s on the ball, 83% of passes completed, 6.2 go
 A sensible person (`tests/lib/fivesperson.mjs`, 48 matches): DECENT 4.4-3.0, won 67%; SEMI-PRO and TOP about 3-3.4, won about 40%; SUNDAY 6.9-1.7. Their clear shots on DECENT: a tap 45, 39 and 33 in 100 from 4 to 6, 6 to 8 and 8 to 11 m.
 A person's tapped shot is 0.17 easier to let in than the brief's keeper numbers say: with those alone three in four were saved. Bots' skills halved (34 a match looked silly).
 Played by real touches at 390x844 (a script): 2-2, 27 passes, 5 tackles, 5 shots. It turned up a hole: the bots held a middle block and left whoever stood still with the ball at their own end alone all match. They come out after two seconds now.
+
+## Later the same day (word for word)
+
+- [x] (2.31.509) "You shouldn't be able to tackle the ball off the goalkeeper there should be a slight force field around him holding it in the box." The tackle was blocked already: he threw it straight to whoever stood in front of him, 120 times in 120. Nobody from the other side gets within 1.8 m now, or touches the throw as it leaves (`fences()`, js/fives/sim.js).
+- [x] (2.31.509) "Also when someone scores kickoff should spawn people in their own half again in position": all ten are put in their places at once, and the picture cuts to it (`toSet()`; view.js).
+- [x] (2.31.509) "Also people can't run Into the other half at kickoff their should be an invisible barrier for each team": until it's been played (`fences()`).
+- With no free balls off keepers and nobody caught out at kick-offs, a sensible person's DECENT match fell from 4.4-3.1 to 3.5-3.1, so a person's shots go in a bit more often: 3.9-3.1, 58% won.
+- [x] (2.31.510) "It also seems impossible to dribble past the ai team at the moment so this should be made slightly easier so they don't follow you exactly all the time." One against one on DECENT, running round a man flat out got past him 4 times in 100, now 41 to 49; a feint and a sprint 7, now 32; walking straight at him still loses it. The ball's taken off somebody who always runs at them 5.6 times a match, was 13.8. A sensible person wins 69% on DECENT, 50% on SEMI-PRO, 33% on RONNIE'S ON FIRE.
+- [ ] (being built) "Make pitch slightly bigger too": 9 x 14 -> 10 x 15.5 (halves). The match itself already goes by whatever size it is given.
