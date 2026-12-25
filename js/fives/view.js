@@ -22,6 +22,7 @@ import { warmOne } from '../emotes.js';
 import { loadSfx } from '../audio.js';
 import { holdsFile } from '../grips.js';
 import { Body, clamp, sm, ramp, wrap, forget } from './anim.js';
+import { Chase } from './chase.js';
 
 const { W, L, GW, GH, R } = PITCH, { sin, cos, abs, min, max, hypot, atan2, PI, exp, tan, sqrt } = Math, TAU = PI * 2, FY = 0.02;      // (FY: how high the floor's drawn: everybody's feet are on it)
 const BALL = 1.16;      // (drawn a touch bigger than it is: it has to be seen across the pitch on a phone)
@@ -68,6 +69,7 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
 
   // ---- the ball, its streak, everybody's shadows, my ring, the arrow over whoever I'd pass to
   const vc = new THREE.MeshLambertMaterial({ vertexColors: true }), ball = mesh(ballGeo(), vc), B = { x: 0, y: R, z: 0, ex: 0, ey: 0, ez: 0, vx: 0, vy: 0, vz: 0, owner: -1, hold: 0, th: 0, dph: 0, first: true, px: 0, py: 0, pz: 0 };
+  ball.name = 'fives ball';
   const shTex = keep(shadowTex(!(place && place.follow))), shN = 36, shadows = new THREE.InstancedMesh(keep(new THREE.PlaneGeometry(1, 1)), keep(new THREE.MeshBasicMaterial({ map: shTex, transparent: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })), shN); shadows.frustumCulled = false; shadows.renderOrder = 1; shadows.instanceMatrix.setUsage(THREE.DynamicDrawUsage); root.add(shadows);
   // (rings on the floor: under me, under anybody whose signature move's on, round the food)
   const rings = new THREE.InstancedMesh(keep(new THREE.RingGeometry(0.8, 1, 40)), keep(new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.9, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })), 12); rings.frustumCulled = false; rings.renderOrder = 2; rings.instanceMatrix.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < 12; i++) rings.setColorAt(i, _c.set(0xffffff)); rings.instanceColor.setUsage(THREE.DynamicDrawUsage); root.add(rings); let rgI = 0;
@@ -121,17 +123,12 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
   let shI = 0; const shade = (x, z, s, h = 0) => { if (shI >= shN) return; const k = s * (1 - 0.45 * clamp(h / 2.5, 0, 1)); _m.compose(_v.set(x, FY + 0.004 + shI * 0.0002, z), FLAT, _s.set(k, k, 1)); shadows.setMatrixAt(shI++, _m); };
 
   // ---------------------------------------------------------------------------------------- the cameras
-  const cam = { p: new THREE.Vector3(), l: new THREE.Vector3(), fov: 53, first: true, out: 0, fx: 0, fz: 0, vx: 0, vz: 0, kind: '', t: 0, force: null, want: new THREE.Vector3(), wl: new THREE.Vector3(), wf: 50 }, fovWas = camera.fov;
-  function playCam(dt, m) {
-    const A = V.side ? 1 : -1, wide = ramp(camera.aspect, 0.8, 1.5), b = B, me = V.me >= 0 ? bodies[V.me] : null; let tx = b.x + clamp(b.vx, -14, 14) * 0.1, tz = b.z + clamp(b.vz, -14, 14) * 0.12, far = 0; if (me && !me.first) { far = hypot(me.x - b.x, me.z - b.z); tx += clamp(me.x - tx, -6, 6) * 0.36; tz += clamp(me.z - tz, -7, 7) * 0.2; }
-    if (cam.first) { cam.fx = tx; cam.fz = tz; cam.vx = cam.vz = 0; cam.out = 0; } else { const K = 26, st_ = min(dt, 0.04); cam.vx += (K * (tx - cam.fx) - 2 * sqrt(K) * cam.vx) * st_; cam.vz += (K * (tz - cam.fz) - 2 * sqrt(K) * cam.vz) * st_; cam.fx += cam.vx * st_; cam.fz += cam.vz * st_; }
-    cam.out += (clamp(far - 4, 0, 7) - cam.out) * (1 - exp(-dt * 1.8));      // (a long way from it: pulled back a bit, so both are in the picture)
-    const back = 9.8 + 1.2 * wide + cam.out * 0.35, up = 9.3 - 2.2 * wide + cam.out * 0.5, z0 = cam.fz - A * back, z = clamp(z0, -L + 0.5, L - 0.5), over = abs(z0 - z);      // (up against the fence behind their own goal: over it, not through it)
-    const x = clamp(cam.fx * 0.93, -W + 1, W - 1); cam.want.set(x, up + over * 0.4, z); cam.wl.set(x, 0.5, cam.fz + A * (1.9 + over * 0.25)); cam.wf = 53 - 9 * wide;      // (always square on to the pitch: up is up the pitch, and the lines stay straight)
-  }
+  // In play it's js/fives/chase.js's: out behind their own goal when play's down there, that end of the cage see-through (js/levels/cage.js eye)
+  const cam = { p: new THREE.Vector3(), l: new THREE.Vector3(), fov: 53, first: true, kind: '', t: 0, force: null, want: new THREE.Vector3(), wl: new THREE.Vector3(), wf: 50 }, fovWas = camera.fov, chase = new Chase();
+  function playCam(dt) { const me = V.me >= 0 ? bodies[V.me] : null; if (cam.first) chase.first = true; chase.step(dt, B, me && !me.first ? me : null, V.side ? 1 : -1, ramp(camera.aspect, 0.8, 1.5)); cam.want.copy(chase.p); cam.wl.copy(chase.l); cam.wf = chase.fov; }
   function aimCam(dt, m) {
-    const k = cam.force || (m.phase === 'pens' ? 'pens' : m.phase === 'full' ? 'line' : m.phase === 'goal' ? 'goal' : 'play'); if (k !== cam.kind) { cam.t = 0; cam.kind = k; } cam.t += dt; let cut = false, rate = 9;
-    playCam(dt, m); if (k !== 'play') { const c = (SHOT[k] || SHOT.play)(dt, m); cut = c.cut; rate = c.rate; }
+    const k = cam.force || (m.phase === 'pens' ? 'pens' : m.phase === 'full' ? 'line' : m.phase === 'goal' ? 'goal' : 'play'); if (k !== cam.kind) { cam.t = 0; cam.kind = k; } cam.t += dt; let cut = false, rate = k === 'play' ? 9 + 60 * ramp(cam.t, 0.1, 0.9) : 9;      // (back from a goal or a penalty it eases over; then it's chase.js that's gentle, not twice over)
+    playCam(dt); if (k !== 'play') { const c = (SHOT[k] || SHOT.play)(dt, m); cut = c.cut; rate = c.rate; }
     if (cam.first || cut) { cam.p.copy(cam.want); cam.l.copy(cam.wl); cam.fov = cam.wf; cam.first = false; } else { const e = 1 - exp(-dt * rate); cam.p.lerp(cam.want, e); cam.l.lerp(cam.wl, e); cam.fov += (cam.wf - cam.fov) * e; }
     putCam();
   }
@@ -147,7 +144,7 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
   };
   function putCam() {
     if (!api.camera) return; _m.lookAt(cam.p, cam.l, UP); _q.setFromRotationMatrix(_m); const pa = camera.parent; if (pa) { pa.updateWorldMatrix(true, false); _v.copy(cam.p); pa.worldToLocal(_v); camera.position.copy(_v); pa.getWorldQuaternion(_q2).invert(); camera.quaternion.copy(_q2).multiply(_q); } else { camera.position.copy(cam.p); camera.quaternion.copy(_q); }
-    if (abs(camera.fov - cam.fov) > 0.01) { camera.fov = cam.fov; camera.updateProjectionMatrix(); } camera.updateMatrixWorld();
+    if (abs(camera.fov - cam.fov) > 0.01) { camera.fov = cam.fov; camera.updateProjectionMatrix(); } camera.updateMatrixWorld(); if (place && place.eye) { const k = place.eye(cam.p.z); if (fans) fans.out.set(cam.p.z > 0 ? k : 0, cam.p.z < 0 ? k : 0); }
   }
 
   // ---------------------------------------------------------------------------------------- a frame

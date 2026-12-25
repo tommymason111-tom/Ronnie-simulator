@@ -16,17 +16,17 @@ export async function fetchFan(id, kind = 'fan') {
   const [n, ni, vl, il, jl, np] = [h[2], h[3], h[4], h[5], h[6], h[7]], st = np * 8 + 4, pad = (v) => (v + 3) & ~3, V = new Uint8Array(n * st), I = new Uint8Array(ni * 4); MeshoptDecoder.decodeVertexBuffer(V, n, st, new Uint8Array(b, 64, vl)); MeshoptDecoder.decodeIndexBuffer(I, ni, 4, new Uint8Array(b, 64 + pad(vl), il));
   const pic = await createImageBitmap(new Blob([new Uint8Array(b, 64 + pad(vl) + pad(il), jl)], { type: 'image/jpeg' })); return { id, n, np, w: st / 2, v: new Int16Array(V.buffer), uv: new Uint16Array(V.buffer), more: [...new Float32Array(b, 32, 8)], idx: new Uint32Array(I.buffer), pic };
 }
-const VERT = `attribute vec2 aAt; attribute vec2 aPic; uniform highp isampler2D uVat; uniform vec4 uAt[${MOST}]; uniform vec4 uGo[${MOST}]; uniform float uN[${MOST}]; uniform float uTo[${MOST}]; uniform float uFl; varying vec2 vPic; flat varying float vWho;
+const VERT = `attribute vec2 aAt; attribute vec2 aPic; uniform highp isampler2D uVat; uniform vec4 uAt[${MOST}]; uniform vec4 uGo[${MOST}]; uniform float uN[${MOST}]; uniform float uTo[${MOST}]; uniform float uFl; uniform vec2 uOut; varying vec2 vPic; flat varying float vWho;
 ivec4 fanRow(float i) { int k = int(i); return texelFetch(uVat, ivec2(k % ${TW}, k / ${TW}), 0); }
 vec3 fanOut(int w) { vec2 e = vec2(float((w << 24) >> 24), float(w >> 8)) / 31.0; vec3 n = vec3(e, 1.0 - abs(e.x) - abs(e.y)); if (n.z < 0.0) n.xy = (1.0 - abs(n.yx)) * vec2(n.x < 0.0 ? -1.0 : 1.0, n.y < 0.0 ? -1.0 : 1.0); return normalize(n); }\n`;
 const NORM = `int who = int(aAt.x + 0.5); vec4 go = uGo[who], fat = uAt[who]; ivec4 fa = fanRow(aAt.y + go.x * uN[who]), fb = fanRow(aAt.y + go.y * uN[who]), fc = fanRow(aAt.y + go.w * uN[who]); vec3 fn = mix(mix(fanOut(fa.w), fanOut(fb.w), go.z), fanOut(fc.w), uTo[who]);
 vec3 objectNormal = vec3(fn.x * fat.w + fn.z * fat.z, fn.y, -fn.x * fat.z + fn.z * fat.w); vPic = aPic; vWho = aAt.x;`;
-const SPOT = `vec3 fp = mix(mix(vec3(fa.xyz), vec3(fb.xyz), go.z), vec3(fc.xyz), uTo[who]) * 0.002; vec3 transformed = vec3(fp.x * fat.w + fp.z * fat.z + fat.x, fp.y + uFl, -fp.x * fat.z + fp.z * fat.w + fat.y);`;
+const SPOT = `vec3 fp = mix(mix(vec3(fa.xyz), vec3(fb.xyz), go.z), vec3(fc.xyz), uTo[who]) * 0.002; vec3 transformed = vec3(fp.x * fat.w + fp.z * fat.z + fat.x, fp.y + uFl, -fp.x * fat.z + fp.z * fat.w + fat.y); if (fat.y > 14.0 && uOut.x > 0.5 || fat.y < -14.0 && uOut.y > 0.5) transformed = vec3(0.0, -50.0, 0.0);`;      // (stood behind the goal the camera's out behind: not in the way)
 
 export class Crowd {
   constructor(ids, spots, floor, ref = null) {
     this.ids = ids.slice(0, ref ? MOST - 1 : MOST); this.refId = ref; this.ref = null; this.card = null; this.floor = floor; this.mesh = null; this.in = false; this.gone = false;      // (in: they're all there and can be seen, view.js)
-    this.t = 0; this.last = '';
+    this.t = 0; this.last = ''; this.out = new THREE.Vector2();      // (out: how far out the camera is behind each goal, view.js)
     this.at = Array.from({ length: MOST }, () => new THREE.Vector4(0, 0, 0, 1)); this.go = Array.from({ length: MOST }, () => new THREE.Vector4()); this.n = new Float32Array(MOST).fill(1); this.to = new Float32Array(MOST);      // (go: between which two poses, how far, and the one it's going to; to: how far to that)
     // (side: whose lot they're with. a, b, k: the two poses and how far from one to the other; how: what they're at; e: how far into it)
     this.who = this.ids.map((id, i) => { const s = spots[i % spots.length], w = { id, x: s[0], z: s[1], yaw: s[2], side: i % 2, how: 'look', e: 1, lk: 0.5, p: random() * 9, last: 0 }; this.at[i].set(w.x, w.z, sin(w.yaw), cos(w.yaw)); return w; });
@@ -47,7 +47,7 @@ export class Crowd {
   async load(step) {
     const G = await this.gather(step); if (!G) return null; const { T, M, at, pic, idx, R } = G;
     const g = this.geo = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(at, 2)); g.setAttribute('aAt', g.attributes.position); g.setAttribute('aPic', new THREE.BufferAttribute(pic, 2, true)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
-    const m = this.mat = new THREE.MeshLambertMaterial(); m.onBeforeCompile = (s) => { Object.assign(s.uniforms, { uVat: { value: T }, uPics: { value: M }, uAt: { value: this.at }, uGo: { value: this.go }, uN: { value: this.n }, uTo: { value: this.to }, uFl: { value: this.floor } });
+    const m = this.mat = new THREE.MeshLambertMaterial(); m.onBeforeCompile = (s) => { Object.assign(s.uniforms, { uVat: { value: T }, uPics: { value: M }, uAt: { value: this.at }, uGo: { value: this.go }, uN: { value: this.n }, uTo: { value: this.to }, uFl: { value: this.floor }, uOut: { value: this.out } });
       s.vertexShader = VERT + s.vertexShader.replace('#include <beginnormal_vertex>', NORM).replace('#include <begin_vertex>', SPOT); s.fragmentShader = 'uniform highp sampler2DArray uPics; varying vec2 vPic; flat varying float vWho;\n' + s.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb *= texture(uPics, vec3(vPic, vWho)).rgb;'); }; m.customProgramCacheKey = () => 'fivescrowd';
     const o_ = this.mesh = new THREE.Mesh(g, m); o_.frustumCulled = false; o_.raycast = none; o_.name = 'fives crowd';
     if (R.np === 17) { this.ref = { i: R.i, id: R.id, step: [R.more[0] || 1.4, R.more[1] || 2.6], x: 4.5, z: 0, vx: 0, vz: 0, sp: 0, yaw: -PI / 2, ph: 0, call: false, wait: 0, cx: 0, cz: 0, go: false, jog: false, side: 1, still: STAND, w: 1, act: '', t: 0, D: 0, fx: 0, fz: 0, q: [] };
