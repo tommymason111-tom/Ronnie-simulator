@@ -45,7 +45,7 @@ import { takeOn, letOff } from './crew.js';
 import { Net, newCode } from './net.js';
 import { MPSync } from './mpsync.js';
 import { pcolOf, pcolDot } from './pcolors.js';      // (each player's own colour: a room can be twelve of the same character)
-import { foodGlow, warmFood, foodsReady, biteStats } from './foods.js';
+import { foodGlow, warmFood, foodsReady, foodOver, biteStats } from './foods.js';
 import { FoodDetail } from './fooddetail.js';      // (steam off hot food, condensation on cold drinks)
 import { EMOTES, CHAR_EMOTES, EmotePlayer, emoteInfo, warmEmotes, emoteStats } from './emotes.js';
 import { mergeMaterialGroups, atlasSigns, viewW, viewH, forgetSigns } from './perf.js';
@@ -77,7 +77,7 @@ import { svg as iconSvg, theme as modeTheme } from './menuart.js';      // (the 
 import { createReadyCheck } from './readycheck.js';      // (READY CHECK before a room's new game)      // (PROP HUNT)
 import { TVs } from './tv.js';
 import { fpArms, fpProj } from './fparms.js';      // (your own character's arms and hands in first person: fparms.js)
-import { flatHand } from './fphand.js';      // (and your own hand in the corner outside Search & Destroy, food and all)
+import { flatHand, handsOver } from './fphand.js';      // (and your own hand in the corner outside Search & Destroy, food and all)
 import { TVShows } from './tvshows.js';
 import { SquadMember as SquadMemberMP, SQUAD as SQUAD_MP } from './squad.js';
 import { TopLeftHud } from './tlhud.js';      // (each game's own top-left box on a phone or a computer: SWEEP, BARBECUE, DATE NIGHT, RUN THE PUB)
@@ -1139,12 +1139,18 @@ async function sendFresh() {
   const fresh = new Set(); scene.traverseVisible(o => { if (o.geometry && o.material && !uploaded.has(o) && !(o.isSkinnedMesh && o.frustumCulled && !see.intersectsObject(o))) fresh.add(o); });
   try { await drawInTurns(renderer, scene, camera, { only: fresh, all: true, dot: true, mat: UPLOAD_MAT, gone: () => gone }); if (gone) return; } catch (e) { console.warn('warm', e); }
   // (the pictures: what the stand-in doesn't send. Those of everything it drew, as before)
-  const pics = new Set(), pic = (t) => { if (!t || !t.isTexture || t.isRenderTargetTexture || t.isVideoTexture || !(t.version > 0) || sentPic.get(t) === t.version) return; pics.add(t); };
-  try { for (const o of fresh) { uploaded.add(o); for (const m of [].concat(o.material || [])) if (m) { for (const k in m) pic(m[k]); if (m.uniforms) for (const k in m.uniforms) pic(m.uniforms[k] && m.uniforms[k].value); } } }
+  const pics = new Map(), pic = (t, o) => { if (!t || !t.isTexture || t.isRenderTargetTexture || t.isVideoTexture || !(t.version > 0) || sentPic.get(t) === t.version) return; const l = pics.get(t); if (l) l.push(o); else pics.set(t, [o]); };
+  try { for (const o of fresh) { uploaded.add(o); for (const m of [].concat(o.material || [])) if (m) { for (const k in m) pic(m[k], o); if (m.uniforms) for (const k in m.uniforms) pic(m.uniforms[k] && m.uniforms[k].value, o); } } }
   catch (e) { console.warn('warm pictures', e); }
-  for (const t of pics) { if (late()) await breath(); if (gone || window.__glLost) return; if (!t.image || t.image.complete === false) continue;
+  // (still on something in the world? Asked again after every wait: Search & Destroy clears the food away as it starts, and throws its pictures
+  // away (foods.js restFood), while these are being sent. The food's, still on the list, went up all the same, for nobody, and nothing was left to
+  // let go of them: up to 78MB on the chip in a Search & Destroy after a game with food, tests/sndpics.test.mjs)
+  const has = (m, t) => { for (const k in m) if (m[k] === t) return true; if (m.uniforms) for (const k in m.uniforms) if (m.uniforms[k] && m.uniforms[k].value === t) return true; return false; };
+  const worn = (t, by) => by.some(o => { let r = o; while (r.parent) r = r.parent; return r === scene && [].concat(o.material || []).some(m => m && has(m, t)); });
+  for (const [t, by] of pics) { if (late()) await breath(); if (gone || window.__glLost) return; if (!t.image || t.image.complete === false) continue;
     // (a big one goes up once the chip's done with what it's been given: sent on top of that, the page stood waiting in the sending, 1.2 to 1.8 s for one 1024 picture)
     if ((t.image.width || 0) * (t.image.height || 0) > 250000) { await settled(renderer, 4000); if (gone || window.__glLost) return; }
+    if (!worn(t, by)) { for (const o of by) uploaded.delete(o); continue; }      // (put back later: sent then)
     try { renderer.initTexture(t); sentPic.set(t, t.version); } catch (e) { console.warn('warm picture', e); } }
 }
 { let released = false, ticks = 0;
@@ -2981,7 +2987,7 @@ function exitGame(to = 'title', o = {}) {
   step('map', () => { if (roamMap) { roamMap.dispose(); roamMap = null; } });
   step('sound', () => { stopLocoMusic(); bossMusic(false); weatherSound({}); setMuffle(0); setHush(false); setRush(false); setPitchScale(1); setMuted(false); stopAmbience(); endAmbience(); try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {} });
   step('services', () => { juice.reset(); quality.detach(); stopNarrator(); stopRonnie(); haptics.hook(null, null); if (haptics.hookShake) haptics.hookShake(null); Character.onBlink = null; Character.crowd = null; Gait.onLand = null;
-    Character.hearers = null; FLOOR.at = null; MPSync.cur = null; resetYou(); offFaceLoad(faceLanded); xrRestore(GAME.xr); GAME.xr = null; forgetWorld(); sightReset(); voicesReset(); forgetSigns(); bubbleReset(); fpArms.release(); warmGone(scene); kitDrop(); });
+    Character.hearers = null; FLOOR.at = null; MPSync.cur = null; resetYou(); offFaceLoad(faceLanded); xrRestore(GAME.xr); GAME.xr = null; forgetWorld(); sightReset(); voicesReset(); forgetSigns(); bubbleReset(); handsOver(); foodOver(); fpArms.release(); warmGone(scene); kitDrop(); });
   // (the level and everything else this game drew, let go of on the graphics chip; then the world taken apart, so
   // nothing that still looks at it (a cache, a list) finds it in one piece)
   step('graphics', () => { window.__lastScene = new WeakRef(scene); window.__lastFree = freeGame([scene, camera, banner, director.receipt, menuCam, thirdCam], [...renderer.__rtUsed], renderer); renderer.__rtUsed.clear();
