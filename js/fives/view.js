@@ -52,7 +52,7 @@ const TR = 18;      // (the streak's points)
 // how each of them celebrates: one of their own emotes (js/emotes.js)
 const CHEER = { ronnie: 'drum', tommy: 'ball', chloe: 'ears', lewis: 'siu', harry: 'spike', aidan: 'drunk', noah: 'bellybounce', oliver: 'live', dylan: 'airguitar', connor: 'jig', ethan: 'hala', ian: 'abuse', alfie: 'topbins', aidanw: 'year', ben: 'windy', joe: 'worm' }, ROOM = { worm: 2.1, bellybounce: 2, ball: 1.7, topbins: 1.7, spike: 1.6 };      // (ROOM: how far off everybody stands for it)
 
-export const ON = { party: true, crowd: true, held: true, daft: true };      // (what's finished: each goes on as it's been looked at)
+export const ON = { party: true, crowd: true, held: true };      // (what's finished: each goes on as it's been looked at)
 
 export function makeView({ scene, camera, renderer, people, crowd = [], ref = null, prize = null, place = null, opts = {}, cols = ['#ffa133', '#5cc8ff'] }) {
   const root = new THREE.Group(); root.name = 'fives'; scene.add(root); const mine = [];      // (mine: everything to let go of)
@@ -84,7 +84,7 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
   const st = { warm: 0, warmWhat: '', piece: 0, pieceWhat: '' }, tape = new Tape(bodies.length); let bits = null, rp = null, back = null;
   // (what's thrown, held and dropped: made once play's on, out of sight, and only there once all of it's ready)
   let made = null; const things = async (Q) => {
-    if (!(ON.party || ON.held || ON.daft)) return; while (!gone && !(V.on > 6)) await Q.frame(); await Q.do('bits', () => { made = new Bits({ on: ON, root, keep, bodies, ids, mat: vc, floor: FY, place, cols }); }); if (gone) return; await Q.list('things', made.make(opts.scran !== false)); await Promise.race([made.settled(), new Promise(r => setTimeout(r, 3000))]); if (gone) return;
+    if (!(ON.party || ON.held)) return; while (!gone && !(V.on > 6)) await Q.frame(); await Q.do('bits', () => { made = new Bits({ on: ON, root, keep, bodies, ids, mat: vc, floor: FY, place, cols }); }); if (gone) return; await Q.list('things', made.make(!!opts.scran)); await Promise.race([made.settled(), new Promise(r => setTimeout(r, 3000))]); if (gone) return;
     const L = made.list(), M = []; for (const o of L) M.push(...Q.meshes(o)); await Q.shaders('', M); await Q.pictures('', M); await lull(); await Q.send(M); if (gone) return; for (const o of L) o.visible = false; bits = made;
   };
   // (the place's own long shadows go under where people are drawn, js/levels/cage.js)
@@ -241,7 +241,7 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
     get ready() { return all.every(b => !b || b.ready); }, get bits() { return bits; },
     update(dt, match, meSlot = -1) {
       if (!match) return; dt = clamp(dt || 0, 0, 0.1); if (!on) { show(true); if (place && place.follow) place.follow(drawn); } V.t += dt; V.on = (V.on || 0) + dt; V.dt = dt; V.match = match; V.me = meSlot; V.side = meSlot >= 0 ? (meSlot >= 5 ? 1 : 0) : 0;
-      if (!bits && !match.ghost) { match.scrT = max(match.scrT, 1.5); match.dogT = max(match.dogT, 8); match.oddT = max(match.oddT, 16); }      // (nothing comes over the fence, nobody's dogs are on and no heads swell till they can be drawn)
+      if (!bits && !match.ghost) { match.scrT = max(match.scrT, 1.5); }      // (nothing comes over the fence till it can be drawn)
       ahead(dt, match); if (rp && playBack(dt, match)) return;
       drawFrom(dt, match); tape.rec(dt, match); emotes(match); if (prize) carry(match);
       const me = meSlot >= 0 ? bodies[meSlot] : null; if (me && me.ready && match.phase !== 'full' && !(match.men[meSlot].out > 0)) ring(me.x, me.z, 0.5, 0xffe14a); ringsOn();

@@ -27,7 +27,7 @@ Ten people from the squad in a floodlit cage by the estuary. On an upright phone
 20. **Commentary**: the narrator calls it (pre-made clips only): goals, misses, megs, saves, howlers, full time.
 21. **The crowd**: whoever's not playing stands at the fence: groans, cheers, a drum, claps in time. No real songs.
 22. **Weather and light**: dusk, night and rain. Wet turf is quicker and people slip.
-23. **Daft moments** (an option): Lewis's two dogs run on and nick the ball, it goes over the fence and somebody has to fetch it, a floodlight goes off, BIG HEADS.
+23. ~~Daft moments~~: taken out in 2.31.505 (the owner: "I also want things removed that impact the game like the dogs coming on and the lights going out"). No dogs, lights, big heads, or anyone off fetching the ball; SCRAN's off unless it's picked.
 24. **Penalty shoot-out** when it's level, with its own camera: swipe to place it, swipe to dive.
 25. **Golden goal**, NEXT GOAL WINS in the last minute if you're level, and time added on.
 26. **THE RONNIE CUP**: on your own, a knockout of eight sides of the squad with silly names, a bracket and a cup to lift.
@@ -81,6 +81,7 @@ Looked at one by one (2026-12-24, live from 2.31.499; *new* = built that round).
 | `js/fives/cup.js` | The Ronnie Cup's bracket and results | A |
 | `js/levels/cage.js` | The place | B |
 | `js/fives/view.js` | Everybody and the ball drawn from the match's state: running, kicking, diving, falling over, celebrations, replays, the cameras | B |
+| `js/fives/chase.js` | Where the camera is in play, only sums: it follows the ball by its speed as well as its place, and goes out behind the goal when play's there (`cage.eye` makes that end see-through). `node tests/lib/fivescam.mjs` measures it; `tests/fivescam.test.mjs` | B |
 | `js/fives/hud.js`, `css/fives.css` | Score, clock, buttons, cards, pick screen, full time | B |
 | `js/fives/pad.js` | Controllers (Gamepad API), and which buttons to show | B |
 | `js/fives/index.js` | The mode itself: `start`, `update(dt)`, `dispose`, wired into `js/modes.js` as Boss Fight is (`grep -n "'boss'" js/*.js`) | B |
