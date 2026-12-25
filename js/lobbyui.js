@@ -696,7 +696,7 @@
     // (a game that ended while the phone had it closed: said over the home page as soon as that's up, menu.js sayEnded)
     ended(t) { S.ended = String(t || ''); let n = 0; const up = () => { if (S.on && S.pg === 'home') open('ended'); else if (++n < 40) setTimeout(up, 100); }; up(); },
     stage: () => stage3(),
-    fetchPages, away() { S.away = true; drop3(); letGo(); },      // (a game's loading: menu.js go)
+    fetchPages, get held() { return HELD.size; }, away() { S.away = true; drop3(); letGo(); },      // (a game's loading: menu.js go)
     // the phone's BACK: true if there was something here to shut or go back from
     back() { const st = $('#settings'); if (st && !st.hidden) { click('#set-close'); return true; } const lb = $('#lb-modal .close'); if (lb) { lb.click(); return true; } if (!S.on) return false; if (S.ov) { ACT.close(); return true; } if (S.pg !== 'home') { ACT.back(); return true; } return false; },
   };
