@@ -2048,9 +2048,13 @@ const CARD = (() => {
     im.decode().then(() => { if (P[n] === e) { e.ok = true; dispatchEvent(new CustomEvent('placecard', { detail: n.split('_')[0] })); } }).catch(() => { if (P[n] === e) setTimeout(() => { if (P[n] === e) delete P[n]; }, 5000); }); return null; };
   const shapeOf = (w, h) => w / h < 1.22 ? 't' : w / h > 1.85 ? 'x' : 'w';
   const frame = (q, ms) => { if (!q.seq) return 0; const all = q.all || (q.all = q.seq.reduce((a, s) => a + s[1], 0)); let u = ms % all; for (const [f, d] of q.seq) { if (u < d) return f; u -= d; } return 0; };
+  // (the old menus' picker is on the page behind the new ones, out of sight: 0.7 MB of pictures, which came ahead of the title's Ronnie. Till the pages people do open have theirs (js/ahead.js) it gets its sky)
+  const LATE = { ids: new Set(), on: false, over: false }, early = (cv, id) => {
+    if (LATE.over || window.__straight !== false || !document.documentElement.classList.contains('lob') || document.body.classList.contains('hero-vr') || !cv.closest('#start')) return false; LATE.ids.add(id);
+    if (!LATE.on) { LATE.on = true; import('./breath.js').then(B => B.after('the pages')).catch(() => {}).then(() => { LATE.over = true; const M = window.MenuCore; if (!M || !M.gone || !(M.gone() || M.going())) for (const k of LATE.ids) window.dispatchEvent(new CustomEvent('placecard', { detail: k })); }); } return true; };
   function draw(cv, id, o) {
-    if (document.documentElement.classList.contains('lob') && !document.body.classList.contains('hero-vr') && cv.closest('#start')) return;      // (the old menus' picker, never seen behind the new ones: 0.7 MB of pictures, before the title's Ronnie)
-    const w = cv.width, h = cv.height, sh = shapeOf(w, h), big = w > 484 && get(id + '_' + sh), im = big || get(id + '_s'), g = cv.getContext('2d');
+    const behind = early(cv, id);
+    const w = cv.width, h = cv.height, sh = shapeOf(w, h), big = !behind && w > 484 && get(id + '_' + sh), im = big || (!behind && get(id + '_s')), g = cv.getContext('2d');
     if (!im) { if (!cv.__card || bare(cv)) { const c = SKY[id] || ['#2f6fd0', '#9fcaf5'], s = g.createLinearGradient(0, 0, 0, h); s.addColorStop(0, c[0]); s.addColorStop(1, c[1]); g.fillStyle = s; g.fillRect(0, 0, w, h); } return; }      // (its sky, until the picture's here; one that's been drawn stays)
     const L = big && o.sel ? CARD_LIFE[id + '_' + sh] || [] : [], at = L.length && get(id + '_' + sh + '_life'), ms = (o.t || 0) * 1000, fr = [];
     if (at) L.forEach((q, i) => { fr.push(q.seq ? frame(q, ms + i * 1370) : fr[i - 1] === 0 && (ms + i * 910) % q.ms < 130 ? 1 : 0); });      // (a blink comes after its person: only while their arm's at rest)

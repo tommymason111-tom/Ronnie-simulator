@@ -137,7 +137,7 @@ function watch() { gone = tries = 0; if (view === 'all' && lotN) again = Math.ma
 // (the gun that turns is on the canvas itself, in this page's window on it)
 function mount() { const b = T && view === 'one' && $('.gc-cv', root); if (b && T.cv.parentNode !== b) b.append(T.cv); }
 function tick(t) { raf = 0; if (!root) return; if (!here()) { if (++gone > 10) { shut(); return; } } else { gone = 0; if (T && view === 'one') T.frame(t); else if (!T && !making && tries < 4 && performance.now() > again) make(); } raf = requestAnimationFrame(tick); }
-function shut() { filling++; lotN = 0; looked(); if (T) { const t = T; T = null; t.off(); } root.remove(); root = null; painting++; tiles.clear(); camosTidy(); }
+function shut() { filling++; lotN = 0; looked(); if (T) { const t = T; T = null; t.off(); } root.remove(); root = null; painting++; patsN = 0; tiles.clear(); camosTidy(); }
 export const state = () => ({ open: !!root, view, gun, sel, live: !!(T && T.ok), lot: lotN, tiles: tiles.size + patsN, still: !!(root && $('.gc-still', root)), three: T ? T.drawn : 0 });      // (tests)
 
 // ---------------------------------------------------------------- the gun, turning
