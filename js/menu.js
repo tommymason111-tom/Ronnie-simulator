@@ -702,6 +702,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     { id: 'shop', ico: '\uE00C', name: 'LIDL', desc: 'Aisles, the middle aisle, the bakery and a wall of MONSTER.', bg: 'linear-gradient(160deg,#1e4ea8,#ffd400)', props: ['\uE00C', '\uE03A', '\uE03F', '\uE036', '\uE0A9'] },
     { id: 'restaurant', ico: '\uE02A', name: 'LA GRANDE PORTION', desc: 'Fancy dinner. Date night with Chloe (and the lads at the other tables).', bg: 'linear-gradient(160deg,#5a0f18,#1a0508)', props: ['\uE02A', '\uE013', '\uE091', '\uE037', '\uE06E'] },
     { id: 'cage', ico: '\uE08E', name: 'THE CAGE', desc: 'A fenced five-a-side pitch behind the leisure centre. Floodlights, a tea hut, and the sea.', bg: 'linear-gradient(160deg,#1f3f8a,#1d6d3b)', props: ['\uE08E', '\uE03A', '\uE03F', '\uE08E', '\uE002'] },
+    { id: 'bowl', ico: '\uE022', name: 'THE SALAD BOWL', desc: 'The biggest salad bowl in England, with a roof on. The only salad Ronnie will go near.', bg: 'linear-gradient(160deg,#1d6d3b,#c8283c)', props: ['\uE08D', '\uE00E', '\uE062', '\uE08E', '\uE002'] },
     { id: 'bedroom', ico: '\uE02B', name: "RONNIE'S BEDROOM", desc: 'Where it all begins. Small, cosy, full of cans.', bg: 'linear-gradient(160deg,#3a2a6a,#1f4fbf)', props: ['\uE02B', '\uE03F', '\uE074', '\uE033', '\uE03F'] },
   ];
   // (developer mode's own map: never on the normal place picker)
@@ -718,15 +719,16 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     { id: 'prophunt', ico: '\uE01C', name: 'PROP HUNT', line: 'Hide as a keg, a bin, a gnome', n: '2-20', desc: 'Multiplayer only. Hide and seek where the hiders turn into things: a keg, a bin, a gnome. Seekers check anything that looks off, but the wrong thing costs them health. Taunt for points. Teams swap every round.', stars: 3, who: '2-12 players', mp: true },      // (PROP HUNT)
     { id: 'snd', ico: '\uE026', name: 'SEARCH & DESTROY', line: 'Plant or defuse THE BOMB', n: '1-20', desc: 'Multiplayer only. Two teams, one bomb, no respawns. Pick any gun you like every round (two of each type, free), find ammo boxes and health kits round the map, and plant or defuse THE BOMB. Full teams every time: the squad fill any empty seats as bots.', stars: 3, who: '1-12 players, the squad fill empty seats as bots', mp: true },      // (SEARCH AND DESTROY: snd.js)
     { id: 'fives', ico: '\uE08E', name: '5-A-SIDE', line: 'Pick your five. Mind the pies', n: '1-20', desc: 'Five a side in the cage, under the lights. Pick your five from the squad, play four minutes, argue about it. Nutmegs, signature moves, lunges you will regret. On your own (or in the Ronnie Cup), or everyone in the room at once with the squad filling the empty shirts.', stars: 2, who: 'The whole squad, five a side', place: 'cage' },      // (5-A-SIDE: js/fives/index.js)
+    { id: 'salad', ico: '\uE08D', name: 'ROCKET SALAD', line: 'Car football. Splat the tomato', n: '1-10', desc: 'Car football in a giant salad bowl. Everybody has their own car. Drive up the walls, boost, jump, flip, and put a very big tomato in their goal. On your own with the squad driving, or five a side with your mates.', stars: 2, who: 'The whole squad, sixteen cars', place: 'bowl' },      // (ROCKET SALAD: js/salad/index.js)
     { id: 'roam', ico: '\uE07A', name: 'FREE ROAM', line: 'Look round. Nobody attacks', desc: 'Have a look round and explore. Everyone is here, but nobody attacks you. No timer.', stars: 0, who: 'Everyone (no attacks)' },
   ];
   // each place has its own games: Lidl is Supermarket Sweep, Lewis's is Ian's barbecue,
   // La Grande Portion is date night; the pub and the bedroom have the squad and the eat-off
-  const PLACE_MODES = { pub: ['everyone', 'runpub', 'imposter', 'boss', 'prophunt', 'snd', 'eatoff', 'roam'], bedroom: ['everyone', 'eatoff', 'roam'], shop: ['sweep', 'prophunt', 'snd', 'roam'], garden: ['bbq', 'boss', 'prophunt', 'snd', 'roam'], restaurant: ['date', 'roam'], cage: ['fives'], grid: ['roam'] };
+  const PLACE_MODES = { pub: ['everyone', 'runpub', 'imposter', 'boss', 'prophunt', 'snd', 'eatoff', 'roam'], bedroom: ['everyone', 'eatoff', 'roam'], shop: ['sweep', 'prophunt', 'snd', 'roam'], garden: ['bbq', 'boss', 'prophunt', 'snd', 'roam'], restaurant: ['date', 'roam'], cage: ['fives'], bowl: ['salad'], grid: ['roam'] };
   // Run the Pub's three nights: how busy, how patient, how big the tips
   const RP_DIFF = { runpub1: ['\uE084', 'QUIET NIGHT'], runpub: ['\uE017', 'FRIDAY NIGHT'], runpub3: ['\uE062', 'CUP FINAL'] };
   const IMP_MIN = { 1: 3, 2: 7 };      // (Imposter: the fewest players for that many imposters, one for every three: imposter.js impsFor)
-  const GAME_IDS = ['everyone', 'runpub', 'runpub1', 'runpub3', 'sweep', 'bbq', 'date', 'bulkoff', 'bulkoff2', 'bulkoffr', 'imposter', 'imposter2', 'boss', 'prophunt', 'snd', 'fives', 'roam', 'roam0'];
+  const GAME_IDS = ['everyone', 'runpub', 'runpub1', 'runpub3', 'sweep', 'bbq', 'date', 'bulkoff', 'bulkoff2', 'bulkoffr', 'imposter', 'imposter2', 'boss', 'prophunt', 'snd', 'fives', 'salad', 'roam', 'roam0'];
   const cardOf = (id) => id === 'runpub1' || id === 'runpub3' ? 'runpub' : id === 'bulkoff' || id === 'bulkoff2' || id === 'bulkoffr' ? 'eatoff' : id === 'imposter2' ? 'imposter' : id === 'roam0' ? 'roam' : id;      // the eat-off card covers 1P and 2P
   const modeInfo = (id) => { const m = MODES.find(x => x.id === cardOf(id)); return cardOf(id) === 'runpub' ? { ...m, name: 'RUN THE PUB · ' + RP_DIFF[id][1] } : id === 'bulkoff' ? { ...m, ico: '\uE00B', name: 'EAT-OFF · 1 PLAYER' } : id === 'bulkoff2' ? { ...m, ico: '\uE02C', name: 'EAT-OFF · 2 PLAYERS' } : id === 'bulkoffr' ? { ...m, ico: '\uE015', name: 'RANKED EAT-OFF', desc: 'Everyone in the room at once: 60 seconds, most eaten wins, and your online rating goes up or down.' } : id === 'imposter' ? { ...m, name: 'IMPOSTER · 1 IMPOSTER' } : /^imposter[234]$/.test(id) ? { ...m, name: `IMPOSTER · ${id.slice(8)} IMPOSTERS`, nv: `${IMP_MIN[id.slice(8)]}-20` } : id === 'roam' ? { ...m, name: 'FREE ROAM · WITH THE SQUAD' } : id === 'roam0' ? { ...m, ico: '\uE079', name: 'FREE ROAM · JUST YOU', desc: 'The place to yourself: no NPCs at all. Have a proper look round.' } : m; };
   const mpOn = () => !!(window.ronnieMP && window.ronnieMP.role);
@@ -750,7 +752,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   ];
   const RONNIE_LINES = ['Pass us that burger.', 'Mmm. MMMM.', 'Is there any more?', 'Go on then. One more.', 'Is that a burger?', 'One more. Just one.', "I'm not hungry. I'm BORED.", 'UNLEASH THE MONSTER!', 'Who ate my pie? ...oh. Me.', 'Five a day? FIVE A DAY.', 'Chelsea, pies and MONSTER.'];
   const ok = (m, p) => PLACE_MODES[p].includes(m.id) && (!m.mp || mpOn());
-  const PLACE_NAME = { restaurant: 'La Grande Portion', shop: 'Lidl', garden: "Lewis's House", pub: 'the Oysterfleet', bedroom: "Ronnie's bedroom", cage: 'the Cage' };
+  const PLACE_NAME = { restaurant: 'La Grande Portion', shop: 'Lidl', garden: "Lewis's House", pub: 'the Oysterfleet', bedroom: "Ronnie's bedroom", cage: 'the Cage', bowl: 'the Salad Bowl' };
 
   const q = new URLSearchParams(location.search);
   // (developer mode lasts while you're in the game it started, through any reload of it (an update): it ends back here)
@@ -828,7 +830,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
       if (v.toUpperCase() === 'FATTY') { try { localStorage.setItem('rs_devok', '1'); } catch (e) {} $('#dev-code').hidden = true; $('#dev-maps').hidden = false; $('#dev-msg').textContent = ''; blip(880, 0.06); try { $('#dev-pin').blur(); setTimeout(() => $('#dev-maps').scrollIntoView({ behavior: 'smooth', block: 'center' }), 60); } catch (e) {} return; }
       $('#dev-msg').textContent = 'WRONG CODE. TRY AGAIN.'; $('#dev-pin').value = ''; };
     // ...then which map to test on (the Oysterfleet, any of the others, or the empty test grid)
-    $('#dev-maps').innerHTML = '<div class="dv-maps-h">&gt;_ CHOOSE A MAP</div>' + [['grid', '\uE055', 'TEST GRID'], ['pub', '\uE017', 'OYSTERFLEET'], ['garden', '\uE029', "LEWIS'S HOUSE"], ['shop', '\uE00C', 'LIDL'], ['restaurant', '\uE02A', 'LA GRANDE PORTION'], ['bedroom', '\uE02B', 'BEDROOM'], ['cage', '\uE08E', 'THE CAGE (5-A-SIDE)']]
+    $('#dev-maps').innerHTML = '<div class="dv-maps-h">&gt;_ CHOOSE A MAP</div>' + [['grid', '\uE055', 'TEST GRID'], ['pub', '\uE017', 'OYSTERFLEET'], ['garden', '\uE029', "LEWIS'S HOUSE"], ['shop', '\uE00C', 'LIDL'], ['restaurant', '\uE02A', 'LA GRANDE PORTION'], ['bedroom', '\uE02B', 'BEDROOM'], ['cage', '\uE08E', 'THE CAGE (5-A-SIDE)'], ['bowl', '\uE08D', 'THE SALAD BOWL (CARS)']]
       .map(([id, ic, nm]) => `<button data-map="${id}"><b>${ic}</b>${nm}</button>`).join('');
     // (2.31.341, the owner on his iPhone: "sometimes going into developer mode freezes for a second and refreshes the page".
     // It did: picking a map loaded the whole page again (?go=1&place=..&mode=roam). Now it starts here like any other game,
@@ -1794,7 +1796,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
       // (straight from the title: the 3D Ronnie there stops drawing now, as he does when you leave the title for the pickers,
       // so the loading screen comes up at once and the level isn't built while he's still being drawn every frame)
       if (window.ronnieHero) try { window.ronnieHero.pause(); } catch (e) {}
-      place = ALLPLACES.some(p => p.id === pl) ? pl : 'grid'; mode = place === 'cage' ? 'fives' : 'roam';
+      place = ALLPLACES.some(p => p.id === pl) ? pl : 'grid'; mode = place === 'cage' ? 'fives' : place === 'bowl' ? 'salad' : 'roam';
       go(); return true;
     };
     // ---- LOADING: LOADING, the place and mode, a drawing of the place, the pint filling, one funny line
@@ -1843,6 +1845,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
       roam:     { ac: '#7dd3fc', ac2: '#0369a1', chips: [['\uE07A', 'Explore'], ['\uE020', 'No attacks'], ['\uE021', 'No timer']] },
       boss:     { ac: '#ff4d4d', ac2: '#7a0010', ink: '#fff', chips: [['\uE022', 'Giant boss'], ['\uE000', 'Throw food'], ['\uE07B', 'Solo or co-op']] },      // (BOSS FIGHT)
       fives:    { ac: '#6be07a', ac2: '#14532d', chips: [['\uE08E', 'Pick your five'], ['\uE00B', '4 minutes'], ['\uE002', 'The Ronnie Cup']] },      // (5-A-SIDE)
+      salad:    { ac: '#ff7a5c', ac2: '#1d6d3b', chips: [['\uE08D', 'Your own car'], ['\uE062', 'Boost and flip'], ['\uE00B', '3 minutes']] },      // (ROCKET SALAD)
       snd:      { ac: '#ff9f1c', ac2: '#7a2e00', ink: '#fff', chips: [['\uE00C', 'Buy guns'], ['\uE026', 'Plant or defuse'], ['\uE027', 'Bots fill teams']] },      // (SEARCH AND DESTROY)
     };
     // developer mode (the code was right): its own start card, a hacker's terminal, instead of the game's
@@ -1926,6 +1929,13 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
         { pic: 'fv:pad', title: 'TAP OR HOLD', lines: ['SHOOT: tap to place it, hold to leather it. OVER! means over the bar', 'TACKLE: tap to stick a leg in. Hold to square up to them, let go to dive in. Miss and you\'re on the floor', 'TACKLE turns into SKILL when you\'ve got the ball: point the stick and beat them'] },
         { pic: 'fv:sig', title: 'MEGS AND MOVES', lines: ['Everybody has a move of their own. Passes, tackles and nutmegs fill it; the gold button lets it go', 'Skill it straight at somebody and it might go through their legs: MEGS', 'Steer after you shoot to bend it. Playing a controller? Bluetooth it to your phone and press anything'] },
         { pic: 'fv:pie', title: 'SCRAN AND BOTHER', lines: ['Turn SCRAN on in OPTIONS and pies and cans come over the fence. A pie: harder shots, slower legs. A can: quicker for a bit', 'Slide in late and you\'re in the book. Twice and you\'re in the sin bin with a pie', 'Level at the end? Next goal wins, then penalties: swipe to shoot, swipe to dive', 'THE RONNIE CUP: eight sides, three games, four pints'] } ];
+      // ROCKET SALAD (js/salad/index.js)
+      PAGES.salad = [
+        { pic: 'sb:goal', title: 'ROCKET SALAD', lines: ['Car football in a giant salad bowl. Hit the TOMATO into their goal: it goes off with a splat', 'Everybody has a car of their own. They look nothing like each other and all go exactly as fast', 'Three minutes. Level at the end? Next goal wins'] },
+        { pic: 'sb:pad', title: 'DRIVING', lines: [pc ? 'WASD or the arrows to drive. SPACE jumps, SHIFT boosts, Q or CTRL slides' : 'Left thumb down anywhere on the left: push to drive, pull back to reverse, lean to steer', 'BOOST is a tank. A can of MONSTER off the floor fills it, chips top it up', 'SLIDE to swing the back end round', (pc ? 'C' : 'The TOMATO button') + ' looks at the tomato, or straight ahead'] },
+        { pic: 'sb:wall', title: 'WALLS ARE ROADS', lines: ['The bowl curves up at the sides. Keep your foot down and drive up it', 'Learn where the MONSTER is: one can in each corner, and one half way down each side', 'Upside down with your wheels in the air? JUMP rolls you back over'] },
+        { pic: 'sb:flip', title: 'JUMP AND FLIP', lines: ['JUMP, then the stick tips the car in the air. JUMP again with the stick pushed: a FLIP, and that hits hard', 'Hold BOOST in the air, nose up, and you\'re flying', pc ? 'Playing a controller? Plug it in and press anything' : 'Slide your thumb from BOOST on to JUMP to do both. A Bluetooth controller works too'] },
+        { pic: 'sb:splat', title: 'BOTHER', lines: ['Hit somebody flat out and they SPLAT: gone for three seconds', 'Points for goals, saves, setting one up, and clearing it', 'HORN: ' + (pc ? 'H' : 'the top button') + '. Everybody\'s is different. It does nothing at all'] } ];
       // PROP HUNT
       PAGES.prophunt = [
         { pic: 'ph:intro', title: 'PROP HUNT', lines: ['Hide and seek, but the hiders turn into things', 'Each round: a few SEEKERS, everyone else HIDES. Teams swap every round', 'Most points after four rounds wins'] },

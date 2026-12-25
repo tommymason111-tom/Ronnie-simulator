@@ -1,19 +1,19 @@
-// THE TOWN MAP (js/lobbyui.js: the lobby's MAP button). A made-up island at dusk, one road round it, the four places along it as
+// THE TOWN MAP (js/lobbyui.js: the lobby's MAP button). A made-up island at dusk, one road round it, the six places along it as
 // pictures with their names, and a little van that drives to whichever's tapped. All drawn here as one SVG, in the size it's shown at:
 //   LobbyTown.ORDER                 the places in the order they come along the road (the street slides the way you'd drive)
 //   LobbyTown.draw(o)               its HTML. o: { w, h, at, places: [{ id, name, locked }], pic: (id) => address, guest, t, l, r, b (kept clear round it) }
 //   LobbyTown.drive(el, from, to)   the van along the road; a Promise for when it's there. .skip() on it: there now
 (() => {
-  const ORDER = ['pub', 'garden', 'shop', 'cage', 'restaurant'], INK = '#0a0b1f', f1 = (v) => Math.round(v * 10) / 10;
+  const ORDER = ['pub', 'garden', 'shop', 'cage', 'bowl', 'restaurant'], INK = '#0a0b1f', f1 = (v) => Math.round(v * 10) / 10;
   // where each picture's middle is (0-1 across the island's box), upright and on its side, and the road's bends between them ('*': a stop, under that picture)
-  const UPR = { at: { pub: [0.27, 0.115], garden: [0.73, 0.275], shop: [0.27, 0.455], cage: [0.73, 0.635], restaurant: [0.3, 0.82] }, road: [[0.05, 0.24], '*pub', [0.55, 0.185], [0.86, 0.19], '*garden', [0.47, 0.395], '*shop', [0.5, 0.56], '*cage', [0.6, 0.76], '*restaurant', [0.62, 0.945], [0.92, 0.9]] };
-  const WID = { at: { pub: [0.12, 0.35], garden: [0.315, 0.6], shop: [0.51, 0.35], cage: [0.7, 0.6], restaurant: [0.885, 0.36] }, road: [[0.01, 0.72], '*pub', [0.22, 0.78], '*garden', [0.42, 0.8], '*shop', [0.6, 0.8], '*cage', [0.8, 0.8], '*restaurant', [0.985, 0.8]] };
+  const UPR = { at: { pub: [0.27, 0.105], garden: [0.73, 0.25], shop: [0.27, 0.395], cage: [0.73, 0.54], bowl: [0.27, 0.685], restaurant: [0.71, 0.83] }, road: [[0.05, 0.225], '*pub', [0.55, 0.17], [0.86, 0.165], '*garden', [0.49, 0.345], '*shop', [0.51, 0.49], '*cage', [0.49, 0.635], '*bowl', [0.5, 0.78], '*restaurant', [0.38, 0.945], [0.08, 0.9]] };
+  const WID = { at: { pub: [0.1, 0.35], garden: [0.26, 0.6], shop: [0.42, 0.35], cage: [0.58, 0.6], bowl: [0.74, 0.35], restaurant: [0.9, 0.6] }, road: [[0.01, 0.72], '*pub', [0.18, 0.78], '*garden', [0.34, 0.8], '*shop', [0.5, 0.8], '*cage', [0.66, 0.8], '*bowl', [0.82, 0.8], '*restaurant', [0.99, 0.8]] };
   const rng = (s) => () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
   // a smooth line through points
   const spline = (P, shut) => { const n = P.length, at = (i) => (shut ? P[(i + n) % n] : P[Math.max(0, Math.min(n - 1, i))]); let d = `M${f1(P[0][0])} ${f1(P[0][1])}`; for (let i = 0; i < (shut ? n : n - 1); i++) { const a = at(i - 1), b = at(i), c = at(i + 1), e = at(i + 2), k = 5.4; d += `C${f1(b[0] + (c[0] - a[0]) / k)} ${f1(b[1] + (c[1] - a[1]) / k)} ${f1(c[0] - (e[0] - b[0]) / k)} ${f1(c[1] - (e[1] - b[1]) / k)} ${f1(c[0])} ${f1(c[1])}`; } return d + (shut ? 'Z' : ''); };
   function plan(o) {
     const L = o.l || 10, T = o.t || 60, w = o.w - L - (o.r || 10), h = o.h - T - (o.b || 14), side = w > h * 1.05, G = side ? WID : UPR, iw = side ? Math.min(w, h * 2.7) : Math.min(w, h * 0.82), ih = side ? Math.min(h, iw * 0.62) : Math.min(h, iw * 2.05), x0 = L + (w - iw) / 2, y0 = T + (h - ih) / 2;
-    const cw = side ? Math.min(iw * 0.172, ih * 0.46) : Math.min(iw * 0.36, ih * 0.172), pl = Math.max(22, Math.min(30, cw * 0.19)), ch = cw * 0.68, P = {}, X = (v) => x0 + v * iw, Y = (v) => y0 + v * ih;
+    const cw = side ? Math.min(iw * 0.15, ih * 0.46) : Math.min(iw * 0.36, ih * 0.172), pl = Math.max(22, Math.min(30, cw * 0.19)), ch = cw * 0.68, P = {}, X = (v) => x0 + v * iw, Y = (v) => y0 + v * ih;
     for (const id of ORDER) { const [a, b] = G.at[id]; P[id] = { x: X(a), y: Y(b), w: cw, h: ch + pl, pic: ch, plate: pl, sx: X(a), sy: Y(b) + (ch + pl) / 2 + 15 }; }
     return { side, x0, y0, iw, ih, P, X, Y, road: G.road.map(q => (typeof q === 'string' ? [P[q.slice(1)].sx, P[q.slice(1)].sy] : [X(q[0]), Y(q[1])])) };
   }
