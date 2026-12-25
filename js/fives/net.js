@@ -22,7 +22,7 @@ export const forget = (q) => { q.hs = q.hp = q.ht = 0; };
 // a second tap of PASS straight after the first (thr, and no pass with it): the pass that's only just left his foot goes in behind instead, to the same mate, from where
 // the ball is now. The first tap never waits to see if there's a second. Not once it's further off than a stride or two, in the air, a shot, or somebody else's
 export function through(m, slot, i) { const q = m.men[slot], b = m.ball, to = m.aim >= 0 ? m.men[m.aim] : null; if (m.phase !== 'play' || b.owner !== -1 || m.last !== slot || m.shot || !to || to === q || to.side !== q.side || b.y > 0.6 || Math.hypot(b.x - q.x, b.z - q.z) > 4.5) return false;
-  const { act, t, cool, meter } = q, n = q.st.passes, e = m.events.length; m.passTo(q, i.mx, i.mz, 0.32, to); q.act = act; q.t = t; q.cool = cool; q.meter = meter; q.st.passes = n; m.events.length = e; return true; }      // (it's one pass: one kick, one touch heard, one in the numbers)
+  const { act, t, cool, meter } = q, n = q.st.passes, k = m.moves, e = m.events.length; m.passTo(q, i.mx, i.mz, 0, to, 0, 1); m.moves = k; q.act = act; q.t = t; q.cool = cool; q.meter = meter; q.st.passes = n; m.events.length = e; return true; }      // (it's one pass: one kick, one touch heard, one in the numbers)
 // one step of the match with everybody's buttons, those two seen to first
 export function tick(m, I) { for (const [s, i] of I) { const q = m.men[s]; if (!q) continue; if (i.cut) forget(q); const t = i.thr && !i.pass ? 1 : 0; if (t && !q.h2) through(m, s, i); q.h2 = i.thr ? 1 : 0; } return m.step(DT, I); }
 

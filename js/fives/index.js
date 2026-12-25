@@ -43,6 +43,8 @@ export function start(g) { return new Fives(g); }
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } };
 const store = (o) => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} };
 const N0 = (v, a, b, d) => (Number.isFinite(+v) ? min(b, max(a, +v)) : d);
+// how good each side's bots are. People on both sides (names: a room's shirts), the same; one side only, its bots are a level below the ones they're up against, never worse than DECENT
+const levelsFor = (l, names) => { const P = (s) => names ? names.slice(s * 5, s * 5 + 5).some(Boolean) : !s; return [0, 1].map(s => P(s) && !P(1 - s) ? max(1, l - 1) : l); };
 const cleanOpts = (o = {}) => ({ mins: [2, 4, 6].includes(+o.mins) ? +o.mins : OPTS.mins, level: floor(N0(o.level, 0, 3, OPTS.level)), scran: o.scran === undefined ? OPTS.scran : !!+o.scran, rush: !!+o.rush, rain: !!+o.rain, dusk: !!+o.dusk, golden: o.golden === undefined ? OPTS.golden : !!+o.golden });
 const okFive = (f) => Array.isArray(f) && f.length === 5 && f.every(id => CARDS[id]);
 // who goes in goal: big, stubborn and slow
@@ -147,7 +149,7 @@ class Fives {
   // ---------------------------------------------------------------- a match: made, everybody readied behind the line-up, then off
   info() { const o = { ...this.o }; if (this.cup && this.tie) o.level = this.tie.level; return { id: floor(random() * 1e9), seed: floor(random() * 4e9), sides: this.sides.map(s => s.slice()), opts: o, names: this.whoNames(), cup: this.cup && this.tie ? this.tie.name : '' }; }
   begin(info = this.info()) {
-    this.endMatch(); this.caps = this.draft = null; this.toldD = false; this.info_ = info; const o = info.opts; this.sides = info.sides; this.match = new Match({ seed: info.seed, sides: info.sides, opts: { ...o, levels: [max(1, o.level), o.level], goalT: GOALT } });
+    this.endMatch(); this.caps = this.draft = null; this.toldD = false; this.info_ = info; const o = info.opts; this.sides = info.sides; this.match = new Match({ seed: info.seed, sides: info.sides, opts: { ...o, levels: levelsFor(o.level, info.names), goalT: GOALT } });
     if (this.room && this.host) { if (this.N) this.N.dispose(); this.N = this.net(this.shirts, info); } else if (this.N) { this.N.m = this.match; this.match.ghost = !this.host; }
     this.me = this.room ? this.N.me : this.match.best(0, -1); this.side = this.me >= 5 ? 1 : 0; this.goals = []; this.goldAt = 0; this.lifting = false; this.push = 0; this.clapOn = false; this.st0 = 0; this.acc = 0; this.done = null; this.warned = false; this.first = true; this.half = 1; this.letGo();
     this.go('line'); this.covered = true; const nm = this.names(); this.hud.mode(''); this.hud.names(nm[0], nm[1]); this.hud.score(0, 0); this.hud.clock(this.match.len, '1ST'); this.hud.pens(null); this.tags.names(this.match.men.map((m, i) => (info.names && info.names[i]) || nameOf(m.id)), COL, -1);
