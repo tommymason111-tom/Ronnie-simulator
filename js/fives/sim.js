@@ -1,6 +1,6 @@
 // 5-A-SIDE: THE MATCH (docs/fives.md has the contract). The pitch, the ball, ten people, the rules, the bots. Plain JavaScript: no three.js,
 // no page, no clock of its own, its own random numbers: it runs in Node (tests/fivesim.test.mjs), and the same seed and inputs give the
-// same match anywhere. Metres and seconds. x across -9..9, z along -14..14, y up. Side 0 attacks -z, side 1 attacks +z
+// same match anywhere. Metres and seconds. x across -10..10, z along -15.5..15.5, y up. Side 0 attacks -z, side 1 attacks +z
 import { cardOf, LEVELS, OPTS, SCRAN } from './data.js';
 export const PITCH = { W: 10, L: 15.5, GW: 1.85, GH: 1.75, R: 0.11, BOARD: 1.2, FENCE: 4, AREA: 5.2, DT: 1 / 60 };
 const { W, L, GW, GH, R, BOARD, FENCE, AREA, DT } = PITCH, G = 9.8, { abs, min, max, sign, PI } = Math;
