@@ -14,6 +14,7 @@
 //           a soft picture (or a flat relief) goes up for that game, and the page doesn't start again
 //   next    three pubs in a row, a stop on the menus in between: as each one's build starts, the old world's gone from the page
 //           and from the chip, and games 2 and 3 never peak more than a tenth over game 1
+// (a place isn't kept from one game to the next here (js/main.js keepPlace): all of it goes, and that's what's measured. GF=tour KEEP=1: kept, and let go of as somewhere else is played)
 import fs from 'fs';
 import { launch, newPage, checker, sleep, BROWSER, ROOT } from './lib/game.mjs';
 import { soloMenus, phonePage, problems, mark } from './lib/memsweep.mjs';
@@ -24,19 +25,23 @@ const WATCH = () => { performance.setResourceTimingBufferSize(5000);
   // (what a killed phone's report would say: js/crash.js writes it down as it goes)
   window.__trail = []; const put = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'rs_run') try { const s = JSON.parse(v).st; if (s !== __trail[__trail.length - 1]) __trail.push(s); } catch (e) {} return put.apply(this, arguments); };
   { const astc = (w, h) => { let n = 0; for (let i = 0; i <= Math.log2(Math.max(w, h)); i++) n += Math.ceil(Math.max(1, w >> i) / 4) * Math.ceil(Math.max(1, h >> i) / 4) * 16; return n; }; window.__small = [[1024, 1024], [1024, 512], [512, 512]].map(([w, h]) => astc(w, h)); }      // (squeezed: js/astc.js)
-  window.__skins = () => { let skin = 0, n = 0; if (window.__glmem) for (const e of __glmem.live) { e.skin = [1024 * 1024, 1024 * 512, 512 * 512].some(w => Math.abs(e.sum - w * 4 * 1.33) < 9) || __small.includes(e.sum); if (e.skin) { skin += e.sum; if (e.sum > 2e6 || (__small.includes(e.sum) && e.sum > 6e5)) n++; } } return { skin, n }; };      // (everybody's skin and surface detail: a phone's sizes, quality.js)
+  window.__skins = () => { let skin = 0, n = 0; if (window.__glmem) for (const e of __glmem.live) { e.skin = [1024 * 1024, 1024 * 512, 512 * 512].some(w => Math.abs(e.sum - w * 4 * 1.33) < 9) || __small.includes(e.sum); if (e.skin) { skin += e.sum; if (!e.thing && (e.sum > 2e6 || (__small.includes(e.sum) && e.sum > 6e5))) n++; } } return { skin, n }; };      // (everybody's skin and surface detail: a phone's sizes, quality.js)
   sessionStorage.setItem('rs_dev', '1'); sessionStorage.setItem('rs_memcap', '40'); let st = window.__crashStep; const B = window.__builds = [], chip = () => window.__glmem ? __glmem.tex + __glmem.buf : 0; look = () => { const G = window.__glmem, x = B[B.length - 1]; if (!G) return; const t = Math.max(G.peak, chip()), k = __skins().skin; G.peak = chip(); if (x) { x.top = Math.max(x.top, t); if (t - k > x.net) { x.net = t - k; x.with = k; } } }; setInterval(look, 50);      // (net: besides everybody's skins)
   Object.defineProperty(window, '__crashStep', { configurable: true, get: () => st, set(v) { if (v !== st && v === 'loading: place') { look(); B.push({ chip: chip(), skin: __skins().skin, top: 0, net: 0, old: !!(window.__lastScene && window.__lastScene.deref()), swept: window.__sweptIn }); } st = v; } }); };
 // (whatever the chip still has queued up is drawn first: on a slow machine with no real graphics chip that's a minute's worth of frames, and the first
 // thing to ask it a question, leaving or not, waits for the lot (GitHub, 2026-12-22: 105s "to leave"). ms: the page's own time, and per step)
-const leave = (p) => p.evaluate(() => { const q0 = performance.now(), gl = RS.renderer.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); const queued = Math.round(performance.now() - q0), was = __glmem.tex + __glmem.buf; const t0 = performance.now(); window.__gameExit('title'); const by = {}, { skin, n } = __skins(); for (const e of __glmem.live) if (!e.skin) { const k = Math.round(e.sum / 1e3) + 'KB'; by[k] = (by[k] || 0) + 1; }
+const leave = (p) => p.evaluate(() => { const q0 = performance.now(), gl = RS.renderer.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); const queued = Math.round(performance.now() - q0), was = __glmem.tex + __glmem.buf;
+  // (a picture on something that isn't a person is no skin, whatever its size: the cans' labels and the food's shared picture, squeezed, are to the byte the size of one, and they're kept for the next game on purpose. Not counted with the people, that is: LEFT was set with their 6MB left out, and still is)
+  RS.scene.traverse(o => { if (!o.isSkinnedMesh) for (const m of [].concat(o.material || [])) for (const k in m) { const t = m[k], w = t && t.isTexture && RS.renderer.properties.get(t).__webglTexture, e = w && __glmem.of(w); if (e) e.thing = true; } });
+  const t0 = performance.now(); window.__gameExit('title'); const by = {}, { skin, n } = __skins(); for (const e of __glmem.live) if (!e.skin) { const k = Math.round(e.sum / 1e3) + 'KB'; by[k] = (by[k] || 0) + 1; }
   const met = new Set(performance.getEntriesByType('resource').map(e => e.name.split('?')[0]).filter(u => /\/assets\/(squad\/)?[^/]+\.glb$/.test(u))).size, rest = Object.entries(by).sort((a, b) => parseInt(b[0]) * b[1] - parseInt(a[0]) * a[1]).slice(0, 14).map(e => e[1] + 'x' + e[0]).join(' ');
   return { was, skin, n, met, rest, tex: __glmem.tex, buf: __glmem.buf, ms: Math.round(performance.now() - t0), free: window.__lastFree, queued, steps: Object.entries(window.__lastExit || {}).filter(e => e[1] > 4).map(e => e.join(' ')).join(', ') }; });
 const blanks = (p) => p.evaluate(() => { const n = window.__memNet(false); return { n: n.blank, what: n.blanks.slice(0, 5) }; });
 
 // the page, on the menus. The safety net (main.js __memNet: a fresh page for a 4th place, or a big heap) held off: every game on the one page
 async function open(b) {
-  const p = await phonePage(b); await p.addInitScript(WATCH); p.loads = 0; p.on('load', () => p.loads++); await p.goto('http://game.local/index.html', { timeout: 240000 }); await sleep(2500);
+  const p = await phonePage(b); await p.addInitScript(WATCH); await p.addInitScript((k) => { window.__keepPlace = k; }, process.env.KEEP === '1'); p.loads = 0; p.on('load', () => p.loads++); await p.goto('http://game.local/index.html', { timeout: 240000 }); await sleep(2500);
+  await p.waitForFunction(() => window.__memNet, null, { timeout: 60000 });      // (main.js comes in after the title: taken over before it was there, the game's own safety net was put back over this one, and started the page again: 'next', and 'tour' at a 4th place)
   await p.evaluate(() => { const f = window.__memNet; window.__memNet = (...a) => { const o = f(...a); o.why = ''; return o; }; }); return p;
 }
 async function chance(C, b) {
