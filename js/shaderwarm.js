@@ -135,7 +135,7 @@ export async function warmFirst(renderer, scene, camera) {
     if (fresh) draw.add(o); }
   // (the canvas made tiny for it: at its real size each turn put a whole blank screen up, 200 ms of a software-drawn page's time)
   const was = renderer.getSize(new THREE.Vector2()), o = { all: true, dot: true, meshes: window.__warmTurn || 1, settle: true }; renderer.setSize(4, 4, false);
-  try { await drawInTurns(renderer, scene, camera, { ...o, every: true, only: draw, until: performance.now() + VIEW_MS }); warmFirst.last = { things: one.size, view: first.size, drawn: draw.size }; }
+  try { await drawInTurns(renderer, scene, camera, Object.assign(o, { every: true, only: draw, until: performance.now() + VIEW_MS })); warmFirst.last = { things: one.size, view: first.size, drawn: draw.size, over: o.over || 0 }; }
   finally { const now = renderer.getSize(new THREE.Vector2()); if (now.x === 4 && now.y === 4 && !GONE.has(scene)) renderer.setSize(was.x, was.y, false); }      // (turned round meanwhile: main.js fitCamera has already sized it)
 }
 const dropped = (grp, mine) => { grp.removeFromParent(); for (const o of grp.children) if (o.geometry) o.geometry.dispose(); for (const m of mine) try { m.dispose(); } catch (e) {} return { skipped: true }; };
