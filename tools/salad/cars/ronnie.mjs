@@ -1,0 +1,24 @@
+// THE KEBAB VAN: a doner turning on the back, its own awning, both sauces, a chilli on the bonnet
+import { Car, paint, matt, chrome, steel, dark, lamp, red, side, PART, FLOOR } from '../garage.mjs'; import { box, drawn, rod, egg, join, curve, drum } from '../solid.mjs';
+const { sin, cos, PI, hypot, atan2, abs } = Math, Y = paint('#ffd400'), R = paint('#c62828'), W = paint('#fff6e0'), meat = [matt('#a5562a', 0.55), matt('#7c3616', 0.55), matt('#c47a3e', 0.6)], chilli = paint('#e0160c', 0.95), green = matt('#3b8a22', 0.6);
+export default function () { const C = new Car('ronnie'), P = C.P, hole = box(-0.17, 0.40, -0.05, 0.44, 0.62, 0.56, 0.09);
+  const f = drawn(curve([[-0.50, 0.02], [-0.51, 0.20], [-0.49, 0.345], [-0.42, 0.375], [-0.1, 0.38], [0.24, 0.38], [0.46, 0.345], [0.64, 0.285], [0.725, 0.19], [0.735, 0.08], [0.70, -0.02], [0.5, -0.05], [-0.44, -0.05]], 4), [[-0.52, 0.41], [-0.44, 0.44], [0.3, 0.44], [0.56, 0.41], [0.70, 0.35], [0.76, 0.27]], null, 0.075);
+  const g = C.body(f, { hole, arch: [[0.46, -0.02, 0.20], [-0.27, -0.02, 0.20]], main: Y, paint: (p) => (p[1] < 0.13 ? (p[1] > 0.03 ? R : null) : p[1] < 0.148 ? W : null), cuts: [(x, y) => y - 0.13, (x, y) => y - 0.148], tris: 2300 });
+  C.wheels({ x: 0.365, z: 0.46, r: 0.17, w: 0.145 }, { x: 0.365, z: -0.27, r: 0.17, w: 0.145 }, { style: 'disc', rim: W, hub: chrome, wall: true });
+  C.seat({ x: -0.17, y: 0.03, z: -0.12 }); C.screen({ w0: 0.37, w1: 0.33, y0: 0.365, y1: 0.55, z0: 0.40, z1: 0.32, wrap: 0.09 });
+  C.light(0.265, 0.215, 0.70, 0.062, 1, undefined, { ry: 0.2 }); C.light(0.36, 0.26, -0.495, 0.034, -1, red); C.bar(0.055, 0.745, 0.33, 0.07, 0.02, chrome); C.bar(0.03, -0.505, 0.36, 0.03, 0.018, chrome);
+  C.sticker(g, 'kebab', [0, 0.17, -0.7], [-0.60, 0, 0], [0, 0.21, 0], [0, 0, 1], 8, 4); C.stickers(g, 'kebab', 0.6, 0.255, 0.10, 0.50, 0.15);
+  // the counter, and what's on it
+  P.solid(join(0, box(0.235, 0.385, -0.08, 0.34, 0.022, 0.68, 0.01)), [0.03, 0.35, -0.45], [0.43, 0.42, 0.3], { cell: 0.012, tris: 60, mat: steel });
+  const X = 0.235, Z = -0.24; C.info.pivot = [X, 0, Z, 1.5]; P.with({ part: PART.turn, w: 1 }, () => {
+    P.sheet((u, v) => { const a = u * 2 * PI, y = 0.425 + v * 0.225, t = v, r = (0.062 + 0.062 * Math.sin(PI * Math.min(1, 0.30 + 0.62 * t))) * (1 + 0.09 * sin(a * 3 + t * 9) + 0.06 * sin(a * 5 - t * 14)) * (1 + 0.05 * sin(t * 60)); return [X + cos(a) * r, y, Z + -sin(a) * r]; }, 14, 11, { mat: (p, n, u, v) => meat[(Math.floor(u * 7) * 3 + Math.floor(v * 11) * 2) % 3], flip: false });
+    P.turned([[0.095, 0.645], [0.045, 0.66], [0.012, 0.667]], X, 0, Z, 1, 12, { mat: meat[2] }); P.turned([[0.034, 0.655], [0.044, 0.675], [0.034, 0.695], [0, 0.704]], X, 0, Z, 1, 10, { mat: W }); P.turned([[0.012, 0.40], [0.012, 0.43]], X, 0, Z, 1, 8, { mat: chrome }); });
+  P.turned([[0, 0.398], [0.13, 0.398], [0.135, 0.418], [0.122, 0.418], [0.115, 0.406], [0, 0.406]], X, 0, Z, 1, 20, { mat: chrome });
+  P.solid(box(0.405, 0.535, Z, 0.03, 0.27, 0.24, 0.01), [0.37, 0.38, Z - 0.15], [0.44, 0.73, Z + 0.15], { cell: 0.013, tris: 60, mat: steel }); for (const y of [0.45, 0.51, 0.57, 0.63]) P.tube([[0.383, y, Z - 0.10], [0.383, y, Z + 0.10]], 0.011, 6, { mat: lamp(0xff3a10, 0.9) }); C.glow([0.37, 0.56, Z], 0.2, 0xff4a14, 0.55);
+  for (const [z, m] of [[0.10, paint('#d81e10')], [0.19, paint('#fffdf4')]]) { P.turned([[0.034, 0.395], [0.037, 0.41], [0.037, 0.49], [0.024, 0.512], [0.016, 0.515], [0.006, 0.555], [0, 0.557]], 0.30, 0, z, 1, 10, { mats: [m, m, m, m, m === undefined ? m : (z < 0.15 ? paint('#8c0f08') : paint('#c9c9c4')), m] }); }
+  // the awning
+  const st = 9, z0 = -0.47, z1 = 0.13, aw = (u, v) => { const drop = 0.05 * (v > 0.82 ? (v - 0.82) / 0.18 : 0) * (0.72 + 0.28 * abs(sin(u * st * PI))); return [0.045 + 0.46 * Math.min(1, v / 0.82), 0.79 - 0.085 * Math.min(1, v / 0.82) ** 1.4 - drop, z1 + (z0 - z1) * u]; }; C.cloth(aw, st * 2, 4, (p, n, u) => (Math.floor(Math.min(0.999, u) * st) % 2 ? W : R));
+  for (const [x, z, y] of [[0.05, z0 + 0.02, 0.785], [0.05, z1 - 0.02, 0.785], [0.485, z0 + 0.02, 0.702], [0.485, z1 - 0.02, 0.702]]) P.tube([[x > 0.3 ? 0.415 : x, 0.37, z], [x, y, z]], 0.0095, 6, { mat: chrome });
+  // the chilli on the bonnet
+  const L = curve([[0.02, 0.405, 0.36], [0.0, 0.425, 0.46], [-0.01, 0.405, 0.58], [0.0, 0.385, 0.68], [0.01, 0.40, 0.745]], 4, true); P.tube(L, (t) => 0.043 * Math.sqrt(Math.max(0.002, Math.min(1, t * 6))) * (1 - 0.9 * t ** 1.7), 9, { mat: chilli }); P.tube([[0.022, 0.402, 0.375], [0.03, 0.408, 0.335], [0.045, 0.43, 0.31]], (t) => 0.02 - 0.01 * t, 7, { mat: green });
+  C.flame(-0.22, 0.02, -0.52, 0.05, 0xff7a20); C.flame(0.22, 0.02, -0.52, 0.05, 0xff7a20); for (const x of [-0.22, 0.22]) P.turned([[0.036, 0.0], [0.04, 0.06], [0.03, 0.065], [0.028, 0.02]], x, 0.015, -0.545, 2, 10, { mat: chrome }); void hypot; void atan2; void rod; void egg; void drum; void dark; void side; void FLOOR; return C; }
