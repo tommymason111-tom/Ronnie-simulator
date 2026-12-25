@@ -109,7 +109,7 @@ async function room(C, b, host) {
   expect(C, await now(p), want, 'a room, the page loaded again mid-game');
   C.ok(await p.evaluate(() => !!(window.ronnieMP && ronnieMP.net && ronnieMP.net.status === 'on')).catch(() => false), 'a room, loaded again: not back in the room');
   // mid-load: back to the lobby, the next game, loaded again while it loads
-  await p.evaluate(() => window.__gameExit('lobby')); await p.waitForFunction(() => !!document.querySelector('.screen.on[data-s="room"]'), null, { timeout: 60000, polling: 300 }); await sleep(1500);
+  await p.evaluate(() => window.__gameExit('lobby')); await p.waitForFunction(() => !!document.querySelector('.screen.on[data-s="room"]'), null, { timeout: 60000, polling: 300 }).catch(async (e) => { console.log('  STUCK', JSON.stringify(await p.evaluate(() => ({ scr: [...document.querySelectorAll('#start .screen.on')].map(x => x.dataset.s), step: window.__crashStep, exit: window.__lastExit, on: window.__gameOn, RS: !!window.RS, net: window.ronnieMP && ronnieMP.net && [ronnieMP.net.status, ronnieMP.net.host, ronnieMP.net.players.size], loads: sessionStorage.getItem('rs_t_loads'), ls: !!document.querySelector('#loadscreen.on'), startgone: document.getElementById('start').className, need: window.__needReload, ended: window.__gameEnded, inroom: sessionStorage.getItem('rs_inroom') })).catch(x => String(x)))); throw e; }); await sleep(1500);
   await pickGame(p, 'pub', 'everyone'); await sleep(1500);
   await reloaded(p, false);
   await tapIn(p, 360000).catch(() => {}); await sleep(2000);
