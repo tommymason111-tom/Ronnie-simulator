@@ -29,9 +29,9 @@ export function feel(x, y, z, n) {
   const w = az - L; let t, tx = 0, ty = 0, tz = 0, r = R;
   if (w > 0) {      // in a net, or in the wall beside it
     const dx = w - ND, dy = y - NY, s = ax - GW; let p, pz, py;
-    if (q1 * dy - q2 * dx < 0 && b1 * dy - b2 * dx > 0) { const l = hyp(dx, dy) || 1e-9; p = l - NR; pz = dx / l; py = dy / l; } else { p = q1 * dx + q2 * dy - NR; pz = q1; py = q2; const e = b1 * dx + b2 * dy - NR; if (e > p) { p = e; pz = b1; py = b2; } if (y - GH > p) { p = y - GH; pz = 0; py = 1; } }
+    if (q1 * dy - q2 * dx < 0 && b1 * dy - b2 * dx > 0) { const l = hyp(dx, dy) || 1e-9; p = l - NR; pz = dx / l; py = dy / l; } else { p = q1 * dx + q2 * dy - NR; pz = q1; py = q2; const e = b1 * dx + b2 * dy - NR; if (e > p) { p = e; pz = b1; py = b2; } if (y - GH > p) { p = y - GH; pz = 0; py = 1; } if (-y > p) { p = -y; pz = 0; py = -1; } }
     const a = s + RN, b = p + RN; if (a > 0 && b > 0) { const l = hyp(a, b); t = l - RN; tx = a / l; tz = pz * b / l; ty = py * b / l; } else if (s > p) { t = s; tx = 1; } else { t = p; tz = pz; ty = py; }
-    if (t > w) { t = w; tx = ty = 0; tz = 1; } r = RN;
+    if (t > w) { t = w; tx = ty = 0; tz = 1; } r = 0;      // (its floor's in there already: rounded into this one it'd be a kerb on the line)
   } else {
     const s = ax - W, c = (ax + az - K) * SQ, p1 = s + RV, q = c + RV, p2 = w + RV, a = p1 - SQ * q, b = q - SQ * p1, d = q - SQ * p2, e = p2 - SQ * q;
     if (a > 0 && b > 0) { const l = sqrt(2 * (p1 * p1 + q * q - 2 * SQ * p1 * q)) || 1e-9; t = l - RV; tx = 2 * (a + b * SQ) / l; tz = 2 * b * SQ / l; }
