@@ -70,5 +70,6 @@ Changes 25.4 a minute, median 0.35 s on the ball, 63% of passes completed, 6.1 g
 
 ## After (2.31.507, `node tests/lib/fivesplay.mjs 60 1 424242`, DECENT)
 Changes 9.2 a minute, median 1.35 s on the ball, 83% of passes completed, 6.2 goals a match, 3.4 swings a minute, 18.5 shots, 5.8 saves, average 2.6 m/s, over 5 m/s 6% of the time.
-A sensible person (`tests/lib/fivesperson.mjs`, 48 to 60 matches): DECENT 4.7-2.9, won 75%; SEMI-PRO 3.1-3.4, 38%; TOP 3.0-3.4, 42%; SUNDAY 6.9-1.7, 98%. Their clear shots on DECENT: a tap 45, 39 and 33 in 100 from 4 to 6, 6 to 8 and 8 to 11 m.
+A sensible person (`tests/lib/fivesperson.mjs`, 48 matches): DECENT 4.4-3.0, won 67%; SEMI-PRO and TOP about 3-3.4, won about 40%; SUNDAY 6.9-1.7. Their clear shots on DECENT: a tap 45, 39 and 33 in 100 from 4 to 6, 6 to 8 and 8 to 11 m.
 A person's tapped shot is 0.17 easier to let in than the brief's keeper numbers say: with those alone three in four were saved. Bots' skills halved (34 a match looked silly).
+Played by real touches at 390x844 (a script): 2-2, 27 passes, 5 tackles, 5 shots. It turned up a hole: the bots held a middle block and left whoever stood still with the ball at their own end alone all match. They come out after two seconds now.
