@@ -4,7 +4,7 @@
 // camo; a tap on a gun is ONE GUN: it turns in front of you (a finger turns it); under it, its eight camos (js/progress.js
 // LADDER): the six mates' ones, GOLD and DARK MATTER. Tap one to see it on the gun, how it's earned and how far along you
 // are; one you've earned goes straight on, and comes off with another tap. ALL GUNS (or BACK) goes back to the lot.
-//   ahead()          its looks, its numbers and the pictures it opens on, before it's opened: then it's all there as it opens. letGo(): a game's starting
+//   ahead(), near(n), files()   its looks and numbers, the pictures it opens on, and every other: got before it's opened (js/lobbyui.js fetchPages), so it's all there as it opens. letGo(): a game's starting
 //   show(box, kit)   the page is drawn into `box`; asked again (the lobby redraws its pages) it's the same page, moved in
 // The 3D is drawn with the lobby's people's renderer, lent while the page is up (kit.stage: js/lobby3d.js lend) and given back as
 // it was found when it's left (it looks for itself) or it's wanted (gone, below): a second graphics context stopped the page for as long
@@ -23,7 +23,8 @@ let root = null, kit = null, lotN = 0, view = 'all', gun = '', sel = '', T = nul
 
 // (__camoLive: nothing made beforehand, for tools/weapons/camopics.mjs and the tests)
 let getting = null; const numbersIn = () => getting || (getting = Promise.all([import('./sndkit.js'), import('./gunsheet.js')]).then(([{ GUN }, { gunSheet }]) => { sheets = Object.fromEntries(GUN_IDS.map(g => [g, gunSheet(GUN[g])])); }).catch(() => { getting = null; }));
-export async function ahead() { gun = root ? gun : firstGun(news()); await Promise.all([pageCss(), numbersIn(), PIC.near(root ? sel : firstCamo(news()))]); }
+export async function ahead() { gun = root ? gun : firstGun(news()); await Promise.all([pageCss(), numbersIn()]); }
+export const near = (n) => { if (!root) gun = firstGun(news()); return PIC.near(root ? sel : firstCamo(news()), n); };      // (the camo it opens on, unpacked; n: 1, it alone; 3, and the ones an arrow away)
 export const letGo = () => PIC.letGo(), files = () => PIC.order(root ? sel : firstCamo(news())).map(id => () => PIC.load(id));      // (files: what to fetch, the likeliest first)
 export async function show(box, k) {
   kit = k; if (!cssIn()) { await pageCss(); if (!box.isConnected) return; }

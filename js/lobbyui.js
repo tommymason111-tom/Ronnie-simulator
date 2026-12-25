@@ -328,7 +328,7 @@
   const tf = (x, y, k, r = 1) => `translate(${x.toFixed(1)}px,${(-y).toFixed(1)}px) scale(${(k / BK).toFixed(3)},${(k * r / BK).toFixed(3)})`;
   function body(p) {
     const e = document.createElement('button'); e.type = 'button'; e.className = 'pl'; e.dataset.a = 'poke:' + p.id; e.setAttribute('aria-label', p.n + (p.you ? '. Change character' : ''));
-    const H = 206 * BK, w = H * 470 / 900, h = `<span class="sh" style="left:${-40 * BK}px;bottom:${-8 * BK}px;width:${80 * BK}px;height:${17 * BK}px"></span><span class="fl d3"><img alt="" src="${u('s_' + p.f)}" draggable="false" style="left:${-w / 2}px;bottom:${-4.5 * BK}px;width:${w}px;height:${H}px"></span>`;
+    const H = 206 * BK, w = H * 470 / 900, h = `<span class="sh" style="left:${-40 * BK}px;bottom:${-8 * BK}px;width:${80 * BK}px;height:${17 * BK}px"></span><span class="fl d3"><img alt="" decoding="sync" src="${u('s_' + p.f)}" draggable="false" style="left:${-w / 2}px;bottom:${-4.5 * BK}px;width:${w}px;height:${H}px"></span>`;
     e.innerHTML = `<span class="ht">${h}</span><span class="hit" style="left:${-33 * BK}px;width:${66 * BK}px;height:${tall(p) * BK}px"></span>`; return e;      // (hit: what a finger can press, just the body. The pictures are wider, and lay over the INVITE next door)
   }
   // ---- what's where on the page, in the lobby's own pixels. fixed(): the game's name and every button. spots: this moment's faces,
@@ -661,15 +661,17 @@
   function picList() {
     const c = C.char(), ids = [c, ...SQ.map(q => q.id).filter(q => q !== c)], pls = [streetPl(), ...C.places().map(p => p.id).filter(p => p !== streetPl())], str = (p) => [u('sk_' + p), u((S.wide ? 'wd_' : 'st_') + p)], now = 'm_' + C.cardOf(C.pick().mode), f = F();
     return [...str(pls[0]), u('s_' + c), u(now), face(c), u('icons'), u('wall2'), ...SQ.map(q => wide(q.id)), ...Object.keys(D.GAMES).map(k => u('m_' + k)), ...['stage', 'podium', 'rail', 'set_bar', 'chalk'].map(u), u('t_' + c), ...(f && f.faces ? [f.faces()[0]] : []),
-      ...ids.map(face), ...pls.map(p => u('tn_' + p)), () => window.__howto.smallCards(), ...['cup1', 'cup2', 'cup3', 'pubsign', 'chain2', 'brush', 'life_dogs'].map(u), ...ids.map(q => u('s_' + q)), ...ids.map(q => u('t_' + q)), ...pls.slice(1).flatMap(str)];
+      ...ids.map(face), () => camoMod().then(M => M.near(1)), ...pls.map(p => u('tn_' + p)), () => window.__howto.smallCards(), ...['cup1', 'cup2', 'cup3', 'pubsign', 'chain2', 'brush', 'life_dogs'].map(u), ...ids.map(q => u('s_' + q)), ...ids.map(q => u('t_' + q)), ...pls.slice(1).flatMap(str)];
   }
   const many = async (L, n) => { let i = 0; const one = async () => { while (i < L.length && !off()) { const k = L[i++]; await (typeof k === 'string' ? holdPic(k) : Promise.resolve(k()).catch(() => {})); } }; await Promise.all(Array.from({ length: n }, one)); };
   const fetchPages = () => getting || (getting = (async () => {
-    if (off() || !live()) return; await many(picList(), 10); if (off()) return; const f = F();
-    // (then what they're made of: whoever you are, in 3D for the lobby, and the two pages with files of their own. The camos' sheets, the one it opens on first)
-    const three = mod3().then(M => M.ahead(C.char())).catch(() => {}), T = trophyMod().catch(() => null), M = await camoMod().catch(() => null); if (M && !off()) { await M.ahead().catch(() => {}); await many(M.files(), 6); } if (f && f.faces) await many(f.faces().map(x => () => holdPic(x)), 6); if (off()) return;
-    // (and with nothing left to fetch: the trophies' pictures drawn, and the first pages' unpacked, and everything that's a background (an <img> says for itself that it's to be unpacked with its page), one at a time, once he's in and moving)
-    const { after } = await import('./breath.js'); await after('ronnie', 'his food'); const L = picList(), backs = L.filter(k => typeof k === 'string' && /home\/(icons|wall2|rail|chalk|brush|pubsign|chain2|life_|t_)/.test(k)); for (const k of new Set([...L.slice(0, 28), ...backs])) { if (off()) return; const e = HELD.get(k); if (e && e.im.decode) await e.im.decode().catch(() => {}); } const Y = await T; if (Y && !off()) await Y.ahead(off).catch(() => {});
+    if (off() || !live()) return; const f = F(), M = camoMod().then(M => M.ahead().then(() => M)).catch(() => null), T = trophyMod().then(M => M.artIn().then(() => M)).catch(() => null);      // (the two pages with files of their own)
+    await many(picList(), 10); if (off()) return;
+    // (then whoever you are in 3D, for the lobby, the camos' sheets, the one it opens on first, and everybody's face for FRIENDS. Meanwhile, once he's in and moving: the trophies' pictures
+    // are drawn, and the first pages' unpacked, and everything that's a background (an <img> says for itself that it's to be unpacked with its page), one at a time)
+    const three = mod3().then(M => M.ahead(C.char())).catch(() => {}), made = (async () => { const { after } = await import('./breath.js'); await after('ronnie', 'his food'); const Y = await T; if (Y && !off()) await Y.ahead(off);
+      const L = picList(), backs = L.filter(k => typeof k === 'string' && /home\/(icons|wall2|rail|chalk|brush|pubsign|chain2|life_|t_)/.test(k)); for (const k of new Set([...L.slice(0, 28), ...backs])) { if (off()) return; const e = HELD.get(k); if (e && e.im.decode) await e.im.decode().catch(() => {}); } })().catch(() => {});
+    const K = await M; if (K && !off()) await many(K.files(), 6); await many(f && f.faces ? f.faces().map(x => () => holdPic(x)) : [], 6); if (K && !off()) await K.near(3); await made;
   })().catch((e) => console.warn('pages', e)).then(() => { getting = null; if (off()) letGo(); }));
   const letGo = () => { for (const e of HELD.values()) e.im.onload = e.im.onerror = null; HELD.clear(); for (const M of Object.values(MOD)) M.letGo(); };
   // where Ronnie goes on the title: centred between the logo and PLAY, as big as fits, his food in a ring round him (ronnieHero.js layout)

@@ -14,9 +14,10 @@ let css = null, cssOK = false; export const cssIn = () => cssOK; export function
 const many = (n) => n.toLocaleString('en-GB'), pct = (h, n) => Math.floor(100 * h / n);
 let box = null, kit = null, fresh = [], run = 0;
 // every picture as it is now (got, or not yet), drawn once: its own little canvas, by which it is and whether it's got
-const PICS = new Map(); let art = null; const artIn = () => art || import('./trophyart.js').then(M => { art = M.drawTrophy; }).catch(() => {});
+const PICS = new Map(); let art = null; const artMod = () => art || import('./trophyart.js').then(M => { art = M.drawTrophy; }).catch(() => {});
 const picOf = (t) => { const k = t.id + (t.got ? '' : ':no'); let p = PICS.get(k); if (!p) PICS.set(k, p = art(document.createElement('canvas'), t, t.got)); return p; };
-export async function ahead(stop = () => false) { await Promise.all([pageCss(), artIn()]); for (const t of trophies()) { if (stop() || !art) return; if (late()) await breath(); picOf(t); } }
+export const artIn = () => Promise.all([pageCss(), artMod()]);
+export async function ahead(stop = () => false) { await artIn(); for (const t of trophies()) { if (stop() || !art) return; if (late()) await breath(); picOf(t); } }
 export const letGo = () => PICS.clear();
 export async function show(b, k) {
   const first = !box || !box.isConnected; box = b; kit = k; if (!cssIn()) { await pageCss(); if (box !== b || !b.isConnected) return; }
@@ -30,7 +31,7 @@ function draw() {
 }
 // (the pictures: the ones you're looking at at once, the rest a few at a time)
 async function paint(L) {
-  const me = ++run, by = Object.fromEntries(L.map(t => [t.id, t])), put = (c) => { const p = picOf(by[c.dataset.t]); c.getContext('2d').drawImage(p, 0, 0); }; if (!art) { await artIn(); if (!art || me !== run) return; }
+  const me = ++run, by = Object.fromEntries(L.map(t => [t.id, t])), put = (c) => { const p = picOf(by[c.dataset.t]); c.getContext('2d').drawImage(p, 0, 0); }; if (!art) { await artMod(); if (!art || me !== run) return; }
   const all = [...box.querySelectorAll('canvas[data-t]')], H = innerHeight, seen = all.filter(c => c.getBoundingClientRect().top < H); for (const c of seen) put(c);
   for (const c of all) { if (seen.includes(c)) continue; if (late()) { await breath(); if (me !== run || !c.isConnected) return; } put(c); }
 }

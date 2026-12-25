@@ -2049,6 +2049,7 @@ const CARD = (() => {
   const shapeOf = (w, h) => w / h < 1.22 ? 't' : w / h > 1.85 ? 'x' : 'w';
   const frame = (q, ms) => { if (!q.seq) return 0; const all = q.all || (q.all = q.seq.reduce((a, s) => a + s[1], 0)); let u = ms % all; for (const [f, d] of q.seq) { if (u < d) return f; u -= d; } return 0; };
   function draw(cv, id, o) {
+    if (document.documentElement.classList.contains('lob') && !document.body.classList.contains('hero-vr') && cv.closest('#start')) return;      // (the old menus' picker, never seen behind the new ones: 0.7 MB of pictures, before the title's Ronnie)
     const w = cv.width, h = cv.height, sh = shapeOf(w, h), big = w > 484 && get(id + '_' + sh), im = big || get(id + '_s'), g = cv.getContext('2d');
     if (!im) { if (!cv.__card || bare(cv)) { const c = SKY[id] || ['#2f6fd0', '#9fcaf5'], s = g.createLinearGradient(0, 0, 0, h); s.addColorStop(0, c[0]); s.addColorStop(1, c[1]); g.fillStyle = s; g.fillRect(0, 0, w, h); } return; }      // (its sky, until the picture's here; one that's been drawn stays)
     const L = big && o.sel ? CARD_LIFE[id + '_' + sh] || [] : [], at = L.length && get(id + '_' + sh + '_life'), ms = (o.t || 0) * 1000, fr = [];
