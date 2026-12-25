@@ -699,6 +699,10 @@
     #go.pressed { transform: scale(0.92); filter: brightness(1.2); transition: transform .12s; }
     #boot { position: fixed; inset: 0; z-index: 95; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: radial-gradient(circle at 50% 25%, #22358a 0%, #121d58 45%, #060a22 100%); transition: opacity .35s; }
     #boot.done { opacity: 0; pointer-events: none; }
+    /* (the title's painted once under this and then holds still, rays, logo and buttons, till this goes: moving under there they were drawn again every frame, by the same
+       chip that was making Ronnie ready. Never hidden: it would all be painted for the first time in one go as he turned up, and a mistake would be a page with nothing on it;
+       this way the worst is a still picture. .over: off with .done, where the other loading screen takes over from this, or after 15 s at the most; tests/titlehide PART=boot) */
+    #boot.over:not(.done) ~ #start, #boot.over:not(.done) ~ #start::before, #boot.over:not(.done) ~ #start::after, #boot.over:not(.done) ~ #start *, #boot.over:not(.done) ~ #start *::before, #boot.over:not(.done) ~ #start *::after { animation-play-state: paused !important; }
     #boot .bl { font: 900 clamp(40px, 13vw, 76px)/0.95 Impact, "Arial Black", sans-serif; color: #f0b440; text-align: center; text-shadow: 3px 3px 0 #ff7a00, 6px 6px 0 #7a2a00; }
     #boot .bl span { font-size: 0.72em; }
     #boot .bbar { width: min(260px, 70vw); height: 12px; border-radius: 8px; background: rgba(255,255,255,0.15); overflow: hidden; }
@@ -1780,7 +1784,7 @@
     <div class="lsbar" role="progressbar" aria-label="Loading"><i id="ls-fill"><b></b></i></div>
     <div class="lsh" id="ls-hint" role="status"></div></div>
   <!-- (the first load: its own layer on the page, over every button; inside #start it sat under the friends bell, 2.31.238) -->
-  <div id="boot"><div class="bl">RONNIE<br><span>SIMULATOR</span></div><div class="bbar"><i></i></div><div class="bt">Loading Ronnie…</div></div>
+  <div id="boot" class="over"><div class="bl">RONNIE<br><span>SIMULATOR</span></div><div class="bbar"><i></i></div><div class="bt">Loading Ronnie…</div></div>
   <script>
     // (the page started again behind the loading screen (a new version, or the memory safety net: menu.js updateNow): the
     // same loading screen is put straight back up, before anything's drawn, so it never went away)
@@ -1802,7 +1806,8 @@
       if (s.ac) st.setProperty('--ac', s.ac); if (s.ac2) st.setProperty('--ac2', s.ac2); if (s.bg) st.setProperty('--lsbg', s.bg); if (s.foot) st.setProperty('--lsfoot', s.foot); if (s.sky) { st.setProperty('--inksky', s.sky); ls.classList.add('ink'); } if (s.ic) ls.dataset.inkic = s.ic;
       if (s.pic && s.pn) { var im = function (c, u) { var i = new Image(); i.alt = ''; i.decoding = 'sync'; i.className = c; i.style.visibility = 'hidden'; var up = function () { if (!i.dataset.off && i.naturalWidth) i.style.visibility = ''; }; i.onload = function () { setTimeout(up, 1200); }; i.src = u; ls.querySelector('.lsink').appendChild(i); if (i.decode) i.decode().then(up, function () {}); return i; }; if (s.tiny) { var d = document.createElement('div'); d.className = 'lsrows'; d.style.background = s.tiny; ls.querySelector('.lsink').appendChild(d); } im('lspic', s.pic).dataset.n = s.pn; }      // (its picture too, straight away: loadink.js takes it over; out of sight till it's whole)
       document.getElementById('ls-place').textContent = s.label || ''; document.getElementById('ls-hint').textContent = s.hint || '';
-      ls.classList.add('on'); document.getElementById('boot').style.visibility = 'hidden'; } catch (e) {} })();
+      ls.classList.add('on'); var bt = document.getElementById('boot'); bt.style.visibility = 'hidden'; bt.classList.remove('over'); } catch (e) {} })();
+    setTimeout(function () { var b = document.getElementById('boot'); if (b) b.classList.remove('over'); }, 15000);      // (whatever happens, the title under it moves again: #boot.over above)
   </script>
   <div id="start" class="t-title">
     <div id="rain"></div>

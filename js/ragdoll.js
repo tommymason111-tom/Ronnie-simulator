@@ -38,6 +38,7 @@ import { holdsPre, holdsPost } from './grips.js';      // (things held in the ha
 import { skinTone } from './anatomy.js';      // (one skin tone head to toe: the arms' brought to the face's)
 import { handMesh } from './handmesh.js';      // (each character's own hands made fine enough to bend: joined fingers parted, joints spread)
 import { fetchHands } from './handdata.js';
+import { after } from './breath.js';
 import { fetchHands2, hands2, hands2On } from './hands2.js';      // (hands made again as one skin, behind a switch: Tommy first)
 import { remade } from './letgo.js';
 import { addLayers } from './layers.js';      // (a model in layers: its shirt and overshirt on the body's skeleton)      // (the finished hands, made beforehand)
@@ -63,6 +64,7 @@ const unpackDone = () => { const n = UNPACK.wait.shift(); if (n) n(); else UNPAC
 const HERE = new Set();      // (the models that have arrived)
 // their pictures, for js/astc.js to hold smaller on the chip (main.js, behind the loading screen): each person's skin, and their surface detail
 export const folkPictures = () => [...HERE].flatMap(g => [[g.__skin && g.__skin.packed && g.__skin.map, 'skin'], [g.__normal, 'relief']]).filter(([t]) => t && t.isDataTexture);
+const titleFirst = () => after('ronnie', 'his food');
 export function fetchModel(url) {
   if (!MODELS.has(url)) {
     prepAhead([url]);      // (and their hands as measured, a small file beside it, in every game and the lobby: it was only Search & Destroy that asked, and everywhere else each person's were measured again as they came, tens of MB of numbers thrown away a person. js/bodyprep.js; never waited for. tests/prepall.test.mjs)
@@ -70,10 +72,9 @@ export function fetchModel(url) {
       let err;
       for (let i = 0; i < 4; i++) {
         try {
-          const hands = fetchHands(url);      // (its finished hands, made beforehand: js/handdata.js, tools/hands/build.mjs)
           const res = await fetch(url); if (!res.ok) throw new Error('model ' + res.status + ' ' + url);
-          const data = await res.arrayBuffer();
-          await unpackSlot();
+          const data = await res.arrayBuffer(), hands = titleFirst().then(() => fetchHands(url));      // (its finished hands, made beforehand: js/handdata.js, tools/hands/build.mjs)
+          await titleFirst(); await unpackSlot();      // (the title's before anybody: breath.js)
           try { const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder); const g = await ld.parseAsync(data, THREE.LoaderUtils.extractUrlBase(url)); g.parser = null; g.__url = url; packPictures(g); g.__hands = hands; g.__hands2 = hands2On(url) ? fetchHands2(url) : null; HERE.add(g); return g; }      // (the loader keeps the whole download and its pieces too: only the model's needed)
           finally { unpackDone(); } }
         catch (e) { err = e; await new Promise(r => setTimeout(r, 600 * (i + 1))); }

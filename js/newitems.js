@@ -23,6 +23,7 @@ import { foodPatch } from './foodmodels.js';
 import { NULL_UV } from './brands.js';
 import { insideMap } from './inside.js';
 import { defineGrip, GRIPS } from './grips.js';
+import { after } from './breath.js';
 import { HOLD } from './hold.js';
 
 const ss = (k) => { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
@@ -142,7 +143,7 @@ export function load(name) {
       loader.register((p) => { p.textureLoader = new THREE.TextureLoader(); return { name: 'RS_plain_pictures' }; }); }      // (an ordinary picture, not a bitmap: the browser keeps its small file and lets the unpacked copy go once it's on the chip; a bitmap stays unpacked, 4MB each, for as long as the model's about)
     for (let i = 0; i < 3; i++) {
       try { const t0 = performance.now(), res = await fetch(ASSET + name + '.glb?v=' + VER); if (!res.ok) throw new Error('item model ' + res.status + ' ' + name);
-        const buf = await res.arrayBuffer(), g = await loader.parseAsync(buf, ASSET), m = unpack(name, g); await loadLabels(m);
+        const buf = await res.arrayBuffer(); await after('ronnie'); const g = await loader.parseAsync(buf, ASSET), m = unpack(name, g); await loadLabels(m);
         stats.loads++; stats.bytes += buf.byteLength; stats.ms += performance.now() - t0; READY.set(name, m);
         const w = WAIT.get(name); WAIT.delete(name); LOST.delete(name); if (w) for (const f of w) { try { f(); } catch (e) { console.warn('newitems', e); } }
         return m; }
@@ -237,16 +238,20 @@ function foodMaterial(model, label, type, display = false) {
   //  lamps goes pale with all of it)
   // (tone: and how much of its picture's light they keep)
   const I = display && Object.values(ITEMS).find(I => I.food === model.name) || {}, uSpec = { value: I.spec ?? 1 };
-  const m = new THREE.MeshStandardMaterial({ map: (label && model.labels && model.labels[label]) || model.map, vertexColors: true, roughness: 0.8, metalness: 0 });
-  m.color.setScalar(I.tone ?? 1);
-  const inside = insideMap(type, model);      // (a bite's cut face: inside.js; its uv is 2..3 across)
-  m.onBeforeCompile = (sh) => { foodPatch(sh); sh.uniforms.uSpec = uSpec; sh.uniforms.insideMap = { value: inside || model.map }; sh.fragmentShader = 'uniform sampler2D insideMap;\nuniform float uSpec;\n' + sh.fragmentShader
+  const m = foodLook((label && model.labels && model.labels[label]) || model.map, insideMap(type, model) || model.map, uSpec);      // (insideMap: a bite's cut face, inside.js; its uv is 2..3 across)
+  m.color.setScalar(I.tone ?? 1); m.name = 'new food ' + model.name;
+  FOOD_MATS.set(key, m); return m;
+}
+function foodLook(map, inside, uSpec) {
+  const m = new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: 0.8, metalness: 0 });
+  m.onBeforeCompile = (sh) => { foodPatch(sh); sh.uniforms.uSpec = uSpec; sh.uniforms.insideMap = { value: inside }; sh.fragmentShader = 'uniform sampler2D insideMap;\nuniform float uSpec;\n' + sh.fragmentShader
     .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.directSpecular *= uSpec; reflectedLight.indirectSpecular *= uSpec;')
     .replace('#include <map_fragment>', `float nIn = 0.0;\n#ifdef USE_MAP\nnIn = step(abs(vMapUv.x - ${NULL_UV[0].toFixed(7)}) + abs(vMapUv.y - ${NULL_UV[1].toFixed(7)}), 0.0002);\ndiffuseColor.rgb *= vMapUv.x > 1.5 ? texture2D(insideMap, vec2(vMapUv.x - 2.0, vMapUv.y)).rgb : mix(texture2D(map, vMapUv).rgb, vec3(1.0), nIn);\n#endif`)
     .replace('#include <color_fragment>', '#if defined( USE_COLOR )\ndiffuseColor.rgb *= mix(vec3(1.0), vColor, nIn);\n#endif'); };
-  m.customProgramCacheKey = () => 'food-surface-map-inside'; m.userData.keep = true; m.userData.newFood = true; m.name = 'new food ' + model.name;
-  FOOD_MATS.set(key, m); return m;
+  m.customProgramCacheKey = () => 'food-surface-map-inside'; m.userData.keep = true; m.userData.newFood = true; return m;
 }
+// what the new food's drawn in, wearing whatever pictures it's given: for a renderer to have its shader before any of it's here (the title's Ronnie)
+export const foodStand = (map, inside) => NEW_ON ? foodLook(map, inside, { value: 1 }) : null;
 
 // and the food's models a game before it fetched are let go of too (foods.js restFood), but not one a place shows in its
 // displays or its mess: fetched again when there's food about

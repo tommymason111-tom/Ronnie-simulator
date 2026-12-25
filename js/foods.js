@@ -891,8 +891,17 @@ const hiOf = (type) => closeUp(type, () => solidHi(solidOnly(HIALL[type](), type
 // a piece that's already part of the food, starting from the biggest.
 export const foodStats = {};
 // these foods' close-up shapes made ahead, with turns in between (breath.js): a place loading puts dozens down one after another
-export async function foodsReady(types) { for (const type of new Set(types)) { if (!HIALL[type] || hiCache[type] || hiGone.has(type)) continue;
-  if (turnUp()) await breath(); const g = HIALL[type](); if (turnUp()) await breath(); const s = solidOnly(g, type); if (turnUp()) await breath(); const w = sealSolid(s); if (turnUp()) await breath(); if (!hiCache[type]) hiCache[type] = shareCorners(w); } }
+export async function foodsReady(types) { for (const type of new Set(types)) if (HIALL[type]) await shapeSoon(type, type, HIALL[type]); }
+async function shapeSoon(k, type, make, done) { const w0 = hiGone.get(k); if (hiCache[k] || w0 && w0.deref()) return;
+  if (turnUp()) await breath(); const g = make(); if (turnUp()) await breath(); const s = solidOnly(g, type); if (turnUp()) await breath(); const w = sealSolid(s); if (turnUp()) await breath(); if (hiCache[k]) return; hiCache[k] = shareCorners(w); if (done) done(hiCache[k]); }
+// an item for somewhere that has only a few and can wait for them (the title's Ronnie): made once its new model's in, a bit at a time. The
+// old shapes, 100 to 300 ms a food, are only worked out if the model can't be had: an Item makes them first and nobody ever sees them
+// (still: is it wanted yet? asked after each wait. null: it isn't)
+export async function itemSoon(type, v = 0, still = async () => true) {
+  let lost = false; if (NEW_ON) await new Promise(r => { if (!whenReady(type, v, r, () => { lost = true; r(); })) r(); }); if (!await still()) return null;
+  const nf = NEW_ON && !lost && HIALL[type] ? newFood(type, true) : null; if (nf) await shapeSoon('~' + type, type, nf.geo, g => { g.userData.newModel = type; }); else if (HIALL[type]) await foodsReady([type]);
+  await breath(); if (!await still()) return null; const it = new Item(type, v); if (lost) it.asIs(); return it;
+}
 function solidOnly(geo, name) {
   const pos = geo.attributes.position, n = pos.count, idx = geo.index ? geo.index.array : null, T = idx ? idx.length / 3 : n / 3, P = pos.array;
   // vertices at the same spot are the same vertex; triangles sharing one are the same piece
@@ -928,9 +937,9 @@ function gridTouches({ first, next }, P, vs) {
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) { const f = first.get(nearCell(cx + a, cy + b, cz + c)); if (f === undefined) continue;
       for (let j = f; j >= 0; j = next[j]) { const dx = P[j * 3] - x, dy = P[j * 3 + 1] - y, dz = P[j * 3 + 2] - z; if (dx * dx + dy * dy + dz * dz < NEAR * NEAR) return true; } } }
   return false; }
-// (a loose piece put down on the nearest of the food's points (every step-th of them))
+// (a loose piece put down on the nearest of the food's points (every step-th of them). Too far one way already: not looked at any further, the same answer)
 function movedOn(P, vs, kept, step) { let bd = Infinity, bi = -1, bj = -1;
-  for (let k = 0; k < vs.length; k++) { const i = vs[k], x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; for (let m = 0; m < kept.length; m += step) { const j = kept[m], ax = P[j * 3] - x, ay = P[j * 3 + 1] - y, az = P[j * 3 + 2] - z, d = ax * ax + ay * ay + az * az; if (d < bd) { bd = d; bi = i; bj = j; } } }
+  for (let k = 0; k < vs.length; k++) { const i = vs[k], x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; for (let m = 0; m < kept.length; m += step) { const j = kept[m], ax = P[j * 3] - x, d1 = ax * ax; if (d1 >= bd) continue; const ay = P[j * 3 + 1] - y, d2 = d1 + ay * ay; if (d2 >= bd) continue; const az = P[j * 3 + 2] - z, d = d2 + az * az; if (d < bd) { bd = d; bi = i; bj = j; } } }
   if (bi < 0) return false; const dx = P[bj * 3] - P[bi * 3], dy = P[bj * 3 + 1] - P[bi * 3 + 1], dz = P[bj * 3 + 2] - P[bi * 3 + 2], L = Math.sqrt(bd), f = L > 0 ? Math.max(0, (L - 0.0008) / L) : 0;
   for (let k = 0; k < vs.length; k++) { const i = vs[k] * 3; P[i] += dx * f; P[i + 1] += dy * f; P[i + 2] += dz * f; } return true; }
 // make every food's shapes now (one kind per call), in quiet moments (main.js), so the first burger of the game doesn't
@@ -1110,6 +1119,7 @@ export class Item {
   newModel() { if (!NEW_ON) return; const m = this.obj.children[0]; this.obj.userData.nk = m && m.userData.newModel ? '~new' : '';
     const n = this.waits = (this.waits | 0) + 1; this.waiting = false; if (this.obj.userData.nk) return;
     if (whenReady(this.type, this.variant, () => { if (n !== this.waits) return; if (HIALL[this.type]) refar(this.type); this.remodel(); }, () => { if (n !== this.waits) return; this.waiting = false; if (m) m.visible = true; if (this.onModel) this.onModel(); })) { this.waiting = true; if (m) m.visible = false; } }
+  asIs() { this.waits++; this.waiting = false; const m = this.obj.children[0]; if (m) m.visible = true; }      // (its new model's been asked for and can't be had: the old one, now)
   get pos() { return this.obj.position; }
   get eatFraction() { return this.bitesLeft / this.def.bites; }
 }
