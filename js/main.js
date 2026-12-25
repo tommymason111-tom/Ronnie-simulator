@@ -129,7 +129,7 @@ window.__memNet = (room, place) => {
   const out = { heap: Math.round(heap), geo: m ? m.geometries : 0, tex: m ? m.textures : 0, prog, games: MEMNET.games, places: MEMNET.places.size, limbo: limboSize(), blank: REVIVED.blank, blanks: [...REVIVED.names], why: '' };
   if (!MEMNET.games) return out;      // (never before the first game)
   if (!MEMNET.base && m) MEMNET.base = { geo: m.geometries - (kept ? KEPT.P.geos.size : 0), tex: m.textures - (kept ? KEPT.P.texs.size : 0), prog, heap: heap ? Math.max(heap, MEMNET.low ? Math.min(MEMNET.low, now) : now) : 0 };      // (as it was after the first game: what every game after it should come back to)
-  const b = MEMNET.base, budget = room ? 1250 : 1100; if (kept) { out.geo -= KEPT.P.geos.size; out.tex -= KEPT.P.texs.size; if (cap < 8) cap = 8; }      // (an iPhone started its page again before every game after the first: it was a second PLACE going on top of the first that closed it)
+  const b = MEMNET.base, budget = room ? 1250 : 1100; if (kept) { out.geo -= KEPT.P.geos.size; out.tex -= KEPT.P.texs.size; if (cap < 4) cap = 4; }      // (an iPhone started its page again before every game after the first: it was a second PLACE going on top of the first that closed it. In the same place, kept: before every fifth)
   if (MEMNET.games >= cap) out.why = MEMNET.games + ' games on this page';
   else if (heap && heap > budget / 2) out.why = 'memory ' + out.heap + 'MB';
   else if (heap && b && b.heap && heap - b.heap > 250) out.why = 'memory up ' + Math.round(heap - b.heap) + 'MB';

@@ -17,7 +17,8 @@
 
 ## Where it stands (25 December, 08:55 UTC)
 - Live: 2.31.512 (4G first game, S&D memory), 2.31.513 (ROCKET SALAD 1:1), 2.31.514 (its pictures).
-- Being made: the made place kept between games, then made ahead behind the lobby (claude/trophies); the ~80MB S&D still holds after free roam, and sealSolid in small turns (claude/snd-held).
+- 2.31.516: the made place kept between games (an iPhone: 4 games on one page in the same place, then the page starts fresh; it was 1). The menus hold about 200 MB more until the place goes (4 minutes, another place, 30 s away, short of memory).
+- Being made: the picked place made ahead behind the lobby (claude/trophies); the ~80MB S&D still holds after free roam, and sealSolid in small turns (claude/snd-held).
 - Seen, not done: 3 to 5 of GUN CAMOS's pictures (cheese on xbow, rpg, flamer, scotch; darkmatter on ketchup, brown) differ from what GitHub's machines draw, on 2.31.512 too: remake with tools/weapons/camopics.mjs, or find why it varies. tests/howto.test.mjs now and then looks before the place pictures are drawn.
 - Failing on live too, not the game: `sizes` (the dev line-up's size 1 measures 6 m wide), `castgone`/`onecopy` on WebKit (they need Chromium's own tools), `tommyhands` ketchup.
 - Next for memory: `js/howto.js`'s pictures hold about 20 MB of canvases through every game.
