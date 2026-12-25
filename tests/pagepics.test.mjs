@@ -3,11 +3,12 @@
 //   menus   a first visit on a phone's 4G, 6 s on the title, then the lobby, GAMES, a game's card, the LOCKER, MATES, PROFILE, CHARACTER, the emotes, who's here, the MAP
 //   camos   the same, then GUN CAMOS, the next camo, ONE GUN, another, TROPHIES, HOW TO PLAY, FRIENDS
 //   sides   5-A-SIDE's sides, the first thing on show in the game: everybody's face
+//   letgo   a game starting lets go of them all (everybody's face stays), and they're got again back in the lobby
 //   made    GUN CAMOS's pictures are files (js/camopics.js, tools/weapons/camopics.mjs): drawn live they're still the same, every camo on every gun, and every pattern
 // A picture somebody adds to a page belongs in js/lobbyui.js picList(), or its own module's ahead(). ROOT_DIR= another copy of the game; WAIT= ms on the title
 import { launch, sleep, checker } from './lib/game.mjs';
 import { realServer, slow4g } from './lib/realserver.mjs';
-const PARTS = (process.env.PARTS || 'menus,camos,sides,made').split(','), WAIT = +(process.env.WAIT || (process.env.CI ? 12000 : 6000));      // (GitHub's machines take twice as long over everything)
+const PARTS = (process.env.PARTS || 'menus,camos,sides,letgo,made').split(','), WAIT = +(process.env.WAIT || (process.env.CI ? 12000 : 6000));      // (GitHub's machines take twice as long over everything)
 const act = (a) => `{ const b = document.querySelector('#lob [data-a="${a}"]'); if (b) b.click(); else { const [k, ...v] = '${a}'.split(':'); LobbyUI.act[k](...v); } }`, tap = (q, i = 0) => `document.querySelectorAll('${q}')[${i}].click()`;
 // name ('': only on the way there), the tap, something the page can't be without, how many pictures at least
 const MENUS = [['the lobby', tap('.playbtn'), '#lob .pg.home', 12], ['GAMES', act('tab:games'), '#lob .g2 img', 8], ['SEARCH & DESTROY\'s card', act('mode:snd'), '#lob .whr canvas', 10], ['', act('close')], ['LOCKER', act('tab:squad'), '#lob .heads img', 15], ['the locker, somebody else', act('who:joe'), '#lob .spin', 15],
@@ -53,6 +54,14 @@ export default async function () {
       const p = await open('?go=1&place=cage&mode=fives', false, null, (p) => p.route('**/portraits/**', async (q) => { await sleep(400); await q.continue().catch(() => {}); }));      // (the faces as slow to come as on a phone; the rest of the game at once)
       await p.waitForFunction(() => document.body && document.body.classList.contains('ready') && window.RS, null, { timeout: 60000, polling: 50 }); await p.evaluate(() => { const b = document.querySelector('#play-flat'); if (b) b.click(); }); await p.waitForFunction(() => [...document.querySelectorAll('#fv .fv-c img')].some(e => e.checkVisibility() && e.getClientRects().length), null, { timeout: 60000, polling: 'raf' });
       const r = await p.evaluate(() => window.__pagePics('', '#fv .fv-c')); C.ok(r.up && r.n >= 16 && !r.miss.length, `5-A-SIDE's sides: ${r.miss.length} of ${r.n} pictures not there in its first frame: ${r.miss.slice(0, 6).join(', ')}`); await p.context().close();
+    }
+    if (PARTS.includes('letgo')) {
+      const p = await open('', false); await titled(p); const held = () => p.evaluate(async () => { const f = (await import('/js/camopics.js')).held(); return [LobbyUI.held, f.files, f.big]; }), till = async (f, most = 30000) => { const t0 = Date.now(); let h; do { h = await held(); if (f(h)) break; await sleep(200); } while (Date.now() - t0 < most); return h; }, full = (h) => h[0] > 70 && h[1] === 19 && h[2] >= 4;
+      const a = await till(full); C.ok(full(a), `on the title: not everything's been got: ${a.join(', ')} (the menus' pictures, the camos' files, those unpacked)`);
+      await p.evaluate(tap('.playbtn')); await sleep(900); await p.evaluate(() => { MenuCore.setPick('cage', 'fives'); LobbyUI.act.start(); }); await p.waitForFunction(() => window.RS && RS.director && !document.documentElement.classList.contains('lob-on'), null, { timeout: 60000, polling: 100 });
+      const g = await till(h => h[0] <= 16 && !h[1], 4000); C.ok(g[0] <= 16 && !g[1] && !g[2], `a game's on and the menus' pictures are still held: ${g.join(', ')}`);
+      await p.waitForFunction(() => document.body.classList.contains('playing') || (window.LoadInk && !window.LoadInk.on), null, { timeout: 60000, polling: 200 }); await sleep(1500); await p.evaluate(() => window.__gameExit('lobby')); await p.waitForFunction(() => document.documentElement.classList.contains('lob-on'), null, { timeout: 30000, polling: 100 });
+      const c = await till(full); C.ok(full(c), `back in the lobby: they weren't got again: ${c.join(', ')}`); console.log(`   pagepics letgo: ${a.join(', ')} on the title; ${g.join(', ')} in a game; ${c.join(', ')} back in the lobby`); await p.context().close();
     }
     if (PARTS.includes('made')) {
       const p = await open('', false, () => { window.__camoLive = 1; }); await titled(p); await sleep(1500); await p.evaluate(() => { document.querySelector('.playbtn').click(); LobbyUI.act.go('camo'); });
