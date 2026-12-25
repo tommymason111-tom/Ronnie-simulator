@@ -543,7 +543,7 @@
   let last = '';
   function follow() {
     const s = C.screen(), want = PAGE[s], on = live() && !!want && !C.gone(), moved = s !== last; last = s;
-    if (on !== S.on) { S.on = on; lob.hidden = !on; root.classList.toggle('lob-on', on); if (!on) { drop3(); turn++; S.pg = S.plc = ''; S.swap = 0; untown(); S.ov = null; pgs._pg = ''; pgs.innerHTML = ovs.innerHTML = ''; ppl.clear(); hushAll(); spots = null; S.seen = new Set(); return; } S.away = false; if (!HELD.size) fetchPages();      /* (back from a game, or straight here: they're got again) */ size(1); const d = $('#lob-bring'); if (d) d.remove(); }
+    if (on !== S.on) { S.on = on; lob.hidden = !on; root.classList.toggle('lob-on', on); if (!on) { drop3(); turn++; S.pg = S.plc = ''; S.swap = 0; untown(); S.ov = null; pgs._pg = ''; pgs.innerHTML = ovs.innerHTML = ''; ppl.clear(); hushAll(); spots = null; S.seen = new Set(); return; } S.away = false; if (!got) fetchPages();      /* (back from a game, or straight here: they're got again) */ size(1); const d = $('#lob-bring'); if (d) d.remove(); }
     if (!on || own) return;
     if (!moved && S.pg) return;
     C.fixPick(); const keepOv = S.ov && S.ov.t === 'invite' && s === 'room' ? S.ov : null; S.pg = want; S.ov = keepOv; S.dance = S.emo = false;
@@ -657,7 +657,7 @@
   // a page's picture is then only a matter of putting it up. A game starting lets go of them (away, below); back from it, they come out of the browser's own store.
   // A new page's pictures go in this list, or in its own module's ahead()
   const HELD = new Map(), holdPic = (src) => { let e = HELD.get(src); if (!e) { const im = new Image(); e = { im }; HELD.set(src, e); e.p = new Promise(r => { im.onload = () => r(true); im.onerror = () => { HELD.delete(src); r(false); }; im.src = src; }); } return e.p; };
-  let getting = null; const off = () => C.gone() || C.going(), camoMod = () => (MOD.camo ? Promise.resolve(MOD.camo) : import('./camopage.js').then(M => (MOD.camo = M))), trophyMod = () => (MOD.trophies ? Promise.resolve(MOD.trophies) : import('./trophypage.js').then(M => (MOD.trophies = M)));
+  let getting = null, got = false; const off = () => C.gone() || C.going(), camoMod = () => (MOD.camo ? Promise.resolve(MOD.camo) : import('./camopage.js').then(M => (MOD.camo = M))), trophyMod = () => (MOD.trophies ? Promise.resolve(MOD.trophies) : import('./trophypage.js').then(M => (MOD.trophies = M)));
   function picList() {
     const c = C.char(), ids = [c, ...SQ.map(q => q.id).filter(q => q !== c)], pls = [streetPl(), ...C.places().map(p => p.id).filter(p => p !== streetPl())], str = (p) => [u('sk_' + p), u((S.wide ? 'wd_' : 'st_') + p)], now = 'm_' + C.cardOf(C.pick().mode), f = F();
     return [...str(pls[0]), u('s_' + c), u(now), face(c), u('icons'), u('wall2'), ...SQ.map(q => wide(q.id)), ...Object.keys(D.GAMES).map(k => u('m_' + k)), ...['stage', 'podium', 'rail', 'set_bar', 'chalk'].map(u), u('t_' + c), ...(f && f.faces ? [f.faces()[0]] : []),
@@ -665,7 +665,7 @@
   }
   const many = async (L, n) => { let i = 0; const one = async () => { while (i < L.length && !off()) { const k = L[i++]; await (typeof k === 'string' ? holdPic(k) : Promise.resolve(k()).catch(() => {})); } }; await Promise.all(Array.from({ length: n }, one)); };
   const fetchPages = () => getting || (getting = (async () => {
-    if (off() || !live()) return; const f = F(), M = camoMod().then(M => M.ahead().then(() => M)).catch(() => null), T = trophyMod().then(M => M.artIn().then(() => M)).catch(() => null);      // (the two pages with files of their own)
+    if (off() || !live()) return; got = true; const f = F(), M = camoMod().then(M => M.ahead().then(() => M)).catch(() => null), T = trophyMod().then(M => M.artIn().then(() => M)).catch(() => null);      // (the two pages with files of their own)
     await many(picList(), 10); if (off()) return;
     // (then whoever you are in 3D, for the lobby, the camos' sheets, the one it opens on first, and everybody's face for FRIENDS. Meanwhile, once he's in and moving: the trophies' pictures
     // are drawn, and the first pages' unpacked, and everything that's a background (an <img> says for itself that it's to be unpacked with its page), one at a time)
@@ -673,7 +673,8 @@
       const L = picList(), backs = L.filter(k => typeof k === 'string' && /home\/(icons|wall2|rail|chalk|brush|pubsign|chain2|life_|t_)/.test(k)); for (const k of new Set([...L.slice(0, 28), ...backs])) { if (off()) return; const e = HELD.get(k); if (e && e.im.decode) await e.im.decode().catch(() => {}); } })().catch(() => {});
     const K = await M; if (K && !off()) await many(K.files(), 6); await many(f && f.faces ? f.faces().map(x => () => holdPic(x)) : [], 6); if (K && !off()) await K.near(3); await made;
   })().catch((e) => console.warn('pages', e)).then(() => { getting = null; if (off()) letGo(); }));
-  const letGo = () => { for (const e of HELD.values()) e.im.onload = e.im.onerror = null; HELD.clear(); for (const M of Object.values(MOD)) M.letGo(); };
+  const letGo = () => { got = false; const keep = new Set(SQ.map(q => face(q.id))); for (const [k, e] of HELD) if (!keep.has(k)) { e.im.onload = e.im.onerror = null; HELD.delete(k); }      // (everybody's face stays, 8 KB each: a game's own screens have them too)
+    for (const M of Object.values(MOD)) M.letGo(); };
   // where Ronnie goes on the title: centred between the logo and PLAY, as big as fits, his food in a ring round him (ronnieHero.js layout)
   function heroLayout() {
     const bx = $('.herobox'), W = (bx && bx.clientWidth) || innerWidth, H = (bx && bx.clientHeight) || innerHeight, l = $('#logo'), side = W > H && H <= 520, a = side ? 8 : l.offsetTop + l.offsetHeight + 10, mb = pb.offsetParent, b = side ? H - 8 : (mb && mb.offsetHeight ? mb.offsetTop + pb.offsetTop : H - 90) - 6;
