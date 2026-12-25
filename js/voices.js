@@ -30,19 +30,19 @@ export function cleanLine(text) { const c = String(text).replace(/[^\p{L}\p{N}\p
 // a line's decoded only when it's said, which takes a few milliseconds), the last few decoded kept for repeats
 let MAN = {}, loaded = false;
 const RAW = new Map(), DEC = new Map(), DEC_MAX = 16;
-const ready = fetch('./assets/voices/manifest.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(j => { MAN = j || {}; loaded = true; after('the title', 'the pages').then(preload); });      // (js/ahead.js: whose turn it is)
+const ready = fetch('./assets/voices/manifest.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(j => { MAN = j || {}; loaded = true; after('the title', 'the pages', 'the people').then(preload); });      // (js/ahead.js: whose turn it is)
 const has = (who, h) => !!(MAN[who] && MAN[who].lines && MAN[who].lines.includes(h));
 const clipURL = (who, h) => `./assets/voices/${who}/${h}.mp3?v=${(MAN[who] && MAN[who].v) || 1}`;
 // (5-a-side's commentary, 1 MB of it, isn't fetched with the rest: only when somebody goes in (js/fives/index.js))
 const fivesLines = () => new Set(Object.values(FIVES).flat().map(t => lineHash(cleanLine(t))));
-export const fetchFives = () => ready.then(() => { const L = fivesLines(); fetchAll(((MAN.narrator && MAN.narrator.lines) || []).filter(h => L.has(h)).map(h => ['narrator', h])); });
+export const fetchFives = () => ready.then(() => after('the people')).then(() => { const L = fivesLines(); fetchAll(((MAN.narrator && MAN.narrator.lines) || []).filter(h => L.has(h)).map(h => ['narrator', h])); });
 function preload() {
   const todo = [], later = fivesLines(); for (const who of VOICED) for (const h of (MAN[who] && MAN[who].lines) || []) if (who !== 'narrator' || !later.has(h)) todo.push([who, h]);
   fetchAll(todo);
   songBuf(); for (const h of (MAN.ronnie && MAN.ronnie.retch) || []) retchFetch(h);      // (his retches: a few little clips, below)
 }
 function fetchAll(todo) {
-  let i = 0; const next = () => { if (i >= todo.length) return; const [who, h] = todo[i++], k = who + '/' + h;
+  let i = 0; const next = async () => { await after('the people'); if (i >= todo.length) return; const [who, h] = todo[i++], k = who + '/' + h;      // (a game's people first, when one begins: main.js)
     if (RAW.has(k)) return next(); fetch(clipURL(who, h)).then(r => r.ok ? r.arrayBuffer() : null).then(ab => { if (ab) RAW.set(k, ab); }).catch(() => {}).then(next); };
   for (let n = 0; n < 4; n++) next();      // (four at a time)
 }

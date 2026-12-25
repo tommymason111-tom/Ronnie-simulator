@@ -35,6 +35,7 @@ const FIRST = {};
 export function goFirst(who, most = 4000) { let end; const p = new Promise(r => { end = () => { if (FIRST[who] === p) delete FIRST[who]; r(); }; }); p.end = end; if (FIRST[who]) FIRST[who].end(); FIRST[who] = p; setTimeout(end, most); return end; }
 export const isIn = (who) => { if (FIRST[who]) FIRST[who].end(); };      // (said from somewhere else than where it was begun)
 export const nobodyFirst = () => { for (const who in FIRST) FIRST[who].end(); };
-export const after = (...who) => Promise.all(who.map(w => FIRST[w]));
+// (looked at again each time: one lot begun again as the last of the same name ends, a game picked on the menus and then played say, is waited for too)
+export async function after(...who) { for (let w; (w = who.map(k => FIRST[k]).filter(Boolean)).length;) await Promise.all(w); }
 // (a page opening on its title, which index.html knows before anything's loaded: these two are in the queue from the start. Their longest is a line that's stuck altogether)
 if (typeof window !== 'undefined' && window.__straight === false) { goFirst('the title', 45000); goFirst('the pages', 90000); }

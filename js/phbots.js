@@ -12,6 +12,7 @@
 // who's left. The developer test room's fake players count as people.
 import * as THREE from 'three';
 import { SQUAD } from './squad.js';
+import { soonest } from './latecomers.js';
 import { roomNum } from './roomopts.js';
 
 export const FILL = 6;
@@ -35,7 +36,7 @@ export class PhBots {
     const want = Math.max(0, FILL - humans.length);
     while (this.list.length > want) { const b = this.list.pop(); this.st.delete(b.id); this.dropPuppet(b.id); }
     const taken = new Set([...humans.map(p => p.char), ...this.list.map(b => b.char)]);
-    const pool = shuffle(Object.keys(SQUAD).filter(c => !SQUAD[c].playerOnly && !/^p\d+$/.test(c) && !taken.has(c)));
+    const pool = soonest(Object.keys(SQUAD).filter(c => !SQUAD[c].playerOnly && !/^p\d+$/.test(c) && !taken.has(c)));
     while (this.list.length < want) { const ch = pool.shift() || 'tommy', nm = (SQUAD[ch] && SQUAD[ch].name) || 'Tommy';
       this.list.push({ id: 'phb' + (this.n++), name: '\uE027 ' + nm.toUpperCase(), char: ch, bot: 1 }); }
     return this.list.slice();

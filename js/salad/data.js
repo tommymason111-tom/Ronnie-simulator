@@ -40,3 +40,6 @@ export const LEVELS = [
 ];
 export const OPTS = { mins: 3, level: 1, gold: true, goalT: 5 };      // (goalT: how long a goal's cheered and shown again, s)
 export const POINTS = { goal: 100, assist: 50, save: 50, shot: 20, touch: 2, demo: 25 };
+
+// how tight it turns, one over the radius (m): tight when it's slow, wide when it's quick
+export const bend = (v) => { v /= 0.88; return v < 5 ? 0.69 - 0.0584 * v : v < 10 ? 0.561 - 0.0326 * v : v < 15 ? 0.43 - 0.0195 * v : v < 17.5 ? 0.3025 - 0.011 * v : 0.18 - 0.004 * v; };

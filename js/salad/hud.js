@@ -1,0 +1,97 @@
+// ROCKET SALAD: everything on the page (docs/salad.md): the score and clock, the stick, BOOST with the tank round it, JUMP, SLIDE, the horn
+// and the camera, the words that pop up, the garage and full time. It wears 5-a-side's clothes (css/fives.css: the same #fv, so the page
+// treats the two alike: js/main.js layout) with css/salad.css for what's its own. The page is only written to when something's changed.
+import { loadCss as fivesCss, nameOf, COL } from '../fives/hud.js';
+import { glyph, padMenu } from '../fives/pad.js';
+import { CARS, carOf, LEVELS } from './data.js';
+import { picture } from './cars.js';
+export { nameOf, COL };
+const ic = (k) => (window.Icons ? window.Icons.svg(k) : ''), esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const mmss = (s) => { s = Math.max(0, Math.ceil(s - 0.001)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+// everybody's car, a picture each made ahead (tools/salad): fetched as the mode is and kept, so they're there before the garage is
+let PICS = null; export function loadPics() { return PICS || (PICS = new Map(Object.keys(CARS).map(id => [id, picture(id, 300, 200)]))); }
+export const pic = (id) => (loadPics().get(id) || loadPics().get('ronnie')).src;
+export const picsIn = (ms = 1200) => Promise.race([Promise.all([...loadPics().values()].map(i => (i.decode ? i.decode() : Promise.resolve()).catch(() => {}))), new Promise(r => setTimeout(r, ms))]);
+const im = (id, x = '') => `<img src="${pic(id)}" alt="" decoding="sync" draggable="false"${x}>`;
+const KEYS = { jump: 'SPACE', boost: 'SHIFT', slide: 'CTRL', cam: 'C', horn: 'H' }, PADK = { jump: 'a', boost: 'b', slide: 'x', cam: 'y', horn: 'l1' };
+let css = null;
+export function loadCss() { return css || (css = Promise.all([fivesCss(), new Promise((r) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.id = 'sb-css'; l.href = './css/salad.css?v=' + (window.GAME_BUILD || ''); l.onload = l.onerror = r; document.head.appendChild(l); setTimeout(r, 3000); })])); }
+
+// o: { down(k), up(k), stick(x, y), act(name, value), blip(go) }
+export function makeHud(o) {
+  const el = document.createElement('div'); el.id = 'fv'; el.className = 'sb'; const B = (k, icon, label, x = '') => `<div class="fv-b ${k}" data-k="${k}" role="button" aria-label="${label}">${x}<span>${ic(icon)}</span><b>${label}</b><kbd></kbd></div>`;
+  el.innerHTML = `<div class="fv-top" id="fv-score"><span class="nm a"><i></i><b></b></span><em class="a">0</em><time><b>0:00</b><small></small></time><em class="b">0</em><span class="nm b"><b></b><i></i></span></div>
+<div class="fv-msg" aria-live="polite"><b></b><small></small></div><div class="fv-cap"><span></span></div><div class="sb-at"><i></i></div><div class="fv-sw"></div><div class="fv-zone"></div><div class="fv-stick"><i></i></div>
+<div class="fv-btns">${B('horn', 'speaker', 'HORN')}${B('cam', 'eye', 'TOMATO')}${B('slide', 'car', 'SLIDE')}${B('boost', 'fire', 'BOOST', '<svg class="tk" viewBox="0 0 100 100"><circle class="k" cx="50" cy="50" r="44" pathLength="100"/><circle class="f" cx="50" cy="50" r="44" pathLength="100"/></svg>')}${B('jump', 'up', 'JUMP')}</div><div class="fv-hint"></div><div class="fv-scr" hidden></div>`;
+  document.body.appendChild(el); const $ = (q) => el.querySelector(q), $$ = (q) => [...el.querySelectorAll(q)];
+  const E = { a: $('.fv-top em.a'), b: $('.fv-top em.b'), na: $('.nm.a b'), nb: $('.nm.b b'), clk: $('time b'), hf: $('time small'), msg: $('.fv-msg'), mb: $('.fv-msg b'), ms: $('.fv-msg small'), cap: $('.fv-cap'), at: $('.sb-at'), zone: $('.fv-zone'), st: $('.fv-stick'), kn: $('.fv-stick i'), sw: $('.fv-sw'), hint: $('.fv-hint'), scr: $('.fv-scr'), tank: $('.tk .f') }, BT = Object.fromEntries($$('.fv-b').map(b => [b.dataset.k, b]));
+  const was = {}, set = (k, v, f) => { if (was[k] === v) return; was[k] = v; f(v); }, off = [], on = (t, e, f, x) => { t.addEventListener(e, f, x); off.push(() => t.removeEventListener(e, f, x)); };
+  let VW = innerWidth, VH = innerHeight, dead = false, safe = 0; const size = () => { VW = innerWidth; VH = innerHeight; safe = Math.max(0, (parseFloat(getComputedStyle($('.fv-top')).top) || 10) - 10); el.classList.toggle('wide', VW > VH); el.classList.toggle('low', VH < 480); rest(); hits = null; }; on(window, 'resize', size); on(window, 'orientationchange', () => setTimeout(() => dead || size(), 200));
+  const touchy = () => el.classList.contains('tch'), setTouch = (v) => { if (touchy() !== v) el.classList.toggle('tch', v); };
+  setTouch(!!(window.matchMedia && matchMedia('(pointer: coarse)').matches) || (navigator.maxTouchPoints > 0 && 'ontouchstart' in window));
+
+  // ---- the stick: it comes up where your left thumb lands, and follows it if it goes further than it reaches
+  const R = 46; let sid = null, ox = 0, oy = 0; const at = (x, y) => { E.st.style.transform = `translate(${x}px, ${y}px)`; };
+  function rest() { if (sid !== null) return; at(Math.max(66, VW * 0.12), VH - (VW > VH ? 84 : Math.min(96, VH * 0.15))); E.kn.style.transform = ''; E.st.classList.remove('on'); }
+  const mv = (e) => { if (e.pointerId !== sid) return; let x = e.clientX - ox, y = e.clientY - oy; const d = Math.hypot(x, y); if (d > R) { x *= R / d; y *= R / d; } E.kn.style.transform = `translate(${x}px, ${y}px)`; const z = (v) => (Math.abs(v) < 0.12 ? 0 : Math.sign(v) * (Math.abs(v) - 0.12) / 0.88); o.stick(z(x / R), z(-y / R)); };
+  const sup = (e) => { if (e && e.pointerId !== sid) return; sid = null; o.stick(0, 0); rest(); };
+  on(E.zone, 'pointerdown', (e) => { e.preventDefault(); if (sid !== null) return; setTouch(true); sid = e.pointerId; try { E.zone.setPointerCapture(sid); } catch (x) {} ox = e.clientX; oy = e.clientY; at(Math.max(56, ox), Math.min(VH - 56, VH > VW ? Math.max(VH * 0.7 + 56, oy) : oy)); E.st.classList.add('on'); mv(e); }); on(E.zone, 'pointermove', mv); for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) on(E.zone, k, sup);
+
+  // ---- the buttons. A thumb that's down on one and slides over JUMP presses that too (and keeps the first): BOOST and JUMP with the one thumb
+  const held = new Map(); let hits = null; const over = (x, y) => { if (!hits) hits = ['jump', 'boost', 'slide'].map(k => { const r = BT[k].getBoundingClientRect(); return { k, x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2 + 3 }; }); const h = hits.find(q => (x - q.x) ** 2 + (y - q.y) ** 2 < q.r * q.r); return h ? h.k : ''; };
+  const press = (k, d) => { const b = BT[k]; if (b) b.classList.toggle('dn', d); }, dn = (k) => { press(k, true); o.down(k); }, upp = (k) => { press(k, false); o.up(k); };
+  for (const [k, b] of Object.entries(BT)) {
+    on(b, 'pointerdown', (e) => { e.preventDefault(); if (e.pointerType === 'touch') setTouch(true); try { b.setPointerCapture(e.pointerId); } catch (x) {} held.set(e.pointerId, { k, two: '' }); dn(k); });
+    on(b, 'pointermove', (e) => { const h = held.get(e.pointerId); if (!h || (h.k !== 'boost' && h.k !== 'jump')) return; const w = over(e.clientX, e.clientY), t = w && w !== h.k ? w : ''; if (t === h.two || (!w && !h.two)) return; if (h.two) upp(h.two); h.two = t; if (t) dn(t); });
+    const up = (e) => { const h = held.get(e.pointerId); if (!h || h.k !== k) return; held.delete(e.pointerId); if (h.two) upp(h.two); upp(k); }; for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) on(b, n, up); }
+  function drop() { for (const h of held.values()) { if (h.two) upp(h.two); upp(h.k); } held.clear(); for (const k in BT) press(k, false); if (sid !== null) sup(); }
+  on(el, 'contextmenu', (e) => e.preventDefault()); on(E.sw, 'pointerdown', (e) => { e.preventDefault(); o.act('skip'); });
+
+  // ---- the full screens. Every button on them says what it does in data-a ("name" or "name:value")
+  on(E.scr, 'click', (e) => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const a = b.dataset.a, i = a.indexOf(':'); o.blip(b.classList.contains('go')); o.act(i < 0 ? a : a.slice(0, i), i < 0 ? null : a.slice(i + 1)); });
+  let scr = '', shownAt = 0, spot = ''; E.scr.addEventListener('focusin', (e) => { spot = e.target.dataset.a || ''; });
+  const focusFirst = () => { const b = E.scr.querySelector('.go:not(:disabled)') || E.scr.querySelector('[data-a]'); if (b) b.focus({ preventScroll: true }); };
+  const show = (k, html) => { const w = k && k === scr ? spot : '', y = k === scr ? E.scr.scrollTop : 0; if (k !== scr) shownAt = performance.now(); scr = k; E.scr.hidden = !k; el.dataset.scr = k; document.body.classList.toggle('fives-scr', !!k); if (k) { E.scr.className = 'fv-scr s-' + k; E.scr.innerHTML = html; E.scr.scrollTop = y; if (el.classList.contains('pad')) { const b = w && E.scr.querySelector(`[data-a="${CSS.escape(w)}"]:not(:disabled)`); if (b) b.focus({ preventScroll: true }); else focusFirst(); } } else E.scr.innerHTML = ''; if (document.body.classList.contains('mpon') && window.__layoutHud) window.__layoutHud(); };
+  const seg = (k, vals, cur, x = '') => `<div class="seg ${x}">${vals.map(([v, t]) => `<button type="button" class="${String(v) === String(cur) ? 'on' : ''}" aria-pressed="${String(v) === String(cur)}" data-a="opt:${k}=${v}">${t}</button>`).join('')}</div>`;
+  const row = (q, s) => `<div class="cr1${q.me ? ' me' : ''}"><span class="pc">${im(q.id)}</span><b>${esc(q.name)}</b>${s ? `<em>${q.points}</em>` : ''}</div>`, side = (L, s, pts) => `<div class="sd ${s ? 'b' : 'a'}"><h2>${s ? 'BLUES' : 'ORANGES'}</h2>${L.map(q => row(q, pts)).join('')}</div>`;
+
+  const H = { el, get scr() { return scr; }, press, touchy, drop,
+    names(a, b) { set('na', a, (v) => { E.na.textContent = v; E.na.classList.toggle('lng', v.length > 9); }); set('nb', b, (v) => { E.nb.textContent = v; E.nb.classList.toggle('lng', v.length > 9); }); },
+    score(a, b) { set('a', a, (v) => { E.a.textContent = v; bump(E.a); }); set('b', b, (v) => { E.b.textContent = v; bump(E.b); }); },
+    clock(left, gold) { set('c', gold ? 'GOLD' : mmss(left), (v) => { E.clk.textContent = v; }); set('h', gold ? 'NEXT GOAL' : '', (v) => { E.hf.textContent = v; }); set('lt', gold || left <= 20, (v) => E.clk.classList.toggle('late', !!v)); },
+    // the tank, 0 to 100, and whether you're on it
+    boost(v, burn, sup) { set('bo', Math.round(v), (n) => { E.tank.style.strokeDasharray = n + ' 200'; BT.boost.children[2].textContent = n; BT.boost.classList.toggle('out', n < 1); }); set('bu', !!burn, (b) => BT.boost.classList.toggle('on', b)); set('su', !!sup, (b) => BT.boost.classList.toggle('sup', b)); },
+    looking(ball) { set('cam', !!ball, (v) => { BT.cam.children[1].textContent = v ? 'TOMATO' : 'AHEAD'; BT.cam.classList.toggle('on', v); }); },
+    // which way the tomato is when it isn't on the screen: an arrow at the edge, on the side it's on. (a: -1 left, 1 right, 0 it's in sight)
+    arrow(a) { set('ar', a, (v) => { E.at.className = 'sb-at' + (v ? v < 0 ? ' on l' : ' on r' : ''); }); },
+    // 'play' the buttons, 'watch' none (a tap skips), '' nothing at all
+    mode(m, hint = '') { set('mode', m, (v) => { el.dataset.m = v; hits = null; if (!v) E.msg.classList.remove('on'); if (v !== 'play') drop(); }); set('hint', hint, (v) => { E.hint.innerHTML = v; }); },
+    pad(kind) { set('pad', kind || '', (v) => { el.classList.toggle('pad', !!v); for (const k in BT) { const n = BT[k].lastChild; n.textContent = v ? glyph(PADK[k], v) : KEYS[k]; n.className = v ? 'p-' + PADK[k] : ''; } }); },
+    msg(big, small = '', cls = '', secs = 1.6, pri = 1) { if (E.msg._t > performance.now() && pri < E.msg._p) return; E.msg._p = pri; E.msg._t = performance.now() + secs * 1000; E.mb.textContent = big; E.msg.style.setProperty('--n', Math.max(5, big.length)); E.ms.innerHTML = small; E.msg.className = 'fv-msg ' + cls; requestAnimationFrame(() => { E.msg.classList.add('on'); }); clearTimeout(E.msg._o); E.msg._o = setTimeout(() => E.msg.classList.remove('on'), secs * 1000); },
+    cap(t, secs = 3) { E.cap.firstChild.textContent = t; E.cap.classList.toggle('on', !!t); clearTimeout(E.cap._o); if (t) E.cap._o = setTimeout(() => E.cap.classList.remove('on'), secs * 1000); },
+    // ---- the garage: your car, whose you're having, how many, how good, how long. s: { id, o: { n, level, mins } }
+    garage(s) { const c = carOf(s.id); show('gar', `<div class="hd"><button type="button" class="bk" data-a="back" aria-label="Back">${ic('back')}</button><h1>ROCKET SALAD</h1><span class="bk"></span></div>
+<div class="car" style="--p:${c.c[0]}"><div class="pc">${im(s.id)}</div><div class="wd"><small>${esc(nameOf(s.id))}'S</small><h2>${esc(c.name)}</h2><p>${esc(c.joke)}</p></div></div>
+<div class="cg">${Object.keys(CARS).map(id => `<button type="button" class="cc${id === s.id ? ' sel' : ''}" data-a="car:${id}" aria-label="${esc(nameOf(id))}, ${esc(carOf(id).name)}" aria-pressed="${id === s.id}"><span class="pc">${im(id)}</span><b>${esc(nameOf(id))}</b></button>`).join('')}</div>
+<div class="ls"><div class="rw"><span><b>A SIDE</b></span>${seg('n', [1, 2, 3, 4, 5].map(n => [n, n]), s.o.n)}</div><div class="rw"><span><b>MINUTES</b></span>${seg('mins', [[2, 2], [3, 3], [5, 5]], s.o.mins)}</div><div class="rw"><span><b>THE OTHERS</b></span>${seg('level', LEVELS.map((l, i) => [i, l.name]), s.o.level, 'v')}</div></div>
+<div class="ft"><button type="button" class="go" data-a="go">DRIVE</button></div>`); },
+    wait(t, sub) { show('wait', `<div class="bx">${ic('car')}<h1>${esc(t)}</h1><p>${esc(sub)}</p></div>`); },
+    // full time. s: { title, score, sides: [[{ id, name, points, me }]], mvp: { id, name, why }, btns: [[act, text, cls]], wait }
+    full(s) { show('full', `<div class="hd"><h1>${esc(s.title)}</h1></div><div class="bg"><span>ORANGES</span><b style="--c:${COL[0]}">${s.score[0]}</b><i>–</i><b style="--c:${COL[1]}">${s.score[1]}</b><span>BLUES</span></div>
+<div class="mm"><span class="pc">${im(s.mvp.id)}</span><div><small>DRIVER OF THE MATCH</small><b>${esc(s.mvp.name)}</b><p>${esc(s.mvp.why)}</p></div></div><div class="two">${side(s.sides[0], 0, true)}${side(s.sides[1], 1, true)}</div>
+<div class="ft"><div class="gos">${s.btns.map(([a, t, c]) => `<button type="button" class="${c || ''}" data-a="${a}">${t}</button>`).join('')}</div>${s.wait ? `<p>${esc(s.wait)}</p>` : ''}</div>`); },
+    hide() { if (scr) show(''); },
+    nav(k) { if (!scr || (k === 'a' && performance.now() - shownAt < 450)) return; const b = E.scr.querySelector('.bk[data-a]'); padMenu(E.scr, k, () => { if (b) b.click(); }, '.go'); },
+    // IN A ROOM (main.js layout asks, a few times a second): CHAT and VOICE are always up in the corner, a screen's heading keeps out of their way, and what people type goes
+    // over the stick on an upright phone, down the left on a wide one, or over a screen's own buttons: as many of the newest lines as fit
+    corner(log, gap) {
+      const box = (e) => { if (!e || !e.checkVisibility || !e.checkVisibility({ visibilityProperty: true })) return null; const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2 ? r : null; }, id = (i) => box(document.getElementById(i)), hd = scr && box(E.scr.querySelector('.hd'));
+      let left = 1e4; for (const i of ['menu-btn', 'chat-btn', 'vc-bar']) { const r = id(i); if (r) left = Math.min(left, r.left); } set('cor', !!hd && left < 1e4, (v) => el.classList.toggle('corner', v)); set('row', hd && left < 1e4 ? Math.max(0, Math.round((VW > VH && VH >= 480 ? VW : hd.right) - left + 8)) : 0, (v) => el.style.setProperty('--row', v + 'px'));
+      if (!log.children.length) return; const wide = VW > VH, sl = Math.max(10, safe), vl = id('vc-list'); let l = sl, t = 0, b = 0, w = VW - sl * 2, up = true;
+      if (!scr) { const s = box(E.st), k = box($('.fv-btns')); if (wide) { up = false; const q = box($('.fv-top')); t = Math.max(q ? q.bottom + gap : 58, vl ? vl.bottom + gap : 0); b = Math.min(s ? s.top : 1e4, VH * 0.83) - gap; w = VW * 0.28 - 10; } else { b = Math.min(s ? s.top : 1e4, k ? k.top : 1e4, VH * 0.83) - gap; t = VH * 0.7; } }
+      else if (scr === 'wait') { const q = box(E.scr.querySelector('.bx')); t = q ? q.bottom + 10 : VH * 0.7; b = VH - 12; } else { const f = box(E.scr.querySelector('.ft')); if (f) { b = f.top - gap; l = f.left; w = f.width; for (const c of E.scr.querySelectorAll('.cr1, .rw, .cc')) { const r = box(c); if (r && r.left < f.right && r.right > f.left) t = Math.max(t, r.bottom + gap); } } }
+      const Y = log.style; Y.left = l + 'px'; Y.maxWidth = w + 'px'; Y.top = t + 'px'; const fits = () => log.offsetHeight <= b - t + 1; while (log.children.length > 1 && !fits()) log.firstChild.remove(); const ok = fits(); Y.visibility = ok ? '' : 'hidden'; if (ok && up) Y.top = Math.round(b - log.offsetHeight) + 'px'; },
+    dispose() { window.__fvHud = null; const l = document.getElementById('chat-log'); if (l) l.style.maxWidth = ''; dead = true; for (const f of off) f(); clearTimeout(E.msg._o); clearTimeout(E.cap._o); el.remove(); document.body.classList.remove('fives-scr'); } };
+  function bump(e) { e.classList.remove('bp'); requestAnimationFrame(() => e.classList.add('bp')); }
+  size(); H.pad(''); H.mode(''); H.looking(true); window.__fvHud = H; return H;
+}

@@ -1,6 +1,6 @@
 // ROCKET SALAD: THE BOTS (docs/salad.md). What somebody with nobody at the wheel does: looks where the tomato's going to be (m.path), and whose it is; goes round
 // behind it and through it at their goal, or stays back, or fills up. What comes out is what a person would press: { x, y, gas, boost, jump, slide }. No three.js, no page
-import { LEVELS } from './data.js';
+import { LEVELS, bend } from './data.js';
 const { abs, min, max, sqrt, atan2, PI, sign } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), hyp = (a, b) => sqrt(a * a + b * b), wrap = (a) => { while (a > PI) a -= 2 * PI; while (a < -PI) a += 2 * PI; return a; };
 const W = 32, L = 41, BR = 1.05, GW = 7.4, GO = 13;      // (sim.js BOWL, DRIVE: said again here, or each would need the other first)
 
@@ -17,12 +17,13 @@ function look(m, c) {
   const me = cost(c); let r = 0, back = 0; for (const d of mates) if (d !== c) { if (cost(d) < me - (d.slot < c.slot ? 0 : 0.01)) r++; if (A * d.z < A * c.z) back++; } if (r && m.rnd() > lv.wits + 0.25) r = 0;
   const danger = m.in === -A && m.inT < 3.2; B.job = r === 0 ? 0 : danger && r === 1 ? 0 : r; B.last = back === 0; B.danger = danger; B.t = lv.think * (0.75 + m.rnd() * 0.5);
   // after boost? Not if it's theirs to get, and not from miles off
-  B.pad = -1; if (c.boost < (B.job ? 60 : 18) && !danger && m.rnd() < lv.boost + 0.2) { let bd = B.job ? 26 : 9; m.pads.forEach((p, i) => { if (p.t > 0.6) return; const d = hyp(p.x - c.x, p.z - c.z) * (p.big ? 0.55 : 1) + (A * (p.z - b.z) > 2 ? 9 : 0) + abs(wrap(atan2(p.x - c.x, p.z - c.z) - atan2(c.f[0], c.f[2]))) * 2.2; if (d < bd) { bd = d; B.pad = i; } }); }
+  B.pad = -1; if (c.boost < (B.job ? 60 : 18) && !danger && m.rnd() < 0.8) { let bd = B.job ? 26 : 5; m.pads.forEach((p, i) => { if (p.t > 0.6) return; const d = hyp(p.x - c.x, p.z - c.z) * (p.big ? 0.55 : 1) + (A * (p.z - b.z) > 2 ? 9 : 0) + abs(wrap(atan2(p.x - c.x, p.z - c.z) - atan2(c.f[0], c.f[2]))) * 2.2; if (d < bd) { bd = d; B.pad = i; } }); }
 }
 
 const OUT = { x: 0, y: 0, gas: 0, boost: 0, jump: 0, slide: 0 };
 // steer at a spot: how fast it wants to be going there, and whether it'll use boost for it
-function steer(c, x, z, want, lv, boost) { const I = OUT, a = wrap(atan2(x - c.x, z - c.z) - atan2(c.f[0], c.f[2])), v = c.vx * c.f[0] + c.vz * c.f[2], d = hyp(x - c.x, z - c.z); I.x = clamp(-a * 3.2, -1, 1); I.y = 0; I.jump = 0; I.slide = abs(a) > 1.5 && abs(v) > 6 && d > 4 ? 1 : 0; const tight = abs(a) > 0.9 && d < 7 ? 6.5 : 99, w = min(want * lv.top, tight); I.gas = v < w - 0.5 ? 1 : v > w + 2.5 ? -1 : 0; I.boost = boost && c.boost > 0 && abs(a) < 0.22 && v < w - 1.5 && v < 19.5 && c.on ? 1 : 0; return a; }
+function steer(c, x, z, want, lv, boost) { const I = OUT, a = wrap(atan2(x - c.x, z - c.z) - atan2(c.f[0], c.f[2])), v = c.vx * c.f[0] + c.vz * c.f[2], d = hyp(x - c.x, z - c.z); I.x = clamp(-a * 3.2, -1, 1); I.y = 0; I.jump = 0; I.slide = abs(a) > 1.5 && abs(v) > 6 && d > 4 ? 1 : 0; const k = (abs(a) > 1.5 ? 2 : 2 * Math.sin(abs(a))) / max(1, d); let tight = 20; while (tight > 4 && bend(tight) < k * 1.12) tight -= 1; const w = min(want, 99) * (want > 90 ? 1 : lv.top) > tight ? tight : want * lv.top;      // (tight: as quick as it can go and still get round to it)
+  I.gas = v < w - 0.5 ? 1 : v > w + 2.5 ? -1 : 0; I.boost = boost && c.boost > 0 && abs(a) < 0.22 && v < w - 1.5 && v < 19.5 && c.on ? 1 : 0; return a; }
 
 export function drive(m, c) {
   const lv = m.level[c.side] || LEVELS[1], A = m.way(c.side), b = m.ball, B = c.bot || (c.bot = { t: 0, i: -1, job: 0, pad: -1, ex: 0, ez: 0, offT: 0, last: false, hop: 0, two: 0, danger: false, stuck: 0 }), I = OUT; I.x = I.y = I.gas = I.boost = I.jump = I.slide = 0;
@@ -42,9 +43,9 @@ export function drive(m, c) {
     if (deep) { gx = sign(bx || c.x || 1) * W * 0.8; gz = A * min(L, A * bz + 30); }      // (their own end: away up the side, never across the middle)
     let ux = gx - bx, uz = gz - bz; const l = hyp(ux, uz) || 1; ux /= l; uz /= l; const e = hyp(bx - c.x, bz - c.z), al = ((bx - c.x) * ux + (bz - c.z) * uz) / (e || 1);
     let r = al > 0.86 ? 0.55 : clamp(1.2 + (0.86 - al) * 4.4, 1.2, min(7, e * 0.6 + 1.6)), tx = bx - ux * r, tz = bz - uz * r; if (wrong) { const s = sign((c.x - bx) || 1); if (e < 14) { tx = bx + s * 3.4; tz = bz - A * 5.5; } else { tx = bx + s * 2; tz = bz - A * 7; } }      // (the wrong side of it: round it, not through it)
-    tx += B.ex * close * 0.8; tz += B.ez * close * 0.5; tx = clamp(tx, -W + 1, W - 1); const lim = abs(tx) < GW - 0.8 ? L + 2 : L - 0.8; tz = clamp(tz, -lim, lim); const go = hyp(tx - c.x, tz - c.z), want = t > 0.15 && !wrong ? clamp(go / max(0.12, t - 0.05) * 1.06, 6, 99) : 99, a = steer(c, tx, tz, al > 0.6 || B.danger ? max(want, B.danger ? 99 : 9) : want, lv, (lv.boost > m.t % 1 || B.danger) && (want > GO || B.danger));
+    tx += B.ex * close * 0.8; tz += B.ez * close * 0.5; tx = clamp(tx, -W + 1, W - 1); const lim = abs(tx) < GW - 0.8 ? L + 2 : L - 0.8; tz = clamp(tz, -lim, lim); const go = hyp(tx - c.x, tz - c.z), want = t > 0.15 && !wrong && e > 3 ? clamp(go / max(0.12, t - 0.12) * 1.1, 9, 99) : 99, a = steer(c, tx, tz, al > 0.6 || B.danger ? max(want, B.danger ? 99 : 9) : want, lv, (lv.boost > (m.t * 0.7 + c.slot * 0.37) % 1 || B.danger) && (want > GO || B.danger));
     // it's in front, and near enough: up at it if it's high, a flip through it if it's not
-    const ahead = abs(a) < 0.35 && al > 0.5 && !wrong, soon = d / max(4, v); if (ahead && by > BR + 0.75 && b.y > BR + 0.6 && by < BR + lv.air && t < 0.75 && e < 7.5 && t > 0.2) { I.jump = c.hj ? 0 : 1; B.hop = 1.1; B.two = by > BR + 1.5 || m.rnd() < lv.flip ? 1 : 0; B.high = by > BR + 1.2 ? 1 : 0; } else if (ahead && soon < 0.3 && d < 4 && b.y < BR + 0.9 && v > 5 && m.rnd() < lv.flip * 0.25) { I.jump = c.hj ? 0 : 1; B.hop = 0.7; B.two = 1; B.high = 0; }
+    const ahead = abs(a) < 0.35 && al > 0.5 && !wrong, soon = d / max(4, v); if (ahead && by > BR + 0.75 && b.y > BR + 0.6 && by < BR + lv.air && t < 0.75 && e < 7.5 && t > 0.2) { I.jump = c.hj ? 0 : 1; B.hop = 1.1; B.two = by > BR + 1.5 || m.rnd() < lv.flip ? 1 : 0; B.high = by > BR + 1.2 ? 1 : 0; } else if (ahead && abs(a) < 0.13 && al > 0.9 && d < 4.4 && d > 2.7 && b.y < BR + 0.35 && abs(b.vy) < 2 && v > 7 && abs(b.vx * c.f[2] - b.vz * c.f[0]) < 2.5 && m.rnd() < lv.flip * 0.12) { I.jump = c.hj ? 0 : 1; B.hop = 0.7; B.two = 1; B.high = 0; }
     return I;
   }
   if (B.pad >= 0) { const p = m.pads[B.pad]; if (p.t <= 0.4 && c.boost < 95) { steer(c, p.x, p.z, 99, lv, 0); return I; } B.pad = -1; }

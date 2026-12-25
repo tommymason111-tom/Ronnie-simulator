@@ -167,14 +167,15 @@
     const sk = K().sky(), w = ls().querySelector('.lswx'), f = ls().querySelector('.lsfog'); if (!w) return; const out = !!(sk.rain || sk.hail || sk.snow); w.style.display = out ? 'block' : 'none'; w.classList.toggle('snow', !!sk.snow); w.querySelector('b').style.display = sk.storm ? '' : 'none'; f.style.display = sk.fog ? 'block' : 'none';
   }
   // THE CAGE (5-A-SIDE): one picture (tools/home/cage.mjs), everybody in it, and somebody's keepy-uppies going on in front of them
-  function cage() {
-    clear(); enough(); const l = ls(), r = root(), up = innerHeight >= innerWidth, [w, h] = box(), W = up ? 1170 : 1920, H = up ? 2532 : 1200, s = Math.max(w / W, h / H), x0 = (w - W * s) / 2, y0 = (h - H * s) / 2; l.classList.add('ink'); l.dataset.inkic = 'ball'; l.dataset.mood = 'night'; l.style.setProperty('--inksky', 'linear-gradient(180deg, #050a24, #22388c 51%, #1f6a3c 51%, #12402f)');
-    const i = img(r, `./assets/home/${up ? 'ld' : 'lw'}_cage.webp`, null, null, null, null, 'lspic'); i.style.opacity = 0; whole(i).then(() => { i.style.opacity = ''; fadeIn(i, 140); }); const m = (up ? 402 : 279) * s, d = m * 0.25, bx = x0 + (up ? 700 : 1085) * s, by = y0 + (up ? 1930 : 975) * s, b = div(r, 'lsk', bx - d / 2, by - d, d, d); if (window.Icons) b.innerHTML = window.Icons.svg('ball'); b.style.fontSize = d + 'px'; const v = b.firstChild; if (v) v.style.cssText = `width:${d}px;height:${d}px;display:block`;
+  let whose = 'cage';
+  function cage(pl = whose) { whose = pl;
+    clear(); enough(); const l = ls(), r = root(), up = innerHeight >= innerWidth, [w, h] = box(), W = up ? 1170 : 1920, H = up ? 2532 : 1200, s = Math.max(w / W, h / H), x0 = (w - W * s) / 2, y0 = (h - H * s) / 2; l.classList.add('ink'); l.dataset.inkic = pl === 'bowl' ? 'car' : 'ball'; l.dataset.mood = 'night'; l.style.setProperty('--inksky', 'linear-gradient(180deg, #050a24, #22388c 51%, #1f6a3c 51%, #12402f)');
+    const i = img(r, `./assets/home/${up ? 'ld' : 'lw'}_${pl}.webp`, null, null, null, null, 'lspic'); i.style.opacity = 0; whole(i).then(() => { i.style.opacity = ''; fadeIn(i, 140); }); const m = (up ? 402 : 279) * s, d = m * 0.25, bx = x0 + (up ? 700 : 1085) * s, by = y0 + (up ? 1930 : 975) * s, b = div(r, 'lsk', bx - d / 2, by - d, d, d); if (pl === 'bowl') b.innerHTML = `<svg viewBox="-50 -50 100 100"><circle r="44" fill="#d8321e" stroke="#0a0b1f" stroke-width="6"/><circle cx="-15" cy="-14" r="15" fill="#fff" opacity=".3"/><path d="M0-30-30-38-11-20-18-2 0-14 18-2 11-20 30-38z" fill="#3f9a45" stroke="#0a0b1f" stroke-width="5" stroke-linejoin="round"/></svg>`; else if (window.Icons) b.innerHTML = window.Icons.svg('ball'); b.style.fontSize = d + 'px'; const v = b.firstChild; if (v) v.style.cssText = `width:${d}px;height:${d}px;display:block`;
     K().go(b, [{ transform: 'translate3d(0,0,0) rotate(0deg)' }, { transform: `translate3d(0,${-m * 0.95}px,0) rotate(170deg)` }], 520, { alt: true, ease: 'cubic-bezier(.2,.7,.4,1)' }); try { wx(); } catch (e) {} cageOn = true; return true;
   }
   let cageOn = false; addEventListener('resize', () => { if (cageOn) cage(); });
   function start(place) {
-    if (place === 'cage' && root() && !inVR()) { clearTimeout(warmT); return cage(); } cageOn = false;
+    if ((place === 'cage' || place === 'bowl') && root() && !inVR()) { clearTimeout(warmT); return cage(place); } cageOn = false;
     if (!PL[place] || !root()) return false; clearTimeout(warmT);
     const mood = moodFor(place); settle(place, mood); const J = make(place, mood); enough(); clear(J); try { localStorage.setItem('rs_lsmood', JSON.stringify({ ...moods(), [place]: mood })); } catch (e) {}
     on = { place, mood, J }; look(place, mood); try { wx(); } catch (e) {} street(J); if (J.done) act(J); return true;

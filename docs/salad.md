@@ -1,6 +1,6 @@
 # ROCKET SALAD: car football in THE SALAD BOWL (the owner, 2026-12-25)
 
-"I also want a game like rocket league to be recreated and re written in this gsme, again understand how it works and how it can be best written in this game. I want everyone to have their own car here too."
+The owner wanted car football of our own in the game, understood properly and written for this one, with everybody in their own car.
 
 Cars, a giant TOMATO, two goals, and a glass bowl you can drive up the sides of. 1 to 5 a side, bots fill the seats, three minutes, next goal wins if it's level. Our own name, art, cars, sounds and code: only how that kind of game *drives* is copied, from sizes and speeds other people have measured.
 
@@ -41,11 +41,12 @@ Cars, a giant TOMATO, two goals, and a glass bowl you can drive up the sides of.
 |---|---|---|---|
 | Steer | left stick, sideways | A D | left stick |
 | Go / back | goes by itself; pull the stick back to brake and reverse | W S | R2 / L2 |
-| Boost | hold BOOST | Shift | circle |
+| Boost | hold BOOST | Shift | circle, R1 |
 | Jump, and again, or flip | JUMP; again with the stick pushed | Space | X |
-| Slide round | hold SLIDE | Ctrl | square |
-| Look at the tomato, or ahead | tap the camera button | C | triangle |
-In the air the stick tips the car: pushed up its nose goes down, sideways it turns; with SLIDE held it rolls.
+| Slide round | hold SLIDE | Q, Ctrl | square |
+| Horn (does nothing) | HORN | H | L1 |
+| Look at the tomato, or ahead | tap TOMATO | C | triangle |
+On a phone a thumb slid from BOOST on to JUMP presses both. In the air the stick tips the car: pushed up its nose goes down, sideways it turns; with SLIDE held it rolls.
 
 ## How it's built
 | File | What |
@@ -55,9 +56,18 @@ In the air the stick tips the car: pushed up its nose goes down, sideways it tur
 | `js/salad/data.js` | Everybody's car, the pads, the levels, the options |
 | `js/salad/net.js` | The room: the host runs it, everybody else guesses ahead (as `js/fives/net.js`) |
 | `js/salad/index.js` | The mode: `ready`, `start`, `update(dt)`, `dispose`, wired in as 5-a-side is (`grep -n fives js/*.js`) |
-| `js/salad/view.js`, `cars.js`, `fx.js` | Cars, tomato, trails, splats, the camera |
+| `js/salad/view.js` | The frame: every car, the tomato, the names (one drawing), the camera, the goal again (6 s of it kept) |
+| `js/salad/cars.js`, `trail.js`, `packed.js` | The cars' own shapes and drivers, their boost trails, how their files are opened |
 | `js/salad/hud.js`, `css/salad.css`, `sound.js` | Score, clock, boost, buttons; engines, horns |
 | `js/levels/bowl.js`, `tools/salad/` | The place and the cars' shapes, made ahead with their light baked in |
+
+### The mode
+The game holds it in `director.fives`, as it does 5-a-side: the page, the pause screen and the frame treat both alike (`js/main.js` `saladOn`). On your own it opens on THE GARAGE: your car, how many a side, how long, how good the others are; what's picked is got ready behind the page, so DRIVE is instant.
+In a room there's no garage: everybody's in their own character's car. The host deals the seats (as even as they'll go), the squad's bots have the rest, and it's off once everybody's said they're there (`sbR`; 7 s at most). Room options: `sbn` (a side, at least), `sbmin`, `sblev` (`js/roomopts.js`).
+Messages: `sbHi` (hello), `sbS` (the match, from the host only), `sbN` (what you're pressing), `sbI` (who's in what, the host only), `sbR`, `sbH` (horn). The host's own `Match` is the real one; everybody else's runs on ahead and is eased back to it. If the host goes, the next one has the match from where it was.
+The camera (`view.js` chase) sits behind your car on the line from the tomato: against a wall it comes in and up instead of off to the side, and takes in more when the two are far apart up and down.
+The menu, map and loading-screen pictures: `node tools/home/bowl.mjs`, and `node tools/home/bowl.mjs cards`. The how-to pictures are drawn by `js/howto.js` `saladPic`.
+Tests: `saladsim` (the match, the net, no page), `saladui` (every screen at every size, the thumbs), `saladroom` (two phones in a room).
 
 ### The match's contract
 Metres, seconds, y up. x across (-32 to 32), z along (-41 to 41). Side 0 attacks -z, side 1 +z (as 5-a-side; the view turns round for side 1). A car's own axes: +z its nose, +y its roof, -x its right.

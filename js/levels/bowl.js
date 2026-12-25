@@ -22,7 +22,7 @@ const { W, L, H, GW, GH, GD, BR } = BOWL, FILES = ['bowl.bin', 'bowl.webp', 'gra
 export const SIDES = [0xff7a0a, 0x12a5ff];      // (side 0's orange and its half's +z; side 1's blue)
 let got = null, S = null; const off = () => S === null;      // (the files on their way; the place that's up, or null)
 const steps = []; const step = (k, f) => { const t = performance.now(), r = f(), ms = performance.now() - t; steps.push({ k, ms: +ms.toFixed(1) }); return r; };
-const files = () => got || (got = Promise.all([...FILES.map(f => load(f, MADE)), ready()]).catch(e => { got = null; throw e; }));
+const files = () => got /* (kept: only till the place is made from them, build() below) */ || (got = Promise.all([...FILES.map(f => load(f, MADE)), ready()]).catch(e => { got = null; throw e; }));
 
 // ---------------------------------------------------------------- the shaders
 const NOISE = `
