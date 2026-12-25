@@ -46,6 +46,8 @@ const errText = (j) => (j && j.error ? j.error.replace(/^./, c => c.toUpperCase(
 // ---- pictures: 'ink:<face>' (a squad ink face) or 'up:<n>' (their own photo, fetched once, kept for this visit)
 const picCache = new Map(); let picWant = new Set(), picT = 0;
 try { const mine = JSON.parse(LS.get('rs_mypicimg', 'null')); if (mine && mine.id) picCache.set(mine.id, mine); } catch (e) {}
+// (every face there is, yours first: fetched before the panel's opened, js/lobbyui.js picList)
+const faces = () => [...new Set([picSrc(S.me.pic, S.id, 'ronnie'), ...FACES.map(f => picSrc('ink:' + f))])].filter(u => u.startsWith('./'));
 function picSrc(pic, id, c) {
   if (typeof pic === 'string' && pic.startsWith('ink:') && FACES.includes(pic.slice(4))) return `./assets/portraits/ink/${pic.slice(4)}.webp${window.FACE_V || ''}`;
   if (typeof pic === 'string' && /^up:\d{1,6}$/.test(pic) && ID_RE.test(id || '')) { const h = picCache.get(id); if (h && h.v === pic) return h.img; picWant.add(id); clearTimeout(picT); picT = setTimeout(fetchPics, 50); }
@@ -54,7 +56,7 @@ function picSrc(pic, id, c) {
 async function fetchPics() { const ids = [...picWant].slice(0, 12); picWant = new Set([...picWant].slice(12)); if (!ids.length) return;
   const j = await call({ a: 'pics', ids }); if (j && j.pics) { let any = false; for (const [id, p] of Object.entries(j.pics)) if (p && typeof p.img === 'string' && /^data:image\/(webp|jpeg);base64,/.test(p.img)) { picCache.set(id, p); any = true; } if (any) { draw(true); try { window.dispatchEvent(new Event('rs-pics')); } catch (e) {} } }
   if (picWant.size) picT = setTimeout(fetchPics, 200); }
-const avatar = (p, cls = '') => `<img class="av ${cls}" src="${esc(picSrc(p.pic, p.id, p.c))}" alt="">`;
+const avatar = (p, cls = '') => `<img decoding="sync" class="av ${cls}" src="${esc(picSrc(p.pic, p.id, p.c))}" alt="">`;
 
 // ---- what you're doing (for your friends' lists)
 let SEL = null; if (window.ronnieMenu && window.ronnieMenu.then) window.ronnieMenu.then(s => { SEL = s; }).catch(() => {});
@@ -271,7 +273,7 @@ function profileHtml() {
   const cur = S.me.pic || '', next = S.me.next && S.me.next > Date.now() ? 'You can change it again ' + new Date(S.me.next).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' }) + '.' : 'You can change it once a day.';
   return `<div class="bk"><b>USERNAME</b><div class="rules">${S.me.u ? esc('@' + S.me.u) + ' · ' + next : 'Not picked yet.'}</div><div class="two"><button data-uname="1">${S.me.u ? 'CHANGE USERNAME' : 'PICK A USERNAME'}</button></div></div>
     <div class="bk"><b>YOUR PICTURE</b><div class="rules">A squad face, or your own photo (cut to a circle, kept small).</div>
-    <div class="faces">${FACES.map(f => `<button data-face="${f}" class="${cur === 'ink:' + f ? 'on' : ''}" aria-label="${f}"><img src="./assets/portraits/ink/${f}.webp${window.FACE_V || ''}" alt=""></button>`).join('')}</div>
+    <div class="faces">${FACES.map(f => `<button data-face="${f}" class="${cur === 'ink:' + f ? 'on' : ''}" aria-label="${f}"><img decoding="sync" src="./assets/portraits/ink/${f}.webp${window.FACE_V || ''}" alt=""></button>`).join('')}</div>
     <div class="two"><button class="go" data-upl="1">UPLOAD A PHOTO</button></div><input type="file" id="fr-file" accept="image/*" hidden></div>
     <div class="bk"><b>A NEW PHONE?</b><div class="rules">Type the same username on it and everything's there: your mates, scores, trophies and camos. No password, so be nice. This code does the same job, if you'd rather keep one.</div>
     <textarea id="fr-bk-out" rows="2" readonly>RSF-${myKey()}</textarea><div class="two"><button data-bkcopy="1">COPY BACKUP</button></div>
@@ -491,7 +493,7 @@ function settingsBtn() {
   b.addEventListener('click', () => { const x = document.getElementById('set-close'); if (x) x.click(); open('profile'); }); slot.append(b);
 }
 
-window.RSFriends = { rel, needName, bell: toggleNotes, code: () => S.id || '', state: S, open, close, hb, join, add, askName, hiInfo, fromHi, placeBell, notes, unread, shrinkPhoto,
+window.RSFriends = { faces, rel, needName, bell: toggleNotes, code: () => S.id || '', state: S, open, close, hb, join, add, askName, hiInfo, fromHi, placeBell, notes, unread, shrinkPhoto,
   api: (body) => call(body), picSrc };      // (api, picSrc: the leaderboards' PLAYER STATS, leaderboard.js)
 drawBtn(); settingsBtn();
 { const box = document.getElementById('room-players'); if (box) new MutationObserver(() => decorateLobby()).observe(box, { childList: true }); }

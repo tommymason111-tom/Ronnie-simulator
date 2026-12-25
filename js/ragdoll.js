@@ -38,7 +38,7 @@ import { holdsPre, holdsPost } from './grips.js';      // (things held in the ha
 import { skinTone } from './anatomy.js';      // (one skin tone head to toe: the arms' brought to the face's)
 import { handMesh } from './handmesh.js';      // (each character's own hands made fine enough to bend: joined fingers parted, joints spread)
 import { fetchHands } from './handdata.js';
-import { after } from './breath.js';
+import { after, goFirst } from './breath.js';
 import { fetchHands2, hands2, hands2On } from './hands2.js';      // (hands made again as one skin, behind a switch: Tommy first)
 import { remade } from './letgo.js';
 import { addLayers } from './layers.js';      // (a model in layers: its shirt and overshirt on the body's skeleton)      // (the finished hands, made beforehand)
@@ -198,7 +198,13 @@ function packPictures(gltf) {
     if (!m || Array.isArray(m) || !m.map) return;
     skinOf(gltf, m); phoneNormal(gltf, m.normalMap); } catch (e) { console.warn('pack pictures', e); }
 }
-export const preloadModels = (urls, each) => { let n = 0; return Promise.allSettled(urls.map(u => { const p = fetchModel(u); if (each) p.then(() => each(++n, urls.length), () => each(++n, urls.length)); return p; })); };      // (each: one more arrived, for the loading screen's pint)
+// everybody's, ahead of any game (each: one more's arrived, for the loading screen's pint). Not till the title's Ronnie and the menus' pictures are here (js/ahead.js),
+// and three at a time, so whoever's picked in the lobby meanwhile (fetchModel) comes soon; a game's begun: all of them at once
+export function preloadModels(urls, each) {
+  let n = 0; const L = urls.slice(), rush = goFirst('three at a time', 1e6), hurry = after('three at a time'); return new Promise((ok) => {
+    const get = (u) => { const got = () => { n++; if (each) each(n, urls.length); if (n === urls.length) { rush(); ok(); } }; return fetchModel(u).then(got, got); };
+    after('the title', 'the pages').then(() => { for (let i = 0; i < 3; i++) (async () => { while (L.length) await get(L.shift()); })(); hurry.then(() => { while (L.length) get(L.shift()); }); }); });
+}
 const legSide = (d) => d.name.includes('Leg') ? (d.name.endsWith('L') ? 1 : -1) : 0;
 
 // Bind pose (T-pose), measured from Tommy's model: metres, faces +Z, his left is +X.

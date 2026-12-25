@@ -31,8 +31,10 @@
   const plName = (id) => (C.PLACES.find(p => p.id === id) || {}).name || '', gm = (id) => C.MODES.find(m => m.id === id) || C.MODES[0], gmName = (id) => C.plain(gm(id).name);
   const num = (v) => Number(v || 0).toLocaleString('en-GB');
 
+  const MOD = {};      // (the pages with files of their own, js/camopage.js and js/trophypage.js, once they're here)
   // S: what's showing. pg the page, ov the pop-up, dance the emotes tray's open
   const S = { pg: '', ov: null, dance: false, who: C.char(), emo: false, spun: false, sure: '', flt: 'all', pick: null, want: null, tab: 'eatoff', join: '', w: 390, h: 844, z: 1, wide: false, low: false, on: false, iris: false, nw: false, plc: '', swap: 0, cut: 0, seen: new Set(), chatN: 0, draft: '' };
+  const whole = (h) => h.replace(/<img (?![^>]*decoding)/g, '<img decoding="sync" ');      // (a page's pictures are unpacked with it, never a frame after)
   const lob = document.createElement('div'); lob.id = 'lob'; lob.hidden = true;
   lob.innerHTML = '<div id="lob-pg"></div><div id="lob-ov"></div>'; document.body.appendChild(lob);
   const pgs = $('#lob-pg'), ovs = $('#lob-ov');
@@ -253,7 +255,7 @@
   function cards() { for (const c of $$('canvas[data-pl]', ovs)) try { window.__howto.drawArt(c, 'place', c.dataset.pl, { t: 1 }); } catch (e) {} }
   addEventListener('placecard', () => { if (S.ov && S.ov.t === 'mode') cards(); });      // (a map's picture has loaded, howto.js)
   function drawOv() {
-    keep(() => { const l = $('.lst, .gm', ovs), t = l ? l.scrollTop : 0, o = S.ov; ovs.innerHTML = o ? OV[o.t]() : '';
+    keep(() => { const l = $('.lst, .gm', ovs), t = l ? l.scrollTop : 0, o = S.ov; ovs.innerHTML = o ? whole(OV[o.t]()) : '';
       if (o && !o.nw) { ovs.firstChild.style.animation = 'none'; $$('.ov > *', ovs).forEach(e => { e.style.animation = 'none'; }); const n = $('.lst, .gm', ovs); if (n) n.scrollTop = t; }
       if (o) o.nw = 0; pgs.inert = !!o; });
     if (S.ov && S.ov.t === 'mode') cards();
@@ -262,18 +264,18 @@
   // makes the street, the people or the name of the game flash or move)
   const mark = (pg) => { for (const e of pg.children) e._h = e.outerHTML; return pg; };
   function patch() {
-    const now = $('.pg', pgs), t = document.createElement('template'), ours = (e) => !!e && (e === cv || e.id === 'lob-hi' || e.id === 'lob-was'); t.innerHTML = X[S.pg](); const neu = mark(t.content.firstElementChild), old = [...now.children].filter(e => !ours(e)), want = [...neu.children], same = want.map(n => { const i = old.findIndex(e => e && e._h === n._h); return i < 0 ? null : old.splice(i, 1)[0]; });
+    const now = $('.pg', pgs), t = document.createElement('template'), ours = (e) => !!e && (e === cv || e.id === 'lob-hi' || e.id === 'lob-was'); t.innerHTML = whole(X[S.pg]()); const neu = mark(t.content.firstElementChild), old = [...now.children].filter(e => !ours(e)), want = [...neu.children], same = want.map(n => { const i = old.findIndex(e => e && e._h === n._h); return i < 0 ? null : old.splice(i, 1)[0]; });
     now.classList.toggle('dancing', neu.classList.contains('dancing')); old.forEach(e => e.remove()); let at = now.firstElementChild; want.forEach((n, i) => { while (ours(at)) at = at.nextElementSibling; if (same[i]) at = same[i].nextElementSibling; else now.insertBefore(n, at); });
   }
   function draw(anim, all) {
     if (!S.on) return; const part = !anim && !all && /^(home|squad)$/.test(S.pg) && pgs._pg === S.pg; turn++; $$(':scope > :not(#lob-pg, #lob-ov, .toast, .town)', lob).forEach(e => e.remove());
     const sc = $('.sc', pgs), st = !anim && sc ? sc.scrollTop : 0, cs = $('.chips.sl', pgs), cl = !anim && cs ? cs.scrollLeft : 0;
     if (S.pg === 'room') S.chatN = C.roomChat.filter(c => !c.sys).length;
-    keep(() => { if (part) patch(); else { cv.remove(); pgs.innerHTML = X[S.pg](); mark($('.pg', pgs)); pgs._pg = S.pg; } });
+    keep(() => { if (part) patch(); else { cv.remove(); pgs.innerHTML = whole(X[S.pg]()); mark($('.pg', pgs)); pgs._pg = S.pg; } });
     const pg = $('.pg', pgs); if (anim && !calm) pg.classList.add(S.iris ? 'iris' : 'in'); S.iris = S.nw = false; drawOv();
     if (st) $('.sc', pgs).scrollTop = st; if (cl) $('.chips.sl', pgs).scrollLeft = cl;
     const ch = $('#lob-chat'); if (ch) ch.scrollTop = ch.scrollHeight;
-    { const e = S.pg === 'camo' ? $('#lob-camo') : S.pg === 'scores' && S.tab === 'trophies' ? $('#lob-lb') : null; if (e) (S.pg === 'camo' ? import('./camopage.js') : import('./trophypage.js')).then(M => M.show(e, { ic, face, people: SO, wide: S.wide, z: S.z, stage: lend3 })).catch(() => { e.innerHTML = `<div class="sla msg">Couldn't get that. Check your internet.</div>`; }); }
+    { const e = S.pg === 'camo' ? $('#lob-camo') : S.pg === 'scores' && S.tab === 'trophies' ? $('#lob-lb') : null; if (e) { const sorry = () => { e.innerHTML = `<div class="sla msg">Couldn't get that. Check your internet.</div>`; }, show = (M) => M.show(e, { ic, face, people: SO, wide: S.wide, z: S.z, stage: lend3 }).catch(sorry), M = MOD[S.pg === 'camo' ? 'camo' : 'trophies']; if (M) show(M); else (S.pg === 'camo' ? camoMod() : trophyMod()).then(show, sorry); } }      // (here already: up with the page, in its first picture)
     if (S.pg !== 'home') untown(); if (S.pg === 'home') { sync(!part); roll(); } else { hushAll(); spots = null; seatToast(); stage3(); } if (S.pg === 'scores') getBoard(S.tab); if (S.pg === 'pro') getStats();
   }
   // a notice ('Ben is in'). In the lobby it goes where there's room for it (js/lobbyfit.js): never over the game's name, a face, a
@@ -434,7 +436,7 @@
   const shutPl = (pl) => C.cardsFor(pl, C.room()).every(m => C.lockedCard(m.id, pl, C.room()));
   function showTown() {
     untown(); hushAll(); const guest = inRoom() && !boss(), e = town = document.createElement('div'), low = S.low, o = { w: S.w, h: S.h, at: goalPl(), places: C.places().map(p => ({ id: p.id, name: plName(p.id), locked: shutPl(p.id) })), pic: (id) => u('tn_' + id), guest, t: (low ? 46 : 62) + S.st, b: (guest ? (low ? 44 : 58) : low ? 12 : 20) + S.sb, l: 12 + S.ins[3], r: (low ? 66 : 12) + S.ins[1] };
-    e.className = 'town'; e.setAttribute('role', 'dialog'); e.setAttribute('aria-modal', 'true'); e.setAttribute('aria-label', 'Map'); e.innerHTML = `${window.LobbyTown.draw(o)}<h2>WHERE TO?</h2>${rb('cross', 'town:shut', 'Close the map')}${guest ? '<p>The host picks where you go</p>' : ''}`; e._plan = window.LobbyTown.plan(o); $$('.pad', e).forEach(i => { i.innerHTML = ic('lock'); });
+    e.className = 'town'; e.setAttribute('role', 'dialog'); e.setAttribute('aria-modal', 'true'); e.setAttribute('aria-label', 'Map'); e.innerHTML = `${whole(window.LobbyTown.draw(o))}<h2>WHERE TO?</h2>${rb('cross', 'town:shut', 'Close the map')}${guest ? '<p>The host picks where you go</p>' : ''}`; e._plan = window.LobbyTown.plan(o); $$('.pad', e).forEach(i => { i.innerHTML = ic('lock'); });
     e.addEventListener('pointerdown', (ev) => { if (van) { ev.preventDefault(); ev.stopPropagation(); van.skip(); } }, true); lob.append(e); $('.rb', e).focus({ preventScroll: true });
   }
   // the game you'd picked stays if it's played there; if not, it's that place's first, and the card and a notice say so
@@ -541,7 +543,7 @@
   let last = '';
   function follow() {
     const s = C.screen(), want = PAGE[s], on = live() && !!want && !C.gone(), moved = s !== last; last = s;
-    if (on !== S.on) { S.on = on; lob.hidden = !on; root.classList.toggle('lob-on', on); if (!on) { drop3(); turn++; S.pg = S.plc = ''; S.swap = 0; untown(); S.ov = null; pgs._pg = ''; pgs.innerHTML = ovs.innerHTML = ''; ppl.clear(); hushAll(); spots = null; S.seen = new Set(); return; } S.away = false; size(1); const d = $('#lob-bring'); if (d) d.remove(); }
+    if (on !== S.on) { S.on = on; lob.hidden = !on; root.classList.toggle('lob-on', on); if (!on) { drop3(); turn++; S.pg = S.plc = ''; S.swap = 0; untown(); S.ov = null; pgs._pg = ''; pgs.innerHTML = ovs.innerHTML = ''; ppl.clear(); hushAll(); spots = null; S.seen = new Set(); return; } S.away = false; if (!HELD.size) fetchPages();      /* (back from a game, or straight here: they're got again) */ size(1); const d = $('#lob-bring'); if (d) d.remove(); }
     if (!on || own) return;
     if (!moved && S.pg) return;
     C.fixPick(); const keepOv = S.ov && S.ov.t === 'invite' && s === 'room' ? S.ov : null; S.pg = want; S.ov = keepOv; S.dance = S.emo = false;
@@ -650,14 +652,26 @@
   $('.screen[data-s="title"]').addEventListener('touchmove', (e) => { if (live() && e.cancelable) e.preventDefault(); }, { passive: false });
   addEventListener('rs-screen', () => { if (live()) still(); }); document.addEventListener('focusout', () => setTimeout(() => { if (live() && !(document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName))) still(); }, 80));
 
-  // the lobby's pictures are fetched while you're on the title (the pub first), so it never opens on an empty street
-  const warm = () => setTimeout(async () => { if (C.gone()) return; const p = streetPl(), c = C.char(), L = ['sk_' + p, (S.wide ? 'wd_' : 'st_') + p, 's_' + c, 'm_' + C.cardOf(C.pick().mode)]; for (const k of L) { const i = new Image(); i.src = u(k); try { await i.decode(); } catch (e) {} } if (!C.gone() && !C.going()) mod3().then(M => M.ahead(c)).catch(() => {}); fetchAll(); }, 900);
-  // then every other picture of the menus (2 MB in all), a few at a time and out of the way of anything that's wanted now, and
-  // held on to: GAMES, the locker's faces and everybody's emotes are there the moment their page opens (the owner, 2026-12-24:
-  // the faces took 10 s to come)
-  const HELD = new Map(); async function fetchAll() { if (HELD.size) return; const c = C.char(), ids = [c, ...SQ.map(q => q.id).filter(q => q !== c)], L = [u('icons'), u('t_' + c), ...SQ.map(q => wide(q.id)), ...SQ.map(q => face(q.id)), u('wall2'), u('stage'), u('podium'), ...Object.keys(D.GAMES).map(k => u('m_' + k)), u('set_bar'), ...ids.map(q => u('s_' + q)), ...ids.map(q => u('t_' + q)), ...C.places().map(p => u('tn_' + p.id))].filter((x, i, a) => a.indexOf(x) === i);
-    let n = 0; const one = async () => { while (n < L.length && !C.gone() && !C.going()) { const src = L[n++], i = new Image(); try { i.fetchPriority = 'low'; } catch (e) {} HELD.set(src, i); await new Promise(r => { i.onload = i.onerror = r; i.src = src; }); } }; await Promise.all([one(), one(), one(), one()]); }
-  if (!/[?&]go=1/.test(location.search)) { if (document.readyState === 'complete') warm(); else addEventListener('load', warm, { once: true }); }
+  // EVERY PICTURE OF EVERY PAGE IS HERE BEFORE ITS PAGE IS OPENED (the owner, 2026-12-25: "should already be there when clicking on the page"). They're fetched while you're
+  // on the title, once his head's in (js/ahead.js: nothing else has the line meanwhile), the likeliest first and ten at a time, and held on to (HELD) while you're on the menus:
+  // a page's picture is then only a matter of putting it up. A game starting lets go of them (away, below); back from it, they come out of the browser's own store.
+  // A new page's pictures go in this list, or in its own module's ahead()
+  const HELD = new Map(), holdPic = (src) => { let e = HELD.get(src); if (!e) { const im = new Image(); e = { im }; HELD.set(src, e); e.p = new Promise(r => { im.onload = () => r(true); im.onerror = () => { HELD.delete(src); r(false); }; im.src = src; }); } return e.p; };
+  let getting = null; const off = () => C.gone() || C.going(), camoMod = () => (MOD.camo ? Promise.resolve(MOD.camo) : import('./camopage.js').then(M => (MOD.camo = M))), trophyMod = () => (MOD.trophies ? Promise.resolve(MOD.trophies) : import('./trophypage.js').then(M => (MOD.trophies = M)));
+  function picList() {
+    const c = C.char(), ids = [c, ...SQ.map(q => q.id).filter(q => q !== c)], pls = [streetPl(), ...C.places().map(p => p.id).filter(p => p !== streetPl())], str = (p) => [u('sk_' + p), u((S.wide ? 'wd_' : 'st_') + p)], now = 'm_' + C.cardOf(C.pick().mode), f = F();
+    return [...str(pls[0]), u('s_' + c), u(now), face(c), u('icons'), u('wall2'), ...SQ.map(q => wide(q.id)), ...Object.keys(D.GAMES).map(k => u('m_' + k)), ...['stage', 'podium', 'rail', 'set_bar', 'chalk'].map(u), u('t_' + c), ...(f && f.faces ? [f.faces()[0]] : []),
+      ...ids.map(face), ...pls.map(p => u('tn_' + p)), () => window.__howto.smallCards(), ...['cup1', 'cup2', 'cup3', 'pubsign', 'chain2', 'brush', 'life_dogs'].map(u), ...ids.map(q => u('s_' + q)), ...ids.map(q => u('t_' + q)), ...pls.slice(1).flatMap(str)];
+  }
+  const many = async (L, n) => { let i = 0; const one = async () => { while (i < L.length && !off()) { const k = L[i++]; await (typeof k === 'string' ? holdPic(k) : Promise.resolve(k()).catch(() => {})); } }; await Promise.all(Array.from({ length: n }, one)); };
+  const fetchPages = () => getting || (getting = (async () => {
+    if (off() || !live()) return; await many(picList(), 10); if (off()) return; const f = F();
+    // (then what they're made of: whoever you are, in 3D for the lobby, and the two pages with files of their own. The camos' sheets, the one it opens on first)
+    const three = mod3().then(M => M.ahead(C.char())).catch(() => {}), T = trophyMod().catch(() => null), M = await camoMod().catch(() => null); if (M && !off()) { await M.ahead().catch(() => {}); await many(M.files(), 6); } if (f && f.faces) await many(f.faces().map(x => () => holdPic(x)), 6); if (off()) return;
+    // (and with nothing left to fetch: the trophies' pictures drawn, and the first pages' unpacked, and everything that's a background (an <img> says for itself that it's to be unpacked with its page), one at a time, once he's in and moving)
+    const { after } = await import('./breath.js'); await after('ronnie', 'his food'); const L = picList(), backs = L.filter(k => typeof k === 'string' && /home\/(icons|wall2|rail|chalk|brush|pubsign|chain2|life_|t_)/.test(k)); for (const k of new Set([...L.slice(0, 28), ...backs])) { if (off()) return; const e = HELD.get(k); if (e && e.im.decode) await e.im.decode().catch(() => {}); } const Y = await T; if (Y && !off()) await Y.ahead(off).catch(() => {});
+  })().catch((e) => console.warn('pages', e)).then(() => { getting = null; if (off()) letGo(); }));
+  const letGo = () => { for (const e of HELD.values()) e.im.onload = e.im.onerror = null; HELD.clear(); for (const M of Object.values(MOD)) M.letGo(); };
   // where Ronnie goes on the title: centred between the logo and PLAY, as big as fits, his food in a ring round him (ronnieHero.js layout)
   function heroLayout() {
     const bx = $('.herobox'), W = (bx && bx.clientWidth) || innerWidth, H = (bx && bx.clientHeight) || innerHeight, l = $('#logo'), side = W > H && H <= 520, a = side ? 8 : l.offsetTop + l.offsetHeight + 10, mb = pb.offsetParent, b = side ? H - 8 : (mb && mb.offsetHeight ? mb.offsetTop + pb.offsetTop : H - 90) - 6;
@@ -679,7 +693,7 @@
     // (a game that ended while the phone had it closed: said over the home page as soon as that's up, menu.js sayEnded)
     ended(t) { S.ended = String(t || ''); let n = 0; const up = () => { if (S.on && S.pg === 'home') open('ended'); else if (++n < 40) setTimeout(up, 100); }; up(); },
     stage: () => stage3(),
-    away() { S.away = true; drop3(); },      // (a game's loading: menu.js go)
+    fetchPages, away() { S.away = true; drop3(); letGo(); },      // (a game's loading: menu.js go)
     // the phone's BACK: true if there was something here to shut or go back from
     back() { const st = $('#settings'); if (st && !st.hidden) { click('#set-close'); return true; } const lb = $('#lb-modal .close'); if (lb) { lb.click(); return true; } if (!S.on) return false; if (S.ov) { ACT.close(); return true; } if (S.pg !== 'home') { ACT.back(); return true; } return false; },
   };

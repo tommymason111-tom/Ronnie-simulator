@@ -15,7 +15,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { itemSoon } from './foods.js';
-import { breath, goFirst, turns } from './breath.js';
+import { breath, goFirst, isIn, turns } from './breath.js';
 import { settled } from './drawturns.js';
 import { onChip, offPage } from './roomlight.js';
 import { foodStand, specOf, ready } from './newitems.js';
@@ -131,7 +131,7 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
   let off = null; const offCanvas = () => off || (off = offPage());
   const oops = (e) => console.warn('his shaders', e); let line = standIns([mat, dark, tongueMat]).catch(oops); if (here && food) line = foodIn = line.then(() => standIns([food])).catch(oops); const early = line;      // (line: one after another)
 
-  const file = await new THREE.FileLoader().setResponseType('arraybuffer').loadAsync('./assets/ronnie_head.glb'), none = () => {}, over = left() ? none : goFirst('ronnie'), fed = left() ? none : goFirst('his food', 6000);      // (a game's begun meanwhile: it waits for nobody)
+  const file = await new THREE.FileLoader().setResponseType('arraybuffer').loadAsync('./assets/ronnie_head.glb').finally(() => isIn('the title')), none = () => {}, over = left() ? none : goFirst('ronnie'), fed = left() ? none : goFirst('his food', 6000);      // (a game's begun meanwhile: it waits for nobody)
   const gltf = await new GLTFLoader().parseAsync(file, './assets/');
   let src = null; gltf.scene.traverse(o => { if (!src && o.isMesh) src = o; });
   src.updateWorldMatrix(true, false);

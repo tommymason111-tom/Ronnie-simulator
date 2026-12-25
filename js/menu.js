@@ -1338,7 +1338,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   const MEET = [{ n: 'Ronnie', c: '#ffd400', a: '', t: 'The man himself', l: "I'm not fat, I'm just aerodynamically loaded. Pass the chips.", me: 'Plays: you, obviously' }].concat(SQUAD);   // (Ronnie first, at the top)
   roster.innerHTML = MEET.map((s, i) => `
     <div class="mate" data-i="${i}" style="--c:${s.c};animation-delay:${i * 0.04}s">
-      <div class="face-badge"><img src="./assets/portraits/${s.img || s.n.toLowerCase()}.webp${window.FACE_V || ''}" alt="${s.n}" loading="lazy" draggable="false"></div><b>${s.n}</b>
+      <div class="face-badge"><img src="./assets/portraits/${s.img || s.n.toLowerCase()}.webp${window.FACE_V || ''}" alt="${s.n}" draggable="false"></div><b>${s.n}</b>
       <div class="atk">${s.a} ${s.t}</div>
     </div>`).join('');
   const quote = $('#mate-quote');

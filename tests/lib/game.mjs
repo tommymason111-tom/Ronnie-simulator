@@ -78,7 +78,7 @@ export async function newPage(browser, { width = 900, height = 560, mobile = fal
     else if (/workers\.dev/.test(u)) { page.aborted.add(u); return r.abort(); }      // (tests never touch the real server)
     if (f && fs.existsSync(f) && fs.statSync(f).isFile()) {
       let body = fs.readFileSync(f);
-      if (xr && f.endsWith('index.html')) body = Buffer.from(String(body).replace("<script type=\"module\">import './js/main.js';</script>", '<script type="module">import { XRDevice, metaQuest3 } from "/__iwer.js"; const d = new XRDevice(metaQuest3); d.installRuntime(); window.xrd = d; import("./js/main.js");</script>'));
+      if (xr && f.endsWith('index.html')) body = Buffer.from(String(body).replace("import { opening } from './js/ahead.js';", 'import { opening } from "./js/ahead.js"; import { XRDevice, metaQuest3 } from "/__iwer.js"; { const d = new XRDevice(metaQuest3); d.installRuntime(); window.xrd = d; }'));
       return r.fulfill({ body, contentType: TYPES[path.extname(f)] || 'application/octet-stream' });
     }
     if (xr && u === 'http://game.local/__iwer.js') return r.fulfill({ body: fs.readFileSync(path.join(NM, 'iwer/build/iwer.module.js')), contentType: 'application/javascript' });

@@ -10,6 +10,7 @@
     "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
     "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
     "cannon-es": "https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js",
+    "./js/ahead.js": "./js/ahead.js?v=2.31.504",
     "./js/ambience.js": "./js/ambience.js?v=2.31.504",
     "./js/anatomy.js": "./js/anatomy.js?v=2.31.504",
     "./js/animviewer.js": "./js/animviewer.js?v=2.31.504",
@@ -33,6 +34,7 @@
     "./js/camoaddons.js": "./js/camoaddons.js?v=2.31.504",
     "./js/camoart.js": "./js/camoart.js?v=2.31.504",
     "./js/camopage.js": "./js/camopage.js?v=2.31.504",
+    "./js/camopics.js": "./js/camopics.js?v=2.31.504",
     "./js/camos.js": "./js/camos.js?v=2.31.504",
     "./js/character.js": "./js/character.js?v=2.31.504",
     "./js/config.js": "./js/config.js?v=2.31.504",
@@ -2178,6 +2180,8 @@
     window.addEventListener('error', (e) => { const s = document.getElementById('status'); if (s) s.textContent = 'Error: ' + e.message; });
     window.addEventListener('unhandledrejection', (e) => { const s = document.getElementById('status'); if (s) s.textContent = 'Error: ' + (e.reason && e.reason.message || e.reason); });
   </script>
+  <!-- straight into a game, no title: what's fetched first goes by it (js/breath.js, js/ahead.js) -->
+  <script>window.__straight = (function () { try { var q = new URLSearchParams(location.search); return !!q.get('go') || !!window.__seamless || !!q.get('devmp') && sessionStorage.getItem('rs_devmp_ok') === '1';      /* (a test room opens straight on its lobby: he was two seconds of its first moments, for a title nobody saw) */ } catch (e) { return false; } })();</script>
   <script src="./js/fasttap.js?v=2.31.504"></script>
   <script src="./js/playposter.js?v=2.31.504"></script>
   <script src="./js/howto.js?v=2.31.504"></script>
@@ -2196,11 +2200,14 @@
     // the 3D Ronnie on the title screen. No flat drawing any more (the owner, 2026-12-04): if he can't load, the box stays
     // empty and he's tried again (after a moment, and whenever the page comes back), so he turns up as soon as he can.
     import { startHero } from './js/ronnieHero.js';   // (through the import map, so it's the stamped version)
+    import { opening } from './js/ahead.js';
+    import { isIn } from './js/breath.js';
     const box = document.querySelector('.herobox');
     let tries = 0, busy = false;
     // (a link straight into a game (?go: the graphics coming back, an update, developer mode's maps) never shows the title
     // screen: he was made anyway and thrown away at once, ~150MB more held while the squad and the place load, 2.31.224)
-    let straight = (() => { try { const q = new URLSearchParams(location.search); return !!q.get('go') || !!window.__seamless || !!q.get('devmp') && sessionStorage.getItem('rs_devmp_ok') === '1';      /* (a test room opens straight on its lobby: he was two seconds of its first moments, for a title nobody saw) */ } catch (e) { return false; } })();
+    let straight = !!window.__straight;      // (worked out above, before anything's loaded)
+    opening();      // (what's fetched first: him, the pages' pictures, then the game itself, js/main.js)
     // (never while a game's on: coming back to the tab mid-game (an iPhone, after another app) used to build him again behind
     // the game if he hadn't been made before it started, ~150MB on top of the level, 2.31.351)
     const go = () => { if (straight || busy || box.classList.contains('three') || tries >= 4 || document.getElementById('start').classList.contains('gone')) return; busy = true; tries++;
@@ -2221,7 +2228,7 @@
       // a headset? offer to see him in VR
       const tvr = document.getElementById('title-vr');
       import('./js/config.js').then(C => { if (C.vrOn() && navigator.xr && navigator.xr.isSessionSupported) navigator.xr.isSessionSupported('immersive-vr').then(v => { if (v) tvr.hidden = false; }).catch(() => {}); }).catch(() => {});      // (VR is paused: config.js VR_ENABLED)
-    }).catch((e) => { console.warn('3D Ronnie unavailable (try ' + tries + ')', e); box.classList.add('nothree'); window.bootDone && window.bootDone(); setTimeout(go, 2500 * tries); })
+    }).catch((e) => { console.warn('3D Ronnie unavailable (try ' + tries + ')', e); box.classList.add('nothree'); isIn('the title'); window.bootDone && window.bootDone(); setTimeout(go, 2500 * tries); })
       .finally(() => { busy = false; }); };
     go();
     document.addEventListener('visibilitychange', () => { if (!document.hidden && !box.classList.contains('three')) { tries = Math.min(tries, 3); go(); } });
@@ -2230,6 +2237,5 @@
   </script>
   <script type="module">import './js/friends.js';</script>      <!-- (FRIENDS: the title button, the panel, the bell) -->
   <script type="module">import './js/homefun.js';</script>      <!-- (the home screen's extras: sleep, shake, rare food, haptics) -->
-  <script type="module">import './js/main.js';</script>
 </body>
 </html>

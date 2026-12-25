@@ -2058,12 +2058,13 @@ const CARD = (() => {
     g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(im, x, y, im.naturalWidth * s, im.naturalHeight * s);
     fr.forEach((f, i) => { if (!f) return; const [a, b, c, d] = L[i].at, [cx, cy] = L[i].cells[f]; g.drawImage(at, cx, cy, c, d, x + a * s, y + b * s, c * s, d * s); });
   }
-  // the small ones straight away, the big ones for this screen once the title's up (not when the page opens straight into a game)
-  if (!/[?&]go=1/.test(location.search) && !window.__seamless) { IDS.forEach(i => get(i + '_s'));
+  // the small ones are fetched with the rest of the menus' pictures (js/lobbyui.js picList). In the old menus: straight away, and the big ones for this screen once the title's up
+  // (not when the page opens straight into a game)
+  if (!document.documentElement.classList.contains('lob') && !/[?&]go=1/.test(location.search) && !window.__seamless) { IDS.forEach(i => get(i + '_s'));
     const more = () => setTimeout(() => { const up = innerHeight > innerWidth * 1.15; IDS.forEach(i => get(i + (!up ? '_w' : innerHeight > 815 ? '_t' : innerHeight < 712 ? '_x' : '_w'))); get('pub_b'); }, 1200);      // (the picker's frame is the shape the screen's height leaves it: menu.js fitMap)
     if (document.readyState === 'complete') more(); else addEventListener('load', more, { once: true }); }
   const GONE = new Set(), drop = () => { for (const n in P) { GONE.add(n); delete P[n]; } };
-  return { has: (id) => IDS.includes(id), draw, get, drop, rest: () => { const L = Object.values(P).filter(q => q.ok); drop(); for (const q of L) q.im.removeAttribute('src'); }, back: () => { for (const n of GONE) get(n); GONE.clear(); } };      // (rest, back: let go of while a match is on, ~20MB, and asked for again after it: inkfilm.js restPics)
+  return { has: (id) => IDS.includes(id), draw, get, drop, small: () => Promise.all(IDS.map(i => { get(i + '_s'); const q = P[i + '_s']; return q && !q.ok && q.im.decode().catch(() => {}); })), rest: () => { const L = Object.values(P).filter(q => q.ok); drop(); for (const q of L) q.im.removeAttribute('src'); }, back: () => { for (const n of GONE) get(n); GONE.clear(); } };      // (rest, back: let go of while a match is on, ~20MB, and asked for again after it: inkfilm.js restPics)
 })();
 // draw one: kind 'mode' or 'place'. Rounded corners; picked gets a spotlight and a gold edge. o.still: the scene without
 // its PLACE_LIFE/MODE_LIFE extras
@@ -2116,7 +2117,7 @@ function drawPic(cv, pic, ctx) {
   cv.dataset.v = (+cv.dataset.v || 0) + 1;      // (tells the headset panel it changed)
 }
 
-window.__howto = { drawHowPic, drawArt, hasCard: CARD.has, dropCache: () => { for (const c of DETC.values()) c.width = c.height = 0; DETC.clear(); CARD.drop(); }, restCards: CARD.rest, backCards: CARD.back,      // (dropCache: the places' detail pictures (~20MB), let go as a level's made: main.js. Drawn again if they're needed)
+window.__howto = { drawHowPic, drawArt, hasCard: CARD.has, smallCards: CARD.small, dropCache: () => { for (const c of DETC.values()) c.width = c.height = 0; DETC.clear(); CARD.drop(); }, restCards: CARD.rest, backCards: CARD.back,      // (dropCache: the places' detail pictures (~20MB), let go as a level's made: main.js. Drawn again if they're needed)
    zoomTo, PLACE_ZOOM, frontH: (id) => (PERSP[id] ? 1.8 * upm(id, 197) * BIG : 0),      // (frontH: how tall someone 1.8 m is at the front of a place's picture, stage units: the loading screen's walkers)
   life: (g, kind, id, st) => { const lf = (kind === 'place' ? PLACE_LIFE : MODE_LIFE)[id]; if (lf) { ART = kind + '/' + id; g.save(); if (kind === 'place') zoomTo(g, id); try { lf(g, 320, 200, { t: 0, k: 0, p: 0, v: id, ...st }); } finally { g.restore(); ART = null; } } }, parts: { fig, burger, pint, car, carWheel, CARS, RONNIE, SK, trolley, lamp }, MODE_IDS: Object.keys(MODE_ART), PLACE_IDS: Object.keys(PLACE_ART) };
 })();
