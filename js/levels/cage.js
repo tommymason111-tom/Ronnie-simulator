@@ -13,9 +13,10 @@ import * as THREE from 'three';
 import { NavGrid } from '../nav.js';
 import { late, breath } from '../breath.js';
 import { drawInTurns } from '../drawturns.js';
+import { PITCH } from '../fives/sim.js';
 
-const MADE = '36df9aeddf';      // (tools/cage/build.mjs writes it: the three files go together)
-const W = 9, L = 14, GW = 1.85, GH = 1.75, MEN = 12, DROPS = 900, FILES = ['cage.bin', 'atlas.webp', 'turf.webp'];
+const MADE = 'ca84f8449d';      // (tools/cage/build.mjs writes it: the three files go together)
+const { W, L, GW, GH } = PITCH, MEN = 12, DROPS = 900, FILES = ['cage.bin', 'atlas.webp', 'turf.webp'];
 let got = null, S = null; const off = () => S === null;      // (the files on their way; the place that's up, or null: dropCage lets go of it as its game ends, so nothing of one game's is handed to the next)
 const steps = []; const step = (k, f) => { const t = performance.now(), r = f(), ms = performance.now() - t; steps.push({ k, ms: +ms.toFixed(1) }); return r; };
 
@@ -25,13 +26,14 @@ const load = (f, n = 0) => fetch('./assets/cage/' + f + '?v=' + MADE).then(r => 
 const files = () => got || (got = Promise.all(FILES.map(f => load(f))).catch(e => { got = null; throw e; }));      // (kept: only from the card being opened till the place is built: files, no game's textures)
 
 // ---------------------------------------------------------------- the shaders
+const num = (v) => v.toFixed(3), ROLL = 2 * L / Math.round(2 * L / 3.5);      // (num: a number as a shader wants it. ROLL: how wide the turf's rolls are: about 3.5 m, and whole ones)
 const NEAR = `
   uniform float uCut; uniform vec4 uF; uniform vec2 uOut;
   // (what's between the camera and the pitch, when it's out at one side, is cut down: the boards and the fence there)
-  float cutTo(float s) { float d = s < 0.5 ? -9.0 : s < 1.5 ? cameraPosition.x - 9.0 : s < 2.5 ? -9.0 - cameraPosition.x : -9.0; return uCut * smoothstep(0.2, 2.6, d); }
+  float cutTo(float s) { float d = s < 0.5 ? -9.0 : s < 1.5 ? cameraPosition.x - ${num(W)} : s < 2.5 ? ${num(-W)} - cameraPosition.x : -9.0; return uCut * smoothstep(0.2, 2.6, d); }
   // (and out behind a goal, that end's seen through: cage.eye. x: how much of it's gone. y: what's left of it: the cage and the goal faint, what's stood
   // behind them not at all. s: which side of the cage it's part of, 0 none)
-  vec2 thru(float s, vec3 w) { float e = s > 3.5 ? uOut.y : s > 2.5 ? uOut.x : s > 0.5 ? 0.0 : w.z > 13.7 ? uOut.x : w.z < -13.7 ? uOut.y : 0.0; return vec2(e, s > 2.5 ? 0.17 : abs(w.x) < 2.3 && abs(w.z) < 15.4 && w.y < 2.0 ? 0.5 : 0.0); }
+  vec2 thru(float s, vec3 w) { float e = s > 3.5 ? uOut.y : s > 2.5 ? uOut.x : s > 0.5 ? 0.0 : w.z > ${num(L - 0.3)} ? uOut.x : w.z < ${num(0.3 - L)} ? uOut.y : 0.0; return vec2(e, s > 2.5 ? 0.17 : abs(w.x) < 2.3 && abs(w.z) < ${num(L + 1.4)} && w.y < 2.0 ? 0.5 : 0.0); }
 `;
 const NOISE = `
   float h2(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -69,12 +71,12 @@ const SH = {
     vec2 p = vP.xz, a = abs(p), f = max(fwidth(p), 1e-4);
     vec3 t = texture2D(uTurf, p / 1.45).rgb, u = texture2D(uTurf, vec2(p.y - 0.31 * p.x, p.x + 0.31 * p.y) / 4.7).rgb;
     float big = vn(p * 0.42 + 7.0), mid = vn(p * 2.3), lum = dot(t, vec3(0.3, 0.6, 0.1)) * 18.0, worn = smoothstep(0.2, 0.85, vK.y + (mid - 0.5) * 0.45 + (big - 0.5) * 0.25 + (lum - 0.8) * 0.12);
-    vec3 c = t * (0.62 + 9.0 * u.g) * (0.78 + 0.42 * big) * vec3(1.95, 2.0, 3.0); c *= mod(floor((p.y + 14.0) / 3.5), 2.0) < 0.5 ? 1.05 : 0.95;      // (laid in rolls, every other one the other way)
+    vec3 c = t * (0.62 + 9.0 * u.g) * (0.78 + 0.42 * big) * vec3(1.95, 2.0, 3.0); c *= mod(floor((p.y + ${num(L)}) / ${num(ROLL)}), 2.0) < 0.5 ? 1.05 : 0.95;      // (laid in rolls, every other one the other way)
     c = mix(c, mix(vec3(0.155, 0.148, 0.092), vec3(0.05, 0.05, 0.042), smoothstep(0.55, 0.9, big * 0.5 + mid * 0.5)) * (0.45 + 0.7 * lum), worn * 0.7);      // (worn: flat and pale, rubber showing in places)
-    float seam = mark(abs(mod(p.y + 14.0 + 1.75, 3.5) - 1.75), 0.008, f.y); c *= 1.0 - 0.35 * seam;
+    float seam = mark(abs(mod(p.y + ${num(L + ROLL / 2)}, ${num(ROLL)}) - ${num(ROLL / 2)}), 0.008, f.y); c *= 1.0 - 0.35 * seam;
     // the lines
-    float r = length(p), rg = length(p - vec2(0.0, sign(p.y) * 14.0)), fr = dot(a, f) / max(r, 0.01), fg = dot(abs(p - vec2(0.0, sign(p.y) * 14.0)), f) / max(rg, 0.01), rc = length(a - vec2(9.0, 14.0)), fc = max(f.x, f.y), sp = length(vec2(a.x, a.y - 8.0));
-    float l = max(max(mark(a.y, 0.045, f.y), mark(abs(a.y - 13.945), 0.045, f.y)), max(mark(abs(a.x - 8.93), 0.045, f.x), max(mark(abs(r - 2.6), 0.045, fr), mark(abs(rg - 5.2), 0.045, fg))));
+    float r = length(p), rg = length(p - vec2(0.0, sign(p.y) * ${num(L)})), fr = dot(a, f) / max(r, 0.01), fg = dot(abs(p - vec2(0.0, sign(p.y) * ${num(L)})), f) / max(rg, 0.01), rc = length(a - vec2(${num(W)}, ${num(L)})), fc = max(f.x, f.y), sp = length(vec2(a.x, a.y - ${num(L - 6)}));
+    float l = max(max(mark(a.y, 0.045, f.y), mark(abs(a.y - ${num(L - 0.055)}), 0.045, f.y)), max(mark(abs(a.x - ${num(W - 0.07)}), 0.045, f.x), max(mark(abs(r - 2.6), 0.045, fr), mark(abs(rg - 5.2), 0.045, fg))));
     l = max(l, max(max(mark(r, 0.12, fr), mark(sp, 0.1, fc)), mark(abs(rc - 0.7), 0.04, fc)));
     l *= 0.94 - 0.2 * mid - 0.5 * worn * (0.4 + mid) - 0.3 * (1.0 - smoothstep(0.25, 0.75, lum)); c = mix(c, vec3(0.62, 0.65, 0.6), clamp(l, 0.0, 1.0));
     vec3 V = normalize(cameraPosition - vP); vec3 li = uAmb * vK.x + uFC * vL + uWarm * vK.z;
@@ -103,7 +105,7 @@ const SH = {
 
   nets: [`attribute vec2 aU; attribute vec4 aL, aN, aX; uniform vec4 uF, uHit[2]; uniform vec2 uOut; uniform float uT; varying vec2 vU; varying float vL, vA;
   void main() { vec4 w = modelMatrix * vec4(position, 1.0); vec4 h = aN.w > 0.0 ? uHit[1] : uHit[0]; float d = distance(w.xy, h.xy), k = h.z * exp(-d * d * 1.5) + h.w * exp(-d * 0.7) * sin(d * 5.0 - uT * 15.0);
-    w.xyz += aN.xyz * aX.x * (k + 0.012 * sin(uT * 1.3 + w.x * 2.0 + w.y)); w.xyz = clamp(w.xyz, vec3(-2.09, 0.0, -15.13), vec3(2.09, 1.9, 15.13)); vU = aU * 8.0 / 0.115; vL = dot(aL * aL, uF); vA = 1.0 - 0.6 * (aN.w > 0.0 ? uOut.x : uOut.y); gl_Position = projectionMatrix * viewMatrix * w; }`,
+    w.xyz += aN.xyz * aX.x * (k + 0.012 * sin(uT * 1.3 + w.x * 2.0 + w.y)); w.xyz = clamp(w.xyz, vec3(-2.09, 0.0, ${num(-L - 1.13)}), vec3(2.09, 1.9, ${num(L + 1.13)})); vU = aU * 8.0 / 0.115; vL = dot(aL * aL, uF); vA = 1.0 - 0.6 * (aN.w > 0.0 ? uOut.x : uOut.y); gl_Position = projectionMatrix * viewMatrix * w; }`,
   LIT + `varying vec2 vU; varying float vL, vA;
   float bars(float q, float w) { float f = max(fwidth(q), 1e-4), a = q - 0.5 * f, b = q + 0.5 * f; return clamp((floor(b) * w + min(fract(b), w) - floor(a) * w - min(fract(a), w)) / f, 0.0, 1.0); }
   void main() { float a = bars(vU.x, 0.085), b = bars(vU.y, 0.085), c = (1.0 - (1.0 - a) * (1.0 - b)) * vA; if (c < 0.01) discard; gl_FragColor = vec4(vec3(0.86, 0.88, 0.9) * (uAmb + uFC * vL), c);` + OUT],
@@ -141,7 +143,7 @@ const SH = {
   void main() { vec3 c = cameraPosition, f = -vec3(viewMatrix[0][2], 0.0, viewMatrix[2][2]), p; c += normalize(f + 1e-4) * 7.0; float k = aR.w; vec2 q;
     if (k < 0.72) { p.xz = c.xz + mod(aR.xz * vec2(22.0, 26.0) + vec2(1.4, 0.5) * uT - c.xz, vec2(22.0, 26.0)) - vec2(11.0, 13.0); p.y = 11.0 - mod(aR.y * 11.0 + uT * (10.0 + 3.0 * k), 11.0);
       vec3 dir = normalize(vec3(0.13, -1.0, 0.05)), to = p - cameraPosition, sd = normalize(cross(dir, normalize(to))) * max(0.0035, length(to) * 0.0011); p += sd * position.x + dir * position.y * 0.32; float b = 0.2; for (int i = 0; i < 4; i++) { vec3 D = uTow[i] - p; b += uF[i] * 3.4 / (5.0 + dot(D, D)); } vK = vec3(position.xy, b * smoothstep(0.6, 2.5, length(to)));
-    } else { float cy = uT * (1.6 + k) + k * 17.0, n = floor(cy), ph = fract(cy); vec2 h = fract(sin(vec2(n * 12.9 + aR.x * 91.0, n * 78.2 + aR.y * 47.0)) * 43758.5453); p = vec3(c.x + (h.x - 0.5) * 17.0, 0.02, c.z + (h.y - 0.5) * 20.0); if (abs(p.x) > 12.0 || abs(p.z) > 18.0) ph = 1.0; vec3 r = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]); p += r * position.x * (0.02 + 0.07 * ph) + vec3(0.0, 1.0, 0.0) * (position.y * 0.5 + 0.5) * 0.07 * (1.0 - ph); vK = vec3(position.x, position.y, 0.24 * (1.0 - ph)); }
+    } else { float cy = uT * (1.6 + k) + k * 17.0, n = floor(cy), ph = fract(cy); vec2 h = fract(sin(vec2(n * 12.9 + aR.x * 91.0, n * 78.2 + aR.y * 47.0)) * 43758.5453); p = vec3(c.x + (h.x - 0.5) * 17.0, 0.02, c.z + (h.y - 0.5) * 20.0); if (abs(p.x) > ${num(W + 3)} || abs(p.z) > ${num(L + 4)}) ph = 1.0; vec3 r = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]); p += r * position.x * (0.02 + 0.07 * ph) + vec3(0.0, 1.0, 0.0) * (position.y * 0.5 + 0.5) * 0.07 * (1.0 - ph); vK = vec3(position.x, position.y, 0.24 * (1.0 - ph)); }
     gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
   `uniform vec3 uFC; varying vec3 vK; void main() { float a = vK.z * (1.0 - abs(vK.x)) * (1.0 - vK.y * vK.y); if (a < 0.003) discard; gl_FragColor = vec4(uFC * 0.8, a);` + OUT],
 };
@@ -182,7 +184,7 @@ export async function buildCage(scene) {
     const g = quad([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), R = new Float32Array(DROPS * 4); let s = 77; for (let i = 0; i < R.length; i++) R[i] = (s = (s * 16807) % 2147483647) / 2147483647; g.setAttribute('aR', new THREE.InstancedBufferAttribute(R, 4)); g.instanceCount = DROPS; rain = up('rain', g, { ...light, side: THREE.DoubleSide }, 8); rain.frustumCulled = false; rain.visible = false;
     const h = quad([0, -1, 0, 0, 1, 0, 1, 1, 0, 1, -1, 0]), I = new Float32Array(MEN * 8); for (let i = 0; i < MEN * 4; i++) { I[i * 2] = i >> 2; I[i * 2 + 1] = i & 3; } h.setAttribute('aI', new THREE.InstancedBufferAttribute(I, 2)); h.instanceCount = MEN * 4; shade = up('shade', h, { transparent: true, depthWrite: false, side: THREE.DoubleSide }, 2.5); shade.frustumCulled = false; shade.visible = false;
     // the scoreboards, one over each end, the one picture
-    const b = head.board || [[0, 4.9, -15.6, 0], [0, 4.9, 15.6, Math.PI]], P = [], V = [], N = []; b.forEach(([x, y, z, ry], i) => { const c = Math.cos(ry), n = Math.sin(ry); for (const [q, r] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { P.push(x + q * 1.2 * c, y + r * 0.6, z - q * 1.2 * n); V.push((q + 1) / 2, (r + 1) / 2); } N.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3); });
+    const b = head.board || [[0, 4.9, -L - 1.6, 0], [0, 4.9, L + 1.6, Math.PI]], P = [], V = [], N = []; b.forEach(([x, y, z, ry], i) => { const c = Math.cos(ry), n = Math.sin(ry); for (const [q, r] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { P.push(x + q * 1.2 * c, y + r * 0.6, z - q * 1.2 * n); V.push((q + 1) / 2, (r + 1) / 2); } N.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3); });
     const e = new THREE.BufferGeometry(); e.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); e.setAttribute('uv', new THREE.Float32BufferAttribute(V, 2)); e.setIndex(N); up('board', e, {}, 0);
   });
   await breath();
@@ -225,7 +227,7 @@ export const cage = {
   },
   follow(match) { if (off()) return; S.match = match || null; S.shade.visible = !!match; if (!match) this.eye(0); if (!match) for (const v of S.U.uMen.value) v.z = 0; },
   // where it's seen from, each time the camera's moved: out behind a goal, that end of the cage goes see-through (how much, back)
-  eye(z) { if (off()) return 0; const k = Math.min(1, Math.max(0, (Math.abs(z) - 13.7) / 1.9)), v = S.U.uOut.value; v.set(z > 0 ? k : 0, z < 0 ? k : 0); S.ghost.visible = k > 0; return k; },
+  eye(z) { if (off()) return 0; const k = Math.min(1, Math.max(0, (Math.abs(z) - L + 0.3) / 1.9)), v = S.U.uOut.value; v.set(z > 0 ? k : 0, z < 0 ? k : 0); S.ghost.visible = k > 0; return k; },
   cutaway(on = true) { if (!off()) S.U.uCut.value = on ? 1 : 0; },
   // everything on the chip and every shader made before it's seen, one thing a turn (main.js, once the picture's settings are final)
   async warm(renderer, scene, camera) {

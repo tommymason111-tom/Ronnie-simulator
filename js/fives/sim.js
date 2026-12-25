@@ -2,7 +2,7 @@
 // no page, no clock of its own, its own random numbers: it runs in Node (tests/fivesim.test.mjs), and the same seed and inputs give the
 // same match anywhere. Metres and seconds. x across -9..9, z along -14..14, y up. Side 0 attacks -z, side 1 attacks +z
 import { cardOf, LEVELS, OPTS, SCRAN } from './data.js';
-export const PITCH = { W: 9, L: 14, GW: 1.85, GH: 1.75, R: 0.11, BOARD: 1.2, FENCE: 4, AREA: 5.2, DT: 1 / 60 };
+export const PITCH = { W: 10, L: 15.5, GW: 1.85, GH: 1.75, R: 0.11, BOARD: 1.2, FENCE: 4, AREA: 5.2, DT: 1 / 60 };
 const { W, L, GW, GH, R, BOARD, FENCE, AREA, DT } = PITCH, G = 9.8, { abs, min, max, sign, PI } = Math;
 // (not Math.hypot: that's several times slower, and it leaves rubbish behind every time it's called)
 const hypot = (a, b, c = 0) => Math.sqrt(a * a + b * b + c * c);

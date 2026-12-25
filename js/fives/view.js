@@ -98,7 +98,7 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
   const drawn = { men: bodies.map(() => ({ x: 0, z: 0, act: 'run', rad: 0.3, out: 0 })) };
   for (const b of bodies) if (b) b.before = (o, m) => { if (bits) bits.hold(o, m); };
   // the crowd: where they stand (the place's own spots, behind the goals first: that's where the camera looks)
-  const spots = ((place && place.spots && place.spots.crowd) || [-6.2, -3.4, 3.4, 6.1].flatMap(x => [[x, -14.9, 0], [x, 14.9, PI]])), by = (f, k) => spots.filter(f).sort((a, b) => k(a) - k(b)), A = by(q => q[1] < -14, q => abs(q[0])), Z = by(q => q[1] > 14, q => abs(q[0])), seat = []; for (let i = 0; i < 4; i++) for (const q of [A[i], Z[i]]) if (q) seat.push(q);
+  const spots = ((place && place.spots && place.spots.crowd) || [-6.8, -3.8, 3.8, 6.8].flatMap(x => [[x, -L - 0.9, 0], [x, L + 0.9, PI]])), by = (f, k) => spots.filter(f).sort((a, b) => k(a) - k(b)), A = by(q => q[1] < -L, q => abs(q[0])), Z = by(q => q[1] > L, q => abs(q[0])), seat = []; for (let i = 0; i < 4; i++) for (const q of [A[i], Z[i]]) if (q) seat.push(q);
   const fans = (crowd.length || ref) && ON.crowd ? new Crowd(crowd, seat, FY, ref) : null;
 
   // ---------------------------------------------------------------------------------------- the ball, as it's drawn

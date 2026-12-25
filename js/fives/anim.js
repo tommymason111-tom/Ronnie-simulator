@@ -9,6 +9,7 @@
 // Nothing is made per frame here.
 import * as THREE from 'three';
 import { Gait } from '../gait.js';
+import { PITCH } from './sim.js';
 
 const { sin, cos, abs, min, max, hypot, atan2, PI, sign, floor, sqrt, exp } = Math, D = PI / 180, TAU = PI * 2;
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), sm = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, ramp = (t, a, b) => sm((t - a) / (b - a)), wrap = (a) => { while (a > PI) a -= TAU; while (a < -PI) a += TAU; return a; };
@@ -16,7 +17,7 @@ const bell = (t, a, b, c, d) => ramp(t, a, b) * (1 - ramp(t, c, d));
 export const PARTS = ['pelvis', 'chest', 'head', 'uArmL', 'lArmL', 'uArmR', 'lArmR', 'uLegL', 'lLegL', 'uLegR', 'lLegR'];
 const NP = PARTS.length, LEGS = [7, 8, 9, 10], LEG = ['uLegL', 'lLegL', 'uLegR', 'lLegR'], FN = NP * 4 + 2;      // (a pose: 11 turns, then how far each foot's pointed)
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _v4 = new THREE.Vector3(), _e = new THREE.Euler();
-const IN = 8.45, OUT = 9.72;      // (the gate, half way along each side, from in here and from out there)
+const IN = PITCH.W - 0.55, OUT = PITCH.W + 0.72;      // (the gate, half way along each side, from in here and from out there)
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
 
 // ---- KEY POSES, as seen from the way they face: x to their left, y up, z ahead. p, c, h: the hips, chest and head [lean forward, turn about

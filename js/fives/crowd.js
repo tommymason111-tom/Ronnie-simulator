@@ -6,9 +6,10 @@
 //   const c = new Crowd(ids, spots, floor, ref);   await c.load(step);   c.update(dt, ctx, shade, m, hide);   c.on(event, m);   c.dispose();
 import * as THREE from 'three';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { PITCH } from './sim.js';
 
 let VER = ''; try { VER = new URL(import.meta.url).search; } catch (e) {}
-export const MOST = 6; const PIC = 512, TW = 2048, STAND = 0, WALK = 1, JOG = 7, WHISTLE = 13, CARD = 14, POINT = 15, WAVE = 16, LOOKL = 0, LOOKR = 1, CLAP0 = 2, CLAP1 = 3, HOP0 = 4, HOP1 = 5, SULK = 6, { sin, cos, min, max, abs, atan2, floor, hypot, sign, exp, PI, random } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), sm = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+export const MOST = 6; const { W, L } = PITCH, PIC = 512, TW = 2048, STAND = 0, WALK = 1, JOG = 7, WHISTLE = 13, CARD = 14, POINT = 15, WAVE = 16, LOOKL = 0, LOOKR = 1, CLAP0 = 2, CLAP1 = 3, HOP0 = 4, HOP1 = 5, SULK = 6, { sin, cos, min, max, abs, atan2, floor, hypot, sign, exp, PI, random } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), sm = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 // -> { n points, np poses, w: 16-bit numbers a point, v: the points, more: a ref's steps and where their card is, idx, pic }
 const none = () => {}, sent = (t) => { t.image.data = null; };      // (on the chip: our copy goes)
 export async function fetchFan(id, kind = 'fan') {
@@ -21,7 +22,7 @@ ivec4 fanRow(float i) { int k = int(i); return texelFetch(uVat, ivec2(k % ${TW},
 vec3 fanOut(int w) { vec2 e = vec2(float((w << 24) >> 24), float(w >> 8)) / 31.0; vec3 n = vec3(e, 1.0 - abs(e.x) - abs(e.y)); if (n.z < 0.0) n.xy = (1.0 - abs(n.yx)) * vec2(n.x < 0.0 ? -1.0 : 1.0, n.y < 0.0 ? -1.0 : 1.0); return normalize(n); }\n`;
 const NORM = `int who = int(aAt.x + 0.5); vec4 go = uGo[who], fat = uAt[who]; ivec4 fa = fanRow(aAt.y + go.x * uN[who]), fb = fanRow(aAt.y + go.y * uN[who]), fc = fanRow(aAt.y + go.w * uN[who]); vec3 fn = mix(mix(fanOut(fa.w), fanOut(fb.w), go.z), fanOut(fc.w), uTo[who]);
 vec3 objectNormal = vec3(fn.x * fat.w + fn.z * fat.z, fn.y, -fn.x * fat.z + fn.z * fat.w); vPic = aPic; vWho = aAt.x;`;
-const SPOT = `vec3 fp = mix(mix(vec3(fa.xyz), vec3(fb.xyz), go.z), vec3(fc.xyz), uTo[who]) * 0.002; vec3 transformed = vec3(fp.x * fat.w + fp.z * fat.z + fat.x, fp.y + uFl, -fp.x * fat.z + fp.z * fat.w + fat.y); if (fat.y > 14.0 && uOut.x > 0.5 || fat.y < -14.0 && uOut.y > 0.5) transformed = vec3(0.0, -50.0, 0.0);`;      // (stood behind the goal the camera's out behind: not in the way)
+const SPOT = `vec3 fp = mix(mix(vec3(fa.xyz), vec3(fb.xyz), go.z), vec3(fc.xyz), uTo[who]) * 0.002; vec3 transformed = vec3(fp.x * fat.w + fp.z * fat.z + fat.x, fp.y + uFl, -fp.x * fat.z + fp.z * fat.w + fat.y); if (fat.y > ${L.toFixed(3)} && uOut.x > 0.5 || fat.y < ${(-L).toFixed(3)} && uOut.y > 0.5) transformed = vec3(0.0, -50.0, 0.0);`;      // (stood behind the goal the camera's out behind: not in the way)
 
 export class Crowd {
   constructor(ids, spots, floor, ref = null) {
@@ -56,7 +57,7 @@ export class Crowd {
   }
   turn(w, how) { if (w.how === how) return; w.how = how; w.e = 0; }
   update(dt, ctx, shade, m = null, hide = false) {
-    if (!this.in) return; if (this.ref && m) this.walk(dt, ctx, m, shade, hide); this.t += dt; const over = ctx.phase === 'goal' || ctx.phase === 'full', near = abs(ctx.bz) > 8.5 && ctx.play;
+    if (!this.in) return; if (this.ref && m) this.walk(dt, ctx, m, shade, hide); this.t += dt; const over = ctx.phase === 'goal' || ctx.phase === 'full', near = abs(ctx.bz) > L - 5.5 && ctx.play;
     for (let i = 0; i < this.who.length; i++) {
       const w = this.who[i], g = this.go[i], t = this.t + w.p, ours = ctx.goalBy === w.side; this.turn(w, over && ctx.goalBy >= 0 && ctx.pt > 0.12 + i * 0.05 && ctx.pt < 5 + i * 0.3 ? (ours ? 'hop' : 'sulk') : near && i % 3 !== 2 ? 'clap' : 'look');
       // (looking: their heads go with the ball)
@@ -69,7 +70,7 @@ export class Crowd {
   on(e, m, bodies = null) {
     const R = this.ref; if (!R) return; const men = m.men, at = (s) => (s >= 0 && bodies && bodies[s] && !bodies[s].first ? bodies[s] : s >= 0 && men[s] ? men[s] : m.ball), call = (p) => { R.call = true; R.wait = 1.1; R.cx = p.x; R.cz = p.z; }, add = (act, D, p, bad = false) => { if (R.q.length < 4) R.q.push({ act, D, x: p.x, z: p.z, bad }); };
     if (e.k === 'whistle') { if (e.why === 'kickoff') add(WHISTLE, 0.65, m.ball); }
-    else if (e.k === 'foul') { R.q.length = 0; R.act = ''; const b = at(e.slot), g = { x: 0, z: ((men[e.slot] || {}).side ? 1 : -1) * 13 }; call(e.pen ? m.ball : b); add(WHISTLE, 0.7, b); if (!e.pen) add(POINT, 1.1, g); else add(POINT, 1.6, { x: 0, z: m.ball.z > 0 ? 8 : -8 }); }
+    else if (e.k === 'foul') { R.q.length = 0; R.act = ''; const b = at(e.slot), g = { x: 0, z: ((men[e.slot] || {}).side ? 1 : -1) * (L - 1) }; call(e.pen ? m.ball : b); add(WHISTLE, 0.7, b); if (!e.pen) add(POINT, 1.1, g); else add(POINT, 1.6, { x: 0, z: m.ball.z > 0 ? L - 6 : 6 - L }); }
     else if (e.k === 'card') { const p = R.q.pop(); R.q.length = 0; call(at(e.slot)); add(CARD, 1.9, at(e.slot), !!e.bin); if (p && !e.dive) R.q.push(p); }      // (the card first, while everybody's looking)
     else if (e.k === 'goal') { R.q.length = 0; add(WHISTLE, 0.6, m.ball); add(POINT, 1.6, { x: 0, z: 0 }); }
     else if (e.k === 'tackle' || e.k === 'slip' || e.k === 'barge') { if (!R.q.length && !R.act && random() < 0.5) add(WAVE, 0.9, at(e.slot)); }      // (nothing wrong with that. Get up)
@@ -81,15 +82,15 @@ export class Crowd {
     if (R.sp < 0.8) R.t += dt; if (R.act && R.t > R.D) R.act = ''; if (R.call && !R.act && (!R.q.length || m.phase === 'goal')) R.call = false; if (!R.act && R.q.length && !(R.call && (R.wait -= dt) > 0)) { const q = R.q.shift(); R.act = q.act; R.D = q.D; R.t = 0; R.fx = q.x; R.fz = q.z; if (q.act === CARD) { C.material.color.setHex(q.bad ? 0xe8202a : 0xffd21a); C.material.emissive.setHex(q.bad ? 0xa80812 : 0x9a7400); } }
     // where to: a few metres off the ball on the emptier side, a bit behind it. Out of the area at a penalty, by the half-way line at the end
     if (bx > 1.8) R.side = -1; else if (bx < -1.8) R.side = 1; const w = b.owner >= 0 ? m.men[b.owner] : null; if (w) R.up = w.side ? 1 : -1; let tx = bx + R.side * 4, tz = bz - (R.up || 1) * 1.6; const ph = m.phase;
-    if (ph === 'goal') { tx = R.side * 3; tz = 0; } else if (ph === 'pens') { tx = R.side * 5.6; tz = sign(bz || 1) * 9.4; } else if (ph === 'full') { tx = 8; tz = 0; } 
+    if (ph === 'goal') { tx = R.side * 3; tz = 0; } else if (ph === 'pens') { tx = R.side * 5.6; tz = sign(bz || 1) * (L - 4.6); } else if (ph === 'full') { tx = W - 1; tz = 0; } 
     // a foul or a card: over there, in the picture: a step past the spot from wherever it's being watched from, and to whichever side they're coming from, so never in front of it
-    if (R.call) { let ux = R.cx - ctx.cx, uz = R.cz - ctx.cz; const q = hypot(ux, uz) || 1; ux /= q; uz /= q; const s = abs(R.cx) > 6 ? sign(-R.cx * uz) || 1 : (R.x - R.cx) * uz - (R.z - R.cz) * ux >= 0 ? 1 : -1; tx = R.cx + ux * 1.3 + uz * s * 1.5; tz = R.cz + uz * 1.3 - ux * s * 1.5; const far = hypot(tx - R.x, tz - R.z); if (far < 0.6 || (far > 5 && R.q.length && R.q[0].act === WHISTLE)) R.wait = 0; }
-    tx = clamp(tx, -8.1, 8.1); tz = clamp(tz, -11, 11);
+    if (R.call) { let ux = R.cx - ctx.cx, uz = R.cz - ctx.cz; const q = hypot(ux, uz) || 1; ux /= q; uz /= q; const s = abs(R.cx) > W - 3 ? sign(-R.cx * uz) || 1 : (R.x - R.cx) * uz - (R.z - R.cz) * ux >= 0 ? 1 : -1; tx = R.cx + ux * 1.3 + uz * s * 1.5; tz = R.cz + uz * 1.3 - ux * s * 1.5; const far = hypot(tx - R.x, tz - R.z); if (far < 0.6 || (far > 5 && R.q.length && R.q[0].act === WHISTLE)) R.wait = 0; }
+    tx = clamp(tx, 0.9 - W, W - 0.9); tz = clamp(tz, 3 - L, L - 3);
     // (a goal: over by the middle, and gone there while the picture cuts to whoever scored: never stood in front of them)
     { const s = ph === 'goal' && m.scorer >= 0 ? m.men[m.scorer] : null; if (!s || ctx.pt < 1.2) R.cut = false; else if (!R.cut) { R.cut = true; if (hypot(R.x - s.x, R.z - s.z) < 7) { R.x = s.x > 0 ? -3.4 : 3.4; R.z = s.z > 0 ? -1.5 : 1.5; R.vx = R.vz = 0; } } }
     const dx = tx - R.x, dz = tz - R.z, d = hypot(dx, dz) || 1; R.go = !R.act && (R.go ? d > (R.call ? 0.4 : 0.7) : d > (R.call ? 0.6 : 2.1)); let v = R.go ? (R.call ? clamp(d * 4, 0.9, 6) : clamp((d - 0.4) * 1.5, 0.9, 4.4)) : 0, gx = dx / d * v, gz = dz / d * v;
     { const near = R.act ? 0.8 : 1.35; for (let k = 0; k <= m.men.length; k++) { const o = k < m.men.length ? m.men[k] : b; if (o.out > 0) continue; const T = k < m.men.length ? 0.12 : 0.2, ex = R.x - o.x - (o.vx || 0) * T, ez = R.z - o.z - (o.vz || 0) * T, e = hypot(ex, ez); if (e < near && e > 0.01) { const f = (near - e) * 4.5 / e; gx += ex * f; gz += ez * f; } } }      // (out of everybody's way: where they'll be in a moment)
-    { const ax = gx - R.vx, az = gz - R.vz, a = hypot(ax, az), k = a > 0 ? min(1, (R.act ? 18 : 11) * dt / a) : 0; R.vx += ax * k; R.vz += az * k; } R.x = clamp(R.x + R.vx * dt, -8.5, 8.5); R.z = clamp(R.z + R.vz * dt, -13, 13); R.sp = hypot(R.vx, R.vz);
+    { const ax = gx - R.vx, az = gz - R.vz, a = hypot(ax, az), k = a > 0 ? min(1, (R.act ? 18 : 11) * dt / a) : 0; R.vx += ax * k; R.vz += az * k; } R.x = clamp(R.x + R.vx * dt, 0.5 - W, W - 0.5); R.z = clamp(R.z + R.vz * dt, 1 - L, L - 1); R.sp = hypot(R.vx, R.vz);
     const to = R.sp > 0.7 ? atan2(R.vx, R.vz) : R.act ? atan2(R.fx - R.x, R.fz - R.z) : atan2(bx - R.x, bz - R.z); let dy = to - R.yaw; dy -= floor((dy + PI) / (PI * 2)) * PI * 2; R.yaw += clamp(dy * (1 - exp(-dt * 9)), -7 * dt, 7 * dt);
     // which poses: a pair of steps goes as far as it did when it was made, so their feet stay where they're put
     const mv = R.sp > 0.45, jog = R.jog ? R.sp > 2.2 : R.sp > 2.7; if (mv) { if (jog !== R.jog && R.w <= 0) { R.still = (jog ? WALK : JOG) + floor(R.ph * 6) % 6; R.w = 1; } R.jog = jog; R.ph = (R.ph + R.sp * dt / R.step[jog ? 1 : 0]) % 1; const f = R.ph * 6, k = floor(f) % 6, B = jog ? JOG : WALK; G.x = B + k; G.y = B + (k + 1) % 6; G.z = f - floor(f); R.w = max(0, R.w - dt / 0.2); G.w = R.still; this.to[i] = sm(R.w); R.was = true; }
