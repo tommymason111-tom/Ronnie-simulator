@@ -199,8 +199,9 @@ function dropPlace(why) {
 }
 function letPlaceGo(W, more, rts) {
   const { scene } = W; warmGone(scene); window.__lastScene = new WeakRef(scene); window.__lastFree = freeGame([scene, ...more], rts, renderer, { since: W.since });
-  const all = []; scene.traverse(x => all.push(x)); for (const x of all) if (x !== scene) x.removeFromParent(); scene.background = null; scene.environment = null; renderer.renderLists.dispose();
+  takeApart([scene]); scene.background = null; scene.environment = null; renderer.renderLists.dispose();
 }
+function takeApart(roots) { const all = []; for (const r of roots) if (r && r.traverse) r.traverse(x => all.push(x)); for (const x of all) x.removeFromParent(); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { awayAt = performance.now(); setTimeout(() => { if (document.hidden && KEPT && performance.now() - awayAt > 29000) dropPlace('away'); }, 30000); } else if (KEPT && awayAt && performance.now() - awayAt > 30000) dropPlace('away'); });
 async function runGame(SEL) {
 const kept = takePlace(SEL);
@@ -226,8 +227,8 @@ let firstFood = null; const theirs = goFirst('this game', 20000), quiet = goFirs
   // (the place is built in one go next: tick the step and let it be drawn first. The loading animations keep going
   // while it builds; in the headset the page's frames are paused, so don't wait long for one)
   if (GAME.n > 1) { window.__crashStep = 'loading: clearing up'; window.__crashBeat && window.__crashBeat(); }
-  const crew = takeOn();      // (the workers for the level's sums, ready by the time they're wanted: crew.js)
-  await GAME.clear; window.__sweptIn = await sweepUp(); await crew;      // (the last game's: gone before this one's made)
+  const crew = kept ? null : takeOn();      // (the workers for the level's sums, ready by the time they're wanted: crew.js)
+  await GAME.clear; window.__sweptIn = kept ? 0 : await sweepUp(); await crew;      // (the last game's: gone before this one's made. With the place kept there's only its people and food to go, and nothing big to make: they go in the gaps)
   if (window.__ls) { window.__ls('place'); await new Promise(r => { let d = false; const go = () => { if (!d) { d = true; r(); } }; requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 60); }); } }
 
 // ---------------- renderer / scene ----------------
@@ -1157,7 +1158,7 @@ window.addEventListener('resize', fitCamera);
 const UPLOAD_MAT = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); UPLOAD_MAT.userData.keep = true;
 // (in turns, js/drawturns.js, and only what's not been sent yet: once behind the loading screen, then again a beat into the
 // game for whoever's turned up since)
-const uploaded = new WeakSet(), sentPic = new WeakMap();
+const uploaded = W.uploaded, sentPic = W.sentPic;      // (the place's own are still there when it was kept)
 async function warmUpload() { G.sending = (G.sending || 0) + 1; try { await sendFresh(); } finally { G.sending--; } }
 async function sendFresh() {
   // (of the people, only who's in view: the rest go up as each is first seen, as they always did. All of them at once was 45MB more on the
@@ -3022,7 +3023,7 @@ function exitGame(to = 'title', o = {}) {
   // (the level and everything else this game drew, let go of on the graphics chip; then the world taken apart, so
   // nothing that still looks at it (a cache, a list) finds it in one piece)
   step('graphics', () => { const mine = [banner, director.receipt, menuCam, thirdCam];
-    if (stays) { const out = putBack(W.P, W.from), place = placeOwn(W); window.__lastScene = new WeakRef(player.rig); window.__lastFree = freeGame([...out, camera, ...mine], [...renderer.__rtUsed].filter(rt => !W.rts.has(rt)), renderer, { stays: place }); renderer.renderLists.dispose(); }
+    if (stays) { weather.end(); const out = putBack(W.P, W.from), place = placeOwn(W); window.__lastScene = new WeakRef(player.rig); window.__lastFree = freeGame([...out, camera, ...mine], [...renderer.__rtUsed].filter(rt => !W.rts.has(rt)), renderer, { stays: place }); takeApart([...out, camera, ...mine]); renderer.renderLists.dispose(); }
     else letPlaceGo(W, [camera, ...mine], [...renderer.__rtUsed]);
     renderer.__rtUsed.clear(); if (stays) for (const rt of W.rts) renderer.__rtUsed.add(rt); });
   step('canvas', () => { renderer.domElement.style.display = 'none'; });
@@ -3064,7 +3065,7 @@ room.placeId = BUILD[place] ? place : 'bedroom';
 room.start = room.start || { x: 0.05, z: 0.45, yaw: 0 };
 // Tommy turns up a few metres from where you start
 if (room.big) room.tommySpots.sort((a, b) => Math.abs(Math.hypot(a.x - room.start.x, a.y - room.start.z) - 3) - Math.abs(Math.hypot(b.x - room.start.x, b.y - room.start.z) - 3));
-const W = { place, scene, room, tvShows, weather, learnShader, levelMeshes, since, from, rts0, tier: quality.buildTier(), P: null, rts: null, top: null, squeezed: false }; W.ms = performance.now() - t0; return W;
+const W = { place, scene, room, tvShows, weather, learnShader, levelMeshes, since, from, rts0, tier: quality.buildTier(), P: null, rts: null, top: null, squeezed: false, uploaded: new WeakSet(), sentPic: new WeakMap() }; W.ms = performance.now() - t0; return W;
 }
 
 // the renderer's VR parts (the session's events, the controllers and hands) outlast a game: what one hangs on them

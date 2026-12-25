@@ -778,7 +778,8 @@ export async function setupWeather({ renderer, scene, room, camera, place }) {
     window.__weather = api; buildUI();
   }
 
-  const api = { begin, WEATHERS, TIMES, update, attachNet, setWeather, setTime, snap, state: S, params: P, acc, map, U, sky: skyMesh, parts,
+  const api = { begin, end() { net = null; ui = null; },      // (the game that was here is over, the place kept: nothing of it held)
+    WEATHERS, TIMES, update, attachNet, setWeather, setTime, snap, state: S, params: P, acc, map, U, sky: skyMesh, parts,
     set(w, t, opts = {}) { if (w) { S.want = w; if (WEATHERS[w]) S.type = w; } if (t != null) { if (typeof t === 'number') { S.time = 'fixed'; S.tod = ((t % 1) + 1) % 1; } else if (TIMES[t]) S.time = t; } if (opts.snap !== false) snap(); drawUI(); },
     clock: clockText, get type() { return S.type; }, get tod() { return S.tod; }, hold(t) { S.hold = t; } };
   return api;
