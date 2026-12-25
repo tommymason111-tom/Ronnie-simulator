@@ -4,13 +4,14 @@
 import { loadCss as fivesCss, nameOf, COL } from '../fives/hud.js';
 import { glyph, padMenu } from '../fives/pad.js';
 import { CARS, carOf, LEVELS } from './data.js';
+import { picture } from './cars.js';
 export { nameOf, COL };
 const ic = (k) => (window.Icons ? window.Icons.svg(k) : ''), esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const mmss = (s) => { s = Math.max(0, Math.ceil(s - 0.001)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 // everybody's car, a picture each made ahead (tools/salad): fetched as the mode is and kept, so they're there before the garage is
-export const pic = (id) => `./assets/salad/cars/${CARS[id] ? id : 'ronnie'}.webp?v=${window.GAME_BUILD || ''}`;
-let PICS = null; export function loadPics() { return PICS || (PICS = Object.keys(CARS).map(id => { const im = new Image(); im.src = pic(id); return im; })); }
-export const picsIn = (ms = 1200) => Promise.race([Promise.all(loadPics().map(i => (i.decode ? i.decode() : Promise.resolve()).catch(() => {}))), new Promise(r => setTimeout(r, ms))]);
+let PICS = null; export function loadPics() { return PICS || (PICS = new Map(Object.keys(CARS).map(id => [id, picture(id, 300, 200)]))); }
+export const pic = (id) => (loadPics().get(id) || loadPics().get('ronnie')).src;
+export const picsIn = (ms = 1200) => Promise.race([Promise.all([...loadPics().values()].map(i => (i.decode ? i.decode() : Promise.resolve()).catch(() => {}))), new Promise(r => setTimeout(r, ms))]);
 const im = (id, x = '') => `<img src="${pic(id)}" alt="" decoding="sync" draggable="false"${x}>`;
 const KEYS = { jump: 'SPACE', boost: 'SHIFT', slide: 'CTRL', cam: 'C', horn: 'H' }, PADK = { jump: 'a', boost: 'b', slide: 'x', cam: 'y', horn: 'l1' };
 let css = null;

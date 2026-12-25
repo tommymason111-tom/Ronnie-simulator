@@ -6,7 +6,7 @@ import { shown } from './net.js';
 import { BOWL, room, out } from './sim.js';
 import { bowl } from '../levels/bowl.js';
 const { min, max, abs, hypot, exp, atan2, asin, sin, cos, PI, tan } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), N3 = [0, 0, 0], RAD = PI / 180;
-export const prefetch = (ids) => CARS_.prefetch && CARS_.prefetch(ids);
+export const prefetch = (ids) => CARS_.prefetch(ids), warm = (r) => CARS_.warm(r);
 
 // ---- everybody's name over their car: one picture, one draw
 class Names {
@@ -37,23 +37,23 @@ class Tape {
 
 export class View {
   constructor(g) {
-    this.g = g; this.scene = g.scene; this.root = new THREE.Group(); this.root.name = 'salad'; this.scene.add(this.root); this.cars = new Array(10).fill(null); this.tom = CARS_.tomato(); this.root.add(this.tom.obj); this.names = new Names(); this.root.add(this.names.mesh); this.fx = CARS_.trails ? CARS_.trails(this.scene) : CARS_;
+    this.g = g; this.scene = g.scene; this.root = new THREE.Group(); this.root.name = 'salad'; this.scene.add(this.root); this.cars = new Array(10).fill(null); this.tom = CARS_.tomato(); this.root.add(this.tom.obj); this.names = new Names(); this.root.add(this.names.mesh); this.fx = CARS_.trail; this.root.add(this.fx.obj);
     this.p = new THREE.Vector3(); this.q = new THREE.Quaternion(); this.sh = Array.from({ length: 10 }, () => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, q: [0, 0, 0, 1], steer: 0, on: true, burn: false, slip: 0, sup: false, out: 0, flip: -1 })); this.sb = { x: 0, y: 1, z: 0, vx: 0, vy: 0, vz: 0, q: [0, 0, 0, 1] }; this.tape = new Tape(); this.play = { ball: { x: 0, y: 0, z: 0, q: [0, 0, 0, 1] }, cars: Array.from({ length: 10 }, () => ({ q: [0, 0, 0, 1], f: [0, 0, 1], slip: 0, flip: -1, out: 1 })) }; this.rep = null;
     this.dir = new THREE.Vector3(0, 0, -1); this.pos = new THREE.Vector3(0, 6, 20); this.look = 0; this.pitch = -0.2; this.yaw = PI; this.fresh = true; this.shake = 0; this.fov = 70; this.arrow = 0; this.pt = 0;
   }
   // who's in what: a car's only made again if it's somebody else's
   crew(m, names, col) { for (let s = 0; s < 10; s++) { const c = m.cars[s], h = this.cars[s]; if (h && (!c || h.id !== c.id)) { h.car.obj.removeFromParent(); h.car.dispose(); this.cars[s] = null; } if (c && !this.cars[s]) { const car = CARS_.make(c.id, c.side); this.root.add(car.obj); this.cars[s] = { id: c.id, car }; } } this.names.say(names, col); }
-  dispose() { for (const h of this.cars) if (h) { h.car.obj.removeFromParent(); h.car.dispose(); } this.cars.fill(null); this.tom.obj.removeFromParent(); if (this.tom.dispose) this.tom.dispose(); this.names.dispose(); if (this.fx !== CARS_ && this.fx.dispose) this.fx.dispose(); this.root.removeFromParent(); }
+  dispose() { for (const h of this.cars) if (h) { h.car.obj.removeFromParent(); h.car.dispose(); } this.cars.fill(null); this.tom.obj.removeFromParent(); if (this.tom.dispose) this.tom.dispose(); this.names.dispose(); this.fx.dispose(); this.root.removeFromParent(); }
 
   // a frame. me: whose car you're in (-1: watching), o: { ball: look at the tomato, cam, tall }
   update(dt, m, me, o) {
     const live = !this.rep; if (live && (m.phase === 'play' || m.phase === 'goal' && m.pt < 0.05)) this.tape.put(m, dt); let src = m; if (this.rep) { const r = this.rep; r.t += dt * r.k; if (r.t >= r.len || !this.tape.get(max(0, r.from - r.t), this.play)) { this.rep = null; this.fresh = true; } else src = this.play; }
     // (ah: what's left over since the match's last step, driven on in a straight line, so nothing judders when the screen's not in step with it)
     const P = this.p, Q = this.q, ah = o.ahead || 0; for (let s = 0; s < 10; s++) { const h = this.cars[s], c = src.cars[s]; if (!h) { this.names.put(s, P, false); continue; } const on = !!c && !(c.out > 0); h.car.obj.visible = on; if (!on) { this.names.put(s, P, false); continue; } const d = this.sh[s]; shown(c, P, Q); if (live && ah) { P.x += c.vx * ah; P.y += c.vy * ah; P.z += c.vz * ah; } d.x = P.x; d.y = P.y; d.z = P.z; d.q[0] = Q.x; d.q[1] = Q.y; d.q[2] = Q.z; d.q[3] = Q.w; d.vx = c.vx || 0; d.vy = c.vy || 0; d.vz = c.vz || 0; d.steer = c.steer || 0; d.on = c.on; d.burn = !!c.burn; d.slip = c.slip || 0; d.sup = !!c.sup; d.flip = c.flip; h.car.set(d, dt); this.names.put(s, P, live ? s !== me : true); if (d.burn) this.smoke(s, h, d, dt); }
-    this.names.done(); { const b = src.ball; shown(b, P, Q); if (live && ah && b.y > -5) { P.x += b.vx * ah; P.y = Math.max(BOWL.BR * 0.97, P.y + b.vy * ah); P.z += b.vz * ah; } const d = this.sb; d.x = P.x; d.y = P.y; d.z = P.z; d.q[0] = Q.x; d.q[1] = Q.y; d.q[2] = Q.z; d.q[3] = Q.w; this.tom.obj.visible = b.y > -5; if (b.y > -5) this.tom.set(d); if (bowl.ring) bowl.ring(d.x, d.y, d.z, b.y > -5); }
-    if (this.fx.update) this.fx.update(dt); if (bowl.pads) bowl.pads(m.pads); this.rep ? this.repCam(dt, o.cam) : this.chase(dt, m, me, o); if (bowl.eye) bowl.eye(o.cam.position);
+    this.names.done(); { const b = src.ball; shown(b, P, Q); if (live && ah && b.y > -5) { P.x += b.vx * ah; P.y = Math.max(BOWL.BR * 0.97, P.y + b.vy * ah); P.z += b.vz * ah; } const d = this.sb; d.x = P.x; d.y = P.y; d.z = P.z; d.q[0] = Q.x; d.q[1] = Q.y; d.q[2] = Q.z; d.q[3] = Q.w; this.tom.obj.visible = b.y > -5; if (b.y > -5) this.tom.set(d); bowl.ring(d.x, d.y, d.z, b.y > -5, live && m.phase === 'play' ? m.path : null); }
+    this.fx.update(dt); bowl.pads(m.pads); this.rep ? this.repCam(dt, o.cam) : this.chase(dt, m, me, o); bowl.eye(o.cam.position);
   }
-  smoke(s, h, d, dt) { h.pt = (h.pt || 0) + dt; if (h.pt < 0.016) return; h.pt = 0; const [x, y, z, w] = d.q, fx = 2 * (x * z + y * w), fy = 2 * (y * z - x * w), fz = 1 - 2 * (x * x + y * y); if (this.fx.puff) this.fx.puff(h.id, s < 5 ? 0 : 1, d.x - fx * 0.62, d.y - fy * 0.62 + 0.12, d.z - fz * 0.62, d.vx * 0.35 - fx * 3, d.vy * 0.35 - fy * 3 + 0.4, d.vz * 0.35 - fz * 3); }
+  smoke(s, h, d, dt) { h.pt = (h.pt || 0) + dt; if (h.pt < 0.016) return; h.pt = 0; const [x, y, z, w] = d.q, fx = 2 * (x * z + y * w), fy = 2 * (y * z - x * w), fz = 1 - 2 * (x * x + y * y); this.fx.puff(h.id, s < 5 ? 0 : 1, d.x - fx * 0.62, d.y - fy * 0.62 + 0.12, d.z - fz * 0.62, d.vx * 0.35 - fx * 3, d.vy * 0.35 - fy * 3 + 0.4, d.vz * 0.35 - fz * 3); }
 
   // ---- the camera. Behind your car on the line from the tomato through it, so both are always in sight: your car low in the picture, the tomato up in it. Looking ahead, it's
   // behind the way you're going. It never leaves the bowl, and nothing about it jumps
