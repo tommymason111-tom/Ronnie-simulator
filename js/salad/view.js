@@ -42,7 +42,7 @@ export class View {
     this.dir = new THREE.Vector3(0, 0, -1); this.pos = new THREE.Vector3(0, 6, 20); this.look = 0; this.pitch = -0.2; this.yaw = PI; this.fresh = true; this.shake = 0; this.wide = 0; this.in = 1; this.off = 0; this.fov = 70; this.arrow = 0; this.pt = 0;
   }
   // who's in what: a car's only made again if it's somebody else's
-  crew(m, names, col) { for (let s = 0; s < 10; s++) { const c = m.cars[s], h = this.cars[s]; if (h && (!c || h.id !== c.id)) { h.car.obj.removeFromParent(); h.car.dispose(); this.cars[s] = null; } if (c && !this.cars[s]) { const car = CARS_.make(c.id, c.side); this.root.add(car.obj); this.cars[s] = { id: c.id, car }; } } this.names.say(names, col); }
+  crew(m, names, col) { const old = []; for (let s = 0; s < 10; s++) { const c = m.cars[s], h = this.cars[s]; if (h && (!c || h.id !== c.id)) { old.push(h); this.cars[s] = null; } if (c && !this.cars[s]) { const car = CARS_.make(c.id, c.side); this.root.add(car.obj); this.cars[s] = { id: c.id, car }; } } for (const h of old) { h.car.obj.removeFromParent(); h.car.dispose(); } this.names.say(names, col); }      // (the old ones go last: a car that's only changed seats keeps its shapes)
   dispose() { for (const h of this.cars) if (h) { h.car.obj.removeFromParent(); h.car.dispose(); } this.cars.fill(null); this.tom.obj.removeFromParent(); if (this.tom.dispose) this.tom.dispose(); this.names.dispose(); this.fx.dispose(); this.root.removeFromParent(); }
 
   // a frame. me: whose car you're in (-1: watching), o: { ball: look at the tomato, cam, tall }

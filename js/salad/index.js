@@ -22,7 +22,7 @@ const cleanOpts = (o = {}) => ({ n: [1, 2, 3, 4, 5].includes(+o.n) ? +o.n : 3, m
 const buzz = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
 // how long everybody's waited for before it's off without them (s); when a goal's shown again, how long it takes; how long after the last kick the scores come up
 const WAIT = 7, AGAIN = 1.35, OVER = 5.2;
-const SAY = { goal: ['MASHED!', 'SPLAT!', 'SALAD DAYS!', 'DRESSED FOR IT!', 'FIVE A DAY!'], own: ['WRONG BOWL!', 'WHOSE SIDE ARE YOU ON?'], demo: ['WRITTEN OFF!', 'CALL THE INSURANCE!', 'TOTALLED!'], save: ['WHAT A SAVE!', 'NOT TODAY!', 'KEPT OUT!'] };
+const SAY = { goal: ['MASHED!', 'SPLAT!', 'SALAD DAYS!', 'DRESSED FOR IT!', 'FIVE A DAY!'], own: ['WRONG BOWL!', 'WHOSE SIDE ARE YOU ON?'], demo: ['WRITTEN OFF!', 'CALL THE INSURANCE!', 'TOTALLED!'], save: ['GET OUT OF IT!', 'NOT TODAY!', 'KEPT OUT!'] };
 let View = null;
 export async function ready() { loadPics(); const [v] = await Promise.all([import('./view.js'), loadCss()]); View = v; const id = window.ronnieMP && window.ronnieMP.net && window.ronnieMP.net.char; v.prefetch([CARS[id] ? id : load().id || 'ronnie']); await picsIn(900); return { start }; }
 export function start(g) { return new Salad(g); }
