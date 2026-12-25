@@ -168,7 +168,7 @@ function stage(THREE, { shadersIn }, L, settled, newGun, gunReady, lendWeapons) 
   const R = L.r, cv = L.cv, LIGHT = 1.12;
   const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(FOV, 1, 0.05, 20), flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 20), stand = new THREE.Group(), lamp = (c, i, x, y, z) => { const l = new THREE.DirectionalLight(c, i); l.position.set(x, y, z); sc.add(l); };
   lamp(0xfff1dc, 2.6, -1.4, 2.4, 2.6); lamp(0xdfe8ff, 1, 2.6, 0.3, 1.6); lamp(0xffd08a, 1.5, 1.4, 1.8, -2.6); sc.add(new THREE.HemisphereLight(0xe8eef6, 0x2c2a52, 0.7), stand);
-  const back = lendWeapons(L.env, 1), geos = new Set(), keep = (o) => o.traverse(m => { if (m.geometry) geos.add(m.geometry); }); let g = null, size = null, w = 0, h = 0, dpr = 0, grow = null, last = 0, pop = 0, turnN = 0, built = false, off = false; yaw = HOME; rest = 1.2;
+  const back = lendWeapons(L.env, 1), geos = new Set(), keep = (o) => o.traverse(m => { if (m.geometry) geos.add(m.geometry); }); let g = null, size = null, w = 0, h = 0, dpr = 0, grow = null, last = 0, pop = 0, turnN = 0, built = false, off = false, hold = false; yaw = HOME; rest = 1.2;
   const fit = () => { if (!size) return; const d = far3([size.x, size.y, size.z], w / h); cam.position.set(0, d * 0.13, d); cam.lookAt(0, -size.y * 0.04, 0); };
   const live = (n) => T === me && n === turnN && !!root, V = new THREE.Vector3();
   // (each gun's drawn once into a single dot, its shapes and its camo sent, and the chip left to finish: taking a picture off it
@@ -184,17 +184,18 @@ function stage(THREE, { shadersIn }, L, settled, newGun, gunReady, lendWeapons) 
     const q = p.getContext('2d'); if (im) q.putImageData(im, 0, 0); else { L.draw(sc, flat, pw, ph, LIGHT); q.clearRect(0, 0, pw, ph); q.drawImage(cv, 0, 0, pw, ph, 0, 0, pw, ph); } b.classList.add('in'); return true;
   };
   const me = { ok: false, cv, drawn: 0,
-    rest() { turnN++; stand.clear(); if (g) wearCamo(g, null); g = null; },
+    rest() { turnN++; hold = false; stand.clear(); if (g) wearCamo(g, null); g = null; },
     // all of them in this camo, one a frame, the ones you're looking at first; each is let go of as its picture's taken
     async lot() {
       const n = ++turnN, id = sel; me.drawn = 0; me.halves = {}; stand.clear(); g = null; const box = $('.gc-in', root).getBoundingClientRect(), all = $$('.gc-o', root), seenNow = (b) => { const r = b.getBoundingClientRect(); return r.bottom > box.top && r.top < box.bottom; };
       for (const b of [...all.filter(seenNow), ...all.filter(b => !seenNow(b))]) { const q = b.dataset.o; await gunReady(q); await camoAhead(id, q); await frame(); if (!live(n)) return; const o = newGun(q); o.userData.lodLock = 0; wearCamo(o, id); await o.userData.dressed; if (!live(n)) { wearCamo(o, null); return; } keep(o);
         stand.add(o); await ready(flat); if (live(n)) await L.room(...card(b)); if (live(n) && await snap(o, b, n)) { me.drawn++; lotN = Math.max(lotN, me.drawn); (me.halves = me.halves || {})[q] = me.half; } stand.remove(o); wearCamo(o, null); if (id === 'cheese') camosTidy(); if (!live(n)) return; me.ok = true; }
       camosTidy([camoKey(id)]); },
-    async gun() { const id = gun, n = ++turnN; if ($('.gc-still', root)) cv.style.visibility = 'hidden'; await gunReady(id); if (!live(n)) return; const o = newGun(id); o.userData.lodLock = 0; const b = new THREE.Box3().setFromObject(o), c = b.getCenter(new THREE.Vector3()); size = b.getSize(new THREE.Vector3()); o.position.sub(c); keep(o);
-      const first = sel; await camoAhead(first, id); if (!live(n)) return; if (g) wearCamo(g, null); stand.clear(); stand.add(o); g = o; wearCamo(g, sel); await ready(cam); if (!live(n)) return; if (sel !== first) me.camo(); yaw = HOME; vel = 0; rest = 1.2; pop = calm || $('.gc-still', root) ? 0 : 1; w = 0; me.ok = true; me.fresh = true; },
+    // (behind its picture nothing's drawn till it's ready, then the whole of it once, out of sight, and the chip left to finish: shown any sooner, the page stops for all that's still being drawn)
+    async gun() { const id = gun, n = ++turnN; hold = !!$('.gc-still', root); if (hold) cv.style.visibility = 'hidden'; await gunReady(id); if (!live(n)) return; const o = newGun(id); o.userData.lodLock = 0; const b = new THREE.Box3().setFromObject(o), c = b.getCenter(new THREE.Vector3()); size = b.getSize(new THREE.Vector3()); o.position.sub(c); keep(o);
+      const first = sel; await camoAhead(first, id); if (!live(n)) return; if (g) wearCamo(g, null); stand.clear(); stand.add(o); g = o; wearCamo(g, sel); await ready(cam); if (hold && live(n) && cv.parentNode) { await L.room(...dots(cv.parentNode.clientWidth, cv.parentNode.clientHeight)); if (live(n)) { me.frame(performance.now(), true); await settled(R, 8000); } } if (!live(n)) return; hold = false; if (sel !== first) me.camo(); yaw = HOME; vel = 0; rest = 1.2; pop = calm || $('.gc-still', root) ? 0 : 1; w = 0; me.ok = true; me.fresh = true; },
     async camo(p = 0) { const o = g, id = sel; await camoAhead(id, gun); if (T !== me || g !== o || !g || sel !== id) return; wearCamo(g, id); camosTidy([camoKey(id, gun)]); pop = p * 0.5; },
-    frame(t) { const dt = Math.min(0.05, (t - last) / 1000 || 0), b = cv.parentNode; last = t; if (!g || !b || grow) return; const W = b.clientWidth, H = b.clientHeight, [pw, ph] = dots(W, H); if (!pw || !ph) return;
+    frame(t, now) { const dt = Math.min(0.05, (t - last) / 1000 || 0), b = cv.parentNode; last = t; if (!g || !b || grow || (hold && !now)) return; const W = b.clientWidth, H = b.clientHeight, [pw, ph] = dots(W, H); if (!pw || !ph) return;
       if (!L.fits(pw, ph)) { grow = L.room(pw, ph).then(() => { grow = null; w = 0; }); return; }
       if (W !== w || H !== h || dpr !== DPR()) { w = W; h = H; dpr = DPR(); cv.style.cssText = `position:absolute;left:0;top:0;pointer-events:none;width:${cv.width / dpr}px;height:${cv.height / dpr}px`; cam.aspect = W / H; fit(); cam.updateProjectionMatrix(); }
       if (!drag) { if (Math.abs(vel) > 0.05) { yaw += vel * dt; vel *= Math.exp(-dt * 2.6); } else if ((rest -= dt) < 0 && !calm) yaw += dt * 0.55; }
