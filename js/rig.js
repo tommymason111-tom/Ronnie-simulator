@@ -850,8 +850,11 @@ const LIMB_DONE = new WeakSet();
 export const limbStats = { made: 0, kept: 0 }; const LIMB_KEPT = new Map();      // (what they came to, by a sum of everything they were worked out from: the last 20 people's)
 // (two sums over every bit of the lot: the skin's points, bones and shares, the skin bones' own, and where the limbs are)
 function limbSign(P, si, sw, k, specs) {
-  let a = 0x811c9dc5, b = 0x9e3779b9; const f = new Float32Array(1), u = new Uint32Array(f.buffer), bits = (A) => (A instanceof Float32Array ? new Uint32Array(A.buffer, A.byteOffset, A.length) : null), one = (x) => { a = Math.imul(a ^ x, 16777619); b = Math.imul(b + x | 0, 1597334677) ^ (b >>> 15); };
-  for (const A of [P, si, sw, k.di, k.dw, k.head, k.kind]) { if (!A) continue; const B = bits(A); one(A.length); if (B) for (let i = 0; i < B.length; i++) { const x = B[i]; a = Math.imul(a ^ x, 16777619); b = Math.imul(b + x | 0, 1597334677) ^ (b >>> 15); } else for (let i = 0; i < A.length; i++) { f[0] = A[i]; one(u[0]); } }
+  let a = 0x811c9dc5, b = 0x9e3779b9; const f = new Float32Array(1), u = new Uint32Array(f.buffer), one = (x) => { a = Math.imul(a ^ x, 16777619); b = Math.imul(b + x | 0, 1597334677) ^ (b >>> 15); };
+  for (const A of [P, si, sw, k.di, k.dw, k.head, k.kind]) { if (!A) continue; one(A.length); if (!ArrayBuffer.isView(A)) { for (const x of A) { f[0] = x; one(u[0]); } continue; }
+    // (its bytes, four at a time)
+    const n = A.byteLength >> 2, B = A.byteOffset % 4 ? new Int32Array(A.slice().buffer, 0, n) : new Int32Array(A.buffer, A.byteOffset, n); let c = a | 0, d = b | 0; for (let i = 0; i < n; i++) { const x = B[i]; c = Math.imul(c ^ x, 16777619); d = Math.imul((d + x) | 0, 1597334677) ^ (d >>> 15); } a = c | 0; b = d | 0;
+    for (let i = (n << 2) / A.BYTES_PER_ELEMENT; i < A.length; i++) one(A[i]); }
   const num = (x) => { f[0] = x; one(u[0]); }, any = (x) => { if (typeof x === 'number') num(x); else if (x && x.isVector3) { num(x.x); num(x.y); num(x.z); } else if (Array.isArray(x)) { one(x.length); x.forEach(any); } else if (typeof x === 'boolean') one(+x); };
   for (const sp of specs) for (const q of ['skip', 'a', 'b', 'prev', 'next', 'mid', 'prox', 'dist', 'R', 'JA', 'JB', 'JR', 'start', 'end', 'ramp1', 'ramp2', 'split', 'L', 'v0', 'v1']) { one(q.length); any(sp[q]); }
   return `${a >>> 0}.${b >>> 0}.${P.length}.${k.K}.${k.ND}`;
