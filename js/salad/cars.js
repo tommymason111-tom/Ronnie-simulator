@@ -25,9 +25,9 @@ const LOOK = `
   vec3 env(vec3 r) { vec3 c = mix(vec3(0.12, 0.15, 0.085), vec3(0.62, 0.44, 0.42), smoothstep(-0.12, 0.06, r.y)); c = mix(c, vec3(0.16, 0.19, 0.42), smoothstep(0.05, 0.75, r.y)); c += vec3(0.9, 0.86, 0.8) * smoothstep(0.035, 0.0, abs(r.y - 0.2)) * 0.5; float s = dot(r, LK); return c + vec3(1.0, 0.92, 0.78) * (smoothstep(0.93, 0.965, s) * 2.6 + smoothstep(0.5, 1.0, s) * 0.35); }
 `;
 const VERT = `
-  attribute vec4 aN, aC, aM; attribute vec2 aU; uniform vec4 uW[6], uPv, uLean, uMv; uniform vec3 uNeck; uniform vec2 uWave; varying vec3 vN, vP; varying vec4 vC, vM; varying vec2 vU; varying float vA;
+  attribute vec4 aN, aC, aM; attribute vec2 aU; uniform vec4 uW[6], uPv, uLean, uMv; uniform vec3 uNeck; uniform vec2 uWave; varying vec3 vN, vP; varying vec4 vC, vM; varying vec2 vU; varying float vA; varying vec4 vL;
   mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
-  void main() { vec3 p = position / 8192.0, n = aN.xyz; float m = floor(aM.w * 255.0 + 0.5), k = floor(m / 4.0), w = aN.w; vA = 0.0;      // (aM.w: which part it is, and which picture)
+  void main() { vec3 p = position / 8192.0, n = aN.xyz; float m = floor(aM.w * 255.0 + 0.5), k = floor(m / 4.0), w = aN.w; vA = 0.0; vL = vec4(p, k < 0.5 ? n.y : 0.0);      // (aM.w: which part it is, and which picture)
     // (uMv: how far it's rolled, m; steering, radians; the time; how fast, 0 to 1)
     if (k > 0.5 && k < 6.5) { vec4 W = uW[int(k) - 1]; vec3 q = p - W.xyz; mat2 r = rot(uMv.x / abs(W.w)); q.yz = r * q.yz; n.yz = r * n.yz; if (W.w < 0.0) { mat2 s = rot(-uMv.y); q.xz = s * q.xz; n.xz = s * n.xz; } p = q + W.xyz + vec3(0.0, uLean.w, 0.0); }
     else {
@@ -42,22 +42,26 @@ const VERT = `
 `;
 const BODY = [VERT + `
     vN = mat3(modelMatrix) * n; vec4 q = modelMatrix * vec4(p, 1.0); vP = q.xyz; vC = vec4(aC.rgb * aC.rgb, aC.a); vM = vec4(aM.xyz, mod(m, 4.0)); vU = aU; gl_Position = projectionMatrix * viewMatrix * q; }`,
-`uniform sampler2D uPics, uWho; uniform vec3 uSide; varying vec3 vN, vP; varying vec4 vC, vM; varying vec2 vU; varying float vA;` + LOOK + `
+`uniform sampler2D uPics, uWho; uniform vec3 uSide; varying vec3 vN, vP; varying vec4 vC, vM; varying vec2 vU; varying float vA; varying vec4 vL;` + LOOK + `
+  // (the underneath: two rails, the axles, a gearbox and its exhaust, off its own metres)
+  vec4 under(vec3 p) { float x = abs(p.x); vec3 c = vec3(0.055, 0.06, 0.075); float h = 0.0; h = max(h, smoothstep(0.030, 0.022, abs(x - 0.17))); h = max(h, smoothstep(0.034, 0.026, abs(abs(p.z - 0.02) - 0.33)) * step(x, 0.36)); h = max(h, smoothstep(0.018, 0.012, abs(abs(p.z) - 0.12)) * step(x, 0.17)); c = mix(c, vec3(0.19, 0.20, 0.23), h);
+    float e = smoothstep(0.034, 0.024, abs(p.x - 0.075)) * step(p.z, 0.14), g = smoothstep(0.085, 0.075, x) * smoothstep(0.17, 0.16, abs(p.z - 0.27)); c = mix(c, vec3(0.42, 0.40, 0.38) * (0.75 + 0.35 * smoothstep(0.03, 0.0, abs(p.x - 0.068))), e); c = mix(c, vec3(0.28, 0.29, 0.31) * (0.8 + 0.2 * step(0.5, fract(p.z * 22.0))), g); c = mix(c, uSide * 0.75, smoothstep(0.016, 0.010, abs(x - 0.30)) * step(abs(p.z), 0.24)); return vec4(c, max(max(e, g), h)); }
   void main() { vec3 b = vC.rgb; float t = vM.w, gl = vM.x, em = vM.z; if (t > 2.5) b = uSide; else if (t > 1.5) b *= texture2D(uWho, vU).rgb; else if (t > 0.5) { vec4 d = texture2D(uPics, vU); b = mix(b, d.rgb, d.a); }
-    vec3 N = normalize(vN), V = normalize(cameraPosition - vP), R = reflect(-V, N); float ao = vC.a, nl = max(0.0, dot(N, LK)), up = N.y * 0.5 + 0.5, fr = pow(1.0 - max(0.0, dot(N, V)), 5.0);
+    vec3 N = normalize(vN), V = normalize(cameraPosition - vP), R = reflect(-V, N); float ao = vC.a, un = smoothstep(-0.80, -0.95, vL.w) * step(abs(vL.y + 0.2), 0.22); if (un > 0.0) { vec4 u = under(vL.xyz); b = mix(b, u.rgb, un); ao = mix(ao, 0.62 + 0.30 * u.a, un); gl = mix(gl, 0.25 * u.a, un); } float nl = max(0.0, dot(N, LK)), up = N.y * 0.5 + 0.5, fr = pow(1.0 - max(0.0, dot(N, V)), 5.0);
     vec3 li = mix(vec3(0.16, 0.30, 0.12), vec3(0.62, 0.62, 0.86), up) * ao * ao + vec3(1.75, 1.55, 1.25) * nl * smoothstep(0.12, 0.75, ao) + vec3(0.30, 0.36, 0.5) * max(0.0, dot(N, normalize(vec3(0.6, 0.2, -0.7)))) * ao;
     vec3 e = env(normalize(mix(N, R, 0.35 + 0.65 * gl))) * (0.25 + 0.75 * ao); vec3 c = b * li * (1.0 - 0.62 * vM.y) + e * mix(vec3((0.035 + 0.8 * fr) * gl * gl), b * (0.55 + 0.45 * gl) + fr * 0.4, vM.y); c = mix(c, b * 2.6 * (vA > 0.0 ? 0.25 + 1.3 * vA : 1.0), em);
     gl_FragColor = vec4(c, 1.0);` + OUT];
 // what shines and what's seen through. Its parts: 0 the glow on the ground under it, 1 a flame (aN: which way out from its middle, aU.y: how far along), 2 glass, 3 a round glow (aU: its corner, aN.w: its size, half a metre at most), 4 the same, flashing
 const SHINE = [`attribute vec4 aN, aC, aM; attribute vec2 aU; uniform vec4 uLean, uMv; uniform vec3 uGp, uGn, uGf; uniform vec2 uFire; uniform vec2 uWave; varying vec4 vC; varying vec3 vN, vP, vQ;
   mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
-  void main() { float k = floor(aM.w * 63.75 + 0.5); vC = vec4(aC.rgb * aC.rgb, aC.a); vN = vec3(0.0); vQ = vec3(aU * 2.0 - 1.0, k); vec4 q; if (k < 0.5) { vec3 x = normalize(cross(uGn, uGf)), z = cross(x, uGn); vP = uGp + x * vQ.x * 1.0 + z * (vQ.y * 1.25 + 0.12) + uGn * 0.02; gl_Position = uFire.y > 0.01 ? projectionMatrix * viewMatrix * vec4(vP, 1.0) : vec4(2.0, 2.0, 2.0, 1.0); return; }
+  void main() { float k = floor(aM.w * 63.75 + 0.5); vC = vec4(aC.rgb * aC.rgb, aC.a); vN = vec3(0.0); vQ = vec3(aU * 2.0 - 1.0, k); vec4 q; if (k < 0.5) { vec3 x = normalize(cross(uGn, uGf)), z = cross(x, uGn); vP = uGp + x * vQ.x * 1.0 + z * (vQ.y * 1.25 + 0.12) + uGn * 0.02; vN.x = step(0.0, dot(cameraPosition - uGp, uGn));      // (vN.x 0: seen from behind the glass it's on, so no shadow on it: it hid the car)
+      gl_Position = uFire.y > 0.01 ? projectionMatrix * viewMatrix * vec4(vP, 1.0) : vec4(2.0, 2.0, 2.0, 1.0); return; }
     vec3 p = position / 8192.0; if (k > 0.5 && k < 1.5) { float a = aU.y, f = uFire.x * (0.86 + 0.14 * sin(uMv.z * 61.0 + aU.x * 17.0)); p += aN.xyz * 0.16 * f * (a < 0.01 ? 0.55 : 1.0); p.z -= a * 0.85 * f; }
     p.xy = rot(uLean.x) * p.xy; p.yz = rot(uLean.y) * p.yz; p.y += uLean.z; if (uWave.x > 0.0) p.x += uWave.x * smoothstep(0.75, -0.45, p.z) * sin(p.z * uWave.y - uMv.z * (5.0 + 6.0 * uMv.w));
     q = modelMatrix * vec4(p, 1.0); vP = q.xyz; vN = mat3(modelMatrix) * aN.xyz; q = viewMatrix * q; if (k > 2.5) { q.xy += vQ.xy * aN.w * 0.5; q.z += 0.05; if (k > 3.5) vC.a *= 0.15 + 0.85 * step(0.0, sin(uMv.z * 9.0)); } gl_Position = (k < 1.5 && uFire.x < 0.02) ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * q; }`,
 `uniform vec3 uSide; uniform vec2 uFire; uniform vec4 uMv; varying vec4 vC; varying vec3 vN, vP, vQ;` + LOOK + `
   void main() { float k = vQ.z; vec4 o;
-    if (k < 0.5) { vec2 p = vQ.xy; vec2 b = abs(p * vec2(1.0, 1.25)) - vec2(0.30, 0.50); float d = length(max(b, 0.0)) + min(max(b.x, b.y), 0.0), s = smoothstep(0.20, -0.10, d), g = smoothstep(0.62, 0.0, d) * smoothstep(-0.12, 0.10, d); float e = (1.0 - smoothstep(0.8, 1.0, abs(p.x))) * (1.0 - smoothstep(0.8, 1.0, abs(p.y))); o = vec4(uSide * pow(g, 3.2) * 0.55, s * 0.72 + g * 0.10) * uFire.y * e; }
+    if (k < 0.5) { vec2 p = vQ.xy; vec2 b = abs(p * vec2(1.0, 1.25)) - vec2(0.30, 0.50); float d = length(max(b, 0.0)) + min(max(b.x, b.y), 0.0), s = smoothstep(0.20, -0.10, d) * vN.x, g = smoothstep(0.62, 0.0, d) * smoothstep(-0.12, 0.10, d); float e = (1.0 - smoothstep(0.8, 1.0, abs(p.x))) * (1.0 - smoothstep(0.8, 1.0, abs(p.y))); o = vec4(uSide * pow(g, 3.2) * 0.55, s * 0.72 + g * 0.10) * uFire.y * e; }
     else if (k < 1.5) { float a = vQ.y * 0.5 + 0.5, e = abs(dot(normalize(vN), normalize(cameraPosition - vP))), f = (1.0 - a) * smoothstep(0.0, 0.5, e + 0.25); vec3 c = mix(vec3(3.2, 2.6, 1.9), mix(vC.rgb, uSide, 0.35) * 2.4, smoothstep(0.02, 0.45, a)); o = vec4(c * f, f * 0.3) * min(1.0, uFire.x * 1.5); }
     else if (k < 2.5) { vec3 N = normalize(vN), V = normalize(cameraPosition - vP); if (dot(N, V) < 0.0) N = -N; float fr = pow(1.0 - max(0.0, dot(N, V)), 4.0); vec3 e = env(reflect(-V, N)); o = vec4(e * (0.10 + 0.7 * fr) + vC.rgb * vC.a * 0.5, vC.a * 0.5 + 0.45 * fr); }
     else { float d = min(1.0, length(vQ.xy)), a = 1.0 - d; o = vec4(vC.rgb * (pow(a, 3.4) * 0.20 + pow(a, 9.0) * 0.9) * vC.a, 0.0); }
