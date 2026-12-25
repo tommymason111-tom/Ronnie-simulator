@@ -210,8 +210,8 @@ function packPictures(gltf) {
 // fifteen (50 MB) took a share of a phone's line from the few the first picture needs: 70 s to get into the pub on 4G
 export function preloadModels(urls, each) {
   let n = 0; const L = QUEUE = urls.slice(); return new Promise((ok) => { if (!L.length) { ok(); return; }
-    // (the next one once this one's file is here, not whole: a place is being made meanwhile and nobody's unpacked till it is ('the place'). No more than six files waiting like that)
-    const get = (u) => new Promise((r) => { LAND.set(u, r); const got = () => { r(); n++; if (each) each(n, urls.length); if (n === urls.length) ok(); }; fetchModel(u).then(got, got); }).then(() => LAND.delete(u));
+    // (the next one once this one's file is here (or it's taking an age: one that's stuck never holds up the rest), not whole: a place is being made meanwhile and nobody's unpacked till it is ('the place'). No more than six files waiting like that)
+    const get = (u) => new Promise((r) => { LAND.set(u, r); setTimeout(r, 12000); const got = () => { r(); n++; if (each) each(n, urls.length); if (n === urls.length) ok(); }; fetchModel(u).then(got, got); }).then(() => LAND.delete(u));
     const waiting = () => { let k = 0; for (const v of GOT.values()) if (v === 2) k++; return k; };
     for (let i = 0; i < 3; i++) (async () => { await after('the title', 'the pages'); for (;;) { await after('this game'); if (waiting() >= 6) await after('the place'); if (i === 2) await after('the people'); if (!L.length) return; await get(L.shift()); } })(); });      // (two at a time while a game's people are coming: the first of them are here sooner)
 }

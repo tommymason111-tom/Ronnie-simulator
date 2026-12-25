@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import { SQUAD, SquadMember } from './squad.js';
 import { TOMMY_DEF } from './tommy.js';
 import { modelFor } from './rig.js';
-import { howFar, inLine, fetchModel, BEHIND } from './ragdoll.js';
+import { howFar, inLine, fetchModel } from './ragdoll.js';
 import { Character } from './character.js';
 
 const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -64,6 +64,8 @@ function walled(room, eye, x, z) {
     if (!shut) return false; }
   return true;
 }
+// a frame's drawn after every few ms of work; on a slow device a fifth of what its frames take, or they'd never be done (there, a piece a frame was 16 s a person)
+function aFew() { let since = 0, most = 8; return () => { const t = performance.now(); if (t - since < most) return Promise.resolve(); return new Promise(ok => { let q = false; const go = () => { if (!q) { q = true; since = performance.now(); most = Math.min(120, Math.max(8, (since - t) / 5)); ok(); } }; requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 120); }); }; }
 export class Latecomers {
   constructor(d, ids) { this.d = d; this.left = ids.slice(); this.c = null; this.t = 0; }
   taken(id) { const d = this.d; return !!(d.mp && d.mp.takenChars && d.mp.takenChars().has(id)) || d.cast.some(c => c.id === id); }
@@ -74,16 +76,14 @@ export class Latecomers {
   update(dt) {
     if ((this.t -= dt) > 0) return; this.t = 0.25; const d = this.d, g = d.g; if (!d.running) return;
     if (!this.c) { this.left = this.left.filter(id => !this.taken(id)); const i = this.left.findIndex(isIn); if (i < 0) return; const id = this.left.splice(i, 1)[0];
-      // (their body: a piece at a time, a frame drawn between two, well out of the way)
-      const mine = BEHIND.rest ? null : (BEHIND.rest = (shown, r) => (this.c && this.c.rag === r || this.making ? new Promise(ok => { let q = false; const go = () => { if (!q) { q = true; ok(); } }; requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 120); }) : null)); this.mine = mine;
-      this.making = true; const c = this.c = new SquadMember(g.scene, g.room, g.physics, id, [0, -60, 0], d); this.making = false; c.rag.group.visible = false; return; }
-    const c = this.c; if (c.disposed || this.taken(c.id)) { this.drop(); return; } if (!c.rag.mesh) return; this.rest();
+      // (their body, well out of the way, a few pieces a frame: rag.turns, ragdoll.js behind)
+      const c = this.c = new SquadMember(g.scene, g.room, g.physics, id, [0, -60, 0], d); c.rag.turns = aFew(); c.rag.group.visible = false; return; }
+    const c = this.c; if (c.disposed || this.taken(c.id)) { this.drop(); return; } if (!c.rag.mesh) return;
     if (d.mode === 'roam' && c.stayPut) { const a = this.spot((d.roamActs || []).filter(a => !a.who && !a.temp && !a.seat), a => [a.x, a.z]); if (!a) return; this.arrive(c, a.x, a.z); d.takeAct(c, a, true); c.roamT = 1e9; return; }      // (Aidan W's knee: he's just there when you come round the corner)
     const s = this.spot(d.mode === 'roam' && d.roamPool ? d.roamPool : g.room.tommySpots, s => [s.x, s.y]); if (!s) return; this.arrive(c, s.x, s.y);
     if (d.mode === 'roam' && d.roamActs) { const free = d.roamActs.filter(a => !a.who && !a.temp); c.state = 'idle'; if (free.length) d.takeAct(c, free[Math.floor(Math.random() * free.length)], false); c.roamT = 8 + Math.random() * 20; }
   }
   arrive(c, x, z) { const d = this.d; this.c = null; c.rag.placeAt(x, z, Math.random() * 6.28); c.rag.group.visible = true; d.hook(c); d.cast.push(c); if (d.roster) d.roster.push(c.id); }
-  rest() { if (this.mine && BEHIND.rest === this.mine) BEHIND.rest = null; this.mine = null; }
-  drop() { this.rest(); if (this.c) { try { this.c.dispose(); } catch (e) {} } this.c = null; }
+  drop() { if (this.c) { try { this.c.dispose(); } catch (e) {} } this.c = null; }
   dispose() { this.left = []; this.drop(); }
 }
