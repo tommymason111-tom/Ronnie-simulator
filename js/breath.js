@@ -20,6 +20,9 @@ export function breath() {
   if (typeof window !== 'undefined' && window.__noBreath) return Promise.resolve();      // (a test comparing the build with itself: nothing else gets in between)
   const t = performance.now(); return new Promise(r => { if (!port || ++n % 8 === 0) setTimeout(r, 0); else if (wait) wait.push(r); else { wait = [r]; port.postMessage(0); } }).then(() => { since = performance.now(); if (quick) slice = Math.min(MOST, Math.max(SLICE, slice * 0.8, (since - t) * 3)); });
 }
+// something long made with turns of its own in between: const turn = turns(); then await turn() between its steps (turn(true): one now, late or not; the first of all is).
+// A turn can take a slow machine longer than the work it came after: so, twice what the last one cost, never under 50 ms, never over 120
+export function turns() { let since = 0, slice = 50; return async (now = false) => { const t = performance.now(); if (!now && t - since <= slice) return; await breath(); since = performance.now(); slice = Math.min(120, Math.max(50, (since - t) * 2)); }; }
 // a list gone through with turns in between
 export async function each(list, f) { for (let i = 0; i < list.length; i++) { if (late()) await breath(); f(list[i], i); } }
 // WHO'S FIRST ON THE TITLE: Ronnie, from his head's arrival to his first picture, then the food round him (ronnieHero.js). Everything else goes on downloading, but

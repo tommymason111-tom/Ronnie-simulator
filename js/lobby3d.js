@@ -31,8 +31,9 @@
 // copy goes with the first renderer that takes it, and whoever came second drew that person as a black shape (own, below).
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
-import { roomLight, onLoan } from './roomlight.js';
+import { roomLight, onLoan, shadersIn, offPage, dotIn } from './roomlight.js';
 import { settled } from './drawturns.js';
+import { turns } from './breath.js';
 import { SquadMember, SQUAD } from './squad.js';
 import { Tommy, TOMMY_DEF } from './tommy.js';
 import { modelFor, loadClips } from './rig.js';
@@ -75,7 +76,7 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
     const sc = m.sc = new THREE.Scene(), phys = { world }; light(sc); m.cam = new THREE.PerspectiveCamera(2 * THREE.MathUtils.radToDeg(Math.atan(TALL / 2 / FAR)), 1, 1, 60);
     let c; if (m.ch === 'tommy') { c = new Tommy(sc, ROOM, phys); c.load(); } else c = new SquadMember(sc, ROOM, phys, m.ch, [0, 0, 0], null);
     m.c = c; c.attacks = false; c.mpPuppet = true; c.active = false; c.rag.constrain = null; if (c.prop) { sc.remove(c.prop); c.prop = null; }
-    c.rag.placeAt(0, 0, m.yaw);
+    c.rag.placeAt(0, 0, m.yaw); c.rag.turns = turns();      // (put together with the page given a turn between the pieces: a quarter of a second in one go)
     const key = 'lob_' + m.id;
     m.em = new EmotePlayer(c, sc, (txt, at, snd, sid) => { if (snd) sfx(snd, null, 0.8 * m.vol, sid); if (!txt || !at) return; const show = () => word(m.id, txt); if (!voiceLine(m.ch, txt, null, { key: key + txt, pri: 3, vol: m.vol, onStart: show })) show(); },
       () => { playSong(null, key, m.vol); return () => fadeSong(key); }, (l) => word(m.id, l));
@@ -92,8 +93,13 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
     const next = [...mats].map(x => [x, SL.map(k => copy(x[k]))]); if (m.gone) return; ours.set(m.ch, kept);
     // (ULTRA's skin and cloth detail is a picture on the game renderer's own chip (quality.js): switched off here)
     for (const [x, T] of next) { SL.forEach((k, i) => { if (x[k] !== T[i]) x[k] = T[i]; }); const f = x.onBeforeCompile, key = 'lob|' + x.customProgramCacheKey(); x.customProgramCacheKey = () => key; x.onBeforeCompile = function (sh, q) { f.call(this, sh, q); if (sh.uniforms.uDetail) { sh.uniforms.uDetail = { value: null }; sh.uniforms.uDetStr = { value: 0 }; } }; x.needsUpdate = true; }
-    m.skin = 2;
+    try { await ahead1(m, new Set(next.flatMap(([, T]) => T))); } catch (e) { console.warn('lobby3d: ahead', m.ch, e); } if (!m.gone) m.skin = 2;
   }
+  // their skin and their shaders on the chip, and one dot of them drawn out of sight, before they're ever drawn on the page (js/roomlight.js): their first
+  // picture stood the page still for 0.4 s, somebody quick on PLAY saw the lobby stop dead as they turned up
+  let off = null, hush = false, drawn = false;      // (hush: no picture of the lobby's while the dot's drawn, or the page would wait for that instead. drawn: there's something on the canvas)
+  async function ahead1(m, T) { const gone = () => dead || m.gone, sc = m.sc, cam = m.cam, turn = turns(); for (const t of T) if (t) { await turn(true); if (gone()) return; r.initTexture(t); }
+    await shadersIn(r, sc, cam, gone); if (gone()) return; hush = true; try { await dotIn(r, sc, cam, off || (off = offPage(true)), gone); } finally { hush = false; } }
   const ahead0 = (yaw) => Math.cos(yaw) > 0.8;      // (facing us, near enough)
   const still = (m) => { if (m && m.em && m.em.active && isIdle(m.em.id)) { m.em.stop(); m.st.wait(); } };      // (one of their own idles put away: they're wanted for something)
   function step(m, dt) {
@@ -115,7 +121,7 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
     else if (m.ease > 0) { m.ease = Math.max(0, m.ease - dt / 0.3); const w = m.ease * m.ease * (3 - 2 * m.ease); for (const k in g.pose) if (m.held[k]) g.pose[k].slerp(m.held[k], w); }
     g.animate(Math.min(0.05, dt)); g.sync(); if (m.em.active) m.em.place(); else if (m.was) { m.was = false; const f = m.done; m.done = null; if (f) f(); }
     c.fx.position.set(0, 0, 0);
-    if (!m.up && m.skin === 2 && ++m.n > 2 && (g.clips || performance.now() - m.t0 > 4000)) { m.up = true; told(m.id); }      // (stood properly, not in the pose the model was made in)
+    if (!m.up && ++m.n > 2 && m.skin === 2 && (g.clips || performance.now() - m.t0 > 4000)) { m.up = true; told(m.id); }      // (stood properly, not in the pose the model was made in)
   }
   // ---- scenery: what an emote's brought that isn't in their hands or on them. Big (over 40 cm from its middle), or small but gone from
   // reach (a ball kicked off), or puffs and sparkles. Clothes and glasses, a phone, a burger: those stay with the person
@@ -165,16 +171,15 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
     });
   }
   function frame(now) {
-    raf = on ? requestAnimationFrame(frame) : 0; if (!on || dead) return; if (!envRT) { last = now; return; }
+    raf = on ? requestAnimationFrame(frame) : 0; if (!on || dead || hush) return; if (!envRT) { last = now; return; }
     const dt = Math.min(0.25, Math.max(0.001, (now - last) / 1000)); last = now;      // (a real quarter of a second, not the game's twentieth: walking in, turning round and emotes take as long on a slow phone as on a quick one)
     if (queue.length && !busy) { const m = queue.shift(); if (men.get(m.id) === m && !m.gone) { busy = true; try { build(m); } catch (e) { console.warn('lobby3d', m.ch, e); m.bad = true; }
       const wait = () => { if (dead || m.gone || m.bad || m.up || (m.hide && m.c.rag.mesh) || performance.now() - m.t0 > 20000) busy = false; else setTimeout(wait, 60); }; wait(); } }      // (one model at a time: a phone unpacks each in one go. Somebody out of sight is never up: the next one waited 20 s for them, gone to the locker as the lobby opened)
-    r.clear();
     if (tread && (tread.t -= dt) <= 0) tread = null;
     const list = [...men.values()].filter(m => m.c && !m.bad && !m.hide).sort((a, b) => a.z - b.z), up = [];
     for (const m of list) { try { step(m, dt); } catch (e) { console.warn('lobby3d', m.ch, e); m.bad = true; told(m.id); continue; } if (m.up && !m.gone) up.push(m); }
     if (up.some(m => m.em.active)) for (const m of men.values()) if ((!m.up || m.bad) && !m.hide && !m.bye && !(m.go && m.go.walk) && (flat(m.ch) || {}).ok) up.push(m);
-    people(up.sort((a, b) => a.z - b.z)); moved();
+    if (drawn || up.length) r.clear(); drawn = up.length > 0; people(up.sort((a, b) => a.z - b.z)); moved();      // (nobody to draw, and nobody was: the canvas is left alone)
     if (!busy && !queue.length && list.length) try { warmEmotes(list.some(m => m.em && m.em.active) ? 0.5 : 3); } catch (e) { /* (props made ahead: only ever a head start) */ }
   }
   const skins = (m) => { const s = new Set(); if (m.sc) m.sc.traverse(o => { for (const t of [].concat(o.material || [])) for (const v of Object.values(t)) if (v && v.isTexture) s.add(v); }); s.delete(envRT.texture); return s; };
@@ -205,7 +210,7 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
     pause() { if (!on) return; on = false; cancelAnimationFrame(raf); raf = 0; for (const m of [...men.values()]) if (m.bye) drop(m); else S.stop(m.id); if (envRT) r.clear(); }, resume() { if (on || dead) return; S.recall(); on = true; last = performance.now(); raf = requestAnimationFrame(frame); },
     dispose() { if (dead) return; S.recall(); S.pause(); dead = true; for (const k of ['addBodyEvent', 'removeBodyEvent']) if (world[k]) world[k].body = null;      // (the last body in and out of it, which cannon-es keeps, and their whole stage with them)
       const one = [...men.values()].find(m => m.sc); if (one && typeof WeakRef !== 'undefined') window.__lastStage = new WeakRef(one.sc);      // (main.js sweepUp: swept up before a game's built)
-      for (const m of [...men.values()]) drop(m); queue.length = 0; for (const f of flats.values()) if (f.ok) { f.tex.dispose(); f.mesh.geometry.dispose(); f.mesh.material.dispose(); } flats.clear(); if (envRT) envRT.dispose(); canvas.removeEventListener('webglcontextlost', onLost);
+      for (const m of [...men.values()]) drop(m); queue.length = 0; for (const f of flats.values()) if (f.ok) { f.tex.dispose(); f.mesh.geometry.dispose(); f.mesh.material.dispose(); } flats.clear(); if (envRT) envRT.dispose(); if (off) off.dispose(); canvas.removeEventListener('webglcontextlost', onLost);
       canvas.width = canvas.height = 1; r.dispose(); try { r.forceContextLoss(); } catch (e) { /* already lost */ } forgetWorld(); },      // (the canvas made tiny FIRST: once its context's lost, an iPhone keeps the picture it had, ~50MB, till it gets round to the canvas)
     // (the tests: how bright somebody is, drawn this moment, from their knees to the top of their head. 0-255; a black shape is under 10)
     lit(id) { const m = men.get(id), g = r.getContext(), k = r.getPixelRatio(), w = Math.round(0.24 * m.k * k), h = Math.round(1.1 * m.k * k), px = new Uint8Array(w * h * 4), cam = aim(m, m.w, m.cam, upCam); r.clear(); r.render(m.sc, cam); g.readPixels(Math.round(m.x * k - w / 2), Math.round((H - m.y + 0.55 * m.k) * k), w, h, g.RGBA, g.UNSIGNED_BYTE, px); let n = 0, t = 0; for (let i = 0; i < px.length; i += 4) if (px[i + 3] > 200) { n++; t += px[i] + px[i + 1] + px[i + 2]; } return n ? Math.round(t / n / 3) : -1; },
