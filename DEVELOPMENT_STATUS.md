@@ -5,7 +5,7 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 - Code map: `docs/WHERE.md` (grep it).
 - Live branch: `claude/ronnie-webxr-quest-x7q4x5`.
 
-**Last updated:** 2026-12-25. **Live:** 2.31.504 (Imposter: nobody left without a role, the role card by the clock; an iPad's 5-a-side fault).
+**Last updated:** 2026-12-25. **Live:** 2.31.505 (5-a-side: the camera keeps up, sits lower and sees through the near end of the cage; over the line's a goal; easier to score; no dogs, lights or big heads).
 
 ## The light plan, from 2026-12-23 (owner: "light, smooth and quick to test, with NO visible quality loss"; side branch `claude/light`)
 Pub, free roam, 2 players, emulated iPhone (`QM=load|frame node tests/run.mjs quickmem`). All SIMULATED.

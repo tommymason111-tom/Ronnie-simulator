@@ -34,7 +34,8 @@ export default async function () {
       const state = (s) => till((s) => { const f = RS.director.fives; return f && f.state === s; }, s), step = async (s) => { for (let t = 0; t < s; t += 0.5) await F(() => __run(0.5)); };
       // the line-up, KICK OFF, a bit of play (a thumb on the stick, PASS and SHOOT), then the last seconds of it (won: by you); whole: all of it
       const match = async (n, { win = false, whole = false } = {}) => {
-        for (const id of await F(() => RS.director.fives.sides.flat())) met.add(id); await tap('start'); if (!await till(() => { const f = RS.director.fives; return f.state === 'match' && f.match.phase === 'play'; })) { C.ok(false, `${n}: never kicked off`); return; }
+        for (const id of await F(() => RS.director.fives.sides.flat())) met.add(id); if (!await F(() => RS.director.fives.state === 'match')) await tap('start').catch(async (e) => { if (!await F(() => RS.director.fives.state === 'match')) throw e; });      // (a slow machine: the line-up's own clock can beat us to it)
+         if (!await till(() => { const f = RS.director.fives; return f.state === 'match' && f.match.phase === 'play'; })) { C.ok(false, `${n}: never kicked off`); return; }
         const thumbs = () => F(() => { const f = RS.director.fives; f.C.x = Math.sin(f.match.t) * 0.8; f.C.y = 0.8; const k = Math.floor(f.match.t) % 3 ? 'pass' : 'shoot'; f.down(k); __run(0.2); f.up(k); });
         for (let i = 0; i < 4; i++) { await thumbs(); await sleep(150); }
         if (whole) for (let k = 0; k < 900 && await F(() => RS.director.fives.match.phase !== 'full'); k++) { if (k % 4 === 0) await thumbs(); await F(() => { const f = RS.director.fives; __run(2.4); if (f.match.phase === 'goal') f.skip(); }); }

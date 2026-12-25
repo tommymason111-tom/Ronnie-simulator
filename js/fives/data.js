@@ -29,7 +29,7 @@ export const LEVELS = [
   { name: 'SEMI-PRO', think: 0.2, err: 1, tackle: 0.5, keep: 0.03, pace: 0.98, press: 0.95 },
   { name: 'RONNIE\'S ON FIRE', think: 0.13, err: 0.72, tackle: 0.64, keep: 0.1, pace: 1.03, press: 1 },
 ];
-export const OPTS = { mins: 4, level: 1, rush: false, scran: true, daft: true, rain: false, golden: true, pens: true, goalT: 5 };
+export const OPTS = { mins: 4, level: 1, rush: false, scran: false, rain: false, golden: true, pens: true, goalT: 5 };
 export const SCRAN = ['pie', 'burger', 'can'];
 // the Cup's sides (you're the first): names, and who's in them (the keeper first). Whoever's in yours is swapped out of theirs (cup.js)
 export const CUP = [['YOUR LOT', null], ['LIDL MIDDLE AISLE', ['oliver', 'harry', 'joe', 'ben', 'ethan']], ['AFC ONE MORE PINT', ['aidan', 'ian', 'dylan', 'connor', 'tommy']], ['DYNAMO KEBAB', ['ethan', 'aidan', 'noah', 'lewis', 'harry']],
