@@ -17,6 +17,7 @@ export const hurry = (on) => { quick = on; slice = SLICE; };
 const port = typeof MessageChannel !== 'undefined' ? (() => { const c = new MessageChannel(); c.port1.onmessage = () => { const w = wait; wait = null; if (w) for (const r of w) r(); }; return c.port2; })() : null;
 export const late = () => performance.now() - since > slice;
 export function breath() {
+  if (typeof window !== 'undefined') window.__turns = (window.__turns || 0) + 1;      // (work being got on with: menu.js, the watch on a load after the phone closed it)
   if (typeof window !== 'undefined' && window.__noBreath) return Promise.resolve();      // (a test comparing the build with itself: nothing else gets in between)
   const t = performance.now(); return new Promise(r => { if (!port || ++n % 8 === 0) setTimeout(r, 0); else if (wait) wait.push(r); else { wait = [r]; port.postMessage(0); } }).then(() => { since = performance.now(); if (quick) slice = Math.min(MOST, Math.max(SLICE, slice * 0.8, (since - t) * 3)); });
 }

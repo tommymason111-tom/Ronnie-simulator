@@ -8,13 +8,14 @@
 //   ghost1  the only other player's line hangs there, hosting passed to them: the home screen
 //   down    the room can't be reached: the home screen
 //   again   it closes again while it's loading the game it went back to: the home screen, not round once more
+//   slow    back in on a slow phone: one loading step takes longer than the watch waits, but it's still being made (the watch cut to 4 s here): into the game
 //   stall   back in, but the game's files never come: given up on after a minute with no progress: the home screen
-// CR= picks them (ghosts,gone,ghost1,again unless it says; all eight take about a quarter of an hour)
+// CR= picks them (ghosts,gone,ghost1,again,slow unless it says; all nine take about a quarter of an hour)
 import { launch, newPage, sleep, checker } from './lib/game.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';
 import { hostRoom, joinRoom, openMenu, readyUp, pickGame, tapIn, ev } from './lib/room.mjs';
 import { startBot } from './lib/bots.mjs';
-const PARTS = (process.env.CR || 'ghosts,gone,ghost1,again').split(',');
+const PARTS = (process.env.CR || 'ghosts,gone,ghost1,again,slow').split(',');
 const LIMIT = 15000;      // (about ten seconds, and what this test machine needs to open the page: counted from the page's own start)
 const state = (p) => p.evaluate(() => { const on = document.querySelector('#start .screen.on'), m = window.ronnieMP; return { t: Math.round(performance.now()), ls: !!document.querySelector('#loadscreen.on'), going: !!(window.__gameOn || /^loading: /.test(window.__crashStep || '') || (document.getElementById('start') || { classList: { contains() {} } }).classList.contains('gone')),
   s: on && on.dataset.s, net: m && m.net ? m.net.status : 'none', host: !!(m && m.net && m.net.host), n: m && m.net ? m.net.players.size : 0, step: window.__crashStep, said: ((document.getElementById('game-ended') || {}).textContent || '') + '|' + ((document.getElementById('mp-status2') || {}).textContent || '') }; }).catch((e) => ({ err: String(e.message).slice(0, 60) }));
@@ -27,7 +28,7 @@ export default async function () {
   for (const part of PARTS) {
     const host = await startRoomHost(), b = await launch(), bots = [];
     try {
-      const H = await phone(b, host, 'H' + part); let G = null; const mode = ['fakes', 'ghosts', 'again', 'stall'].includes(part) ? 'imposter2' : 'everyone';
+      const H = await phone(b, host, 'H' + part); let G = null; const mode = ['fakes', 'ghosts', 'again', 'slow', 'stall'].includes(part) ? 'imposter2' : 'everyone';
       if (mode === 'imposter2') {
         await H.goto(`http://game.local/index.html?devmp=8&relay=${encodeURIComponent(H.relay)}`, { timeout: 240000 });
         await H.waitForFunction(() => { const m = window.ronnieMP; return m && m.net && m.net.status === 'on' && m.net.players.size === 8 && [...m.net.players.values()].every(q => q.ready && q.char); }, null, { timeout: 150000, polling: 500 });
@@ -41,11 +42,12 @@ export default async function () {
       if (part === 'gone') bots.forEach(x => x.stop());      // (as the page closes)
       if (part === 'ghosts' || part === 'ghost1') { const peers = R[1].room.live(), hid = await ev(H, () => String(ronnieMP.net.id)), hw = peers.find(([, a]) => String(a.id) === hid)[0];
         host.links.cut(H.key, { server: 'silent' }); if (part === 'ghost1') host.links.cut('B', { server: 'silent' }); hw.closed = true; R[1].room.webSocketClose(hw, 1006, '', false); }
+      if (part === 'slow') await H.addInitScript(() => { window.__backLimit = 4; });
       if (part === 'down') host.links.outage(H.key, 600000);
       if (part === 'stall') await H.route(/\/js\/main\.js/, () => {});      // (never answered)
       await H.reload({ waitUntil: part === 'stall' ? 'commit' : 'domcontentloaded', timeout: 120000 });
       if (part === 'again') { await H.waitForFunction(() => window.__gameOn || document.getElementById('start').classList.contains('gone'), null, { timeout: 40000, polling: 200 }); await H.reload({ waitUntil: 'domcontentloaded', timeout: 120000 }); }
-      let s = null, at = null; const log = []; const back = part === 'fakes' || part === 'ghosts' || part === 'mate';
+      let s = null, at = null; const log = []; const back = ['fakes', 'ghosts', 'mate', 'slow'].includes(part);
       for (const t0 = Date.now(); Date.now() - t0 < (part === 'stall' ? 150000 : +(process.env.CR_WAIT || 40000));) { await sleep(500); s = await state(H); const k = JSON.stringify([s.ls, s.going, s.s, s.net, s.host, s.n, s.step, s.said]); if (k !== log.at(-1)?.k) log.push({ k, t: s.t }); if ((s.going && part !== 'stall') || (!s.err && !s.ls && s.s && s.s !== 'room' && s.net === 'none')) { at = s.t; break; } }
       console.log(`  ${part}: ${at === null ? 'NEVER' : (at / 1000).toFixed(1) + 's'} ${JSON.stringify(s)}`); if (process.env.CR_LOG || at === null) for (const l of log) console.log('     ' + l.t + ' ' + l.k);
       C.ok(at !== null && (at < LIMIT || part === 'stall'), `${part}: still not settled after the page was loaded again: ${JSON.stringify(s)}`);
