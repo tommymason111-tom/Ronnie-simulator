@@ -89,11 +89,12 @@ def crouton():
     for _ in range(26): x, y, a = random.uniform(0, w), random.uniform(0, h), random.uniform(0, 6.3); d.line((x, y, x + math.cos(a) * 9 * S, y + math.sin(a) * 9 * S), fill=(70, 120, 40), width=2 * S)      # (herbs)
     T.put('crouton', im, 256, 1024)
 crouton()
-def cuke():
-    n = 192 * S; Y, X = np.mgrid[0:n, 0:n] / n * 2 - 1; r = np.hypot(X, Y); a = np.arctan2(Y, X); k = np.clip(noise(n, n, 40), 0, 1); base = np.stack([196 + 30 * k, 228 + 12 * k, 140 + 40 * k], -1); core = (r < 0.56 + 0.05 * np.cos(3 * a))[..., None]; base = np.where(core, np.stack([214 + 20 * k, 236 + 8 * k, 164 + 30 * k], -1), base); skin = np.clip((r - 0.9) / 0.04, 0, 1)[..., None]; base = base * (1 - skin) + np.array([36, 92, 34]) * skin
+def cuke():      # a slice, seen from the far side of the bowl: a dark skin, wet green flesh, and the seeds in three lots
+    n = 192 * S; Y, X = np.mgrid[0:n, 0:n] / n * 2 - 1; r = np.hypot(X, Y); a = np.arctan2(Y, X); k = np.clip(noise(n, n, 40), 0, 1); mix = lambda A, B, t: A * (1 - t[..., None]) + np.array(B, float) * t[..., None]; ss = lambda e0, e1, v: np.clip((v - e0) / (e1 - e0), 0, 1)
+    base = np.stack([150 + 26 * k, 202 + 14 * k, 92 + 26 * k], -1); base = mix(base, (112, 176, 62), ss(0.74, 0.93, r)); base = mix(base, (204, 230, 146), ss(0.62, 0.56, r + 0.03 * np.cos(3 * a)) * 0.75); base = mix(base, (120, 182, 74), np.exp(-((r - 0.60 + 0.03 * np.cos(3 * a)) / 0.018) ** 2) * 0.8); base = mix(base, (120, 178, 74), np.exp(-(np.sin(1.5 * (a - 0.0)) * r / 0.035) ** 2) * ss(0.60, 0.50, r) * 0.8); skin = ss(0.915, 0.935, r); base = mix(base, (22, 74, 26), skin)
     im = Image.fromarray(np.clip(base, 0, 255).astype('uint8')); d = ImageDraw.Draw(im)
     for q in range(3):
-        for i in range(9): t = q * 2 * math.pi / 3 + 1.05 + (i - 4) * 0.19; R = (0.42 - 0.012 * (i - 4) ** 2) * n / 2; x, y = n / 2 + math.cos(t) * R, n / 2 + math.sin(t) * R; e = Image.new('L', (22 * S, 10 * S), 0); ImageDraw.Draw(e).ellipse((0, 1 * S, 21 * S, 9 * S), fill=255); e = e.rotate(-math.degrees(t), expand=True); im.paste((246, 248, 214), (int(x - e.size[0] / 2), int(y - e.size[1] / 2)), e); d.line((x - math.cos(t) * 7 * S, y - math.sin(t) * 7 * S, x + math.cos(t) * 7 * S, y + math.sin(t) * 7 * S), fill=(186, 206, 120), width=S)
+        for i in range(8): t = q * 2 * math.pi / 3 + math.pi / 3 + (i - 3.5) * 0.225; R = (0.43 - 0.010 * (i - 3.5) ** 2) * n / 2; x, y = n / 2 + math.cos(t) * R, n / 2 + math.sin(t) * R; e = Image.new('RGBA', (30 * S, 15 * S), (0, 0, 0, 0)); f = ImageDraw.Draw(e); f.ellipse((0, 0, 30 * S - 1, 15 * S - 1), fill=(104, 158, 58, 255)); f.ellipse((3 * S, 2.5 * S, 27 * S, 12.5 * S), fill=(250, 246, 206, 255)); e = e.rotate(-math.degrees(t), expand=True, resample=Image.BICUBIC); im.paste(e, (int(x - e.size[0] / 2), int(y - e.size[1] / 2)), e)
     T.put('cuke', im, 384, 1024)
 cuke()
 def leaf():
