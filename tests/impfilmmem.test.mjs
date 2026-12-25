@@ -16,7 +16,8 @@ export default async function () {
     await p.waitForFunction(() => { const st = document.getElementById('start'), g = window.RS && document.body.classList.contains('ready') && st && st.classList.contains('gone');
       if (g) { const bt = document.querySelector('#play-flat'); if (bt && bt.offsetParent) bt.click(); } return g && !RS.player.menuLock; }, null, { timeout: 240000, polling: 700 });
     await ev(() => { RS.renderer.render = () => {}; RS.newGame('imposter2'); });      // (no pictures needed)
-    await p.waitForFunction(() => RS.director.imposter, null, { timeout: 120000, polling: 500 }); await sleep(3000);
+    // (in the game proper: the loading screen gone, and everybody's body there. Nobody can deal, or be voted out, before that)
+    await p.waitForFunction(() => RS.director.imposter && !RS.G.firstHeld && [...RS.net.players.values()].length >= 8 && [...RS.net.players.values()].every(q => q.avatar), null, { timeout: 120000, polling: 500 }); await sleep(3000);
     await ev(() => RS.director.imposter.phase === 'waiting' && RS.director.imposter.hostDeal());
     await p.waitForFunction(() => RS.director.imposter.phase === 'play', null, { timeout: 90000, polling: 500 }); await sleep(6000);
     const never = await ev(() => [...RS.net.players.values()].filter(q => q.avatar && !q.avatar.emote.never).length);

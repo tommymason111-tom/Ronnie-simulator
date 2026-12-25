@@ -21,8 +21,7 @@ export const OPT_DEFS = [
   { k: 'fvsid', ico: '\uE009', name: '5-A-SIDE: SIDES, GAME TO GAME', vals: [['shuffle', 'SHUFFLE', 0], ['keep', 'KEEP', 1], ['pick', 'PICK', 2]], def: 'shuffle', grp: 'fives' },
   { k: 'fvsky', ico: '\uE084', name: '5-A-SIDE: TIME OF DAY', vals: [['night', 'NIGHT', 0], ['dusk', 'DUSK', 1]], def: 'night', grp: 'fives' },
   { k: 'fvrain', ico: '\uE087', name: '5-A-SIDE: RAIN', vals: [['off', 'OFF', 0], ['on', 'ON', 1]], def: 'off', grp: 'fives' },
-  { k: 'fvscr', ico: '\uE000', name: '5-A-SIDE: SCRAN', vals: [['off', 'OFF', 0], ['on', 'ON', 1]], def: 'on', grp: 'fives' },
-  { k: 'fvdaft', ico: '\uE080', name: '5-A-SIDE: DAFT MOMENTS', vals: [['off', 'OFF', 0], ['on', 'ON', 1]], def: 'on', grp: 'fives' },
+  { k: 'fvscr', ico: '\uE000', name: '5-A-SIDE: SCRAN', vals: [['off', 'OFF', 0], ['on', 'ON', 1]], def: 'off', grp: 'fives' },
   { k: 'fvrush', ico: '\uE0A7', name: '5-A-SIDE: RUSH KEEPERS', vals: [['off', 'OFF', 0], ['on', 'ON', 1]], def: 'off', grp: 'fives' },
   { k: 'fvgold', ico: '\uE002', name: '5-A-SIDE: GOLDEN GOAL', vals: [['off', 'OFF', 0], ['on', 'ON', 1]], def: 'on', grp: 'fives' },
 ];

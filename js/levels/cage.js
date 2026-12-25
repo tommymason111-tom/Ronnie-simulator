@@ -5,6 +5,7 @@
 //   cage.mood({ rain, dusk })        the weather and the time (night unless dusk)
 //   cage.lights(on, i)               a floodlight goes off (i: which, 0..3; or one of them), and comes back flickering
 //   cage.net(side, x, y, v)          a goal for `side` hits the net: across, up, how hard (m/s). Side 0's goals go in at -z
+//   cage.eye(z)                      where the camera is, up and down the pitch: out behind a goal, that end's see-through
 //   cage.score(a, b, clock, names)   the scoreboards: seconds, or words; names: ['RON', 'TOM']
 //   cage.follow(match)               everybody on the pitch gets a floodlit player's four long shadows (js/fives/sim.js Match), or null
 //   cage.spots                       where things are: benches, the crowd's places, the hut, the gates
@@ -25,9 +26,12 @@ const files = () => got || (got = Promise.all(FILES.map(f => load(f))).catch(e =
 
 // ---------------------------------------------------------------- the shaders
 const NEAR = `
-  uniform float uCut; uniform vec4 uF;
-  // (what's between the camera and the pitch, when it's outside the cage, is cut down: the boards and the fence on that side)
-  float cutTo(float s) { float d = s < 0.5 ? -9.0 : s < 1.5 ? cameraPosition.x - 9.0 : s < 2.5 ? -9.0 - cameraPosition.x : s < 3.5 ? cameraPosition.z - 14.0 : -14.0 - cameraPosition.z; return uCut * smoothstep(0.2, 2.6, d); }
+  uniform float uCut; uniform vec4 uF; uniform vec2 uOut;
+  // (what's between the camera and the pitch, when it's out at one side, is cut down: the boards and the fence there)
+  float cutTo(float s) { float d = s < 0.5 ? -9.0 : s < 1.5 ? cameraPosition.x - 9.0 : s < 2.5 ? -9.0 - cameraPosition.x : -9.0; return uCut * smoothstep(0.2, 2.6, d); }
+  // (and out behind a goal, that end's seen through: cage.eye. x: how much of it's gone. y: what's left of it: the cage and the goal faint, what's stood
+  // behind them not at all. s: which side of the cage it's part of, 0 none)
+  vec2 thru(float s, vec3 w) { float e = s > 3.5 ? uOut.y : s > 2.5 ? uOut.x : s > 0.5 ? 0.0 : w.z > 13.7 ? uOut.x : w.z < -13.7 ? uOut.y : 0.0; return vec2(e, s > 2.5 ? 0.17 : abs(w.x) < 2.3 && abs(w.z) < 15.4 && w.y < 2.0 ? 0.5 : 0.0); }
 `;
 const NOISE = `
   float h2(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -45,10 +49,16 @@ const GLINT = `
     for (int i = 0; i < 4; i++) { vec3 D = uTow[i] - p; float l = length(D); s += uF[i] * pow(max(0.0, dot(N, normalize(V + D / l))), sharp) * (14.0 / (6.0 + l)); } return s; }
 `;
 const SH = {
-  world: [`attribute vec2 aU; attribute vec4 aC, aL, aX; varying vec2 vU; varying vec4 vC; varying vec3 vK;` + NEAR + `
-  void main() { vec4 w = modelMatrix * vec4(position, 1.0); w.y *= 1.0 - 0.85 * cutTo(aX.w * 5.1); vU = aU; vC = vec4(aC.rgb * aC.rgb, aC.a); vK = vec3(dot(aL * aL, uF), aX.x * aX.x, aX.y); gl_Position = projectionMatrix * viewMatrix * w; }`,
-  LIT + `uniform sampler2D uAtlas; varying vec2 vU; varying vec4 vC; varying vec3 vK;
-  void main() { vec3 t = texture2D(uAtlas, vU).rgb * vC.rgb; vec3 c = t * (uAmb * vC.a + uFC * vK.x + uWarm * vK.y) * (1.0 - 0.22 * uWet); gl_FragColor = vec4(mix(c, t * 1.7, vK.z), 1.0);` + OUT],
+  world: [`attribute vec2 aU; attribute vec4 aC, aL, aX; varying vec2 vU, vO; varying vec4 vC; varying vec3 vK;` + NEAR + `
+  void main() { vec4 w = modelMatrix * vec4(position, 1.0); w.y *= 1.0 - 0.85 * cutTo(aX.w * 5.1); vO = thru(aX.w * 5.1, w.xyz); vU = aU; vC = vec4(aC.rgb * aC.rgb, aC.a); vK = vec3(dot(aL * aL, uF), aX.x * aX.x, aX.y); gl_Position = projectionMatrix * viewMatrix * w; }`,
+  LIT + `uniform sampler2D uAtlas; varying vec2 vU, vO; varying vec4 vC; varying vec3 vK;
+  void main() { if (vO.x > 0.01) discard; vec3 t = texture2D(uAtlas, vU).rgb * vC.rgb; vec3 c = t * (uAmb * vC.a + uFC * vK.x + uWarm * vK.y) * (1.0 - 0.22 * uWet); gl_FragColor = vec4(mix(c, t * 1.7, vK.z), 1.0);` + OUT],
+
+  // (the end that's seen through, drawn faint: only while the camera's out there)
+  ghost: [`attribute vec2 aU; attribute vec4 aC, aL, aX; varying vec2 vU, vO; varying vec4 vC; varying vec3 vK;` + NEAR + `
+  void main() { vec4 w = modelMatrix * vec4(position, 1.0); vO = thru(aX.w * 5.1, w.xyz); vU = aU; vC = vec4(aC.rgb * aC.rgb, aC.a); vK = vec3(dot(aL * aL, uF), aX.x * aX.x, aX.y); gl_Position = vO.x > 0.0 ? projectionMatrix * viewMatrix * w : vec4(2.0, 2.0, 2.0, 1.0); }`,
+  LIT + `uniform sampler2D uAtlas; varying vec2 vU, vO; varying vec4 vC; varying vec3 vK;
+  void main() { float a = mix(1.0, vO.y, vO.x); if (vO.x <= 0.01 || a < 0.01) discard; vec3 t = texture2D(uAtlas, vU).rgb * vC.rgb; vec3 c = t * (uAmb * vC.a + uFC * vK.x + uWarm * vK.y) * (1.0 - 0.22 * uWet); gl_FragColor = vec4(mix(c, t * 1.7, vK.z), a);` + OUT],
 
   pitch: [`attribute vec4 aL, aX; uniform vec4 uF; varying vec3 vP, vK; varying float vL;
   void main() { vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; vL = dot(aL * aL, uF); vL *= 0.36 + 0.62 * vL; vK = vec3(aX.x, aX.y, aX.z * aX.z);      // (pools of light, a little deeper between them than they'd be)
@@ -85,15 +95,15 @@ const SH = {
 
   // the mesh: a picture made of sums, so it's sharp up close and a thin haze far off, and never shimmers
   fence: [`attribute vec2 aU; attribute vec4 aL, aX; varying vec2 vU; varying float vL, vA;` + NEAR + `
-  void main() { float k = cutTo(aX.x * 5.1); vec4 w = modelMatrix * vec4(position, 1.0); w.y *= 1.0 - 0.85 * k; vU = (aU * 32.0 - vec2(16.0, 0.0)) / 0.078; vL = dot(aL * aL, uF); vA = 1.0 - 0.6 * k; gl_Position = projectionMatrix * viewMatrix * w; }`,
+  void main() { float k = cutTo(aX.x * 5.1); vec4 w = modelMatrix * vec4(position, 1.0); w.y *= 1.0 - 0.85 * k; vU = (aU * 32.0 - vec2(16.0, 0.0)) / 0.078; vL = dot(aL * aL, uF); vA = (1.0 - 0.6 * k) * (1.0 - 0.8 * thru(aX.x * 5.1, w.xyz).x); gl_Position = projectionMatrix * viewMatrix * w; }`,
   LIT + `varying vec2 vU; varying float vL, vA;
   float bars(float q, float w) { float f = max(fwidth(q), 1e-4), a = q - 0.5 * f, b = q + 0.5 * f; return clamp((floor(b) * w + min(fract(b), w) - floor(a) * w - min(fract(a), w)) / f, 0.0, 1.0); }
   void main() { vec2 q = vec2(vU.x + vU.y, vU.x - vU.y); float a = bars(q.x, 0.082), b = bars(q.y, 0.082), c = 1.0 - (1.0 - a) * (1.0 - b); c *= vA; if (c < 0.01) discard;
     gl_FragColor = vec4(vec3(0.13, 0.215, 0.175) * (uAmb + uFC * vL * 1.15), c);` + OUT],
 
-  nets: [`attribute vec2 aU; attribute vec4 aL, aN, aX; uniform vec4 uF, uHit[2]; uniform float uT; varying vec2 vU; varying float vL, vA;
+  nets: [`attribute vec2 aU; attribute vec4 aL, aN, aX; uniform vec4 uF, uHit[2]; uniform vec2 uOut; uniform float uT; varying vec2 vU; varying float vL, vA;
   void main() { vec4 w = modelMatrix * vec4(position, 1.0); vec4 h = aN.w > 0.0 ? uHit[1] : uHit[0]; float d = distance(w.xy, h.xy), k = h.z * exp(-d * d * 1.5) + h.w * exp(-d * 0.7) * sin(d * 5.0 - uT * 15.0);
-    w.xyz += aN.xyz * aX.x * (k + 0.012 * sin(uT * 1.3 + w.x * 2.0 + w.y)); w.xyz = clamp(w.xyz, vec3(-2.09, 0.0, -15.13), vec3(2.09, 1.9, 15.13)); vU = aU * 8.0 / 0.115; vL = dot(aL * aL, uF); float o = aN.w > 0.0 ? cameraPosition.z - 14.0 : -14.0 - cameraPosition.z; vA = 1.0 - 0.55 * smoothstep(0.5, 3.0, o); gl_Position = projectionMatrix * viewMatrix * w; }`,
+    w.xyz += aN.xyz * aX.x * (k + 0.012 * sin(uT * 1.3 + w.x * 2.0 + w.y)); w.xyz = clamp(w.xyz, vec3(-2.09, 0.0, -15.13), vec3(2.09, 1.9, 15.13)); vU = aU * 8.0 / 0.115; vL = dot(aL * aL, uF); vA = 1.0 - 0.6 * (aN.w > 0.0 ? uOut.x : uOut.y); gl_Position = projectionMatrix * viewMatrix * w; }`,
   LIT + `varying vec2 vU; varying float vL, vA;
   float bars(float q, float w) { float f = max(fwidth(q), 1e-4), a = q - 0.5 * f, b = q + 0.5 * f; return clamp((floor(b) * w + min(fract(b), w) - floor(a) * w - min(fract(a), w)) / f, 0.0, 1.0); }
   void main() { float a = bars(vU.x, 0.085), b = bars(vU.y, 0.085), c = (1.0 - (1.0 - a) * (1.0 - b)) * vA; if (c < 0.01) discard; gl_FragColor = vec4(vec3(0.86, 0.88, 0.9) * (uAmb + uFC * vL), c);` + OUT],
@@ -152,7 +162,7 @@ export async function buildCage(scene) {
   const [buf, atlas, turf] = await files(); got = null;      // (nothing kept once it's on the chip: the browser has the files)
   const head = step('header', () => { const n = new Uint32Array(buf, 0, 2)[1]; return { ...JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n))), at: 8 + n }; });
   await breath();
-  const U = { uF: { value: new THREE.Vector4(1, 1, 1, 1) }, uFC: { value: new THREE.Vector3() }, uAmb: { value: new THREE.Vector3() }, uWarm: { value: new THREE.Vector3(1.5, 0.92, 0.48) }, uHaze: { value: new THREE.Vector3(0.03, 0.036, 0.055) }, uWet: { value: 0 }, uRain: { value: 0 }, uDusk: { value: 0 }, uT: { value: 0 }, uCut: { value: 1 }, uOn: { value: 1 },
+  const U = { uF: { value: new THREE.Vector4(1, 1, 1, 1) }, uFC: { value: new THREE.Vector3() }, uAmb: { value: new THREE.Vector3() }, uWarm: { value: new THREE.Vector3(1.5, 0.92, 0.48) }, uHaze: { value: new THREE.Vector3(0.03, 0.036, 0.055) }, uWet: { value: 0 }, uRain: { value: 0 }, uDusk: { value: 0 }, uT: { value: 0 }, uCut: { value: 1 }, uOut: { value: new THREE.Vector2() }, uOn: { value: 1 },
     uTow: { value: head.tow.map(t => new THREE.Vector3(...t)) }, uHit: { value: [new THREE.Vector4(0, 0, 0, 0), new THREE.Vector4(0, 0, 0, 0)] }, uMen: { value: Array.from({ length: MEN }, () => new THREE.Vector4()) }, uAtlas: { value: null }, uTurf: { value: null }, uDots: { value: null } };
   const map = (im, wrap) => { const t = new THREE.Texture(im); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = wrap; t.anisotropy = 4; t.needsUpdate = true; return t; };
   U.uAtlas.value = map(atlas, THREE.ClampToEdgeWrapping); U.uTurf.value = map(turf, THREE.RepeatWrapping);
@@ -163,7 +173,7 @@ export async function buildCage(scene) {
   const shape = (k) => { const d = head.meshes[k], g = new THREE.BufferGeometry(), v = (o, t, n) => new T[t](buf, head.at + o, n); for (const [a, [o, t, s, norm]] of Object.entries(d.a)) g.setAttribute(a, new THREE.BufferAttribute(v(o, t, d.n * s), s, !!norm)); g.setIndex(new THREE.BufferAttribute(v(d.i[0], 'u16', d.i[1]), 1));
     g.boundingBox = new THREE.Box3(new THREE.Vector3(...d.lo).multiplyScalar(d.s), new THREE.Vector3(...d.hi).multiplyScalar(d.s)); g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere()); return [g, 1 / d.s]; };
   const thin = { transparent: true, depthWrite: false, side: THREE.DoubleSide }, light = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
-  step('shapes', () => { for (const [k, o, order] of [['world', {}, 0], ['pitch', {}, 1], ['ground', {}, 2], ['sky', { depthWrite: false, side: THREE.DoubleSide }, 3], ['fence', thin, 4], ['nets', thin, 5], ['glow', light, 7]]) { const [g, s] = shape(k); up(k, g, o, order, s); } });
+  let ghost; step('shapes', () => { for (const [k, o, order] of [['world', {}, 0], ['pitch', {}, 1], ['ground', {}, 2], ['sky', { depthWrite: false, side: THREE.DoubleSide }, 3], ['fence', thin, 4], ['nets', thin, 5], ['glow', light, 7]]) { const [g, s] = shape(k); up(k, g, o, order, s); if (k === 'world') ghost = up('ghost', g, { transparent: true, depthWrite: false }, 6, s); } }); ghost.visible = false;
   for (const k of ['sky', 'glow', 'nets']) room0.find(m => m.name === 'cage ' + k).frustumCulled = k === 'nets';
   await breath();
   const quad = (xy) => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(xy), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 60); g.boundingBox = new THREE.Box3(new THREE.Vector3(-40, 0, -40), new THREE.Vector3(40, 12, 40)); return g; };
@@ -185,7 +195,7 @@ export async function buildCage(scene) {
     const r = { name: 'The Cage', big: false, colliders, shotWalls: [], blockers: [], spawns, bounds: { x0: -W, x1: W, z0: -L, z1: L, y1: 4 }, seats: [], hemi, key, start: { x: 0, z: 6, yaw: 0 }, board: { x: 0, y: 1.6, z: -L + 0.1, ry: 0 }, startFood: [], update, cage, warm: cage.warm, drop: dropCage };
     r.nav = new NavGrid(r); r.tommySpots = r.nav.sampleSpots(16); return r;
   });
-  S = { scene, U, meshes: room0, rain, shade, dots, px, hemi, key, rim, head, said: '', flick: [0, 0, 0, 0], base: [1, 1, 1, 1], hit: [null, null], match: null, dim: 1 }; cage.spots = head.spots || null; cage.room = room;
+  S = { scene, U, meshes: room0, ghost, rain, shade, dots, px, hemi, key, rim, head, said: '', flick: [0, 0, 0, 0], base: [1, 1, 1, 1], hit: [null, null], match: null, dim: 1 }; cage.spots = head.spots || null; cage.room = room;
   cage.mood({}); cage.score(0, 0, 0); return room;
 }
 
@@ -213,7 +223,9 @@ export const cage = {
     if (names) S.names = names.map(n => String(n || '').toUpperCase().slice(0, 4)); const s = Math.max(0, Math.floor(+clock || 0)), t = typeof clock === 'string' && isNaN(+clock) ? clock.toUpperCase().slice(0, 10) : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, N = S.names || ['HOME', 'AWAY'], k = [a, b, t, N].join('|'); if (k === S.said) return; S.said = k; const p = S.px; p.fill(0);
     write(p, N[0], 2, 1); write(p, N[1], 62 - N[1].length * 6 + 1, 1); const A = String(Math.min(99, a | 0)), B = String(Math.min(99, b | 0)); write(p, A, 16 - A.length * 6, 10, 2); write(p, B, 48 - B.length * 6 + 1, 10, 2); write(p, '-', 30, 13); write(p, t, 32 - t.length * 3, 25); S.dots.needsUpdate = true;
   },
-  follow(match) { if (off()) return; S.match = match || null; S.shade.visible = !!match; if (!match) for (const v of S.U.uMen.value) v.z = 0; },
+  follow(match) { if (off()) return; S.match = match || null; S.shade.visible = !!match; if (!match) this.eye(0); if (!match) for (const v of S.U.uMen.value) v.z = 0; },
+  // where it's seen from, each time the camera's moved: out behind a goal, that end of the cage goes see-through (how much, back)
+  eye(z) { if (off()) return 0; const k = Math.min(1, Math.max(0, (Math.abs(z) - 13.7) / 1.9)), v = S.U.uOut.value; v.set(z > 0 ? k : 0, z < 0 ? k : 0); S.ghost.visible = k > 0; return k; },
   cutaway(on = true) { if (!off()) S.U.uCut.value = on ? 1 : 0; },
   // everything on the chip and every shader made before it's seen, one thing a turn (main.js, once the picture's settings are final)
   async warm(renderer, scene, camera) {

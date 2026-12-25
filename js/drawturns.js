@@ -5,6 +5,9 @@ import * as THREE from 'three';
 import { late, breath } from './breath.js';
 
 const POINTS = 200000, MESHES = 80;
+// (a prop made ahead, not joined to anybody's bones yet (js/emotekit: a garment, Joe's neckerchief): three.js can't draw one, and the whole
+// turn was lost with it. An iPad's report from 5-a-side, 2.31.502)
+const loose = (m) => m.isSkinnedMesh && !m.skeleton;
 // o.only: these things alone; o.all: sprites, lines and dots too; o.meshes: how many a turn; o.dot: drawn into a single pixel,
 // nothing left out for being out of view (it's the sending that counts); o.mat: all in this material; o.settle: each turn's
 // finished by the chip before the next is asked for; o.until: no more after this moment
@@ -14,7 +17,7 @@ const POINTS = 200000, MESHES = 80;
 export const FRAMES = { on: false, q: [], next() { const f = this.q.shift(); if (f) f(); } };
 export async function drawInTurns(renderer, scene, cam, o = {}) {
   const L = [], rt = renderer.getRenderTarget(), one = (m) => [].concat(m.material)[0] || {};
-  (o.every ? scene.traverse : scene.traverseVisible).call(scene, m => { if ((m.isMesh || o.all && (m.isSprite || m.isPoints || m.isLine)) && m.geometry && m.material && m.layers.test(cam.layers) && (!o.only || o.only.has(m))) L.push(m); });
+  (o.every ? scene.traverse : scene.traverseVisible).call(scene, m => { if ((m.isMesh || o.all && (m.isSprite || m.isPoints || m.isLine)) && m.geometry && m.material && !loose(m) && m.layers.test(cam.layers) && (!o.only || o.only.has(m))) L.push(m); });
   // (three.js's own order, to the last tie: two surfaces in the same place show whichever was drawn first)
   cam.updateMatrixWorld(); const view = new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), v = new THREE.Vector3(), deep = new Map();
   if (!o.dot) for (const m of L) { const at = m.boundingSphere !== undefined ? m : m.geometry; if (!at.boundingSphere) at.computeBoundingSphere(); deep.set(m, v.copy(at.boundingSphere.center).applyMatrix4(m.matrixWorld).applyMatrix4(view).z); }
@@ -32,7 +35,7 @@ export async function drawInTurns(renderer, scene, cam, o = {}) {
   function drawTurn(turn) {
     const auto = renderer.autoClear, mat = scene.overrideMaterial, hid = [], cull = [], shown = [], lods = [], sm = renderer.shadowMap, was = renderer.getRenderTarget(), shUp = sm.autoUpdate;
     if (o.every) for (const m of turn) for (let x = m; x && x !== scene; x = x.parent) { if (!x.visible) { shown.push(x); x.visible = true; } if (x.isLOD && x.autoUpdate) { lods.push(x); x.autoUpdate = false; } }
-    scene.traverseVisible(m => { if (!m.isMesh && !m.isSprite && !m.isPoints && !m.isLine) return; if (!turn.has(m)) { hid.push(m, m.layers.mask); m.layers.mask = 0; } else if (o.dot && m.frustumCulled) { cull.push(m); m.frustumCulled = false; } });
+    scene.traverseVisible(m => { if (!m.isMesh && !m.isSprite && !m.isPoints && !m.isLine) return; if (!turn.has(m) || loose(m)) { hid.push(m, m.layers.mask); m.layers.mask = 0; } else if (o.dot && m.frustumCulled) { cull.push(m); m.frustumCulled = false; } });
     try { renderer.autoClear = !!o.dot; if (o.mat) scene.overrideMaterial = o.mat; if (o.dot) { sm.autoUpdate = false; sm.needsUpdate = [...turn].some(m => m.castShadow);      /* (the sun's shadow picture only for a turn with something in it that casts one) */ renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); }
       renderer.setRenderTarget(rt); renderer.render(scene, cam);
     } finally { renderer.setRenderTarget(was); if (o.dot) { renderer.setScissorTest(false); sm.autoUpdate = shUp; sm.needsUpdate = true; } renderer.autoClear = auto; scene.overrideMaterial = mat; for (let k = 0; k < hid.length; k += 2) hid[k].layers.mask = hid[k + 1];
