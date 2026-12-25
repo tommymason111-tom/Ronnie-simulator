@@ -296,23 +296,26 @@ export function revive(renderer, root) {
   return n;
 }
 // (stays(kind, x): whether it's the place's, when the place is kept for the next game (main.js keepPlace): left exactly as it is, and still on the list of what's been seen,
-// for when the place goes too. since: what the place that's going was made after, if that's longer ago than this game)
-export function freeGame(roots, targets = [], renderer = null, { stays = null, since = null } = {}) {
-  if (since) MARK = since; const left = { geo: [], mat: [], tex: [] };
+// for when the place goes too. place(kind, x): whether it was made with the place that's going, when that was before this game. only: the place by itself, with no game on: nothing
+// but what's in it and what was made with it. The lobby's people had been made since, and lost their skins with it)
+export function freeGame(roots, targets = [], renderer = null, { stays = null, place = null, only = false } = {}) {
+  const left = { geo: [], mat: [], tex: [] };
   const U = { geo: new Set(), mat: new Set(), tex: new Set() };
   for (const r of roots) if (r && r.traverse) each(r, (kind, x) => U[kind].add(x));
-  for (const kind of ['geo', 'mat', 'tex']) for (const x of SEEN[kind]) U[kind].add(x);
+  for (const kind of ['geo', 'mat', 'tex']) for (const x of SEEN[kind]) if (only && !U[kind].has(x) && !place(kind, x)) left[kind].push(x); else U[kind].add(x);
+  const its = (kind, x) => (!only && x.id >= MARK[kind]) || (!!place && place(kind, x));
   const out = { geo: 0, mat: 0, tex: 0, kept: 0, limbo: 0, rt: 0, now: 0 };
   // (each batch of copies has a list of places of its own, and each body its bones, on the chip too: gone with it. Both can be sent again)
   for (const r of roots) if (r && r.traverse) r.traverse(o => { try { if (o.isInstancedMesh || o.isBatchedMesh) o.dispose(); if (o.isSkinnedMesh && o.skeleton) o.skeleton.dispose(); } catch (e) {} });
   // (a list of corners a shape that's staying uses as well: that shape waits with it, never half gone)
-  const staying = new Set(), own = (kind, x) => !SHARED.has(x) && x.id >= MARK[kind] && !(x.userData && x.userData.keep) && goesNow(kind, x);
+  const staying = new Set(), own = (kind, x) => !SHARED.has(x) && its(kind, x) && !(x.userData && x.userData.keep) && goesNow(kind, x);
   for (const x of U.geo) if (!own('geo', x) || (stays && stays('geo', x))) for (const a of [x.index, ...Object.values(x.attributes)]) if (a) staying.add(a);
+  for (const x of left.geo) for (const a of [x.index, ...Object.values(x.attributes)]) if (a) staying.add(a);
   const alone = (x) => ![x.index, ...Object.values(x.attributes)].some(a => a && staying.has(a));
   for (const kind of ['geo', 'mat', 'tex']) for (const x of U[kind]) {
     if (stays && stays(kind, x)) { left[kind].push(x); out.kept++; continue; }
     if (kind === 'tex' && (x.__onRedraw || x.__packedSigns)) { x.__onRedraw = null; x.__packedSigns = null; x.__packedN = 0; }      // (perf.js's packed signs: that game's own, held by a picture that can outlive it)
-    const mine = x.id >= MARK[kind], keepFlag = !!(x.userData && x.userData.keep);
+    const mine = its(kind, x), keepFlag = !!(x.userData && x.userData.keep);
     // (a body's skin already on the chip has let go of its spare copy the same way (ragdoll.js skinOf, phoneNormal): somebody whose model came
     // DURING this game had theirs thrown away here, with nothing left to send again, and stood in the next one as a solid black shape)
     const freed = KEEP.has(x) || (kind === 'tex' && x.isDataTexture && !!x.image && x.image.data === null) || !!x.__cpuFreed || !!x.__cvRef || !!(x.source && KEEP.has(x.source)) || stub(x);

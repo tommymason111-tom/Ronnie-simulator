@@ -195,10 +195,10 @@ function placeOwn({ P, since, top, scene }) {
 // (gone: just as a game's own world goes when it ends)
 function dropPlace(why) {
   const W = KEPT; if (!W) return; KEPT = null; clearTimeout(keptT); clearTimeout(heapT); if (why) console.log('the place kept from the last game: gone (' + why + ')');
-  try { letPlaceGo(W, [], [...W.rts]); if (W.room.drop) W.room.drop(); forgetSigns(); if (!GAME.busy) GAME.clear = sweepUp(300); } catch (e) { console.warn('letting the place go', e); }
+  try { letPlaceGo(W, [], [...W.rts], true); if (W.room.drop) W.room.drop(); forgetSigns(); if (!GAME.busy) GAME.clear = sweepUp(300); } catch (e) { console.warn('letting the place go', e); }
 }
-function letPlaceGo(W, more, rts) {
-  const { scene } = W; warmGone(scene); window.__lastScene = new WeakRef(scene); window.__lastFree = freeGame([scene, ...more], rts, renderer, { since: W.since });
+function letPlaceGo(W, more, rts, only = false) {
+  const { scene } = W; warmGone(scene); window.__lastScene = new WeakRef(scene); window.__lastFree = freeGame([scene, ...more], rts, renderer, { place: W.top && ((kind, x) => x.id >= W.since[kind] && x.id < W.top[kind]), only });
   takeApart([scene]); scene.background = null; scene.environment = null; renderer.renderLists.dispose();
 }
 function takeApart(roots) { const all = []; for (const r of roots) if (r && r.traverse) r.traverse(x => all.push(x)); for (const x of all) x.removeFromParent(); }
