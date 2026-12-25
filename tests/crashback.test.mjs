@@ -8,7 +8,7 @@
 //   ghost1  the only other player's line hangs there, hosting passed to them: the home screen
 //   down    the room can't be reached: the home screen
 //   again   it closes again while it's loading the game it went back to: the home screen, not round once more
-//   slow    back in on a slow phone: one loading step takes longer than the watch waits, but it's still being made (the watch cut to 4 s here, or a third of what the game took to load the first time on a slow machine): into the game
+//   slow    back in on a slow phone: one loading step takes longer than the watch waits, but it's still being made (the watch cut to 6 s here, or half of what the game took to load the first time. A load five times slower, 130 s, is never quiet for more than 5): into the game
 //   stall   back in, but the game's files never come: given up on after a minute with no progress: the home screen
 // CR= picks them (ghosts,gone,ghost1,again,slow unless it says; all nine take about a quarter of an hour)
 import { launch, newPage, sleep, checker } from './lib/game.mjs';
@@ -42,7 +42,7 @@ export default async function () {
       if (part === 'gone') bots.forEach(x => x.stop());      // (as the page closes)
       if (part === 'ghosts' || part === 'ghost1') { const peers = R[1].room.live(), hid = await ev(H, () => String(ronnieMP.net.id)), hw = peers.find(([, a]) => String(a.id) === hid)[0];
         host.links.cut(H.key, { server: 'silent' }); if (part === 'ghost1') host.links.cut('B', { server: 'silent' }); hw.closed = true; R[1].room.webSocketClose(hw, 1006, '', false); }
-      if (part === 'slow') await H.addInitScript((n) => { window.__backLimit = n; }, Math.max(4, Math.round(took / 3)));
+      if (part === 'slow') { const n = Math.max(6, Math.round(took / 2)); console.log(`  slow: ${took.toFixed(0)}s to load the first time, given up on after ${n}s quiet`); await H.addInitScript((n) => { window.__backLimit = n; }, n); }
       if (part === 'down') host.links.outage(H.key, 600000);
       if (part === 'stall') await H.route(/\/js\/main\.js/, () => {});      // (never answered)
       await H.reload({ waitUntil: part === 'stall' ? 'commit' : 'domcontentloaded', timeout: 120000 });
