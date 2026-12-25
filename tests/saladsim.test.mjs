@@ -1,12 +1,25 @@
-// ROCKET SALAD, the match itself (docs/salad.md): no page, no graphics. SB=drive,play,room,snap,bots (all of them)
+// ROCKET SALAD, the match itself (docs/salad.md): no page, no graphics. SB=real,drive,play,room,snap,bots (all of them)
 import { checker } from './lib/game.mjs';
 import { Match, BOWL, CAR, DRIVE, room } from '../js/salad/sim.js';
-import { CARS, PADS, LEVELS } from '../js/salad/data.js';
+import { CARS, PADS, LEVELS, bend } from '../js/salad/data.js';
 import { makeNet, pack, unpack, shown } from '../js/salad/net.js';
-const ids = Object.keys(CARS), PARTS = (process.env.SB || 'drive,play,room,snap,bots').split(','), { hypot, abs } = Math, sp = (c) => hypot(c.vx, c.vy, c.vz);
+const ids = Object.keys(CARS), PARTS = (process.env.SB || 'real,drive,play,room,snap,bots').split(','), { hypot, abs } = Math, sp = (c) => hypot(c.vx, c.vy, c.vz);
 const one = (o = {}) => { const m = new Match({ seed: 7, sides: [['ronnie'], []], opts: { mins: 3, ...o } }); while (m.phase === 'count') m.step(); return m; };
 const run = (m, i, s, f) => { const I = new Map([[0, i]]); for (let k = 0; k < s * 60; k++) { m.step(I); if (f && f(m, k / 60)) return k / 60; } return -1; };
 export default async function () { const C = checker('saladsim');
+  if (PARTS.includes('real')) {
+    // held to the real thing's published figures (docs/salad.md THE NUMBERS): the owner wants it 1:1
+    const at = () => { const m = one(), c = m.cars[0]; c.x = 5; c.z = 45; c.q = [0, 1, 0, 0]; m.ball.x = 30; m.ball.z = 45; for (const p of m.pads) p.t = 1e9; return [m, c]; }, near = (v, w, by, what) => C.ok(abs(v - w) <= by, `${what}: ${v.toFixed(3)} (${w})`), run = (m, i, s, f) => { const I = new Map([[0, i]]); for (let k = 0; k < Math.round(s * 60); k++) { m.step(I); if (f) f(k / 60); } };
+    { const [m, c] = at(); run(m, {}, 1); near(c.y, 0.17, 0.003, 'it rides this high'); C.ok(sp(c) < 0.01, 'and it stands still'); run(m, { gas: 1 }, 1); near(sp(c), 10, 0.15, 'a second with the pedal down'); run(m, { gas: 1 }, 4); near(sp(c), 14.1, 0.05, 'flat out without boost'); }
+    { const [m, c] = at(); let t = 0; run(m, { gas: 1, boost: 1 }, 3, k => { c.boost = 100; if (!t && sp(c) >= 22) t = k; }); near(sp(c), 23, 0.02, 'flat out with it'); near(t, 1.58, 0.1, 'and to 22'); }
+    { let [m, c] = at(); c.vz = -14; run(m, { gas: -1 }, 0.25); near(-c.vz, 5.25, 0.15, 'the brakes'); [m, c] = at(); c.vz = -14; run(m, {}, 1); near(-c.vz, 8.75, 0.15, 'no pedal'); }
+    for (const v of [5, 8, 10, 12.34, 15]) { const [m, c] = at(); c.x = c.z = 0; c.vz = -v; let w = 0; run(m, { x: 1, gas: 0.02 }, 2, t => { if (t > 1) w += abs(c.wy) / hypot(c.vx, c.vz) / 59; const k = v / hypot(c.vx, c.vz); c.vx *= k; c.vz *= k; }); near(w, bend(v), bend(v) * 0.05, `how tight it turns at ${v}`); }
+    { const [m, c] = at(); c.x = c.z = 0; run(m, { gas: 1, x: 1 }, 6); near(sp(c), 12.34, 0.15, 'round and round flat out'); }
+    { const [m, c] = at(); let y = 0; run(m, {}, 0.3); run(m, { jump: 1 }, 2, () => { y = Math.max(y, c.y); }); near(y, 2.4, 0.08, 'a held jump'); }
+    { const m = one(), b = m.ball; let up = false, top = 0; b.y = 10; run(m, {}, 4, () => { if (b.vy > 0) up = true; if (up && !top && b.vy <= 0) top = b.y; }); near(top, 4.05, 0.2, 'the tomato dropped from 10 m comes back to'); }
+    // the floor's flat right into the net, and the goal's the size it should be
+    const floor = (x, z) => { let a = -0.5, b = 2; for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (room(x, m, z) > 0) b = m; else a = m; } return b; }; for (const d of [-1, -0.01, 0.01, 1, 2]) C.ok(floor(0, BOWL.L + d) < 0.01, 'no kerb on the line'); near(BOWL.GW * 2, 17.92, 0.1, 'the goal, wide'); near(BOWL.GH, 6.4, 0.05, 'and high');
+  }
   if (PARTS.includes('drive')) {
     let m = one(), c = m.cars[0]; c.x = 12; c.z = 38; c.q = [0, 1, 0, 0]; m.ball.x = -25; const t = run(m, { gas: 1 }, 5, () => sp(c) >= 12); C.ok(t > 1.2 && t < 2.2, 'nought to 12 m/s in about 1.7 s: ' + t); C.ok(c.on && c.f[2] < -0.9, 'straight, on its wheels');
     c.boost = 100; c.z = 36; run(m, { gas: 1, boost: 1 }, 1.6); C.ok(sp(c) > DRIVE.SUP && sp(c) <= DRIVE.TOP + 0.01, 'flat out on the boost: ' + sp(c).toFixed(1)); C.ok(c.sup, 'and it knows it is');

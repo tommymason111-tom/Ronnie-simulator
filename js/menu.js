@@ -1846,7 +1846,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
       roam:     { ac: '#7dd3fc', ac2: '#0369a1', chips: [['\uE07A', 'Explore'], ['\uE020', 'No attacks'], ['\uE021', 'No timer']] },
       boss:     { ac: '#ff4d4d', ac2: '#7a0010', ink: '#fff', chips: [['\uE022', 'Giant boss'], ['\uE000', 'Throw food'], ['\uE07B', 'Solo or co-op']] },      // (BOSS FIGHT)
       fives:    { ac: '#6be07a', ac2: '#14532d', chips: [['\uE08E', 'Pick your five'], ['\uE00B', '4 minutes'], ['\uE002', 'The Ronnie Cup']] },      // (5-A-SIDE)
-      salad:    { ac: '#ff7a5c', ac2: '#1d6d3b', chips: [['\uE08D', 'Your own car'], ['\uE062', 'Boost and flip'], ['\uE00B', '3 minutes']] },      // (ROCKET SALAD)
+      salad:    { ac: '#ff7a5c', ac2: '#1d6d3b', chips: [['\uE08D', 'Your own car'], ['\uE062', 'Boost and flip'], ['\uE00B', '5 minutes']] },      // (ROCKET SALAD)
       snd:      { ac: '#ff9f1c', ac2: '#7a2e00', ink: '#fff', chips: [['\uE00C', 'Buy guns'], ['\uE026', 'Plant or defuse'], ['\uE027', 'Bots fill teams']] },      // (SEARCH AND DESTROY)
     };
     // developer mode (the code was right): its own start card, a hacker's terminal, instead of the game's
@@ -1932,7 +1932,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
         { pic: 'fv:pie', title: 'SCRAN AND BOTHER', lines: ['Turn SCRAN on in OPTIONS and pies and cans come over the fence. A pie: harder shots, slower legs. A can: quicker for a bit', 'Slide in late and you\'re in the book. Twice and you\'re in the sin bin with a pie', 'Level at the end? Next goal wins, then penalties: swipe to shoot, swipe to dive', 'THE RONNIE CUP: eight sides, three games, four pints'] } ];
       // ROCKET SALAD (js/salad/index.js)
       PAGES.salad = [
-        { pic: 'sb:goal', title: 'ROCKET SALAD', lines: ['Car football in a giant salad bowl. Hit the TOMATO into their goal: it goes off with a splat', 'Everybody has a car of their own. They look nothing like each other and all go exactly as fast', 'Three minutes. Level at the end? Next goal wins'] },
+        { pic: 'sb:goal', title: 'ROCKET SALAD', lines: ['Car football in a giant salad bowl. Hit the TOMATO into their goal: it goes off with a splat', 'Everybody has a car of their own. They look nothing like each other and all go exactly as fast', 'Five minutes. Level at the end? Next goal wins'] },
         { pic: 'sb:pad', title: 'DRIVING', lines: [pc ? 'WASD or the arrows to drive. SPACE jumps, SHIFT boosts, Q or CTRL slides' : 'Left thumb down anywhere on the left: push to drive, pull back to reverse, lean to steer', 'BOOST is a tank. A can of MONSTER off the floor fills it, chips top it up', 'SLIDE to swing the back end round', (pc ? 'C' : 'The TOMATO button') + ' looks at the tomato, or straight ahead'] },
         { pic: 'sb:wall', title: 'WALLS ARE ROADS', lines: ['The bowl curves up at the sides. Keep your foot down and drive up it', 'Learn where the MONSTER is: one can in each corner, and one half way down each side', 'Upside down with your wheels in the air? JUMP rolls you back over'] },
         { pic: 'sb:flip', title: 'JUMP AND FLIP', lines: ['JUMP, then the stick tips the car in the air. JUMP again with the stick pushed: a FLIP, and that hits hard', 'Hold BOOST in the air, nose up, and you\'re flying', pc ? 'Playing a controller? Plug it in and press anything' : 'Slide your thumb from BOOST on to JUMP to do both. A Bluetooth controller works too'] },
