@@ -1,7 +1,7 @@
 // ROCKET SALAD: THE MATCH (docs/salad.md has the contract). The bowl, the tomato, ten cars, boost, goals, the clock. Plain JavaScript: no three.js, no
 // page, no clock of its own, its own random numbers: it runs in Node (tests/saladsim.test.mjs). Metres and seconds, y up; x across, z along. Side 0
 // attacks -z, side 1 +z. A car's own axes: +z its nose, +y its roof, -x its right. The bots are js/salad/bots.js
-import { PADS, STARTS, BACKS, LEVELS, OPTS, POINTS } from './data.js';
+import { PADS, STARTS, BACKS, LEVELS, OPTS, POINTS, bend } from './data.js';
 import { drive } from './bots.js';
 // W, L: half the width and length; H: how high; K: where the corners are cut off; R, RT: how round it is where the wall meets the floor, and the roof; RV: round the
 // corners. GW, GH, GD: half a goal's width, its height, its depth. BR: the tomato's radius
@@ -36,8 +36,6 @@ const spin = (o, x, y, z, dt) => { const q = o.q, a = x * dt / 2, b = y * dt / 2
 export const axes = (c) => { const [x, y, z, w] = c.q, f = c.f, u = c.u, r = c.r; r[0] = 1 - 2 * (y * y + z * z); r[1] = 2 * (x * y + z * w); r[2] = 2 * (x * z - y * w); u[0] = 2 * (x * y - z * w); u[1] = 1 - 2 * (x * x + z * z); u[2] = 2 * (y * z + x * w); f[0] = 2 * (x * z + y * w); f[1] = 2 * (y * z - x * w); f[2] = 1 - 2 * (x * x + y * y); };
 const yaw = (q, a) => { q[0] = 0; q[1] = sin(a / 2); q[2] = 0; q[3] = cos(a / 2); };
 
-// how tight it turns, one over the radius (m): tight when it's slow, wide when it's quick
-const bend = (v) => { v /= 0.88; return v < 5 ? 0.69 - 0.0584 * v : v < 10 ? 0.561 - 0.0326 * v : v < 15 ? 0.43 - 0.0195 * v : v < 17.5 ? 0.3025 - 0.011 * v : 0.18 - 0.004 * v; };
 // how much harder a hit sends it than two lumps meeting would: more for a tap than a wallop
 const kick = (v) => (v < 5 ? 0.65 : v < 23 ? 0.65 - 0.1 * (v - 5) / 18 : v < 46 ? 0.55 - 0.25 * (v - 23) / 23 : 0.3);
 
