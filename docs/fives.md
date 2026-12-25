@@ -13,7 +13,7 @@ Ten people from the squad in a floodlit cage by the estuary. On an upright phone
 6. **Tackles**: a tap's a foot in, held squares you up and let go it's a lunge; a shoulder barge. Whoever's caught goes over properly (the ragdoll).
 7. **Keepers who dive**: they come off the line, tip it over, parry, hold it, throw it out. RUSH KEEPER as an option.
 8. **You're the nearest one**: on your own you switch to whoever's best placed, by itself or with a tap; in a room you stay yourself.
-9. **Mates who play**: bots make runs, mark, press, cover, and shout for it. Four levels: SUNDAY LEAGUE, DECENT, SEMI-PRO, RONNIE'S ON FIRE.
+9. **Mates who play**: bots make runs, mark, press, cover, and shout for it. A person with the ball is read a moment late, a sharp turn close to a bot leaves him standing, and so does going in and missing (`track()` in sim.js; `lag`, `foot`, `back`, `nick` in data.js LEVELS), so people can be dribbled past. Four levels: SUNDAY LEAGUE, DECENT, SEMI-PRO, RONNIE'S ON FIRE.
 10. **Player cards**: PAC SHO PAS DRI DEF and **EAT**, an overall and a joke for all sixteen; how each really plays follows from them.
 11. **Pick your five**: captains choose in turn with the cards up, or one tap for SORT IT OUT.
 12. **Signature moves**: one each, off a meter filled by playing well (Ronnie BELLY BLOCK, Noah TRY TIME straight through people, Joe THE WORM, Tommy MY BALL...). Clothed slapstick only.
