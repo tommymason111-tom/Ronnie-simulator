@@ -236,10 +236,13 @@ function toLimbo(renderer, kind, x) {
 // loading screen and the page starts again there, with a report (js/crash.js) saying which
 let DOT = null; export const dotOf = () => { if (!DOT) { DOT = document.createElement('canvas'); DOT.width = DOT.height = 1; DOT.__gone = true; } return DOT; };
 const goesNow = (kind, x) => (kind === 'geo' ? !!x.__cpuFreed : kind === 'tex' ? !!x.__cvRef || !!(x.source && LEVELSRC.has(x.source)) : false);
-function goNow(kind, x) {
+// (shares: its picture is also one that's staying (a copy with other wrapping, of a sign in the place that's kept): only this copy goes, and the picture's left alone. It was swapped for the dot,
+// and a pub kept for the next game was thrown away as having lost a picture it still had: tests/keptroom.test.mjs on WebKit)
+function goNow(kind, x, shares = false) {
   globalThis.__freedNow && globalThis.__freedNow(kind, x);      // (tests/gamefree.test.mjs: proves nothing alive held it)
   KEEP.delete(x);
   if (kind === 'geo') { THREE.BufferGeometry.prototype.dispose.__orig.call(x); x.__gone = true; x.__cpuFreed = false; x.index = null; x.attributes = { position: new THREE.BufferAttribute(new Float32Array(0), 3) }; x.morphAttributes = {}; x.groups = []; return; }
+  if (shares) { x.__cvRef = null; x.dispose(); x.__gone = true; x.__was = x.__was || (x.image ? x.image.width + 'x' + x.image.height : ''); return; }
   const c = x.__cvRef && x.__cvRef.deref(); x.__cvRef = null;
   if (c && c.width && isCanvas(c)) { x.source.data = c; KEEP.delete(x.source); x.dispose(); return; }      // (its canvas is still here (a scoreboard, drawn on by its own code): it can be sent again like anything else)
   x.dispose(); x.__gone = true; x.__was = x.__was || x.image.width + 'x' + x.image.height;
@@ -311,6 +314,7 @@ export function freeGame(roots, targets = [], renderer = null, { stays = null, p
   const staying = new Set(), own = (kind, x) => !SHARED.has(x) && its(kind, x) && !(x.userData && x.userData.keep) && goesNow(kind, x);
   for (const x of U.geo) if (!own('geo', x) || (stays && stays('geo', x))) for (const a of [x.index, ...Object.values(x.attributes)]) if (a) staying.add(a);
   for (const x of left.geo) for (const a of [x.index, ...Object.values(x.attributes)]) if (a) staying.add(a);
+  const pics = new Set(); for (const x of U.tex) if (x.source && (!own('tex', x) || (stays && stays('tex', x)))) pics.add(x.source); for (const x of left.tex) if (x.source) pics.add(x.source);
   const alone = (x) => ![x.index, ...Object.values(x.attributes)].some(a => a && staying.has(a));
   for (const kind of ['geo', 'mat', 'tex']) for (const x of U[kind]) {
     if (stays && stays(kind, x)) { left[kind].push(x); out.kept++; continue; }
@@ -320,7 +324,7 @@ export function freeGame(roots, targets = [], renderer = null, { stays = null, p
     // DURING this game had theirs thrown away here, with nothing left to send again, and stood in the next one as a solid black shape)
     const freed = KEEP.has(x) || (kind === 'tex' && x.isDataTexture && !!x.image && x.image.data === null) || !!x.__cpuFreed || !!x.__cvRef || !!(x.source && KEEP.has(x.source)) || stub(x);
     if (SHARED.has(x) || x.isRenderTargetTexture || x.isFramebufferTexture || x.isVideoTexture || (kind === 'mat' && keepFlag) || (keepFlag && !mine)) { out.kept++; continue; }      // (the shader warm-up's stand-ins, a cache made before this game)
-    if (freed && own(kind, x) && (kind !== 'geo' || alone(x))) { try { goNow(kind, x); out.now++; } catch (e) { console.warn('let go of', kind, e); } continue; }
+    if (freed && own(kind, x) && (kind !== 'geo' || alone(x))) { try { goNow(kind, x, kind === 'tex' && pics.has(x.source)); out.now++; } catch (e) { console.warn('let go of', kind, e); } continue; }
     if (freed) { if (toLimbo(renderer, kind, x)) out.limbo++; else out.kept++; continue; }      // (can't be sent again: let go of once nothing holds it)
     try { x.dispose(); out[kind]++; } catch (e) {}
   }
