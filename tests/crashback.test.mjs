@@ -36,6 +36,8 @@ export default async function () {
         else { const bt = startBot(host.lab('B'), code, { name: 'BOTA', char: 'harry' }); bots.push(bt); await sleep(1500); bt.send({ t: 'ready', r: 1 }); } await sleep(1500); }
       await pickGame(H, 'pub', mode); await tapIn(H, 300000); await quiet(H); if (G) { await tapIn(G, 300000); await quiet(G); } await sleep(6000);
       const code = await ev(H, () => ronnieMP.net.code), R = [...host.rooms].find(([k]) => String(k).includes(code));
+      // (properly in it, the loading screen down: closed while it's still up, the phone waits in the room instead, for the others who may be loading too: menu.js rejoin)
+      await H.waitForFunction(() => { const r = JSON.parse(sessionStorage.getItem('rs_inroom') || 'null'); return !document.querySelector('#loadscreen.on') && r && r.g && !r.l; }, null, { timeout: 60000, polling: 300 }).catch(() => {});
       if (part === 'gone') bots.forEach(x => x.stop());      // (as the page closes)
       if (part === 'ghosts' || part === 'ghost1') { const peers = R[1].room.live(), hid = await ev(H, () => String(ronnieMP.net.id)), hw = peers.find(([, a]) => String(a.id) === hid)[0];
         host.links.cut(H.key, { server: 'silent' }); if (part === 'ghost1') host.links.cut('B', { server: 'silent' }); hw.closed = true; R[1].room.webSocketClose(hw, 1006, '', false); }
