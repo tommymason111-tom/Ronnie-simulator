@@ -1,8 +1,9 @@
 // ONE COPY, NOT TWO (an iPhone closed the page in the middle of a match, 2026-12-23). A person's finished shape is kept once it's made and
 // every body of theirs is a copy of it, so the hands file it was made from (js/handdata.js, ~2MB a person) is let go of. Upright phone, all
 // sixteen: after somebody's first body their file's lists have gone; their next body is the same as the last to the number; and with
-// the kept shape lost as well, the file's fetched again and the body's still the same, never hands made another way. OC= picks: hands
-import { launch, newPage, startGame, checker } from './lib/game.mjs';
+// the kept shape lost as well, the file's fetched again and the body's still the same, never hands made another way. OC= picks: hands points
+import fs from 'fs';
+import { launch, newPage, startGame, checker, ROOT } from './lib/game.mjs';
 const WHO = 'tommy,ronnie,lewis,noah,chloe,harry,oliver,dylan,connor,ethan,ian,alfie,ben,joe,aidan,aidanw'.split(',');
 const DO = {
   async hands(C, b) {
@@ -17,5 +18,21 @@ const DO = {
     const bad = (f) => R.filter(f).map(r => r.c).join(', '); console.log(`  onecopy hands: ${R.length} people, files let go of ${R.reduce((n, r) => n + r.spent, 0)} of ${R.reduce((n, r) => n + r.files, 0)}, second body the same ${R.filter(r => r.one === r.two).length}, made again from the file the same ${R.filter(r => r.two === r.three).length}; ${said.length} notes ${said[0] || ''}`);
     C.ok(R.every(r => r.files), `no hands file at all: ${bad(r => !r.files)}`); C.ok(!bad(r => r.spent < r.files), `the file's lists still held once the shape's made: ${bad(r => r.spent < r.files)}`); C.ok(!bad(r => r.one !== r.two || /no body/.test(r.one)), `the second body isn't the first: ${bad(r => r.one !== r.two)}`);
     C.ok(!bad(r => r.two !== r.three), `made again from the file, not the same: ${bad(r => r.two !== r.three)}`); C.ok(!said.length, `the game made hands itself: ${said.slice(0, 3).join(' | ')}`); C.ok(!p.errors.length, p.errors.slice(0, 3).join(' | ')); await p.context().close(); },
+  // THE MODEL'S OWN POINTS AREN'T HELD A SECOND TIME (2026-12-25): the finished shape starts with every one of them. Everybody's first body made: the lists the model
+  // came with are held by nothing (WeakRefs), and what it gives instead, asked for or copied, is what's in the file to the bit
+  async points(C, b) {
+    const p = await newPage(b, { width: 390, height: 844, mobile: true }); await p.addInitScript(() => { window.__own = []; });
+    await p.route('**/js/ragdoll.js*', async (r) => { const t = fs.readFileSync(ROOT + '/js/ragdoll.js', 'utf8'), a = 'HERE.add(g);'; if (t.split(a).length !== 2) throw new Error('fetchModel has moved'); await r.fulfill({ contentType: 'text/javascript', body: t.replace(a, a + ' window.__own.push([g, new WeakRef(g), ...__lists(g)]);') }); });
+    await p.addInitScript(() => { window.__sum = (a) => { const u = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); let h = 2166136261; for (let i = 0; i < u.length; i++) h = Math.imul(h ^ u[i], 16777619); return a.constructor.name + a.length + ':' + (h >>> 0); };
+      window.__geo = (g) => { let s = null; g.scene.traverse(o => { if (o.isMesh && !s) s = o; }); return s.geometry; }; window.__lists = (g) => Object.entries(__geo(g).attributes).map(([k, a]) => [k, new WeakRef(a.array), __sum(a.array), a.array.byteLength]); });
+    await startGame(p, { place: 'pub', mode: 'roam' }); await p.evaluate(() => { RS.renderer.setAnimationLoop(null); });
+    for (let k = 0; k < 120; k++) { if (await p.evaluate(() => { RS.sim(1 / 30); return RS.director.cast.length > 12 && RS.director.cast.every(c => c.rag && c.rag.mesh && c.rag.ready) && !(RS.director.late && (RS.director.late.left.length || RS.director.late.c)); })) break; await new Promise(f => setTimeout(f, 300)); }
+    await p.evaluate(() => { window.__up = new Set(RS.director.cast.map(c => (c.rag.modelKey || '').split('/').pop())); }); const cdp = await p.context().newCDPSession(p); for (let k = 0; k < 20; k++) { await cdp.send('HeapProfiler.collectGarbage'); await new Promise(f => setTimeout(f, 500)); if (await p.evaluate(() => __own.every(([g, , ...L]) => ![...__up].some(u => (g.__url || '').split('/').pop().includes(u)) || L.every(([k, r]) => !/^(position|normal|uv|skinIndex)$/.test(k) || !r.deref())))) break; }      // (they go a few ms at a time, once the bodies are up)
+    const R = await p.evaluate(() => { let held = 0, all = 0; const o = { n: 0, who: [], wrong: [] }; for (const [g, , ...L] of __own) { const w = (g.__url || '').split('/').pop().split('?')[0].replace('_rig.glb', ''); const big = L.filter(([k]) => /^(position|normal|uv|skinIndex)$/.test(k)); if (![...__up].some(u => u.includes(w))) continue; o.n++; let mine = 0;
+        for (const [k, r, h, n] of big) { all += n; if (r.deref()) { held += n; mine += n; } } if (mine) o.who.push(w);
+        const G = __geo(g), c = G.clone(); for (const [k, , h] of L) { if (__sum(G.attributes[k].array) !== h) o.wrong.push(w + ' ' + k); if (__sum(c.attributes[k].array) !== h || c.attributes[k].count !== G.attributes[k].count || c.attributes[k].itemSize !== G.attributes[k].itemSize) o.wrong.push(w + ' ' + k + ' copied'); } }
+      return { ...o, held, all }; });
+    console.log(`  onecopy points: ${R.n} people made, ${(R.held / 1e6).toFixed(1)} of the ${(R.all / 1e6).toFixed(1)}MB of points their models came with still held, ${R.wrong.length} lists not the same`);
+    C.ok(R.n >= 12, `only ${R.n} people made`); C.ok(R.held < R.all * 0.05, `the models' own points are held a second time, ${(R.held / 1e6).toFixed(1)}MB: ${R.who.slice(0, 6).join(', ')}`); C.ok(!R.wrong.length, `not what's in the file: ${R.wrong.slice(0, 6).join(', ')}`); C.ok(!p.errors.length, p.errors.slice(0, 3).join(' | ')); await p.context().close(); },
 };
-export default async () => { const C = checker('onecopy'), b = await launch(); try { for (const k of (process.env.OC || 'hands').split(',')) await DO[k](C, b); } finally { await b.close(); } return C.fails; };
+export default async () => { const C = checker('onecopy'), b = await launch(); try { for (const k of (process.env.OC || 'hands,points').split(',')) await DO[k](C, b); } finally { await b.close(); } return C.fails; };
