@@ -6,6 +6,8 @@
 //   shadersIn(r, scene, cam, gone, into)   every shader that scene needs, ready to draw with (into: it's a thing going into that scene, by its lights)
 //   onChip(r, scene, cam, gone, into, by)  those, then every picture it's drawn with sent, one a turn (by: runs whatever touches the renderer). The chip may still be at it
 //                                    after
+//   await dotIn(r, scene, cam, off, gone)   one dot of it drawn where nobody sees (off: offPage()), and the chip left to catch up: a thing's first draw is what makes
+//                                    the chip get it ready, 0.3 s and more, and on the page's own canvas the page waits for it. dispose() off when done with
 //   roomLight(r, gone)               a room's soft light for its shiny things (a render target: its .texture is scene.environment);
 //                                    null if the page was left meanwhile (gone())
 //   onLoan(r, env, back)             a renderer somebody else's page draws with for a while (the locker's guns, with the people's: a second
@@ -21,6 +23,9 @@ export async function onChip(r, scene, cam, gone = never, into = null, by = (f) 
   scene.traverse(o => { for (const m of [].concat(o.material || [])) { for (const v of Object.values(m)) add(v); for (const u of Object.values(r.properties.get(m).uniforms || {})) add(u && u.value); } });
   for (const t of T) { if (t.image.decode) await t.image.decode().catch(() => {}); await wait(0); if (gone()) return; by(() => r.initTexture(t)); }
 }
+// (drawn on as if it was the page's own canvas, so with the very same shaders)
+export function offPage(stencilBuffer = false) { const t = new THREE.WebGLRenderTarget(8, 8, { samples: 4, colorSpace: THREE.SRGBColorSpace, stencilBuffer }); t.isXRRenderTarget = true; t.scissor.set(0, 0, 1, 1); t.scissorTest = true; return t; }
+export async function dotIn(r, scene, cam, off, gone = never) { if (gone() || r.getContext().isContextLost()) return; const was = r.getRenderTarget(); r.setRenderTarget(off); try { r.render(scene, cam); } finally { r.setRenderTarget(was); } await settled(r, 4000); }
 // (three.js's compileAsync would do, but it throws where nobody can catch it if the page is left meanwhile)
 const started = (r, scene, cam, into = null) => { const had = new Set(r.info.programs || []); r.compile(scene, cam, into); return (r.info.programs || []).filter(q => !had.has(q)); };
 async function built(r, L, gone) { if (!L.length) return;

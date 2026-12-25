@@ -42,13 +42,22 @@ async function title(b, C) {
       // drawn, a second and more early on a slow machine. One dot of him, or something drawn off the page, isn't it)
       const G = WebGL2RenderingContext.prototype, wrap = (k, f) => { const was = G[k]; G[k] = function (...a) { f(this, a); return was.apply(this, a); }; }; let drawn = 0, seen = 0;
       wrap('enable', (g, a) => { if (a[0] === 3089) g.__dot = true; }); wrap('disable', (g, a) => { if (a[0] === 3089) g.__dot = false; }); wrap('bindFramebuffer', (g, a) => { g.__off = !!a[1]; });
-      for (const k of ['drawElements', 'drawArrays']) wrap(k, (g) => { if (g.__dot || g.__off || !g.canvas.dataset) return; if (g.canvas.dataset.hero) drawn++; });
+      for (const k of ['drawElements', 'drawArrays']) wrap(k, (g) => { if (g.__dot || g.__off || !g.canvas.dataset) return; if (g.canvas.dataset.hero) drawn++; else if (g.canvas.isConnected && ++g.__n > 2 && !S.lobby && g.canvas.checkVisibility()) S.lobby = performance.now(); else g.__n = g.__n || 1; });
+      // (and what's sent to the chip, or asked of it, in the middle of drawing a frame of anybody else's canvas: a big picture, a shader's first use. [when, what])
+      let frame = 0; const R = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => R((t) => { frame++; try { f(t); } finally { frame--; } }); S.mid = []; const mid = (g, what) => { if (frame && !(g.canvas.dataset && g.canvas.dataset.hero)) S.mid.push([Math.round(performance.now()), what]); };
+      wrap('texSubImage2D', (g, a) => { const q = a[a.length - 1], w = a.length > 7 ? a[4] : q && q.width, h = a.length > 7 ? a[5] : q && q.height; if (w * h > 60000) mid(g, `a ${w}x${h} picture`); }); wrap('getProgramInfoLog', (g) => mid(g, 'a shader'));
       const look = () => { const h = window.ronnieHero, now = performance.now(); if (h && !S.made) S.made = now; if (drawn > 5 && !S.up && ++seen > 2) S.up = now; if (h && h.trayScreen().length > 5 && h.trayScreen().every(f => f.free)) S.fed = now; else requestAnimationFrame(look); }; requestAnimationFrame(look); });
     const names = await profile(p); await p.goto('http://game.local/index.html', { timeout: 240000 });
     const there = await p.waitForFunction(() => window.__stops.fed, null, { timeout: 60000, polling: 250 }).then(() => true, () => false); await p.waitForTimeout(500);
     const r = await p.evaluate(() => window.__stops), slow = Math.max(1, r.sum / 60), L = ours(r, r.from);
     console.log(`  title: ${told(L)} (limit ${Math.round(TITLE * slow)})${rest(L)}; he's on the screen at ${(r.up / 1000).toFixed(1)} s (made at ${(r.made / 1000).toFixed(1)}), his food at ${(r.fed / 1000).toFixed(1)} s; the sum took ${Math.round(r.sum)} ms`);
-    await names([...L].sort((x, y) => y.d - x.d).slice(0, 5).map(x => [x.t, x.d]));
+    // (then PLAY, as quick as anybody: nothing stops the lobby dead as whoever's in it turns up, their body put together and their first picture drawn; js/lobby3d.js)
+    const from = await p.evaluate(() => { const t = performance.now(); document.querySelector('.playbtn').click(); return t; }), who = await p.waitForFunction(() => window.__stops.lobby, null, { timeout: 60000, polling: 100 }).then(() => true, () => false), at = await p.evaluate(() => window.__stops.lobby || performance.now()); await p.waitForTimeout(1500);
+    const M = ours(await p.evaluate(() => window.__stops), from - 5); console.log(`  the lobby: ${told(M, from)} (limit ${Math.round(TITLE * slow)})${rest(M)}; somebody there ${((at - from) / 1000).toFixed(1)} s after PLAY`);
+    await names([...L.slice(0, 4), ...M.slice(0, 4)].map(x => [x.t, x.d]));
+    const mid = (await p.evaluate(() => window.__stops.mid)).filter(x => x[0] >= from).map(x => x[1]), sum = [...new Set(mid)].map(x => `${mid.filter(y => y === x).length} x ${x}`).join(', '); console.log(`  the lobby: sent to the chip in the middle of a frame: ${sum || 'nothing big'}`);
+    C.ok(who, 'the lobby: nobody ever turned up in it'); C.ok(!mid.length, `the lobby: sent to the chip in the middle of a frame, so the page stands still as somebody turns up: ${sum} (js/lobby3d.js ahead1: their skin, their shaders and one dot of them go first)`);
+    C.ok(!M.length || M[0].own <= TITLE * slow, `the lobby: the page was busy for ${M[0] && M[0].own} ms in one go, ${M[0] && Math.round(M[0].t - from)} ms after PLAY (${M[0] && M[0].who}): over ${Math.round(TITLE * slow)}`);
     C.ok(there, `title: Ronnie or the food round him never came (he: ${Math.round(r.up)} ms)`);
     C.ok(!L.length || L[0].own <= TITLE * slow, `title: the page was busy for ${L[0] && L[0].own} ms in one go, ${L[0] && L[0].t} ms in (${L[0] && L[0].who}): over ${Math.round(TITLE * slow)}. Whatever takes that long needs a turn in the middle, and nothing's to be drawn before its shader's ready (ronnieHero.js standIns, roomlight.js onChip)`);
     C.ok(!p.errors.length, `title: page errors: ${p.errors.slice(0, 3).join(' | ')}`);

@@ -15,9 +15,9 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { itemSoon } from './foods.js';
-import { breath, goFirst } from './breath.js';
+import { breath, goFirst, turns } from './breath.js';
 import { settled } from './drawturns.js';
-import { onChip } from './roomlight.js';
+import { onChip, offPage } from './roomlight.js';
 import { foodStand, specOf, ready } from './newitems.js';
 import { XRControllerModelFactory } from 'three/addons/webxr/XRControllerModelFactory.js';
 import { XRHandModelFactory } from 'three/addons/webxr/XRHandModelFactory.js';
@@ -128,7 +128,7 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
   // (one thing alone drawn into one dot, and the chip let finish. rt: into that, and he holds still meanwhile; else his own canvas, before it's on the page)
   const dotOf = async (G, rt) => { if (left() || lost) return; world.visible = false; scene.add(G); if (rt) { still = true; renderer.setRenderTarget(rt); }
     try { oneDot(); } finally { if (rt) renderer.setRenderTarget(null); scene.remove(G); world.visible = true; } try { await settled(renderer, 4000); } finally { still = false; } };
-  let off = null; const offPage = () => { if (!off) { off = new THREE.WebGLRenderTarget(8, 8, { samples: 4, colorSpace: THREE.SRGBColorSpace }); off.isXRRenderTarget = true; } return off; };      // (drawn on as if it was his canvas, so with the same shaders)
+  let off = null; const offCanvas = () => off || (off = offPage());
   const oops = (e) => console.warn('his shaders', e); let line = standIns([mat, dark, tongueMat]).catch(oops); if (here && food) line = foodIn = line.then(() => standIns([food])).catch(oops); const early = line;      // (line: one after another)
 
   const file = await new THREE.FileLoader().setResponseType('arraybuffer').loadAsync('./assets/ronnie_head.glb'), none = () => {}, over = left() ? none : goFirst('ronnie'), fed = left() ? none : goFirst('his food', 6000);      // (a game's begun meanwhile: it waits for nobody)
@@ -181,10 +181,10 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
   // A PIECE, WITHOUT STOPPING THE PAGE: its place on the tray is kept by an empty one while it's made (its model fetched, its shape worked out a bit at
   // a time, its shader and picture on the chip), then it pops in. Six of them made at once was the most of a second, the first thing anybody saw
   const makeFood = (type) => { const o = new THREE.Group(); Object.assign(o.userData, { type, wait: true, pop: 0 }); o.scale.setScalar(0.01); world.add(o); o.userData.made = serve(o).catch(e => { console.warn('the title\'s food', e); return false; }); return o; };
-  const foodReady = () => foodIn || !food ? foodIn : (foodIn = line = line.then(async () => { if (await onShow()) await standIns([food], offPage()); }).catch(oops));
+  const foodReady = () => foodIn || !food ? foodIn : (foodIn = line = line.then(async () => { if (await onShow()) await standIns([food], offCanvas()); }).catch(oops));
   async function serve(place) { const type = place.userData.type, shader = type === 'can' ? null : foodReady(), it = await itemSoon(type, 0, () => onShow(true)); if (!it) return false; await shader; const o = it.obj, m = o.children[0];      // (no golden food: the owner took it out)
     if (m) m.scale.setScalar(1);      // (no in-game glow or extra size on the title screen)
-    await onChip(renderer, m && m.isLOD ? m.levels[0].object : o, camera, left, scene, noted); if (!await onShow()) return false; if (type === 'can') { o.position.set(0, EYE_Y, 0); o.scale.setScalar(1); await (line = line.then(() => dotOf(o, showing ? offPage() : null)).catch(oops)); }      // (the one that isn't food)
+    await onChip(renderer, m && m.isLOD ? m.levels[0].object : o, camera, left, scene, noted); if (!await onShow()) return false; if (type === 'can') { o.position.set(0, EYE_Y, 0); o.scale.setScalar(1); await (line = line.then(() => dotOf(o, showing ? offCanvas() : null)).catch(oops)); }      // (the one that isn't food)
     if (!await onShow()) return false; const i = tray.indexOf(place); if (i < 0) return false;
     Object.assign(o.userData, { type, bites: type === 'can' ? 1 : 3, home: place.userData.home, pop: showing ? 0 : 1, wait: false }); o.position.copy(place.position); o.scale.setScalar(showing ? 0.01 : TRAY(o)); world.remove(place); world.add(o); tray[i] = o; return true; }
   if (layout) frameUp();
@@ -715,7 +715,7 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
 // (his head's made a bit at a time: breath.js)
 const bare = (g) => { g.boundingBox = g.boundingSphere = null; return g; };      // (its bounds aren't wanted till it's done)
 // (a turn can take a slow machine longer than the work it came after: so, twice what the last one cost, never under 50 ms, never over 120)
-let turned = 0, slice = 50; const turn = async () => { const t = performance.now(); if (t - turned > slice) { await breath(); turned = performance.now(); slice = Math.min(120, Math.max(50, (turned - t) * 2)); } };
+const turn = turns();
 
 // THE NECK, CLEANED: under the jaw, across the neck and out over the shoulders the scan's texture is a mess (islands of other
 // parts, pale streaks, dark specks, a ragged edge where the beard meets the neck, stretched grey triangles by the collar). For every
