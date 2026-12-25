@@ -524,6 +524,8 @@ export class Imposter {
   // the role card's five seconds, by the clock: a frame counts as 0.05s at most, so on a phone drawing 5 a second it was 20
   // seconds of NOT NOW, and with none drawn it never ended. (A timer too, for a page that isn't drawing; `introOver`: what's drawn, at the next frame)
   introTick(dt) {
+    // (not while the loading screen's still over it, main.js firstHeld, 30s at the most: it'd be gone before it was ever seen)
+    if (this.phase === 'intro' && window.RS && RS.G && RS.G.firstHeld) { this.introAt = now(); return; }
     if (this.phase === 'intro') { const t = now(); this.introT -= Math.max(dt, t - this.introAt); this.introAt = t; if (this.introT > 0) return; this.phase = 'play'; this.introOver = true; }
     clearInterval(this.introI);
   }

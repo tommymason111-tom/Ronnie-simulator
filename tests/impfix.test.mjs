@@ -59,6 +59,10 @@ export default async function () {
     const clock = await ev(async () => { const I = RS.director.imposter, t0 = performance.now(); I.introT = 5; let n = 0; I.update = () => { n++; }; while (I.phase === 'intro' && performance.now() - t0 < 9000) await new Promise(r => setTimeout(r, 100));
       const r = { phase: I.phase, s: Math.round((performance.now() - t0) / 100) / 10, held: n }; delete I.update; return r; });
     ok(() => clock.phase === 'play' && clock.s > 3.9 && clock.s < 8, `10: the role card (5s) waits for frames, not the clock: ${JSON.stringify(clock)}`);
+    // (and a phone still behind its loading screen when the deal comes sees the whole of it once that's gone)
+    const held = await ev(async () => { const I = RS.director.imposter, G = RS.G, t0 = performance.now(), at = I.phase; I.phase = 'intro'; I.introT = 1; I.introAt = performance.now() / 1000; I.update = () => {}; clearInterval(I.introI); I.introI = setInterval(() => I.introTick(0), 250); G.firstHeld = true; await new Promise(r => setTimeout(r, 2500));
+      const under = I.phase; G.firstHeld = false; while (I.phase === 'intro' && performance.now() - t0 < 8000) await new Promise(r => setTimeout(r, 100)); const r = { at, under, then: I.phase, s: Math.round((performance.now() - t0) / 100) / 10 }; delete I.update; return r; });
+    ok(() => held.under === 'intro' && held.then === 'play' && held.s < 6, `10: the role card ran out behind the loading screen, or never ended after it: ${JSON.stringify(held)}`);
     await ev(() => { RS.director.imposter.introT = 0.01; });
     await p.waitForFunction(() => { const I = RS.director.imposter; return I.phase === 'play' && !I.introOver; }, null, { timeout: 20000 }).catch(() => {});
 
