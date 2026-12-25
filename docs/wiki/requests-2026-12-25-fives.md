@@ -80,5 +80,5 @@ Played by real touches at 390x844 (a script): 2-2, 27 passes, 5 tackles, 5 shots
 - [x] (2.31.509) "Also when someone scores kickoff should spawn people in their own half again in position": all ten are put in their places at once, and the picture cuts to it (`toSet()`; view.js).
 - [x] (2.31.509) "Also people can't run Into the other half at kickoff their should be an invisible barrier for each team": until it's been played (`fences()`).
 - With no free balls off keepers and nobody caught out at kick-offs, a sensible person's DECENT match fell from 4.4-3.1 to 3.5-3.1, so a person's shots go in a bit more often: 3.9-3.1, 58% won.
-- [x] (2.31.510) "It also seems impossible to dribble past the ai team at the moment so this should be made slightly easier so they don't follow you exactly all the time."
-- [x] (2.31.510) "Make pitch slightly bigger too"
+- [x] (2.31.510) "It also seems impossible to dribble past the ai team at the moment so this should be made slightly easier so they don't follow you exactly all the time." One against one on DECENT, running round a man flat out got past him 4 times in 100, now 41 to 49; a feint and a sprint 7, now 32; walking straight at him still loses it. The ball's taken off somebody who always runs at them 5.6 times a match, was 13.8. A sensible person wins 69% on DECENT, 50% on SEMI-PRO, 33% on RONNIE'S ON FIRE.
+- [ ] (being built) "Make pitch slightly bigger too": 9 x 14 -> 10 x 15.5 (halves). The match itself already goes by whatever size it is given.
