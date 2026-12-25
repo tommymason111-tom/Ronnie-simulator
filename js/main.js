@@ -34,7 +34,7 @@ import { buildPub } from './levels/pub.js';
 import { buildSupermarket } from './levels/supermarket.js';
 import { buildRestaurant } from './levels/restaurant.js';
 import { preloadModels, sooner, folkPictures, FOLK, FLOOR } from './ragdoll.js';
-import { whoFor, urlOf, bring, whileQuick, folkIn } from './latecomers.js';
+import { whoFor, urlOf, bring, whileQuick, folkIn, isIn as folkHere } from './latecomers.js';
 import { prepAhead } from './bodyprep.js';
 import { SQUAD } from './squad.js';
 import { modelFor } from './rig.js';
@@ -154,6 +154,18 @@ window.__memNet = (room, place) => {
 // the last game's world, swept up before anything else is made (memory.js clearOut): as a game ends, and again behind the
 // loading screen before the next one's built (then for 1.5s at most). As one ends it's done in the gaps, nobody waiting on it: the menus never stop for it. (window.__swept: whoever else wants to start on a clean page)
 function sweepUp(ms = 0) { return (window.__swept = (ms ? new Promise(r => setTimeout(r, ms)) : Promise.resolve()).then(() => clearOut(renderer, [window.__lastScene, window.__lastStage], ms ? { ms: 8000, each: SAFARI ? 4 : 8, nap: 40, stop: () => GAME.busy } : {})).catch(() => -1)); }
+// WHILE THEY'RE ON THE MENUS (the owner, 25 Dec: "everything spawns in before you even look at it"): what the game that's picked needs first comes before everybody else's
+// models and the voices, straight after the menus' own pictures (js/ahead.js): the place's own things, its food, then its people, in the order runGame asks for them. Somewhere else
+// picked: that one's, once it's stayed picked for a second. (tests/firstgame.test.mjs, the 'menus' part)
+let aheadOf = '', aheadSeen = ''; const menuFirst = window.__straight === false && !GAME.busy ? goFirst('this game', 30000) : null; async function gameAhead(now) {
+  const C = window.MenuCore, p = C && C.pick && !GAME.busy && !C.going() && !C.gone() && C.pick(); if (!p || !p.place || !p.mode) return;
+  const k = p.place + ' ' + p.mode; if (k !== aheadSeen && !now) { aheadSeen = k; return; } if (k === aheadOf) return; aheadOf = aheadSeen = k;
+  const M = window.ronnieMP, N = M && M.net, fives = p.mode === 'fives' || p.place === 'cage', folk = whoFor(fives ? 'fives' : p.mode, p.place, { me: (N && N.char) || (M && M.char && M.char().id) || 'ronnie', room: N && N.connected ? [...N.players.values()].map(q => q.char).filter(Boolean) : [] });
+  const first = goFirst('this game', 20000), quiet = goFirst('the people', 60000), theirs = [...folk.now, ...folk.then.slice(0, fives ? 10 : folk.some)]; sooner([...folk.now, ...folk.then].map(urlOf));
+  try { if (fives) { await import('./fives/index.js').then(m => m.ready()).catch(() => {}); return; } if (!NEW_ITEMS) return;  await preloadItems(p.place); if (p.mode !== 'snd') await preloadItems(p.place, [...JUNK_TYPES, ...FIRST_FOOD]); }
+  finally { first(); bring(theirs); const t0 = performance.now(); (async () => { while (performance.now() - t0 < 50000 && !GAME.busy && aheadOf === k && !theirs.every(folkHere)) await new Promise(r => setTimeout(r, 200)); quiet(); })(); }
+}
+after('the title', 'the pages').then(() => { const go = (now) => gameAhead(now).catch(e => console.warn('ahead', e)); go(true); if (menuFirst && !aheadOf) menuFirst(); setInterval(go, 1000, false); });
 const FIRST_FOOD = ['burger', 'pizza', 'doughnut', 'can', 'burger', 'doughnut', 'hotdog', 'fries', 'chicken', 'kebab', 'cookie', 'taco', 'pizza', 'burger'];      // (what a small place starts with)
 async function runGame(SEL) {
 nobodyFirst();      // (the title's Ronnie, half made: nothing of the game's waits for him, breath.js)
