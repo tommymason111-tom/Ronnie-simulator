@@ -18,6 +18,9 @@ export function forgetWorld() {
     const s1 = new CANNON.Body({ mass: 1, shape: new CANNON.Sphere(0.5) }), s2 = new CANNON.Body({ mass: 1, shape: new CANNON.Sphere(0.5), position: new CANNON.Vec3(0, 0.5, 0) });
     for (const x of [s1, s2]) { x.addEventListener('collide', nop); w.addBody(x); }
     w.step(1 / 60); w.step(1 / 60); w.removeBody(s1); w.removeBody(s2); w.step(1 / 60);
+    // (and its heap of old contacts, shared by every world there is and used again a few at a time: each still pointed at the two that touched, so whoever had bumped into
+    // something last kept their whole game, now and then for the rest of the visit)
+    w.narrowphase.contactPointPool.length = 0; w.narrowphase.frictionEquationPool.length = 0;
     w.raycastClosest(a, b, {}, new CANNON.RaycastResult()); w.raycastAny(a, b, {}, new CANNON.RaycastResult()); w.raycastAll(a, b, {}, nop); } catch (e) { console.warn('forgetWorld', e); }
 }
 export function createPhysics(room) {

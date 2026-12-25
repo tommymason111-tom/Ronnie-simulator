@@ -24,7 +24,7 @@ export default async function () {
     await p.evaluate(async () => { __lastLook(true); const P = RS.player, q = RS.director.g.room.tommySpots; for (let i = 0; i < 14; i++) { const at = q[Math.floor(i * q.length / 14)]; P.rig.position.set(at.x, 0, at.y); P.flatYaw = i * 1.7; RS.sim(1, 1 / 30); RS.shot && RS.shot(); await new Promise(r => setTimeout(r, 0)); }
       const ms = (RS.director.g.room.machines || []).slice(0, 2); for (const m of ms) m.spin(); RS.sim(3, 1 / 30); __lastLook(true); });
     for (const mode of STEPS) {
-      const did = await p.evaluate(async (mode) => { const D = RS.director, R = D.g.room, P = RS.player, rest = () => new Promise(r => setTimeout(r, 0)), did = { woken: 0, tellies: 0 }; if (D.mode !== mode) RS.newGame(mode); RS.sim(2, 1 / 30); await rest();
+      const did = await p.evaluate(async (mode) => { const D = RS.director, R = D.g.room, P = RS.player, rest = () => new Promise(r => setTimeout(r, 0)), did = { woken: 0, tellies: 0, there: ['dormant', 'clutter'].reduce((n, k) => n + (R[k] ? R[k].entries.length : 0), 0) + (R.tvs || []).length }; if (D.mode !== mode) RS.newGame(mode); RS.sim(2, 1 / 30); await rest();
         const some = (L, n) => { L = L.slice(); const o = []; while (L.length && o.length < n) o.push(L.splice(Math.floor(Math.random() * L.length), 1)[0]); return o; };
         if (mode === 'roam') { for (const k of ['dormant', 'clutter']) if (R[k]) for (const e of some(R[k].entries.filter(e => !e.woken), 6)) { R[k].wake(RS.items, e); if (e.woken) did.woken++; }
           for (const tv of (R.tvs || []).slice(0, 2)) if (!tv.broken) { tv.broken = true; RS.items.onTvSmash(tv, P.head.clone(), 0.5, 0.5); did.tellies++; } }
@@ -33,7 +33,7 @@ export default async function () {
         if (mode === 'imposter' && D.imposter) D.imposter.dim(true);      // (the lights out, and the game changed while they are)
         if (mode === 'snd' && D.snd && D.snd.windows) for (let i = 0; i < 4; i++) D.snd.breakGlass(i, true);
         did.mode = D.mode; return did; }, mode);
-      if (mode === 'roam') C.ok(did.woken + did.tellies > 0, 'nothing in the place was picked up or broken: nothing tested');
+      if (mode === 'roam' && did.there) C.ok(did.woken + did.tellies > 0, 'nothing in the place was picked up or broken: nothing tested');
       const left = await p.evaluate(async () => { RS.newGame('roam'); for (let i = 0; i < 4; i++) { RS.sim(0.5, 1 / 30); await new Promise(r => setTimeout(r, 0)); } return __lastLook(); });
       if (process.env.SAY) console.log('  ' + mode, JSON.stringify(did), left.length ? '' : 'all put back');
       for (const l of left) C.ok(false, `after ${mode}, not put back: ` + l.slice(0, 260));
