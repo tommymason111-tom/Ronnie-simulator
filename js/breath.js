@@ -29,8 +29,12 @@ export async function each(list, f) { for (let i = 0; i < list.length; i++) { if
 // the food's models aren't unpacked till he's in (newitems.js), nor the squad's bodies till the food is too (ragdoll.js): he was made in one go once, and nothing else
 // got a look in; made in turns, all of it took one between each two of his, and he came later.
 // goFirst(who, most) says so and gives what to call when it's over (it's over after `most` ms anyway); await after(who, ...) waits for that.
+// Before them comes who has the line, one lot after another: 'the title', 'the pages' (js/ahead.js).
 // nobodyFirst(): a game's begun (main.js runGame), and nobody waits for him any more, him half made or not
 const FIRST = {};
 export function goFirst(who, most = 4000) { let end; const p = new Promise(r => { end = () => { if (FIRST[who] === p) delete FIRST[who]; r(); }; }); p.end = end; if (FIRST[who]) FIRST[who].end(); FIRST[who] = p; setTimeout(end, most); return end; }
+export const isIn = (who) => { if (FIRST[who]) FIRST[who].end(); };      // (said from somewhere else than where it was begun)
 export const nobodyFirst = () => { for (const who in FIRST) FIRST[who].end(); };
 export const after = (...who) => Promise.all(who.map(w => FIRST[w]));
+// (a page opening on its title, which index.html knows before anything's loaded: these two are in the queue from the start. Their longest is a line that's stuck altogether)
+if (typeof window !== 'undefined' && window.__straight === false) { goFirst('the title', 45000); goFirst('the pages', 90000); }

@@ -1,0 +1,23 @@
+// The GUN CAMOS page's pictures (js/camopics.js), photographed off the page itself as it draws them live (js/camopage.js, js/camoart.js, js/camoaddons.js):
+//   node tools/weapons/camopics.mjs [camo,camo...]      all of them, or only these (the patterns are always made again): 2 minutes for the lot
+// Writes assets/camos/<camo>.webp (thirteen guns, 3 across), assets/camos/patterns.webp, and the table in js/camopics.js: run it after a gun, a camo or what stands
+// off one has changed, or there's a new one. tests/pagepics.test.mjs says when it's needed.
+import fs from 'fs'; import path from 'path'; import crypto from 'crypto';
+import { launch, newPage, sleep, ROOT } from '../../tests/lib/game.mjs';
+const only = (process.argv[2] || '').split(',').filter(Boolean), OUT = path.join(ROOT, 'assets/camos'), JS = path.join(ROOT, 'js/camopics.js'), Q = 0.92; fs.mkdirSync(OUT, { recursive: true });
+const old = JSON.parse(/const MADE = (\{.*\});/.exec(fs.readFileSync(JS, 'utf8'))[1]), b = await launch(), p = await newPage(b, { width: 390, height: 844, dsf: 2 });
+await p.addInitScript(() => { window.__camoLive = 1; }); await p.goto('http://game.local/index.html'); await p.waitForFunction(() => window.LobbyUI && document.querySelector('.playbtn'), null, { timeout: 60000 }); await sleep(1500);
+const { CELL, COLS, TILE, TCOLS } = await p.evaluate(async () => { const { CELL, COLS, TILE, TCOLS } = await import('/js/camopics.js'); return { CELL, COLS, TILE, TCOLS }; });
+await p.addStyleTag({ content: `.gc-o .gc-ob canvas { width: ${CELL[0] / 2}px !important; height: ${CELL[1] / 2}px !important; }` }); await p.evaluate(() => { document.querySelector('.playbtn').click(); LobbyUI.act.go('camo'); });
+const until = async (f, a) => { for (let n = 0; n < 600; n++) { if (await p.evaluate(f, a)) return; await sleep(100); } throw new Error('never came: ' + a); }, save = (n, u) => fs.writeFileSync(path.join(OUT, n + '.webp'), Buffer.from(u.split(',')[1], 'base64'));
+await until(() => !!document.querySelector('.gc-s')); const { camos, guns, pats, size } = await p.evaluate(async () => { const K = await import('/js/camos.js'), { GUN_IDS } = await import('/js/progress.js'), THREE = await import('three'), { newGun } = await import('/js/sndkit.js'), { gunReady } = await import('/js/gunsahead.js');
+  const size = []; for (const g of GUN_IDS) { await gunReady(g); const o = newGun(g); o.userData.lodLock = 0; const s = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()); size.push([s.x, s.y, s.z].map(v => +v.toFixed(4))); }
+  return { camos: K.CAMOS.map(c => c.id), guns: GUN_IDS, pats: [...new Set(K.CAMOS.flatMap(c => GUN_IDS.map(g => K.camoKey(c.id, g))))], size }; });
+const half = {}; for (const id of camos) { if (only.length && !only.includes(id)) { half[id] = (old.half || {})[id]; continue; }
+  await p.evaluate((id) => document.querySelector(`.gc-s[data-a="${id}"]`).click(), id); await until(async (id) => { const s = (await import('/js/camopage.js')).state(); return s.sel === id && s.three === 13; }, id);
+  const r = await p.evaluate(async ([[W, H], cols, q, guns]) => { const c = document.createElement('canvas'), A = [...document.querySelectorAll('.gc-o canvas')], h = (await import('/js/camopage.js')).halves(); c.width = W * cols; c.height = H * Math.ceil(A.length / cols); const g = c.getContext('2d');
+    A.forEach((k, i) => { if (k.width !== W || k.height !== H) throw new Error(`a gun ${k.width} x ${k.height}`); g.drawImage(k, i % cols * W, Math.floor(i / cols) * H); }); return { u: c.toDataURL('image/webp', q), h: guns.map(k => +h[k].toFixed(4)) }; }, [CELL, COLS, Q, guns]); save(id, r.u); half[id] = r.h; console.log(id, Math.round(r.u.length * 0.75 / 1024) + ' KB'); }
+save('patterns', await p.evaluate(async ([pats, [W, H], cols, q]) => { const { camoPicture } = await import('/js/camos.js'), c = document.createElement('canvas'); c.width = W * cols; c.height = H * Math.ceil(pats.length / cols); const g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
+  for (const [i, k] of pats.entries()) { const [id, on] = k.split(':'), big = await camoPicture(id, on || 'silenced'); g.drawImage(big, 0, 0, big.width * 0.92, big.width * 0.92 * H / W, i % cols * W, Math.floor(i / cols) * H, W, H); } return c.toDataURL('image/webp', q); }, [pats, TILE, TCOLS, Q]));
+const v = crypto.createHash('sha256'); for (const f of [...camos, 'patterns']) v.update(fs.readFileSync(path.join(OUT, f + '.webp'))); const s = fs.readFileSync(JS, 'utf8');
+fs.writeFileSync(JS, s.replace(/const MADE = \{.*\};/, () => `const MADE = ${JSON.stringify({ v: v.digest('hex').slice(0, 8), camos, guns, pats, half, size })};`)); if (p.errors.length) console.log(p.errors.slice(0, 3)); await b.close(); process.exit(0);

@@ -189,7 +189,7 @@
   // every map's, one after another, when there's nothing better to do (not on a line that's paid for by the byte)
   function ahead(ms = 1500) {
     clearTimeout(aheadT); const c = navigator.connection; if (on || inVR() || (c && (c.saveData || /2g/.test(c.effectiveType || '')))) return;
-    aheadT = later(async () => { const my = aheadT, [w, h] = box(), sh = shapeOf(w, h); for (const p in PL) { if (on || my !== aheadT) return; const md = moodFor(p, true), n = name(p, md, whoFor(p, md, true), sh); if (kept[n] || (job && job.n === n)) continue;
+    aheadT = later(async () => { const my = aheadT, [w, h] = box(), sh = shapeOf(w, h); let n0 = 0; for (const p in PL) { if (on || my !== aheadT) return; if (n0++ && window.__straight === false) { await import('./breath.js').then(B => B.after('the pages')); if (on || my !== aheadT) return; }      /* (the first now, the rest after the menus' own pictures: js/ahead.js) */ const md = moodFor(p, true), n = name(p, md, whoFor(p, md, true), sh); if (kept[n] || (job && job.n === n)) continue;
       const k = kept[n] = { im: picture(n, true), off: new AbortController() }; await new Promise(ok => { k.im.got = ok; later(ok, 8000); }); if (kept[n] !== k) continue; k.im.got = null; k.bin = parts(n, k.off.signal); k.bin.catch(() => { delete k.bin; }); await k.bin.catch(() => {}); } }, ms);
   }
   // turned round, or another size (Safari's bars coming and going): the same picture put where it now goes; another shape's only if that's nearer, the one that's up kept till it's here

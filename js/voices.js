@@ -11,6 +11,7 @@
 // Characters without a voice here are left as they were.
 import { LINES as FIVES } from './fives/lines.js';
 import { SONG } from './dylansong.js';
+import { after } from './breath.js';
 import { audioCtx, decodeClip, playBuffer, duckVoice, voicePlaying, fadeVoice, setRetch } from './audio.js';
 
 // which characters have a real voice (their clips: tools/voices.py). 'narrator' is the game's own voice (narrator.js)
@@ -29,7 +30,7 @@ export function cleanLine(text) { const c = String(text).replace(/[^\p{L}\p{N}\p
 // a line's decoded only when it's said, which takes a few milliseconds), the last few decoded kept for repeats
 let MAN = {}, loaded = false;
 const RAW = new Map(), DEC = new Map(), DEC_MAX = 16;
-const ready = fetch('./assets/voices/manifest.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(j => { MAN = j || {}; loaded = true; preload(); });
+const ready = fetch('./assets/voices/manifest.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(j => { MAN = j || {}; loaded = true; after('the title', 'the pages').then(preload); });      // (js/ahead.js: whose turn it is)
 const has = (who, h) => !!(MAN[who] && MAN[who].lines && MAN[who].lines.includes(h));
 const clipURL = (who, h) => `./assets/voices/${who}/${h}.mp3?v=${(MAN[who] && MAN[who].v) || 1}`;
 // (5-a-side's commentary, 1 MB of it, isn't fetched with the rest: only when somebody goes in (js/fives/index.js))

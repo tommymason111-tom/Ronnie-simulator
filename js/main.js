@@ -39,7 +39,7 @@ import { SQUAD } from './squad.js';
 import { modelFor } from './rig.js';
 import { buildGarden } from './levels/garden.js';
 import { buildPlan, MapView } from './minimap.js';
-import { late, breath, hurry, nobodyFirst } from './breath.js';
+import { late, breath, hurry, nobodyFirst, after } from './breath.js';
 import { takeOn, letOff } from './crew.js';
 import { Net, newCode } from './net.js';
 import { MPSync } from './mpsync.js';
@@ -88,7 +88,7 @@ import { preloadInkTurkey } from './inkfilm.js';      // (Ben's film: your body'
 
 // start downloading everyone's 3D model now, while the menu is still up
 const MEDIA_ON = false;      // the DJ booth / music and the TVs (off for now)
-prepAhead([modelFor(TOMMY_DEF).url]);      // (and how Tommy's hands measure: his body's made in every game, playing or not, the moment it starts)
+after('the title', 'the pages').then(() => prepAhead([modelFor(TOMMY_DEF).url]));      // (and how Tommy's hands measure: his body's made in every game, playing or not, the moment it starts)
 const MODEL_LOAD = preloadModels([modelFor(TOMMY_DEF).url, ...Object.values(SQUAD).filter(d => !d.playerOnly && d.model).map(d => modelFor(d).url)], (k, n) => window.LoadArt && window.LoadArt.bar.step(0.04 + 0.34 * k / n, 0.04 + 0.34 * Math.min(1, (k + 1) / n), 4));   // (Ronnie's body only loads if someone plays as him)
 // ONE PAGE, GAME AFTER GAME (2.31.261, the owner: "everything stays within the game... like an app"). Everything below
 // runs once per game (runGame): leaving it (MAIN MENU, back to the room's lobby, CHANGE on the PLAY panel) takes it all
@@ -2146,7 +2146,7 @@ function meterFace() { try { return net.connected && net.char ? net.char : 'ronn
 const faceLanded = () => { G.wristDirty = true; }; onFaceLoad(faceLanded);
 setYou(meterFace, (id) => id === 'tommy' ? 'Tommy' : (SQUAD_MP[id] && SQUAD_MP[id].name) || (SQUAD[id] && SQUAD[id].name));      // (who the lines about you name: youname.js. Tommy isn't in SQUAD: his name was missing, and Ben's film called him Ron)
 attackFx.victim = () => { const id = meterFace(); return { id, name: youName(id) }; };
-setTimeout(() => { try { if (!(window.InkFolk && window.InkFolk.resting)) preloadInkTurkey(meterFace()); } catch (e) {} }, 4000);      // (your ink body for Ben's film, ready long before he turns up)      // (Ben's ink film is about you)      // (a face picture landed: redraw the meter so it's never left on the placeholder)
+setTimeout(() => after('the pages').then(() => { try { if (!(window.InkFolk && window.InkFolk.resting)) preloadInkTurkey(meterFace()); } catch (e) {} }), 4000);      // (your ink body for Ben's film, ready long before he turns up)      // (Ben's ink film is about you)      // (a face picture landed: redraw the meter so it's never left on the placeholder)
 net.char = net.char || (window.ronnieMP && window.ronnieMP.char().id) || 'ronnie';
 { const $ = (id) => document.getElementById(id);
   const chip = () => { const n = net.players.size + 1, re = net.status === 'reconnecting';
