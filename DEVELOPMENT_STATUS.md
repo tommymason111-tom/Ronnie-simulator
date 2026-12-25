@@ -5,7 +5,7 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 - Code map: `docs/WHERE.md` (grep it).
 - Live branch: `claude/ronnie-webxr-quest-x7q4x5`.
 
-**Last updated:** 2026-12-25. **Live:** 2.31.512 (a first game on 4G fetches what it needs first; quicker restarts; less memory in Search & Destroy).
+**Last updated:** 2026-12-25. **Live:** 2.31.513 (ROCKET SALAD: car football in THE SALAD BOWL, 1:1 with the real thing's measurements; docs/salad.md).
 
 ## The light plan, from 2026-12-23 (owner: "light, smooth and quick to test, with NO visible quality loss"; side branch `claude/light`)
 Pub, free roam, 2 players, emulated iPhone (`QM=load|frame node tests/run.mjs quickmem`). All SIMULATED.
