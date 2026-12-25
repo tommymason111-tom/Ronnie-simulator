@@ -32,7 +32,7 @@ import { soloMenus } from './lib/memsweep.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';
 import { OLD } from './lib/shine.mjs';
 
-const SKIP = BROWSER === 'webkit' && !process.env.ALL ? ['cold', 'odd', 'next'] : BROWSER === 'webkit' ? [] : ['titleup'];
+const SKIP = BROWSER === 'webkit' && !process.env.ALL ? ['cold', 'games', 'odd', 'next'] : BROWSER === 'webkit' ? [] : ['titleup'];
 const PART = process.env.PART || '', part = (p) => (!PART || PART.split(',').includes(p)) && !(SKIP.includes(p)), SIZES = [[390, 844, 1], [1180, 735, 1], [820, 1106, 1], [844, 390, 1], [1280, 720, 0]].filter(s => !process.env.SIZE || process.env.SIZE.split(',').includes(s[0] + 'x' + s[1]));
 
 // (in the page: what the loading screen has on it, looked at in the frame it comes up in, before that's drawn, and then all the way)
@@ -46,12 +46,12 @@ function watch() {
     const m = /^(rgb\([^)]*\)) 0px (\d+)px 0px 0px$/.exec(getComputedStyle(l).boxShadow), yes = !!m && b.bottom >= q.bottom - 1 && q.bottom + +m[2] >= innerHeight - 1; if (yes) window.__ahead = (window.__ahead || 0) + 1; return yes; };
   window.__look = () => { const r = document.querySelector('#loadscreen .lsink'), ok = (i) => i.complete && i.naturalWidth > 0 && covers(i);
     const T = window.LoadInk && LoadInk.on; if (r && T && [...r.querySelectorAll('img.lspic:not([data-off])')].some(i => i.dataset.n && !i.dataset.n.startsWith(T.place + '_'))) return 'another map';
-    if (r) { const up = [...r.querySelectorAll('img.lspic:not([data-off])')].filter(i => i.style.visibility !== 'hidden'); if (up.some(i => !whole(i))) return 'part of the picture'; if (!up.length && r.querySelector('.lsk:not([data-off])')) return 'people without the picture'; }
-    return !r ? 'none' : [...r.querySelectorAll('img.lspic:not([data-off])')].some(ok) ? 'picture' : [...r.querySelectorAll('img.lsblur')].some(ok) ? 'small' : [...r.querySelectorAll('.lsrows')].some(d => (getComputedStyle(d).backgroundImage.match(/gradient/g) || []).length > 5 && covers(d)) ? 'colours' : 'bare'; };      // (colours: a coarse grid of the picture's, in CSS: there with nothing to decode)
+    if (r) { const up = [...r.querySelectorAll('img.lspic:not([data-off])')].filter(i => i.style.visibility !== 'hidden' && i.style.opacity !== '0'); if (up.some(i => !whole(i))) return 'part of the picture'; if (!up.length && r.querySelector('.lsk:not([data-off])')) return 'people without the picture'; }
+    return !r ? 'none' : [...r.querySelectorAll('img.lspic:not([data-off])')].some(i => ok(i) && i.style.opacity !== '0') ? 'picture' : [...r.querySelectorAll('img.lsblur')].some(ok) ? 'small' : [...r.querySelectorAll('.lsrows')].some(d => (getComputedStyle(d).backgroundImage.match(/gradient/g) || []).length > 5 && covers(d)) ? 'colours' : 'bare'; };      // (colours: a coarse grid of the picture's, in CSS: there with nothing to decode)
   const tick = () => { const l = document.getElementById('loadscreen'), up = !!l && l.classList.contains('on') && !l.classList.contains('fade'); if (up) { const s = window.__look(); if (!on || seen[seen.length - 1][0] !== s) { seen.push([s, Math.round(performance.now())]); if (s === 'bare') { const h = (e) => e ? Math.round(e.getBoundingClientRect().bottom) : '-'; seen[seen.length - 1].push(`(the screen ${innerWidth}x${innerHeight}, the page ${document.documentElement.clientWidth}x${document.documentElement.clientHeight}, bottoms: loading screen ${h(l)}, picture ${[...document.querySelectorAll('.lsink .lspic')].map(h)}, small ${h(document.querySelector('.lsink .lsblur'))}, colours ${h(document.querySelector('.lsink .lsrows'))})`); } } } on = up; };
   const raf = window.requestAnimationFrame.bind(window), f = () => { tick(); raf(f); }; raf(f); window.__tick = tick; const si = window.setInterval.bind(window); si(tick, 30);
 }
-const slow = async (p) => { let free = Date.now(); await p.route('**/assets/ink/loading/**', async r => {      // (1.6 Mbit/s, one thing after another, 150 ms there and back; the small copies held up a second more, so the colours before them get their turn)
+const slow = async (p) => { let free = Date.now(); await p.route(/assets\/(ink\/loading\/|home\/l[dw]_)/, async r => {      // (1.6 Mbit/s, one thing after another, 150 ms there and back; the small copies held up a second more, so the colours before them get their turn)
   const u = new URL(r.request().url()).pathname, small = /small/.test(u), kb = small ? 28 : 230; free = Math.max(free, Date.now()) + kb * 5; await sleep(150 + free - Date.now() + (small ? 1200 : 0)); r.fallback().catch(() => {}); }); };
 const cpu = async (p, rate) => { try { const c = await p.context().newCDPSession(p); await c.send('Emulation.setCPUThrottlingRate', { rate }); return c; } catch (e) { return null; } };      // (Chromium's)
 // (the menus put away as a game does it, menu.js finish(): the same class, there the moment they are, on this load and every one after it)
@@ -75,6 +75,19 @@ async function cold(b, C, sz) {
   const d = await detail(p, shot('first_cold_' + sz[0])); const a = await hold(p, 1500); await sleep(400); await hold(p, 1200); await p.waitForFunction(() => window.__look() === 'picture', null, { timeout: 30000 }).catch(() => {}); await sleep(500);
   const r = await p.evaluate(() => window.__seen); console.log(`  ${tag}: ${r.map(s => s[0] + ' at ' + (s[1] - r[0][1])).join(', ')}; detail ${d.toFixed(1)}, before the build: ${a}`);
   never(C, r, tag); C.ok(d > 5, `${tag}: nothing to see in the first frame (${d.toFixed(1)})`); C.ok(r.length && r[r.length - 1][0] === 'picture', `${tag}: the picture itself never came`); await done(p, C, tag);
+}
+
+// 5-A-SIDE and ROCKET SALAD (the owner, 2026-12-25: "never work until the last seconds they should be there from the start"): the same promises as the drawn places'. Straight
+// into it before anything's been fetched: a stand-in in the first frame, then the picture, up before the build's allowed to hold the page. Picked in the lobby first: the picture in the first frame
+async function games(b, C, sz) {
+  for (const [place, mode] of [['cage', 'fives'], ['bowl', 'salad']]) for (const picked of [false, true]) {
+    const tag = `${mode}, ${picked ? 'picked first' : 'straight in'}, ${sz[0]}x${sz[1]}`, p = await open(b, sz); await cpu(p, 6);
+    if (picked) { await p.evaluate((p) => { LoadInk.warm(p); }, place); await sleep(4000); }
+    await p.evaluate(([place, mode]) => { window.__lsShow(place, mode); window.__ls('place'); LoadArt.bar.step(0.45, 0.45, 0.1); }, [place, mode]); const d = await detail(p, shot(`first_${mode}_${picked ? 'warm' : 'cold'}_${sz[0]}`));
+    const a = await hold(p, 1500); await sleep(400); await hold(p, 1200); await p.waitForFunction(() => window.__look() === 'picture' && document.querySelector('.lsink .lsk'), null, { timeout: 30000 }).catch(() => {}); await sleep(500); await detail(p, shot(`up_${mode}_${sz[0]}`));
+    const r = await p.evaluate(() => window.__seen), ball = await p.evaluate(() => { const e = document.querySelector('.lsink .lsk svg'), q = e && e.getBoundingClientRect(); return !!q && q.width > 10 && q.left > 0 && q.right < innerWidth && q.top > 0 && q.bottom < innerHeight; }); console.log(`  ${tag}: ${r.map(s => s[0] + ' at ' + (s[1] - r[0][1])).join(', ')}; detail ${d.toFixed(1)}, before the build: ${a}`);
+    never(C, r, tag, picked ? 'picture' : ''); C.ok(d > 5, `${tag}: nothing to see in the first frame (${d.toFixed(1)})`); C.ok(r.length && r[r.length - 1][0] === 'picture', `${tag}: the picture itself never came`); C.ok(ball, `${tag}: no ball bouncing in front of them`); await done(p, C, tag);
+  }
 }
 
 async function warm(b, C, sz) {
@@ -274,7 +287,7 @@ export default async function () {
   const one = async (name, f, ...a) => { for (let n = BROWSER === 'webkit' ? 3 : 1; n--;) if (!await once(name, n, f, a)) return; };
   const once = async (name, left, f, a) => { let again = false; if (!b || !b.isConnected()) { b = await launch(); b.on('disconnected', () => console.log(`  (the browser's gone, ${new Date().toISOString().slice(11, 19)})`)); } try { await f(b, C, ...a); } catch (e) { again = left > 0 && /Target crashed|has been closed/.test(String(e.message || e)); console.log(`  ${name}: ${again ? 'WEBKIT ITSELF CRASHED, so again: ' : ''}${String(e.stack || e).slice(0, again ? 160 : 700)}`); if (!again) C.ok(false, `${name}: ${b.isConnected() ? '' : 'the browser died: '}${String(e.message || e).slice(0, 200)}`); } for (const c of b.isConnected() ? b.contexts() : []) await c.close().catch(() => {}); if (again) { await b.close().catch(() => {}); b = null; } return again; };
   if (PART.split(',').includes('bisect')) await bisect(C);
-  try { for (const s of SIZES) { if (part('cold')) await one('cold ' + s.slice(0, 2).join('x'), cold, s); if (part('warm')) await one('warm ' + s.slice(0, 2).join('x'), warm, s); }
+  try { for (const s of SIZES) { if (part('cold')) await one('cold ' + s.slice(0, 2).join('x'), cold, s); if (part('warm')) await one('warm ' + s.slice(0, 2).join('x'), warm, s); if (part('games')) await one('games ' + s.slice(0, 2).join('x'), games, s); }
     if (PART.split(',').includes('halfshot')) for (const w of ['a bare page, not in it', 'a bare page, in it', 'the loading screen']) for (const n of [1, 0.5, 0]) await one(`halfshot ${w} ${n}`, halfshot, w, n);
     for (const [n, f] of [['guest', guest], ['odd', odd], ['whole', whole], ['real', real], ['next', next], ['titleup', titleup]]) if (part(n)) await one(n, f); } finally { if (b) await b.close().catch(() => {}); }
   return C.fails;
