@@ -7,7 +7,17 @@
 - [x] (live 2.31.513, pictures 2.31.514) "I need you to look at the position of the camera of [car football] and copy this exactly for the game including the size of the car and the goals and map. I want the size a 1:1 replica so analyse and research this online too. I want physics and gameplay exactly the same here"
   Done to other people's published measurements (docs/salad.md THE NUMBERS, held by `tests/saladsim.test.mjs` SB=real): arena, goals, ball, car, driving, jumps, flips, hits, pads, kick-offs, the default camera. Still our own look, name and sounds.
 
+## After playing it (25 December, for 2.31.515; ticked when live)
+- [ ] "The loading screens for [car football] and five a side never work until the last seconds they should be there from the start"
+- [ ] "When you go on the wall ball cam goes strange, doesn't follow the ball."
+- [ ] "I need it to be a ball and not a tomato"
+- [ ] "I think the camera is slightly too low that might be why" (1 m to 1.25 m up)
+- [ ] "Demolitions should be more impressive, it currently jolts and you don't really see anything"
+- [ ] "You should be able to click the score at the top to see the scoreboard" (5-A-SIDE has it too)
+
 ## Where it stands (25 December, 08:55 UTC)
 - Live: 2.31.512 (4G first game, S&D memory), 2.31.513 (ROCKET SALAD 1:1), 2.31.514 (its pictures).
 - Being made: the made place kept between games, then made ahead behind the lobby (claude/trophies); the ~80MB S&D still holds after free roam, and sealSolid in small turns (claude/snd-held).
 - Seen, not done: 3 to 5 of GUN CAMOS's pictures (cheese on xbow, rpg, flamer, scotch; darkmatter on ketchup, brown) differ from what GitHub's machines draw, on 2.31.512 too: remake with tools/weapons/camopics.mjs, or find why it varies. tests/howto.test.mjs now and then looks before the place pictures are drawn.
+- Failing on live too, not the game: `sizes` (the dev line-up's size 1 measures 6 m wide), `castgone`/`onecopy` on WebKit (they need Chromium's own tools), `tommyhands` ketchup.
+- Next for memory: `js/howto.js`'s pictures hold about 20 MB of canvases through every game.
