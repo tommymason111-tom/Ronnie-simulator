@@ -2,6 +2,7 @@
 // LIMITS are the brief's (docs/fives.md); PIC=file.webp PICS="x,y,z,tx,ty,tz,mood;..." draws it
 import fs from 'fs'; import path from 'path';
 import { launch, checker, ROOT, TYPES } from './lib/game.mjs';
+import { PITCH } from '../js/fives/sim.js';
 const LIMITS = { draws: 25, tris: 60000, mb: 40, step: 60, all: 400 };
 export async function cagePage(b, width = 390, height = 844, dsf = 1, init = null) {
   const ctx = await b.newContext({ viewport: { width, height }, deviceScaleFactor: dsf }), p = await ctx.newPage(); p.errors = []; p.on('pageerror', e => p.errors.push(e.message)); p.on('console', m => { if (m.type() === 'error' || /THREE\.WebGLProgram/.test(m.text())) p.errors.push(m.text().slice(0, 900)); }); if (init) await p.addInitScript({ content: init });
@@ -12,16 +13,19 @@ export async function cagePage(b, width = 390, height = 844, dsf = 1, init = nul
   await p.goto('http://game.local/__cage'); await p.waitForFunction(() => window.rigReady, null, { timeout: 60000 }).catch(() => { throw new Error('the cage never loaded: ' + p.errors.join(' | ')); }); return p;
 }
 export default async function () {
-  const C = checker('cage'), b = await launch();
+  const C = checker('cage'), { W, L } = PITCH;
+  // (the place is made ahead, to the match's own pitch: change that and it has to be made again)
+  { const f = fs.readFileSync(ROOT + '/assets/cage/cage.bin'), h = JSON.parse(f.subarray(8, 8 + f.readUInt32LE(4))), [x, , z] = h.meshes.pitch.hi; C.ok(Math.abs(x - W) < 0.01 && Math.abs(z - L - 1.16) < 0.01 && h.spots.gate[1][0] === W, `cage.bin was made for a pitch ${x} by ${(z - 1.16).toFixed(2)}, the match's is ${W} by ${L}: node tools/cage/build.mjs`); }
+  const b = await launch();
   try {
-    const p = await cagePage(b, 390, 844, 1, fs.readFileSync(ROOT + '/tests/lib/glmem.js', 'utf8')), r = await p.evaluate(async () => {
+    const p = await cagePage(b, 390, 844, 1, fs.readFileSync(ROOT + '/tests/lib/glmem.js', 'utf8')), r = await p.evaluate(async ([W, L]) => {
       const r = await up(), m0 = window.__glmem ? __glmem.tex + __glmem.buf : 0; cage.score(3, 2, 95, ['RON', 'TOM']); dummies([[0, 0, 0xffffff]]); const views = [];
-      for (const v of [[1, 8.5, 11, 0.6, 0, -1.5], [0, 1.7, 3, 0, 1.6, -14], [0, 1.7, -3, 0, 1.6, 14], [14, 9, 20, 0, 0, 0], [0, 8.5, 21, 0, 0, 6, 'rain'], [8, 1.6, 2, -11, 1, 0, 'dusk'], [0, 60, 0.1, 0, 0, 0]]) { look(v); frame(); views.push(frame()); }
+      for (const v of [[1, 8.5, L - 3, 0.6, 0, -1.5], [0, 1.7, 3, 0, 1.6, -L], [0, 1.7, -3, 0, 1.6, L], [W + 5, 9, L + 6, 0, 0, 0], [0, 8.5, L + 7, 0, 0, 6, 'rain'], [W - 1, 1.6, 2, -W - 2, 1, 0, 'dusk'], [0, 60, 0.1, 0, 0, 0]]) { look(v); frame(); views.push(frame()); }
       look([1, 8.5, 11, 0.6, 0, -1.5]); frame(); const P = R.info.programs.length; cage.mood({ rain: true, dusk: true }); cage.lights(false); cage.net(1, 0, 1, 20); cage.score(4, 2, 'FULL'); room.update(0.03); frame(); const late = R.info.programs.length - P;
       // (junk said to it, and before it's up or after it's gone: nothing thrown)
       cage.net(NaN, 'x', undefined, null); cage.score(undefined, -4, NaN, [null, 7]); cage.lights(false, 99); cage.lights(true); cage.mood(); cage.follow({ men: [] }); cage.follow(null); room.update(NaN); room.update(5); frame();
       const at = [...room.colliders].length, nav = !!room.nav.path(-6, -10, 6, 10); dropCage(); cage.net(0, 0, 1, 9); cage.score(1, 1, 1); cage.mood({ rain: true }); room.update(0.1);
-      return { ...r, views, mb: +(m0 / 1e6).toFixed(1), late, at, nav }; });
+      return { ...r, views, mb: +(m0 / 1e6).toFixed(1), late, at, nav }; }, [W, L]);
     const most = Math.max(...r.views.map(v => v.calls)), tris = Math.max(...r.views.map(v => v.tris)), long = r.steps.slice().sort((a, z) => z.ms - a.ms), sum = r.steps.reduce((a, s) => a + s.ms, 0);
     console.log(`  cage: ${most} draws, ${tris} triangles at most, ${r.mb}MB on the chip; ${r.steps.length} steps, ${sum.toFixed(0)}ms in all (${r.all}ms from start to end), longest ${long.slice(0, 4).map(s => `${s.k} ${s.ms}`).join(', ')}`);
     C.ok(most <= LIMITS.draws + 2, `${most} draws (limit ${LIMITS.draws}, and the test's own person)`); C.ok(tris <= LIMITS.tris, `${tris} triangles (limit ${LIMITS.tris})`); C.ok(r.mb > 1 && r.mb <= LIMITS.mb, `${r.mb}MB on the chip (limit ${LIMITS.mb})`);

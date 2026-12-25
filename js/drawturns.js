@@ -24,7 +24,7 @@ export async function drawInTurns(renderer, scene, cam, o = {}) {
   L.sort((a, b) => { const t = one(a).transparent ? 1 : 0, u = one(b).transparent ? 1 : 0, z = o.dot ? 0 : deep.get(a) - deep.get(b);
     return t - u || a.renderOrder - b.renderOrder || (t ? -z : one(a).id - one(b).id || z) || a.id - b.id; });
   const pts = (m) => { const P = m.geometry.attributes.position; return P ? P.count : 0; }, most = o.meshes || MESHES;
-  for (let i = 0; i < L.length;) { if (late()) await breath(); if (o.until && performance.now() > o.until) return;
+  for (let i = 0; i < L.length;) { if (late()) await breath(); if (o.until && performance.now() > o.until) { o.over = L.length - i; return; }
     const turn = new Set(); let n = 0; do { n += pts(L[i]); turn.add(L[i]); i++; } while (i < L.length && turn.size < most && n + pts(L[i]) < POINTS);
     if (o.dot && FRAMES.on) await new Promise(r => { let done = false; const go = () => { if (done) return; done = true; if (FRAMES.on) try { drawTurn(turn); } catch (e) { console.warn('a turn', e); } r(); };
       FRAMES.q.push(go); setTimeout(go, 150); });      // (no frames coming, the page out of sight say: drawn anyway. The game's over: not at all)

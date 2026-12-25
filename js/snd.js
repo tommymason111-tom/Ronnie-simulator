@@ -32,6 +32,7 @@ import { modelFor } from './rig.js';
 import { prepAhead } from './bodyprep.js';
 import { myCamo, camoOk } from './camos.js';      // (the guns' patterns)
 import { foodRest, restFood } from './foods.js';
+import { foodHands } from './fphand.js';
 import { want as newWant } from './newitems.js';
 import { vcLambert } from './geo.js';
 import { orbitEye } from './imposter.js';
@@ -44,6 +45,7 @@ import { FX } from './sndfx.js';
 import { WORLD } from './sndworld.js';
 import { BLASTS, blastsAhead } from './sndblast.js';      // (what goes off: THE BOMB, rockets, grenades)
 import { BEHIND } from './ragdoll.js';
+import { soonest, isIn } from './latecomers.js';
 import { restPics } from './inkfilm.js';
 import { fpArms } from './fparms.js';      // (your own arms holding your guns)
 import { holdItem, holdsAhead, holdsPost, releaseItem } from './grips.js';      // (the carried bomb, in its carrier's hand)
@@ -123,7 +125,7 @@ export class SearchDestroy {
     this.updateSpeed();
     // nobody punches, grabs or eats anything: it's guns only. No food lying about either
     const mp = g.mp; if (mp) mp.noPunch = true; g.player.noGrab = true; g.player.flatDrop && g.player.flatDrop(); for (const h of g.player.hands || []) if (h.held) { h.held.heldBy = null; h.held = null; }
-    this.clearFood(); foodRest.hold = this; newWant.food = false; if (g.items) restFood(g.items);      // (and none made ready in the background till this is over: foods.js warmFood. What the food keeps for next time goes too: ~79MB)
+    this.clearFood(); foodRest.hold = this; newWant.food = false; if (g.items) restFood(g.items); foodHands();      // (and none made ready in the background till this is over: foods.js warmFood. What the food keeps for next time goes too: ~79MB)
     if (g.player.bellyModel) g.player.bellyModel.rest(true);      // (and nobody grows: ~10MB)
     // the messages
     const on = (k, f) => { this.handlers[k] = f; if (!(k in this.prevOn)) this.prevOn[k] = this.net.on[k]; this.net.on[k] = (m, p) => { try { f(m, p); } catch (e) { console.error('snd', k, e); } }; };
@@ -279,8 +281,8 @@ export class SearchDestroy {
     for (const p of humans) if (!H.team[p.id]) { const t = hc('R') < hc('B') ? 'R' : hc('B') < hc('R') ? 'B' : tc('R') <= tc('B') ? 'R' : 'B'; H.team[p.id] = t; if (H.cash[p.id] == null) H.cash[p.id] = SD.CASH0; }
     for (let n = 0; n < 12 && Math.abs(hc('R') - hc('B')) > 1; n++) { const big = hc('R') > hc('B') ? 'R' : 'B', mv = humans.filter(p => H.team[p.id] === big).pop(); H.team[mv.id] = other(big); H.load[mv.id] = null; H.moved = (H.moved || []).concat(mv.id); }
     const taken = new Set([...humans.map(p => p.char), ...H.bots.map(b => b.char)]);
-    const pool = shuffle(Object.keys(SQUAD).filter(c => !SQUAD[c].playerOnly && !/^p\d+$/.test(c) && !taken.has(c)));
-    for (const t of ['R', 'B']) { const want = Math.max(0, size - hc(t)); let mine = H.bots.filter(b => H.team[b.id] === t);
+    const pool = soonest(Object.keys(SQUAD).filter(c => !SQUAD[c].playerOnly && !/^p\d+$/.test(c) && !taken.has(c)));      // (whoever's model is here first, the other side's before yours: latecomers.js)
+    for (const t of (humans[0] && H.team[humans[0].id] === 'R' ? ['B', 'R'] : ['R', 'B'])) { const want = Math.max(0, size - hc(t)); let mine = H.bots.filter(b => H.team[b.id] === t);
       while (mine.length > want) { const b = mine.pop(); H.bots.splice(H.bots.indexOf(b), 1); delete H.team[b.id]; delete H.load[b.id]; delete H.cash[b.id]; if (this.bots) this.bots.delete(b.id); }
       while (mine.length < want && humans.length + H.bots.length < SD.MAX) { const ch = pool.shift() || 'tommy', id = 'bot' + (H.botN++), nm = (SQUAD[ch] && SQUAD[ch].name) || 'Tommy';
         const b = { id, char: ch, name: '\uE027 ' + nm.toUpperCase() }; H.bots.push(b); mine.push(b); H.team[id] = t; H.cash[id] = SD.CASH0; } }
@@ -901,7 +903,7 @@ export class SearchDestroy {
     if (L.pu && (on || t - L.t > 4)) { L.pu = null; L.t = t; } else if (!on) return;
     if (t - (this.shopTouch ?? -9) < 0.4 || (buy && !this.goWait && this.endsAt - t > 4 && t - L.t < 0.25)) return;
     const my = this.g.player.head, mt = (this.mine() || {}).team, at = new THREE.Vector3(); let k = -1, best = Infinity;
-    Q.forEach((id, i) => { const f = this.F.get(id); if (!f || !f.alive) return; const h = this.headOf(id, at), d = (h ? Math.hypot(h.x - my.x, h.z - my.z) : 500) + (f.team === mt ? 1000 : 0); if (d < best) { best = d; k = i; } });
+    Q.forEach((id, i) => { const f = this.F.get(id); if (!f || !f.alive) return; const h = this.headOf(id, at), d = (h ? Math.hypot(h.x - my.x, h.z - my.z) : 500) + (f.team === mt ? 1000 : 0) + (isIn(f.char) ? 0 : 3000); if (d < best) { best = d; k = i; } });
     if (k >= 0) { Q.unshift(Q.splice(k, 1)[0]); this.botsIn(1); }
   }
   // NOBODY'S HURT BY A BOT THEY CAN'T SEE: how many of the other side's living this screen has no body for yet; each game tells the others when that changes (sdGun u),

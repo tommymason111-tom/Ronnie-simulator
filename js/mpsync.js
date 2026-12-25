@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
 import { FOODS } from './config.js';
 import { SquadMember, SQUAD } from './squad.js';
+import { isIn, bring, inSight } from './latecomers.js';
 import { Character, KO_IMPULSE, TALK_RANGE } from './character.js';
 import { sfx } from './audio.js';
 import { emoteInfo } from './emotes.js';
@@ -343,7 +344,10 @@ export class MPSync {
       const id = a[0]; seen.add(id);
       let c = this.cast.find(x => x.id === id);
       if (!c) { if (id === 'tommy' || !SQUAD[id]) continue;
-        c = new SquadMember(this.scene, this.room, this.physics, id, [a[2], a[4], 0], this.director); c.netDriven = true; c.active = false; this.cast.push(c); }
+        // (their model isn't here yet, a first visit on 4G: they're made when it is, and shown once you're looking the other way or they're round a corner, six seconds at most: latecomers.js)
+        const due = this.due || (this.due = new Set()); if (!isIn(id)) { due.add(id); bring([id]); continue; }
+        c = new SquadMember(this.scene, this.room, this.physics, id, [a[2], a[4], 0], this.director); c.netDriven = true; c.active = false; this.cast.push(c);
+        if (due.delete(id)) { c.rag.group.visible = false; const t0 = performance.now(), show = () => { if (c.disposed) return; const p = c.rag.root, cam = this.player.camera; if (c.rag.mesh && (performance.now() - t0 > 6000 || !cam || !inSight(cam, this.room, p.x, p.z))) { c.rag.group.visible = true; return; } setTimeout(show, 200); }; show(); } }
       c.netDriven = true;
       const tg = c.netTarget || (c.netTarget = []);
       for (let i = 0; i < c.rag.list.length; i++) { const o = 2 + i * 7; tg[i] = a.slice(o, o + 7); }

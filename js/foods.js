@@ -790,13 +790,13 @@ const farQueued = new Set();
 export function refar(type) { if (!farQueued.has(type)) return; farQueued.delete(type); if (geoCache[type]) geoCache[type].userData.fromClose = false; }
 // (hiNow: asks for the close-up as the job starts, so a job that's waiting isn't what keeps it: restFood)
 function queueFar(type, hiNow) {
-  if (farQueued.has(type) || !geoCache[type] || geoCache[type].userData.fromClose) return; farQueued.add(type); let hi = null;
-  cutJobs.push({ make: () => farSteps(hi = hiNow(), late, RICH.has(type) ? FAR_RICH : FAR_TRIS), geo: null, done: (g) => {
+  if (farQueued.has(type) || !geoCache[type] || geoCache[type].userData.fromClose) return; farQueued.add(type); let hi = null;      // (far: whose it is: restFood)
+  cutJobs.push({ make: () => farSteps(hi = hiNow(), late, RICH.has(type) ? FAR_RICH : FAR_TRIS), far: type, geo: null, done: (g) => {
     const old = geoCache[type], fresh = sealSolid(g, true); hi = null; if (!old) return;
     for (const k of Object.keys(old.attributes)) old.deleteAttribute(k); for (const k of Object.keys(fresh.attributes)) old.setAttribute(k, fresh.attributes[k]); old.setIndex(fresh.index);
     old.computeBoundingSphere(); old.computeBoundingBox(); old.userData.fromClose = true; old.dispose();      // (in place: the renderer uploads the new one)
     // and a lighter one still for shop displays far across the room (levels/dormant.js swaps a patch to it past DISTANT_M)
-    cutJobs.push({ make: () => farSteps(hi = hiNow(), late, FAR_DISTANT), geo: null, done: (d) => { old.userData.distant = sealSolid(d, true); farPre.delete(hi); hi = null; } });
+    cutJobs.push({ make: () => farSteps(hi = hiNow(), late, FAR_DISTANT), far: type, geo: null, done: (d) => { old.userData.distant = sealSolid(d, true); farPre.delete(hi); hi = null; } });
     // its bitten stages were of the old shape: made again (any cut of it under way starts over)
     biteCache.delete(old); piecesMemo.delete(old); for (const [k, x] of [...biteLRU]) if (x.geo === old) biteDrop(k, x, true); for (const k of [...biteGone.keys()]) if (k.startsWith(old.uuid + ':')) biteGone.delete(k);
     const redo = cutJobs.filter(j => !j.make && j.geo === old); for (const j of redo) { cutJobs.splice(cutJobs.indexOf(j), 1); queueCut(j.type, old, j.taken, j.bites, false); }
@@ -966,14 +966,19 @@ export function restFood(im) {
   for (const t of Object.keys(im.pool)) if (HIALL[t]) { for (const it of im.pool[t]) waiting.delete(it); im.pool[t] = []; }
   for (const [geo, b] of im.batches) if (was.has(geo) || stages.has(geo)) { if (b.im) { im.scene.remove(b.im); b.im.dispose(); } im.batches.delete(geo); }
   for (const [k, x] of [...biteLRU]) biteDrop(k, x);
-  for (let i = cutJobs.length - 1; i >= 0; i--) if (!cutJobs[i].make) cutJobs.splice(i, 1);
+  // (and the far shapes still to make: one half made has its close-up and all its working lists in it, and nobody finishes it till this game's
+  // over. Asked for again the next time each food's shown, from the close-up it's shown with then: left in the queue, they made the old
+  // close-ups again in the middle of the next game, a tenth of a second each, for foods shown with their new model)
+  for (const j of cutJobs) if (j.far) refar(j.far); cutJobs.length = 0;
   if (NEW_ON) restModels();      // (the new food's pictures: newitems.js)
   warmList = null; warmJobs.length = 0;      // (made ready in quiet moments again, once there's food about)
   for (const [k, g] of his) { delete hiCache[k]; if (typeof WeakRef !== 'undefined') hiGone.set(k, new WeakRef(g)); try { g.dispose(); } catch (e) {} }      // (off the chip too: anything still showing one sends it again)
   for (const it of [...waiting]) it.setBites(it.bitesLeft);      // (somebody's still holding a bitten one: its cut asked for again)
   return his.length;
 }
-export const closeUps = () => ({ kept: Object.keys(hiCache).length, alive: [...hiGone.values()].filter(w => w.deref()).length, gone: hiGone.size, far: cutJobs.filter(j => j.make).length });      // (the tests)
+// (a game's over (main.js exitGame): its half-bitten food isn't waiting for its cut any more. It was: made in the middle of the next game's firefight, with the close-ups it's cut from and its bitten stages kept)
+export const foodOver = () => waiting.clear();
+export const closeUps = () => ({ begun: cutJobs.filter(j => j.make && j.steps).length, kept: Object.keys(hiCache).length, alive: [...hiGone.values()].filter(w => w.deref()).length, gone: hiGone.size, far: cutJobs.filter(j => j.make).length });      // (the tests)
 // every bitten stage (and drink level) of a food's shapes, made now rather than on the bite (or queued as jobs)
 export function warmStages(type, m, jobs = null, only = 0) {
   const def = FOODS[type]; if (!biteable(def) && !levelable(type)) return;

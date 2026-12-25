@@ -27,6 +27,7 @@ export default async function () {
     const G = pages[1], gid = await ev(G, () => RS.net.id);
     for (const p of pages) await ev(p, () => { window.__cards = []; const f = RS.director.g.fx, s0 = f.showCard.bind(f); f.showCard = (o) => { __cards.push({ vs: o.vs, key: o.key }); return s0(o); }; });
     // the host's squad go for the guest
+    await H.waitForFunction((gid) => RS.director.cast.some(x => x !== RS.tommy && x.id !== 'tommy' && x.rag.mesh) && RS.director.mp.targets().some(q => q.id === gid), gid, { timeout: 60000, polling: 300 }).catch(() => {});      // (the squad come in as their files do, js/latecomers.js; and the guest has to have a body on the host's game to be gone for)
     await ev(H, (gid) => { const d = RS.director; d.mp.pickTarget = function (c) { const t = this.targets().find(q => q.id === gid); c.mpTarget = t; this.net.send({ t: 'coming', who: c.id, target: t.id, name: t.name }); return t; }; d.nextAttackT = 999; const c = d.cast.find(x => x.id === 'oliver') || d.cast.find(x => x !== RS.tommy && x.id !== 'tommy'); d.launch({ c, attack: d.nextAttack(c) || { key: 'flash' } }); }, gid);
     await H.waitForFunction(() => __cards.length > 0, null, { timeout: 90000, polling: 500 }).catch(() => {});
     await G.waitForFunction(() => __cards.length > 0, null, { timeout: 30000, polling: 500 }).catch(() => {});

@@ -10,6 +10,7 @@
 // (press a button with your hand, or tap it on a phone).
 import * as THREE from 'three';
 import { SquadMember, SQUAD, wormLen } from './squad.js';
+import { soonest, isIn, Latecomers } from './latecomers.js';
 import { DINER_SEATS } from './levels/restaurant.js';
 import { canvasTex, FONT } from './textures.js';
 import { sfx, playTune, shout, loadSfx, sfxOff } from './audio.js';
@@ -227,6 +228,7 @@ export class Director {
     if (this.fives) { this.fives.dispose(); this.fives = null; }      // (5-A-SIDE)
     if (this.bbqm) { this.bbqm.dispose(); this.bbqm = null; }      // (IAN'S BARBECUE: bbqmode.js)
     if (this.date) { this.date.dispose(); this.date = null; }      // (DATE NIGHT: datenight.js)
+    if (this.late) { this.late.dispose(); this.late = null; }      // (whoever's still to come in: latecomers.js)
     this.hideTommy(false);
     this.mode = id; globalThis.RS_MODE = id; this.running = true; this.used.clear(); this.pending = null; this.lastHit = null;
     this.timeLeft = m.time > 0 && id !== 'imposter' && !/^bulkoff/.test(id) ? Math.round(m.time * roomNum('len')) : m.time;      // (a room's GAME LENGTH: short, normal, long; the eat-off is always 60 seconds)
@@ -246,17 +248,19 @@ export class Director {
     let squad = [];
     const big = !!g.room.big, everyone = Object.keys(SQUAD).filter(s => !/^p\d+$/.test(s) && !SQUAD[s].playerOnly && !(this.mp && this.mp.takenChars().has(s)));   // (anyone a player is playing as stays out)
     if (id === 'intervention') squad = big ? shuffle(everyone) : shuffle(everyone).slice(0, 4);
-    else if (id === 'everyone') squad = big ? shuffle(everyone) : shuffle(everyone).slice(0, 5);
+    else if (id === 'everyone') squad = big ? soonest(everyone) : soonest(everyone).slice(0, 5);
     else if (id === 'date') squad = ['chloe', ...shuffle(everyone.filter(s => s !== 'chloe'))];   // the whole squad is out for dinner too
     else if (id === 'veggie') squad = shuffle(['chloe', 'lewis', 'harry', 'noah', 'dylan', 'oliver', 'connor', 'ethan', 'ian', 'alfie', 'ben', 'joe']).slice(0, big ? 6 : 3);
     else if (id === 'catch') squad = ['harry'];
     else if (id === 'sweep') squad = ['oliver', 'aidanw'];        // both work at Lidl (Aidan W can't chase you: knee)
     else if (id === 'bbq') squad = ['ian', 'lewis', ...shuffle(everyone.filter(s => s !== 'ian' && s !== 'lewis')).slice(0, 4)];
-    else if (id === 'roam') squad = this.noNpc ? [] : big ? shuffle(everyone) : shuffle(everyone).slice(0, 6);   // everyone about, nobody attacking
+    else if (id === 'roam') squad = this.noNpc ? [] : big ? soonest(everyone) : soonest(everyone).slice(0, 6);   // everyone about, nobody attacking
     else if (id === 'runpub') squad = ['lewis', 'ben', 'aidan', 'connor', 'chloe'];      // the staff (punters and drop-ins come later)
     else if (id === 'classic') squad = [];
     else squad = [];
     if (this.remote) squad = [];                   // (multiplayer: the host's game brings the people)
+    // (somebody whose model isn't here yet (a first visit, on 4G) comes in when it is, from round a corner: latecomers.js. Never there and not drawn)
+    if (id === 'roam' || id === 'everyone') { const later = squad.filter(s => !isIn(s)); if (later.length) { squad = squad.filter(isIn); this.late = new Latecomers(this, later); } }
     this.roster = squad;
     // spawn spots: the nearest free hang-out spots around Ronnie (not on top of him)
     const head = g.player.head;
@@ -446,6 +450,7 @@ export class Director {
       if (this.timeLeft <= 0) { this.timeLeft = 0; this.end(); return; }
     }
     const idle = (c) => c.state === 'idle' && !c.down;
+    if (this.late) this.late.update(dt);
     this.updateTills(dt);
     switch (this.mode) {
       case 'date': this.updateDate(dt, ctx); break;
@@ -900,13 +905,13 @@ export class Director {
   // doing every so often, so the place always feels alive.
   startRoam() {
     const g = this.g, room = g.room, squad = this.cast.filter(c => c !== g.tommy && !c.tillJob);
-    let acts = (room.activities || []).map(a => ({ ...a }));
+    const people = squad.length + (this.late ? this.late.left.length : 0); let acts = (room.activities || []).map(a => ({ ...a }));
     const pool = room.nav ? room.nav.sampleSpots(70, 1.2) : room.tommySpots.slice();
-    if (acts.length < squad.length + 3) {
+    if (acts.length < people + 3) {
       // spread spots right across the map (farthest-point sampling over the free hang-out spots)
       const picked = [], head = g.player.head;
       let cur = pool.reduce((b, s) => Math.hypot(s.x - head.x, s.y - head.z) > Math.hypot(b.x - head.x, b.y - head.z) ? s : b, pool[0]);
-      while (cur && picked.length < squad.length + 4 - acts.length) {
+      while (cur && picked.length < people + 4 - acts.length) {
         picked.push(cur);
         let best = null, bd = -1; for (const s of pool) { const d = Math.min(...picked.map(p => Math.hypot(p.x - s.x, p.y - s.y)), ...acts.map(a => Math.hypot(a.x - s.x, a.z - s.y))); if (d > bd) { bd = d; best = s; } }
         if (bd < 0.9) break; cur = best;
