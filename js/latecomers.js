@@ -1,0 +1,89 @@
+// WHO'S HERE, AND WHO COMES IN LATER. A phone's 4G brings one of the squad every three or four seconds (3.8 MB each, their hands too), and
+// a game used to wait for all fifteen before it so much as began the place: 70 s to get into the pub. Now a game says who it can't start without (whoFor),
+// they come first, and everybody else goes on coming while you play:
+//   whoFor(...)     who a game needs before its loading screen lifts, and who after them, in what order
+//   soonest(ids)    any order will do? these ones, whoever's here first (all of them in: a plain shuffle, as ever). Search & Destroy's
+//                   bots, 5-a-side's shuffle and the squad about in Free Roam are picked with it
+//   Latecomers      FREE ROAM and THE WHOLE SQUAD: whoever wasn't in when it began joins once they're whole, one at a time, from
+//                   somewhere you can't see (behind you, round a wall), and walks in from there. Never invisible, and never popping up
+// Files kept, or a quick line: everybody's in before the place is made, as before, and none of this has anything to do.
+// tests/firstgame.test.mjs
+import * as THREE from 'three';
+import { SQUAD, SquadMember } from './squad.js';
+import { TOMMY_DEF } from './tommy.js';
+import { modelFor } from './rig.js';
+import { howFar, inLine, fetchModel, BEHIND } from './ragdoll.js';
+import { Character } from './character.js';
+
+const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+export const urlOf = (id) => { const d = id === 'tommy' ? TOMMY_DEF : SQUAD[id]; return d && d.model ? modelFor(d).url : null; };
+export const isIn = (id) => { const u = urlOf(id); return !u || howFar(u) === 3; };      // (nobody's file to wait for: here)
+// fresh: a game's only now saying who it wants, so whoever's not been asked for yet is in any order
+export function soonest(ids, fresh = false) { const k = new Map(ids.map(id => { const u = urlOf(id), h = u ? howFar(u) : 3; return [id, h || (fresh ? 0 : -1 - inLine(u))]; })); return shuffle(ids).sort((a, b) => k.get(b) - k.get(a)); }
+const SQUADDIES = () => Object.keys(SQUAD).filter(s => !/^p\d+$/.test(s) && !SQUAD[s].playerOnly);
+
+// { now: the loading screen waits for all of these, then: who comes after them, some: and for this many of those, all: this game waits for everybody, as they all did }
+export function whoFor(mode, place, { room = [], me = 'ronnie' } = {}) {
+  const mine = [...new Set([...room, ...(room.length ? [me] : [])])], on = new Set([...mine, me]), L = soonest(SQUADDIES().filter(s => !on.has(s)), true), has = (l) => l.filter(s => !on.has(s) || mine.includes(s));
+  const go = (now, then = [], some = 0) => { now = [...new Set([...mine, ...now])]; return { now, then: then.filter(s => !now.includes(s)), some }; }, plus = (l, n) => [...has(l), ...L.filter(s => !l.includes(s)).slice(0, n)];
+  switch (String(mode || 'everyone').replace(/\d$/, '')) {
+    case 'fives': return go([], [me, ...L]);      // (nobody's seen till the sides are picked, and the line-up's sheet stays up till all ten are whole: js/fives/index.js)
+    // (you, for your own arms; and four of the nine bots (five a side: snd.js teamSize). The rest come in the 23 s from PLAY to GO: PICKING TEAMS, the shop, and it waits for the other side)
+    case 'snd': return room.length ? go([me], L, 99) : go([me], L.slice(0, 9), 4);
+    case 'bulkoff': case 'bulkoffr': return go(['tommy']);
+    case 'sweep': return go(plus(['tommy', 'oliver', 'aidanw'], 3), L);      // (three on the tills)
+    case 'runpub': return go(has(['tommy', 'lewis', 'ben', 'aidan', 'connor', 'chloe']), L);
+    case 'bbq': return go(plus(['tommy', 'ian', 'lewis'], 4), L);
+    case 'imposter': return go([]);
+    case 'date': case 'boss': case 'prophunt': return { ...go(['tommy', 'chloe'], L), all: true };
+    default: return go(place === 'shop' ? plus(['tommy', 'oliver', 'aidanw'], 3) : ['tommy'], L);
+  }
+}
+const nap = (ms) => new Promise(r => setTimeout(r, ms));
+export const bring = (ids) => { for (const id of ids) { const u = urlOf(id); if (u && !howFar(u) && inLine(u) === 1e6) fetchModel(u).catch(() => {}); } };      // (somebody who's not in the line with the rest: Ronnie, when he's played)
+// before the place is made: files kept, or a quick line, and they're all in within moments. As long as somebody's come every `gap` ms, or is being unpacked
+export async function whileQuick(ids, gap = 400, most = 25000) {
+  const U = ids.map(urlOf).filter(Boolean), t0 = performance.now(), n = (k) => U.filter(u => howFar(u) >= k).length; let last = t0, was = n(2);
+  for (;;) { const got = n(2), whole = n(3), t = performance.now(); if (whole === U.length || t - t0 > most) return; if (got > was) { was = got; last = t; } if (whole === got && t - last > gap) return; if (whole < got) last = Math.max(last, t - gap / 2); await nap(40); }
+}
+// before the loading screen lifts: everybody it can't start without, and whoever's file is here already
+export async function folkIn(W, until) {
+  const now = W.now.map(urlOf).filter(Boolean), then = W.then.map(urlOf).filter(Boolean), some = Math.min(W.some, then.length);
+  while (performance.now() < until && !(now.every(u => howFar(u) === 3) && then.filter(u => howFar(u) === 3).length >= some && then.every(u => howFar(u) !== 2))) await nap(40);
+}
+
+// ---- can you see somebody stood there? (their head, middle and shins: in the picture, and no wall in the way)
+const _fr = new THREE.Frustum(), _m = new THREE.Matrix4(), _s = new THREE.Sphere(), _eye = new THREE.Vector3(), _p = new THREE.Vector3(), _ray = new THREE.Ray(), _box = new THREE.Box3(), _hit = new THREE.Vector3();
+export function inSight(cam, room, x, z) {
+  cam.updateMatrixWorld(); cam.getWorldPosition(_eye); _fr.setFromProjectionMatrix(_m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); _s.center.set(x, 0.95, z); _s.radius = 1.25;
+  return _fr.intersectsSphere(_s) && !walled(room, _eye, x, z);
+}
+function walled(room, eye, x, z) {
+  for (const y of [0.35, 1, 1.7]) { _p.set(x, y, z); const d = _p.distanceTo(eye); _ray.origin.copy(eye); _ray.direction.copy(_p).sub(eye).normalize(); let shut = false;
+    for (const c of room.colliders || []) { if (c.see) continue; _box.min.copy(c.min); _box.max.copy(c.max); if (_box.containsPoint(eye)) continue; if (_ray.intersectBox(_box, _hit) && _hit.distanceTo(eye) < d - 0.3) { shut = true; break; } }
+    if (!shut) return false; }
+  return true;
+}
+export class Latecomers {
+  constructor(d, ids) { this.d = d; this.left = ids.slice(); this.c = null; this.t = 0; }
+  taken(id) { const d = this.d; return !!(d.mp && d.mp.takenChars && d.mp.takenChars().has(id)) || d.cast.some(c => c.id === id); }
+  // nobody's looking there, nobody's stood there. (Another player in the room: well away from them, or a wall between: which way they're looking isn't known)
+  spot(list, xz) { const g = this.d.g, cam = g.player.camera, me = g.player.head, heads = (Character.crowd ? Character.crowd() : []).filter(h => Math.hypot(h.x - me.x, h.z - me.z) > 0.05);
+    const ok = list.filter(s => { const [x, z] = xz(s); return Math.hypot(x - me.x, z - me.z) > 2.5 && !inSight(cam, g.room, x, z) && !this.d.cast.some(o => Math.hypot(o.pos.x - x, o.pos.z - z) < 0.7) && heads.every(h => { const q = Math.hypot(h.x - x, h.z - z); return q > 9 || (q > 2.5 && walled(g.room, _eye.set(h.x, h.y ?? 1.6, h.z), x, z)); }); });
+    return ok.length ? ok[Math.floor(Math.random() * ok.length)] : null; }
+  update(dt) {
+    if ((this.t -= dt) > 0) return; this.t = 0.25; const d = this.d, g = d.g; if (!d.running) return;
+    if (!this.c) { this.left = this.left.filter(id => !this.taken(id)); const i = this.left.findIndex(isIn); if (i < 0) return; const id = this.left.splice(i, 1)[0];
+      // (their body: a piece at a time, a frame drawn between two, well out of the way)
+      const mine = BEHIND.rest ? null : (BEHIND.rest = (shown, r) => (this.c && this.c.rag === r || this.making ? new Promise(ok => { let q = false; const go = () => { if (!q) { q = true; ok(); } }; requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 120); }) : null)); this.mine = mine;
+      this.making = true; const c = this.c = new SquadMember(g.scene, g.room, g.physics, id, [0, -60, 0], d); this.making = false; c.rag.group.visible = false; return; }
+    const c = this.c; if (c.disposed || this.taken(c.id)) { this.drop(); return; } if (!c.rag.mesh) return; this.rest();
+    if (d.mode === 'roam' && c.stayPut) { const a = this.spot((d.roamActs || []).filter(a => !a.who && !a.temp && !a.seat), a => [a.x, a.z]); if (!a) return; this.arrive(c, a.x, a.z); d.takeAct(c, a, true); c.roamT = 1e9; return; }      // (Aidan W's knee: he's just there when you come round the corner)
+    const s = this.spot(d.mode === 'roam' && d.roamPool ? d.roamPool : g.room.tommySpots, s => [s.x, s.y]); if (!s) return; this.arrive(c, s.x, s.y);
+    if (d.mode === 'roam' && d.roamActs) { const free = d.roamActs.filter(a => !a.who && !a.temp); c.state = 'idle'; if (free.length) d.takeAct(c, free[Math.floor(Math.random() * free.length)], false); c.roamT = 8 + Math.random() * 20; }
+  }
+  arrive(c, x, z) { const d = this.d; this.c = null; c.rag.placeAt(x, z, Math.random() * 6.28); c.rag.group.visible = true; d.hook(c); d.cast.push(c); if (d.roster) d.roster.push(c.id); }
+  rest() { if (this.mine && BEHIND.rest === this.mine) BEHIND.rest = null; this.mine = null; }
+  drop() { this.rest(); if (this.c) { try { this.c.dispose(); } catch (e) {} } this.c = null; }
+  dispose() { this.left = []; this.drop(); }
+}

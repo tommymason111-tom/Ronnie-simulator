@@ -65,21 +65,27 @@ const HERE = new Set();      // (the models that have arrived)
 // their pictures, for js/astc.js to hold smaller on the chip (main.js, behind the loading screen): each person's skin, and their surface detail
 export const folkPictures = () => [...HERE].flatMap(g => [[g.__skin && g.__skin.packed && g.__skin.map, 'skin'], [g.__normal, 'relief']]).filter(([t]) => t && t.isDataTexture);
 const titleFirst = () => after('ronnie', 'his food');
+// HOW FAR EACH PERSON'S GOT: 0 not asked for, 1 asked for, 2 their file's here, 3 in, their hands and all (js/latecomers.js goes by it).
+// 'the place' (breath.js): a level's being made, the most memory the page ever holds: whoever's file comes meanwhile is unpacked once it's done.
+// FOLK.small(g): while a game's on, on a phone, their pictures made small on the chip before anybody has them (main.js). One at a time
+const GOT = new Map(), LAND = new Map(); let QUEUE = []; export const howFar = (url) => GOT.get(url) || 0, inLine = (url) => { const i = QUEUE.indexOf(url); return i < 0 ? 1e6 : i; };
+export const FOLK = { small: null, line: Promise.resolve() };
+const smallOne = (g) => { const f = FOLK.small; if (!f) return null; const did = (FOLK.line = FOLK.line.then(() => f(g)).catch((e) => console.warn('small', e))); return Promise.race([did, new Promise(r => setTimeout(r, 2500))]); };      // (a slow chip: they don't wait long for it, it's finished with them there)
 export function fetchModel(url) {
-  if (!MODELS.has(url)) {
+  if (!MODELS.has(url)) { GOT.set(url, 1);
     prepAhead([url]);      // (and their hands as measured, a small file beside it, in every game and the lobby: it was only Search & Destroy that asked, and everywhere else each person's were measured again as they came, tens of MB of numbers thrown away a person. js/bodyprep.js; never waited for. tests/prepall.test.mjs)
     const p = (async () => {
       let err;
       for (let i = 0; i < 4; i++) {
         try {
           const res = await fetch(url); if (!res.ok) throw new Error('model ' + res.status + ' ' + url);
-          const data = await res.arrayBuffer(), hands = titleFirst().then(() => fetchHands(url));      // (its finished hands, made beforehand: js/handdata.js, tools/hands/build.mjs)
-          await titleFirst(); await unpackSlot();      // (the title's before anybody: breath.js)
-          try { const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder); const g = await ld.parseAsync(data, THREE.LoaderUtils.extractUrlBase(url)); g.parser = null; g.__url = url; packPictures(g); g.__hands = hands; g.__hands2 = hands2On(url) ? fetchHands2(url) : null; HERE.add(g); return g; }      // (the loader keeps the whole download and its pieces too: only the model's needed)
+          const data = await res.arrayBuffer(), hands = titleFirst().then(() => fetchHands(url)); GOT.set(url, 2); if (LAND.has(url)) LAND.get(url)();      // (its finished hands, made beforehand: js/handdata.js, tools/hands/build.mjs)
+          await titleFirst(); await after('the place'); await unpackSlot();      // (the title's before anybody: breath.js)
+          try { const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder); const g = await ld.parseAsync(data, THREE.LoaderUtils.extractUrlBase(url)); g.parser = null; g.__url = url; packPictures(g); g.__hands = hands; g.__hands2 = hands2On(url) ? fetchHands2(url) : null; HERE.add(g); await smallOne(g); hands.then(() => { if (GOT.has(url)) GOT.set(url, 3); }); return g; }      // (the loader keeps the whole download and its pieces too: only the model's needed)
           finally { unpackDone(); } }
         catch (e) { err = e; await new Promise(r => setTimeout(r, 600 * (i + 1))); }
       }
-      MODELS.delete(url); throw err;
+      MODELS.delete(url); GOT.delete(url); throw err;
     })();
     MODELS.set(url, p);
   }
@@ -199,12 +205,17 @@ function packPictures(gltf) {
     skinOf(gltf, m); phoneNormal(gltf, m.normalMap); } catch (e) { console.warn('pack pictures', e); }
 }
 // everybody's, ahead of any game (each: one more's arrived, for the loading screen's pint). Not till the title's Ronnie and the menus' pictures are here (js/ahead.js),
-// and three at a time, so whoever's picked in the lobby meanwhile (fetchModel) comes soon; a game's begun: all of them at once
+// and three at a time, so whoever's picked in the lobby meanwhile (fetchModel) comes soon. A game's begun: still three at a time, behind the
+// place's own things ('this game', main.js runGame), the people that game wants first (sooner). All at once, as it was, every one of the
+// fifteen (50 MB) took a share of a phone's line from the few the first picture needs: 70 s to get into the pub on 4G
 export function preloadModels(urls, each) {
-  let n = 0; const L = urls.slice(), rush = goFirst('three at a time', 1e6), hurry = after('three at a time'); return new Promise((ok) => { if (!L.length) { rush(); ok(); return; }
-    const get = (u) => { const got = () => { n++; if (each) each(n, urls.length); if (n === urls.length) { rush(); ok(); } }; return fetchModel(u).then(got, got); };
-    after('the title', 'the pages').then(() => { for (let i = 0; i < 3; i++) (async () => { while (L.length) await get(L.shift()); })(); hurry.then(() => { while (L.length) get(L.shift()); }); }); });
+  let n = 0; const L = QUEUE = urls.slice(); return new Promise((ok) => { if (!L.length) { ok(); return; }
+    // (the next one once this one's file is here, not whole: a place is being made meanwhile and nobody's unpacked till it is ('the place'). No more than six files waiting like that)
+    const get = (u) => new Promise((r) => { LAND.set(u, r); const got = () => { r(); n++; if (each) each(n, urls.length); if (n === urls.length) ok(); }; fetchModel(u).then(got, got); }).then(() => LAND.delete(u));
+    const waiting = () => { let k = 0; for (const v of GOT.values()) if (v === 2) k++; return k; };
+    for (let i = 0; i < 3; i++) (async () => { await after('the title', 'the pages'); for (;;) { await after('this game'); if (waiting() >= 6) await after('the place'); if (i === 2) await after('the people'); if (!L.length) return; await get(L.shift()); } })(); });      // (two at a time while a game's people are coming: the first of them are here sooner)
 }
+export function sooner(urls) { const on = new Set(QUEUE), first = [...new Set(urls)].filter(u => on.has(u)), was = new Set(first); QUEUE.splice(0, QUEUE.length, ...first, ...QUEUE.filter(u => !was.has(u))); }
 const legSide = (d) => d.name.includes('Leg') ? (d.name.endsWith('L') ? 1 : -1) : 0;
 
 // Bind pose (T-pose), measured from Tommy's model: metres, faces +Z, his left is +X.

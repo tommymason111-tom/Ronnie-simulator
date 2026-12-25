@@ -21,6 +21,7 @@ import { roomOpts, optNum, setNum, setOpts } from '../roomopts.js';
 import { count, flush, newGame, rec, news } from '../progress.js';
 import { TROPHIES } from '../trophies.js';
 import { BEHIND } from '../ragdoll.js';
+import { soonest, isIn } from '../latecomers.js';
 
 const { Match, PITCH } = SIM;
 // how long each button's held for, in seconds: under TAP it's a tap, its own number's the most there is in it, a shot past `over` goes over the bar. The match's own numbers
@@ -85,7 +86,7 @@ class Fives {
   sort() {
     this.turn = -1; this.sel = null; this.caps = null; const crew = this.folk(), sh = new Array(10).fill(null); let best = null, bd = 1e9;
     if (crew.length) { const q = crew.length > 10 ? [...this.queue.filter(p => crew.includes(p)), ...shuffle(crew.filter(p => !this.queue.includes(p)))] : shuffle(crew), S = [1, 6, 2, 7, 3, 8, 4, 9, 0, 5], f = random() < 0.5 ? 5 : 0; q.slice(0, 10).forEach((p, i) => { sh[(S[i] + f) % 10] = p; }); }
-    const fixed = sh.map(p => p ? this.charOf(p) : null); if (!crew.length) fixed[1 + floor(random() * 4)] = this.char; const taken = new Set(fixed.filter(Boolean)), pool = ALL.filter(id => !taken.has(id));
+    const fixed = sh.map(p => p ? this.charOf(p) : null); if (!crew.length) fixed[1 + floor(random() * 4)] = this.char; const taken = new Set(fixed.filter(Boolean)), free = ALL.filter(id => !taken.has(id)), pool = soonest(free).slice(0, max(free.filter(isIn).length, 10 - fixed.filter(Boolean).length));      // (whoever's model is here, or will be first: js/latecomers.js)
     for (let k = 0; k < 24; k++) { const L = shuffle(pool), s = fixed.map(id => id || L.pop() || pick(ALL)), a = [s.slice(0, 5), s.slice(5)]; for (const i of [0, 1]) if (!sh[i * 5]) { let b = 0; a[i].forEach((id, j) => { if (!sh[i * 5 + j] && !(id === this.char && !this.room) && (b === 0 && a[i][0] === this.char && !this.room || glove(id) > glove(a[i][b]))) b = j; }); [a[i][0], a[i][b]] = [a[i][b], a[i][0]]; } const d = abs(a[0].reduce((x, id) => x + overall(id), 0) - a[1].reduce((x, id) => x + overall(id), 0)); if (d < bd) { bd = d; best = a; if (d < 4) break; } }
     this.sides = best; this.shirts = sh; this.card = this.char; }
   // who's on the fence: { id, p }. With captains picking, the people in the room (p: theirs) till they've all got a shirt, then the squad

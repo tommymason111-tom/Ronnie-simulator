@@ -676,7 +676,7 @@ window.__ls = (k) => {
   ls.dataset.step = k; const A = window.LoadArt; if (!A) return;
   // (the pint: THE PLACE is built in one go, as long as it took last time on this device; GO is the game ready, full)
   if (k === 'place') { let s = 6; try { s = +localStorage.getItem('rs_lsbuild') || 6; } catch (e) {} A.bar.step(0.4, 0.88, s * 1.15); window.__lsPlaceAt = performance.now(); }
-  else if (k === 'go') { A.bar.done(); setTimeout(() => { if (!ls.classList.contains('on') || ls.dataset.step === 'go') A.stop(); }, 700); }
+  else if (k === 'go') { A.bar.done(); setTimeout(() => { if (!ls.classList.contains('on') || /^(go|food)$/.test(ls.dataset.step)) A.stop(); }, 700); }      // (food: main.js's first sweep, two seconds in, can say so just after go; on a page held up right then the picture was never stopped, and drew on behind the game)
   else if (k === 'squad') A.bar.step(0.04, 0.12, 5);
 };
 
