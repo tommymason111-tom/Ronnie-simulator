@@ -2,7 +2,7 @@
 // a pad, a jump, and everybody's horn. The crowd, the whistle and the drum are 5-a-side's (js/fives/sound.js). Each is made once a page, one
 // a frame, before anybody's driven anywhere (index.js's getting ready), and kept
 import { audioCtx, playBuffer, fxOut } from '../audio.js';
-import { makeSounds as crowdSounds } from '../fives/sound.js';
+import { makeSounds as crowdSounds, sound } from '../fives/sound.js';
 const R = 22050, { sin, exp, PI, max, min, random, tanh, abs, floor } = Math, T = 2 * PI, nz = () => random() * 2 - 1;
 const buf = (s, f) => { const n = floor(s * R), a = new Float32Array(n); for (let i = 0; i < n; i++) a[i] = f(i / R, i); return a; };
 const band = (f0, q) => { let a = 0, b = 0; return (x, f = f0) => { const g = 2 * sin(PI * min(f, 5000) / R); a += g * b; const h = x - a - b / q; b += g * h; return b; }; };
@@ -23,7 +23,7 @@ export const HORNS = {
   boost: () => { const b = band(900, 2); return buf(0.8, (t) => tanh(b(nz(), 700 + 2600 * min(1, t * 2.4)) * env(t, 0.55, 0.12, 0.02) * 1.4 + (t > 0.55 ? nz() * exp(-(t - 0.55) * 26) * 1.3 : 0)) * 0.8); }, bell: () => horn(0.7, [[0, 0.35, 2093], [0.16, 0.5, 2093]], bell),
   snip: () => { const b = band(4300, 7); return buf(0.45, (t) => { const k = t % 0.15; return b(nz()) * exp(-k * 60) * 1.3 + (k > 0.05 ? nz() * exp(-(k - 0.05) * 240) * 0.7 : 0); }); }, squelch: () => { const b = band(500, 4); return buf(0.5, (t) => tanh(b(nz(), 300 + 900 * abs(sin(t * 19))) * env(t, 0.5, 0.02, 0.15) * 2) * 0.8); },
 };
-const MAKE = {
+export const MAKE = {
   engine: () => { let p = 0; return loop(buf(0.82, (t) => { p += 62 / R; const w = 1 + 0.03 * sin(T * 5 * t); return tanh((saw(p * w) * 0.5 + saw(p * 2.01) * 0.28 + sin(T * p * 0.5) * 0.6 + nz() * 0.09) * 1.1) * 0.5; }), 0.7, 0.12); },
   burn: () => { const a = band(700, 0.9), b = band(2400, 1.2); return loop(buf(1.3, (t) => { const n = nz(); return tanh((a(n, 640 + 120 * sin(t * 23)) * 1.1 + b(n) * 0.4) * 1.2) * 0.6; }), 1.1, 0.2); },
   slide: () => { const a = band(1700, 5); return loop(buf(0.9, () => a(nz()) * 0.8), 0.7, 0.2); },
@@ -42,7 +42,7 @@ const MAKE = {
 let B = {}, of = null;
 export function makeSounds() {
   const C = crowdSounds(); let want = [], E = null;
-  const make = (k, f) => { const c = audioCtx(); if (!c) return false; if (of !== c) { of = c; B = {}; } if (B[k]) return false; try { const d = f(), b = c.createBuffer(1, d.length, R); b.copyToChannel(d, 0); B[k] = b; } catch (e) { B[k] = 1; } return true; };
+  const make = (k, f) => { const c = audioCtx(); if (!c) return false; if (of !== c) { of = c; B = {}; } if (B[k]) return false; try { const d = sound(f()), b = c.createBuffer(1, d.length, R); b.copyToChannel(d, 0); B[k] = b; } catch (e) { B[k] = 1; } return true; };
   // your own car: three sounds that never stop, turned up and down (engine, boost, tyres)
   const run = () => { const q = fxOut(); if (E || !q || !B.slide || B.engine === 1) return; E = { q }; for (const k of ['engine', 'burn', 'slide']) { if (B[k] === 1) continue; const s = q.ctx.createBufferSource(), g = q.ctx.createGain(); s.buffer = B[k]; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(q.out); s.start(); E[k] = { s, g, v: 0, r: 1 }; } };
   const turn = (k, v, r) => { const e = E && E[k]; if (!e) return; const t = E.q.ctx.currentTime; if (abs(v - e.v) > 0.01) { e.v = v; e.g.gain.setTargetAtTime(v, t, 0.05); } if (abs(r - e.r) > 0.01) { e.r = r; e.s.playbackRate.setTargetAtTime(r, t, 0.06); } };

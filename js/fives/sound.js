@@ -14,7 +14,7 @@ function hands(n, late) { const at = Array.from({ length: n }, () => [random() *
 function voice(s, f0, V, W, loud) { const F = V.map((f, i) => band(f, i ? 9 : 7)); let p = 0; return buf(s, (t) => { const u = t / s, k = u < 0.35 ? 0 : min(1, (u - 0.35) / 0.4), d = f0 * (1 + 0.16 * sin(PI * min(1, u * 1.5)) - 0.22 * u * u) * (1 + 0.012 * sin(T * 27 * t)) / R; p = (p + d) % 1; const x = (p < 0.62 ? sin(PI * p / 0.62) ** 2 : 0) - 0.31 + nz() * 0.06 - (p < 0.62 && p + d >= 0.62 ? 1.4 : 0), e = min(1, t * 38) * (u < 0.55 ? 1 : exp(-(u - 0.55) * 6.5)) * min(1, (s - t) * 60); let o = 0; for (let i = 0; i < 3; i++) o += F[i](x, V[i] + (W[i] - V[i]) * k * k * (3 - 2 * k)) * (1 - i * 0.27); return tanh(o * e * loud) * 0.8; }); }
 // the crowd keeping time, eight to a bar: when the drum goes, when the hands do
 const BAR = { drum: [0, 4], clap: [2, 5, 6] }, STEP = 0.27;
-const MAKE = {
+export const MAKE = {
   kick: () => buf(0.16, (t) => tanh((sin(T * (150 * t - 260 * t * t)) * exp(-t * 32) * 1.3 + nz() * exp(-t * 190) * 0.7) * 1.4) * 0.8),
   touch: () => buf(0.08, (t) => (sin(T * 210 * t) * exp(-t * 60) + nz() * exp(-t * 320) * 0.4) * 0.5),
   thump: () => buf(0.3, (t) => tanh(sin(T * (84 * t - 60 * t * t)) * exp(-t * 14) * 1.6 + nz() * exp(-t * 60) * 0.5) * 0.8),
@@ -33,8 +33,11 @@ const MAKE = {
   // ('oi!', twice over: a low voice and a higher one; and ''ere!')
   oi: () => voice(0.36, 178, [470, 820, 2500], [330, 2050, 2700], 1.5), oi2: () => voice(0.34, 262, [520, 900, 2800], [360, 2350, 3100], 1.5), ere: () => voice(0.4, 190, [540, 1750, 2550], [520, 1350, 2450], 1.7),
   // (goes round and round: the end's faded into the start)
-  murmur: () => { const F = 0.6, L = 5, a = crowd(L + F, [[310, 2.4, 0.8], [620, 3, 0.5], [1250, 4, 0.18]], (t) => 0.5 + 0.12 * sin(t * 2.1) + 0.1 * sin(t * 4.7 + 1)), n = Math.floor(L * R), f = Math.floor(F * R), o = a.slice(0, n); for (let i = 0; i < f; i++) { const k = i / f; o[i] = a[i] * k + a[n + i] * (1 - k); } return o; },
+  murmur: () => { const F = 0.6, L = 5, a = crowd(L + F, [[310, 2.4, 0.8], [620, 3, 0.5], [1250, 4, 0.18]], (t) => 0.5 + 0.12 * sin(t * 2.1) + 0.1 * sin(t * 4.7 + 1)), n = Math.floor(L * R), f = Math.floor(F * R), o = a.slice(0, n); for (let i = 0; i < f; i++) { const k = i / f; o[i] = a[i] * k + a[min(n + i, a.length - 1)] * (1 - k); } return o; },
 };
+// (one sample that isn't a number, and the filter and limiter everything goes through give nothing but that from then on: the whole game's silent till the page is loaded again. The murmur's last one was read from
+// past its end, and there was no sound in 5-A-SIDE or ROCKET SALAD, or after either, the owner 2026-12-26: tests/matchsound.test.mjs)
+export const sound = (d) => { for (let i = 0; i < d.length; i++) if (!(d[i] > -9 && d[i] < 9)) d[i] = 0; return d; };
 const KEYS = Object.keys(MAKE); let B = {}, of = null;
 export function makeSounds() {
   let bed = null, gain = null, level = 0, how = 0, next = 0, k = 0, gap = 0, mix = null, hits = 0;
@@ -42,7 +45,7 @@ export function makeSounds() {
   return {
     left: () => KEYS.filter(k => !B[k]).length,
     // the next one made: true while there are more
-    step() { const c = audioCtx(); if (!c) return false; if (of !== c) { of = c; B = {}; } const k = KEYS.find(x => !B[x]); if (!k) return false; try { const d = MAKE[k](), b = c.createBuffer(1, d.length, R); b.copyToChannel(d, 0); B[k] = b; } catch (e) { B[k] = 1; } return true; },
+    step() { const c = audioCtx(); if (!c) return false; if (of !== c) { of = c; B = {}; } const k = KEYS.find(x => !B[x]); if (!k) return false; try { const d = sound(MAKE[k]()), b = c.createBuffer(1, d.length, R); b.copyToChannel(d, 0); B[k] = b; } catch (e) { B[k] = 1; } return true; },
     play(k, pos = null, vol = 1) { const b = B[k]; if (b && b !== 1) playBuffer(b, pos, vol, null, 'fx'); },
     // the crowd's murmur under everything: 0..1
     crowd(v) { const q = fxOut(); if (!q || !B.murmur || B.murmur === 1) return; if (!bed) { if (v <= 0) return; bed = q.ctx.createBufferSource(); bed.buffer = B.murmur; bed.loop = true; gain = q.ctx.createGain(); gain.gain.value = 0; bed.connect(gain); gain.connect(q.out); bed.start(); }
