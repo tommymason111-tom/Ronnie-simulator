@@ -1,5 +1,5 @@
 // What the Oysterfleet's two other loading pictures share (its bar, pubin.js; its beer garden, beergarden.js): round rails, light, pints, and
-// PUBKIT.front(): a bit of furniture put back over somebody who's behind it (people are laid over the finished picture, build.js).
+// PUBKIT.front(), a bit of furniture put back over somebody who's behind it (people are laid over the finished picture, build.js).
 (function () {
   const SAN = '900 $px Arial, "Liberation Sans", sans-serif', SER = '700 $px Georgia, "Times New Roman", serif';
   function tools(S) { const { g, P, ink, raw, col, path, fill, stroke, trim, U, css, mood } = S;
@@ -15,9 +15,13 @@
     // a light's glow in front of things straight away (S.glow is for the lamps that flicker)
     const shine = (p3, r, c, a) => { const p = P(p3), R = r * p[2]; g.save(); g.globalCompositeOperation = 'screen'; const gr = g.createRadialGradient(p[0], p[1], 0, p[0], p[1], R); gr.addColorStop(0, raw(c, a)); gr.addColorStop(0.45, raw(c, a * 0.4)); gr.addColorStop(1, raw(c, 0)); g.fillStyle = gr; g.fillRect(p[0] - R, p[1] - R, R * 2, R * 2); g.restore(); };
     return { tube, at, shape, oval, pint, shine }; }
-  // the same furniture drawn again on its own and coloured from the finished picture, so there's no join; box: [x, y, w, h] on the screen; d: how far off
-  function front(S, n, box, d, draw) { const [x, y, w, h] = [Math.floor(box[0]), Math.floor(box[1]), Math.ceil(box[2]), Math.ceil(box[3])], c = InkStreet.MKCV(w, h), q = c.getContext('2d', { willReadFrequently: true }), S2 = InkStreet.make(q, S.W, S.H, S.cam, S.mood);
-    q.save(); q.translate(-x, -y); q.lineJoin = q.lineCap = 'round'; S2.V = S.V; S2.X = tools(S2); draw(S2); q.restore(); q.save(); q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-in'; q.drawImage(S.g.canvas, x, y, w, h, 0, 0, w, h); q.restore();
-    (S.live.movers = S.live.movers || []).push({ n, c, x, y, w, h, d, ms: 9000, keys: [[0, 0, 0, 0], [1, 0, 0, 0]] }); }
-  window.PUBKIT = { tools, front, SAN, SER };
+  // a thing with a path of its own (build.js S.live.movers), drawn on its own little picture; it turns about the middle of box: [x, y, w, h] on the screen. d: how far off; true: coloured from the finished picture, so there's no join
+  function piece(S, n, box, d, draw, ms = 9000, keys = [[0, 0, 0, 0], [1, 0, 0, 0]], same = false) { const [x, y, w, h] = [Math.floor(box[0]), Math.floor(box[1]), Math.ceil(box[2]), Math.ceil(box[3])], c = InkStreet.MKCV(w, h), q = c.getContext('2d', { willReadFrequently: true }), S2 = InkStreet.make(q, S.W, S.H, S.cam, S.mood);
+    q.save(); q.translate(-x, -y); q.lineJoin = q.lineCap = 'round'; S2.V = S.V; S2.X = tools(S2); draw(S2); q.restore(); if (same) { q.save(); q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-in'; q.drawImage(S.g.canvas, x, y, w, h, 0, 0, w, h); q.restore(); }
+    (S.live.movers = S.live.movers || []).push({ n, c, x, y, w, h, d, ms, keys }); }
+  // the same furniture put back over somebody who's behind it
+  const front = (S, n, box, d, draw) => piece(S, n, box, d, draw, 9000, undefined, true);
+  // a gentle swing of so many degrees, round and back
+  const swing = (e) => [[0, 0], [0.12, 0.7], [0.25, 1], [0.38, 0.7], [0.5, 0], [0.62, -0.7], [0.75, -1], [0.88, -0.7], [1, 0]].map(([t, k]) => [t, 0, 0, k * e]);
+  window.PUBKIT = { tools, piece, front, swing, SAN, SER };
 })();
