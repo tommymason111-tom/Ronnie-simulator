@@ -146,3 +146,9 @@ The test drops a ball in front of goal in the middle of real play, so somebody s
 ## hudlayout's speech bubbles (everyone, runpub, bulkoffr) are older than 2.31.527
 The same failures on 2.31.524 (run s524h) as on 2.31.527: not car football's doing. Still open.
 
+## "killed by the device during: loading: squad" on 5-a-side and the car game (27 Dec 2026, open)
+Two iPhones: `bowl` on 2.31.519 (reported 09:23), `cage` on 2.31.527 (reported 11:48). It's reported when the game's next opened, not when it happens, and has no memory number. Measured on a phone page here from a fresh start: loading 5-a-side peaks at 439 MB in the tab, the car game 402 MB, the pub 743 MB or more. So loading them isn't heavy by itself: it may be after several games on one page, or somebody closing it on the loading screen. Not a fault till there's more to go on.
+
+## Checks that sit "in_progress" for ten minutes
+GitHub's own step (`npx playwright install --with-deps`) stalls now and then before any test starts (`gh run view <id> --json jobs` shows the step). Push the one job again on a new branch instead of waiting.
+
