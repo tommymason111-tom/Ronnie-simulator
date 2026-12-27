@@ -32,7 +32,7 @@ const tap = (kind, id) => (kind === 'trail' && !id ? put('trail', '') : got(kind
 const strip = (L) => { const n = L.slice(0, L.length > 3 ? 2 : 3).map(x => x.name), more = L.length - n.length, all = [...n, ...(more ? [more + ' more'] : [])]; return `<div class="lkn"><span class="ps">${L.slice(0, 3).map(x => im(pics[x.kind](x.id))).join('')}</span><div><small>NEW IN YOUR LOCKER</small><b>${esc(all.length > 1 ? all.slice(0, -1).join(', ') + ' and ' + all[all.length - 1] : all[0])}</b></div></div>`; };
 
 export function locker(S) {
-  let say = '', up = '', due = 0; const H = new Map(), bots = new Map(), net = S.g.net, charOf = (p) => (p === net.id ? net.char : (net.players.get(p) || {}).char), mine = () => (CARS[net.char] ? myLook(net.char) : [1, 0]), sig = () => (S.info ? JSON.stringify([S.info.lk, S.info.bl]) : '');
+  let say = '', up = '', due = 0, over = null; const H = new Map(), bots = new Map(), net = S.g.net, charOf = (p) => (p === net.id ? net.char : (net.players.get(p) || {}).char), mine = () => (CARS[net.char] ? myLook(net.char) : [1, 0]), sig = () => (S.info ? JSON.stringify([S.info.lk, S.info.bl]) : '');
   const L = { see: '', news: '', flips: 0,
     // a button that's to do with this: true, and that's it dealt with
     act(n, v) {
@@ -52,7 +52,8 @@ export function locker(S) {
     async wait(info) { up = ''; L.flips = 0; L.news = ''; if (!S.room) return; if (!S.host) L.tell(); const t = performance.now(); while (S.info === info && info.lk && S.N && S.N.seats.some((p, s) => p && !info.lk[s]) && performance.now() - t < 900) await new Promise(r => setTimeout(r, 40)); },
     // (every frame: the host passes on what it's heard; anybody whose match isn't in what it should be makes it again)
     tick() { if (due && performance.now() > due) { due = 0; if (S.host && S.N) S.N.tellAll(); } if (S.room && up && S.info && S.match && sig() !== up) S.again(); },
-    full(won, best) { const m = S.match, c = m.cars[S.me]; if (!c) return; const B = S.room && !S.host && S.N ? S.N.book : null, t = (B && B[c.slot]) || c.st, r = finish({ who: c.id, won, best, goals: t.goals, saves: t.saves, demos: t.demos, assists: t.assists, flips: L.flips, mode: S.info.opts.mode }); L.news = r.length ? strip(r) : ''; } };
+    full(won, best) { const m = S.match, c = m.cars[S.me]; if (!c || over === m) return; over = m;      // (a match counts once, however often its scoreboard's drawn)
+      const B = S.room && !S.host && S.N ? S.N.book : null, t = (B && B[c.slot]) || c.st, r = finish({ who: c.id, won, best, goals: t.goals, saves: t.saves, demos: t.demos, assists: t.assists, flips: L.flips, mode: S.info.opts.mode }); L.news = r.length ? strip(r) : ''; } };
   return L; }
 
 // ---- THE LOBBY'S PAGE of it: whoever you're looking at in the LOCKER, their cars, and the trails and balls
@@ -60,6 +61,7 @@ let HOLD = null, tab = 'car', of = '', say = ''; const TABS = [['car', (w) => nm
 // (every picture's held by an <img> nobody sees: not unpacked, but it's there in the page's first frame when it's wanted)
 const hold = (src) => { const i = new Image(); i.src = src; return i.decode ? new Promise(r => { i.onload = i.onerror = () => r(); HOLD.push(i); }) : 0; }; let here = false;
 export function ahead() { if (!HOLD) { HOLD = []; WHO.forEach(id => hold(carPic(id))); } return Promise.all([packIn(), lockCss()]).then(async ([ok]) => { if (ok && !here) { here = true; await Promise.all(names().map(k => hold(packed(k)))); } }); }
+export function letGo() { HOLD = null; here = false; }      // (a game's starting: the pictures' <img>s go, the file they came in stays)
 export function show(box, kit) { if (here) put_(box, kit); else ahead().then(() => { if (box.isConnected) put_(box, kit); }); }
 function put_(box, kit) {
   const who = CARS[kit.who] ? kit.who : 'ronnie'; if (of !== who) { of = who; tab = 'car'; say = ''; } box.className = 'lkp' + (kit.wide ? ' wide' : '');
