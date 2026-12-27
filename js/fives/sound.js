@@ -18,6 +18,8 @@ export const MAKE = {
   kick: () => buf(0.16, (t) => tanh((sin(T * (150 * t - 260 * t * t)) * exp(-t * 32) * 1.3 + nz() * exp(-t * 190) * 0.7) * 1.4) * 0.8),
   touch: () => buf(0.08, (t) => (sin(T * 210 * t) * exp(-t * 60) + nz() * exp(-t * 320) * 0.4) * 0.5),
   thump: () => buf(0.3, (t) => tanh(sin(T * (84 * t - 60 * t * t)) * exp(-t * 14) * 1.6 + nz() * exp(-t * 60) * 0.5) * 0.8),
+  // (boots and a backside along the turf)
+  scrape: () => { const a = band(1500, 1.1); return buf(0.42, (t) => a(nz(), 2100 - 2600 * t) * min(1, t * 40) * exp(-t * 7) * 0.8); },
   post: () => buf(1.1, (t) => (sin(T * 523 * t) * exp(-t * 4) + sin(T * 1417 * t) * 0.6 * exp(-t * 6) + sin(T * 2291 * t) * 0.35 * exp(-t * 9) + nz() * exp(-t * 200)) * 0.42),
   board: () => buf(0.3, (t) => tanh(sin(T * 118 * t) * exp(-t * 17) + sin(T * 247 * t) * 0.5 * exp(-t * 24) + nz() * exp(-t * 70) * 0.7) * 0.7),
   fence: () => { const a = band(3400, 6); return buf(0.6, (t) => a(nz()) * exp(-t * 7) * (0.6 + 0.4 * sin(T * 31 * t)) * 0.9); },

@@ -30,6 +30,9 @@ export const HOLD = SIM.HOLD || { TAP: 0.18, pass: 0.8, shoot: 0.72, over: 0.95,
 // who a held PASS would go to now, with these buttons: their slot, or -1 (the match's aimAt; else whoever a tap would find)
 const aimAt = (m, slot, I) => { const r = m.aimAt ? m.aimAt(slot, I) : m.mate(m.men[slot], I.mx, I.mz); return typeof r === 'number' ? r : r ? r.slot : -1; };
 // a second tap of PASS within TWICE ms of the first makes a through ball of it (THRU: what it's sent as, in seconds held); SWAP: the least there is between one change of who you are and the next
+// what it says when you've had the ball off somebody, or they've had it off you (Down: and over they went, or you did). Their name goes in front of the second bit
+export const TACKLED = { won: [['NICKED IT!', 'never saw you coming'], ['YOURS!', 'is still looking for it'], ['HAVE THAT!', 'wants it back']], wonDown: [['TIMBER!', 'has gone over'], ['YOURS!', 'needs a minute'], ['HAVE THAT!', 'is having a sit down']],
+  lost: [['ROBBED!', 'has had that off you'], ['OI!', 'has nicked it'], ['ROBBED!', 'says ta very much']], lostDown: [['CLATTERED!', 'took the ball and you'], ['FLATTENED!', 'says mind how you go'], ['DOWN YOU GO!', 'has got it now']] };
 const HOLDS = ['pass', 'shoot', 'tackle'], TWICE = 250, THRU = 0.32, SWAP = 0.6;
 const DT = PITCH.DT, ALL = Object.keys(CARDS), KEY = 'rs_fives', { hypot, min, max, abs, random, floor, ceil } = Math, pick = (l) => l[floor(random() * l.length)];
 const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = floor(random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -323,7 +326,9 @@ class Fives {
       case 'post': S.play('post', null, 0.9); S.play('ooh', null, 0.9); H.msg(e.what === 'bar' ? 'OFF THE BAR!' : 'OFF THE POST!', '', 'good', 1.3, 4); this.say('post'); rumble(0.4, 0.8, 140); break;
       case 'miss': S.play('groan', null, 0.6); if (e.gone) S.play('fence', null, 0.7); this.say('miss', 0.5); break; case 'board': S.play('board', null, min(0.8, e.v / 16)); break; case 'block': case 'barge': S.play('thump', null, 0.6); if (mine || e.on === this.me) rumble(0.5, 0.5, 90); break;
       case 'meg': H.msg('MEGS!', `${n} through ${this.who(e.on)}`, 'good', 1.7, 5); S.play('ooh', null, 1); this.say('meg', 0.8); if (mine) { rumble(0.3, 0.9, 200); buzz(30); } break;
-      case 'tackle': S.play('thump', null, 0.5); if (mine) { rumble(0.5, 0.3, 80); this.say('tackle', 0.15); } break;
+      // (who's had it off who: said up top when it's you, either way round, and you feel it more when it's you that's gone over)
+      case 'tackle': { const me = mine || e.on === this.me, slide = e.how === 'slide', down = e.end === 'fall'; S.play('thump', null, me ? 1 : 0.6); if (slide || down) S.play('scrape', null, me ? 0.8 : 0.45); if (!me) break; const [b, s] = pick(TACKLED[(mine ? 'won' : 'lost') + (down ? 'Down' : '')]); H.msg(slide && mine ? 'WHAT A SLIDE!' : b, `${mine ? this.who(e.on) : n} <i>${s}</i>`, mine ? 'good' : 'bad', 1.2, 3);
+        if (mine) { rumble(0.5, 0.4, 100); buzz(25); } else { rumble(down ? 1 : 0.7, 0.6, down ? 260 : 150); buzz(down ? [60, 30, 90] : 50); } this.say('tackle', 0.18); break; }
       case 'foul': this.say(e.pen ? 'pen' : 'foul', e.pen ? 1 : 0.5); H.msg(e.pen ? 'PENALTY!' : 'FREE KICK', n + ' on ' + this.who(e.on), 'bad', 1.7, 5); S.play('groan', null, 0.4); break;
       case 'card': H.msg(e.bin ? 'SIN BIN!' : 'YELLOW CARD', e.bin ? n + ' <i>sits down with a pie</i>' : e.dive ? n + ' <i>for the dive</i>' : n, 'card', 2, 6); this.capAt = 0; this.say(e.bin ? 'bin' : 'card'); break;
       case 'whistle': S.play('whistle', null, e.why === 'kickoff' ? 0.8 : 1); if (e.why === 'kickoff' && this.first) { this.first = false; this.say('kickoff', 0.7); } break;
