@@ -13,7 +13,7 @@
 // LOADWALK=none,purge,limit picks the iPhones. BROWSER=webkit runs it in Safari's engine when that's installed.
 import { launch, newPage, checker, sleep } from './lib/game.mjs';
 
-const PLACES = ['pub', 'garden', 'shop', 'restaurant', 'bedroom'];
+const PLACES = (process.env.PLACES || 'pub,garden,shop,restaurant,cage,bedroom').split(',');
 const SIMS = (process.env.LOADWALK || 'none,purge,limit').split(',');
 const LOADS = 3;
 
