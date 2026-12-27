@@ -16,3 +16,20 @@ Their words, one line each, ticked when it's live. [car football] = the real gam
 - [x] (2.31.526, live with 2.31.527) "I want oysterfleet car park as an arena, waterside field." (two arenas; public places on Canvey: signs and buildings only, no street names or house numbers)
 
 All of it is live (2.31.527, 2026-12-27). With it, from the same day: 5-A-SIDE's passes that lock on, tap and slide tackles, stumbles and falls (2.31.525).
+
+## The notes after it was all live (27 Dec, word for word)
+
+"The camera seems to jolt quite a lot when you flip, stop this. The slide mid air should be slowly to spin your car round. Remove the horn button. Chat should be one box rather than multiple boxes per message, messages thinner too. It should also come up with. Cooldown message rather than just not saying anything. I don't want the screen to visibly shake so much when the game counts down. This should still be smaller and go should let the player go straight away on go. Should be showing countdown in thin orange text."
+
+- [x] No jolt on a flip (2.31.528): the picture used to jump 6 degrees in one frame; now nothing kicks it, and the camera follows a spot on a spring.
+- [x] SLIDE in the air turns the car over slowly (`js/salad/spin.js`): a second to a second and a half a turn, it was half a second.
+- [x] The horn button's gone (H and L1 too). With POWER-UPS on, its place is the power-up's button. A horn still goes when its car scores.
+- [x] Quick chat's one box with a thin line each, and `Chat cooldown: 3s` when you've said three in four seconds.
+- [x] The countdown: small, thin, orange, nothing shakes.
+- [x] GO is go: a thumb already down when the replay ended was dead till it was lifted. Now it's on the stick.
+
+Then, about 5-A-SIDE: "In 5 a side players shouldn't come and tackle the ball off you from kick off. Also there should be a bold circle around the person you're controlling and then a very feint one around the one you will switch to, but in the same colour. You should also play as the goalkeeper when you have the ball, not to save a shot"
+
+- [ ] Nobody comes for the ball straight from a kick-off
+- [ ] A bold ring on who you are, a very faint one on who you'd switch to, the same colour
+- [ ] You're the keeper while they've got the ball
