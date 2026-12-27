@@ -1,4 +1,4 @@
-// THE DRAWN PLACES' LOADING PICTURES (js/loadink.js, assets/ink/loading; the Oysterfleet, Lewis's house, Lidl, La Grande Portion, the cage, the bowl once it's off loadink.js's OLD list). Upright phone first:
+// THE DRAWN PLACES' LOADING PICTURES (js/loadink.js, assets/ink/loading; the Oysterfleet, Lewis's house, Lidl, La Grande Portion, the cage, ROCKET LEAGUE's bowl). Upright phone first:
 // - every place at both its times of day has its own picture (not blank, no two alike); the other time of day next load, the
 //   same one all through a load, turned round or not;
 // - it's alive: clouds drift, everyone and both dogs change frame, always whole frames, by transform and opacity only (no
@@ -16,7 +16,7 @@ import { launch, newPage, startGame, checker, sleep } from './lib/game.mjs';
 
 const ONLY = process.env.SIZE;      // (the last ones are browser windows: a tablet's bars, a folding phone opened, a computer's own bars)
 const PL = { pub: ['day', 'dusk'], garden: ['day', 'dusk'], shop: ['day', 'dusk'], restaurant: ['dusk', 'night'], cage: ['dusk', 'night'], bowl: ['dusk', 'night'] }, PART = process.env.PART || '', on = (p) => !PART || PART.split(',').includes(p);
-const OLD = JSON.parse(fs.readFileSync(new URL('../js/loadink.js', import.meta.url), 'utf8').match(/const OLD = (\[[^\]]*\])/)[1].replace(/'/g, '"')); for (const p of OLD) delete PL[p]; if (process.env.PLACES) for (const p in PL) if (!process.env.PLACES.split(',').includes(p)) delete PL[p];      // (still shown the old way: one picture upright, one wide)
+if (process.env.PLACES) for (const p in PL) if (!process.env.PLACES.split(',').includes(p)) delete PL[p];
 const SIZES = [[390, 844, 2, 1], [360, 640, 2, 1], [844, 390, 2, 1], [667, 375, 2, 1], [820, 1180, 2, 1], [1180, 820, 2, 1], [1133, 670, 2, 1], [744, 1050, 2, 1], [720, 780, 2, 1], [1280, 720, 1, 0], [1920, 1080, 1, 0], [1920, 950, 1, 0], [1366, 650, 1, 0], [2560, 1080, 1, 0], [2560, 970, 1, 0]];
 // (__urls: the addresses made and not let go of; not the locker's pictures, js/salad/pics.js, which are got ahead in the lobby and kept on purpose)
 async function open(b, o, init) {
@@ -91,8 +91,6 @@ function files(C) {
   for (const place in PL) for (const mood of place === 'pub' ? [...PL[place], 'day_joe'] : PL[place]) for (const sh of 'abcdefgsr') { const k = `${place}_${mood}_${sh}`; if (!P[k] || !fs.existsSync(path.join(D, k + '.webp')) || !fs.existsSync(path.join(D, k + '.bin'))) { C.ok(false, `${k}: no picture`); continue; } n++;
     C.ok(P[k][0] === md5(k + '.webp', k + '.bin'), `${k}: listed under an old print (run tools/loadcast/bake_load.mjs)`); const kb = (fs.statSync(path.join(D, k + '.webp')).size + fs.statSync(path.join(D, k + '.bin')).size) / 1024; most = Math.max(most, kb); C.ok(kb < 650, `${k}: ${Math.round(kb)} KB to fetch`); }
   for (const sh of 'abcdefgsr') { const f = `small_${sh}.json`, o = JSON.parse(fs.readFileSync(path.join(D, f), 'utf8')); C.ok(P['small_' + sh][0] === md5(f), `${f}: listed under an old print`); const want = Object.values(PL).flat().length + 1; C.ok(Object.keys(o).length === want && fs.statSync(path.join(D, f)).size < want * 4.4 * 1024, `${f}: ${Object.keys(o).length} stand-ins, ${fs.statSync(path.join(D, f)).size} bytes`); }
-  // (OLD's: one upright, one wide)
-  if (OLD.length) for (const [sh, pre] of [['u', 'ld'], ['w', 'lw']]) { const f = `small_${sh}.json`, o = JSON.parse(fs.readFileSync(path.join(D, f), 'utf8')); C.ok(P['small_' + sh][0] === md5(f) && Object.keys(o).length === OLD.length, `${f}: listed under an old print`); for (const place of OLD) { const k = `${place}_night_${sh}`; C.ok(o[k] && P[k] && P[k][0] === md5(`../../home/${pre}_${place}.webp`) && P[k][1].length > 100, `${pre}_${place}.webp: drawn again since its stand-ins were made (run python3 tools/loadcast/bake_ball.py)`); n++; } }
   console.log(`  ${n} pictures, the biggest load ${Math.round(most)} KB`);
 }
 

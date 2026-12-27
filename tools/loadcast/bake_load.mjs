@@ -5,18 +5,17 @@
 // where, then the pictures one after another): the street again without them behind everyone ('under'), clouds and what hides them
 // ('band'), cars and what stands in front, the people's and dogs' frames. Written into loadink.js between the PICS marks: a print of
 // each pair (on the end of their addresses, so a changed picture's never an old saved one) and a tiny copy; small_<shape>.json is a bigger one of each (2-3 KB), shown a little blurred until the real one's here.
-// OUT=<a folder>: only the pictures, put there to look at; nothing in the game changes. A place loadink.js still has in OLD is left alone.
+// OUT=<a folder>: only the pictures, put there to look at; nothing in the game changes.
 // The Oysterfleet by day is made twice, with Tommy and with Joe on the same spot (WHO: pub_day_<shape> and pub_day_joe_<shape>); a load fetches one of them.
 import fs from 'fs'; import path from 'path'; import vm from 'vm'; import crypto from 'crypto'; import { fileURLToPath } from 'url'; import { createRequire } from 'module';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(HERE, '../..'), OUT = process.env.OUT || path.join(ROOT, 'assets/ink/loading'), INK = path.join(ROOT, 'js/loadink.js');
 const { createCanvas, loadImage, Path2D } = createRequire(path.join(process.env.MODS || HERE, 'x.js'))('@napi-rs/canvas');
 globalThis.window = globalThis.self = globalThis; globalThis.Path2D = Path2D; globalThis.OffscreenCanvas = class { constructor(w, h) { return createCanvas(w, h); } };
-const OLD = JSON.parse((fs.readFileSync(INK, 'utf8').match(/const OLD = (\[[^\]]*\])/) || ['', '[]'])[1].replace(/'/g, '"'));
-for (const f of ['build', 'inkstreet', 'street', 'cast', 'lewiscar', 'dogs', 'pub', 'garden', 'shop', 'restaurant', 'cage', 'bowlcast', 'inkform', 'bowlcars', 'bowl']) if (!OLD.includes(f)) vm.runInThisContext(fs.readFileSync(path.join(ROOT, 'js/loadscene', f + '.js'), 'utf8'), f);
+for (const f of ['build', 'inkstreet', 'street', 'cast', 'lewiscar', 'dogs', 'pub', 'garden', 'shop', 'restaurant', 'cage', 'bowlcast', 'inkform', 'bowlcars', 'bowl']) vm.runInThisContext(fs.readFileSync(path.join(ROOT, 'js/loadscene', f + '.js'), 'utf8'), f);
 // the shapes (loadink.js SHAPES: the nearest one's used, filled to the edges of the screen): tall and short phones, a tablet upright
 // and on its side, a computer, a very wide window, a phone on its side (its pint and line share a row)
 export const SHAPES = { a: [1206, 2610], b: [1200, 2088], c: [1680, 2240], d: [2480, 1550], e: [2560, 1422], f: [2560, 1164], g: [2560, 1030], s: [1960, 2020], r: [2532, 1170] };
-const PL = { pub: ['day', 'dusk'], garden: ['day', 'dusk'], shop: ['day', 'dusk'], restaurant: ['dusk', 'night'], cage: ['dusk', 'night'], bowl: ['dusk', 'night'] }, WHO = { pub_day: ['', 'joe'] }, Q = +(process.env.Q || 80); for (const p of OLD) delete PL[p];
+const PL = { pub: ['day', 'dusk'], garden: ['day', 'dusk'], shop: ['day', 'dusk'], restaurant: ['dusk', 'night'], cage: ['dusk', 'night'], bowl: ['dusk', 'night'] }, WHO = { pub_day: ['', 'joe'] }, Q = +(process.env.Q || 80);
 const [ps, ss] = [2, 3].map(i => (process.argv[i] || '').split(',').filter(Boolean)); fs.mkdirSync(OUT, { recursive: true });
 const RE = /(\/\/ PICS \([^\n]*\n)  const PICS = (\{.*\});\n/, src = fs.readFileSync(INK, 'utf8'), old = RE.exec(src), PICS = old ? JSON.parse(old[2]) : {};
 const box = (c, y0 = 0) => { const { width: w, height: h } = c, d = c.getContext('2d').getImageData(0, 0, w, h).data; let a = w, b = h, e = -1, f = -1; for (let y = y0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 3) { if (x < a) a = x; if (x > e) e = x; if (y < b) b = y; f = y; } return [a, b, e + 1, f + 1]; };

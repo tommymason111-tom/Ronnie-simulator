@@ -136,7 +136,7 @@ The camera (`view.js` chase): a 90 degree picture along the long side of the scr
 **A write-off** (`wreck.js`, the owner: "more impressive, it currently jolts and you don't really see anything"): a flash, a ring along the grass, fire, smoke and sparks, and the car in 22 bits in its own two colours, bouncing till they stop, thrown on the way whoever hit it was going. Two draws while there's one about, none otherwise; all of it worked out on the graphics chip. If it's you, the camera stays put, eases back and watches, then comes round to the ball till you're back. The shake is a rumble (two sines dying away), not a new random jump every frame.
 
 **The scoreboard**: a tap on the score (Tab; BACK or SHARE on a controller), another shuts it: `js/fives/board.js`, 5-A-SIDE's as well. In a room the host sends everybody's numbers whenever one that's on it changes.
-The menu, map and loading-screen pictures: `node tools/home/bowl.mjs`, and `node tools/home/bowl.mjs cards`. The how-to pictures are drawn by `js/howto.js` `saladPic`.
+The menu and map pictures: `node tools/home/bowl.mjs`, and `node tools/home/bowl.mjs cards`. The loading screen: `js/loadscene/bowl.js`, baked by `tools/loadcast/bake_load.mjs bowl` (docs/WHERE.md, Loading screen). The how-to pictures are drawn by `js/howto.js` `saladPic`.
 Tests: `saladsim` (the match, the net, no page), `saladui` (every screen at every size, the thumbs), `saladroom` (two phones in a room), `saladarena` (the three arenas put up one after another in a match: costs, looks, nothing left behind).
 
 ### The match's contract
