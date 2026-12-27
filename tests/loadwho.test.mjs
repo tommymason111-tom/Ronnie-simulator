@@ -4,7 +4,8 @@
 // - kept: what's picked (and fetched ahead) for next time is what comes up on the next visit; a page that starts again behind the screen (a newer version) keeps who's up,
 //   whatever's picked for next time; if the picked one's picture isn't here yet and the other's is, it's the other, there and then;
 // - sizes: Joe's version at every shape of screen: he's the only one that's different, he's all on the screen and clear of the words and the pint, and he's Tommy's size.
-// PART=turns,kept,sizes runs some of it, SIZE=844x390 one size. SHOT_DIR= pictures of each size with Joe there.
+// - arena: ROCKET LEAGUE's pictures: in a room with an arena set, only that arena's, named in the heading; on your own they take turns, and the heading names a place only when it's the one you're going to.
+// PART=turns,kept,sizes,arena runs some of it, SIZE=844x390 one size. SHOT_DIR= pictures of each size with Joe there.
 import fs from 'fs';
 import { launch, newPage, checker } from './lib/game.mjs';
 
@@ -51,6 +52,19 @@ async function kept(b, C) {
   console.log('  kept over a visit and a page that starts again');
 }
 
+async function arena(b, C) {
+  const p = await open(b, [390, 844, 1]), NAME = { dusk: 'THE SALAD BOWL', night: 'THE SALAD BOWL', oyster: 'THE OYSTERFLEET', waterside: 'WATERSIDE' }, AT = { salad: ['dusk', 'night'], oyster: ['oyster'], waterside: ['waterside'] };
+  // (room: the room's own setting, 0 to 2 an arena, 3 any of them; mine: the arena you had on last, on your own)
+  const load = (room, mine) => p.evaluate(async ([room, mine]) => { const mp = window.ronnieMP, was = [mp.net, mp.RO]; if (room !== null) { mp.net = { connected: true, players: new Map() }; mp.RO = { optNum: () => room }; } if (mine) localStorage.setItem('rs_salad', JSON.stringify({ o: { arena: mine } })); else localStorage.removeItem('rs_salad');
+    const next = LoadInk.coming('bowl'); window.__lsShow('bowl', 'salad'); const r = { next, look: LoadInk.mood(), says: document.getElementById('ls-place').textContent.replace(/\u00a0/g, ' ') }; [mp.net, mp.RO] = was; await LoadArt.ready(); return r; }, [room, mine]);
+  const all = new Set();
+  for (const [room, mine] of [...[0, 1, 2].flatMap(n => [[n, 'waterside'], [n, null]]), ...Array.from({ length: 4 }, () => [3, null]), ...Array.from({ length: 4 }, () => [null, null]), ...Array.from({ length: 4 }, () => [null, 'oyster'])]) {
+    const r = await load(room, mine), tag = room === null ? `on your own (${mine || 'nothing picked yet'})` : `in a room set to ${['the Salad Bowl', 'the Oysterfleet', 'Waterside', 'any'][room]}`, set = room === null ? mine || 'salad' : Object.keys(AT)[room]; await away(p);
+    C.ok(r.next === r.look, `${tag}: ${r.next} was got ready, ${r.look} came up`); if (room !== null && room < 3) C.ok(AT[set].includes(r.look), `${tag}: the picture's ${r.look}`); else all.add((room === null ? 'own ' : 'any ') + r.look);
+    const want = set && AT[set].includes(r.look) ? `${NAME[r.look]} · ROCKET LEAGUE` : 'ROCKET LEAGUE'; C.ok(r.says === want, `${tag}, the ${r.look} picture: the heading says ${r.says} (${want} wanted)`); }
+  C.ok(all.size === 8, `all four pictures should take turns, on your own and in a room set to any of them: ${[...all].join(', ')}`); console.log('  the arenas: the room\'s own when it\'s set, taking turns otherwise'); C.ok(!p.errors.length, 'page errors: ' + [...new Set(p.errors)].slice(0, 3).join(' | ')); await p.context().close();
+}
+
 async function sizes(b, C) {
   for (const sz of SIZES) { const [w, h] = sz, tag = `${w}x${h}`, p = await open(b, sz, DAY), R = {};
     for (const who of ['tommy', 'joe']) { await p.evaluate((w) => sessionStorage.setItem('rs_loadwho', w), who); await show(p); await p.waitForTimeout(250);
@@ -65,6 +79,6 @@ async function sizes(b, C) {
 
 export default async function () {
   const C = checker('loadwho'), b = await launch();
-  try { if (on('turns')) await turns(b, C); if (on('kept')) await kept(b, C); if (on('sizes')) await sizes(b, C); } finally { await b.close(); }
+  try { if (on('turns')) await turns(b, C); if (on('kept')) await kept(b, C); if (on('sizes')) await sizes(b, C); if (on('arena')) await arena(b, C); } finally { await b.close(); }
   return C.fails;
 }
