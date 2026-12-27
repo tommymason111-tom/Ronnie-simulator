@@ -11,7 +11,7 @@ Cars, a giant football, two goals, and a glass bowl you can drive up the sides o
 4. **The walls are floor.** Everything's curved into everything else, so you drive up the side and across the top if you're quick.
 5. **It never stops.** No throw-ins, no fouls. A goal, a replay, a countdown, off again.
 6. **Hit somebody flat out and they're a write-off**, back in three seconds.
-7. **Easy to drive, years to be good at.** So on a phone: it drives itself forward, you steer; held down, the pedal pulls it back over on to its wheels; the camera watches the ball for you.
+7. **Easy to drive, years to be good at.** So on a phone one thumb does it: push the stick and it goes that way, let go and it stops; held down, the pedal pulls it back over on to its wheels; the camera watches the ball for you.
 
 ## Ours
 - **THE SALAD BOWL**: 81.92 by 102.4 m, 20.48 high (the real size: THE NUMBERS), a glass bowl by the estuary, croutons for seats. The ball is a white football with dark panels (it was a tomato till 2.31.515; the owner: "I need it to be a ball and not a tomato"). A goal goes off in the colour of whoever scored it: a flash, a ring running out over the net and the grass, the net shaking.
@@ -40,7 +40,7 @@ Cars, a giant football, two goals, and a glass bowl you can drive up the sides o
 | | Phone | Keyboard | Pad |
 |---|---|---|---|
 | Steer | left stick, sideways | A D | left stick |
-| Go / back | goes by itself; pull the stick back to brake and reverse | W S | R2 / L2 |
+| Go / back | push the stick anywhere forwards or sideways, as hard as you like; pull it back to brake and reverse; let go and it stops | W S | R2 / L2 |
 | Boost | hold BOOST | Shift | circle, R1 |
 | Jump, and again, or flip | JUMP; again with the stick pushed | Space | X |
 | Slide round | hold SLIDE | Q, Ctrl | square |
@@ -53,9 +53,9 @@ A metre is 100 of the real thing's units. 120 ticks a second. Measured by other 
 - **Arena**: 81.92 x 102.4 x 20.48; the corner walls on |x| + |z| = 80.64. Curves: side walls to floor 2.56, end walls to floor 1.6 (0.96 by the posts), to the roof 5.12, round the corners 8.74.
 - **Goals**: 17.92 wide, 6.4 high, 8.8 deep; the net's back a 2.4 arc, its roof coming down to it. In when all of the ball's past 51.2425.
 - **Ball**: radius 0.9275 (0.9125 to a car), a sixth of a car's weight, 60 m/s at most, spin 6 rad/s, keeps 0.6 of a bounce, slows 3% a second.
-- **Car**: 1.205 x 0.867 x 0.387, everybody's the same; on four sprung wheels. 14.1 m/s on the pedal, 23 on boost, flat out from 22 (kept down to 21 for a second). 16 m/s² away, brakes 35, rolls to a stop at 5.25. Boost 9.92 (10.58 in the air), 33.3 a second, gravity 6.5.
+- **Car**: 1.205 x 0.867 x 0.387, everybody's the same; on four sprung wheels. 14.1 m/s on the pedal, 23 on boost, flat out from 22 (kept down to 21 for a second). 16 m/s² away, brakes 35, **let go, it stops at 12** (the real one's 5.25; the owner, 2026-12-27: "your car should not keep going if you let go"). Boost 9.92 (10.58 in the air), 33.3 a second, gravity 6.5.
 - **Turning** (one over the radius): 0.69 standing, 0.40 at 5 m/s, 0.235 at 10, 0.1375 at 15, 0.088 at 23. Flat out with the wheel hard over: 12.34 m/s.
-- **Jumps**: 2.92 m/s at once and 14.58 m/s² while it's held, 0.2 s at most; another, or a flip, for 1.25 s after. A flip: 5 m/s that way (more sideways and backwards the quicker you're going), 0.65 s over, stopped by pulling the stick the other way.
+- **Jumps**: 2.92 m/s at once and 14.58 m/s² while it's held, 0.2 s at most; another, or a flip, for 1.25 s after. **A flip (ours, not the real one's; the owner, 2026-12-27: "flip further ... currently they feel a bit slow and not very useful")**: 7.5 m/s that way (5 there; more sideways and backwards the quicker you're going), once round exactly in 0.8 s and level again (1.2 s there), lifted enough that the nose clears the grass, and what it does clip it skims. Off the pedal (14) that's 22 and all of it kept: it was 19, and 16.7 once the nose had caught. Pulling the stick the other way stops the tumble.
 - **In the air**: turns 12.46, 9.11 and 38.3 rad/s² (nose, round, over), 5.5 rad/s at most. Nothing rights it but you.
 - **A hit**: the two lumps meeting, and 0.65 to 0.3 of how fast on top, flatter than it was. **A shunt**: up to 15 m/s on the floor, 19 in the air. Back 3 s after a write-off.
 - **Boost on the floor**: 6 big (100, back in 10 s), 28 small (12, 4 s). **Kick-offs**: the five usual spots.
@@ -104,5 +104,8 @@ m.events                 // since last step: { k, ... }: 'count' 'go' 'touch' {s
 m.snap() -> Uint8Array; m.load(bytes)      // all of it, under 540 bytes
 ```
 
+## The big words
+The count (3, 2, 1, GO!), a goal, and a write-off that's yours or you go **bang in the middle of the screen**, big and moving (`hud.js` big, `css/salad.css` k-*): the owner, 2026-12-27, "in the middle of the screen and be better animated with more umpf". That's the one thing allowed there; it's under every button and gone in 1 to 2.6 s. Everything else that's said (a save, the post, next goal wins) stays up top (`msg`, `cap`). Each comes with a thump and the picture kicked in or out for a third of a second (`view.js` punch). Only transforms and opacity are animated.
+
 ## Limits
-Entry within 2.5 s once the files are on the device, nothing built in the game: every shape's made ahead. Under 60 draws and 250k triangles with ten cars. Nothing on the screen over anything else, the middle of an upright phone clear. No other game's assets, sounds, names or text.
+Entry within 2.5 s once the files are on the device, nothing built in the game: every shape's made ahead. Under 60 draws and 250k triangles with ten cars. Nothing on the screen over anything else, the middle of an upright phone clear but for the big words. No other game's assets, sounds, names or text.

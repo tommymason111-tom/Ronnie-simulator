@@ -13,8 +13,8 @@ const { W, L, H, K, R, RB, RP, RT, RV, RN, GW, GH, LINE, BR, DT } = BOWL, h = DT
 // a car: its box (halves, m) and where the box's middle is from the point it turns round, which rides RIDE off the floor
 export const CAR = { LX: 0.433497, LY: 0.1932955, LZ: 0.602535, UP: 0.20755, FWD: 0.138757, RIDE: 0.17 };
 // how it drives (m/s, m/s²): TOP flat out on boost, GO without it; SUP from here it's flat out enough to write somebody off
-export const DRIVE = { TOP: 23, GO: 14.1, SUP: 22, KEEP: 21, G: 6.5, BOOST: 9.91667, AIR: 10.58333, BURN: 100 / 3, JUMP: 2.91667, HOLD: 14.58333, HELD: 0.2, SPIN: 5.5, FLIP: 0.65 };
-const { TOP, SUP, KEEP, G, BOOST, AIR, BURN, JUMP, HOLD, HELD, SPIN, FLIP } = DRIVE, BC = 0.9125, BTOP = 60, BSPIN = 6;      // (BC: the ball's radius to a car)
+export const DRIVE = { TOP: 23, GO: 14.1, SUP: 22, KEEP: 21, G: 6.5, BOOST: 9.91667, AIR: 10.58333, BURN: 100 / 3, JUMP: 2.91667, HOLD: 14.58333, HELD: 0.2, SPIN: 5.5, FLIP: 0.8, HANG: 0.65, DODGE: 7.5, ROLL: 12 };
+const { TOP, SUP, KEEP, G, BOOST, AIR, BURN, JUMP, HOLD, HELD, SPIN, FLIP, HANG, DODGE, ROLL } = DRIVE, WHIRL = 2 * PI / (FLIP - 1 / 30 - 0.075), BC = 0.9125, BTOP = 60, BSPIN = 6;      // (BC: the ball's radius to a car)
 export const SEATS = 5, PHASES = ['count', 'play', 'goal', 'full'];
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), hyp = (a, b, c = 0) => sqrt(a * a + b * b + c * c), num = (v) => (typeof v === 'number' && v === v ? v : 0);
 // a curve: x, y, x, y ... straight lines between
@@ -137,7 +137,7 @@ export class Match {
 
     // the pedals, the wheel and the grip
     const burning = i.boost && c.boost > 0, gas = burning ? 1 : i.gas; c.hb = clamp(c.hb + (i.slide ? 5 : -2) * h, 0, 1); let pull = gas, brake = 0;
-    if (!i.slide) { if (abs(gas) >= 0.001) { if (av > 0.25 && sign(gas) !== sign(vf)) { brake = 1; pull = 0; } } else { pull = 0; brake = av < 0.25 ? 1 : 0.15; } }
+    if (!i.slide) { if (abs(gas) >= 0.001) { if (av > 0.25 && sign(gas) !== sign(vf)) { brake = 1; pull = 0; } } else { pull = 0; brake = av < 0.25 ? 1 : ROLL / 35; } }      // (let go and it stops in a second and a bit: not the real one's 0.15, the owner: "your car should not keep going if you let go")
     if (on4) {
       const eng = pull * 4 * on(PULL, av) * (on4 < 3 ? 0.25 : 1) * h, B = brake * 8.75 * h; let sa = on(STEER, av); if (c.hb) sa += (on(SKID, av) - sa) * c.hb; sa *= i.x; const cs = cos(sa), sn = sin(sa);
       for (const w of WH) if (w.hit) {
@@ -165,11 +165,11 @@ export class Match {
       c.air += h; c.aj = c.hop && !c.up ? c.aj + h : 0;
       if (jump && c.dj && c.aj < 1.25 && !(c.rt > 0) && !(T && c.air < 0.05 && !c.hop)) { c.dj = 0; const a0 = i.y, s0 = i.x;
         if (abs(a0) + abs(s0) >= 0.5) {      // that way along the ground from where its nose is, whatever way up it is
-          const m = hyp(a0, s0), l = hyp(f[0], f[2]) || 1, fx = f[0] / l, fz = f[2] / l, a = a0 / m, s = s0 / m, q = av / TOP; c.flipped = true; c.ft = 0; c.flip = 0; c.fx = s; c.fy = a; let F = abs(a) < 0.1 ? 0 : a * 5, S = abs(s) < 0.1 ? 0 : s * 5; const back = av < 1 ? a < 0 : (a >= 0) !== (vf >= 0); if (back) F *= (1 + 1.5 * q) * 16 / 15; S *= 1 + 0.9 * q; c.vx += fx * F - fz * S; c.vz += fz * F + fx * S; this.say('flip', { slot: c.slot });
+          const m = hyp(a0, s0), l = hyp(f[0], f[2]) || 1, fx = f[0] / l, fz = f[2] / l, a = a0 / m, s = s0 / m, q = av / TOP; c.flipped = true; c.ft = 0; c.flip = 0; c.fx = s; c.fy = a; let F = abs(a) < 0.1 ? 0 : a * DODGE, S = abs(s) < 0.1 ? 0 : s * DODGE; const back = av < 1 ? a < 0 : (a >= 0) !== (vf >= 0); if (back) F *= (1 + 1.5 * q) * 16 / 15; S *= 1 + 0.9 * q; c.vx += fx * F - fz * S; c.vz += fz * F + fx * S; if (u[1] > 0.7 && c.near < 1.4 && c.vy < 3.6) c.vy = 3.6; this.say('flip', { slot: c.slot });      // (and high enough that its nose clears the grass on the way round: it caught, and lost half of what the flip gave it)
         } else { c.vx += u[0] * JUMP; c.vy += u[1] * JUMP; c.vz += u[2] * JUMP; this.say('jump', { slot: c.slot, two: 1 }); }
       }
     }
-    if (c.flip >= 0) { c.ft += h; c.flip = min(1, c.ft / FLIP); if (c.ft <= FLIP && c.ft >= 0.15 && (c.vy < 0 || c.ft < 0.21)) c.vy *= 0.65; } else if (c.flipped) c.ft += h;
+    if (c.flip >= 0) { c.ft += h; c.flip = min(1, c.ft / FLIP); if (c.ft <= HANG && c.ft >= 0.15 && (c.vy < 0 || c.ft < 0.21)) c.vy *= 0.65; } else if (c.flipped) c.ft += h;
     // half on its wheels, or on its side, with the pedal down: it's pulled over the right way up
     if (i.gas && ((on4 > 0 && on4 < 4) || T)) {
       const [gx, gy, gz] = on4 ? [nx, ny, nz] : c.tn, x = gy * f[2] - gz * f[1], y = gz * f[0] - gx * f[2], z = gx * f[1] - gy * f[0], a = clamp(r[0] * x + r[1] * y + r[2] * z, 0, 1), X = y * gz - z * gy, Y = z * gx - x * gz, Z = x * gy - y * gx, b = clamp(f[0] * X + f[1] * Y + f[2] * Z, 0, 1);
@@ -184,21 +184,21 @@ export class Match {
   // in the air: the stick up and its nose goes down, sideways and it turns (or rolls, with the slide held)
   fly(c, i, free) {
     const f = c.f, u = c.u, r = c.r; if (c.flip >= 0 && c.ft >= FLIP) c.flip = -1; const going = c.flip >= 0; let mine = !going;
-    if (going) { let a = c.fy; if (a && i.y && sign(a) !== sign(i.y)) { a *= 1 - min(1, abs(i.y)); mine = true; } turn(c, a * 224 * h, 0, c.fx * 260 * h); }      // (the stick pulled the other way stops the tumble, and it keeps the speed)
-    if (mine && free && !(c.rt > 0)) { const k = going || (c.flipped && c.ft < FLIP + 0.3) ? 0 : 1, p = i.y * k, y = i.slide ? 0 : -i.x, o = i.slide ? i.x : 0, wp = c.wx * r[0] + c.wy * r[1] + c.wz * r[2], wy = c.wx * u[0] + c.wy * u[1] + c.wz * u[2], wo = c.wx * f[0] + c.wy * f[1] + c.wz * f[2], s = 0.0958738 * h; turn(c, (p * 130 - wp * 30 * (1 - abs(p))) * s, (y * 95 - wy * 20 * (1 - abs(y))) * s, (o * 400 - wo * 50) * s); }
+    if (going) { let a = c.fy; if (a && i.y && sign(a) !== sign(i.y)) { a *= 1 - min(1, abs(i.y)); mine = true; } const w = WHIRL * clamp(min(c.ft * 15, (FLIP - c.ft) / 0.15), 0, 1), k = c.touch ? 0.15 : 1, p = (a * w - (c.wx * r[0] + c.wy * r[1] + c.wz * r[2])) * k, o = (c.fx * w - (c.wx * f[0] + c.wy * f[1] + c.wz * f[2])) * k; turn(c, p, 0, o); }      // (the stick pulled the other way stops the tumble, and it keeps the speed)
+    if (mine && free && !(c.rt > 0)) { const k = going || (c.flipped && c.ft < FLIP + 0.15) ? 0 : 1, p = i.y * k, y = i.slide ? 0 : -i.x, o = i.slide ? i.x : 0, wp = c.wx * r[0] + c.wy * r[1] + c.wz * r[2], wy = c.wx * u[0] + c.wy * u[1] + c.wz * u[2], wo = c.wx * f[0] + c.wy * f[1] + c.wz * f[2], s = 0.0958738 * h; turn(c, (p * 130 - wp * 30 * (1 - abs(p))) * s, (y * 95 - wy * 20 * (1 - abs(y))) * s, (o * 400 - wo * 50) * s); }
     if (i.gas) { const a = i.gas * 0.66667 * h; c.vx += f[0] * a; c.vy += f[1] * a; c.vz += f[2] * a; }
   }
   // its bodywork against the bowl; then no faster than it goes, and on
   move(c) {
     if (c.near < 0.95) {
       const f = c.f, u = c.u, r = c.r, tight = abs(abs(c.z) - L) < 1.3 && (abs(abs(c.x) - GW) < 1.3 || (c.y > GH - 1.3 && abs(c.x) < GW + 1)); let k = 0, deep = 0, dn = null; for (let s = tight ? 1 : 0; s >= 0; s--) for (const p of s ? EDGE : BOX) { if (k >= TC.length) break; const T = TC[k], x = r[0] * p[0] + u[0] * p[1] + f[0] * p[2], y = r[1] * p[0] + u[1] * p[1] + f[1] * p[2], z = r[2] * p[0] + u[2] * p[1] + f[2] * p[2], d = feel(c.x + x, c.y + y, c.z + z, T.n); if (d >= 0) { if (d < 0.02 && !c.touch) { c.touch = 1; c.tn[0] = T.n[0]; c.tn[1] = T.n[1]; c.tn[2] = T.n[2]; } continue; } T.x = x; T.y = y; T.z = z; T.d = -d; T.j = 0; const n = T.n, v = (c.vx + c.wy * z - c.wz * y) * n[0] + (c.vy + c.wz * x - c.wx * z) * n[1] + (c.vz + c.wx * y - c.wy * x) * n[2]; T.b = v < -0.2 ? -v * 0.3 : 0; T.g = give(c, x, y, z, n[0], n[1], n[2]); if (-d > deep) { deep = -d; dn = n; } k++; }
-      if (k) {
-        for (let it = 0; it < 6; it++) for (let q = 0; q < k; q++) { const T = TC[q], n = T.n, x = T.x, y = T.y, z = T.z; let X = c.vx + c.wy * z - c.wz * y, Y = c.vy + c.wz * x - c.wx * z, Z = c.vz + c.wx * y - c.wy * x; const v = X * n[0] + Y * n[1] + Z * n[2], j = max(0, T.j + (T.b - v) / T.g) - T.j; T.j += j; if (j) shove(c, n[0] * j, n[1] * j, n[2] * j, x, y, z); X -= n[0] * v; Y -= n[1] * v; Z -= n[2] * v; const s = hyp(X, Y, Z); if (s > 1e-4 && T.j > 0) { X /= s; Y /= s; Z /= s; const e = min(s / give(c, x, y, z, X, Y, Z), 0.3 * T.j) / (it + 1); shove(c, -X * e, -Y * e, -Z * e, x, y, z); } }
+      if (k) { const rub = c.flip >= 0 ? 0.03 : 0.3;      // (mid-flip it skims whatever it clips: it used to dig in)
+        for (let it = 0; it < 6; it++) for (let q = 0; q < k; q++) { const T = TC[q], n = T.n, x = T.x, y = T.y, z = T.z; let X = c.vx + c.wy * z - c.wz * y, Y = c.vy + c.wz * x - c.wx * z, Z = c.vz + c.wx * y - c.wy * x; const v = X * n[0] + Y * n[1] + Z * n[2], j = max(0, T.j + (T.b - v) / T.g) - T.j; T.j += j; if (j) shove(c, n[0] * j, n[1] * j, n[2] * j, x, y, z); X -= n[0] * v; Y -= n[1] * v; Z -= n[2] * v; const s = hyp(X, Y, Z); if (s > 1e-4 && T.j > 0) { X /= s; Y /= s; Z /= s; const e = min(s / give(c, x, y, z, X, Y, Z), rub * T.j) / (it + 1); shove(c, -X * e, -Y * e, -Z * e, x, y, z); } }
         const e = max(0, deep - 0.002) * 0.8; c.x += dn[0] * e; c.y += dn[1] * e; c.z += dn[2] * e; c.touch = 1; c.tn[0] = dn[0]; c.tn[1] = dn[1]; c.tn[2] = dn[2];
       }
     }
     if (c.kx || c.ky || c.kz) { c.vx += c.kx; c.vy += c.ky; c.vz += c.kz; c.kx = c.ky = c.kz = 0; }
-    const v2 = c.vx * c.vx + c.vy * c.vy + c.vz * c.vz; if (v2 > TOP * TOP) { const k = TOP / sqrt(v2); c.vx *= k; c.vy *= k; c.vz *= k; } const w = hyp(c.wx, c.wy, c.wz); if (w > SPIN) { const k = SPIN / w; c.wx *= k; c.wy *= k; c.wz *= k; }
+    const v2 = c.vx * c.vx + c.vy * c.vy + c.vz * c.vz; if (v2 > TOP * TOP) { const k = TOP / sqrt(v2); c.vx *= k; c.vy *= k; c.vz *= k; } const w = hyp(c.wx, c.wy, c.wz), W = c.flip >= 0 ? 12 : SPIN; if (w > W) { const k = W / w; c.wx *= k; c.wy *= k; c.wz *= k; }
     c.x += c.vx * h; c.y += c.vy * h; c.z += c.vz * h; spin(c, c.wx, c.wy, c.wz, h); axes(c); const v = min(TOP, sqrt(v2)); c.sup = c.sup && c.st1 < 1 ? v >= KEEP : v >= SUP; c.st1 = c.sup ? c.st1 + h : 0;
     if (this.phase !== 'full' && c.boost < 100 && c.y < 1.65) { let i = 0; for (const p of this.pads) { if (p.t <= 0) { const x = c.x - p.x, z = c.z - p.z, q = p.big ? 2.08 : 1.44; if (x * x + z * z < q * q) { c.boost = p.big ? 100 : min(100, c.boost + 12); p.t = p.big ? 10 : 4; this.say('pad', { slot: c.slot, i, big: p.big }); if (c.boost >= 100) break; } } i++; } }
   }
