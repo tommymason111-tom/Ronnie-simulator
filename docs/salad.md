@@ -36,6 +36,35 @@ Cars, a giant football, two goals, and a glass bowl you can drive up the sides o
 | Ben | THE HAIR TRANSPLANT: a full head of hair on the roof, in the wind |
 | Joe | THE WORM: a long bendy limo that wriggles |
 
+## The locker (the owner, 2026-12-26: "4 cars per person", "different trails", "10 different balls")
+Three pages, opened from THE GARAGE's YOUR CAR, and from the game's own LOCKER (a person's page → CARS). What's yours and what's picked is on the device (`localStorage rs_salad_locker`; anything odd in it's thrown away). Developer mode has the lot.
+
+| Who | Finish a match as them | Win 2 as them | Score 5 as them |
+|---|---|---|---|
+| Ronnie | THE BURGER | THE BED | THE ICE CREAM VAN |
+| Tommy | THE GREENGROCER | THE BIRTHDAY CAKE | THE SAFE |
+| Chloe | THE NOODLE BOWL | THE GOOD BOY | THE CARROT |
+| Lewis | THE PROTEIN TUB | THE BUBBLE CAR | THE TANK |
+| Harry | THE WHITE VAN | THE SWAN | THE TABLE FOR TWO |
+| Aidan O | THE BAR | THE TROLLEY | THE SOFA |
+| Noah | THE RUGBY BALL | THE STEAMROLLER | THE BULL |
+| Oliver | THE UNBOXING | THE CAMERA | THE SECURITY BUGGY |
+| Dylan | THE AMP | THE GRAND PIANO | THE BUBBLE BATH |
+| Connor | THE PARADE BUS | THE BANANA | THE TRACTOR |
+| Ethan | THE BARGAIN BUCKET | THE CONTROLLER | THE JET |
+| Ian | THE BARBECUE | THE BIG CATCH | THE CARAVAN |
+| Alfie | THE FOOTBALL BOOT | THE BACK PIECE | THE SINGLE SEATER |
+| Aidan W | THE TROPHY CABINET | THE AMBULANCE | THE COCKEREL |
+| Ben | THE TURKEY | THE COOKER | THE MAGIC CARPET |
+| Joe | THE FLOOR SCRUBBER | THE TENT | THE APPLE |
+
+- **Trails:** everybody's own sixteen (score as them, and it's anybody's), sixteen more off your totals (CONFETTI to CROWNS). All puffs: no ribbons, no speed lines (the owner turned them down). One drawing for everybody's.
+- **Balls:** THE FOOTBALL, then BEACH BALL, BASKETBALL, TENNIS BALL, EIGHT BALL, DISCO BALL, THE MINT, ELASTIC BANDS, SCOTCH EGG, STORM IN A BALL. They look different and bounce the same. The pitch has the host's.
+- **In a match:** you drive what you picked, bots get any of theirs. In a room everybody's picks go round with the players' names (`lk`) and the ball with the deal (`bl`): no server change, anything that isn't one of ours is their first car, and a car's look is never in the match itself, so it can't put two phones out of step.
+- **At full time:** what that match unlocked, by its picture.
+- **What a car costs:** 100 KB to get, about 1 MB on the chip (0.25 its shape, 0.8 its driver's picture), two draws, the same as the first sixteen. Only the cars in the match are got. The new ones' lettering is a sheet of its own (`decals2`, 2.8 MB, once), got when the first of them is. The menus' pictures are one file (`pics.bin`, 0.9 MB), each opened when it's on the screen, 0.5 MB a car and 0.15 a ball or a trail.
+- **To make another car:** its facts in `js/salad/garage.js` MORE, its shape in `tools/salad/cars/<id>.mjs` (the kit's in `bodies.mjs`), look at it with `PEEK=x.png node tools/salad/cars.mjs <id>`, then the same without PEEK. It's in the locker as soon as it's in `js/salad/made.js`. Lettering: `tools/salad/decals2.py`, then make every car again that's on that sheet.
+
 ## Controls
 | | Phone | Keyboard | Pad |
 |---|---|---|---|
@@ -89,6 +118,8 @@ A metre is 100 of the real thing's units. 120 ticks a second. Measured by other 
 | `js/salad/wreck.js` | Somebody written off: the fire, and the car in bits |
 | `js/salad/view.js` | The frame: every car, the ball, the names (one drawing), the camera, the goal again (6 s of it kept) |
 | `js/salad/cars.js`, `trail.js`, `packed.js` | The cars' own shapes and drivers, their boost trails, how their files are opened |
+| `js/salad/garage.js`, `locker.js`, `css/saladlocker.css` | THE LOCKER: who's got which cars, what's unlocked and how; its pages, and what everybody's in in a match |
+| `js/salad/balls.js`, `pics.js`, `made.js` | The ten balls; the menus' pictures, all in one file; every made file's mark |
 | `js/salad/hud.js`, `css/salad.css`, `sound.js` | Score, clock, boost, buttons; engines, horns |
 | `js/levels/bowl.js`, `arenas.js`, `tools/salad/` | The three arenas (ARENAS, below) and the cars' shapes, made ahead with their light baked in |
 

@@ -152,7 +152,7 @@
       const s = SO[S.who], { t, tray, foot, sh, p, tw, cx } = geo(), h = 2.06 * p, w = h * 470 / 900, bw = Math.max(440, sh * 0.8), is = C.char() === s.id;
       const btn = `<button type="button" class="go" data-a="pal:${s.id}" ${is ? 'disabled' : ''}>${is ? 'YOU ARE ' + s.n : 'PLAY AS ' + s.n}</button>`, sqb = `<button type="button" class="ol" data-a="emo">${ic('people')}SQUAD</button>`;
       return `<div class="pg lock">${S.w > 460 ? `<div class="rm" style="--cx:${cx}px;--cy:${sh * 0.6}px"></div>` : `<img class="bg" src="${u('stage')}" alt="" style="left:${cx - bw / 2}px;bottom:${foot - 8}px;width:${bw}px;height:${bw * 620 / 440}px">`}${hd('THE LOCKER')}
-      <div class="nmb" style="bottom:${foot + (S.wide ? 74 : 63)}px"><h2>${s.n}</h2><p>${s.t}</p></div>${S.wide ? `<div class="pal${S.emo ? ' two emb' : ''}" style="bottom:${foot + 14}px">${S.emo ? sqb : ''}${btn}</div>` : ''}<div class="bs">${cap(rb('speaker', 'speak', 'Hear ' + s.n), 'HEAR')}${cap(rb(S.emo ? 'people' : 'hudEmote', 'emo', S.emo ? 'Back to the characters' : 'Emotes'), S.emo ? 'SQUAD' : 'EMOTES')}${cap(rb('gun', 'go:camo', 'Gun camos', badge(fresh(1))), 'CAMOS')}</div>
+      <div class="nmb" style="bottom:${foot + (S.wide ? 74 : 63)}px"><h2>${s.n}</h2><p>${s.t}</p></div>${S.wide ? `<div class="pal${S.emo ? ' two emb' : ''}" style="bottom:${foot + 14}px">${S.emo ? sqb : ''}${btn}</div>` : ''}<div class="bs">${cap(rb('speaker', 'speak', 'Hear ' + s.n), 'HEAR')}${cap(rb(S.emo ? 'people' : 'hudEmote', 'emo', S.emo ? 'Back to the characters' : 'Emotes'), S.emo ? 'SQUAD' : 'EMOTES')}${cap(rb('gun', 'go:camo', 'Gun camos', badge(fresh(1))), 'CAMOS')}${cap(`<button type="button" class="rb" data-a="go:cars" aria-label="Rocket Salad cars"><span class="ico" aria-hidden="true">${window.Icons.svg('car')}</span></button>`, 'CARS')}</div>
       <img class="pod" src="${u('podium')}" alt="" style="left:${cx - 130}px;top:${sh - FLR - 20}px"><div class="spin" data-spin="${s.id}" tabindex="0" role="img" aria-label="${s.n} in 3D. Drag, or press left and right, to turn them round. Tap to hear them" style="left:${cx - w / 2}px;top:${sh - FLR - h + 0.045 * p}px;width:${w}px;height:${h}px"><img alt="" src="${u('s_' + s.id)}" draggable="false"></div>${S.spun ? '' : `<div class="hint" style="bottom:${foot + (S.wide ? 14 : 66)}px;${S.wide ? `left:${tw + 16}px` : ''}">Drag to turn. Tap to hear them.</div>`}
       <div class="tray" style="${S.wide ? `width:${tw}px` : `height:${foot}px`}">${S.emo ? `<div class="mv" style="height:${S.wide ? Math.min(460, t * 5 + 28) : tray}px">${moves(s, 'act')}</div>` : `<div class="heads" style="grid-auto-rows:${t}px;grid-template-columns:repeat(${COLS()},1fr)">${heads('who', S.who)}</div>`}${S.wide ? '' : S.emo ? `<div class="two emb">${sqb}${btn}</div>` : btn}</div></div>`;
     },
@@ -169,6 +169,7 @@
         <div class="chips qk">${QUICK.map(c => `<button type="button" class="cp" data-a="chat:${c}">${c}</button>`).join('')}</div></div>`, `${friendsBtn()}<button type="button" class="cp" data-a="ov:invite">${ic('plus')}INVITE</button>`);
     },
     camo: () => `<div class="pg wall p-camo">${hd('GUN CAMOS')}<div id="lob-camo"></div></div>`,      // (js/camopage.js)
+    cars: () => `<div class="pg wall p-cars">${hd('ROCKET SALAD')}<div id="lob-cars"></div></div>`,      // (js/salad/locker.js)
     scores() {
       const T = [['trophies', `${ic('trophy')}TROPHIES${fresh(0) ? `<i class="bdg">${fresh(0)}</i>` : ''}`], ['eatoff', 'EAT-OFF'], ['sweep', 'SWEEP'], ['runpub1', 'QUIET NIGHT'], ['runpub', 'FRIDAY NIGHT'], ['runpub3', 'CUP FINAL'], ['ranked', 'RANKED']];
       return wall('SCORES', `<div class="chips sl">${T.map(([k, t]) => `<button type="button" class="cp ${S.tab === k ? 'on' : ''}" aria-pressed="${S.tab === k}" data-a="board:${k}">${t}</button>`).join('')}</div><div class="sc fill" id="lob-lb">${boardHTML()}</div>`);
@@ -276,6 +277,7 @@
     if (st) $('.sc', pgs).scrollTop = st; if (cl) $('.chips.sl', pgs).scrollLeft = cl;
     const ch = $('#lob-chat'); if (ch) ch.scrollTop = ch.scrollHeight;
     { const e = S.pg === 'camo' ? $('#lob-camo') : S.pg === 'scores' && S.tab === 'trophies' ? $('#lob-lb') : null; if (e) { const sorry = () => { e.innerHTML = `<div class="sla msg">Couldn't get that. Check your internet.</div>`; }, show = (M) => M.show(e, { ic, face, people: SO, wide: S.wide, z: S.z, stage: lend3 }).catch(sorry), M = MOD[S.pg === 'camo' ? 'camo' : 'trophies']; if (M) show(M); else (S.pg === 'camo' ? camoMod() : trophyMod()).then(show, sorry); } }      // (here already: up with the page, in its first picture)
+    if (S.pg === 'cars') { const e = $('#lob-cars'), up = (M) => M.show(e, { who: S.who, wide: S.wide }); if (MOD.cars) up(MOD.cars); else carsMod().then(up).catch(() => { e.innerHTML = `<div class="sla msg">Couldn't get that. Check your internet.</div>`; }); }
     if (S.pg !== 'home') untown(); if (S.pg === 'home') { sync(!part); roll(); } else { hushAll(); spots = null; seatToast(); stage3(); } if (S.pg === 'scores') getBoard(S.tab); if (S.pg === 'pro') getStats();
   }
   // a notice ('Ben is in'). In the lobby it goes where there's room for it (js/lobbyfit.js): never over the game's name, a face, a
@@ -598,7 +600,7 @@
   const need = async (f) => { const t = await f(); toast(t === 'sent' ? 'Invite sent' : t && !/^https?:/.test(t) ? t : t || ''); };
   const click = (s) => { const b = $(s); if (b) b.click(); };
   const ACT = {
-    none() {}, back() { const one = S.pg === 'camo' && $('#lob-camo .gc:not(.all)'); if (one) { one.dispatchEvent(new Event('gcback')); return; } go(S.pg === 'camo' ? 'squad' : 'home'); }, tab(p) { if (p !== S.pg || S.ov) go(p); }, go(p) { go(p); }, close() { if (C.screen() === 'mpchar') { mp.pendingJoin = null; go('home'); return; } shut(); },
+    none() {}, back() { const one = S.pg === 'camo' && $('#lob-camo .gc:not(.all)'); if (one) { one.dispatchEvent(new Event('gcback')); return; } if (S.pg === 'cars') { const w = S.who; go('squad'); if (S.who !== w) { S.who = w; draw(); } return; } go(S.pg === 'camo' ? 'squad' : 'home'); }, tab(p) { if (p !== S.pg || S.ov) go(p); }, go(p) { go(p); }, close() { if (C.screen() === 'mpchar') { mp.pendingJoin = null; go('home'); return; } shut(); },
     ov(t) { if (t === 'invite') { if (mp.locked) { toast('Unlock the lobby first'); return; } open(t); if (!inRoom()) ACT.host(); return; } open(t); },
     title() { C.show('title', -1); }, settings() { click('#cog'); }, how() { C.show('how'); }, bell(e) { if (F()) F().bell(e); }, friends(v) { if (S.ov) shut(); if (F()) F().open(v); }, pstats() { lbMod().then(L => L.openStats()).catch(() => toast("Can't open that just now")); },
     host() { click('#mp-host2'); }, retry() { click('#devmp-retry'); }, rejoin() { click('#rejoin-btn'); }, clearclosed() { click('#last-close .lc-clear'); shut(); redraw(); },
@@ -657,7 +659,7 @@
   // a page's picture is then only a matter of putting it up. A game starting lets go of them (away, below); back from it, they come out of the browser's own store.
   // A new page's pictures go in this list, or in its own module's ahead()
   const HELD = new Map(), holdPic = (src) => { let e = HELD.get(src); if (!e) { const im = new Image(); e = { im }; HELD.set(src, e); e.p = new Promise(r => { im.onload = () => r(true); im.onerror = () => { HELD.delete(src); r(false); }; im.src = src; }); } return e.p; };
-  let getting = null, got = false; const off = () => C.gone() || C.going(), camoMod = () => (MOD.camo ? Promise.resolve(MOD.camo) : import('./camopage.js').then(M => (MOD.camo = M))), trophyMod = () => (MOD.trophies ? Promise.resolve(MOD.trophies) : import('./trophypage.js').then(M => (MOD.trophies = M)));
+  let getting = null, got = false; const off = () => C.gone() || C.going(), carsMod = () => import('./salad/locker.js').then(M => (MOD.cars = M)), camoMod = () => (MOD.camo ? Promise.resolve(MOD.camo) : import('./camopage.js').then(M => (MOD.camo = M))), trophyMod = () => (MOD.trophies ? Promise.resolve(MOD.trophies) : import('./trophypage.js').then(M => (MOD.trophies = M)));
   function picList() {
     const c = C.char(), ids = [c, ...SQ.map(q => q.id).filter(q => q !== c)], pls = [streetPl(), ...C.places().map(p => p.id).filter(p => p !== streetPl())], str = (p) => [u('sk_' + p), u((S.wide ? 'wd_' : 'st_') + p)], now = 'm_' + C.cardOf(C.pick().mode), f = F();
     return [...str(pls[0]), u('s_' + c), u(now), face(c), u('icons'), u('wall2'), ...SQ.map(q => wide(q.id)), ...Object.keys(D.GAMES).map(k => u('m_' + k)), ...['stage', 'podium', 'rail', 'set_bar', 'chalk'].map(u), u('t_' + c), ...(f && f.faces ? [f.faces()[0]] : []),
@@ -666,7 +668,7 @@
   const many = async (L, n) => { let i = 0; const one = async () => { while (i < L.length && !off()) { const k = L[i++]; await (typeof k === 'string' ? holdPic(k) : Promise.resolve(k()).catch(() => {})); } }; await Promise.all(Array.from({ length: n }, one)); };
   const fetchPages = () => getting || (getting = (async () => {
     if (off() || !live()) return; got = true; const f = F(), M = camoMod().then(M => M.ahead().then(() => M)).catch(() => null), T = trophyMod().then(M => M.artIn().then(() => M)).catch(() => null);      // (the two pages with files of their own)
-    await many(picList(), 10); if (off()) return;
+    await many(picList(), 10); if (off()) return; carsMod().then(M => M.ahead()).catch(() => {});      // (ROCKET SALAD's cars, trails and balls: one file)
     // (then whoever you are in 3D, for the lobby, the camos' sheets, the one it opens on first, and everybody's face for FRIENDS. Meanwhile, once he's in and moving: the trophies' pictures
     // are drawn, and the first pages' unpacked, and everything that's a background (an <img> says for itself that it's to be unpacked with its page), one at a time)
     const three = mod3().then(M => M.ahead(C.char())).catch(() => {}), made = (async () => { const { after } = await import('./breath.js'); await after('ronnie', 'his food'); const Y = await T; if (Y && !off()) await Y.ahead(off);

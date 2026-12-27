@@ -1,0 +1,14 @@
+// THE CARROT: pulled up this morning, mud and all
+import { start, paint, matt, chrome, both, cut, egg, lerp, smooth, slab, box, join } from '../bodies.mjs';
+const { sin, cos, PI, hypot, sqrt, abs, max, min } = Math, C1 = paint('#f47a16', 0.62), C2 = matt('#cf5a0a', 0.4), L1 = matt('#3f9a2f', 0.5), L2 = matt('#63bf3e', 0.5), mud = matt('#5a3a20', 0.1);
+export default function () { const K = start('chloe4'), { P, C } = K;
+  // round, fat at the back, going to a point: a length of rings (r(z)), and the rings it's got
+  const r = (z) => { const t = (z + 0.46) / 1.26; return t < 0 ? 0.33 * sqrt(max(0, 1 - (t / 0.07) ** 2)) : 0.36 * (1 - 0.18 * t - 0.62 * t ** 2.6) * (t < 0.12 ? 0.92 + 0.08 * smooth(0, 0.12, t) : 1) * (t > 0.97 ? sqrt(max(0, 1 - ((t - 0.97) / 0.03) ** 2)) : 1); }, rings = [-0.36, -0.22, -0.02, 0.13, 0.30, 0.44, 0.58, 0.70], ring = (x, z) => { let d = 1; rings.forEach((q, i) => { d = min(d, hypot((z - q - 0.012 * sin(x * 9 + i * 2)) * 1.6, max(0, abs(sin(i * 2.4 + x * 2)) * 0 + 0)) ); }); return d; };
+  const cz = (z) => 0.115 - 0.05 * smooth(0.2, 0.8, z), f = (x, y, z) => { const q = max(-0.535, min(0.80, z)), d = (hypot(x * 0.94, y - cz(z)) - r(q)) * 0.86; return max(d, z - 0.80, -0.54 - z) + 0.011 * max(0, 1 - ring(x, z) / 0.022); };
+  K.hull(both(0.03, f, (x, y) => -0.10 - y), C1, { hole: egg(0, 0.42, -0.07, 0.25, 0.30, 0.21), inside: C2, paint: (p) => (ring(p[0], p[2]) < 0.016 && p[1] > 0.05 ? C2 : null), sill: [-0.08, -0.045], tris: 3200, crease: 50 });
+  // its top: a plume of it, each stalk with its leaves cut like feathers
+  for (let i = 0; i < 9; i++) { const a = i * 2.39996 + 0.5, t = sqrt((i + 0.4) / 9), dx = cos(a) * t, dy = sin(a) * t, len = 0.40 + 0.09 * ((i * 5) % 4) / 3, L = []; for (let j = 0; j <= 6; j++) { const q = j / 6; L.push([dx * (0.04 + 0.30 * q), 0.15 + dy * (0.03 + 0.10 * q) + len * 1.15 * q - 0.10 * q * q * (1 + abs(dx)), -0.47 - len * 0.55 * q * (1 - 0.25 * q)]); } K.tube(L, (q) => 0.017 - 0.011 * q, L2, { seg: 5 });
+    for (const s of [1, -1]) C.cloth((u, v) => { const q = 0.30 + u * 0.70, k = min(5.999, q * 6), n = k | 0, m = k - n, p = [0, 1, 2].map(c => L[n][c] + (L[n + 1][c] - L[n][c]) * m), w = (0.12 * sin(PI * min(1, u * 0.93 + 0.07)) + 0.008) * (0.62 + 0.38 * cos(u * 8 * PI)) * v; return [p[0] + s * w, p[1] - w * 0.30, p[2] - w * 0.35]; }, 16, 1, i % 2 ? L1 : L2, { ghost: 1 }); }
+  // hair roots, mud
+  for (const [x, z, s] of [[0.30, 0.22, 1], [-0.31, 0.02, -1], [0.24, 0.52, 1], [-0.22, 0.50, -1]]) K.tube([[x * 0.95, 0.10, z], [x + s * 0.05, 0.12, z + 0.01], [x + s * 0.085, 0.09, z + 0.03]], (t) => 0.006 * (1 - t * 0.8), C2, { seg: 4, ghost: 1 });
+  K.wheels({ rim: L1, hub: C1 }).pipes(0.13, -0.045, -0.455, 0xa0ff50, 0.032).in({ id: 'chloe', y: 0.17, z: -0.07 }); C.light(0.215, 0.12, 0.56, 0.046, 1, undefined, { ry: 0.45 }); K.brick(0, -0.075, 0.45, 0.56, 0.035, 0.05, chrome); void PI; void mud; void lerp; void cut; void slab; void box; void join; return C; }

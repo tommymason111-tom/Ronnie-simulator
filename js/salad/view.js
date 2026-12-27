@@ -2,6 +2,7 @@
 // the replays. The cars' own shapes are js/salad/cars.js, the place is js/levels/bowl.js. Nothing's made here while it's being played.
 import * as THREE from 'three';
 import * as CARS_ from './cars.js';
+import { ball } from './balls.js';
 import { shown } from './net.js';
 import { BOWL, room, out } from './sim.js';
 import { Aura } from './aura.js';
@@ -44,12 +45,14 @@ class Tape {
 
 export class View {
   constructor(g) {
-    this.g = g; this.scene = g.scene; this.root = new THREE.Group(); this.root.name = 'salad'; this.scene.add(this.root); this.cars = new Array(10).fill(null); this.ball = CARS_.ball(); this.root.add(this.ball.obj); this.names = new Names(); this.root.add(this.names.mesh); this.fx = CARS_.trail; this.root.add(this.fx.obj); this.wk = wreck; this.root.add(wreck.obj); this.wr = null; this.rk = 0; this.au = new Aura(); this.root.add(this.au.obj); this.pod = new Podium(this.root);
+    this.g = g; this.scene = g.scene; this.root = new THREE.Group(); this.root.name = 'salad'; this.scene.add(this.root); this.cars = new Array(10).fill(null); this.ball = ball(); this.root.add(this.ball.obj); this.names = new Names(); this.root.add(this.names.mesh); this.fx = CARS_.trail; this.root.add(this.fx.obj); this.wk = wreck; this.root.add(wreck.obj); this.wr = null; this.rk = 0; this.au = new Aura(); this.root.add(this.au.obj); this.pod = new Podium(this.root);
     this.p = new THREE.Vector3(); this.q = new THREE.Quaternion(); this.sh = Array.from({ length: 10 }, () => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, q: [0, 0, 0, 1], steer: 0, on: true, burn: false, slip: 0, sup: false, out: 0, flip: -1 })); this.sb = { x: 0, y: 1, z: 0, vx: 0, vy: 0, vz: 0, q: [0, 0, 0, 1] }; this.tape = new Tape(); this.play = { ball: { x: 0, y: 0, z: 0, q: [0, 0, 0, 1] }, cars: Array.from({ length: 10 }, () => ({ q: [0, 0, 0, 1], f: [0, 0, 1], slip: 0, flip: -1, out: 1 })) }; this.rep = null;
     this.last = { x: 0, y: 1, z: 0 }; this.dir = new THREE.Vector3(0, 0, -1); this.pos = new THREE.Vector3(0, 6, 20); this.look = 0; this.pitch = -0.2; this.yaw = PI; this.fresh = true; this.shake = 0; this.pz = 0; this.tilt = 0; this.wall = this.wx = this.wz = 0; this.back = 0; this.lx = this.ly = 0; this.sw = 1; this.was = null; this.fov = 90; this.arrow = 0; this.pt = 0;
   }
   // who's in what: a car's only made again if it's somebody else's
-  crew(m, names, col) { const old = []; for (let s = 0; s < 10; s++) { const c = m.cars[s], h = this.cars[s]; if (h && (!c || h.id !== c.id)) { old.push(h); this.cars[s] = null; } if (c && !this.cars[s]) { const car = CARS_.make(c.id, c.side); this.root.add(car.obj); this.cars[s] = { id: c.id, car }; } } for (const h of old) { h.car.obj.removeFromParent(); h.car.dispose(); } this.names.say(names, col); }      // (the old ones go last: a car that's only changed seats keeps its shapes)
+  // (which ball it is: balls.js)
+  kick(kind) { if (this.ball.kind === kind) return; const o = this.ball; this.ball = ball(kind); this.root.add(this.ball.obj); o.obj.removeFromParent(); o.dispose(); }
+  crew(m, names, col) { const old = []; for (let s = 0; s < 10; s++) { const c = m.cars[s], h = this.cars[s]; if (h && (!c || h.id !== (c.car || c.id))) { old.push(h); this.cars[s] = null; } if (c && !this.cars[s]) { const id = c.car || c.id, car = CARS_.make(id, c.side); this.root.add(car.obj); this.cars[s] = { id, car }; } if (c) this.cars[s].tr = c.tr; } for (const h of old) { h.car.obj.removeFromParent(); h.car.dispose(); } this.names.say(names, col); }      // (the old ones go last: a car that's only changed seats keeps its shapes)
   dispose() { for (const h of this.cars) if (h) { h.car.obj.removeFromParent(); h.car.dispose(); } this.cars.fill(null); this.ball.obj.removeFromParent(); this.ball.dispose(); this.names.dispose(); this.fx.dispose(); this.wk.dispose(); this.au.dispose(); this.pod.dispose(); this.root.removeFromParent(); CARS_.drop(); }
 
   // a frame. me: whose car you're in (-1: watching), o: { ball: look at the ball, cam, tall }
@@ -64,7 +67,7 @@ export class View {
     this.rep ? this.repCam(dt, o.cam) : this.chase(dt, m, me, o); bowl.eye(o.cam.position);
   }
   smoke(s, h, d, dt) { h.pt = (h.pt || 0) + dt; if (h.pt < (d.burn && d.sup ? 0.008 : 0.016)) return; h.pt = 0;      // (flat out on the boost: twice as thick)
-    const [x, y, z, w] = d.q, fx = 2 * (x * z + y * w), fy = 2 * (y * z - x * w), fz = 1 - 2 * (x * x + y * y); this.fx.puff(h.id, s < 5 ? 0 : 1, d.x - fx * 0.62, d.y - fy * 0.62 + 0.12, d.z - fz * 0.62, d.vx * 0.35 - fx * 3, d.vy * 0.35 - fy * 3 + 0.4, d.vz * 0.35 - fz * 3); }
+    const [x, y, z, w] = d.q, fx = 2 * (x * z + y * w), fy = 2 * (y * z - x * w), fz = 1 - 2 * (x * x + y * y); this.fx.puff(h.tr || h.id, s < 5 ? 0 : 1, d.x - fx * 0.62, d.y - fy * 0.62 + 0.12, d.z - fz * 0.62, d.vx * 0.35 - fx * 3, d.vy * 0.35 - fy * 3 + 0.4, d.vz * 0.35 - fz * 3); }
 
   // ---- the camera: the real thing's (docs/salad.md): BACK behind a spot HI over your car (further and higher than it, the owner), 3 degrees down, a 90 degree picture (along the screen's long side), and a bit further back
   // the quicker you go. On the ball: the camera, the spot and the ball are in one straight line, so the ball's always in the middle and your car's always in the same place

@@ -3,7 +3,7 @@
 // going, so it goes off in front of them, not behind. Everything's worked out on the graphics chip from when and where it started: two draws while there's one about, none otherwise
 //   scene.add(wreck.obj) once;  wreck.go(id, side, x, y, z, vx, vy, vz)  (the last three: how fast whoever did it was going);  wreck.update(dt) each frame;  wreck.dispose()
 import * as THREE from 'three';
-import { CARS } from './data.js';
+import { carOf } from './garage.js';
 import { BOWL } from './sim.js';
 
 const AT_ONCE = 3, LIFE = 3, BITS = 22, PUFFS = 46, R = Math.random, V = (v) => v.toFixed(2);
@@ -59,7 +59,7 @@ export const wreck = {
   dx: 0, dz: 0,      // (how far off the spot the last one's fire drifts: the camera looks there)
   get obj() { return O || made(); }, get on() { return hot > 0; },
   go(id, side, x, y, z, vx = 0, vy = 0, vz = 0) {
-    const [B, F] = this.obj.G, c = (CARS[id] || CARS.ronnie).c, q = Math.min(1, 15 / (Math.hypot(vx, vz) || 1)), X = vx * q, Z = vz * q; let i = at * BITS, j = at * PUFFS; at = (at + 1) % AT_ONCE; y = Math.max(0.2, y); this.dx = X * 0.22; this.dz = Z * 0.22;
+    const [B, F] = this.obj.G, c = carOf(id).c, q = Math.min(1, 15 / (Math.hypot(vx, vz) || 1)), X = vx * q, Z = vz * q; let i = at * BITS, j = at * PUFFS; at = (at + 1) % AT_ONCE; y = Math.max(0.2, y); this.dx = X * 0.22; this.dz = Z * 0.22;
     // the bits: four wheels, the bonnet, the boot, two doors, two bumpers, the engine, and what's left of the trim
     const KIND = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4]; for (let n = 0; n < BITS; n++, i++) { const k = n < KIND.length ? KIND[n] : 5, a = R() * 6.283, s = 2 + R() * (k === 5 ? 7 : 4.5); B.aA.setXYZW(i, x + Math.cos(a) * 0.3, y + 0.1, z + Math.sin(a) * 0.3, T); B.aB.setXYZW(i, X * (0.35 + R() * 0.45) + Math.cos(a) * s, 3.4 + R() * (k === 5 ? 6 : 4.6), Z * (0.35 + R() * 0.45) + Math.sin(a) * s, R() * 50); col.set(k === 0 ? '#c9ced6' : k === 4 ? '#4a4d55' : k === 3 ? '#aeb4bd' : n % 2 ? c[1] : c[0]); B.aC.setXYZW(i, col.r, col.g, col.b, k); }
     const put = (k, size, life, dx, dy, dz, wait = 0, r = 0) => { const a = R() * 6.283; F.aA.setXYZW(j, x + Math.cos(a) * r, y + R() * r, z + Math.sin(a) * r, T + wait); F.aB.setXYZW(j, dx, dy, dz, R() * 10); F.aC.setXYZW(j, k, size, life, side); j++; }, way = (s, lift, along) => { const a = R() * 6.283, u = R(), w = s * (0.35 + 0.65 * R()); return [X * along + Math.cos(a) * w * Math.sqrt(1 - u * u), lift + u * w, Z * along + Math.sin(a) * w * Math.sqrt(1 - u * u)]; };

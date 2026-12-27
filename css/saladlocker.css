@@ -1,0 +1,39 @@
+/* ROCKET SALAD's LOCKER (js/salad/locker.js, docs/salad.md): in the garage (#fv.sb, with css/salad.css) and on the lobby's own page of it (#lob-cars) */
+.lkk { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: 1.5em; height: 1.5em; border-radius: 50%; display: grid; place-items: center; background: rgba(6, 8, 32, .86); color: #ffd45a; box-shadow: 0 0 0 1.5px rgba(255, 212, 90, .7); pointer-events: none; } .lkk svg { width: 1em; height: 1em; display: block; }
+.lk > .pc img, .lkd .pc img { filter: grayscale(.55) brightness(.62); }
+
+/* under your car: your four, your trail and your ball */
+#fv.sb .cbx { flex: none; display: grid; gap: 6px; } #fv.sb .car .pc { position: relative; } #fv.sb .car .lkk { font-size: 26px; } #fv.sb .car.lkd small { color: #ffb08a; }
+#fv.sb .lkr { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 5px; }
+#fv.sb .lkb { position: relative; min-width: 0; height: 56px; padding: 2px; border-radius: 11px; display: grid; place-items: center; overflow: hidden; background: linear-gradient(#23406e, #13244c) padding-box, linear-gradient(#5b6fa8, #33457c) border-box; border: 1.5px solid transparent; } #fv.sb .lkb.sel { background: linear-gradient(#3b56c9, #263a9c) padding-box, var(--edge) border-box; box-shadow: 0 0 0 2px #ffd45a; }
+#fv.sb .lkb .pc { width: 100%; height: 100%; aspect-ratio: auto; min-height: 0; } #fv.sb .lkb .lkk { font-size: 13px; left: auto; right: -9px; top: auto; bottom: -9px; translate: none; margin: 11px; } #fv.sb .lkb.t { grid-template-rows: minmax(0, 1fr) auto; background: linear-gradient(#4a3a86, #2a2260) padding-box, linear-gradient(#8f7fd0, #4a3f8c) border-box; } #fv.sb .lkb.t b { font: 700 11px/1 var(--tx); color: #fff; padding-bottom: 2px; }
+
+/* a page of them */
+.lkg { flex: 1 1 0; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; overscroll-behavior: contain; scrollbar-width: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; align-content: start; padding: 3px; } .lkg::-webkit-scrollbar { display: none; }
+:is(#fv.sb, #lob-cars) .lkt { position: relative; min-width: 0; padding: 5px 5px 7px; border-radius: 13px; display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; color: #fff; background: linear-gradient(#23406e, #13244c) padding-box, linear-gradient(#5b6fa8, #33457c) border-box; border: 1.5px solid transparent; } :is(#fv.sb, #lob-cars) .lkt.lk { background: rgba(6, 8, 32, .5); border: 1.5px solid rgba(198, 207, 242, .22); } :is(#fv.sb, #lob-cars) .lkt.sel { background: linear-gradient(#3b56c9, #263a9c) padding-box, linear-gradient(#ffd45a, #f0b440) border-box; box-shadow: 0 0 0 2px #ffd45a; }
+.lkg .lkt .pc { display: block; width: 100%; max-width: 96px; aspect-ratio: 1.15; overflow: hidden; } .lkg .pc img { width: 100%; height: 100%; object-fit: contain; display: block; } .lkg .lkt .lkk { left: auto; right: 4px; top: 4px; translate: none; font-size: 15px; }
+.lkg .lkt b { font: 400 12.5px/1.05 var(--hd); } .lkg .lkt small { font: 600 12px/1.15 var(--tx); color: #d6def8; } .lkg .lkt em { font: 700 12px/1 var(--tx); font-style: normal; color: #ffd987; } .lkg .lkt.lk b { color: #c3cdf0; }
+/* (ten balls: two across, the picture on the left, all there without scrolling) */
+.lkg.b2 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } :is(#fv.sb, #lob-cars) .b2 .lkt { display: grid; grid-template-columns: 62px minmax(0, 1fr); column-gap: 8px; row-gap: 2px; align-content: center; text-align: left; min-height: 76px; padding: 6px; } .lkg.b2 .lkt .pc { grid-row: 1/span 3; width: 62px; aspect-ratio: 1; align-self: center; } .lkg.b2 .lkt :is(b, small, em) { grid-column: 2; } .lkg.b2 .lkt .lkk { left: 3px; right: auto; top: 3px; font-size: 14px; } .lkg.b2 .lkt b { align-self: end; } .lkg.b2 .lkt:not(.lk) b { grid-row: 1/span 3; align-self: center; }
+#fv.sb:is([data-scr=lct], [data-scr=lcb]) :is(.fv-top, .fv-msg) { display: none; } #fv.sb :is(.s-lct, .s-lcb) .sy { min-height: 2.4em; } body.fives-scr:has(.s-lct, .s-lcb) #menu-btn { display: none !important; }
+#fv.sb.wide :is(.s-lct, .s-lcb) { max-width: 1040px; } #fv.sb.wide .lkg { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); } #fv.sb.wide.low :is(.s-lct, .s-lcb) .sy { min-height: 0; }
+
+/* new in your locker, across full time */
+#fv.sb .lkn { flex: none; display: flex; align-items: center; gap: 9px; padding: 4px 12px 4px 6px; border-radius: 13px; background: linear-gradient(100deg, #7a5310, #2a2260) padding-box, linear-gradient(#ffd45a, #f0b440) border-box; border: 1.5px solid transparent; } #fv.sb .lkn .ps { flex: none; display: flex; } #fv.sb .lkn .pc { width: 46px; aspect-ratio: 1.2; } #fv.sb .lkn div { min-width: 0; } #fv.sb .lkn small { display: block; font: 700 11.5px/1.1 var(--tx); color: #ffe9b0; } #fv.sb .lkn b { display: block; font: 400 13px/1.1 var(--hd); color: #fff; }
+
+@media (max-height: 760px) and (orientation: portrait) { #fv.sb .lkb { height: 52px; } }
+@media (max-height: 700px) and (orientation: portrait) { #fv.sb .lkb { height: 50px; } #fv.sb .cbx { gap: 5px; } #fv.sb .lkn { padding: 2px 10px 2px 4px; } #fv.sb .lkn .pc { width: 36px; } }
+@media (max-height: 600px) and (orientation: portrait) { #fv.sb .lkb { height: 46px; } }
+#fv.sb.wide .s-gar .cbx { grid-area: 3/1; align-self: start; } #fv.sb.wide .s-gar .cbx .car { grid-area: auto; } #fv.sb.low .lkb { height: 48px; } #fv.sb.low .car.lkd p { display: block; font-size: 12px; line-height: 1.1; min-height: 0; } #fv.sb.low .car.lkd h2 { margin-bottom: 2px; }
+#fv.sb.wide .lkn { max-width: 100%; } #fv.sb.low .lkn { padding: 1px 10px 1px 4px; } #fv.sb.low .lkn .pc { width: 32px; }
+
+@media (max-width: 385px) { :is(#fv.sb, #lob-cars) .b2 .lkt { grid-template-columns: 54px minmax(0, 1fr); column-gap: 6px; } .lkg.b2 .lkt .pc { width: 54px; } }
+@media (max-width: 340px) { :is(#fv.sb, #lob-cars) .lkt b { font-size: 11px; } :is(#fv.sb, #lob-cars) .b2 .lkt b { font-size: 10.5px; } :is(#fv.sb, #lob-cars) .b2 .lkt { grid-template-columns: 48px minmax(0, 1fr); column-gap: 6px; min-height: 70px; padding: 4px; } .lkg.b2 .lkt .pc { width: 48px; } }
+:is(#fv.sb.wide, #lob-cars.wide) .lkg.b2 { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; } :is(#fv.sb.wide, #lob-cars.wide) .b2 .lkt { display: flex; text-align: center; } :is(#fv.sb.wide, #lob-cars.wide) .b2 .lkt .pc { width: 84px; } :is(#fv.sb.wide, #lob-cars.wide) .b2 .lkt b { align-self: center; } #fv.sb.wide.low .b2 .lkt .pc { width: 52px; }
+
+/* the lobby's page */
+#lob-cars { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 9px; padding: 4px calc(14px + var(--sr, 0px)) calc(12px + var(--sb, 0px)) calc(14px + var(--sl, 0px)); }
+#lob-cars .lks { flex: none; display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 6px; } #lob-cars .lks button { min-height: 44px; min-width: 0; padding: 4px 6px; border-radius: 12px; font: 400 13px/1.1 var(--hd); color: #fff; background: rgba(6, 8, 32, .5); border: 1.5px solid rgba(198, 207, 242, .22); } #lob-cars .lks button.on { background: linear-gradient(#3b56c9, #263a9c) padding-box, linear-gradient(#ffd45a, #f0b440) border-box; border-color: transparent; }
+#lob-cars .lkg.big { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; } #lob-cars .lkg.big .lkt { padding: 6px 8px 10px; } #lob-cars .lkg.big .pc { max-width: 260px; aspect-ratio: 1.2; } #lob-cars .lkg.big .lkk { right: 7px; top: 7px; font-size: 20px; } #lob-cars .lkg.big b { font-size: 15px; } #lob-cars .lkg.big small { font-size: 13px; }
+#lob-cars.wide .lkg { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); } #lob-cars.wide .lkg.big { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+#lob-cars .lky { flex: none; margin: 0; min-height: 2.4em; text-align: center; font: 600 13.5px/1.2 var(--tx); color: #ffe9b0; }
