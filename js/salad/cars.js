@@ -13,7 +13,7 @@ import { load, open, geometry, bytes, ready, picture as decode } from './packed.
 import { breath } from '../breath.js';
 import { trail } from './trail.js'; export { trail };
 
-const MADE = { aidan: 'f4d3c1a8', aidanw: 'b8ddb5ef', alfie: '043515b6', ben: 'c777b79c', chloe: '5d858044', connor: '4d944d92', decals: '550fa9f8', dylan: 'ccc645b6', ethan: '91085f49', harry: '0b4897aa', ian: '9d6bc83e', joe: '8f6cea04', lewis: '5f26dc8e', noah: 'e6cc6744', oliver: 'ebd8ebe7', p_aidan: '42b7419a', p_aidanw: '0ade1fa0', p_alfie: '9dda7a7c', p_ben: 'fe99168c', p_chloe: 'baeca127', p_connor: '1510c36c', p_dylan: '3e0b6dd7', p_ethan: '8b06b072', p_harry: 'f3aa7e95', p_ian: 'e94b7fde', p_joe: '99e81ff9', p_lewis: '2edf7014', p_noah: '8a63af81', p_oliver: '67620d16', p_ronnie: 'a7ce4a4e', p_spare: '6b0163e8', p_tommy: '9e02a8fc', ronnie: 'ddebd408', spare: '8d599e24', tommy: 'b7e4062d' };      // (tools/salad/cars.mjs writes it: each file's own mark, so a changed one's fetched again)
+const MADE = { aidan: 'f4d3c1a8', aidanw: 'b8ddb5ef', alfie: '043515b6', ben: 'c777b79c', chloe: '5d858044', connor: '4d944d92', decals: '550fa9f8', dylan: 'ccc645b6', ethan: '91085f49', harry: '0b4897aa', ian: '9d6bc83e', joe: '8f6cea04', lewis: '5f26dc8e', noah: 'e6cc6744', oliver: 'ebd8ebe7', p_aidan: '42b7419a', p_aidanw: '0ade1fa0', p_alfie: '9dda7a7c', p_ben: 'fe99168c', p_chloe: 'baeca127', p_connor: '1510c36c', p_dylan: '3e0b6dd7', p_ethan: '8b06b072', p_harry: 'f3aa7e95', p_ian: 'e94b7fde', p_joe: '99e81ff9', p_lewis: '2edf7014', p_noah: '8a63af81', p_oliver: '67620d16', p_ronnie: 'a7ce4a4e', p_spare: '6b0163e8', p_tommy: '9e02a8fc', ronnie: 'ddebd408', spare: '8d599e24', trails: 'a6454883', tommy: 'b7e4062d' };      // (tools/salad/cars.mjs writes it: each file's own mark, so a changed one's fetched again)
 export const SIDES = [0xff7a0a, 0x12a5ff];      // (as the bowl's halves)
 export const OUT = `
     #include <tonemapping_fragment>
@@ -67,10 +67,10 @@ const SHINE = [`attribute vec4 aN, aC, aM; attribute vec2 aU; uniform vec4 uLean
     else { float d = min(1.0, length(vQ.xy)), a = 1.0 - d; o = vec4(vC.rgb * (pow(a, 3.4) * 0.20 + pow(a, 9.0) * 0.9) * vC.a, 0.0); }
     gl_FragColor = o;` + OUT];
 
-const GOT = new Map(), KEEP = { pics: null, bits: null, all: null }, num = (h) => { const c = new THREE.Color(h); return new THREE.Vector3(c.r, c.g, c.b); };
+const GOT = new Map(), KEEP = { pics: null, puffs: null, all: null }, num = (h) => { const c = new THREE.Color(h); return new THREE.Vector3(c.r, c.g, c.b); };
 const texture = (im) => { const t = new THREE.Texture(im); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true; return t; };
 const fetchOne = (id) => { let g = GOT.get(id); if (!g) { g = { id, p: null, c: null }; g.p = Promise.all([load(id + '.car', MADE[id] || 0), ready()]).then(async ([b]) => { const h = open(b); g.head = h; g.pic = h.pic ? await decode(new Blob([bytes(h, h.pic)], { type: 'image/webp' })) : null; return g; }).catch(e => { GOT.delete(id); throw e; }); GOT.set(id, g); } return g.p; };
-const shared = () => KEEP.all || (KEEP.all = Promise.all([load('decals.webp', MADE.decals || 0).then(im => { KEEP.pics = texture(im); trail.use(KEEP.pics); })]).catch(e => { KEEP.all = null; throw e; }));
+const shared = () => KEEP.all || (KEEP.all = Promise.all([load('decals.webp', MADE.decals || 0).then(im => { KEEP.pics = texture(im); }), load('trails.webp', MADE.trails || 0).then(im => { KEEP.puffs = texture(im); trail.use(KEEP.puffs); })]).catch(e => { KEEP.all = null; throw e; }));
 export const prefetch = (ids = []) => Promise.all([shared(), ...[...new Set(ids)].map(id => fetchOne(id).catch(e => { console.warn('salad car', id, e && e.message); return id === 'spare' ? null : fetchOne('spare').then(g => { GOT.set(id, g); }); }))]).then(() => true);
 // a car's shapes, opened the first time one of it's made and shared by any more (js/salad/packed.js)
 function shapes(id) { const g = GOT.get(id) || GOT.get('spare'); if (!g || !g.head) throw new Error('salad: ' + id + ' not fetched'); if (!g.geo) { g.geo = {}; for (const k in g.head.meshes) { g.geo[k] = geometry(g.head, k)[0]; } g.tex = g.pic ? texture(g.pic) : null; g.pic = null; g.head.buf = null; } return g; }
@@ -97,6 +97,6 @@ export function make(id, side = 0) {
     dispose() { if (obj.parent) obj.parent.remove(obj); a.material.dispose(); b.material.dispose(); if (--g.uses <= 0) free(g); } };
 }
 function free(g) { if (g.geo) for (const k in g.geo) g.geo[k].dispose(); if (g.tex) g.tex.dispose(); g.geo = g.tex = null; for (const [k, v] of GOT) if (v === g) GOT.delete(k); }
-export function drop() { for (const g of new Set(GOT.values())) free(g); if (KEEP.pics) KEEP.pics.dispose(); KEEP.pics = KEEP.all = null; }
-export async function warm(renderer) { if (KEEP.pics) { renderer.initTexture(KEEP.pics); await breath(); } for (const g of new Set(GOT.values())) { if (!g.head) continue; shapes(g.id); await breath(); if (g.tex) { renderer.initTexture(g.tex); await breath(); } } }
+export function drop() { for (const g of new Set(GOT.values())) free(g); for (const k of ['pics', 'puffs']) { if (KEEP[k]) KEEP[k].dispose(); KEEP[k] = null; } KEEP.all = null; }
+export async function warm(renderer) { for (const k of ['pics', 'puffs']) if (KEEP[k]) { renderer.initTexture(KEEP[k]); await breath(); } for (const g of new Set(GOT.values())) { if (!g.head) continue; shapes(g.id); await breath(); if (g.tex) { renderer.initTexture(g.tex); await breath(); } } }
 export function picture(id, w = 320, h = 200) { const i = new Image(); i.width = w; i.height = h; i.alt = ''; i.decoding = 'async'; i.src = './assets/salad/' + (MADE[id] ? id : 'spare') + '.webp?v=' + (MADE['p_' + id] || 0); return i; }
