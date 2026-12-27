@@ -2,6 +2,7 @@
 // picked, and all of it kept on the phone. No three.js, no page: the pages are locker.js, the pictures pics.js, the cars' shapes tools/salad/cars/<id>.mjs, the balls balls.js, the trails trail.js
 // A car's only how it looks and sounds: the match (sim.js) is never told
 import { CARS, carOf as first } from './data.js';
+import { MADE } from './made.js';
 
 // as CARS is, `trail` and `horn` and `bang` out of the ones there are. <who>2: finish a match as them; 3: win two; 4: score five
 export const MORE = {
@@ -57,8 +58,8 @@ export const MORE = {
 export const WHO = Object.keys(CARS), carOf = (id) => CARS[id] || MORE[id] || first('');
 // whose it is, and which of their four
 export const whose = (id) => (MORE[id] ? id.slice(0, -1) : id), which = (id) => (MORE[id] ? +id.slice(-1) : 1);
-// their cars, in order: a car whose shapes haven't been made isn't one (cars.js says: made())
-let has = (id) => !!MORE[id]; export const made = (f) => { has = f; };
+// their cars, in order: a car whose shapes haven't been made isn't one
+const has = (id) => !!MADE[id];
 export const garageOf = (who) => [who, ...[2, 3, 4].map(n => who + n).filter(id => MORE[id] && has(id))], carNo = (who, n) => { const id = who + n; return n > 1 && MORE[id] && has(id) ? id : who; };
 
 // THE TRAILS, in trail.js KIND's order: sixteen that came with the first cars (score as whoever's it is and anybody can have it), sixteen more for what you've done
@@ -77,7 +78,7 @@ export const again = () => { D = null; };      // (read it again: for the tests)
 export const developing = () => { try { return sessionStorage.getItem('rs_dev') === '1'; } catch (e) { return false; } };
 
 // how one's earned: { ok, line, have, of }. kind: 'car' 'trail' 'ball'
-const NAME = { aidan: 'AIDAN O', aidanw: 'AIDAN W' }, nm = (w) => NAME[w] || w.toUpperCase();
+const NAME = { aidan: 'AIDAN O', aidanw: 'AIDAN W' }; export const nm = (w) => NAME[w] || w.toUpperCase();
 function need(kind, id) {
   const d = data(), of = (have, n, line) => ({ have: Math.min(have, n), of: n, line, ok: have >= n }); if (kind === 'car') { const w = whose(id), b = d.by[w] || {}, n = which(id); return n === 2 ? of(b.m || 0, 1, `Finish a match as ${nm(w)}`) : n === 3 ? of(b.w || 0, 2, `Win 2 matches as ${nm(w)}`) : n === 4 ? of(b.g || 0, 5, `Score 5 goals as ${nm(w)}`) : of(0, 0, 'Yours'); }
   const q = (kind === 'ball' ? BALLS : TRAILS).find(x => x.id === id); if (!q) return of(0, 1, ''); if (!q.by) return of(0, 0, 'Yours'); if (q.by === 'gof') return of((d.by[q.who] || {}).g || 0, 1, `Score a goal as ${nm(q.who)}`); return of(d.t[q.by], q.n, SAY[q.by][q.n > 1 ? 1 : 0].replace('#', q.n)); }

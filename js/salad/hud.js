@@ -4,7 +4,10 @@
 import { loadCss as fivesCss, nameOf, COL } from '../fives/hud.js';
 import { glyph, padMenu } from '../fives/pad.js';
 import { makeBoard } from '../fives/board.js';
-import { CARS, carOf, LEVELS } from './data.js';
+import { CARS, LEVELS } from './data.js';
+import { carOf, whose, myCar } from './garage.js';
+import { packIn, packed } from './pics.js';
+import { card, lockCss } from './locker.js';
 import { MODES, RULES, READY } from './rules.js';
 import { picture } from './cars.js';
 export { nameOf, COL };
@@ -12,14 +15,14 @@ const ic = (k) => (window.Icons ? window.Icons.svg(k) : ''), esc = (t) => String
 const mmss = (s) => { s = Math.max(0, Math.ceil(s - 0.001)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 // everybody's car, a picture each made ahead (tools/salad): fetched as the mode is and kept, so they're there before the garage is
 let PICS = null; export function loadPics() { return PICS || (PICS = new Map(Object.keys(CARS).map(id => [id, picture(id, 300, 200)]))); }
-export const pic = (id) => (loadPics().get(id) || loadPics().get('ronnie')).src;
-export const picsIn = (ms = 1200) => Promise.race([Promise.all([...loadPics().values()].map(i => (i.decode ? i.decode() : Promise.resolve()).catch(() => {}))), new Promise(r => setTimeout(r, ms))]);
+export const pic = (id) => packed(id) || (loadPics().get(whose(id)) || loadPics().get('ronnie')).src;
+export const picsIn = (ms = 1200) => Promise.race([Promise.all([packIn(), ...loadPics().values()].map(i => (i.decode ? i.decode() : Promise.resolve()).catch(() => {}))), new Promise(r => setTimeout(r, ms))]);
 const im = (id, x = '') => `<img src="${pic(id)}" alt="" decoding="sync" draggable="false"${x}>`;
 // (the power-ups' pictures, by number: js/icons.js)
 const PIC = ['', 'feet', 'hand', 'ice', 'drop', 'target', 'swap', 'pizza', 'wind', 'cheese'];
 const KEYS = { jump: 'SPACE', boost: 'SHIFT', slide: 'CTRL', cam: 'C', horn: 'H' }, PADK = { jump: 'a', boost: 'b', slide: 'x', cam: 'y', horn: 'l1' };
 let css = null; const GOLD = '#ffd93c', QUICK = ['Great shot!', 'What a save!', 'Calculated.', 'Faking.'];      // (the owner's four, word for word)
-export function loadCss() { return css || (css = Promise.all([fivesCss(), new Promise((r) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.id = 'sb-css'; l.href = './css/salad.css?v=' + (window.GAME_BUILD || ''); l.onload = l.onerror = r; document.head.appendChild(l); setTimeout(r, 3000); })])); }
+export function loadCss() { return css || (css = Promise.all([fivesCss(), lockCss(), new Promise((r) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.id = 'sb-css'; l.href = './css/salad.css?v=' + (window.GAME_BUILD || ''); l.onload = l.onerror = r; document.head.appendChild(l); setTimeout(r, 3000); })])); }
 
 // o: { down(k), up(k), stick(x, y), act(name, value), blip(go) }
 export function makeHud(o) {
@@ -102,12 +105,14 @@ export function makeHud(o) {
     cap(t, secs = 3) { E.cap.firstChild.textContent = t; E.cap.classList.toggle('on', !!t); clearTimeout(E.cap._o); if (t) E.cap._o = setTimeout(() => E.cap.classList.remove('on'), secs * 1000); },
     // ---- the garage: your car, whose you're having, how many, how good, how long. s: { id, o: { n, level, mins } }
     // (two pages of it: whose car, and how it's played. s.tab)
-    garage(s) { const c = carOf(s.id), m = MODES.find(q => q.id === s.o.mode) || MODES[0], n = Object.keys(s.o.rules || {}).length, game = s.tab === 'game'; show('gar', `<div class="hd"><button type="button" class="bk" data-a="back" aria-label="Back">${ic('back')}</button><h1>ROCKET SALAD</h1><span class="bk"></span></div>
+    garage(s) { const c = carOf(myCar(s.id)), m = MODES.find(q => q.id === s.o.mode) || MODES[0], n = Object.keys(s.o.rules || {}).length, game = s.tab === 'game'; show('gar', `<div class="hd"><button type="button" class="bk" data-a="back" aria-label="Back">${ic('back')}</button><h1>ROCKET SALAD</h1><span class="bk"></span></div>
 <div class="tb">${[['cars', 'YOUR CAR', c.name], ['game', 'THE GAME', m.name]].map(([k, t, x]) => `<button type="button" class="${(k === 'game') === game ? 'on' : ''}" aria-pressed="${(k === 'game') === game}" data-a="tab:${k}"><b>${t}</b><small>${esc(x)}</small></button>`).join('')}</div>
 ${game ? `<div class="md">${MODES.map(q => `<button type="button" class="mo${q === m ? ' sel' : ''}" aria-pressed="${q === m}" data-a="opt:mode=${q.id}"><b>${q.name}</b><small>${esc(q.id === 'custom' && n ? `${n} silly rule${n > 1 ? 's' : ''} on. Tap to change them` : q.line)}</small></button>`).join('')}</div>
-<div class="ls"><div class="rw"><span><b>A SIDE</b></span>${seg('n', [1, 2, 3, 4, 5].map(n => [n, n]), s.o.n)}</div><div class="rw"><span><b>MINUTES</b></span>${seg('mins', [[2, 2], [3, 3], [5, 5]], s.o.mins)}</div><div class="rw"><span><b>THE OTHERS</b></span>${seg('level', LEVELS.map((l, i) => [i, l.name]), s.o.level, 'v')}</div></div>` : `<div class="car" style="--p:${c.c[0]}"><div class="pc">${im(s.id)}</div><div class="wd"><small>${esc(nameOf(s.id))}'S</small><h2>${esc(c.name)}</h2><p>${esc(c.joke)}</p></div></div>
-<div class="cg">${Object.keys(CARS).map(id => `<button type="button" class="cc${id === s.id ? ' sel' : ''}" data-a="car:${id}" aria-label="${esc(nameOf(id))}, ${esc(carOf(id).name)}" aria-pressed="${id === s.id}"><span class="pc">${im(id)}</span><b>${esc(nameOf(id))}</b></button>`).join('')}</div>`}
+<div class="ls"><div class="rw"><span><b>A SIDE</b></span>${seg('n', [1, 2, 3, 4, 5].map(n => [n, n]), s.o.n)}</div><div class="rw"><span><b>MINUTES</b></span>${seg('mins', [[2, 2], [3, 3], [5, 5]], s.o.mins)}</div><div class="rw"><span><b>THE OTHERS</b></span>${seg('level', LEVELS.map((l, i) => [i, l.name]), s.o.level, 'v')}</div></div>` : `${card(s)}
+<div class="cg">${Object.keys(CARS).map(id => `<button type="button" class="cc${id === s.id ? ' sel' : ''}" data-a="car:${id}" aria-label="${esc(nameOf(id))}, ${esc(carOf(myCar(id)).name)}" aria-pressed="${id === s.id}"><span class="pc">${im(myCar(id))}</span><b>${esc(nameOf(id))}</b></button>`).join('')}</div>`}
 <div class="ft"><button type="button" class="go" data-a="go">DRIVE</button></div>`); },
+    // (a page of the locker: the trails, or the balls. locker.js pageOf)
+    page(k, html) { const at = scr === k && E.scr.querySelector('.lkg'), y = at ? at.scrollTop : 0; show(k, html); E.scr.querySelector('.lkg').scrollTop = y; },
     // the silly rules: every one's a button that goes round what it can be. s: { o, say: the last one touched, in words }
     rules(s) { const R = s.o.rules || {}, at = E.scr.querySelector('.rl'), y = at ? at.scrollTop : 0; show('rul', `<div class="hd"><button type="button" class="bk" data-a="back" aria-label="Back">${ic('back')}</button><h1>SILLY RULES</h1><span class="bk"></span></div>
 <div class="rs">${READY.map(([n], i) => `<button type="button" data-a="set:${i}">${n}</button>`).join('')}<button type="button" class="di" data-a="dice">${ic('dice')} ANYTHING</button><button type="button" class="cl" data-a="clear">CLEAR</button></div>
@@ -116,7 +121,7 @@ ${game ? `<div class="md">${MODES.map(q => `<button type="button" class="mo${q =
     wait(t, sub) { show('wait', `<div class="bx">${ic('car')}<h1>${esc(t)}</h1><p>${esc(sub)}</p></div>`); },
     // full time. s: { title, score, sides: [[{ id, name, points, me }]], mvp: { id, name, why }, btns: [[act, text, cls]], wait }
     full(s) { show('full', `<div class="hd"><h1>${esc(s.title)}</h1></div><div class="bg"><span>ORANGES</span><b style="--c:${COL[0]}">${s.score[0]}</b><i>–</i><b style="--c:${COL[1]}">${s.score[1]}</b><span>BLUES</span></div>
-<div class="mm"><span class="pc">${im(s.mvp.id)}</span><div><small>DRIVER OF THE MATCH</small><b>${esc(s.mvp.name)}</b><p>${esc(s.mvp.why)}</p></div></div><div class="two">${side(s.sides[0], 0, true)}${side(s.sides[1], 1, true)}</div>
+<div class="mm"><span class="pc">${im(s.mvp.id)}</span><div><small>DRIVER OF THE MATCH</small><b>${esc(s.mvp.name)}</b><p>${esc(s.mvp.why)}</p></div></div>${s.news || ''}<div class="two">${side(s.sides[0], 0, true)}${side(s.sides[1], 1, true)}</div>
 <div class="ft"><div class="gos">${s.btns.map(([a, t, c]) => `<button type="button" class="${c || ''}" data-a="${a}">${t}</button>`).join('')}</div>${s.wait ? `<p>${esc(s.wait)}</p>` : ''}</div>`); },
     hide() { if (scr) show(''); },
     nav(k) { if (!scr || (k === 'a' && performance.now() - shownAt < 450)) return; const b = E.scr.querySelector('.bk[data-a]'); padMenu(E.scr, k, () => { if (b) b.click(); }, '.go'); },

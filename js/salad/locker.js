@@ -1,0 +1,64 @@
+// ROCKET SALAD's LOCKER, the pages (docs/salad.md): a person's four cars, the trails and the balls, locked and not. The facts and what's been earned are garage.js's. No three.js in here
+//   card(s), pageOf(kind, who, say)   what the garage shows (hud.js): your car with its four and TRAIL and BALL under it, and the page behind each of those two
+//   locker(S)                         a match's side of it (index.js): what's tapped, who's in what, telling a room, and what a match has unlocked
+//   ahead(), show(box, kit)           the lobby's own page of it (js/lobbyui.js: LOCKER, CARS): got before it's opened, drawn into `box`
+import { CARS } from './data.js';
+import { MADE } from './made.js';
+import { WHO, carOf, whose, garageOf, carNo, nm, TRAILS, BALLS, how, got, myCar, myTrail, myBall, put, finish, tidyLook, tidyBall, myLook, anyLook, trailOf } from './garage.js';
+import { packIn, packed } from './pics.js';
+const ic = (k) => (window.Icons ? window.Icons.svg(k) : ''), esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+let css = null; export function lockCss() { return css || (css = new Promise((r) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.id = 'lk-css'; l.href = './css/saladlocker.css?v=' + (window.GAME_BUILD || ''); l.onload = l.onerror = r; document.head.appendChild(l); setTimeout(r, 3000); })); }
+export const carPic = (id) => packed(id) || `./assets/salad/${MADE['p_' + whose(id)] ? whose(id) : 'spare'}.webp?v=${MADE['p_' + whose(id)] || 0}`;
+const im = (src) => `<span class="pc"><img src="${src}" alt="" decoding="sync" draggable="false"></span>`, LK = () => `<i class="lkk">${ic('lock')}</i>`;
+const pics = { car: carPic, trail: (id) => packed('t_' + id), ball: (id) => packed('b_' + id) }, far = (n) => (n.of > 1 ? `${n.have} of ${n.of}` : ''), told = (kind, id) => { const n = how(kind, id); return n.line + (n.of > 1 ? `. ${n.have} of ${n.of} so far` : ''); };
+const nameIt = (kind, id) => (kind === 'car' ? carOf(id).name : ((kind === 'ball' ? BALLS : TRAILS).find(x => x.id === id) || {}).name || '');
+
+// ---- the garage's card: the car you've got (or a locked one you're looking at), and under it your four, your trail and your ball. s: { id: whose, see }
+export function card(s) {
+  const see = s.see && whose(s.see) === s.id && !got('car', s.see) ? s.see : '', id = see || myCar(s.id), c = carOf(id), L = garageOf(s.id), t = myTrail() || carOf(myCar(s.id)).trail;
+  return `<div class="cbx"><div class="car${see ? ' lkd' : ''}" style="--p:${c.c[0]}">${im(carPic(id)).replace('</span>', (see ? LK() : '') + '</span>')}<div class="wd"><small>${see ? 'LOCKED' : esc(nm(s.id)) + '\'S'}</small><h2>${esc(c.name)}</h2><p>${esc(see ? told('car', id) : c.joke)}</p></div></div>
+<div class="lkr" style="--n:${L.length + 2}">${L.map(q => { const ok = got('car', q); return `<button type="button" class="lkb${q === id ? ' sel' : ''}${ok ? '' : ' lk'}" data-a="drive:${q}" aria-pressed="${q === id}" aria-label="${esc(carOf(q).name + (ok ? '' : ', locked. ' + told('car', q)))}">${im(carPic(q))}${ok ? '' : LK()}</button>`; }).join('')}${[['trail', 'TRAIL', t], ['ball', 'BALL', myBall()]].map(([k, n, v]) => `<button type="button" class="lkb t" data-a="tab:${k}" aria-label="${n}: ${esc(nameIt(k, v))}">${im(pics[k](v))}<b>${n}</b></button>`).join('')}</div></div>`; }
+// ---- a page of them, all the tiles. a: what a button's told by (data-a in the garage)
+const tile = (a, kind, id, on, name, sub) => { const n = id ? how(kind, id) : { ok: true }; return `<button type="button" class="lkt${on ? ' sel' : ''}${n.ok ? '' : ' lk'}" ${a}="${kind === 'trail' ? 'tr' : kind === 'ball' ? 'bl' : 'drive'}:${id}" aria-pressed="${on}">${im(sub ? sub[0] : pics[kind](id))}${n.ok ? '' : LK()}<b>${esc(name)}</b>${n.ok ? sub ? `<small>${esc(sub[1])}</small>` : '' : `<small>${esc(n.line)}</small>${far(n) ? `<em>${far(n)}</em>` : ''}`}</button>`; };
+function tiles(kind, who, a) {
+  if (kind === 'trail') { const own = carOf(myCar(who)).trail; return tile(a, 'trail', '', !myTrail(), 'THE CAR\'S OWN', [pics.trail(own), nameIt('trail', own)]) + TRAILS.map(t => tile(a, 'trail', t.id, myTrail() === t.id, t.name)).join(''); }
+  if (kind === 'ball') return BALLS.map(b => tile(a, 'ball', b.id, myBall() === b.id, b.name)).join('');
+  return garageOf(who).map(id => { const c = carOf(id); return tile(a, 'car', id, myCar(who) === id, c.name, [carPic(id), c.joke]); }).join(''); }
+const many = (kind, who) => { const L = kind === 'trail' ? TRAILS : kind === 'ball' ? BALLS : garageOf(who).map(id => ({ id })); return `${L.filter(x => got(kind, x.id)).length} of ${L.length} unlocked. `; }, HINT = { trail: 'It comes out of the back when you boost', ball: 'It\'s the ball in your own games, and in a room when you\'re the host', car: 'They all drive the same' };
+export const pageOf = (kind, who, say) => `<div class="hd"><button type="button" class="bk" data-a="back" aria-label="Back">${ic('back')}</button><h1>${kind === 'trail' ? 'TRAILS' : 'BALLS'}</h1><span class="bk"></span></div><div class="lkg${kind === 'ball' ? ' b2' : ''}">${tiles(kind, who, 'data-a')}</div><p class="sy">${esc(say || many(kind, who) + HINT[kind])}</p><div class="ft"><button type="button" class="go" data-a="go">DRIVE</button></div>`;
+// a tap on one: put on if it's yours (true), or what to say about it
+const tap = (kind, id) => (kind === 'trail' && !id ? put('trail', '') : got(kind, id) ? put(kind, id) : `${nameIt(kind, id)}: ${told(kind, id)}`);
+// ---- what a match has unlocked, across full time
+const strip = (L) => { const n = L.slice(0, L.length > 3 ? 2 : 3).map(x => x.name), more = L.length - n.length, all = [...n, ...(more ? [more + ' more'] : [])]; return `<div class="lkn"><span class="ps">${L.slice(0, 3).map(x => im(pics[x.kind](x.id))).join('')}</span><div><small>NEW IN YOUR LOCKER</small><b>${esc(all.length > 1 ? all.slice(0, -1).join(', ') + ' and ' + all[all.length - 1] : all[0])}</b></div></div>`; };
+
+export function locker(S) {
+  let say = '', up = '', due = 0; const H = new Map(), bots = new Map(), net = S.g.net, charOf = (p) => (p === net.id ? net.char : (net.players.get(p) || {}).char), mine = () => (CARS[net.char] ? myLook(net.char) : [1, 0]), sig = () => (S.info ? JSON.stringify([S.info.lk, S.info.bl]) : '');
+  const L = { see: '', news: '', flips: 0,
+    // a button that's to do with this: true, and that's it dealt with
+    act(n, v) {
+      if (n === 'back' && S.state === 'garage' && (S.tab === 'trail' || S.tab === 'ball')) { S.tab = 'cars'; say = ''; S.shop(); return true; } if (n === 'tab' || n === 'car') { L.see = say = ''; return false; }
+      const kind = { drive: 'car', tr: 'trail', bl: 'ball' }[n]; if (!kind || S.state !== 'garage') return false; const r = tap(kind, v); say = r === true ? '' : r; if (kind === 'car') { L.see = r === true ? '' : v; if (r === true && S.snd) S.snd.horn(carOf(v).horn, null, 0.5); } if (r === true && kind !== 'trail') S.get([v]); S.shop(); return true; },
+    page() { if (S.tab !== 'trail' && S.tab !== 'ball') return false; S.hud.page(S.tab === 'trail' ? 'lct' : 'lcb', pageOf(S.tab, S.char, say)); return true; },
+    roll() { bots.clear(); },      // (the others are in one of theirs, whichever; the same one behind the garage as in the match)
+    // everybody in this match: which of their cars it is (c.car) and what comes out of it (c.tr). Nothing sim.js looks at. Back comes which ball
+    dress(m) { up = sig(); const i = S.room ? S.info : null; m.cars.forEach((c, s) => { if (!c) return; let l = i ? (i.lk && i.lk[s]) || [1, 0] : s === 0 ? myLook(c.id) : bots.get(c.id); if (!l) bots.set(c.id, l = anyLook(c.id)); c.car = carNo(c.id, l[0]); c.tr = trailOf(c.id, l); }); return i ? BALLS[tidyBall(i.bl)].id : myBall(); },
+    // ---- in a room: `lk`, ten looks (0: they haven't said yet), and `bl`, the ball, go round with who's sat where (info, net.js); a joiner tells the host theirs (sbR: l. w: that's all it's saying, they aren't ready yet)
+    deal(seats, ids) { return { lk: seats.map((p, s) => { const who = ids[s < 5 ? 0 : 1][s % 5]; return !who ? 0 : p ? L.of(p) : anyLook(who); }), bl: Math.max(0, BALLS.findIndex(b => b.id === myBall())) }; },
+    of(p) { if (p === net.id) return mine(); const h = H.get(p); return h && h.c === charOf(p) ? h.l : 0; },
+    tidy(i) { return { lk: Array.isArray(i.lk) && i.lk.length === 10 ? i.lk.map(tidyLook) : null, bl: tidyBall(i.bl) }; },
+    tell(ready) { const l = mine(); if (S.info && S.info.lk && S.me >= 0) S.info.lk[S.me] = l; net.send({ t: 'sbR', to: net.hostId, l, w: ready ? 0 : 1 }); },
+    heard(p, q) { const l = tidyLook(q.l) || (q.w ? 0 : [1, 0]); if (!l || !WHO.includes(charOf(p))) return; H.set(p, { c: charOf(p), l }); const s = S.host && S.N && S.info && S.info.lk ? S.N.seats.indexOf(p) : -1; if (s >= 0 && String(S.info.lk[s]) !== String(l)) { S.info.lk[s] = l; due = due || performance.now() + 250; } },
+    // before a match is made: everybody's asked what they're in, and given a moment to say, so only what's wanted is got
+    async wait(info) { up = ''; L.flips = 0; L.news = ''; if (!S.room) return; if (!S.host) L.tell(); const t = performance.now(); while (S.info === info && info.lk && S.N && S.N.seats.some((p, s) => p && !info.lk[s]) && performance.now() - t < 900) await new Promise(r => setTimeout(r, 40)); },
+    // (every frame: the host passes on what it's heard; anybody whose match isn't in what it should be makes it again)
+    tick() { if (due && performance.now() > due) { due = 0; if (S.host && S.N) S.N.tellAll(); } if (S.room && up && S.info && S.match && sig() !== up) S.again(); },
+    full(won, best) { const m = S.match, c = m.cars[S.me]; if (!c) return; const B = S.room && !S.host && S.N ? S.N.book : null, t = (B && B[c.slot]) || c.st, r = finish({ who: c.id, won, best, goals: t.goals, saves: t.saves, demos: t.demos, assists: t.assists, flips: L.flips, mode: S.info.opts.mode }); L.news = r.length ? strip(r) : ''; } };
+  return L; }
+
+// ---- THE LOBBY'S PAGE of it: whoever you're looking at in the LOCKER, their cars, and the trails and balls
+let HOLD = null, tab = 'car', of = '', say = ''; const TABS = [['car', (w) => nm(w) + '\'S CARS'], ['trail', () => 'TRAILS'], ['ball', () => 'BALLS']];
+export function ahead() { if (!HOLD) HOLD = WHO.map(id => { const i = new Image(); i.src = `./assets/salad/${id}.webp?v=${MADE['p_' + id] || 0}`; return i; }); return Promise.all([packIn(), lockCss()]); }
+export async function show(box, kit) {
+  const who = CARS[kit.who] ? kit.who : 'ronnie'; if (of !== who) { of = who; tab = 'car'; say = ''; } await ahead(); if (!box.isConnected) return; box.className = 'lkp' + (kit.wide ? ' wide' : '');
+  const draw = (top) => { const g = box.querySelector('.lkg'), y = g && !top ? g.scrollTop : 0; box.innerHTML = `<div class="lks">${TABS.map(([k, t]) => `<button type="button" class="${k === tab ? 'on' : ''}" aria-pressed="${k === tab}" data-lk="tab:${k}">${t(who)}</button>`).join('')}</div><div class="lkg ${{ car: 'big', ball: 'b2' }[tab] || ''}">${tiles(tab, who, 'data-lk')}</div><p class="lky" role="status">${esc(say || many(tab, who) + HINT[tab])}</p>`; box.querySelector('.lkg').scrollTop = y; };
+  box.onclick = (e) => { const b = e.target.closest('[data-lk]'); if (!b) return; const [n, v] = b.dataset.lk.split(':'); if (n === 'tab') { tab = v; say = ''; draw(true); return; } const r = tap({ drive: 'car', tr: 'trail', bl: 'ball' }[n], v); say = r === true ? '' : r; draw(); }; draw(true); }

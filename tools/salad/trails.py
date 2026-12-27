@@ -58,9 +58,9 @@ def t_skull(d, im): d.rounded_rectangle((20 * S, 38 * S, 44 * S, 58 * S), 5 * S,
 def t_pizza(d, im): poly(d, [(6, 14), (58, 14), (32, 61)], (255, 206, 84), (190, 116, 30), 3); d.line((8 * S, 13 * S, 56 * S, 13 * S), fill=(206, 134, 50, O), width=10 * S); [dot(d, x, y, 5.5, (214, 40, 30), o=(150, 20, 14)) for x, y in ((22, 25), (42, 24), (32, 40))]; [dot(d, x, y, 2, (60, 140, 40)) for x, y in ((32, 28), (27, 35), (38, 33))]
 def t_crown(d, im): poly(d, [(8, 50), (5, 18), (20, 32), (32, 10), (44, 32), (59, 18), (56, 50)], (255, 206, 50), (186, 120, 10), 3); d.rectangle((9 * S, 47 * S, 55 * S, 55 * S), fill=(240, 170, 30, O)); [dot(d, x, y, 4, (255, 236, 150)) for x, y in ((5, 17), (32, 9), (59, 17))]; [dot(d, x, 51, 3, c) for x, c in ((18, (230, 40, 60)), (32, (60, 150, 255)), (46, (230, 40, 60)))]
 ONE = (t_smoke, t_chilli, t_petal, t_gold, t_heart, t_froth, t_dust, t_like, t_note, t_clover, t_fizz, t_bubble, t_flame, t_spark, t_hair, t_slime); TWO = (t_confetti, t_chips, t_popcorn, t_feather, t_snow, t_star, t_leaf, t_ghost, t_duck, t_bolt, t_cash, t_lettuce, t_doughnut, t_skull, t_pizza, t_crown)
-# a menu's picture of one: a dozen or so of them blowing back from a pipe, small and new by it, bigger as they go
+# a menu's picture of one: a few of them blowing back from a pipe, small and new by it, and one close to, so it's plain what it is at 40 px
 def menu(im, k):
-    W = 192; out = Image.new('RGBA', (W * S, W * S), (0, 0, 0, 0)); r = random.Random(k * 7 + 3); L = [(150, 142, 0.34), (128, 120, 0.42), (140, 96, 0.36), (104, 134, 0.5), (106, 88, 0.52), (76, 112, 0.62), (124, 60, 0.42), (80, 62, 0.66), (44, 84, 0.78), (48, 136, 0.62), (52, 38, 0.74)]
+    W = 192; out = Image.new('RGBA', (W * S, W * S), (0, 0, 0, 0)); r = random.Random(k * 7 + 3); L = [(166, 160, 0.34), (140, 134, 0.5), (158, 88, 0.62), (100, 158, 0.66), (128, 36, 0.62), (36, 142, 0.72), (74, 76, 1.62)]
     for x, y, s in L: q = im.resize((int(64 * S * s * 1.2),) * 2, Image.LANCZOS); q = q if k in UP else q.rotate(r.uniform(-60, 60), Image.BICUBIC, expand=True); out.alpha_composite(q, (max(0, int(x * S - q.width / 2)), max(0, int(y * S - q.height / 2))))
     return out.resize((W, W), Image.LANCZOS)
 UP = {4, 7, 8, 11, 23, 24, 25, 29, 31}
