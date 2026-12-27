@@ -98,6 +98,11 @@ export async function startGame(page, { place = 'pub', mode = 'roam', dev = fals
   await page.waitForTimeout(1500);
 }
 export const sleep = (t) => new Promise(r => setTimeout(r, t));
+// another size, and the page has caught up with it: the window, the page inside it, its own resize, and two pictures drawn since. (A fixed wait wasn't enough on a slow machine: things were measured where the last size had left them)
+export async function sized(p, w, h) {
+  await p.setViewportSize({ width: w, height: h }); await p.waitForFunction(([w, h]) => innerWidth === w && innerHeight === h && document.documentElement.clientWidth === w, [w, h], { timeout: 6000, polling: 30 }).catch(() => {});
+  const two = () => p.evaluate(() => new Promise(r => { const t = setTimeout(r, 3000); requestAnimationFrame(() => requestAnimationFrame(() => { clearTimeout(t); r(); })); })); await two(); await p.evaluate(() => { dispatchEvent(new Event('resize')); }); await two();
+}
 // little assertion helper: collects failures instead of stopping at the first
 export function checker(name) { const fails = []; return { ok(cond, msg) { if (!cond) { fails.push(msg); if (process.env.SAY) console.log('   x ' + msg); } }, fails, name }; }      // (SAY=1: said as it happens, for a run that's cut off)
 
