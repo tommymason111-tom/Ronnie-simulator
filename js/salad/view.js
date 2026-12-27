@@ -2,6 +2,7 @@
 // the replays. The cars' own shapes are js/salad/cars.js, the place is js/levels/bowl.js. Nothing's made here while it's being played.
 import * as THREE from 'three';
 import * as CARS_ from './cars.js';
+import { ball } from './balls.js';
 import { shown } from './net.js';
 import { BOWL, room, out } from './sim.js';
 import { Aura } from './aura.js';
@@ -43,7 +44,7 @@ class Tape {
 
 export class View {
   constructor(g) {
-    this.g = g; this.scene = g.scene; this.root = new THREE.Group(); this.root.name = 'salad'; this.scene.add(this.root); this.cars = new Array(10).fill(null); this.ball = CARS_.ball(); this.root.add(this.ball.obj); this.names = new Names(); this.root.add(this.names.mesh); this.fx = CARS_.trail; this.root.add(this.fx.obj); this.wk = wreck; this.root.add(wreck.obj); this.wr = null; this.rk = 0; this.au = new Aura(); this.root.add(this.au.obj);
+    this.g = g; this.scene = g.scene; this.root = new THREE.Group(); this.root.name = 'salad'; this.scene.add(this.root); this.cars = new Array(10).fill(null); this.ball = ball(); this.root.add(this.ball.obj); this.names = new Names(); this.root.add(this.names.mesh); this.fx = CARS_.trail; this.root.add(this.fx.obj); this.wk = wreck; this.root.add(wreck.obj); this.wr = null; this.rk = 0; this.au = new Aura(); this.root.add(this.au.obj);
     this.p = new THREE.Vector3(); this.q = new THREE.Quaternion(); this.sh = Array.from({ length: 10 }, () => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, q: [0, 0, 0, 1], steer: 0, on: true, burn: false, slip: 0, sup: false, out: 0, flip: -1 })); this.sb = { x: 0, y: 1, z: 0, vx: 0, vy: 0, vz: 0, q: [0, 0, 0, 1] }; this.tape = new Tape(); this.play = { ball: { x: 0, y: 0, z: 0, q: [0, 0, 0, 1] }, cars: Array.from({ length: 10 }, () => ({ q: [0, 0, 0, 1], f: [0, 0, 1], slip: 0, flip: -1, out: 1 })) }; this.rep = null;
     this.last = { x: 0, y: 1, z: 0 }; this.dir = new THREE.Vector3(0, 0, -1); this.pos = new THREE.Vector3(0, 6, 20); this.look = 0; this.pitch = -0.2; this.yaw = PI; this.fresh = true; this.shake = 0; this.pz = 0; this.tilt = 0; this.wall = this.wx = this.wz = 0; this.back = 0; this.lx = this.ly = 0; this.sw = 1; this.was = null; this.fov = 90; this.arrow = 0; this.pt = 0;
   }
