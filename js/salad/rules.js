@@ -1,4 +1,4 @@
-// ROCKET SALAD: THE MODES AND THE SILLY RULES (docs/salad.md). Plain numbers, no imports: the match (sim.js) reads them, so do the garage (hud.js) and a room (index.js).
+// ROCKET LEAGUE: THE MODES AND THE SILLY RULES (docs/salad.md). Plain numbers, no imports: the match (sim.js) reads them, so do the garage (hud.js) and a room (index.js).
 // The owner, 2026-12-27: "a few modes ... normal mode, heat seaker and power up mode" and "a custom game with silly match rules make there be lots of options".
 //   RULES   one line each: key, what it's called, what you can pick [value, name] (the first is as normal), what it says about it
 //   play({ mode, rules })   what the match goes by, all of it filled in and safe: play().ball, .bounce ...

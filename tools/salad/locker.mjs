@@ -1,4 +1,4 @@
-// ROCKET SALAD's locker, looked at and photographed: node tools/salad/locker.mjs <what>     (tests/ needs its npm ci; OUT=<folder>, or here)
+// ROCKET LEAGUE's locker, looked at and photographed: node tools/salad/locker.mjs <what>     (tests/ needs its npm ci; OUT=<folder>, or here)
 //   balls     all ten close to, then at 12 and 25 m on the grass with the bowl round them (balls.png, balls12.png, balls25.png)
 //   ballpics  their pictures for the menus, into assets/salad/pics.bin (pack.mjs)
 import fs from 'fs'; import path from 'path'; import { launch, newPage } from '../../tests/lib/game.mjs';

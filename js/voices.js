@@ -35,7 +35,7 @@ const ready = fetch('./assets/voices/manifest.json', { cache: 'no-cache' }).then
 const has = (who, h) => !!(MAN[who] && MAN[who].lines && MAN[who].lines.includes(h));
 const clipURL = (who, h) => `./assets/voices/${who}/${h}.mp3?v=${(MAN[who] && MAN[who].v) || 1}`;
 // (5-a-side's commentary, 1 MB of it, isn't fetched with the rest: only when somebody goes in (js/fives/index.js))
-const saladLines = () => new Set(Object.values(SALAD).flat().map(t => lineHash(cleanLine(t))));      // (ROCKET SALAD's few, the same way)
+const saladLines = () => new Set(Object.values(SALAD).flat().map(t => lineHash(cleanLine(t))));      // (ROCKET LEAGUE's few, the same way)
 const fivesLines = () => new Set(Object.values(FIVES).flat().map(t => lineHash(cleanLine(t))));
 export const fetchSalad = () => ready.then(() => after('the people')).then(() => { const L = saladLines(); fetchAll(((MAN.narrator && MAN.narrator.lines) || []).filter(h => L.has(h)).map(h => ['narrator', h])); });
 export const fetchFives = () => ready.then(() => after('the people')).then(() => { const L = fivesLines(); fetchAll(((MAN.narrator && MAN.narrator.lines) || []).filter(h => L.has(h)).map(h => ['narrator', h])); });

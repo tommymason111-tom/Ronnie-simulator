@@ -1,4 +1,4 @@
-// ROCKET SALAD: POWER-UPS (docs/salad.md). Everybody gets one every ten seconds or so, theirs till they use it. What each does to the match (sim.js); no three.js, no page.
+// ROCKET LEAGUE: POWER-UPS (docs/salad.md). Everybody gets one every ten seconds or so, theirs till they use it. What each does to the match (sim.js); no three.js, no page.
 //   POWER[n]   { name, line }: what c.pw is.   tick(m, inputs): 60 times a second: gives them out, and uses them.   does(m, h): every tick: the ones that go on for a bit
 // c.pw what they've got (0: nothing), c.nx s till the next, c.ef what's happening to them (4 toffee, 5 magnet, 7 big dinner, 9 buttered) and c.et s left of it
 import { axes, CAR, room } from './sim.js';

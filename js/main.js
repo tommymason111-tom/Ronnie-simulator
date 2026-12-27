@@ -172,7 +172,7 @@ const FIRST_FOOD = ['burger', 'pizza', 'doughnut', 'can', 'burger', 'doughnut', 
 // THE PLACE IS KEPT FROM ONE GAME TO THE NEXT (the owner, 25 Dec: "everything to happen instantly within 2.5 seconds"). Leaving a game ends it exactly as ever: its people, food, modes, sound,
 // timers and hooks all go, and what it left in the place comes out again (js/madeplace.js putBack: the place is put back piece by piece as it was the moment it was made). The place itself stays,
 // and PLAY in the same place walks straight back in. The making of it (makePlace, below runGame) was most of the wait. ONE at most; let go of when somewhere else is played, after KEEP_MS, when the
-// page has been away for half a minute, when memory's short or the graphics have gone. Not for 5-A-SIDE, ROCKET SALAD, the developer's rooms or a headset: those load as they always did, and so
+// page has been away for half a minute, when memory's short or the graphics have gone. Not for 5-A-SIDE, ROCKET LEAGUE, the developer's rooms or a headset: those load as they always did, and so
 // does anything this can't take on. window.__keepPlace = false: never (tests, a before-and-after); true: in developer mode too
 const KEEPS = new Set(['pub', 'shop', 'garden', 'bedroom', 'restaurant']), KEEP_MS = 240000; let KEPT = null, keptT = 0, heapT = 0, awayAt = 0;
 const developing = () => { try { return !!window.__fakes || !!sessionStorage.getItem('rs_fakes') || (sessionStorage.getItem('rs_dev') === '1' && window.__keepPlace !== true); } catch (e) { return false; } };
@@ -207,7 +207,7 @@ async function runGame(SEL) {
 const kept = takePlace(SEL);
 nobodyFirst();      // (the title's Ronnie, half made: nothing of the game's waits for him, breath.js)
 // (5-A-SIDE: its code comes in while the people do, and none of the food, the plan of the place or the rest of a normal game is made for it)
-// (ROCKET SALAD, js/salad/index.js, is held and treated just as 5-A-SIDE is: a match with its own cars or people, camera and page. MATCH: whose files)
+// (ROCKET LEAGUE, js/salad/index.js, is held and treated just as 5-A-SIDE is: a match with its own cars or people, camera and page. MATCH: whose files)
 const saladOn = SEL.mode === 'salad' || SEL.place === 'bowl', MATCH = saladOn ? './salad/index.js' : './fives/index.js', fivesOn = saladOn || SEL.mode === 'fives' || SEL.place === 'cage'; let FIVES = null;
 const R0 = window.ronnieMP && window.ronnieMP.net, folk = whoFor(saladOn ? 'salad' : fivesOn ? 'fives' : SEL.mode, SEL.place, { me: (R0 && R0.char) || (window.ronnieMP && window.ronnieMP.char().id) || 'ronnie', room: R0 && R0.connected ? [...R0.players.values()].map(p => p.char).filter(Boolean) : [] }), t0Folk = performance.now();
 let firstFood = null; const theirs = goFirst('this game', 20000), quiet = goFirst('the people', 90000); sooner([...folk.now, ...folk.then].map(urlOf)); FOLK.small = null;
@@ -1602,7 +1602,7 @@ window.__gameBack = () => {
 document.getElementById('pause').addEventListener('click', (e) => { if (performance.now() - (window.__menuOpenAt || 0) < 450) { e.stopPropagation(); e.preventDefault(); } }, true);
 document.getElementById('pause-controls').addEventListener('click', () => {
   const touchy = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || 'ontouchstart' in window;
-  document.querySelectorAll('#pause .clist').forEach(l => l.classList.toggle('on', l.dataset.d === (renderer.xr.isPresenting ? 'vr' : director.fives ? (saladOn ? 'sb' : 'fv') + (director.fives.padB ? 'pad' : touchy ? 'touch' : 'pc') : touchy ? 'touch' : 'pc')));      // (5-A-SIDE's buttons are its own, and ROCKET SALAD's)
+  document.querySelectorAll('#pause .clist').forEach(l => l.classList.toggle('on', l.dataset.d === (renderer.xr.isPresenting ? 'vr' : director.fives ? (saladOn ? 'sb' : 'fv') + (director.fives.padB ? 'pad' : touchy ? 'touch' : 'pc') : touchy ? 'touch' : 'pc')));      // (5-A-SIDE's buttons are its own, and ROCKET LEAGUE's)
   if (pauseEl.classList.contains('show-set')) { pauseEl.dataset.from = 'set'; pauseEl.classList.remove('show-set'); }
   pauseEl.classList.add('show-ctrls');
 });
@@ -1624,7 +1624,7 @@ const PAUSE_MODES = {
   imposter2: ['\uE019', 'IMPOSTER · 2 IMPOSTERS', 'Multiplayer: two imposters among you (7+ players)'],
   boss: ['\uE022', 'BOSS FIGHT', 'A giant mate: eat to power up, throw food to bring them down'],      // (BOSS FIGHT)
   fives: ['\uE08E', '5-A-SIDE', 'Five a side in the cage: pass, shoot, nutmeg, eat a pie'],      // (5-A-SIDE)
-  salad: ['\uE08D', 'ROCKET SALAD', 'Car football in a salad bowl: boost, jump, score'],      // (ROCKET SALAD)
+  salad: ['\uE08D', 'ROCKET LEAGUE', 'Car football in a salad bowl: boost, jump, score'],      // (ROCKET LEAGUE)
   prophunt: ['\uE01C', 'PROP HUNT', 'Multiplayer: hide as a keg, a bin, a gnome... seekers find them'],      // (PROP HUNT)
   snd: ['\uE026', 'SEARCH & DESTROY', 'Multiplayer: two teams, one bomb: buy a gun, plant or defuse the bomb'],      // (SEARCH AND DESTROY)
 };
@@ -3045,7 +3045,7 @@ if (GAME.pending) { const [to, o] = GAME.pending; GAME.pending = null; exitGame(
 // ---------------- THE PLACE, MADE: everything the game's played in, before anybody or anything of the game is put in it. One can be kept from one game to the next (keepPlace, above runGame)
 const BUILD = { bedroom: buildRoom, pub: buildPub, shop: buildSupermarket, restaurant: buildRestaurant, garden: buildGarden, grid: buildGrid,
   cage: (s) => import('./levels/cage.js').then(m => m.buildCage(s)).catch(e => { console.warn('cage', e && e.message); return buildGrid(s); }),      // (5-A-SIDE's cage: fetched only by a game that's in it)
-  bowl: (s) => import('./levels/bowl.js').then(m => m.buildBowl(s, m.first(window.ronnieMP && window.ronnieMP.net && window.ronnieMP.net.connected ? roomNum('sbar') : -1))).catch(e => { console.warn('bowl', e && e.message); return buildGrid(s); }) };      // (ROCKET SALAD's bowl: the same)
+  bowl: (s) => import('./levels/bowl.js').then(m => m.buildBowl(s, m.first(window.ronnieMP && window.ronnieMP.net && window.ronnieMP.net.connected ? roomNum('sbar') : -1))).catch(e => { console.warn('bowl', e && e.message); return buildGrid(s); }) };      // (ROCKET LEAGUE's bowl: the same)
 async function makePlace(place) {
 const t0 = performance.now(), scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9db7ff);

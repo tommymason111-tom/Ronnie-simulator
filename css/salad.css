@@ -1,4 +1,4 @@
-/* ROCKET SALAD (js/salad/hud.js): what isn't already 5-a-side's (css/fives.css, the same #fv). Fetched with the mode (loadCss) */
+/* ROCKET LEAGUE (js/salad/hud.js): what isn't already 5-a-side's (css/fives.css, the same #fv). Fetched with the mode (loadCss) */
 #fv.sb .fv-btns { width: calc(var(--u) * 2.95 + 8px); height: calc(var(--u) * 2.35 + 8px); }
 #fv.sb .fv-b { --sz: calc(var(--u) * .92); width: var(--sz); height: var(--sz); }
 #fv.sb .fv-b.jump { --sz: calc(var(--u) * 1.32); right: 0; bottom: 0; background: linear-gradient(#46b45a, #1d6d3b) padding-box, var(--edge) border-box; }

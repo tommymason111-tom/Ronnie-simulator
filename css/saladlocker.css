@@ -1,4 +1,4 @@
-/* ROCKET SALAD's LOCKER (js/salad/locker.js, docs/salad.md): in the garage (#fv.sb, with css/salad.css) and on the lobby's own page of it (#lob-cars) */
+/* ROCKET LEAGUE's LOCKER (js/salad/locker.js, docs/salad.md): in the garage (#fv.sb, with css/salad.css) and on the lobby's own page of it (#lob-cars) */
 .lkk { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: 1.5em; height: 1.5em; border-radius: 50%; display: grid; place-items: center; background: rgba(6, 8, 32, .86); color: #ffd45a; box-shadow: 0 0 0 1.5px rgba(255, 212, 90, .7); pointer-events: none; } .lkk svg { width: 1em; height: 1em; display: block; }
 .lk > .pc img, .lkd .pc img { filter: grayscale(.55) brightness(.62); }
 

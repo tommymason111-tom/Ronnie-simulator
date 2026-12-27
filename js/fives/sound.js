@@ -38,7 +38,7 @@ export const MAKE = {
   murmur: () => { const F = 0.6, L = 5, a = crowd(L + F, [[310, 2.4, 0.8], [620, 3, 0.5], [1250, 4, 0.18]], (t) => 0.5 + 0.12 * sin(t * 2.1) + 0.1 * sin(t * 4.7 + 1)), n = Math.floor(L * R), f = Math.floor(F * R), o = a.slice(0, n); for (let i = 0; i < f; i++) { const k = i / f; o[i] = a[i] * k + a[min(n + i, a.length - 1)] * (1 - k); } return o; },
 };
 // (one sample that isn't a number, and the filter and limiter everything goes through give nothing but that from then on: the whole game's silent till the page is loaded again. The murmur's last one was read from
-// past its end, and there was no sound in 5-A-SIDE or ROCKET SALAD, or after either, the owner 2026-12-26: tests/matchsound.test.mjs)
+// past its end, and there was no sound in 5-A-SIDE or ROCKET LEAGUE, or after either, the owner 2026-12-26: tests/matchsound.test.mjs)
 export const sound = (d) => { for (let i = 0; i < d.length; i++) if (!(d[i] > -9 && d[i] < 9)) d[i] = 0; return d; };
 const KEYS = Object.keys(MAKE); let B = {}, of = null;
 export function makeSounds() {

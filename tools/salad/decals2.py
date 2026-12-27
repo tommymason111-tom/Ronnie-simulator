@@ -1,4 +1,4 @@
-"""ROCKET SALAD: everything written or patterned on everybody's 2nd, 3rd and 4th cars, on a sheet of its own (assets/salad/decals2.webp), so the first cars stay as they were baked and a match with none of
+"""ROCKET LEAGUE: everything written or patterned on everybody's 2nd, 3rd and 4th cars, on a sheet of its own (assets/salad/decals2.webp), so the first cars stay as they were baked and a match with none of
 these in it never gets it.   python3 tools/salad/decals2.py   Where each is: decals2.json (tools/salad/garage.mjs sheet(2))"""
 from pics import *
 O = 255; L = []; WHITE, INK, RED, GOLD, CREAM = (255, 255, 255, O), (22, 22, 26, O), (206, 30, 36, O), (240, 180, 40, O), (255, 246, 226, O)

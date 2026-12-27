@@ -1,4 +1,4 @@
-// THE SALAD BOWL's pictures (ROCKET SALAD), in the others' style, made just as the cage's are (tools/home/cage.mjs): m_salad.webp (the game's card), tn_bowl
+// THE SALAD BOWL's pictures (ROCKET LEAGUE), in the others' style, made just as the cage's are (tools/home/cage.mjs): m_salad.webp (the game's card), tn_bowl
 // (the town map), st_, wd_, hi_, hw_bowl (the lobby's ground) and ld_, lw_bowl (the loading screen) into assets/home; with `cards`: bowl_w, _t, _x and _s into
 // assets/ink/cards. Drawn here at the match's own sizes: the glass, what's stood round it, the goal, and the squad in their own cars, from 2.7 m behind Ronnie's
 //   node tools/home/bowl.mjs [cards]

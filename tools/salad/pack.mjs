@@ -1,4 +1,4 @@
-// ROCKET SALAD's locker pictures, all in one file: assets/salad/pics.bin (js/salad/pics.js opens it). A picture's a webp just as it was made: 'ronnie2' a car, 'b_beach' a ball, 't_snow' a trail
+// ROCKET LEAGUE's locker pictures, all in one file: assets/salad/pics.bin (js/salad/pics.js opens it). A picture's a webp just as it was made: 'ronnie2' a car, 'b_beach' a ball, 't_snow' a trail
 //   repack({ name: Buffer, ... })   these put in, or over what was there; the rest stays as it was. (null: taken out)
 import fs from 'fs'; import crypto from 'crypto'; import path from 'path'; import { fileURLToPath } from 'url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), FILE = ROOT + '/assets/salad/pics.bin', JS = ROOT + '/js/salad/pics.js';

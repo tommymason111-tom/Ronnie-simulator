@@ -1,4 +1,4 @@
-// ROCKET SALAD: EVERYBODY'S CARS (docs/salad.md; who has what: data.js CARS). Each one's made ahead, its driver sat in it and the light baked on
+// ROCKET LEAGUE: EVERYBODY'S CARS (docs/salad.md; who has what: data.js CARS). Each one's made ahead, its driver sat in it and the light baked on
 // (tools/salad/cars.mjs -> assets/salad/<id>.car), and moves on the chip: wheels, a turning doner, a flapping lid, hair in the wind. Two draws a car: itself, and what
 // shines or is seen through (the glass, the flames, the glow under it).
 //   await prefetch(ids)          their files. Before make(), or it's made of nothing

@@ -1,4 +1,4 @@
-// WHERE ROCKET SALAD'S DRIVEN (docs/salad.md): THE SALAD BOWL, the glass bowl by the estuary, and two more just its shape (js/levels/arenas.js has how they look):
+// WHERE ROCKET LEAGUE'S DRIVEN (docs/salad.md): THE SALAD BOWL, the glass bowl by the estuary, and two more just its shape (js/levels/arenas.js has how they look):
 // THE OYSTERFLEET's car park and WATERSIDE's field. Nothing's built here: every shape and the light on it was made ahead (tools/salad/bowl.mjs -> assets/salad
 // shell.bin, what you drive on, and bowl.bin, oyster.bin, waterside.bin, what's round it; the pictures, tools/salad/atlas.py and arenas.py), and what you drive on
 // was felt out of js/salad/sim.js's own room(), so what's seen is what's hit. Entering it is four small files put on the graphics chip, a piece a turn. No shadow lights.

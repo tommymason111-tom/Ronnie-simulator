@@ -1,4 +1,4 @@
-// ROCKET SALAD: SOMEBODY'S BEEN WRITTEN OFF (the owner, 2026-12-25: "more impressive ... you don't really see anything"): a flash, a ring along the ground, a ball of fire,
+// ROCKET LEAGUE: SOMEBODY'S BEEN WRITTEN OFF (the owner, 2026-12-25: "more impressive ... you don't really see anything"): a flash, a ring along the ground, a ball of fire,
 // sparks, smoke, and the car in bits: its wheels, doors, bonnet and bumpers in its own two colours, bouncing about till they're gone. It's thrown on the way whoever hit it was
 // going, so it goes off in front of them, not behind. Everything's worked out on the graphics chip from when and where it started: two draws while there's one about, none otherwise
 //   scene.add(wreck.obj) once;  wreck.go(id, side, x, y, z, vx, vy, vz)  (the last three: how fast whoever did it was going);  wreck.update(dt) each frame;  wreck.dispose()

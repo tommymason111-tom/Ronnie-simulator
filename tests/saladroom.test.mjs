@@ -1,4 +1,4 @@
-// ROCKET SALAD IN A ROOM, for real: two pages in one room on a local room server. The host's room options are used, both land in the same match on opposite sides in
+// ROCKET LEAGUE IN A ROOM, for real: two pages in one room on a local room server. The host's room options are used, both land in the same match on opposite sides in
 // their own cars, the joiner's stick drives the joiner's car on the host's screen, both agree on the score, the clock and (near enough) the ball, a goal's a goal on
 // both, somebody who comes in late gets a car and somebody who goes gives it back, rubbish does nothing. Then the host leaves: the joiner takes it over from the same score. SHOTS=dir
 import { launch, newPage, sleep, checker } from './lib/game.mjs'; import { startRoomHost } from './lib/roomhost.mjs'; import { ev, openMenu, hostRoom, joinRoom, readyUp, pickGame, tapIn, freeRun } from './lib/room.mjs';

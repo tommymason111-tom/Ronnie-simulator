@@ -1,4 +1,4 @@
-// ROCKET SALAD: SLIDE IN THE AIR (docs/salad.md). It turns the car over, slowly (the owner, 2026-12-27: "the slide mid air should be slowly to spin your car round"; it went round in half a second
+// ROCKET LEAGUE: SLIDE IN THE AIR (docs/salad.md). It turns the car over, slowly (the owner, 2026-12-27: "the slide mid air should be slowly to spin your car round"; it went round in half a second
 // before), and puts it back on its wheels in time to land. No page and no three.js, so a test can run it (tests/saladspin.test.mjs). All it does is what's pressed (I.spin, and I.x how fast, a share
 // of sim.js WHIZ), so a room needs nothing for it.
 //   With time to get right round at an easy pace, a tap or a hold is once round, and held it goes again if there's time for another. Without it (a little hop), it leans over for as long as it's held,

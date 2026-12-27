@@ -1,4 +1,4 @@
-// ROCKET SALAD: THE MATCH (docs/salad.md has the contract). The bowl, the ball, ten cars, boost, goals, the clock. Plain JavaScript: no three.js, no
+// ROCKET LEAGUE: THE MATCH (docs/salad.md has the contract). The bowl, the ball, ten cars, boost, goals, the clock. Plain JavaScript: no three.js, no
 // page, no clock of its own, its own random numbers: it runs in Node (tests/saladsim.test.mjs). Metres and seconds, y up; x across, z along. Side 0
 // attacks -z, side 1 +z. A car's own axes: +z its nose, +y its roof, -x its right. The bots are js/salad/bots.js
 //

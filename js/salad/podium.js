@@ -1,4 +1,4 @@
-// ROCKET SALAD: THE WINNERS' PODIUM (docs/salad.md; the owner, 2026-12-27: "I want the winners podium after the game"). Three slices of cucumber on the centre spot: the winners' cars
+// ROCKET LEAGUE: THE WINNERS' PODIUM (docs/salad.md; the owner, 2026-12-27: "I want the winners podium after the game"). Three slices of cucumber on the centre spot: the winners' cars
 // drop on to them, third, second, first, a golden salad bowl comes down over the best of them, and it rains bits. The rest of the winners drive round it. Made with the view, hidden till
 // it's wanted (so nothing's compiled at the whistle); four draws and one small picture.   new Podium(root): { on, t, start(view, slots, side), update(dt, view, cam) -> what's just happened, stop() }
 import * as THREE from 'three';

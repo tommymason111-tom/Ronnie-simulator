@@ -1,4 +1,4 @@
-// A LOOK AT ROCKET SALAD's bowl and cars, without the game round them: node tools/salad/look.mjs <what> [...]   (tests/ needs its npm ci; the pictures go to OUT, or here)
+// A LOOK AT ROCKET LEAGUE's bowl and cars, without the game round them: node tools/salad/look.mjs <what> [...]   (tests/ needs its npm ci; the pictures go to OUT, or here)
 //   bowl      from a car on an upright phone, from above, a goal going in, the ball close to; and what it costs
 //             (or some of: car blue wall goal goal0.2 ... goal2 (that long after) ball far glass above roof drive0 ... drive9: from behind one of them;
 //             kick kick1 near near1 side side1 mouth mouth1 corner high: from the game's own chase camera, the 1s facing the other way). ARENA=oyster or waterside for another arena, WIDE=1 for the phone on its side

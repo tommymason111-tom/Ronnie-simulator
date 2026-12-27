@@ -1,4 +1,4 @@
-// ROCKET SALAD, the match itself (docs/salad.md): no page, no graphics. SB=real,drive,play,room,snap,bots,modes (all of them)
+// ROCKET LEAGUE, the match itself (docs/salad.md): no page, no graphics. SB=real,drive,play,room,snap,bots,modes (all of them)
 import { checker } from './lib/game.mjs';
 import { Match, BOWL, CAR, DRIVE, room } from '../js/salad/sim.js';
 import { CARS, PADS, LEVELS, bend } from '../js/salad/data.js';

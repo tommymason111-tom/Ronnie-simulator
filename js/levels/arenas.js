@@ -1,4 +1,4 @@
-// THE OYSTERFLEET'S CAR PARK and WATERSIDE'S FIELD: how ROCKET SALAD's other two arenas look (js/levels/bowl.js puts them up; docs/salad.md ARENAS). The shape's the
+// THE OYSTERFLEET'S CAR PARK and WATERSIDE'S FIELD: how ROCKET LEAGUE's other two arenas look (js/levels/bowl.js puts them up; docs/salad.md ARENAS). The shape's the
 // bowl's own. Here: the floor, the boards round its foot, the glass, everything outside and the sky, each a shader, and the light they're all in (u). What's outside was
 // made ahead (tools/salad/oyster.mjs, waterside.mjs); its bricks, tiles, boards, windows, leaves and water are drawn here, so they're sharp from anywhere and cost no picture.
 // Their floors' pictures (tools/salad/arenas.py) hold three things each: how light a stone or a blade is, a cloudy pattern, and cracks or clods (three()).

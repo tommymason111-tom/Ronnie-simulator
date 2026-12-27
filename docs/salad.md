@@ -1,8 +1,8 @@
-# ROCKET SALAD: car football in THE SALAD BOWL (the owner, 2026-12-25)
+# ROCKET LEAGUE: car football in THE SALAD BOWL (the owner, 2026-12-25)
 
 The owner wanted car football of our own in the game, understood properly and written for this one, with everybody in their own car.
 
-Cars, a giant football, two goals, and a glass bowl you can drive up the sides of. 1 to 5 a side, bots fill the seats, five minutes, next goal wins if it's level. Our own name, art, cars, sounds and code. The sizes, the driving and the camera are the real thing's, 1:1 (the owner, 2026-12-25: "copy this exactly ... the size a 1:1 replica ... physics and gameplay exactly the same"), from what other people have measured and published: see THE NUMBERS.
+Cars, a giant football, two goals, and a glass bowl you can drive up the sides of. 1 to 5 a side, bots fill the seats, five minutes, next goal wins if it's level. Called ROCKET LEAGUE since 2.31.530 (the owner's choice, 2026-12-27; ROCKET SALAD before; the files and the mode's id are still `salad`). The art, lettering, cars, sounds and code are our own: never the real one's logo or anything of theirs. The sizes, the driving and the camera are the real thing's, 1:1 (the owner, 2026-12-25: "copy this exactly ... the size a 1:1 replica ... physics and gameplay exactly the same"), from what other people have measured and published: see THE NUMBERS.
 
 ## Why that game's good, and what of it we keep
 1. **The car does the talking.** No kick button: how hard and where the ball goes is how fast, where and at what angle you hit it. Kept whole.
@@ -85,7 +85,7 @@ On a phone a thumb slid from BOOST on to JUMP presses both. In the air the stick
 
 **Flat out** (`view.js` rk): the picture opens up 13% and the car pulls 0.7 m away, over a second or so, there's a whoosh as it starts, and the trail's twice as thick. **No speed lines**: they were made and the owner turned them down (2026-12-27).
 
-**No jolts** (the owner, 2026-12-27: "the camera seems to jolt quite a lot when you flip", "I don't want the screen to visibly shake so much when the game counts down"): a flip used to push the picture out 7 degrees in one frame, and each number and GO did the same. Now nothing does; the camera follows a spot on a spring behind your car (`view.js` soften), and looking ahead it turns no quicker than 4 rad/s and not at all while you're tumbling. Goals, write-offs and power-ups still push it, over a tenth of a second (`punch`). `tests/saladcam.test.mjs` measures it. The countdown is small, thin and orange (`css/salad.css` k-n, k-go).
+**No jolts** (the owner, 2026-12-27: "the camera seems to jolt quite a lot when you flip", "I don't want the screen to visibly shake so much when the game counts down"): a flip used to push the picture out 7 degrees in one frame, and each number and GO did the same. Now nothing does; the camera follows a spot on a spring behind your car (`view.js` soften), and looking ahead it turns no quicker than 4 rad/s and not at all while you're tumbling. **Nor when you hit the ball** (the same day: "The camera also jolts when you hit the ball too, stop this"; `tests/saladcam.test.mjs` 1c). Ball cam's height was found by three guesses a frame, which within about 2.5 m of the ball never settled, so it went up and down 2 to 4 m from one frame to the next: 166 jolting frames in 90 s of a real match, the worst 452 m/s. Now it's one exact sum; one nearer than `NEAR` counts as that far off along the grass (or it dives over the top of it); the ball it follows is on the same spring as your car; it's turned with a limited push (`turn`, `PUSH`, `SPIN_`); it's let down on to its lowest height and eased through the glass; and a hard hit or a bump doesn't shake it. 5 frames now, the worst 10. Goals, write-offs and power-ups still push it, over a tenth of a second (`punch`). `tests/saladcam.test.mjs` measures it. The countdown is small, thin and orange (`css/salad.css` k-n, k-go).
 
 **GO is go**: a thumb that's already down when the buttons come back (after a replay, or from the wait) is on the stick from there (`hud.js` again). It used to be dead till it was lifted.
 
@@ -168,7 +168,7 @@ Three places to play it (the owner, 2026-12-27: "I want oysterfleet car park as 
 
 No street names, house numbers, number plates, phone numbers or real people's homes, in any of them.
 
-**Picking one**: the pictures on the garage's THE GAME page (`o.arena`, remembered in `rs_salad`; `first()` opens the next game straight in it), or the room option ROCKET SALAD: WHERE (`sbar`; ANY OF THEM: the host picks as it's dealt). It goes with the match (`opts.arena`), and `build()` swaps to it behind the garage or the waiting page. `saladarena` part 4, `saladroom`.
+**Picking one**: the pictures on the garage's THE GAME page (`o.arena`, remembered in `rs_salad`; `first()` opens the next game straight in it), or the room option ROCKET LEAGUE: WHERE (`sbar`; ANY OF THEM: the host picks as it's dealt). It goes with the match (`opts.arena`), and `build()` swaps to it behind the garage or the waiting page. `saladarena` part 4, `saladroom`.
 
 **Using them** (`js/levels/bowl.js`): `ARENAS` (`[{ id, name, pic }]`), `buildBowl(scene, id)`, `bowl.prefetch(id)`, `bowl.arena`, `await bowl.swap(id)` (behind a page that covers the lot; about a second on the test machine, a piece a turn; the old one's shapes and pictures are let go of first, the last asked for wins, true if it's up). The pads, nets, goals going off, scoreboards, ring and mark carry on through a swap.
 

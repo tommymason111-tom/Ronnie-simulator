@@ -1,4 +1,4 @@
-// ROCKET SALAD's facts (docs/salad.md): everybody's car, the pads, the bots' levels, the options. No three.js, no page
+// ROCKET LEAGUE's facts (docs/salad.md): everybody's car, the pads, the bots' levels, the options. No three.js, no page
 
 // everybody's own car: its name, its two colours, its joke, its horn (js/salad/sound.js), its boost trail and what a goal of theirs does (js/salad/fx.js). They all drive the same: it's fair
 export const CARS = {

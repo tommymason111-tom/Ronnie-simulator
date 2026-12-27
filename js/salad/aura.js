@@ -1,4 +1,4 @@
-// ROCKET SALAD: what a power-up looks like (docs/salad.md): a ring of light round a car it's doing something to, and one that goes out across the grass as it's used. One draw for
+// ROCKET LEAGUE: what a power-up looks like (docs/salad.md): a ring of light round a car it's doing something to, and one that goes out across the grass as it's used. One draw for
 // the lot, and none when there's nothing. And the block of ice the ball's in. No textures.   new Aura(): { obj, car(slot, ef, x, y, z), pulse(x, y, z, colour, size), ice(on, x, y, z, r), update(dt), clear(), dispose() }
 import * as THREE from 'three';
 export const TINT = { 1: 0xff8a3c, 2: 0xffd45a, 3: 0x9fe8ff, 4: 0xd9822b, 5: 0xff4d6d, 6: 0xb78bff, 7: 0xff5a2a, 8: 0x9dffb0, 9: 0xffe98a };

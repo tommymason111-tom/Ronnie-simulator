@@ -1,4 +1,4 @@
-// ROCKET SALAD'S LOCKER (js/salad/garage.js what's earned, locker.js the pages, css/saladlocker.css). PARTS= (all of them, unless said):
+// ROCKET LEAGUE'S LOCKER (js/salad/garage.js what's earned, locker.js the pages, css/saladlocker.css). PARTS= (all of them, unless said):
 //   store   no browser: what unlocks what, how far along it says you are, rubbish in the store and out of a room put right, nothing picked that isn't yours, everything on the list reachable
 //   pages   the garage with a locked car looked at, TRAIL, BALL, and full time with something new on it, at every size: nothing touches, nothing's cut, a tap on a locked one says how
 //   match   a car, a trail and a ball picked: it's those in the match, and the only cars' files got are the ones that are in it

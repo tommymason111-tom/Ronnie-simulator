@@ -1,4 +1,4 @@
-// ROCKET SALAD's garage (tools/salad/cars.mjs): what a car's made from. Metres, on the match's own axes: +z its nose, +y its roof, +x its LEFT; 0 is the car's place, 0.19 off the
+// ROCKET LEAGUE's garage (tools/salad/cars.mjs): what a car's made from. Metres, on the match's own axes: +z its nose, +y its roof, +x its LEFT; 0 is the car's place, 0.19 off the
 // floor. Bodywork's drawn to |x| under 0.44, y 0 to 0.4, z -0.5 to 0.74, all round the bottom, and fit() puts that where the match says the car is (js/salad/sim.js CAR: the
 // one box they've all got, and the four spots their wheels stand on)
 import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';

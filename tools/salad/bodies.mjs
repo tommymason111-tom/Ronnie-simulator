@@ -1,4 +1,4 @@
-// ROCKET SALAD: what everybody's 2nd, 3rd and 4th cars share (tools/salad/cars/<who>2.mjs ..4): a kit of quick shapes, and the kinds of body more than one's made from. Every one of them's still its own outline
+// ROCKET LEAGUE: what everybody's 2nd, 3rd and 4th cars share (tools/salad/cars/<who>2.mjs ..4): a kit of quick shapes, and the kinds of body more than one's made from. Every one of them's still its own outline
 import { Car, pic, paint, matt, chrome, steel, gold, dark, black, tint, white, red, amber, side, alloy, PART, FLOOR, heart, onto, lamp } from './garage.mjs';
 import { box, egg, sphere, rod, drum, ring, lathe, drawn, curve, join, cut, both, mirror, moved, grow, outline, slope } from './solid.mjs';
 export { pic, paint, matt, chrome, steel, gold, dark, black, tint, white, red, amber, side, alloy, PART, FLOOR, heart, onto, lamp, box, egg, sphere, rod, drum, ring, lathe, drawn, curve, join, cut, both, mirror, moved, grow, outline, slope };

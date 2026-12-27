@@ -1,4 +1,4 @@
-// ROCKET SALAD: SLIDE IN THE AIR (js/salad/spin.js), in Node, no page: every length of jump, every moment it could be pressed and every length of press. The owner, 2026-12-27: "the slide mid air should
+// ROCKET LEAGUE: SLIDE IN THE AIR (js/salad/spin.js), in Node, no page: every length of jump, every moment it could be pressed and every length of press. The owner, 2026-12-27: "the slide mid air should
 // be slowly to spin your car round". 1. it's never quicker than it's meant to be (a turn took 0.4 to 0.6 s before); 2. off a proper jump it gets right round, once for a tap; held on a big one, more than
 // once; 3. off a little hop it leans and comes back; 4. it's always down on its wheels, whatever was pressed.
 import { Match } from '../js/salad/sim.js';

@@ -15,7 +15,7 @@ const MENUS = [['the lobby', tap('.playbtn'), '#lob .pg.home', 12], ['GAMES', ac
   ['the locker\'s EMOTES', act('emo'), '#lob .mv i', 6], ['MATES', act('tab:room'), '#lob .pubs img', 6], ['PROFILE', act('go:pro'), '#lob .pro img', 6], ['CHANGE CHARACTER', act('ov:chr'), '#lob .pvw img', 15], ['', act('close')], ['the lobby again', act('tab:home'), '#lob .pg.home', 12],
   ['the lobby\'s EMOTE', act('dance'), '#lob .mv i', 12], ['', act('dance')], ['who\'s here', act('ov:lobby'), '#lob .lst', 12], ['', act('close')], ['the MAP', act('town'), '#lob .town', 12],
   // (last: its pictures are 0.9 MB, got after everything else's)
-  ['', act('town')], ['', act('tab:squad')], ['ROCKET SALAD\'s cars', act('go:cars'), '#lob-cars .lkt img', 4]];
+  ['', act('town')], ['', act('tab:squad')], ['ROCKET LEAGUE\'s cars', act('go:cars'), '#lob-cars .lkt img', 4]];
 const CAMOS = [['', tap('.playbtn')], ['', act('tab:squad')], ['GUN CAMOS', act('go:camo'), '#lob-camo .gc-o canvas', 10], ['the next camo', tap('#lob-camo [data-m="1"]'), '#lob-camo .gc-o canvas', 10], ['ONE GUN', tap('#lob-camo [data-o]'), '#lob-camo .gc-t canvas', 8], ['another gun', tap('#lob-camo [data-g]', 2), '#lob-camo .gc-t canvas', 8],
   ['', act('go:scores')], ['TROPHIES', act('board:trophies'), '#lob-lb [class*="tr"]', 6], ['HOW TO PLAY', 'LobbyUI.act.how()', '#start .screen.on[data-s="how"]', 0], ['', "MenuCore.show('title', -1)"], ['FRIENDS', "RSFriends.open('friends')", 'body > .frm, #lob', 1]];
 

@@ -1,4 +1,4 @@
-// What ROCKET SALAD's two other arenas are built out of (tools/salad/oyster.mjs, waterside.mjs; docs/salad.md ARENAS): walls and roofs that know what they're made of,
+// What ROCKET LEAGUE's two other arenas are built out of (tools/salad/oyster.mjs, waterside.mjs; docs/salad.md ARENAS): walls and roofs that know what they're made of,
 // parked cars, trees, folk, the sky. An arena's `dress()` gives bowl.mjs { world, sky, glow }. Metres; the ground outside's at G, so there's something to see over the
 // boards; twice life size, near enough, as the salad's croutons are: a car's as long as a crouton stand's wide. A thing's own front is +z
 import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url'; import { Pile, drawn, join, sphere, egg, col, clamp, lerp, sub, cross, norm } from './solid.mjs'; import { Rays, frame } from '../cage/shapes.mjs'; import { BOWL } from '../../js/salad/sim.js'; import { folks, putter, face, rnd, loop, M } from './dress.mjs';

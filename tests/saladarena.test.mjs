@@ -1,4 +1,4 @@
-// ROCKET SALAD'S ARENAS (js/levels/bowl.js ARENAS, arenas.js, assets/salad/): in a real match with ten cars, on an upright phone, held still:
+// ROCKET LEAGUE'S ARENAS (js/levels/bowl.js ARENAS, arenas.js, assets/salad/): in a real match with ten cars, on an upright phone, held still:
 // 1. salad, the Oysterfleet, Waterside, salad: each goes up with no errors, under 60 draws and 250,000 triangles for the whole frame and no more than the salad bowl's own, with the scoreboard, the nets, a goal going off and the boost
 //    still there; it looks nothing like the last one; and once it's back where it started nothing's been left behind (geometries, textures);
 // 2. asked twice quickly the last one wins, once; asked for one that's not there you keep a bowl; the place left half way and nothing breaks or is left holding anything;

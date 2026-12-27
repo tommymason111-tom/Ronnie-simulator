@@ -1,4 +1,4 @@
-// ROCKET SALAD: THE BALL, ten to pick from (garage.js BALLS says what they're called and how they're earned; docs/salad.md). Every one's the same ball to the match (sim.js):
+// ROCKET LEAGUE: THE BALL, ten to pick from (garage.js BALLS says what they're called and how they're earned; docs/salad.md). Every one's the same ball to the match (sim.js):
 // it's only what's on it. Nothing to fetch: each is worked out on the chip for every pixel, so it's as sharp on the end of your nose as from the other goal, and you can see it spin
 //   const b = ball(kind)    { kind, obj, set(ball), dispose() }       one draw, 1,620 triangles
 import * as THREE from 'three';

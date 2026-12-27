@@ -1,4 +1,4 @@
-// ROCKET SALAD's arenas, made ahead: every shape in the place and the light on it, worked out here once and written to assets/salad, so entering the mode builds
+// ROCKET LEAGUE's arenas, made ahead: every shape in the place and the light on it, worked out here once and written to assets/salad, so entering the mode builds
 // nothing (js/levels/bowl.js puts it on the graphics chip a piece a turn). shell.bin: what you drive on, the goals and the boost, the same in all of them.
 // bowl.bin (THE SALAD BOWL), oyster.bin, waterside.bin: what's round it and the sky over it. After tools/salad/atlas.py and arenas.py:
 //   node tools/salad/bowl.mjs [shell salad oyster waterside]      (all of them if none's named. MESHOPT: solid.mjs)

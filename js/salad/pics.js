@@ -1,4 +1,4 @@
-// ROCKET SALAD's locker pictures (tools/salad/pack.mjs): everybody's 2nd, 3rd and 4th cars, the balls and the trails, one file got once. They stay as they came till one's
+// ROCKET LEAGUE's locker pictures (tools/salad/pack.mjs): everybody's 2nd, 3rd and 4th cars, the balls and the trails, one file got once. They stay as they came till one's
 // on the page, so it's only the few you're looking at that are ever unpacked (a car's 0.5 MB, a ball's or a trail's 0.15)
 //   await packIn()     here, or tried
 //   packed(name)       its address, or ''  ('ronnie2', 'b_beach', 't_snow')

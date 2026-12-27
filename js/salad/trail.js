@@ -1,4 +1,4 @@
-// ROCKET SALAD: what comes out of the back of everybody's car on the boost (data.js CARS[id].trail: chilli, hearts, gold, froth...). One draw for the lot
+// ROCKET LEAGUE: what comes out of the back of everybody's car on the boost (data.js CARS[id].trail: chilli, hearts, gold, froth...). One draw for the lot
 //   scene.add(trail.obj) once;  trail.puff(id, side, x, y, z, vx, vy, vz) as often as you like;  trail.update(dt) each frame;  trail.dispose()
 // (id: one of KIND, or a car, for the one it comes with.) The pictures: assets/salad/trails.webp (tools/salad/trails.py draws them, in KIND's order), handed over by js/salad/cars.js once it's here
 import * as THREE from 'three';

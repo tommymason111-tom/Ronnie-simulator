@@ -1,4 +1,4 @@
-// ROCKET SALAD: everything on the page (docs/salad.md): the score and clock, the stick, BOOST with the tank round it, JUMP, SLIDE
+// ROCKET LEAGUE: everything on the page (docs/salad.md): the score and clock, the stick, BOOST with the tank round it, JUMP, SLIDE
 // and the camera, the words that pop up, the garage and full time. It wears 5-a-side's clothes (css/fives.css: the same #fv, so the page
 // treats the two alike: js/main.js layout) with css/salad.css for what's its own. The page is only written to when something's changed.
 import { loadCss as fivesCss, nameOf, COL } from '../fives/hud.js';
@@ -118,7 +118,7 @@ export function makeHud(o) {
     cap(t, secs = 3) { E.cap.firstChild.textContent = t; E.cap.classList.toggle('on', !!t); clearTimeout(E.cap._o); if (t) E.cap._o = setTimeout(() => E.cap.classList.remove('on'), secs * 1000); },
     // ---- the garage: your car, whose you're having, how many, how good, how long. s: { id, o: { n, level, mins } }
     // (two pages of it: whose car, and how it's played. s.tab)
-    garage(s) { const c = carOf(myCar(s.id)), m = MODES.find(q => q.id === s.o.mode) || MODES[0], n = Object.keys(s.o.rules || {}).length, game = s.tab === 'game'; show('gar', `<div class="hd"><button type="button" class="bk" data-a="back" aria-label="Back">${ic('back')}</button><h1>ROCKET SALAD</h1><span class="bk"></span></div>
+    garage(s) { const c = carOf(myCar(s.id)), m = MODES.find(q => q.id === s.o.mode) || MODES[0], n = Object.keys(s.o.rules || {}).length, game = s.tab === 'game'; show('gar', `<div class="hd"><button type="button" class="bk" data-a="back" aria-label="Back">${ic('back')}</button><h1>ROCKET LEAGUE</h1><span class="bk"></span></div>
 <div class="tb">${[['cars', 'YOUR CAR', c.name], ['game', 'THE GAME', m.name]].map(([k, t, x]) => `<button type="button" class="${(k === 'game') === game ? 'on' : ''}" aria-pressed="${(k === 'game') === game}" data-a="tab:${k}"><b>${t}</b><small>${esc(x)}</small></button>`).join('')}</div>
 ${game ? `<div class="md">${MODES.map(q => `<button type="button" class="mo${q === m ? ' sel' : ''}" aria-pressed="${q === m}" data-a="opt:mode=${q.id}"><b>${q.name}</b><small>${esc(q.id === 'custom' && n ? `${n} silly rule${n > 1 ? 's' : ''} on. Tap to change them` : q.line)}</small></button>`).join('')}</div>
 <div class="ls"><div class="ar">${ARENAS.map(a => `<button type="button" class="at${a.id === s.o.arena ? ' sel' : ''}" aria-pressed="${a.id === s.o.arena}" data-a="opt:arena=${a.id}">${im('@' + a.id)}<b>${a.name.replace(/^THE /, '')}</b></button>`).join('')}</div><div class="rw"><span><b>A SIDE</b></span>${seg('n', [1, 2, 3, 4, 5].map(n => [n, n]), s.o.n)}</div><div class="rw"><span><b>MINUTES</b></span>${seg('mins', [[2, 2], [3, 3], [5, 5]], s.o.mins)}</div><div class="rw"><span><b>THE OTHERS</b></span>${seg('level', LEVELS.map((l, i) => [i, l.name]), s.o.level, 'v')}</div></div>` : `${card(s)}

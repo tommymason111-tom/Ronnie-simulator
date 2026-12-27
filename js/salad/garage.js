@@ -1,4 +1,4 @@
-// ROCKET SALAD's LOCKER, the facts and what you've earned (docs/salad.md): everybody's 2nd, 3rd and 4th cars (the 1st: data.js CARS), 32 trails, ten balls, how each is unlocked, what's
+// ROCKET LEAGUE's LOCKER, the facts and what you've earned (docs/salad.md): everybody's 2nd, 3rd and 4th cars (the 1st: data.js CARS), 32 trails, ten balls, how each is unlocked, what's
 // picked, and all of it kept on the phone. No three.js, no page: the pages are locker.js, the pictures pics.js, the cars' shapes tools/salad/cars/<id>.mjs, the balls balls.js, the trails trail.js
 // A car's only how it looks and sounds: the match (sim.js) is never told
 import { CARS, carOf as first } from './data.js';

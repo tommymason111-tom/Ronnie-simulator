@@ -1,4 +1,4 @@
-// ROCKET SALAD's LOCKER, the pages (docs/salad.md): a person's four cars, the trails and the balls, locked and not. The facts and what's been earned are garage.js's. No three.js in here
+// ROCKET LEAGUE's LOCKER, the pages (docs/salad.md): a person's four cars, the trails and the balls, locked and not. The facts and what's been earned are garage.js's. No three.js in here
 //   card(s), pageOf(kind, who, say)   what the garage shows (hud.js): your car with its four and TRAIL and BALL under it, and the page behind each of those two
 //   locker(S)                         a match's side of it (index.js): what's tapped, who's in what, telling a room, and what a match has unlocked
 //   ahead(), show(box, kit)           the lobby's own page of it (js/lobbyui.js: LOCKER, CARS): got before it's opened, drawn into `box`

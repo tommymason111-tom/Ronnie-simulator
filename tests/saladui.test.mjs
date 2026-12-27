@@ -1,4 +1,4 @@
-// ROCKET SALAD'S SCREENS (js/salad/hud.js, css/salad.css) at every size: the garage, driving (with the words up, the chat, and a controller), a goal, waiting, full
+// ROCKET LEAGUE'S SCREENS (js/salad/hud.js, css/salad.css) at every size: the garage, driving (with the words up, the chat, and a controller), a goal, waiting, full
 // time with five a side. Nothing touches anything else, nothing's cut off or off the screen, and driving, the middle of an upright phone's clear.
 // Then the thumbs, by real touches at 390x844: the stick, a tap of JUMP, BOOST held, and the slide from BOOST on to JUMP that presses both.
 // The big words in the middle (3, 2, 1, GO, a goal, a write-off: the owner wants those there) keep off everything else too, and the count's all there, in order.
