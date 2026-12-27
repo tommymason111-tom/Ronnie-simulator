@@ -1,7 +1,13 @@
-// THE SALAD BOWL: the glass bowl by the estuary where ROCKET SALAD's driven (docs/salad.md). Nothing's built here: every shape and the light on it was made ahead
-// (tools/salad/bowl.mjs -> assets/salad/bowl.bin; the pictures, tools/salad/atlas.py), and what you drive on was felt out of js/salad/sim.js's own room(), so
-// what's seen is what's hit. Entering it is three small files put on the graphics chip, a piece a turn. No shadow lights.
-//   bowl.prefetch()                  the files, ahead (when the mode's card is opened)
+// WHERE ROCKET SALAD'S DRIVEN (docs/salad.md): THE SALAD BOWL, the glass bowl by the estuary, and two more just its shape (js/levels/arenas.js has how they look):
+// THE OYSTERFLEET's car park and WATERSIDE's field. Nothing's built here: every shape and the light on it was made ahead (tools/salad/bowl.mjs -> assets/salad
+// shell.bin, what you drive on, and bowl.bin, oyster.bin, waterside.bin, what's round it; the pictures, tools/salad/atlas.py and arenas.py), and what you drive on
+// was felt out of js/salad/sim.js's own room(), so what's seen is what's hit. Entering it is four small files put on the graphics chip, a piece a turn. No shadow lights.
+//   ARENAS                           [{ id, name, pic }]: 'salad', 'oyster', 'waterside'; pic: a small picture of it
+//   buildBowl(scene, id)             a place for the game
+//   bowl.prefetch(id)                the files, ahead (when the mode's card is opened, or an arena's picked)
+//   bowl.arena                       the one that's up (null: none is)
+//   await bowl.swap(id)              another in its place, behind a page that covers the lot: a piece a turn, the old one's shapes and pictures let go of first. Asked again on
+//                                    the way: the last asked for wins. True if it's up. No signal: the old one stays
 //   bowl.pads(m.pads)                the boost: a can or a tray's there while its t is 0
 //   bowl.goal(side, x, y, z)         the net it's gone in goes off, in the colour of whoever scored (z says which end; without it `side`'s: side 0 scores at -z). Gone by the next kick-off
 //   bowl.score(a, b, clock, names)   the scoreboards: seconds, or words; names: ['RON', 'TOM']
@@ -16,13 +22,16 @@ import { BOWL, room as inside, out } from '../salad/sim.js';
 import { PADS } from '../salad/data.js';
 import { load, open, geometry, ready } from '../salad/packed.js';
 import { write } from './dots.js';
+import { looks } from './arenas.js';
 
-const MADE = 'da0483c89f';      // (tools/salad/bowl.mjs writes it: the files go together)
-const { W, L, H, GW, GH, GD, BR } = BOWL, HB = 4.02, FILES = ['bowl.bin', 'bowl.webp', 'grass.webp'], num = (v) => v.toFixed(3);
+const MADE = { shell: '0ebc00f521', salad: '4566bbaf34', oyster: 'ccff30c765', waterside: 'd5f5702903' };      // (tools/salad/bowl.mjs writes them: an arena's files go together)
+const { W, L, H, GW, GH, GD, BR } = BOWL, HB = 4.02, FILES = { salad: ['bowl.bin', 'bowl.webp', 'grass.webp'], oyster: ['oyster.bin', 'oyster.webp', 'tarmac.webp'], waterside: ['waterside.bin', 'waterside.webp', 'turf.webp'] }, num = (v) => v.toFixed(3);
+export const ARENAS = [['salad', 'THE SALAD BOWL'], ['oyster', 'THE OYSTERFLEET'], ['waterside', 'WATERSIDE']].map(([id, name]) => ({ id, name, pic: `./assets/salad/pic_${id}.webp?v=${MADE[id]}` }));      // (tools/salad/look.mjs pics)
 export const SIDES = [0xff7a0a, 0x12a5ff];      // (side 0's orange and its half's +z; side 1's blue)
-let got = null, S = null; const off = () => S === null;      // (the files on their way; the place that's up, or null)
+let S = null; const got = new Map(), off = () => S === null;      // (the files on their way or here, kept only till a place is made from them; the place that's up, or null)
 const steps = []; const step = (k, f) => { const t = performance.now(), r = f(), ms = performance.now() - t; steps.push({ k, ms: +ms.toFixed(1) }); return r; };
-const files = () => got /* (kept: only till the place is made from them, build() below) */ || (got = Promise.all([...FILES.map(f => load(f, MADE)), ready()]).catch(e => { got = null; throw e; }));
+const file = (f, v) => { let p = got.get(f); if (!p) { p = load(f, v); p.catch(() => { if (got.get(f) === p) got.delete(f); }); got.set(f, p); } return p; };
+const files = (id, shell = true) => { const mine = new Set(['shell.bin', ...FILES[id]]); for (const f of got.keys()) if (!mine.has(f)) got.delete(f); return Promise.all([shell ? file('shell.bin', MADE.shell) : null, ...FILES[id].map(f => file(f, MADE[id])), ready()]); };      // (one arena's at a time)
 
 // ---------------------------------------------------------------- the shaders
 const NOISE = `
@@ -140,20 +149,45 @@ const SH = {
     float on = mix(texture2D(uDots, c).r * near, texture2D(uDots, q / vec2(64.0, 32.0)).r * 0.75, smoothstep(0.35, 0.9, f)); gl_FragColor = vec4(vec3(0.010, 0.012, 0.018) + vec3(0.02) * near * (1.0 - smoothstep(0.35, 0.9, f)) + vec3(2.2, 1.0, 0.16) * on, 1.0);` + OUT],
 };
 
+// how each arena looks: its own shaders where it has them (any it hasn't are THE SALAD BOWL's), its light, what they're told (u)
+const LOOKS = { salad: { name: 'The Salad Bowl', sh: {}, u: {}, dusk: 0.42, bg: 0x0a0c1a, hemi: [0xb8b4dc, 0x4f7a3c, 1.9], key: [0xffe6c4, 2.2, -14, 30, 10] }, ...looks({ NOISE, LINE, HALF, BURST, OUT, num, SH, HB }) };
+const known = (id) => (LOOKS[id] ? id : 'salad'), CLEAR = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }, LIGHT = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };      // (CLEAR: how bright and how solid are told apart)
+const picture = (im, wrap) => { const t = new THREE.Texture(im); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = wrap; t.anisotropy = 8; t.needsUpdate = true; return t; };
+const mat = (T, k, o = {}, more = {}) => { const [vertexShader, fragmentShader] = T.look.sh[k] || SH[k], uniforms = { ...more }; for (const u in T.U) if ((vertexShader + fragmentShader).includes(u)) uniforms[u] = T.U[u]; const m = new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms, ...o }); m.name = 'bowl ' + k; return m; };
+// (the shape itself, whatever memory.js has done with our copy of it: js/memory.js dispose leaves a level's alone once that's gone)
+const letGo = (m) => { const d = THREE.BufferGeometry.prototype.dispose; m.removeFromParent(); (d.__orig || d).call(m.geometry); m.material.dispose(); }, letPic = (t) => { if (!t) return; t.dispose(); const im = t.image; if (im && im.close) im.close(); };
+function mesh(T, k, g, o, order = 0, scale = 1, more, name = k) { const m = new THREE.Mesh(g, mat(T, k, o, more)); m.name = 'bowl ' + name; m.renderOrder = order; m.scale.setScalar(scale); m.updateMatrix(); m.updateMatrixWorld(true); m.matrixAutoUpdate = false; m.raycast = () => {}; T.scene.add(m); T.all.push(m); return m; }
+// an arena's pictures, its light and what its shaders are told
+function wear(T, id, atlas, floor) {
+  const K = LOOKS[id], { U, scene, hemi, key } = T; T.look = K; U.uAtlas.value = picture(atlas, THREE.ClampToEdgeWrapping); U.uGrass.value = picture(floor, THREE.RepeatWrapping); if (K.raw) U.uGrass.value.colorSpace = THREE.NoColorSpace; U.uDusk.value = K.dusk || 0;
+  for (const k in K.u) { const v = K.u[k]; U[k] = { value: Array.isArray(v) ? new THREE.Vector3(...v) : v }; } scene.background = new THREE.Color(K.bg); hemi.color.set(K.hemi[0]); hemi.groundColor.set(K.hemi[1]); hemi.intensity = K.hemi[2]; key.color.set(K.key[0]); key.intensity = K.key[1]; key.position.set(...K.key.slice(2)); if (T.room) T.room.name = K.name;
+}
+// everything round it, a shape a turn. stop(): the place has gone, or another's been asked for
+async function round(T, buf, stop = () => false) {
+  const head = open(buf); for (const [k, o, order, name] of [['world', {}, 2], ['world', {}, 2, 'crowd'], ['sky', { depthWrite: false, side: THREE.DoubleSide }, 3], ['glow', LIGHT, 4]]) { if (!head.meshes[name || k]) continue; if (stop()) return false;
+    step('shape ' + (name || k), () => { const [g, s] = geometry(head, name || k), m = mesh(T, k, g, o, order, s, undefined, name); if (k === 'sky' || k === 'glow') m.frustumCulled = false; T.own.push(m); }); if (late()) await breath(); }
+  return !stop();
+}
+// put on the chip, every shader made, before it's seen: one thing a turn
+async function send(T, renderer, camera, list, pics, stop = () => false) {
+  const { U, scene } = T; for (const k of pics) { await breath(); if (stop()) return; step('send ' + k, () => renderer.initTexture(U[k].value)); }
+  for (const m of list) { await breath(); if (stop()) return; step('ask ' + m.name, () => renderer.compile(m, camera, scene)); }
+  const t0 = performance.now(), P = () => list.every(m => { const p = renderer.properties.get(m.material).currentProgram; return !p || !p.isReady || p.isReady(); }); while (!P() && performance.now() - t0 < 4000) await new Promise(r => setTimeout(r, 4));
+  for (const m of list.slice().sort((x, y) => (x.name === 'bowl glow' ? -1 : 0) - (y.name === 'bowl glow' ? -1 : 0))) { await breath(); if (stop()) return; const t = performance.now(); await drawInTurns(renderer, scene, camera, { only: new Set([m]), all: true, every: true, dot: true, meshes: 1 }); steps.push({ k: 'draw ' + m.name, ms: +(performance.now() - t).toFixed(1) }); }
+}
+
 const NR = 28, RR = [0, 0.55, 1];      // (the rings: how many corners round, and how far out each row of them is)
-export async function buildBowl(scene) {
-  steps.length = 0; if (late()) await breath();
-  const [buf, atlas, grass] = await files(); got = null;      // (nothing kept once it's on the chip: the browser has the files)
+export async function buildBowl(scene, id = 'salad') {
+  id = known(id); steps.length = 0; if (late()) await breath();
+  const [buf, around, atlas, floor] = await files(id); got.clear();      // (nothing kept once it's on the chip: the browser has the files)
   const head = step('header', () => open(buf)); await breath();
   const C = (h) => { const c = new THREE.Color(h); return new THREE.Vector3(c.r, c.g, c.b); };
-  const U = { uT: { value: 0 }, uDusk: { value: 0.42 }, uOr: { value: C(SIDES[0]) }, uBl: { value: C(SIDES[1]) }, uLen: { value: head.len }, uRibs: { value: head.ribs }, uAds: { value: (head.len / 4 - GW - 0.35) / 7 }, uCut: { value: 0 }, uHop: { value: new THREE.Vector2() }, uGone: { value: 0 }, uEye: { value: new THREE.Vector3() }, uBurst: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uRing: { value: new THREE.Vector4() }, uAtlas: { value: null }, uGrass: { value: null }, uDots: { value: null } };
-  const map = (im, wrap) => { const t = new THREE.Texture(im); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = wrap; t.anisotropy = 8; t.needsUpdate = true; return t; };
-  U.uAtlas.value = map(atlas, THREE.ClampToEdgeWrapping); U.uGrass.value = map(grass, THREE.RepeatWrapping);
+  const U = { uT: { value: 0 }, uDusk: { value: 0 }, uOr: { value: C(SIDES[0]) }, uBl: { value: C(SIDES[1]) }, uLen: { value: head.len }, uRibs: { value: head.ribs }, uAds: { value: (head.len / 4 - GW - 0.35) / 7 }, uCut: { value: 0 }, uHop: { value: new THREE.Vector2() }, uGone: { value: 0 }, uEye: { value: new THREE.Vector3() }, uBurst: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uRing: { value: new THREE.Vector4() }, uAtlas: { value: null }, uGrass: { value: null }, uDots: { value: null } };
   const px = new Uint8Array(64 * 32), dots = U.uDots.value = new THREE.DataTexture(px, 64, 32, THREE.RedFormat); dots.magFilter = dots.minFilter = THREE.LinearFilter; dots.userData.keepCPU = true; dots.needsUpdate = true;
-  const all = [], mat = (k, o = {}, more = {}) => { const [vertexShader, fragmentShader] = SH[k], uniforms = { ...more }; for (const u in U) if ((vertexShader + fragmentShader).includes(u)) uniforms[u] = U[u]; const m = new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms, ...o }); m.name = 'bowl ' + k; return m; };
-  const up = (k, g, o, order = 0, scale = 1, more, name = k) => { const m = new THREE.Mesh(g, mat(k, o, more)); m.name = 'bowl ' + name; m.renderOrder = order; m.scale.setScalar(scale); m.updateMatrix(); m.updateMatrixWorld(true); m.matrixAutoUpdate = false; m.raycast = () => {}; scene.add(m); all.push(m); return m; };
-  const clear = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }, light = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };      // (clear: how bright and how solid are told apart)
-  for (const [k, o, order, name] of [['pitch', {}, 1], ['base', {}, 1], ['goals', {}, 1], ['world', {}, 2], ['world', {}, 2, 'crowd'], ['sky', { depthWrite: false, side: THREE.DoubleSide }, 3], ['glow', light, 4], ['glass', clear, 5]]) { if (!head.meshes[name || k]) continue; step('shape ' + (name || k), () => { const [g, s] = geometry(head, name || k), m = up(k, g, o, order, s, undefined, name); if (k === 'sky' || k === 'glow') m.frustumCulled = false; }); if (late()) await breath(); }
+  const hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 1), key = new THREE.DirectionalLight(0xffffff, 1), all = [], T = { id, scene, U, all, own: [], skin: [], look: null, hemi, key }, up = (...a) => mesh(T, ...a), clear = CLEAR; wear(T, id, atlas, floor);
+  // (skin: the shell's own shapes that look different in each arena)
+  for (const [k, o, order] of [['pitch', {}, 1], ['base', {}, 1], ['goals', {}, 1], ['glass', clear, 5]]) { step('shape ' + k, () => { const [g, s] = geometry(head, k), m = up(k, g, o, order, s); if (k !== 'goals') T.skin.push([m, k, o]); }); if (late()) await breath(); }
+  await round(T, around);
   // the boost: every can, every tray, every ring they stand in, a draw each. (keepCPU: changed as it goes, so js/memory.js mustn't clear our copy)
   const P = PADS.map(([x, z, big], i) => ({ x, z, big, i, v: 1, to: 1 })), sets = step('boost', () => [1, 0].map(big => {
     const l = P.filter(p => !!p.big === !!big), [g0, s] = geometry(head, big ? 'can' : 'chips'), g = new THREE.InstancedBufferGeometry(); g.userData.keepCPU = true; g.index = g0.index; for (const k in g0.attributes) g.setAttribute(k, g0.attributes[k]); const a = new THREE.InstancedBufferAttribute(new Float32Array(l.length * 4), 4); a.setUsage(THREE.DynamicDrawUsage); l.forEach((p, i) => a.setXYZW(i, p.x, p.z, 1, p.i * 1.7)); g.setAttribute('aP', a); g.instanceCount = l.length; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 90);
@@ -162,16 +196,14 @@ export async function buildBowl(scene) {
   // the ball's ring and its mark
   const mk = step('mark', () => { const n = NR * RR.length, pos = new Float32Array(n * 6), r = new Float32Array(n * 6), I = []; for (let m = 0; m < 2; m++) RR.forEach((q, j) => { for (let i = 0; i < NR; i++) { const k = m * n + j * NR + i, a = i / NR * Math.PI * 2; r.set([Math.cos(a) * q, Math.sin(a) * q, m], k * 3); if (j) { const b = m * n + (j - 1) * NR, c = m * n + j * NR, e = (i + 1) % NR; I.push(b + i, b + e, c + e, b + i, c + e, c + i); } } }); const g = new THREE.BufferGeometry(), a = new THREE.BufferAttribute(pos, 3); g.userData.keepCPU = true; a.setUsage(THREE.DynamicDrawUsage); g.setAttribute('position', a); g.setAttribute('aR', new THREE.BufferAttribute(r, 3)); g.setIndex(I); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 90); const m = up('mark', g, { ...clear, side: THREE.DoubleSide }, 7); m.frustumCulled = false; return { a, r, n }; });
   step('scoreboards', () => { const b = head.board, p = [], v = [], N = [], w = 7.6; b.forEach(([x, y, z, ry], i) => { const c = Math.cos(ry), n = Math.sin(ry); for (const [q, r] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { p.push(x + q * w * c, y + r * w / 2, z - q * w * n); v.push((q + 1) / 2, (r + 1) / 2); } N.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3); }); const e = new THREE.BufferGeometry(); e.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); e.setAttribute('uv', new THREE.Float32BufferAttribute(v, 2)); e.setIndex(N); up('board', e, {}, 2); });
-  await breath();
-  scene.background = new THREE.Color(0x0a0c1a);
-  const hemi = new THREE.HemisphereLight(0xb8b4dc, 0x4f7a3c, 1.9), key = new THREE.DirectionalLight(0xffe6c4, 2.2); key.position.set(-14, 30, 10); scene.add(hemi, key);
+  await breath(); scene.add(hemi, key);
   const wall = (x0, y0, z0, x1, y1, z1) => ({ min: new THREE.Vector3(x0, y0, z0), max: new THREE.Vector3(x1, y1, z1) });
   const room = step('room', () => {
     const w = W - 3, l = L - 3, colliders = [wall(w, 0, -l, w + 0.5, 3, l), wall(-w - 0.5, 0, -l, -w, 3, l), wall(-w, 0, l, w, 3, l + 0.5), wall(-w, 0, -l - 0.5, w, 3, -l)], spawns = Array.from({ length: 20 }, (_, i) => { const a = i / 20 * Math.PI * 2; return new THREE.Vector3(Math.cos(a) * (5 + i % 3 * 3), 0.1, Math.sin(a) * (6 + i % 4 * 3)); });
-    const r = { name: 'The Salad Bowl', big: true, colliders, shotWalls: [], blockers: [], spawns, bounds: { x0: -12, x1: 12, z0: -16, z1: 16, y1: 6 }, seats: [], hemi, key, start: { x: 0, z: 10, yaw: 0 }, board: { x: 0, y: 1.6, z: -l + 0.1, ry: 0 }, startFood: [], update, bowl, warm: bowl.warm, drop: dropBowl };
+    const r = { name: T.look.name, big: true, colliders, shotWalls: [], blockers: [], spawns, bounds: { x0: -12, x1: 12, z0: -16, z1: 16, y1: 6 }, seats: [], hemi, key, start: { x: 0, z: 10, yaw: 0 }, board: { x: 0, y: 1.6, z: -l + 0.1, ry: 0 }, startFood: [], update, bowl, warm: bowl.warm, drop: dropBowl };
     r.nav = new NavGrid(r); r.tommySpots = r.nav.sampleSpots(16); return r;      // (nobody walks about here: a patch in the middle's enough for whoever asks)
   });
-  S = { scene, U, all, dots, px, hemi, key, head, P, sets, mk, said: '', burst: [null, null], land: 0, room }; bowl.room = room; bowl.score(0, 0, 0); return room;
+  S = Object.assign(T, { dots, px, head, P, sets, mk, said: '', burst: [null, null], land: 0, room }); want = id; bowl.room = room; bowl.score(0, 0, 0); return room;
 }
 
 // ---------------------------------------------------------------- while it's on
@@ -188,9 +220,28 @@ const N = [0, 0, 0], Q = [0, 0, 0]; function lay(m, x, y, z, rad) {
 }
 const under = (x, y, z) => { for (let i = 0; i < 24; i++) { const d = inside(x, y, z); if (d < 0.02) break; y -= Math.max(0.01, d * 0.98); if (y <= 0) return 0; } return Math.max(0, y); };      // (straight down from there to whatever's under it)
 
+// one arena for another. The files first (no signal: the old one stays up), then the old one let go of, then the new one's pictures, its look on the shell, and what's round it
+let want = 'salad', going = null;
+async function change(T) {
+  let was = T.id, tries = 0;      // (was: the last one there were files for)
+  while (S === T && T.id !== want) {
+    const to = want, stop = () => S !== T || want !== to; let F;
+    try { F = await files(to, false); } catch (e) { console.warn('arena', e && e.message); if (S === T && want === to) { want = T.id || (to !== was && was) || to; if (++tries > 3) break; } continue; }
+    const [, around, atlas, floor] = F, shut = () => { for (const im of [atlas, floor]) if (im.close) im.close(); }; if (T.warming) await T.warming; if (stop()) { if (S !== T) shut(); continue; } got.clear(); was = to;
+    T.id = null; for (const m of T.own.splice(0)) { T.all.splice(T.all.indexOf(m), 1); letGo(m); } letPic(T.U.uAtlas.value); letPic(T.U.uGrass.value); wear(T, to, atlas, floor);
+    for (const [m, k, o] of T.skin) { const old = m.material; m.material = mat(T, k, o); old.dispose(); } await breath(); if (stop() || !await round(T, around, stop)) continue;
+    if (T.on) { await send(T, ...T.on, [...T.skin.map(q => q[0]), ...T.own], ['uAtlas', 'uGrass'], stop); if (stop()) continue; for (const m of T.own) spare(m.geometry); for (const k of ['uAtlas', 'uGrass']) { const t = T.U[k].value, im = t.image; if (im.close) { t.source.data = { width: im.width, height: im.height }; im.close(); } } }
+    T.id = to;
+  }
+}
+// (it's on the chip: our own copy's let go of, as js/memory.js does a level's, and says so in the same way)
+const spare = (g) => { g.__cpuFreed = true; for (const a of [...Object.values(g.attributes), g.index]) a.array = null; };
+
 export const bowl = {
   room: null, steps,
-  prefetch: () => files().then(() => true, () => false),
+  get arena() { return S ? S.id : null; },
+  prefetch: (id = 'salad') => files(known(id), !S).then(() => true, () => false),
+  async swap(id) { if (off()) return false; id = want = known(id); while (S && going) await going; if (S && S.id !== want) { going = change(S).finally(() => { going = null; }); await going; } return !!S && S.id === id; },
   pads(list) { if (off() || !list) return; for (let i = 0; i < S.P.length; i++) S.P[i].to = list[i] && list[i].t > 0 ? 0 : 1; },
   goal(side, x = 0, y = 2, z = 0) { if (off()) return; const e = Math.abs(z || 0) > 1 ? (z > 0 ? 1 : 0) : side ? 1 : 0; S.burst[e] = { t: 0, x: Math.max(-GW + 1, Math.min(GW - 1, +x || 0)), y: Math.max(0.9, Math.min(GH - 0.5, +y || 2)) }; },
   score(a, b, clock = 0, names = null) {
@@ -206,13 +257,9 @@ export const bowl = {
   update(dt) { update.call({ camera: null }, dt); },
   // everything on the chip and every shader made before it's seen, one thing a turn (main.js, once the picture's settings are final)
   async warm(renderer, scene, camera) {
-    if (off() || S.scene !== scene) return steps; const { U, all } = S; for (const k of ['uAtlas', 'uGrass', 'uDots']) { await breath(); step('send ' + k, () => renderer.initTexture(U[k].value)); }
-    for (const m of all) { await breath(); step('ask ' + m.name, () => renderer.compile(m, camera, scene)); }
-    const t0 = performance.now(), P = () => all.every(m => { const p = renderer.properties.get(m.material).currentProgram; return !p || !p.isReady || p.isReady(); }); while (!P() && performance.now() - t0 < 4000) await new Promise(r => setTimeout(r, 4));
-    for (const m of all.slice().sort((x, y) => (x.name === 'bowl glow' ? -1 : 0) - (y.name === 'bowl glow' ? -1 : 0))) { await breath(); const t = performance.now(); await drawInTurns(renderer, scene, camera, { only: new Set([m]), all: true, every: true, dot: true, meshes: 1 }); steps.push({ k: 'draw ' + m.name, ms: +(performance.now() - t).toFixed(1) }); }
-    return steps;
+    if (off() || S.scene !== scene) return steps; const T = S; T.on = [renderer, camera]; T.warming = send(T, renderer, camera, T.all, ['uAtlas', 'uGrass', 'uDots']); await T.warming; T.warming = null; return steps;
   },
-  dispose() { if (off()) return; const { scene, all, U, hemi, key } = S; for (const m of all) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); } for (const k of ['uAtlas', 'uGrass', 'uDots']) { const t = U[k].value; if (t) t.dispose(); } scene.remove(hemi, key); dropBowl(); },
+  dispose() { if (off()) return; const { scene, all, U, hemi, key } = S; for (const m of all) letGo(m); for (const k of ['uAtlas', 'uGrass', 'uDots']) letPic(U[k].value); scene.remove(hemi, key); dropBowl(); },
 };
 // (the place gone with its game: nothing of it held here)
 export function dropBowl() { S = null; bowl.room = null; }

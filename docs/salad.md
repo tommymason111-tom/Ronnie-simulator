@@ -90,7 +90,7 @@ A metre is 100 of the real thing's units. 120 ticks a second. Measured by other 
 | `js/salad/view.js` | The frame: every car, the ball, the names (one drawing), the camera, the goal again (6 s of it kept) |
 | `js/salad/cars.js`, `trail.js`, `packed.js` | The cars' own shapes and drivers, their boost trails, how their files are opened |
 | `js/salad/hud.js`, `css/salad.css`, `sound.js` | Score, clock, boost, buttons; engines, horns |
-| `js/levels/bowl.js`, `tools/salad/` | The place and the cars' shapes, made ahead with their light baked in |
+| `js/levels/bowl.js`, `arenas.js`, `tools/salad/` | The three arenas (ARENAS, below) and the cars' shapes, made ahead with their light baked in |
 
 ### The mode
 The game holds it in `director.fives`, as it does 5-a-side: the page, the pause screen and the frame treat both alike (`js/main.js` `saladOn`). On your own it opens on THE GARAGE (two pages, YOUR CAR and THE GAME, and SILLY RULES off that): your car, how it's played, how many a side, how long, how good the others are; what's picked is got ready behind the page, so DRIVE is instant.
@@ -102,7 +102,7 @@ The camera (`view.js` chase): a 90 degree picture along the long side of the scr
 
 **The scoreboard**: a tap on the score (Tab; BACK or SHARE on a controller), another shuts it: `js/fives/board.js`, 5-A-SIDE's as well. In a room the host sends everybody's numbers whenever one that's on it changes.
 The menu, map and loading-screen pictures: `node tools/home/bowl.mjs`, and `node tools/home/bowl.mjs cards`. The how-to pictures are drawn by `js/howto.js` `saladPic`.
-Tests: `saladsim` (the match, the net, no page), `saladui` (every screen at every size, the thumbs), `saladroom` (two phones in a room).
+Tests: `saladsim` (the match, the net, no page), `saladui` (every screen at every size, the thumbs), `saladroom` (two phones in a room), `saladarena` (the three arenas put up one after another in a match: costs, looks, nothing left behind).
 
 ### The match's contract
 Metres, seconds, y up. x across (-40.96 to 40.96), z along (-51.2 to 51.2). Side 0 attacks -z, side 1 +z (as 5-a-side; the view turns round for side 1). A car's own axes: +z its nose, +y its roof, -x its right.
@@ -124,6 +124,35 @@ m.snap() -> Uint8Array; m.load(bytes)      // all of it, under 540 bytes
 
 ## The big words
 The count (3, 2, 1, GO!), a goal, and a write-off that's yours or you go **bang in the middle of the screen**, big and moving (`hud.js` big, `css/salad.css` k-*): the owner, 2026-12-27, "in the middle of the screen and be better animated with more umpf". That's the one thing allowed there; it's under every button and gone in 1 to 2.6 s. Everything else that's said (a save, the post, next goal wins) stays up top (`msg`, `cap`). Each comes with a thump and the picture kicked in or out for a third of a second (`view.js` punch). Only transforms and opacity are animated. **One gold for all of them, and no soft shadows** (blurred `text-shadow`, `box-shadow`, `drop-shadow`): an iPhone draws a blur in a fading layer as a solid grey box (the owner's picture, 2026-12-27; Chromium doesn't).
+
+## ARENAS
+Three places to play it (the owner, 2026-12-27: "I want oysterfleet car park as an arena, waterside field"). **What you drive on is the same in all three**: size, walls, curves, goals, pads (`sim.js` knows nothing about arenas). What changes is what it looks like.
+- **THE SALAD BOWL** (`salad`): the giant salad.
+- **THE OYSTERFLEET** (`oyster`): the hotel and pub on Canvey, its car park, in the evening. Tarmac with worn bays, arrows, KEEP CLEAR, a yellow box in each goalmouth, puddles, oil, drains; a kerb and a crash barrier; bulbs strung over it; the hotel lit up at one end, the lake with its ducks and the sun going down at the other; the crowd on car roofs, the wall and the balcony. The boards, tiles, porch, balcony and conservatory are as the walk-in one's (`js/levels/oysterExterior.js`, made from photos). Which way things face, the right-hand wing, the fountain and the swan pedalos are ours.
+- **WATERSIDE** (`waterside`): Waterside Farm's sports field on a bright Sunday. Mown stripes, mud where everybody stands, whitewash that wobbles, daisies; a white rail and bunting; the leisure centre at one end, the sea wall, boats and the estuary at the other; dugouts, changing rooms, a burger van, a gazebo, camping chairs, another game going on next door. Sports hall, pool, squash, skate park, solar panels, sea wall and the castle on the ridge are really there; no picture of the building was found, so its colours and shape, the flume too, are ours.
+
+No street names, house numbers, number plates, phone numbers or real people's homes, in any of them.
+
+**Using them** (`js/levels/bowl.js`): `ARENAS` (`[{ id, name, pic }]`), `buildBowl(scene, id)`, `bowl.prefetch(id)`, `bowl.arena`, `await bowl.swap(id)` (behind a page that covers the lot; about a second on the test machine, a piece a turn; the old one's shapes and pictures are let go of first, the last asked for wins, true if it's up). The pads, nets, goals going off, scoreboards, ring and mark carry on through a swap.
+
+| File | What |
+|---|---|
+| `assets/salad/shell.bin` | What you drive on, the goals, the boost: everybody's |
+| `bowl.bin`, `oyster.bin`, `waterside.bin` | What's round it and the sky's cut-outs, the light baked in |
+| `bowl.webp`, `oyster.webp`, `waterside.webp` | The boards and signs (the squad's adverts are in the same spots in all three) |
+| `grass.webp`, `tarmac.webp`, `turf.webp` | The floor, 512, repeating. The last two hold three things in one: how light, a cloudy pattern, cracks or clods |
+| `pic_<id>.webp` | The picker's picture, 480x270 |
+| `js/levels/arenas.js` | How the other two look: floor, boards, glass, outside, sky, and the light |
+| `tools/salad/place.mjs` | What they're built with: walls, roofs, windows, trees, cars, people, lamps, and what's far off |
+| `tools/salad/oyster.mjs`, `waterside.mjs`, `arenas.py` | What's in each, and their pictures |
+
+Outside, a surface has a KIND (brick, boards, tiles, tin, window, leaves, ground, grass, water, mesh, solar: `place.mjs` `KIND`) and its pattern is drawn by the shader in metres, so it's sharp from anywhere and costs no picture. The glass is fainter than the bowl's: posts and a rail say where it is.
+
+**Making them again**, in this order (`MESHOPT=`: `solid.mjs`): `python3 tools/salad/arenas.py` (pictures), `node tools/salad/bowl.mjs [shell salad oyster waterside]`, `node tools/salad/look.mjs pics`, then `bowl.mjs` again (it writes each arena's number, `MADE` in `bowl.js`, from its files, the picker's picture included). See one: `ARENA=oyster [WIDE=1] node tools/salad/look.mjs bowl kick near side mouth high`.
+
+**Costs** (ten cars, the whole frame, an upright phone, `tests/saladarena.test.mjs`): about (it depends who is playing) 38 draws and 241,000 triangles in the salad bowl, 38 and 238,000 at the Oysterfleet, 37 and 220,000 at Waterside. Neither may go over the bowl's own. Files with the shell: 993, 986 and 832 KB. One arena's held at a time.
+
+**Another one**: a `<name>.mjs` as `waterside.mjs` is, its pictures in `arenas.py`, its look in `arenas.js`, a line in `bowl.mjs` `MAKE` and in `bowl.js` `ARENAS`, `FILES`, `MADE` and `LOOKS`.
 
 ## Limits
 Entry within 2.5 s once the files are on the device, nothing built in the game: every shape's made ahead. Under 60 draws and 250k triangles with ten cars. Nothing on the screen over anything else, the middle of an upright phone clear but for the big words. No other game's assets, sounds, names or text.
