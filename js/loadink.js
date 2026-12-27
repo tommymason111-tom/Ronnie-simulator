@@ -17,7 +17,7 @@
 // The Oysterfleet by day has Tommy or Joe on the same spot, picked at random each time (the owner, 2026-12-23; WHO, whoFor): two finished pictures, only the picked one fetched.
 (function () {
   // (a place's icon, then its looks in the order they come up)
-  const PL = { pub: ['pint', 'day', 'inside', 'dusk', 'beer'], garden: ['house', 'day', 'cabin', 'dusk', 'lawn'], shop: ['trolley', 'day', 'aisle', 'dusk', 'tills'], restaurant: ['candle', 'dusk', 'night'], cage: ['ball', 'dusk', 'night'], bowl: ['car', 'dusk', 'night'] };
+  const PL = { pub: ['pint', 'day', 'inside', 'dusk', 'beer'], garden: ['house', 'day', 'cabin', 'dusk', 'lawn'], shop: ['trolley', 'day', 'aisle', 'dusk', 'tills'], restaurant: ['candle', 'dusk', 'night'], cage: ['ball', 'dusk', 'night'], bowl: ['car', 'dusk', 'waterside', 'night', 'oyster'] };
   const WHO = { pub_day: ['tommy', 'joe'] };      // (who might be stood there: the first one's in the picture with the plain name, the other's in <place>_<mood>_joe_<shape>)
   const SKY = { day: '#1f62c4, #3f8be0 35%, #86c0f2 72%, #d3ebfa', dusk: '#1d1d55, #47347f 30%, #a0508a 58%, #ee7f66 80%, #ffb765 94%, #ffd38a', night: '#070b26, #101a48 40%, #1f2d6b 75%, #3a4a8e' };      // (street.js MOODS)
   const LAND = { pub: ['#8f897e', '#5b4d63'], garden: ['#55575e', '#3b3650'], shop: ['#50535d', '#35304b'], restaurant: ['#3d3750', '#262a47'], cage: ['#2f5a3a', '#25543a'], bowl: ['#1f6a3c', '#1f6a3c'] }, HY = { pub: [0.62, 0.505], garden: [0.58, 0.5], shop: [0.57, 0.515], restaurant: [0.62, 0.525], cage: [0.61, 0.5], bowl: [0.51, 0.51] };
