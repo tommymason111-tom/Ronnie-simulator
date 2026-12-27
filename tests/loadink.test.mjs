@@ -9,18 +9,19 @@
 // - the files: every one listed in loadink.js is there, with the print it's listed under (a changed picture is never an old
 //   saved one), and a load's download stays small;
 // - a real load: the pint only goes up, isn't full before GO, is full at GO, and then everything's let go of.
-// It being there from the first frame: loadinstant.test.mjs. PART=files|scenes|sizes|real runs one part, SIZE=844x390 one size.
+// It being there from the first frame: loadinstant.test.mjs. PART=files|scenes|sizes|real runs one part, SIZE=844x390 one size, PLACES=cage one place.
 // SHOT_DIR= pictures of each size.
 import fs from 'fs'; import path from 'path'; import crypto from 'crypto'; import { fileURLToPath } from 'url';
 import { launch, newPage, startGame, checker, sleep } from './lib/game.mjs';
 
 const ONLY = process.env.SIZE;      // (the last ones are browser windows: a tablet's bars, a folding phone opened, a computer's own bars)
 const PL = { pub: ['day', 'dusk'], garden: ['day', 'dusk'], shop: ['day', 'dusk'], restaurant: ['dusk', 'night'], cage: ['dusk', 'night'], bowl: ['dusk', 'night'] }, PART = process.env.PART || '', on = (p) => !PART || PART.split(',').includes(p);
-const OLD = JSON.parse(fs.readFileSync(new URL('../js/loadink.js', import.meta.url), 'utf8').match(/const OLD = (\[[^\]]*\])/)[1].replace(/'/g, '"')); for (const p of OLD) delete PL[p];      // (still shown the old way: one picture upright, one wide)
+const OLD = JSON.parse(fs.readFileSync(new URL('../js/loadink.js', import.meta.url), 'utf8').match(/const OLD = (\[[^\]]*\])/)[1].replace(/'/g, '"')); for (const p of OLD) delete PL[p]; if (process.env.PLACES) for (const p in PL) if (!process.env.PLACES.split(',').includes(p)) delete PL[p];      // (still shown the old way: one picture upright, one wide)
 const SIZES = [[390, 844, 2, 1], [360, 640, 2, 1], [844, 390, 2, 1], [667, 375, 2, 1], [820, 1180, 2, 1], [1180, 820, 2, 1], [1133, 670, 2, 1], [744, 1050, 2, 1], [720, 780, 2, 1], [1280, 720, 1, 0], [1920, 1080, 1, 0], [1920, 950, 1, 0], [1366, 650, 1, 0], [2560, 1080, 1, 0], [2560, 970, 1, 0]];
+// (__urls: the addresses made and not let go of; not the locker's pictures, js/salad/pics.js, which are got ahead in the lobby and kept on purpose)
 async function open(b, o, init) {
   const p = await newPage(b, o); if (init) await p.addInitScript(init);
-  await p.addInitScript(() => { const U = window.__urls = new Set(), c = URL.createObjectURL.bind(URL), r = URL.revokeObjectURL.bind(URL); URL.createObjectURL = (x) => { const u = c(x); U.add(u); return u; }; URL.revokeObjectURL = (u) => { U.delete(u); r(u); }; });
+  await p.addInitScript(() => { const U = window.__urls = new Set(), c = URL.createObjectURL.bind(URL), r = URL.revokeObjectURL.bind(URL); URL.createObjectURL = (x) => { const u = c(x); if (!/salad\/pics/.test(new Error().stack)) U.add(u); return u; }; URL.revokeObjectURL = (u) => { U.delete(u); r(u); }; });
   await p.route(/js\/main\.js/, r => r.fulfill({ body: '', contentType: 'application/javascript' }));
   await p.goto('http://game.local/index.html', { waitUntil: 'commit', timeout: 0 });
   await p.waitForFunction(() => window.__lsShow && window.LoadArt && window.LoadInk, null, { timeout: 120000 }); await p.evaluate(() => { try { window.bootDone(); } catch (e) {} }); await p.waitForFunction(() => !document.getElementById('boot'), null, { timeout: 20000, polling: 30 }); return p;
@@ -97,7 +98,7 @@ function files(C) {
 
 async function real(b, C) {
   const p = await newPage(b, { width: 390, height: 844, mobile: true }); await p.addInitScript(() => { window.__bar = []; window.__saw = 0; const iv = setInterval(() => { const ls = document.getElementById('loadscreen'); if (!ls || !ls.dataset.step || !window.LoadArt) return; if (ls.querySelector('.lsink .who')) window.__saw = 1; __bar.push([ls.dataset.step, LoadArt.bar.now()]); if (ls.dataset.step === 'go') clearInterval(iv); }, 8); });
-  await startGame(p, { place: 'garden', mode: 'everyone' }); await sleep(2500);
+  const place = (process.env.PLACES || 'garden').split(',')[0]; await startGame(p, { place, mode: { cage: 'fives', bowl: 'salad' }[place] || 'everyone' }); await sleep(2500);
   const r = await p.evaluate(() => ({ bar: window.__bar, saw: window.__saw, imgs: document.querySelectorAll('.lsink img').length, ink: document.getElementById('loadscreen').classList.contains('ink'), on: document.getElementById('loadscreen').classList.contains('on'), job: !!(LoadInk.job || LoadInk.on), scripts: !!(window.InkStreet || window.PLACES) }));
   let back = 0, prev = 0; for (const [, v] of r.bar) { back = Math.max(back, prev - v); prev = Math.max(prev, v); } const before = r.bar.filter(([s]) => s !== 'go').map(x => x[1]), go = r.bar.find(([s]) => s === 'go');
   console.log(`  a real load: ${r.bar.length} looks at the pint, up to ${Math.max(...before).toFixed(2)} before GO, ${go && go[1].toFixed(2)} at it; ${r.imgs} pictures left after`);
