@@ -12,7 +12,7 @@
     SHOPKIT.room(S, { CE: V.CE, ZB: V.ZB, lit: V.lit, off: 2 }); SHOPKIT.gleam(S, wide ? [[-3.2, 12.6, 2.6, 0.9, 0.4], [4.4, 12.2, 2.4, 0.8, 0.36], [0.4, 19.6, 2.2, 1, 0.4], [-7.8, 13.6, 1.8, 0.8, 0.3], [9, 13.4, 1.6, 0.8, 0.3]] : [[-1.5, 12.8, 1.8, 0.9, 0.42], [1.9, 12.2, 1.5, 0.8, 0.36], [0.2, 19.6, 2, 1, 0.4]]); yield;
     back(S); yield; const things = [], put = (z, f) => things.push([z, f]); sides(S, put); yield; signs(S, put);
     { const [x, z, n] = V.far; put(z, () => bins(S, x, z, n, 5)); } { const [x, z, n] = V.near; put(z, () => bins(S, x, z, n, 0)); } 
-    if (wide) { put(15.4, () => window.SHOP.trolley(S, 7.75, 15.4, 1, { load: window.SHOP.load(S) })); put(15.9, () => SHOPKIT.pallet(S, -8.75, 15.9, 1.6, 4, ['#8f1420', '#c4202e', '#ffffff', '#c4202e'], 'COLA', [['24 COLAS', 0.075], ['\u00a35.99', 0.12, RED], ['RONNIE: \u201cONE EACH?\u201d', 0.05]])); }
+    if (S.half(15.5) > 8.6) { const e = S.half(15.5), tx = Math.min(8.2, e - 1.5), px = Math.max(-8.75, 1.05 - e); put(15.4, () => window.SHOP.trolley(S, tx, 15.4, 1, { load: window.SHOP.load(S) })); put(15.5, () => SHOPKIT.pallet(S, px, 15.5, 1.6, 4, ['#8f1420', '#c4202e', '#ffffff', '#c4202e'], 'COLA', [['24 COLAS', 0.075], ['\u00a35.99', 0.12, RED], ['RONNIE: \u201cONE EACH?\u201d', 0.05]])); }
     yield; yield* S.stand(things); return S; }
 
   // ------------------------------------------------------------------------------------------------ the back of the shop and the shelves either side
