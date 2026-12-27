@@ -136,3 +136,13 @@ Rocket Salad's page wears css/fives.css. `.cd` there is a pill. Grep fives.css f
 
 ## A thumb held down through a replay did nothing at GO
 `mode('watch')` lets go of the stick (`drop()`), and the same thumb never sends another pointerdown. `hud.js again()` picks up fingers already on the screen when the buttons come back. Anything that hides a control under a finger has this.
+
+## 5-a-side: "new shaders in a later match: 38 -> 43" (27 Dec 2026, open)
+Seen once in five runs of fives.test on GitHub at 2.31.529, not in two runs of 2.31.528 (too few to say whether it's new). Perhaps only celebrations being got ready later than usual on a slow machine: view.js ahead() does them while the match is on. The test names the shaders now: read them before guessing.
+
+## fivesui on WebKit: "a goal: ["play", ...]" (27 Dec 2026, the test)
+The test drops a ball in front of goal in the middle of real play, so somebody standing there could stop it. They're moved out of the way first now. Also once in seven runs the page closed at the full-time screen after 200 s: rules soak of 3.6 million steps with a person in it found no hang.
+
+## hudlayout's speech bubbles (everyone, runpub, bulkoffr) are older than 2.31.527
+The same failures on 2.31.524 (run s524h) as on 2.31.527: not car football's doing. Still open.
+
