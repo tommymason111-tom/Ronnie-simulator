@@ -26,6 +26,7 @@ export const OPT_DEFS = [
   { k: 'fvgold', ico: '\uE002', name: '5-A-SIDE: GOLDEN GOAL', vals: [['off', 'OFF', 0], ['on', 'ON', 1]], def: 'on', grp: 'fives' },
   // ROCKET SALAD's own (js/salad/index.js deal)
   { k: 'sbn', ico: '\uE009', name: 'ROCKET SALAD: A SIDE, AT LEAST', vals: [['1', '1', 1], ['2', '2', 2], ['3', '3', 3], ['4', '4', 4], ['5', '5', 5]], def: '3', grp: 'salad' },
+  { k: 'sbmode', ico: '\uE0A7', name: 'ROCKET SALAD: THE GAME', vals: [['0', 'NORMAL', 0], ['1', 'HEAT SEEKER', 1], ['2', 'POWER-UPS', 2], ['3', 'BEACH BALL', 3], ['4', 'MOON GOLF', 4], ['5', 'DODGEMS', 5], ['6', 'BUTTER', 6], ['7', 'CHAOS', 7], ['8', 'MY SILLY RULES', 8]], def: '0', grp: 'salad' },
   { k: 'sbmin', ico: '\uE00B', name: 'ROCKET SALAD: HOW LONG', vals: [['2', '2 MIN', 2], ['3', '3 MIN', 3], ['5', '5 MIN', 5]], def: '5', grp: 'salad' },
   { k: 'sblev', ico: '\uE027', name: 'ROCKET SALAD: THE BOTS', vals: [['0', 'LEARNER', 0], ['1', 'SUNDAY', 1], ['2', 'BOY RACER', 2], ['3', 'NO LICENCE', 3]], def: '1', grp: 'salad' },
 ];

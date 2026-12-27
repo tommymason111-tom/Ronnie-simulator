@@ -44,7 +44,7 @@ Cars, a giant football, two goals, and a glass bowl you can drive up the sides o
 | Boost | hold BOOST | Shift | circle, R1 |
 | Jump, and again, or flip | JUMP; again with the stick pushed | Space | X |
 | Slide round; in the air, spin | hold SLIDE | Q, Ctrl | square |
-| Horn (does nothing) | HORN | H | L1 |
+| Horn (does nothing); with power-ups on, use yours | the top button | H, E, R | L1 |
 | Look at the ball, or ahead | tap BALL | C | triangle |
 | Look round (looking ahead only) | drag the screen anywhere there's no button | drag | right stick |
 | Quick chat | the button top right, then one of the four | 1 2 3 4 | |
@@ -57,6 +57,8 @@ On a phone a thumb slid from BOOST on to JUMP presses both. In the air the stick
 **Flat out** (`view.js` rk): the picture opens up 13%, the car pulls 0.7 m away, it hums, there's a whoosh as it starts, and the trail's twice as thick. **No speed lines**: they were made and the owner turned them down (2026-12-27).
 
 **What the narrator says** (`lines.js`): goals, own goals, write-offs that are yours or happen to you, next goal wins, who won. The owner: "only like saying goal! And about you being demod ... not a running commentary". Don't add more without asking.
+
+**Ways to play** (`rules.js`, the owner, 2026-12-27; the garage's second page, THE GAME; a room: `sbmode`): NORMAL; HEAT SEEKER (touch the ball and it flies itself at their goal, quicker every touch, boost never runs out); POWER-UPS (`power.js`: nine of them, one every ten seconds or so, on the horn's button; it counts down, then says what you've got); SILLY RULES (22 things, each a button that goes round what it can be; five ready-made sets, ANYTHING, CLEAR). `play({ mode, rules })` turns that into the numbers `Match` uses (`m.R`); a normal game is exactly the numbers below. A new rule is a line in `RULES` and wherever `sim.js` reads it; `tests/saladsim.test.mjs` `SB=modes` plays every value of every one. In a room only the host's list counts (MY SILLY RULES: the ones saved in their garage), and ice, heat and power-ups are 48 more bytes of the match's 540. `aura.js` draws the rings round cars, the ones that go out as something's used, and the ball's ice: one draw, none when there's nothing.
 
 **Where the ball will land**: a soft dark shadow with a faint white edge (`bowl.js` mark), smaller and darker as it gets close.
 
@@ -76,6 +78,7 @@ A metre is 100 of the real thing's units. 120 ticks a second. Measured by other 
 | File | What |
 |---|---|
 | `js/salad/sim.js` | THE MATCH: the bowl's shape, the ball, the cars, boost, goals, the clock. Plain JavaScript, no three.js, no page, no clock of its own: runs in Node (`tests/saladsim.test.mjs`) |
+| `js/salad/rules.js`, `power.js`, `aura.js` | The modes and silly rules; what each power-up does; what they look like |
 | `js/salad/bots.js` | Who goes, who stays, where they aim, when they jump. Four levels |
 | `js/salad/data.js` | Everybody's car, the pads, the levels, the options |
 | `js/salad/net.js` | The room: the host runs it, everybody else guesses ahead (as `js/fives/net.js`) |
@@ -87,7 +90,7 @@ A metre is 100 of the real thing's units. 120 ticks a second. Measured by other 
 | `js/levels/bowl.js`, `tools/salad/` | The place and the cars' shapes, made ahead with their light baked in |
 
 ### The mode
-The game holds it in `director.fives`, as it does 5-a-side: the page, the pause screen and the frame treat both alike (`js/main.js` `saladOn`). On your own it opens on THE GARAGE: your car, how many a side, how long, how good the others are; what's picked is got ready behind the page, so DRIVE is instant.
+The game holds it in `director.fives`, as it does 5-a-side: the page, the pause screen and the frame treat both alike (`js/main.js` `saladOn`). On your own it opens on THE GARAGE (two pages, YOUR CAR and THE GAME, and SILLY RULES off that): your car, how it's played, how many a side, how long, how good the others are; what's picked is got ready behind the page, so DRIVE is instant.
 In a room there's no garage: everybody's in their own character's car. The host deals the seats (as even as they'll go), the squad's bots have the rest, and it's off once everybody's said they're there (`sbR`; 7 s at most). Room options: `sbn` (a side, at least), `sbmin`, `sblev` (`js/roomopts.js`).
 Messages: `sbHi` (hello), `sbS` (the match, from the host only), `sbN` (what you're pressing), `sbI` (who's in what, the host only), `sbR`, `sbH` (horn). The host's own `Match` is the real one; everybody else's runs on ahead and is eased back to it. If the host goes, the next one has the match from where it was.
 The camera (`view.js` chase): a 90 degree picture along the long side of the screen, **4.2 m back and 2.1 m up** (`BACK`, `HI`), a little further back the quicker you go. The real one's own settings are 2.7 and 1, which is what it was at first. Never lower than 1.4 m (`LOW`) with the ball in the air. **Don't bring it back in**: the owner has asked for further out twice (2026-12-27: "still seems a bit low and too close"; 2026-12-25: "I think the camera is slightly too low"). On the ball, the camera, the spot `HI` over your car *up the screen* and the ball are in one line, so the ball's in the middle and your car's in the same place under it, on the floor, up a wall, along one and on the roof. It never rolls with the car (the real one doesn't either). If that line comes from behind the glass the camera goes straight out through it, quickly, and whatever's in its way isn't drawn; it never squeezes up against your car (it used to: the ball was off the screen 47% of the time on a wall upright, 81% on its side; now 0%). `tests/saladcam.test.mjs`.

@@ -199,9 +199,9 @@ export const bowl = {
     write(p, M[0], 2, 1); write(p, M[1], 62 - M[1].length * 6 + 1, 1); const A = String(Math.min(99, a | 0)), B = String(Math.min(99, b | 0)); write(p, A, 16 - A.length * 6, 10, 2); write(p, B, 48 - B.length * 6 + 1, 10, 2); write(p, '-', 30, 13); write(p, t, 32 - t.length * 3, 25); S.dots.needsUpdate = true;
   },
   eye(p) { if (off() || !p) return 0; const { U } = S, d = inside(p.x, p.y, p.z), k = Math.min(1, Math.max(0, (3 - d) / 3)); U.uCut.value = k; U.uGone.value = d < 0.4 ? 3.5 - Math.min(0, d) * 1.25 : 0; U.uEye.value.copy(p); return k; },
-  ring(x, y, z, on = true, path = null) {
-    if (off()) return; const v = S.U.uRing.value; v.x = on ? 1 : 0; v.y = 0; if (!on) return; const g = under(x, y - BR * 0.6, z), h = Math.max(0, y - BR - g); v.z = Math.min(1, h / 9); lay(0, x, g, z, 1.25 + 0.05 * h);
-    if (!path || h < 0.9) return; for (let i = 1; i < 81; i++) { const X = path[i * 3], Y = path[i * 3 + 1], Z = path[i * 3 + 2]; if (inside(X, Y, Z) > BR + 0.28) continue; out(X, Y, Z, N); if (N[1] < 0.35) continue; const d = inside(X, Y, Z); lay(1, X - N[0] * d, Y - N[1] * d, Z - N[2] * d, 1.5); v.y = Math.min(1, (h - 0.9) * 1.2); v.w = Math.min(1, i / 40); break; }
+  ring(x, y, z, on = true, path = null, br = BR) {
+    if (off()) return; const v = S.U.uRing.value; v.x = on ? 1 : 0; v.y = 0; if (!on) return; const g = under(x, y - br * 0.6, z), h = Math.max(0, y - br - g); v.z = Math.min(1, h / 9); lay(0, x, g, z, (1.25 + 0.05 * h) * br / BR);
+    if (!path || h < 0.9) return; for (let i = 1; i < 81; i++) { const X = path[i * 3], Y = path[i * 3 + 1], Z = path[i * 3 + 2]; if (inside(X, Y, Z) > br + 0.28) continue; out(X, Y, Z, N); if (N[1] < 0.35) continue; const d = inside(X, Y, Z); lay(1, X - N[0] * d, Y - N[1] * d, Z - N[2] * d, 1.5 * br / BR); v.y = Math.min(1, (h - 0.9) * 1.2); v.w = Math.min(1, i / 40); break; }
   },
   update(dt) { update.call({ camera: null }, dt); },
   // everything on the chip and every shader made before it's seen, one thing a turn (main.js, once the picture's settings are final)

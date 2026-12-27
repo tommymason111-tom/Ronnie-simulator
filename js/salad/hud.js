@@ -5,6 +5,7 @@ import { loadCss as fivesCss, nameOf, COL } from '../fives/hud.js';
 import { glyph, padMenu } from '../fives/pad.js';
 import { makeBoard } from '../fives/board.js';
 import { CARS, carOf, LEVELS } from './data.js';
+import { MODES, RULES, READY } from './rules.js';
 import { picture } from './cars.js';
 export { nameOf, COL };
 const ic = (k) => (window.Icons ? window.Icons.svg(k) : ''), esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -14,6 +15,8 @@ let PICS = null; export function loadPics() { return PICS || (PICS = new Map(Obj
 export const pic = (id) => (loadPics().get(id) || loadPics().get('ronnie')).src;
 export const picsIn = (ms = 1200) => Promise.race([Promise.all([...loadPics().values()].map(i => (i.decode ? i.decode() : Promise.resolve()).catch(() => {}))), new Promise(r => setTimeout(r, ms))]);
 const im = (id, x = '') => `<img src="${pic(id)}" alt="" decoding="sync" draggable="false"${x}>`;
+// (the power-ups' pictures, by number: js/icons.js)
+const PIC = ['', 'feet', 'hand', 'ice', 'drop', 'target', 'swap', 'pizza', 'wind', 'cheese'];
 const KEYS = { jump: 'SPACE', boost: 'SHIFT', slide: 'CTRL', cam: 'C', horn: 'H' }, PADK = { jump: 'a', boost: 'b', slide: 'x', cam: 'y', horn: 'l1' };
 let css = null; const GOLD = '#ffd93c', QUICK = ['Great shot!', 'What a save!', 'Calculated.', 'Faking.'];      // (the owner's four, word for word)
 export function loadCss() { return css || (css = Promise.all([fivesCss(), new Promise((r) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.id = 'sb-css'; l.href = './css/salad.css?v=' + (window.GAME_BUILD || ''); l.onload = l.onerror = r; document.head.appendChild(l); setTimeout(r, 3000); })])); }
@@ -46,7 +49,7 @@ export function makeHud(o) {
   on(E.lk, 'pointerdown', (e) => { e.preventDefault(); if (lid !== null) return; if (e.pointerType === 'touch') setTouch(true); lid = e.pointerId; lx = e.clientX; ly = e.clientY; try { E.lk.setPointerCapture(lid); } catch (x) {} }); on(E.lk, 'pointermove', (e) => { if (e.pointerId !== lid) return; const w = Math.min(VW, 520) * 0.62; o.look(cl((e.clientX - lx) / w), cl((e.clientY - ly) / w)); }); for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) on(E.lk, k, lup);
 
   // ---- quick chat: the button top right, under the pause button, its four under that (they stay out till it's shut, and it's remembered); what's been said is top left (the owner, 2026-12-27)
-  let qopen = false, qt = []; const qfit = () => { const said = !!E.qm.children.length; el.classList.toggle('qon', said); el.classList.toggle('qopen', qopen); document.body.style.setProperty('--sbqc', (said ? Math.round(E.qm.getBoundingClientRect().bottom) : 0) + 'px'); };
+  let was_p = 0, qopen = false, qt = []; const qfit = () => { const said = !!E.qm.children.length; el.classList.toggle('qon', said); el.classList.toggle('qopen', qopen); document.body.style.setProperty('--sbqc', (said ? Math.round(E.qm.getBoundingClientRect().bottom) : 0) + 'px'); };
   const qset = (v) => { qopen = !!v; E.qc.classList.toggle('open', qopen); E.qb.setAttribute('aria-expanded', String(qopen)); qfit(); };
   on(E.qb, 'pointerdown', (e) => { e.preventDefault(); if (e.pointerType === 'touch') setTouch(true); qset(!qopen); o.blip(false); o.kept(qopen); }); on(E.qc, 'pointerdown', (e) => { const b = e.target.closest('[data-q]'); if (!b) return; e.preventDefault(); if (o.quick(+b.dataset.q) !== false) { b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); } });
   const qclear = () => { for (const t of qt) clearTimeout(t); qt = []; E.qm.innerHTML = ''; qfit(); };
@@ -75,6 +78,8 @@ export function makeHud(o) {
     clock(left, gold) { set('c', gold ? 'GOLD' : mmss(left), (v) => { E.clk.textContent = v; }); set('h', gold ? 'NEXT GOAL' : '', (v) => { E.hf.textContent = v; }); set('lt', gold || left <= 20, (v) => E.clk.classList.toggle('late', !!v)); },
     // the tank, 0 to 100, and whether you're on it
     boost(v, burn, sup) { set('bo', Math.round(v), (n) => { E.tank.style.strokeDasharray = n + ' 200'; BT.boost.children[2].textContent = n; BT.boost.classList.toggle('out', n < 1); }); set('bu', !!burn, (b) => BT.boost.classList.toggle('on', b)); set('su', !!sup, (b) => BT.boost.classList.toggle('sup', b)); },
+    // POWER-UPS: the horn's button is what you've got (p, which of power.js POWER), or how long till you have (nx). p -1: it's the horn
+    power(p, nx, stuck, P) { if (p < 0) { set('pw', '', () => { const b = BT.horn; b.classList.remove('pgot', 'pgap', 'pop'); const i = document.createElement('span'); i.innerHTML = ic('speaker'); (b.querySelector('.pi') || b.firstElementChild).replaceWith(i); b.querySelector('b').textContent = 'HORN'; b.setAttribute('aria-label', 'HORN'); was_p = 0; }); return; } const t = stuck ? 'FIRE IT' : p ? P[p].name : nx > 0 ? String(Math.ceil(nx)) : ''; set('pw', p + t, () => { const b = BT.horn; b.classList.toggle('pgot', !!p); b.classList.toggle('pgap', !p); const i = document.createElement('i'); i.className = 'pi'; i.innerHTML = p ? ic(PIC[p]) : ''; const was = b.querySelector('.pi') || b.firstElementChild; was.replaceWith(i); b.querySelector('b').textContent = t; b.setAttribute('aria-label', p ? P[p].name : 'Power-up on its way'); if (p && !was_p) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); } was_p = p; }); },
     looking(ball) { set('cam', !!ball, (v) => { BT.cam.children[1].textContent = v ? 'BALL' : 'AHEAD'; BT.cam.classList.toggle('on', v); el.classList.toggle('ahead', !v); if (v && lid !== null) lup(); }); },
     // somebody's said something: k, which of the four. Their name in their side's colour; the last three, for five seconds each
     say(name, side, k, mine) { if (!QUICK[k]) return; const d = document.createElement('p'); d.className = (side ? 'b' : 'a') + (mine ? ' me' : ''); d.innerHTML = `<b style="--l:${Math.max(6, String(name).length)}">${esc(name)}</b><span>${QUICK[k]}</span>`; E.qm.appendChild(d); while (E.qm.children.length > (VH < 620 ? 2 : 3)) E.qm.firstChild.remove(); qfit(); const t = setTimeout(() => { d.remove(); if (!dead) qfit(); }, 5000); qt.push(t); if (qt.length > 40) qt.splice(0, 20); },
@@ -96,11 +101,18 @@ export function makeHud(o) {
     hush() { clearTimeout(E.big._o); if (E.big.firstChild) { E.big.innerHTML = ''; E.big.className = 'sb-big'; } },
     cap(t, secs = 3) { E.cap.firstChild.textContent = t; E.cap.classList.toggle('on', !!t); clearTimeout(E.cap._o); if (t) E.cap._o = setTimeout(() => E.cap.classList.remove('on'), secs * 1000); },
     // ---- the garage: your car, whose you're having, how many, how good, how long. s: { id, o: { n, level, mins } }
-    garage(s) { const c = carOf(s.id); show('gar', `<div class="hd"><button type="button" class="bk" data-a="back" aria-label="Back">${ic('back')}</button><h1>ROCKET SALAD</h1><span class="bk"></span></div>
-<div class="car" style="--p:${c.c[0]}"><div class="pc">${im(s.id)}</div><div class="wd"><small>${esc(nameOf(s.id))}'S</small><h2>${esc(c.name)}</h2><p>${esc(c.joke)}</p></div></div>
-<div class="cg">${Object.keys(CARS).map(id => `<button type="button" class="cc${id === s.id ? ' sel' : ''}" data-a="car:${id}" aria-label="${esc(nameOf(id))}, ${esc(carOf(id).name)}" aria-pressed="${id === s.id}"><span class="pc">${im(id)}</span><b>${esc(nameOf(id))}</b></button>`).join('')}</div>
-<div class="ls"><div class="rw"><span><b>A SIDE</b></span>${seg('n', [1, 2, 3, 4, 5].map(n => [n, n]), s.o.n)}</div><div class="rw"><span><b>MINUTES</b></span>${seg('mins', [[2, 2], [3, 3], [5, 5]], s.o.mins)}</div><div class="rw"><span><b>THE OTHERS</b></span>${seg('level', LEVELS.map((l, i) => [i, l.name]), s.o.level, 'v')}</div></div>
+    // (two pages of it: whose car, and how it's played. s.tab)
+    garage(s) { const c = carOf(s.id), m = MODES.find(q => q.id === s.o.mode) || MODES[0], n = Object.keys(s.o.rules || {}).length, game = s.tab === 'game'; show('gar', `<div class="hd"><button type="button" class="bk" data-a="back" aria-label="Back">${ic('back')}</button><h1>ROCKET SALAD</h1><span class="bk"></span></div>
+<div class="tb">${[['cars', 'YOUR CAR', c.name], ['game', 'THE GAME', m.name]].map(([k, t, x]) => `<button type="button" class="${(k === 'game') === game ? 'on' : ''}" aria-pressed="${(k === 'game') === game}" data-a="tab:${k}"><b>${t}</b><small>${esc(x)}</small></button>`).join('')}</div>
+${game ? `<div class="md">${MODES.map(q => `<button type="button" class="mo${q === m ? ' sel' : ''}" aria-pressed="${q === m}" data-a="opt:mode=${q.id}"><b>${q.name}</b><small>${esc(q.id === 'custom' && n ? `${n} silly rule${n > 1 ? 's' : ''} on. Tap to change them` : q.line)}</small></button>`).join('')}</div>
+<div class="ls"><div class="rw"><span><b>A SIDE</b></span>${seg('n', [1, 2, 3, 4, 5].map(n => [n, n]), s.o.n)}</div><div class="rw"><span><b>MINUTES</b></span>${seg('mins', [[2, 2], [3, 3], [5, 5]], s.o.mins)}</div><div class="rw"><span><b>THE OTHERS</b></span>${seg('level', LEVELS.map((l, i) => [i, l.name]), s.o.level, 'v')}</div></div>` : `<div class="car" style="--p:${c.c[0]}"><div class="pc">${im(s.id)}</div><div class="wd"><small>${esc(nameOf(s.id))}'S</small><h2>${esc(c.name)}</h2><p>${esc(c.joke)}</p></div></div>
+<div class="cg">${Object.keys(CARS).map(id => `<button type="button" class="cc${id === s.id ? ' sel' : ''}" data-a="car:${id}" aria-label="${esc(nameOf(id))}, ${esc(carOf(id).name)}" aria-pressed="${id === s.id}"><span class="pc">${im(id)}</span><b>${esc(nameOf(id))}</b></button>`).join('')}</div>`}
 <div class="ft"><button type="button" class="go" data-a="go">DRIVE</button></div>`); },
+    // the silly rules: every one's a button that goes round what it can be. s: { o, say: the last one touched, in words }
+    rules(s) { const R = s.o.rules || {}, at = E.scr.querySelector('.rl'), y = at ? at.scrollTop : 0; show('rul', `<div class="hd"><button type="button" class="bk" data-a="back" aria-label="Back">${ic('back')}</button><h1>SILLY RULES</h1><span class="bk"></span></div>
+<div class="rs">${READY.map(([n], i) => `<button type="button" data-a="set:${i}">${n}</button>`).join('')}<button type="button" class="di" data-a="dice">${ic('dice')} ANYTHING</button><button type="button" class="cl" data-a="clear">CLEAR</button></div>
+<div class="rl">${RULES.map(r => { const v = r.of[R[r.k] || 0]; return `<button type="button" class="ru${R[r.k] ? ' on' : ''}" data-a="rule:${r.k}"><small>${r.name}</small><b>${v[1]}</b></button>`; }).join('')}</div>
+<p class="sy">${esc(s.say || 'Tap one to change it. Gold ones are on')}</p><div class="ft"><button type="button" class="go" data-a="go">DRIVE</button></div>`); const L = E.scr.querySelector('.rl'); if (L) L.scrollTop = y; },
     wait(t, sub) { show('wait', `<div class="bx">${ic('car')}<h1>${esc(t)}</h1><p>${esc(sub)}</p></div>`); },
     // full time. s: { title, score, sides: [[{ id, name, points, me }]], mvp: { id, name, why }, btns: [[act, text, cls]], wait }
     full(s) { show('full', `<div class="hd"><h1>${esc(s.title)}</h1></div><div class="bg"><span>ORANGES</span><b style="--c:${COL[0]}">${s.score[0]}</b><i>–</i><b style="--c:${COL[1]}">${s.score[1]}</b><span>BLUES</span></div>
