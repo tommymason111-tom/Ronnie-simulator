@@ -4,13 +4,14 @@
 // wall at BK. (What the grounds share: bowlkit.js.)
 (function () {
   const TAU = Math.PI * 2, SAN = '900 $px Arial, "Liberation Sans", sans-serif';
+  // (lane: how far off two more of the squad drive by; their wheels stay above the tops of everybody's heads, and of Ian's oar)
   const SPOT = {
-    tall: { f: 4550, h: 4.6, hy: 814, FZ: 90, BK: [103, 110, 1.6], lane: 71, ball: [1.25, 66],
+    tall: { f: 4550, h: 4.6, hy: 814, FZ: 90, BK: [103, 110, 1.6], lane: 83, ball: [1.25, 66],
       cars: { joe: [-2.28, 32.3, -60], dylan: [2.5, 32.5, -116], ian: [-2.7, 50.5, -50], ethan: [3.35, 47, -128] },
-      who: { joe_ball: [-2.64, 29.6], dylan_mic: [1.0, 30.1], ian_oar: [-0.7, 38.7], ethan_tin: [0.3, 38.3] } },
-    wide: { f: 3300, h: 3.8, hy: 484, FZ: 78, BK: [90, 97, 1.45], lane: 67, ball: [5.7, 46],
+      who: { joe_ball: [-2.64, 29.6], dylan_mic: [1.0, 30.1], ian_oar: [-0.72, 39.6], ethan_tin: [0.3, 39.2] } },
+    wide: { f: 3300, h: 3.8, hy: 484, FZ: 78, BK: [90, 97, 1.45], lane: 75, ball: [5.7, 46],
       cars: { ethan: [-6.8, 33.4, -40], joe: [-2.35, 31, -50], dylan: [2.75, 31, -128], ian: [7.1, 34.6, -138] },
-      who: { ethan_tin: [-4.35, 28.8], joe_ball: [-0.4, 28.6], dylan_mic: [4.5, 28.7], ian_oar: [6.1, 29.4] } } };
+      who: { ethan_tin: [-4.35, 28.8], joe_ball: [-0.4, 28.6], dylan_mic: [4.5, 28.7], ian_oar: [5.85, 28] } } };
 
   function* draw(g, W, H, moodName) {
     const mood = STREET.MOODS[moodName] || STREET.MOODS.day, wide = W > H, U = wide ? Math.min(W / 1920, H / 1080) : Math.min(W / 1080, H / 1920), more = H / U - (wide ? 1080 : 1920), V = SPOT[wide ? 'wide' : 'tall'], cam = { f: V.f * U, cx: W / 2, hy: (V.hy + more * 0.45) * U, h: V.h, U }, FZ = V.FZ, GW = 4.4, GH = 5.35, ST = 4.4, [BZ0, BZ, BY] = V.BK;
@@ -118,7 +119,7 @@
     for (const [n, x, z, a] of wide ? [['amp', 5.6, 31.6, -110], ['bucket', 5.35, 28.6, -90], ['tyres', -4.5, 33.4, 0], ['can', -3.5, 29.4, -60], ['cone', -9.4, 30, 0], ['cone', 10.2, 30, 0], ['cone', -3.4, 46, 0], ['cone', 0.4, 44, 0], ['cone', 9.8, 45, 0], ['chest', -10.3, 34, -60]] : [['amp', 1.78, 28.9, -106], ['bucket', -1.62, 41, -90], ['can', -1.28, 29.3, -60], ['cone', 3.05, 29, 0], ['cone', -5.6, 50, 0], ['cone', 5.6, 57, 0], ['cone', -1.9, 60, 0], ['chest', 5.4, 38, -118], ['tyres', -5.7, 36.6, 0]]) put(n, x, z, a);
     // a flag in the corner each side; the board says when
     for (const x of [-8.6, 8.6]) if (seen(x, FZ - 10.5)) things.push([FZ - 10.5, () => { const z = FZ - 10.5; pole([x, 0, z], [x, 1.7, z], 0.06, '#fdfdff'); trim([[x, 1.7, z], [x, 1.15, z], [x + 0.75, 1.42, z]], x < 0 ? ORG : BLU, 'W', 1.3); }]);
-    { const [x, z] = wide ? [0.46, 29.2] : [-0.44, 29.2]; things.push([z, () => R.aboard(x, z, [['SUNDAY LEAGUE', 0.93, 0.1, '#ffd77e'], ['ORANGE v BLUE', 0.72, 0.1, '#ffffff'], ['KICK-OFF: WHEN', 0.45, 0.085, '#ffffff'], ['IAN HAS PARKED', 0.3, 0.085, '#ffb0b0']])]); }
+    { const [x, z] = wide ? [0.46, 29.2] : [-0.42, 28.4]; things.push([z, () => R.aboard(x, z, [['SUNDAY LEAGUE', 0.93, 0.1, '#ffd77e'], ['ORANGE v BLUE', 0.72, 0.1, '#ffffff'], ['KICK-OFF: WHEN', 0.45, 0.085, '#ffffff'], ['IAN HAS PARKED', 0.3, 0.085, '#ffb0b0']])]); }
     yield* S.stand(things);
     for (const q of later) S.glow(...q);
     { const [x, z, a] = V.cars.ethan, t = a * Math.PI / 180, j = C.ethan.model().jets[0]; S.smoke([x + j[0] * Math.cos(t) + j[2] * Math.sin(t), j[1] + 0.2, z + j[0] * Math.sin(t) - j[2] * Math.cos(t)], 0.4); }
