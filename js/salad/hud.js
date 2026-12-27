@@ -15,7 +15,7 @@ export const pic = (id) => (loadPics().get(id) || loadPics().get('ronnie')).src;
 export const picsIn = (ms = 1200) => Promise.race([Promise.all([...loadPics().values()].map(i => (i.decode ? i.decode() : Promise.resolve()).catch(() => {}))), new Promise(r => setTimeout(r, ms))]);
 const im = (id, x = '') => `<img src="${pic(id)}" alt="" decoding="sync" draggable="false"${x}>`;
 const KEYS = { jump: 'SPACE', boost: 'SHIFT', slide: 'CTRL', cam: 'C', horn: 'H' }, PADK = { jump: 'a', boost: 'b', slide: 'x', cam: 'y', horn: 'l1' };
-let css = null;
+let css = null; const GOLD = '#ffd93c';
 export function loadCss() { return css || (css = Promise.all([fivesCss(), new Promise((r) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.id = 'sb-css'; l.href = './css/salad.css?v=' + (window.GAME_BUILD || ''); l.onload = l.onerror = r; document.head.appendChild(l); setTimeout(r, 3000); })])); }
 
 // o: { down(k), up(k), stick(x, y), act(name, value), blip(go) }
@@ -71,10 +71,10 @@ export function makeHud(o) {
     pad(kind) { set('pad', kind || '', (v) => { el.classList.toggle('pad', !!v); for (const k in BT) { const n = BT[k].lastChild; n.textContent = v ? glyph(PADK[k], v) : KEYS[k]; n.className = v ? 'p-' + PADK[k] : ''; } }); },
     msg(big, small = '', cls = '', secs = 1.6, pri = 1) { if (E.msg._t > performance.now() && pri < E.msg._p) return; E.msg._p = pri; E.msg._t = performance.now() + secs * 1000; E.mb.textContent = big; E.msg.style.setProperty('--n', Math.max(5, big.length)); E.ms.innerHTML = small; E.msg.className = 'fv-msg ' + cls; requestAnimationFrame(() => { E.msg.classList.add('on'); }); clearTimeout(E.msg._o); E.msg._o = setTimeout(() => E.msg.classList.remove('on'), secs * 1000); },
     // THE BIG ONES, bang in the middle of the screen (the owner, 2026-12-27: "in the middle ... better animated with more umpf"): 3, 2, 1, GO, a goal, and a write-off that's yours or you. Under every
-    // button and number on the page (it's first in it), and only ever moved, turned, sized and faded, so it costs the phone nothing. k: how it goes off (css/salad.css k-*); o: { c colour, em the stripe, sm the small print, secs, bits }
+    // button and number on the page (it's first in it), and only ever moved, turned, sized and faded, so it costs the phone nothing. All of them the one gold (the owner: "similar colour all the time not multicoloured"). k: how it goes off (css/salad.css k-*); o: { em the stripe, sm the small print, secs, bits }
     big(k, word, o = {}) {
-      const { c = '#ffd45a', em = '', sm = '', secs = 1.2, bits = 0 } = o, e = E.big; let s = ''; for (let i = 0; i < bits; i++) s += `<i class="sp" style="--a:${Math.round(i * 360 / bits + (i * 47) % 19)}deg;--r:${28 + (i * 37) % 26}vmin;--z:${7 + (i * 5) % 9}px;--q:${(i % 5) * 18}ms"></i>`;
-      e.className = 'sb-big k-' + k + (k.startsWith('goal') ? ' goal' : ''); e.style.cssText = `--c:${c};--n:${Math.max(1, word.length)};--m:${Math.max(8, em.length)};--out:${Math.max(0.2, secs - 0.24).toFixed(2)}s`;
+      const { em = '', sm = '', secs = 1.2, bits = 0 } = o, e = E.big; let s = ''; for (let i = 0; i < bits; i++) s += `<i class="sp" style="--a:${Math.round(i * 360 / bits + (i * 47) % 19)}deg;--r:${28 + (i * 37) % 26}vmin;--z:${7 + (i * 5) % 9}px;--q:${(i % 5) * 18}ms"></i>`;
+      e.className = 'sb-big k-' + k + (k.startsWith('goal') ? ' goal' : ''); e.style.cssText = `--c:${GOLD};--n:${Math.max(1, word.length)};--m:${Math.max(8, em.length)};--out:${Math.max(0.2, secs - 0.24).toFixed(2)}s`;
       e.innerHTML = `<i class="fl"></i><div class="bb"><i class="ry"></i><i class="rg"></i><i class="rg two"></i>${s}<b aria-label="${esc(word)}">${[...word].map((l, i) => `<span style="--i:${i}">${l === ' ' ? '&nbsp;' : esc(l)}</span>`).join('')}</b>${em ? `<em><span>${esc(em)}</span></em>` : ''}${sm ? `<small>${sm}</small>` : ''}</div>`;
       E.msg.classList.remove('on'); E.msg._t = 0; E.cap.classList.remove('on'); clearTimeout(e._o); e._o = setTimeout(H.hush, secs * 1000); },
     // (its small print, while it's up: BACK IN 3, 2, 1)
