@@ -7,11 +7,11 @@ const { W, L, GW, GH, R, BOARD, FENCE, AREA, DT } = PITCH, G = 9.8, { abs, min, 
 // (not Math.hypot: that's several times slower, and it leaves rubbish behind every time it's called)
 const hypot = (a, b, c = 0) => Math.sqrt(a * a + b * b + c * c);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), wrap = (a) => { while (a > PI) a -= 2 * PI; while (a < -PI) a += 2 * PI; return a; };
-export const ACTS = ['run', 'kick', 'pass', 'header', 'slide', 'barge', 'poke', 'dive', 'hold', 'throw', 'fall', 'up', 'skill', 'sig', 'eat', 'cheer', 'sulk'];
+export const ACTS = ['run', 'kick', 'pass', 'header', 'slide', 'barge', 'poke', 'dive', 'hold', 'throw', 'fall', 'up', 'skill', 'sig', 'eat', 'cheer', 'sulk', 'stumble'];
 export const PHASES = ['kickoff', 'play', 'goal', 'set', 'half', 'pens', 'full'], SETS = ['kickoff', 'kickin', 'corner', 'goalthrow', 'free', 'pen'];
 const TRAIL = 32;      // (how much of where somebody's been is kept, 60ths of a second: track())
 const KEEP = 1.8;      // (how near a keeper with it in their hands the other side can get, m: fences())
-const LEN = { kick: 0.42, pass: 0.34, header: 0.5, slide: 0.75, barge: 0.4, poke: 0.32, dive: 0.95, throw: 0.4, fall: 1.05, up: 0.55, skill: 0.45, eat: 0.7 };
+const LEN = { kick: 0.42, pass: 0.34, header: 0.5, slide: 0.75, barge: 0.4, poke: 0.32, dive: 0.95, throw: 0.4, fall: 1.05, up: 0.55, skill: 0.45, eat: 0.7, stumble: 0.7 };
 // where the four outfielders stand: across (-1..1), and up the pitch (0 = own goal line, 1 = theirs)
 const ROLE = [null, [0, 0.24], [-0.62, 0.47], [0.62, 0.47], [0.06, 0.72]];
 const NONE = { mx: 0, mz: 0, sprint: 0, pass: 0, shoot: 0, tackle: 0, skill: 0, sig: 0 };

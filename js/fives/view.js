@@ -23,6 +23,7 @@ import { loadSfx } from '../audio.js';
 import { holdsFile } from '../grips.js';
 import { Body, clamp, sm, ramp, wrap, forget } from './anim.js';
 import { Chase } from './chase.js';
+import { Turf } from './turf.js';
 
 const { W, L, GW, GH, R } = PITCH, { sin, cos, abs, min, max, hypot, atan2, PI, exp, tan, sqrt } = Math, TAU = PI * 2, FY = 0.02;      // (FY: how high the floor's drawn: everybody's feet are on it)
 const BALL = 1.16;      // (drawn a touch bigger than it is: it has to be seen across the pitch on a phone)
@@ -85,8 +86,10 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
   const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.BufferAttribute(tp, 3).setUsage(THREE.DynamicDrawUsage)); tg.setAttribute('color', new THREE.BufferAttribute(tc, 4).setUsage(THREE.DynamicDrawUsage)); tg.setIndex(ti);
   const trail = mesh(tg, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false }), 3); trail.visible = false; let trailT = 0, trailN = 0, hot = false;
 
+  // what comes up off the pitch: a slide along it, a ball won (js/fives/turf.js: one drawing, only while there's any)
+  const turf = new Turf({ root, keep, floor: FY });
   // what everybody's posing looks at: one, reused
-  const ctx = { play: false, owner: -1, bx: 0, by: R, bz: 0, bvy: 0, crate: false, cx: 0, cz: 0, lookAt: -1, bodies, phase: '', goalBy: -1, scorer: -1, pt: 0, has: false }, V = { t: 0, on: 0, me: -1, side: 0, match: null, prize: -1 };
+  const ctx = { play: false, owner: -1, bx: 0, by: R, bz: 0, bvy: 0, crate: false, cx: 0, cz: 0, lookAt: -1, bodies, phase: '', goalBy: -1, scorer: -1, pt: 0, has: false, men: null }, V = { t: 0, on: 0, me: -1, side: 0, match: null, prize: -1 };
   const st = { warm: 0, warmWhat: '', piece: 0, pieceWhat: '' }, tape = new Tape(bodies.length); let bits = null, rp = null, back = null;
   // (what's thrown, held and dropped: made once play's on, out of sight, and only there once all of it's ready)
   let made = null; const things = async (Q) => {
@@ -156,12 +159,14 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
 
   // ---------------------------------------------------------------------------------------- a frame
   function drawFrom(dt, m) {
-    ctx.dt = dt; if (ON.party) pile(m);
+    ctx.dt = dt; ctx.men = m.men; if (ON.party) pile(m);
     const b = m.ball; ctx.play = m.phase === 'play'; ctx.owner = b.owner; ctx.phase = m.phase; ctx.goalBy = m.phase === 'full' ? m.won : m.goalBy === undefined ? -1 : m.goalBy; ctx.scorer = m.scorer === undefined ? -1 : m.scorer; ctx.pt = m.pt || 0; ctx.bvy = b.vy; ctx.bx = b.x + (b.ox || 0); ctx.by = b.y + (b.oy || 0); ctx.bz = b.z + (b.oz || 0); ctx.crate = !!bits; ctx.cx = cam.p.x; ctx.cz = cam.p.z; ctx.lookAt = m.phase === 'goal' && ctx.pt > 0.8 ? ctx.scorer : -1; shI = 0; rgI = 0;
-    for (let i = 0; i < bodies.length; i++) { const o = bodies[i], w = m.men[i]; if (!o || !w || !o.ready) continue; if (w.out > 0) { let n = 0; for (let k = i < 5 ? 0 : 5; k < i; k++) if (m.men[k].out > 0) n++; o.seat = n * 0.95 * (w.z < 0 ? -1 : 1); } o.step(dt, w, ctx); hands(o, w, b.owner === i); shade(o.x, o.z, o.clip && !o.sat ? 1.5 : 1.25, o.jump); const D = drawn.men[i]; D.x = o.x; D.z = o.z; D.act = w.act; D.rad = w.rad; D.out = w.out; if (w.sig > 0) ring(o.x, o.z, 0.62 + 0.07 * sin(V.t * 9), 0xffb300); }
+    for (let i = 0; i < bodies.length; i++) { const o = bodies[i], w = m.men[i]; if (!o || !w || !o.ready) continue; if (w.out > 0) { let n = 0; for (let k = i < 5 ? 0 : 5; k < i; k++) if (m.men[k].out > 0) n++; o.seat = n * 0.95 * (w.z < 0 ? -1 : 1); } o.step(dt, w, ctx); hands(o, w, b.owner === i); shade(o.x, o.z, o.clip && !o.sat ? 1.5 : 1.25, o.jump); const D = drawn.men[i]; D.x = o.x; D.z = o.z; D.act = w.act; D.rad = w.rad; D.out = w.out; if (w.act === 'slide' && o.at > 0.1 && o.sp > 0.9) { const s = sin(o.yaw), c = cos(o.yaw); turf.scrape(dt, o.x + s * 0.1, o.z + c * 0.1, o.vx, o.vz); }
+      if (rp && o.hit.by >= 0 && o.hit.at <= dt && o.hit.how !== 'barge') turf.won(ctx.bx, ctx.bz, atan2(b.vx, b.vz), o.hit.how === 'slide' ? 1 : 0);      // (a replay hears nothing: it goes by who's just been had)
+      if (w.sig > 0) ring(o.x, o.z, 0.62 + 0.07 * sin(V.t * 9), 0xffb300); }
     drawBall(dt, m); shade(B.x, B.z, 0.42, B.y - R);
     if (bits) { bits.update(dt, m, shade); if (m.scr && m.scr.t > 0.7) ring(m.scr.x, m.scr.z, 0.42 + 0.05 * sin(V.t * 6), 0xffffff); }
-    if (fans) fans.update(dt, ctx, shade, m, !!rp);
+    if (fans) fans.update(dt, ctx, shade, m, !!rp); turf.wet = !!(V.match && V.match.o && V.match.o.rain); turf.update(dt, camera);
     shadows.count = shI; shadows.instanceMatrix.needsUpdate = true;
   }
   const ringsOn = () => { rings.visible = rgI > 0; if (rgI) { rings.count = rgI; rings.instanceMatrix.needsUpdate = true; rings.instanceColor.needsUpdate = true; } };
@@ -204,7 +209,7 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
   }
 
   // ---- replays: the tape's cuts one after another, then back to the match
-  function rewind() { for (const b of all) if (b) { if (b.emoting) b.still(); b.fresh(); } B.first = true; trailT = 0; if (bits) bits.clear(); }
+  function rewind() { turf.clear(); for (const b of all) if (b) { if (b.emoting) b.still(); b.fresh(); } B.first = true; trailT = 0; if (bits) bits.clear(); }
   function playBack(dt, m) {
     let c = rp.cuts[rp.i]; const t0 = rp.t; rp.t += dt * speed(c, rp.t); if (t0 < c.g && rp.t >= c.g && place && place.net) place.net(m.goalBy, m.ball.x, m.ball.y, 13); if (rp.t >= c.to) { if (++rp.i >= rp.cuts.length) { endBack(); return false; } c = rp.cuts[rp.i]; rp.t = c.from; rp.cut = true; rewind(); }
     const G = tape.see(rp.t, m), v = speed(c, rp.t), P = rp.at; if (rp.cut) { const w = G.men[P.slot]; if (w) { P.x = w.x; P.z = w.z; } P.side = P.x > 0 ? -1 : 1; for (let i = 0; i < 3; i++) drawFrom(1 / 60, G); } drawFrom(dt * v, G); rgI = 0; ringsOn(); arrow.visible = lit.visible = nxt.visible = edge.visible = false;
@@ -259,7 +264,7 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
       aimCam(dt, match); levels(); if (arrow.visible) { arrow.position.set(T.x, T.r.height + 0.34 + 0.05 * sin(V.t * 7), T.z); camera.getWorldQuaternion(arrow.quaternion); }
       if (arrow.visible) arrow.scale.setScalar(look.held ? 1.45 : 1);
     },
-    events(list) { for (const e of list) { if (fans && V.match) fans.on(e, V.match, bodies); const b = e.slot >= 0 ? bodies[e.slot] : null; if (e.k === 'shot') { hot = !!e.rocket || e.v > 27; tape.shot(e.slot); } else if (e.k === 'goal') { tape.goal(e.own ? -1 : e.slot); if (bits) bits.goal(e.side, 0, B.z); } else if (e.k === 'full' && bits && e.won >= 0) for (const s of [-2, 0, 2]) bits.burst(s, 0.4, (e.won ? -1 : 1) * 2.4, 40, [cols[e.won], '#ffffff', '#ffe14a'], 8, 1.6); else if (e.k === 'sig' && e.kind === 'flop' && b) b.flop = true; else if (e.k === 'barge' && b && bodies[e.on]) { const o = bodies[e.on]; b.bargeS = sin(atan2(o.x - b.x, o.z - b.z) - b.yaw) >= 0 ? 1 : -1; } } },
+    events(list) { for (const e of list) { if (fans && V.match) fans.on(e, V.match, bodies); const b = e.slot >= 0 ? bodies[e.slot] : null; if (e.k === 'shot') { hot = !!e.rocket || e.v > 27; tape.shot(e.slot); } else if (e.k === 'goal') { tape.goal(e.own ? -1 : e.slot); if (bits) bits.goal(e.side, 0, B.z); } else if (e.k === 'full' && bits && e.won >= 0) for (const s of [-2, 0, 2]) bits.burst(s, 0.4, (e.won ? -1 : 1) * 2.4, 40, [cols[e.won], '#ffffff', '#ffe14a'], 8, 1.6); else if (e.k === 'tackle') { const o = V.match.ball; if (!rp) turf.won(o.x + (o.ox || 0), o.z + (o.oz || 0), b ? b.yaw : 0, e.how === 'slide' || (!e.how && b && b.act === 'slide') ? 1 : 0); } else if (e.k === 'sig' && e.kind === 'flop' && b) b.flop = true; else if (e.k === 'barge' && b && bodies[e.on]) { const o = bodies[e.on]; b.bargeS = sin(atan2(o.x - b.x, o.z - b.z) - b.yaw) >= 0 ? 1 : -1; } } },
     // (the final's won: this one's out in front with the cup, not the star with their celebration. prize: a mesh, its base in the middle and two handles. It's only in the place once it's lifted, so the next match's view, made early, can't take it)
     lift(slot) { if (!prize || !bodies[slot]) return; V.prize = slot; V.line = false; prize.visible = false; root.add(prize); },
     look(kind) { cam.force = kind || null; cam.first = !kind; },
