@@ -7,7 +7,7 @@ import { BOWL, room, out } from './sim.js';
 import { bowl } from '../levels/bowl.js';
 import { wreck } from './wreck.js';
 const { min, max, abs, hypot, exp, atan2, asin, sin, cos, PI, tan } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), N3 = [0, 0, 0], RAD = PI / 180;
-const HI = 1.25, FAR = 3.4;      // (the camera: how far over your car, 1 m on the real one's own settings and a little more here (the owner, 2026-12-25: "slightly too low"); how far out through the glass it may go)
+const HI = 2.1, BACK = 4.2, LOW = 1.4, FAR = 4.4;      // (the camera, m: how far over your car and how far behind it (1 and 2.7 on the real one's own settings; the owner, 2026-12-25: "slightly too low", and 2026-12-27: "still seems a bit low and too close"), the lowest it goes with a ball in the air (it went down to 0.34, on the grass), and how far out through the glass)
 export const prefetch = (ids) => CARS_.prefetch(ids), warm = (r) => CARS_.warm(r), drop = () => CARS_.drop();
 
 // ---- everybody's name over their car: one picture, one draw
@@ -60,7 +60,7 @@ export class View {
   }
   smoke(s, h, d, dt) { h.pt = (h.pt || 0) + dt; if (h.pt < 0.016) return; h.pt = 0; const [x, y, z, w] = d.q, fx = 2 * (x * z + y * w), fy = 2 * (y * z - x * w), fz = 1 - 2 * (x * x + y * y); this.fx.puff(h.id, s < 5 ? 0 : 1, d.x - fx * 0.62, d.y - fy * 0.62 + 0.12, d.z - fz * 0.62, d.vx * 0.35 - fx * 3, d.vy * 0.35 - fy * 3 + 0.4, d.vz * 0.35 - fz * 3); }
 
-  // ---- the camera: the real thing's (docs/salad.md): 2.7 m behind a spot HI over your car, 3 degrees down, a 90 degree picture (along the screen's long side), and a bit further back
+  // ---- the camera: the real thing's (docs/salad.md): BACK behind a spot HI over your car (further and higher than it, the owner), 3 degrees down, a 90 degree picture (along the screen's long side), and a bit further back
   // the quicker you go. On the ball: the camera, the spot and the ball are in one straight line, so the ball's always in the middle and your car's always in the same place
   // under it, ON THE WALLS AND THE ROOF TOO (the owner, 2026-12-25: "ball cam goes strange, doesn't follow the ball"): `over` is up the SCREEN, not up the world, and the camera goes back
   // through the glass if that's where it has to be (bowl.eye takes away what's in the way). It used to stay in and squeeze up over the roof of your car, and the ball went off the top.
@@ -77,12 +77,12 @@ export class View {
     // round to it: at once, near enough, but slower with it right over your head. (Swapped from one to the other: it swings across)
     if (this.was !== o.ball) { this.was = o.ball; this.sw = this.fresh ? 1 : 0; } this.sw = min(1, this.sw + dt / 0.45); const ez = 0.12 + 0.88 * this.sw * this.sw * (3 - 2 * this.sw), k = soft((o.ball ? clamp((bd - 0.5) * 14, 1.5, 40) : 7) * ez); let a = atan2(dx, dz) - this.yaw; a = atan2(sin(a), cos(a)); this.yaw += this.fresh ? a : clamp(a * k, -dt * 9, dt * 9);
     { const k = 1 - exp(-dt * 6); this.lx += ((o.rx || 0) * 2.6 - this.lx) * k; this.ly += ((o.ry || 0) * -0.9 - this.ly) * k; }      // (a controller's right stick: a look round, and back when it's let go)
-    const ye = this.yaw - this.lx, X = sin(ye), Z = cos(ye); this.dir.set(X, 0, Z); this.back += (hypot(c.vx, c.vy, c.vz) * 0.03 - this.back) * soft(5); const D = 2.7 + this.back;
+    const ye = this.yaw - this.lx, X = sin(ye), Z = cos(ye); this.dir.set(X, 0, Z); this.back += (hypot(c.vx, c.vy, c.vz) * 0.03 - this.back) * soft(5); const D = BACK + this.back;
     // how far up it looks: from the spot to the ball. (The spot's over your car up the screen, so it moves as the look does: twice round is near enough)
     let up = this.tilt; if (o.ball) for (let i = 0; i < 3; i++) { const st = sin(up), ct = cos(up); up = clamp(atan2(by - HI * ct, max(0.05, bx * X + bz * Z + HI * st)), -1.35, 1.35); } else up = c.on ? atan2(fy, hypot(fx, fz) + 0.05) * 0.8 : 0;
     this.tilt += (up - this.tilt) * soft((o.ball ? clamp(hypot(bx, by, bz) * 14, 6, 40) : 7) * ez); const te = clamp(this.tilt + this.ly, -1.35, 1.35), ct = cos(te), st = sin(te), E = this.pos; let px = c.x - X * (HI * st + D * ct), py = c.y + HI * ct - D * st, pz = c.z - Z * (HI * st + D * ct);
     // the floor: it slides along it. Through the glass it goes quickly, never edge on to it, and no further out than FAR
-    const FLOOR = 0.34; if (py < FLOOR) py = FLOOR; { const d = room(px, py, pz), to = d > 0.35 ? d : max(-FAR, d > -0.55 ? 0.35 : d > -1.45 ? 0.35 + (d + 0.55) * 2 : d); if (to !== d) { out(px, py, pz, N3); const e = to - d; px += N3[0] * e; py = max(FLOOR, py + N3[1] * e); pz += N3[2] * e; } } E.x = px; E.y = py; E.z = pz; this.fov += (fov - this.fov) * soft(8);
+    const FLOOR = LOW; if (py < FLOOR) py = FLOOR; { const d = room(px, py, pz), to = d > 0.35 ? d : max(-FAR, d > -0.55 ? 0.35 : d > -1.45 ? 0.35 + (d + 0.55) * 2 : d); if (to !== d) { out(px, py, pz, N3); const e = to - d; px += N3[0] * e; py = max(FLOOR, py + N3[1] * e); pz += N3[2] * e; } } E.x = px; E.y = py; E.z = pz; this.fov += (fov - this.fov) * soft(8);
     // where it points: at the ball, from wherever it's ended up, 3 degrees under
     const h = this.fov * RAD / 2, hb = hypot(b.x - px, b.z - pz), pb = o.ball ? atan2(b.y - py, max(0.8, hb)) : this.tilt, lk = min(1, (abs(this.lx) + abs(this.ly)) * 4), pt = pb + (te - pb) * lk - 3 * RAD; let ay = ye; this.pitch += (clamp(pt, -1.5, 1.5) - this.pitch) * soft(22); this.fresh = false;
     // (and your own car kept in the picture, turned just as far as it takes, but never so far that the ball's out of it)
@@ -95,7 +95,7 @@ export class View {
   // written off: it stays where it was and eases back off the wreck, looking at it, then round to the ball till you're back (it used to cut to the side of the pitch: a jolt, and nothing seen)
   wrecked(dt, cam, c, fov, soft) {
     const E = this.pos, b = this.last; let w = this.wr; if (!w) { let x = E.x - c.x, z = E.z - c.z; const d = hypot(x, z); if (d > 0.3) { x /= d; z /= d; } else { x = -this.dir.x; z = -this.dir.z; } w = this.wr = { t: 0, x: c.x, y: c.y, z: c.z, gx: x, gz: z, a: this.yaw - this.lx, p: this.pitch, dx: this.wk.dx, dz: this.wk.dz }; } w.t += dt; const dr = 1 - exp(-w.t * 3.2), wx = w.x + w.dx * dr, wz = w.z + w.dz * dr;
-    let px = w.x + w.gx * (5.4 + w.t * 0.5), py = max(1.5, w.y + 2.1 + w.t * 0.3), pz = w.z + w.gz * (5.4 + w.t * 0.5); const d = room(px, py, pz); if (d < 0.6) { out(px, py, pz, N3); const e = 0.6 - d; px += N3[0] * e; py += N3[1] * e; pz += N3[2] * e; } const k = this.fresh ? 1 : 1 - exp(-dt * 2.6); E.x += (px - E.x) * k; E.y += (py - E.y) * k; E.z += (pz - E.z) * k;
+    let px = w.x + w.gx * (6.6 + w.t * 0.5), py = max(2, w.y + 2.9 + w.t * 0.3), pz = w.z + w.gz * (6.6 + w.t * 0.5); const d = room(px, py, pz); if (d < 0.6) { out(px, py, pz, N3); const e = 0.6 - d; px += N3[0] * e; py += N3[1] * e; pz += N3[2] * e; } const k = this.fresh ? 1 : 1 - exp(-dt * 2.6); E.x += (px - E.x) * k; E.y += (py - E.y) * k; E.z += (pz - E.z) * k;
     let m = clamp((w.t - 1.5) / 0.9, 0, 1); m = m * m * (3 - 2 * m); const x = wx + (b.x - wx) * m, y = w.y * 0.5 + 0.7 + (b.y - w.y * 0.5 - 0.7) * m, z = wz + (b.z - wz) * m, r = soft(w.t < 0.4 ? 7 : 4.5); let a = atan2(x - E.x, z - E.z) - w.a; a = atan2(sin(a), cos(a)); w.a += a * r; w.p += (atan2(y - E.y, max(0.6, hypot(x - E.x, z - E.z))) - w.p) * r;
     this.yaw = w.a; this.pitch = w.p; this.fov += (fov - this.fov) * soft(4); this.arrow = 0; this.fresh = false; this.aim(cam, E, w.a, w.p, dt);
   }

@@ -12,6 +12,7 @@
 - [x] "When you go on the wall ball cam goes strange, doesn't follow the ball."
 - [x] "I need it to be a ball and not a tomato"
 - [x] "I think the camera is slightly too low that might be why" (1 m to 1.25 m up)
+- [x] (2.31.520, 2026-12-27) "The camera still seems a bit low and too close in rocket league fix this": 2.7 to 4.2 m back, 1.25 to 2.1 m up, never under 1.4 m with the ball in the air (it was going down to 0.34). It beats the "1:1 camera" ask above: further out is what they want now
 - [x] "Demolitions should be more impressive, it currently jolts and you don't really see anything"
 - [x] "You should be able to click the score at the top to see the scoreboard" (5-A-SIDE has it too)
 
