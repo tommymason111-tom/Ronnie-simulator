@@ -60,6 +60,8 @@ On a phone a thumb slid from BOOST on to JUMP presses both. In the air the stick
 
 **Ways to play** (`rules.js`, the owner, 2026-12-27; the garage's second page, THE GAME; a room: `sbmode`): NORMAL; HEAT SEEKER (touch the ball and it flies itself at their goal, quicker every touch, boost never runs out); POWER-UPS (`power.js`: nine of them, one every ten seconds or so, on the horn's button; it counts down, then says what you've got); SILLY RULES (22 things, each a button that goes round what it can be; five ready-made sets, ANYTHING, CLEAR). `play({ mode, rules })` turns that into the numbers `Match` uses (`m.R`); a normal game is exactly the numbers below. A new rule is a line in `RULES` and wherever `sim.js` reads it; `tests/saladsim.test.mjs` `SB=modes` plays every value of every one. In a room only the host's list counts (MY SILLY RULES: the ones saved in their garage), and ice, heat and power-ups are 48 more bytes of the match's 540. `aura.js` draws the rings round cars, the ones that go out as something's used, and the ball's ice: one draw, none when there's nothing.
 
+**The podium** (`podium.js`, the owner, 2026-12-27: "I want the winners podium after the game"): twelve seconds of it between the whistle and the scoreboard, or till SCOREBOARD's pressed. Three slices of cucumber on the centre spot, the winning side's cars dropped on to them third, second, first (by points), a golden salad bowl, bits in the winners' colour, both goals going off, and the rest of the side on a lap round it. Made with the view and hidden, so nothing's compiled at the whistle. It's each phone's own: nothing's sent.
+
 **Where the ball will land**: a soft dark shadow with a faint white edge (`bowl.js` mark), smaller and darker as it gets close.
 
 ## THE NUMBERS
@@ -79,6 +81,7 @@ A metre is 100 of the real thing's units. 120 ticks a second. Measured by other 
 |---|---|
 | `js/salad/sim.js` | THE MATCH: the bowl's shape, the ball, the cars, boost, goals, the clock. Plain JavaScript, no three.js, no page, no clock of its own: runs in Node (`tests/saladsim.test.mjs`) |
 | `js/salad/rules.js`, `power.js`, `aura.js` | The modes and silly rules; what each power-up does; what they look like |
+| `js/salad/podium.js` | The winners' podium |
 | `js/salad/bots.js` | Who goes, who stays, where they aim, when they jump. Four levels |
 | `js/salad/data.js` | Everybody's car, the pads, the levels, the options |
 | `js/salad/net.js` | The room: the host runs it, everybody else guesses ahead (as `js/fives/net.js`) |

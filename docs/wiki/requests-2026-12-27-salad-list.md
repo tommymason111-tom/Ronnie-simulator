@@ -9,7 +9,7 @@ Their words, one line each, ticked when it's live. [car football] = the real gam
 - [x] (2.31.522) "a stronger flat out look with speed boosts come". Then: "I don't want the speed lines when you boost or move" (none, off the wheels or past the camera)
 - [x] (2.31.522) "When you're not on ball cam you should be able to move your camera also with your finger whilst driving in the direction your car is facing"
 - [x] (2.31.522) "you should be able to spin mid air using the slide button if you jump"
-- [ ] "I want the winners podium after the game"
+- [x] (2.31.524) "I want the winners podium after the game"
 - [ ] "different cars you can unlock for each people so add this into the locker, i want 4 cars per person"
 - [ ] "different trails you can unlock also. As well as different balls to use, 10 different balls."
 - [x] (2.31.523) "a custom game with silly match rules make there be lots of options to choose from"

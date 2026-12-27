@@ -5,6 +5,7 @@ import * as CARS_ from './cars.js';
 import { shown } from './net.js';
 import { BOWL, room, out } from './sim.js';
 import { Aura } from './aura.js';
+import { Podium } from './podium.js';
 import { bowl } from '../levels/bowl.js';
 import { wreck } from './wreck.js';
 const { min, max, abs, hypot, exp, atan2, asin, sin, cos, PI, tan } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), N3 = [0, 0, 0], RAD = PI / 180;
@@ -43,16 +44,17 @@ class Tape {
 
 export class View {
   constructor(g) {
-    this.g = g; this.scene = g.scene; this.root = new THREE.Group(); this.root.name = 'salad'; this.scene.add(this.root); this.cars = new Array(10).fill(null); this.ball = CARS_.ball(); this.root.add(this.ball.obj); this.names = new Names(); this.root.add(this.names.mesh); this.fx = CARS_.trail; this.root.add(this.fx.obj); this.wk = wreck; this.root.add(wreck.obj); this.wr = null; this.rk = 0; this.au = new Aura(); this.root.add(this.au.obj);
+    this.g = g; this.scene = g.scene; this.root = new THREE.Group(); this.root.name = 'salad'; this.scene.add(this.root); this.cars = new Array(10).fill(null); this.ball = CARS_.ball(); this.root.add(this.ball.obj); this.names = new Names(); this.root.add(this.names.mesh); this.fx = CARS_.trail; this.root.add(this.fx.obj); this.wk = wreck; this.root.add(wreck.obj); this.wr = null; this.rk = 0; this.au = new Aura(); this.root.add(this.au.obj); this.pod = new Podium(this.root);
     this.p = new THREE.Vector3(); this.q = new THREE.Quaternion(); this.sh = Array.from({ length: 10 }, () => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, q: [0, 0, 0, 1], steer: 0, on: true, burn: false, slip: 0, sup: false, out: 0, flip: -1 })); this.sb = { x: 0, y: 1, z: 0, vx: 0, vy: 0, vz: 0, q: [0, 0, 0, 1] }; this.tape = new Tape(); this.play = { ball: { x: 0, y: 0, z: 0, q: [0, 0, 0, 1] }, cars: Array.from({ length: 10 }, () => ({ q: [0, 0, 0, 1], f: [0, 0, 1], slip: 0, flip: -1, out: 1 })) }; this.rep = null;
     this.last = { x: 0, y: 1, z: 0 }; this.dir = new THREE.Vector3(0, 0, -1); this.pos = new THREE.Vector3(0, 6, 20); this.look = 0; this.pitch = -0.2; this.yaw = PI; this.fresh = true; this.shake = 0; this.pz = 0; this.tilt = 0; this.wall = this.wx = this.wz = 0; this.back = 0; this.lx = this.ly = 0; this.sw = 1; this.was = null; this.fov = 90; this.arrow = 0; this.pt = 0;
   }
   // who's in what: a car's only made again if it's somebody else's
   crew(m, names, col) { const old = []; for (let s = 0; s < 10; s++) { const c = m.cars[s], h = this.cars[s]; if (h && (!c || h.id !== c.id)) { old.push(h); this.cars[s] = null; } if (c && !this.cars[s]) { const car = CARS_.make(c.id, c.side); this.root.add(car.obj); this.cars[s] = { id: c.id, car }; } } for (const h of old) { h.car.obj.removeFromParent(); h.car.dispose(); } this.names.say(names, col); }      // (the old ones go last: a car that's only changed seats keeps its shapes)
-  dispose() { for (const h of this.cars) if (h) { h.car.obj.removeFromParent(); h.car.dispose(); } this.cars.fill(null); this.ball.obj.removeFromParent(); this.ball.dispose(); this.names.dispose(); this.fx.dispose(); this.wk.dispose(); this.au.dispose(); this.root.removeFromParent(); CARS_.drop(); }
+  dispose() { for (const h of this.cars) if (h) { h.car.obj.removeFromParent(); h.car.dispose(); } this.cars.fill(null); this.ball.obj.removeFromParent(); this.ball.dispose(); this.names.dispose(); this.fx.dispose(); this.wk.dispose(); this.au.dispose(); this.pod.dispose(); this.root.removeFromParent(); CARS_.drop(); }
 
   // a frame. me: whose car you're in (-1: watching), o: { ball: look at the ball, cam, tall }
   update(dt, m, me, o) {
+    if (this.pod.on) { const j = this.pod.update(dt, this, o.cam); bowl.ring(0, 0, 0, false); bowl.eye(o.cam.position); return j; }      // (it's over: the podium has the lot)
     const live = !this.rep; if (live && (m.phase === 'play' || m.phase === 'goal' && m.pt < 0.05)) this.tape.put(m, dt); let src = m; if (this.rep) { const r = this.rep; r.t += dt * r.k; if (r.t >= r.len || !this.tape.get(max(0, r.from - r.t), this.play)) { this.rep = null; this.fresh = true; } else src = this.play; }
     // (ah: what's left over since the match's last step, driven on in a straight line, so nothing judders when the screen's not in step with it)
     const P = this.p, Q = this.q, ah = o.ahead || 0; for (let s = 0; s < 10; s++) { const h = this.cars[s], c = src.cars[s]; if (!h) { this.names.put(s, P, false); continue; } const on = !!c && !(c.out > 0); h.car.obj.visible = on; if (!on) { this.names.put(s, P, false); continue; } const d = this.sh[s]; shown(c, P, Q); if (live && ah) { P.x += c.vx * ah; P.y += c.vy * ah; P.z += c.vz * ah; } d.x = P.x; d.y = P.y; d.z = P.z; d.q[0] = Q.x; d.q[1] = Q.y; d.q[2] = Q.z; d.q[3] = Q.w; d.vx = c.vx || 0; d.vy = c.vy || 0; d.vz = c.vz || 0; d.steer = c.steer || 0; d.on = c.on; d.burn = !!c.burn; d.slip = c.slip || 0; d.sup = !!c.sup; d.flip = c.flip; h.car.set(d, dt); this.names.put(s, P, live ? s !== me : true); if (d.burn || d.sup) this.smoke(s, h, d, dt); if (m.R.power) { const ef = live ? c.ef : 0; this.au.car(s, ef, d.x, d.y, d.z); h.big = (h.big || 1) + ((ef === 7 ? 1.3 : 1) - (h.big || 1)) * (1 - exp(-dt * 9)); h.car.obj.scale.setScalar(h.big); } }

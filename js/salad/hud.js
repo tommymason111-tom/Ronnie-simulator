@@ -115,6 +115,8 @@ ${game ? `<div class="md">${MODES.map(q => `<button type="button" class="mo${q =
 <p class="sy">${esc(s.say || 'Tap one to change it. Gold ones are on')}</p><div class="ft"><button type="button" class="go" data-a="go">DRIVE</button></div>`); const L = E.scr.querySelector('.rl'); if (L) L.scrollTop = y; },
     wait(t, sub) { show('wait', `<div class="bx">${ic('car')}<h1>${esc(t)}</h1><p>${esc(sub)}</p></div>`); },
     // full time. s: { title, score, sides: [[{ id, name, points, me }]], mvp: { id, name, why }, btns: [[act, text, cls]], wait }
+    // THE PODIUM: only the words. The middle's the picture
+    podium(s) { show('pod', `<div class="hd"><h1 style="--c:${COL[s.side]}">${esc(s.title)}</h1><p>${s.score[0]} – ${s.score[1]}</p></div><i class="sp"></i><div class="pm"><small>FIRST</small><b>${esc(s.name)}</b><p>${esc(s.why)}</p></div><div class="ft"><button type="button" class="go" data-a="full">SCOREBOARD</button></div>`); },
     full(s) { show('full', `<div class="hd"><h1>${esc(s.title)}</h1></div><div class="bg"><span>ORANGES</span><b style="--c:${COL[0]}">${s.score[0]}</b><i>–</i><b style="--c:${COL[1]}">${s.score[1]}</b><span>BLUES</span></div>
 <div class="mm"><span class="pc">${im(s.mvp.id)}</span><div><small>DRIVER OF THE MATCH</small><b>${esc(s.mvp.name)}</b><p>${esc(s.mvp.why)}</p></div></div><div class="two">${side(s.sides[0], 0, true)}${side(s.sides[1], 1, true)}</div>
 <div class="ft"><div class="gos">${s.btns.map(([a, t, c]) => `<button type="button" class="${c || ''}" data-a="${a}">${t}</button>`).join('')}</div>${s.wait ? `<p>${esc(s.wait)}</p>` : ''}</div>`); },

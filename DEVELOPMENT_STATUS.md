@@ -5,7 +5,7 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 - Code map: `docs/WHERE.md` (grep it).
 - Live branch: `claude/ronnie-webxr-quest-x7q4x5`.
 
-**Last updated:** 2026-12-27. **Live:** 2.31.523 (ROCKET SALAD: heat seeker, power-ups and 22 silly rules, in the garage and in a room), over 2.31.522 (spin on SLIDE, quick chat, finger look-round, landing shadow, voices).
+**Last updated:** 2026-12-27. **Live:** 2.31.524 (ROCKET SALAD: the winners' podium), over 2.31.523 (heat seeker, power-ups, 22 silly rules).
 
 ## The light plan, from 2026-12-23 (owner: "light, smooth and quick to test, with NO visible quality loss"; side branch `claude/light`)
 Pub, free roam, 2 players, emulated iPhone (`QM=load|frame node tests/run.mjs quickmem`). All SIMULATED.
