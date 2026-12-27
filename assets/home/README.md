@@ -20,5 +20,5 @@ rendered from the game's own code and models. If you remake one, keep its size t
 The people in the lobby and the locker are live 3D models. Their pictures here (`s_`, `t_`) are photographs of the models, so **when somebody's model or emotes change, remake theirs**:
 `tools/home/film.mjs`, then `tools/home/pack.py` (how is at the top of each). The faces in the locker are `assets/portraits/wide`.
 
-`fonts/`: Archivo Black, Barlow (600, 700), Cabin Sketch (700) and Patrick Hand, latin letters only, all under the SIL Open
+`fonts/`: Archivo Black, Barlow (300, 600, 700), Cabin Sketch (700) and Patrick Hand, latin letters only, all under the SIL Open
 Font License 1.1 (free to use and pass on, not to be sold on their own; https://openfontlicense.org).
