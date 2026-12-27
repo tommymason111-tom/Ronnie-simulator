@@ -11,12 +11,13 @@
 // - a real load: the pint only goes up, isn't full before GO, is full at GO, and then everything's let go of.
 // It being there from the first frame: loadinstant.test.mjs. PART=files|scenes|sizes|real runs one part, SIZE=844x390 one size, PLACES=cage one place.
 // SHOT_DIR= pictures of each size.
-import fs from 'fs'; import path from 'path'; import crypto from 'crypto'; import { fileURLToPath } from 'url';
+import fs from 'fs'; import path from 'path'; import crypto from 'crypto'; import vm from 'vm'; import { fileURLToPath } from 'url';
 import { launch, newPage, startGame, checker, sleep } from './lib/game.mjs';
 
 const ONLY = process.env.SIZE;      // (the last ones are browser windows: a tablet's bars, a folding phone opened, a computer's own bars)
-const PL = { pub: ['day', 'dusk'], garden: ['day', 'dusk'], shop: ['day', 'dusk'], restaurant: ['dusk', 'night'], cage: ['dusk', 'night'], bowl: ['dusk', 'night'] }, PART = process.env.PART || '', on = (p) => !PART || PART.split(',').includes(p);
+const INK = fs.readFileSync(new URL('../js/loadink.js', import.meta.url), 'utf8'), PL = Object.fromEntries(Object.entries(vm.runInNewContext('(' + INK.match(/const PL = (\{.*?\});/)[1] + ')')).map(([p, l]) => [p, l.slice(1)])), OUTSIDE = ['day', 'dusk', 'night'], PART = process.env.PART || '', on = (p) => !PART || PART.split(',').includes(p);
 if (process.env.PLACES) for (const p in PL) if (!process.env.PLACES.split(',').includes(p)) delete PL[p];
+if (process.env.LOOKS) for (const p in PL) PL[p] = PL[p].filter(l => process.env.LOOKS.split(',').includes(l));
 const SIZES = [[390, 844, 2, 1], [360, 640, 2, 1], [844, 390, 2, 1], [667, 375, 2, 1], [820, 1180, 2, 1], [1180, 820, 2, 1], [1133, 670, 2, 1], [744, 1050, 2, 1], [720, 780, 2, 1], [1280, 720, 1, 0], [1920, 1080, 1, 0], [1920, 950, 1, 0], [1366, 650, 1, 0], [2560, 1080, 1, 0], [2560, 970, 1, 0]];
 // (__urls: the addresses made and not let go of; not the locker's pictures, js/salad/pics.js, which are got ahead in the lobby and kept on purpose)
 async function open(b, o, init) {
@@ -30,7 +31,7 @@ const last = (p, place, mood) => p.evaluate(([place, mood]) => { const o = {}; o
 
 async function scenes(b, C) {
   const p = await open(b, { width: 390, height: 844, mobile: true, dsf: 2 }), seen = {};
-  for (const place of Object.keys(PL)) { await last(p, place, PL[place][1]);
+  for (const place of Object.keys(PL)) { await last(p, place, PL[place][PL[place].length - 1]);
     for (const mood of [...PL[place], PL[place][0]]) {
       const r = await p.evaluate(async (place) => {
         const t0 = performance.now(); window.__lsShow(place, 'everyone'); window.__ls('place'); const ls = document.getElementById('loadscreen'), $$ = (s) => [...ls.querySelectorAll(s)], sky = getComputedStyle(ls.querySelector('.lsink')).backgroundImage, name = document.getElementById('ls-place').textContent, mood = LoadInk.mood(), sync = performance.now() - t0;
@@ -45,17 +46,17 @@ async function scenes(b, C) {
        
         // the ball: where its middle is, over Tommy's box (0 to 1 across and down it), all through one go of it
         const be = $$('.lsink [data-n="ball"]')[0], te = who.find(e => e.dataset.who === 'tommy'); let ball = null; if (be && te) { const a = be.getAnimations()[0], T = rect(te), M = a.effect.getTiming().duration; ball = []; for (let i = 0; i < 40; i++) { a.currentTime = M * (5 + i / 40); const q = be.getBoundingClientRect(); ball.push([(q.left + q.width / 2 - T[0]) / (T[2] - T[0]), (q.top + q.height / 2 - T[1]) / (T[3] - T[1])]); } }
-        return { ball, mood, sync, sky, name, sd: Math.sqrt(q / n - (s / n) ** 2), hash, bad: [...new Set(bad)], mid, frames: fr.map(f => f.size), all: P.map(x => x.act.cells.length), who: who.map(e => e.dataset.who), rects: who.map(rect), feet: P.map(x => (x.x + x.foot) / D), low: movers.filter(e => e.getBoundingClientRect().bottom > bar.top + 1).length, clouds: cl.length, drift, kinds: [...new Set(J.parts.map(x => x.k))], cars: $$('.lsink [data-ls="car"]').length, W: J.W };
+        return { ball, mood, sync, sky, name, sd: Math.sqrt(q / n - (s / n) ** 2), hash, bad: [...new Set(bad)], mid, frames: fr.map(f => f.size), all: P.map(x => x.act.cells.length), who: who.map(e => e.dataset.who), rects: who.map(rect), feet: P.map(x => (x.x + x.foot) / D), low: movers.filter(e => e.getBoundingClientRect().bottom > bar.top + 1).length, clouds: cl.length, drift, inside: !!J.about.inside, moves: J.about.glows.length + J.about.smoke.length + J.parts.filter(x => x.k === 'move').length, kinds: [...new Set(J.parts.map(x => x.k))], cars: $$('.lsink [data-ls="car"]').length, W: J.W };
       }, place);
       const tag = `${place} ${mood}`; console.log(`  ${tag}: up in ${r.sync.toFixed(0)} ms, ${r.who.join(', ')}, ${r.clouds} clouds, ${r.cars} cars`);
-      C.ok(r.mood === mood, `${tag}: it came up as ${r.mood} (the two times of day should take turns)`); C.ok(r.sd > 25, `${tag}: the picture's blank (${r.sd.toFixed(1)})`);
+      C.ok(r.mood === mood, `${tag}: it came up as ${r.mood} (they should take turns)`); C.ok(r.sd > 25, `${tag}: the picture's blank (${r.sd.toFixed(1)})`);
       if (seen[r.hash] && seen[r.hash] !== tag) C.ok(false, `${tag} is the same picture as ${seen[r.hash]}`); seen[r.hash] = tag;
       C.ok(/gradient/.test(r.sky) && r.name.length > 5, `${tag}: no sky or name at once: ${r.sky.slice(0, 40)} ${r.name}`); C.ok(!r.bad.length, `${tag}: ${r.bad.join(', ')}`);
       C.ok(r.mid === 0, `${tag}: between two frames ${r.mid} times`); C.ok(r.frames.every((n, i) => n >= r.all[i] - 1 && n > 1), `${tag}: somebody doesn't move: ${r.frames} of ${r.all}`);
-      C.ok(r.drift === r.clouds && r.clouds >= 5, `${tag}: ${r.drift} of ${r.clouds} clouds drift`); C.ok(!r.low, `${tag}: ${r.low} things cross the pint`);
-      const pets = r.who.filter(w => /curly|black/.test(w)).length; C.ok(pets === (place === 'garden' ? 2 : 0), `${tag}: ${pets} dogs`); C.ok(r.who.length - pets >= 2, `${tag}: only ${r.who}`);
+      C.ok(r.drift === r.clouds && (r.inside ? !r.clouds : r.clouds >= 5), `${tag}: ${r.drift} of ${r.clouds} clouds drift`); if (r.inside) C.ok(r.moves >= 3, `${tag}: hardly anything moves but the people (${r.moves})`); C.ok(!r.low, `${tag}: ${r.low} things cross the pint`);
+      const pets = r.who.filter(w => /curly|black/.test(w)).length; C.ok(pets === (place === 'garden' && !r.inside ? 2 : 0), `${tag}: ${pets} dogs`); C.ok(r.who.length - pets >= 2, `${tag}: only ${r.who}`);
       r.feet.forEach((x, i) => { const [l, t, rr, bt] = r.rects[i]; C.ok(t > 844 * 0.3 && bt < 844, `${tag}: ${r.who[i]} is off the screen (${r.rects[i]})`); for (let j = 0; j < i; j++) C.ok(Math.abs(x - r.feet[j]) > (/curly|black/.test(r.who[i] + r.who[j]) ? 26 : 30), `${tag}: ${r.who[i]} stands in ${r.who[j]}`); });
-      if (place === 'cage') { const y = (r.ball || []).map(q => q[1]), x = (r.ball || []).map(q => q[0]), lo = y.filter((v, i) => v >= y[(i + 1) % 40] && v > y[(i + 39) % 40]).length; C.ok(r.ball && lo === 2 && Math.max(...y) < 0.9 && Math.max(...y) - Math.min(...y) > 0.2 && Math.min(...x) > 0.1 && Math.max(...x) < 0.95, `${tag}: Tommy isn't keeping the ball up: ${lo} touches, ${Math.min(...x).toFixed(2)}-${Math.max(...x).toFixed(2)} across him, ${Math.min(...y).toFixed(2)}-${Math.max(...y).toFixed(2)} down him`); }
+      if (place === 'cage' && OUTSIDE.includes(mood)) { const y = (r.ball || []).map(q => q[1]), x = (r.ball || []).map(q => q[0]), lo = y.filter((v, i) => v >= y[(i + 1) % 40] && v > y[(i + 39) % 40]).length; C.ok(r.ball && lo === 2 && Math.max(...y) < 0.9 && Math.max(...y) - Math.min(...y) > 0.2 && Math.min(...x) > 0.1 && Math.max(...x) < 0.95, `${tag}: Tommy isn't keeping the ball up: ${lo} touches, ${Math.min(...x).toFixed(2)}-${Math.max(...x).toFixed(2)} across him, ${Math.min(...y).toFixed(2)}-${Math.max(...y).toFixed(2)} down him`); }
       const z = await p.evaluate(async () => { LoadArt.stop(); document.getElementById('loadscreen').classList.remove('on'); for (let i = 0; i < 100 && LoadInk.leaving; i++) await new Promise(r => setTimeout(r, 50)); for (let i = 0; i < 100 && window.__urls.size; i++) await new Promise(r => setTimeout(r, 100));      // (the lobby's character model being unpacked holds a few of its own for a moment: js/lobby3d.js ahead)
         const k = document.querySelector('.lsink'); return { left: k.children.length, urls: window.__urls.size, an: document.getAnimations().filter(a => k.contains(a.effect.target)).length, ink: document.getElementById('loadscreen').classList.contains('ink'), job: !!LoadInk.job }; });
       C.ok(!z.left && !z.urls && !z.an && !z.ink && !z.job, `${tag}: not all let go of: ${JSON.stringify(z)}`);
@@ -89,9 +90,10 @@ async function sizes(b, C) {
 
 function files(C) {
   const R = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), D = path.join(R, 'assets/ink/loading'), m = fs.readFileSync(path.join(R, 'js/loadink.js'), 'utf8').match(/const PICS = (\{.*?\});/), P = JSON.parse(m[1]), md5 = (...f) => { const h = crypto.createHash('md5'); for (const x of f) h.update(fs.readFileSync(path.join(D, x))); return h.digest('hex').slice(0, 8); }; let most = 0, n = 0;
-  for (const place in PL) for (const mood of place === 'pub' ? [...PL[place], 'day_joe'] : PL[place]) for (const sh of 'abcdefgsr') { const k = `${place}_${mood}_${sh}`; if (!P[k] || !fs.existsSync(path.join(D, k + '.webp')) || !fs.existsSync(path.join(D, k + '.bin'))) { C.ok(false, `${k}: no picture`); continue; } n++;
+  for (const place in PL) for (const mood of place === 'pub' && PL.pub.includes('day') ? [...PL[place], 'day_joe'] : PL[place]) for (const sh of 'abcdefgsr') { const k = `${place}_${mood}_${sh}`; if (!P[k] || !fs.existsSync(path.join(D, k + '.webp')) || !fs.existsSync(path.join(D, k + '.bin'))) { C.ok(false, `${k}: no picture`); continue; } n++;
     C.ok(P[k][0] === md5(k + '.webp', k + '.bin'), `${k}: listed under an old print (run tools/loadcast/bake_load.mjs)`); const kb = (fs.statSync(path.join(D, k + '.webp')).size + fs.statSync(path.join(D, k + '.bin')).size) / 1024; most = Math.max(most, kb); C.ok(kb < 650, `${k}: ${Math.round(kb)} KB to fetch`); }
-  for (const sh of 'abcdefgsr') { const f = `small_${sh}.json`, o = JSON.parse(fs.readFileSync(path.join(D, f), 'utf8')); C.ok(P['small_' + sh][0] === md5(f), `${f}: listed under an old print`); const want = Object.values(PL).flat().length + 1; C.ok(Object.keys(o).length === want && fs.statSync(path.join(D, f)).size < want * 4.4 * 1024, `${f}: ${Object.keys(o).length} stand-ins, ${fs.statSync(path.join(D, f)).size} bytes`); }
+  for (const k in P) { const f = path.join(D, 'small', k + '.s.webp'), z = fs.existsSync(f) ? fs.statSync(f).size : 0; C.ok(z > 500 && z < 4600, `${k}: its small copy is ${z} bytes (run tools/loadcast/bake_load.mjs)`); C.ok(P[k][1].length > 100, `${k}: no colours`); }
+  const all = fs.readdirSync(D).filter(f => f.endsWith('.webp')).map(f => f.slice(0, -5)); for (const k of all) C.ok(P[k], `${k}: a picture nobody's listed`);
   console.log(`  ${n} pictures, the biggest load ${Math.round(most)} KB`);
 }
 
