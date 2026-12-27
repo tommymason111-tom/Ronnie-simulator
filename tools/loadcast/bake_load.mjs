@@ -10,11 +10,11 @@ import fs from 'fs'; import path from 'path'; import vm from 'vm'; import crypto
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(HERE, '../..'), OUT = process.env.OUT || path.join(ROOT, 'assets/ink/loading'), INK = path.join(ROOT, 'js/loadink.js');
 const { createCanvas, loadImage, Path2D } = createRequire(path.join(process.env.MODS || HERE, 'x.js'))('@napi-rs/canvas');
 globalThis.window = globalThis.self = globalThis; globalThis.Path2D = Path2D; globalThis.OffscreenCanvas = class { constructor(w, h) { return createCanvas(w, h); } };
-for (const f of ['build', 'inkstreet', 'street', 'cast', 'lewiscar', 'dogs', 'pub', 'garden', 'shop', 'restaurant']) vm.runInThisContext(fs.readFileSync(path.join(ROOT, 'js/loadscene', f + '.js'), 'utf8'), f);
+for (const f of ['build', 'inkstreet', 'street', 'cast', 'lewiscar', 'dogs', 'pub', 'garden', 'shop', 'restaurant', 'bowlcast', 'inkform', 'bowlcars', 'bowl']) vm.runInThisContext(fs.readFileSync(path.join(ROOT, 'js/loadscene', f + '.js'), 'utf8'), f);
 // the shapes (loadink.js SHAPES: the nearest one's used, filled to the edges of the screen): tall and short phones, a tablet upright
 // and on its side, a computer, a very wide window, a phone on its side (its pint and line share a row)
 export const SHAPES = { a: [1206, 2610], b: [1200, 2088], c: [1680, 2240], d: [2480, 1550], e: [2560, 1422], f: [2560, 1164], g: [2560, 1030], s: [1960, 2020], r: [2532, 1170] };
-const PL = { pub: ['day', 'dusk'], garden: ['day', 'dusk'], shop: ['day', 'dusk'], restaurant: ['dusk', 'night'] }, WHO = { pub_day: ['', 'joe'] }, Q = +(process.env.Q || 80);
+const PL = { pub: ['day', 'dusk'], garden: ['day', 'dusk'], shop: ['day', 'dusk'], restaurant: ['dusk', 'night'], bowl: ['dusk', 'night'] }, WHO = { pub_day: ['', 'joe'] }, Q = +(process.env.Q || 80);
 const [ps, ss] = [2, 3].map(i => (process.argv[i] || '').split(',').filter(Boolean)); fs.mkdirSync(OUT, { recursive: true });
 const RE = /(\/\/ PICS \([^\n]*\n)  const PICS = (\{.*\});\n/, src = fs.readFileSync(INK, 'utf8'), old = RE.exec(src), PICS = old ? JSON.parse(old[2]) : {};
 const box = (c, y0 = 0) => { const { width: w, height: h } = c, d = c.getContext('2d').getImageData(0, 0, w, h).data; let a = w, b = h, e = -1, f = -1; for (let y = y0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 3) { if (x < a) a = x; if (x > e) e = x; if (y < b) b = y; f = y; } return [a, b, e + 1, f + 1]; };
