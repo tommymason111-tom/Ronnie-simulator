@@ -77,7 +77,7 @@ async function cold(b, C, sz) {
   never(C, r, tag); C.ok(d > 5, `${tag}: nothing to see in the first frame (${d.toFixed(1)})`); C.ok(r.length && r[r.length - 1][0] === 'picture', `${tag}: the picture itself never came`); await done(p, C, tag);
 }
 
-// 5-A-SIDE and ROCKET SALAD (the owner, 2026-12-25: "never work until the last seconds they should be there from the start"): the same promises as the drawn places'. Straight
+// 5-A-SIDE and ROCKET LEAGUE (the owner, 2026-12-25: "never work until the last seconds they should be there from the start"): the same promises as the drawn places'. Straight
 // into it before anything's been fetched: a stand-in in the first frame, then the picture, up before the build's allowed to hold the page. Picked in the lobby first: the picture in the first frame
 async function games(b, C, sz) {
   for (const [place, mode] of [['cage', 'fives'], ['bowl', 'salad']]) for (const picked of [false, true]) {
@@ -85,7 +85,7 @@ async function games(b, C, sz) {
     if (picked) { await p.evaluate((p) => { LoadInk.warm(p); }, place); await sleep(4000); }
     await p.evaluate(([place, mode]) => { window.__lsShow(place, mode); window.__ls('place'); LoadArt.bar.step(0.45, 0.45, 0.1); }, [place, mode]); const d = await detail(p, shot(`first_${mode}_${picked ? 'warm' : 'cold'}_${sz[0]}`));
     const a = await hold(p, 1500); await sleep(400); await hold(p, 1200); await p.waitForFunction(() => window.__look() === 'picture' && document.querySelector('.lsink .lsk'), null, { timeout: 30000 }).catch(() => {}); await sleep(500); await detail(p, shot(`up_${mode}_${sz[0]}`));
-    const r = await p.evaluate(() => window.__seen), ball = await p.evaluate(() => { const e = document.querySelector('.lsink .lsk svg'), q = e && e.getBoundingClientRect(); return !!q && q.width > 10 && q.left > 0 && q.right < innerWidth && q.top > 0 && q.bottom < innerHeight; }); console.log(`  ${tag}: ${r.map(s => s[0] + ' at ' + (s[1] - r[0][1])).join(', ')}; detail ${d.toFixed(1)}, before the build: ${a}`);
+    const r = await p.evaluate(() => window.__seen), ball = await p.evaluate(() => { const e = document.querySelector('.lsink .lsk svg, .lsink [data-n="ball"]'), q = e && e.getBoundingClientRect(); return !!q && q.width > 10 && q.left > 0 && q.right < innerWidth && q.top > 0 && q.bottom < innerHeight; }); console.log(`  ${tag}: ${r.map(s => s[0] + ' at ' + (s[1] - r[0][1])).join(', ')}; detail ${d.toFixed(1)}, before the build: ${a}`);
     never(C, r, tag, picked ? 'picture' : ''); C.ok(d > 5, `${tag}: nothing to see in the first frame (${d.toFixed(1)})`); C.ok(r.length && r[r.length - 1][0] === 'picture', `${tag}: the picture itself never came`); C.ok(ball, `${tag}: no ball bouncing in front of them`); await done(p, C, tag);
   }
 }

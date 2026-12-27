@@ -5,10 +5,11 @@
 //   'scene'  the whole street and sky, no clouds and nobody in it (it covers the screen, so it can show on its own)
 //   'cloud'  each cloud; 'band' the street again from the horizon up, see-through sky, to go over the clouds
 //   'car' + 'front'  a car side on, and what stands nearer than its lane; 'who' a person; 'pet' a dog (frames in one picture)
+//   'move' one thing with a path of its own (S.live.movers: a ball, a moth: { n, c: its picture, x, y, w, h, d: how far off, ms, keys: [[0 to 1, across, down, degrees]...] from where it starts })
 //   then it returns { smoke, glows }: where the chimneys and the lights are
 (function () {
   // the files a place needs (this one and the engine come first)
-  const ALSO = { pub: ['lewiscar'], garden: ['lewiscar', 'dogs'], shop: [], restaurant: [] }, FILES = (p) => ['inkstreet', 'street', 'cast', ...ALSO[p], p];
+  const ALSO = { pub: ['lewiscar'], garden: ['lewiscar', 'dogs'], shop: [], restaurant: [], cage: [], bowl: [] }, FILES = (p) => ['inkstreet', 'street', 'cast', ...ALSO[p], p];
   const JPG = ['image/jpeg', 0.94], PNG = ['image/png'];
   const lay = (w, h, n, max = 1900) => { const cols = Math.max(1, Math.min(n, Math.floor(max / (w + 2)))); return { cols, w: cols * (w + 2), h: Math.ceil(n / cols) * (h + 2) }; };
 
@@ -44,7 +45,7 @@
     const [main, g] = cv(W, H), S = yield* PL.draw(g, W, H, mood), hy = Math.min(H, Math.ceil(S.cam.hy) + 1), L = S.live;
     // the sky, slid in behind; the street's own outline kept first, for the band. Then the lights' glow and the shadows people stand on
     const [cut, cg] = cv(W, hy); cg.drawImage(main, 0, 0); yield;
-    const [sky, sg] = cv(W, hy), S2 = K.make(sg, W, H, S.cam, S.mood); STREET.kit(S2, W > H).paintSky(L.flip); yield;
+    const [sky, sg] = cv(W, hy), S2 = K.make(sg, W, H, S.cam, S.mood); STREET.kit(S2, W > H).paintSky(L.flip, L.low); yield;
     g.globalCompositeOperation = 'destination-over'; g.drawImage(sky, 0, 0); g.globalCompositeOperation = 'source-over'; free(sky);
     const near = []; for (const [p, r, , a] of S.glows.slice().sort((x, y) => y[1] * y[3] - x[1] * x[3])) if (near.length < 7 && p[0] > 0 && p[0] < W && p[1] > 0 && !near.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < q[2] * 1.2)) near.push([p[0], p[1], r]);
     S.flushGlows(); PL.people(S, mood, o.who); yield;
@@ -56,6 +57,7 @@
     free(main);
     for (const p of L.pets) { const [c, m] = pet(p, S, K); emit('pet', c, PNG, m); yield; }
     for (const f of L.folk) { const im = o.art[f.n]; if (!im) continue; const [c, m] = who(f, im, S.mood, K); emit('who', c, PNG, m); yield; }
+    for (const { c, keys, ...m } of L.movers || []) { emit('move', c, PNG, { ...m, x: Math.round(m.x), y: Math.round(m.y), keys: keys.map(k => k.map((v, i) => +v.toFixed(i ? 1 : 4))) }); yield; }
     return { smoke: L.smoke, glows: near, lit: !!S.mood.lit };
   }
   window.LSBUILD = { run, FILES };

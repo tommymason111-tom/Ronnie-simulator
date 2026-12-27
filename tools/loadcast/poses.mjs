@@ -14,6 +14,13 @@ export const POSES = {
   ronnie_date: ['ronnie', { yaw: 14, stance: 'R', look: [0.55, 0], tilt: 3, hold: [['roses', 1.95, 0.42, 1.12], ['bow', 0, -0.17, 1]], L: { hand: 'grip', from: -1, dy: 0.1, bend: -1, reach: [0.6, 0.7, 0.66, 0.55] }, R: { hand: 'rest', to: [0.24, 0.93] } }],
   joe_burger: ['joe', { yaw: -14, stance: 'L', look: [-0.45, 0.1], tilt: -3, hold: [['burger', -0.1, 0.36, 1.25]], ...burger }],
   chloe_date: ['chloe', { yaw: -14, stance: 'L', look: [-0.5, 0], tilt: -4, hold: [['clutch', 0.15, 0.62, 1]], L: { hand: 'grip', from: 1, dy: 0.28, reach: [0.42, 0.5, 0.46, 0.36] }, R: { hand: 'rest', to: [0.2, 0.94] } }],
+  // the Cage (5-a-side): their own clothes, a bib over them (football.mjs)
+  ronnie_pie: ['ronnie', { yaw: 14, stance: 'R', look: [0.45, 0.1], tilt: 3, bib: { c: 'orange', n: 9 }, hold: [['pie', 0.1, 0.36, 1.25]], ...burger }],
+  tommy_ball: ['tommy', { yaw: -10, look: [0.1, 0.75], tilt: 2, mouth: 'grin', bib: { c: 'blue', n: 7 }, legs: { L: { x: 0.05, y: 0.3, z: 0.3, p: 0.5 } }, L: { hand: 'rest', to: [0.5, 0.74], bend: 1 }, R: { hand: 'rest', to: [0.5, 0.74], bend: 1 } }],
+  ben_goal: ['ben', { yaw: 0, look: [-0.2, 0.2], mouth: 'grin', bib: { c: 'orange', n: 1 }, legs: { L: { x: 0.12 }, R: { x: 0.12 } }, L: { hand: 'wave', to: [0.72, 0.34], elbow: [0.75, 0.72], glove: '#c9f03a' }, R: { hand: 'wave', to: [0.72, 0.34], elbow: [0.75, 0.72], glove: '#c9f03a' } }],
+  dylan_ball: ['dylan', { yaw: 10, stance: 'R', look: [0.4, 0], tilt: 3, mouth: 'grin', bib: { c: 'orange', n: 10 }, ball: [0.22, 0.12, 14], legs: { L: { x: 0.12, y: 0.215, z: 0.2, p: 0.1 } }, L: { hand: 'fist', to: [0.12, 0.6], bend: 1 }, R: { hand: 'rest', to: [0.24, 0.93] } }],
+  harry_phone: ['harry', { rot: 5.5, yaw: 10, sway: 0.03, look: [-0.1, 0.8], tilt: 5, mouth: 'grin', bib: { c: 'blue' }, legs: { L: { x: -0.06 }, R: { x: -0.36, z: 0.1, y: 0.02, p: -0.5 } }, hold: [['phone', 0.1, 0.3, 1.1]], L: { hand: 'grip', from: 1, dy: 0.28, reach: [0.5, 0.6, 0.56, 0.44] }, R: { hand: 'pocket', to: [0.2, 0.86], turn: 0.3 } }],
+  aidanw_tea: ['aidanw', { yaw: -12, stance: 'L', look: [-0.45, 0], tilt: -3, hold: [['mug', -0.24, 0.36, 1.45]], R: { hand: 'grip', from: -1, dy: 0.3, reach: [0.42, 0.5, 0.46, 0.36] }, L: { hand: 'rest', to: [0.2, 0.93] } }],
 };
 
 // What each of them does while you wait: name -> { frames: [changes to the pose...], seq: [[frame, ms]...], blink: ms between
@@ -42,4 +49,11 @@ export const LIFE = {
   oliver_wave: { ...wave('R', 0.66, -0.24), blink: 3800 },
   ronnie_date: { ...sip(4, t => ({ hold: [['roses', lerp(1.95, 2.0, t), lerp(0.42, 0.2, t), 1.12], ['bow', 0, -0.17, 1]] }), 85, 2200, 1300), blink: 3700 },
   chloe_date: { ...sip(4, t => ({ tilt: lerp(-4, 5, t) }), 90, 1700, 1500), blink: 0 },
+  ronnie_pie: { ...eat(5, both('ronnie_pie'), t => ['pie', lerp(0.1, 0.05, t), lerp(0.36, -0.2, t), 1.25], 75, 1900, 800), blink: 3700 },
+  // (keepy-uppies, foot to foot: the ball itself is js/loadscene/cage.js's, on the same clock: KEEPY)
+  tommy_ball: { frames: [{}, { legs: { L: { x: 0.03, y: 0.12, z: 0.18, p: 0.2 } } }, { legs: {} }, { legs: { R: { x: 0.03, y: 0.12, z: 0.18, p: 0.2 } } }, { legs: { R: { x: 0.05, y: 0.3, z: 0.3, p: 0.5 } } }], seq: [[0, 90], [1, 90], [2, 440], [3, 90], [4, 180], [3, 90], [2, 440], [1, 90], [0, 90]], blink: 0 },
+  ben_goal: { frames: [{}, ...[[0.5, 0.4, 0.72, 0.8], [0.27, 0.42, 0.66, 0.86], [0.075, 0.4, 0.62, 0.88]].map(([x, y, ex, ey]) => { const a = { hand: 'wave', to: [x, y], elbow: [ex, ey], glove: '#c9f03a', turn: -0.9 * (1 - x / 0.72) }; return { L: a, R: a }; })], seq: [[0, 1700], [1, 70], [2, 60], [3, 110], [2, 80], [3, 110], [2, 80], [3, 110], [2, 60], [1, 70]], blink: 3900 },
+  dylan_ball: { ...hello('R'), blink: 4200 },
+  harry_phone: { ...sip(4, t => ({ tilt: lerp(5, -3, t), look: [lerp(-0.1, -0.5, t), lerp(0.8, -0.1, t)] }), 80, 2400, 1400), blink: 0 },
+  aidanw_tea: { ...eat(5, { R: P('aidanw_tea').R }, t => ['mug', lerp(-0.24, -0.08, t), lerp(0.36, -0.14, t), 1.45], 85, 2800, 1100), blink: 4000 },
 };
