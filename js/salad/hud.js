@@ -24,9 +24,9 @@ const im = (id, x = '') => `<img src="${pic(id)}" alt="" decoding="sync" draggab
 const PIC = ['', 'feet', 'hand', 'ice', 'drop', 'target', 'swap', 'pizza', 'wind', 'cheese'];
 const KEYS = { jump: 'SPACE', boost: 'SHIFT', slide: 'CTRL', cam: 'C', use: 'E' }, PADK = { jump: 'a', boost: 'b', slide: 'x', cam: 'y', use: 'l1' };
 let css = null; const GOLD = '#ffd93c', ORANGE = '#ff9a2e', QUICK = ['Great shot!', 'What a save!', 'Calculated.', 'Faking.'];      // (the owner's four, word for word)
-export function loadCss() { return css || (css = Promise.all([fivesCss(), lockCss(), new Promise((r) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.id = 'sb-css'; l.href = './css/salad.css?v=' + (window.GAME_BUILD || ''); l.onload = l.onerror = r; document.head.appendChild(l); setTimeout(r, 3000); }).then(thin)])); }
-// (the countdown's letters: here before it is)
-const thin = () => { try { return Promise.race([document.fonts.load('40px "Barlow Thin"', '321GO!'), new Promise(r => setTimeout(r, 1500))]).catch(() => {}); } catch (e) {} };
+export function loadCss() { return css || (css = Promise.all([fivesCss(), lockCss(), new Promise((r) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.id = 'sb-css'; l.addEventListener('load', thin); l.href = './css/salad.css?v=' + (window.GAME_BUILD || ''); l.onload = l.onerror = r; document.head.appendChild(l); setTimeout(r, 3000); })])); }
+// (the countdown's letters, 22 KB: sent for with the mode, and nothing waits for them: the garage or the wait is longer than they are)
+const thin = () => { try { document.fonts.load('40px "Barlow Thin"', '321GO!').catch(() => {}); } catch (e) {} };
 
 // o: { down(k), up(k), stick(x, y), act(name, value), blip(go) }
 export function makeHud(o) {

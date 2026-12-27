@@ -127,3 +127,12 @@ S&D's new start was measured with two real players and eight bots, and looked be
 - (2026-12-27) **A screen measured where the last size had left it.** After `setViewportSize` a slow machine needs longer than a fixed wait: use `sized(p, w, h)` in `tests/lib/game.mjs` (or `size()` in `fivesui`).
 - (2026-12-27) **`node run.mjs fives` runs every test whose name starts with it** (14 of them, the soak too). One file: `fives.test`.
 - (2026-12-27) **Two people's work on one long line** isn't a real clash: merge word by word (split at spaces and brackets, `git merge-file`, join up again). Five files' clashes came down to two.
+
+## Rocket Salad: a joiner in a different arena from everybody else (27 Dec 2026, fixed 2.31.528)
+`build(m, arena = this.o.arena)` fell back on the phone's OWN pick, and `again()` (somebody turned out to be in another car, or in late) calls it without one, so a joiner who was still loading could be sent back to their own arena. Since 2.31.526; it showed up as a coin toss in the WebKit room test only when something else made loading 0.3 s slower. Now the match's own arena is the default. Lesson: a default that's "mine" is wrong in a room; and compare old against new three times each before calling a room failure flaky (old 3 of 3, new 1 of 3).
+
+## A name shared with 5-a-side, again: `.cd`
+Rocket Salad's page wears css/fives.css. `.cd` there is a pill. Grep fives.css for a class before using it.
+
+## A thumb held down through a replay did nothing at GO
+`mode('watch')` lets go of the stick (`drop()`), and the same thumb never sends another pointerdown. `hud.js again()` picks up fingers already on the screen when the buttons come back. Anything that hides a control under a finger has this.
