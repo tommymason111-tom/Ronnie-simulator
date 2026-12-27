@@ -67,10 +67,12 @@ const SHINE = [`attribute vec4 aN, aC, aM; attribute vec2 aU; uniform vec4 uLean
     else { float d = min(1.0, length(vQ.xy)), a = 1.0 - d; o = vec4(vC.rgb * (pow(a, 3.4) * 0.20 + pow(a, 9.0) * 0.9) * vC.a, 0.0); }
     gl_FragColor = o;` + OUT];
 
-const GOT = new Map(), KEEP = { pics: null, puffs: null, all: null }, num = (h) => { const c = new THREE.Color(h); return new THREE.Vector3(c.r, c.g, c.b); };
+const GOT = new Map(), KEEP = { pics: null, pics2: null, puffs: null, all: null, two: null }, num = (h) => { const c = new THREE.Color(h); return new THREE.Vector3(c.r, c.g, c.b); };
 const texture = (im) => { const t = new THREE.Texture(im); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true; return t; };
-const fetchOne = (id) => { let g = GOT.get(id); if (!g) { g = { id, p: null, c: null }; g.p = Promise.all([load(id + '.car', MADE[id] || 0), ready()]).then(async ([b]) => { const h = open(b); g.head = h; g.pic = h.pic ? await decode(new Blob([bytes(h, h.pic)], { type: 'image/webp' })) : null; return g; }).catch(e => { GOT.delete(id); throw e; }); GOT.set(id, g); } return g.p; };
+const fetchOne = (id) => { let g = GOT.get(id); if (!g) { g = { id, p: null, c: null }; g.p = Promise.all([load(id + '.car', MADE[id] || 0), ready()]).then(async ([b]) => { const h = open(b); g.head = h; g.pic = h.pic ? await decode(new Blob([bytes(h, h.pic)], { type: 'image/webp' })) : null; if (h.info && h.info.sheet === 2) await second(); return g; }).catch(e => { GOT.delete(id); throw e; }); GOT.set(id, g); } return g.p; };
 const shared = () => KEEP.all || (KEEP.all = Promise.all([load('decals.webp', MADE.decals || 0).then(im => { KEEP.pics = texture(im); }), load('trails.webp', MADE.trails || 0).then(im => { KEEP.puffs = texture(im); trail.use(KEEP.puffs); })]).catch(e => { KEEP.all = null; throw e; }));
+// (everybody's 2nd to 4th cars have their lettering on a sheet of their own: it's got when the first of them is)
+const second = () => KEEP.two || (KEEP.two = load('decals2.webp', MADE.decals2 || 0).then(im => { KEEP.pics2 = texture(im); }).catch(e => { KEEP.two = null; throw e; }));
 export const prefetch = (ids = []) => Promise.all([shared(), ...[...new Set(ids)].map(id => fetchOne(id).catch(e => { console.warn('salad car', id, e && e.message); return id === 'spare' ? null : fetchOne('spare').then(g => { GOT.set(id, g); }); }))]).then(() => true);
 // a car's shapes, opened the first time one of it's made and shared by any more (js/salad/packed.js)
 function shapes(id) { const g = GOT.get(id) || GOT.get('spare'); if (!g || !g.head) throw new Error('salad: ' + id + ' not fetched'); if (!g.geo) { g.geo = {}; for (const k in g.head.meshes) { g.geo[k] = geometry(g.head, k)[0]; } g.tex = g.pic ? texture(g.pic) : null; g.pic = null; g.head.buf = null; } return g; }
@@ -81,7 +83,7 @@ export function mesh(g, k, U, src, o, order) { const m = new THREE.ShaderMateria
 const N = [0, 0, 0], clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export function make(id, side = 0) {
   const g = shapes(id), H = g.head, i = H.info || {}, W = V4(6); (i.wheels || []).forEach((w, k) => W[k].set(...w)); g.uses = (g.uses || 0) + 1;
-  const U = { uW: { value: W }, uPv: { value: new THREE.Vector4(...(i.pivot || [0, 0, 0, 0])) }, uNeck: { value: new THREE.Vector3(...(i.neck || [0, 0, 0])) }, uWave: { value: new THREE.Vector2(...(i.wave || [0, 0])) }, uLean: { value: new THREE.Vector4() }, uMv: { value: new THREE.Vector4() }, uSide: { value: num(SIDES[side ? 1 : 0]) }, uPics: { value: KEEP.pics || none() }, uWho: { value: g.tex || none() }, uGp: { value: new THREE.Vector3() }, uGn: { value: new THREE.Vector3(0, 1, 0) }, uGf: { value: new THREE.Vector3(0, 0, 1) }, uFire: { value: new THREE.Vector2(0, 1) } };
+  const U = { uW: { value: W }, uPv: { value: new THREE.Vector4(...(i.pivot || [0, 0, 0, 0])) }, uNeck: { value: new THREE.Vector3(...(i.neck || [0, 0, 0])) }, uWave: { value: new THREE.Vector2(...(i.wave || [0, 0])) }, uLean: { value: new THREE.Vector4() }, uMv: { value: new THREE.Vector4() }, uSide: { value: num(SIDES[side ? 1 : 0]) }, uPics: { value: (i.sheet === 2 ? KEEP.pics2 : KEEP.pics) || none() }, uWho: { value: g.tex || none() }, uGp: { value: new THREE.Vector3() }, uGn: { value: new THREE.Vector3(0, 1, 0) }, uGf: { value: new THREE.Vector3(0, 0, 1) }, uFire: { value: new THREE.Vector2(0, 1) } };
   const obj = new THREE.Group(); obj.name = 'salad car ' + id; const a = mesh(g, 'body', U, BODY, {}, 0), b = mesh(g, 'shine', U, SHINE, CLEAR, 8); obj.add(a, b);
   let roll = 0, st = 0, t = (id.charCodeAt(0) * 7 + id.length * 3) % 60, vf0 = 0, ac = 0, fire = 0, sp = 0, y = 0, vy = 0, on = true, last = 0; const L = U.uLean.value, M = U.uMv.value, q = new THREE.Quaternion(), f = new THREE.Vector3();
   return { obj, id,
@@ -97,6 +99,6 @@ export function make(id, side = 0) {
     dispose() { if (obj.parent) obj.parent.remove(obj); a.material.dispose(); b.material.dispose(); if (--g.uses <= 0) free(g); } };
 }
 function free(g) { if (g.geo) for (const k in g.geo) g.geo[k].dispose(); if (g.tex) g.tex.dispose(); g.geo = g.tex = null; for (const [k, v] of GOT) if (v === g) GOT.delete(k); }
-export function drop() { for (const g of new Set(GOT.values())) free(g); for (const k of ['pics', 'puffs']) { if (KEEP[k]) KEEP[k].dispose(); KEEP[k] = null; } KEEP.all = null; }
-export async function warm(renderer) { for (const k of ['pics', 'puffs']) if (KEEP[k]) { renderer.initTexture(KEEP[k]); await breath(); } for (const g of new Set(GOT.values())) { if (!g.head) continue; shapes(g.id); await breath(); if (g.tex) { renderer.initTexture(g.tex); await breath(); } } }
+export function drop() { for (const g of new Set(GOT.values())) free(g); for (const k of ['pics', 'pics2', 'puffs']) { if (KEEP[k]) KEEP[k].dispose(); KEEP[k] = null; } KEEP.all = KEEP.two = null; }
+export async function warm(renderer) { for (const k of ['pics', 'pics2', 'puffs']) if (KEEP[k]) { renderer.initTexture(KEEP[k]); await breath(); } for (const g of new Set(GOT.values())) { if (!g.head) continue; shapes(g.id); await breath(); if (g.tex) { renderer.initTexture(g.tex); await breath(); } } }
 export function picture(id, w = 320, h = 200) { const i = new Image(); i.width = w; i.height = h; i.alt = ''; i.decoding = 'async'; i.src = './assets/salad/' + (MADE[id] ? id : 'spare') + '.webp?v=' + (MADE['p_' + id] || 0); return i; }

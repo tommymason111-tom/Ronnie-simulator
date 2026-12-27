@@ -13,8 +13,8 @@ export const PART = { body: 0, turn: 7, flap: 8, blow: 9, head: 10, bob: 11, fla
 // ---- what things are made of
 export const paint = (c, gloss = 0.86) => ({ c: col(c), gloss, metal: 0 }), matt = (c, gloss = 0.25) => ({ c: col(c), gloss, metal: 0 }), chrome = { c: [0.86, 0.87, 0.9], gloss: 0.95, metal: 1 }, steel = { c: [0.42, 0.44, 0.47], gloss: 0.6, metal: 0.9 }, gold = { c: [0.95, 0.62, 0.16], gloss: 0.9, metal: 1 }, alloy = { c: [0.60, 0.62, 0.66], gloss: 0.82, metal: 0.22 }, rubber = { c: [0.018, 0.018, 0.02], gloss: 0.32, metal: 0 }, black = { c: [0.012, 0.012, 0.014], gloss: 0.6, metal: 0 }, dark = { c: [0.03, 0.031, 0.036], gloss: 0.4, metal: 0 }, tint = { c: [0.012, 0.018, 0.026], gloss: 1, metal: 0 };
 export const lamp = (c, em = 0.92) => ({ c: col(c), gloss: 0.9, metal: 0, em }), white = lamp(0xfff4da), red = lamp(0xff1a10, 0.8), amber = lamp(0xff9a10, 0.8), side = { c: [1, 1, 1], gloss: 0.7, em: 0.62, t: 3 };
-const SHEET = JSON.parse(fs.readFileSync(HERE + '/decals.json', 'utf8')), at = (n) => { const r = SHEET[n], [W, H] = SHEET.size; if (!r) throw new Error('no picture ' + n); const e = 0.75; return [(r[0] + e) / W, (r[1] + e) / H, (r[0] + r[2] - e) / W, (r[1] + r[3] - e) / H]; };
-export const pic = at;
+const SHEETS = [0, 1, 2].map(k => (k ? JSON.parse(fs.readFileSync(HERE + `/decals${k > 1 ? k : ''}.json`, 'utf8')) : null)), at = (n, k = 1) => { const SHEET = SHEETS[k], r = SHEET[n], [W, H] = SHEET.size; if (!r) throw new Error('no picture ' + n); const e = 0.75; return [(r[0] + e) / W, (r[1] + e) / H, (r[0] + r[2] - e) / W, (r[1] + r[3] - e) / H]; };
+export const pic = at;      // (k: which sheet. The first cars' lettering is on the first, everybody's others' on the second: car.info.sheet = 2, and js/salad/cars.js gets it only if one of them's in the match)
 
 export class Car {
   constructor(id) { this.id = id; this.P = new Pile(); this.X = new Pile(); this.W = []; this.info = {}; this.shine(0, [0, 0, 0], [[0, 0], [1, 0], [1, 1], [0, 1]], [0, 0, 0], 0); }
@@ -50,7 +50,7 @@ export class Car {
   // another pile, put somewhere
   add(p, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, k = 1, d = {}) { const n = this.P.v.length; this.P.put(x, y, z, rx, ry, rz, k, () => { for (const v of p.v) this.P.v.push({ ...v, ...d }); }); for (const i of p.i) this.P.i.push(n + i); return this; }
   // a picture on the bodywork (Pile.decal)
-  sticker(f, name, o0, du, dv, dir, nu = 8, nv = 4, mat = {}, o = {}) { this.P.decal(f, o0, du, dv, dir, nu, nv, at(name), { mat: { gloss: 0.6, metal: 0, c: [1, 1, 1], ...(this.main || {}), ...mat }, ...o }); return this; }
+  sticker(f, name, o0, du, dv, dir, nu = 8, nv = 4, mat = {}, o = {}) { this.P.decal(f, o0, du, dv, dir, nu, nv, at(name, this.info.sheet || 1), { mat: { gloss: 0.6, metal: 0, c: [1, 1, 1], ...(this.main || {}), ...mat }, ...o }); return this; }
   // both sides of it, the right way round on each
   stickers(f, name, x, y, z, w, h, o = {}) { this.sticker(f, name, [x, y, z], [0, 0, -w], [0, h, 0], [-1, 0, 0], o.nu || 10, o.nv || 4, o.mat, o); this.sticker(f, name, [-x, y, z], [0, 0, w], [0, h, 0], [1, 0, 0], o.nu || 10, o.nv || 4, o.mat, o); return this; }
   // the steering wheel, and where the hands go on it (tools/salad/drivers.mjs sat them at one just like it)
