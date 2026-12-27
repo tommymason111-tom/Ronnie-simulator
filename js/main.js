@@ -3045,7 +3045,7 @@ if (GAME.pending) { const [to, o] = GAME.pending; GAME.pending = null; exitGame(
 // ---------------- THE PLACE, MADE: everything the game's played in, before anybody or anything of the game is put in it. One can be kept from one game to the next (keepPlace, above runGame)
 const BUILD = { bedroom: buildRoom, pub: buildPub, shop: buildSupermarket, restaurant: buildRestaurant, garden: buildGarden, grid: buildGrid,
   cage: (s) => import('./levels/cage.js').then(m => m.buildCage(s)).catch(e => { console.warn('cage', e && e.message); return buildGrid(s); }),      // (5-A-SIDE's cage: fetched only by a game that's in it)
-  bowl: (s) => import('./levels/bowl.js').then(m => m.buildBowl(s)).catch(e => { console.warn('bowl', e && e.message); return buildGrid(s); }) };      // (ROCKET SALAD's bowl: the same)
+  bowl: (s) => import('./levels/bowl.js').then(m => m.buildBowl(s, m.first(window.ronnieMP && window.ronnieMP.net && window.ronnieMP.net.connected ? roomNum('sbar') : -1))).catch(e => { console.warn('bowl', e && e.message); return buildGrid(s); }) };      // (ROCKET SALAD's bowl: the same)
 async function makePlace(place) {
 const t0 = performance.now(), scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9db7ff);

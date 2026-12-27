@@ -13,7 +13,7 @@ import { readPad, onPad, rumble, padDir, padMenu } from '../fives/pad.js';
 import { sfx, initAudio } from '../audio.js';
 import { optNum } from '../roomopts.js';
 import { newGame } from '../progress.js';
-import { bowl } from '../levels/bowl.js';
+import { bowl, ARENAS } from '../levels/bowl.js';
 import { level } from './bots.js';
 import { LINES } from './lines.js';
 import { MODES, RULES, READY, clean, mode, dice } from './rules.js';
@@ -24,9 +24,9 @@ import { fetchSalad } from '../voices.js';
 const DT = 1 / 60, ALL = Object.keys(CARS), KEY = 'rs_salad', { min, max, abs, hypot, random, floor, ceil } = Math, pick = (l) => l[floor(random() * l.length)];
 const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = floor(random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } }, store = (o) => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} };
-const cleanOpts = (o = {}) => ({ n: [1, 2, 3, 4, 5].includes(+o.n) ? +o.n : 3, mins: [2, 3, 5].includes(+o.mins) ? +o.mins : OPTS.mins, level: LEVELS[+o.level] ? +o.level : OPTS.level, mode: mode(o.mode), rules: clean(o.rules) });
+const cleanOpts = (o = {}) => ({ n: [1, 2, 3, 4, 5].includes(+o.n) ? +o.n : 3, mins: [2, 3, 5].includes(+o.mins) ? +o.mins : OPTS.mins, level: LEVELS[+o.level] ? +o.level : OPTS.level, mode: mode(o.mode), rules: clean(o.rules), arena: ARENAS.some(a => a.id === o.arena) ? o.arena : ARENAS[0].id });
 // what a match is told about how it's played, out of all that
-const toMatch = (o) => ({ mins: o.mins, level: o.level, mode: o.mode, rules: o.mode === 'custom' ? o.rules : {} });
+const toMatch = (o) => ({ mins: o.mins, level: o.level, mode: o.mode, rules: o.mode === 'custom' ? o.rules : {}, arena: o.arena });
 const buzz = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
 // how long everybody's waited for before it's off without them (s); when a goal's shown again, how long it takes; how long after the last kick the scores come up
 const TURN = Math.PI * 2, SPUN = 10.5, WAIT = 7, AGAIN = 1.5, OVER = 5.2;
@@ -65,22 +65,22 @@ class Salad {
     if (n === 'tab') { this.tab = v; this.shop(); return; }
     if (n === 'rule' || n === 'set' || n === 'dice' || n === 'clear') { let R = { ...this.o.rules }; if (n === 'rule') { const r = RULES.find(q => q.k === v); if (!r) return; R[v] = ((R[v] || 0) + 1) % r.of.length; this.told_ = `${r.name}: ${r.line}`; } else { R = n === 'set' ? (READY[+v] || [])[1] : n === 'dice' ? dice(random) : {}; this.told_ = n === 'set' ? `${READY[+v][0]}, ready to go` : n === 'dice' ? 'Good luck with that' : 'Back to normal'; } this.o = cleanOpts({ ...this.o, mode: 'custom', rules: R }); this.keep(); this.shop(); return; }
     if (n === 'car' && CARS[v]) { const was = this.char; this.char = v; const s = this.sides; for (const S of s) S.forEach((x, i) => { if (x === v) S[i] = was; }); s[0][0] = v; this.get([...s[0], ...s[1]]); this.keep(); this.shop(); if (this.snd) this.snd.horn(carOf(v).horn, null, 0.5); return; }
-    if (n === 'opt') { const [k, x] = String(v).split('='); this.o = cleanOpts({ ...this.o, [k]: k === 'mode' ? x : +x }); if (k === 'n') this.sort(); if (k === 'mode' && x === 'custom') this.tab = 'rules'; this.keep(); this.shop(); return; }
+    if (n === 'opt') { const [k, x] = String(v).split('='); this.o = cleanOpts({ ...this.o, [k]: k === 'mode' || k === 'arena' ? x : +x }); if (k === 'arena') { this.want = 'arena'; this.wantAt = this.t; } if (k === 'n') this.sort(); if (k === 'mode' && x === 'custom') this.tab = 'rules'; this.keep(); this.shop(); return; }
     if (n === 'go') { this.begin({ id: 1 + floor(random() * 1e8), seed: 1 + floor(random() * 1e9), sides: this.sides, opts: toMatch(this.o), names: null }); return; }
     if (n === 'full') { if (this.state === 'podium' && this.st > 0.4) this.toFull(); return; } if (n === 'garage') { this.garage(); return; } if (n === 'again') { if (this.room) { if (this.host) this.deal(); } else { this.sort(); this.act('go'); } return; }
     if (n === 'skip') this.skip(); }
   keep() { if (!this.room) this.saved.o = this.o; this.saved.id = this.char; this.saved.ball = this.ballCam ? 1 : 0; store(this.saved); }
   // these cars: fetched, made and drawn once out of sight, so nothing's left to do when they're wanted. (`key_`: what's up; asked again before it's done, the last asked wins)
   get(ids) { this.want = ids.join(); this.wantAt = this.t; }
-  async build(m) {
-    const k = m.cars.map(c => (c ? c.id : '')).join(), my = ++this.busy; await View.prefetch(m.cars.filter(Boolean).map(c => c.id)); if (my !== this.busy || this.state === '') return false; const v = this.view || (this.view = new View.View(this.g)); await View.warm(this.g.renderer); if (my !== this.busy || this.state === '') return false; v.crew(m, this.whoAll(), COL); this.snd.horns(m.cars.filter(Boolean).map(c => carOf(c.id).horn));
+  async build(m, arena = this.o.arena) {
+    const k = m.cars.map(c => (c ? c.id : '')).join() + arena, my = ++this.busy; await bowl.swap(arena); if (my !== this.busy || this.state === '') return false; await View.prefetch(m.cars.filter(Boolean).map(c => c.id)); if (my !== this.busy || this.state === '') return false; const v = this.view || (this.view = new View.View(this.g)); await View.warm(this.g.renderer); if (my !== this.busy || this.state === '') return false; v.crew(m, this.whoAll(), COL); this.snd.horns(m.cars.filter(Boolean).map(c => carOf(c.id).horn));
     if (this.key_ !== k || !this.drawn) { const R = this.g.renderer, all = [], off = []; v.root.traverse(o => { if (o.isMesh && o.frustumCulled) { o.frustumCulled = false; all.push(o); } if (!o.visible) { o.visible = true; off.push(o); } }); try { if (R.compileAsync) await Promise.race([R.compileAsync(this.g.scene, this.cam), new Promise(r => setTimeout(r, 2500))]); if (this.state !== '' && this.covered && document.body.classList.contains('ready')) R.render(this.g.scene, this.cam); } catch (e) { console.warn('salad warm', e); } for (const o of all) o.frustumCulled = true; for (const o of off) o.visible = false; this.key_ = k; this.drawn = true; }
     return my === this.busy && this.state !== ''; }
 
   // ---------------------------------------------------------------- the match
   async begin(info) {
     this.set = false; this.info = info; this.match = new Match({ seed: info.seed, sides: info.sides, opts: info.opts }); this.match.ghost = this.room && !this.host; this.goals = []; this.count_ = 0; this.replayAt = 0; this.overAt = 0; this.ev.length = 0; this.acc = 0; this.me = this.room ? (this.N ? this.N.me : -1) : 0; if (this.N) { this.N.m = this.match; this.N.info = info; this.N.heard = 0; }
-    if (this.state !== 'wait') { this.go('wait'); if (this.room) { this.covered = true; this.hud.mode(''); this.hud.wait('ROCKET SALAD', 'Everybody\'s getting in their car'); } } const mine = info.id; if (!(await this.build(this.match)) || this.info.id !== mine) return; this.set = true; if (this.room && !this.host) this.g.net.send({ t: 'sbR', to: this.g.net.hostId }); if (!this.room) this.toPlay(); }
+    if (this.state !== 'wait') { this.go('wait'); if (this.room) { this.covered = true; this.hud.mode(''); this.hud.wait('ROCKET SALAD', 'Everybody\'s getting in their car'); } } const mine = info.id; if (!this.room && bowl.arena !== info.opts.arena) this.hud.wait('ROCKET SALAD', `Off to ${(ARENAS.find(a => a.id === info.opts.arena) || ARENAS[0]).name}`); if (!(await this.build(this.match, info.opts.arena)) || this.info.id !== mine) return; this.set = true; if (this.room && !this.host) this.g.net.send({ t: 'sbR', to: this.g.net.hostId }); if (!this.room) this.toPlay(); }
   toPlay() { if (this.view) this.view.pod.stop(); if (this.state === 'match') return; newGame(); this.go('match'); this.covered = false; this.still = false; this.hud.hide(); this.hud.names('ORANGES', 'BLUES'); this.hud.mode(this.me >= 0 ? 'play' : 'watch', this.me >= 0 ? '' : 'YOU\'RE WATCHING THIS ONE'); this.hud.looking(this.ballCam); if (this.view) { this.view.fresh = true; this.view.tape.clear(); this.view.endReplay(); } this.count_ = 0; if (this.match.phase === 'count' && this.me >= 0) this.hud.cap(`${carOf(this.match.cars[this.me].id).name}. Get the ball in ${this.me < SEATS ? 'the BLUE' : 'the ORANGE'} net.`, 3.4); }
   endMatch() { this.busy++; this.match = null; this.info = null; this.set = false; this.replayAt = 0; if (this.view) { this.view.endReplay(); this.view.pod.stop(); } this.snd.car(false); this.snd.crowd(0); }
 
@@ -91,7 +91,7 @@ class Salad {
   // (the room's one list of ways to play: the modes, some silly rules that are ready made, and the host's own from their garage)
   roomMode(i) { if (i > 0 && i < 3) return { mode: MODES[i].id }; if (i >= 3 && i < 3 + READY.length) return { mode: 'custom', rules: READY[i - 3][1] }; if (i === 3 + READY.length) return { mode: 'custom', rules: cleanOpts(this.saved.o).rules }; return { mode: 'normal' }; }
   deal() {
-    this.o = cleanOpts({ n: optNum('sbn'), mins: optNum('sbmin'), level: optNum('sblev'), ...this.roomMode(optNum('sbmode')) }); const F = shuffle(this.folk()).slice(0, 10), n = max(this.o.n, ceil(F.length / 2)), seats = new Array(10).fill(null), ids = [[], []], names = new Array(10).fill(null); F.forEach((p, i) => { const s = i % 2 * SEATS + (i >> 1); seats[s] = p; ids[i % 2][i >> 1] = this.charOf(p); names[s] = this.nickOf(p); });
+    this.o = cleanOpts({ n: optNum('sbn'), mins: optNum('sbmin'), level: optNum('sblev'), ...this.roomMode(optNum('sbmode')), arena: (ARENAS[optNum('sbar')] || pick(ARENAS)).id }); const F = shuffle(this.folk()).slice(0, 10), n = max(this.o.n, ceil(F.length / 2)), seats = new Array(10).fill(null), ids = [[], []], names = new Array(10).fill(null); F.forEach((p, i) => { const s = i % 2 * SEATS + (i >> 1); seats[s] = p; ids[i % 2][i >> 1] = this.charOf(p); names[s] = this.nickOf(p); });
     const used = new Set([...ids[0], ...ids[1]]), B = shuffle(ALL.filter(x => !used.has(x))); for (let i = 0; i < n; i++) for (const L of ids) if (!L[i]) L[i] = B.pop() || pick(ALL);
     this.endMatch(); this.here.clear(); const info = { id: 1 + floor(random() * 1e8), seed: 1 + floor(random() * 1e9), sides: ids, opts: toMatch(this.o), names, go: false }; if (this.N) this.N.dispose(); this.N = null; this.match = new Match({ seed: info.seed, sides: ids, opts: info.opts }); this.N = this.net(seats, info); this.go('wait'); this.covered = true; this.hud.mode(''); this.hud.wait('ROCKET SALAD', 'Everybody\'s getting in their car'); this.begin(info); }
   net(seats, info) { return makeNet({ net: this.g.net, match: this.match, seats, info, onInfo: (i, s) => this.told(i, s), onHost: (h) => this.handed(h) }); }
@@ -149,7 +149,7 @@ class Salad {
     this.t += dt; this.st += dt; const p = this.padNow = readPad(), H = this.hud; this.padSeen(p); this.hush(document.body.classList.contains('paused')); if (p && (this.quiet || H.scr)) { const d = padDir(); if (d) this.quiet ? this.padPause(d) : H.nav(d); }
     // (the sounds are made one a frame, behind the garage and the wait)
     if (this.state !== 'match' || this.t < 6) this.snd.step();
-    if (this.state === 'garage') { if (this.want && this.t - this.wantAt > 0.25 && this.st > 0.3) { this.want = ''; this.build(new Match({ seed: 1, sides: this.sides, opts: {} })); } return; }
+    if (this.state === 'garage') { if (this.want && this.t - this.wantAt > 0.25 && this.st > 0.3) { this.want = ''; this.build(new Match({ seed: 1, sides: this.sides, opts: {} }), this.o.arena); } return; }
     if (this.state === 'wait') { if (!this.set || !this.info) return; if (this.host && this.room) { const slow = this.folk().filter(x => x !== this.g.net.id && this.N.seats.includes(x) && !this.here.has(x)); if (!slow.length || this.st > WAIT) { this.info.go = true; this.N.tellAll(); this.toPlay(); } } else if (this.info.go) this.toPlay(); return; }
     if (this.state === 'podium') { const j = this.view.update(dt, this.match, this.me, this.vo); if (j >= 0) this.landed(j); this.snd.crowd(this.st > 2 ? 0.6 : 0.35); if (this.st > POD) this.toFull(); return; }
     if (this.state !== 'match') return; const m = this.match; if (!m) return; if (this.room && (this.lt += dt) > 1) { this.lt = 0; this.late(); }

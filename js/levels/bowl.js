@@ -3,6 +3,7 @@
 // shell.bin, what you drive on, and bowl.bin, oyster.bin, waterside.bin, what's round it; the pictures, tools/salad/atlas.py and arenas.py), and what you drive on
 // was felt out of js/salad/sim.js's own room(), so what's seen is what's hit. Entering it is four small files put on the graphics chip, a piece a turn. No shadow lights.
 //   ARENAS                           [{ id, name, pic }]: 'salad', 'oyster', 'waterside'; pic: a small picture of it
+//   first(n)                         the one to start in: n, the room's option (any of them: the host says which once it's dealt), or without it whichever you had on last
 //   buildBowl(scene, id)             a place for the game
 //   bowl.prefetch(id)                the files, ahead (when the mode's card is opened, or an arena's picked)
 //   bowl.arena                       the one that's up (null: none is)
@@ -237,6 +238,7 @@ async function change(T) {
 // (it's on the chip: our own copy's let go of, as js/memory.js does a level's, and says so in the same way)
 const spare = (g) => { g.__cpuFreed = true; for (const a of [...Object.values(g.attributes), g.index]) a.array = null; };
 
+export const first = (n = -1) => { if (n >= 0) return (ARENAS[n] || ARENAS[0]).id; try { return known(((JSON.parse(localStorage.getItem('rs_salad') || '{}') || {}).o || {}).arena); } catch (e) { return 'salad'; } };
 export const bowl = {
   room: null, steps,
   get arena() { return S ? S.id : null; },

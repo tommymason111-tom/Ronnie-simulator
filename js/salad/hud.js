@@ -6,12 +6,14 @@ import { glyph, padMenu } from '../fives/pad.js';
 import { makeBoard } from '../fives/board.js';
 import { CARS, carOf, LEVELS } from './data.js';
 import { MODES, RULES, READY } from './rules.js';
+import { ARENAS } from '../levels/bowl.js';
 import { picture } from './cars.js';
 export { nameOf, COL };
 const ic = (k) => (window.Icons ? window.Icons.svg(k) : ''), esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const mmss = (s) => { s = Math.max(0, Math.ceil(s - 0.001)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 // everybody's car, a picture each made ahead (tools/salad): fetched as the mode is and kept, so they're there before the garage is
-let PICS = null; export function loadPics() { return PICS || (PICS = new Map(Object.keys(CARS).map(id => [id, picture(id, 300, 200)]))); }
+let PICS = null; const shot = (a) => { const i = new Image(); i.decoding = 'async'; i.src = a.pic; return ['@' + a.id, i]; };
+export function loadPics() { return PICS || (PICS = new Map([...Object.keys(CARS).map(id => [id, picture(id, 300, 200)]), ...ARENAS.map(shot)])); }
 export const pic = (id) => (loadPics().get(id) || loadPics().get('ronnie')).src;
 export const picsIn = (ms = 1200) => Promise.race([Promise.all([...loadPics().values()].map(i => (i.decode ? i.decode() : Promise.resolve()).catch(() => {}))), new Promise(r => setTimeout(r, ms))]);
 const im = (id, x = '') => `<img src="${pic(id)}" alt="" decoding="sync" draggable="false"${x}>`;
@@ -105,7 +107,7 @@ export function makeHud(o) {
     garage(s) { const c = carOf(s.id), m = MODES.find(q => q.id === s.o.mode) || MODES[0], n = Object.keys(s.o.rules || {}).length, game = s.tab === 'game'; show('gar', `<div class="hd"><button type="button" class="bk" data-a="back" aria-label="Back">${ic('back')}</button><h1>ROCKET SALAD</h1><span class="bk"></span></div>
 <div class="tb">${[['cars', 'YOUR CAR', c.name], ['game', 'THE GAME', m.name]].map(([k, t, x]) => `<button type="button" class="${(k === 'game') === game ? 'on' : ''}" aria-pressed="${(k === 'game') === game}" data-a="tab:${k}"><b>${t}</b><small>${esc(x)}</small></button>`).join('')}</div>
 ${game ? `<div class="md">${MODES.map(q => `<button type="button" class="mo${q === m ? ' sel' : ''}" aria-pressed="${q === m}" data-a="opt:mode=${q.id}"><b>${q.name}</b><small>${esc(q.id === 'custom' && n ? `${n} silly rule${n > 1 ? 's' : ''} on. Tap to change them` : q.line)}</small></button>`).join('')}</div>
-<div class="ls"><div class="rw"><span><b>A SIDE</b></span>${seg('n', [1, 2, 3, 4, 5].map(n => [n, n]), s.o.n)}</div><div class="rw"><span><b>MINUTES</b></span>${seg('mins', [[2, 2], [3, 3], [5, 5]], s.o.mins)}</div><div class="rw"><span><b>THE OTHERS</b></span>${seg('level', LEVELS.map((l, i) => [i, l.name]), s.o.level, 'v')}</div></div>` : `<div class="car" style="--p:${c.c[0]}"><div class="pc">${im(s.id)}</div><div class="wd"><small>${esc(nameOf(s.id))}'S</small><h2>${esc(c.name)}</h2><p>${esc(c.joke)}</p></div></div>
+<div class="ls"><div class="ar">${ARENAS.map(a => `<button type="button" class="at${a.id === s.o.arena ? ' sel' : ''}" aria-pressed="${a.id === s.o.arena}" data-a="opt:arena=${a.id}">${im('@' + a.id)}<b>${a.name.replace(/^THE /, '')}</b></button>`).join('')}</div><div class="rw"><span><b>A SIDE</b></span>${seg('n', [1, 2, 3, 4, 5].map(n => [n, n]), s.o.n)}</div><div class="rw"><span><b>MINUTES</b></span>${seg('mins', [[2, 2], [3, 3], [5, 5]], s.o.mins)}</div><div class="rw"><span><b>THE OTHERS</b></span>${seg('level', LEVELS.map((l, i) => [i, l.name]), s.o.level, 'v')}</div></div>` : `<div class="car" style="--p:${c.c[0]}"><div class="pc">${im(s.id)}</div><div class="wd"><small>${esc(nameOf(s.id))}'S</small><h2>${esc(c.name)}</h2><p>${esc(c.joke)}</p></div></div>
 <div class="cg">${Object.keys(CARS).map(id => `<button type="button" class="cc${id === s.id ? ' sel' : ''}" data-a="car:${id}" aria-label="${esc(nameOf(id))}, ${esc(carOf(id).name)}" aria-pressed="${id === s.id}"><span class="pc">${im(id)}</span><b>${esc(nameOf(id))}</b></button>`).join('')}</div>`}
 <div class="ft"><button type="button" class="go" data-a="go">DRIVE</button></div>`); },
     // the silly rules: every one's a button that goes round what it can be. s: { o, say: the last one touched, in words }
