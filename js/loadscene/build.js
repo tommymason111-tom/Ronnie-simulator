@@ -9,7 +9,7 @@
 //   then it returns { smoke, glows }: where the chimneys and the lights are
 (function () {
   // the files a place needs (this one and the engine come first)
-  const ALSO = { pub: ['lewiscar'], garden: ['lewiscar', 'dogs'], shop: [], restaurant: [], cage: [], bowl: [] }, FILES = (p) => ['inkstreet', 'street', 'cast', ...ALSO[p], p];
+  const ALSO = { pub: ['lewiscar'], garden: ['lewiscar', 'dogs'], shop: [], restaurant: [], cage: [], bowl: ['bowlcast', 'inkform', 'bowlcars'] }, FILES = (p) => ['inkstreet', 'street', 'cast', ...ALSO[p], p];
   const JPG = ['image/jpeg', 0.94], PNG = ['image/png'];
   const lay = (w, h, n, max = 1900) => { const cols = Math.max(1, Math.min(n, Math.floor(max / (w + 2)))); return { cols, w: cols * (w + 2), h: Math.ceil(n / cols) * (h + 2) }; };
 
