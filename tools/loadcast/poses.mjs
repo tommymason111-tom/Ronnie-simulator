@@ -21,6 +21,18 @@ export const POSES = {
   dylan_ball: ['dylan', { yaw: 10, stance: 'R', look: [0.4, 0], tilt: 3, mouth: 'grin', bib: { c: 'orange', n: 10 }, ball: [0.22, 0.12, 14], legs: { L: { x: 0.12, y: 0.215, z: 0.2, p: 0.1 } }, L: { hand: 'fist', to: [0.12, 0.6], bend: 1 }, R: { hand: 'rest', to: [0.24, 0.93] } }],
   harry_phone: ['harry', { rot: 5.5, yaw: 10, sway: 0.03, look: [-0.1, 0.8], tilt: 5, mouth: 'grin', bib: { c: 'blue' }, legs: { L: { x: -0.06 }, R: { x: -0.36, z: 0.1, y: 0.02, p: -0.5 } }, hold: [['phone', 0.1, 0.3, 1.1]], L: { hand: 'grip', from: 1, dy: 0.28, reach: [0.5, 0.6, 0.56, 0.44] }, R: { hand: 'pocket', to: [0.2, 0.86], turn: 0.3 } }],
   aidanw_tea: ['aidanw', { yaw: -12, stance: 'L', look: [-0.45, 0], tilt: -3, hold: [['mug', -0.24, 0.36, 1.45]], R: { hand: 'grip', from: -1, dy: 0.3, reach: [0.42, 0.5, 0.46, 0.36] }, L: { hand: 'rest', to: [0.2, 0.93] } }],
+  // inside the Oysterfleet: Ronnie's elbow on the bar, Dylan behind it pulling a pint, Joe on a bar stool, Connor at the fruit machine, Aidan with his pint
+  ronnie_bar: ['ronnie', { yaw: -12, stance: 'R', sway: 0.02, look: [-0.5, 0], tilt: -3, hold: [['pint', -0.46, 0.4, 1.02]], R: { hand: 'grip', from: -1, dy: 0.32 }, L: { hand: 'rest', to: [0.74, 0.5], elbow: [0.42, 0.93], turn: 0.1 } }],
+  dylan_bar: ['dylan', { cut: 0.4, yaw: 6, look: [0.1, 0.7], tilt: 3, mouth: 'grin', hold: [['pump', 1.75, -0.34, 1], ['glass', 0.55, 0.34, 1]], L: { hand: 'grip', of: 0, from: 1, dy: 0.1, bend: 1 }, R: { hand: 'grip', of: 1, from: -1, dy: 0.2 } }],
+  joe_stool: ['joe', { sit: 0.07, yaw: 8, look: [0.45, 0], tilt: 3, mouth: 'grin', legs: { L: { x: 0.05, y: 0.27, z: 0.36, p: 0.15 }, R: { x: 0.07, y: 0.2, z: 0.4, p: 0.1 } }, hold: [['pint', 0.34, 0.5, 1.02]], L: { hand: 'grip', from: 1, dy: 0.32 }, R: { hand: 'rest', to: [0.18, 0.78] } }],
+  connor_fruity: ['connor', { yaw: 14, stance: 'L', look: [0.6, 0.5], tilt: 5, mouth: 'grin', hold: [['pint', -0.5, 0.5, 1.04]], R: { hand: 'grip', from: -1, dy: 0.32 }, L: { hand: 'point', to: [0.92, 0.42], bend: 1 } }],
+  aidan_pint: ['aidan', { yaw: -12, stance: 'L', look: [-0.45, 0], tilt: -3, mouth: 'grin', hold: [['pint', -0.36, 0.44, 1.02]], R: { hand: 'grip', from: -1, dy: 0.32 }, L: { hand: 'pocket', to: [0.2, 0.86], turn: 0.3 } }],
+  // its beer garden: Ethan, Ben and Oliver sat at the picnic tables, Harry with a round, Tommy's elbow on a barrel
+  ethan_table: ['ethan', { sit: 0.3, yaw: 12, look: [0.5, 0], tilt: 3, mouth: 'grin', legs: { L: { x: 0.06, z: 0.42 }, R: { x: 0.06, z: 0.42 } }, hold: [['pint', -0.55, 0.42, 1.02]], R: { hand: 'grip', from: -1, dy: 0.32 }, L: { hand: 'rest', to: [0.26, 0.66], elbow: [0.75, 0.8] } }],
+  ben_table: ['ben', { sit: 0.3, yaw: -12, look: [-0.5, 0], tilt: -4, mouth: 'grin', legs: { L: { x: 0.06, z: 0.42 }, R: { x: 0.06, z: 0.42 } }, hold: [['pint', 0.6, 0.42, 1.02]], L: { hand: 'grip', from: 1, dy: 0.32 }, R: { hand: 'rest', to: [0.26, 0.66], elbow: [0.75, 0.8] } }],
+  harry_round: ['harry', { yaw: -8, stance: 'R', look: [-0.35, 0.1], tilt: -2, mouth: 'grin', hold: [['pint', -1.5, 0.78, 1.02], ['pint', 1.5, 0.78, 1.02]], R: { hand: 'grip', of: 0, from: -1, dy: 0.32 }, L: { hand: 'grip', of: 1, from: 1, dy: 0.32 } }],
+  tommy_barrel: ['tommy', { yaw: -10, stance: 'R', sway: 0.02, look: [-0.3, 0], tilt: -3, mouth: 'grin', R: { hand: 'wave', to: [0.62, -0.26], bend: 1, turn: 0.12 }, L: { hand: 'rest', to: [0.7, 0.52], elbow: [0.42, 0.93], turn: 0.1 } }],
+  oliver_table: ['oliver', { sit: 0.3, yaw: 12, look: [0.4, 0], tilt: 3, mouth: 'grin', legs: { L: { x: 0.06, z: 0.42 }, R: { x: 0.06, z: 0.42 } }, hold: [['pint', -0.5, 0.42, 1.02]], R: { hand: 'grip', from: -1, dy: 0.32 }, L: { hand: 'rest', to: [0.26, 0.66], elbow: [0.75, 0.8] } }],
 };
 
 // What each of them does while you wait: name -> { frames: [changes to the pose...], seq: [[frame, ms]...], blink: ms between
@@ -56,4 +68,14 @@ export const LIFE = {
   dylan_ball: { ...hello('R'), blink: 4200 },
   harry_phone: { ...sip(4, t => ({ tilt: lerp(5, -3, t), look: [lerp(-0.1, -0.5, t), lerp(0.8, -0.1, t)] }), 80, 2400, 1400), blink: 0 },
   aidanw_tea: { ...eat(5, { R: P('aidanw_tea').R }, t => ['mug', lerp(-0.24, -0.08, t), lerp(0.36, -0.14, t), 1.45], 85, 2800, 1100), blink: 4000 },
+  ronnie_bar: { ...eat(6, { R: P('ronnie_bar').R }, t => ['pint', lerp(-0.46, -0.12, t), lerp(0.4, -0.16, t), 1.02], 80, 2600, 1300), blink: 3700 },
+  dylan_bar: { ...sip(4, t => ({ hold: [['pump', lerp(1.75, 1.65, t), lerp(-0.34, 0.1, t), 1], ['glass', 0.55, 0.34, 1]] }), 110, 700, 500), blink: 4200 },
+  joe_stool: { ...eat(6, { L: P('joe_stool').L }, t => ['pint', lerp(0.34, 0.12, t), lerp(0.5, -0.16, t), 1.02], 80, 3300, 1000), blink: 4000 },
+  connor_fruity: { ...sip(3, t => ({ L: { hand: 'point', to: [lerp(0.92, 0.85, t), lerp(0.42, 0.32, t)], bend: 1 }, tilt: lerp(5, 3, t) }), 70, 520, 260), blink: 4600 },
+  aidan_pint: { ...eat(6, { R: P('aidan_pint').R }, t => ['pint', lerp(-0.36, -0.1, t), lerp(0.44, -0.16, t), 1.02], 80, 2900, 1100), blink: 4400 },
+  ethan_table: { ...eat(6, { R: P('ethan_table').R }, t => ['pint', lerp(-0.55, -0.12, t), lerp(0.42, -0.16, t), 1.02], 80, 3000, 1000), blink: 3500 },
+  ben_table: { ...eat(6, { L: P('ben_table').L }, t => ['pint', lerp(0.6, 0.12, t), lerp(0.42, -0.16, t), 1.02], 80, 2300, 1200), blink: 3900 },
+  harry_round: { ...sip(4, t => ({ hold: [['pint', -1.5, lerp(0.78, 0.8, t), 1.02], ['pint', lerp(1.5, 1.72, t), lerp(0.78, -0.3, t), 1.02]], tilt: lerp(-2, 4, t) }), 80, 1700, 1100), blink: 4100 },
+  tommy_barrel: { ...wave('R', 0.62, -0.26), blink: 4300 },
+  oliver_table: { ...eat(6, { R: P('oliver_table').R }, t => ['pint', lerp(-0.5, -0.12, t), lerp(0.42, -0.16, t), 1.02], 80, 2700, 900), blink: 3800 },
 };
