@@ -10,6 +10,7 @@
 // never hear the last bubble's line under the new one.
 // Characters without a voice here are left as they were.
 import { LINES as FIVES } from './fives/lines.js';
+import { LINES as SALAD } from './salad/lines.js';
 import { SONG } from './dylansong.js';
 import { after } from './breath.js';
 import { audioCtx, decodeClip, playBuffer, duckVoice, voicePlaying, fadeVoice, setRetch } from './audio.js';
@@ -34,10 +35,12 @@ const ready = fetch('./assets/voices/manifest.json', { cache: 'no-cache' }).then
 const has = (who, h) => !!(MAN[who] && MAN[who].lines && MAN[who].lines.includes(h));
 const clipURL = (who, h) => `./assets/voices/${who}/${h}.mp3?v=${(MAN[who] && MAN[who].v) || 1}`;
 // (5-a-side's commentary, 1 MB of it, isn't fetched with the rest: only when somebody goes in (js/fives/index.js))
+const saladLines = () => new Set(Object.values(SALAD).flat().map(t => lineHash(cleanLine(t))));      // (ROCKET SALAD's few, the same way)
 const fivesLines = () => new Set(Object.values(FIVES).flat().map(t => lineHash(cleanLine(t))));
+export const fetchSalad = () => ready.then(() => after('the people')).then(() => { const L = saladLines(); fetchAll(((MAN.narrator && MAN.narrator.lines) || []).filter(h => L.has(h)).map(h => ['narrator', h])); });
 export const fetchFives = () => ready.then(() => after('the people')).then(() => { const L = fivesLines(); fetchAll(((MAN.narrator && MAN.narrator.lines) || []).filter(h => L.has(h)).map(h => ['narrator', h])); });
 function preload() {
-  const todo = [], later = fivesLines(); for (const who of VOICED) for (const h of (MAN[who] && MAN[who].lines) || []) if (who !== 'narrator' || !later.has(h)) todo.push([who, h]);
+  const todo = [], later = new Set([...fivesLines(), ...saladLines()]); for (const who of VOICED) for (const h of (MAN[who] && MAN[who].lines) || []) if (who !== 'narrator' || !later.has(h)) todo.push([who, h]);
   fetchAll(todo);
   songBuf(); for (const h of (MAN.ronnie && MAN.ronnie.retch) || []) retchFetch(h);      // (his retches: a few little clips, below)
 }

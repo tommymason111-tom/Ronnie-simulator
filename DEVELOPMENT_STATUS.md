@@ -5,7 +5,7 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 - Code map: `docs/WHERE.md` (grep it).
 - Live branch: `claude/ronnie-webxr-quest-x7q4x5`.
 
-**Last updated:** 2026-12-27. **Live:** 2.31.521 (ROCKET SALAD: no grey box round the big words, one gold, smaller), over 2.31.520 (camera higher and further back).
+**Last updated:** 2026-12-27. **Live:** 2.31.522 (ROCKET SALAD: spin in the air on SLIDE, quick chat, look round with a finger, landing shadow, stronger flat out with no speed lines, a few voices), over 2.31.521 (no grey box round the big words).
 
 ## The light plan, from 2026-12-23 (owner: "light, smooth and quick to test, with NO visible quality loss"; side branch `claude/light`)
 Pub, free roam, 2 players, emulated iPhone (`QM=load|frame node tests/run.mjs quickmem`). All SIMULATED.

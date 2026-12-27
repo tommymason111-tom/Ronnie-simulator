@@ -43,10 +43,22 @@ Cars, a giant football, two goals, and a glass bowl you can drive up the sides o
 | Go / back | push the stick anywhere forwards or sideways, as hard as you like; pull it back to brake and reverse; let go and it stops | W S | R2 / L2 |
 | Boost | hold BOOST | Shift | circle, R1 |
 | Jump, and again, or flip | JUMP; again with the stick pushed | Space | X |
-| Slide round | hold SLIDE | Q, Ctrl | square |
+| Slide round; in the air, spin | hold SLIDE | Q, Ctrl | square |
 | Horn (does nothing) | HORN | H | L1 |
 | Look at the ball, or ahead | tap BALL | C | triangle |
-On a phone a thumb slid from BOOST on to JUMP presses both. In the air the stick tips the car: pushed up its nose goes down, sideways it turns; with SLIDE held it rolls.
+| Look round (looking ahead only) | drag the screen anywhere there's no button | drag | right stick |
+| Quick chat | the button top right, then one of the four | 1 2 3 4 | |
+On a phone a thumb slid from BOOST on to JUMP presses both. In the air the stick tips the car: pushed up its nose goes down, sideways it turns; with SLIDE held and the stick hard over it rolls, as slowly as the real one.
+
+**SLIDE in the air spins it** (the owner, 2026-12-27; `index.js` spin): a tap is once round, held it keeps going, and it's always back on its wheels to land. 10.5 rad/s, up to 16 (`sim.js` WHIZ) when there's not long. Pressed in the last few tenths of a second it does nothing. It's all in what's sent (`spin` in `net.js` pack), so a room needs nothing for it.
+
+**Quick chat** (`hud.js` QUICK, the owner's four words for word): the button and its card are top right under the pause button and stay out till they're shut (remembered on the phone); what's said is top left, three at most, five seconds each. In a room it's `sbQ` with a number, never words; three in four seconds from anybody. The bots say one now and then.
+
+**Flat out** (`view.js` rk): the picture opens up 13%, the car pulls 0.7 m away, it hums, there's a whoosh as it starts, and the trail's twice as thick. **No speed lines**: they were made and the owner turned them down (2026-12-27).
+
+**What the narrator says** (`lines.js`): goals, own goals, write-offs that are yours or happen to you, next goal wins, who won. The owner: "only like saying goal! And about you being demod ... not a running commentary". Don't add more without asking.
+
+**Where the ball will land**: a soft dark shadow with a faint white edge (`bowl.js` mark), smaller and darker as it gets close.
 
 ## THE NUMBERS
 A metre is 100 of the real thing's units. 120 ticks a second. Measured by other people: the [RLBot wiki's useful values](https://github.com/RLBot/RLBot/wiki/Useful-Game-Values), [RocketSim](https://github.com/ZealanL/RocketSim) (MIT), the arena's curves from [rl_ball_sym](https://github.com/VirxEC/rl_ball_sym) (measured with a script, none of its shapes are in here). Our own code. `tests/saladsim.test.mjs` SB=real holds the match to them.

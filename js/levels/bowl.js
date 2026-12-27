@@ -121,7 +121,7 @@ const SH = {
   mark: [`attribute vec3 aR; uniform vec4 uRing; varying vec3 vR; void main() { vR = aR; float on = aR.z > 0.5 ? uRing.y : uRing.x; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); p.z -= 0.0006 * p.w; gl_Position = on > 0.01 ? p : vec4(2.0, 2.0, 2.0, 1.0); }`,
   LINE + `uniform vec4 uRing; uniform float uT; varying vec3 vR; void main() { float r = length(vR.xy), f = max(fwidth(r), 1e-4), a = atan(vR.y, vR.x); vec3 c; float al;
     if (vR.z < 0.5) { float k = uRing.z, rim = mark(abs(r - 0.78), 0.05, f), sh = smoothstep(0.8, 0.1, r); c = vec3(1.0, 0.93, 0.86) * rim * 1.5; al = (rim * 0.9 + sh * 0.5 * (1.0 - 0.7 * k)) * uRing.x; c *= uRing.x; }
-    else { float w = uRing.w, R = 0.32 + 0.5 * w, rim = mark(abs(r - R), 0.05, f), tick = mark(abs(fract(a / 6.2832 * 4.0 + 0.5) - 0.5) * r * 1.57, 0.05, f) * step(R + 0.04, r) * step(r, R + 0.2), dot2 = mark(r, 0.12, f); float k = max(max(rim, tick), dot2); c = vec3(1.0, 0.2, 0.08) * k * 2.0 * uRing.y; al = k * uRing.y; }
+    else { float w = uRing.w, R = 0.6 + 0.34 * w, sh = smoothstep(R, R * 0.35, r) * (0.68 - 0.3 * w), rim = mark(abs(r - R), 0.022, f) * 0.45; c = vec3(1.0) * rim * uRing.y; al = min(1.0, sh + rim) * uRing.y; }      // (a shadow the size of the ball, the owner's pick: bigger and fainter the longer it'll be. It was a red target)
     if (al < 0.004) discard; gl_FragColor = vec4(c, al);` + OUT],
 
   // the far things: always behind everything, however far the camera sees (js/levels/cage.js's, between its night and its dusk)
