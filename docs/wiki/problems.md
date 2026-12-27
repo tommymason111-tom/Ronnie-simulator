@@ -154,4 +154,4 @@ GitHub's own step (`npx playwright install --with-deps`) stalls now and then bef
 
 ## Loading-screen checks that failed only on GitHub (27 Dec 2026, fixed in the tests)
 `loadinstant` (picked first, a guest) and `loadink` scenes waited flat times (4, 4.5, 0.7, 0.4 s) before looking. GitHub's machines take 4 to 10 s to get any place's picture ready on the test's slow line, against about 3 s here. They now wait for the thing itself, with a limit, and print how long it took. "Ready" is `LoadInk.job.pic` (the picture) as well as `.done` (what moves).
-
+- 2026-12-27: a TEST BRANCH's commit went live by mistake (2.31.532: "CI only: ...", the same game files but the test run's short tests.yml). `pushci2.sh` prints its own commit, one on top of the release's: push the release's commit (`git log claude/salad`), never the one it prints. The next release put the full tests.yml back; pushlive.sh now refuses a "CI only" commit.
