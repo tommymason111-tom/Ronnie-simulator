@@ -133,6 +133,8 @@ Three places to play it (the owner, 2026-12-27: "I want oysterfleet car park as 
 
 No street names, house numbers, number plates, phone numbers or real people's homes, in any of them.
 
+**Picking one**: the pictures on the garage's THE GAME page (`o.arena`, remembered in `rs_salad`; `first()` opens the next game straight in it), or the room option ROCKET SALAD: WHERE (`sbar`; ANY OF THEM: the host picks as it's dealt). It goes with the match (`opts.arena`), and `build()` swaps to it behind the garage or the waiting page. `saladarena` part 4, `saladroom`.
+
 **Using them** (`js/levels/bowl.js`): `ARENAS` (`[{ id, name, pic }]`), `buildBowl(scene, id)`, `bowl.prefetch(id)`, `bowl.arena`, `await bowl.swap(id)` (behind a page that covers the lot; about a second on the test machine, a piece a turn; the old one's shapes and pictures are let go of first, the last asked for wins, true if it's up). The pads, nets, goals going off, scoreboards, ring and mark carry on through a swap.
 
 | File | What |

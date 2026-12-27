@@ -5,7 +5,7 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 - Code map: `docs/WHERE.md` (grep it).
 - Live branch: `claude/ronnie-webxr-quest-x7q4x5`.
 
-**Last updated:** 2026-12-27. **Live:** 2.31.525 (5-A-SIDE: passes lock on, a tap is a foot in, a hold is a slide, and whoever's tackled stumbles or falls), over 2.31.524 (ROCKET SALAD: the winners' podium).
+**Last updated:** 2026-12-27. **Live:** 2.31.526 (ROCKET SALAD: two more arenas, the Oysterfleet's car park and Waterside's field, picked in the garage or the room's options), over 2.31.525 (5-A-SIDE: passes lock on, a tap is a foot in, a hold is a slide, and whoever's tackled stumbles or falls).
 
 ## The light plan, from 2026-12-23 (owner: "light, smooth and quick to test, with NO visible quality loss"; side branch `claude/light`)
 Pub, free roam, 2 players, emulated iPhone (`QM=load|frame node tests/run.mjs quickmem`). All SIMULATED.
