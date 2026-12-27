@@ -69,7 +69,7 @@
     if (asked[n] || !PICS[n]) return; const i = asked[n] = Object.assign(new Image(), { alt: '', decoding: 'sync', className: 'lsblur', fetchPriority: 'high' }); i.onerror = () => { delete asked[n]; }; i.src = url('small/' + n, '.s.webp', n);
     whole(i).then((w) => { if (!w) return; near[n] = i; const J = on ? on.J : job, d = J && J.n === n && root() && root().querySelector('.lsrows'); if (d) d.after(i); });
   }
-  const coming = (p) => { const m = moodFor(p, true); return name(p, m, whoFor(p, m, true), shapeOf(...box())); }, smalls = () => { for (const p in PL) small(coming(p)); };
+  const coming = (p) => { const m = moodFor(p, true); return name(p, m, whoFor(p, m, true), shapeOf(...box())); }, smalls = () => { const L = Object.keys(PL).map(coming), use = [on && on.J.n, job && job.n]; for (const n in asked) if (!L.includes(n) && !use.includes(n) && !asked[n].isConnected) { delete asked[n]; delete near[n]; } L.forEach(small); };      // (only the next one of each place's kept: 0.14 MB each once drawn)
   function under(J) {      // both of them beneath everything, for as long as it's on: whatever happens to the picture there's never bare sky and ground
     const r = root(), d = document.createElement('div'); r.querySelectorAll('.lsrows, .lsblur').forEach(e => e.remove()); d.className = 'lsrows'; d.style.background = rows(J.n); ls().style.setProperty('--lsfoot', foot(J.n)); r.prepend(d); if (near[J.n]) d.after(near[J.n]);
   }
