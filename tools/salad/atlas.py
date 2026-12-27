@@ -114,7 +114,7 @@ tray()
 def lid():      # the can's top
     n = 128 * S; Y, X = np.mgrid[0:n, 0:n] / n * 2 - 1; r = np.hypot(X, Y); a = np.arctan2(Y, X); v = 176 + 34 * np.cos(a * 2 + 1) * (r < 0.98); v = np.where(np.abs(r - 0.86) < 0.03, 120, v); im = Image.fromarray(np.clip(np.stack([v, v + 2, v + 6], -1), 0, 255).astype('uint8')); d = ImageDraw.Draw(im); d.ellipse((44 * S, 20 * S, 84 * S, 58 * S), outline=(110, 114, 120), width=3 * S); d.rounded_rectangle((50 * S, 50 * S, 78 * S, 98 * S), 12 * S, fill=(120, 240, 20), outline=(70, 150, 10), width=2 * S); d.ellipse((56 * S, 72 * S, 72 * S, 92 * S), fill=(150, 154, 160)); T.put('lid', im, 640, 1216)
 lid()
-T.save('bowl', 84)
+if __name__ == '__main__': T.save('bowl', 84)
 
 # ---------------------------------------------------------------- the grass: short, clean, all one length. Repeats
 def grass():
@@ -125,4 +125,4 @@ def grass():
             for oy in (-n, 0, n):
                 if -20 < x + ox < n + 20 and -20 < y + oy < n + 20: d.line((x + ox, y + oy, x + ox + math.cos(t) * l, y + oy + math.sin(t) * l), fill=v, width=1 if i % 3 else 2)
     a = np.asarray(im, float) / 255 * (0.72 + 0.3 * big + 0.24 * f); o = np.stack([a * 0.82 + 0.03, a * 1.0 + 0.05, a * 0.62 + 0.02], -1); im = Image.fromarray(np.clip(o * 255, 0, 255).astype('uint8')); p = os.path.join(OUT, 'grass.webp'); im.save(p, quality=70, method=6); print('grass', os.path.getsize(p) // 1024, 'KB')
-grass()
+if __name__ == '__main__': grass()
