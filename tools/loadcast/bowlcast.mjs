@@ -32,7 +32,7 @@ export const POSES = {
   // giving her bonnet a polish
   chloe_polish: ['chloe', { yaw: -14, stance: 'L', look: [-0.6, 0.35], tilt: -5, hold: [['cloth', -2.75, 0.8, 1]], R: { hand: 'grip', from: 1, dy: -0.25, up: -0.05, bend: 1, reach: [0.7, 0.8, 0.78, 0.66] }, L: { hand: 'rest', to: [0.16, 0.95] } }],
   // his lid under one arm, the other showing where the ball's going
-  lewis_point: ['lewis', { yaw: -8, stance: 'R', look: [-0.55, -0.45], tilt: -4, mouth: 'grin', hold: [['helmet', 1.6, 0.72, 1.12]], L: { hand: 'grip', from: 1, dy: 0.2, up: 0.1, bend: 1, reach: [0.55, 0.66, 0.62, 0.5] }, R: { hand: 'point', to: [0.72, -0.5], bend: 1 } }],
+  lewis_point: ['lewis', { yaw: -8, stance: 'R', look: [-0.55, -0.45], tilt: -4, mouth: 'grin', hold: [['helmet', 1.6, 0.72, 1.12]], L: { hand: 'grip', from: 1, dy: 0.2, up: 0.1, bend: 1, reach: [0.55, 0.66, 0.62, 0.5] }, R: { hand: 'point', to: [0.6, -0.64], bend: 1 } }],
   // himself, with his car behind him
   oliver_phone: ['oliver', { yaw: -12, stance: 'L', look: [-0.6, -0.2], tilt: -5, mouth: 'grin', hold: [['phone', -2.5, -0.42, 1.2]], R: { hand: 'grip', from: -1, dy: 0.2, up: 0.12, bend: 1, reach: [0.6, 0.7, 0.66, 0.55] }, L: { hand: 'pocket', to: [0.2, 0.86], turn: 0.3 } }],
 };
@@ -40,7 +40,7 @@ const P = (n) => POSES[n][1];
 export const LIFE = {
   ronnie_kebab: { frames: ups(5, (t) => ({ hold: [['kebab', lerp(-0.55, -0.12, t), lerp(0.42, 0.02, t), 1.5]], ...(t > 0.3 ? { front: 1, R: { ...P('ronnie_kebab').R, elbow: [lerp(0.7, 0.62, t), 0.82] } } : {}) })), seq: there(5, 80, 2300, 800), blink: 3700 },
   chloe_polish: { frames: Array.from({ length: 8 }, (_, i) => { const a = i / 8 * Math.PI * 2; return { hold: [['cloth', -2.75 + 0.42 * (Math.cos(a) - 1), 0.8 + 0.055 * Math.sin(a), 1]] }; }), seq: [...[0, 1, 2].flatMap(() => [0, 1, 2, 3, 4, 5, 6, 7].map(i => [i, 85])), [0, 1100]], blink: 3600 },
-  lewis_point: { frames: ups(4, (t) => ({ R: { hand: 'point', to: [lerp(0.72, 0.64, t), lerp(-0.5, -0.3, t)], bend: 1 } })), seq: [[0, 1700], [1, 90], [0, 260], [1, 90], [0, 1500], [1, 80], [2, 80], [3, 80], [4, 1100], [3, 80], [2, 80], [1, 80]], blink: 4100 },
+  lewis_point: { frames: ups(4, (t) => ({ R: { hand: 'point', to: [lerp(0.6, 0.62, t), lerp(-0.64, -0.42, t)], bend: 1 } })), seq: [[0, 1700], [1, 90], [0, 260], [1, 90], [0, 1500], [1, 80], [2, 80], [3, 80], [4, 1100], [3, 80], [2, 80], [1, 80]], blink: 4100 },
   oliver_phone: { frames: [{}, { hold: [['flash', -2.5, -0.42, 1.2]] }, ...[0.35, 0.7, 1].map(t => ({ hold: [['phone', lerp(-2.5, -2.3, t), lerp(-0.42, -0.62, t), 1.2]] })), { hold: [['flash', -2.3, -0.62, 1.2]] }], seq: [[0, 1300], [1, 120], [0, 700], [2, 90], [3, 90], [4, 900], [5, 120], [4, 700], [3, 90], [2, 90]], blink: 3800 },
 };
 
