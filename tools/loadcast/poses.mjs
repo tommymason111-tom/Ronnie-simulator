@@ -43,6 +43,17 @@ export const POSES = {
   ronnie_plate: ['ronnie', { yaw: -14, stance: 'L', look: [-0.6, 0.15], tilt: -3, hold: [['plate', 0.1, 0.4, 1.75]], L: { hand: 'grip', from: 1, dy: 0.24, reach: [0.3, 0.42, 0.4, 0.3] }, R: { hand: 'grip', from: -1, dy: 0.24, reach: [0.3, 0.42, 0.4, 0.3] } }],
   lewis_bat: ['lewis', { yaw: 12, stance: 'R', look: [0.55, 0.1], tilt: 3, mouth: 'grin', hold: [['bat', 1.5, 0.5, 1.35]], L: { hand: 'grip', from: -1, dy: 0.12, bend: 1 }, R: { hand: 'pocket', to: [0.2, 0.86], turn: 0.3 } }],
   chloe_lolly: ['chloe', { yaw: -10, stance: 'R', look: [-0.35, 0], tilt: 4, hold: [['lolly', -1.95, 0.36, 1.35]], R: { hand: 'grip', from: 1, dy: 0.1, bend: -1, reach: [0.6, 0.7, 0.66, 0.55] }, L: { hand: 'rest', to: [0.16, 0.95] } }],
+  // Lidl's Middle Aisle: nobody came in for any of this (shopping.mjs)
+  lewis_paddle: ['lewis', { yaw: -10, stance: 'L', look: [-0.4, 0], tilt: -3, mouth: 'grin', hold: [['paddle', 2.2, 0.3, 1]], L: { hand: 'grip', from: -1, dy: 0.3, elbow: [0.62, 0.8] }, R: { hand: 'pocket' } }],
+  ian_weld: ['ian', { front: 1, yaw: 8, stance: 'R', look: [0.35, 0], tilt: 2, mouth: 'grin', hold: [['drill', -1.75, 0.3, 1], ['weldup', 0, -1.18, 1]], R: { hand: 'grip', of: 0, from: -1, dy: 0.3 }, L: { hand: 'rest', to: [0.3, 0.7], elbow: [0.75, 0.75] } }],
+  chloe_socks: ['chloe', { yaw: -8, stance: 'R', look: [0.45, 0], tilt: 4, hold: [['socks', 2.3, 0.1, 1]], L: { hand: 'grip', from: 1, dy: 0.1 }, R: { hand: 'pocket' } }],
+  aidan_placard: ['aidan', { uniform: 1, yaw: -8, stance: 'L', look: [-0.35, 0.1], tilt: -2, hold: [['placard', -2.35, 0.28, 1]], R: { hand: 'grip', from: -1, dy: 0.2 }, L: { hand: 'rest', to: [0.3, 0.68], elbow: [0.75, 0.75] } }],
+  ethan_ring: ['ethan', { front: 1, yaw: 6, stance: 'L', look: [0.2, 0], tilt: 3, mouth: 'grin', hold: [['ring', 0, 0.98, 1], ['snorkel', 0, -0.72, 1]], R: { hand: 'wave', to: [0.62, -0.26], bend: 1, turn: 0.12 }, L: { hand: 'rest', to: [0.5, 0.52], elbow: [0.8, 0.6] } }],
+  // the tills: Oliver on till 3 (filming), Ronnie's big shop, Alfie on bags, Aidan W with one pint of milk
+  oliver_till: ['oliver', { uniform: 1, cut: 0.4, yaw: -6, look: [0.4, -0.1], tilt: 3, mouth: 'grin', hold: [['loo', -1.1, 0.72, 1], ['phone', 1.55, -0.12, 1.25]], R: { hand: 'grip', of: 0, from: -1, dy: 0.1 }, L: { hand: 'grip', of: 1, from: 1, dy: 0.3 } }],
+  ronnie_shop: ['ronnie', { yaw: 14, stance: 'R', look: [0.5, 0], tilt: 3, mouth: 'grin', hold: [['grip', 2.45, 0.62, 1]], L: { hand: 'grip', from: -1, dy: 0.2 }, R: { hand: 'rest', to: [0.3, 0.7], elbow: [0.75, 0.75] } }],
+  alfie_bags: ['alfie', { yaw: -10, stance: 'L', look: [-0.45, 0], tilt: -4, mouth: 'grin', hold: [['bag', -1.95, 0.86, 1], ['bag', 1.95, 0.86, 1]], R: { hand: 'grip', of: 0, from: -1, dy: 0 }, L: { hand: 'grip', of: 1, from: 1, dy: 0 } }],
+  aidanw_milk: ['aidanw', { yaw: 10, stance: 'R', look: [0.45, -0.1], tilt: 4, hold: [['milk', 0.3, 0.42, 1]], L: { hand: 'grip', from: 1, dy: 0.3 }, R: { hand: 'rest', to: [0.3, 0.7], elbow: [0.75, 0.75] } }],
 };
 
 // What each of them does while you wait: name -> { frames: [changes to the pose...], seq: [[frame, ms]...], blink: ms between
@@ -98,4 +109,14 @@ export const LIFE = {
   // (tapping a ball up off the bat: the ball itself is js/loadscene/lawn.js's, on the same clock: TAP)
   lewis_bat: { frames: ups(2, t => ({ hold: [['bat', 1.5, lerp(0.5, 0.43, t), 1.35]] })), seq: [[2, 60], [1, 50], [0, 430], [1, 60]], blink: 0 },
   chloe_lolly: { ...sip(5, t => ({ hold: [['lolly', lerp(-1.95, -0.62, t), lerp(0.36, 0.08, t), 1.35]], ...(t > 0.3 ? { front: 1, R: { ...P('chloe_lolly').R, elbow: [lerp(0.5, 0.75, t), 0.85] } } : {}) }), 85, 2500, 900), blink: 3600 },
+  lewis_paddle: { ...sip(4, t => ({ tilt: lerp(-3, 5, t), look: [lerp(-0.4, 0.5, t), lerp(0, -0.35, t)] }), 85, 2300, 1600), blink: 0 },
+  // (the mask comes down, has a look round, goes back up)
+  ian_weld: { frames: [{}, { hold: [['drill', -1.75, 0.3, 1], ['weldmid', 0, -1.0, 1]] }, { hold: [['drill', -1.75, 0.3, 1], ['welddown', 0, -0.74, 1]] }], seq: [[0, 3100], [1, 90], [2, 1900], [1, 90]], blink: 0 },
+  chloe_socks: { ...sip(4, t => ({ hold: [['socks', lerp(2.3, 2.4, t), lerp(0.1, -0.35, t), 1]], tilt: lerp(4, -4, t) }), 85, 1900, 1500), blink: 0 },
+  aidan_placard: { ...sip(4, t => ({ tilt: lerp(-2, 5, t), look: [lerp(-0.35, 0.45, t), 0.1] }), 90, 2600, 1300), blink: 0 },
+  ethan_ring: { ...wave('R', 0.62, -0.26), blink: 0 },
+  oliver_till: { ...sip(5, t => ({ hold: [['loo', lerp(-1.1, 0.1, t), 0.72, 1], ['phone', 1.55, -0.12, 1.25]] }), 85, 1300, 700), blink: 3800 },
+  ronnie_shop: { ...hello('R'), blink: 3700 },
+  alfie_bags: { ...sip(4, t => ({ tilt: lerp(-4, 4, t), look: [lerp(-0.45, 0.3, t), 0] }), 90, 1900, 1400), blink: 0 },
+  aidanw_milk: { ...sip(4, t => ({ tilt: lerp(4, -4, t), look: [lerp(0.45, -0.5, t), lerp(-0.1, 0.1, t)] }), 90, 1700, 1700), blink: 0 },
 };
