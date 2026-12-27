@@ -30,6 +30,6 @@ All of it is live (2.31.527, 2026-12-27). With it, from the same day: 5-A-SIDE's
 
 Then, about 5-A-SIDE: "In 5 a side players shouldn't come and tackle the ball off you from kick off. Also there should be a bold circle around the person you're controlling and then a very feint one around the one you will switch to, but in the same colour. You should also play as the goalkeeper when you have the ball, not to save a shot"
 
-- [ ] Nobody comes for the ball straight from a kick-off
-- [ ] A bold ring on who you are, a very faint one on who you'd switch to, the same colour
-- [ ] You're the keeper while they've got the ball
+- [x] (2.31.529) Nobody comes for the ball straight from a kick-off: they stand 4 m off for 4.5 s of play, then close in over 1.5 s. Sooner if it's well into their half, lost or shot. Both sides
+- [x] (2.31.529) A bold ring on who you are, a very faint one on who you'd switch to, the same colour
+- [x] (2.31.529) You're the keeper while they've got the ball: walk about the area, THROW, KICK, gone by itself after 5 s; never to save a shot. In a room only if the keeper's shirt is yours: nobody takes over a bot keeper there (a joiner's wrong guess at a catch would swap them there and back)
