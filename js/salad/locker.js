@@ -5,7 +5,7 @@
 import { CARS } from './data.js';
 import { MADE } from './made.js';
 import { WHO, carOf, whose, garageOf, carNo, nm, TRAILS, BALLS, how, got, myCar, myTrail, myBall, put, finish, tidyLook, tidyBall, myLook, anyLook, trailOf } from './garage.js';
-import { packIn, packed } from './pics.js';
+import { packIn, packed, names } from './pics.js';
 const ic = (k) => (window.Icons ? window.Icons.svg(k) : ''), esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 let css = null; export function lockCss() { return css || (css = new Promise((r) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.id = 'lk-css'; l.href = './css/saladlocker.css?v=' + (window.GAME_BUILD || ''); l.onload = l.onerror = r; document.head.appendChild(l); setTimeout(r, 3000); })); }
 export const carPic = (id) => packed(id) || `./assets/salad/${MADE['p_' + whose(id)] ? whose(id) : 'spare'}.webp?v=${MADE['p_' + whose(id)] || 0}`;
@@ -57,8 +57,11 @@ export function locker(S) {
 
 // ---- THE LOBBY'S PAGE of it: whoever you're looking at in the LOCKER, their cars, and the trails and balls
 let HOLD = null, tab = 'car', of = '', say = ''; const TABS = [['car', (w) => nm(w) + '\'S CARS'], ['trail', () => 'TRAILS'], ['ball', () => 'BALLS']];
-export function ahead() { if (!HOLD) HOLD = WHO.map(id => { const i = new Image(); i.src = `./assets/salad/${id}.webp?v=${MADE['p_' + id] || 0}`; return i; }); return Promise.all([packIn(), lockCss()]); }
-export async function show(box, kit) {
-  const who = CARS[kit.who] ? kit.who : 'ronnie'; if (of !== who) { of = who; tab = 'car'; say = ''; } await ahead(); if (!box.isConnected) return; box.className = 'lkp' + (kit.wide ? ' wide' : '');
+// (every picture's held by an <img> nobody sees: not unpacked, but it's there in the page's first frame when it's wanted)
+const hold = (src) => { const i = new Image(); i.src = src; return i.decode ? new Promise(r => { i.onload = i.onerror = () => r(); HOLD.push(i); }) : 0; }; let here = false;
+export function ahead() { if (!HOLD) { HOLD = []; WHO.forEach(id => hold(carPic(id))); } return Promise.all([packIn(), lockCss()]).then(async ([ok]) => { if (ok && !here) { here = true; await Promise.all(names().map(k => hold(packed(k)))); } }); }
+export function show(box, kit) { if (here) put_(box, kit); else ahead().then(() => { if (box.isConnected) put_(box, kit); }); }
+function put_(box, kit) {
+  const who = CARS[kit.who] ? kit.who : 'ronnie'; if (of !== who) { of = who; tab = 'car'; say = ''; } box.className = 'lkp' + (kit.wide ? ' wide' : '');
   const draw = (top) => { const g = box.querySelector('.lkg'), y = g && !top ? g.scrollTop : 0; box.innerHTML = `<div class="lks">${TABS.map(([k, t]) => `<button type="button" class="${k === tab ? 'on' : ''}" aria-pressed="${k === tab}" data-lk="tab:${k}">${t(who)}</button>`).join('')}</div><div class="lkg ${{ car: 'big', ball: 'b2' }[tab] || ''}">${tiles(tab, who, 'data-lk')}</div><p class="lky" role="status">${esc(say || many(tab, who) + HINT[tab])}</p>`; box.querySelector('.lkg').scrollTop = y; };
   box.onclick = (e) => { const b = e.target.closest('[data-lk]'); if (!b) return; const [n, v] = b.dataset.lk.split(':'); if (n === 'tab') { tab = v; say = ''; draw(true); return; } const r = tap({ drive: 'car', tr: 'trail', bl: 'ball' }[n], v); say = r === true ? '' : r; draw(); }; draw(true); }
