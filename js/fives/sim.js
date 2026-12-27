@@ -325,7 +325,7 @@ export class Match {
   // a person's the keeper, and he's got it: the stick walks him about inside his own area (the line on the grass), PASS throws it, a tap or held or slid up as anybody's, and SHOOT's the big kick. A button that was already
   // down when he caught it says nothing till it's been let go (kw), or a tackle or a pass begun out on the pitch would throw it. Left alone, it goes by itself (HANDS)
   inHand(m, I, A, gz) {
-    const held = I.pass > 0 || I.shoot > 0; if (m.own <= DT * 1.5) { m.hp = m.hs = 0; m.kw = held && this.calm <= 0 ? 1 : 0; } if (m.kw) { if (!held) m.kw = 0; } else {
+    const held = I.pass > 0 || I.shoot > 0; if (m.own <= DT * 2.5) { m.hp = m.hs = 0; m.kw = held && this.calm <= 0 ? 1 : 0; } if (m.kw) { if (!held) m.kw = 0; } else {
       if (I.pass) { m.hp = I.pass; m.hl = I.lob; m.hq = I.thr; m.hx = I.mx; m.hz = I.mz; } else if (m.hp > 0) { const h = m.hp; m.hp = m.hs = 0; this.passTo(m, m.hx, m.hz, h, null, m.hl, m.hq); return [0, 0]; }
       if (I.shoot) { m.hs = I.shoot; m.hx = I.mx; m.hz = I.mz; } else if (m.hs > 0) { const h = m.hs, q = this.upfield(m, m.hx, m.hz); m.hp = m.hs = 0; this.passTo(m, m.hx, m.hz, h, q, 1, 1, 1); return [0, 0]; } }
     if (!this.ghost && m.own > (held ? HANDS.MOST : HANDS.WAIT)) { m.hp = m.hs = 0; this.throwOut(m); return [0, 0]; }
