@@ -263,7 +263,7 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
       const me = meSlot >= 0 ? bodies[meSlot] : null;
       // (who a pass would go to, whether it's a held one, and who you'd be next: js/fives/index.js marks)
       const T = me && look && look.to >= 0 ? bodies[look.to] : null, N = me && look && look.next >= 0 && !T ? bodies[look.next] : null; arrow.visible = !!T && match.phase === 'play' && match.ball.owner === meSlot; lit.visible = arrow.visible && look.held;
-      on2.me = me && me.ready && match.phase !== 'full' && !(match.men[meSlot].out > 0) ? meSlot : -1; on2.next = N && N.ready && match.phase === 'play' ? look.next : -1; if (on2.next >= 0) mark(N, match.men[on2.next], 0.3); if (on2.me >= 0) mark(me, match.men[meSlot], 1); ringsOn();
+      on2.me = me && me.ready && match.phase !== 'full' && !(match.men[meSlot].out > 0) ? meSlot : -1; on2.next = N && N.ready && match.phase === 'play' ? look.next : -1; if (on2.next >= 0) mark(N, match.men[on2.next], 0.2); if (on2.me >= 0) mark(me, match.men[meSlot], 1); ringsOn();
       if (lit.visible) { const k = 1 + 0.07 * sin(V.t * 9); lit.position.set(T.x, FY + 0.018, T.z); lit.scale.set(k, 1, k); }
       aimCam(dt, match); levels(); if (arrow.visible) { arrow.position.set(T.x, T.r.height + 0.34 + 0.05 * sin(V.t * 7), T.z); camera.getWorldQuaternion(arrow.quaternion); }
       if (arrow.visible) arrow.scale.setScalar(look.held ? 1.45 : 1);
