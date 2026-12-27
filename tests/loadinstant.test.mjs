@@ -24,6 +24,7 @@
 // 0x609263a in libWPEWebKit) within seconds in them, for a reason not found, and the old loading screen (2.31.457, 32 rounds
 // of 32) and an empty overlay crash it just the same: it isn't this screen (2026-12-22, docs/wiki/problems.md). (next: leaving a real game by MAIN MENU crashes it too, 2.31.457 in 4 rounds of 5, this in 5 of 5.) warm, guest and real mostly
 // live there: one whose browser crashes is run again, in a new browser, up to three times (said each time; three crashes fail). ALL=1 runs the lot.
+import { crowd } from './lib/loadpics.mjs';
 import { launch, newPage, startGame, checker, sleep, BROWSER, ROOT, TYPES } from './lib/game.mjs';
 import http from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
@@ -96,8 +97,8 @@ async function warm(b, C, sz) {
   await cl('.playbtn'); await sleep(500); await cl('#pick-solo'); await sleep(700); await cl('.mp-th[data-id="garden"]'); await sleep(4500);      // (a few seconds on the pickers)
   const kept = await p.evaluate(() => window.LoadInk.job && LoadInk.job.place); await p.evaluate(() => { window.__menuShow('mode'); }); await sleep(500); await p.evaluate(() => { window.__menuShow('ready'); }); await sleep(700);
   await p.evaluate(() => { document.getElementById('go').click(); }); await p.waitForFunction(() => window.__seen.length, null, { timeout: 20000, polling: 20 }).catch(() => {}); const a = await hold(p, 2500), d = await detail(p, shot('first_warm_' + sz[0])); await sleep(600); await hold(p, 1500); await sleep(300);
-  const r = await p.evaluate(() => window.__seen), who = await p.evaluate(() => document.querySelectorAll('.lsink .who').length); console.log(`  ${tag}: ${r.map(s => s[0] + ' at ' + (s[1] - r[0][1])).join(', ')}; before the build: ${a}, detail ${d.toFixed(1)}, ${who} moving`);
-  C.ok(kept === 'garden', `${tag}: the map picked isn't being got ready (${kept})`); never(C, r, tag, 'picture'); C.ok(a === 'picture' && d > 5, `${tag}: as the build starts: ${a}, detail ${d.toFixed(1)}`); C.ok(who === 4, `${tag}: ${who} people and dogs moving (4 wanted)`); await done(p, C, tag);
+  const r = await p.evaluate(() => window.__seen), [who, pic] = await p.evaluate(() => [document.querySelectorAll('.lsink .who').length, LoadInk.job && LoadInk.job.n]), want = crowd(pic); console.log(`  ${tag} (${pic}): ${r.map(s => s[0] + ' at ' + (s[1] - r[0][1])).join(', ')}; before the build: ${a}, detail ${d.toFixed(1)}, ${who} moving`);
+  C.ok(kept === 'garden', `${tag}: the map picked isn't being got ready (${kept})`); never(C, r, tag, 'picture'); C.ok(a === 'picture' && d > 5, `${tag}: as the build starts: ${a}, detail ${d.toFixed(1)}`); C.ok(who === want && who > 2, `${tag}: ${who} people and dogs moving (${want} drawn in ${pic})`); await done(p, C, tag);
 }
 
 async function guest(b, C) {

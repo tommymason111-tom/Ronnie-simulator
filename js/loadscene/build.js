@@ -9,7 +9,7 @@
 //   then it returns { smoke, glows }: where the chimneys and the lights are
 (function () {
   // the files a place needs (this one and the engine come first)
-  const ALSO = { pub: ['lewiscar'], garden: ['lewiscar', 'dogs'], shop: [], restaurant: [], cage: [], pubin: ['pubkit'], beergarden: ['pubkit'], bowl: ['bowlcast', 'inkform', 'bowlcars'] }, FILES = (p) => ['inkstreet', 'street', 'cast', ...(ALSO[p] || []), p];
+  const ALSO = { pub: ['lewiscar'], garden: ['lewiscar', 'dogs'], shop: [], restaurant: [], cage: [], pubin: ['pubkit'], beergarden: ['pubkit'], cabin: ['lewiskit'], lawn: ['lewiskit', 'dogs'], bowl: ['bowlcast', 'inkform', 'bowlcars'] }, FILES = (p) => ['inkstreet', 'street', 'cast', ...(ALSO[p] || []), p];
   // THE LOOKS a place has (js/loadink.js PL: the ones that are in the game, in turn): what each is drawn by (js/loadscene/<scene>.js, its PLACES[<scene>]) and its time of day (street.js MOODS: day, dusk, night). A day/dusk/night look is
   // the place from outside; the others are other parts of it. An indoor scene sets S.live.inside in its draw(): no sky, no clouds, it paints every bit of the picture itself
   const LOOKS = {
