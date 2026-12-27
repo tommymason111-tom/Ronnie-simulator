@@ -64,6 +64,18 @@ export const POSES = {
   connor_pan: ['connor', { staff: 'cook', hat: 'skull', cut: 0.82, yaw: -10, look: [-0.65, 0.05], tilt: 5, hold: [['pan', -1.7, -0.02, 1.15]], R: { hand: 'grip', from: 1, dy: 0.05, elbow: [0.45, 0.9] }, L: { hand: 'wave', to: [0.62, -0.2], bend: 1 } }],
   lewis_salad: ['lewis', { staff: 'waiter', yaw: 12, stance: 'R', look: [0.6, 0.15], tilt: -3, hold: [['salad', 0.1, 0.4, 1.75]], L: { hand: 'grip', of: 0, from: 1, dy: 0.2, reach: [0.3, 0.4, 0.4, 0.3], elbow: [0.5, 0.86] }, R: { hand: 'grip', of: 0, from: -1, dy: 0.2, reach: [0.3, 0.4, 0.4, 0.3], elbow: [0.5, 0.86] } }],
   aidanw_wash: ['aidanw', { staff: 'cook', cut: 0.82, yaw: -8, look: [-0.1, 0.6], tilt: -3, hold: [['dish', 0.1, 0.3, 1.3], ['brush', -0.35, 0.2, 1.2]], L: { hand: 'grip', of: 0, from: 1, dy: 0.1, glove: '#f2c21a', reach: [0.3, 0.4, 0.4, 0.3] }, R: { hand: 'grip', of: 1, from: -1, dy: 0.1, glove: '#f2c21a' } }],
+  // the Cage's touchline: a manager who's far too keen, and what he's got to work with
+  ian_boss: ['ian', { yaw: -16, stance: 'L', look: [-0.6, -0.5], tilt: -5, mouth: 'open', hold: [['clipb', 1.12, 0.62, 1], ['whistle', 0, 0.3, 1]], L: { hand: 'grip', of: 0, from: 1, dy: 0.1, reach: [0.5, 0.6, 0.56, 0.44] }, R: { hand: 'point', to: [0.72, -0.56], bend: 1 } }],
+  lewis_sub: ['lewis', { yaw: -14, elev: 14, tilt: -6, mouth: 'smirk', look: [-0.8, 0], bib: { c: 'blue', n: 5 }, sit: { h: 0.44, z: 0.4, out: 0.06, k: 0.4 }, R: { hand: 'fist', to: [0.4, -0.34], elbow: [0.94, 0.12] }, L: { hand: 'rest', to: [0.3, 0.8], bend: 1 } }],
+  oliver_sub: ['oliver', { yaw: -14, elev: 14, tilt: -13, blink: 1, bib: { c: 'blue', n: 12 }, sit: { h: 0.44, z: 0.46, out: 0.02, k: 0.3 }, L: { hand: 'rest', to: [0.12, 0.74], bend: 1 }, R: { hand: 'rest', to: [0.12, 0.76], bend: 1 } }],
+  connor_orange: ['connor', { yaw: 12, stance: 'R', look: [0.55, 0], tilt: 3, mouth: 'grin', bib: { c: 'blue', n: 8 }, hold: [['wedge', 0.5, 0.26, 1.3]], L: { hand: 'grip', from: 1, dy: 0.26, reach: [0.4, 0.5, 0.46, 0.36] }, R: { hand: 'fist', to: [0.14, 0.6], bend: 1 } }],
+  joe_flag: ['joe', { yaw: 12, stance: 'R', look: [0.5, -0.9], tilt: 4, mouth: 'open', bib: { c: 'blue', n: 3 }, lean: 9, hold: [['cflag', 1.75, 0.16, 1]], L: { hand: 'grip', from: -1, dy: 0.1, bend: -1, reach: [0.6, 0.7, 0.66, 0.55] }, R: { hand: 'fist', to: [0.16, 0.62], bend: 1 } }],
+  // and its gates: everybody late, with everything
+  chloe_board: ['chloe', { yaw: 12, stance: 'L', look: [0.6, 0], tilt: 3, mouth: 'open', R: { hand: 'point', to: [0.9, -0.2], bend: 1 }, L: { hand: 'fist', to: [0.12, 0.6], bend: 1 } }],
+  ethan_spin: ['ethan', { yaw: 8, stance: 'R', look: [0.55, -0.7], tilt: 3, mouth: 'grin', bib: { c: 'blue', n: 6 }, L: { hand: 'point', to: [0.5, -0.36], elbow: [0.92, 0.34] }, R: { hand: 'rest', to: [0.24, 0.92] } }],
+  alfie_kit: ['alfie', { yaw: 10, stance: 'R', look: [0.45, 0], tilt: 4, mouth: 'open', bib: { c: 'orange', n: 2 }, hold: [['holdall', -2.05, 0.86, 1], ['holdall2', 2.05, 0.86, 1]], R: { hand: 'grip', of: 0, from: -1, dy: 0 }, L: { hand: 'grip', of: 1, from: 1, dy: 0 } }],
+  aidan_boot: ['aidan', { yaw: -12, elev: 14, tilt: -4, look: [-0.2, 0.7], mouth: 'flat', bib: { c: 'orange', n: 11 }, sit: { h: 0.44, z: 0.42, out: 0.06, k: 0.4 }, hold: [['boot', -2.35, 0.3, 1]], R: { hand: 'grip', from: 1, dy: 0, bend: 1, reach: [0.5, 0.6, 0.56, 0.44] }, L: { hand: 'rest', to: [0.3, 0.78], bend: 1 } }],
+  dylan_knee: ['dylan', { yaw: -10, stance: 'L', look: [-0.4, 0], tilt: -3, mouth: 'grin', bib: { c: 'blue', n: 10 }, hold: [['knee', -0.5, 2.05, 1]], R: { hand: 'wave', to: [0.6, -0.2], bend: 1, turn: 0.12 }, L: { hand: 'fist', to: [0.12, 0.6], bend: 1 } }],
 };
 
 // What each of them does while you wait: name -> { frames: [changes to the pose...], seq: [[frame, ms]...], blink: ms between
@@ -139,4 +151,15 @@ export const LIFE = {
   connor_pan: { ...sip(3, t => ({ hold: [['pan', lerp(-1.7, -1.74, t), lerp(-0.02, -0.08, t), 1.15]], tilt: lerp(5, 8, t), L: { hand: 'wave', to: [lerp(0.62, 0.66, t), lerp(-0.2, -0.27, t)], bend: 1 } }), 80, 700, 420), blink: 3300 },
   lewis_salad: { ...sip(4, t => ({ look: [lerp(0.6, -0.1, t), lerp(0.15, 0.75, t)], tilt: lerp(-3, 4, t) }), 90, 2600, 1500), blink: 3900 },
   aidanw_wash: { ...sip(4, t => ({ hold: [['dish', 0.1, 0.3, 1.3], ['brush', lerp(-0.35, -0.02, t), lerp(0.2, 0.34, t), 1.2]] }), 70, 120, 100), blink: 4100 },
+  // (POKE: the ball on the dugout's roof, js/loadscene/cageside.js, rolls off on the same clock)
+  ian_boss: { frames: [{}, { R: { ...P('ian_boss').R, to: [0.78, -0.46] } }, { R: { ...P('ian_boss').R, to: [0.66, -0.64] } }, { R: { hand: 'rest', to: [0.62, 0.3], bend: 1, turn: 0.4 }, look: [-0.2, 0], tilt: -1 }], seq: [[0, 700], ...[0, 1, 2].flatMap(() => [[1, 110], [0, 90], [2, 120], [0, 90]]), [0, 900], [1, 90], [3, 1100], [1, 90]], blink: 0 },
+  lewis_sub: { ...sip(3, t => ({ R: { ...P('lewis_sub').R, to: [lerp(0.4, 0.27, t), lerp(-0.34, -0.3, t)], elbow: [lerp(0.94, 0.9, t), lerp(0.12, -0.04, t)] } }), 70, 1300, 520), blink: 0 },
+  oliver_sub: { ...sip(4, t => ({ tilt: lerp(-13, -8, t) }), 260, 900, 700), blink: 0 },
+  connor_orange: { ...eat(5, both('connor_orange'), t => ['wedge', lerp(0.5, 0.05, t), lerp(0.26, -0.32, t), 1.3], 85, 2100, 620), blink: 4100 },
+  joe_flag: { frames: ups(3, t => ({ lean: lerp(9, 6, t), hold: [['cflag', lerp(1.75, 1.85, t), lerp(0.16, 0.02, t), 1]] })), seq: [[0, 1500], [1, 60], [2, 60], [3, 220], [2, 80], [1, 80]], blink: 0 },
+  chloe_board: { frames: [{}, { R: { ...P('chloe_board').R, to: [0.94, -0.12] } }, { R: { ...P('chloe_board').R, to: [0.88, -0.3] } }, { look: [-0.7, 0], tilt: -2 }], seq: [[0, 1100], [1, 100], [0, 80], [2, 110], [0, 80], [1, 100], [0, 900], [3, 1300]], blink: 3700 },
+  ethan_spin: { ...sip(3, t => ({ tilt: lerp(3, -2, t), look: [lerp(0.55, -0.1, t), lerp(-0.7, 0, t)] }), 90, 2300, 1100), blink: 0 },
+  alfie_kit: { ...sip(4, t => ({ tilt: lerp(4, -4, t), look: [lerp(0.45, -0.4, t), 0] }), 90, 1700, 1300), blink: 0 },
+  aidan_boot: { ...sip(4, t => ({ hold: [['boot', lerp(-2.35, -2.2, t), lerp(0.3, -0.1, t), 1]], look: [lerp(-0.2, -0.75, t), lerp(0.7, 0.1, t)], tilt: lerp(-4, 3, t) }), 90, 1500, 1500), blink: 3300 },
+  dylan_knee: { ...wave('R', 0.6, -0.2), blink: 4200 },
 };

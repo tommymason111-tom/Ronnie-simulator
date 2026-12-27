@@ -19,6 +19,7 @@ import { ball, bib, leg, PIE, PHONE } from './football.mjs';
 import { sitPose, sitDraw, PROPS } from './lewisplace.mjs';
 import { SHOPPING } from './shopping.mjs';
 import { staff, hat, PROPS as SERVICE } from './staff.mjs';
+import { CAGEKIT } from './cagekit.mjs';
 
 const INK = '#120c0a', f = (n) => Math.round(n * 100) / 100, lerp = (a, b, t) => a + (b - a) * t;
 const add = (a, b) => [a[0] + b[0], a[1] + b[1]], sub = (a, b) => [a[0] - b[0], a[1] - b[1]], mul = (a, k) => [a[0] * k, a[1] * k], len = (a) => Math.hypot(a[0], a[1]), rot = (a, t) => [a[0] * Math.cos(t) - a[1] * Math.sin(t), a[0] * Math.sin(t) + a[1] * Math.cos(t)];
@@ -28,7 +29,7 @@ function caps(p, q, a, b) { const d = sub(q, p), l = len(d) || 1e-6, u = mul(d, 
 // ---- what they hold (centre at 0,0, sizes in cm, k = the hand's length) ----
 const st = (w, c = INK) => `stroke="${c}" stroke-width="${f(w)}" stroke-linejoin="round" stroke-linecap="round"`;
 export const HOLD = {
-  pie: PIE, phone: PHONE, ...PROPS, ...SHOPPING, ...SERVICE,
+  pie: PIE, phone: PHONE, ...PROPS, ...SHOPPING, ...SERVICE, ...CAGEKIT,
   // date night: a dozen roses in paper, a bow tie, a clutch bag
   roses: { hw: 0.17, svg: (k, o) => { const w = o.OUT, R = [[-0.42, -1.18], [0.02, -1.36], [0.44, -1.16], [-0.22, -0.96], [0.24, -0.95], [-0.56, -0.86], [0.58, -0.84], [0, -0.74]]; let g = R.map(([x, y]) => `<circle cx="${f(k * x)}" cy="${f(k * y)}" r="${f(k * 0.235)}" fill="${INK}" ${st(w * 2)}/>`).join('') + `<path d="M${f(-k * 0.74)},${f(-k * 0.78)} L${f(k * 0.74)},${f(-k * 0.78)} L${f(k * 0.16)},${f(k * 0.62)} L${f(-k * 0.16)},${f(k * 0.62)}Z" fill="#f3e6d2" ${st(w * 2)}/>`;
     for (const [x, y] of [[-0.68, -0.98], [0.7, -0.98], [-0.2, -1.42], [0.28, -1.44]]) g += `<ellipse cx="${f(k * x)}" cy="${f(k * y)}" rx="${f(k * 0.13)}" ry="${f(k * 0.2)}" transform="rotate(${f(x * 60)} ${f(k * x)} ${f(k * y)})" fill="#3f8a3a" ${st(o.INN * 1.3)}/>`;
