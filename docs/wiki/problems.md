@@ -152,3 +152,6 @@ Two iPhones: `bowl` on 2.31.519 (reported 09:23), `cage` on 2.31.527 (reported 1
 ## Checks that sit "in_progress" for ten minutes
 GitHub's own step (`npx playwright install --with-deps`) stalls now and then before any test starts (`gh run view <id> --json jobs` shows the step). Push the one job again on a new branch instead of waiting.
 
+## Loading-screen checks that failed only on GitHub (27 Dec 2026, fixed in the tests)
+`loadinstant` (picked first, a guest) and `loadink` scenes waited flat times (4, 4.5, 0.7, 0.4 s) before looking. GitHub's machines take 4 to 10 s to get any place's picture ready on the test's slow line, against about 3 s here. They now wait for the thing itself, with a limit, and print how long it took. "Ready" is `LoadInk.job.pic` (the picture) as well as `.done` (what moves).
+
