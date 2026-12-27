@@ -11,7 +11,8 @@
 // - a real load: the pint only goes up, isn't full before GO, is full at GO, and then everything's let go of.
 // It being there from the first frame: loadinstant.test.mjs. PART=files|scenes|sizes|real runs one part, SIZE=844x390 one size, PLACES=cage one place.
 // SHOT_DIR= pictures of each size.
-import fs from 'fs'; import path from 'path'; import crypto from 'crypto'; import vm from 'vm'; import { fileURLToPath } from 'url';
+import fs from 'fs'; import path from 'path'; import crypto from 'crypto'; import { crowd } from './lib/loadpics.mjs';
+import vm from 'vm'; import { fileURLToPath } from 'url';
 import { launch, newPage, startGame, checker, sleep } from './lib/game.mjs';
 
 const ONLY = process.env.SIZE;      // (the last ones are browser windows: a tablet's bars, a folding phone opened, a computer's own bars)
@@ -64,8 +65,8 @@ async function scenes(b, C) {
   // got ready ahead, then shown: not fetched twice; and turned round part way through: the same time of day, the new shape
   const w = await p.evaluate(async () => { LoadInk.warm('garden', 0); await new Promise(r => setTimeout(r, 30)); const J = LoadInk.job; await J.all; const t = performance.now(); window.__lsShow('garden', 'bbq'); await LoadArt.ready(); return { same: LoadInk.job === J, ms: performance.now() - t, mood: LoadInk.mood() }; });
   C.ok(w.same, 'got ready ahead, then fetched again'); await p.setViewportSize({ width: 844, height: 390 }); await p.waitForFunction(() => LoadInk.job && LoadInk.job.shape === 'r', null, { timeout: 5000, polling: 50 }).catch(() => {});
-  const t = await p.evaluate(async () => { await LoadArt.ready(); await new Promise(r => setTimeout(r, 50)); for (let i = 0; i < 100 && LoadInk.leaving; i++) await new Promise(r => setTimeout(r, 50)); const J = LoadInk.job, k = document.querySelector('.lsink'); return { mood: LoadInk.mood(), w: J.box[0], h: J.box[1], shape: J.shape, layers: [...k.children].map(e => e.className).join(' '), who: k.querySelectorAll('.who').length }; });
-  console.log(`  got ready ahead: up in ${w.ms.toFixed(0)} ms; turned round: ${JSON.stringify(t)}`); C.ok(t.mood === w.mood && t.w === 844 && t.h === 390 && t.shape === 'r' && t.layers === 'lsrows lsblur lspic lsk' && t.who === 4, `turned round: ${JSON.stringify(t)} (was ${w.mood})`);
+  const t = await p.evaluate(async () => { await LoadArt.ready(); await new Promise(r => setTimeout(r, 50)); for (let i = 0; i < 100 && LoadInk.leaving; i++) await new Promise(r => setTimeout(r, 50)); const J = LoadInk.job, k = document.querySelector('.lsink'); return { n: J.n, mood: LoadInk.mood(), w: J.box[0], h: J.box[1], shape: J.shape, layers: [...k.children].map(e => e.className).join(' '), who: k.querySelectorAll('.who').length }; });
+  console.log(`  got ready ahead: up in ${w.ms.toFixed(0)} ms; turned round: ${JSON.stringify(t)}`); C.ok(t.mood === w.mood && t.w === 844 && t.h === 390 && t.shape === 'r' && t.layers === 'lsrows lsblur lspic lsk' && t.who === crowd(t.n) && t.who > 2, `turned round: ${JSON.stringify(t)} (was ${w.mood}; ${crowd(t.n)} people and dogs drawn)`);
   C.ok(!p.errors.length, 'page errors: ' + [...new Set(p.errors)].slice(0, 3).join(' | ')); await p.context().close();
 }
 
