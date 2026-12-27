@@ -103,7 +103,7 @@
     yield;
 
     // ================= EVERYTHING STANDING ON IT, far to near; Tommy's three-wheeler goes by on the far side
-    const C = BOWLCARS, things = [], put = (n, x, z, deg, o = {}) => { if (Math.abs(P([x, 0, z])[0] - W / 2) < W / 2 + 2.6 * cam.f / z) things.push([z, () => C[n](S, x, z, deg, o)]); };
+    const C = BOWLCARS, things = [], put = (n, x, z, deg, o = {}) => { if (Math.abs(P([x, 0, z])[0] - W / 2) < W / 2) things.push([z, () => C[n](S, x, z, deg, o)]); };
     S.flushGlows();      // (the far lights are in the picture before the lane's looked at, or they'd count as something in front of it)
     S.lane({ d: V.lane, cars: wide ? [['tommy', 0, 1], ['connor', 0, -1]] : [['tommy', 0, 1], ['connor', 0, -1]], ms: wide ? 26000 : 17000 });
     // the salad servers that hold the roof up, and a lettuce and a slice of cucumber where another ground has piles of tyres
