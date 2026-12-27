@@ -44,6 +44,16 @@ export const POSES = {
   ronnie_shop: ['ronnie', { yaw: 14, stance: 'R', look: [0.5, 0], tilt: 3, mouth: 'grin', hold: [['grip', 2.45, 0.62, 1]], L: { hand: 'grip', from: -1, dy: 0.2 }, R: { hand: 'rest', to: [0.3, 0.7], elbow: [0.75, 0.75] } }],
   alfie_bags: ['alfie', { yaw: -10, stance: 'L', look: [-0.45, 0], tilt: -4, mouth: 'grin', hold: [['bag', -1.95, 0.86, 1], ['bag', 1.95, 0.86, 1]], R: { hand: 'grip', of: 0, from: -1, dy: 0 }, L: { hand: 'grip', of: 1, from: 1, dy: 0 } }],
   aidanw_milk: ['aidanw', { yaw: 10, stance: 'R', look: [0.45, -0.1], tilt: 4, hold: [['milk', 0.3, 0.42, 1]], L: { hand: 'grip', from: 1, dy: 0.3 }, R: { hand: 'rest', to: [0.3, 0.7], elbow: [0.75, 0.75] } }],
+  // Lewis's cabin, of an evening: sat on his chairs (lewisplace.mjs), and Harry at the oche
+  lewis_can: ['lewis', { yaw: -24, elev: 14, tilt: 3, mouth: 'grin', look: [-0.45, 0], sit: { h: 0.42, z: 0.4, out: 0.06, k: 0.3, L: { out: 0.12 } }, hold: [['can', -0.35, 0.32, 1.35]], R: { hand: 'grip', from: -1, dy: 0.3 }, L: { hand: 'rest', to: [0.56, 0.42], bend: 1, turn: 0.5 } }],
+  ethan_pizza: ['ethan', { yaw: -18, elev: 14, look: [-0.4, 0.1], tilt: -3, sit: { h: 0.44, z: 0.42, out: 0.1, k: 0.4 }, hold: [['slice', 0.05, 0.2, 1.5]], L: { hand: 'grip', from: 1, dy: 0.3 }, R: { hand: 'rest', to: [0.36, 0.76], bend: 1 } }],
+  oliver_sat: ['oliver', { yaw: 20, elev: 14, tilt: 3, mouth: 'grin', sit: { h: 0.44, z: 0.4, out: 0.06 }, look: [0, 0.8], hold: [['phone', 0.1, 0.4, 1.1]], R: { hand: 'grip', from: -1, dy: 0.3 }, L: { hand: 'rest', to: [0.3, 0.8], bend: 1 } }],
+  harry_dart: ['harry', { yaw: -38, stance: 'R', look: [-0.7, 0], tilt: -3, hold: [['dart', -2.3, -0.18, 1.05]], R: { hand: 'grip', from: 1, dy: 0.2, reach: [0.5, 0.42, 0.36, 0.3] }, L: { hand: 'rest', to: [0.2, 0.93] } }],
+  // and out on his lawn: the barbecue (Ian's), the queue for it, a bat and a ball, a lolly
+  ian_tongs: ['ian', { yaw: 14, stance: 'R', look: [0.3, 0.5], tilt: 3, mouth: 'grin', hold: [['tongs', 1.95, 0.4, 1]], L: { hand: 'grip', from: -1, dy: 0.1, bend: -1, reach: [0.6, 0.7, 0.66, 0.55] }, R: { hand: 'rest', to: [0.24, 0.9] } }],
+  ronnie_plate: ['ronnie', { yaw: -14, stance: 'L', look: [-0.6, 0.15], tilt: -3, hold: [['plate', 0.1, 0.4, 1.75]], L: { hand: 'grip', from: 1, dy: 0.24, reach: [0.3, 0.42, 0.4, 0.3] }, R: { hand: 'grip', from: -1, dy: 0.24, reach: [0.3, 0.42, 0.4, 0.3] } }],
+  lewis_bat: ['lewis', { yaw: 12, stance: 'R', look: [0.55, 0.1], tilt: 3, mouth: 'grin', hold: [['bat', 1.5, 0.5, 1.35]], L: { hand: 'grip', from: -1, dy: 0.12, bend: 1 }, R: { hand: 'pocket', to: [0.2, 0.86], turn: 0.3 } }],
+  chloe_lolly: ['chloe', { yaw: -10, stance: 'R', look: [-0.35, 0], tilt: 4, hold: [['lolly', -1.95, 0.36, 1.35]], R: { hand: 'grip', from: 1, dy: 0.1, bend: -1, reach: [0.6, 0.7, 0.66, 0.55] }, L: { hand: 'rest', to: [0.16, 0.95] } }],
 };
 
 // What each of them does while you wait: name -> { frames: [changes to the pose...], seq: [[frame, ms]...], blink: ms between
@@ -99,4 +109,14 @@ export const LIFE = {
   ronnie_shop: { ...hello('R'), blink: 3700 },
   alfie_bags: { ...sip(4, t => ({ tilt: lerp(-4, 4, t), look: [lerp(-0.45, 0.3, t), 0] }), 90, 1900, 1400), blink: 0 },
   aidanw_milk: { ...sip(4, t => ({ tilt: lerp(4, -4, t), look: [lerp(0.45, -0.5, t), lerp(-0.1, 0.1, t)] }), 90, 1700, 1700), blink: 0 },
+  lewis_can: { ...eat(5, { R: P('lewis_can').R }, t => ['can', lerp(-0.35, -0.12, t), lerp(0.32, -0.17, t), 1.35], 85, 3400, 1000), blink: 4100 },
+  ethan_pizza: { ...eat(5, { L: P('ethan_pizza').L }, t => ['slice', lerp(0.05, -0.02, t), lerp(0.2, -0.05, t), 1.5], 75, 2300, 700), blink: 3500 },
+  oliver_sat: { ...sip(4, t => ({ tilt: lerp(3, -4, t), look: [lerp(0, -0.55, t), lerp(0.8, -0.1, t)] }), 80, 3000, 1700), blink: 0 },
+  // (one dart, thrown and stuck in: the dart in the air is js/loadscene/cabin.js's, on the same clock: DART)
+  harry_dart: { frames: [{}, { hold: [['dart', -2.0, -0.26, 1.05]] }, { hold: [['dart', -1.6, -0.36, 1.05]] }, { hold: [['dart', -2.5, -0.2, 1.05]] }, { hold: [], R: { hand: 'rest', to: [0.93, 0.02], bend: 1, turn: 0.5 } }, { hold: [], R: { hand: 'rest', to: [0.8, 0.42], bend: 1, turn: 0.2 } }, { hold: [], R: { hand: 'rest', to: [0.42, 0.8], bend: 1 } }], seq: [[0, 1100], [1, 80], [2, 260], [1, 45], [3, 45], [4, 1000], [5, 90], [6, 1500], [5, 90]], blink: 4300 },
+  ian_tongs: { ...sip(4, t => ({ hold: [['tongs', lerp(1.95, 2.05, t), lerp(0.4, 0.14, t), 1]], look: [lerp(0.3, 0.5, t), lerp(0.5, -0.4, t)] }), 90, 2000, 1500), blink: 3900 },
+  ronnie_plate: { ...sip(4, t => ({ hold: [['plate', 0.1, lerp(0.4, 0.3, t), 1.75]], look: [lerp(-0.6, 0.1, t), lerp(0.15, -0.1, t)], tilt: lerp(-3, 2, t) }), 90, 2600, 1200), blink: 0 },
+  // (tapping a ball up off the bat: the ball itself is js/loadscene/lawn.js's, on the same clock: TAP)
+  lewis_bat: { frames: ups(2, t => ({ hold: [['bat', 1.5, lerp(0.5, 0.43, t), 1.35]] })), seq: [[2, 60], [1, 50], [0, 430], [1, 60]], blink: 0 },
+  chloe_lolly: { ...sip(5, t => ({ hold: [['lolly', lerp(-1.95, -0.62, t), lerp(0.36, 0.08, t), 1.35]], ...(t > 0.3 ? { front: 1, R: { ...P('chloe_lolly').R, elbow: [lerp(0.5, 0.75, t), 0.85] } } : {}) }), 85, 2500, 900), blink: 3600 },
 };

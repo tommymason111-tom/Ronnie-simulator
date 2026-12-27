@@ -60,7 +60,7 @@
     const dado = (a, b) => { if (b <= a) return; trim(rect(pl, a, 0, b - a, 1.02), DARK, 'W', 1.2); for (let x = a + 0.1; x < b - 0.4; x += 0.72) { trim(rect(pl, x, 0.2, 0.58, 0.66), '#5a3424', 'W', 0.8); stroke([pl(x + 0.05, 0.8), pl(x + 0.53, 0.8)], raw('#c98a5a', 0.5), S.lwAt(P(pl(x, 0))[2])); } trim(rect(pl, a, 0.98, b - a, 0.1, 0.05), '#6e4028', 'W', 1); };
     dado(br, xb + 0.2); trim(rect(pl, x0, CEIL - 0.2, S.half(z) * 2 + 2, 0.2, 0.06), '#f8ecd0', 'W', 1.3); stroke([pl(x0, CEIL - 0.1, 0.07), pl(-x0, CEIL - 0.1, 0.07)], ink(0.4), 1.2 * S.U);
     // the ladies', and the way to the garden
-    const dx = V.wide ? -7.55 : -6.35; doorway(S, pl, dx, 1.0, 2.1); trim(rect(pl, dx - 0.1, 2.32, 1.2, 0.34, 0.06), '#c02a6a', 'W', 1.3); text(pl, 'WOMEN', dx + 0.5, 2.41, 0.18, SAN, raw('#fff4f0'), { d: 0.08, max: 1.0 });
+    const dx = V.wide ? -7.55 : -6.35; doorway(S, pl, dx, 1.0, 2.1); trim(rect(pl, dx - 0.1, 2.32, 1.2, 0.34, 0.06), '#2a55b8', 'W', 1.3); text(pl, 'MEN', dx + 0.5, 2.41, 0.18, SAN, raw('#fff4f0'), { d: 0.08, max: 1.0 });
     frame(S, pl, V.wide ? -3.96 : -4.72, V.wide ? 2.3 : 1.8, 0.8, 0.66, 'pie');
     if (V.wide) frame(S, pl, -6.16, 1.72, 0.66, 0.92, 'cert');
     if (x0 < br) { const L = V.wide ? [[-9.2, 'shirt', '#7a1f3d', '#9ad0f0'], [-10.5, 'shirt', '#2a5fc0', '#ffffff'], [-11.9, 'gig'], [-13.3, 'shirt', '#e07a1a', '#2a2a30']] : [[-8.05, 'shirt', '#2a5fc0', '#ffffff']]; for (const [x, k, a, b] of L) frame(S, pl, x, 1.75, 0.84, 1.04, k, a, b); banquette(S, pl, x0, br - 0.05); } }

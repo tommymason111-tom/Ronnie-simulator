@@ -4,8 +4,8 @@
 
 Outside (day and dusk, or dusk and night) was there already; two more each, taking turns with it (`js/loadink.js` `PL`, `js/loadscene/build.js` `LOOKS`):
 
-- [ ] Oysterfleet: inside the pub, the pub garden
-- [ ] Lewis's: his cabin, his garden
+- [x] (2.31.532) Oysterfleet: inside the pub, the pub garden
+- [x] (2.31.533) Lewis's: his cabin, his garden
 - [ ] ROCKET LEAGUE: the Oysterfleet car park, Waterside
 - [ ] Lidl: the Middle Aisle, the tills
 - [ ] La Grande Portion: the dining room, the kitchen

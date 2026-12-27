@@ -5,6 +5,7 @@
 //   whatever's picked for next time; if the picked one's picture isn't here yet and the other's is, it's the other, there and then;
 // - sizes: Joe's version at every shape of screen: he's the only one that's different, he's all on the screen and clear of the words and the pint, and he's Tommy's size.
 // PART=turns,kept,sizes runs some of it, SIZE=844x390 one size. SHOT_DIR= pictures of each size with Joe there.
+import fs from 'fs';
 import { launch, newPage, checker } from './lib/game.mjs';
 
 const PART = process.env.PART || '', on = (p) => !PART || PART.split(',').includes(p), TWO = /pub_day(_joe)?_[a-z]\.(webp|bin)/;
@@ -18,9 +19,10 @@ async function open(b, [w, h, m], store = {}) {
   await p.goto('http://game.local/__plain.html'); await p.evaluate((s) => { for (const k in s) (k === 'rs_loadwho' ? sessionStorage : localStorage).setItem(k, s[k]); }, store); p.got.length = 0;
   await p.goto('http://game.local/index.html', { waitUntil: 'commit', timeout: 0 }); await up(p); return p;
 }
-const DAY = { rs_lsmood: '{"pub":"dusk"}' };      // (the evening last time, so it's the day's turn)
-const show = (p, day = true) => p.evaluate(async (day) => { localStorage.setItem('rs_lsmood', JSON.stringify({ pub: day ? 'dusk' : 'day' })); __up.length = 0; window.__lsShow('pub', 'everyone'); const first = LoadInk.who(), n = LoadInk.on.J.n; await LoadArt.ready(); await new Promise(r => setTimeout(r, 60));
-  const who = [...document.querySelectorAll('.lsink .who')].map(e => e.dataset.who); return { first, last: LoadInk.who(), n, mood: LoadInk.mood(), who, up: [...new Set(__up)] }; }, day);
+const PUB = fs.readFileSync(new URL('../js/loadink.js', import.meta.url), 'utf8').match(/pub: \[([^\]]*)\]/)[1].replace(/'/g, '').split(', ').slice(1), BEFORE = (l) => PUB[(PUB.indexOf(l) + PUB.length - 1) % PUB.length];
+const DAY = { rs_lsmood: JSON.stringify({ pub: BEFORE('day') }) };      // (what comes before it last time, so it's the day's turn)
+const show = (p, day = true) => p.evaluate(async (was) => { localStorage.setItem('rs_lsmood', JSON.stringify({ pub: was })); __up.length = 0; window.__lsShow('pub', 'everyone'); const first = LoadInk.who(), n = LoadInk.on.J.n; await LoadArt.ready(); await new Promise(r => setTimeout(r, 60));
+  const who = [...document.querySelectorAll('.lsink .who')].map(e => e.dataset.who); return { first, last: LoadInk.who(), n, mood: LoadInk.mood(), who, up: [...new Set(__up)] }; }, BEFORE(day ? 'day' : 'dusk'));
 const away = (p) => p.evaluate(async () => { LoadArt.stop(); document.getElementById('loadscreen').classList.remove('on'); for (let i = 0; i < 100 && LoadInk.leaving; i++) await new Promise(r => setTimeout(r, 50)); });
 const both = (who) => who.filter(w => w === 'tommy' || w === 'joe');
 

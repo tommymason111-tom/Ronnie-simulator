@@ -24,6 +24,7 @@
 // 0x609263a in libWPEWebKit) within seconds in them, for a reason not found, and the old loading screen (2.31.457, 32 rounds
 // of 32) and an empty overlay crash it just the same: it isn't this screen (2026-12-22, docs/wiki/problems.md). (next: leaving a real game by MAIN MENU crashes it too, 2.31.457 in 4 rounds of 5, this in 5 of 5.) warm, guest and real mostly
 // live there: one whose browser crashes is run again, in a new browser, up to three times (said each time; three crashes fail). ALL=1 runs the lot.
+import { crowd } from './lib/loadpics.mjs';
 import { launch, newPage, startGame, checker, sleep, BROWSER, ROOT, TYPES } from './lib/game.mjs';
 import http from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
@@ -52,7 +53,7 @@ function watch() {
   const raf = window.requestAnimationFrame.bind(window), f = () => { tick(); raf(f); }; raf(f); window.__tick = tick; const si = window.setInterval.bind(window); si(tick, 30);
 }
 const slow = async (p) => { let free = Date.now(); await p.route(/assets\/(ink\/loading\/|home\/l[dw]_)/, async r => {      // (1.6 Mbit/s, one thing after another, 150 ms there and back; the small copies held up a second more, so the colours before them get their turn)
-  const u = new URL(r.request().url()).pathname, small = /small/.test(u), kb = small ? 28 : 230; free = Math.max(free, Date.now()) + kb * 5; await sleep(150 + free - Date.now() + (small ? 1200 : 0)); r.fallback().catch(() => {}); }); };
+  const u = new URL(r.request().url()).pathname, small = /small/.test(u), kb = small ? 3 : 230; free = Math.max(free, Date.now()) + kb * 5; await sleep(150 + free - Date.now() + (small ? 1200 : 0)); r.fallback().catch(() => {}); }); };
 const cpu = async (p, rate) => { try { const c = await p.context().newCDPSession(p); await c.send('Emulation.setCPUThrottlingRate', { rate }); return c; } catch (e) { return null; } };      // (Chromium's)
 // (the menus put away as a game does it, menu.js finish(): the same class, there the moment they are, on this load and every one after it)
 function menusAway() { const put = () => { const s = document.getElementById('start'); if (s) s.classList.add('gone'); return !!s; }; if (!put()) { const m = new MutationObserver(() => { if (put()) m.disconnect(); }); m.observe(document, { childList: true, subtree: true }); } }
@@ -96,8 +97,8 @@ async function warm(b, C, sz) {
   await cl('.playbtn'); await sleep(500); await cl('#pick-solo'); await sleep(700); await cl('.mp-th[data-id="garden"]'); await sleep(4500);      // (a few seconds on the pickers)
   const kept = await p.evaluate(() => window.LoadInk.job && LoadInk.job.place); await p.evaluate(() => { window.__menuShow('mode'); }); await sleep(500); await p.evaluate(() => { window.__menuShow('ready'); }); await sleep(700);
   await p.evaluate(() => { document.getElementById('go').click(); }); await p.waitForFunction(() => window.__seen.length, null, { timeout: 20000, polling: 20 }).catch(() => {}); const a = await hold(p, 2500), d = await detail(p, shot('first_warm_' + sz[0])); await sleep(600); await hold(p, 1500); await sleep(300);
-  const r = await p.evaluate(() => window.__seen), who = await p.evaluate(() => document.querySelectorAll('.lsink .who').length); console.log(`  ${tag}: ${r.map(s => s[0] + ' at ' + (s[1] - r[0][1])).join(', ')}; before the build: ${a}, detail ${d.toFixed(1)}, ${who} moving`);
-  C.ok(kept === 'garden', `${tag}: the map picked isn't being got ready (${kept})`); never(C, r, tag, 'picture'); C.ok(a === 'picture' && d > 5, `${tag}: as the build starts: ${a}, detail ${d.toFixed(1)}`); C.ok(who === 4, `${tag}: ${who} people and dogs moving (4 wanted)`); await done(p, C, tag);
+  const r = await p.evaluate(() => window.__seen), [who, pic] = await p.evaluate(() => [document.querySelectorAll('.lsink .who').length, LoadInk.job && LoadInk.job.n]), want = crowd(pic); console.log(`  ${tag} (${pic}): ${r.map(s => s[0] + ' at ' + (s[1] - r[0][1])).join(', ')}; before the build: ${a}, detail ${d.toFixed(1)}, ${who} moving`);
+  C.ok(kept === 'garden', `${tag}: the map picked isn't being got ready (${kept})`); never(C, r, tag, 'picture'); C.ok(a === 'picture' && d > 5, `${tag}: as the build starts: ${a}, detail ${d.toFixed(1)}`); C.ok(who === want && who > 2, `${tag}: ${who} people and dogs moving (${want} drawn in ${pic})`); await done(p, C, tag);
 }
 
 async function guest(b, C) {
@@ -169,7 +170,7 @@ const still = () => { const a = Element.prototype.animate; Element.prototype.ani
 const CASES = {
   where: { 'the title alone, no loading screen': { show: 0 }, 'an empty loading screen over the title': { show: 'empty' }, 'the menus never drawn, the loading screen': OFF('#start'), 'the menus put away first, as a game does, then the loading screen': { gone: 1 }, 'the menus never drawn, no loading screen': { ...OFF('#start'), show: 0 },
     'the SOLO OR TOGETHER page alone': { at: 'players', show: 0 }, 'the loading screen over the SOLO OR TOGETHER page': { at: 'players' }, 'over the title, 390x844': { size: [390, 844, 1] }, 'over the title, 1280x720, a mouse': { size: [1280, 720, 0] } },
-  screen: { 'without what moves': { no: /loading\/\w+\.bin/ }, 'without the picture': { no: /loading\/pub_\w+\.webp/ }, 'without its small copy': { no: /loading\/small_/ }, 'without any of the drawn part': OFF('#loadscreen .lss'), 'without the words': OFF('#loadscreen .lscard, #loadscreen .lsh'), 'without the bar': OFF('#loadscreen .lsbar'), 'no fading in': OFF('#loadscreen', 'transition:none'),
+  screen: { 'without what moves': { no: /loading\/\w+\.bin/ }, 'without the picture': { no: /loading\/pub_\w+\.webp/ }, 'without its small copy': { no: /loading\/small\// }, 'without any of the drawn part': OFF('#loadscreen .lss'), 'without the words': OFF('#loadscreen .lscard, #loadscreen .lsh'), 'without the bar': OFF('#loadscreen .lsbar'), 'no fading in': OFF('#loadscreen', 'transition:none'),
     'no will-change': OFF('#loadscreen *', 'will-change:auto'), 'no contain': OFF('#loadscreen .lss', 'contain:none'), 'nothing clipped or rounded': OFF('#loadscreen *', 'overflow:visible;border-radius:0'), 'no shadows or outlines': OFF('#loadscreen *', 'box-shadow:none;text-shadow:none;-webkit-text-stroke-width:0'), 'nothing animated': { ...OFF('#loadscreen *', 'animation:none'), js: still } },
   title: { ...Object.fromEntries(Object.entries(TITLE).map(([k, v]) => ['without the ' + k, v])), 'the rays still': { css: '#start::before{animation:none!important}' }, "the logo's glow off": OFF('#logo', 'filter:none'), "the logo's drop and wobble off": OFF('#logo', 'animation:none'), 'the letters still': OFF('#logo span span', 'animation:none'), "the letters' shine off (an animated filter), still hopping": OFF('#logo span span', 'animation:hop 1.6s ease-in-out infinite'),
     "the bitten O's mask off": OFF('#logo .l1 span:nth-child(2)', '-webkit-mask-image:none;mask-image:none;transition:none'), 'PLAY still': OFF('.playbtn, .playbtn::after', 'animation:none'), 'no crumbs': OFF('.crumb'), 'every filter off': OFF('#start, #start *', 'filter:none'), 'every will-change off': OFF('#start, #start *', 'will-change:auto'),
