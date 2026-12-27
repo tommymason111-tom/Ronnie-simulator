@@ -43,6 +43,16 @@ export const POSES = {
   harry_round: ['harry', { yaw: -8, stance: 'R', look: [-0.35, 0.1], tilt: -2, mouth: 'grin', hold: [['pint', -1.5, 0.78, 1.02], ['pint', 1.5, 0.78, 1.02]], R: { hand: 'grip', of: 0, from: -1, dy: 0.32 }, L: { hand: 'grip', of: 1, from: 1, dy: 0.32 } }],
   tommy_barrel: ['tommy', { yaw: -10, stance: 'R', sway: 0.02, look: [-0.3, 0], tilt: -3, mouth: 'grin', R: { hand: 'wave', to: [0.62, -0.26], bend: 1, turn: 0.12 }, L: { hand: 'rest', to: [0.7, 0.52], elbow: [0.42, 0.93], turn: 0.1 } }],
   oliver_table: ['oliver', { sit: 0.3, yaw: 12, look: [0.4, 0], tilt: 3, mouth: 'grin', legs: { L: { x: 0.06, z: 0.42 }, R: { x: 0.06, z: 0.42 } }, hold: [['pint', -0.5, 0.42, 1.02]], R: { hand: 'grip', from: -1, dy: 0.32 }, L: { hand: 'rest', to: [0.26, 0.66], elbow: [0.75, 0.8] } }],
+  // La Grande Portion, their table: Ronnie with his knife and fork ready, Chloe with a glass of red, Noah with what he's really ordered under a cloche, Alfie with the pepper mill
+  ronnie_dine: ['ronnie', { yaw: 20, elev: 12, tilt: 3, look: [0.6, 0], sit: { h: 0.47, z: 0.4, out: 0.08, k: 0.4 }, hold: [['fork', 0.62, 0.52, 1.2], ['knife', -0.62, 0.52, 1.2], ['bow', 0, -0.17, 1]], L: { hand: 'grip', of: 0, from: 1, dy: 0.2, elbow: [0.62, 0.82] }, R: { hand: 'grip', of: 1, from: -1, dy: 0.2, elbow: [0.5, 0.86] } }],
+  chloe_dine: ['chloe', { yaw: -22, elev: 12, tilt: -3, look: [-0.5, 0], sit: { h: 0.47, z: 0.4, out: 0.03, k: 0.12 }, hold: [['wine', -2.1, 0.3, 1.3]], R: { hand: 'grip', from: 1, dy: 0.22, elbow: [0.45, 0.9] }, L: { hand: 'rest', to: [0.2, 0.72], bend: 1 } }],
+  noah_cloche: ['noah', { staff: 'waiter', yaw: 14, stance: 'R', look: [0.8, 0.1], tilt: 2, mouth: 'grin', hold: [['tray', 0.12, 0.66, 1.9], ['cloche', 0.12, 0.14, 1.9]], L: { hand: 'grip', of: 0, from: 1, dy: 0.2, reach: [0.3, 0.4, 0.4, 0.3], elbow: [0.5, 0.86] }, R: { hand: 'grip', of: 1, from: -1, dy: 0.05, elbow: [0.5, 0.86] } }],
+  alfie_mill: ['alfie', { staff: 'waiter', yaw: -14, stance: 'L', look: [-0.5, 0.1], tilt: -3, mouth: 'grin', hold: [['mill', -2.0, 0.55, 1.2], ['milltop', -2.0, -0.42, 1.2]], R: { hand: 'grip', of: 0, from: 1, dy: 0.1, elbow: [0.5, 0.85] }, L: { hand: 'grip', of: 1, from: 1, dy: 0.1, elbow: [0.1, 0.95] } }],
+  // and its kitchen: Ben with table 6's order, Connor's flamb\u00e9, Lewis with the one salad, Aidan W on the washing up
+  ben_order: ['ben', { staff: 'chef', hat: 'toque', yaw: 6, cut: 0.98, look: [0, 0.2], tilt: 3, hold: [['order', 0, 0.3, 1.15]], L: { hand: 'grip', from: 1, dy: -0.1, elbow: [0.6, 0.82], reach: [0.3, 0.36, 0.34, 0.28] }, R: { hand: 'grip', from: -1, dy: -0.1, elbow: [0.6, 0.82], reach: [0.3, 0.36, 0.34, 0.28] } }],
+  connor_pan: ['connor', { staff: 'cook', hat: 'skull', cut: 0.98, yaw: -10, look: [-0.65, 0.05], tilt: 5, hold: [['pan', -1.75, 0.45, 1.15]], R: { hand: 'grip', from: 1, dy: 0.05, elbow: [0.45, 0.9] }, L: { hand: 'wave', to: [0.62, -0.2], bend: 1 } }],
+  lewis_salad: ['lewis', { staff: 'waiter', yaw: 12, stance: 'R', look: [0.6, 0.15], tilt: -3, hold: [['salad', 0.1, 0.4, 1.75]], L: { hand: 'grip', of: 0, from: 1, dy: 0.2, reach: [0.3, 0.4, 0.4, 0.3], elbow: [0.5, 0.86] }, R: { hand: 'grip', of: 0, from: -1, dy: 0.2, reach: [0.3, 0.4, 0.4, 0.3], elbow: [0.5, 0.86] } }],
+  aidanw_wash: ['aidanw', { staff: 'cook', cut: 0.98, yaw: -8, look: [-0.1, 0.6], tilt: -3, hold: [['dish', 0.1, 0.3, 1.3], ['brush', -0.35, 0.2, 1.2]], L: { hand: 'grip', of: 0, from: 1, dy: 0.1, glove: '#f2c21a', reach: [0.3, 0.4, 0.4, 0.3] }, R: { hand: 'grip', of: 1, from: -1, dy: 0.1, glove: '#f2c21a' } }],
 };
 
 // What each of them does while you wait: name -> { frames: [changes to the pose...], seq: [[frame, ms]...], blink: ms between
@@ -52,6 +62,7 @@ const ups = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(ease(i / n)));  
 const there = (n, step, rest, held) => [[0, rest], ...Array.from({ length: n - 1 }, (_, i) => [i + 1, step]), [n, held], ...Array.from({ length: n - 1 }, (_, i) => [n - 1 - i, step])];
 const wave = (s, x, y) => { const f = [0, 0.5, 1, -0.5, -1]; return { frames: f.map(k => ({ [s]: { hand: 'wave', to: [x + 0.075 * k, y + 0.02 * Math.abs(k)], bend: 1, turn: 0.12 + 0.3 * k } })), seq: [[0, 900], ...[0, 1, 2].flatMap(() => [[1, 80], [2, 110], [1, 80], [0, 70], [3, 80], [4, 110], [3, 80], [0, 70]])] }; };
 const sip = (n, hold, step, rest, held) => ({ frames: ups(n, hold), seq: there(n, step, rest, held) });
+const till = (ms, o) => ({ ...o, seq: [...o.seq, [0, ms - o.seq.reduce((a, q) => a + q[1], 0)]] });      // (and then wait, so that everybody at one table keeps the same time)
 // (what's held going up to the mouth: past the middle, the elbows low and the hands in front of the face)
 const up = (n, arms, at) => ups(n, (t) => ({ hold: [at(t)], ...(t > 0.3 ? { front: 1, ...Object.fromEntries(Object.entries(arms).map(([s, a]) => [s, { ...a, elbow: [lerp(0.62, 0.36, t), 0.86] }])) } : {}) }));
 const hello = (s) => { const f = [[0, 0], [0.42, 0.72, 'rest', 0], [0.6, 0.38, 'rest', -0.1], [0.62, -0.02, 'wave', 0.1], [0.68, -0.14, 'wave', 0.42], [0.55, -0.16, 'wave', -0.2]]; return { frames: f.map(([x, y, hand, turn]) => hand ? { [s]: { hand, to: [x, y], bend: 1, turn } } : {}), seq: [[0, 2600], [1, 80], [2, 80], [3, 80], ...[0, 1, 2].flatMap(() => [[4, 130], [3, 80], [5, 130], [3, 80]]), [2, 80], [1, 80]] }; };
@@ -98,4 +109,13 @@ export const LIFE = {
   harry_round: { ...sip(4, t => ({ hold: [['pint', -1.5, lerp(0.78, 0.8, t), 1.02], ['pint', lerp(1.5, 1.72, t), lerp(0.78, -0.3, t), 1.02]], tilt: lerp(-2, 4, t) }), 80, 1700, 1100), blink: 4100 },
   tommy_barrel: { ...wave('R', 0.62, -0.26), blink: 4300 },
   oliver_table: { ...eat(6, { R: P('oliver_table').R }, t => ['pint', lerp(-0.5, -0.12, t), lerp(0.42, -0.16, t), 1.02], 80, 2700, 900), blink: 3800 },
+  // (the date, all on one clock, nine seconds: Chloe looks at Ronnie; she looks round at the other waiter; up goes the cloche; down it comes before she looks back)
+  ronnie_dine: { ...till(9000, sip(3, t => ({ look: [lerp(0.6, -0.7, t), lerp(0, -0.3, t)], tilt: lerp(3, -5, t), hold: [['fork', 0.62, lerp(0.52, 0.42, t), 1.2], ['knife', -0.62, lerp(0.52, 0.42, t), 1.2], ['bow', 0, -0.17, 1]] }), 80, 3900, 2420)), blink: 0 },
+  chloe_dine: { ...till(9000, sip(4, t => ({ look: [lerp(-0.5, 0.62, t), 0], tilt: lerp(-3, 5, t), hold: [['wine', -2.1, lerp(0.3, 0.1, t), 1.3]] }), 70, 3200, 3700)), blink: 0 },
+  noah_cloche: { ...till(9000, sip(5, t => ({ hold: [['tray', 0.12, 0.66, 1.9], ['cloche', lerp(0.12, -1.15, t), lerp(0.14, -0.3, t) - 0.12 * Math.sin(Math.PI * t), 1.9]], R: { ...P('noah_cloche').R, elbow: [lerp(0.5, 0.75, t), lerp(0.86, 0.5, t)] }, look: [lerp(0.8, 0.5, t), lerp(0.1, 0.5, t)], tilt: lerp(2, 5, t) }), 75, 3700, 2500)), blink: 0 },
+  alfie_mill: { ...sip(3, t => ({ hold: [['mill', -2.0, 0.55, 1.2], ['milltop', lerp(-2.0, -1.86, t), lerp(-0.42, -0.37, t), 1.2]] }), 90, 420, 260), blink: 4300 },
+  ben_order: { frames: [{}, { look: [0, 0.5] }, { look: [0, 0.8], tilt: 4 }, { look: [0, 1.05], tilt: 5 }, { look: [0, 0], tilt: 0 }, { look: [0, 0], tilt: -5 }], seq: [[0, 800], [1, 700], [2, 800], [3, 1100], [4, 90], [5, 1900], [4, 90]], blink: 0 },
+  connor_pan: { ...sip(3, t => ({ hold: [['pan', lerp(-1.75, -1.79, t), lerp(0.45, 0.4, t), 1.15]], tilt: lerp(5, 8, t), L: { hand: 'wave', to: [lerp(0.62, 0.66, t), lerp(-0.2, -0.27, t)], bend: 1 } }), 80, 700, 420), blink: 3300 },
+  lewis_salad: { ...sip(4, t => ({ look: [lerp(0.6, -0.1, t), lerp(0.15, 0.75, t)], tilt: lerp(-3, 4, t) }), 90, 2600, 1500), blink: 3900 },
+  aidanw_wash: { ...sip(4, t => ({ hold: [['dish', 0.1, 0.3, 1.3], ['brush', lerp(-0.35, -0.02, t), lerp(0.2, 0.34, t), 1.2]] }), 70, 120, 100), blink: 4100 },
 };
