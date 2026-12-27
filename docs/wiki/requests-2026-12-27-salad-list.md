@@ -10,7 +10,9 @@ Their words, one line each, ticked when it's live. [car football] = the real gam
 - [x] (2.31.522) "When you're not on ball cam you should be able to move your camera also with your finger whilst driving in the direction your car is facing"
 - [x] (2.31.522) "you should be able to spin mid air using the slide button if you jump"
 - [x] (2.31.524) "I want the winners podium after the game"
-- [ ] "different cars you can unlock for each people so add this into the locker, i want 4 cars per person"
-- [ ] "different trails you can unlock also. As well as different balls to use, 10 different balls."
+- [x] (2.31.527) "different cars you can unlock for each people so add this into the locker, i want 4 cars per person"
+- [x] (2.31.527) "different trails you can unlock also. As well as different balls to use, 10 different balls."
 - [x] (2.31.523) "a custom game with silly match rules make there be lots of options to choose from"
-- [ ] "I want oysterfleet car park as an arena, waterside field." (two arenas; public places on Canvey: signs and buildings only, no street names or house numbers)
+- [x] (2.31.526, live with 2.31.527) "I want oysterfleet car park as an arena, waterside field." (two arenas; public places on Canvey: signs and buildings only, no street names or house numbers)
+
+All of it is live (2.31.527, 2026-12-27). With it, from the same day: 5-A-SIDE's passes that lock on, tap and slide tackles, stumbles and falls (2.31.525).
