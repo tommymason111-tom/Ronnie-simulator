@@ -5,7 +5,8 @@
   python3 tools/where.py -n 57 139      those entries in full (the number is the line in docs/WHERE.md)
   python3 tools/where.py -a snd         all that match, not the first few
 """
-import glob, os, re, sys
+import glob, os, re, signal, sys
+signal.signal(signal.SIGPIPE, signal.SIG_DFL)      # (| head is fine)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 read = lambda p: open(os.path.join(ROOT, p), encoding='utf8').read()
 a = sys.argv[1:]
