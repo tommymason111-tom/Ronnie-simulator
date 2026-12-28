@@ -32,7 +32,7 @@ function toFloat(geo) { for (const k of Object.keys(geo.attributes)) { const a =
     geo.setAttribute(k, new THREE.BufferAttribute(out, sz)); }
   return geo; }
 import { characterGroup, GROUP } from './physics.js';
-import { fallStep, swing, wayUp, upFirst, upNext } from './falls.js';      // (how they go down: a hit's fall)
+import { fallStep, wayUp, upFirst, upNext } from './falls.js';      // (how they go down: a hit's fall)
 import { skinCaps, charGeo, charMat, shellGeo, forgetBody } from './quality.js';      // (QUALITY TIERS: quality.js)
 import { rigOf, bindRig, bindRigSteps, useClips, syncRig, rigWorld } from './rig.js';      // (a model with its own skeleton)
 import { holdsPre, holdsPost } from './grips.js';      // (things held in the hands: their fit and place)
@@ -449,7 +449,8 @@ export class Ragdoll {
 
   // Joint limits (hinge range, twist) + joint friction. Runs every substep, muscles or not.
   limits() {
-    const limp = true, down = !!(this.fall && this.fall.on), push = this.lay ? 1 - this.lay.calm : 1;      // (push: a dead body quietening down (restWhenStill): the limits let go, as an arm folded past one was flung to and fro by it for good)
+    const limp = true, down = !!(this.fall && this.fall.on), was = this.stopsOn; this.stopsOn = down; if (was && !down) for (const j of this.joints) j.stop.enabled = false;
+    const push = this.lay ? 1 - this.lay.calm : 1;      // (push: a dead body quietening down (restWhenStill): the limits let go, as an arm folded past one was flung to and fro by it for good)
     for (const j of this.joints) {
       const qa = j.A.quaternion, qb = j.B.quaternion;
       _q.set(qa.x, qa.y, qa.z, qa.w).invert();
@@ -467,19 +468,18 @@ export class Ragdoll {
       const wa = j.A.angularVelocity, wb = j.B.angularVelocity;
       const rel = (wb.x - wa.x) * _v.x + (wb.y - wa.y) * _v.y + (wb.z - wa.z) * _v.z;
       let fix = 0;
-      // (never closing on an end faster than it can stop there, and brought back from past it: it used to be let run into the end and past it, a
-      // knee 12 to 28 degrees the wrong way when somebody landed. A twist can't be told once a limb's swung nearly right round, so it's let be there)
       const by = (hi - ang) * 30, from = (lo - ang) * 30;
-      // (going down: the stop's part of the joint, so it holds whatever they land on. A push given here is only as good as what the floor does next)
+      // (going down (js/falls.js): the end stop's part of the joint, so it holds whatever they land on: never closing on an end faster than it can stop
+      // there, and brought back from past it. A push given here is only as good as what the floor does next: a knee went 12 to 28 degrees the wrong
+      // way as somebody landed. A twist can't be told once a limb's swung nearly right round, so it's let be there)
       if (down) { const s = j.stop, sure = j.hinge ? 1 : Math.min(1, 4 * (_q.w * _q.w + (_q.x * ax.x + _q.y * ax.y + _q.z * ax.z) ** 2)), top = ang > hi - 0.3 || rel > by, end = !top && (ang < lo + 0.3 || rel < from);
         s.enabled = (top || end) && sure > 0.3; if (s.enabled) { s.axisA.set(_v.x, _v.y, _v.z); s.axisB.copy(s.axisA); s.targetVelocity = -(top ? by : from) * 0.6; s.maxForce = top ? 1e6 : 0; s.minForce = top ? 0 : -1e6; } }
-      else if (j.stop.enabled) j.stop.enabled = false;
-      if (down) fix = 0; else if (rel > by) fix = by - rel; else if (rel < from) fix = from - rel;
-      fix *= push; if (fix && !j.hinge) fix *= Math.min(1, 4 * (_q.w * _q.w + (_q.x * ax.x + _q.y * ax.y + _q.z * ax.z) ** 2)); if (fix) {
+      else if (ang > hi) fix = Math.min(0, by - rel);
+      else if (ang < lo) fix = Math.max(0, from - rel);
+      fix *= push; if (fix) {
         const ia = 1 / j.A.mass, ib = 1 / j.B.mass, sum = ia + ib;
         wb.x += _v.x * fix * ib / sum; wb.y += _v.y * fix * ib / sum; wb.z += _v.z * fix * ib / sum;
         wa.x -= _v.x * fix * ia / sum; wa.y -= _v.y * fix * ia / sum; wa.z -= _v.z * fix * ia / sum;
-        if (j.hinge) swing(j, _v.x * fix * ib / sum, _v.y * fix * ib / sum, _v.z * fix * ib / sum);
       }
       if (limp) {   // joint friction: neighbouring parts resist spinning against each other
         const f = 0.07, ia = 1 / j.A.mass, ib = 1 / j.B.mass, sum = ia + ib;
@@ -1238,7 +1238,7 @@ export class Ragdoll {
 
   // Switch between animated (kinematic) and ragdoll (dynamic) bodies.
   setMode(mode, strength = 0) {
-    this.strength = mode === 'ragdoll' ? strength : 0; if (this.fall) this.fall.on = false;
+    this.strength = mode === 'ragdoll' ? strength : 0; if (this.fall) { this.fall.on = false; if (this.stopsOn) { this.stopsOn = false; for (const j of this.joints) j.stop.enabled = false; } }
     if (mode === this.mode) { this.stir(); return; } this.resting = false; if (this.lay) { this.lay = null; this.damp(0); }      // (knocked down again as it lay: limp again, or the speed it's given would slide it off for good)
     const dyn = mode === 'ragdoll'; if (dyn) { this._lastP = null; this.fkReady = false; this.intoRoom(); if (this.physics.soon) this.physics.soon(); }
     for (const p of this.list) {
