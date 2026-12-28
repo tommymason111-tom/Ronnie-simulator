@@ -11,6 +11,12 @@ const begin = (p, giant) => p.evaluate(async (giant) => { RS.renderer.setAnimati
 export default async function (C, log, want) {
   const b = await launch();
   try {
+    // on your own: BOSS FIGHT asks who's the giant, and it all still fits above NEXT
+    if (want('menu')) { const p = await newPage(b, { width: 390, height: 844, mobile: true }); await p.goto('http://game.local/index.html?x=1', { timeout: 60000, waitUntil: 'domcontentloaded' }); await p.waitForFunction(() => window.__menuShow && window.__modePick, null, { timeout: 60000 }); await sleep(600); await p.evaluate(() => window.__menuShow('place')); await sleep(500);
+      await p.evaluate(() => { document.querySelector('.scene[data-id="garden"]').click(); document.querySelector('.screen[data-s="place"] .bigbtn').click(); }); await sleep(600); await p.evaluate(() => document.querySelector('.flip[data-id="boss"]').click()); await sleep(500); for (const [w, h] of [[390, 844], [320, 568]]) { await sized(p, w, h); await sleep(300);
+        const r = await p.evaluate(() => { const sc = document.querySelector('.screen[data-s="mode"]'), nx = sc.querySelector('.stick').getBoundingClientRect(), bs = [...sc.querySelectorAll('.mp-step [data-v]')]; bs.find(b => b.dataset.v === 'bossme').click(); const c2 = [...sc.querySelectorAll('.mp-step [data-v]')]; return { v: bs.map(b => b.dataset.v), on: c2.filter(b => b.classList.contains('on')).map(b => b.dataset.v), sel: (document.querySelector('.flip.sel') || {}).dataset?.id, under: bs.filter(b => { const q = b.getBoundingClientRect(); return q.bottom > nx.top + 1 || q.right > innerWidth; }).length, wide: bs.some(b => b.scrollWidth > b.clientWidth + 1) }; });
+        log(`${w}x${h} picking the mode: ${JSON.stringify(r)}`); C.ok(r.v.join() === 'boss,bossme' && r.on.join() === 'bossme' && r.sel === 'boss' && !r.wide && (h < 800 || !r.under), `${w}x${h}: who's the giant: ${JSON.stringify(r)}`); await shot(p, `mode_${w}x${h}`); }
+      C.ok(!p.errors.length, 'menu: page errors: ' + [...new Set(p.errors)].slice(0, 3).join(' | ')); await p.close(); }
     if (want('ui')) {
       const sizes = (process.env.UI_AT || '390x844,320x568,844x390,1280x720').split(','), p = await newPage(b, { width: 390, height: 844, mobile: !sizes.includes('1280x720') || sizes.length > 1 });
       await startGame(p, { place: 'pub', mode: 'bossme', extra: '&arena=beergarden' });
@@ -26,6 +32,8 @@ export default async function (C, log, want) {
         C.ok(st.hit && /lock/.test(st.lock) && !st.eat.length, `${s}: SLAM can be pressed, WAVE is locked, no eating buttons: ${JSON.stringify(st)}`);
         if (w > 1000) await p.keyboard.press('Digit1'); else await p.touchscreen.tap(st.x, st.y); const a = await p.evaluate(() => { const B = RS.director.boss, was = B.st + ' ' + B.act; RS.sim(0.4, 1 / 30); return { was, cd: B.be.cd.slam, cls: document.querySelector('#bb-pad [data-m="slam"]').className, em: document.querySelector('#bb-pad [data-m="slam"] em').textContent, warn: B.warnT > 0 }; });
         C.ok(a.was === 'tele slam' && a.cd > 4 && /cool/.test(a.cls) && +a.em >= 5, `${s}: a press slams, with its seconds on the button: ${JSON.stringify(a)}`); await look(`${s} slamming`); await shot(p, `slam_${s}`); }
+      // (nothing to compile in the middle of it: the aim's ring is drawn by the shader the warnings on the floor already have, and it's made before the fight)
+      const g = await p.evaluate(async () => { const T = await import('three'), B = RS.director.boss, R = RS.renderer, rt = new T.WebGLRenderTarget(16, 16), cam = new T.PerspectiveCamera(60, 1, 0.1, 50), draw = (m) => { const s = new T.Scene(), was = m.parent, v = m.visible; s.add(m); m.visible = true; R.setRenderTarget(rt); R.render(s, cam); R.setRenderTarget(null); m.visible = v; if (was) was.add(m); return R.info.programs.length; }; const a = draw(new T.Mesh(B.shapes().disc, B.paint(0xff2020, 0.2))), b = draw(B.be.ring); rt.dispose(); return { a, b, ring: !!B.be.ring.parent }; }); C.ok(g.a === g.b && g.ring, 'the ring needs a shader of its own: ' + JSON.stringify(g));
       C.ok(!p.errors.length, 'page errors: ' + [...new Set(p.errors)].slice(0, 3).join(' | ')); await p.close();
     }
     // the camera: a minute of stomping round each arena, turning, jumping between moves. Measured every frame

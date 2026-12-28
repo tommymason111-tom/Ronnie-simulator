@@ -1,11 +1,11 @@
 // BE THE BOSS (js/beboss.js): one of the players is the giant. BB_ONLY=lab (no browser: the real fight, many players, a fake
-// clock: tests/lib/bosslab.mjs), cam, ui, room (the last two in a browser; UI_AT=390x844 one size of it)
+// clock: tests/lib/bosslab.mjs), menu, ui, cam, room (in a browser; UI_AT=390x844 one size of it)
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { checker } from './lib/game.mjs';
 
-const ME = fileURLToPath(import.meta.url), only = (process.env.BB_ONLY || 'lab,ui,cam,room').split(','), want = (k) => only.includes(k);
+const ME = fileURLToPath(import.meta.url), only = (process.env.BB_ONLY || 'lab,menu,ui,cam,room').split(','), want = (k) => only.includes(k);
 
 export default async function () {
   const c = checker(), log = (m) => console.log('  ' + m);
