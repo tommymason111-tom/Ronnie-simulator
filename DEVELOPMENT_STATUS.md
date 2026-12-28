@@ -11,8 +11,9 @@ Everything they picked from the 50 ideas is live (2.31.537 and 2.31.538) but the
 | --- | --- |
 | Narrator: 6 new lines voiced, GUN GAME's said on phones too | `claude/salad`, done and tested; goes out with the next daily update |
 | Outfits | waiting for "outfits done" |
-| Menus that look cheap | waiting for "menus done" on https://claude.ai/artifact/X26AjWUm9mAYJQUySaGBrv (`tools/menus/README.md`) |
-| Maps' sign sheets saved ready-made: the biggest wait left in loading | not started |
+| Menus that look cheap | 44 screens and 12 in-game pop-ups, each with five drafts (A and B close to today's, C to E bigger changes), on https://claude.ai/artifact/X26AjWUm9mAYJQUySaGBrv; waiting for picks ("menus done"). Read the `menus` collection, then build only what's picked. The drafts' code: `tools/menus/drafts/` |
+| Cars in a real 3D garage, pinch to zoom on cars and guns (owner, 28 Dec) | being built on `claude/garage`; goes out with the next daily update |
+| Maps' sign sheets kept on the phone for next time | merged into `claude/salad`: a map played before draws its signs in 3.7 s instead of 9 (simulated); a first visit is the same, because saved sheets would change the lettering. Before release: `BROWSER=webkit AS=kept node run.mjs astc` on GitHub |
 | Splitting `js/main.js` (346 KB) | not started; nothing holds it up now |
 | Small faults | not started: a few pub item pictures lose sharpness (`AS=level node run.mjs astc`); the NEXT ATTACK pill overlaps for a moment before the layout runs; THROW sits on a banner in Ian's Barbecue; 5-A-SIDE's team page in a room (a note over the top of a card, the mic on the edge of BACK at 320 wide); a big hit bends an arm too far for a moment; shoulders sit high; Ronnie's lettering shows faintly through plain shirts |
 
@@ -34,6 +35,6 @@ Everything they picked from the 50 ideas is live (2.31.537 and 2.31.538) but the
 - Tests that fail now and then on older versions too: `docs/wiki/problems.md`, and `git log --grep "older versions"`.
 
 ## Later
-**The biggest single wait left in loading a map: its sheets of signs, drawn and squeezed on the phone every time (12 of 26 s here on two cores). Saved ready made with the map's shapes they'd only have to arrive.** The NEXT ATTACK pill can sit on the eat meter or a button for a moment as it first comes up on a slow phone.
+**First visits still draw and squeeze their sheets of signs. Saving them ready made needs one font of our own for every sign (the owner's call: it changes the lettering). People's and items' pictures are squeezed every load too, about 10 s here: the kept-sheets store (`js/keptsheets.js`) could hold them.** The NEXT ATTACK pill can sit on the eat meter or a button for a moment as it first comes up on a slow phone.
 
 The light plan's last part (450 MB, 500k triangles) once the owner approves the first milestone; wide-screen street; clearing old worktrees (look before deleting).
