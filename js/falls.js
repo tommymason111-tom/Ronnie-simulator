@@ -119,6 +119,8 @@ export function fell(rag, hit) {
   let x = Number(hit.x) || 0, z = Number(hit.z) || 0, l = Math.hypot(x, z); if (!(l > 1e-6) || !Number.isFinite(l)) { x = -Math.sin(rag.yaw || 0); z = -Math.cos(rag.yaw || 0); l = 1; } x /= l; z /= l;
   const F = rag.fall || (rag.fall = { q: {}, bend: {}, a: {} }), yaw = yawOf(rag, hit), w = whereOn(rag, hit, HIT), sy = Math.sin(yaw), cy = Math.cos(yaw), k = Number.isFinite(hit.k) ? hit.k : 1;
   planFall({ h: w.h, s: w.s, fb: x * sy + z * cy, lr: x * cy - z * sy, k }, F);
+  // (a counter or a fence in the way: into it, not over it. They'd be stood behind the bar, or out in the canal, with no way back)
+  if (F.up > 0.4 && rag.physics && rag.physics.ahead && rag.physics.ahead(rag.parts.pelvis.body.position.x, rag.parts.pelvis.body.position.z, x, z, 2.5, 0.55, 1.9)) { F.up = 0.3; F.v *= 0.8 - 0.2 * F.big; F.tip *= 1 - 0.75 * F.big; }
   F.on = true; F.t = 0; F.land = -1; F.x = x; F.z = z; F.dead = !!hit.dead; F.yaw = yaw; F.low = lowOf(rag); F.vp = F.vc = 0; F.hipT = F.chT = 0; F.sat = F.legs = false; F.calm = F.quiet = F.hush = 0;
   F.stand = rag.standHeight || 0.9; F.size = (rag.height || 1.68) / 1.68;
   // the shape they're after, mixed once: each joint's turn from its parent
@@ -186,7 +188,7 @@ export function fallStep(rag) {
   if (F.calm >= 1 && (!F.dead || t > 2.4 || F.tap < 0.05)) { F.hush = Math.min(0.5, F.hush + DT * 1.5); const f = 1 - F.hush; for (const p of rag.list) { const v = p.body.velocity, w = p.body.angularVelocity; v.x *= f; v.y *= f; v.z *= f; w.x *= f; w.y *= f; w.z *= f; } }
   // and once nothing of them's moving, nothing's worked out for them till they get up or something hits them (ragdoll.js rest): no joints, no skin. (Those
   // staying down are left as they lie by restWhenStill: they've a slump to do first)
-  if (F.calm >= 1 && !F.dead) { let m = 0; for (const p of rag.list) { const v = p.body.velocity, w = p.body.angularVelocity; m = Math.max(m, v.x * v.x + v.y * v.y + v.z * v.z, (w.x * w.x + w.y * w.y + w.z * w.z) * 0.02); } if (m > 0.03) F.quiet = 0; else if (++F.quiet > 9) rag.rest(); }
+  if (F.calm >= 1 && !F.dead) { let m = 0; for (const p of rag.list) { const v = p.body.velocity, w = p.body.angularVelocity; m = Math.max(m, v.x * v.x + v.y * v.y + v.z * v.z, (w.x * w.x + w.y * w.y + w.z * w.z) * 0.02); } F.quiet = m < 0.03 ? F.quiet + 4 : F.hush >= 0.5 ? F.quiet + 1 : 0; if (F.quiet > 36) rag.rest(); }      // (an arm trapped under them, still fidgeting after all that, is let be too)
   if (t > 6) F.on = false;
 }
 // arms going round for balance, a step or two under them
@@ -222,7 +224,7 @@ function balance(b, x, z, c) {
   b.angularVelocity.x += (_v.x * 8 - b.angularVelocity.x) * c; b.angularVelocity.z += (_v.z * 8 - b.angularVelocity.z) * c;
 }
 // sat on the floor: the hips tipped back, the back up straight over them (gone over already, they're left there)
-function upright(F, pel, ch, c) { c *= ss(ch.position.y - pel.position.y, 0.1, 0.22); if (c < 0.004) return; const x = Math.sin(F.yaw), z = Math.cos(F.yaw), to = facing(ch, F.yaw), off = wrap(F.yaw - to); pel.angularVelocity.y += (off * 6 - pel.angularVelocity.y) * c; ch.angularVelocity.y += (off * 6 - ch.angularVelocity.y) * c;      // (facing the way they were: they'd swivel round on their backside)
+function upright(F, pel, ch, c) { c *= ss((ch.position.y - pel.position.y) / F.size, 0.1, 0.22); if (c < 0.004) return; const x = Math.sin(F.yaw), z = Math.cos(F.yaw), to = facing(ch, F.yaw), off = wrap(F.yaw - to); pel.angularVelocity.y += (off * 6 - pel.angularVelocity.y) * c; ch.angularVelocity.y += (off * 6 - ch.angularVelocity.y) * c;      // (facing the way they were: they'd swivel round on their backside)
   balance(pel, -x * 0.4, -z * 0.4, c); balance(ch, -x * 0.06, -z * 0.06, c);
   const a = ch.position, b = pel.position, v = ch.velocity, u = pel.velocity, m = c * 1.5; v.x += (((b.x - x * 0.07) - a.x) * 7 - (v.x - u.x)) * m; v.z += (((b.z - z * 0.07) - a.z) * 7 - (v.z - u.z)) * m; u.x *= 1 - c * 0.5; u.z *= 1 - c * 0.5; }
 // a part hits the floor: a bit of it comes back up (v: how fast it was coming down)

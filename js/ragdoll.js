@@ -1240,7 +1240,7 @@ export class Ragdoll {
   setMode(mode, strength = 0) {
     this.strength = mode === 'ragdoll' ? strength : 0; if (this.fall) this.fall.on = false;
     if (mode === this.mode) { this.stir(); return; } this.resting = false; if (this.lay) { this.lay = null; this.damp(0); }      // (knocked down again as it lay: limp again, or the speed it's given would slide it off for good)
-    const dyn = mode === 'ragdoll'; if (dyn) { this._lastP = null; this.fkReady = false; this.intoRoom(); }
+    const dyn = mode === 'ragdoll'; if (dyn) { this._lastP = null; this.fkReady = false; this.intoRoom(); if (this.physics.soon) this.physics.soon(); }
     for (const p of this.list) {
       const b = p.body;
       b.type = dyn ? CANNON.Body.DYNAMIC : CANNON.Body.KINEMATIC;
