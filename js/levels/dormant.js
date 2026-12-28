@@ -15,6 +15,7 @@ export function standing(scene, parts, list) {
     c.forEach(([x, y, z, yaw], i) => im.setMatrixAt(i, _m.compose(_w.set(x, y, z), _q.setFromEuler(_e.set(0, yaw, 0)), _s))); im.computeBoundingSphere(); distantSwap(im, geo); }
 }
 function distantSwap(im, geo) {
+  im.nearGeo = geo;      // (its shape close up, whichever it's wearing now: trolley/index.js sends both)
   im.onBeforeRender = (r, sc, cam) => { const dg = geo.userData.distant; if (!dg || !im.boundingSphere) return; _w.setFromMatrixPosition(cam.matrixWorld); const far = _w.distanceTo(im.boundingSphere.center) - im.boundingSphere.radius > DISTANT_M; im.geometry = far ? dg : geo; };
 }
 

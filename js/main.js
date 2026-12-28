@@ -264,7 +264,7 @@ let firstFood = null; const theirs = goFirst('this game', 20000), quiet = goFirs
   setTimeout(() => { if (!done && st) st.textContent = 'Getting the squad ready…'; }, 400);
   window.__ls && window.__ls('squad');
   if (sdMode(SEL.mode)) setTimeout(() => (SEL.mode === 'snd' ? gunsAhead(firstGuns()) : gunsInOrder(GG_STEPS)), 0);      // (Search & Destroy's guns and their pictures: made a gun at a time while the level comes in)
-  newWant.food = !sdMode(SEL.mode) && !fivesOn; const newItems = NEW_ITEMS && !fivesOn ? preloadItems(SEL.place) : null; firstFood = newItems && newItems.then(() => preloadItems(SEL.place, [...JUNK_TYPES, ...FIRST_FOOD])); const inA = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms))]);
+  newWant.food = !sdMode(SEL.mode) && !fivesOn; const newItems = NEW_ITEMS && (!fivesOn || trolleyOn) ? preloadItems(SEL.place) : null; firstFood = newItems && !fivesOn && newItems.then(() => preloadItems(SEL.place, [...JUNK_TYPES, ...FIRST_FOOD])); const inA = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms))]);
   // ONE LOT AFTER ANOTHER (js/breath.js, js/latecomers.js), or they all share a phone's line: the place's own things, its food, then this game's people, those it
   // can't start without first, then everybody else and the voices. The place is begun as soon as its own things are here, and the rest comes while it's made
   if (NEW_ITEMS) await inA(newItems, 15000);      // (the new item models a place shows from the start, when they're on: newitems.js)
