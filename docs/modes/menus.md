@@ -11,6 +11,7 @@
 - Long names shrink and wrap, never cut off, never under 9px.
 - Our icons, never emojis. Navy, brass and cream. A locked game's grey, at the end, and can't be picked.
 - No "come back every day" features.
+- Cars are shown in an actual garage you can turn them round in, and cars and guns zoom with two fingers (2026-12-28): `js/garage3d.js`, `js/garageroom.js`, `js/turner.js`.
 
 **Traps**
 - `js/menu.js` is one closure and a plain script: what other files need is put on `window`. It's loaded before the game.
@@ -18,4 +19,4 @@
 - A plain script added to `index.html` needs its `?v=` line in `tools/stamp.py`.
 - After changing a page's size in a test, use `sized(p, w, h)` from `tests/lib/game.mjs`, not a fixed wait.
 
-**Quickest tests.** `lobbyfit`, `newlobby` (long: use its parts), `titlescreen`, `modepicker`, `pickers`, `settings`, `pagepics`, `stopwatch` (how long each change of screen takes), `buttons` (`ONLY=`).
+**Quickest tests.** `lobbyfit`, `newlobby` (long: use its parts), `titlescreen`, `modepicker`, `pickers`, `settings`, `pagepics`, `stopwatch` (how long each change of screen takes), `buttons` (`ONLY=`), `garage3d` (`PART=lobby`, `game` or `gun`).
