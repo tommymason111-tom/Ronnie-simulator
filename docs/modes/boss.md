@@ -14,7 +14,7 @@ A giant version of one of the lads turns up and everybody else brings them down.
 - Rests (`CD`): SLAM 6 s, THROW 4, CHARGE 7, WAVE 9 and SUMMON 24 from phase two, 0.9 between any two. Three moves and it's out of puff, as ever. Knocked off its stride at most every nine seconds, and more hits needed the more of you there are.
 - Nobody's hit on the floor, getting up, or for 1.2 s after.
 - Three minutes (on the bar), then it's the boss's. Fewer than three fighting: the squad make it three, five hearts each, and they count for everybody being out.
-- Health `hpFor(n)` = 1110 a fighter, less 200: where a middling boss beat middling fighters about half the time, simulated (`node tests/lib/bosslab.mjs balance 0,1,2,3,5,8 20`). Mostly on the clock: change the time or how fast they throw and it has to be worked out again.
+- Health `hpFor(n)` = 1110 a fighter up to twelve, 660 for each one after, less 200: where a middling boss beat middling fighters about half the time, simulated (`node tests/lib/bosslab.mjs balance 0,1,2,3,5,8 20`). Mostly on the clock: change the time or how fast they throw and it has to be worked out again.
 - The camera's height is planned over the whole arena during the entrance (`planView`), so it lifts over a wall in good time: never through one, never a jolt.
 
 **Traps**

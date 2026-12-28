@@ -26,7 +26,8 @@ export const BOSS_TIME = 180;      // a player's fight: three minutes, then it's
 const PICK_T = 8, FIND_T = 4, QUIET = 2.5, HEARTS = 5, OUT = 12, SAFE = 2.8, UP = 1.2, BOT_FOOD = 2;
 const FAR = 400;                   // where an older game is told the boss's own person is: well out of sight
 // the giant's health for this many fighting (tests/lib/bosslab.mjs worked it out: docs/modes/boss.md)
-export const hpFor = (n) => 1110 * Math.max(1, n) - 200;
+// (past twelve a crowd's in its own way: each one more brings less)
+export const hpFor = (n) => 1110 * Math.min(12, Math.max(1, n)) + 660 * Math.max(0, n - 12) - 200;
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), num = (v) => typeof v === 'number' && Number.isFinite(v);
 const r2 = (v) => Math.round(v * 100) / 100, esc = (t) => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

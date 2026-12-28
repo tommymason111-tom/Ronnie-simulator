@@ -10,11 +10,12 @@ Where things are NOW, kept short by the chief-of-staff session (agents report to
 | First game in 1 second or less on 4G, ready-made maps, fewer iPhone crashes, cooler phone | `claude/smooth2` | being built |
 | ROCKET LEAGUE practice; its leaderboard and trophies, and both football games saved to usernames | `claude/salad` | built and joined in; the server's half needs the owner's yes (what changes: `server/README.md`) |
 | Signal bars by names; rivalries | `claude/salad` | built; their counting still to be checked in real games of Prop Hunt, Imposter, 5-a-side, ROCKET LEAGUE and the eat-off |
-| BOSS FIGHT: be the boss | `claude/be-boss` | being built |
+| BOSS FIGHT: be the boss | `claude/salad` | built and joined in |
+| Floppy falls | `claude/floppy` | being built |
 | SEARCH & DESTROY: winning kill replay, gun game | `claude/snd-gungame` | being built |
 | Update notes in a file of their own (98 KB less before the menu), these short pages, the release scripts | `claude/salad` | done, goes out with the next update |
 
-**Next, in this order:** floppy falls; design your kit; trolley racing (the biggest). Splitting `js/main.js` (346 KB) waits till the first three branches are in, as two of them change it.
+**Next, in this order:** design your kit; trolley racing (the biggest). Splitting `js/main.js` (346 KB) waits till the first three branches are in, as two of them change it.
 
 ## Waiting on the owner
 - **The server update for ROCKET LEAGUE's boards and matches on your own** (asked 2026-12-28).
