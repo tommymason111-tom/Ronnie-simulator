@@ -759,7 +759,7 @@ export const UI = {
   screenTick(xr) {
     const sp = this.splashEl; if (!sp) return;
     if (this.phase !== 'post') { if (this.scr === 'end') { sp.classList.remove('on'); this.scr = null; } }
-    else if (!xr) { if (this.scr !== 'end' && !this.boardOn && !this.pickOpen && this.endShown) this.splash(...this.endShown, 0, 'end');
+    else if (!xr) { if (this.scr !== 'end' && !this.boardOn && !this.pickOpen && this.endShown && !this.rep.busy()) this.splash(...this.endShown, 0, 'end');
       const b = sp.querySelector('.nx b'), n = String(Math.max(1, Math.ceil(this.endsAt - this.clock))); if (b && b.textContent !== n) b.textContent = n; }
     const tint = !xr && !!((this.pickOpen && !this.shop3d) || this.boardOn || (this.scr && sp.classList.contains('on')) || this.phase === 'over');
     if (tint !== this.tintOn) { this.tintOn = tint; document.body.classList.toggle('sd-menu', tint); }
@@ -773,12 +773,12 @@ export const UI = {
     sfx('sd_round', null, 1); if (this.g.renderer.xr.isPresenting) this.g.showBanner(`ROUND ${this.round} · ${att ? 'ATTACK' : 'DEFEND'}`, 'Y: THE SHOP');
   },
   // a round over: who won and how, every round so far, the MVP, what you've earned
-  roundEndSplash(win, why, mvp, mw, earned, last) {
+  roundEndSplash(win, why, mvp, mw, earned, last, film) {
     const W = { wiped: win === this.att ? 'THE DEFENDERS ARE ALL OUT' : 'THE ATTACKERS ARE ALL OUT', boom: SDW.bomb + ' WENT OFF', defused: SDW.bomb + ' WAS DEFUSED', time: 'TIME! NO PLANT' }[why] || '';
     this.endShown = [TEAMS[win].col, `<p>ROUND ${this.round} · ${esc(W)}</p><h1>${TM(win)}${TEAMS[win].short} WIN</h1><div class="sc"><b style="color:${TEAMS.R.col}">${this.sc.R}</b> – <b style="color:${TEAMS.B.col}">${this.sc.B}</b></div><div class="hist">${this.hist.map(e => `<i class="${e[0]}">${WHY[e[1]] || '•'}</i>`).join('')}</div>`
       + (mvp ? `<div class="mvp"><img src="${pic(mvp.char)}" alt=""><div><b>${svg('star')} ROUND MVP: ${nm(mvp)}</b><span>${esc(mw)}</span></div></div>` : '')
        + (last ? '' : this.round === this.half ? '<p class="sm">HALF TIME NEXT: SIDES SWAP</p>' : '') + `<p class="nx">${last ? 'FULL TIME IN' : 'NEXT ROUND IN'} <b>${Math.max(1, Math.ceil(this.endsAt - this.clock))}</b></p>`];
-    this.splash(...this.endShown, 0, 'end');
+    if (!film) this.splash(...this.endShown, 0, 'end');      // (film: the kill that won it first, then this: screenTick)
     if (mvp && mvp.id === this.me) { sfx('sd_mvp', null, 0.9); track('sdMvp'); }
   },
   // THE HIT MARKER: four little ticks round the middle and a dry tick in your ear, white for a hit, gold for a headshot,

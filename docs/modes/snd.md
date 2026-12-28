@@ -2,7 +2,7 @@
 
 Two teams, one bomb. Maps: the Oysterfleet (`pub`), Lidl (`shop`), Lewis's house (`garden`). Bots fill the sides.
 
-**Files.** `js/snd.js` is the match (rounds, bots, money, the bomb); mixed into it: `js/sndguns.js` (your guns), `js/sndui.js` (all you see and press), `js/sndfx.js` (tracers, holes), `js/sndblast.js` (everything that goes off), `js/sndreal.js`, `js/sndworld.js`. `js/sndkit.js` = the guns' numbers and models; `js/sndshop.js` = the shop; `js/weapons/` = the remodelled guns and items; `js/camos.js` = camos; `js/tphold.js` = guns in other people's hands; `js/fparms.js` = your own arms.
+**Files.** `js/snd.js` is the match (rounds, bots, money, the bomb); mixed into it: `js/sndguns.js` (your guns), `js/sndui.js` (all you see and press), `js/sndfx.js` (tracers, holes), `js/sndblast.js` (everything that goes off), `js/sndreal.js`, `js/sndworld.js`. `js/sndreplay.js` = the round's winning kill, seen again. `js/sndkit.js` = the guns' numbers and models; `js/sndshop.js` = the shop; `js/weapons/` = the remodelled guns and items; `js/camos.js` = camos; `js/tphold.js` = guns in other people's hands; `js/fparms.js` = your own arms.
 
 **The owner's calls**
 - Picking a team and getting your kit is INSTANT. No freeze after PLAY, in a room either.
@@ -12,6 +12,7 @@ Two teams, one bomb. Maps: the Oysterfleet (`pub`), Lidl (`shop`), Lewis's house
 - Every shot has its own clear sound; hits show a small marker and the body flinches where it's hit.
 - Explosions are big, easy to see, deadly up close; walls block them.
 - Lidl's defenders start at THE FREEZERS.
+- Everyone watches the kill that won the round (or THE BOMB, or the defuse) before the end screen, 3 to 4 seconds of it; a tap skips it for you. It never holds up the next round, and it's never shown when the clock ran out.
 
 **Traps**
 - Other people are drawn from messages: anything that decides a kill is the host's or the shooter's, and `tests/mpcatchup`-style line drops must come back right.
@@ -19,4 +20,4 @@ Two teams, one bomb. Maps: the Oysterfleet (`pub`), Lidl (`shop`), Lewis's house
 - What the mode doesn't need is let go of as it starts (`docs/WHERE.md`: "What Search & Destroy has no use for"). Don't keep a list of meshes or people at the top of a file: it holds the whole last game.
 - Known: the first explosion still builds a shader; about 80 MB is held after a free roam (branch `claude/snd-held`).
 
-**Quickest tests.** `SND_ONLY=<part> node run.mjs snd.test` (parts are in its first lines; its mp and guns parts are unreliable on GitHub), `sdonline`, `sndmemory`, `bombhold`, `fparms`, `weapons`, `sdrings`. Memory: `QM=load PLACES=pub MODES=snd node run.mjs quickmem`.
+**Quickest tests.** The replay: `REP_ONLY=duels,seen,me,why,room,mem node run.mjs sndreplay`. `SND_ONLY=<part> node run.mjs snd.test` (parts are in its first lines; its mp and guns parts are unreliable on GitHub), `sdonline`, `sndmemory`, `bombhold`, `fparms`, `weapons`, `sdrings`. Memory: `QM=load PLACES=pub MODES=snd node run.mjs quickmem`.

@@ -1796,7 +1796,7 @@ function selfBodyUpdate(dt) {
   const R0 = side('right'), L0 = side('left'), rh = player.flatMode ? player.flatAnchorPos() : (R0 ? R0.palm : player.head), lh = player.flatMode ? player.head : (L0 ? L0.palm : player.head);
   const live = { h: [player.head.x, player.head.y, player.head.z], q: [q.x, q.y, q.z, q.w], rh: [rh.x, rh.y, rh.z], l: [lh.x, lh.y, lh.z], flat: player.flatMode ? 1 : 0, st: G.stage };
   emoteWalkOff(dt); emoteCamTick(dt);
-  const vr = renderer.xr.isPresenting && !player.flatMode, emo = !!(selfBody.emote && selfBody.emote.active);
+  const vr = renderer.xr.isPresenting && !player.flatMode, emo = !!((selfBody.emote && selfBody.emote.active) || selfBody.film);      // (film: S&D's winning kill, you in it: all of you)
   vrEmoteView(vr && emo, live);
   if (selfBody.c.rag) selfBody.c.rag.hideHead = !(emo && player.flatMode && !renderer.xr.isPresenting) && !vrEC && !(ecRet && ecK > 0.3);      // (the head's back before this frame's pose is made, so the emote camera's first frame has it: emoteCam() used to put it back only after)
   selfBody.update(dt, player.vrEmoteHold ? { ...player.vrEmoteHold, st: G.stage } : live);
@@ -1947,7 +1947,7 @@ function frame(simDt) {
   if (!(director.snd && director.snd.warmHeld && director.snd.warmHeld())) warmEmotes(1);      // (everyone's emote hands and props made beforehand, a millisecond a frame: emotes.js. Not while S&D's bomb goes off or its round changes over: snd.js warmHeld)
   vegAndHits(dt);
   if (xr) slaps();
-  physics.step(dt);
+  physics.step(dt * (director.snd && director.snd.rep ? director.snd.rep.k : 1));      // (S&D's winning kill, seen again: whoever goes down in it goes down as slowly as the rest: sndreplay.js)
   nanGuard();
   if (room.nav) room.nav.spent = 0;      // (each frame's path finding allowance: nav.js)
   for (const c of cast) c.update(dt, mp.ctxFor(c, ctx));
@@ -2080,7 +2080,7 @@ function frame(simDt) {
   // your own arms and hands (fparms.js): posed last, on whatever they're holding where it is now, so nothing lags
   try { flatHand(player, net.char || 'ronnie', renderer.xr.isPresenting || fpHidden(view), dt, items); } catch (e) { if (!fpErrs++) { window.__crash && window.__crash('frame', e, { where: 'fp hand' }); console.warn('fp hand', e); } }
   try { fpArms.frame(dt, player.flatMode && !renderer.xr.isPresenting); } catch (e) { fpArms.hide(); fpArms.errs = fpErrs + 1; if (!fpErrs++) { window.__crash && window.__crash('frame', e, { where: 'fp arms' }); console.warn('fp arms', e); } }
-  try { quality.frame(simDt, !!(shopV || emoView || vrEC || paused || G.over || loadShown || cineC || dateC || attackFx.inCutscene || attackFx.cut || (director.imposter && (director.imposter.replay || director.imposter.film))), view); } catch (e) { console.warn('quality', e); }      // (levels of detail, and AUTO's frame-rate watch)      // (emoView, vrEC: watching your own emote is a shot, like a film: the frame-rate watch doesn't count it, so it never steps the game's quality down)
+  try { quality.frame(simDt, !!(shopV || emoView || vrEC || paused || G.over || loadShown || cineC || dateC || attackFx.inCutscene || attackFx.cut || (director.imposter && (director.imposter.replay || director.imposter.film)) || (director.snd && director.snd.rep && director.snd.rep.on)), view); } catch (e) { console.warn('quality', e); }      // (levels of detail, and AUTO's frame-rate watch)      // (emoView, vrEC: watching your own emote is a shot, like a film: the frame-rate watch doesn't count it, so it never steps the game's quality down)
   if (simDt == null) { if (shopV < 1) { fpHide(view); bodyHide(view, Character.ALL, selfBody && selfBody.c); try { renderer.render(scene, view); } finally { fpShow(); bodyShow(); } } if (shopV > 0) try { director.snd.shopDraw(renderer, shopV < 1); } catch (e) { console.warn('shop', e); } }      /* (__devCam: developer mode MODELS camera) */      // (Imposter's replay, the BOSS FIGHT entrance and a PROP HUNT hider's view of their prop have their own cameras)
   for (const gr of cineHid) gr.visible = true;
   learnShader();      // (a shader built during play: remember its kind, so next time it's built up front)
