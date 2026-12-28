@@ -34,3 +34,5 @@ Order: three at once. First: 1 to 4 (one job, `claude/smooth2`), 36 and 38 (`cla
 ## Where usage goes (measured 2026-12-28, from this session's own records since 26 December; weighted by list prices, so rough)
 
 About two thirds is agents, one third the main chat. Re-reading what's already in a conversation is about 40% of it. The main chat carries about 264k tokens a step; an agent starts with 72k before doing anything (tools of connectors the game doesn't use are part of that) and picture jobs looked at 72 to 122 pictures each. The dearest agent cost three times the middle one.
+
+Measured later the same day: a `builder` helper's first step carries 13k tokens, where the general kind carries 72k (59k less on every step after, too).

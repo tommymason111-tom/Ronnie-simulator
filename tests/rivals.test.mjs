@@ -81,9 +81,40 @@ async function phone(C, b, host) {
   ben.stop(); odd.stop(); await H.close();
 }
 
+// WHERE EACH GAME COUNTS IT: the game's own method for that moment, given only what the counting needs (the rest of `this` answers anything with nothing), as told by a room's messages
+async function hooks(C, b) {
+  const p = await newPage(b, { width: 390, height: 844, mobile: true }); if (process.env.SAY) p.on('console', (m) => /^hook /.test(m.text()) && console.log(m.text())); await p.goto('http://game.local/index.html', { waitUntil: 'domcontentloaded' }); await p.waitForFunction(() => window.__menuShow, null, { timeout: 40000 });
+  const got = await p.evaluate(async () => {
+    const any = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => 0 : k === Symbol.iterator ? () => [][Symbol.iterator]() : k === 'then' ? undefined : any, apply: () => any, construct: () => any, set: () => true, has: () => true });
+    const me = (o) => new Proxy(o, { get: (t, k) => k in t ? t[k] : any, set: (t, k, v) => { t[k] = v; return true; } });
+    const load = (f) => import('./js/' + f + '.js'), R = await load('rivals'), net = { id: 'me', name: 'ME', host: true, send() {}, players: new Map([['x', { id: 'x', name: 'BEN', fc: 'BCDEFG', fu: 'Ben_99' }], ['y', { id: 'y', name: 'NO NAME' }]]) }, out = {};
+    const after = async (name, f) => { console.log('hook ' + name); localStorage.removeItem('rs_rivals'); R.newGame(); let err = ''; try { await f(); } catch (e) { err = String(e && e.message).slice(0, 80); } const r = R.one('BCDEFG'); out[name] = JSON.stringify(r ? r.c : {}) + (R.list().length > 1 ? ' and somebody with no username' : '') + (r ? '' : ' ' + err); };
+    const P = (await load('prophunt')).PropHunt.prototype, I = (await load('imposter')).Imposter.prototype, S = (await load('snd')).SearchDestroy.prototype, D = (await load('modes')).Director.prototype, FI = await load('fives/index'), SI = await load('salad/index');
+    const folk = () => new Map([['me', { id: 'me', name: 'ME' }], ['x', { id: 'x', name: 'BEN' }], ['y', { id: 'y', name: 'NO NAME' }]]), T = (o) => me({ me: 'me', net, players: folk(), ...o });
+    await after('phc', () => P.found.call(T(), { v: 'x', by: 'me' })); await after('phd', () => P.found.call(T(), { v: 'me', by: 'x' })); await after('ph-others', () => P.found.call(T(), { v: 'x', by: 'y' }));
+    await after('imvd', () => I.showResult.call(T({ meeting: {} }), { ej: 'me', votes: [['x', 'me'], ['y', 'me'], ['me', 'x']] })); await after('imv', () => I.showResult.call(T({ meeting: {} }), { ej: 'x', votes: [['me', 'x'], ['y', 'x']] })); await after('imv-not-me', () => I.showResult.call(T({ meeting: {} }), { ej: 'x', votes: [['me', 'y'], ['y', 'x']] }));
+    { const f = folk(); f.get('x').killedBy = 'me'; f.get('y').killedBy = 'me'; await after('imk', () => I.win.call(T({ players: f, replayDone: true, impList: ['me'], mine: () => f.get('me'), dealKey: 1 }), { side: 'imposter' })); }
+    { const f = folk(); f.get('me').killedBy = 'x'; await after('imd', () => I.win.call(T({ players: f, replayDone: true, impList: ['x'], mine: () => f.get('me'), dealKey: 1 }), { side: 'imposter' })); }
+    const F = (a, b2) => new Map([['me', { team: a, alive: true }], ['x', { team: b2, alive: true }]]), sd = (o) => T({ online: true, headOf: () => null, ...o });
+    await after('sdk', () => S.killed.call(sd({ F: F(0, 1) }), { v: 'x', by: 'me' })); await after('sdd', () => S.killed.call(sd({ F: F(0, 1) }), { v: 'me', by: 'x' })); await after('sd-own-side', () => S.killed.call(sd({ F: F(0, 0) }), { v: 'x', by: 'me' }));
+    const FP = Object.getPrototypeOf(FI.start(any)), SP = Object.getPrototypeOf(SI.start(any)), g = me({ net });
+    const five = (o) => me({ g, me: 0, side: 0, room: true, touched: {}, N: { shirts: ['me', 'y', null, null, null, 'x', null, null, null, null] }, match: any, ...o }); await after('fvw', () => FP.mine.call(five(), { k: 'full', won: 0 })); await after('fvl', () => FP.mine.call(five(), { k: 'full', won: 1 })); await after('fv-draw', () => FP.mine.call(five(), { k: 'full', won: -1 }));
+    // (ROCKET LEAGUE: the winners' podium comes first, and then the card; and the card twice)
+    const car = (slot, side) => ({ slot, side, id: 'ben', st: { points: 5, goals: 1, saves: 0, assists: 0, demos: 0 } }), SEATS = 5, car5 = (score) => me({ g, me: 0, room: true, state: 'podium', podium: any, N: { seats: ['me', null, null, null, null, 'x', null, null, null, null] }, match: { score, cars: [car(0, 0), car(SEATS, 1)] }, who: () => 'X' });
+    await after('rlw', () => { const t = car5([3, 1]); try { SP.toFull.call(t); } catch (e) {} R.newGame(); SP.toFull.call(t); }); await after('rll', () => SP.toFull.call(car5([0, 1]))); await after('rl-draw', () => SP.toFull.call(car5([1, 1])));
+    const { scoreId } = await load('leaderboard').then(L => L.scoreId ? L : load('modes')); const mine = scoreId ? scoreId() : 'me', rk = (a, b2) => [{ pid: mine, n: 'ME', s: a, place: a > b2 ? 1 : 2 }, { pid: 'px', n: 'BEN', s: b2, place: a > b2 ? 2 : 1 }], dr = () => me({ mp: { net, on: true }, rkIds: new Map([['x', { pid: 'px' }]]), lastLines: [] });
+    await after('eow', () => D.showRanked.call(dr(), rk(900, 400))); await after('eol', () => D.showRanked.call(dr(), rk(300, 400)));
+    return out;
+  });
+  for (const k of ['phc', 'phd', 'imvd', 'imv', 'imk', 'imd', 'sdk', 'sdd', 'fvw', 'fvl', 'rlw', 'rll', 'eow', 'eol']) C.ok(got[k] === `{"${k}":1}`, `${k}: counted ${got[k]}`);
+  for (const k of ['ph-others', 'imv-not-me', 'sd-own-side', 'fv-draw', 'rl-draw']) C.ok(/^\{\}/.test(got[k]), `${k}: nothing should count, got ${got[k]}`);
+  await p.close();
+}
+
 export default async function () {
   const C = checker('rivals');
   await unit(C); if (RIV === 'unit') return C.fails;
+  if (RIV !== 'room') { const q = await launch(); try { await hooks(C, q); } finally { await q.close(); } } if (RIV === 'hooks') return C.fails;
   const host = await startRoomHost(), b = await launch();
   try { await phone(C, b, host); } finally { await b.close(); await host.close(); }
   return C.fails;
