@@ -53,7 +53,7 @@ function busyNearby() { return othersTalking(['ronnie_me']); }      // (someone'
 
 // say a line of this kind (if it's time). o.force: skip the waits (tests, the developer); o.p: the chance it's said
 function say(key, o = {}) {
-  if (!RS || !meRonnie() || globalThis.RS_HUSH) return false;
+  if (!RS || !meRonnie() || globalThis.RS_HUSH || (RS.director && RS.director.fives)) return false;      // (the matches have words of their own, and nothing there would take his line down again)
   const base = key.replace(/\.\d+$/, '');
   if (!L[key]) return false;
   if (!o.force) {

@@ -176,3 +176,7 @@ Two faults. The new host's game never had a list of places to go (`modes.js` `ro
 
 ## A test that never finishes on GitHub tells you nothing (28 Dec 2026)
 `newlobby` was cancelled at its time limit in every run of 2.31.537, and hid that the lobby stopped drawing without a signal meter to read (only in the test, which has a stand-in for the connection; made safe). Run it in parts there: `NL=title,back,name,you,view`, `pages`, `room,friends`, `crowd`, `props`, `heads`, `bots,town,roads`, `game,pulled,bring`. "Cancelled" is not a pass. Older than this version: on the smallest phone the town page cuts off LA GRANDE PORTION, and one button there is 41 px high.
+
+## ROCKET LEAGUE's quick chat was under CHAT in a room (28 Dec 2026, fixed in 2.31.538; live had it)
+On an upright phone the corner's buttons stack down the edge in a room (`hud-col`), and CHAT landed on the quick chat button: nobody in a room could press it. The checks called `quick()` themselves instead of tapping, and `hudoverlap` was only ever run on ROCKET LEAGUE without a room. `saladroom` taps the real buttons now. When a mode's new, run `MODES=<place>/<mode> SOLO=0 LOBBY=0 READY=0 DEV=0 MENUS=0 VRHUD=0 STATES=quiet,chat,notes,spectating node run.mjs hudoverlap`. Its "eat meter in the middle" in the match modes isn't real (it's never drawn there).
+The notes at the top also sat on the trolleys' bar in a room: a mode with a bar of its own puts its id in `uistate.js` `gameObs`.

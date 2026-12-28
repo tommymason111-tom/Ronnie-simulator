@@ -377,7 +377,8 @@ html:not([data-ui="title"]):not([data-ui="notifications"]) #fr-bell { display: n
   }
   function gameObs() {
     const obs = [...lay.placed];
-    for (const id of ['menu-btn', 'chat-btn', 'vc-bar', 'mp-chip', 'stick', 'btn-eat', 'btn-throw', 'btn-sprint', 'btn-emote', 'btn-zoom', 'btn-crouch', ...avoidIds]) { if (id === 'rs-notes') continue; const r = box($(id)); if (r) obs.push(r); }
+    for (const id of ['menu-btn', 'chat-btn', 'vc-bar', 'mp-chip', 'stick', 'btn-eat', 'btn-throw', 'btn-sprint', 'btn-emote', 'btn-zoom', 'btn-crouch', 'fv-score', 'sb-qc', 'tr-top', 'tr-map', ...avoidIds]) { if (id === 'rs-notes') continue; const r = box($(id)); if (r) obs.push(r); }
+    // (fv-score, sb-qc, tr-top, tr-map: the matches' own bars, quick chat and the trolleys' map, js/fives, js/salad, js/trolley)
     if (cur.layer === 'job') for (const e of document.querySelectorAll('#imp-panel > *')) { const r = box(e); if (r) obs.push(r); }
     // (and the game's own big notes that are up already, the banner and the attack card (main.js RS.notes()): they keep off
     // the notifications, but one with nowhere else to go (Search & Destroy on a phone on its side) stayed on them; 2.31.369)

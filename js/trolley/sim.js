@@ -51,9 +51,11 @@ export class Race {
     if (c.sp > 0) { c.sp = max(0, c.sp - DT); c.sl = 0; c.ch = 0; c.vx *= 1 - 1.3 * DT; c.vz *= 1 - 1.3 * DT; c.w *= 0.9; c.x += c.vx * DT; c.z += c.vz * DT; if (!c.sp) c.spn = 0; return; }
     let grip = c.wet > 0 ? 3 : GO.grip, turn = 1, keep = 0.4, top = GO.top * (c.level === null ? 1 : c.m ? c.m.k : 1) * (c.wet > 0 ? 0.8 : 1);
     if (run) for (const w of this.under(c)) { grip = min(grip, w.g); turn = min(turn, w.t); keep = 0.9; }
+    // (let go of everything and it stops, whatever shove was on: a slide let go of along with the stick ran you on for a second and more)
+    const off = run && !x && !y && c.level === null; if (off) c.pt = 0;
     // the slide: held down round a bend. It turns tighter than it could, saves up, and shoves you on when it's let go of
     if (run && I.slide && !c.sl && abs(x) > 0.25 && f > 3) { c.sl = sign(x); c.ch = 0; this.ev('slide', { slot: c.slot }); }
-    let w; if (c.sl) { if (!I.slide || f < 2 || y < -0.1) { if (c.ch > 0.45 && y >= 0) this.shove(c, 0.35 + 0.7 * min(1.4, c.ch), 0.26, 'push'); c.sl = 0; c.ch = 0; } else { c.ch = min(1.6, c.ch + DT * (0.8 + 0.35 * x * c.sl)); grip = min(grip, 4.6); keep = 0.93; } }
+    let w; if (c.sl) { if (!I.slide || f < 2 || y < -0.1) { if (c.ch > 0.45 && y >= 0 && !off) this.shove(c, 0.35 + 0.7 * min(1.4, c.ch), 0.26, 'push'); c.sl = 0; c.ch = 0; } else { c.ch = min(1.6, c.ch + DT * (0.8 + 0.35 * x * c.sl)); grip = min(grip, 4.6); keep = 0.93; } }
     if (c.sl) w = -c.sl * (2.15 + 1.2 * x * c.sl) * turn; else w = -x * GO.turn * turn * min(1, max(abs(f) / 2, abs(y) > 0.2 ? 0.5 : 0)) * (1 - 0.26 * clamp(f / GO.top - 0.45, 0, 1)) * (f < -0.1 ? -1 : 1);
     c.w += (w - c.w) * (1 - exp(-13 * DT)); c.a = wrap(c.a + c.w * DT);
     // along: up to its top speed, faster with a shove on; let go and it stops
