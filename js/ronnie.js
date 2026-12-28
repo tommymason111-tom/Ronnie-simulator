@@ -105,11 +105,11 @@ function caption(text, dur) {
 function place() {
   const el = cap.el, W = innerWidth, H = innerHeight; el.style.visibility = ''; el.style.top = '0px';
   const r0 = el.getBoundingClientRect(), w = r0.width, h = r0.height, x0 = (W - w) / 2;
-  const obs = [], seen = new Set();
+  const obs = [], seen = new Set(), boxed = new Set();
   const add = (e) => { if (!e || seen.has(e) || e === el || el.contains(e) || e.contains(el)) return; seen.add(e); const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || (r.width > W * 0.95 && r.height > H * 0.85)) return;
-    if (r.bottom < 0 || r.top > H || r.right < 0 || r.left > W) return; const c = getComputedStyle(e); if (c.display === 'none' || c.visibility === 'hidden' || +c.opacity < 0.05) return; obs.push(r); };
+    if (r.bottom < 0 || r.top > H || r.right < 0 || r.left > W) return; const c = getComputedStyle(e); if (c.display === 'none' || c.visibility === 'hidden' || +c.opacity < 0.05) return; obs.push(r); boxed.add(e); };
   for (const e of document.body.children) if (e.tagName !== 'CANVAS' && e.tagName !== 'SCRIPT' && e.tagName !== 'STYLE') add(e);
-  for (const e of document.querySelectorAll('button, [id], .bi-plate')) if (e.tagName !== 'CANVAS' && e.tagName !== 'STYLE' && e.tagName !== 'SCRIPT') { const c = e.closest('body > *'); if (c && seen.has(c) && obs.length && c.getBoundingClientRect().width < W * 0.95) continue; add(e); }
+  for (const e of document.querySelectorAll('button, [id], .bi-plate')) if (e.tagName !== 'CANVAS' && e.tagName !== 'STYLE' && e.tagName !== 'SCRIPT') { const c = e.closest('body > *'); if (c && c !== e && boxed.has(c) && c.getBoundingClientRect().width < W * 0.95) continue; add(e); }      // (inside a panel that's counted already. S&D's buttons are in a box of no size of its own: it sat on top of TAKE and BAT)
   // (and the game's own 3D notices: the attack card, the banner, the eat meter: an attack card came up over it)
   try { for (const n of (RS.notes ? RS.notes() : [])) if (/^(banner|attack card|eat meter|countdown|receipt)/.test(n.k)) obs.push({ left: n.x0, right: n.x1, top: n.y0, bottom: n.y1 }); } catch (e) {}
   if (H > W) obs.push({ left: W * 0.3, right: W * 0.7, top: H * 0.3, bottom: H * 0.7 });      // (an upright phone: the middle of the screen is kept clear)
@@ -170,7 +170,7 @@ function update(dt) {
   modeLines(d0, mode, dt);
 }
 function startLine(mode) {
-  const k = { date: 'date.start', sweep: 'sweep.start', bbq: 'bbq.start', runpub: 'runpub.start', boss: 'boss.start', bulkoff: 'eatoff.start', bulkoff2: 'eatoff.start', bulkoffr: 'eatoff.start' }[mode] || (QUIET_MODES.has(mode) || mode === 'snd' ? null : 'start');
+  const k = { date: 'date.start', sweep: 'sweep.start', bbq: 'bbq.start', runpub: 'runpub.start', boss: 'boss.start', bulkoff: 'eatoff.start', bulkoff2: 'eatoff.start', bulkoffr: 'eatoff.start' }[mode] || (QUIET_MODES.has(mode) || mode === 'snd' || mode === 'gungame' ? null : 'start');
   P0.idleT = 20 + Math.random() * 15; P0.m = {}; S.sneakNarr = 0;
   if (k && (mode !== 'roam' || Math.random() < 0.5)) S.queue.push({ at: S.t + 2.2, key: k, o: { force: true } });
 }
@@ -180,7 +180,7 @@ function endLine(mode) {
     if (mode === 'date' && d0.date) k = d0.date.catches >= 3 ? 'date.lose' : 'date.win';
     else if (mode === 'boss' && d0.boss && d0.boss.over) k = d0.boss.over === 'win' ? 'boss.win' : 'boss.lose';
     else if (mode === 'bbq' && d0.bbqm && d0.bbqm.won != null) k = d0.bbqm.won ? 'win' : 'lose';
-    else if (mode === 'snd' && d0.snd && d0.snd.overMsg && d0.snd.mine()) k = d0.snd.overMsg.win === d0.snd.mine().team ? 'win' : 'lose';
+    else if (mode === 'snd' && d0.snd && d0.snd.overMsg && d0.snd.mine()) k = d0.snd.iWon() ? 'win' : 'lose';
     else if (/^bulkoff/.test(mode)) k = 'eatoff.end';
   } catch (e) {}
   S.queue = []; S.queue.push({ at: S.t + 0.8, key: k, o: { force: true } });
@@ -220,7 +220,7 @@ function modeLines(d0, mode, dt) {
     if (me) { const f = ch('found', !!me.found); if (f === false && me.found) say('prophunt.found', { force: true });
       const hp = me.hp ?? null, php = ch('hp', hp); if (php != null && hp != null && hp < php) say('prophunt.hit', { p: 0.6 }); } }
   else if (mode === 'snd' && d0.snd) { const sd = d0.snd, me = sd.mine && sd.mine();
-    const pp = ch('phase', sd.phase); if (pp !== sd.phase && sd.phase === 'buy') say('snd.buy', { p: 0.5 });
+    const pp = ch('phase', sd.phase); if (pp !== sd.phase && sd.phase === 'buy' && !sd.gg) say('snd.buy', { p: 0.5 });
     const bs = sd.bomb && sd.bomb.st, pb = ch('bomb', bs); if (pb !== bs && pb != null) { if (bs === 'planted') say('snd.plant', { force: true }); else if (bs === 'defused') say('snd.defuse', { force: true }); }
     if (me) { const k = me.k || 0, pk = ch('k', k); if (pk != null && k > pk) say('snd.kill', { force: true });
       const al = ch('alive', !!me.alive); if (al === true && !me.alive && sd.phase === 'live') say('snd.die', { force: true }); } }
