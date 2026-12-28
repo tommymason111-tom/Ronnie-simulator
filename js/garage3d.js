@@ -45,7 +45,6 @@ function tick(t) {
   raf = requestAnimationFrame(tick);
 }
 export function off() { if (!root) return; cancelAnimationFrame(raf); raf = 0; run++; if (S) { const s = S; S = null; s.off(); } else if (kit && !kit.match) drop(); if (T) T.off(); root.remove(); root = img = hold = T = want = null; }
-export const __T = () => T;
 export const state = () => ({ open: !!root, up: !!(S && S.up), car: S ? S.car : '', busy: !!(making || (S && S.busy)), yaw: T ? T.yaw : 0, pitch: T ? T.pitch : 0, k: T ? T.k : 0, x: T ? T.x : 0, y: T ? T.y : 0, home: HOME, tilt: UP }), info = () => (S ? S.info() : left);
 
 function make3() {
@@ -69,15 +68,15 @@ function stage(L, R, bye) {
   const cough = (dt) => { if (calm || !puffs) return; pT -= dt; if (puffs.parent !== sc) { if (pT > 0.6 || TRAIL.obj !== puffs) return; pFrom = puffs.parent; sc.add(puffs); } if (pT < 0.55 && pT > 0 && round(pT * 60) % 3 === 0) { const s = sin(T.yaw), k = cos(T.yaw), z = 0.60 + MID; for (const e of [-0.11, 0.11]) TRAIL.puff(me.trail || me.car, 0, -s * z + k * e, 0.17, -k * z - s * e, -s * 1.1, 0.35, -k * 1.1); } if (pT < 0) pT = 5.5; TRAIL.update(dt); };
   const sized = (W, H) => { let k = min(2, (window.devicePixelRatio || 1) * max(1, (kit && kit.z) || 1)); if (!L.fits(W * k, H * k)) { const q = min(cv.width / W, cv.height / H); if (q > k * 0.85) k = q; } return [Math.floor(W * k), Math.floor(H * k), k]; };
   const me = { up: false, car: '', busy: false, trail: '',
-    draw() { const W = hold.clientWidth, H = hold.clientHeight; if (!W || !H || grow || L.over) return false; const [pw, ph, k] = sized(W, H); if (!L.fits(pw, ph)) { grow = true; L.room(pw, ph).then(() => { grow = false; }); return false; }
-      if (cv.parentNode !== hold) hold.append(cv); if (W !== w || H !== h || k !== dpr || cv.width !== cw || cv.style.position !== 'absolute' || cv.style.width !== me.css) { w = W; h = H; dpr = k; cw = cv.width; Object.assign(cv.style, { position: 'absolute', left: '0', top: '0', width: cv.width / k + 'px', height: cv.height / k + 'px' }); me.css = cv.style.width; }
+    draw(quiet) { const W = hold.clientWidth, H = hold.clientHeight; if (!W || !H || grow || L.over) return false; const [pw, ph, k] = sized(W, H); if (!L.fits(pw, ph)) { grow = true; L.room(pw, ph).then(() => { grow = false; }); return false; }
+      if (!quiet && cv.parentNode !== hold) hold.append(cv); if (W !== w || H !== h || k !== dpr || cv.width !== cw || cv.style.position !== 'absolute' || cv.style.width !== me.css) { w = W; h = H; dpr = k; cw = cv.width; Object.assign(cv.style, { position: 'absolute', left: '0', top: '0', width: cv.width / k + 'px', height: cv.height / k + 'px' }); me.css = cv.style.width; }
       aim(W, H); L.draw(sc, cam, pw, ph, LIGHT); N++; me.calls = r.info.render.calls; me.tri = r.info.render.triangles; return true; },
     frame(dt) { if (dead) return; if (!calm && !T.held && T.idle > 3.5 && T.k < 1.02 && !T.vel) spin = min(1, spin + dt * 0.5); else spin = 0; T.yaw += spin * 0.32 * dt; pose(dt); cough(dt); if (b && b.kind === 'plasma') b.set(B); me.draw(); if ((tidyT -= dt) < 0) { tidyT = 3; spare(kit && kit.match ? 6000 : 20000); } },
     async first() {
       let id; do { id = want.car; await prefetch([id]); if (bye() || dead) return; } while (id !== want.car); c = car(id); me.car = id; sc.add(c.obj); ballIn(want.ball); me.trail = want.trail; puffs = TRAIL.obj; pFrom = puffs.parent; sc.add(puffs); puffs.visible = true; pose(0); aim(64, 64); const no = () => bye() || dead;
       await onChip(r, sc, cam, no); if (no()) return; L.draw(sc, cam, 64, 64, LIGHT, true); await settled(r, 8000); if (no()) return;
-      for (let i = 0; i < 40 && !me.draw(); i++) { await frame(); if (no()) return; } await settled(r, 8000); if (no()) return; if (img.decode) await img.decode().catch(() => {}); if (no()) return;      // (the whole of it, once, out of sight)
-      T.home(true); last = 0; me.up = true; root.classList.add('up'); me.dress(); if (kit.ahead !== false) next(); },
+      for (let i = 0; i < 40 && !me.draw(true); i++) { await frame(); if (no()) return; } await settled(r, 8000); if (no()) return; if (img.decode) await img.decode().catch(() => {}); if (no()) return;      // (the whole of it, once, where the page isn't waiting to show it)
+      T.home(true); last = 0; me.up = true; me.draw(); root.classList.add('up'); me.dress(); if (kit.ahead !== false) next(); },
     // what's wanted now, in what's there: a car's got, made and drawn once into a dot, and it's in; the one before's there till then
     async dress() { if (!me.up || dead || !want) return; if (want.ball !== (b && b.kind)) ballIn(want.ball); if (want.trail !== me.trail) { me.trail = want.trail; pT = 0.6; } if (want.car === me.car || ask === want.car) return; const id = ask = want.car; me.busy = true;
       try { await prefetch([id]); if (dead || ask !== id) return; const n = car(id), old = c; try { if (n.obj.children[0].material.uniforms.uWho.value) for (const k of ['uWho', 'uPics']) { const t = n.obj.children[0].material.uniforms[k].value; if (t && t.image) r.initTexture(t); } n.set(C, 0); sc.add(n.obj); n.obj.visible = false; } catch (e) { toss(n); throw e; }

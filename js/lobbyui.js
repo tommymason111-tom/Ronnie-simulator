@@ -282,7 +282,7 @@
     if (S.pg === 'room') S.chatN = C.roomChat.filter(c => !c.sys).length;
     keep(() => { if (part) patch(); else { cv.remove(); pgs.innerHTML = whole(X[S.pg]()); mark($('.pg', pgs)); pgs._pg = S.pg; } });
     const pg = $('.pg', pgs); if (anim && !calm) pg.classList.add(S.iris ? 'iris' : 'in'); S.iris = S.nw = false; drawOv();
-    if (st) $('.sc', pgs).scrollTop = st; if (cl) $('.chips.sl', pgs).scrollLeft = cl;
+    { const a = st && $('.sc', pgs), b = cl && $('.chips.sl', pgs); if (a) a.scrollTop = st; if (b) b.scrollLeft = cl; }      // (a page that brings its own in after this, the guns', has none yet: turning the phone round with a gun open left it empty)
     const ch = $('#lob-chat'); if (ch) ch.scrollTop = ch.scrollHeight;
     { const e = S.pg === 'camo' ? $('#lob-camo') : S.pg === 'scores' && S.tab === 'trophies' ? $('#lob-lb') : null; if (e) { const sorry = () => { e.innerHTML = `<div class="sla msg">Couldn't get that. Check your internet.</div>`; }, show = (M) => M.show(e, { ic, face, people: SO, wide: S.wide, z: S.z, stage: lend3 }).catch(sorry), M = MOD[S.pg === 'camo' ? 'camo' : 'trophies']; if (M) show(M); else (S.pg === 'camo' ? camoMod() : trophyMod()).then(show, sorry); } }      // (here already: up with the page, in its first picture)
     if (S.pg === 'cars') { const e = $('#lob-cars'), up = (M) => M.show(e, { who: S.who, wide: S.wide, z: S.z, stage: lend3 }); if (MOD.cars) up(MOD.cars); else carsMod().then(up).catch(() => { e.innerHTML = `<div class="sla msg">Couldn't get that. Check your internet.</div>`; }); }
