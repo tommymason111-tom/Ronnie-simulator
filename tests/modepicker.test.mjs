@@ -14,6 +14,7 @@ const same = () => { const g = document.getElementById(window.__pickRoot || 'mod
 const fits = async (p, C, id, what) => { for (const [width, height] of [[390, 844], [820, 1180], [1180, 820]]) {
   await p.setViewportSize({ width, height }); await sleep(300);
   await p.evaluate((id) => { const c = document.querySelector(`#mode-grid .flip[data-id="${id}"]`); if (!c.classList.contains('sel') || !document.querySelector('#mode-grid .mp-step:not([hidden])')) c.click(); }, id); await sleep(500);
+  for (let i = 0, was = ''; i < 20; i++) { const now = await p.evaluate(() => { const q = document.querySelector('#mode-grid .mp-step').getBoundingClientRect(); return [q.left, q.right, q.top].map(Math.round).join(); }); if (now === was) break; was = now; await sleep(350); }      // (till it's slid into place: a machine with no graphics chip takes longer over it)
   const r = await p.evaluate(() => { const s = document.querySelector('#mode-grid .mp-step'), q = s.getBoundingClientRect(), out = [...s.querySelectorAll('*')].filter(e => { const b = e.getBoundingClientRect(); return b.width && (b.left < -1 || b.right > innerWidth + 1); });
     return { l: Math.round(q.left), r: Math.round(q.right), vw: innerWidth, wide: s.scrollWidth > s.clientWidth + 1, out: out.map(e => e.textContent.slice(0, 20)).slice(0, 3) }; });
   C.ok(r.l >= 0 && r.r <= r.vw && !r.wide && !r.out.length, `${what} ${width}x${height}: STEP 2 isn't inside the screen: ${JSON.stringify(r)}`);
