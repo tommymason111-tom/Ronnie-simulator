@@ -10,7 +10,7 @@
 //   the BAKERY: a wall of bins along the angled wall, and behind the glass the bake-off room with
 //     its ovens and racks of bread; the back stock room (STAFF ONLY) behind the right-hand wall
 // Mostly white, grey and black; prices and signs in blue and yellow; Lidl bags all over (pick one up).
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { Stock, priceTex } from './stock.js';
 import { BRAND, PLUS, BY_KEY, CATS, priceLines, money } from './packaging.js';
 import { Kit, tileTex, canvasTex, FONT, streetViewTex } from './kit.js';

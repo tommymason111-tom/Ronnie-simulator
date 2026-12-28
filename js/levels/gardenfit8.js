@@ -10,10 +10,10 @@
 //   boardUVs()      lays a picture onto the walls by where they are in the world, so every board runs on unbroken past
 //                   the windows and the door, inside and out
 // (reliefFromMaps gives both their relief from the same pictures: the grooves and laps read as cut, not painted.)
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { canvasTex, fitText } from '../textures.js';
 import { sp, PLAIN, METAL } from './surface.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries } from './three.js';
 
 export const BOARD_U = 3.6, BOARD_V = 2.4;      // one picture covers 3.6m along the boards and 2.4m up them
 

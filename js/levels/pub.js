@@ -13,9 +13,9 @@
 // Look kept from the old pub: cream tongue-and-groove bulkheads, red-brick pillar with up/down lights,
 // dark wood posts and beams, burgundy carpet, honey-oak bar with brass rails and burgundy stools,
 // wheelback chairs, iron chandeliers, amber pendants, street-view windows with curtains.
-import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { part, merge, vcLambert, cyl as CYL, sealSolid } from '../geo.js';
+import * as THREE from './three.js';
+import { mergeGeometries, cyl as CYL } from './three.js';
+import { part, merge, vcLambert, sealSolid } from '../geo.js';
 import { RoundedBoxGeometry } from './roundbox.js';
 import { streetViewTex } from './kit.js';
 import { Dormant, standing } from './dormant.js';
@@ -32,6 +32,7 @@ import { walkersBag } from '../brands.js';
 import { seeded, dressTable, stockShelf, fridgeMood, FRIDGE_THEMES, fridgeGlass, barTopWear, floorWear, poster, socket, lightSwitch, radiator, extinguisher, callPoint, dartboard, framedShirt, fontBadge, pumpClipFace, barRunner, RUNNER_BRANDS } from './pubDress.js';
 import { Kit, carpetTex, tileTex, canvasTex, canvasGone, FONT, brickTex, booksWallTex, tngTex, oakPanelTex, woodTex } from './kit.js';
 import { late, breath } from '../breath.js';
+import { asked, onReseed, turnedInto } from './standin.js';
 
 const H = 3.0;
 const S = 0.024;
@@ -373,7 +374,7 @@ export async function buildPub(scene) {
   const PINE = [0xd49a52, 0xcc9048, 0xd8a25c], PINE_D = 0xb07a38, OAKTOP = 0x4a2412, OAKEDGE = 0x3a1a0c;
   const put = (geo, color, x, z, ry, lx, y, lz, rx = 0, rz = 0, ry0 = 0) => { geo.rotateZ(rz); geo.rotateX(rx); geo.rotateY(ry0); geo.translate(lx, y, lz); geo.rotateY(ry); geo.translate(x, 0, z); k.parts.push(part(geo, color)); };
   // ...and says what it's made of (surface.js): the grain along the shape's longest side as made, turned with it
-  const putS = (geo, color, kind, gloss, x, z, ry, lx, y, lz, rx = 0, rz = 0, ry0 = 0, grain = null) => { geo.computeBoundingBox(); const sz = geo.boundingBox.getSize(new THREE.Vector3());
+  const putS = (geo, color, kind, gloss, x, z, ry, lx, y, lz, rx = 0, rz = 0, ry0 = 0, grain = null) => { if (geo.isStandIn) { put(geo, color, x, z, ry, lx, y, lz, rx, rz, ry0); tag(k.parts[k.parts.length - 1], kind); return; } geo.computeBoundingBox(); const sz = geo.boundingBox.getSize(new THREE.Vector3());
     const g = (grain || (sz.x >= sz.y && sz.x >= sz.z ? XA : sz.y >= sz.z ? YA : ZA)).clone().applyAxisAngle(ZA, rz).applyAxisAngle(XA, rx).applyAxisAngle(YA, ry0 + ry);
     put(geo, color, x, z, ry, lx, y, lz, rx, rz, ry0); tag(k.parts[k.parts.length - 1], kind, gloss, g); };
   const rodX = (r, L, seg = 8) => { const g = new THREE.CylinderGeometry(r, r, L, seg); g.rotateZ(Math.PI / 2); return g; }, rodZ = (r, L, seg = 8) => { const g = new THREE.CylinderGeometry(r, r, L, seg); g.rotateX(Math.PI / 2); return g; };
@@ -848,8 +849,9 @@ export async function buildPub(scene) {
   const drawBottles = (list) => { if (!list.length) return; const m4 = new THREE.Matrix4(), col = new THREE.Color(), q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), P3 = new THREE.Vector3(), S3 = new THREE.Vector3();
     const BT = (pts, seg, a0 = 0, da = Math.PI * 2) => new THREE.LatheGeometry(pts.map(([r, yy]) => new THREE.Vector2(r, yy)), seg, a0, da);
     // (the three labels are one printed skin on the glass, not solids: one sheet, so nothing reads a strip of it as a block)
-    const LBL = (() => { const m = mergeGeometries([BT([[0.0305, 0], [0.0305, 0.07]], 8, -1.1, 2.2), BT([[0.0305, 0.012], [0.0305, 0.052]], 4, Math.PI - 0.6, 1.2), BT([[0.0118, 0.17], [0.0118, 0.19]], 6, -0.9, 1.8)]), g = new THREE.BufferGeometry();
-      for (const n in m.attributes) g.setAttribute(n, m.attributes[n]); g.setIndex(m.index); return g; })();
+    const LBL = (() => { const m = mergeGeometries([BT([[0.0305, 0], [0.0305, 0.07]], 8, -1.1, 2.2), BT([[0.0305, 0.012], [0.0305, 0.052]], 4, Math.PI - 0.6, 1.2), BT([[0.0118, 0.17], [0.0118, 0.19]], 6, -0.9, 1.8)]);
+      return turnedInto(m, () => { const g = new THREE.BufferGeometry();
+      for (const n in m.attributes) g.setAttribute(n, m.attributes[n]); g.setIndex(m.index); return g; }); })();
     for (const [geo, y0, which] of [[BT([[0, 0], [0.026, 0], [0.03, 0.006], [0.03, 0.17], [0.027, 0.185], [0.015, 0.215], [0.011, 0.23], [0.011, 0.265], [0.013, 0.27], [0, 0.27]], 12), 0, 0],
       [LBL, 0.06, 1], [BT([[0.0135, 0], [0.0135, 0.02], [0, 0.022]], 10), 0.262, 2]]) {
       const im = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial(), list.length);
@@ -3422,7 +3424,8 @@ export async function buildPub(scene) {
   // From the pub you can only see the restaurant down the corridor, through its doorway in the pub's left wall:
   // anything of the restaurant's outside that line of sight is behind walls, so it isn't drawn.
   { const west = [], bx = new THREE.Box3(), DX = X(195), DZ0 = Z(1090), DZ1 = Z(1145), cam = new THREE.Vector3();
-    if (late()) await breath(); for (const o of scene.children.slice(sceneStart)) if (o.isMesh && !o.isInstancedMesh && o.geometry) { o.geometry.computeBoundingBox(); bx.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); if (bx.max.x < -13.6) west.push({ o, x0: bx.min.x, x1: bx.max.x, z0: bx.min.z, z1: bx.max.z }); }
+    if (late()) await breath(); const all = scene.children.slice(sceneStart);      // (asked: the boxes of a place that's saved ready made come with it, standin.js)
+    west.push(...asked(() => { const L = []; all.forEach((o, i) => { if (o.isMesh && !o.isInstancedMesh && o.geometry) { o.geometry.computeBoundingBox(); bx.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); if (bx.max.x < -13.6) L.push([i, bx.min.x, bx.max.x, bx.min.z, bx.max.z]); } }); return L; }).map(([i, x0, x1, z0, z1]) => ({ o: all[i], x0, x1, z0, z1 })));
     // The restaurant from outside, all the way round (it's the same building as the pub): brick walls with white
     // windows, a white coping along the top, and a flat roof (it's a single-storey extension). Built once and always
     // there; every face points outwards, so from inside none of it is seen. Edges that join another room or the pub get
@@ -3516,10 +3519,10 @@ export async function buildPub(scene) {
 }
 
 // soft cones of light above and below a pillar wall light
-const GLOW = { mat: null, geo: null };
+const GLOW = { mat: null, geo: null }; onReseed(() => { GLOW.geo = null; });
 function sconceGlow(kit, x, y, z, cx, cz) {
   GLOW.cx = cx; GLOW.cz = cz;      // (not the kit: a module-level hold on it would keep the whole last game alive)
-  if (!GLOW.mat || canvasGone(GLOW.mat.map) || GLOW.geo.__gone) {
+  if (!GLOW.mat || canvasGone(GLOW.mat.map) || !GLOW.geo || GLOW.geo.__gone) {
     const c = document.createElement('canvas'); c.width = 64; c.height = 128;
     const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, 'rgba(255,240,210,0.9)'); gr.addColorStop(1, 'rgba(255,240,210,0)');
     g.fillStyle = gr; g.beginPath(); g.moveTo(26, 0); g.lineTo(38, 0); g.lineTo(64, 128); g.lineTo(0, 128); g.fill();
@@ -3894,8 +3897,8 @@ function patioControl(room, P) {
 // move everything of the garden beyond z = zc back by dz (to widen the deck without re-laying the whole garden)
 function shiftGarden(k, scene, mark, zc, dz) {
   const T = new THREE.Matrix4().makeTranslation(0, 0, dz), c = new THREE.Vector3();
-  for (let i = mark.p; i < k.parts.length; i++) { const g = k.parts[i]; if (g.userData.keepZ) continue; g.computeBoundingBox(); g.boundingBox.getCenter(c); if (c.z > zc) { g.applyMatrix4(T); g.computeBoundingBox(); g.computeBoundingSphere(); } }
-  { const lc = leafCards(k); for (let i = mark.cd; i < lc.length; i++) { const g = lc[i]; g.computeBoundingBox(); g.boundingBox.getCenter(c); if (c.z > zc) g.applyMatrix4(T); } }
+  for (let i = mark.p; i < k.parts.length; i++) { const g = k.parts[i]; if (g.isStandIn || g.userData.keepZ) continue; g.computeBoundingBox(); g.boundingBox.getCenter(c); if (c.z > zc) { g.applyMatrix4(T); g.computeBoundingBox(); g.computeBoundingSphere(); } }
+  { const lc = leafCards(k); for (let i = mark.cd; i < lc.length; i++) { const g = lc[i]; if (g.isStandIn) continue; g.computeBoundingBox(); g.boundingBox.getCenter(c); if (c.z > zc) g.applyMatrix4(T); } }
   for (const o of scene.children.slice(mark.o)) if (o.position.z > zc) o.position.z += dz;
   for (let i = mark.c; i < k.colliders.length; i++) { const cc = k.colliders[i]; if ((cc.min.z + cc.max.z) / 2 > zc) { cc.min.z += dz; cc.max.z += dz; } }
   for (let i = mark.b; i < k.blockers.length; i++) { const b = k.blockers[i]; if ((b.z0 + b.z1) / 2 > zc) { b.z0 += dz; b.z1 += dz; } }
@@ -3910,7 +3913,7 @@ function shiftGarden(k, scene, mark, zc, dz) {
 }
 function mirrorGarden(k, scene, mark, c2) {
   const S = new THREE.Matrix4().makeScale(-1, 1, 1), T = new THREE.Matrix4().makeTranslation(c2, 0, 0), M = new THREE.Matrix4().multiplyMatrices(T, S);
-  for (let i = mark.p; i < k.parts.length; i++) { const g = k.parts[i]; g.applyMatrix4(M);
+  for (let i = mark.p; i < k.parts.length; i++) { const g = k.parts[i]; if (g.isStandIn) continue; g.applyMatrix4(M);
     for (const name in g.attributes) { const a = g.attributes[name], n = a.itemSize; for (let t = 0; t + 2 < a.count; t += 3) for (let c = 0; c < n; c++) { const v1 = a.array[(t + 1) * n + c]; a.array[(t + 1) * n + c] = a.array[(t + 2) * n + c]; a.array[(t + 2) * n + c] = v1; } a.needsUpdate = true; }
     g.computeBoundingBox(); g.computeBoundingSphere(); }
   { const lc = leafCards(k); for (let i = mark.cd; i < lc.length; i++) lc[i].applyMatrix4(M); }      // (two-sided: no need to turn the triangles round)

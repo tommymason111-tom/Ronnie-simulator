@@ -8,7 +8,7 @@
 //               knobs or bar handles, a cornice if it's tall
 //   table()     a moulded top on an apron with beads and turned legs, or round on a turned pedestal
 // and the rest, one builder per thing (kitchen, living room, hall, patio, garden, garage, loo, shed, cabin).
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { sp, tag, bev, moulding, turned, cushion, guessKind, WOOD, FABRIC, LEATHER, METAL, GLAZE, PAINT, STONE, PLAIN } from './surface.js';
 export { WOOD, FABRIC, LEATHER, METAL, GLAZE, PAINT, STONE };
 

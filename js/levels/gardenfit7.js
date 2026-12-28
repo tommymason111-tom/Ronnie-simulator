@@ -10,7 +10,7 @@
 //   the door:   ledged and braced, propped open on its T-hinges with a brick, the hasp and the open padlock
 //   inside:     a potting bench under the window, shelves on the back wall, tools by the door and on a rail, the hose,
 //               old boxes in the corner, canes across the collars, a battery light; dust, soil and cobwebs
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { sp, bev, moulding, turned, WOOD, FABRIC, METAL, GLAZE, PAINT, STONE, PLAIN, LEATHER } from './surface.js';
 import { put, rodG, ring, shade } from './gardenfit.js';
 import { noise2 } from './gardenfit5.js';

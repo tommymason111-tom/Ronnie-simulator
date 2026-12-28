@@ -3,11 +3,11 @@
 // neck, label, crown cap), crisp packets (puffed pillows with crimped ends and printed
 // fronts) and pizza boxes (printed lids; some open with a half-eaten pizza inside).
 // Everything is instanced, so a cabin full of rubbish is only a handful of draw calls.
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { canvasTex } from '../textures.js';
 import { label, walkersBag } from '../brands.js';
 import { canGeo as energyGeo, canMat, CAN_H } from '../energycan.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries } from './three.js';
 import { NEW_ON, footOf, displayParts, sceneParts } from '../newitems.js';
 
 const BRANDS = [

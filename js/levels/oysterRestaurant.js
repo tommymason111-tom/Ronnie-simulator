@@ -6,10 +6,11 @@
 // chairs, folded napkins, wine glasses, amber candle glasses, brass chandeliers with yellow shades, wall sconces,
 // green damask and sage panelling in the side room, a big gilt mirror, yellow floor lamps, wood floors and dark
 // patterned carpet, tall windows with drapes.
-import * as THREE from 'three';
+import * as THREE from './three.js';
+import { asked } from './standin.js';
 import { part, sealSolid } from '../geo.js';
 import { RoundedBoxGeometry } from './roundbox.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries } from './three.js';
 import { canvasTex, tileTex, streetViewTex, bakeAO } from './kit.js';
 import { pottedPlant } from './outdoor.js';
 import { sp, bev, cushion, turned, mergeTagged, surfMat, WOOD as KW, FABRIC as KF } from './surface.js';
@@ -595,6 +596,7 @@ export async function buildRestaurant(k, scene, { chairsAt = [], tables = [] } =
 
   // all the glassware in one see-through mesh
   const gmat = new THREE.MeshLambertMaterial({ color: 0xe6f2f4, transparent: true, opacity: 0.38, depthWrite: false, side: THREE.DoubleSide }), gcells = new Map(), gc = new THREE.Vector3();
-  for (const g of glass) { g.computeBoundingBox(); g.boundingBox.getCenter(gc); const key = Math.floor(gc.x / 6) + ',' + Math.floor(gc.z / 6); (gcells.get(key) || gcells.set(key, []).get(key)).push(g); }
+  const keys = asked(() => glass.map(g => { g.computeBoundingBox(); g.boundingBox.getCenter(gc); return Math.floor(gc.x / 6) + ',' + Math.floor(gc.z / 6); }));      // (asked: standin.js)
+  glass.forEach((g, i) => { (gcells.get(keys[i]) || gcells.set(keys[i], []).get(keys[i])).push(g); });
   if (late()) await breath(); for (const list of gcells.values()) { if (late()) await breath(); const g = mergeGeometries(list, false); g.computeVertexNormals(); const m = new THREE.Mesh(g, gmat); m.renderOrder = 3; scene.add(m); }
 }

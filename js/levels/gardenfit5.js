@@ -8,7 +8,7 @@
 //   doors:   ledgedDoor() (boarded, ledged and braced, T-hinges, a thumb latch, chipped paint), doorCasing()
 //   the loo: dampSkin() (a painted wall with rising damp and a salt tide mark, blooms, mould, flaking paint),
 //            joistCeiling(), cisternWorks() (bearers, the flush pipe with its clips and cone, the lever, the chain)
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { sp, bev, turned, WOOD, FABRIC, METAL, GLAZE, PAINT, STONE } from './surface.js';
 import { put, onWall, rodG, ring, shade, mould } from './gardenfit.js';
 import { canvasGone } from '../textures.js';

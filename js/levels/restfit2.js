@@ -6,7 +6,7 @@
 // herringbone parquet, the foyer's marble, quarry tiles and white tiles in the kitchen, the dining room's claret carpet.
 // Everything is surface.js parts merged into the level's furniture (no new materials); restaurant.js says where.
 // Local frames as gardenfit's put(): x along, y up, -z the front (toward the room), turned by ry.
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { sp, bev, turned, cushion, WOOD, FABRIC, METAL, GLAZE, PAINT, STONE, LEATHER } from './surface.js';
 import { put, rodG, ring, shade, framedFront } from './gardenfit.js';
 import { RC, ghost, rectSweep, keepOut } from './restfit.js';

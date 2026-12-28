@@ -10,13 +10,14 @@
 // Shapes for detail: bev (a box with rounded edges), moulding (a profile run along a length: skirting, rails, table
 // edges), turned (a lathe: legs, spindles, finials). sp() makes a part (like geo.js part()) and tags it; tagRange()
 // tags parts a builder already made, by their colour.
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { RoundedBoxGeometry } from './roundbox.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries } from './three.js';
 import { part, merge, vcLambert } from '../geo.js';
 import { quality } from '../quality.js';
 import { isPut } from './crate.js';
 import { late, breath } from '../breath.js';
+import { NONE } from './standin.js';
 
 export const PLAIN = 0, WOOD = 1, FABRIC = 2, LEATHER = 3, METAL = 4, GLAZE = 5, PAINT = 6, STONE = 7;
 const GLOSS = [0, 0.35, 0.05, 0.45, 0.7, 0.85, 0.3, 0.12];      // each kind's usual gloss (0 matt .. 1 mirror)
@@ -26,6 +27,7 @@ const longAxis = (g) => { g.computeBoundingBox(); const s = g.boundingBox.getSiz
 
 // tag a (world-placed) geometry: kind, gloss, grain direction
 export function tag(g, kind, gloss = GLOSS[kind], dir = null) {
+  if (g.isStandIn) { g.attributes.surf = NONE; return g; }      // (standin.js)
   const d = (dir || longAxis(g)).clone().normalize(); if (d.y < 0) d.negate();
   const n = g.attributes.position.count, a = new Int8Array(n * 4), q = (v) => Math.round(Math.max(-1, Math.min(1, v)) * 127), v4 = [q(kind / 8), q(gloss), q(d.x), q(d.z)];
   new Int32Array(a.buffer).fill(new Int32Array(new Int8Array(v4).buffer)[0]);      // (the four bytes at once)
@@ -35,6 +37,7 @@ export function tag(g, kind, gloss = GLOSS[kind], dir = null) {
 // part() that also says what it's made of. The grain runs along the shape's longest side as made (before it's turned),
 // unless `grain` (a direction in the shape's own space) says otherwise.
 export function sp(geo, color, kind, pos = [0, 0, 0], rot = [0, 0, 0], { gloss = GLOSS[kind], grain = null, scl = [1, 1, 1] } = {}) {
+  if (geo.isStandIn) return tag(part(geo, color), kind);
   const d = (grain || longAxis(geo)).clone().applyEuler(_e.set(...rot));
   return tag(part(geo, color, pos, rot, scl), kind, gloss, d);
 }
@@ -43,7 +46,7 @@ export function tagRange(k, i0, pick) { for (let i = i0; i < k.parts.length; i++
 // (the whole level's, with turns in between: breath.js)
 export async function tagAll(k, pick) { for (const g of k.parts.slice()) { if (late()) await breath(); if (!isPut(g)) tagOne(g, pick); } }      // (one that's been put away was tagged then: kit.js putAway)
 export function tagOne(g, pick) { if (g.attributes.surf) return; const c = g.attributes.color; if (!c) return;
-    const hex = new THREE.Color(c.getX(0), c.getY(0), c.getZ(0)).getHex(), r = pick(hex); if (r == null) return;
+    const hex = g.isStandIn ? g.hex : new THREE.Color(c.getX(0), c.getY(0), c.getZ(0)).getHex(), r = pick(hex); if (r == null) return;
     const [kind, gloss] = Array.isArray(r) ? r : [r, GLOSS[r]]; tag(g, kind, gloss); }
 // merge parts into one mesh: the shared surface material if any of them says what it's made of
 export function meshOf(list) {
@@ -162,7 +165,7 @@ surfMat.onBeforeCompile.noValues = true;      // (matviews.js: its shader has no
 surfMat.customProgramCacheKey = () => 'rs-surf-1' + (LITE ? 'l' : '');
 
 // many copies of one tagged shape (a chair, a bottle): merged parts into one geometry for an InstancedMesh
-export const mergeTagged = (list) => { for (const g of list) if (!g.attributes.surf) tag(g, PLAIN, 0, AX[1]); const g = mergeGeometries(list, false); list.forEach(p => p.dispose()); g.computeBoundingSphere(); return g; };
+export const mergeTagged = (list) => { for (const g of list) if (!g.attributes.surf) tag(g, PLAIN, 0, AX[1]); const g = mergeGeometries(list, false); list.forEach(p => p.dispose()); if (!g.isStandIn) g.computeBoundingSphere(); return g; };
 
 // WHAT A PART IS MOST LIKELY MADE OF, from its colour alone (for the parts a builder didn't tag itself): browns are wood,
 // dark reds leather, cool light greys and golds metal, near-whites glazed or painted, strong colours painted, the rest

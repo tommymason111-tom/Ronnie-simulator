@@ -6,7 +6,7 @@
 // biggest that fits down to a size you can still read, the lines balanced. The letters are painted later, straight into
 // the level's sign sheets (textures.js drawLater, perf.js atlasSigns). Every sign goes in k.signBoards with how it fits
 // and where it is; tests/restsigns.test.mjs checks each one fits, can be seen and is fixed to something.
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { sp, bev, turned, METAL, PAINT, WOOD, STONE, FABRIC } from './surface.js';
 import { put, rodG, ring, shade } from './gardenfit.js';
 import { rectSweep, keepOut } from './restfit.js';

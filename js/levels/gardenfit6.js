@@ -10,7 +10,7 @@
 //            its own tone, a cracked one, a replaced one), doorBar() (the strips where one floor meets another)
 //   doors:   frontDoorIn() (the front door from the hall: frame and rebates, the leaf with its fielded panels, the
 //            fanlight's glazing and bars, the letterbox's brush cowl, the lever and thumb-turn, hinges, the chain)
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { sp, bev, turned, WOOD, FABRIC, METAL, GLAZE, PAINT } from './surface.js';
 import { put, onWall, ring, shade } from './gardenfit.js';
 import { recolour, noise2, arris } from './gardenfit5.js';

@@ -13,7 +13,7 @@
 //   z 2 .. 12      the HOUSE: dining room (left) and kitchen with island (right)
 //                  at the back, living room (L sofa, armchair, corner TV), stairs
 //                  and the front door at the front
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { Kit, tileTex, canvasTex, brickTex, woodTex, carpetTex, streetViewTex } from './kit.js';
 import { DartGame, dartboardTex, chalkCanvas } from '../darts.js';
 import { PingPong } from '../pingpong.js';
@@ -24,7 +24,7 @@ import { buildLewisFront } from './lewisFront.js';
 import { sofa, unitFronts, tv, stairRunner, wheelieBin } from './furniture.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 const _skyV = new THREE.Vector3();
-import { part, sph, cyl } from '../geo.js';
+import { part } from '../geo.js'; import { sph, cyl } from './three.js';
 import { photoSlot } from '../portraits.js';
 import { tngTex } from './kit.js'; import { castsShadow } from '../perf.js';
 import { leafyBall, leafyCone, grassTufts } from './outdoor.js';

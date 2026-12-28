@@ -16,7 +16,7 @@
 //     height of the pack up the patch (the label exactly where it is on the pack).
 // Every patch sits on a 16-pixel grid with an 8-pixel margin of its own edge colour round it, so even far off (the
 // picture's smaller copies) no product picks up its neighbour's colours (and the shader clamps inside its patch).
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { FONT } from '../textures.js';
 import { shared } from '../memory.js';
 

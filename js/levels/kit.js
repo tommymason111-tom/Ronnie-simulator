@@ -1,9 +1,10 @@
 // Level-building kit: furniture made of coloured boxes merged into one mesh,
 // walls, textured floors, signs, food spots and lights. Every level returns the
 // same "room" object the game uses (bounds, colliders, blockers, spawns...).
-import * as THREE from 'three';
-import { part, merge, vcLambert, box, cyl } from '../geo.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import * as THREE from './three.js';
+import { PlaneGeometry } from 'three';
+import { part, merge, vcLambert } from '../geo.js';
+import { mergeGeometries, box, cyl } from './three.js';
 import { canvasTex, canvasGone, signTex, signFits, fitText, FONT } from '../textures.js';
 import { NavGrid } from '../nav.js';
 import { GlowBatch } from './glow.js';
@@ -15,12 +16,14 @@ import '../fastbounds.js';
 import { quality } from '../quality.js';
 import { CORE, crewNow, PACKED } from '../crew.js';
 import { late, breath } from '../breath.js';
+import { MODE, StandIn, track } from './standin.js';
 
 // something kept only while one level's made (carpark.js: the picture all its number plates share): let go of as the level's
 // finished. (Not 'at the end of this turn': a level's made over many of them now, breath.js)
 const ENDS = [];
 export const atFinish = (f) => { ENDS.push(f); };
 
+const GONE = {};      // (a stand-in that's been put away: standin.js)
 export class Kit {
   constructor(scene, bounds) {
     this.scene = scene;
@@ -38,7 +41,7 @@ export class Kit {
   // (separateCoplanar). pick: what the untagged ones are made of, by their colour (surface.js tagAll)
   async putAway(pick = null, all = false) {
     const boxes = all ? null : new Set((this.boxRec || []).map(r => r.g));
-    for (let i = 0; i < this.parts.length; i++) { const g = this.parts[i]; if (isPut(g) || (boxes && boxes.has(g))) continue; if (late()) await breath(); if (pick) tagOne(g, pick); this.parts[i] = putAway(g); }
+    for (let i = 0; i < this.parts.length; i++) { const g = this.parts[i]; if (isPut(g) || (boxes && boxes.has(g))) continue; if (g.isStandIn) { this.parts[i] = GONE; continue; } if (late()) await breath(); if (pick) tagOne(g, pick); this.parts[i] = putAway(g); }
     // (and the leaf cards so far are one shape, as finish makes them anyway: 31,000 little ones in a pub were 45MB while the rest was built)
     for (const l of (this.cards || new Map()).values()) if (l.length > 1) { if (late()) await breath(); l.push(merge(l.splice(0))); }
   }
@@ -197,7 +200,7 @@ export class Kit {
       if (!opts.title) font = { W, H: px(h), size, minPx };      // (how its words were laid out, for tests/signread.test.mjs)
     }
     const key = w + 'x' + h;
-    if (!this.geoCache.has(key)) this.geoCache.set(key, new THREE.PlaneGeometry(w, h));
+    if (!this.geoCache.has(key)) this.geoCache.set(key, new PlaneGeometry(w, h));      // (always a real one: how tall it came out went by this device's own letters. standin.js)
     const PO = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 };
     if (opts.see || /^transparent$|^rgba\([^)]*,\s*0\)$/.test(opts.bg || '')) PO.transparent = true;      // (a see-through background, a marking painted on the ground: drawn solid it came out a black box)
     const mat = opts.glow ? new THREE.MeshBasicMaterial({ map: tex, ...PO }) : new THREE.MeshLambertMaterial({ map: tex, ...PO });
@@ -364,18 +367,19 @@ export class Kit {
     // keeps what's inside its rooms, what's outside and what's in between in patches of their own, so a patch never mixes
     // them (pub.js, sightlines.js: what can be seen from where))
     await this.putAway(null, true);
-    const cells = new Map(), c = new THREE.Vector3(), box = new THREE.Box3();
-    for (const p of this.parts) { if (late()) await breath();
+    const cells = new Map(), c = new THREE.Vector3(), box = new THREE.Box3(), ready = MODE.on === 2;      // (ready: a place that's saved: which patches there are, in order, comes with it: standin.js)
+    if (!ready) for (const p of this.parts) { if (late()) await breath();
       boxOf(p, box).getCenter(c); const w = this.splitX != null && c.x < this.splitX, cs = w ? 6 : 12, def = (w ? 'W' : '') + Math.floor(c.x / cs) + ',' + Math.floor(c.z / cs), key = this.cellKey ? this.cellKey(box, c, def, w) : def; (cells.get(key) || cells.set(key, []).get(key)).push(p); }
     let L = null;
-    if (this.bakeIn) { L = [];
+    if (this.bakeIn && !ready) { L = [];
       for (const [, list] of this.lamps || []) for (const [x, y, z, sz, fy] of list) L.push([x, y, z, fy ? 0.5 : THREE.MathUtils.clamp(sz * 8, 0.35, 1.2), 4.5]);
       L.push(...(this.bakeLamps || []));
       for (const { l } of this.lights || []) L.push([l.position.x, l.position.y, l.position.z, THREE.MathUtils.clamp(l.intensity / 4, 0.4, 1.5), Math.max(4.5, l.distance * 0.8)]); }
-    const bake = await bakePatches(this.boxRec || [], L, this.bakeIn, this.bakeSpec);
+    const bake = ready ? { finish() {} } : await bakePatches(this.boxRec || [], L, this.bakeIn, this.bakeSpec);
     this.parts = [];
+    if (ready) for (const [key, surf] of MODE.cells) { const g = new StandIn(surf ? ['position', 'normal', 'color', 'surf'] : ['position', 'normal', 'color'], true), m = new THREE.Mesh(g, surf ? surfMat : vcLambert); if (this.cellKey) m.userData.cell = key; this.scene.add(m); }
     for (const [key, list] of cells) { if (late()) await breath();
-      const { g, surf, m: made } = layOut(list), m = new THREE.Mesh(g, surf ? surfMat : vcLambert); if (this.cellKey) m.userData.cell = key; this.scene.add(m); bake.patch(g, made); cells.delete(key); }      // (the surface material if anything in the patch says what it's made of: surface.js. The shape's lists come with the baking, below)
+      const { g, surf, m: made } = layOut(list), m = new THREE.Mesh(g, surf ? surfMat : vcLambert); if (this.cellKey) m.userData.cell = key; this.scene.add(m); bake.patch(g, made); cells.delete(key); if (MODE.on) { track(g); MODE.cells.push([key, surf]); } }      // (the surface material if anything in the patch says what it's made of: surface.js. The shape's lists come with the baking, below)
     putAwayDone();
     const tiled = (this.texMeshes || []).concat(this.bakeMeshes || []).filter(m => m.parent && m.geometry.attributes.color).map(m => (m.updateMatrixWorld(true), { g: m.geometry, M: m.matrixWorld }));
     // see-through leaf cards (outdoor.js foliage): one mesh for the whole level (one draw: they're all cheap cut-outs)
@@ -634,7 +638,7 @@ function streetViewTex0(seed, day) {
 // looks run into darkens it a little. (The sums: bakecore.js. A whole level's are done by the crew: bakePatches, below)
 const boxList = (boxes) => { const B = new Float64Array(boxes.length * 6); boxes.forEach((b, i) => { B.set(b.min, i * 6); B.set(b.max, i * 6 + 3); }); return B; };
 export function bakeAO(parts, boxes, o = {}) {
-  if (!boxes.length) return;
+  if (!boxes.length || parts.every(g => g.isStandIn)) return;
   const B = CORE.baker({ ...o, boxes: boxList(boxes) });
   for (const g of parts) { const P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color; if (P && N && C) B.ao(P.array, N.array, C.array, [P.count]); }
 }

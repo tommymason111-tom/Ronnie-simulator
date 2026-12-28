@@ -8,7 +8,7 @@
 //   aerial()       a TV aerial: mast, clamps, boom, dipole box, directors and reflector, the cable
 //   streak()       a rain streak that fades down a wall
 // and the house's insides (doors, stairs, fridge, the corner of the L sofa, the games console, the dining table's things).
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { sp, bev, moulding, turned, cushion, WOOD, FABRIC, LEATHER, METAL, GLAZE, PAINT, STONE, PLAIN } from './surface.js';
 import { put, onWall, rodG, ring, shade, knob, framedFront, mould } from './gardenfit.js';
 

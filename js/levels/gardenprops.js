@@ -1,6 +1,6 @@
 // Lewis's garden props, modelled properly (real proportions, rounded tubes, tyres with spokes, soil in the pots):
 // every piece is a vertex-coloured part merged into the level's furniture (no new materials, no extra draws).
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { part } from '../geo.js';
 import { sp, FABRIC } from './surface.js';
 import { RoundedBoxGeometry } from './roundbox.js';

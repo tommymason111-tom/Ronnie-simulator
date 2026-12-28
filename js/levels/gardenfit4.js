@@ -11,7 +11,7 @@
 //   pavingSlab() / floodlight() / lattice() / cabinCeiling() / cabinRoof() / tvWall() / dartCabinet() / barStool()
 //   coffeeTable() / phone() / cardMachine() / sweetBowl() / lightboxCase() / rugEdge() / pedalBin() / crate()
 //   festoonHolder() (the bin bags are gardenfit8.js rubbishBag)
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { sp, bev, turned, cushion, WOOD, FABRIC, LEATHER, METAL, GLAZE, PAINT, STONE } from './surface.js';
 import { put, onWall, rodG, ring, shade, mould } from './gardenfit.js';
 

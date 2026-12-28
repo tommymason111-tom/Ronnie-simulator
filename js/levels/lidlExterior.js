@@ -6,9 +6,9 @@
 // nobody walks out there, so none of it collides: it's drawn as a handful of merged meshes (the parts in the shop's own
 // surface material, the cladding, the tarmac).
 // Coordinates are the shop's after its aisles are widened (front glass at z 14.7, the foyer corner at x 14.4).
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { part } from '../geo.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries } from './three.js';
 import { canvasTex } from './kit.js';
 import { car, wheelchairTex } from './carpark.js';
 import { leafyHedge, leafyBall, skyDome } from './outdoor.js';

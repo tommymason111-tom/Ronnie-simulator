@@ -4,10 +4,11 @@
 // taped over the hole), a cross-hatched KEEP CLEAR in front of the doors, lamp posts, the bins, a barrier and a ticket
 // post at the exit, the pub's big sign by the road. Beyond: the pavement, the road, and houses all round so there's no
 // edge of the world.
-import * as THREE from 'three';
+import { dice, onReseed } from './standin.js';
+import * as THREE from './three.js';
 import { part } from '../geo.js';
 import { RoundedBoxGeometry } from './roundbox.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries } from './three.js';
 import { canvasTex, canvasGone, tileTex } from './kit.js';
 import { tag, sp, bev, turned, PAINT, GLAZE, METAL, LEATHER, STONE } from './surface.js';
 import { terrace, leafyHedge, leafyBall } from './outdoor.js';
@@ -22,7 +23,7 @@ export const inCarPark = (x, z) => inPoly(CARPARK, x, z);
 // Lewis's car (Imposter's "sweep up the glass" job is by it)
 export const LEWIS_CAR = { x: 8.35, z: -10.88 };
 
-let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+let seed = 7; onReseed(() => { seed = 7; }); const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
 export async function buildCarPark(k, scene, { brick }) {
   const P = (geo, col, m) => { if (m) geo.applyMatrix4(m); k.parts.push(part(geo, col)); };
@@ -385,7 +386,7 @@ export function car(k, scene, { x, z, ry = 0, col, kind = 'hatch', plate = 'AB12
   // and a copy under the wiper, so you see it from the front too
   { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.21, 0.15), new THREE.MeshLambertMaterial({ map: note })); const p = new THREE.Vector3(0.25, ride + bodyH + 0.12, cabZ + cabL / 2 + 0.05).applyMatrix4(M); m.position.copy(p); m.rotation.set(-0.95, ry, 0, 'YXZ'); m.rotation.order = 'YXZ'; m.rotation.set(-1.0, ry, 0); scene.add(m); }
   // glass everywhere: little cubes of safety glass on the tarmac under the window and on the seat
-  for (let i = 0; i < 70; i++) { const s = 0.012 + Math.random() * 0.018, g = new THREE.BoxGeometry(s, s * 0.5, s), a = Math.random() * 6.28, r = Math.random() * 0.9;
-    g.rotateY(Math.random() * 3); const lx = -(W / 2 + 0.1 + Math.abs(Math.cos(a)) * r * 0.9), lz = zc + Math.sin(a) * r; g.translate(lx, 0.012, lz); P(g, i % 3 ? 0xcfe6ef : 0xe8f4f8, M); }
-  for (let i = 0; i < 18; i++) { const s = 0.015, g = new THREE.BoxGeometry(s, s * 0.5, s); g.translate(-W / 2 + 0.3 + Math.random() * 0.4, ride + bodyH - 0.05, zc + (Math.random() - 0.5) * 0.5); P(g, 0xcfe6ef, M); }
+  for (let i = 0; i < 70; i++) { const s = 0.012 + dice() * 0.018, g = new THREE.BoxGeometry(s, s * 0.5, s), a = dice() * 6.28, r = dice() * 0.9;
+    g.rotateY(dice() * 3); const lx = -(W / 2 + 0.1 + Math.abs(Math.cos(a)) * r * 0.9), lz = zc + Math.sin(a) * r; g.translate(lx, 0.012, lz); P(g, i % 3 ? 0xcfe6ef : 0xe8f4f8, M); }
+  for (let i = 0; i < 18; i++) { const s = 0.015, g = new THREE.BoxGeometry(s, s * 0.5, s); g.translate(-W / 2 + 0.3 + dice() * 0.4, ride + bodyH - 0.05, zc + (dice() - 0.5) * 0.5); P(g, 0xcfe6ef, M); }
 }

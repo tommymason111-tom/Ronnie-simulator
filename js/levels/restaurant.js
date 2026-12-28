@@ -15,8 +15,8 @@
 //     a hand-wash basin, the fire point and the fire exit
 //   and the signs, each made and fixed like the real thing (restsign.js).
 // The AAA pass: docs/maps/restaurant_overhaul.md.
-import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import * as THREE from './three.js';
+import { mergeGeometries } from './three.js';
 import { Kit, canvasTex, streetViewTex } from './kit.js';
 import { clothTable, place, candle, roseVase, planter, dessertTrolley, grandPiano, lobsterTank, chandelier as chandelierFit, banquette, boothDivider, pass, passPlate, swingDoor, glassScreen, pendant, cake, clubChair, pedestalTable, lectern, stanchion, rope, waitingBench, cloakroom, ghost, wallDress, sconce, giltFrame, CANVAS_OUT, sashWindow, cofferPlan, cofferedCeiling, keepOut, RC } from './restfit.js';
 import { parquetTex, marbleTex, quarryTex, whiteTileTex, ceilTileTex, claretTex, steelUnit, kitPot, hotLine, wireShelf, uprightFridge, washUp, handBasin, fireDoor, firePoint, wallClock, bar2, backBar, espresso, till, waiterStation, barMat, entranceDoors, looDoor, wineBottle, breadBasket, billFolder } from './restfit2.js';

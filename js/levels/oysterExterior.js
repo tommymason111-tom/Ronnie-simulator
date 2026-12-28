@@ -11,9 +11,9 @@
 // of it: a side door with a maroon sign, a black railing, a white sign board. All the way round (front, sides and
 // back) the same: brick below, black boarding above, orange tiles on top.
 // Everything here is outside the building or above its ceiling, so the inside is just as it was.
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { part } from '../geo.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries } from './three.js';
 import { canvasTex } from './kit.js';
 import { bev, turned } from './surface.js';
 import { late, breath } from '../breath.js';
