@@ -52,7 +52,7 @@ async function host(C, b) {
     for (const p of [H, G]) { await tapIn(p, 240000); await p.evaluate(() => RS.renderer.setAnimationLoop(null)); } await freeRun(G); await H.evaluate(async () => { for (let k = 0; k < 6; k++) { RS.sim(0.1, 1 / 30); await new Promise(r => setTimeout(r, 100)); } }); await sleep(600);
     const had = await G.evaluate(() => RS.director.cast.length), left = await H.evaluate(() => RS.director.late ? RS.director.late.left.length : 0); await H.close(); await G.waitForFunction(() => ronnieMP.net.host, null, { timeout: 90000 });
     let n = 0; const t0 = Date.now(); while (Date.now() - t0 < 120000 && n < 14) { await sleep(500); n = await G.evaluate(() => RS.director.cast.filter(c => c.rag.mesh && c.rag.group.visible).length); }
-    console.log(`  the host left with ${left} still to come in and ${had} about on the guest's: ${n} about in the end`); C.ok(left > 3, `the host's squad was in already (${left} to come): nothing tried here`); C.ok(n >= 14, `${n} about after the host left`); C.ok(!G.errors.length, 'page errors: ' + G.errors.slice(0, 3).join(' | '));
+    console.log(`  the host left with ${left} still to come in and ${had} about on the guest's: ${n} about in the end`); C.ok(left > 3, `the host's squad was in already (${left} to come): nothing tried here`); C.ok(n >= 14, `${n} about after the host left`); const idle = await G.evaluate(() => RS.director.cast.filter(c => c.id !== 'tommy' && !c.roamAct && !c.tillJob).map(c => c.id)); C.ok(!idle.length, `the host left, and with nothing to do: ${idle.join(' ')}`); C.ok(!G.errors.length, 'page errors: ' + G.errors.slice(0, 3).join(' | '));
   } finally { await G.close(); if (S.close) await S.close(); } }
 
 export default async function () {

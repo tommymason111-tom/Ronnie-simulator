@@ -911,9 +911,9 @@ export class Director {
   // bit, prop up the bar, wander off somewhere, go and chat to someone else (they face each other and natter),
   // play darts or table tennis where there is one. They walk everywhere on proper paths, and change what they're
   // doing every so often, so the place always feels alive.
-  startRoam() {
-    const g = this.g, room = g.room, squad = this.cast.filter(c => c !== g.tommy && !c.tillJob);
-    const people = squad.length + (this.late ? this.late.left.length : 0); let acts = (room.activities || []).map(a => ({ ...a }));
+  // the places there are to be and what's done at each, for this many people: this.roamActs, and this.roamPool, anywhere at all
+  roamSpots(people) {
+    const g = this.g, room = g.room; let acts = (room.activities || []).map(a => ({ ...a }));
     const pool = room.nav ? room.nav.sampleSpots(70, 1.2) : room.tommySpots.slice();
     if (acts.length < people + 3) {
       // spread spots right across the map (farthest-point sampling over the free hang-out spots)
@@ -933,6 +933,9 @@ export class Director {
     for (const b of room.barSpots || []) acts.push({ x: b.x, z: b.z, yaw: b.yaw, pose: 'drink', bar: true });
     this.roamPool = pool;
     this.roamActs = shuffle(acts);
+  }
+  startRoam() {
+    const g = this.g, room = g.room, squad = this.cast.filter(c => c !== g.tommy && !c.tillJob); this.roamSpots(squad.length + (this.late ? this.late.left.length : 0));
     for (const c of squad) { const a = this.roamActs.find(a => !a.who && !a.seat); if (!a) break; this.takeAct(c, a, true); c.roamT = 8 + Math.random() * 20; }
     // (who's here but not put together yet: in the picture from where you start, now; anybody else in a moment, in the place that's theirs: latecomers.js)
     const L = this.late, soon = L && L.soon || []; if (L) L.soon = null; if (soon.length) { const look = firstLook(room, g.player.camera);
@@ -940,7 +943,12 @@ export class Director {
         L.left.splice(L.left.indexOf(id), 1); const c = new SquadMember(g.scene, room, g.physics, id, [a.x, a.z, a.yaw || 0], this); this.hook(c); g.cast.push(c); if (this.roster) this.roster.push(id); this.takeAct(c, a, true); c.roamT = 8 + Math.random() * 20; } }
   }
   // (the host left while their squad was still coming in, a few ms a frame: whoever isn't about yet comes in on the new host's, latecomers.js)
-  whoElse() { if (!/^(roam|everyone)$/.test(this.mode) || !this.running || this.noNpc || this.late) return; const n = this.g.room.big ? 99 : this.mode === 'roam' ? 6 : 5, about = this.cast.length - 1;
+  // Free Roam's new host had no places to go either, so all the squad ever did again was stand there (2.31.537): each carries on from where they are, and one by one they find something else to do
+  roamOn() { const g = this.g, T = g.room.tills || [], squad = this.cast.filter(c => c !== g.tommy); this.roamSpots(Object.keys(SQUAD).length);
+    for (const c of squad) { const { x, z } = c.rag.root, off = (a) => Math.hypot(a.x - x, a.z - z), till = g.room.big && T.findIndex(t => Math.hypot(t - 0.74 - x, 10.3 - z) < 0.5);
+      if (T.length && till >= 0) { c.tillJob = { x: T[till] - 0.74, z: 10.3, yaw: Math.PI / 2 }; c.stayPut = true; c.tillT = 6 + Math.random() * 14; continue; }      // (Lidl: they work there)
+      let a = this.roamActs.find(a => !a.who && off(a) < 0.25); if (!a) this.roamActs.push(a = { x, z, yaw: c.faceYaw ?? 0, pose: c.seated ? 'sit' : 'stand', temp: true }); a.who = c; c.roamAct = a; c.roamGoing = false; c.roamT = 2 + Math.random() * 18; } }
+  whoElse() { if (this.mode === 'roam' && this.running && !this.noNpc && !this.roamActs) this.roamOn(); if (!/^(roam|everyone)$/.test(this.mode) || !this.running || this.noNpc || this.late) return; const n = this.g.room.big ? 99 : this.mode === 'roam' ? 6 : 5, about = this.cast.length - 1;
     const more = Object.keys(SQUAD).filter(s => !/^p\d+$/.test(s) && !SQUAD[s].playerOnly && !(this.mp && this.mp.takenChars().has(s)) && !this.cast.some(c => c.id === s)).slice(0, Math.max(0, n - about)); if (more.length) this.late = new Latecomers(this, soonest(more)); }
   takeAct(c, a, now) {
     for (const o of this.roamActs) if (o.who === c) o.who = null;
