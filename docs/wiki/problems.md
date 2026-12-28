@@ -155,3 +155,12 @@ GitHub's own step (`npx playwright install --with-deps`) stalls now and then bef
 ## Loading-screen checks that failed only on GitHub (27 Dec 2026, fixed in the tests)
 `loadinstant` (picked first, a guest) and `loadink` scenes waited flat times (4, 4.5, 0.7, 0.4 s) before looking. GitHub's machines take 4 to 10 s to get any place's picture ready on the test's slow line, against about 3 s here. They now wait for the thing itself, with a limit, and print how long it took. "Ready" is `LoadInk.job.pic` (the picture) as well as `.done` (what moves).
 - 2026-12-27: a TEST BRANCH's commit went live by mistake (2.31.532: "CI only: ...", the same game files but the test run's short tests.yml). `pushci2.sh` prints its own commit, one on top of the release's: push the release's commit (`git log claude/salad`), never the one it prints. The next release put the full tests.yml back; pushlive.sh now refuses a "CI only" commit.
+
+## Lewis's glasses not drawn on an iPhone (28 Dec 2026, fixed before it went live, 2.31.537)
+WebKit: "glDrawElementsInstanced: Vertex buffer is not big enough for the draw call". A ready-made map's file (tools/ready.mjs, js/readymade.js) saved everything a shape has as one-a-corner; the labels on his glasses are one-a-copy (`InstancedBufferAttribute`). Chromium drew them wrong and said nothing. The file keeps which is which now (`per`), `tests/readymade` compares it, and `readymodes` on WebKit catches the rest.
+
+## What GitHub's machines can't be asked (28 Dec 2026)
+Two processor cores, and the graphics worked out by the processor. A test that passes here in a minute and fails there on a wait is usually that, so measure before blaming the game: `taskset -c 0,1` (or `-c 0`) runs a test on as little here, for the new version AND the live one. Making the pub's sheets of signs took 94 s there in a room of two (12 s here on two cores; live's the same). `tests/lib/room.mjs` `stuckAt` says how far a page that never got in had got (the `run:` and `place:` marks in main.js).
+
+## The boss jumped 7 m in a frame (28 Dec 2026, fixed in 2.31.537; it was in BOSS FIGHT all along)
+A charge across the beer garden went straight through the round bar, and what keeps the giant out of it put it on whichever side was nearest: the far one, half way across. `boss.js` `roundIt` takes it round. Its own view jolted too, over ridges in the map of how high the camera has to be: eased twice (`beboss.js` `camTick`).

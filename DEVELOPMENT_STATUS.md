@@ -2,7 +2,7 @@
 
 Where things are NOW, kept short by the chief-of-staff session (agents report to it, they don't edit this). What came before: `docs/wiki/status-to-2026-12-27.md`. The owner's calls: `docs/wiki/decisions.md`. Finding code: `docs/modes/README.md`.
 
-**Last updated:** 2026-12-28. **Live:** 2.31.537 (before it: 2.31.536, `b9eb221c1`), on `claude/ronnie-webxr-quest-x7q4x5` (always check with `git ls-remote`: the local copy of that branch's name is stale). The game: https://tommymason111-tom.github.io/Ronnie-simulator/ . Release branch: `claude/salad`. Game server: last updated 2026-12-24.
+**Last updated:** 2026-12-28. **Live:** 2.31.537 (before it: 2.31.536, `b9eb221c1`), on `claude/ronnie-webxr-quest-x7q4x5` (always check with `git ls-remote`: the local copy of that branch's name is stale). The game: https://tommymason111-tom.github.io/Ronnie-simulator/ . Release branch: `claude/salad`. Game server: last updated 2026-12-28, 10:55 UTC.
 
 ## Being built (picked by the owner on 28 December, word for word in `docs/wiki/requests-2026-12-28-ideas.md`)
 | What | Branch | State |
@@ -16,7 +16,7 @@ Where things are NOW, kept short by the chief-of-staff session (agents report to
 | SEARCH & DESTROY: winning kill replay, gun game | `claude/salad` | built and joined in. GUN GAME's boards need a server update (written, **not deployed, ask first**): its numbers stay on each phone till then |
 | Update notes in a file of their own (98 KB less before the menu), these short pages, the release scripts | `claude/salad` | done, goes out with the next update |
 
-Trolley racing: `claude/trolleys`, being built (the last of the picks but the outfits). Splitting `js/main.js` (346 KB) waits till the running branches are in.
+Everything in the table went out in 2.31.537. Trolley racing: `claude/trolleys`, built, tested here and joined with 2.31.537; goes in the next update (the last of the picks but the outfits). Splitting `js/main.js` (346 KB) waits till the running branches are in.
 
 ## Waiting on the owner
 - Outfits: which ones from https://claude.ai/artifact/L99dM3RdnL1hnjqoqW9omV (they say "outfits done"). Make none before that.
@@ -36,4 +36,6 @@ Trolley racing: `claude/trolleys`, being built (the last of the picks but the ou
 - Tests that fail now and then on older versions too: `docs/wiki/problems.md`, and `git log --grep "older versions"`.
 
 ## Later
+**The biggest single wait left in loading a map: its sheets of signs, drawn and squeezed on the phone every time (12 of 26 s here on two cores). Saved ready made with the map's shapes they'd only have to arrive.** The NEXT ATTACK pill can sit on the eat meter or a button for a moment as it first comes up on a slow phone.
+
 The light plan's last part (450 MB, 500k triangles) once the owner approves the first milestone; wide-screen street; clearing old worktrees (look before deleting).
