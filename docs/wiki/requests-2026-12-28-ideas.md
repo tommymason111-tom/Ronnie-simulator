@@ -17,6 +17,7 @@ The owner: "Name 50 ways to improve the game, group them and send them in a way 
 - [ ] 5. Signal bars next to names
 - [ ] 20. Rivalries
 - [ ] 22. Change their clothes: "But give a list of outfits first before making them" (**nothing made until they've picked from the list**)
+  - The list: https://claude.ai/artifact/L99dM3RdnL1hnjqoqW9omV (40 outfits; slug `9b00e6ab-e094-485a-a169-8c4bad72841c`, collection `picks`). They say "outfits done" when they've picked.
 - [ ] 24. Floppy falls
 - [ ] 26. Trolley racing
 - [ ] 36. ROCKET LEAGUE practice
@@ -29,3 +30,7 @@ The owner: "Name 50 ways to improve the game, group them and send them in a way 
 Not ticked: 23. Walk-ins: "Which game are the walk ins for?" (answered; not to be built).
 
 Order: three at once. First: 1 to 4 (one job, `claude/smooth2`), 36 and 38 (`claude/rl-practice`), 5 and 20 (`claude/signal-rivals`). Then 42 and 43 (Search & Destroy), 44 (Boss Fight), 24 (falls), 40 (kit), 26 (trolleys, the biggest).
+
+## Where usage goes (measured 2026-12-28, from this session's own records since 26 December; weighted by list prices, so rough)
+
+About two thirds is agents, one third the main chat. Re-reading what's already in a conversation is about 40% of it. The main chat carries about 264k tokens a step; an agent starts with 72k before doing anything (tools of connectors the game doesn't use are part of that) and picture jobs looked at 72 to 122 pictures each. The dearest agent cost three times the middle one.
