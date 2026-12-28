@@ -10,7 +10,7 @@ export default async function () {
   const C = checker('placegone'), b = await launch();
   try {
     const p = await newPage(b, { width: 390, height: 844, mobile: true }), said = []; let loads = 0; p.on('console', m => { if (/place kept from the last game: gone/.test(m.text())) said.push(m.text()); }); p.on('load', () => loads++);
-    await p.addInitScript(() => { window.__keepPlace = true; sessionStorage.setItem('rs_memcap', '99'); });
+    await p.addInitScript(() => { window.__keepPlace = true; sessionStorage.setItem('rs_memcap', '99'); sessionStorage.setItem('rs_noup', '1');      /* (none put up from the lobby: tests/upahead) */ });
     const leave = async () => { await p.evaluate(() => window.__gameExit('title')); await sleep(2500); }, taken = () => p.evaluate(() => window.__placeKept || 0);
     const hide = (h) => p.evaluate((h) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => h }); document.dispatchEvent(new Event('visibilitychange')); }, h);
     await startGame(p, { place: PLACE, mode: 'roam' }); await sleep(1500); await leave();
