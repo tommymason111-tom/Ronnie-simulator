@@ -2,6 +2,7 @@
 // shooting gallery at night. A striped tent along the top, a gilt frame with bulbs chasing round it, the wooden counter
 // at the bottom. The round's scores are prize tickets, the final scores a prize stand with the awards as rosettes.
 // Drawn with menuart.js; the hit boxes stay where prophunt.js says.
+import { draw as sigDraw } from './signal.js';
 import { icon, rr, say, grain, layer, tent, bulbs, ribbon, ticket, rosette, button, face } from './menuart.js';
 
 const GOLD = '#e9b649', CREAM = '#fff3dc', RED = '#d62828', INK = '#2a1458';
@@ -31,8 +32,8 @@ export function roundCard(g, d, t) {
   // (a room of more than ten: two columns of tickets, half as many rows, so twenty still read (one column of twenty was
   // 7px writing on a phone); ten or fewer: one column, as it always was)
   const n = d.rows.length, two = n > 10, per = two ? Math.ceil(n / 2) : n, rh = Math.min(30, 266 / Math.max(1, per));
-  const L = two ? { w: 228, fx: 14, div: 0, nm: 20, dot: 24, ddx: 11, nmW: 116, nmK: 0.6, ic: 10, icK: 0.5, icM: 14, rd: 186, rdW: 30, rdM: 12, tot: 213, cM: 10.5 }
-    : { w: 464, fx: 20, div: 316, nm: 26, dot: 31, ddx: 13, nmW: 230, nmK: 0.56, ic: 13, icK: 0.62, icM: 18, rd: 356, rdW: 60, rdM: 17, tot: 432, cM: 13 };
+  const L = two ? { w: 228, fx: 14, div: 0, nm: 20, dot: 24, ddx: 11, nmW: 106, sig: 154, nmK: 0.6, ic: 10, icK: 0.5, icM: 14, rd: 186, rdW: 30, rdM: 12, tot: 213, cM: 10.5 }
+    : { w: 464, fx: 20, div: 316, nm: 26, dot: 31, ddx: 13, nmW: 230, sig: 296, nmK: 0.56, ic: 13, icK: 0.62, icM: 18, rd: 356, rdW: 60, rdM: 17, tot: 432, cM: 13 };
   for (let c = 0; c < (two ? 2 : 1); c++) { const x0 = 24 + c * 236;
     say(g, 'PLAYER', x0 + L.fx, 158, { size: 11, col: GOLD, align: 'left', maxW: 100 }); say(g, two ? 'RND' : 'ROUND', x0 + L.rd, 158, { size: two ? 9 : 11, col: GOLD, maxW: two ? 24 : 60 }); say(g, two ? 'ALL' : 'TOTAL', x0 + L.tot, 158, { size: two ? 9 : 11, col: GOLD, maxW: two ? 24 : 60 }); }
   d.rows.forEach((r, i) => { const k = Math.min(1, t * 2.2 - i * 0.12); if (k <= 0) return; const c = two ? Math.floor(i / per) : 0, x0 = 24 + c * 236, y = 176 + (i - c * per) * rh;
@@ -42,6 +43,7 @@ export function roundCard(g, d, t) {
     const fr = rh / 2 - 4, fx = x0 + L.fx; face(g, r.img, fx, y - 1, fr, { ring: INK, lw: 1.5, grey: r.role === 'ghost' }); roleIcon(g, r.role, fx + fr + L.ic, y - 1, Math.min(L.icM, rh * L.icK));
     const dx = r.col ? L.ddx : 0; if (r.col) { g.beginPath(); g.arc(fx + fr + L.dot, y - 1, two ? 4 : 5, 0, Math.PI * 2); g.fillStyle = r.col; g.fill(); g.lineWidth = 1.5; g.strokeStyle = 'rgba(0,0,0,0.6)'; g.stroke(); }      // (their own colour, pcolors.js)
     say(g, r.name + (r.me ? ' (YOU)' : ''), fx + fr + L.nm + dx, y - 1, { size: Math.min(16, rh * L.nmK), col: INK, align: 'left', maxW: L.nmW - dx });
+    sigDraw(g, r.sig, x0 + L.sig, y - 1, Math.min(10, rh * 0.45));
     say(g, (r.round > 0 ? '+' : '') + r.round, x0 + L.rd, y - 1, { size: Math.min(L.rdM, rh * 0.6), col: r.round > 0 ? '#1d7a2c' : r.round < 0 ? '#c4161c' : '#8a7fa8', maxW: L.rdW });
     coin(g, x0 + L.tot, y - 1, Math.min(L.cM, rh * 0.44), String(r.total));
     g.restore(); });

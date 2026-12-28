@@ -991,7 +991,7 @@ function eatOffVs() { const d = director, me = Math.round((d.stats && d.stats.bu
   return null; }
 // RANKED EAT-OFF: everyone in the room in order (the top-left ladder, eatoffhud.js)
 function eatOffRows() { const d = director; if (d.mode !== 'bulkoffr' || !net.connected) return null; const me = Math.round((d.stats && d.stats.bulk) || 0);
-  const rows = [{ n: 'YOU', s: me, c: meterFace(), me: true, col: pcolOf(net, 'me') }]; for (const [id, q] of net.players) { const r = d.rkLive && d.rkLive.get(id); rows.push({ n: r ? r.n : String(q.name || 'Player').slice(0, 16), s: r ? r.s : 0, c: q.char || 'ronnie', col: pcolOf(net, id) }); }      // (everyone in the room from the start, on 0 until their first score comes in)
+  const rows = [{ id: 'me', n: 'YOU', s: me, c: meterFace(), me: true, col: pcolOf(net, 'me') }]; for (const [id, q] of net.players) { const r = d.rkLive && d.rkLive.get(id); rows.push({ id, n: r ? r.n : String(q.name || 'Player').slice(0, 16), s: r ? r.s : 0, c: q.char || 'ronnie', col: pcolOf(net, id) }); }      // (everyone in the room from the start, on 0 until their first score comes in)
   return rows.sort((a, b) => b.s - a.s || (a.me ? -1 : 1)); }
 const eoHud = new EatOffHud();
 // THE TOP-LEFT BOX, game by game (tlhud.js, the owner's picks): what it shows, or null (the eat meter, or the game's own)
@@ -2279,7 +2279,7 @@ net.char = net.char || (window.ronnieMP && window.ronnieMP.char().id) || 'ronnie
 #roster-pop .p { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 10px; background: rgba(255,255,255,0.08); margin: 4px 0; }
 #roster-pop img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 2px solid #f0b440; flex: none; } #roster-pop b { display: block; } #roster-pop small { color: #c9d3ff; }`; document.head.appendChild(st);
     const charName = (c) => (c === 'tommy' ? 'Tommy' : (SQUAD[c] && SQUAD[c].name) || 'Ronnie'), esc = (t) => String(t || '').replace(/</g, '&lt;');
-    const row = (name, c, tags, id) => `<div class="p"><img src="./assets/portraits/${c || 'ronnie'}.webp${window.FACE_V || ''}" onerror="this.style.visibility='hidden'" style="border-color:${pcolOf(net, id) || '#f0b440'}"><div><b style="color:${pcolOf(net, id) || '#fff'}">${pcolDot(net, id)}${esc(name)}${tags}</b><small>playing as ${esc(charName(c))}</small></div></div>`;
+    const row = (name, c, tags, id) => `<div class="p"><img src="./assets/portraits/${c || 'ronnie'}.webp${window.FACE_V || ''}" onerror="this.style.visibility='hidden'" style="border-color:${pcolOf(net, id) || '#f0b440'}"><div><b style="color:${pcolOf(net, id) || '#fff'}">${pcolDot(net, id)}${window.RSSig ? window.RSSig.html(net, id) : ''}${esc(name)}${tags}</b><small>playing as ${esc(charName(c))}</small></div></div>`;
     const draw = () => { const orig = net.orig && net.orig !== net.id && net.players.get(net.orig);
       pop.innerHTML = `<h4>\uE009 ROOM ${esc(net.code)} · ${net.players.size + 1}/${net.max || 20}</h4>` + row(net.name || 'You', net.char, ' (you)' + (net.host ? ' · \uE066 HOST' : ''), 'me') + [...net.players.values()].map(p => row(p.name || 'Player', p.char, p.host ? ' · \uE066 HOST' : '', p.id)).join('')
         + (net.host && orig ? `<button id="give-host" style="margin-top:8px;width:100%;padding:10px;border:0;border-radius:12px;background:#f0b440;color:#111;font:900 13px 'Arial Black',Arial;cursor:pointer">\uE066 GIVE HOST BACK TO ${esc(orig.name || 'THEM').toUpperCase()}</button>` : '');
@@ -2322,7 +2322,7 @@ body.mpon #vc-list.any.many { display: grid; grid-template-columns: repeat(2, au
     mute.classList.toggle('on', voice.muted); mute.textContent = voice.muted ? (c ? '\uE0B1' : '\uE0B1 MUTED') : '\uE0B0';
     const rows = []; if (voice.on) rows.push({ id: 'me', name: (net.name || 'You') + ' (you)', char: net.char, m: voice.muted });
     for (const [id, o] of voice.remoteOn) { const p = net.players.get(id); rows.push({ id, name: p ? p.name || 'Player' : 'Player', char: p && p.char, m: o.muted }); }
-    list.innerHTML = rows.map(r => `<div data-v="${String(r.id).replace(/"/g, '')}" class="${r.m ? 'mute' : ''}"><img src="./assets/portraits/${r.char === 'ronnie' || !r.char ? 'ronnie' : r.char}.webp${window.FACE_V || ''}" alt="">${r.m ? '\uE06D ' : '\uE06C '}${pcolDot(net, r.id)}<span></span></div>`).join('');
+    list.innerHTML = rows.map(r => `<div data-v="${String(r.id).replace(/"/g, '')}" class="${r.m ? 'mute' : ''}"><img src="./assets/portraits/${r.char === 'ronnie' || !r.char ? 'ronnie' : r.char}.webp${window.FACE_V || ''}" alt="">${r.m ? '\uE06D ' : '\uE06C '}${pcolDot(net, r.id)}${window.RSSig ? window.RSSig.html(net, r.id) : ''}<span></span></div>`).join('');
     [...list.children].forEach((d, i) => { d.querySelector('span').textContent = rows[i].name; d.querySelector('img').onerror = function () { this.style.visibility = 'hidden'; }; });
     list.classList.toggle('any', rows.length > 0); list.classList.toggle('many', rows.length > 10);
     // (a notification (js/uistate.js): it used to sit over the middle of the screen, and under the pause menu (where VOICE is

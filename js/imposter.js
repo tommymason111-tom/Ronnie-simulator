@@ -16,6 +16,7 @@
 import * as THREE from 'three';
 import { sfx } from './audio.js';
 import { count, flush, sync } from './progress.js';      // (the trophies)
+import { barsOf } from './signal.js';
 import { reportGame } from './stats.js';      // (PLAYER STATS, at the end of a game)
 import { pintGeo, pintMat } from './pint.js';
 import { vcLambert } from './geo.js';
@@ -957,7 +958,7 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
       draw: (g) => {
         const tally = new Map(); if (M.res) for (const [, v] of M.res.votes) tally.set(v, (tally.get(v) || 0) + 1);
         lineUp(g, { res: M.res, left: Math.max(0, Math.ceil(M.end - now())), talk: M.res ? 0 : Math.max(0, Math.ceil((M.open || 0) - now())), sub: M.body ? `${this.nameOf(M.by).toUpperCase()} FOUND ${this.nameOf(M.body).toUpperCase()}'S BODY` : `${this.nameOf(M.by).toUpperCase()} RANG THE LAST ORDERS BELL`,
-          list: list.map(p => ({ id: p.id, name: p.name.toUpperCase(), img: portrait(p.char), alive: p.alive, me: p.id === this.me, sel: M.pick === p.id, mine: M.myVote === p.id, voted: M.voted.has(p.id), votes: tally.get(p.id) || 0, team: this.amImp() && p.realImp && p.imp })),
+          list: list.map(p => ({ id: p.id, name: p.name.toUpperCase(), img: portrait(p.char), alive: p.alive, me: p.id === this.me, sel: M.pick === p.id, mine: M.myVote === p.id, voted: M.voted.has(p.id), votes: tally.get(p.id) || 0, sig: barsOf(this.net, p.id === this.me ? 'me' : p.id), team: this.amImp() && p.realImp && p.imp })),
           skipped: tally.get('skip') || 0, ghost: !me || !me.alive, myVote: M.myVote, myName: M.myVote && M.myVote !== 'skip' ? this.nameOf(M.myVote).toUpperCase() : '', pick: M.pick, pickName: M.pick ? this.nameOf(M.pick).toUpperCase() : '', skipB, okB, card }, now());
       },
       down: (x, y) => {

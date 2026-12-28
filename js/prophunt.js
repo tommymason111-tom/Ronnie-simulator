@@ -34,6 +34,7 @@ import { PhBots, FILL } from './phbots.js';
 import { TASKS } from './imposter.js';
 import { gallery, roundCard, finalCard } from './phscreens.js';      // (the round's and the game's scores: the shooting gallery look)
 import { svg, ribbon } from './menuart.js';
+import { barsOf } from './signal.js';
 import { pcolOf } from './pcolors.js';      // (each player's own colour on the scoreboards)
 import { setHold, heldPlaced } from './tphold.js';      // (the seekers' guns, held by their bodies)
 import { fpGun } from './fphand.js';      // (yours, held by your own arms on a phone or a computer)
@@ -1125,7 +1126,7 @@ body.prophunt.flat #ph-feed { display: flex; } #ph-feed div { background: rgba(1
     const t0 = performance.now();      // (the rows come in on the clock, not the frame count: a slow phone still gets them all)
     return { draw: (g) => { const t = (performance.now() - t0) / 1000, left = Math.max(0, Math.ceil(this.endsAt - now()));
         roundCard(g, { r: m.r, of: m.of, seekersWin: m.win === 'seekers', why: m.why, footer: m.last ? `FINAL SCORES IN ${left}s...` : `TEAMS SWAP · NEXT ROUND IN ${left}s`,
-          rows: ids.map(id => { const p = this.players.get(id), role = p ? p.role : 'spec'; return { name: this.nameOf(id).replace(/^\uE027 /, '').toUpperCase(), img: portrait(p ? p.char : 'ronnie'), col: p && p.bot ? null : pcolOf(this.net, id === this.me ? 'me' : id), role: role === 'hider' && !alive.has(id) ? 'ghost' : role, round: (m.rp && m.rp[id]) || 0, total: m.tot[id] || 0, me: id === this.me }; }) }, t); },
+          rows: ids.map(id => { const p = this.players.get(id), role = p ? p.role : 'spec'; return { name: this.nameOf(id).replace(/^\uE027 /, '').toUpperCase(), img: portrait(p ? p.char : 'ronnie'), col: p && p.bot ? null : pcolOf(this.net, id === this.me ? 'me' : id), role: role === 'hider' && !alive.has(id) ? 'ghost' : role, round: (m.rp && m.rp[id]) || 0, total: m.tot[id] || 0, me: id === this.me, sig: p && p.bot ? null : barsOf(this.net, id === this.me ? 'me' : id) }; }) }, t); },
       down: () => {}, update: () => {} };
   }
   // the end of the game: the podium, everyone's points, the awards
