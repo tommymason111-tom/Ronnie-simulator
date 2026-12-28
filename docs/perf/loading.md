@@ -1,3 +1,32 @@
+# From PLAY to playing on a first visit (2026-12-28, branch claude/smooth2)
+
+The owner's aim: 1 second or less. All simulated: headless Chromium, 390x844, software graphics with the drawing itself left out, a 9 Mbit/s
+line, the processor 4x slower unless it says not (the page only: workers aren't slowed), one run each on a shared machine.
+`tests/firsttime.test.mjs` (`PLACE=`, `LOBBY=` seconds in the lobby before PLAY, `CPU=`, `ROOT_DIR=` another copy of the game).
+
+| | before | after |
+|---|---|---|
+| Pub, PLAY as soon as the lobby's there | 60.4 s | 52.0 to 54.6 s |
+| Pub, PLAY after 95 s in the lobby | 46.4 s | 6.1 to 8.4 s |
+| the longest stop in that | 3.8 s | 1.3 to 1.4 s |
+| Pub, 45 s in the lobby, processor not slowed | not measured | 3.1 to 3.6 s |
+| Garden, 60 to 90 s in the lobby | not measured | 7.0 to 8.5 s |
+| Supermarket, 80 s | not measured | 8.9 to 12.5 s |
+| Restaurant, 70 s | not measured | 7.2 s |
+
+- One visit in the middle of the work got to 6.1 s with a stop of 3.2 s in it (everybody's body made in one go); the stops of 1.3 to 1.4 s are from after that was mended.
+- **PLAY at once can't be 1 s on a line like this:** some 25 MB has to come first (who's in the picture, food, code, the place).
+- **With time in the lobby it's the processor, not the line:** what's left after PLAY is the player's own body and belly, the food's hand-fitting
+  surfaces, and the shaders for people (built with somebody in the scene). Those are next, if it's to get to 1 s on a slower phone.
+- **Memory** (`QM=load`, pub, Free Roam, a simulated iPhone, everybody in): the tab's peak 868 MB before, 719 to 731 after; held at the peak 677, then 647 to 660;
+  settled 695, then 634 to 659.
+- **What's drawn** (`QM=frame`, from the start / the heaviest view): pub 475 draws and 3.43M triangles / 631 and 4.45M, now 115 and 0.44M / 394 and 2.03M; supermarket 327 and
+  2.20M / 446 and 2.79M, now 288 and 1.58M / 371 and 2.15M; garden 317 and 6.19M / 362 and 6.65M, now 299 and 5.21M both; restaurant 83 and 2.09M / 139 and 2.61M, now 73 and 0.93M / 137 and 2.01M.
+
+What did it: the places saved ready made (`js/readymade.js`: 1.4 to 6 MB for the one that's picked, in place of 4 to 16 s of building not slowed), the picked one put up in the
+lobby (`js/main.js` `upAhead`), Free Roam's squad put together a few ms a frame out of sight (`js/latecomers.js`), and walls hiding the rooms behind them
+(`js/levels/walls.js`). `docs/WHERE.md` has an entry for each.
+
 # Loading into a place without freezing (branch claude/x-load, for 2.31.477)
 
 Everything here is simulated: headless Chromium, 390x844 touch page, graphics drawn in software. Not measured on a phone.
@@ -57,6 +86,6 @@ the last value. The other (restaurant) differs in a small patch where loose food
 
 ## Not done
 
-- Baked light saved with the game's files: up to about 7 MB for the pub, a poor deal on 4G. Nothing added to download but code.
+- Baked light saved with the game's files: judged a poor deal here (up to about 7 MB for the pub). Done since, with the finished shapes themselves in the same file (6 MB for the pub), so there's nothing left to build: see the top.
 - Longest steps left: a character's skeleton (`bindRig`), the shop's packaging pictures, the pub's paintings, single foods.
 - Not tried on a real phone, or in Safari's engine.
