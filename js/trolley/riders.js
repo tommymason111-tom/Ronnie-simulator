@@ -23,16 +23,16 @@ export function drop() { for (const p of GOT.values()) if (p.r) { p.r.geo.rider.
 
 // ---- a rider's skin: lit as anything else in the place is, moved in its first few lines
 const RIDER = `
-  attribute vec4 aP, aQ, aN; uniform vec4 uLean, uHead; uniform vec2 uArm; uniform vec3 uNeck; vec3 tP, tN;
+  attribute vec4 aP, aQ, aN; uniform vec4 uLean, uHead; uniform vec2 uArm; uniform vec3 uNeck; varying float vHd; vec3 tP, tN;
   mat2 tr_(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
   void rider() { float s = aQ.w / 16384.0, w = abs(s), up = w * (s > 0.0 ? uArm.x : uArm.y), h = aN.w; tP = mix(aP.xyz, aQ.xyz, up) / 8192.0; tN = aN.xyz; float l = mix(aP.w / 16384.0, 1.05, up);
     if (h > 0.0) { mat2 y = tr_(uHead.x * h), x = tr_(-uHead.y * h), z = tr_(uHead.z * h); vec3 q = tP - uNeck; q.yz = x * q.yz; tN.yz = x * tN.yz; q.xy = z * q.xy; tN.xy = z * tN.xy; q.xz = y * q.xz; tN.xz = y * tN.xz; tP = q + uNeck; }
-    if (uHead.w > 0.5 && h > 0.02) tP = uNeck - vec3(0.0, 0.04, 0.05);
+    vHd = uHead.w > 0.5 ? h : 0.0;      // (your own head, when you're looking out of it)
     tP.xz += uLean.xy * l; tP.y += uLean.z * (0.35 + 0.65 * l) - dot(uLean.xy, uLean.xy) * 0.9 * l; }`;
 // (whoever's between you and the camera, right on your tail, goes to dots and then to nothing: never the back of somebody's head and no road. Off when you're looking out of your own eyes)
 export const CLOSE = { value: 1 }; const near = (s) => { s.uniforms.uClose = CLOSE; s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform float uClose;\nvoid main() { { float d = vViewPosition.z; if (d < 1.7 * uClose && d < (1.15 + 0.55 * fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) * uClose) discard; }'); };
 function skin(r) { const U = { uLean: { value: new THREE.Vector4() }, uHead: { value: new THREE.Vector4(0, 0, 0, 0) }, uArm: { value: new THREE.Vector2() }, uNeck: { value: new THREE.Vector3(...r.info.neck) } }, m = new THREE.MeshLambertMaterial({ map: r.tex });
-  m.onBeforeCompile = (s) => { Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('void main() {', RIDER + '\nvoid main() { rider();').replace('#include <beginnormal_vertex>', 'vec3 objectNormal = tN;').replace('#include <begin_vertex>', 'vec3 transformed = tP;'); near(s); }; m.customProgramCacheKey = () => 'trolley rider'; m.name = 'trolley rider'; return { m, U }; }
+  m.onBeforeCompile = (s) => { Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('void main() {', RIDER + '\nvoid main() { rider();').replace('#include <beginnormal_vertex>', 'vec3 objectNormal = tN;').replace('#include <begin_vertex>', 'vec3 transformed = tP;'); near(s); s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying float vHd;\nvoid main() { if (vHd > 0.02) discard;'); }; m.customProgramCacheKey = () => 'trolley rider'; m.name = 'trolley rider'; return { m, U }; }
 
 // ---- the trolley itself. Its front's +z. The basket's floor is FLOOR up, its rim another RIM; wheels turn, the front ones find their own way, one of them never settles
 function chassis() {
