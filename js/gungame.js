@@ -34,7 +34,7 @@ import { rr, txt } from './impgames.js';
 // the ladder: what's easy to get somebody with first, what takes some doing last
 export const STEPS = ['monstor', 'cheese', 'gravy', 'baguette', 'brown', 'beans', 'scotch', 'rpg', 'flamer', 'ketchup', 'mustard', 'xbow', 'sausage', 'bat'];
 export const LAST = STEPS.length - 1;
-export const GG = { READY: 6, TIME: 600, BACK_T: 2.2, SAFE: 1, FAR: 8, REACH: 2.2, WIDE: 0.95, HIT_AT: 0.12, SWING: 0.45, NEAR: 3.6 };
+export const GG = { READY: 6, TIME: 600, BACK_T: 2.2, SAFE: 1, FAR: 8, EYES: 1.3, REACH: 2.2, WIDE: 0.95, HIT_AT: 0.12, SWING: 0.45, NEAR: 3.6 };
 const IOS = (() => { try { return new URLSearchParams(location.search).has('gglow') || /iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1); } catch (e) { return false; } })();
 const r2 = (v) => Math.round(v * 100) / 100, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), finite = (...v) => v.every(n => typeof n === 'number' && isFinite(n));
 const esc = (t) => String(t).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
@@ -45,7 +45,7 @@ const place = (p) => (Array.isArray(p) && p.length >= 3 && finite(p[0], p[1], p[
 const stepOk = (n) => (Number.isFinite(Number(n)) ? clamp(Math.round(Number(n)), 0, LAST) : 0);
 const ord = (n) => n + (n % 100 > 10 && n % 100 < 14 ? 'TH' : ['TH', 'ST', 'ND', 'RD'][n % 10] || 'TH');
 const fmt = (s) => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _q = new THREE.Quaternion();
 // (no round to win, so no winning kill to watch again: js/sndreplay.js's place, empty)
 const NO_REP = { on: null, k: 1, cam: null, me: null, busy: () => false, note() {}, stop() {}, reset() {}, tick() {}, bombThen: () => null, cue: () => false, meAv: () => null, dispose() {} };
 
@@ -172,22 +172,37 @@ export class GunGame extends SearchDestroy {
     H.picks = this.hostLayPicks(); H.ends = H.due = this.clock + GG.READY; this.send('sdRound', { r: 1, list, ld, sp, pk: H.picks.map(p => [p.k, p.x, p.z]), bt: GG.READY });
     for (const b of H.bots) this.botSpawn(b.id, sp[b.id]);
   }
-  // SOMEWHERE NOBODY CAN SEE: a clear bit of floor that can be walked to, well away from everybody living if there's one, that
-  // no line from any of their heads reaches (theirs to your head or your legs). Nowhere like it (a small garden, twenty
-  // people): the furthest from anybody. -> [x, z, which way: the most open]
-  spot(heads) {
-    const nav = this.g.room.nav, M = this.M; if (!nav) return [M.def[0], M.def[1], 0]; if (!this.cells) { const R = (this.lpRoutes || this.findRoutes()).reach; this.cells = []; for (let k = 0; k < R.length; k++) if (R[k]) this.cells.push(k); }
-    const L = []; for (let i = 0; i < 40 && this.cells.length; i++) { const k = this.cells[Math.floor(Math.random() * this.cells.length)], c = nav.center(k); let d = 99; for (const h of heads) d = Math.min(d, Math.hypot(h.x - c.x, h.z - c.y)); L.push({ x: c.x, z: c.y, d }); }
-    if (!L.length) return [M.def[0], M.def[1], 0]; const near = heads.slice(), y = (p) => this.floor(p.x, p.z); L.sort((a, b) => (b.d >= GG.FAR) - (a.d >= GG.FAR) || (a.d >= GG.FAR ? 0 : b.d - a.d)); let best = null, tries = 0;
-    for (const p of L) { if (tries++ > 24) break; near.sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)); const hi = new THREE.Vector3(p.x, y(p) + 1.62, p.z), lo = new THREE.Vector3(p.x, y(p) + 0.6, p.z); if (!near.some(h => this.canSee(h, hi) || this.canSee(h, lo))) { best = p; break; } }
-    this.spotSeen = !best; if (!best) best = L.reduce((a, b) => (b.d > a.d ? b : a)); const o = new THREE.Vector3(best.x, y(best) + 1.4, best.z); let yaw = 0, far = -1;
+  // SOMEWHERE NOBODY CAN SEE: a clear bit of floor that can be walked to, well away from everybody living, that no line from any of
+  // their heads reaches (theirs to your head or your legs). Lidl's shelves can be seen over, so with ten people in there isn't a
+  // spot like it in the shop: then behind everybody's back, and if there's nowhere like that either, the fewest eyes on it, a
+  // person's counting for far more than a bot's. Looked for a few spots a frame while somebody's down (`look`), the best kept
+  // (`pool`) and looked at again as they come back, so it's never a long frame. -> [x, z, which way: the most open]
+  heads(but) {
+    const L = []; for (const [id, f] of this.F) if (id !== but && f.alive) { const h = this.headOf(id, new THREE.Vector3()); if (!h) continue; const q = id === this.me ? this.g.camera.getWorldQuaternion(_q) : this.lookOf(id); if (q) { _c.set(0, 0, -1).applyQuaternion(q); h.yaw = Math.atan2(-_c.x, -_c.z); } h.who = f.bot ? 1 : 5; L.push(h); }
+    return L.sort((a, b) => b.who - a.who);
+  }
+  // what a spot's worth: 0 = nobody could see it and nobody's near (most: worse than this is no use, stop looking)
+  eyesOn(x, z, heads, most = Infinity) {
+    let c = 0, seen = 0; const y = this.floor(x, z), hi = _a.set(x, y + 1.62, z), lo = _b.set(x, y + 0.6, z);
+    for (const h of heads) { const d = Math.hypot(h.x - x, h.z - z); if (d < GG.FAR) c += (GG.FAR - d) * (d < 3 ? 4 : 1); if (c >= most) break;
+      if (!this.canSee(h, hi) && !this.canSee(h, lo)) continue; const w = h.who || 1; if (h.yaw === undefined || Math.abs(turn(Math.atan2(-(x - h.x), -(z - h.z)) - h.yaw)) < GG.EYES) { c += w * 40 * clamp(1.3 - d / 40, 0.5, 1); seen++; } else c += w * 2; if (c >= most) break; }
+    return { x, z, c, seen, t: this.clock };
+  }
+  look(n, heads) {
+    const nav = this.g.room.nav; if (!nav) return; if (!this.cells) { const R = (this.lpRoutes || this.findRoutes()).reach; this.cells = []; for (let k = 0; k < R.length; k++) if (R[k]) this.cells.push(k); }
+    const P = this.pool = (this.pool || []).filter(p => this.clock - p.t < 2.5); for (let i = 0; i < n && this.cells.length; i++) { const k = this.cells[Math.floor(Math.random() * this.cells.length)], q = nav.center(k), most = P.length < 8 ? Infinity : P[P.length - 1].c, r = this.eyesOn(q.x, q.y, heads, most);
+      if (r.c < most) { P.push(r); P.sort((a, b) => a.c - b.c); if (P.length > 8) P.pop(); } }
+  }
+  spot(heads, n = 24) {
+    const M = this.M; let best = null; for (const p of this.pool || []) { const r = this.eyesOn(p.x, p.z, heads, best ? best.c : Infinity); if (!best || r.c < best.c) best = r; } if (!best || best.c > 0) { this.pool = null; this.look(best ? 8 : n, heads); const p = this.pool && this.pool[0]; if (p && (!best || p.c < best.c)) best = p; } this.pool = null;
+    if (!best) return [M.def[0], M.def[1], 0]; this.spotSeen = best.seen; const o = new THREE.Vector3(best.x, this.floor(best.x, best.z) + 1.4, best.z); let yaw = 0, far = -1;
     for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + 0.2, w = this.wallT(new THREE.Ray(o, new THREE.Vector3(-Math.sin(a), 0, -Math.cos(a))), 30); if (w > far) { far = w; yaw = a; } } return [r2(best.x), r2(best.z), r2(turn(yaw))];
   }
-  heads(but) { const L = []; for (const [id, f] of this.F) if (id !== but && f.alive) { const h = this.headOf(id, new THREE.Vector3()); if (h) L.push(h); } return L; }
   hostUpdate(dt) {
     if (this.hostWait(dt)) return; const H = this.H, t = this.clock; if (!H) return;
     if (this.phase === 'buy' && (H.held || t >= H.ends) && !this.holdGo(H, t)) { H.ends = t + H.T; this.send('sdGo', { rt: H.T }); }
     else if (this.phase === 'live') { for (const p of this.pk) if (!p.on && p.back && t >= p.back) { p.back = 0; this.send('sdPk', { i: this.pk.indexOf(p), on: 1 }); }
+      if (H.back.size) this.look(3, this.heads());
       for (const [id, at] of H.back) if (t >= at) { H.back.delete(id); const f = this.F.get(id); if (f && !f.alive) this.send('ggBack', { id, p: this.spot(this.heads(id)) }); break; }      // (one a frame: the looking round for somewhere to put them)
       if (t >= H.ends) { const w = this.ranks()[0]; if (w) this.hostWin(w.id, 'time'); return; } }
     else if (this.phase === 'over' && !this.endedGame && this.overAt && t - this.overAt > SD.OVER_T) { this.endedGame = true; try { this.g.director && this.g.director.end(); } catch (e) { console.warn('gun game end', e); } }

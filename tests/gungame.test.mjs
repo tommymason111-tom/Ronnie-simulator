@@ -53,7 +53,7 @@ async function whole(b, place, C) {
       // (you: in it, stood still, never hit: a game of bots)
       const hd = s.hostDamage.bind(s); s.hostDamage = (v, by, ...a) => { if (v === s.me) return; hd(v, by, ...a); };
       const k = s.killed.bind(s); s.killed = (m) => { const v = s.F.get(String(m.v)), K = s.F.get(String(m.by)), a = [K ? K.st : -1, v ? v.st : -1]; k(m); W.kills.push([m.by, m.v, m.g, ...a, K ? K.st : -1, v ? v.st : -1]); };
-      const sp = s.spot.bind(s); s.spot = (h) => { const r = sp(h); W.back.push([s.spotSeen ? 1 : 0, Math.min(99, ...h.map(q => Math.hypot(q.x - r[0], q.z - r[1])))]); return r; };
+      const sp = s.spot.bind(s); s.spot = (h) => { const r = sp(h); const y = s.floor(r[0], r[1]), V = RS.THREE.Vector3, E = h.map(q => { const L = s.canSee(q, new V(r[0], y + 1.6, r[1])) || s.canSee(q, new V(r[0], y + 0.6, r[1])), a = Math.atan2(-(r[0] - q.x), -(r[1] - q.z)) - q.yaw; return [L, L && Math.cos(a) > Math.cos(1.2), q.who > 1]; }); W.back.push([E.filter(e => e[1]).length, Math.min(99, ...h.map(q => Math.hypot(q.x - r[0], q.z - r[1]))), E.filter(e => e[0]).length, E.filter(e => e[1] && e[2]).length]); return r; };
       const cam = RS.renderer.info; W.p0 = cam.programs.length; W.g0 = cam.memory.geometries; return o; });
     C.ok(r0.gg && r0.mode === 'gungame' && r0.ph === 'live', `${place}: didn't start: ${JSON.stringify(r0)}`);
     const t0 = Date.now(); let r = null;
@@ -64,12 +64,12 @@ async function whole(b, place, C) {
     }
     const o = await ev(p, () => { const s = T.s(), W = window.W, w = s.overMsg && s.overMsg.win, last = W.kills[W.kills.length - 1]; const bad = W.kills.filter(([by, v, g, k0, v0, k1, v1]) => k0 >= 0 && by !== v && (k1 !== Math.min(T.LAST, k0 + 1) || v1 !== (g === 13 ? Math.max(0, v0 - 1) : v0)) || (k0 < 0 || by === v) && v1 !== v0);
       const by = {}; for (const [b, , g, k0] of W.kills) if (k0 >= 0) by[T.STEPS[k0]] = (by[T.STEPS[k0]] || 0) + 1;
-      return { win: w, why: s.overMsg && s.overMsg.why, last, bad: bad.slice(0, 3), t: W.t, kills: W.kills.length, bats: W.kills.filter(k => k[2] === 13).length, by, own: W.kills.filter(k => k[0] === k[1]).length, back: W.back.length, seen: W.back.filter(x => x[0]).length, near: Math.min(...W.back.map(x => x[1])), noGun: W.noGun, wrong: W.wrong, looks: W.looks, prog: RS.renderer.info.programs.length - W.p0, st: [...s.F.values()].map(f => f.st + 1).sort((a, b) => b - a), splash: T.vis('#sd-splash'), end: T.vis('#sd-end'), ph: s.phase }; });
+      return { win: w, why: s.overMsg && s.overMsg.why, last, bad: bad.slice(0, 3), t: W.t, kills: W.kills.length, bats: W.kills.filter(k => k[2] === 13).length, by, own: W.kills.filter(k => k[0] === k[1]).length, back: W.back.length, seen: W.back.filter(x => x[0]).length, near: Math.min(...W.back.map(x => x[1])), line: W.back.filter(x => x[2]).length, me: W.back.filter(x => x[3]).length, noGun: W.noGun, wrong: W.wrong, looks: W.looks, prog: RS.renderer.info.programs.length - W.p0, st: [...s.F.values()].map(f => f.st + 1).sort((a, b) => b - a), splash: T.vis('#sd-splash'), end: T.vis('#sd-end'), ph: s.phase }; });
     C.ok(o.ph === 'over' && o.why === 'bat' && o.win && o.last && o.last[0] === o.win && o.last[2] === 13 && o.last[3] === 13, `${place}: no winner with the bat: ${JSON.stringify(o)}`);
     C.ok(!o.bad.length, `${place}: a step that wasn't one up (or one down for the batted): ${JSON.stringify(o.bad)}`);
-    C.ok(o.seen <= o.back * 0.05, `${place}: came back in sight of somebody ${o.seen} of ${o.back} times`);
+    C.ok(o.seen <= o.back * 0.1 && !o.me, `${place}: came back on somebody's screen ${o.seen} of ${o.back} times (a person's ${o.me})`);
     C.ok(o.wrong <= o.looks * 0.1 && o.noGun <= o.looks * 0.2, `${place}: the wrong gun in somebody's hands ${o.wrong} times, none ${o.noGun}, in ${o.looks} looks`); C.ok(o.prog === 0, `${place}: ${o.prog} shaders built in the middle of it`);
-    console.log('  ' + `${place}: won in ${(o.t / 60).toFixed(1)} min of play, ${o.kills} kills (${o.bats} batted, ${o.own} on themselves), steps at the end ${o.st.join(' ')}; back ${o.back} times, seen ${o.seen}, nearest ${o.near.toFixed(1)} m; kills by gun ${JSON.stringify(o.by)}`);
+    console.log('  ' + `${place}: won in ${(o.t / 60).toFixed(1)} min of play, ${o.kills} kills (${o.bats} batted, ${o.own} on themselves), steps at the end ${o.st.join(' ')}; back ${o.back} times, in front of somebody ${o.seen} (a person ${o.me}), a line to somebody's back ${o.line - o.seen}, nearest ${o.near.toFixed(1)} m; kills by gun ${JSON.stringify(o.by)}`);
     C.ok(!p.errors.length, `${place}: page errors ${p.errors.slice(0, 3).join(' | ')}`);
   } finally { await p.context().close(); }
 }

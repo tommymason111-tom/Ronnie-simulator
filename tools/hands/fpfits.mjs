@@ -26,7 +26,8 @@ try {
       for (let i = 0; i < 6000 && !A.__list.every(x => A.fitted(x.S, x.grip)); i++) await wait(20);
       return { want, left: A.__list.filter(x => !A.fitted(x.S, x.grip)).length, out: globalThis.__FPFITS.filter(e => e.ch === ch && K.has(e.k)) }; }, [ch, ONLY]);
     if (r.out.length !== r.want) { bad++; console.log(ch, 'NOT ALL FITTED:', r.out.length, 'of', r.want, 'still waiting', r.left); if (!r.out.length) continue; }
-    const e0 = r.out[0], fits = ONLY ? JSON.parse(fs.readFileSync(path.join(DIR, ch + '.json'), 'utf8')).fits : {}; for (const e of r.out) fits[e.k] = { s: e.s, t: e.t, f: e.f };
+    const e0 = r.out[0], old = ONLY ? JSON.parse(fs.readFileSync(path.join(DIR, ch + '.json'), 'utf8')) : null, fits = old ? old.fits : {}; if (old && (old.url !== e0.url || JSON.stringify(old.hands) !== JSON.stringify(e0.hands))) { bad++; console.log(ch, 'has other hands than when the rest were made: do them all again, without ONLY'); continue; }
+    for (const e of r.out) fits[e.k] = { s: e.s, t: e.t, f: e.f };
     const f = path.join(DIR, ch + '.json'); fs.writeFileSync(f, JSON.stringify({ fmt: 1, url: e0.url, hands: e0.hands, fits }) + '\n');
     console.log(ch, r.out.length, 'holds', fs.statSync(f).size, 'bytes');
   }

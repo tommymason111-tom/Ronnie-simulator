@@ -41,6 +41,7 @@ const HUSH = async () => { const { fitStats: F } = await import('./js/fparms.js'
   sim(20); out.next = { phase: s.phase, ...shown() }; return out; };
 // (in the page) somebody's arms, and every hold S&D asks for with them: how many, and where each came from
 const ASK = async (ch) => { await window.__fpShip(ch); const { fitStats } = await import('./js/fparms.js'), A = RS.fpArms, body = A.use(ch), wait = (ms) => new Promise(r => setTimeout(r, ms)); RS.net.char = ch; A.hush = null;      // (the game goes on asking for whoever you are; the round goes on too)
+  fitStats.log.length = 0;      // (it keeps the last 400, and everybody's holds are more than that)
   for (let i = 0; i < 3000 && !body.ready && !body.failed; i++) await wait(20); if (!body.ready) return { ch, want: -1 };
   const s = RS.director.snd, L = [...s.fpHolds(), ...s.fpHolds(['bat']).slice(1)]; A.prefit(L);      // (every gun, and GUN GAME's ping pong bat)
   for (let i = 0; i < 3000 && !L.every(x => A.fitted(x.S, x.grip)); i++) await wait(20);
