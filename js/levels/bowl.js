@@ -238,7 +238,7 @@ async function change(T) {
 // (it's on the chip: our own copy's let go of, as js/memory.js does a level's, and says so in the same way)
 const spare = (g) => { g.__cpuFreed = true; for (const a of [...Object.values(g.attributes), g.index]) a.array = null; };
 
-export const first = (n = -1) => { if (n >= 0) return (ARENAS[n] || ARENAS[0]).id; try { return known(((JSON.parse(localStorage.getItem('rs_salad') || '{}') || {}).o || {}).arena); } catch (e) { return 'salad'; } };
+export const first = (n = -1) => { if (n >= 0) return (ARENAS[n] || ARENAS[0]).id; try { return known(((JSON.parse(localStorage.getItem('rs_salad') || '{}') || {}).o || {}).arena); } catch (e) { return 'salad'; } };      // (kept: a list of names, no pictures)
 export const bowl = {
   room: null, steps,
   get arena() { return S ? S.id : null; },
