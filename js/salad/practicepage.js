@@ -4,6 +4,7 @@
 import { Practice, DRILLS, MEDALS, drill, medal, nudge, score, best, golds } from './practice.js';
 import { glyph } from '../fives/pad.js';
 import { bowl } from '../levels/bowl.js';
+import { count, flush, news, sync } from '../progress.js';
 import * as THREE from 'three';
 const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), ic = (k) => (window.Icons ? window.Icons.svg(k) : '');
 // the card's buttons: what each does, what it says, its key, and a controller's
@@ -30,10 +31,11 @@ export function drills(S) {
     key(code) { const k = CODES[code]; if (!P || !k) return false; if (k) D.press(k); return true; },
     pad(k) { const q = BALLS.find(b => b[3] === k); if (!P || !q) return false; D.press(q[0]); return true; },
     // ---- the challenges' own page. r: the one that's just been finished
-    list(r) { res = r; S.letGo(); S.go('list'); S.covered = S.still = true; S.snd.car(false); S.snd.crowd(0.1); S.hud.mode(''); S.hud.screen('drl', D.html(r)); },
+    // (how many golds goes with your username, js/progress.js: it's the one thing here that counts, and a trophy when it's the lot)
+    list(r) { const g = golds(); if (g) { const had = news().includes('instructor'); count('sbq', g); flush(true); if (r) { r.tro = !had && news().includes('instructor'); sync(); } } res = r; S.letGo(); S.go('list'); S.covered = S.still = true; S.snd.car(false); S.snd.crowd(0.1); S.hud.mode(''); S.hud.screen('drl', D.html(r)); },
     play() { S.go('match'); S.covered = S.still = false; S.hud.hide(); S.hud.mode('play'); S.acc = 0; res = null; D.flush(); D.page(); },
     html(r) {
-      const L = DRILLS.map(d => ({ d, m: medal(d.id, best(d.id)) })), i = r ? DRILLS.findIndex(d => d.id === r.id) : -1, next = r && !r.medal ? DRILLS[i] : (L.slice(i + 1).find(x => x.m < 3) || L.find(x => x.m < 3) || L[(i + 1) % L.length]).d, more = r ? nudge(r.id, r.n) : '';
+      const L = DRILLS.map(d => ({ d, m: medal(d.id, best(d.id)) })), i = r ? DRILLS.findIndex(d => d.id === r.id) : -1, next = r && !r.medal ? DRILLS[i] : (L.slice(i + 1).find(x => x.m < 3) || L.find(x => x.m < 3) || L[(i + 1) % L.length]).d, more = r ? (r.tro ? 'And a trophy: THE INSTRUCTOR CRIED' : nudge(r.id, r.n)) : '';
       const top = r ? `<div class="dn">${disc(r.medal)}<div><small>${esc(drill(r.id).name)}</small><b>${r.medal ? MEDALS[r.medal] : r.n ? 'SO CLOSE' : 'NOT TODAY'}</b><p>${r.n ? score(r.id, r.n) : 'None of 5'}${r.up && !r.first ? ', your best yet' : ''}${more ? `. ${more}` : ''}</p></div></div>` : `<p class="dg">${golds() === DRILLS.length ? 'All gold. Show-off' : 'Start at the top if you\'ve never played'}</p>`;
       return `<div class="hd"><button type="button" class="bk" data-a="back" aria-label="Back">${ic('back')}</button><h1>CHALLENGES</h1><span class="bk"></span></div>${top}<div class="dl">${L.map(({ d, m }) => `<button type="button" class="dr${d === next ? ' sel' : ''}" data-a="drill:${d.id}" aria-label="${esc(d.name)}. ${esc(d.line)}. ${m ? MEDALS[m] : 'No medal yet'}">${disc(m)}<span><b>${esc(d.name)}</b><small>${esc(d.line)}</small></span><em>${score(d.id, best(d.id))}</em></button>`).join('')}</div>
 <div class="ft"><div class="gos"><button type="button" data-a="garage">GARAGE</button><button type="button" data-a="free">JUST DRIVE</button><button type="button" class="go" data-a="drill:${next.id}">${r && next.id === r.id ? 'AGAIN' : r ? 'NEXT' : 'START'}</button></div></div>`; },

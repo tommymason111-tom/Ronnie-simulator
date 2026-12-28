@@ -49,6 +49,7 @@ export const TROPHIES = [
   ['parked', 's', 'salad', 'PARKED THE BUS', 'Make 25 saves', "It's a van, but still.", 'sbs', 25],
   ['buff', 's', 'salad', "THAT'LL BUFF OUT", 'Write off 25 cars', 'It did not buff out.', 'sbd', 25],
   ['noclaims', 'g', 'salad', 'NO CLAIMS BONUS', 'Score 100 goals', 'The insurance people have stopped answering.', 'sbg', 100],
+  ['instructor', 'g', 'salad', 'THE INSTRUCTOR CRIED', 'Get gold in all seven of the challenges in PRACTICE', "Happy tears, he says. He's changed jobs.", 'sbq', 7],
   ['licence', 'g', 'salad', "HOW'S HE GOT A LICENCE?", 'Win 25 games of ROCKET LEAGUE', 'He printed it.', 'sbw', 25],
   ['warning', 'b', 'snd', 'WARNING SHOT', 'Get a kill', 'It hit him in the face.', 'kills', 1],
   ['ticktick', 'b', 'snd', 'TICK TICK', 'Plant the bomb 5 times', 'Somebody left a bag here.', 'pl', 5],

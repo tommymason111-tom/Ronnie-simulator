@@ -90,6 +90,7 @@ body.fives-scr:has(.s-gar, .s-rul, .s-pod) #menu-btn { display: none !important;
 #fv.sb.low .s-pod h1 { font-size: 34px; } #fv.sb.low .s-pod .hd p { font-size: 18px; margin-top: 2px; } #fv.sb.low .pm { position: absolute; left: calc(12px + var(--sl)); bottom: calc(12px + var(--sb)); padding: 6px 14px; max-width: 34%; } #fv.sb.low .pm b { font-size: 18px; } #fv.sb.low .s-pod .ft { width: 200px; align-self: flex-end; }
 /* full time */
 #fv.sb .mm .pc { flex: none; width: 96px; } #fv.sb .cr1 { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 3px 9px 3px 4px; border-radius: 10px; background: rgba(6,8,32,.5); } #fv.sb .cr1 .pc { flex: none; width: 54px; } #fv.sb .cr1 b { flex: 1; min-width: 0; font: 700 13px/1.05 var(--tx); overflow-wrap: anywhere; } #fv.sb .cr1 em { font: 15px/1 var(--hd); color: #ffd987; } #fv.sb .cr1.me { box-shadow: 0 0 0 2px #ffd45a; }
+@media (max-width: 359px) { #fv.sb .two .cr1 { gap: 4px; } #fv.sb .two .cr1 .pc { width: 42px; } }      /* (RONN IE, with three figures beside him) */
 #fv.sb .s-full .two { flex: 1 1 auto; } #fv.sb .s-full .gos > * { flex: 1; } #fv.sb .s-full .gos .go { flex: 1.6; }
 
 @media (max-height: 760px) and (orientation: portrait) { #fv.sb .cc .pc { aspect-ratio: 1.75; } #fv.sb .car .pc { aspect-ratio: 1.8; } #fv.sb .car p { min-height: 0; } #fv.sb .s-gar .rw .seg button { min-height: 32px; } #fv.sb .s-gar .rw .seg.v button { min-height: 28px; } }

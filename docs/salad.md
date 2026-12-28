@@ -106,7 +106,7 @@ The owner, 2026-12-28: "have a go at flips, wall driving and hitting the ball in
 - **Another challenge:** a line in DRILLS (`set`: where the car and the ball go for each of the five, `on`: what counts), and somebody who can do it in `tests/saladpractice.test.mjs` DO: gold has to be possible.
 
 ## YOUR NUMBERS
-Every match finished counts for your username, on your own or in a room (the owner, 2026-12-28): matches, wins, goals, assists, saves, write-offs, driver of the match and the most points in one. Practice doesn't.
+Every match finished counts for your username, on your own or in a room (the owner, 2026-12-28): matches, wins, goals, assists, saves, write-offs, driver of the match and the most points in one. Practice doesn't, bar how many of its challenges are gold (`sbq`: all seven's a trophy).
 - **On the phone:** `locker.js` `full` counts them once a match (`js/progress.js` `sb*`), and they go up with everything else that's yours, 45 s apart at most. Till the server takes them (its heartbeat's `rec: 3`) they wait there, and SCORES says so and shows yours. What was in the locker from before goes in once (`progress.js` `before`, marked `rs_sbin`).
 - **In a room** the host's game says it as well (`index.js` `report`), as every game's does. The server takes the higher of the two, so it's one match (`server/worker.js` OWN).
 - **Shown:** SCORES (ROCKET LEAGUE, and 5-A-SIDE), PLAYER STATS' boards and everybody's page (`js/leaderboard.js`), and trophies in `js/trophies.js` (`salad`): a new one's on the full time page, in the locker's strip.
