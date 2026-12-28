@@ -8,7 +8,7 @@ The owner: "Name 50 ways to improve the game, group them and send them in a way 
 
 ## What they picked (2026-12-28, 00:45 UTC, their words)
 
-(A tick here means built and joined in on `claude/salad`, not that it's live: DEVELOPMENT_STATUS.md says what is.)
+(Everything ticked here is live from 2.31.537, 28 December 2026.)
 
 "I want:" then the list; the words after a colon are theirs.
 

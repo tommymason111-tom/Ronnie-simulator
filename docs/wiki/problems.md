@@ -170,3 +170,9 @@ Each sheet is squeezed on the graphics chip a lot at a time, about 12 ms each (`
 
 ## `astc`: a few pictures in the pub squeezed too hard (28 Dec 2026, open, the same on 2.31.536)
 `AS=level node run.mjs astc` fails on live too, with the same numbers: one new item's printed label (768x525, 475 corners) has 5.3% of its pixels more than 16 out and 29% in its smaller copies; another item's body (512x512) 3.2% and 26%. Nobody had run it since the new item models came in. Worth a look at that label up close.
+
+## Free Roam after the host leaves: nobody else came in, and nobody had anything to do (28 Dec 2026, fixed in 2.31.537; live had it)
+Two faults. The new host's game never had a list of places to go (`modes.js` `roamActs`: only `startRoam` made it), so the whole squad stood where they were for good: `roamOn` makes it as hosting changes hands, everybody carries on from where they stand, and Lidl's cashiers stay at their tills. And Aidan W, who's only ever put at a place of his own out of sight, held up everybody behind him in the line when there wasn't one: he steps aside now (`latecomers.js` `aside`). `PARTS=host node run.mjs firstgame`. It was put down to a slow GitHub machine at first; it failed here too, in 150 s.
+
+## A test that never finishes on GitHub tells you nothing (28 Dec 2026)
+`newlobby` was cancelled at its time limit in every run of 2.31.537, and hid that the lobby stopped drawing without a signal meter to read (only in the test, which has a stand-in for the connection; made safe). Run it in parts there: `NL=title,back,name,you,view`, `pages`, `room,friends`, `crowd`, `props`, `heads`, `bots,town,roads`, `game,pulled,bring`. "Cancelled" is not a pass. Older than this version: on the smallest phone the town page cuts off LA GRANDE PORTION, and one button there is 41 px high.
