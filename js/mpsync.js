@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
 import { FOODS } from './config.js';
 import { SquadMember, SQUAD } from './squad.js';
-import { isIn, bring, inSight } from './latecomers.js';
+import { isIn, bring, inSight, aFew } from './latecomers.js';
 import { Character, KO_IMPULSE, TALK_RANGE } from './character.js';
 import { sfx } from './audio.js';
 import { emoteInfo } from './emotes.js';
@@ -196,7 +196,7 @@ export class MPSync {
       if (!it.heldBy && !it.ownedHere) { it.vel.set(0, 0, 0); it.resting = true; } it.netSent = false; this.seq = Math.max(this.seq, it.nid || 0); }
     for (const c of this.cast.slice(1)) { c.netDriven = false; c.netTarget = null; c.netBuf = null; c.active = true; if (c.rag && c.rag.mode === 'ragdoll' && c.recover) c.recover(); }
     if (this.tommy) this.tommy.netDriven = false;
-    this.lastChar.clear(); this.fullT = 0; this.snapT = 0;
+    this.lastChar.clear(); this.fullT = 0; this.snapT = 0; director.whoElse();
   }
   // we've handed hosting to someone else: from now on their game is the real one and ours shows it
   becomeGuest() { if (this.director.remote) return; this.becomeClient(); const im = this.director.imposter; if (im && im.becomeGuest) im.becomeGuest(); const ph = this.director.prophunt; if (ph) ph.becomeGuest(); const sd = this.director.snd; if (sd) sd.becomeGuest(); }
@@ -346,8 +346,9 @@ export class MPSync {
       if (!c) { if (id === 'tommy' || !SQUAD[id]) continue;
         // (their model isn't here yet, a first visit on 4G: they're made when it is, and shown once you're looking the other way or they're round a corner, six seconds at most: latecomers.js)
         const due = this.due || (this.due = new Set()); if (!isIn(id)) { due.add(id); bring([id]); continue; }
+        if (this.player.camera && !inSight(this.player.camera, this.room, a[2], a[4])) due.add(id);      // (nor in the picture: put together a few ms a frame, the same way)
         c = new SquadMember(this.scene, this.room, this.physics, id, [a[2], a[4], 0], this.director); c.netDriven = true; c.active = false; this.cast.push(c);
-        if (due.delete(id)) { c.rag.group.visible = false; const t0 = performance.now(), show = () => { if (c.disposed) return; const p = c.rag.root, cam = this.player.camera; if (c.rag.mesh && (performance.now() - t0 > 6000 || !cam || !inSight(cam, this.room, p.x, p.z))) { c.rag.group.visible = true; return; } setTimeout(show, 200); }; show(); } }
+        if (due.delete(id)) { c.rag.turns = aFew(); c.rag.group.visible = false; const t0 = performance.now(), show = () => { if (c.disposed) return; const p = c.rag.root, cam = this.player.camera; if (c.rag.mesh && (performance.now() - t0 > 6000 || !cam || !inSight(cam, this.room, p.x, p.z))) { c.rag.group.visible = true; return; } setTimeout(show, 200); }; show(); } }
       c.netDriven = true;
       const tg = c.netTarget || (c.netTarget = []);
       for (let i = 0; i < c.rag.list.length; i++) { const o = 2 + i * 7; tg[i] = a.slice(o, o + 7); }

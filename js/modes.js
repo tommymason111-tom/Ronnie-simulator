@@ -10,7 +10,7 @@
 // (press a button with your hand, or tap it on a phone).
 import * as THREE from 'three';
 import { SquadMember, SQUAD, wormLen } from './squad.js';
-import { soonest, isIn, Latecomers } from './latecomers.js';
+import { soonest, isIn, inSight, firstLook, Latecomers } from './latecomers.js';
 import { DINER_SEATS } from './levels/restaurant.js';
 import { canvasTex, FONT } from './textures.js';
 import { sfx, playTune, shout, loadSfx, sfxOff } from './audio.js';
@@ -262,17 +262,20 @@ export class Director {
     if (this.remote) squad = [];                   // (multiplayer: the host's game brings the people)
     // (somebody whose model isn't here yet (a first visit, on 4G) comes in when it is, from round a corner: latecomers.js. Never there and not drawn)
     if (id === 'roam' || id === 'everyone') { const later = squad.filter(s => !isIn(s)); if (later.length) { squad = squad.filter(isIn); this.late = new Latecomers(this, later); } }
-    this.roster = squad;
+    // (and of those who are here, only who you'd see as it begins is put together there and then, and in Lidl whoever's working. All fifteen in one go stopped the game for over a second just as it began, 5 s on a slow phone. __castNow: the tests of something else, which want everybody there from the off)
+    const look = (id === 'roam' || id === 'everyone') && squad.length > 3 && !window.__castNow ? firstLook(g.room, g.player.camera) : null, soon = [];      // (free roam's: startRoam says who, once it's known where everybody'll be)
+    if (look && id === 'roam') { const lidl = g.room.name === 'Lidl', staff = (s) => s === 'oliver' || s === 'aidanw'; if (lidl) squad.sort((a, b) => staff(b) - staff(a)); soon.push(...squad.splice(lidl ? 5 : 1)); }
     // spawn spots: the nearest free hang-out spots around Ronnie (not on top of him)
     const head = g.player.head;
     const spots = g.room.tommySpots.filter(s => Math.hypot(s.x - head.x, s.y - head.z) > 1.6)
       .sort((a, b) => Math.hypot(a.x - head.x, a.y - head.z) - Math.hypot(b.x - head.x, b.y - head.z));
-    squad.forEach((sid, i) => {
-      const s = spots[(i + 1) % spots.length];
+    squad = squad.filter((sid, i) => {
+      const s = spots[(i + 1) % spots.length]; if (look && id === 'everyone' && !inSight(look, g.room, s.x, s.y)) { soon.push(sid); (this.late = this.late || new Latecomers(this, [])).keep(sid, s.x, s.y); return false; }
       const c = new SquadMember(g.scene, g.room, g.physics, sid, [s.x, s.y, Math.atan2(head.x - s.x, head.z - s.y)], this);
       this.hook(c);
-      g.cast.push(c);
-    });
+      g.cast.push(c); return true;
+    }); this.roster = squad;
+    if (soon.length) { this.late = this.late || new Latecomers(this, []); this.late.left.unshift(...soon); this.late.soon = soon; }
     if (this.runpub) { this.runpub.cleanup(); this.runpub = null; }
     const SHORT = { snd: 'PLANT IT. DEFUSE IT. NO RESPAWNS', prophunt: 'HIDE AS ANYTHING. FIND THEM ALL', imposter: 'THERE IS AN IMPOSTER AMONG US', imposter2: 'THERE ARE TWO IMPOSTERS AMONG US', runpub: 'SERVE THE PUNTERS', sweep: 'GRAB THE GREEN GLOWS! DODGE OLIVER & AIDAN W', bbq: 'DON\'T LET IAN FEED YOU', classic: 'EAT EVERYTHING', everyone: 'EVERYONE IS HERE', intervention: 'NOBODY CAN STOP YOU', veggie: 'SWAT THE VEG', catch: 'CATCH IT IN YOUR MOUTH', bulkoff: '60 SECONDS', roam: 'HAVE A LOOK ROUND', bulkoff2: 'PLAYER ' + (this.player2 && this.player2.stage === 1 ? 2 : 1), date: 'DON\'T GET CAUGHT' };
     if (id !== 'boss' && id !== 'snd' && id !== 'fives' && id !== 'salad') g.showBanner(m.name, SHORT[id] || 'EAT EVERYTHING');      // (S&D shows it at your team's start: snd.js)      // (the boss fight has its own entrance)
@@ -927,7 +930,14 @@ export class Director {
     this.roamPool = pool;
     this.roamActs = shuffle(acts);
     for (const c of squad) { const a = this.roamActs.find(a => !a.who && !a.seat); if (!a) break; this.takeAct(c, a, true); c.roamT = 8 + Math.random() * 20; }
+    // (who's here but not put together yet: in the picture from where you start, now; anybody else in a moment, in the place that's theirs: latecomers.js)
+    const L = this.late, soon = L && L.soon || []; if (L) L.soon = null; if (soon.length) { const look = firstLook(room, g.player.camera);
+      for (const id of soon) { const a = this.roamActs.find(a => !a.who && !a.seat); if (!a) break; if (!inSight(look, room, a.x, a.z)) { L.keep(id, a.x, a.z, a); continue; }
+        L.left.splice(L.left.indexOf(id), 1); const c = new SquadMember(g.scene, room, g.physics, id, [a.x, a.z, a.yaw || 0], this); this.hook(c); g.cast.push(c); if (this.roster) this.roster.push(id); this.takeAct(c, a, true); c.roamT = 8 + Math.random() * 20; } }
   }
+  // (the host left while their squad was still coming in, a few ms a frame: whoever isn't about yet comes in on the new host's, latecomers.js)
+  whoElse() { if (!/^(roam|everyone)$/.test(this.mode) || !this.running || this.noNpc || this.late) return; const n = this.g.room.big ? 99 : this.mode === 'roam' ? 6 : 5, about = this.cast.length - 1;
+    const more = Object.keys(SQUAD).filter(s => !/^p\d+$/.test(s) && !SQUAD[s].playerOnly && !(this.mp && this.mp.takenChars().has(s)) && !this.cast.some(c => c.id === s)).slice(0, Math.max(0, n - about)); if (more.length) this.late = new Latecomers(this, soonest(more)); }
   takeAct(c, a, now) {
     for (const o of this.roamActs) if (o.who === c) o.who = null;
     if (c.chatWith) { const o = c.chatWith; c.chatWith = null; if (o.chatWith === c) { o.chatWith = null; o.roamT = Math.min(o.roamT, 2 + Math.random() * 3); } }

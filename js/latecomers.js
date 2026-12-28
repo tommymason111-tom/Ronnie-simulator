@@ -55,6 +55,8 @@ export async function folkIn(W, until) {
 
 // ---- can you see somebody stood there? (their head, middle and shins: in the picture, and no wall in the way)
 const _fr = new THREE.Frustum(), _m = new THREE.Matrix4(), _s = new THREE.Sphere(), _eye = new THREE.Vector3(), _p = new THREE.Vector3(), _ray = new THREE.Ray(), _box = new THREE.Box3(), _hit = new THREE.Vector3();
+// (what you'll see as a game begins: from where you start, and a bit to either side)
+export function firstLook(room, cam) { const s = room.start || { x: 0, z: 0, yaw: 0 }, c = new THREE.PerspectiveCamera(Math.min(100, cam.fov * 1.2), Math.max(1, cam.aspect), 0.05, 80); c.position.set(s.x, 1.6, s.z); c.rotation.y = s.yaw || 0; return c; }
 export function inSight(cam, room, x, z) {
   cam.updateMatrixWorld(); cam.getWorldPosition(_eye); _fr.setFromProjectionMatrix(_m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); _s.center.set(x, 0.95, z); _s.radius = 1.25;
   return _fr.intersectsSphere(_s) && !walled(room, _eye, x, z);
@@ -66,9 +68,12 @@ function walled(room, eye, x, z) {
   return true;
 }
 // a frame's drawn after every few ms of work; on a slow device a fifth of what its frames take, or they'd never be done (there, a piece a frame was 16 s a person)
-function aFew() { let since = 0, most = 8; return () => { const t = performance.now(); if (t - since < most) return Promise.resolve(); return new Promise(ok => { let q = false; const go = () => { if (!q) { q = true; since = performance.now(); most = Math.min(120, Math.max(8, (since - t) / 5)); ok(); } }; requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 120); }); }; }
+export function aFew() { let since = 0, most = 8; return () => { const t = performance.now(); if (t - since < most) return Promise.resolve(); return new Promise(ok => { let q = false; const go = () => { if (!q) { q = true; since = performance.now(); most = Math.min(120, Math.max(8, (since - t) / 5)); ok(); } }; requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 120); }); }; }
 export class Latecomers {
-  constructor(d, ids) { this.d = d; this.left = ids.slice(); this.c = null; this.t = 0; }
+  constructor(d, ids) { this.d = d; this.left = ids.slice(); this.c = null; this.t = 0; this.own = new Map(); }
+  // (somebody who's here already, but who you can't see as it begins: put together a few ms a frame like the rest, and there, in the place they'd have been, before you're round the corner)
+  keep(id, x, z, act = null) { if (act) act.who = { late: id }; this.own.set(id, { x, z, act }); }
+  free(id) { const o = this.own.get(id); this.own.delete(id); if (o && o.act && o.act.who && o.act.who.late === id) o.act.who = null; return o; }
   taken(id) { const d = this.d; return !!(d.mp && d.mp.takenChars && d.mp.takenChars().has(id)) || d.cast.some(c => c.id === id); }
   // nobody's looking there, nobody's stood there. (Another player in the room: well away from them, or a wall between: which way they're looking isn't known)
   spot(list, xz) { const g = this.d.g, cam = g.player.camera, me = g.player.head, heads = (Character.crowd ? Character.crowd() : []).filter(h => Math.hypot(h.x - me.x, h.z - me.z) > 0.05);
@@ -76,15 +81,16 @@ export class Latecomers {
     return ok.length ? ok[Math.floor(Math.random() * ok.length)] : null; }
   update(dt) {
     if ((this.t -= dt) > 0) return; this.t = 0.25; const d = this.d, g = d.g; if (!d.running) return;
-    if (!this.c) { this.left = this.left.filter(id => !this.taken(id)); const i = this.left.findIndex(isIn); if (i < 0) return; const id = this.left.splice(i, 1)[0];
+    if (!this.c) { this.left = this.left.filter(id => !this.taken(id) || void this.free(id)); const i = this.left.findIndex(isIn); if (i < 0) return; const id = this.left.splice(i, 1)[0];
       // (their body, well out of the way, a few pieces a frame: rag.turns, ragdoll.js behind)
       const c = this.c = new SquadMember(g.scene, g.room, g.physics, id, [0, -60, 0], d); c.rag.turns = aFew(); c.rag.group.visible = false; return; }
     const c = this.c; if (c.disposed || this.taken(c.id)) { this.drop(); return; } if (!c.rag.mesh) return;
+    { const o = this.free(c.id); if (o && this.spot([o], o => [o.x, o.z])) { this.arrive(c, o.x, o.z); if (o.act && d.roamActs && d.roamActs.includes(o.act)) { d.takeAct(c, o.act, true); c.roamT = 8 + Math.random() * 20; } return; } }
     if (d.mode === 'roam' && c.stayPut) { const a = this.spot((d.roamActs || []).filter(a => !a.who && !a.temp && !a.seat), a => [a.x, a.z]); if (!a) return; this.arrive(c, a.x, a.z); d.takeAct(c, a, true); c.roamT = 1e9; return; }      // (Aidan W's knee: he's just there when you come round the corner)
     const s = this.spot(d.mode === 'roam' && d.roamPool ? d.roamPool : g.room.tommySpots, s => [s.x, s.y]); if (!s) return; this.arrive(c, s.x, s.y);
     if (d.mode === 'roam' && d.roamActs) { const free = d.roamActs.filter(a => !a.who && !a.temp); c.state = 'idle'; if (free.length) d.takeAct(c, free[Math.floor(Math.random() * free.length)], false); c.roamT = 8 + Math.random() * 20; }
   }
   arrive(c, x, z) { const d = this.d; this.c = null; c.rag.placeAt(x, z, Math.random() * 6.28); c.rag.group.visible = true; d.hook(c); d.cast.push(c); if (d.roster) d.roster.push(c.id); }
-  drop() { if (this.c) { try { this.c.dispose(); } catch (e) {} } this.c = null; }
+  drop() { if (this.c) { this.free(this.c.id); try { this.c.dispose(); } catch (e) {} } this.c = null; }
   dispose() { this.left = []; this.drop(); }
 }

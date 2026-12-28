@@ -42,8 +42,10 @@ const settle = async (m) => { let s = await m.settled(); for (let k = 0; k < 4; 
 const bodies = (p) => p.evaluate(() => RS.bodySpace.chars().size);
 
 async function load(C, b, host) {
-  const p = await testRoom(b, host, 1), m = await meter(b, p); m.watch(); await m.mark(); await m.churnStart();
-  await pickGame(p, PLACE, MODE); await tapIn(p); log('in the game'); await slowDraw(p); const ch = await m.churnStop(); await built(1)(p); const w = await m.window(), n = await bodies(p); await m.stop(); const s = await settle(m);
+  const p = await testRoom(b, host, 1, (p) => p.addInitScript(() => { window.__castNow = false; })), m = await meter(b, p); m.watch(); await m.mark(); await m.churnStart();
+  await pickGame(p, PLACE, MODE); await tapIn(p); log('in the game'); await slowDraw(p); const ch = await m.churnStop();
+  // (the squad comes in as it does for a player, a few ms a frame after the game's begun: everybody in before anything's added up)
+  await p.evaluate(async () => { const D = RS.director, t0 = performance.now(), L = () => D.late && (D.late.left.length || D.late.c); while (L() && performance.now() - t0 < 60000) { RS.sim(0.3, 1 / 30); await new Promise(r => setTimeout(r, 30)); } }); await built(1)(p); const w = await m.window(), n = await bodies(p); await m.stop(); const s = await settle(m);
   for (const [k, v] of Object.entries(w.steps)) log(`step ${k}: tab ${MiB(v.tab)}MB, held ${MB(v.est)}MB (arrays ${MB(v.ab)}, js ${MB(v.js)}, gpu ${MB(v.gpu)}, canvas ${MB(v.cv)})`);
   log(`LOAD ${PLACE}/${MODE}: tab peak ${MiB(w.tab)}MB, held peak ${parts(w.peak)}, throwaway ${(ch.bytes / 1e9).toFixed(1)}GB (${ch.top})`);
   log(`SETTLED, ${n} bodies: held ${MB(s.est)}MB (js ${MB(s.js)}, dom ${MB(s.emb)}, arrays ${MB(s.ab)}, textures ${MB(s.tex)}, shapes ${MB(s.buf)}, canvas ${MB(s.cv)}, pics ${MB(s.bm)}, sound ${MB(s.au)}), tab ${MiB(s.anon)}MB`);
