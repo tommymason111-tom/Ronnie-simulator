@@ -8,7 +8,7 @@ The owner: "Name 50 ways to improve the game, group them and send them in a way 
 
 ## What they picked (2026-12-28, 00:45 UTC, their words)
 
-(Everything ticked here is live from 2.31.537, 28 December 2026.)
+(Everything ticked here is live: from 2.31.537, 28 December 2026, and trolley racing from 2.31.538.)
 
 "I want:" then the list; the words after a colon are theirs.
 
@@ -21,7 +21,7 @@ The owner: "Name 50 ways to improve the game, group them and send them in a way 
 - [ ] 22. Change their clothes: "But give a list of outfits first before making them" (**nothing made until they've picked from the list**)
   - The list: https://claude.ai/artifact/L99dM3RdnL1hnjqoqW9omV (two tabs: 8 each, 128 in all, and the first 40; the owner, 28 Dec: "For outfits I want 8 ideas per person I mean not the same for everyone, but add these 40 after in a separate tab on the document"; slug `9b00e6ab-e094-485a-a169-8c4bad72841c`, collection `picks`). They say "outfits done" when they've picked.
 - [x] 24. Floppy falls
-- [ ] 26. Trolley racing
+- [x] 26. Trolley racing (2.31.538)
 - [x] 36. ROCKET LEAGUE practice
 - [x] 38. ROCKET LEAGUE leaderboard: "Yes and save to the specific persons username/account too, do the same for 5 a side too" (built and tested here; the server update itself is asked about when it's ready)
 - [x] 40. Design your kit

@@ -2,7 +2,7 @@
 
 Where things are NOW, kept short by the chief-of-staff session (agents report to it, they don't edit this). What came before: `docs/wiki/status-to-2026-12-27.md`. The owner's calls: `docs/wiki/decisions.md`. Finding code: `docs/modes/README.md`.
 
-**Last updated:** 2026-12-28. **Live:** 2.31.537, `1ced070ef`, 28 December 17:06 UTC (before it: 2.31.536, `b9eb221c1`), on `claude/ronnie-webxr-quest-x7q4x5` (always check with `git ls-remote`: the local copy of that branch's name is stale). The game: https://tommymason111-tom.github.io/Ronnie-simulator/ . Release branch: `claude/salad`. Game server: last updated 2026-12-28, 15:31 UTC (GUN GAME's boards).
+**Last updated:** 2026-12-28. **Live:** 2.31.538 (before it: 2.31.537, `1ced070ef`), on `claude/ronnie-webxr-quest-x7q4x5` (always check with `git ls-remote`: the local copy of that branch's name is stale). The game: https://tommymason111-tom.github.io/Ronnie-simulator/ . Release branch: `claude/salad`. Game server: last updated 2026-12-28, 15:31 UTC (GUN GAME's boards).
 
 ## Being built (picked by the owner on 28 December, word for word in `docs/wiki/requests-2026-12-28-ideas.md`)
 | What | Branch | State |
@@ -16,7 +16,7 @@ Where things are NOW, kept short by the chief-of-staff session (agents report to
 | SEARCH & DESTROY: winning kill replay, gun game | `claude/salad` | built and joined in. GUN GAME's boards: the server's half is up (2026-12-28, 15:31 UTC) |
 | Update notes in a file of their own (98 KB less before the menu), these short pages, the release scripts | `claude/salad` | done, goes out with the next update |
 
-Everything in the table went out in 2.31.537. Trolley racing: `claude/trolleys`, built, tested here and joined with 2.31.537; goes in the next update (the last of the picks but the outfits). Splitting `js/main.js` (346 KB) waits till the running branches are in.
+Everything in the table went out in 2.31.537. Trolley racing went out in 2.31.538 (the last of the picks but the outfits). Small faults seen on the way, not fixed: 5-A-SIDE's team page in a room, a note covers the top of a player's card for its few seconds, and on a phone 320 wide the mic sits on the edge of BACK. Splitting `js/main.js` (346 KB) waits till the running branches are in.
 
 ## Waiting on the owner
 - Outfits: which ones from https://claude.ai/artifact/L99dM3RdnL1hnjqoqW9omV (they say "outfits done"). Make none before that.
