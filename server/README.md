@@ -69,6 +69,9 @@ while the game is open (online = heard from in the last 45s). Only friends see y
 online, once per 30s each; someone you blocked can't find, ask or invite you; every address and player is rate-limited and bodies
 are capped (1.5KB, 4KB for the trophies, 30KB for a photo). Tests: `tests/friends.test.mjs`, `tests/username.test.mjs`.
 
+**The 5-A-SIDE kit (in the code, NOT deployed yet):** `{ a: 'kit', kit?, at? }` keeps your team's kit with your username: seven small values, checked, the newest change kept and
+sent back, 60 an hour. The heartbeat says `kit: 1`; until it does the game keeps the kit on the phone only and never asks (`js/fives/teamkit.js` `sync`). Tests: `tests/friends.test.mjs`.
+
 ## Mode locks (`/locks`)
 
 `GET /locks` returns `{"locked":[...]}`, the games locked for everyone (the game's `js/menu.js` `RSLocks` reads it, and falls
