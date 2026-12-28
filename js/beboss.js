@@ -96,8 +96,10 @@ class Helper {
   }
   hit(from) {
     if (this.safe > 0 || this.out > 0 || this.c.down || this.be.B.over) return false;
-    this.hp--; this.stats.kd++; this.safe = SAFE; this.held = null; this.thrT = 0; const c = this.c; c.knockOut('hit');
-    if (c.rag.hit && c.rag.parts && c.rag.parts.chest) c.rag.hit(c.rag.parts.chest, c.pos, new THREE.Vector3(this.x - from.x, 0, this.z - from.z).normalize().multiplyScalar(7).setY(3));
+    this.hp--; this.stats.kd++; this.safe = SAFE; this.held = null; this.thrT = 0; const c = this.c;
+    // (js/falls.js: the ripple takes their legs from under them, the giant itself sends them flying)
+    const hit = { part: from && from.kind === 'wave' ? 'uLeg' + (this.x > 0 ? 'L' : 'R') : 'chest', x: this.x - from.x, z: this.z - from.z, k: from === this.be.B ? 1.9 : from && from.kind ? 1.4 : 1.1 };
+    if (c.floored) c.floored('hit', hit); else c.knockOut('hit');
     if (this.hp <= 0) { this.hp = 0; this.out = OUT; } this.be.felled(this.id, this.stats.name, this.out > 0); return true;
   }
   tick(dt) {

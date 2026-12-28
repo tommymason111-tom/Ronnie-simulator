@@ -1248,8 +1248,7 @@ export class SquadMember extends Character {
         r.pose.chest.setFromAxisAngle(_v.set(1, 0, 0), 0.45);
         if (d < 0.55) {
           g.tackled(this);
-          this.knockOut('bounced');
-          this.rag.shove(-_v2.x * 3.5, 2.2, -_v2.z * 3.5);
+          this.floored('bounced', { part: 'chest', x: -_v2.x, z: -_v2.z, k: 1.5 });      // (off his feet: js/falls.js)
           this.onEvent && this.onEvent('acted', this);
         } else if (this.stateT > 5) done();
         break;

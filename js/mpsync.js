@@ -13,6 +13,7 @@ import { FOODS } from './config.js';
 import { SquadMember, SQUAD } from './squad.js';
 import { isIn, bring, inSight } from './latecomers.js';
 import { Character, KO_IMPULSE, TALK_RANGE } from './character.js';
+import { fallSend, fallSent } from './falls.js';      // (how somebody goes down, the same on every phone)
 import { sfx } from './audio.js';
 import { emoteInfo } from './emotes.js';
 import { voiceLine } from './voices.js';
@@ -165,7 +166,7 @@ export class MPSync {
   }
   on_hitc(m) {
     if (!this.host) return; const c = this.cast.find(x => x.id === m.id); if (!c || c.disposed) return;
-    const part = c.rag.parts[m.part] || c.rag.parts.chest, p = new THREE.Vector3(...m.p), v = new THREE.Vector3(...m.v);
+    const part = c.rag.parts[m.part] || c.rag.parts.chest, p = new THREE.Vector3(...m.p), v = new THREE.Vector3(...m.v).clampLength(0, 120);      // (as hard as anything here throws, and no harder)
     if (m.kind === 'slap') { c.slapCool = 0; c.slap(part, p, v); }
     else if (performance.now() - (c.mpHitAt || 0) > 400) c.hitBy(part, p, v, !!m.veg);   // (unless the food they threw already hit them here)
   }
@@ -463,17 +464,20 @@ export class MPSync {
     // (in their grace after a hit (their pose says so, player.js hurtByPlayer): it goes straight through them)
     if (p.pose && p.pose.gd) { sfx('whoosh', at, 0.7); this.words.show('WHIFF!', at.clone().add({ x: 0, y: 0.25, z: 0 }), '#cfd8dc', 0.16, 0.9); return; }
     // (sent to everyone: the one who got hit falls over on their own screen, everyone else sees them go flying)
-    this.net.send({ t: 'punch', side: vel.side || 'R', target: p.id, v: [q2(vel.x), q2(vel.z)], s: q2(vel.length()), at: [q2(at.x), q2(at.y), q2(at.z)] });
+    // (b: where on them it landed, how high, which side, and the way they faced (js/falls.js): they're a step further on on somebody else's
+    // phone, so it can't be worked out again there. The same rounded numbers are used here: the same fall)
+    const s = q2(vel.length()), v = new THREE.Vector3(q2(vel.x), 0, q2(vel.z)), rag = p.avatar && p.avatar.c && p.avatar.c.rag, b = rag && rag.parts ? fallSend(rag, { at, x: v.x, z: v.z }) : undefined;
+    this.net.send({ t: 'punch', side: vel.side || 'R', target: p.id, v: [v.x, v.z], s, at: [q2(at.x), q2(at.y), q2(at.z)], b });
     sfx('punch', at, 1); this.sfxOut('thwack', at, 1); this.words.show(vel.length() > 3.5 ? 'KAPOW!' : 'POW!', at.clone().add({ x: 0, y: 0.25, z: 0 }), '#ff5a36', 0.2, 1);
-    this.knockAvatar(p, vel, vel.length(), at); if (vel.length() > 3.2) rival(this.net, p.id, 'ko');
+    this.knockAvatar(p, v, s, at, fallSent(b)); if (vel.length() > 3.2) rival(this.net, p.id, 'ko');
   }
-  knockAvatar(p, v, s, at) { const av = p && p.avatar; if (!av) return; if (av.knock) av.knock(v, s, at); else av.flinch && av.flinch(v); }
+  knockAvatar(p, v, s, at, b = null) { const av = p && p.avatar; if (!av) return; if (av.knock) av.knock(v, s, at, b); else av.flinch && av.flinch(v); }
   on_punch(m, from) {
     if (!roomNum('pvp')) return;
     const v = new THREE.Vector3(m.v[0] || 0, 0, m.v[1] || 0);
     if (from && from.avatar && from.avatar.swing) from.avatar.swing(m.side || 'R', 'punch');          // the puncher throws the punch
     if (m.target && m.target !== this.net.id) { const tp = this.net.players.get(m.target); if (tp && tp.pose && tp.pose.gd) return;      // (in their grace: they don't go over)
-      this.knockAvatar(this.net.players.get(m.target), v, m.s || 3, m.at && new THREE.Vector3(...m.at)); return; }
+      this.knockAvatar(this.net.players.get(m.target), v, Math.min(10, Math.abs(m.s || 3)), m.at && new THREE.Vector3(...m.at), fallSent(m.b)); return; }
     const P = this.player, s = m.s || 3, d = { x: m.v[0] || 0, z: m.v[1] || 0 };
     if (P.guarded) return;      // (in your grace after the last hit: it can't touch you)
     if (P.hurtByPlayer) P.hurtByPlayer();

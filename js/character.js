@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { nearBlockers, NEAR_SAFE } from './perf.js';
 import { Ragdoll } from './ragdoll.js';
+import { fell, hardness, thrown } from './falls.js';      // (how they go down: by where they're hit, which way and how hard)
 import { Loco, anim2Wanted } from './tommyanim.js';
 import { Gait, netFeet } from './gait.js';
 import { canvasTex, roundRect, blobTex } from './textures.js';
@@ -332,7 +333,7 @@ export class Character {
     const mag = impulse.length();
     if (this.rag.mode === 'ragdoll') { this.rag.hit(part, point, impulse); return 'wobble'; }
     const ko = KO_IMPULSE * this.koMul;
-    if (mag >= ko || part.name === 'head' && mag >= ko * 0.6) { this.knockOut(isVeg ? 'vegHit' : 'hit'); this.rag.hit(part, point, impulse); return 'ko'; }
+    if (mag >= ko || part.name === 'head' && mag >= ko * 0.6) { this.floored(isVeg ? 'vegHit' : 'hit', { part: part.name, at: point, x: impulse.x, z: impulse.z, k: thrown(mag / ko) }); return 'ko'; }
     this.flinch(impulse, part.name === 'head' ? 1 : 0.6);
     if (!this.down && this.speakT <= 0.5 && Math.random() < 0.5) this.say(isVeg && this.banks.vegHit ? 'vegHit' : 'hit');
     return 'wobble';
@@ -346,12 +347,14 @@ export class Character {
     _v2.copy(handVel).multiplyScalar(2.2); _v2.y += speed * 0.4;
     if (this.state === 'clinging') { this.rag.hit(part, point, _v2); this.letGo(true); return 'ko'; }
     if (this.rag.mode === 'ragdoll') { this.rag.hit(part, point, _v2); return 'slap'; }
-    if (speed > 3.2 * this.koMul && !this.down) { this.knockOut('slap'); this.rag.hit(part, point, _v2); return 'ko'; }
+    if (speed > 3.2 * this.koMul && !this.down) { this.floored('slap', { part: part.name, at: point, x: handVel.x, z: handVel.z, k: hardness(speed, 3.1 * this.koMul, 7.5 * this.koMul) }); return 'ko'; }
     this.flinch(_v2, part.name === 'head' ? 1 : 0.7);
     if (!this.down && speed > 1.5 && this.speakT <= 0.5) this.say(this.banks.slap ? 'slap' : 'hit', 4);
     return 'slap';
   }
 
+  // knocked out BY something: how they go down is by where it hit them, which way it pushed and how hard (js/falls.js, one place for every game)
+  floored(line, hit) { this.knockOut(line); return fell(this.rag, hit); }
   knockOut(line = 'hit') {
     if (!this.banks[line] && !(this.cfg.globalBanks && BANKS[line])) line = 'hit';
     this.hits++;
