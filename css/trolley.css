@@ -10,7 +10,9 @@
 @media (max-width: 345px) { #fv.tr .tr-top { gap: 0 7px; padding: 0 8px; } #fv.tr .pl { min-width: 62px; } #fv.tr .pl b { font-size: 26px; } #fv.tr .tr-top time { font-size: 15px; } #fv.tr .lp b { font-size: 15px; } }
 /* the words: beside the map, one line and a small one */
 #fv.tr .fv-msg { left: calc(112px + var(--sl)); right: calc(12px + var(--sr)); top: calc(70px + var(--st)); text-align: left; } #fv.tr .fv-msg b { font-size: min(25px, calc((100vw - 140px) / (var(--n, 8) * .74))); } #fv.tr .fv-msg small { font-size: 13.5px; }
-/* (in a room the words start under CHAT and VOICE, which hang down from PAUSE on an upright phone) */
+/* (in a room, on an upright phone, CHAT and VOICE are along the top with PAUSE: everything's a row further down) */
+body.mpon #fv.tr:not(.wide) .tr-top { top: calc(70px + var(--st)); width: min(calc(100vw - 20px), 330px); } body.mpon #fv.tr:not(.wide) .tr-map { top: calc(122px + var(--st)); } body.mpon #fv.tr:not(.wide) .fv-msg { top: calc(126px + var(--st)); }
+@media (max-width: 345px) { #fv.tr .tr-map { zoom: .8; top: calc((64px + var(--st)) / .8); } body.mpon #fv.tr:not(.wide) .tr-map { top: calc((122px + var(--st)) / .8); } }
 #fv.tr.wide .fv-msg { left: 32%; right: 32%; top: calc(12px + var(--st)); text-align: center; } #fv.tr.wide .tr-top { width: 290px; left: calc(10px + var(--sl)); transform: none; } #fv.tr.wide.low .tr-top { width: 262px; } #fv.tr.wide.low .fv-msg { left: 290px; right: 200px; } #fv.tr.wide.low .fv-msg b { font-size: min(24px, calc((100vw - 500px) / (var(--n, 8) * .74))); }
 /* the thumb's corner: SLIDE, the food over it, VIEW in the corner between */
 #fv.tr .fv-btns { width: calc(var(--u) * 2.75 + 8px); height: calc(var(--u) * 2.35 + 8px); } #fv.tr .fv-b { --sz: calc(var(--u) * .8); width: var(--sz); height: var(--sz); }

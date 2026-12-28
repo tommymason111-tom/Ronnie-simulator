@@ -113,13 +113,13 @@ export class Race {
   // ---------------------------------------------------------------- how far round they are. It only ever goes by what's near where they last were, so there's no way to skip any of it
   track(c) {
     const s0 = ((c.p % LAP) + LAP) % LAP, A = along(c.x, c.z, s0); let d = A.s - s0; if (d > LAP / 2) d -= LAP; if (d < -LAP / 2) d += LAP; const p0 = c.p; c.p += clamp(d, -0.6, 0.6); c.off = A.off; c.which = A.which;
-    if (!c.fin && c.p >= (c.lap + 1) * LAP) { const u = clamp(((c.lap + 1) * LAP - p0) / max(1e-6, c.p - p0), 0, 1), at = this.t - DT + u * DT, q = at - c.lapAt; c.lapAt = at; c.lap++; if (!c.best || q < c.best) c.best = q; if (c.lap >= this.laps) this.finish(c, at); else this.ev('lap', { slot: c.slot, lap: c.lap, v: q }); }
+    if (!c.fin && c.p >= (c.lap + 1) * LAP) { const u = clamp(((c.lap + 1) * LAP - p0) / max(1e-6, c.p - p0), 0, 1), at = this.t - DT + u * DT, q = round((at - c.lapAt) * 100) / 100; c.lapAt = at; c.lap++; if (!c.best || q < c.best) c.best = q; if (c.lap >= this.laps) this.finish(c, at); else this.ev('lap', { slot: c.slot, lap: c.lap, v: q }); }
     const P = A.which ? null : MAIN.pts[A.i], f = P ? sin(c.a) * P.tx + cos(c.a) * P.tz : 1; c.wrong = f < -0.35 && c.vx * (P ? P.tx : 0) + c.vz * (P ? P.tz : 0) < -1 ? c.wrong + DT : 0;
     // (going nowhere with the pedal down: put back on the line, facing the right way)
     if (!c.fin && this.phase === 'run' && abs(c.gas) > 0.3 && !c.sp && !this.ghost) { c.stuck += DT; if (abs(c.p - c.was) > 1) { c.stuck = 0; c.was = c.p; } else if (c.stuck > (c.level === null ? 4.5 : 3.5)) this.help(c); } else if (c.stuck) { c.stuck = max(0, c.stuck - DT); }
   }
   help(c) { const q = pointAt(((c.p % LAP) + LAP) % LAP + 0.5); c.x = q.x; c.z = q.z; c.a = atan2(q.tx, q.tz); c.vx = c.vz = c.w = 0; c.sl = 0; c.gh = 1.6; c.stuck = 0; c.was = c.p; if (c.m) c.m.path = null; this.ev('help', { slot: c.slot }); }
-  finish(c, at) { if (this.ghost) return; c.end = at; const L = this.cars.filter(q => q && q.fin); c.fin = L.length + 1; for (const q of L) if (q.end > at) { c.fin = min(c.fin, q.fin); q.fin++; } this.done = L.length + 1; if (!this.first) this.first = this.t; c.place = c.fin; this.ev('finish', { slot: c.slot, place: c.fin, v: at }); }
+  finish(c, at) { if (this.ghost) return; at = c.end = round(at * 100) / 100; const L = this.cars.filter(q => q && q.fin); c.fin = L.length + 1; for (const q of L) if (q.end > at) { c.fin = min(c.fin, q.fin); q.fin++; } this.done = L.length + 1; if (!this.first) this.first = this.t; c.place = c.fin; this.ev('finish', { slot: c.slot, place: c.fin, v: at }); }
   rank() { const L = this.cars.filter(Boolean).sort((a, b) => (a.fin && b.fin ? a.fin - b.fin : a.fin ? -1 : b.fin ? 1 : b.p - a.p)); L.forEach((c, i) => { if (c.place !== i + 1) { const was = c.place; c.place = i + 1; if (this.phase === 'run' && !c.fin) this.ev('place', { slot: c.slot, place: i + 1, was }); } }); }
   // it's over once everybody who's really playing is home (or it's gone on long enough): whoever's still out is given the time they were on for
   ends() {
@@ -150,5 +150,5 @@ export class Race {
 const VER = 1, PHASES = ['count', 'run', 'done'], ceil2 = (n) => (n + 1) >> 1, ceil8 = (n) => (n + 7) >> 3, UNDER = [], MOP = { g: 1.1, t: 0.5 }, SPROUT_ = { g: 1.6, t: 0.65 }, HARD = (x, z) => { for (const s of near(x, z)) if (into(s, x, z, 0.2)) return true; return false; };
 const near_ = (x, z) => { let b = 0, d = 1e9; MAIN.pts.forEach((p, i) => { const e = (p.x - x) * (p.x - x) + (p.z - z) * (p.z - z); if (e < d) { d = e; b = i; } }); return b * LAP / N; };
 // the time as it's said: 1:42.35
-export const clock = (t) => { t = max(0, t || 0); const m = floor(t / 60), s = t - m * 60; return `${m}:${s < 10 ? '0' : ''}${(floor(s * 100) / 100).toFixed(2)}`; };
+export const clock = (t) => { t = max(0, t || 0); const h = floor(t * 100 + 1e-4), m = floor(h / 6000), s = (h - m * 6000) / 100; return `${m}:${s < 10 ? '0' : ''}${s.toFixed(2)}`; };
 export const nth = (n) => n + (n % 100 > 10 && n % 100 < 14 ? 'TH' : ['TH', 'ST', 'ND', 'RD'][n % 10] || 'TH');
