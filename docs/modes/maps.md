@@ -11,6 +11,7 @@
 **The owner's calls.** Everything there at once: 2.5 seconds at the most, and the aim now is 1. Nothing pops in where you can see it. No visible loss of quality for speed, ever: not resolution, detail or distance. Matching before and after pictures for anything that changes what's drawn. Fix 4 (garden shadows) needs its own OK. Real brands and public places on signs are fine; no street names, house numbers or real number plates.
 
 **Traps**
+- A map's signs can't be made ahead and downloaded: nine tenths have words on them in the phone's own letters. The phone keeps its own (`js/keptsheets.js`), so nothing on a sign may be up to chance (`Math.random()` in its drawing).
 - Never judge speed by FPS here: count draws, triangles, MB and what's fetched.
 - On 4G it's the ORDER things are asked for that's slow. Everything asked for at once shares the line.
 - A list at the top of a file outlives the game, and so does everything in it. So does the `Director`.

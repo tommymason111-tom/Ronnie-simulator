@@ -19,7 +19,7 @@
 import * as THREE from 'three';
 import { breath, dear } from './breath.js';
 import { settled } from './drawturns.js';
-import { keeping, keptSheet, keepSheet } from './keptsheets.js';
+import { keeping, keptSheet, keepSheet, spare } from './keptsheets.js';
 
 // the steps an end colour can take: the nearest one to each of 0..255 (its code, and what it's drawn as), as the ASTC specification
 // unpacks them (C.2.13): 192 of them (a trit and six bits), 40 (a quint and three bits) where a block has two pairs of ends, or 48 (a trit
@@ -301,7 +301,7 @@ const mipsOf = (buf, sizes) => sizes.map(([W, H, at]) => ({ data: new Uint8Array
 function* blocks(renderer, k, kind, t, w, h, levels, most = null, wait = false) {
   const gl = renderer.getContext(), B = k.base, src = renderer.properties.get(t).__webglTexture; if (!src) return null;
   const { sizes, total } = sizesOf(w, h, levels), free = !B.busy && !wait, P = wait ? { out: null, W: 0, H: 0 } : B; let buf;      // (P: where they're drawn)
-  if (free) { B.busy = true; if (!B.buf || B.buf.byteLength < total) B.buf = new ArrayBuffer(total); buf = B.buf; } else buf = new ArrayBuffer(total);      // (one lot of memory, used for every one: unless another's half way through, stopped for a breath (somebody's skin, come in the middle of the signs), which it'd write over, or it's a test card, which waits for the chip in between)
+  if (free) { B.busy = true; if (!B.buf || B.buf.byteLength < total) { B.buf = spare(); if (!B.buf || B.buf.byteLength < total) B.buf = new ArrayBuffer(total); } buf = B.buf; } else buf = new ArrayBuffer(total);      // (one lot of memory, used for every one: unless another's half way through, stopped for a breath (somebody's skin, come in the middle of the signs), which it'd write over, or it's a test card, which waits for the chip in between)
   try {
   const bw = (w + 3) >> 2, bh = (h + 3) >> 2, KS = k.under ? [k.under, k] : [k];      // (see-through: the solid pass, then its own over it)
   const ready = () => { while (gl.getError() !== gl.NO_ERROR && !gl.isContextLost()); gl.activeTexture(gl.TEXTURE0);
@@ -378,18 +378,18 @@ export async function squeeze(renderer, t) {
   try { const w = t.image.width, h = t.image.height, n = levelsOf(t, w, h), { sizes, total } = sizesOf(w, h, n); if (baseOf(renderer).by.get(FRAG) === false || !canASTC(renderer.getContext())) return null;
     renderer.initTexture(t); await settled(renderer, 12000);
     // (this very sheet, squeezed here before? js/keptsheets.js)
-    const name = !MADE.quick && keeping() ? await nameOf(renderer, t, w, h, n) : null, had = name && await keptSheet(name, total); if (had) { z = asNew(renderer, t, 'sign', w, h, mipsOf(had, sizes)); if (z) MADE.kept++; }
+    const name = !MADE.quick && keeping() ? await nameOf(renderer, t, w, h, n) : null, had = name && await keptSheet(name, total); if (had) { z = asNew(renderer, t, 'sign', w, h, mipsOf(had, sizes)); spare(had); if (z) MADE.kept++; }
     if (!z) { await early(renderer, ['sign']); const k = await makeKit(renderer, 'sign'); if (!k) return null;
       const g = blocks(renderer, k, 'sign', t, w, h, n, () => most); let r, a = performance.now(); const from = a;
       while (!(r = g.next()).done) { most = Math.max(LEAST, nextLot(most, performance.now() - a, dear())); await breath(); a = performance.now(); }
       const buf = r.value && r.value[0].data.buffer; z = asNew(renderer, t, 'sign', w, h, r.value);
-      if (z && name) { if (performance.now() - from < WORTH) MADE.quick = true; else if (keepSheet(name, buf, total) && k.base.buf === buf) k.base.buf = null; } } } catch (e) { console.warn('astc', e); }
+      if (z && name) { if (performance.now() - from < WORTH * total / 1e6) MADE.quick = true; else if (keepSheet(name, buf, total) && k.base.buf === buf) k.base.buf = null; } } } catch (e) { console.warn('astc', e); }
   if (z) { globalThis.__squeezed && globalThis.__squeezed(renderer, t, z);      // (tests/astc.test.mjs: the two of them side by side)
     const w = t.image.width, h = t.image.height; t.dispose(); const ms = performance.now() - t0; MADE.n++; MADE.ms += ms; let n = 0; for (let i = levelsOf(t, w, h) - 1; i >= 0; i--) n += blocksOf(Math.max(1, w >> i), Math.max(1, h >> i)); note('sign', n, ms); MADE.by.sign.n++; } return z;
 }
 export const MADE = { n: 0, kept: 0, ms: 0, card: -1, clear: -1, bumps: -1, by: {}, waits: [] };      // (how many sheets, how many of them were kept from before, how long they took, the test cards' worst pixel; and by kind: how many, their blocks, how long, the longest go without a breath: tests)
-// (ms: a chip that squeezes a sheet quicker than this is left to it: naming one and reading it back takes about as long)
-const WORTH = 60, canASTC = (gl) => { const x = gl.getExtension('WEBGL_compressed_texture_astc'); return !!x && (!x.getSupportedProfiles || x.getSupportedProfiles().includes('ldr')); };
+// (ms for each MB of blocks, a full sheet's six: a chip that squeezes one quicker than this is left to it, as naming one and reading it back takes about as long)
+const WORTH = 10, canASTC = (gl) => { const x = gl.getExtension('WEBGL_compressed_texture_astc'); return !!x && (!x.getSupportedProfiles || x.getSupportedProfiles().includes('ldr')); };
 let how = ''; const stir = (h, v) => { h = Math.imul(h ^ v, 0x9e3779b1); return h ^ (h >>> 15); };
 // what a sheet that's on the chip is called: how it's squeezed, its size, and all that's on it. null: it can't be told
 async function nameOf(renderer, t, w, h, levels) {
