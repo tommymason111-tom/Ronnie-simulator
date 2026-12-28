@@ -34,6 +34,8 @@ async function page(C, b) {
   await F(() => { window.__partsMore = ['.kn input', '.kn button', '.kv', '.kt button', '.kg button', '.kl', '.flat svg']; });
   await tap('kit'); C.ok(await F(() => RS.director.fives.hud.scr === 'kit'), 'KIT doesn\'t open the page');
   C.ok(await p.waitForFunction(() => { const k = RS.director.fives.kp; return k && k.mirror.ready; }, null, { timeout: 30000 }).then(() => true, () => false), 'nobody ever puts the kit on');
+  // (with the room's words at the bottom, the longer ones)
+  await F(async () => { document.querySelector('#fv .s-kit .ft p').textContent = (await import('/js/fives/kitpage.js')).NOTE.room; });
   for (const [w, h] of SIZES) { await p.setViewportSize({ width: w, height: h }); await p.waitForFunction(([w, h]) => innerWidth === w && document.getElementById('fv').classList.contains('wide') === w > h, [w, h]); await sleep(300);
     for (const t of ['c0', 'p', 'b']) { await tap('ktab:' + t); await sleep(120); const L = await F('(' + PARTS.toString() + ')()'); C.ok(!L.length, `${w}x${h} ${t}: ${L.slice(0, 4).join(' | ')}`); if (SHOTS && t !== 'p') await p.screenshot({ path: `${SHOTS}/kit_${w}x${h}_${t}.png` }); } }
   await p.setViewportSize({ width: 390, height: 844 }); await sleep(200);
@@ -58,7 +60,7 @@ async function match(C, b) {
   await p.addInitScript((k) => localStorage.setItem('rs_fkit', k), JSON.stringify({ v: 1, k: TK.pack(LONG), at: 1 })); await startGame(p, { place: 'cage', mode: 'fives' }); for (const s of LIB) await p.addScriptTag({ content: s });
   // (the computer's in the very same colours: they've to change)
   await F((k) => { const f = RS.director.fives; f.foe = k; f.draw(); }, ALSO); const size = async (w, h) => { await p.setViewportSize({ width: w, height: h }); await p.waitForFunction(([w, h]) => innerWidth === w && document.getElementById('fv').classList.contains('wide') === w > h, [w, h]); await sleep(260); };
-  const look = async (n, again) => { for (const [w, h] of SIZES) { await size(w, h); if (again) await F(again); await sleep(n === 'line' || n === 'full' ? 1300 : 250); const L = await F('(' + PARTS.toString() + ')()'); C.ok(!L.length, `${n} ${w}x${h}: ${L.slice(0, 4).join(' | ')}`); if (SHOTS) await p.screenshot({ path: `${SHOTS}/kitm_${n}_${w}x${h}.png` }); } };
+  const look = async (n, again) => { for (const [w, h] of SIZES) { await size(w, h); if (again) await F(again); await sleep(n === 'line' || n.startsWith('full') ? 1300 : 250); const L = await F('(' + PARTS.toString() + ')()'); C.ok(!L.length, `${n} ${w}x${h}: ${L.slice(0, 4).join(' | ')}`); if (SHOTS) await p.screenshot({ path: `${SHOTS}/kitm_${n}_${w}x${h}.png` }); } };
   await look('pick'); await F(() => { const f = RS.director.fives; f.kick_ = f.kickOff; f.kickOff = () => {}; f.act('kick'); }); await sleep(300); await look('line');
   await F(() => { const f = RS.director.fives; f.kickOff = f.kick_; }); C.ok(await p.waitForFunction(() => { const f = RS.director.fives; return f.state === 'match' && f.view && f.view.kit.on.length === 10; }, null, { timeout: 45000 }).then(() => true, () => false), 'they never all have a shirt on');
   const o = await F(async () => { const T = await import('/js/fives/teamkit.js'), f = RS.director.fives, K = f.view.kit, R = RS.renderer, sh = K.on.map(q => q.bib || q.mesh || q), info = R.info; window.__held = 1; const pr = info.programs.filter(q => /fivesbib/.test(q.cacheKey)).length;
@@ -68,6 +70,8 @@ async function match(C, b) {
   await look('play'); await look('goal', () => { const f = RS.director.fives, H = f.hud; H.el.querySelector('.fv-msg')._t = 0; f.goals = f.goals || []; f.on({ k: 'goal', slot: 2, side: 0, assist: 3 }); H.cap('Somebody has thrown a snack on. Focus, everybody.', 9); });
   { const t = await F(() => document.querySelector('#fv .fv-msg .tmn').textContent); C.ok(t === LONG.n, `the goal's banner says ${t}`); }
   await F(() => { const f = RS.director.fives; f.hud.cap(''); f.hud.el.querySelector('.fv-msg').classList.remove('on'); f.toHalf(); }); await look('half'); await F(() => RS.director.fives.toFull()); await look('full');
+  // a guest's: waiting for the sides, and the end, each with the way to their own kit
+  await F(() => { const f = RS.director.fives; f.hud.full({ ...f.fullWas(), btns: [['leave', 'LOBBY'], ['kit', 'YOUR KIT']], wait: 'Again when the host says so' }); }); await look('fullguest'); await F(() => { const f = RS.director.fives; f.hud.mode(''); f.hud.wait('THE SIDES ARE BEING PICKED', 'WWWWWWWWWWWW has the kits', f.shownKit()); window.__partsMore = ['.kitb']; }); await look('wait');
   C.ok(!p.errors.length, 'page errors: ' + p.errors.slice(0, 3).join(' | ')); await p.context().close();
 }
 

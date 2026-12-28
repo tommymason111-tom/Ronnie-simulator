@@ -9,7 +9,7 @@ import { Warm } from './warm.js';
 import { COLS, PATS, SHAPES, PICS, NAME_MAX, copy, random, tidy, badge, shirt, nameOfKit } from './teamkit.js';
 const ic = (k) => (window.Icons ? window.Icons.svg(k) : ''), { PI, min, max, sin, cos, tan } = Math;
 const TABS = [['c0', 'MAIN'], ['c1', 'SECOND'], ['c2', 'TRIM'], ['p', 'PATTERN'], ['b', 'BADGE']], LAYER = 7, BACK = 0x121c5c;
-const NOTE = { solo: 'Your side wears it. The other lot turn up in something daft.', room: 'Each side wears the kit of whoever\'s first on its list and has made one. Too alike? The second side changes.' };
+export const NOTE = { solo: 'Your side wears it. The other lot turn up in something daft.', room: 'Each side wears the kit of whoever\'s first on its list and has made one. Too alike? The second side changes.' };
 
 export function makeKitPage(o) {
   let k = null, tab = 'c0', on = false, dead = false, el = null, last = ''; const M = new Mirror(o);
