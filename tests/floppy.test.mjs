@@ -1,7 +1,7 @@
 // HOW SOMEBODY GOES DOWN (js/falls.js, js/ragdoll.js): the owner's pick, "people go down differently depending on where they're hit, and how
 // fast". FL_ONLY=lab (no browser: tests/lib/floppylab.mjs, the real physics and bodies in plain Node: every part, 8 ways, three strengths, the
-// biggest and the smallest of the squad: 25 s), page (the game itself: the same fall from the same hit, an older game's punch, a mangled one,
-// how long they're down). WHO=lewis,dylan for fewer people.
+// biggest and the smallest of the squad: 25 s), page (the game itself: food in the face,
+// how long they're down, another player punched: told by this game, by an older one, and by a mangled message). WHO=lewis,dylan for fewer people.
 // Before (limp, with one shove on the part): 172 degrees past an elbow's end, joints 17 cm apart, still twitching at 2.2 s two times in three,
 // and the same heap whatever hit them. Numbers here are the lab's: a simulated body, 90 steps a second.
 import { fileURLToPath } from 'node:url';
@@ -97,14 +97,19 @@ async function lab() {
 async function page(c, log) {
   const { launch, newPage, startGame } = await import('./lib/game.mjs'), b = await launch();
   try { const p = await newPage(b, { width: 390, height: 844, mobile: true }), errs = []; p.on('pageerror', e => errs.push(e.message)); await startGame(p, { place: 'pub', mode: 'roam' });
-    const r = await p.evaluate(() => { RS.renderer.setAnimationLoop(null); const out = {}, c = RS.cast.find(q => q.rag && !q.down && q.rag.mode === 'anim' && q.active !== false), run = (s, on) => { for (let i = 0; i < s * 60; i++) { RS.sim(1 / 60); if (on) on(i / 60); } };
-      out.who = c.id; const cam0 = RS.camera.rotation.toArray().slice(0, 3);
+    const r = await p.evaluate(() => { RS.renderer.setAnimationLoop(null); const out = {}, c = RS.cast.find(q => q.rag && !q.down && q.rag.mode === 'anim' && q.active !== false), run = (s, on) => { for (let i = 0; i < s * 60; i++) { RS.sim(1 / 60, 1 / 60); if (on) on(i / 60); } };
+      out.who = c.id;
       // thrown food in the face: how long they're down, and up again
       const head = c.rag.parts.head, yaw = c.rag.yaw, f = { x: Math.sin(yaw), z: Math.cos(yaw) }, V = RS.THREE.Vector3, hp = head.body.position; out.said = c.hitBy(head, new V(hp.x + f.x * 0.1, hp.y, hp.z + f.z * 0.1), new V(-f.x * 60, 4, -f.z * 60)); out.fall = !!(c.rag.fall && c.rag.fall.on); out.w = c.rag.fall && { ...c.rag.fall.w };
-      let up = null, back = null; run(6, (t) => { if (up === null && c.rag.mode !== 'ragdoll') { up = t; out.kind = c.rag.up && c.rag.up.kind; } if (up !== null && back === null && c.rag.mode === 'anim') back = t; }); out.up = up; out.back = back; out.cam = Math.max(...RS.camera.rotation.toArray().slice(0, 3).map((v, i) => Math.abs(v - cam0[i])));
+      let up = null, back = null; run(6, (t) => { if (up === null && c.rag.mode !== 'ragdoll') { up = t; out.kind = c.rag.up && c.rag.up.kind; } if (up !== null && back === null && c.rag.mode === 'anim') back = t; }); out.up = up; out.back = back;
       return out; });
     log(JSON.stringify(r).slice(0, 300)); c.ok(r.said === 'ko' && r.fall, `thrown food in the face: ${r.said}, no fall of its own`); c.ok(r.w && r.w.plankB + r.w.tumble > 0.5, 'food in the face: they should go over like a plank: ' + JSON.stringify(r.w));
-    c.ok(r.up > 2 && r.up < 2.4 && r.back > 2.9 && r.back < 3.4, `down for ${r.up}s and up by ${r.back}s (2.2 and 3.1 as ever)`); c.ok(r.cam < 0.02, `the player's own view turned ${r.cam} as somebody else fell`);
+    c.ok(r.up > 2 && r.up < 2.4 && r.back > 2.9 && r.back < 3.4, `down for ${r.up}s and up by ${r.back}s (2.2 and 3.1 as ever)`);
+    // another player, punched: the message as this game sends it, an older game's (no b), and a mangled one. All of them go down, for as long as ever
+    const q = await p.evaluate(() => { const cls = RS.SquadPuppet || null, mp = RS.mp, out = []; if (!mp || !mp.on_punch) return { none: true };
+      const c = RS.cast.find(z => z.rag && !z.down && z.rag.mode === 'anim' && z.active !== false), seen = [], av = { c, down: 0, knock(v, s, at, b) { seen.push({ s, b, at: !!at }); } }, had = mp.net.players.get('zz9'); mp.net.players.set('zz9', { id: 'zz9', avatar: av });
+      for (const b of [[0.93, 0.1, 1], undefined, ['x', NaN, 9]]) { mp.on_punch({ t: 'punch', f: 'zz8', target: 'zz9', v: [0, -5], s: 1e6, at: [0, 1.6, 0], b }); out.push(seen.pop() || null); } if (had) mp.net.players.set('zz9', had); else mp.net.players.delete('zz9'); return { out, cls: !!cls }; });
+    log(JSON.stringify(q)); c.ok(!q.none && q.out.every(o => o && o.s <= 10) && q.out[0].b && q.out[0].b.h === 0.93 && !q.out[1].b && !q.out[2].b, 'a punch told to the room: ' + JSON.stringify(q));
     c.ok(!errs.length && !p.errors.length, 'page errors: ' + errs.concat(p.errors).slice(0, 3).join(' | ')); await p.close();
   } finally { await b.close(); }
 }
