@@ -505,6 +505,8 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   window.RSLocks.blocks = (mid, pl, room) => lockedCard(cardOf(mid), pl, room);      // (main.js: a host's new game)
   // cfg: room(), place(), playing() (the game on now, or null), getMode(), setMode(id), canBots(), bots(), setBots(v),
   // and for the pause menu go(id) and goLabel(id) (the panel's START button)
+  // (what a ResizeObserver asks for, done in the next frame and once: a size changed from inside one sets it off again in the same frame, and Safari calls that an error)
+  function nextFrame(f) { let q = 0; return () => { if (!q) q = requestAnimationFrame(() => { q = 0; f(); }); }; }
   function makePicker(root, cfg) {
     let key = '', open = null, woke = false; const last = {};
     root.classList.add('mpick'); root.innerHTML = '<div class="mp-cards"></div>';
@@ -520,7 +522,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
       const pw = Math.round(Math.min(800, w * Math.min(window.devicePixelRatio || 1, 2))), ph = Math.round(pw * 0.75);
       for (const v of deck.querySelectorAll('canvas')) if (Math.abs(v.width - pw) > 4) { v.width = pw; v.height = ph; artRedraw(v); }
       more(); holdStep(); }
-    if (window.ResizeObserver) new ResizeObserver(fit).observe(deck); else addEventListener('resize', fit);
+    if (window.ResizeObserver) new ResizeObserver(nextFrame(fit)).observe(deck); else addEventListener('resize', fit);
     function build() {
       const all = cardsFor(cfg.place(), cfg.room()), L = window.RSLocks.lockedOf(all.map(m => m.id)), ms = all.filter(m => !L.includes(m.id)).concat(all.filter(m => L.includes(m.id)));      // (locked games at the end, greyed)
       deck.innerHTML = ms.map(m => `<div class="flip${L.includes(m.id) ? ' locked' : ''}" role="button" tabindex="0" data-id="${m.id}"${L.includes(m.id) ? ' aria-disabled="true"' : ''}><canvas width="320" height="240" aria-hidden="true"></canvas><em class="now" data-ic="play">PLAYING</em>${L.includes(m.id) ? '<em class="lk" data-ic="lock">LOCKED</em>' : ''}<b>${plain(m.name)}</b><small>${plain(m.line)}</small></div>`).join('');
@@ -660,7 +662,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     const dpr = Math.min(window.devicePixelRatio || 1, 2), pw = Math.round(Math.min(1280, w * dpr)), ph = Math.round(pw * h / w);
     for (const v of track.querySelectorAll('canvas')) if (Math.abs(v.width - pw) > 8 || Math.abs(v.height - ph) > 8) { v.__cover = true; v.width = pw; v.height = ph; artRedraw(v); }
     thumbs(); fitGames(); }
-  if (window.ResizeObserver) new ResizeObserver(fitMap).observe(mhero); else addEventListener('resize', fitMap);
+  if (window.ResizeObserver) new ResizeObserver(nextFrame(fitMap)).observe(mhero); else addEventListener('resize', fitMap);
   drawPlace();
 
   // ---------------------------------------------------------------- MODE: the title menu's game picker
