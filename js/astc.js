@@ -17,7 +17,7 @@
 // can't do (no ASTC, an old browser, a shader that won't build, a chip that draws the test card wrong): null, and the picture's
 // held as it always was. A lost 3D context starts the page again (main.js), which makes them again.
 import * as THREE from 'three';
-import { breath } from './breath.js';
+import { breath, dear } from './breath.js';
 import { settled } from './drawturns.js';
 
 // the steps an end colour can take: the nearest one to each of 0..255 (its code, and what it's drawn as), as the ASTC specification
@@ -309,7 +309,9 @@ function* blocks(renderer, k, kind, t, w, h, levels, most = null, wait = false) 
   return sizes.map(([W, H, at]) => ({ data: new Uint8Array(buf, at, blocksOf(W, H) * 16), width: W, height: H }));
 }
 // (how many blocks next, from how long the last lot took: about EACH ms a turn, whatever the chip)
-const EACH = 12, nextLot = (most, d) => Math.round(Math.min(65536, Math.max(256, most * Math.min(2, Math.max(0.35, EACH / Math.max(1, d))))));
+const EACH = 12, nextLot = (most, d, each = 0) => Math.round(Math.min(65536, Math.max(256, most * Math.min(2, Math.max(0.35, Math.max(EACH, each) / Math.max(1, d))))));
+// (a sheet of signs, never fewer than this at a go: a read waits for whatever else the chip's drawing, however few it's for, so on a busy one the lots went down to 256 and a sheet took over a thousand of them, 72 s for the pub's eight where they're 5 s of work, 2.31.537)
+const LEAST = 4096;
 const levelsOf = (t, w, h) => (t.generateMipmaps && t.minFilter !== THREE.NearestFilter && t.minFilter !== THREE.LinearFilter ? Math.floor(Math.log2(Math.max(w, h))) + 1 : 1);
 async function squeezed(renderer, k, t, kind = 'sign') {      // (a test card)
   const w = t.image.width, h = t.image.height; renderer.initTexture(t); await settled(renderer, 12000);      // (what the chip's still busy with from making the level first: asking it anything before that stopped the page till it had answered, 7.5 s in the pub)
@@ -360,7 +362,7 @@ export async function squeeze(renderer, t) {
   const t0 = performance.now(); let z = null, most = 4096;
   try { await early(renderer, ['sign']); const k = await makeKit(renderer, 'sign'); if (!k) return null; const w = t.image.width, h = t.image.height; renderer.initTexture(t); await settled(renderer, 12000);
     const g = blocks(renderer, k, 'sign', t, w, h, levelsOf(t, w, h), () => most); let r, a = performance.now();
-    while (!(r = g.next()).done) { most = nextLot(most, performance.now() - a); await breath(); a = performance.now(); }
+    while (!(r = g.next()).done) { most = Math.max(LEAST, nextLot(most, performance.now() - a, dear())); await breath(); a = performance.now(); }
     z = asNew(renderer, t, 'sign', w, h, r.value); } catch (e) { console.warn('astc', e); }
   if (z) { globalThis.__squeezed && globalThis.__squeezed(renderer, t, z);      // (tests/astc.test.mjs: the two of them side by side)
     const w = t.image.width, h = t.image.height; t.dispose(); const ms = performance.now() - t0; MADE.n++; MADE.ms += ms; let n = 0; for (let i = levelsOf(t, w, h) - 1; i >= 0; i--) n += blocksOf(Math.max(1, w >> i), Math.max(1, h >> i)); note('sign', n, ms); MADE.by.sign.n++; } return z;

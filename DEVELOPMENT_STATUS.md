@@ -2,7 +2,7 @@
 
 Where things are NOW, kept short by the chief-of-staff session (agents report to it, they don't edit this). What came before: `docs/wiki/status-to-2026-12-27.md`. The owner's calls: `docs/wiki/decisions.md`. Finding code: `docs/modes/README.md`.
 
-**Last updated:** 2026-12-28. **Live:** 2.31.537 (before it: 2.31.536, `b9eb221c1`), on `claude/ronnie-webxr-quest-x7q4x5` (always check with `git ls-remote`: the local copy of that branch's name is stale). The game: https://tommymason111-tom.github.io/Ronnie-simulator/ . Release branch: `claude/salad`. Game server: last updated 2026-12-28, 10:55 UTC.
+**Last updated:** 2026-12-28. **Live:** 2.31.537 (before it: 2.31.536, `b9eb221c1`), on `claude/ronnie-webxr-quest-x7q4x5` (always check with `git ls-remote`: the local copy of that branch's name is stale). The game: https://tommymason111-tom.github.io/Ronnie-simulator/ . Release branch: `claude/salad`. Game server: last updated 2026-12-28, 15:31 UTC (GUN GAME's boards).
 
 ## Being built (picked by the owner on 28 December, word for word in `docs/wiki/requests-2026-12-28-ideas.md`)
 | What | Branch | State |
@@ -13,7 +13,7 @@ Where things are NOW, kept short by the chief-of-staff session (agents report to
 | BOSS FIGHT: be the boss | `claude/salad` | built and joined in |
 | Floppy falls | `claude/salad` | built and joined in; the shop and restaurant not run, nor two real phones |
 | Design your kit | `claude/salad` | built and joined in; Kept with the username: the server's half is up (2026-12-28, 10:55 UTC) |
-| SEARCH & DESTROY: winning kill replay, gun game | `claude/salad` | built and joined in. GUN GAME's boards need a server update (written, **not deployed, ask first**): its numbers stay on each phone till then |
+| SEARCH & DESTROY: winning kill replay, gun game | `claude/salad` | built and joined in. GUN GAME's boards: the server's half is up (2026-12-28, 15:31 UTC) |
 | Update notes in a file of their own (98 KB less before the menu), these short pages, the release scripts | `claude/salad` | done, goes out with the next update |
 
 Everything in the table went out in 2.31.537. Trolley racing: `claude/trolleys`, built, tested here and joined with 2.31.537; goes in the next update (the last of the picks but the outfits). Splitting `js/main.js` (346 KB) waits till the running branches are in.

@@ -18,6 +18,8 @@ let since = 0, n = 0, wait = null, slice = SLICE, quick = false, half = false;
 export const hurry = (on) => { quick = on; slice = SLICE; };
 export const behind = (on) => { half = on; if (!quick) slice = SLICE; };
 const port = typeof MessageChannel !== 'undefined' ? (() => { const c = new MessageChannel(); c.port1.onmessage = () => { const w = wait; wait = null; if (w) for (const r of w) r(); }; return c.port2; })() : null;
+// (how long there is to work between two turns, once turns are dear: 0 while they're cheap. For whoever cuts its own work up: astc.js)
+export const dear = () => slice > SLICE * 1.7 ? slice : 0;
 export const late = () => performance.now() - since > slice;
 export function breath() {
   if (typeof window !== 'undefined') window.__turns = (window.__turns || 0) + 1;      // (work being got on with: menu.js, the watch on a load after the phone closed it)
