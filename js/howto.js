@@ -417,12 +417,13 @@ function gunGamePic(g, W, H, page, device) {
   if (page === 'ladder') {      // the guns in the order you get them, up the stairs, the bat at the top
     bg(g, W, H, '#22358a', '#0b1236'); const A = ['RIFLE', 'SMG', 'MINIGUN', 'SHOTGUN', 'LAUNCHER', 'PISTOL', 'SNIPER'], n = A.length, sw = W / (n + 1.35);
     for (let i = 0; i <= n; i++) { const x = 10 + i * sw, w = i === n ? W - x - 10 : sw - 6, y = H - 58 - i * 27; g.fillStyle = i < 3 ? '#f0b440' : i === 3 ? '#fff3d6' : 'rgba(255,255,255,0.13)'; rr(g, x, y, w, H - 14 - y, 8); g.fill(); g.fillStyle = i <= 3 ? '#1b1433' : 'rgba(255,255,255,0.6)'; g.font = `900 17px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(i === n ? '14' : String(i < 4 ? i + 1 : i * 2), x + w / 2, H - 32);
-      if (i < n) sdGunReal(g, x + w / 2, y - 16, sw * 0.98, A[i]); else ggBat(g, x + w / 2, y - 44, 26, 0.3); }
+      if (i < n) { g.fillStyle = 'rgba(255,243,214,0.92)'; g.beginPath(); g.ellipse(x + w / 2, y - 17, w * 0.52, 15, 0, 0, 7); g.fill(); sdGunReal(g, x + w / 2, y - 15, sw * 0.9, A[i]); } else ggBat(g, x + w / 2, y - 44, 26, 0.3); }
     label(g, 'EVERY KILL: UP ONE', W * 0.3, 40, { size: 20, border: '#f0b440' }); label(g, 'LAST GUN', W - 74, 34, { size: 13, border: '#ff5a3d' }); return;
   }
   // 'bat': right up close, the bat round, and a gun dropped
-  floorScene(g, W, H, '#3a2a14', '#24180a'); const fy = H * 0.86; side(g, LOOK.tommy, W * 0.34, fy, H * 0.6, { dir: 1, arms: [[1.5, 0.1], [0.4, 0.5]], mouth: 'open', brows: 1 }); side(g, LOOK.lewis, W * 0.66, fy, H * 0.66, { dir: -1, lean: -0.28, arms: [[2.2, 0.3], [2.4, 0.2]], mouth: 'open' });
-  ggBat(g, W * 0.49, H * 0.38, 30, 1.2); g.strokeStyle = '#ffd400'; g.lineWidth = 5; g.lineCap = 'round'; for (let i = 0; i < 6; i++) { const a = -1.3 + i * 0.5; g.beginPath(); g.moveTo(W * 0.545 + Math.cos(a) * 24, H * 0.36 + Math.sin(a) * 24); g.lineTo(W * 0.545 + Math.cos(a) * 42, H * 0.36 + Math.sin(a) * 42); g.stroke(); }
+  floorScene(g, W, H, '#3a2a14', '#24180a'); const fy = H * 0.9, a = fig(g, W * 0.36, fy, H * 0.68, { shirt: '#2e7d32', hair: '#c8a050', ra: 2.0, la: 0.35, dir: 1, mouth: 'open' }), hx = a && a.r ? a.r[0] : W * 0.46, hy = a && a.r ? a.r[1] : H * 0.4;
+  g.save(); g.translate(W * 0.63, fy); g.rotate(0.16); g.translate(-W * 0.63, -fy); fig(g, W * 0.63, fy, H * 0.68, { shirt: '#ff9800', hair: '#1a1a1a', ra: 2.5, la: 2.5, dir: -1, mouth: 'open' }); g.restore();
+  ggBat(g, hx + 16, hy - 26, 27, 0.5); g.strokeStyle = '#ffd400'; g.lineWidth = 5; g.lineCap = 'round'; for (let i = 0; i < 6; i++) { const q = -1.5 + i * 0.5, x = hx + 40, y = hy - 32; g.beginPath(); g.moveTo(x + Math.cos(q) * 16, y + Math.sin(q) * 16); g.lineTo(x + Math.cos(q) * 32, y + Math.sin(q) * 32); g.stroke(); }
   g.save(); g.translate(W * 0.86, H * 0.62); g.rotate(0.5); sdGunReal(g, 0, 0, 96, 'RIFLE'); g.restore(); label(g, 'DROPS A GUN', W * 0.84, H * 0.78, { size: 14, border: '#ff5a3d' }); label(g, device === 'pc' ? 'E: BAT' : device === 'vr' ? 'B: BAT' : 'TAP BAT', W * 0.17, 38, { size: 18, border: '#f0b440' });
 }
 function searchDestroy(g, W, H, page, device) {
