@@ -5,3 +5,27 @@ The owner: "Name 50 ways to improve the game, group them and send them in a way 
 - The page: https://claude.ai/artifact/7uqLb2Q4nCtBupThikX32X (private to the owner). Ticks and comments are kept in its database: `db_list`, slug `37f74c13-15d0-4a1f-9f99-a64438f325a0`, collection `picks` (one document an idea: n, name, on, note; `own` = their own ideas).
 - They say "picks done" when they've finished: read them then. **Nothing on it is approved until it's ticked.** Server updates (monthly league, Monday awards, ROCKET LEAGUE leaderboard) and voice credits (everybody's own voice) still need asking about on their own.
 - Left out because they're in the game already: day, night and weather on every map, Eat-Off rankings, going back into a room after a crash, winners stay on, invite links. The old tutorial was taken out on purpose: tips only.
+
+## What they picked (2026-12-28, 00:45 UTC, their words)
+
+"I want:" then the list; the words after a colon are theirs.
+
+- [ ] 1. Faster first game on 4G: "Aim for 1 second or less"
+- [ ] 2. Ready-made maps
+- [ ] 3. Fewer iPhone crashes
+- [ ] 4. Cooler phone, longer battery
+- [ ] 5. Signal bars next to names
+- [ ] 20. Rivalries
+- [ ] 22. Change their clothes: "But give a list of outfits first before making them" (**nothing made until they've picked from the list**)
+- [ ] 24. Floppy falls
+- [ ] 26. Trolley racing
+- [ ] 36. ROCKET LEAGUE practice
+- [ ] 38. ROCKET LEAGUE leaderboard: "Yes and save to the specific persons username/account too, do the same for 5 a side too" (built and tested here; the server update itself is asked about when it's ready)
+- [ ] 40. Design your kit
+- [ ] 42. SEARCH & DESTROY: gun game
+- [ ] 43. SEARCH & DESTROY: winning kill replay
+- [ ] 44. BOSS FIGHT: be the boss
+
+Not ticked: 23. Walk-ins: "Which game are the walk ins for?" (answered; not to be built).
+
+Order: three at once. First: 1 to 4 (one job, `claude/smooth2`), 36 and 38 (`claude/rl-practice`), 5 and 20 (`claude/signal-rivals`). Then 42 and 43 (Search & Destroy), 44 (Boss Fight), 24 (falls), 40 (kit), 26 (trolleys, the biggest).
