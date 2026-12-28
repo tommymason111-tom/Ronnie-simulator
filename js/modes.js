@@ -71,7 +71,7 @@ export const MODES = {
 // or CUP FINAL, nor any PLAY AGAIN of one)
 // the recordings a game can't play: not fetched, nor kept decoded, till another starts (audio.js sfxOff)
 export const soundsOff = (id) => id === 'snd' || id === 'fives' || id === 'salad' ? ['food', 'power'] : [];
-export const isMode = (id) => typeof id === 'string' && Object.prototype.hasOwnProperty.call(MODES, id.replace(/^(runpub)[13]$/, '$1').replace(/^roam0$/, 'roam'));
+export const isMode = (id) => typeof id === 'string' && Object.prototype.hasOwnProperty.call(MODES, id.replace(/^(runpub)[13]$/, '$1').replace(/^roam0$/, 'roam').replace(/^bossme$/, 'boss'));
 // which modes each place offers (also used by the start screen)
 export function modesFor(place) {
   const only = { shop: ['sweep', 'snd', 'roam'], garden: ['bbq', 'boss', 'snd', 'roam'], restaurant: ['date', 'roam'], grid: ['roam'], cage: ['fives'], bowl: ['salad'] }[place];      // (boss: BOSS FIGHT)     // these places have one game each (and free roam)

@@ -624,7 +624,7 @@ export class BossFight {
     this.hazards.push(h); this.teleH = h;
   }
   clearTele() { if (this.teleH) { this.teleH.done = true; this.teleH = null; } }
-  warn(text, good = false) { this.warnText = text; this.warnGood = good; this.warnT = 2.4; }
+  warn(text, good = false) { if (this.be.mine) return; this.warnText = text; this.warnGood = good; this.warnT = 2.4; }
   // a shockwave rolling out over the ground
   wave(x, z, r0, r, kind) {
     const G = geos(), grp = new THREE.Group(), m = new THREE.Mesh(G.thick, flatMat(kind === 'dust' ? 0xd8cbb0 : 0xffd27a, 0.85)); m.renderOrder = 4; m.frustumCulled = false; grp.add(m);
@@ -1122,7 +1122,7 @@ export class BossFight {
     if (t > 6.2) {
       this.inIntro = false; this.cine = null; this.introEl.className = ''; document.body.classList.remove('boss-cine');
       if (P.flatGrip && this.hidGrip !== undefined) P.flatGrip.visible = this.hidGrip; if (P.wrist && this.hidWrist !== undefined) P.wrist.visible = this.hidWrist;
-      if (this.be.mine) g.hint && g.hint('Stomp about with the stick. Three moves and you\'re OUT OF PUFF, so make them count');
+      if (this.be.mine) g.hint && g.hint('THREE MOVES AND YOU\'RE OUT OF PUFF: MAKE THEM COUNT');
       else g.hint && g.hint(P.flatMode ? `Grab food, then TAP ${d.name} (or aim and press THROW). Aim for the head!` : `Grab food and throw it at ${d.name}. Aim for the head!`);
       if (!this.be.mine) g.words.show('FIGHT!', P.head.clone().addScaledVector(P.fwd, 1.4 * P.scale).add({ x: 0, y: -0.25 * P.scale, z: 0 }), '#f0b440', 0.13 * P.scale, 1.2);
       sfx('fight_bell', null, 1);
@@ -1175,7 +1175,7 @@ export class BossFight {
     if (key !== this.hudKey) {
       this.hudKey = key; const pct = this.pct * 100;
       if (ui.face.dataset.id !== this.id) { ui.face.dataset.id = this.id; ui.face.src = portrait(this.id); this.hudEl.style.setProperty('--bc', d.color); }
-      { const nm = this.be.bp === null ? d.name : `${this.be.mine ? 'YOU' : this.be.name.toUpperCase()} · ${d.name}`; if (ui.name.textContent !== nm) ui.name.textContent = nm; } ui.ph.textContent = this.shielded && this.st === 'phase' ? '\uE097 PHASE ' + this.ph : 'PHASE ' + this.ph + (this.be.clock ? ' · ' + this.be.clock : ''); ui.hp.textContent = `${Math.ceil(this.hp)} / ${this.mx}`;
+      { const nm = this.be.bp === null ? d.name : `${this.be.mine ? 'YOU' : this.be.name.toUpperCase()} · ${d.name}`; if (ui.name.textContent !== nm) ui.name.textContent = nm; } ui.ph.textContent = this.shielded && this.st === 'phase' ? '\uE097 PHASE ' + this.ph : this.be.clock ? (innerWidth < 350 ? '' : 'PHASE ' + this.ph + ' · ') + this.be.clock : 'PHASE ' + this.ph; ui.hp.textContent = `${Math.ceil(this.hp)} / ${this.mx}`;
       // (a bar per phase: phase 1 is the top third of its health, phase 3 the last)
       ui.bars.forEach((el, i) => { const k = Math.max(0, Math.min(1, (this.pct - (2 - i) / 3) * 3)), w = (k * 100).toFixed(1) + '%'; el.firstChild.style.width = w; el.lastChild.style.width = w;
         el.classList.toggle('now', i + 1 === this.ph); el.classList.toggle('done', i + 1 < this.ph); el.classList.toggle('later', i + 1 > this.ph); });
@@ -1198,9 +1198,9 @@ export class BossFight {
     if (this.mpOn && net) for (const [id, q] of net.players) { if (String(id) === be.bp) continue; const ps = this.players.get(id); rows.push({ c: q.char || 'ronnie', hp: ps ? ps.hp : MAX_HEARTS, out: ps && ps.out ? 1 : 0 }); }
     // (more than four of you: you with your hearts, everyone else a face with theirs as a number, the row wrapping: all twenty
     // on it. It showed the first six, and on an upright phone the row cut the fourth off)
-    for (const b of this.host ? be.bots : be.botRows) rows.push({ c: b.who, hp: b.hp, out: b.out ? 1 : 0 });      // (the squad helping out)
+    for (const b of this.host ? be.bots : be.botRows) rows.push({ c: b.who, hp: b.hp, out: b.out ? 1 : 0, bot: true });      // (the squad helping out: a face and a number)
     const many = rows.length > 4;
-    return rows.map((r, i) => many && (i > 0 || be.mine) ? `<span class="bh-mate c${r.out ? ' out' : ''}">${faceHTML(r.c, 20, '1.5px solid #f0b440')}${r.out ? '' : `<b>${r.hp}</b>`}</span>`
+    return rows.map((r, i) => r.bot || (many && (i > 0 || be.mine)) ? `<span class="bh-mate c${r.out ? ' out' : ''}">${faceHTML(r.c, 20, '1.5px solid #f0b440')}${r.out ? '' : `<b>${r.hp}</b>`}</span>`
       : `<span class="bh-mate${r.out ? ' out' : ''}">${faceHTML(r.c, 22, '1.5px solid #f0b440')}${r.out && r === rows[0] && !be.mine ? `<small>OUT ${r.out}s</small>` : hs(r.hp)}</span>`).join('') + (be.mine ? be.puffHtml() : `<span class="tl-pl bh-pow">${I ? `<span class="tl-ic">${I.svg('flex', '#f0b440')}</span>` : ''}x${this.power.toFixed(1)}</span>`); }
   drawBar3() {
     const { cv, tex } = this.bar3.userData, g = cv.getContext('2d'), d = this.def, w = 512;

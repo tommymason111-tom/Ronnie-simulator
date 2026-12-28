@@ -14,6 +14,7 @@ import { sfx } from './audio.js';
 import { roomOpts } from './roomopts.js';
 import { record } from './rivals.js';
 import { track } from './awards.js';
+import { soonest } from './latecomers.js';
 
 export const MOVES = ['slam', 'throw', 'charge', 'wave', 'summon'];
 export const CD = { slam: 6, throw: 4, charge: 7, wave: 9, summon: 24 };      // seconds from starting a move to having it again
@@ -29,7 +30,8 @@ export const hpFor = (n) => 1110 * Math.max(1, n) - 200;
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), num = (v) => typeof v === 'number' && Number.isFinite(v);
 const r2 = (v) => Math.round(v * 100) / 100, esc = (t) => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const _v = new THREE.Vector3(), _u = new THREE.Vector3(), _l = new THREE.Vector3(), _m = new THREE.Matrix4(), _up = new THREE.Vector3(0, 1, 0);
+const _v = new THREE.Vector3(), _l = new THREE.Vector3(), _m = new THREE.Matrix4(), _up = new THREE.Vector3(0, 1, 0);
+const WAYS = 64, WAY = Array.from({ length: WAYS * 2 }, (_, i) => (i % 2 ? Math.cos : Math.sin)((i >> 1) / WAYS * Math.PI * 2));      // (the camera's plan of the arena: planView)
 const FAKE = /^BOT /;              // (developer mode's pretend players: they can't drive)
 
 // ---------------------------------------------------------------- whose turn is it?
@@ -138,8 +140,10 @@ export class BeBoss {
     const here = [this.me, ...[...net.players.values()].filter(p => !FAKE.test(p.name || '')).map(p => String(p.id))];
     if (!F.order) F.order = turnOrder(here, this.turns); for (const id of here) if (!F.order.includes(id)) F.order.push(id);
     const order = F.order.filter(id => here.includes(id)), named = F.who === 'pick' && here.includes(String(roomOpts.bbid)) ? String(roomOpts.bbid) : null; if (named) { order.splice(order.indexOf(named), 1); order.unshift(named); }
-    // (whoever's turn it is, as soon as their game's here; after four seconds the next one who can. Skipped, it's still their turn next time)
-    const id = this.can(order[0]) ? order[0] : F.t >= FIND_T ? order.find(i => this.can(i)) : null; if (id) { this.find = null; this.choose(id); } else if (F.t >= FIND_T) { this.find = null; this.B.begin(null); }
+    // (whoever's turn it is, as soon as their game says it can: an older one, or a headset, says it can't. Nothing heard: four seconds, twelve for
+    // somebody the host's named, then the next one who can. Skipped, it's still their turn next time)
+    const quiet = (id) => id !== this.me && (net.players.get(id) || {}).beBoss === undefined, first = order.find(i => this.can(i) || quiet(i)), late = F.t >= (first === named && named ? 12 : FIND_T), id = first && this.can(first) ? first : late ? order.find(i => this.can(i)) : null;
+    if (id) { this.find = null; this.choose(id); } else if (late || !first) { this.find = null; this.B.begin(null); }
   }
   // the giants they can have: not one somebody else is playing as
   choose(id) {
@@ -162,9 +166,9 @@ export class BeBoss {
   // the squad, to make three of them
   fill() {
     const B = this.B, g = B.g, n = Math.max(0, FILL - this.fighters()), taken = g.mp && g.mp.takenChars ? g.mp.takenChars() : new Set(); if (!n) { B.setHp(hpFor(this.fighters())); return; }
-    const ok = Object.keys(SQUAD).filter(s => !SQUAD[s].playerOnly && !/^p\d+$/.test(s) && s !== B.id && s !== 'aidanw' && !taken.has(s) && !g.cast.some(c => c.id === s)), nav = g.room.nav, s = B.A.start;
+    const ok = soonest(Object.keys(SQUAD).filter(s => !SQUAD[s].playerOnly && !/^p\d+$/.test(s) && s !== B.id && s !== 'aidanw' && !taken.has(s) && !g.cast.some(c => c.id === s))), nav = g.room.nav, s = B.A.start;
     const spots = nav && nav.spread ? nav.spread(s[0], s[1], s[2], 12, 0.9) : [];
-    for (let i = 0; i < n && ok.length; i++) { const who = ok.splice(Math.floor(Math.random() * ok.length), 1)[0], at = spots[this.fighters() + i + 1], x = at ? at.x : s[0] + (i - 1) * 1.3, z = at ? at.y : s[1];
+    for (let i = 0; i < n && ok.length; i++) { const who = ok.shift(), at = spots[this.fighters() + i + 1], x = at ? at.x : s[0] + (i - 1) * 1.3, z = at ? at.y : s[1];
       const c = new SquadMember(g.scene, g.room, g.physics, who, [x, z, Math.atan2(B.x - x, B.z - z)], g.director); g.cast.push(c); this.bots.push(new Helper(this, who, c)); }
     B.setHp(hpFor(this.fighters() + this.bots.length));
   }
@@ -237,7 +241,7 @@ export class BeBoss {
   hideThem() { const net = this.B.g.net; if (!net || !net.players) return; for (const p of net.players.values()) { if (!p.avatar) continue; const h = this.bp !== null && String(p.id) === this.bp && !this.B.ended; if (h) { p.avatar.impHidden = true; this.hidden.add(p); } else if (this.hidden.has(p)) { p.avatar.impHidden = false; this.hidden.delete(p); } } }
   landed(p) { for (const b of this.bots) if (Math.hypot(b.x - p.to.x, b.z - p.to.z) <= p.r) b.hit(p.to); }
   // somebody's gone down (everyone hears it: a mate's hearts, a bot's): the boss is told, and it's counted
-  felled(id, name, out) { if (this.bp === null) return; this.knocks++; if (out) this.outs++; if (!this.mine) return; track('bbKnock'); if (out) track('bbOut'); const B = this.B, t = B.targets(false).find(q => q.id === id); if (t) B.numbers.show(out ? 'OUT!' : 'GOT EM', String(name || '').toUpperCase().slice(0, 12), new THREE.Vector3(t.x, 2.3, t.z), out ? '#ff5a36' : '#f0b440', 0.75); sfx('throw_ding', null, 0.7); if (out && !id.startsWith('bot:')) record(B.g.net, id, 'ko'); }
+  felled(id, name, out) { if (this.bp === null) return; this.knocks++; if (out) this.outs++; if (!this.mine) return; track('bbKnock'); if (out) track('bbOut'); const B = this.B, t = B.targets(false).find(q => q.id === id); if (t) B.numbers.show(out ? 'OUT!' : 'GOT EM', String(name || '').toUpperCase().slice(0, 12), new THREE.Vector3(t.x, 2.3, t.z), out ? '#ff5a36' : '#f0b440', 0.55); sfx('throw_ding', null, 0.7); if (out && !id.startsWith('bot:')) record(B.g.net, id, 'ko'); }
   onHearts(id, was, hp, wasOut, out) { if (this.bp === null || id === this.bp || !(hp < was || (out && !wasOut))) return; this.felled(id, this.nameOf(id), !!out && !wasOut); }
   meOut() { if (this.bp !== null && !this.mine) { this.outs++; record(this.B.g.net, this.bp, 'kod'); } }
   statsOf(by) { const b = this.bots.find(q => q.id === by); return b ? b.stats : null; }
@@ -285,23 +289,34 @@ export class BeBoss {
   told(ev) { if (this.pend && ev.k === 'tele') { this.pend.got = true; this.B.st = 'tele'; this.B.act = ev.a; this.B.stT = 0; } }
 
   // ---------------------------------------------------------------- the boss's camera: behind and above the giant. Never through a wall, never inside the giant, never a jolt
-  solids() { if (this._sol) return this._sol; const B = this.B, room = B.g.room, [hx, hz] = B.A.home, L = [], near = (x0, x1, z0, z1) => x1 > hx - 30 && x0 < hx + 30 && z1 > hz - 30 && z0 < hz + 30, M = 0.3;
-    for (const c of room.colliders || []) if (c.max.y > 0.6 && near(c.min.x, c.max.x, c.min.z, c.max.z)) L.push([c.min.x - M, c.max.x + M, c.min.y - M, c.max.y + M, c.min.z - M, c.max.z + M]);
-    for (const b of room.blockers || []) if ((b.y1 ?? 2) > 0.6 && near(b.x0, b.x1, b.z0, b.z1)) L.push([b.x0 - M, b.x1 + M, -1, (b.y1 ?? 2) + M, b.z0 - M, b.z1 + M]); return (this._sol = L); }
-  // how far back a line from p can go, at this turn and height, before something's in the way
-  clear(p, yaw, e, D) { const c = Math.cos(e), dx = Math.sin(yaw) * c, dy = Math.sin(e), dz = Math.cos(yaw) * c, d = [dx, dy, dz], o = [p.x, p.y, p.z]; let best = D;
-    for (const b of this.solids()) { let t0 = 0, t1 = best, miss = false; for (let i = 0; i < 3; i++) { const a = b[i * 2], z = b[i * 2 + 1]; if (Math.abs(d[i]) < 1e-7) { if (o[i] < a || o[i] > z) { miss = true; break; } continue; } let n = (a - o[i]) / d[i], f = (z - o[i]) / d[i]; if (n > f) { const q = n; n = f; f = q; } if (n > t0) t0 = n; if (f < t1) t1 = f; if (t0 > t1) { miss = true; break; } } if (!miss && t0 > 0 && t0 < best) best = t0; } return best; }
+  // Worked out before the fight starts (a few squares of the arena a frame, during the entrance): from each half metre of it, looking
+  // each of 64 ways, how high the camera has to be for a clear line to the giant, up to straight overhead. That's then smoothed
+  // so it never changes faster than so much a metre or a turn, so walking at a wall lifts the camera up over it in good time
+  planView() {
+    const B = this.B, room = B.g.room, X = B.A.box, S = B.S0, step = 0.5, x0 = X[0] - 1.5, z0 = X[2] - 1.5, nx = Math.ceil((X[1] + 1.5 - x0) / step) + 1, nz = Math.ceil((X[3] + 1.5 - z0) / step) + 1, D = 2.75 * S * 1.14 + 0.9, py = 0.8 * 1.68 * S, M = 0.35, L = [];
+    const add = (a, b, c, d, y1) => { if (y1 + M > py && b > x0 - D && a < X[1] + 1.5 + D && d > z0 - D && c < X[3] + 1.5 + D) L.push([a - M, b + M, c - M, d + M, y1 + M]); }; for (const c of room.colliders || []) add(c.min.x, c.max.x, c.min.z, c.max.z, c.max.y); for (const b of room.blockers || []) add(b.x0, b.x1, b.z0, b.z1, b.y1 ?? 2);
+    this.V = { x0, z0, nx, nz, step, D, py, L, i: 0, n: nx * nz, e: new Float32Array(nx * nz * WAYS).fill(0.1), at: B.A.name + S };
+  }
+  planSome(ms) {
+    const V = this.V, t0 = performance.now(); if (!V || V.ready) return; const near = [];
+    while (V.i < V.n) { const x = V.x0 + (V.i % V.nx) * V.step, z = V.z0 + Math.floor(V.i / V.nx) * V.step; near.length = 0; for (const b of V.L) if (x > b[0] - V.D && x < b[1] + V.D && z > b[2] - V.D && z < b[3] + V.D) near.push(b);
+      if (near.length) for (let w = 0; w < WAYS; w++) { const dx = WAY[w * 2], dz = WAY[w * 2 + 1]; let e = 0.1; for (const b of near) { let s0 = 0, s1 = V.D; if (Math.abs(dx) > 1e-6) { const p = (b[0] - x) / dx, q = (b[1] - x) / dx; s0 = Math.max(s0, Math.min(p, q)); s1 = Math.min(s1, Math.max(p, q)); } else if (x < b[0] || x > b[1]) continue; if (Math.abs(dz) > 1e-6) { const p = (b[2] - z) / dz, q = (b[3] - z) / dz; s0 = Math.max(s0, Math.min(p, q)); s1 = Math.min(s1, Math.max(p, q)); } else if (z < b[2] || z > b[3]) continue; if (s0 >= s1) continue; const need = Math.min(Math.atan2(b[4] - V.py, Math.max(s0, 1e-4)), Math.acos(Math.min(1, s0 / V.D))); if (need > e) e = need; } V.e[V.i * WAYS + w] = e; }
+      V.i++; if (ms && performance.now() - t0 > ms) return; }
+    const E = V.e, ky = 0.7 * Math.PI * 2 / WAYS, kp = 0.24 * V.step, up = (i, j, k) => { const v = E[j] - k; if (v > E[i]) E[i] = v; };
+    for (let c = 0; c < V.n; c++) { const o = c * WAYS; for (let r = 0; r < 2; r++) { for (let w = 0; w < WAYS; w++) up(o + w, o + (w + WAYS - 1) % WAYS, ky); for (let w = WAYS - 1; w >= 0; w--) up(o + w, o + (w + 1) % WAYS, ky); } }
+    const row = V.nx * WAYS; for (let i = 0; i < E.length; i++) { if (i % row >= WAYS) up(i, i - WAYS, kp); if (i >= row) up(i, i - row, kp); } for (let i = E.length - 1; i >= 0; i--) { if (i % row < row - WAYS) up(i, i + WAYS, kp); if (i < E.length - row) up(i, i + row, kp); }
+    V.ready = true; V.L = null;
+  }
+  needs(x, z, yaw) { const V = this.V, fx = clamp((x - V.x0) / V.step, 0, V.nx - 1.001), fz = clamp((z - V.z0) / V.step, 0, V.nz - 1.001), fw = ((yaw / (Math.PI * 2)) % 1 + 1) % 1 * WAYS, ix = fx | 0, iz = fz | 0, iw = (fw | 0) % WAYS, tx = fx - ix, tz = fz - iz, tw = fw - (fw | 0); let v = 0;
+    for (let k = 0; k < 8; k++) { const a = k & 1, b = (k >> 1) & 1, c = k >> 2; v += (a ? tx : 1 - tx) * (b ? tz : 1 - tz) * (c ? tw : 1 - tw) * V.e[((iz + b) * V.nx + ix + a) * WAYS + (iw + c) % WAYS]; } return v; }
   camTick(dt) {
     const B = this.B, P = B.g.player, S = B.S, L = this.look, H = 1.68 * S; if (this.lastYaw !== undefined && Math.abs(P.flatYaw - this.lastYaw) > 1e-4) L.idle = 0; else L.idle += dt;
-    P.flatPitch = clamp(P.flatPitch, -0.9, 0.3);
+    if (!this.V || this.V.at !== B.A.name + B.S0) this.planView(); if (!this.V.ready) this.planSome(B.inIntro && B.stT < 60 && this.B.t - B.t0 < 4 ? 3 : 0); P.flatPitch = clamp(P.flatPitch, -0.9, 0.3);
     if (this.walks && L.idle > 1 && B.st === 'idle') { const d = wrap(B.yaw + Math.PI - this.viewYaw()); if (Math.abs(d) < 2.5) P.flatYaw += d * (1 - Math.exp(-dt * 1.1)); }      // (left alone it comes round behind the way you're walking; never when you're walking back at it)
-    this.lastYaw = P.flatYaw; const C = this.cam || (this.cam = { fresh: true, p: new THREE.Vector3(), pos: new THREE.Vector3(), q: new THREE.Quaternion(), yaw: this.viewYaw(), e: 0.5, d: 6 }), ease = (k) => C.fresh ? 1 : 1 - Math.exp(-dt * k);
-    _v.set(B.x, 0.8 * H, B.z); C.p.lerp(_v, ease(9)); C.yaw += wrap(this.viewYaw() - C.yaw) * ease(16);
-    const D = 2.75 * S + 0.9, need = 2.1 * S, e0 = clamp(0.42 - P.flatPitch * 0.95, 0.2, 1.25); let eW = e0, dW = D;
-    // (a look either side and a bit ahead of where it's going, so it's already moving when the wall gets there; no room behind: up and over)
-    for (const [ay, ah] of [[0, 0], [0.32, 0], [-0.32, 0], [0, 0.45]]) { _u.set(C.p.x + (B.vx || 0) * ah, C.p.y, C.p.z + (B.vz || 0) * ah); let e = eW, best = -1, be = eW; for (; e <= 1.45; e += 0.07) { const c = this.clear(_u, C.yaw + ay, e, D); if (c > best) { best = c; be = e; } if (c >= Math.min(D, need * 1.25)) { best = c; be = e; break; } } eW = Math.max(eW, be); dW = Math.min(dW, best); }
-    C.e += (eW - C.e) * ease(eW > C.e ? 5 : 1.6); C.d += (Math.max(need, dW) - C.d) * ease(dW < C.d ? 7 : 1.5); const now = this.clear(C.p, C.yaw, C.e, C.d); if (now < C.d) { C.d = now; C.cut = (C.cut || 0) + 1; }
-    const c = Math.cos(C.e); C.pos.set(C.p.x + Math.sin(C.yaw) * c * C.d, C.p.y + Math.sin(C.e) * C.d, C.p.z + Math.cos(C.yaw) * c * C.d); _l.set(C.p.x - Math.sin(C.yaw) * 1.7 * S, C.p.y - 0.3 * H, C.p.z - Math.cos(C.yaw) * 1.7 * S); _m.lookAt(C.pos, _l, _up); C.q.setFromRotationMatrix(_m); C.fresh = false;
+    this.lastYaw = P.flatYaw; if (!this.V.ready) return; const C = this.cam || (this.cam = { fresh: true, p: new THREE.Vector3(), pos: new THREE.Vector3(), q: new THREE.Quaternion(), yaw: this.viewYaw(), e: 0.5, d: 6 }), ease = (k) => C.fresh ? 1 : 1 - Math.exp(-dt * k);
+    _v.set(B.x, 0.8 * H, B.z); C.p.lerp(_v, ease(8)); C.yaw += wrap(this.viewYaw() - C.yaw) * ease(14); C.d += (2.75 * S + 0.9 - C.d) * ease(2); C.e += (clamp(0.42 - P.flatPitch * 0.95, 0.2, 1.3) - C.e) * ease(8);
+    const n = this.needs(C.p.x, C.p.z, C.yaw), h = clamp(0.5 + (n - C.e) / 0.4, 0, 1), e = Math.min(Math.PI / 2, C.e + (n - C.e) * h + 0.2 * h * (1 - h) + 0.01), c = Math.cos(e);      // (the higher of what they want and what it needs, without a corner in it)
+    C.pos.set(C.p.x + Math.sin(C.yaw) * c * C.d, C.p.y + Math.sin(e) * C.d, C.p.z + Math.cos(C.yaw) * c * C.d); _l.set(C.p.x - Math.sin(C.yaw) * 1.7 * S, C.p.y - 0.3 * H, C.p.z - Math.cos(C.yaw) * 1.7 * S); _m.lookAt(C.pos, _l, _up); C.q.setFromRotationMatrix(_m); C.fresh = false;
   }
   viewCam() { const g = this.B.g, C = this.cam; if (!this.mine || !C || !this.flat || this.B.ended || !this.B.c) return null; const v = this.lens || (this.lens = new THREE.PerspectiveCamera(60, 1, 0.1, 200)); v.position.copy(C.pos); v.quaternion.copy(C.q); v.aspect = g.camera.aspect; v.fov = g.camera.fov; v.near = g.camera.near; v.far = g.camera.far; v.updateProjectionMatrix(); v.updateMatrixWorld(); return v; }
 
@@ -325,7 +340,7 @@ export class BeBoss {
   // ---------------------------------------------------------------- picking your giant
   showPick(o, d, secs) {
     css(); let el = document.getElementById('bb-pick'); if (!el) { el = document.createElement('div'); el.id = 'bb-pick'; document.body.appendChild(el); } this.pickEl = el; this.pickT = secs; this.pickD = d; this.pickN = -1; const f = this.B.giants;
-    el.innerHTML = `<h3>YOU'RE THE BOSS</h3><p>Pick your giant. Everybody else has to bring you down <b class="n"></b></p><div class="r">${f.map(b => `<button type="button" data-b="${b}" class="${b === d ? 'on' : ''}" ${o.includes(b) ? '' : 'disabled'}><img src="./assets/portraits/${b}.webp${window.FACE_V || ''}" alt=""><b>${b.toUpperCase()}</b></button>`).join('')}</div>`; el.className = 'on'; document.body.classList.add('bb-picking'); sfx('fight_bell', null, 0.6);
+    el.innerHTML = `<h3>YOU'RE THE BOSS</h3><p>Pick your giant. Everybody's after you <b class="n"></b></p><div class="r">${f.map(b => `<button type="button" data-b="${b}" class="${b === d ? 'on' : ''}" ${o.includes(b) ? '' : 'disabled'}><img src="./assets/portraits/${b}.webp${window.FACE_V || ''}" alt=""><b>${b.toUpperCase()}</b></button>`).join('')}</div>`; el.className = 'on'; document.body.classList.add('bb-picking'); sfx('fight_bell', null, 0.6);
     for (const b of el.querySelectorAll('button')) b.addEventListener('click', () => { if (b.disabled) return; const w = b.dataset.b; for (const q of el.querySelectorAll('button')) q.classList.toggle('on', q === b); if (this.B.host) this.chosen(w); else { this.B.g.net.send({ t: 'bbP', b: w }); this.pickT = Math.min(this.pickT, 1); } });
   }
   tickPick(dt) { this.pickT -= dt; const n = Math.max(0, Math.ceil(this.pickT)); if (n !== this.pickN) { this.pickN = n; const e = this.pickEl.querySelector('.n'); if (e) e.textContent = n; } if (this.pickT <= 0 && !this.B.host) { this.pickEl.className = ''; document.body.classList.remove('bb-picking'); } }
@@ -366,5 +381,5 @@ body.beboss #touch :is(#btn-eat, #btn-throw, #btn-sprint, #btn-emote, #btn-zoom)
 #bb-pick { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(16px, env(safe-area-inset-bottom)); width: min(380px, calc(100vw - 20px)); box-sizing: border-box; z-index: 46; display: none; padding: 11px 10px 12px; border-radius: 18px; border: 3px solid #f0b440; background: linear-gradient(180deg, #1c2c7c, #0d1548); color: #f6e7c8; text-align: center; font-family: "Arial Black", Arial, sans-serif; box-shadow: 0 8px 24px rgba(0,0,0,.5); }
 body.flat #bb-pick.on { display: block; } #bb-pick h3 { margin: 0; font-size: 21px; line-height: 1.05; color: #f0b440; } #bb-pick p { margin: 4px 0 8px; font: 600 12.5px/1.25 Arial, sans-serif; } #bb-pick p b { display: inline-block; min-width: 18px; color: #f0b440; }
 #bb-pick .r { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; } #bb-pick button { padding: 5px 2px 6px; border-radius: 12px; border: 2px solid rgba(246,231,200,.35); background: rgba(6,10,34,.5); color: inherit; font: inherit; font-size: 11.5px; cursor: pointer; } #bb-pick button.on { border-color: #f0b440; background: #2c43a4; } #bb-pick button:disabled { opacity: .3; }
-#bb-pick img { display: block; width: min(56px, 15vw); height: min(56px, 15vw); margin: 0 auto 3px; border-radius: 50%; object-fit: cover; background: #2a3570; } @media (max-height: 430px) { #bb-pick img { width: 42px; height: 42px; } #bb-pick p { margin: 2px 0 5px; } #bb-pick h3 { font-size: 17px; } }
+#bb-pick img { display: block; width: min(56px, 15vw); height: min(56px, 15vw); margin: 0 auto 3px; border-radius: 50%; object-fit: cover; background: #2a3570; } @media (max-height: 640px) { #bb-pick { padding: 7px 8px 8px; bottom: max(10px, env(safe-area-inset-bottom)); } #bb-pick img { width: 42px; height: 42px; margin-bottom: 1px; } #bb-pick button { padding: 3px 1px 4px; font-size: 10.5px; } #bb-pick p { margin: 2px 0 5px; font-size: 11.5px; } #bb-pick h3 { font-size: 16px; } }
 `;

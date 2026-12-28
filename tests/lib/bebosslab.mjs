@@ -47,7 +47,7 @@ await part('fair', () => { let n = 0, min = 99; for (const s of [3, 4, 5]) { set
   ok(n > 20 && min >= 1, `after getting up there's a moment before the next one (${min.toFixed(2)} s, ${n} hits)`); say('NOTE', `${n} knock-downs; the soonest after somebody got up: ${min.toFixed(2)} s`); });
 
 await part('hostile', () => {
-  const lab = room(['H', 'G', 'X'], 'G'), H = lab.host, B = H.B, G = lab.c('G'), X = lab.c('X'); safe(lab); const at = () => [B.x, B.z, B.yaw], same = (a, b) => near(a[0], b[0], 0.02) && near(a[1], b[1], 0.02); lab.run(1);
+  const lab = room(['H', 'G', 'X'], 'G'), H = lab.host, B = H.B, G = lab.c('G'), X = lab.c('X'); safe(lab); for (const b of B.be.bots) b.brain.step = () => ({ mx: 0, mz: 0 }); const at = () => [B.x, B.z, B.yaw], same = (a, b) => near(a[0], b[0], 0.02) && near(a[1], b[1], 0.02); lab.run(1);
   // somebody who isn't the boss
   let a = at(); for (let i = 0; i < 40; i++) { X.net.send({ t: 'bbD', x: B.x + 3, z: B.z, y: 1 }); X.net.send({ t: 'bbM', a: 'slam', y: 0, x: B.x, z: B.z }); lab.step(); } ok(same(at(), a) && B.st === 'idle', 'nobody else moves the giant or starts a move'); X.net.send({ t: 'bbW', id: X.id, s: 5, o: ['noah'], d: 'noah', tn: [] }); X.net.send({ t: 'bossS', b: 'noah', hp: 1, mx: 1, bp: X.id, st: 'idle' }); X.net.send({ t: 'bossA', k: 'win' }); lab.run(0.5); ok(lab.cs.every(c => c.B.be.bp === G.id && !c.B.over), 'nobody else says who the boss is, or that it\'s over');
   // the boss, trying it on: a jump across the garden, through a wall, rubbish numbers, moves too quick

@@ -26,6 +26,7 @@ const STUBS = {
   'character.js': `export class Character {}`,
   'foods.js': `import * as THREE from 'three'; import { FOODS } from './config.js'; export class Item { constructor(type, pos, vel) { this.type = type; this.def = FOODS[type]; this.pos = pos ? pos.clone() : new THREE.Vector3(); this.prev = this.pos.clone(); this.vel = vel ? vel.clone() : new THREE.Vector3(); this.radius = this.def.radius; this.sizeK = 1; this.obj = new THREE.Object3D(); this.dead = false; this.heldBy = null; } setSize(k) { this.radius = this.def.radius * k; this.sizeK = k; } }`,
   'audio.js': `export const sfx = () => {}, bossMusic = () => {}, loadSfx = () => {};`,
+  'latecomers.js': `export const soonest = (l) => l.slice().sort(() => Math.random() - 0.5);`,
   'juice.js': `export const juice = { shake() {}, stop() {} };`,
   'textures.js': `export const FONT = 'x', roundRect = () => {};`,
   'tlhud.js': `export const faceHTML = (c) => '<i>' + c + '</i>';`,
