@@ -16,7 +16,7 @@
 //     height of the pack up the patch (the label exactly where it is on the pack).
 // Every patch sits on a 16-pixel grid with an 8-pixel margin of its own edge colour round it, so even far off (the
 // picture's smaller copies) no product picks up its neighbour's colours (and the shader clamps inside its patch).
-import * as THREE from './three.js';
+import * as THREE from './three.js'; import { onReseed } from './standin.js';
 import { FONT } from '../textures.js';
 import { shared } from '../memory.js';
 
@@ -276,7 +276,7 @@ const ell = (g, c, x, y, rx, ry, a = 0) => { g.fillStyle = c; g.beginPath(); g.e
 const shade = (hex, k) => { const c = new THREE.Color(hex); if (k < 0) c.multiplyScalar(1 + k); else c.lerp(new THREE.Color(1, 1, 1), k); return '#' + c.getHexString(); };
 const lum = (hex) => { const c = new THREE.Color(hex); return 0.3 * c.r + 0.59 * c.g + 0.11 * c.b; };
 const ink = (bg) => lum(bg) > 0.6 ? '#1a1a1a' : '#ffffff';
-let _s = 1; const rnd = () => (_s = (_s * 16807) % 2147483647) / 2147483647;
+let _s = 1; onReseed(() => { _s = 1; }); const rnd = () => (_s = (_s * 16807) % 2147483647) / 2147483647;
 function barcode(g, x, y, w, h) {
   g.fillStyle = '#fff'; g.fillRect(x - 1.5, y - 1.5, w + 3, h + 5);
   g.fillStyle = '#111'; for (let p = x; p < x + w - 1;) { const bw = rnd() < 0.6 ? 0.7 : 1.4; g.fillRect(p, y, bw, h); p += bw + (rnd() < 0.5 ? 0.7 : 1.4); }

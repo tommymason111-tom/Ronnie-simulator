@@ -1,0 +1,2 @@
+// THE PLACES SAVED READY MADE (js/readymade.js): written by tools/ready.mjs, never by hand. stamp: the level code each file in assets/ready was made from (another, and the file isn't used); file: which one it is; bytes: its size
+export const READY_FILES = {"pub":{"stamp":"a62e71c297eb","file":"5d993e1df7","bytes":6057652},"garden":{"stamp":"6eba5e9090a7","file":"af3efd1df0","bytes":3160064},"restaurant":{"stamp":"6945ff93acb7","file":"c1e192fa49","bytes":2136043},"shop":{"stamp":"19a00de94b0d","file":"05178be5e4","bytes":1355497}};

@@ -42,6 +42,7 @@ import { buildGarden } from './levels/garden.js';
 import { buildPlan, MapView } from './minimap.js';
 import { late, breath, hurry, nobodyFirst, goFirst, isIn, after } from './breath.js';
 import { takeOn, letOff } from './crew.js';
+import { haveReady, putUp, letReady, readyStats } from './readymade.js';
 import { Net, newCode } from './net.js';
 import { MPSync } from './mpsync.js';
 import { pcolOf, pcolDot } from './pcolors.js';      // (each player's own colour: a room can be twelve of the same character)
@@ -204,7 +205,7 @@ function letPlaceGo(W, more, rts, only = false) {
 function takeApart(roots) { const all = []; for (const r of roots) if (r && r.traverse) r.traverse(x => all.push(x)); for (const x of all) x.removeFromParent(); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { awayAt = performance.now(); setTimeout(() => { if (document.hidden && KEPT && performance.now() - awayAt > 29000) dropPlace('away'); }, 30000); } else if (KEPT && awayAt && performance.now() - awayAt > 30000) dropPlace('away'); });
 async function runGame(SEL) {
-const kept = takePlace(SEL);
+const kept = takePlace(SEL), saved = !kept && readyFor(SEL) ? haveReady(SEL.place) : null;
 nobodyFirst();      // (the title's Ronnie, half made: nothing of the game's waits for him, breath.js)
 // (5-A-SIDE: its code comes in while the people do, and none of the food, the plan of the place or the rest of a normal game is made for it)
 // (ROCKET LEAGUE, js/salad/index.js, is held and treated just as 5-A-SIDE is: a match with its own cars or people, camera and page. MATCH: whose files)
@@ -227,7 +228,7 @@ let firstFood = null; const theirs = goFirst('this game', 20000), quiet = goFirs
   // (the place is built in one go next: tick the step and let it be drawn first. The loading animations keep going
   // while it builds; in the headset the page's frames are paused, so don't wait long for one)
   if (GAME.n > 1) { window.__crashStep = 'loading: clearing up'; window.__crashBeat && window.__crashBeat(); }
-  const crew = kept ? null : takeOn();      // (the workers for the level's sums, ready by the time they're wanted: crew.js)
+  const crew = kept || saved ? null : takeOn();      // (the workers for the level's sums, ready by the time they're wanted: crew.js. Not for a place that's saved ready made: they've been done)
   await GAME.clear; window.__sweptIn = kept ? 0 : await sweepUp(); await crew;      // (the last game's: gone before this one's made. With the place kept there's only its people and food to go, and nothing big to make: they go in the gaps)
   if (window.__ls) { window.__ls('place'); await new Promise(r => { let d = false; const go = () => { if (!d) { d = true; r(); } }; requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 60); }); } }
 
@@ -3046,6 +3047,7 @@ if (GAME.pending) { const [to, o] = GAME.pending; GAME.pending = null; exitGame(
 const BUILD = { bedroom: buildRoom, pub: buildPub, shop: buildSupermarket, restaurant: buildRestaurant, garden: buildGarden, grid: buildGrid,
   cage: (s) => import('./levels/cage.js').then(m => m.buildCage(s)).catch(e => { console.warn('cage', e && e.message); return buildGrid(s); }),      // (5-A-SIDE's cage: fetched only by a game that's in it)
   bowl: (s) => import('./levels/bowl.js').then(m => m.buildBowl(s, m.first(window.ronnieMP && window.ronnieMP.net && window.ronnieMP.net.connected ? roomNum('sbar') : -1))).catch(e => { console.warn('bowl', e && e.message); return buildGrid(s); }) };      // (ROCKET LEAGUE's bowl: the same)
+const readyFor = ({ place }) => !!BUILD[place] && NEW_ITEMS;      // (a place's shapes are the same at every quality; they were saved with the new objects in)
 async function makePlace(place) {
 const t0 = performance.now(), scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9db7ff);
@@ -3054,7 +3056,9 @@ if (place !== 'shop') dropNow(forgetProducts());      // (Lidl's sheet of produc
 const since = markGame(), from = new THREE.Object3D().id, rts0 = new Set(renderer.__rtUsed);      // (what this game's level makes from here on is its own: memory.js freeGame lets it go when the game ends)
 // THE LEVEL'S MADE A STEP AT A TIME (breath.js): the page draws, and hears you, between one step and the next, all the way
 // down to the food
-const room = await (BUILD[place] || buildRoom)(scene); if (late()) await breath();
+// (saved ready made: its shapes come from its file, everything else about it is made as ever, readymade.js; or all of it's made, in a scene of its own)
+let room = null; if (readyFor({ place })) { try { room = await putUp(place, BUILD[place], scene); } catch (e) { console.warn('ready made', e); } if (!room) { takeApart([scene]); await takeOn(); } }
+if (!room) room = await (BUILD[place] || buildRoom)(scene); if (late()) await breath();
 const tvShows = new TVShows(scene, room);      // (the tellies show programmes: before the signs are packed, so their screens stay their own)
 { const was = REVIVED.blank, bad = revive(renderer, scene), n = REVIVED.blank - was, msg = n && `memory: wanted again after its game (${GAME.was || '?'}, then ${place}), ${n} of them, ${bad ? 'started again' : 'made do'}: ${REVIVED.last}`; if (bad) throw new Error(msg); if (n) try { window.__crashNote && window.__crashNote(msg, { where: 'memory' }); } catch (e) {} } GAME.was = place;      // (something a cache kept from the last game on this page that went with it: reported, and shown soft or flat if it can be, or else the page starts again behind the loading screen, where there was no last game (the catch above). memory.js)
 await atlasSigns(scene, { onSheet: async (t) => await uploadSmall(renderer, t) || (quality.PHONE && waitsForBlocks(t)) || uploadNow(renderer, t) }); restSqueezer(renderer); drawLater(false); if (late()) await breath(); mergeMaterialGroups(scene);      // (fewer draws, same picture: see perf.js. Each sheet goes to the chip as it's made: memory.js)

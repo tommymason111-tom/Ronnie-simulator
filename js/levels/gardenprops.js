@@ -1,6 +1,6 @@
 // Lewis's garden props, modelled properly (real proportions, rounded tubes, tyres with spokes, soil in the pots):
 // every piece is a vertex-coloured part merged into the level's furniture (no new materials, no extra draws).
-import * as THREE from './three.js';
+import * as THREE from './three.js'; import { whole } from './standin.js';
 import { part } from '../geo.js';
 import { sp, FABRIC } from './surface.js';
 import { RoundedBoxGeometry } from './roundbox.js';
@@ -219,7 +219,7 @@ export function gnome(k, x, z, ry = 0) {
 // a football: white with black pentagon patches (on the twelve points of an icosahedron)
 export function football(k, x, z, R = 0.11) {
   P(k, new THREE.SphereGeometry(R, 20, 14), 0xf4f4f4, [x, R, z]);
-  const ico = new THREE.IcosahedronGeometry(1, 0), pa = ico.attributes.position, seen = [];
+  const ico = whole(() => new THREE.IcosahedronGeometry(1, 0))(), pa = ico.attributes.position, seen = [];
   for (let i = 0; i < pa.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(pa, i).normalize(); if (seen.some(s => s.distanceTo(v) < 0.01)) continue; seen.push(v);
     const g = new THREE.CylinderGeometry(R * 0.34, R * 0.34, 0.004, 5); g.translate(0, R + 0.0005, 0); g.applyQuaternion(_q.setFromUnitVectors(_up, v)); g.translate(x, R, z); k.parts.push(part(g, 0x111111)); }
   // the fine bits: a stitched seam round every patch, the valve, a grass stain

@@ -8,7 +8,7 @@
 //               knobs or bar handles, a cornice if it's tall
 //   table()     a moulded top on an apron with beads and turned legs, or round on a turned pedestal
 // and the rest, one builder per thing (kitchen, living room, hall, patio, garden, garage, loo, shed, cabin).
-import * as THREE from './three.js';
+import * as THREE from './three.js'; import { asked } from './standin.js';
 import { sp, tag, bev, moulding, turned, cushion, guessKind, WOOD, FABRIC, LEATHER, METAL, GLAZE, PAINT, STONE, PLAIN } from './surface.js';
 export { WOOD, FABRIC, LEATHER, METAL, GLAZE, PAINT, STONE };
 
@@ -84,7 +84,7 @@ const _hsl = { h: 0, s: 0, l: 0 };
 export function tagAll(k, i0 = 0, known = KNOWN) {
   const c = new THREE.Color();
   for (let i = i0; i < k.parts.length; i++) { const g = k.parts[i]; if (g.attributes.surf) continue; const a = g.attributes.color; if (!a) continue;
-    const hex = c.setRGB(a.getX(0), a.getY(0), a.getZ(0)).getHex(); let r = guessKind(hex, known); if (r == null) continue;
+    const hex = (g.isStandIn ? c.setHex(g.hex) : c.setRGB(a.getX(0), a.getY(0), a.getZ(0))).getHex(); let r = guessKind(hex, known); if (r == null) continue;
     if (!known.has(hex) && (Array.isArray(r) ? r[0] : r) === WOOD && c.getHSL(_hsl, THREE.SRGBColorSpace).l > 0.66) r = [PAINT, 0.2];   // (a pale cream is paint, not pine)
     const [kind, gloss] = Array.isArray(r) ? r : [r, undefined]; tag(g, kind, gloss); }
 }
@@ -239,7 +239,7 @@ export function curtain(k, axis, c, a0, a1, d, col, { top = 2.3, bottom = 0.015,
     const g = sheet(24, 16, (u, v) => { const y = top - 0.03 - v * (top - 0.03 - bottom), gather = 1 - 0.55 * Math.exp(-(((y - ty) / 0.35) ** 2)), xx = (u - 0.5) * W * gather;
       return [cx0 + xx + (y < ty ? s * 0.02 * (ty - y) : 0), y, -0.12 - 0.025 * Math.sin(u * n * Math.PI * 2) * (0.6 + 0.4 * gather) - 0.01]; });
     P(g, col, FABRIC, 0, 0, 0, [0, 0, 0], { gloss: 0.06, grain: UP });
-    if (bottom < 0.5) { g.computeBoundingBox(); const b = g.boundingBox; k.blockers.push({ x0: b.min.x, x1: b.max.x, z0: b.min.z, z1: b.max.z, y1: top }); }      // (floor-length: you walk round it, not through it. P put the cloth in place)
+    if (bottom < 0.5) { const b = asked(() => { g.computeBoundingBox(); return g.boundingBox; }); k.blockers.push({ x0: b.min.x, x1: b.max.x, z0: b.min.z, z1: b.max.z, y1: top }); }      // (floor-length: you walk round it, not through it. P put the cloth in place)
     for (let i = 0; i <= n * 2; i++) P(ring(0.022, 0.003, 10, 4).rotateY(Math.PI / 2), POLE, WOOD, cx0 - W / 2 + i * W / (n * 2), top + 0.01, -0.12, [0, 0, 0], { gloss: 0.5 });
     P(ring(0.06, 0.012, 14, 6), dk, FABRIC, cx0, ty, -0.12, [Math.PI / 2, 0, 0], { gloss: 0.08 });
     P(lath([[0, 0], [0.018, 0], [0.012, 0.02], [0.016, 0.03], [0, 0.034]], 10).rotateX(-Math.PI / 2), 0xc9a24a, METAL, a + s * 0.3, ty, 0, [0, 0, 0], { gloss: 0.8 });

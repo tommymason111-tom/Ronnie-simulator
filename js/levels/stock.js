@@ -9,7 +9,7 @@
 // detail, chosen by how near its nearest product is: full detail close to (rolled tin ribs, crimped bag seals,
 // bottle necks and caps), simpler shapes from a few metres, and from further still a box, a tube or a bottle each
 // (the same size, the same picture: products a few pixels high).
-import { onReseed } from './standin.js';
+import { onReseed, whole } from './standin.js';
 import * as THREE from './three.js';
 import { mergeGeometries } from './three.js';
 import { canvasTex } from '../textures.js';
@@ -165,7 +165,7 @@ const PROF = {
 let GEO = null;
 // MONSTER's can (energycan.js) at one size, as the shapes here are: a design's dims make it 66 x 168mm again
 const unitCan = (g) => { const c = g.clone().scale(1 / (2 * CAN_R), 1 / CAN_H, 1 / (2 * CAN_R)); c.computeBoundingBox(); c.computeBoundingSphere(); return c; };
-function geometries() {
+const geometries = whole(() => {      // (always real ones, whoever's asking: they're kept from game to game. standin.js)
   if (GEO) return GEO;      // (kept: every one's keepCPU)
   const ring = new THREE.BoxGeometry(0.18, 0.012, 0.3).translate(0, 1.004, 0.08), handle = new THREE.TorusGeometry(0.13, 0.04, 5, 8, Math.PI).rotateZ(-Math.PI / 2).translate(0.47, 0.66, 0);
   const handle1 = new THREE.BoxGeometry(0.06, 0.26, 0.1).translate(0.53, 0.66, 0);
@@ -180,7 +180,7 @@ function geometries() {
     nrg0: unitCan(canGeo(true, 16, 1)), nrg1: unitCan(canGeo(true, 8, 2)),
   };
   return GEO;
-}
+});
 // each shape at its three distances: [near, middle, far] shapes, its surface; how its far box sits (the meat tray's
 // picture on top; the cardboard tray only its front lip high)
 const FAMILY = {

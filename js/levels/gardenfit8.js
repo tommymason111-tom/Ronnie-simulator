@@ -10,7 +10,7 @@
 //   boardUVs()      lays a picture onto the walls by where they are in the world, so every board runs on unbroken past
 //                   the windows and the door, inside and out
 // (reliefFromMaps gives both their relief from the same pictures: the grooves and laps read as cut, not painted.)
-import * as THREE from './three.js';
+import * as THREE from './three.js'; import { asked } from './standin.js';
 import { canvasTex, fitText } from '../textures.js';
 import { sp, PLAIN, METAL } from './surface.js';
 import { mergeGeometries } from './three.js';
@@ -249,11 +249,11 @@ export function rubbishBag(k, x, z, { y = 0, s = 1, yaw = 0, seed = 1, lean = [0
     const eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.Float32BufferAttribute(ep, 3)); eg.setIndex(ei); eg.computeVertexNormals();
     ps.push(sp(eg, 0x121214, PLAIN, [0, 0, 0], [0, 0, 0], { gloss: 0.75 })); }
   // set against a wall (snap: the planes it leans on, x0/x1/z0/z1): moved till its fullest bulge just squashes on them
-  const bb = new THREE.Box3(); for (const q of ps) { q.computeBoundingBox(); bb.union(q.boundingBox); }
+  const bb = new THREE.Box3(); { const b = asked(() => { for (const q of ps) { q.computeBoundingBox(); bb.union(q.boundingBox); } return bb; }); bb.min.copy(b.min); bb.max.copy(b.max); }
   let dx = 0, dz = 0;
   if (snap) { if (snap.x0 != null) dx = snap.x0 - press - bb.min.x; else if (snap.x1 != null) dx = snap.x1 + press - bb.max.x;
     if (snap.z0 != null) dz = snap.z0 - press - bb.min.z; else if (snap.z1 != null) dz = snap.z1 + press - bb.max.z; }
-  for (const q of ps) { if (dx || dz) { q.translate(dx, 0, dz); q.computeBoundingBox(); } (out || k.parts).push(q); }
+  for (const q of ps) { if (dx || dz) { q.translate(dx, 0, dz); if (!q.isStandIn) q.computeBoundingBox(); } (out || k.parts).push(q); }
   bb.translate(new THREE.Vector3(dx, 0, dz));
   return { x0: bb.min.x, x1: bb.max.x, z0: bb.min.z, z1: bb.max.z, h: bb.max.y - y, x: (bb.min.x + bb.max.x) / 2, z: (bb.min.z + bb.max.z) / 2 };
 }

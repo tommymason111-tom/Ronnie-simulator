@@ -10,13 +10,13 @@
 //            its own tone, a cracked one, a replaced one), doorBar() (the strips where one floor meets another)
 //   doors:   frontDoorIn() (the front door from the hall: frame and rebates, the leaf with its fielded panels, the
 //            fanlight's glazing and bars, the letterbox's brush cowl, the lever and thumb-turn, hinges, the chain)
-import * as THREE from './three.js';
+import * as THREE from './three.js'; import { onReseed } from './standin.js';
 import { sp, bev, turned, WOOD, FABRIC, METAL, GLAZE, PAINT } from './surface.js';
 import { put, onWall, ring, shade } from './gardenfit.js';
 import { recolour, noise2, arris } from './gardenfit5.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z), UP = V3(0, 1, 0), XA = V3(1, 0, 0);
-let _sd = 61; const rnd = () => (_sd = (_sd * 16807) % 2147483647) / 2147483647;      // (its own dice: the garden's own draws stay in order)
+let _sd = 61; onReseed(() => { _sd = 61; }); const rnd = () => (_sd = (_sd * 16807) % 2147483647) / 2147483647;      // (its own dice: the garden's own draws stay in order)
 export const reseed6 = (s) => { _sd = s; };
 const cutsOf = (lo, hi, st, extra = []) => { const v = new Set([lo, hi]); for (let t = lo + st; t < hi - st * 0.3; t += st) v.add(+t.toFixed(4)); for (const e of extra) if (e > lo + 1e-4 && e < hi - 1e-4) v.add(+e.toFixed(4)); return [...v].sort((p, q) => p - q); };
 

@@ -6,7 +6,7 @@
 // biggest that fits down to a size you can still read, the lines balanced. The letters are painted later, straight into
 // the level's sign sheets (textures.js drawLater, perf.js atlasSigns). Every sign goes in k.signBoards with how it fits
 // and where it is; tests/restsigns.test.mjs checks each one fits, can be seen and is fixed to something.
-import * as THREE from './three.js';
+import * as THREE from './three.js'; import { onReseed } from './standin.js';
 import { sp, bev, turned, METAL, PAINT, WOOD, STONE, FABRIC } from './surface.js';
 import { put, rodG, ring, shade } from './gardenfit.js';
 import { rectSweep, keepOut } from './restfit.js';
@@ -64,7 +64,7 @@ const ST = {
 export const SIGN_MIN = Object.fromEntries(Object.entries(ST).map(([k, s]) => [k, s.em[1]]));      // (the test reads these)
 
 const gold = (g, y0, y1) => { const gr = g.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, '#fff2bd'); gr.addColorStop(0.42, '#e4bd57'); gr.addColorStop(0.58, '#a97f22'); gr.addColorStop(1, '#f1d27a'); return gr; };
-let SEED = 1; const rnd = () => (SEED = (SEED * 16807) % 2147483647) / 2147483647;
+let SEED = 1; onReseed(() => { SEED = 1; }); const rnd = () => (SEED = (SEED * 16807) % 2147483647) / 2147483647;
 
 // the words drawn, line by line, centred in the box (x0, y0, bw, bh) at the fit's size; how: 'gold' | 'engrave' |
 // 'chalk' | 'glow' | a colour

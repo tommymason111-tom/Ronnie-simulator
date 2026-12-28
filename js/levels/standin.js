@@ -7,15 +7,17 @@
 // The numbers only mean anything because a place is made the same way every time: nothing about its shapes goes by Math.random() (dice(), below), and the saved file's stamp is of the code.
 import * as THREE from 'three';
 
+// stop(): is it still wanted? Asked at every shape (2): a place put up in the menus gives way at once to one that's played
 // want: the saved shapes by number (2) · all: every shape made, so the tool can see which are left (1) · asked, a: numbers only the shapes can say, in order · cells: the patches the pieces went in, in order · sides, s: which side of its walls each thing is on (sightlines.js), in order
-export const MODE = { on: 0, n: 0, want: null, all: null, asked: null, a: 0, cells: null, sides: null, s: 0, missed: null };
+export const MODE = { on: 0, n: 0, want: null, all: null, asked: null, a: 0, cells: null, sides: null, s: 0, missed: null, stop: null };
 // a list with nothing in it, that anything can be asked of or said to
 export const NONE = { isBufferAttribute: true, count: 0, itemSize: 3, normalized: false, array: new Float32Array(0), version: 0, name: '', getX: () => 0, getY: () => 0, getZ: () => 0, getComponent: () => 0, clone() { return NONE; }, set needsUpdate(v) {} };
 for (const k of ['setX', 'setY', 'setZ', 'setXY', 'setXYZ', 'setComponent', 'applyMatrix4', 'copyArray', 'set']) NONE[k] = () => NONE;
 
+export const UNWANTED = 'not wanted any more';
 const real = THREE.BufferGeometry.prototype, _c = new THREE.Color();
 export class StandIn extends THREE.BufferGeometry {
-  constructor(keys, indexed) { super(); this.isStandIn = true; this.hex = 0xffffff; for (const k of keys) this.attributes[k] = NONE; if (indexed) this.index = NONE; this.n = ++MODE.n; const w = MODE.want && MODE.want.get(this.n); if (w) w.g = this; }
+  constructor(keys, indexed) { if (MODE.stop && MODE.stop()) throw new Error(UNWANTED); super(); this.isStandIn = true; this.hex = 0xffffff; for (const k of keys) this.attributes[k] = NONE; if (indexed) this.index = NONE; this.n = ++MODE.n; const w = MODE.want && MODE.want.get(this.n); if (w) w.g = this; }
   same(indexed = !!this.index) { const g = new StandIn(Object.keys(this.attributes), indexed); g.hex = this.hex; return g; }
   // (geo.js part(): its picture's places gone, and one colour)
   paint(c) { delete this.attributes.uv; this.attributes.color = NONE; this.hex = typeof c === 'number' ? c : _c.set(c).getHex(); return this; }
@@ -49,6 +51,9 @@ export const turnedInto = (g, make) => !MODE.on || !standing(g) ? make() : MODE.
 export const made = (keys, indexed, make) => !MODE.on ? make() : MODE.on === 1 ? note(make) : new StandIn(keys, indexed);
 // numbers the level goes by that only the shapes can say (how tall a glass came out, for what it's solid as): noted, and given back in the same order
 export function asked(make) { if (MODE.on === 2 && MODE.asked) return MODE.asked[MODE.a++]; const v = make(); if (MODE.on === 1) MODE.asked.push(JSON.parse(JSON.stringify(v))); return v; }      // (as it is now: a box may be moved later)
+
+// the box round a thing in the place, in the place's own metres (three.js's Box3.setFromObject): asked, if its shape's one that's saved
+export function boxOf(o, box) { if (!MODE.on || !standing(o.geometry)) return box.setFromObject(o); const a = asked(() => { box.setFromObject(o); return [...box.min.toArray(), ...box.max.toArray()]; }); box.min.fromArray(a); box.max.fromArray(a, 3); return box; }
 
 // a maker of the levels' that something else in the game uses too (a food's, a prop's), whose shapes are always real: even one made while a level's stand-ins are going up (dormant.js asks for foods' shapes)
 export const whole = (f) => (...a) => { const on = MODE.on; MODE.on = 0; try { return f(...a); } finally { MODE.on = on; } };

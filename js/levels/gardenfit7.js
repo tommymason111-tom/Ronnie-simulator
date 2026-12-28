@@ -10,13 +10,13 @@
 //   the door:   ledged and braced, propped open on its T-hinges with a brick, the hasp and the open padlock
 //   inside:     a potting bench under the window, shelves on the back wall, tools by the door and on a rail, the hose,
 //               old boxes in the corner, canes across the collars, a battery light; dust, soil and cobwebs
-import * as THREE from './three.js';
+import * as THREE from './three.js'; import { onReseed } from './standin.js';
 import { sp, bev, moulding, turned, WOOD, FABRIC, METAL, GLAZE, PAINT, STONE, PLAIN, LEATHER } from './surface.js';
 import { put, rodG, ring, shade } from './gardenfit.js';
 import { noise2 } from './gardenfit5.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z), UP = V3(0, 1, 0), XA = V3(1, 0, 0), ZA = V3(0, 0, 1);
-let _sd = 77; const rnd = () => (_sd = (_sd * 16807) % 2147483647) / 2147483647;      // (its own dice: the garden's own draws stay in order)
+let _sd = 77; onReseed(() => { _sd = 77; }); const rnd = () => (_sd = (_sd * 16807) % 2147483647) / 2147483647;      // (its own dice: the garden's own draws stay in order)
 const reseed = (s) => { _sd = Math.max(1, Math.floor(s)); };
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const _mc = new THREE.Color(), mix = (c, hex, t) => c.lerp(_mc.setHex(hex), clamp01(t));
