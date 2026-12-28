@@ -11,6 +11,7 @@ Everything they picked from the 50 ideas is live (2.31.537 and 2.31.538) but the
 | --- | --- |
 | Narrator: 6 new lines voiced, GUN GAME's said on phones too | `claude/salad`, done and tested; goes out with the next daily update |
 | Outfits | waiting for "outfits done" |
+| Menus that look cheap | waiting for "menus done" on https://claude.ai/artifact/X26AjWUm9mAYJQUySaGBrv (`tools/menus/README.md`) |
 | Maps' sign sheets saved ready-made: the biggest wait left in loading | not started |
 | Splitting `js/main.js` (346 KB) | not started; nothing holds it up now |
 | Small faults | not started: a few pub item pictures lose sharpness (`AS=level node run.mjs astc`); the NEXT ATTACK pill overlaps for a moment before the layout runs; THROW sits on a banner in Ian's Barbecue; 5-A-SIDE's team page in a room (a note over the top of a card, the mic on the edge of BACK at 320 wide); a big hit bends an arm too far for a moment; shoulders sit high; Ronnie's lettering shows faintly through plain shirts |

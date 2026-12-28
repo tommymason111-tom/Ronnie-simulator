@@ -1,0 +1,14 @@
+# The menus page
+
+Every menu and in-game screen as a picture, by mode, with new versions beside it: the owner ticks, picks and comments. `page.html` is the page (its list `G` is one line a screen: id, name, what looks cheap, the versions drafted); it's put up as `index.html` beside `img/<id>.webp`. The link and what's been asked: `docs/wiki/decisions.md` (28 December).
+
+Pictures, 390x844 at double sharpness, into `OUT` (one at a time, about a minute each; from `tests/`, where the libraries are):
+
+    export OUT=/tmp/menus; mkdir -p $OUT
+    node ../tools/menus/shot_lobby.mjs;  node ../tools/menus/shot_lobby2.mjs l;  node ../tools/menus/shot_lobby2.mjs s
+    node ../tools/menus/shot_room.mjs room;  node ../tools/menus/shot_room.mjs tr      # (tr: trolley racing's results)
+    node ../tools/menus/shot_game.mjs a;  node ../tools/menus/shot_game.mjs b      # (a: paused, receipt  b: the gun shop)
+    node ../tools/menus/shot_match.mjs fv      # (sb, tr)
+    node ../tools/menus/shot_play.mjs pub/classic,shop/sweep 6000      # (any place/mode; Eat-Off, Prop Hunt and Imposter need a room of players, on your own they turn into The Whole Squad)
+    node ../tools/menus/shot_clean.mjs classic;  node ../tools/menus/drafts.mjs      # (the new versions, drawn over a clean picture of the pub)
+    python3 ../tools/menus/pack.py $OUT      # (img/*.webp, and says what's missing)
