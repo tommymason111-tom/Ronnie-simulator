@@ -17,7 +17,7 @@ The owner: "Name 50 ways to improve the game, group them and send them in a way 
 - [ ] 5. Signal bars next to names
 - [ ] 20. Rivalries
 - [ ] 22. Change their clothes: "But give a list of outfits first before making them" (**nothing made until they've picked from the list**)
-  - The list: https://claude.ai/artifact/L99dM3RdnL1hnjqoqW9omV (40 outfits; slug `9b00e6ab-e094-485a-a169-8c4bad72841c`, collection `picks`). They say "outfits done" when they've picked.
+  - The list: https://claude.ai/artifact/L99dM3RdnL1hnjqoqW9omV (two tabs: 8 each, 128 in all, and the first 40; the owner, 28 Dec: "For outfits I want 8 ideas per person I mean not the same for everyone, but add these 40 after in a separate tab on the document"; slug `9b00e6ab-e094-485a-a169-8c4bad72841c`, collection `picks`). They say "outfits done" when they've picked.
 - [ ] 24. Floppy falls
 - [ ] 26. Trolley racing
 - [ ] 36. ROCKET LEAGUE practice

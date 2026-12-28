@@ -673,7 +673,7 @@
     // are drawn, and the first pages' unpacked, and everything that's a background (an <img> says for itself that it's to be unpacked with its page), one at a time)
     const three = mod3().then(M => M.ahead(C.char())).catch(() => {}), made = (async () => { const { after } = await import('./breath.js'); await after('ronnie', 'his food'); const Y = await T; if (Y && !off()) await Y.ahead(off);
       const L = picList(), backs = L.filter(k => typeof k === 'string' && /home\/(icons|wall2|rail|chalk|brush|pubsign|chain2|life_|t_)/.test(k)); for (const k of new Set([...L.slice(0, 28), ...backs])) { if (off()) return; const e = HELD.get(k); if (e && e.im.decode) await e.im.decode().catch(() => {}); } })().catch(() => {});
-    const K = await M; if (K && !off()) await many(K.files(), 6); await many(f && f.faces ? f.faces().map(x => () => holdPic(x)) : [], 6); if (K && !off()) await K.near(3); await made;
+    const K = await M; if (K && !off()) await many(K.files(), 6); await many(f && f.faces ? f.faces().map(x => () => holdPic(x)) : [], 6); if (K && !off()) await K.near(3); await made; if (!off() && window.gameNotes) window.gameNotes();
   })().catch((e) => console.warn('pages', e)).then(() => { getting = null; if (off()) letGo(); }));
   const letGo = () => { got = false; const keep = new Set(SQ.map(q => face(q.id))); for (const [k, e] of HELD) if (!keep.has(k)) { e.im.onload = e.im.onerror = null; HELD.delete(k); }      // (everybody's face stays, 8 KB each: a game's own screens have them too)
     for (const M of Object.values(MOD)) M.letGo(); };

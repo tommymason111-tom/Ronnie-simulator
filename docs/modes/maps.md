@@ -1,0 +1,19 @@
+# Maps, loading, memory and what's drawn
+
+**Maps.** One file each in `js/levels/`: `pub.js` (the Oysterfleet), `garden.js` (Lewis's house), `supermarket.js` (Lidl), `restaurant.js` (La Grande Portion), `cage.js`, `bowl.js` and `arenas.js`, `grid.js` (developer mode). Shared: `kit.js`, `surface.js`, `ground.js`, `bakecore.js` (baked light), `sightlines.js` (what can be seen from where), `dormant.js` (things built in till you reach for one). The bedroom isn't on the map picker: leave it out.
+
+**Loading.** `js/main.js` `makePlace` and `runGame`; `js/breath.js` (one thing at a time, so nothing freezes), `js/latecomers.js` (people who come in later), `js/madeplace.js` (what a place is made of, so a second game finds it as it was), `js/shaderwarm.js`, `js/drawturns.js`. What was measured and tried: `docs/perf/`.
+
+**Loading pictures.** `js/loadink.js` (turn order `PL`), `js/loadscene/` (the drawings), `tools/loadcast/bake_load.mjs` (bakes them). Three for each map. No animals but Lewis's two dogs; no bomb; food only where it belongs; everybody the same size; nobody twice; still camera, but everything alive moves; no planes; Lidl's people in full uniform.
+
+**Memory.** `js/letgo.js`, `js/memory.js`, `js/lifetime.js`. An iPhone closes the page at about 1.4 GB, sooner when it's low.
+
+**The owner's calls.** Everything there at once: 2.5 seconds at the most, and the aim now is 1. Nothing pops in where you can see it. No visible loss of quality for speed, ever: not resolution, detail or distance. Matching before and after pictures for anything that changes what's drawn. Fix 4 (garden shadows) needs its own OK. Real brands and public places on signs are fine; no street names, house numbers or real number plates.
+
+**Traps**
+- Never judge speed by FPS here: count draws, triangles, MB and what's fetched.
+- On 4G it's the ORDER things are asked for that's slow. Everything asked for at once shares the line.
+- A list at the top of a file outlives the game, and so does everything in it. So does the `Director`.
+- A new model never shows its old one first, and is never bigger than it was.
+
+**Quickest tests.** `quickmem` (`QM=load|players|repeat|frame`, `PLACES=`, `MODES=`), `firstgame` (`PARTS=`), `stopwatch` (`LOAD=1`), `putback`, `loadink` (`PART=`), `loadinstant` (`PART=`), `places`.

@@ -9,5 +9,5 @@ export default [
       'no-cond-assign': ['error', 'except-parens'], 'no-compare-neg-zero': 'error', 'no-constant-binary-expression': 'error', 'no-loss-of-precision': 'error', 'no-obj-calls': 'error', 'no-setter-return': 'error', 'no-sparse-arrays': 'error', 'no-unexpected-multiline': 'error', 'getter-return': 'error', 'no-async-promise-executor': 'error', 'no-misleading-character-class': 'error' } },
   // (the loading screen's drawing: plain scripts sharing these, in a worker or on the page)
   { files: ['js/loadscene/*.js', 'js/loadink.js'], languageOptions: { sourceType: 'script', globals: Object.fromEntries(['importScripts', 'CAST_DATA', 'DOGS', 'HIGH', 'InkStreet', 'LEWIS_CAR', 'LSBUILD', 'PLACES', 'STREET'].map(n => [n, 'readonly'])) } },
-  { files: ['js/menu.js', 'js/howto.js', 'js/crash.js'], languageOptions: { sourceType: 'script' } },
+  { files: ['js/menu.js', 'js/updates.js', 'js/howto.js', 'js/crash.js'], languageOptions: { sourceType: 'script' } },
 ];

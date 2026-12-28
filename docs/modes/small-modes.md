@@ -1,0 +1,19 @@
+# The other games
+
+| Mode | Files | Quickest tests |
+|---|---|---|
+| FREE ROAM (`roam`), THE WHOLE SQUAD (`everyone`) | `js/modes.js`, `js/room.js`, attacks in `js/attackscene.js` / `js/attackfx.js` | `places`, `attackscene` |
+| EAT-OFF (`bulkoff`, `bulkoff2`, `bulkoffr`; the picker's `eatoff`) | `js/modes.js`, `js/eatoffhud.js` | `modemenus`, `hudlayout` |
+| DATE NIGHT (`date`, La Grande Portion) | `js/datenight.js`, `js/dngames.js` | `datenight` (`SIZES=`, `FILMS=`), `datenightcam` |
+| RUN THE PUB (`runpub`…, three nights) | `js/runpub.js`, `js/pubjobs.js`, `js/tipjar.js` | `runpubstart`, `tipjar` |
+| SUPERMARKET SWEEP (`sweep`, Lidl) | `js/modes.js` | `places` |
+| IAN (`bbq`, Lewis's garden) | `js/bbqmode.js` | `places` |
+
+**The owner's calls**
+- The top-left panel is each mode's own (`js/tlhud.js`, `docs/mockups/topleft.html`): "ring and stack" for THE WHOLE SQUAD, option 2 for Date Night and Run the Pub.
+- Date Night: the whole top box goes green and says EAT NOW; the bar fills with strikes while she's watching.
+- Run the Pub: make the time clear; its tab lists the last three drinks poured and who for.
+- Attack scenes: the words up top under the buttons, one short line, two at most, never below half way. No tagline, no "A to B" chip. Every attack can go wrong for whoever's attacking.
+- Attacks are slapstick, clothes on, nothing cruel.
+
+**Traps.** Date Night still waits for everybody on 4G. A long film test is killed on GitHub at 75 minutes: split it.
