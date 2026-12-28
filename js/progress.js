@@ -155,7 +155,7 @@ export function gunRound(won) { if (won) for (const g in life) { const a = gun(g
 // a game that ends with the receipt (js/main.js gameOver), on every player's own device: d, the director
 export function gameDone(d) {
   try {
-    const m = String(d.fullMode || d.mode || ''), won = d.boss && d.boss.result && d.boss.result.won;
+    const m = String(d.fullMode || d.mode || ''), won = d.boss && d.boss.result && d.boss.result.won && !d.boss.be.mine;
     if (m === 'everyone') count('squad'); else if (/^runpub/.test(m)) { count('runpub'); if (d.runpub) count('night', d.runpub.money); } else if (m === 'boss') { if (won) count('bossw'); }
     else if (m === 'sweep') { if (d.sweep) count('trolley', d.sweep.total); } else if (/^bulkoff/.test(m)) count('score', d.stats && d.stats.bulk);
   } catch (e) { console.warn('progress', e); }

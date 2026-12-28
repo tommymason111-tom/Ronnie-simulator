@@ -16,6 +16,8 @@
 // Multiplayer: the host's game runs the boss and tells everyone where it is and what it's doing (bossS, ten times a
 // second) and every move it makes (bossA). Each game looks after its own player: dodging, being hit, hearts. Food a
 // joining player throws that hits the boss is sent to the host (bossHit), who takes it off the boss's health.
+// BE THE BOSS: one of the players driving the giant is js/beboss.js (`this.be`), which only says where it walks and which move
+// comes next. Everything else here is the same fight.
 import * as THREE from 'three';
 import { SquadMember, SQUAD } from './squad.js';
 import { Tommy } from './tommy.js';
@@ -26,6 +28,7 @@ import { sfx, bossMusic, loadSfx } from './audio.js';
 import { juice } from './juice.js';
 import { FONT, roundRect } from './textures.js';
 import { faceHTML } from './tlhud.js';      // (the co-op strip's faces)
+import { BeBoss, BOSS_TIME } from './beboss.js';      // (BE THE BOSS)
 const BOSS_FOOD = 2;      // (the food in the BOSS FIGHT: twice the usual size, so it reads as ammo for a giant, and it's easy to see, grab and hit with)
 
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _q = new THREE.Quaternion(), _X = new THREE.Vector3(1, 0, 0), _Y = new THREE.Vector3(0, 1, 0), _Z = new THREE.Vector3(0, 0, 1);
@@ -270,7 +273,7 @@ export class BossFight {
     this.players = new Map();          // (host) everyone's state: id -> { name, hp, out, dmg, hits, crits, kd }
     this.numbers = new Numbers(g.scene);
     this.t = 0; this.st = 'none'; this.stT = 0; this.act = null; this.ph = 1; this.hp = 1; this.mx = 1; this.cool = 3; this.nAttacks = 0; this.lastAtk = null; this.stagger = 0;
-    this.placed = false; this.lastStage = g.G.stage;
+    this.placed = false; this.lastStage = g.G.stage; this.be = new BeBoss(this);
     this.wasHost = this.host;
     this.buildHud();
     // VR throws and the THROW button: a little help aiming at something four metres tall
@@ -281,9 +284,10 @@ export class BossFight {
     const fromHost = (p) => !g.net.hostId || (p && p.id === g.net.hostId);      // (only the host's word on the boss counts)
     on('bossS', (m, p) => { if (fromHost(p)) this.onState(m); }); on('bossA', (m, p) => { if (!this.host && fromHost(p)) this.apply(m, true); });
     on('end', (m, p) => { if (!this.host && m && Array.isArray(m.lines)) m.lines = this.summary(m.lines.filter(l => Array.isArray(l) && typeof l[0] === 'string' && TEAM_ROW.test(l[0]))); const f = this.handlers.end; f && f(m, p); });
-    on('bossHit', (m, p) => this.onRemoteHit(m, p)); on('bossP', (m, p) => this.onPlayer(m, p)); on('bossHi', (m, p) => { if (this.host && p) this.sendState(true); });
-    if (this.host) this.begin(pick || nextBoss(g.mp && g.mp.takenChars ? g.mp.takenChars() : new Set()));
-    else { g.net.send({ t: 'bossHi' }); this.st = 'wait'; }
+    on('bossHit', (m, p) => this.onRemoteHit(m, p)); on('bossP', (m, p) => this.onPlayer(m, p)); on('bossHi', (m, p) => { if (this.host && p) { this.be.hello(m, p); this.sendState(true); } }); this.be.wire(on, fromHost);
+    if (!this.host) { g.net.send({ t: 'bossHi', be: this.be.flat ? 1 : 0 }); this.st = 'wait'; }
+    else if (this.be.start(pick)) this.st = 'wait';      // (one of us is it: the fight starts once they've picked their giant)
+    else this.begin(pick);
     sfx('gamestart', null, 1);
   }
   get host() { return !this.g.director.remote; }
@@ -295,15 +299,18 @@ export class BossFight {
   get playerCount() { return 1 + (this.mpOn ? this.g.net.players.size : 0); }
 
   // ---------------------------------------------------------------- set up (host)
-  begin(id) { this.seenAtk = new Set();
+  begin(id) { this.seenAtk = new Set(); if (!id) id = nextBoss(this.g.mp && this.g.mp.takenChars ? this.g.mp.takenChars() : new Set());
     this.id = BOSSES[id] ? id : 'noah';
     this.mx = Math.round(900 * (1 + 0.6 * (this.playerCount - 1))); this.hp = this.mx;
     this.ph = 1; this.S0 = this.def.S; this.S = this.S0;
-    this.makeChar();
+    this.makeChar(); this.t0 = this.t;
     this.setSt('drop'); this.dropY = 16;
     this.startIntro();
     this.sendState(true);
   }
+  setHp(mx) { this.mx = this.hp = mx; }
+  get giants() { return BOSS_ORDER; } nextGiant(taken) { return nextBoss(taken); } shapes() { return geos(); } paint(color, op) { return flatMat(color, op); }      // (for beboss.js)
+  keepIn(at) { const B = this.A.box; at.x = clamp(at.x, B[0], B[1]); at.z = clamp(at.z, B[2], B[3]); if (this.c && this.c.rag.constrain) this.c.rag.constrain(at); }
   setArena(id) {
     if (!ARENAS[id] || id === this.arena) return;
     const room = this.g.room;
@@ -343,18 +350,18 @@ export class BossFight {
     this.t += dt;
     if (this.host !== this.wasHost) { this.wasHost = this.host; if (this.host) this.becomeHost(); }
     if (!this.placed && (this.host || this.arenaKnown || this.t > 3)) { this.placed = true; this.placePlayer(); }      // (a joiner: once the host's said which arena)
-    this.updateIntro(dt);
+    this.updateIntro(dt); this.be.update(dt);
     if (this.c) {
-      if (this.host) this.think(dt); else this.follow(dt);
+      if (this.host) this.think(dt); else if (this.be.mine && this.st === 'idle') this.be.drive(dt); else this.follow(dt);
       this.animate(dt);
-      this.keepOut();
+      if (!this.be.mine) this.keepOut();
     }
     this.updateHazards(dt);
     this.updateProjs(dt);
     this.foodHits();
     if (this.g.renderer && this.g.renderer.xr.isPresenting) this.handPunches();
     this.updateMinions(dt);
-    this.updateMe(dt);
+    if (!this.be.mine) this.updateMe(dt);
     if (this.host) this.ammo(dt);
     // (every bit of food in the fight is boss-sized, on everyone's screen: a joiner's copies of the host's food, and any that
     // was already lying about, too)
@@ -387,19 +394,22 @@ export class BossFight {
     P.rig.position.x += ex + tx; P.rig.position.z += ez + tz; P.head.x += ex + tx; P.head.z += ez + tz;
   }
   // ---------------------------------------------------------------- the boss's brain (host)
-  setSt(st, act = null) { this.st = st; this.stT = 0; this.act = act; this.did = {}; }
-  targets() {
-    const P = this.g.player, out = [];
-    if (!this.out) out.push({ id: null, x: P.head.x, z: P.head.z });
-    if (this.mpOn) for (const p of this.g.net.players.values()) { const ps = this.players.get(p.id); if (!p.avatar || (ps && ps.out)) continue; const h = p.avatar.headPos(); out.push({ id: p.id, x: h.x, z: h.z }); }
-    if (!out.length) out.push({ id: null, x: P.head.x, z: P.head.z });
+  setSt(st, act = null) { this.st = st; this.stT = 0; this.act = act; this.did = {}; if (st === 'idle' && this.host) this.be.rested(); }
+  // (whoever's the boss isn't one, and the squad helping out are. none: an empty list if there's nobody, not you)
+  targets(none = false) {
+    const P = this.g.player, out = [], be = this.be, me = be.mine;
+    if (!this.out && !me) out.push({ id: null, x: P.head.x, z: P.head.z });
+    if (this.mpOn) for (const p of this.g.net.players.values()) { const ps = this.players.get(p.id); if (!p.avatar || (ps && ps.out) || String(p.id) === be.bp) continue; const h = p.avatar.headPos(); out.push({ id: p.id, x: h.x, z: h.z }); }
+    if (this.host) for (const b of be.bots) { if (!b.out) out.push({ id: b.id, bot: b, x: b.x, z: b.z }); }
+    else if (me) for (const r of be.botRows) { const c = r.out ? null : this.g.cast.find(q => q.id === r.who && !q.disposed); if (c) out.push({ id: 'bot:' + r.who, x: c.pos.x, z: c.pos.z }); }
+    if (!out.length && !none) out.push(me ? { id: 'pt', x: this.A.start[0], z: this.A.start[1] } : { id: null, x: P.head.x, z: P.head.z });
     return out;
   }
   pickTarget() { const t = this.targets(); this.tgI = ((this.tgI || 0) + 1) % t.length; return t[Math.floor(Math.random() * t.length)] || t[0]; }
   think(dt) {
     this.stT += dt;
     const ph = this.ph - 1, B = this.A.box;
-    if (!this.target || (this.retargetT = (this.retargetT || 0) - dt) <= 0) { this.retargetT = 4; this.target = this.pickTarget(); }
+    if (!this.target || ((this.retargetT = (this.retargetT || 0) - dt) <= 0 && !this.be.on)) { this.retargetT = 4; this.target = this.pickTarget(); }
     else { const fresh = this.targets().find(t => t.id === this.target.id); if (fresh) this.target = fresh; }
     const T = this.target, dx = T.x - this.x, dz = T.z - this.z, dist = Math.hypot(dx, dz) || 1;
     this.moving = 0;
@@ -411,6 +421,7 @@ export class BossFight {
       }
       case 'roar': if (this.stT > 2.6) { this.setSt('idle'); this.cool = 1.5; this.say('intro'); } break;
       case 'idle': {
+        if (this.be.on) { this.be.idle(dt); break; }      // (a player's driving it)
         this.faceTo(Math.atan2(dx, dz), dt, 3);
         // keep about five metres off (closer when angry), and drift sideways
         const want = [5.2, 4.6, 4.0][ph], sp = [1.3, 1.6, 1.9][ph];
@@ -447,10 +458,10 @@ export class BossFight {
       case 'win': break;
     }
     // the clock: still standing after seven minutes and it's the boss's game
-    if (!this.over && !this.shielded && this.t > FIGHT_T + 8) this.lose('time');
+    if (!this.over && !this.shielded && this.t > (this.be.was !== undefined ? BOSS_TIME + this.t0 : FIGHT_T) + 8) this.lose('time');
     // everyone down at once: the boss wins
     if (!this.over && this.st !== 'none' && this.st !== 'drop') {
-      const meOut = this.out > 0 || this.hearts <= 0, all = [...(this.mpOn ? this.g.net.players.keys() : [])].every(id => { const ps = this.players.get(id); return ps && ps.out; });
+      const meOut = this.be.mine || this.out > 0 || this.hearts <= 0, all = [...(this.mpOn ? this.g.net.players.keys() : [])].every(id => { const ps = this.players.get(id); return String(id) === this.be.bp || (ps && ps.out); }) && this.be.bots.every(b => b.out > 0);
       if (meOut && all) this.lose('down');
     }
   }
@@ -511,15 +522,18 @@ export class BossFight {
       const sid = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
       const a = this.yaw + (i - (n - 1) / 2) * 1.1, x = clamp(this.x + Math.sin(a) * 1.8, B[0] - 1, B[1] + 1), z = clamp(this.z + Math.cos(a) * 1.8, B[2] - 1, B[3] + 1);
       const c = new SquadMember(g.scene, g.room, g.physics, sid, [x, z, a], g.director);
-      c.bossMinion = true; c.koMul = 1; c.active = false; c.state = 'act'; c.stateT = 0; c.life = 18; c.chatterEvery = 1e9;
-      const T = this.pickTarget(); c.mpTarget = T.id ? (g.mp && g.mp.targets ? g.mp.targets().find(q => q.id === T.id) : null) || null : null;
-      c.actUpdate = (dt, cx) => { c.setIdlePose(c.t); c.chaseTo(cx.head.x, cx.head.z, dt, 2.3, 0.35); };
-      c.onEvent = (name) => { if (name === 'ko' || name === 'flung') this.minionDown(c); };
-      g.cast.push(c); this.minions.push(c); ids.push(sid);
+      this.lad(c, 18); g.cast.push(c); ids.push(sid);
       Character.onBlink && Character.onBlink(new THREE.Vector3(x, 0, z), new THREE.Vector3(x, 0, z));
       setTimeout(() => { if (!c.disposed) c.say(['Coming, ' + this.def.name.charAt(0) + this.def.name.slice(1).toLowerCase() + '!', 'Sorry Ron! Orders!', 'I\'m just trying to help!'][i % 3], 5); }, 400 + i * 500);
     }
     this.emit({ k: 'summon', ids });
+  }
+  // one of the lads it's called in (the boss's own game, or whoever's hosting now): straight at somebody
+  lad(c, life) {
+    const g = this.g; c.bossMinion = true; c.koMul = 1; c.active = false; c.state = 'act'; c.stateT = 0; c.life = life; c.chatterEvery = 1e9;
+    const T = this.pickTarget(); c.mpTarget = T.id && !T.bot ? (g.mp && g.mp.targets ? g.mp.targets().find(q => q.id === T.id) : null) || null : null; c.bossAt = T.bot || null;
+    c.actUpdate = (dt, cx) => { c.setIdlePose(c.t); let h = cx.head; if (this.be.bots.length || this.be.mine) { if (c.bossAt && c.bossAt.out > 0) c.bossAt = null; const q = c.bossAt || (c.mpTarget ? h : this.targets().sort((a, b) => Math.hypot(a.x - c.pos.x, a.z - c.pos.z) - Math.hypot(b.x - c.pos.x, b.z - c.pos.z))[0]); h = q; } c.chaseTo(h.x, h.z, dt, 2.3, 0.35); };
+    c.onEvent = (name) => { if (name === 'ko' || name === 'flung') this.minionDown(c); }; this.minions.push(c);
   }
   minionDown(c) {
     if (c.bossGone) return; c.bossGone = true; this.stats.minions++;
@@ -564,7 +578,7 @@ export class BossFight {
         this.wave(at.x, at.z, 0, 4.5, 'dust');
         break;
       }
-      case 'tele': this.teleFx(ev); break;
+      case 'tele': this.teleFx(ev); this.be.told(ev); break;
       case 'slam': {
         const x = num(ev.x, this.x), z = num(ev.z, this.z), r = clamp(num(ev.r, 4), 0.5, 14), r0 = clamp(num(ev.r0, 0), 0, r - 0.3);
         sfx('slam', new THREE.Vector3(x, 0.2, z), 1); this.shake(0.1, 0.6);
@@ -671,7 +685,7 @@ export class BossFight {
       const k = clamp(p.t / p.f, 0, 1); p.close.scale.setScalar(Math.max(0.05, p.r * (1 - k) + 0.05)); p.mk.children[0].material.opacity = 0.18 + 0.2 * (0.5 + 0.5 * Math.sin(p.t * 20));
       if (p.t >= p.f && !p.landed) {
         p.landed = true; sfx('boss_food_land', p.to, 1); g.crumbs.burst(p.to.clone().setY(0.3), FOOD_COL[p.type] || [0xff8c1a, 0xffc04a, 0x6fbf3f], 40, 3);
-        if (!this.out && Math.hypot(P.head.x - p.to.x, P.head.z - p.to.z) <= p.r) this.ouch('throw', p.to, 1);
+        this.be.landed(p); if (!this.out && Math.hypot(P.head.x - p.to.x, P.head.z - p.to.z) <= p.r) this.ouch('throw', p.to, 1);
       }
       if (p.t >= p.f + 0.25) { g.scene.remove(p.obj); g.scene.remove(p.mk); this.projs.splice(i, 1); }
     }
@@ -680,7 +694,7 @@ export class BossFight {
   // ---------------------------------------------------------------- you getting hit
   ouch(kind, from, dmg = 1, lie = 1.6) {
     const g = this.g, P = g.player;
-    if (this.over || this.iframe > 0 || this.out > 0 || P.knock || this.inIntro) return false;
+    if (this.over || this.iframe > 0 || this.out > 0 || P.knock || this.inIntro || this.be.mine) return false;
     this.hearts = Math.max(0, this.hearts - dmg); this.iframe = IFRAMES; this.stats.kd++;
     P.dropAll(); P.knockDown({ x: P.head.x - from.x, z: P.head.z - from.z }, lie);
     g.G.fxTint = 0xff2020; g.G.fxTintT = 0.6; g.G.fxTintOp = 0.35;
@@ -688,7 +702,7 @@ export class BossFight {
     g.words.show(this.hearts > 0 ? `OOF! -${dmg} \uE028` : 'KNOCKED OUT!', P.head.clone().addScaledVector(P.fwd, 0.7 * P.scale), '#ff5252', 0.12 * P.scale, 1.3);
     for (const h of P.hands || []) h.pulse && h.pulse(1, 220);
     if (Math.random() < 0.5) this.say('hitYou');
-    if (this.hearts <= 0) this.knockedOut();
+    if (this.hearts <= 0) { this.knockedOut(); this.be.meOut(); }
     this.tellHost();
     return true;
   }
@@ -700,13 +714,13 @@ export class BossFight {
   }
   updateMe(dt) {
     const g = this.g, P = g.player;
-    if (this.iframe > 0) this.iframe -= dt;
+    if (this.iframe > 0) { this.iframe -= dt; if (P.knock && this.be.bp !== null) this.iframe = Math.max(this.iframe, 1.2); }      // (a player's the boss: they can't stand over you and hit you as you get up)
     if (this.out > 0) { this.out -= dt; g.G.fxTint = 0x400000; g.G.fxTintT = 0.2; g.G.fxTintOp = 0.35;
       if (this.out <= 0) { this.out = 0; this.hearts = 2; this.iframe = IFRAMES; g.words.show('BACK UP! \uE028\uE028', P.head.clone().addScaledVector(P.fwd, 0.8), '#a8d08d', 0.12, 1.4); this.tellHost(); } }
     // grew a stage: you throw harder now
     if (g.G.stage !== this.lastStage) { if (g.G.stage > this.lastStage && !this.over) { g.words.show(`POWER x${this.power}!`, P.head.clone().addScaledVector(P.fwd, 0.9 * P.scale).add({ x: 0, y: -0.1, z: 0 }), '#ff9a1f', 0.11 * P.scale, 1.4); } this.lastStage = g.G.stage; }
   }
-  tellHost() { if (!this.host && this.mpOn) this.g.net.send({ t: 'bossP', hp: this.hearts, out: this.out > 0 ? 1 : 0, kd: this.stats.kd }); }
+  tellHost() { if (this.mpOn && !this.be.mine) this.g.net.send({ t: 'bossP', hp: this.hearts, out: this.out > 0 ? 1 : 0, kd: this.stats.kd }); }
   onAte() { if (this.over) return; this.stats.ateB = (this.stats.ateB || 0) + 1; }
   onFinished(it) {
     if (this.over || !it || it.def.veg) return; this.stats.ate++;
@@ -726,7 +740,7 @@ export class BossFight {
     if (!this.c || !this.c.rag.list.length || this.st === 'none' || this.st === 'wait') return;
     const g = this.g; let B = null;
     for (const it of g.items.items) {
-      if (it.dead || it.heldBy || it.resting || !it.thrownByPlayer || it.remoteOwner || it.bossHitT === this.fightN) continue;
+      if (it.dead || it.heldBy || it.resting || !(it.thrownByPlayer || (it.bossBy && this.host)) || it.remoteOwner || it.bossHitT === this.fightN) continue;
       if (it.netMirror && !it.ownedHere) continue;
       if (it.vel.lengthSq() < 4) continue;
       if (Math.hypot(it.pos.x - this.x, it.pos.z - this.z) > 3 * this.S) continue;
@@ -740,11 +754,11 @@ export class BossFight {
       if (this.st === 'tired' && this.weakSpot(_v3).distanceTo(at) < 0.55 * this.S / 2.25 + it.radius) w = 2;
       else if (this.st === 'tired' && best.head) w = 2;
       const base = it.def.veg ? 6 : it.def.drink ? 18 : it.def.prop ? 12 : clamp(14 + (it.def.bulk || 10), 14, 50);
-      const dmg = Math.round(Math.min(DMG_CAP, base * this.power * (w === 2 ? 3 : w === 1 ? 2 : this.st === 'tired' ? 1.5 : 1)));
+      const dmg = Math.round(Math.min(DMG_CAP, base * (it.bossBy ? 1.15 : this.power) * (w === 2 ? 3 : w === 1 ? 2 : this.st === 'tired' ? 1.5 : 1)));
       it.vel.set(-it.vel.x * 0.15, 1.5, -it.vel.z * 0.15); it.temp = true;
       g.crumbs.burst(at, FOOD_COL[it.type] || [0xffd400, 0xff8c1a, 0xffffff], 22, 2.2);
-      this.stats.thrown++;
-      if (this.host) this.damage(dmg, at, w, null);
+      if (!it.bossBy) this.stats.thrown++;
+      if (this.host) this.damage(dmg, at, w, it.bossBy || null);
       else { this.hitFx(this.shielded ? 0 : dmg, at, w, true); if (!this.shielded) { this.stats.dmg += dmg; this.stats.hits++; if (w) this.stats.crits++; } this.g.net.send({ t: 'bossHit', d: dmg, w, p: [r2(at.x), r2(at.y), r2(at.z)] }); }
     }
   }
@@ -754,7 +768,7 @@ export class BossFight {
     if (this.shielded) { this.emit({ k: 'blocked', x: r2(at.x), y: r2(at.y), z: r2(at.z), b: by || this.g.net.id || '' }); if (!by) this.numbers.show('BLOCKED', '', at, '#c9d3ff', 0.4); return; }
     dmg = clamp(Math.round(dmg), 1, DMG_CAP);
     this.hp = Math.max(0, this.hp - dmg);
-    const ps = by ? this.players.get(by) : null, s = ps || this.stats; s.dmg = (s.dmg || 0) + dmg; s.hits = (s.hits || 0) + 1; if (w) s.crits = (s.crits || 0) + 1;
+    const ps = by ? this.players.get(by) || this.be.statsOf(by) : null, s = ps || (by ? {} : this.stats); s.dmg = (s.dmg || 0) + dmg; s.hits = (s.hits || 0) + 1; if (w) s.crits = (s.crits || 0) + 1;
     if (!by) this.hitFx(dmg, at, w, true);
     if (this.mpOn) this.g.net.send({ t: 'bossA', k: 'hit', d: dmg, x: r2(at.x), y: r2(at.y), z: r2(at.z), w, b: by || this.g.net.id || '' });
     if (by) this.hitFx(dmg, at, w, false);
@@ -764,7 +778,8 @@ export class BossFight {
     if (this.hp <= 0) { this.die(); return; }
     const want = this.pct <= 1 / 3 ? 3 : this.pct <= 2 / 3 ? 2 : 1;
     if (want > this.ph) { this.ph = want; this.forceNext = want === 2 ? (Math.random() < 0.5 ? 'wave' : 'summon') : 'wave'; this.setSt('phase'); this.clearTele(); this.emit({ k: 'phase', ph: want }); this.say('phase' + want); this.stagger = 0; return; }
-    if (this.stagger > 110 + this.ph * 30 && (this.st === 'idle' || this.st === 'tele')) { this.stagger = 0; this.setSt('stagger'); this.emit({ k: 'stagger' }); }
+    // (a player's: it takes more of it the more of you there are, and never twice in six seconds, or a full room never lets them do a thing)
+    if (this.be.on ? this.stagger > (110 + this.ph * 30) * Math.max(1, this.mx / 1500) && this.t - (this.stagAt || -9) > 6 && (this.st === 'idle' || this.st === 'tele') : this.stagger > 110 + this.ph * 30 && (this.st === 'idle' || this.st === 'tele')) { this.stagger = 0; this.stagAt = this.t; this.setSt('stagger'); this.emit({ k: 'stagger' }); }
   }
   // the hit, as everyone sees it: a number, a flash, a flinch
   hitFx(dmg, at, w, mine) {
@@ -779,19 +794,25 @@ export class BossFight {
   // (host) food a joining player threw hit the boss on their game
   onRemoteHit(m, p) {
     if (!this.host || !p || !p.id) return;
-    const d = +m.d, w = m.w === 1 || m.w === 2 ? m.w : 0; if (!isFinite(d) || d <= 0) return;
+    let d = +m.d, w = m.w === 1 || m.w === 2 ? m.w : 0; if (!isFinite(d) || d <= 0 || String(p.id) === this.be.bp) return;      // (the boss can't hit itself)
     const now = performance.now(), ps = this.players.get(p.id) || this.newP(p);
-    if (now - (ps.lastHit || 0) < 120) return; ps.lastHit = now;
+    if (now - (ps.lastHit || 0) < 120 || ps.out) return; ps.lastHit = now;      // (nobody throws while they're knocked out)
+    // (nobody lands more than this: a dozen quick ones, then three a second, a pair of hands' worth. A weak spot's only one while it's out of puff,
+    // give or take the line, and no hit's more than the biggest bit of food by the biggest thrower there)
+    ps.hot = Math.max(0, (ps.hot || 0) - (this.t - (ps.hotAt ?? this.t)) * 3); ps.hotAt = this.t; if (ps.hot > 11) return; ps.hot++;
+    if (this.st === 'tired') this.tiredAt = this.t; if (w === 2 && this.t - (this.tiredAt ?? -9) > 1) w = 1; if (w < 2) d = Math.min(d, w ? 270 : 200);
+    { const q = this.g.net.players.get(p.id), h = q && q.avatar && q.avatar.headPos ? q.avatar.headPos() : null; if (h && Math.hypot(h.x - this.x, h.z - this.z) > 32) return; }      // (from the other end of the place)
     const at = Array.isArray(m.p) && m.p.length === 3 && m.p.every(n => typeof n === 'number' && isFinite(n) && Math.abs(n) < 1e4) ? new THREE.Vector3(...m.p) : new THREE.Vector3(this.x, 2.5, this.z);
     if (at.distanceTo(_v.set(this.x, at.y, this.z)) > 6 * this.S) return;      // (nowhere near it)
     this.damage(Math.min(d, DMG_CAP), at, w, p.id);
   }
   newP(p) { const ps = { name: p.name || 'Player', hp: MAX_HEARTS, out: 0, dmg: 0, hits: 0, crits: 0, kd: 0 }; this.players.set(p.id, ps); return ps; }
   onPlayer(m, p) {
-    if (!this.host || !p || !p.id) return; const ps = this.players.get(p.id) || this.newP(p);
+    if (!p || !p.id || String(p.id) === this.be.bp) return; const ps = this.players.get(p.id) || this.newP(p), hp0 = ps.hp, out0 = ps.out;      // (on every game: the hearts along the top are everybody's)
     if (typeof m.hp === 'number' && isFinite(m.hp)) ps.hp = clamp(Math.round(m.hp), 0, MAX_HEARTS);
     if (m.out !== undefined) ps.out = m.out ? 1 : 0; if (typeof m.kd === 'number' && isFinite(m.kd)) ps.kd = clamp(Math.round(m.kd), 0, 999);
-    if (typeof m.mk === 'string') { const c = this.minions.find(q => q.id === m.mk); if (c && !c.bossGone) { c.bossGone = true; setTimeout(() => this.poof(c), 600); } }
+    this.be.onHearts(String(p.id), hp0, ps.hp, out0, ps.out);
+    if (this.host && typeof m.mk === 'string') { const c = this.minions.find(q => q.id === m.mk), h = p.avatar && p.avatar.headPos ? p.avatar.headPos() : null; if (c && !c.bossGone && !(h && Math.hypot(h.x - c.pos.x, h.z - c.pos.z) > 5)) { c.bossGone = true; setTimeout(() => this.poof(c), 600); } }
   }
   die() {
     this.setSt('dead'); this.clearTele(); this.say('lose');
@@ -805,38 +826,39 @@ export class BossFight {
     if (this.over) return;
     const g = this.g; this.over = won ? 'win' : 'lose'; this.overT = 0; this.clearTele();
     if (!this.host) this.setSt(won ? 'dead' : 'win');
-    this.result = { won, why, time: this.t };
+    this.result = { won, why, time: this.t - (this.t0 || 0) }; this.be.done(won); const W = this.be.words(won) || { k: won ? 'K.O.!' : 'GAME OVER', h: won ? 'BOSS DEFEATED!' : 'YOU GOT BATTERED', s: `${esc(this.def.name)} · ${esc(this.def.title)}`, p: (won ? this.def.say.lose : this.def.say.win)[0] }; won = this.be.won(won);      // (from here on, how it went for you)
     const el = this.overEl, d = this.def;
     el.className = 'on ' + (won ? 'win' : 'lose');
-    const secs = Math.max(0, Math.round(this.t)), hpLeft = Math.max(0, Math.round(100 * this.hp / Math.max(1, this.mx)));
-    el.innerHTML = `<div class="bo-bg"></div><div class="bo-lines"></div><div class="bo-box"><div class="bo-k">${won ? 'K.O.!' : 'GAME OVER'}</div><img class="bo-face" src="${portrait(this.id)}" onerror="this.style.visibility='hidden'"><h1>${won ? 'BOSS DEFEATED!' : 'YOU GOT BATTERED'}</h1><h2>${esc(d.name)} · ${esc(d.title)}</h2>`
-      + `<div class="bo-st"><span><small>TIME</small>${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}</span><span><small>PHASE</small>${this.ph}/3</span><span><small>BOSS HEALTH</small>${hpLeft}%</span></div><p>“${esc((won ? d.say.lose : d.say.win)[0])}”</p></div>`;
+    const secs = Math.max(0, Math.round(this.result.time)), hpLeft = Math.max(0, Math.round(100 * this.hp / Math.max(1, this.mx)));
+    el.innerHTML = `<div class="bo-bg"></div><div class="bo-lines"></div><div class="bo-box"><div class="bo-k">${W.k}</div><img class="bo-face" src="${portrait(this.id)}" onerror="this.style.visibility='hidden'"><h1>${W.h}</h1><h2>${W.s}</h2>`
+      + `<div class="bo-st"><span><small>TIME</small>${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}</span><span><small>PHASE</small>${this.ph}/3</span><span><small>BOSS HEALTH</small>${hpLeft}%</span></div><p>“${esc(W.p)}”</p></div>`;
     sfx(won ? 'boss_win' : 'defeat', null, 1); if (won) setTimeout(() => sfx('cheer', null, 0.8), 400);
-    if (won) for (let i = 0; i < 8; i++) setTimeout(() => { if (!this.c || this.disposed) return; const at = this.drawn(this.c.rag.pos('chest', new THREE.Vector3())); g.crumbs.burst(at.add({ x: (Math.random() - 0.5) * 3, y: 1 + Math.random() * 2, z: (Math.random() - 0.5) * 3 }), [0xffd400, 0xff4fa3, 0x39ff14, 0x3fa3ff, 0xffffff], 40, 3.5); }, i * 220);
+    if (this.result.won) for (let i = 0; i < 8; i++) setTimeout(() => { if (!this.c || this.disposed) return; const at = this.drawn(this.c.rag.pos('chest', new THREE.Vector3())); g.crumbs.burst(at.add({ x: (Math.random() - 0.5) * 3, y: 1 + Math.random() * 2, z: (Math.random() - 0.5) * 3 }), [0xffd400, 0xff4fa3, 0x39ff14, 0x3fa3ff, 0xffffff], 40, 3.5); }, i * 220);
     if (g.renderer.xr.isPresenting && g.fx) g.fx.showCard({ name: d.name, top: 'BOSS FIGHT · ' + d.name, title: won ? 'BOSS DEFEATED!' : 'YOU GOT BATTERED', sub: d.title, icon: won ? '\uE002' : d.icon, color: won ? '#c08a00' : d.color });
-    if (!won) for (const c of this.minions) if (!c.disposed) c.active = false;
+    if (!this.result.won) for (const c of this.minions) if (!c.disposed) c.active = false;
   }
   updateOver(dt) {
     if (!this.over) return; this.overT += dt;
     if (this.overT > 4.6 && !this.ended) { this.ended = true; this.overEl.className = ''; if (this.g.fx) this.g.fx.hideCard(); if (this.host) this.g.director.end(); }
   }
   summary(teamRows = null) {
-    const d = this.def, won = this.result ? this.result.won : this.hp <= 0, t = Math.round(this.result ? this.result.time : this.t), lines = [];
+    const d = this.def, won = this.result ? this.result.won : this.hp <= 0, t = Math.round(this.result ? this.result.time : this.t), lines = [], be = this.be, mine = be.mine;
     lines.push(['MODE', 'BOSS FIGHT']);
-    lines.push(['BOSS', `${d.name}`]);
-    lines.push([`"${d.title}"`, '']);
-    lines.push(['RESULT', won ? 'VICTORY!' : 'DEFEAT']);
+    if (mine) lines.push(...be.lines(won));
+    else { lines.push(['BOSS', be.bp !== null ? `${be.name.toUpperCase()} AS ${d.name}` : `${d.name}`]);
+      lines.push([`"${d.title}"`, '']);
+      lines.push(['RESULT', won ? 'VICTORY!' : 'DEFEAT']); }
     lines.push(['TIME', `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`]);
     if (!won) lines.push([`BOSS HEALTH LEFT`, `${Math.round(this.pct * 100)}%`]);
     const team = teamRows ? teamRows.length > 0 : this.mpOn && this.players.size > 0;
-    lines.push([team ? 'YOUR DAMAGE' : 'DAMAGE DEALT', Math.round(this.stats.dmg)]);
-    lines.push(['HITS · HEADSHOTS/WEAK SPOTS', `${this.stats.hits} · ${this.stats.crits}`]);
-    lines.push(['TIMES KNOCKED DOWN', this.stats.kd]);
-    lines.push(['FOOD EATEN', this.g.G.eaten]);
-    if (this.stats.minions) lines.push(['LADS KNOCKED OUT', this.stats.minions]);
+    if (!mine) { lines.push([team ? 'YOUR DAMAGE' : 'DAMAGE DEALT', Math.round(this.stats.dmg)]);
+      lines.push(['HITS · HEADSHOTS/WEAK SPOTS', `${this.stats.hits} · ${this.stats.crits}`]);
+      lines.push(['TIMES KNOCKED DOWN', this.stats.kd]);
+      lines.push(['FOOD EATEN', this.g.G.eaten]); }
+    if (this.stats.minions && !mine) lines.push(['LADS KNOCKED OUT', this.stats.minions]);
     if (teamRows) lines.push(...teamRows);
     else if (team) {
-      const all = [[this.g.net.name || 'Host', this.stats.dmg], ...[...this.players.values()].map(p => [p.name, p.dmg || 0])].sort((a, b) => b[1] - a[1]);
+      const all = [...(mine ? [] : [[this.g.net.name || 'Host', this.stats.dmg]]), ...[...this.players.values()].map(p => [p.name, p.dmg || 0]), ...be.bots.map(b => [b.stats.name, b.stats.dmg])].sort((a, b) => b[1] - a[1]);
       lines.push(['TEAM DAMAGE', Math.round(all.reduce((s, x) => s + x[1], 0))]);
       for (const [n, d] of all.slice(0, 20)) lines.push(['· ' + String(n).toUpperCase().slice(0, 16), Math.round(d)]);      // (everyone: the receipt puts a long list in two columns, awards.js)
       lines.push(['MVP: ' + String(all[0][0]).toUpperCase().slice(0, 14), Math.round(all[0][1])]);
@@ -859,7 +881,7 @@ export class BossFight {
 
   // ---------------------------------------------------------------- multiplayer
   stateMsg() { return { t: 'bossS', ar: this.arena, b: this.id, hp: this.hp, mx: this.mx, ph: this.ph, st: this.st, a: this.act || '', at: r2(this.stT), x: r2(this.x), z: r2(this.z), y: r2(this.yaw), s: r2(this.S), dy: r2(this.dropY || 0), mi: this.minionIds, tm: r2(this.t), o: this.over ? (this.over === 'win' ? 1 : 2) : 0 }; }
-  sendState(full) { if (!this.mpOn || !this.id) return; this.g.net.send(this.stateMsg()); }
+  sendState(full) { if (!this.mpOn || !this.id) return; this.g.net.send(this.be.state(this.stateMsg())); }
   onState(m) {
     if (this.host) return;
     const num = (v, d) => (typeof v === 'number' && isFinite(v) ? v : d);
@@ -867,13 +889,14 @@ export class BossFight {
     this.stateAt = performance.now();
     if (typeof m.ar === 'string' && ARENAS[m.ar] && (PLACE_ARENAS[this.g.room.placeId] || []).includes(m.ar) && m.ar !== this.arena) { this.setArena(m.ar); this.arenaKnown = true; if (this.c) { this.c.dispose(); this.c = null; this.id = null; } }
     else if (typeof m.ar === 'string') this.arenaKnown = true;
-    if (m.b !== this.id) { this.id = m.b; this.S0 = this.def.S; this.S = num(m.s, this.S0); this.makeChar(); this.x = num(m.x, this.A.home[0]); this.z = num(m.z, this.A.home[1]); if (m.st === 'drop' || m.st === 'roar') this.startIntro(); }
+    if (m.b !== this.id) { this.id = m.b; this.S0 = this.def.S; this.S = num(m.s, this.S0); this.makeChar(); this.x = num(m.x, this.A.home[0]); this.z = num(m.z, this.A.home[1]); this.t0 = this.t; if (m.st === 'drop' || m.st === 'roar') this.startIntro(); }
     this.mx = Math.max(1, num(m.mx, this.mx)); this.hp = clamp(num(m.hp, this.hp), 0, this.mx); this.ph = clamp(Math.round(num(m.ph, 1)), 1, 3);
     this.S = clamp(num(m.s, this.S), 0.5, 5); this.dropY = clamp(num(m.dy, 0), 0, 30);
     this.nx = num(m.x, this.x); this.nz = num(m.z, this.z); this.nyaw = num(m.y, this.yaw);
-    if (typeof m.st === 'string' && m.st !== this.st && !(this.over && (m.st === 'dead' || m.st === 'win'))) { this.st = m.st; this.stT = clamp(num(m.at, 0), 0, 30); this.act = typeof m.a === 'string' ? m.a : null; }
+    if (typeof m.st === 'string' && m.st !== this.st && !this.be.stale(m.st) && !(this.over && (m.st === 'dead' || m.st === 'win'))) { this.st = m.st; this.stT = clamp(num(m.at, 0), 0, 30); this.act = typeof m.a === 'string' ? m.a : null; }
     if (Array.isArray(m.mi)) this.minionIds = m.mi.filter(s => typeof s === 'string').slice(0, 4);
     if (typeof m.tm === 'number' && isFinite(m.tm)) this.hostT = m.tm;
+    this.be.onState(m);
   }
   follow(dt) {
     this.stT += dt;
@@ -884,7 +907,9 @@ export class BossFight {
     this.moving = Math.hypot(this.x - px, this.z - pz) / Math.max(dt, 1e-3); if (this.moving < 0.3) this.moving = 0;
   }
   // the host's left and it's us now: carry on from exactly where it was
-  becomeHost() { this.players.clear(); if (!this.id) { this.begin(nextBoss(new Set())); return; } if (this.st === 'wait' || this.st === 'none') this.setSt('idle'); this.cool = 2; this.lastAtk = null; }
+  becomeHost() { for (const id of [...this.players.keys()]) if (!this.g.net.players || !this.g.net.players.has(id)) this.players.delete(id); if (!this.id) { if (!this.be.start(null)) this.begin(null); return; }
+    this.be.becomeHost(); for (const id of this.minionIds) { const c = this.g.cast.find(q => q.id === id && !q.disposed && !q.bossHelp); if (c && !this.minions.includes(c)) this.lad(c, 9); }      // (the lads it had called in, too)
+    if (this.st === 'wait' || this.st === 'none') this.setSt('idle'); this.cool = 2; this.lastAtk = null; }
 
   // ---------------------------------------------------------------- the body (host and everyone else alike)
   animate(dt) {
@@ -944,7 +969,7 @@ export class BossFight {
     c.applyFlinch && c.applyFlinch(dt);
     r.bulk = { w: S, h: S };
     r.animate(dt); r.sync();
-    if (this.host && st !== 'drop') { this.x = r.root.x; this.z = r.root.z; }      // (where it really ended up: round the furniture)
+    if ((this.host || (this.be.mine && st === 'idle')) && st !== 'drop') { this.x = r.root.x; this.z = r.root.z; }      // (where it really ended up: round the furniture)
     if (dt > 0) { const k = Math.min(1, dt * 6); this.vx = lerp(this.vx || 0, (this.x - (this.px ?? this.x)) / dt, k); this.vz = lerp(this.vz || 0, (this.z - (this.pz ?? this.z)) / dt, k); this.px = this.x; this.pz = this.z; }
     // a sunny place: its shadow on from the moment its model's in (as the place does for everyone, a second later), so the
     // shadow's shader is built in the warm-up that follows the model loading, not the moment it first falls into the sun
@@ -999,7 +1024,7 @@ export class BossFight {
   // ---------------------------------------------------------------- aiming help
   // VR swing or the THROW button: if it's roughly at the boss, it goes at the bit you were aiming for
   assist(it, h) {
-    if (!it || !it.thrownByPlayer || !this.c || this.over || it.dead) return;
+    if (!it || !it.thrownByPlayer || !this.c || this.over || it.dead || this.be.mine) return;
     const v = it.vel, sp = v.length(); if (sp < 2) return;
     const dir = _v.copy(v).normalize(), B = this.boxes(); let best = null, ba = 0.3;
     for (const b of B) { const to = _v2.subVectors(b.c, it.pos), l = to.length(); if (l < 0.5 || l > 25) continue; const ang = Math.acos(clamp(to.dot(dir) / l, -1, 1)) - Math.atan(b.r / l); if (ang < ba) { ba = ang; best = b; } }
@@ -1034,6 +1059,7 @@ export class BossFight {
       for (const b of B) if (b.c.distanceTo(h.palm) < b.r + 0.05) { if (this.punch(h.palm.clone(), b.head ? 1 : 0)) h.pulse && h.pulse(1, 80); break; } }
   }
   tap(ray) {
+    if (this.be.mine) return true;      // (you're the boss: your moves are the buttons)
     if (!this.c || this.over || !this.c.rag.list.length) return false;
     const B = this.boxes(); let best = null, bd = Infinity;
     for (const b of B) { const along = _v.subVectors(b.c, ray.origin).dot(ray.direction); if (along > 0 && along < bd && ray.distanceSqToPoint(b.c) < b.r * b.r * 1.3) { bd = along; best = b; } }
@@ -1069,6 +1095,7 @@ export class BossFight {
     P.resetHandHistory && P.resetHandHistory();
     const [hx, hz] = this.A.home; P.faceToward && P.faceToward(hx, hz, 0.3);
   }
+  introWho() { const be = this.be, C = be.choosing, id = be.bp ?? (this.host && C ? C.id : be.who ?? null); return id === null || id === undefined ? 'BOSS FIGHT' : id === be.me ? 'EVERYBODY ELSE' : `${esc(be.nameOf(id).toUpperCase())} IS THE BOSS`; }
   startIntro() {
     const g = this.g, P = g.player, d = this.def;
     this.inIntro = true; this.introT = 0;
@@ -1077,7 +1104,7 @@ export class BossFight {
     this.cine = flat ? { t: 0 } : null;
     if (flat) {
       const el = this.introEl; el.style.setProperty('--bc', d.color);
-      el.innerHTML = `<div class="bi-bar t"></div><div class="bi-bar b"></div><div class="bi-q">“${esc(d.say.intro[0])}”</div><div class="bi-plate"><img src="${portrait(this.id)}" onerror="this.style.visibility='hidden'"><div><div class="bi-k"><i class="bi-vs">VS</i>BOSS FIGHT</div><div class="bi-n">${esc(d.name)}</div><div class="bi-t">${esc(d.title)}</div></div></div>`;
+      el.innerHTML = `<div class="bi-bar t"></div><div class="bi-bar b"></div><div class="bi-q">“${esc(d.say.intro[0])}”</div><div class="bi-plate"><img src="${portrait(this.id)}" onerror="this.style.visibility='hidden'"><div><div class="bi-k"><i class="bi-vs">VS</i>${this.introWho()}</div><div class="bi-n">${esc(d.name)}</div><div class="bi-t">${esc(d.title)}</div></div></div>`;
       el.className = 'on'; void el.offsetWidth; el.classList.add('bars'); document.body.classList.add('boss-cine');
       if (P.flatGrip) { this.hidGrip = P.flatGrip.visible; P.flatGrip.visible = false; }
       if (P.wrist) { this.hidWrist = P.wrist.visible; P.wrist.visible = false; }
@@ -1095,12 +1122,14 @@ export class BossFight {
     if (t > 6.2) {
       this.inIntro = false; this.cine = null; this.introEl.className = ''; document.body.classList.remove('boss-cine');
       if (P.flatGrip && this.hidGrip !== undefined) P.flatGrip.visible = this.hidGrip; if (P.wrist && this.hidWrist !== undefined) P.wrist.visible = this.hidWrist;
-      g.hint && g.hint(P.flatMode ? `Grab food, then TAP ${d.name} (or aim and press THROW). Aim for the head!` : `Grab food and throw it at ${d.name}. Aim for the head!`);
-      g.words.show('FIGHT!', P.head.clone().addScaledVector(P.fwd, 1.4 * P.scale).add({ x: 0, y: -0.25 * P.scale, z: 0 }), '#f0b440', 0.13 * P.scale, 1.2);
+      if (this.be.mine) g.hint && g.hint('Stomp about with the stick. Three moves and you\'re OUT OF PUFF, so make them count');
+      else g.hint && g.hint(P.flatMode ? `Grab food, then TAP ${d.name} (or aim and press THROW). Aim for the head!` : `Grab food and throw it at ${d.name}. Aim for the head!`);
+      if (!this.be.mine) g.words.show('FIGHT!', P.head.clone().addScaledVector(P.fwd, 1.4 * P.scale).add({ x: 0, y: -0.25 * P.scale, z: 0 }), '#f0b440', 0.13 * P.scale, 1.2);
       sfx('fight_bell', null, 1);
     }
     if (this.cine) this.cine.t = t;
   }
+  viewCam() { return this.be.viewCam(); }      // (the boss's own view, behind and above the giant: main.js draws through it)
   // the film's camera (phone / computer): main.js draws through it while the entrance plays
   cineCam() {
     const ci = this.cine; if (!ci || !this.c) return null;
@@ -1119,6 +1148,7 @@ export class BossFight {
       const k = ease((t - 5.0) / 1.0), from = new THREE.Vector3(bx + fx * 2.6 * S / 2.25 + fz * 0.4, 1.4, bz + fz * 2.6 * S / 2.25 - fx * 0.4);
       cam.position.copy(from).lerp(eye, k);
       const look = head.clone().lerp(eye.clone().add(g.player.fwd.clone().multiplyScalar(5)), k); cam.lookAt(look);
+      const v = this.be.viewCam(); if (v) { cam.position.copy(from); cam.lookAt(head); cam.position.lerp(v.position, k); cam.quaternion.slerp(v.quaternion, k); cam.fov = lerp(cam.fov, v.fov, k); cam.updateProjectionMatrix(); }      // (you're the boss: round behind the giant)
     }
     if (this.shakeT > 0) { cam.position.x += (Math.random() - 0.5) * this.shakeA * 1.5; cam.position.y += (Math.random() - 0.5) * this.shakeA * 1.5; }
     return cam;
@@ -1140,12 +1170,12 @@ export class BossFight {
     this.hudEl.classList.toggle('on', !!this.id && !this.inIntro && !this.ended);
     if (!this.id) return;
     if (this.sayT > 0) this.sayT -= dt;
-    const key = [this.id, this.hp, this.mx, this.ph, this.hearts, this.mpOn ? [...this.players.values()].map(q => q.hp + (q.out ? 'o' : '')).join('') + (this.g.net ? this.g.net.players.size : '') : '', this.power, this.out > 0 ? Math.ceil(this.out) : 0, this.shielded, this.warnT > 0 ? this.warnText : '', this.sayT > 0 ? this.sayText : ''].join('|');
+    const key = [this.id, this.hp, this.mx, this.ph, this.hearts, this.mpOn ? [...this.players.values()].map(q => q.hp + (q.out ? 'o' : '')).join('') + (this.g.net ? this.g.net.players.size : '') : '', this.power, this.out > 0 ? Math.ceil(this.out) : 0, this.shielded, this.warnT > 0 ? this.warnText : '', this.sayT > 0 ? this.sayText : '', this.be.bp, this.be.mine ? this.nAttacks % 3 + this.st : '', this.be.bots.concat(this.be.botRows).map(b => b.hp + (b.out ? 'o' : '')).join('')].join('|');
     if (this.hudHit > 0) { this.hudHit -= dt; if (!this.hudEl.classList.contains('hit')) this.hudEl.classList.add('hit'); } else this.hudEl.classList.remove('hit');
     if (key !== this.hudKey) {
       this.hudKey = key; const pct = this.pct * 100;
       if (ui.face.dataset.id !== this.id) { ui.face.dataset.id = this.id; ui.face.src = portrait(this.id); this.hudEl.style.setProperty('--bc', d.color); }
-      ui.name.textContent = d.name; ui.ph.textContent = this.shielded && this.st === 'phase' ? '\uE097 PHASE ' + this.ph : 'PHASE ' + this.ph; ui.hp.textContent = `${Math.ceil(this.hp)} / ${this.mx}`;
+      { const nm = this.be.bp === null ? d.name : `${this.be.mine ? 'YOU' : this.be.name.toUpperCase()} · ${d.name}`; if (ui.name.textContent !== nm) ui.name.textContent = nm; } ui.ph.textContent = this.shielded && this.st === 'phase' ? '\uE097 PHASE ' + this.ph : 'PHASE ' + this.ph; ui.hp.textContent = `${Math.ceil(this.hp)} / ${this.mx}`;
       // (a bar per phase: phase 1 is the top third of its health, phase 3 the last)
       ui.bars.forEach((el, i) => { const k = Math.max(0, Math.min(1, (this.pct - (2 - i) / 3) * 3)), w = (k * 100).toFixed(1) + '%'; el.firstChild.style.width = w; el.lastChild.style.width = w;
         el.classList.toggle('now', i + 1 === this.ph); el.classList.toggle('done', i + 1 < this.ph); el.classList.toggle('later', i + 1 > this.ph); });
@@ -1164,13 +1194,14 @@ export class BossFight {
   // the co-op strip: everyone's face and hearts (yours first), knocked out greyed with their seconds; your power
   teamHtml() {
     const I = window.Icons, hs = (n) => `<span class="hs">${Array.from({ length: MAX_HEARTS }, (_, i) => `<span class="tl-ic">${I ? I.svg(i < n ? 'heart' : 'heartEmpty', '#ff6b6b') : ''}</span>`).join('')}</span>`, net = this.g.net;
-    const me = (net && net.connected && net.char) || 'ronnie', rows = [{ c: me, hp: this.hearts, out: this.out > 0 ? Math.ceil(this.out) : 0 }];
-    if (this.mpOn && net) for (const [id, q] of net.players) { const ps = this.players.get(id); rows.push({ c: q.char || 'ronnie', hp: ps ? ps.hp : MAX_HEARTS, out: ps && ps.out ? 1 : 0 }); }
+    const me = (net && net.connected && net.char) || 'ronnie', be = this.be, rows = be.mine ? [] : [{ c: me, hp: this.hearts, out: this.out > 0 ? Math.ceil(this.out) : 0 }];
+    if (this.mpOn && net) for (const [id, q] of net.players) { if (String(id) === be.bp) continue; const ps = this.players.get(id); rows.push({ c: q.char || 'ronnie', hp: ps ? ps.hp : MAX_HEARTS, out: ps && ps.out ? 1 : 0 }); }
     // (more than four of you: you with your hearts, everyone else a face with theirs as a number, the row wrapping: all twenty
     // on it. It showed the first six, and on an upright phone the row cut the fourth off)
+    for (const b of this.host ? be.bots : be.botRows) rows.push({ c: b.who, hp: b.hp, out: b.out ? 1 : 0 });      // (the squad helping out)
     const many = rows.length > 4;
-    return rows.map((r, i) => many && i > 0 ? `<span class="bh-mate c${r.out ? ' out' : ''}">${faceHTML(r.c, 20, '1.5px solid #f0b440')}${r.out ? '' : `<b>${r.hp}</b>`}</span>`
-      : `<span class="bh-mate${r.out ? ' out' : ''}">${faceHTML(r.c, 22, '1.5px solid #f0b440')}${r.out && r === rows[0] ? `<small>OUT ${r.out}s</small>` : hs(r.hp)}</span>`).join('') + `<span class="tl-pl bh-pow">${I ? `<span class="tl-ic">${I.svg('flex', '#f0b440')}</span>` : ''}x${this.power.toFixed(1)}</span>`; }
+    return rows.map((r, i) => many && (i > 0 || be.mine) ? `<span class="bh-mate c${r.out ? ' out' : ''}">${faceHTML(r.c, 20, '1.5px solid #f0b440')}${r.out ? '' : `<b>${r.hp}</b>`}</span>`
+      : `<span class="bh-mate${r.out ? ' out' : ''}">${faceHTML(r.c, 22, '1.5px solid #f0b440')}${r.out && r === rows[0] && !be.mine ? `<small>OUT ${r.out}s</small>` : hs(r.hp)}</span>`).join('') + (be.mine ? be.puffHtml() : `<span class="tl-pl bh-pow">${I ? `<span class="tl-ic">${I.svg('flex', '#f0b440')}</span>` : ''}x${this.power.toFixed(1)}</span>`); }
   drawBar3() {
     const { cv, tex } = this.bar3.userData, g = cv.getContext('2d'), d = this.def, w = 512;
     g.clearRect(0, 0, w, 128);
@@ -1183,10 +1214,10 @@ export class BossFight {
     tex.needsUpdate = true;
   }
   // the wrist (headset) / the line under the Eat Meter
-  hud() { if (!this.id) return 'BOSS FIGHT · GET READY'; return `${this.out > 0 ? 'OUT ' + Math.ceil(this.out) + 's' : '\uE028'.repeat(this.hearts)} · POWER x${this.power.toFixed(1)} · ${this.def.name} ${Math.ceil(this.pct * 100)}%`; }
+  hud() { if (!this.id) return 'BOSS FIGHT · GET READY'; if (this.be.mine) return `YOU'RE THE BOSS · ${Math.ceil(this.pct * 100)}%`; return `${this.out > 0 ? 'OUT ' + Math.ceil(this.out) + 's' : '\uE028'.repeat(this.hearts)} · POWER x${this.power.toFixed(1)} · ${this.def.name} ${Math.ceil(this.pct * 100)}%`; }
 
   dispose() {
-    const g = this.g; this.disposed = true;
+    const g = this.g; this.disposed = true; this.be.dispose();
     if (this.A && this.A.patio && g.room.patio) g.room.patio.clear(false, g.physics);      // (the beer garden's benches back out)
     for (const it of g.items.items) if (it.sizeK !== 1 && it.setSize) it.setSize(1);      // (the fight's over: food back to its usual size)
     bossMusic(false);

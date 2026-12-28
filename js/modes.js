@@ -211,12 +211,13 @@ export class Director {
   }
 
   get cast() { return this.g.cast; }
-  get fullMode() { return this.noNpc && this.mode === 'roam' ? 'roam0' : this.mode === 'runpub' && this.rpDiff && this.rpDiff !== 2 ? 'runpub' + this.rpDiff : this.mode; }     // (what the host tells everyone: 'roam0' isn't 'roam')
+  get fullMode() { return this.bossMe && this.mode === 'boss' ? 'bossme' : this.noNpc && this.mode === 'roam' ? 'roam0' : this.mode === 'runpub' && this.rpDiff && this.rpDiff !== 2 ? 'runpub' + this.rpDiff : this.mode; }     // (what the host tells everyone: 'roam0' isn't 'roam')
 
   // ------------------------------------------------------------------ starting / ending
   start(id) {
     this.noNpc = id === 'roam0'; if (this.noNpc) id = 'roam';
     if (/^runpub\d$/.test(id)) { this.rpDiff = +id.slice(6); id = 'runpub'; } else if (id === 'runpub') this.rpDiff = 2;      // (Run the Pub: a quiet night, a Friday, the cup final)          // (Free Roam, just you: nobody else about)
+    this.bossMe = id === 'bossme' && !(this.mp && this.mp.net && this.mp.net.connected); if (id === 'bossme') id = 'boss';      // (BE THE BOSS on your own: beboss.js. In a room it's the host's options that say)
     const g = this.g, m = MODES[id];
     if (!m) return; sfxOff(...soundsOff(id));
     if (id === 'bulkoffr') this.rankedWire();
@@ -1194,7 +1195,7 @@ export class Director {
     if (!net || !sm || ['snd', 'imposter', 'prophunt', 'eatoff'].includes(sm)) return;
     const ids = [net.id, ...(net.players ? net.players.keys() : [])];
     if (sm === 'boss') { const B = this.boss; if (!B) return; const won = !!(B.result && B.result.won);
-      reportGame(net, 'boss', ids.map(id => ({ id, w: won ? 1 : 0, dmg: id === net.id ? (B.stats && B.stats.dmg) || 0 : ((B.players && B.players.get(id)) || {}).dmg || 0 }))); return; }
+      reportGame(net, 'boss', ids.map(id => ({ id, w: won !== (String(id) === B.be.bp) ? 1 : 0, dmg: id === net.id ? (B.stats && B.stats.dmg) || 0 : ((B.players && B.players.get(id)) || {}).dmg || 0 }))); return; }
     reportGame(net, this.fullMode || this.mode, ids.map(id => ({ id })));
   }
   showRanked(rows) {
