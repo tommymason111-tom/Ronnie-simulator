@@ -71,7 +71,7 @@ function walled(room, eye, x, z) {
 // a frame's drawn after every few ms of work; on a slow device a fifth of what its frames take, or they'd never be done (there, a piece a frame was 16 s a person)
 export function aFew() { let since = 0, most = 8; return () => { const t = performance.now(); if (t - since < most) return Promise.resolve(); return new Promise(ok => { let q = false; const go = () => { if (!q) { q = true; since = performance.now(); most = Math.min(120, Math.max(8, (since - t) / 5)); ok(); } }; requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 120); }); }; }
 export class Latecomers {
-  constructor(d, ids) { this.d = d; this.left = ids.slice(); this.c = null; this.t = 0; this.own = new Map(); }
+  constructor(d, ids) { this.d = d; this.left = ids.slice(); this.c = null; this.t = 0; this.own = new Map(); this.aside = []; }      // (aside: whole, and waiting for a spot of their own while the rest come in)
   // (somebody who's here already, but who you can't see as it begins: put together a few ms a frame like the rest, and there, in the place they'd have been, before you're round the corner)
   keep(id, x, z, act = null) { if (act) act.who = { late: id }; this.own.set(id, { x, z, act }); }
   free(id) { const o = this.own.get(id); this.own.delete(id); if (o && o.act && o.act.who && o.act.who.late === id) o.act.who = null; return o; }
@@ -82,16 +82,19 @@ export class Latecomers {
     return ok.length ? ok[Math.floor(Math.random() * ok.length)] : null; }
   update(dt) {
     if ((this.t -= dt) > 0) return; this.t = 0.25; const d = this.d, g = d.g; if (!d.running) return;
+    for (const c of this.aside) if (c.disposed || this.taken(c.id)) { this.aside.splice(this.aside.indexOf(c), 1); if (!c.disposed) c.dispose(); return; } else if (this.stay(c)) { this.aside.splice(this.aside.indexOf(c), 1); return; }
     if (!this.c) { this.left = this.left.filter(id => !this.taken(id) || void this.free(id)); const i = this.left.findIndex(isIn); if (i < 0) return; const id = this.left.splice(i, 1)[0];
       // (their body, well out of the way, a few pieces a frame: rag.turns, ragdoll.js behind)
       const c = this.c = new SquadMember(g.scene, g.room, g.physics, id, [0, -60, 0], d); c.rag.turns = aFew(); c.rag.group.visible = false; return; }
     const c = this.c; if (c.disposed || this.taken(c.id)) { this.drop(); return; } if (!c.rag.mesh) return;
     { const o = this.free(c.id); if (o && this.spot([o], o => [o.x, o.z])) { this.arrive(c, o.x, o.z); if (o.act && d.roamActs && d.roamActs.includes(o.act)) { d.takeAct(c, o.act, true); c.roamT = 8 + Math.random() * 20; } return; } }
-    if (d.mode === 'roam' && c.stayPut) { const a = this.spot((d.roamActs || []).filter(a => !a.who && !a.temp && !a.seat), a => [a.x, a.z]); if (!a) return; this.arrive(c, a.x, a.z); d.takeAct(c, a, true); c.roamT = 1e9; return; }      // (Aidan W's knee: he's just there when you come round the corner)
+    if (d.mode === 'roam' && c.stayPut) { if (!this.stay(c)) { this.aside.push(c); this.c = null; } return; }      // (nowhere free for him: whoever's behind him doesn't wait. They all did, for good, with everywhere he could be taken or in view, 2.31.537)
     const s = this.spot(d.mode === 'roam' && d.roamPool ? d.roamPool : g.room.tommySpots, s => [s.x, s.y]); if (!s) return; this.arrive(c, s.x, s.y);
     if (d.mode === 'roam' && d.roamActs) { const free = d.roamActs.filter(a => !a.who && !a.temp); c.state = 'idle'; if (free.length) d.takeAct(c, free[Math.floor(Math.random() * free.length)], false); c.roamT = 8 + Math.random() * 20; }
   }
-  arrive(c, x, z) { const d = this.d; this.c = null; c.rag.placeAt(x, z, Math.random() * 6.28); c.rag.group.visible = true; d.hook(c); d.cast.push(c); if (d.roster) d.roster.push(c.id); }
+  // (Aidan W's knee: he's just there when you come round the corner)
+  stay(c) { const d = this.d, a = this.spot((d.roamActs || []).filter(a => !a.who && !a.temp && !a.seat), a => [a.x, a.z]); if (!a) return false; this.arrive(c, a.x, a.z); d.takeAct(c, a, true); c.roamT = 1e9; return true; }
+  arrive(c, x, z) { const d = this.d; if (this.c === c) this.c = null; c.rag.placeAt(x, z, Math.random() * 6.28); c.rag.group.visible = true; d.hook(c); d.cast.push(c); if (d.roster) d.roster.push(c.id); }
   drop() { if (this.c) { this.free(this.c.id); try { this.c.dispose(); } catch (e) {} } this.c = null; }
-  dispose() { this.left = []; this.drop(); }
+  dispose() { this.left = []; this.drop(); for (const c of this.aside.splice(0)) try { c.dispose(); } catch (e) {} }
 }

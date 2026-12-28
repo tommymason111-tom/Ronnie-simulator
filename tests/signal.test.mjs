@@ -65,8 +65,10 @@ async function lobby(C, b, host) {
   for (const bad of [99, '"><img src=x onerror=window.__pwned=1>', -3, { a: 1 }]) { ben.send({ t: 'sg', b: bad }); ben.send({ t: 'p', c: 'ben', h: [0, 1.6, 0], q: [0, 0, 0, 1], l: [0, 1, 0], rh: [0, 1, 0], sg: bad }); }
   await sleep(1500); got = await bars(H);
   C.ok(got.BEN === 'b2' && !(await ev(H, () => window.__pwned)), `a hostile number: ${JSON.stringify(got)}`);
-  ben.quiet(); await sleep(9000); got = await bars(H);
-  C.ok(got.BEN === 'b0', `nothing from them for 9 s: ${JSON.stringify(got)}`);
+  // (looked at each second: a slow machine's page, putting the map up behind the lobby, is seconds behind what it's been sent)
+  ben.quiet(); const q0 = Date.now(), seen = []; let q = 0; do { await sleep(1000); q = (Date.now() - q0) / 1000; const e = await ev(H, () => { const net = window.ronnieMP.net, p = [...net.players.values()].find(x => /ben/i.test(x.name || '')); return [p ? Math.round((performance.now() - p.heard) / 100) / 10 : -1, window.__upStats ? window.__upStats.n - window.__upStats.done : 0]; }).catch(() => []); got = await bars(H); seen.push([+q.toFixed(1), got.BEN, ...e].join(' ')); } while (q < 30 && got.BEN !== 'b0');
+  console.log(`   (gone quiet: b0 after ${q.toFixed(1)} s: ${seen.slice(-6).join(' | ')})`);
+  C.ok(got.BEN === 'b0', `nothing from them for ${q.toFixed(0)} s: ${JSON.stringify(got)}, ${seen.join(' | ')}`);
   if (SHOT) await H.screenshot({ path: `${SHOT}/sig_lobby_gone.png` });
   ben.send({ t: 'sg' }); await sleep(1500); got = await bars(H);
   C.ok(got.BEN === 'b2', `back again: ${JSON.stringify(got)}`);

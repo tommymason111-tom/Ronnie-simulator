@@ -58,7 +58,7 @@ export function barsOf(net, id) {
   if (!net || net.status === 'off' || net.status === 'connecting') return null;
   const me = id === 'me' || (id != null && String(id) === String(net.id));
   if (net.status === 'reconnecting') return me ? 0 : null;      // (our own line's down: nobody else's can be told)
-  if (me) { const q = clock() - (net.lastMsg || clock()); return q >= GONE_MS ? 0 : net.meter.bars; }
+  if (me) { const q = clock() - (net.lastMsg || clock()); return q >= GONE_MS ? 0 : net.meter ? net.meter.bars : null; }
   let p = net.players.get(id); if (!p) for (const x of net.players.values()) if (String(x.id) === String(id)) { p = x; break; }
   return peerBars(p, clock());
 }
