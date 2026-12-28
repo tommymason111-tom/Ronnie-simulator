@@ -43,10 +43,12 @@ export const NAMES = (names) => { const L = [], f = document.getElementById('fv'
     if (names && !names.includes(t)) L.push(`"${t}" isn't either name`); if (!R.length) L.push(`"${t}" isn't there`); if (rows > 2) L.push(`"${t}" is on ${rows} lines`); if (z < 6.4) L.push(`"${t}" is only ${z} px`); if (R.some(r => r.left < q.left - 1 || r.right > q.right + 1 || r.top < q.top - 1 || r.bottom > q.bottom + 1)) L.push(`"${t}" comes out of its box (${e.parentNode.className || e.parentNode.tagName})`);
     if (/ /.test(t) && e.style.wordBreak) L.push(`"${t}" is broken in the middle`); }
   return n < 2 && !(!full && f.querySelector('.fv-msg.on .tmn')) ? [...L, `only ${n} names up`] : L; };
+// (whole-pixel letters, as GitHub's machines and some computers draw them: at 7 px a name's up to 9% wider than its letters say, and it's these that didn't fit)
+export const HINTED = { args: ['--font-render-hinting=full'] };
 // the longest there can be (and in the very same colours, so one side has to change)
 export const LONGEST = [{ n: 'WWWWWWWWWWWWWWWW', c: [2, 14, 15], p: 1, s: 0, i: 14 }, { n: 'WWWWWWWW MIMMWWM', c: [2, 14, 15], p: 1, s: 3, i: 5 }];
 export default async function () {
-  const C = checker('fivesui'), b = await launch(), p = await newPage(b, { width: 390, height: 844, mobile: true }), F = (f, a) => p.evaluate(f, a), tap = (a) => F((a) => { const e = document.querySelector(`#fv [data-a="${a}"]`); if (!e) throw new Error('no button ' + a); e.click(); }, a); let looked = 0; const named = ['pick', 'dusk', 'turn', 'cup', 'line', 'play', 'pad', 'goal', 'pens', 'full'];
+  const C = checker('fivesui'), b = await launch(HINTED), p = await newPage(b, { width: 390, height: 844, mobile: true }), F = (f, a) => p.evaluate(f, a), tap = (a) => F((a) => { const e = document.querySelector(`#fv [data-a="${a}"]`); if (!e) throw new Error('no button ' + a); e.click(); }, a); let looked = 0; const named = ['pick', 'dusk', 'turn', 'cup', 'line', 'play', 'pad', 'goal', 'pens', 'full'];
   // one screen, at every size
   const size = (w, h) => turn(p, w, h);
   const look = async (n, again) => { if (ONLY.length && !ONLY.includes(n)) return; for (const [w, h] of SIZES) { await size(w, h); await F((t) => { const e = document.getElementById('fv'); e.classList.toggle('tch', t); }, w < 1000); await sleep(90); if (again) await F(again); await still(p); await sleep(60); const L = await F(PARTS); if (named.includes(n)) L.unshift(...await F(NAMES)); looked++; C.ok(!L.length, `${n} at ${w}x${h}: ${L.slice(0, 5).join(' | ')}`); if (SHOTS) await p.screenshot({ path: `${SHOTS}/${n}_${w}x${h}.png` }); } await p.setViewportSize({ width: 390, height: 844 }); await F(() => document.getElementById('fv').classList.add('tch')); await sleep(60); };

@@ -110,7 +110,7 @@ class Fives {
   hearDraft(q) {
     const n = this.g.net, S = (v) => typeof v === 'string' && v.length < 65; if (this.host || !q || (n.hostId && q.f !== n.hostId) || (this.state !== 'wait' && this.state !== 'full')) return; if (q.off) { if (this.draft) { this.draft = null; this.waiting('Nearly there'); } return; }
     if (![q.s, q.sh].every(a => Array.isArray(a) && a.length === 10 && a.every(S)) || !q.s.every(id => !id || CARDS[id]) || !Array.isArray(q.b) || q.b.length > 16 || !q.b.every(x => Array.isArray(x) && CARDS[x[0]] && S(x[1])) || ![-1, 0, 1].includes(q.n) || !S(q.c)) return;
-    const was = this.draft; this.draft = q; if (!was || was.n !== q.n) this.sel = null; if (!was) this.card = this.char; if (q.n === 1 && q.c === n.id && (!was || was.n !== 1)) { sfx('pickup', null, 0.5); buzz(30); } this.aim(q.s.map(id => id || null)); this.drawDraft(); }
+    const was = this.draft; this.draft = q; this.heard(); if (!was || was.n !== q.n) this.sel = null; if (!was) this.card = this.char; if (q.n === 1 && q.c === n.id && (!was || was.n !== 1)) { sfx('pickup', null, 0.5); buzz(30); } this.aim(q.s.map(id => id || null)); this.drawDraft(); }
   drawDraft() { if (this.kitUp) return; const D = this.draft, n = this.g.net, mine = D.n === 1 && D.c === n.id, nm = (p) => p ? this.nickOf(p) : null, s = D.s.map(id => id || null); this.K = this.safeKits(D.kt); this.team(this.K); this.hud.pick({ kit: this.shownKit(), subs: [0, 1].map(k => this.whoseKit(D.kb && typeof D.kb[k] === 'string' ? plain(D.kb[k]) : '')), sides: [s.slice(0, 5), s.slice(5)], bench: D.b.map(x => x[0]), bwho: D.b.map(x => nm(x[1])), sel: this.sel, off: !mine, dusk: D.k, card: this.card, how: 'pick', turn: D.n, room: true, guest: true, who: D.sh.map(nm), me: D.sh.indexOf(n.id), titles: this.K.map(TK.nameOfKit), canKeep: false, note: mine ? 'YOUR PICK: TAP A CARD, TAP IT AGAIN TO HAVE THEM' : D.n < 0 ? 'THAT\'S EVERYBODY PICKED' : `${nm(D.n ? D.c : n.hostId) || 'THE COMPUTER'}'S PICK`, ready: false, go: 'THE HOST KICKS OFF', cup: false }); }
   capTap(n, v) { const D = this.draft; if (n === 'back' || n === 'leave') { this.g.leave(); return; } const id = n === 'bench' ? (D.b[v] || [])[0] : n === 'slot' ? D.s[v] : ''; if (!id) return; this.card = id; if (n === 'bench' && D.n === 1 && D.c === this.g.net.id) { if (this.sel === 'b' + v) { this.sel = null; this.g.net.send({ t: 'fvC', to: this.g.net.hostId, i: v, id }); } else this.sel = 'b' + v; } this.drawDraft(); }
   names() { return (this.K || this.kits().k).map(TK.nameOfKit); }
@@ -133,8 +133,10 @@ class Fives {
   backs() { const n = this.info_ && this.info_.names; return this.match.men.map((m, i) => (n && n[i]) || nameOf(m.id)); }
   shirtsOn() { if (this.view && this.view.kitted) this.view.kitted(this.K, this.backs()); }
   tellKit() { const n = this.g.net; if (this.room && !n.host && this.myKit) n.send({ t: 'fvT', to: n.hostId, k: TK.pack(this.myKit) }); }
+  // (the host's phone is up and listening: one that got here before it had told nobody. Once for each host)
+  heard() { const id = this.g.net.hostId; if (this.toldTo === id) return; this.toldTo = id; this.tellKit(); }
   // (the host's: somebody's made theirs, or changed it. It's for the next match; the sides are drawn again in a moment, once however many come)
-  hearKit(q, p) { if (!this.host || !p || !q) return; const k = TK.unpack(q.k); if (!k) return; this.theirs.set(p.id, k); if (this.theirs.size > 40) for (const id of this.theirs.keys()) if (!this.g.net.players.has(id)) this.theirs.delete(id); if (this.state === 'pick' && !this.kitAt) this.kitAt = this.t + 0.3; }
+  hearKit(q, p) { if (!this.host || !p || !q) return; const k = TK.unpack(q.k); if (!k || JSON.stringify(k) === JSON.stringify(this.theirs.get(p.id))) return; this.theirs.set(p.id, k); if (this.theirs.size > 40) for (const id of this.theirs.keys()) if (!this.g.net.players.has(id)) this.theirs.delete(id); if (this.state === 'pick' && !this.kitAt) this.kitAt = this.t + 0.3; }
   newKit(k) { this.myKit = k; this.tellKit(); if (this.state === 'pick' && !this.kitUp) this.draw(); }
   // the page: over the sides, or whatever a guest's waiting on. It's kept as it's changed, so the match starting under it loses nothing
   get kitUp() { return this.hud.scr === 'kit'; }
@@ -146,7 +148,7 @@ class Fives {
   whoNames() { return this.room ? this.shirts.map(p => p ? this.nickOf(p) : null) : null; }
   toPick() { if (this.N) { this.N.dispose(); this.N = null; } this.go('pick'); this.covered = true; this.hud.mode(''); if (this.room && this.how === 'pick') this.captains(); this.draw(); }
   tellSides(to) { this.tellAt = 0; this.g.net.send({ t: 'fvP', to, s: [...this.sides[0], ...this.sides[1]] }); }
-  hint(q) { const n = this.g.net, s = q && q.s; if (this.host || (n.hostId && q.f !== n.hostId) || !Array.isArray(s) || s.length !== 10 || !s.every(id => CARDS[id])) return; if (this.state === 'wait' || this.state === 'full') this.aim(s); }
+  hint(q) { const n = this.g.net, s = q && q.s; if (this.host || (n.hostId && q.f !== n.hostId) || !Array.isArray(s) || s.length !== 10 || !s.every(id => CARDS[id])) return; this.heard(); if (this.state === 'wait' || this.state === 'full') this.aim(s); }
   // (somebody's in or out while the sides are up: a bot's shirt for them, or their shirt to a bot)
   crew() { const F = this.folk(), sh = this.shirts; let ch = false; sh.forEach((p, i) => { if (p && !F.includes(p)) { sh[i] = null; ch = true; } });
     if (this.caps && this.turn >= 0) { if (this.caps[1] && !F.includes(this.caps[1])) { this.caps[1] = null; this.go2(this.turn); } if (ch || F.length !== this.crewN) this.draw(); this.crewN = F.length; return; }
