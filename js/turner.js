@@ -17,7 +17,7 @@ export function turner(el, o = {}) {
   const box = o.box || el;
   const { lo = -0.2, hi = 0.6, far = 0.7, near = 4, turn = 0.011, tilt = 0.007 } = o; let hy = o.yaw || 0; const hp = o.pitch || 0, F = new Map(), un = [];
   let d = null, p = null, tap = null, vy = 0, vp = 0, goal = null, W = 1, H = 1, back = null, nf = 9;
-  const T = { yaw: hy, pitch: hp, k: 1, x: 0, y: 0, vel: 0, idle: 0, get held() { return F.size > 0; } };
+  const T = { yaw: hy, pitch: hp, k: 1, x: 0, y: 0, vel: 0, idle: 0, get held() { return F.size > 0; }, get still() { return !F.size && !goal && !back && !vy && !vp && T.pitch >= lo && T.pitch <= hi; } };
   const on = (e, n, f, opt) => { e.addEventListener(n, f, opt); un.push(() => e.removeEventListener(n, f, opt)); }, stop = (e) => { if (e.cancelable) e.preventDefault(); }, hard = { passive: false };
   // where on the element, from its middle, in its own CSS pixels (a page that's been scaled up to fit a tablet has bigger ones)
   const at = (e) => { const r = box.getBoundingClientRect(), q = r.width / (box.clientWidth || r.width || 1) || 1; W = box.clientWidth || 1; H = box.clientHeight || 1; return { x: (e.clientX - r.left) / q - W / 2, y: (e.clientY - r.top) / q - H / 2, q }; };
@@ -43,11 +43,13 @@ export function turner(el, o = {}) {
   const was = el.style.touchAction; el.style.touchAction = 'none'; el.style.setProperty('-webkit-user-select', 'none');
   T.home = (now) => { vy = vp = 0; const y = hy + Math.round((T.yaw - hy) / (2 * PI)) * 2 * PI; if (now) { T.yaw = hy; T.pitch = hp; T.k = 1; T.x = T.y = 0; goal = back = null; F.clear(); d = p = tap = null; } else { goal = { k: 1, x: 0, y: 0 }; back = { y, p: hp }; } };
   T.homeAt = (y) => { hy = y; };
-  T.step = (dt) => { dt = min(0.05, max(0, dt)); T.idle = F.size ? 0 : T.idle + dt; nf++; const e = 1 - exp(-dt * 13); let mv = F.size > 0;
+  // (all of it by the time that's gone, however few pictures that was: at four a second it lands where it does at sixty, and as soon)
+  const slid = (v, k, dt) => v * (1 - exp(-dt * k)) / k;
+  T.step = (dt) => { dt = min(1, max(0, dt)); T.idle = F.size ? 0 : T.idle + dt; nf++; const e = 1 - exp(-dt * 13); let mv = F.size > 0;
     if (goal && F.size < 2) { T.k += (goal.k - T.k) * e; T.x += (goal.x - T.x) * e; T.y += (goal.y - T.y) * e; mv = true; if (abs(goal.k - T.k) < 0.0008 && abs(goal.x - T.x) + abs(goal.y - T.y) < 0.1) { T.k = goal.k; T.x = goal.x; T.y = goal.y; goal = null; } }
     if (back) { T.yaw += (back.y - T.yaw) * e; T.pitch += (back.p - T.pitch) * e; mv = true; if (abs(back.y - T.yaw) + abs(back.p - T.pitch) < 0.001) { T.yaw = hy; T.pitch = hp; back = null; } }
-    else if (!F.size && (vy || vp)) { T.yaw += vy * dt; T.pitch += vp * dt; vy *= exp(-dt * 2.8); vp *= exp(-dt * 5); if (abs(vy) < 0.02) vy = 0; if (abs(vp) < 0.02) vp = 0; mv = true; }
-    if (T.pitch < lo || T.pitch > hi) { T.pitch += (clamp(T.pitch, lo, hi) - T.pitch) * e; vp = 0; } T.vel = F.size && nf > 8 ? 0 : vy; return mv; };
+    else if (!F.size && (vy || vp)) { T.yaw += slid(vy, 2.8, dt); T.pitch = clamp(T.pitch + slid(vp, 5, dt), lo - 0.05, hi + 0.05); vy *= exp(-dt * 2.8); vp *= exp(-dt * 5); if (abs(vy) < 0.02) vy = 0; if (abs(vp) < 0.02) vp = 0; mv = true; }
+    if (T.pitch < lo || T.pitch > hi) { const q = clamp(T.pitch, lo, hi); T.pitch = abs(q - T.pitch) < 0.0005 ? q : T.pitch + (q - T.pitch) * e; vp = 0; mv = true; } T.vel = F.size && nf > 8 ? 0 : vy; return mv; };
   T.view = (cam, w, h, u = 0) => { cam.setViewOffset(w * T.k, h * T.k, (T.k - 1) * w / 2 - T.x, (T.k - 1) * h / 2 - T.y - T.k * u, w, h); };
   T.off = () => { for (const f of un) f(); un.length = 0; F.clear(); el.style.touchAction = was; };
   return T;
