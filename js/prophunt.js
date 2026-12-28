@@ -35,6 +35,7 @@ import { TASKS } from './imposter.js';
 import { gallery, roundCard, finalCard } from './phscreens.js';      // (the round's and the game's scores: the shooting gallery look)
 import { svg, ribbon } from './menuart.js';
 import { barsOf } from './signal.js';
+import { record as rival, endLine } from './rivals.js';
 import { pcolOf } from './pcolors.js';      // (each player's own colour on the scoreboards)
 import { setHold, heldPlaced } from './tphold.js';      // (the seekers' guns, held by their bodies)
 import { fpGun } from './fphand.js';      // (yours, held by your own arms on a phone or a computer)
@@ -522,7 +523,7 @@ export class PropHunt {
     if (this.g.renderer.xr.isPresenting) this.g.showBanner('READY OR NOT', me && me.role === 'seeker' ? 'GO GET \'EM!' : 'HERE THEY COME!');
   }
   found(m) {
-    const vic = this.players.get(m.v); if (!vic) return; vic.found = true; const S = this.players.get(m.by); if (S && m.hp != null) S.hp = Number(m.hp);
+    const vic = this.players.get(m.v); if (!vic) return; vic.found = true; if (m.by === this.me) rival(this.net, m.v, 'phc'); else if (m.v === this.me) rival(this.net, m.by, 'phd'); const S = this.players.get(m.by); if (S && m.hp != null) S.hp = Number(m.hp);
     const pr = this.props.get(m.v), at = pr ? pr.pos.clone() : (Array.isArray(m.p) ? new THREE.Vector3(m.p[0], this.floor(m.p[0], m.p[2]), m.p[2]) : null);
     if (pr) { pr.foundT = 0.001; pr.gone = true; } if (at) { this.burst(at.clone().add({ x: 0, y: 0.6, z: 0 }), [0xffd400, 0xff3b3b, 0x39ff14, 0x4fc3ff, 0xffffff], 40, 3.2); this.puff(at, 10); }
     sfx('ph_found', at, 1.2); if (at) this.g.words && this.g.words.show('FOUND!', at.clone().add({ x: 0, y: 1.6, z: 0 }), '#ff3b3b', 0.4, 1.8);
@@ -1135,7 +1136,7 @@ body.prophunt.flat #ph-feed { display: flex; } #ph-feed div { background: rgba(1
     const t0 = performance.now();
     const aw = (Array.isArray(m.aw) ? m.aw.slice(0, 4) : []).filter(Array.isArray).map(a => [String(a[1] || ''), this.nameOf(a[2]).replace(/^\uE027 /, '').toUpperCase(), String(a[3] || '')]);
     return { draw: (g) => { const t = (performance.now() - t0) / 1000;
-        finalCard(g, { ranked: ranked.map(r => ({ name: String(r.name).replace(/^\uE027 /, '').toUpperCase(), img: portrait(r.char), pts: r.pts, me: r.id === this.me })), aw, host: this.host, playB, lobbyB }, t); },
+        finalCard(g, { ranked: ranked.map(r => ({ name: String(r.name).replace(/^\uE027 /, '').toUpperCase(), img: portrait(r.char), pts: r.pts, me: r.id === this.me })), aw, rival: endLine(), host: this.host, playB, lobbyB }, t); },
       down: (x, y) => { const In = (b) => x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h; if (this.host && In(playB)) { this.panel.close(true); this.doStart(); } else if (In(lobbyB)) this.g.leave && this.g.leave(); }, update: () => {} };
   }
 

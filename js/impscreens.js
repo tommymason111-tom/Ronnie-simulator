@@ -56,7 +56,8 @@ function drawCase(g, d, t) {
     icon(g, 'star', jx + 18, my + 8, 22, '#c8901a'); say(g, 'MOST VALUABLE', jx + 34, my + 8, { size: 11, col: shade(INK, 0.2), align: 'left', maxW: 120, font: MONO, weight: 700 });
     face(g, d.mvp.img, jx + 18, my + 30, 12, { ring: INK, lw: 2 }); say(g, d.mvp.name, jx + 36, my + 30, { size: 15, col: INK, align: 'left', maxW: 110 }); say(g, d.mvp.what, jx + jw - 8, my + 30, { size: 12, col: sideCol, align: 'right', maxW: 70 }); }
   // every suspect: their role, what happened to them, what they did
-  const top = 292; say(g, 'THE SUSPECTS', 34, top - 10, { size: 13, col: INK, align: 'left', maxW: 200, font: MONO, weight: 700 }); g.fillStyle = INK; g.fillRect(34, top, 444, 2);
+  const top = 292; if (d.rival) say(g, d.rival, 478, top - 10, { size: 13, col: RED, align: 'right', maxW: 310 });      // (rivals.js)
+  say(g, 'THE SUSPECTS', 34, top - 10, { size: 13, col: INK, align: 'left', maxW: 200, font: MONO, weight: 700 }); g.fillStyle = INK; g.fillRect(34, top, 444, 2);
   const rows = d.rows, cols = rows.length > 14 ? 3 : rows.length > 5 ? 2 : 1, per = Math.ceil(rows.length / cols), rh = Math.min(28, 124 / Math.max(1, per)), cw = 444 / cols;
   rows.forEach((r, i) => { const c = Math.floor(i / per), x = 34 + c * cw, y = top + 6 + (i % per) * rh + rh / 2, fs = Math.min(15, rh * 0.58), dead = !r.alive;
     if (r.me) { g.fillStyle = 'rgba(255,212,0,0.28)'; g.fillRect(x - 2, y - rh / 2 + 1, cw - 6, rh - 2); }

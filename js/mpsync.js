@@ -6,6 +6,7 @@
 // The squad attacks ONE player at a time, picked at random each time (so you can be picked twice in a row), and
 // everyone gets told who's going for who. Whoever you picked to play as is left out of the squad, and everyone
 // sees you as them.
+import { record as rival } from './rivals.js';
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
 import { FOODS } from './config.js';
@@ -464,7 +465,7 @@ export class MPSync {
     // (sent to everyone: the one who got hit falls over on their own screen, everyone else sees them go flying)
     this.net.send({ t: 'punch', side: vel.side || 'R', target: p.id, v: [q2(vel.x), q2(vel.z)], s: q2(vel.length()), at: [q2(at.x), q2(at.y), q2(at.z)] });
     sfx('punch', at, 1); this.sfxOut('thwack', at, 1); this.words.show(vel.length() > 3.5 ? 'KAPOW!' : 'POW!', at.clone().add({ x: 0, y: 0.25, z: 0 }), '#ff5a36', 0.2, 1);
-    this.knockAvatar(p, vel, vel.length(), at);
+    this.knockAvatar(p, vel, vel.length(), at); if (vel.length() > 3.2) rival(this.net, p.id, 'ko');
   }
   knockAvatar(p, v, s, at) { const av = p && p.avatar; if (!av) return; if (av.knock) av.knock(v, s, at); else av.flinch && av.flinch(v); }
   on_punch(m, from) {
@@ -478,7 +479,7 @@ export class MPSync {
     if (P.hurtByPlayer) P.hurtByPlayer();
     sfx('punch', P.head, 1); track('ouch'); this.words.show('OOF!', P.head.clone().addScaledVector(P.fwd, 0.5), '#ff5a36', 0.16, 1);
     if (s > 3.2) juice.knock('punched'); else { juice.flash(0xff3030, 0.45, 0.5, 'punched'); juice.shake(0.6, 'punched'); }
-    if (s > 3.2 && P.knockDown) P.knockDown(d, 2.4);
+    if (s > 3.2 && P.knockDown) { P.knockDown(d, 2.4); if (from) rival(this.net, from.id, 'kod'); }
     else { const l = Math.hypot(d.x, d.z) || 1; P.rig.position.x += d.x / l * 0.25; P.rig.position.z += d.z / l * 0.25; P.effect && P.effect('dizzy', 1.2); }
   }
 }

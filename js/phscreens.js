@@ -70,7 +70,10 @@ export function finalCard(g, d, t) {
   else d.ranked.slice(3, 9).forEach((r, i) => { const x = i % 2 ? 270 : 26, y = 288 + Math.floor(i / 2) * 18; ticket(g, x, y, 216, 15, { col: r.me ? '#ffe9a8' : CREAM, edge: 'rgba(122,15,15,0.4)' });
     say(g, `${i + 4}. ${r.name}`, x + 12, y + 8, { size: 11, col: INK, align: 'left', maxW: 150 }); say(g, String(r.pts), x + 206, y + 8, { size: 11, col: '#7a0f0f', align: 'right', maxW: 50 }); });
   // the awards: a rosette each
-  const top = many ? 391 : d.ranked.length > 3 ? 364 : 330, ah = many ? 30 : 36; d.aw.slice(0, 4).forEach((a, i) => { const x = i % 2 ? 380 : 136, y = top + Math.floor(i / 2) * (many ? 32 : 40), y0 = y - (many ? 15 : 17);
+  const top = many ? 391 : d.ranked.length > 3 ? 364 : 330, ah = many ? 30 : 36;
+  // (rivals.js: its line, the width of both, where the second pair of awards would be)
+  if (d.rival) { const y0 = top + (many ? 32 : 40) - (many ? 15 : 17); g.fillStyle = 'rgba(20,10,44,0.7)'; rr(g, 20, y0, 472, ah, 8); g.fill(); g.strokeStyle = 'rgba(233,182,73,0.6)'; g.lineWidth = 1.5; rr(g, 20, y0, 472, ah, 8); g.stroke(); rosette(g, 40, y0 + ah / 2 - 3, many ? 10 : 11, RED); say(g, d.rival, 266, y0 + ah / 2 + 1, { size: 15, col: GOLD, maxW: 424 }); }
+  d.aw.slice(0, d.rival ? 2 : 4).forEach((a, i) => { const x = i % 2 ? 380 : 136, y = top + Math.floor(i / 2) * (many ? 32 : 40), y0 = y - (many ? 15 : 17);
     g.fillStyle = 'rgba(20,10,44,0.7)'; rr(g, x - 116, y0, 232, ah, 8); g.fill(); g.strokeStyle = 'rgba(233,182,73,0.6)'; g.lineWidth = 1.5; rr(g, x - 116, y0, 232, ah, 8); g.stroke();
     rosette(g, x - 96, y - (many ? 1 : 3), many ? 10 : 11, [RED, '#1e4ea8', '#1d9a58', '#c8901a'][i % 4]);
     say(g, a[0], x - 78, y - (many ? 5 : 6), { size: many ? 11 : 12, col: GOLD, align: 'left', maxW: 186 }); say(g, `${a[1]} · ${a[2]}`, x - 78, y + (many ? 7 : 9), { size: many ? 10 : 11, col: '#fff', align: 'left', maxW: 186 }); });

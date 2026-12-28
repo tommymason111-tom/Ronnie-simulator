@@ -6,6 +6,7 @@
 // (tap a name). Until the server has them they say "not switched on yet".
 import { RELAY, devicePid } from './net.js';
 import { rec } from './progress.js';
+import { list as rivalList, totals as rivalTotals, KINDS as RIVAL_KINDS } from './rivals.js';
 
 export const LB_NAMES = { eatoff: ['\uE00B', 'EAT-OFF'], sweep: ['\uE00C', 'SUPERMARKET SWEEP'], runpub1: ['\uE084', 'RUN THE PUB · QUIET NIGHT'], runpub: ['\uE017', 'RUN THE PUB · FRIDAY NIGHT'], runpub3: ['\uE062', 'RUN THE PUB · CUP FINAL'], ranked: ['\uE015', 'RANKED EAT-OFF'] };
 const UNIT = { eatoff: (s) => s + ' pts', sweep: (s) => s.toLocaleString() + ' kcal', runpub1: (s) => '£' + s, runpub: (s) => '£' + s, runpub3: (s) => '£' + s, ranked: (s) => s + ' rating' };
@@ -58,6 +59,10 @@ const picOf = (p) => (window.RSFriends && window.RSFriends.picSrc ? window.RSFri
 const myName = () => { try { return (window.RSFriends && window.RSFriends.state && window.RSFriends.state.me && window.RSFriends.state.me.u) || ''; } catch (e) { return ''; } };
 // (5-A-SIDE's board not there yet: what you've done is counted on your own phone meanwhile)
 const ownFives = () => { const n = rec().n, L = [['fvw', 'WINS'], ['fvg', 'GOALS'], ['fva', 'ASSISTS'], ['fvm', 'NUTMEGS'], ['fvs', 'SAVES'], ['fvp', 'MATCHES']]; return `<div class="msg">This board isn't switched on yet (or you're offline). Yours are being kept on this phone.</div><div class="sp-card"><h4>YOURS SO FAR</h4><div class="sp-grid">${L.map(([k, t]) => `<div><b>${(n[k] || 0).toLocaleString()}</b><small>${t}</small></div>`).join('')}</div></div>`; };
+// RIVALS, on your own page: kept on this phone (rivals.js), so they're there whatever the server says
+const rivalsCard = () => { const L = rivalList().slice(0, 5); const safe = (t) => String(t).replace(/[<>&"]/g, (c) => `&#${c.charCodeAt(0)};`);
+  return `<div class="sp-card rivals"><h4>RIVALS</h4>${L.length ? L.map(r => { const T = rivalTotals(r), by = RIVAL_KINDS.filter(k => r.c[k[0]] || r.c[k[1]]).map(k => `${k[2]} ${r.c[k[0]] || 0}-${r.c[k[1]] || 0}`).join(' · ');
+    return `<div class="riv"><div class="who"><b>${safe(r.u)}</b><span>YOU <em>${T.you}</em></span><span>THEM <em>${T.them}</em></span></div><small>${safe(by)}</small></div>`; }).join('') : '<p class="none">No grudges yet. Play your mates (with usernames) and they start here.</p>'}</div>`; };
 const OFF = '<div class="msg">Player stats aren\'t switched on yet (or you\'re offline). They count games played in a room, by username.</div>';
 
 // ---- the leaderboards screen (from the title screen): first = a board's name, 'stats' for PLAYER STATS
@@ -100,6 +105,10 @@ export function openBoards(first = 'eatoff') {
 #lb-modal .sp-grid > div { min-width: 0; padding: 6px 4px; border-radius: var(--m-r-chip, 12px); background: rgba(4,8,30,0.35); text-align: center; }
 #lb-modal .sp-grid b { display: block; font: var(--m-w-bold, 900) var(--m-fs-main, 18px) var(--m-head, "Arial Black", Arial, sans-serif); color: var(--m-cream, #fff); }
 #lb-modal .sp-grid small { display: block; margin-top: 2px; font: var(--m-w-row, 800) var(--m-fs-cap, 11px)/1.2 var(--m-font, Arial, sans-serif); color: var(--m-cream2, #c9d3ff); overflow-wrap: anywhere; }
+#lb-modal .riv { padding: 6px 2px; border-top: 1px solid rgba(255,255,255,0.1); text-align: left; } #lb-modal .riv .who { display: flex; align-items: baseline; gap: 10px; }
+#lb-modal .riv .who b { flex: 1; min-width: 0; font: var(--m-w-bold, 900) var(--m-fs-row, 15px) var(--m-head, "Arial Black", Arial, sans-serif); color: var(--m-cream, #fff); overflow-wrap: anywhere; }
+#lb-modal .riv .who span { flex: none; font: var(--m-w-row, 800) var(--m-fs-cap, 11px) var(--m-font, Arial, sans-serif); color: var(--m-cream2, #c9d3ff); } #lb-modal .riv .who em { font-style: normal; font-size: 18px; color: var(--m-brass, #f0b440); }
+#lb-modal .riv small, #lb-modal .rivals .none { display: block; margin: 2px 0 0; font: var(--m-w-row, 800) var(--m-fs-cap, 11px)/1.3 var(--m-font, Arial, sans-serif); color: var(--m-cream2, #c9d3ff); }
 #lb-modal .sp-grid i { display: inline-block; margin-top: 3px; padding: 1px 6px; border-radius: 9px; font: normal var(--m-w-bold, 900) var(--m-fs-cap, 11px) var(--m-font, Arial, sans-serif); color: var(--m-ink, #111); background: var(--m-brass, #f0b440); }      /* (their place on that board) */
 </style><div class="box"><h2><span data-ic="trophy"></span>LEADERBOARDS</h2>`
     + `<div class="seg"><button type="button" data-v="scores" data-ic="trophy">TOP SCORES</button><button type="button" data-v="stats" data-ic="medal">PLAYER STATS</button></div>`
@@ -146,7 +155,7 @@ export function openBoards(first = 'eatoff') {
     const back = '<button type="button" class="sp-back" data-ic="back">BACK</button>';
     view('page'); const tok = el.__tok = {}; head.innerHTML = back; list.innerHTML = '<div class="msg">Loading…</div>'; list.scrollTop = 0;
     const d = await getStats(id ? { id } : {}); if (!live(tok)) return;
-    if (!d || !d.ok || !d.p) { list.innerHTML = (d && d.error === 'slow down' ? '<div class="msg">Easy, Ron. Try again in a minute.</div>' : d && d.error === 'nobody has that username' ? '<div class="msg">Nobody has that username any more.</div>' : OFF); return; }      // (anything else: a server without them yet)
+    if (!d || !d.ok || !d.p) { list.innerHTML = (d && d.error === 'slow down' ? '<div class="msg">Easy, Ron. Try again in a minute.</div>' : d && d.error === 'nobody has that username' ? '<div class="msg">Nobody has that username any more.</div>' : OFF); if (!id) list.innerHTML += rivalsCard(); return; }      // (anything else: a server without them yet)
     const m = d.m || {}, ranks = d.ranks || {}, p = d.p, num = (v) => Number(v || 0).toLocaleString();
     const games = Object.values(m).reduce((s, x) => s + ((x && x.g) || 0), 0), wins = Object.values(m).reduce((s, x) => s + ((x && x.w) || 0), 0);
     const cell = (v, label, bk) => `<div><b>${v}</b><small>${label}</small>${bk && ranks[bk] ? `<i>#${ranks[bk]}</i>` : ''}</div>`;
@@ -157,7 +166,7 @@ export function openBoards(first = 'eatoff') {
     const rest = OTHER.filter(([k]) => m[k] && m[k].g);
     if (rest.length) h += `<div class="sp-card"><h4>EVERYTHING ELSE · GAMES PLAYED</h4><div class="sp-grid">${rest.map(([k, name]) => cell(num(m[k].g), name)).join('')}</div></div>`;
     if (!games) h += `<div class="msg">${!p.u ? 'Pick a username in FRIENDS and your games in a room count here.' : d.mine ? 'No games on record yet. Play one in a room and it counts here. Tommy says this is the healthiest your record\'s ever looked.' : 'No games on record yet.'}</div>`;
-    list.innerHTML = h;
+    list.innerHTML = (!id || d.mine ? rivalsCard() : '') + h;
   };
   el.querySelector('.seg').addEventListener('click', (e) => { const t = e.target.closest('[data-v]'); if (!t) return; if (t.dataset.v === 'scores') show(el.__sc || 'eatoff'); else board(sb); });
   el.querySelector('.tabs.sc').addEventListener('click', (e) => { const t = e.target.closest('[data-b]'); if (t) { el.__sc = t.dataset.b; show(t.dataset.b); } });

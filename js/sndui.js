@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { sfx } from './audio.js';
 import { track } from './awards.js';
+import { endLine } from './rivals.js';
 import { rr, txt } from './impgames.js';
 import { MapView } from './minimap.js';
 import { svg } from './menuart.js';
@@ -594,9 +595,9 @@ export const UI = {
     const head = `<tr><th style="width:52%">PLAYER</th><th>${lb('KILLS', 'K')}</th><th>${lb('DEATHS', 'D')}</th><th class="x">${lb('ASSISTS', 'A')}</th><th class="x">${svg('bomb')}</th><th>MVP</th></tr>`;
     const team = (t) => `<div class="tt ${t}"><b>${TM(t)}${TEAMS[t].short}</b><b>${this.sc[t]}</b></div><table class="${t}">${head}${rows[t].map(row).join('')}</table>`;
     const aw = (Array.isArray(m.aw) ? m.aw : []).slice(0, 3).filter(Array.isArray).map(a => `<span>${svg('medal')} ${esc(a[1])}: ${esc(String(this.nameOf(String(a[2]))).replace(/^\uE027 /, ''))}</span>`).join('');
-    const lo = win === 'R' ? 'B' : 'R';
+    const lo = win === 'R' ? 'B' : 'R', grudge = endLine();      // (rivals.js: one line, when it's worth saying)
     el.innerHTML = `<div class="hd"><h2 style="color:${TEAMS[win].col}">${TM(win)}${TEAMS[win].short} WIN <span style="white-space:nowrap">${this.sc[win]}–${this.sc[lo]}</span></h2><small>${mt ? (mt === win ? svg('trophy') + ' YOUR TEAM WON' : 'YOUR TEAM LOST') : 'FULL TIME'}</small></div>`
-      + `<div class="bd"><div class="tms"><div>${team(win)}</div><div>${team(lo)}</div></div>${mt ? `<div class="you">YOU: ${st(0)} KILLS · ${st(1)} DEATHS · ${st(7)} ASSISTS · ${st(3)} DAMAGE</div>` : ''}${aw ? `<div class="aw">${aw}</div>` : ''}</div>`
+      + `<div class="bd"><div class="tms"><div>${team(win)}</div><div>${team(lo)}</div></div>${mt ? `<div class="you">YOU: ${st(0)} KILLS · ${st(1)} DEATHS · ${st(7)} ASSISTS · ${st(3)} DAMAGE</div>` : ''}${grudge ? `<div class="you rv">${esc(grudge)}</div>` : ''}${aw ? `<div class="aw">${aw}</div>` : ''}</div>`
       + `<div class="bts"><button class="more" type="button">MORE \uE053</button>${boss ? `<button class="again" type="button">${svg('play')} ${room ? 'PLAY AGAIN (EVERYONE)' : 'PLAY AGAIN'}</button>` : ''}<button class="leave" type="button">${room ? svg('back') + ' RETURN TO LOBBY' : svg('home') + ' MAIN MENU'}</button></div>${boss ? '' : '<div class="wait">The host can start the next game</div>'}`;
     el.querySelector('.more').addEventListener('click', (e) => { e.stopPropagation(); const on = el.classList.toggle('more'); e.currentTarget.textContent = on ? 'LESS \uE052' : 'MORE \uE053'; });
     const go = (id) => { sfx('tap', null, 0.5); const b = document.getElementById(id); if (b) b.click(); };

@@ -17,6 +17,7 @@ import * as THREE from 'three';
 import { sfx } from './audio.js';
 import { count, flush, sync } from './progress.js';      // (the trophies)
 import { barsOf } from './signal.js';
+import { record as rival, endLine } from './rivals.js';
 import { reportGame } from './stats.js';      // (PLAYER STATS, at the end of a game)
 import { pintGeo, pintMat } from './pint.js';
 import { vcLambert } from './geo.js';
@@ -972,6 +973,10 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
   }
   showResult(m) {
     const M = this.meeting; if (!M) return; M.res = m; this.phase = 'eject';
+    // RIVALRIES: thrown out: who voted for you; or you were one of those who put them out
+    if (m.ej && !M.counted && Array.isArray(m.votes)) { M.counted = true; const V = m.votes.filter(Array.isArray);
+      if (m.ej === this.me) { for (const [from, t] of V) if (t === this.me && from !== this.me) rival(this.net, from, 'imvd'); }
+      else if (V.some(([from, t]) => from === this.me && t === m.ej)) rival(this.net, m.ej, 'imv'); }
     if (!this.panel.open) this.panel.show(this.voteScreen(), { canClose: false });
     // thrown out of the pub: a film everyone watches together (impeject.js), its cast made now while the votes show
     if (this.film) this.film.stop(); let film = null; try { film = this.film = new EjectFilm(this, m, { reveal: IMP.EJECTS }); } catch (e) { console.warn('eject film', e); }
@@ -1006,6 +1011,7 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
     // first the game's best moment, played back (impreplay.js); then the result
     if (!this.replayDone && this.replay) { this.replayDone = true; if (this.replay.play(() => this.win(m))) return; }
     const imps = (this.impList || []).map(id => this.players.get(id)).filter(Boolean), me = this.mine(), mine = me && (m.side === 'imposter' ? this.impList.includes(this.me) : !this.impList.includes(this.me));
+    if (me && this.rivDone !== this.dealKey) { this.rivDone = this.dealKey; for (const p of this.players.values()) if (p.id !== this.me && p.killedBy === this.me) rival(this.net, p.id, 'imk'); if (me.killedBy) rival(this.net, me.killedBy, 'imd'); }
     if (me) { count('jobs', me.done ? me.done.size : 0); if (mine) count(m.side === 'imposter' ? 'impi' : 'impw'); flush(true); sync(); }      // (the trophies)
     sfx(mine ? 'victory' : 'sadviolin', null, 1);
     const playB = { x: 40, y: 430, w: 200, h: 56 }, lobbyB = { x: 272, y: 430, w: 200, h: 56 };
@@ -1015,7 +1021,7 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
       kills: all.filter(q => q.killedBy === p.id).length, jobs: p.done ? p.done.size : 0, votes: votes.get(p.id) || 0, me: p.id === this.me })).sort((a, b) => (b.imp - a.imp) || (b.alive - a.alive));
     const win = rows.filter(r => r.imp === (m.side === 'imposter')), best = win.sort((a, b) => (m.side === 'imposter' ? b.kills - a.kills : b.jobs - a.jobs) || (b.alive - a.alive))[0];
     const mvp = best ? { name: best.name, img: best.img, what: m.side === 'imposter' ? `${best.kills} KILL${best.kills === 1 ? '' : 'S'}` : `${best.jobs} JOB${best.jobs === 1 ? '' : 'S'}` } : null;
-    const card = { mine, side: m.side, why: m.why, imps: imps.map(p => ({ name: p.name.toUpperCase(), img: portrait(p.char) })), rows, jobs: this.bar, mvp, host: this.host, playB, lobbyB }, t0 = now();
+    const card = { mine, side: m.side, why: m.why, imps: imps.map(p => ({ name: p.name.toUpperCase(), img: portrait(p.char) })), rows, jobs: this.bar, mvp, rival: endLine(), host: this.host, playB, lobbyB }, t0 = now();
     this.panel.show({ draw: (g) => { card.host = this.host; caseFile(g, card, now() - t0);
     }, down: (x, y) => { const In = (b) => x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h; if (this.host && In(playB)) { this.panel.close(true); this.g.restart(); } else if (In(lobbyB)) this.g.leave(); } }, { canClose: false });
   }

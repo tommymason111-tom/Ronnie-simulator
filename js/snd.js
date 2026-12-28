@@ -41,6 +41,7 @@ import { UI } from './sndui.js';
 import { GUNSYS } from './sndguns.js';
 import { pushPose } from './net.js';      // (the bots' bodies on a guest: played back like a player's)
 import { reportGame } from './stats.js';      // (PLAYER STATS, at the end of a match)
+import { record as rival } from './rivals.js';
 import { FX } from './sndfx.js';
 import { WORLD } from './sndworld.js';
 import { BLASTS, blastsAhead } from './sndblast.js';      // (what goes off: THE BOMB, rockets, grenades)
@@ -653,6 +654,7 @@ export class SearchDestroy {
     { const bp = v3ok(m.bp) ? new THREE.Vector3(...m.bp) : null; this.fall(v, bp || this.headOf(by, new THREE.Vector3()), Number(m.z) || (hs ? 1 : 0), !!bp); }      // (a blast: thrown away from it)
     if (K && K.bot && KILL_LINES[K.char] && Math.random() < 0.55) { const h = this.headOf(by, new THREE.Vector3()); if (h) this.g.words && this.g.words.show(KILL_LINES[K.char], h.add({ x: 0, y: 0.6, z: 0 }), TEAMS[K.team].col, 0.16, 1.6); }
     if (v === this.me) this.died(K, g, hs, m.w, Number(m.ds) || 0);
+    if (enemy && by === this.me) rival(this.net, v, 'sdk'); else if (enemy && v === this.me) rival(this.net, by, 'sdd');
     if (by === this.me && v !== this.me) { this.hitMarker(true, hs); sfx('sd_kill', null, 0.9); track('sdKills'); if (hs) track('sdHs'); if (enemy && g) gunKill(g.id, hs, K.rk); this.pop(`\uE065 ${hs ? 'HEADSHOT! ' : ''}${V.name.replace(/^\uE027 /, '')}`, '#ff5252'); this.multiKill(K.rk); }
     if (as.includes(this.me)) this.pop(`\uE07B ASSIST · ${V.name.replace(/^\uE027 /, '')}`, '#9fe8ff');
     if (this.spect === v) this.doWatch();

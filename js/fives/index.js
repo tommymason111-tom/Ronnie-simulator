@@ -16,6 +16,7 @@ import { sfx, audioCtx, initAudio } from '../audio.js';
 import { narrator } from '../narrator.js';
 import { fetchFives } from '../voices.js';
 import { reportGame } from '../stats.js';
+import { record as rival, endLine, newGame as newRivals } from '../rivals.js';
 import { makePrize } from './prize.js';
 import { roomOpts, optNum, setNum, setOpts } from '../roomopts.js';
 import { count, flush, newGame, rec, news } from '../progress.js';
@@ -153,7 +154,7 @@ class Fives {
   begin(info = this.info()) {
     this.endMatch(); this.caps = this.draft = null; this.toldD = false; this.info_ = info; const o = info.opts; this.sides = info.sides; this.match = new Match({ seed: info.seed, sides: info.sides, opts: { ...o, levels: [max(1, o.level), o.level], goalT: GOALT } });
     if (this.room && this.host) { if (this.N) this.N.dispose(); this.N = this.net(this.shirts, info); } else if (this.N) { this.N.m = this.match; this.match.ghost = !this.host; }
-    this.me = this.room ? this.N.me : this.match.best(0, -1); this.side = this.me >= 5 ? 1 : 0; this.goals = []; this.goldAt = 0; this.lifting = false; this.push = 0; this.clapOn = false; this.st0 = 0; this.acc = 0; this.done = null; this.warned = false; this.first = true; this.half = 1; this.letGo();
+    this.me = this.room ? this.N.me : this.match.best(0, -1); this.side = this.me >= 5 ? 1 : 0; this.goals = []; this.goldAt = 0; this.lifting = false; this.push = 0; this.clapOn = false; this.st0 = 0; this.acc = 0; this.done = null; this.warned = false; this.first = true; newRivals(); this.half = 1; this.letGo();
     this.go('line'); this.covered = true; const nm = this.names(); this.hud.mode(''); this.hud.names(nm[0], nm[1]); this.hud.score(0, 0); this.hud.clock(this.match.len, '1ST'); this.hud.pens(null); this.tags.names(this.match.men.map((m, i) => (info.names && info.names[i]) || nameOf(m.id)), COL, -1);
     this.hud.lineup({ title: info.cup || (this.o.rain ? 'A WET ONE' : 'TONIGHT IN THE CAGE'), names: nm, sides: this.sides, who: info.names, line: pick(['No slide tackles in the car park.', 'Winners get the last sausage roll.', 'Loser washes the bibs.', 'Shin pads are for other people.', 'Whoever kicks it over fetches it.']) }); this.say('start');
     this.ready_ = false; { const W = this.aim([...info.sides[0], ...info.sides[1]]); if (!this.pre || this.pre.k !== W.k) { this.unready(); this.pre = this.newPre(W); } } }
@@ -188,7 +189,7 @@ class Fives {
   // what's yours, for good (js/progress.js: kept with your username, on your own and in a room): the goals, assists, megs and saves of the man
   // you're being. On your own you may be somebody else by the time it goes in, so it's whoever you were when you hit it
   mine(e) { const me = this.me, T = this.touched, m = this.match; if (e.k === 'shot' || e.k === 'pass') { if (me >= 0 && e.slot === me) T[e.k === 'shot' ? 's' : 'p'] = me; else if (e.k === 'shot' && !this.room) T.s = -1; return; }
-    const was = (s, k) => s >= 0 && (this.room ? s === me : s === T[k]); if (e.k === 'goal') { if (!e.own && was(e.slot, 's')) count('fvg'); else if (!e.own && was(e.assist, 'p')) count('fva'); T.s = T.p = -1; } else if (e.k === 'meg' && e.slot === me) count('fvm'); else if (e.k === 'save' && e.slot === me && (this.room || m.phase === 'pens')) count('fvs'); else if (e.k === 'full' && me >= 0) { count('fvp'); if (e.won === this.side) count('fvw'); flush(true); } }
+    const was = (s, k) => s >= 0 && (this.room ? s === me : s === T[k]); if (e.k === 'goal') { if (!e.own && was(e.slot, 's')) count('fvg'); else if (!e.own && was(e.assist, 'p')) count('fva'); T.s = T.p = -1; } else if (e.k === 'meg' && e.slot === me) count('fvm'); else if (e.k === 'save' && e.slot === me && (this.room || m.phase === 'pens')) count('fvs'); else if (e.k === 'full' && me >= 0) { if (this.room && this.N && (e.won === 0 || e.won === 1)) this.N.shirts.forEach((p, s) => { if (p && (s < 5 ? 0 : 1) !== this.side) rival(this.g.net, p, e.won === this.side ? 'fvw' : 'fvl'); }); count('fvp'); if (e.won === this.side) count('fvw'); flush(true); } }
   career() { const w = this.hadNews ? news().filter(x => !this.hadNews.has(x)).map(x => TROPHIES.find(t => t.id === x)).filter(Boolean) : []; if (w.length) return `${w.length > 1 ? w.length + ' NEW TROPHIES' : 'NEW TROPHY'}: ${w.map(t => t.name).join(', ')}`; const n = rec().n, L = [['fvw', 'win'], ['fvg', 'goal'], ['fva', 'assist'], ['fvm', 'meg'], ['fvs', 'save']].filter(([k]) => n[k]).map(([k, t]) => `${n[k].toLocaleString()} ${t}${n[k] > 1 ? 's' : ''}`); return L.length ? 'YOURS SO FAR: ' + L.join(', ') : ''; }
   kickOff() { if (!this.ready_ || this.state !== 'line') return; newGame(); this.touched = { s: -1, p: -1 }; this.hadNews = new Set(news()); this.covered = false; this.hud.hide(); this.toPlay(); if (this.host) this.snd.play('drum', null, 0.5); }
   toPlay() { this.go('match'); this.covered = false; this.still = false; this.hud.hide(); }
@@ -375,7 +376,7 @@ class Fives {
     const m = this.match, d = this.done || { won: m.won, score: m.score, marks: m.marks(), motm: 0 }; if (!this.done) this.done = d; this.go('full'); this.aim([...this.sides[0], ...this.sides[1]]); this.covered = true; this.still = true; this.hud.mode(''); const w = d.won === this.side, mm = d.motm, q = m.men[mm], st = q.st, bits = [[st.goals, 'goal'], [st.assists, 'assist'], [st.megs, 'nutmeg'], [st.saves, 'save'], [st.tackles, 'tackle']].filter(x => x[0]).slice(0, 3).map(([n, t]) => `${n} ${t}${n > 1 ? 's' : ''}`).join(', ');
     if (this.cup && this.tie && !this.tie.said) { this.tie.said = true; Cup.played(this.cup, m.score[0], m.score[1], d.pens || null); Cup.save(this.cup); }
     this.queue = this.room && this.N ? [...this.N.shirts.filter((p, s) => p && d.won === (s < 5 ? 0 : 1)), ...this.folk().filter(p => !this.N.shirts.includes(p))] : [];
-    const G = this.scorers(m.score); this.hud.full({ title: d.won < 0 ? 'A DRAW' : this.me < 0 ? 'FULL TIME' : w ? 'YOU WON' : 'YOU LOST', names: this.names(), score: m.score, pens: d.pens, goals: G, motm: { id: q.id, name: this.who(mm), why: bits || 'Ran about a lot. Ate nothing.', mark: d.marks[mm].toFixed(1) }, sides: this.sides, who: this.info_.names, marks: d.marks.map(v => v.toFixed(1)), career: this.career(),
+    const G = this.scorers(m.score); this.hud.full({ title: d.won < 0 ? 'A DRAW' : this.me < 0 ? 'FULL TIME' : w ? 'YOU WON' : 'YOU LOST', names: this.names(), score: m.score, pens: d.pens, goals: G, motm: { id: q.id, name: this.who(mm), why: bits || 'Ran about a lot. Ate nothing.', mark: d.marks[mm].toFixed(1) }, sides: this.sides, who: this.info_.names, marks: d.marks.map(v => v.toFixed(1)), career: this.career(), rival: endLine(),
       btns: this.cup ? [['leave', 'MAIN MENU'], ['cup', 'TO THE CUP', 'go']] : this.host ? [['leave', this.room ? 'LOBBY' : 'MAIN MENU'], ['sides', 'NEW SIDES'], ['again', 'AGAIN', 'go']] : [['leave', 'LOBBY']], wait: this.host ? '' : 'Again when the host says so' }); }
 
   dispose() {

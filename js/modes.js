@@ -26,6 +26,7 @@ import { pickVeg, pickJunk, FOODS } from './config.js';
 import { RunPub } from './runpub.js';
 import { SpriteLayer } from './perf.js';
 import { resetAwards, pickAwards, track, drawReceipt } from './awards.js';
+import { record as rival, endLine } from './rivals.js';
 import { count, flush, bestOf } from './progress.js';
 import { roomNum } from './roomopts.js';
 import { submitScore, postRanked, scoreId } from './leaderboard.js';
@@ -1169,7 +1170,7 @@ export class Director {
   // EAT-OFF!"), until the host's word came
   rankedEnd(score) {
     const net = this.mp && this.mp.net; if (!net) return; this.rankedWire();
-    const mine = new Map([[net.id, { pid: scoreId(), n: net.name || 'Ronnie', c: net.char || 'ronnie', s: score }]]); this.rkRows = mine; net.send({ t: 'rkask' });
+    const mine = new Map([[net.id, { pid: scoreId(), n: net.name || 'Ronnie', c: net.char || 'ronnie', s: score }]]); this.rkRows = this.rkIds = mine; net.send({ t: 'rkask' });
     const t0 = performance.now(), host = !!net.host, live = this.rkLive;
     const waitFor = () => live ? [...live.keys()].filter(id => net.players.has(id)) : [];
     const go = async () => {
@@ -1198,6 +1199,12 @@ export class Director {
   }
   showRanked(rows) {
     const me = scoreId(), lines = (this.lastLines || []).filter(l => !l[2]), mine = rows.find(r => r.pid === me);
+    // RIVALRIES: who you out-ate and who out-ate you (the room's own ids: by the boards' name for them, else their name if only one has it)
+    const net = this.mp && this.mp.net;
+    if (mine && net && net.players) for (const r of rows) { if (r === mine || r.s === mine.s) continue;
+      let id = r.pid && [...(this.rkIds || [])].find(([, x]) => x.pid === r.pid)?.[0]; if (!id) { const same = [...net.players.values()].filter(p => p.name === r.n); if (same.length === 1) id = same[0].id; }
+      if (id && id !== net.id) rival(net, id, mine.place < r.place ? 'eow' : 'eol'); }
+    const grudge = endLine(); if (grudge) lines.push([`\uE06A ${grudge}`, '', 1]);
     lines.push(['\uE015 RANKED RESULT', '', 1]); const big = rows.length > 10;      // (a big room: the placings in two columns (awards.js), each with its score and the rating's change)
     for (const r of rows) lines.push([`${r.place}. ${String(r.n).toUpperCase()}${r.pid === me ? ' (YOU)' : ''}`, `${r.s}${r.r != null ? (big ? ` (${r.d >= 0 ? '+' : ''}${r.d})` : ` · ${r.r} (${r.d >= 0 ? '+' : ''}${r.d})`) : ''}`, 1]);
     const k = this.receiptT; this.showReceipt(lines); this.receiptT = k;

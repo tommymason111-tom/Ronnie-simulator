@@ -3,9 +3,10 @@
 // the host's, the awards are yours). Every award needs you to have actually done the thing; nothing fits, you get the
 // participation medal.
 import { heard, newGame } from './progress.js';      // (and for good: the trophies and the gun camos)
+import { endLine, newGame as newRivals } from './rivals.js';
 import { theme, rosette, grain, rr as rrect, FONT } from './menuart.js';
 export const stats = {};
-export function resetAwards() { for (const k in stats) delete stats[k]; stats.t0 = performance.now(); newGame(); }
+export function resetAwards() { for (const k in stats) delete stats[k]; stats.t0 = performance.now(); newGame(); newRivals(); }
 export function track(k, n = 1) { stats[k] = (stats[k] || 0) + n; heard(k, n); }
 export function trackMax(k, v) { if (!(stats[k] >= v)) { stats[k] = v; heard(k, v); } }
 resetAwards();
@@ -56,7 +57,8 @@ const MEDAL = ['\uE015', 'PARTICIPATION MEDAL', 'You turned up. That counts for 
 // the awards for the game just finished (3 at most, the most notable first)
 export function pickAwards(extra = {}) {
   const s = { ...stats, ...extra }; s.secs = (performance.now() - (stats.t0 || performance.now())) / 1000;
-  const got = AWARDS.map(f => { try { return f(s); } catch (e) { return null; } }).filter(a => a && a[3] > 0).sort((a, b) => b[3] - a[3]).slice(0, 3);
+  const got = AWARDS.map(f => { try { return f(s); } catch (e) { return null; } }).filter(a => a && a[3] > 0).sort((a, b) => b[3] - a[3]).slice(0, 3), grudge = endLine();
+  if (grudge) got.splice(0, got.length, ['\uE06A', 'RIVALRY', grudge, 99], ...got.slice(0, 2));      // (rivals.js: who beat who, when it's worth saying)
   return got.length ? got : [MEDAL];
 }
 export const AWARD_COUNT = AWARDS.length;

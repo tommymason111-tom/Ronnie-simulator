@@ -786,7 +786,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   // (the loading screen as it is now: to put it straight back up as a new page opens)
   const lsLook = () => { const cs = document.getElementById('loadscreen').style; return { label: $('#ls-place').textContent, hint: $('#ls-hint').textContent, ac: cs.getPropertyValue('--ac'), ac2: cs.getPropertyValue('--ac2'), bg: cs.getPropertyValue('--lsbg'), ...(window.LoadInk ? window.LoadInk.now() : {}) }; };
   async function mpConnect(code) {
-    const { Net, RELAY } = await import('./net.js');
+    const { Net, RELAY } = await import('./net.js'); await import('./rivals.js');      // (window.RSRivals, for the lobby's cards)
     if (mp.net) mp.net.leave();
     const net = mp.net = new Net(); net.char = mpChar;
     { const leave0 = net.leave.bind(net); net.leave = () => { unmarkRoom(); return leave0(); }; }      // (out of the room on purpose)
