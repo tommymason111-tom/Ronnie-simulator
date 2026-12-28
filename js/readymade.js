@@ -46,10 +46,11 @@ export function haveReady(place, later = false) {
 }
 export function letReady(place) { const R = HAVE.get(place); if (!R) return; HAVE.delete(place); R.gone = true; R.bad = R.bad || 'let go of'; R.stop(); R.left(); R.quit(); R.blocks = []; }      // (whoever's waiting for the rest of it is told: they'd wait for ever)
 
+// (per: what there's one of for each copy, not each corner, the labels on Lewis's glasses say: taken for a corner's, they were wrong, and on an iPhone the glasses weren't drawn at all)
 // a stand-in filled: from here on it's an ordinary shape, as the level would have made it (one that was packed for the chip in the saving is marked so: memory.js packLevel leaves it be)
 function fill(g, s, { a, ix }) {
   g.isStandIn = false; for (const k in g.attributes) delete g.attributes[k]; g.index = null;
-  for (const { k, v, s: n, norm } of a) g.setAttribute(k, new THREE.BufferAttribute(v, n, norm)); if (ix) g.setIndex(new THREE.BufferAttribute(ix, 1));
+  for (const { k, v, s: n, norm } of a) g.setAttribute(k, s.per && s.per[k] ? new THREE.InstancedBufferAttribute(v, n, norm, s.per[k]) : new THREE.BufferAttribute(v, n, norm)); if (ix) g.setIndex(new THREE.BufferAttribute(ix, 1));
   for (const q of s.gr || []) g.addGroup(q[0], q[1], q[2]); if (s.u) Object.assign(g.userData, s.u); if (s.p) PACKED.add(g);
   if (s.has & 1) g.boundingBox = s.box.clone(); else if (!g.boundingBox) g.boundingBox = null; if (s.has & 2) g.boundingSphere = s.sphere.clone();
 }
