@@ -19,7 +19,7 @@ const MODES = [
 export default async function () {
   const C = checker('modeui'), b = await launch();
   try {
-    for (const [place, mode, want] of MODES) {
+    for (const [place, mode, want] of MODES.filter(q => !process.env.MODES || process.env.MODES.split(',').includes(q[1]))) {      // (MODES=sweep,snd: just those)
       const p = await newPage(b, { width: 844, height: 390, mobile: true });
       try {
         await startGame(p, { place, mode }); await sleep(800);
