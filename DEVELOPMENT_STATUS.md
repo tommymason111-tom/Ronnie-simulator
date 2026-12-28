@@ -9,10 +9,11 @@ Where things are NOW, kept short by the chief-of-staff session (agents report to
 |---|---|---|
 | First game in 1 second or less on 4G, ready-made maps, fewer iPhone crashes, cooler phone | `claude/smooth2` | being built |
 | ROCKET LEAGUE practice; its leaderboard and trophies, and both football games saved to usernames | `claude/rl-practice` | being built; the server half needs the owner's yes before it goes up |
-| Signal bars by names; rivalries | `claude/signal-rivals` | being built |
+| Signal bars by names; rivalries | `claude/salad` | built; their counting still to be checked in real games of Prop Hunt, Imposter, 5-a-side, ROCKET LEAGUE and the eat-off |
+| SEARCH & DESTROY: winning kill replay, gun game | `claude/snd-gungame` | being built |
 | Update notes in a file of their own (98 KB less before the menu), these short pages, the release scripts | `claude/salad` | done, goes out with the next update |
 
-**Next, in this order:** SEARCH & DESTROY gun game and winning kill replay; BOSS FIGHT, be the boss; floppy falls; design your kit; trolley racing (the biggest). Splitting `js/main.js` (346 KB) waits till the first three branches are in, as two of them change it.
+**Next, in this order:** BOSS FIGHT, be the boss; floppy falls; design your kit; trolley racing (the biggest). Splitting `js/main.js` (346 KB) waits till the first three branches are in, as two of them change it.
 
 ## Waiting on the owner
 - Outfits: which ones from https://claude.ai/artifact/L99dM3RdnL1hnjqoqW9omV (they say "outfits done"). Make none before that.
