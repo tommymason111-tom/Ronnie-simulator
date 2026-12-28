@@ -209,7 +209,7 @@ async function uiPart(C, b) {
     await p.evaluate(() => document.querySelector('#lb-modal .sp-back').click()); C.ok(await wait(() => document.querySelectorAll('#lb-modal .list button.row').length === 20 && document.querySelector('#lb-modal .seg').offsetParent), 'BACK didn\'t go back to the board');
     await p.evaluate(() => document.querySelector('#lb-modal .you .mine').click()); C.ok(await wait(() => /Big_Ron/.test((document.querySelector('#lb-modal .sp-who b') || {}).textContent || '')), 'YOUR STATS didn\'t open your page');
     const mp = await p.evaluate(() => [...document.querySelectorAll('#lb-modal .sp-card h4')].map(h => h.textContent).join());
-    C.ok(mp === 'SEARCH & DESTROY,IMPOSTER,PROP HUNT,ROCKET LEAGUE,BOSS FIGHT,RANKED EAT-OFF,EVERYTHING ELSE · GAMES PLAYED', 'your page\'s games: ' + mp);
+    C.ok(mp === 'RIVALS,SEARCH & DESTROY,IMPOSTER,PROP HUNT,ROCKET LEAGUE,BOSS FIGHT,RANKED EAT-OFF,EVERYTHING ELSE · GAMES PLAYED', 'your page\'s games: ' + mp);
     await sleep(500); await shot('page_mine'); bad = await p.evaluate(layout); C.ok(!bad.length, 'your page on a phone: ' + bad.join('; '));
     // ROCKET LEAGUE: its boards, and its card on your page
     await p.evaluate(() => { const c = [...document.querySelectorAll('#lb-modal .sp-card')].find(x => /ROCKET/.test(x.textContent)); c.scrollIntoView({ block: 'center' }); }); await sleep(300); await shot('page_rl'); { const t = await p.evaluate(() => [...[...document.querySelectorAll('#lb-modal .sp-card')].find(x => /ROCKET/.test(x.textContent)).querySelectorAll('.sp-grid > div')].map(d => d.innerText.replace(/\n+/g, ' ')).join('|')); C.ok(/^17 GAMES\|9 WINS #\d+\|38 GOALS #\d+\|11 ASSISTS\|14 SAVES #\d+\|8 WRITE-OFFS #\d+\|4 DRIVER OF THE MATCH\|865 BEST MATCH #\d+$/.test(t), 'ROCKET LEAGUE on your page: ' + t); }
@@ -249,7 +249,7 @@ async function uiPart(C, b) {
       const ph = { net: cap(), H: { tot: { pidhost1: 40, pidg1: 90, pidg2: 10 }, stats: { pidhost1: { finds: 2, wrong: 0, taunts: 0, hidden: 0, survived: 1 }, pidg1: { finds: 5, wrong: 1, taunts: 2, hidden: 30, survived: 2 } } }, roster: () => [{ id: 'pidhost1' }, { id: 'pidg1' }, { id: 'pidg2' }], send() {}, stat: PropHunt.prototype.stat };
       PropHunt.prototype.hostOver.call(ph); out.ph = ph.net.sent[0];
       const dir = (mode, boss) => { const n = cap(); return { mp: { on: true, host: true, net: n }, mode, fullMode: mode, boss }; };
-      const bo = dir('boss', { result: { won: true }, stats: { dmg: 800 }, players: new Map([['pidg1', { dmg: 300 }], ['pidg2', { dmg: 0 }]]) }); Director.prototype.statsEnd.call(bo); out.boss = bo.mp.net.sent[0];
+      const bo = dir('boss', { be: { bp: null }, result: { won: true }, stats: { dmg: 800 }, players: new Map([['pidg1', { dmg: 300 }], ['pidg2', { dmg: 0 }]]) }); Director.prototype.statsEnd.call(bo); out.boss = bo.mp.net.sent[0];
       const rp = dir('runpub3'); Director.prototype.statsEnd.call(rp); out.runpub = rp.mp.net.sent[0];
       const sn = dir('snd'); Director.prototype.statsEnd.call(sn); out.sndTwice = sn.mp.net.sent.length;
       } finally { window.RSFriends = realF; }
