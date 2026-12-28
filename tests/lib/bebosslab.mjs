@@ -60,6 +60,14 @@ await part('hostile', () => {
   lab.run(6, () => B.st === 'idle'); hp = B.hp; if (!B.over) { X.net.send({ t: 'bossHit', d: 50, w: 0, p: [B.x + 40, 2, B.z] }); X.net.send({ t: 'bossP', hp: 0, out: 1, kd: 5 }); lab.run(0.2); X.net.send({ t: 'bossHit', d: 50, w: 0, p: [B.x, 2, B.z] }); lab.run(0.3); ok(B.hp === hp, 'not from miles off, nor flat on your back'); } lab.close();
 });
 
+// nonsense in every field of every message, from the boss, a fighter and the host themselves: nobody's game trips, and nothing goes to NaN
+await part('nonsense', () => {
+  const lab = room(['H', 'G', 'X'], 'G', { seed: 8 }), junk = [null, NaN, 1e300, -1e300, -1, 0, 1.5, '', 'x', '__proto__', 'constructor', '<img src=x onerror=1>', [], [[]], [['__proto__', 1e9, 1, 'x']], [null, null], {}, { x: 1 }, true], warns = [], w0 = console.warn; console.warn = (...a) => warns.push(a.map(String).join(' '));
+  const F = { bbQ: [], bbC: ['be'], bbW: ['id', 's', 'o', 'd', 'tn'], bbP: ['b'], bbD: ['x', 'z', 'y'], bbM: ['a', 'x', 'z', 'y', 'to'], bossHi: ['be'], bossHit: ['d', 'w', 'p'], bossP: ['hp', 'out', 'kd', 'mk'] }, S = ['bp', 'ba', 'bc', 'bg', 'pf', 'bh', 'bl'];
+  for (const c of lab.cs) for (const t in F) for (const v of junk) { const m = { t }; for (const k of F[t]) m[k] = Math.random() < 0.6 ? v : junk[Math.floor(Math.random() * junk.length)]; c.net.send(m); lab.step(); } for (const v of junk) for (const k of S) { lab.host.net.send({ ...lab.host.B.be.state(lab.host.B.stateMsg()), [k]: v }); lab.step(); }
+  console.warn = w0; ok(!warns.length, 'tripped over: ' + warns.slice(0, 2).join(' | ')); lab.run(2); for (const c of lab.cs) { const B = c.B; ok([B.x, B.z, B.yaw, B.hp, B.S, B.be.left, B.be.gap].every(Number.isFinite), c.name + ': NaN'); ok(B.be.bp === 'p2', c.name + ': the boss is still who it was: ' + B.be.bp); ok(!/<img src=x/.test(c.page.els['boss-hud'].querySelector('.bh-team').innerHTML), 'nothing of theirs on the page'); } lab.close();
+});
+
 await part('leaving', () => {
   // the boss drops out: the squad's brain has the giant from the same place, with the same health
   { const lab = room(['H', 'G', 'X'], 'G', { seed: 9 }), H = lab.host, B = H.B, G = lab.c('G'), X = lab.c('X'); G.P.flatYaw = 0.4; G.P.flatMove.z = -1; lab.run(1.5); lab.as(H, () => B.damage(200, B.c.pos.clone(), 0, null)); lab.step(); const a = [B.x, B.z, B.hp]; lab.leave('G'); lab.step(); ok(B.be.bp === null && near(B.x, a[0], 0.2) && near(B.z, a[1], 0.2) && B.hp === a[2], 'the giant stays where it is with its health'); let att = 0; lab.run(20, () => { if (B.st === 'tele') att = lab.now; return att; }); ok(att, 'and gets on with it'); ok(X.B.be.bp === null, 'everyone else hears'); ok(near(X.B.x, B.x, 0.5), 'still in step'); lab.run(1); ok(B.be.bots.length === 1, 'the squad still helping'); lab.close(); }

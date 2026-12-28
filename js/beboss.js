@@ -242,7 +242,7 @@ export class BeBoss {
   landed(p) { for (const b of this.bots) if (Math.hypot(b.x - p.to.x, b.z - p.to.z) <= p.r) b.hit(p.to); }
   // somebody's gone down (everyone hears it: a mate's hearts, a bot's): the boss is told, and it's counted
   felled(id, name, out) { if (this.bp === null) return; this.knocks++; if (out) this.outs++; if (!this.mine) return; track('bbKnock'); if (out) track('bbOut'); const B = this.B, t = B.targets(false).find(q => q.id === id); if (t) B.numbers.show(out ? 'OUT!' : 'GOT EM', String(name || '').toUpperCase().slice(0, 12), new THREE.Vector3(t.x, 2.3, t.z), out ? '#ff5a36' : '#f0b440', 0.55); sfx('throw_ding', null, 0.7); if (out && !id.startsWith('bot:')) record(B.g.net, id, 'ko'); }
-  onHearts(id, was, hp, wasOut, out) { if (this.bp === null || id === this.bp || !(hp < was || (out && !wasOut))) return; this.felled(id, this.nameOf(id), !!out && !wasOut); }
+  onHearts(id, was, hp, wasOut, out) { if (this.bp === null || id === this.bp || !(hp < was || (out && !wasOut)) || this.B.t - (this.fell.get(id) ?? -9) < 1.5) return; this.fell.set(id, this.B.t); this.felled(id, this.nameOf(id), !!out && !wasOut); }
   meOut() { if (this.bp !== null && !this.mine) { this.outs++; record(this.B.g.net, this.bp, 'kod'); } }
   statsOf(by) { const b = this.bots.find(q => q.id === by); return b ? b.stats : null; }
   becomeHost() {      // (the host's left: the squad they were running are ours now, and whoever's driving still is)
