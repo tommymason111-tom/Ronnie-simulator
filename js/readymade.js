@@ -46,26 +46,28 @@ export function haveReady(place, later = false) {
 }
 export function letReady(place) { const R = HAVE.get(place); if (!R) return; HAVE.delete(place); R.gone = true; R.bad = R.bad || 'let go of'; R.stop(); R.left(); R.quit(); R.blocks = []; }      // (whoever's waiting for the rest of it is told: they'd wait for ever)
 
+// (per: what there's one of for each copy, not each corner, the labels on Lewis's glasses say: taken for a corner's, they were wrong, and on an iPhone the glasses weren't drawn at all)
 // a stand-in filled: from here on it's an ordinary shape, as the level would have made it (one that was packed for the chip in the saving is marked so: memory.js packLevel leaves it be)
 function fill(g, s, { a, ix }) {
   g.isStandIn = false; for (const k in g.attributes) delete g.attributes[k]; g.index = null;
-  for (const { k, v, s: n, norm } of a) g.setAttribute(k, new THREE.BufferAttribute(v, n, norm)); if (ix) g.setIndex(new THREE.BufferAttribute(ix, 1));
+  for (const { k, v, s: n, norm } of a) g.setAttribute(k, s.per && s.per[k] ? new THREE.InstancedBufferAttribute(v, n, norm, s.per[k]) : new THREE.BufferAttribute(v, n, norm)); if (ix) g.setIndex(new THREE.BufferAttribute(ix, 1));
   for (const q of s.gr || []) g.addGroup(q[0], q[1], q[2]); if (s.u) Object.assign(g.userData, s.u); if (s.p) PACKED.add(g);
   if (s.has & 1) g.boundingBox = s.box.clone(); else if (!g.boundingBox) g.boundingBox = null; if (s.has & 2) g.boundingSphere = s.sphere.clone();
 }
-export const readyStats = { used: 0, old: [], ms: 0, waited: 0 };
+export const readyStats = { used: 0, old: [], ms: 0, waited: 0, at: '' };      // (at: what putting one up is waiting for, or doing)
+if (typeof window !== 'undefined') window.__readyNow = () => { const R = [...HAVE.values()][0]; return { at: readyStats.at, n: MODE.n, ...(R ? { got: R.got, whole: !!R.whole, head: !!R.h, blocks: R.blocks.length, of: R.h && R.h.blocks.length, later: R.later, bad: R.bad, w: !!R.w } : {}) }; };
 // (stop(): not wanted any more? Then it gives up, wherever it's got to, and throws UNWANTED)
 export async function putUp(place, build, scene, stop = null) {
   const R = haveReady(place); if (!R) return null; const B = R.blocks, done = () => { if (HAVE.get(place) === R) letReady(place); }, no = (why) => { readyStats.old.push(place + ': ' + why); console.warn('the ' + place + ' is built the old way: ' + why); done(); return null; };      // (B: somewhere else asked for while this goes up lets go of the file, not of what's already come out of it)
   if (!inAlready(place)) return no('something new isn\'t in');
-  let h; try { h = await R.head; } catch (e) { return no(R.bad || 'no file'); } if (h.place !== place || h.file !== READY_FILES[place].file) return no('another version\'s file');
+  readyStats.at = 'its list'; let h; try { h = await R.head; } catch (e) { return no(R.bad || 'no file'); } if (h.place !== place || h.file !== READY_FILES[place].file) return no('another version\'s file');
   const t0 = performance.now(), want = new Map(); h.shapes.forEach((s, i) => { s.i = i; s.g = null; s.box = new THREE.Box3(new THREE.Vector3(...s.b.slice(0, 3)), new THREE.Vector3(...s.b.slice(3))); s.sphere = new THREE.Sphere(new THREE.Vector3(...s.c.slice(0, 3)), s.c[3]); want.set(s.n, s); });
-  Object.assign(MODE, { n: 0, want, asked: h.asked, a: 0, cells: h.cells, sides: h.sides, s: 0 }); reseed(); MODE.stop = stop; MODE.on = 2; let room = null, why = '';
+  Object.assign(MODE, { n: 0, want, asked: h.asked, a: 0, cells: h.cells, sides: h.sides, s: 0 }); reseed(); MODE.stop = stop; MODE.on = 2; readyStats.at = 'making it'; let room = null, why = '';
   try { room = await build(scene); } catch (e) { why = String(e && e.message || e); console.warn(e); } finally { MODE.on = 0; Object.assign(MODE, { stop: null, want: null, asked: null, cells: null, sides: null }); reseed(); }
   const over = () => { if (stop && stop()) { done(); throw new Error(UNWANTED); } }; over(); if (!why && (MODE.n !== h.n || MODE.a !== h.asked.length || MODE.s !== h.sides.length || h.shapes.some(s => !s.g))) why = `it asked for ${MODE.n} shapes, the file's for ${h.n}`;
   if (!why) scene.traverse(o => { if (!why && o.geometry && o.geometry.isStandIn && !want.has(o.geometry.n)) why = 'a thing in it isn\'t in its file (shape ' + o.geometry.n + ')'; });      // (an old shape stood in for a new model that isn't in: it'd be drawn with nothing in it)
   if (why) return no(why);
-  readyStats.ms = performance.now() - t0; try { await R.all; } catch (e) { return no(R.bad || 'half a file'); } over(); readyStats.waited = performance.now() - t0 - readyStats.ms;
+  readyStats.ms = performance.now() - t0; readyStats.at = 'its shapes'; try { await R.all; } catch (e) { return no(R.bad || 'half a file'); } over(); readyStats.waited = performance.now() - t0 - readyStats.ms;
   for (const s of h.shapes) { fill(s.g, s, B[s.i]); B[s.i] = null; s.g = null; }
-  done(); readyStats.used++; return room;
+  readyStats.at = 'done'; done(); readyStats.used++; return room;
 }

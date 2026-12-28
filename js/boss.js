@@ -393,6 +393,12 @@ export class BossFight {
     const tx = -ez * 0.6, tz = ex * 0.6;
     P.rig.position.x += ex + tx; P.rig.position.z += ez + tz; P.head.x += ex + tx; P.head.z += ez + tz;
   }
+  // a charge with the round bar in its way goes round it, wide enough from well before: straight through, whatever keeps the giant out of the bar threw it over to the far side, 7 m in a frame
+  roundIt() {
+    const [cx, cz, r0] = this.A.avoid, R = r0 + 0.1, L = this.lane, l = Math.hypot(L.x1 - L.x0, L.z1 - L.z0) || 1, ux = (L.x1 - L.x0) / l, uz = (L.z1 - L.z0) / l, dx = this.x - cx, dz = this.z - cz, s = dx * ux + dz * uz, m = dz * ux - dx * uz, Z = 2.3 * R;
+    if (Math.abs(s) >= Z || Math.abs(m) >= R) return; const w = R * 0.5 * (1 + Math.cos(Math.PI * s / Z)), more = Math.max(0, w - Math.abs(m)) * clamp(this.stT * 3, 0, 1) * (m < 0 ? -1 : 1);
+    this.x -= uz * more; this.z += ux * more;
+  }
   // ---------------------------------------------------------------- the boss's brain (host)
   setSt(st, act = null) { this.st = st; this.stT = 0; this.act = act; this.did = {}; if (st === 'idle' && this.host) this.be.rested(); }
   // (whoever's the boss isn't one, and the squad helping out are. none: an empty list if there's nobody, not you)
@@ -446,7 +452,7 @@ export class BossFight {
         break;
       }
       case 'charge': {
-        const L = this.lane, u = clamp(this.stT / L.d, 0, 1); this.x = lerp(L.x0, L.x1, u); this.z = lerp(L.z0, L.z1, u); this.moving = L.v; this.yaw = Math.atan2(L.x1 - L.x0, L.z1 - L.z0);
+        const L = this.lane, u = clamp(this.stT / L.d, 0, 1); this.x = lerp(L.x0, L.x1, u); this.z = lerp(L.z0, L.z1, u); this.moving = L.v; this.yaw = Math.atan2(L.x1 - L.x0, L.z1 - L.z0); if (this.A.avoid) this.roundIt();
         if (u >= 1) { if (this.again > 0) { this.again--; this.tele('charge', 0.7); } else { this.emit({ k: 'thud', x: this.x, z: this.z }); this.tired(2.8); } }
         break;
       }
