@@ -616,7 +616,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   window.__mapThumbs = thumbs;
   // (the games list: as tall as the longest of any map's, on your own or in a room, measured at this width: the page never
   // moves, and no chip is cut off; the CSS's --grows rows until it can be measured)
-  const chipsOf = (pl, room) => cardsFor(pl, room).map(m => `<li data-id="${m.id}">${SHORT[m.id] || plain(m.name)}<small>${pcount(m.id, room)}</small></li>`).join('');
+  const chipsOf = (pl, room) => cardsFor(pl, room).map(m => `<li data-id="${m.id}">${m.mp && !room ? plain(m.name) : SHORT[m.id] || plain(m.name)}<small>${pcount(m.id, room)}</small></li>`).join('');
   function fitGames() { const g = $('#place-info .mp-games'), ul = g && g.querySelector('ul'); if (!ul || !ul.clientWidth) return;
     const key = ul.clientWidth + '|' + PLACES.length;
     if (fitGames.key !== key) { const w = ul.clientWidth, L = PLACES.flatMap(q => [false, true].map(room => { const t = document.createElement('ul'); t.style.cssText = `position:absolute;visibility:hidden;height:auto;width:${w}px`; t.innerHTML = chipsOf(q.id, room); return t; }));

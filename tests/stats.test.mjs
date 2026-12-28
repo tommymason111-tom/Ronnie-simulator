@@ -164,7 +164,7 @@ async function uiPart(C, b) {
     await p.evaluate(() => document.querySelector('#lb-modal .sp-back').click()); C.ok(await wait(() => document.querySelectorAll('#lb-modal .list button.row').length === 20 && document.querySelector('#lb-modal .seg').offsetParent), 'BACK didn\'t go back to the board');
     await p.evaluate(() => document.querySelector('#lb-modal .you .mine').click()); C.ok(await wait(() => /Big_Ron/.test((document.querySelector('#lb-modal .sp-who b') || {}).textContent || '')), 'YOUR STATS didn\'t open your page');
     const mp = await p.evaluate(() => [...document.querySelectorAll('#lb-modal .sp-card h4')].map(h => h.textContent).join());
-    C.ok(mp === 'SEARCH & DESTROY,IMPOSTER,PROP HUNT,BOSS FIGHT,RANKED EAT-OFF,EVERYTHING ELSE · GAMES PLAYED', 'your page\'s games: ' + mp);
+    C.ok(mp === 'RIVALS,SEARCH & DESTROY,IMPOSTER,PROP HUNT,BOSS FIGHT,RANKED EAT-OFF,EVERYTHING ELSE · GAMES PLAYED', 'your page\'s games: ' + mp);
     await sleep(500); await shot('page_mine'); bad = await p.evaluate(layout); C.ok(!bad.length, 'your page on a phone: ' + bad.join('; '));
     // with no stats on the server (the live one, till it's deployed): "not switched on yet"
     await p.route('**/fr', (r) => r.fulfill({ status: 404, contentType: 'application/json', body: '{"error":"bad"}' }));
