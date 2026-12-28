@@ -28,6 +28,7 @@ import { itemParts } from './foods.js';
 import { sceneryParts } from './newitems.js';
 import { wheelieBin } from './levels/furniture.js';
 import { pottedPlant } from './levels/outdoor.js';
+import { whole } from './levels/standin.js';
 import { FONT } from './textures.js';
 import { MapView } from './minimap.js';
 import { PhBots, FILL } from './phbots.js';
@@ -77,10 +78,10 @@ const BUILD = {
     B(p, 0.08, 0.03, 0.022, 0x111111, -0.2, 0.2, 0, [0, Math.PI / 2, 0]); B(p, 0.08, 0.03, 0.022, 0x111111, 0.2, 0.2, 0, [0, Math.PI / 2, 0]);
     for (let i = 0; i < 12; i++) { const x = -0.15 + (i % 4) * 0.1, z = -0.09 + Math.floor(i / 4) * 0.09; C(p, 0.03, 0.03, 0.2, 0x5a3a14, x, 0.12, z, null, 8); C(p, 0.012, 0.022, 0.06, 0x5a3a14, x, 0.25, z, null, 8); C(p, 0.013, 0.013, 0.012, 0xd4af37, x, 0.285, z, null, 8); }
     return one(p); },
-  bin(col = 0x1a1a1a) { return kitParts(k => wheelieBin(k, { x: 0, z: 0, col })); },
+  bin(col = 0x1a1a1a) { return kitParts(whole(k => wheelieBin(k, { x: 0, z: 0, col }))); },
   greenbin() { return BUILD.bin(0x2e6b30); },
   greybin() { return BUILD.bin(0x5a6068); },
-  plant() { return kitParts(k => pottedPlant(k, 0, 0, { s: 1, fronds: 12 })); },
+  plant() { return kitParts(whole(k => pottedPlant(k, 0, 0, { s: 1, fronds: 12 }))); },
   aboard() { const p = [], wood = 0x5a3a20; for (const s of [-1, 1]) { const r = [s * 0.22, 0, 0], z = s * 0.11;
       B(p, 0.6, 0.92, 0.03, wood, 0, 0.47, z, r); B(p, 0.5, 0.78, 0.01, 0x1c211d, 0, 0.49, z + s * 0.02, r);
       for (let i = 0; i < 6; i++) B(p, 0.22 + (i * 37 % 5) * 0.04, 0.025, 0.006, i === 0 ? 0xffd400 : i === 3 ? 0xff7aa8 : 0xf4f4f0, 0, 0.78 - i * 0.1, z + s * 0.032, r); }

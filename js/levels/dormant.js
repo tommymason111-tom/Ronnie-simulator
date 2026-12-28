@@ -1,7 +1,7 @@
 // Shop displays that are really items: bakery buns in the bins, magazines on the racks, Lidl bags
 // lying about. Drawn instanced (a few draw calls for hundreds of them); the moment you reach for one
 // it turns into a real item you can eat, grab or throw.
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { itemParts, DISTANT_M } from '../foods.js';
 import { NEW_ON, footOf } from '../newitems.js';
 

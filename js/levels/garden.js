@@ -13,7 +13,7 @@
 //   z 2 .. 12      the HOUSE: dining room (left) and kitchen with island (right)
 //                  at the back, living room (L sofa, armchair, corner TV), stairs
 //                  and the front door at the front
-import * as THREE from 'three';
+import * as THREE from './three.js'; import { asked, boxOf } from './standin.js';
 import { Kit, tileTex, canvasTex, brickTex, woodTex, carpetTex, streetViewTex } from './kit.js';
 import { DartGame, dartboardTex, chalkCanvas } from '../darts.js';
 import { PingPong } from '../pingpong.js';
@@ -24,7 +24,7 @@ import { buildLewisFront } from './lewisFront.js';
 import { sofa, unitFronts, tv, stairRunner, wheelieBin } from './furniture.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 const _skyV = new THREE.Vector3();
-import { part, sph, cyl } from '../geo.js';
+import { part } from '../geo.js'; import { sph, cyl } from './three.js';
 import { photoSlot } from '../portraits.js';
 import { tngTex } from './kit.js'; import { castsShadow } from '../perf.js';
 import { leafyBall, leafyCone, grassTufts } from './outdoor.js';
@@ -173,16 +173,16 @@ export async function buildGarden(scene) {
     const warpGeo = (g) => { const pa = g.attributes.position; for (let i = 0; i < pa.count; i++) pa.setZ(i, F(pa.getZ(i))); pa.needsUpdate = true; g.computeBoundingBox(); g.computeBoundingSphere(); };
     const shiftGeo = (g, dz) => { if (dz) g.translate(0, 0, dz); };
     const inSmooth = (i) => smooth.some(([a, b]) => i >= a && i < b);
-    k.parts.forEach((g, i) => {
+    k.parts.forEach((g, i) => { if (g.isStandIn) return;      // (standin.js)
       g.computeBoundingBox(); const bb = g.boundingBox, cz = (bb.min.z + bb.max.z) / 2, u = units.find(u => i >= u.p0 && i < u.p1);
       if (u) shiftGeo(g, F(u.z) - u.z); else if (inSmooth(i)) shiftGeo(g, Gs(cz) - cz); else if (stretchy(bb)) warpGeo(g); else shiftGeo(g, F(cz) - cz);
     });
-    for (const list of (k.cards || new Map()).values()) for (const g of list) { g.computeBoundingBox(); const cz = (g.boundingBox.min.z + g.boundingBox.max.z) / 2; shiftGeo(g, F(cz) - cz); }
+    for (const list of (k.cards || new Map()).values()) for (const g of list) { if (g.isStandIn) continue; g.computeBoundingBox(); const cz = (g.boundingBox.min.z + g.boundingBox.max.z) / 2; shiftGeo(g, F(cz) - cz); }
     for (const [j, o] of scene.children.slice(sceneStart).entries()) {
       if (!o.isMesh && !o.isSprite) continue;
       if (o === ground) continue;
       { const u = units.find(u => sceneStart + j >= u.s0 && sceneStart + j < u.s1); if (u) { o.position.z += F(u.z) - u.z; continue; } }
-      o.updateMatrixWorld(true); box.setFromObject(o);
+      o.updateMatrixWorld(true); boxOf(o, box);
       const cz = (box.min.z + box.max.z) / 2;
       if (o.isMesh && stretchy(box)) { o.geometry = o.geometry.clone().applyMatrix4(o.matrixWorld); warpGeo(o.geometry); o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1);
         const pl = o.geometry.userData.planar, pa = o.geometry.attributes.position, uv = o.geometry.attributes.uv;      // (a sheet mapped by where it is: mapped again, so the bricks across the cut aren't smeared)
@@ -1169,7 +1169,7 @@ export async function buildGarden(scene) {
       keep: (x, z) => !under.some(([x0, z0, x1, z1]) => x > x0 && x < x1 && z > z0 && z < z1) });
   })();
   if (late()) await breath(); lawn.drape(k.parts, { maxH: 0.12, maxW: 0.12 });
-  if (late()) await breath(); const slabs = k.parts.filter(g => { if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox; return b.max.y < 0.08 && b.min.y > -0.05 && b.max.x - b.min.x > 0.25 && b.max.z - b.min.z > 0.25; }).map(g => g.boundingBox);
+  if (late()) await breath(); const slabs = asked(() => k.parts.filter(g => { if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox; return b.max.y < 0.08 && b.min.y > -0.05 && b.max.x - b.min.x > 0.25 && b.max.z - b.min.z > 0.25; }).map(g => ({ min: { ...g.boundingBox.min }, max: { ...g.boundingBox.max } })));
   const onSlab = (x, z) => slabs.some(b => x > b.min.x - 0.08 && x < b.max.x + 0.08 && z > b.min.z - 0.08 && z < b.max.z + 0.08);      // (not on paving or the stones)
   if (late()) await breath(); DAISIES.forEach(([x, z, c], i) => !onSlab(x, Gs(z)) && daisy(k, x, Gs(z), c, 0.9 + (i % 5) * 0.06, 0.002 + lawn.at(x, Gs(z))));
   if (late()) await breath(); CLOVER.forEach(([x, z], i) => !onSlab(x, Gs(z)) && clover(k, x, Gs(z), 1, 0.002 + lawn.at(x, Gs(z)), i * 0.37 + 0.11));

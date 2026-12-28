@@ -37,13 +37,14 @@ async function warmWebKit(b) {
 export const VR_ON = process.env.VR === '1' || /export const VR_ENABLED = true/.test(fs.readFileSync(path.join(ROOT, 'js/config.js'), 'utf8'));
 export function vrSkip(name) { if (VR_ON) return false; console.log(`skip ${name}: VR disabled (config VR_ENABLED is false; VR=1 runs it with the rs_vr dev toggle)`); return true; }
 // a page on http://game.local/ serving the repo; every crash report the game sends lands in page.crashes (and its __crashNotes in page.notes)
-export async function newPage(browser, { width = 900, height = 560, mobile = false, xr = false, warm = false, dsf = 1, video = null, uname = false, oldmenu = false } = {}) {
+export async function newPage(browser, { width = 900, height = 560, mobile = false, xr = false, warm = false, dsf = 1, video = null, uname = false, oldmenu = false, late = false } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height }, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: dsf, ...(video ? { recordVideo: { dir: video, size: { width, height } } } : {}) });
   const page = await ctx.newPage(); page.errors = []; page.crashes = []; page.notes = [];
   await ctx.routeWebSocket(/workers\.dev/, ws => ws.close());      // (nor its room server: a test's game always uses the local one)
   // (a room's games normally open with a WARM-UP until the host presses START: the tests of the modes themselves skip
   // it, so they start straight into the mode as before; warmup.test.mjs tests the warm-up, with { warm: true })
   if (!warm) await page.addInitScript(() => { try { sessionStorage.setItem('rs_nowarm', '1'); } catch (e) {} });
+  if (!late) await page.addInitScript(() => { window.__castNow = true; });      // (late: true = the squad comes in as it does for a player, whoever's in the first picture and then the rest, js/latecomers.js. Every other test wants them all there from the off)
   if (process.env.RS_SS) await page.addInitScript((kv) => { try { for (const p of kv.split(',')) { const [k, v] = p.split('='); sessionStorage.setItem(k, v); } } catch (e) {} }, process.env.RS_SS);      // (RS_SS=rs_x=0,rs_y=1: switches for A/B runs)
   // (RS_SEED=7: the page's Math.random from a seed, so two runs draw the same squad, spawns and spread: what still differs between them is real time, a file arriving sooner or later)
   if (process.env.RS_SEED) await page.addInitScript((seed) => { let a = seed >>> 0; Math.random = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }, +process.env.RS_SEED);

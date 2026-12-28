@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { letGo } from './letgo.js';
 import './fastbounds.js';
+import { MODE, track, turnedInto, together } from './levels/standin.js';
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _c = new THREE.Color();
 
@@ -16,7 +17,8 @@ function loose(geo) {
 }
 // Prepare a primitive: transform it, paint it one colour, strip UVs.
 export function part(geo, color, pos = [0, 0, 0], rot = [0, 0, 0], scl = [1, 1, 1]) {
-  const g = geo.index ? loose(geo) : geo;
+  if (geo.isStandIn) return geo.index ? geo.painted(color) : geo.paint(color);      // (a place that's saved ready made: standin.js)
+  const noted = MODE.on === 1 && geo.n && geo.index, g = geo.index ? loose(geo) : geo; if (noted) track(g);
   g.deleteAttribute('uv');
   _m.compose(_p.set(...pos), _q.setFromEuler(_e.set(...rot)), _s.set(...scl));
   g.applyMatrix4(_m);
@@ -34,10 +36,7 @@ export function numbers(a) {
 }
 
 export function merge(parts) {
-  const g = mergeGeometries(parts, false);
-  parts.forEach(p => p.dispose());
-  g.computeBoundingSphere();
-  return g;
+  return together(parts, () => { const g = mergeGeometries(parts, false); parts.forEach(p => p.dispose()); g.computeBoundingSphere(); return g; });
 }
 
 // Shared vertex-coloured materials.
@@ -97,7 +96,8 @@ function volume(c, O, P, ix, from, to) { const ox = O[0], oy = O[1], oz = O[2], 
     const ax = P[i] - ox, ay = P[i + 1] - oy, az = P[i + 2] - oz, bx = P[j] - ox, by = P[j + 1] - oy, bz = P[j + 2] - oz, cx = P[l] - ox, cy = P[l + 1] - oy, cz = P[l + 2] - oz;
     const v = ax * (by * cz - bz * cy) + ay * (bz * cx - bx * cz) + az * (bx * cy - by * cx); sum += v; all += Math.abs(v); }
   c.v = sum; c.va = all; }
-export const sealSolid = (geo, keepPairs = false) => { const it = sealSolidSteps(geo, keepPairs); let r = it.next(); while (!r.done) r = it.next(); return r.value; };
+export const sealSolid = (geo, keepPairs = false) => turnedInto(geo, () => sealed(geo, keepPairs));
+const sealed = (geo, keepPairs) => { const it = sealSolidSteps(geo, keepPairs); let r = it.next(); while (!r.done) r = it.next(); return r.value; };
 // (worked out a slice at a time, as solidPiecesSteps: a food's far shape was finished off in one go, 21 to 60 ms in the middle of a game. tests/farseal.test.mjs)
 export function* sealSolidSteps(geo, keepPairs = false, late = () => false) {
   const g = geo.index ? geo.toNonIndexed() : geo, pos = g.attributes.position, nor = g.attributes.normal;

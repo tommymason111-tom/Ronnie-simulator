@@ -6,9 +6,9 @@
 // nobody walks out there, so none of it collides: it's drawn as a handful of merged meshes (the parts in the shop's own
 // surface material, the cladding, the tarmac).
 // Coordinates are the shop's after its aisles are widened (front glass at z 14.7, the foyer corner at x 14.4).
-import * as THREE from 'three';
+import * as THREE from './three.js'; import { MODE, asked } from './standin.js';
 import { part } from '../geo.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries } from './three.js';
 import { canvasTex } from './kit.js';
 import { car, wheelchairTex } from './carpark.js';
 import { leafyHedge, leafyBall, skyDome } from './outdoor.js';
@@ -245,8 +245,10 @@ export async function buildLidlExterior(k, scene, { x0, logo, logoSq }) {
   // (in 12m squares of the ground, each its own mesh: what's behind you or off to one side isn't drawn. It was one
   // mesh of 380k triangles, drawn whenever any bit of it was in view: from almost anywhere in the shop)
   { const any = parts.some(g => g.attributes.surf), cells = new Map(), c = new THREE.Vector3();
-    if (late()) await breath(); for (const g of parts) { if (any && !g.attributes.surf) g.setAttribute('surf', new THREE.BufferAttribute(new Int8Array(g.attributes.position.count * 4), 4, true));      // (all in the same material as before)
+    const ready = MODE.on === 2;      // (standin.js: which square each was in is in the file: only how many squares there were matters)
+    if (late()) await breath(); if (!ready) for (const g of parts) { if (any && !g.attributes.surf) g.setAttribute('surf', new THREE.BufferAttribute(new Int8Array(g.attributes.position.count * 4), 4, true));      // (all in the same material as before)
       if (!g.boundingBox) g.computeBoundingBox(); g.boundingBox.getCenter(c); const key = Math.floor(c.x / 12) + ',' + Math.floor(c.z / 12); (cells.get(key) || cells.set(key, []).get(key)).push(g); }
+    const n = asked(() => cells.size); if (ready) for (let i = 0; i < n; i++) cells.set(i, [parts.find(g => g.isStandIn && (!any || g.attributes.surf))]);
     if (late()) await breath(); for (const list of cells.values()) { if (late()) await breath(); scene.add(meshOf(list)); } }
   { const m = new THREE.Mesh(mergeGeometries(panes, false), new THREE.MeshLambertMaterial({ color: 0xd8f0f8, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide })); m.renderOrder = 3; scene.add(m); }
   const CLAD = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#e6e9eb'; g.fillRect(0, 0, w, h);

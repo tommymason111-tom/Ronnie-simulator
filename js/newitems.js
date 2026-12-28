@@ -184,6 +184,8 @@ const SCENE_AT = { garden: ['pizza_box', 'pepperoni_pizza'], pub: ['wooden_stool
 PLACES.shop.push(...Object.keys(ITEMS).filter(t => ITEMS[t].show));      // (Lidl's produce and bakery displays)
 // (and every food a match starts with (main.js: foods), so it's all there, new, when the loading screen goes: never the old one
 //  first, nor a gap. In before the place is built, their pictures are squeezed with the rest too)
+// (what a place is made with, food apart: is it all in? A place that's been saved ready made was made with it: readymade.js)
+export const inAlready = (place) => NEW_ON && [...[...EVERYWHERE, ...(PLACES[place] || [])].filter(t => ITEMS[t] && !ITEMS[t].food).flatMap(modelsOf), ...(SCENE_AT[place] || [])].every(n => READY.has(n));
 export function preload(place, foods = []) { if (!NEW_ON) return Promise.resolve(); const names = new Set(); for (const t of [...EVERYWHERE, ...(PLACES[place] || []), ...foods]) if (ITEMS[t] && (want.food || !ITEMS[t].food)) for (const m of modelsOf(t)) names.add(m); for (const m of SCENE_AT[place] || []) names.add(m); return Promise.all([...names].map(load)); }
 
 // a downloaded model, unpacked: its parts (by material name) as plain float geometry in the item's frame, the lighter
