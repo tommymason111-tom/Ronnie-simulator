@@ -31,6 +31,10 @@ export function wpnGeos(id, q = 0) {
 }
 // (worked out in the back room, js/gunsahead.js: is it here, and here it is)
 export const hasGeos = (id, q) => geoCache.has(id + ':' + q);
+// A GUN'S CLOSE-UP SHAPE PUT AWAY, AND BACK (js/gunshelf.js: an iPhone, in GUN GAME, keeps only the ones near your step). Away, its model
+// (wpnModel's) makes do with the one for across the room, so a gun asked for is always there; guns already out change over with it
+export function restModel(m) { const g0 = m && geoCache.get(m.id + ':0'); if (!g0 || m.low) return null; const g1 = m.lodGeos(1); m.lods[0] = g1; m.geos = { body: g1.body, mag: g1.mag, act: g1.act, spin: g1.spin }; m.low = true; geoCache.delete(m.id + ':0'); return g0; }
+export function wakeModel(m, g0) { if (!m || !m.low) return; m.lods[0] = g0; m.geos = { body: g0.body, mag: g0.mag, act: g0.act, spin: g0.spin }; m.low = false; geoCache.set(m.id + ':0', g0); }
 export const dropGeos = (id, q) => geoCache.delete(id + ':' + q);
 export function putGeos(id, q, g) { const key = id + ':' + q; if (!geoCache.has(key)) geoCache.set(key, g); }
 // A GUN SIDE ON, FOR THE SHOP'S PICTURE OF IT: every triangle of these shapes ([geometry, how far it's moved]), the

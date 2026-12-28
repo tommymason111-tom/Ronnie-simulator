@@ -288,9 +288,9 @@ export const UI = {
     const el = (id) => { const d = document.createElement('div'); d.id = id; document.body.appendChild(d); return d; };
     // PICKING TEAMS: up from the start until the first round puts you at your team's spot (so you're never seen standing
     // about somewhere else first); in a headset, a dark room round your head with the card in it
-    this.teamsEl = el('sd-teams'); this.teamsEl.innerHTML = `<div class="tb">\uE080</div><small>SEARCH &amp; DESTROY</small><h1>PICKING TEAMS…</h1><div class="vs"><b class="R">${esc(TEAMS.R.short)}</b><i>VS</i><b class="B">${esc(TEAMS.B.short)}</b></div><p>${this.host ? 'Dealing out the sides' : 'Waiting for the host'}</p>`;
+    this.teamsEl = el('sd-teams'); const W = this.coverWords(); this.teamsEl.innerHTML = `<div class="tb">${W.ico}</div><small>${esc(W.name)}</small><h1>${W.h}</h1><div class="vs">${W.vs}</div><p>${this.host ? W.p : 'Waiting for the host'}</p>`;
     { const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256; const c = cv.getContext('2d'); c.fillStyle = '#1a0c30'; rr(c, 4, 4, 504, 248, 28); c.fill(); c.lineWidth = 6; c.strokeStyle = '#f0b440'; rr(c, 4, 4, 504, 248, 28); c.stroke();
-      txt(c, '\uE080 SEARCH & DESTROY', 256, 64, 26, '#c3cad6'); txt(c, 'PICKING TEAMS…', 256, 130, 50, '#f0b440'); txt(c, `${TEAMS.R.short}  VS  ${TEAMS.B.short}`, 256, 196, 24, '#fff');
+      txt(c, `${W.ico} ${W.name}`, 256, 64, 26, '#c3cad6'); txt(c, W.h, 256, 130, 50, '#f0b440'); txt(c, W.vr, 256, 196, 24, '#fff');
       const tx = new THREE.CanvasTexture(cv), dark = document.createElement('canvas'); dark.width = dark.height = 4; const dc = dark.getContext('2d'); dc.fillStyle = '#0a0818'; dc.fillRect(0, 0, 4, 4); tx.colorSpace = THREE.SRGBColorSpace;
       const room = new THREE.Mesh(new THREE.SphereGeometry(1.6, 16, 10), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(dark), transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide })), card = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.4), new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthTest: false, depthWrite: false }));
       room.renderOrder = 998; card.renderOrder = 999; card.position.set(0, 0, -1.2); this.coverVR = new THREE.Group(); this.coverVR.add(room, card); this.coverVR.traverse(o => { o.frustumCulled = false; }); this.coverVR.visible = false; this.g.camera.add(this.coverVR); }
@@ -334,8 +334,9 @@ export const UI = {
       else return; e.stopPropagation(); e.preventDefault(); };
     window.addEventListener('keydown', this.onKey, true); window.addEventListener('keyup', this.onKey, true);
     this.g.player.sprint = false;
-    try { SHOP.warm(this.g.renderer); } catch (e) {}      // (the shop's showcase: its shaders built now, off the main thread where it can, so its first opening doesn't stutter)
+    if (!this.gg) try { SHOP.warm(this.g.renderer); } catch (e) {}      // (the shop's showcase: its shaders built now, off the main thread where it can, so its first opening doesn't stutter)
   },
+  coverWords() { return { ico: '\uE080', name: 'SEARCH & DESTROY', h: 'PICKING TEAMS…', vs: `<b class="R">${esc(TEAMS.R.short)}</b><i>VS</i><b class="B">${esc(TEAMS.B.short)}</b>`, vr: `${TEAMS.R.short}  VS  ${TEAMS.B.short}`, p: 'Dealing out the sides' }; },
   coverTick(xr) { const on = !!this.covering; if (this.teamsEl.classList.contains('on') !== (on && !xr)) { this.teamsEl.classList.toggle('on', on && !xr); document.body.classList.toggle('sd-teams', on && !xr); } this.coverVR.visible = on && xr; },
   coverOff() { this.covering = false; this.coverTick(false); },
   // who it's waiting for, and how long for at most (s: seconds from now), counted down
@@ -598,7 +599,14 @@ export const UI = {
     const lo = win === 'R' ? 'B' : 'R', grudge = endLine();      // (rivals.js: one line, when it's worth saying)
     el.innerHTML = `<div class="hd"><h2 style="color:${TEAMS[win].col}">${TM(win)}${TEAMS[win].short} WIN <span style="white-space:nowrap">${this.sc[win]}–${this.sc[lo]}</span></h2><small>${mt ? (mt === win ? svg('trophy') + ' YOUR TEAM WON' : 'YOUR TEAM LOST') : 'FULL TIME'}</small></div>`
       + `<div class="bd"><div class="tms"><div>${team(win)}</div><div>${team(lo)}</div></div>${mt ? `<div class="you">YOU: ${st(0)} KILLS · ${st(1)} DEATHS · ${st(7)} ASSISTS · ${st(3)} DAMAGE</div>` : ''}${grudge ? `<div class="you rv">${esc(grudge)}</div>` : ''}${aw ? `<div class="aw">${aw}</div>` : ''}</div>`
-      + `<div class="bts"><button class="more" type="button">MORE \uE053</button>${boss ? `<button class="again" type="button">${svg('play')} ${room ? 'PLAY AGAIN (EVERYONE)' : 'PLAY AGAIN'}</button>` : ''}<button class="leave" type="button">${room ? svg('back') + ' RETURN TO LOBBY' : svg('home') + ' MAIN MENU'}</button></div>${boss ? '' : '<div class="wait">The host can start the next game</div>'}`;
+      + this.endBtns(room, boss);
+    this.endWire(el);
+  },
+  // (the way on, under the scoreboard: GUN GAME's too, js/gungame.js)
+  endBtns(room, boss) {
+    return `<div class="bts"><button class="more" type="button">MORE \uE053</button>${boss ? `<button class="again" type="button">${svg('play')} ${room ? 'PLAY AGAIN (EVERYONE)' : 'PLAY AGAIN'}</button>` : ''}<button class="leave" type="button">${room ? svg('back') + ' RETURN TO LOBBY' : svg('home') + ' MAIN MENU'}</button></div>${boss ? '' : '<div class="wait">The host can start the next game</div>'}`;
+  },
+  endWire(el) {
     el.querySelector('.more').addEventListener('click', (e) => { e.stopPropagation(); const on = el.classList.toggle('more'); e.currentTarget.textContent = on ? 'LESS \uE052' : 'MORE \uE053'; });
     const go = (id) => { sfx('tap', null, 0.5); const b = document.getElementById(id); if (b) b.click(); };
     // (PLAY AGAIN in a room opens everyone's READY card: the board steps out of its way, and comes back if it's called off)
@@ -631,12 +639,12 @@ export const UI = {
   drawHud(me) {
     const B = this.B, t = this.clock, alive = !!(me && me.alive && this.inRound()), G = this.curG(), cap = G.mag, buy = this.phase === 'buy';
     document.body.classList.toggle('sd-alive', alive);      // (EMOTE only once you're out: its corner's needed for the gun's buttons)
-    hide(B.fire, !alive); hide(B.reload, !alive); hide(B.watch, !(me && !me.alive && this.inRound())); hide(B.view, B.watch.hidden || !this.spect); hide(B.guns, !(buy && alive && !this.pickOpen));
+    hide(B.fire, !alive); hide(B.reload, !alive || !!G.hand); hide(B.watch, !(me && !me.alive && this.inRound())); hide(B.view, B.watch.hidden || !this.spect); hide(B.guns, !(buy && alive && !this.pickOpen && !this.gg));
     const other = this.my.slots[this.my.cur === 'P' ? 'S' : 'P']; hide(B.swap, true);      /* (no SWAP button: a tap on the ammo box swaps) */ if (!B.swap.hidden) { const og = GUN[other.g], k = og.id + '|' + this.my.cur; if (k !== this.swapKey) { this.swapKey = k; B.swap.querySelector('b').textContent = og.icon; } }
-    hide(B.aim, !alive); B.aim.classList.toggle('on', !!this.my.ads); if (this.crouchEl) this.crouchEl.classList.toggle('on', !!this.my.crouch);
+    hide(B.aim, !alive || !!G.hand); B.aim.classList.toggle('on', !!this.my.ads); if (this.crouchEl) this.crouchEl.classList.toggle('on', !!this.my.crouch);
     B.fire.classList.toggle('off', this.phase !== 'live'); B.reload.classList.toggle('need', alive && this.my.mag === 0 && this.my.reserve > 0 && !this.my.reloadEnd);
-    const w = alive ? this.actWhat() : null; hide(B.act, !w && !this.my.act); if (!B.act.hidden) { const k = (this.my.act && this.my.act.k) || (w && w.k); B.act.classList.toggle('defuse', k === 'defuse'); B.act.classList.toggle('grab', k === 'grab'); B.act.classList.toggle('on', !!this.my.act);
-      write(B.act.querySelector('b'), k === 'defuse' ? '\uE01A' : k === 'grab' ? (GUN[w.g] || G).icon : '\uE026'); write(B.act.querySelector('.al'), k === 'defuse' ? 'DEFUSE' : k === 'grab' ? 'TAKE' : 'PLANT'); }
+    const w = alive ? this.actWhat() : null; hide(B.act, !w && !this.my.act); if (!B.act.hidden) { const k = (this.my.act && this.my.act.k) || (w && w.k); B.act.classList.toggle('defuse', k === 'defuse'); B.act.classList.toggle('grab', k === 'grab'); if (this.gg) B.act.classList.toggle('bat', k === 'bat'); B.act.classList.toggle('on', !!this.my.act);
+      write(B.act.querySelector('b'), k === 'bat' ? GUN.bat.icon : k === 'defuse' ? '\uE01A' : k === 'grab' ? (GUN[w.g] || G).icon : '\uE026'); write(B.act.querySelector('.al'), k === 'bat' ? 'BAT' : k === 'defuse' ? 'DEFUSE' : k === 'grab' ? 'TAKE' : 'PLANT'); }
     this.ammoEl.style.display = alive ? '' : 'none';
     if (alive) { const mode = this.fireMode(), key = this.my.gun + '|' + this.my.mag + '|' + this.my.reserve + '|' + cap + '|' + mode + '|' + this.my.cur + '|' + (this.my.slots.P && this.my.slots.P.g); if (key !== this.ammoKey) { this.ammoKey = key; this.ammoEl.querySelector('.ic').textContent = G.icon; this.ammoEl.querySelector('.num b').textContent = this.my.mag; this.ammoEl.querySelector('.num em').textContent = '/ ' + this.my.reserve;
         this.ammoEl.querySelector('small').textContent = G.type; const sp = this.ammoEl.querySelector('.sl .p'), ss = this.ammoEl.querySelector('.sl .s'); sp.textContent = this.my.slots.P ? GUN[this.my.slots.P.g].icon : '·'; ss.textContent = GUN[this.my.slots.S.g].icon; sp.classList.toggle('on', this.my.cur === 'P'); ss.classList.toggle('on', this.my.cur === 'S');
@@ -664,7 +672,8 @@ export const UI = {
     if (this.boardOn && (this.boardRT = (this.boardRT || 0) - 1) <= 0) { this.boardRT = 15; this.renderBoard(); }
     if ((this.hudT = (this.hudT || 0) - 1) > 0) return; this.hudT = 5;
     let h = '', nh = '';
-    if (this.phase === 'wait') h = `<div class="bar"><div class="mid"><small>SEARCH &amp; DESTROY</small><b style="font-size:14px">${this.host ? 'PICKING TEAMS...' : 'WAITING FOR THE HOST'}</b></div></div>`;
+    if (this.gg) [h, nh] = this.topBar(me);      // (GUN GAME: js/gungame.js)
+    else if (this.phase === 'wait') h = `<div class="bar"><div class="mid"><small>SEARCH &amp; DESTROY</small><b style="font-size:14px">${this.host ? 'PICKING TEAMS...' : 'WAITING FOR THE HOST'}</b></div></div>`;
     else { const planted = this.bomb.st === 'planted', left = planted ? this.bombAt - t : this.endsAt - t, mid = `<div class="mid${planted ? ' bomb' : this.phase === 'live' && left < 20 ? ' hurry' : ''}"><small>${this.phase === 'buy' && this.goWait ? 'WAITING FOR ' + esc(this.goWait.toUpperCase()) : `R${this.round} · FIRST TO ${this.win}${this.phase === 'buy' ? '<span class="bs"> · SHOP</span>' : ''}`}</small><b>${planted ? '\uE026 ' : ''}${this.phase === 'over' ? 'FT' : fmt(left)}</b></div>`;
       const ld = this.sc.R > this.sc.B ? 'R' : this.sc.B > this.sc.R ? 'B' : '';      // (the team that's ahead has its block ringed)
       h = `<div class="bar"><span class="tm R${ld === 'R' ? ' lead' : ''}">${TEAMS.R.ico} ${this.sc.R}</span>${mid}<span class="tm B${ld === 'B' ? ' lead' : ''}">${this.sc.B} ${TEAMS.B.ico}</span></div>`;
@@ -703,9 +712,9 @@ export const UI = {
       const sp = d.querySelector('span'), txt3 = m.nodist ? '' : Math.round(Math.hypot(m.p.x - my.x, m.p.z - my.z)) + 'm'; if (sp.textContent !== txt3) sp.textContent = txt3; });
   },
   // THE MAP (minimap.js): the small one under the top-left box (it turns with you; tap it, or M, for the big one)
+  mapWords() { const M = this.M, sn = M.spawnNames || {}; return { title: '\uE092 SEARCH & DESTROY', key: `${M.names ? 'A: ' + M.names.A + ' · B: ' + M.names.B + ' · ' : ''}\uE052 YOU · \uE055 YOUR TEAM · A B BOMB SITES · \uE055 SPAWNS (${sn.att || 'ATTACK'}${sn.att2 ? ' or ' + sn.att2 : ''} / ${sn.def || 'DEFEND'}) · \uE026 THE BOMB (when you know where)` }; },
   mapTick(me) {
-    if (this.map === undefined) { const pl = this.g.room.plan, M = this.M, sn = M.spawnNames || {};
-      this.map = pl ? new MapView(pl, { marks: () => this.mapMarks(), title: '\uE092 SEARCH & DESTROY', key: `${M.names ? 'A: ' + M.names.A + ' · B: ' + M.names.B + ' · ' : ''}\uE052 YOU · \uE055 YOUR TEAM · A B BOMB SITES · \uE055 SPAWNS (${sn.att || 'ATTACK'}${sn.att2 ? ' or ' + sn.att2 : ''} / ${sn.def || 'DEFEND'}) · \uE026 THE BOMB (when you know where)` }) : null; }
+    if (this.map === undefined) { const pl = this.g.room.plan; this.map = pl ? new MapView(pl, { marks: () => this.mapMarks(), ...this.mapWords() }) : null; }
     if (!this.map) return; const P = this.g.player, xr = this.g.renderer.xr.isPresenting;
     const show = !!me && P.flatMode && !xr && this.inRound() && this.phase !== 'over' && !this.pickOpen && !this.my.scoped && !document.body.classList.contains('gameover');
     this.map.update(show, P.head, this.camYaw());

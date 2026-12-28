@@ -1,10 +1,10 @@
 // Extra chatter for each game mode: the squad still take the piss in their own way, but about what's going on right
 // now (an eat-off, the barbecue, behind the bar...). Character.line('chatter') mixes these in with their usual lines.
 const GROUP = { everyone: 'squad', classic: 'squad', intervention: 'squad', bulkoff: 'eatoff', bulkoff2: 'eatoff', bulkoffr: 'eatoff', roam: 'roam', roam0: 'roam', sweep: 'sweep', bbq: 'bbq', date: 'date',
-  runpub: 'runpub', runpub1: 'runpub', runpub3: 'runpub', boss: 'boss', fives: 'fives', snd: 'snd', prophunt: 'prophunt', imposter: 'imposter', imposter2: 'imposter' };
+  runpub: 'runpub', runpub1: 'runpub', runpub3: 'runpub', boss: 'boss', fives: 'fives', snd: 'snd', gungame: 'gungame', prophunt: 'prophunt', imposter: 'imposter', imposter2: 'imposter' };
 // In these, the squad and Tommy only chat about what's going on (no general digs about Ronnie's weight or the gym while
 // he's behind the bar, or mid-gunfight): their chatter comes from MODE_LINES alone, and Tommy's banks from MODE_BANKS
-export const STRICT = new Set(['runpub', 'boss', 'fives', 'snd', 'prophunt', 'imposter']);
+export const STRICT = new Set(['runpub', 'boss', 'fives', 'snd', 'gungame', 'prophunt', 'imposter']);
 export const modeGroup = (m) => GROUP[m] || null;
 export const MODE_LINES = {
   chloe: {
@@ -154,6 +154,7 @@ MODE_LINES._ = {
   runpub: ['Another round! And keep Ronnie away from the crisps!', 'Who\'s on the bar? Is that Ronnie? I\'ll pour my own then.', 'Can we get a cloth over here? This table\'s stickier than the carpet.', 'Last orders? I haven\'t had FIRST orders yet!'],
   boss: ['It\'s HUGE! Throw something! Not your phone!', 'Aim for the head! The big head!'],
   snd: ['Bomb\'s on A! A! It\'s on A!', 'Watch the corner! It\'s always the corner!'],
+  gungame: ['He\'s only got a ping pong bat! Run!', 'Behind you! No, the OTHER behind you!'],
   prophunt: ['That plant moved. Plants don\'t move.', 'Why\'s there two barrels? There was one barrel.'],
   imposter: ['Who\'s been in the kitchen? Somebody\'s been in the kitchen.', 'Do your jobs, lads. Do your actual jobs.'],
 };

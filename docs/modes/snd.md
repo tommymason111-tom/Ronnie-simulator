@@ -4,7 +4,10 @@ Two teams, one bomb. Maps: the Oysterfleet (`pub`), Lidl (`shop`), Lewis's house
 
 **Files.** `js/snd.js` is the match (rounds, bots, money, the bomb); mixed into it: `js/sndguns.js` (your guns), `js/sndui.js` (all you see and press), `js/sndfx.js` (tracers, holes), `js/sndblast.js` (everything that goes off), `js/sndreal.js`, `js/sndworld.js`. `js/sndreplay.js` = the round's winning kill, seen again. `js/sndkit.js` = the guns' numbers and models; `js/sndshop.js` = the shop; `js/weapons/` = the remodelled guns and items; `js/camos.js` = camos; `js/tphold.js` = guns in other people's hands; `js/fparms.js` = your own arms.
 
+**GUN GAME (`gungame`).** Its second game, on the same maps: `js/gungame.js`, built on the match in `js/snd.js` (a change there is a change to both: run `gungame` as well). The bat: `js/gunbat.js`.
+
 **The owner's calls**
+- GUN GAME: every kill gives you the next gun, first through them all wins. Everybody for themselves, 1 to 20 with bots, on your own too. Back in a couple of seconds, somewhere nobody can see. Every gun, easiest to hardest, and a daft hand-to-hand one last; being finished off by hand drops you a gun. No shop, no money, no bomb, no food guns. LAST GUN for everybody.
 - Picking a team and getting your kit is INSTANT. No freeze after PLAY, in a room either.
 - Buy time 12 s. The shop's full screen on a phone. SHOP and EMOTE both fit during it.
 - Pick-ups: the ammo box, the health kit and THE BOMB, nothing else. No armour, no power-ups, no food guns.
@@ -20,4 +23,4 @@ Two teams, one bomb. Maps: the Oysterfleet (`pub`), Lidl (`shop`), Lewis's house
 - What the mode doesn't need is let go of as it starts (`docs/WHERE.md`: "What Search & Destroy has no use for"). Don't keep a list of meshes or people at the top of a file: it holds the whole last game.
 - Known: the first explosion still builds a shader; about 80 MB is held after a free roam (branch `claude/snd-held`).
 
-**Quickest tests.** The replay: `REP_ONLY=duels,seen,me,why,room,mem node run.mjs sndreplay`. `SND_ONLY=<part> node run.mjs snd.test` (parts are in its first lines; its mp and guns parts are unreliable on GitHub), `sdonline`, `sndmemory`, `bombhold`, `fparms`, `weapons`, `sdrings`. Memory: `QM=load PLACES=pub MODES=snd node run.mjs quickmem`.
+**Quickest tests.** GUN GAME: `GG_ONLY=game,me,hud,room,hostile,mem,menu PLACES=pub node run.mjs gungame`. The replay: `REP_ONLY=duels,seen,me,why,room,mem node run.mjs sndreplay`. `SND_ONLY=<part> node run.mjs snd.test` (parts are in its first lines; its mp and guns parts are unreliable on GitHub), `sdonline`, `sndmemory`, `bombhold`, `fparms`, `weapons`, `sdrings`. Memory: `QM=load PLACES=pub MODES=snd node run.mjs quickmem`.

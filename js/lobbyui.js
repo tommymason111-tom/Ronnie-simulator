@@ -28,7 +28,7 @@
   const PIC = ['house', 'dice', 'people', 'chat', 'trophy', 'swap', 'hudEmote', 'map', 'bell', 'friends', 'gear', 'speaker', 'plus', 'crown'];
   const ic = (n) => { const i = PIC.indexOf(n); return i < 0 ? `<span class="ico" aria-hidden="true">${ICON[n] || ICON.star}</span>` : `<span class="ico pic" style="--i:${i}" aria-hidden="true"></span>`; };
   const SQ = D.SQ.map(([id, n, c, t, l, e]) => ({ id, n, c, t, l, e })), SO = Object.fromEntries(SQ.map(s => [s.id, s]));
-  const plName = (id) => (C.PLACES.find(p => p.id === id) || {}).name || '', gm = (id) => C.MODES.find(m => m.id === id) || C.MODES[0], gmName = (id) => C.plain(gm(id).name);
+  const plName = (id) => (C.PLACES.find(p => p.id === id) || {}).name || '', gm = (id) => C.MODES.find(m => m.id === id) || C.MODES[0], gmName = (id) => C.plain(gm(id).name), gmNow = (mode) => (mode === 'gungame' ? 'GUN GAME' : gmName(C.cardOf(mode)));      // (GUN GAME: its own name, on Search & Destroy's card)
   const num = (v) => Number(v || 0).toLocaleString('en-GB');
 
   const MOD = {};      // (the pages with files of their own, js/camopage.js and js/trophypage.js, once they're here)
@@ -113,7 +113,7 @@
   // ---------------------------------------------------------------- the games: which can be played here, by this many
   const placesOf = (cid) => C.places().filter(p => C.cardsFor(p.id, true).some(m => m.id === cid));
   const lockedGame = (cid) => { const P = placesOf(cid); return P.length > 0 && P.every(p => C.lockedCard(cid, p.id, C.room() || !!gm(cid).mp)); };
-  const gamesHere = () => { const L = C.MODES.filter(m => placesOf(m.id).length).filter(m => S.flt === 'all' || (S.flt === 'solo' ? !m.mp : S.flt === 'mates' ? C.pcount(m.id, true) !== '1' : placesOf(m.id).some(p => p.id === S.flt))); return [...L.filter(m => !lockedGame(m.id)), ...L.filter(m => lockedGame(m.id))]; };
+  const gamesHere = () => { const L = C.MODES.filter(m => placesOf(m.id).length).filter(m => S.flt === 'all' || (S.flt === 'solo' ? !m.mp || m.solo : S.flt === 'mates' ? C.pcount(m.id, true) !== '1' : placesOf(m.id).some(p => p.id === S.flt))); return [...L.filter(m => !lockedGame(m.id)), ...L.filter(m => lockedGame(m.id))]; };
   const picked = () => (inRoom() && !boss() ? mp.hostPick || null : C.pick()), forN = (cid) => { const n = C.pcount(cid, C.room() || !!gm(cid).mp); return n + (n === '1' ? ' player' : ' players'); };
 
   // ---------------------------------------------------------------- the pages
@@ -130,7 +130,7 @@
   function deck() {
     if (S.dance) return `<div class="deck dn4"><div class="mv">${moves(SO[C.char()], 'jig')}</div></div>`;
     const p = picked(), guest = inRoom() && !boss(), wait = C.waiting().length, id = p && C.cardOf(p.mode);
-    const card = p ? `<button type="button" class="card mc ${S.nw ? 'new' : ''}" data-a="${guest ? 'guestpick' : 'tab:games'}" aria-label="${esc(C.plain(C.modeInfo(p.mode).name))}, ${plName(p.place)}.${guest ? ' The host picks the game' : ' Change game'}"><img src="${u('m_' + id)}" alt=""><i class="tg">${S.swap ? 'NEW GAME' : guest ? "HOST'S PICK" : 'CHANGE'}</i><b class="${gmName(id).length > 14 ? 'lg' : ''}">${gmName(id)}</b><small>${plName(p.place)}</small></button>`
+    const card = p ? `<button type="button" class="card mc ${S.nw ? 'new' : ''}" data-a="${guest ? 'guestpick' : 'tab:games'}" aria-label="${esc(C.plain(C.modeInfo(p.mode).name))}, ${plName(p.place)}.${guest ? ' The host picks the game' : ' Change game'}"><img src="${u('m_' + id)}" alt=""><i class="tg">${S.swap ? 'NEW GAME' : guest ? "HOST'S PICK" : 'CHANGE'}</i><b class="${gmNow(p.mode).length > 14 ? 'lg' : ''}">${gmNow(p.mode)}</b><small>${plName(p.place)}</small></button>`
       : `<button type="button" class="card mc" data-a="guestpick"><b>THE GAME</b><small>The host is choosing</small></button>`;
     return `<div class="deck">${card}${guest ? `<button type="button" class="go play rdy ${mp.ready ? 'is' : ''}" data-a="ready" aria-pressed="${!!mp.ready}">${mp.ready ? `${ic('tick')}READY` : "I'M READY"}</button>` : `<button type="button" class="go play ${wait ? 'wait' : ''}" data-a="start">PLAY${wait ? `<small>WAITING FOR ${wait}</small>` : ''}</button>`}</div>`;
   }
@@ -216,7 +216,7 @@
     mode() {
       const d = S.pick, m = gm(d.id), P = placesOf(d.id), room = C.room() || !!m.mp, v = C.VARIANTS[d.id] && C.VARIANTS[d.id](room), bots = C.BOT_MODES.includes(d.id) && boss() && mp.RO, guest = inRoom() && !boss();
       return pop('md', gmName(m.id), `<div class="ph"><img src="${u('m_' + m.id)}" alt=""><i class="bd">${forN(m.id)}</i>${rb('cross', 'close', 'Close')}<h2>${gmName(m.id)}</h2></div>
-      <div class="in2"><p>${(GAMES[m.id] || ['', ''])[1]}${m.mp && !C.room() ? ' It needs your mates.' : ''}</p>
+      <div class="in2"><p>${(GAMES[d.v] || GAMES[m.id] || ['', ''])[1]}${m.mp && !C.room() && d.v !== m.solo ? ' It needs your mates.' : ''}</p>
       <div><div class="lb">Where</div><div class="whr n${P.length}">${P.map(p => `<button type="button" class="card wh ${d.place === p.id ? 'on' : ''}" data-a="place:${p.id}" aria-pressed="${d.place === p.id}" ${C.lockedCard(d.id, p.id, room) ? 'disabled' : ''}><canvas width="480" height="300" data-pl="${p.id}" aria-hidden="true"></canvas><b>${p.name}</b></button>`).join('')}</div></div>
       ${v ? `<div><div class="lb">${v.q}</div><div class="seg vr${v.o.length > 2 ? ' v3' : ''}">${v.o.map(([k, , n, h]) => `<button type="button" data-a="opt:${k}" class="cp ${k === d.v ? 'on' : ''}" aria-pressed="${k === d.v}"><span>${n}<small>${h}</small></span></button>`).join('')}</div></div>` : ''}
       ${bots ? `<div><div class="lb">How good are the bots?</div>${seg('bots', C.BOT_LV.map(b => [b[0], b[2]]), mp.RO.roomOpts.botDiff)}</div>` : ''}
@@ -619,7 +619,7 @@
       else if (pl === 'shut') untown(1); else drive(pl); }, guestpick() { toast('The host picks the game'); }, flt(f) { S.flt = f; draw(); const s = $('.sc', pgs); if (s) s.scrollTop = 0; },
     mode(id) { const P = placesOf(id), p = picked() || C.pick(), room = C.room() || !!gm(id).mp, ok = P.filter(q => !C.lockedCard(id, q.id, room)); const at = (ok.find(q => q.id === S.flt) || ok.find(q => q.id === p.place) || ok[0] || P[0]).id, vs = C.VARIANTS[id] && C.VARIANTS[id](room).o.map(o => o[0]); S.pick = { id, place: at, v: vs ? (vs.includes(p.mode) ? p.mode : vs.includes(C.defVar(id)) ? C.defVar(id) : vs[0]) : C.defVar(id) }; open('mode'); },
     place(p) { S.pick.place = p; $$('.wh', ovs).forEach(b => { const on = b.dataset.a === 'place:' + p; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); }, opt(v) { S.pick.v = v; drawOv(); },
-    select() { const d = S.pick; if (gm(d.id).mp && !C.room()) { S.want = { place: d.place, mode: d.v }; S.swap = 0; go('home'); ACT.ov('invite'); toast('This one needs your mates'); return; } if (!C.setPick(d.place, d.v)) { toast('That one is locked just now'); return; } S.swap = 0; go('home'); S.nw = true; redraw(); },
+    select() { const d = S.pick; if (gm(d.id).mp && !C.room() && d.v !== gm(d.id).solo) { S.want = { place: d.place, mode: d.v }; S.swap = 0; go('home'); ACT.ov('invite'); toast('This one needs your mates'); return; } if (!C.setPick(d.place, d.v)) { toast('That one is locked just now'); return; } S.swap = 0; go('home'); S.nw = true; redraw(); },
     start() { const w = C.waiting(); if (w.length) { toast('Not ready yet: ' + w.map(p => p.name || 'someone').join(', ')); return; } const p = C.pick(); if (C.lockedCard(C.cardOf(p.mode), p.place, C.room())) { toast('That game is locked just now'); go('games'); return; } C.go(); },
     ready() { C.setReady(!mp.ready); },
     // people

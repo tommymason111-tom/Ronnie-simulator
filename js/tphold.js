@@ -17,6 +17,7 @@
 // gun's own frame, so it never trails the gun). Where the gun has named points (grip_R, grip_L: the remodelled guns),
 // those are used; otherwise the gun's model data.
 import * as THREE from 'three';
+import { swingAt } from './weapons/anim.js';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const wrap = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
@@ -67,7 +68,7 @@ function buttOf(gm) {
 // null for none, sw: 0..1 a gun being switched (it dips out of sight and comes back up) }
 export function setHold(av, o) {
   const H = av.tpHold || (av.tpHold = { w: 0, wL: 0, n: 0, seenN: -1, aimN: -1, miss: 9, up: null, upV: 0, lS: null, lV: new THREE.Vector3(), R: new THREE.Vector3(), L: new THREE.Vector3(), placedN: -1, dw: 0, let: 0, armQ: null });
-  H.gm = o.gm; H.kind = o.kind || 'rifle'; H.run = o.run || 0; H.kick = o.kick || 0; H.left = o.left || null; H.leftFore = !!o.leftFore; H.sw = o.sw || 0; H.grip = o.grip || null; H.ufit = o.ufit || null; H.n++;
+  H.gm = o.gm; H.kind = o.kind || 'rifle'; H.run = o.run || 0; H.kick = o.kick || 0; H.left = o.left || null; H.leftFore = !!o.leftFore; H.sw = o.sw || 0; H.grip = o.grip || null; H.ufit = o.ufit || null; H.swing = o.swing || 0; H.n++;
   return H;
 }
 // did the body place the gun itself this frame (the mode then leaves it be)? (its setHold came after)
@@ -155,6 +156,9 @@ export function holdPlace(av, fk, dt) {
   const kick = H.kick || 0, dip = smooth(H.sw || 0) * 1.1;
   if (kick > 0 || dip > 0) { _v.copy(gR).multiplyScalar(s).applyQuaternion(_qa).add(_Xa);      // (the grip, where it is)
     _qa.multiply(_q.setFromAxisAngle(_X, kick * 0.25 - dip)); _Xa.copy(gR).multiplyScalar(s).applyQuaternion(_qa).negate().add(_v); _Xa.add(_v2.set(0, 0, kick * 0.04).applyQuaternion(_qa)); }
+  // (a swing, 0..1 through it: GUN GAME's bat: about the grip, and the hand with it)
+  if (H.swing > 0 && H.swing < 1) { const W = swingAt(H.swing); _v.copy(gR).multiplyScalar(s).applyQuaternion(_qa).add(_Xa).add(_v2.set(W.x, W.y + 0.06, W.z).multiplyScalar(1.5 * kH).applyQuaternion(_qa));
+    _qa.multiply(_q.setFromEuler(_e.set(W.rx, W.ry, W.rz, 'YXZ'))); _Xa.copy(gR).multiplyScalar(s).applyQuaternion(_qa).negate().add(_v); }
   // brought up from where the right hand hangs, when it's new in their hands (their first frame with it, or after an emote,
   // getting up, a plant): it shows in the hand where the hand is, then comes up to the hold in 0.4s, the
   // left hand going on as it comes. The arm used to jump onto the grip in one frame, 40cm at the shoulder

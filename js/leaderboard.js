@@ -36,6 +36,7 @@ export function postRanked(rows, match) { const by = new Map(); for (const r of 
 export const ST_GROUPS = [
   ['all', 'ALL GAMES', [['wins', 'WINS', 'wins']]],
   ['snd', 'S&D', [['sd_w', 'WINS', 'wins'], ['sd_k', 'KILLS', 'kills'], ['sd_hs', 'HEADSHOTS', 'headshots'], ['sd_pl', 'PLANTS', 'plants'], ['sd_df', 'DEFUSES', 'defuses']]],
+  ['gungame', 'GUN GAME', [['gg_w', 'WINS', 'wins'], ['gg_k', 'KILLS', 'kills'], ['gg_bt', 'BATTED', 'batted']]],
   ['imposter', 'IMPOSTER', [['im_cw', 'WINS AS THE FAITHFUL', 'wins'], ['im_iw', 'WINS AS THE IMPOSTER', 'wins']]],
   ['prophunt', 'PROP HUNT', [['ph_w', 'WINS', 'wins'], ['ph_f', 'PROPS FOUND', 'found']]],
   ['fives', '5-A-SIDE', [['fv_w', 'WINS', 'wins'], ['fv_gl', 'GOALS', 'goals'], ['fv_mg', 'NUTMEGS', 'megs']]],
@@ -45,6 +46,7 @@ export const ST_GROUPS = [
 // a player's page: each game's numbers [key, label, its board (for their place on it)]
 const PAGE = [
   ['snd', 'SEARCH & DESTROY', [['g', 'GAMES'], ['w', 'WINS', 'sd_w'], ['k', 'KILLS', 'sd_k'], ['d', 'DEATHS'], ['kd', 'K/D'], ['hs', 'HEADSHOTS', 'sd_hs'], ['as', 'ASSISTS'], ['pl', 'PLANTS', 'sd_pl'], ['df', 'DEFUSES', 'sd_df'], ['mvp', 'ROUND MVPS']]],
+  ['gungame', 'GUN GAME', [['g', 'GAMES'], ['w', 'WINS', 'gg_w'], ['k', 'KILLS', 'gg_k'], ['d', 'DEATHS'], ['kd', 'K/D'], ['hs', 'HEADSHOTS'], ['bt', 'BATTED', 'gg_bt']]],
   ['imposter', 'IMPOSTER', [['g', 'GAMES'], ['cw', 'WINS AS THE FAITHFUL', 'im_cw'], ['iw', 'WINS AS THE IMPOSTER', 'im_iw'], ['ig', 'TIMES THE IMPOSTER'], ['ik', 'KILLS'], ['jobs', 'JOBS DONE']]],
   ['prophunt', 'PROP HUNT', [['g', 'GAMES'], ['w', 'WINS', 'ph_w'], ['f', 'PROPS FOUND', 'ph_f'], ['sv', 'ROUNDS SURVIVED']]],
   ['fives', '5-A-SIDE', [['g', 'GAMES'], ['w', 'WINS', 'fv_w'], ['gl', 'GOALS', 'fv_gl'], ['as', 'ASSISTS'], ['mg', 'NUTMEGS', 'fv_mg'], ['sv', 'SAVES'], ['mvp', 'MAN OF THE MATCH']]],
@@ -58,7 +60,8 @@ export const getStats = (q) => api({ a: 'stats', ...(q || {}) });
 const picOf = (p) => (window.RSFriends && window.RSFriends.picSrc ? window.RSFriends.picSrc(p.pic, p.id, p.c) : `./assets/portraits/ink/${p.c || 'ronnie'}.webp${window.FACE_V || ''}`);
 const myName = () => { try { return (window.RSFriends && window.RSFriends.state && window.RSFriends.state.me && window.RSFriends.state.me.u) || ''; } catch (e) { return ''; } };
 // (5-A-SIDE's board not there yet: what you've done is counted on your own phone meanwhile)
-const ownFives = () => { const n = rec().n, L = [['fvw', 'WINS'], ['fvg', 'GOALS'], ['fva', 'ASSISTS'], ['fvm', 'NUTMEGS'], ['fvs', 'SAVES'], ['fvp', 'MATCHES']]; return `<div class="msg">This board isn't switched on yet (or you're offline). Yours are being kept on this phone.</div><div class="sp-card"><h4>YOURS SO FAR</h4><div class="sp-grid">${L.map(([k, t]) => `<div><b>${(n[k] || 0).toLocaleString()}</b><small>${t}</small></div>`).join('')}</div></div>`; };
+const OWN = { fives: [['fvw', 'WINS'], ['fvg', 'GOALS'], ['fva', 'ASSISTS'], ['fvm', 'NUTMEGS'], ['fvs', 'SAVES'], ['fvp', 'MATCHES']], gungame: [['ggw', 'WINS'], ['ggs', 'GUNS EARNED'], ['ggb', 'BATTED'], ['ggp', 'GAMES']] };      // (GUN GAME's too)
+const own = (g) => { const n = rec().n, L = OWN[g]; return `<div class="msg">This board isn't switched on yet (or you're offline). Yours are being kept on this phone.</div><div class="sp-card"><h4>YOURS SO FAR</h4><div class="sp-grid">${L.map(([k, t]) => `<div><b>${(n[k] || 0).toLocaleString()}</b><small>${t}</small></div>`).join('')}</div></div>`; };
 // RIVALS, on your own page: kept on this phone (rivals.js), so they're there whatever the server says
 const rivalsCard = () => { const L = rivalList().slice(0, 5); const safe = (t) => String(t).replace(/[<>&"]/g, (c) => `&#${c.charCodeAt(0)};`);
   return `<div class="sp-card rivals"><h4>RIVALS</h4>${L.length ? L.map(r => { const T = rivalTotals(r), by = RIVAL_KINDS.filter(k => r.c[k[0]] || r.c[k[1]]).map(k => `${k[2]} ${r.c[k[0]] || 0}-${r.c[k[1]] || 0}`).join(' · ');
@@ -144,7 +147,7 @@ export function openBoards(first = 'eatoff') {
     const B = G[2].find(y => y[0] === b) || G[2][0]; sb = B[0]; view('stats'); const tok = el.__tok = {};
     el.querySelectorAll('.tabs.sub button').forEach(x => x.classList.toggle('on', x.dataset.s === sb)); list.innerHTML = '<div class="msg">Loading…</div>'; you.textContent = '';
     const d = await getStatBoard(sb); if (!live(tok)) return;
-    if (!d || !d.ok) { list.innerHTML = d && d.error === 'slow down' ? '<div class="msg">Easy, Ron. Try again in a minute.</div>' : G[0] === 'fives' ? ownFives() : OFF; return; }
+    if (!d || !d.ok) { list.innerHTML = d && d.error === 'slow down' ? '<div class="msg">Easy, Ron. Try again in a minute.</div>' : OWN[G[0]] ? own(G[0]) : OFF; return; }
     const unit = (v) => `${Number(v).toLocaleString()} ${B[2]}`;
     list.innerHTML = d.top.length ? d.top.map((r, i) => `<button type="button" class="row${r.me ? ' me' : ''}" data-id="${esc(r.id)}" style="animation-delay:${i * 0.03}s"><span class="rk${r.rank <= 3 ? ' m' + r.rank : ''}">${r.rank}</span>${img(r)}<span class="nm">${esc(r.u)}</span><span class="sc">${unit(r.v)}</span></button>`).join('')
       : '<div class="msg">Nobody\'s on this one yet. Play it in a room to be the first!</div>';

@@ -14,7 +14,7 @@ import { track } from './awards.js';
 import { SQUAD } from './squad.js';
 import { GUN, GUNS, FREE_GUN, falloff, newGun, gunModel, handGeos, gunHere, beanShellGeo, pliersGeo, bombGeo, flashGeo, flashTexture, projGeo, blastKind } from './sndkit.js';
 import { vcLambert, vcPhong } from './geo.js';
-import { poseGun } from './weapons/anim.js';
+import { poseGun, swingAt } from './weapons/anim.js';
 import { flashSize, wpnRound } from './weapons/asset.js';
 import { gunReady, firstGuns } from './gunsahead.js';
 import { myCamo, wearCamo, gunsGone } from './camos.js';
@@ -252,7 +252,7 @@ export const GUNSYS = {
   burstTick() { const G = this.curG(); while (this.my.burst > 0 && this.clock >= this.my.nextShot) { if (!this.shootOnce(this.my.bsx, this.my.bsy)) { this.my.burst = 0; break; } if (--this.my.burst <= 0) this.my.burstT = this.clock + (G.burstGap || 0.3); } },
   // one shot (every pellet): out of the gun, down the line, into whoever's there
   shootOnce(sx, sy) {
-    const G = this.curG(), t = this.clock; if (t < this.my.nextShot) return false;
+    const G = this.curG(), t = this.clock; if (t < this.my.nextShot) return false; if (G.hand) return this.swing();      // (GUN GAME's bat: js/gungame.js)
     if (G.spin && this.my.spin < G.spin) return false;      // (the gatling winds up first)
     if (this.my.mag <= 0) { if (!this.clickT || t - this.clickT > 0.35) { this.clickT = t; sfx(`sd_dry_${G.id}`, null, 0.9); this.pop('*CLICK* RELOAD!', '#ff5252'); } if (this.my.reserve > 0) this.doReload(true); return false; }
     const ray = this.aimRay(sx, sy); if (!ray) return false;
@@ -513,7 +513,7 @@ export const GUNSYS = {
     const fl = this.mkFlash(); g.add(fl);
     // (planting and defusing: the bomb, or the pliers, in your hands instead)
     if (!pliers) pliers = pliersGeo();
-    const actG = new THREE.Group(), bomb = itemMesh('bomb', 0), pl = new THREE.Mesh(pliers, vcPhong), aH = new THREE.Mesh(hg.r, vcLambert); aH.userData.fpSkip = true; actG.add(bomb); actG.add(pl); actG.add(aH); actG.visible = false;
+    const actG = new THREE.Group(), bomb = this.gg ? new THREE.Group() : itemMesh('bomb', 0), pl = new THREE.Mesh(pliers, vcPhong), aH = new THREE.Mesh(hg.r, vcLambert); aH.userData.fpSkip = true; actG.add(bomb); actG.add(pl); actG.add(aH); actG.visible = false;
     { const wf = this.bombMesh && this.bombMesh.children.find(o => o.isMesh && this.face && o.material.map === this.face.tex); if (wf) { const fm = new THREE.Mesh(wf.geometry, wf.material); fm.position.set(BOMB_PTS.face[0], BOMB_PTS.face[1], BOMB_PTS.face[2] + 0.002); bomb.add(fm); } }      // (its screen: the seconds' picture, the same as the world's)
     vm.add(g); vm.add(actG); vm.traverse(o => { o.frustumCulled = false; o.renderOrder = 5; });
     // (your own character's arms and hands hold it instead: fparms.js. The gun's drawn through their lens, at its real size)
@@ -527,14 +527,16 @@ export const GUNSYS = {
   fpReady() { const q = fpGrips(this.my.gun, fpArms.under), ok = fpArms.fitted('R', q.R) && (!q.L || fpArms.fitted('L', q.L)); if (!ok) fpArms.prefit([{ S: 'R', grip: q.R }, q.L && { S: 'L', grip: q.L }], true); return ok; },
   // every gun's grips fitted in the background once your arms are built (yours first): never a stutter picking one up. A gun
   // at a time, each once it's been made (js/gunsahead.js), with a breath in between: all thirteen were built here in one go, as PLAY was tapped
-  fpPrefit() { if (FP_OFF) return; fpArms.hush = () => !this.disposed && this.phase === 'live';      // (none worked out in the middle of a round: js/fparms.js pump)
-    fpArms.prefit([{ S: 'L', grip: bombGrip() }]);
+  // (every hold it'll ask for: THE BOMB's, every gun's: the files the game comes with are made from this, tools/hands/fpfits.mjs)
+  fpHolds(ids = GUNS.map(g => g.id)) { const L = this.gg ? [] : [{ S: 'L', grip: bombGrip() }]; for (const id of ids) { const q = fpGrips(id, fpArms.under); L.push({ S: 'R', grip: q.R }); if (q.L) L.push({ S: 'L', grip: q.L }); } return L; },
+  fpPrefit(ids = [this.my.gun, ...firstGuns(), ...GUNS.map(g => g.id)]) { if (FP_OFF) return; fpArms.hush = () => !this.disposed && this.phase === 'live';      // (none worked out in the middle of a round: js/fparms.js pump)
+    if (!this.gg) fpArms.prefit([{ S: 'L', grip: bombGrip() }]);
     // (and every gun's shaders through the arms' lens, the real guns' as well as the food ones: switching is never a stutter)
     const bx = new THREE.BoxGeometry(0.01, 0.01, 0.01); bx.setAttribute('color', new THREE.Float32BufferAttribute(new Array(bx.attributes.position.count * 3).fill(1), 3)); fpArms.warmFor(new THREE.Mesh(bx, wpnMaterial()));
     if (this.vm) fpArms.warmFor(this.vm);
     // (and THE BOMB's screen, as it's drawn in your hands planting it: its seconds' picture through the arms' lens)
     const wf = this.bombMesh && this.face && this.bombMesh.children.find(o => o.isMesh && o.material.map === this.face.tex); if (wf) fpArms.warmFor(wf);
-    (async () => { for (const id of [...new Set([this.my.gun, ...firstGuns(), ...GUNS.map(g => g.id)])]) { await gunReady(id); await new Promise(r => setTimeout(r, 30)); if (this.disposed) return; const q = fpGrips(id, fpArms.under); fpArms.prefit([{ S: 'R', grip: q.R }, q.L && { S: 'L', grip: q.L }]); fpArms.warmFor(newGun(id)); } })().catch((e) => console.warn('snd arms', e)); },
+    (async () => { for (const id of new Set(ids)) { await gunReady(id); await new Promise(r => setTimeout(r, 30)); if (this.disposed) return; const q = fpGrips(id, fpArms.under); fpArms.prefit([{ S: 'R', grip: q.R }, q.L && { S: 'L', grip: q.L }]); fpArms.warmFor(newGun(id)); } })().catch((e) => console.warn('snd arms', e)); },
   // someone's camo on the gun they've just got out (said with it: sdGun c), on the one in their hands if it's there already
   gunCamo(id, g, c) { const f = this.F.get(id); if (!f) return; (f.camo || (f.camo = {}))[g] = c; const gm = this.rGuns && this.rGuns.get(id); if (gm && gm.userData.gun === g) wearCamo(gm, c); },
   // your own arms take over the view model once they're built (fparms.js): the gun's drawn through their lens
@@ -609,6 +611,8 @@ export const GUNSYS = {
     // (a round that goes in out of your other hand's reach (a launcher's rocket, into its muzzle): the gun's brought back
     // off your shoulder and turned towards that hand while it's loaded, as far as it needs. Worked out as the reload
     // starts, from where the gun is then)
+    // (GUN GAME's bat: the swing, your arm going with it)
+    if (my.sw) { const W = swingAt(clamp((t - my.sw.t0) / my.sw.T, 0, 1)), u = fpOn ? 1 : 0.6; g.position.x += W.x * 1.3 * u; g.position.y += W.y * u; g.position.z += W.z * u; g.rotation.x += W.rx; g.rotation.y += W.ry; g.rotation.z += W.rz; }
     const rl = my.rl; if (fpOn && gq && rl && rl.k === 'shell' && rl.fpS == null) rl.fpS = this.fpLoadPull(g, M, gq, k);
     const ps = fpOn && rl && rl.fpS > 0 ? rl.fpS * smooth(pp.tilt) : 0; if (ps > 0) { g.position.x += 0.02 * ps; g.position.z += 0.38 * ps; g.rotation.x -= 0.05 * ps; g.rotation.y += 0.15 * ps; }
     // the other hand: on the front of the gun, or doing the reload
@@ -771,8 +775,8 @@ export const GUNSYS = {
       // (from their head and look as they're drawn, when they've been drawn: the puppet's arms reach for the gun from these
       // same two (main.js), so the hands are on it however fast they run or turn, 2.31.294)
       if (av.lookQ && av.pos && !av.first && isFinite(av.pos.x)) { q = _q.copy(av.lookQ); h.copy(av.pos); } _qi.copy(q).invert();      // (_qi: back into the head's frame, below)
-      const want = GUN[f.gun] ? f.gun : FREE_GUN; if (!gunHere(want)) { gunReady(want); if (!this.rGuns.has(id)) continue; }      // (one that's still being made, right at the start of a first game: in their hands the moment it is)
-      let gm = this.rGuns.get(id); if (gm && gunHere(want) && gm.userData.gun !== f.gun) { if (gm.userData.gun !== f.gun) f.swT = this.clock; this.grp.remove(gm); gm = null; } if (!gm) { gm = newGun(want, f.camo && f.camo[want]); this.grp.add(gm); this.rGuns.set(id, gm); }      // (swT: a switch, the new one comes up into their hands)
+      const held = this.inHand ? this.inHand(f) : f.gun, want = GUN[held] ? held : FREE_GUN; if (!gunHere(want)) { gunReady(want); if (!this.rGuns.has(id)) continue; }      // (one that's still being made, right at the start of a first game: in their hands the moment it is)
+      let gm = this.rGuns.get(id); if (gm && gunHere(want) && gm.userData.gun !== held) { f.swT = this.clock; this.grp.remove(gm); gm = null; } if (!gm) { gm = newGun(want, f.camo && f.camo[want]); this.grp.add(gm); this.rGuns.set(id, gm); }      // (swT: a switch, the new one comes up into their hands)
       // crouched (a player who's crouching, a bot planting or defusing): the hips down and the knees bent (gait.js);
       // sprinting (a player on SPRINT, a bot on the move that hasn't fired for a bit): the gun down across the body
       const pv = this.prevH || (this.prevH = new Map()), p0 = pv.get(id), d0 = p0 ? Math.hypot(h.x - p0[0], h.z - p0[1]) : 0, spd = dt > 0 && d0 < 1.5 ? d0 / dt : 0; pv.set(id, [h.x, h.z]);      // (d0 under 1.5m: not a respawn's jump across the map)
@@ -818,7 +822,7 @@ export const GUNSYS = {
           if (f.cupN >= 40) { const q = fpGrips(gm.userData.gun, true, 0, true); if (q.L || q.long) f.cup = undefined;
             else if (f.cupN === 40 || !f.cupC) { f.cupC = cupCaps(av.c.rag, gm, q); if (!f.cupC) f.cupN = 30; }
             else if (f.cupN >= 50) { const c2 = cupCaps(av.c.rag, gm, q); if (c2 && capsMoved(f.cupC, c2) < 0.003) { f.cup = cupGrip(gm.userData.gun, 'tp' + (av.c.rag.uid || (av.c.rag.uid = ++CUP_ID)), av.c.rag, gm, q) || undefined; f.cupC = null; } else { f.cupC = c2; f.cupN = c2 ? 40 : 30; } } } } }
-      setHold(av, { gm, kind: base, run: rk, kick: k, left: carrying ? null : fh, leftFore: !pp.hand, ufit: f.ufit, sw: f.swT != null ? Math.max(0, 1 - (this.clock - f.swT) / 0.35) : 0 });
+      setHold(av, { gm, kind: base, run: rk, kick: k, left: carrying ? null : fh, leftFore: !pp.hand, ufit: f.ufit, sw: f.swT != null && !G.hand ? Math.max(0, 1 - (this.clock - f.swT) / 0.35) : 0, swing: f.sw0 != null ? clamp((this.clock - f.sw0) / 0.45, 0, 1) : 0 });
       // (a body that hasn't placed it itself this frame (its first with it, or one that can't): from their head and look)
       if (!heldPlaced(av)) place(rk, k);
       if (!gm.visible) av.gunHold = null; }
