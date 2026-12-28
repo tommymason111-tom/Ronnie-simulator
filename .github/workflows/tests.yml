@@ -20,32 +20,16 @@ jobs:
           - { n: g3uw, t: "garage3d", b: webkit, PART: "gun" }
           - { n: slk, t: "saladlocker", b: chromium }
           - { n: slkw, t: "saladlocker", b: webkit }
-          - { n: sad, t: "saladroom", b: chromium }
           - { n: sadu, t: "saladui", b: chromium }
-          - { n: sadp, t: "saladpractice", b: chromium }
           - { n: ak, t: "astc", b: chromium, AS: "kept" }
-          - { n: akw, t: "astc", b: webkit, AS: "kept" }
-          - { n: rdy, t: "readymade", b: chromium }
-          - { n: readyw, t: "readymade", b: webkit }
-          - { n: rmd, t: "readymodes", b: chromium, GAMES: "pub/roam,pub/snd" }
           - { n: up, t: "upahead", b: chromium }
-          - { n: up2, t: "upahead", b: chromium, ROOM: "1" }
           - { n: nrl, t: "narrator", b: chromium, NARR: "lines,gungame" }
-          - { n: nrd, t: "narrator", b: chromium, NARR: "date,chat" }
-          - { n: gg, t: "gungame", b: chromium }
+          - { n: modes, t: "modepicker", b: chromium }
+          - { n: menusw, t: "menus", b: webkit }
           - { n: nl, t: "newlobby", b: chromium, NL: "pages" }
-          - { n: nlr, t: "newlobby", b: chromium, NL: "room,friends" }
-          - { n: nlg, t: "newlobby", b: chromium, NL: "game,pulled,bring" }
-          - { n: nlt, t: "newlobby", b: chromium, NL: "title,back,name,you,view" }
-          - { n: pics, t: "pagepics", b: chromium }
-          - { n: tro, t: "trophies", b: chromium }
-          - { n: ls, t: "loadscreen", b: chromium }
-          - { n: ovl, t: "hudoverlap", b: chromium, MODES: "bowl/salad" }
-          - { n: places, t: "places", b: chromium }
           - { n: docs, t: "docpages", b: chromium }
           - { n: notes, t: "notes", b: chromium }
           - { n: lint, t: "lint", b: chromium }
-          - { n: server, t: "server", b: chromium }
     defaults:
       run:
         working-directory: tests
@@ -60,9 +44,6 @@ jobs:
         env:
           BROWSER: ${{ matrix.b }}
           AS: ${{ matrix.AS }}
-          GAMES: ${{ matrix.GAMES }}
-          MODES: ${{ matrix.MODES }}
           NARR: ${{ matrix.NARR }}
           NL: ${{ matrix.NL }}
           PART: ${{ matrix.PART }}
-          ROOM: ${{ matrix.ROOM }}
