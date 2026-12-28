@@ -30,6 +30,7 @@ import { put, back, backAll, low } from './gunshelf.js';
 import { svg } from './menuart.js';
 import { pcolDot, pcolOf } from './pcolors.js';
 import { rr, txt } from './impgames.js';
+import { narrator } from './narrator.js';
 
 // the ladder: what's easy to get somebody with first, what takes some doing last
 export const STEPS = ['monstor', 'cheese', 'gravy', 'baguette', 'brown', 'beans', 'scotch', 'rpg', 'flamer', 'ketchup', 'mustard', 'xbow', 'sausage', 'bat'];
@@ -100,9 +101,11 @@ export class GunGame extends SearchDestroy {
     if (this.host && f.bot) this.botArm(f);
     if (n === LAST && was < LAST) this.lastGun(f);
   }
+  // the narrator, on a phone or a computer (in VR the same words are a banner, and that's read out already: main.js showBanner)
+  tell(t) { if (!this.g.renderer.xr.isPresenting) narrator.say(t); }
   // LAST GUN, for everybody
   lastGun(f) {
-    const mine = f.id === this.me; sfx('sd_multi', null, 1); this.feed(`${GUN.bat.icon} LAST GUN: <b>${esc(nm(f))}</b>`, mine);
+    const mine = f.id === this.me; sfx('sd_multi', null, 1); this.tell('LAST GUN'); this.feed(`${GUN.bat.icon} LAST GUN: <b>${esc(nm(f))}</b>`, mine);
     if (this.g.renderer.xr.isPresenting) { this.g.showBanner('LAST GUN', mine ? 'GET ONE WITH THE BAT' : nm(f)); return; }
     if (this.scr) return;      // (you're down, reading who got you: it's in the list at the side)
     this.splash('#f0b440', `<div class="ggs"><img class="ggf" src="${pic(f.char)}" alt=""><div><h1>LAST GUN</h1><p>${mine ? 'ONE WITH THE BAT AND YOU WIN' : `${esc(nm(f))} NEEDS ONE WITH THE BAT`}</p></div></div>`, 2000);
@@ -153,6 +156,7 @@ export class GunGame extends SearchDestroy {
     this.my.firing = false; this.my.ads = false; this.my.sw = null; this.my.whack = false; this.cancelReload(); sfx('sd_dead', null, 1); this.backAt = this.clock + GG.BACK_T; const who = K && K.id !== this.me ? K : null, bat = g && g.hand;
     const verb = bat ? 'BATTED' : g ? SDW.verb[g.id] || (g.slot === 'S' ? 'SHOT' : 'GUNNED DOWN') : 'OUT', me = this.mine(), n = me ? me.st || 0 : 0;
     this.splash('#ff5252', `${who ? `<div class="imgs"><img src="${pic(who.char)}" alt=""></div>` : ''}<h1>${verb}${who ? ' BY ' + esc(nm(who).toUpperCase()) : '!'}</h1><p>${bat && n > 0 ? `THAT'S A GUN DROPPED: ${GUN[STEPS[n - 1]].icon} ${GUN[STEPS[n - 1]].name}` : g ? `${g.icon} ${g.name}${hs ? ' · \uE06A HEADSHOT' : ''}` : ''}</p><p class="nx">BACK IN <b>${Math.round(GG.BACK_T)}</b></p>`, GG.BACK_T * 1000 + 1500, 'recap');
+    if (!this.downs || Math.random() < 0.25) this.tell('BACK IN A MOMENT'); this.downs = (this.downs || 0) + 1;      // (the first time and now and then: you're down a lot in this)
     if (this.g.renderer.xr.isPresenting) this.g.showBanner(verb + (who ? ' BY ' + nm(who).toUpperCase() : ''), 'BACK IN A MOMENT');
     this.spect = null; this.deathCam = who && this.g.player.flatMode && !this.g.renderer.xr.isPresenting ? { by: who.id, at: this.g.player.head.clone(), t0: this.clock } : null;
   }
@@ -304,8 +308,8 @@ export class GunGame extends SearchDestroy {
     if (v === this.me && g && !this.splashEl.classList.contains('on')) this.toast('BATTED! THAT\'S A GUN DROPPED');
   }
   multiKill(n) { if (n >= 2 && n <= 4) super.multiKill(n); }
-  goLive() { this.goAt = this.clock; this.goWait = ''; sfx('sd_go', null, 1); this.splash('#f0b440', `<h1>GO GO GO!</h1><p>EVERY KILL GIVES YOU THE NEXT GUN</p>`, 1500); if (this.g.renderer.xr.isPresenting) this.g.showBanner('GO GO GO!', 'EVERY KILL: THE NEXT GUN'); }
-  roundSplash() { this.splash('#f0b440', `<h1>GUN GAME</h1><p>EVERY KILL GIVES YOU THE NEXT GUN</p><p>FIRST THROUGH ALL ${STEPS.length} WINS</p><p class="sm">${GUN.bat.icon} GET BATTED AND YOU DROP A GUN</p>`, 3600); sfx('sd_round', null, 1); if (this.g.renderer.xr.isPresenting) this.g.showBanner('GUN GAME', 'EVERY KILL GIVES YOU THE NEXT GUN'); }
+  goLive() { this.goAt = this.clock; this.goWait = ''; sfx('sd_go', null, 1); this.tell('GO GO GO! EVERY KILL: THE NEXT GUN'); this.splash('#f0b440', `<h1>GO GO GO!</h1><p>EVERY KILL GIVES YOU THE NEXT GUN</p>`, 1500); if (this.g.renderer.xr.isPresenting) this.g.showBanner('GO GO GO!', 'EVERY KILL: THE NEXT GUN'); }
+  roundSplash() { this.tell('GUN GAME. EVERY KILL GIVES YOU THE NEXT GUN'); this.splash('#f0b440', `<h1>GUN GAME</h1><p>EVERY KILL GIVES YOU THE NEXT GUN</p><p>FIRST THROUGH ALL ${STEPS.length} WINS</p><p class="sm">${GUN.bat.icon} GET BATTED AND YOU DROP A GUN</p>`, 3600); sfx('sd_round', null, 1); if (this.g.renderer.xr.isPresenting) this.g.showBanner('GUN GAME', 'EVERY KILL GIVES YOU THE NEXT GUN'); }
 
   // ------------------------------------------------------------------ the bots
   botArm(f) { const b = this.bots && this.bots.get(f.id); if (!b) return; const G = GUN[STEPS[f.st || 0]]; b.gun = G.id; b.mag = G.mag; b.reserve = G.reserve; b.reloadT = 0; b.nextShot = Math.max(b.nextShot, this.clock + 0.5); f.gun = G.id; f.rlT = null; }

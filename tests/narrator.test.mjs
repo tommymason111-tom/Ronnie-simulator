@@ -7,6 +7,8 @@
 //   - an attack card is read out by the narrator (from its clip)
 //   - not one request for a voice made live (/tts), anywhere, including typing chat in a room (and hearing someone else's)
 //   - the Quest: the attack card's narration plays in the headset
+//   - GUN GAME on a phone: its four calls are said
+// NARR=lines,gungame,date,chat,vr narrows it (the lines are always checked).
 import { launch, newPage, startGame, sleep, checker, ROOT } from './lib/game.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';
 import WebSocket from 'ws';
@@ -23,7 +25,7 @@ export default async function () {
   const nar = new Set((man.narrator && man.narrator.lines) || []), lines = narratorLines(), miss = lines.filter(([l]) => { const c = cleanLine(l); return c && !nar.has(lineHash(c)); });
   C.ok(lines.length > 80, `only ${lines.length} narrator lines`);
   // (new clips cost credits, so they wait for the owner's yes: shown silently till then. Take a line out of here when it's made)
-  const WAITING = ['PICKING A GIANT. GRAB SOME FOOD', 'THE BOSS HAS GONE', 'LAST GUN', 'BACK IN A MOMENT', 'GO GO GO! EVERY KILL: THE NEXT GUN', 'GUN GAME. EVERY KILL GIVES YOU THE NEXT GUN', 'GUN GAME. EAT EVERYTHING']; for (let i = miss.length; i--;) if (WAITING.includes(miss[i][0])) miss.splice(i, 1);
+  const WAITING = []; for (let i = miss.length; i--;) if (WAITING.includes(miss[i][0])) miss.splice(i, 1);
   C.ok(!miss.length, `${miss.length} narrator lines have no clip: ${miss.slice(0, 4).map(x => x[0]).join(' | ')}`);
   for (const who of ['ronnie', 'tommy', 'narrator']) { const f = path.join(ROOT, 'tools/voice_lines', who + '.json'); if (!fs.existsSync(f)) { C.ok(false, 'no ' + f); continue; }
     const bad = JSON.parse(fs.readFileSync(f, 'utf8')).filter(l => /\*[^*]+\*|\[[^\]]+\]|\([^)]+\)/.test(l.t)); C.ok(!bad.length, `${who}: clip text with a stage direction in it: ${bad.slice(0, 3).map(l => l.t).join(' | ')}`);
@@ -32,8 +34,14 @@ export default async function () {
 
   const b = await launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
   try {
+    const on = (k) => !process.env.NARR || process.env.NARR.split(',').includes(k);
+    // ---- GUN GAME on an upright phone: its calls are splashes there, not banners, so it tells him itself (silent on phones till 2.31.539)
+    if (on('gungame')) { const p = await newPage(b, { width: 390, height: 844, mobile: true }); await startGame(p, { place: 'pub', mode: 'gungame' });
+      const r = await p.evaluate(async () => { const N = RS.narrator, was = N.say, got = []; N.say = (t, o) => { const k = was.call(N, t, o); got.push([t, k !== false]); return k; }; const g = RS.director.snd, me = g.mine(), wait = (ms) => new Promise(r => setTimeout(r, ms));
+        g.roundSplash(); await wait(4200); g.goLive(); await wait(4200); g.lastGun([...g.F.values()].find(f => f.id !== g.me)); await wait(2500); g.died([...g.F.values()].find(f => f.id !== g.me), null, false, ''); await wait(2500); N.say = was; return { got, said: N.said.map(s => s.text) }; });
+      for (const t of ['GUN GAME. EVERY KILL GIVES YOU THE NEXT GUN', 'GO GO GO! EVERY KILL: THE NEXT GUN', 'LAST GUN', 'BACK IN A MOMENT']) C.ok(r.got.some(g => g[0] === t && g[1]) && r.said.includes(t), `GUN GAME on a phone: "${t}" isn't said: ${JSON.stringify(r)}`); await p.context().close(); }
     // ---- Date Night, an upright phone
-    { const p = await newPage(b, { width: 390, height: 844, mobile: true }); watchTTS(p);
+    if (on('date')) { const p = await newPage(b, { width: 390, height: 844, mobile: true }); watchTTS(p);
       await startGame(p, { place: 'restaurant', mode: 'date' });
       await p.waitForFunction(() => RS.director.date && RS.director.date.state === 'play', null, { timeout: 60000 }).catch(() => {});
       await p.evaluate(async () => { const A = await import('./js/audio.js'); A.initAudio(); try { await A.audioCtx().resume(); } catch (e) {} });
@@ -64,7 +72,7 @@ export default async function () {
       await p.context().close(); }
 
     // ---- typing chat in a room: never spoken, never sent for a voice
-    { const host = await startRoomHost(); try {
+    if (on('chat')) { const host = await startRoomHost(); try {
       const code = 'CHAT', ws = new WebSocket(`${host.url}/room/${code}?name=TOMMYBOT&pid=bot1234567`); let myId = null;
       await new Promise((res) => { ws.on('message', (d) => { const m = JSON.parse(d.toString()); if (m.t === 'welcome') { myId = m.id; res(); } if (m.t === 'join' && m.id !== myId) { ws.send(JSON.stringify({ t: 'hi', to: m.id, name: 'TOMMYBOT', char: 'tommy' })); ws.send(JSON.stringify({ t: 'setup', to: m.id, place: 'pub', mode: 'roam' })); } if (m.t === 'whatgame' && m.f) ws.send(JSON.stringify({ t: 'setup', to: m.f, place: 'pub', mode: 'roam' })); }); setTimeout(res, 10000); });
       const p = await newPage(b, { width: 390, height: 844, mobile: true }); watchTTS(p);
@@ -86,7 +94,7 @@ export default async function () {
       ws.close(); await p.context().close(); } finally { await host.close(); } }
 
     // ---- the Quest
-    { const p = await newPage(b, { width: 700, height: 500, xr: true }); watchTTS(p);
+    if (on('vr')) { const p = await newPage(b, { width: 700, height: 500, xr: true }); watchTTS(p);
       await p.goto('http://game.local/index.html?go=1&place=pub&mode=roam');
       await p.waitForFunction(() => window.RS && document.body.classList.contains('ready'), null, { timeout: 180000 });
       await p.waitForFunction(() => !document.querySelector('#loadscreen.on'), null, { timeout: 120000 }).catch(() => {});

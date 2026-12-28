@@ -5,18 +5,15 @@ Where things are NOW, kept short by the chief-of-staff session (agents report to
 **Last updated:** 2026-12-28. **Live:** 2.31.538, `33e5c6d71`, 28 December 18:40 UTC (before it: 2.31.537, `1ced070ef`), on `claude/ronnie-webxr-quest-x7q4x5` (always check with `git ls-remote`: the local copy of that branch's name is stale). The game: https://tommymason111-tom.github.io/Ronnie-simulator/ . Release branch: `claude/salad`. Game server: last updated 2026-12-28, 15:31 UTC (GUN GAME's boards).
 
 ## Being built (picked by the owner on 28 December, word for word in `docs/wiki/requests-2026-12-28-ideas.md`)
-| What | Branch | State |
-|---|---|---|
-| Faster first game, ready-made maps, fewer iPhone crashes, cooler phone | `claude/salad` | built and joined in; simulated: pub after 95 s in the lobby 46 s to 6–8 s, PLAY at once 60 s to 52–55 s. **1 second not reached** (about 25 MB has to arrive first) |
-| ROCKET LEAGUE practice; its leaderboard and trophies, and both football games saved to usernames | `claude/salad` | built and joined in; the server's half is up (2026-12-28, 05:16 UTC) |
-| Signal bars by names; rivalries | `claude/salad` | built; their counting still to be checked in real games of Prop Hunt, Imposter, 5-a-side, ROCKET LEAGUE and the eat-off |
-| BOSS FIGHT: be the boss | `claude/salad` | built and joined in |
-| Floppy falls | `claude/salad` | built and joined in; the shop and restaurant not run, nor two real phones |
-| Design your kit | `claude/salad` | built and joined in; Kept with the username: the server's half is up (2026-12-28, 10:55 UTC) |
-| SEARCH & DESTROY: winning kill replay, gun game | `claude/salad` | built and joined in. GUN GAME's boards: the server's half is up (2026-12-28, 15:31 UTC) |
-| Update notes in a file of their own (98 KB less before the menu), these short pages, the release scripts | `claude/salad` | done, goes out with the next update |
+Everything they picked from the 50 ideas is live (2.31.537 and 2.31.538) but the outfits. What's left (the list they asked to see, 28 December):
 
-Everything in the table went out in 2.31.537. Trolley racing went out in 2.31.538 (the last of the picks but the outfits). Small faults seen on the way, not fixed: 5-A-SIDE's team page in a room, a note covers the top of a player's card for its few seconds, and on a phone 320 wide the mic sits on the edge of BACK. Splitting `js/main.js` (346 KB) waits till the running branches are in.
+| What | Where it is |
+| --- | --- |
+| Narrator: 6 new lines voiced, GUN GAME's said on phones too | `claude/salad`, done and tested; goes out with the next daily update |
+| Outfits | waiting for "outfits done" |
+| Maps' sign sheets saved ready-made: the biggest wait left in loading | not started |
+| Splitting `js/main.js` (346 KB) | not started; nothing holds it up now |
+| Small faults | not started: a few pub item pictures lose sharpness (`AS=level node run.mjs astc`); the NEXT ATTACK pill overlaps for a moment before the layout runs; THROW sits on a banner in Ian's Barbecue; 5-A-SIDE's team page in a room (a note over the top of a card, the mic on the edge of BACK at 320 wide); a big hit bends an arm too far for a moment; shoulders sit high; Ronnie's lettering shows faintly through plain shirts |
 
 ## Waiting on the owner
 - Outfits: which ones from https://claude.ai/artifact/L99dM3RdnL1hnjqoqW9omV (they say "outfits done"). Make none before that.

@@ -360,3 +360,5 @@
 - 2026-12-28 (owner): "Yes" to the one server update for ROCKET LEAGUE's boards and matches on your own (deployed 05:16 UTC). Any other server change: ask again.
 - 2026-12-28 (owner): "Yes" to the one server update that keeps the 5-a-side kit with the username (deployed 10:55 UTC). Any other server change: ask again.
 - 2026-12-28 (owner): "yes update gun game": the one server update for GUN GAME's boards (deployed 15:31 UTC). Any other server change: ask again.
+- 2026-12-28 (owner): "Voice the 7 lines". Six made (149 characters, Brian, eleven_v3); the seventh, GUN GAME. EAT EVERYTHING, is never shown, so it wasn't. Any more clips: ask again.
+- 2026-12-28 (owner): "I don't need a VR part": no VR checks at all, not even a short one. Leave the headset's code as it is.
