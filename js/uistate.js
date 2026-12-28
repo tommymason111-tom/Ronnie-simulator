@@ -91,6 +91,7 @@
     { id: 'job', game: true, state: 'mode-ui', test: () => styled('imp-panel') },
     // (Search & Destroy's buy screen: the weapon shop's own (sndui.js), only registered here)
     { id: 'shop', game: true, state: 'weapon-select', block: true, test: () => has('sd-pick', 'on') && bodyHas('sd-picking') },
+    { id: 'film', game: true, state: 'round-transition', test: () => bodyHas('sd-film') },      // (its winning kill, seen again: sndreplay.js. A trophy won by it waits till it's over)
     { id: 'teams', game: true, state: 'round-transition', test: () => bodyHas('sd-teams') },
     { id: 'countdown', game: true, state: 'round-transition', test: () => has('countdown', 'on') },
     { id: 'splash', game: true, state: 'round-transition', test: () => has('imp-splash', 'on') || has('ph-splash', 'on') },

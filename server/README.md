@@ -110,6 +110,11 @@ is the one in the room) and they have a username; 45 s apart on each device and 
 rewards (the owner). The game only sends when the room's welcome has `stats: 1`, so nothing is sent before this is live,
 and the PLAYER STATS page says "not switched on yet". Tested locally: `tests/stats.test.mjs` (and the room-server tests).
 
+## NOT DEPLOYED YET: GUN GAME's numbers and boards (`worker.js` here has them; ask the owner first)
+
+- `welcome` says `gungame: 1` and `/fr`'s heartbeat `rec: 4` (live: 3). Till then the game sends nothing for GUN GAME and keeps its numbers on each player's phone (`js/progress.js` `SINCE`)
+- match results for `gungame`, capped a match; four numbers in each player's own record (`ggp ggw ggs ggb`); three boards, `gg_w`, `gg_k`, `gg_bt`. Same bindings and keys, no migration
+
 ## DEPLOYED 2026-12-28, 10:55 UTC: the 5-A-SIDE kit kept with the username (the owner said "Yes", 2026-12-28)
 
 What ran before was the repo's copy at 6d0da0046 byte for byte, and what runs now is this folder's `worker.js` byte for byte. Same bindings and keys, no migration, nobody on in the half hour before. Checked after: `/`, `/fr` (`a: 'kit'` answers, rubbish is refused), two boards, `/locks`, `/crashes`.

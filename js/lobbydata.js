@@ -32,6 +32,7 @@ window.LobbyData = {
     salad: ['Car football. Boost, jump, score.', 'Boost, jump, and stick a giant ball in their goal.'],
     prophunt: ['Hide as a keg, a bin, a gnome.', 'Turn into something boring and keep very still.'],
     snd: ['Plant or defuse THE BOMB.', 'One side plants it, the other side stops it.'],
+    gungame: ['Every kill: the next gun.', 'Every kill gives you the next gun. First to get through them all wins.'],
     eatoff: ['60 seconds. Eat everything.', 'Tap as fast as you can chew.'],
     sweep: ['90 seconds, one trolley.', 'Fill the trolley before the time runs out.'],
     bbq: ["Dodge Ian's healthy burgers.", 'Real burgers only. Watch the tongs.'],

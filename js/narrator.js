@@ -58,7 +58,7 @@ function update(dt) {
   if (d.boss) { const ph = d.boss.ph, p0 = ch('bph', ph); if (p0 != null && ph > p0 && !d.boss.over) narrator.line('boss.phase.' + ph); }
   if (d.imposter) { const im = d.imposter, p0 = ch('iph', im.phase); if (p0 !== im.phase) { if (im.phase === 'meeting') narrator.line('imposter.meeting'); else if (im.phase === 'eject') narrator.line('imposter.ejected'); } }
   if (d.prophunt) { const ph = d.prophunt.phase, p0 = ch('pph', ph); if (p0 !== ph) { if (ph === 'hide') narrator.line('prophunt.hide'); else if (ph === 'seek') narrator.line('prophunt.seek'); } }
-  if (d.snd) { const sd = d.snd, p0 = ch('sph', sd.phase); if (p0 !== sd.phase) { if (sd.phase === 'buy') narrator.line('snd.buy'); else if (sd.phase === 'live') narrator.line('snd.go'); }
+  if (d.snd) { const sd = d.snd, p0 = ch('sph', sd.phase); if (p0 !== sd.phase) { if (sd.phase === 'buy') { if (!sd.gg) narrator.line('snd.buy'); } else if (sd.phase === 'live') narrator.line('snd.go'); }
     const bs = sd.bomb && sd.bomb.st, b0 = ch('bomb', bs); if (b0 != null && b0 !== bs) { if (bs === 'planted') narrator.line('snd.planted'); else if (bs === 'defused') narrator.line('snd.defused'); } }
   if (d.date) { const dn = d.date, c = dn.catches || 0, c0 = ch('dc', c); if (c0 != null && c > c0 && Math.random() < 0.5) setTimeout(() => narrator.line('date.caught'), 1500); }
 }

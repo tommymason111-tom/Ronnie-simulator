@@ -25,8 +25,8 @@ The owner: "Name 50 ways to improve the game, group them and send them in a way 
 - [x] 36. ROCKET LEAGUE practice
 - [x] 38. ROCKET LEAGUE leaderboard: "Yes and save to the specific persons username/account too, do the same for 5 a side too" (built and tested here; the server update itself is asked about when it's ready)
 - [x] 40. Design your kit
-- [ ] 42. SEARCH & DESTROY: gun game
-- [ ] 43. SEARCH & DESTROY: winning kill replay
+- [x] 42. SEARCH & DESTROY: gun game
+- [x] 43. SEARCH & DESTROY: winning kill replay
 - [x] 44. BOSS FIGHT: be the boss
 
 Not ticked: 23. Walk-ins: "Which game are the walk ins for?" (answered; not to be built).

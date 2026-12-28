@@ -12,8 +12,8 @@ Where things are NOW, kept short by the chief-of-staff session (agents report to
 | Signal bars by names; rivalries | `claude/salad` | built; their counting still to be checked in real games of Prop Hunt, Imposter, 5-a-side, ROCKET LEAGUE and the eat-off |
 | BOSS FIGHT: be the boss | `claude/salad` | built and joined in |
 | Floppy falls | `claude/salad` | built and joined in; the shop and restaurant not run, nor two real phones |
-| Design your kit | `claude/salad` | built and joined in; shoulders being slimmed (`claude/kit`). Kept with the username: the server's half is up (2026-12-28, 10:55 UTC) |
-| SEARCH & DESTROY: winning kill replay, gun game | `claude/snd-gungame` | being built |
+| Design your kit | `claude/salad` | built and joined in; Kept with the username: the server's half is up (2026-12-28, 10:55 UTC) |
+| SEARCH & DESTROY: winning kill replay, gun game | `claude/salad` | built and joined in. GUN GAME's boards need a server update (written, **not deployed, ask first**): its numbers stay on each phone till then |
 | Update notes in a file of their own (98 KB less before the menu), these short pages, the release scripts | `claude/salad` | done, goes out with the next update |
 
 Trolley racing: `claude/trolleys`, being built (the last of the picks but the outfits). Splitting `js/main.js` (346 KB) waits till the running branches are in.

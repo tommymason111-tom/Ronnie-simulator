@@ -65,16 +65,18 @@ export const MODES = {
   prophunt:     { name: 'PROP HUNT', desc: 'Multiplayer hide and seek. Hiders turn into things, seekers find them.', time: 0, mp: true, hidden: true },
   // SEARCH AND DESTROY (the pub, Lidl, Lewis's; solo with bots or a room): see snd.js
   snd:          { name: 'SEARCH & DESTROY', desc: 'Two teams, one bomb. Pick a gun each round, plant or defuse the bomb.', time: 0, places: ['pub', 'shop', 'garden'] },
+  // GUN GAME (the same three, its second game; on your own with bots or a room): see gungame.js. The director's mode is 'snd' with gg on
+  gungame:      { name: 'GUN GAME', desc: 'Everybody for themselves. Every kill gives you the next gun: first through them all wins.', time: 0, places: ['pub', 'shop', 'garden'] },
 };
 // a mode id the director can start, its variants included (Run the Pub's nights 'runpub1' / 'runpub3', Free Roam's 'roam0'):
 // what a room's 'restart' / 'warm' name. (Checking MODES alone dropped the nights: a guest never got the host's QUIET NIGHT
 // or CUP FINAL, nor any PLAY AGAIN of one)
 // the recordings a game can't play: not fetched, nor kept decoded, till another starts (audio.js sfxOff)
-export const soundsOff = (id) => id === 'snd' || id === 'fives' || id === 'salad' ? ['food', 'power'] : [];
+export const soundsOff = (id) => id === 'snd' || id === 'gungame' || id === 'fives' || id === 'salad' ? ['food', 'power'] : [];
 export const isMode = (id) => typeof id === 'string' && Object.prototype.hasOwnProperty.call(MODES, id.replace(/^(runpub)[13]$/, '$1').replace(/^roam0$/, 'roam').replace(/^bossme$/, 'boss'));
 // which modes each place offers (also used by the start screen)
 export function modesFor(place) {
-  const only = { shop: ['sweep', 'snd', 'roam'], garden: ['bbq', 'boss', 'snd', 'roam'], restaurant: ['date', 'roam'], grid: ['roam'], cage: ['fives'], bowl: ['salad'] }[place];      // (boss: BOSS FIGHT)     // these places have one game each (and free roam)
+  const only = { shop: ['sweep', 'snd', 'gungame', 'roam'], garden: ['bbq', 'boss', 'snd', 'gungame', 'roam'], restaurant: ['date', 'roam'], grid: ['roam'], cage: ['fives'], bowl: ['salad'] }[place];      // (boss: BOSS FIGHT)     // these places have one game each (and free roam)
   if (only) return only;
   return Object.keys(MODES).filter(id => {
     const m = MODES[id];
@@ -211,7 +213,7 @@ export class Director {
   }
 
   get cast() { return this.g.cast; }
-  get fullMode() { return this.bossMe && this.mode === 'boss' ? 'bossme' : this.noNpc && this.mode === 'roam' ? 'roam0' : this.mode === 'runpub' && this.rpDiff && this.rpDiff !== 2 ? 'runpub' + this.rpDiff : this.mode; }     // (what the host tells everyone: 'roam0' isn't 'roam')
+  get fullMode() { return this.bossMe && this.mode === 'boss' ? 'bossme' : this.noNpc && this.mode === 'roam' ? 'roam0' : this.mode === 'runpub' && this.rpDiff && this.rpDiff !== 2 ? 'runpub' + this.rpDiff : this.gg && this.mode === 'snd' ? 'gungame' : this.mode; }     // (what the host tells everyone: 'roam0' isn't 'roam')
 
   // ------------------------------------------------------------------ starting / ending
   start(id) {
@@ -219,7 +221,7 @@ export class Director {
     if (/^runpub\d$/.test(id)) { this.rpDiff = +id.slice(6); id = 'runpub'; } else if (id === 'runpub') this.rpDiff = 2;      // (Run the Pub: a quiet night, a Friday, the cup final)          // (Free Roam, just you: nobody else about)
     this.bossMe = id === 'bossme' && !(this.mp && this.mp.net && this.mp.net.connected); if (id === 'bossme') id = 'boss';      // (BE THE BOSS on your own: beboss.js. In a room it's the host's options that say)
     const g = this.g, m = MODES[id];
-    if (!m) return; sfxOff(...soundsOff(id));
+    if (!m) return; sfxOff(...soundsOff(id)); this.gg = id === 'gungame'; if (this.gg) id = 'snd';      // (GUN GAME: Search & Destroy's guns, maps and referee, by its own rules: gungame.js)
     if (id === 'bulkoffr') this.rankedWire();
     this.rkLive = null; this.lastAte = null;
     resetAwards(); this.awardsFor = null; this.awardShown = null; this.awardsStamped = false;      // (the end-of-game awards count this game only)
@@ -1202,7 +1204,7 @@ export class Director {
   // with more in): the boss fight's damage and result, everything else a game played
   statsEnd() {
     const mp = this.mp, net = mp && mp.on && mp.host && mp.net, sm = statMode(this.fullMode || this.mode);
-    if (!net || !sm || ['snd', 'imposter', 'prophunt', 'eatoff'].includes(sm)) return;
+    if (!net || !sm || ['snd', 'gungame', 'imposter', 'prophunt', 'eatoff'].includes(sm)) return;
     const ids = [net.id, ...(net.players ? net.players.keys() : [])];
     if (sm === 'boss') { const B = this.boss; if (!B) return; const won = !!(B.result && B.result.won);
       reportGame(net, 'boss', ids.map(id => ({ id, w: won !== (String(id) === B.be.bp) ? 1 : 0, dmg: id === net.id ? (B.stats && B.stats.dmg) || 0 : ((B.players && B.players.get(id)) || {}).dmg || 0 }))); return; }

@@ -37,7 +37,7 @@ export default async function () {
       on: (document.querySelector('.mp-th.on') || {}).dataset.id, games: [...document.querySelectorAll('.mp-games li')].map(l => l.textContent), glab: document.querySelector('.mp-games .glab').textContent }));
     let m = await map();
     C.ok(m.cur === 'pub' && /THE OYSTERFLEET\s*MAP 1 OF 5/.test(m.sign) && m.ths === 5 && m.on === 'pub', `the map picker's sign and strip: ${JSON.stringify(m)}`);
-    C.ok(m.games.length === 5 && /^5 GAMES AT THE OYSTERFLEET$/.test(m.glab) && m.games.every(g => /\d–\d+$/.test(g)) && m.games.some(g => /RUN THE PUB/.test(g)), `the map's games menu (with players): ${JSON.stringify(m)}`);
+    C.ok(m.games.length === 6 && /^6 GAMES AT THE OYSTERFLEET$/.test(m.glab) && m.games.some(g => /^GUN GAME/.test(g)) && !m.games.some(g => /SEARCH/.test(g)) && m.games.every(g => /\d–\d+$/.test(g)) && m.games.some(g => /RUN THE PUB/.test(g)), `the map's games menu (with players): ${JSON.stringify(m)}`);
     await p.evaluate(() => document.querySelector('.mp-ar[data-d="1"]').click()); await sleep(500);
     m = await map(); C.ok(m.cur === 'garden' && /MAP 2 OF 5/.test(m.sign) && m.on === 'garden' && m.games.some(g => /BARBECUE/.test(g)), `the › arrow didn't step the map: ${JSON.stringify(m)}`);
     // the next map peeks in on the right behind the frame (small, faded), the last one on the left; none at the ends; clear of the sign, strip and text

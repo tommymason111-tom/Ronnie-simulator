@@ -407,6 +407,25 @@ function sdBomb(g, x, y, k = 1, t = 0) {      // THE BOMB: a round black cartoon
 function sdGunReal(g, x, y, w, kd) { const k = w / 200, long = !/PISTOL|BURST|REVOLVER/.test(kd); g.save(); g.translate(x - w / 2, y - 22 * k); g.scale(k, k);
   g.fillStyle = '#34373c'; rr(g, long ? 50 : 70, 10, long ? 90 : 100, 24, 4); g.fill(); g.fillStyle = '#26282c'; rr(g, long ? 0 : 20, 16, long ? 60 : 56, 9, 3); g.fill();
   g.fillStyle = '#1b1c1f'; rr(g, long ? 120 : 140, 28, 18, 34, 4); g.fill(); if (long) { rr(g, 140, 12, 58, 18, 4); g.fill(); rr(g, 92, 32, 16, 30, 3); g.fill(); } g.restore(); }
+// GUN GAME (gungame.js): the ping pong bat (r: its blade), and its two pages
+function ggBat(g, x, y, r, a = 0) {
+  g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = '#b98a52'; rr(g, -r * 0.2, r * 0.7, r * 0.4, r * 1.05, r * 0.12); g.fill(); g.strokeStyle = '#1a1416'; g.lineWidth = Math.max(1, r * 0.09); g.stroke();
+  g.fillStyle = '#d8402a'; g.beginPath(); g.ellipse(0, 0, r * 0.92, r, 0, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#b98a52'; g.beginPath(); g.moveTo(-r * 0.62, r * 0.74); g.quadraticCurveTo(0, r * 0.4, r * 0.62, r * 0.74); g.quadraticCurveTo(0, r * 1.22, -r * 0.62, r * 0.74); g.fill(); g.stroke();
+  g.strokeStyle = 'rgba(255,255,255,0.4)'; g.lineWidth = r * 0.12; g.lineCap = 'round'; g.beginPath(); g.arc(0, 0, r * 0.66, 3.6, 4.5); g.stroke(); g.restore();
+}
+function gunGamePic(g, W, H, page, device) {
+  if (page === 'ladder') {      // the guns in the order you get them, up the stairs, the bat at the top
+    bg(g, W, H, '#22358a', '#0b1236'); const A = ['RIFLE', 'SMG', 'MINIGUN', 'SHOTGUN', 'LAUNCHER', 'PISTOL', 'SNIPER'], n = A.length, sw = W / (n + 1.35);
+    for (let i = 0; i <= n; i++) { const x = 10 + i * sw, w = i === n ? W - x - 10 : sw - 6, y = H - 58 - i * 27; g.fillStyle = i < 3 ? '#f0b440' : i === 3 ? '#fff3d6' : 'rgba(255,255,255,0.13)'; rr(g, x, y, w, H - 14 - y, 8); g.fill(); g.fillStyle = i <= 3 ? '#1b1433' : 'rgba(255,255,255,0.6)'; g.font = `900 17px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(i === n ? '14' : String(i < 4 ? i + 1 : i * 2), x + w / 2, H - 32);
+      if (i < n) { g.fillStyle = 'rgba(255,243,214,0.92)'; g.beginPath(); g.ellipse(x + w / 2, y - 17, w * 0.52, 15, 0, 0, 7); g.fill(); sdGunReal(g, x + w / 2, y - 15, sw * 0.9, A[i]); } else ggBat(g, x + w / 2, y - 44, 26, 0.3); }
+    label(g, 'EVERY KILL: UP ONE', W * 0.3, 40, { size: 20, border: '#f0b440' }); label(g, 'LAST GUN', W - 74, 34, { size: 13, border: '#ff5a3d' }); return;
+  }
+  // 'bat': right up close, the bat round, and a gun dropped
+  floorScene(g, W, H, '#3a2a14', '#24180a'); const fy = H * 0.9, a = fig(g, W * 0.36, fy, H * 0.68, { shirt: '#2e7d32', hair: '#c8a050', ra: 2.0, la: 0.35, dir: 1, mouth: 'open' }), hx = a && a.r ? a.r[0] : W * 0.46, hy = a && a.r ? a.r[1] : H * 0.4;
+  g.save(); g.translate(W * 0.63, fy); g.rotate(0.16); g.translate(-W * 0.63, -fy); fig(g, W * 0.63, fy, H * 0.68, { shirt: '#ff9800', hair: '#1a1a1a', ra: 2.5, la: 2.5, dir: -1, mouth: 'open' }); g.restore();
+  ggBat(g, hx + 16, hy - 26, 27, 0.5); g.strokeStyle = '#ffd400'; g.lineWidth = 5; g.lineCap = 'round'; for (let i = 0; i < 6; i++) { const q = -1.5 + i * 0.5, x = hx + 40, y = hy - 32; g.beginPath(); g.moveTo(x + Math.cos(q) * 16, y + Math.sin(q) * 16); g.lineTo(x + Math.cos(q) * 32, y + Math.sin(q) * 32); g.stroke(); }
+  g.save(); g.translate(W * 0.86, H * 0.62); g.rotate(0.5); sdGunReal(g, 0, 0, 96, 'RIFLE'); g.restore(); label(g, 'DROPS A GUN', W * 0.84, H * 0.78, { size: 14, border: '#ff5a3d' }); label(g, device === 'pc' ? 'E: BAT' : device === 'vr' ? 'B: BAT' : 'TAP BAT', W * 0.17, 38, { size: 18, border: '#f0b440' });
+}
 function searchDestroy(g, W, H, page, device) {
   const fy = H * 0.74, pc = device === 'pc', vr = device === 'vr';
   const gun = (id, x, y, w, kd) => sdGunReal(g, x, y, w, kd);
@@ -1150,9 +1169,9 @@ const NEW_MODE_ART = {
       for (let y = Math.floor(V.y0 / 10) * 10, r = 0; y < 120; y += 10, r++) for (let x = Math.floor(V.x0 / 24) * 24 + (r % 2) * 12; x < V.x1; x += 24) { g.fillStyle = (x * 7 + y * 3) % 5 === 0 ? '#6e4e44' : '#644238'; g.fillRect(x + 1, y + 1, 22, 8); }
       const fl = g.createLinearGradient(0, 120, 0, V.y1); fl.addColorStop(0, '#5a5a5e'); fl.addColorStop(1, '#2e2e34'); g.fillStyle = fl; g.fillRect(V.x0, 120, V.w, V.y1 - 120);
       g.strokeStyle = 'rgba(0,0,0,0.25)'; g.lineWidth = 1; for (let x = Math.floor(V.x0 / 40) * 40; x < V.x1; x += 40) { g.beginPath(); g.moveTo(x, 120); g.lineTo(x + (x - 160) * 0.6, V.y1); g.stroke(); }
-      // site A painted on the floor
-      g.save(); g.translate(150, 172); g.scale(1, 0.32); for (let i = 0; i < 24; i++) { g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 60, i / 24 * TAU, (i + 1) / 24 * TAU); g.closePath(); g.fillStyle = i % 2 ? '#111' : '#ffd400'; g.fill(); } g.beginPath(); g.arc(0, 0, 52, 0, TAU); g.fillStyle = 'rgba(200,20,20,0.7)'; g.fill(); g.restore();
-      g.fillStyle = 'rgba(255,255,255,0.85)'; g.font = `900 13px ${F}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('A', 196, 172);
+      // site A painted on the floor (GUN GAME hasn't one)
+      if (v !== 'gungame') { g.save(); g.translate(150, 172); g.scale(1, 0.32); for (let i = 0; i < 24; i++) { g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 60, i / 24 * TAU, (i + 1) / 24 * TAU); g.closePath(); g.fillStyle = i % 2 ? '#111' : '#ffd400'; g.fill(); } g.beginPath(); g.arc(0, 0, 52, 0, TAU); g.fillStyle = 'rgba(200,20,20,0.7)'; g.fill(); g.restore();
+      g.fillStyle = 'rgba(255,255,255,0.85)'; g.font = `900 13px ${F}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('A', 196, 172); }
       // crates and a barrel
       for (const [x, y, s] of [[262, 150, 40], [282, 112, 30]]) { g.fillStyle = '#8a5a2a'; g.fillRect(x, y, s, s); g.strokeStyle = '#5a3a1a'; g.lineWidth = 3; g.strokeRect(x + 1.5, y + 1.5, s - 3, s - 3); g.beginPath(); g.moveTo(x, y); g.lineTo(x + s, y + s); g.stroke(); }
       g.fillStyle = '#2e5aa0'; rr(g, 10, 116, 28, 40, 4); g.fill(); g.fillStyle = '#1e3a70'; g.fillRect(10, 124, 28, 3); g.fillRect(10, 144, 28, 3);
@@ -1160,7 +1179,7 @@ const NEW_MODE_ART = {
       g.fillStyle = '#7a7e86'; g.fillRect(196, 44, 58, 76); g.fillStyle = 'rgba(0,0,0,0.18)'; for (let y = 47; y < 120; y += 4) g.fillRect(196, y, 58, 1); g.fillStyle = '#4a4e56'; g.fillRect(192, 40, 66, 5); g.fillRect(222, 112, 6, 3);
       g.strokeStyle = '#6a6e76'; g.lineWidth = 3; g.beginPath(); g.moveTo(V.x0, 14); g.lineTo(186, 14); g.lineTo(186, 120); g.stroke(); g.lineWidth = 2; g.strokeStyle = '#8a5a3a'; g.beginPath(); g.moveTo(V.x0, 22); g.lineTo(V.x1, 22); g.stroke();
       g.fillStyle = '#2a2a30'; g.fillRect(86, 28, 30, 16); g.fillStyle = 'rgba(255,230,160,0.55)'; g.fillRect(88, 30, 26, 12); g.fillStyle = '#2a2a30'; g.fillRect(100, 30, 2, 12);
-      g.save(); g.translate(60, 70); g.rotate(-0.06); g.fillStyle = 'rgba(255,212,0,0.85)'; g.font = `900 22px ${F}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('A', 0, 0); g.fillRect(14, -2, 20, 4); g.beginPath(); g.moveTo(40, 0); g.lineTo(32, -7); g.lineTo(32, 7); g.fill(); g.restore();
+      if (v !== 'gungame') { g.save(); g.translate(60, 70); g.rotate(-0.06); g.fillStyle = 'rgba(255,212,0,0.85)'; g.font = `900 22px ${F}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('A', 0, 0); g.fillRect(14, -2, 20, 4); g.beginPath(); g.moveTo(40, 0); g.lineTo(32, -7); g.lineTo(32, 7); g.fill(); g.restore(); }
       for (let x = Math.floor(V.x0 / 12) * 12; x < V.x1; x += 12) { g.fillStyle = (Math.abs(x) / 12) % 2 ? '#1a1a1a' : '#e0b000'; g.beginPath(); g.moveTo(x, 120); g.lineTo(x + 12, 120); g.lineTo(x + 8, 125); g.lineTo(x - 4, 125); g.fill(); }
       g.fillStyle = '#c62828'; rr(g, 52, 96, 8, 20, 3); g.fill(); g.fillStyle = '#222'; g.fillRect(53, 92, 6, 5);
     },
@@ -1168,6 +1187,12 @@ const NEW_MODE_ART = {
       // the swinging bulb
       const a = sn(t, 1.4, 0.22), bx = 150 + Math.sin(a) * 40, by = Math.cos(a) * 40; g.strokeStyle = '#222'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(150, V.y0); g.lineTo(150, 0); g.lineTo(bx, by); g.stroke();
       const cone = g.createRadialGradient(bx, by, 2, bx, by + 90, 110); cone.addColorStop(0, 'rgba(255,230,160,0.35)'); cone.addColorStop(1, 'rgba(255,230,160,0)'); g.fillStyle = cone; g.beginPath(); g.moveTo(bx, by); g.lineTo(bx - 80, V.y1); g.lineTo(bx + 80, V.y1); g.fill(); g.fillStyle = '#ffecaa'; g.beginPath(); g.arc(bx, by + 4, 4, 0, TAU); g.fill();
+      // GUN GAME: Alfie, down to the ping pong bat, after somebody who's still got a gun; the ladder, nearly done
+      if (v === 'gungame') {
+        const x = 96 + sn(t, 0.9, 14), al = side(g, LOOK.alfie, x, 190, sz(LOOK.alfie, 190), { dir: 1, run: 1, w: t * 9, arms: [[2.3 + sn(t, 7, 0.35), 0.25], [-0.4, 0.8]], mouth: 'open', brows: 1 }); ggBat(g, al.n[0] + 3, al.n[1] - 9, 11, 0.4 + sn(t, 7, 0.35));
+        const ex = 214 + sn(t, 0.9, 20, 1), et = side(g, LOOK.ethan, ex, 190, sz(LOOK.ethan, 190), { dir: 1, run: 1, w: t * 9.5 + 1, look: -1, arms: [[1.3, 0.2], [1.1, 0.4]], mouth: 'open' }); g.save(); g.translate(et.n[0], et.n[1]); g.fillStyle = '#2a2e36'; rr(g, -8, -6, 34, 7, 2); g.fill(); g.fillStyle = '#15171c'; g.fillRect(-14, -5, 8, 10); g.fillRect(4, 0, 5, 9); g.fillRect(26, -5, 8, 3); g.restore();
+        const n = 14, w = 13, at = 11 + Math.floor(t / 1.6) % 3; for (let i = 0; i < n; i++) { g.fillStyle = i < at ? '#f0b440' : i === at ? '#fff3d6' : 'rgba(6,10,34,0.75)'; rr(g, 160 - n * w / 2 + i * w + 1, 27, w - 2, 7, 3); g.fill(); } pill(g, at === 13 ? 'LAST GUN' : `GUN ${at + 1} OF 14`, 160, 14, 12); return;
+      }
       // the attacker (red team), knelt, planting: a plain bomb with a timer
       const kn = side(g, LOOK.alfie, 128, 182, sz(LOOK.alfie, 182), { dir: 1, legs: [[1.45, 1.45], [0.05, 1.6]], lean: 0.35, arms: [[1.0, 0.5 + sn(t, 10, 0.15)], [0.8, 0.7]], mouth: 'flat', brows: 1 });
       { const r = kn.hr || 9; g.fillStyle = '#d32f2f'; g.fillRect(kn.head[0] - r * 0.8, kn.head[1] - r * 0.3, r * 1.5, r * 0.2); }      // (red team headband)
@@ -2140,6 +2165,7 @@ function drawPic(cv, pic, ctx) {
   else if (kind === 'date') { if (arg === 'films') dateFilms(g, W, H); else if (arg === 'busted') dateBusted(g, W, H); else dateTable(g, W, H); }
   else if (kind === 'clock') clock(g, W, H, arg === '2');
   else if (kind === 'ph') propHunt(g, W, H, arg);
+  else if (kind === 'gg') gunGamePic(g, W, H, arg, ctx.device);
   else if (kind === 'sd') searchDestroy(g, W, H, arg, ctx.device);
   else if (kind === 'boss') bossPic(g, W, H, arg);
   else if (kind === 'fv') fivesPic(g, W, H, arg, ctx.device); else if (kind === 'sb') saladPic(g, W, H, arg, ctx.device);
