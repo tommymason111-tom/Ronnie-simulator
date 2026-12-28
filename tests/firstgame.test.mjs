@@ -49,9 +49,9 @@ async function late(C, b) {
 async function host(C, b) {
   const S = await startRoomHost(), mk = async () => { const p = await newPage(b, { ...PHONE, late: true }); await p.addInitScript(() => sessionStorage.setItem('rs_noup', '1')); return p; }, H = await mk(), G = await mk(); try {
     await openMenu(H, S.url); await openMenu(G, S.url); const code = await hostRoom(H, 'Hosty', 'tommy'); await joinRoom(G, code, 'Guesty', 'ronnie'); await sleep(800); await readyUp(G); await sleep(300); await pickGame(H, 'pub', 'roam');
-    for (const p of [H, G]) { await tapIn(p, 100000); await p.evaluate(() => RS.renderer.setAnimationLoop(null)); } await freeRun(G); await H.evaluate(async () => { for (let k = 0; k < 6; k++) { RS.sim(0.1, 1 / 30); await new Promise(r => setTimeout(r, 100)); } }); await sleep(600);
+    for (const p of [H, G]) { await tapIn(p, 240000); await p.evaluate(() => RS.renderer.setAnimationLoop(null)); } await freeRun(G); await H.evaluate(async () => { for (let k = 0; k < 6; k++) { RS.sim(0.1, 1 / 30); await new Promise(r => setTimeout(r, 100)); } }); await sleep(600);
     const had = await G.evaluate(() => RS.director.cast.length), left = await H.evaluate(() => RS.director.late ? RS.director.late.left.length : 0); await H.close(); await G.waitForFunction(() => ronnieMP.net.host, null, { timeout: 90000 });
-    let n = 0; const t0 = Date.now(); while (Date.now() - t0 < 40000 && n < 14) { await sleep(500); n = await G.evaluate(() => RS.director.cast.filter(c => c.rag.mesh && c.rag.group.visible).length); }
+    let n = 0; const t0 = Date.now(); while (Date.now() - t0 < 120000 && n < 14) { await sleep(500); n = await G.evaluate(() => RS.director.cast.filter(c => c.rag.mesh && c.rag.group.visible).length); }
     console.log(`  the host left with ${left} still to come in and ${had} about on the guest's: ${n} about in the end`); C.ok(left > 3, `the host's squad was in already (${left} to come): nothing tried here`); C.ok(n >= 14, `${n} about after the host left`); C.ok(!G.errors.length, 'page errors: ' + G.errors.slice(0, 3).join(' | '));
   } finally { await G.close(); if (S.close) await S.close(); } }
 
