@@ -358,3 +358,4 @@
 - 2026-12-28 (owner: "Yes 5 to 8 can be done please"): to use less: helpers that load only the tools they need (`.claude/agents/`), a short page for each mode (`docs/modes/`), ONE BIGGER UPDATE A DAY with one set of checks, and the biggest code files split. Also started: cheaper models for simple jobs, fewer screenshots.
 - 2026-12-28 (owner): outfits: "8 ideas per person I mean not the same for everyone, but add these 40 after in a separate tab".
 - 2026-12-28 (owner): "Yes" to the one server update for ROCKET LEAGUE's boards and matches on your own (deployed 05:16 UTC). Any other server change: ask again.
+- 2026-12-28 (owner): "Yes" to the one server update that keeps the 5-a-side kit with the username (deployed 10:55 UTC). Any other server change: ask again.

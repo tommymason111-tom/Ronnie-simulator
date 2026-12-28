@@ -69,7 +69,7 @@ while the game is open (online = heard from in the last 45s). Only friends see y
 online, once per 30s each; someone you blocked can't find, ask or invite you; every address and player is rate-limited and bodies
 are capped (1.5KB, 4KB for the trophies, 30KB for a photo). Tests: `tests/friends.test.mjs`, `tests/username.test.mjs`.
 
-**The 5-A-SIDE kit (in the code, NOT deployed yet):** `{ a: 'kit', kit?, at? }` keeps your team's kit with your username: seven small values, checked, the newest change kept and
+**The 5-A-SIDE kit (deployed 2026-12-28, 10:55 UTC):** `{ a: 'kit', kit?, at? }` keeps your team's kit with your username: seven small values, checked, the newest change kept and
 sent back, 60 an hour. The heartbeat says `kit: 1`; until it does the game keeps the kit on the phone only and never asks (`js/fives/teamkit.js` `sync`). Tests: `tests/friends.test.mjs`.
 
 ## Mode locks (`/locks`)
@@ -109,6 +109,12 @@ is the one in the room) and they have a username; 45 s apart on each device and 
 (ties share it); `stats` gives anyone's page (by `id` or `u`, yours with neither); 40 a minute per player. No streaks, no
 rewards (the owner). The game only sends when the room's welcome has `stats: 1`, so nothing is sent before this is live,
 and the PLAYER STATS page says "not switched on yet". Tested locally: `tests/stats.test.mjs` (and the room-server tests).
+
+## DEPLOYED 2026-12-28, 10:55 UTC: the 5-A-SIDE kit kept with the username (the owner said "Yes", 2026-12-28)
+
+What ran before was the repo's copy at 6d0da0046 byte for byte, and what runs now is this folder's `worker.js` byte for byte. Same bindings and keys, no migration, nobody on in the half hour before. Checked after: `/`, `/fr` (`a: 'kit'` answers, rubbish is refused), two boards, `/locks`, `/crashes`.
+One new request, `/fr` `{a: 'kit', kit?, at?}` (60 an hour a player; the newest change is kept, in the player's own record), and the heartbeat says `kit: 1`. Older games ask for neither.
+**Rollback:** the same upload with `git show 6d0da0046:server/worker.js`.
 
 ## DEPLOYED 2026-12-28, 05:16 UTC: ROCKET LEAGUE's numbers and boards, and matches played on your own (the owner said "Yes", 2026-12-28)
 
