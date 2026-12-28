@@ -41,7 +41,7 @@ import { SQUAD } from './squad.js';
 import { modelFor } from './rig.js';
 import { buildGarden } from './levels/garden.js';
 import { buildPlan, MapView } from './minimap.js';
-import { late, breath, hurry, nobodyFirst, goFirst, isIn, after } from './breath.js';
+import { late, breath, hurry, behind, nobodyFirst, goFirst, isIn, after } from './breath.js';
 import { takeOn, letOff } from './crew.js';
 import { haveReady, putUp, isReady } from './readymade.js';
 import { UNWANTED } from './levels/standin.js';
@@ -212,14 +212,14 @@ const UPS = window.__upStats = { n: 0, done: 0, off: 0, ms: 0, rest: '', bad: ne
 try { if (sessionStorage.getItem('rs_upping')) { sessionStorage.removeItem('rs_upping'); sessionStorage.setItem('rs_noup', '1'); } } catch (e) {}
 document.addEventListener('pointerdown', () => { if (UPS.rest && !/memory/.test(UPS.rest)) UPS.rest = ''; }, { capture: true, passive: true });
 function upTick() {
-  const C = window.MenuCore, p = C && C.pick && !GAME.busy && !C.going() && !C.gone() && C.pick(); if (!p || !p.place) return; if (UP && UP.place !== p.place) UP.stop();
+  const C = window.MenuCore, p = C && C.pick && !GAME.busy && !C.going() && !C.gone() && C.pick(); if (!p || !p.place || document.querySelector('#loadscreen.on')) return; if (UP && UP.place !== p.place) UP.stop();      // (behind the loading screen and no game going: the phone closed one, and it's on its way back in. Nothing else gets in the way of that)
   if (p.place !== upSaw) { upSaw = p.place; upN = 0; return; } if (++upN < 2 || UP || UPS.rest || UPS.bad.has(p.place) || document.hidden || p.mode === 'fives' || p.mode === 'salad' || !KEEPS.has(p.place) || !isReady(p.place) || KEPT && KEPT.place === p.place || !canKeep() || !inAlready(p.place)) return;
   if (!heapNow() && MEMNET.games && !MEMNET.places.has(p.place)) return; try { if (sessionStorage.getItem('rs_noup')) return; } catch (e) {}
   const R = haveReady(p.place, true); if (R && R.whole) upAhead(p.place).catch(e => console.warn('ahead', e));
 }
 async function upAhead(place) {
   let end = null, W = null, cam = null; const up = UP = { place, off: false, wanted: false, done: new Promise(r => { end = r; }), stop() { up.off = true; if (cam) warmGone(W.scene, cam); }, want() { up.wanted = true; if (cam) warmGone(W.scene, cam); } }, off = () => up.off || document.hidden, enough = () => off() || up.wanted, t0 = performance.now(), step = window.__crashStep, mark = (k) => performance.mark('up: ' + k); mark('begun');
-  UPS.n++; try { sessionStorage.setItem('rs_upping', place); } catch (e) {}
+  UPS.n++; behind(true); try { sessionStorage.setItem('rs_upping', place); } catch (e) {}
   try {
     if (KEPT) dropPlace('somewhere else picked'); await GAME.clear; if (enough()) return; window.__crashStep = 'lobby: putting up the ' + place;
     if (!renderer) renderer = makeRenderer(); asNew(); renderer.domElement.style.display = 'none'; if (quality.PHONE) await squeezePics(renderer, newPictures().map(t => [[t], 'level']), () => !enough()); if (enough()) return; mark('its models\' pictures');
@@ -232,7 +232,7 @@ async function upAhead(place) {
     mark('food');
     if (!enough()) await warmFirst(renderer, scene, cam); mark('shaders'); if (!enough()) UPS.done++;
   } catch (e) { if (!off()) { console.warn('the ' + place + ' put up ahead', e); UPS.bad.add(place); } up.off = true; }      // (one that can't be: not asked for over and over)
-  finally { if (cam) warmGone(W.scene, cam); UPS.ms = performance.now() - t0; if (off()) UPS.off++; if (W) { keepPlace(W); if (off()) dropPlace('not wanted any more'); } if (window.__crashStep === 'lobby: putting up the ' + place) window.__crashStep = step; try { sessionStorage.removeItem('rs_upping'); } catch (e) {} UP = null; end(); }
+  finally { behind(false); if (cam) warmGone(W.scene, cam); UPS.ms = performance.now() - t0; if (off()) UPS.off++; if (W) { keepPlace(W); if (off()) dropPlace('not wanted any more'); } if (window.__crashStep === 'lobby: putting up the ' + place) window.__crashStep = step; try { sessionStorage.removeItem('rs_upping'); } catch (e) {} UP = null; end(); }
 }
 // (how a place is now, with nobody in it yet: how it's put back)
 async function noted(W) { W.P = noteMade(W.scene, W.room); W.rts = new Set([...renderer.__rtUsed].filter(rt => !W.rts0.has(rt))); if (!W.top) W.top = idsNow(); if (late()) await breath(); }
@@ -249,6 +249,7 @@ function letPlaceGo(W, more, rts, only = false) {
 function takeApart(roots) { const all = []; for (const r of roots) if (r && r.traverse) r.traverse(x => all.push(x)); for (const x of all) x.removeFromParent(); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { awayAt = performance.now(); setTimeout(() => { if (document.hidden && KEPT && performance.now() - awayAt > 29000) dropPlace('away'); }, 30000); } else if (KEPT && awayAt && performance.now() - awayAt > 30000) dropPlace('away'); });
 async function runGame(SEL) {
+const got = (k) => performance.mark('run: ' + k);      // (how far a load had got, for a test or a trace that finds it slow)
 if (UP) { if (UP.place === SEL.place && SEL.mode !== 'fives' && SEL.mode !== 'salad') UP.want(); else UP.stop(); await UP.done; }      // (being put up already: it's finished off, or stopped)
 const kept = takePlace(SEL), saved = !kept && readyFor(SEL) ? haveReady(SEL.place) : null;
 nobodyFirst();      // (the title's Ronnie, half made: nothing of the game's waits for him, breath.js)
@@ -274,14 +275,14 @@ let firstFood = null; const theirs = goFirst('this game', 20000), quiet = goFirs
   // while it builds; in the headset the page's frames are paused, so don't wait long for one)
   if (GAME.n > 1) { window.__crashStep = 'loading: clearing up'; window.__crashBeat && window.__crashBeat(); }
   const crew = kept || saved ? null : takeOn();      // (the workers for the level's sums, ready by the time they're wanted: crew.js. Not for a place that's saved ready made: they've been done)
-  await GAME.clear; window.__sweptIn = kept ? 0 : await sweepUp(); await crew;      // (the last game's: gone before this one's made. With the place kept there's only its people and food to go, and nothing big to make: they go in the gaps)
+  got('models'); await GAME.clear; window.__sweptIn = kept ? 0 : await sweepUp(); await crew;      // (the last game's: gone before this one's made. With the place kept there's only its people and food to go, and nothing big to make: they go in the gaps)
   if (window.__ls) { window.__ls('place'); await new Promise(r => { let d = false; const go = () => { if (!d) { d = true; r(); } }; requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 60); }); } }
 
 // ---------------- renderer / scene ----------------
 // (a device or browser that can't do 3D at all: say so on the loading screen, instead of LOADING for ever)
 if (!renderer) renderer = makeRenderer();      // (made the first time a game starts, then kept for every game after: makeRenderer, after runGame)
 asNew(); renderer.domElement.style.display = '';
-if (quality.PHONE) await squeezeFolk(renderer, folkPictures());      // (everybody's skin and surface detail, a quarter of the size on the chip and their spare copies gone, before the place is built on top: astc.js. A computer keeps its big ones)
+got('cleared'); if (quality.PHONE) await squeezeFolk(renderer, folkPictures()); got('people\'s pictures');      // (everybody's skin and surface detail, a quarter of the size on the chip and their spare copies gone, before the place is built on top: astc.js. A computer keeps its big ones)
 goFirst('the place', 60000);      // (whoever's file comes from here on is unpacked when it's made: ragdoll.js)
 if (quality.PHONE) FOLK.small = () => squeezeFolk(renderer, folkPictures());      // (and made small as they come, till this game ends)
 let picMs = performance.now(); if (quality.PHONE && NEW_ITEMS) await squeezePics(renderer, newPictures().map(t => [[t], 'level'])); picMs = performance.now() - picMs;      // (and the new objects' pictures: newitems.js)
@@ -294,7 +295,7 @@ camera.position.set(0, 1.6, 0);
 // that leans on what's made further down
 const heldNet = window.ronnieMP && window.ronnieMP.net; if (heldNet) heldNet.hold();
 // THE PLACE: the one the last game here was played in, as it was made (keepPlace), or made now (makePlace)
-const W = kept || await makePlace(SEL.place), { scene, room, tvShows, weather, learnShader, levelMeshes } = W; if (kept) markGame();
+got('things\' pictures'); const W = kept || await makePlace(SEL.place), { scene, room, tvShows, weather, learnShader, levelMeshes } = W; if (kept) markGame();
 FLOOR.at = room.floorAt || null;
 renderer.shadowMap.enabled = !!room.shadows; if (room.shadows) renderer.shadowMap.type = THREE.PCFSoftShadowMap;      // sunny places get real sun shadows
 const photos = () => room.familyPhotos && !W.photos && setTimeout(() => import('./portraits.js').then(m => m.paintPhotos(renderer, room.familyPhotos)).then(() => { W.photos = true; }).catch(e => console.warn('photos', e)), 400);   // family photos from the models
@@ -306,7 +307,7 @@ if (window.__onMade) window.__onMade(scene, room);      // (the place is made, a
 weather.begin();      // (the clock and the sky, and the pause menu's page: weather.js)
 room.camera = camera;              // (the level's light pool follows whoever's looking)
 if (late()) await breath();
-const player = new Player(renderer, scene, camera); if (late()) await breath();
+got('place'); const player = new Player(renderer, scene, camera); if (late()) await breath();
 fpArms.attach(camera, renderer, scene);
 player.rig.position.set(room.start.x, 0, room.start.z);
 player.rig.rotation.y = room.start.yaw;
@@ -362,7 +363,7 @@ let time = 0;
 items.viewer = player.head;   // (food outlines show near you)
 items.avoid = () => { const out = [player.head]; try { for (const p of net.players.values()) if (p.pose && p.pose.h) out.push({ x: p.pose.h[0], z: p.pose.h[2] }); } catch (e) {} return out; };   // (net isn't set up yet while the first food goes out)
 // starting food: one of each on the snack station, more around the room
-if (firstFood) { await Promise.race([firstFood, new Promise(r => setTimeout(r, 15000))]); if (quality.PHONE && picMs < 3800) await squeezePics(renderer, newPictures().map(t => [[t], 'level']), undefined, 4000 - picMs); }      // (the food's own models, asked for after the place's: here before any of it's put out, their pictures made small like the rest, in what's left of the same four seconds)
+got('player'); if (firstFood) { await Promise.race([firstFood, new Promise(r => setTimeout(r, 15000))]); if (quality.PHONE && picMs < 3800) await squeezePics(renderer, newPictures().map(t => [[t], 'level']), undefined, 4000 - picMs); }      // (the food's own models, asked for after the place's: here before any of it's put out, their pictures made small like the rest, in what's left of the same four seconds)
 if (fivesIn) await fivesIn; else await foodsReady(foodFor(room));      // (their shapes first, a food at a time)
 if (!fivesOn) for (const t of room.startFood || []) { if (late()) await breath(); items.spawn(t, items.freeSpawn()); }
 // special things placed by the level (the poop in the Oysterfleet toilet)
@@ -395,8 +396,8 @@ else {
 }
 
 // everybody it can't start without, and whoever's come while the place was made (latecomers.js folkIn); then the voices, once this game's people have the line no longer
-isIn('the place'); await folkIn(folk, Math.max(performance.now() + 6000, t0Folk + 40000)); if (folk.some || (fivesOn && !saladOn)) folkIn({ now: folk.now, then: folk.then, some: fivesOn ? 10 : 99 }, performance.now() + 60000).then(quiet); else quiet();
-if (late()) await breath();      // (the last turn: from here to the end of runGame in one go)
+got('food'); isIn('the place'); await folkIn(folk, Math.max(performance.now() + 6000, t0Folk + 40000)); if (folk.some || (fivesOn && !saladOn)) folkIn({ now: folk.now, then: folk.then, some: fivesOn ? 10 : 99 }, performance.now() + 60000).then(quiet); else quiet();
+got('people'); if (late()) await breath();      // (the last turn: from here to the end of runGame in one go)
 if (sdMode(SEL.mode)) after('the people').then(() => { if (!gone) tommy.load(); }); else if (!fivesOn) tommy.load(); photos();      // (he's not in Search & Destroy: after everybody who is)
 
 // ---------------- events ----------------
@@ -3110,17 +3111,17 @@ const since = off ? NONE : markGame(), from = new THREE.Object3D().id, rts0 = ne
 // THE LEVEL'S MADE A STEP AT A TIME (breath.js): the page draws, and hears you, between one step and the next, all the way
 // down to the food
 // (saved ready made: its shapes come from its file, everything else about it is made as ever, readymade.js; or all of it's made, in a scene of its own)
-let room = null; if (readyFor({ place })) { try { room = await putUp(place, BUILD[place], scene, off); } catch (e) { if (!off) console.warn('ready made', e); } if (!room && off) { drawLater(false); go(scene); throw new Error(UNWANTED); } if (!room) { takeApart([scene]); await takeOn(); } }
+performance.mark('place: begun'); let room = null; if (readyFor({ place })) { try { room = await putUp(place, BUILD[place], scene, off); } catch (e) { if (!off) console.warn('ready made', e); } if (!room && off) { drawLater(false); go(scene); throw new Error(UNWANTED); } if (!room) { takeApart([scene]); await takeOn(); } }
 if (!room) room = await (BUILD[place] || buildRoom)(scene); if (late()) await breath();
-const tvShows = new TVShows(scene, room);      // (the tellies show programmes: before the signs are packed, so their screens stay their own)
+performance.mark('place: made'); const tvShows = new TVShows(scene, room);      // (the tellies show programmes: before the signs are packed, so their screens stay their own)
 { const was = REVIVED.blank, bad = revive(renderer, scene), n = REVIVED.blank - was, msg = n && `memory: wanted again after its game (${GAME.was || '?'}, then ${place}), ${n} of them, ${bad ? 'started again' : 'made do'}: ${REVIVED.last}`; if (bad) throw new Error(msg); if (n) try { window.__crashNote && window.__crashNote(msg, { where: 'memory' }); } catch (e) {} } GAME.was = place;      // (something a cache kept from the last game on this page that went with it: reported, and shown soft or flat if it can be, or else the page starts again behind the loading screen, where there was no last game (the catch above). memory.js)
 await atlasSigns(scene, { onSheet: async (t) => await uploadSmall(renderer, t) || (quality.PHONE && waitsForBlocks(t)) || uploadNow(renderer, t) }); restSqueezer(renderer); drawLater(false); if (late()) await breath(); mergeMaterialGroups(scene);      // (fewer draws, same picture: see perf.js. Each sheet goes to the chip as it's made: memory.js)
-const learnShader = learnShaders(renderer, scene);
+performance.mark('place: signs'); const learnShader = learnShaders(renderer, scene);
 const levelMeshes = []; scene.traverse(o => { if (o.isMesh && !o.isSkinnedMesh) levelMeshes.push(o); });      // (the level itself: see memory.js. Not a model that's landed while it was being made: the table tennis player's hand)
 go(scene); await packLevel(levelMeshes); await cutBlocks(levelMeshes); letOff(); releaseLevelGeometry(levelMeshes, Infinity); noteLevelTextures(levelMeshes); uploadShaderPics(renderer, levelMeshes);      // (each piece's spare copy goes the moment it's first sent to the graphics chip: the peak while loading is what phones close a page for)
-go(scene); const weather = await setupWeather({ renderer, scene, room, place: BUILD[place] ? place : 'bedroom' });      // WEATHER + DAY/NIGHT (weather.js): its map of the level, sky, rain; weather.update(dt) each frame
+performance.mark('place: packed'); go(scene); const weather = await setupWeather({ renderer, scene, room, place: BUILD[place] ? place : 'bedroom' });      // WEATHER + DAY/NIGHT (weather.js): its map of the level, sky, rain; weather.update(dt) each frame
 room.plan = ['pub', 'shop', 'garden'].includes(place) ? await buildPlan(renderer, scene, room).catch(e => { console.warn('map', e); return null; }) : null;      // (THE MAP: the level from above, made now while it's empty: minimap.js)
-go(scene); room.placeId = BUILD[place] ? place : 'bedroom';
+performance.mark('place: map'); go(scene); room.placeId = BUILD[place] ? place : 'bedroom';
 room.start = room.start || { x: 0.05, z: 0.45, yaw: 0 };
 // Tommy turns up a few metres from where you start
 if (room.big) room.tommySpots.sort((a, b) => Math.abs(Math.hypot(a.x - room.start.x, a.y - room.start.z) - 3) - Math.abs(Math.hypot(b.x - room.start.x, b.y - room.start.z) - 3));
