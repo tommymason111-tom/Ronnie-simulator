@@ -16,3 +16,5 @@ Pictures, 390x844 at double sharpness, into `OUT` (one at a time, about a minute
 ## The drafts (`drafts/`)
 
 `node draw.mjs m1|m2|m3|m4 [ids]` draws each screen five ways, side by side at twice size (m1 lobby and locker, m2 in every game, m3 5-A-SIDE, ROCKET LEAGUE and trolleys, m4 pop-ups). `lib.mjs` has the pieces, taken from `css/lobby.css`; `pops.mjs` and `match.mjs` photograph how each looks in the game now. They were made in a scratch folder: set the paths at the top of each before running them again. Pictures aren't kept here, only on the page.
+
+The page itself is `page.html` with `img/<id>.webp` (now), `img/s_<id>.webp` (the five drafts, big view) and `img/t_<id>.webp` (all six small, the list). `page_test.cjs` checks it at four sizes, and that a phone never holds more than 90 MB of pictures.
