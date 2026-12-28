@@ -107,7 +107,10 @@ is the one in the room) and they have a username; 45 s apart on each device and 
 rewards (the owner). The game only sends when the room's welcome has `stats: 1`, so nothing is sent before this is live,
 and the PLAYER STATS page says "not switched on yet". Tested locally: `tests/stats.test.mjs` (and the room-server tests).
 
-## NOT DEPLOYED: ROCKET LEAGUE's numbers and boards, and matches played on your own (written 2026-12-28; it needs the owner's yes)
+## DEPLOYED 2026-12-28, 05:16 UTC: ROCKET LEAGUE's numbers and boards, and matches played on your own (the owner said "Yes", 2026-12-28)
+
+What ran before was the repo's copy at b9eb221c1 byte for byte, and what runs now is this folder's `worker.js` byte for byte. Same bindings and keys, no migration, nobody on in the half hour before. Checked after: `/`, `/fr` (`rec: 3`), `/locks`, `/crashes`, and all five new boards and 5-a-side's answer.
+**Rollback:** the same upload with `git show b9eb221c1:server/worker.js`.
 
 What changes in `worker.js`, and nothing else does:
 - a room's `welcome` says `salad: 1`; `/fr`'s heartbeat says `rec: 3` (it was 2). Older games read neither, or read 3 as "at least 2"

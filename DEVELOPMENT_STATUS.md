@@ -8,7 +8,7 @@ Where things are NOW, kept short by the chief-of-staff session (agents report to
 | What | Branch | State |
 |---|---|---|
 | First game in 1 second or less on 4G, ready-made maps, fewer iPhone crashes, cooler phone | `claude/smooth2` | being built |
-| ROCKET LEAGUE practice; its leaderboard and trophies, and both football games saved to usernames | `claude/salad` | built and joined in; the server's half needs the owner's yes (what changes: `server/README.md`) |
+| ROCKET LEAGUE practice; its leaderboard and trophies, and both football games saved to usernames | `claude/salad` | built and joined in; the server's half is up (2026-12-28, 05:16 UTC) |
 | Signal bars by names; rivalries | `claude/salad` | built; their counting still to be checked in real games of Prop Hunt, Imposter, 5-a-side, ROCKET LEAGUE and the eat-off |
 | BOSS FIGHT: be the boss | `claude/salad` | built and joined in |
 | Floppy falls | `claude/floppy` | being built |
@@ -18,7 +18,6 @@ Where things are NOW, kept short by the chief-of-staff session (agents report to
 **Next, in this order:** design your kit; trolley racing (the biggest). Splitting `js/main.js` (346 KB) waits till the first three branches are in, as two of them change it.
 
 ## Waiting on the owner
-- **The server update for ROCKET LEAGUE's boards and matches on your own** (asked 2026-12-28).
 - Outfits: which ones from https://claude.ai/artifact/L99dM3RdnL1hnjqoqW9omV (they say "outfits done"). Make none before that.
 - The number after LOADED on their iPhone for a first pub game. Is the grey box round the countdown gone?
 - 5-a-side: are tackles right or too easy? ROCKET LEAGUE and 5-a-side: is about 4.5 s at kick-off right, and is the keeper's big kick too easy?
