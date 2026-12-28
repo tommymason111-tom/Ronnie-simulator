@@ -67,6 +67,7 @@ import { cutBlocks, hideBehindWalls, wallsAgain, letGoWalls, blockDraws } from '
 import { sweep, packLevel, releaseLevelGeometry, releaseTextures, noteLevelTextures, releaseLevelCanvases, uploadNow, uploadSmall, uploadShaderPics, squeezeLevel, waitsForBlocks, freeGame, markGame, reap, clearOut, dropNow, limboSize, revive, REVIVED, idsNow } from './memory.js';
 import { noteMade, putBack } from './madeplace.js';
 import { restSqueezer, squeezeFolk, squeezePics } from './astc.js';
+import { openKept, restKept } from './keptsheets.js';
 import { Music } from './music.js';
 import { PowerUps } from './powerups.js';
 import { buildMix, MIX_CSS } from './mixui.js';
@@ -3107,7 +3108,7 @@ async function makePlace(place, off = null, race = false) {
 const go = (scene) => { if (off && off()) { warmGone(scene); freeGame([scene], [], renderer, { place: () => false, only: true }); takeApart([scene]); throw new Error(UNWANTED); } }, NONE = { geo: 0, mat: 0, tex: 0 };
 const t0 = performance.now(), scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9db7ff);
-drawLater(true); if (!off) try { window.__howto && window.__howto.dropCache && window.__howto.dropCache(); } catch (e) {}      // (the level's signs drawn as they're needed, and the menu's place pictures let go: not held at the peak of the build (textures.js, howto.js))
+drawLater(true); if (quality.PHONE) openKept(); if (!off) try { window.__howto && window.__howto.dropCache && window.__howto.dropCache(); } catch (e) {}      // (the level's signs drawn as they're needed, and the menu's place pictures let go: not held at the peak of the build (textures.js, howto.js))
 if (place !== 'shop') dropNow(forgetProducts());      // (Lidl's sheet of products, kept for the next game there: not while we're somewhere else)
 const since = off ? NONE : markGame(), from = new THREE.Object3D().id, rts0 = new Set(renderer.__rtUsed);      // (what this game's level makes from here on is its own: memory.js freeGame lets it go when the game ends)
 // THE LEVEL'S MADE A STEP AT A TIME (breath.js): the page draws, and hears you, between one step and the next, all the way
@@ -3117,7 +3118,7 @@ performance.mark('place: begun'); let room = null; if (readyFor({ place })) { tr
 if (!room) room = await (BUILD[place] || buildRoom)(scene); if (late()) await breath();
 performance.mark('place: made'); const tvShows = new TVShows(scene, room);      // (the tellies show programmes: before the signs are packed, so their screens stay their own)
 { const was = REVIVED.blank, bad = revive(renderer, scene), n = REVIVED.blank - was, msg = n && `memory: wanted again after its game (${GAME.was || '?'}, then ${place}), ${n} of them, ${bad ? 'started again' : 'made do'}: ${REVIVED.last}`; if (bad) throw new Error(msg); if (n) try { window.__crashNote && window.__crashNote(msg, { where: 'memory' }); } catch (e) {} } GAME.was = place;      // (something a cache kept from the last game on this page that went with it: reported, and shown soft or flat if it can be, or else the page starts again behind the loading screen, where there was no last game (the catch above). memory.js)
-await atlasSigns(scene, { onSheet: async (t) => await uploadSmall(renderer, t) || (quality.PHONE && waitsForBlocks(t)) || uploadNow(renderer, t), stop: off }); restSqueezer(renderer); drawLater(false); go(scene); if (late()) await breath(); mergeMaterialGroups(scene); if (race) await import('./trolley/open.js').then(m => m.openUp(scene, room)).catch(e => console.warn('trolley', e));      // (TROLLEY RACING's ways through, cut in this one only: js/trolley/open.js)
+await atlasSigns(scene, { onSheet: async (t) => await uploadSmall(renderer, t) || (quality.PHONE && waitsForBlocks(t)) || uploadNow(renderer, t), stop: off }); restSqueezer(renderer); restKept(); drawLater(false); go(scene); if (late()) await breath(); mergeMaterialGroups(scene); if (race) await import('./trolley/open.js').then(m => m.openUp(scene, room)).catch(e => console.warn('trolley', e));      // (TROLLEY RACING's ways through, cut in this one only: js/trolley/open.js)
       // (fewer draws, same picture: see perf.js. Each sheet goes to the chip as it's made: memory.js)
 performance.mark('place: signs'); const learnShader = learnShaders(renderer, scene);
 const levelMeshes = []; scene.traverse(o => { if (o.isMesh && !o.isSkinnedMesh) levelMeshes.push(o); });      // (the level itself: see memory.js. Not a model that's landed while it was being made: the table tennis player's hand)

@@ -7,7 +7,7 @@
 // WHY NOT MADE AHEAD AND DOWNLOADED: nine tenths of the pub's signs (by area) have words on them, in the phone's own
 // letters (textures.js FONT: Impact on an iPhone, which has no Arial Black; something else on the machine that made them, and fitText
 // breaks the lines by them). Made ahead, every sign's lettering would change. Made here it's this phone's own drawing, any sign, any
-// place, nothing to download, and the smaller copies are the chip's own.
+// place, nothing to download, and the smaller copies are the chip's own. (What it makes is kept on the phone for the next time: js/keptsheets.js)
 //
 // HOW GOOD: a block that's all one colour (four in five of them, on a sign) is exact. Any other is one line between two colours
 // (192 steps a channel) with 16 steps along it: letters on a background are exactly that. The best line's found by least
@@ -19,6 +19,7 @@
 import * as THREE from 'three';
 import { breath, dear } from './breath.js';
 import { settled } from './drawturns.js';
+import { keeping, keptSheet, keepSheet } from './keptsheets.js';
 
 // the steps an end colour can take: the nearest one to each of 0..255 (its code, and what it's drawn as), as the ASTC specification
 // unpacks them (C.2.13): 192 of them (a trit and six bits), 40 (a quint and three bits) where a block has two pairs of ends, or 48 (a trit
@@ -136,6 +137,14 @@ const FRAG = PARTS + `void main() {
   uint w0 = 0u, w1 = 0u; for (int i = 0; i < 8; i++) { w0 |= uint(bw[i]) << (4 * i); w1 |= uint(bw[8 + i]) << (4 * i); }
   o = uvec4(s.x, s.y, rev(w1), rev(w0));
 }`;
+// WHAT A SHEET'S CALLED, by what's on it (keptsheets.js): each CELL x CELL pixels of it, as the chip has them, worked into four numbers. Every step can be undone, so one pixel different is always different numbers.
+// (a colour as the chip reads it, its square root in 1023 steps: each of the 256 there can be is at least two from the next. Its see-through isn't used, here or by FRAG)
+const CELL = 32, FRAG_NAME = `#version 300 es
+precision highp float; precision highp int; precision highp sampler2D; uniform sampler2D src; uniform ivec2 size; out uvec4 o;
+void main() { ivec2 at = ivec2(gl_FragCoord.xy) * ${CELL}, to = min(at + ${CELL}, size); uvec4 h = uvec4(0x9e3779b9u, 0x85ebca6bu, 0xc2b2ae35u, 0x27d4eb2fu);
+  for (int y = at.y; y < to.y; y++) for (int x = at.x; x < to.x; x++) { uvec3 v = uvec3(sqrt(texelFetch(src, ivec2(x, y), 0).rgb) * 1023.0 + 0.5);
+    h = (h ^ (v.r | (v.g << 10) | (v.b << 20))) * uvec4(0x9e3779b1u, 0x85ebca77u, 0xc2b2ae3du, 0x27d4eb2du); h ^= h >> 15; }
+  o = h; }`;
 // Drawn over what FRAG made of a see-through picture (which it takes for solid): only the blocks with any see-through in them
 const FRAG_SEE = PARTS + `// A BLOCK WITH SEE-THROUGH IN IT (the tops of the trees against the sky, a letter's edge): one line through colour and see-through together, either
 // 16 steps along it and 48 a channel at its ends or 8 and 192; or shared between two lines, 4 steps along each and 40 a channel: what's solid on
@@ -244,6 +253,7 @@ const KINDS = {
   skin: { frag: FRAG, format: THREE.RGBA_ASTC_4x4_Format, cut: [500, 1500] },
   level: { frag: FRAG, format: THREE.RGBA_ASTC_4x4_Format, cut: [500, 1500] },
   clear: { frag: FRAG_SEE, over: 'level', format: THREE.RGBA_ASTC_4x4_Format, cut: [500, 1500] },      // (its see-through's used. The rest's isn't, whatever it is, and they're solid)
+  name: { frag: FRAG_NAME },      // (not a way of squeezing: what a sheet's called)
   relief: { frag: FRAG_RG, format: 'COMPRESSED_RG11_EAC', cut: [0, 0] },
 };
 const KIT = new WeakMap();      // (each renderer's own: the shaders, their table, where the blocks are drawn; a shader that's false: it can't)
@@ -276,23 +286,27 @@ async function early(renderer, kinds, next = []) {
 function build(gl, base, frag) {
   const pr = base.going.get(frag) || start(gl, frag); base.going.delete(frag);
   if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error('astc shader: ' + gl.getProgramInfoLog(pr));
-  if (frag !== FRAG_RG && !base.tab) { const px = new Uint8Array(256 * 9 * 4), row = (r, l, f) => l.forEach((x, i) => px.set(f(x), (r * 256 + i) * 4)); row(0, STEPS, (x) => x); row(1, TRITS, (x) => [x]); row(2, STEPS40, (x) => x); row(3, QUINTS, (x) => [x]); row(4, SHAPES, ([m, n]) => [m & 255, m >> 8, n & 255, n >> 8]); row(8, STEPS48, (x) => x);
+  if (frag !== FRAG_RG && frag !== FRAG_NAME && !base.tab) { const px = new Uint8Array(256 * 9 * 4), row = (r, l, f) => l.forEach((x, i) => px.set(f(x), (r * 256 + i) * 4)); row(0, STEPS, (x) => x); row(1, TRITS, (x) => [x]); row(2, STEPS40, (x) => x); row(3, QUINTS, (x) => [x]); row(4, SHAPES, ([m, n]) => [m & 255, m >> 8, n & 255, n >> 8]); row(8, STEPS48, (x) => x);
     base.tab = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); plain(gl, base.tab); gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8UI, 256, 9, 0, gl.RGBA_INTEGER, gl.UNSIGNED_BYTE, px); }
   return { pr, base, u: Object.fromEntries(['src', 'tab', 'lod', 'size', 'shapes', 'cut'].map(n => [n, gl.getUniformLocation(pr, n)])) };
 }
 
 const blocksOf = (w, h) => ((w + 3) >> 2) * ((h + 3) >> 2);
+// (all a picture's sizes, one after another in one lot of memory: [across, down, where its blocks start], and how much that is)
+function sizesOf(w, h, levels) { const sizes = []; let total = 0; for (let i = 0; i < levels; i++) { const W = Math.max(1, w >> i), H = Math.max(1, h >> i); sizes.push([W, H, total]); total += blocksOf(W, H) * 16; } return { sizes, total }; }
+const mipsOf = (buf, sizes) => sizes.map(([W, H, at]) => ({ data: new Uint8Array(buf, at, blocksOf(W, H) * 16), width: W, height: H }));
 // the picture t (already on the chip, its smaller copies made) turned into blocks, all its sizes: [{ data, width, height }], or null.
 // most(): how many blocks to do before stopping for a breath (yield: the next lot when it's asked for); none: all in one go
 function* blocks(renderer, k, kind, t, w, h, levels, most = null, wait = false) {
   const gl = renderer.getContext(), B = k.base, src = renderer.properties.get(t).__webglTexture; if (!src) return null;
-  const sizes = []; let total = 0; for (let i = 0; i < levels; i++) { const W = Math.max(1, w >> i), H = Math.max(1, h >> i); sizes.push([W, H, total]); total += blocksOf(W, H) * 16; }
-  if (!B.buf || B.buf.byteLength < total) B.buf = new ArrayBuffer(total); const buf = B.buf;      // (one lot of memory, used for every one)
+  const { sizes, total } = sizesOf(w, h, levels), free = !B.busy && !wait, P = wait ? { out: null, W: 0, H: 0 } : B; let buf;      // (P: where they're drawn)
+  if (free) { B.busy = true; if (!B.buf || B.buf.byteLength < total) B.buf = new ArrayBuffer(total); buf = B.buf; } else buf = new ArrayBuffer(total);      // (one lot of memory, used for every one: unless another's half way through, stopped for a breath (somebody's skin, come in the middle of the signs), which it'd write over, or it's a test card, which waits for the chip in between)
+  try {
   const bw = (w + 3) >> 2, bh = (h + 3) >> 2, KS = k.under ? [k.under, k] : [k];      // (see-through: the solid pass, then its own over it)
   const ready = () => { while (gl.getError() !== gl.NO_ERROR && !gl.isContextLost()); gl.activeTexture(gl.TEXTURE0);
-    if (!B.out || B.W < bw || B.H < bh) { if (B.out) gl.deleteTexture(B.out); B.out = gl.createTexture(); B.W = Math.max(B.W, bw); B.H = Math.max(B.H, bh); plain(gl, B.out); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32UI, B.W, B.H); }
-    gl.bindFramebuffer(gl.FRAMEBUFFER, B.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, B.out, 0); gl.drawBuffers([gl.COLOR_ATTACHMENT0]); if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) return false;
+    if (!P.out || P.W < bw || P.H < bh) { if (P.out) gl.deleteTexture(P.out); P.out = gl.createTexture(); P.W = Math.max(P.W, bw); P.H = Math.max(P.H, bh); plain(gl, P.out); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32UI, P.W, P.H); }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, B.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, P.out, 0); gl.drawBuffers([gl.COLOR_ATTACHMENT0]); if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) return false;
     for (const c of [gl.BLEND, gl.DEPTH_TEST, gl.STENCIL_TEST, gl.CULL_FACE, gl.RASTERIZER_DISCARD, gl.SAMPLE_ALPHA_TO_COVERAGE]) gl.disable(c); gl.enable(gl.SCISSOR_TEST); gl.colorMask(true, true, true, true);
     gl.bindVertexArray(B.vao); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); gl.pixelStorei(gl.PACK_ALIGNMENT, 4); for (const q of KS) { gl.useProgram(q.pr); gl.uniform1i(q.u.src, 0); if (q.u.tab) { gl.uniform1i(q.u.tab, 1); gl.uniform1i(q.u.shapes, SHAPES.length); gl.uniform2f(q.u.cut, ...(globalThis.__squeezeQuick ? [1e9, 1e9] : KINDS[kind].cut)); } }
     if (k.u.tab) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, B.tab); gl.bindSampler(1, null); }
@@ -306,7 +320,8 @@ function* blocks(renderer, k, kind, t, w, h, levels, most = null, wait = false) 
       gl.readPixels(0, y, a, n, gl.RGBA_INTEGER, gl.UNSIGNED_INT, new Uint32Array(buf, at + y * a * 16, a * n * 4)); y += n; left -= a * n; did += a * n;
       if (left <= 0 && !(y >= b && i === sizes.length - 1)) { if (!rest()) return null; yield did; did = 0; if (gl.isContextLost() || !renderer.properties.get(t).__webglTexture || !ready()) return null; left = most(); } } }
   if (!rest()) return null; if (most) yield did;
-  return sizes.map(([W, H, at]) => ({ data: new Uint8Array(buf, at, blocksOf(W, H) * 16), width: W, height: H }));
+  return mipsOf(buf, sizes);
+  } finally { if (free) B.busy = false; if (wait && P.out && !gl.isContextLost()) gl.deleteTexture(P.out); }
 }
 // (how many blocks next, from how long the last lot took: about EACH ms a turn, whatever the chip)
 const EACH = 12, nextLot = (most, d, each = 0) => Math.round(Math.min(65536, Math.max(256, most * Math.min(2, Math.max(0.35, Math.max(EACH, each) / Math.max(1, d))))));
@@ -360,14 +375,34 @@ const note = (kind, n, ms) => { const q = MADE.by[kind] || (MADE.by[kind] = { n:
 export async function squeeze(renderer, t) {
   if (!t || !t.image || !t.image.width || t.colorSpace !== THREE.SRGBColorSpace || !t.userData.solid || t.premultiplyAlpha || !allowed()) return null;
   const t0 = performance.now(); let z = null, most = 4096;
-  try { await early(renderer, ['sign']); const k = await makeKit(renderer, 'sign'); if (!k) return null; const w = t.image.width, h = t.image.height; renderer.initTexture(t); await settled(renderer, 12000);
-    const g = blocks(renderer, k, 'sign', t, w, h, levelsOf(t, w, h), () => most); let r, a = performance.now();
-    while (!(r = g.next()).done) { most = Math.max(LEAST, nextLot(most, performance.now() - a, dear())); await breath(); a = performance.now(); }
-    z = asNew(renderer, t, 'sign', w, h, r.value); } catch (e) { console.warn('astc', e); }
+  try { const w = t.image.width, h = t.image.height, n = levelsOf(t, w, h), { sizes, total } = sizesOf(w, h, n); if (baseOf(renderer).by.get(FRAG) === false || !canASTC(renderer.getContext())) return null;
+    renderer.initTexture(t); await settled(renderer, 12000);
+    // (this very sheet, squeezed here before? js/keptsheets.js)
+    const name = !MADE.quick && keeping() ? await nameOf(renderer, t, w, h, n) : null, had = name && await keptSheet(name, total); if (had) { z = asNew(renderer, t, 'sign', w, h, mipsOf(had, sizes)); if (z) MADE.kept++; }
+    if (!z) { await early(renderer, ['sign']); const k = await makeKit(renderer, 'sign'); if (!k) return null;
+      const g = blocks(renderer, k, 'sign', t, w, h, n, () => most); let r, a = performance.now(); const from = a;
+      while (!(r = g.next()).done) { most = Math.max(LEAST, nextLot(most, performance.now() - a, dear())); await breath(); a = performance.now(); }
+      const buf = r.value && r.value[0].data.buffer; z = asNew(renderer, t, 'sign', w, h, r.value);
+      if (z && name) { if (performance.now() - from < WORTH) MADE.quick = true; else if (keepSheet(name, buf, total) && k.base.buf === buf) k.base.buf = null; } } } catch (e) { console.warn('astc', e); }
   if (z) { globalThis.__squeezed && globalThis.__squeezed(renderer, t, z);      // (tests/astc.test.mjs: the two of them side by side)
     const w = t.image.width, h = t.image.height; t.dispose(); const ms = performance.now() - t0; MADE.n++; MADE.ms += ms; let n = 0; for (let i = levelsOf(t, w, h) - 1; i >= 0; i--) n += blocksOf(Math.max(1, w >> i), Math.max(1, h >> i)); note('sign', n, ms); MADE.by.sign.n++; } return z;
 }
-export const MADE = { n: 0, ms: 0, card: -1, clear: -1, bumps: -1, by: {}, waits: [] };      // (how many sheets, how long they took, the test cards' worst pixel; and by kind: how many, their blocks, how long, the longest go without a breath: tests)
+export const MADE = { n: 0, kept: 0, ms: 0, card: -1, clear: -1, bumps: -1, by: {}, waits: [] };      // (how many sheets, how many of them were kept from before, how long they took, the test cards' worst pixel; and by kind: how many, their blocks, how long, the longest go without a breath: tests)
+// (ms: a chip that squeezes a sheet quicker than this is left to it: naming one and reading it back takes about as long)
+const WORTH = 60, canASTC = (gl) => { const x = gl.getExtension('WEBGL_compressed_texture_astc'); return !!x && (!x.getSupportedProfiles || x.getSupportedProfiles().includes('ldr')); };
+let how = ''; const stir = (h, v) => { h = Math.imul(h ^ v, 0x9e3779b1); return h ^ (h >>> 15); };
+// what a sheet that's on the chip is called: how it's squeezed, its size, and all that's on it. null: it can't be told
+async function nameOf(renderer, t, w, h, levels) {
+  if (!how) { let a = 1; for (const c of JSON.stringify([FRAG, STEPS, TRITS, STEPS40, QUINTS, SHAPES])) a = stir(a, c.charCodeAt(0)); how = (a >>> 0).toString(36); }
+  const gl = renderer.getContext(), B = baseOf(renderer), W = Math.ceil(w / CELL), H = Math.ceil(h / CELL), px = new Uint32Array(W * H * 4), src = renderer.properties.get(t).__webglTexture; if (!src) return null;
+  await early(renderer, ['name']); if (!B.by.has(FRAG_NAME)) B.by.set(FRAG_NAME, build(gl, B, FRAG_NAME)); const k = B.by.get(FRAG_NAME); while (gl.getError() !== gl.NO_ERROR && !gl.isContextLost());
+  const out = gl.createTexture(), fb = gl.createFramebuffer(), end = (v) => { if (!gl.isContextLost()) { gl.deleteFramebuffer(fb); gl.deleteTexture(out); } renderer.resetState(); return v; };
+  gl.activeTexture(gl.TEXTURE0); plain(gl, out); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32UI, W, H); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, out, 0); if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) return end(null);
+  for (const c of [gl.BLEND, gl.DEPTH_TEST, gl.STENCIL_TEST, gl.CULL_FACE, gl.SCISSOR_TEST, gl.RASTERIZER_DISCARD, gl.SAMPLE_ALPHA_TO_COVERAGE]) gl.disable(c); gl.colorMask(true, true, true, true); gl.viewport(0, 0, W, H); gl.bindVertexArray(B.vao); gl.useProgram(k.pr); gl.uniform1i(k.u.src, 0); gl.uniform2i(k.u.size, w, h);
+  gl.bindTexture(gl.TEXTURE_2D, src); gl.bindSampler(0, null); gl.drawArrays(gl.TRIANGLES, 0, 3); renderer.resetState(); await settled(renderer, 5000); if (gl.isContextLost()) return end(null);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); gl.pixelStorei(gl.PACK_ALIGNMENT, 4); gl.readPixels(0, 0, W, H, gl.RGBA_INTEGER, gl.UNSIGNED_INT, px); if (gl.getError() !== gl.NO_ERROR) return end(null);
+  const q = [1, 2, 3, 4]; for (let i = 0; i < px.length; i++) { const j = i & 3; q[j] = stir(q[j] ^ q[(j + 1) & 3], px[i]); } return end([how, KINDS.sign.cut.map(c => (globalThis.__squeezeQuick ? 'q' : c)).join('-'), w, h, levels, ...q.map(v => (v >>> 0).toString(36))].join('_'));
+}
 // (the working memory let go of, once a level's sheets are done; the shaders are kept for the next game)
 export function restSqueezer(renderer) { const k = KIT.get(renderer); if (!k) return; const gl = renderer.getContext(); if (k.out && !gl.isContextLost()) gl.deleteTexture(k.out); k.out = null; k.W = k.H = 0; k.buf = null; }
 

@@ -2186,7 +2186,8 @@ export async function buildPub(scene) {
     { const mx = (door.x0 + door.x1) / 2 - door.uz * 0.82, mz = (door.z0 + door.z1) / 2 + door.ux * 0.82;
       Pt(bev(door.L - 0.3, 0.012, 1.0, 0.004), 0x1e1e1e, KP, 0.2, mx, 0.006, mz, [0, door.ry, 0]);
       Pt(bev(door.L - 0.38, 0.004, 0.92, 0.0015), 0x8a6a3a, KF, 0.05, mx, 0.013, mz, [0, door.ry, 0]);
-      const mt = canvasTex(256, 96, (g, w, h) => { g.fillStyle = '#8a6a3a'; g.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? '60,40,20' : '170,140,90'},0.4)`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } g.fillStyle = '#3a2614'; g.font = `900 40px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('WELCOME', w / 2, h / 2); });
+      const mt = canvasTex(256, 96, (g, w, h) => { let q = 7; const R = () => (q = q * 16807 % 2147483647) / 2147483647;      // (its flecks where they were last time, not up to chance: the sheet it's on can be kept, keptsheets.js)
+        g.fillStyle = '#8a6a3a'; g.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${R() < 0.5 ? '60,40,20' : '170,140,90'},0.4)`; g.fillRect(R() * w, R() * h, 2, 2); } g.fillStyle = '#3a2614'; g.font = `900 40px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('WELCOME', w / 2, h / 2); });
       k.label('mat', door.L - 0.5, 0.75, [mx, 0.016, mz], [-Math.PI / 2, 0, door.ry], { tex: mt }); }
     // the waiting bench along the left wall (a leather booth bench, as in the bar), framed old photos over it, the welcome sign above
     { const bx = X(615) + 0.08, bz0 = Z(470), bz1 = Z(585);
