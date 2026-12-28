@@ -53,7 +53,7 @@ export const made = (keys, indexed, make) => !MODE.on ? make() : MODE.on === 1 ?
 export function asked(make) { if (MODE.on === 2 && MODE.asked) return MODE.asked[MODE.a++]; const v = make(); if (MODE.on === 1) MODE.asked.push(JSON.parse(JSON.stringify(v))); return v; }      // (as it is now: a box may be moved later)
 
 // the box round a thing in the place, in the place's own metres (three.js's Box3.setFromObject): asked, if its shape's one that's saved
-export function boxOf(o, box) { if (!MODE.on || !standing(o.geometry)) return box.setFromObject(o); const a = asked(() => { box.setFromObject(o); return [...box.min.toArray(), ...box.max.toArray()]; }); box.min.fromArray(a); box.max.fromArray(a, 3); return box; }
+export function boxOf(o, box) { if (!MODE.on || !standing(o.geometry)) return box.setFromObject(o); const a = asked(() => { box.setFromObject(o); return [...box.min.toArray(), ...box.max.toArray()]; }); box.min.fromArray(a); box.max.fromArray(a, 3); return box; }      // (kept: MODE.on is which way the levels are being built, no picture)
 
 // a maker of the levels' that something else in the game uses too (a food's, a prop's), whose shapes are always real: even one made while a level's stand-ins are going up (dormant.js asks for foods' shapes)
 export const whole = (f) => (...a) => { const on = MODE.on; MODE.on = 0; try { return f(...a); } finally { MODE.on = on; } };
