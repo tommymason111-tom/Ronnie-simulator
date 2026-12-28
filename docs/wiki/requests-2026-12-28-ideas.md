@@ -12,10 +12,10 @@ The owner: "Name 50 ways to improve the game, group them and send them in a way 
 
 "I want:" then the list; the words after a colon are theirs.
 
-- [ ] 1. Faster first game on 4G: "Aim for 1 second or less"
-- [ ] 2. Ready-made maps
-- [ ] 3. Fewer iPhone crashes
-- [ ] 4. Cooler phone, longer battery
+- [ ] 1. Faster first game on 4G: "Aim for 1 second or less" (much faster after a minute in the lobby, joined in; 1 second not reached: docs/perf has the figures)
+- [x] 2. Ready-made maps
+- [x] 3. Fewer iPhone crashes
+- [x] 4. Cooler phone, longer battery
 - [x] 5. Signal bars next to names
 - [x] 20. Rivalries
 - [ ] 22. Change their clothes: "But give a list of outfits first before making them" (**nothing made until they've picked from the list**)
