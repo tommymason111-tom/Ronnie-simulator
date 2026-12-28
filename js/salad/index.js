@@ -10,6 +10,7 @@ import { spin, spinner } from './spin.js';
 import { CARS, LEVELS, OPTS } from './data.js';
 import { carOf, myCar } from './garage.js';
 import { locker } from './locker.js';
+import * as G3 from '../garage3d.js';
 import { drills } from './practicepage.js';
 import { makeHud, loadCss, loadPics, picsIn, nameOf, COL } from './hud.js';
 import { makeSounds } from './sound.js';
@@ -52,19 +53,20 @@ class Salad {
     this.lk = locker(this); this.dr = drills(this); this.hud = makeHud({ board: () => this.board(), down: (k) => this.down(k), up: (k) => this.up(k), stick: (x, y) => { this.C.x = x; this.C.y = y; }, act: (n, v) => this.act(n, v), look: (x, y) => { this.L.x = x; this.L.y = y; }, quick: (i) => this.quick(i), kept: (v) => { this.saved.qc = v ? 1 : 0; this.keep(); }, qc: !!this.saved.qc, blip: (go) => { initAudio(); sfx(go ? 'ready' : 'tap', null, 0.4); } }); this.snd = makeSounds();
     this.offs = []; const on = (e, f) => { window.addEventListener(e, f, true); this.offs.push(() => window.removeEventListener(e, f, true)); }; on('keydown', (e) => this.key(e, true)); on('keyup', (e) => this.key(e, false)); on('blur', () => this.letGo()); on('visibilitychange', () => { if (document.hidden) { this.letGo(); if (this.N) this.N.rest(); } }); on('resize', () => this.fit()); this.fingerT = 0; on('pointerdown', () => { this.fingerT = performance.now(); }); this.offs.push(onPad((k, d, gone) => this.padKey(k, d, gone))); this.fit();
     if (this.room) for (const [k, f] of [['sbR', (q, p) => { if (p) { if (!q.w) this.here.add(p.id); this.lk.heard(p.id, q); } }], ['sbQ', (q, p) => this.heard(q, p)]]) { const was = net.on[k]; net.on[k] = f; this.offs.push(() => { if (was) net.on[k] = was; else delete net.on[k]; }); }
+    this.g3 = { lend: G3.ofGame(g.renderer), match: true, alive: () => this.state === 'garage' };      // (your car stood in a real one, drawn with the game's own renderer while this page covers it)
     if (!this.room) this.garage(); else if (net.host) this.deal(); else this.join();
   }
   get host() { return !this.room || !!this.g.net.host; }
   viewCam() { return this.cam; }
   fit() { this.cam.aspect = innerWidth / innerHeight; this.cam.updateProjectionMatrix(); }
-  go(s) { this.state = s; this.st = 0; }
+  go(s) { if (s !== 'garage') G3.off(); this.state = s; this.st = 0; }
   who(s) { const c = this.match && this.match.cars[s]; return (this.info && this.info.names && this.info.names[s]) || (c ? nameOf(c.id) : ''); }
   whoAll() { return Array.from({ length: 10 }, (_, s) => (this.match && this.match.cars[s] ? this.who(s) : '')); }
 
   // ---------------------------------------------------------------- the garage: your car, and how it's played. What's picked is got ready behind it
   garage() { this.endMatch(); this.go('garage'); this.covered = true; this.still = true; this.hud.mode(''); this.sort(); this.shop(); }
   // (its two pages: whose car it is, and how it's played; and the silly rules' own)
-  shop() { if (this.lk.page()) return; if (this.tab === 'rules') this.hud.rules({ o: this.o, say: this.told_ }); else this.hud.garage({ id: this.char, see: this.lk.see, o: this.o, tab: this.tab }); }
+  shop() { if (this.lk.page()) return; if (this.tab === 'rules') this.hud.rules({ o: this.o, say: this.told_ }); else { this.hud.garage({ id: this.char, see: this.lk.see, o: this.o, tab: this.tab }); const e = document.querySelector('#fv .g3b'); if (e) G3.show(e, this.lk.look(), this.g3); } }
   sort() { this.lk.roll(); const n = this.o.n, L = shuffle(ALL.filter(x => x !== this.char)); this.sides = [[this.char, ...L.slice(0, n - 1)], L.slice(n - 1, n * 2 - 1)]; this.get([...this.sides[0], ...this.sides[1]]); }
   act(n, v) {
     if (this.lk.act(n, v) || this.dr.act(n, v)) return;
@@ -211,7 +213,7 @@ class Salad {
     const m = this.match; if (!m) return; const first = this.state !== 'full' && this.state !== 'podium'; if (this.view) this.view.pod.stop(); this.go('full'); this.covered = true; this.still = true; this.hud.mode(''); this.snd.car(false); this.snd.crowd(0.15); const L = m.cars.filter(Boolean), row = (c) => ({ id: c.car || c.id, name: this.who(c.slot), points: c.st.points, me: c.slot === this.me }), order = (s) => L.filter(c => c.side === s).sort((a, b) => b.st.points - a.st.points), best = L.slice().sort((a, b) => b.st.points - a.st.points || (m.score[b.side] - m.score[a.side]))[0]; const us = this.me < 0 ? -1 : this.me < SEATS ? 0 : 1, won = m.score[0] === m.score[1] ? -1 : m.score[0] > m.score[1] ? 0 : 1;
     if (us >= 0) this.lk.full(won === us, best.slot === this.me); if (us >= 0 && won >= 0 && this.room && this.N && this.rvM !== m) { this.rvM = m; this.N.seats.forEach((p, s) => { if (p && (s < SEATS ? 0 : 1) !== us) rival(this.g.net, p, won === us ? 'rlw' : 'rll'); }); }      // (once a match, podium or not: `first` is no by then)
     if (first && us >= 0) { this.snd.play(won === us ? 'cheer' : 'groan', null, 0.6); if (won >= 0) this.call(won === us ? 'won' : 'lost'); } this.hud.full({ title: won < 0 ? 'HONOURS EVEN' : us < 0 ? (won ? 'BLUES WIN' : 'ORANGES WIN') : won === us ? 'TOSSED IT!' : 'TOSSED ASIDE', score: m.score, sides: [order(0).map(row), order(1).map(row)], news: this.lk.news + (endLine() ? `<p class="cr rv">${esc_(endLine())}</p>` : ''), mvp: { id: best.car || best.id, name: this.who(best.slot), why: did(best.st) }, btns: this.host ? this.room ? [['leave', 'LEAVE'], ['again', 'AGAIN', 'go']] : [['garage', 'GARAGE'], ['again', 'AGAIN', 'go']] : [['leave', 'LEAVE']], wait: this.host ? '' : `${String(this.g.net.hostName || 'The host').slice(0, 20)} can start another` }); }
-  dispose() { this.endMatch(); this.state = ''; if (this.N) this.N.dispose(); this.N = null; this.view ? this.view.dispose() : View.drop(); this.view = null; this.snd.dispose(); this.hud.dispose(); for (const f of this.offs) f(); const n = this.g.net; if (n && this.mk) n.makeAvatar = this.mk; this.g.player.rig.visible = true; document.body.classList.remove('fives', 'salad', 'padnav'); }
+  dispose() { G3.off(); this.endMatch(); this.state = ''; if (this.N) this.N.dispose(); this.N = null; this.view ? this.view.dispose() : View.drop(); this.view = null; this.snd.dispose(); this.hud.dispose(); for (const f of this.offs) f(); const n = this.g.net; if (n && this.mk) n.makeAvatar = this.mk; this.g.player.rig.visible = true; document.body.classList.remove('fives', 'salad', 'padnav'); }
 }
 const POD = 12, did = (t) => [[t.goals, 'goal'], [t.assists, 'assist'], [t.saves, 'save'], [t.demos, 'write-off']].filter(x => x[0]).map(([n, w]) => `${n} ${w}${n > 1 ? 's' : ''}`).slice(0, 3).join(', ') || `${t.touches} touches and a lot of revving`;
 const esc_ = (t) => String(t == null ? '' : t).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);

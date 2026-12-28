@@ -15,17 +15,21 @@ const im = (src) => `<span class="pc"><img src="${src}" alt="" decoding="sync" d
 const pics = { car: carPic, trail: (id) => packed('t_' + id), ball: (id) => packed('b_' + id) }, far = (n) => (n.of > 1 ? `${n.have} of ${n.of}` : ''), told = (kind, id) => { const n = how(kind, id); return n.line + (n.of > 1 ? `. ${n.have} of ${n.of} so far` : ''); };
 const nameIt = (kind, id) => (kind === 'car' ? carOf(id).name : ((kind === 'ball' ? BALLS : TRAILS).find(x => x.id === id) || {}).name || '');
 
+// what's stood in the 3D garage (js/garage3d.js), and the words with it: whose it is and what it's called; one that's locked, how it's got
+const stood = (who, see) => { const id = see || myCar(who); return { car: id, pic: carPic(id), trail: myTrail() || id, ball: myBall(), say: `${carOf(id).name}. Turn it with a finger, zoom in with two` }; };
+const words = (who, id, see) => `<div class="wd">${see ? LK() : ''}<h2>${esc(carOf(id).name)}</h2><small>${see ? 'LOCKED' : esc(nm(who)) + '\'S'}</small><p>${esc(see ? told('car', id) : carOf(id).joke)}</p></div>`;
 // ---- the garage's card: the car you've got (or a locked one you're looking at), and under it your four, your trail and your ball. s: { id: whose, see }
 export function card(s) {
   const see = s.see && whose(s.see) === s.id && !got('car', s.see) ? s.see : '', id = see || myCar(s.id), c = carOf(id), L = garageOf(s.id), t = myTrail() || carOf(myCar(s.id)).trail;
-  return `<div class="cbx"><div class="car${see ? ' lkd' : ''}" style="--p:${c.c[0]}">${im(carPic(id)).replace('</span>', (see ? LK() : '') + '</span>')}<div class="wd"><small>${see ? 'LOCKED' : esc(nm(s.id)) + '\'S'}</small><h2>${esc(c.name)}</h2><p>${esc(see ? told('car', id) : c.joke)}</p></div></div>
+  return `<div class="cbx"><div class="car${see ? ' lkd' : ''}" style="--p:${c.c[0]}"><div class="g3b"></div>${words(s.id, id, see)}</div>
 <div class="lkr" style="--n:${L.length + 2}">${L.map(q => { const ok = got('car', q); return `<button type="button" class="lkb${q === id ? ' sel' : ''}${ok ? '' : ' lk'}" data-a="drive:${q}" aria-pressed="${q === id}" aria-label="${esc(carOf(q).name + (ok ? '' : ', locked. ' + told('car', q)))}">${im(carPic(q))}${ok ? '' : LK()}</button>`; }).join('')}${[['trail', 'TRAIL', t], ['ball', 'BALL', myBall()]].map(([k, n, v]) => `<button type="button" class="lkb t" data-a="tab:${k}" aria-label="${n}: ${esc(nameIt(k, v))}">${im(pics[k](v))}<b>${n}</b></button>`).join('')}</div></div>`; }
 // ---- a page of them, all the tiles. a: what a button's told by (data-a in the garage)
+let eye = '';      // (the lobby's page: a locked one you're looking at)
 const tile = (a, kind, id, on, name, sub) => { const n = id ? how(kind, id) : { ok: true }; return `<button type="button" class="lkt${on ? ' sel' : ''}${n.ok ? '' : ' lk'}" ${a}="${kind === 'trail' ? 'tr' : kind === 'ball' ? 'bl' : 'drive'}:${id}" aria-pressed="${on}">${im(sub ? sub[0] : pics[kind](id))}${n.ok ? '' : LK()}<b>${esc(name)}</b>${n.ok ? sub ? `<small>${esc(sub[1])}</small>` : '' : `<small>${esc(n.line)}</small>${far(n) ? `<em>${far(n)}</em>` : ''}`}</button>`; };
 function tiles(kind, who, a) {
   if (kind === 'trail') { const own = carOf(myCar(who)).trail; return tile(a, 'trail', '', !myTrail(), 'THE CAR\'S OWN', [pics.trail(own), nameIt('trail', own)]) + TRAILS.map(t => tile(a, 'trail', t.id, myTrail() === t.id, t.name)).join(''); }
   if (kind === 'ball') return BALLS.map(b => tile(a, 'ball', b.id, myBall() === b.id, b.name)).join('');
-  return garageOf(who).map(id => { const c = carOf(id); return tile(a, 'car', id, myCar(who) === id, c.name, [carPic(id), c.joke]); }).join(''); }
+  return garageOf(who).map(id => { const c = carOf(id); return tile(a, 'car', id, (eye || myCar(who)) === id, c.name, [carPic(id), c.joke]); }).join(''); }
 const many = (kind, who) => { const L = kind === 'trail' ? TRAILS : kind === 'ball' ? BALLS : garageOf(who).map(id => ({ id })); return `${L.filter(x => got(kind, x.id)).length} of ${L.length} unlocked. `; }, HINT = { trail: 'It comes out of the back when you boost', ball: 'It\'s the ball in your own games, and in a room when you\'re the host', car: 'They all drive the same' };
 export const pageOf = (kind, who, say) => `<div class="hd"><button type="button" class="bk" data-a="back" aria-label="Back">${ic('back')}</button><h1>${kind === 'trail' ? 'TRAILS' : 'BALLS'}</h1><span class="bk"></span></div><div class="lkg${kind === 'ball' ? ' b2' : ''}">${tiles(kind, who, 'data-a')}</div><p class="sy">${esc(say || many(kind, who) + HINT[kind])}</p><div class="ft"><button type="button" class="go" data-a="go">DRIVE</button></div>`;
 // a tap on one: put on if it's yours (true), or what to say about it
@@ -36,7 +40,7 @@ const strip = (L, T) => { const pc = [...L.slice(0, T.length ? 2 : 3).map(x => i
 
 export function locker(S) {
   let say = '', up = '', due = 0, over = null; const H = new Map(), bots = new Map(), net = S.g.net, charOf = (p) => (p === net.id ? net.char : (net.players.get(p) || {}).char), mine = () => (CARS[net.char] ? myLook(net.char) : [1, 0]), sig = () => (S.info ? JSON.stringify([S.info.lk, S.info.bl]) : '');
-  const L = { see: '', news: '', flips: 0,
+  const L = { see: '', news: '', flips: 0, look: () => stood(S.char, L.see && whose(L.see) === S.char && !got('car', L.see) ? L.see : ''),
     // a button that's to do with this: true, and that's it dealt with
     act(n, v) {
       if (n === 'back' && S.state === 'garage' && (S.tab === 'trail' || S.tab === 'ball')) { S.tab = 'cars'; say = ''; S.shop(); return true; } if (n === 'tab' || n === 'car') { L.see = say = ''; return false; }
@@ -63,13 +67,14 @@ export function locker(S) {
   return L; }
 
 // ---- THE LOBBY'S PAGE of it: whoever you're looking at in the LOCKER, their cars, and the trails and balls
-let HOLD = null, tab = 'car', of = '', say = ''; const TABS = [['car', (w) => nm(w) + '\'S CARS'], ['trail', () => 'TRAILS'], ['ball', () => 'BALLS']];
+let HOLD = null, tab = 'car', of = '', say = '', G3 = null; const TABS = [['car', (w) => nm(w) + '\'S CARS'], ['trail', () => 'TRAILS'], ['ball', () => 'BALLS']];
 // (every picture's held by an <img> nobody sees: not unpacked, but it's there in the page's first frame when it's wanted)
 const hold = (src) => { const i = new Image(); i.src = src; return i.decode ? new Promise(r => { i.onload = i.onerror = () => r(); HOLD.push(i); }) : 0; }; let here = false;
-export function ahead() { if (!HOLD) { HOLD = []; WHO.forEach(id => hold(carPic(id))); } return Promise.all([packIn(), lockCss()]).then(async ([ok]) => { if (ok && !here) { here = true; await Promise.all(names().map(k => hold(packed(k)))); } }); }
-export function letGo() { HOLD = null; here = false; }      // (a game's starting: the pictures' <img>s go, the file they came in stays)
+const garage = () => (G3 ? Promise.resolve(G3) : import('../garage3d.js').then(M => (G3 = M)));
+export function ahead() { if (!HOLD) { HOLD = []; WHO.forEach(id => hold(carPic(id))); } return Promise.all([packIn(), lockCss(), garage().catch(() => {})]).then(async ([ok]) => { if (ok && !here) { here = true; await Promise.all(names().map(k => hold(packed(k)))); } }); }
+export function letGo() { HOLD = null; here = false; if (G3) G3.off(); }      // (a game's starting: the pictures' <img>s go, the file they came in stays)
 export function show(box, kit) { if (here) put_(box, kit); else ahead().then(() => { if (box.isConnected) put_(box, kit); }); }
 function put_(box, kit) {
-  const who = CARS[kit.who] ? kit.who : 'ronnie'; if (of !== who) { of = who; tab = 'car'; say = ''; } box.className = 'lkp' + (kit.wide ? ' wide' : '');
-  const draw = (top) => { const g = box.querySelector('.lkg'), y = g && !top ? g.scrollTop : 0; box.innerHTML = `<div class="lks">${TABS.map(([k, t]) => `<button type="button" class="${k === tab ? 'on' : ''}" aria-pressed="${k === tab}" data-lk="tab:${k}">${t(who)}</button>`).join('')}</div><div class="lkg ${{ car: 'big', ball: 'b2' }[tab] || ''}">${tiles(tab, who, 'data-lk')}</div><p class="lky" role="status">${esc(say || many(tab, who) + HINT[tab])}</p>`; box.querySelector('.lkg').scrollTop = y; };
-  box.onclick = (e) => { const b = e.target.closest('[data-lk]'); if (!b) return; const [n, v] = b.dataset.lk.split(':'); if (n === 'tab') { tab = v; say = ''; draw(true); return; } const r = tap({ drive: 'car', tr: 'trail', bl: 'ball' }[n], v); say = r === true ? '' : r; draw(); }; draw(true); }
+  const who = CARS[kit.who] ? kit.who : 'ronnie'; if (of !== who) { of = who; tab = 'car'; say = eye = ''; } box.className = 'lkp' + (kit.wide ? ' wide' : '');
+  const draw = (top) => { const g = box.querySelector('.lkg'), y = g && !top ? g.scrollTop : 0; box.innerHTML = `<div class="lks">${TABS.map(([k, t]) => `<button type="button" class="${k === tab ? 'on' : ''}" aria-pressed="${k === tab}" data-lk="tab:${k}">${t(who)}</button>`).join('')}</div>${tab === 'car' ? `<div class="lkw"><div class="g3b"></div><div class="lkq">${words(who, eye || myCar(who), eye)}<div class="lkg big">${tiles(tab, who, 'data-lk')}</div></div></div>` : `<div class="lkg ${tab === 'ball' ? 'b2' : ''}">${tiles(tab, who, 'data-lk')}</div>`}<p class="lky" role="status">${esc(say || many(tab, who) + HINT[tab])}</p>`; box.querySelector('.lkg').scrollTop = y; if (tab === 'car') { const w = stood(who, eye), e = box.querySelector('.g3b'), k = { lend: kit.stage, z: kit.z, alive: () => box.isConnected && box.offsetWidth > 0 }; if (G3) G3.show(e, w, k); else { e.innerHTML = im(w.pic); garage().then(M => { if (e.isConnected) { e.innerHTML = ''; M.show(e, w, k); } }).catch(() => {}); } } };
+  box.onclick = (e) => { const b = e.target.closest('[data-lk]'); if (!b) return; const [n, v] = b.dataset.lk.split(':'); if (n === 'tab') { tab = v; say = eye = ''; draw(true); return; } const r = tap({ drive: 'car', tr: 'trail', bl: 'ball' }[n], v); say = r === true || n === 'drive' ? '' : r; eye = n === 'drive' && r !== true ? v : ''; draw(); }; draw(true); }

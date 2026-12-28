@@ -1,7 +1,7 @@
 // THE GUN CAMOS PAGE: the locker's GUN CAMOS button (js/lobbyui.js fetches this file while you're on the title, and asks for ahead()).
 // ALL THE GUNS (it opens on this): one camo on all thirteen, each with its numbers, as the shop at the start of a Search &
 // Destroy round lays a gun out (js/gunsheet.js: the same five bars). An arrow, a swipe or one of the little pictures changes the
-// camo; a tap on a gun is ONE GUN: it turns in front of you (a finger turns it); under it, its eight camos (js/progress.js
+// camo; a tap on a gun is ONE GUN: it turns in front of you (a finger turns it, two zoom into it); under it, its eight camos (js/progress.js
 // LADDER): the six mates' ones, GOLD and DARK MATTER. Tap one to see it on the gun, how it's earned and how far along you
 // are; one you've earned goes straight on, and comes off with another tap. ALL GUNS (or BACK) goes back to the lot.
 //   ahead(), near(n), files()   its looks and numbers, the pictures it opens on, and every other: got before it's opened (js/lobbyui.js fetchPages), so it's all there as it opens. letGo(): a game's starting
@@ -15,6 +15,7 @@ import { GUN_IDS, GUN_SAY, camosOf, camoState, camoGot, camoWorn, gunCount, putO
 import { CAMO, CAMOS, camoAhead, camoKey, camoPicture, camosTidy, wearCamo } from './camos.js';
 import { cssIn, pageCss } from './trophypage.js';
 import * as PIC from './camopics.js';
+import { turner } from './turner.js';
 
 const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, $ = (q, e) => e.querySelector(q), $$ = (q, e) => [...e.querySelectorAll(q)];
 const TW = 236, TH = 128, tiles = new Map(), live0 = () => !!window.__camoLive, ALL = CAMOS.map(c => c.id);      // (a tile's own small picture of each camo: the big ones are half a MB apiece, so they aren't kept)
@@ -84,7 +85,7 @@ addEventListener('rs-rec', () => { if (root && root.isConnected) { if (view === 
 // ---------------------------------------------------------------- one camo on all the guns
 let was = 0;      // (how far down the list you were)
 function one() { view = 'one'; draw(); still(1); const c = $('.gc-guns .on', root); if (c) c.scrollIntoView({ block: 'nearest', inline: 'center' }); if (T) T.gun(); }
-function all() { if (!root || view === 'all') return; looked(); if (T) T.rest(); view = 'all'; draw(); $('.gc-in', root).scrollTop = was; strip(); }
+function all() { if (!root || view === 'all') return; looked(); if (T) T.rest(); letTurn(); view = 'all'; draw(); $('.gc-in', root).scrollTop = was; strip(); }
 const mark = (g) => { if (!has(g, sel)) return ''; const got = camoGot(g, sel), on = camoWorn(g) === sel; return got ? (on ? `<i class="on">${kit.ic('tick')}ON IT</i>` : fresh.includes(g + ':' + sel) ? '<i class="new">NEW</i>' : '<i>YOURS</i>') : `<i class="lk">${kit.ic('lock')}${far(camoState(g, sel)).map(many).join('/')}</i>`; };
 const STAT = ['DAMAGE', 'FIRE RATE', 'RANGE', 'MOBILITY', 'MAGAZINE'];
 function drawAll() {
@@ -137,16 +138,13 @@ function watch() { gone = tries = 0; if (view === 'all' && lotN) again = Math.ma
 // (the gun that turns is on the canvas itself, in this page's window on it)
 function mount() { const b = T && view === 'one' && $('.gc-cv', root); if (b && T.cv.parentNode !== b) b.append(T.cv); }
 function tick(t) { raf = 0; if (!root) return; if (!here()) { if (++gone > 10) { shut(); return; } } else { gone = 0; if (T && view === 'one') T.frame(t); else if (!T && !making && tries < 4 && performance.now() > again) make(); } raf = requestAnimationFrame(tick); }
-function shut() { filling++; lotN = 0; looked(); if (T) { const t = T; T = null; t.off(); } root.remove(); root = null; painting++; patsN = 0; tiles.clear(); camosTidy(); }
-export const state = () => ({ open: !!root, view, gun, sel, live: !!(T && T.ok), lot: lotN, tiles: tiles.size + patsN, still: !!(root && $('.gc-still', root)), three: T ? T.drawn : 0 });      // (tests)
+function shut() { filling++; lotN = 0; looked(); if (T) { const t = T; T = null; t.off(); } letTurn(); root.remove(); root = null; painting++; patsN = 0; tiles.clear(); camosTidy(); }
+export const state = () => ({ open: !!root, view, gun, sel, live: !!(T && T.ok), lot: lotN, tiles: tiles.size + patsN, still: !!(root && $('.gc-still', root)), three: T ? T.drawn : 0, turn: Z ? { yaw: Z.yaw, pitch: Z.pitch, k: Z.k, x: Z.x, y: Z.y, home: HOME } : null });      // (tests)
 
 // ---------------------------------------------------------------- the gun, turning
-const HOME = -Math.PI / 2 + 0.42; let yaw = HOME, vel = 0, drag = null, rest = 0;
-function turn(st) {
-  st.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; drag = { x: e.clientX, y0: yaw, t: e.timeStamp, lx: e.clientX }; vel = 0; try { st.setPointerCapture(e.pointerId); } catch (er) {} });
-  st.addEventListener('pointermove', (e) => { if (!drag) return; const dt = Math.max(1, e.timeStamp - drag.t) / 1000; yaw = drag.y0 + (e.clientX - drag.x) * 0.012; vel = 0.6 * vel + 0.4 * (e.clientX - drag.lx) * 0.012 / dt; drag.lx = e.clientX; drag.t = e.timeStamp; });
-  const up = (e) => { if (drag && e.timeStamp - drag.t > 90) vel = 0; vel = Math.max(-8, Math.min(8, vel)); drag = null; rest = 1.6; }; st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
-}
+const HOME = -Math.PI / 2 + 0.42; let Z = null;
+// (a finger turns and tilts it, two zoom into it, a double tap puts it back: js/turner.js, as the cars' garage)
+const turn = (st) => { if (Z) Z.off(); Z = turner(st, { box: $('.gc-cv', st), yaw: HOME, pitch: 0, lo: -0.75, hi: 1.0, far: 0.75, near: 5, turn: 0.012, tilt: 0.009 }); }, letTurn = () => { if (Z) Z.off(); Z = null; };
 function make() {
   tries++; making = (async () => {
     // (a bit at a time, a frame between: the page opens at once and never stops for long)
@@ -168,7 +166,7 @@ function stage(THREE, { shadersIn }, L, settled, newGun, gunReady, lendWeapons) 
   const R = L.r, cv = L.cv, LIGHT = 1.12;
   const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(FOV, 1, 0.05, 20), flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 20), stand = new THREE.Group(), lamp = (c, i, x, y, z) => { const l = new THREE.DirectionalLight(c, i); l.position.set(x, y, z); sc.add(l); };
   lamp(0xfff1dc, 2.6, -1.4, 2.4, 2.6); lamp(0xdfe8ff, 1, 2.6, 0.3, 1.6); lamp(0xffd08a, 1.5, 1.4, 1.8, -2.6); sc.add(new THREE.HemisphereLight(0xe8eef6, 0x2c2a52, 0.7), stand);
-  const back = lendWeapons(L.env, 1), geos = new Set(), keep = (o) => o.traverse(m => { if (m.geometry) geos.add(m.geometry); }); let g = null, size = null, w = 0, h = 0, dpr = 0, grow = null, last = 0, pop = 0, turnN = 0, built = false, off = false, hold = false; yaw = HOME; rest = 1.2;
+  const back = lendWeapons(L.env, 1), geos = new Set(), keep = (o) => o.traverse(m => { if (m.geometry) geos.add(m.geometry); }); let g = null, size = null, w = 0, h = 0, dpr = 0, grow = null, last = 0, pop = 0, turnN = 0, built = false, off = false, hold = false;
   const fit = () => { if (!size) return; const d = far3([size.x, size.y, size.z], w / h); cam.position.set(0, d * 0.13, d); cam.lookAt(0, -size.y * 0.04, 0); };
   const live = (n) => T === me && n === turnN && !!root, V = new THREE.Vector3();
   // (each gun's drawn once into a single dot, its shapes and its camo sent, and the chip left to finish: taking a picture off it
@@ -177,7 +175,7 @@ function stage(THREE, { shadersIn }, L, settled, newGun, gunReady, lendWeapons) 
   // one gun for its card: from the side and a little above, turned a touch, and just big enough to fill it, whatever hangs off it included
   const snap = async (o, b, n) => {
     const p = $('canvas', b), W = p.clientWidth, H = p.clientHeight, [pw, ph] = card(b); if (!pw || !ph || !L.fits(pw, ph)) return false;
-    stand.rotation.y = -Math.PI / 2 + 0.36; stand.scale.setScalar(1); stand.updateMatrixWorld(true); flat.position.set(0, 0.6, 4); flat.lookAt(0, 0, 0); flat.updateMatrixWorld(true); let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
+    stand.rotation.set(0, -Math.PI / 2 + 0.36, 0); stand.scale.setScalar(1); stand.updateMatrixWorld(true); flat.position.set(0, 0.6, 4); flat.lookAt(0, 0, 0); flat.updateMatrixWorld(true); let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
     o.traverse(m => { if (!m.isMesh || !m.visible) return; if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); const q = m.geometry.boundingBox; for (let i = 0; i < 8; i++) { V.set(i & 1 ? q.max.x : q.min.x, i & 2 ? q.max.y : q.min.y, i & 4 ? q.max.z : q.min.z).applyMatrix4(m.matrixWorld).applyMatrix4(flat.matrixWorldInverse); x0 = Math.min(x0, V.x); x1 = Math.max(x1, V.x); y0 = Math.min(y0, V.y); y1 = Math.max(y1, V.y); } });
     const half = Math.max((x1 - x0) / 2 / (W / H), (y1 - y0) / 2) * 1.04, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2; me.half = half * W / H; flat.left = cx - half * W / H; flat.right = cx + half * W / H; flat.top = cy + half; flat.bottom = cy - half; flat.updateProjectionMatrix();
     L.draw(sc, flat, pw, ph, LIGHT); const im = await L.pixels(pw, ph).catch(() => null); if (!live(n)) return false; if (p.width !== pw || p.height !== ph) { p.width = pw; p.height = ph; }
@@ -192,14 +190,14 @@ function stage(THREE, { shadersIn }, L, settled, newGun, gunReady, lendWeapons) 
         stand.add(o); await ready(flat); if (live(n)) await L.room(...card(b)); if (live(n) && await snap(o, b, n)) { me.drawn++; lotN = Math.max(lotN, me.drawn); (me.halves = me.halves || {})[q] = me.half; } stand.remove(o); wearCamo(o, null); if (id === 'cheese') camosTidy(); if (!live(n)) return; me.ok = true; }
       camosTidy([camoKey(id)]); },
     // (behind its picture nothing's drawn till it's ready, then the whole of it once, out of sight, and the chip left to finish: shown any sooner, the page stops for all that's still being drawn)
-    async gun() { const id = gun, n = ++turnN; hold = !!$('.gc-still', root); if (hold) cv.style.visibility = 'hidden'; await gunReady(id); if (!live(n)) return; const o = newGun(id); o.userData.lodLock = 0; const b = new THREE.Box3().setFromObject(o), c = b.getCenter(new THREE.Vector3()); size = b.getSize(new THREE.Vector3()); o.position.sub(c); keep(o);
+    async gun() { if (Z) Z.home(true); const id = gun, n = ++turnN; hold = !!$('.gc-still', root); if (hold) cv.style.visibility = 'hidden'; await gunReady(id); if (!live(n)) return; const o = newGun(id); o.userData.lodLock = 0; const b = new THREE.Box3().setFromObject(o), c = b.getCenter(new THREE.Vector3()); size = b.getSize(new THREE.Vector3()); o.position.sub(c); keep(o);
       const first = sel; await camoAhead(first, id); if (!live(n)) return; if (g) wearCamo(g, null); stand.clear(); stand.add(o); g = o; wearCamo(g, sel); await ready(cam); if (hold && live(n) && cv.parentNode) { await L.room(...dots(cv.parentNode.clientWidth, cv.parentNode.clientHeight)); if (live(n)) { me.frame(performance.now(), true); await settled(R, 8000); } } if (!live(n)) return; hold = false; if (sel !== first) me.camo(); yaw = HOME; vel = 0; rest = 1.2; pop = calm || $('.gc-still', root) ? 0 : 1; w = 0; me.ok = true; me.fresh = true; },
     async camo(p = 0) { const o = g, id = sel; await camoAhead(id, gun); if (T !== me || g !== o || !g || sel !== id) return; wearCamo(g, id); camosTidy([camoKey(id, gun)]); pop = p * 0.5; },
     frame(t, now) { const dt = Math.min(0.05, (t - last) / 1000 || 0), b = cv.parentNode; last = t; if (!g || !b || grow || (hold && !now)) return; const W = b.clientWidth, H = b.clientHeight, [pw, ph] = dots(W, H); if (!pw || !ph) return;
       if (!L.fits(pw, ph)) { grow = L.room(pw, ph).then(() => { grow = null; w = 0; }); return; }
       if (W !== w || H !== h || dpr !== DPR()) { w = W; h = H; dpr = DPR(); cv.style.cssText = `position:absolute;left:0;top:0;pointer-events:none;width:${cv.width / dpr}px;height:${cv.height / dpr}px`; cam.aspect = W / H; fit(); cam.updateProjectionMatrix(); }
-      if (!drag) { if (Math.abs(vel) > 0.05) { yaw += vel * dt; vel *= Math.exp(-dt * 2.6); } else if ((rest -= dt) < 0 && !calm) yaw += dt * 0.55; }
-      pop = Math.max(0, pop - dt * 3.2); const s = 1 - 0.14 * pop * pop; stand.rotation.y = yaw; stand.scale.setScalar(s); L.draw(sc, cam, pw, ph, LIGHT); if (me.fresh) { me.fresh = false; cv.style.visibility = ''; still(0); } },
+      if (Z) { Z.step(dt); if (!calm && !Z.held && !Z.vel && Z.idle > 1.6 && Z.k < 1.03) Z.yaw += dt * 0.55; Z.view(cam, W, H); stand.rotation.set(Z.pitch, Z.yaw, 0); }
+      pop = Math.max(0, pop - dt * 3.2); const s = 1 - 0.14 * pop * pop; stand.scale.setScalar(s); L.draw(sc, cam, pw, ph, LIGHT); if (me.fresh) { me.fresh = false; cv.style.visibility = ''; still(0); } },
     // (everything of ours off the renderer, and off nobody else's, and it goes back)
     off() { if (off) return; off = true; turnN++; back(L.letGo.mat, L.letGo.tex); if (g) { if (g.userData.addon) geos.add(g.userData.addon.geometry); stand.clear(); wearCamo(g, null); } for (const q of geos) if (q.hasEventListener('dispose', L.letGo.geo)) L.letGo.geo({ target: q }); stand.clear(); g = null; L.back(); },
     info: L.info };
