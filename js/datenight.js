@@ -171,6 +171,7 @@ const CSS = `
 body.dn-seated #stick, body.dn-seated #btn-sprint { display: none !important; }
 #dn .dn-title { position: absolute; left: 0; right: 0; top: calc(var(--bt) + 6vh); display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0 16px; opacity: 0; transform: scale(.7); transition: opacity .3s, transform .35s cubic-bezier(.2,1.4,.4,1); text-align: center; }
 #dn .dn-title.on { opacity: 1; transform: none; }
+body:has(#dn .dn-title.on) #rs-notes { visibility: hidden; }      /* (a note never on a film's title: it's up for three seconds) */
 #dn .dn-title { padding: 14px 16px 16px; margin: 0 auto; left: 50%; right: auto; width: min(560px, calc(100vw - 24px)); box-sizing: border-box; translate: -50% 0;
   background: linear-gradient(#000 0 0) top / 100% 18px no-repeat, linear-gradient(#000 0 0) bottom / 100% 18px no-repeat, radial-gradient(ellipse at 50% 30%, rgba(232,121,249,0.28), rgba(20,4,12,0.92) 70%);
   border-radius: 4px; box-shadow: 0 14px 40px rgba(0,0,0,0.6); }

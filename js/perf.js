@@ -111,7 +111,7 @@ export class SpriteLayer {
 const isCanvas = (im) => (typeof HTMLCanvasElement !== 'undefined' && im instanceof HTMLCanvasElement) || (typeof OffscreenCanvas !== 'undefined' && im instanceof OffscreenCanvas);
 const OTHER_MAPS = ['normalMap', 'emissiveMap', 'alphaMap', 'aoMap', 'bumpMap', 'lightMap', 'specularMap', 'envMap'];
 const matKey = (m) => [m.type, m.transparent, m.opacity, m.side, m.depthWrite, m.depthTest, m.alphaTest, m.color && m.color.getHex(), m.emissive && m.emissive.getHex(), m.polygonOffset, m.polygonOffsetFactor, m.polygonOffsetUnits, m.toneMapped, m.fog, m.blending, m.map.colorSpace].join('|');
-export async function atlasSigns(scene, { page = 2112, pad = 8, cell = 24, onSheet = null } = {}) {      // (2048 and four gaps: four 512 signs or two 1024s to a row (at 2048 it was three and one: a quarter of every sheet empty))
+export async function atlasSigns(scene, { page = 2112, pad = 8, cell = 24, onSheet = null, stop = null } = {}) {      // (2048 and four gaps: four 512 signs or two 1024s to a row (at 2048 it was three and one: a quarter of every sheet empty))
   const cands = scene.children.filter(o => {
     if (!o.isMesh || o.isInstancedMesh || !o.userData.sign || o.userData.live || o.userData.sign === 'photo' || !o.visible || o.children.length) return false;
     const m = o.material, t = m && m.map, g = o.geometry;
@@ -126,6 +126,8 @@ export async function atlasSigns(scene, { page = 2112, pad = 8, cell = 24, onShe
   // every picture's users in the whole level (a picture shared with something that isn't packed must be kept as it is)
   const users = new Map(); scene.traverse(o => { if (!o.material) return; for (const m of [].concat(o.material)) for (const k of ['map', ...OTHER_MAPS]) { const t = m[k]; if (t && t.isTexture) users.set(t, (users.get(t) || 0) + 1); } });
   let packed = 0, pages = 0, draws = 0; const done = [];
+  // (stop: not wanted any more, somewhere else picked in the menus? The sheets nothing's drawn from yet go, and so does the rest of the work: a slow phone waited for all of it)
+  const over = (sheets) => { if (!stop || !stop()) return false; for (const s of sheets) if (s.tex && !s.used) s.tex.dispose(); return true; };
   for (const list of groups.values()) {
     if (list.length < 2) continue;
     // pack the pictures, tallest first, in rows across sheets
@@ -138,9 +140,9 @@ export async function atlasSigns(scene, { page = 2112, pad = 8, cell = 24, onShe
         if (sh.x + w + pad > page) { sh.x = pad; sh.y += sh.rowH + pad * 2; sh.rowH = 0; }
         if (sh.y + h + pad > page) newSheet();
         where.set(t, { sheet: sh, x: sh.x, y: sh.y, w, h }); sh.items.push(t); sh.x += w + pad * 2; sh.rowH = Math.max(sh.rowH, h); } }
-    for (const s of sheets) {
+    for (const s of sheets) { if (over(sheets)) return { packed, pages, draws };
       const H = Math.min(page, s.top !== undefined ? s.top : s.y + s.rowH + pad), cv = document.createElement('canvas'); cv.width = page; cv.height = H; cv.__once = true; const g = cv.getContext('2d');      // (only its texture holds the sheet: freed the moment it's on the chip, memory.js)
-      for (const t of s.items) { if (late()) await breath(); const r = where.get(t), im = drawnCanvas(t.image);      // (a sign still waiting to be drawn: drawn for this copy only, textures.js)
+      for (const t of s.items) { if (late()) { await breath(); if (over(sheets)) return { packed, pages, draws }; } const r = where.get(t), im = drawnCanvas(t.image);      // (a sign still waiting to be drawn: drawn for this copy only, textures.js)
         g.drawImage(im, r.x - pad, r.y - pad, r.w + pad * 2, r.h + pad * 2);      // (the picture stretched a little underneath: its edges carry on into the gap, so nothing bleeds in from next door)
         g.drawImage(im, r.x, r.y, r.w, r.h); }
       const tex = new THREE.CanvasTexture(cv); const t0 = s.items[0];
@@ -152,7 +154,7 @@ export async function atlasSigns(scene, { page = 2112, pad = 8, cell = 24, onShe
     const byCell = new Map();
     for (const o of list) { const r = where.get(o.material.map); o.updateWorldMatrix(true, false); const p = o.getWorldPosition(new THREE.Vector3());
       const k = sheets.indexOf(r.sheet) + ':' + Math.floor(p.x / cell) + ',' + Math.floor(p.z / cell); (byCell.get(k) || byCell.set(k, []).get(k)).push(o); }
-    for (const members of byCell.values()) { if (late()) await breath();
+    for (const members of byCell.values()) { if (late()) await breath(); if (over(sheets)) return { packed, pages, draws };
       const r0 = where.get(members[0].material.map), sheet = r0.sheet, parts = [];
       for (const o of members) { const r = where.get(o.material.map), g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
         for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
@@ -162,7 +164,7 @@ export async function atlasSigns(scene, { page = 2112, pad = 8, cell = 24, onShe
         g.clearGroups(); parts.push(g); }
       const merged = mergeGeometries(parts, false); if (!merged) continue;
       merged.userData.keepCPU = true;      // (kept: a sign that's drawn on again is taken back out of it)
-      const mat = members[0].material.clone(); mat.map = sheet.tex;
+      const mat = members[0].material.clone(); mat.map = sheet.tex; sheet.used = true;
       const mesh = new THREE.Mesh(merged, mat); mesh.name = 'signs'; mesh.renderOrder = members[0].renderOrder; mesh.receiveShadow = members.some(o => o.receiveShadow); mesh.castShadow = members.some(o => o.castShadow);
       mesh.matrixAutoUpdate = false; mesh.updateMatrix(); scene.add(mesh); draws++;
       let at = 0; for (const o of members) { const n = o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count;

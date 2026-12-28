@@ -155,3 +155,18 @@ GitHub's own step (`npx playwright install --with-deps`) stalls now and then bef
 ## Loading-screen checks that failed only on GitHub (27 Dec 2026, fixed in the tests)
 `loadinstant` (picked first, a guest) and `loadink` scenes waited flat times (4, 4.5, 0.7, 0.4 s) before looking. GitHub's machines take 4 to 10 s to get any place's picture ready on the test's slow line, against about 3 s here. They now wait for the thing itself, with a limit, and print how long it took. "Ready" is `LoadInk.job.pic` (the picture) as well as `.done` (what moves).
 - 2026-12-27: a TEST BRANCH's commit went live by mistake (2.31.532: "CI only: ...", the same game files but the test run's short tests.yml). `pushci2.sh` prints its own commit, one on top of the release's: push the release's commit (`git log claude/salad`), never the one it prints. The next release put the full tests.yml back; pushlive.sh now refuses a "CI only" commit.
+
+## Lewis's glasses not drawn on an iPhone (28 Dec 2026, fixed before it went live, 2.31.537)
+WebKit: "glDrawElementsInstanced: Vertex buffer is not big enough for the draw call". A ready-made map's file (tools/ready.mjs, js/readymade.js) saved everything a shape has as one-a-corner; the labels on his glasses are one-a-copy (`InstancedBufferAttribute`). Chromium drew them wrong and said nothing. The file keeps which is which now (`per`), `tests/readymade` compares it, and `readymodes` on WebKit catches the rest.
+
+## What GitHub's machines can't be asked (28 Dec 2026)
+Two processor cores, and the graphics worked out by the processor. A test that passes here in a minute and fails there on a wait is usually that, so measure before blaming the game: `taskset -c 0,1` (or `-c 0`) runs a test on as little here, for the new version AND the live one. Making the pub's sheets of signs took 94 s there in a room of two (12 s here on two cores; live's the same). `tests/lib/room.mjs` `stuckAt` says how far a page that never got in had got (the `run:` and `place:` marks in main.js).
+
+## The boss jumped 7 m in a frame (28 Dec 2026, fixed in 2.31.537; it was in BOSS FIGHT all along)
+A charge across the beer garden went straight through the round bar, and what keeps the giant out of it put it on whichever side was nearest: the far one, half way across. `boss.js` `roundIt` takes it round. Its own view jolted too, over ridges in the map of how high the camera has to be: eased twice (`beboss.js` `camTick`).
+
+## Eight sheets of signs took over a minute on a busy phone (28 Dec 2026, fixed in 2.31.537; it was in the game before)
+Each sheet is squeezed on the graphics chip a lot at a time, about 12 ms each (`js/astc.js` `squeeze`). Reading a lot back also waits for whatever else the chip's drawing (another page here, the lobby or the loading screen on a phone), so on a busy one the lots went down to the smallest there is, 256 blocks, and a sheet took hundreds of turns. One core, a room of two in the pub: 1,308 lots, 72 s; now never under 4,096 blocks, and longer once turns are dear (`breath.js` `dear`): 127 lots, 55 s for the host and 32 s for the guest, both in about 20 s sooner. The same picture: only how it's cut up changes. Scripts: a room of two with every lot's size and time written down.
+
+## `astc`: a few pictures in the pub squeezed too hard (28 Dec 2026, open, the same on 2.31.536)
+`AS=level node run.mjs astc` fails on live too, with the same numbers: one new item's printed label (768x525, 475 corners) has 5.3% of its pixels more than 16 out and 29% in its smaller copies; another item's body (512x512) 3.2% and 26%. Nobody had run it since the new item models came in. Worth a look at that label up close.

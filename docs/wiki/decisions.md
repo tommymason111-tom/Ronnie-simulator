@@ -359,3 +359,4 @@
 - 2026-12-28 (owner): outfits: "8 ideas per person I mean not the same for everyone, but add these 40 after in a separate tab".
 - 2026-12-28 (owner): "Yes" to the one server update for ROCKET LEAGUE's boards and matches on your own (deployed 05:16 UTC). Any other server change: ask again.
 - 2026-12-28 (owner): "Yes" to the one server update that keeps the 5-a-side kit with the username (deployed 10:55 UTC). Any other server change: ask again.
+- 2026-12-28 (owner): "yes update gun game": the one server update for GUN GAME's boards (deployed 15:31 UTC). Any other server change: ask again.

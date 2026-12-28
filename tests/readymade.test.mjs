@@ -12,7 +12,7 @@ for (const p of Object.keys(LIST)) ok(LIST[p].stamp === stampOf(p), `the ${p}'s 
 const b = await launch(); try {
   for (const place of want) {
     const p = await newPage(b, { width: 390, height: 844, mobile: true }), errs = []; p.on('pageerror', e => errs.push(String(e.stack || e).slice(0, 400)));
-    await p.addInitScript(() => { window.__keepPlace = false; });      // (the menus don't put one up of their own meanwhile: main.js upAhead)
+    await p.addInitScript(() => { window.__keepPlace = false; try { sessionStorage.setItem('rs_noup', '1'); } catch (e) {} });      // (the menus don't put one up of their own meanwhile, or fetch its file, which lets go of this one's: main.js upTick)
     await p.goto('http://game.local/index.html'); await p.waitForFunction(() => window.MenuCore, null, { timeout: 30000 }).catch(() => {});
     const r = await p.evaluate(async ([place, [file, fn]]) => {
       const T = await import('three'), S = await import('./js/levels/standin.js'), M = S.MODE, I = await import('./js/newitems.js'), R = await import('./js/readymade.js'); await I.preload(place); const build = (await import('./js/levels/' + file + '.js'))[fn], out = { diff: [], n: 0 }, say = (m) => { if (out.diff.length < 40) out.diff.push(m); out.n++; };

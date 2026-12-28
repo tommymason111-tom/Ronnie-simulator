@@ -110,10 +110,12 @@ is the one in the room) and they have a username; 45 s apart on each device and 
 rewards (the owner). The game only sends when the room's welcome has `stats: 1`, so nothing is sent before this is live,
 and the PLAYER STATS page says "not switched on yet". Tested locally: `tests/stats.test.mjs` (and the room-server tests).
 
-## NOT DEPLOYED YET: GUN GAME's numbers and boards (`worker.js` here has them; ask the owner first)
+## DEPLOYED 2026-12-28, 15:31 UTC: GUN GAME's numbers and boards (the owner: "yes update gun game", 2026-12-28)
 
-- `welcome` says `gungame: 1` and `/fr`'s heartbeat `rec: 4` (live: 3). Till then the game sends nothing for GUN GAME and keeps its numbers on each player's phone (`js/progress.js` `SINCE`)
-- match results for `gungame`, capped a match; four numbers in each player's own record (`ggp ggw ggs ggb`); three boards, `gg_w`, `gg_k`, `gg_bt`. Same bindings and keys, no migration
+What ran before was the repo's copy at d89471178 byte for byte, and what runs now is this folder's `worker.js` byte for byte. Same bindings and keys, no migration, nobody on in the forty minutes before. Checked after: `/`, `/locks`, `/crashes`, and `/fr`'s boards (`gg_w`, `gg_k`, `gg_bt` answer, a made-up one is refused). For a few seconds after it goes up the friends room still answers as the old one: ask again before worrying.
+- `welcome` says `gungame: 1` and `/fr`'s heartbeat `rec: 4` (it was 3). The game sends nothing for GUN GAME to a server that doesn't say so (`js/progress.js` `SINCE`); live's 2.31.536 only looks for `rec` being there at all
+- match results for `gungame`, capped a match; four numbers in each player's own record (`ggp ggw ggs ggb`); three boards, `gg_w`, `gg_k`, `gg_bt`
+**Rollback:** the same upload with `git show d89471178:server/worker.js`.
 
 ## DEPLOYED 2026-12-28, 10:55 UTC: the 5-A-SIDE kit kept with the username (the owner said "Yes", 2026-12-28)
 
