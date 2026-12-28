@@ -8,6 +8,7 @@ import { canvasTex } from '../textures.js';
 import { label, walkersBag } from '../brands.js';
 import { canGeo as energyGeo, canMat, CAN_H } from '../energycan.js';
 import { mergeGeometries } from './three.js';
+import { whole } from './standin.js';
 import { NEW_ON, footOf, displayParts, sceneParts } from '../newitems.js';
 
 const BRANDS = [
@@ -197,8 +198,8 @@ export class Clutter {
     const lam = (t, o = {}) => new THREE.MeshStandardMaterial({ map: t, roughness: 0.55, metalness: 0, ...o });
     const kinds = {};
     const part = (key, geo, mat) => (kinds[key] = kinds[key] || { geo, mat, m: [] });
-    const CAN = canGeo(), TAB = tabGeo(), BOT = bottleGeo(), CAP = capGeo(), CR = crispGeo();
-    const canMats = BRANDS.map(b => b.energy !== undefined ? canMat(b.energy) : lam(canTex(b), { roughness: 0.35, metalness: 0.45 })), NRG = energyGeo(true, 16, 1);
+    const [CAN, TAB, BOT, CAP, CR, BOX, TRAY, LID, NRG] = whole(() => [canGeo(), tabGeo(), bottleGeo(), capGeo(), crispGeo(), pizzaBoxGeo(), pizzaTrayGeo(), pizzaLidGeo(), energyGeo(true, 16, 1)])();      // (the old ones, there where a new model isn't in: never in a saved place's file, so always real)
+    const canMats = BRANDS.map(b => b.energy !== undefined ? canMat(b.energy) : lam(canTex(b), { roughness: 0.35, metalness: 0.45 }));
     const tabMat = new THREE.MeshStandardMaterial({ color: 0xc8ccd0, roughness: 0.3, metalness: 0.7 });
     const botMats = [lam(bottleTex('#1f5a24', '#0b6b33', 'heineken'), { roughness: 0.15, transparent: true, opacity: 0.92 }), lam(bottleTex('#5a3412', '#f2d98a', 'newcastle'), { roughness: 0.15, transparent: true, opacity: 0.92 })];
     const capMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.35, metalness: 0.6 });
@@ -206,7 +207,6 @@ export class Clutter {
     const cardT = card(), cardM = lam(cardT, { roughness: 0.9 });
     const lidMats = [cardM, cardM, lam(pizzaLidTex(), { roughness: 0.85 }), cardM, cardM, cardM];
     const inMats = [cardM, cardM, lam(pizzaInsideTex(), { roughness: 0.8 }), cardM, cardM, cardM];
-    const BOX = pizzaBoxGeo(), TRAY = pizzaTrayGeo(), LID = pizzaLidGeo();
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), S = new THREE.Vector3(1, 1, 1), V = new THREE.Vector3(), L = new THREE.Matrix4();
     for (const it of this.list) {
       const ent = { kind: it.kind, pos: new THREE.Vector3(it.x, it.y, mapZ(it.z)), parts: [] }; this.entries.push(ent);

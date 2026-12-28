@@ -63,6 +63,7 @@ export async function putUp(place, build, scene, stop = null) {
   Object.assign(MODE, { n: 0, want, asked: h.asked, a: 0, cells: h.cells, sides: h.sides, s: 0 }); reseed(); MODE.stop = stop; MODE.on = 2; let room = null, why = '';
   try { room = await build(scene); } catch (e) { why = String(e && e.message || e); console.warn(e); } finally { MODE.on = 0; Object.assign(MODE, { stop: null, want: null, asked: null, cells: null, sides: null }); reseed(); }
   const over = () => { if (stop && stop()) { done(); throw new Error(UNWANTED); } }; over(); if (!why && (MODE.n !== h.n || MODE.a !== h.asked.length || MODE.s !== h.sides.length || h.shapes.some(s => !s.g))) why = `it asked for ${MODE.n} shapes, the file's for ${h.n}`;
+  if (!why) scene.traverse(o => { if (!why && o.geometry && o.geometry.isStandIn && !want.has(o.geometry.n)) why = 'a thing in it isn\'t in its file (shape ' + o.geometry.n + ')'; });      // (an old shape stood in for a new model that isn't in: it'd be drawn with nothing in it)
   if (why) return no(why);
   readyStats.ms = performance.now() - t0; try { await R.all; } catch (e) { return no(R.bad || 'half a file'); } over(); readyStats.waited = performance.now() - t0 - readyStats.ms;
   for (const s of h.shapes) { fill(s.g, s, B[s.i]); B[s.i] = null; s.g = null; }
