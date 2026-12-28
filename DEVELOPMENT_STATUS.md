@@ -11,11 +11,12 @@ Where things are NOW, kept short by the chief-of-staff session (agents report to
 | ROCKET LEAGUE practice; its leaderboard and trophies, and both football games saved to usernames | `claude/salad` | built and joined in; the server's half is up (2026-12-28, 05:16 UTC) |
 | Signal bars by names; rivalries | `claude/salad` | built; their counting still to be checked in real games of Prop Hunt, Imposter, 5-a-side, ROCKET LEAGUE and the eat-off |
 | BOSS FIGHT: be the boss | `claude/salad` | built and joined in |
-| Floppy falls | `claude/floppy` | being built |
+| Floppy falls | `claude/salad` | built and joined in; the shop and restaurant not run, nor two real phones |
+| Design your kit | `claude/kit` | being built |
 | SEARCH & DESTROY: winning kill replay, gun game | `claude/snd-gungame` | being built |
 | Update notes in a file of their own (98 KB less before the menu), these short pages, the release scripts | `claude/salad` | done, goes out with the next update |
 
-**Next, in this order:** design your kit; trolley racing (the biggest). Splitting `js/main.js` (346 KB) waits till the first three branches are in, as two of them change it.
+**Next:** trolley racing (the biggest), when a slot is free. Splitting `js/main.js` (346 KB) waits till the first three branches are in, as two of them change it.
 
 ## Waiting on the owner
 - Outfits: which ones from https://claude.ai/artifact/L99dM3RdnL1hnjqoqW9omV (they say "outfits done"). Make none before that.

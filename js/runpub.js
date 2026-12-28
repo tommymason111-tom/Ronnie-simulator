@@ -562,7 +562,8 @@ export class RunPub {
       const c = e.who[0]; if (c.disposed) { this.event = null; return; }
       if (!c.down) { this.life.singTick(e, dt); if ((e.lineT -= dt) <= 0) { e.lineT = 3.2; c.say(R(['\uE06E SWEET CAROLINE! BUM BUM BUM! \uE06E', '\uE06E Sooo here it is, merry Christmas! \uE06E (it\'s July)', '\uE06E I\'M FOREVER BLOWING BUBBLES! \uE06E', '\uE06E Come on Eileen! \uE06E ...Eileen? EILEEN?', '\uE06E We are the champions! \uE06E ...of the pub quiz, 1991!']), 5); sfx('anthem', c.pos, 0.25); } }
       this.rating -= dt * 0.025;
-      if (e.t > 40 && !c.down) { this.life.endSing(e, false); c.knockOut('hit'); c.say('zzz', 1); this.leaveLater(c, 5); this.event = null; g.showBanner(c.name.toUpperCase() + ' PASSED OUT', 'HE\'LL BE BACK TOMORROW'); }
+      if (e.t > 40 && !c.down) { this.life.endSing(e, false); c.floored('hit', { part: 'head', k: 0.7 });      // (over like a plank)
+        c.say('zzz', 1); this.leaveLater(c, 5); this.event = null; g.showBanner(c.name.toUpperCase() + ' PASSED OUT', 'HE\'LL BE BACK TOMORROW'); }
     } else if (e.kind === 'kid') {
       const c = e.who[0]; if (c.disposed) { this.event = null; return; }
       if (!c.down && c.state !== 'walk') { const s = R(this.g.room.tommySpots.filter(s => s.x > -9.5 && s.y < 7.8 && s.y > -8.8)); if (s) c.goTo(s.x, s.y, 2.4); c.activity = 'tantrum'; if (Math.random() < 0.5) c.say(R(['WHEEEE!', 'CAN\'T CATCH ME!', 'I WANT CHIPS!', 'NYEEEEOWWW!']), 2); }

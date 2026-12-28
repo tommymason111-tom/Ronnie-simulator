@@ -34,6 +34,7 @@ import { myCamo, camoOk } from './camos.js';      // (the guns' patterns)
 import { foodRest, restFood } from './foods.js';
 import { foodHands } from './fphand.js';
 import { want as newWant } from './newitems.js';
+import { fell, shotHow } from './falls.js';      // (how somebody goes down: every game's)
 import { vcLambert } from './geo.js';
 import { orbitEye } from './imposter.js';
 import { HP, GUNS, GUN, PRIMARIES, SIDEARMS, effRange, FREE_GUN, PICKS, PICK_KINDS, MAPS, pickModel, plinthGeo, bombGeo, bombLightGeo, bombFace, BOMB_FACE, siteTexture, newGun, falloff, maxHit, money, TEAMS, SDW, laptopGeo, laptopScreen, LAPTOP_LID, blastKind } from './sndkit.js';
@@ -388,7 +389,8 @@ export class SearchDestroy {
     const t = this.clock, now = performance.now() / 1000, q = H.hits[from] || (H.hits[from] = { at: [], save: HIT_SAVE, t, now }), at = q.at; while (at.length && t - at[0] > 1) at.shift();
     q.save = Math.min(HIT_SAVE, q.save + Math.max(0, t - q.t, now - q.now)); q.t = t; q.now = now;
     if (at.length > Math.ceil(1 / G.rate) + 3 && q.save < G.rate) return; at.push(t); q.save = Math.max(0, q.save - G.rate);
-    this.hostDamage(v, from, d, z, a, G);
+    V.hitO = v3ok(m.p) ? [r2(m.p[0] - b.x), r2(m.p[1] - b.y), r2(m.p[2] - b.z)] : undefined;      // (where on them it landed, from their feet: sent if it's what puts them down, so they go down the same on everybody's phone)
+    this.hostDamage(v, from, d, z, a, G); V.hitO = undefined;
   }
   // (blast: { at, why } when something went off: sndblast.js hostBlastAt)
   hostDamage(v, by, d, z, from, G, blast) {
@@ -408,7 +410,7 @@ export class SearchDestroy {
     const as = []; if (enemy) { this.stat(by).k++; if (hs) this.stat(by).hs++; (H.rs[by] || (H.rs[by] = { k: 0, dmg: 0, ob: 0 })).k++; H.cash[by] = Math.min(SD.CASH_MAX, (H.cash[by] ?? SD.CASH0) + (G ? G.kill : 300));
       for (const [a, dd] of Object.entries(H.dmgBy[v] || {})) if (a !== by && dd >= SD.ASSIST_D && this.F.get(a) && this.F.get(a).team === K.team) { as.push(a); this.stat(a).as++; } }
     const pa = this.posOf(v, new THREE.Vector3()), pb = by ? this.posOf(by, new THREE.Vector3()) : null, ds = pa && pb ? Math.round(this.hd(pa, pb)) : 0;
-    this.send('sdKill', { v, by: by || '', g: G ? G.i : -1, hs: hs ? 1 : 0, w: why || '', as: as.slice(0, 4), z: z === 1 || z === 2 ? z : 0, ds, bp });
+    this.send('sdKill', { v, by: by || '', g: G ? G.i : -1, hs: hs ? 1 : 0, w: why || '', as: as.slice(0, 4), z: z === 1 || z === 2 ? z : 0, ds, bp, o: V.hitO });
     if (enemy) this.send('sdCash', { c: this.cashMsg() });
     // (what they were carrying is left where they fell: their best gun, for anyone)
     const L = this.load(v), drop = L.P || (L.S !== FREE_GUN ? L.S : null); if (drop && pa && why !== 'left') this.hostDrop(drop, pa.x, pa.z, v); H.load[v] = { P: null, S: FREE_GUN };
@@ -650,6 +652,7 @@ export class SearchDestroy {
     const as = Array.isArray(m.as) ? m.as.slice(0, 4).map(String).filter(a => this.F.has(a)) : []; for (const a of as) this.F.get(a).a = (this.F.get(a).a || 0) + 1;
     const g = GUNS[Number(m.g)], why = m.w === 'boom' ? '\uE064\uE047' : m.w === 'left' ? '\uE081' : g ? g.icon : '\uE065';
     this.feedKill(K && by !== v ? K : null, V, why, hs, as.map(a => this.F.get(a)));
+    { const av = this.avatar(v), r = av && av.c && av.c.rag; if (r) r.hitHow = shotHow(g, m.ds, m.o, V.d * 7 + (K ? K.k : 0) + (Number(m.ds) || 0)); }      // (how it lands: fall, below)
     const at = this.headOf(v, new THREE.Vector3()); if (at) { this.burst(at.clone().add({ x: 0, y: -0.6, z: 0 }), [0xff3b3b, 0xffd400, 0x8d5a32, 0xffffff], 22, 2.2); this.splatFloor(at, g, true); sfx('sd_down', at, 1); }
     { const bp = v3ok(m.bp) ? new THREE.Vector3(...m.bp) : null; this.fall(v, bp || this.headOf(by, new THREE.Vector3()), Number(m.z) || (hs ? 1 : 0), !!bp); }      // (a blast: thrown away from it)
     if (K && K.bot && KILL_LINES[K.char] && Math.random() < 0.55) { const h = this.headOf(by, new THREE.Vector3()); if (h) this.g.words && this.g.words.show(KILL_LINES[K.char], h.add({ x: 0, y: 0.6, z: 0 }), TEAMS[K.team].col, 0.16, 1.6); }
@@ -1046,19 +1049,13 @@ export class SearchDestroy {
     try { const r = av.c.rag, cp = r.parts.chest && r.parts.chest.body.position, at = cp ? new THREE.Vector3(cp.x, cp.y, cp.z) : this.headOf(v, new THREE.Vector3()) || new THREE.Vector3();
       const dir = from ? at.clone().sub(from) : new THREE.Vector3(0, 0, 1); dir.y = 0; if (dir.lengthSq() < 1e-6) dir.set(0, 0, 1); dir.normalize();      // (from the shooter to the body as it's drawn)
       av.emote && av.emote.stop && av.emote.stop(); av.c.knockOut('hit'); av.down = 1e6; av.gunHold = null;
-      // (the way they were going doesn't carry them at the shot: as it goes limp, no part of the body keeps any speed towards
-      // whoever shot them, or more than a stride's worth sideways (a bot still catching up with where it is, its feet planted
-      // and its body sliding on, or one running at you, fell on you), and the shot knocks every part back a step: the feet
-      // catch and over they go, backwards (the chest's push alone didn't tip a body leaning into its aim). Nor the way down
-      // much (a body shot coming down mid-stride, 2m/s and more, folded onto its knees and tipped over onto whoever shot it,
-      // one time in six or so: tests/snd "mid-stride"), and the higher a part, the harder it's knocked back: the top goes
-      // first, over from the feet
-      // (a blast: thrown, off their feet and up a bit, whichever way they were going)
-      let lo = Infinity; for (const q of r.list || []) lo = Math.min(lo, q.body.position.y);
-      for (const q of r.list || []) { const w = q.body.velocity, a = w.x * dir.x + w.z * dir.z, sx = w.x - a * dir.x, sz = w.z - a * dir.z, sh = Math.hypot(sx, sz), sk = sh > 1.2 ? 1.2 / sh : 1;
-        const ka = blast ? Math.min(Math.max(a, 3.2), 5) : Math.min(Math.max(a, 1.2), 3) + 0.6 * (q.body.position.y - lo);
-        w.x = ka * dir.x + sx * sk; w.z = ka * dir.z + sz * sk; w.y = blast ? Math.max(w.y, 1.6) : Math.max(w.y, -0.3); }
-      const part = r.parts[z === 1 ? 'head' : z === 2 ? 'uLegR' : 'chest'] || r.parts.chest, imp = dir.multiplyScalar(blast ? 8 : z === 1 ? 6 : 5); imp.y = blast ? 3.5 : 1.2; const p = part.body.position; r.hit(part, new THREE.Vector3(p.x, p.y, p.z), imp); return true; } catch (e) { return false; }
+      // (how they go down is js/falls.js: a headshot over like a plank, the body folded up and shoved back, a shoulder spun round, the legs from under
+      // them, a blast thrown up off their feet and over. The way they were going never carries them on at whoever shot them (a bot running at you
+      // fell on you), and nothing of the way down a stride was on is kept (it folded onto its knees and tipped over onto you: tests/snd "mid-stride").
+      // They stay down: sat up after a tap they slump over. hitHow: how hard, and where on them (killed); a body that hasn't been told, by the dice)
+      const how = r.hitHow || shotHow(null, from ? at.distanceTo(from) : 0, null, z || 0), o = how.o, up = z === 1 ? 'head' : z === 2 ? (o ? 'uLegL' : how.s < 0 ? 'uLegR' : 'uLegL') : 'chest'; r.hitHow = null;
+      const pel = r.parts.pelvis.body.position, feet = pel.y - (r.standHeight || 0.9);
+      return fell(r, { part: up, at: o && z !== 2 ? { x: pel.x + o[0], y: feet + o[1], z: pel.z + o[2] } : null, s: o || z ? undefined : how.s, x: dir.x, z: dir.z, k: blast ? 1.95 : how.k, dead: true }); } catch (e) { return false; }
   }
   // the bomb: on the carrier's back, going down in front of them as they plant, on the floor where it was dropped,
   // planted and blinking with the seconds on its clock, a laptop by it while it's defused, gone

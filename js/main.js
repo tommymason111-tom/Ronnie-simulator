@@ -34,6 +34,7 @@ import { buildPub } from './levels/pub.js';
 import { buildSupermarket } from './levels/supermarket.js';
 import { buildRestaurant } from './levels/restaurant.js';
 import { preloadModels, sooner, folkPictures, FOLK, FLOOR } from './ragdoll.js';
+import { hardness } from './falls.js';
 import { whoFor, urlOf, bring, whileQuick, folkIn, isIn as folkHere } from './latecomers.js';
 import { prepAhead } from './bodyprep.js';
 import { SQUAD } from './squad.js';
@@ -2814,13 +2815,12 @@ class SquadPuppet {
   setSpeaking(v) { const was = this.speaking > 0.05; this.speaking = v; if ((v > 0.05) !== was && !this.p.self) this.drawTag(); }
   flinch(v) { this.c.flinch(v.clone ? v.clone() : new THREE.Vector3(v.x, 0, v.z), 1); }
   // a proper hit: go limp and fly, same as the NPCs (a light one is just a flinch)
-  knock(v, s, at) {
+  // (at: where it landed. b: how whoever hit them saw it, in three numbers, so every phone sees the same fall: js/falls.js fallSent. Null from an older game)
+  knock(v, s, at, b = null) {
     if (this.down > 0) { const b = this.c.rag.parts.chest; this.c.rag.hit(b, b.body.position, new THREE.Vector3(v.x, 0, v.z).normalize().multiplyScalar(s * 2.2)); return; }
     if (s <= 3.2) { this.flinch(v); return; }
-    const c = this.c, r = c.rag; this.emote.stop(); c.knockOut('hit'); this.down = 2.4;
-    const dir = new THREE.Vector3(v.x, 0, v.z); if (dir.lengthSq() < 1e-6) dir.set(0, 0, 1); dir.normalize();
-    const imp = dir.multiplyScalar(s * 2.2); imp.y = s * 0.9;
-    const part = r.parts.head, p = at || part.body.position; r.hit(part, new THREE.Vector3(p.x, p.y, p.z), imp);
+    const c = this.c; this.emote.stop(); this.down = 2.4;
+    c.floored('hit', { part: at || b ? '' : 'head', at, x: v.x, z: v.z, k: hardness(s, 3.1, 7.5), ...b });
   }
   doEmote(id) { if (this.down > 0) return; this.emote.start(id); }
   // a new game in the same room (newGame: the host changes the game, PLAY AGAIN): nothing the last game did to this body

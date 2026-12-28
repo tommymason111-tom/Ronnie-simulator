@@ -56,7 +56,7 @@ const T = {
 };
 const SCHEMA = {
   sg: { b: 'num', h: 'num' }, p: { 'h!': 'v3', 'q!': 'v4', 'l!': 'v3', 'rh!': 'v3', s: 'num', st: 'num', ts: 'num', c: 'str' },      // (a pose: where their head and both hands are, always all four)
-  hitby: { 'v!': 'v2' }, hitc: { 'id!': 'id', 'p!': 'v3', 'v!': 'v3', part: 'str' }, punch: { 'v!': 'v2', at: 'v3', s: 'num', target: 'id', side: 'str' },
+  hitby: { 'v!': 'v2' }, hitc: { 'id!': 'id', 'p!': 'v3', 'v!': 'v3', part: 'str' }, punch: { 'v!': 'v2', at: 'v3', s: 'num', target: 'id', side: 'str', b: 'v3' },
   rgrab: { 'side!': 'str', ph: 'str', p: 'v3', v: 'v3', id: 'id', part: 'str' }, throw: { 'nid!': 'id', 'p!': 'v3', 'v!': 'v3' }, rel: { 'nid!': 'id', 'p!': 'v3', q: 'v4' },
   hold: { 'h!': 'holds' }, snap: { 'c!': 'chars', 'i!': 'items' }, sfx: { 'n!': 'str', 'p!': 'v3', v: 'num' }, pu: { 'p!': 'v3' }, bite: { 'nid!': 'id', left: 'num' },
   wake: { 'i!': 'num' }, woke: { 'i!': 'num' }, dir: { left: 'num', mode: 'str', hud: 'str' }, swing: { s: 'str', k: 'str' }, music: { vol: 'num', pos: 'num' }, tv: { vol: 'num', pos: 'num' },
@@ -85,7 +85,7 @@ const SCHEMA = {
   sdHello: { u: 'num' }, sdGun: { 'g!': 'str', u: 'num', c: 'str' }, sdShot: { 'a!': 'v3', 'b!': 'v3', g: 'num', n: 'num', id: 'id' }, sdHit: { 'v!': 'id', 'd!': 'num', hs: 'num', z: 'num', wb: 'num', g: 'str', p: 'v3' }, sdTake: { 'i!': 'num' },
   sdPlant: { s: 'str', p: 'v2' }, sdDefuse: {}, sdAct: { k: 'str', on: 'num', id: 'id' }, sdWait: {}, sdBuy: { 'g!': 'str' }, sdGrab: { 'd!': 'num' },
   sdRound: { 'list!': 'arr', r: 'num', win: 'num', half: 'num', sc: 'obj', att: 'str', car: 'id', pk: 'arr', sp: 'obj', gn: 'obj', ld: 'obj', cash: 'obj', hist: 'arr', mv: 'arr', bt: 'num', rt: 'num', sw: 'num' }, sdGo: { rt: 'num' }, sdClock: { ph: 'str', left: 'num', bl: 'num', wt: 'str' },
-  sdDmg: { 'v!': 'id', by: 'id', hp: 'num', d: 'num', hs: 'num', z: 'num', wb: 'num', g: 'num', p: 'v3', bl: 'v3' }, sdKill: { 'v!': 'id', by: 'id', g: 'num', hs: 'num', w: 'str', as: 'arr', wb: 'num', ds: 'num', bp: 'v3' }, sdGot: { 'i!': 'num', by: 'id', k: 'str', hp: 'num' }, sdPk: { 'i!': 'num', on: 'num' },
+  sdDmg: { 'v!': 'id', by: 'id', hp: 'num', d: 'num', hs: 'num', z: 'num', wb: 'num', g: 'num', p: 'v3', bl: 'v3' }, sdKill: { 'v!': 'id', by: 'id', g: 'num', hs: 'num', w: 'str', as: 'arr', wb: 'num', ds: 'num', bp: 'v3', o: 'v3' }, sdGot: { 'i!': 'num', by: 'id', k: 'str', hp: 'num' }, sdPk: { 'i!': 'num', on: 'num' },
   sdBomb: { 'st!': 'str', id: 'id', p: 'v2', s: 'str', left: 'num', by: 'id' }, sdEnd: { win: 'str', why: 'str', sc: 'obj', r: 'num', mvp: 'id', mw: 'str', last: 'num', cash: 'obj' }, sdOver: { win: 'str', sc: 'obj', st: 'obj', aw: 'arr' },
   sdState: { round: 'obj', ph: 'str', left: 'num', fs: 'obj', bomb: 'obj', sc: 'obj', pkOn: 'arr', over: 'obj', ld: 'obj', cash: 'obj', drops: 'arr', hist: 'arr', gl: 'arr' }, sdBots: { 'b!': 'arr' }, sdHp: { 'id!': 'id', hp: 'num' },
   sdLoad: { 'id!': 'id', p: 'str', s: 'str', c: 'num', k: 'str', no: 'num' }, sdCash: { 'c!': 'obj' }, sdDrop: { 'd!': 'num', g: 'str', c: 'str', p: 'v2', on: 'num' }, sdSmash: { 'i!': 'num' }, sdProj: { 'a!': 'v3', 'v!': 'v3', g: 'num', id: 'id' }, sdBlast: { 'a!': 'v3', 'g!': 'num' }, sdGlass: { 'i!': 'num' },
