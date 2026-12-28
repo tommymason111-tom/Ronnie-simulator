@@ -2,7 +2,7 @@
 
 Where things are NOW, kept short by the chief-of-staff session (agents report to it, they don't edit this). What came before: `docs/wiki/status-to-2026-12-27.md`. The owner's calls: `docs/wiki/decisions.md`. Finding code: `docs/modes/README.md`.
 
-**Last updated:** 2026-12-28. **Live:** 2.31.538 (before it: 2.31.537, `1ced070ef`), on `claude/ronnie-webxr-quest-x7q4x5` (always check with `git ls-remote`: the local copy of that branch's name is stale). The game: https://tommymason111-tom.github.io/Ronnie-simulator/ . Release branch: `claude/salad`. Game server: last updated 2026-12-28, 15:31 UTC (GUN GAME's boards).
+**Last updated:** 2026-12-28. **Live:** 2.31.538, `33e5c6d71`, 28 December 18:40 UTC (before it: 2.31.537, `1ced070ef`), on `claude/ronnie-webxr-quest-x7q4x5` (always check with `git ls-remote`: the local copy of that branch's name is stale). The game: https://tommymason111-tom.github.io/Ronnie-simulator/ . Release branch: `claude/salad`. Game server: last updated 2026-12-28, 15:31 UTC (GUN GAME's boards).
 
 ## Being built (picked by the owner on 28 December, word for word in `docs/wiki/requests-2026-12-28-ideas.md`)
 | What | Branch | State |
