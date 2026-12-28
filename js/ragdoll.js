@@ -1531,9 +1531,9 @@ export class Ragdoll {
     const v = this.parts.pelvis.body.velocity, slow = Math.hypot(v.x, v.y, v.z) < 1; if (!L.calm && slow && (mid < 0.05 || (L.t >= 3 && mid < 0.5))) L.calm = 0.01;      // (slow: not at the top of a throw)
     if (L.calm >= 1) L.full += 0.5;
     if (!(slow && all < 0.01 && turn > 0.9994) && !(L.full && all < 0.03) && L.full < 2) return;      // (a centimetre and four degrees in half a second; quietened down, three centimetres; two seconds of that at the most)
-    this.rest();
+    this.restNow();
   }
-  rest() { this.lay = this.lay || { t: 0, next: 0, calm: 1, full: 0, at: null }; this.resting = true; this.restDrawn = false; this.limp(false); }
+  restNow() { this.lay = this.lay || { t: 0, next: 0, calm: 1, full: 0, at: null }; this.resting = true; this.restDrawn = false; this.limp(false); }
   stir() { if (!this.lay) return; const up = this.resting; this.resting = false; this.lay = null; this.damp(0); if (up) this.limp(true); }
   damp(k) { for (const p of this.list) { p.body.linearDamping = 0.08 + (0.9999 - 0.08) * k; p.body.angularDamping = 0.45 + (0.9999 - 0.45) * k; } }      // (k 0: as made, buildBodies)
   limp(on) {

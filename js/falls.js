@@ -190,7 +190,7 @@ export function fallStep(rag) {
   if (F.calm >= 1 && (!F.dead || t > 2.4 || F.tap < 0.05)) { F.hush = Math.min(0.5, F.hush + DT * 1.5); const f = 1 - F.hush; for (const p of rag.list) { const v = p.body.velocity, w = p.body.angularVelocity; v.x *= f; v.y *= f; v.z *= f; w.x *= f; w.y *= f; w.z *= f; } }
   // and once nothing of them's moving, nothing's worked out for them till they get up or something hits them (ragdoll.js rest): no joints, no skin. (Those
   // staying down are left as they lie by restWhenStill: they've a slump to do first)
-  if (F.calm >= 1 && !F.dead) { let m = 0; for (const p of rag.list) { const v = p.body.velocity, w = p.body.angularVelocity; m = Math.max(m, v.x * v.x + v.y * v.y + v.z * v.z, (w.x * w.x + w.y * w.y + w.z * w.z) * 0.02); } F.quiet = m < 0.03 ? F.quiet + 4 : F.hush >= 0.5 ? F.quiet + 1 : 0; if (F.quiet > 36) rag.rest(); }      // (an arm trapped under them, still fidgeting after all that, is let be too)
+  if (F.calm >= 1 && !F.dead) { let m = 0; for (const p of rag.list) { const v = p.body.velocity, w = p.body.angularVelocity; m = Math.max(m, v.x * v.x + v.y * v.y + v.z * v.z, (w.x * w.x + w.y * w.y + w.z * w.z) * 0.02); } F.quiet = m < 0.03 ? F.quiet + 4 : F.hush >= 0.5 ? F.quiet + 1 : 0; if (F.quiet > 36) rag.restNow(); }      // (an arm trapped under them, still fidgeting after all that, is let be too)
   if (t > 6) F.on = false;
 }
 // arms going round for balance, a step or two under them (buckle: their knees giving, on the way down to sit)
