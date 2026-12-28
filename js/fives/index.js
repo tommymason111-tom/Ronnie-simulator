@@ -18,7 +18,7 @@ import { fetchFives } from '../voices.js';
 import { reportGame } from '../stats.js';
 import { makePrize } from './prize.js';
 import { roomOpts, optNum, setNum, setOpts } from '../roomopts.js';
-import { count, flush, newGame, rec, news } from '../progress.js';
+import { count, flush, newGame, rec, news, sync } from '../progress.js';
 import { TROPHIES } from '../trophies.js';
 import { BEHIND } from '../ragdoll.js';
 import { soonest, isIn } from '../latecomers.js';
@@ -188,7 +188,7 @@ class Fives {
   // what's yours, for good (js/progress.js: kept with your username, on your own and in a room): the goals, assists, megs and saves of the man
   // you're being. On your own you may be somebody else by the time it goes in, so it's whoever you were when you hit it
   mine(e) { const me = this.me, T = this.touched, m = this.match; if (e.k === 'shot' || e.k === 'pass') { if (me >= 0 && e.slot === me) T[e.k === 'shot' ? 's' : 'p'] = me; else if (e.k === 'shot' && !this.room) T.s = -1; return; }
-    const was = (s, k) => s >= 0 && (this.room ? s === me : s === T[k]); if (e.k === 'goal') { if (!e.own && was(e.slot, 's')) count('fvg'); else if (!e.own && was(e.assist, 'p')) count('fva'); T.s = T.p = -1; } else if (e.k === 'meg' && e.slot === me) count('fvm'); else if (e.k === 'save' && e.slot === me && (this.room || m.phase === 'pens')) count('fvs'); else if (e.k === 'full' && me >= 0) { count('fvp'); if (e.won === this.side) count('fvw'); flush(true); } }
+    const was = (s, k) => s >= 0 && (this.room ? s === me : s === T[k]); if (e.k === 'goal') { if (!e.own && was(e.slot, 's')) count('fvg'); else if (!e.own && was(e.assist, 'p')) count('fva'); T.s = T.p = -1; } else if (e.k === 'meg' && e.slot === me) count('fvm'); else if (e.k === 'save' && e.slot === me && (this.room || m.phase === 'pens')) count('fvs'); else if (e.k === 'full' && me >= 0) { count('fvp'); if (e.won === this.side) count('fvw'); flush(true); sync(); } }
   career() { const w = this.hadNews ? news().filter(x => !this.hadNews.has(x)).map(x => TROPHIES.find(t => t.id === x)).filter(Boolean) : []; if (w.length) return `${w.length > 1 ? w.length + ' NEW TROPHIES' : 'NEW TROPHY'}: ${w.map(t => t.name).join(', ')}`; const n = rec().n, L = [['fvw', 'win'], ['fvg', 'goal'], ['fva', 'assist'], ['fvm', 'meg'], ['fvs', 'save']].filter(([k]) => n[k]).map(([k, t]) => `${n[k].toLocaleString()} ${t}${n[k] > 1 ? 's' : ''}`); return L.length ? 'YOURS SO FAR: ' + L.join(', ') : ''; }
   kickOff() { if (!this.ready_ || this.state !== 'line') return; newGame(); this.touched = { s: -1, p: -1 }; this.hadNews = new Set(news()); this.covered = false; this.hud.hide(); this.toPlay(); if (this.host) this.snd.play('drum', null, 0.5); }
   toPlay() { this.go('match'); this.covered = false; this.still = false; this.hud.hide(); }

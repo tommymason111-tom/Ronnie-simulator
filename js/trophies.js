@@ -5,7 +5,7 @@
 // kills in one life), camos, golds (guns with GOLD on), dark. 'all': every other trophy.
 // Ids are for good (they're not saved anywhere: what's been done is, so a trophy's never lost, but a new name for one is a new one)
 export const GROUPS = [['eat', 'STUFFING HIS FACE'], ['runpub', 'RUN THE PUB'], ['date', 'DATE NIGHT'], ['shop', 'SWEEP, BARBECUE AND EAT-OFF'],
-  ['imposter', 'IMPOSTER'], ['prophunt', 'PROP HUNT'], ['boss', 'BOSS FIGHT'], ['fives', '5-A-SIDE'], ['snd', 'SEARCH AND DESTROY'], ['all', 'THE LOT']];
+  ['imposter', 'IMPOSTER'], ['prophunt', 'PROP HUNT'], ['boss', 'BOSS FIGHT'], ['fives', '5-A-SIDE'], ['salad', 'ROCKET LEAGUE'], ['snd', 'SEARCH AND DESTROY'], ['all', 'THE LOT']];
 export const TROPHIES = [
   ['starter', 'b', 'eat', 'THAT WAS THE STARTER', 'Eat 50 bites', "He's asked what's for main.", 'bites', 50],
   ['bored', 's', 'eat', "HE'S NOT HUNGRY", 'Eat 1,000 bites', "He's bored.", 'bites', 1000],
@@ -44,6 +44,12 @@ export const TROPHIES = [
   ['safe', 's', 'fives', 'SAFE HANDS', 'Make 25 saves', 'Belly, mostly.', 'fvs', 25],
   ['boot', 'g', 'fives', 'GOLDEN BOOT', 'Score 100 goals', "He can't see it when he looks down.", 'fvg', 100],
   ['sunday', 'g', 'fives', 'SUNDAY LEAGUE LEGEND', 'Win 25 games of 5-A-SIDE', 'Paid in pies.', 'fvw', 25],
+  ['nobrakes', 'b', 'salad', 'NO BRAKES NEEDED', 'Score a goal in ROCKET LEAGUE', 'He was only trying to park.', 'sbg', 1],
+  ['lift', 's', 'salad', 'GIVE US A LIFT', 'Set up 25 goals', 'Dropped it right at the door. No tip.', 'sba', 25],
+  ['parked', 's', 'salad', 'PARKED THE BUS', 'Make 25 saves', "It's a van, but still.", 'sbs', 25],
+  ['buff', 's', 'salad', "THAT'LL BUFF OUT", 'Write off 25 cars', 'It did not buff out.', 'sbd', 25],
+  ['noclaims', 'g', 'salad', 'NO CLAIMS BONUS', 'Score 100 goals', 'The insurance people have stopped answering.', 'sbg', 100],
+  ['licence', 'g', 'salad', "HOW'S HE GOT A LICENCE?", 'Win 25 games of ROCKET LEAGUE', 'He printed it.', 'sbw', 25],
   ['warning', 'b', 'snd', 'WARNING SHOT', 'Get a kill', 'It hit him in the face.', 'kills', 1],
   ['ticktick', 'b', 'snd', 'TICK TICK', 'Plant the bomb 5 times', 'Somebody left a bag here.', 'pl', 5],
   ['turnoff', 's', 'snd', 'TURNED IT OFF', 'Defuse 15 bombs', 'And on again. Then off again.', 'df', 15],

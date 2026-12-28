@@ -8,6 +8,7 @@ const PIC = { starter: ['forks'], bored: ['burger', 'zzz'], fridge: [fridge], br
   shift: ['bell', 'clock'], settle: ['pint', 'clock'], tyler: ['person', 'no'], outside: ['door', 'fist'], till: ['bag', 'coin'], saw: ['eyes', 'chicken'], bandit: ['loo', 'fries'], chester: ['dog', 'heart'], bigshop: ['trolley', 'warning'], tofu: ['grill', 'boom'], gob: ['hotdog', 'clock'], champ: ['crown', 'pizza'],
   knew: ['mask', 'eyes'], wasnt: ['knife', 'faceShush'], employee: ['spanner', 'star'], bin: ['bin', 'eyes'], seen: ['magnifier', 'barrel'], furniture: ['chair', 'eyes'], biglad: ['fist', 'boom'], shirts: [shirt], warning: ['gun', 'faceShock'], ticktick: ['bomb', 'clock'], turnoff: ['screen', 'tick'],
   jumper: [goal], onplate: ['forks', 'ball'], megs: ['feet', 'ball'], safe: ['glove', 'ball'], boot: [boot], sunday: ['ball', 'crown'],
+  nobrakes: ['car', 'ball'], lift: ['car', 'point'], parked: ['car', 'glove'], buff: ['car', 'boom'], noclaims: ['ball', 'fire'], licence: ['pass', 'car'],
   eyebrows: ['target', 'eyes'], paint: [roller], sitdown: ['skull', 'fire'], heavy: ['gun', 'gem'], outdoors: ['moon', 'gamepad'], bed: ['bed', 'zzz'] };
 
 export function drawTrophy(cv, t, got) {
