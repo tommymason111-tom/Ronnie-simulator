@@ -32,7 +32,7 @@ export const ROOM_ONLY = new Set(['welcome', 'join', 'leave', 'host', 'pong', 'o
 // From anyone else it's dropped: any guest's game could move everyone's food or end their game, and the old host's last
 // snapshots, sent just after it handed hosting on, put things back where they'd been. (Prop Hunt, Search & Destroy, the
 // Boss Fight, the READY card and the lobby check who sent theirs themselves)
-export const HOST_ONLY = new Set(['snap', 'fvS', 'fvN', 'sbS', 'sbN', 'def', 'say', 'dir', 'end', 'stun', 'announce', 'coming', 'woke', 'hitby', 'restart', 'wx', 'pu', 'bbqS', 'bbqF',
+export const HOST_ONLY = new Set(['bbQ', 'bbW', 'snap', 'fvS', 'fvN', 'sbS', 'sbN', 'def', 'say', 'dir', 'end', 'stun', 'announce', 'coming', 'woke', 'hitby', 'restart', 'wx', 'pu', 'bbqS', 'bbqF',
   'imStart', 'imDead', 'imBar', 'imMeet', 'imVoted', 'imRes', 'imRound', 'imSabOn', 'imSabOff', 'imFixed', 'imWin', 'imLobby', 'imSync', 'imNo', 'imJoin', 'imGone', 'imRef', 'imWho', 'pcol']);
 
 export { RemoteRonnie };
@@ -64,9 +64,11 @@ const SCHEMA = {
   songpart: { i: 'num', n: 'num', d: 'str' }, vidpart: { i: 'num', n: 'num', d: 'str' }, own: { 'nid!': 'id', id: 'id' }, grab: { 'nid!': 'id' }, gone: { 'nid!': 'id' }, end: { lines: 'arr' },
   welcome: { players: 'arr' }, pcol: { 'm!': 'obj' }, join: { 'id!': 'id' }, leave: { 'id!': 'id' }, host: { 'id!': 'id' },
   // BOSS FIGHT (boss.js): the host's word on the boss, its moves, a joiner's hit on it, a joiner's hearts
-  bossS: { 'b!': 'str', 'hp!': 'num', 'mx!': 'num', ph: 'num', st: 'str', a: 'str', at: 'num', x: 'num', z: 'num', y: 'num', s: 'num', dy: 'num', mi: 'arr', tm: 'num', o: 'num' },
+  bossS: { 'b!': 'str', 'hp!': 'num', 'mx!': 'num', ph: 'num', st: 'str', a: 'str', at: 'num', x: 'num', z: 'num', y: 'num', s: 'num', dy: 'num', mi: 'arr', tm: 'num', o: 'num', bp: 'id', ba: 'num', bc: 'arr', bg: 'num', pf: 'num', bh: 'arr', bl: 'num' },
   bossA: { 'k!': 'str', x: 'num', y: 'num', z: 'num', x0: 'num', y0: 'num', z0: 'num', x1: 'num', z1: 'num', r: 'num', r0: 'num', d: 'num', w: 'num', fl: 'num', ph: 'num', s: 'str', a: 'str', it: 'str', ids: 'arr' },
-  bossHit: { 'd!': 'num', p: 'v3', w: 'num' }, bossP: { hp: 'num', kd: 'num', mk: 'str' },
+  bossHit: { 'd!': 'num', p: 'v3', w: 'num' }, bossP: { hp: 'num', kd: 'num', mk: 'str' }, bossHi: { be: 'num' },
+  // BE THE BOSS (beboss.js): who can be it, who it is and what they can pick from (the host), the giant they've picked, where they've walked it, the move they want
+  bbQ: {}, bbC: { be: 'num' }, bbW: { 'id!': 'id', s: 'num', o: 'arr', d: 'str', tn: 'arr' }, bbP: { 'b!': 'str' }, bbD: { 'x!': 'num', 'z!': 'num', 'y!': 'num' }, bbM: { 'a!': 'str', x: 'num', z: 'num', y: 'num', to: 'id' },
   // IAN'S BARBECUE (bbqmode.js): the host's word on Ian, "he's caught you", and how the shoving match went
   bbqS: { ph: 'str', n: 'num', ko: 'num', h: 'num', nd: 'num', gu: 'num', tg: 'str', tn: 'str', fd: 'str', at: 'num' }, bbqF: { fd: 'str' }, bbqR: { w: 'num', st: 'num' },
   wx: { w: 'str', a: 'num', tm: 'num', c: 'str', ds: 'num' },
@@ -258,7 +260,7 @@ export class Net {
       const m = { t: 'p', c: this.char || 'ronnie', h: [r(P.head.x), r(P.head.y), r(P.head.z)], q: [r2(q.x), r2(q.y), r2(q.z), r2(q.w)], l: [r(hands[1].x), r(hands[1].y), r(hands[1].z)], rh: [r(hands[0].x), r(hands[0].y), r(hands[0].z)], s: r(P.scale), st: G.stage, flat: P.flatMode ? 1 : 0 };
       // (watching your own emote from out front in VR: everyone else still sees you where you were standing)
       if (P.guardT > 0) m.gd = 1; else if (P.guardWait) m.gd = 2;      // (just hit by another player: can't be hit again yet, and blinking grey once you're up. player.js hurtByPlayer)
-      const H = P.vrEmoteHold; if (H) { m.h = H.h.map(r); m.q = H.q.map(r2); m.l = H.l.map(r); m.rh = H.rh.map(r); m.flat = 0; }
+      const H = P.vrEmoteHold || P.poseHold; if (H) { m.h = H.h.map(r); m.q = H.q.map(r2); m.l = H.l.map(r); m.rh = H.rh.map(r); m.flat = 0; }
       // hand tracking (only if you're actually using it): how bent each finger is, 10 characters for both hands. (Called
       // fc: the room marks every message with who sent it as f, which would overwrite it and lose where you are)
       if (!P.flatMode && (R0 && R0.isHand || L0 && L0.isHand)) m.fc = (R0 && R0.isHand && fingerCurls(R0.hand) || '-----') + (L0 && L0.isHand && fingerCurls(L0.hand) || '-----');

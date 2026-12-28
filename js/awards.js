@@ -50,6 +50,9 @@ const AWARDS = [
   (s) => sdFood() ? ['\uE001', 'SECOND HELPINGS', `${s.sdMulti} multi-kill${s.sdMulti > 1 ? 's' : ''}. Never stops at one.`, s.sdMulti >= 1 ? 1.2 + s.sdMulti * 0.3 : 0] : ['\uE062', 'ON A ROLL', `${s.sdMulti} multi-kill${s.sdMulti > 1 ? 's' : ''}. Never stops at one.`, s.sdMulti >= 1 ? 1.2 + s.sdMulti * 0.3 : 0],
   (s) => ['\uE02D', 'MAN OF THE MATCH', `Round MVP ${s.sdMvp} times. Tommy wants an autograph.`, s.sdMvp >= 2 ? 1 + s.sdMvp * 0.2 : 0],
   (s) => ['\uE00C', 'BIG SPENDER', `Bought ${s.sdBuys} guns. Dinner money? What dinner?`, s.sdBuys >= 4 ? s.sdBuys / 4 : 0],
+  // BE THE BOSS (beboss.js)
+  (s) => ['\uE022', 'SIZE ISN\'T EVERYTHING', `Flattened your mates ${s.bbKnock} times. They'll remember this.`, s.bbKnock >= 4 ? 1 + s.bbKnock / 6 : 0],
+  (s) => ['\uE07D', 'NO MATES LEFT', `Knocked ${s.bbOut} of them out cold. Next round's on you.`, s.bbOut >= 2 ? 1 + s.bbOut / 3 : 0],
   (s) => ['\uE0A3', 'BIG TALKER', `${s.chats} messages in the chat. Put the phone down and eat.`, s.chats >= 5 ? s.chats / 5 : 0],
 ];
 const MEDAL = ['\uE015', 'PARTICIPATION MEDAL', 'You turned up. That counts for something.', 0];
