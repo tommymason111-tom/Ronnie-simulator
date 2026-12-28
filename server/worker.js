@@ -392,6 +392,8 @@ const unBad = (u) => { const l = u.toLowerCase(), n = l.replace(/[_]/g, '').repl
 const frLimit = (F, key, n, per) => { const now = Date.now(); let r = F.rl.get(key); if (!r || now - r.t > per) { r = { t: now, n: 0 }; F.rl.set(key, r); } if (F.rl.size > 50000) F.rl.clear(); return ++r.n <= n; };
 const frDrop = (list, code) => { const i = list.findIndex(x => (x && x.f ? x.f : x) === code); if (i >= 0) list.splice(i, 1); return i >= 0; };
 // an uploaded picture: a data URL of a small webp or jpeg, checked by its first bytes, 20KB at most
+// a 5-A-SIDE kit, as js/fives/teamkit.js packs it: [name, three colours, pattern, badge's shape, badge's picture]. The top of each is a bit more than there are now, so a newer game's fit
+const kitOk = (v) => { if (!Array.isArray(v) || v.length !== 7 || typeof v[0] !== 'string' || !/^[\p{L}\p{N} .,!?'&+/()#:-]{0,16}$/u.test(v[0]) || v.slice(1).some(n => !Number.isInteger(n) || n < 0 || n > 63)) return null; return v.slice(); };
 const picOk = (img) => { if (typeof img !== 'string' || img.length > 28000) return null; const m = img.match(/^data:image\/(webp|jpeg);base64,([A-Za-z0-9+/=]+)$/); if (!m) return null;
   let b; try { b = atob(m[2]); } catch (e) { return null; } if (b.length < 64 || b.length > 20480) return null;
   if (m[1] === 'webp' && !(b.slice(0, 4) === 'RIFF' && b.slice(8, 12) === 'WEBP')) return null; if (m[1] === 'jpeg' && !(b.charCodeAt(0) === 0xFF && b.charCodeAt(1) === 0xD8)) return null; return img; };
@@ -441,7 +443,7 @@ async function friendsApi(room, req) {
     const box = (F.inv.get(code) || []).filter(x => now - x.at < FR_INV_MS && me.fr.includes(x.f)), inv = box.filter(x => !(x.to || (x.to = new Set())).has(kh)).map(({ to, ...x }) => x); for (const x of box) x.to.add(kh); if (box.length) F.inv.set(code, box); else F.inv.delete(code);
     const k8 = kh.slice(0, 8), many = devs.size > 1 || (me.dn || 1) > 1, nt = await Promise.all(me.nt.filter(x => !(x.g || []).includes(k8)).map(async (x) => { const r = await get(x.f); return r ? { k: x.k, at: x.at, ...pub(x.f, r) } : null; }));
     if (me.nt.length) { const n0 = JSON.stringify(me.nt); me.nt = many ? me.nt.filter(x => now - x.at < 3 * 86400000).map(x => ((x.g || []).includes(k8) ? x : { ...x, g: [...(x.g || []), k8].slice(-12) })) : []; if (JSON.stringify(me.nt) !== n0) dirty = true; }
-    return ok({ now, rec: 3, in: 1, me: { u: me.u, uAt: me.uAt || 0, pic: face(me), c: me.c, next: me.uAt ? Math.max(me.uAt, joined) + UN_EVERY_MS : 0 }, friends, inq: await list(me.inq.map(x => x.f)), out: await list(me.out), bl: await list(me.bl), inv, nt: nt.filter(Boolean) });
+    return ok({ now, rec: 3, kit: 1, in: 1, me: { u: me.u, uAt: me.uAt || 0, pic: face(me), c: me.c, next: me.uAt ? Math.max(me.uAt, joined) + UN_EVERY_MS : 0 }, friends, inq: await list(me.inq.map(x => x.f)), out: await list(me.out), bl: await list(me.bl), inv, nt: nt.filter(Boolean) });
   }
   if (b.a === 'check' || b.a === 'name') {
     const u = str(b.u).trim(), nk = typeof b.nk === 'string' && /^[a-z0-9]{20,40}$/.test(b.nk) && b.nk !== b.k ? b.nk : ''; if (!UN_RE.test(u)) return json({ error: '3 to 16 letters, numbers or _' }, 400);
@@ -469,6 +471,11 @@ async function friendsApi(room, req) {
     const found = []; for (const c of hits) { const r = await get(c); if (!r || c === code || (r.bl || []).includes(code)) continue; found.push(pub(c, r)); }
     return ok({ found });
   }
+  // the 5-A-SIDE kit, with the username (js/fives/teamkit.js sync): what this phone has and when it was changed; the newest anybody's phone has said is the one that's kept, and it's sent back
+  if (b.a === 'kit') {
+    if (!frLimit(F, 'kit:' + code, 60, 3600000)) return json({ error: 'slow down' }, 429);
+    if (b.kit !== undefined) { const v = kitOk(b.kit), at = Math.min(Number.isSafeInteger(b.at) && b.at > 0 ? b.at : 1, now); if (!v) return json({ error: 'bad' }, 400); if (at > (me.kitAt || 0)) { me.kit = v; me.kitAt = at; dirty = true; } }
+    return ok(me.kit ? { kit: me.kit, at: me.kitAt } : {}); }
   if (b.a === 'face') { const f = str(b.f); if (!FACES.includes(f)) return json({ error: 'bad' }, 400); if (me.pic && me.pic.startsWith('up:')) await st.delete('p:' + code); me.pic = 'ink:' + f; dirty = true; return ok({ pic: me.pic }); }
   if (b.a === 'setpic') {
     const img = picOk(b.img); if (!img) return json({ error: 'that picture is too big or not an image' }, 400);

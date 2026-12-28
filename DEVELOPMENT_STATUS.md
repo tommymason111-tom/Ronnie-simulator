@@ -12,7 +12,7 @@ Where things are NOW, kept short by the chief-of-staff session (agents report to
 | Signal bars by names; rivalries | `claude/salad` | built; their counting still to be checked in real games of Prop Hunt, Imposter, 5-a-side, ROCKET LEAGUE and the eat-off |
 | BOSS FIGHT: be the boss | `claude/salad` | built and joined in |
 | Floppy falls | `claude/salad` | built and joined in; the shop and restaurant not run, nor two real phones |
-| Design your kit | `claude/kit` | being built |
+| Design your kit | `claude/salad` | built and joined in; shoulders being slimmed (`claude/kit`). Kept on the phone: keeping it with the username needs a server update (written in `server/worker.js`, **not deployed, ask first**) |
 | SEARCH & DESTROY: winning kill replay, gun game | `claude/snd-gungame` | being built |
 | Update notes in a file of their own (98 KB less before the menu), these short pages, the release scripts | `claude/salad` | done, goes out with the next update |
 
