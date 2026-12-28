@@ -62,7 +62,7 @@ float bibPat(vec2 u, float arm) {
 }\n`;
 const cell = (side, role) => [role * CW / W, 1 - (side + 1) * CH / H, CW / W, CH / H];
 function shirtMat(art, U, side, shape, role) {
-  const m = new THREE.MeshLambertMaterial({ color: 0xffffff }), at = cell(side, role), k = shape.k, u = { uPush: { value: new THREE.Vector2(0.0125 * k, shape.za) }, uBib: { value: new THREE.Vector4(shape.sx, shape.sy, shape.neck, shape.hem) }, uZ: { value: new THREE.Vector4(shape.zc, k, role, shape.cuff) }, uBack: { value: new THREE.Vector4(...at) }, uBadge: { value: new THREE.Vector4(side * BG / W, 0, BG / W, BG / H) }, uArt: { value: art }, ...U };
+  const m = new THREE.MeshLambertMaterial({ color: 0xffffff, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1500 }), at = cell(side, role), k = shape.k, u = { uPush: { value: new THREE.Vector2(0.0125 * k, shape.za) }, uBib: { value: new THREE.Vector4(shape.sx, shape.sy, shape.neck, shape.hem) }, uZ: { value: new THREE.Vector4(shape.zc, k, role, shape.cuff) }, uBack: { value: new THREE.Vector4(...at) }, uBadge: { value: new THREE.Vector4(side * BG / W, 0, BG / W, BG / H) }, uArt: { value: art }, ...U };
   m.onBeforeCompile = (s) => { Object.assign(s.uniforms, u); s.vertexShader = VTX + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvBib = position; transformed += bibOut(position, normal);');
     s.fragmentShader = 'uniform vec4 uBack; uniform vec4 uBadge;\n' + FRG + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
   float bE = bibEdge(vBib), bk = uZ.y; vec2 bu = vec2(vBib.x, vBib.y - uBib.y) / bk; diffuseColor.rgb = mix(uMain, uSec, bibPat(bu, bu.y > -0.14 ? (abs(vBib.x) - uBib.x * 1.02) / bk : -1.0));
