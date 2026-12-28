@@ -28,7 +28,7 @@ import { sfx, bossMusic, loadSfx } from './audio.js';
 import { juice } from './juice.js';
 import { FONT, roundRect } from './textures.js';
 import { faceHTML } from './tlhud.js';      // (the co-op strip's faces)
-import { BeBoss, BOSS_TIME } from './beboss.js';      // (BE THE BOSS)
+import { BeBoss } from './beboss.js';      // (BE THE BOSS)
 const BOSS_FOOD = 2;      // (the food in the BOSS FIGHT: twice the usual size, so it reads as ammo for a giant, and it's easy to see, grab and hit with)
 
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _q = new THREE.Quaternion(), _X = new THREE.Vector3(1, 0, 0), _Y = new THREE.Vector3(0, 1, 0), _Z = new THREE.Vector3(0, 0, 1);
@@ -352,7 +352,7 @@ export class BossFight {
     if (!this.placed && (this.host || this.arenaKnown || this.t > 3)) { this.placed = true; this.placePlayer(); }      // (a joiner: once the host's said which arena)
     this.updateIntro(dt); this.be.update(dt);
     if (this.c) {
-      if (this.host) this.think(dt); else if (this.be.mine && this.st === 'idle') this.be.drive(dt); else this.follow(dt);
+      if (this.host) this.think(dt); else if (this.be.mine && (this.st === 'idle' || this.be.pend)) this.be.drive(dt); else this.follow(dt);
       this.animate(dt);
       if (!this.be.mine) this.keepOut();
     }
@@ -458,7 +458,7 @@ export class BossFight {
       case 'win': break;
     }
     // the clock: still standing after seven minutes and it's the boss's game
-    if (!this.over && !this.shielded && this.t > (this.be.was !== undefined ? BOSS_TIME + this.t0 : FIGHT_T) + 8) this.lose('time');
+    if (!this.over && !this.shielded && (this.be.was !== undefined ? this.be.left <= 0 : this.t > FIGHT_T + 8)) this.lose('time');
     // everyone down at once: the boss wins
     if (!this.over && this.st !== 'none' && this.st !== 'drop') {
       const meOut = this.be.mine || this.out > 0 || this.hearts <= 0, all = [...(this.mpOn ? this.g.net.players.keys() : [])].every(id => { const ps = this.players.get(id); return String(id) === this.be.bp || (ps && ps.out); }) && this.be.bots.every(b => b.out > 0);
@@ -778,8 +778,8 @@ export class BossFight {
     if (this.hp <= 0) { this.die(); return; }
     const want = this.pct <= 1 / 3 ? 3 : this.pct <= 2 / 3 ? 2 : 1;
     if (want > this.ph) { this.ph = want; this.forceNext = want === 2 ? (Math.random() < 0.5 ? 'wave' : 'summon') : 'wave'; this.setSt('phase'); this.clearTele(); this.emit({ k: 'phase', ph: want }); this.say('phase' + want); this.stagger = 0; return; }
-    // (a player's: it takes more of it the more of you there are, and never twice in six seconds, or a full room never lets them do a thing)
-    if (this.be.on ? this.stagger > (110 + this.ph * 30) * Math.max(1, this.mx / 1500) && this.t - (this.stagAt || -9) > 6 && (this.st === 'idle' || this.st === 'tele') : this.stagger > 110 + this.ph * 30 && (this.st === 'idle' || this.st === 'tele')) { this.stagger = 0; this.stagAt = this.t; this.setSt('stagger'); this.emit({ k: 'stagger' }); }
+    // (a player's: it takes more of it the more of you there are, and never twice in nine seconds, or a full room never lets them do a thing)
+    if (this.be.on ? this.stagger > (110 + this.ph * 30) * Math.max(1, this.mx / 1500) && this.t - (this.stagAt || -9) > 9 && (this.st === 'idle' || this.st === 'tele') : this.stagger > 110 + this.ph * 30 && (this.st === 'idle' || this.st === 'tele')) { if (this.st === 'tele') this.be.spoilt(this.act); this.stagger = 0; this.stagAt = this.t; this.setSt('stagger'); this.emit({ k: 'stagger' }); }
   }
   // the hit, as everyone sees it: a number, a flash, a flinch
   hitFx(dmg, at, w, mine) {
@@ -969,7 +969,7 @@ export class BossFight {
     c.applyFlinch && c.applyFlinch(dt);
     r.bulk = { w: S, h: S };
     r.animate(dt); r.sync();
-    if ((this.host || (this.be.mine && st === 'idle')) && st !== 'drop') { this.x = r.root.x; this.z = r.root.z; }      // (where it really ended up: round the furniture)
+    if ((this.host || (this.be.mine && (st === 'idle' || this.be.pend))) && st !== 'drop') { this.x = r.root.x; this.z = r.root.z; }      // (where it really ended up: round the furniture)
     if (dt > 0) { const k = Math.min(1, dt * 6); this.vx = lerp(this.vx || 0, (this.x - (this.px ?? this.x)) / dt, k); this.vz = lerp(this.vz || 0, (this.z - (this.pz ?? this.z)) / dt, k); this.px = this.x; this.pz = this.z; }
     // a sunny place: its shadow on from the moment its model's in (as the place does for everyone, a second later), so the
     // shadow's shader is built in the warm-up that follows the model loading, not the moment it first falls into the sun
@@ -1004,7 +1004,7 @@ export class BossFight {
 
   // ---------------------------------------------------------------- food: there's always some about
   ammo(dt) {
-    if ((this.ammoT = (this.ammoT || 0) - dt) > 0 || this.over) return; this.ammoT = 0.6;
+    if ((this.ammoT = (this.ammoT || 0) - dt) > 0 || this.over) return; this.ammoT = this.be.bp !== null ? Math.min(0.6, 5 / this.playerCount) : 0.6;      // (a player's the boss: a full room gets it quicker, or there's nothing to throw)
     const g = this.g, R = this.A.play, mine = g.items.items.filter(it => !it.dead && it.bossAmmo);
     const near = g.items.items.filter(it => !it.dead && !it.heldBy && !it.def.veg && !it.def.prop && it.pos.x > R[0] && it.pos.x < R[1] && it.pos.z > R[2] && it.pos.z < R[3]).length;
     if (near >= 10 + this.playerCount * 2 || mine.length > 40) return;
@@ -1170,12 +1170,12 @@ export class BossFight {
     this.hudEl.classList.toggle('on', !!this.id && !this.inIntro && !this.ended);
     if (!this.id) return;
     if (this.sayT > 0) this.sayT -= dt;
-    const key = [this.id, this.hp, this.mx, this.ph, this.hearts, this.mpOn ? [...this.players.values()].map(q => q.hp + (q.out ? 'o' : '')).join('') + (this.g.net ? this.g.net.players.size : '') : '', this.power, this.out > 0 ? Math.ceil(this.out) : 0, this.shielded, this.warnT > 0 ? this.warnText : '', this.sayT > 0 ? this.sayText : '', this.be.bp, this.be.mine ? this.nAttacks % 3 + this.st : '', this.be.bots.concat(this.be.botRows).map(b => b.hp + (b.out ? 'o' : '')).join('')].join('|');
+    const key = [this.id, this.hp, this.mx, this.ph, this.hearts, this.mpOn ? [...this.players.values()].map(q => q.hp + (q.out ? 'o' : '')).join('') + (this.g.net ? this.g.net.players.size : '') : '', this.power, this.out > 0 ? Math.ceil(this.out) : 0, this.shielded, this.warnT > 0 ? this.warnText : '', this.sayT > 0 ? this.sayText : '', this.be.bp, this.be.clock, this.be.mine ? this.nAttacks % 3 + this.st : '', this.be.bots.concat(this.be.botRows).map(b => b.hp + (b.out ? 'o' : '')).join('')].join('|');
     if (this.hudHit > 0) { this.hudHit -= dt; if (!this.hudEl.classList.contains('hit')) this.hudEl.classList.add('hit'); } else this.hudEl.classList.remove('hit');
     if (key !== this.hudKey) {
       this.hudKey = key; const pct = this.pct * 100;
       if (ui.face.dataset.id !== this.id) { ui.face.dataset.id = this.id; ui.face.src = portrait(this.id); this.hudEl.style.setProperty('--bc', d.color); }
-      { const nm = this.be.bp === null ? d.name : `${this.be.mine ? 'YOU' : this.be.name.toUpperCase()} · ${d.name}`; if (ui.name.textContent !== nm) ui.name.textContent = nm; } ui.ph.textContent = this.shielded && this.st === 'phase' ? '\uE097 PHASE ' + this.ph : 'PHASE ' + this.ph; ui.hp.textContent = `${Math.ceil(this.hp)} / ${this.mx}`;
+      { const nm = this.be.bp === null ? d.name : `${this.be.mine ? 'YOU' : this.be.name.toUpperCase()} · ${d.name}`; if (ui.name.textContent !== nm) ui.name.textContent = nm; } ui.ph.textContent = this.shielded && this.st === 'phase' ? '\uE097 PHASE ' + this.ph : 'PHASE ' + this.ph + (this.be.clock ? ' · ' + this.be.clock : ''); ui.hp.textContent = `${Math.ceil(this.hp)} / ${this.mx}`;
       // (a bar per phase: phase 1 is the top third of its health, phase 3 the last)
       ui.bars.forEach((el, i) => { const k = Math.max(0, Math.min(1, (this.pct - (2 - i) / 3) * 3)), w = (k * 100).toFixed(1) + '%'; el.firstChild.style.width = w; el.lastChild.style.width = w;
         el.classList.toggle('now', i + 1 === this.ph); el.classList.toggle('done', i + 1 < this.ph); el.classList.toggle('later', i + 1 > this.ph); });

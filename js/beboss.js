@@ -16,16 +16,16 @@ import { record } from './rivals.js';
 import { track } from './awards.js';
 
 export const MOVES = ['slam', 'throw', 'charge', 'wave', 'summon'];
-export const CD = { slam: 5, throw: 4.5, charge: 8, wave: 9, summon: 24 };      // seconds from starting a move to having it again
+export const CD = { slam: 6, throw: 4, charge: 7, wave: 9, summon: 24 };      // seconds from starting a move to having it again
 export const NEEDS = { slam: 1, throw: 1, charge: 1, wave: 2, summon: 2 };      // the phase it comes in at (as the squad's own bosses have them)
 export const GAP = 0.9;            // between any two moves
 export const SPEED = [2.3, 2.6, 2.9];      // how fast it walks, by phase (somebody on foot: 2.3, sprinting 4.9)
 export const FILL = 3;             // the squad make the fighters up to this many
-export const BOSS_TIME = 300;      // a player's fight: five minutes, then it's the boss's
+export const BOSS_TIME = 180;      // a player's fight: three minutes, then it's the boss's
 const PICK_T = 8, FIND_T = 4, QUIET = 2.5, HEARTS = 5, OUT = 12, SAFE = 2.8, UP = 1.2, BOT_FOOD = 2;
 const FAR = 400;                   // where an older game is told the boss's own person is: well out of sight
 // the giant's health for this many fighting (tests/lib/bosslab.mjs worked it out: docs/modes/boss.md)
-export const hpFor = (n) => Math.round(900 * (0.62 + 0.62 * Math.max(1, n)));
+export const hpFor = (n) => 1110 * Math.max(1, n) - 200;
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), num = (v) => typeof v === 'number' && Number.isFinite(v);
 const r2 = (v) => Math.round(v * 100) / 100, esc = (t) => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -76,7 +76,7 @@ export class Brain {
 
 // ---------------------------------------------------------------- one of the squad, fighting on the players' side (the host's game runs it)
 class Helper {
-  constructor(be, who, c) { this.be = be; this.who = who; this.id = 'bot:' + who; this.c = c; this.hp = HEARTS; this.out = 0; this.safe = 0; this.brain = new Brain({ pace: 1.25 }); this.stats = { name: SQUAD[who] ? SQUAD[who].name : who, dmg: 0, hits: 0, crits: 0, kd: 0 }; this.held = null; this.thrT = 0;
+  constructor(be, who, c) { this.be = be; this.who = who; this.id = 'bot:' + who; this.c = c; this.hp = HEARTS; this.out = 0; this.safe = 0; this.brain = new Brain({ pace: 1.7, react: 0.55, miss: 0.25 }); this.stats = { name: SQUAD[who] ? SQUAD[who].name : who, dmg: 0, hits: 0, crits: 0, kd: 0 }; this.held = null; this.thrT = 0;
     c.bossHelp = true; c.active = false; c.attacks = false; c.state = 'act'; c.stateT = 0; c.chatterEvery = 1e9; c.actUpdate = (dt) => this.act(dt); c.onEvent = () => {}; }
   get x() { return this.c.pos.x; } get z() { return this.c.pos.z; }
   act(dt) {
@@ -88,7 +88,7 @@ class Helper {
     if (o.grab) { this.held = o.grab.type; B.g.items.remove(o.grab); }
     if (o.eat && this.held) { this.held = null; this.hp = Math.min(HEARTS, this.hp + 1); }
     if (o.throwAt && this.held) { const it = B.g.items.spawn(this.held, c.rag.tip('lArmR', new THREE.Vector3()).clone(), new THREE.Vector3(0, 1, 0)); this.held = null; this.thrT = 0.4; c.stateT = 0;
-      it.pos.y = Math.max(1.2, it.pos.y); it.setSize && it.setSize(BOT_FOOD); it.temp = true; const at = o.throwAt === 'weak' ? B.weakSpot(new THREE.Vector3()) : B.drawn(B.c.rag.pos(o.throwAt, new THREE.Vector3())), e = 0.05 * Math.hypot(at.x - it.pos.x, at.z - it.pos.z);
+      it.pos.y = Math.max(1.2, it.pos.y); it.setSize && it.setSize(BOT_FOOD); it.temp = true; const at = o.throwAt === 'weak' ? B.weakSpot(new THREE.Vector3()) : B.drawn(B.c.rag.pos(o.throwAt, new THREE.Vector3())), e = 0.09 * Math.hypot(at.x - it.pos.x, at.z - it.pos.z);
       for (const k of ['x', 'y', 'z']) at[k] += (Math.random() + Math.random() - 1) * e * 2; B.aimAt(it, at, 11, true); it.thrownByPlayer = false; it.bossBy = this.id; sfx('throw', it.pos, 0.5); }
   }
   hit(from) {
@@ -119,6 +119,9 @@ export class BeBoss {
   get flat() { const g = this.B.g; return !!(g.player && g.player.flatMode && !(g.renderer && g.renderer.xr.isPresenting)); }      // (a headset sits this one out: it fights)
   nameOf(id) { const n = this.B.g.net; if (id === this.me) return (n && n.connected && n.name) || 'YOU'; const p = n && n.players && n.players.get(id); return String((p && p.name) || 'A MATE').slice(0, 14); }
   get name() { return this.nameOf(this.bp); }
+  // seconds till it's the boss's
+  get left() { const B = this.B; return B.host ? Math.max(0, BOSS_TIME + 8 + (B.t0 || 0) - B.t) : Math.max(0, this.leftT ?? BOSS_TIME); }
+  get clock() { const s = Math.ceil(this.left); return this.bp === null || !this.B.id ? '' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
   fighters() { return this.B.mpOn ? [...this.B.g.net.players.keys()].map(String).filter(id => id !== this.bp).length + (this.mine ? 0 : 1) : this.mine ? 0 : 1; }
 
   // ---------------------------------------------------------------- the host: who's it to be?
@@ -185,9 +188,10 @@ export class BeBoss {
     if (this.who !== id) { this.who = id; this.showPick(o, o.includes(m.d) ? m.d : o[0], clamp(num(m.s) ? m.s : PICK_T, 1, 20)); }
   }
   // the host's word, on the end of the ordinary state (an older game doesn't look at it; an older host doesn't send it)
-  state(m) { if (this.bp === null) return m; m.bp = this.bp; m.ba = this.auto ? 1 : 0; m.bc = MOVES.map(k => Math.ceil(this.cd[k] * 10) / 10); m.bg = r2(this.gap); m.pf = this.B.nAttacks % 3; m.bh = this.bots.map(b => [b.who, b.hp, b.out > 0 ? 1 : 0, Math.round(b.stats.dmg)]); return m; }
+  state(m) { if (this.was === undefined) return m; if (this.bp !== null) { m.bp = this.bp; m.ba = this.auto ? 1 : 0; m.bc = MOVES.map(k => Math.ceil(this.cd[k] * 10) / 10); m.bg = r2(this.gap); m.pf = this.B.nAttacks % 3; } m.bl = Math.ceil(this.left); m.bh = this.bots.map(b => [b.who, b.hp, b.out > 0 ? 1 : 0, Math.round(b.stats.dmg)]); return m; }
   onState(m) {
-    const bp = (typeof m.bp === 'string' || num(m.bp)) && String(m.bp).length <= 64 ? String(m.bp) : null; this.setBp(bp); if (bp === null) return; this.hidePick(); this.auto = m.ba === 1;
+    const bp = (typeof m.bp === 'string' || num(m.bp)) && String(m.bp).length <= 64 ? String(m.bp) : null; this.setBp(bp); if (num(m.bl)) { const l = clamp(m.bl, 0, 600); if (this.leftT === undefined || Math.abs(l - this.leftT) > 1.5) this.leftT = l; }
+    if (bp !== null) this.hidePick(); this.auto = bp !== null && m.ba === 1;
     if (Array.isArray(m.bc)) MOVES.forEach((k, i) => { if (num(m.bc[i])) this.cd[k] = clamp(m.bc[i], 0, 60); }); if (num(m.bg)) this.gap = clamp(m.bg, 0, 10); if (num(m.pf)) this.B.nAttacks = clamp(Math.round(m.pf), 0, 2);
     if (Array.isArray(m.bh)) { const rows = m.bh.slice(0, FILL).filter(r => Array.isArray(r) && typeof r[0] === 'string' && SQUAD[r[0]]).map(r => ({ who: r[0], hp: num(r[1]) ? clamp(Math.round(r[1]), 0, HEARTS) : HEARTS, out: r[2] ? 1 : 0, dmg: num(r[3]) ? r[3] : 0 }));
       for (const r of rows) { const o = this.botRows.find(q => q.who === r.who); if (o && r.hp < o.hp) this.felled('bot:' + r.who, SQUAD[r.who].name, r.out && !o.out); } this.botRows = rows; }
@@ -207,12 +211,14 @@ export class BeBoss {
   }
   // who (or where) a throw or a charge goes: whoever they've got in the middle of their screen, else straight ahead
   aim(a, yaw, to) {
-    const B = this.B, fx = Math.sin(yaw), fz = Math.cos(yaw); let best = null, bs = 1e9; if (a === 'throw' || a === 'charge') for (const t of B.targets(true)) { const dx = t.x - B.x, dz = t.z - B.z, d = Math.hypot(dx, dz); if (d < 0.05 || d > 26) continue; const an = Math.acos(clamp((dx * fx + dz * fz) / d, -1, 1)), it = to !== undefined && t.id === to; if (an > (it ? 1.2 : 0.55)) continue; const s = it ? -1 : an * 8 + d * 0.3; if (s < bs) { bs = s; best = t; } }
+    const B = this.B, fx = Math.sin(yaw), fz = Math.cos(yaw); let best = null, bs = 1e9; if (a === 'throw' || a === 'charge') for (const t of B.targets(true)) { const dx = t.x - B.x, dz = t.z - B.z, d = Math.hypot(dx, dz); if (d < 0.05 || d > 26) continue; const an = Math.acos(clamp((dx * fx + dz * fz) / d, -1, 1)), it = to !== undefined && String(t.id ?? this.me) === String(to); if (an > (it ? 1.2 : 0.55)) continue; const s = it ? -1 : an * 8 + d * 0.3; if (s < bs) { bs = s; best = t; } }
     if (best) return best; const r = a === 'charge' ? 9 : 7, R = B.A.play; return { id: 'pt', x: clamp(B.x + fx * r, R[0], R[1]), z: clamp(B.z + fz * r, R[2], R[3]) };
   }
   // the giant between moves, on the host's game
   idle(dt) { const B = this.B; if (this.mine) { this.drive(dt); return; } const k = 1 - Math.exp(-dt * 14), px = B.x, pz = B.z; if (this.tx === undefined) { this.tx = B.x; this.tz = B.z; }
     B.x += (this.tx - B.x) * k; B.z += (this.tz - B.z) * k; if (this.ty !== undefined) B.yaw += wrap(this.ty - B.yaw) * k; const v = Math.hypot(B.x - px, B.z - pz) / Math.max(dt, 1e-3); B.moving = v < 0.25 ? 0 : v; }
+  // (knocked off your stride winding one up: you get it back sooner than if you'd done it)
+  spoilt(a) { if (this.cd[a] > 2) this.cd[a] = 2; }
   rested() { this.gap = GAP; this.tx = this.B.x; this.tz = this.B.z; }      // (a move's over: walk on from here)
 
   // ---------------------------------------------------------------- every frame, on every game
@@ -223,7 +229,7 @@ export class BeBoss {
         if (!net.players.has(this.bp) || !B.mpOn) { this.setBp(null); this.handOver(); } else if (!this.auto && B.t - this.heard > QUIET && !B.over) { this.auto = true; this.handOver(); } }
       for (const b of this.bots) b.tick(dt); }
     for (const k of MOVES) if (this.cd[k] > 0) this.cd[k] = Math.max(0, this.cd[k] - dt); if (this.gap > 0 && this.gap < 90) this.gap = Math.max(0, this.gap - dt); else if (this.gap >= 90 && B.st === 'idle') this.gap = GAP;
-    this.hideThem(); if (this.pickEl && this.pickT > 0) this.tickPick(dt);
+    if (this.leftT > 0 && !B.over) this.leftT -= dt; this.hideThem(); if (this.pickEl && this.pickT > 0) this.tickPick(dt);
     if (this.mine) this.mineTick(dt);
   }
   handOver() { const B = this.B; B.cool = 1; B.retargetT = 0; B.lastAtk = null; this.tx = this.tz = undefined; if (B.st === 'idle') B.moving = 0; }      // (from the squad's own brain's first look round)
@@ -236,7 +242,7 @@ export class BeBoss {
   meOut() { if (this.bp !== null && !this.mine) { this.outs++; record(this.B.g.net, this.bp, 'kod'); } }
   statsOf(by) { const b = this.bots.find(q => q.id === by); return b ? b.stats : null; }
   becomeHost() {      // (the host's left: the squad they were running are ours now, and whoever's driving still is)
-    this.heard = this.B.t; this.tx = this.tz = undefined; this.budget = 1; if (this.gap >= 90) this.gap = GAP;
+    if (this.was !== undefined) this.B.t0 = this.B.t - BOSS_TIME - 8 + (this.leftT ?? BOSS_TIME); this.heard = this.B.t; this.tx = this.tz = undefined; this.budget = 1; if (this.gap >= 90) this.gap = GAP;
     for (const r of this.botRows) { const c = this.B.g.cast.find(q => q.id === r.who && !q.disposed); if (!c || this.bots.some(b => b.who === r.who)) continue; const b = new Helper(this, r.who, c); b.hp = r.hp; b.out = r.out ? 5 : 0; b.stats.dmg = r.dmg; if (r.out && c.knockOut) c.knockOut('hit'); this.bots.push(b); }
   }
 
@@ -251,7 +257,7 @@ export class BeBoss {
   viewYaw() { const P = this.B.g.player; return P.flatYaw + P.rig.rotation.y; }
   drive(dt) {
     const B = this.B, P = B.g.player; if (this.auto || (this.B.host ? false : this.lostIt())) { B.follow(dt); return; }
-    const mv = P.flatMove || { x: 0, z: 0 }, stop = this.pend || B.over || B.inIntro || P.menuLock, l = Math.min(1, Math.hypot(mv.x, mv.z)), sp = SPEED[B.ph - 1], yw = this.viewYaw(), sy = Math.sin(yw), cy = Math.cos(yw), on = !stop && l > 0.08, k = 1 - Math.exp(-dt * 7);
+    if (this.pend) B.stT += dt; const mv = P.flatMove || { x: 0, z: 0 }, stop = this.pend || B.over || B.inIntro || P.menuLock, l = Math.min(1, Math.hypot(mv.x, mv.z)), sp = SPEED[B.ph - 1], yw = this.viewYaw(), sy = Math.sin(yw), cy = Math.cos(yw), on = !stop && l > 0.08, k = 1 - Math.exp(-dt * 7);
     const wx = on ? (sy * mv.z + cy * mv.x) * sp : 0, wz = on ? (cy * mv.z - sy * mv.x) * sp : 0; this.vx += (wx - this.vx) * k; this.vz += (wz - this.vz) * k; const v = Math.hypot(this.vx, this.vz);
     B.x += this.vx * dt; B.z += this.vz * dt; const at = { x: B.x, z: B.z }; B.keepIn(at); B.x = at.x; B.z = at.z; B.moving = v > 0.2 ? v : 0; if (v > 0.35) B.yaw += clamp(wrap(Math.atan2(this.vx, this.vz) - B.yaw) * Math.min(1, dt * 7), -4 * dt, 4 * dt); this.walks = v > 0.35;
   }
@@ -270,7 +276,7 @@ export class BeBoss {
   ready(a) { const B = this.B; return !B.over && !B.inIntro && B.st === 'idle' && !this.pend && !this.auto && NEEDS[a] <= B.ph && !(this.cd[a] > 0) && !(this.gap > 0) && !(a === 'summon' && B.minionIds.length); }
   press(a) {
     const B = this.B; if (!this.mine || !MOVES.includes(a) || B.over || B.inIntro) return false; if (!this.ready(a)) { if (NEEDS[a] <= B.ph && this.cd[a] < 0.4) this.want = { a, t: 0.45 }; else sfx('blocked', null, 0.25); return false; } this.want = null;
-    const y = wrap(this.viewYaw() + Math.PI), t = this.aim(a, y); this.vx = this.vz = 0; const to = t.id === 'pt' ? undefined : t.id === null ? this.me : t.id;
+    const y = wrap(this.viewYaw() + Math.PI), t = this.aim(a, y); this.vx = this.vz = 0; const to = t.id === 'pt' ? undefined : t.id ?? this.me;
     if (B.host) return this.tryMove(a, y, to);
     this.pend = { a, t: 0 }; B.setSt('tele', a); B.teleT = 1.2; B.moving = 0; B.g.net.send({ t: 'bbM', a, x: r2(B.x), z: r2(B.z), y: r2(y), ...(to !== undefined ? { to } : {}) }); return true;
   }
