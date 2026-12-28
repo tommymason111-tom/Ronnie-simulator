@@ -1,16 +1,17 @@
-// 5-A-SIDE: YOUR TEAM'S KIT (js/fives/teamkit.js the facts, kit.js the shirts, kitpage.js the page, index.js the wiring). In five bits, so each fits in a minute and a half (ONLY=facts,page,match,names,room):
+// 5-A-SIDE: YOUR TEAM'S KIT (js/fives/teamkit.js the facts, kit.js the shirts, kitpage.js the page, index.js the wiring). In six bits, so each fits in a minute and a half (ONLY=facts,page,match,names,letters,room):
 //   facts  (no browser) two kits are never too alike after the second's changed, whatever was made; a kit from another phone is a kit or nothing; a name's plain text and cut to length
-//   page   at 390x844, 320x568, 844x390, 1280x720 and 1180x735: every bit of it on the screen, on nothing else, nothing cut off; every colour, pattern, shape and picture draws and is kept
+//   page   at 390x844, 320x568, 844x390, 1280x720, 1180x735 and 430x932: every bit of it on the screen, on nothing else, nothing cut off; every colour, pattern, shape and picture draws and is kept
 //   match  the ten of them wear the two kits on the pitch; no more draws, shaders or pictures than the bibs were; the score, the goal and the end screen have the team's name and badge
 //   names  the longest names there can be and every ready-made team's, on every screen that has them, at each size: all there, two lines at most, on nothing else
+//   letters  the lettering's files held back, and landing with a screen up: the names are sized again for it
 //   room   two phones: both have the same two kits, alike ones are told apart, rubbish is refused, and a match from an older game (no kits in it) is the orange and blue there always was
 // SIZES=390x844,...  SHOTS=dir keeps pictures
 import { launch, newPage, startGame, sleep, checker } from './lib/game.mjs';
-import { LIB, PARTS, NAMES, LONGEST, turn, still } from './fivesui.test.mjs';
+import { LIB, PARTS, NAMES, LONGEST, HINTED, turn, still } from './fivesui.test.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';
 import { ev, openMenu, hostRoom, joinRoom, readyUp, pickGame, tapIn, freeRun } from './lib/room.mjs';
 import * as TK from '../js/fives/teamkit.js';
-const ONLY = (process.env.ONLY || '').split(',').filter(Boolean), on = (n) => !ONLY.length || ONLY.includes(n), SHOTS = process.env.SHOTS || '', SIZES = (process.env.SIZES || '390x844,320x568,844x390,1280x720,1180x735').split(',').map(s => s.split('x').map(Number));
+const ONLY = (process.env.ONLY || '').split(',').filter(Boolean), on = (n) => !ONLY.length || ONLY.includes(n), SHOTS = process.env.SHOTS || '', SIZES = (process.env.SIZES || '390x844,320x568,844x390,1280x720,1180x735,430x932').split(',').map(s => s.split('x').map(Number));
 
 function facts(C) {
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -95,13 +96,28 @@ async function names(C, b) {
   C.ok(n === 8 * SIZES.length && !p.errors.length, 'page errors: ' + p.errors.slice(0, 3).join(' | ')); await p.context().close();
 }
 
+// the lettering lands late (a slow phone): each screen's up in whatever the phone has till then, all the names fitting; the moment it's in they're sized again for it, once, and nothing's looked at twice
+async function letters(C, b) {
+  const p = await newPage(b, { width: 390, height: 844, mobile: true }), F = (f, a) => p.evaluate(f, a); let go; const gate = new Promise(r => { go = r; }); let held = 0; await p.route(/\.woff2/, async (r) => { held++; await gate; await sleep(3000); await r.fallback(); }); const to = p.goto.bind(p); p.goto = (u, o) => to(u, { ...o, waitUntil: 'commit' });      // (the page's own load waits for them)
+  await p.addInitScript((k) => localStorage.setItem('rs_fkit', k), JSON.stringify({ v: 1, k: TK.pack(LONGEST[0]), at: 1 })); await startGame(p, { place: 'cage', mode: 'fives' }); for (const s of LIB) await p.addScriptTag({ content: s });
+  await F((k) => { const f = RS.director.fives; RS.renderer.setAnimationLoop(null); f.kickOff = () => {}; f.foe = k; f.draw(); }, LONGEST[1]);
+  const at = () => F(() => [document.fonts.check('15px "Archivo Black"'), ...[...document.querySelectorAll('#fv .fv-scr :is(.fvt h2 span, .sd h2 span, .bg u), #fv .fv-top .nm b')].map(e => e.style.fontSize)]), look = async (n) => { await still(p); const L = [...await F(NAMES, LONGEST.map(k => k.n)), ...await F(PARTS)]; C.ok(!L.length, `${n}: ${L.slice(0, 3).join(' | ')}`); return JSON.stringify(await at()); };
+  const a = await look('the sides, the lettering not here yet'); await F(() => RS.director.fives.act('kick')); const c = await look('the line-up, not here yet'); C.ok(held > 0 && /^\[false/.test(a) && /^\[false/.test(c), `the lettering wasn't held back: ${held} ${a} ${c}`);
+  // (every time a name's size is written, from here on)
+  await F(() => { window.__puts = 0; new MutationObserver(L => { window.__puts += L.length; }).observe(document.getElementById('fv'), { subtree: true, attributes: true, attributeFilter: ['style'] }); }); go(); C.ok(await p.waitForFunction(() => document.fonts.status === 'loaded' && document.fonts.check('15px "Archivo Black"'), null, { timeout: 20000 }).then(() => true, () => false), 'the lettering never came'); const d = await look('the line-up, once it lands'); C.ok(d !== c, `not sized again: ${c} ${d}`);
+  await sleep(700); const n = await F(() => __puts); await sleep(700); C.ok(n > 0 && n < 40 && n === await F(() => __puts), `sized over and over: ${n}, then ${await F(() => __puts)}`); C.ok(!p.errors.length, 'page errors: ' + p.errors.slice(0, 3).join(' | ')); await p.context().close();
+}
+
 // ---------------------------------------------------------------- two phones
 async function room(C, b, host) {
   const K1 = { n: 'KEBAB WANDERERS', c: [2, 14, 15], p: 1, s: 0, i: 14 }, K2 = { n: 'PIE AND A HALF', c: [2, 14, 14], p: 1, s: 2, i: 2 }, [H, G] = await Promise.all([0, 1].map(() => newPage(b, { width: 390, height: 844, mobile: true })));
   await Promise.all([openMenu(H, host.url), openMenu(G, host.url)]); for (const [p, k] of [[H, K1], [G, K2]]) await ev(p, (k) => localStorage.setItem('rs_fkit', JSON.stringify({ v: 1, k, at: 1 })), TK.pack(k));
-  const code = await hostRoom(H, 'HOSTY', 'lewis'); await joinRoom(G, code, 'BETH', 'chloe'); await readyUp(G); await sleep(800); await pickGame(H, 'cage', 'fives'); await Promise.all([tapIn(H), tapIn(G)]); await freeRun(H); await freeRun(G);
+  const code = await hostRoom(H, 'HOSTY', 'lewis'); await joinRoom(G, code, 'BETH', 'chloe'); await readyUp(G); await sleep(800);
+  // (the joiner's there first, whichever machine it's on: the host's phone is kept from starting till they are, so whatever the joiner says as they come in, nobody's listening)
+  let open; const gate = new Promise(r => { open = r; }), first = { n: 0, at: '' }; await H.route(/js\/fives\/index\.js/, async (r) => { first.n++; await gate; await r.fallback(); }); ev(G, () => new Promise(r => { const i = setInterval(() => { const f = window.RS && RS.director && RS.director.fives; if (f && f.state === 'wait') { clearInterval(i); setTimeout(() => r('waiting'), 600); } }, 60); setTimeout(() => { clearInterval(i); r('never'); }, 45000); })).then(v => { first.at = v; open(); }, open);
+  await pickGame(H, 'cage', 'fives'); await Promise.all([tapIn(H), tapIn(G)]); await freeRun(H); await freeRun(G);
   const till = (p, f, a, t = 40000) => p.waitForFunction(f, a, { timeout: t, polling: 150 }).then(() => true, () => false), st = (p) => ev(p, () => { const f = RS.director.fives; return JSON.stringify([f.state, f.hud.scr, f.K, [...f.theirs]]); });
-  C.ok(await till(H, () => { const f = RS.director.fives; return f && f.state === 'pick' && f.theirs.size === 1; }), `the host was never told the joiner's kit: ${await st(H)}`); C.ok(await till(G, () => RS.director.fives && RS.director.fives.state === 'wait'), `the joiner isn't waiting: ${await st(G)}`);
+  C.ok(first.n > 0 && first.at === 'waiting', `the joiner wasn't there first: ${JSON.stringify(first)}`); C.ok(await till(H, () => { const f = RS.director.fives; return f && f.state === 'pick' && f.theirs.size === 1; }, null, 15000), `the host was never told the joiner's kit: ${await st(H)}`); C.ok(await till(G, () => RS.director.fives && RS.director.fives.state === 'wait'), `the joiner isn't waiting: ${await st(G)}`);
   C.ok(await till(H, () => [...document.querySelectorAll('#fv .fvt h2 small')].map(e => e.textContent).sort().join() === 'BETH\'S KIT,HOSTY\'S KIT', null, 4000), 'the sides don\'t say whose kits they are');
   // rubbish from the joiner: nothing changes, and nothing falls over
   await ev(G, () => { const n = RS.director.fives.g.net; for (const k of [null, 5, 'x', [], {}, [1, 2, 3, 4, 5, 6, 7], ['A', 99, 0, 0, 0, 0, 0], ['<b>', 0, 0, 0, 0, 0, 1e9], ['A', 0, 0, 0, 0, 0, '0'], new Array(200).fill(0)]) n.send({ t: 'fvT', to: n.hostId, k }); }); await sleep(700);
@@ -119,7 +135,7 @@ async function room(C, b, host) {
 }
 
 export default async function () {
-  const C = checker('fiveskit'); if (on('facts')) facts(C); if (C.fails && C.fails.length) return C.fails; if (!['page', 'match', 'names', 'room'].some(on)) return C.fails;
-  const b = await launch(); let host = null; try { if (on('page')) await page(C, b); if (on('match')) await match(C, b); if (on('names')) await names(C, b); if (on('room')) { host = await startRoomHost(); await room(C, b, host); } } finally { await b.close(); if (host) await (host.stop ? host.stop() : host.close && host.close()); }
+  const C = checker('fiveskit'); if (on('facts')) facts(C); if (C.fails && C.fails.length) return C.fails; if (!['page', 'match', 'names', 'letters', 'room'].some(on)) return C.fails;
+  const b = await launch(HINTED); let host = null; try { if (on('page')) await page(C, b); if (on('match')) await match(C, b); if (on('names')) await names(C, b); if (on('letters')) await letters(C, b); if (on('room')) { host = await startRoomHost(); await room(C, b, host); } } finally { await b.close(); if (host) await (host.stop ? host.stop() : host.close && host.close()); }
   return C.fails;
 }

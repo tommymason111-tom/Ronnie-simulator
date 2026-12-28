@@ -14,12 +14,15 @@ const FACES = Object.keys(NAME).map(id => { const im = new Image(); im.fetchPrio
 const por = (id, x = '') => `<img decoding="sync" src="${face(id)}" alt="" draggable="false"${x}>`;
 // A TEAM'S NAME, sixteen letters of anything: the biggest it'll go in w by h, on one line or two (a word's only broken when that's the one way to read it), never shortened. The letters are
 // measured on a canvas, so nothing's laid out to find out. f: 0 the headings' lettering, 1 the small. -> [px, broken]
-const FONT = ['400 100px "Archivo Black", "Arial Black", sans-serif', '700 100px Barlow, "Segoe UI", Arial, sans-serif'], pen = document.createElement('canvas').getContext('2d'), EM = new Map();
-const em = (t, f) => { const k = f + t; let v = EM.get(k); if (v === undefined) { if (EM.size > 600) EM.clear(); pen.font = FONT[f]; EM.set(k, v = pen.measureText(t).width / 98 || 0.01); } return v; };
+const FONT = [[400, '"Archivo Black", "Arial Black", sans-serif'], [700, 'Barlow, "Segoe UI", Arial, sans-serif']], pen = document.createElement('canvas').getContext('2d'), EM = new Map();
+const em = (t, f, z = 100) => { const k = f + '|' + z + t; let v = EM.get(k); if (v === undefined) { if (EM.size > 1500) EM.clear(); pen.font = `${FONT[f][0]} ${z}px ${FONT[f][1]}`; EM.set(k, v = pen.measureText(t).width / z || 0.01); } return v; };
 const split = (L, by, f) => { let n = 1e6; for (let i = 1; i < L.length; i++) n = Math.min(n, Math.max(em(L.slice(0, i).join(by), f), em(L.slice(i).join(by), f))); return n; };
+// (some computers draw letters a whole number of pixels wide, so a small name's up to a tenth wider than the same one big: it's tried at the very size it'll be, line by line, and down a bit till it goes)
+const rows = (L, by, f, z, w) => { let n = 1, s = ''; for (const q of L) { const t = s && s + by + q; if (t && em(t, f, z) * z <= w) s = t; else { if (s) n++; s = q; if (em(q, f, z) * z > w) n += 9; } } return n; };
+const sure = (L, by, f, z, w, n) => { let i = Math.floor(z * 10); while (i > 40 && rows(L, by, f, i / 10, w) > n) i--; return i / 10; };
 export function fitWords(t, f, w, h, max, lines = 2) {
-  w = Math.max(1, w - 1); const top = Math.min(max, h / 1.08), half = Math.min(max, h / 2.12), one = Math.min(top, w / em(t, f)); if (lines < 2) return [one, false];
-  const two = Math.min(half, w / split(t.split(' '), ' ', f)), z = one >= two * 0.88 ? one : two; if (z >= 7) return [z, false]; const cut = Math.min(half, w / split([...t], '', f)); return cut > z * 1.05 ? [cut, true] : [z, false]; }
+  w = Math.max(1, w - 1); const Q = t.split(' '), top = Math.min(max, h / 1.08), half = Math.min(max, h / 2.12), one = sure([t], ' ', f, Math.min(top, w / em(t, f)), w, 1); if (lines < 2) return [one, false];
+  const two = Q.length > 1 ? sure(Q, ' ', f, Math.min(half, w / split(Q, ' ', f)), w, 2) : 0, z = one >= two * 0.88 ? one : two; if (z >= 7) return [z, false]; const L = [...t], cut = L.length > 1 ? sure(L, '', f, Math.min(half, w / split(L, '', f)), w, 2) : 0; return cut > z * 1.05 ? [cut, true] : [z, false]; }
 const mmss = (s) => { s = Math.max(0, Math.ceil(s - 0.001)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const KEYS = { pass: 'J', shoot: 'K', tackle: 'L', sprint: 'SHIFT', sig: 'I' }, PADK = { pass: 'a', shoot: 'b', tackle: 'x', sprint: 'r2', sig: 'r1' };
 let css = null;
@@ -42,7 +45,7 @@ export function makeHud(o) {
   const mark = (i) => (tm.h[i] ? `<i class="tm s${i}">${tm.h[i]}</i>` : '');
   // (the two names, wherever they're up: whenever they change, the screen turns or the lettering's arrived. In the score they're beside it; when either would be too small there, both go over it: .stk.
   // On the sides, whose kit it is as well, only if there's room)
-  const put = (e, z) => { e.style.fontSize = Math.floor(z[0] * 10) / 10 + 'px'; e.style.wordBreak = z[1] ? 'break-all' : ''; };
+  const put = (e, z) => { e.style.fontSize = z[0] + 'px'; e.style.wordBreak = z[1] ? 'break-all' : ''; };
   const FIT = { pick: ['.fvt h2 span', 0, 13, 1, (e) => e.parentNode.clientWidth - 72], line: ['.sd h2 span', 0, 15, 2, (e) => e.clientWidth], full: ['.bg u', 0, 14, 2, (e) => e.parentNode.clientWidth], cup: ['.ti u', 1, 12, 2, (e) => e.clientWidth] };
   const fitTop = () => { const B = [E.na, E.nb]; B.forEach((b, i) => { b.textContent = b.parentNode.title = tm.n[i]; }); if (!tm.k) { B.forEach((b, i) => b.classList.toggle('lng', tm.n[i].length > 9)); return; }
     const w = Math.min(VW > VH ? VW * 0.44 : VW - 88, VW > VH ? 380 : 330) - 3, all = (w, h) => tm.n.map(t => fitWords(t, 0, w, h, 12)); let L = all(w / 2 - 94, 40); const stk = L.some(z => z[1] || z[0] < 9); if (stk) L = all((w - 48) / 2 - 27, 20); E.top.classList.toggle('stk', stk); B.forEach((b, i) => put(b, L[i])); };
