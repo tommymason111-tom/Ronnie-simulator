@@ -28,12 +28,12 @@ export function makeKitPage(o) {
       k = copy(kit); on = true; last = ''; el = o.hud.page('kit', `<div class="hd"><button type="button" class="bk" data-a="kdone" aria-label="Back">${ic('back')}</button><h1>YOUR KIT</h1><span class="bk"></span></div>
 <div class="kn"><input id="fv-kname" type="text" maxlength="${NAME_MAX}" placeholder="TEAM NAME" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Your team's name"><button type="button" data-a="krand">${ic('dice')}<b>RANDOM</b></button></div>
 <div class="kv" aria-hidden="true"><div class="flat"></div></div><div class="kc"><div class="seg kt"></div><div class="kg"></div></div><div class="ft"><p>${o.room ? NOTE.room : NOTE.solo}</p><button type="button" class="go" data-a="kdone">THAT'S THE ONE</button></div>`);
-      const I = q('#fv-kname'); I.value = k.n; I.addEventListener('input', () => { const v = tidy(I.value); if (I.value.toUpperCase() !== v) I.value = v; change(() => { k.n = v; }); }); I.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') I.blur(); }); I.addEventListener('blur', () => { I.value = nameOfKit(k); });
+      const I = q('#fv-kname'); I.value = k.n; I.addEventListener('input', () => { const v = tidy(I.value); if (I.value.toUpperCase() !== v) I.value = v; change(() => { k.n = v; }); o.hud.typed(I); }); I.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') I.blur(); }); I.addEventListener('blur', () => { I.value = nameOfKit(k); o.hud.typed(I); }); o.hud.typed(I);
       M.at(q('.kv')); draw(); M.start(); },
     act(n, v) {
       const i = +v; if (n === 'ktab') { tab = TABS.some(t => t[0] === v) ? v : tab; M.show(tab === 'b' ? 0 : null); draw(); }
       else if (n === 'kcol' && COLS[i]) change(() => { k.c[+tab[1]] = i; }); else if (n === 'kpat' && PATS[i]) change(() => { k.p = i; }); else if (n === 'kshape' && SHAPES[i]) change(() => { k.s = i; M.show(0); }); else if (n === 'kpic' && PICS[i]) change(() => { k.i = i; M.show(0); });
-      else if (n === 'krand') change(() => { k = random(k.n); q('#fv-kname').value = k.n; M.show(0); }); },
+      else if (n === 'krand') change(() => { k = random(k.n); q('#fv-kname').value = k.n; o.hud.typed(q('#fv-kname')); M.show(0); }); },
     tick(dt) { if (on && !dead) M.tick(dt); },
     shut() { on = false; const f = document.activeElement; if (f && f.id === 'fv-kname') f.blur(); M.at(null); },
     dispose() { this.shut(); dead = true; M.dispose(); } };

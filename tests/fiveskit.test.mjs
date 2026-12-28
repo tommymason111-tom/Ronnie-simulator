@@ -1,15 +1,16 @@
-// 5-A-SIDE: YOUR TEAM'S KIT (js/fives/teamkit.js the facts, kit.js the shirts, kitpage.js the page, index.js the wiring). In four bits, so each fits in a minute and a half (ONLY=facts,page,match,room):
+// 5-A-SIDE: YOUR TEAM'S KIT (js/fives/teamkit.js the facts, kit.js the shirts, kitpage.js the page, index.js the wiring). In five bits, so each fits in a minute and a half (ONLY=facts,page,match,names,room):
 //   facts  (no browser) two kits are never too alike after the second's changed, whatever was made; a kit from another phone is a kit or nothing; a name's plain text and cut to length
-//   page   at 390x844, 320x568, 844x390 and 1280x720: every bit of it on the screen, on nothing else, nothing cut off; every colour, pattern, shape and picture draws and is kept
+//   page   at 390x844, 320x568, 844x390, 1280x720 and 1180x735: every bit of it on the screen, on nothing else, nothing cut off; every colour, pattern, shape and picture draws and is kept
 //   match  the ten of them wear the two kits on the pitch; no more draws, shaders or pictures than the bibs were; the score, the goal and the end screen have the team's name and badge
+//   names  the longest names there can be and every ready-made team's, on every screen that has them, at each size: all there, two lines at most, on nothing else
 //   room   two phones: both have the same two kits, alike ones are told apart, rubbish is refused, and a match from an older game (no kits in it) is the orange and blue there always was
 // SIZES=390x844,...  SHOTS=dir keeps pictures
 import { launch, newPage, startGame, sleep, checker } from './lib/game.mjs';
-import { LIB, PARTS } from './fivesui.test.mjs';
+import { LIB, PARTS, NAMES, LONGEST, turn, still } from './fivesui.test.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';
 import { ev, openMenu, hostRoom, joinRoom, readyUp, pickGame, tapIn, freeRun } from './lib/room.mjs';
 import * as TK from '../js/fives/teamkit.js';
-const ONLY = (process.env.ONLY || '').split(',').filter(Boolean), on = (n) => !ONLY.length || ONLY.includes(n), SHOTS = process.env.SHOTS || '', SIZES = (process.env.SIZES || '390x844,320x568,844x390,1280x720').split(',').map(s => s.split('x').map(Number));
+const ONLY = (process.env.ONLY || '').split(',').filter(Boolean), on = (n) => !ONLY.length || ONLY.includes(n), SHOTS = process.env.SHOTS || '', SIZES = (process.env.SIZES || '390x844,320x568,844x390,1280x720,1180x735').split(',').map(s => s.split('x').map(Number));
 
 function facts(C) {
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -36,7 +37,9 @@ async function page(C, b) {
   C.ok(await p.waitForFunction(() => { const k = RS.director.fives.kp; return k && k.mirror.ready; }, null, { timeout: 30000 }).then(() => true, () => false), 'nobody ever puts the kit on');
   // (with the room's words at the bottom, the longer ones)
   await F(async () => { document.querySelector('#fv .s-kit .ft p').textContent = (await import('/js/fives/kitpage.js')).NOTE.room; });
-  for (const [w, h] of SIZES) { await p.setViewportSize({ width: w, height: h }); await p.waitForFunction(([w, h]) => innerWidth === w && document.getElementById('fv').classList.contains('wide') === w > h, [w, h]); await sleep(300);
+  for (const [w, h] of SIZES) { await turn(p, w, h);
+    // (the name's box: all of the longest there is, and of every ready-made one, in sight)
+    { const L = await F((N) => { const I = document.getElementById('fv-kname'), was = I.value, g = document.createElement('canvas').getContext('2d'), bad = []; for (const n of N) { I.value = n; I.dispatchEvent(new Event('input')); const c = getComputedStyle(I); g.font = `${c.fontWeight} ${c.fontSize} ${c.fontFamily}`; const w = g.measureText(n).width, r = I.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight); if (I.value !== n || w > r || I.scrollWidth > I.clientWidth + 1 || parseFloat(c.fontSize) < 8) bad.push(`${I.value} is ${Math.round(w)} in ${Math.round(r)}, ${c.fontSize}`); } I.value = was; I.dispatchEvent(new Event('input')); return bad; }, [...LONGEST, ...TK.READY].map(k => k.n)); C.ok(!L.length, `${w}x${h}, typing the name: ${L.slice(0, 3).join(' | ')}`); }
     for (const t of ['c0', 'p', 'b']) { await tap('ktab:' + t); await sleep(120); const L = await F('(' + PARTS.toString() + ')()'); C.ok(!L.length, `${w}x${h} ${t}: ${L.slice(0, 4).join(' | ')}`); if (SHOTS && t !== 'p') await p.screenshot({ path: `${SHOTS}/kit_${w}x${h}_${t}.png` }); } }
   await p.setViewportSize({ width: 390, height: 844 }); await sleep(200);
   // everything on it does what it says, and it's kept
@@ -54,25 +57,42 @@ async function page(C, b) {
 }
 
 // ---------------------------------------------------------------- on the pitch, and what's about it
-const LONG = { n: 'KEBAB WANDERERS', c: [2, 14, 15], p: 1, s: 0, i: 14 }, ALSO = { n: 'WWWWWWWW MIMMWWM', c: [2, 14, 15], p: 1, s: 3, i: 5 };
+const LONG = LONGEST[0], ALSO = LONGEST[1];
 async function match(C, b) {
   const p = await newPage(b, { width: 390, height: 844, mobile: true }), F = (f, a) => p.evaluate(f, a);
   await p.addInitScript((k) => localStorage.setItem('rs_fkit', k), JSON.stringify({ v: 1, k: TK.pack(LONG), at: 1 })); await startGame(p, { place: 'cage', mode: 'fives' }); for (const s of LIB) await p.addScriptTag({ content: s });
   // (the computer's in the very same colours: they've to change)
-  await F((k) => { const f = RS.director.fives; f.foe = k; f.draw(); }, ALSO); const size = async (w, h) => { await p.setViewportSize({ width: w, height: h }); await p.waitForFunction(([w, h]) => innerWidth === w && document.getElementById('fv').classList.contains('wide') === w > h, [w, h]); await sleep(260); };
-  const look = async (n, again) => { for (const [w, h] of SIZES) { await size(w, h); if (again) await F(again); await sleep(n === 'line' || n.startsWith('full') ? 1300 : 250); const L = await F('(' + PARTS.toString() + ')()'); C.ok(!L.length, `${n} ${w}x${h}: ${L.slice(0, 4).join(' | ')}`); if (SHOTS) await p.screenshot({ path: `${SHOTS}/kitm_${n}_${w}x${h}.png` }); } };
+  await F((k) => { const f = RS.director.fives; f.foe = k; f.draw(); }, ALSO);
+  const look = async (n, again) => { for (const [w, h] of SIZES) { await turn(p, w, h); if (again) await F(again); await still(p); const L = await F('(' + PARTS.toString() + ')()'); if (n !== 'half' && n !== 'wait') L.unshift(...await F(NAMES, [LONG.n, ALSO.n])); C.ok(!L.length, `${n} ${w}x${h}: ${L.slice(0, 4).join(' | ')}`); if (SHOTS) await p.screenshot({ path: `${SHOTS}/kitm_${n}_${w}x${h}.png` }); } };
   await look('pick'); await F(() => { const f = RS.director.fives; f.kick_ = f.kickOff; f.kickOff = () => {}; f.act('kick'); }); await sleep(300); await look('line');
   await F(() => { const f = RS.director.fives; f.kickOff = f.kick_; }); C.ok(await p.waitForFunction(() => { const f = RS.director.fives; return f.state === 'match' && f.view && f.view.kit.on.length === 10; }, null, { timeout: 45000 }).then(() => true, () => false), 'they never all have a shirt on');
   const o = await F(async () => { const T = await import('/js/fives/teamkit.js'), f = RS.director.fives, K = f.view.kit, R = RS.renderer, sh = K.on.map(q => q.bib || q.mesh || q), info = R.info; window.__held = 1; const pr = info.programs.filter(q => /fivesbib/.test(q.cacheKey)).length;
     return { K: f.K, apart: T.apart(...f.K), pr, art: [K.tex.image.width, K.tex.image.height], on: K.on.length, top: [...document.querySelectorAll('#fv .fv-top .nm b')].map(e => e.textContent), bad: document.querySelectorAll('#fv .fv-top .tm svg').length, cols: f.cols }; });
   C.ok(o.K[0].n === LONG.n && JSON.stringify(o.K[0].c) === JSON.stringify(LONG.c) && JSON.stringify(o.K[1].c) !== JSON.stringify(ALSO.c) && o.apart >= TK.ALIKE, `both in the same colours: ${JSON.stringify(o.K)} ${o.apart}`);
-  C.ok(o.pr === 1 && o.art[0] * o.art[1] <= 512 * 256, `the shirts have ${o.pr} programs and a ${o.art} picture`); C.ok(o.bad === 2 && (SIZES[SIZES.length - 1][0] < 360 || (o.top[0] && o.top[1])), `the score has ${o.bad} badges and ${o.top}`);
+  C.ok(o.pr === 1 && o.art[0] * o.art[1] <= 512 * 256, `the shirts have ${o.pr} programs and a ${o.art} picture`); C.ok(o.bad === 2 && o.top[0] === LONG.n && o.top[1] === ALSO.n, `the score has ${o.bad} badges and ${o.top}`);
   await look('play'); await look('goal', () => { const f = RS.director.fives, H = f.hud; H.el.querySelector('.fv-msg')._t = 0; f.goals = f.goals || []; f.on({ k: 'goal', slot: 2, side: 0, assist: 3 }); H.cap('Somebody has thrown a snack on. Focus, everybody.', 9); });
   { const t = await F(() => document.querySelector('#fv .fv-msg .tmn').textContent); C.ok(t === LONG.n, `the goal's banner says ${t}`); }
-  await F(() => { const f = RS.director.fives; f.hud.cap(''); f.hud.el.querySelector('.fv-msg').classList.remove('on'); f.toHalf(); }); await look('half'); await F(() => RS.director.fives.toFull()); await look('full');
+  // (the whistle goes with words only just asked for, as it may in a match: they're not to come up over HALF TIME)
+  await F(() => { const f = RS.director.fives; f.hud.cap(''); f.on({ k: 'goal', slot: 2, side: 0, assist: 3 }); f.toHalf(); f.st = -60; }); await still(p); C.ok(await F(() => !document.querySelector('#fv .fv-msg').classList.contains('on')), 'GOAL! is still up at half time'); await look('half'); await F(() => RS.director.fives.toFull()); await look('full');
   // a guest's: waiting for the sides, and the end, each with the way to their own kit
   await F(() => { const f = RS.director.fives; f.hud.full({ ...f.fullWas(), btns: [['leave', 'LOBBY'], ['kit', 'YOUR KIT']], wait: 'Again when the host says so' }); }); await look('fullguest'); await F(() => { const f = RS.director.fives; f.hud.mode(''); f.hud.wait('THE SIDES ARE BEING PICKED', 'WWWWWWWWWWWW has the kits', f.shownKit()); window.__partsMore = ['.kitb']; }); await look('wait');
   C.ok(!p.errors.length, 'page errors: ' + p.errors.slice(0, 3).join(' | ')); await p.context().close();
+}
+
+// ---------------------------------------------------------------- everybody's name, everywhere
+async function names(C, b) {
+  const p = await newPage(b, { width: 390, height: 844, mobile: true }), F = (f, a) => p.evaluate(f, a), all = [...LONGEST, ...TK.READY, ...TK.BIBS]; await startGame(p, { place: 'cage', mode: 'fives' }); for (const s of LIB) await p.addScriptTag({ content: s });
+  // (the game's held still: only the page is looked at. The match is made, and never kicked off)
+  await F(async ([P, N]) => { const T = await import('/js/fives/teamkit.js'), f = RS.director.fives, H = f.hud; RS.renderer.setAnimationLoop(null); f.kickOff = () => {}; window.__goal = false; window.__parts = eval('(' + P + ')'); window.__names = eval('(' + N + ')');
+    const on = (a, b) => { f.K = [a, b]; f.team(f.K); H.names(a.n, b.n); }, L = (a, b) => { f.begin(); on(a, b); };
+    window.__do = { pick: (a, b) => { f.myKit = a; f.foe = b; f.draw(); }, cup: (a) => { f.myKit = a; f.toCup(); }, line: (a, b) => { f.myKit = a; f.foe = b; if (f.state !== 'line') L(a, b); on(a, b); H.lineup({ title: 'TONIGHT IN THE CAGE', names: [a.n, b.n], sides: f.sides, who: null, line: `Too alike, so ${b.n} have changed.` }); },
+      play: (a, b) => { H.hide(); f.go('match'); on(a, b); H.mode('play'); H.score(10, 12); }, goal: (a, b, i) => { on(a, b); H.mode('watch'); H.msg('OWN GOAL!', `<span class="tmn s${i % 2}">${T.badge(f.K[i % 2])}${H.esc(f.K[i % 2].n)}</span>AIDAN W <i>from AIDAN O</i>`, 'goal us', 9, 99); H.el.querySelector('.fv-msg').classList.add('on'); H.cap('Somebody has thrown a snack on. Focus, everybody.', 9); },
+      board: (a, b) => { H.cap(''); H.mode('play'); on(a, b); if (!H.bd.on) H.bd.flip(); else { H.bd.flip(); H.bd.flip(); } }, half: (a, b) => { if (H.bd.on) H.bd.flip(); on(a, b); if (f.state !== 'half') f.toHalf(); },
+      full: (a, b) => { on(a, b); f.go('full'); H.mode(''); H.full({ title: 'YOU WON', names: [a.n, b.n], score: [10, 12], pens: [5, 4], goals: [['AIDAN W 1\', 45+3\'', 'CONNOR 90+2\''], ['AIDAN O 9\'']], motm: { id: 'aidan', name: 'AIDAN O', why: '2 goals, 1 assist, 3 tackles', mark: '9.1' }, sides: f.sides, who: null, marks: new Array(10).fill('7.5'), career: 'YOURS SO FAR: 12 wins, 33 goals, 18 assists', rival: '', btns: [['leave', 'MAIN MENU'], ['sides', 'NEW SIDES'], ['again', 'AGAIN', 'go']], wait: '' }); } }; }, [PARTS.toString(), NAMES.toString()]);
+  const Ks = []; for (let i = 0; i < all.length; i += 2) Ks.push([all[i], all[i + 1] || all[0]]); let n = 0;
+  for (const k of ['pick', 'cup', 'line', 'play', 'goal', 'board', 'half', 'full']) for (const [w, h] of SIZES) { await turn(p, w, h); const L = await F(([k, Ks]) => { const out = [], f = document.getElementById('fv'); f.classList.toggle('tch', innerWidth < 1000); window.__layoutHud(); Ks.forEach(([a, b], i) => { __do[k](a, b, i); for (const q of document.getAnimations()) if (q.effect && f.contains(q.effect.target) && q.effect.getComputedTiming().endTime < 1e5) q.finish(); const N = k === 'cup' ? null : [a.n, b.n];
+      const up = k === 'half' || (k === 'board' && innerHeight > innerWidth) ? [] : __names(N); for (const x of [...up, ...__parts()]) out.push(`${a.n} v ${b.n}: ${x}`); }); return out; }, [k, Ks]); n++; C.ok(!L.length, `${k} ${w}x${h}: ${L.length} wrong, ${L.slice(0, 3).join(' | ')}`); if (SHOTS) { await F(([k, a, b]) => { __do[k](a, b, 0); }, [k, ...(process.env.PAIR ? Ks[+process.env.PAIR] : Ks[0])]); await still(p); await p.screenshot({ path: `${SHOTS}/names_${k}_${w}x${h}.png` }); } }
+  C.ok(n === 8 * SIZES.length && !p.errors.length, 'page errors: ' + p.errors.slice(0, 3).join(' | ')); await p.context().close();
 }
 
 // ---------------------------------------------------------------- two phones
@@ -99,7 +119,7 @@ async function room(C, b, host) {
 }
 
 export default async function () {
-  const C = checker('fiveskit'); if (on('facts')) facts(C); if (C.fails && C.fails.length) return C.fails; if (!['page', 'match', 'room'].some(on)) return C.fails;
-  const b = await launch(); let host = null; try { if (on('page')) await page(C, b); if (on('match')) await match(C, b); if (on('room')) { host = await startRoomHost(); await room(C, b, host); } } finally { await b.close(); if (host) await (host.stop ? host.stop() : host.close && host.close()); }
+  const C = checker('fiveskit'); if (on('facts')) facts(C); if (C.fails && C.fails.length) return C.fails; if (!['page', 'match', 'names', 'room'].some(on)) return C.fails;
+  const b = await launch(); let host = null; try { if (on('page')) await page(C, b); if (on('match')) await match(C, b); if (on('names')) await names(C, b); if (on('room')) { host = await startRoomHost(); await room(C, b, host); } } finally { await b.close(); if (host) await (host.stop ? host.stop() : host.close && host.close()); }
   return C.fails;
 }
