@@ -86,6 +86,7 @@ jobs:
           BROWSER: ${{ matrix.b }}
           FAKES: ${{ matrix.FAKES }}
           GG_ONLY: ${{ matrix.GG_ONLY }}
+          GAMES: ${{ matrix.GAMES }}
           MODES: ${{ matrix.MODES }}
           NR: ${{ matrix.NR }}
           PART: ${{ matrix.PART }}
