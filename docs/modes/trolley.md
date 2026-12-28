@@ -11,7 +11,7 @@ Three laps of Lidl and its car park, sat in a trolley. `js/trolley/`: `sim.js` (
 **How it's put together**
 - Lidl's own code and `assets/ready/shop.bin` aren't touched. `open.js` cuts the shop open after it's built, for this mode only, so a trolley's Lidl is never kept for the next game.
 - Riders are baked: `assets/trolley/*.rdr`, made by `tools/trolley/`. After changing one, run `node tools/trolley/made.mjs`.
-- Rooms: the host's race is the real one. `trHi` (late, or lost), `trS` (where everybody is), `trN` (the race), `trI` (your thumbs), `trR` (ready). Guests run their own and are eased onto it. `trS` and `trN` are from the host only (`js/net.js` `HOST_ONLY`). Everything's checked by `tidy`, `tidyInfo`, `unpack`.
+- Rooms: the host's race is the real one. `trHi` (late, or lost), `trS` (who's in which trolley), `trN` (the race as it goes), `trI` (your thumbs), `trR` (ready). Guests run their own and are eased onto it. `trS` and `trN` are from the host only (`js/net.js` `HOST_ONLY`). Everything's checked by `tidy`, `tidyInfo`, `unpack`.
 - Times are rounded to a hundredth in `sim.js` so every phone shows the same.
 
 **Traps**
