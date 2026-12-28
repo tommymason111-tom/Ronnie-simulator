@@ -93,7 +93,7 @@ export function planFall({ h, s, fb, lr, k }, F = {}) {
   F.k = k; F.tap = tap; F.big = big; F.leg = rest * lg;
   // the shove along the way it pushes (the feet), and how fast they tip over (the head's faster than the feet; the legs swept: the other way, about the middle)
   F.v = M({ plankB: 0.35 + 0.35 * kk, plankF: 0.7 + 0.45 * kk, fold: 1.5 + 1.0 * kk, spin: 0.75 + 0.6 * kk, face: 1.0 + 0.5 * kk, seat: 1.1 + 0.5 * kk, tumble: 2.3 + 0.8 * (k - 1), sit: 1.0 }) * j(0.12);
-  F.tip = M({ plankB: 1.15 + 0.9 * kk, plankF: 0.9 + 0.7 * kk, fold: 0.3, spin: 0.7 + 0.5 * kk, face: -2.3 - 1.4 * kk, seat: -2.4 - 1.5 * kk, tumble: (lg > 0.5 ? -1 : 1) * (2.0 + 1.1 * (k - 1)), sit: 0.35 }) * j(0.12);
+  F.tip = M({ plankB: 1.15 + 0.9 * kk, plankF: 0.9 + 0.7 * kk, fold: 0.5, spin: 0.7 + 0.5 * kk, face: -2.3 - 1.4 * kk, seat: -2.4 - 1.5 * kk, tumble: (lg > 0.5 ? -1 : 1) * (2.0 + 1.1 * (k - 1)), sit: 0.35 }) * j(0.12);
   F.pivot = 0.92 * (W.face + W.seat) + 0.75 * W.tumble;      // (how far up them they turn about, of their middle's height: 0 the feet)
   // spun round (to their left: +): a shoulder knocked back turns them that way
   F.spin = clamp(-s * fb * 1.0 + (Math.abs(fb) < 0.5 ? s * 0.4 * Math.sign(lr || 1) : 0), -1, 1) * (rest * (hd * 1.2 + ch * 1.5 + sh * (5.2 + 2.2 * kk)) + big * 3.0 + tap * 1.2) + (r() - 0.5) * (0.5 + big);
@@ -131,6 +131,9 @@ export function fell(rag, hit) {
   for (const p of rag.list) { const b = p.body, rx = b.position.x - P.position.x, ry = b.position.y - py, rz = b.position.z - P.position.z;
     b.angularVelocity.set(wx, wy, wz);
     b.velocity.set(x * v0 + ox + wy * rz - wz * ry, F.up + wz * rx - wx * rz, z * v0 + oz + wx * ry - wy * rx); }
+  // shot dead: over from the feet, away from whoever shot them, every bit of them and the top the most. Never on to them, whatever stride they were on
+  // (tests/snd "mid-stride"). The legs swept from under them go their own way
+  if (F.dead && F.leg < 0.5) for (const p of rag.list) { const b = p.body, v = b.velocity, a = v.x * x + v.z * z, least = 1.3 + 0.6 * (b.position.y - F.low) + (p.def.name === 'head' ? 0.7 : 0); if (a < least) { v.x += x * (least - a); v.z += z * (least - a); } if (v.y < -0.3) v.y = -0.3; }
   // the part that was hit gets it first
   if (F.snap) { const b = rag.parts.head.body.angularVelocity; b.x += z * F.snap; b.z -= x * F.snap; }
   return true;
