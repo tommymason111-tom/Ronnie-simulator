@@ -48,13 +48,13 @@ const SHAPE = {
   tumble:  [[0.3, 0.1, 0],    [0.35, 0, 0],     [0.9, 0.45, 0.25, 0.5],        [0.9, 0.2, 0.5, 0.8],          [0.3, -0.75, 0.6, 1.0],        [0.35, -0.85, 0.2, 0.7]],
   sit:     [[0.4, 0, 0],      [0.05, 0, 0],     [0.5, -0.8, -0.35, 0.15],      [0.35, -0.75, 0.45, 0.5],      [0.22, -0.52, 0.86, 0.55],     [0.24, -0.52, 0.86, 0.85]],
 };
-const KEYS = Object.keys(SHAPE), JN = ['chest', 'head', 'uArmR', 'uArmL', 'uLegR', 'uLegL'], LOW = { uArmR: 'lArmR', uArmL: 'lArmL', uLegR: 'lLegR', uLegL: 'lLegL' };
+const KEYS = Object.keys(SHAPE), ARMS = ['uArmR', 'uArmL'], BACK = ['chest', 'head'], LEGS = ['uLegR', 'uLegL'], JN = ['chest', 'head', 'uArmR', 'uArmL', 'uLegR', 'uLegL'], LOW = { uArmR: 'lArmR', uArmL: 'lArmL', uLegR: 'lLegR', uLegL: 'lLegL' };
 
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _w = new THREE.Vector3(), _x = new THREE.Vector3();
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0);
 
 // ---------------------------------------------------------------- where it landed
-const PARTS = { head: [0.93, 0], chest: [0.7, 0], pelvis: [0.54, 0], uArm: [0.74, 1], lArm: [0.6, 1], uLeg: [0.36, 0.35], lLeg: [0.15, 0.35] };
+const PARTS = { __proto__: null, head: [0.93, 0], chest: [0.7, 0], pelvis: [0.54, 0], uArm: [0.74, 1], lArm: [0.6, 1], uLeg: [0.36, 0.35], lLeg: [0.15, 0.35] };
 // how high up the body (0 the floor, 1 the top of the head) and how far to their left (1) or right (-1)
 export function whereOn(rag, hit, out = {}) {
   const P = rag.parts, n = String(hit.part || ''), side = /L$/.test(n) ? 1 : /R$/.test(n) ? -1 : 0, a = PARTS[n.replace(/[LR]$/, '')] || PARTS.chest;
@@ -162,6 +162,8 @@ export function fallStep(rag) {
       F.hipT = t; thud(pel, F.vp, 0.24 * (1 - 0.7 * F.tap)); }
     if (!F.chT && ch.position.y - F.low < 0.3 * kH) { F.chT = t; thud(ch, F.vc, 0.22); thud(P.head.body, F.vc, 0.3); }
     if (F.land < 0 && (F.chT || (F.hipT && t - F.hipT > (F.tap > 0.5 ? 0.12 : 0.4)) || t > 1.5)) F.land = t; }
+  // (stood on their head, balanced: over they go, the way their hips are leaning. One in a few hundred stayed there till it was time to get up)
+  if (F.land < 0 && t > 0.8 && up > 0.4 * kH && Math.abs(pel.velocity.y) < 1.2) { let lx = pel.position.x - ch.position.x, lz = pel.position.z - ch.position.z; const l = Math.hypot(lx, lz); if (l < 0.02) { lx = F.x; lz = F.z; } else { lx /= l; lz /= l; } pel.velocity.x += lx * 9 * DT; pel.velocity.z += lz * 9 * DT; }
   F.vp = pel.velocity.y; F.vc = ch.velocity.y;
   const since = F.land < 0 ? 0 : t - F.land, staying = t < F.stay && F.land < 0;
   // the muscles: the shape on the way down, let go of over a moment once they've landed (sat down after a tap: they sit there, a bit dazed, then
@@ -170,7 +172,7 @@ export function fallStep(rag) {
   if (g > 0.004) {
     const wob = F.land < 0 ? 1 - ss(t, F.stay + 0.1, F.stay + 0.35) : 0, st = staying ? 1 - ss(t, F.stay * 0.75, F.stay) : 0;
     if (wob > 0 || (F.tap > 0.05 && !F.hipT)) flail(rag, F, t, wob, st, F.sat && !F.hipT ? F.tap : 0);
-    else if (F.hipT && F.tap > 0.05 && !F.legs) { F.legs = true; for (const n of ['uLegR', 'uLegL']) if (F.a[n]) setJoint(rag, F, n, F.a[n]); }
+    else if (F.hipT && F.tap > 0.05 && !F.legs) { F.legs = true; for (const n of LEGS) if (F.a[n]) setJoint(rag, F, n, F.a[n]); }
     for (const j of rag.joints) { const n = j.def.name, T = F.q[n]; if (T) muscle(j, T, n === 'head' || n[1] === 'A' ? 11 : 13, g * (n === 'head' ? 0.7 : 1)); }
   }
   // trying to stay up: the hips held up and the body's lean kept in hand, less and less of both
@@ -179,7 +181,7 @@ export function fallStep(rag) {
   else if (F.tap > 0.05 && !F.sat) { F.sat = true; F.yaw = facing(pel, F.yaw); const fx = Math.sin(F.yaw), fz = Math.cos(F.yaw), c = F.tap, g = 0.7 + 0.3 * F.fb;      // (had their go at staying up: the feet slip out in front of them and down they sit)
     for (const n of ['lLegL', 'lLegR', 'uLegL', 'uLegR']) { const v = P[n].body.velocity, m = (n[0] === 'l' ? 2.4 : 1.1) * g; v.x += (fx * m - v.x) * c; v.z += (fz * m - v.z) * c; v.y += 0.5 * c; }
     for (const b of [pel, ch]) { b.velocity.x += (-fx * 0.6 - b.velocity.x) * c * 0.85; b.velocity.z += (-fz * 0.6 - b.velocity.z) * c * 0.85; } }
-  else if (sit > 0.01 && F.land < 0) { const v = -2.3; for (const b of [pel, ch]) if (b.velocity.y < v) b.velocity.y += (v - b.velocity.y) * 0.3 * sit; upright(F, pel, ch, 0.2 * sit); }      // (down onto their backside, not dropped)
+  else if (sit > 0.01 && F.land < 0) { const v = -2.3; if (pel.velocity.y < v) pel.velocity.y += (v - pel.velocity.y) * 0.3 * sit; if (ch.velocity.y < v) ch.velocity.y += (v - ch.velocity.y) * 0.3 * sit; upright(F, pel, ch, 0.2 * sit); }      // (down onto their backside, not dropped)
   else if (sit > 0.01) upright(F, pel, ch, 0.2 * sit);
   // landed: they slow down and lie still (no sliding on, no twitching)
   for (const p of rag.list) { const v = p.body.velocity, l = v.x * v.x + v.y * v.y + v.z * v.z; if (l > 64) { const f = 8 / Math.sqrt(l); v.x *= f; v.y *= f; v.z *= f; } }      // (nothing's flung faster than an arm goes)
@@ -191,14 +193,13 @@ export function fallStep(rag) {
   if (F.calm >= 1 && !F.dead) { let m = 0; for (const p of rag.list) { const v = p.body.velocity, w = p.body.angularVelocity; m = Math.max(m, v.x * v.x + v.y * v.y + v.z * v.z, (w.x * w.x + w.y * w.y + w.z * w.z) * 0.02); } F.quiet = m < 0.03 ? F.quiet + 4 : F.hush >= 0.5 ? F.quiet + 1 : 0; if (F.quiet > 36) rag.rest(); }      // (an arm trapped under them, still fidgeting after all that, is let be too)
   if (t > 6) F.on = false;
 }
-// arms going round for balance, a step or two under them
-// (buckle: their knees giving, on the way down to sit)
+// arms going round for balance, a step or two under them (buckle: their knees giving, on the way down to sit)
 function flail(rag, F, t, k, st, buckle) {
   const ph = t * F.wind + F.lop * 9;
-  for (const n of ['uArmR', 'uArmL']) { const a = F.a[n], L = n === 'uArmL', p = ph + (L ? 2.2 : 0), b = SHAPE.brace[L ? 3 : 2]; if (!a) continue; for (let i = 0; i < 4; i++) TMP[i] = mix(a[i], b[i], k * 0.7);
+  for (const n of ARMS) { const a = F.a[n], L = n === 'uArmL', p = ph + (L ? 2.2 : 0), b = SHAPE.brace[L ? 3 : 2]; if (!a) continue; for (let i = 0; i < 4; i++) TMP[i] = mix(a[i], b[i], k * 0.7);
     TMP[1] += Math.sin(p) * 0.75 * k; TMP[2] += Math.cos(p) * 0.75 * k; setJoint(rag, F, n, TMP); }
-  if (st > 0) for (const n of ['chest', 'head']) { const a = F.a[n], b = SHAPE.brace[n === 'head' ? 1 : 0]; for (let i = 0; i < 3; i++) TMP[i] = mix(a[i], b[i], st); setJoint(rag, F, n, TMP); }
-  for (const n of ['uLegR', 'uLegL']) { const a = F.a[n], L = n === 'uLegL', side = L ? 1 : -1, b = SHAPE.brace[L ? 5 : 4], p = Math.sin(t * 12.5 + (side === F.foot ? 0 : Math.PI)); if (!a) continue; for (let i = 0; i < 4; i++) TMP[i] = mix(a[i], b[i], Math.max(st, 0));
+  if (st > 0) for (const n of BACK) { const a = F.a[n], b = SHAPE.brace[n === 'head' ? 1 : 0]; for (let i = 0; i < 3; i++) TMP[i] = mix(a[i], b[i], st); setJoint(rag, F, n, TMP); }
+  for (const n of LEGS) { const a = F.a[n], L = n === 'uLegL', side = L ? 1 : -1, b = SHAPE.brace[L ? 5 : 4], p = Math.sin(t * 12.5 + (side === F.foot ? 0 : Math.PI)); if (!a) continue; for (let i = 0; i < 4; i++) TMP[i] = mix(a[i], b[i], Math.max(st, 0));
     TMP[2] += F.fb * p * 0.5 * st; TMP[0] += side * F.lr * p * 0.4 * st; TMP[3] += Math.max(0, Math.cos(t * 12.5 + (side === F.foot ? 0 : Math.PI))) * 0.7 * st + 1.3 * buckle; setJoint(rag, F, n, TMP); }
 }
 // one joint's muscle: turns the two parts towards how the shape has them bent, each by its weight (as ragdoll.js limits does)
