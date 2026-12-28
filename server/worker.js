@@ -90,7 +90,7 @@ export class Room {
     this.state.acceptWebSocket(server);
     this.setAtt(server, { id: pid, name, joined }); this.seen.set(server, Date.now());
     const hostName = (M.saves[M.host] || {}).name || '';
-    this.send(server, { t: 'welcome', id: pid, host: M.host === pid, hostId: M.host, hostName, orig: M.orig, back: !!back, saved: back ? back.d || null : null, max: MAX_PLAYERS, stats: 1, fives: 1,
+    this.send(server, { t: 'welcome', id: pid, host: M.host === pid, hostId: M.host, hostName, orig: M.orig, back: !!back, saved: back ? back.d || null : null, max: MAX_PLAYERS, stats: 1, fives: 1, salad: 1,
       players: peers.map(([, a]) => ({ id: a.id, name: a.name, host: a.id === M.host, char: (M.saves[a.id] || {}).char || null })) });
     for (const [w] of peers) this.send(w, { t: 'join', id: pid, name, back: !!back });
     return new Response(null, { status: 101, webSocket: client });
@@ -441,7 +441,7 @@ async function friendsApi(room, req) {
     const box = (F.inv.get(code) || []).filter(x => now - x.at < FR_INV_MS && me.fr.includes(x.f)), inv = box.filter(x => !(x.to || (x.to = new Set())).has(kh)).map(({ to, ...x }) => x); for (const x of box) x.to.add(kh); if (box.length) F.inv.set(code, box); else F.inv.delete(code);
     const k8 = kh.slice(0, 8), many = devs.size > 1 || (me.dn || 1) > 1, nt = await Promise.all(me.nt.filter(x => !(x.g || []).includes(k8)).map(async (x) => { const r = await get(x.f); return r ? { k: x.k, at: x.at, ...pub(x.f, r) } : null; }));
     if (me.nt.length) { const n0 = JSON.stringify(me.nt); me.nt = many ? me.nt.filter(x => now - x.at < 3 * 86400000).map(x => ((x.g || []).includes(k8) ? x : { ...x, g: [...(x.g || []), k8].slice(-12) })) : []; if (JSON.stringify(me.nt) !== n0) dirty = true; }
-    return ok({ now, rec: 2, in: 1, me: { u: me.u, uAt: me.uAt || 0, pic: face(me), c: me.c, next: me.uAt ? Math.max(me.uAt, joined) + UN_EVERY_MS : 0 }, friends, inq: await list(me.inq.map(x => x.f)), out: await list(me.out), bl: await list(me.bl), inv, nt: nt.filter(Boolean) });
+    return ok({ now, rec: 3, in: 1, me: { u: me.u, uAt: me.uAt || 0, pic: face(me), c: me.c, next: me.uAt ? Math.max(me.uAt, joined) + UN_EVERY_MS : 0 }, friends, inq: await list(me.inq.map(x => x.f)), out: await list(me.out), bl: await list(me.bl), inv, nt: nt.filter(Boolean) });
   }
   if (b.a === 'check' || b.a === 'name') {
     const u = str(b.u).trim(), nk = typeof b.nk === 'string' && /^[a-z0-9]{20,40}$/.test(b.nk) && b.nk !== b.k ? b.nk : ''; if (!UN_RE.test(u)) return json({ error: '3 to 16 letters, numbers or _' }, 400);
@@ -496,8 +496,8 @@ async function friendsApi(room, req) {
     if (!id) id = code;
     const r = id === code ? me : await get(id); if (!r || (!r.u && id !== code)) return json({ error: 'nobody has that username' }, 404);
     const S = all.get(id), ranks = {};
-    if (S) for (const bk of Object.keys(STAT_BOARDS)) { const v = STAT_BOARDS[bk](S.m || {}); if (v > 0) ranks[bk] = statRank(statBoard(room, all, bk), v); }
-    return ok({ p: pub(id, r), m: S ? S.m : {}, ranks, mine: id === code ? 1 : undefined });
+    if (S) for (const bk of Object.keys(STAT_BOARDS)) { const v = STAT_BOARDS[bk](statM(S)); if (v > 0) ranks[bk] = statRank(statBoard(room, all, bk), v); }
+    return ok({ p: pub(id, r), m: statM(S), ranks, mine: id === code ? 1 : undefined });
   }
   if (!me.u) return json({ error: 'pick a username first' }, 403);
   // TROPHIES AND GUN CAMOS (below): what's been done since this device last said goes in, and the lot comes back
@@ -505,6 +505,8 @@ async function friendsApi(room, req) {
     if (!frLimit(F, 'rec:' + kh, 30, 900000) || !frLimit(F, 'recs:' + code, 90, 900000)) return json({ error: 'slow down' }, 429);
     const RC = F.rec || (F.rec = new Map()); if (!RC.has(code)) { const x = (await st.get('r:' + code)) || null; if (RC.size > 5000) RC.clear(); if (!RC.has(code)) RC.set(code, x); }
     const { r, no, up } = recIn(RC.get(code), b, now, me.at || now); if (up) { RC.set(code, r); await st.put('r:' + code, r); }      // (nothing's waited for between reading it and having the new one, so two devices at once can't lose each other's)
+    // (their football and their cars, the matches nobody else was in as well: PLAYER STATS follows the record, OWN below)
+    if (Object.values(OWN).some(K => r.n[K.g])) { const all = await statAll(room), S = all.get(code) || { at: 0, day: '', dn: 0, m: {} }; if (ownIn(S, RC.get(code).n, now)) { all.set(code, S); if (F.stB) F.stB.clear(); await st.put('s:' + code, S); } }
     return ok({ r: { v: 1, n: r.n, g: r.g, w: r.w, wt: r.wt }, no: no.length ? no : undefined });
   }
   // everything else is about someone else
@@ -560,9 +562,10 @@ async function friendsApi(room, req) {
 // cuts every number to what a game can hold); here a player counts only if their own game, signed in with their key, says
 // (its friends heartbeat: the room and its device's pid) it's the one in that room now, and they have a username; a game
 // every 45 seconds on each device (two on one name, in two rooms, both count) and 60 a day at most each.
-// Nothing else: no streaks, no rewards (the owner)
-// (what one game can add to each number, at most; imp: they were the imposter; e: a ranked eat-off's score)
+// (5-A-SIDE and ROCKET LEAGUE: their own matches as well, OWN below.) Nothing else: no streaks, no rewards (the owner)
+// (what one game can add to each number, at most; imp: they were the imposter; e: a ranked eat-off's score. salad is ROCKET LEAGUE: dm write-offs, pt points in that match, of which the best is kept)
 const STAT_CAP = { snd: { k: 80, d: 30, hs: 80, as: 80, pl: 20, df: 20, mvp: 20 }, imposter: { imp: 1, ik: 19, jobs: 40 }, prophunt: { f: 60, sv: 12 }, boss: { dmg: 12000 }, fives: { gl: 30, as: 30, mg: 40, sv: 60, mvp: 1 },
+  salad: { gl: 30, as: 30, sv: 40, dm: 40, mvp: 1, pt: 3000 },
   eatoff: { e: 6000 }, squad: {}, runpub: {}, bbq: {}, sweep: {}, date: {} };
 const STAT_ROOM_MS = 45000, STAT_GAP_MS = 45000, STAT_DAY = 60;
 const sOf = (m, mode, k) => (m && m[mode] && m[mode][k]) || 0;
@@ -571,12 +574,36 @@ const STAT_BOARDS = { wins: (m) => Object.values(m || {}).reduce((s, x) => s + (
   sd_w: (m) => sOf(m, 'snd', 'w'), sd_k: (m) => sOf(m, 'snd', 'k'), sd_hs: (m) => sOf(m, 'snd', 'hs'), sd_pl: (m) => sOf(m, 'snd', 'pl'), sd_df: (m) => sOf(m, 'snd', 'df'),
   im_cw: (m) => sOf(m, 'imposter', 'cw'), im_iw: (m) => sOf(m, 'imposter', 'iw'), ph_w: (m) => sOf(m, 'prophunt', 'w'), ph_f: (m) => sOf(m, 'prophunt', 'f'),
   boss_w: (m) => sOf(m, 'boss', 'w'), boss_dmg: (m) => sOf(m, 'boss', 'dmg'), eo_w: (m) => sOf(m, 'eatoff', 'w'),
-  fv_w: (m) => sOf(m, 'fives', 'w'), fv_gl: (m) => sOf(m, 'fives', 'gl'), fv_mg: (m) => sOf(m, 'fives', 'mg') };
+  fv_w: (m) => sOf(m, 'fives', 'w'), fv_gl: (m) => sOf(m, 'fives', 'gl'), fv_mg: (m) => sOf(m, 'fives', 'mg'),
+  sb_w: (m) => sOf(m, 'salad', 'w'), sb_gl: (m) => sOf(m, 'salad', 'gl'), sb_sv: (m) => sOf(m, 'salad', 'sv'), sb_dm: (m) => sOf(m, 'salad', 'dm'), sb_b: (m) => sOf(m, 'salad', 'b') };
+// ---- THE MATCHES YOU PLAY ON YOUR OWN (the owner, 2026-12-28: "save to the specific persons username/account too, do the same for 5 a side too"). Nobody else was there to say
+// what happened, so it's the player's own game that does, signed in with their key, and it's been doing that already: their record (REC, below: 'r:<id>'), which has every match
+// they've finished, alone or in a room, on all their devices, each batch counted once. So nothing new is sent and nobody can send a score here: this FOLLOWS the record, slowly.
+//   - o, beside m in 's:<id>': { fives: { at, day, n, m: { g, w, gl... } }, salad: ... }. m stays what rooms have said and is never touched. What's shown is the higher of the two,
+//     number by number (statM): a room's match is in both and counts once, whichever got here first, and the same record seen a hundred times adds nothing
+//   - it goes up a match at a time: OWN_DAY of them a day, no faster than one every OWN_GAP_MS; no more wins than matches; no more of anything than OWN_CAP a match. What doesn't
+//     fit waits in the record and comes over another day, so somebody's matches from before this was here come too, once, by themselves
+//   - a best can't be more than their own goals, saves and the rest could add up to
+const OWN = { fives: { g: 'fvp', w: 'fvw', gl: 'fvg', as: 'fva', mg: 'fvm', sv: 'fvs' }, salad: { g: 'sbp', w: 'sbw', gl: 'sbg', as: 'sba', sv: 'sbs', dm: 'sbd', mvp: 'sbv' } };
+const OWN_CAP = { fives: { w: 1, gl: 12, as: 10, mg: 20, sv: 15 }, salad: { w: 1, gl: 12, as: 10, sv: 15, dm: 15, mvp: 1 } }, OWN_DAY = 40, OWN_GAP_MS = 90000;
+function ownIn(S, n, now) {
+  const day = new Date(now).toISOString().slice(0, 10); let up = false;
+  for (const mode of Object.keys(OWN)) {
+    const K = OWN[mode], cap = OWN_CAP[mode], o = (S.o && S.o[mode]) || { at: 0, day: '', n: 0, m: {} }, from = Math.max(o.at || 0, now - OWN_DAY * OWN_GAP_MS), had = o.day === day ? o.n : 0;
+    const more = Math.min((n[K.g] || 0) - (o.m.g || 0), OWN_DAY - had, Math.floor((now - from) / OWN_GAP_MS)); if (!(more > 0)) continue;
+    const m = { ...o.m, g: (o.m.g || 0) + more }; for (const k of Object.keys(cap)) { const v = Math.min((n[K[k]] || 0) - (m[k] || 0), more * cap[k]); if (v > 0) m[k] = (m[k] || 0) + v; }
+    if (mode === 'salad') { const b = Math.min(n.sbb || 0, STAT_CAP.salad.pt); if (b > (m.b || 0) && b <= 600 + 100 * (m.gl || 0) + 50 * ((m.as || 0) + (m.sv || 0)) + 25 * (m.dm || 0)) m.b = b; }
+    S.o = { ...S.o, [mode]: { at: from + more * OWN_GAP_MS, day, n: had + more, m } }; up = true;
+  }
+  if (up) S.at = now; return up;
+}
+// what's shown: what rooms have said, and the two above at the higher of that and their own
+function statM(S) { const m = (S && S.m) || {}; if (!S || !S.o) return m; const out = { ...m }; for (const mode of Object.keys(OWN)) { const o = S.o[mode]; if (!o) continue; const x = out[mode] = { ...m[mode] }; for (const k of Object.keys(o.m)) x[k] = Math.max(x[k] || 0, o.m[k]); } return out; }
 // everyone's stats, read once and kept while the room's awake; each board sorted once until the next game counts
 async function statAll(room) { const F = room.fr || (room.fr = { cache: new Map(), pres: new Map(), inv: new Map(), rl: new Map() });
   if (!F.st) { const all = new Map(); for (const [k, v] of await room.state.storage.list({ prefix: 's:' })) all.set(k.slice(2), v); F.st = F.st || all; } return F.st; }
 function statBoard(room, all, bk) { const F = room.fr; if (!F.stB) F.stB = new Map(); let l = F.stB.get(bk);
-  if (!l) { l = []; for (const [c, S] of all) { const v = STAT_BOARDS[bk](S.m || {}); if (v > 0) l.push([c, v]); } l.sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)); F.stB.set(bk, l); } return l; }
+  if (!l) { l = []; for (const [c, S] of all) { const v = STAT_BOARDS[bk](statM(S)); if (v > 0) l.push([c, v]); } l.sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)); F.stB.set(bk, l); } return l; }
 const statRank = (list, v) => { let lo = 0, hi = list.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (list[mid][1] > v) lo = mid + 1; else hi = mid; } return lo + 1; };      // (1 + how many are ahead: a tie shares a place)
 // a room's game, counted (only from Room.stats: its own path, which no request from outside reaches)
 async function statsIn(room, req) {
@@ -592,9 +619,10 @@ async function statsIn(room, req) {
     const dg = Object.fromEntries(Object.entries(S.dg || {}).filter(([, t]) => now - t < STAT_GAP_MS)); if (dg[r.id]) continue; if (S.day !== day) { S.day = day; S.dn = 0; } if (S.dn >= STAT_DAY) continue;
     const x = S.m[b.mode] || (S.m[b.mode] = {}); x.g = (x.g || 0) + 1; if (r.w) x.w = (x.w || 0) + 1;
     const num = (k) => { const v = Number(r[k]); return Number.isFinite(v) && v > 0 ? Math.min(Math.round(v), cap[k]) : 0; };
-    for (const k of Object.keys(cap)) if (k !== 'imp' && k !== 'e') { const v = num(k); if (v) x[k] = (x[k] || 0) + v; }
+    for (const k of Object.keys(cap)) if (k !== 'imp' && k !== 'e' && k !== 'pt') { const v = num(k); if (v) x[k] = (x[k] || 0) + v; }
     if (b.mode === 'imposter') { if (r.imp) { x.ig = (x.ig || 0) + 1; if (r.w) x.iw = (x.iw || 0) + 1; } else if (r.w) x.cw = (x.cw || 0) + 1; }
     if (b.mode === 'eatoff') { const e = num('e'); x.e = (x.e || 0) + e; if (e > (x.b || 0)) x.b = e; }
+    if (b.mode === 'salad') { const e = num('pt'); if (e > (x.b || 0)) x.b = e; }
     dg[r.id] = now; S.dg = dg; S.at = now; S.dn++; all.set(r.fc, S); await st.put('s:' + r.fc, S); n++;
   }
   if (n && F.stB) F.stB.clear();
@@ -617,7 +645,8 @@ async function statsIn(room, req) {
 const REC = { bites: [1e6, 8000], combo: [500], size: [10], veg: [1e5, 600], drinks: [2e5, 1500], tvs: [2e4, 200], tommy: [1e5, 900], walk: [5e7, 40000], squad: [1e5, 40], runpub: [1e5, 30], served: [5e5, 900], carded: [5e4, 200],
   fights: [5e4, 200], night: [5000], sneak: [1e5, 1200], raid: [1e5, 900], busted: [1e4, 120], ko: [5e4, 60], trolley: [200000], score: [6000], eatw: [1e5, 40], impw: [1e5, 30], impi: [1e5, 30], jobs: [1e5, 240],
   hid: [5e4, 100], finds: [1e5, 240], phw: [1e5, 30], bossw: [1e5, 40], pl: [5e4, 90], df: [5e4, 90],
-  fvp: [1e5, 30], fvw: [1e5, 30], fvg: [1e5, 300], fva: [1e5, 240], fvm: [1e5, 300], fvs: [1e5, 360], plat: [1, 0] };      // (5-A-SIDE: matches, wins, goals, assists, megs, saves; plat 1: they've had the platinum. A heartbeat's `rec: 2` says these are taken)
+  fvp: [1e5, 30], fvw: [1e5, 30], fvg: [1e5, 300], fva: [1e5, 240], fvm: [1e5, 300], fvs: [1e5, 360], plat: [1, 0],      // (5-A-SIDE: matches, wins, goals, assists, megs, saves; plat 1: they've had the platinum. A heartbeat's `rec: 2` says these are taken)
+  sbp: [1e5, 30], sbw: [1e5, 30], sbg: [1e5, 300], sba: [1e5, 240], sbs: [1e5, 300], sbd: [1e5, 240], sbv: [1e5, 30], sbb: [3000], sbq: [7] };      // (ROCKET LEAGUE, `rec: 3`: matches, wins, goals, assists, saves, write-offs, driver of the match; the most points in one; practice's golds)
 const REC_GUNS = ['ketchup', 'brown', 'mustard', 'cheese', 'beans', 'monstor', 'baguette', 'sausage', 'gravy', 'scotch', 'rpg', 'flamer', 'xbow'];
 // (a gun's: kills, headshots, lives with two or more, rounds won with a kill from it, bombs planted or defused with it out, most kills in one life)
 const GUN_TOP = [1e5, 1e5, 5e4, 5e4, 5e4, 20], GUN_HOUR = [400, 300, 120, 90, 90, 0], REC_HOURS = 336, REC_DEVS = 80;

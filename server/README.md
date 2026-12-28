@@ -107,6 +107,22 @@ is the one in the room) and they have a username; 45 s apart on each device and 
 rewards (the owner). The game only sends when the room's welcome has `stats: 1`, so nothing is sent before this is live,
 and the PLAYER STATS page says "not switched on yet". Tested locally: `tests/stats.test.mjs` (and the room-server tests).
 
+## NOT DEPLOYED: ROCKET LEAGUE's numbers and boards, and matches played on your own (written 2026-12-28; it needs the owner's yes)
+
+What changes in `worker.js`, and nothing else does:
+- a room's `welcome` says `salad: 1`; `/fr`'s heartbeat says `rec: 3` (it was 2). Older games read neither, or read 3 as "at least 2"
+- `STAT_CAP` takes `salad` from a room's host, cut to a match's most, by the same checks as every other game
+- `REC` takes nine more numbers in each player's own record (`sbp sbw sbg sba sbs sbd sbv sbb sbq`), at the same kind of speed limit
+- five boards more: `sb_w`, `sb_gl`, `sb_sv`, `sb_dm`, `sb_b`
+- **`OWN`: 5-A-SIDE's and ROCKET LEAGUE's matches played alone count.** No new request: the server follows the player's own record (`r:<id>`, signed in, each batch counted once), and what's shown
+  is the higher of that and what rooms have said, so a match both of them saw is one match. 40 matches a day for each game, one every 90 s at the fastest, no more wins than matches, a most per match for the rest (`OWN_CAP`).
+  5-a-side played alone before this comes over by itself, once, because those matches are in the record already. ALL GAMES' wins go up with it
+
+**What's stored:** `s:<id>` gets one more part, `o` (under 900 bytes for the lot), beside `m`, which is never rewritten; `r:<id>` gets the nine numbers. Nothing's converted or deleted, no new bindings, no migration.
+**Going back:** the same upload with the file as it is live now. Tried here, new to old to new over the same storage: the old one ignores `o`, keeps it and the nine numbers when it writes, and its boards are what they were.
+**What it can't stop:** somebody who takes the game apart can claim 40 believable matches a day for their own name. Nobody else was there to say otherwise. They can't touch anybody else's.
+Checked here only: `STATS_ONLY=server,own node run.mjs stats`, `TR=server node run.mjs trophies`, `node run.mjs server`.
+
 ## DEPLOYED 2026-12-24, 19:21 UTC: 5-a-side's numbers and boards (the owner said "Update whatever is needed", 2026-12-24)
 
 `worker.js` as it is here (115433f6): eight lines more than the 11:25 one. `welcome` says `fives: 1`, `/fr`'s heartbeat `rec: 2`; match results for

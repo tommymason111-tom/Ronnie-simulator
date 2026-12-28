@@ -6,6 +6,8 @@ import { CARS } from './data.js';
 import { MADE } from './made.js';
 import { WHO, carOf, whose, garageOf, carNo, nm, TRAILS, BALLS, how, got, myCar, myTrail, myBall, put, finish, tidyLook, tidyBall, myLook, anyLook, trailOf } from './garage.js';
 import { packIn, packed, names } from './pics.js';
+import { count, flush, news, rec, sync } from '../progress.js';
+import { TROPHIES } from '../trophies.js';
 const ic = (k) => (window.Icons ? window.Icons.svg(k) : ''), esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 let css = null; export function lockCss() { return css || (css = new Promise((r) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.id = 'lk-css'; l.href = './css/saladlocker.css?v=' + (window.GAME_BUILD || ''); l.onload = l.onerror = r; document.head.appendChild(l); setTimeout(r, 3000); })); }
 export const carPic = (id) => packed(id) || `./assets/salad/${MADE['p_' + whose(id)] ? whose(id) : 'spare'}.webp?v=${MADE['p_' + whose(id)] || 0}`;
@@ -29,7 +31,8 @@ export const pageOf = (kind, who, say) => `<div class="hd"><button type="button"
 // a tap on one: put on if it's yours (true), or what to say about it
 const tap = (kind, id) => (kind === 'trail' && !id ? put('trail', '') : got(kind, id) ? put(kind, id) : `${nameIt(kind, id)}: ${told(kind, id)}`);
 // ---- what a match has unlocked, across full time
-const strip = (L) => { const n = L.slice(0, L.length > 3 ? 2 : 3).map(x => x.name), more = L.length - n.length, all = [...n, ...(more ? [more + ' more'] : [])]; return `<div class="lkn"><span class="ps">${L.slice(0, 3).map(x => im(pics[x.kind](x.id))).join('')}</span><div><small>NEW IN YOUR LOCKER</small><b>${esc(all.length > 1 ? all.slice(0, -1).join(', ') + ' and ' + all[all.length - 1] : all[0])}</b></div></div>`; };
+// (and any trophies with it: js/progress.js says nothing itself over this game's own screen)
+const strip = (L, T) => { const pc = [...L.slice(0, T.length ? 2 : 3).map(x => im(pics[x.kind](x.id))), ...(T.length ? [`<i class="tro">${ic('trophy')}</i>`] : [])], own = L.length > 0; L = [...T, ...L]; const n = L.slice(0, L.length > 3 ? 2 : 3).map(x => x.name), more = L.length - n.length, all = [...n, ...(more ? [more + ' more'] : [])]; return `<div class="lkn"><span class="ps">${pc.join('')}</span><div><small>${!T.length ? 'NEW IN YOUR LOCKER' : own ? 'A TROPHY, AND NEW IN YOUR LOCKER' : T.length > 1 ? 'NEW TROPHIES' : 'NEW TROPHY'}</small><b>${esc(all.length > 1 ? all.slice(0, -1).join(', ') + ' and ' + all[all.length - 1] : all[0])}</b></div></div>`; };
 
 export function locker(S) {
   let say = '', up = '', due = 0, over = null; const H = new Map(), bots = new Map(), net = S.g.net, charOf = (p) => (p === net.id ? net.char : (net.players.get(p) || {}).char), mine = () => (CARS[net.char] ? myLook(net.char) : [1, 0]), sig = () => (S.info ? JSON.stringify([S.info.lk, S.info.bl]) : '');
@@ -53,7 +56,10 @@ export function locker(S) {
     // (every frame: the host passes on what it's heard; anybody whose match isn't in what it should be makes it again)
     tick() { if (due && performance.now() > due) { due = 0; if (S.host && S.N) S.N.tellAll(); } if (S.room && up && S.info && S.match && sig() !== up) S.again(); },
     full(won, best) { const m = S.match, c = m.cars[S.me]; if (!c || over === m) return; over = m;      // (a match counts once, however often its scoreboard's drawn)
-      const B = S.room && !S.host && S.N ? S.N.book : null, t = (B && B[c.slot]) || c.st, r = finish({ who: c.id, won, best, goals: t.goals, saves: t.saves, demos: t.demos, assists: t.assists, flips: L.flips, mode: S.info.opts.mode }); L.news = r.length ? strip(r) : ''; } };
+      const B = S.room && !S.host && S.N ? S.N.book : null, t = (B && B[c.slot]) || c.st; rec(); const had = new Set(news());
+      // (your numbers, for good: with your username, whoever else was there. js/progress.js; before finish, so what's in the locker from before all this is there without this match in it)
+      count('sbp'); if (won) count('sbw'); if (best) count('sbv'); for (const [k, v] of [['sbg', t.goals], ['sba', t.assists], ['sbs', t.saves], ['sbd', t.demos], ['sbb', t.points]]) count(k, v); flush(true); sync();
+      const T = news().filter(x => !had.has(x)).map(x => TROPHIES.find(q => q.id === x)).filter(Boolean), r = finish({ who: c.id, won, best, goals: t.goals, saves: t.saves, demos: t.demos, assists: t.assists, flips: L.flips, mode: S.info.opts.mode }); L.news = r.length || T.length ? strip(r, T) : ''; } };
   return L; }
 
 // ---- THE LOBBY'S PAGE of it: whoever you're looking at in the LOCKER, their cars, and the trails and balls

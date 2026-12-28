@@ -79,7 +79,7 @@ export class View {
   // NO JOLTS (the owner, 2026-12-27: "the camera seems to jolt quite a lot when you flip, stop this"): a flip adds 7.5 m/s in one go, so it follows a spot that catches your car up (soften), never the
   // car itself; looking ahead it turns no quicker than TURNS, eased in and out, and not at all while you're tumbling; and nothing kicks the picture in or out for a flip, a number or going flat out
   chase(dt, m, me, o) {
-    const cam = o.cam, tall = innerHeight > innerWidth, car = me >= 0 && this.cars[me] ? this.sh[me] : null, c = car && this.soften(car, dt), b = car ? this.soften(this.sb, dt, this.bf, this.bsoft) : this.sb, gone = me >= 0 && m.cars[me] && m.cars[me].out > 0, fov = tall ? 90 : 2 * Math.atan(1 / min(innerWidth / innerHeight, 16 / 9)) / RAD, soft = (r) => (this.fresh ? 1 : 1 - exp(-dt * r));
+    const cam = o.cam, tall = innerHeight > innerWidth, car = me >= 0 && this.cars[me] ? this.sh[me] : null, c = car && this.soften(car, dt), b = car ? this.taken(this.soften(this.sb, dt, this.bf, this.bsoft), c, dt) : this.sb, gone = me >= 0 && m.cars[me] && m.cars[me].out > 0, fov = tall ? 90 : 2 * Math.atan(1 / min(innerWidth / innerHeight, 16 / 9)) / RAD, soft = (r) => (this.fresh ? 1 : 1 - exp(-dt * r));
     if (!gone) this.wr = null; else if (c) { this.wrecked(dt, cam, car, tall ? 80 : 62, soft); return; }
     if (!c || m.ball.y < -5) { this.stand(dt, m, cam, { fov: tall ? 76 : 58 }, c); return; }
     const v = hypot(c.vx, c.vz), q = c.q, fx = 2 * (q[0] * q[2] + q[1] * q[3]), fy = 2 * (q[1] * q[2] - q[0] * q[3]), fz = 1 - 2 * (q[0] * q[0] + q[1] * q[1]), ux = 2 * (q[0] * q[1] - q[2] * q[3]), uz = 2 * (q[1] * q[2] + q[0] * q[3]), bx = b.x - c.x, by = b.y - c.y, bz = b.z - c.z;
@@ -118,6 +118,11 @@ export class View {
     const k = exp(-SOFT * dt); if (this.fresh || hypot(car.x - s.px, car.y - s.py, car.z - s.pz) > 3 + 70 * dt) for (const a in D) { s[a] = s['e' + a] = 0; s[D[a]] = car[D[a]]; s['p' + a] = car[a] - car[D[a]] * dt; }
     Object.assign(to, car); for (const a in D) { const v = D[a], now = this.fresh || !(dt > 0) ? s[v] : (car[a] - s['p' + a]) / dt, ev = s['e' + a] - (now - s[v]), t = (ev + SOFT * s[a]) * dt; s[a] = (s[a] + t) * k; s['e' + a] = (ev - SOFT * t) * k; s[v] = now; to[a] = car[a] + s[a]; } s.px = car.x; s.py = car.y; s.pz = car.z; return to;
   }
+  // PRACTICE: the ball's about to be put somewhere else (practice.js). The camera's taken round to it at an even pace, as if it had been carried there, and never over the top of your car: in one frame it was a jolt
+  glide() { const c = this.soft_, b = this.bsoft; if (this.fresh || c.x === undefined || b.x === undefined) return; const x = b.x - c.x, y = b.y - c.y, z = b.z - c.z, f = hypot(x, z); this.gd = { t: 0, T: 0, s: 0, a: atan2(x, z), e: atan2(y, f), r: hypot(f, y) }; }
+  taken(b, c, dt) {
+    const g = this.gd; if (!g) return b; if (this.fresh) { this.gd = null; return b; } const x = b.x - c.x, y = b.y - c.y, z = b.z - c.z, f = hypot(x, z); let d = atan2(x, z) - g.a; d = atan2(sin(d), cos(d)); if (!g.T) { g.T = clamp(abs(d) / 2.2, 0.4, 1.5); g.s = d < 0 ? -1 : 1; } if (abs(d) > 2 && d * g.s < 0) d += g.s * 2 * PI;
+    g.t += dt; let k = min(1, g.t / g.T); if (k >= 1) this.gd = null; k = k * k * (3 - 2 * k); const a = g.a + d * k, e = g.e + (atan2(y, f) - g.e) * k, r = g.r + (hypot(f, y) - g.r) * k; b.x = c.x + sin(a) * cos(e) * r; b.y = c.y + sin(e) * r; b.z = c.z + cos(a) * cos(e) * r; return b; }
   // written off: it stays where it was and eases back off the wreck, looking at it, then round to the ball till you're back (it used to cut to the side of the pitch: a jolt, and nothing seen)
   wrecked(dt, cam, c, fov, soft) {
     const E = this.pos, b = this.last; let w = this.wr; if (!w) { let x = E.x - c.x, z = E.z - c.z; const d = hypot(x, z); if (d > 0.3) { x /= d; z /= d; } else { x = -this.dir.x; z = -this.dir.z; } w = this.wr = { t: 0, x: c.x, y: c.y, z: c.z, gx: x, gz: z, a: this.yaw - this.lx, p: this.pitch, dx: this.wk.dx, dz: this.wk.dz }; } w.t += dt; const dr = 1 - exp(-w.t * 3.2), wx = w.x + w.dx * dr, wz = w.z + w.dz * dr;
