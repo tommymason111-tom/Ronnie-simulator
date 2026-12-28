@@ -1170,7 +1170,7 @@ export class BossFight {
     this.hudEl.classList.toggle('on', !!this.id && !this.inIntro && !this.ended);
     if (!this.id) return;
     if (this.sayT > 0) this.sayT -= dt;
-    const key = [this.id, this.hp, this.mx, this.ph, this.hearts, this.mpOn ? [...this.players.values()].map(q => q.hp + (q.out ? 'o' : '')).join('') + (this.g.net ? this.g.net.players.size : '') : '', this.power, this.out > 0 ? Math.ceil(this.out) : 0, this.shielded, this.warnT > 0 ? this.warnText : '', this.sayT > 0 ? this.sayText : '', this.be.bp, this.be.clock, this.be.mine ? this.nAttacks % 3 + this.st : '', this.be.bots.concat(this.be.botRows).map(b => b.hp + (b.out ? 'o' : '')).join('')].join('|');
+    const key = [this.id, this.hp, this.mx, this.ph, this.hearts, this.mpOn ? [...this.players.values()].map(q => q.hp + (q.out ? 'o' : '')).join('') + (this.g.net ? this.g.net.players.size : '') : '', this.power, this.out > 0 ? Math.ceil(this.out) : 0, this.shielded, this.warnT > 0 ? this.warnText : '', this.sayT > 0 ? this.sayText : '', this.be.bp, this.be.clock, innerWidth < 350, this.be.mine ? this.nAttacks % 3 + this.st : '', this.be.bots.concat(this.be.botRows).map(b => b.hp + (b.out ? 'o' : '')).join('')].join('|');
     if (this.hudHit > 0) { this.hudHit -= dt; if (!this.hudEl.classList.contains('hit')) this.hudEl.classList.add('hit'); } else this.hudEl.classList.remove('hit');
     if (key !== this.hudKey) {
       this.hudKey = key; const pct = this.pct * 100;

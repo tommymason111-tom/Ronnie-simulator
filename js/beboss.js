@@ -231,7 +231,7 @@ export class BeBoss {
       const C = this.choosing; if (C) { C.t -= dt; const gone = C.id !== this.me && !net.players.has(C.id); if (gone) { this.choosing = null; if (!this.start(null)) B.begin(null); } else { if ((C.sayT -= dt) <= 0) { C.sayT = 1; if (B.mpOn) net.send({ t: 'bbW', id: C.id, s: r2(C.t), o: C.o, d: C.d, tn: this.turns }); } if (C.t <= (C.id === this.me ? 0 : -0.7)) this.chosen(null); } }
       if (this.bp !== null && !this.mine) { this.budget = Math.min(SPEED[B.ph - 1] * 0.9, this.budget + SPEED[B.ph - 1] * 1.2 * dt);
         if (!net.players.has(this.bp) || !B.mpOn) { this.setBp(null); this.handOver(); } else if (!this.auto && B.t - this.heard > QUIET && !B.over) { this.auto = true; this.handOver(); } }
-      for (const b of this.bots) b.tick(dt); }
+      if (this.bots.some(b => b.c.disposed)) this.bots = this.bots.filter(b => !b.c.disposed); for (const b of this.bots) b.tick(dt); }      // (somebody joining as one of them takes their place)
     for (const k of MOVES) if (this.cd[k] > 0) this.cd[k] = Math.max(0, this.cd[k] - dt); if (this.gap > 0 && this.gap < 90) this.gap = Math.max(0, this.gap - dt); else if (this.gap >= 90 && B.st === 'idle') this.gap = GAP;
     if (this.leftT > 0 && !B.over) this.leftT -= dt; this.hideThem(); if (this.pickEl && this.pickT > 0) this.tickPick(dt);
     if (this.mine) this.mineTick(dt);

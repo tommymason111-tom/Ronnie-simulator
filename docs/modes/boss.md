@@ -22,4 +22,4 @@ A giant version of one of the lads turns up and everybody else brings them down.
 - A giant's hands, clothes and shadow come from the same body as everybody's: nothing made only for the boss.
 - Everybody still waits for everybody at the start on 4G (not streamed yet).
 
-**Quickest tests.** `beboss` (`BB_ONLY=lab`: no browser, many players on a fake clock, 10 s; `cam`, `ui`, `room` in one), `boss` (fake clock), `bosspunch`, `bosscine`; the start in a room: `fakeplayers`.
+**Quickest tests.** `beboss` (`BB_ONLY=lab`: no browser, many players on a fake clock, 10 s; its other parts are in its first lines), `boss` (fake clock), `bosspunch`, `bosscine`; the start in a room: `fakeplayers`.

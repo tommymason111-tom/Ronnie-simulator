@@ -55,7 +55,7 @@ class El { constructor() { this.className = ''; this.dataset = {}; this.style = 
   getContext() { return new Proxy({}, { get: (t, k) => k in t ? t[k] : () => ({ addColorStop() {}, width: 10 }), set: (t, k, v) => { t[k] = v; return true; } }); } get offsetWidth() { return 1; } }
 function page() { const els = {}, store = () => { const m = {}; return { getItem: (k) => m[k] ?? null, setItem: (k, v) => { m[k] = String(v); }, removeItem: (k) => { delete m[k]; } }; }; const doc = { body: new El(), head: new El(), documentElement: new El(), hidden: false, createElement: () => new El(), getElementById: (id) => id.endsWith('-css') ? new El() : (els[id] || (els[id] = new El())), addEventListener() {}, removeEventListener() {}, querySelector: () => null, querySelectorAll: () => [] };
   const win = new El(); win.innerWidth = 390; win.innerHeight = 844; return { doc, win, els, local: store(), session: store() }; }
-globalThis.location = { search: '', href: 'http://lab/', hostname: 'lab' };
+globalThis.innerWidth = 390; globalThis.innerHeight = 844; globalThis.location = { search: '', href: 'http://lab/', hostname: 'lab' };
 const usePage = (p) => { globalThis.document = p.doc; globalThis.window = p.win; Object.defineProperty(globalThis, 'localStorage', { value: p.local, configurable: true, writable: true }); Object.defineProperty(globalThis, 'sessionStorage', { value: p.session, configurable: true, writable: true }); };
 usePage(page());
 
