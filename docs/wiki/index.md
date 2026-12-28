@@ -19,3 +19,4 @@ Dated history, not a description of the present: every claim has a date or a com
 - [open.md](open.md): waiting on an answer, dated.
 - `requests-2026-12-27-salad-list.md`: the owner's big ROCKET SALAD list of 2026-12-27 in their words, ticked as each goes live.
 - `requests-2026-12-25-smooth-cars.md`: everything within 2.5 seconds; the car football game.
+- requests-2026-12-28-ideas.md: 50 ideas the owner is picking from (where their ticks are kept)
