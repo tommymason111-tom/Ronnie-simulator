@@ -1,18 +1,20 @@
-// 5-A-SIDE: THE BIBS, and everybody's body for across the pitch. Ten of the squad as they are is ~770,000 triangles: too many for a phone. Each
+// 5-A-SIDE: THE SHIRTS, and everybody's body for across the pitch. Ten of the squad as they are is ~770,000 triangles: too many for a phone. Each
 // person has ready-made lists of fewer triangles over the same points of their own model (assets/fives/<id>.lod, tools/fives/lods.mjs): a body is
-// switched to one by pointing its shape at another list, so nothing's made, copied or built. The bib's the first part of one: what's round their
-// trunk, drawn 12 mm out from whatever they're wearing by the same bones, cut to a bib's outline (neck, armholes, hem) with their number on
-// the back. One little program for all ten.
+// switched to one by pointing its shape at another list, so nothing's made, copied or built. The shirt's the first part of one: what's round their
+// trunk and the tops of their arms, drawn 12 mm out from whatever they're wearing by the same bones, cut to a shirt's outline (neck, sleeves, hem).
+// Its colours, pattern, badge, name and number are the team's kit (js/fives/teamkit.js). One little program for all ten whatever they've got on, and
+// one small picture between them (the badges, everybody's name and number): look() changes what they're wearing, and nothing's made for it.
 import * as THREE from 'three';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { COLS, BIBS, ink, drawBadge } from './teamkit.js';
 
 let VER = ''; try { VER = new URL(import.meta.url).search; } catch (e) {}
-export const BIBS = [{ col: 0xff7a0a, trim: 0xffffff, ink: 0x1c0d00 }, { col: 0x12a5ff, trim: 0xffffff, ink: 0xffffff }], NUM = [1, 5, 7, 11, 9];
+export const NUM = [1, 5, 7, 11, 9];
 const FILES = new Map();
 // a model's own mark: how many points, and a sum over a few of them and of its triangles (a list made for another shape is never used)
 export function signOf(g) { const P = g.attributes.position, I = g.index; let h = (P.count * 31 + I.count) >>> 0; for (let i = 0; i < 97; i++) { const v = Math.floor((i + 0.5) * P.count / 97), t = Math.floor((i + 0.5) * I.count / 97); h = (Math.imul(h, 16777619) ^ Math.round(P.getX(v) * 2000) ^ (Math.round(P.getY(v) * 2000) << 8) ^ (Math.round(P.getZ(v) * 2000) << 16) ^ I.getX(t)) >>> 0; } return h; }
-// where a bib sits on this body, in its bind (metres)
-export function bibShape(r) { const p = r.parts, a = p.uArmL.def.a, k = r.height / 1.68; return { sx: Math.abs(a.x), sy: a.y, neck: p.head.def.a.y, hem: p.uLegL.def.a.y + 0.015 * k, zc: p.chest.def.center.z, k }; }
+// where a shirt sits on this body, in its bind: arms straight out (metres). cuff: how far out its sleeves come
+export function bibShape(r) { const p = r.parts, a = p.uArmL.def.a, k = r.height / 1.68; return { sx: Math.abs(a.x), sy: a.y, neck: p.head.def.a.y, hem: p.uLegL.def.a.y + 0.015 * k, zc: p.chest.def.center.z, za: a.z, k, cuff: Math.abs(a.x) + Math.max(0.155 * k, 0.56 * Math.abs(p.uArmL.def.b.x - a.x)) }; }
 // fetched and unpacked once a person: { sig, n, all: both lists, one after the other, l1, l2, bib: [from, how many] }
 export function readLod(buf, m) {
   const h = new Uint32Array(buf.slice(0, 40)); if (h[0] !== 0x444c5635 || h[1] !== 2) throw new Error('lod file'); const cnt = [h[6], h[8]], len = [h[7], h[9]], size = h[3] < 65536 ? 2 : 4, all = size === 2 ? new Uint16Array(cnt[0] + cnt[1]) : new Uint32Array(cnt[0] + cnt[1]);
@@ -25,39 +27,73 @@ export function fetchLod(id) {
 }
 export const forgetLods = () => FILES.clear();
 
-// ---- the bib's look: the game's plain cloth, pushed out along the skin, cut to shape
-function numbers() {
-  const c = document.createElement('canvas'); c.width = 320; c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; NUM.forEach((n, i) => { g.font = '900 ' + (n > 9 ? 50 : 60) + 'px "Arial Black", Impact, Arial, sans-serif'; g.fillText(String(n), 32 + i * 64, 35, 58); });
-  const t = new THREE.CanvasTexture(c); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 2; t.userData.keep = true; return t;      // (js/memory.js can't see it's in use: only our own shader has it)
-}
-const VTX = 'uniform float uPush; varying vec3 vBib;\n', FRG = `uniform vec4 uBib; uniform vec3 uTrim; uniform vec3 uInk; uniform vec3 uZ; uniform sampler2D uNum; varying vec3 vBib;
+// The bib was only what's round the trunk. A shirt's the tops of their arms too: those triangles of the first list go next to the trunk's, once a person, so it's still
+// one stretch of the one list (the order they're in makes no odds to the body itself)
+const ARM = /arm|hand|finger|thumb/i, HEAD = /head|jaw|hair/i;
+function sleeves(rag, lod, S) {
+  if (lod.sl !== undefined) return; lod.sl = 0; const g = rag.qlod ? rag.qlod.base : rag.mesh.geometry, P = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, B = rag.mesh.skeleton.bones, kind = B.map(b => (HEAD.test(b.name) ? 2 : ARM.test(b.name) ? 1 : 0)), A = lod.all, end = lod.l1[1], seen = new Map(), out = S.cuff + 0.03 * S.k;
+  const ok = (v) => { let r = seen.get(v); if (r === undefined) { const x = Math.abs(P.getX(v)), y = P.getY(v); r = x > S.sx * 0.7 && x < out && Math.abs(y - S.sy) < 0.2 * S.k; if (r) { let h = 0; for (let j = 0; j < 4; j++) if (kind[si.getComponent(v, j)] === 2) h += sw.getComponent(v, j); r = h < 0.5; } seen.set(v, r); } return r; };
+  let to = lod.bib[1]; for (let i = to; i < end; i += 3) if (ok(A[i]) && ok(A[i + 1]) && ok(A[i + 2])) { for (let c = 0; c < 3; c++) { const t = A[to + c]; A[to + c] = A[i + c]; A[i + c] = t; } to += 3; } lod.sl = to - lod.bib[1]; lod.bib = [0, to]; }
+
+// ---- the shirt's look: the game's plain cloth, pushed out along the skin, cut to shape
+// the one picture: five to a row, a side to a row (name, then number, in the kit's own colours), and the two badges underneath
+const W = 512, H = 256, CW = 102, CH = 92, BG = 68;
+// (out from the middle of them as much as along the skin: where a garment's pieces meet their skins face different ways, and pushed only that way the shirt came apart
+// in little gaps along every seam. Looser towards the cuffs)
+const VTX = `uniform vec4 uBib; uniform vec4 uZ; uniform vec2 uPush; varying vec3 vBib;
+vec3 bibOut(vec3 p, vec3 n) { float k = uZ.y, x = abs(p.x), a = smoothstep(uBib.x * 0.6, uBib.x * 1.05, x) * smoothstep(-0.16, -0.06, (p.y - uBib.y) / k);
+  vec3 c = mix(vec3(p.x * 0.4, min(p.y, uBib.y - 0.09 * k), uZ.x), vec3(p.x, uBib.y, uPush.y), a); return (n * 0.32 + normalize(p - c + 1e-5) * 0.74) * uPush.x * (1.0 + 0.7 * smoothstep(uBib.x, uZ.w, x) * a); }\n`, FRG = `uniform vec4 uBib; uniform vec4 uZ; uniform vec3 uMain; uniform vec3 uSec; uniform vec3 uTrim; uniform float uPat; uniform sampler2D uArt; varying vec3 vBib;
 float bibEdge(vec3 p) {
-  float k = uZ.y, x = abs(p.x), sx = uBib.x, sy = uBib.y;
-  vec2 n = vec2(x / (0.088 * k), (uBib.z + 0.035 * k - p.y) / ((p.z > uZ.x ? 0.135 : 0.075) * k)), a = vec2((x - sx - 0.012 * k) / (0.082 * k), (p.y - sy + 0.012 * k) / (0.155 * k));
-  float e = min((length(n) - 1.0) * 0.088 * k, p.y - uBib.w);
-  if (p.y > sy - 0.16 * k) { e = min(e, (length(a) - 1.0) * 0.1 * k); if (x > sx + 0.015 * k) e = -1.0; }
-  return min(e, uBib.z + 0.03 * k - p.y);
+  float k = uZ.y, x = abs(p.x); vec2 n = vec2(x / (0.084 * k), (uBib.z + 0.035 * k - p.y) / ((p.z > uZ.x ? 0.125 : 0.07) * k));
+  return min(min((length(n) - 1.0) * 0.084 * k, p.y - uBib.w), uZ.w - x);
+}
+// how much of the second colour there is here: u across them and v down from the shoulder, as if they were all 1.68 m
+float bibPat(vec2 u, float arm) {
+  float d = -1.0; bool body = arm < 0.0;
+  if (uPat < 0.5) return 0.0;
+  if (uPat < 1.5) d = body ? abs(fract(u.x / 0.13 + 0.5) - 0.5) * 0.13 - 0.0325 : -1.0;
+  else if (uPat < 2.5) d = abs(fract((body ? u.y : arm + 0.065) / 0.15 + 0.5) - 0.5) * 0.15 - 0.0375;
+  else if (uPat < 3.5) d = u.x;
+  else if (uPat < 4.5) d = body ? 0.052 - abs((u.x * 0.8 - u.y * 0.6) - 0.14) : -1.0;
+  else if (uPat < 5.5) { vec2 c = (abs(fract(u / 0.15 + 0.25) - 0.5) - 0.25) * 0.15; d = body ? min(abs(c.x), abs(c.y)) * sign(c.x * c.y) : -1.0; }
+  else if (uPat < 6.5) d = body ? 0.055 - abs(u.y + 0.225) : -1.0;
+  else d = abs(u.x) - (0.02 - u.y) * 0.32 - uBib.x / uZ.y * 0.72;
+  float f = fwidth(d) * 0.7 + 1e-4; return f > 0.05 ? 0.5 : smoothstep(-f, f, d);
 }\n`;
-function bibMat(tex, side, shape, role) {
-  const S = BIBS[side], m = new THREE.MeshLambertMaterial({ color: S.col }); const u = { uPush: { value: 0.012 * shape.k }, uBib: { value: new THREE.Vector4(shape.sx, shape.sy, shape.neck, shape.hem) }, uTrim: { value: new THREE.Color(S.trim) }, uInk: { value: new THREE.Color(S.ink) }, uZ: { value: new THREE.Vector3(shape.zc, shape.k, role) }, uNum: { value: tex } };
-  m.onBeforeCompile = (s) => { Object.assign(s.uniforms, u); s.vertexShader = VTX + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvBib = position; transformed += normal * uPush;');
-    s.fragmentShader = FRG + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-  float bE = bibEdge(vBib); if (bE < 0.0) discard; diffuseColor.rgb = mix(uTrim, diffuseColor.rgb, smoothstep(0.009, 0.013, bE));
-  if (vBib.z < uZ.x) { vec2 q = vec2(-vBib.x, vBib.y - uBib.y + 0.17 * uZ.y) / (0.2 * uZ.y) + 0.5; if (q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0) diffuseColor.rgb = mix(diffuseColor.rgb, uInk, texture2D(uNum, vec2((q.x + uZ.z) / 5.0, q.y)).a); }`); };
+const cell = (side, role) => [role * CW / W, 1 - (side + 1) * CH / H, CW / W, CH / H];
+function shirtMat(art, U, side, shape, role) {
+  const m = new THREE.MeshLambertMaterial({ color: 0xffffff }), at = cell(side, role), k = shape.k, u = { uPush: { value: new THREE.Vector2(0.0125 * k, shape.za) }, uBib: { value: new THREE.Vector4(shape.sx, shape.sy, shape.neck, shape.hem) }, uZ: { value: new THREE.Vector4(shape.zc, k, role, shape.cuff) }, uBack: { value: new THREE.Vector4(...at) }, uBadge: { value: new THREE.Vector4(side * BG / W, 0, BG / W, BG / H) }, uArt: { value: art }, ...U };
+  m.onBeforeCompile = (s) => { Object.assign(s.uniforms, u); s.vertexShader = VTX + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvBib = position; transformed += bibOut(position, normal);');
+    s.fragmentShader = 'uniform vec4 uBack; uniform vec4 uBadge;\n' + FRG + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+  float bE = bibEdge(vBib), bk = uZ.y; vec2 bu = vec2(vBib.x, vBib.y - uBib.y) / bk; diffuseColor.rgb = mix(uMain, uSec, bibPat(bu, bu.y > -0.14 ? (abs(vBib.x) - uBib.x * 1.02) / bk : -1.0));
+  float bT = smoothstep(0.014, 0.018, vBib.y - uBib.w < bE + 1e-4 ? 1.0 : bE); diffuseColor.rgb = mix(uTrim, diffuseColor.rgb, bT); if (bE < 0.0) discard;
+  bool bB = vBib.z < uZ.x; vec4 bA = bB ? uBack : uBadge; vec2 bq = (bB ? vec2(-bu.x / 0.32, (bu.y + 0.145) / 0.29) : vec2(bu.x - 0.085, bu.y + 0.115) / 0.088) + 0.5, bI = step(vec2(0.0), bq) * step(bq, vec2(1.0));
+  vec4 bt = texture2D(uArt, bA.xy + bq * bA.zw) * bI.x * bI.y; diffuseColor.rgb = diffuseColor.rgb * (1.0 - bt.a) + bt.rgb;`); };
   m.customProgramCacheKey = () => 'fivesbib'; return m;
 }
 
 export class Kit {
-  constructor() { this.tex = null; this.on = []; }
-  // one body: its lists and (side 0 or 1; -1: none, the crowd) its bib. Nothing here takes long: a list handed over, a material
+  // (kits: the two sides', js/fives/teamkit.js; names: ten, what's over each number)
+  constructor(kits = BIBS, names = null) { this.tex = null; this.on = []; this.U = [0, 1].map(() => ({ uMain: { value: new THREE.Color() }, uSec: { value: new THREE.Color() }, uTrim: { value: new THREE.Color() }, uPat: { value: 0 } })); this.said = ''; this.look(kits, names); }
+  // what they're all wearing: colours, and the one picture drawn again if anything on it's changed. Shirts that are on already change with it
+  look(kits, names) {
+    this.kits = kits; this.names = names || this.names || []; kits.forEach((k, s) => { const u = this.U[s]; u.uMain.value.set(COLS[k.c[0]][1]); u.uSec.value.set(COLS[k.c[1]][1]); u.uTrim.value.set(COLS[k.c[2]][1]); u.uPat.value = k.p; }); if (this.tex) this.paint(); }
+  paint() {
+    const said = JSON.stringify([this.kits, this.names]); if (said === this.said) return; this.said = said; const c = this.tex.image, g = c.getContext('2d'), F = '"Arial Black", Impact, Arial, sans-serif'; g.clearRect(0, 0, W, H); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    this.kits.forEach((k, s) => { const q = ink(k), put = (t, z, x, y, w, e) => { g.font = `900 ${z}px ${F}`; g.lineWidth = e; g.strokeStyle = q.line; g.strokeText(t, x, y, w); g.fillStyle = q.fill; g.fillText(t, x, y, w); };
+      for (let r = 0; r < 5; r++) { const x = r * CW + CW / 2, y = s * CH, n = String(this.names[s * 5 + r] || ''); if (n) put(n, n.length > 8 ? 15 : 18, x, y + 14, CW - 8, q.wide ? 5 : 3.5); put(String(NUM[r]), 60, x, y + 56, CW - 16, q.wide ? 7 : 4.5); }
+      drawBadge(g, k, s * BG + 2, H - BG + 2, BG - 4); }); this.tex.needsUpdate = true; }
+  // (js/memory.js can't see it's in use: only our own shader has it)
+  art() { if (this.tex) return this.tex; const c = document.createElement('canvas'); c.width = W; c.height = H; const t = this.tex = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.premultiplyAlpha = true; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 2; t.userData.keep = true; this.said = ''; this.paint(); return t; }
+  // one body: its lists and (side 0 or 1; -1: none, the crowd) its shirt. Nothing here takes long: a list handed over, a material
   dress(rag, lod, side, role) {
-    // (own: a phone set to MEDIUM or LOW has the game's lighter bodies already, js/quality.js: those are left to it. The bib goes on all the same)
+    // (own: a phone set to MEDIUM or LOW has the game's lighter bodies already, js/quality.js: those are left to it. The shirt goes on all the same)
     const q = rag.qlod, g = q ? q.base : rag.mesh.geometry, own = !!(q && q.levels && q.levels.some(l => typeof l.kind === 'number')), fits = lod && lod.n === g.attributes.position.count && lod.base === g.index.count && lod.sig === signOf(g);
     const K = { rag, geo: g, index: g.index, lod, lv: 0, fits: !!fits && !own, bib: null }; this.on.push(K); if (!fits) { console.warn('fives: no lighter body for', rag.qlodId || rag.modelKey, '(tools/fives/lods.mjs)'); return K; }
-    K.J = new THREE.BufferAttribute(lod.all, 1);
+    const S = bibShape(rag); if (side >= 0) sleeves(rag, lod, S); K.J = new THREE.BufferAttribute(lod.all, 1);
     // (always a shape of its own over the same points: it's what holds the lists on the chip, and lets go of them: drop())
     const b = K.bg = new THREE.BufferGeometry(); for (const n of ['position', 'normal', 'skinIndex', 'skinWeight']) b.setAttribute(n, g.attributes[n]); b.setIndex(K.J); b.setDrawRange(lod.bib[0], lod.bib[1]);
-    if (side >= 0) { if (!this.tex) this.tex = numbers(); const m = new THREE.SkinnedMesh(b, bibMat(this.tex, side, bibShape(rag), role)); m.bindMode = rag.mesh.bindMode; m.bind(rag.mesh.skeleton, rag.mesh.bindMatrix); m.frustumCulled = false; m.raycast = () => {}; m.name = 'fives bib'; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6); rag.mesh.parent.add(m); K.bib = m; rag._skinN = -1; }
+    if (side >= 0) { const m = new THREE.SkinnedMesh(b, shirtMat(this.art(), this.U[side], side, S, role)); m.bindMode = rag.mesh.bindMode; m.bind(rag.mesh.skeleton, rag.mesh.bindMatrix); m.frustumCulled = false; m.raycast = () => {}; m.name = 'fives bib'; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6); rag.mesh.parent.add(m); K.bib = m; rag._skinN = -1; }
     return K;
   }
   // 0: as they are, 1: across the pitch, 2: at the fence
