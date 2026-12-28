@@ -33,7 +33,7 @@ export const RAILS = [
   { k: 'crate', pts: [[-3.12, 4.0], [-2.85, 6.95]] }, { k: 'crate', pts: [[-8.4, -13.8], [-8.4, -12.5]] }, { k: 'crate', pts: [[-8.4, -5.4], [-8.4, -4.0]] },
   { k: 'crate', pts: [[-0.1, -13.8], [-0.1, -12.15]] }, { k: 'crate', pts: [[0.75, -6.05], [2.55, -5.6]] }, { k: 'crate', pts: [[3.12, -5.2], [3.12, -4.05]] },
   // out of the doors and round: the outside of it...
-  { k: 'board', pts: [[17.95, 9.55], [22, 8.6], [26.5, 9.4], [30.4, 12.4], [32.6, 17], [33.4, 23], [33.4, 35], [32.4, 40], [29.6, 44], [25.6, 46], [20, 46.25], [-18.4, 46.25], [-23.4, 45.2], [-26.6, 42.2], [-27.9, 37.5], [-27.9, 30], [-26.6, 25.8], [-23.6, 23.4], [-20.6, 23.4], [-18.9, 23.85]] },
+  { k: 'board', pts: [[17.95, 9.55], [22, 8.6], [26.5, 9.4], [30.4, 12.4], [32.6, 17], [33.4, 23], [33.4, 35], [32.4, 40], [29.6, 43.3], [26.6, 44.75], [24.2, 45.9], [20, 46.25], [-18.4, 46.25], [-23.4, 45.2], [-26.6, 42.2], [-27.9, 37.5], [-27.9, 30], [-26.6, 25.8], [-23.6, 23.4], [-20.6, 23.4], [-18.9, 23.85]] },
   { k: 'board', pts: [[-16.5, 23.5], [-13.6, 23.5]] }, { k: 'board', pts: [[-9.25, 19.1], [-9.05, 15.1]] },
   // ...and the inside
   { k: 'board', pts: [[17.95, 13.95], [20.6, 15], [23.4, 17.8], [25, 22], [25.4, 28], [25.4, 34], [24.4, 38], [22, 40.2], [18.6, 40.6], [-16.2, 40.6]] },
@@ -60,6 +60,7 @@ export const CUTS = [
   [14.2, 0.125, 9.92, 14.98, 2.6, 13.68], [17.2, 0.125, 9.75, 17.96, 1.3, 14.4],         // the doors, and the bollards outside them
   [-9, 0.125, 14.3, -3.95, 2.16, 15.02], [-9.15, 0.125, 15.1, -3.85, 3.612, 18.02],      // the front window, and the bollards and the post outside it
   [-17.75, 0.018, -2.4, -16.85, 1.3, -0.6], [-5.7, 0.018, 0.8, -4.7, 0.6, 1.8],          // somebody's trolley, somebody's basket
+  [-17.6, 0.018, 44.8, -16, 2.7, 45.75], [-18.9, 2.6, 43.2, -14.7, 6.8, 47.4],           // a tree that'd be stood on our side of the boards
 ];
 
 // ---------------------------------------------------------------- the ground: the tarmac (0), the paving (0.12 up) with a ramp each way at the window and at the doors
@@ -108,6 +109,8 @@ export const SOLID = [...BOX.map(b => ({ t: 0, b })), ...[...LINE_, ...RAIL_].ma
 const CELLS = Array.from({ length: NX * NZ }, () => []), NONE = [];
 for (const s of SOLID) { const b = s.b, r = REACH + (s.t === 1 ? b[4] : s.t === 2 ? b[2] : 0), x0 = s.t === 2 ? b[0] : min(b[0], b[2]), x1 = s.t === 2 ? b[0] : max(b[0], b[2]), z0 = s.t === 2 ? b[1] : min(b[1], b[3]), z1 = s.t === 2 ? b[1] : max(b[1], b[3]);
   for (let i = max(0, floor((x0 - r - X0) / CELL)); i <= min(NX - 1, floor((x1 + r - X0) / CELL)); i++) for (let j = max(0, floor((z0 - r - Z0) / CELL)); j <= min(NZ - 1, floor((z1 + r - Z0) / CELL)); j++) CELLS[j * NX + i].push(s); }
+// (what's taller than the camera goes: the shop's own walls and what's stood against them. The shelves, the tills, the barriers and the cars it looks over)
+export const TALL = [0, 1, 2, 3, 4, 5, 6, 7, 8, 13, 25, 26, 27, 28, 29, 30].map(i => BOX[i]);
 export const near = (x, z) => { const i = floor((x - X0) / CELL), j = floor((z - Z0) / CELL); return i < 0 || j < 0 || i >= NX || j >= NZ ? NONE : CELLS[j * NX + i]; };
 // how deep a round thing of this size is into a solid one, and which way is out: into HIT. false: it isn't touching
 export const HIT = { d: 0, x: 0, z: 0 };

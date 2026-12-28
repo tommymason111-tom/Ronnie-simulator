@@ -6,16 +6,16 @@
 import { MAIN, LAP, N, PADS, SOFT, WET, AT, HIT, along, near, into, grid, pointAt } from './track.js';
 import { think } from './bots.js';
 
-const { sin, cos, abs, min, max, hypot, floor, round, exp, atan2, PI, sign, sqrt } = Math, TAU = PI * 2;
+const { sin, cos, abs, min, max, hypot, floor, round, exp, atan2, PI, sign } = Math, TAU = PI * 2;
 export const DT = 1 / 60, SEATS = 20, FILL = 8, LAPS = 3, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), wrap = (a) => { while (a > PI) a -= TAU; while (a < -PI) a += TAU; return a; };
 // how it goes: metres and seconds
 export const GO = { top: 6.9, acc: 6, coast: 6.5, brake: 12, back: 2.4, turn: 2.75, grip: 10, r: 0.33, long: 0.27 };
 const COUNT = 3.6, LATE = 45, PAD_BACK = 3.2, SOFT_BACK = 15, BODY = GO.r + GO.long;
 // ---------------------------------------------------------------- the food: what each does. n: how it's said, line: what it does
 export const FOOD = [null,
-  { id: 'chilli', n: 'HOT CHILLI', line: 'Off you go' }, { id: 'beans', n: 'BEANS', line: 'Drop them behind you' }, { id: 'melon', n: 'MELON', line: 'Bowl it at somebody' }, { id: 'fizz', n: 'SHAKEN FIZZ', line: 'Soak whoever\'s behind' },
-  { id: 'baguette', n: 'BAGUETTE', line: 'Out of my way' }, { id: 'peas', n: 'FROZEN PEAS', line: 'All over the floor' }, { id: 'doughnut', n: 'DOUGHNUT', line: 'Bounces the next one off' }, { id: 'can', n: 'BIG CAN', line: 'Nothing stops you' }];
-export const F = { chilli: 1, beans: 2, melon: 3, fizz: 4, baguette: 5, peas: 6, doughnut: 7, can: 8 };
+  { id: 'pepper', n: 'HOT PEPPER', line: 'Off you go' }, { id: 'ketchup', n: 'KETCHUP', line: 'Squirt it behind you' }, { id: 'orange', n: 'BIG ORANGE', line: 'Bowl it at somebody' }, { id: 'fizz', n: 'SHAKEN FIZZ', line: 'Soak whoever\'s behind' },
+  { id: 'baguette', n: 'BAGUETTE', line: 'Out of my way' }, { id: 'sprouts', n: 'SPROUTS', line: 'All over the floor' }, { id: 'doughnut', n: 'DOUGHNUT', line: 'Bounces the next one off' }, { id: 'energy', n: 'ENERGY DRINK', line: 'Nothing stops you' }];
+export const F = { pepper: 1, ketchup: 2, orange: 3, fizz: 4, baguette: 5, sprouts: 6, doughnut: 7, energy: 8 };
 // how likely each is, for somebody at the front (0) to the back (1)
 const ODDS = [0, (u) => 0.9 + 0.9 * u, (u) => 1.3 - 1.1 * u, (u) => 0.8 + 0.4 * u, (u) => 1 - 0.4 * u, (u) => 0.5 + 0.7 * u, (u) => 1.1 - 0.9 * u, (u) => 1.1 - 0.5 * u, (u) => max(0, u - 0.55) * 2.8];
 // where each row of food is round the lap
@@ -65,8 +65,8 @@ export class Race {
     if (run && I.use && c.food && !c.used) this.use(c); c.used = !!I.use;
   }
   shove(c, t, v, k) { c.pt = max(c.pt, t); c.pv = max(c.pt > t ? c.pv : 0, v); this.ev(k, { slot: c.slot, v: t }); }
-  // what's on the floor under it: mopped, beans, peas
-  under(c) { const L = UNDER; L.length = 0; if (c.fk === F.can) return L; for (const [x, z, r] of WET) if ((c.x - x) * (c.x - x) + (c.z - z) * (c.z - z) < r * r) L.push(MOP); for (const q of this.things) if (q.k === F.peas && !(q.by === c.slot && q.t > q.t0 - 1.2) && (c.x - q.x) * (c.x - q.x) + (c.z - q.z) * (c.z - q.z) < 3.2) L.push(PEAS); return L; }
+  // what's on the floor under it: mopped, ketchup, sprouts
+  under(c) { const L = UNDER; L.length = 0; if (c.fk === F.energy) return L; for (const [x, z, r] of WET) if ((c.x - x) * (c.x - x) + (c.z - z) * (c.z - z) < r * r) L.push(MOP); for (const q of this.things) if (q.k === F.sprouts && !(q.by === c.slot && q.t > q.t0 - 1.2) && (c.x - q.x) * (c.x - q.x) + (c.z - q.z) * (c.z - q.z) < 3.2) L.push(SPROUT_); return L; }
 
   // ---------------------------------------------------------------- what it runs into. Two round ends each
   walls(c) {
@@ -79,35 +79,35 @@ export class Race {
     const L = this.cars; for (let i = 0; i < L.length; i++) { const a = L[i]; if (!a || a.gh > 0) continue; for (let j = i + 1; j < L.length; j++) { const b = L[j]; if (!b || b.gh > 0) continue; const X = b.x - a.x, Z = b.z - a.z; if (X * X + Z * Z > 4 * BODY * BODY) continue;
       let D = 0, nx = 0, nz = 0, ea = 0; for (let e = -1; e <= 1; e += 2) for (let g = -1; g <= 1; g += 2) { const dx = X + sin(b.a) * GO.long * g - sin(a.a) * GO.long * e, dz = Z + cos(b.a) * GO.long * g - cos(a.a) * GO.long * e, d = hypot(dx, dz) || 1e-6, q = 2 * GO.r - d; if (q > D) { D = q; nx = dx / d; nz = dz / d; ea = e; } } if (D <= 0) continue;
       a.x -= nx * D / 2; a.z -= nz * D / 2; b.x += nx * D / 2; b.z += nz * D / 2; const v = (b.vx - a.vx) * nx + (b.vz - a.vz) * nz; if (v >= 0) continue; const j2 = -v * 0.78; a.vx -= nx * j2; a.vz -= nz * j2; b.vx += nx * j2; b.vz += nz * j2;
-      if (this.phase === 'run') { const ra = a.fk === F.can || (a.fk === F.baguette && ea > 0), rb = b.fk === F.can || (b.fk === F.baguette && (sin(b.a) * nx + cos(b.a) * nz) < 0.2); if (ra && !rb && !b.sp && b.gh <= 0) this.hit(b, a, a.fk, nx, nz); else if (rb && !ra && !a.sp && a.gh <= 0) this.hit(a, b, b.fk, -nx, -nz); }
+      if (this.phase === 'run') { const ra = a.fk === F.energy || (a.fk === F.baguette && ea > 0), rb = b.fk === F.energy || (b.fk === F.baguette && (sin(b.a) * nx + cos(b.a) * nz) < 0.2); if (ra && !rb && !b.sp && b.gh <= 0) this.hit(b, a, a.fk, nx, nz); else if (rb && !ra && !a.sp && a.gh <= 0) this.hit(a, b, b.fk, -nx, -nz); }
       if (-v > 0.7 && !(a.bump && b.bump)) { a.bump = b.bump = 0.2; this.ev('bump', { slot: a.slot, on: b.slot, v: -v, x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 }); } } }
   }
-  // somebody's been had: round they go. (A doughnut takes it for you, and a big can doesn't notice)
-  hit(c, by, k, nx = 0, nz = 0) { if (c.fk === F.can || c.fin || c.gh > 0 || c.sp > 0) return false; if (c.fk === F.doughnut) { c.fk = 0; c.ft = 0; c.gh = 0.35; this.ev('saved', { slot: c.slot, by: by ? by.slot : -1, food: k }); return false; }
-    c.sp = k === F.baguette || k === F.can ? 0.75 : 1.05; c.spn = c.slot % 2 ? 1 : -1; c.pt = 0; c.vx = c.vx * 0.7 + nx * 2.2; c.vz = c.vz * 0.7 + nz * 2.2; this.ev('had', { slot: c.slot, by: by ? by.slot : -1, food: k, x: c.x, z: c.z }); return true; }
+  // somebody's been had: round they go. (A doughnut takes it for you, and an energy drink doesn't notice)
+  hit(c, by, k, nx = 0, nz = 0) { if (c.fk === F.energy || c.fin || c.gh > 0 || c.sp > 0) return false; if (c.fk === F.doughnut) { c.fk = 0; c.ft = 0; c.gh = 0.35; this.ev('saved', { slot: c.slot, by: by ? by.slot : -1, food: k }); return false; }
+    c.sp = k === F.baguette || k === F.energy ? 0.75 : 1.05; c.spn = c.slot % 2 ? 1 : -1; c.pt = 0; c.vx = c.vx * 0.7 + nx * 2.2; c.vz = c.vz * 0.7 + nz * 2.2; this.ev('had', { slot: c.slot, by: by ? by.slot : -1, food: k, x: c.x, z: c.z }); return true; }
 
   // ---------------------------------------------------------------- food: rolled over, and used
   food() {
     for (let i = 0; i < PADS.length; i++) { const p = this.pads[i], [x, z] = PADS[i]; if (p.t > 0) { p.t = max(0, p.t - DT); if (!p.t && !this.ghost) p.k = this.pick(this.next(i)); continue; }
       if (!p.k) continue; for (const c of this.cars) if (c && !c.food && !c.fin && !c.gone && (c.x - x) * (c.x - x) + (c.z - z) * (c.z - z) < 0.62) { c.food = p.k; p.k = 0; p.t = PAD_BACK; this.ev('got', { slot: c.slot, food: c.food, x, z }); break; } }
     for (let i = 0; i < SOFT.length; i++) { if (this.soft[i] > 0) { this.soft[i] = max(0, this.soft[i] - DT); if (!this.soft[i] && this.cars.some(c => c && hypot(c.x - SOFT[i][1], c.z - SOFT[i][2]) < 1.6)) this.soft[i] = 0.5; continue; } const [k, x, z] = SOFT[i];
-      for (const c of this.cars) if (c && abs(c.x - x) < 0.75 && abs(c.z - z) < 0.75 && hypot(c.x - x, c.z - z) < 0.68) { const v = hypot(c.vx, c.vz); if (v < 0.6) continue; this.soft[i] = SOFT_BACK; if (c.fk !== F.can && c.fk !== F.baguette) { const q = k === 'cone' || k === 'sign' ? 0.9 : 0.78; c.vx *= q; c.vz *= q; } this.ev('soft', { slot: c.slot, i, x, z, v, vx: c.vx, vz: c.vz }); break; } }
+      for (const c of this.cars) if (c && abs(c.x - x) < 0.75 && abs(c.z - z) < 0.75 && hypot(c.x - x, c.z - z) < 0.68) { const v = hypot(c.vx, c.vz); if (v < 0.6) continue; this.soft[i] = SOFT_BACK; if (c.fk !== F.energy && c.fk !== F.baguette) { const q = k === 'cone' || k === 'sign' ? 0.9 : 0.78; c.vx *= q; c.vz *= q; } this.ev('soft', { slot: c.slot, i, x, z, v, vx: c.vx, vz: c.vz }); break; } }
   }
   // who's coming up to a row of food next: how far back they are is what's put there for them
   next(i) { let best = null, d = 1e9; for (const c of this.cars) { if (!c || c.fin || c.gone) continue; const q = ((PAD_S[i] - c.p) % LAP + LAP) % LAP; if (q < d) { d = q; best = c; } } return best ? this.far(best) : 0.5; }
   use(c) {
     const k = c.food, u = this.far(c), s = sin(c.a), q = cos(c.a); c.food = 0; this.ev('use', { slot: c.slot, food: k, x: c.x, z: c.z });
-    if (k === F.chilli) this.shove(c, 1.1 + 0.8 * u, 0.42, 'chilli'); else if (k === F.can) { c.fk = k; c.ft = 2.6 + 1.2 * u; this.shove(c, c.ft, 0.34, 'can'); } else if (k === F.fizz) { c.fk = k; c.ft = 1.25; this.shove(c, 0.9, 0.2, 'fizz'); } else if (k === F.baguette) { c.fk = k; c.ft = 7; } else if (k === F.doughnut) { c.fk = k; c.ft = 14; }
-    else if (!this.ghost) { const o = { n: this.tn = (this.tn + 1) & 255, k, by: c.slot, x: c.x - s * 1.15, z: c.z - q * 1.15, vx: 0, vz: 0, t: k === F.beans ? 18 : 10, t0: k === F.beans ? 18 : 10, s: c.p }; if (k === F.melon) { const v = max(2, c.vx * s + c.vz * q) + 5.2; Object.assign(o, { x: c.x + s * 0.95, z: c.z + q * 0.95, vx: s * v, vz: q * v, t: 6, t0: 6 }); } else while (HARD(o.x, o.z)) { o.x += s * 0.3; o.z += q * 0.3; if (hypot(o.x - c.x, o.z - c.z) < 0.4) break; } this.things.push(o); if (this.things.length > 16) this.things.shift(); }
+    if (k === F.pepper) this.shove(c, 1.1 + 0.8 * u, 0.42, 'pepper'); else if (k === F.energy) { c.fk = k; c.ft = 2.6 + 1.2 * u; this.shove(c, c.ft, 0.34, 'energy'); } else if (k === F.fizz) { c.fk = k; c.ft = 1.25; this.shove(c, 0.9, 0.2, 'fizz'); } else if (k === F.baguette) { c.fk = k; c.ft = 7; } else if (k === F.doughnut) { c.fk = k; c.ft = 14; }
+    else if (!this.ghost) { const o = { n: this.tn = (this.tn + 1) & 255, k, by: c.slot, x: c.x - s * 1.15, z: c.z - q * 1.15, vx: 0, vz: 0, t: k === F.ketchup ? 18 : 10, t0: k === F.ketchup ? 18 : 10, s: c.p }; if (k === F.orange) { const v = max(2, c.vx * s + c.vz * q) + 5.2; Object.assign(o, { x: c.x + s * 0.95, z: c.z + q * 0.95, vx: s * v, vz: q * v, t: 6, t0: 6 }); } else while (HARD(o.x, o.z)) { o.x += s * 0.3; o.z += q * 0.3; if (hypot(o.x - c.x, o.z - c.z) < 0.4) break; } this.things.push(o); if (this.things.length > 16) this.things.shift(); }
   }
   // what's been dropped, and what's rolling
   roll() {
     const L = this.things; for (let i = L.length - 1; i >= 0; i--) { const q = L[i]; q.t -= DT; if (q.t <= 0) { L.splice(i, 1); continue; }
-      if (q.k === F.melon) { const v = hypot(q.vx, q.vz) || 1; { const A = along(q.x, q.z, ((q.s % LAP) + LAP) % LAP), P = pointAt(A.s + 2.4), dx = P.x - q.x, dz = P.z - q.z, d = hypot(dx, dz) || 1, g = 2.6 * DT; let e = A.s - (((q.s % LAP) + LAP) % LAP); if (e > LAP / 2) e -= LAP; if (e < -LAP / 2) e += LAP; q.s += e; q.vx += (dx / d * v - q.vx) * g; q.vz += (dz / d * v - q.vz) * g; const m = hypot(q.vx, q.vz) || 1, w = max(6, v - 0.35 * DT); q.vx *= w / m; q.vz *= w / m; }
+      if (q.k === F.orange) { const v = hypot(q.vx, q.vz) || 1; { const A = along(q.x, q.z, ((q.s % LAP) + LAP) % LAP), P = pointAt(A.s + 2.4), dx = P.x - q.x, dz = P.z - q.z, d = hypot(dx, dz) || 1, g = 2.6 * DT; let e = A.s - (((q.s % LAP) + LAP) % LAP); if (e > LAP / 2) e -= LAP; if (e < -LAP / 2) e += LAP; q.s += e; q.vx += (dx / d * v - q.vx) * g; q.vz += (dz / d * v - q.vz) * g; const m = hypot(q.vx, q.vz) || 1, w = max(6, v - 0.35 * DT); q.vx *= w / m; q.vz *= w / m; }
         q.x += q.vx * DT; q.z += q.vz * DT; for (const o of near(q.x, q.z)) if (into(o, q.x, q.z, 0.17)) { q.x += HIT.x * HIT.d; q.z += HIT.z * HIT.d; const n = q.vx * HIT.x + q.vz * HIT.z; if (n < 0) { q.vx -= 1.7 * n * HIT.x; q.vz -= 1.7 * n * HIT.z; if (-n > 2) this.ev('bonk', { x: q.x, z: q.z, v: -n }); } } }
-      if (this.ghost || q.k === F.peas) continue; const r = q.k === F.melon ? 0.72 : 0.62; for (const c of this.cars) if (c && !(c.slot === q.by && q.t > q.t0 - (q.k === F.melon ? 1.2 : 0.8)) && c.gh <= 0 && (c.x - q.x) * (c.x - q.x) + (c.z - q.z) * (c.z - q.z) < r * r) { if (c.sp > 0) continue; this.hit(c, this.cars[q.by], q.k); this.ev('spent', { n: q.n, food: q.k, x: q.x, z: q.z }); L.splice(i, 1); break; } }
+      if (this.ghost || q.k === F.sprouts) continue; const r = q.k === F.orange ? 0.72 : 0.62; for (const c of this.cars) if (c && !(c.slot === q.by && q.t > q.t0 - (q.k === F.orange ? 1.2 : 0.8)) && c.gh <= 0 && (c.x - q.x) * (c.x - q.x) + (c.z - q.z) * (c.z - q.z) < r * r) { if (c.sp > 0) continue; this.hit(c, this.cars[q.by], q.k); this.ev('spent', { n: q.n, food: q.k, x: q.x, z: q.z }); L.splice(i, 1); break; } }
     // (a shaken bottle: whoever's close behind it is soaked)
-    for (const c of this.cars) if (c && c.fk === F.fizz && !this.ghost) for (const o of this.cars) if (o && o !== c && !o.fin && !(o.wet > 0.3)) { const dx = o.x - c.x, dz = o.z - c.z, d = hypot(dx, dz), b = -(dx * sin(c.a) + dz * cos(c.a)); if (d < 5.5 && b > d * 0.8) { if (o.fk === F.doughnut) { this.hit(o, c, F.fizz); continue; } if (o.fk === F.can) continue; o.wet = 1.7; this.ev('soaked', { slot: o.slot, by: c.slot }); } }
+    for (const c of this.cars) if (c && c.fk === F.fizz && !this.ghost) for (const o of this.cars) if (o && o !== c && !o.fin && !(o.wet > 0.3)) { const dx = o.x - c.x, dz = o.z - c.z, d = hypot(dx, dz), b = -(dx * sin(c.a) + dz * cos(c.a)); if (d < 5.5 && b > d * 0.8) { if (o.fk === F.doughnut) { this.hit(o, c, F.fizz); continue; } if (o.fk === F.energy) continue; o.wet = 1.7; this.ev('soaked', { slot: o.slot, by: c.slot }); } }
   }
 
   // ---------------------------------------------------------------- how far round they are. It only ever goes by what's near where they last were, so there's no way to skip any of it
@@ -143,12 +143,12 @@ export class Race {
     let o = 0; const i16 = (k) => { const v = d.getInt16(o) / k; o += 2; return v; }; this.phase = PHASES[u[1]]; this.t = clamp(d.getInt32(2) / 1000, -COUNT, 1800); this.laps = u[6]; this.first = d.getUint16(8) / 100; this.over = d.getUint16(10) / 100; o = 12; this.done = 0;
     for (let i = 0; i < n; i++) { const c = this.cars[i], f = u[o]; if (!(f & 1) || !c) { o += 26; continue; } o++; c.gone = !!(f & 2); c.sl = f & 4 ? 1 : f & 8 ? -1 : 0; c.spn = f & 16 ? 1 : -1; c.dnf = !!(f & 64); c.x = i16(200); c.z = i16(200); c.a = wrap(i16(10000)); c.vx = i16(1000); c.vz = i16(1000); c.w = d.getInt8(o++) / 25; c.st = clamp(d.getInt8(o++) / 100, -1, 1); c.gas = clamp(d.getInt8(o++) / 100, -1, 1); c.food = u[o] & 15; c.fk = u[o++] >> 4; if (c.food > 8) c.food = 0; if (c.fk > 8) c.fk = 0; c.ft = u[o++] / 15; c.pt = u[o++] / 50; c.pv = min(0.5, u[o++] / 200); c.sp = u[o++] / 100; c.ch = u[o++] / 100; c.wet = u[o++] / 100; c.p = clamp(i16(25), -LAP, LAP * 9); c.fin = u[o++]; if (c.fin > n) c.fin = 0; c.end = d.getUint16(o) / 100; o += 2; if (c.fin) this.done++; c.last = { x: c.st, y: c.gas, slide: c.sl ? 1 : 0, use: 0 }; c.lap = max(c.lap, clamp(floor(c.p / LAP), 0, this.laps)); }
     for (let i = 0; i < PADS.length; i += 2) { const b = u[o++]; for (const [j, k] of [[i, b & 15], [i + 1, b >> 4]]) if (this.pads[j]) { this.pads[j].k = k > 8 ? 0 : k; this.pads[j].t = k ? 0 : max(0.4, this.pads[j].t); } } for (let i = 0; i < SOFT.length; i += 8) { const b = u[o++]; for (let j = 0; j < 8 && i + j < SOFT.length; j++) { const on = !!(b & (1 << j)); if (on && !(this.soft[i + j] > 0)) this.soft[i + j] = SOFT_BACK; else if (!on) this.soft[i + j] = 0; else this.soft[i + j] = max(0.5, this.soft[i + j]); } }
-    const m = u[o++], was = this.things; this.things = []; for (let i = 0; i < m; i++) { const q = { n: u[o++], k: u[o++] & 15, by: u[o++] }; q.x = i16(200); q.z = i16(200); q.vx = d.getInt8(o++) / 9; q.vz = d.getInt8(o++) / 9; q.t = u[o++] / 10; q.t0 = u[o++] / 10; if ((q.k !== F.beans && q.k !== F.melon && q.k !== F.peas) || q.by >= n || !(abs(q.x) < 60 && abs(q.z) < 60)) continue; const w = was.find(z => z.n === q.n && z.k === q.k); q.s = w ? w.s : near_(q.x, q.z); this.things.push(q); }
+    const m = u[o++], was = this.things; this.things = []; for (let i = 0; i < m; i++) { const q = { n: u[o++], k: u[o++] & 15, by: u[o++] }; q.x = i16(200); q.z = i16(200); q.vx = d.getInt8(o++) / 9; q.vz = d.getInt8(o++) / 9; q.t = u[o++] / 10; q.t0 = u[o++] / 10; if ((q.k !== F.ketchup && q.k !== F.orange && q.k !== F.sprouts) || q.by >= n || !(abs(q.x) < 60 && abs(q.z) < 60)) continue; const w = was.find(z => z.n === q.n && z.k === q.k); q.s = w ? w.s : near_(q.x, q.z); this.things.push(q); }
     return true;
   }
 }
-const VER = 1, PHASES = ['count', 'run', 'done'], ceil2 = (n) => (n + 1) >> 1, ceil8 = (n) => (n + 7) >> 3, UNDER = [], MOP = { g: 1.1, t: 0.5 }, PEAS = { g: 1.6, t: 0.65 }, HARD = (x, z) => { for (const s of near(x, z)) if (into(s, x, z, 0.2)) return true; return false; };
+const VER = 1, PHASES = ['count', 'run', 'done'], ceil2 = (n) => (n + 1) >> 1, ceil8 = (n) => (n + 7) >> 3, UNDER = [], MOP = { g: 1.1, t: 0.5 }, SPROUT_ = { g: 1.6, t: 0.65 }, HARD = (x, z) => { for (const s of near(x, z)) if (into(s, x, z, 0.2)) return true; return false; };
 const near_ = (x, z) => { let b = 0, d = 1e9; MAIN.pts.forEach((p, i) => { const e = (p.x - x) * (p.x - x) + (p.z - z) * (p.z - z); if (e < d) { d = e; b = i; } }); return b * LAP / N; };
 // the time as it's said: 1:42.35
 export const clock = (t) => { t = max(0, t || 0); const m = floor(t / 60), s = t - m * 60; return `${m}:${s < 10 ? '0' : ''}${(floor(s * 100) / 100).toFixed(2)}`; };
-export const nth = (n) => n + (n % 100 > 10 && n % 100 < 14 ? 'TH' : ['TH', 'ST', 'ND', 'RD'][n % 10] || 'TH'); export { sqrt as _q };
+export const nth = (n) => n + (n % 100 > 10 && n % 100 < 14 ? 'TH' : ['TH', 'ST', 'ND', 'RD'][n % 10] || 'TH');
