@@ -1846,7 +1846,7 @@
     // not found", an iPhone on its way back into a room, 2026-12-23): nothing after it can run, so the newest page is put on straight away
     (() => { const mixed = (m) => { if (!/Importing binding name|does not provide an export named|ambiguous indirect export|import not found/i.test(String(m || '')) || window.__gameOn || !window.__mayReload('mixed')) return;
         fetch('./version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => window.__freshPage((j && j.v) || window.GAME_BUILD, 'mixed')).catch(() => {}); };
-      addEventListener('error', (e) => mixed(e && e.message)); addEventListener('unhandledrejection', (e) => mixed(e && e.reason && (e.reason.message || e.reason))); })();
+      window.__mixed = mixed; addEventListener('error', (e) => mixed(e && e.message)); addEventListener('unhandledrejection', (e) => mixed(e && e.reason && (e.reason.message || e.reason))); })();
     window.__checkVersion(true);
   </script>
   <script>

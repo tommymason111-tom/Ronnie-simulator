@@ -8,13 +8,13 @@ import { launch, newPage, sleep, checker } from './lib/game.mjs';
 
 export default async function () {
   const C = checker('oldpage'), b = await launch(), ON = (k) => !process.env.OLD || process.env.OLD.split(',').includes(k);
-  const open = async (name, setup, q = '') => { const p = await newPage(b, { width: 390, height: 844, mobile: true }); let n = 0; p.on('framenavigated', f => { if (f === p.mainFrame()) n++; });
-    await setup(p); await p.goto('http://game.local/index.html' + q, { waitUntil: 'commit', timeout: 60000 }); return { p, loads: () => n, name }; };
+  const open = async (name, setup, q = '') => { const p = await newPage(b, { width: 390, height: 844, mobile: true }); const went = []; p.on('framenavigated', f => { if (f === p.mainFrame()) { if (!/[?&]u=\d/.test(went[went.length - 1] || '')) loads++; went.push(f.url()); } }); let loads = 0;
+    await setup(p); await p.goto('http://game.local/index.html' + q, { waitUntil: 'commit', timeout: 60000 }); return { p, loads: () => loads, went, name }; };
   const ver = (p, v) => p.route('**/version.json*', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ v }) }));
   try {
     if (ON('again')) { // a newer version out, and this tab was put on it once already, a minute ago
       const t = await open('again', async p => { await ver(p, '9.9.9'); await p.addInitScript(() => { try { if (!sessionStorage.getItem('t_set')) { sessionStorage.setItem('t_set', '1'); sessionStorage.setItem('rs_reload_9.9.9', '1'); sessionStorage.setItem('rs_reloads', JSON.stringify([{ k: '9.9.9', t: Date.now() - 60000 }])); } } catch (e) {} }); });
-      const ok = await t.p.waitForFunction(() => /[?&]v=9\.9\.9/.test(location.search), null, { timeout: 20000 }).then(() => true, () => false);
+      let ok = false; for (let i = 0; i < 80 && !ok; i++) { await sleep(250); ok = t.went.some(u => /[?&]v=9\.9\.9/.test(u)); }      // (the newest page tidies its own address as it opens, so it's where it's been that's looked at)
       C.ok(ok, 'an old page in a tab that had updated before stayed on the old version');
       await sleep(6000); C.ok(t.loads() <= 3, `it went round and round while the page stayed old (${t.loads()} loads)`); await t.p.context().close(); }
     if (ON('mixed')) { // the files mixed: the game's main file asks for something that isn't there any more
