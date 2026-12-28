@@ -101,6 +101,7 @@ html.lob #fr-bell { display: none !important; }      /* (the lobby has its own) 
 #lob .chips { display:flex;flex-wrap:wrap;gap:0 7px }
 #lob .chips.sl { flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:0 14px;flex:none }
 #lob .chips.sl::-webkit-scrollbar { display:none }
+#lob .chips.sb2 { padding:0;margin:-4px 0 4px;gap:0 5px } #lob .chips.sb2 .cp { font-size:12.5px;padding:0 8px }      /* (one game's own boards, under the games) */
 #lob .seg { display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px }
 #lob .seg .cp { padding:0 4px }
 #lob .rb { position:relative;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none;background:radial-gradient(circle at 38% 28%,#2f47b2,#16226a 62%,#0d164a) padding-box,var(--edge) border-box;transition:transform .08s }
@@ -304,7 +305,7 @@ html.lob #fr-bell { display: none !important; }      /* (the lobby has its own) 
 #lob .fill>.sla, #lob .fill>.pan { flex:1 0 auto;display:flex;flex-direction:column }
 #lob .fill>.sla>*, #lob .fill>.pan>* { flex:1 0 auto }
 #lob .fill>.pan:nth-child(3) { flex-grow:2 }
-#lob .fill>.sla { max-height:340px }
+#lob .fill>.sla { max-height:340px } #lob #lob-lb>.sla { max-height:none }      /* (a board of twenty's longer than that: it ran out of its frame and under the buttons) */
 #lob .fill>.how { display:grid }
 #lob .pvw { position:relative;height:178px;overflow:hidden;border-top:1px solid rgba(160,182,255,.17);border-bottom:1px solid rgba(160,182,255,.17);flex:none }
 #lob .pvw .stg { width:100%;height:100%;object-fit:cover;object-position:50% 62% }

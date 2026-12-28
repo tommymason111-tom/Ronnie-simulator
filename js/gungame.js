@@ -214,7 +214,7 @@ export class GunGame extends SearchDestroy {
     const H = this.H, V = this.F.get(v); if (!H || !V || !V.alive || this.phase !== 'live') return; V.alive = false; V.hp = 0; this.stat(v).d++; const K = by && by !== v ? this.F.get(by) : null; if (!G) G = K ? GUN[K.gun] : null; const bat = !!(K && G && G.hand);
     const as = []; let sk; if (K) { const s = this.stat(by); s.k++; if (hs) s.hs++; if (bat) s.bt = (s.bt || 0) + 1; for (const [a, dd] of Object.entries(H.dmgBy[v] || {})) if (a !== by && a !== v && dd >= SD.ASSIST_D && this.F.has(a)) { as.push(a); this.stat(a).as++; } sk = [Math.min(LAST, (K.st || 0) + 1), bat ? Math.max(0, (V.st || 0) - 1) : V.st || 0]; }
     const won = bat && (K.st || 0) === LAST, pa = this.posOf(v, new THREE.Vector3()), pb = K ? this.posOf(by, new THREE.Vector3()) : null; delete H.dmgBy[v]; H.back.set(v, this.clock + GG.BACK_T);
-    this.send('sdKill', { v, by: by || '', g: G ? G.i : -1, hs: hs ? 1 : 0, w: why || '', as: as.slice(0, 4), z: z === 1 || z === 2 ? z : 0, ds: pa && pb ? Math.round(this.hd(pa, pb)) : 0, bp, sk });
+    this.send('sdKill', { v, by: by || '', g: G ? G.i : -1, hs: hs ? 1 : 0, w: why || '', as: as.slice(0, 4), z: z === 1 || z === 2 ? z : 0, ds: pa && pb ? Math.round(this.hd(pa, pb)) : 0, bp, o: V.hitO, sk });
     if (won) this.hostWin(by, 'bat');
   }
   hostWin(id, why) {

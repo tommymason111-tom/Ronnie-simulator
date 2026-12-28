@@ -29,10 +29,11 @@ export const KEYS = {
   hid: [5e4, 12], finds: [1e5, 60], phw: [1e5, 1], bossw: [1e5, 1], pl: [5e4, 20], df: [5e4, 20],
   fvp: [1e5, 1], fvw: [1e5, 1], fvg: [1e5, 30], fva: [1e5, 30], fvm: [1e5, 40], fvs: [1e5, 60],      // (5-A-SIDE: matches, wins, goals, assists, megs, saves)
   ggp: [1e5, 1], ggw: [1e5, 1], ggs: [1e6, 120], ggb: [1e5, 40],      // (GUN GAME: games, wins, guns earned, batted)
+  sbp: [1e5, 1], sbw: [1e5, 1], sbg: [1e5, 30], sba: [1e5, 30], sbs: [1e5, 40], sbd: [1e5, 40], sbv: [1e5, 1], sbb: [3000, 3000, 1], sbq: [7, 7, 1],      // (ROCKET LEAGUE: matches, wins, goals, assists, saves, write-offs, driver of the match; the most points in one; golds in practice)
   plat: [1, 1, 1] };      // (1: they've had the platinum, for good)
 // (numbers that came after the server did, and which of its versions, its heartbeat's `rec`, first takes them. One that's older would say yes
 // and drop them, so till then they stay here, waiting, and nobody's told)
-const SINCE = { fvp: 2, fvw: 2, fvg: 2, fva: 2, fvm: 2, fvs: 2, plat: 2, ggp: 3, ggw: 3, ggs: 3, ggb: 3 }, serverRec = () => { const s = window.RSFriends && window.RSFriends.state; return (s && s.recV) || 1; }, takes = (k) => !(SINCE[k] > serverRec());
+const SINCE = { fvp: 2, fvw: 2, fvg: 2, fva: 2, fvm: 2, fvs: 2, plat: 2, sbp: 3, sbw: 3, sbg: 3, sba: 3, sbs: 3, sbd: 3, sbv: 3, sbb: 3, sbq: 3, ggp: 4, ggw: 4, ggs: 4, ggb: 4 }, serverRec = () => { const s = window.RSFriends && window.RSFriends.state; return (s && s.recV) || 1; }, takes = (k) => !(SINCE[k] > serverRec());
 const goes = (x) => ({ n: Object.fromEntries(Object.entries(x.n).filter(([k]) => takes(k))), g: x.g }), stays = (x) => ({ n: Object.fromEntries(Object.entries(x.n).filter(([k]) => !takes(k))), g: {} });
 export const GUN_MAX = [1e5, 1e5, 5e4, 5e4, 5e4, 20];
 const TRACK = { bites: 'bites', combo: 'combo', size: 'size', veg: 'veg', drinks: 'drinks', tvs: 'tvs', tommy: 'tommy', walk: 'walk', served: 'served', carded: 'carded', fights: 'fights', ko: 'ko',
@@ -116,10 +117,13 @@ const earned = (r) => new Set([...trophies(r).filter(t => t.got).map(t => t.id),
 const KEY = 'rs_rec'; let store = null, me = null, has = null, ver = 0, dirty = false, savedAt = 0;
 // (whose it is: the account that's signed in, once it has its name)
 const idNow = () => { try { const c = localStorage.getItem('rs_uname') && !localStorage.getItem('rs_uname_want') ? localStorage.getItem('rs_fcode') || '' : ''; return /^[A-Z0-9]{6}$/.test(c) ? c : ''; } catch (e) { return ''; } };
+// ROCKET LEAGUE was counted on the device alone at first, for its locker (js/salad/garage.js): what was in there before this goes in, once, and every match since is counted in both.
+// The mark's its own key and it's made first, so if anything goes wrong in between they're lost, never counted twice, and an older version of the game can't rub it out
+function before() { try { if (localStorage.getItem('rs_sbin')) return null; localStorage.setItem('rs_sbin', '1'); if (localStorage.getItem('rs_sbin') !== '1') return null; const t = (JSON.parse(localStorage.getItem('rs_salad_locker') || '{}') || {}).t || {}; return nums({ n: { sbp: t.m, sbw: t.w, sbg: t.g, sbs: t.s, sbd: t.d, sba: t.a, sbv: t.v } }); } catch (e) { return null; } }
 function load() {
   if (!store) { store = { v: 1, by: {} }; try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); if (j && j.v === 1 && j.by && typeof j.by === 'object') for (const k of Object.keys(j.by).slice(0, 20)) if (/^([A-Z0-9]{6})?$/.test(k)) store.by[k] = kept(j.by[k]); } catch (e) {} }
   const id = idNow(); if (id === me && has) return;
-  if (!store.by[id]) store.by[id] = kept();
+  if (!store.by[id]) store.by[id] = kept(); { const x = before(); if (some(x)) { add(store.by[id], x); add(store.by[id].p, x); dirty = true; } }
   // (played before anybody had signed in here: what was done is added to the first one who does)
   if (id && store.by['']) { const r = store.by[id], x = store.by['']; platinum(x, 1); add(r, x); add(r.p, x.p); wear(r, x); delete store.by['']; dirty = true; }
   platinum(store.by[id], 1); me = id; has = earned(store.by[id]); ver++; ask = true; if (dirty) save();
@@ -152,7 +156,7 @@ export function gunRound(won) { if (won) for (const g in life) { const a = gun(g
 // a game that ends with the receipt (js/main.js gameOver), on every player's own device: d, the director
 export function gameDone(d) {
   try {
-    const m = String(d.fullMode || d.mode || ''), won = d.boss && d.boss.result && d.boss.result.won;
+    const m = String(d.fullMode || d.mode || ''), won = d.boss && d.boss.result && d.boss.result.won && !d.boss.be.mine;
     if (m === 'everyone') count('squad'); else if (/^runpub/.test(m)) { count('runpub'); if (d.runpub) count('night', d.runpub.money); } else if (m === 'boss') { if (won) count('bossw'); }
     else if (m === 'sweep') { if (d.sweep) count('trolley', d.sweep.total); } else if (/^bulkoff/.test(m)) count('score', d.stats && d.stats.bulk);
   } catch (e) { console.warn('progress', e); }

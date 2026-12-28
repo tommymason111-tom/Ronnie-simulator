@@ -174,7 +174,7 @@
     camo: () => `<div class="pg wall p-camo">${hd('GUN CAMOS')}<div id="lob-camo"></div></div>`,      // (js/camopage.js)
     cars: () => `<div class="pg wall p-cars">${hd('ROCKET LEAGUE')}<div id="lob-cars"></div></div>`,      // (js/salad/locker.js)
     scores() {
-      const T = [['trophies', `${ic('trophy')}TROPHIES${fresh(0) ? `<i class="bdg">${fresh(0)}</i>` : ''}`], ['eatoff', 'EAT-OFF'], ['sweep', 'SWEEP'], ['runpub1', 'QUIET NIGHT'], ['runpub', 'FRIDAY NIGHT'], ['runpub3', 'CUP FINAL'], ['ranked', 'RANKED']];
+      const T = [['trophies', `${ic('trophy')}TROPHIES${fresh(0) ? `<i class="bdg">${fresh(0)}</i>` : ''}`], ['eatoff', 'EAT-OFF'], ['sweep', 'SWEEP'], ['runpub1', 'QUIET NIGHT'], ['runpub', 'FRIDAY NIGHT'], ['runpub3', 'CUP FINAL'], ['ranked', 'RANKED'], ['salad', 'ROCKET LEAGUE'], ['fives', '5-A-SIDE']];
       return wall('SCORES', `<div class="chips sl">${T.map(([k, t]) => `<button type="button" class="cp ${S.tab === k ? 'on' : ''}" aria-pressed="${S.tab === k}" data-a="board:${k}">${t}</button>`).join('')}</div><div class="sc fill" id="lob-lb">${boardHTML()}</div>`);
     },
     pro() {
@@ -193,14 +193,19 @@
 
   // ---- the boards and your numbers, kept for a minute
   const UNIT = { eatoff: (s) => num(s) + ' pts', sweep: (s) => num(s) + ' kcal', runpub1: (s) => '£' + num(s), runpub: (s) => '£' + num(s), runpub3: (s) => '£' + num(s), ranked: (s) => num(s) + ' rating' };
+  // (ROCKET LEAGUE and 5-A-SIDE: PLAYER STATS' boards, each username's numbers; a row of chips says which. js/leaderboard.js ST_GROUPS has the same)
+  const SBD = { salad: [['sb_gl', 'GOALS', 'goals'], ['sb_w', 'WINS', 'wins'], ['sb_sv', 'SAVES', 'saves'], ['sb_dm', 'WRITE-OFFS', 'written off'], ['sb_b', 'BEST MATCH', 'points']], fives: [['fv_gl', 'GOALS', 'goals'], ['fv_w', 'WINS', 'wins'], ['fv_mg', 'NUTMEGS', 'megs']] }, sbd = { salad: 'sb_gl', fives: 'fv_gl' };
   const boards = {}; let stats = null;
   const lbMod = () => import('./leaderboard.js');
-  function getBoard(b) { if (b === 'trophies') return; const q = boards[b]; if (q && (q.busy || Date.now() - q.t < 60000 && q.d)) return; boards[b] = { busy: true, t: Date.now(), d: q && q.d }; lbMod().then(L => L.getBoard(b)).catch(() => null).then(d => { boards[b] = { t: Date.now(), d: d && Array.isArray(d.top) ? d : null }; if (S.pg === 'scores' && S.tab === b) { const e = $('#lob-lb'); if (e) e.innerHTML = boardHTML(); } }); }
-  function boardHTML() {
+  const asked = (L, b) => (/_/.test(b) ? L.getStatBoard(b).then(d => (d && d.ok ? { n: d.n, me: d.me && { rank: d.me.rank, s: d.me.v }, top: d.top.map(r => ({ rank: r.rank, n: r.u, s: r.v, me: r.me })) } : { own: L.ownNums(S.tab) })) : L.getBoard(b));
+  function getBoard(b) { if (b === 'trophies') return; b = sbd[b] || b; const q = boards[b]; if (q && (q.busy || Date.now() - q.t < 60000 && q.d)) return; boards[b] = { busy: true, t: Date.now(), d: q && q.d }; lbMod().then(L => asked(L, b)).catch(() => null).then(d => { boards[b] = { t: Date.now(), d: d && Array.isArray(d.top) ? d : null, own: d && d.own }; if (S.pg === 'scores' && (sbd[S.tab] || S.tab) === b) { const e = $('#lob-lb'); if (e) e.innerHTML = boardHTML(); } }); }
+  const boardHTML = () => (sbd[S.tab] ? `<div class="chips sl sb2">${SBD[S.tab].map(([k, t]) => `<button type="button" class="cp ${sbd[S.tab] === k ? 'on' : ''}" aria-pressed="${sbd[S.tab] === k}" data-a="sbd:${k}">${t}</button>`).join('')}</div>` : '') + boardIn();
+  function boardIn() {
     if (S.tab === 'trophies') return '';      // (js/trophypage.js)
-    const q = boards[S.tab]; if (!q || q.busy && !q.d) return '<div class="sla msg">Chalking up the scores…</div>';
+    const st = SBD[S.tab] && SBD[S.tab].find(x => x[0] === sbd[S.tab]), q = boards[st ? st[0] : S.tab]; if (!q || q.busy && !q.d) return '<div class="sla msg">Chalking up the scores…</div>';
+    if (!q.d && q.own) return `<div class="sla msg">This board isn't up yet, or there's no internet. Yours are kept on this phone till it is.</div><div class="sla">${q.own.map(([t, v]) => `<div class="lrow"><span></span><span>${t}</span><span>${num(v)}</span></div>`).join('')}</div>`;
     if (!q.d) return `<div class="sla msg">Can't reach the scoreboard. Check your internet.<button type="button" class="cp on" data-a="board:${S.tab}">TRY AGAIN</button></div>`;
-    const R = q.d.top, f = UNIT[S.tab], cup = (i) => `<div class="cup c${i}">${R[i] ? `<b>${esc(R[i].n)}</b><em>${f(R[i].s)}</em>` : '<b>Nobody yet</b>'}<img src="${u('cup' + (i + 1))}" alt=""></div>`, my = q.d.me;
+    const R = q.d.top, f = st ? (s) => `${num(s)} ${st[2]}` : UNIT[S.tab], cup = (i) => `<div class="cup c${i}">${R[i] ? `<b>${esc(R[i].n)}</b><em>${f(R[i].s)}</em>` : '<b>Nobody yet</b>'}<img src="${u('cup' + (i + 1))}" alt=""></div>`, my = q.d.me;
     return `<div class="cups">${[1, 0, 2].map(cup).join('')}</div>${R.length > 3 ? `<div class="sla">${R.slice(3).map(r => `<div class="lrow ${r.me ? 'me2' : ''}"><span>${r.rank}</span><span>${esc(r.n)}${r.me ? ' (you)' : ''}</span><span>${f(r.s)}</span></div>`).join('')}</div>` : ''}<p class="note">${my ? `You're number ${num(my.rank)} of ${num(q.d.n)}, with ${f(my.s)}.` : 'Play it to get on the board.'}</p><button type="button" class="ol" data-a="pstats">PLAYER STATS</button>`;
   }
   function getStats() { if (stats && (stats.busy || Date.now() - stats.t < 60000 && stats.d)) return; stats = { busy: true, t: Date.now(), d: stats && stats.d }; lbMod().then(L => L.getStats()).catch(() => null).then(d => { stats = { t: Date.now(), d: d && d.ok ? d.m || {} : null }; const e = S.pg === 'pro' && $('#lob-st'); if (e) e.innerHTML = statsHTML(); }); }
@@ -617,7 +622,7 @@
     // the game
     town(pl) { if (typeof pl !== 'string') showTown();      // (pressed: it's handed the button itself)
       else if (pl === 'shut') untown(1); else drive(pl); }, guestpick() { toast('The host picks the game'); }, flt(f) { S.flt = f; draw(); const s = $('.sc', pgs); if (s) s.scrollTop = 0; },
-    mode(id) { const P = placesOf(id), p = picked() || C.pick(), room = C.room() || !!gm(id).mp, ok = P.filter(q => !C.lockedCard(id, q.id, room)); const at = (ok.find(q => q.id === S.flt) || ok.find(q => q.id === p.place) || ok[0] || P[0]).id, vs = C.VARIANTS[id] && C.VARIANTS[id](room).o.map(o => o[0]); S.pick = { id, place: at, v: vs ? (vs.includes(p.mode) ? p.mode : vs.includes(C.defVar(id)) ? C.defVar(id) : vs[0]) : C.defVar(id) }; open('mode'); },
+    mode(id) { const P = placesOf(id), p = picked() || C.pick(), room = C.room() || !!gm(id).mp, ok = P.filter(q => !C.lockedCard(id, q.id, room)); const at = (ok.find(q => q.id === S.flt) || ok.find(q => q.id === p.place) || ok[0] || P[0]).id, V = C.VARIANTS[id] && C.VARIANTS[id](room), vs = V && V.o.map(o => o[0]); S.pick = { id, place: at, v: vs ? (vs.includes(p.mode) ? p.mode : vs.includes(C.defVar(id)) ? C.defVar(id) : vs[0]) : C.defVar(id) }; open('mode'); },
     place(p) { S.pick.place = p; $$('.wh', ovs).forEach(b => { const on = b.dataset.a === 'place:' + p; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); }, opt(v) { S.pick.v = v; drawOv(); },
     select() { const d = S.pick; if (gm(d.id).mp && !C.room() && d.v !== gm(d.id).solo) { S.want = { place: d.place, mode: d.v }; S.swap = 0; go('home'); ACT.ov('invite'); toast('This one needs your mates'); return; } if (!C.setPick(d.place, d.v)) { toast('That one is locked just now'); return; } S.swap = 0; go('home'); S.nw = true; redraw(); },
     start() { const w = C.waiting(); if (w.length) { toast('Not ready yet: ' + w.map(p => p.name || 'someone').join(', ')); return; } const p = C.pick(); if (C.lockedCard(C.cardOf(p.mode), p.place, C.room())) { toast('That game is locked just now'); go('games'); return; } C.go(); },
@@ -626,7 +631,7 @@
     poke(id, el, ev) { if (id === 'me') { open('chr'); return; } knock(el, ev, id); }, who(id) { if (id !== S.who) { S.who = id; if (T3) T3.stop('lock'); $('.pg', pgs).classList.remove('busy'); draw(); } whirl(); }, emo() { S.emo = !S.emo; if (!S.emo && T3) T3.stop('lock'); draw(); }, act(i, el) { jig('lock', +i, el); }, speak() { say(SO[S.who].l); },
     pal(id) { C.setChar(id); draw(); toast("You're " + SO[id].n); }, chr(id) { C.setChar(id); drawOv(); if (S.pg === 'home' || S.pg === 'pro') under(); },
     dance() { S.dance = !S.dance; if (!S.dance && T3) T3.stop('me'); draw(); }, jig(i, el) { jig('me', +i, el); if (net()) mp.net.send({ t: 'jig', k: +i }); },
-    chat(t) { C.chat(t); }, send() { const i = $('#lob-say'); if (!i || !i.value.trim()) return; C.chat(i.value); S.draft = i.value = ''; }, board(b) { S.tab = b; draw(); },
+    chat(t) { C.chat(t); }, send() { const i = $('#lob-say'); if (!i || !i.value.trim()) return; C.chat(i.value); S.draft = i.value = ''; }, board(b) { S.tab = b; draw(); }, sbd(b) { sbd[S.tab] = b; const e = $('#lob-lb'); if (e) e.innerHTML = boardHTML(); getBoard(S.tab); },
   };
   const under = () => { const o = S.ov; S.ov = null; draw(); S.ov = o; if (o) drawOv(); };      // (the page behind a pop-up, drawn again)
   lob.addEventListener('click', (ev) => { const e = ev.target.closest('[data-a]'); if (!e || !lob.contains(e)) return; const [a, ...r] = e.dataset.a.split(':'); if (e.tagName === 'BUTTON' && !/^(poke|chat|jig|act)$/.test(a)) C.blip(520, 0.04); if (ACT[a]) ACT[a](...r, e, ev); });

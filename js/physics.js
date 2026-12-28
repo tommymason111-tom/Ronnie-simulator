@@ -51,7 +51,7 @@ export function createPhysics(room) {
   // Big levels have thousands of furniture boxes. Only the ones near something that moves are kept in the
   // physics world (checked a few times a second), so hitting people stays smooth however detailed the place is.
   const CELL = 2, grid = new Map(), lazy = [], live = new Set();
-  const addLazy = (b, he) => { const e = { b, x0: b.position.x - he.x, x1: b.position.x + he.x, z0: b.position.z - he.z, z1: b.position.z + he.z };
+  const addLazy = (b, he) => { const e = { b, x0: b.position.x - he.x, x1: b.position.x + he.x, z0: b.position.z - he.z, z1: b.position.z + he.z, y1: b.position.y + he.y };
     lazy.push(e); for (let i = Math.floor(e.x0 / CELL); i <= Math.floor(e.x1 / CELL); i++) for (let j = Math.floor(e.z0 / CELL); j <= Math.floor(e.z1 / CELL); j++) { const k = i + ',' + j; (grid.get(k) || grid.set(k, []).get(k)).push(e); } };
   let refreshT = 0;
   const refresh = () => {
@@ -98,6 +98,11 @@ export function createPhysics(room) {
     world, removeBox, addBox,
     // (where the walls, floor and ceiling above are: ragdoll.js intoRoom keeps a body going limp on this side of them)
     walls: { x0: B.x0, x1: B.x1, z0: B.z0, z1: B.z1, y0: 0, y1: B.y1 },
+    // (somebody's just gone limp (ragdoll.js setMode): the furniture and walls round them from the very next step. Up to 0.15 s late, they were half a
+    // metre away by then, and through a wall that wasn't there yet)
+    soon() { refreshT = 0; },
+    // (is there a counter, a fence, a table in the way: something they could be thrown over the top of, going (dx, dz) from (x, z)? js/falls.js)
+    ahead(x, z, dx, dz, far, lo, hi) { for (let s = 0.25; s <= far; s += 0.25) { const px = x + dx * s, pz = z + dz * s, list = grid.get(Math.floor(px / CELL) + ',' + Math.floor(pz / CELL)); if (list) for (const e of list) if (e.y1 > lo && e.y1 < hi && px > e.x0 - 0.12 && px < e.x1 + 0.12 && pz > e.z0 - 0.12 && pz < e.z1 + 0.12) return true; } return false; },
     step(dt) {
       // fixed timestep so the ragdoll behaves the same at 72fps, 90fps or on a phone
       acc += Math.min(dt, 0.05);

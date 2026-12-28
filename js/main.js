@@ -34,6 +34,7 @@ import { buildPub } from './levels/pub.js';
 import { buildSupermarket } from './levels/supermarket.js';
 import { buildRestaurant } from './levels/restaurant.js';
 import { preloadModels, sooner, folkPictures, FOLK, FLOOR } from './ragdoll.js';
+import { hardness } from './falls.js';
 import { whoFor, urlOf, bring, whileQuick, folkIn, isIn as folkHere } from './latecomers.js';
 import { prepAhead } from './bodyprep.js';
 import { SQUAD } from './squad.js';
@@ -1220,7 +1221,7 @@ const director = new Director({
   makeImposter: (n) => new Imposter({ scene, room, player, net, mp, words, renderer, camera, items, tommy, weather, selfBody: () => selfBody, showBanner: (a, b) => showBanner(a, b),
     restart: () => hostNewGame(director.fullMode), leave: () => leaveGame() }, n),
   // BOSS FIGHT: the whole fight lives in boss.js
-  makeBoss: () => new BossFight({ scene, room, physics, player, items, words, crumbs, G, cast, director, net, mp, camera, renderer, fx: attackFx, hint: (t) => touch.hint(t), showBanner: (a, b) => showBanner(a, b) }),
+  makeBoss: () => new BossFight({ selfBody: () => selfBody, scene, room, physics, player, items, words, crumbs, G, cast, director, net, mp, camera, renderer, fx: attackFx, hint: (t) => touch.hint(t), showBanner: (a, b) => showBanner(a, b) }),
   // PROP HUNT (multiplayer): the whole game lives in prophunt.js
   makePropHunt: () => new PropHunt({ scene, room, player, net, mp, words, renderer, camera, items, selfBody: () => selfBody, showBanner: (a, b) => showBanner(a, b), leave: () => leaveGame(), makePuppet: (p) => net.makeAvatar ? net.makeAvatar(p) : null }),
   // SEARCH AND DESTROY (solo with bots, or a room): the whole game lives in snd.js; its bots are drawn like other players
@@ -1625,13 +1626,14 @@ const PAUSE_MODES = {
   imposter: ['\uE019', 'IMPOSTER · 1 IMPOSTER', 'Multiplayer: do your jobs, find the imposter, vote them out'],
   imposter2: ['\uE019', 'IMPOSTER · 2 IMPOSTERS', 'Multiplayer: two imposters among you (7+ players)'],
   boss: ['\uE022', 'BOSS FIGHT', 'A giant mate: eat to power up, throw food to bring them down'],      // (BOSS FIGHT)
+  bossme: ['\uE022', 'BOSS FIGHT · YOU\'RE THE BOSS', 'You\'re the giant. The squad bring the food'],      // (on your own: beboss.js)
   fives: ['\uE08E', '5-A-SIDE', 'Five a side in the cage: pass, shoot, nutmeg, eat a pie'],      // (5-A-SIDE)
   salad: ['\uE08D', 'ROCKET LEAGUE', 'Car football in a salad bowl: boost, jump, score'],      // (ROCKET LEAGUE)
   prophunt: ['\uE01C', 'PROP HUNT', 'Multiplayer: hide as a keg, a bin, a gnome... seekers find them'],      // (PROP HUNT)
   snd: ['\uE026', 'SEARCH & DESTROY', 'Multiplayer: two teams, one bomb: buy a gun, plant or defuse the bomb'],      // (SEARCH AND DESTROY)
   gungame: ['\uE0B5', 'GUN GAME', 'Everybody for themselves: every kill gives you the next gun, first through them all wins'],      // (GUN GAME)
 };
-const PLACE_GAMES = { pub: ['everyone', 'runpub1', 'runpub', 'runpub3', 'imposter', 'imposter2', 'boss', 'prophunt', 'snd', 'gungame', 'bulkoff', 'bulkoff2', 'bulkoffr', 'roam', 'roam0'], bedroom: ['everyone', 'bulkoff', 'bulkoff2', 'bulkoffr', 'roam', 'roam0'], shop: ['sweep', 'prophunt', 'snd', 'gungame', 'roam', 'roam0'], garden: ['bbq', 'boss', 'prophunt', 'snd', 'gungame', 'roam', 'roam0'], restaurant: ['date', 'roam', 'roam0'], cage: ['fives'], bowl: ['salad'] };
+const PLACE_GAMES = { pub: ['everyone', 'runpub1', 'runpub', 'runpub3', 'imposter', 'imposter2', 'boss', 'bossme', 'prophunt', 'snd', 'gungame', 'bulkoff', 'bulkoff2', 'bulkoffr', 'roam', 'roam0'], bedroom: ['everyone', 'bulkoff', 'bulkoff2', 'bulkoffr', 'roam', 'roam0'], shop: ['sweep', 'prophunt', 'snd', 'gungame', 'roam', 'roam0'], garden: ['bbq', 'boss', 'bossme', 'prophunt', 'snd', 'gungame', 'roam', 'roam0'], restaurant: ['date', 'roam', 'roam0'], cage: ['fives'], bowl: ['salad'] };
 const modeTitle = () => { const m = director.fullMode; return (PAUSE_MODES[m] && PAUSE_MODES[m][1]) || (m === 'classic' ? 'CLASSIC' : m === 'intervention' ? 'THE SQUAD' : (m || '').toUpperCase()); };
 // GAME MODE (pause menu): the title menu's game picker (menu.js makePicker): the same 4:3 game cards, its choices
 // (the night, the players, the bots) and START in the panel under it. A guest's START asks the host for it instead
@@ -2076,7 +2078,7 @@ function frame(simDt) {
   if (cineC) { const cp = cineC.position, groups = [selfBody && selfBody.c && selfBody.c.rag.group, ...[...net.players.values()].map(q => q.avatar && q.avatar.c && q.avatar.c.rag.group), ...cast.filter(c => c !== director.boss.c && c.rag).map(c => c.rag.group)];
     for (const gr of groups) { if (!gr || !gr.visible) continue; const near = gr === (selfBody && selfBody.c && selfBody.c.rag.group) || (() => { const w = gr.getWorldPosition(new THREE.Vector3()); return Math.hypot(w.x - cp.x, w.z - cp.z) < 1.5; })(); if (near) { gr.visible = false; cineHid.push(gr); } } }
   const dateC = simDt == null && director.date ? director.date.cineCam() : null;      // (DATE NIGHT's film shots, on a phone or a computer: datenight.js)
-  const view = simDt == null ? (cineC || dateC || (director.prophunt && director.prophunt.viewCam()) || (director.snd && director.snd.viewCam()) || (director.imposter && ((director.imposter.replay && director.imposter.replay.cam) || (director.imposter.film && director.imposter.film.cam))) || (window.__devCam && window.__devCam()) || emoteCam() || camera) : camera, emoView = view === thirdCam;      // (the camera this frame is drawn with: the levels of detail and shadow casters are picked for it)
+  const view = simDt == null ? (cineC || dateC || (director.boss && director.boss.viewCam()) || (director.prophunt && director.prophunt.viewCam()) || (director.snd && director.snd.viewCam()) || (director.imposter && ((director.imposter.replay && director.imposter.replay.cam) || (director.imposter.film && director.imposter.film.cam))) || (window.__devCam && window.__devCam()) || emoteCam() || camera) : camera, emoView = view === thirdCam;      // (the camera this frame is drawn with: the levels of detail and shadow casters are picked for it)
   // (Search & Destroy's shop: its showcase covers the whole screen while it's up, so the world isn't drawn under it at all;
   // while it fades in or out it's drawn over the world. sndshop.js. Not a frame of play for AUTO's frame-rate watch)
   const shopV = simDt == null && director.snd && director.snd.shopLevel ? director.snd.shopLevel() : 0;
@@ -2816,13 +2818,12 @@ class SquadPuppet {
   setSpeaking(v) { const was = this.speaking > 0.05; this.speaking = v; if ((v > 0.05) !== was && !this.p.self) this.drawTag(); }
   flinch(v) { this.c.flinch(v.clone ? v.clone() : new THREE.Vector3(v.x, 0, v.z), 1); }
   // a proper hit: go limp and fly, same as the NPCs (a light one is just a flinch)
-  knock(v, s, at) {
+  // (at: where it landed. b: how whoever hit them saw it, in three numbers, so every phone sees the same fall: js/falls.js fallSent. Null from an older game)
+  knock(v, s, at, b = null) {
     if (this.down > 0) { const b = this.c.rag.parts.chest; this.c.rag.hit(b, b.body.position, new THREE.Vector3(v.x, 0, v.z).normalize().multiplyScalar(s * 2.2)); return; }
     if (s <= 3.2) { this.flinch(v); return; }
-    const c = this.c, r = c.rag; this.emote.stop(); c.knockOut('hit'); this.down = 2.4;
-    const dir = new THREE.Vector3(v.x, 0, v.z); if (dir.lengthSq() < 1e-6) dir.set(0, 0, 1); dir.normalize();
-    const imp = dir.multiplyScalar(s * 2.2); imp.y = s * 0.9;
-    const part = r.parts.head, p = at || part.body.position; r.hit(part, new THREE.Vector3(p.x, p.y, p.z), imp);
+    const c = this.c; this.emote.stop(); this.down = 2.4;
+    c.floored('hit', { part: at || b ? '' : 'head', at, x: v.x, z: v.z, k: hardness(s, 3.1, 7.5), ...b });
   }
   doEmote(id) { if (this.down > 0) return; this.emote.start(id); }
   // a new game in the same room (newGame: the host changes the game, PLAY AGAIN): nothing the last game did to this body

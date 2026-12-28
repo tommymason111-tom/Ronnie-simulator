@@ -32,7 +32,7 @@ export const ROOM_ONLY = new Set(['welcome', 'join', 'leave', 'host', 'pong', 'o
 // From anyone else it's dropped: any guest's game could move everyone's food or end their game, and the old host's last
 // snapshots, sent just after it handed hosting on, put things back where they'd been. (Prop Hunt, Search & Destroy, the
 // Boss Fight, the READY card and the lobby check who sent theirs themselves)
-export const HOST_ONLY = new Set(['snap', 'fvS', 'fvN', 'sbS', 'sbN', 'def', 'say', 'dir', 'end', 'stun', 'announce', 'coming', 'woke', 'hitby', 'restart', 'wx', 'pu', 'bbqS', 'bbqF',
+export const HOST_ONLY = new Set(['bbQ', 'bbW', 'snap', 'fvS', 'fvN', 'sbS', 'sbN', 'def', 'say', 'dir', 'end', 'stun', 'announce', 'coming', 'woke', 'hitby', 'restart', 'wx', 'pu', 'bbqS', 'bbqF',
   'imStart', 'imDead', 'imBar', 'imMeet', 'imVoted', 'imRes', 'imRound', 'imSabOn', 'imSabOff', 'imFixed', 'imWin', 'imLobby', 'imSync', 'imNo', 'imJoin', 'imGone', 'imRef', 'imWho', 'pcol']);
 
 export { RemoteRonnie };
@@ -56,7 +56,7 @@ const T = {
 };
 const SCHEMA = {
   sg: { b: 'num', h: 'num' }, p: { 'h!': 'v3', 'q!': 'v4', 'l!': 'v3', 'rh!': 'v3', s: 'num', st: 'num', ts: 'num', c: 'str' },      // (a pose: where their head and both hands are, always all four)
-  hitby: { 'v!': 'v2' }, hitc: { 'id!': 'id', 'p!': 'v3', 'v!': 'v3', part: 'str' }, punch: { 'v!': 'v2', at: 'v3', s: 'num', target: 'id', side: 'str' },
+  hitby: { 'v!': 'v2' }, hitc: { 'id!': 'id', 'p!': 'v3', 'v!': 'v3', part: 'str' }, punch: { 'v!': 'v2', at: 'v3', s: 'num', target: 'id', side: 'str', b: 'v3' },
   rgrab: { 'side!': 'str', ph: 'str', p: 'v3', v: 'v3', id: 'id', part: 'str' }, throw: { 'nid!': 'id', 'p!': 'v3', 'v!': 'v3' }, rel: { 'nid!': 'id', 'p!': 'v3', q: 'v4' },
   hold: { 'h!': 'holds' }, snap: { 'c!': 'chars', 'i!': 'items' }, sfx: { 'n!': 'str', 'p!': 'v3', v: 'num' }, pu: { 'p!': 'v3' }, bite: { 'nid!': 'id', left: 'num' },
   wake: { 'i!': 'num' }, woke: { 'i!': 'num' }, dir: { left: 'num', mode: 'str', hud: 'str' }, swing: { s: 'str', k: 'str' }, music: { vol: 'num', pos: 'num' }, tv: { vol: 'num', pos: 'num' },
@@ -64,9 +64,11 @@ const SCHEMA = {
   songpart: { i: 'num', n: 'num', d: 'str' }, vidpart: { i: 'num', n: 'num', d: 'str' }, own: { 'nid!': 'id', id: 'id' }, grab: { 'nid!': 'id' }, gone: { 'nid!': 'id' }, end: { lines: 'arr' },
   welcome: { players: 'arr' }, pcol: { 'm!': 'obj' }, join: { 'id!': 'id' }, leave: { 'id!': 'id' }, host: { 'id!': 'id' },
   // BOSS FIGHT (boss.js): the host's word on the boss, its moves, a joiner's hit on it, a joiner's hearts
-  bossS: { 'b!': 'str', 'hp!': 'num', 'mx!': 'num', ph: 'num', st: 'str', a: 'str', at: 'num', x: 'num', z: 'num', y: 'num', s: 'num', dy: 'num', mi: 'arr', tm: 'num', o: 'num' },
+  bossS: { 'b!': 'str', 'hp!': 'num', 'mx!': 'num', ph: 'num', st: 'str', a: 'str', at: 'num', x: 'num', z: 'num', y: 'num', s: 'num', dy: 'num', mi: 'arr', tm: 'num', o: 'num', bp: 'id', ba: 'num', bc: 'arr', bg: 'num', pf: 'num', bh: 'arr', bl: 'num' },
   bossA: { 'k!': 'str', x: 'num', y: 'num', z: 'num', x0: 'num', y0: 'num', z0: 'num', x1: 'num', z1: 'num', r: 'num', r0: 'num', d: 'num', w: 'num', fl: 'num', ph: 'num', s: 'str', a: 'str', it: 'str', ids: 'arr' },
-  bossHit: { 'd!': 'num', p: 'v3', w: 'num' }, bossP: { hp: 'num', kd: 'num', mk: 'str' },
+  bossHit: { 'd!': 'num', p: 'v3', w: 'num' }, bossP: { hp: 'num', kd: 'num', mk: 'str' }, bossHi: { be: 'num' },
+  // BE THE BOSS (beboss.js): who can be it, who it is and what they can pick from (the host), the giant they've picked, where they've walked it, the move they want
+  bbQ: {}, bbC: { be: 'num' }, bbW: { 'id!': 'id', s: 'num', o: 'arr', d: 'str', tn: 'arr' }, bbP: { 'b!': 'str' }, bbD: { 'x!': 'num', 'z!': 'num', 'y!': 'num' }, bbM: { 'a!': 'str', x: 'num', z: 'num', y: 'num', to: 'id' },
   // IAN'S BARBECUE (bbqmode.js): the host's word on Ian, "he's caught you", and how the shoving match went
   bbqS: { ph: 'str', n: 'num', ko: 'num', h: 'num', nd: 'num', gu: 'num', tg: 'str', tn: 'str', fd: 'str', at: 'num' }, bbqF: { fd: 'str' }, bbqR: { w: 'num', st: 'num' },
   wx: { w: 'str', a: 'num', tm: 'num', c: 'str', ds: 'num' },
@@ -83,7 +85,7 @@ const SCHEMA = {
   sdHello: { u: 'num' }, sdGun: { 'g!': 'str', u: 'num', c: 'str' }, sdShot: { 'a!': 'v3', 'b!': 'v3', g: 'num', n: 'num', id: 'id' }, sdHit: { 'v!': 'id', 'd!': 'num', hs: 'num', z: 'num', wb: 'num', g: 'str', p: 'v3' }, sdTake: { 'i!': 'num' },
   sdPlant: { s: 'str', p: 'v2' }, sdDefuse: {}, sdAct: { k: 'str', on: 'num', id: 'id' }, sdWait: {}, sdBuy: { 'g!': 'str' }, sdGrab: { 'd!': 'num' },
   sdRound: { 'list!': 'arr', r: 'num', win: 'num', half: 'num', sc: 'obj', att: 'str', car: 'id', pk: 'arr', sp: 'obj', gn: 'obj', ld: 'obj', cash: 'obj', hist: 'arr', mv: 'arr', bt: 'num', rt: 'num', sw: 'num' }, sdGo: { rt: 'num' }, sdClock: { ph: 'str', left: 'num', bl: 'num', wt: 'str' },
-  sdDmg: { 'v!': 'id', by: 'id', hp: 'num', d: 'num', hs: 'num', z: 'num', wb: 'num', g: 'num', p: 'v3', bl: 'v3' }, sdKill: { 'v!': 'id', by: 'id', g: 'num', hs: 'num', w: 'str', as: 'arr', wb: 'num', ds: 'num', bp: 'v3' }, sdGot: { 'i!': 'num', by: 'id', k: 'str', hp: 'num' }, sdPk: { 'i!': 'num', on: 'num' },
+  sdDmg: { 'v!': 'id', by: 'id', hp: 'num', d: 'num', hs: 'num', z: 'num', wb: 'num', g: 'num', p: 'v3', bl: 'v3' }, sdKill: { 'v!': 'id', by: 'id', g: 'num', hs: 'num', w: 'str', as: 'arr', wb: 'num', ds: 'num', bp: 'v3', o: 'v3' }, sdGot: { 'i!': 'num', by: 'id', k: 'str', hp: 'num' }, sdPk: { 'i!': 'num', on: 'num' },
   sdBomb: { 'st!': 'str', id: 'id', p: 'v2', s: 'str', left: 'num', by: 'id' }, sdEnd: { win: 'str', why: 'str', sc: 'obj', r: 'num', mvp: 'id', mw: 'str', last: 'num', cash: 'obj' }, sdOver: { win: 'str', sc: 'obj', st: 'obj', aw: 'arr' },
   sdState: { round: 'obj', ph: 'str', left: 'num', fs: 'obj', bomb: 'obj', sc: 'obj', pkOn: 'arr', over: 'obj', ld: 'obj', cash: 'obj', drops: 'arr', hist: 'arr', gl: 'arr' }, sdBots: { 'b!': 'arr' }, sdHp: { 'id!': 'id', hp: 'num' },
   sdLoad: { 'id!': 'id', p: 'str', s: 'str', c: 'num', k: 'str', no: 'num' }, sdCash: { 'c!': 'obj' }, sdDrop: { 'd!': 'num', g: 'str', c: 'str', p: 'v2', on: 'num' }, sdSmash: { 'i!': 'num' }, sdProj: { 'a!': 'v3', 'v!': 'v3', g: 'num', id: 'id' }, sdBlast: { 'a!': 'v3', 'g!': 'num' }, sdGlass: { 'i!': 'num' },
@@ -206,7 +208,7 @@ export class Net {
   }
   handle1(m) {
     switch (m.t) {
-      case 'welcome': { const again = this.status === 'reconnecting', wasHost = this.host; this.id = m.id; this.host = m.host; this.hostId = m.hostId || (m.host ? m.id : null); this.hostName = m.hostName || ''; this.orig = m.orig || null; this.saved = m.saved || null; this.back = !!m.back; this.max = m.max || this.max; this.statsOk = !!m.stats; this.statsFives = !!m.fives; this.statsGG = !!m.gungame; this.status = 'on'; this.tries = 0; this.meter.sent = null; this.meter.forget(); for (const o of this.stale || []) try { o.close(); } catch (e) {} this.stale = [];
+      case 'welcome': { const again = this.status === 'reconnecting', wasHost = this.host; this.id = m.id; this.host = m.host; this.hostId = m.hostId || (m.host ? m.id : null); this.hostName = m.hostName || ''; this.orig = m.orig || null; this.saved = m.saved || null; this.back = !!m.back; this.max = m.max || this.max; this.statsOk = !!m.stats; this.statsFives = !!m.fives; this.statsSalad = !!m.salad; this.statsGG = !!m.gungame; this.status = 'on'; this.tries = 0; this.meter.sent = null; this.meter.forget(); for (const o of this.stale || []) try { o.close(); } catch (e) {} this.stale = [];
         const listed = new Set(m.players.map(p => p.id));
         for (const id of [...this.players.keys()]) if (!listed.has(id)) this.drop(id);      // (anyone who left while we were away)
         for (const p of m.players) { const o = this.players.get(p.id); if (o) Object.assign(o, { name: p.name, host: p.host, char: p.char || o.char }); else this.players.set(p.id, { id: p.id, name: p.name, host: p.host, char: p.char || undefined }); }
@@ -258,7 +260,7 @@ export class Net {
       const m = { t: 'p', c: this.char || 'ronnie', h: [r(P.head.x), r(P.head.y), r(P.head.z)], q: [r2(q.x), r2(q.y), r2(q.z), r2(q.w)], l: [r(hands[1].x), r(hands[1].y), r(hands[1].z)], rh: [r(hands[0].x), r(hands[0].y), r(hands[0].z)], s: r(P.scale), st: G.stage, flat: P.flatMode ? 1 : 0 };
       // (watching your own emote from out front in VR: everyone else still sees you where you were standing)
       if (P.guardT > 0) m.gd = 1; else if (P.guardWait) m.gd = 2;      // (just hit by another player: can't be hit again yet, and blinking grey once you're up. player.js hurtByPlayer)
-      const H = P.vrEmoteHold; if (H) { m.h = H.h.map(r); m.q = H.q.map(r2); m.l = H.l.map(r); m.rh = H.rh.map(r); m.flat = 0; }
+      const H = P.vrEmoteHold || P.poseHold; if (H) { m.h = H.h.map(r); m.q = H.q.map(r2); m.l = H.l.map(r); m.rh = H.rh.map(r); m.flat = 0; }
       // hand tracking (only if you're actually using it): how bent each finger is, 10 characters for both hands. (Called
       // fc: the room marks every message with who sent it as f, which would overwrite it and lose where you are)
       if (!P.flatMode && (R0 && R0.isHand || L0 && L0.isHand)) m.fc = (R0 && R0.isHand && fingerCurls(R0.hand) || '-----') + (L0 && L0.isHand && fingerCurls(L0.hand) || '-----');

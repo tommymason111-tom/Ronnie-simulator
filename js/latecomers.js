@@ -36,7 +36,7 @@ export function whoFor(mode, place, { room = [], me = 'ronnie' } = {}) {
     case 'runpub': return go(has(['tommy', 'lewis', 'ben', 'aidan', 'connor', 'chloe']), L);
     case 'bbq': return go(plus(['tommy', 'ian', 'lewis'], 4), L);
     case 'imposter': return go([]);
-    case 'date': case 'boss': case 'prophunt': return { ...go(['tommy', 'chloe'], L), all: true };
+    case 'date': case 'boss': case 'bossme': case 'prophunt': return { ...go(['tommy', 'chloe'], L), all: true };
     default: return go(place === 'shop' ? plus(['tommy', 'oliver', 'aidanw'], 3) : ['tommy'], L);
   }
 }

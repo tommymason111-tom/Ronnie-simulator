@@ -110,7 +110,7 @@ export class Match {
 
   step(inputs) {
     this.events.length = 0; this.t += DT; this.pt += DT; this.n++; const play = this.phase === 'play';
-    if (this.phase === 'count') { if (this.pt >= 3) { this.phase = 'play'; this.pt = 0; this.say('go'); } } else if (this.phase === 'goal') { if (this.pt >= this.opts.goalT) this.line(); } else if (play && this.clock > 0 && !this.gold) this.clock = max(0, this.clock - DT);
+    if (this.phase === 'count') { if (this.pt >= 3) { this.phase = 'play'; this.pt = 0; this.say('go'); } } else if (this.phase === 'goal') { if (this.pt >= this.opts.goalT) this.line(); } else if (play && this.clock > 0 && !this.gold && !this.free) this.clock = max(0, this.clock - DT);
     for (const c of this.cars) if (c) { c.human = !!(inputs && inputs.has(c.slot)); }
     if (play && this.R.grow) this.size(this.pt); if (play && this.R.quake && this.n % 720 === 0) this.quake(); if (this.R.power && play) powers(this, inputs);
     if (play || this.phase === 'goal') { for (const p of this.pads) if (p.t > 0) p.t = max(0, p.t - DT); if (this.n % 3 === 0 || this.fresh) { this.plot(); this.fresh = false; } for (const c of this.cars) if (c) { if (c.out > 0) { c.out -= DT; if (c.out <= 0) { this.place(c, this.n, true); this.say('back', { slot: c.slot }); } continue; } this.feet(c, c.human ? inputs.get(c.slot) : drive(this, c)); } for (let i = 0; i < 2; i++) this.go(); }
@@ -129,7 +129,7 @@ export class Match {
     const there = b.y > -5, ix = b.x, iy = b.y, iz = b.z;      // (not once it's all over the net)
     for (let i = 0; i < 10; i++) { const c = C[i]; if (!c || c.out > 0) continue; if (there && this.phase !== 'full' && b.st !== i) this.hit(c); for (let j = i + 1; j < 10; j++) { const d = C[j]; if (d && d.out <= 0 && c.out <= 0) this.bump(c, d); } }
     for (const c of C) if (c && c.out <= 0) this.move(c); if (there) { if (this.R.power || this.R.magnet) DOES(this, h); this.roll(b, h); if (b.ice > 0) { b.x = ix; b.y = iy; b.z = iz; } }
-    if (this.phase === 'play' && !this.ghost && abs(b.z) > LINE + this.br) this.goal(b.z < 0 ? 0 : 1);
+    if (this.phase === 'play' && !this.ghost && abs(b.z) > LINE + this.br) { if (this.free) this.net(b.z < 0 ? 0 : 1); else this.goal(b.z < 0 ? 0 : 1); }
   }
   // everything that pushes a car: its springs, its tyres, its engine; jumps, flips and turning in the air; the boost; its weight
   car(c) {
@@ -244,6 +244,8 @@ export class Match {
     if (saved && this.in !== in0) { if (b.shot >= 0 || near < 1.5) { c.st.saves++; c.st.points += POINTS.save; this.say('save', { slot: c.slot }); } b.shot = -1; }
     if (this.in && this.in === this.way(c.side) && b.shot !== c.slot) { b.shot = c.slot; c.st.shots++; c.st.points += POINTS.shot; this.say('shot', { slot: c.slot, v }); } else if (!this.in) b.shot = -1;
   }
+  // PRACTICE (`free`, practice.js): no clock, and a goal's only said: nothing stops, and the ball stays in the net till it's put somewhere
+  net(side) { if (this.netted) return; this.netted = true; const b = this.ball; this.score[side] = min(99, this.score[side] + 1); this.say('in', { side, slot: b.last, v: hyp(b.vx, b.vy, b.vz), far: b.far, x: b.x, y: b.y, z: b.z }); }
   goal(side) {
     const b = this.ball, mine = (s) => s >= 0 && this.cars[s] && this.cars[s].side === side; let by = mine(b.last) ? b.last : mine(b.was) ? b.was : -1; const mate = by === b.last && mine(b.was) && b.was !== by && b.wt < 5 ? b.was : -1; const worth = this.R.far > 1 && by >= 0 && b.far ? this.R.far : 1; this.score[side] = min(99, this.score[side] + worth); if (by >= 0) { const s = this.cars[by].st; s.goals++; s.points += POINTS.goal; } if (mate >= 0) { const s = this.cars[mate].st; s.assists++; s.points += POINTS.assist; }
     this.by = by; this.mate = mate; this.phase = 'goal'; this.pt = 0; this.say('goal', { side, slot: by, mate, v: hyp(b.vx, b.vy, b.vz), own: !this.R.heat && b.last >= 0 && !mine(b.last) ? b.last : -1, worth, x: b.x, y: b.y, z: b.z });

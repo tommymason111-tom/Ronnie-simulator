@@ -30,7 +30,7 @@ export default async function () {
       await p.goto('http://game.local/index.html?x=1', { timeout: 120000, waitUntil: 'domcontentloaded' });
       await p.waitForFunction(() => window.__menuShow && window.__modePick, null, { timeout: 60000 }); await sleep(800);
       await p.evaluate(() => window.__menuShow('place')); await sleep(700);
-      const pl = await p.evaluate(inked, '#place-track canvas'); C.ok(pl.length >= 5 && pl.every(n => n > 20), `the place cards' pictures aren't drawn: ${pl}`);
+      let pl; for (let i = 0; i < 9; i++) { pl = await p.evaluate(inked, '#place-track canvas'); if (pl.every(n => n > 20)) break; await sleep(400); } C.ok(pl.length >= 5 && pl.every(n => n > 20), `the place cards' pictures aren't drawn: ${pl}`);
       await p.evaluate(() => { document.querySelector('.scene[data-id="pub"]').click(); document.querySelector('.screen[data-s="place"] .bigbtn').click(); }); await sleep(700);
       const ids = await p.evaluate(() => [...document.querySelectorAll('#mode-grid .flip')].map(c => c.dataset.id));
       C.ok(ids.includes('runpub') && ids.includes('eatoff') && ids.includes('roam') && new Set(ids).size === ids.length, `one card a game: ${ids}`);
@@ -50,8 +50,8 @@ export default async function () {
       await p.evaluate(() => window.__menuShow('place')); await sleep(700);
       { const f = await fitsPhone('place'); C.ok(!f.scroll && !f.under.length, `the place picker doesn't fit above NEXT on a phone: ${JSON.stringify(f)}`); }
       const ps = await p.evaluate(async () => { document.querySelector('.screen[data-s="place"] .mp-th[data-id="shop"]').click(); await new Promise(r => setTimeout(r, 500));
-        return { cur: (document.querySelector('#place-track .scene.cur') || {}).dataset.id, cnt: document.querySelector('.screen[data-s="place"] .mp-sign small').textContent, info: document.getElementById('place-info').textContent }; });
-      C.ok(ps.cur === 'shop' && ps.cnt === 'MAP 3 OF 5' && /LIDL/.test(ps.info), `the map picker didn't pick the place tapped in the strip (five maps show: the bedroom's off the picker, menu.js OFF): ${JSON.stringify(ps)}`);
+        return { cur: (document.querySelector('#place-track .scene.cur') || {}).dataset.id, cnt: document.querySelector('.screen[data-s="place"] .mp-sign small').textContent, ids: [...document.querySelectorAll('.screen[data-s="place"] .mp-th')].filter(x => x.getClientRects().length).map(x => x.dataset.id), info: document.getElementById('place-info').textContent }; });
+      C.ok(ps.cur === 'shop' && ps.cnt === `MAP ${ps.ids.indexOf('shop') + 1} OF ${ps.ids.length}` && ps.ids.length >= 6 && !ps.ids.includes('bedroom') && /LIDL/.test(ps.info), `the map picker didn't pick the place tapped in the strip (every map but the bedroom shows: menu.js OFF): ${JSON.stringify(ps)}`);
       await p.evaluate(() => { document.querySelector('.scene[data-id="pub"]').click(); document.querySelector('.screen[data-s="place"] .bigbtn').click(); }); await sleep(700);
       const n = await p.evaluate(watch);
       await p.evaluate(() => document.querySelector('.flip[data-id="runpub"]').click()); await sleep(400);

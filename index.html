@@ -22,6 +22,7 @@
     "./js/bagopen.js": "./js/bagopen.js?v=2.31.536",
     "./js/barstations.js": "./js/barstations.js?v=2.31.536",
     "./js/bbqmode.js": "./js/bbqmode.js?v=2.31.536",
+    "./js/beboss.js": "./js/beboss.js?v=2.31.536",
     "./js/belly.js": "./js/belly.js?v=2.31.536",
     "./js/bodyprep.js": "./js/bodyprep.js?v=2.31.536",
     "./js/bodyrules.js": "./js/bodyrules.js?v=2.31.536",
@@ -76,6 +77,7 @@
     "./js/energycan.js": "./js/energycan.js?v=2.31.536",
     "./js/faces.js": "./js/faces.js?v=2.31.536",
     "./js/fakeplayers.js": "./js/fakeplayers.js?v=2.31.536",
+    "./js/falls.js": "./js/falls.js?v=2.31.536",
     "./js/fastbounds.js": "./js/fastbounds.js?v=2.31.536",
     "./js/fasttap.js": "./js/fasttap.js?v=2.31.536",
     "./js/fives/anim.js": "./js/fives/anim.js?v=2.31.536",
@@ -275,6 +277,7 @@
     "./js/ragdoll.js": "./js/ragdoll.js?v=2.31.536",
     "./js/readycheck.js": "./js/readycheck.js?v=2.31.536",
     "./js/rig.js": "./js/rig.js?v=2.31.536",
+    "./js/rivals.js": "./js/rivals.js?v=2.31.536",
     "./js/ronnie.js": "./js/ronnie.js?v=2.31.536",
     "./js/ronnieHero.js": "./js/ronnieHero.js?v=2.31.536",
     "./js/ronnielines.js": "./js/ronnielines.js?v=2.31.536",
@@ -298,6 +301,8 @@
     "./js/salad/pics.js": "./js/salad/pics.js?v=2.31.536",
     "./js/salad/podium.js": "./js/salad/podium.js?v=2.31.536",
     "./js/salad/power.js": "./js/salad/power.js?v=2.31.536",
+    "./js/salad/practice.js": "./js/salad/practice.js?v=2.31.536",
+    "./js/salad/practicepage.js": "./js/salad/practicepage.js?v=2.31.536",
     "./js/salad/rules.js": "./js/salad/rules.js?v=2.31.536",
     "./js/salad/sim.js": "./js/salad/sim.js?v=2.31.536",
     "./js/salad/sound.js": "./js/salad/sound.js?v=2.31.536",
@@ -307,6 +312,7 @@
     "./js/salad/wreck.js": "./js/salad/wreck.js?v=2.31.536",
     "./js/seating.js": "./js/seating.js?v=2.31.536",
     "./js/shaderwarm.js": "./js/shaderwarm.js?v=2.31.536",
+    "./js/signal.js": "./js/signal.js?v=2.31.536",
     "./js/snd.js": "./js/snd.js?v=2.31.536",
     "./js/sndblast.js": "./js/sndblast.js?v=2.31.536",
     "./js/sndfx.js": "./js/sndfx.js?v=2.31.536",
@@ -332,6 +338,7 @@
     "./js/tv.js": "./js/tv.js?v=2.31.536",
     "./js/tvshows.js": "./js/tvshows.js?v=2.31.536",
     "./js/uistate.js": "./js/uistate.js?v=2.31.536",
+    "./js/updates.js": "./js/updates.js?v=2.31.536",
     "./js/vendor/html2canvas.min.js": "./js/vendor/html2canvas.min.js?v=2.31.536",
     "./js/voicechat.js": "./js/voicechat.js?v=2.31.536",
     "./js/voices.js": "./js/voices.js?v=2.31.536",
@@ -1283,11 +1290,11 @@
       html body #emote-wheel.open { opacity: 0; scale: 0.85; } }
     /* while paused, the game's own banners and notices along the top keep out of the pause menu's way */
     #nextAttack.by-card { visibility: hidden !important; }      /* (an attack card with nowhere clear to go but on it: main.js arbitrateNotes; !important: attackfx.js sets its own visibility) */
-    html body.paused :is(#nextAttack, #hint, #imp-alert, #ph-top, #ph-pop, #ph-found, #dev-tag, #boss-hud) { visibility: hidden !important; }      /* (!important: the attack timer sets its own visibility) */
+    html body.paused :is(#nextAttack, #hint, #imp-alert, #ph-top, #ph-pop, #ph-found, #dev-tag, #boss-hud, #bb-pad, #bb-pick) { visibility: hidden !important; }      /* (!important: the attack timer sets its own visibility) */
     /* a menu open: none of the game's own buttons or panels show through it (they used to: Prop Hunt's START, the touch
        controls, chat and voice...). opacity as well as visibility: a child that sets its own visibility can't come back */
     html body.paused :is(#touch, #menu-btn, #chat-btn, #chat-log, #chat-box, #vc-bar, #vc-list, #vc-err, #roster-pop, #mp-chip, #rp-orders, #rp-events, #rp-jobpop, #rp-note, #snackscore,
-      #ph-ui, #ph-feed, #ph-card, #ph-count, #ph-cross, #imp-ui, #imp-tasks, #imp-map, #imp-sabm, #emote-wheel, .hud-top, #sd-ui, #sd-pick, #sd-splash, #sd-pop, #sd-multi, #sd-count, #sd-board, #sd-note, #sd-feed, #sd-marks, #sd-top, #sd-hp, #sd-ammo, #sd-left) { visibility: hidden !important; opacity: 0 !important; pointer-events: none !important; }
+      #bb-pad, #bb-pick, #ph-ui, #ph-feed, #ph-card, #ph-count, #ph-cross, #imp-ui, #imp-tasks, #imp-map, #imp-sabm, #emote-wheel, .hud-top, #sd-ui, #sd-pick, #sd-splash, #sd-pop, #sd-multi, #sd-count, #sd-board, #sd-note, #sd-feed, #sd-marks, #sd-top, #sd-hp, #sd-ammo, #sd-left) { visibility: hidden !important; opacity: 0 !important; pointer-events: none !important; }
     /* the title screen's settings: the page behind it (PLAY, the cog, the leaderboard button...) steps out of sight */
     html body .screen:has(> #settings:not([hidden])) > :not(#settings), html body #start:has(#settings:not([hidden])) :is(#cog, #lb-open, .dots) { visibility: hidden !important; }
     /* the end-of-game buttons come up from the bottom, one then the next */

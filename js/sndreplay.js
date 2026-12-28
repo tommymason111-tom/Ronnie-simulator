@@ -125,6 +125,7 @@ export class SndReplay {
       if (K && (s.canSee(a.set(K.x, K.y, K.z), V) || s.canSee(a, _w.copy(V).add({ x: 0, y: 0.4, z: 0 })))) for (const [back, up] of [[2.4, 0.42], [1.8, 0.4], [1.3, 0.38], [2, 0.8]]) for (const sg of [1, -1]) { let sc = 0, n = 0, end = 0, low = 9; const S = { sg, back, up };
           for (let i = 0; i <= 8; i++) { const t = F.t0 + (F.tk - F.t0) * i / 8, r = this.shoulder(F, t, S, eye); if (!r) continue; const c = this.clear(r.piv, eye); eye.lerpVectors(r.piv, eye, c); const w = i > 4 ? 2 : 1; this.vAt(F, t, V); const see = i > 4 ? +s.canSee(eye, V) : 1; low = Math.min(low, c * Math.hypot(back, up) + (i > 3 ? 0 : 0.2));
             sc += w * (Math.min(1, c * back / 1.1) + c * 0.6 + see * 1.4); n += w; if (i === 8) end = see; }
+          if (end && low > 0.95) for (let i = 1; i < 27; i++) { if (i % 3 === 0) continue; const r = this.shoulder(F, F.t0 + (F.tk - F.t0) * i / 24, S, eye); if (r && this.clear(r.piv, eye) * Math.hypot(back, up) < 0.65) { low = 0; break; } }      // (and in between: past a post, it'd be in the back of their head for a frame or two)
           sc = sc / Math.max(1, n) - (back < 2 ? 0.05 : 0) - (up > 0.7 ? 0.12 : 0); if (end && low > 0.95) L.push({ ...S, sc, over: true }); }
       L.sort((x, y) => y.sc - x.sc); L.length = Math.min(L.length, 4); this.vAt(F, F.tk, V); return L.concat(this.spot(V.clone(), [3.4, 2.6, 1.9], [1, 0.5], F.e.from ? Math.atan2(F.e.from.x - V.x, F.e.from.z - V.z) : null, true)); }      // (a wall at their back, or they never saw it land: from past whoever they got, looking back at them)
     const B = F.e.p; if (!B) return null; const at = new THREE.Vector3(B[0], s.floor(B[0], B[1]) + 0.35, B[1]);
@@ -164,7 +165,9 @@ export class SndReplay {
     if (S.over) { const r = this.shoulder(F, t, S, eye); if (r) { const c = this.clear(r.piv, eye), k = F.pull == null || c < F.pull ? c : F.pull + (c - F.pull) * (1 - Math.exp(-dt * 5)); F.pull = k; eye.lerpVectors(r.piv, eye, k);
         // (looking at whoever they got, both of them in the picture)
         const V = this.vAt(F, t, _w), D = r.q.D; look.set(r.q.K.x + r.q.x * 7, r.q.K.y - 0.3, r.q.K.z + r.q.z * 7).lerp(V, smooth((t - (F.tk - 0.8)) / 0.6)); fov = this.lens(F, t, D);
-        const a = _v.copy(look).sub(eye).normalize(), b = r.piv.sub(eye).add({ x: 0, y: -0.25, z: 0 }).normalize(), L = 0.24; look.copy(eye).addScaledVector(a.lerp(b, L).normalize(), 5); } }
+        const p = r.piv.clone().sub(eye).add({ x: 0, y: -0.35, z: 0 }), a = _v.copy(look).sub(eye).normalize(), b = r.piv.sub(eye).add({ x: 0, y: -0.25, z: 0 }).normalize(), L = 0.24; a.lerp(b, L).normalize(); look.copy(eye).addScaledVector(a, 5);
+        // (never drawn in so far that whoever did it drops off the bottom: a wall at their back puts the eye right behind their head)
+        const on = p.dot(a), dn = -(p.y - on * a.y) / Math.max(0.05, Math.hypot(a.x, a.z)); if (on > 0.05 && dn > 0) fov = Math.max(fov, Math.min(62, 2 * Math.atan(dn / on / 0.95) * 180 / Math.PI)); } }
     else { const k = (F.t - F.t0) / (F.t1 - F.t0), pull = F.kind === 'boom' ? 1 : 1 - 0.14 * smooth(k), a = S.a + (F.kind === 'boom' ? 0 : (k - 0.5) * 0.3), h = S.r * pull; eye.set(S.at.x + Math.sin(a) * h, S.at.y + S.up, S.at.z + Math.cos(a) * h); eye.lerpVectors(S.at, eye, this.clear(S.at, eye));
       if (F.kind === 'wiped') this.vAt(F, t, look); else look.copy(S.at).add({ x: 0, y: F.kind === 'boom' ? 0.7 * smooth((F.t - F.tk) / 0.3) : -0.1, z: 0 }); fov = F.kind === 'boom' ? 62 : 54; }
     cam.position.copy(eye); cam.up.set(0, 1, 0); cam.lookAt(look); if (F.kick > 0) { F.kick = Math.max(0, F.kick - dt * 2.2); const z = F.kick * F.kick * 0.03; cam.rotateX((Math.random() - 0.5) * z); cam.rotateY((Math.random() - 0.5) * z); }
@@ -223,12 +226,14 @@ export class SndReplay {
     else if (e.k === 'proj') { if (a) a.shotT = s.clock; s.kick[e.by] = 1; s.flash(e.a, G, _v.copy(e.vel).normalize().clone()); if (star) sfx(G.sfx, null, 0.55, null, { choke: 'film' }); s.addProj(G, e.a, e.vel, '~film'); const pr = s.projs.pop(); pr.by = e.by; F.projs.push(pr); }
     else if (e.k === 'blast') { if (e.kind === 'bomb') return; const i = F.projs.map((q, n) => [q.p.distanceTo(e.a), n]).sort((x, y) => x[0] - y[0])[0]; if (i) { s.grp.remove(F.projs[i[1]].m); F.projs.splice(i[1], 1); } s.blastFx(e.a, e.kind, e.n); F.kick = 1; }
     else if (e.k === 'hit') { const V = F.cast.get(e.v), bolt = G.proj && G.proj.bolt ? F.projs.findIndex(q => q.by === e.by) : -1; if (bolt >= 0) { s.grp.remove(F.projs[bolt].m); F.projs.splice(bolt, 1); } if (V && V.alive) { const h = new THREE.Vector3(V.p.x, V.p.y, V.p.z); s.burst(h.clone().add({ x: 0, y: e.z === 1 ? 0 : -0.5, z: 0 }), [G.splat || 0xc62828, G.tr || 0xff5252], 8, 1.4); if (!V.self) s.flinchOf(V.av, h, e.from, e.z, null); } }
-    else if (e.k === 'fall') { const V = F.cast.get(e.v); if (!V || !V.alive) return; V.alive = false; s.burst(new THREE.Vector3(V.p.x, V.p.y - 0.6, V.p.z), [0xff3b3b, 0xffd400, 0x8d5a32, 0xffffff], 22, 2.2); s.knockDown(V.av, e.from, e.z, e.blast, new THREE.Vector3(V.p.x, V.p.y, V.p.z)); if (e === F.e) { sfx('sd_down', null, 0.9); sfx('sd_kill', null, 0.5); F.kick = Math.max(F.kick, 0.5); } }
+    else if (e.k === 'fall') { const V = F.cast.get(e.v); if (!V || !V.alive) return; V.alive = false; s.burst(new THREE.Vector3(V.p.x, V.p.y - 0.6, V.p.z), [0xff3b3b, 0xffd400, 0x8d5a32, 0xffffff], 22, 2.2); this.down(V.av, e, V.p); if (e === F.e) { sfx('sd_down', null, 0.9); sfx('sd_kill', null, 0.5); F.kick = Math.max(F.kick, 0.5); } }
     else if (e.k === 'boom') { s.blastFx(new THREE.Vector3(e.p[0], s.floor(e.p[0], e.p[1]) + 0.4, e.p[1]), 'bomb'); F.kick = 1; }
     else if (e.k === 'defused') sfx('sd_defused', null, 0.9);
   }
   // what's in the air (a rocket, a grenade, a bolt), slowed with the rest
   fly(F, dt) { const s = this.s; for (const pr of F.projs) { pr.t += dt; pr.v.y -= pr.G.proj.grav * dt; pr.p.addScaledVector(pr.v, dt); s.projDraw(pr, pr.v.length() * dt, dt); } }
+  // the same fall everybody saw: how hard it was and where on them it landed, kept with the kill (js/snd.js killed, js/falls.js shotHow)
+  down(av, e, p) { const r = av && av.c && av.c.rag; if (r) r.hitHow = (e && e.how) || null; this.s.knockDown(av, e ? e.from : null, e ? e.z : 0, !!(e && e.blast), new THREE.Vector3(p.x, p.y, p.z)); }
   skip() { if (this.on) { sfx('tap', null, 0.3); this.stop(); } }
   // over: everybody given back as they are now (the living up, the dead where they fell), the round's end screen after it (sndui.js screenTick)
   stop() {
@@ -236,7 +241,7 @@ export class SndReplay {
     for (const pr of F.projs || []) s.grp.remove(pr.m); for (const D of F.drops || []) D.mesh.visible = true; s.g.player.hideBelly = F.belly;
     for (const [id, a] of F.cast || []) { const av = a.av, f = s.F.get(id); try { av.film = av.filmPose = null; av.noTag = false; if (a.own) { av.p.self = true; for (const q of av.c.rag.list) q.body.collisionResponse = false; }
         if (av === this.me) { av.fresh(); this.hideMe(); continue; } if (id !== s.me && s.avatar(id) !== av) continue; if (a.self || !f || f.alive || !s.inRound()) { av.fresh(); av.first = true; if (a.self) av.impHidden = !!(f && !f.alive && s.inRound()); }
-        else if (a.alive) { av.fresh(); const e = this.ev.find(q => q.k === 'fall' && q.v === id); s.knockDown(av, e ? e.from : null, e ? e.z : 0, !!(e && e.blast), new THREE.Vector3(a.p.x, a.p.y, a.p.z)); } } catch (e) { console.warn('snd replay', e); } }      // (skipped before they'd gone down: down they go)
+        else if (a.alive) { av.fresh(); this.down(av, this.ev.find(q => q.k === 'fall' && q.v === id), a.p); } } catch (e) { console.warn('snd replay', e); } }      // (skipped before they'd gone down: down they go)
   }
   dispose() { this.stop(); if (this.dots) { this.dots[0].geometry.dispose(); this.dots[0].material.dispose(); this.dots = null; } this.ev.length = 0; if (this.me) { try { this.me.film = null; this.me.dispose(); } catch (e) {} } this.me = null; window.removeEventListener('pointerdown', this.onTap, true); window.removeEventListener('keydown', this.onKey, true); this.el.remove(); this.style.remove(); }
 }

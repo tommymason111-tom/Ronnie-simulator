@@ -97,6 +97,20 @@ On a phone a thumb slid from BOOST on to JUMP presses both. In the air the stick
 
 **Where the ball will land**: a soft dark shadow with a faint white edge (`bowl.js` mark), smaller and darker as it gets close.
 
+## PRACTICE
+The owner, 2026-12-28: "have a go at flips, wall driving and hitting the ball in the air with nobody in the way". PRACTICE beside DRIVE in the garage (your own games only): you, the ball and whichever arena's picked. It's the same match with one car in it and `free` set (`sim.js`: no clock, no count, and a goal's only said, `in`), so it drives exactly as a match does. Your car, the ball and the arena are already up behind the garage, so it's straight in.
+- **What's on the screen:** a strip at the top where the score goes (`.sb-pt`: what it's called, how it's going, one short line saying what to do; everything that's said goes there, `hud.mum`), and a card down the left that's quick chat's twin (`.sb-pr`). Nothing in the middle, ever, and no big words.
+- **The card:** Ball here, Roll one, In the air, Off the wall, Start again, Boost (endless or normal, remembered), Challenges. Keys F G H V R B and TAB; on a controller the arrows, L1 and SHARE. A goal's a flash in the net and a cheer, then the ball's back in front of you. No push on the picture, no horn, no replay.
+- **No jolts:** the camera's taken round to a ball that's been moved at an even pace (`view.js` `glide`, `taken`), never over the top of your car; where the car's moved too it's a clean cut, as a kick-off is.
+- **The challenges** (`practice.js` DRILLS, in the order they teach it): THE BASICS (eight things, one at a time, against the clock: gold 35 s, silver 75), TAP IT IN, FLIP INTO IT, IN GOAL, FROM HALF WAY, UP THE WALL, IN THE AIR (five goes each: 2, 4, 5 for bronze, silver, gold). A go's clock only starts once something's been touched. What a button's called goes by what's in your hands (`words`). The best at each is on the device (`rs_salad_practice`). Nothing in practice counts towards the locker or anybody's numbers.
+- **Another challenge:** a line in DRILLS (`set`: where the car and the ball go for each of the five, `on`: what counts), and somebody who can do it in `tests/saladpractice.test.mjs` DO: gold has to be possible.
+
+## YOUR NUMBERS
+Every match finished counts for your username, on your own or in a room (the owner, 2026-12-28): matches, wins, goals, assists, saves, write-offs, driver of the match and the most points in one. Practice doesn't, bar how many of its challenges are gold (`sbq`: all seven's a trophy).
+- **On the phone:** `locker.js` `full` counts them once a match (`js/progress.js` `sb*`), and they go up with everything else that's yours, 45 s apart at most. Till the server takes them (its heartbeat's `rec: 3`) they wait there, and SCORES says so and shows yours. What was in the locker from before goes in once (`progress.js` `before`, marked `rs_sbin`).
+- **In a room** the host's game says it as well (`index.js` `report`), as every game's does. The server takes the higher of the two, so it's one match (`server/worker.js` OWN).
+- **Shown:** SCORES (ROCKET LEAGUE, and 5-A-SIDE), PLAYER STATS' boards and everybody's page (`js/leaderboard.js`), and trophies in `js/trophies.js` (`salad`): a new one's on the full time page, in the locker's strip.
+
 ## THE NUMBERS
 A metre is 100 of the real thing's units. 120 ticks a second. Measured by other people: the [RLBot wiki's useful values](https://github.com/RLBot/RLBot/wiki/Useful-Game-Values), [RocketSim](https://github.com/ZealanL/RocketSim) (MIT), the arena's curves from [rl_ball_sym](https://github.com/VirxEC/rl_ball_sym) (measured with a script, none of its shapes are in here). Our own code. `tests/saladsim.test.mjs` SB=real holds the match to them.
 - **Arena**: 81.92 x 102.4 x 20.48; the corner walls on |x| + |z| = 80.64. Curves: side walls to floor 2.56, end walls to floor 1.6 (0.96 by the posts), to the roof 5.12, round the corners 8.74.
@@ -124,6 +138,7 @@ A metre is 100 of the real thing's units. 120 ticks a second. Measured by other 
 | `js/salad/cars.js`, `trail.js`, `packed.js` | The cars' own shapes and drivers, their boost trails, how their files are opened |
 | `js/salad/garage.js`, `locker.js`, `css/saladlocker.css` | THE LOCKER: who's got which cars, what's unlocked and how; its pages, and what everybody's in in a match |
 | `js/salad/balls.js`, `pics.js`, `made.js` | The ten balls; the menus' pictures, all in one file; every made file's mark |
+| `js/salad/practice.js`, `practicepage.js` | PRACTICE: a ball for the asking and the challenges (no page: runs in Node); what's on the screen for it |
 | `js/salad/hud.js`, `css/salad.css`, `sound.js` | Score, clock, boost, buttons; engines, horns |
 | `js/levels/bowl.js`, `arenas.js`, `tools/salad/` | The three arenas (ARENAS, below) and the cars' shapes, made ahead with their light baked in |
 
@@ -137,7 +152,7 @@ The camera (`view.js` chase): a 90 degree picture along the long side of the scr
 
 **The scoreboard**: a tap on the score (Tab; BACK or SHARE on a controller), another shuts it: `js/fives/board.js`, 5-A-SIDE's as well. In a room the host sends everybody's numbers whenever one that's on it changes.
 The menu and map pictures: `node tools/home/bowl.mjs`, and `node tools/home/bowl.mjs cards`. The loading screen: `js/loadscene/bowl.js`, baked by `tools/loadcast/bake_load.mjs bowl` (docs/WHERE.md, Loading screen). The how-to pictures are drawn by `js/howto.js` `saladPic`.
-Tests: `saladsim` (the match, the net, no page), `saladui` (every screen at every size, the thumbs), `saladroom` (two phones in a room), `saladarena` (the three arenas put up one after another in a match: costs, looks, nothing left behind).
+Tests: `stats` (STATS_ONLY=own,rl: your numbers, the server's side and a real match), `saladsim` (the match, the net, no page), `saladpractice` (PART=sim: every challenge done to gold in Node; cam: no jolts), `saladui` (every screen at every size, the thumbs; ONLY=practice), `saladroom` (two phones in a room), `saladarena` (the three arenas put up one after another in a match: costs, looks, nothing left behind).
 
 ### The match's contract
 Metres, seconds, y up. x across (-40.96 to 40.96), z along (-51.2 to 51.2). Side 0 attacks -z, side 1 +z (as 5-a-side; the view turns round for side 1). A car's own axes: +z its nose, +y its roof, -x its right.

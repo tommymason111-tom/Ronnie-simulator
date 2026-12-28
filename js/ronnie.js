@@ -178,7 +178,7 @@ function endLine(mode) {
   const d0 = D(); let k = 'end';
   try {
     if (mode === 'date' && d0.date) k = d0.date.catches >= 3 ? 'date.lose' : 'date.win';
-    else if (mode === 'boss' && d0.boss && d0.boss.over) k = d0.boss.over === 'win' ? 'boss.win' : 'boss.lose';
+    else if (mode === 'boss' && d0.boss && d0.boss.over) k = d0.boss.be.mine ? (d0.boss.over === 'win' ? 'lose' : 'win') : d0.boss.over === 'win' ? 'boss.win' : 'boss.lose';
     else if (mode === 'bbq' && d0.bbqm && d0.bbqm.won != null) k = d0.bbqm.won ? 'win' : 'lose';
     else if (mode === 'snd' && d0.snd && d0.snd.overMsg && d0.snd.mine()) k = d0.snd.iWon() ? 'win' : 'lose';
     else if (/^bulkoff/.test(mode)) k = 'eatoff.end';
@@ -209,7 +209,7 @@ function modeLines(d0, mode, dt) {
     for (const [f, k, p] of [['fights', 'runpub.fight', 1], ['walkouts', 'runpub.walkout', 0.7], ['wrong', 'runpub.wrong', 0.6], ['served', 'runpub.serve', 0.3]]) { const o = ch(f, r[f]); if (o != null && r[f] > o && say(k, { p })) break; } }
   else if (mode === 'boss' && d0.boss) { const b = d0.boss;
     const ph = ch('hearts', b.hearts); if (ph != null && b.hearts < ph) say('boss.hurt', { p: 0.7 });
-    const pph = ch('ph', b.ph); if (pph != null && b.ph > pph && !b.over) say('boss.phase', { force: true });
+    const pph = ch('ph', b.ph); if (pph != null && b.ph > pph && !b.over && !b.be.mine) say('boss.phase', { force: true });
     const cr = b.stats ? b.stats.crits : 0, pcr = ch('crits', cr); if (pcr != null && cr > pcr) say('boss.crit', { p: 0.6 }); }
   else if (mode === 'imposter' && d0.imposter) { const im = d0.imposter, me = im.mine && im.mine();
     const pp = ch('phase', im.phase); if (pp !== im.phase) { if (im.phase === 'play' && !M.role && me) { M.role = 1; say(im.amImp() ? 'imposter.imp' : 'imposter.crew', { force: true }); } if (im.phase === 'meeting') say('imposter.meeting', { p: 0.7 }); }
