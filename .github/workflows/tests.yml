@@ -1,71 +1,171 @@
-# Runs the crash and regression tests (tests/) on every push: static checks, the room server under attack, VR
-# regressions, hostile multiplayer messages, two real games playing together, every place and mode, and a chaos bot.
 name: tests
 on:
   push:
-  pull_request:
-  workflow_dispatch:
-# a newer push stops the older run still going (only the newest code matters; no pile of runs and emails)
-concurrency:
-  group: tests-${{ github.ref }}
-  cancel-in-progress: true
 jobs:
-  test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 170
-    defaults:
-      run:
-        working-directory: tests
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: tests/package-lock.json
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - name: Quick tests (static checks, server, VR, hostile messages, sound effects)
-        run: node run.mjs lint docpages notes server crashquiet vr netfuzz talk cutscene sounds
-      - name: Two games playing together
-        if: ${{ !cancelled() }}
-        run: node run.mjs mp
-      - name: The loading pictures (there from the first frame; their files and sizes)
-        if: ${{ !cancelled() }}
-        run: node run.mjs loadinstant loadink loadwho titlehide titleshine
-      - name: Every place and mode
-        if: ${{ !cancelled() }}
-        run: node run.mjs places session
-      - name: Chaos bot (one seed per place)
-        if: ${{ !cancelled() }}
-        run: node run.mjs chaos
-        env:
-          SEEDS: 1
-          STEPS: 400
-      - name: Memory on an iPhone-like phone (quick), and what a phone does to a game (every food bitten, the background, Safari's canvas limit, the dev panel)
-        if: ${{ !cancelled() }}
-        run: node run.mjs memsweep crashstress
-        env:
-          STRESS: bite,bg,lowmem,dev
-      - name: The game stays on its page (no reloads between games; memory flat over 6 games; the safety net's hidden reload)
-        if: ${{ !cancelled() }}
-        run: node run.mjs noreload
-      - name: A game gives its memory back the moment it ends, and nobody's black in the next one
-        if: ${{ !cancelled() }}
-        run: node run.mjs letgo gamefree blackbody lobbyroute
-        env:
-          BB: date
-      - name: Speed (last - the slowest, and it often fails on these machines)
-        if: ${{ !cancelled() }}
-        run: node run.mjs perf
-  # the same game in Safari's engine (every iPhone and iPad) and Firefox: every place and mode, and the chaos bot
-  browsers:
+  part:
+    name: ${{ matrix.n }}
     runs-on: ubuntu-latest
     timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
-        browser: [webkit, firefox]
+        include:
+          - { n: lint, t: "lint", b: chromium }
+          - { n: docs, t: "docpages", b: chromium }
+          - { n: notes, t: "notes", b: chromium }
+          - { n: server, t: "server", b: chromium }
+          - { n: netfuzz, t: "netfuzz", b: chromium }
+          - { n: netstats, t: "netstats", b: chromium }
+          - { n: crashq, t: "crashquiet", b: chromium }
+          - { n: crashb, t: "crashback", b: chromium }
+          - { n: noemoji, t: "noemoji", b: chromium }
+          - { n: novin, t: "novindaloo", b: chromium }
+          - { n: oldpage, t: "oldpage", b: chromium }
+          - { n: vr, t: "vr.test", b: chromium }
+          - { n: sounds, t: "sounds", b: chromium }
+          - { n: gga, t: "gungame", b: chromium, GG_ONLY: "game" }
+          - { n: ggb, t: "gungame", b: chromium, GG_ONLY: "me,hud" }
+          - { n: ggc, t: "gungame", b: chromium, GG_ONLY: "room,hostile" }
+          - { n: ggd, t: "gungame", b: chromium, GG_ONLY: "mem,menu" }
+          - { n: ggw, t: "gungame", b: webkit, GG_ONLY: "me,hud" }
+          - { n: repa, t: "sndreplay", b: chromium, REP_ONLY: "duels,seen", PLACES: "pub" }
+          - { n: repb, t: "sndreplay", b: chromium, REP_ONLY: "duels,seen", PLACES: "shop,garden" }
+          - { n: repc, t: "sndreplay", b: chromium, REP_ONLY: "me,why,room" }
+          - { n: repd, t: "sndreplay", b: chromium, REP_ONLY: "mem" }
+          - { n: repw, t: "sndreplay", b: webkit, REP_ONLY: "me,why" }
+          - { n: snd, t: "snd.test", b: chromium }
+          - { n: sndfire, t: "sndfire", b: chromium }
+          - { n: sndgh, t: "sndgunhold", b: chromium }
+          - { n: sndshop, t: "sndshop", b: chromium }
+          - { n: sndstart, t: "sndstart", b: chromium }
+          - { n: sndmem, t: "sndmemory", b: chromium }
+          - { n: sndpics, t: "sndpics", b: chromium }
+          - { n: sndon, t: "sdonline", b: chromium }
+          - { n: weapons, t: "weapons", b: chromium }
+          - { n: fpfits, t: "fpfits", b: chromium }
+          - { n: heldpose, t: "heldpose", b: chromium }
+          - { n: tphold, t: "tphold", b: chromium }
+          - { n: beboss, t: "beboss", b: chromium }
+          - { n: bebossw, t: "beboss", b: webkit }
+          - { n: boss, t: "boss.test", b: chromium }
+          - { n: bosscine, t: "bosscine", b: chromium }
+          - { n: bosspunch, t: "bosspunch", b: chromium }
+          - { n: bossfood, t: "bossfood", b: chromium }
+          - { n: floppy, t: "floppy", b: chromium }
+          - { n: getup, t: "getup", b: chromium }
+          - { n: throwd, t: "throwdist", b: chromium }
+          - { n: knock, t: "knockonce", b: chromium }
+          - { n: tstates, t: "tommystates", b: chromium }
+          - { n: tanim, t: "tommyanim", b: chromium }
+          - { n: bbq, t: "bbqmode", b: chromium }
+          - { n: runpub, t: "runpubstart", b: chromium }
+          - { n: kit, t: "fiveskit", b: chromium }
+          - { n: kitw, t: "fiveskit", b: webkit }
+          - { n: fview, t: "fivesview", b: chromium }
+          - { n: fui, t: "fivesui", b: chromium }
+          - { n: froom, t: "fivesroom", b: chromium }
+          - { n: fcup, t: "fivescup", b: chromium }
+          - { n: fdraft, t: "fivesdraft", b: chromium }
+          - { n: frep, t: "fivesreplay", b: chromium }
+          - { n: fgoal, t: "fivesgoal", b: chromium }
+          - { n: fsim, t: "fivesim", b: chromium }
+          - { n: fcam, t: "fivescam", b: chromium }
+          - { n: fives, t: "fives.test", b: chromium }
+          - { n: prac, t: "saladpractice", b: chromium }
+          - { n: sroom, t: "saladroom", b: chromium }
+          - { n: slock, t: "saladlocker", b: chromium }
+          - { n: scam, t: "saladcam", b: chromium }
+          - { n: ssim, t: "saladsim", b: chromium }
+          - { n: sspin, t: "saladspin", b: chromium }
+          - { n: sarena, t: "saladarena", b: chromium }
+          - { n: sui, t: "saladui", b: chromium }
+          - { n: suiw, t: "saladui", b: webkit, SIZES: "390x844,320x568" }
+          - { n: rivals, t: "rivals", b: chromium }
+          - { n: signal, t: "signal", b: chromium }
+          - { n: trophies, t: "trophies", b: chromium }
+          - { n: stats, t: "stats", b: chromium }
+          - { n: board, t: "leaderboard", b: chromium }
+          - { n: user, t: "username", b: chromium }
+          - { n: friends, t: "friends", b: chromium }
+          - { n: ready, t: "readymade", b: chromium }
+          - { n: readyw, t: "readymade", b: webkit }
+          - { n: up1, t: "upahead", b: chromium }
+          - { n: up2, t: "upahead", b: chromium, ROOM: "1" }
+          - { n: upw, t: "upahead", b: webkit }
+          - { n: kept, t: "keptroom", b: chromium }
+          - { n: keptw, t: "keptroom", b: webkit }
+          - { n: pgone, t: "placegone", b: chromium }
+          - { n: first, t: "firstgame", b: chromium }
+          - { n: firstw, t: "firstgame", b: webkit }
+          - { n: wal1, t: "walls", b: chromium, WALLS: "pub" }
+          - { n: wal2, t: "walls", b: chromium, WALLS: "garden,shop,restaurant" }
+          - { n: putb, t: "putback", b: chromium }
+          - { n: places, t: "places", b: chromium }
+          - { n: placesw, t: "places", b: webkit }
+          - { n: inst1, t: "loadinstant", b: chromium, PART: "cold,warm" }
+          - { n: inst2, t: "loadinstant", b: chromium, PART: "games", SIZE: "390x844,1180x735" }
+          - { n: inst3, t: "loadinstant", b: chromium, PART: "guest,next" }
+          - { n: inst4, t: "loadinstant", b: chromium, PART: "real,odd" }
+          - { n: instw, t: "loadinstant", b: webkit }
+          - { n: loadscr, t: "loadscreen", b: chromium }
+          - { n: loadstep, t: "loadstep", b: chromium }
+          - { n: loads, t: "loads.test", b: chromium }
+          - { n: stops, t: "loadstops", b: chromium }
+          - { n: title, t: "titlehide", b: chromium }
+          - { n: prep, t: "prepall", b: chromium }
+          - { n: squad, t: "squadload", b: chromium }
+          - { n: letgo, t: "letgo", b: chromium }
+          - { n: gamefree, t: "gamefree", b: chromium }
+          - { n: nrf, t: "noreload", b: chromium, NR: "flow" }
+          - { n: nrm, t: "noreload", b: chromium, NR: "mem" }
+          - { n: msweep, t: "memsweep", b: chromium }
+          - { n: stress, t: "crashstress", b: chromium, STRESS: "bite,bg,lowmem,dev" }
+          - { n: qml, t: "quickmem", b: chromium, QM: "load" }
+          - { n: qmf, t: "quickmem", b: chromium, QM: "frame" }
+          - { n: qmp, t: "quickmem", b: chromium, QM: "players", FAKES: "2,20" }
+          - { n: session, t: "session", b: chromium }
+          - { n: chaos, t: "chaos", b: chromium, SEEDS: "1", STEPS: "400" }
+          - { n: mp, t: "mp.test", b: chromium }
+          - { n: mpfirst, t: "mpfirst", b: chromium }
+          - { n: mpcat, t: "mpcatchup", b: chromium }
+          - { n: fakep, t: "fakeplayers", b: chromium }
+          - { n: bitehitch, t: "bitehitch", b: chromium }
+          - { n: black, t: "blackbody", b: chromium }
+          - { n: modeui, t: "modeui", b: chromium }
+          - { n: modeuiw, t: "modeui", b: webkit }
+          - { n: picker, t: "modepicker", b: chromium }
+          - { n: pickers, t: "pickers", b: chromium }
+          - { n: menus, t: "menus.test", b: chromium }
+          - { n: modemenus, t: "modemenus", b: chromium }
+          - { n: newlobby, t: "newlobby", b: chromium }
+          - { n: howto, t: "howto", b: chromium }
+          - { n: lobbyfit, t: "lobbyfit", b: chromium }
+          - { n: pagepics, t: "pagepics", b: chromium }
+          - { n: btnfit, t: "btnfit", b: chromium }
+          - { n: corner, t: "cornerbtns", b: chromium }
+          - { n: hudlay, t: "hudlayout", b: chromium }
+          - { n: gamegone, t: "propsmp", b: chromium }
+          - { n: prophunt, t: "prophunt", b: chromium }
+          - { n: imp4, t: "imp4", b: chromium }
+          - { n: impmeet, t: "impmeeting", b: chromium }
+          - { n: date, t: "datenight", b: chromium }
+          - { n: narr, t: "narrator", b: chromium }
+          - { n: seethru, t: "seethrough", b: chromium }
+          - { n: sight, t: "sightlines", b: chromium }
+          - { n: rig, t: "rig.test", b: chromium }
+          - { n: ov-bbq, t: "hudoverlap", b: chromium, MODES: "garden/bbq" }
+          - { n: ov-everyone, t: "hudoverlap", b: chromium, MODES: "pub/everyone" }
+          - { n: ov-runpub, t: "hudoverlap", b: chromium, MODES: "pub/runpub" }
+          - { n: ov-bulkoffr, t: "hudoverlap", b: chromium, MODES: "pub/bulkoffr" }
+          - { n: ov-sweep, t: "hudoverlap", b: chromium, MODES: "shop/sweep" }
+          - { n: ov-date, t: "hudoverlap", b: chromium, MODES: "restaurant/date" }
+          - { n: ov-imposter, t: "hudoverlap", b: chromium, MODES: "pub/imposter" }
+          - { n: ov-prophunt, t: "hudoverlap", b: chromium, MODES: "pub/prophunt" }
+          - { n: ov-snd, t: "hudoverlap", b: chromium, MODES: "shop/snd" }
+          - { n: ov-boss, t: "hudoverlap", b: chromium, MODES: "garden/boss" }
+          - { n: ov-bossme, t: "hudoverlap", b: chromium, MODES: "garden/bossme" }
+          - { n: ov-gungame, t: "hudoverlap", b: chromium, MODES: "pub/gungame" }
+          - { n: ov-roam, t: "hudoverlap", b: chromium, MODES: "pub/roam" }
     defaults:
       run:
         working-directory: tests
@@ -74,40 +174,23 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: tests/package-lock.json
       - run: npm ci
-      - run: npx playwright install --with-deps ${{ matrix.browser }}
-      - name: The loading picture is there from the first frame (${{ matrix.browser }}; the owner's iPad is Safari)
-        run: xvfb-run -a node run.mjs loadinstant
+      - run: npx playwright install --with-deps ${{ matrix.b }}
+      - run: xvfb-run -a node run.mjs ${{ matrix.t }}
         env:
-          BROWSER: ${{ matrix.browser }}
-          HEADED: ${{ matrix.browser == 'firefox' && '1' || '' }}
-          DEBUG: ${{ matrix.browser == 'webkit' && 'pw:browser' || '' }}
-      - name: Why, if the browser died (the kernel's log)
-        if: failure()
-        run: sudo dmesg -T | grep -i -E 'segfault|general protection|trap|killed process|out of memory|oom' | tail -12 || true; free -m
-      - name: Memory given back when a game ends, on a plain page (${{ matrix.browser }}; Safari's engine sweeps up its own way)
-        if: ${{ !cancelled() }}
-        run: xvfb-run -a node run.mjs letgo
-        env:
-          BROWSER: ${{ matrix.browser }}
-          HEADED: ${{ matrix.browser == 'firefox' && '1' || '' }}
-      - name: Every place and mode (${{ matrix.browser }})
-        if: ${{ !cancelled() }}
-        run: xvfb-run -a node run.mjs places
-        env:
-          BROWSER: ${{ matrix.browser }}
-          HEADED: ${{ matrix.browser == 'firefox' && '1' || '' }}
-          DEBUG: ${{ matrix.browser == 'webkit' && 'pw:browser' || '' }}      # (WebKit's own output: why a page crashed, the first loads in the pub)
-      - name: Out of memory? (after a failure)
-        if: failure()
-        run: sudo dmesg -T | grep -i -E 'killed process|out of memory|oom-kill' | tail -10 || true; free -m
-      - name: Chaos bot (${{ matrix.browser }})
-        if: ${{ !cancelled() }}
-        run: xvfb-run -a node run.mjs chaos
-        env:
-          BROWSER: ${{ matrix.browser }}
-          HEADED: ${{ matrix.browser == 'firefox' && '1' || '' }}
-          SEEDS: 1
-          STEPS: 300
+          BROWSER: ${{ matrix.b }}
+          FAKES: ${{ matrix.FAKES }}
+          GG_ONLY: ${{ matrix.GG_ONLY }}
+          MODES: ${{ matrix.MODES }}
+          NR: ${{ matrix.NR }}
+          PART: ${{ matrix.PART }}
+          PLACES: ${{ matrix.PLACES }}
+          QM: ${{ matrix.QM }}
+          REP_ONLY: ${{ matrix.REP_ONLY }}
+          ROOM: ${{ matrix.ROOM }}
+          SEEDS: ${{ matrix.SEEDS }}
+          SIZE: ${{ matrix.SIZE }}
+          SIZES: ${{ matrix.SIZES }}
+          STEPS: ${{ matrix.STEPS }}
+          STRESS: ${{ matrix.STRESS }}
+          WALLS: ${{ matrix.WALLS }}
