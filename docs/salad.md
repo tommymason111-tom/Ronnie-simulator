@@ -37,7 +37,7 @@ Cars, a giant football, two goals, and a glass bowl you can drive up the sides o
 | Joe | THE WORM: a long bendy limo that wriggles |
 
 ## The locker (the owner, 2026-12-26: "4 cars per person", "different trails", "10 different balls")
-Three pages, opened from THE GARAGE's YOUR CAR, and from the game's own LOCKER (a person's page → CARS). What's yours and what's picked is on the device (`localStorage rs_salad_locker`; anything odd in it's thrown away). Developer mode has the lot.
+The car that's up stands in a 3D garage (`js/garage3d.js`), here and on THE GARAGE's own page: turned with a finger, zoomed with two; a locked one can be looked at, with what gets it, and isn't put on. Three pages, opened from THE GARAGE's YOUR CAR, and from the game's own LOCKER (a person's page → CARS). What's yours and what's picked is on the device (`localStorage rs_salad_locker`; anything odd in it's thrown away). Developer mode has the lot.
 
 | Who | Finish a match as them | Win 2 as them | Score 5 as them |
 |---|---|---|---|
