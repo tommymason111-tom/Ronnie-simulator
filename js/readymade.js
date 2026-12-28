@@ -34,7 +34,7 @@ export const isReady = (place) => !off() && !!READY_FILES[place];
 export function haveReady(place, later = false) {
   const u = !off() && url(place); if (!u) return null; const had = HAVE.get(place); if (had) { if (!later) had.open(); return had; } for (const p of HAVE.keys()) letReady(p);
   const R = { place, blocks: [], got: 0, w: null, gone: false, later, t0: performance.now(), open() { R.later = false; if (R.w) R.w.postMessage({ open: 1 }); } }; HAVE.set(place, R); let yes, no, opened, shut, here; R.here = new Promise(r => { here = r; }); R.head = new Promise((a, b) => { opened = a; shut = b; }); R.all = new Promise((a, b) => { yes = a; no = b; }); R.all.catch(() => {}); R.head.catch(() => {});
-  const fail = (e) => { if (R.gone) return; console.warn('the saved ' + place + ':', e && e.message || e); R.bad = String(e && e.message || e); R.stop(); shut(e); no(e); here(); }; R.left = here; R.stop = () => { if (R.w) R.w.terminate(); R.w = null; if (R.ab) R.ab.abort(); R.ab = null; };
+  const fail = (e) => { if (R.gone) return; console.warn('the saved ' + place + ':', e && e.message || e); R.bad = String(e && e.message || e); R.stop(); shut(e); no(e); here(); }; R.left = here; R.quit = () => { const e = new Error('let go of'); shut(e); no(e); }; R.stop = () => { if (R.w) R.w.terminate(); R.w = null; if (R.ab) R.ab.abort(); R.ab = null; };
   (async () => {
     const src = URL.createObjectURL(new Blob([`self.CODEC = (${readyCodec})();\n(${reader})();`], { type: 'text/javascript' })); try { R.w = new Worker(src); } finally { setTimeout(() => URL.revokeObjectURL(src), 5000); }
     R.w.onmessage = ({ data: m }) => { if (m.err) fail(m.err); else if (m.head) { R.h = m.head; opened(m.head); } else if (m.done) { R.ms = performance.now() - R.t0; R.w.terminate(); R.w = null; yes(); } else { m.list.forEach((g, i) => { R.blocks[m.from + i] = g; }); } }; R.w.onerror = (e) => fail(e.message || 'its worker stopped'); if (!R.later) R.open();
@@ -44,7 +44,7 @@ export function haveReady(place, later = false) {
   })().catch(fail);
   return R;
 }
-export function letReady(place) { const R = HAVE.get(place); if (!R) return; HAVE.delete(place); R.gone = true; R.stop(); R.left(); R.blocks = []; }
+export function letReady(place) { const R = HAVE.get(place); if (!R) return; HAVE.delete(place); R.gone = true; R.bad = R.bad || 'let go of'; R.stop(); R.left(); R.quit(); R.blocks = []; }      // (whoever's waiting for the rest of it is told: they'd wait for ever)
 
 // a stand-in filled: from here on it's an ordinary shape, as the level would have made it (one that was packed for the chip in the saving is marked so: memory.js packLevel leaves it be)
 function fill(g, s, { a, ix }) {
@@ -56,15 +56,16 @@ function fill(g, s, { a, ix }) {
 export const readyStats = { used: 0, old: [], ms: 0, waited: 0 };
 // (stop(): not wanted any more? Then it gives up, wherever it's got to, and throws UNWANTED)
 export async function putUp(place, build, scene, stop = null) {
-  const R = haveReady(place); if (!R) return null; const no = (why) => { readyStats.old.push(place + ': ' + why); console.warn('the ' + place + ' is built the old way: ' + why); letReady(place); return null; };
+  const R = haveReady(place); if (!R) return null; const B = R.blocks, done = () => { if (HAVE.get(place) === R) letReady(place); }, no = (why) => { readyStats.old.push(place + ': ' + why); console.warn('the ' + place + ' is built the old way: ' + why); done(); return null; };      // (B: somewhere else asked for while this goes up lets go of the file, not of what's already come out of it)
   if (!inAlready(place)) return no('something new isn\'t in');
   let h; try { h = await R.head; } catch (e) { return no(R.bad || 'no file'); } if (h.place !== place || h.file !== READY_FILES[place].file) return no('another version\'s file');
   const t0 = performance.now(), want = new Map(); h.shapes.forEach((s, i) => { s.i = i; s.g = null; s.box = new THREE.Box3(new THREE.Vector3(...s.b.slice(0, 3)), new THREE.Vector3(...s.b.slice(3))); s.sphere = new THREE.Sphere(new THREE.Vector3(...s.c.slice(0, 3)), s.c[3]); want.set(s.n, s); });
   Object.assign(MODE, { n: 0, want, asked: h.asked, a: 0, cells: h.cells, sides: h.sides, s: 0 }); reseed(); MODE.stop = stop; MODE.on = 2; let room = null, why = '';
   try { room = await build(scene); } catch (e) { why = String(e && e.message || e); console.warn(e); } finally { MODE.on = 0; Object.assign(MODE, { stop: null, want: null, asked: null, cells: null, sides: null }); reseed(); }
-  const over = () => { if (stop && stop()) { letReady(place); throw new Error(UNWANTED); } }; over(); if (!why && (MODE.n !== h.n || MODE.a !== h.asked.length || MODE.s !== h.sides.length || h.shapes.some(s => !s.g))) why = `it asked for ${MODE.n} shapes, the file's for ${h.n}`;
+  const over = () => { if (stop && stop()) { done(); throw new Error(UNWANTED); } }; over(); if (!why && (MODE.n !== h.n || MODE.a !== h.asked.length || MODE.s !== h.sides.length || h.shapes.some(s => !s.g))) why = `it asked for ${MODE.n} shapes, the file's for ${h.n}`;
+  if (!why) scene.traverse(o => { if (!why && o.geometry && o.geometry.isStandIn && !want.has(o.geometry.n)) why = 'a thing in it isn\'t in its file (shape ' + o.geometry.n + ')'; });      // (an old shape stood in for a new model that isn't in: it'd be drawn with nothing in it)
   if (why) return no(why);
   readyStats.ms = performance.now() - t0; try { await R.all; } catch (e) { return no(R.bad || 'half a file'); } over(); readyStats.waited = performance.now() - t0 - readyStats.ms;
-  for (const s of h.shapes) { fill(s.g, s, R.blocks[s.i]); R.blocks[s.i] = null; s.g = null; }
-  letReady(place); readyStats.used++; return room;
+  for (const s of h.shapes) { fill(s.g, s, B[s.i]); B[s.i] = null; s.g = null; }
+  done(); readyStats.used++; return room;
 }

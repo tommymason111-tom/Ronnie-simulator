@@ -21,6 +21,9 @@ export function gunReady(id) {
   const k = name(id); let p = asked.get(k); if (p) return p;
   p = gunHere(id) ? Promise.resolve() : here(() => { if (hasWpn(id)) wpnGeos(id, 0); else gunModel(id); }); asked.set(k, p); return p;
 }
+// GUN GAME (js/gungame.js): no shop, so no pictures: every gun's shape in the order they're earned, close up, across the room and far off, and its
+// round. each: once a gun's whole (an iPhone puts the ones it's nowhere near away again)
+export async function gunsInOrder(ids, each) { for (const id of ids) { await gunReady(id); if (hasWpn(id)) { if (!hasGeos(id, 1)) await here(() => wpnGeos(id, 1)); if (!hasGeos(id, 2)) await here(() => wpnGeos(id, 2)); await here(() => wpnRound(id)); } await here(() => gunModel(id)); if (each) each(id); } }
 // (a card's picture, painted a few triangles at a time)
 async function picture(id) {
   if (myCamo(id)) await camoAhead(myCamo(id), id);

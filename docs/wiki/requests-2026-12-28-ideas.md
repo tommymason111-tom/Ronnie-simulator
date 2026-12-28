@@ -12,10 +12,10 @@ The owner: "Name 50 ways to improve the game, group them and send them in a way 
 
 "I want:" then the list; the words after a colon are theirs.
 
-- [ ] 1. Faster first game on 4G: "Aim for 1 second or less"
-- [ ] 2. Ready-made maps
-- [ ] 3. Fewer iPhone crashes
-- [ ] 4. Cooler phone, longer battery
+- [ ] 1. Faster first game on 4G: "Aim for 1 second or less" (much faster after a minute in the lobby, joined in; 1 second not reached: docs/perf has the figures)
+- [x] 2. Ready-made maps
+- [x] 3. Fewer iPhone crashes
+- [x] 4. Cooler phone, longer battery
 - [x] 5. Signal bars next to names
 - [x] 20. Rivalries
 - [ ] 22. Change their clothes: "But give a list of outfits first before making them" (**nothing made until they've picked from the list**)
@@ -24,9 +24,9 @@ The owner: "Name 50 ways to improve the game, group them and send them in a way 
 - [ ] 26. Trolley racing
 - [x] 36. ROCKET LEAGUE practice
 - [x] 38. ROCKET LEAGUE leaderboard: "Yes and save to the specific persons username/account too, do the same for 5 a side too" (built and tested here; the server update itself is asked about when it's ready)
-- [ ] 40. Design your kit
-- [ ] 42. SEARCH & DESTROY: gun game
-- [ ] 43. SEARCH & DESTROY: winning kill replay
+- [x] 40. Design your kit
+- [x] 42. SEARCH & DESTROY: gun game
+- [x] 43. SEARCH & DESTROY: winning kill replay
 - [x] 44. BOSS FIGHT: be the boss
 
 Not ticked: 23. Walk-ins: "Which game are the walk ins for?" (answered; not to be built).

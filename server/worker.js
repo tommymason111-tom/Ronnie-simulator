@@ -90,7 +90,7 @@ export class Room {
     this.state.acceptWebSocket(server);
     this.setAtt(server, { id: pid, name, joined }); this.seen.set(server, Date.now());
     const hostName = (M.saves[M.host] || {}).name || '';
-    this.send(server, { t: 'welcome', id: pid, host: M.host === pid, hostId: M.host, hostName, orig: M.orig, back: !!back, saved: back ? back.d || null : null, max: MAX_PLAYERS, stats: 1, fives: 1, salad: 1,
+    this.send(server, { t: 'welcome', id: pid, host: M.host === pid, hostId: M.host, hostName, orig: M.orig, back: !!back, saved: back ? back.d || null : null, max: MAX_PLAYERS, stats: 1, fives: 1, salad: 1, gungame: 1,
       players: peers.map(([, a]) => ({ id: a.id, name: a.name, host: a.id === M.host, char: (M.saves[a.id] || {}).char || null })) });
     for (const [w] of peers) this.send(w, { t: 'join', id: pid, name, back: !!back });
     return new Response(null, { status: 101, webSocket: client });
@@ -392,6 +392,8 @@ const unBad = (u) => { const l = u.toLowerCase(), n = l.replace(/[_]/g, '').repl
 const frLimit = (F, key, n, per) => { const now = Date.now(); let r = F.rl.get(key); if (!r || now - r.t > per) { r = { t: now, n: 0 }; F.rl.set(key, r); } if (F.rl.size > 50000) F.rl.clear(); return ++r.n <= n; };
 const frDrop = (list, code) => { const i = list.findIndex(x => (x && x.f ? x.f : x) === code); if (i >= 0) list.splice(i, 1); return i >= 0; };
 // an uploaded picture: a data URL of a small webp or jpeg, checked by its first bytes, 20KB at most
+// a 5-A-SIDE kit, as js/fives/teamkit.js packs it: [name, three colours, pattern, badge's shape, badge's picture]. The top of each is a bit more than there are now, so a newer game's fit
+const kitOk = (v) => { if (!Array.isArray(v) || v.length !== 7 || typeof v[0] !== 'string' || !/^[\p{L}\p{N} .,!?'&+/()#:-]{0,16}$/u.test(v[0]) || v.slice(1).some(n => !Number.isInteger(n) || n < 0 || n > 63)) return null; return v.slice(); };
 const picOk = (img) => { if (typeof img !== 'string' || img.length > 28000) return null; const m = img.match(/^data:image\/(webp|jpeg);base64,([A-Za-z0-9+/=]+)$/); if (!m) return null;
   let b; try { b = atob(m[2]); } catch (e) { return null; } if (b.length < 64 || b.length > 20480) return null;
   if (m[1] === 'webp' && !(b.slice(0, 4) === 'RIFF' && b.slice(8, 12) === 'WEBP')) return null; if (m[1] === 'jpeg' && !(b.charCodeAt(0) === 0xFF && b.charCodeAt(1) === 0xD8)) return null; return img; };
@@ -441,7 +443,7 @@ async function friendsApi(room, req) {
     const box = (F.inv.get(code) || []).filter(x => now - x.at < FR_INV_MS && me.fr.includes(x.f)), inv = box.filter(x => !(x.to || (x.to = new Set())).has(kh)).map(({ to, ...x }) => x); for (const x of box) x.to.add(kh); if (box.length) F.inv.set(code, box); else F.inv.delete(code);
     const k8 = kh.slice(0, 8), many = devs.size > 1 || (me.dn || 1) > 1, nt = await Promise.all(me.nt.filter(x => !(x.g || []).includes(k8)).map(async (x) => { const r = await get(x.f); return r ? { k: x.k, at: x.at, ...pub(x.f, r) } : null; }));
     if (me.nt.length) { const n0 = JSON.stringify(me.nt); me.nt = many ? me.nt.filter(x => now - x.at < 3 * 86400000).map(x => ((x.g || []).includes(k8) ? x : { ...x, g: [...(x.g || []), k8].slice(-12) })) : []; if (JSON.stringify(me.nt) !== n0) dirty = true; }
-    return ok({ now, rec: 3, in: 1, me: { u: me.u, uAt: me.uAt || 0, pic: face(me), c: me.c, next: me.uAt ? Math.max(me.uAt, joined) + UN_EVERY_MS : 0 }, friends, inq: await list(me.inq.map(x => x.f)), out: await list(me.out), bl: await list(me.bl), inv, nt: nt.filter(Boolean) });
+    return ok({ now, rec: 4, kit: 1, in: 1, me: { u: me.u, uAt: me.uAt || 0, pic: face(me), c: me.c, next: me.uAt ? Math.max(me.uAt, joined) + UN_EVERY_MS : 0 }, friends, inq: await list(me.inq.map(x => x.f)), out: await list(me.out), bl: await list(me.bl), inv, nt: nt.filter(Boolean) });
   }
   if (b.a === 'check' || b.a === 'name') {
     const u = str(b.u).trim(), nk = typeof b.nk === 'string' && /^[a-z0-9]{20,40}$/.test(b.nk) && b.nk !== b.k ? b.nk : ''; if (!UN_RE.test(u)) return json({ error: '3 to 16 letters, numbers or _' }, 400);
@@ -469,6 +471,11 @@ async function friendsApi(room, req) {
     const found = []; for (const c of hits) { const r = await get(c); if (!r || c === code || (r.bl || []).includes(code)) continue; found.push(pub(c, r)); }
     return ok({ found });
   }
+  // the 5-A-SIDE kit, with the username (js/fives/teamkit.js sync): what this phone has and when it was changed; the newest anybody's phone has said is the one that's kept, and it's sent back
+  if (b.a === 'kit') {
+    if (!frLimit(F, 'kit:' + code, 60, 3600000)) return json({ error: 'slow down' }, 429);
+    if (b.kit !== undefined) { const v = kitOk(b.kit), at = Math.min(Number.isSafeInteger(b.at) && b.at > 0 ? b.at : 1, now); if (!v) return json({ error: 'bad' }, 400); if (at > (me.kitAt || 0)) { me.kit = v; me.kitAt = at; dirty = true; } }
+    return ok(me.kit ? { kit: me.kit, at: me.kitAt } : {}); }
   if (b.a === 'face') { const f = str(b.f); if (!FACES.includes(f)) return json({ error: 'bad' }, 400); if (me.pic && me.pic.startsWith('up:')) await st.delete('p:' + code); me.pic = 'ink:' + f; dirty = true; return ok({ pic: me.pic }); }
   if (b.a === 'setpic') {
     const img = picOk(b.img); if (!img) return json({ error: 'that picture is too big or not an image' }, 400);
@@ -565,13 +572,14 @@ async function friendsApi(room, req) {
 // (5-A-SIDE and ROCKET LEAGUE: their own matches as well, OWN below.) Nothing else: no streaks, no rewards (the owner)
 // (what one game can add to each number, at most; imp: they were the imposter; e: a ranked eat-off's score. salad is ROCKET LEAGUE: dm write-offs, pt points in that match, of which the best is kept)
 const STAT_CAP = { snd: { k: 80, d: 30, hs: 80, as: 80, pl: 20, df: 20, mvp: 20 }, imposter: { imp: 1, ik: 19, jobs: 40 }, prophunt: { f: 60, sv: 12 }, boss: { dmg: 12000 }, fives: { gl: 30, as: 30, mg: 40, sv: 60, mvp: 1 },
-  salad: { gl: 30, as: 30, sv: 40, dm: 40, mvp: 1, pt: 3000 },
+  gungame: { k: 150, d: 150, hs: 150, bt: 60 }, salad: { gl: 30, as: 30, sv: 40, dm: 40, mvp: 1, pt: 3000 },
   eatoff: { e: 6000 }, squad: {}, runpub: {}, bbq: {}, sweep: {}, date: {} };
 const STAT_ROOM_MS = 45000, STAT_GAP_MS = 45000, STAT_DAY = 60;
 const sOf = (m, mode, k) => (m && m[mode] && m[mode][k]) || 0;
 // the boards: each a number worked out from someone's stats
 const STAT_BOARDS = { wins: (m) => Object.values(m || {}).reduce((s, x) => s + ((x && x.w) || 0), 0),
   sd_w: (m) => sOf(m, 'snd', 'w'), sd_k: (m) => sOf(m, 'snd', 'k'), sd_hs: (m) => sOf(m, 'snd', 'hs'), sd_pl: (m) => sOf(m, 'snd', 'pl'), sd_df: (m) => sOf(m, 'snd', 'df'),
+  gg_w: (m) => sOf(m, 'gungame', 'w'), gg_k: (m) => sOf(m, 'gungame', 'k'), gg_bt: (m) => sOf(m, 'gungame', 'bt'),
   im_cw: (m) => sOf(m, 'imposter', 'cw'), im_iw: (m) => sOf(m, 'imposter', 'iw'), ph_w: (m) => sOf(m, 'prophunt', 'w'), ph_f: (m) => sOf(m, 'prophunt', 'f'),
   boss_w: (m) => sOf(m, 'boss', 'w'), boss_dmg: (m) => sOf(m, 'boss', 'dmg'), eo_w: (m) => sOf(m, 'eatoff', 'w'),
   fv_w: (m) => sOf(m, 'fives', 'w'), fv_gl: (m) => sOf(m, 'fives', 'gl'), fv_mg: (m) => sOf(m, 'fives', 'mg'),
@@ -645,7 +653,7 @@ async function statsIn(room, req) {
 const REC = { bites: [1e6, 8000], combo: [500], size: [10], veg: [1e5, 600], drinks: [2e5, 1500], tvs: [2e4, 200], tommy: [1e5, 900], walk: [5e7, 40000], squad: [1e5, 40], runpub: [1e5, 30], served: [5e5, 900], carded: [5e4, 200],
   fights: [5e4, 200], night: [5000], sneak: [1e5, 1200], raid: [1e5, 900], busted: [1e4, 120], ko: [5e4, 60], trolley: [200000], score: [6000], eatw: [1e5, 40], impw: [1e5, 30], impi: [1e5, 30], jobs: [1e5, 240],
   hid: [5e4, 100], finds: [1e5, 240], phw: [1e5, 30], bossw: [1e5, 40], pl: [5e4, 90], df: [5e4, 90],
-  fvp: [1e5, 30], fvw: [1e5, 30], fvg: [1e5, 300], fva: [1e5, 240], fvm: [1e5, 300], fvs: [1e5, 360], plat: [1, 0],      // (5-A-SIDE: matches, wins, goals, assists, megs, saves; plat 1: they've had the platinum. A heartbeat's `rec: 2` says these are taken)
+  fvp: [1e5, 30], fvw: [1e5, 30], fvg: [1e5, 300], fva: [1e5, 240], fvm: [1e5, 300], fvs: [1e5, 360], ggp: [1e5, 30], ggw: [1e5, 30], ggs: [1e6, 900], ggb: [1e5, 240], plat: [1, 0],      // (5-A-SIDE: matches, wins, goals, assists, megs, saves; plat 1: they've had the platinum. GUN GAME: games, wins, guns earned, batted, from `rec: 4`. A heartbeat's `rec: 2` says these are taken)
   sbp: [1e5, 30], sbw: [1e5, 30], sbg: [1e5, 300], sba: [1e5, 240], sbs: [1e5, 300], sbd: [1e5, 240], sbv: [1e5, 30], sbb: [3000], sbq: [7] };      // (ROCKET LEAGUE, `rec: 3`: matches, wins, goals, assists, saves, write-offs, driver of the match; the most points in one; practice's golds)
 const REC_GUNS = ['ketchup', 'brown', 'mustard', 'cheese', 'beans', 'monstor', 'baguette', 'sausage', 'gravy', 'scotch', 'rpg', 'flamer', 'xbow'];
 // (a gun's: kills, headshots, lives with two or more, rounds won with a kill from it, bombs planted or defused with it out, most kills in one life)

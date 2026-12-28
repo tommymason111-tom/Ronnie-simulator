@@ -55,7 +55,7 @@ const CHEER = { ronnie: 'drum', tommy: 'ball', chloe: 'ears', lewis: 'siu', harr
 
 export const ON = { party: true, crowd: true, held: true };      // (what's finished: each goes on as it's been looked at)
 
-export function makeView({ scene, camera, renderer, people, crowd = [], ref = null, prize = null, place = null, cols = ['#ffa133', '#5cc8ff'] }) {
+export function makeView({ scene, camera, renderer, people, crowd = [], ref = null, prize = null, place = null, cols = ['#ffa133', '#5cc8ff'], kits = undefined, names = null }) {
   const root = new THREE.Group(); root.name = 'fives'; scene.add(root); const mine = [];      // (mine: everything to let go of)
   const keep = (o) => { mine.push(o); return o; }, mesh = (g, m, o = 0) => { const x = new THREE.Mesh(keep(g), keep(m)); x.frustumCulled = false; x.renderOrder = o; root.add(x); return x; };
   const bodies = people.map((p, i) => (p ? new Body(p, i) : null)), ids = people.map(p => (p ? whoIs(p) : '')); people = [...people]; const fxWas = people.map(p => (p && p.c.fx ? p.c.fx.visible : null));
@@ -63,8 +63,8 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
 
   const seen = people.map(p => (p ? p.c.rag.group.visible : true)); let on = false, gone = false, warming = null; const show = (v) => { on = v; root.visible = v; people.forEach((p, i) => { if (p) p.c.rag.group.visible = v && seen[i] !== false; }); }; show(false);      // (made early, while the last match is still up: nothing of it's seen till it's the one being played)
 
-  // ---- bibs, and a lighter body each for across the pitch (js/fives/kit.js)
-  const kit = new Kit(), all = [...bodies], dress = all.map(() => null), lods = people.map(p => (p ? fetchLod(whoIs(p)) : null)), NEAR = 6.2;
+  // ---- shirts, and a lighter body each for across the pitch (js/fives/kit.js). kits, names: what they're wearing, changed at any time by kitted()
+  const kit = new Kit(kits, names), all = [...bodies], dress = all.map(() => null), lods = people.map(p => (p ? fetchLod(whoIs(p)) : null)), NEAR = 6.2;
   const wear = (i, lod) => { const b = all[i]; if (!b || dress[i] || !b.ready || gone) return; dress[i] = kit.dress(b.r, lod, i > 4 ? 1 : 0, i % 5); };
   lods.forEach((l, i) => l && l.then(d => { lods[i] = d; if (on) wear(i, d); }));      // (not waited for by anything: whoever starts without theirs gets it when it comes)
 
@@ -250,6 +250,7 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
   const api = {
     camera: true, crowd: fans, stats: st, bodies, root, ball: B, cam,
     get replaying() { return !!rp; }, skipReplay() { if (rp) endBack(); },
+    kitted(kits, names) { kit.look(kits, names); }, get kit() { return kit; },
     // the last goal again: -> how many seconds it takes (0: nothing worth showing). Keep calling update; view.replaying goes false when it's over
     replay(o = {}) { const cuts = on && !rp ? tape.cuts() : null; if (!cuts) return 0; if (o.cuts) cuts.length = min(cuts.length, o.cuts); const by = tape.by >= 0 ? tape.by : 0, e = B.z > 0 ? 1 : -1; rp = { cuts, i: 0, t: cuts[0].from, cut: true, at: { slot: by, x: 0, z: 0, gx: clamp(B.x, -GW, GW), gz: e, side: 1 } }; rewind(); return lasts(cuts); },
     headY(slot) { const b = bodies[slot]; return b && b.ready && !b.first ? b.headY : 1.75; },

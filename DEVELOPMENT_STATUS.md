@@ -2,21 +2,21 @@
 
 Where things are NOW, kept short by the chief-of-staff session (agents report to it, they don't edit this). What came before: `docs/wiki/status-to-2026-12-27.md`. The owner's calls: `docs/wiki/decisions.md`. Finding code: `docs/modes/README.md`.
 
-**Last updated:** 2026-12-28. **Live:** 2.31.536, commit `b9eb221c1`, on `claude/ronnie-webxr-quest-x7q4x5` (always check with `git ls-remote`: the local copy of that branch's name is stale). The game: https://tommymason111-tom.github.io/Ronnie-simulator/ . Release branch: `claude/salad`. Game server: last updated 2026-12-24.
+**Last updated:** 2026-12-28. **Live:** 2.31.537 (before it: 2.31.536, `b9eb221c1`), on `claude/ronnie-webxr-quest-x7q4x5` (always check with `git ls-remote`: the local copy of that branch's name is stale). The game: https://tommymason111-tom.github.io/Ronnie-simulator/ . Release branch: `claude/salad`. Game server: last updated 2026-12-24.
 
 ## Being built (picked by the owner on 28 December, word for word in `docs/wiki/requests-2026-12-28-ideas.md`)
 | What | Branch | State |
 |---|---|---|
-| First game in 1 second or less on 4G, ready-made maps, fewer iPhone crashes, cooler phone | `claude/smooth2` | being built |
+| Faster first game, ready-made maps, fewer iPhone crashes, cooler phone | `claude/salad` | built and joined in; simulated: pub after 95 s in the lobby 46 s to 6–8 s, PLAY at once 60 s to 52–55 s. **1 second not reached** (about 25 MB has to arrive first) |
 | ROCKET LEAGUE practice; its leaderboard and trophies, and both football games saved to usernames | `claude/salad` | built and joined in; the server's half is up (2026-12-28, 05:16 UTC) |
 | Signal bars by names; rivalries | `claude/salad` | built; their counting still to be checked in real games of Prop Hunt, Imposter, 5-a-side, ROCKET LEAGUE and the eat-off |
 | BOSS FIGHT: be the boss | `claude/salad` | built and joined in |
 | Floppy falls | `claude/salad` | built and joined in; the shop and restaurant not run, nor two real phones |
-| Design your kit | `claude/kit` | being built |
-| SEARCH & DESTROY: winning kill replay, gun game | `claude/snd-gungame` | being built |
+| Design your kit | `claude/salad` | built and joined in; Kept with the username: the server's half is up (2026-12-28, 10:55 UTC) |
+| SEARCH & DESTROY: winning kill replay, gun game | `claude/salad` | built and joined in. GUN GAME's boards need a server update (written, **not deployed, ask first**): its numbers stay on each phone till then |
 | Update notes in a file of their own (98 KB less before the menu), these short pages, the release scripts | `claude/salad` | done, goes out with the next update |
 
-**Next:** trolley racing (the biggest), when a slot is free. Splitting `js/main.js` (346 KB) waits till the first three branches are in, as two of them change it.
+Trolley racing: `claude/trolleys`, being built (the last of the picks but the outfits). Splitting `js/main.js` (346 KB) waits till the running branches are in.
 
 ## Waiting on the owner
 - Outfits: which ones from https://claude.ai/artifact/L99dM3RdnL1hnjqoqW9omV (they say "outfits done"). Make none before that.

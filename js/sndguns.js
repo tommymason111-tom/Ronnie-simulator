@@ -14,7 +14,7 @@ import { track } from './awards.js';
 import { SQUAD } from './squad.js';
 import { GUN, GUNS, FREE_GUN, falloff, newGun, gunModel, handGeos, gunHere, beanShellGeo, pliersGeo, bombGeo, flashGeo, flashTexture, projGeo, blastKind } from './sndkit.js';
 import { vcLambert, vcPhong } from './geo.js';
-import { poseGun } from './weapons/anim.js';
+import { poseGun, swingAt } from './weapons/anim.js';
 import { flashSize, wpnRound } from './weapons/asset.js';
 import { gunReady, firstGuns } from './gunsahead.js';
 import { myCamo, wearCamo, gunsGone } from './camos.js';
@@ -51,6 +51,7 @@ const GRIP_R_O = { abs: [0, 0, 0], m1: ['+y', 'w'], m2: ['+x', '-n'], spread: [0
 // grip's front to its left side (grasp), the first finger hooked into the guard (pull), the thumb laid forward along
 // the gun's right side above the grip (top, tp: wrapped, it went looking behind the gun, over the stock or the slide)
 const GRIP_R2_O = { abs: [0, -0.022, 0], m1: ['+y', 'w'], m2: ['+x', '-n'], spread: [-6, 0, 1, 2], tilt: 0, dig: ['top', 'pull', 'grasp', 'grasp', 'grasp'], tp: [0.017, 0.045, -0.03], fixed: true }, GRIP_R2 = defineGrip('fp_sd_R2', 'trigger', GRIP_R2_O);
+const GRIP_BAT_O = { abs: [0, 0.004, 0], m1: ['+y', 'w'], m2: ['+x', '-n'], spread: [0, 0, 1, 2], dig: ['wrap', 'close', 'close', 'close', 'close'], tilt: 12 };
 const UNDER_ROLL = 20;      // (degrees)
 // (the fingers drawn together up the gun's far side (2.31.445): as the scan has them they fan out, a finger's width between
 // their tips, and the hand read as a cradle under the gun, not closed on it)
@@ -66,6 +67,8 @@ function fpGrips(id, under = false, back = 0, tp = false) {
   const surf = (F, noMag) => () => { const w = new THREE.Group(), g = newGun(id), pm = noMag && g.userData.parts && g.userData.parts.mag; if (pm) pm.removeFromParent();
     F.clone().invert().decompose(g.position, g.quaternion, g.scale); w.add(g); w.updateMatrixWorld(true); return w; };
   const fR = frame(N.grip_R, new THREE.Vector3(0, -0.035, 0.008)), oR = under ? GRIP_R2_O : GRIP_R_O;
+  // (GUN GAME's bat: a fist round its handle, the thumb over the fingers. Held as a pistol's grip is, the first finger was hooked on a trigger that isn't there)
+  if (GUN[id] && GUN[id].hand) return (FPG[fk] = { R: makeGrip('sd:' + fk + ':R', defineGrip('fp_sd_bat' + (tw && tw.R ? '_' + fk : ''), 'wrap', { ...GRIP_BAT_O, ...(tw && tw.R) }), surf(fR), fR), L: null, long: false, one: true });
   const R = makeGrip('sd:' + fk + ':R', tw && tw.R ? defineGrip('fp_sd_R_' + fk, 'trigger', { ...oR, ...tw.R }) : under ? GRIP_R2 : GRIP_R, surf(fR), fR);
   let L = null;
   if (long) { const fL = frame(nL, M.fore), v = kind === 'vgrip', near = v && fR.elements[14] - fL.elements[14] < 0.18; if (back && !v) fL.elements[14] += back;
@@ -252,7 +255,7 @@ export const GUNSYS = {
   burstTick() { const G = this.curG(); while (this.my.burst > 0 && this.clock >= this.my.nextShot) { if (!this.shootOnce(this.my.bsx, this.my.bsy)) { this.my.burst = 0; break; } if (--this.my.burst <= 0) this.my.burstT = this.clock + (G.burstGap || 0.3); } },
   // one shot (every pellet): out of the gun, down the line, into whoever's there
   shootOnce(sx, sy) {
-    const G = this.curG(), t = this.clock; if (t < this.my.nextShot) return false;
+    const G = this.curG(), t = this.clock; if (t < this.my.nextShot) return false; if (G.hand) return this.swing();      // (GUN GAME's bat: js/gungame.js)
     if (G.spin && this.my.spin < G.spin) return false;      // (the gatling winds up first)
     if (this.my.mag <= 0) { if (!this.clickT || t - this.clickT > 0.35) { this.clickT = t; sfx(`sd_dry_${G.id}`, null, 0.9); this.pop('*CLICK* RELOAD!', '#ff5252'); } if (this.my.reserve > 0) this.doReload(true); return false; }
     const ray = this.aimRay(sx, sy); if (!ray) return false;
@@ -272,7 +275,7 @@ export const GUNSYS = {
       if (n < 4 || G.pellets < 2) for (const [q, nn] of tr.holes) this.impact(q, nn, G); }
     // what everyone sees: the tracer(s), the flash, the bang; your own gun kicks and spits out an empty
     for (let i = 0; i < Math.min(ends.length, 5); i++) this.tracer(from, ends[i], G, true);
-    this.flash(from, G, ray.direction, true); this.vmFlash(); this.shotSnd(G); this.kick[this.me] = 1; this.recoil(G); track('sdShots');
+    this.flash(from, G, ray.direction, true); this.vmFlash(); this.shotSnd(G); this.kick[this.me] = 1; this.recoil(G); track('sdShots'); this.rep.note({ k: 'shot', by: this.me, a: from, b: ends[0].clone(), g: G.i, n: Math.min(5, ends.length) });
     if (!G.cycle && G.rtype !== 'cyl' && G.rtype !== 'shell') this.ejectCasing(G);
     this.my.bloom = Math.min(G.bloomMax || 0, this.my.bloom + (G.bloom || 0)) || this.my.bloom; this.my.shotN++; this.my.lastShot = t;
     for (const h of P.hands || []) if (h.handedness === 'right') h.pulse && h.pulse(G.pellets > 1 || G.dmg > 50 ? 1 : 0.45, 50);
@@ -294,7 +297,7 @@ export const GUNSYS = {
     else { const hits = new Map(), glass = new Set(); let mates = 0;
       for (let n = 0; n < 3; n++) { const d = jit(ray.direction, spread), tr = this.trace(ray.origin, d, G.range, G); if (tr.glass >= 0) glass.add(tr.glass);
         if (tr.hit && tr.hit.mate) mates++; else if (tr.hit) { const e = hits.get(tr.hit.id) || { d: 0, z: tr.hit.z, p: tr.hit.point }; e.d += G.dmg / 3 * falloff(G, tr.hit.t) * (tr.hit.z === 1 ? G.hs : 1); hits.set(tr.hit.id, e); } }
-      this.spray(from, ray.direction, G); if (t > (this.flameSndT || 0)) { this.flameSndT = t + 0.2; sfx(G.sfx, null, 0.7); this.net.send({ t: 'sdShot', a: [r2(from.x), r2(from.y), r2(from.z)], b: [r2(from.x + ray.direction.x * G.range), r2(from.y + ray.direction.y * G.range), r2(from.z + ray.direction.z * G.range)], g: G.i, n: 1 }); }
+      this.spray(from, ray.direction, G); this.rep.note({ k: 'shot', by: this.me, a: from, b: from.clone().addScaledVector(ray.direction, G.range), g: G.i, n: 1 }); if (t > (this.flameSndT || 0)) { this.flameSndT = t + 0.2; sfx(G.sfx, null, 0.7); this.net.send({ t: 'sdShot', a: [r2(from.x), r2(from.y), r2(from.z)], b: [r2(from.x + ray.direction.x * G.range), r2(from.y + ray.direction.y * G.range), r2(from.z + ray.direction.z * G.range)], g: G.i, n: 1 }); }
       if (hits.size) this.hitMarker && this.hitMarker(false, false, true);
       for (const [id, e] of hits) this.ask('sdHit', { v: id, d: Math.max(1, Math.round(e.d)), hs: e.z === 1 ? 1 : 0, z: e.z, g: G.id, p: [r2(e.p.x), r2(e.p.y), r2(e.p.z)] });
       for (const i of glass) this.ask('sdGlass', { i }); if (mates && t > (this.mateT || 0)) { this.mateT = t + 1.2; this.pop('\uE05B THAT\'S YOUR TEAM-MATE!', '#4fc3ff'); } }
@@ -307,7 +310,7 @@ export const GUNSYS = {
   addProj(G, at, v, owner) {
     const kind = G.proj.bolt ? 'bolt' : G.proj.rocket ? 'rocket' : 'egg', m = projMesh(G, kind); m.position.copy(at); m.frustumCulled = false; this.grp.add(m);
     (this.projs || (this.projs = [])).push({ G, p: at.clone(), v: v.clone(), owner, m, t: 0, kind, along: kind !== 'egg' || m.userData.round });
-    this.noteProj(owner, G, at, v);      // (the host: to check a guest's word on where it went off against, sndblast.js)
+    this.rep.note({ k: 'proj', by: owner, a: at.clone(), vel: v.clone(), g: G.i }); this.noteProj(owner, G, at, v);      // (the host: to check a guest's word on where it went off against, sndblast.js)
   },
   projTick(dt) {
     if (!this.projs || !this.projs.length) { this.stuckTick(dt); return; }
@@ -319,11 +322,15 @@ export const GUNSYS = {
         const fl = this.floor(pr.p.x, pr.p.z); if (!at && pr.p.y < fl + 0.03) { at = new THREE.Vector3(pr.p.x, fl + 0.03, pr.p.z); n = new THREE.Vector3(0, 1, 0); }
         if (at) { done = true; if (mine && tr.glass >= 0) this.ask('sdGlass', { i: tr.glass }); this.projHit(pr, at, n, tr.hit); } }
       if (done) { this.grp.remove(pr.m); continue; }
+      this.projDraw(pr, L, dt); keep.push(pr); }
+    this.projs = keep; this.stuckTick(dt);
+  },
+  // (drawn where it's got to; L: how far it's come this frame)
+  projDraw(pr, L, dt) {
       if (pr.kind === 'rocket') { const RL = pr.m.geometry.userData.len || 0, sp = Math.max(1, pr.v.length()); pr.sm = (pr.sm || 0) + L;      // (its smoke trail, a puff every half metre it flies, and sparks, out of its nozzle)
         while (pr.sm > 0.5) { pr.sm -= 0.5; this.puff(_v.copy(pr.p).addScaledVector(pr.v, -(RL + pr.sm) / sp), { c: 0xdad6cf, a: 0.42, s0: 0.09, s1: 0.55 + Math.random() * 0.2, life: 1 + Math.random() * 0.35, v: new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(0.35), up: 0.12, drag: 1.4 }); }
         if (Math.random() < dt * 25) this.burst(_v.copy(pr.p).addScaledVector(pr.v, -RL / sp), [0xffa030, 0xffd080], 1, 0.6); }
-      pr.m.position.copy(pr.p); if (pr.along) pr.m.lookAt(_v.copy(pr.p).sub(pr.v)); else pr.m.rotation.set(pr.t * 9, pr.t * 5, 0); keep.push(pr); }
-    this.projs = keep; this.stuckTick(dt);
+      pr.m.position.copy(pr.p); if (pr.along) pr.m.lookAt(_v.copy(pr.p).sub(pr.v)); else pr.m.rotation.set(pr.t * 9, pr.t * 5, 0);
   },
   // where it ends up: a grenade or a rocket goes off (everyone near it, if nothing solid's between, is hurt: the nearer,
   // the more; right by it, a kill); a bolt sticks where it lands, or in whoever it hit
@@ -475,7 +482,7 @@ export const GUNSYS = {
   gunsDraw(dt, me, xr) {
     const P = this.g.player, t = this.clock, alive = !!(me && me.alive && this.inRound()), G = this.curG(), my = this.my;
     const scoped = G.scope && my.adsK > 0.85, acting = !!my.act;
-    const flatOn = alive && !xr && P.flatMode && !!P.camera && !this.pickOpen;
+    const film = this.rep.on, flatOn = alive && !xr && P.flatMode && !!P.camera && !this.pickOpen && !film;
     if (flatOn && (!this.vm || this.vm.userData.gun !== my.gun || this.vm.userData.team !== (me && me.team))) this.buildVM(me);
     if (this.vm) { this.vm.visible = flatOn && !(my.proneK > 0.3); if (flatOn) this.poseVM(dt, G, scoped, acting); }      // (hidden while you're lying at the laptop)
     this.vGun = this.vm ? this.vm.userData.g : null; if (this.vGun) this.vGun.visible = flatOn && !scoped && !acting;
@@ -488,7 +495,7 @@ export const GUNSYS = {
     if (vrOn && (!this.vrGun || this.vrGun.userData.gun !== my.gun)) { if (this.vrGun && this.vrGun.parent) this.vrGun.parent.remove(this.vrGun); this.vrGun = newGun(my.gun, myCamo(my.gun)); this.vrGun.userData.fp = true; this.vrGun.add(this.mkFlash()); }
     if (this.vrGun) { if (vrOn && this.vrGun.parent !== h.ctrl) h.ctrl.add(this.vrGun); if (!vrOn && this.vrGun.parent) this.vrGun.parent.remove(this.vrGun); this.vrGun.visible = vrOn;
       if (vrOn) this.poseVR(dt, G, h); }
-    this.othersGuns(dt);
+    this.othersGuns(film ? dt * this.rep.k : dt, film);
   },
   // your hands and the gun: built for this gun, your skin and your team's sleeves
   buildVM(me) {
@@ -509,7 +516,7 @@ export const GUNSYS = {
     const fl = this.mkFlash(); g.add(fl);
     // (planting and defusing: the bomb, or the pliers, in your hands instead)
     if (!pliers) pliers = pliersGeo();
-    const actG = new THREE.Group(), bomb = itemMesh('bomb', 0), pl = new THREE.Mesh(pliers, vcPhong), aH = new THREE.Mesh(hg.r, vcLambert); aH.userData.fpSkip = true; actG.add(bomb); actG.add(pl); actG.add(aH); actG.visible = false;
+    const actG = new THREE.Group(), bomb = this.gg ? new THREE.Group() : itemMesh('bomb', 0), pl = new THREE.Mesh(pliers, vcPhong), aH = new THREE.Mesh(hg.r, vcLambert); aH.userData.fpSkip = true; actG.add(bomb); actG.add(pl); actG.add(aH); actG.visible = false;
     { const wf = this.bombMesh && this.bombMesh.children.find(o => o.isMesh && this.face && o.material.map === this.face.tex); if (wf) { const fm = new THREE.Mesh(wf.geometry, wf.material); fm.position.set(BOMB_PTS.face[0], BOMB_PTS.face[1], BOMB_PTS.face[2] + 0.002); bomb.add(fm); } }      // (its screen: the seconds' picture, the same as the world's)
     vm.add(g); vm.add(actG); vm.traverse(o => { o.frustumCulled = false; o.renderOrder = 5; });
     // (your own character's arms and hands hold it instead: fparms.js. The gun's drawn through their lens, at its real size)
@@ -523,14 +530,16 @@ export const GUNSYS = {
   fpReady() { const q = fpGrips(this.my.gun, fpArms.under), ok = fpArms.fitted('R', q.R) && (!q.L || fpArms.fitted('L', q.L)); if (!ok) fpArms.prefit([{ S: 'R', grip: q.R }, q.L && { S: 'L', grip: q.L }], true); return ok; },
   // every gun's grips fitted in the background once your arms are built (yours first): never a stutter picking one up. A gun
   // at a time, each once it's been made (js/gunsahead.js), with a breath in between: all thirteen were built here in one go, as PLAY was tapped
-  fpPrefit() { if (FP_OFF) return; fpArms.hush = () => !this.disposed && this.phase === 'live';      // (none worked out in the middle of a round: js/fparms.js pump)
-    fpArms.prefit([{ S: 'L', grip: bombGrip() }]);
+  // (every hold it'll ask for: THE BOMB's, every gun's: the files the game comes with are made from this, tools/hands/fpfits.mjs)
+  fpHolds(ids = GUNS.map(g => g.id)) { const L = this.gg ? [] : [{ S: 'L', grip: bombGrip() }]; for (const id of ids) { const q = fpGrips(id, fpArms.under); L.push({ S: 'R', grip: q.R }); if (q.L) L.push({ S: 'L', grip: q.L }); } return L; },
+  fpPrefit(ids = [this.my.gun, ...firstGuns(), ...GUNS.map(g => g.id)]) { if (FP_OFF) return; fpArms.hush = () => !this.disposed && this.phase === 'live';      // (none worked out in the middle of a round: js/fparms.js pump)
+    if (!this.gg) fpArms.prefit([{ S: 'L', grip: bombGrip() }]);
     // (and every gun's shaders through the arms' lens, the real guns' as well as the food ones: switching is never a stutter)
     const bx = new THREE.BoxGeometry(0.01, 0.01, 0.01); bx.setAttribute('color', new THREE.Float32BufferAttribute(new Array(bx.attributes.position.count * 3).fill(1), 3)); fpArms.warmFor(new THREE.Mesh(bx, wpnMaterial()));
     if (this.vm) fpArms.warmFor(this.vm);
     // (and THE BOMB's screen, as it's drawn in your hands planting it: its seconds' picture through the arms' lens)
     const wf = this.bombMesh && this.face && this.bombMesh.children.find(o => o.isMesh && o.material.map === this.face.tex); if (wf) fpArms.warmFor(wf);
-    (async () => { for (const id of [...new Set([this.my.gun, ...firstGuns(), ...GUNS.map(g => g.id)])]) { await gunReady(id); await new Promise(r => setTimeout(r, 30)); if (this.disposed) return; const q = fpGrips(id, fpArms.under); fpArms.prefit([{ S: 'R', grip: q.R }, q.L && { S: 'L', grip: q.L }]); fpArms.warmFor(newGun(id)); } })().catch((e) => console.warn('snd arms', e)); },
+    (async () => { for (const id of new Set(ids)) { await gunReady(id); await new Promise(r => setTimeout(r, 30)); if (this.disposed) return; const q = fpGrips(id, fpArms.under); fpArms.prefit([{ S: 'R', grip: q.R }, q.L && { S: 'L', grip: q.L }]); fpArms.warmFor(newGun(id)); } })().catch((e) => console.warn('snd arms', e)); },
   // someone's camo on the gun they've just got out (said with it: sdGun c), on the one in their hands if it's there already
   gunCamo(id, g, c) { const f = this.F.get(id); if (!f) return; (f.camo || (f.camo = {}))[g] = c; const gm = this.rGuns && this.rGuns.get(id); if (gm && gm.userData.gun === g) wearCamo(gm, c); },
   // your own arms take over the view model once they're built (fparms.js): the gun's drawn through their lens
@@ -605,6 +614,8 @@ export const GUNSYS = {
     // (a round that goes in out of your other hand's reach (a launcher's rocket, into its muzzle): the gun's brought back
     // off your shoulder and turned towards that hand while it's loaded, as far as it needs. Worked out as the reload
     // starts, from where the gun is then)
+    // (GUN GAME's bat: the swing, your arm going with it)
+    if (my.sw) { const W = swingAt(clamp((t - my.sw.t0) / my.sw.T, 0, 1)), u = fpOn ? 1 : 0.6; g.position.x += W.x * 1.3 * u; g.position.y += W.y * u; g.position.z += W.z * u; g.rotation.x += W.rx; g.rotation.y += W.ry; g.rotation.z += W.rz; }
     const rl = my.rl; if (fpOn && gq && rl && rl.k === 'shell' && rl.fpS == null) rl.fpS = this.fpLoadPull(g, M, gq, k);
     const ps = fpOn && rl && rl.fpS > 0 ? rl.fpS * smooth(pp.tilt) : 0; if (ps > 0) { g.position.x += 0.02 * ps; g.position.z += 0.38 * ps; g.rotation.x -= 0.05 * ps; g.rotation.y += 0.15 * ps; }
     // the other hand: on the front of the gun, or doing the reload
@@ -694,7 +705,7 @@ export const GUNSYS = {
       return;
     }
     if (!g.visible || !vm.visible || !this.fpReady()) return;
-    fpArms.hold('R', { obj: g, grip: gq.R });
+    fpArms.hold('R', { obj: g, grip: gq.R }); if (gq.one) { const { st, off } = this.fpStance(gq, k); fpArms.stance(st); fpArms.shift(off.x, off.y, off.z); return; }      // (one hand: the bat. The other's down by your side)
     // (the reload's hand: where the gun's own animation has it this frame (poseParts' hand). Once a rocket or a bolt is
     // in, the hand's back on the gun's front, not left in the air while the reload ends)
     const M = g.userData.model, HM = U.heldMag, back = !!(HM && pp && pp.on === 'shell' && !pp.shell), free = !!(pp && pp.hand && pp.on !== 'pump') && !back;
@@ -757,17 +768,18 @@ export const GUNSYS = {
   // its front: main.js SquadPuppet.gunHold). A rifle (SMG, rifle, sniper, launcher, crossbow, flamer, shotgun) up at the
   // shoulder, the other hand on the foregrip (the shotgun's on the pump, moving with it); a pistol in both hands out in
   // front (the revolver in one, a flourish); the gatling low at the hip, braced. Reloading, the other hand's on the magazine
-  othersGuns(dt) {
+  // (film: the winning kill again, its cast in their places, you with them: sndreplay.js)
+  othersGuns(dt, film) {
     const live = new Set(), h = new THREE.Vector3();
-    if (this.inRound()) for (const [id, f] of this.F) { if (id === this.me || !f.alive) continue; const av = this.avatar(id); if (!av || !av.handPos || av.down > 0) continue;
-      let q = null; if (f.bot) { const bp = this.host && this.bots && this.bots.get(id) ? this.bots.get(id) : this.botPose.get(id); if (bp) { _e.set(bp.pitch || 0, bp.yaw, 0, 'YXZ'); q = _q.setFromEuler(_e); } }
+    if (this.inRound()) for (const [id, f] of film ? film.cast : this.F) { if ((id === this.me && !film) || !f.alive) continue; const av = film ? f.av : this.avatar(id); if (!av || !av.handPos || av.down > 0) continue;
+      let q = null; if (film) q = av.lookQ ? _q.copy(av.lookQ) : null; else if (f.bot) { const bp = this.host && this.bots && this.bots.get(id) ? this.bots.get(id) : this.botPose.get(id); if (bp) { _e.set(bp.pitch || 0, bp.yaw, 0, 'YXZ'); q = _q.setFromEuler(_e); } }
       else { const np = this.net.players.get(id); if (np && np.pose && Array.isArray(np.pose.q)) q = _q.set(...np.pose.q); }
-      if (!q || !this.headOf(id, h)) continue;
+      if (!q || !(film ? h.copy(av.pos) : this.headOf(id, h))) continue;
       // (from their head and look as they're drawn, when they've been drawn: the puppet's arms reach for the gun from these
       // same two (main.js), so the hands are on it however fast they run or turn, 2.31.294)
       if (av.lookQ && av.pos && !av.first && isFinite(av.pos.x)) { q = _q.copy(av.lookQ); h.copy(av.pos); } _qi.copy(q).invert();      // (_qi: back into the head's frame, below)
-      const want = GUN[f.gun] ? f.gun : FREE_GUN; if (!gunHere(want)) { gunReady(want); if (!this.rGuns.has(id)) continue; }      // (one that's still being made, right at the start of a first game: in their hands the moment it is)
-      let gm = this.rGuns.get(id); if (gm && gunHere(want) && gm.userData.gun !== f.gun) { if (gm.userData.gun !== f.gun) f.swT = this.clock; this.grp.remove(gm); gm = null; } if (!gm) { gm = newGun(want, f.camo && f.camo[want]); this.grp.add(gm); this.rGuns.set(id, gm); }      // (swT: a switch, the new one comes up into their hands)
+      const held = this.inHand ? this.inHand(f) : f.gun, want = GUN[held] ? held : FREE_GUN; if (!gunHere(want)) { gunReady(want); if (!this.rGuns.has(id)) continue; }      // (one that's still being made, right at the start of a first game: in their hands the moment it is)
+      let gm = this.rGuns.get(id); if (gm && gunHere(want) && gm.userData.gun !== held) { f.swT = this.clock; this.grp.remove(gm); gm = null; } if (!gm) { gm = newGun(want, f.camo && f.camo[want]); this.grp.add(gm); this.rGuns.set(id, gm); }      // (swT: a switch, the new one comes up into their hands)
       // crouched (a player who's crouching, a bot planting or defusing): the hips down and the knees bent (gait.js);
       // sprinting (a player on SPRINT, a bot on the move that hasn't fired for a bit): the gun down across the body
       const pv = this.prevH || (this.prevH = new Map()), p0 = pv.get(id), d0 = p0 ? Math.hypot(h.x - p0[0], h.z - p0[1]) : 0, spd = dt > 0 && d0 < 1.5 ? d0 / dt : 0; pv.set(id, [h.x, h.z]);      // (d0 under 1.5m: not a respawn's jump across the map)
@@ -794,7 +806,7 @@ export const GUNSYS = {
       const rl = f.rlT != null && this.clock - f.rlT < G.reload ? { k: G.rtype === 'shell' ? 'mag' : G.rtype, t0: f.rlT, T: G.rtype === 'shell' ? 1.6 : G.reload } : null;
       const pp = this.poseParts(gm, G, { rl, cyc: null, lastShot: f.shotT, mag: 1, spinK: k > 0 ? dt * 30 : 0 }), M = gm.userData.model;
       // the hands: the right on the grip; the left on the front (or the magazine, the pump, the cylinder), none for the revolver
-      const carrying = this.bomb.st === 'carried' && this.bomb.id === id && f.team === this.att && !f.acting;      // (the bomb's in their left hand: snd.js bombTick)
+      const carrying = !film && this.bomb.st === 'carried' && this.bomb.id === id && f.team === this.att && !f.acting;      // (the bomb's in their left hand: snd.js bombTick)
       const fh = base === 'one' && !pp.hand ? null : (f.leftV || (f.leftV = new THREE.Vector3())).set(...(pp.hand || [M.fore.x, M.fore.y, M.fore.z]));
       // their body holds it (tphold.js): placed from the chest as it's posed, both arms on its grips, in the same go. It used
       // to be placed here from their head and look, the arms reaching for it from a body turning and bobbing after them: it
@@ -813,11 +825,11 @@ export const GUNSYS = {
           if (f.cupN >= 40) { const q = fpGrips(gm.userData.gun, true, 0, true); if (q.L || q.long) f.cup = undefined;
             else if (f.cupN === 40 || !f.cupC) { f.cupC = cupCaps(av.c.rag, gm, q); if (!f.cupC) f.cupN = 30; }
             else if (f.cupN >= 50) { const c2 = cupCaps(av.c.rag, gm, q); if (c2 && capsMoved(f.cupC, c2) < 0.003) { f.cup = cupGrip(gm.userData.gun, 'tp' + (av.c.rag.uid || (av.c.rag.uid = ++CUP_ID)), av.c.rag, gm, q) || undefined; f.cupC = null; } else { f.cupC = c2; f.cupN = c2 ? 40 : 30; } } } } }
-      setHold(av, { gm, kind: base, run: rk, kick: k, left: carrying ? null : fh, leftFore: !pp.hand, ufit: f.ufit, sw: f.swT != null ? Math.max(0, 1 - (this.clock - f.swT) / 0.35) : 0 });
+      setHold(av, { gm, kind: base, run: rk, kick: k, left: carrying ? null : fh, leftFore: !pp.hand, ufit: f.ufit, sw: f.swT != null && !G.hand ? Math.max(0, 1 - (this.clock - f.swT) / 0.35) : 0, swing: f.sw0 != null ? clamp((this.clock - f.sw0) / 0.45, 0, 1) : 0 });
       // (a body that hasn't placed it itself this frame (its first with it, or one that can't): from their head and look)
       if (!heldPlaced(av)) place(rk, k);
       if (!gm.visible) av.gunHold = null; }
-    for (const [id, gm] of this.rGuns) if (!live.has(id)) { this.grp.remove(gm); this.rGuns.delete(id); const av = this.avatar(id); if (av) { av.gunArm = false; av.gunHold = null; } }
+    for (const [id, gm] of this.rGuns) if (!live.has(id)) { this.grp.remove(gm); this.rGuns.delete(id); const av = id === this.me ? this.rep.meAv() : this.avatar(id); if (av) { av.gunArm = false; av.gunHold = null; } }
   },
   disposeGuns() { if (this.vm && this.vm.parent) this.vm.parent.remove(this.vm); this.vm = null; if (this.vrGun && this.vrGun.parent) this.vrGun.parent.remove(this.vrGun); for (const [id, gm] of this.rGuns) { if (gm.parent) gm.parent.remove(gm); const av = this.avatar(id); if (av) { av.gunArm = false; av.gunHold = null; } } this.rGuns.clear(); gunsGone(); },
 };

@@ -33,7 +33,7 @@ async function server(C) {
     const fr = async (b) => { const r = await mod.default.fetch(new Request('https://x/fr', { method: 'POST', body: JSON.stringify(b), headers: { 'cf-connecting-ip': '10.7.0.' + (ip++ % 250) } }), env, {}); let j = null; try { j = await r.json(); } catch (e) {} return { st: r.status, j }; };
     const K = (n) => ('reckey' + n + 'x'.repeat(30)).slice(0, 24), acct = async (n, u) => { const j = (await fr({ a: 'hb', k: K(n) })).j; if (u) await fr({ a: 'name', k: K(n), u }); return { k: K(n), id: j.id, j }; };
     const A = await acct(1, 'Ally_A'), B = await acct(2, 'Bob_B'), N = await acct(3, ''), Q = {}, rec = (who, r, d = 'visitaaa', q) => fr({ a: 'rec', k: who.k, d, q: q || (Q[d] = (Q[d] || 0) + 1), n: {}, g: {}, w: {}, wt: {}, ...r }), FS = roomFor('__friends__').state.storage;
-    C.ok(A.j.rec === 3, 'the heartbeat should say the server takes records, 5-a-side\'s and ROCKET LEAGUE\'s numbers and all');
+    C.ok(A.j.rec === 4, 'the heartbeat should say the server takes records, 5-a-side\'s numbers, ROCKET LEAGUE\'s, GUN GAME\'s and all');
     C.ok((await rec(N, { n: { bites: 5 } }, 'visitnnn')).st === 403 && (await fr({ a: 'rec', k: K(9), d: 'visitnnn', q: 1, n: { bites: 5 } })).st === 403, 'a record from nobody (no username, no account) was taken');
     let j = (await rec(A, { n: { bites: 400, tvs: 3, combo: 12 }, g: { ketchup: [20, 4, 2, 5, 1, 3] }, w: { ketchup: 'stout' }, wt: { ketchup: T - 1000 } })).j;
     C.ok(j.ok && !j.no && j.r.n.bites === 400 && j.r.g.ketchup.join() === '20,4,2,5,1,3' && j.r.w.ketchup === 'stout', `a real record: ${JSON.stringify(j)}`);

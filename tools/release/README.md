@@ -11,3 +11,5 @@ One bigger update a day, everything finished in it, checked once. In a spare wor
 7. Tick the requests in `docs/wiki/`, and tell the owner in plain words what's new, what's simulated and what isn't done.
 
 To go back: `tools/release/undo.sh <new version> <good commit>` in a spare worktree makes the commit; then step 6.
+
+**Before stamping a release:** `node tools/ready.mjs --check`. If a level changed since its ready-made file was saved, run `node tools/ready.mjs` (about 40 s a place) and commit `assets/ready` and `js/readylist.js`, or `stamp.py` drops the file and that map is built the slow way.

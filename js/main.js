@@ -76,7 +76,9 @@ import { Imposter } from './imposter.js';
 import { BossFight } from './boss.js';      // (BOSS FIGHT)
 import { PropHunt } from './prophunt.js';
 import { SearchDestroy, sndAhead } from './snd.js';      // (SEARCH AND DESTROY)
-import { gunsAhead, firstGuns } from './gunsahead.js';
+import { GunGame, STEPS as GG_STEPS } from './gungame.js';      // (GUN GAME: Search & Destroy's second game)
+const sdMode = (m) => m === 'snd' || m === 'gungame';
+import { gunsAhead, gunsInOrder, firstGuns } from './gunsahead.js';
 import { holdAim, holdPlace, holdHands, holdLetGo, underHand, underAfter } from './tphold.js';      // (a gun in someone else's hands: their body and it one thing)
 import { svg as iconSvg, theme as modeTheme } from './menuart.js';      // (the modes' own screens: drawn icons, each mode's look)
 import { createReadyCheck } from './readycheck.js';      // (READY CHECK before a room's new game)      // (PROP HUNT)
@@ -168,7 +170,7 @@ let aheadOf = '', aheadSeen = ''; const menuFirst = window.__straight === false 
   const k = p.place + ' ' + p.mode; if (k !== aheadSeen && !now) { aheadSeen = k; return; } if (k === aheadOf) return; aheadOf = aheadSeen = k;
   const M = window.ronnieMP, N = M && M.net, salad = p.mode === 'salad' || p.place === 'bowl', trolley = p.mode === 'trolley', fives = salad || trolley || p.mode === 'fives' || p.place === 'cage', folk = whoFor(salad ? 'salad' : fives && !trolley ? 'fives' : p.mode, p.place, { me: (N && N.char) || (M && M.char && M.char().id) || 'ronnie', room: N && N.connected ? [...N.players.values()].map(q => q.char).filter(Boolean) : [] });
   const first = goFirst('this game', 45000), quiet = goFirst('the people', 90000), theirs = [...folk.now, ...folk.then.slice(0, fives ? 10 : folk.some)]; sooner([...folk.now, ...folk.then].map(urlOf));
-  try { if (fives) { await import(salad ? './salad/index.js' : trolley ? './trolley/index.js' : './fives/index.js').then(m => m.ready()).catch(() => {}); return; } if (!NEW_ITEMS) return;  await preloadItems(p.place); { const R = KEEPS.has(p.place) && haveReady(p.place, true); if (R) await Promise.race([R.here, new Promise(r => setTimeout(r, 25000))]); } if (p.mode !== 'snd') await preloadItems(p.place, [...JUNK_TYPES, ...FIRST_FOOD]); }
+  try { if (fives) { await import(salad ? './salad/index.js' : trolley ? './trolley/index.js' : './fives/index.js').then(m => m.ready()).catch(() => {}); return; } if (!NEW_ITEMS) return;  await preloadItems(p.place); { const R = KEEPS.has(p.place) && haveReady(p.place, true); if (R) await Promise.race([R.here, new Promise(r => setTimeout(r, 25000))]); } if (!sdMode(p.mode)) await preloadItems(p.place, [...JUNK_TYPES, ...FIRST_FOOD]); }
   finally { first(); bring(theirs); const t0 = performance.now(); (async () => { while (performance.now() - t0 < 50000 && !GAME.busy && aheadOf === k && !theirs.every(folkHere)) await new Promise(r => setTimeout(r, 200)); quiet(); })(); }
 }
 after('the title', 'the pages').then(() => { const go = (now) => gameAhead(now).catch(e => console.warn('ahead', e)); go(true); if (menuFirst && !aheadOf) menuFirst(); setInterval(() => { go(); upTick(); }, 1000, false); });
@@ -227,7 +229,7 @@ async function upAhead(place) {
     quality.attach({ renderer, scene, camera: cam, room }); quality.detach(); hideBehindWalls(renderer, scene, room, levelMeshes); letGoWalls(); await noted(W); mark('noted');
     // (what's left, in the game's own order, and no further than PLAY: runGame goes on from wherever this got to)
     if (!enough() && quality.PHONE) { await squeezeLevel(renderer, levelMeshes, () => !enough()); if (!enough()) W.squeezed = true; mark('pictures small'); }
-    if (!enough()) await sendFresh(W, cam, enough); mark('sent'); if (!enough()) { releaseTextures(renderer, scene); releaseLevelCanvases(renderer); await foodsReady(foodFor(room)); if (window.MenuCore.pick().mode !== 'snd') await foodPictures(enough); }      // (Search & Destroy clears it all away)
+    if (!enough()) await sendFresh(W, cam, enough); mark('sent'); if (!enough()) { releaseTextures(renderer, scene); releaseLevelCanvases(renderer); await foodsReady(foodFor(room)); if (!sdMode(window.MenuCore.pick().mode)) await foodPictures(enough); }      // (Search & Destroy clears it all away)
     mark('food');
     if (!enough()) await warmFirst(renderer, scene, cam); mark('shaders'); if (!enough()) UPS.done++;
   } catch (e) { if (!off()) { console.warn('the ' + place + ' put up ahead', e); UPS.bad.add(place); } up.off = true; }      // (one that can't be: not asked for over and over)
@@ -261,8 +263,8 @@ let firstFood = null; const theirs = goFirst('this game', 20000), quiet = goFirs
 { const st = document.getElementById('status'); let done = false;
   setTimeout(() => { if (!done && st) st.textContent = 'Getting the squad ready…'; }, 400);
   window.__ls && window.__ls('squad');
-  if (SEL.mode === 'snd') setTimeout(() => gunsAhead(firstGuns()), 0);      // (Search & Destroy's guns and their pictures: made a gun at a time while the level comes in)
-  newWant.food = SEL.mode !== 'snd' && !fivesOn; const newItems = NEW_ITEMS && !fivesOn ? preloadItems(SEL.place) : null; firstFood = newItems && newItems.then(() => preloadItems(SEL.place, [...JUNK_TYPES, ...FIRST_FOOD])); const inA = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms))]);
+  if (sdMode(SEL.mode)) setTimeout(() => (SEL.mode === 'snd' ? gunsAhead(firstGuns()) : gunsInOrder(GG_STEPS)), 0);      // (Search & Destroy's guns and their pictures: made a gun at a time while the level comes in)
+  newWant.food = !sdMode(SEL.mode) && !fivesOn; const newItems = NEW_ITEMS && !fivesOn ? preloadItems(SEL.place) : null; firstFood = newItems && newItems.then(() => preloadItems(SEL.place, [...JUNK_TYPES, ...FIRST_FOOD])); const inA = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms))]);
   // ONE LOT AFTER ANOTHER (js/breath.js, js/latecomers.js), or they all share a phone's line: the place's own things, its food, then this game's people, those it
   // can't start without first, then everybody else and the voices. The place is begun as soon as its own things are here, and the rest comes while it's made
   if (NEW_ITEMS) await inA(newItems, 15000);      // (the new item models a place shows from the start, when they're on: newitems.js)
@@ -396,7 +398,7 @@ else {
 // everybody it can't start without, and whoever's come while the place was made (latecomers.js folkIn); then the voices, once this game's people have the line no longer
 isIn('the place'); await folkIn(folk, Math.max(performance.now() + 6000, t0Folk + 40000)); if (folk.some || (fivesOn && !saladOn && !trolleyOn)) folkIn({ now: folk.now, then: folk.then, some: fivesOn ? 10 : 99 }, performance.now() + 60000).then(quiet); else quiet();
 if (late()) await breath();      // (the last turn: from here to the end of runGame in one go)
-if (SEL.mode === 'snd') after('the people').then(() => { if (!gone) tommy.load(); }); else if (!fivesOn) tommy.load(); photos();      // (he's not in Search & Destroy: after everybody who is)
+if (sdMode(SEL.mode)) after('the people').then(() => { if (!gone) tommy.load(); }); else if (!fivesOn) tommy.load(); photos();      // (he's not in Search & Destroy: after everybody who is)
 
 // ---------------- events ----------------
 // a chair picked up: the space it stood in is free again
@@ -1241,7 +1243,7 @@ const director = new Director({
   // PROP HUNT (multiplayer): the whole game lives in prophunt.js
   makePropHunt: () => new PropHunt({ scene, room, player, net, mp, words, renderer, camera, items, selfBody: () => selfBody, showBanner: (a, b) => showBanner(a, b), leave: () => leaveGame(), makePuppet: (p) => net.makeAvatar ? net.makeAvatar(p) : null }),
   // SEARCH AND DESTROY (solo with bots, or a room): the whole game lives in snd.js; its bots are drawn like other players
-  makeSnd: () => new SearchDestroy({ scene, room, player, net, mp, words, renderer, camera, items, crumbs, director, banner, selfBody: () => selfBody, showBanner: (a, b) => showBanner(a, b), makePuppet: (p) => net.makeAvatar ? net.makeAvatar(p) : null }),
+  makeSnd: () => new (director.gg ? GunGame : SearchDestroy)({ scene, room, player, net, mp, words, renderer, camera, items, crumbs, director, banner, selfBody: () => selfBody, showBanner: (a, b) => showBanner(a, b), makePuppet: (p) => net.makeAvatar ? net.makeAvatar(p) : null }),
   // 5-A-SIDE (the cage, solo with bots or a room): the whole game lives in js/fives/index.js, which is only fetched for it
   makeFives: () => { if (FIVES) return FIVES.start({ scene, room, player, net, mp, renderer, items, director, touch, makePuppet: (p) => net.makeAvatar ? net.makeAvatar(p) : null, send: warmUpload, leave: () => leaveGame(), again: () => hostNewGame(saladOn ? 'salad' : trolleyOn ? 'trolley' : 'fives'), pause: () => setPaused(true) });
     import(MATCH).then(m => m.ready()).then(m => { FIVES = m; if (!gone && isMatch(director.mode) && !director.fives) director.start(director.mode); }).catch(e => console.error('fives', e)); return null; },
@@ -1449,7 +1451,7 @@ body.flat.mpon #chat-log { display: flex; }
       if (el && R(el) && upr) { el.style.width = el.style.height = mz + 'px'; put(el, Math.round(innerWidth - Math.max(10, safeR()) - mz), Math.round(rightBottom + 2)); const r2 = drop(el); if (r2) { placed.push(r2); rightBottom = r2.bottom + gap; }
         { const fd = $('sd-feed'); if (fd && R(fd)) { fd.style.top = Math.round(rightBottom) + 'px'; fd.style.right = Math.max(12, safeR() + 4) + 'px'; fd.style.left = 'auto';
           // (an upright phone: never down into the middle of the screen (the round's banner's there): the newest kills are on top, the oldest cut off below, 2.31.283)
-          if (innerHeight > innerWidth) { fd.style.maxHeight = Math.max(30, Math.round(innerHeight * 0.3 - rightBottom - 2)) + 'px'; fd.style.overflow = 'hidden'; } else { fd.style.maxHeight = ''; fd.style.overflow = ''; }
+          if (innerHeight > innerWidth) { fd.style.maxHeight = Math.max(30, Math.round(innerHeight * 0.3 - rightBottom - 2)) + 'px'; fd.style.overflow = 'hidden'; const fh = fd.clientHeight + 1; for (const c of fd.children) { const v = c !== fd.firstElementChild && c.offsetTop + c.offsetHeight > fh ? 'hidden' : ''; if (c.style.visibility !== v) c.style.visibility = v; } /* (one there's only room for half of isn't shown at all) */ } else { fd.style.maxHeight = ''; fd.style.overflow = ''; }
           { const am = R($('sd-ammo')), fr = R(fd); if (am && fr && over(fr, am)) fd.style.right = Math.round(innerWidth - am.left + gap) + 'px'; } } } }      // (top right, under the corner's buttons; Search & Destroy's kill feed under the map; on a phone on its side, the ammo box is just below the map: the feed steps left of it)
       else if (el && R(el)) { el.style.width = el.style.height = ''; put(el, x, y); let r2 = R(el); const ctl = ['btn-sprint', 'btn-emote', 'btn-crouch', 'knob'].map(i => R($(i))).filter(Boolean);
       if (r2 && m && ctl.some(c => over(r2, c))) { const sz = Math.round(Math.max(64, Math.min(r2.width, m.bottom - m.top))); el.style.width = el.style.height = sz + 'px'; put(el, Math.round(m.right + gap), Math.round(m.top)); r2 = R(el); if (r2) placed.push(r2); }
@@ -1645,11 +1647,12 @@ const PAUSE_MODES = {
   bossme: ['\uE022', 'BOSS FIGHT · YOU\'RE THE BOSS', 'You\'re the giant. The squad bring the food'],      // (on your own: beboss.js)
   fives: ['\uE08E', '5-A-SIDE', 'Five a side in the cage: pass, shoot, nutmeg, eat a pie'],      // (5-A-SIDE)
   salad: ['\uE08D', 'ROCKET LEAGUE', 'Car football in a salad bowl: boost, jump, score'],      // (ROCKET LEAGUE)
-  trolley: ['\uE0B5', 'TROLLEY RACING', 'Three laps of Lidl in a shopping trolley: slide, bump, use the food'],      // (TROLLEY RACING)
+  trolley: ['\uE0B6', 'TROLLEY RACING', 'Three laps of Lidl in a shopping trolley: slide, bump, use the food'],      // (TROLLEY RACING)
   prophunt: ['\uE01C', 'PROP HUNT', 'Multiplayer: hide as a keg, a bin, a gnome... seekers find them'],      // (PROP HUNT)
   snd: ['\uE026', 'SEARCH & DESTROY', 'Multiplayer: two teams, one bomb: buy a gun, plant or defuse the bomb'],      // (SEARCH AND DESTROY)
+  gungame: ['\uE0B5', 'GUN GAME', 'Everybody for themselves: every kill gives you the next gun, first through them all wins'],      // (GUN GAME)
 };
-const PLACE_GAMES = { pub: ['everyone', 'runpub1', 'runpub', 'runpub3', 'imposter', 'imposter2', 'boss', 'bossme', 'prophunt', 'snd', 'bulkoff', 'bulkoff2', 'bulkoffr', 'roam', 'roam0'], bedroom: ['everyone', 'bulkoff', 'bulkoff2', 'bulkoffr', 'roam', 'roam0'], shop: ['sweep', 'trolley', 'prophunt', 'snd', 'roam', 'roam0'], garden: ['bbq', 'boss', 'bossme', 'prophunt', 'snd', 'roam', 'roam0'], restaurant: ['date', 'roam', 'roam0'], cage: ['fives'], bowl: ['salad'] };
+const PLACE_GAMES = { pub: ['everyone', 'runpub1', 'runpub', 'runpub3', 'imposter', 'imposter2', 'boss', 'bossme', 'prophunt', 'snd', 'gungame', 'bulkoff', 'bulkoff2', 'bulkoffr', 'roam', 'roam0'], bedroom: ['everyone', 'bulkoff', 'bulkoff2', 'bulkoffr', 'roam', 'roam0'], shop: ['sweep', 'trolley', 'prophunt', 'snd', 'gungame', 'roam', 'roam0'], garden: ['bbq', 'boss', 'bossme', 'prophunt', 'snd', 'gungame', 'roam', 'roam0'], restaurant: ['date', 'roam', 'roam0'], cage: ['fives'], bowl: ['salad'] };
 const modeTitle = () => { const m = director.fullMode; return (PAUSE_MODES[m] && PAUSE_MODES[m][1]) || (m === 'classic' ? 'CLASSIC' : m === 'intervention' ? 'THE SQUAD' : (m || '').toUpperCase()); };
 // GAME MODE (pause menu): the title menu's game picker (menu.js makePicker): the same 4:3 game cards, its choices
 // (the night, the players, the bots) and START in the panel under it. A guest's START asks the host for it instead
@@ -1699,7 +1702,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && pla
 // the loading screen goes once the first frame of the level has been drawn
 let loadShown = true;
 let loadedIn = 0, loadedAt = -1e9;      // (how long PLAY took to get into this game, seconds: on the FPS display for its first half a minute)
-function hideLoading() { if (window.__playAt) { loadedIn = (performance.now() - window.__playAt) / 1000; loadedAt = performance.now(); window.__playAt = 0; } hurry(false); const step = () => { window.__crashStep = 'playing ' + (director.fullMode || director.mode || ''); }; step(); net.loading = 0;      /* (loaded: its pings stop saying so, net.js) */ try { sessionStorage.removeItem('rs_back'); } catch (e) {}      /* (back in the game after the phone closed it: index.html) */ if (!loadShown) return; loadShown = false; if (SEL.mode === 'snd') loadSfx('guns');      /* (the guns' sounds asked for the moment loading's done, not at PLAY: on 4G the last of them came after GO) */ const ls = document.getElementById('loadscreen'); if (ls && ls.classList.contains('on')) { window.__ls && window.__ls('go'); step();      /* (__ls says 'loading: go': every crash in a game was being reported as one in the loading) */ setTimeout(() => { ls.classList.add('fade'); setTimeout(() => ls.classList.remove('on', 'fade'), 320); }, 220); } }
+function hideLoading() { if (window.__playAt) { loadedIn = (performance.now() - window.__playAt) / 1000; loadedAt = performance.now(); window.__playAt = 0; } hurry(false); const step = () => { window.__crashStep = 'playing ' + (director.fullMode || director.mode || ''); }; step(); net.loading = 0;      /* (loaded: its pings stop saying so, net.js) */ try { sessionStorage.removeItem('rs_back'); } catch (e) {}      /* (back in the game after the phone closed it: index.html) */ if (!loadShown) return; loadShown = false; if (sdMode(SEL.mode)) loadSfx('guns');      /* (the guns' sounds asked for the moment loading's done, not at PLAY: on 4G the last of them came after GO) */ const ls = document.getElementById('loadscreen'); if (ls && ls.classList.contains('on')) { window.__ls && window.__ls('go'); step();      /* (__ls says 'loading: go': every crash in a game was being reported as one in the loading) */ setTimeout(() => { ls.classList.add('fade'); setTimeout(() => ls.classList.remove('on', 'fade'), 320); }, 220); } }
 const menuCam = new THREE.PerspectiveCamera(70, 1, 0.05, 40), menuShot = { t: 0, yaw: 0, dir: 1 };
 // ---------------- the pause menu in the headset ----------------
 // The phone's pause menu, drawn on a panel that floats in front of you: point a controller (or your hand) at a
@@ -1817,7 +1820,7 @@ function selfBodyUpdate(dt) {
   const R0 = side('right'), L0 = side('left'), rh = player.flatMode ? player.flatAnchorPos() : (R0 ? R0.palm : player.head), lh = player.flatMode ? player.head : (L0 ? L0.palm : player.head);
   const live = { h: [player.head.x, player.head.y, player.head.z], q: [q.x, q.y, q.z, q.w], rh: [rh.x, rh.y, rh.z], l: [lh.x, lh.y, lh.z], flat: player.flatMode ? 1 : 0, st: G.stage };
   emoteWalkOff(dt); emoteCamTick(dt);
-  const vr = renderer.xr.isPresenting && !player.flatMode, emo = !!(selfBody.emote && selfBody.emote.active);
+  const vr = renderer.xr.isPresenting && !player.flatMode, emo = !!((selfBody.emote && selfBody.emote.active) || selfBody.film);      // (film: S&D's winning kill, you in it: all of you)
   vrEmoteView(vr && emo, live);
   if (selfBody.c.rag) selfBody.c.rag.hideHead = !(emo && player.flatMode && !renderer.xr.isPresenting) && !vrEC && !(ecRet && ecK > 0.3);      // (the head's back before this frame's pose is made, so the emote camera's first frame has it: emoteCam() used to put it back only after)
   selfBody.update(dt, player.vrEmoteHold ? { ...player.vrEmoteHold, st: G.stage } : live);
@@ -1968,7 +1971,7 @@ function frame(simDt) {
   if (!(director.snd && director.snd.warmHeld && director.snd.warmHeld())) warmEmotes(1);      // (everyone's emote hands and props made beforehand, a millisecond a frame: emotes.js. Not while S&D's bomb goes off or its round changes over: snd.js warmHeld)
   vegAndHits(dt);
   if (xr) slaps();
-  physics.step(dt);
+  physics.step(dt * (director.snd && director.snd.rep ? director.snd.rep.k : 1));      // (S&D's winning kill, seen again: whoever goes down in it goes down as slowly as the rest: sndreplay.js)
   nanGuard();
   if (room.nav) room.nav.spent = 0;      // (each frame's path finding allowance: nav.js)
   for (const c of cast) c.update(dt, mp.ctxFor(c, ctx));
@@ -2101,7 +2104,7 @@ function frame(simDt) {
   // your own arms and hands (fparms.js): posed last, on whatever they're holding where it is now, so nothing lags
   try { flatHand(player, net.char || 'ronnie', renderer.xr.isPresenting || fpHidden(view), dt, items); } catch (e) { if (!fpErrs++) { window.__crash && window.__crash('frame', e, { where: 'fp hand' }); console.warn('fp hand', e); } }
   try { fpArms.frame(dt, player.flatMode && !renderer.xr.isPresenting); } catch (e) { fpArms.hide(); fpArms.errs = fpErrs + 1; if (!fpErrs++) { window.__crash && window.__crash('frame', e, { where: 'fp arms' }); console.warn('fp arms', e); } }
-  try { quality.frame(simDt, !!(shopV || emoView || vrEC || paused || G.over || loadShown || cineC || dateC || attackFx.inCutscene || attackFx.cut || (director.imposter && (director.imposter.replay || director.imposter.film))), view); } catch (e) { console.warn('quality', e); }      // (levels of detail, and AUTO's frame-rate watch)      // (emoView, vrEC: watching your own emote is a shot, like a film: the frame-rate watch doesn't count it, so it never steps the game's quality down)
+  try { quality.frame(simDt, !!(shopV || emoView || vrEC || paused || G.over || loadShown || cineC || dateC || attackFx.inCutscene || attackFx.cut || (director.imposter && (director.imposter.replay || director.imposter.film)) || (director.snd && director.snd.rep && director.snd.rep.on)), view); } catch (e) { console.warn('quality', e); }      // (levels of detail, and AUTO's frame-rate watch)      // (emoView, vrEC: watching your own emote is a shot, like a film: the frame-rate watch doesn't count it, so it never steps the game's quality down)
   if (simDt == null) { if (shopV < 1) { fpHide(view); bodyHide(view, Character.ALL, selfBody && selfBody.c); try { renderer.render(scene, view); } finally { fpShow(); bodyShow(); } } if (shopV > 0) try { director.snd.shopDraw(renderer, shopV < 1); } catch (e) { console.warn('shop', e); } }      /* (__devCam: developer mode MODELS camera) */      // (Imposter's replay, the BOSS FIGHT entrance and a PROP HUNT hider's view of their prop have their own cameras)
   for (const gr of cineHid) gr.visible = true;
   learnShader();      // (a shader built during play: remember its kind, so next time it's built up front)
@@ -2224,7 +2227,7 @@ renderer.setAnimationLoop(() => { if (window.__glLost || firstHeld && !renderer.
 // Debug handle for testing in a desktop browser console.
 // ---------------- multiplayer: the room was set up on the menu (SOLO / MULTIPLAYER), this carries it on ----------------
 const net = (window.ronnieMP && window.ronnieMP.net) || new Net();
-if (SEL.mode === 'snd' && !vrOn()) sndAhead(net.char || 'ronnie');      // (Search & Destroy: your own arms and the bomb, made now and not as PLAY's tapped)
+if (sdMode(SEL.mode) && !vrOn()) sndAhead(net.char || 'ronnie', SEL.mode === 'gungame');      // (Search & Destroy: your own arms and the bomb, made now and not as PLAY's tapped)
 const NET_ON0 = { ...net.on };      // (the menus' own handlers for the room: put back when this game ends, exitGame)
 function meterFace() { try { return net.connected && net.char ? net.char : 'ronnie'; } catch (e) { return 'ronnie'; } }      // (whose face the eat meter shows)
 const faceLanded = () => { G.wristDirty = true; }; onFaceLoad(faceLanded);

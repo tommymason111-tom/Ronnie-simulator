@@ -31,7 +31,7 @@ export function whoFor(mode, place, { room = [], me = 'ronnie' } = {}) {
     case 'trolley': return { now: [], then: [], some: 0 };      // (nobody stands up: everybody's sat in a trolley, and comes with it: js/trolley/riders.js)
     case 'fives': return go([], [me, ...L]);      // (nobody's seen till the sides are picked, and the line-up's sheet stays up till all ten are whole: js/fives/index.js)
     // (you, for your own arms; and four of the nine bots (five a side: snd.js teamSize). The rest come in the 23 s from PLAY to GO: PICKING TEAMS, the shop, and it waits for the other side)
-    case 'snd': return room.length ? go([me], L, 99) : go([me], L.slice(0, 9), 4);
+    case 'snd': case 'gungame': return room.length ? go([me], L, 99) : go([me], L.slice(0, 9), 4);
     case 'bulkoff': case 'bulkoffr': return go(['tommy']);
     case 'sweep': return go(plus(['tommy', 'oliver', 'aidanw'], 3), L);      // (three on the tills)
     case 'runpub': return go(has(['tommy', 'lewis', 'ben', 'aidan', 'connor', 'chloe']), L);

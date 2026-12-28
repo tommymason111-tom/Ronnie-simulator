@@ -3,6 +3,7 @@
 //   the same things in the same order, where they were, made of the same stuff; every triangle the same, its corners within a tenth of a millimetre, facing and coloured the same to finer than can be seen
 //   and everything the game goes by: what's solid, the seats, the food's spots, where you can walk, the lamps, what's on which side of which wall
 //   a file that's cut short, of an older level, or missing altogether: null, and it's built the old way
+//   somewhere else asked for while it's going up (its file's let go of): it still goes up if all of it had come, and it's built the old way if not. Never stuck, never a crash
 //   PLACES=pub (the first on the list, if not said; about 40 s a place)   node tests/run.mjs readymade
 import { launch, newPage, checker } from './lib/game.mjs'; import { PLACES, stampOf, listed } from '../tools/ready.mjs';
 export default async function () {
@@ -44,6 +45,10 @@ const b = await launch(); try {
     if (place === want[0]) { const f = await p.evaluate(async ([place]) => { const T = await import('three'), { READY_FILES } = await import('./js/readylist.js'), R = await import('./js/readymade.js'), real = window.fetch, out = {}, never = () => { throw new Error('built'); }; const go = async (f) => { R.letReady(place); window.fetch = f; const r = await R.putUp(place, never, new T.Scene()).catch(e => String(e)); window.fetch = real; return r === null ? 'null' : String(r); };
         out.missing = await go(async (u, o) => /ready\//.test(u) ? new Response('', { status: 404 }) : real(u, o)); out.old = await (async () => { const was = READY_FILES[place].file; READY_FILES[place].file = 'older'; const r = await go(real); READY_FILES[place].file = was; return r; })(); out.other = await go(async (u, o) => /ready\//.test(u) ? new Response('<!DOCTYPE html><title>not it</title>') : real(u, o)); return { ...out, why: R.readyStats.old.slice(-4) }; }, [place, PLACES[place]]);
       ok(f.missing === 'null' && f.old === 'null' && f.other === 'null', 'no file, an older one, or something else altogether: built the old way (' + f.why.join(' · ') + ')'); }
+    if (place === want[want.length - 1]) { const f = await p.evaluate(async ([place, [file, fn], other]) => { const T = await import('three'), R = await import('./js/readymade.js'), build = (await import('./js/levels/' + file + '.js'))[fn], real = window.fetch, out = {}, soon = (q) => Promise.race([q, new Promise(r => setTimeout(() => r('stuck'), 15000))]);
+        const go = async (whole) => { R.letReady(place); const S = new T.Scene(), r = await soon(R.putUp(place, async (s) => { const m = await build(s); if (whole) await R.haveReady(place).all; R.haveReady(other, true); return m; }, S).catch(e => String(e))); R.letReady(other); let empty = 0; S.traverse(o => { if (o.geometry && o.geometry.isStandIn) empty++; }); return r === null ? 'null' : typeof r === 'string' ? r : 'up, ' + empty + ' empty'; };
+        out.whole = await go(true); window.fetch = async (u, o) => { const r = await real(u, o); if (!String(u).includes('ready/' + place)) return r; const it = r.body.getReader(), { value } = await it.read(); return new Response(new ReadableStream({ start(c) { c.enqueue(value.slice(0, 60000)); } })); }; out.half = await go(false); window.fetch = real; return out; }, [place, PLACES[place], place === 'pub' ? 'shop' : 'pub']);
+      ok(f.whole === 'up, 0 empty' && (f.half === 'null'), 'somewhere else asked for while it goes up: ' + JSON.stringify(f)); }
     ok(!errs.length, 'no errors ' + errs.join(' | ')); await p.context().close();
   }
 } finally { await b.close(); }
