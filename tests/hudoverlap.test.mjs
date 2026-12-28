@@ -20,7 +20,7 @@ import { launch, newPage, startGame, checker, sleep, VR_ON } from './lib/game.mj
 import { startRoomHost } from './lib/roomhost.mjs';
 const CHECK = fs.readFileSync(new URL('./lib/hudoverlap.js', import.meta.url), 'utf8'), BTN = fs.readFileSync(new URL('./lib/btncheck.js', import.meta.url), 'utf8'), SHOTS = process.env.SHOTS || '';
 const LIST = (process.env.MODES || 'garden/bbq,pub/everyone,pub/runpub,pub/bulkoffr,shop/sweep,restaurant/date,pub/imposter,pub/prophunt,shop/snd,garden/boss,pub/roam').split(',');
-const ROOMLESS = new Set(['date']);      // (Date Night is a game on your own)
+const ROOMLESS = new Set(['bossme', 'date']);      // (Date Night is a game on your own)
 const VIEWS = (process.env.VIEWS || '390x844n,375x667,430x932,844x390').split(',').map(v => { const m = v.match(/^(\d+)x(\d+)(n?)$/); return { W: +m[1], H: +m[2], notch: !!m[3], tag: v }; });
 const STATES = (process.env.STATES || 'open,quiet,room,chat,card,banner,caption,notes,spectating,pause,receipt').split(',');
 const on = (k) => process.env[k] !== '0';
