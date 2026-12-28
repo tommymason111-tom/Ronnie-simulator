@@ -22,8 +22,8 @@ export function turner(el, o = {}) {
   // where on the element, from its middle, in its own CSS pixels (a page that's been scaled up to fit a tablet has bigger ones)
   const at = (e) => { const r = box.getBoundingClientRect(), q = r.width / (box.clientWidth || r.width || 1) || 1; W = box.clientWidth || 1; H = box.clientHeight || 1; return { x: (e.clientX - r.left) / q - W / 2, y: (e.clientY - r.top) / q - H / 2, q }; };
   const edge = (k, n) => max(0, k - 1) * n / 2, soft = (v, a, b) => (v < a ? a * pow(v / a, 0.35) : v > b ? b * pow(v / b, 0.35) : v), give = (v, m) => (abs(v) <= m ? v : Math.sign(v) * (m + (abs(v) - m) * 0.35));
-  // (it's been held still, so there's no throw in it: a tenth of a second, and a few pictures of it, as on a slow phone one alone can be that long)
-  const stopped = (t) => nf > 2 && t - (d ? d.t : 0) > 90;
+  // (it's been held still, so there's no throw in it. By the touches' own times, asked as it's let go: a busy phone hands them over a tenth of a second late, and by the clock every drag had stopped)
+  const stopped = (t) => t - (d ? d.t : 0) > 90;
   // this big, with what was at (u, v) now at (x, y): held in a little loosely by fingers, and put right as they go
   const put = (k, x, y, u, v) => { T.k = k; T.x = x - k * u; T.y = y - k * v; }, tidy = (x = 0, y = 0) => { const k = clamp(T.k, far, near), u = (x - T.x) / T.k, v = (y - T.y) / T.k; return { k, x: clamp(x - k * u, -edge(k, W), edge(k, W)), y: clamp(y - k * v, -edge(k, H), edge(k, H)) }; };
   const one = (t) => { const [f] = F.values(); d = f ? { t } : null; vy = vp = 0; }, two = () => { const [a, b] = F.values(), x = (a.x + b.x) / 2, y = (a.y + b.y) / 2; goal = null; vy = vp = 0; p = { x, y, d: max(24, hypot(a.x - b.x, a.y - b.y)), k: T.k, u: (x - T.x) / T.k, v: (y - T.y) / T.k }; };
@@ -47,7 +47,7 @@ export function turner(el, o = {}) {
     if (goal && F.size < 2) { T.k += (goal.k - T.k) * e; T.x += (goal.x - T.x) * e; T.y += (goal.y - T.y) * e; mv = true; if (abs(goal.k - T.k) < 0.0008 && abs(goal.x - T.x) + abs(goal.y - T.y) < 0.1) { T.k = goal.k; T.x = goal.x; T.y = goal.y; goal = null; } }
     if (back) { T.yaw += (back.y - T.yaw) * e; T.pitch += (back.p - T.pitch) * e; mv = true; if (abs(back.y - T.yaw) + abs(back.p - T.pitch) < 0.001) { T.yaw = hy; T.pitch = hp; back = null; } }
     else if (!F.size && (vy || vp)) { T.yaw += vy * dt; T.pitch += vp * dt; vy *= exp(-dt * 2.8); vp *= exp(-dt * 5); if (abs(vy) < 0.02) vy = 0; if (abs(vp) < 0.02) vp = 0; mv = true; }
-    if (T.pitch < lo || T.pitch > hi) { T.pitch += (clamp(T.pitch, lo, hi) - T.pitch) * e; vp = 0; } if (F.size && d && stopped(performance.now())) vy = vp = 0; T.vel = vy; return mv; };
+    if (T.pitch < lo || T.pitch > hi) { T.pitch += (clamp(T.pitch, lo, hi) - T.pitch) * e; vp = 0; } T.vel = F.size && nf > 8 ? 0 : vy; return mv; };
   T.view = (cam, w, h, u = 0) => { cam.setViewOffset(w * T.k, h * T.k, (T.k - 1) * w / 2 - T.x, (T.k - 1) * h / 2 - T.y - T.k * u, w, h); };
   T.off = () => { for (const f of un) f(); un.length = 0; F.clear(); el.style.touchAction = was; };
   return T;
