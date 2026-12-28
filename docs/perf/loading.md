@@ -13,7 +13,9 @@ costs far more than a phone's chip would take. How much a real phone saves isn't
 
 - **Saved with the game: ruled out.** Small enough (3.0 MB packed, 2.6 s at 9 Mbit/s; as pictures: PNG 4.7, WebP 4.5), but 94% of the solid sheets' area is signs with words on, in the phone's own letters (`textures.js` FONT).
   Drawn with another font the letters change, lines break in other places, and some signs come out another size, so even the packing's different. It would take a font of our own for every sign: the owner's call.
-- **Kept on the phone instead** (`js/keptsheets.js`): nothing to download, 3.2 MB of its storage for the pub (Lidl 1.1, restaurant 1.3, Lewis's 0.3), the very same blocks. A first visit is no quicker.
+- **Kept on the phone instead** (`js/keptsheets.js`): nothing to download, 3.2 MB of its storage for the pub (Lidl 1.1, restaurant 1.3, Lewis's 0.3), the very same blocks. A first visit is no quicker (naming the sheets is 0.5 s of it here, lost in the run-to-run difference: 10.9 s with, 10.7 without, three each).
+  From PLAY pressed at once, 9 Mbit/s, 4x slower, two runs each: a later visit 66.8 and 66.9 s (was 71.3 and 77.9), a first one 76.3 and 83.1 (was 77.3 and 84.4). Put up behind the lobby on a later visit: 73 s (was 81).
+  Memory's the same: the tab's peak on a first visit 715 to 736 MB (was 727 to 741), a second 645 and 650 (was 643 and 645).
 - **Making the squeezer's shader sooner** saved nothing: on a phone it's made for people's pictures, before the signs.
 - **Still done again every load, and bigger here than the signs:** people's pictures (6 s, stopped by their limit) and the things' (4 to 5 s). They're the same every time, so the same store would do for them.
 - `tests/firsttime.test.mjs` leaves out ALL the squeezing: its page isn't a phone's, and its drawing's off, which the squeezer needs.
