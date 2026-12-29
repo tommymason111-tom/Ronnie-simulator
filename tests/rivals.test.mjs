@@ -57,7 +57,7 @@ async function phone(C, b, host) {
   const code = await hostRoom(H, 'HOSTY', 'lewis');
   const ben = standIn(host.url, code, 'BEN', BEN.id, BEN.u), odd = standIn(host.url, code, 'ODD', 'DEFGHJ', '<img src=x onerror=window.__pwned=1>');
   await sleep(2500);
-  await ev(H, () => { const x = document.querySelector('[data-a="ov:lobby"]') || document.querySelector('#lob-more'); if (x) x.click(); }); await sleep(600);
+  await ev(H, () => { const x = document.querySelector('[data-a="ov:lobby"]') || document.querySelector('#lob-more'); if (x) x.click(); }); await sleep(600); await ev(H, () => { const x = [...document.querySelectorAll('#lob .hed[data-a^="whois"]')].find(q => /BEN/.test(q.textContent)); if (x) x.click(); }); await sleep(300);
   const cards = await ev(H, () => [...document.querySelectorAll('#lob .lst .row small')].map(s => s.textContent).filter(t => /ready|Ready|Host/.test(t)));
   C.ok(cards.some(t => /You 9, them 15/.test(t)) && cards.filter(t => /them/.test(t)).length === 1, `the lobby's cards: ${cards.join(' | ')}`);
   if (SHOT) await H.screenshot({ path: `${SHOT}/riv_lobby.png` });

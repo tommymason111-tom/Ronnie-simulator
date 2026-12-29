@@ -93,9 +93,10 @@ window.LobbyFit = (function () {
   function four({ wide, W, H, deck, top, tall = [], tag = 27 }) {
     const { you, mate, lean } = PLATE, T = (i) => tall[i] || 175, lip = (p, k) => (p.r * lean + p.h) * k, side = wide ? 0.8 : 0.72, back = wide ? 0.72 : 0.64, up1 = 16, up2 = 60;
     // (as big as there's room for: across a phone, or down a short page. Everybody's name fits between their head and the name of the game)
-    const roof = top + tag + 5, room = deck - 7 - roof, low = you.r * lean + you.h; let k = Math.min(wide ? 2.1 : 1.92 * W / 390, room / (T(0) + low)); k = Math.min(k, room / (low + up1 + T(1) * side), room / (low + up1 + T(2) * side), room / (low + up2 + T(3) * back));
-    const y = deck - 7 - low * k, cx = W / 2, k1 = k * side, k2 = k * back, dx = wide ? Math.min(118 * k, W / 2 - 90 - 42 * k1) : Math.min(100 * k, W / 2 - 9 - 42 * k1), bx = wide ? dx * 0.52 : (28 * k + dx - 10.5 * k1) / 2;
-    return [[cx, y, k, 6, you], [cx - dx, y - up1 * k, k1, 5, mate], [cx + dx, y - up1 * k, k1, 5, mate], [cx - bx, y - up2 * k, k2, 4, mate]].map(([x, y, k, z, p], i) => { const q = Math.max(0.8, Math.min(1.25, k / 1.47)), w = i === 3 && !wide ? Math.max(44, 32 * k) : Math.max(56, 58 * k), y0 = y - 42 * q, y1 = y + lip(p, k) + 18; return { x, y, k, z, r: p.r * k, lip: lip(p, k), q, ask: { x: x - w / 2, y: y0, w, h: y1 - y0 } }; });
+    const roof = top + tag + 5, room = deck - 7 - roof, low = you.r * lean + you.h; let k = Math.min(wide ? 2.1 : 1.92 * W / 390, room / (T(0) + low)); k = Math.min(k, room / (low + up1 + T(1) * side), room / (low + up1 + T(2) * side), room / (low + up2 + T(3) * back)); const four = tall[3] && !wide; if (four) k = Math.min(k, (room - tag - 5) / (low + up1 + T(1) * side + 26 * back));
+    // (over your shoulder on a phone: as far off as it takes for their face to show over the name of whoever's in front)
+    const far = Math.max(up2 * k, four ? (up1 + T(1) * side - (T(3) - 26) * back) * k + tag + 5 : 0), y = deck - 7 - low * k, cx = W / 2, k1 = k * side, k2 = k * back, dx = wide ? Math.min(118 * k, W / 2 - 90 - 42 * k1) : Math.min(100 * k, W / 2 - 9 - 42 * k1), bx = wide ? dx * 0.52 : (28 * k + dx - 10.5 * k1) / 2;
+    return [[cx, y, k, 6, you], [cx - dx, y - up1 * k, k1, 5, mate], [cx + dx, y - up1 * k, k1, 5, mate], [cx - bx, y - far, k2, 4, mate]].map(([x, y, k, z, p], i) => { const q = Math.max(0.8, Math.min(1.25, k / 1.47)), w = i === 3 && !wide ? Math.max(44, 32 * k) : Math.max(56, 58 * k), y0 = y - 42 * q, y1 = y + lip(p, k) + 18; return { x, y, k, z, r: p.r * k, lip: lip(p, k), q, ask: { x: x - w / 2, y: y0, w, h: y1 - y0 } }; });
   }
 
   // ---- THE VIEW FROM HIGHER UP: with more than four in, the camera goes up and back and everybody stands about on the ground,
