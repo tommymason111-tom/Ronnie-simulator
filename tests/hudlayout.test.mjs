@@ -77,7 +77,11 @@ export default async function () {
           // (into the round: the shop shut and the clock run on to LIVE)
           await p.waitForFunction(() => { const s = RS.director.snd; return s && s.phase !== 'wait'; }, null, { timeout: 60000 }).catch(() => {});
           await ev(() => { const s = RS.director.snd; s.closePicker(); if (s.H && s.phase === 'buy') s.H.ends = s.clock; });
-          await p.waitForFunction(() => RS.director.snd.phase === 'live', null, { timeout: 60000 }).catch(() => {}); await ev(() => RS.director.snd.closePicker()); await sleep(1500); await ev(() => window.__layoutHud && window.__layoutHud()); await sleep(400);
+          await p.waitForFunction(() => RS.director.snd.phase === 'live', null, { timeout: 60000 }).catch(() => {}); await ev(() => RS.director.snd.closePicker());
+          // (GO: the band's right under the scoreboard, not down in the middle, and the room's chat log isn't under it; then it's shut, and the notes and the map are back)
+          { let g = null; for (let i = 0; i < 40 && !g; i++) { g = await ev(() => { const O = RS.opening, b = O.on && !O.wait && O.box(), l = document.getElementById('chat-log'), r = l && l.children.length && getComputedStyle(l).visibility !== 'hidden' && l.getBoundingClientRect(); return b && { said: O.said, y0: Math.round(b.y0), y1: Math.round(b.y1), log: !!r && r.left < b.x1 && r.right > b.x0 && r.top < b.y1 && r.bottom > b.y0 }; }); if (!g) await sleep(100); }
+            C.ok(g && (W > H || g.y1 < H * 0.34) && !g.log, `${W}x${H} snd: the words as it goes live: ${JSON.stringify(g)}`); }
+          await p.waitForFunction(() => !RS.opening.on, null, { timeout: 30000 }).catch(() => C.ok(false, `${W}x${H} snd: its words never closed`)); await sleep(1500); await ev(() => window.__layoutHud && window.__layoutHud()); await sleep(400);
           if (SHOTS) await p.screenshot({ path: `${SHOTS}/hud_live_${W}.png` }).catch(() => {});
           if (W < H) { const c2 = await ev(CENTRE); C.ok(!c2.length, `${W}x${H} snd live: the middle of the screen isn't clear: ${c2.join(' | ')}`); }
           { await ev(CHECK); const pr = (await ev(() => window.__textCheck())).filter(o => o.kind === 'text on text' || o.kind === 'off the side of the screen'); for (const o of pr) C.ok(false, `${W}x${H} snd live: ${o.kind}: ${o.text} × ${o.by || ''} (${o.where})`); }

@@ -92,7 +92,7 @@ body.sd-touch #sd-ui button i { display: none; }
 #sd-dead { position: fixed; inset: 0; pointer-events: none; z-index: 39; opacity: 0; transition: opacity .6s; background: linear-gradient(rgba(40,40,60,0.15), rgba(10,10,20,0.35)); filter: grayscale(1); } #sd-dead.on { opacity: 1; }
 #sd-prog { position: fixed; left: 50%; top: 77%; transform: translate(-50%, -50%); z-index: 46; display: none; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; font: 900 14px "Arial Black", Arial, sans-serif; color: #fff; text-shadow: 0 2px 3px #000; }
 #sd-prog.on { display: flex; } #sd-prog .ring { width: 54px; height: 54px; border-radius: 50%; background: conic-gradient(#a8d08d var(--k, 0%), rgba(0,0,0,0.6) 0); display: flex; align-items: center; justify-content: center; border: 3px solid #fff; } #sd-prog .ring b { font-size: 24px; font-weight: normal; }
-#sd-count { position: fixed; left: 50%; top: max(calc(30vh - 36px), calc(var(--ly, 0px) + 60px)); transform: translate(-50%, -50%); z-index: 62; pointer-events: none; font: 900 56px "Arial Black", Arial, sans-serif; color: #fff; text-shadow: 0 6px 0 rgba(0,0,0,0.5), 0 0 24px #ff9f1c; opacity: 0; } #sd-count.on { animation: sdcount .9s ease-out forwards; }
+#sd-count { position: fixed; left: 50%; top: max(calc(30vh - 36px), calc(var(--ly, 0px) + 60px), var(--lb, 0px)); transform: translate(-50%, -50%); z-index: 62; pointer-events: none; font: 900 56px "Arial Black", Arial, sans-serif; color: #fff; text-shadow: 0 6px 0 rgba(0,0,0,0.5), 0 0 24px #ff9f1c; opacity: 0; } #sd-count.on { animation: sdcount .9s ease-out forwards; }
 @keyframes sdcount { 0% { opacity: 0; transform: translate(-50%, -50%) scale(2); } 20% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(0.7); } }
 #sd-left { position: fixed; left: max(8px, env(safe-area-inset-left)); top: max(10px, env(safe-area-inset-top)); z-index: 43; display: none; flex-direction: column; gap: 3px; align-items: flex-start; pointer-events: none; max-width: calc(29vw - 8px); font: 900 10px "Arial Black", Arial, sans-serif; color: #fff; }
 body.snd.flat #sd-left { display: flex; } body.snd #chat-log { max-width: 27vw !important; }      /* (the chat lines keep to the left edge: the middle stays clear) */ body.sd-picking #sd-left, body.sd-scoped #sd-left { visibility: hidden; }
@@ -316,7 +316,7 @@ export const UI = {
   // who it's waiting for, and how long for at most (s: seconds from now), counted down
   coverSay(what, s) { this.coverWhat = what; this.coverEnd = s > 0 ? performance.now() + s * 1000 : 0; },
   coverCount() { if (!this.covering || !this.coverWhat || !this.teamsEl) return; const n = this.coverEnd ? Math.ceil((this.coverEnd - performance.now()) / 1000) : 0, t = this.coverWhat + (n > 0 ? ` · ${n}` : '…'); if (t !== this.coverTxt) { this.coverTxt = t; this.teamsEl.querySelector('p').textContent = t; } },
-  disposeUI() { if (this.sb) this.sb.dispose(); opening.cut(); for (const c of CARD_ART.values()) c.remove();      // (the kept gun pictures come off this game's cards: one still on its card kept the whole game in memory)
+  disposeUI() { if (this.sb) this.sb.dispose(); opening.cut(); if (this.logOff) { const e = document.getElementById('chat-log'); if (e) e.classList.remove('lanehid'); } for (const c of CARD_ART.values()) c.remove();      // (the kept gun pictures come off this game's cards: one still on its card kept the whole game in memory)
    
     if (this.map) { this.map.dispose(); this.map = null; }
     for (const e of [this.teamsEl, this.leftEl, this.hpEl, this.ui, this.style, this.topEl, this.crossEl, this.dirEl, this.vigEl, this.flashEl, this.deadEl, this.progEl, this.popEl, this.killEl, this.footEl, this.countEl, this.feedEl, this.tintEl, this.scopeEl, this.adotEl, this.marksEl, this.pickEl, this.boardEl, this.endEl, this.crouchEl, this.hmEl]) e && e.remove();
@@ -704,7 +704,7 @@ export const UI = {
   // GO in three, two, one (the last seconds of the shop)
   countdown() {
     if (this.phase !== 'buy') { this.countN = null; return; } const n = Math.ceil(this.endsAt - this.clock); if (n > 3 || n < 1 || n === this.countN) return; this.countN = n; sfx('sd_tick', null, 0.8);
-    if (this.g.renderer.xr.isPresenting) { this.g.showBanner(String(n), 'GET READY'); return; } const e = this.countEl; if (!e) return; e.textContent = n; e.className = ''; void e.offsetWidth; e.className = 'on';
+    if (this.g.renderer.xr.isPresenting) { this.g.showBanner(String(n), 'GET READY'); return; } const e = this.countEl; if (!e) return; const b = !opening.mid && opening.box(); e.style.setProperty('--lb', b ? Math.round(b.y1 + 38) + 'px' : '0px'); e.textContent = n; e.className = ''; void e.offsetWidth; e.className = 'on';
   },
   // the top-left box (main.js hudExtras): health, your money, the gun and its ammo, the bomb if you've got it
   hudExtras() {
@@ -737,6 +737,8 @@ export const UI = {
     let x = 1e9; if (kOn) { x = put(this.killEl, k.w, y); y += 58; } if (pOn) x = Math.min(x, put(this.popEl, p.w, y));
     const N = L.notes, off = band && tight, n = off || (x < 1e9 && !!N && x < N.x1 + 4 && N.y0 < y + 30 && N.y1 > L.y - 4);
     if (this.leftOff !== n) { this.leftOff = n; this.leftEl.classList.toggle('lanehid', n); } if (this.laneOff !== off) { this.laneOff = off; this.feedEl.classList.toggle('lanehid', off); const m = this.map && this.map.mini; if (m) m.classList.toggle('lanehid', off); }
+    // (a room's chat log, where it's in the way: a line stays fifteen seconds, so it's only out of sight for a couple of them)
+    const G = L.log, g = off || (x < 1e9 && (this.logOff || (!!G && x < G.x1 + 4 && G.y0 < y + 30 && G.y1 > L.y - 4))); if (this.logOff !== g) { this.logOff = g; const e = document.getElementById('chat-log'); if (e) e.classList.toggle('lanehid', g); }
   },
   foot(s) { const e = this.footEl; if (!e || this.footS === s) return; this.footS = s; if (s) e.textContent = s; e.classList.toggle('on', !!s); },
   // the big words. k: which ('go', 'out', 'round', 'bomb', 'last'); a headset has its own in the world (g.showBanner)

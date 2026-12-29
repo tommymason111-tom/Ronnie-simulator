@@ -1484,7 +1484,7 @@ body.flat.mpon #chat-log { display: flex; }
       if (r2 && m && ctl.some(c => over(r2, c))) { const sz = Math.round(Math.max(64, Math.min(r2.width, m.bottom - m.top))); el.style.width = el.style.height = sz + 'px'; put(el, Math.round(m.right + gap), Math.round(m.top)); r2 = R(el); if (r2) placed.push(r2); }
       else if (r2) { y = r2.bottom + gap; placed.push(r2); } } }
     // (S&D's lane, under its scoreboard and left of the map: who you've got, and the small messages. sndui.js laneTick)
-    if (sbR && director.snd && director.snd.laneAt) { const y0 = Math.round(sbR.bottom + 8), mm = $('mm-mini'), mr = mm && mm.getClientRects().length ? mm.getBoundingClientRect() : null, cx = (sbR.left + sbR.right) / 2; Object.assign(director.snd.laneAt, { x0: Math.max(8, safeL()), x1: mr && mr.top < y0 + 84 && mr.bottom > y0 && mr.left > cx ? mr.left - 8 : innerWidth - Math.max(8, safeR()), y: y0, cx, notes: sdN && { x1: sdN.right, y0: sdN.top, y1: sdN.bottom } });
+    if (sbR && director.snd && director.snd.laneAt) { const y0 = Math.round(sbR.bottom + 8), mm = $('mm-mini'), mr = mm && mm.getClientRects().length ? mm.getBoundingClientRect() : null, cx = (sbR.left + sbR.right) / 2; Object.assign(director.snd.laneAt, { x0: Math.max(8, safeL()), x1: mr && mr.top < y0 + 84 && mr.bottom > y0 && mr.left > cx ? mr.left - 8 : innerWidth - Math.max(8, safeR()), y: y0, cx, notes: sdN && { x1: sdN.right, y0: sdN.top, y1: sdN.bottom }, log: null });
       const c = $('sd-count'); if (c && c.style.getPropertyValue('--ly') !== y0 + 'px') c.style.setProperty('--ly', y0 + 'px'); }
     // (measured shown: R() can't see a hidden box, so a line hidden for want of room was found fitting the next time and
     // shown, then hidden again: it blinked on and off in the middle of an upright phone, every other layout; 2.31.403)
@@ -1499,7 +1499,8 @@ body.flat.mpon #chat-log { display: flex; }
       if (lr && upright && lr.left < innerWidth * 0.7 && lr.right > innerWidth * 0.3) ctl = Math.min(ctl, Math.floor(innerHeight * 0.3));      // (and out of the middle of an upright phone: the owner's rule)
       while (lr && log.children.length > 1 && lr.bottom > ctl - gap) { log.firstChild.remove(); lr = R(log); }
       const fits = !lr || lr.bottom <= ctl - gap + 1; log.style.visibility = fits ? '' : 'hidden'; if (!fits) lr = null;
-      if (lr && log.children.length) { y = lr.bottom + gap; placed.push(lr); } }
+      if (lr && log.children.length) { y = lr.bottom + gap; placed.push(lr); }
+      if (lr && director.snd && director.snd.laneAt) director.snd.laneAt.log = { x1: lr.right, y0: lr.top, y1: lr.bottom }; }
     // the middle: the attack pill, hints, Prop Hunt's and Imposter's banners: below anything they'd run into
     let mid = naR ? naR.bottom + gap : 0; if (bhr && bhr.top < innerHeight * 0.3) mid = Math.max(mid, bhr.bottom + gap);      // (BOSS FIGHT: its health bar is along the top, so these go under it)
     const lane = (el) => { if (!el) return; if (el.dataset.top0 === undefined) el.dataset.top0 = el.style.top; el.style.top = el.dataset.top0; let r = R(el); if (!r) return;

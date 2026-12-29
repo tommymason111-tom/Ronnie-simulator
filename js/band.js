@@ -67,8 +67,8 @@ export class Band {
   place(hard = [], soft = [], W = innerWidth, H = innerHeight) {
     if (!this.on || this.st === 'out') return; if (W !== this.W || H !== this.H) { this.size(W, H); this.y = null; }
     const ok = (y, f, l, m = 5) => { const b = this.at(y, f); return b.y0 >= 4 && b.y1 <= H * (this.mid ? 0.86 : 0.62) && !l.some(q => hit(b, q, m)); };
-    if (this.y !== null && ok(this.y, this.f, hard, 1)) { this.put(); return; }      // (it's fine where it is: it doesn't chase about)
-    const first = this.y === null, all = [...hard, ...soft]; let at = null;
+    if (this.y !== null && !this.wait && ok(this.y, this.f, hard, 1)) { this.put(); return; }      // (it's fine where it is: it doesn't chase about)
+    const first = this.y === null || this.wait > 0, all = [...hard, ...soft]; let at = null;
     for (const [l, fs] of [[all, [1, 0.88, 0.76]], [hard, [1, 0.88, 0.76, 0.64]]]) { for (const f of fs) { const want = this.mid ? (H - this.h * f) / 2 : Math.max(8, H * 0.145);
       for (let d = 0; d < H * 0.6 && !at; d += 4) for (const y of d ? [want - d, want + d] : [want]) if (ok(y, f, l)) { at = [y, f]; break; } if (at) break; } if (at) break; }
     if (!at) at = [this.mid ? (H - this.h * 0.64) / 2 : H * 0.145, 0.64];

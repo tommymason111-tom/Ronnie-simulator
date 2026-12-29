@@ -37,13 +37,13 @@ Status: [ ] to do, [x] built, [live] in the game.
 - [x] `receipt` Receipt at the end **B**.
 
 ## 5. SEARCH & DESTROY
-- [ ] `shop` Gun shop: **stays as it is**.
+- [x] `shop` Gun shop: **stays as it is** (not touched).
 - [x] `sndplay` In a round: likes **A**, "but I need better options for score at the top and it should have the circles underneath showing people alive still". So: A's look now, and options for the score to pick from on the page.
 - [x] `pop_dead` You're out **D**. "This should be in the middle of the screen with the animation. I also want the picture of the player above the you're out line like in E."
 - [x] `pop_kill` You got someone **C**.
 - [x] `pop_bomb` The bomb's down **E**. "Bombs down should be in red though."
 - [x] `pop_round` Round won **D**. "Same again in the middle."
-- [ ] End of a match: just says you won or you lost ("same with racing game and shooting games").
+- [x] End of a match: just says you won or you lost ("same with racing game and shooting games"). Done for Search & Destroy and GUN GAME; the racing game's is in section 7.
 
 ## 6. 5-A-SIDE
 - [x] `fv_pick` Picking sides **B**. "I like b but you should be able to switch to c view to see the formation you are playing and should be able to move people to different positions too."
