@@ -47,7 +47,7 @@ function standIn(url, code, name, says) {
   S.quiet = () => clearInterval(S.beat); S.stop = () => { S.quiet(); ws.close(); };
   return S;
 }
-const bars = (p) => ev(p, () => Object.fromEntries([...document.querySelectorAll('#lob .ovl .row, #lob-ov .row, #lob .lst .row')].filter(r => r.querySelector('rs-sig')).map(r => [r.querySelector('b').firstChild.textContent.trim(), r.querySelector('rs-sig').className])));
+const bars = (p) => ev(p, () => Object.fromEntries([...document.querySelectorAll('#lob .hg .hed')].filter(r => r.querySelector('rs-sig')).map(r => [r.querySelector('b').firstChild.textContent.trim(), r.querySelector('rs-sig').className])));
 
 async function lobby(C, b, host) {
   const H = await newPage(b, { width: 390, height: 844, mobile: true }); await openMenu(H, host.url);

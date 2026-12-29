@@ -30,6 +30,8 @@
   const SQ = D.SQ.map(([id, n, c, t, l, e]) => ({ id, n, c, t, l, e })), SO = Object.fromEntries(SQ.map(s => [s.id, s]));
   const plName = (id) => (C.PLACES.find(p => p.id === id) || {}).name || '', gm = (id) => C.MODES.find(m => m.id === id) || C.MODES[0], gmName = (id) => C.plain(gm(id).name), gmNow = (mode) => (mode === 'gungame' ? 'GUN GAME' : gmName(C.cardOf(mode)));      // (GUN GAME: its own name, on Search & Destroy's card)
   const num = (v) => Number(v || 0).toLocaleString('en-GB');
+  // (a name that may have to go onto two lines: it breaks where its words do, big_dave_1987 and GuestyMcGuest, before anywhere else)
+  const brk = (n) => String(n).split(/(?<=_)|(?<=\p{Ll})(?=\p{Lu})|(?<=\p{L})(?=\d)/u).map(esc).join('<wbr>');
 
   const MOD = {};      // (the pages with files of their own, js/camopage.js and js/trophypage.js, once they're here)
   // S: what's showing. pg the page, ov the pop-up, dance the emotes tray's open
@@ -70,7 +72,7 @@
     const ins = [px('paddingTop'), px('paddingRight'), px('paddingBottom'), px('paddingLeft')], same = w === S.w && h === S.h && z === S.z && S.ins && ins.join() === S.ins.join();
     Object.assign(S, { w, h, z, low, wide: w >= 700, ins }); S.st = Math.max(0, ins[0]); S.sb = Math.max(0, ins[2] - 10);
     lob.style.cssText = `width:${w}px;height:${h}px;${z === 1 ? '' : `transform:scale(${z});`}--st:${S.st}px;--sb:${S.sb}px;--sl:${ins[3]}px;--sr:${ins[1]}px`;
-    lob.classList.toggle('wide', S.wide); lob.classList.toggle('low', low); lob.classList.toggle('tab', !S.wide && w > 460);
+    lob.classList.toggle('wide', S.wide); lob.classList.toggle('low', low); lob.classList.toggle('tab', !S.wide && w > 460); lob.classList.toggle('short', short());
     if (!same) { if (van) van.skip(); else untown(); } if (S.on && S.pg && (!same || first)) draw(0, 1);
   }
   let sizeT = 0; addEventListener('resize', () => { clearTimeout(sizeT); sizeT = setTimeout(size, 80); });
@@ -81,6 +83,8 @@
   // (a short screen: the buttons stay up beside the sign, which is as big as fits between them. Under it they'd be over people's faces with four in)
   const short = () => !S.wide && !S.low && S.h < 790;
   const hometop = () => { const px = S.low ? 27 : S.wide ? 56 : Math.max(46, Math.min(63, 58 + (S.h - 749) * 0.055, short() ? (S.w - 168) / 4.32 : 99)); return { px, lh: px * 1.62, top: S.low ? 8 : (S.wide ? 16 : 60) + S.st, fl: S.wide ? (S.low ? 64 : DECK) + 32 + S.sb : NAV() + DECK + 28 }; };
+  // (the top of the row along the bottom: the game and PLAY)
+  const decktop = () => S.h - S.sb - (S.low ? 9 + 64 : (S.wide ? 12 : 82) + DECK);
   // the locker's: the tray of faces, where the floor is, and pixels to a metre (the pictures of people are 2.06 m tall, and start 4.5 cm under the floor)
   // (wide: the faces go down the left side, three across, and the person has the rest of the room. cx: the middle of the stand)
   // (COLS: faces across, three rows of them on a phone and five down the side of anything wider, however many there are)
@@ -130,13 +134,15 @@
   function deck() {
     if (S.dance) return `<div class="deck dn4"><div class="mv">${moves(SO[C.char()], 'jig')}</div></div>`;
     const p = picked(), guest = inRoom() && !boss(), wait = C.waiting().length, id = p && C.cardOf(p.mode);
-    const card = p ? `<button type="button" class="card mc ${S.nw ? 'new' : ''}" data-a="${guest ? 'guestpick' : 'tab:games'}" aria-label="${esc(C.plain(C.modeInfo(p.mode).name))}, ${plName(p.place)}.${guest ? ' The host picks the game' : ' Change game'}"><img src="${u('m_' + id)}" alt=""><i class="tg">${S.swap ? 'NEW GAME' : guest ? "HOST'S PICK" : 'CHANGE'}</i><b class="${gmNow(p.mode).length > 14 ? 'lg' : ''}">${gmNow(p.mode)}</b><small>${plName(p.place)}</small></button>`
+    const card = p ? `<button type="button" class="card mc ${S.nw ? 'new' : ''}" data-a="${guest ? 'guestpick' : 'tab:games'}" aria-label="${esc(C.plain(C.modeInfo(p.mode).name))}, ${plName(p.place)}.${guest ? ' The host picks the game' : ' Change game'}"><img src="${u('m_' + id)}" alt=""><i class="tg">${S.swap ? 'NEW GAME' : guest ? "HOST'S PICK" : 'CHANGE'}</i><b class="${gmNow(p.mode).length > 14 ? 'lg' : ''}">${gmNow(p.mode)}</b><small>${soft(plName(p.place))}</small></button>`
       : `<button type="button" class="card mc" data-a="guestpick"><b>THE GAME</b><small>The host is choosing</small></button>`;
     return `<div class="deck">${card}${guest ? `<button type="button" class="go play rdy ${mp.ready ? 'is' : ''}" data-a="ready" aria-pressed="${!!mp.ready}">${mp.ready ? `${ic('tick')}READY` : "I'M READY"}</button>` : `<button type="button" class="go play ${wait ? 'wait' : ''}" data-a="start">PLAY${wait ? `<small>WAITING FOR ${wait}</small>` : ''}</button>`}</div>`;
   }
+  // (a place's name in small letters: The Oysterfleet)
+  const soft = (t) => String(t).toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
   const rejoin = () => { const b = $('#rejoin-btn'); return b && !b.hidden && !inRoom() ? b.querySelector('b').textContent : ''; }, closed = () => $('#last-close');
-  // (MAP's under EMOTE, clear of the pub's sign; on a short screen, or with CLOSED up, it's under CHARACTER: one more on the right would reach somebody's face)
-  const mapB = () => cap(rb('map', 'town', 'Map. Change where you are'), 'MAP'), mapL = () => short() || (!S.wide && !S.low && !!closed());
+  // (MAP's under EMOTE, clear of the pub's sign and of whoever's over your shoulder; with CLOSED up it's under CHARACTER: one more on the right would reach somebody's face)
+  const mapB = () => cap(rb('map', 'town', 'Map. Change where you are'), 'MAP'), mapL = () => !S.wide && !S.low && !!closed();
   const sideL = () => `${cap(rb('swap', 'ov:chr', 'Change character'), 'CHARACTER')}${mapL() ? mapB() : ''}${rejoin() ? cap(rb('door' in ICON ? 'door' : 'key', 'rejoin', 'Back into room ' + rejoin()), 'REJOIN ' + esc(rejoin())) : ''}`;
   const sideR = () => `${cap(rb(S.dance ? 'back' : 'hudEmote', 'dance', S.dance ? 'Back to your character' : 'Emotes'), S.dance ? 'BACK' : 'EMOTE')}${mapL() ? '' : mapB()}${closed() ? cap(rb('receipt', 'ov:closed', 'The game closed last time. Details'), 'CLOSED') : ''}`;
   const X = {
@@ -149,7 +155,7 @@
     },
     games() {
       const L = gamesHere(), p = picked(), cur = p ? C.cardOf(p.mode) : '', guest = inRoom() && !boss();
-      return wall('GAMES', `<div class="chips sl">${[['all', 'ALL'], ...(C.room() ? [] : [['solo', 'ON YOUR OWN'], ['mates', 'WITH MATES']]), ...C.places().map(q => [q.id, q.name])].map(([k, t]) => `<button type="button" class="cp ${S.flt === k ? 'on' : ''}" aria-pressed="${S.flt === k}" data-a="flt:${k}">${t}</button>`).join('')}</div><div class="sc">${guest ? '<p class="note">The host picks the game. Have a look at what there is.</p>' : ''}<div class="g2">${L.map((m, i) => { const lk = lockedGame(m.id), on = m.id === cur; return `<button type="button" class="card tile ${i === 0 && L.length % 2 && !lk ? 'big' : ''} ${on ? 'on' : ''} ${lk ? 'lk' : ''}" data-a="mode:${m.id}" ${lk ? 'disabled' : ''}><img src="${u('m_' + m.id)}" alt="" decoding="sync"><i class="bd">${C.pcount(m.id, C.room() || !!m.mp)}</i>${lk ? '<i class="tg">LOCKED</i>' : on ? '<i class="tg">PICKED</i>' : ''}<span><b>${gmName(m.id)}</b>${(GAMES[m.id] || [''])[0]}</span></button>`; }).join('')}</div></div>`, rb('book', 'how', 'How to play'));
+      return wall('GAMES', `<div class="chips sl">${[['all', 'ALL'], ...(C.room() ? [] : [['solo', 'ON YOUR OWN'], ['mates', 'WITH MATES']]), ...C.places().map(q => [q.id, q.name])].map(([k, t]) => `<button type="button" class="cp ${S.flt === k ? 'on' : ''}" aria-pressed="${S.flt === k}" data-a="flt:${k}">${t}</button>`).join('')}</div><div class="sc">${guest ? '<p class="note">The host picks the game. Have a look at what there is.</p>' : ''}<div class="g2">${L.map((m, i) => { const lk = lockedGame(m.id), on = m.id === cur; return `<button type="button" class="tl gt ${i === 0 && L.length % 2 && !lk ? 'big' : ''} ${on ? 'on' : ''} ${lk ? 'lk' : ''}" data-a="mode:${m.id}" ${lk ? 'disabled' : ''} aria-label="${gmName(m.id)}, ${C.pcount(m.id, C.room() || !!m.mp)}${on ? '. Picked' : lk ? '. Locked' : ''}"><img src="${u('m_' + m.id)}" alt="" decoding="sync"><i class="bd">${C.pcount(m.id, C.room() || !!m.mp)}</i>${lk ? '<i class="tg">LOCKED</i>' : ''}<b>${gmName(m.id)}</b></button>`; }).join('')}</div></div>`, rb('book', 'how', 'How to play'));
     },
     squad() {
       const s = SO[S.who], { t, tray, foot, sh, p, tw, cx } = geo(), h = 2.06 * p, w = h * 470 / 900, bw = Math.max(440, sh * 0.8), is = C.char() === s.id;
@@ -217,15 +223,20 @@
 
   // ---------------------------------------------------------------- the pop-ups
   const pop = (cls, label, body) => `<div class="ov" data-a="close"><div class="card gm ${cls}" role="dialog" aria-modal="true" aria-label="${label}" data-a="none">${body}</div></div>`, gh = (t, x = '') => `<div class="gh2"><h2>${t}</h2>${x}${rb('cross', 'close', 'Close')}</div>`;
+  // (a whole page over the one you were on, with its own back button and its own big buttons along the bottom)
+  const sheet = (cls, title, body, foot, x = '', back = 'close') => `<div class="ov full"><div class="pg wall p-${cls}" role="dialog" aria-modal="true" aria-label="${title}" data-a="none"><div class="hd">${rb('back', back, 'Back')}<h1>${title}</h1><span class="sp"></span>${x}</div>${body}<div class="foot">${foot}</div></div></div>`, FULL = /^(lobby|opts)$/;
+  const lastOn = (t, now) => { const m = Math.max(0, (now - t) / 60000), d = Math.round(m / 1440); return !t ? 'Not on just now' : 'Last on ' + (m < 2 ? 'just now' : m < 60 ? Math.round(m) + ' min ago' : m < 1440 ? (Math.round(m / 60) === 1 ? 'an hour ago' : Math.round(m / 60) + ' hours ago') : d === 1 ? 'yesterday' : d < 60 ? d + ' days ago' : 'a while ago'); };
+  const hl = (t, r = '') => `<div class="hl"><span>${t}</span>${r ? `<span>${r}</span>` : ''}</div>`;
   const OV = {
     mode() {
       const d = S.pick, m = gm(d.id), P = placesOf(d.id), room = C.room() || !!m.mp, v = C.VARIANTS[d.id] && C.VARIANTS[d.id](room), bots = C.BOT_MODES.includes(d.id) && boss() && mp.RO, guest = inRoom() && !boss();
-      return pop('md', gmName(m.id), `<div class="ph"><img src="${u('m_' + m.id)}" alt=""><i class="bd">${forN(m.id)}</i>${rb('cross', 'close', 'Close')}<h2>${gmName(m.id)}</h2></div>
+      const w = v && v.o.find(q => q[0] === d.v);
+      return pop('md', gmName(m.id), `<div class="mdb"><div class="ph"><img src="${u('m_' + m.id)}" alt="" decoding="sync"><i class="bd">${forN(m.id)}</i>${rb('cross', 'close', 'Close')}<h2>${gmName(m.id)}</h2></div>
       <div class="in2"><p>${(GAMES[d.v] || GAMES[m.id] || ['', ''])[1]}${m.mp && !C.room() && d.v !== m.solo ? ' It needs your mates.' : ''}</p>
-      <div><div class="lb">Where</div><div class="whr n${P.length}">${P.map(p => `<button type="button" class="card wh ${d.place === p.id ? 'on' : ''}" data-a="place:${p.id}" aria-pressed="${d.place === p.id}" ${C.lockedCard(d.id, p.id, room) ? 'disabled' : ''}><canvas width="480" height="300" data-pl="${p.id}" aria-hidden="true"></canvas><b>${p.name}</b></button>`).join('')}</div></div>
-      ${v ? `<div><div class="lb">${v.q}</div><div class="seg vr${v.o.length > 2 ? ' v3' : ''}">${v.o.map(([k, , n, h]) => `<button type="button" data-a="opt:${k}" class="cp ${k === d.v ? 'on' : ''}" aria-pressed="${k === d.v}"><span>${n}<small>${h}</small></span></button>`).join('')}</div></div>` : ''}
-      ${bots ? `<div><div class="lb">How good are the bots?</div>${seg('bots', C.BOT_LV.map(b => [b[0], b[2]]), mp.RO.roomOpts.botDiff)}</div>` : ''}
-      ${guest ? '<p class="note">The host picks the game.</p>' : '<button type="button" class="go" data-a="select">SELECT GAMEMODE</button>'}</div>`);
+      ${hl('Where')}<div class="whr n${P.length}">${P.map(p => `<button type="button" class="tl wh ${d.place === p.id ? 'on' : ''}" data-a="place:${p.id}" aria-pressed="${d.place === p.id}" ${C.lockedCard(d.id, p.id, room) ? 'disabled' : ''}><img src="${u('tn_' + p.id)}" alt="" decoding="sync"><b>${p.name}</b></button>`).join('')}</div>
+      ${v ? `${hl(soft(v.q).replace(/ (\w)/g, (m) => m.toLowerCase()))}<div class="seg vr n${v.o.length}">${v.o.map(([k, , n, h]) => `<button type="button" data-a="opt:${k}" class="cp ${k === d.v ? 'on' : ''}" aria-pressed="${k === d.v}" aria-label="${esc(n)}. ${esc(h)}">${n}</button>`).join('')}</div>${w && !v.o.every(q => GAMES[q[0]]) ? `<p class="hnt">${w[3]}</p>` : ''}` : ''}
+      ${bots ? `${hl('How good are the bots?')}${seg('bots', C.BOT_LV.map(b => [b[0], b[2]]), mp.RO.roomOpts.botDiff)}` : ''}</div></div>
+      ${guest ? '<p class="note mdf">The host picks the game.</p>' : '<div class="mdf"><button type="button" class="go" data-a="select">SELECT</button></div>'}`);
     },
     // who you are in the lobby: any of the squad. Coming in from a link or a friend, JOIN ROOM is here too
     chr() {
@@ -240,18 +251,25 @@
       return pop('tall', 'Invite your mates', `${gh("WHO'S COMING?")}<div class="hst"><div class="sla code"><span>Your room code<b>${esc(code)}</b></span><button type="button" class="cp on" data-a="copy">COPY LINK</button></div><p class="note l">They open the game, go to MATES and type this in. Or send them the link.</p></div>
       <div class="lst">${on.map(p => { const here = all().some(x => x.fc === p.id), asked = S.asked && S.asked.has(p.id); return `<div class="row">${por(known(p.c), picOf(p.pic, p.id, p.c))}<span><b>${esc(p.u || 'New player')}</b><small>${here ? 'In the lobby' : p.s === 'game' ? 'In a game' : 'Online now'}</small></span><button type="button" class="kk brs" data-a="inv:${p.id}" ${here || asked ? 'disabled' : ''}>${here ? 'HERE' : asked ? 'SENT' : 'INVITE'}</button></div>`; }).join('') || `<p class="note pad2">${f && f.state.avail === true ? (f.state.friends.length ? 'None of your friends are online just now.' : 'Friends you add turn up here when they are online.') : 'Share the code or the link and they are in.'}</p>`}</div><div class="two"><button type="button" class="ol" data-a="friends:friends">FRIENDS</button><button type="button" class="go" data-a="share">SHARE LINK</button></div>`);
     },
-    // everyone in the lobby. The host also gets the lock, the room's options and the KICK buttons
+    // everyone in the lobby, a face each (tap one: what you can do about them is in the row underneath), and your mates who are on. The host also gets the lock,
+    // the room's options and the KICK buttons
     lobby() {
-      const P = all(), h = boss(), R = inRoom(), f = F(), fk = window.__fakes;
-      return pop('tall', 'Everyone in the lobby', `${gh(h ? 'HOST CONTROLS' : 'IN THE LOBBY', R ? `<span class="n20">${P.length} of ${C.max()}</span>` : '')}
-      ${h ? `<div class="hst"><button type="button" class="row" data-a="lock" role="switch" aria-checked="${!!mp.locked}"><span class="por">${ic('lock')}</span><span><b>Lock the lobby</b><small>${mp.locked ? 'Nobody new can get in' : 'Anyone with the code can get in'}</small></span><span class="sw"></span></button><button type="button" class="row" data-a="ov:opts"><span class="por">${ic('gear')}</span><span><b>Room options</b><small>Length, attacks, food and more</small></span>${ic('right')}</button>${fk ? `<div class="row"><span class="por">${ic('gamepad')}</span><span><b>Fake players</b><small>${fk.bots.length} in this test room</small></span><button type="button" class="kk brs sm" data-a="fake:-1" aria-label="One fewer">-1</button><button type="button" class="kk brs sm" data-a="fake:1" aria-label="One more">+1</button></div>` : ''}</div>` : ''}
-      <div class="lst">${P.map(p => { const k = !p.you && p.fc && f && f.state.avail === true ? f.rel(p.fc) : null;
-        return `<div class="row"${p.col ? ` style="--c:${p.col}"` : ''}>${porOf(p)}<span><b>${esc(p.n)}${p.you && R ? ' <u>(you)</u>' : ''}${R ? sigH(p.id) : ''}</b><small>${!R ? 'On your own' : p.host ? 'Host' : p.r ? 'Ready' : 'Not ready yet'}${grudge(p)}</small></span>${p.host ? `<i class="crn">${ic('crown')}</i>` : ''}${k === null ? '' : `<button type="button" class="kk brs" data-a="addf:${p.fc}:${k}" ${k === 'friend' || k === 'asked' || k === 'blocked' ? 'disabled' : ''}>${k === 'friend' ? 'FRIENDS' : k === 'asked' ? 'ASKED' : k === 'asksyou' ? 'ACCEPT' : k === 'blocked' ? 'BLOCKED' : 'ADD FRIEND'}</button>`}${h && !p.you ? `<button type="button" class="kk ${S.sure === p.id ? 'sure' : ''}" data-a="kick:${p.id}" aria-label="${S.sure === p.id ? 'Yes, kick' : 'Kick'} ${esc(p.n)}">${S.sure === p.id ? 'SURE?' : 'KICK'}</button>` : ''}</div>`; }).join('')}</div>
-      <div class="two">${R ? `<button type="button" class="ol" data-a="leave">LEAVE</button><button type="button" class="go" data-a="ov:invite" ${mp.locked ? 'disabled' : ''}>INVITE</button>` : '<button type="button" class="ol" data-a="close">DONE</button><button type="button" class="go" data-a="ov:invite">INVITE</button>'}</div>`);
+      const P = all(), h = boss(), R = inRoom(), f = F(), fk = window.__fakes, on = f && f.state.avail === true, M = C.max(), here = (id) => P.some(x => x.fc === id), sel = P.length > 1 ? P.find(p => p.id === S.sel) || P[1] : null, cells = mp.locked ? P.length : Math.min(M, Math.max(4, P.length % 4 ? P.length + 4 - P.length % 4 : P.length + 4));
+      const head = (p) => { const pic = p.you ? picOf(f && f.state.me.pic, f && f.state.id, p.f) : picOf(p.fp, p.fc, p.f); return `<button type="button" class="hed ${p.you ? 'me1' : ''} ${sel === p ? 'on' : ''}" style="--c:${SO[p.f].c}${p.col ? `;--p:${p.col}` : ''}" data-a="${p.you ? 'none' : 'whois:' + p.id}" ${p.you ? 'tabindex="-1"' : `aria-pressed="${sel === p}"`} aria-label="${esc(p.n)}${p.you ? ' (you)' : ''}${!R ? '' : p.host ? ', host' : p.r ? ', ready' : ', not ready yet'}"><img src="${pic || face(p.f)}" alt="" decoding="sync" draggable="false">${R && p.host ? `<i>${ic('crown')}</i>` : R && p.r ? `<i class="ok">${ic('tick')}</i>` : ''}${R ? sigH(p.id) : ''}<b>${brk(p.n)}</b></button>`; };
+      // (somebody picked out of the faces: how they're doing, and FRIENDS and KICK)
+      const row = (p) => { const k = p.fc && on ? f.rel(p.fc) : null; return `<div class="row rr"${p.col ? ` style="--c:${p.col}"` : ''}><span><b>${esc(p.n)}${sigH(p.id)}</b><small>${p.host ? 'Host' : p.r ? 'Ready' : 'Not ready yet'}${grudge(p)}</small></span>${k === null ? '' : `<button type="button" class="kk brs" data-a="addf:${p.fc}:${k}" ${k === 'friend' || k === 'asked' || k === 'blocked' ? 'disabled' : ''}>${k === 'friend' ? 'FRIENDS' : k === 'asked' ? 'ASKED' : k === 'asksyou' ? 'ACCEPT' : k === 'blocked' ? 'BLOCKED' : 'ADD FRIEND'}</button>`}${h ? `<button type="button" class="kk ${S.sure === p.id ? 'sure' : ''}" data-a="kick:${p.id}" aria-label="${S.sure === p.id ? 'Yes, kick' : 'Kick'} ${esc(p.n)}">${S.sure === p.id ? 'SURE?' : 'KICK'}</button>` : ''}</div>`; };
+      const L = on ? [...f.state.friends].sort((a, b) => (b.on - a.on) || (b.seen - a.seen)).filter(x => !here(x.id)) : [], up = L.filter(x => x.on), now = on && f.state.now;
+      const mate = (p) => { const asked = S.asked && S.asked.has(p.id); return `<div class="row rr"><span class="por sq" style="--c:${SO[known(p.c)].c}"><img src="${picOf(p.pic, p.id, p.c) || face(known(p.c))}" alt="" decoding="sync"></span><span><b>${esc(p.u || 'New player')}</b><small>${p.on ? (p.s === 'game' ? 'In a game now' : p.s === 'room' ? 'In a lobby' : 'On now') : lastOn(p.seen, now)}</small></span><button type="button" class="cp on" data-a="${p.on ? 'ask' : 'text'}:${p.id}" ${asked || mp.locked ? 'disabled' : ''}>${asked ? 'ASKED' : p.on ? 'ASK' : 'TEXT'}</button></div>`; };
+      return sheet('lobby', 'In the lobby', `<div class="sc lst">${hl('In now', `${P.length} of ${M}`)}<div class="hg">${P.map(head).join('')}${Array.from({ length: Math.max(0, cells - P.length) }, () => `<button type="button" class="hed ask" data-a="ov:invite" aria-label="Invite a mate">${ic('plus')}</button>`).join('')}</div>${sel ? row(sel) : ''}
+      ${h ? `<button type="button" class="row rr" data-a="lock" role="switch" aria-checked="${!!mp.locked}">${ic('lock')}<span><b>Lock the lobby</b><small>${mp.locked ? 'Nobody new can get in' : 'Anyone with the code can get in'}</small></span><span class="sw"></span></button><button type="button" class="row rr" data-a="ov:opts">${ic('gear')}<span><b>Room options</b><small>Length, attacks, food and more</small></span>${ic('right')}</button>${fk ? `<div class="row rr">${ic('gamepad')}<span><b>Fake players</b><small>${fk.bots.length} in this test room</small></span><button type="button" class="kk brs sm" data-a="fake:-1" aria-label="One fewer">-1</button><button type="button" class="kk brs sm" data-a="fake:1" aria-label="One more">+1</button></div>` : ''}` : ''}
+      ${hl('Mates who are on', on && L.length ? `${up.length} on now` : '')}${L.slice(0, 30).map(mate).join('')}<button type="button" class="row rr" data-a="friends:friends">${ic('friends')}<span><b>Friends</b><small>${!on ? "Can't reach them just now" : L.length ? 'Add somebody, or see who has asked you' : f.state.friends.length ? 'All of them are in here' : 'Add your mates by username'}</small></span>${ic('right')}</button></div>`,
+      `${R ? '<button type="button" class="ol" data-a="leave">LEAVE</button>' : '<button type="button" class="ol" data-a="close">DONE</button>'}<button type="button" class="go" data-a="${up.length ? 'askall' : 'ov:invite'}" ${mp.locked ? 'disabled' : ''}>${up.length ? 'INVITE ALL' : 'INVITE'}</button>`);
     },
+    // the room's options: a tile each, saying what it's on now. A tap goes on to the next choice, and round again. (SWEEP and the rest have their own, under their own name)
     opts() {
-      const RO = mp.RO, o = RO ? RO.optList((picked() || C.pick()).mode) : [];
-      return pop('tall', 'Room options', `${gh('ROOM OPTIONS')}<div class="lst ops">${o.map(({ d, name, head }) => `${head ? `<div class="lb hh">FOR ${head}</div>` : ''}<div class="lb">${esc(name)}</div>${seg('setopt:' + d.k, d.vals.map(v => [v[0], v[1]]), RO.roomOpts[d.k])}`).join('')}<p class="note">These count in this room's games. On your own it's always the normal game.</p></div><div class="two one"><button type="button" class="go" data-a="ov:lobby">DONE</button></div>`);
+      const RO = mp.RO, o = RO ? RO.optList((picked() || C.pick()).mode) : [], I = window.Icons;
+      return sheet('opts', 'Room options', `<div class="sc">${!o.length ? '<div>' : ''}${o.map(({ d, name, head }, i) => { const V = d.vals, at = Math.max(0, V.findIndex(v => String(v[0]) === String(RO.roomOpts[d.k]))), v = V[at] || ['', '-'], nx = V[(at + 1) % (V.length || 1)] || v; return `${head ? `${i ? '</div>' : ''}${hl('For ' + soft(head))}` : ''}${head || !i ? '<div class="g2 st2">' : ''}<button type="button" class="tl set" data-a="next:${d.k}" aria-label="${esc(name)}: ${esc(v[1])}. Change to ${esc(nx[1])}"><span class="ico" aria-hidden="true">${I ? I.svg(I.NAMES[d.ico.charCodeAt(0) - 0xE000]) : ''}</span><small>${esc(name)}</small><b class="${v[1].length > 9 ? 'lg' : ''}">${esc(v[1])}</b><span class="bars">${V.map((q, j) => `<i class="${j === at ? 'on' : ''}"></i>`).join('')}</span></button>`; }).join('')}</div><p class="note">These count in this room's games. On your own it's always the normal game.</p></div>`,
+      '<button type="button" class="go" data-a="ov:lobby">DONE</button>', '', 'ov:lobby');
     },
     ended() { return pop('', 'That game ended', `${gh('GAME ENDED')}<p class="note l" id="game-ended" style="margin:0;padding:0 16px 14px" role="status">${esc(S.ended || '')}</p>${rejoin() ? `<div class="two"><button type="button" class="ol" data-a="rejoin">REJOIN ${esc(rejoin())}</button><button type="button" class="go" data-a="close">OK</button></div>` : '<button type="button" class="go" data-a="close">OK</button>'}`); },
     closed() { const b = closed(), m = b && b.querySelector('.lc-more'); const t = m ? m.innerHTML.split(/<br><button/)[0] : ''; return pop('tall', 'The game closed last time', `${gh('LAST TIME')}<div class="lst clsd">${t}<p class="note l">Tell whoever is fixing the game what it says here.</p></div><div class="two"><button type="button" class="ol" data-a="close">KEEP IT</button><button type="button" class="go" data-a="clearclosed">CLEAR</button></div>`); },
@@ -259,15 +277,12 @@
 
   // ---------------------------------------------------------------- drawing. The page sits in one box and the pop-ups in
   // another, so opening a pop-up never disturbs the page behind it
-  let turn = 0;
+  let turn = 0; const roll0 = '.sc, .lst, .mdb, .gm';
   function keep(f) { const a = document.activeElement, q = a && lob.contains(a) ? (a.id ? '#' + a.id : a.dataset.a ? `[data-a="${CSS.escape(a.dataset.a)}"]` : 0) : 0, at = a && q && a.selectionStart; f(); if (q) { const e = $(q, lob); if (e && e !== document.activeElement) { e.focus({ preventScroll: true }); try { if (at != null) e.setSelectionRange(at, at); } catch (er) {} } } }
-  function cards() { for (const c of $$('canvas[data-pl]', ovs)) try { window.__howto.drawArt(c, 'place', c.dataset.pl, { t: 1 }); } catch (e) {} }
-  addEventListener('placecard', () => { if (S.ov && S.ov.t === 'mode') cards(); });      // (a map's picture has loaded, howto.js)
   function drawOv() {
-    keep(() => { const l = $('.lst, .gm', ovs), t = l ? l.scrollTop : 0, o = S.ov; ovs.innerHTML = o ? whole(OV[o.t]()) : '';
-      if (o && !o.nw) { ovs.firstChild.style.animation = 'none'; $$('.ov > *', ovs).forEach(e => { e.style.animation = 'none'; }); const n = $('.lst, .gm', ovs); if (n) n.scrollTop = t; }
-      if (o) o.nw = 0; pgs.inert = !!o; });
-    if (S.ov && S.ov.t === 'mode') cards();
+    keep(() => { const l = $(roll0, ovs), t = l ? l.scrollTop : 0, o = S.ov; ovs.innerHTML = o ? whole(OV[o.t]()) : '';
+      if (o && !o.nw) { ovs.firstChild.style.animation = 'none'; $$('.ov > *', ovs).forEach(e => { e.style.animation = 'none'; }); const n = $(roll0, ovs); if (n) n.scrollTop = t; }
+      if (o) o.nw = 0; pgs.inert = !!o; }); if (T3) T3.rest(!!S.ov && FULL.test(S.ov.t));      // (a whole page over them: nobody in the lobby's drawn till it's shut)
   }
   // (home and the locker, drawn again while they're up: only the bits that changed are swapped, so opening the emotes never
   // makes the street, the people or the name of the game flash or move)
@@ -304,12 +319,11 @@
   // ---------------------------------------------------------------- the lobby: everybody in it, stood up to ten at a time.
   // People walk in, and the view pulls back to make room. Each spot is [across from the middle, which row, size], you first.
   // How far back each row stands is worked out from who's in it (rows(), below), so a name never covers a face
-  const LAY = { 4: [[-39, 0, 1.36], [56, 0, 1.32], [-142, 0.5, 1.24], [142, 0.5, 1.24]],
-    6: [[0, 0, 1.46], [-118, 0, 1.4], [118, 0, 1.4], [-60, 1, 1.34], [60, 1, 1.34], [0, 2, 1.26]],
+  // (up to four: js/lobbyfit.js four, each on a plate. These are for more than four with no picture from higher up)
+  const LAY = { 6: [[0, 0, 1.46], [-118, 0, 1.4], [118, 0, 1.4], [-60, 1, 1.34], [60, 1, 1.34], [0, 2, 1.26]],
     8: [[0, 0, 1.34], [-112, 0, 1.3], [112, 0, 1.3], [-57, 1, 1.24], [57, 1, 1.24], [0, 2, 1.16], [-116, 2, 1.16], [116, 2, 1.16]],
     10: [[0, 0, 1.26], [-108, 0, 1.22], [108, 0, 1.22], [-50, 1, 1.15], [50, 1, 1.15], [-148, 1, 1.15], [148, 1, 1.15], [0, 2, 1.08], [-98, 2, 1.08], [98, 2, 1.08]] };
-  const LAYW = { 4: [[-62, 0, 1.36], [92, 0, 1.32], [-214, 0.5, 1.24], [242, 0.5, 1.24]],
-    6: [[0, 0, 1.4], [-150, 0, 1.36], [150, 0, 1.36], [-290, 0.5, 1.28], [290, 0.5, 1.28], [-76, 1, 1.24]],
+  const LAYW = { 6: [[0, 0, 1.4], [-150, 0, 1.36], [150, 0, 1.36], [-290, 0.5, 1.28], [290, 0.5, 1.28], [-76, 1, 1.24]],
     8: [[0, 0, 1.36], [-138, 0, 1.32], [138, 0, 1.32], [-268, 0.5, 1.24], [268, 0.5, 1.24], [-70, 1, 1.22], [70, 1, 1.22], [-200, 1, 1.18]],
     10: [[0, 0, 1.32], [-132, 0, 1.28], [132, 0, 1.28], [-256, 0.5, 1.22], [256, 0.5, 1.22], [-66, 1, 1.2], [66, 1, 1.2], [-192, 1, 1.16], [192, 1, 1.16], [-340, 1, 1.12]] };
   const ZOOM = { 4: 1.16, 6: 1.1, 8: 1.05, 10: 1 }, TAG = 25, BK = 1.4, ppl = new Map();
@@ -325,20 +339,22 @@
   }
   const hiView = (n) => { if (n < 3 || (S.low && !S.wide)) return null; const pl = streetPl(); hiGet(pl); if (n < 5 || !hiHas(pl)) return null; const { top, lh, fl } = hometop(); return FIT.high({ wide: S.wide, n: slotsFor(n), W: S.w, H: S.h, floor: S.h - fl, top: top + lh + (S.wide ? (S.low ? 2 : 10) : 40), walls: fixed() }); };      // (40: a name, and a line for notices)
   const highUp = (p, s) => tall(p) * s.k * (s.r || 1);      // how tall somebody is on the page
+  const long = (n) => n.length > 11;      // (a name that goes onto two lines, on a phone)
   function rows(P, V) {
+    if (P.length <= 4) { const { top, lh } = hometop(); return FIT.four({ wide: S.wide, W: S.w, H: S.h, deck: decktop(), top: top + lh + (S.low ? 2 : 5), tall: P.map(tall), tag: S.low ? 26 : !S.wide && P.some(p => long(p.n)) ? 44 : S.wide ? 40 : 36 }).map(q => ({ x: q.x - S.w / 2, y: S.h - q.y, k: q.k, z: q.z, ask: q.ask, q: q.q })); }
     if (V) return V.at.map(q => ({ x: q.x - S.w / 2, y: S.h - q.y, k: q.k / 100, z: 6 - q.row, r: q.r, row: q.row, v: { X: q.X, h: q.h, d: q.d, p: q.p } }));
     const n = P.length, L = layOf(n), { top, lh, fl } = hometop(), z = S.wide ? Math.min(1.35, S.w / 800) : S.w / 390, fit = S.h - fl - top - lh - (n > 10 ? 51 : 14) - (n > 4 && !S.wide ? 32 : 0);      // (with more than four in, a line's kept clear under the name of the game for notices: with four there's plenty)
    
     const lay = (f) => { const up = { 0: 0, 0.5: 36 * f }; let max = 0;
       for (const r of [1, 2]) { let y = 0; L.forEach((b, i) => b[1] === r && L.forEach((a, j) => { if (Math.ceil(a[1]) === r - 1 && j < n && i < n && Math.abs(a[0] - b[0]) < 72) y = Math.max(y, up[a[1]] + tall(P[j]) * a[2] * f + TAG - tall(P[i]) * b[2] * f * 0.835); })); up[r] = Math.max(y, (up[r - 1] || 0) + 50 * f); }
-      L.forEach((b, i) => { if (i < n || n < 4) max = Math.max(max, up[b[1]] + tall(P[i]) * b[2] * f + TAG); }); return { up, max }; };
+      L.forEach((b, i) => { if (i < n) max = Math.max(max, up[b[1]] + tall(P[i]) * b[2] * f + TAG); }); return { up, max }; };
     let f = S.wide ? 1.4 : 1.16, o = lay(f); while (o.max > fit && f > 0.4) o = lay(f -= 0.02);
     return L.map((b, i) => { const k = b[2] * Math.min(f, z * 1.12), e = S.w / 2 - 9 - 40 * k; return { x: Math.max(-e, Math.min(e, b[0] * z)), y: fl + o.up[b[1]], k, z: 6 - Math.ceil(b[1]) }; });
   }
   const tf = (x, y, k, r = 1) => `translate(${x.toFixed(1)}px,${(-y).toFixed(1)}px) scale(${(k / BK).toFixed(3)},${(k * r / BK).toFixed(3)})`;
   function body(p) {
     const e = document.createElement('button'); e.type = 'button'; e.className = 'pl'; e.dataset.a = 'poke:' + p.id; e.setAttribute('aria-label', p.n + (p.you ? '. Change character' : ''));
-    const H = 206 * BK, w = H * 470 / 900, h = `<span class="sh" style="left:${-40 * BK}px;bottom:${-8 * BK}px;width:${80 * BK}px;height:${17 * BK}px"></span><span class="fl d3"><img alt="" decoding="sync" src="${u('s_' + p.f)}" draggable="false" style="left:${-w / 2}px;bottom:${-4.5 * BK}px;width:${w}px;height:${H}px"></span>`;
+    const H = 206 * BK, w = H * 470 / 900, h = `<span class="fl d3"><img alt="" decoding="sync" src="${u('s_' + p.f)}" draggable="false" style="left:${-w / 2}px;bottom:${-4.5 * BK}px;width:${w}px;height:${H}px"></span>`;
     e.innerHTML = `<span class="ht">${h}</span><span class="hit" style="left:${-33 * BK}px;width:${66 * BK}px;height:${tall(p) * BK}px"></span>`; return e;      // (hit: what a finger can press, just the body. The pictures are wider, and lay over the INVITE next door)
   }
   // ---- what's where on the page, in the lobby's own pixels. fixed(): the game's name and every button. spots: this moment's faces,
@@ -351,7 +367,8 @@
   const headAt = (p, s) => ({ x: S.w / 2 + s.x, y: S.h - s.y - (tall(p) - 14) * s.k * (s.r || 1) });
   function slotsAt(P, L, capn) {
     const out = [], n = P.length, { fl } = hometop(); if (mp.locked) return out;
-    for (let i = n; i < Math.min(capn, C.max()); i++) { const s = L[i], w = Math.max(46, Math.min(76, 52 * s.k)), h = w * 1.36, b = { x: S.w / 2 + s.x - w / 2, y: S.h - h - s.y - (capn === 4 || s.y === fl ? 20 : 172 * s.k * (s.r || 1) - h - 6), w, h, z: s.z };
+    if (capn === 4) { for (let i = n; i < Math.min(4, C.max()); i++) { const a = L[i].ask; out.push({ ...a, z: L[i].z, q: L[i].q, under: false }); } return out; }      // (over the plate that's waiting)
+    for (let i = n; i < Math.min(capn, C.max()); i++) { const s = L[i], w = Math.max(46, Math.min(76, 52 * s.k)), h = w * 1.36, b = { x: S.w / 2 + s.x - w / 2, y: S.h - h - s.y - (s.y === fl ? 20 : 172 * s.k * (s.r || 1) - h - 6), w, h, z: s.z };
       b.under = P.slice(0, 10).some((p, j) => FIT.hit(b, { x: S.w / 2 + L[j].x - 28 * L[j].k, y: S.h - L[j].y - highUp(p, L[j]), w: 56 * L[j].k, h: highUp(p, L[j]) })); out.push(b); }      // (under: somebody's stood in front of it)
     return out;
   }
@@ -471,13 +488,27 @@
         if (neu && !calm) { const side = s.x < 0 || (!s.x && i % 2) ? -1 : 1; o.e.style.transform = tf(side * (S.w / 2 + 90), s.y, s.k, s.r); t.style.opacity = 0; t.style.transform = `translate(${side * (S.w / 2 + 90)}px,${-s.y - 120}px) translate(-50%,0)`; o.e.classList.add('walk'); setTimeout(() => o.e.classList.remove('walk'), 720); void o.e.offsetWidth; } if (o.from) o.from = { x: S.w / 2 + (s.x < 0 || (!s.x && i % 2) ? -1 : 1) * (S.w / 2 + 90) }; }
       o.s = s;
       o.e.style.zIndex = s.z; o.e.style.transform = tf(s.x, s.y, s.k, s.r); o.e.setAttribute('aria-label', p.n + (p.you ? '. Change character' : ''));
-      o.t.innerHTML = (p.host && room ? ic('crown') : room && p.r ? ic('tick') : '') + `<b>${esc(p.n)}</b>` + (room && n <= 8 ? sigH(p.id) : ''); o.t.className = 'nt' + (o.from ? ' hold' : '') + (p.you ? ' you' : '') + (room && !p.host && !p.r ? ' nr' : ''); o.t.style.setProperty('--c', p.col || 'transparent'); o.t.style.opacity = 1;
-      o.t.classList.toggle('sm', n > 6 && !S.wide && !V); for (const r of [0, 1, 2]) o.t.classList.toggle('r' + r, !!V && s.row === r); tags.push({ o, w: o.t.offsetWidth || 80, h: o.t.offsetHeight || 22, i }); });
+      o.t.innerHTML = (p.host && room ? ic('crown') : room && p.r ? ic('tick') : '') + `<b>${n <= 4 ? brk(p.n) : esc(p.n)}</b>` + (room && n <= 8 ? sigH(p.id) : ''); o.t.className = 'nt' + (o.from ? ' hold' : '') + (p.you ? ' you' : '') + (room && !p.host && !p.r ? ' nr' : ''); o.t.style.setProperty('--c', p.col || 'transparent'); o.t.style.opacity = 1;
+      o.t.classList.toggle('four', n <= 4); o.t.classList.toggle('lng', n <= 4 && long(p.n)); o.t.classList.toggle('sm', n > 6 && !S.wide && !V); for (const r of [0, 1, 2]) o.t.classList.toggle('r' + r, !!V && s.row === r); tags.push({ o, w: o.t.offsetWidth || 80, h: o.t.offsetHeight || 22, i }); });
     seat(tags, L, P, slots);
     for (const [k, o] of ppl) if (!seen.has(k)) { ppl.delete(k); pend.delete(k); if (first || calm) { o.e.remove(); o.t.remove(); } else { o.t.remove(); o.e.classList.add('bye'); setTimeout(() => o.e.remove(), 560); } }
-    $$('.slot', c).forEach(e => e.remove()); slots.forEach(q => { c.insertAdjacentHTML('beforeend', `<button type="button" class="slot" data-a="ov:invite" aria-label="Invite a mate" style="z-index:${q.under ? q.z - 1 : 8};left:${q.x - S.w / 2}px;bottom:${S.h - q.y - q.h}px;width:${q.w}px;height:${q.h}px">${ic('plus')}INVITE</button>`); });
+    laid = L.slice(0, n <= 4 ? 4 : Math.min(n, 10)).map((s, i) => ({ s, id: P[i] ? P[i].id : '' })); lay(c, V);
+    $$('.slot', c).forEach(e => e.remove()); slots.forEach(q => { c.insertAdjacentHTML('beforeend', `<button type="button" class="slot${q.q ? ' ask' : ''}" data-a="ov:invite" aria-label="Invite a mate" style="z-index:${q.under ? q.z - 1 : 8};left:${q.x - S.w / 2}px;bottom:${S.h - q.y - q.h}px;width:${q.w}px;height:${q.h}px${q.q ? `;--q:${q.q.toFixed(2)}` : ''}">${ic('plus')}INVITE</button>`); });
     viewTo(V, capn, first); const q = $('#lob-n'); if (q) { q.textContent = n; q.hidden = false; }
     S.seen = new Set(P.map(p => p.id)); seatToast(); if (T3) T3.behind(slots.filter(q => q.under)); resay(); stage3(first || calm ? 0 : 1300); if (first) { void c.offsetWidth; requestAnimationFrame(() => c.classList.remove('still')); }
+  }
+
+  // ---- what everybody stands on. The plates are 3D, on the same canvas as the people (js/lobbyplate.js); a picture of the very same ones (assets/home/plates.webp,
+  // tools/home/plates.mjs: yours, a mate's, one that's waiting for somebody, and a mate's from higher up) stands in till they're there, and under anybody who's
+  // a picture still. laid: each place, and who's on it
+  let laid = [];
+  const stood = (q) => { const o = q.id && ppl.get(q.id); return !!o && !(T3 && T3.ready(q.id)) && !o.e.classList.contains('hold'); };      // (they're a picture for now: so's what's under them)
+  function lay(c, V) {
+    const have = $$('.plt', c); laid.forEach((q, i) => { let e = have[i]; if (!e) { e = document.createElement('span'); e.className = 'plt'; c.append(e); } const { s } = q, w = 184 * s.k; e.style.cssText = `width:${w}px;height:${w * 0.3375}px;margin:${-w * 0.152}px 0 0 ${-w / 2}px;z-index:${Math.max(0, s.z - 4)};background-position-y:${(i === 0 ? 0 : !q.id ? 2 : V && !S.wide ? 3 : 1) / 3 * 100}%;transform:translate(${s.x.toFixed(1)}px,${(-s.y).toFixed(1)}px)`; });
+    have.slice(laid.length).forEach(e => e.remove());
+  }
+  function plates3(ms = 0) {
+    if (!T3) return; const E = $$('#crowd .plt', pgs), up = S.pg === 'home' && T3.plated; T3.plates(S.pg !== 'home' ? [] : laid.map((q, i) => ({ i, x: S.w / 2 + q.s.x, y: S.h - q.s.y, k: 100 * q.s.k, z: q.s.z, big: i === 0, who: q.id, dom: stood(q), v: q.s.v || null })), ms); laid.forEach((q, i) => { if (E[i]) E[i].classList.toggle('on3', up && !stood(q)); });
   }
 
   // ---------------------------------------------------------------- everyone in 3D, live: the game's own bodies and emotes, with their
@@ -502,9 +533,10 @@
     const t = T3; if (!t) return null; if (!cv._k && !cv._z) { cv._z = 1; t.size(S.w, S.h, px3()); } return t.lend(taken);
   }
   function up3(id) {
-    if (!T3 || !T3.ready(id)) { const o = ppl.get(id); if (o) o.e.classList.remove('hold'); return; }
+    if (id === 'plates') { plates3(); return; }
+    if (!T3 || !T3.ready(id)) { const o = ppl.get(id); if (o) o.e.classList.remove('hold'); plates3(1); return; }
     if (id === 'lock') { const e = $('.spin', pgs); if (e) e.classList.add('on3'); if (whirling && !calm) T3.spin('lock'); whirling = false; } else { const o = ppl.get(id); if (!o) return; if (o.from && o.t.classList.contains('hold')) walkTag(o); o.from = 0; o.e.classList.remove('hold'); o.e.classList.add('on3'); }
-    const q = pend.get(id); if (q) { pend.delete(id); if (performance.now() - q.at < 9000) jig(id, q.i, q.btn); }
+    plates3(1); const q = pend.get(id); if (q) { pend.delete(id); if (performance.now() - q.at < 9000) jig(id, q.i, q.btn); }
   }
   // (their name comes in off the side with them, not on its own to a spot with nobody in it)
   function walkTag(o) {
@@ -518,7 +550,7 @@
     if (S.pg === 'squad') { const { sh, p, cx } = geo(); L.push({ id: 'lock', ch: S.who, x: cx, y: sh - FLR, k: p, z: 9 }); } if (!T3) { if (L.length) make3(); return; }
     T3.recall(); if (cv.parentNode !== here) here.append(cv); const box = S.pg === 'home' ? `left:${-S.w / 2}px;bottom:0;z-index:7;` : 'left:0;top:0;z-index:3;', px = px3(), k = [S.w, S.h, px, box].join();
     if (cv._k !== k) { cv._k = k; cv.style.cssText = box + `width:${S.w}px;height:${S.h}px`; T3.size(S.w, S.h, px); }
-    T3.set(L, ms); T3.resume(); for (const [id, o] of ppl) if (T3.ready(id)) o.e.classList.add('on3'); const e = $('.spin', pgs); if (e) e.classList.toggle('on3', T3.ready('lock'));
+    T3.set(L, ms); T3.resume(); for (const [id, o] of ppl) if (T3.ready(id)) o.e.classList.add('on3'); plates3(ms); const e = $('.spin', pgs); if (e) e.classList.toggle('on3', T3.ready('lock'));
   }
   // an emote: 'me' or a mate's id in the lobby, 'lock' on the locker's stand
   function jig(id, i, btn) {
@@ -556,7 +588,7 @@
     if (on !== S.on) { S.on = on; lob.hidden = !on; root.classList.toggle('lob-on', on); if (!on) { drop3(); turn++; S.pg = S.plc = ''; S.swap = 0; untown(); S.ov = null; pgs._pg = ''; pgs.innerHTML = ovs.innerHTML = ''; ppl.clear(); hushAll(); spots = null; S.seen = new Set(); return; } S.away = false; if (!got) fetchPages();      /* (back from a game, or straight here: they're got again) */ size(1); const d = $('#lob-bring'); if (d) d.remove(); }
     if (!on || own) return;
     if (!moved && S.pg) return;
-    C.fixPick(); const keepOv = S.ov && S.ov.t === 'invite' && s === 'room' ? S.ov : null; S.pg = want; S.ov = keepOv; S.dance = S.emo = false;
+    C.fixPick(); const keepOv = S.ov && /^(invite|lobby)$/.test(S.ov.t) && s === 'room' ? S.ov : null; S.pg = want; S.ov = keepOv; S.dance = S.emo = false;
     if (s === 'squad') S.who = C.char(); if (s === 'mpchar') S.ov = { t: 'chr', nw: 1 };
     if (s === 'room') { S.asked = new Set(); if (boss()) { if (S.want) { const w = S.want; S.want = null; if (C.setPick(w.place, w.mode)) S.nw = true; } if (mp.sayPick) mp.sayPick(); } }
     sig = ''; draw(1);
@@ -615,8 +647,16 @@
     join() { const c = S.join.trim(); if (!/^[A-Z0-9]{4}$/.test(c)) { toast('Type the 4-letter code your mate gave you.'); return; } const i = $('#lob-code'); if (i) i.blur(); C.join(c); }, joinroom() { click('#char-next'); },
     leave() { shut(); click('#room-leave'); go('home'); toast('You left the lobby'); },
     share() { need(C.share); }, copy() { need(C.copy); },
-    lock() { C.setOpt('lock', !mp.locked); toast(mp.locked ? 'Lobby locked' : 'Lobby open'); }, setopt(k, v) { C.setOpt(k, v); drawOv(); }, bots(v) { C.setOpt('botDiff', v); drawOv(); }, fake(n) { click(`#room-fakes button[data-f="${n}"]`); setTimeout(drawOv, 60); },
+    lock() { C.setOpt('lock', !mp.locked); toast(mp.locked ? 'Lobby locked' : 'Lobby open'); }, setopt(k, v) { C.setOpt(k, v); drawOv(); },
+    next(k) { const RO = mp.RO, d = RO && RO.OPT_DEFS.find(q => q.k === k), V = d ? d.vals : []; if (!V.length) return; ACT.setopt(k, V[(V.findIndex(v => String(v[0]) === String(RO.roomOpts[k])) + 1) % V.length][0]); }, bots(v) { C.setOpt('botDiff', v); drawOv(); }, fake(n) { click(`#room-fakes button[data-f="${n}"]`); setTimeout(drawOv, 60); },
     kick(id) { if (S.sure !== id) { S.sure = id; drawOv(); return; } S.sure = ''; C.kick(id); drawOv(); },
+    whois(id) { S.sel = id; S.sure = ''; drawOv(); },
+    // a mate who's on: asked in, with the lobby opened first if it isn't. One who isn't on: your room's link, to send them however you like
+    async opened() { if (!net()) { ACT.host(); for (const t0 = performance.now(); !(net() && mp.net.code) && S.on && performance.now() - t0 < 15000;) await nap(120); if (!net()) { toast("Couldn't open your lobby. Try again."); return false; } } await F().hb(); return true; },
+    async ask(id, el) { if (el && el.tagName) { el.disabled = true; el.textContent = '…'; } if (await ACT.opened()) await ACT.inv(id, document.createElement('i')); else drawOv(); },
+    async askall(el) { if (el && el.tagName) { el.disabled = true; el.textContent = 'ASKING…'; } if (!await ACT.opened()) { drawOv(); return; } const f = F(), L = f.state.friends.filter(x => x.on && !all().some(p => p.fc === x.id) && !(S.asked && S.asked.has(x.id))).slice(0, 8); let n = 0, why = '';
+      for (const x of L) { const j = await f.api({ a: 'invite', id: x.id }); if (j && j.ok) { n++; (S.asked = S.asked || new Set()).add(x.id); } else why = (j && j.error) || "Couldn't send that. Try again."; } drawOv(); toast(n ? `Asked ${n} of your mates` : why || 'You have asked them all'); },
+    text() { if (inRoom()) ACT.share(); else ACT.ov('invite'); },
     async addf(fc, k, el) { if (typeof k !== 'string') return; el.disabled = true; el.textContent = '…'; const j = await F().api({ a: k === 'asksyou' ? 'accept' : 'add', id: fc }); if (!j || j.error) toast((j && j.error) || "Couldn't reach the server. Try again."); await F().hb(); drawOv(); },
     async inv(id, el) { el.disabled = true; el.textContent = '…'; const j = await F().api({ a: 'invite', id }); if (j && j.ok) (S.asked = S.asked || new Set()).add(id); else toast((j && j.error) || "Couldn't send that. Try again."); drawOv(); },
     // the game
@@ -670,7 +710,7 @@
   let getting = null, got = false; const off = () => C.gone() || C.going(), carsMod = () => import('./salad/locker.js').then(M => (MOD.cars = M)), camoMod = () => (MOD.camo ? Promise.resolve(MOD.camo) : import('./camopage.js').then(M => (MOD.camo = M))), trophyMod = () => (MOD.trophies ? Promise.resolve(MOD.trophies) : import('./trophypage.js').then(M => (MOD.trophies = M)));
   function picList() {
     const c = C.char(), ids = [c, ...SQ.map(q => q.id).filter(q => q !== c)], pls = [streetPl(), ...C.places().map(p => p.id).filter(p => p !== streetPl())], str = (p) => [u('sk_' + p), u((S.wide ? 'wd_' : 'st_') + p)], now = 'm_' + C.cardOf(C.pick().mode), f = F();
-    return [...str(pls[0]), u('s_' + c), u(now), face(c), u('icons'), u('wall2'), ...SQ.map(q => wide(q.id)), ...Object.keys(D.GAMES).map(k => u('m_' + k)), ...['stage', 'podium', 'rail', 'set_bar', 'chalk'].map(u), u('t_' + c), ...(f && f.faces ? [f.faces()[0]] : []),
+    return [...str(pls[0]), u('plates'), u('s_' + c), u(now), face(c), u('icons'), u('wall2'), ...SQ.map(q => wide(q.id)), ...Object.keys(D.GAMES).map(k => u('m_' + k)), ...['stage', 'podium', 'rail', 'set_bar', 'chalk'].map(u), u('t_' + c), ...(f && f.faces ? [f.faces()[0]] : []),
       ...ids.map(face), () => camoMod().then(M => M.near(1)), ...pls.map(p => u('tn_' + p)), () => window.__howto.smallCards(), ...['cup1', 'cup2', 'cup3', 'pubsign', 'chain2', 'brush', 'life_dogs'].map(u), ...ids.map(q => u('s_' + q)), ...ids.map(q => u('t_' + q)), ...pls.slice(1).flatMap(str)];
   }
   const many = async (L, n) => { let i = 0; const one = async () => { while (i < L.length && !off()) { const k = L[i++]; await (typeof k === 'string' ? holdPic(k) : Promise.resolve(k()).catch(() => {})); } }; await Promise.all(Array.from({ length: n }, one)); };
@@ -680,7 +720,7 @@
     // (then whoever you are in 3D, for the lobby, the camos' sheets, the one it opens on first, and everybody's face for FRIENDS. Meanwhile, once he's in and moving: the trophies' pictures
     // are drawn, and the first pages' unpacked, and everything that's a background (an <img> says for itself that it's to be unpacked with its page), one at a time)
     const three = mod3().then(M => M.ahead(C.char())).catch(() => {}), made = (async () => { const { after } = await import('./breath.js'); await after('ronnie', 'his food'); const Y = await T; if (Y && !off()) await Y.ahead(off);
-      const L = picList(), backs = L.filter(k => typeof k === 'string' && /home\/(icons|wall2|rail|chalk|brush|pubsign|chain2|life_|t_)/.test(k)); for (const k of new Set([...L.slice(0, 28), ...backs])) { if (off()) return; const e = HELD.get(k); if (e && e.im.decode) await e.im.decode().catch(() => {}); } })().catch(() => {});
+      const L = picList(), backs = L.filter(k => typeof k === 'string' && /home\/(icons|plates|wall2|rail|chalk|brush|pubsign|chain2|life_|t_)/.test(k)); for (const k of new Set([...L.slice(0, 28), ...backs])) { if (off()) return; const e = HELD.get(k); if (e && e.im.decode) await e.im.decode().catch(() => {}); } })().catch(() => {});
     const K = await M; if (K && !off()) await many(K.files(), 6); await many(f && f.faces ? f.faces().map(x => () => holdPic(x)) : [], 6); if (K && !off()) await K.near(3); await made; if (!off() && window.gameNotes) window.gameNotes();
   })().catch((e) => console.warn('pages', e)).then(() => { getting = null; if (off()) letGo(); }));
   const letGo = () => { got = false; const keep = new Set(SQ.map(q => face(q.id))); for (const [k, e] of HELD) if (!keep.has(k)) { e.im.onload = e.im.onerror = null; HELD.delete(k); }      // (everybody's face stays, 8 KB each: a game's own screens have them too)

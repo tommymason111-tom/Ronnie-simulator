@@ -14,6 +14,7 @@ rendered from the game's own code and models. If you remake one, keep its size t
 | `p_*` | the squad, drawn, whole body. **Not used any more** (nobody's a drawing in the lobby since the 3D models): nothing loads them | `js/loadart.js` people |
 | `r_*` | Ronnie, drawn: standing, his three chewing frames, a blink. **Not used any more** either | the same |
 | `s_*` | the squad as their 3D models, standing (shown till the live model, `js/lobby3d.js`, is ready, and on the profile page) | `assets/*.glb`, in the lobby's light |
+| `plates` | the lobby's plates (yours, a mate's, one waiting, a mate's from higher up; 640 x 216 each), up till the 3D ones (`js/lobbyplate.js`) are | `node tools/home/plates.mjs`, then packed again (its header says how) |
 | `t_*` | each person's four emotes, one small picture each | their own emotes |
 | `pubsign`, `chain2`, `rail`, `wall2`, `stage`, `podium`, `brush`, `chalk`, `cup1-3`, `set_bar` | the sign, chains, wallpaper, stand, brushed brass, blackboard, cups, the bar | drawn in code |
 
