@@ -37,7 +37,7 @@ import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
 import { roomLight, onLoan, shadersIn, offPage, dotIn, letGo as handsOf } from './roomlight.js';
 import { settled } from './drawturns.js';
-import { turns } from './breath.js';
+import { turns, after } from './breath.js';
 import { SquadMember, SQUAD } from './squad.js';
 import { Tommy, TOMMY_DEF } from './tommy.js';
 import { modelFor, loadClips } from './rig.js';
@@ -77,7 +77,7 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
   const pads = new Map(), calm = !!window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; let plates = null;
   glow.then(async () => {
     if (dead || !envRT) return; const gone = () => dead, P = makePlates(), turn = turns(); for (const b of [1, 0]) { const sc = P.scene(b); light(sc); sc.environmentIntensity = 0.85; for (const o of sc.children) if (o.isDirectionalLight) o.intensity *= 0.8; }
-    try { for (const t of P.textures) { await turn(true); if (dead) return P.dispose(); r.initTexture(t); } for (const b of [1, 0]) { P.set(b, { lit: 1, foot: 1 }); await shadersIn(r, P.scene(b), upCam, gone); } } catch (e) { console.warn('lobby3d: plates', e); } if (dead) return P.dispose();
+    try { for (const t of P.textures) { await turn(true); if (dead) return P.dispose(); r.initTexture(t); } for (const b of [1, 0]) { await after('their car'); if (dead) return P.dispose(); P.set(b, { lit: 1, foot: 1 }); await shadersIn(r, P.scene(b), upCam, gone); } } catch (e) { console.warn('lobby3d: plates', e); } if (dead) return P.dispose();
     plates = P; told('plates');
   });
   function stepPad(q, dt) {

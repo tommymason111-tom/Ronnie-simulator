@@ -39,6 +39,7 @@ export async function each(list, f) { for (let i = 0; i < list.length; i++) { if
 // nobodyFirst(): a game's begun (main.js runGame), and nobody waits for him any more, him half made or not
 const FIRST = {};
 export function goFirst(who, most = 4000) { let end; const p = new Promise(r => { end = () => { if (FIRST[who] === p) delete FIRST[who]; r(); }; }); p.end = end; if (FIRST[who]) FIRST[who].end(); FIRST[who] = p; setTimeout(end, most); return end; }
+export const isFirst = (who) => !!FIRST[who];
 export const isIn = (who) => { if (FIRST[who]) FIRST[who].end(); };      // (said from somewhere else than where it was begun)
 export const nobodyFirst = () => { for (const who in FIRST) FIRST[who].end(); };
 // (looked at again each time: one lot begun again as the last of the same name ends, a game picked on the menus and then played say, is waited for too)
