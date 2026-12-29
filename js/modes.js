@@ -304,6 +304,7 @@ export class Director {
     // 5-A-SIDE (the cage): no food, no squad about, no Tommy; everything's in js/fives/index.js, on every game in a room
     if (id === 'fives' || id === 'salad' || id === 'trolley') { tommy.attacks = false; tommy.directed = false; tommy.active = false; this.pending = null; this.hideTommy(true); if (g.fx) g.fx.setCountdown(null); this.removeTrolley();
       this.fives = g.makeFives ? g.makeFives() : null; return; }
+    this.nextUp = null; if ((id === 'everyone' || id === 'intervention') && g.fx && g.fx.packCards) g.fx.packCards(Object.values(ATTACKS).flat().map(a => a.key));      // (their cards' pieces are fetched now, still packed: js/attackcards.js)
     if (id === 'bbq') this.bbqm = new BbqMode(this);      // (IAN'S BARBECUE: bbqmode.js, on every game in a room)
     if (this.remote) { tommy.attacks = false; tommy.directed = false; if (g.fx) g.fx.setCountdown(null); if (id === 'sweep') this.startSweep(true); else this.removeTrolley(); if (id === 'runpub') g.items.minFood = 0; return; }      // (Run the Pub has no food about: kept so if hosting comes here mid-shift, or the pub filled with 150 bits of food)      // (a guest in the sweep: their own trolley and score; the host runs the food and the squad)
     if (id === 'date') this.startDate();
@@ -709,11 +710,12 @@ export class Director {
     if (this.attackInProgress()) { g.fx && g.fx.setCountdown('ATTACK IN PROGRESS!'); return; }
     if (!roomNum('attacks')) { g.fx && g.fx.setCountdown(null); return; }      // (the room's set SQUAD ATTACKS: OFF)
     this.nextAttackT -= dt;
+    if (this.nextAttackT > 0 && this.nextAttackT < 3.5 && !this.nextUp) this.chooseNext();
     if (this.nextAttackT > 0) { g.fx && g.fx.setCountdown(`NEXT ATTACK IN ${Math.ceil(this.nextAttackT)}`); return; }
     g.fx && g.fx.setCountdown('NEXT ATTACK: ANY SECOND...');
     // anyone who's up and about can be picked (wherever they are: they walk over)
-    const pool = this.cast.filter(c => !c.down && !c.benched && !(c.upAt != null && c.t - c.upAt < 6) && (c.state === 'idle' || c.state === 'walk' || c.state === 'enter') && (c !== g.tommy || g.tommy.attacks));
-    const pick = this.pickAttacker(pool);
+    const pool = this.freeNow(), n = this.nextUp; this.nextUp = null;
+    const pick = n && pool.includes(n.c) && (this.nextAttack(n.c) || {}).key === n.attack.key ? n : this.pickAttacker(pool);      // (whoever was chosen a moment ago, if they still can)
     if (!pick || !this.launch(pick)) return;        // nobody free right now: try again next frame
     sfx('notify', null, 0.6);
     this.nextAttackT = (this.mode === 'everyone' ? 14 + Math.random() * 6 : 16) * roomNum('attacks');      // (CHILL: further apart; CHAOS: one after another)
@@ -726,6 +728,14 @@ export class Director {
 
   attackClock() { return this.attackInProgress() ? 'ATTACK IN PROGRESS!' : this.nextAttackT > 0 ? `NEXT ATTACK IN ${Math.ceil(this.nextAttackT)}s` : 'NEXT ATTACK: ANY SECOND!'; }
 
+  freeNow() { const g = this.g; return this.cast.filter(c => !c.down && !c.benched && !(c.upAt != null && c.t - c.upAt < 6) && (c.state === 'idle' || c.state === 'walk' || c.state === 'enter') && (c !== g.tommy || g.tommy.attacks)); }
+  // who's next is settled a few seconds before (they appear and their card's up on the very same frame), so its pieces are
+  // unpacked and put together a bit at a time while nothing's happening: on your game, or on the game of whoever it'll be
+  // aimed at (js/attackcards.js warm)
+  chooseNext() {
+    const n = this.nextUp = this.pickAttacker(this.freeNow()); if (!n) return;
+    const T = this.mp && this.mp.on && this.mp.host ? this.mp.aimNext(n.attack.key) : null; if (!(T && T.id) && this.g.fx && this.g.fx.warmCard) this.g.fx.warmCard(n.attack.key);
+  }
   // start the picked attack: Tommy trips, the squad intervene
   attackList() { return Object.entries(ATTACKS).flatMap(([who, l]) => l.map(a => [who, a])); }      // (developer mode)
   launch(pick) {

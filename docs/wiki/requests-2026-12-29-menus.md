@@ -65,23 +65,23 @@ Status: [ ] to do, [x] built, [live] in the game.
 
 ## 8. The attack cards and S&D's score (picked from round two, 29 Dec, later)
 - [ ] `sndscore` S&D's score at the top **D** (the pub scoreboard: US and THEM on flip cards, the time between them, a row of lit circles each for who's still alive).
-- [ ] Every card moves: "For the attack cards I want each one to have an animation too it so it's interactive like Ben having the plane fly in from the side."
+- [x] Every card moves: "For the attack cards I want each one to have an animation too it so it's interactive like Ben having the plane fly in from the side."
 
 The pick, the owner's words, and how it moves (in, what it does while it's up, out). The pictures: `tools/menus/drafts/m5.mjs`, `at_<who>`.
 
-- [ ] Tommy **E**. "The ball should be more cream colour though and the background of the pop up." The strip rips across like paper; the ball drops in, bounces twice with a squash and rolls to its place; the letters hop as it lands. Out: the ball bounces off the side and the strip's pulled after it.
-- [ ] Chloe **E**. The tape measure's pulled out across the screen and clicks; the apple rolls along it and hops up; a bite goes out of it. Out: the tape snaps back in.
-- [ ] Lewis **E**. The letters land one at a time, S, I, U, U, U, each bigger, the ! last with a stomp that shakes the card (the card only, never the camera). Out: off the way it points.
-- [ ] Harry **E**. His photo pops up, the message grows out of it, the three dots type away, the heart floats up and beats. Out: shrinks back into his photo.
-- [ ] Aidan O **E**. The bar towel unrolls; a pint slides in along the bar from each side, foam slopping, and they tip towards each other. Out: towel rolls up.
-- [ ] Noah **E**. The turf tears in, the rugby ball spirals across the screen and thumps into its place, the name's knocked sideways and stands back up, bits of grass fly.
-- [ ] Oliver **E**. The film runs through sideways and stops on the name, the flash goes off once (small and on the card, never the whole screen), his pictures develop. Out: the film runs on.
-- [ ] Dylan **D**, "With the E wavy thing behind it": the plectrum on E's wavy lines of music. The lines ripple in, the plectrum swings down and strums them, the notes bounce along. (The name's on the plectrum, so the notes behind are plain ones.)
-- [ ] Connor **C**. "Add clovers to this." The disc spins in, the three of them really jig (his own jig, frame by frame, one after another), clovers burst out and float down.
-- [ ] Ethan **E**. The can flies in shaking, cracks open and the wave pours out of it across the screen; bubbles rise all the time.
-- [ ] Ian's barbecue **B**. The barbecue drops on its legs, the lid lifts on smoke and flames, the broccoli hops. Out: the lid slams.
-- [ ] Ian's fishing rod **C**. He casts, the line swings out, the hook catches the name plate and pulls it up into place; the water rolls. Out: reeled in.
-- [ ] Alfie **E**. The tactics board slides in, the chalk draws the O, the Xs and then the arrow between them, a ball runs along it through the gap.
-- [ ] Aidan W **E**. The line's drawn across the monitor live, two small beats, then the knee goes: the big spike and a jolt of the card; it keeps beating. Out: flat line, switched off like an old telly.
-- [ ] Ben **B**. The plane flies in from the side, clouds going past it, dips, settles and hovers. Out: flies on off the other side.
-- [ ] Joe **A**. The mirror ball drops on its pole and turns, its lights going round the dance floor; the floor's squares light to a beat; the letters do the worm, a wave along the name.
+- [x] Tommy **E**. "The ball should be more cream colour though and the background of the pop up." The strip rips across like paper; the ball drops in, bounces twice with a squash and rolls to its place; the letters hop as it lands. Out: the ball bounces off the side and the strip's pulled after it.
+- [x] Chloe **E**. The tape measure's pulled out across the screen and clicks; the apple rolls along it and hops up; a bite goes out of it. Out: the tape snaps back in.
+- [x] Lewis **E**. The letters land one at a time, S, I, U, U, U, each bigger, the ! last with a stomp that shakes the card (the card only, never the camera). Out: off the way it points.
+- [x] Harry **E**. His photo pops up, the message grows out of it, the three dots type away, the heart floats up and beats. Out: shrinks back into his photo.
+- [x] Aidan O **E**. The bar towel unrolls; a pint slides in along the bar from each side, foam slopping, and they tip towards each other. Out: towel rolls up.
+- [x] Noah **E**. The turf tears in, the rugby ball spirals across the screen and thumps into its place, the name's knocked sideways and stands back up, bits of grass fly.
+- [x] Oliver **E**. The film runs through sideways and stops on the name, the flash goes off once (small and on the card, never the whole screen), his pictures develop. Out: the film runs on.
+- [x] Dylan **D**, "With the E wavy thing behind it": the plectrum on E's wavy lines of music. The lines ripple in, the plectrum swings down and strums them, the notes bounce along. (The name's on the plectrum, so the notes behind are plain ones.)
+- [x] Connor **C**. "Add clovers to this." The disc spins in, the three of them really jig (his own jig, frame by frame, one after another), clovers burst out and float down.
+- [x] Ethan **E**. The can flies in shaking, cracks open and the wave pours out of it across the screen; bubbles rise all the time.
+- [x] Ian's barbecue **B**. The barbecue drops on its legs, the lid lifts on smoke and flames, the broccoli hops. Out: the lid slams.
+- [x] Ian's fishing rod **C**. He casts, the line swings out, the hook catches the name plate and pulls it up into place; the water rolls. Out: reeled in.
+- [x] Alfie **E**. The tactics board slides in, the chalk draws the O, the Xs and then the arrow between them, a ball runs along it through the gap.
+- [x] Aidan W **E**. The line's drawn across the monitor live, two small beats, then the knee goes: the big spike and a jolt of the card; it keeps beating. Out: flat line, switched off like an old telly.
+- [x] Ben **B**. The plane flies in from the side, clouds going past it, dips, settles and hovers. Out: flies on off the other side.
+- [x] Joe **A**. The mirror ball drops on its pole and turns, its lights going round the dance floor; the floor's squares light to a beat; the letters do the worm, a wave along the name.

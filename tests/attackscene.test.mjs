@@ -99,7 +99,7 @@ export default async function () {
           const banner = RS.notes().some(n => n.k === 'banner');
           const cls = document.body.classList.contains('atk-scene'), left = document.querySelectorAll('.atk-scene-cv,#ink-film').length;
           await new Promise(r => setTimeout(r, 1500)); if (fx.cut) fx.endCutscene();      // (another attack's scene, set off since by the game itself: not this one's)
-          const D = RS.director; for (let u = 0; u < 3; u += 0.25) { D.meter = 0; D.pending = null; if (fx.cut) fx.endCutscene(); RS.sim(0.25, 1 / 30); }      // (with no new attack let in meanwhile)
+          const D = RS.director; for (let u = 0; u < 3; u += 0.25) { D.meter = 0; D.pending = null; D.nextAttackT = 99; if (fx.cut) fx.endCutscene(); fx.hideCard(); RS.sim(0.25, 1 / 30); }      // (with no new attack let in meanwhile, nor one's card, the page's own now, that came up during this one)
           if (fx.cut) fx.endCutscene(); RS.renderer.render(RS.scene, RS.player.camera); RS.sim(1 / 30, 1 / 30); await new Promise(r => setTimeout(r, 900));
           return { after: window.__shown(false), banner, cls, left, wait: (globalThis.RS_ATKWAIT || []).length };
         });
