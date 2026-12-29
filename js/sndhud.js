@@ -48,7 +48,7 @@ body.snd.flat #sd-top { display: block; }
 @keyframes sdpb { 0% { opacity: 0; transform: translateY(7px); } 9% { opacity: 1; transform: none; } 82% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-7px); } }
 /* (out of it: back when. Where your health was) */
 #sd-foot { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 44; pointer-events: none; padding: 7px 14px 8px; border-radius: 11px; background: rgba(16,24,82,.93); color: #fff6df; font: 700 14px/1.1 var(--g-tx); white-space: nowrap; box-shadow: 0 3px 9px rgba(3,4,22,.4); display: none; } body.snd.flat #sd-foot.on { display: block; }
-.lanehid { visibility: hidden !important; } body.snd .wband { z-index: 47; }      /* (over the bomb sites' markers and the dimming when you're out) */
+#sd-top.undr { opacity: 0; } .lanehid { visibility: hidden !important; } body.snd .wband { z-index: 47; }      /* (over the bomb sites' markers and the dimming when you're out) */
 body.sd-scoped :is(#sd-kill, #rs-words, #sd-foot), body.sd-picking :is(#sd-kill, #sd-foot), body.sd-over :is(#sd-kill, #sd-foot, #rs-words), body.sd-film :is(#sd-kill, #rs-words, #sd-foot), body.paused :is(#sd-kill, #sd-pop, #sd-foot), body:not(.flat) :is(#sd-kill, #sd-pop) { visibility: hidden !important; }
 
 /* ---- THE BUTTONS: navy with a brass ring, FIRE gold, SHOP green. Where they are and how big: sndui.js, as ever */
