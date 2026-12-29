@@ -17,11 +17,11 @@ Status: [ ] to do, [x] built, [live] in the game.
 - [x] `lobbymap` Lobby map **D** (who's in, and mates who are on).
 
 ## 2. Squad and locker
-- [ ] `squad` The locker **E**. "And then when you click on emotes it should replace the squad at the bottom with the emote choices, without moving the size of the person or other ui."
-- [ ] `emotes` Emotes: none of the drafts; it's the line above.
-- [ ] `character` Your character **E**.
-- [ ] `camos` Gun camos **C**. "Similar to the character selection but gun locker should be [gun] as the main thing with all of the stats below it, at the bottom should be a single line with no scrolling for the gun types and then camos can be a button in the bottom right that you click on to open camos."
-- [ ] `cars` Cars: none of the drafts. "Original garage style but take into consideration the tips for the gun locker and also needs to be quicker it's currently laggy loading in."
+- [x] `squad` The locker **E**. "And then when you click on emotes it should replace the squad at the bottom with the emote choices, without moving the size of the person or other ui."
+- [x] `emotes` Emotes: none of the drafts; it's the line above.
+- [x] `character` Your character **E**.
+- [x] `camos` Gun camos **C**. "Similar to the character selection but gun locker should be [gun] as the main thing with all of the stats below it, at the bottom should be a single line with no scrolling for the gun types and then camos can be a button in the bottom right that you click on to open camos."
+- [x] `cars` Cars: none of the drafts. "Original garage style but take into consideration the tips for the gun locker and also needs to be quicker it's currently laggy loading in."
 
 ## 3. Mates, scores, settings
 - [ ] `mates` Mates **D**.
