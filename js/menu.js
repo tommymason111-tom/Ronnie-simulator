@@ -129,13 +129,14 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     const G = window.GAME_UPDATES, at = when(GAME_VERSION); $('#set-date').textContent = at; $('#set-date-row').hidden = !at;      // (no date, no row)
     $('#set-updates').innerHTML = G.map(([v, list]) => `<div class="upd"><b>v${v}${when(v) ? ` <i>${when(v)}</i>` : ''}</b><ul>${list.map(t => `<li>${t}</li>`).join('')}</ul></div>`).join('');
   }).catch(() => { notesIn = null; if (!$('#set-updates').children.length) $('#set-updates').textContent = 'No signal for the list. Open this again to have another go.'; }));
-  // (2.31.360) its pages: GAME, SOUND, ABOUT and DEV, one at a time under the tabs; it always opens on GAME. Each page's
-  // switches are read again as it opens (the pause menu or a tap on the FPS readout may have changed them)
-  const setSync = [], setTab = (k) => { for (const t of $$('#settings .set-tab')) { const on = t.dataset.tab === k; t.classList.toggle('on', on); t.setAttribute('aria-selected', on ? 'true' : 'false'); }
-    for (const p of $$('#settings .set-pane')) p.hidden = p.id !== 'set-p-' + k;
-    const bd = $('#settings .set-body'); if (bd) bd.scrollTop = 0; };
-  $('#settings .set-tabs').addEventListener('click', (e) => { const t = e.target.closest('.set-tab'); if (t) setTab(t.dataset.tab); });
-  const setOpen = () => { gameNotes(); setTab('game'); for (const f of setSync) f(); $('#settings').hidden = false; }, setShut = () => { $('#settings').hidden = true; };
+  // one list (the owner's pick, 2026-12-29), and three things that open over it in the same card: SOUND AND FEEL, WHAT'S NEW and DEVELOPER MODE (a row's
+  // data-tab). It always opens on the list, with every switch read again (the pause menu or a tap on the FPS readout may have changed them)
+  const SETS = { game: 'SETTINGS', sound: 'SOUND AND FEEL', about: 'WHAT\u2019S NEW', dev: 'DEVELOPER MODE' }; let setAt = 'game', setY = 0;
+  const setSync = [], setTab = (k) => { const bd = $('#settings .set-body'), list = k === 'game'; if (setAt === 'game' && !list) setY = bd.scrollTop; setAt = k; $('#set-title').textContent = SETS[k]; $('#set-back').hidden = list; if (list) for (const f of setSync) f();
+    for (const p of $$('#settings .set-pane')) p.hidden = p.id !== 'set-p-' + k; bd.scrollTop = list ? setY : 0; };
+  $('#set-p-game').addEventListener('click', (e) => { const t = e.target.closest('[data-tab]'); if (t) setTab(t.dataset.tab); }); $('#set-back').addEventListener('click', () => setTab('game')); $('#set-ver').textContent = 'v' + GAME_VERSION;
+  // (back a step: from one of those to the list, and from the list out)
+  const setOpen = () => { gameNotes(); setY = 0; setTab('game'); $('#settings').hidden = false; }, setShut = () => { $('#settings').hidden = true; }, setBack = window.__setBack = () => { if (setAt === 'game') setShut(); else setTab('game'); };
   $('#cog').addEventListener('click', setOpen);
   $('#lb-open').addEventListener('click', () => { import('./leaderboard.js').then(m => m.openBoards()).catch(() => {}); });
   // (the leaderboards or a FRIENDS box up over the title: body.m-modal hides the title under it (index.html). Watched at the
@@ -145,7 +146,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   try { new MutationObserver(window.__menuModal).observe(document.body, { childList: true }); } catch (e) {}
   $('#set-close').addEventListener('click', setShut);
   $('#set-x').addEventListener('click', setShut);
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#settings').hidden) setShut(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#settings').hidden) setBack(); });
   $('#settings').addEventListener('click', (e) => { if (e.target.id === 'settings') $('#settings').hidden = true; });      // (a tap outside the box closes it too)
   // (developer mode's map picker starts its free roam on this page: set where the game's started, below)
   let devStart = null, devWas = null;
@@ -157,6 +158,10 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     // FPS & PING: the pause menu's readout, from here too (main.js reads rs_stats2 as each game starts; it only shows in a game)
     { const sb = $('#set-stats'), on = () => { try { return localStorage.getItem('rs_stats2') === '1'; } catch (e) { return false; } }, lab = () => sw(sb, on());
       if (sb) { lab(); setSync.push(lab); sb.addEventListener('click', () => { try { localStorage.setItem('rs_stats2', on() ? '0' : '1'); } catch (e) {} lab(); }); } }
+    // SOUND and VOICES: the two sliders that matter most, as switches (mixui.js sndOn). CONTROLS: how to play
+    { const A = () => import('./mixui.js'); for (const [id, k] of [['#set-sound', 'master'], ['#set-voices', 'voices']]) { const b = $(id), lab = () => A().then(M => sw(b, M.sndOn(k))).catch(() => {}); setSync.push(lab); b.addEventListener('click', () => A().then(M => { M.setSnd(k, !M.sndOn(k)); sw(b, M.sndOn(k)); }).catch(() => {})); }
+      try { const m = JSON.parse(localStorage.getItem('rs_mix') || '{}'); sw($('#set-sound'), m.master !== 0); sw($('#set-voices'), m.voices !== 0); } catch (e) {} }
+    $('#set-how').addEventListener('click', () => { setShut(); show('how'); });
     // SOUND: the sliders and the buzz (mixui.js, the pause menu's too), built fresh each time SETTINGS opens, so the page is
     // ready when you get to it
     const mixUp = async () => { const m = await import('./mixui.js'); if (!document.getElementById('mixcss')) { const st = document.createElement('style'); st.id = 'mixcss'; st.textContent = m.MIX_CSS; document.head.appendChild(st); } m.buildMix($('#set-mix')); };

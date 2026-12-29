@@ -71,7 +71,7 @@ import { restSqueezer, squeezeFolk, squeezePics } from './astc.js';
 import { openKept, restKept } from './keptsheets.js';
 import { Music } from './music.js';
 import { PowerUps } from './powerups.js';
-import { buildMix, MIX_CSS } from './mixui.js';
+import { buildMix, MIX_CSS, sndOn, setSnd } from './mixui.js';
 import { haptics } from './haptics.js';
 import { juice } from './juice.js';      // (flashes, shakes, pops, hit-stop: every moment reads with the sound off)
 import { Imposter } from './imposter.js';
@@ -1617,7 +1617,7 @@ function setPaused(on) {
     const t = document.getElementById('ready-tag'); document.getElementById('pause-where').textContent = [...titled(t ? t.textContent : '').split(' · ').reverse(), playedFor()].filter(Boolean).join(', ') + (guest ? '. The host picks the game' : ''); try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {} }
   if (!on) pauseViewEnd();
   { const now = performance.now(); if (on && !G.pauseAt) G.pauseAt = now; else if (!on && G.pauseAt) { G.pausedFor = (G.pausedKey === awardStats.t0 ? G.pausedFor || 0 : 0) + (net.connected ? 0 : now - Math.max(G.pauseAt, awardStats.t0 || 0)); G.pausedKey = awardStats.t0; G.pauseAt = 0; } }
-  setMuted(on || soundOff);
+  setMuted(on);
 }
 // (the line under PAUSED: the game, the place, how long you've been at it (not the time it's been paused))
 const titled = (s) => String(s || '').toLowerCase().replace(/(^|[\s·(&-])([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/([a-z]) (The|Of|And) /g, (m, a, b) => `${a} ${b.toLowerCase()} `);
@@ -1636,7 +1636,6 @@ function pauseViewEnd() {
   if (!pauseShot.on) return; pauseShot.on = false; for (const o of pauseShot.hid) o.visible = true; pauseShot.hid = []; document.body.classList.remove('pause-tour'); if (director.fives && director.fives.aside) try { director.fives.aside(false); } catch (e) { console.warn('pause', e); }
   try { room.camera = camera; if (room.updateLightPool) for (let i = 0; i < 10; i++) room.updateLightPool(0.05); weather.update(0, camera); } catch (e) { console.warn('pause', e); }
 }
-let soundOff = false;
 document.getElementById('menu-btn').addEventListener('click', () => setPaused(true));
 document.getElementById('pause-resume').addEventListener('click', () => { initAudio(); setPaused(false); });
 // START AGAIN (once, on the pause menu: it was in its SETTINGS a second time): the host restarts it for everyone; a guest asks the host
@@ -1659,15 +1658,16 @@ setInterval(() => { if (!showStats) return; const n = (window.ronnieMP && window
 // SOUND & FEEL: the sound mix and the buzz (mixui.js)
 { const st = document.createElement('style'); st.textContent = MIX_CSS; document.head.appendChild(st); }
 // SETTINGS (sound, sound & feel, controls, FPS): their own page; its pages come back to it
-document.getElementById('pause-settings').addEventListener('click', () => { pauseEl.classList.add('show-set'); });
+document.getElementById('pause-settings').addEventListener('click', () => { pauseSnd(); pauseEl.classList.add('show-set'); });
 document.getElementById('pause-set-back').addEventListener('click', () => { pauseEl.classList.remove('show-set'); }); document.getElementById('pause-set-go').addEventListener('click', () => { initAudio(); setPaused(false); });      // (its X goes back to the menu, BACK TO IT to the game)
-const backToSettings = () => { if (pauseEl.dataset.from === 'set') { pauseEl.classList.add('show-set'); delete pauseEl.dataset.from; } };
+const backToSettings = () => { if (pauseEl.dataset.from === 'set') { pauseSnd(); pauseEl.classList.add('show-set'); delete pauseEl.dataset.from; } };
 document.getElementById('pause-mix').addEventListener('click', () => { buildMix(document.getElementById('pause-mix-body')); pauseEl.dataset.from = 'set'; pauseEl.classList.remove('show-set'); pauseEl.classList.add('show-mix'); });
 document.getElementById('pause-mix-back').addEventListener('click', () => { pauseEl.classList.remove('show-mix'); backToSettings(); });
 // the buzz: VR controllers' rumble while in the headset, and where your head is (only your own sounds buzz)
 haptics.hookShake((k) => player.shake(k));
 haptics.hook((strength, ms) => { if (!renderer.xr.isPresenting) return false; for (const h of player.hands) if (h.source && h.pulse) h.pulse(strength, Math.max(20, ms)); return true; }, () => player.head);
-document.getElementById('pause-sound').addEventListener('click', (e) => { soundOff = !soundOff; e.currentTarget.setAttribute('aria-checked', soundOff ? 'false' : 'true'); e.currentTarget.querySelector('.set-lab').dataset.ic = soundOff ? 'mute' : 'sound'; });      // (a switch: on is sound on)
+function pauseSnd() { const b = document.getElementById('pause-sound'), on = sndOn('master'); b.setAttribute('aria-checked', on ? 'true' : 'false'); b.querySelector('.set-lab').dataset.ic = on ? 'sound' : 'mute'; }      // (a switch: on is sound on. The same one as in the menus' SETTINGS: SOUND AND FEEL's first slider, mixui.js)
+document.getElementById('pause-sound').addEventListener('click', () => { setSnd('master', !sndOn('master')); pauseSnd(); });
 document.getElementById('pause-quit').addEventListener('click', () => {
   if (net.connected && !renderer.xr.isPresenting && !window.confirm('Leave the game? You\'ll drop out of the room.')) return;     // (multiplayer: no leaving by accident)
   exitGame('title', { leaveRoom: true }); });
@@ -2463,14 +2463,14 @@ mp.onChatBlocked = (why) => words.show(why || 'NOT NOW', player.head.clone().add
 // music from the speakers (the DJ booth, the hi-fi, the tannoy): only the host picks, everyone hears it
 // (switched off for now, with the TVs: MEDIA_ON brings both back. The speakers and tellies stay as scenery.)
 const music = new Music({ scene, room, net, player, words, hint: (t) => touch.hint(t), ui: {
-  open() { window.__menuOpenAt = performance.now(); initAudio(); setPaused(true); pauseEl.classList.add('show-music'); setMuted(soundOff); music.render(); },
+  open() { window.__menuOpenAt = performance.now(); initAudio(); setPaused(true); pauseEl.classList.add('show-music'); setMuted(false); music.render(); },
   say(t) { const m = document.getElementById('mus-msg'); if (m) { m.textContent = t; clearTimeout(m._t); m._t = setTimeout(() => { m.textContent = ''; }, 2600); } },
 } });
 document.getElementById('mus-close').addEventListener('click', () => { initAudio(); setPaused(false); });
 // the tellies: tap / poke one to put a video on it (only the host chooses in multiplayer)
 if (!MEDIA_ON && music.button) music.button.visible = false;
 const tvs = new TVs({ scene, room, net, player, hint: (t) => touch.hint(t), ui: {
-  open() { window.__menuOpenAt = performance.now(); initAudio(); setPaused(true); pauseEl.classList.add('show-tv'); setMuted(soundOff); tvs.render(); },
+  open() { window.__menuOpenAt = performance.now(); initAudio(); setPaused(true); pauseEl.classList.add('show-tv'); setMuted(false); tvs.render(); },
   say(t) { const m = document.getElementById('tv-msg'); if (m) { m.textContent = t; clearTimeout(m._t); m._t = setTimeout(() => { m.textContent = ''; }, 2800); } },
 } });
 document.getElementById('tv-close').addEventListener('click', () => { initAudio(); setPaused(false); });
