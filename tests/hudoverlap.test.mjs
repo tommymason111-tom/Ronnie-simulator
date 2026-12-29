@@ -108,7 +108,7 @@ export default async function () {
         if (up) { await sleep(900); await look(p, `${what} new job`, v); } else console.log(`  ${v.tag} ${what}: no job came up`);
         await p.evaluate(() => { const e = document.getElementById('rp-jobpop'); if (e) e.classList.remove('on'); }); await sleep(500); }
       if (STATES.includes('room') && !room && !ROOMLESS.has(what)) await fakeRoom(p, what, v);
-      if (STATES.includes('card') && !/boss|snd|prophunt|imposter/.test(what)) {
+      if (STATES.includes('card') && !/boss|snd|prophunt|imposter|salad|trolley/.test(what)) {
         await p.evaluate(() => { const D = RS.director, fx = D.g.fx; fx.removeAll(); fx.cardT = -1; D.showAnnounce({ id: 'tommy', name: 'Tommy' }, 'pepsi', null); fx.setCountdown('NEXT ATTACK IN 12'); });
         await sleep(1800); await look(p, `${what} card`, v); await p.evaluate(() => { RS.director.g.fx.hideCard(); }); await sleep(800);
         // (in a room, someone else's attack: the little card under the eat meter (attackfx.js showMini). It came up only when a
@@ -169,19 +169,22 @@ export default async function () {
     const groups = (list) => { const g = new Map(); for (const pm of list) { const [pl, m] = pm.split('/'); if (!g.has(pl)) g.set(pl, []); g.get(pl).push(m); } return [...g]; };
     const next = async (p, mode, first) => { if (!first || /^bulkoff./.test(mode)) { await p.evaluate((m) => RS.newGame(m), mode); await p.waitForFunction((m) => RS.director.mode === m || RS.director.fullMode === m, mode, { timeout: 60000 }).catch(() => {}); }
       if (mode === 'boss') await p.waitForFunction(() => document.querySelector('#boss-hud.on') && !document.body.classList.contains('boss-cine'), null, { timeout: 120000 }).catch(() => {}); };
+    // (ROCKET LEAGUE and TROLLEY RACING open on a menu, a page of its own and not HUD: DRIVE, and the match is on and held still once it's under way and nothing's being said, so every look is of the same moment)
+    const match = async (p, what) => { const r = await p.evaluate(async () => { const f = RS.director.fives, D = RS.director; if (!f || !/salad|trolley/.test(D.mode)) return ''; delete D.update; const till = async (q, s) => { for (let i = 0; i < s * 10 && !q(); i++) await new Promise(r => setTimeout(r, 100)); return q(); }; await till(() => /garage|pick|match|race/.test(f.state), 60); if (/garage|pick/.test(f.state)) f.act('go');
+        const on = () => (f.state === 'match' && f.match.phase === 'play') || (f.state === 'race' && f.race.phase === 'run'); if (!await till(on, 100)) return `it's ${f.state}`; await till(() => on() && !document.querySelector('#fv .sb-big > *, #fv .fv-msg.on, #fv .fv-cap.on'), 20); D.update = () => {}; return ''; }); C.ok(!r, `${what}: never got into a match: ${r}`); };
     // ON YOUR OWN: a phone (every size), then a computer
     for (const [place, modes] of on('SOLO') ? groups(LIST) : []) {
       const p = on('PHONE') ? await newPage(b, { width: 390, height: 844, mobile: true }) : null, cdp = p && await p.context().newCDPSession(p);
       if (p) try {
         await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 47, bottom: 34 } }).catch(() => {});
         await startGame(p, { place, mode: modes[0], dev: false, extra: '&q=low' });      // (the picture's quality doesn't move the HUD: low is quicker)
-        for (const [i, mode] of modes.entries()) { await next(p, mode, !i);
+        for (const [i, mode] of modes.entries()) { await next(p, mode, !i); await match(p, mode);
           if (STATES.includes('open')) { await view(p, cdp, VIEWS[0]); await look(p, `${mode} open`, VIEWS[0]); await sleep(1500); await look(p, `${mode} open2`, VIEWS[0]); }
           await sleep(+(process.env.WAITS || 3000));
           await states(p, cdp, mode, false);
           // (the end the way the mode ends: Search & Destroy's match over first, its final scoreboard the end screen, then the receipt)
-          // (Imposter ends with its own results (impscreens.js), never the receipt: there's no receipt to look at)
-          if (STATES.includes('receipt') && !/imposter/.test(mode)) { await view(p, cdp, VIEWS[0]); await p.evaluate(() => { try { const s = RS.director.snd; if (s && RS.director.mode === 'snd' && s.phase !== 'over') s.gameOver({ win: 'R', why: 'wiped', sc: { R: 3, B: 1 } }); } catch (e) {} try { RS.director.end(); } catch (e) {} }); await sleep(2500);
+          // (Imposter ends with its own results (impscreens.js), and a match with its own full time (saladui, trolleyui), never the receipt: there's no receipt to look at)
+          if (STATES.includes('receipt') && !/imposter|salad|trolley/.test(mode)) { await view(p, cdp, VIEWS[0]); await p.evaluate(() => { try { const s = RS.director.snd; if (s && RS.director.mode === 'snd' && s.phase !== 'over') s.gameOver({ win: 'R', why: 'wiped', sc: { R: 3, B: 1 } }); } catch (e) {} try { RS.director.end(); } catch (e) {} }); await sleep(2500);
             const end = await p.evaluate(() => { const e = document.getElementById('sd-end'); return !!(e && e.checkVisibility()); });      // (Search & Destroy's scoreboard: the end screen, in the middle like the receipt)
             await look(p, `${mode} receipt`, VIEWS[0], end ? { modal: '#sd-end' } : {}); } }
         C.ok(!p.errors.length, `${place}: errors ${p.errors.slice(0, 2).join(' | ')}`);
@@ -189,8 +192,8 @@ export default async function () {
       if (p) await p.context().close();
       if (on('PC')) { const q = await newPage(b, { width: 1280, height: 720 }), pc = { W: 1280, H: 720, tag: '1280x720' };
         try { await startGame(q, { place, mode: modes[0], dev: false, extra: '&q=low' });
-          for (const [i, mode] of modes.entries()) { await next(q, mode, !i); await sleep(+(process.env.WAITS || 3000)); await sdShut(q); await look(q, `${mode} quiet`, pc);
-            if (!/boss|snd|prophunt|imposter/.test(mode)) { await q.evaluate(() => { const D = RS.director, fx = D.g.fx; fx.removeAll(); fx.cardT = -1; D.showAnnounce({ id: 'tommy', name: 'Tommy' }, 'pepsi', null); fx.setCountdown('NEXT ATTACK IN 12'); }); await sleep(1800); await look(q, `${mode} card`, pc); await q.evaluate(() => RS.director.g.fx.hideCard()); }
+          for (const [i, mode] of modes.entries()) { await next(q, mode, !i); await match(q, mode); await sleep(+(process.env.WAITS || 3000)); await sdShut(q); await look(q, `${mode} quiet`, pc);
+            if (!/boss|snd|prophunt|imposter|salad|trolley/.test(mode)) { await q.evaluate(() => { const D = RS.director, fx = D.g.fx; fx.removeAll(); fx.cardT = -1; D.showAnnounce({ id: 'tommy', name: 'Tommy' }, 'pepsi', null); fx.setCountdown('NEXT ATTACK IN 12'); }); await sleep(1800); await look(q, `${mode} card`, pc); await q.evaluate(() => RS.director.g.fx.hideCard()); }
             await sdShut(q); if (STATES.includes('caption')) await caption(q, mode, pc); }
           C.ok(!q.errors.length, `1280x720 ${place}: errors ${q.errors.slice(0, 2).join(' | ')}`);
         } catch (e) { C.ok(false, `1280x720 ${place} ${modes}: ${e.message.slice(0, 200)}`); }
@@ -215,8 +218,7 @@ export default async function () {
         await ev(() => { const n = document.querySelector('.screen.on[data-s="mode"] .bigbtn'); n && n.click(); }); await sleep(600);
         await ev(() => document.getElementById('go').click());
         await p.waitForFunction(() => { const st = document.getElementById('start'), g = window.RS && document.body.classList.contains('ready') && st && st.classList.contains('gone'); if (g) { const bt = document.querySelector('#play-flat'); if (bt && bt.offsetParent) bt.click(); } return g && !RS.player.menuLock; }, null, { timeout: 420000, polling: 1000 });
-        await p.evaluate(async () => { const f = RS.director.fives; if (!f || f.state !== 'garage') return; f.act('go'); for (let i = 0; i < 300 && !(f.state === 'match' && f.match.phase === 'play'); i++) await new Promise(r => setTimeout(r, 100)); });      // (ROCKET LEAGUE's match starts when the host says DRIVE)
-        for (const [i, mode] of modes.entries()) { await next(p, mode, !i);
+        for (const [i, mode] of modes.entries()) { await next(p, mode, !i); await match(p, mode + ' room');
           await sleep(+(process.env.WAITS || 6000));
           await ev(() => { const c = window.__fakes && window.__fakes.bots[0]; if (c) c.send({ t: 'chat', s: 'come on lads' }); }); await sleep(1200);      // (a chat line, so the log shows)
           await states(p, cdp, mode + ' room', true); }
