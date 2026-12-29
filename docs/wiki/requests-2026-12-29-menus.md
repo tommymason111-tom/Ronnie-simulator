@@ -8,13 +8,13 @@ From the menus page (56 screens, "now" and drafts A to E each). **Build the pick
 Status: [ ] to do, [x] built, [live] in the game.
 
 ## 1. Lobby and picking a game
-- [ ] `title` Opening screen: **stays as it is**.
-- [ ] `home` Lobby **A**. "But with space for 4 people, and I want a better looking base plate below each player." You and three places to invite, a proper plate under everybody.
-- [ ] `hosting` Lobby with a room open **A**. The same plates.
-- [ ] `games` Games **A**. "But pictures should fit the ratio correctly, currently a lot is cut off."
-- [ ] `mode_everyone` A game's own page **A**; `mode_snd` a game with choices **A**.
-- [ ] `options` Room options **C**.
-- [ ] `lobbymap` Lobby map **D** (who's in, and mates who are on).
+- [x] `title` Opening screen: **stays as it is**.
+- [x] `home` Lobby **A**. "But with space for 4 people, and I want a better looking base plate below each player." You and three places to invite, a proper plate under everybody.
+- [x] `hosting` Lobby with a room open **A**. The same plates.
+- [x] `games` Games **A**. "But pictures should fit the ratio correctly, currently a lot is cut off."
+- [x] `mode_everyone` A game's own page **A**; `mode_snd` a game with choices **A**.
+- [x] `options` Room options **C**.
+- [x] `lobbymap` Lobby map **D** (who's in, and mates who are on).
 
 ## 2. Squad and locker
 - [ ] `squad` The locker **E**. "And then when you click on emotes it should replace the squad at the bottom with the emote choices, without moving the size of the person or other ui."
