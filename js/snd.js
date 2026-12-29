@@ -641,7 +641,7 @@ export class SearchDestroy {
   // where I start this round: the round's own spot for me if it's begun (the same as everyone else's game has me), else my team's
   toStart() { const sp = this.roundMsg && this.roundMsg.sp && this.roundMsg.sp[this.me], me = this.mine();
     if (Array.isArray(sp) && finite(...sp)) this.respawnAt(sp[0], sp[1], sp[2]); else { const b = this.M[me && me.team !== this.att ? 'def' : this.attSpot()]; this.respawnAt(b[0], b[1]); } }
-  introBanner() { this.introDue = false; const w = ['SEARCH & DESTROY', 'PLANT IT. DEFUSE IT. NO RESPAWNS']; if (this.phase === 'live' && !this.g.renderer.xr.isPresenting) narrator.banner(...w); else this.g.showBanner(...w); }      // (stayed in the shop till GO: PLANT THE BOMB's up, so it's only said)
+  introBanner() { this.introDue = false; const w = ['SEARCH & DESTROY', 'PLANT IT. DEFUSE IT. NO RESPAWNS']; if ((this.phase === 'live' || this.phase === 'post') && !this.g.renderer.xr.isPresenting) narrator.banner(...w); else this.g.showBanner(...w); }      // (stayed in the shop till GO: PLANT THE BOMB's up, or ROUND WON is after a very short round, so it's only said)
   // (main.js) the background warm-up (emotes.js warmEmotes: everyone's emote props and clothes, a millisecond a frame, each
   // one's shaders built as it's finished) waits while the bomb goes off, through the round's end and for a second into the
   // next: a shader built then is a stutter in the moment everyone's watching (THE BANG built 1 to 4 of them: snd.test.mjs)

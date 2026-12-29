@@ -65,7 +65,7 @@ export async function newPage(browser, { width = 900, height = 560, mobile = fal
   page.aborted = new Set();
   const unfinished = (t) => { const m = /at (\S+)\. \(Reason: CORS request did not succeed\)|Fetch API cannot load (\S+) due to access control checks\./.exec(t), u = m && (m[1] || m[2]);
     return !!u && (page.aborted.has(u) || (!!m[2] && /^http:\/\/(game\.local|localhost:\d+)\//.test(u))); };
-  page.on('pageerror', e => { if (!(e.name && unfinished(e.name + ':/' + e.message))) page.errors.push('pageerror: ' + e.message); });
+  page.on('pageerror', e => { if (!(e.name && unfinished(e.name + ':/' + e.message))) page.errors.push('pageerror: ' + e.message + (String(e.stack || '').split('\n').slice(1, 5).map(l => (l.match(/[\w.]+\.js[^)]*/) || [''])[0].replace(/\?v=[^:]*/, '')).filter(Boolean).map(l => ' < ' + l).join(''))); });
   page.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/Failed to load resource|net::ERR|WebSocket connection|Navigated away from page/.test(t) && !unfinished(t)) page.errors.push('console: ' + t.slice(0, 300)); });
   await page.route('**/*', async (r) => {
     const u = r.request().url(); let f = null;

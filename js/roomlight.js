@@ -29,8 +29,8 @@ export async function dotIn(r, scene, cam, off, gone = never) { if (gone() || r.
 // (three.js's compileAsync would do, but it throws where nobody can catch it if the page is left meanwhile)
 const started = (r, scene, cam, into = null) => { const had = new Set(r.info.programs || []); r.compile(scene, cam, into); return (r.info.programs || []).filter(q => !had.has(q)); };
 async function built(r, L, gone) { if (!L.length) return;
-  for (const t0 = performance.now(); performance.now() - t0 < 8000 && L.some(q => !q.isReady());) { await wait(8); if (gone()) return; }
-  for (const q of L) { await settled(r, 8000); if (gone() || r.getContext().isContextLost()) return; q.getUniforms(); }      // (one at a time: where they can't be built off to the side, this is what waits for each)
+  for (const t0 = performance.now(); performance.now() - t0 < 8000 && L.some(q => q.program && !q.isReady());) { await wait(8); if (gone()) return; }
+  for (const q of L) { await settled(r, 8000); if (gone() || r.getContext().isContextLost()) return; if (q.program) q.getUniforms(); }      // (one at a time: where they can't be built off to the side, this is what waits for each. No program: whatever wanted it has been let go of since)
 }
 
 export async function roomLight(r, gone = never) {
