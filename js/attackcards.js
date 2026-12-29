@@ -87,7 +87,7 @@ class Stage {
   // a run of pictures, one at a time (Connor's jig): f(t) -> which. Drawn again only when it changes
   film(names, f, o = {}) { const A = names.map(n => this.art[n]), k = A[0][6] || 1 / PX, x0 = Math.min(...A.map(a => a[4])), y0 = Math.min(...A.map(a => a[5])), x1 = Math.max(...A.map(a => a[4] + a[2] * k)), y1 = Math.max(...A.map(a => a[5] + a[3] * k)), c = document.createElement('canvas'), s = (o.scale || 1), D = this.dens * s;
     c.width = Math.round((x1 - x0) * D); c.height = Math.round((y1 - y0) * D); c.style.cssText = `left:${x0 * s}px;top:${y0 * s}px;width:${(x1 - x0) * s}px;height:${(y1 - y0) * s}px`; c.style.transformOrigin = `${-x0 * s}px ${-y0 * s}px`; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; this.cvs.push(c);
-    const film = { last: -1, at: (t) => { const i = f(t); if (i === film.last || !this.pic) return; film.last = i; const a = A[i]; g.clearRect(0, 0, c.width, c.height); g.drawImage(this.pic, a[0] * this.q, a[1] * this.q, a[2] * this.q, a[3] * this.q, (a[4] - x0) * D, (a[5] - y0) * D, a[2] * k * D, a[3] * k * D); } }; film.at(0); this.films.push(film);
+    const film = { last: -1, at: (t) => { const i = f(t); if (i === film.last || !this.pic) return; film.last = i; const a = A[i]; g.clearRect(0, 0, c.width, c.height); g.drawImage(this.pic, a[0] * this.q, a[1] * this.q, a[2] * this.q, a[3] * this.q, (a[4] - x0) * D, (a[5] - y0) * D, a[2] * k * D, a[3] * k * D); if (o.tint) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = o.tint; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'source-over'; } } }; film.at(0); this.films.push(film);
     return this.put(c, o); }
 
   // ---- playing it
