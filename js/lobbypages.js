@@ -87,7 +87,7 @@
       if (S.pg === 'board') { const e = on('#lob-bd'); if (e && b === cur()[0]) { e.innerHTML = K.whole(rows()); on('.bhd p').innerHTML = mine(); } }
       if (S.pg === 'person') perIn();
     }
-    async function getTops() { for (const g of GAMES) { if (S.pg !== 'scores') return; await getBoard(g.b[0][0]); } }      // (one at a time: the likeliest first)
+    function getTops() { for (const g of GAMES) getBoard(g.b[0][0]); }      // (all together: one after another, a slow signal took ten times as long. The server counts them by the minute, so it's the same to it)
     const local = () => (MOD.trophies && MOD.trophies.nums ? MOD.trophies.nums() : null), dots = (v) => (v == null ? '…' : num(v));
     function scores() {
       const T = local(), nw = K.fresh(0);
