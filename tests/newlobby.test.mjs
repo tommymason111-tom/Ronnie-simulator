@@ -50,7 +50,8 @@ const until = (p, f, a, timeout = 45000) => p.waitForFunction(f, a, { timeout })
 // (where a page had got to, for a wait that ran out. One that's stuck building a place can't answer: that's an answer too)
 const where = (p) => Promise.race([p.evaluate(() => ({ step: window.__crashStep, setup: !!window.__setupSeen, going: MenuCore.going(), ready: document.body.classList.contains('ready'), built: !!window.RS, loading: !!document.querySelector('#loadscreen.on'), net: window.ronnieMP && ronnieMP.net && ronnieMP.net.status })).catch(e => String(e).slice(0, 80)), sleep(20000).then(() => 'too busy to say')]);
 const live = (id) => { const T = LobbyUI.three(); return !!T && T.ready(id); };
-const home = (p) => p.evaluate(() => document.querySelector('.playbtn').click()).then(() => until(p, () => LobbyUI.state.pg === 'home'));
+const home = (p) => until(p, () => !document.getElementById('boot')).then(() => p.evaluate(() => document.querySelector('.playbtn').click()))      // (the first loading screen's gone: up to 12 s)
+ .then(() => until(p, () => LobbyUI.state.pg === 'home'));
 
 export default async function () {
   const C = checker('newlobby'), b = await launch();

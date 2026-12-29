@@ -383,7 +383,7 @@ export async function squeeze(renderer, t) {
       const g = blocks(renderer, k, 'sign', t, w, h, n, () => most); let r, a = performance.now(); const from = a;
       while (!(r = g.next()).done) { most = Math.max(LEAST, nextLot(most, performance.now() - a, dear())); await breath(); a = performance.now(); }
       const buf = r.value && r.value[0].data.buffer; z = asNew(renderer, t, 'sign', w, h, r.value);
-      if (z && name) { if (performance.now() - from < WORTH * total / 1e6) MADE.quick = true; else if (keepSheet(name, buf, total) && k.base.buf === buf) k.base.buf = null; } } } catch (e) { console.warn('astc', e); }
+      if (z && name) { if (performance.now() - from < (window.__worth ?? WORTH) * total / 1e6) MADE.quick = true; else if (keepSheet(name, buf, total) && k.base.buf === buf) k.base.buf = null; } } } catch (e) { console.warn('astc', e); }
   if (z) { globalThis.__squeezed && globalThis.__squeezed(renderer, t, z);      // (tests/astc.test.mjs: the two of them side by side)
     const w = t.image.width, h = t.image.height; t.dispose(); const ms = performance.now() - t0; MADE.n++; MADE.ms += ms; let n = 0; for (let i = levelsOf(t, w, h) - 1; i >= 0; i--) n += blocksOf(Math.max(1, w >> i), Math.max(1, h >> i)); note('sign', n, ms); MADE.by.sign.n++; } return z;
 }
