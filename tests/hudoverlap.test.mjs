@@ -103,7 +103,7 @@ export default async function () {
       if (STATES.includes('quiet')) await look(p, `${what} quiet`, v);
       // (and a new job's card (pubjobs.js popCard), up for 4s whenever a job comes up: it sat on the NEXT ATTACK pill on a phone
       // on its side, and on TO DO and ORDERS on an upright one; main.js layout() puts it under them, 2.31.403)
-      if (STATES.includes('quiet') && /runpub/.test(what)) { const up = await p.evaluate(() => { const D = RS.director, J = D.runpub && D.runpub.jobs; if (!J) return false; try { D.g.fx.setCountdown('NEXT ATTACK IN 12'); } catch (e) {}
+      if (STATES.includes('quiet') && /runpub/.test(what)) { const up = await p.evaluate(() => { const D = RS.director, J = D.runpub && D.runpub.jobs; if (!J) return false; 
           if (J.job) J.popCard(J.job); else J.start(); return !!J.job; });
         if (up) { await sleep(900); await look(p, `${what} new job`, v); } else console.log(`  ${v.tag} ${what}: no job came up`);
         await p.evaluate(() => { const e = document.getElementById('rp-jobpop'); if (e) e.classList.remove('on'); }); await sleep(500); }
@@ -116,7 +116,7 @@ export default async function () {
         // #atk-mini and as RS.notes()'s 'attack card': it 'overlapped' itself; and BOT LEWIS split over two lines was 'under the game', 2.31.403)
         if (room) { await p.evaluate(() => { const D = RS.director, fx = D.g.fx; fx.removeAll(); fx.cardT = -1; D.showAnnounce({ id: 'tommy', name: 'Tommy' }, 'pepsi', 'BOT LEWIS'); fx.setCountdown('NEXT ATTACK IN 12'); });
           await sleep(1800); await look(p, `${what} their card`, v); await p.evaluate(() => { RS.director.g.fx.hideCard(); }); await sleep(800); } }
-      if (STATES.includes('banner')) { await p.evaluate((sd) => { try { if (!sd) RS.director.g.fx.setCountdown('NEXT ATTACK IN 12'); } catch (e) {} RS.showBanner('TEST BANNER', 'IN THE MIDDLE'); }, /snd/.test(what)); await sleep(700); await look(p, `${what} banner`, v);      // (no NEXT ATTACK in Search & Destroy: it has no attacks)
+      if (STATES.includes('banner')) { await p.evaluate((sd) => { try { if (!sd) RS.director.g.fx.setCountdown('NEXT ATTACK IN 12'); } catch (e) {} RS.showBanner('TEST BANNER', 'IN THE MIDDLE'); }, /snd|runpub/.test(what)); await sleep(700); await look(p, `${what} banner`, v);      // (no NEXT ATTACK in Search & Destroy: it has no attacks)
         // (and gone before the next look: its 2.6s are the game's, which a busy machine runs slowly, so it was still up
         // three looks later, crowding them all)
         await p.waitForFunction(() => !RS.notes().some(n => /^banner/.test(n.k)), null, { timeout: 20000 }).catch(() => {}); }

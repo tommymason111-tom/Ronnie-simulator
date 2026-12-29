@@ -1461,7 +1461,7 @@ body.flat.mpon #chat-log { display: flex; }
     const rpO = $('rp-orders'), rpE = $('rp-events'), tight = compact && !side && innerHeight > innerWidth && !!R(rpO);
     if (document.body.classList.contains('rp-tight') !== tight) document.body.classList.toggle('rp-tight', tight);
     // (with the corner's buttons stacked down the edge, the two go beside them, under the box and the room chip)
-    if (tight) { const m8 = Math.max(8, safeL()), half = Math.floor(((stack ? rightLeft - gap : innerWidth - m8) - m8 - gap) / 2), top = Math.round(Math.max(m ? m.bottom : 0, stack ? chipB : rightBottom - gap) + gap), cap = Math.max(40, Math.floor(innerHeight * 0.3) - top);
+    if (tight) { const m8 = Math.max(8, safeL()), half = Math.floor(((stack ? rightLeft - gap : innerWidth - m8) - m8 - gap) / 2), top = Math.round(Math.max(m ? m.bottom : 0, naR ? naR.bottom : 0, stack ? chipB : rightBottom - gap) + gap), cap = Math.max(40, Math.floor(innerHeight * 0.3) - top);
       for (const [el, left] of [[rpE, m8], [rpO, m8 + half + gap]]) { if (!el || !R(el)) continue; put(el, left, top); el.style.width = half + 'px'; el.style.maxHeight = cap + 'px'; el.style.overflow = 'hidden'; el.style.boxSizing = 'border-box'; el.dataset.tight = '1'; placed.push(R(el)); }
       y = Math.max(y, top + cap + gap); }
     else for (const el of [rpO, rpE]) if (el && el.dataset.tight) { el.dataset.tight = ''; el.style.width = ''; el.style.maxHeight = ''; el.style.overflow = ''; if (el === rpO) { el.style.width = 'min(230px,52vw)'; unput(el); el.style.right = 'max(10px,env(safe-area-inset-right))'; el.style.top = '62px'; } }
@@ -1586,7 +1586,7 @@ function receiptBox() {
   if (!G.over || renderer.xr.isPresenting || !player.flatMode) return null; const W = innerWidth, H = innerHeight, rect = (id) => { const e = document.getElementById(id); if (!e || !e.getClientRects().length) return null; const q = e.getBoundingClientRect(); return q.width > 2 && q.height > 2 ? q : null; };
   const sf = G.safe ? G.safe() : { t: 0, l: 0 }, ov = rect('over'), side = W > H && H <= 520, sl = sf.l, cor = ['menu-btn', 'chat-btn', 'vc-bar', 'mp-chip'].map(rect).filter(q => q && q.top < H * 0.5), dpr = Math.min(3, devicePixelRatio || 1); let x, y, w, h, s, wide = W > H * 1.05;
   const bot = side || !ov ? H - 12 - (ov || side ? 0 : 76) : ov.top - 12;
-  if (!wide) { w = Math.min(W - 24, 480); s = w / 512; x = (W - w) / 2; y = Math.max(12, sf.t, ...cor.map(q => q.bottom + 8)); h = bot - y; }
+  if (!wide) { w = Math.min(W - 24, 480); s = w / 512; x = (W - w) / 2; y = Math.max(12, sf.t, ...cor.map(q => q.bottom + 16)); h = bot - y; }      // (16: a note beside PAUSE is a little taller than PAUSE)
   else { let x1 = W - 12, x0 = 12 + sl; y = Math.max(12, sf.t); for (const q of cor) if (q.left > W * 0.6) x1 = Math.min(x1, q.left - 10); else y = Math.max(y, q.bottom + 8); if (side && ov) x1 = Math.min(x1, ov.left - 12); h = bot - y; s = Math.min((x1 - x0) / 1000, h / 560, 1.05); w = 1000 * s; x = Math.max(x0, Math.min((W - w) / 2, x1 - w)); }
   h = Math.max(120, h); const k = Math.min(s * dpr, wide ? 1.7 : 2.1), uh = Math.min(h / s, wide ? 640 : 1300); return { w: wide ? 1000 : 512, h: uh, wide, k, s, x, y, ph: h, key: [Math.round(x), Math.round(y), Math.round(w), Math.round(h), k.toFixed(2)].join() };
 }
