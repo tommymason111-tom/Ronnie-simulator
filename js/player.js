@@ -746,7 +746,9 @@ export class Player {
     this.wKickV = (this.wKickV || 0) + (-(this.wKick || 0) * 260 - (this.wKickV || 0) * 16) * Math.min(dt, 0.05); this.wKick = (this.wKick || 0) + this.wKickV * Math.min(dt, 0.05);
     this.wWob = (this.wWob || 0) * Math.exp(-dt * 7);
     if (Math.abs(this.wKick) < 1e-4 && Math.abs(this.wKickV) < 1e-3 && Math.abs(this.wWob) < 1e-4) { this.wKick = this.wKickV = this.wWob = 0; }
-    this.wrist.scale.setScalar(base * (1 + Math.max(-0.2, this.wKick)));
+    // (the round clock's right beside it (wristPin, main.js layout()): a smaller punch, and it grows away from the clock, not on to it)
+    let m = 1 + Math.max(-0.2, this.wKick); const pin = this.wristPin && this.wristParent === this.camera; if (pin) m = Math.min(1.18, m); this.wrist.scale.setScalar(base * m);
+    if (pin && m > 1) { const F = this.wristFlat(), u = this.wristUsed || [1, 1]; this.wrist.position.x = -F.hw + F.x0 + 0.05 * base - 0.1 * base * Math.max(0, u[0] - 0.5) * (m - 1); }      // (its place is set again every frame: updateWristParent)
     this.wrist.rotation.z = (this.wristRotZ || 0) + this.wWob * Math.sin(performance.now() / 45);
     this.wristDomSync();
   }
