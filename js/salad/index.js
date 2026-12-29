@@ -123,7 +123,7 @@ class Salad {
 
   // ---------------------------------------------------------------- in a room: the host deals everybody a seat, bots have what's left, and it's off once they've all said they're there
   folk() { const n = this.g.net; return [n.id, ...n.players.keys()].filter(Boolean); }
-  charOf(p) { const n = this.g.net, c = p === n.id ? n.char : (n.players.get(p) || {}).char; return CARS[c] ? c : pick(ALL); }
+  charOf(p) { const n = this.g.net, c = p === n.id ? n.char : (n.players.get(p) || {}).char; return ALL.includes(c) ? c : pick(ALL); }
   nickOf(p) { const n = this.g.net; return String((p === n.id ? n.name : (n.players.get(p) || {}).name) || 'SOMEBODY').slice(0, 12).toUpperCase(); }
   // (the room's one list of ways to play: the modes, some silly rules that are ready made, and the host's own from their garage)
   roomMode(i) { if (i > 0 && i < 3) return { mode: MODES[i].id }; if (i >= 3 && i < 3 + READY.length) return { mode: 'custom', rules: READY[i - 3][1] }; if (i === 3 + READY.length) return { mode: 'custom', rules: cleanOpts(this.saved.o).rules }; return { mode: 'normal' }; }
@@ -136,7 +136,7 @@ class Salad {
   join() { this.match = new Match({ seed: 1, sides: [['ronnie'], ['tommy']], opts: {} }); this.N = this.net([], {}); this.lk.tell(); this.go('wait'); this.hud.mode(''); this.hud.wait('ROCKET LEAGUE', `${String(this.g.net.hostName || 'The host').slice(0, 20)} has the keys`); }
   told(i) {
     if (i && typeof i === 'object' && i.menu) { this.menued(i.menu); return; }
-    if (!i || typeof i !== 'object' || !Array.isArray(i.sides) || i.sides.length !== 2 || !i.sides.every(L => Array.isArray(L) && L.length <= SEATS)) return; const sides = i.sides.map(L => L.map(id => (CARS[id] ? id : null))), names = Array.isArray(i.names) && i.names.length === 10 ? i.names.map(n => (typeof n === 'string' ? n.slice(0, 12) : null)) : null, c = cleanOpts(i.opts); if (!sides[0].some(Boolean) && !sides[1].some(Boolean)) return;
+    if (!i || typeof i !== 'object' || !Array.isArray(i.sides) || i.sides.length !== 2 || !i.sides.every(L => Array.isArray(L) && L.length <= SEATS)) return; const sides = i.sides.map(L => L.map(id => (ALL.includes(id) ? id : null))), names = Array.isArray(i.names) && i.names.length === 10 ? i.names.map(n => (typeof n === 'string' ? n.slice(0, 12) : null)) : null, c = cleanOpts(i.opts); if (!sides[0].some(Boolean) && !sides[1].some(Boolean)) return;
     if (this.info && this.info.id === +i.id && this.match) { this.info.names = names; this.info.sides = sides; this.info.go = !!i.go; Object.assign(this.info, this.lk.tidy(i)); this.me = this.N.me; let ch = false; sides.forEach((L, s) => { for (let k = 0; k < SEATS; k++) { const x = this.match.cars[s * SEATS + k], id = L[k] || null; if ((x ? x.id : null) !== id) { this.match.seat(s * SEATS + k, id); ch = true; } } }); if (ch) this.again(); else if (this.view) this.view.names.say(this.whoAll(), COL); return; }
     this.endMatch(); this.go(''); this.state = 'told'; this.begin({ id: +i.id || 0, seed: +i.seed || 1, sides, opts: toMatch(c), names, go: !!i.go, ...this.lk.tidy(i) }); }
   handed(now) { if (!now) return; if (this.state === 'garage') { if (this.N) this.N.dispose(); this.N = null; this.sort(); this.moved(); return; } if (!this.info) { this.garage(); return; } if (this.state === 'wait') { this.deal(); return; } if (this.state === 'full') this.toFull(); this.hud.msg('YOU\'RE THE HOST NOW', '', 'info', 2, 2); }
