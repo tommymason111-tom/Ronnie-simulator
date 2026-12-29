@@ -35,7 +35,7 @@
 // copy goes with the first renderer that takes it, and whoever came second drew that person as a black shape (own, below).
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
-import { roomLight, onLoan, shadersIn, offPage, dotIn } from './roomlight.js';
+import { roomLight, onLoan, shadersIn, offPage, dotIn, letGo as handsOf } from './roomlight.js';
 import { settled } from './drawturns.js';
 import { turns } from './breath.js';
 import { SquadMember, SQUAD } from './squad.js';
@@ -211,6 +211,10 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
   const skins = (m) => { const s = new Set(); if (m.sc) m.sc.traverse(o => { for (const t of [].concat(o.material || [])) for (const v of Object.values(t)) if (v && v.isTexture) s.add(v); }); s.delete(envRT.texture); return s; };
   function drop(m) { if (m.gone) return; m.gone = true; if (men.get(m.id) === m) men.delete(m.id); if (!m.c) return; const T = skins(m); try { m.em.dispose(); fadeSong('lob_' + m.id); } catch (e) { /* gone anyway */ } try { m.c.dispose(); } catch (e) { console.warn('lobby3d: away', e); }
     const used = new Set(); for (const q of men.values()) if (q.c) for (const t of skins(q)) used.add(t); if (letGo) for (const t of T) if (!used.has(t) && t.hasEventListener('dispose', letGo)) letGo({ target: t }); for (const k of Object.values(ours.get(m.ch) || {})) if (!used.has(k)) { ours.delete(m.ch); break; } m.c = m.em = m.sc = null; }
+  function hand(taken, now) {
+    if (now && on) S.pause(); if (dead || on || !envRT || r.getContext().isContextLost()) return null; S.recall();
+    const css = canvas.style.cssText, w = canvas.width, h = canvas.height, L = onLoan(r, envRT.texture, () => { loan = null; canvas.remove(); canvas.style.cssText = css; if (W > 1 && (canvas.width !== w || canvas.height !== h)) r.setSize(W, H, false); }); loan = { L, taken }; return L;
+  }
   const S = {
     set(list, ms = 0) { for (const m of [...men.values()]) { const q = list.find(q => q.id === m.id); if (!q && ms && m.up && !m.hide && !m.bye) { m.bye = true; m.go = { x: m.x, y: m.y, k: m.k, w: m.w, to: { x: m.x < canvas.clientWidth / 2 ? -120 : canvas.clientWidth + 120, y: m.y, k: m.k, w: m.w }, t: 0, s: 0.9, walk: 1 }; men.delete(m.id); m.id = 'bye' + m.id + performance.now(); men.set(m.id, m); } else if (!q ? !m.bye : q.ch !== m.ch) drop(m); }
       for (const q of list) { let m = men.get(q.id); const to = { x: q.x, y: q.y, k: q.k, w: q.v || LOW }; if (!m) { m = { id: q.id, ch: q.ch, n: 0, vol: 1, up: false, yaw: 0, face: 0, sp: 0, ww: 0, ...to }; men.set(q.id, m); queue.push(m); if (ms && q.from) m.go = { x: q.from.x, y: q.y, k: q.k, w: to.w, to, t: 0, s: ms / 1000, walk: 1 }; if (m.go) m.x = q.from.x; }
@@ -234,10 +238,11 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
     head(id) { const m = men.get(id); if (!m || !m.up || m.bad || m.hide || !m.c) return null; return seen(m, m.w, m.c.headPos(new THREE.Vector3())); }, behind(b) { boxes = b || []; }, people,
     size(w, h, ratio) { W = w; H = h; r.setPixelRatio(ratio); r.setSize(w, h, false); },
     // (a second context, for the guns, was seconds of the page standing still while the chip finished these people)
-    async lend(taken) {
-      await glow; await settled(r, 8000); if (dead || on || !envRT || r.getContext().isContextLost()) return null; S.recall();
-      const css = canvas.style.cssText, w = canvas.width, h = canvas.height, L = onLoan(r, envRT.texture, () => { loan = null; canvas.remove(); canvas.style.cssText = css; if (W > 1 && (canvas.width !== w || canvas.height !== h)) r.setSize(W, H, false); }); loan = { L, taken }; return L;
-    },
+    // now: this moment, not when the chip's caught up: for whatever's been got ready on it already (chip(), below), or null
+    lend(taken, now) { return now ? hand(taken, true) : glow.then(() => settled(r, 8000)).then(() => hand(taken)); },
+    // something of another page's got ready on the chip while the people are still up (js/garage3d.js), so that page has it as it opens. { r, busy(): somebody's model is on its way and comes first,
+    // dot(scene, cam, gone): drawn once where nobody sees }. null: lent already, or it isn't there yet
+    chip() { if (dead || loan || !envRT || r.getContext().isContextLost()) return null; handsOf(r); return { r, busy: () => busy || queue.length > 0 || hush, dot: async (sc, cam, gone) => { hush = on; try { await dotIn(r, sc, cam, off || (off = offPage(true)), gone); } finally { hush = false; } } }; },
     recall() { if (!loan) return; const { L, taken } = loan; try { taken(); } catch (e) { console.warn('lobby3d: lent', e); } L.back(); },
     pause() { if (!on) return; on = false; cancelAnimationFrame(raf); raf = 0; for (const m of [...men.values()]) if (m.bye) drop(m); else S.stop(m.id); if (envRT) r.clear(); }, resume() { if (on || dead) return; S.recall(); on = true; last = performance.now(); raf = requestAnimationFrame(frame); },
     dispose() { if (dead) return; S.recall(); S.pause(); dead = true; for (const k of ['addBodyEvent', 'removeBodyEvent']) if (world[k]) world[k].body = null;      // (the last body in and out of it, which cannon-es keeps, and their whole stage with them)

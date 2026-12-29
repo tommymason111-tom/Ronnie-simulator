@@ -1,14 +1,15 @@
-// THE LOBBY'S PICTURES OF PEOPLE (assets/home: s_ standing, t_ emote buttons), step 1: films them
+// THE LOBBY'S PICTURES OF PEOPLE (assets/home: s_ standing, b_ head and shoulders, t_ emote buttons), step 1: films them
 // with the game's own body code, on the test grid. Do this whenever somebody's model, shoulders, hands or emotes change, or the
 // lobby shows the old ones. Step 2, tools/home/pack.py, makes the pictures.
 //   node tools/home/film.mjs /tmp/film chloe                                          standing
 //   node tools/home/film.mjs /tmp/film chloe:ears,chloe:wagamama emote                emotes (pack.py EM has everyone's four)
+//   node tools/home/film.mjs /tmp/film chloe,joe bust                                 head and shoulders, for YOUR CHARACTER (b_)
 //   python3 tools/home/pack.py /tmp/film chloe
 import { launch, newPage, startGame } from '../../tests/lib/game.mjs'; import fs from 'fs';
 const [,, dir, jobs, mode='spin', arg='1'] = process.argv; const OUT=dir.replace(/\/?$/,'/'); fs.mkdirSync(OUT,{recursive:true});
 const b = await launch(), p = await newPage(b, { width: 390, height: 500 }); const t0=Date.now();
 await startGame(p, { place: 'grid', mode: 'roam', dev: true }); console.log('ready', ((Date.now()-t0)/1000).toFixed(1));
-const [FW,FH] = mode==='emote' ? [730,730] : [470,900];
+const [FW,FH] = mode==='emote' ? [730,730] : mode==='bust' ? [780,660] : [470,900];
 await p.evaluate(([W,H]) => { RS.renderer.setAnimationLoop(null); sessionStorage.setItem('rs_rigall','1');
   const T = RS.THREE, K = window.K = { W, H };
   K.hands0 = (at,f) => { const H = K.pup ? K.pup.c.rag.height/1.68 : 1; return { l: [at.x+.24*H, f+.7*H, at.z-.02], rh: [at.x-.24*H, f+.7*H, at.z-.02] }; };
@@ -36,6 +37,7 @@ await p.evaluate(([W,H]) => { RS.renderer.setAnimationLoop(null); sessionStorage
 const save = (n, u) => fs.writeFileSync(OUT + n + '.png', Buffer.from(u.split(',')[1], 'base64'));
 for (const j of jobs.split(',')) { const [w, em] = j.split(':'); const i = await p.evaluate((w) => K.stand(w), w); console.log(w, JSON.stringify(i), ((Date.now()-t0)/1000).toFixed(1));
   if (mode === 'spin') for (let k = 0; k < +arg; k++) save(`${w}_${String(k).padStart(2,'0')}`, await p.evaluate(a => K.shot(a), k / +arg * Math.PI * 2));
+  if (mode === 'bust') save(`${w}_bust`, await p.evaluate(() => { const h = K.pup.c.rag.height; return K.shot(0, { vh: 0.58 * h / 1.8, cy: h - 0.238 * h / 1.8 }); }));
   if (mode === 'hands') { const V = [[.22,.55],[.24,.7],[.2,.74],[.17,.66]]; for (let v = 0; v < V.length; v++) { await p.evaluate((y) => { const H = K.pup.c.rag.height/1.68; K.hands = (at,f) => ({ l: [at.x+y[0]*H, f+y[1]*H, at.z-.02], rh: [at.x-y[0]*H, f+y[1]*H, at.z-.02] }); K.step(40); }, V[v]); save(`h_${w}_${v}`, await p.evaluate(() => K.shot(0))); } }
   if (mode === 'emote') { const inf = await p.evaluate(async (id) => { let n = 0; while (!RS.emoteStats.ready && n++ < 1500) K.step(); K.step(10); K.pup.emote.start(id); return { n, id: K.pup.emote.id }; }, em); console.log(' emote', JSON.stringify(inf), ((Date.now()-t0)/1000).toFixed(1)); const info = await p.evaluate(async (id) => { const v = (performance.getEntriesByType('resource').map(r=>r.name).find(n=>/emotes\.js/.test(n))||'').split('?')[1]; const E = await import('/js/emotes.js' + (v ? '?' + v : '')).catch(()=>null), e = E && E.emoteInfo(id); return { cam: e && e.cam || 1, dur: e && e.dur || 5 }; }, em);
     const st = Math.max(4, Math.ceil(Math.min(info.dur, 10) * 30 / 40)), vh = 2.5 * Math.max(1, Math.min(1.45, info.cam)); let k = 0;
