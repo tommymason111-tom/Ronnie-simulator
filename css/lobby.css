@@ -31,7 +31,7 @@ html.lob #fr-bell { display: none !important; }      /* (the lobby has its own) 
 #lob .wall > .sc { margin-bottom: calc(72px + var(--sb)); }
 #lob .side { position: absolute; top: calc(62px + var(--st)); z-index: 8; display: grid; gap: 9px; justify-items: center; }
 #lob .side.l { left: calc(10px + var(--sl)); } #lob .side.r { right: calc(14px + var(--sr)); }
-#lob .deck { position: absolute; left: 14px; right: 14px; bottom: calc(82px + var(--sb)); height: 84px; z-index: 9; display: grid; grid-template-columns: 1.2fr 1fr; gap: 10px; }
+#lob .deck { position: absolute; left: 14px; right: 14px; bottom: calc(82px + var(--sb)); height: 84px; z-index: 9; display: grid; grid-template-columns: 1.3fr 1fr; gap: 10px; }
 #lob .home .me { max-width: 176px; } #lob .me > span:last-child { min-width: 0; white-space: nowrap; } #lob .me.lng { font-size: 13px; line-height: 1.05; letter-spacing: -.035em; padding-right: 12px; } #lob .me.lng > span:last-child { white-space: normal; overflow-wrap: anywhere; text-align: left; }
 #lob .play small { position: absolute; left: 0; right: 0; bottom: 13px; font: 700 13px/1 var(--tx); text-transform: none; letter-spacing: 0; text-align: center; }
 #lob .play.wait { font-size: 25px; padding-bottom: 24px; }
@@ -45,9 +45,7 @@ html.lob #fr-bell { display: none !important; }      /* (the lobby has its own) 
 #lob .note.l { text-align: left; padding: 0 0 9px; } #lob .pad2 { padding: 20px 4px; } #lob .note.wd { grid-column: 1 / -1; padding: 16px 0; }
 #lob .cin { display: flex; gap: 9px; align-items: center; } #lob .cin input { flex: 1; } #lob .chips.qk { padding: 0; }
 #lob .chat { max-height: 190px; min-height: 96px; overflow-y: auto; font: 400 17px/1.3 var(--ch); align-content: start; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; } #lob .chat .sys { color: #b9c6ee; }
-#lob .ops { padding: 10px 15px; } #lob .ops .lb { margin: 12px 0 1px; } #lob .ops .lb:first-child { margin-top: 2px; } #lob .ops .hh { font: 400 15px/1 var(--hd); color: var(--cream); margin-top: 20px; } #lob .ops .note { padding: 12px 0 4px; } #lob .ops .seg { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(68px, 1fr)); grid-auto-columns: auto; gap: 0 6px; }
 #lob .clsd { padding: 12px 15px; font: 500 14px/1.4 var(--tx); overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
-#lob .tile.lk > img { filter: grayscale(.85) brightness(.6); } #lob .tile.lk { cursor: default; } #lob .tile.lk > span { opacity: .75; }
 #lob .code { display: flex; align-items: center; gap: 12px; padding: 5px 10px 5px 14px; } #lob .code > span { flex: 1; font-size: 16px; line-height: 1.05; } #lob .code > span b { display: block; font: 700 33px/1 "Cabin Sketch", var(--ch); letter-spacing: .07em; }
 #lob #lob-code { flex: 1; text-transform: uppercase; letter-spacing: .06em; } #lob #lob-code::placeholder { text-transform: none; letter-spacing: 0; }
 #lob .pad { padding: 13px 15px 15px; } #lob .pad h2 { font-size: 18px; } #lob .pad p { font-size: 15px; margin: 5px 0 11px; color: #e2e7fb; }
@@ -64,8 +62,6 @@ html.lob #fr-bell { display: none !important; }      /* (the lobby has its own) 
 #lob .say::after { content: ""; position: absolute; right: -10px; top: var(--ty); width: 12px; height: 16px; background: #fffaf0; clip-path: polygon(0 0, 0 100%, 100% 24%); }
 #lob .say::before { content: ""; position: absolute; right: -14px; top: calc(var(--ty) - 3px); width: 14px; height: 22px; background: var(--ink); clip-path: polygon(0 0, 0 100%, 100% 27%); }
 #lob .bg.cover { inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
-#lob .whr { display: grid; gap: 8px; grid-template-columns: repeat(2, 1fr); margin-top: 7px; } #lob .whr.n1 { grid-template-columns: 1fr; } #lob .whr.n3 { grid-template-columns: repeat(3, 1fr); }
-#lob .wh { padding: 0; } #lob .wh canvas { display: block; width: 100%; aspect-ratio: 16/10; object-fit: cover; background: #14206a; } #lob .whr.n1 canvas { aspect-ratio: 16/6; } #lob .wh b { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 6px 5px; text-align: center; font: 700 13px/1.05 var(--tx); background: linear-gradient(transparent, rgba(8,12,48,.95) 55%); } #lob .wh.on { border-color: #ffcf6a; box-shadow: 0 0 0 1.5px #ffcf6a; } #lob .wh.on b { color: #ffd980; } #lob .wh:disabled { opacity: .45; }
 
 /* ---------------- the design's own rules */
 #lob img { display:block;-webkit-user-drag:none }
@@ -136,13 +132,11 @@ html.lob #fr-bell { display: none !important; }      /* (the lobby has its own) 
 #lob .lgo .l1 i:nth-child(2) { padding:.14em .12em .2em;margin:-.14em -.12em -.2em;--m:radial-gradient(circle at 74% 22%,#0000 .17em,#000 calc(.17em + 1px)),radial-gradient(circle at 84% 38%,#0000 .13em,#000 calc(.13em + 1px)),radial-gradient(circle at 60% 13%,#0000 .12em,#000 calc(.12em + 1px));-webkit-mask-image:var(--m);mask-image:var(--m);-webkit-mask-composite:source-in;mask-composite:intersect }
 #lob .rc { display:grid;justify-items:center;gap:3px }
 #lob .rc small { font:700 13px/1 var(--tx);color:var(--cream);text-shadow:0 1px 3px rgba(4,6,30,.95),0 0 8px rgba(8,12,48,.9) }
-#lob .sh { position:absolute;border-radius:50%;background:radial-gradient(rgba(3,4,22,.62),rgba(3,4,22,.3) 55%,transparent 72%);pointer-events:none }
 #lob #lob-bg { position:absolute;inset:0;z-index:-2;transition:transform .9s cubic-bezier(.3,.9,.3,1) }
 /* more than four in: the same place from higher up (#lob-hi) comes in over the street, and only then does the street go */
 #lob #lob-bg .str { transition: opacity .3s, visibility .3s, transform .9s cubic-bezier(.3,.9,.3,1); } #lob .hi #lob-bg .str { opacity: 0; visibility: hidden; transform: scale(.86); transition-delay: .45s, .45s, 0s; }
 #lob #lob-hi { position: absolute; inset: 0; z-index: -1; opacity: 0; visibility: hidden; pointer-events: none; transition: transform .9s cubic-bezier(.3,.9,.3,1), opacity .45s, visibility .45s; } #lob .hi #lob-hi { opacity: 1; visibility: visible; } #lob #lob-hi img, #lob #lob-was img { position: absolute; max-width: none; } #lob #lob-was { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 #lob .cut #lob-bg, #lob .cut #lob-bg .str, #lob .cut #lob-hi { transition: none; }
-#lob .hi .pl.on3 .sh { opacity: .8; } #lob .hi .pl .sh { height: 38px !important; bottom: -19px !important; }
 #lob #crowd.hi .nt { padding: 2px 5px 3px; border-radius: 6px; } #lob #crowd.hi .nt.r0 { font-size: 11px; } #lob #crowd.hi .nt.r1 { font-size: 10.5px; } #lob #crowd.hi .nt.r2 { font-size: 10px; } #lob #crowd.hi .nt b { max-width: 88px; overflow: hidden; text-overflow: ellipsis; } #lob.wide #crowd.hi .nt b { max-width: 130px; } #lob.wide #crowd.hi .nt.r0 { font-size: 13px; } #lob.wide #crowd.hi .nt.r1 { font-size: 12px; } #lob.wide #crowd.hi .nt.r2 { font-size: 11.5px; }
 #lob #crowd { position:absolute;left:50%;bottom:0;width:0;height:0;z-index:4 }
 #lob #crowd.still * { transition:none }
@@ -162,6 +156,11 @@ html.lob #fr-bell { display: none !important; }      /* (the lobby has its own) 
 #lob .nt.you { color:var(--deep);background:linear-gradient(#fdf1d8,#eedbb2);border-color:#fff6df }
 #lob .slot { position:absolute;border-radius:13px;border:1.5px dashed rgba(246,231,200,.8);background:rgba(10,16,58,.5);display:grid;justify-items:center;align-content:center;gap:6px;font:700 13px/1 var(--tx);color:var(--cream);animation:lobFade .3s .1s both }
 #lob .slot .ico { width:19px;height:19px }
+/* up to four in: everybody's on a plate (js/lobbyplate.js; .plt is its picture, till the 3D one's there), and one that's waiting has the INVITE over it */
+#lob .plt { position:absolute;left:0;bottom:auto;top:0;background:url(../assets/home/plates.webp) 0 0/100% 400% no-repeat;pointer-events:none;transition:transform .7s cubic-bezier(.3,1.05,.4,1),opacity .16s } #lob .plt.on3 { opacity:0 }
+#lob .slot.ask { border:0;background:none;border-radius:14px;gap:0;align-content:space-between;font-size:calc(14px * min(var(--q),1.08));text-shadow:0 1px 3px rgba(4,6,30,.95),0 0 8px rgba(8,12,48,.9) } #lob .slot.ask .ico { width:calc(36px * var(--q));height:calc(36px * var(--q));filter:drop-shadow(0 3px 3px rgba(3,4,22,.6)) }
+#lob .nt.four { width:max-content;padding:6px 9px 7px;border-radius:9px;border:0;font-size:14px;letter-spacing:0;color:var(--deep);background:linear-gradient(#fdf1d8,#eedbb2);box-shadow:0 0 0 1px rgba(10,11,31,.55),0 3px 7px rgba(3,4,22,.45) } #lob .nt.four.nr { background:linear-gradient(#cfd3e6,#aab1cf) } #lob .nt.four[style*="--c: #"], #lob .nt.four[style*="--c:#"] { box-shadow:inset 0 -3px 0 var(--c),0 0 0 1px rgba(10,11,31,.55),0 3px 7px rgba(3,4,22,.45) } #lob .nt.four .ico { width:16px;height:16px }
+#lob:not(.wide) .nt.four.lng { font-size:13px;letter-spacing:-.02em;line-height:1.02;padding:4px 7px 5px } #lob:not(.wide) .nt.four.lng b { white-space:normal;overflow-wrap:anywhere;max-width:100px;text-align:center } #lob.low .nt.four { padding:3px 7px 4px;font-size:13px }
 #lob #lob-more { position:absolute;left:50%;translate:-50% 0;z-index:7;min-height:44px;font:700 13.5px/1 var(--tx);white-space:nowrap;padding:0 14px;animation:lobFade .3s both }
 #lob #lob-more:not([hidden]) { display:flex;align-items:center;gap:8px }
 #lob #lob-more::before { content:"";position:absolute;inset:6px 0;z-index:-1;border-radius:16px;border:1.5px solid transparent;background:linear-gradient(#141f66,#0d1548) padding-box,var(--edge) border-box;box-shadow:0 0 0 1px var(--ink),0 3px 8px rgba(3,4,22,.4) }
@@ -174,7 +173,7 @@ html.lob #fr-bell { display: none !important; }      /* (the lobby has its own) 
 #lob .iris .deck, #lob .iris .nav { animation:lobUp .5s .42s cubic-bezier(.2,1.2,.4,1) backwards }
 @keyframes lobDown { from{transform:translateY(-190px)} }
 @keyframes lobUp { from{transform:translateY(200px)} }
-#lob .mc { height:100%;padding:0 11px 9px;display:flex;flex-direction:column;justify-content:flex-end;isolation:isolate }
+#lob .mc { height:100%;border-radius:18px;padding:0 11px 10px;display:flex;flex-direction:column;justify-content:flex-end;isolation:isolate }
 #lob .mc>img { position:absolute;z-index:-1;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 42% }
 #lob .mc::after { content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(rgba(8,12,48,.12) 20%,rgba(8,12,48,.92) 78%) }
 #lob .mc b { font:400 14.5px/1.1 var(--hd);text-shadow:0 1.5px 0 rgba(6,8,32,.8) }
@@ -184,19 +183,9 @@ html.lob #fr-bell { display: none !important; }      /* (the lobby has its own) 
 @keyframes lobNew { from{transform:scale(.9)} }
 #lob .tg, #lob .bd { position:absolute;right:7px;top:7px;z-index:2;padding:4px 8px;border-radius:7px;font:700 13px/1 var(--tx);color:var(--deep);background:linear-gradient(#fdf1d8,#eedbb2) }
 #lob .bd { right:auto;left:8px;top:8px;color:var(--cream);background:rgba(8,12,44,.84);border:1px solid rgba(226,168,74,.45) }
-#lob .play { height:100%;font-size:29px;border-radius:15px;overflow:hidden }
+#lob .play { height:100%;font-size:32px;border-radius:16px;overflow:hidden }
 #lob .play::after { content:"";position:absolute;top:0;bottom:4px;width:44px;left:-70px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);transform:skewX(-18deg);animation:lobShine 5.5s 1.5s infinite }
 @keyframes lobShine { 0%{left:-70px}16%,100%{left:120%} }
-#lob .g2 { display:grid;grid-template-columns:1fr 1fr;gap:10px }
-#lob .tile { display:flex;flex-direction:column }
-#lob .tile>img { width:100%;aspect-ratio:4/3;object-fit:cover;border-bottom:1px solid var(--ink) }
-#lob .tile>span { display:block;padding:8px 10px 10px;font:500 13.5px/1.28 var(--tx);color:var(--soft) }
-#lob .tile b { display:block;font:400 14px/1.14 var(--hd);color:var(--cream);margin-bottom:3px;text-shadow:0 1.5px 0 rgba(6,8,32,.7) }
-#lob .tile.big { grid-column:1/-1 }
-#lob .tile.big>img { aspect-ratio:16/11 }
-#lob .tile.big b { font-size:17px }
-#lob .tile.big>span { font-size:14.5px;padding:9px 12px 11px }
-#lob .tile.on { border-color:#ffcf6a;background:linear-gradient(#2c42ae,#1d2e80) }
 #lob .nmb { position:absolute;right:14px;z-index:5;pointer-events:none;text-align:right }
 #lob .nmb h2 { font-size:26px;letter-spacing:0;text-shadow:0 2px 0 rgba(6,8,32,.8),0 0 14px rgba(8,12,48,.9) }
 #lob .nmb p { font:600 14px/1.2 var(--tx);margin:3px 0 0 auto;max-width:132px;text-shadow:0 1px 3px rgba(4,6,30,.95),0 0 10px rgba(8,12,48,.9) }
@@ -272,9 +261,6 @@ html.lob #fr-bell { display: none !important; }      /* (the lobby has its own) 
 #lob .gm { width:100%;max-width:346px;max-height:100%;overflow-y:auto;scrollbar-width:none;cursor:default;animation:lobPop .24s cubic-bezier(.2,1.2,.4,1) both }
 @keyframes lobPop { from{transform:translateY(14px) scale(.97)} }
 #lob .ph { position:relative }
-#lob .ph>img { width:100%;aspect-ratio:16/10;object-fit:cover;object-position:50% 55% }
-#lob .ph::after { content:"";position:absolute;inset:45% 0 0;background:linear-gradient(transparent,#20318a) }
-#lob .ph h2 { position:absolute;z-index:2;left:15px;right:15px;bottom:3px;font-size:22px }
 #lob .ph .rb { position:absolute;right:8px;top:8px;z-index:3 }
 #lob .in2 { display:grid;gap:12px;padding:10px 15px 15px }
 #lob .ph+.in2 { padding-top:5px }
@@ -301,7 +287,6 @@ html.lob #fr-bell { display: none !important; }      /* (the lobby has its own) 
 #lob .toast span { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 @keyframes lobToast { 0%{opacity:0;transform:scale(.92)}9%,86%{opacity:1;transform:none}100%{opacity:0;transform:scale(.97)} }
 @keyframes lobSay { from{transform:scale(.7);opacity:0} }
-#lob .tile span { text-wrap:pretty }
 #lob .fill>.sla, #lob .fill>.pan { flex:1 0 auto;display:flex;flex-direction:column }
 #lob .fill>.sla>*, #lob .fill>.pan>* { flex:1 0 auto }
 #lob .fill>.pan:nth-child(3) { flex-grow:2 }
@@ -315,8 +300,8 @@ html.lob #fr-bell { display: none !important; }      /* (the lobby has its own) 
 #lob .pvw p { font:600 14px/1.25 var(--tx) }
 #lob .fill > .sla.code { flex: none; flex-direction: row; } #lob .fill > .sla.code > * { flex: none; } #lob .fill > .sla.code > input { flex: 1; } #lob .fill > .sla.msg, #lob .fill > .sla.stt { flex: none; } #lob .fill > .sla.msg > * { flex: none; } #lob .fill > .pan.pad:nth-child(n) { flex: none; display: block; }
 #lob .fill > .pad .go { width: 100%; }
-#lob .seg.vr { grid-auto-flow: row; grid-template-columns: 1fr 1fr; margin-top: 3px; gap: 0 6px; } #lob .vr.v3 { grid-template-columns: 1fr; } #lob .vr .cp { min-height: 50px; } #lob .vr small { display: block; font: 500 13px/1.15 var(--tx); text-transform: none; }
-#lob .pl img, #lob .pl .sh { pointer-events: none; } #lob .hit { position: absolute; bottom: 0; }
+
+#lob .pl img { pointer-events: none; } #lob .hit { position: absolute; bottom: 0; }
 #lob .p-room .fill > .pan { flex: none; } #lob .p-room .fill > .pubs { flex: 1 1 168px; max-height: 330px; }
 #lob .rb[data-a="ov:lobby"] em { background: var(--cream); color: var(--deep); }      /* (how many are in: a count, not news, so not red) */
 #lob .pro > div { max-width: calc(100% - 140px); } #lob .pro h2 { white-space: normal; overflow-wrap: anywhere; line-height: 1.1; }      /* (the longest names go onto two lines, never over your face) */
@@ -330,7 +315,7 @@ html.lob #fr-bell { display: none !important; }      /* (the lobby has its own) 
 #lob.wide .home .hd { position: absolute; left: 0; right: 0; top: 0; }
 #lob.wide .side { top: calc(70px + var(--st)); }
 #lob.wide .wall > .sc { width: 100%; max-width: 760px; margin-left: auto; margin-right: auto; } #lob.wide .p-games > .sc { max-width: 1180px; }
-#lob.wide .g2 { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; } #lob.wide .tile.big { grid-column: auto; } #lob.wide .tile.big > img { aspect-ratio: 4/3; } #lob.wide .tile.big b { font-size: 14px; } #lob.wide .tile.big > span { font-size: 13.5px; padding: 8px 10px 10px; }
+#lob.wide .g2 { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; } #lob.wide .st2 { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); } #lob.wide .gt.big { grid-column: auto; } #lob.wide .gt.big > b { font-size: 15.5px; }
 #lob.wide .wall > .chips { justify-content: safe center; }
 /* (the locker: faces down the left, the person in the rest of the room) */
 #lob.wide .tray { right: auto; top: 0; padding: calc(64px + var(--st)) 14px 14px calc(14px + var(--sl)); background: linear-gradient(90deg, rgba(8,13,54,.94), rgba(8,13,54,.8)); border-right: 1.5px solid #b57a2c; }
@@ -348,7 +333,9 @@ html.lob #fr-bell { display: none !important; }      /* (the lobby has its own) 
 #lob.low .bs { top: calc(10px + var(--st)); } #lob.low .tray { padding-top: calc(56px + var(--st)); } #lob.low .hint { display: none; }
 #lob.low .mc { padding-bottom: 6px; } #lob.low .mc .tg { top: 4px; right: 5px; padding: 3px 7px; } #lob.low .pubs { height: 104px; }
 #lob.low .gm.chr { max-width: 780px; display: grid; grid-template-columns: 1fr 1.7fr; } #lob.low .chr .gh2 { grid-column: 1 / -1; } #lob.low .chr .pvw { height: auto; border-right: 1px solid rgba(160,182,255,.17); border-bottom: 0; } #lob.low .chr .pvw .stg { position: absolute; inset: 0; } #lob.low .chr .in2 { align-content: start; } #lob.low .chr .pvw .bod { height: 250px; right: 2px; top: 22px; } #lob.low .chr .pvw > div { width: 128px; } #lob.low .chr .heads { grid-template-columns: repeat(8, 1fr); gap: 5px; grid-auto-rows: 52px; } #lob.low .chr .heads b { letter-spacing: -.04em; }
-#lob.low .gm.md { max-width: 780px; display: grid; grid-template-columns: 1fr 1.25fr; overflow: hidden; height: min(100%, 350px); } #lob.low .md .ph > img { height: 100%; } #lob.low .md .ph .rb { right: auto; left: 8px; } #lob.low .md .ph .bd { left: auto; right: 8px; } #lob.low .md .in2 { overflow-y: auto; align-content: start; padding: 12px 14px 14px; gap: 9px; } #lob.low .md .whr.n1 canvas { aspect-ratio: 16/4.6; }
+/* (wider than it's tall: a game's picture on the left, whole, and the choices beside it) */
+#lob.wide .gm.md { max-width: 820px; } #lob.wide .mdb { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; overflow: hidden; } #lob.wide .md .in2 { padding: 16px 16px 8px 4px; overflow-y: auto; max-height: 100%; scrollbar-width: none; } #lob.wide .md .ph .rb { right: auto; left: 10px; } #lob.wide .md .bd { left: auto; right: 12px; } #lob.wide .mdf { padding-top: 6px; } #lob.low .gm.md { max-width: 740px; } #lob.low .md .ph h2 { font-size: 21px; } #lob.low .mdf .go { height: 48px; min-height: 48px; } #lob.low .md .in2 { padding-top: 10px; gap: 7px; } #lob.low .whr.n1 .wh { width: 74%; }
+#lob.wide .foot { width: 100%; max-width: 760px; margin: 0 auto; } #lob.wide .full .sc { max-width: 1000px; } #lob.wide .full .foot { max-width: 1000px; } #lob.low .foot { padding-top: 5px; padding-bottom: calc(9px + var(--sb)); } #lob.low .foot > * { height: 48px; min-height: 48px; } #lob.tab .foot { width: 100%; max-width: 640px; margin: 0 auto; }
 @media (prefers-reduced-motion: reduce) { #lob *, #lob *::before, #lob *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition: none !important; } #lob .toast { animation: none; } #lob .play::after { display: none; } }
 
 /* ---------------- the title: the name of the game, Ronnie with food round him, and PLAY. Nothing else */
@@ -389,7 +376,7 @@ html.lob.lob-dive .screen[data-s="title"] #logo { translate: 0 -70px; opacity: 0
 @media (prefers-reduced-motion: reduce) { #fr-uname.sg, #fr-uname .sgn { animation-duration: .01ms !important; transition: none; } }
 
 /* everyone in 3D, live (js/lobby3d.js): their picture goes once their model's up. hold: somebody new, not shown till they can walk in */
-#lob #lob3 { position: absolute; pointer-events: none; } #lob .pl .fl, #lob .pl .sh, #lob .spin img { transition: opacity .16s; } #lob .pl.on3 .fl, #lob .pl.on3 .sh, #lob .pl.hold .fl, #lob .pl.hold .sh, #lob .spin.on3 img { opacity: 0; } #lob .pl.hold .fl, #lob .pl.hold .sh { transition: none; }
+#lob #lob3 { position: absolute; pointer-events: none; } #lob .pl .fl, #lob .spin img { transition: opacity .16s; } #lob .pl.on3 .fl, #lob .pl.hold .fl, #lob .spin.on3 img { opacity: 0; } #lob .pl.hold .fl { transition: none; }
 /* MAIN MENU in a game, as the host: bring everyone? (over the pause menu, so not in #lob) */
 #lob-bring { --hd: "Archivo Black", "Arial Black", sans-serif; position: fixed; inset: 0; z-index: 100000; display: grid; place-items: center; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); background: rgba(5,7,34,.78); animation: lobFade .16s; }
 #lob-bring > div { box-sizing: border-box; width: min(340px, 100%); max-height: 100%; overflow: auto; padding: 20px 18px 18px; border-radius: 18px; border: 2px solid #d99a35; background: linear-gradient(#22348f, #101a56); box-shadow: 0 0 0 1px #0a0d2c, 0 14px 30px rgba(3,4,22,.6); text-align: center; color: #fbf1da; display: grid; gap: 10px; }
@@ -429,6 +416,34 @@ html.lob.lob-dive .screen[data-s="title"] #logo { translate: 0 -70px; opacity: 0
 #lob.hush .qk .cp, #lob.hush .cin .cp { opacity:.45 }
 #lob .frb { position:relative } #lob .frb .bdg { position:absolute;top:-6px;right:-4px }
 #lob .emb { padding:0;display:grid;grid-template-columns:minmax(0,.62fr) minmax(0,1fr);gap:10px } #lob .emb .ol { display:flex;align-items:center;justify-content:center;gap:8px } #lob .emb .go { font-size:clamp(13px,4vw,17px) }
+
+/* ---------------- SHARED PIECES, for any page of the lobby (the owner's picks of 29 December 2026: docs/wiki/requests-2026-12-29-menus.md)
+   .ov.full   a whole page over the one you were on (lobbyui.js sheet): its own back button, and its big buttons in .foot
+   .hl        a line of words over a set of things, yellow, with something short on its right
+   .tl        a tile. .gt a game's: its picture WHOLE, at its own shape (4:3), and its name on the navy under it. .wh a place's, the same. .set a setting's: what it's on, and how many it could be
+   .hg .hed   faces in a grid, a name across the bottom of each. .on picked, .ask an empty one: INVITE
+   .rr        a row on its own: a face or an icon, a name and a line under it, and a button */
+#lob .ov.full { display:block;padding:0;background:none } #lob .ov.full .pg { animation:lobIn .2s cubic-bezier(.2,.9,.3,1) both } #lob .ov.full .sc { margin:0;padding-top:8px;padding-bottom:12px;border:0 } #lob .full .hd h1 { min-width:0 }
+#lob .foot { flex:none;display:flex;gap:10px;padding:8px calc(14px + var(--sr)) calc(12px + var(--sb)) calc(14px + var(--sl)) } #lob .foot > * { height:58px;border-radius:15px } #lob .foot .go { flex:1;font-size:23px } #lob .foot .ol { flex:0 0 122px }
+#lob .hl { display:flex;justify-content:space-between;gap:10px;font:700 14px/1 var(--tx);letter-spacing:.03em;text-transform:uppercase;color:#ffd98f }
+#lob .g2 { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px }
+#lob .tl { position:relative;display:flex;flex-direction:column;overflow:hidden;text-align:left;border-radius:18px;background:linear-gradient(#22358a,#101a5c);box-shadow:inset 0 0 0 1.4px rgba(226,168,74,.62),0 5px 12px rgba(3,4,22,.42);transition:transform .08s }
+#lob .tl:not(:disabled):active { transform:translateY(2px) scale(.985);filter:brightness(.94) }
+#lob .tl > b { font:400 15.5px/1.06 var(--hd);text-transform:uppercase;color:var(--cream);text-shadow:0 2px 0 rgba(6,8,32,.8) }
+/* (the gold line goes round on top of the picture, and the picture's bottom edge melts into the navy its name's on: the last tenth of it, which is only ever road or grass) */
+#lob .gt::after, #lob .wh::after { content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1.4px rgba(226,168,74,.62);pointer-events:none } #lob .gt.on::after, #lob .wh.on::after { box-shadow:inset 0 0 0 3px #ffd166 } #lob .gt.on, #lob .wh.on { box-shadow:0 0 0 1px var(--ink),0 0 18px rgba(255,200,90,.6) }
+#lob .gt > img { width:100%;aspect-ratio:4/3;-webkit-mask:linear-gradient(#000 90%,transparent);mask:linear-gradient(#000 90%,transparent) } #lob .gt > b { flex:1;display:flex;align-items:center;min-height:47px;padding:1px 10px 10px 12px;text-wrap:balance } #lob .gt.big { grid-column:1/-1 } #lob .gt.big > b { font-size:21px }
+#lob .gt.lk { cursor:default } #lob .gt.lk > img { filter:grayscale(.9) brightness(.6) } #lob .gt.lk > b { color:var(--soft) } #lob .gt .bd { left:9px;top:9px }
+#lob .whr { display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr)) } #lob .whr.n1 { grid-template-columns:1fr } #lob .whr.n2 { grid-template-columns:1fr 1fr } #lob .wh { border-radius:14px } #lob .wh > img { width:100%;aspect-ratio:360/244 } #lob .wh > b { flex:1;display:grid;place-items:center;min-height:36px;padding:3px 4px 6px;text-align:center;font:700 13px/1.05 var(--tx) } #lob .whr.n1 .wh > b { font:400 16px/1.06 var(--hd);min-height:40px } #lob .wh:disabled { opacity:.5 }
+#lob .set { min-height:124px;padding:12px;background:linear-gradient(#2c43ac,#121d68) } #lob .set .ico { align-self:flex-end;width:38px;height:38px;margin-bottom:auto } #lob .set small { font:700 13px/1.1 var(--tx);text-transform:uppercase;color:#ffd98f } #lob .set > b { font-size:21px;margin:4px 0 9px;color:#fff6df } #lob .set > b.lg { font-size:17px } #lob .bars { display:flex;gap:4px } #lob .bars i { flex:1;height:5px;border-radius:5px;background:rgba(246,231,200,.25) } #lob .bars .on { background:#ffd166 } #lob .p-opts .g2 { margin:0 0 4px }
+#lob .hg { display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px } #lob .hed { position:relative;height:92px;overflow:hidden;border-radius:13px;background:radial-gradient(circle at 50% 35%,rgba(255,255,255,.3),transparent 70%),var(--c);box-shadow:inset 0 0 0 1.4px rgba(255,255,255,.3),0 0 0 1px var(--ink) }
+#lob .hed > img { position:absolute;left:50%;top:0;height:100%;aspect-ratio:1;object-fit:cover;translate:-50% 0;max-width:none } #lob .hed > b { position:absolute;left:0;right:0;bottom:0;padding:12px 4px 5px;text-align:center;font:700 13px/1 var(--tx);text-transform:uppercase;letter-spacing:-.02em;overflow-wrap:anywhere;color:#fff;background:linear-gradient(transparent,rgba(6,9,36,.92) 11px) } #lob .hed::after { content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1.4px var(--p,rgba(255,255,255,.3));pointer-events:none }
+#lob .hed > i { position:absolute;right:4px;top:4px;z-index:1;width:24px;height:24px;display:grid;place-items:center;border-radius:50%;background:rgba(8,12,44,.84) } #lob .hed > i .ico { width:17px;height:17px } #lob .hed.me1 { cursor:default } #lob .hed.me1 > b { padding-top:5px;color:var(--deep);background:linear-gradient(#ffd987,#e8a93a) } #lob .hed.me1::after, #lob .hed.on::after { box-shadow:inset 0 0 0 3px #ffd166 } #lob .hed.on { box-shadow:0 0 14px rgba(255,200,90,.6) }
+#lob .hed.ask { display:grid;place-items:center;background:rgba(10,16,56,.5);box-shadow:none;border:2px dashed rgba(246,231,200,.5) } #lob .hed.ask::after { display:none } #lob .hed.ask .ico { width:40px;height:40px }
+#lob .rr { display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:7px 12px;border-radius:15px;text-align:left;background:linear-gradient(rgba(43,64,164,.78),rgba(16,26,88,.88));box-shadow:inset 0 0 0 1.2px rgba(226,168,74,.5) } #lob .rr + .rr { border-top:0 } #lob .rr > span:not(.ico, .por, .sw) { flex:1;min-width:0 } #lob .rr b { display:block;font:700 16px/1.12 var(--tx);overflow-wrap:anywhere } #lob .rr small { display:block;font:600 13.5px/1.25 var(--tx);color:var(--soft);margin-top:2px } #lob .rr > .ico { width:30px;height:30px } #lob .rr > .ico:last-child { width:20px;height:20px } #lob .rr .por.sq { width:44px;height:44px;border-radius:11px;border:0;background:radial-gradient(circle at 50% 35%,rgba(255,255,255,.3),transparent 70%),var(--c) } #lob .rr .cp { min-width:62px }
+/* a game's own page: its picture whole across the top, SELECT always there along the bottom, and only what's between them scrolls on a short screen */
+#lob .gm.md { display:flex;flex-direction:column;max-width:358px;overflow:hidden;border-radius:22px } #lob .mdb { flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none } #lob .mdb::-webkit-scrollbar { display:none } #lob .md .ph > img { width:100%;aspect-ratio:4/3;-webkit-mask:linear-gradient(#000 86%,transparent);mask:linear-gradient(#000 86%,transparent) } #lob .md .ph h2 { padding:0 16px;margin-top:-7px;position:relative;font-size:25px } #lob .md .in2 { gap:10px;padding:6px 16px 6px } #lob .md .in2 p { font-size:16px;line-height:1.25 } #lob .md .in2 .hnt { font-size:14px;margin-top:-3px;color:#ffe3a8 } #lob .mdf { flex:none;padding:9px 15px 15px } #lob .mdf .go { width:100%;height:58px;border-radius:15px;font-size:21px } #lob .md .bd { left:12px;top:12px;text-transform:uppercase;padding:6px 9px;border-radius:8px }
+#lob .md .seg.vr { grid-auto-flow:column;grid-auto-columns:1fr;grid-template-columns:none;margin:0;gap:6px } #lob .md .vr .cp { min-height:54px;white-space:normal;text-align:center;line-height:1.05;padding:0 5px }
 
 /* THE STREET, ALIVE (js/lobbylife.js): only transform and opacity ever change here, so the graphics chip does it all and nothing's drawn again */
 #lob .liv { position:absolute;pointer-events:none;overflow:hidden } #lob .liv.up { inset:0 0 45% } #lob .liv i, #lob .liv b { position:absolute;display:block;animation-iteration-count:infinite;animation-timing-function:linear }

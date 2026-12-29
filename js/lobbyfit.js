@@ -7,6 +7,7 @@
 //                                       nothing may touch. Returns a place each, null where there's none, at the lowest cost all told
 //   bubble(o)                           a bubble for a mouth at o.m: { x, y, w, h, s, tip, base } (s: which of o.shapes), or null
 //   names(o)                            a place for everybody's name tag: over their head if it can be, else at their feet or across them
+//   four(o)                             up to four in: you in the middle with three places round you, each on a plate, and where the INVITEs go
 //   high(o)                             more than four in: where everybody stands in the view from higher up, and where its picture goes
 //   talk(list, o)                       a few talking at once: a bubble each, budging up if somebody can't get a word in
 //   call(n, list, o, now)               a notice while people are talking: along the top, if they can all budge up for it
@@ -77,10 +78,24 @@ window.LobbyFit = (function () {
   // face, b: their body }], walls, W, over (what a tag costs over somebody it isn't) }. Who's in front (z) covers who's behind, so a name on
   // somebody's chest has to be on its owner's
   function names({ tags, who, walls, W }) {
-    const items = tags.map(({ w, h, i }) => { const { x: cx, y: fy, k, H, z } = who[i], at = [], put = (y, c) => { for (let d = 0; d <= w / 2 + 6 * k; d += 4) for (const g of d ? [-1, 1] : [1]) { const x = Math.max(3, Math.min(W - w - 3, cx - w / 2 + g * d)); let cost = c + Math.abs(x + w / 2 - cx);
+    const items = tags.map(({ w, h, i }) => { const { x: cx, y: fy, k, H, z } = who[i], at = [], put = (y, c) => { if (y < 2) return; for (let d = 0; d <= w / 2 + 6 * k; d += 4) for (const g of d ? [-1, 1] : [1]) { const x = Math.max(3, Math.min(W - w - 3, cx - w / 2 + g * d)); let cost = c + Math.abs(x + w / 2 - cx);
           for (let j = 0; j < who.length; j++) if (j !== i && who[j].z >= z && y + h > who[j].b.y + H * 0.13 && Math.abs(x + w / 2 - who[j].x) < Math.abs(x + w / 2 - cx) + 14) cost += 60; at.push({ x, y, c: cost }); } };      // (on somebody else, and it would look like theirs)
       for (let u = 0; u < 3; u++) put(fy - H - 3 - h - u * 7, u * 9); put(fy - H - 6 - 2 * h, 28); put(fy - H - 9 - 3 * h, 36); put(fy - h + 6, 90); put(fy - h - 6, 94); for (let f = 0.72; f > 0.15; f -= 0.04) put(fy - H * f - h, 74 - f * 40); return { w, h, at }; });      // (down their front, if there's no room over them)
     return choose(items, walls);
+  }
+
+  // ---- UP TO FOUR IN: you at the front in the middle, on the big plate, and three places round you, a bit further off: one either side, and one
+  // over your left shoulder, stood where their face shows between you and whoever's on the left. Nobody moves up when somebody comes in: they walk onto the plate that's
+  // waiting. o: { wide, W, H, deck: the top of the buttons along the bottom, top: nobody's name above this, tall: [how tall each of them is, cm (nobody there
+  // yet: 175)], tag: how tall a name tag is }. Returns [{ x, y: the middle of their plate, where their feet are, k: pixels a centimetre, z, r: how far
+  // across their plate is from its middle, lip: how far below its middle it goes, ask: the box INVITE goes in }]
+  const PLATE = { you: { r: 52, h: 13 }, mate: { r: 40, h: 9 }, lean: 0.17 };      // (centimetres; lean: how much of the top you see, js/lobby3d.js makes them)
+  function four({ wide, W, H, deck, top, tall = [], tag = 27 }) {
+    const { you, mate, lean } = PLATE, T = (i) => tall[i] || 175, lip = (p, k) => (p.r * lean + p.h) * k, side = wide ? 0.8 : 0.72, back = wide ? 0.72 : 0.64, up1 = 16, up2 = 60;
+    // (as big as there's room for: across a phone, or down a short page. Everybody's name fits between their head and the name of the game)
+    const roof = top + tag + 5, room = deck - 7 - roof, low = you.r * lean + you.h; let k = Math.min(wide ? 2.1 : 1.92 * W / 390, room / (T(0) + low)); k = Math.min(k, room / (low + up1 + T(1) * side), room / (low + up1 + T(2) * side), room / (low + up2 + T(3) * back));
+    const y = deck - 7 - low * k, cx = W / 2, k1 = k * side, k2 = k * back, dx = wide ? Math.min(118 * k, W / 2 - 90 - 42 * k1) : Math.min(100 * k, W / 2 - 9 - 42 * k1), bx = wide ? dx * 0.52 : (28 * k + dx - 10.5 * k1) / 2;
+    return [[cx, y, k, 6, you], [cx - dx, y - up1 * k, k1, 5, mate], [cx + dx, y - up1 * k, k1, 5, mate], [cx - bx, y - up2 * k, k2, 4, mate]].map(([x, y, k, z, p], i) => { const q = Math.max(0.8, Math.min(1.25, k / 1.47)), w = i === 3 && !wide ? Math.max(44, 32 * k) : Math.max(56, 58 * k), y0 = y - 42 * q, y1 = y + lip(p, k) + 18; return { x, y, k, z, r: p.r * k, lip: lip(p, k), q, ask: { x: x - w / 2, y: y0, w, h: y1 - y0 } }; });
   }
 
   // ---- THE VIEW FROM HIGHER UP: with more than four in, the camera goes up and back and everybody stands about on the ground,
@@ -110,5 +125,5 @@ window.LobbyFit = (function () {
     G.forEach((q, i) => { const dx = (q.x - c.W / 2) * s, k = q.k * s, y0 = y + see(L[i], 1.95).y * s, y1 = y + see(L[i], 1.42).y * s; for (const b of walls) if (dx && b.y < y1 && b.y + b.h > y0 && (dx < 0 ? b.x + b.w < W / 2 - 60 : b.x > W / 2 + 60)) sq = Math.min(sq, ((dx < 0 ? W / 2 - b.x - b.w : b.x - W / 2) - 4 - 0.13 * k) / Math.abs(dx)); });
     return { pic: c.pic, x, y, w: c.W * s, h: c.H * s, ground: y + c.safe * s, at: G.map((q, i) => ({ x: W / 2 + (q.x - c.W / 2) * s * sq, y: y + q.y * s, k: q.k * s, r: (q.y - see(L[i], 1.75).y) / (1.75 * q.k), row: i < 3 ? 0 : L[i][1] / t > (wide ? 13.5 : 11) ? 2 : 1, X: L[i][0] * sq, d: L[i][1], h: c.h, p })) };
   }
-  return { hit, choose, bubble, notice, tail, names, high, talk, call, faces };
+  return { hit, choose, bubble, notice, tail, names, four, PLATE, high, talk, call, faces };
 })();
