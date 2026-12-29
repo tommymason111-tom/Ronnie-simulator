@@ -1430,7 +1430,7 @@ body.flat.mpon #chat-log { display: flex; }
     // so the chip shrinks to its head count (the code's in its list) and goes down the edge with the buttons)
     // (and anywhere else the place under the box would be down in the middle of the screen: the eat-off's tall box on a
     // 375x667 phone put the chip at y 195-232, in the clear middle; 2.31.403)
-    { const chip = $('mp-chip'), pop = $('roster-pop'), mini = !!chip && stack && !!m && (!!R($('rp-orders')) || m.bottom + gap + chip.offsetHeight > innerHeight * 0.3 || (!!naR && naR.top > m.bottom - 4));      // (or the round clock's under the box, where it goes)
+    { const chip = $('mp-chip'), pop = $('roster-pop'), naLo = !!naR && !!m && naR.top > m.bottom - 4, mini = !!chip && !!m && (stack ? !!R($('rp-orders')) || m.bottom + gap + chip.offsetHeight > innerHeight * 0.3 || naLo : !!naR && !side && innerHeight > innerWidth && innerWidth - 160 < naR.right + gap && naR.bottom + gap + 38 > innerHeight * 0.3);      // (or the round clock's under the box, where it goes; a small phone: it'd be under the clock then, in the middle of the screen)
       if (chip && chip.classList.contains('mini') !== mini) chip.classList.toggle('mini', mini);
       const cr0 = R(chip);
       if (chip && cr0 && chip.classList.contains('on')) {
