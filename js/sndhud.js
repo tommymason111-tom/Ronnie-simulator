@@ -26,7 +26,7 @@ body.snd.flat #sd-top { display: block; }
 @keyframes sdfm { to { transform: rotateX(-90deg); } } @keyframes sdfn { from { transform: rotateX(90deg); } to { transform: none; } }
 #sd-top .mid { left: 10.6em; right: 10.6em; top: 1.2em; height: 5.3em; text-align: center; } #sd-top .mid b { display: block; font: normal 2.2em/1 var(--g-hd); color: #ffd166; font-variant-numeric: tabular-nums; margin-top: .3em; white-space: nowrap; } #sd-top .mid small { display: block; margin-top: .3em; font: 700 max(9px, 1.12em)/1 var(--g-tx); color: #dfe6da; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #sd-top .mid .ic { display: none; width: .8em; height: .8em; fill: currentColor; vertical-align: -.06em; margin-right: .1em; } #sd-top .mid.bomb b { color: #ff6a52; font-size: 2em; margin-top: .35em; animation: sdblink .5s infinite alternate; } #sd-top .mid.bomb .ic { display: inline-block; } #sd-top .mid.hurry b { color: #ff9f5c; }
-#sd-top .mid.wt b { font-size: 1.7em; margin-top: .2em; } #sd-top .mid.wt small { white-space: normal; margin-top: .25em; line-height: 1.02; max-height: 2.1em; } @keyframes sdblink { to { opacity: .5; } }
+#sd-top .mid.wt b { font-size: 1.5em; margin-top: .1em; } #sd-top .mid.wt small { white-space: normal; overflow-wrap: anywhere; font-size: max(9px, 1em); margin-top: .15em; line-height: 1; max-height: 3em; } @keyframes sdblink { to { opacity: .5; } }
 #sd-top .lt { top: 6.95em; height: 1.5em; width: 13.5em; display: flex; align-items: center; } #sd-top .lt.l { right: 15.45em; flex-direction: row-reverse; } #sd-top .lt.r { left: 15.45em; }
 #sd-top .lt span { flex: 0 1 1.36em; display: flex; justify-content: center; min-width: 0; } #sd-top .lt span[hidden] { display: none; } #sd-top .lt i { width: 1.02em; height: 1.02em; border-radius: 50%; box-sizing: border-box; border: .15em solid #66726e; background: #0c1514; flex: none; }
 #sd-top .lt.R i.on { background: radial-gradient(circle at 34% 30%, #fff 0 16%, #ff8a5c 40%); } #sd-top .lt.B i.on { background: radial-gradient(circle at 34% 30%, #fff 0 16%, #7dbcff 40%); } #sd-top .lt i.on { border-color: #fff6df; box-shadow: 0 0 .7em rgba(255,214,150,.75); } #sd-top .lt.R i.on { box-shadow: 0 0 .7em rgba(255,138,92,.85); } #sd-top .lt.B i.on { box-shadow: 0 0 .7em rgba(125,188,255,.85); }
@@ -81,10 +81,10 @@ class Faces {
 }
 // one card: its number, and the flap that comes over when it changes
 class Card {
-  constructor(el) { this.el = el; el.innerHTML = '<b class="u o1"><i></i></b><b class="d o2"><i></i></b><b class="u m"><i></i></b><b class="d n"><i></i></b><u></u>'; const q = (s) => el.querySelector(s + ' i'); this.p = { u: q('.o1'), d: q('.o2'), m: q('.m'), n: q('.n') }; this.v = null; this.T = 0; }
+  constructor(el) { this.el = el; el.innerHTML = '<span aria-hidden="true"><b class="u o1"><i></i></b><b class="d o2"><i></i></b><b class="u m"><i></i></b><b class="d n"><i></i></b><u></u></span>'; const q = (s) => el.querySelector(s + ' i'); this.p = { u: q('.o1'), d: q('.o2'), m: q('.m'), n: q('.n') }; this.v = null; this.T = 0; }
   put(k, v) { const e = this.p[k]; e.textContent = v; e.className = String(v).length > 1 ? 'w' : ''; }
   set(v, still) {
-    if (v === this.v) return; const was = this.v; this.v = v; clearTimeout(this.T); this.el.classList.remove('go'); this.put('u', v);
+    if (v === this.v) return; const was = this.v; this.v = v; if (this.said) this.said(); clearTimeout(this.T); this.el.classList.remove('go'); this.put('u', v);
     if (was === null || still) { this.put('d', v); return; }
     this.put('d', was); this.put('m', was); this.put('n', v); requestAnimationFrame(() => { if (this.v === v) this.el.classList.add('go'); }); this.T = setTimeout(() => { this.put('d', v); this.el.classList.remove('go'); }, 620);
   }
@@ -95,7 +95,7 @@ export class Board {
   constructor(el, lights = 0) {
     this.el = el; this.k = {}; const L = (n) => '<span><i></i></span>'.repeat(n);
     el.innerHTML = `<div class="bar" role="img" aria-label="The score. Hold it down for the scoreboard"><div class="in"></div><span class="nm l"><b></b></span><span class="fc l"></span><span class="mid"><b>${svg('bomb')}<span class="t"></span></b><small></small></span><span class="fc r"></span><span class="nm r">${lights ? '<span class="ph"></span>' : '<b></b>'}</span>${lights ? `<span class="lt gg">${L(lights)}</span>` : `<span class="lt l">${L(MOST)}</span><span class="lt r">${L(MOST)}</span>`}</div>`;
-    const q = (s) => el.querySelector(s); this.nl = q('.nm.l'); this.nr = q('.nm.r'); this.faces = lights ? new Faces(q('.nm.r .ph')) : null; this.cl = new Card(q('.fc.l')); this.cr = new Card(q('.fc.r')); this.mid = q('.mid'); this.t = q('.mid .t'); this.s = q('.mid small');
+    const q = (s) => el.querySelector(s); this.nl = q('.nm.l'); this.nr = q('.nm.r'); this.faces = lights ? new Faces(q('.nm.r .ph')) : null; this.cl = new Card(q('.fc.l')); this.cr = new Card(q('.fc.r')); const bar = q('.bar'); this.cl.said = this.cr.said = () => bar.setAttribute('aria-label', `${this.nl.textContent || 'You'} ${this.cl.v || 0}, ${this.nr.textContent || 'the best of the rest'} ${this.cr.v || 0}. Hold it down for the scoreboard`); this.mid = q('.mid'); this.t = q('.mid .t'); this.s = q('.mid small');
     this.rows = [...el.querySelectorAll('.lt')].map(r => ({ el: r, n: -1, on: -1, c: '', at: [...r.children].map(c => c.firstChild) }));
   }
   is(k, v) { if (this.k[k] === v) return true; this.k[k] = v; return false; }

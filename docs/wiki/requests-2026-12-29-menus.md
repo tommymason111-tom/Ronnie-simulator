@@ -38,11 +38,11 @@ Status: [ ] to do, [x] built, [live] in the game.
 
 ## 5. SEARCH & DESTROY
 - [ ] `shop` Gun shop: **stays as it is**.
-- [ ] `sndplay` In a round: likes **A**, "but I need better options for score at the top and it should have the circles underneath showing people alive still". So: A's look now, and options for the score to pick from on the page.
-- [ ] `pop_dead` You're out **D**. "This should be in the middle of the screen with the animation. I also want the picture of the player above the you're out line like in E."
-- [ ] `pop_kill` You got someone **C**.
-- [ ] `pop_bomb` The bomb's down **E**. "Bombs down should be in red though."
-- [ ] `pop_round` Round won **D**. "Same again in the middle."
+- [x] `sndplay` In a round: likes **A**, "but I need better options for score at the top and it should have the circles underneath showing people alive still". So: A's look now, and options for the score to pick from on the page.
+- [x] `pop_dead` You're out **D**. "This should be in the middle of the screen with the animation. I also want the picture of the player above the you're out line like in E."
+- [x] `pop_kill` You got someone **C**.
+- [x] `pop_bomb` The bomb's down **E**. "Bombs down should be in red though."
+- [x] `pop_round` Round won **D**. "Same again in the middle."
 - [ ] End of a match: just says you won or you lost ("same with racing game and shooting games").
 
 ## 6. 5-A-SIDE
@@ -64,7 +64,7 @@ Status: [ ] to do, [x] built, [live] in the game.
 - [ ] `pop_hit` Hit by food **D**.
 
 ## 8. The attack cards and S&D's score (picked from round two, 29 Dec, later)
-- [ ] `sndscore` S&D's score at the top **D** (the pub scoreboard: US and THEM on flip cards, the time between them, a row of lit circles each for who's still alive).
+- [x] `sndscore` S&D's score at the top **D** (the pub scoreboard: US and THEM on flip cards, the time between them, a row of lit circles each for who's still alive).
 - [ ] Every card moves: "For the attack cards I want each one to have an animation too it so it's interactive like Ben having the plane fly in from the side."
 
 The pick, the owner's words, and how it moves (in, what it does while it's up, out). The pictures: `tools/menus/drafts/m5.mjs`, `at_<who>`.

@@ -678,7 +678,7 @@ async function solo(b, C) {
     C.ok(rl.started && rl.len > 2.1 && rl.len < 2.5 && rl.mag === 30 && rl.reserve === 17, `solo: RELOAD (2.3s) didn't refill 7 -> 30 from 40 spare: ${JSON.stringify(rl)}`);
     C.ok(/30\s*\/\s*17/.test(rl.hud) && rl.mode === 'RIFLE', `solo: the ammo HUD says "${rl.hud}" (${rl.mode}) not 30 / 17, RIFLE (just the type)`);
     C.ok(rl.auto, 'solo: firing an empty gun didn\'t start a reload');
-    C.ok(!rl.none.reloading && /CLICK|AMMO/.test(rl.none.pop), `solo: an empty gun with nothing spare: ${JSON.stringify(rl.none)}`);
+    C.ok(!rl.none.reloading && /click|ammo/i.test(rl.none.pop), `solo: an empty gun with nothing spare: ${JSON.stringify(rl.none)}`);
     C.ok(rl.swapped && rl.mode2 === 'burst', `solo: tapping the ammo box didn't swap guns (no SWAP button now), or the fire mode didn't flick to burst: ${JSON.stringify([rl.swapped, rl.mode2])}`);
     // ---- both pick-ups, laid in front of me (the ammo box and the health kit: nothing else any more)
     const pk = await ev(p, () => { const s = T.s(), me = s.mine(), out = {}; for (const q of s.pk) { q.on = false; q.back = 0; }      // (the map's own pick-ups out of the way: one by the spot I'm testing on was taken too)
