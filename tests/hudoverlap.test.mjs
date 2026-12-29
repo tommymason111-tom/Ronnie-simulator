@@ -101,7 +101,7 @@ export default async function () {
     // lines; on one line the pill ran out of the box under CHAT whenever a game had people waiting, 2.31.403)
     if (/runpub/.test(what)) await p.evaluate(() => { window.__rpWaiting = 3; });
     // (the loading screen gone first: on a slow machine it's up for minutes yet, and everything below was looked at through it)
-    C.ok(await p.waitForFunction(() => !document.querySelector('#loadscreen.on'), null, { timeout: 240000 }).then(() => true, () => false), `${what}: the loading screen never went`);
+    const ls0 = Date.now(); C.ok(await p.waitForFunction(() => !document.querySelector('#loadscreen.on'), null, { timeout: 240000 }).then(() => true, () => false), `${what}: the loading screen never went`); console.log(`  ${what}: the loading screen went ${((Date.now() - ls0) / 1000).toFixed(1)} s on`);
     for (const v of views) { await view(p, cdp, v); await sdPlay();
       if (STATES.includes('quiet')) await look(p, `${what} quiet`, v);
       // (and a new job's card (pubjobs.js popCard), up for 4s whenever a job comes up: it sat on the NEXT ATTACK pill on a phone
