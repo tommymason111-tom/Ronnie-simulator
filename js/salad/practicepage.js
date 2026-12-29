@@ -23,7 +23,7 @@ export function drills(S) {
     begin(m) { if (!el) make(); P = new Practice(m); P.out.length = 0; res = null; D.page(); },
     end() { P = null; if (el) { el.remove(); card.remove(); el = card = null; S.hud.el.classList.remove('prac'); S.hud.mum = null; } },
     act(n, v) {
-      if (n === 'practice' && S.state === 'garage') { S.begin({ id: 1, seed: 1 + Math.floor(Math.random() * 1e9), sides: [[S.char], []], opts: { mins: 5, level: 0, mode: 'normal', rules: {}, arena: S.o.arena }, names: null, drill: true }); return true; } if (!P) return false;
+      if (n === 'practice' && S.state === 'garage') { S.begin({ id: 1, seed: 1 + Math.floor(Math.random() * 1e9), sides: [[S.char], []], opts: { mins: 5, level: 0, mode: 'normal', rules: {}, arena: S.place() }, names: null, drill: true }); return true; } if (!P) return false;
       if (n === 'back' || n === 'free') { if (P.id || n === 'free') P.stop(); D.play(); return true; } if (n === 'drill') { if (P.begin(v)) D.play(); return true; } if (n === 'garage') { S.garage(); return true; } return n !== 'leave'; },
     // a button of the card's, a key or a controller's
     press(k) {
@@ -38,7 +38,7 @@ export function drills(S) {
       const L = DRILLS.map(d => ({ d, m: medal(d.id, best(d.id)) })), i = r ? DRILLS.findIndex(d => d.id === r.id) : -1, next = r && !r.medal ? DRILLS[i] : (L.slice(i + 1).find(x => x.m < 3) || L.find(x => x.m < 3) || L[(i + 1) % L.length]).d, more = r ? (r.tro ? 'And a trophy: THE INSTRUCTOR CRIED' : nudge(r.id, r.n)) : '';
       const top = r ? `<div class="dn">${disc(r.medal)}<div><small>${esc(drill(r.id).name)}</small><b>${r.medal ? MEDALS[r.medal] : r.n ? 'SO CLOSE' : 'NOT TODAY'}</b><p>${r.n ? score(r.id, r.n) : 'None of 5'}${r.up && !r.first ? ', your best yet' : ''}${more ? `. ${more}` : ''}</p></div></div>` : `<p class="dg">${golds() === DRILLS.length ? 'All gold. Show-off' : 'Start at the top if you\'ve never played'}</p>`;
       return `<div class="hd"><button type="button" class="bk" data-a="back" aria-label="Back">${ic('back')}</button><h1>CHALLENGES</h1><span class="bk"></span></div>${top}<div class="dl">${L.map(({ d, m }) => `<button type="button" class="dr${d === next ? ' sel' : ''}" data-a="drill:${d.id}" aria-label="${esc(d.name)}. ${esc(d.line)}. ${m ? MEDALS[m] : 'No medal yet'}">${disc(m)}<span><b>${esc(d.name)}</b><small>${esc(d.line)}</small></span><em>${score(d.id, best(d.id))}</em></button>`).join('')}</div>
-<div class="ft"><div class="gos"><button type="button" data-a="garage">GARAGE</button><button type="button" data-a="free">JUST DRIVE</button><button type="button" class="go" data-a="drill:${next.id}">${r && next.id === r.id ? 'AGAIN' : r ? 'NEXT' : 'START'}</button></div></div>`; },
+<div class="ft"><div class="gos"><button type="button" data-a="garage">MENU</button><button type="button" data-a="free">JUST DRIVE</button><button type="button" class="go" data-a="drill:${next.id}">${r && next.id === r.id ? 'AGAIN' : r ? 'NEXT' : 'START'}</button></div></div>`; },
 
     // ---- every step of the match, and what's come of it
     step(map, I) { P.before(I); const L = S.match.step(map); P.after(L, I); D.flush(); return L; },

@@ -32,7 +32,7 @@ function tiles(kind, who, a, brief) {
   if (kind === 'ball') return BALLS.map(b => tile(a, 'ball', b.id, myBall() === b.id, b.name)).join('');
   return garageOf(who).map(id => { const c = carOf(id); return tile(a, 'car', id, (eye || myCar(who)) === id, c.name, brief ? null : [carPic(id), c.joke], brief); }).join(''); }
 const many = (kind, who) => { const L = kind === 'trail' ? TRAILS : kind === 'ball' ? BALLS : garageOf(who).map(id => ({ id })); return `${L.filter(x => got(kind, x.id)).length} of ${L.length} unlocked. `; }, HINT = { trail: 'It comes out of the back when you boost', ball: 'It\'s the ball in your own games, and in a room when you\'re the host', car: 'They all drive the same' };
-export const pageOf = (kind, who, say) => `<div class="hd"><button type="button" class="bk" data-a="back" aria-label="Back">${ic('back')}</button><h1>${kind === 'trail' ? 'TRAILS' : 'BALLS'}</h1><span class="bk"></span></div><div class="lkg${kind === 'ball' ? ' b2' : ''}">${tiles(kind, who, 'data-a')}</div><p class="sy">${esc(say || many(kind, who) + HINT[kind])}</p><div class="ft"><button type="button" class="go" data-a="go">DRIVE</button></div>`;
+export const pageOf = (kind, who, say) => `<div class="hd"><button type="button" class="bk" data-a="back" aria-label="Back">${ic('back')}</button><h1>${kind === 'trail' ? 'TRAILS' : 'BALLS'}</h1><span class="bk"></span></div><div class="lkg${kind === 'ball' ? ' b2' : ''}">${tiles(kind, who, 'data-a')}</div><p class="sy">${esc(say || many(kind, who) + HINT[kind])}</p><div class="ft"><button type="button" class="go" data-a="back">DONE</button></div>`;
 // a tap on one: put on if it's yours (true), or what to say about it
 const tap = (kind, id) => (kind === 'trail' && !id ? put('trail', '') : got(kind, id) ? put(kind, id) : `${nameIt(kind, id)}: ${told(kind, id)}`);
 // ---- what a match has unlocked, across full time
@@ -45,7 +45,7 @@ export function locker(S) {
     // a button that's to do with this: true, and that's it dealt with
     act(n, v) {
       if (n === 'back' && S.state === 'garage' && (S.tab === 'trail' || S.tab === 'ball')) { S.tab = 'cars'; say = ''; S.shop(); return true; } if (n === 'tab' || n === 'car') { L.see = say = ''; return false; }
-      const kind = { drive: 'car', tr: 'trail', bl: 'ball' }[n]; if (!kind || S.state !== 'garage') return false; const r = tap(kind, v); say = r === true ? '' : r; if (kind === 'car') { L.see = r === true ? '' : v; if (r === true && S.snd) S.snd.horn(carOf(v).horn, null, 0.5); } if (r === true && kind !== 'trail') S.get([v]); S.shop(); return true; },
+      const kind = { drive: 'car', tr: 'trail', bl: 'ball' }[n]; if (!kind || S.state !== 'garage') return false; const r = tap(kind, v); say = r === true ? '' : r; if (kind === 'car') { L.see = r === true ? '' : v; if (r === true && S.snd) S.snd.horn(carOf(v).horn, null, 0.5); } if (r === true && kind !== 'trail') S.get([v]); if (r === true && S.guest) L.tell(); S.shop(); return true; },
     page() { if (S.tab !== 'trail' && S.tab !== 'ball') return false; S.hud.page(S.tab === 'trail' ? 'lct' : 'lcb', pageOf(S.tab, S.char, say)); return true; },
     roll() { bots.clear(); },      // (the others are in one of theirs, whichever; the same one behind the garage as in the match)
     // everybody in this match: which of their cars it is (c.car) and what comes out of it (c.tr). Nothing sim.js looks at. Back comes which ball
