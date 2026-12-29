@@ -8,6 +8,8 @@ Three laps of Lidl and its car park, sat in a trolley. `js/trolley/`: `sim.js` (
 - Nothing taken from another racing game: no item box, no names, looks or sounds.
 - Beatable by a beginner in a go or two; food is kinder to whoever's last.
 
+- The screens are the owner's picks (2026-12-29): one strip at the top (place, lap, time), the map under PAUSE on the right, buttons that are only words. Hit by food is a gold band across under the strip, and the map fades out for it (`.aw`). At the end it says YOU WON or YOU LOST, the first three stand on a podium (the same pictures as the picking page, nothing drawn in 3D) and the rest are listed under it, you in gold wherever you came.
+
 **How it's put together**
 - Lidl's own code and `assets/ready/shop.bin` aren't touched. `open.js` cuts the shop open after it's built, for this mode only, so a trolley's Lidl is never kept for the next game.
 - Riders are baked: `assets/trolley/*.rdr`, made by `tools/trolley/`. After changing one, run `node tools/trolley/made.mjs`.
@@ -18,7 +20,7 @@ Three laps of Lidl and its car park, sat in a trolley. `js/trolley/`: `sim.js` (
 - `think()` gives back one shared object: copy it. Its third argument is a `LEVELS` entry, not a number.
 - The camera's limits are on its speed's change. Anything new its height or distance hangs off has to be eased as well: raw speed made it drop 4 cm on every hard bump.
 - The shop's shelves have near and far shapes: `build()` sends both before the off, or 150 go up during the race.
-- In a room on an upright phone CHAT and VOICE are beside PAUSE: the top bar, map and words sit a row lower (`body.mpon`).
+- In a room on an upright phone CHAT and VOICE are beside PAUSE: the top strip, map and words sit a row lower (`body.mpon`).
 - `zoom` scales `top` too (the small map at 320 wide).
 
 **Not in it:** boards and trophies (they'd need the server). Best lap and race are on the phone (`rs_trolley`); wins count for rivalries (`trw`, `trl`).

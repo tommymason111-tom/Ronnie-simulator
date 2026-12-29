@@ -54,14 +54,14 @@ Status: [ ] to do, [x] built, [live] in the game.
 - [x] `pop_save` Saved **B**. "Smaller text at the top, nothing about Ian or other players underneath."
 
 ## 7. ROCKET LEAGUE and trolley racing
-- [ ] `sb_game` The game **A**. "I want it to be changed so that it's more like the rocket league menus so you go one at a time. So you choose the game mode first on one page, then choose where to play it and then the other options on the last page."
-- [ ] `sb_play` In a match **A**.
-- [ ] `sb_full` Full time **E**. "It should show the podium above scores of top 3 with others in front. I want wording to make more sense so it just says win or lost, same with racing game and shooting games."
-- [ ] `pop_rlgoal` Goal **B**. "Km should be easier to see."
-- [ ] `pop_demo` You wrecked someone **D**. "Should say Demo'd instead, at the top too in dark red and slightly smaller with fading either side and more centre of the screen at the top."
-- [ ] `pop_off` Someone wrecked you **D**; `pop_count` Countdown **B**.
-- [ ] `tr_pick` Picking a driver **A**; `tr_play` In a race **B**; `tr_full` Results **B** (says you won, or lost).
-- [ ] `pop_hit` Hit by food **D**.
+- [x] `sb_game` The game **A**. "I want it to be changed so that it's more like the rocket league menus so you go one at a time. So you choose the game mode first on one page, then choose where to play it and then the other options on the last page."
+- [x] `sb_play` In a match **A**.
+- [x] `sb_full` Full time **E**. "It should show the podium above scores of top 3 with others in front. I want wording to make more sense so it just says win or lost, same with racing game and shooting games."
+- [x] `pop_rlgoal` Goal **B**. "Km should be easier to see."
+- [x] `pop_demo` You wrecked someone **D**. "Should say Demo'd instead, at the top too in dark red and slightly smaller with fading either side and more centre of the screen at the top."
+- [x] `pop_off` Someone wrecked you **D**; `pop_count` Countdown **B**.
+- [x] `tr_pick` Picking a driver **A**; `tr_play` In a race **B**; `tr_full` Results **B** (says you won, or lost).
+- [x] `pop_hit` Hit by food **D**.
 
 ## 8. The attack cards and S&D's score (picked from round two, 29 Dec, later)
 - [ ] `sndscore` S&D's score at the top **D** (the pub scoreboard: US and THEM on flip cards, the time between them, a row of lit circles each for who's still alive).
