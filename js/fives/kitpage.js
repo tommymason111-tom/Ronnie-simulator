@@ -8,13 +8,15 @@ import { Body } from './anim.js';
 import { Warm } from './warm.js';
 import { COLS, PATS, SHAPES, PICS, NAME_MAX, copy, random, tidy, badge, shirt, nameOfKit } from './teamkit.js';
 const ic = (k) => (window.Icons ? window.Icons.svg(k) : ''), { PI, min, max, sin, cos, tan } = Math;
-const TABS = [['c0', 'MAIN'], ['c1', 'SECOND'], ['c2', 'TRIM'], ['p', 'PATTERN'], ['b', 'BADGE']], LAYER = 7, BACK = 0x121c5c;
+const TABS = [['c0', 'MAIN'], ['c1', 'SECOND'], ['c2', 'TRIM'], ['p', 'PATTERN'], ['b', 'BADGE']], LAYER = 7, BACK = 0x0e1650;
+// (the light behind them: a blue that's brightest behind their chest)
+const glow = () => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), q = g.createRadialGradient(64, 54, 4, 64, 60, 92); q.addColorStop(0, '#5b78ea'); q.addColorStop(0.5, '#2c43ac'); q.addColorStop(1, '#121c62'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t; };
 export const NOTE = { solo: 'Your side wears it. The other lot turn up in something daft.', room: 'Each side wears the kit of whoever\'s first on its list and has made one. Too alike? The second side changes.' };
 
 export function makeKitPage(o) {
   let k = null, tab = 'c0', on = false, dead = false, el = null, last = ''; const M = new Mirror(o);
   const q = (s) => el.querySelector(s), but = (a, sel, html, label, cls = '') => `<button type="button" class="${cls}${sel ? ' on' : ''}" data-a="${a}" aria-pressed="${!!sel}" aria-label="${label}">${html}</button>`;
-  const head = () => TABS.map(([t, n]) => but('ktab:' + t, tab === t, `${t[0] === 'c' ? `<i style="background:${COLS[k.c[+t[1]]][1]}"></i>` : ''}<b>${n}</b>`, n)).join('');
+  const head = () => TABS.map(([t, n]) => but('ktab:' + t, tab === t, `<b>${n}</b>`, n)).join('');
   const body = () => (tab[0] === 'c' ? `<div class="ks">${COLS.map(([n, h], i) => but('kcol:' + i, k.c[+tab[1]] === i, '', n, 'sw').replace('class=', `style="--s:${h}" class=`)).join('')}</div><p class="kl">${COLS[k.c[+tab[1]]][0]}</p>`
     : tab === 'p' ? `<div class="kp">${PATS.map(([n], i) => but('kpat:' + i, k.p === i, `${shirt(k, i)}<b>${n}</b>`, n)).join('')}</div>`
       : `<div class="kh">${SHAPES.map(([n], i) => but('kshape:' + i, k.s === i, badge({ ...k, s: i }), n)).join('')}</div><div class="ki">${PICS.map(([n], i) => but('kpic:' + i, k.i === i, badge({ ...k, i }), n)).join('')}</div>`);
@@ -25,8 +27,8 @@ export function makeKitPage(o) {
   return {
     get rag() { return M.rag; }, get mirror() { return M; }, get kit() { return k; },
     open(kit) {
-      k = copy(kit); on = true; last = ''; el = o.hud.page('kit', `<div class="hd"><button type="button" class="bk" data-a="kdone" aria-label="Back">${ic('back')}</button><h1>YOUR KIT</h1><span class="bk"></span></div>
-<div class="kn"><input id="fv-kname" type="text" maxlength="${NAME_MAX}" placeholder="TEAM NAME" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Your team's name"><button type="button" data-a="krand">${ic('dice')}<b>RANDOM</b></button></div>
+      k = copy(kit); on = true; last = ''; el = o.hud.page('kit', `<div class="kb"></div><div class="hd"><button type="button" class="bk" data-a="kdone" aria-label="Back">${ic('back')}</button><h1>YOUR KIT</h1></div>
+<div class="kn"><input id="fv-kname" type="text" maxlength="${NAME_MAX}" placeholder="TEAM NAME" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Your team's name"><button type="button" data-a="krand">RANDOM</button></div>
 <div class="kv" aria-hidden="true"><div class="flat"></div></div><div class="kc"><div class="seg kt"></div><div class="kg"></div></div><div class="ft"><p>${o.room ? NOTE.room : NOTE.solo}</p><button type="button" class="go" data-a="kdone">THAT'S THE ONE</button></div>`);
       const I = q('#fv-kname'); I.value = k.n; I.addEventListener('input', () => { const v = tidy(I.value); if (I.value.toUpperCase() !== v) I.value = v; change(() => { k.n = v; }); o.hud.typed(I); }); I.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') I.blur(); }); I.addEventListener('blur', () => { I.value = nameOfKit(k); o.hud.typed(I); }); o.hud.typed(I);
       M.at(q('.kv')); draw(); M.start(); },
@@ -47,7 +49,9 @@ class Mirror {
   wear(k) { this.k = k; if (this.kit) this.kit.look([k, k], this.names()); }
   names() { return new Array(10).fill(this.o.name); }
   // where on the page it's seen, and the finger on it
-  at(e) { for (const f of this.offs) f(); this.offs.length = 0; this.box = e; this.R = null; if (!e) return; let x = null; const ev = (n, f) => { e.addEventListener(n, f); this.offs.push(() => e.removeEventListener(n, f)); };
+  // (the page's own backdrop, js drawn round the hole: a rounded corner's a rounded corner, with the game's picture behind it)
+  hole(w, h) { const e = this.box && this.box.parentNode.querySelector('.kb'), [x, y, a, b] = this.R, c = 17, k = [x, y, a, b, w, h].map(Math.round).join(); if (!e || this.K === k) return; this.K = k; e.style.clipPath = `path(evenodd, "M0 0H${w}V${h}H0ZM${x + c} ${y}H${x + a - c}A${c} ${c} 0 0 1 ${x + a} ${y + c}V${y + b - c}A${c} ${c} 0 0 1 ${x + a - c} ${y + b}H${x + c}A${c} ${c} 0 0 1 ${x} ${y + b - c}V${y + c}A${c} ${c} 0 0 1 ${x + c} ${y}Z")`; }
+  at(e) { for (const f of this.offs) f(); this.offs.length = 0; this.box = e; this.R = null; this.K = ''; if (!e) return; let x = null; const ev = (n, f) => { e.addEventListener(n, f); this.offs.push(() => e.removeEventListener(n, f)); };
     ev('pointerdown', (q) => { x = q.clientX; try { e.setPointerCapture(q.pointerId); } catch (r) {} }); ev('pointermove', (q) => { if (x === null) return; this.a -= (q.clientX - x) * 0.012; x = q.clientX; this.held = 3; this.want = null; }); for (const n of ['pointerup', 'pointercancel']) ev(n, () => { x = null; }); if (this.ready) e.classList.add('live'); }
   show(a) { this.want = a; this.held = a === null ? 0 : 4; }
   // somebody to put it on: made, dressed, and their shaders ready, before any of it's seen
@@ -67,10 +71,10 @@ class Mirror {
     this.t += dt; const H = 1.7, T = 1.1, c = this.t % (H + T), f = c < H ? 0 : (c - H) / T; if (this.from !== undefined) { const to = Math.round(this.from / PI) * PI, e = min(1, this.t / 0.7); this.a = this.from + (to - this.from) * e * e * (3 - 2 * e); if (e >= 1) { this.base = to; this.from = undefined; this.t = 0; } return; }
     this.a = (this.base || 0) + (Math.floor(this.t / (H + T)) + f * f * (3 - 2 * f)) * PI; }
   tick(dt) {
-    const R = this.o.renderer, s = this.o.scene, e = this.box; if (!e || this.gone || window.__glLost) return; dt = min(0.05, dt || 0); if (!this.R || ++this.n % 12 === 0) { const r = e.getBoundingClientRect(); this.R = [r.left, r.top, r.width, r.height]; }
+    const R = this.o.renderer, s = this.o.scene, e = this.box; if (!e || this.gone || window.__glLost) return; dt = min(0.05, dt || 0); if (!this.R || ++this.n % 12 === 0) { const r = e.getBoundingClientRect(); this.R = [r.left, r.top, r.width, r.height]; this.hole(innerWidth, innerHeight); }
     const [x, y, w, h] = this.R, bg = s.background, fog = s.fog, c0 = R.getClearColor(new THREE.Color()), a0 = R.getClearAlpha(), z = R.getSize(new THREE.Vector2()), k = z.x / innerWidth, ky = z.y / innerHeight; let seen = false;
     if (this.ready && w > 8 && h > 8) { seen = true; this.turn(dt); this.ctx.dt = dt; this.man.t += dt; this.body.step(dt, this.man, this.ctx); const t = this.rag.height, m = this.cam, up = 1.16 * t / 1.75, d = up / 2 / tan(m.fov * PI / 360), l = t * 1.05 - up / 2; m.aspect = w / h; m.updateProjectionMatrix(); m.position.set(sin(this.a) * d, l + 0.12, cos(this.a) * d); m.lookAt(0, l, 0); m.updateMatrixWorld(); }
-    // (the whole page is see-through: this is what's behind it)
-    s.background = null; R.setClearColor(BACK, 1); try { if (seen) { R.setViewport(x * k, z.y - (y + h) * ky, w * k, h * ky); R.render(s, this.cam); } else R.clear(); } finally { R.setViewport(0, 0, z.x, z.y); R.setClearColor(c0, a0); s.background = bg; s.fog = fog; } }
-  dispose() { this.gone = true; this.at(null); if (this.kit) this.kit.dispose(); if (this.body) this.body.dispose(); const p = this.p; this.p = null; if (p) p.dispose(); this.ready = false; }
+    // (the page has a hole in it: this is what's in the hole)
+    s.background = seen ? this.glow || (this.glow = glow()) : null; R.setClearColor(BACK, 1); try { if (seen) { R.setViewport(x * k, z.y - (y + h) * ky, w * k, h * ky); R.render(s, this.cam); } else R.clear(); } finally { R.setViewport(0, 0, z.x, z.y); R.setClearColor(c0, a0); s.background = bg; s.fog = fog; } }
+  dispose() { this.gone = true; this.at(null); if (this.glow) this.glow.dispose(); this.glow = null; if (this.kit) this.kit.dispose(); if (this.body) this.body.dispose(); const p = this.p; this.p = null; if (p) p.dispose(); this.ready = false; }
 }

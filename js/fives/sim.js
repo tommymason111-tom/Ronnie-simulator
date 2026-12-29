@@ -1,7 +1,7 @@
 // 5-A-SIDE: THE MATCH (docs/fives.md has the contract). The pitch, the ball, ten people, the rules, the bots. Plain JavaScript: no three.js,
 // no page, no clock of its own, its own random numbers: it runs in Node (tests/fivesim.test.mjs), and the same seed and inputs give the
 // same match anywhere. Metres and seconds. x across -10..10, z along -15.5..15.5, y up. Side 0 attacks -z, side 1 attacks +z
-import { cardOf, LEVELS, OPTS, SCRAN } from './data.js';
+import { cardOf, LEVELS, OPTS, SCRAN, ROLE } from './data.js';
 export const PITCH = { W: 10, L: 15.5, GW: 1.85, GH: 1.75, R: 0.11, BOARD: 1.2, FENCE: 4, AREA: 5.2, DT: 1 / 60 };
 const { W, L, GW, GH, R, BOARD, FENCE, AREA, DT } = PITCH, G = 9.8, { abs, min, max, sign, PI } = Math;
 // (not Math.hypot: that's several times slower, and it leaves rubbish behind every time it's called)
@@ -12,8 +12,6 @@ export const PHASES = ['kickoff', 'play', 'goal', 'set', 'half', 'pens', 'full']
 const TRAIL = 32;      // (how much of where somebody's been is kept, 60ths of a second: track())
 const KEEP = 1.8;      // (how near a keeper with it in their hands the other side can get, m: fences())
 const LEN = { kick: 0.42, pass: 0.34, header: 0.5, slide: 0.75, barge: 0.4, poke: 0.32, dive: 0.95, throw: 0.4, fall: 1.05, up: 0.55, skill: 0.45, eat: 0.7, stumble: 0.7 };
-// where the four outfielders stand: across (-1..1), and up the pitch (0 = own goal line, 1 = theirs)
-const ROLE = [null, [0, 0.24], [-0.62, 0.47], [0.62, 0.47], [0.06, 0.72]];
 const NONE = { mx: 0, mz: 0, sprint: 0, pass: 0, shoot: 0, tackle: 0, skill: 0, sig: 0 };
 const WAYS = [[4, 5, 6], [4, 6, 5], [5, 4, 6], [5, 6, 4], [6, 4, 5], [6, 5, 4]];      // (who's short, who's wide, who's behind: keep())
 // the buttons, in seconds held: let go before TAP and it's a tap; the ring's full at pass, shoot and tackle; a shot held past `over` goes over the bar
