@@ -1,6 +1,6 @@
 // The picture of the lobby's plates (assets/home/plates.webp), taken of the real 3D ones (js/lobbyplate.js) in the lobby's own light: it stands in for them till they're
 // there. Four, one under the other, each 1.84 m across and 62 cm down with the plate's middle 28 cm from the top: yours, a mate's, one waiting for somebody,
-// a mate's from higher up. Run it again if the plates change:   node tools/home/plates.mjs [another place to put it]
+// a mate's from higher up. The browser's own webp is twice the size it needs to be: pack it again after (python3 with Pillow: quality 80, alpha_quality 60, method 6; about 51 KB). Run it again if the plates change:   node tools/home/plates.mjs [another place to put it]
 import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), { launch, newPage } = await import(path.join(ROOT, 'tests/lib/game.mjs'));
 const b = await launch(), p = await newPage(b, { width: 390, height: 844, mobile: true }); await p.goto('http://game.local/index.html', { waitUntil: 'domcontentloaded' });

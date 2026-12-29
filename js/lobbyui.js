@@ -72,7 +72,7 @@
     const ins = [px('paddingTop'), px('paddingRight'), px('paddingBottom'), px('paddingLeft')], same = w === S.w && h === S.h && z === S.z && S.ins && ins.join() === S.ins.join();
     Object.assign(S, { w, h, z, low, wide: w >= 700, ins }); S.st = Math.max(0, ins[0]); S.sb = Math.max(0, ins[2] - 10);
     lob.style.cssText = `width:${w}px;height:${h}px;${z === 1 ? '' : `transform:scale(${z});`}--st:${S.st}px;--sb:${S.sb}px;--sl:${ins[3]}px;--sr:${ins[1]}px`;
-    lob.classList.toggle('wide', S.wide); lob.classList.toggle('low', low); lob.classList.toggle('tab', !S.wide && w > 460);
+    lob.classList.toggle('wide', S.wide); lob.classList.toggle('low', low); lob.classList.toggle('tab', !S.wide && w > 460); lob.classList.toggle('short', short());
     if (!same) { if (van) van.skip(); else untown(); } if (S.on && S.pg && (!same || first)) draw(0, 1);
   }
   let sizeT = 0; addEventListener('resize', () => { clearTimeout(sizeT); sizeT = setTimeout(size, 80); });
@@ -141,8 +141,8 @@
   // (a place's name in small letters: The Oysterfleet)
   const soft = (t) => String(t).toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
   const rejoin = () => { const b = $('#rejoin-btn'); return b && !b.hidden && !inRoom() ? b.querySelector('b').textContent : ''; }, closed = () => $('#last-close');
-  // (MAP's under EMOTE, clear of the pub's sign; on a short screen, or with CLOSED up, it's under CHARACTER: one more on the right would reach somebody's face)
-  const mapB = () => cap(rb('map', 'town', 'Map. Change where you are'), 'MAP'), mapL = () => short() || (!S.wide && !S.low && !!closed());
+  // (MAP's under EMOTE, clear of the pub's sign and of whoever's over your shoulder; with CLOSED up it's under CHARACTER: one more on the right would reach somebody's face)
+  const mapB = () => cap(rb('map', 'town', 'Map. Change where you are'), 'MAP'), mapL = () => !S.wide && !S.low && !!closed();
   const sideL = () => `${cap(rb('swap', 'ov:chr', 'Change character'), 'CHARACTER')}${mapL() ? mapB() : ''}${rejoin() ? cap(rb('door' in ICON ? 'door' : 'key', 'rejoin', 'Back into room ' + rejoin()), 'REJOIN ' + esc(rejoin())) : ''}`;
   const sideR = () => `${cap(rb(S.dance ? 'back' : 'hudEmote', 'dance', S.dance ? 'Back to your character' : 'Emotes'), S.dance ? 'BACK' : 'EMOTE')}${mapL() ? '' : mapB()}${closed() ? cap(rb('receipt', 'ov:closed', 'The game closed last time. Details'), 'CLOSED') : ''}`;
   const X = {
@@ -341,7 +341,7 @@
   const highUp = (p, s) => tall(p) * s.k * (s.r || 1);      // how tall somebody is on the page
   const long = (n) => n.length > 11;      // (a name that goes onto two lines, on a phone)
   function rows(P, V) {
-    if (P.length <= 4) { const { top, lh } = hometop(); return FIT.four({ wide: S.wide, W: S.w, H: S.h, deck: decktop(), top: top + lh + (S.low ? 2 : 5), tall: P.map(tall), tag: S.low ? 24 : !S.wide && P.some(p => long(p.n)) ? 40 : 28 }).map(q => ({ x: q.x - S.w / 2, y: S.h - q.y, k: q.k, z: q.z, ask: q.ask, q: q.q })); }
+    if (P.length <= 4) { const { top, lh } = hometop(); return FIT.four({ wide: S.wide, W: S.w, H: S.h, deck: decktop(), top: top + lh + (S.low ? 2 : 5), tall: P.map(tall), tag: S.low ? 26 : !S.wide && P.some(p => long(p.n)) ? 44 : S.wide ? 40 : 36 }).map(q => ({ x: q.x - S.w / 2, y: S.h - q.y, k: q.k, z: q.z, ask: q.ask, q: q.q })); }
     if (V) return V.at.map(q => ({ x: q.x - S.w / 2, y: S.h - q.y, k: q.k / 100, z: 6 - q.row, r: q.r, row: q.row, v: { X: q.X, h: q.h, d: q.d, p: q.p } }));
     const n = P.length, L = layOf(n), { top, lh, fl } = hometop(), z = S.wide ? Math.min(1.35, S.w / 800) : S.w / 390, fit = S.h - fl - top - lh - (n > 10 ? 51 : 14) - (n > 4 && !S.wide ? 32 : 0);      // (with more than four in, a line's kept clear under the name of the game for notices: with four there's plenty)
    
@@ -710,7 +710,7 @@
   let getting = null, got = false; const off = () => C.gone() || C.going(), carsMod = () => import('./salad/locker.js').then(M => (MOD.cars = M)), camoMod = () => (MOD.camo ? Promise.resolve(MOD.camo) : import('./camopage.js').then(M => (MOD.camo = M))), trophyMod = () => (MOD.trophies ? Promise.resolve(MOD.trophies) : import('./trophypage.js').then(M => (MOD.trophies = M)));
   function picList() {
     const c = C.char(), ids = [c, ...SQ.map(q => q.id).filter(q => q !== c)], pls = [streetPl(), ...C.places().map(p => p.id).filter(p => p !== streetPl())], str = (p) => [u('sk_' + p), u((S.wide ? 'wd_' : 'st_') + p)], now = 'm_' + C.cardOf(C.pick().mode), f = F();
-    return [...str(pls[0]), u('s_' + c), u(now), face(c), u('icons'), u('wall2'), ...SQ.map(q => wide(q.id)), ...Object.keys(D.GAMES).map(k => u('m_' + k)), ...['stage', 'podium', 'rail', 'set_bar', 'chalk'].map(u), u('t_' + c), ...(f && f.faces ? [f.faces()[0]] : []),
+    return [...str(pls[0]), u('plates'), u('s_' + c), u(now), face(c), u('icons'), u('wall2'), ...SQ.map(q => wide(q.id)), ...Object.keys(D.GAMES).map(k => u('m_' + k)), ...['stage', 'podium', 'rail', 'set_bar', 'chalk'].map(u), u('t_' + c), ...(f && f.faces ? [f.faces()[0]] : []),
       ...ids.map(face), () => camoMod().then(M => M.near(1)), ...pls.map(p => u('tn_' + p)), () => window.__howto.smallCards(), ...['cup1', 'cup2', 'cup3', 'pubsign', 'chain2', 'brush', 'life_dogs'].map(u), ...ids.map(q => u('s_' + q)), ...ids.map(q => u('t_' + q)), ...pls.slice(1).flatMap(str)];
   }
   const many = async (L, n) => { let i = 0; const one = async () => { while (i < L.length && !off()) { const k = L[i++]; await (typeof k === 'string' ? holdPic(k) : Promise.resolve(k()).catch(() => {})); } }; await Promise.all(Array.from({ length: n }, one)); };
@@ -720,7 +720,7 @@
     // (then whoever you are in 3D, for the lobby, the camos' sheets, the one it opens on first, and everybody's face for FRIENDS. Meanwhile, once he's in and moving: the trophies' pictures
     // are drawn, and the first pages' unpacked, and everything that's a background (an <img> says for itself that it's to be unpacked with its page), one at a time)
     const three = mod3().then(M => M.ahead(C.char())).catch(() => {}), made = (async () => { const { after } = await import('./breath.js'); await after('ronnie', 'his food'); const Y = await T; if (Y && !off()) await Y.ahead(off);
-      const L = picList(), backs = L.filter(k => typeof k === 'string' && /home\/(icons|wall2|rail|chalk|brush|pubsign|chain2|life_|t_)/.test(k)); for (const k of new Set([...L.slice(0, 28), ...backs])) { if (off()) return; const e = HELD.get(k); if (e && e.im.decode) await e.im.decode().catch(() => {}); } })().catch(() => {});
+      const L = picList(), backs = L.filter(k => typeof k === 'string' && /home\/(icons|plates|wall2|rail|chalk|brush|pubsign|chain2|life_|t_)/.test(k)); for (const k of new Set([...L.slice(0, 28), ...backs])) { if (off()) return; const e = HELD.get(k); if (e && e.im.decode) await e.im.decode().catch(() => {}); } })().catch(() => {});
     const K = await M; if (K && !off()) await many(K.files(), 6); await many(f && f.faces ? f.faces().map(x => () => holdPic(x)) : [], 6); if (K && !off()) await K.near(3); await made; if (!off() && window.gameNotes) window.gameNotes();
   })().catch((e) => console.warn('pages', e)).then(() => { getting = null; if (off()) letGo(); }));
   const letGo = () => { got = false; const keep = new Set(SQ.map(q => face(q.id))); for (const [k, e] of HELD) if (!keep.has(k)) { e.im.onload = e.im.onerror = null; HELD.delete(k); }      // (everybody's face stays, 8 KB each: a game's own screens have them too)
