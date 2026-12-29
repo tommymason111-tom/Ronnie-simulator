@@ -46,12 +46,12 @@ Status: [ ] to do, [x] built, [live] in the game.
 - [ ] End of a match: just says you won or you lost ("same with racing game and shooting games").
 
 ## 6. 5-A-SIDE
-- [ ] `fv_pick` Picking sides **B**. "I like b but you should be able to switch to c view to see the formation you are playing and should be able to move people to different positions too."
-- [ ] `fv_opts` Options **A**; `fv_kit` Your kit **A**; `fv_cup` The Ronnie Cup **D**.
-- [ ] `fv_line` Line-ups **D**. "Should also say your lot v their lot like in E."
-- [ ] `fv_play` In a match **A**; `fv_half` Half time **B**; `fv_full` Full time **A**.
-- [ ] `pop_goal` Goal **B**. "In the middle with an animation that removes text before celebration shows fully. Also remove text about the player under it like Ronnie and his belly here."
-- [ ] `pop_save` Saved **B**. "Smaller text at the top, nothing about Ian or other players underneath."
+- [x] `fv_pick` Picking sides **B**. "I like b but you should be able to switch to c view to see the formation you are playing and should be able to move people to different positions too."
+- [x] `fv_opts` Options **A**; `fv_kit` Your kit **A**; `fv_cup` The Ronnie Cup **D**.
+- [x] `fv_line` Line-ups **D**. "Should also say your lot v their lot like in E."
+- [x] `fv_play` In a match **A**; `fv_half` Half time **B**; `fv_full` Full time **A**.
+- [x] `pop_goal` Goal **B**. "In the middle with an animation that removes text before celebration shows fully. Also remove text about the player under it like Ronnie and his belly here."
+- [x] `pop_save` Saved **B**. "Smaller text at the top, nothing about Ian or other players underneath."
 
 ## 7. ROCKET LEAGUE and trolley racing
 - [ ] `sb_game` The game **A**. "I want it to be changed so that it's more like the rocket league menus so you go one at a time. So you choose the game mode first on one page, then choose where to play it and then the other options on the last page."
