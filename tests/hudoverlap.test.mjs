@@ -257,7 +257,7 @@ export default async function () {
             if (there && await p.evaluate((s) => !!document.querySelector(`#start > .screen.on[data-s="${s}"]`), s)) await menu(v, `screen ${s}`, state, `#start > .screen.on[data-s="${s}"]`, null, null, null, false); }
           await p.evaluate(() => window.__menuShow('title')); await sleep(700);
           for (const t of ['game', 'sound', 'about', 'dev']) await menu(v, `settings ${t}`, 'settings', '#settings',
-            t === 'game' ? "document.getElementById('cog').click()" : `document.querySelector('#settings .set-tab[data-tab="${t}"]').click()`, t === 'dev' ? "document.getElementById('set-close').click()" : null,
+            t === 'game' ? "document.getElementById('cog').click()" : `document.querySelector('#settings [data-tab="${t}"]').click()`, t === 'dev' ? "document.getElementById('set-close').click()" : null,
             t === 'sound' ? () => document.querySelector('#set-mix .mixui') : null);
           await menu(v, 'leaderboards', 'leaderboards', '#lb-modal', "document.getElementById('lb-open').click()", "(document.querySelector('#lb-modal .close') || {}).click && document.querySelector('#lb-modal .close').click()", () => document.getElementById('lb-modal'));
           const fr = await p.evaluate(() => { const f = document.getElementById('fr-open'); if (!f || !f.checkVisibility()) return false; f.click(); return true; });

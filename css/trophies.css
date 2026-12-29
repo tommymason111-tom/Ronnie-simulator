@@ -51,15 +51,12 @@
 .gc-nu s { grid-column: 1 / -1; display: block; height: 5px; margin: 1px 0 3px; border-radius: 3px; background: rgba(255,255,255,.12); overflow: hidden; text-decoration: none; } .gc-nu u { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #d99a2b, #f0b440 70%, #ffd27a); transform: scaleX(0); transform-origin: 0 50%; transition: transform .3s cubic-bezier(.2,.8,.2,1); }
 .gc.wd.all .gc-top { flex-direction: row; align-items: center; gap: 14px; } .gc.wd.all .gc-pk { flex: 0 1 430px; min-height: 74px; } .gc.wd .gc-ss { flex: 1 1 0; }
 
-/* ---- the trophies */
-#lob .tr-top { padding: 11px 14px 12px; } #lob .tr-top h2 { font-size: 20px; margin-bottom: 7px; } #lob .tr-top > .pb { height: 10px; }
-.tr-n { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 10px; } .tr-n span { display: grid; justify-items: center; gap: 2px; font: 700 13px/1 var(--tx); color: var(--soft); letter-spacing: -.02em; } .tr-n b { font: 400 16px/1.1 var(--hd); color: var(--cream); }
-.tr-n i { width: 17px; height: 17px; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--ink); } .tr-n .b i { background: linear-gradient(135deg, #ffd9b0, #d98a4e 45%, #7c3d17); } .tr-n .s i { background: linear-gradient(135deg, #fff, #b8c2d2 45%, #6b7488); } .tr-n .g i { background: linear-gradient(135deg, #fff3c0, #f3b947 45%, #a8661a); } .tr-n .p i { background: linear-gradient(135deg, #fff, #bfe6fa 45%, #6f8fd0); }
-#lob .tr-h { display: flex; align-items: baseline; gap: 8px; font-size: 16px; margin: 6px 2px -3px; } .tr-h em { margin-left: auto; font: 700 14px/1 var(--tx); color: #ffd980; }
-.tr-g { display: grid; grid-template-columns: 1fr; gap: 8px; } #lob.wide .tr-g { grid-template-columns: 1fr 1fr; } #lob.tab .tr-g { grid-template-columns: 1fr 1fr; }
-.tr-c { position: relative; display: flex; align-items: center; gap: 11px; min-height: 80px; padding: 8px 12px 8px 9px; border-radius: 13px; border: 1.5px solid rgba(160,182,255,.28); background: rgba(11,18,64,.72); box-shadow: 0 0 0 1px rgba(6,8,32,.55); }
-.tr-c.got { border-color: rgba(255,214,130,.8); background: linear-gradient(100deg, #2b40a4, #17246e); } .tr-c.got.p { background: linear-gradient(100deg, #4a7fc4, #2a3f9c); }
-.tr-c canvas { width: 66px; height: 66px; flex: none; } .tr-c > span { flex: 1; min-width: 0; } .tr-c b { display: block; font: 400 14.5px/1.15 var(--hd); color: var(--cream); text-shadow: 0 1.5px 0 rgba(6,8,32,.7); } .tr-c small { display: block; margin-top: 2px; font: 500 14px/1.2 var(--tx); color: var(--soft); }
-.tr-c q { display: block; margin-top: 2px; font: 400 16px/1.12 var(--ch); color: #ffe3a8; quotes: none; } .tr-p { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 9px; margin-top: 6px; } .tr-p em { font: 700 13px/1 var(--tx); color: #ffd980; }
-#lob .tr-c .new { position: absolute; right: 7px; top: -6px; }
+/* ---- the trophies (the owner's pick, 2026-12-29): how many along the top, then a row each (css/lobby.css .rr): its picture, what it's for, how far along, and the number. Gold when it's got */
+#lob .tr-top { padding: 14px 15px 13px; border-radius: 18px; } #lob .tr-top h2 { font-size: 22px; margin-bottom: 9px; } #lob .tr-top > .pb { height: 9px; }
+.tr-n { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 11px; } .tr-n span { display: grid; justify-items: center; gap: 4px; font: 700 13px/1 var(--tx); color: var(--cream); letter-spacing: -.02em; } .tr-n b { font: 400 16px/1 var(--hd); color: var(--cream); }
+.tr-n i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--ink); } .tr-n .b i { background: radial-gradient(circle at 35% 30%, #fff, #c9783c 45%, #c9783c); } .tr-n .s i { background: radial-gradient(circle at 35% 30%, #fff, #cfd6e4 45%, #cfd6e4); } .tr-n .g i { background: radial-gradient(circle at 35% 30%, #fff, #ffd166 45%, #ffd166); } .tr-n .p i { background: radial-gradient(circle at 35% 30%, #fff, #9fe3ff 45%, #9fe3ff); }
+.tr-g { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; } #lob.wide .tr-g { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#lob .tr-c { position: relative; min-height: 80px; padding: 8px 13px 9px 9px; gap: 10px; } #lob .tr-c canvas { width: 58px; height: 58px; flex: none; } #lob .tr-c .pb { margin-top: 7px; background: rgba(6,10,40,.8); box-shadow: none; } #lob .tr-c .pb u { background: linear-gradient(90deg, #f0b440, #ffe09a); }
+#lob .tr-c q { display: block; margin-top: 2px; font: 400 16px/1.1 var(--ch); color: #ffe3a8; quotes: none; } #lob .tr-c em { min-width: 46px; text-align: right; font-size: 14px; }
+#lob .tr-c .new { position: absolute; right: 9px; top: 7px; }
 #lob .cp .bdg { margin-left: 1px; } #lob .cp .bdg[hidden] { display: none; }

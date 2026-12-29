@@ -488,7 +488,7 @@ document.addEventListener('click', async (e) => { const b = e.target.closest && 
 function settingsBtn() {
   const slot = document.getElementById('set-you'); if (!slot || document.getElementById('set-friends')) return;
   const b = document.createElement('button'); b.id = 'set-friends'; b.type = 'button';
-  if (slot) { b.className = 'set-row'; b.innerHTML = '<span class="set-lab" data-ic="multi"><b>Username, picture &amp; backup</b><small>Your name and face for your friends, and a backup of your account</small></span><i class="set-go" aria-hidden="true"></i>'; }      // (Settings' YOU card, 2.31.360)
+  if (slot) { b.className = 'set-row set-go'; b.innerHTML = '<span class="set-lab" data-ic="multi"><b>Username, picture and backup</b><small>Your name, your face, your account</small></span><i class="set-ch" aria-hidden="true"></i>'; }      // (a row of Settings' list)
   else { b.className = 'midbtn'; b.dataset.ic = 'multi'; b.textContent = 'USERNAME, PICTURE & BACKUP'; }
   b.addEventListener('click', () => { const x = document.getElementById('set-close'); if (x) x.click(); open('profile'); }); slot.append(b);
 }

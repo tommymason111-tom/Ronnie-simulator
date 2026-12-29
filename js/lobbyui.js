@@ -35,7 +35,7 @@
 
   const MOD = {};      // (the pages with files of their own, js/camopage.js and js/trophypage.js, once they're here)
   // S: what's showing. pg the page, ov the pop-up, dance the emotes tray's open
-  const S = { pg: '', ov: null, dance: false, who: C.char(), emo: false, spun: false, sure: '', flt: 'all', pick: null, want: null, tab: 'eatoff', join: '', w: 390, h: 844, z: 1, wide: false, low: false, on: false, iris: false, nw: false, plc: '', swap: 0, cut: 0, seen: new Set(), chatN: 0, draft: '' };
+  const S = { pg: '', ov: null, dance: false, who: C.char(), emo: false, spun: false, sure: '', flt: 'all', pick: null, want: null, tab: 'eatoff', trail: [], per: null, pgm: '', join: '', w: 390, h: 844, z: 1, wide: false, low: false, on: false, iris: false, nw: false, plc: '', swap: 0, cut: 0, seen: new Set(), chatN: 0, draft: '' };
   const whole = (h) => h.replace(/<img (?![^>]*decoding)/g, '<img decoding="sync" ');      // (a page's pictures are unpacked with it, never a frame after)
   const lob = document.createElement('div'); lob.id = 'lob'; lob.hidden = true;
   lob.innerHTML = '<div id="lob-pg"></div><div id="lob-ov"></div>'; document.body.appendChild(lob);
@@ -107,7 +107,8 @@
   const hd = (t, x = '') => `<div class="hd">${rb('back', 'back', 'Back')}<h1>${t}</h1><span class="sp"></span>${x}</div>`;
   const seg = (a, o, v) => `<div class="seg">${o.map(([k, l]) => `<button type="button" data-a="${a}:${k}" class="cp ${k === v ? 'on' : ''}" aria-pressed="${k === v}">${l}</button>`).join('')}</div>`;
   const unreadChat = () => (S.pg === 'room' ? 0 : Math.max(0, C.roomChat.filter(c => !c.sys).length - S.chatN));
-  const nav = () => `<nav class="nav" aria-label="Pages">${[['home', 'house', 'HOME'], ['games', 'dice', 'GAMES'], ['squad', 'people', 'SQUAD'], ['room', 'chat', 'MATES'], ['scores', 'trophy', 'SCORES']].map(([p, i, t]) => `<button type="button" data-a="tab:${p}" class="${S.pg === p ? 'on' : ''}" ${S.pg === p ? 'aria-current="page"' : ''}>${ic(i)}${t}${p === 'room' ? badge(unreadChat(), 'lob-un') : p === 'scores' || p === 'squad' ? badge(fresh(p === 'squad')) : ''}</button>`).join('')}</nav>`;
+  const UNDER = { board: 'scores', person: 'scores', trophies: 'scores' }, here = () => UNDER[S.pg] || S.pg;      // (js/lobbypages.js: whose button's lit)
+  const nav = () => `<nav class="nav" aria-label="Pages">${[['home', 'house', 'HOME'], ['games', 'dice', 'GAMES'], ['squad', 'people', 'SQUAD'], ['room', 'chat', 'MATES'], ['scores', 'trophy', 'SCORES']].map(([p, i, t]) => `<button type="button" data-a="tab:${p}" class="${here() === p ? 'on' : ''}" ${here() === p ? 'aria-current="page"' : ''}>${ic(i)}${t}${p === 'room' ? badge(unreadChat(), 'lob-un') : p === 'scores' || p === 'squad' ? badge(fresh(p === 'squad')) : ''}</button>`).join('')}</nav>`;
   const wall = (t, b, x, foot) => `<div class="pg wall p-${S.pg}">${hd(t, x)}${b}${foot || ''}${nav()}</div>`;
   const moves = (s, a) => s.e.map((e, i) => `<button type="button" data-a="${a}:${i}"><i style="background-image:url(${u('t_' + s.id)});background-position:${i / 3 * 100}% 0"></i><span>${e}</span></button>`).join('');
   // (trophies, or camos, got since that page was last looked at: js/progress.js news)
@@ -166,11 +167,8 @@
       <div class="tray" style="${S.wide ? `width:${tw}px` : `height:${foot}px`}">${S.emo ? `<div class="mv" style="height:${S.wide ? Math.min(460, t * 5 + 28) : tray}px">${moves(s, 'act')}</div>` : `<div class="heads" style="grid-auto-rows:${t}px;grid-template-columns:repeat(${COLS()},1fr)">${heads('who', S.who)}</div>`}${S.wide ? '' : S.emo ? `<div class="two emb">${sqb}${btn}</div>` : btn}</div></div>`;
     },
     room() {
-      const P = all(), st = statusText(), ph = `<div class="card pubs"><img src="${u('set_bar')}" alt=""><div class="fcz">${P.slice(0, 5).map(p => porOf(p)).join('')}</div></div>`;
-      if (!inRoom()) return wall('MATES', `<div class="sc fill">${ph}${st ? `<div class="sla stt" role="status">${esc(st)}${$('#devmp-retry') ? '<button type="button" class="cp on" data-a="retry">TRY AGAIN</button>' : ''}</div>` : ''}
-        <div class="pan pad"><h2>HAVE YOUR MATES ROUND</h2><p>Open a lobby and send them the code. Up to 20 of you, on any phone or computer.</p><button type="button" class="go" data-a="host">OPEN A LOBBY</button></div>
-        <div class="sla code"><label for="lob-code" class="vh">Your mate's room code</label><input type="text" id="lob-code" value="${esc(S.join)}" maxlength="4" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Room code"><button type="button" class="cp on" data-a="join">GET IN</button></div>
-        <div class="pan">${rejoin() ? `<button type="button" class="row" data-a="rejoin"><span class="por">${ic('back')}</span><span><b>Back into room ${esc(rejoin())}</b><small>You were in there a minute ago</small></span>${ic('right')}</button>` : ''}${friendsRow()}</div></div>`, friendsBtn());
+      if (!inRoom()) return P2.mates();
+      const P = all(), st = statusText();
       return wall('MATES', `<div class="sc fill rmc">${st ? `<div class="sla stt" role="status">${esc(st)}</div>` : ''}<div class="rtop"><div class="sla code"><span>Room code<b>${esc(mp.net.code || '')}</b></span><button type="button" class="cp on" data-a="share">SHARE</button></div>
         <button type="button" class="card hctl" data-a="ov:lobby">${ic(boss() ? 'crown' : 'people')}<b>${boss() ? 'HOST CONTROLS' : 'WHO IS HERE'}</b><small>${P.length} of ${C.max()} in</small></button></div>
         <div class="sla chat" id="lob-chat" aria-live="polite">${chatHTML()}</div>
@@ -179,47 +177,12 @@
     },
     camo: () => `<div class="pg wall p-camo">${hd('GUN CAMOS')}<div id="lob-camo"></div></div>`,      // (js/camopage.js)
     cars: () => `<div class="pg wall p-cars">${hd('ROCKET LEAGUE')}<div id="lob-cars"></div></div>`,      // (js/salad/locker.js)
-    scores() {
-      const T = [['trophies', `${ic('trophy')}TROPHIES${fresh(0) ? `<i class="bdg">${fresh(0)}</i>` : ''}`], ['eatoff', 'EAT-OFF'], ['sweep', 'SWEEP'], ['runpub1', 'QUIET NIGHT'], ['runpub', 'FRIDAY NIGHT'], ['runpub3', 'CUP FINAL'], ['ranked', 'RANKED'], ['salad', 'ROCKET LEAGUE'], ['fives', '5-A-SIDE']];
-      return wall('SCORES', `<div class="chips sl">${T.map(([k, t]) => `<button type="button" class="cp ${S.tab === k ? 'on' : ''}" aria-pressed="${S.tab === k}" data-a="board:${k}">${t}</button>`).join('')}</div><div class="sc fill" id="lob-lb">${boardHTML()}</div>`);
-    },
-    pro() {
-      const s = SO[C.char()], n = myName(), row = (i, a, t, d) => `<button type="button" class="row" data-a="${a}"><span class="por">${ic(i)}</span><span><b>${t}</b><small>${d}</small></span>${ic('right')}</button>`;
-      return wall('PROFILE', `<div class="sc fill"><div class="card pro"><img class="stg" src="${u('stage')}" alt=""><img class="bod" src="${u('s_' + s.id)}" alt="${s.n}"><div><h2 style="font-size:${n.length > 13 ? 15 : n.length > 10 ? 18 : n.length > 8 ? 21 : 25}px">${esc(n)}</h2><p>Playing as ${s.n}</p><button type="button" class="cp on" data-a="ov:chr">CHANGE CHARACTER</button></div></div>
-      <div class="st" id="lob-st" aria-live="polite">${statsHTML()}</div>
-      <div class="pan">${row('trophy', 'pstats', 'All my numbers', 'Every game, and where you come')}${row('person', 'friends:profile', 'Picture, friends and backup', 'Your face, your mates, your account')}${row('book', 'how', 'How to play', 'The controls and every game')}${inRoom() ? '' : row('burger', 'title', 'Opening screen', 'Go back and feed Ronnie')}</div></div>`, rb('gear', 'settings', 'Settings'));
-    },
   };
   const statusText = () => { const t = document.createElement('div'); t.innerHTML = C.status(); const b = t.querySelector('button'); if (b) b.remove(); return C.plain(t.textContent); };
   // (what the quick chats say: the owner's words, 2026-12-24)
   const QUICK = ['ready?', 'one sec, eating', 'GOOD GAME', 'WHAT A SAVE', 'RONNIE IS FAT'];
   const friendsBtn = () => { const f = F(), n = f ? f.state.inq.length : 0; return f ? `<button type="button" class="cp frb" data-a="friends:friends">${ic('friends')}FRIENDS${n ? `<i class="bdg">${n}</i>` : ''}</button>` : ''; };
-  const friendsRow = () => { const f = F(), on = f && f.state.avail === true, k = on ? f.state.friends.filter(x => x.on).length : 0; return f ? `<button type="button" class="row" data-a="friends:friends"><span class="por">${ic('friends')}</span><span><b>Friends</b><small>${on ? (k ? `${k} online now` : f.state.friends.length ? 'Nobody online just now' : 'Add your mates by username') : "Can't reach them just now"}</small></span>${f.state.inq.length ? `<i class="bdg">${f.state.inq.length}</i>` : ''}${ic('right')}</button>` : ''; };
   const chatHTML = () => C.roomChat.slice(-30).map(c => (c.sys ? `<div class="sys">${esc(c.s)}</div>` : `<div><b>${esc(c.who)}:</b> ${esc(c.s)}</div>`)).join('') || '<div class="sys">Nobody has said anything yet.</div>';
-
-  // ---- the boards and your numbers, kept for a minute
-  const UNIT = { eatoff: (s) => num(s) + ' pts', sweep: (s) => num(s) + ' kcal', runpub1: (s) => '£' + num(s), runpub: (s) => '£' + num(s), runpub3: (s) => '£' + num(s), ranked: (s) => num(s) + ' rating' };
-  // (ROCKET LEAGUE and 5-A-SIDE: PLAYER STATS' boards, each username's numbers; a row of chips says which. js/leaderboard.js ST_GROUPS has the same)
-  const SBD = { salad: [['sb_gl', 'GOALS', 'goals'], ['sb_w', 'WINS', 'wins'], ['sb_sv', 'SAVES', 'saves'], ['sb_dm', 'WRITE-OFFS', 'written off'], ['sb_b', 'BEST MATCH', 'points']], fives: [['fv_gl', 'GOALS', 'goals'], ['fv_w', 'WINS', 'wins'], ['fv_mg', 'NUTMEGS', 'megs']] }, sbd = { salad: 'sb_gl', fives: 'fv_gl' };
-  const boards = {}; let stats = null;
-  const lbMod = () => import('./leaderboard.js');
-  const asked = (L, b) => (/_/.test(b) ? L.getStatBoard(b).then(d => (d && d.ok ? { n: d.n, me: d.me && { rank: d.me.rank, s: d.me.v }, top: d.top.map(r => ({ rank: r.rank, n: r.u, s: r.v, me: r.me })) } : { own: L.ownNums(S.tab) })) : L.getBoard(b));
-  function getBoard(b) { if (b === 'trophies') return; b = sbd[b] || b; const q = boards[b]; if (q && (q.busy || Date.now() - q.t < 60000 && q.d)) return; boards[b] = { busy: true, t: Date.now(), d: q && q.d }; lbMod().then(L => asked(L, b)).catch(() => null).then(d => { boards[b] = { t: Date.now(), d: d && Array.isArray(d.top) ? d : null, own: d && d.own }; if (S.pg === 'scores' && (sbd[S.tab] || S.tab) === b) { const e = $('#lob-lb'); if (e) e.innerHTML = boardHTML(); } }); }
-  const boardHTML = () => (sbd[S.tab] ? `<div class="chips sl sb2">${SBD[S.tab].map(([k, t]) => `<button type="button" class="cp ${sbd[S.tab] === k ? 'on' : ''}" aria-pressed="${sbd[S.tab] === k}" data-a="sbd:${k}">${t}</button>`).join('')}</div>` : '') + boardIn();
-  function boardIn() {
-    if (S.tab === 'trophies') return '';      // (js/trophypage.js)
-    const st = SBD[S.tab] && SBD[S.tab].find(x => x[0] === sbd[S.tab]), q = boards[st ? st[0] : S.tab]; if (!q || q.busy && !q.d) return '<div class="sla msg">Chalking up the scores…</div>';
-    if (!q.d && q.own) return `<div class="sla msg">This board isn't up yet, or there's no internet. Yours are kept on this phone till it is.</div><div class="sla">${q.own.map(([t, v]) => `<div class="lrow"><span></span><span>${t}</span><span>${num(v)}</span></div>`).join('')}</div>`;
-    if (!q.d) return `<div class="sla msg">Can't reach the scoreboard. Check your internet.<button type="button" class="cp on" data-a="board:${S.tab}">TRY AGAIN</button></div>`;
-    const R = q.d.top, f = st ? (s) => `${num(s)} ${st[2]}` : UNIT[S.tab], cup = (i) => `<div class="cup c${i}">${R[i] ? `<b>${esc(R[i].n)}</b><em>${f(R[i].s)}</em>` : '<b>Nobody yet</b>'}<img src="${u('cup' + (i + 1))}" alt=""></div>`, my = q.d.me;
-    return `<div class="cups">${[1, 0, 2].map(cup).join('')}</div>${R.length > 3 ? `<div class="sla">${R.slice(3).map(r => `<div class="lrow ${r.me ? 'me2' : ''}"><span>${r.rank}</span><span>${esc(r.n)}${r.me ? ' (you)' : ''}</span><span>${f(r.s)}</span></div>`).join('')}</div>` : ''}<p class="note">${my ? `You're number ${num(my.rank)} of ${num(q.d.n)}, with ${f(my.s)}.` : 'Play it to get on the board.'}</p><button type="button" class="ol" data-a="pstats">PLAYER STATS</button>`;
-  }
-  function getStats() { if (stats && (stats.busy || Date.now() - stats.t < 60000 && stats.d)) return; stats = { busy: true, t: Date.now(), d: stats && stats.d }; lbMod().then(L => L.getStats()).catch(() => null).then(d => { stats = { t: Date.now(), d: d && d.ok ? d.m || {} : null }; const e = S.pg === 'pro' && $('#lob-st'); if (e) e.innerHTML = statsHTML(); }); }
-  function statsHTML() {
-    const m = stats && stats.d; if (!m) return `<p class="note wd">${stats && !stats.busy ? "Can't get your numbers just now." : 'Counting up your numbers…'}</p>`;
-    const sum = (k) => Object.values(m).reduce((a, g) => a + (+(g && g[k]) || 0), 0), n = (g, k) => +((m[g] || {})[k]) || 0;
-    return [['gamepad', 'Games played', sum('g')], ['trophy', 'Wins', sum('w') + n('imposter', 'cw') + n('imposter', 'iw')], ['ghost', 'Props found', n('prophunt', 'f')], ['medal', 'Best eat-off', n('eatoff', 'b')]].map(([i, a, b]) => `<div class="pan">${ic(i)}<span><b>${num(b)}</b>${a}</span></div>`).join('');
-  }
 
   // ---------------------------------------------------------------- the pop-ups
   const pop = (cls, label, body) => `<div class="ov" data-a="close"><div class="card gm ${cls}" role="dialog" aria-modal="true" aria-label="${label}" data-a="none">${body}</div></div>`, gh = (t, x = '') => `<div class="gh2"><h2>${t}</h2>${x}${rb('cross', 'close', 'Close')}</div>`;
@@ -275,6 +238,10 @@
     closed() { const b = closed(), m = b && b.querySelector('.lc-more'); const t = m ? m.innerHTML.split(/<br><button/)[0] : ''; return pop('tall', 'The game closed last time', `${gh('LAST TIME')}<div class="lst clsd">${t}<p class="note l">Tell whoever is fixing the game what it says here.</p></div><div class="two"><button type="button" class="ol" data-a="close">KEEP IT</button><button type="button" class="go" data-a="clearclosed">CLEAR</button></div>`); },
   };
 
+  // MATES, SCORES, TROPHIES and YOUR PROFILE (js/lobbypages.js)
+  const P2 = window.LobbyPages({ S, C, $, esc, u, face, ic, hd, wall, hl, brk, SO, known, F, mp, picOf, rejoin, statusText, lastOn, gmNow, toast, pop, gh, LS, MOD, badge, rb, pgs, whole, inRoom, myName, fresh, go, draw, drawOv, open: (t) => open(t), shut: () => shut(), back: () => ACT.back(), trophyMod: () => trophyMod(), easy: (k, f) => (e) => easy(k, f)(e) });
+  Object.assign(X, P2.X); Object.assign(OV, P2.OV);
+
   // ---------------------------------------------------------------- drawing. The page sits in one box and the pop-ups in
   // another, so opening a pop-up never disturbs the page behind it
   let turn = 0; const roll0 = '.sc, .lst, .mdb, .gm';
@@ -299,9 +266,9 @@
     const pg = $('.pg', pgs); if (anim && !calm) pg.classList.add(S.iris ? 'iris' : 'in'); S.iris = S.nw = false; drawOv();
     { const a = st && $('.sc', pgs), b = cl && $('.chips.sl', pgs); if (a) a.scrollTop = st; if (b) b.scrollLeft = cl; }      // (a page that brings its own in after this, the guns', has none yet: turning the phone round with a gun open left it empty)
     const ch = $('#lob-chat'); if (ch) ch.scrollTop = ch.scrollHeight;
-    { const e = S.pg === 'camo' ? $('#lob-camo') : S.pg === 'scores' && S.tab === 'trophies' ? $('#lob-lb') : null; if (e) { const sorry = () => { e.innerHTML = `<div class="sla msg">Couldn't get that. Check your internet.</div>`; }, show = (M) => M.show(e, { ic, face, people: SO, wide: S.wide, z: S.z, stage: lend3 }).catch(sorry), M = MOD[S.pg === 'camo' ? 'camo' : 'trophies']; if (M) show(M); else (S.pg === 'camo' ? camoMod() : trophyMod()).then(show, sorry); } }      // (here already: up with the page, in its first picture)
+    { const e = S.pg === 'camo' ? $('#lob-camo') : S.pg === 'trophies' ? $('#lob-lb') : null; if (e) { const sorry = () => { e.innerHTML = `<div class="sla msg">Couldn't get that. Check your internet.</div>`; }, show = (M) => M.show(e, { ic, face, people: SO, wide: S.wide, z: S.z, stage: lend3 }).catch(sorry), M = MOD[S.pg === 'camo' ? 'camo' : 'trophies']; if (M) show(M); else (S.pg === 'camo' ? camoMod() : trophyMod()).then(show, sorry); } }      // (here already: up with the page, in its first picture)
     if (S.pg === 'cars') { const e = $('#lob-cars'), up = (M) => M.show(e, { who: S.who, wide: S.wide, z: S.z, stage: lend3 }); if (MOD.cars) up(MOD.cars); else carsMod().then(up).catch(() => { e.innerHTML = `<div class="sla msg">Couldn't get that. Check your internet.</div>`; }); }
-    if (S.pg !== 'home') untown(); if (S.pg === 'home') { sync(!part); roll(); } else { hushAll(); spots = null; seatToast(); stage3(); } if (S.pg === 'scores') getBoard(S.tab); if (S.pg === 'pro') getStats();
+    if (S.pg !== 'home') untown(); if (S.pg === 'home') { sync(!part); roll(); } else { hushAll(); spots = null; seatToast(); stage3(); } P2.after(S.pg);
   }
   // a notice ('Ben is in'). In the lobby it goes where there's room for it (js/lobbyfit.js): never over the game's name, a face, a
   // name, a button or a speech bubble, and off everybody altogether if it can be
@@ -577,7 +544,7 @@
   // ---------------------------------------------------------------- getting about. base(): the old screen the lobby sits on
   const base = () => (mp.net && mp.net.connected ? 'room' : 'players');
   let own = null;
-  function go(pg) { const s = C.screen(); S.ov = null; S.dance = S.emo = false; S.sure = ''; if (pg === 'squad') S.who = C.char(); S.pg = pg; if (s !== base() && s !== 'players' && s !== 'room' && s !== 'ready') { own = pg; C.show(base(), -1); own = null; } draw(1); }
+  function go(pg) { const s = C.screen(); S.ov = null; S.trail = []; S.dance = S.emo = false; S.sure = ''; if (pg === 'squad') S.who = C.char(); S.pg = pg; if (s !== base() && s !== 'players' && s !== 'room' && s !== 'ready') { own = pg; C.show(base(), -1); own = null; } draw(1); }
   const open = (t) => { S.sure = ''; S.ov = { t, nw: 1 }; drawOv(); }, shut = () => { S.ov = null; S.sure = ''; drawOv(); };
   const redraw = () => { const o = S.ov; draw(); if (o) { S.ov = o; } };
   const PAGE = { players: 'home', ready: 'home', room: 'home', place: 'games', mode: 'games', squad: 'squad', mp: 'room', mpchar: 'home' };
@@ -640,11 +607,13 @@
   const need = async (f) => { const t = await f(); toast(t === 'sent' ? 'Invite sent' : t && !/^https?:/.test(t) ? t : t || ''); };
   const click = (s) => { const b = $(s); if (b) b.click(); };
   const ACT = {
-    none() {}, back() { const one = S.pg === 'camo' && $('#lob-camo .gc:not(.all)'); if (one) { one.dispatchEvent(new Event('gcback')); return; } if (S.pg === 'cars') { const w = S.who; go('squad'); if (S.who !== w) { S.who = w; draw(); } return; } go(S.pg === 'camo' ? 'squad' : 'home'); }, tab(p) { if (p !== S.pg || S.ov) go(p); }, go(p) { go(p); }, close() { if (C.screen() === 'mpchar') { mp.pendingJoin = null; go('home'); return; } shut(); },
-    ov(t) { if (t === 'invite') { if (mp.locked) { toast('Unlock the lobby first'); return; } open(t); if (!inRoom()) ACT.host(); return; } open(t); },
-    title() { C.show('title', -1); }, settings() { click('#cog'); }, how() { C.show('how'); }, bell(e) { if (F()) F().bell(e); }, friends(v) { if (S.ov) shut(); if (F()) F().open(v); }, pstats() { lbMod().then(L => L.openStats()).catch(() => toast("Can't open that just now")); },
+    none() {}, back() { const one = S.pg === 'camo' && $('#lob-camo .gc:not(.all)'); if (one) { one.dispatchEvent(new Event('gcback')); return; } if (S.pg === 'cars') { const w = S.who; go('squad'); if (S.who !== w) { S.who = w; draw(); } return; }
+      const L = S.trail, b = L.pop(); if (b) { Object.assign(S, { tab: b.tab, per: b.per, pgm: b.pgm }); go(b.pg); S.trail = L; const s = $('.sc', pgs); if (s) s.scrollTop = b.y; return; }      // (js/lobbypages.js: back to the page before, where it was left)
+      go(S.pg === 'camo' ? 'squad' : UNDER[S.pg] || 'home'); }, tab(p) { if (p !== S.pg || S.ov) go(p); }, go(p) { go(p); }, close() { if (C.screen() === 'mpchar') { mp.pendingJoin = null; go('home'); return; } shut(); },
+    ov(t) { if (t === 'code') { open(t); const i = $('#lob-code'); if (i) i.focus(); return; } if (t === 'invite') { if (mp.locked) { toast('Unlock the lobby first'); return; } open(t); if (!inRoom()) ACT.host(); return; } open(t); },
+    title() { C.show('title', -1); }, settings() { click('#cog'); }, how() { C.show('how'); }, bell(e) { if (F()) F().bell(e); }, friends(v) { if (S.ov) shut(); if (F()) F().open(v); },
     host() { click('#mp-host2'); }, retry() { click('#devmp-retry'); }, rejoin() { click('#rejoin-btn'); }, clearclosed() { click('#last-close .lc-clear'); shut(); redraw(); },
-    join() { const c = S.join.trim(); if (!/^[A-Z0-9]{4}$/.test(c)) { toast('Type the 4-letter code your mate gave you.'); return; } const i = $('#lob-code'); if (i) i.blur(); C.join(c); }, joinroom() { click('#char-next'); },
+    join() { const c = S.join.trim(); if (!/^[A-Z0-9]{4}$/.test(c)) { toast('Type the 4-letter code your mate gave you.'); return; } const i = $('#lob-code'); if (i) i.blur(); if (S.ov && S.ov.t === 'code') shut(); C.join(c); }, joinroom() { click('#char-next'); },
     leave() { shut(); click('#room-leave'); go('home'); toast('You left the lobby'); },
     share() { need(C.share); }, copy() { need(C.copy); },
     lock() { C.setOpt('lock', !mp.locked); toast(mp.locked ? 'Lobby locked' : 'Lobby open'); }, setopt(k, v) { C.setOpt(k, v); drawOv(); },
@@ -671,13 +640,14 @@
     poke(id, el, ev) { if (id === 'me') { open('chr'); return; } knock(el, ev, id); }, who(id) { if (id !== S.who) { S.who = id; if (T3) T3.stop('lock'); $('.pg', pgs).classList.remove('busy'); draw(); } whirl(); }, emo() { S.emo = !S.emo; if (!S.emo && T3) T3.stop('lock'); draw(); }, act(i, el) { jig('lock', +i, el); }, speak() { say(SO[S.who].l); },
     pal(id) { C.setChar(id); draw(); toast("You're " + SO[id].n); }, chr(id) { C.setChar(id); drawOv(); if (S.pg === 'home' || S.pg === 'pro') under(); },
     dance() { S.dance = !S.dance; if (!S.dance && T3) T3.stop('me'); draw(); }, jig(i, el) { jig('me', +i, el); if (net()) mp.net.send({ t: 'jig', k: +i }); },
-    chat(t) { C.chat(t); }, send() { const i = $('#lob-say'); if (!i || !i.value.trim()) return; C.chat(i.value); S.draft = i.value = ''; }, board(b) { S.tab = b; draw(); }, sbd(b) { sbd[S.tab] = b; const e = $('#lob-lb'); if (e) e.innerHTML = boardHTML(); getBoard(S.tab); },
+    chat(t) { C.chat(t); }, send() { const i = $('#lob-say'); if (!i || !i.value.trim()) return; C.chat(i.value); S.draft = i.value = ''; },
   };
+  Object.assign(ACT, P2.ACT);
   const under = () => { const o = S.ov; S.ov = null; draw(); S.ov = o; if (o) drawOv(); };      // (the page behind a pop-up, drawn again)
   lob.addEventListener('click', (ev) => { const e = ev.target.closest('[data-a]'); if (!e || !lob.contains(e)) return; const [a, ...r] = e.dataset.a.split(':'); if (e.tagName === 'BUTTON' && !/^(poke|chat|jig|act)$/.test(a)) C.blip(520, 0.04); if (ACT[a]) ACT[a](...r, e, ev); });
   lob.addEventListener('input', (ev) => { const t = ev.target; if (t.id === 'lob-code') { t.value = t.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); S.join = t.value; } if (t.id === 'lob-say') S.draft = t.value; });
   lob.addEventListener('keydown', (ev) => { const e = ev.target.closest('.spin'); if (e && /^Arrow(Left|Right)$/.test(ev.key)) { if (T3) T3.turn('lock', T3.yaw('lock') + (ev.key === 'ArrowRight' ? 0.4 : -0.4)); ev.preventDefault(); } if (e && ev.key === 'Enter') say(SO[e.dataset.spin].l); if (ev.key === 'Enter' && ev.target.id === 'lob-code') ACT.join(); if (ev.key === 'Enter' && ev.target.id === 'lob-say') ACT.send(); });
-  document.addEventListener('keydown', (ev) => { if (ev.key !== 'Escape' || !S.on || $('body > .frm, #lb-modal') || !($('#settings') || { hidden: true }).hidden) return; if (town) untown(1); else if (S.ov) ACT.close(); else if (S.pg !== 'home') go('home'); });
+  document.addEventListener('keydown', (ev) => { if (ev.key !== 'Escape' || !S.on || $('body > .frm, #lb-modal') || !($('#settings') || { hidden: true }).hidden) return; if (town) untown(1); else if (S.ov) ACT.close(); else if (S.trail.length) ACT.back(); else if (S.pg !== 'home') go('home'); });
 
   // ---------------------------------------------------------------- THE TITLE: PLAY asks your name on a pub sign if you
   // haven't got one, then you go in through his mouth (a real tap only: pressed by a script, it's straight in)
@@ -748,6 +718,6 @@
     stage: () => stage3(),
     fetchPages, get held() { return HELD.size; }, away() { S.away = true; drop3(); letGo(); },      // (a game's loading: menu.js go)
     // the phone's BACK: true if there was something here to shut or go back from
-    back() { const st = $('#settings'); if (st && !st.hidden) { click('#set-close'); return true; } const lb = $('#lb-modal .close'); if (lb) { lb.click(); return true; } if (!S.on) return false; if (S.ov) { ACT.close(); return true; } if (S.pg !== 'home') { ACT.back(); return true; } return false; },
+    back() { const st = $('#settings'); if (st && !st.hidden) { window.__setBack(); return true; } const lb = $('#lb-modal .close'); if (lb) { lb.click(); return true; } if (!S.on) return false; if (S.ov) { ACT.close(); return true; } if (S.pg !== 'home') { ACT.back(); return true; } return false; },
   };
 })();

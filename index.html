@@ -1743,25 +1743,10 @@
     /* the attacker arrow (main.js): under the middle of the screen, pointing at whoever's attacking you */
     #atk-arrow { position: fixed; left: 50%; top: 64%; width: 58px; height: 58px; margin: -29px 0 0 -29px; z-index: 6; pointer-events: none; display: none; }
     #atk-arrow.on { display: block; } #atk-arrow svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.5)); }
-    /* ===================================================================== SETTINGS (the title's cog; 2.31.360, the owner: "centred,
-       organised and professional"): one card in the menus' look. A heading with its X, four tabs (GAME, SOUND, ABOUT, DEV), the
-       page under them (only it scrolls, so the tabs and DONE never move) and DONE, the one brass button. A page is cards of rows:
-       a setting's name and what it does on the left, its control on the right (a switch, chips for one of a few, sliders). Only
-       real settings, each kept on this device. The box is one size on every tab (it doesn't jump as you switch). A phone on its
-       side: the tabs and DONE down the left, the page on the right */
+    /* ===================================================================== SETTINGS (the title's cog; the owner's pick, 2026-12-29: one
+       list, each with its value or switch). One card: a heading with its X, the list or what's been opened off it (only that scrolls),
+       and DONE. Every setting's kept on this device. How the card and its rows look: css/ingame.css, with the paused game's SETTINGS */
     html body #settings { background: rgba(2,4,20,0.6); box-sizing: border-box; padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
-    html body #settings .setbox { position: relative; display: flex; flex-direction: column; box-sizing: border-box; width: min(480px, 100%); height: min(680px, 100%); min-width: 0; max-width: none; max-height: none; padding: 0; overflow: hidden; border-radius: 24px; color: var(--m-cream); text-align: left; }
-    html body #settings .set-head { flex: none; position: relative; display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 60px; padding: 12px 60px 8px; }
-    html body #settings .set-head h3 { margin: 0; font: var(--m-w-bold) var(--m-fs-head) var(--m-head); letter-spacing: var(--m-ls-head); text-align: center; }
-    html body #settings .set-x { position: absolute; top: 50%; right: 12px; width: 40px; height: 40px; min-width: 0; margin: -20px 0 0; padding: 0; float: none; border-radius: var(--m-r-chip); cursor: pointer; }
-    html body #settings .set-x::before { width: 18px; height: 18px; margin: 0; }
-    /* the tabs: a strip of four, the page you're on outlined in brass */
-    html body #settings .set-tabs { flex: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 0 16px 6px; padding: 4px; border-radius: 18px; background: rgba(4,8,30,0.55); border: 1px solid var(--m-hair); }
-    html body #settings .set-tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: 54px; margin: 0; padding: 6px 2px; border: 0; border-radius: var(--m-r-btn); background: transparent; color: var(--m-cream2); font: var(--m-w-bold) var(--m-fs-cap) var(--m-font); letter-spacing: var(--m-ls-btn); cursor: pointer; }
-    html body #settings .set-tab::before { width: 22px; height: 22px; margin: 0; opacity: 0.55; transition: opacity .15s; }
-    html body #settings .set-tab.on { background: var(--m-fill-hi); color: var(--m-brass); box-shadow: inset 0 0 0 1.5px var(--m-brass), 0 4px 12px rgba(0,0,0,0.35); }
-    html body #settings .set-tab.on::before { opacity: 1; }
-    /* the page */
     html body #settings .set-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 4px 16px 16px; scrollbar-width: thin; scrollbar-color: rgba(246,231,200,0.3) transparent; }
     html body #settings .set-pane[hidden] { display: none; }
     html body #settings .set-pane { animation: rsSetPane .2s var(--pop-ease) both; }
@@ -1770,21 +1755,12 @@
     html body #settings .set-pane > h4:first-child { margin-top: 8px; } html body #settings .set-pane > .set-card:first-child { margin-top: 10px; }
     html body #settings .set-card { background: var(--m-card); border: var(--m-edge-hair); border-radius: var(--m-r-card); padding: 2px 14px; }
     html body #settings .set-row, html body #pause .psw .set-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; box-sizing: border-box; margin: 0; padding: 10px 0; border: 0; border-radius: 0; background: none; color: var(--m-cream); font: inherit; text-align: left; cursor: pointer; }
-    html body #settings div.set-row { cursor: default; }
     html body #settings .set-row + .set-row, html body #pause .psw .set-row + .set-row { border-top: 1px solid var(--m-hair); }
     html body #settings .set-lab, html body #pause .psw .set-lab { flex: 1 1 auto; min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; row-gap: 2px; align-items: center; }
     html body #settings .set-lab::before, html body #pause .psw .set-lab::before { grid-row: span 2; width: 22px; height: 22px; margin: 0; }
     html body #settings .set-lab b, html body #pause .psw .set-lab b { font: var(--m-w-row) var(--m-fs-row) var(--m-font); color: var(--m-cream); }
     html body #settings .set-lab small, html body #pause .psw .set-lab small { font: var(--m-w-small) var(--m-fs-small)/1.3 var(--m-font); color: var(--m-cream2); }
     html body #settings .set-lab small:empty, html body #pause .psw .set-lab small:empty { display: none; }
-    html body #settings .set-go { flex: none; width: 10px; height: 10px; margin-right: 4px; border: solid var(--m-cream2); border-width: 2.5px 2.5px 0 0; transform: rotate(45deg); }
-    html body #settings .set-you:not(:has(#set-friends)) { display: none; }
-    /* quality: five chips, the one you picked in brass */
-    html body #settings .set-q { flex-direction: column; align-items: stretch; gap: 10px; }
-    html body #settings .set-chips { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
-    html body #settings .set-chips button { min-width: 0; min-height: 42px; margin: 0; padding: 4px 2px; border-radius: var(--m-r-chip); border: var(--m-edge-chip); background: var(--m-fill); color: var(--m-cream2); font: var(--m-w-bold) var(--m-fs-cap) var(--m-font); letter-spacing: 0.4px; cursor: pointer; }
-    html body #settings .set-chips button.on { background: var(--m-brass-grad); border-color: var(--m-brass); color: var(--m-ink); box-shadow: 0 3px 0 var(--m-brass-sh); }
-    @media (max-width: 359px) { html body #settings .set-chips { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
     /* ABOUT */
     html body #settings .setrow { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 12px 0; border: 0; font: 700 15px Arial, sans-serif; color: var(--m-cream2); }
     html body #settings .setrow + .setrow { border-top: 1px solid var(--m-hair); }
@@ -1798,26 +1774,12 @@
     /* DEV */
     html body #settings .setnote { margin: 0 4px 12px; font: 600 13px/1.35 Arial, sans-serif; color: var(--m-cream2); text-align: left; }
     html body #settings #dev-code { margin-top: 0; } html body #settings #dev-msg:empty { display: none; }
-    /* DONE */
-    html body #settings .set-foot { flex: none; position: static; margin: 0; padding: 12px 16px 16px; text-align: center; background: none; box-shadow: none; border-top: 1px solid var(--m-hair); }
-    html body #settings .set-foot #set-close { display: flex; width: min(100%, 280px); min-width: 0; min-height: 50px; margin: 0 auto; padding: 8px 16px; border: 0 !important; border-radius: var(--m-r-card); background: var(--m-brass-grad) !important; color: var(--m-ink) !important; box-shadow: var(--m-lip) !important; font: var(--m-w-bold) var(--m-fs-main) var(--m-head); letter-spacing: var(--m-ls-head); }
     /* a switch (here and in SOUND & FEEL): a button with role="switch" and aria-checked, its track an <i class="rs-sw"> */
     .rs-sw { position: relative; flex: none; display: inline-block; width: 50px; height: 30px; box-sizing: border-box; border-radius: 15px; background: rgba(246,231,200,0.14); border: 1.5px solid rgba(246,231,200,0.45); transition: background var(--m-t-state), border-color var(--m-t-state); }
     .rs-sw::after { content: ''; position: absolute; top: 2.5px; left: 2.5px; width: 22px; height: 22px; border-radius: 50%; background: var(--m-cream); box-shadow: 0 2px 5px rgba(0,0,0,0.45); transition: transform .2s var(--pop-ease); }
     [aria-checked="true"] > .rs-sw { background: var(--m-brass-grad); border-color: var(--m-brass); }
     [aria-checked="true"] > .rs-sw::after { transform: translateX(20px); background: #fff; }
     @media (prefers-reduced-motion: reduce) { html body #settings .set-pane { animation: none; } .rs-sw, .rs-sw::after { transition: none; } }
-    @media (max-height: 700px) { html body #settings .set-head { min-height: 52px; padding-top: 8px; padding-bottom: 6px; } html body #settings .set-x { right: 10px; }
-      html body #settings .set-tab { min-height: 48px; } html body #settings .set-foot { padding: 10px 16px 12px; } html body #settings .set-foot #set-close { min-height: 46px; } }
-    @media (max-height: 520px) and (min-width: 560px) {
-      html body #settings .setbox { display: grid; grid-template-columns: 172px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; width: min(780px, 100%); height: 100%; }
-      html body #settings .set-head { grid-column: 1 / -1; justify-content: flex-start; min-height: 52px; padding: 6px 60px 6px 18px; }
-      html body #settings .set-head h3 { font-size: 19px; } html body #settings .set-x { right: 8px; }
-      html body #settings .set-tabs { grid-column: 1; grid-row: 2; align-self: start; grid-template-columns: minmax(0, 1fr); margin: 0 0 0 14px; }
-      html body #settings .set-tab { flex-direction: row; justify-content: flex-start; gap: 10px; min-height: 42px; padding: 0 12px; font-size: 12px; }
-      html body #settings .set-body { grid-column: 2; grid-row: 2 / 4; padding: 0 16px 12px 14px; }
-      html body #settings .set-foot { grid-column: 1; grid-row: 3; border-top: 0; padding: 8px 0 12px 14px; }
-      html body #settings .set-foot #set-close { width: 100%; min-height: 44px; font-size: 15px; } }
   </style>
   <script>
     // Always run the newest version: if this page is an old cached copy, reload it once (the import map below loads
@@ -1916,24 +1878,24 @@
       <button id="lb-open" aria-label="Leaderboards" title="Leaderboards"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 3.5h9v5.5a4.5 4.5 0 0 1-9 0z"/><path d="M7.5 5.5H4.8v1.2a3.3 3.3 0 0 0 3.1 3.3M16.5 5.5h2.7v1.2a3.3 3.3 0 0 1-3.1 3.3M12 13.5v3.5M8.5 20.5h7M9.8 17h4.4"/></svg><span class="vt">&#xE002;</span></button>
       <div id="settings" hidden>
         <div class="setbox" role="dialog" aria-modal="true" aria-labelledby="set-title">
-          <div class="set-head"><h3 id="set-title">SETTINGS</h3><button type="button" class="set-x" id="set-x" aria-label="Close settings" data-ic="close"></button></div>
-          <div class="set-tabs" role="tablist" aria-label="Settings pages">
-            <button type="button" class="set-tab on" role="tab" id="set-tab-game" data-tab="game" aria-selected="true" aria-controls="set-p-game" data-ic="game">GAME</button>
-            <button type="button" class="set-tab" role="tab" id="set-mixbtn" data-tab="sound" aria-selected="false" aria-controls="set-p-sound" data-ic="sound">SOUND</button>
-            <button type="button" class="set-tab" role="tab" id="set-tab-about" data-tab="about" aria-selected="false" aria-controls="set-p-about" data-ic="receipt">ABOUT</button>
-            <button type="button" class="set-tab" role="tab" id="set-dev" data-tab="dev" aria-selected="false" aria-controls="set-p-dev" data-ic="keys">DEV</button>
-          </div>
+          <div class="set-head"><button type="button" class="set-x" id="set-back" aria-label="Back to the settings" data-ic="back" hidden></button><h3 id="set-title">SETTINGS</h3><button type="button" class="set-x" id="set-x" aria-label="Close settings" data-ic="close"></button></div>
           <div class="set-body">
-            <section class="set-pane" id="set-p-game" role="tabpanel" aria-labelledby="set-tab-game">
-              <h4>DISPLAY</h4>
-              <div class="set-card">
-                <div class="set-row set-q"><span class="set-lab" data-ic="sparkle"><b id="set-q-lab">Quality</b><small id="set-quality-note"></small></span><div class="set-chips" id="set-quality" role="radiogroup" aria-labelledby="set-q-lab"></div></div>
-                <button type="button" class="set-row set-sw" id="set-stats" role="switch" aria-checked="false"><span class="set-lab" data-ic="signal"><b>FPS &amp; ping</b><small>A small readout at the bottom of the screen in a game</small></span><i class="rs-sw" aria-hidden="true"></i></button>
+            <!-- one list, each thing with its switch or what it's on; what's got more to it (data-tab) opens over the list, in the same card (menu.js) -->
+            <section class="set-pane" id="set-p-game">
+              <div class="psw">
+                <button type="button" class="set-row set-go" id="set-quality" data-val><span class="set-lab" data-ic="sparkle"><b>Quality</b><small>How it looks</small></span><em class="set-val">Auto</em><i class="set-ch" aria-hidden="true"></i></button>
+                <button type="button" class="set-row set-sw" id="set-sound" role="switch" aria-checked="true"><span class="set-lab" data-ic="sound"><b>Sound</b><small>Everything you hear</small></span><i class="rs-sw" aria-hidden="true"></i></button>
+                <button type="button" class="set-row set-sw" id="set-voices" role="switch" aria-checked="true"><span class="set-lab" data-ic="micpic"><b>Voices</b><small>The squad talking</small></span><i class="rs-sw" aria-hidden="true"></i></button>
+                <button type="button" class="set-row set-go" id="set-mixbtn" data-tab="sound"><span class="set-lab" data-ic="sliders"><b>Sound and feel</b><small>Each one’s volume, the buzz</small></span><i class="set-ch" aria-hidden="true"></i></button>
+                <button type="button" class="set-row set-go" id="set-how"><span class="set-lab" data-ic="game"><b>Controls</b><small>And how to play every game</small></span><i class="set-ch" aria-hidden="true"></i></button>
+                <button type="button" class="set-row set-sw" id="set-stats" role="switch" aria-checked="false"><span class="set-lab" data-ic="signal"><b>FPS and ping</b><small>At the bottom in a game</small></span><i class="rs-sw" aria-hidden="true"></i></button>
+                <div id="set-you"></div>
+                <button type="button" class="set-row set-go" id="set-tab-about" data-tab="about"><span class="set-lab" data-ic="bell"><b>What’s new</b><small>Every update</small></span><em class="set-val" id="set-ver"></em><i class="set-ch" aria-hidden="true"></i></button>
+                <button type="button" class="set-row set-go" id="set-dev" data-tab="dev"><span class="set-lab" data-ic="keys"><b>Developer mode</b><small>It needs the code</small></span><i class="set-ch" aria-hidden="true"></i></button>
               </div>
-              <div class="set-you"><h4>YOU</h4><div class="set-card" id="set-you"></div></div>
             </section>
-            <section class="set-pane" id="set-p-sound" role="tabpanel" aria-labelledby="set-mixbtn" hidden><div id="set-mix"></div></section>
-            <section class="set-pane" id="set-p-about" role="tabpanel" aria-labelledby="set-tab-about" hidden>
+            <section class="set-pane" id="set-p-sound" hidden><div id="set-mix"></div></section>
+            <section class="set-pane" id="set-p-about" hidden>
               <div class="set-card">
                 <div class="setrow"><span>Version</span><b id="set-version"></b></div>
                 <div class="setrow" id="set-date-row"><span>Released</span><b id="set-date"></b></div>
@@ -1941,8 +1903,7 @@
               <h4>LATEST UPDATES</h4>
               <div id="set-updates"></div>
             </section>
-            <section class="set-pane" id="set-p-dev" role="tabpanel" aria-labelledby="set-dev" hidden>
-              <h4>DEVELOPER MODE</h4>
+            <section class="set-pane" id="set-p-dev" hidden>
               <div class="setnote">Free roam with no attacks, to test every character's emotes and attacks, and every Imposter job. It needs the code.</div>
               <div id="dev-code" hidden><input id="dev-pin" type="password" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="5" autocomplete="off" placeholder="CODE" aria-label="Developer code"><button type="button" id="dev-go">ENTER</button></div>
               <div id="dev-maps" hidden></div>
@@ -2354,7 +2315,8 @@
   <script src="./js/loadart.js?v=2.31.539"></script>
   <script src="./js/menu.js?v=2.31.539"></script>
   <script src="./js/lobbydata.js?v=2.31.539"></script>
-<script src="./js/lobbylife.js?v=2.31.486"></script>
+<script src="./js/lobbylife.js?v=2.31.539"></script>
+  <script src="./js/lobbypages.js?v=2.31.539"></script>
   <script src="./js/lobbyfit.js?v=2.31.539"></script>
   <script src="./js/lobbytown.js?v=2.31.539"></script>
   <script src="./js/lobbyui.js?v=2.31.539"></script>

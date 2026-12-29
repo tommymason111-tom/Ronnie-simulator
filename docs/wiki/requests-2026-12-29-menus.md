@@ -24,10 +24,10 @@ Status: [ ] to do, [x] built, [live] in the game.
 - [ ] `cars` Cars: none of the drafts. "Original garage style but take into consideration the tips for the gun locker and also needs to be quicker it's currently laggy loading in."
 
 ## 3. Mates, scores, settings
-- [ ] `mates` Mates **D**.
-- [ ] `scores` Scores **D**. "I like something like D where you see the pictures but then it opens the full list of best scores etc. for things like rocket league i want it to show the main one like goals but then if you click on each person it will show all stats like demos goals etc."
-- [ ] `trophies` Trophies **A**; `player` Profile **A**.
-- [ ] `settings` Settings **B**. "I want time of day removed from settings and pause menu though."
+- [x] `mates` Mates **D**.
+- [x] `scores` Scores **D**. "I like something like D where you see the pictures but then it opens the full list of best scores etc. for things like rocket league i want it to show the main one like goals but then if you click on each person it will show all stats like demos goals etc."
+- [x] `trophies` Trophies **A**; `player` Profile **A**.
+- [x] `settings` Settings **B**. "I want time of day removed from settings and pause menu though."
 
 ## 4. In every game
 - [x] `words` Words at the start **A**. "I like A but I want an animation where it opens from the middle and then also goes back into itself. The text should have an animation going in and out too, however I like the next attack from option D" (the round clock in a ring).
