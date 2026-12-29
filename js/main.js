@@ -1402,6 +1402,14 @@ body.flat.mpon #chat-log { display: flex; }
     // upright phone that's where the corner's buttons are, so it goes just under them, and under a wide box; a computer or a phone on
     // its side: beside what's in the way if there's room, before under it. Everything else keeps off it
     let naR = null;
+    // SEARCH & DESTROY'S AND GUN GAME'S SCOREBOARD (js/sndhud.js; it's drawn in em, 30.2 by 10.2, so its size is one number). An upright
+    // phone on your own: the top left, beside PAUSE, as wide as that leaves it. In a room the corner's three buttons (and the room chip)
+    // have that row, so it's under them, all the width. A phone on its side, a tablet, a computer: the middle of the top
+    const sb = $('sd-top'), sbr0 = R(sb); let sbR = null;
+    if (sbr0) { const L = Math.max(10, safeL()), up = innerHeight > innerWidth && innerWidth < 700, chip = $('mp-chip'), chipOn = !!chip && chip.classList.contains('on'), beside = rightLeft - gap - 2 - L, own = up && !chipOn && beside >= 214;
+      const top = up && !own ? Math.max(top0, ry || 0) : top0, em = up ? Math.min(own ? beside / 30.2 : (innerWidth - 2 * L) / 30.2, innerHeight < 620 && !own ? 8.6 : 10) : innerHeight < 520 ? 7.7 : innerWidth >= 1100 ? 11 : 10, w = 30.2 * em;
+      const x = up ? L : Math.round(Math.max(L, Math.min(innerWidth / 2 - w / 2, rightLeft - gap - 2 - w))), fs = em.toFixed(2) + 'px'; if (sb.style.fontSize !== fs) sb.style.fontSize = fs; put(sb, x, Math.round(top)); sbR = { left: x, right: x + w, top, bottom: top + 10.2 * em }; placed.push(sbR);
+      { const q = R($('chat-box')); sb.classList.toggle('undr', !!q && q.left < sbR.right && q.right > sbR.left && q.top < sbR.bottom && q.bottom > sbR.top); } }      // (typing: the box opens where the scoreboard is, so it's out of sight till you've sent it, not half behind it)
     if (nz) { const w = nz, L0 = Math.round(innerWidth / 2 - w / 2), at = (x, y) => ({ left: x, right: x + w, top: y, bottom: y + w }), clear = (r) => !placed.some(p => p.left < r.right + gap && p.right > r.left - gap && p.top < r.bottom + gap && p.bottom > r.top - gap); let r = at(L0, top0);
       if (!clear(r) && !upright && m && clear(at(Math.round(m.right + gap + 2), top0)) && m.right + gap + 2 + w < rightLeft - gap) r = at(Math.round(m.right + gap + 2), top0);
       for (let k = 0; k < 6 && !clear(r); k++) r = at(L0, Math.max(...placed.filter(p => p.left < r.right + gap && p.right > r.left - gap && p.top < r.bottom + gap && p.bottom > r.top - gap).map(p => p.bottom)) + gap + 1);
@@ -1425,7 +1433,7 @@ body.flat.mpon #chat-log { display: flex; }
       const cr0 = R(chip);
       if (chip && cr0 && chip.classList.contains('on')) {
         const mb = R($('menu-btn')), rowT = mb ? mb.top : Math.max(10, safeT()), rowH = mb ? mb.height : cr0.height, upright = compact && !side && innerHeight > innerWidth;
-        if (!upright) { let cx = Math.round(innerWidth / 2 - cr0.width / 2); if (m && cx < m.right + gap) cx = Math.round(m.right + gap); if (naR && cx < naR.right + gap && cx + cr0.width > naR.left - gap) cx = naR.right + gap + cr0.width <= rightLeft - gap ? Math.round(naR.right + gap) : m && naR.left - gap - cr0.width >= m.right + gap ? Math.round(naR.left - gap - cr0.width) : cx;      // (beside the round clock)
+        if (!upright) { let cx = Math.round(sbR ? Math.max(10, safeL()) : innerWidth / 2 - cr0.width / 2); if (m && cx < m.right + gap) cx = Math.round(m.right + gap); if (naR && cx < naR.right + gap && cx + cr0.width > naR.left - gap) cx = naR.right + gap + cr0.width <= rightLeft - gap ? Math.round(naR.right + gap) : m && naR.left - gap - cr0.width >= m.right + gap ? Math.round(naR.left - gap - cr0.width) : cx;      // (beside the round clock)
           if (cx + cr0.width > rightLeft - gap) cx = Math.round(rightLeft - gap - cr0.width);
           put(chip, cx, Math.round(rowT + (rowH - cr0.height) / 2)); }
         else if (!m) { put(chip, Math.round(Math.max(10, safeL())), Math.round(rowT + (rowH - cr0.height) / 2)); }      // (no top-left box: the room code takes that corner)
@@ -1450,11 +1458,8 @@ body.flat.mpon #chat-log { display: flex; }
         placed.push(bhr); } }
     // then the left column, under the Eat Meter: a game's own panel (Imposter's jobs, Prop Hunt's feed, Run the Pub's
     // events), the room chip, the chat lines. Anything that would land on something already there steps down below it
-    // (Search & Destroy's score bar, then its notes: just under anything already placed that they'd sit on (the corner's
-    // PAUSE / CHAT / VOICE row, the room chip, the box), a gap between; then nothing goes on them)
-    for (const id of ['sd-top', 'sd-left']) { const el = $(id); if (!el) continue; if (el.style.top) el.style.top = ''; let r = R(el); if (!r) continue;
-      const hits = placed.filter(p => p.left < r.right && p.right > r.left && p.top < r.bottom && p.bottom + gap > r.top);
-      if (hits.length) { el.style.top = Math.round(Math.max(...hits.map(p => p.bottom)) + gap) + 'px'; r = R(el); } placed.push(r); }
+    // (Search & Destroy's notes: top left, just under anything already placed that they'd sit on (the scoreboard, the room chip), a gap between; then nothing goes on them)
+    let sdN = null; { const el = $('sd-left'); if (el && el.getClientRects().length) { if (el.style.top) el.style.top = ''; let r = el.getBoundingClientRect(); for (let k = 0; k < 4; k++) { const hits = placed.filter(p => p.left < r.right && p.right > r.left && p.top < r.bottom && p.bottom + gap > r.top); if (!hits.length) break; el.style.top = Math.round(Math.max(...hits.map(p => p.bottom)) + gap) + 'px'; r = el.getBoundingClientRect(); } placed.push(r); sdN = r; } }
     let y = Math.max(m ? m.bottom + gap : Math.max(10, safeT()), chipLeftB); const x = m ? Math.max(6, m.left) : Math.max(10, safeL());
     if (bhr && bhr.left < x + 200) y = Math.max(y, bhr.bottom + gap);      // (nothing on the left goes up under the boss's bar)
     // RUN THE PUB on an upright phone: TO DO (left) and ORDERS (right) side by side under the box, short versions of both
@@ -1478,6 +1483,9 @@ body.flat.mpon #chat-log { display: flex; }
       else if (el && R(el)) { el.style.width = el.style.height = ''; put(el, x, y); let r2 = R(el); const ctl = ['btn-sprint', 'btn-emote', 'btn-crouch', 'knob'].map(i => R($(i))).filter(Boolean);
       if (r2 && m && ctl.some(c => over(r2, c))) { const sz = Math.round(Math.max(64, Math.min(r2.width, m.bottom - m.top))); el.style.width = el.style.height = sz + 'px'; put(el, Math.round(m.right + gap), Math.round(m.top)); r2 = R(el); if (r2) placed.push(r2); }
       else if (r2) { y = r2.bottom + gap; placed.push(r2); } } }
+    // (S&D's lane, under its scoreboard and left of the map: who you've got, and the small messages. sndui.js laneTick)
+    if (sbR && director.snd && director.snd.laneAt) { const y0 = Math.round(sbR.bottom + 8), mm = $('mm-mini'), mr = mm && mm.getClientRects().length ? mm.getBoundingClientRect() : null, cx = (sbR.left + sbR.right) / 2; Object.assign(director.snd.laneAt, { x0: Math.max(8, safeL()), x1: mr && mr.top < y0 + 84 && mr.bottom > y0 && mr.left > cx ? mr.left - 8 : innerWidth - Math.max(8, safeR()), y: y0, cx, notes: sdN && { x1: sdN.right, y0: sdN.top, y1: sdN.bottom }, log: null });
+      const c = $('sd-count'); if (c && c.style.getPropertyValue('--ly') !== y0 + 'px') c.style.setProperty('--ly', y0 + 'px'); }
     // (measured shown: R() can't see a hidden box, so a line hidden for want of room was found fitting the next time and
     // shown, then hidden again: it blinked on and off in the middle of an upright phone, every other layout; 2.31.403)
     if (net.connected && window.__fvHud && document.body.classList.contains('fives')) window.__fvHud.corner(log, gap);      // (5-A-SIDE: it has its own place for them, and its screens' headings make room for the buttons: js/fives/hud.js)
@@ -1491,7 +1499,8 @@ body.flat.mpon #chat-log { display: flex; }
       if (lr && upright && lr.left < innerWidth * 0.7 && lr.right > innerWidth * 0.3) ctl = Math.min(ctl, Math.floor(innerHeight * 0.3));      // (and out of the middle of an upright phone: the owner's rule)
       while (lr && log.children.length > 1 && lr.bottom > ctl - gap) { log.firstChild.remove(); lr = R(log); }
       const fits = !lr || lr.bottom <= ctl - gap + 1; log.style.visibility = fits ? '' : 'hidden'; if (!fits) lr = null;
-      if (lr && log.children.length) { y = lr.bottom + gap; placed.push(lr); } }
+      if (lr && log.children.length) { y = lr.bottom + gap; placed.push(lr); }
+      if (lr && director.snd && director.snd.laneAt) director.snd.laneAt.log = { x1: lr.right, y0: lr.top, y1: lr.bottom }; }
     // the middle: the attack pill, hints, Prop Hunt's and Imposter's banners: below anything they'd run into
     let mid = naR ? naR.bottom + gap : 0; if (bhr && bhr.top < innerHeight * 0.3) mid = Math.max(mid, bhr.bottom + gap);      // (BOSS FIGHT: its health bar is along the top, so these go under it)
     const lane = (el) => { if (!el) return; if (el.dataset.top0 === undefined) el.dataset.top0 = el.style.top; el.style.top = el.dataset.top0; let r = R(el); if (!r) return;
@@ -2954,17 +2963,18 @@ function meshBox(m) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, ok = true; c
 function wristBox() { const r = meshBox(player.wrist), u = player.wristUsed; if (!r || !u || !player.flatMode || renderer.xr.isPresenting) return r; return { x0: r.x0, y0: r.y0, x1: r.x0 + (r.x1 - r.x0) * u[0], y1: r.y0 + (r.y1 - r.y0) * u[1] }; }
 const noteHit = (a, b, m = 4) => a.x0 < b.x1 + m && a.x1 > b.x0 - m && a.y0 < b.y1 + m && a.y1 > b.y0 - m;
 const CARD_AVOID = ['menu-btn', 'chat-btn', 'mm-mini', 'btn-sprint', 'btn-emote', 'btn-eat', 'btn-throw', 'knob', 'vc-bar', 'net-stats', 'pause-voice'];
-const NOTE_DOM = ['bagbox', 'tl-hud', 'eo-hud', 'nextAttack', 'hint', 'imp-alert', 'ph-top', 'ph-pop', 'pu', 'pu-hud', 'warm-bar', 'boss-hud', 'rp-jobpop', 'rp-note', 'rp-orders', 'rp-events', 'imp-tasks', 'ph-feed', 'mp-chip', 'chat-log', 'sd-top', 'sd-left', 'sd-feed', 'sd-ammo', 'ron-cap'];      // (Search & Destroy's score bar, notes, kill feed and ammo box too: its SEARCH & DESTROY banner, up as the shop shut, sat on its notes, feed and map, 2026-12-06)
+const NOTE_DOM = ['bagbox', 'tl-hud', 'eo-hud', 'nextAttack', 'hint', 'imp-alert', 'ph-top', 'ph-pop', 'pu', 'pu-hud', 'warm-bar', 'boss-hud', 'rp-jobpop', 'rp-note', 'rp-orders', 'rp-events', 'imp-tasks', 'ph-feed', 'mp-chip', 'chat-log', 'sd-top', 'sd-left', 'sd-feed', 'sd-ammo', 'sd-kill', 'sd-pop', 'ron-cap'];      // (Search & Destroy's score bar, notes, kill feed and ammo box too: its SEARCH & DESTROY banner, up as the shop shut, sat on its notes, feed and map, 2026-12-06)
 // (the notifications (js/uistate.js): the cards and banners keep off them, and they keep off every box here too)
 NOTE_DOM.push('rs-notes'); if (window.RSUI && window.RSUI.avoid) window.RSUI.avoid([...CARD_AVOID, ...NOTE_DOM]);
 // (what a floating word keeps off: every HUD panel and button, the minimap too. Speech bubbles keep off nothing since
 // 2.31.262 (the owner's call): the HUD's drawn over them)
 const WORD_AVOID = [...new Set([...NOTE_DOM, ...CARD_AVOID, 'stick'])];
 // the page's boxes that a card or banner must not sit on (the corner's buttons, the touch buttons, the panels and pills, the eat meter)
-function noteObstacles() { const obs = [];
-  for (const id of [...CARD_AVOID, ...NOTE_DOM]) { const e = document.getElementById(id); if (!e || !e.getClientRects().length) continue; const c = getComputedStyle(e); if (c.visibility === 'hidden' || +c.opacity < 0.2) continue; const q = e.getBoundingClientRect(); if (q.width > 2 && q.height > 2) obs.push({ x0: q.left, y0: q.top, x1: q.right, y1: q.bottom }); }
+function noteObstacles(words) { const obs = [];      // (words: for the big words, which Search & Destroy's kill plate and small message make room for, under them: sndui.js laneTick)
+  for (const id of [...CARD_AVOID, ...NOTE_DOM]) { if (words && (id === 'sd-kill' || id === 'sd-pop')) continue; const e = document.getElementById(id); if (!e || !e.getClientRects().length) continue; const c = getComputedStyle(e); if (c.visibility === 'hidden' || +c.opacity < 0.2) continue; const q = e.getBoundingClientRect(); if (q.width > 2 && q.height > 2) obs.push({ x0: q.left, y0: q.top, x1: q.right, y1: q.bottom }); }
   for (const e of document.querySelectorAll('#dn .dn-title.on, #dn .dn-ready.on, #dn .dn-res.on')) { const q = e.getBoundingClientRect(); if (q.width > 2 && q.height > 2) obs.push({ x0: q.left, y0: q.top, x1: q.right, y1: q.bottom }); }
   if (player.wrist && player.wrist.visible) { const q = wristBox(); if (q) obs.push(q); }
+  if (director.snd && opening.on && opening.mid) for (const e of document.querySelectorAll('#sd-ui button:not([hidden]), #sd-foot.on, #sd-hp.on')) { const q = e.getBoundingClientRect(); if (q.width > 2) obs.push({ x0: q.left, y0: q.top, x1: q.right, y1: q.bottom }); }      // (YOU'RE OUT and ROUND WON, in the middle: clear of its buttons too)
   return obs; }
 // a speech bubble's box, its tail too (half its height again under it, near enough)
 const NOWHERE = { x0: -1e6, y0: -1e6, x1: -1e6, y1: -1e6 };
@@ -3029,7 +3039,7 @@ function arbitrateNotes(dt = 1 / 60) {
   // (or a bubble comes along while it's up), the bubble waits, its time stopped with it, until the band's shut: the two are
   // never on each other (the owner, 2026-12-29: "so you can't read either")
   let banR = null; if (opening.on && document.querySelector('#dn .dn-title')?.classList.contains('on')) opening.cut();      // (Date Night's film title says it already)
-  if (opening.on) { const obs = noteObstacles(); if (cardR) obs.push(cardR);      // (someone else's little card, top left)
+  if (opening.on) { const obs = noteObstacles(true); if (cardR) obs.push(cardR);      // (someone else's little card, top left)
     opening.place(obs, talk.filter(s => s.userData.seeK > 0.02).map(bubbleBox).filter(Boolean), viewW(), viewH()); banR = opening.box(); if (banR) placed.push(banR); }
   opening.hold = false;      // (it waits to open until a bubble that has to go has gone)
   for (const s of talk) { const u = s.userData, on = !!banR && noteHit(bubbleBox(s) || NOWHERE, banR, opening.shown ? 12 : 3); if (!on && !u.hushK) continue;

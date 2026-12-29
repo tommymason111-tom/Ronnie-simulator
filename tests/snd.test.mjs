@@ -71,7 +71,7 @@ const HELP = () => {
     target: (n = 6, dy = 0.5, room = 0) => { const s = RS.director.snd, e = T.enemies().find(f => f.bot); if (!e) return null; const e0 = T.enemies().find(f => f.bot); for (const m of [...T.mates(), ...T.enemies()]) { if (e0 && m.id === e0.id) continue; const mb = s.bots && s.bots.get(m.id); if (mb && Math.abs(mb.x) < 100) mb.x += 200; }      /* (everyone but the target out of the line of fire: a shot stops at the first one) */ const b = s.bots.get(e.id); T.home = T.home || [RS.player.head.x, RS.player.head.z];
       let at = T.clear(n, true, room); if (!at && room) for (const q of [T.home, s.M.def, s.M.A, s.M.B, s.M.att]) { T.stand(q[0], q[1]); if ((at = T.clear(n, true, room))) break; }      /* (no open ground from here: from where the first one was, then each end of the map and each bomb site) */
       if (!at) { T.stand(T.home[0], T.home[1]); at = T.clear(n); }      /* (nowhere in sight from here: back where the first one was, in the open) */ b.x = at[0]; b.z = at[1]; e.hp = 100; e.ar = 0; RS.sim(1 / 30); const h = s.headOf(e.id, new RS.THREE.Vector3()); T.aim(h.x, h.y - dy, h.z); return e; },
-    clearPops: () => { for (const id of ['sd-splash', 'sd-pop', 'sd-multi', 'sd-count']) { const e = document.getElementById(id); if (e) e.className = ''; } for (const e of document.querySelectorAll('.banner, #banner')) e.style.display = 'none'; },
+    clearPops: () => { RS.opening.cut(); for (const id of ['sd-pop', 'sd-kill', 'sd-count']) { const e = document.getElementById(id); if (e) e.className = ''; } for (const e of document.querySelectorAll('.banner, #banner')) e.style.display = 'none'; },
     rich: () => { const s = RS.director.snd; s.cash[s.me] = 9000; if (s.H) s.H.cash[s.me] = 9000; },
   };
 };
@@ -95,7 +95,7 @@ const TO_END = () => { const s = T.s(); for (let r = 0; r < 40 && s.phase !== 'o
 const END_SEEN = () => { const vis = (sel) => { const e = document.querySelector(sel); if (!e) return false; const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return cs.display !== 'none' && cs.visibility !== 'hidden' && r.width > 0 && r.height > 0; };
   const inside = (sel) => { const e = document.querySelector(sel); if (!e) return false; const r = e.getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 0.5 && r.bottom <= innerHeight + 0.5; };
   const er = (document.querySelector('#sd-end') || document.body).getBoundingClientRect(); return { endR: [er.left, er.top, er.right, er.bottom].map(Math.round), end: vis('#sd-end'), endIn: inside('#sd-end'), rows: document.querySelectorAll('#sd-end tr.R, #sd-end tr.B').length, again: vis('#sd-end .again'), leave: vis('#sd-end .leave'), leaveTxt: (document.querySelector('#sd-end .leave') || {}).textContent, againIn: inside('#sd-end .again'), leaveIn: inside('#sd-end .leave'),
-    hud: ['#sd-top', '#sd-ui', '#sd-feed', '#sd-cross', '#sd-pop', '#sd-splash', '#sd-board', '#sd-prog'].filter(vis), over: vis('#over'), F: T.s().F.size, gameover: document.body.classList.contains('gameover') }; };
+    hud: ['#sd-top', '#sd-ui', '#sd-feed', '#sd-cross', '#sd-pop', '#sd-kill', '#rs-words', '#sd-board', '#sd-prog'].filter(vis), over: vis('#over'), F: T.s().F.size, gameover: document.body.classList.contains('gameover') }; };
 export default async function () {
   const C = checker('snd'), b = await launch();
   try {
@@ -678,7 +678,7 @@ async function solo(b, C) {
     C.ok(rl.started && rl.len > 2.1 && rl.len < 2.5 && rl.mag === 30 && rl.reserve === 17, `solo: RELOAD (2.3s) didn't refill 7 -> 30 from 40 spare: ${JSON.stringify(rl)}`);
     C.ok(/30\s*\/\s*17/.test(rl.hud) && rl.mode === 'RIFLE', `solo: the ammo HUD says "${rl.hud}" (${rl.mode}) not 30 / 17, RIFLE (just the type)`);
     C.ok(rl.auto, 'solo: firing an empty gun didn\'t start a reload');
-    C.ok(!rl.none.reloading && /CLICK|AMMO/.test(rl.none.pop), `solo: an empty gun with nothing spare: ${JSON.stringify(rl.none)}`);
+    C.ok(!rl.none.reloading && /click|ammo/i.test(rl.none.pop), `solo: an empty gun with nothing spare: ${JSON.stringify(rl.none)}`);
     C.ok(rl.swapped && rl.mode2 === 'burst', `solo: tapping the ammo box didn't swap guns (no SWAP button now), or the fire mode didn't flick to burst: ${JSON.stringify([rl.swapped, rl.mode2])}`);
     // ---- both pick-ups, laid in front of me (the ammo box and the health kit: nothing else any more)
     const pk = await ev(p, () => { const s = T.s(), me = s.mine(), out = {}; for (const q of s.pk) { q.on = false; q.back = 0; }      // (the map's own pick-ups out of the way: one by the spot I'm testing on was taken too)
@@ -723,9 +723,9 @@ async function solo(b, C) {
     C.ok(plant.st === 'planted' && plant.site === 'A' && plant.left > 35 && plant.left <= 40 && /^00:\d\d$/.test(plant.face), `solo: holding PLANT for 3.2s didn't plant at A (with the seconds on its clock): ${JSON.stringify(plant)}`);
     C.ok(plant.gaps.every((g, i) => i === 0 || g < plant.gaps[i - 1]) && plant.gaps[0] > 0.9 && plant.gaps[3] < 0.2, `solo: the beeping doesn't speed up: ${plant.gaps}`);
     // ...it goes off: attackers win, everyone near it is out
-    const boom = await ev(p, () => { const s = T.s(), me = s.mine(), sc0 = { ...s.sc }; s.cash[s.me] = s.H.cash[s.me] = 2000; const c0 = 2000; s.H.bombEnds = s.clock; T.step(0.2); const film = s.rep.busy(); s.rep.stop(); T.step(0.1); return { film, st: s.bomb.st, phase: s.phase, win: s.lastEnd && s.lastEnd.win, why: s.lastEnd && s.lastEnd.why, mine: me.team, dead: !me.alive, sc0, sc: { ...s.sc }, earned: s.cash[s.me] - c0, splash: document.getElementById('sd-splash').textContent }; });
+    const boom = await ev(p, () => { const s = T.s(), me = s.mine(), sc0 = { ...s.sc }; s.cash[s.me] = s.H.cash[s.me] = 2000; const c0 = 2000; s.H.bombEnds = s.clock; T.step(0.2); const film = s.rep.busy(); s.rep.stop(); T.step(0.1); return { film, st: s.bomb.st, phase: s.phase, win: s.lastEnd && s.lastEnd.win, why: s.lastEnd && s.lastEnd.why, mine: me.team, dead: !me.alive, sc0, sc: { ...s.sc }, earned: s.cash[s.me] - c0, splash: (RS.opening.on ? RS.opening.said : '') + ' ' + document.querySelector('#rs-words small').textContent }; });
     C.ok(boom.st === 'boom' && boom.phase === 'post' && boom.win === boom.mine && boom.why === 'boom' && boom.dead && boom.film, `solo: the bomb going off: ${JSON.stringify(boom)}`);
-    C.ok(/MVP/.test(boom.splash) && !/£/.test(boom.splash), `solo: the round win's money and MVP: ${JSON.stringify(boom)}`);
+    C.ok(/ROUND WON/.test(boom.splash) && /Best in it/.test(boom.splash) && !/£/.test(boom.splash), `solo: the round win's words, once its film's over: ${JSON.stringify(boom)}`);
     // ---- round 2: the shop again (I went down: my guns are gone); this time I defend: a bot carries, it's dropped, a bot plants, I defuse
     const r2 = await ev(p, () => { const s = T.s(); RS.player.sprint = true; T.step(0.1); const sprBefore = document.getElementById('btn-sprint').textContent; T.step(8, 1 / 10); return { sprBefore, spr: RS.player.sprint, sprBtn: document.getElementById('btn-sprint').textContent, phase: s.phase, round: s.round, pick: document.getElementById('sd-pick').classList.contains('on'), alive: s.mine().alive, hp: s.mine().hp, P: s.my.slots.P && s.my.slots.P.g, gun: s.my.gun, cash: s.cash[s.me] }; });
     C.ok(/SPRINTING/.test(r2.sprBefore) && !r2.spr && !/SPRINTING/.test(r2.sprBtn), `solo: a sprint carried into the next round (player or SPRINT button): ${JSON.stringify([r2.sprBefore, r2.spr, r2.sprBtn])}`);
@@ -754,10 +754,10 @@ async function solo(b, C) {
     // ---- round 3: a dropped bomb picked up by walking over it (attacking); then the defenders wiped out
     const r3 = await ev(p, () => { const s = T.s(), me = s.mine(); T.step(8, 1 / 10); s.closePicker(); s.att = me.team; s.H.att = me.team; s.H.ends = s.clock; T.step(0.1);
       const at = T.ahead(3); s.hostBomb({ st: 'dropped', p: [at[0], at[1]] }); T.step(0.1); T.stand(at[0], at[1]); T.step(0.8); const carry = s.bomb.st === 'carried' && s.bomb.id === 'me';
-      for (const e of T.enemies()) s.hostKill(e.id, 'me', false); T.step(0.1); return { round: s.round, carry, phase: s.phase, why: s.lastEnd && s.lastEnd.why, win: s.lastEnd && s.lastEnd.win, mine: me.team, att: s.att, multi: document.getElementById('sd-multi').textContent }; });
+      for (const e of T.enemies()) s.hostKill(e.id, 'me', false); T.step(0.1); return { round: s.round, carry, phase: s.phase, why: s.lastEnd && s.lastEnd.why, win: s.lastEnd && s.lastEnd.win, mine: me.team, att: s.att, multi: document.querySelector('#sd-kill b').textContent }; });
     C.ok(r3.round === 3 && r3.carry, `solo: walking over the dropped bomb didn't pick it up: ${JSON.stringify(r3)}`);
     C.ok(r3.phase === 'post' && r3.why === 'wiped' && r3.win === r3.mine, `solo: wiping out the defenders didn't win the round: ${JSON.stringify(r3)}`);
-    C.ok(/ACE|QUAD|TRIPLE/.test(r3.multi), `solo: no multi-kill for the wipe: ${JSON.stringify(r3)}`);
+    C.ok(/ACE|FOUR|QUAD|TRIPLE/i.test(r3.multi), `solo: no multi-kill for the wipe: ${JSON.stringify(r3)}`);
     // ---- round 4: half time (the sides swap, the money's back to the start), time runs out with no plant: the defenders win
     const r4 = await ev(p, () => { const s = T.s(), att3 = s.att; s.botsFrozen = false; T.step(8, 1 / 10); s.closePicker(); const att4 = s.H.att, cash = s.cash[s.me]; s.H.ends = s.clock; T.step(0.1); s.H.ends = s.clock; T.step(0.1);
       return { round: s.round, att3, att4, cash, why: s.lastEnd && s.lastEnd.why, win: s.lastEnd && s.lastEnd.win, sc: { ...s.sc } }; });
@@ -786,8 +786,8 @@ async function solo(b, C) {
     C.ok(big.fire >= 80 && big.reload >= 54 && big.rl > big.stick, `phone: FIRE and RELOAD too small or over the joystick: ${JSON.stringify(big)}`);
     C.ok(!big.swap && big.aim && /TAKE/.test(big.take), `phone: no SWAP button (the ammo box swaps), AIM and TAKE (a gun on the floor) aren't all there: ${JSON.stringify(big)}`);
     if (process.env.SHOTS) { await q.screenshot({ path: process.env.SHOTS + '/snd-hud-phone.png' }); }
-    const dd = await ev(q, () => { const s = T.s(), e = T.enemies()[0]; s.hostDamage('me', e.id, 30, 0); s.hostKill('me', e.id, true); T.step(0.5); return { cam: !!s.deathCam && !!s.viewCam(), rec: document.getElementById('sd-splash').textContent }; });
-    C.ok(dd.cam && /THEY DID/.test(dd.rec) && /THEY'RE ON/.test(dd.rec), `phone: going down didn't show who got me (the recap and a look at them): ${JSON.stringify(dd)}`);
+    const dd = await ev(q, () => { const s = T.s(), e = T.enemies()[0]; s.hostDamage('me', e.id, 30, 0); s.hostKill('me', e.id, true); T.step(0.5); return { cam: !!s.deathCam && !!s.viewCam(), rec: (RS.opening.on ? RS.opening.said : ''), face: !!document.querySelector('#rs-words .face img'), mid: (b => b && b.y0 < innerHeight / 2 && b.y1 > innerHeight / 2)(RS.opening.box()) }; });
+    C.ok(dd.cam && /YOU’RE OUT/.test(dd.rec) && /got you in the head/.test(dd.rec) && dd.face, `phone: going down didn't show who got me (their face, how, and a look at them): ${JSON.stringify(dd)}`);
     await sleep(3500); await ev(q, () => { T.clearPops(); T.step(3); });
     const dead = await ev(q, () => ({ watch: !document.querySelector('#sd-ui .watch').hidden, fire: !document.querySelector('#sd-ui .fire').hidden, spect: T.s().spect, cam: !!T.s().viewCam(), deathCam: !!T.s().deathCam }));
     C.ok(dead.watch && !dead.fire && dead.spect && dead.cam && !dead.deathCam, `phone: out of the round, not watching a team-mate: ${JSON.stringify(dead)}`);
@@ -897,13 +897,13 @@ async function pc(b, C) {
 // ------------------------------------------------------------------ the screens, on a phone held upright and an iPad either way up (touch)
 // An iPad gets the computer's layout: the shop, the round's start and end all inside the screen, PAUSE in view. Everywhere:
 // one screen at a time (the scoreboard shuts the shop), the dark tint behind a screen, no pick-up rings or light columns,
-// and the round's end screen up every frame from the round's end until you're back at your spawn, counting down
+// and the round's words up straight after its end, gone before the shop, NEXT ROUND counting down on the scoreboard all the way
 async function ipad(b, C, width, height) {
   const tag = `${width}x${height}`, tab = width > 700, p = await soloGame(b, { place: 'pub', width, height, mobile: true }), dir = process.env.SHOTS;
   const IN = () => { const r = (sel) => { const e = document.querySelector(sel); if (!e || getComputedStyle(e).display === 'none') return null; const q = e.getBoundingClientRect(); return q.width ? [q.left, q.top, q.right, q.bottom].map(Math.round) : null; };
     const ok = (q) => !!q && q[0] >= 0 && q[1] >= 0 && q[2] <= innerWidth + 0.5 && q[3] <= innerHeight + 0.5;
-    const sp = document.getElementById('sd-splash'), cut = sp.scrollHeight > sp.clientHeight + 2;      // (a card taller than its box: clipped or scrolling)
-    return { splash: r('#sd-splash'), splashIn: ok(r('#sd-splash')), cut, rb: ok(r('#sd-pick .rb')), stg: ok(r('#sd-pick .stg')), inf: ok(r('#sd-pick .inf')), dk: ok(r('#sd-pick .dk')), infR: r('#sd-pick .inf'), pause: ok(r('#menu-btn')), tint: document.body.classList.contains('sd-menu') && getComputedStyle(document.getElementById('sd-tint')).display !== 'none', studio: document.body.classList.contains('sd-shop3d') }; };
+    const wb = RS.opening.box();
+    return { splash: wb && RS.opening.said, splashIn: !!wb && ok([wb.x0, wb.y0, wb.x1, wb.y1]) && ok(r('#sd-top')), rb: ok(r('#sd-pick .rb')), stg: ok(r('#sd-pick .stg')), inf: ok(r('#sd-pick .inf')), dk: ok(r('#sd-pick .dk')), infR: r('#sd-pick .inf'), pause: ok(r('#menu-btn')), tint: document.body.classList.contains('sd-menu') && getComputedStyle(document.getElementById('sd-tint')).display !== 'none', studio: document.body.classList.contains('sd-shop3d') }; };
   try {
     await ev(p, `window.IN = ${IN};`); await ev(p, () => { const s = T.s(); T.step(0.3); s.roundSplash(s.roundMsg); }); await sleep(900);      // (the round's start again: its own clock may have run out while the page loaded)
     const a = await ev(p, () => ({ ...IN(), open: T.s().pickOpen, rings: RS.scene.getObjectByName('sd pick rings') || RS.scene.getObjectByName('sd pick glow') ? 1 : 0, picks: T.s().pk.length }));
@@ -916,15 +916,14 @@ async function ipad(b, C, width, height) {
     // one screen at a time: the scoreboard shuts the shop
     const one = await ev(p, () => { const s = T.s(); s.showBoard(true); const r = { board: s.boardOn, shop: s.pickOpen, tint: document.body.classList.contains('sd-menu') }; T.step(0.1); r.tint = document.body.classList.contains('sd-menu'); s.showBoard(false); T.step(0.1); r.after = document.body.classList.contains('sd-menu'); return r; });
     C.ok(one.board && !one.shop && one.tint && !one.after, `${tag}: the scoreboard didn't shut the shop (or the tint didn't follow): ${JSON.stringify(one)}`);
-    // the round's end: on screen every frame until the next round's shop, the count down showing
-    const re = await ev(p, () => { const s = T.s(); s.botsFrozen = true; s.H.ends = s.clock; T.step(0.5); s.hostEnd(s.att, 'wiped'); const out = { frames: 0, gaps: [], nx: 0, board: null };
-      for (let i = 0; i < 400 && s.phase === 'post'; i++) { RS.sim(1 / 30); out.frames++; const sp = document.getElementById('sd-splash'), up = sp.classList.contains('on') && s.scr === 'end';
-        if (!up && !s.pickOpen && s.phase === 'post') out.gaps.push(i); if (/NEXT ROUND IN \d/.test(sp.textContent)) out.nx++;
-        if (i === 60) { s.showBoard(true); RS.sim(1 / 30); out.board = !sp.classList.contains('on'); s.showBoard(false); } }
-      out.phase = s.phase; out.shop = s.pickOpen; out.endGone = !document.getElementById('sd-splash').classList.contains('scr') || !document.getElementById('sd-splash').classList.contains('on') || s.scr !== 'end'; return out; });
-    C.ok(re.frames > 60 && !re.gaps.length && re.nx >= re.frames - 2 && re.phase === 'buy' && re.shop && re.endGone && re.board, `${tag}: the round's end screen wasn't up every frame to the next round (with NEXT ROUND IN), or didn't make way: ${JSON.stringify({ ...re, gaps: re.gaps.slice(0, 5) })}`);
+    // the round's end: said within a few frames, in the middle, and shut again before the next round's shop; the scoreboard counts down to it every frame
+    const re = await ev(p, () => { const s = T.s(); s.botsFrozen = true; s.H.ends = s.clock; T.step(0.5); s.hostEnd(s.att, 'wiped'); const out = { frames: 0, first: -1, last: -1, nx: 0, card: '' };
+      for (let i = 0; i < 400 && s.phase === 'post'; i++) { RS.sim(1 / 30); if (s.phase !== 'post') break; out.frames++; if (RS.opening.on && /ROUND (WON|LOST)/.test(RS.opening.said)) { if (out.first < 0) out.first = i; out.last = i; }
+        if (/NEXT ROUND/.test(document.querySelector('#sd-top .mid small').textContent) && /^0:0\d$/.test(document.querySelector('#sd-top .mid b').textContent)) out.nx++; }
+      out.phase = s.phase; out.shop = s.pickOpen; out.endGone = !/ROUND (WON|LOST)/.test(RS.opening.on ? RS.opening.said : ''); return out; });
+    C.ok(re.frames > 60 && re.first >= 0 && re.first < 4 && re.last < re.frames && re.nx >= re.frames - 2 && re.phase === 'buy' && re.shop && re.endGone, `${tag}: the round's words weren't up at once, or didn't make way for the shop, or there was no NEXT ROUND: ${JSON.stringify(re)}`);
     if (tab) { await ev(p, () => { const s = T.s(); s.closePicker(); s.H.ends = s.clock; T.step(0.5); s.hostEnd(s.att, 'wiped'); T.step(0.3); }); await sleep(500); const e = await ev(p, () => IN());
-      C.ok(e.splashIn && !e.cut && e.pause && e.tint, `${tag}: the round's end isn't all inside the screen: ${JSON.stringify(e)}`); const t = await textProblems(p, '#sd-splash'); C.ok(!t.length, `${tag}: the round's end text: ${JSON.stringify(t.slice(0, 2))}`);
+      C.ok(e.splashIn && e.pause, `${tag}: the round's end isn't all inside the screen: ${JSON.stringify(e)}`); const t = await textProblems(p, '#rs-words'); C.ok(!t.length, `${tag}: the round's end text: ${JSON.stringify(t.slice(0, 2))}`);
       if (dir) await p.screenshot({ path: `${dir}/snd-ipad-${tag}-end.png`, timeout: 120000 }).catch(() => {}); }
     C.ok(!p.errors.length, `${tag}: page errors: ` + [...new Set(p.errors)].slice(0, 3).join(' | '));
   } catch (e) { C.ok(false, `${tag}: ${e.message.slice(0, 300)}`); }

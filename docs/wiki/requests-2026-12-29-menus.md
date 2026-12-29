@@ -37,13 +37,13 @@ Status: [ ] to do, [x] built, [live] in the game.
 - [x] `receipt` Receipt at the end **B**.
 
 ## 5. SEARCH & DESTROY
-- [ ] `shop` Gun shop: **stays as it is**.
-- [ ] `sndplay` In a round: likes **A**, "but I need better options for score at the top and it should have the circles underneath showing people alive still". So: A's look now, and options for the score to pick from on the page.
-- [ ] `pop_dead` You're out **D**. "This should be in the middle of the screen with the animation. I also want the picture of the player above the you're out line like in E."
-- [ ] `pop_kill` You got someone **C**.
-- [ ] `pop_bomb` The bomb's down **E**. "Bombs down should be in red though."
-- [ ] `pop_round` Round won **D**. "Same again in the middle."
-- [ ] End of a match: just says you won or you lost ("same with racing game and shooting games").
+- [x] `shop` Gun shop: **stays as it is** (not touched).
+- [x] `sndplay` In a round: likes **A**, "but I need better options for score at the top and it should have the circles underneath showing people alive still". So: A's look now, and options for the score to pick from on the page.
+- [x] `pop_dead` You're out **D**. "This should be in the middle of the screen with the animation. I also want the picture of the player above the you're out line like in E."
+- [x] `pop_kill` You got someone **C**.
+- [x] `pop_bomb` The bomb's down **E**. "Bombs down should be in red though."
+- [x] `pop_round` Round won **D**. "Same again in the middle."
+- [x] End of a match: just says you won or you lost ("same with racing game and shooting games"). Done for Search & Destroy and GUN GAME; the racing game's is in section 7.
 
 ## 6. 5-A-SIDE
 - [x] `fv_pick` Picking sides **B**. "I like b but you should be able to switch to c view to see the formation you are playing and should be able to move people to different positions too."
@@ -66,8 +66,8 @@ Status: [ ] to do, [x] built, [live] in the game.
 - [x] `pop_hit` Hit by food **D**.
 
 ## 8. The attack cards and S&D's score (picked from round two, 29 Dec, later)
-- [ ] `sndscore` S&D's score at the top **D** (the pub scoreboard: US and THEM on flip cards, the time between them, a row of lit circles each for who's still alive).
 - [x] Every card moves: "For the attack cards I want each one to have an animation too it so it's interactive like Ben having the plane fly in from the side."
+- [x] `sndscore` S&D's score at the top **D** (the pub scoreboard: US and THEM on flip cards, the time between them, a row of lit circles each for who's still alive).
 
 The pick, the owner's words, and how it moves (in, what it does while it's up, out). The pictures: `tools/menus/drafts/m5.mjs`, `at_<who>`.
 

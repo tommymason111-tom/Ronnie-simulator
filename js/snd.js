@@ -22,6 +22,8 @@
 // screens, the HUD and the scoreboard are in sndui.js, the effects in sndfx.js, the models in sndkit.js.
 import * as THREE from 'three';
 import { sfx, setMuffle, loadSfx, titleRest } from './audio.js';
+import { opening } from './band.js';
+import { narrator } from './narrator.js';
 import { Panel } from './impgames.js';
 import { track } from './awards.js';
 import { gunKill, gunBomb, gunRound } from './progress.js';      // (what the gun camos are earned with)
@@ -639,7 +641,7 @@ export class SearchDestroy {
   // where I start this round: the round's own spot for me if it's begun (the same as everyone else's game has me), else my team's
   toStart() { const sp = this.roundMsg && this.roundMsg.sp && this.roundMsg.sp[this.me], me = this.mine();
     if (Array.isArray(sp) && finite(...sp)) this.respawnAt(sp[0], sp[1], sp[2]); else { const b = this.M[me && me.team !== this.att ? 'def' : this.attSpot()]; this.respawnAt(b[0], b[1]); } }
-  introBanner() { this.introDue = false; this.g.showBanner('SEARCH & DESTROY', 'PLANT IT. DEFUSE IT. NO RESPAWNS'); }
+  introBanner() { this.introDue = false; const w = ['SEARCH & DESTROY', 'PLANT IT. DEFUSE IT. NO RESPAWNS']; if (this.phase === 'live' && !this.g.renderer.xr.isPresenting) narrator.banner(...w); else this.g.showBanner(...w); }      // (stayed in the shop till GO: PLANT THE BOMB's up, so it's only said)
   // (main.js) the background warm-up (emotes.js warmEmotes: everyone's emote props and clothes, a millisecond a frame, each
   // one's shaders built as it's finished) waits while the bomb goes off, through the round's end and for a second into the
   // next: a shader built then is a stutter in the moment everyone's watching (THE BANG built 1 to 4 of them: snd.test.mjs)
@@ -647,7 +649,8 @@ export class SearchDestroy {
   warmHeld() { return !this.disposed && (this.phase === 'live' || this.blasting() || this.phase === 'post' || this.clock < (this.warmHold || 0)); }
   goLive() {
     this.goAt = this.clock; this.goWait = ''; this.closePicker(); const me = this.mine(), att = me && me.team === this.att;
-    sfx('sd_go', null, 1); this.splash(att ? '#ff9f1c' : '#4fc3ff', att ? `<p>${this.bomb.id === this.me ? '\uE026 YOU\'VE GOT ' + SDW.bomb : 'ATTACK'}</p><h1>GO GO GO!</h1><p>${this.bomb.id === this.me ? 'Get it to site A or B and hold PLANT' : `Get ${SDW.bomb} planted at A or B`}</p>` : '<p>DEFEND</p><h1>HOLD THEM OFF!</h1><p>Guard A and B. If it\'s planted: DEFUSE it</p>', 1800);
+    sfx('sd_go', null, 1); this.lastKill = this.defBy = null; const got = this.bomb.id === this.me && this.bomb.st === 'carried';
+    this.big('go', { t: got ? 'YOU’VE GOT THE BOMB' : att ? 'PLANT THE BOMB' : 'HOLD THEM OFF', l: got ? 'Get it to A or B, and hold PLANT' : att ? 'At A or B. Nobody comes back' : 'Guard A and B. Nobody comes back', secs: 2.2 });
     if (this.g.renderer.xr.isPresenting) this.g.showBanner('GO GO GO!', att ? 'PLANT AT A OR B' : 'DEFEND A AND B');
   }
   // ---- hits and kills
@@ -672,17 +675,18 @@ export class SearchDestroy {
     const at = this.headOf(v, new THREE.Vector3()); if (at) { this.burst(at.clone().add({ x: 0, y: -0.6, z: 0 }), [0xff3b3b, 0xffd400, 0x8d5a32, 0xffffff], 22, 2.2); this.splatFloor(at, g, true); sfx('sd_down', at, 1); }
     { const bp = v3ok(m.bp) ? new THREE.Vector3(...m.bp) : null, from = bp || this.headOf(by, new THREE.Vector3()), z = Number(m.z) || (hs ? 1 : 0); this.fall(v, from, z, !!bp); this.rep.note({ k: 'fall', v, by, g: g ? g.i : -1, hs, w: m.w, from, z, blast: !!bp, how }); }      // (a blast: thrown away from it)
     if (K && K.bot && KILL_LINES[K.char] && Math.random() < 0.55) { const h = this.headOf(by, new THREE.Vector3()); if (h) this.g.words && this.g.words.show(KILL_LINES[K.char], h.add({ x: 0, y: 0.6, z: 0 }), (TEAMS[K.team] || TEAMS.R).col, 0.16, 1.6); }
-    if (v === this.me) this.died(K, g, hs, m.w, Number(m.ds) || 0);
+    if (enemy) this.lastKill = { by, v };      // (ROUND WON says who got the last one)
+    if (v === this.me) this.died(K, g, hs, m.w);
     if (enemy && by === this.me) rival(this.net, v, 'sdk'); else if (enemy && v === this.me) rival(this.net, by, 'sdd');
-    if (by === this.me && v !== this.me) { this.hitMarker(true, hs); sfx('sd_kill', null, 0.9); track('sdKills'); if (hs) track('sdHs'); if (enemy && g && !g.hand) gunKill(g.id, hs, K.rk); this.pop(`\uE065 ${hs ? 'HEADSHOT! ' : ''}${V.name.replace(/^\uE027 /, '')}`, '#ff5252'); this.multiKill(K.rk); }
-    if (as.includes(this.me)) this.pop(`\uE07B ASSIST · ${V.name.replace(/^\uE027 /, '')}`, '#9fe8ff');
+    if (by === this.me && v !== this.me) { this.hitMarker(true, hs); sfx('sd_kill', null, 0.9); track('sdKills'); if (hs) track('sdHs'); if (enemy && g && !g.hand) gunKill(g.id, hs, K.rk); this.gotOne(V, g, hs, K.rk, m); this.multiKill(K.rk); }
+    if (as.includes(this.me)) this.pop(`\uE07B You helped with ${V.name.replace(/^\uE027 /, '')}`);
     if (this.spect === v) this.doWatch();
   }
   // someone killed while our line was down (the host's state, once we're back): down where they are, no fanfare; if it was
   // me, I'm out for the round. (The counts come from the host's state with it)
   missedDeath(V) {
     V.alive = false; V.hp = 0; V.acting = null; this.fall(V.id, null, 0);
-    if (V.id === this.me) this.died(null, null, false, '', 0);
+    if (V.id === this.me) this.died(null, null, false, '');
     if (this.spect === V.id) this.doWatch();
   }
   got(m) {
@@ -704,19 +708,19 @@ export class SearchDestroy {
     if (st === 'dropped' && !quiet) { this.feed(`\uE026 ${SDW.bomb}'S BEEN DROPPED`); if (this.myTeam() === this.att) this.pop('\uE026 BOMB DROPPED! PICK IT UP', '#ff9f1c'); }
     if (st === 'planted') { const left = Number(m.left); this.bombAt = this.clock + (isFinite(left) ? left : SD.BOMB_T); this.beepT = 0; const P = this.F.get(this.bomb.id); if (P && !quiet) P.pl = (P.pl || 0) + 1; if (P) P.acting = null;
       if (!quiet) { sfx('sd_planted', null, 1); this.feed(`\uE026 PLANTED AT <b>${this.bomb.s || '?'}</b> by ${this.esc(this.nameOf(this.bomb.id))}`);
-        const mine = this.myTeam() === this.att; this.splash(mine ? '#ff9f1c' : '#ff3b3b', mine ? `<p>\uE026 ${SDW.bomb} IS DOWN AT ${this.bomb.s}</p><h1>DEFEND IT!</h1>` : `<p>\uE026 ${SDW.bomb} IS DOWN AT ${this.bomb.s}</p><h1>DEFUSE IT!</h1><p>${SD.BOMB_T} seconds</p>`, 1800);
+        const mine = this.myTeam() === this.att, sec = Math.max(1, Math.round(this.bombAt - this.clock)); this.big('bomb', { t: 'THE BOMB’S DOWN', l: `At ${this.bomb.s || '?'}. ${mine ? `Keep them off it for ${sec} seconds` : `You’ve got ${sec} seconds`}`, tone: 'alarm', bare: true, secs: 2.4 });
         if (this.g.renderer.xr.isPresenting) this.g.showBanner('BOMB PLANTED AT ' + this.bomb.s, mine ? 'DEFEND IT' : 'DEFUSE IT'); if (this.bomb.id === this.me) { track('sdPlants'); gunBomb(this.my.gun); } } }
-    if (st === 'defused' && !quiet) { this.rep.note({ k: 'defused', by: String(m.by || ''), p: this.bomb.p, s: this.bomb.s, left: Math.max(1, this.bombAt - this.clock) }); sfx('sd_defused', null, 1); const D = this.F.get(String(m.by || '')); if (D) { D.df = (D.df || 0) + 1; D.acting = null; } this.feed(`\uE01A DEFUSED by <b>${this.esc(this.nameOf(String(m.by || '')))}</b>`); if (String(m.by) === this.me) { track('sdDefuses'); gunBomb(this.my.gun); } }
+    if (st === 'defused' && !quiet) { this.rep.note({ k: 'defused', by: String(m.by || ''), p: this.bomb.p, s: this.bomb.s, left: Math.max(1, this.bombAt - this.clock) }); sfx('sd_defused', null, 1); this.defBy = String(m.by || ''); const D = this.F.get(this.defBy); if (D) { D.df = (D.df || 0) + 1; D.acting = null; } this.feed(`\uE01A DEFUSED by <b>${this.esc(this.nameOf(String(m.by || '')))}</b>`); if (String(m.by) === this.me) { track('sdDefuses'); gunBomb(this.my.gun); } }
     if (st === 'boom') { if (!quiet) this.rep.note({ k: 'boom', by: this.bomb.id || whose, p: this.bomb.p, s: this.bomb.s }); this.explode(); }
   }
   roundOver(m) {
     const win = m.win === 'B' ? 'B' : 'R'; this.phase = 'post'; this.endAct(); this.my.firing = false; this.lastEnd = m; this.endsAt = this.clock + SD.END_T;
     if (m.sc && typeof m.sc === 'object') this.sc = { R: Number(m.sc.R) || 0, B: Number(m.sc.B) || 0 };
     const why = ['wiped', 'boom', 'defused', 'time'].includes(m.why) ? m.why : 'wiped'; this.hist.push([win, why]); if (this.hist.length > 12) this.hist.shift();
-    const before = this.cash[this.me]; this.cashIn(m.cash); const earned = before != null && this.cash[this.me] != null ? this.cash[this.me] - before : 0;
+    this.cashIn(m.cash);
     const mvp = this.F.get(String(m.mvp || '')); if (mvp) mvp.mvp = (mvp.mvp || 0) + 1;
     const me = this.mine(), won = me && me.team === win; sfx(won ? 'sd_win' : 'sd_lose', null, 1); if (won) track('sdRounds'); gunRound(won);
-    this.roundEndSplash(win, why, mvp, String(m.mw || '').slice(0, 40), earned, !!m.last, this.rep.cue(win, why, m.last));      // (the kill that won it first, if there was one: sndreplay.js)
+    this.roundEnd(win, why, mvp, String(m.mw || '').slice(0, 40), !!m.last); this.rep.cue(win, why, m.last);      // (the kill that won it first, if there was one: sndreplay.js)
     this.feed(`\uE002 ${TEAMS[win].ico} ${TEAMS[win].short} WIN ROUND ${this.round}`);
     if (this.g.renderer.xr.isPresenting) this.g.showBanner(`${TEAMS[win].short} WIN`, `${this.sc.R} – ${this.sc.B}`);
   }
@@ -725,8 +729,7 @@ export class SearchDestroy {
     if (m.st && typeof m.st === 'object') this.statsIn = m.st; if (m.sc && typeof m.sc === 'object') this.sc = { R: Number(m.sc.R) || 0, B: Number(m.sc.B) || 0 };
     const win = m.win === 'B' ? 'B' : 'R', me = this.mine(), won = me && me.team === win; sfx(won ? 'sd_win' : 'sd_lose', null, 1);
     if (won) track('sdMatch');
-    this.splash(TEAMS[win].col, `<p>GAME OVER</p><h1>${TEAMS[win].ico} ${TEAMS[win].short} WIN THE MATCH</h1><div class="sc"><b style="color:${TEAMS.R.col}">${this.sc.R}</b> – <b style="color:${TEAMS.B.col}">${this.sc.B}</b></div><p class="sm">${won ? 'GET IN!' : ('UNLUCKY. NEXT TIME.')}</p>`, 2600);
-    this.showEnd();      // (the live HUD goes; the final scoreboard and PLAY AGAIN / back to the lobby or menu)
+    opening.cut(); this.showEnd();      // (the live HUD goes; the final scoreboard and PLAY AGAIN / back to the lobby or menu)
     if (this.g.renderer.xr.isPresenting) this.g.showBanner('GAME OVER', `${TEAMS[win].short} WIN ${this.sc.R}–${this.sc.B}`);
   }
   // the receipt's lines: the result, your own game, the awards from the host
