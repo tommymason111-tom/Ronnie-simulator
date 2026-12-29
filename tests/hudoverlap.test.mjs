@@ -117,6 +117,7 @@ export default async function () {
         // #atk-mini and as RS.notes()'s 'attack card': it 'overlapped' itself; and BOT LEWIS split over two lines was 'under the game', 2.31.403)
         if (room) { await p.evaluate(() => { const D = RS.director, fx = D.g.fx; fx.removeAll(); fx.cardT = -1; D.showAnnounce({ id: 'tommy', name: 'Tommy' }, 'pepsi', 'BOT LEWIS'); fx.setCountdown('NEXT ATTACK IN 12'); });
           await sleep(1800); await look(p, `${what} their card`, v); await p.evaluate(() => { RS.director.g.fx.hideCard(); }); await sleep(800); } }
+      await sdPlay();      // (a slow machine's on to the next round by now, its shop up over everything)
       if (STATES.includes('banner')) { await p.evaluate((sd) => { try { if (!sd) RS.director.g.fx.setCountdown('NEXT ATTACK IN 12'); } catch (e) {} RS.showBanner('TEST BANNER', 'IN THE MIDDLE'); }, /snd|runpub/.test(what)); await sleep(700); await look(p, `${what} banner`, v);      // (no NEXT ATTACK in Search & Destroy: it has no attacks)
         // (and gone before the next look: its 2.6s are the game's, which a busy machine runs slowly, so it was still up
         // three looks later, crowding them all)
