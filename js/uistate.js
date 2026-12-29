@@ -397,7 +397,7 @@ html:not([data-ui="title"]):not([data-ui="notifications"]) #fr-bell { display: n
   // buttons, else beside it, else above it: never on it, or on a button
   function endSpace() {
     const W = innerWidth, H = innerHeight, sd = box($('sd-end')), rc = RSUI.receipt, m = sd || (rc && box($('over')) ? { left: rc[0], top: rc[1], right: rc[2], bottom: rc[3] } : null); if (!m) return null;
-    const obs = [m, ...['over', 'menu-btn', 'chat-btn', 'vc-bar', 'mp-chip'].map(id => box($(id))).filter(Boolean)], top = Math.max(10, safeTop() + 6), u = band(obs, m.bottom + GAP, H - 4); if (u && u.ok && u.w > 280) return { ...u, in: 'under' };
+    const obs = [m, ...['over', 'menu-btn', 'chat-btn', 'vc-bar', 'mp-chip', 'ron-cap'].map(id => box($(id))).filter(Boolean)], top = Math.max(10, safeTop() + 6), u = band(obs, m.bottom + GAP, H - 4); if (u && u.ok && u.w > 280) return { ...u, in: 'under' };
     const wd = Math.min(340, W - m.right - 24 - sideC[1]); if (wd >= 200) { const x = W - 12 - sideC[1] - wd; let y = top; for (const p of obs.slice(1).sort((a, c) => a.top - c.top)) if (hit({ left: x, right: x + wd, top: y, bottom: y + NH + 14 }, p)) y = p.bottom + GAP; if (y + NH < H * 0.7) return { x, y, w: wd, maxH: H * 0.7 - y, ok: true, in: 'beside' }; }
     // (the receipt fills an upright phone from the corner's buttons down to PLAY AGAIN: a note goes beside PAUSE, over it)
     { const cor = obs.slice(1).filter(p => p.top < m.top && p.bottom > top), x = 12 + sideC[0], r = Math.min(W - 12 - sideC[1], ...cor.map(p => p.left - 8)); if (r - x >= 190 && m.top - top >= NH) return { x, y: top, w: Math.min(380, r - x), maxH: m.top - top - 4, ok: true, in: 'corner' }; }
