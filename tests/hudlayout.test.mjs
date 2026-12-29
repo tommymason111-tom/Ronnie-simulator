@@ -50,6 +50,9 @@ export default async function () {
         // SPEECH BUBBLES: someone right in front of you says a long line: their bubble shows at its own spot just over their
         // head, as the owner drew it (2.31.262: its bottom about its own height over their hair), never moved or hidden for
         // the HUD or a banner (they're drawn over it). (It used to rise out of the middle of the screen, 200px up on a long tail)
+        // (the opening words are the exception, 2026-12-29: a bubble that would be on the band waits, its time stopped, until the
+        // band's shut (tests/ingame.test.mjs). The band goes by the game's clock, slow on a slow machine: so let it finish first)
+        if (W < H) await p.waitForFunction(() => !window.RS.opening || !window.RS.opening.on, null, { timeout: 60000 }).catch(() => C.ok(false, `${W}x${H} ${mode}: the opening words never closed`));
         if (W < H) { const sb = await ev(async () => { const P = RS.player, c = RS.cast.find(c => c.bubble && c.rag && c.rag.mesh && c.rag.group.visible && !c.benched && !c.netDriven && !c.down && c.showLine); if (!c) return null;
           const e = P.head, f = P.fwd; c.rag.placeAt(e.x + f.x * 2.2, e.z + f.z * 2.2, Math.atan2(-f.x, -f.z)); c.showLine('Ronnie, put the pie down. PUT. IT. DOWN. I am not asking twice, big man.', 5, 0); const f0 = RS.renderer.info.render.frame;
           for (let i = 0; i < 30 && !(c.bubble.visible && c.bubble.material.opacity > 0.95); i++) await new Promise(r => setTimeout(r, 100));
