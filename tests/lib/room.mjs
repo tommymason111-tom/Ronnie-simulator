@@ -23,7 +23,12 @@ export async function hostRoom(p, name, char) {
 export async function joinRoom(p, code, name, char) {
   await namePick(p, name, char);
   await ev(p, (c) => { document.querySelector('#mp-code2').value = c; document.querySelector('#mp-join2').click(); }, code);
-  await p.waitForFunction(() => window.ronnieMP && ronnieMP.net && ronnieMP.net.status === 'on' && document.querySelector('.screen.on[data-s="room"]'), null, { timeout: 120000, polling: 300 });
+  // (turned away, as anybody can be on a machine too busy to answer in time: it says why on the page, and it's asked again, as they would)
+  const inRoom = () => window.ronnieMP && ronnieMP.net && ronnieMP.net.status === 'on' && document.querySelector('.screen.on[data-s="room"]');
+  for (let i = 0; i < 4; i++) { if (await p.waitForFunction(inRoom, null, { timeout: 40000, polling: 300 }).then(() => true, () => false)) return;
+    console.log(`  (${name} isn't in the room yet, asking again: ${JSON.stringify(await ev(p, () => ({ says: (document.querySelector('#mp-status2') || {}).textContent, on: (document.querySelector('.screen.on') || { dataset: {} }).dataset.s, net: window.ronnieMP && ronnieMP.net && ronnieMP.net.status })))})`);
+    await ev(p, (c) => { if (window.ronnieMP && ronnieMP.net && ronnieMP.net.status === 'on') return; document.querySelector('#mp-code2').value = c; document.querySelector('#mp-join2').click(); }, code); }
+  throw new Error(`${name} never got into room ${code}`);
 }
 export const readyUp = (p, on = true) => ev(p, (on) => { if (!!ronnieMP.ready !== on) document.querySelector('#room-ready').click(); }, on);
 const SUB = { bulkoff: 'eatoff', bulkoffr: 'eatoff', imposter: 'imposter', imposter2: 'imposter', runpub1: 'runpub', runpub: 'runpub', runpub3: 'runpub', roam: 'roam', roam0: 'roam', snd: 'snd', gungame: 'snd' };      // (a game's variant: a choice in its STEP 2)
