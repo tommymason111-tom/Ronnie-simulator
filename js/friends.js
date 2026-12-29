@@ -35,7 +35,7 @@ const S = { avail: null, id: LS.get('rs_fcode', ''), me: { u: LS.get('rs_uname',
 async function call(body) {
   try { const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 9000);
     const r = await fetch(base() + '/fr', { method: 'POST', body: JSON.stringify({ ...body, k: myKey() }), headers: { 'content-type': 'text/plain' }, signal: ctl.signal });
-    clearTimeout(t); let j = null; try { j = await r.json(); } catch (e) {}
+    let j = null; try { j = await r.json(); } catch (e) {} clearTimeout(t);      // (after the words, not just the headers: a signal that went in between left a board on "Loading" for good)
     if (j && (j.ok || j.error)) { S.avail = true; return j; }
     if (S.avail == null || r.status === 404 || r.ok) S.avail = false;      // (the live server without friends answers its plain OK page)
     return null;

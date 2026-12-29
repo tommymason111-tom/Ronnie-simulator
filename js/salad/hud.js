@@ -57,8 +57,17 @@ export function makeHud(o) {
   let lid = null, lx = 0, ly = 0; const cl = (v) => Math.max(-1, Math.min(1, v)), lup = (e) => { if (e && e.pointerId !== lid) return; lid = null; o.look(0, 0); };
   on(E.lk, 'pointerdown', (e) => { e.preventDefault(); if (lid !== null) return; if (e.pointerType === 'touch') setTouch(true); lid = e.pointerId; lx = e.clientX; ly = e.clientY; try { E.lk.setPointerCapture(lid); } catch (x) {} }); on(E.lk, 'pointermove', (e) => { if (e.pointerId !== lid) return; const w = Math.min(VW, 520) * 0.62; o.look(cl((e.clientX - lx) / w), cl((e.clientY - ly) / w)); }); for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) on(E.lk, k, lup);
 
+  // the big words and quick chat, upright: never on each other. A goal and WRITTEN OFF go down under its button, and its four when they're out; where that'd be on your thumbs (a small phone in a
+  // room, with CHAT and the mic over it all) the four wait till the words have gone. DEMO'D!, along the top, moves over to the left of the four, or only its small print does
+  function bfit() {
+    const e = E.big, b = e.querySelector('.bb'), box = (x) => x.getBoundingClientRect(), Q = E.qc.querySelector('.ql'); e.style.removeProperty('--at'); let wait = false;
+    if (b && VH > VW && box(E.qb).height) { const q = box(Q), out = q.height > 0, h = b.offsetHeight / 2, slant = VW * 0.03;
+      if (e.classList.contains('k-demo')) for (const x of b.querySelectorAll('b, small')) { x.style.left = ''; const r = b.offsetLeft + x.offsetLeft + x.offsetWidth - q.left + 6; if (out && r > 0 && b.offsetTop + x.offsetTop + x.offsetHeight > q.top - 4) x.style.left = -r + 'px'; }
+      else if (e.classList.contains('goal') || e.classList.contains('k-dead')) { const under = (y) => Math.max(b.offsetTop, y + 5 + slant + h); let y = under(box(out ? Q : E.qb).bottom); if (out && y + h > box(e.classList.contains('goal') ? BT.cam : BT.slide).top) { wait = true; y = under(box(E.qb).bottom); } if (y > b.offsetTop) e.style.setProperty('--at', y + 'px'); } }
+    el.classList.toggle('qwait', wait); }
+
   // ---- quick chat: the button top right, under the pause button, its four under that (they stay out till it's shut, and it's remembered); what's been said is top left (the owner, 2026-12-27)
-  let was_p = 0, qopen = false, qt = [], cd = null; const qfit = () => { const said = !!E.qm.children.length; el.classList.toggle('qon', said); el.classList.toggle('qopen', qopen); document.body.style.setProperty('--sbqc', (said ? Math.round(E.qm.getBoundingClientRect().bottom) : 0) + 'px'); };
+  let was_p = 0, qopen = false, qt = [], cd = null; const qfit = () => { const said = !!E.qm.children.length; el.classList.toggle('qon', said); el.classList.toggle('qopen', qopen); document.body.style.setProperty('--sbqc', (said ? Math.round(E.qm.getBoundingClientRect().bottom) : 0) + 'px'); bfit(); };
   const qset = (v) => { qopen = !!v; E.qc.classList.toggle('open', qopen); E.qb.setAttribute('aria-expanded', String(qopen)); qfit(); };
   on(E.qb, 'pointerdown', (e) => { e.preventDefault(); if (e.pointerType === 'touch') setTouch(true); qset(!qopen); o.blip(false); o.kept(qopen); }); on(E.qc, 'pointerdown', (e) => { const b = e.target.closest('[data-q]'); if (!b) return; e.preventDefault(); if (o.quick(+b.dataset.q) !== false) { b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); } });
   const qclear = () => { for (const t of qt) clearTimeout(t); qt = []; E.qm.innerHTML = ''; cd = null; was.cl = 0; E.qc.classList.remove('cool'); qfit(); };
@@ -117,10 +126,10 @@ export function makeHud(o) {
       const { sm = '', kmh = 0, secs = 1.2, bits = 0 } = o, e = E.big, left = k === 'n' ? Math.max(1, Math.min(3, +word || 3)) : 0; let s = ''; for (let i = 0; i < bits; i++) s += `<i class="sp" style="--a:${Math.round(i * 360 / bits + (i * 47) % 19)}deg;--r:${28 + (i * 37) % 26}vmin;--z:${7 + (i * 5) % 9}px;--q:${(i % 5) * 18}ms"></i>`;
       e.className = 'sb-big k-' + k + (k.startsWith('goal') ? ' goal' : ''); e.style.cssText = `--n:${Math.max(1, word.length)};--out:${Math.max(0.2, secs - 0.24).toFixed(2)}s`;
       e.innerHTML = `${k === 'dead' ? '<i class="fl"></i>' : ''}<div class="bb">${s}${left ? `<svg class="rn" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" pathLength="3"/><circle class="f" cx="50" cy="50" r="47" pathLength="3" stroke-dasharray="${left} 9"/></svg>` : ''}<b aria-label="${esc(word)}">${[...word].map((l, i) => `<span style="--i:${i}">${l === ' ' ? '&nbsp;' : esc(l)}</span>`).join('')}</b>${sm ? `<small>${sm}</small>` : ''}${kmh ? `<em><span>${kmh}</span> km/h</em>` : ''}</div>`;
-      E.msg.classList.remove('on'); E.msg._t = 0; E.cap.classList.remove('on'); clearTimeout(e._o); e._o = setTimeout(H.hush, secs * 1000); },
+      bfit(); E.msg.classList.remove('on'); E.msg._t = 0; E.cap.classList.remove('on'); clearTimeout(e._o); e._o = setTimeout(H.hush, secs * 1000); },
     // (its small print, while it's up: Back in 3, 2, 1)
     under(t) { const s = E.big.querySelector('small'); if (s && s.textContent !== t) s.textContent = t; },
-    hush() { clearTimeout(E.big._o); if (E.big.firstChild) { E.big.innerHTML = ''; E.big.className = 'sb-big'; } },
+    hush() { clearTimeout(E.big._o); if (E.big.firstChild) { E.big.innerHTML = ''; E.big.className = 'sb-big'; bfit(); } },
     cap(t, secs = 3) { if (H.mum) { if (t) H.mum(t, ''); return; } E.cap.firstChild.textContent = t; E.cap.classList.toggle('on', !!t); clearTimeout(E.cap._o); if (t) E.cap._o = setTimeout(() => E.cap.classList.remove('on'), secs * 1000); },
     // ---- THE MENU, one thing at a time (the owner: "you go one at a time. So you choose the game mode first on one page, then choose where to play it and then the other options on the last page"):
     // which game, where, and the rest. A tap picks it and goes on; what you had last time is lit, so it's three taps and you're off. Your car's at the bottom of all of them.

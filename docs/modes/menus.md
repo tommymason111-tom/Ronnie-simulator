@@ -11,7 +11,7 @@
 - SETTINGS (2026-12-29): one list, each with its value or switch, no tabs and no time of day. The paused game's is the same rows.
 - What's said is a bubble over that person, never on the logo. Chat shows three lines.
 - Changing map: the round MAP button, a van drives there, the street slides, for guests too.
-- Long names shrink and wrap, never cut off, never under 9px.
+- Long names shrink and wrap, never cut off, never under 9px. (On the MAP page too: LA GRANDE over PORTION on a small phone.)
 - Our icons, never emojis. Navy, brass and cream. A locked game's grey, at the end, and can't be picked.
 - No "come back every day" features.
 - Paused (2026-12-29): big words at the bottom left, RESUME gold, behind it the map's areas going round (on your own) or the live game (in a room), a little greyed, never blurred. One START AGAIN. Voice chat: our mic, green on, red with a line through it off. No TIME OF DAY anywhere. The receipt: the game's picture, one big number, a line to each figure (`css/ingame.css`; map entry "In every game, one look"). Test: `ingame`.

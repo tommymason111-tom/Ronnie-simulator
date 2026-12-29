@@ -348,7 +348,7 @@ export class Director {
   }
 
   end() {
-    if (!this.running || this.mode === 'classic') return;
+    if (!this.running || this.mode === 'classic' || this.fives) return;      // (5-A-SIDE, ROCKET LEAGUE and TROLLEY RACING have a full time of their own, never the receipt)
     this.running = false;
     if (this.g.fx) this.g.fx.setCountdown(null);
     const g = this.g, st = this.stats, m = MODES[this.mode];

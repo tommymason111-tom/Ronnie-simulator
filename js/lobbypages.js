@@ -76,9 +76,10 @@
     // ---------------------------------------------------------------- the boards, kept for a minute
     const boards = {}, NOW = () => Date.now(); let tops = {}; try { tops = JSON.parse(LS.get('rs_tops', '{}')) || {}; } catch (e) {}
     function getBoard(b) {
-      const q = boards[b]; if (q && (q.busy || NOW() - q.t < 60000 && q.d)) return q.p; const e = boards[b] = { busy: true, t: NOW(), d: q && q.d };
+      const q = boards[b]; if (q && (q.busy || NOW() - q.t < (q.slow ? 20000 : q.ok ? 60000 : 0))) return q.p;      // (told to slow down: not all ten again straight away, or it never lets up)
+      const e = boards[b] = { busy: true, t: NOW(), d: q && q.d };
       return e.p = lbMod().then(L => (isStat(b) ? L.getStatBoard(b).then(d => (d && d.ok && Array.isArray(d.top) ? { n: d.n, me: d.me && { rank: d.me.rank, s: d.me.v }, top: d.top.map(r => ({ rank: r.rank, n: r.u, s: r.v, me: r.me, id: r.id, c: r.c, pic: r.pic })) } : { slow: d && d.error === 'slow down' })) : L.getBoard(b))).catch(() => null)
-        .then(d => { const ok = d && Array.isArray(d.top); boards[b] = { t: NOW(), d: ok ? d : null, slow: d && d.slow }; if (ok) { const r = d.top[0]; tops[b] = r ? [String(r.n || '').slice(0, 16), r.s, r.me ? 1 : 0] : 0; LS.set('rs_tops', JSON.stringify(tops)); } shown(b); });
+        .then(d => { const ok = d && Array.isArray(d.top); boards[b] = { t: NOW(), d: ok ? d : e.d, ok, slow: d && d.slow }; if (ok) { const r = d.top[0]; tops[b] = r ? [String(r.n || '').slice(0, 16), r.s, r.me ? 1 : 0] : 0; LS.set('rs_tops', JSON.stringify(tops)); } shown(b); });
     }
     const best = (g) => { const [b, , , say] = g.b[0], q = boards[b], t = tops[b]; return t ? `<span>${brk(t[0])}</span><em>${say(t[1])}</em>` : t === 0 ? 'Nobody yet' : q && !q.busy ? 'No signal' : ''; };
     // (one's come in: only its own words change, in the room that was kept for them)
