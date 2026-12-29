@@ -1628,11 +1628,11 @@ function playedFor() { const t0 = awardStats.t0; if (!t0) return ''; const s = M
 // words by your head) is out of the picture meanwhile
 const pauseShot = { on: false, hid: [] };
 function pauseView(dt) {
-  if (!pauseShot.on) { pauseShot.on = true; pauseShot.hid = [player.rig, ...words.live.map(w => w.s)].filter(o => o && o.visible); for (const o of pauseShot.hid) o.visible = false; document.body.classList.add('pause-tour'); newMenuShot(); }
+  if (!pauseShot.on) { pauseShot.on = true; pauseShot.hid = [player.rig, ...words.live.map(w => w.s)].filter(o => o && o.visible); for (const o of pauseShot.hid) o.visible = false; document.body.classList.add('pause-tour'); if (director.fives && director.fives.aside) director.fives.aside(true); newMenuShot(); }
   turnMenuShot(dt, true);
 }
 function pauseViewEnd() {
-  if (!pauseShot.on) return; pauseShot.on = false; for (const o of pauseShot.hid) o.visible = true; pauseShot.hid = []; document.body.classList.remove('pause-tour');
+  if (!pauseShot.on) return; pauseShot.on = false; for (const o of pauseShot.hid) o.visible = true; pauseShot.hid = []; document.body.classList.remove('pause-tour'); if (director.fives && director.fives.aside) try { director.fives.aside(false); } catch (e) { console.warn('pause', e); }
   try { room.camera = camera; if (room.updateLightPool) for (let i = 0; i < 10; i++) room.updateLightPool(0.05); weather.update(0, camera); } catch (e) { console.warn('pause', e); }
 }
 let soundOff = false;
@@ -2182,7 +2182,8 @@ function fivesFrame(dt, simDt) {
   G.fpsFrames++; G.fpsT += dt; if (G.fpsT >= 1) { G.fps = Math.round(G.fpsFrames / G.fpsT); G.fpsFrames = 0; G.fpsT = 0; }
   cam.updateMatrixWorld(); _a.setFromMatrixPosition(cam.matrixWorld); _c.set(0, 0, -1).transformDirection(cam.matrixWorld); _b.set(0, 1, 0).transformDirection(cam.matrixWorld); setListener(_a, _c, _b);
   try { quality.frame(simDt, hid || paused || f.still, cam); } catch (e) { console.warn('quality', e); }
-  if (simDt == null && !hid) renderer.render(scene, cam); learnShader();
+  if (simDt == null && !hid) renderer.render(scene, cam); else if (simDt == null && paused) turnMenuShot(dt, true);      // (paused in a room over one of its full screens: the place going round behind the menu)
+  learnShader();
 }
 // your own emote, on a phone or a computer: the camera swings round in front of you so you can watch your character do
 // it (your own head shows while it does), then eases back to your eyes when it's done. While it plays you can move it
