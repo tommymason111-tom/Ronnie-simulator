@@ -52,7 +52,7 @@ const store = (o) => { try { localStorage.setItem(KEY, JSON.stringify(o)); } cat
 const plain = (n) => String(n).slice(0, 12).replace(/[<>&]/g, '');
 const N0 = (v, a, b, d) => (Number.isFinite(+v) ? min(b, max(a, +v)) : d);
 const cleanOpts = (o = {}) => ({ mins: [2, 4, 6].includes(+o.mins) ? +o.mins : OPTS.mins, level: floor(N0(o.level, 0, 3, OPTS.level)), scran: o.scran === undefined ? OPTS.scran : !!+o.scran, rush: !!+o.rush, rain: !!+o.rain, dusk: !!+o.dusk, golden: o.golden === undefined ? OPTS.golden : !!+o.golden });
-const okFive = (f) => Array.isArray(f) && f.length === 5 && f.every(id => CARDS[id]);
+const okFive = (f) => Array.isArray(f) && f.length === 5 && f.every(id => typeof id === 'string' && CARDS[id]);
 // who goes in goal: big, stubborn and slow
 const glove = (id) => { const [p, , , , d, e] = cardOf(id).c; return d * 0.6 + e * 0.5 - p * 0.55; };
 
@@ -110,7 +110,7 @@ class Fives {
   // (everybody else's phone: how the picking stands)
   hearDraft(q) {
     const n = this.g.net, S = (v) => typeof v === 'string' && v.length < 65; if (this.host || !q || (n.hostId && q.f !== n.hostId) || (this.state !== 'wait' && this.state !== 'full')) return; if (q.off) { if (this.draft) { this.draft = null; this.waiting('Nearly there'); } return; }
-    if (![q.s, q.sh].every(a => Array.isArray(a) && a.length === 10 && a.every(S)) || !q.s.every(id => !id || CARDS[id]) || !Array.isArray(q.b) || q.b.length > 16 || !q.b.every(x => Array.isArray(x) && CARDS[x[0]] && S(x[1])) || ![-1, 0, 1].includes(q.n) || !S(q.c)) return;
+    if (![q.s, q.sh].every(a => Array.isArray(a) && a.length === 10 && a.every(S)) || !q.s.every(id => !id || CARDS[id]) || !Array.isArray(q.b) || q.b.length > 16 || !q.b.every(x => Array.isArray(x) && S(x[0]) && CARDS[x[0]] && S(x[1])) || ![-1, 0, 1].includes(q.n) || !S(q.c)) return;
     const was = this.draft; this.draft = q; this.heard(); if (!was || was.n !== q.n) this.sel = null; if (!was) { this.card = this.char; this.ps = null; } if (q.n === 1 && q.c === n.id && (!was || was.n !== 1)) { sfx('pickup', null, 0.5); buzz(30); } this.aim(q.s.map(id => id || null)); this.drawDraft(); }
   // (which five are on the pitch: whoever's been asked for, or your own side)
   get onPitch() { const m = this.draft ? this.draft.sh.indexOf(this.g.net.id) : this.room ? this.shirts.indexOf(this.g.net.id) : 0; return this.ps === null ? (m >= 5 ? 1 : 0) : this.ps; }
@@ -152,7 +152,7 @@ class Fives {
   whoNames() { return this.room ? this.shirts.map(p => p ? this.nickOf(p) : null) : null; }
   toPick() { if (this.N) { this.N.dispose(); this.N = null; } this.go('pick'); this.covered = true; this.hud.mode(''); if (this.room && this.how === 'pick') this.captains(); this.draw(); }
   tellSides(to) { this.tellAt = 0; this.g.net.send({ t: 'fvP', to, s: [...this.sides[0], ...this.sides[1]] }); }
-  hint(q) { const n = this.g.net, s = q && q.s; if (this.host || (n.hostId && q.f !== n.hostId) || !Array.isArray(s) || s.length !== 10 || !s.every(id => CARDS[id])) return; this.heard(); if (this.state === 'wait' || this.state === 'full') this.aim(s); }
+  hint(q) { const n = this.g.net, s = q && q.s; if (this.host || (n.hostId && q.f !== n.hostId) || !Array.isArray(s) || s.length !== 10 || !s.every(id => typeof id === 'string' && CARDS[id])) return; this.heard(); if (this.state === 'wait' || this.state === 'full') this.aim(s); }
   // (somebody's in or out while the sides are up: a bot's shirt for them, or their shirt to a bot)
   crew() { const F = this.folk(), sh = this.shirts; let ch = false; sh.forEach((p, i) => { if (p && !F.includes(p)) { sh[i] = null; ch = true; } });
     if (this.caps && this.turn >= 0) { if (this.caps[1] && !F.includes(this.caps[1])) { this.caps[1] = null; this.go2(this.turn); } if (ch || F.length !== this.crewN) this.draw(); this.crewN = F.length; return; }

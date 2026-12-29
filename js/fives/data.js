@@ -1,6 +1,6 @@
 // 5-A-SIDE's facts (docs/fives.md): everybody's card and signature move, the bots' levels, the options, the Cup's sides. No three.js, no page
 // card: PAC SHO PAS DRI DEF EAT. sig: name, what kind it is (js/fives/sim.js _sig), how long it lasts
-export const CARDS = {
+export const CARDS = { __proto__: null,      // (nobody's called constructor: another phone's word is looked up in here)
   ronnie: { c: [41, 88, 62, 55, 70, 99], joke: 'Covers every blade of grass. Usually by lying on it.', sig: ['BELLY BLOCK', 'wall', 3.2] },
   tommy: { c: [74, 71, 78, 76, 66, 45], joke: 'It\'s his ball. He will take it home.', sig: ['MY BALL', 'magnet', 0.9] },
   chloe: { c: [82, 80, 79, 81, 60, 38], joke: 'Counts your passes and your calories.', sig: ['COUNTING CALORIES', 'freeze', 1.8] },

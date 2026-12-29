@@ -23,11 +23,12 @@ export function movable(scr, { can, drop, blip }) {
   const over = (x, y) => { let best = null, bd = 1e9; for (const b of scr.querySelectorAll('.pt .mn')) { if (b === d.b) continue; const r = b.getBoundingClientRect(), dx = (r.left + r.right) / 2 - x, dy = (r.top + r.bottom) / 2 - y, q = Math.hypot(dx, dy * 0.8); if (q < Math.max(r.width, 44) * 0.95 && q < bd) { bd = q; best = b; } } if (best) return best; const e = document.elementFromPoint(x, y), c = e && e.closest && e.closest('.gb .fv-c'); return c && c !== d.b && scr.contains(c) && !c.disabled ? c : null; };
   const light = (b) => { if (d.to === b) return; if (d.to) d.to.classList.remove('over'); d.to = b; if (b) b.classList.add('over'); };
   const end = () => { if (!d) return; light(null); d.b.classList.remove('up'); if (d.g) d.g.remove(); d = null; };
-  on('pointerdown', (e) => { if (d || e.button > 0) return; const b = e.target.closest('.pt .mn, .pv .gb .fv-c'); if (!b || b.disabled || b.classList.contains('none') || !can(b)) return; d = { b, id: e.pointerId, x: e.clientX, y: e.clientY, g: null, to: null }; });
+  on('pointerdown', (e) => { done = -1e9; if (d || e.button > 0) return; const b = e.target.closest('.pt .mn, .pv .gb .fv-c'); if (!b || b.disabled || b.classList.contains('none') || !can(b)) return; d = { b, id: e.pointerId, x: e.clientX, y: e.clientY, g: null, to: null }; });
   on('pointermove', (e) => { if (!d || e.pointerId !== d.id) return; if (!d.g) { if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 9) return; try { d.b.setPointerCapture(d.id); } catch (x) {} const im = d.b.querySelector('img'), r = im.getBoundingClientRect(), g = d.g = document.createElement('div'); g.className = 'gh' + (d.b.classList.contains('mn') ? ' bd' : ''); g.style.width = r.width + 'px'; g.style.height = r.height + 'px'; g.append(im.cloneNode()); scr.append(g); d.b.classList.add('up'); blip(); }
     e.preventDefault(); d.g.style.transform = `translate(${e.clientX}px, ${e.clientY}px) translate(-50%, -62%)`; light(over(e.clientX, e.clientY)); });
   on('pointerup', (e) => { if (!d || e.pointerId !== d.id) return; const { b, to, g } = d; if (g) done = performance.now(); end(); if (g && to) drop(b.dataset.a, to.dataset.a); });
-  for (const k of ['pointercancel', 'lostpointercapture']) on(k, (e) => { if (d && e.pointerId === d.id && (k === 'pointercancel' || d.g)) end(); });
+  // (a finger's let go of by the picture it came down on as it's taken by the button: that isn't the end of it)
+  for (const k of ['pointercancel', 'lostpointercapture']) on(k, (e) => { if (d && e.pointerId === d.id && (k === 'pointercancel' || (d.g && e.target === d.b))) end(); });
   // (letting go is a click too, on whoever was picked up: that isn't a tap)
   on('click', (e) => { if (performance.now() - done < 400) { done = -1e9; e.stopPropagation(); e.preventDefault(); } }, true);
   return { stop: end, get moving() { return !!(d && d.g); }, dispose() { end(); for (const f of off) f(); } };
