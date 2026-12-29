@@ -1600,7 +1600,7 @@ function setPaused(on) {
   setMuted(on || soundOff);
 }
 // (the line under PAUSED: the game, the place, how long you've been at it (not the time it's been paused))
-const titled = (s) => String(s || '').toLowerCase().replace(/(^|[\s·(&-])([a-z])/g, (m, a, b) => a + b.toUpperCase());
+const titled = (s) => String(s || '').toLowerCase().replace(/(^|[\s·(&-])([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/([a-z]) (The|Of|And) /g, (m, a, b) => `${a} ${b.toLowerCase()} `);
 function playedFor() { const t0 = awardStats.t0; if (!t0) return ''; const s = Math.round((performance.now() - t0 - (G.pausedKey === t0 ? G.pausedFor || 0 : 0)) / 1000); return s < 1 || s > 86400 ? '' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} in`; }
 // BEHIND THE PAUSE MENU, on your own (the owner, 2026-12-29: "This should scroll through the maps areas like the start of the game in
 // the background and then live feed in multiplayer"): the camera of the wait before PLAY (menuShot: a slow turn round one spot of the
@@ -1931,11 +1931,13 @@ function newMenuShot() {
   let s = { x: room.start.x, y: room.start.z };
   // a spot with a clear view (nothing right in front of the lens: a bush, a pillar)
   const meshes = scene.children.filter(o => o.isMesh && !o.isInstancedMesh && o.visible && o.material && !o.material.transparent && !o.userData.cpuFreed), rc = new THREE.Raycaster();
-  for (let tries = 0; tries < 6 && spots.length; tries++) {
+  // (and nobody stood in front of it: a face filled the screen. The spot with the most room, if there's somebody by them all)
+  const near = (c) => { let d = 99; for (const w of Character.ALL) if (w.rag && w.rag.mesh) d = Math.min(d, Math.hypot(w.pos.x - c.x, w.pos.z - c.y)); return d; }; let far = -1;
+  for (let tries = 0; tries < 12 && spots.length; tries++) {
     const c = spots[Math.floor(Math.random() * spots.length)], y = (room.floorAt ? room.floorAt(c.x, c.y) : 0) + 1.65; let ok = true;
     for (const b of room.blockers || []) if (c.x > b.x0 - 1 && c.x < b.x1 + 1 && c.y > b.z0 - 1 && c.y < b.z1 + 1 && (b.y1 ?? 2) > 1.2) { ok = false; break; }      // (the level's own shapes: by their footprints)
     for (let a = 0; a < 6 && ok; a++) { rc.set(_b.set(c.x, y, c.y), new THREE.Vector3(Math.sin(a * 1.047), 0, Math.cos(a * 1.047))); rc.far = 1.0; if (rc.intersectObjects(meshes, false).length) ok = false; }
-    s = c; if (ok) break;
+    const d = near(c) - (ok ? 0 : 50); if (d > far || far < 0 && tries === 0) { s = c; far = d; } if (d >= 2.8) break;
   }
   menuShot.t = 6.5; menuShot.yaw = Math.random() * Math.PI * 2; menuShot.dir = Math.random() < 0.5 ? -1 : 1;
   menuCam.position.set(s.x, (room.floorAt ? room.floorAt(s.x, s.y) : 0) + 1.65, s.y);
@@ -3054,7 +3056,7 @@ function noteRects() {
 }
 window.RS = { get made() { return W; },  get squeezing() { return !squeezed; }, warmUpload, fpArms, fpProj, fpHand: flatHand, bodySpace: { inside: bodyInside, hide: bodyHide, show: bodyShow, chars: () => Character.ALL }, emoteStats, bubbleEl, bagOpen, atkArrow: atkState, juice, crumbs, sauce, puffs, foodDetail, biteStats, notes: () => noteRects(), bite: (it) => { G.lastBite = -99; bite(it, null); }, drink: (it, dt) => drinkUpdate(it, null, dt), showBanner: (a, b) => showBanner(a, b), attackFx, words, warm: () => warm && warm.mode, warmStart: () => warmStart(), hudExtras: () => hudExtras(), emoteCamAt: () => { const c = emoteCam(); return c ? c.position.toArray() : null; }, draw: () => frame(), emoteCamState: () => ecLock && { yaw: ecLock.yaw, pitch: ecLock.pitch, dist: ecLock.dist, k: ecK, look: ecLock.look.toArray() }, selfBody: () => selfBody, onFrame: [], vrPanels: () => ({ pause: vrPause.panel, dev: vrDev.menu.panel }), resetSelfBody: () => { if (selfBody) { selfBody.dispose(); selfBody = null; } }, emoteCamSpot, emoteBestSpot, newGame: (m) => newGame(m), time: () => time, room, roomSpawns: () => room.spawns, floorAt: room.floorAt, powerups, net, mp, music, tvs, tvShows, THREE, G, player, items, tommy, cast, director, addBulk, scene, renderer, physics, startFlat, shot: () => { renderer.render(scene, emoteCam() || camera); return renderer.domElement.toDataURL('image/jpeg', 0.8); }, sim: (secs, step = 1 / 30) => { for (let t = 0; t < secs; t += step) frame(step); } };   // (sim: run the game without drawing, for tests)
 window.RS.ambience = ambience; window.RS.ronnie = startRonnie(window.RS); window.RS.narrator = startNarrator(window.RS);      // (the player, Ronnie, says his own lines: ronnie.js)
-window.RS.opening = opening; window.RS.Band = Band;
+window.RS.opening = opening; RS.menuCam = menuCam; window.RS.Band = Band;
 window.RS.hint = (t) => touch.hint(t);      // (the game's hint along the middle: tests/uistate)
 // developer mode (Settings cog -> DEVELOPER MODE): the test bench comes up once you press PLAY. (Only for this visit:
 // starting the page again goes back to normal)

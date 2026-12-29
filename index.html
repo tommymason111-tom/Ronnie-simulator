@@ -1508,7 +1508,7 @@
     #start .bigbtn:active { transform: translateY(5px); box-shadow: 0 2px 0 var(--m-brass-sh) !important; }
     html body #pause .resume { box-shadow: 0 5px 0 var(--m-brass-sh) !important; }
     /* everything else: outlined, on navy */
-    #start :is(.midbtn, .backbtn, .change button, .ghost, #room-leave, #room-tools button, #room-count), html body #settings :is(.midbtn, .set-x), html body #pause :is(.alt, .pback, [id$="-back"]:not(#pause-mix-back):not(#pause-ctrls-back):not(#pause-modes-back), .mus-vol button),
+    #start :is(.midbtn, .backbtn, .change button, .ghost, #room-leave, #room-tools button, #room-count), html body #settings :is(.midbtn, .set-x), html body #pause :is(.alt, .pback, [id$="-back"]:not(#pause-mix-back):not(#pause-ctrls-back):not(#pause-modes-back), .mus-vol button):not(#pause:not(.in-vr) :is(.pmain, .setbox) *),
     html body #pause :is(#pause-mix-back, #pause-ctrls-back, #pause-modes-back), html body .rsheet .sh-close {
       background: var(--m-fill) !important; border: 2px solid var(--m-line) !important; color: var(--m-cream) !important; box-shadow: none !important; }
     #start :is(.midbtn, .backbtn, #room-leave, #room-tools button):hover, html body #settings .midbtn:hover { background: var(--m-fill-hi) !important; }
@@ -2144,7 +2144,7 @@
         <button class="alt tile" id="pause-receipt" style="display:none" data-ic="receipt">LAST RECEIPT</button>
         <button class="alt tile" id="pause-settings" data-ic="gear">SETTINGS</button>
       </div>
-      <button class="alt quit" id="pause-quit" data-ic="home">MAIN MENU</button>
+      <button class="alt quit" id="pause-quit" data-ic="home">Main menu</button>
     </div>
     <div class="box setbox" id="pause-setbox">
       <div class="phead"><button class="pback" id="pause-set-back" type="button" data-ic="back" aria-label="Back">BACK</button><h3>SETTINGS</h3></div>
