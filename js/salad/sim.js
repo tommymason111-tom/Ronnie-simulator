@@ -4,7 +4,7 @@
 //
 // THE SIZES AND THE DRIVING are the real thing's, measured (the owner, 2026-12-25: 1:1): the arena, its curves and its nets, the car's box, its four sprung
 // wheels, the engine, the grip, the boost, jumps, flips, what a hit does to the ball. docs/salad.md lists every number and where it was published. Don't round them
-import { PADS, STARTS, BACKS, LEVELS, OPTS, POINTS } from './data.js';
+import { PADS, STARTS, BACKS, ROW, LEVELS, OPTS, POINTS } from './data.js';
 import { drive } from './bots.js';
 import { play } from './rules.js';
 import { tick as powers, does as DOES } from './power.js';
@@ -98,9 +98,13 @@ export class Match {
   seat(slot, id) { const c = this.cars[slot]; if (!id) { this.cars[slot] = null; return; } if (c) { c.id = id; return; } this.cars[slot] = this.make(id, slot < SEATS ? 0 : 1, slot); this.place(this.cars[slot], 4); }
 
   // ---- a kick-off: everybody in their places, the same ones for both sides, picked by the match's own dice
-  place(c, i, back) { const [x, z] = back ? BACKS[i % BACKS.length] : STARTS[i % STARTS.length], s = c.side ? -1 : 1, X = x * s, Z = z * s; c.x = X; c.z = Z; c.y = CAR.RIDE; c.vx = c.vy = c.vz = c.wx = c.wy = c.wz = c.kx = c.ky = c.kz = 0; yaw(c.q, back ? (s > 0 ? PI : 0) : Math.atan2(-X, -Z)); axes(c); c.on = true; c.up = c.hop = c.flipped = false; c.jt = c.aj = c.ft = c.hb = c.rt = c.bt = c.st1 = 0; c.dj = 1; c.flip = -1; c.out = 0; c.burn = false; c.slip = 0; c.sup = false; c.boost = 100 / 3; c.air = 0; c.touch = 0; c.ht = c.tk = c.wt = -9; c.n[0] = 0; c.n[1] = 1; c.n[2] = 0; c.bot = null; if (this.R.boost === 2) c.boost = 100; else if (!this.R.boost) c.boost = 0; c.ef = 0; c.et = 0; if (!back) { c.pw = 0; c.nx = 3 + (i % 5) * 1.1; } }
+  place(c, i, back, at) { const [x, z] = at || (back ? BACKS[i % BACKS.length] : STARTS[i % STARTS.length]), s = c.side ? -1 : 1, X = x * s, Z = z * s; c.x = X; c.z = Z; c.y = CAR.RIDE; c.vx = c.vy = c.vz = c.wx = c.wy = c.wz = c.kx = c.ky = c.kz = 0; yaw(c.q, back || at ? (s > 0 ? PI : 0) : Math.atan2(-X, -Z)); axes(c); c.on = true; c.up = c.hop = c.flipped = false; c.jt = c.aj = c.ft = c.hb = c.rt = c.bt = c.st1 = 0; c.dj = 1; c.flip = -1; c.out = 0; c.burn = false; c.slip = 0; c.sup = false; c.boost = 100 / 3; c.air = 0; c.touch = 0; c.ht = c.tk = c.wt = -9; c.n[0] = 0; c.n[1] = 1; c.n[2] = 0; c.bot = null; if (this.R.boost === 2) c.boost = 100; else if (!this.R.boost) c.boost = 0; c.ef = 0; c.et = 0; if (!back) { c.pw = 0; c.nx = 3 + (i % 5) * 1.1; } }
   line() {
     const b = this.ball; b.x = b.z = b.vx = b.vy = b.vz = b.wx = b.wy = b.wz = 0; b.y = this.size(0); b.last = b.was = b.shot = b.st = -1; b.lt = 9; b.heat = b.hv = b.ice = 0; b.far = false; for (const p of this.pads) p.t = 0;
+    if (this.R.heat) {      // (a row each, in any order; the ball's one side's or the other's, by the dice)
+      for (let s = 0; s < 2; s++) { const L = this.cars.slice(s * SEATS, s * SEATS + SEATS).filter(Boolean), n = L.length, k = Math.floor(this.rnd() * n); L.forEach((c, i) => { const j = (i + k) % n, x = n === 4 ? [-2, -1, 1, 2][j] : j - (n - 1) / 2; this.place(c, i, false, [x * (n === 2 ? 2 : 1) * ROW.gap, ROW.z]); }); }
+      b.x = this.rnd() < 0.5 ? -ROW.ball[0] : ROW.ball[0]; b.z = this.rnd() < 0.5 ? -ROW.ball[1] : ROW.ball[1]; this.phase = 'count'; this.pt = 0; this.say('count'); return;
+    }
     const k = Math.floor(this.rnd() * 5), at = [0, 1, 2, 3, 4].map(i => (i + k) % 5).sort((p, q) => (p < 2 ? 0 : 1) - (q < 2 ? 0 : 1)); for (let s = 0; s < 2; s++) { let i = 0; for (let j = 0; j < SEATS; j++) { const c = this.cars[s * SEATS + j]; if (c) this.place(c, at[i++]); } }
     this.phase = 'count'; this.pt = 0; this.say('count');
   }
@@ -110,7 +114,7 @@ export class Match {
 
   step(inputs) {
     this.events.length = 0; this.t += DT; this.pt += DT; this.n++; const play = this.phase === 'play';
-    if (this.phase === 'count') { if (this.pt >= 3) { this.phase = 'play'; this.pt = 0; this.say('go'); } } else if (this.phase === 'goal') { if (this.pt >= this.opts.goalT) this.line(); } else if (play && this.clock > 0 && !this.gold && !this.free) this.clock = max(0, this.clock - DT);
+    if (this.phase === 'count') { if (this.pt >= 3) { this.phase = 'play'; this.pt = 0; if (this.R.heat && !this.free) { const o = this.ball; o.vy = ROW.pop[0]; o.vz = sign(o.z) * ROW.pop[1]; this.fresh = true; } this.say('go'); } } else if (this.phase === 'goal') { if (this.pt >= this.opts.goalT) this.line(); } else if (play && this.clock > 0 && !this.gold && !this.free) this.clock = max(0, this.clock - DT);
     for (const c of this.cars) if (c) { c.human = !!(inputs && inputs.has(c.slot)); }
     if (play && this.R.grow) this.size(this.pt); if (play && this.R.quake && this.n % 720 === 0) this.quake(); if (this.R.power && play) powers(this, inputs);
     if (play || this.phase === 'goal') { for (const p of this.pads) if (p.t > 0) p.t = max(0, p.t - DT); if (this.n % 3 === 0 || this.fresh) { this.plot(); this.fresh = false; } for (const c of this.cars) if (c) { if (c.out > 0) { c.out -= DT; if (c.out <= 0) { this.place(c, this.n, true); this.say('back', { slot: c.slot }); } continue; } this.feet(c, c.human ? inputs.get(c.slot) : drive(this, c)); } for (let i = 0; i < 2; i++) this.go(); }

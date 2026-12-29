@@ -55,6 +55,7 @@ Status: [ ] to do, [x] built, [live] in the game.
 
 ## 7. ROCKET LEAGUE and trolley racing
 - [x] `sb_game` The game **A**. "I want it to be changed so that it's more like the rocket league menus so you go one at a time. So you choose the game mode first on one page, then choose where to play it and then the other options on the last page."
+- [x] HEAT SEEKER (asked for later the same day): "should start with everyone in their own half's in a row like the actual game." A row in front of each goal, the ball in one side's half (the dice's choice), popping up at them on GO.
 - [x] `sb_play` In a match **A**.
 - [x] `sb_full` Full time **E**. "It should show the podium above scores of top 3 with others in front. I want wording to make more sense so it just says win or lost, same with racing game and shooting games."
 - [x] `pop_rlgoal` Goal **B**. "Km should be easier to see."

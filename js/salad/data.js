@@ -28,6 +28,8 @@ export const PADS = [[35.84, 0, 1], [-35.84, 0, 1], ...four(30.72, 40.96, 1), [0
 
 // where a kick-off starts from, for side 1 (side 0 the other way round): x, z, and they all face the ball. The first's nearest and goes for it
 export const STARTS = [[-20.48, 25.6], [20.48, 25.6], [-2.56, 38.4], [2.56, 38.4], [0, 46.08]];
+// HEAT SEEKER's: a row in front of each goal, ten metres apart, facing up the pitch (the owner, 2026-12-29: "in a row like the actual game"). The ball's in one side's half, off to one side, and pops up at them on GO (its place, how fast)
+export const ROW = { gap: 10, z: 46.2, ball: [10, 22.2], pop: [6.5, 0.65] };
 export const BACKS = [[23.04, 46.08], [26.88, 46.08], [-23.04, 46.08], [-26.88, 46.08]];      // (back from being a write-off)
 
 // bots. think: how often they look (s); err: how far out their aim is (m); wait: how late they see a change (s); boost: how much of it they use on purpose, 0 to 1; air: how high they'll go for it (m);
