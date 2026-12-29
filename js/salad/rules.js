@@ -5,7 +5,7 @@
 export const MODES = [
   { id: 'normal', name: 'NORMAL', line: 'Car football. No funny business' },
   { id: 'heat', name: 'HEAT SEEKER', line: 'Touch the ball and it flies itself at their goal, quicker every time. Endless boost' },
-  { id: 'power', name: 'POWER-UPS', line: 'Everybody gets a daft one every ten seconds. The top button uses it' },
+  { id: 'power', name: 'POWER-UPS', line: 'Everybody gets a daft one every ten seconds, on a button of its own' },
   { id: 'custom', name: 'SILLY RULES', line: 'Your game, your rules, all of them bad' },
 ];
 export const RULES = [

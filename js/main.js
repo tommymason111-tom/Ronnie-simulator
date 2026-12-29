@@ -2180,6 +2180,7 @@ function frame(simDt) {
 // 5-A-SIDE's frame (js/fives/index.js): the room's words, the match, the place, drawn through the match's own camera (not at all
 // while one of its full screens covers everything)
 function fivesFrame(dt, simDt) {
+  if (player.wrist && player.wrist.visible) { player.wrist.visible = false; G.meterHid = true; }      // (no eat meter: nobody's eating)
   const f = director.fives; net.update(dt, player, G, scene); mp.update(dt); director.update(dt, ctx); room.update(dt); const cam = f.viewCam(), hid = f.covered; weather.update(dt, cam);
   G.fpsFrames++; G.fpsT += dt; if (G.fpsT >= 1) { G.fps = Math.round(G.fpsFrames / G.fpsT); G.fpsFrames = 0; G.fpsT = 0; }
   cam.updateMatrixWorld(); _a.setFromMatrixPosition(cam.matrixWorld); _c.set(0, 0, -1).transformDirection(cam.matrixWorld); _b.set(0, 1, 0).transformDirection(cam.matrixWorld); setListener(_a, _c, _b);
