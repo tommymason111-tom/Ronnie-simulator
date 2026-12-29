@@ -183,3 +183,6 @@ The notes at the top also sat on the trolleys' bar in a room: a mode with a bar 
 
 ## A page of big pictures shuts itself on an iPhone (28 Dec 2026, the menus page)
 56 screens, each a sheet 3900 x 1688 of five drafts: 27 MB to download, but 1,770 MB once opened out (width x height x 4), and `loading="lazy"` never lets go of one that's been scrolled past. The owner's phone shut the page. Now one small sheet a screen (2340 x 844), put in by an IntersectionObserver as it gets near and taken out after (55 MB at most), and the full-size one only in the big view. **For any artifact with pictures, add up width x height x 4 first**; `tools/menus/page_test.cjs` checks it.
+
+## `newlobby` on GitHub: "game: never started", now and then (29 Dec 2026)
+`NL=game,pulled,bring` all in one job fails about one time in two, on 2.31.538 as well as 2.31.539, and never yet with one part a job or here. Three pages at once on two cores with no graphics chip is the likely cause, not proven: the failure now says where the page had got to. Run the three parts as three jobs.

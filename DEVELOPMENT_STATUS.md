@@ -2,18 +2,18 @@
 
 Where things are NOW, kept short by the chief-of-staff session (agents report to it, they don't edit this). What came before: `docs/wiki/status-to-2026-12-27.md`. The owner's calls: `docs/wiki/decisions.md`. Finding code: `docs/modes/README.md`.
 
-**Last updated:** 2026-12-28. **Live:** 2.31.538, `33e5c6d71`, 28 December 18:40 UTC (before it: 2.31.537, `1ced070ef`), on `claude/ronnie-webxr-quest-x7q4x5` (always check with `git ls-remote`: the local copy of that branch's name is stale). The game: https://tommymason111-tom.github.io/Ronnie-simulator/ . Release branch: `claude/salad`. Game server: last updated 2026-12-28, 15:31 UTC (GUN GAME's boards).
+**Last updated:** 2026-12-29. **Live:** 2.31.539, `e760d6db9`, 29 December 00:56 UTC (before it: 2.31.538, `33e5c6d71`), on `claude/ronnie-webxr-quest-x7q4x5` (always check with `git ls-remote`: the local copy of that branch's name is stale). The game: https://tommymason111-tom.github.io/Ronnie-simulator/ . Release branch: `claude/salad`. Game server: last updated 2026-12-28, 15:31 UTC (GUN GAME's boards).
 
 ## Being built (picked by the owner on 28 December, word for word in `docs/wiki/requests-2026-12-28-ideas.md`)
 Everything they picked from the 50 ideas is live (2.31.537 and 2.31.538) but the outfits. What's left (the list they asked to see, 28 December):
 
 | What | Where it is |
 | --- | --- |
-| Narrator: 6 new lines voiced, GUN GAME's said on phones too | `claude/salad`, done and tested; goes out with the next daily update |
+| Narrator: 6 new lines voiced, GUN GAME's said on phones too | **live in 2.31.539** |
 | Outfits | waiting for "outfits done" |
 | Menus that look cheap | 44 screens and 12 in-game pop-ups, each with five drafts (A and B close to today's, C to E bigger changes), on https://claude.ai/artifact/X26AjWUm9mAYJQUySaGBrv; waiting for picks ("menus done"). Read the `menus` collection, then build only what's picked. The drafts' code: `tools/menus/drafts/` |
-| Cars in a real 3D garage, pinch to zoom on cars and guns (owner, 28 Dec) | being built on `claude/garage`; goes out with the next daily update |
-| Maps' sign sheets kept on the phone for next time | merged into `claude/salad`: a map played before draws its signs in 3.7 s instead of 9 (simulated); a first visit is the same, because saved sheets would change the lettering. Before release: `BROWSER=webkit AS=kept node run.mjs astc` on GitHub |
+| Cars in a real 3D garage, pinch to zoom on cars and guns (owner, 28 Dec) | **live in 2.31.539** (`js/garage3d.js`, `js/garageroom.js`, `js/turner.js`; `tests/garage3d.test.mjs`) |
+| Maps' sign sheets kept on the phone for next time | **live in 2.31.539**: a map played before draws its signs in 3.7 s instead of 9 (simulated); a first visit is the same, because saved sheets would change the lettering |
 | Splitting `js/main.js` (346 KB) | not started; nothing holds it up now |
 | Small faults | not started: a few pub item pictures lose sharpness (`AS=level node run.mjs astc`); the NEXT ATTACK pill overlaps for a moment before the layout runs; THROW sits on a banner in Ian's Barbecue; 5-A-SIDE's team page in a room (a note over the top of a card, the mic on the edge of BACK at 320 wide); a big hit bends an arm too far for a moment; shoulders sit high; Ronnie's lettering shows faintly through plain shirts |
 
