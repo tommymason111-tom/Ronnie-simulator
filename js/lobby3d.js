@@ -241,8 +241,9 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
     // now: this moment, not when the chip's caught up: for whatever's been got ready on it already (chip(), below), or null
     lend(taken, now) { return now ? hand(taken, true) : glow.then(() => settled(r, 8000)).then(() => hand(taken)); },
     // something of another page's got ready on the chip while the people are still up (js/garage3d.js), so that page has it as it opens. { r, busy(): somebody's model is on its way and comes first,
-    // dot(scene, cam, gone): drawn once where nobody sees }. null: lent already, or it isn't there yet
-    chip() { if (dead || loan || !envRT || r.getContext().isContextLost()) return null; handsOf(r); return { r, busy: () => busy || queue.length > 0 || hush, dot: async (sc, cam, gone) => { hush = on; try { await dotIn(r, sc, cam, off || (off = offPage(true)), gone); } finally { hush = false; } } }; },
+    // still(f): f's awaited with nobody drawn, so whatever it has the chip do, they stand still for it and the page doesn't; dot(scene, cam, gone): drawn once where nobody sees, like that }. null: lent
+    // already, or it isn't there yet
+    chip() { if (dead || loan || !envRT || r.getContext().isContextLost()) return null; handsOf(r); const still = async (f) => { hush = on; try { await f(); } finally { hush = false; } }; return { r, busy: () => busy || queue.length > 0 || hush, still, dot: (sc, cam, gone) => still(() => dotIn(r, sc, cam, off || (off = offPage(true)), gone)) }; },
     recall() { if (!loan) return; const { L, taken } = loan; try { taken(); } catch (e) { console.warn('lobby3d: lent', e); } L.back(); },
     pause() { if (!on) return; on = false; cancelAnimationFrame(raf); raf = 0; for (const m of [...men.values()]) if (m.bye) drop(m); else S.stop(m.id); if (envRT) r.clear(); }, resume() { if (on || dead) return; S.recall(); on = true; last = performance.now(); raf = requestAnimationFrame(frame); },
     dispose() { if (dead) return; S.recall(); S.pause(); dead = true; for (const k of ['addBodyEvent', 'removeBodyEvent']) if (world[k]) world[k].body = null;      // (the last body in and out of it, which cannon-es keeps, and their whole stage with them)
