@@ -179,7 +179,7 @@ export class AttackFX {
 #atk-mini .am-ic{flex:0 0 auto;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;line-height:1;box-shadow:inset 0 0 0 2px rgba(27,20,51,.85)}
 #atk-mini .am-tx{flex:1 1 auto;min-width:0;line-height:1.12;overflow-wrap:anywhere;text-shadow:0 0 2px #111,1px 1px 0 #111,-1px -1px 0 #111,1px -1px 0 #111,-1px 1px 0 #111,0 2px 0 #111}
 #atk-mini .am-nm{color:#ff2d3d;text-shadow:0 0 3px #000,1.5px 1.5px 0 #000,-1.5px -1.5px 0 #000,1.5px -1.5px 0 #000,-1.5px 1.5px 0 #000,0 2px 0 #000}
-#atk-mini .am-new{width:42px;height:42px;border-radius:0;box-shadow:none}#atk-mini .am-new svg{display:block}
+#atk-mini .am-new{width:42px;height:42px;border-radius:0;box-shadow:none}#atk-mini .am-new svg{display:block;overflow:visible}#atk-mini .am-lt .am-nm{color:#e8132a;text-shadow:.7px .7px 0 #4a0010,-.7px -.7px 0 #4a0010,.7px -.7px 0 #4a0010,-.7px .7px 0 #4a0010}
 ${SMALL_CSS}`;
       document.head.appendChild(st); }
     const esc = (x) => String(x).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
@@ -187,7 +187,7 @@ ${SMALL_CSS}`;
     const L = small(key);      // (one of the squad's: that card's own colours, and its one thing moving: a ball, a plane)
     el.style.background = L ? L.bg : `linear-gradient(160deg, ${th.bg ? th.bg[0] : shade(color, 1.25)}, ${th.bg ? th.bg[1] : shade(color, 0.7)})`; el.style.borderColor = L ? L.edge : th.edge || '#f0b440'; el.style.overflow = L ? 'hidden' : '';
     const dark = L && L.ink !== '#fff', words = parts.map(esc).join(nm);
-    el.innerHTML = L ? `<div class="am-ic am-new am-g-${L.go} am-i-${L.idle}">${L.svg}</div><div class="am-tx"${dark ? ` style="color:${L.ink};text-shadow:none"` : ''}>${words}</div>`
+    el.innerHTML = L ? `<div class="am-ic am-new am-g-${L.go} am-i-${L.idle}">${L.svg}</div><div class="am-tx${dark ? ' am-lt' : ''}"${dark ? ` style="color:${L.ink};text-shadow:none"` : ''}>${words}</div>`
       : `<div class="am-ic" style="background:${th.badgeCol || '#fff3b0'};color:#1b1433">${esc(icon || '!')}</div><div class="am-tx">${words}</div>`;
     if (!L) try { window.Icons && window.Icons.fix(el); } catch (e) {}      // (the icon as its drawing, now: sharp at any size)
     el.style.display = 'flex'; el.style.opacity = '0'; this.miniSeq = (this.miniSeq || 0) + 1;
