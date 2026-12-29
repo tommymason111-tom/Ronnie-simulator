@@ -215,6 +215,7 @@ export default async function () {
         await ev(() => { const n = document.querySelector('.screen.on[data-s="mode"] .bigbtn'); n && n.click(); }); await sleep(600);
         await ev(() => document.getElementById('go').click());
         await p.waitForFunction(() => { const st = document.getElementById('start'), g = window.RS && document.body.classList.contains('ready') && st && st.classList.contains('gone'); if (g) { const bt = document.querySelector('#play-flat'); if (bt && bt.offsetParent) bt.click(); } return g && !RS.player.menuLock; }, null, { timeout: 420000, polling: 1000 });
+        await p.evaluate(async () => { const f = RS.director.fives; if (!f || f.state !== 'garage') return; f.act('go'); for (let i = 0; i < 300 && !(f.state === 'match' && f.match.phase === 'play'); i++) await new Promise(r => setTimeout(r, 100)); });      // (ROCKET LEAGUE's match starts when the host says DRIVE)
         for (const [i, mode] of modes.entries()) { await next(p, mode, !i);
           await sleep(+(process.env.WAITS || 6000));
           await ev(() => { const c = window.__fakes && window.__fakes.bots[0]; if (c) c.send({ t: 'chat', s: 'come on lads' }); }); await sleep(1200);      // (a chat line, so the log shows)
