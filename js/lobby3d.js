@@ -84,7 +84,7 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
     if (q.go) { const f = q.go, t = Math.min(1, (f.t += dt) / f.s), e = ease(t); for (const k of ['x', 'y', 'k']) q[k] = lerp(f[k], f.to[k], e); if (f.w !== f.to.w) q.w = t >= 1 ? f.to.w : { X: lerp(f.w.X, f.to.w.X, e), h: lerp(f.w.h, f.to.w.h, e), d: lerp(f.w.d, f.to.w.d, e), p: lerp(f.w.p, f.to.w.p, e) }; if (t >= 1) q.go = null; }
     const m = q.who && men.get(q.who), on = !m || !m.up ? (q.who && q.dom ? 1 : 0) : Math.max(0, 1 - Math.abs(m.x - q.x) / (0.5 * q.k)); q.foot = on; q.lit += Math.max(-dt * 2.5, Math.min(dt * 2.5, (on > 0.5 ? 1 : 0) - q.lit)); if (q.dom) q.lit = 1;
   }
-  function drawPad(q, now) { plates.set(q.big, { lit: q.lit, foot: q.foot, t: calm ? 0 : now / 1000 }); r.clearDepth(); r.render(plates.scene(q.big), aim(q, q.w, upCam, upCam)); }
+  function drawPad(q, now, mark = 0) { plates.set(q.big, { lit: q.lit, foot: q.foot, t: calm ? 0 : now / 1000, mark }); r.clearDepth(); r.render(plates.scene(q.big), aim(q, q.w, upCam, upCam)); }
 
   function light(sc) {      // a key from the front, a warm edge from the pub's windows and a blue one from the night
     const add = (l, x, y, z) => { l.position.set(x, y, z); sc.add(l); if (l.target) sc.add(l.target); };
@@ -178,7 +178,7 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
     const gl = r.getContext(), st = r.state.buffers.stencil, col = r.state.buffers.color, on = (f, ref, op) => { st.setTest(true); st.setMask(0xff); st.setFunc(f, ref, 0xff); st.setOp(gl.KEEP, gl.KEEP, op); st.setLocked(true); }, off = () => { st.setLocked(false); st.setTest(false); };
     const sets = list.map(m => (m.up && !m.bad ? scenery(m) : [])), any = sets.some(l => l.length); let no = 200;
     if (any && boxes.length) { const k = r.getPixelRatio(); st.setMask(0xff); gl.enable(gl.SCISSOR_TEST); gl.clearStencil(255); for (const b of boxes) { gl.scissor(Math.round(b.x * k), Math.round((H - b.y - b.h) * k), Math.round(b.w * k), Math.round(b.h * k)); gl.clear(gl.STENCIL_BUFFER_BIT); } gl.clearStencil(0); gl.disable(gl.SCISSOR_TEST); }
-    const pad = (q) => { if (!any) return drawPad(q, now); on(gl.ALWAYS, no - 1, gl.REPLACE); drawPad(q, now); off(); };
+    const pad = (q) => drawPad(q, now, any ? no - 1 : 0);
     list.forEach((m, i) => {
       while (spare.length && spare[0].z <= m.z) { pad(spare.shift()); no--; } if (own.has(m.id)) pad(own.get(m.id));
       const F = !m.up || m.bad, at = F && m.go ? m.go.to : m, cam = aim(at, at.w || m.w, F ? flatCam : m.cam, upCam), L = sets[i], draw = () => r.render(F ? flat(m.ch).sc : m.sc, cam); r.clearDepth(); if (!any) { draw(); return; }

@@ -28,7 +28,7 @@
 //   bots    a test room's bots are who their names say
 //   game    in the headset the old pages show instead. PLAY starts the game picked, with nothing of the lobby left in the page, and leaving it lands back in the lobby
 //   pulled  a guest coming in on a game that's already going gets that one, though it's been locked since for the next
-// NL= picks the parts (default all). SHOT_DIR= saves pictures
+// NL= picks the parts (default all), SIZE= one size of the five, KS=2,4 how many people for crowd. SHOT_DIR= saves pictures
 import fs from 'fs';
 import path from 'path';
 import { WebSocket } from 'ws';
@@ -224,7 +224,7 @@ export default async function () {
   const crowd = async ([n, w, h, mobile]) => {
     const p = await newPage(b, { width: w, height: h, mobile }); await named(p); await p.addInitScript(() => { try { localStorage.setItem('rs_lastkill', JSON.stringify({ at: Date.now() - 60000, st: 'new game: snd', p: 'pub', md: 'roam', fk: 4, mem: 900, v: '9.9.9' })); } catch (e) {} });      // (with the CLOSED button up)
     await p.goto('http://game.local/index.html'); await sleep(1200); await home(p); await sleep(1500); const LINES = ['ONE DAY OLDER!', 'I CAN SEE MY HOUSE FROM HERE', 'GLAD ALL OVER, GLAD ALL OVER', 'NEXT STOP: ISTANBUL. NEW HAIR, LADS'];
-    for (const k of [2, 4, 5, 6, 8, 10, 15, 20]) {
+    for (const k of process.env.KS ? process.env.KS.split(',').map(Number) : [2, 4, 5, 6, 8, 10, 15, 20]) {
       await fill(p, k); if (k > 4) C.ok(await until(p, up, null, 60000) || await p.evaluate(up), `crowd ${n} ${k}: the camera never went up: ${JSON.stringify(await p.evaluate(() => { const i = document.querySelector('#lob-hi img'); return [document.querySelector('#lob .pg').className, i && i.naturalWidth, LobbyUI.state.pg, document.querySelectorAll('.nt').length]; }))}`); await sleep(1100); await settled(p);
       // (more than four: on the ground of the picture from higher up, which fills the page, and the street under it gone. Four or fewer: as it always was)
       const g = await p.evaluate(() => { const pg = document.querySelector('#lob .pg.home'), i = document.querySelector('#lob-hi img'), hi = pg.classList.contains('hi'), q = i && i.getBoundingClientRect(), wide = q && q.width > q.height, sk = document.querySelector('#lob-bg > img').getBoundingClientRect(), feet = [...document.querySelectorAll('#lob .pl')].map(e => e.getBoundingClientRect().bottom); return { hi, fills: !hi || (q.left <= 1 && q.right >= innerWidth - 1 && q.bottom >= innerHeight - 1), off: hi ? feet.filter(y => y < q.top + q.height * (wide ? 742 / 1200 : 1015 / 2532) - 2 || y > innerHeight).length : 0, st: getComputedStyle(document.querySelector('#lob-bg .str')).opacity, sky: sk.top <= 0.5 && sk.left <= 0.5 && sk.right >= innerWidth - 0.5 && (hi || sk.bottom >= innerHeight * 0.75) ? 1 : [sk.left, sk.top, sk.right, sk.bottom].map(Math.round), feet: LobbyUI.spots.tags.filter(t => { const b = LobbyUI.spots.bodies[LobbyUI.spots.faces.findIndex(f => f.id === t.id)]; return t.y > b.y + b.h * 0.8; }).length }; });
@@ -280,10 +280,11 @@ export default async function () {
     const list = process.env.EMO === 'all' ? await p.evaluate(() => LobbyData.SQ.flatMap(q => [0, 1, 2, 3].map(i => q[0] + ':' + i))) : process.env.EMO ? process.env.EMO.split(',') : BIG;
     const say = (n, r) => { for (const q of r) { if (q.pic && DIR) fs.writeFileSync(`${DIR}/dots_${who.replace(':', '')}_${n.toString().replace(/\W+/g, '')}_${q.t}.jpg`, Buffer.from(q.pic.split(',')[1], 'base64')); delete q.pic; } const worst = r.reduce((a, q) => Math.max(a, q.solid), 0); C.ok(r.length && r.every(q => q.n > 500 || n === 1), `props ${who} with ${n}: nobody else to look at: ${JSON.stringify(r)}`); C.ok(worst <= 20, `props: ${who} covers somebody, ${n} in: ${JSON.stringify(r.filter(q => q.solid > 20))}`); if (process.env.SAY) console.log('props', who, n, JSON.stringify(r)); };
     const be = async (e, n) => { who = e; const ch = e.split(':')[0]; await p.evaluate((c) => MenuCore.setChar(c), ch); await fill(p, n, mates, ['Al', 'Bo', 'Cy', 'Di']); C.ok(await until(p, (n) => { const T = LobbyUI.three(); return T && [...T.men.values()].filter(m => !m.hide && !m.bye).length === n && [...T.men.values()].every(m => m.up || m.bad || m.hide); }, Math.min(n, 10), 200000), `props: ${n} people never all came up`); await sleep(400); };
-    for (const e of list) { await be(e, 10); say(10, await run()); if (e === 'ben:2' && DIR) await plane(p); }
-    for (const n of [2, 6]) for (const e of list.slice(0, 2)) { await be(e, n); say(n, await run()); }
-    { await be('ben:2', 10); const o = await run(null, null, true), top = Math.max(0, ...o.map(q => q.solid)); C.ok(top > 300, `props: the plane drawn right over everybody, and it wasn't noticed: ${JSON.stringify(o.map(q => [q.t, q.bad, q.solid]))}`); if (process.env.SAY) console.log('props, drawn over everybody on purpose', o.map(q => q.solid).join()); }
-    await fill(p, 6, ['harry', 'ian', 'chloe', 'dylan', 'lewis'], ['Al']); who = 'ben:2'; await until(p, () => [...LobbyUI.three().men.values()].every(m => m.up), null, 90000); say('6, the van too', await run(3)); say('6, two of them still pictures', await run(null, ['t2', 't4']));
+    const has = (k) => !process.env.KS || process.env.KS.split(',').includes(String(k));      // (KS=10 with EMO=, 2, 6, or 0: the two at the end. All of it at once is longer than a minute and a half on a slow machine)
+    if (has(10)) for (const e of list) { await be(e, 10); say(10, await run()); if (e === 'ben:2' && DIR) await plane(p); }
+    for (const n of [2, 6].filter(has)) for (const e of list.slice(0, 2)) { await be(e, n); say(n, await run()); }
+    if (has(0)) { await be('ben:2', 10); const o = await run(null, null, true), top = Math.max(0, ...o.map(q => q.solid)); C.ok(top > 300, `props: the plane drawn right over everybody, and it wasn't noticed: ${JSON.stringify(o.map(q => [q.t, q.bad, q.solid]))}`); if (process.env.SAY) console.log('props, drawn over everybody on purpose', o.map(q => q.solid).join()); }
+    if (has(0)) { await fill(p, 6, ['harry', 'ian', 'chloe', 'dylan', 'lewis'], ['Al']); who = 'ben:2'; await until(p, () => [...LobbyUI.three().men.values()].every(m => m.up), null, 90000); say('6, the van too', await run(3)); say('6, two of them still pictures', await run(null, ['t2', 't4'])); }
     errs('props', p); await p.context().close();
   };
   // (for the eye: the plane taking off with ten in)

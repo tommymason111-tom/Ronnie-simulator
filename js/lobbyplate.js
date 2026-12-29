@@ -4,7 +4,8 @@
 //
 //   const P = makePlates()        nothing's on a graphics chip till it's drawn
 //   P.scene(big)                  a scene with one plate in it, its top at y = 0 and its middle at 0, 0: light it, and draw it once for each there is
-//   P.set(big, { lit, foot, t })  before each drawing: how lit up it is (0 to 1), how much of a shadow whoever's on it leaves (0 to 1), and the time, for the lamps
+//   P.set(big, { lit, foot, t, mark })  before each drawing: how lit up it is (0 to 1), how much of a shadow whoever's on it leaves (0 to 1), the time, for the lamps, and the
+//                                 number the brass leaves in the stencil (0: none; lobby3d.js people). Its light and shadow on the road leave none: they lie over the mates' feet beside it
 //   P.textures, P.dispose()
 //
 // It's one mesh, one picture round and round it 12 times, so a plate's three or four draws and there's nothing to load.
@@ -72,8 +73,8 @@ export function makePlates() {
   const get = (big) => made[big ? 1 : 0] || (made[big ? 1 : 0] = one(!!big));
   return {
     scene: (big) => get(big).sc,
-    set(big, { lit = 1, foot = 0, t = 0 } = {}) {
-      const q = get(big), e = lit * lit * (3 - 2 * lit); q.mat.emissiveIntensity = 0.04 + 1.15 * e; q.mat.color.setScalar(0.5 + 0.5 * e); q.glow.material.opacity = 0.62 * e; q.feet.material.opacity = foot; q.feet.visible = foot > 0.01; q.glow.visible = e > 0.01;
+    set(big, { lit = 1, foot = 0, t = 0, mark = 0 } = {}) {
+      const q = get(big), e = lit * lit * (3 - 2 * lit); q.mat.emissiveIntensity = 0.04 + 1.15 * e; q.mat.color.setScalar(0.5 + 0.5 * e); q.glow.material.opacity = 0.62 * e; q.feet.material.opacity = foot; for (const m of [q.mat, q.lamps && q.lamps.material]) if (m) { m.stencilWrite = !!mark; m.stencilRef = mark; m.stencilZPass = THREE.ReplaceStencilOp; } q.feet.visible = foot > 0.01; q.glow.visible = e > 0.01;
       // (the lamps go round, two on and one off, three steps a second)
       const k = Math.floor(t * 3); if (q.lamps && k !== q.tick) { q.tick = k; for (let i = 0; i < q.lamps.count; i++) q.lamps.setColorAt(i, col.set((i + k) % 4 ? '#ffe9b0' : '#a8641c')); q.lamps.instanceColor.needsUpdate = true; }
     },
