@@ -84,13 +84,15 @@ export default async function () {
         // click comes after that, but its time is the tap's, so it mustn't press what's under DONE now (PLAY, upright)
         await tapEl(p, '#cog'); await frame(p);
         const at = await ev(() => { const r = document.getElementById('set-close').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+        // (DONE's not over PLAY on every size, so there's a button of the test's own under it)
+        await ev(([x, y]) => { const b = document.createElement('button'); b.id = 'under-done'; b.style.cssText = `position:fixed;left:${x - 40}px;top:${y - 22}px;width:80px;height:44px;z-index:9`; b.onclick = () => { window.__pressed = 1; }; document.querySelector('#start > .screen.on').append(b); }, at);
         await ev(() => { window.__mu = 0; addEventListener('mouseup', (e) => { if (e.isTrusted) window.__mu++; }, true);
           document.getElementById('set-close').addEventListener('click', () => setTimeout(() => { const t = performance.now(); while (performance.now() - t < 1500); }, 0), { once: true }); });
         await tapEl(p, '#set-close'); await p.waitForFunction(() => window.__mu > 0, null, { timeout: 9000 }).catch(() => {}); await frame(p); await sleep(400);
         const after = await ev(() => window.RSUI.state + '/' + (document.querySelector('#start > .screen.on') || { dataset: {} }).dataset.s);
         const under = await ev(([x, y]) => { const u = document.elementFromPoint(x, y), b = u && u.closest('button, [role="button"], .scene, .flip, [data-tap]'); return b ? (b.id || String(b.className).split(' ')[0]) : ''; }, at);
         C.ok(after !== 'title/title' || !!under, `${n}: (control) nothing to press under SETTINGS' DONE: the busy-page check can't tell`);
-        C.ok(after === 'title/title', `${n}: a busy page: the phone's own late click after DONE pressed what was under it (now ${after})`);
+        C.ok(after === 'title/title' && !await ev(() => window.__pressed), `${n}: a busy page: the phone's own late click after DONE pressed what was under it (now ${after})`); await ev(() => document.getElementById('under-done').remove());
         if (after !== 'title/title') { await ev(() => { if (window.__menuShow) window.__menuShow('title'); }); await sleep(500); }
         // a menu page: the state follows it
         await tapEl(p, '.playbtn'); await sleep(700);
