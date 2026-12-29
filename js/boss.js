@@ -253,6 +253,7 @@ body.compact-ui.ui-boss #chat-log > :nth-last-child(n+3) { display: none; }
 #boss-intro .bi-t { font-size: clamp(14px, 4vw, 24px); letter-spacing: 2px; text-shadow: 0 3px 0 #111; }
 #boss-intro .bi-q { position: absolute; left: 50%; top: calc(11vh + 3vh); transform: translateX(-50%); width: min(88vw, 640px); text-align: center; font: italic 700 clamp(14px, 3.8vw, 22px) Arial, sans-serif; text-shadow: 0 2px 0 #000, 0 0 12px #000; opacity: 0; transition: opacity .4s; }
 #boss-intro.plate .bi-q { opacity: 1; }
+@media (max-height: 520px) { #boss-intro .bi-q { top: max(calc(11vh + 3vh), calc(72px + env(safe-area-inset-top))); } }      /* (a phone on its side: under the chat and mic buttons, not behind them) */
 #boss-intro .bi-skip { position: absolute; right: 14px; bottom: calc(11vh + 10px); font: 900 12px Arial; color: rgba(255,255,255,0.7); }
 `;
 function css() { if (document.getElementById('boss-css')) return; const s = document.createElement('style'); s.id = 'boss-css'; s.textContent = CSS; document.head.appendChild(s); }

@@ -68,7 +68,8 @@ export default async function () {
     const opened = await p.evaluate(() => { const c = document.getElementById('chat-btn'); if (!c || !c.checkVisibility()) return false; c.click(); return true; });
     if (!opened) { console.log(`  ${v.tag} ${what}: no CHAT button`); return; }
     await sleep(700); await look(p, `${what} chat`, v, { modal: '#chat-box', state: 'chat' });
-    await p.evaluate(() => { const x = document.getElementById('chat-x'); if (x) x.click(); }); await sleep(500); };
+    await p.evaluate(() => { const x = document.getElementById('chat-x'); if (x) x.click(); }); await sleep(500);
+    await p.waitForFunction(() => { const c = document.getElementById('chat-box'); return !c || getComputedStyle(c).display === 'none'; }, null, { timeout: 15000 }).catch(() => {}); };      // (its closing takes two or three frames, and a slow machine's take seconds: it was still going, over the notices)
   const fakeRoom = async (p, what, v) => {
     await p.evaluate(() => { const s = RS.director.snd, sd = !!(s && RS.director.mode === 'snd'); if (sd) { s.my.picked = true; s.introDue = true; s.closePicker(); }
       // (in a room EMOTE's up by the stick (main.js setEmoteAvailable), so in Search & Destroy's buy time it's beside SHOP)
