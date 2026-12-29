@@ -194,23 +194,19 @@ export class AttackFX {
   }
 
   // the "NEXT ATTACK IN 12" counter at the top of the view (null hides it).
-  // Phone: a little bar at the top of the screen. Headset: it's on your wrist (see director.hud()).
+  // Phone: a round clock at the top of the screen. Headset: it's on your wrist (see director.hud()).
   setCountdown(textStr) {
     if (textStr === this.cdText) return;
     this.cdText = textStr;
     if (!this.cdEl) {
-      const el = document.createElement('div'); el.id = 'nextAttack';
-      el.style.cssText = 'position:fixed;left:50%;top:calc(max(12px, env(safe-area-inset-top)) + 34px);transform:translateX(-50%);padding:6px 14px;border-radius:12px;background:linear-gradient(180deg,rgba(34,53,138,0.95),rgba(8,13,42,0.95));border:2px solid #f0b440;color:#f6e7c8;box-shadow:0 3px 10px rgba(0,0,0,0.4);font:900 15px "Arial Black",Arial,sans-serif;letter-spacing:0.5px;pointer-events:none;z-index:20;display:none;white-space:nowrap;box-shadow:0 3px 0 rgba(0,0,0,0.35)';
-      document.body.appendChild(el); this.cdEl = el;
+      const el = document.createElement('div'); el.id = 'nextAttack'; document.body.appendChild(el); this.cdEl = el;
       const cv = document.createElement('canvas'); cv.width = 512; cv.height = 64; this.cdCv = cv;
       this.cdTex = new THREE.CanvasTexture(cv); this.cdTex.colorSpace = THREE.SRGBColorSpace;
       this.cdMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.05), new THREE.MeshBasicMaterial({ map: this.cdTex, transparent: true, depthTest: false, depthWrite: false }));
       this.cdMesh.renderOrder = 39; this.cdMesh.position.set(0, 0.3, -0.9); this.cdMesh.visible = false; this.camera.add(this.cdMesh);
     }
     const xr = this.player.renderer && this.player.renderer.xr.isPresenting;
-    this.cdEl.style.display = textStr && !xr ? 'block' : 'none';
-    this.cdEl.textContent = textStr || '';
-    { const n = /(\d+)s?$/.exec(textStr || ''), hot = /PROGRESS|ANY SECOND/.test(textStr || '') || (n && +n[1] <= 3); this.cdEl.style.borderColor = hot ? '#e0584f' : '#f0b440'; this.cdEl.style.color = hot ? '#ffd9cf' : '#f6e7c8'; }      // (red edge: it's nearly here)
+    this.drawClock(!xr ? textStr || '' : '');
     this.cdMesh.visible = false;      // in the headset the countdown lives on your wrist instead
     if (textStr) {
       const g = this.cdCv.getContext('2d'); g.clearRect(0, 0, 512, 64);
@@ -219,19 +215,32 @@ export class AttackFX {
       this.cdTex.needsUpdate = true;
     }
   }
-  // the counter's place on screen: on a phone held upright the Eat Meter box takes over half the width at the top, so the
-  // counter goes just under the box instead of on top of it; and it gives way to a cut scene (it was printed over them)
+  // THE ROUND CLOCK (the owner's pick, 2026-12-29: "I like the next attack from option D"): seconds to count, a gold ring
+  // running down with the time in it; an attack on or about to be, the ring's red; words and nothing to count (what Ian's
+  // up to), a small strip. css/ingame.css; main.js layout() puts it at the top in the middle, clear of everything
+  drawClock(s) {
+    const el = this.cdEl, was = el.style.display; el.setAttribute('aria-label', s);
+    if (!s) { el.style.display = 'none'; this.cdN = null; return; }
+    const m = /^([^\d]*?) IN (\d+)s?$/.exec(s), n = m ? +m[2] : null, now = /PROGRESS|ANY SECOND/.test(s), ring = !!m || now, hot = now || /FORC|RUN!|INSISTS/.test(s) || (n !== null && n <= 3);
+    const cls = ring ? 'ring' : 'strip', new_ = this.cdCls !== cls || was !== 'block';
+    if (this.cdCls !== cls) { this.cdCls = cls; el.className = cls; el.innerHTML = ring ? '<i class="nh r"><i></i></i><i class="nh l"><i></i></i><div class="nf"><b></b><span></span></div>' : ''; this.cdN = null; }
+    el.classList.toggle('hot', hot); el.style.display = 'block';
+    if (!ring) { el.textContent = s; }
+    else {
+      const [b, l] = el.querySelector('.nf').children, bt = now ? (/PROGRESS/.test(s) ? 'NOW' : '0:00') : `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`, lt = now ? (/PROGRESS/.test(s) ? 'Attack on' : 'Any second') : m[1].replace(/^[\uE000-\uF8FF]\s*/, '').toLowerCase();
+      if (b.textContent !== bt) b.textContent = bt; if (l.textContent !== lt) l.textContent = lt;
+      // (how long it's counting from: the first number of this count. It turns to where it'll be as this second ends, over that second)
+      const [r, h] = [...el.querySelectorAll('.nh > i')], turn = (a) => { r.style.transform = `rotate(${Math.min(180, a)}deg)`; h.style.transform = `rotate(${Math.max(0, a - 180)}deg)`; };
+      if (now) { el.classList.add('jump'); turn(0); this.cdN = null; }
+      else { if (this.cdN == null || n > this.cdN) { this.cdOf = Math.max(n, 1); el.classList.add('jump'); turn(0); void el.offsetWidth; }
+        el.classList.remove('jump'); turn(360 * (1 - Math.max(0, n - 1) / this.cdOf)); this.cdN = n; }
+    }
+    if (new_ && window.__layoutHud) try { window.__layoutHud(); } catch (e) {}      // (it comes up in its own place, not on something for a moment: "NEXT ATTACK label overlaps")
+  }
+  // (it gives way to a cut scene: it was printed over them)
   placeCountdown() {
     const el = this.cdEl; if (!el || !this.cdText) return;
-    const xr = this.player.renderer && this.player.renderer.xr.isPresenting;
-    el.style.visibility = this.cut || document.querySelector('#dn.bars') ? 'hidden' : 'visible';      // (Date Night's film: its bars and title own the top)
-    const cam = this.camera, asp = cam.aspect, key = asp.toFixed(3) + ':' + cam.fov.toFixed(1) + ':' + innerHeight;
-    if (xr || key === this.cdKey) return; this.cdKey = key;
-    if (asp >= 1) { el.style.top = 'calc(max(12px, env(safe-area-inset-top)) + 34px)'; return; }
-    // (the same sums player.js uses to pin the box to the corner: box bottom, as a fraction of the screen's height)
-    const hh = 0.3 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), hw = hh * asp, sc = Math.min(1.25, hw * 1.12 / 0.1);
-    const below = (0.075 * sc + 0.024) / (2 * hh) * innerHeight;
-    el.style.top = Math.round(below + 8) + 'px';
+    const v = this.cut || document.querySelector('#dn.bars') ? 'hidden' : 'visible'; if (el.style.visibility !== v) el.style.visibility = v;      // (Date Night's film: its bars and title own the top)
   }
   hideCard() { if (this.cardT >= 0 && this.cardOut < 0) this.cardOut = 0; }
   get cardShowing() { return this.cardT >= 0 && this.cardOut < 0; }

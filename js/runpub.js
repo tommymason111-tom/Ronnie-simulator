@@ -195,7 +195,7 @@ export class RunPub {
     this.buildOrdersUI();
     this.jobs = new PubJobs(this);
     this.fill();
-    g.showBanner('RUN THE PUB', this.diff.name + ' · SERVE THE PUNTERS');
+    g.showBanner('RUN THE PUB', this.diff.name + ' · SERVE THE PUNTERS', { l: `${this.diff.name[0]}${this.diff.name.slice(1).toLowerCase()}. Serve the punters` });
   }
   // the pub's already going when you start: that night's crowd sat at the tables, propped up at the bar and stood
   // about, part-way through their evening; their first orders come spread over the first minute or so, not all at once
@@ -430,7 +430,7 @@ export class RunPub {
   buildOrdersUI() {
     // phone / PC: a little table of orders under the HUD
     const el = this.ordersEl = document.createElement('div'); el.id = 'rp-orders';
-    el.style.cssText = 'position:fixed;right:max(10px,env(safe-area-inset-right));top:62px;z-index:12;width:min(230px,52vw);background:rgba(10,14,40,0.82);border:3px solid #f0b440;border-radius:14px;padding:6px 8px;font:700 12px Arial,sans-serif;color:#fff;pointer-events:none';
+    el.style.cssText = 'position:fixed;right:max(10px,env(safe-area-inset-right));top:62px;z-index:12;width:min(230px,52vw);background:rgba(16,24,78,0.94);border:2px solid #e0a53f;box-shadow:0 0 0 1px #0a0b1f,0 5px 12px rgba(3,4,22,.45);border-radius:15px;padding:6px 9px;font:700 12px Barlow,Arial,sans-serif;color:#fff;pointer-events:none';
     document.body.appendChild(el);
     // (its header folds the list away, and back: remembered on this device)
     try { this.minOrders = localStorage.getItem('rs_rp_min_orders') === '1'; } catch (e) { this.minOrders = false; }
@@ -445,7 +445,7 @@ export class RunPub {
     const tight = document.body.classList.contains('rp-tight'), all = this.waiting(), list = all.slice(0, tight ? 3 : 6), vr = !this.g.player.flatMode;
     const rows = list.map((c, i) => { const rp = c.rp, o = rp.order, k = 1 - rp.wait / rp.patience; return { icon: o.icon, guin: o.guin, name: o.name, who: c.name, k, kid: rp.kidBooze, how: i === 0 ? (rp.kidBooze ? (tight ? 'a KID: soft drink' : 'they\'re a KID: give them a soft drink') : (tight ? '' : o.how)) : '' }; });
     this.ordersEl.style.display = vr ? 'none' : 'block';
-    const head = `<div data-min="1" style="display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:22px;pointer-events:auto;cursor:pointer;font:900 13px Arial Black,Arial;color:#f0b440;margin-bottom:${this.minOrders ? 0 : 3}px"><span>\uE077 ORDERS${this.minOrders ? ` (${all.length})` : ''}</span><b style="font:900 13px Arial;color:#fff;background:rgba(255,255,255,0.14);border-radius:7px;padding:1px 7px">${this.minOrders ? '\uE054' : '\uE053'}</b></div>`;
+    const head = `<div data-min="1" style="display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:22px;pointer-events:auto;cursor:pointer;font:400 12.5px Archivo Black,Arial Black,Arial;color:#ffd98f;margin-bottom:${this.minOrders ? 0 : 3}px"><span>\uE077 ORDERS${this.minOrders ? ` (${all.length})` : ''}</span><b style="font:900 13px Arial;color:#fff;background:rgba(255,255,255,0.14);border-radius:7px;padding:1px 7px">${this.minOrders ? '\uE054' : '\uE053'}</b></div>`;
     // (rebuilt only when what it says changes: rebuilt four times a second, its pictures redrew and it flickered)
     let html; if (this.minOrders) { html = head; } else html = head + (rows.length ? rows.map(r => `<div style="margin:3px 0"><div style="display:flex;justify-content:space-between"><span>${r.guin ? GUIN_HTML : r.icon} ${r.name}${r.kid ? ' <b style="color:#ff5a5a">\uE079</b>' : ''}</span><span style="color:#c9d3ff">${r.who}</span></div><div style="height:4px;background:rgba(255,255,255,0.2);border-radius:2px"><div style="height:4px;width:${Math.max(0, r.k) * 100}%;background:${r.k > 0.5 ? '#a8d08d' : r.k > 0.25 ? '#f0b440' : '#ff3a3a'};border-radius:2px"></div></div>${r.how ? `<div style="color:#9fe;font-size:11px">\uE051 ${r.how}</div>` : ''}</div>`).join('') : '<div style="color:#c9d3ff">Nobody waiting. Wipe the bar.</div>');
     if (!this.minOrders && tight && all.length > list.length) html += (`<div style="color:#c9d3ff;font-size:11px;margin-top:2px">+${all.length - list.length} more waiting</div>`);

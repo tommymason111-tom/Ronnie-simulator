@@ -1868,6 +1868,7 @@
     })();
   </script>
   <link rel="stylesheet" href="./css/lobby.css?v=2.31.539">
+  <link rel="stylesheet" href="./css/ingame.css?v=2.31.539">
 </head>
 <body>
   <div id="app"></div>
@@ -2119,7 +2120,7 @@
   <div id="over"><button id="over-again" style="display:none">&#xE004; PLAY AGAIN (EVERYONE)</button><button id="over-leave">&#xE029; MAIN MENU</button></div>
   <div id="mp-chip"></div>
   <div id="pause">
-    <div class="box">
+    <div class="box pmain">
       <h2>PAUSED</h2>
       <p class="where" id="pause-where"></p>
       <div class="vronly vrkeys">
@@ -2136,27 +2137,25 @@
       <button class="resume ink" id="pause-resume" data-ic="play">RESUME</button>
       <div class="pgrid">
         <button class="tile ink" id="pause-warm" style="display:none;grid-column:1/-1" data-ic="play">START</button>
-        <button class="alt tile" id="pause-mode" data-ic="game">GAME MODE</button>
-        <button class="alt tile" id="pause-restart" data-ic="restart">RESTART ROUND</button>
+        <button class="alt tile" id="pause-restart" data-ic="restart">START AGAIN</button>
+        <button class="alt tile" id="pause-mode" data-ic="game">CHANGE GAME</button>
         <button class="alt tile" id="pause-char" style="display:none" data-ic="swap">CHANGE CHARACTER</button>
-        <button class="alt tile" id="pause-voice" data-ic="mic">VOICE CHAT: OFF</button>
+        <button class="alt tile" id="pause-voice" data-ic="mic" aria-pressed="false">VOICE CHAT OFF</button>
         <button class="alt tile" id="pause-receipt" style="display:none" data-ic="receipt">LAST RECEIPT</button>
         <button class="alt tile" id="pause-settings" data-ic="gear">SETTINGS</button>
       </div>
       <button class="alt quit" id="pause-quit" data-ic="home">MAIN MENU</button>
     </div>
     <div class="box setbox" id="pause-setbox">
-      <div class="phead"><button class="pback" id="pause-set-back" type="button" data-ic="back">BACK</button><h3>SETTINGS</h3></div>
+      <div class="phead"><button class="pback" id="pause-set-back" type="button" data-ic="back" aria-label="Back">BACK</button><h3>SETTINGS</h3></div>
       <div class="psw">
-        <button type="button" class="set-row set-sw" id="pause-sound" role="switch" aria-checked="true"><span class="set-lab" data-ic="sound"><b>Sound</b><small>Everything you hear in this game</small></span><i class="rs-sw" aria-hidden="true"></i></button>
-        <button type="button" class="set-row set-sw" id="pause-stats" role="switch" aria-checked="false"><span class="set-lab" data-ic="signal"><b>FPS &amp; ping</b><small>A small readout at the bottom of the screen</small></span><i class="rs-sw" aria-hidden="true"></i></button>
+        <button type="button" class="set-row set-sw" id="pause-sound" role="switch" aria-checked="true"><span class="set-lab" data-ic="sound"><b>Sound</b><small>Everything you hear</small></span><i class="rs-sw" aria-hidden="true"></i></button>
+        <button type="button" class="set-row set-go" id="pause-mix"><span class="set-lab" data-ic="sliders"><b>Sound and feel</b><small>Each one’s volume, the buzz</small></span><i class="set-ch" aria-hidden="true"></i></button>
+        <button type="button" class="set-row set-go" id="pause-quality" data-val><span class="set-lab" data-ic="sparkle"><b>Quality</b><small>How it looks</small></span><em class="set-val">Auto</em><i class="set-ch" aria-hidden="true"></i></button>
+        <button type="button" class="set-row set-go" id="pause-controls"><span class="set-lab" data-ic="game"><b>Controls</b><small>What everything does</small></span><i class="set-ch" aria-hidden="true"></i></button>
+        <button type="button" class="set-row set-sw" id="pause-stats" role="switch" aria-checked="false"><span class="set-lab" data-ic="signal"><b>FPS and ping</b><small>At the bottom</small></span><i class="rs-sw" aria-hidden="true"></i></button>
       </div>
-      <div class="pgrid">
-        <button class="alt tile" id="pause-mix" data-ic="sliders">SOUND &amp; FEEL</button>
-        <button class="alt tile" id="pause-controls" data-ic="game">CONTROLS</button>
-        <button class="alt tile" id="pause-quality" type="button" data-ic="sparkle">QUALITY: AUTO</button>
-        <button class="alt tile" id="pause-restart2" data-ic="restart">RESTART ROUND</button>
-      </div>
+      <button class="resume ink" id="pause-set-go" type="button">BACK TO IT</button>
     </div>
     <div class="box mixbox" id="pause-mixbox">
       <h2>SOUND &amp; FEEL</h2>
