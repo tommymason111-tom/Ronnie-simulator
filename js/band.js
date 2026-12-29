@@ -71,7 +71,9 @@ export class Band {
     const first = this.y === null || this.wait > 0, all = [...hard, ...soft]; let at = null;
     for (const [l, fs] of [[all, [1, 0.88, 0.76]], [hard, [1, 0.88, 0.76, 0.64]]]) { for (const f of fs) { const want = this.mid ? (H - this.h * f) / 2 : Math.max(8, H * 0.145);
       for (let d = 0; d < H * 0.6 && !at; d += 4) for (const y of d ? [want - d, want + d] : [want]) if (ok(y, f, l)) { at = [y, f]; break; } if (at) break; } if (at) break; }
-    if (!at) at = [this.mid ? (H - this.h * 0.64) / 2 : H * 0.145, 0.64];
+    if (!at) {      // (nowhere clear at all, a small screen on its side with everything up: small, and where it's on the least)
+      let best = 1e9; const y0 = this.mid ? (H - this.h * 0.64) / 2 : H * 0.145; for (let y = 4; y < H * 0.6; y += 6) { const b = this.at(y, 0.64); let n = Math.abs(y - y0) * 0.5; for (const q of hard) n += Math.max(0, Math.min(b.x1, q.x1) - Math.max(b.x0, q.x0)) * Math.max(0, Math.min(b.y1, q.y1) - Math.max(b.y0, q.y0)); if (n < best) { best = n; at = [y, 0.64]; } }
+    }
     this.y = Math.round(at[0]); this.f = at[1]; this.el.classList.toggle('moves', !first); this.put();
   }
   put() { const k = `${this.y}|${this.f}`; if (this.pk === k && this.el.style.getPropertyValue('--wy')) return; this.pk = k; this.el.style.setProperty('--wy', this.y + 'px'); this.el.style.setProperty('--wf', this.f); }

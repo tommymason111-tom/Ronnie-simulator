@@ -36,8 +36,8 @@ export default async function () {
         const n = RS.net; n.send = () => {}; n.update = () => {}; n.ws = { readyState: 1, send() {}, close() {} };      // (as in a room: CHAT and MIC up in the corner too)
         RS.sim(0.2, 1 / 30); RS.renderer.render(RS.scene, RS.player.camera); RS.sim(1 / 30, 1 / 30);
         const KEEP = ['menu-btn', 'chat-btn', 'vc-bar', 'ink-film'];
-        window.__shown = (talk = true) => { const out = [];
-          for (const e of document.querySelectorAll('body *')) { if (e.closest('#' + KEEP.join(',#') + ',.atk-scene-cv') || (!talk && e.closest('#ron-cap,#atk-arrow,#rs-bubbles'))) continue; const cs = getComputedStyle(e); if (cs.visibility !== 'visible' || cs.display === 'none' || +cs.opacity < 0.05) continue;
+        window.__shown = (talk = true) => { const out = [];      // (not talk: not what comes and goes by itself either: speech, the big words, EAT and THROW gone faint with no food near)
+          for (const e of document.querySelectorAll('body *')) { if (e.closest('#' + KEEP.join(',#') + ',.atk-scene-cv') || (!talk && e.closest('#ron-cap,#atk-arrow,#rs-bubbles,#rs-words,.tbtn.off'))) continue; const cs = getComputedStyle(e); if (cs.visibility !== 'visible' || cs.display === 'none' || +cs.opacity < 0.05) continue;
             let o = e, hid = false; for (; o; o = o.parentElement) { const c2 = getComputedStyle(o); if (c2.display === 'none' || +c2.opacity < 0.05) { hid = true; break; } } if (hid) continue;
             const q = e.getBoundingClientRect(); if (q.width < 3 || q.height < 3 || q.right < 0 || q.bottom < 0 || q.left > innerWidth || q.top > innerHeight) continue;
             if (e.tagName === 'CANVAS' && e.parentElement && e.parentElement.id === 'app' && !e.classList.contains('eatmeter')) continue;      // (the game itself)

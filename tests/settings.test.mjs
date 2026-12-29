@@ -40,7 +40,7 @@ function look(tab) {
 
 export default async function () { const C = checker('settings'), b = await launch();
   try { for (const [w, h] of [[390, 844], [375, 667], [320, 568], [844, 390], [667, 375], [1280, 720]]) { const p = await newPage(b, { width: w, height: h, mobile: w < 1000 }), n = `${w}x${h}`;
-    await p.goto('http://game.local/index.html?x=1', { timeout: 120000, waitUntil: 'domcontentloaded' }); await p.waitForFunction(() => window.__menuShow, null, { timeout: 60000 }); await sleep(1200);
+    await p.goto('http://game.local/index.html?x=1', { timeout: 120000, waitUntil: 'domcontentloaded' }); await p.waitForFunction(() => window.__menuShow, null, { timeout: 60000 }); await sleep(1200); await p.waitForFunction(() => { const u = document.elementFromPoint(innerWidth / 2, innerHeight / 2); return !(u && u.closest('#boot')); }, null, { timeout: 60000 });      // (a slow machine's still behind its first loading screen, and nobody can press the cog through that)
     await p.evaluate(() => document.getElementById('cog').click()); await sleep(700);
     for (const t of TABS) {
       if (t !== 'game') { await p.evaluate((t) => { document.querySelector('#set-back').click(); document.querySelector(`#settings [data-tab="${t}"]`).click(); }, t); await sleep(500); }
