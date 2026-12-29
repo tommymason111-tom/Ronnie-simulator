@@ -12,6 +12,7 @@
 - Long names shrink and wrap, never cut off, never under 9px.
 - Our icons, never emojis. Navy, brass and cream. A locked game's grey, at the end, and can't be picked.
 - No "come back every day" features.
+- Paused (2026-12-29): big words at the bottom left, RESUME gold, behind it the map's areas going round (on your own) or the live game (in a room), a little greyed, never blurred. One START AGAIN. Voice chat: our mic, green on, red with a line through it off. No TIME OF DAY anywhere. The receipt: the game's picture, one big number, a line to each figure (`css/ingame.css`; map entry "In every game, one look"). Test: `ingame`.
 - Cars are shown in an actual garage you can turn them round in, and cars and guns zoom with two fingers (2026-12-28): `js/garage3d.js`, `js/garageroom.js`, `js/turner.js`.
 
 **Pieces to share.** `css/lobby.css`, the heading SHARED PIECES: a whole page over another (`.ov.full`, `sheet()` in `js/lobbyui.js`), a yellow line of words (`.hl`), tiles (`.tl`: `.gt` a game, `.wh` a place, `.set` a setting), faces in a grid (`.hg .hed`), a row (`.rr`), the big buttons along the bottom (`.foot`). The people in 3D aren't drawn while a whole page is over them (`rest`): name a new one in `FULL`.

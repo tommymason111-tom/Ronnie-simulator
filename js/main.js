@@ -21,6 +21,7 @@ import { AttackFX } from './attackfx.js';
 import { initAudio, sfx, loadSfx, sfxNewGame, sfxOff, titleAhead, setListener, setPitchScale, startLocoMusic, stopLocoMusic, setAmbience, setMuted, setHush, setRush, titleMusic, bossMusic, weatherSound, setMuffle, endAmbience, soundLoad } from './audio.js';
 import { voiceLine, voicesReset, playSong, fadeSong } from './voices.js';
 import { startRonnie, stopRonnie } from './ronnie.js';      // (Ronnie's own lines, in his voice)
+import { opening, Band, calm } from './band.js';      // (the words that open a game, and whatever else comes up as words: the page's own band)
 import { startNarrator, stopNarrator, narrator } from './narrator.js';      // (the narrator: the game's own voice)
 import { DomPanel } from './vrdom.js';
 import { FONT, drawLater } from './textures.js';
@@ -59,7 +60,7 @@ import { materialViews } from './matviews.js';
 import { SAFARI } from './letgo.js';
 import { kitDrop } from './emotekit/common.js';
 import { forgetProducts } from './levels/stock.js';
-import { track, trackMax } from './awards.js';
+import { track, trackMax, stats as awardStats } from './awards.js';
 import { gameDone, bestOf } from './progress.js';
 import { roomNum, setOpts } from './roomopts.js';
 import { VoiceChat } from './voicechat.js';
@@ -700,7 +701,7 @@ function stageUp() {
   setPitchScale(1 / Math.pow(st.scale, 0.8));
   sfx('bwoomp', null, 1); sfx('stageup', null, 1);      // (its own sound: the fanfare is a game starting)
   player.wristKick(0.45); G.meterFlash = 1;
-  showBanner(`STAGE ${G.stage + 1}`, stageNameOf(G.stage).toUpperCase()); bannerSlam = true;      // (the name slams in: below)
+  showBanner(`STAGE ${G.stage + 1}`, stageNameOf(G.stage).toUpperCase()); if (renderer.xr.isPresenting) bannerSlam = true; else juice.shake(0.6, 'slam');      // (the name slams in: below)
   // the big moment: a beat of slow-mo, the belly bounces (squash and stretch), the meter bursts, a golden blink
   juice.slow(0.5, 0.3, 'stageup'); player.bellyVel = (player.bellyVel || 0) + 3; juice.flash(0xffe066, 0.3, 0.5, 'stageup');
   if (player.wrist) juice.pop(player.wrist.getWorldPosition(new THREE.Vector3()), 'meter', [0xffd400, 0x39ff14, 0xffffff], 40, false);
@@ -715,8 +716,14 @@ const _bnUp = new THREE.Vector3();
 const banner = new THREE.Sprite(new THREE.SpriteMaterial({ map: bannerTex, transparent: true, depthTest: false, depthWrite: false }));
 banner.renderOrder = 15; banner.visible = false; scene.add(banner);
 let bannerT = 0, bannerSlam = false;
-function showBanner(top, big) {
-  if (attackFx.inScene) return attackFx.whenClear(() => showBanner(top, big));      // (an attack's scene is on: the banner waits for it, js/attackscene.js)
+// (on a phone or a computer it's THE WORDS, the page's own band (js/band.js, the owner's pick of 2026-12-29). Only a headset
+// has it in the world, below. o: { t, l } its own words for the band (the narrator still knows it by top and big), tone, secs)
+function showBanner(top, big, o = {}) {
+  if (attackFx.inScene) return attackFx.whenClear(() => showBanner(top, big, o));      // (an attack's scene is on: the banner waits for it, js/attackscene.js)
+  if (!renderer.xr.isPresenting) { banner.visible = false; bannerT = 0; const stage = /^STAGE \d/.test(top);
+    if ((window.__devMode || window.__devPending) && /^FREE ROAM/.test(top)) return opening.show({ t: 'Developer mode', l: 'Tap >_ DEV for everything', tone: 'green', secs: 3.2 });
+    if (!stage) narrator.banner(top, big);
+    opening.show(stage ? { t: big, l: calm(top), ...o } : { t: top, l: calm(big), ...o }); return; }
   if (!bannerCanvas.width) { bannerCanvas.width = 1024; bannerCanvas.height = 384; }
   const g = bannerCanvas.getContext('2d'), w = 1024, h = 384;
   g.clearRect(0, 0, w, h);
@@ -980,7 +987,7 @@ function newGame(id, why) {
   { const ok = PLACE_GAMES[room.placeId]; if (ok && !ok.includes(id)) { console.warn('not a game for ' + room.placeId + ': ' + id); id = ok[0]; } }
   player.sprint = false;      // (a new game starts at a walk: updateTouchUI puts the SPRINT button right)
   if (G.over) { G.over = false; player.menuLock = false; player.noTurn = false; document.body.classList.remove('gameover'); delete document.body.dataset.mt; pauseEl.classList.remove('show-end'); if (player.flatMode) touch.show(true); if (player.wrist) player.wrist.visible = true;
-    const rc = director.receipt; if (rc && rc.parent === camera) { camera.remove(rc); rc.visible = false; } }
+    const rc = director.receipt; if (rc && rc.parent === camera) { camera.remove(rc); rc.visible = false; receiptSync(); } }
   setPaused(false); attackFx.removeAll(); SEL.mode = id; if (warm) { warm = null; warmUI.draw(); } noteGame(id);
   const tag = document.getElementById('ready-tag'); if (tag && PAUSE_MODES[id]) tag.textContent = tag.textContent.replace(/·.*$/, '· ' + PAUSE_MODES[id][1]);
   for (const q of net.players.values()) if (q.avatar && q.avatar.fresh) try { q.avatar.fresh(); } catch (e) { console.warn('fresh', e); }      // (nobody left lying about by the last game: SquadPuppet.fresh)
@@ -1235,17 +1242,17 @@ function resetRonnie() {
 }
 const director = new Director({
   scene, room, physics, player, items, words, G, tommy, cast, onThrow, addBulk, resetRonnie, fx: attackFx, crumbs,
-  showBanner: (a, b) => showBanner(a, b),
-  onGameOver: (lines) => gameOver(lines), placeReceipt: () => placeReceipt(),
+  showBanner: (a, b, o) => showBanner(a, b, o),
+  onGameOver: (lines) => gameOver(lines), placeReceipt: () => placeReceipt(), receiptBox: () => receiptBox(), receiptAt: (at) => receiptAt(at),
   // IMPOSTER (multiplayer): the whole game lives in imposter.js
-  makeImposter: (n) => new Imposter({ scene, room, player, net, mp, words, renderer, camera, items, tommy, weather, selfBody: () => selfBody, showBanner: (a, b) => showBanner(a, b),
+  makeImposter: (n) => new Imposter({ scene, room, player, net, mp, words, renderer, camera, items, tommy, weather, selfBody: () => selfBody, showBanner: (a, b, o) => showBanner(a, b, o),
     restart: () => hostNewGame(director.fullMode), leave: () => leaveGame() }, n),
   // BOSS FIGHT: the whole fight lives in boss.js
   makeBoss: () => new BossFight({ selfBody: () => selfBody, scene, room, physics, player, items, words, crumbs, G, cast, director, net, mp, camera, renderer, fx: attackFx, hint: (t) => touch.hint(t), showBanner: (a, b) => showBanner(a, b) }),
   // PROP HUNT (multiplayer): the whole game lives in prophunt.js
-  makePropHunt: () => new PropHunt({ scene, room, player, net, mp, words, renderer, camera, items, selfBody: () => selfBody, showBanner: (a, b) => showBanner(a, b), leave: () => leaveGame(), makePuppet: (p) => net.makeAvatar ? net.makeAvatar(p) : null }),
+  makePropHunt: () => new PropHunt({ scene, room, player, net, mp, words, renderer, camera, items, selfBody: () => selfBody, showBanner: (a, b, o) => showBanner(a, b, o), leave: () => leaveGame(), makePuppet: (p) => net.makeAvatar ? net.makeAvatar(p) : null }),
   // SEARCH AND DESTROY (solo with bots, or a room): the whole game lives in snd.js; its bots are drawn like other players
-  makeSnd: () => new (director.gg ? GunGame : SearchDestroy)({ scene, room, player, net, mp, words, renderer, camera, items, crumbs, director, banner, selfBody: () => selfBody, showBanner: (a, b) => showBanner(a, b), makePuppet: (p) => net.makeAvatar ? net.makeAvatar(p) : null }),
+  makeSnd: () => new (director.gg ? GunGame : SearchDestroy)({ scene, room, player, net, mp, words, renderer, camera, items, crumbs, director, banner, selfBody: () => selfBody, showBanner: (a, b, o) => showBanner(a, b, o), makePuppet: (p) => net.makeAvatar ? net.makeAvatar(p) : null }),
   // 5-A-SIDE (the cage, solo with bots or a room): the whole game lives in js/fives/index.js, which is only fetched for it
   makeFives: () => { if (FIVES) return FIVES.start({ scene, room, player, net, mp, renderer, items, director, touch, makePuppet: (p) => net.makeAvatar ? net.makeAvatar(p) : null, send: warmUpload, leave: () => leaveGame(), again: () => hostNewGame(saladOn ? 'salad' : trolleyOn ? 'trolley' : 'fives'), pause: () => setPaused(true) });
     import(MATCH).then(m => m.ready()).then(m => { FIVES = m; if (!gone && isMatch(director.mode) && !director.fives) director.start(director.mode); }).catch(e => console.error('fives', e)); return null; },
@@ -1341,7 +1348,7 @@ body.flat.mpon #chat-log { display: flex; }
     return { ...n, set: (f) => { player.wristFit = f; }, rect: (f) => ({ left: n.left, top: n.top, right: n.left + w * f, bottom: n.top + h * f }) }; };
   const over = (a, b) => a && b && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
   const inset = (k) => { const d = document.createElement('div'); d.style.cssText = `position:fixed;visibility:hidden;padding-${k}:env(safe-area-inset-${k})`; document.body.appendChild(d); const v = parseFloat(getComputedStyle(d)['padding' + k[0].toUpperCase() + k.slice(1)]) || 0; d.remove(); return v; };
-  let insets = null; const ins = () => insets || (insets = { t: inset('top'), r: inset('right'), l: inset('left'), b: inset('bottom') }); addEventListener('resize', () => { insets = null; });
+  let insets = null; const ins = () => insets || (insets = { t: inset('top'), r: inset('right'), l: inset('left'), b: inset('bottom') }); addEventListener('resize', () => { insets = null; }); G.safe = ins;
   const safeT = () => ins().t, safeR = () => ins().r, safeL = () => ins().l, safeB = () => ins().b;
   // the corner's buttons: icons only on a phone (in a row), words as well on a bigger screen
   const labels = () => { const c = document.body.classList.contains('compact-ui'), mb = document.getElementById('menu-btn'); if (mb) { mb.textContent = c ? '\uE04E' : '\uE04E PAUSE'; mb.setAttribute('aria-label', 'Pause'); }
@@ -1366,6 +1373,7 @@ body.flat.mpon #chat-log { display: flex; }
     // takes the width they leave (shrinking again only if it must, never under 0.6). Ian's Barbecue's grill clock in a
     // room on an iPhone: the voice button sat on its KO stars.
     const box = topBox(), btns = ['menu-btn', 'chat-btn', 'vc-btn', 'vc-mute'].map(id => R($(id))).filter(Boolean);
+    const na = $('nextAttack'), nz = na && na.style.display === 'block' && na.classList.contains('ring') ? na.offsetWidth : 0;
     const xr0 = innerWidth - Math.max(10, safeR()), top0 = Math.max(10, safeT()), upright = compact && !side && innerHeight > innerWidth;
     let stack = false;
     if (compact && box && btns.length > 1 && upright) { const rowW = btns.reduce((s, b) => s + b.width, 0) + gap * (btns.length - 1), rowB = top0 + Math.max(...btns.map(b => b.height));
@@ -1385,9 +1393,20 @@ body.flat.mpon #chat-log { display: flex; }
     // (the box's size: the room left beside whichever corner buttons are level with it)
     let m = null;
     if (box) { const btnR = ['menu-btn', 'chat-btn', 'vc-bar'].map(id => R($(id))).filter(b => b && b.top < box.bottom && b.bottom > box.top && b.right > box.left);
-      const f = btnR.length ? Math.max(0.6, Math.min(1, (Math.min(...btnR.map(b => b.left)) - gap - box.left) / (box.right - box.left))) : 1;
+      let f = btnR.length ? Math.max(0.6, Math.min(1, (Math.min(...btnR.map(b => b.left)) - gap - box.left) / (box.right - box.left))) : 1;
+      // (the round clock's in the middle: the box makes a bit of room for it where a bit is all it takes. A wide one (Ian's Barbecue) keeps its size, and the clock goes under it)
+      const nf = nz ? (innerWidth / 2 - nz / 2 - gap - box.left) / (box.right - box.left) : 1; if (nf >= 0.78) f = Math.min(f, nf);
       box.set(f); m = box.rect(f); }
     if (m) placed.push(m);
+    // THE NEXT ATTACK (attackfx.js drawClock): the round clock at the top in the middle, level with the box and PAUSE. In a room on an
+    // upright phone that's where the corner's buttons are, so it goes just under them, and under a wide box; a computer or a phone on
+    // its side: beside what's in the way if there's room, before under it. Everything else keeps off it
+    let naR = null;
+    if (nz) { const w = nz, L0 = Math.round(innerWidth / 2 - w / 2), at = (x, y) => ({ left: x, right: x + w, top: y, bottom: y + w }), clear = (r) => !placed.some(p => p.left < r.right + gap && p.right > r.left - gap && p.top < r.bottom + gap && p.bottom > r.top - gap); let r = at(L0, top0);
+      if (!clear(r) && !upright && m && clear(at(Math.round(m.right + gap + 2), top0)) && m.right + gap + 2 + w < rightLeft - gap) r = at(Math.round(m.right + gap + 2), top0);
+      for (let k = 0; k < 6 && !clear(r); k++) r = at(L0, Math.max(...placed.filter(p => p.left < r.right + gap && p.right > r.left - gap && p.top < r.bottom + gap && p.bottom > r.top - gap).map(p => p.bottom)) + gap + 1);
+      put(na, r.left, Math.round(r.top)); naR = r; placed.push(r); }
+    player.wristPin = naR && m && naR.left - m.right < 60 && naR.top < m.bottom ? naR.left - 8 : 0;
     const rpTight = compact && innerWidth < innerHeight && !(innerWidth >= 760);
     for (const id of compact ? (rpTight ? ['snackscore'] : ['rp-orders', 'snackscore']) : ['menu-btn', 'chat-btn', 'vc-bar', 'rp-orders', 'snackscore']) { const el = $(id), r = R(el); if (!r) continue;
       if (ry !== null) el.style.top = ry + 'px'; const r2 = R(el); ry = r2.bottom + gap; rightLeft = Math.min(rightLeft, r2.left); placed.push(r2); }
@@ -1401,12 +1420,13 @@ body.flat.mpon #chat-log { display: flex; }
     // so the chip shrinks to its head count (the code's in its list) and goes down the edge with the buttons)
     // (and anywhere else the place under the box would be down in the middle of the screen: the eat-off's tall box on a
     // 375x667 phone put the chip at y 195-232, in the clear middle; 2.31.403)
-    { const chip = $('mp-chip'), pop = $('roster-pop'), mini = !!chip && stack && !!m && (!!R($('rp-orders')) || m.bottom + gap + chip.offsetHeight > innerHeight * 0.3);
+    { const chip = $('mp-chip'), pop = $('roster-pop'), mini = !!chip && stack && !!m && (!!R($('rp-orders')) || m.bottom + gap + chip.offsetHeight > innerHeight * 0.3 || (!!naR && naR.top > m.bottom - 4));      // (or the round clock's under the box, where it goes)
       if (chip && chip.classList.contains('mini') !== mini) chip.classList.toggle('mini', mini);
       const cr0 = R(chip);
       if (chip && cr0 && chip.classList.contains('on')) {
         const mb = R($('menu-btn')), rowT = mb ? mb.top : Math.max(10, safeT()), rowH = mb ? mb.height : cr0.height, upright = compact && !side && innerHeight > innerWidth;
-        if (!upright) { let cx = Math.round(innerWidth / 2 - cr0.width / 2); if (m && cx < m.right + gap) cx = Math.round(m.right + gap); if (cx + cr0.width > rightLeft - gap) cx = Math.round(rightLeft - gap - cr0.width);
+        if (!upright) { let cx = Math.round(innerWidth / 2 - cr0.width / 2); if (m && cx < m.right + gap) cx = Math.round(m.right + gap); if (naR && cx < naR.right + gap && cx + cr0.width > naR.left - gap) cx = naR.right + gap + cr0.width <= rightLeft - gap ? Math.round(naR.right + gap) : m && naR.left - gap - cr0.width >= m.right + gap ? Math.round(naR.left - gap - cr0.width) : cx;      // (beside the round clock)
+          if (cx + cr0.width > rightLeft - gap) cx = Math.round(rightLeft - gap - cr0.width);
           put(chip, cx, Math.round(rowT + (rowH - cr0.height) / 2)); }
         else if (!m) { put(chip, Math.round(Math.max(10, safeL())), Math.round(rowT + (rowH - cr0.height) / 2)); }      // (no top-left box: the room code takes that corner)
         else if (mini) put(chip, Math.round(xr0 - cr0.width), Math.round(rightBottom));
@@ -1442,7 +1462,7 @@ body.flat.mpon #chat-log { display: flex; }
     const rpO = $('rp-orders'), rpE = $('rp-events'), tight = compact && !side && innerHeight > innerWidth && !!R(rpO);
     if (document.body.classList.contains('rp-tight') !== tight) document.body.classList.toggle('rp-tight', tight);
     // (with the corner's buttons stacked down the edge, the two go beside them, under the box and the room chip)
-    if (tight) { const m8 = Math.max(8, safeL()), half = Math.floor(((stack ? rightLeft - gap : innerWidth - m8) - m8 - gap) / 2), top = Math.round(Math.max(m ? m.bottom : 0, stack ? chipB : rightBottom - gap) + gap), cap = Math.max(40, Math.floor(innerHeight * 0.3) - top);
+    if (tight) { const m8 = Math.max(8, safeL()), half = Math.floor(((stack ? rightLeft - gap : innerWidth - m8) - m8 - gap) / 2), top = Math.round(Math.max(m ? m.bottom : 0, naR ? naR.bottom : 0, stack ? chipB : rightBottom - gap) + gap), cap = Math.max(40, Math.floor(innerHeight * 0.3) - top);
       for (const [el, left] of [[rpE, m8], [rpO, m8 + half + gap]]) { if (!el || !R(el)) continue; put(el, left, top); el.style.width = half + 'px'; el.style.maxHeight = cap + 'px'; el.style.overflow = 'hidden'; el.style.boxSizing = 'border-box'; el.dataset.tight = '1'; placed.push(R(el)); }
       y = Math.max(y, top + cap + gap); }
     else for (const el of [rpO, rpE]) if (el && el.dataset.tight) { el.dataset.tight = ''; el.style.width = ''; el.style.maxHeight = ''; el.style.overflow = ''; if (el === rpO) { el.style.width = 'min(230px,52vw)'; unput(el); el.style.right = 'max(10px,env(safe-area-inset-right))'; el.style.top = '62px'; } }
@@ -1473,7 +1493,7 @@ body.flat.mpon #chat-log { display: flex; }
       const fits = !lr || lr.bottom <= ctl - gap + 1; log.style.visibility = fits ? '' : 'hidden'; if (!fits) lr = null;
       if (lr && log.children.length) { y = lr.bottom + gap; placed.push(lr); } }
     // the middle: the attack pill, hints, Prop Hunt's and Imposter's banners: below anything they'd run into
-    let mid = 0; if (bhr && bhr.top < innerHeight * 0.3) mid = bhr.bottom + gap;      // (BOSS FIGHT: its health bar is along the top, so these go under it)
+    let mid = naR ? naR.bottom + gap : 0; if (bhr && bhr.top < innerHeight * 0.3) mid = Math.max(mid, bhr.bottom + gap);      // (BOSS FIGHT: its health bar is along the top, so these go under it)
     const lane = (el) => { if (!el) return; if (el.dataset.top0 === undefined) el.dataset.top0 = el.style.top; el.style.top = el.dataset.top0; let r = R(el); if (!r) return;
       if (r.top < mid) { el.style.top = mid + 'px'; r = R(el); }
       // (not an upright phone: beside what it would sit on (the eat-off's wide box) where there's room, not under it, where
@@ -1483,7 +1503,8 @@ body.flat.mpon #chat-log { display: flex; }
       if (!upright) { const hit = placed.filter(p => over(r, p)), x = hit.length ? Math.round(Math.max(...hit.map(p => p.right)) + gap) : 0, at = { left: x, right: x + r.width, top: r.top, bottom: r.bottom };
         if (hit.length && at.right <= rightLeft - gap && !placed.some(p => over(at, p))) { el.style.left = x + 'px'; el.style.transform = 'none'; r = R(el); } }
       r = drop(el) || r; mid = r.bottom + gap; placed.push(r); };
-    for (const id of ['warm-bar', 'nextAttack', 'imp-alert', 'hint', 'dev-tag']) lane($(id));      // (PROP HUNT's card is top left now, in the column above)
+    if (na && !nz && na.style.left) unput(na);      // (words only, the small strip: placed with the rest here)
+    for (const id of ['warm-bar', 'nextAttack', 'imp-alert', 'hint', 'dev-tag']) if (id !== 'nextAttack' || !nz) lane($(id));      // (PROP HUNT's card is top left now, in the column above)
     // RUN THE PUB's new job (pubjobs.js, up for 4s, the middle allowed): under everything already along the top. At its CSS
     // place it sat on the NEXT ATTACK pill on a phone on its side and on TO DO and ORDERS on an upright one, whenever a job
     // came up while they were there (2.31.403). Its box at full size (offsetWidth/Height: it pops in from 0.6 about its
@@ -1545,7 +1566,7 @@ function gameOver(lines) {
   document.body.dataset.mt = modeTheme(director.fullMode || director.mode); if (window.PlayPoster) document.body.style.setProperty('--hud-ac', window.PlayPoster.info(director.fullMode || director.mode).ac);      // (the buttons wear the mode's look: index.html's MODE THEMES)
   document.getElementById('over-leave').innerHTML = leaveTxt; document.getElementById('end-leave').innerHTML = leaveTxt;
   // multiplayer: the host can start the same game again for everyone, right from here (nobody goes back to the menu)
-  for (const id of ['over-again', 'end-again']) { const el = document.getElementById(id); el.style.display = !net.connected || net.host ? '' : 'none'; el.innerHTML = iconSvg('play') + (net.connected ? ' PLAY AGAIN (EVERYONE)' : ' PLAY AGAIN'); }
+  for (const id of ['over-again', 'end-again']) { const el = document.getElementById(id); el.style.display = !net.connected || net.host ? '' : 'none'; el.innerHTML = iconSvg('play') + (net.connected ? ' <span>PLAY AGAIN <small>(EVERYONE)</small></span>' : ' PLAY AGAIN'); }
   setTimeout(placeReceipt, 30);
   try { sessionStorage.setItem('rs_was_host', net.connected && net.host ? '1' : ''); } catch (e) {}
   const best = (lines || []).find(l => l[1] !== '' && l[1] !== undefined); document.getElementById('end-where').textContent = best ? `${best[0]}: ${best[1]}` : 'Here\'s how you did';
@@ -1556,11 +1577,30 @@ function gameOver(lines) {
 // either way up, a computer); in the headset, a card in front of you
 function placeReceipt() { const rc = director.receipt; if (!rc || !G.over) return;
   if (renderer.xr.isPresenting) { rc.position.set(-0.3, -0.05, -0.8); rc.scale.setScalar(0.62); return; }
-  const d = 0.62, vh = 2 * d * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2), vw = vh * camera.aspect, px = Math.max(200, window.innerHeight);
-  const btn = document.getElementById('over'), bh = (btn && btn.offsetHeight ? btn.offsetHeight : 70) + 28, mb = document.getElementById('menu-btn'), mr = mb && mb.getClientRects().length ? mb.getBoundingClientRect() : null, topGap = Math.max(14, mr ? Math.ceil(mr.bottom) + 8 : 0);      // (the receipt starts below the pause button's row: nothing sits on it)
-  const availH = vh * (1 - (bh + topGap) / px), sc = Math.min(availH / 0.88, (vw * 0.94) / 0.5);
-  rc.scale.setScalar(sc); rc.position.set(0, vh / 2 - (topGap / px) * vh - 0.44 * sc, -d);
-  if (window.RSUI) { const W = window.innerWidth, w = 0.25 * sc / vh * px; window.RSUI.receipt = [W / 2 - w, topGap, W / 2 + w, topGap + 0.88 * sc / vh * px]; } }      // (where it is on the screen: the notifications keep off it)
+  rc.scale.setScalar(0.6); rc.position.set(0, 0, -0.62);      // (on a phone or a computer it isn't drawn in the room at all: it's on the page, receiptAt)
+  const B = receiptBox(), was = director.rcAt; if (!was || !B || B.key !== was.box.key) { if (director.lastLines) { const k = director.receiptT; director.showReceipt(director.lastLines); director.receiptT = k; } } else receiptAt(was); }
+// THE RECEIPT ON THE PAGE (#rs-rcpt, css/ingame.css), sharp whatever the picture behind it is drawn at, over the game with the
+// lights down. receiptBox(): the room there is for it: under the corner's buttons and over #over's on anything upright; a computer
+// or a phone on its side: the wide one, beside them. In the receipt's own units (512 across, 1000 for the wide one), s screen
+// pixels to a unit, k canvas pixels. receiptAt(): put there, at the height it came out
+function receiptBox() {
+  if (!G.over || renderer.xr.isPresenting || !player.flatMode) return null; const W = innerWidth, H = innerHeight, rect = (id) => { const e = document.getElementById(id); if (!e || !e.getClientRects().length) return null; const q = e.getBoundingClientRect(); return q.width > 2 && q.height > 2 ? q : null; };
+  const sf = G.safe ? G.safe() : { t: 0, l: 0 }, ov = rect('over'), side = W > H && H <= 520, sl = sf.l, cor = ['menu-btn', 'chat-btn', 'vc-bar', 'mp-chip'].map(rect).filter(q => q && q.top < H * 0.5), dpr = Math.min(3, devicePixelRatio || 1); let x, y, w, h, s, wide = W > H * 1.05;
+  const bot = side || !ov ? H - 12 - (ov || side ? 0 : 76) : ov.top - 12;
+  if (!wide) { w = Math.min(W - 24, 480); s = w / 512; x = (W - w) / 2; y = Math.max(12, sf.t, ...cor.map(q => q.bottom + 16)); h = bot - y; }      // (16: a note beside PAUSE is a little taller than PAUSE)
+  else { let x1 = W - 12, x0 = 12 + sl; y = Math.max(12, sf.t); for (const q of cor) if (q.left > W * 0.6) x1 = Math.min(x1, q.left - 10); else y = Math.max(y, q.bottom + 8); if (side && ov) x1 = Math.min(x1, ov.left - 12); h = bot - y; s = Math.min((x1 - x0) / 1000, h / 560, 1.05); w = 1000 * s; x = Math.max(x0, Math.min((W - w) / 2, x1 - w)); }
+  h = Math.max(120, h); const k = Math.min(s * dpr, wide ? 1.7 : 2.1), uh = Math.min(h / s, wide ? 640 : 1300); return { w: wide ? 1000 : 512, h: uh, wide, k, s, x, y, ph: h, key: [Math.round(x), Math.round(y), Math.round(w), Math.round(h), k.toFixed(2)].join() };
+}
+let rcEl = null;
+function receiptAt(at) {
+  if (!at) return; if (!rcEl || !rcEl.isConnected) { rcEl = document.createElement('div'); rcEl.id = 'rs-rcpt'; document.body.appendChild(rcEl); }
+  const c = director.rc, B = at.box, y = B.y + Math.max(0, B.ph - at.h) * 0.4; if (c.parentNode !== rcEl) { rcEl.textContent = ''; rcEl.appendChild(c); c.setAttribute('role', 'img'); } c.setAttribute('aria-label', 'Your receipt: ' + (director.lastLines || []).map(l => (l[1] === '' ? l[0] : l[0] + ' ' + l[1])).join(', '));
+  Object.assign(c.style, { left: B.x + 'px', top: y + 'px', width: at.w + 'px', height: at.h + 'px' });
+  if (window.RSUI) window.RSUI.receipt = [B.x, y, B.x + at.w, y + at.h];      // (where it is on the screen: the notifications keep off it)
+}
+// (up only while the director's receipt is: Search & Destroy's own board has the end to itself first)
+let rcN = 0; function receiptSync() { const now = performance.now(); if (G.over && now - rcN > 300) { rcN = now; placeReceipt(); }      // (the room there is changes: turned round, a room's buttons come up)
+  const on = !!(G.over && director.receipt && director.receipt.visible && director.rcAt && !renderer.xr.isPresenting); if (rcEl && rcEl.classList.contains('on') !== on) rcEl.classList.toggle('on', on); }
 window.addEventListener('resize', () => setTimeout(placeReceipt, 60));
 const leaveGame = () => exitGame(net.connected && net.code ? 'lobby' : 'title');      // (MAIN MENU at the end: the title, or the room's lobby. No reload: exitGame, at the bottom)
 document.getElementById('over-leave').addEventListener('click', leaveGame);
@@ -1573,17 +1613,36 @@ function setPaused(on) {
   paused = on; player.menuLock = on; pauseEl.classList.toggle('on', on); document.body.classList.toggle('paused', on);      // (body.paused: anything that floats over the game (the dev button, the voice bar...) steps aside for the menu)
   pauseEl.classList.toggle('in-vr', renderer.xr.isPresenting); if (!on) { pauseEl.classList.remove('show-chars', 'show-ctrls', 'show-modes', 'show-music', 'show-tv', 'show-set', 'show-mix'); delete pauseEl.dataset.from; vrPause && vrPause.close(); }
   if (on) { const guest = !!(net.connected && !net.host);   // multiplayer: only the host changes the game or restarts it
-    document.getElementById('pause-mode').style.display = ''; document.getElementById('pause-receipt').style.display = director.lastLines && !renderer.xr.isPresenting ? '' : 'none';      /* (the same menu for everyone: a guest's GAME MODE asks the host for one) */ for (const id of ['pause-restart', 'pause-restart2']) { const b = document.getElementById(id); b.style.display = ''; b.textContent = guest ? 'ASK FOR A RESTART' : 'RESTART ROUND'; }      // (its drawn icon is its data-ic: no second one in the words, 2.31.119)      // (a guest can't restart it, but can ask the host) document.getElementById('pause-char').style.display = net.connected ? '' : 'none';
-    const t = document.getElementById('ready-tag'); document.getElementById('pause-where').textContent = (t ? t.textContent : '') + (guest ? ' · the host picks the game' : ''); try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {} }
+    document.getElementById('pause-mode').style.display = ''; document.getElementById('pause-receipt').style.display = director.lastLines && !renderer.xr.isPresenting ? '' : 'none';      /* (the same menu for everyone: a guest's GAME MODE asks the host for one) */ { const b = document.getElementById('pause-restart'); b.style.display = ''; b.textContent = guest ? 'ASK FOR A RESTART' : 'START AGAIN'; document.getElementById('pause-mode').textContent = guest ? 'ASK FOR A GAME' : 'CHANGE GAME'; }      // (its drawn icon is its data-ic: no second one in the words, 2.31.119)      // (a guest can't restart it, but can ask the host) document.getElementById('pause-char').style.display = net.connected ? '' : 'none';
+    const t = document.getElementById('ready-tag'); document.getElementById('pause-where').textContent = [...titled(t ? t.textContent : '').split(' · ').reverse(), playedFor()].filter(Boolean).join(', ') + (guest ? '. The host picks the game' : ''); try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {} }
+  if (!on) pauseViewEnd();
+  { const now = performance.now(); if (on && !G.pauseAt) G.pauseAt = now; else if (!on && G.pauseAt) { G.pausedFor = (G.pausedKey === awardStats.t0 ? G.pausedFor || 0 : 0) + (net.connected ? 0 : now - Math.max(G.pauseAt, awardStats.t0 || 0)); G.pausedKey = awardStats.t0; G.pauseAt = 0; } }
   setMuted(on || soundOff);
+}
+// (the line under PAUSED: the game, the place, how long you've been at it (not the time it's been paused))
+const titled = (s) => String(s || '').toLowerCase().replace(/(^|[\s·(&-])([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/([a-z]) (The|Of|And) /g, (m, a, b) => `${a} ${b.toLowerCase()} `);
+function playedFor() { const t0 = awardStats.t0; if (!t0) return ''; const s = Math.round((performance.now() - t0 - (G.pausedKey === t0 ? G.pausedFor || 0 : 0)) / 1000); return s < 1 || s > 86400 ? '' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} in`; }
+// BEHIND THE PAUSE MENU, on your own (the owner, 2026-12-29: "This should scroll through the maps areas like the start of the game in
+// the background and then live feed in multiplayer"): the camera of the wait before PLAY (menuShot: a slow turn round one spot of the
+// map, then another), with the game itself stopped where it was. Nothing of the game's moves: only that camera, the lamps near it and
+// the sky over it, and they're put back for yours before the next frame of the game. What's yours (your hands, the food in them, the
+// words by your head) is out of the picture meanwhile
+const pauseShot = { on: false, hid: [] };
+function pauseView(dt) {
+  if (!pauseShot.on) { pauseShot.on = true; pauseShot.hid = [player.rig, ...words.live.map(w => w.s)].filter(o => o && o.visible); for (const o of pauseShot.hid) o.visible = false; document.body.classList.add('pause-tour'); if (director.fives && director.fives.aside) director.fives.aside(true); newMenuShot(); }
+  turnMenuShot(dt, true);
+}
+function pauseViewEnd() {
+  if (!pauseShot.on) return; pauseShot.on = false; for (const o of pauseShot.hid) o.visible = true; pauseShot.hid = []; document.body.classList.remove('pause-tour'); if (director.fives && director.fives.aside) try { director.fives.aside(false); } catch (e) { console.warn('pause', e); }
+  try { room.camera = camera; if (room.updateLightPool) for (let i = 0; i < 10; i++) room.updateLightPool(0.05); weather.update(0, camera); } catch (e) { console.warn('pause', e); }
 }
 let soundOff = false;
 document.getElementById('menu-btn').addEventListener('click', () => setPaused(true));
 document.getElementById('pause-resume').addEventListener('click', () => { initAudio(); setPaused(false); });
-// RESTART ROUND (on the pause menu and in its SETTINGS too): the host restarts it for everyone; a guest asks the host
+// START AGAIN (once, on the pause menu: it was in its SETTINGS a second time): the host restarts it for everyone; a guest asks the host
 // (a message in the chat, over their head, at most once every 10 seconds)
 const restartTap = () => { if (net.connected && !net.host) { const n = performance.now(); if (n - (G.askRestartAt || -1e9) < 10000) { showBanner('ALREADY ASKED', 'the host decides'); return; } G.askRestartAt = n; mp.chat('\uE006 Can we restart the round?'); setPaused(false); showBanner('ASKED THE HOST', 'to restart the round'); return; } hostNewGame(curMode()); };
-document.getElementById('pause-restart').addEventListener('click', restartTap); document.getElementById('pause-restart2').addEventListener('click', restartTap);
+document.getElementById('pause-restart').addEventListener('click', restartTap);
 function curMode() { return director.mode ? director.fullMode : chosenMode(); }
 // the FPS / ping display (switched on and off from the pause menu; remembered on this device)
 const statsEl = document.createElement('div'); statsEl.id = 'net-stats';
@@ -1601,7 +1660,7 @@ setInterval(() => { if (!showStats) return; const n = (window.ronnieMP && window
 { const st = document.createElement('style'); st.textContent = MIX_CSS; document.head.appendChild(st); }
 // SETTINGS (sound, sound & feel, controls, FPS): their own page; its pages come back to it
 document.getElementById('pause-settings').addEventListener('click', () => { pauseEl.classList.add('show-set'); });
-document.getElementById('pause-set-back').addEventListener('click', () => { pauseEl.classList.remove('show-set'); });
+document.getElementById('pause-set-back').addEventListener('click', () => { pauseEl.classList.remove('show-set'); }); document.getElementById('pause-set-go').addEventListener('click', () => { initAudio(); setPaused(false); });      // (its X goes back to the menu, BACK TO IT to the game)
 const backToSettings = () => { if (pauseEl.dataset.from === 'set') { pauseEl.classList.add('show-set'); delete pauseEl.dataset.from; } };
 document.getElementById('pause-mix').addEventListener('click', () => { buildMix(document.getElementById('pause-mix-body')); pauseEl.dataset.from = 'set'; pauseEl.classList.remove('show-set'); pauseEl.classList.add('show-mix'); });
 document.getElementById('pause-mix-back').addEventListener('click', () => { pauseEl.classList.remove('show-mix'); backToSettings(); });
@@ -1892,21 +1951,34 @@ function newMenuShot() {
   let s = { x: room.start.x, y: room.start.z };
   // a spot with a clear view (nothing right in front of the lens: a bush, a pillar)
   const meshes = scene.children.filter(o => o.isMesh && !o.isInstancedMesh && o.visible && o.material && !o.material.transparent && !o.userData.cpuFreed), rc = new THREE.Raycaster();
-  for (let tries = 0; tries < 6 && spots.length; tries++) {
-    const c = spots[Math.floor(Math.random() * spots.length)], y = (room.floorAt ? room.floorAt(c.x, c.y) : 0) + 1.65; let ok = true;
+  // (and nobody stood in front of it: a face filled the screen. The spot with the most room, if there's somebody by them all)
+  const near = (c) => { let d = 99; for (const w of Character.ALL) if (w.rag && w.rag.mesh) d = Math.min(d, Math.hypot(w.pos.x - c.x, w.pos.z - c.y)); return d; }; let far = -1e9, looks = 0;
+  for (let tries = 0; tries < 16 && looks < 6 && spots.length; tries++) {
+    const c = spots[Math.floor(Math.random() * spots.length)], y = (room.floorAt ? room.floorAt(c.x, c.y) : 0) + 1.65, d = near(c); let ok = true;
+    if (d < 2.8) { if (d - 100 > far) { s = c; far = d - 100; } continue; }
     for (const b of room.blockers || []) if (c.x > b.x0 - 1 && c.x < b.x1 + 1 && c.y > b.z0 - 1 && c.y < b.z1 + 1 && (b.y1 ?? 2) > 1.2) { ok = false; break; }      // (the level's own shapes: by their footprints)
-    for (let a = 0; a < 6 && ok; a++) { rc.set(_b.set(c.x, y, c.y), new THREE.Vector3(Math.sin(a * 1.047), 0, Math.cos(a * 1.047))); rc.far = 1.0; if (rc.intersectObjects(meshes, false).length) ok = false; }
-    s = c; if (ok) break;
+    if (ok) looks++; for (let a = 0; a < 6 && ok; a++) { rc.set(_b.set(c.x, y, c.y), new THREE.Vector3(Math.sin(a * 1.047), 0, Math.cos(a * 1.047))); rc.far = 1.0; if (rc.intersectObjects(meshes, false).length) ok = false; }
+    if (ok) { s = c; break; } if (d - 50 > far) { s = c; far = d - 50; }
   }
   menuShot.t = 6.5; menuShot.yaw = Math.random() * Math.PI * 2; menuShot.dir = Math.random() < 0.5 ? -1 : 1;
   menuCam.position.set(s.x, (room.floorAt ? room.floorAt(s.x, s.y) : 0) + 1.65, s.y);
+}
+// (still: the pause menu's: the place's own clock and the weather's stand still, the lamps follow the camera)
+function turnMenuShot(dt, still = false) {
+  if ((menuShot.t -= dt) <= 0) newMenuShot();
+  menuShot.yaw += dt * 0.09 * menuShot.dir;
+  menuCam.rotation.set(-0.12, menuShot.yaw, 0, 'YXZ');
+  if (menuCam.aspect !== camera.aspect || (still && menuCam.fov !== menuShot.fov)) { menuCam.aspect = camera.aspect; menuShot.fov = menuCam.fov = still ? (camera.aspect < 1 ? 72 : 60) : camera.fov; menuCam.updateProjectionMatrix(); }
+  room.camera = menuCam; room.update(still ? 0 : dt); if (still && room.updateLightPool) room.updateLightPool(dt); room.camera = camera;
+  weather.update(still ? 0 : dt, menuCam);      // (weather.js)
+  renderer.render(scene, menuCam);
 }
 function frame(simDt) {
   foodGlow(performance.now() / 1000);
   chatUI.update(); music.update(Math.min(0.05, 1 / 60)); tvs.update(1 / 60); pauseEl.classList.toggle('playing', !!(music.state.playing && music.state.key));
   if (renderer.xr.isPresenting && simDt == null) { vrMenuButtons(); vrEmote.update(); vrDev.update(1 / 60); }
   if (paused && simDt == null && net.connected) { if (renderer.xr.isPresenting) { vrPause.open(); vrPause.update(1 / 60); } }
-  else if (paused && simDt == null) { clock.getDelta(); if (director.fives) director.fives.resting(); if (renderer.xr.isPresenting) { vrPause.open(); vrPause.update(1 / 60); } renderer.render(scene, camera); return; }    // frozen until RESUME
+  else if (paused && simDt == null) { const pd = Math.min(clock.getDelta(), 0.05); if (director.fives) director.fives.resting(); if (renderer.xr.isPresenting) { vrPause.open(); vrPause.update(1 / 60); renderer.render(scene, camera); } else pauseView(pd); return; }    // frozen until RESUME
   fpArms.hide();      // (your first-person arms: only in a frame that poses them, just before it's drawn, below)
   const rawDt = simDt ?? Math.min(clock.getDelta(), 0.05), dt = juice.scale(rawDt);      // (hit-stop and slow-mo: juice.js)
   juice.update(rawDt);
@@ -1917,6 +1989,7 @@ function frame(simDt) {
   { const m = (warm && warm.mode) || director.fullMode || director.mode; if (director.running !== false) noteGame(m); }
   for (const f of (window.RS && window.RS.onFrame) || []) try { f(dt); } catch (e) { console.warn('onFrame', e); }      // (developer mode's test bench)
   const xr = renderer.xr.isPresenting;
+  if (G.over || rcEl) receiptSync(); opening.tick(dt); if (opening.on && director.fives) opening.place(noteObstacles(), [], viewW(), viewH());      // (the words that open a game: js/band.js. 5-A-SIDE and the cars don't come by arbitrateNotes, which finds them their place in the others)
   if (loadShown && !G.lsFirst) { G.lsFirst = true; const pa = window.__lsPlaceAt; if (pa) try { localStorage.setItem('rs_lsbuild', Math.min(30, (performance.now() - pa) / 1000).toFixed(1)); } catch (e) {} window.LoadArt && window.LoadArt.bar.step(0.9, 0.97, 0.6); }      // (the level's built and drawing: the pint's nearly full; how long the build took, for next time's pint)
   if (loadShown && time > 0.15) hideLoading();
   if (!xr) updateZoom();      // a couple of frames in: the level's there
@@ -1924,14 +1997,7 @@ function frame(simDt) {
   // WAITING (before PLAY): nothing runs, no people, no physics, no food. Just a slow turn round one spot in the map,
   // cutting to a different part of it every few seconds.
   if (!xr && !player.flatMode && simDt == null) {
-    if ((menuShot.t -= dt) <= 0) newMenuShot();
-    menuShot.yaw += dt * 0.09 * menuShot.dir;
-    menuCam.rotation.set(-0.12, menuShot.yaw, 0, 'YXZ');
-    if (menuCam.aspect !== camera.aspect) { menuCam.aspect = camera.aspect; menuCam.fov = camera.fov; menuCam.updateProjectionMatrix(); }
-    room.camera = menuCam; room.update(dt); room.camera = camera;
-    weather.update(dt, menuCam);      // (weather.js)
-    renderer.render(scene, menuCam);
-    return;
+    turnMenuShot(dt); return;
   }
 
   if (director.fives) { fivesFrame(dt, simDt); return; }      // (5-A-SIDE: just the match, the place and the weather. None of the food, bodies and physics of the other games)
@@ -2118,7 +2184,8 @@ function fivesFrame(dt, simDt) {
   G.fpsFrames++; G.fpsT += dt; if (G.fpsT >= 1) { G.fps = Math.round(G.fpsFrames / G.fpsT); G.fpsFrames = 0; G.fpsT = 0; }
   cam.updateMatrixWorld(); _a.setFromMatrixPosition(cam.matrixWorld); _c.set(0, 0, -1).transformDirection(cam.matrixWorld); _b.set(0, 1, 0).transformDirection(cam.matrixWorld); setListener(_a, _c, _b);
   try { quality.frame(simDt, hid || paused || f.still, cam); } catch (e) { console.warn('quality', e); }
-  if (simDt == null && !hid) renderer.render(scene, cam); learnShader();
+  if (simDt == null && !hid) renderer.render(scene, cam); else if (simDt == null && paused) turnMenuShot(dt, true);      // (paused in a room over one of its full screens: the place going round behind the menu)
+  learnShader();
 }
 // your own emote, on a phone or a computer: the camera swings round in front of you so you can watch your character do
 // it (your own head shows while it does), then eases back to your eyes when it's done. While it plays you can move it
@@ -2224,7 +2291,7 @@ let squeezed = !quality.PHONE || !firstHeld || W.squeezed; const small = async (
 const firstReady = async () => { const mark = (k) => performance.mark('first: ' + k); mark('start'); await Promise.all([breath(), holdsFile()]); if (gone) return; await warmUpload(); mark('sent'); releaseTextures(renderer, scene); if (gone || window.__glLost) return; newMenuShot(); menuCam.rotation.set(-0.12, menuShot.yaw, 0, 'YXZ'); menuCam.aspect = camera.aspect; menuCam.fov = camera.fov; menuCam.updateProjectionMatrix(); await warmFirst(renderer, scene, menuCam); mark('done'); };
 if (firstHeld) (squeezed ? Promise.resolve() : small()).then(() => Promise.race([firstReady().catch(e => console.warn('first frame', e)), new Promise(r => setTimeout(r, 30000))]))      // (the warm-up has limits of its own, shaderwarm.js: this is only for one that never ends. At 12 s a slow device ran out in the garden, and had all that was left to do in one 10 s stop)
   .then(() => { firstHeld = G.firstHeld = false; if (gone) return; fitCamera(); FRAMES.on = true; clock.getDelta(); });
-renderer.setAnimationLoop(() => { if (window.__glLost || firstHeld && !renderer.xr.isPresenting) return; try { FRAMES.next(); frame(); } catch (e) { window.__crash && window.__crash('frame', e); if (frameErrs++ < 5) console.error('frame', e); try { renderer.render(scene, camera); } catch (e2) {} } });
+const mainLoop = () => { if (window.__glLost || firstHeld && !renderer.xr.isPresenting) return; try { FRAMES.next(); frame(); } catch (e) { window.__crash && window.__crash('frame', e); if (frameErrs++ < 5) console.error('frame', e); try { renderer.render(scene, camera); } catch (e2) {} } }; renderer.setAnimationLoop(mainLoop);
 
 // Debug handle for testing in a desktop browser console.
 // ---------------- multiplayer: the room was set up on the menu (SOLO / MULTIPLAYER), this carries it on ----------------
@@ -2357,7 +2424,7 @@ body.mpon #vc-list.any.many { display: grid; grid-template-columns: repeat(2, au
     else if (voice.err) { err.textContent = '\uE06C ' + voice.err; err.style.display = 'block'; clearTimeout(err._t); err._t = setTimeout(() => { err.style.display = 'none'; voice.err = ''; }, 4500); } };
   const pv = document.getElementById('pause-voice');
   if (pv) pv.addEventListener('click', () => btn.click());      // (the pause menu has it too: that's the way in from VR)
-  voice.onChange = () => { draw(); if (pv) pv.textContent = voice.on ? (voice.muted ? 'VOICE CHAT: MUTED' : 'VOICE CHAT: ON') : 'VOICE CHAT: OFF'; };      // (short, on one line with its icon: 2.31.119)
+  voice.onChange = () => { draw(); if (pv) { const on = voice.on && !voice.muted; pv.textContent = voice.on ? (voice.muted ? 'Voice chat muted' : 'Voice chat on') : 'Voice chat off'; pv.dataset.ic = on ? 'micon' : 'micoff'; pv.setAttribute('aria-pressed', on ? 'true' : 'false'); } };      // (our mic: green when it's on, red with a line through it when it's not, and the word: the owner, 2026-12-29)
   voice.onChange();
   btn.addEventListener('click', async () => { if (voice.on) { voice.stop(); sfx('mic_off', null, 0.6); } else { draw(); if (await voice.start()) sfx('mic_on', null, 0.6); } draw(); });
   mute.addEventListener('click', () => { voice.setMuted(!voice.muted); });
@@ -2898,6 +2965,9 @@ function noteObstacles() { const obs = [];
   for (const e of document.querySelectorAll('#dn .dn-title.on, #dn .dn-ready.on, #dn .dn-res.on')) { const q = e.getBoundingClientRect(); if (q.width > 2 && q.height > 2) obs.push({ x0: q.left, y0: q.top, x1: q.right, y1: q.bottom }); }
   if (player.wrist && player.wrist.visible) { const q = wristBox(); if (q) obs.push(q); }
   return obs; }
+// a speech bubble's box, its tail too (half its height again under it, near enough)
+const NOWHERE = { x0: -1e6, y0: -1e6, x1: -1e6, y1: -1e6 };
+function bubbleBox(s) { const r = noteBox(s, s.scale.x * BOX_FW, s.scale.y * BOX_FH); if (r) r.y1 += (r.y1 - r.y0) * 0.42; return r; }
 // a box that's already been slid up by up0 px: the smallest slide (up, or down first) that leaves it on the screen and clear of obs -> { up, r }
 function slideClear(r, up0, obs, downFirst) { const H = viewH(), base = { x0: r.x0, x1: r.x1, y0: r.y0 + up0, y1: r.y1 + up0 }, at = (u) => ({ x0: base.x0, x1: base.x1, y0: base.y0 - u, y1: base.y1 - u }), ok = (u) => { const b = at(u); return b.y0 >= 2 && b.y1 <= H - 2 && !obs.some(q => noteHit(b, q, 14)); };
   let best = 0; if (!ok(0)) for (let d = 8, f = false; d <= H && !f; d += 8) for (const u of downFirst ? [-d, d] : [d, -d]) if (ok(u)) { best = u; f = true; break; }
@@ -2932,7 +3002,7 @@ function arbitrateNotes(dt = 1 / 60) {
   if (!player.flatMode || renderer.xr.isPresenting) { if (banner.visible && card) { banner.visible = false; bannerT = 0; } bubbleDom(Character.ALL, talk, null); return; }      // (in a headset too: the card and a banner are in the same place in front of you)
   const notes3d = [];      // (the 3D notes' boxes: a bubble's page picture never sits over one, its sprite's drawn under it there: bubbledom.js)
   if (attackFx.cardSmall && attackFx.cardT >= 0 && player.flatMode && !renderer.xr.isPresenting) { const R = smallCardSpot(); if (R) { if (attackFx.cardPin !== R.r) attackFx.placeMini(R.r); placed.push(R.r); cardR = R.r; } else attackFx.cardPin = null; }      // (someone else's attack: under the eat meter)
-  else if (card) { if (banner.visible) { banner.visible = false; bannerT = 0; } const h = document.getElementById('hint'); if (h && h.classList.contains('on')) h.classList.remove('on');
+  else if (card) { if (opening.on) opening.cut(); const h = document.getElementById('hint'); if (h && h.classList.contains('on')) h.classList.remove('on');
     // (the card may sit in the middle, but never on anything: if it would be, it slides up or down to the nearest clear place)
     let r = meshBox(attackFx.card); const now = r;
     if (r && !renderer.xr.isPresenting) { const ppm = viewH() / (2 * Math.tan(camera.fov * Math.PI / 360) * 0.75), sl = slideClear(r, (attackFx.cardNudge || 0) * ppm, noteObstacles(), false); attackFx.cardNudge = sl.up / ppm; r = sl.r; }
@@ -2944,15 +3014,16 @@ function arbitrateNotes(dt = 1 / 60) {
   { const na = attackFx.cdEl; if (na) { let hide = false; if (cardR) { const q = na.style.display !== 'none' && na.getBoundingClientRect();
       if (q && q.width > 2) hide = noteHit(cardR, { x0: q.left, y0: q.top, x1: q.right, y1: q.bottom }, 0); }
     if (na.classList.contains('by-card') !== hide) na.classList.toggle('by-card', hide); } }
-  if (banner.visible && document.querySelector('#dn .dn-title.on')) { banner.visible = false; bannerT = 0; }      // (Date Night's film title card says it already)
-  // (the banner: slid up or down clear of the panels, the pills and the eat meter; on a short screen there's often no clear
-  // place at full size (a phone on its side: the meter top left, the NEXT ATTACK pill top middle, THROW and EAT along the
-  // bottom), so it shrinks until there is one)
-  let banR = null; if (banner.visible) { const r = noteBox(banner, banner.scale.x, banner.scale.y); banR = r;
-    if (r) { const f0 = banner.userData.fit || 1, cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2, hw = (r.x1 - r.x0) * 0.6 / f0, hh = (r.y1 - r.y0) * 0.6 / f0, obs = noteObstacles(), up0 = banner.userData.nudge ? banner.userData.nudge * r.ppm : 0;
-      if (cardR) obs.push(cardR);      // (someone else's little card, top left)
-      let sl = null, f = 1; for (f of [1, 0.85, 0.72, 0.6, 0.5, 0.42]) { sl = slideClear({ x0: cx - hw * f, x1: cx + hw * f, y0: cy - hh * f, y1: cy + hh * f }, up0, obs, true); if (sl.clear) break; }
-      banner.userData.fit = f; banner.userData.nudge = sl.up / r.ppm; placed.push(sl.r); placed.push(r); notes3d.push(sl.r, r); } }      // (a slide only moves the banner next frame: keep clear of where it is now too)
+  // THE WORDS (js/band.js): clear of every panel, button and clock, and of whoever's talking. Where there's no room for both
+  // (or a bubble comes along while it's up), the bubble waits, its time stopped with it, until the band's shut: the two are
+  // never on each other (the owner, 2026-12-29: "so you can't read either")
+  let banR = null; if (opening.on && document.querySelector('#dn .dn-title')?.classList.contains('on')) opening.cut();      // (Date Night's film title says it already)
+  if (opening.on) { const obs = noteObstacles(); if (cardR) obs.push(cardR);      // (someone else's little card, top left)
+    opening.place(obs, talk.filter(s => s.userData.seeK > 0.02).map(bubbleBox).filter(Boolean), viewW(), viewH()); banR = opening.box(); if (banR) placed.push(banR); }
+  opening.hold = false;      // (it waits to open until a bubble that has to go has gone)
+  for (const s of talk) { const u = s.userData, on = !!banR && noteHit(bubbleBox(s) || NOWHERE, banR, opening.shown ? 12 : 3); if (!on && !u.hushK) continue;
+    if (on && !u.hushK && u.seeK < 0.35) u.hushK = 1; if (on && u.hushK < 1) opening.hold = true; u.hushK = Math.max(0, Math.min(1, (u.hushK || 0) + (on ? dt : -dt) / 0.14)); s.material.opacity *= 1 - u.hushK;
+    if (on) { const c = [...Character.ALL].find(q => q.bubble === s); if (c && c.speakT > 0 && (u.hushT = (u.hushT || 0) + dt) < 5) c.speakT += dt; } else u.hushT = 0; }
   // RONNIE'S CAPTION (ronnie.js finds it a gap every 0.3s): a card or banner that's come up on it since, with nowhere clear
   // to go, has it wait out of sight (his voice still plays) until it's gone (a phone on its side: the card on his line)
   { const rc = document.getElementById('ron-cap'); if (rc) { let hide = false; if (rc.classList.contains('on') && (cardR || banR)) { const q = rc.getBoundingClientRect(), b = { x0: q.left, y0: q.top, x1: q.right, y1: q.bottom };
@@ -2995,17 +3066,19 @@ function noteRects() {
     out.push({ k, x0: c[0] - w * ppm / 2, x1: c[0] + w * ppm / 2, y0: c[1] - h * ppm / 2, y1: c[1] + h * ppm / 2 }); };
   const mesh = (k, m) => { if (!m || !visibleUp(m) || (m.material && m.material.opacity < 0.2)) return; const r = meshBox(m); if (r) out.push({ k, ...r }); };
   if (banner.visible) sprite('banner', banner, banner.scale.x, banner.scale.y);
+  { const b = !renderer.xr.isPresenting && opening.box(); if (b && !paused && !G.over) out.push({ k: 'banner', dom: 'rs-words', ...b }); }
   mesh('attack card', attackFx.card); { const e = attackFx.miniEl; if (e && e.style.display !== 'none' && +e.style.opacity > 0.2) { const q = e.getBoundingClientRect(); out.push({ k: 'attack card', dom: 'atk-mini', x0: q.left, y0: q.top, x1: q.right, y1: q.bottom }); } } if (attackFx.cdMesh && player.flatMode === false) mesh('countdown', attackFx.cdMesh);
   for (const w of words.live) if (w.t / w.life < 0.85) sprite('word', w.s, w.s.scale.x * 0.92, w.s.scale.y * 0.8);      // (the text in the picture, not its empty margins)
   for (const c of Character.ALL) if (c.bubble && c.bubble.visible) sprite('speech ' + c.id, c.bubble, c.bubble.scale.x * BOX_FW, c.bubble.scale.y * BOX_FH);
   if (player.wrist && player.wrist.visible && player.flatMode && visibleUp(player.wrist)) { const r = wristBox(); if (r) out.push({ k: 'eat meter', ...r }); }
   for (const sg of SIGNS) sprite('sign', sg, sg.scale.x, sg.scale.y);
-  if (G.over && director.receipt && director.receipt.visible && !renderer.xr.isPresenting) { out.length = 0; mesh('receipt', director.receipt); }      // (it's drawn over everything in the world: a banner or bubble left behind it can't be seen)
+  if (G.over && director.receipt && director.receipt.visible && !renderer.xr.isPresenting) { out.length = 0; const q = window.RSUI && window.RSUI.receipt; if (q && director.rcAt) out.push({ k: 'receipt', x0: q[0], y0: q[1], x1: q[2], y1: q[3] }); else mesh('receipt', director.receipt); }      // (it's drawn over everything in the world: a banner or bubble left behind it can't be seen)
   for (const id of ['tl-hud', 'nextAttack', 'hint', 'imp-alert', 'ph-top', 'ph-pop', 'pu', 'pu-hud', 'warm-bar', 'boss-hud', 'rp-jobpop', 'rp-note']) { const e = document.getElementById(id); if (!e || !e.getClientRects().length) continue; const c = getComputedStyle(e); if (c.visibility === 'hidden' || +c.opacity < 0.2) continue; const r = e.getBoundingClientRect(); if (r.width > 2 && r.height > 2) out.push({ k: '#' + id, x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }); }
   return out.filter(r => r.x1 > 0 && r.x0 < W && r.y1 > 0 && r.y0 < H);
 }
-window.RS = { get made() { return W; },  get squeezing() { return !squeezed; }, warmUpload, fpArms, fpProj, fpHand: flatHand, bodySpace: { inside: bodyInside, hide: bodyHide, show: bodyShow, chars: () => Character.ALL }, emoteStats, bubbleEl, bagOpen, atkArrow: atkState, juice, crumbs, sauce, puffs, foodDetail, biteStats, notes: () => noteRects(), bite: (it) => { G.lastBite = -99; bite(it, null); }, drink: (it, dt) => drinkUpdate(it, null, dt), showBanner: (a, b) => showBanner(a, b), attackFx, words, warm: () => warm && warm.mode, warmStart: () => warmStart(), hudExtras: () => hudExtras(), emoteCamAt: () => { const c = emoteCam(); return c ? c.position.toArray() : null; }, draw: () => frame(), emoteCamState: () => ecLock && { yaw: ecLock.yaw, pitch: ecLock.pitch, dist: ecLock.dist, k: ecK, look: ecLock.look.toArray() }, selfBody: () => selfBody, onFrame: [], vrPanels: () => ({ pause: vrPause.panel, dev: vrDev.menu.panel }), resetSelfBody: () => { if (selfBody) { selfBody.dispose(); selfBody = null; } }, emoteCamSpot, emoteBestSpot, newGame: (m) => newGame(m), time: () => time, room, roomSpawns: () => room.spawns, floorAt: room.floorAt, powerups, net, mp, music, tvs, tvShows, THREE, G, player, items, tommy, cast, director, addBulk, scene, renderer, physics, startFlat, shot: () => { renderer.render(scene, emoteCam() || camera); return renderer.domElement.toDataURL('image/jpeg', 0.8); }, sim: (secs, step = 1 / 30) => { for (let t = 0; t < secs; t += step) frame(step); } };   // (sim: run the game without drawing, for tests)
+window.RS = { get made() { return W; },  get squeezing() { return !squeezed; }, warmUpload, fpArms, fpProj, fpHand: flatHand, bodySpace: { inside: bodyInside, hide: bodyHide, show: bodyShow, chars: () => Character.ALL }, emoteStats, bubbleEl, bagOpen, atkArrow: atkState, juice, crumbs, sauce, puffs, foodDetail, biteStats, notes: () => noteRects(), bite: (it) => { G.lastBite = -99; bite(it, null); }, drink: (it, dt) => drinkUpdate(it, null, dt), showBanner: (a, b, o) => showBanner(a, b, o), attackFx, words, warm: () => warm && warm.mode, warmStart: () => warmStart(), hudExtras: () => hudExtras(), emoteCamAt: () => { const c = emoteCam(); return c ? c.position.toArray() : null; }, draw: () => frame(), emoteCamState: () => ecLock && { yaw: ecLock.yaw, pitch: ecLock.pitch, dist: ecLock.dist, k: ecK, look: ecLock.look.toArray() }, selfBody: () => selfBody, onFrame: [], vrPanels: () => ({ pause: vrPause.panel, dev: vrDev.menu.panel }), resetSelfBody: () => { if (selfBody) { selfBody.dispose(); selfBody = null; } }, emoteCamSpot, emoteBestSpot, newGame: (m) => newGame(m), time: () => time, room, roomSpawns: () => room.spawns, floorAt: room.floorAt, powerups, net, mp, music, tvs, tvShows, THREE, G, player, items, tommy, cast, director, addBulk, scene, renderer, physics, startFlat, shot: () => { renderer.render(scene, emoteCam() || camera); return renderer.domElement.toDataURL('image/jpeg', 0.8); }, sim: (secs, step = 1 / 30) => { for (let t = 0; t < secs; t += step) frame(step); } };   // (sim: run the game without drawing, for tests)
 window.RS.ambience = ambience; window.RS.ronnie = startRonnie(window.RS); window.RS.narrator = startNarrator(window.RS);      // (the player, Ronnie, says his own lines: ronnie.js)
+window.RS.opening = opening; window.RS.menuCam = menuCam; window.RS.loop = mainLoop; window.RS.Band = Band;
 window.RS.hint = (t) => touch.hint(t);      // (the game's hint along the middle: tests/uistate)
 // developer mode (Settings cog -> DEVELOPER MODE): the test bench comes up once you press PLAY. (Only for this visit:
 // starting the page again goes back to normal)

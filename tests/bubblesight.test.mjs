@@ -24,7 +24,7 @@ const SOLO = async ([SPOT, label]) => {
   const P = RS.player, T = RS.tommy, ALL = T.constructor.ALL, W = innerWidth, H = innerHeight, out = { label, bad: [], rows: {} }, V = RS.THREE.Vector3;
   for (const c of RS.cast) { c.active = false; c.attacks = false; c.roamAct = null; c.stayPut = true; }
   RS.director.updateRoam = () => {};
-  { const bn = RS.scene.children.find(o => o.isSprite && o.renderOrder === 15); if (bn) bn.visible = false; }      // (the mode's banner gone: 6b puts one over a bubble on purpose)
+  { const bn = RS.scene.children.find(o => o.isSprite && o.renderOrder === 15); if (bn) bn.visible = false; RS.opening.cut(); }      // (the mode's opening words gone: 6b brings some up over a bubble on purpose)
   const other = [...ALL].find(c => c !== T && c.bubble && c.rag && c.rag.mesh && !c.mpPuppet && !c.netDriven && c.showLine);
   const hush = () => { for (const c of ALL) if (c.bubble) { c.bubble.visible = false; c.speakT = 0; } };
   const put = (c, [x, z]) => { c.state = 'idle'; c.path = null; c.glide = null; c.activity = null; c.rag.placeAt(x, z, 0); };
@@ -138,16 +138,15 @@ const SOLO = async ([SPOT, label]) => {
     if (out.rows.underPanel.moved > 0.01 || op(T) < 0.95) out.bad.push(`${label}: a HUD panel over his bubble moved or hid it: ${JSON.stringify(out.rows.underPanel)}`);
     if (!(iP >= 0 && iB > iP && iC > iB)) out.bad.push(`${label}: the HUD panel isn't drawn over the page's bubble, over the game: ${JSON.stringify(out.rows.underPanel)}`);
     if (mm) mm.remove();
-    RS.showBanner('UNDER THE HUD', 'the bubble stays put'); step(0.5);
-    const banner = RS.scene.children.find(o => o.isSprite && o.visible && o.renderOrder === 15), bn = RS.notes().find(n => n.k === 'banner'), b2 = box(T.bubble), over = bn && bn.x0 < b2.x1 && bn.x1 > b2.x0 && bn.y0 < b2.y1 && bn.y1 > b2.y0;
-    const hud = [['banner', banner], ['attack card', RS.attackFx && RS.attackFx.card], ['floating words', RS.words && RS.words.pool[0]], ['eat meter', RS.player.wrist]].filter(h => h[1]);
+    // the opening words (js/band.js, 2.31.540): they and his bubble are never on each other: they go where he isn't talking,
+    // or his bubble steps out until they've gone
+    RS.showBanner('UNDER THE HUD', 'the bubble stays put'); const seen = { up: 0, on: 0 };
+    for (let i = 0; i < 30; i++) { step(0.1); const bn = RS.notes().find(n => n.k === 'banner'); if (!bn) continue; seen.up++; const b2 = box(T.bubble); if (T.bubble.visible && op(T) > 0.12 && bn.x0 < b2.x1 && bn.x1 > b2.x0 && bn.y0 < b2.y1 && bn.y1 > b2.y0) seen.on++; }
+    out.rows.words = seen; if (!seen.up) out.bad.push(`${label}: the opening words never came up`); if (seen.on) out.bad.push(`${label}: the opening words were on his bubble ${seen.on} times of ${seen.up}`);
+    const hud = [['attack card', RS.attackFx && RS.attackFx.card], ['floating words', RS.words && RS.words.pool[0]], ['eat meter', RS.player.wrist]].filter(h => h[1]);
     const most = Math.max(...[...ALL].filter(c => c.bubble).flatMap(c => [c.bubble.renderOrder, ...(c.bubble.userData.tail || []).map(w => w.renderOrder)]));
-    out.rows.underBanner = { moved: +off().distanceTo(p0).toFixed(4), op: +op(T).toFixed(2), over: !!over, sprite: T.bubble.material.colorWrite, page: !!RS.bubbleEl(T), bubbleMost: +most.toFixed(3), hud: hud.map(h => h[0] + ' ' + h[1].renderOrder) };
-    if (out.rows.underBanner.moved > 0.01 || op(T) < 0.95) out.bad.push(`${label}: a banner over his bubble moved or hid it: ${JSON.stringify(out.rows.underBanner)}`);
-    if (!banner) out.bad.push(`${label}: couldn't find the banner`);
-    if (over && (!T.bubble.material.colorWrite || RS.bubbleEl(T))) out.bad.push(`${label}: under the banner, his bubble's still the page's (drawn over the banner): ${JSON.stringify(out.rows.underBanner)}`);
     for (const [k, o] of hud) if (!(o.renderOrder > most)) out.bad.push(`${label}: the ${k} (renderOrder ${o.renderOrder}) isn't drawn over the speech bubbles (up to ${most})`);
-    if (banner) banner.visible = false; hush(); step(0.6); }
+    RS.opening.hide(); hush(); step(0.9); }
   // 7. the picture: mipmapped, and never the condensed fonts
   { const t = T.bubbleTex, f = T.bubbleCanvas.getContext('2d').font; out.rows.tex = { mips: t.generateMipmaps, min: t.minFilter, font: f };
     if (!t.generateMipmaps || t.minFilter !== RS.THREE.LinearMipmapLinearFilter) out.bad.push(`${label}: the bubble's picture isn't mipmapped (it breaks up from far off)`);
@@ -214,6 +213,7 @@ async function room(b, C) {
         return [cx - o.scale.x * fw * ppm / 2, cy - o.scale.y * fh * ppm / 2, cx + o.scale.x * fw * ppm / 2, cy + o.scale.y * fh * ppm / 2].map(Math.round); };
       const u = s.userData; return { on: s.visible && !!u.on, op: +s.material.opacity.toFixed(2), sp: +(a.c.speakT || 0).toFixed(1), seen: u.seen, seeK: u.seeK, fit: u.fit, grp: !!(a.c.rag.group && a.c.rag.group.visible), style: a.c.bubbleStyle, text: a.c.bubbleText, bub: rect(s, 0.96, 0.91), tag: a.tag.visible ? rect(a.tag, 1, 1) : null, pos: [a.c.pos.x, a.c.pos.z].map(v => +v.toFixed(1)), notes: RS.notes().filter(n => !n.k.startsWith('speech')).map(n => n.k + ' ' + [n.x0, n.y0, n.x1, n.y1].map(Math.round).join(',')) }; });
     const chat = (t) => p.evaluate((t) => window.__fakes.bots[0].send({ t: 'chat', s: t }), t);
+    await p.waitForFunction(() => !RS.opening.on, null, { timeout: 60000 }).catch(() => {}); await p.evaluate(() => RS.opening.cut());      // (the opening words over: a bubble where they are waits for them)
     await pin(SPOT.seen); await sleep(2500); await chat('come on lads, get the burgers on');
     const tl = []; let seen = null; for (let i = 0; i < 10; i++) { await sleep(200); const m = await measure(); tl.push([m.on ? 1 : 0, m.op, m.sp, m.seen ? 1 : 0, m.fit ? 1 : 0, m.grp ? 1 : 0].join('/')); if (m.on && m.op > 0.9) { seen = m; break; } }
     console.log('  room, on the lawn (on/opacity/time left/seen/fit/drawn): ' + tl.join(' ')); seen = seen || await measure(); console.log('  room, on the lawn: ' + JSON.stringify(seen));

@@ -638,11 +638,12 @@ export function setChoice(c) {
   return { tier: S.live, nextGame: needsReload() };
 }
 const needsReload = () => S.live !== S.build && (S.live === 'ultra' || S.build === 'ultra' || spec(S.live).skin !== spec(S.build).skin);
+const cap = (s) => s[0] + s.slice(1).toLowerCase();
 const ORDER = ['auto', 'ultra', 'high', 'medium', 'low'];
 const label = () => `QUALITY: ${S.choice === 'auto' ? 'AUTO · ' + NAMES[S.live] : NAMES[S.choice]}`;
 function refreshUI() {
   if (typeof document === 'undefined') return;
-  for (const id of ['set-quality', 'pause-quality']) { const b = document.getElementById(id); if (b) { if (b.classList.contains('set-chips')) chips(b); else b.textContent = label(); } }
+  for (const id of ['set-quality', 'pause-quality']) { const b = document.getElementById(id); if (b) { const v = b.querySelector('.set-val'); if (b.classList.contains('set-chips')) chips(b); else if (v) v.textContent = S.choice === 'auto' ? `Auto (${cap(NAMES[S.live])})` : cap(NAMES[S.choice]); else b.textContent = label(); } }
   const nt = document.getElementById('set-quality-note'); if (nt) nt.textContent = noteText();
 }
 // (the title's SETTINGS, 2.31.360: a chip for each choice, the one you picked lit, instead of a button that steps through them)

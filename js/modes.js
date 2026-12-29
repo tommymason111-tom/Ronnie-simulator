@@ -25,7 +25,7 @@ import { BbqMode } from './bbqmode.js';
 import { pickVeg, pickJunk, FOODS } from './config.js';
 import { RunPub } from './runpub.js';
 import { SpriteLayer } from './perf.js';
-import { resetAwards, pickAwards, track, drawReceipt } from './awards.js';
+import { resetAwards, pickAwards, track, planReceipt, drawReceipt, art } from './awards.js';
 import { record as rival, endLine } from './rivals.js';
 import { count, flush, bestOf } from './progress.js';
 import { roomNum } from './roomopts.js';
@@ -284,7 +284,9 @@ export class Director {
     if (soon.length) { this.late = this.late || new Latecomers(this, []); this.late.left.unshift(...soon); this.late.soon = soon; }
     if (this.runpub) { this.runpub.cleanup(); this.runpub = null; }
     const SHORT = { snd: 'PLANT IT. DEFUSE IT. NO RESPAWNS', prophunt: 'HIDE AS ANYTHING. FIND THEM ALL', imposter: 'THERE IS AN IMPOSTER AMONG US', imposter2: 'THERE ARE TWO IMPOSTERS AMONG US', runpub: 'SERVE THE PUNTERS', sweep: 'GRAB THE GREEN GLOWS! DODGE OLIVER & AIDAN W', bbq: 'DON\'T LET IAN FEED YOU', classic: 'EAT EVERYTHING', everyone: 'EVERYONE IS HERE', intervention: 'NOBODY CAN STOP YOU', veggie: 'SWAT THE VEG', catch: 'CATCH IT IN YOUR MOUTH', bulkoff: '60 SECONDS', roam: 'HAVE A LOOK ROUND', bulkoff2: 'PLAYER ' + (this.player2 && this.player2.stage === 1 ? 2 : 1), date: 'DON\'T GET CAUGHT' };
-    if (id !== 'boss' && id !== 'snd' && id !== 'fives' && id !== 'salad' && id !== 'trolley') g.showBanner(m.name, SHORT[id] || 'EAT EVERYTHING');      // (S&D shows it at your team's start: snd.js)      // (the boss fight has its own entrance)
+    // (the line under it on a phone or a computer (js/band.js), where it's not just SHORT without the shouting: the narrator knows SHORT)
+    const LINE = { everyone: 'Everyone’s here to stop you eating', sweep: 'Fill the trolley. Dodge Oliver and Aidan W', bbq: 'Don’t let Ian feed you', bulkoff: '60 seconds. Eat everything', bulkoffr: '60 seconds. Eat everything', bulkoff2: `Player ${this.player2 && this.player2.stage === 1 ? 2 : 1}. 60 seconds`, date: 'Eat when she’s not looking' };
+    if (id !== 'boss' && id !== 'snd' && id !== 'fives' && id !== 'salad' && id !== 'trolley') g.showBanner(m.name, SHORT[id] || 'EAT EVERYTHING', { l: LINE[id] });      // (S&D shows it at your team's start: snd.js)      // (the boss fight has its own entrance)
     if (id === 'bulkoff2') { this.player2 = this.player2 && this.player2.stage === 1 ? { stage: 2, p1: this.player2.p1 } : { stage: 1 }; }
     else this.player2 = null;
     // IMPOSTER (multiplayer, the Oysterfleet): no food, no squad, no Tommy: see imposter.js
@@ -1158,11 +1160,14 @@ export class Director {
     this.g.scene.add(this.receipt);
   }
   showReceipt(lines) {
-    // (drawn in the mode's own look: awards.js's drawReceipt. The awards go at the bottom: yours, whoever's lines these are)
+    // (awards.js's planReceipt and drawReceipt. The awards go at the bottom: yours, whoever's lines these are)
     const all = this.awardsFor || (this.awardsFor = pickAwards({ stage: this.g.stageNo ? this.g.stageNo() : 0, stageName: this.g.stageName ? this.g.stageName() : '' }));
-    if (!this.rc.width) { this.rc.width = 512; this.rc.height = 900; }
-    const awards = { length: drawReceipt(this.rc.getContext('2d'), 512, 900, lines, all, this.awardShown, this.fullMode || this.mode) };
-    this.rtex.needsUpdate = true;
+    // (at the end of a game on a phone or a computer it's on the page (main.js receiptBox: the room there is for it, and how
+    // sharp), as tall as what's on it; in the headset, or player 1's in an eat-off for two, the card held up in the room)
+    const box = this.g.receiptBox ? this.g.receiptBox() : null, P = planReceipt(lines, all, this.fullMode || this.mode, box || { w: 512, h: 900, exact: true }), k = box ? box.k : 1, w = Math.round(P.w * k), h = Math.round(P.h * k);
+    if (this.rc.width !== w || this.rc.height !== h) { this.rc.width = w; this.rc.height = h; this.rtex.dispose(); }
+    const awards = { length: drawReceipt(this.rc.getContext('2d'), P, this.awardShown, k) }; art.onart = () => { if (this.receipt.visible && this.lastLines && !this.stamping) { const t = this.receiptT; this.showReceipt(this.lastLines); this.receiptT = t; } };      // (its pictures have come: drawn again)
+    this.receipt.material.visible = !box; if (box) { this.rcAt = { w: P.w * box.s, h: P.h * box.s, box }; this.g.receiptAt && this.g.receiptAt(this.rcAt); } else { this.rcAt = null; this.rtex.needsUpdate = true; }
     // hold it up in front of Ronnie
     const p = this.g.player;
     if (this.receipt.parent !== this.g.scene) { this.g.placeReceipt && this.g.placeReceipt(); }      // (on the end screen it's held on the camera (main.js gameOver): a redraw (the awards stamping on, the online rank, the ranked placings) placed it in world space as the camera's child, out of sight a moment after the end: the receipt that flashed and went)

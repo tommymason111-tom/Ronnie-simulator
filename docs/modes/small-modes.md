@@ -10,7 +10,8 @@
 | IAN (`bbq`, Lewis's garden) | `js/bbqmode.js` | `places` |
 
 **The owner's calls**
-- The top-left panel is each mode's own (`js/tlhud.js`, `docs/mockups/topleft.html`): "ring and stack" for THE WHOLE SQUAD, option 2 for Date Night and Run the Pub.
+- The top-left panel is each mode's own (`js/tlhud.js`): "ring and stack" for THE WHOLE SQUAD; Sweep, Ian's Barbecue, Date Night and Run the Pub all in one look, navy boxes with a gold edge (2026-12-29: they looked like three different games).
+- Words that open a game are one band (`js/band.js`) that opens from its middle and shuts back into it, never on a speech bubble. NEXT ATTACK is a round gold clock at the top in the middle (2026-12-29).
 - Date Night: the whole top box goes green and says EAT NOW; the bar fills with strikes while she's watching.
 - Run the Pub: make the time clear; its tab lists the last three drinks poured and who for.
 - Attack scenes: the words up top under the buttons, one short line, two at most, never below half way. No tagline, no "A to B" chip. Every attack can go wrong for whoever's attacking.
