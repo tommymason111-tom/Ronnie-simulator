@@ -1,7 +1,7 @@
 // MULTIPLAYER, THE WHOLE SQUAD (two real games in one room):
 //   - an attack says who it's aimed at: the target's card says "YOU", everyone else's names them (and the line says
 //     their name, not YOU), and a target marker floats over their head on everyone else's game
-//   - RESTART ROUND: the host has it on the pause menu and in its SETTINGS; a guest gets ASK FOR A RESTART, which
+//   - START AGAIN (RESTART ROUND until 2.31.540): the host has it on the pause menu, once (not in its SETTINGS too); a guest gets ASK FOR A RESTART, which
 //     asks the host in the chat
 import { launch, newPage, sleep, checker } from './lib/game.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';
@@ -39,9 +39,9 @@ export default async function () {
     C.ok(!gc.marker, `BETH has a target marker on her own game: ${JSON.stringify(gc)}`);
     console.log('  hosts before restart check: ' + JSON.stringify([await ev(H, () => RS.net.host), await ev(G, () => RS.net.host), await ev(H, () => document.hidden), await ev(G, () => document.hidden)]));
     // RESTART ROUND
-    const btns = async (p, sub) => ev(p, (sub) => { document.getElementById('menu-btn').click(); if (sub) document.getElementById('pause-settings').click(); const out = [...document.querySelectorAll('#pause button')].filter(b => b.offsetParent && /RESTART/.test(b.textContent)).map(b => (b.dataset.ic === 'restart' ? '\uE006 ' : '') + b.textContent.trim()); return out; }, sub);      // (its icon is drawn from data-ic, not in the words, since 2.31.119)
+    const btns = async (p, sub) => ev(p, (sub) => { document.getElementById('menu-btn').click(); if (sub) document.getElementById('pause-settings').click(); const out = [...document.querySelectorAll('#pause button')].filter(b => b.offsetParent && /RESTART|START AGAIN/.test(b.textContent)).map(b => (b.dataset.ic === 'restart' ? '\uE006 ' : '') + b.textContent.trim()); return out; }, sub);      // (its icon is drawn from data-ic, not in the words, since 2.31.119)
     const hp = await btns(H, false); await sleep(300); await ev(H, () => document.getElementById('pause-resume').click()); const hs = await btns(H, true);
-    C.ok(hp.includes('\uE006 RESTART ROUND') && hs.includes('\uE006 RESTART ROUND'), `the host's RESTART ROUND isn't on the pause menu and in SETTINGS: ${JSON.stringify({ hp, hs })}`);
+    C.ok(hp.length === 1 && hp[0] === '\uE006 START AGAIN' && !hs.length, `the host's START AGAIN should be on the pause menu, once, and not in SETTINGS: ${JSON.stringify({ hp, hs })}`);
     await ev(H, () => { document.getElementById('pause-set-back') && document.getElementById('pause-set-back').click(); document.getElementById('pause-resume').click(); });
     const gp = await btns(G, false);
     C.ok(gp.includes('\uE006 ASK FOR A RESTART'), `the guest has no ASK FOR A RESTART: ${JSON.stringify(gp)}`);

@@ -3020,7 +3020,7 @@ function arbitrateNotes(dt = 1 / 60) {
   opening.hold = false;      // (it waits to open until a bubble that has to go has gone)
   for (const s of talk) { const u = s.userData, on = !!banR && noteHit(bubbleBox(s) || NOWHERE, banR, opening.shown ? 12 : 3); if (!on && !u.hushK) continue;
     if (on && !u.hushK && u.seeK < 0.35) u.hushK = 1; if (on && u.hushK < 1) opening.hold = true; u.hushK = Math.max(0, Math.min(1, (u.hushK || 0) + (on ? dt : -dt) / 0.14)); s.material.opacity *= 1 - u.hushK;
-    if (on) { const c = Character.ALL.find(q => q.bubble === s); if (c && c.speakT > 0 && (u.hushT = (u.hushT || 0) + dt) < 5) c.speakT += dt; } else u.hushT = 0; }
+    if (on) { const c = [...Character.ALL].find(q => q.bubble === s); if (c && c.speakT > 0 && (u.hushT = (u.hushT || 0) + dt) < 5) c.speakT += dt; } else u.hushT = 0; }
   // RONNIE'S CAPTION (ronnie.js finds it a gap every 0.3s): a card or banner that's come up on it since, with nowhere clear
   // to go, has it wait out of sight (his voice still plays) until it's gone (a phone on its side: the card on his line)
   { const rc = document.getElementById('ron-cap'); if (rc) { let hide = false; if (rc.classList.contains('on') && (cardR || banR)) { const q = rc.getBoundingClientRect(), b = { x0: q.left, y0: q.top, x1: q.right, y1: q.bottom };

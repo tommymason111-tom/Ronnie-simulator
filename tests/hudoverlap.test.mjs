@@ -153,7 +153,7 @@ export default async function () {
             if (ok) await look(p, `${what} pause ${open.at(-1).slice(7)} + note`, v, { modal: '#pause', state: 'paused' });
             for (const q of shut) { await p.evaluate((q) => { const e = document.querySelector(q); if (e && e.offsetParent) e.click(); }, q); await sleep(500); } }
           await p.evaluate(() => RSUI.clear('ovp')); await sleep(500); }
-        for (const [btn, page, back] of [['#pause-wx', '#pause-wxbox', '#pause-wxbox .wx-back, #pause-wxbox [id$="-back"]'], ['#pause-mode', '#pause-modes', '#pause-modes-back']]) {
+        for (const [btn, page, back] of [['#pause-mode', '#pause-modes', '#pause-modes-back']]) {
           const opened = await p.evaluate((q) => { const e = document.querySelector(q); if (!e || !e.offsetParent) return false; e.click(); return true; }, btn); if (!opened) continue; await sleep(700);
           const bk = await p.evaluate((q) => { const e = document.querySelector(q); if (!e) return 'no BACK'; e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(), u = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
             return r.width < 4 ? 'BACK not showing' : r.top < -1 || r.bottom > innerHeight + 1 || r.left < -1 || r.right > innerWidth + 1 ? `BACK off the screen [${[r.left, r.top, r.right, r.bottom].map(Math.round)}]` : u && (u === e || e.contains(u)) ? '' : 'BACK covered'; }, back);

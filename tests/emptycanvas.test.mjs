@@ -15,7 +15,7 @@ export default async function () {
       RS.tommy.drawBubble('ALRIGHT THEN'); look('bubble', RS.tommy.bubbleTex, 1024 * RS.tommy.bubbleK, 420 * RS.tommy.bubbleK);
       RS.director.showReceipt([['ITEMS', '3']]); look('receipt', RS.director.rtex, 512, 900); RS.director.receipt.visible = false;
       RS.attackFx.showCard({ name: 'Ben', title: 'A TEST', sub: 'of the card', icon: '!' }); look('card', RS.attackFx.cardTex, 1024, 420);
-      let bt = null; RS.scene.traverse(o => { if (o.isSprite && o.renderOrder === 15 && !bt) bt = o; }); RS.showBanner('A TEST', 'BANNER'); if (bt) look('banner', bt.material.map, 1024, 384); else bad.push(tag + ': no banner');
+      let bt = null; RS.scene.traverse(o => { if (o.isSprite && o.renderOrder === 15 && !bt) bt = o; }); RS.showBanner('A TEST', 'BANNER'); if (bt && bt.material.map.image.width) bad.push(tag + ': a full-size canvas for the banner: on a page it is js/band.js (the picture is the headset\'s)');
       const P = RS.director.snd && RS.director.snd.panel; if (P) { P.show({ draw: (g) => { g.fillStyle = '#fff'; g.fillRect(0, 0, 512, 512); } }); look('panel', P.tex, 512, 512); P.close(true); if (P.cv.width) bad.push('the panel kept its picture once closed'); } else if (tag === 'in the match') bad.push('no panel'); return bad; }, tag);
     for (const tag of ['in the match', 'after another game']) { const bad = await each(tag).catch(e => [e.message.slice(0, 300)]); C.ok(!bad.length, bad.join(' | ')); if (tag === 'in the match') await p.evaluate(() => { RS.newGame('roam'); for (let i = 0; i < 100; i++) RS.sim(1 / 30, 1 / 30); }); }
     C.ok(!p.errors.length, `page errors: ${[...new Set(p.errors)].slice(0, 3).join(' | ')}`); await p.context().close();

@@ -74,7 +74,7 @@ export default async function () {
           C.ok(!where.includes(cls) && where.includes('show-set'), `${name}: BACK from ${open} should land on SETTINGS: ${where}`);
         }
         await tapSel(p, '#pause-set-back'); await sleep(400);
-        for (const [open, back, cls] of [['#pause-wx', '#wx-back', 'show-wx'], ['#pause-mode', '#pause-modes-back', 'show-modes']]) {
+        for (const [open, back, cls] of [['#pause-mode', '#pause-modes-back', 'show-modes']]) {
           await tapSel(p, open); await sleep(700);
           const o = await onScreen(p, back);
           C.ok(o.in && o.top, `${name}: ${open} page's BACK isn't on screen or is covered: ${JSON.stringify(o)}`);
