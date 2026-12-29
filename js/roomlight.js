@@ -3,8 +3,9 @@
 // machine that hadn't built them before: asking a shader for its inputs waits for it to be built, and showing the first picture
 // waits for everything the graphics chip's been given. So both are done here a bit at a time, and nothing's asked of the chip
 // while it's busy (js/drawturns.js settled).
-//   shadersIn(r, scene, cam, gone, into)   every shader that scene needs, ready to draw with (into: it's a thing going into that scene, by its lights)
-//   onChip(r, scene, cam, gone, into, by)  those, then every picture it's drawn with sent, one a turn (by: runs whatever touches the renderer). The chip may still be at it
+//   shadersIn(r, scene, cam, gone, into, turn)   every shader that scene needs, ready to draw with (into: it's a thing going into that scene, by its lights. turn: this waited for before each thing's are
+//                                    asked for: somebody's still being drawn with it, and all of them at once was 0.9 s without a picture on a slow chip)
+//   onChip(r, scene, cam, gone, into, by, turn)  those, then every picture it's drawn with sent, if it isn't there, one a turn (by: runs whatever touches the renderer). The chip may still be at it
 //                                    after
 //   await dotIn(r, scene, cam, off, gone)   one dot of it drawn where nobody sees (off: offPage()), and the chip left to catch up: a thing's first draw is what makes
 //                                    the chip get it ready, 0.3 s and more, and on the page's own canvas the page waits for it. dispose() off when done with
@@ -17,11 +18,12 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { settled } from './drawturns.js';
 
 const wait = (ms) => new Promise(r => setTimeout(r, ms)), never = () => false;
-export async function shadersIn(r, scene, cam, gone = never, into = null) { const L = started(r, scene, cam, into); await built(r, L, gone); }
-export async function onChip(r, scene, cam, gone = never, into = null, by = (f) => f()) {
-  await by(() => shadersIn(r, scene, cam, gone, into)); const T = new Set(), add = (t) => { if (t && t.isTexture && !t.isRenderTargetTexture && t.image) T.add(t); };
+export async function shadersIn(r, scene, cam, gone = never, into = null, turn = null) { const L = []; if (!turn) L.push(...started(r, scene, cam, into)); else { const M = []; scene.traverse(o => { if (o.material) M.push(o); }); let n = -1; for (const o of M) { await turn(n !== L.length); n = L.length; if (gone()) return; L.push(...started(r, o, cam, into || scene)); } } await built(r, L, gone); }
+export async function onChip(r, scene, cam, gone = never, into = null, by = (f) => f(), turn = null) {
+  await by(() => shadersIn(r, scene, cam, gone, into, turn)); const T = new Set(), add = (t) => { if (t && t.isTexture && !t.isRenderTargetTexture && t.image) T.add(t); };
   scene.traverse(o => { for (const m of [].concat(o.material || [])) { for (const v of Object.values(m)) add(v); for (const u of Object.values(r.properties.get(m).uniforms || {})) add(u && u.value); } });
-  for (const t of T) { if (t.image.decode) await t.image.decode().catch(() => {}); await wait(0); if (gone()) return; by(() => r.initTexture(t)); }
+  for (const t of T) { const p = r.properties.get(t); if (p.__webglTexture && p.__version === t.version) T.delete(t); } const open = (t) => t.image.decode ? t.image.decode().catch(() => {}) : null; if (turn) await Promise.all([...T].map(open));      // (each opened takes a picture of the page's own: together, where that's a quarter of a second)
+  for (const t of T) { if (!turn) await open(t); await (turn ? turn() : wait(0)); if (gone()) return; by(() => r.initTexture(t)); }
 }
 // (drawn on as if it was the page's own canvas, so with the very same shaders)
 export function offPage(stencilBuffer = false) { const t = new THREE.WebGLRenderTarget(8, 8, { samples: 4, colorSpace: THREE.SRGBColorSpace, stencilBuffer }); t.isXRRenderTarget = true; t.scissor.set(0, 0, 1, 1); t.scissorTest = true; return t; }
@@ -30,7 +32,7 @@ export async function dotIn(r, scene, cam, off, gone = never) { if (gone() || r.
 const started = (r, scene, cam, into = null) => { const had = new Set(r.info.programs || []); r.compile(scene, cam, into); return (r.info.programs || []).filter(q => !had.has(q)); };
 async function built(r, L, gone) { if (!L.length) return;
   for (const t0 = performance.now(); performance.now() - t0 < 8000 && L.some(q => q.program && !q.isReady());) { await wait(8); if (gone()) return; }
-  await settled(r, 8000); for (const q of L) { await wait(0); if (gone() || r.getContext().isContextLost()) return; if (q.program) q.getUniforms(); }      // (where they can't be built off to the side, this is what waits for them: once, they've all been asked for by now. It was once for each, and a chip that's a second behind took a second for every shader. No program: whatever wanted it has been let go of since)
+  await settled(r, 8000); let t = 0; for (const q of L) { if (performance.now() - t > 30) { await wait(0); t = performance.now(); } if (gone() || r.getContext().isContextLost()) return; if (q.program) q.getUniforms(); }      // (where they can't be built off to the side, this is what waits for them: once, they've all been asked for by now. It was once for each, and a chip that's a second behind took a second for every shader. Then straight through them, while it's got nothing else to do. No program: whatever wanted it has been let go of since)
 }
 
 export async function roomLight(r, gone = never) {
