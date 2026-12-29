@@ -10,12 +10,14 @@
 //     w.show({ t: 'RUN THE PUB', l: 'Friday night. Serve the punters' });      // t: the big words, l: the line under them
 //       secs   how long it's open (2.6)       tone   'navy' 'red' 'gold' 'green' 'orange' 'blue', or { c: '18,30,110', e: '#e0a53f' }
 //       pic    HTML over the words (a face, an icon)      mid    in the middle of the screen, bigger (a round won, you're out)
+//       tilt   the band at a slant, cream along its edges, the line on a little plate under it      bare   no band: the words on
+//              their own, thick edges round them, in the tone's colour      s   a second, smaller line on the plate
 //     w.tick(dt)      every frame, the game's own time: a game that's paused holds it where it is
 //     w.place(hard, soft, W, H)      where it goes: clear of the HUD's boxes (hard) always, and of the speech bubbles (soft)
 //                     where there's room. Nowhere clear of a bubble: the bubble waits until the band's gone (main.js)
 //     w.hold = true      it waits to open (a bubble under it is on its way out)
 //     w.hide()  shut it now, properly      w.cut()  gone at once      w.on  w.box() where it is, open, in the page's pixels
-const TONES = { navy: { c: '18,30,110', e: '#e0a53f' }, red: { c: '122,16,26', e: '#ff8a7a' }, gold: { c: '122,78,8', e: '#ffd98f' }, green: { c: '14,84,42', e: '#8fe0a0' }, orange: { c: '150,58,8', e: '#ffc08a' }, blue: { c: '14,62,140', e: '#8fc4ff' } };
+const TONES = { navy: { c: '18,30,110', e: '#e0a53f' }, red: { c: '122,16,26', e: '#ff8a7a' }, out: { c: '150,24,15', d: '197,48,28', e: '#ff7a62' }, won: { c: '18,106,44', d: '37,146,71', e: '#8fe0a0' }, alarm: { c: '122,16,26', e: '#ff3d2e' }, gold: { c: '122,78,8', e: '#ffd98f' }, green: { c: '14,84,42', e: '#8fe0a0' }, orange: { c: '150,58,8', e: '#ffc08a' }, blue: { c: '14,62,140', e: '#8fc4ff' } };
 export const OPEN = 0.44, SHUT = 0.5;      // (seconds: css/ingame.css has the same)
 const WAIT = 3;      // (frames before it opens: the HUD's boxes that come up with it are in their places by then)
 
@@ -32,7 +34,7 @@ export class Band {
   constructor({ id = '', cls = '', parent = null } = {}) { this.o = { id, cls, parent }; this.el = null; this.hold = false; this.st = ''; this.T = 0; this.wait = 0; this.y = null; this.f = 1; this.w = this.h = 0; this.said = ''; }
   make() {
     const e = document.createElement('div'); if (this.o.id) e.id = this.o.id; e.className = 'wband ' + this.o.cls; e.setAttribute('role', 'status');
-    e.innerHTML = '<div class="wb-z"><i class="wb-bar"></i><div class="wb-in"><div class="wb-p"></div><b class="wb-t"><span></span></b><em class="wb-l"><span></span></em></div></div>';
+    e.innerHTML = '<div class="wb-z"><i class="wb-bar"></i><div class="wb-in"><div class="wb-p"></div><b class="wb-t"><span></span></b><em class="wb-l"><span><i></i><small></small></span></em></div></div>';
     (this.o.parent || document.body).appendChild(e); this.el = e; const q = (s) => e.querySelector(s);
     this.z = q('.wb-z'); this.pic = q('.wb-p'); this.tEl = q('.wb-t'); this.lEl = q('.wb-l'); return e;
   }
@@ -41,11 +43,11 @@ export class Band {
   get shown() { return this.on && !this.wait; }
   show(o) {
     const e = this.el && this.el.isConnected ? this.el : this.make(), tn = typeof o.tone === 'object' && o.tone ? o.tone : TONES[o.tone] || TONES.navy;
-    const swap = this.st === 'in' && !this.wait && !!o.mid === this.mid;      // (it's open already: it stays open, and only the words change)
-    this.mid = !!o.mid; this.T = o.secs || 2.6; this.said = `${o.t || ''} | ${o.l || ''}`;
-    e.style.setProperty('--wc', tn.c); e.style.setProperty('--we', tn.e); e.classList.toggle('mid', this.mid);
+    const kind = `${!!o.mid}${!!o.tilt}${!!o.bare}${tn.c}${!!o.pic}`, swap = this.st === 'in' && !this.wait && kind === this.kind;      // (it's open already, and the same sort: it stays open, and only the words change)
+    this.kind = kind; this.mid = !!o.mid; this.tilt = !!o.tilt; this.bare = !!o.bare; this.T = o.secs || 2.6; this.said = `${o.t || ''} | ${o.l || ''}`;
+    e.style.setProperty('--wc', tn.c); e.style.setProperty('--we', tn.e); if (tn.d) e.style.setProperty('--wd', tn.d); else e.style.removeProperty('--wd'); e.classList.toggle('mid', this.mid); e.classList.toggle('tilt', this.tilt); e.classList.toggle('bare', this.bare);
     this.pic.innerHTML = o.pic || ''; this.pic.style.display = o.pic ? '' : 'none';
-    this.tEl.firstChild.textContent = o.t || ''; this.lEl.firstChild.textContent = o.l || ''; this.lEl.style.display = o.l ? '' : 'none'; this.tEl.style.display = o.t ? '' : 'none';
+    this.tEl.firstChild.textContent = o.t || ''; { const q = this.lEl.firstChild; q.firstChild.textContent = o.l || ''; q.lastChild.textContent = o.s || ''; q.lastChild.style.display = o.s ? '' : 'none'; } this.lEl.style.display = o.l ? '' : 'none'; this.tEl.style.display = o.t ? '' : 'none';
     e.style.display = 'block'; this.size();
     if (swap) { e.classList.remove('in', 'swap'); void e.offsetWidth; e.classList.add('swap'); return; }
     e.classList.remove('in', 'out', 'swap', 'moves'); this.st = 'in'; this.wait = WAIT; this.y = null; this.f = 1;
@@ -54,10 +56,11 @@ export class Band {
   size(W = innerWidth, H = innerHeight) {
     const e = this.el, small = Math.min(W, H); this.W = W; this.H = H; const wide = W > 700; e.classList.toggle('wide', wide);
     this.w = wide ? Math.min(this.mid ? 760 : 660, W - 40) : W; e.style.width = this.w + 'px';
-    const max = (this.mid ? 1.36 : 1) * (small <= 340 ? 25 : small < 480 ? 30 : 36), min = this.mid ? 26 : small <= 340 ? 19 : 22, room = this.w * (wide ? 0.76 : 0.92), s = this.tEl.firstChild;
+    const max = (this.tilt ? 1.5 : this.mid ? 1.36 : 1) * (small <= 340 ? 25 : small < 480 ? 30 : 36), min = this.mid ? 26 : small <= 340 ? 19 : 22, room = this.w * (wide ? 0.76 : 0.92), s = this.tEl.firstChild;
     this.tEl.classList.remove('two'); this.tEl.style.fontSize = max + 'px'; const w = s.offsetWidth || 1; let f = Math.min(max, Math.floor(max * room / w * 10) / 10);
     if (f < min) { this.tEl.classList.add('two'); f = Math.min(max, Math.max(15, Math.floor(max * room * 1.8 / w))); } this.tEl.style.fontSize = f + 'px';
     this.lEl.style.fontSize = ((this.mid ? 1.12 : 1) * (small <= 340 ? 14.5 : small < 480 ? 16.5 : 18)) + 'px'; this.h = this.z.offsetHeight || 82;
+    if (this.tilt) { const t = this.tEl, pad = Math.round(f * 0.3); e.style.setProperty('--bt', t.offsetTop - pad + 'px'); e.style.setProperty('--bh', t.offsetHeight + pad * 2 + 'px'); }      // (the band's behind the big words only: the face is over it, the line under it)
   }
   at(y, f = 1) { const w = this.w, h = this.h * f, x = (this.W - w) / 2, in0 = this.el && this.el.classList.contains('wide') ? w * 0.09 : 0; return { x0: x + in0, x1: x + w - in0, y0: y, y1: y + h }; }      // (a wide one's ends have faded to nothing)
   box() { return this.on && this.y !== null ? this.at(this.y, this.f) : null; }

@@ -31,6 +31,8 @@ import { svg } from './menuart.js';
 import { pcolDot, pcolOf } from './pcolors.js';
 import { rr, txt } from './impgames.js';
 import { narrator } from './narrator.js';
+import { opening } from './band.js';
+import { withA, plain } from './sndhud.js';
 
 // the ladder: what's easy to get somebody with first, what takes some doing last
 export const STEPS = ['monstor', 'cheese', 'gravy', 'baguette', 'brown', 'beans', 'scotch', 'rpg', 'flamer', 'ketchup', 'mustard', 'xbow', 'sausage', 'bat'];
@@ -51,22 +53,13 @@ const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3
 const NO_REP = { on: null, k: 1, cam: null, me: null, busy: () => false, note() {}, stop() {}, reset() {}, tick() {}, bombThen: () => null, cue: () => false, meAv: () => null, dispose() {} };
 
 const CSS = `
-#sd-top .gg { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 0 8px; min-width: 50px; font-size: 21px; white-space: nowrap; text-shadow: 0 2px 0 rgba(0,0,0,.45); } #sd-top .gg em { font: 900 10px Arial, sans-serif; opacity: .8; align-self: flex-end; padding-bottom: 9px; margin-left: -2px; }
-#sd-top .gg.st { background: linear-gradient(180deg, #ffd27a, #f0b440 55%, #d2912a); color: #1b1433; text-shadow: none; } #sd-top .gg.st.pop { animation: sdtmpop .5s cubic-bezier(.2,1.8,.4,1); }
-#sd-top .gg.ld { background: linear-gradient(180deg, #ff8a5a, #ff5a3d 55%, #d8402a); } #sd-top .gg.ld.me { background: linear-gradient(180deg, #7ed68a, #43b45a 55%, #2f9046); } #sd-top .gg.ld img { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fff3d6; object-fit: cover; background: #222; flex: none; }
-#sd-top .mid.gm { flex: 1; min-width: 0; padding: 0 7px; } #sd-top .mid.gm b { font-size: 12px; white-space: nowrap; line-height: 1.15; } #sd-top .mid.gm b.l { font-size: 10px; } #sd-top .mid.gm small { font-size: 8px; } #sd-top .mid.gm.hurry small { color: #ff9f1c; }
-#sd-top .lad { display: flex; gap: 2px; padding: 0 3px; } #sd-top .lad i { flex: 1; height: 6px; border-radius: 3px; background: rgba(6,10,34,.72); box-shadow: inset 0 0 0 1px rgba(255,243,214,.55); } #sd-top .lad i.d { background: #f0b440; } #sd-top .lad i.n { background: #fff3d6; height: 8px; margin-top: -1px; } #sd-top .lad i.t { background: #ff5a3d; } #sd-top .lad i.d.t { background: #ff5a3d; }
-body.gungame #sd-top { max-width: 64vw; width: max-content; } body.gungame #sd-top .bar { width: 100%; box-sizing: border-box; } body.gungame #sd-note .role.lead { color: #f0b440; } body.gungame #sd-note .role.top { color: #a8d08d; }
-#sd-ui .act.bat { background: #d8402a; } body.gg-bat #sd-ammo .num, body.gg-bat #sd-ammo u { visibility: hidden; } body.gg-bat #sd-ammo .num { height: 0; } body.gungame #sd-ammo .sl, body.gungame #sd-ui .watch { display: none !important; }
-#sd-splash .ggs { display: flex; align-items: center; justify-content: center; gap: 12px; } #sd-splash .ggs div { min-width: 0; } #sd-splash .ggf { width: 74px; height: 74px; border-radius: 50%; border: 4px solid #f0b440; object-fit: cover; background: #222; flex: none; } #sd-splash h1 { white-space: normal; }
-@media (max-aspect-ratio: 1/1) and (max-width: 700px) { #sd-splash .ggf { width: 42px; height: 42px; border-width: 3px; } #sd-splash p.nx { font-size: 12px !important; line-height: 1; margin: 0 !important; } #sd-splash p.nx b { font-size: 1.1em; } }
-#sd-end.gg .win { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 14px; background: linear-gradient(180deg, rgba(34,53,138,.96), rgba(6,10,34,.96)); border: 3px solid #f0b440; text-align: left; } #sd-end.gg .win img { width: 74px; height: 74px; border-radius: 50%; border: 4px solid #f0b440; object-fit: cover; background: #222; flex: none; }
-#sd-end.gg .win div { min-width: 0; } #sd-end.gg .win small { display: block; font-size: 11px; color: #c3cad6; letter-spacing: .06em; } #sd-end.gg .win h2 { margin: 0; font-size: clamp(20px, 6.2vw, 32px); line-height: 1.1; color: #f0b440; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #sd-end.gg .win span { display: block; font-size: 12px; line-height: 1.3; }
+body.gg-bat #sd-ammo .num, body.gg-bat #sd-ammo u { visibility: hidden; } body.gg-bat #sd-ammo .num { height: 0; } body.gungame #sd-ammo .sl, body.gungame #sd-ui .watch { display: none !important; }
+#sd-end.gg .win { display: flex; align-items: center; justify-content: center; gap: 11px; padding: 2px 10px 4px; text-align: left; } #sd-end.gg .win img { width: 58px; height: 58px; border-radius: 50%; border: 3px solid #e0a53f; object-fit: cover; background: #222; flex: none; }
+#sd-end.gg .win span { display: block; min-width: 0; font: 700 14.5px/1.25 var(--g-tx); color: #fff6df; text-wrap: balance; }
 #sd-end.gg td.p, #sd-board.gg td.p { color: #c3cad6; width: 1%; padding-right: 2px; } #sd-end.gg td.g, #sd-board.gg td.g { color: #f0b440; } #sd-end.gg tr.w td { background: rgba(240,180,64,.28); } #sd-board.gg td.g .rsi, #sd-end.gg td.g .rsi { font-size: 1.1em; } #sd-board.gg table, #sd-end.gg table { border-left: 0; }
 body.gungame.sd-over #touch { visibility: hidden; }
-@media (max-height: 600px) and (min-aspect-ratio: 1/1) { body.gungame #sd-splash { max-height: calc(100vh - 116px); width: min(420px, 50vw); } body.gungame #sd-splash > div { padding: 6px 12px; border-width: 3px; } body.gungame #sd-splash .ggf { width: 44px; height: 44px; border-width: 3px; } body.gungame #sd-splash h1 { font-size: 22px; } body.gungame #sd-splash p { margin: 2px 0; font-size: 12px; } body.gungame:has(#sd-splash.on) #sd-feed { visibility: hidden; } }
-@media (max-height: 520px) and (min-aspect-ratio: 1/1) { #sd-end.gg .win { padding: 4px 10px; } #sd-end.gg .win img { width: 44px; height: 44px; border-width: 3px; } #sd-end.gg .win h2 { font-size: 20px; } #sd-end.gg .win span { display: none; } }
-@media (max-width: 340px) and (max-aspect-ratio: 1/1) { body.gungame #sd-splash { top: calc(max(10px, env(safe-area-inset-top)) + 102px); max-height: calc(30vh - 94px); } #sd-ui .act.bat { margin-bottom: -5px; } #sd-top .gg { min-width: 40px; padding: 0 5px; font-size: 18px; gap: 3px; } #sd-top .gg.ld img { width: 20px; height: 20px; } #sd-top .mid.gm b { font-size: 10px; } #sd-top .mid.gm b.l { font-size: 8.5px; } #sd-top .mid.gm small { font-size: 7px; letter-spacing: 0; } #sd-top .mid.gm { padding: 0 4px; } #sd-end.gg th .lg { display: none; } #sd-end.gg th .sh { display: inline; } #sd-end.gg .win img { width: 56px; height: 56px; } #sd-end.gg .win span { font-size: 11px; } }
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) { #sd-end.gg .win { padding: 0 10px 2px; } #sd-end.gg .win img { width: 34px; height: 34px; border-width: 2px; } }
+@media (max-width: 340px) and (max-aspect-ratio: 1/1) { #sd-ui .act.bat { margin-bottom: -5px; } #sd-end.gg th .lg { display: none; } #sd-end.gg th .sh { display: inline; } #sd-end.gg .win img { width: 48px; height: 48px; } #sd-end.gg .win span { font-size: 13px; } }
 `;
 
 export class GunGame extends SearchDestroy {
@@ -83,6 +76,7 @@ export class GunGame extends SearchDestroy {
   // (every gun made in the order they're earned: no shop, so no pictures)
   gunsFirst() { gunsInOrder(STEPS, (id) => { if (IOS && !this.disposed && !this.wanted().has(id)) put(id, this.gunsOut()); }).catch((e) => console.warn('gun game guns', e)); }
   fpPrefit() { super.fpPrefit(STEPS); }
+  lights() { return STEPS.length; }      // (the scoreboard's: one a gun)
   buildUI() {
     super.buildUI(); const st = document.createElement('style'); st.id = 'gg-style'; st.textContent = CSS; document.head.appendChild(st); this.ggStyle = st; this.boardEl.classList.add('gg'); this.endEl.classList.add('gg'); this.B.act.setAttribute('aria-label', 'Hit them with the bat'); }
   disposeUI() { super.disposeUI(); if (this.ggStyle) this.ggStyle.remove(); document.body.classList.remove('gungame', 'gg-bat'); }
@@ -97,7 +91,7 @@ export class GunGame extends SearchDestroy {
   // somebody's on a different gun now
   stepTo(f, n) {
     n = stepOk(n); const was = f.st || 0; f.load = { P: STEPS[n], S: 'bat' }; if (n === was) return; f.st = n; f.wasG = STEPS[was]; f.wasT = this.clock;
-    if (f.id === this.me) { this.popT = this.clock; if (f.alive) this.armMe(); } else if (f.gun !== 'bat' || f.bot || n === LAST) f.gun = STEPS[n];
+    if (f.id === this.me) { if (f.alive) this.armMe(); } else if (f.gun !== 'bat' || f.bot || n === LAST) f.gun = STEPS[n];
     if (this.host && f.bot) this.botArm(f);
     if (n === LAST && was < LAST) this.lastGun(f);
   }
@@ -107,8 +101,8 @@ export class GunGame extends SearchDestroy {
   lastGun(f) {
     const mine = f.id === this.me; sfx('sd_multi', null, 1); this.tell('LAST GUN'); this.feed(`${GUN.bat.icon} LAST GUN: <b>${esc(nm(f))}</b>`, mine);
     if (this.g.renderer.xr.isPresenting) { this.g.showBanner('LAST GUN', mine ? 'GET ONE WITH THE BAT' : nm(f)); return; }
-    if (this.scr) return;      // (you're down, reading who got you: it's in the list at the side)
-    this.splash('#f0b440', `<div class="ggs"><img class="ggf" src="${pic(f.char)}" alt=""><div><h1>LAST GUN</h1><p>${mine ? 'ONE WITH THE BAT AND YOU WIN' : `${esc(nm(f))} NEEDS ONE WITH THE BAT`}</p></div></div>`, 2000);
+    if (this.bigOn('out')) return;      // (you're down, reading who got you: it's in the list at the side)
+    this.big('last', { t: 'LAST GUN', l: mine ? 'Get one with the bat and you win' : `${plain(f)} needs one with the bat`, tone: 'gold', secs: 2.2 });
   }
 
   // ------------------------------------------------------------------ my guns: this step's, and the bat
@@ -155,7 +149,7 @@ export class GunGame extends SearchDestroy {
   died(K, g, hs, why) {
     this.my.firing = false; this.my.ads = false; this.my.sw = null; this.my.whack = false; this.cancelReload(); sfx('sd_dead', null, 1); this.backAt = this.clock + GG.BACK_T; const who = K && K.id !== this.me ? K : null, bat = g && g.hand;
     const verb = bat ? 'BATTED' : g ? SDW.verb[g.id] || (g.slot === 'S' ? 'SHOT' : 'GUNNED DOWN') : 'OUT', me = this.mine(), n = me ? me.st || 0 : 0;
-    this.splash('#ff5252', `${who ? `<div class="imgs"><img src="${pic(who.char)}" alt=""></div>` : ''}<h1>${verb}${who ? ' BY ' + esc(nm(who).toUpperCase()) : '!'}</h1><p>${bat && n > 0 ? `THAT'S A GUN DROPPED: ${GUN[STEPS[n - 1]].icon} ${GUN[STEPS[n - 1]].name}` : g ? `${g.icon} ${g.name}${hs ? ' · \uE06A HEADSHOT' : ''}` : ''}</p><p class="nx">BACK IN <b>${Math.round(GG.BACK_T)}</b></p>`, GG.BACK_T * 1000 + 1500, 'recap');
+    this.kp.cut(); this.sm.cut(); this.big('out', { t: 'YOU’RE OUT', l: who ? (bat ? `${plain(who)} got you with the bat` : `${plain(who)} got you ${hs ? 'in the head ' : ''}${withA(g)}`) : g ? 'You did that one yourself' : 'Back in a moment', s: bat && n > 0 ? 'That’s a gun dropped' : '', tone: 'out', tilt: true, mid: true, secs: 1.45, pic: this.bigFace(who ? who.char : me && me.char) });      // (shut again before you're back in it)
     if (!this.downs || Math.random() < 0.25) this.tell('BACK IN A MOMENT'); this.downs = (this.downs || 0) + 1;      // (the first time and now and then: you're down a lot in this)
     if (this.g.renderer.xr.isPresenting) this.g.showBanner(verb + (who ? ' BY ' + nm(who).toUpperCase() : ''), 'BACK IN A MOMENT');
     this.spect = null; this.deathCam = who && this.g.player.flatMode && !this.g.renderer.xr.isPresenting ? { by: who.id, at: this.g.player.head.clone(), t0: this.clock } : null;
@@ -294,7 +288,7 @@ export class GunGame extends SearchDestroy {
   // somebody's back
   backIn(m) {
     const id = String(m.id), f = this.F.get(id), p = place(m.p); if (!f || f.alive || !p || this.phase === 'over') return; f.alive = true; f.hp = HP; f.rk = 0; f.acting = null; f.rlT = null; f.sw0 = null; f.safe = this.clock + GG.SAFE; f.gun = STEPS[f.st || 0];
-    if (id === this.me) { this.deathCam = null; this.spect = null; this.dmgLog = []; this.my.crouch = false; this.setLoadout(); this.respawnAt(p[0], p[1], p[2]); if (this.scr === 'recap') { this.splashEl.classList.remove('on'); this.scr = null; clearTimeout(this.splashT); } sfx('sd_round', null, 0.5); return; }
+    if (id === this.me) { this.deathCam = null; this.spect = null; this.dmgLog = []; this.my.crouch = false; this.setLoadout(); this.respawnAt(p[0], p[1], p[2]); this.bigOff('out'); sfx('sd_round', null, 0.5); return; }
     const av = this.avatar(id); if (f.bot) { const bp = this.botPose.get(id) || {}; Object.assign(bp, { x: p[0], z: p[1], tx: p[0], tz: p[1], yaw: p[2], tyaw: p[2], pitch: 0, fl: 0 }); this.botPose.set(id, bp); if (this.host && this.bots) { this.botSpawn(id, p); } if (av && av.p) av.p.buf = this.host ? null : []; }
     else f.come = { x: p[0], z: p[1], t: this.clock };      // (out of sight till their own game says they're there: bodies)
     if (av && av.fresh) try { av.fresh(); } catch (e) {} f.swT = null;
@@ -304,12 +298,15 @@ export class GunGame extends SearchDestroy {
   }
   killed(m) {
     const v = String(m.v), by = String(m.by || ''), V = this.F.get(v), K = by !== v ? this.F.get(by) : null, g = m.g === BAT.i ? BAT : null; if (!V || !V.alive) { if (!this.host || !V) return; } super.killed(m); if (V.id !== this.me) V.sw0 = null; if (K && g) K.bt = (K.bt || 0) + 1;
-    if (!Array.isArray(m.sk) || !K) return; const st = stepOk(m.sk[0]), was = K.st || 0; if (by === this.me && st !== was) { this.my.firing = false; sfx('sd_buy', null, 0.9); this.pop(`\uE065 ${nm(V)} \uE051 ${GUN[STEPS[st]].icon} ${GUN[STEPS[st]].name}`, GUN[STEPS[st]].col); count('ggs'); if (g) count('ggb'); } this.stepTo(K, st); this.stepTo(V, m.sk[1]);
-    if (v === this.me && g && !this.splashEl.classList.contains('on')) this.toast('BATTED! THAT\'S A GUN DROPPED');
+    if (!Array.isArray(m.sk) || !K) return; const st = stepOk(m.sk[0]), was = K.st || 0; if (by === this.me && st !== was) { this.my.firing = false; sfx('sd_buy', null, 0.9); count('ggs'); if (g) count('ggb'); } this.stepTo(K, st); this.stepTo(V, m.sk[1]);
   }
   multiKill(n) { if (n >= 2 && n <= 4) super.multiKill(n); }
-  goLive() { this.goAt = this.clock; this.goWait = ''; sfx('sd_go', null, 1); this.tell('GO GO GO! EVERY KILL: THE NEXT GUN'); this.splash('#f0b440', `<h1>GO GO GO!</h1><p>EVERY KILL GIVES YOU THE NEXT GUN</p>`, 1500); if (this.g.renderer.xr.isPresenting) this.g.showBanner('GO GO GO!', 'EVERY KILL: THE NEXT GUN'); }
-  roundSplash() { this.tell('GUN GAME. EVERY KILL GIVES YOU THE NEXT GUN'); this.splash('#f0b440', `<h1>GUN GAME</h1><p>EVERY KILL GIVES YOU THE NEXT GUN</p><p>FIRST THROUGH ALL ${STEPS.length} WINS</p><p class="sm">${GUN.bat.icon} GET BATTED AND YOU DROP A GUN</p>`, 3600); sfx('sd_round', null, 1); if (this.g.renderer.xr.isPresenting) this.g.showBanner('GUN GAME', 'EVERY KILL GIVES YOU THE NEXT GUN'); }
+  gotOne(V, g, hs, n, m) {      // (and the gun it's got you)
+    const st = m && Array.isArray(m.sk) ? stepOk(m.sk[0]) : -1, was = (this.mine() || {}).st || 0;
+    super.gotOne(V, m && m.g === BAT.i ? BAT : g, hs, n > 4 ? 0 : n, null, st >= 0 && st !== was ? `${plain(V)} is out. Now the ${GUN[STEPS[st]].name.toLowerCase().replace(/\b(smg|rpg)\b/g, (q) => q.toUpperCase())}` : '');
+  }
+  goLive() { this.goAt = this.clock; this.goWait = ''; sfx('sd_go', null, 1); this.tell('GO GO GO! EVERY KILL: THE NEXT GUN'); this.big('go', { t: 'GO GO GO!', l: 'Every kill gives you the next gun', secs: 1.7 }); if (this.g.renderer.xr.isPresenting) this.g.showBanner('GO GO GO!', 'EVERY KILL: THE NEXT GUN'); }
+  roundSplash() { this.tell('GUN GAME. EVERY KILL GIVES YOU THE NEXT GUN'); this.big('go', { t: 'GUN GAME', l: `First through all ${STEPS.length} guns wins`, s: 'Get batted and you drop one', secs: 3.2 }); sfx('sd_round', null, 1); if (this.g.renderer.xr.isPresenting) this.g.showBanner('GUN GAME', 'EVERY KILL GIVES YOU THE NEXT GUN'); }
 
   // ------------------------------------------------------------------ the bots
   botArm(f) { const b = this.bots && this.bots.get(f.id); if (!b) return; const G = GUN[STEPS[f.st || 0]]; b.gun = G.id; b.mag = G.mag; b.reserve = G.reserve; b.reloadT = 0; b.nextShot = Math.max(b.nextShot, this.clock + 0.5); f.gun = G.id; f.rlT = null; }
@@ -346,18 +343,21 @@ export class GunGame extends SearchDestroy {
   update(dt) {
     super.update(dt); if (IOS && this.phase !== 'wait' && this.clock > this.shelfT) { this.shelfT = this.clock + 0.5; this.shelfTick(); }
     const bat = this.my.gun === 'bat'; if (bat !== this.batWas) { this.batWas = bat; document.body.classList.toggle('gg-bat', bat); }
-    if (this.scr === 'recap' && this.backAt) { const b = this.splashEl.querySelector('.nx b'), s = String(Math.max(1, Math.ceil(this.backAt - this.clock - 0.25))); if (b && b.textContent !== s) b.textContent = s; }
   }
 
   // ------------------------------------------------------------------ on screen
-  topBar(me) {
-    if (this.phase === 'wait') return ['<div class="bar"><div class="mid"><small>GUN GAME</small><b style="font-size:14px">GETTING EVERYBODY IN</b></div></div>', ''];
-    const R = this.ranks(), ld = R[0], st = me ? me.st || 0 : 0, G = GUN[STEPS[st]], left = LAST - st, t = this.endsAt - this.clock, wait = this.phase === 'buy' && this.goWait, mine = ld && ld.id === this.me, sec = R.find(f => f.id !== this.me), pop = this.popT != null && this.clock - this.popT < 0.6;
-    const sm = wait ? 'WAITING FOR ' + esc(this.goWait.toUpperCase()) : `${left ? `${left} GUN${left > 1 ? 'S' : ''} LEFT` : 'LAST GUN'} · ${this.phase === 'over' ? 'FT' : fmt(t)}`;
-    let h = `<div class="bar"><span class="gg st${pop ? ' pop' : ''}">${G.icon}${st + 1}<em>/${STEPS.length}</em></span><div class="mid gm${this.phase === 'live' && t < 30 ? ' hurry' : ''}"><small>${sm}</small><b class="${G.name.length > 12 ? 'l' : ''}">${esc(G.name)}</b></div>${ld ? `<span class="gg ld${mine ? ' me' : ''}"><img src="${pic(ld.char)}" alt="">${(ld.st || 0) + 1}</span>` : ''}</div>`;
-    h += `<div class="lad">${STEPS.map((s, i) => `<i class="${i < st ? 'd' : i === st ? 'n' : ''}${ld && !mine && i === (ld.st || 0) && i !== st ? ' t' : ''}"></i>`).join('')}</div>`; let nh = '';
-    if (me && ld) { const by = mine ? st - (sec ? sec.st || 0 : 0) : (ld.st || 0) - st; nh = !me.alive ? '<span class="role dead">BACK IN A MOMENT</span>' : mine && by > 0 ? `<span class="role top">\uE066 YOU'RE ${by} IN FRONT</span>` : by > 0 ? `<span class="role lead">\uE066 ${esc(nm(ld))} IS ${by} IN FRONT</span>` : '<span class="role top">\uE066 LEVEL AT THE TOP</span>'; }
-    return [h, nh];
+  // the scoreboard (js/sndhud.js): your gun on the left card, whoever's nearest you on the right one, a light for every gun
+  boardTick(me) {
+    const b = this.sb; if (!b) return; if (this.phase === 'wait') { b.name(b.nl, 'l', 'YOU', 'G'); b.cl.set('1'); b.cr.set('1'); b.clock('...', 'GETTING EVERYBODY IN', 'wt'); b.guns(0, 0); return; }
+    let ld = null; for (const f of this.F.values()) if (f.id !== this.me && (!ld || (f.st || 0) > (ld.st || 0) || ((f.st || 0) === (ld.st || 0) && (f.k || 0) > (ld.k || 0)))) ld = f;      // (the best of the others: the one to beat)
+    const st = me ? me.st || 0 : 0, l = ld ? ld.st || 0 : 0, t = this.endsAt - this.clock, wait = this.phase === 'buy' && this.goWait;
+    b.name(b.nl, 'l', 'YOU', 'G'); b.rival(ld && ld.char, l > st ? 'R' : 'B'); b.cl.set(String(st + 1)); b.cr.set(String(l + 1)); b.guns(st, l);
+    b.clock(this.phase === 'over' ? 'FT' : fmt(t), wait ? 'WAITING FOR ' + this.goWait.toUpperCase() : st === LAST ? 'LAST GUN' : `GUN ${st + 1} OF ${STEPS.length}`, wait ? 'wt' : this.phase === 'live' && t < 30 ? 'hurry' : '');
+  }
+  topBar(me) {      // (the notes on the left)
+    if (this.phase === 'wait' || !me) return ''; const R = this.ranks(), ld = R[0], st = me.st || 0, mine = ld && ld.id === this.me, sec = R.find(f => f.id !== this.me); if (!ld) return '';
+    const by = mine ? st - (sec ? sec.st || 0 : 0) : (ld.st || 0) - st;
+    return !me.alive ? '' : `<span class="role">${esc(GUN[STEPS[st]].name[0] + GUN[STEPS[st]].name.slice(1).toLowerCase())}</span><span class="role">${mine && by > 0 ? `You’re ${by} in front` : by > 0 ? `${esc(plain(ld))}’s ${by} in front` : 'Level at the top'}</span>`;
   }
   feedKill(K, V, ico, hs, as) {
     const n = (f) => `${f.bot ? '' : pcolDot(this.net, f.id === this.me ? 'me' : f.id)}<span>${esc(String(f.name).replace(/^\uE027 /, '\uE027'))}</span>`; this.feed(K ? `${n(K)} ${ico}${hs ? '\uE06A' : ''} ${n(V)}` : `${ico} ${n(V)}`, (K && K.id === this.me) || V.id === this.me); }
@@ -374,13 +374,13 @@ export class GunGame extends SearchDestroy {
     const el = this.endEl; if (!el) return; this.showBoard(false); document.body.classList.add('sd-over'); const m = this.overMsg || {}, R = this.order(), w = R[0], room = !!this.net.connected, boss = !room || !!this.net.host, at = R.findIndex(f => f.id === this.me) + 1, st0 = m.st && Array.isArray(m.st[this.me]) ? m.st[this.me] : [], st = (i) => (finite(st0[i]) ? st0[i] : 0), n = (i, w) => `${st(i)} ${w}${st(i) === 1 ? '' : 'S'}`, grudge = endLine(), mine = w && w.id === this.me;
     if (m.st && typeof m.st === 'object') for (const f of R) if (Array.isArray(m.st[f.id]) && finite(m.st[f.id][9])) f.bt = clamp(m.st[f.id][9], 0, 999);
     const aw = (Array.isArray(m.aw) ? m.aw : []).slice(0, 3).filter(Array.isArray).map(a => `<span>${svg('medal')} ${esc(a[1])}: ${esc(String(this.nameOf(String(a[2]))).replace(/^\uE027 /, ''))}</span>`).join('');
-    el.innerHTML = `<div class="win"><img src="${pic(w && w.char)}" alt=""><div><small>${svg('trophy')} ${m.why === 'time' ? 'TIME! FURTHEST UP' : `ALL ${STEPS.length} GUNS`}</small><h2>${mine ? 'YOU WIN' : esc(nm(w).toUpperCase()) + ' WINS'}</h2><span>${mine ? 'Straight in the face. Tock.' : at ? `YOU CAME ${ord(at)} · GUN ${((this.mine() || {}).st || 0) + 1} OF ${STEPS.length}` : ''}</span></div></div>`
+    el.innerHTML = this.endRes(mine ? 1 : -1) + (w ? `<div class="win"><img src="${pic(w.char)}" alt=""><span>${mine ? 'You' : esc(plain(w))} ${m.why === 'time' ? `got the furthest in the time: gun ${(w.st || 0) + 1} of ${STEPS.length}` : `got through all ${STEPS.length} guns`}${mine || !at ? '' : `. You came ${ord(at).toLowerCase()}`}</span></div>` : '')
       + `<div class="bd">${this.halves(R, true)}${at ? `<div class="you">YOU: ${n(0, 'KILL')} · ${n(1, 'DEATH')} · ${n(2, 'HEADSHOT')} · ${st(9)} BATTED</div>` : ''}${grudge ? `<div class="you rv">${esc(grudge)}</div>` : ''}${aw ? `<div class="aw">${aw}</div>` : ''}</div>` + this.endBtns(room, boss);
     this.endWire(el);
   }
   gameOver(m) {
     if (!m || typeof m !== 'object' || this.phase === 'over') return; this.phase = 'over'; this.overMsg = m; this.overAt = this.clock; this.my.firing = false; this.my.sw = null; this.deathCam = null; const w = this.F.get(String(m.win)), won = this.iWon(); sfx(won ? 'sd_win' : 'sd_lose', null, 1); gunRound(won); if (this.mine()) { count('ggp'); if (won) count('ggw'); }
-    this.splashEl.classList.remove('on'); this.scr = null; this.showEnd(); if (this.g.renderer.xr.isPresenting) this.g.showBanner('GAME OVER', (won ? 'YOU WIN' : nm(w) + ' WINS'));
+    opening.cut(); this.kp.cut(); this.sm.cut(); this.showEnd(); if (this.g.renderer.xr.isPresenting) this.g.showBanner('GAME OVER', (won ? 'YOU WIN' : nm(w) + ' WINS'));
   }
   iWon() { const o = this.overMsg; return !!(o && String(o.win) === this.me); }
   summary() {

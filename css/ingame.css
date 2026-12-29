@@ -19,6 +19,17 @@ body:not(.flat) .wband, body.paused .wband, body.gameover .wband { visibility: h
 .wb-l { font: 700 16.5px/1.2 var(--g-tx); color: #ffd98f; padding: 1px 0 2px; } .wb-l > span { text-wrap: balance; }
 .wb-p { margin: 0 auto 6px; opacity: 0; } .wb-p img { display: block; margin: 0 auto; }
 .wband.mid .wb-in { padding: 16px 12px 18px; }
+.wb-l i { font-style: normal; display: block; } .wb-l small { display: block; font-size: .84em; opacity: .85; margin-top: 2px; }
+/* AT A SLANT (a round won, you're out): cream along its edges, right across a phone; the line on a plate of its own under it */
+.wband.tilt .wb-bar { inset: auto calc(50% - 50% / var(--wf, 1) - 12px); top: var(--bt, 0); height: var(--bh, 80px); rotate: -3deg; background: linear-gradient(180deg, rgb(var(--wd, var(--wc))), rgb(var(--wc))); box-shadow: 0 8px 20px rgba(3,4,22,.4); } .wband.tilt .wb-bar::before, .wband.tilt .wb-bar::after { height: 2.5px; background: #fff3d6; }
+.wband.tilt .wb-in { padding: 24px 10px 4px; } .wband.tilt .wb-t { rotate: -3deg; padding: 3px 0 5px; } .wband.tilt .wb-t > span { text-shadow: 0 .075em 0 rgba(6,8,32,.6); }
+.wband.tilt .wb-l { padding: 27px 0 5px; } .wband.tilt .wb-l > span { max-width: 88%; box-sizing: border-box; padding: 6px 14px 7px; border-radius: 11px; background: rgba(16,24,82,.95); color: #fff6df; box-shadow: 0 3px 9px rgba(3,4,22,.4); }
+.wband.tilt .wb-p { margin-bottom: 26px; } .wb-p .face { display: block; width: 84px; height: 84px; margin: 0 auto; border-radius: 50%; overflow: hidden; background: #c0392b; box-shadow: 0 0 0 3px var(--we), 0 0 0 5px #0a0b1f, 0 6px 16px rgba(3,4,22,.5); } .wb-p .face img { width: 100%; height: 100%; object-fit: cover; }
+.wband.tilt.wide .wb-bar { inset: auto 0; top: var(--bt, 0); background: linear-gradient(180deg, rgb(var(--wd, var(--wc))), rgb(var(--wc))); clip-path: polygon(2.4% 0, 100% 0, 97.6% 100%, 0 100%); }
+/* WORDS ON THEIR OWN (the bomb's down) */
+.wband.bare .wb-bar { display: none; } .wband.bare .wb-in { padding: 4px 10px; } .wband.bare :is(.wb-t, .wb-l) { overflow: visible; } .wband.bare .wb-t { font-size: 34px; } .wband.bare .wb-t > span { color: var(--we); -webkit-text-stroke: .2em #14070c; paint-order: stroke fill; text-shadow: 0 .09em 0 #14070c, 0 .2em .5em rgba(3,4,22,.5); } .wband.bare .wb-l > span { color: #fff6df; -webkit-text-stroke: 4px #14070c; paint-order: stroke fill; }
+@media (max-height: 520px) { .wb-p .face { width: 62px; height: 62px; } .wband.tilt .wb-p { margin-bottom: 20px; } .wband.tilt .wb-in { padding-top: 14px; } .wband.tilt .wb-l { padding-top: 20px; } }
+@media (max-width: 340px) and (max-aspect-ratio: 1/1) { .wb-p .face { width: 70px; height: 70px; } .wband.tilt .wb-l { padding-top: 22px; } }
 .wband.in .wb-bar { animation: wbOpen .44s cubic-bezier(.3,.75,.25,1) both; } .wband.swap .wb-bar { opacity: 1; }
 .wband:is(.in,.swap) .wb-t > span { animation: wbUp .3s cubic-bezier(.2,.9,.25,1) .24s both; } .wband:is(.in,.swap) .wb-l > span { animation: wbDown .3s cubic-bezier(.2,.9,.25,1) .33s both; } .wband:is(.in,.swap) .wb-p { animation: wbPic .32s cubic-bezier(.2,1.4,.4,1) .26s both; }
 .wband.swap :is(.wb-t > span, .wb-l > span) { animation-delay: .02s; }

@@ -301,7 +301,7 @@ html:not([data-ui="title"]):not([data-ui="notifications"]) #fr-bell { display: n
   // (a trophy: over the panel Imposter's and Prop Hunt's results are on, too: most of theirs are won as the game ends. It waits
   // while Search & Destroy says something big in that same place: a round won, the bomb down. In a game on an upright phone it
   // comes up on its own, above the middle of the screen, or not yet: topSpace)
-  const may = (r, a) => (a.cls === 'trophy' ? !globalThis.RS_ATKSCENE && (bodyHas('sd-over') || (!has('sd-splash', 'on') && !bodyHas('sd-splash-on'))) && (!upGame() || (!others() && !!topSpace())) && (r.notes.includes('trophy') || cur.layer === 'job') : r.notes.includes(a.cls));
+  const may = (r, a) => (a.cls === 'trophy' ? !globalThis.RS_ATKSCENE && (bodyHas('sd-over') || !has('rs-words', 'in')) && (!upGame() || (!others() && !!topSpace())) && (r.notes.includes('trophy') || cur.layer === 'job') : r.notes.includes(a.cls));
   // what shows now: the most important of what's up and what's waiting, as many as the region holds; stale ones go
   function pump() {
     pumpQ = false; const now = performance.now(), r = RULES[cur.state] || RULES.menu;
@@ -361,14 +361,14 @@ html:not([data-ui="title"]):not([data-ui="notifications"]) #fr-bell { display: n
     return best;
   }
   // in a game: round what layout() placed and the HUD's other boxes (worked out at most every 120ms, and only while a note's about)
-  const upGame = () => innerHeight > innerWidth && innerWidth < 760 && inPlay(), inPlay = () => cur.screen === 'play' && !!lay && !BOXES[cur.layer] && performance.now() - lay.at < 3000;
+  const upGame = () => innerHeight > innerWidth && innerWidth < 760 && inPlay(), inPlay = () => cur.screen === 'play' && !!lay && !BOXES[cur.layer] && !bodyHas('sd-over') && performance.now() - lay.at < 3000;
   const others = () => { const r = RULES[cur.state] || RULES.menu; return [...notes.filter(a => !a.leaving && !a.hidden), ...queue].some(a => a.cls !== 'trophy' && r.notes.includes(a.cls)); };
   // (a trophy on an upright phone: the first gap above the middle of the screen, over in a corner if that's where there is one,
   // with room for two lines when it's a narrow one; null: nowhere yet)
   let topAt = 0, topS = null;
   function topSpace() {
     const now = performance.now(); if (now - topAt < 120) return topS; topAt = now; topS = null;
-    const obs = [...gameObs()[0], ...['sd-pop', 'sd-multi', 'sd-count'].map(id => box($(id))).filter(Boolean)], W = innerWidth, lim = innerHeight * 0.3, from = Math.max(10, safeTop()) + 4;
+    const obs = [...gameObs()[0], ...['sd-pop', 'sd-kill', 'sd-count'].map(id => box($(id))).filter(Boolean)], W = innerWidth, lim = innerHeight * 0.3, from = Math.max(10, safeTop()) + 4;
     for (const w0 of [380, 300, 250]) { const w = Math.min(w0, W - 16), nh = w < 330 ? NH + 20 : NH + 6;
       for (const x of [(W - w) / 2, 8 + sideC[0], W - 8 - w - sideC[1]]) { let y = from; for (let i = 0; i < 16; i++) { const hs = obs.filter(p => hit({ left: x, right: x + w, top: y, bottom: y + nh }, p)); if (!hs.length) break; y = Math.max(...hs.map(p => p.bottom)) + GAP; }
         if (y + nh <= lim && (!topS || y < topS.y)) topS = { x, y, w, maxH: Math.min(lim, ...obs.filter(p => p.top >= y && p.left < x + w && p.right > x).map(p => p.top - GAP)) - y, ok: true, in: 'top of the game' }; }
@@ -413,7 +413,7 @@ html:not([data-ui="title"]):not([data-ui="notifications"]) #fr-bell { display: n
     if (cur.layer === 'shop') { const st = box(document.querySelector('#sd-pick .stg')); if (st && st.width > 120) { const w2 = Math.min(380, st.width - 16);
       return { x: st.left + (st.width - w2) / 2, y: st.top + 20, w: w2, maxH: Math.max(NH, Math.min(NH * 2 + GAP, st.height * 0.3)), ok: true, in: 'shop' }; } }
     if (inPlay()) return (upGame() && !others() && [...notes, ...queue].some(a => a.cls === 'trophy') && topSpace()) || gameSpace();
-    if (cur.layer === 'end') { const e = endSpace(); if (e) return e; }
+    if (cur.layer === 'end' || bodyHas('sd-over')) { const e = endSpace(); if (e) return e; }      // (sd-over: Search & Destroy's and GUN GAME's own end screen)
     let b = null, be = null; const sel = BOXES[cur.layer];
     if (sel) for (const e of document.querySelectorAll(sel)) { const q = box(e); if (q && q.width > 40 && q.height > 40) { b = q; be = e; break; } }
     if (b) { if (b.top - top >= NH + 6) return { x, y: top, w, maxH: b.top - 6 - top, ok: true, in: 'above' };
