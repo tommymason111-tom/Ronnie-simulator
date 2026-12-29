@@ -1406,7 +1406,7 @@ body.flat.mpon #chat-log { display: flex; }
       if (!clear(r) && !upright && m && clear(at(Math.round(m.right + gap + 2), top0)) && m.right + gap + 2 + w < rightLeft - gap) r = at(Math.round(m.right + gap + 2), top0);
       for (let k = 0; k < 6 && !clear(r); k++) r = at(L0, Math.max(...placed.filter(p => p.left < r.right + gap && p.right > r.left - gap && p.top < r.bottom + gap && p.bottom > r.top - gap).map(p => p.bottom)) + gap + 1);
       put(na, r.left, Math.round(r.top)); naR = r; placed.push(r); }
-    player.wristPin = !!(naR && m && naR.left - m.right < 60 && naR.top < m.bottom);
+    player.wristPin = naR && m && naR.left - m.right < 60 && naR.top < m.bottom ? naR.left - 8 : 0;
     const rpTight = compact && innerWidth < innerHeight && !(innerWidth >= 760);
     for (const id of compact ? (rpTight ? ['snackscore'] : ['rp-orders', 'snackscore']) : ['menu-btn', 'chat-btn', 'vc-bar', 'rp-orders', 'snackscore']) { const el = $(id), r = R(el); if (!r) continue;
       if (ry !== null) el.style.top = ry + 'px'; const r2 = R(el); ry = r2.bottom + gap; rightLeft = Math.min(rightLeft, r2.left); placed.push(r2); }

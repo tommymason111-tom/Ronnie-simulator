@@ -746,10 +746,10 @@ export class Player {
     this.wKickV = (this.wKickV || 0) + (-(this.wKick || 0) * 260 - (this.wKickV || 0) * 16) * Math.min(dt, 0.05); this.wKick = (this.wKick || 0) + this.wKickV * Math.min(dt, 0.05);
     this.wWob = (this.wWob || 0) * Math.exp(-dt * 7);
     if (Math.abs(this.wKick) < 1e-4 && Math.abs(this.wKickV) < 1e-3 && Math.abs(this.wWob) < 1e-4) { this.wKick = this.wKickV = this.wWob = 0; }
-    // (the round clock's right beside it (wristPin, main.js layout()): a smaller punch, and it grows away from the clock, not on to it)
+    // (the round clock's right beside it (wristPin, main.js layout()): a smaller punch, and it grows away from the clock, not on to it. wristPin: how far right it may come, in pixels)
     let m = 1 + Math.max(-0.2, this.wKick); const pin = this.wristPin && this.wristParent === this.camera; if (pin) m = Math.min(1.18, m); this.wrist.scale.setScalar(base * m);
-    if (pin && m > 1) { const F = this.wristFlat(), u = this.wristUsed || [1, 1]; this.wrist.position.x = -F.hw + F.x0 + 0.05 * base - 0.1 * base * Math.max(0, u[0] - 0.5) * (m - 1); }      // (its place is set again every frame: updateWristParent)
-    this.wrist.rotation.z = (this.wristRotZ || 0) + this.wWob * Math.sin(performance.now() / 45);
+    if (pin) { const F = this.wristFlat(), u = this.wristUsed || [1, 1], over = this.wrist.position.x + 0.1 * base * m * (u[0] - 0.5) - (-F.hw + this.wristPin / F.px); if (over > 0) this.wrist.position.x -= over; }      // (its place is set again every frame: updateWristParent)
+    this.wrist.rotation.z = (this.wristRotZ || 0) + this.wWob * (pin ? 0.3 : 1) * Math.sin(performance.now() / 45);
     this.wristDomSync();
   }
   // on a screen: the meter's canvas over the game, where the 3D box is; hidden whenever the box isn't drawn (hidden by a
