@@ -1,0 +1,68 @@
+# The menus: what the owner picked (29 December 2026)
+
+From the menus page (56 screens, "now" and drafts A to E each). **Build the picked draft, with the owner's changes, and nothing else.** Quotes are the owner's own words.
+
+**Where the picks are.** The code of every draft: `tools/menus/drafts/` (`m1.mjs` lobby, locker, scores, settings; `m2.mjs` in every game; `m3.mjs` 5-A-SIDE, ROCKET LEAGUE, trolleys; `m4.mjs` pop-ups; `four.mjs` some of the A's; `lib.mjs` the pieces). Each `id:` holds five, A to E in order: take sizes, places and gradients from there. Pictures, on the machine that drew them: scratchpad `mb/picked/<id>_<letter>.png` and `<id>_now.png` (390x844), or on the page itself.
+**A draft is a look, not a spec.** Names, numbers and people in it are made up: show the real ones, keep every button and setting the screen has now unless the owner says it goes, and keep to the HUD rules in `CLAUDE.md` (nothing overlaps, the middle's clear in play) at 390x844, 320x568, 430x932, 844x390, 820x1180 and 1280x720.
+
+Status: [ ] to do, [x] built, [live] in the game.
+
+## 1. Lobby and picking a game
+- [ ] `title` Opening screen: **stays as it is**.
+- [ ] `home` Lobby **A**. "But with space for 4 people, and I want a better looking base plate below each player." You and three places to invite, a proper plate under everybody.
+- [ ] `hosting` Lobby with a room open **A**. The same plates.
+- [ ] `games` Games **A**. "But pictures should fit the ratio correctly, currently a lot is cut off."
+- [ ] `mode_everyone` A game's own page **A**; `mode_snd` a game with choices **A**.
+- [ ] `options` Room options **C**.
+- [ ] `lobbymap` Lobby map **D** (who's in, and mates who are on).
+
+## 2. Squad and locker
+- [ ] `squad` The locker **E**. "And then when you click on emotes it should replace the squad at the bottom with the emote choices, without moving the size of the person or other ui."
+- [ ] `emotes` Emotes: none of the drafts; it's the line above.
+- [ ] `character` Your character **E**.
+- [ ] `camos` Gun camos **C**. "Similar to the character selection but gun locker should be [gun] as the main thing with all of the stats below it, at the bottom should be a single line with no scrolling for the gun types and then camos can be a button in the bottom right that you click on to open camos."
+- [ ] `cars` Cars: none of the drafts. "Original garage style but take into consideration the tips for the gun locker and also needs to be quicker it's currently laggy loading in."
+
+## 3. Mates, scores, settings
+- [ ] `mates` Mates **D**.
+- [ ] `scores` Scores **D**. "I like something like D where you see the pictures but then it opens the full list of best scores etc. for things like rocket league i want it to show the main one like goals but then if you click on each person it will show all stats like demos goals etc."
+- [ ] `trophies` Trophies **A**; `player` Profile **A**.
+- [ ] `settings` Settings **B**. "I want time of day removed from settings and pause menu though."
+
+## 4. In every game
+- [ ] `words` Words at the start **A**. "I like A but I want an animation where it opens from the middle and then also goes back into itself. The text should have an animation going in and out too, however I like the next attack from option D" (the round clock in a ring).
+- [ ] `talk` Words over somebody talking: "Similar to words at start". `runpub` Run the Pub **A**, `sweep` Supermarket Sweep, `bbq` Ian's Barbecue, `date` Date Night: "Similar to the other opening words ones."
+- [ ] `pause` Paused **B**. "This should scroll through the maps areas like the start of the game in the background and then live feed in multiplayer but slightly greyed for both. Voice chat button should have a logo too for on and off in red or green."
+- [ ] `pauseset` Settings while paused **B** (no time of day here either).
+- [ ] `receipt` Receipt at the end **B**.
+
+## 5. SEARCH & DESTROY
+- [ ] `shop` Gun shop: **stays as it is**.
+- [ ] `sndplay` In a round: likes **A**, "but I need better options for score at the top and it should have the circles underneath showing people alive still". So: A's look now, and options for the score to pick from on the page.
+- [ ] `pop_dead` You're out **D**. "This should be in the middle of the screen with the animation. I also want the picture of the player above the you're out line like in E."
+- [ ] `pop_kill` You got someone **C**.
+- [ ] `pop_bomb` The bomb's down **E**. "Bombs down should be in red though."
+- [ ] `pop_round` Round won **D**. "Same again in the middle."
+- [ ] End of a match: just says you won or you lost ("same with racing game and shooting games").
+
+## 6. 5-A-SIDE
+- [ ] `fv_pick` Picking sides **B**. "I like b but you should be able to switch to c view to see the formation you are playing and should be able to move people to different positions too."
+- [ ] `fv_opts` Options **A**; `fv_kit` Your kit **A**; `fv_cup` The Ronnie Cup **D**.
+- [ ] `fv_line` Line-ups **D**. "Should also say your lot v their lot like in E."
+- [ ] `fv_play` In a match **A**; `fv_half` Half time **B**; `fv_full` Full time **A**.
+- [ ] `pop_goal` Goal **B**. "In the middle with an animation that removes text before celebration shows fully. Also remove text about the player under it like Ronnie and his belly here."
+- [ ] `pop_save` Saved **B**. "Smaller text at the top, nothing about Ian or other players underneath."
+
+## 7. ROCKET LEAGUE and trolley racing
+- [ ] `sb_game` The game **A**. "I want it to be changed so that it's more like the rocket league menus so you go one at a time. So you choose the game mode first on one page, then choose where to play it and then the other options on the last page."
+- [ ] `sb_play` In a match **A**.
+- [ ] `sb_full` Full time **E**. "It should show the podium above scores of top 3 with others in front. I want wording to make more sense so it just says win or lost, same with racing game and shooting games."
+- [ ] `pop_rlgoal` Goal **B**. "Km should be easier to see."
+- [ ] `pop_demo` You wrecked someone **D**. "Should say Demo'd instead, at the top too in dark red and slightly smaller with fading either side and more centre of the screen at the top."
+- [ ] `pop_off` Someone wrecked you **D**; `pop_count` Countdown **B**.
+- [ ] `tr_pick` Picking a driver **A**; `tr_play` In a race **B**; `tr_full` Results **B** (says you won, or lost).
+- [ ] `pop_hit` Hit by food **D**.
+
+## 8. More to draw for the page, before anything's built
+- [ ] `pop_attack` Someone attacks: none of the drafts. "I want original but I want you to create 5 more examples of the originals for each person, they should be simplified but still themed to their attack."
+- [ ] Options for S&D's score at the top, the alive circles under it (see 5).
