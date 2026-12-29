@@ -32,7 +32,7 @@ export const ROOM_ONLY = new Set(['welcome', 'join', 'leave', 'host', 'pong', 'o
 // From anyone else it's dropped: any guest's game could move everyone's food or end their game, and the old host's last
 // snapshots, sent just after it handed hosting on, put things back where they'd been. (Prop Hunt, Search & Destroy, the
 // Boss Fight, the READY card and the lobby check who sent theirs themselves)
-export const HOST_ONLY = new Set(['bbQ', 'bbW', 'snap', 'fvS', 'fvN', 'sbS', 'sbN', 'trS', 'trN', 'def', 'say', 'dir', 'end', 'stun', 'announce', 'coming', 'woke', 'hitby', 'restart', 'wx', 'pu', 'bbqS', 'bbqF',
+export const HOST_ONLY = new Set(['bbQ', 'bbW', 'snap', 'fvS', 'fvN', 'sbS', 'sbN', 'trS', 'trN', 'def', 'say', 'dir', 'end', 'stun', 'announce', 'atknext', 'coming', 'woke', 'hitby', 'restart', 'wx', 'pu', 'bbqS', 'bbqF',
   'imStart', 'imDead', 'imBar', 'imMeet', 'imVoted', 'imRes', 'imRound', 'imSabOn', 'imSabOff', 'imFixed', 'imWin', 'imLobby', 'imSync', 'imNo', 'imJoin', 'imGone', 'imRef', 'imWho', 'pcol']);
 
 export { RemoteRonnie };
@@ -60,7 +60,7 @@ const SCHEMA = {
   rgrab: { 'side!': 'str', ph: 'str', p: 'v3', v: 'v3', id: 'id', part: 'str' }, throw: { 'nid!': 'id', 'p!': 'v3', 'v!': 'v3' }, rel: { 'nid!': 'id', 'p!': 'v3', q: 'v4' },
   hold: { 'h!': 'holds' }, snap: { 'c!': 'chars', 'i!': 'items' }, sfx: { 'n!': 'str', 'p!': 'v3', v: 'num' }, pu: { 'p!': 'v3' }, bite: { 'nid!': 'id', left: 'num' },
   wake: { 'i!': 'num' }, woke: { 'i!': 'num' }, dir: { left: 'num', mode: 'str', hud: 'str' }, swing: { s: 'str', k: 'str' }, music: { vol: 'num', pos: 'num' }, tv: { vol: 'num', pos: 'num' },
-  save: { 'd!': 'obj' }, emote: { e: 'str', x: 'num' }, char: { 'c!': 'str' }, chat: { 's!': 'str' }, say: { 'text!': 'str' }, stun: { who: 'id' }, coming: { who: 'id' }, setup: { place: 'str', mode: 'str' }, mapis: { 'place!': 'str' },
+  save: { 'd!': 'obj' }, emote: { e: 'str', x: 'num' }, char: { 'c!': 'str' }, chat: { 's!': 'str' }, say: { 'text!': 'str' }, stun: { who: 'id' }, coming: { who: 'id' }, atknext: { 'key!': 'str' }, setup: { place: 'str', mode: 'str' }, mapis: { 'place!': 'str' },
   songpart: { i: 'num', n: 'num', d: 'str' }, vidpart: { i: 'num', n: 'num', d: 'str' }, own: { 'nid!': 'id', id: 'id' }, grab: { 'nid!': 'id' }, gone: { 'nid!': 'id' }, end: { lines: 'arr' },
   welcome: { players: 'arr' }, pcol: { 'm!': 'obj' }, join: { 'id!': 'id' }, leave: { 'id!': 'id' }, host: { 'id!': 'id' },
   // BOSS FIGHT (boss.js): the host's word on the boss, its moves, a joiner's hit on it, a joiner's hearts

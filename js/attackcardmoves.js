@@ -93,14 +93,13 @@ export const MOVES = {
   },
   // CONNOR: the disc spins in, the three of them jig, one after another, clovers burst out and float down
   jig(A) {
-    const N = ['k1', 'k2', 'l1', 'l2', 'f2', 'g2', 'hc'], SEQ = [0, 1, 1, 0, 2, 3, 3, 2, 4, 4, 5, 5, 0, 1, 1, 0, 6, 6, 2, 3, 3, 2], B = 0.115, q = seed(12);
+    const N = ['k1', 'k2', 'l1', 'l2', 'hc'], SEQ = [0, 1, 1, 0, 2, 3, 3, 2, 4, 4, 0, 1, 2, 3, 0, 1, 1, 0, 2, 3, 3, 2], B = 0.115, q = seed(12);
     const clover = (i) => { const two = i >= 13, t0 = (two ? 1.12 : 0.27) + q() * 0.07, a = (two ? -90 + (i - 14.5) * 34 : -218 + i * 21.3) / 57.3, far = 172 + q() * 44, sz = 0.75 + q() * 0.6, w = (q() - 0.5) * 500, z = q() * 6, r0 = q() * 360, fall = 46 + q() * 34; A.p('clover', { at: [0, 0], in: (t) => { const u = t - t0; if (u <= 0) return { y: -31, s: 0, o: 0 }; const d = 1 - exp(-6.5 * u), f = max(0, u - 0.22); return { x: cos(a) * far * d + 15 * sin(u * 4.2 + z) * R(u, 0.3, 0.7), y: -31 + sin(a) * far * d + fall * f * f / (f + 0.25), r: r0 + w * d * 0.5 + 34 * sin(u * 4.2 + z) * R(u, 0.2, 0.6), s: sz * out3(R(u, 0, 0.14)), o: 1 - R(u, 1.75, 2.1) }; }, out: (u) => ({ o: 1 - R(u, 0.08, 0.28), y: 90 * u, s: 1 - 0.3 * R(u, 0, 0.3) }) }); };
-    for (let i = 0; i < 9; i++) clover(i);
+    for (let i = 0; i < 17; i++) clover(i);      // (behind the three of him: never over a face)
     A.p('disc', { y: -31, in: (t) => ({ r: -620 * (1 - out3(R(t, 0, 0.42))) + tw(t - 0.36, 9, 2.8, 6), s: pop(t, 0, 2.9, 0.46) + (t > 0.5 ? 0.012 * sin((t - 0.3) / B * PI) : 0) }), out: (u) => ({ r: 400 * R(u, 0.04, 0.3) ** 2, s: 1 - io(R(u, 0.08, 0.3)) }) });
     A.p('swl', { in: (t) => ({ o: R(t, 0.5, 0.56) * (0.35 + 0.65 * abs(cos((t - 0.3) / B * PI / 4))), x: -4 * abs(sin((t - 0.3) / B * PI / 4)) }), out: (u) => ({ o: 1 - R(u, 0, 0.08) }) }); A.p('swr', { in: (t) => ({ o: R(t, 0.5, 0.56) * (0.35 + 0.65 * abs(sin((t - 0.3) / B * PI / 4))), x: 4 * abs(cos((t - 0.3) / B * PI / 4)) }), out: (u) => ({ o: 1 - R(u, 0, 0.08) }) });
     for (const [x, y, s, t0, late] of [[-108, 79, 0.8, 0.3, 2], [108, 79, 0.8, 0.36, 4], [0, 101, 1, 0.2, 0]]) { const k = (t) => max(0, (t - 0.42) / B - late), g = A.g({ x, y, in: (t) => { const n = k(t), u = n % 2 / 2; return { y: 70 * (1 - out3(R(t, t0, t0 + 0.2))) - (t > 0.42 + late * B ? 15 * s * sin(PI * u) : 0), s: pop(t, t0, 3.4, 0.5), ...squash(t > 0.42 + late * B ? 0.055 * exp(-u * 9) : 0) }; }, out: (u) => { const a = R(u, 0.02, 0.24); return { x: -x * io(a), y: -40 * sin(PI * a) - (y + 31) * io(a) + 60 * a, s: 1 - io(R(u, 0.08, 0.26)) }; } });
       A.film(N, (t) => SEQ[floor(k(t)) % SEQ.length], { par: g, scale: s }); }
-    for (let i = 9; i < 17; i++) clover(i);
     A.p('plate', { at: [0, 110], in: (t) => ({ s: pop(t, 0.4, 3.2, 0.4), y: 50 * (1 - out3(R(t, 0.4, 0.62))) + (t > 0.7 ? -2.4 * abs(sin((t - 0.42) / B * PI / 2)) : 0) }), out: (u) => ({ y: 40 * R(u, 0, 0.2), s: 1 - io(R(u, 0.04, 0.22)) }) });
   },
   // LEWIS: a letter at a time, each bigger, the ! last with a stomp that shakes the card

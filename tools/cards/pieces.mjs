@@ -80,7 +80,7 @@ const pepsi = [
 const [gd, gdf] = lg(['#fff0b8', '#ffcf4d', '#d98a16']);
 const jig = [
   ['disc', `${gd}${sh(clip('<circle r="138"/>', `${rr2(-138, -146, 92, 292, 0, '#169b62')}${rr2(-46, -146, 92, 292, 0, '#fdf8ec')}${rr2(46, -146, 92, 292, 0, '#ff883e')}`) + `<circle r="138" fill="none" ${OL} stroke-width="11"/><circle r="138" fill="none" stroke="${gdf}" stroke-width="5"/>`)}`, [0, 0]],
-  ...['k1', 'k2', 'l1', 'l2', 'f2', 'g2', 'hc'].map(n => [n, { img: 'jig_' + n, k: 0.425, at: [213, 690] }]),
+  ...['k1', 'k2', 'l1', 'l2', 'hc'].map(n => [n, { img: 'jig_' + n, k: 0.425, at: [213, 690] }]),
   ['swl', `<path d="M-137 -147q-14 10 -8 28M-155 -135q-10 8 -6 22" stroke="${CR}" stroke-width="5" stroke-linecap="round" fill="none"/>`],
   ['swr', `<path d="M137 -147q14 10 8 28M155 -135q10 8 6 22" stroke="${CR}" stroke-width="5" stroke-linecap="round" fill="none"/>`],
   ['clover', sham(.36, ['#9ff5bd', '#2fbf78', '#0f7f4b']), [0, 0]],

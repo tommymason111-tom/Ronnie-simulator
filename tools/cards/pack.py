@@ -34,7 +34,8 @@ for key, L in D['cards'].items():
     W, H = min((pack(P, w) for w in range(max(max(q['im'].width for q in P) + G, 900), 1700, 50)), key=lambda s: s[0] * s[1])
     W, H = pack(P, W + G); A = Image.new('RGBA', (W, H))
     for q in P: A.paste(q['im'], (q['ax'], q['ay']))
-    f = OUT + key + '.webp'; A.save(f, quality=74, method=6, alpha_quality=60, use_sharp_yuv=True)
+    q, al = (62, 40) if key in ('jig', 'rod', 'oasis', 'worm') else (74, 60)      # (the four with a photo or the most drawing in them: no difference to see at 3x)
+    f = OUT + key + '.webp'; A.save(f, quality=q, method=6, alpha_quality=al, use_sharp_yuv=True)
     rows[key] = {q['n']: [q['ax'], q['ay'], q['im'].width, q['im'].height, r2(q['x']), r2(q['y']), 0 if abs(q['k'] - 1 / 3) < 1e-6 else round(q['k'], 5)] + ([r2(q['at'][0]), r2(q['at'][1])] if q['at'] else []) for q in P}
     print(f"{key:8} {W}x{H} {W * H * 4 / 1e6:.1f}MB {os.path.getsize(f) / 1024:.0f}KB  {len(P)} pieces")
 tidy = lambda s: re.sub(r'(\d+\.\d{3,})', lambda m: str(round(float(m.group(1)), 2)), re.sub(r'\s+', ' ', s)).replace("'", '"')

@@ -65,7 +65,7 @@ export class MPSync {
     // VR on a joining player's game: grabbing one of the host's people sends it to the host
     if (this.player) this.player.remoteGrab = (h, who, part, ph) => this.sendGrab(h, who, part, ph);
     const net = this.net;
-    for (const k of ['snap', 'def', 'say', 'dir', 'hold', 'throw', 'bite', 'gone', 'wake', 'woke', 'stun', 'announce', 'coming', 'hitby', 'punch', 'end', 'hitc', 'emote', 'swing', 'sfx', 'rgrab', 'chat', 'char', 'own', 'rel', 'bag'])
+    for (const k of ['snap', 'def', 'say', 'dir', 'hold', 'throw', 'bite', 'gone', 'wake', 'woke', 'stun', 'announce', 'atknext', 'coming', 'hitby', 'punch', 'end', 'hitc', 'emote', 'swing', 'sfx', 'rgrab', 'chat', 'char', 'own', 'rel', 'bag'])
       net.on[k] = (m, p) => this['on_' + k] && this['on_' + k](m, p);
   }
   get host() { return this.net.host; }
@@ -395,12 +395,20 @@ export class MPSync {
     for (const p of this.net.players.values()) if (p.avatar) { const hd = p.avatar.headPos(); list.push({ id: p.id, name: p.name, head: hd, mouth: hd.clone().add({ x: 0, y: -0.08, z: 0 }), fwd: p.avatar.fwd() }); }
     return list;
   }
+  // who the next one's going to be aimed at, settled a few seconds early so their game can have the card ready (modes.js
+  // chooseNext). An older game doesn't know the message and puts the card together when it's announced
+  aimNext(key) {
+    const L = this.lastHit = this.lastHit || new Map(), t = this.targets().sort((a, b) => (L.get(a.id || 'host') || 0) - (L.get(b.id || 'host') || 0) + (Math.random() - 0.5) * 0.001)[0];
+    this.aimed = { id: t.id, at: performance.now() }; if (t.id) this.net.send({ t: 'atknext', to: t.id, key }); return t;
+  }
+  on_atknext(m) { if (!this.host && this.fx) this.fx.warmCard(m.key); }
   pickTarget(c) {
     // players only (the squad never go for Tommy or each other), taking turns so everyone gets attacked: whoever's
     // gone longest without one is next
     const t = this.targets(); this.lastHit = this.lastHit || new Map();
     t.sort((a, b) => (this.lastHit.get(a.id || 'host') || 0) - (this.lastHit.get(b.id || 'host') || 0) + (Math.random() - 0.5) * 0.001);
-    const pick = t[0]; this.lastHit.set(pick.id || 'host', performance.now());
+    const a = this.aimed; this.aimed = null;
+    const pick = (a && performance.now() - a.at < 9000 && t.find(q => q.id === a.id)) || t[0]; this.lastHit.set(pick.id || 'host', performance.now());
     c.mpTarget = pick.id ? pick : null;
     const label = pick.id ? pick.name : (this.net.name || 'the host');
     this.net.send({ t: 'coming', who: c.id, target: pick.id, name: label, lk: 1 });      // (lk: they're held still for it, on_coming. Older games ignore it)
