@@ -26,7 +26,7 @@ Everything they picked from the 50 ideas is live (2.31.537 and 2.31.538) but the
 
 ## Known faults, live
 - 5-a-side's scene is still held in memory after going on to another map (`SK=pub node run.mjs fivessoak`; still on 2.31.539).
-- ROCKET LEAGUE's menu page: a notice can cover its top for a moment. Run the Pub on a small phone: TO DO growing can touch the opening words for a moment.
+- ROCKET LEAGUE's menu page: a notice can cover its top for a moment. Run the Pub on a small phone: TO DO growing can touch the opening words for a moment. BOSS FIGHT on a phone on its side: the boss's line and Ronnie's caption can land on each other if they talk at once.
 - The first explosion in SEARCH & DESTROY builds a shader; about 80 MB is held there after a free roam (fix begun, `claude/snd-held`).
 - iPhones closing the page on "loading: squad" now and then (4 reports).
 - Date Night, Boss Fight and Prop Hunt still wait for everybody on 4G.
