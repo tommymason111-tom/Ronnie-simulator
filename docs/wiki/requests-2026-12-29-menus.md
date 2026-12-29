@@ -30,11 +30,11 @@ Status: [ ] to do, [x] built, [live] in the game.
 - [ ] `settings` Settings **B**. "I want time of day removed from settings and pause menu though."
 
 ## 4. In every game
-- [ ] `words` Words at the start **A**. "I like A but I want an animation where it opens from the middle and then also goes back into itself. The text should have an animation going in and out too, however I like the next attack from option D" (the round clock in a ring).
-- [ ] `talk` Words over somebody talking: "Similar to words at start". `runpub` Run the Pub **A**, `sweep` Supermarket Sweep, `bbq` Ian's Barbecue, `date` Date Night: "Similar to the other opening words ones."
-- [ ] `pause` Paused **B**. "This should scroll through the maps areas like the start of the game in the background and then live feed in multiplayer but slightly greyed for both. Voice chat button should have a logo too for on and off in red or green."
-- [ ] `pauseset` Settings while paused **B** (no time of day here either).
-- [ ] `receipt` Receipt at the end **B**.
+- [x] `words` Words at the start **A**. "I like A but I want an animation where it opens from the middle and then also goes back into itself. The text should have an animation going in and out too, however I like the next attack from option D" (the round clock in a ring).
+- [x] `talk` Words over somebody talking: "Similar to words at start". `runpub` Run the Pub **A**, `sweep` Supermarket Sweep, `bbq` Ian's Barbecue, `date` Date Night: "Similar to the other opening words ones."
+- [x] `pause` Paused **B**. "This should scroll through the maps areas like the start of the game in the background and then live feed in multiplayer but slightly greyed for both. Voice chat button should have a logo too for on and off in red or green."
+- [x] `pauseset` Settings while paused **B** (no time of day here either).
+- [x] `receipt` Receipt at the end **B**.
 
 ## 5. SEARCH & DESTROY
 - [ ] `shop` Gun shop: **stays as it is**.
