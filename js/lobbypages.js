@@ -19,7 +19,7 @@
   const GAMES = [
     { k: 'eatoff', n: 'EAT-OFF', st: 'eatoff', b: [['eatoff', 'BEST SCORE', 'Best in a minute', num], ['ranked', 'RANKED', 'Ranked, best rating', num], ['eo_w', 'RANKED WINS', 'Most ranked wins', wins]],
       p: [['@eatoff', 'BEST SCORE'], ['@ranked', 'RANKED RATING'], ['w', 'RANKED WINS', 'eo_w'], ['g', 'RANKED GAMES'], ['b', 'BEST RANKED SCORE'], ['e', 'RANKED POINTS']] },
-    { k: 'sweep', n: 'SUPERMARKET SWEEP', st: 'sweep', b: [['sweep', '', 'Biggest trolley', (v) => num(v) + ' kcal']], p: [['@sweep', 'BIGGEST TROLLEY, KCAL'], ['g', 'GAMES IN A ROOM']] },
+    { k: 'sweep', n: 'SUPERMARKET SWEEP', s: 'SWEEP', st: 'sweep', b: [['sweep', '', 'Biggest trolley', (v) => num(v) + ' kcal']], p: [['@sweep', 'BIGGEST TROLLEY, KCAL'], ['g', 'GAMES IN A ROOM']] },
     { k: 'runpub', n: 'RUN THE PUB', st: 'runpub', b: [['runpub', 'FRIDAY NIGHT', 'Most taken on a Friday', quid], ['runpub1', 'QUIET NIGHT', 'Most taken on a quiet night', quid], ['runpub3', 'CUP FINAL', 'Most taken on cup final day', quid]],
       p: [['@runpub', 'FRIDAY NIGHT'], ['@runpub1', 'QUIET NIGHT'], ['@runpub3', 'CUP FINAL'], ['g', 'NIGHTS IN A ROOM']] },
     { k: 'fives', n: '5-A-SIDE', st: 'fives', own: 1, b: [['fv_gl', 'GOALS', 'Most goals', of('goal')], ['fv_w', 'WINS', 'Most wins', wins], ['fv_mg', 'MEGS', 'Most megs', of('meg')]],
@@ -43,7 +43,8 @@
     const { S, C, $, esc, u, face, ic, hd, wall, hl, brk, SO, known, F, mp, picOf, rejoin, statusText, lastOn, gmNow, go, draw, drawOv, toast, open, shut, pop, gh, LS, MOD, trophyMod, badge, rb } = K, pgs = K.pgs;
     const lbMod = () => import('./leaderboard.js'), on = (id) => $(id, pgs), UN = /^[A-Za-z0-9_]{3,16}$/;
     const sq = (c, src) => `<span class="por sq" style="--c:${SO[c].c}"><img src="${src || face(c)}" alt=""></span>`, faceOf = (p) => { const c = known(p.c || 'ronnie'); return sq(c, picOf(p.pic, p.id, c)); };
-    const pic = (k) => `<img class="gp" src="${u('m_' + (k === 'gungame' ? 'gungame' : k))}" alt="">`;
+    const chv = '<i class="chv" aria-hidden="true"></i>';
+    const pic = (k) => `<img class="gp" src="${u('m_' + k)}" alt="">`;
 
     // ---------------------------------------------------------------- MATES
     const fst = () => { const f = F(); return f && f.state.avail === true ? f.state : null; };
@@ -56,9 +57,9 @@
       msig = matesSig(); const f = fst(), st = statusText(), L = f ? [...f.friends].sort((a, b) => (b.on - a.on) || (inOf(b) - inOf(a)) || (b.seen - a.seen) || String(a.u).localeCompare(String(b.u))) : [], up = L.filter(p => p.on), off = L.filter(p => !p.on), none = F() && F().state.avail === null;
       return wall('MATES', `<div class="sc"><div class="mt3"><button type="button" class="tl gt on" data-a="host"><img src="${u('m_everyone')}" alt=""><b>Open a lobby</b></button><button type="button" class="tl mtb" data-a="ov:code">${ic('chat')}<b>Got a code?</b></button><button type="button" class="tl mtb" data-a="friends:friends">${ic('plus')}${f && f.inq.length ? `<i class="bdg">${f.inq.length}</i>` : ''}<b>Add a mate</b></button></div>
         ${st ? `<div class="sla stt" role="status">${esc(st)}${$('#devmp-retry') ? '<button type="button" class="cp on" data-a="retry">TRY AGAIN</button>' : ''}</div>` : ''}
-        ${rejoin() ? `<button type="button" class="row rr" data-a="rejoin">${ic('back')}<span><b>Back into room ${esc(rejoin())}</b><small>You were in there a minute ago</small></span>${ic('right')}</button>` : ''}
+        ${rejoin() ? `<button type="button" class="row rr" data-a="rejoin">${ic('back')}<span><b>Back into room ${esc(rejoin())}</b><small>You were in there a minute ago</small></span>${chv}</button>` : ''}
         ${(f ? f.inq : []).slice(0, 20).map(p => `<div class="row rr req">${faceOf(p)}<span><b>${brk(p.u || 'New player')}</b><small>Wants to be mates</small></span><button type="button" class="cp" data-a="fre:decline:${p.id}" aria-label="No to ${esc(p.u || 'them')}">NO</button><button type="button" class="cp on" data-a="fre:accept:${p.id}" aria-label="Yes to ${esc(p.u || 'them')}">YES</button></div>`).join('')}
-        ${hl('On now', up.length || '')}${up.map(p => `<div class="row rr">${faceOf(p)}<button type="button" class="who" data-a="mate:${p.id}"><b>${brk(p.u || 'New player')}</b><small>${esc(doing(p))}</small></button>${joinB(p)}</div>`).join('') || `<p class="rr non">${none ? 'Looking for your mates…' : !f ? "Can't reach your mates just now. A code still gets you in." : L.length ? "Nobody's on just now. Open a lobby and send them the link." : 'Add a mate by username and you see here when they are on.'}</p>`}
+        ${hl('On now', up.length || '')}${up.map(p => `<div class="row rr">${faceOf(p)}<button type="button" class="who" data-a="mate:${p.id}"><b>${brk(p.u || 'New player')}</b><small>${esc(doing(p))}</small></button>${joinB(p)}</div>`).join('') || `<p class="rr non">${none ? 'Looking for your mates…' : !f ? "Can't reach your mates just now. A code still gets you in." : L.length ? "Nobody's on just now. Open a lobby and send them the link." : 'Add a mate by username and you’ll see here when they’re on.'}</p>`}
         ${off.length ? `${hl('Not on')}<div class="offs">${off.map(p => `<button type="button" data-a="mate:${p.id}" aria-label="${esc(p.u || 'New player')}. ${esc(doing(p))}">${faceOf(p)}</button>`).join('')}</div>` : ''}</div>`);
     }
     const OV = {
@@ -79,7 +80,7 @@
       return e.p = lbMod().then(L => (isStat(b) ? L.getStatBoard(b).then(d => (d && d.ok && Array.isArray(d.top) ? { n: d.n, me: d.me && { rank: d.me.rank, s: d.me.v }, top: d.top.map(r => ({ rank: r.rank, n: r.u, s: r.v, me: r.me, id: r.id, c: r.c, pic: r.pic })) } : { slow: d && d.error === 'slow down' })) : L.getBoard(b))).catch(() => null)
         .then(d => { const ok = d && Array.isArray(d.top); boards[b] = { t: NOW(), d: ok ? d : null, slow: d && d.slow }; if (ok) { const r = d.top[0]; tops[b] = r ? [String(r.n || '').slice(0, 16), r.s, r.me ? 1 : 0] : 0; LS.set('rs_tops', JSON.stringify(tops)); } shown(b); });
     }
-    const best = (g) => { const [b, , , say] = g.b[0], q = boards[b], t = tops[b]; return t ? `${brk(t[0])}, <em>${say(t[1])}</em>` : t === 0 ? 'Nobody yet' : q && !q.busy ? 'No signal' : ''; };
+    const best = (g) => { const [b, , , say] = g.b[0], q = boards[b], t = tops[b]; return t ? `<span>${brk(t[0])}</span><em>${say(t[1])}</em>` : t === 0 ? 'Nobody yet' : q && !q.busy ? 'No signal' : ''; };
     // (one's come in: only its own words change, in the room that was kept for them)
     function shown(b) {
       if (S.pg === 'scores') { const e = on(`[data-b="${b}"]`), g = e && at(e.dataset.k); if (e) { $('small', e).innerHTML = best(g); e.classList.toggle('on', !!(tops[b] && tops[b][2])); } }
@@ -91,7 +92,7 @@
     function scores() {
       const T = local(), nw = K.fresh(0);
       return wall('SCORES', `<div class="sc"><div class="g2 tw"><button type="button" class="row rr" data-a="board:trophies">${ic('trophy')}<span><b>Trophies</b><small id="lob-trn">${T ? `${T.got} of ${T.of}` : '&nbsp;'}</small></span>${nw ? `<i class="bdg">${nw}</i>` : ''}</button><button type="button" class="row rr" data-a="pstats">${ic('people')}<span><b>Player stats</b><small>All your numbers</small></span></button></div>
-        <div class="g2">${GAMES.map(g => { const t = tops[g.b[0][0]]; return `<button type="button" class="tl gt sct ${t && t[2] ? 'on' : ''}" data-a="board:${g.k}" data-k="${g.k}" data-b="${g.b[0][0]}">${pic(g.k)}<b>${g.n}</b><small>${best(g)}</small></button>`; }).join('')}</div></div>`);
+        <div class="g2">${GAMES.map(g => { const t = tops[g.b[0][0]]; return `<button type="button" class="tl gt sct ${t && t[2] ? 'on' : ''}" data-a="board:${g.k}" data-k="${g.k}" data-b="${g.b[0][0]}">${pic(g.k)}<b class="${(g.s || g.n).length > 13 ? 'lg' : ''}">${g.s || g.n}</b><small>${best(g)}</small></button>`; }).join('')}</div></div>`);
     }
 
     // ---------------------------------------------------------------- one game's whole list
@@ -101,7 +102,7 @@
     function rows() {
       const g = at(S.tab), [b, , , say] = cur(), q = boards[b];
       if (!q || q.busy && !q.d) return `<span class="vh" role="status">Getting the scores</span>${'<div class="rr bdr sk" aria-hidden="true"></div>'.repeat(8)}`;
-      if (!q.d) { const O = ownNums(g); return `<div class="nob"><h2>${q.slow ? 'Easy, Ron' : 'No signal'}</h2><p>${q.slow ? 'Too many goes at once. Try again in a minute.' : "Can't reach the scoreboard just now."}${O ? ' Yours are kept on this phone.' : ''}</p>${O ? `<div class="n3">${tiles(O.map(([t, v]) => [num(v), t]))}</div>` : ''}<button type="button" class="ol" data-a="again">TRY AGAIN</button></div>`; }
+      if (!q.d) { const O = ownNums(g); return `<div class="nob"><h2>${q.slow ? 'Slow down' : 'No signal'}</h2><p>${q.slow ? 'Too many goes at once. Try again in a minute.' : "Can't reach the scoreboard just now."}${O ? ' Yours are kept on this phone.' : ''}</p>${O ? `<div class="n3">${tiles(O.map(([t, v]) => [num(v), t]))}</div>` : ''}<button type="button" class="ol" data-a="again">TRY AGAIN</button></div>`; }
       const me = LS.get('rs_uname', ''), T = q.d.top; if (!T.length) return `<div class="nob"><img src="${u('cup1')}" alt=""><h2>Nobody yet</h2><p>${isStat(b) && !g.own ? 'Play it with your mates and the cup could be yours.' : 'Have a go and the cup could be yours.'}</p></div>`;
       return T.map((r, i) => row(r, i, say)).join('') + (q.d.me && !T.some(r => r.me) ? row({ rank: q.d.me.rank, s: q.d.me.s, me: 1, n: me || 'You', c: C.char(), pic: F() && F().state.me.pic, id: F() && F().state.id }, 'me', say) : '');
     }
@@ -130,13 +131,13 @@
       const head = `<div class="card bhd per">${faceOf({ ...p, ...who, c: who.c || p.c })}<div><h2>${brk(nm || 'You')}</h2><p>`, they = p.me ? 'you' : brk(p.n), sorry = (q.busy || d) ? '' : `<p class="note">${q.no ? 'Only people with a username have the rest kept.' : "Can't get the rest just now."}</p>`;
       if (S.pgm) {
         const g = at(S.pgm), L = g.p.map(([c, t, b]) => [numOf(c, p, g, d, q.busy), t, b && rk[b] ? nth(rk[b]) : '']);
-        return `${head}${said}</p></div>${pic(g.k)}</div><div class="n3">${tiles(L.map(([v, t, r]) => [v == null ? '…' : v, t, r]), 1)}</div>${sorry}<button type="button" class="row rr" data-a="allof">${ic('people')}<span><b>${p.me ? 'Every game of yours' : 'Every game they play'}</b><small>${p.me ? 'All your numbers' : `All ${they}'s numbers`}</small></span>${ic('right')}</button>`;
+        return `${head}${said}</p></div>${pic(g.k)}</div><div class="n3">${tiles(L.map(([v, t, r]) => [v == null ? '…' : v, t, r]), 1)}</div>${sorry}<button type="button" class="row rr" data-a="allof">${ic('people')}<span><b>${p.me ? 'Every game of yours' : 'Every game they play'}</b><small>${p.me ? 'All your numbers' : `All ${they}'s numbers`}</small></span>${chv}</button>`;
       }
       const G = [...GAMES.map(g => { let x = m[g.st]; if (!x && d && d.mine && g.own) x = ownRec(g); const [c, , b] = g.p.find(y => y[0][0] !== '@' && y[0] !== 'w') || g.p[0], M = g.b.find(y => y[0] === b); return x && x.g ? [g.k, g.n, g.k, x, M ? M[3](x[c] || 0) : ''] : null; }), ...REST.map(([k, n, pc]) => (m[k] && m[k].g ? ['', n, pc, m[k], ''] : null))].filter(Boolean);
       const V = p.me && window.RSRivals ? window.RSRivals : null, R = V ? V.list().slice(0, 5) : [];
       return `${head}${p.me && nm === '' ? 'Pick a username and your games count here' : p.me ? 'All your numbers' : 'All their numbers'}</p></div></div><div class="n3">${tiles([[d && num(sum(m, 'g')), 'GAMES'], [d && num(sum(m, 'w')), 'WINS'], [d && (rk.wins ? nth(rk.wins) : '-'), 'FOR WINS']].map(([v, t]) => [v || (q.busy ? '…' : '-'), t]))}</div>${sorry}
-        ${p.me && !nm ? `<button type="button" class="go" data-a="friends:profile">PICK A USERNAME</button>` : ''}<button type="button" class="row rr" data-a="board:all">${ic('crown')}<span><b>Most wins</b><small>Everybody, every game</small></span>${ic('right')}</button>
-        ${G.length ? hl('Game by game') + G.map(([k, n, pc, x, v]) => { const a = `${pic(pc)}<span><b>${n}</b><small>${of('game')(x.g)}, ${wins(x.w || 0)}</small></span>${v ? `<em>${v}</em>` : ''}`; return k ? `<button type="button" class="row rr gbg" data-a="pgame:${k}">${a}${ic('right')}</button>` : `<div class="row rr gbg">${a}</div>`; }).join('') : d ? `<p class="rr non">${p.me ? 'No games in a room yet. Tommy says this is the healthiest your record\'s ever looked.' : 'No games in a room yet.'}</p>` : ''}
+        ${p.me && !nm ? `<button type="button" class="go" data-a="friends:profile">PICK A USERNAME</button>` : ''}<button type="button" class="row rr" data-a="board:all">${ic('crown')}<span><b>Most wins</b><small>Everybody, every game</small></span>${chv}</button>
+        ${G.length ? hl('Game by game') + G.map(([k, n, pc, x, v]) => { const a = `${pic(pc)}<span><b>${n}</b><small>${of('game')(x.g)}, ${wins(x.w || 0)}</small></span>${v ? `<em>${v}</em>` : ''}`; return k ? `<button type="button" class="row rr gbg" data-a="pgame:${k}">${a}${chv}</button>` : `<div class="row rr gbg">${a}</div>`; }).join('') : d ? `<p class="rr non">${p.me ? 'No games in a room yet. Tommy says this is the healthiest your record\'s ever looked.' : 'No games in a room yet.'}</p>` : ''}
         ${V ? hl('Rivals') + (R.map(r => `<div class="row rr"><span><b>${brk(r.u)}</b><small>${V.KINDS.filter(k => r.c[k[0]] || r.c[k[1]]).map(k => `${k[2].toLowerCase()} ${r.c[k[0]] || 0}-${r.c[k[1]] || 0}`).join(', ')}</small></span><em>${r.you} - ${r.them}</em></div>`).join('') || '<p class="rr non">No grudges yet. Play your mates and they start here.</p>') : ''}`;
     }
     const perIn = () => { const e = on('#lob-per'); if (!e) return; const h = K.whole(perHTML()); if (e._h !== h) { e._h = h; e.innerHTML = h; } };
@@ -148,7 +149,7 @@
     const proHTML = () => proNums().map(([v, t, a]) => `<button type="button" class="nt3 w2" data-a="${a}"><b class="${String(v).length > 6 ? 'lg' : ''}">${v}</b><span>${t}</span></button>`).join('');
     const proIn = () => { const e = on('#lob-st'), n = on('#lob-pn'); if (e) e.innerHTML = proHTML(); if (n) n.textContent = lost() ? "No signal: some of it's from last time" : 'Every game, and where you come'; };
     function pro() {
-      const s = SO[C.char()], n = K.myName(), row = (i, a, t, d, id = '') => `<button type="button" class="row rr" data-a="${a}">${ic(i)}<span><b>${t}</b><small${id}>${d}</small></span>${ic('right')}</button>`; getPerson({ me: 1 });
+      const s = SO[C.char()], n = K.myName(), row = (i, a, t, d, id = '') => `<button type="button" class="row rr" data-a="${a}">${ic(i)}<span><b>${t}</b><small${id}>${d}</small></span>${chv}</button>`; getPerson({ me: 1 });
       return wall('PROFILE', `<div class="sc fill"><div class="card pro"><img class="bod" src="${u('s_' + s.id)}" alt="${s.n}"><div><h2 class="${n.length > 9 ? 'lg' : ''}">${brk(n)}</h2><p>Playing as ${s.n}</p><button type="button" class="cp on" data-a="ov:chr">CHANGE CHARACTER</button></div></div>
         <div class="n3" id="lob-st" aria-live="polite">${proHTML()}</div>${row('trophy', 'pstats', 'All my numbers', lost() ? "No signal: some of it's from last time" : 'Every game, and where you come', ' id="lob-pn"')}${row('friends', 'friends:profile', 'Picture, friends and backup', 'Your face, your mates, your account')}${row('dice', 'how', 'How to play', 'The controls and every game')}${K.inRoom() ? '' : row('house', 'title', 'Opening screen', 'Go back and feed Ronnie')}</div>`, rb('gear', 'settings', 'Settings'));
     }
