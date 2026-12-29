@@ -45,10 +45,11 @@ export async function roomLight(r, gone = never) {
 
 // how a renderer lets go of a shape, a material and a picture, found from three of its own nobody sees. Something's own dispose()
 // would take it off every other renderer it's on too: these, called with { target: it }, take it off this one alone
-function letGo(r) {
-  const own = (o) => ((o._listeners || {}).dispose || [])[0], tex = new THREE.DataTexture(new Uint8Array(4), 1, 1), geo = new THREE.BufferGeometry(), mat = new THREE.ShaderMaterial({ visible: false }), m = new THREE.Mesh(geo, mat), sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera();
+const HANDS = new WeakMap();      // (one lot a renderer: finding them builds a shader, and every loan waited for that)
+export function letGo(r) {
+  if (HANDS.has(r)) return HANDS.get(r); const own = (o) => ((o._listeners || {}).dispose || [])[0], tex = new THREE.DataTexture(new Uint8Array(4), 1, 1), geo = new THREE.BufferGeometry(), mat = new THREE.ShaderMaterial({ visible: false }), m = new THREE.Mesh(geo, mat), sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera();
   tex.needsUpdate = true; r.initTexture(tex); geo.setAttribute('position', new THREE.Float32BufferAttribute(9, 3)); m.frustumCulled = false; sc.add(m); r.compile(sc, cam); r.render(sc, cam);
-  const f = { geo: own(geo), mat: own(mat), tex: own(tex) }; tex.dispose(); geo.dispose(); mat.dispose(); return f;
+  const f = { geo: own(geo), mat: own(mat), tex: own(tex) }; tex.dispose(); geo.dispose(); mat.dispose(); HANDS.set(r, f); return f;
 }
 // { r, cv, env, letGo, back } and
 //   room(w, h)                       the canvas made at least that many dots, if it isn't (it nearly always is: making it bigger waits for the chip)
