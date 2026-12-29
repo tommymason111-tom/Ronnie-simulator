@@ -25,7 +25,7 @@ import { BbqMode } from './bbqmode.js';
 import { pickVeg, pickJunk, FOODS } from './config.js';
 import { RunPub } from './runpub.js';
 import { SpriteLayer } from './perf.js';
-import { resetAwards, pickAwards, track, drawReceipt } from './awards.js';
+import { resetAwards, pickAwards, track, planReceipt, drawReceipt, art } from './awards.js';
 import { record as rival, endLine } from './rivals.js';
 import { count, flush, bestOf } from './progress.js';
 import { roomNum } from './roomopts.js';
@@ -1160,11 +1160,14 @@ export class Director {
     this.g.scene.add(this.receipt);
   }
   showReceipt(lines) {
-    // (drawn in the mode's own look: awards.js's drawReceipt. The awards go at the bottom: yours, whoever's lines these are)
+    // (awards.js's planReceipt and drawReceipt. The awards go at the bottom: yours, whoever's lines these are)
     const all = this.awardsFor || (this.awardsFor = pickAwards({ stage: this.g.stageNo ? this.g.stageNo() : 0, stageName: this.g.stageName ? this.g.stageName() : '' }));
-    if (!this.rc.width) { this.rc.width = 512; this.rc.height = 900; }
-    const awards = { length: drawReceipt(this.rc.getContext('2d'), 512, 900, lines, all, this.awardShown, this.fullMode || this.mode) };
-    this.rtex.needsUpdate = true;
+    // (at the end of a game on a phone or a computer it's on the page (main.js receiptBox: the room there is for it, and how
+    // sharp), as tall as what's on it; in the headset, or player 1's in an eat-off for two, the card held up in the room)
+    const box = this.g.receiptBox ? this.g.receiptBox() : null, P = planReceipt(lines, all, this.fullMode || this.mode, box || { w: 512, h: 900, exact: true }), k = box ? box.k : 1, w = Math.round(P.w * k), h = Math.round(P.h * k);
+    if (this.rc.width !== w || this.rc.height !== h) { this.rc.width = w; this.rc.height = h; this.rtex.dispose(); }
+    const awards = { length: drawReceipt(this.rc.getContext('2d'), P, this.awardShown, k) }; art.onart = () => { if (this.receipt.visible && this.lastLines && !this.stamping) { const t = this.receiptT; this.showReceipt(this.lastLines); this.receiptT = t; } };      // (its pictures have come: drawn again)
+    this.receipt.material.visible = !box; if (box) { this.rcAt = { w: P.w * box.s, h: P.h * box.s, box }; this.g.receiptAt && this.g.receiptAt(this.rcAt); } else { this.rcAt = null; this.rtex.needsUpdate = true; }
     // hold it up in front of Ronnie
     const p = this.g.player;
     if (this.receipt.parent !== this.g.scene) { this.g.placeReceipt && this.g.placeReceipt(); }      // (on the end screen it's held on the camera (main.js gameOver): a redraw (the awards stamping on, the online rank, the ranked placings) placed it in world space as the camera's child, out of sight a moment after the end: the receipt that flashed and went)

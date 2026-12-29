@@ -987,7 +987,7 @@ function newGame(id, why) {
   { const ok = PLACE_GAMES[room.placeId]; if (ok && !ok.includes(id)) { console.warn('not a game for ' + room.placeId + ': ' + id); id = ok[0]; } }
   player.sprint = false;      // (a new game starts at a walk: updateTouchUI puts the SPRINT button right)
   if (G.over) { G.over = false; player.menuLock = false; player.noTurn = false; document.body.classList.remove('gameover'); delete document.body.dataset.mt; pauseEl.classList.remove('show-end'); if (player.flatMode) touch.show(true); if (player.wrist) player.wrist.visible = true;
-    const rc = director.receipt; if (rc && rc.parent === camera) { camera.remove(rc); rc.visible = false; } }
+    const rc = director.receipt; if (rc && rc.parent === camera) { camera.remove(rc); rc.visible = false; receiptSync(); } }
   setPaused(false); attackFx.removeAll(); SEL.mode = id; if (warm) { warm = null; warmUI.draw(); } noteGame(id);
   const tag = document.getElementById('ready-tag'); if (tag && PAUSE_MODES[id]) tag.textContent = tag.textContent.replace(/·.*$/, '· ' + PAUSE_MODES[id][1]);
   for (const q of net.players.values()) if (q.avatar && q.avatar.fresh) try { q.avatar.fresh(); } catch (e) { console.warn('fresh', e); }      // (nobody left lying about by the last game: SquadPuppet.fresh)
@@ -1243,7 +1243,7 @@ function resetRonnie() {
 const director = new Director({
   scene, room, physics, player, items, words, G, tommy, cast, onThrow, addBulk, resetRonnie, fx: attackFx, crumbs,
   showBanner: (a, b) => showBanner(a, b),
-  onGameOver: (lines) => gameOver(lines), placeReceipt: () => placeReceipt(),
+  onGameOver: (lines) => gameOver(lines), placeReceipt: () => placeReceipt(), receiptBox: () => receiptBox(), receiptAt: (at) => receiptAt(at),
   // IMPOSTER (multiplayer): the whole game lives in imposter.js
   makeImposter: (n) => new Imposter({ scene, room, player, net, mp, words, renderer, camera, items, tommy, weather, selfBody: () => selfBody, showBanner: (a, b) => showBanner(a, b),
     restart: () => hostNewGame(director.fullMode), leave: () => leaveGame() }, n),
@@ -1348,7 +1348,7 @@ body.flat.mpon #chat-log { display: flex; }
     return { ...n, set: (f) => { player.wristFit = f; }, rect: (f) => ({ left: n.left, top: n.top, right: n.left + w * f, bottom: n.top + h * f }) }; };
   const over = (a, b) => a && b && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
   const inset = (k) => { const d = document.createElement('div'); d.style.cssText = `position:fixed;visibility:hidden;padding-${k}:env(safe-area-inset-${k})`; document.body.appendChild(d); const v = parseFloat(getComputedStyle(d)['padding' + k[0].toUpperCase() + k.slice(1)]) || 0; d.remove(); return v; };
-  let insets = null; const ins = () => insets || (insets = { t: inset('top'), r: inset('right'), l: inset('left'), b: inset('bottom') }); addEventListener('resize', () => { insets = null; });
+  let insets = null; const ins = () => insets || (insets = { t: inset('top'), r: inset('right'), l: inset('left'), b: inset('bottom') }); addEventListener('resize', () => { insets = null; }); G.safe = ins;
   const safeT = () => ins().t, safeR = () => ins().r, safeL = () => ins().l, safeB = () => ins().b;
   // the corner's buttons: icons only on a phone (in a row), words as well on a bigger screen
   const labels = () => { const c = document.body.classList.contains('compact-ui'), mb = document.getElementById('menu-btn'); if (mb) { mb.textContent = c ? '\uE04E' : '\uE04E PAUSE'; mb.setAttribute('aria-label', 'Pause'); }
@@ -1565,7 +1565,7 @@ function gameOver(lines) {
   document.body.dataset.mt = modeTheme(director.fullMode || director.mode); if (window.PlayPoster) document.body.style.setProperty('--hud-ac', window.PlayPoster.info(director.fullMode || director.mode).ac);      // (the buttons wear the mode's look: index.html's MODE THEMES)
   document.getElementById('over-leave').innerHTML = leaveTxt; document.getElementById('end-leave').innerHTML = leaveTxt;
   // multiplayer: the host can start the same game again for everyone, right from here (nobody goes back to the menu)
-  for (const id of ['over-again', 'end-again']) { const el = document.getElementById(id); el.style.display = !net.connected || net.host ? '' : 'none'; el.innerHTML = iconSvg('play') + (net.connected ? ' PLAY AGAIN (EVERYONE)' : ' PLAY AGAIN'); }
+  for (const id of ['over-again', 'end-again']) { const el = document.getElementById(id); el.style.display = !net.connected || net.host ? '' : 'none'; el.innerHTML = iconSvg('play') + (net.connected ? ' <span>PLAY AGAIN <small>(EVERYONE)</small></span>' : ' PLAY AGAIN'); }
   setTimeout(placeReceipt, 30);
   try { sessionStorage.setItem('rs_was_host', net.connected && net.host ? '1' : ''); } catch (e) {}
   const best = (lines || []).find(l => l[1] !== '' && l[1] !== undefined); document.getElementById('end-where').textContent = best ? `${best[0]}: ${best[1]}` : 'Here\'s how you did';
@@ -1576,11 +1576,30 @@ function gameOver(lines) {
 // either way up, a computer); in the headset, a card in front of you
 function placeReceipt() { const rc = director.receipt; if (!rc || !G.over) return;
   if (renderer.xr.isPresenting) { rc.position.set(-0.3, -0.05, -0.8); rc.scale.setScalar(0.62); return; }
-  const d = 0.62, vh = 2 * d * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2), vw = vh * camera.aspect, px = Math.max(200, window.innerHeight);
-  const btn = document.getElementById('over'), bh = (btn && btn.offsetHeight ? btn.offsetHeight : 70) + 28, mb = document.getElementById('menu-btn'), mr = mb && mb.getClientRects().length ? mb.getBoundingClientRect() : null, topGap = Math.max(14, mr ? Math.ceil(mr.bottom) + 8 : 0);      // (the receipt starts below the pause button's row: nothing sits on it)
-  const availH = vh * (1 - (bh + topGap) / px), sc = Math.min(availH / 0.88, (vw * 0.94) / 0.5);
-  rc.scale.setScalar(sc); rc.position.set(0, vh / 2 - (topGap / px) * vh - 0.44 * sc, -d);
-  if (window.RSUI) { const W = window.innerWidth, w = 0.25 * sc / vh * px; window.RSUI.receipt = [W / 2 - w, topGap, W / 2 + w, topGap + 0.88 * sc / vh * px]; } }      // (where it is on the screen: the notifications keep off it)
+  rc.scale.setScalar(0.6); rc.position.set(0, 0, -0.62);      // (on a phone or a computer it isn't drawn in the room at all: it's on the page, receiptAt)
+  const B = receiptBox(), was = director.rcAt; if (!was || !B || B.key !== was.box.key) { if (director.lastLines) { const k = director.receiptT; director.showReceipt(director.lastLines); director.receiptT = k; } } else receiptAt(was); }
+// THE RECEIPT ON THE PAGE (#rs-rcpt, css/ingame.css), sharp whatever the picture behind it is drawn at, over the game with the
+// lights down. receiptBox(): the room there is for it: under the corner's buttons and over #over's on anything upright; a computer
+// or a phone on its side: the wide one, beside them. In the receipt's own units (512 across, 1000 for the wide one), s screen
+// pixels to a unit, k canvas pixels. receiptAt(): put there, at the height it came out
+function receiptBox() {
+  if (!G.over || renderer.xr.isPresenting || !player.flatMode) return null; const W = innerWidth, H = innerHeight, rect = (id) => { const e = document.getElementById(id); if (!e || !e.getClientRects().length) return null; const q = e.getBoundingClientRect(); return q.width > 2 && q.height > 2 ? q : null; };
+  const sf = G.safe ? G.safe() : { t: 0, l: 0 }, ov = rect('over'), side = W > H && H <= 520, sl = sf.l, cor = ['menu-btn', 'chat-btn', 'vc-bar', 'mp-chip'].map(rect).filter(q => q && q.top < H * 0.5), dpr = Math.min(3, devicePixelRatio || 1); let x, y, w, h, s, wide = W > H * 1.05;
+  const bot = side || !ov ? H - 12 - (ov || side ? 0 : 76) : ov.top - 12;
+  if (!wide) { w = Math.min(W - 24, 480); s = w / 512; x = (W - w) / 2; y = Math.max(12, sf.t, ...cor.map(q => q.bottom + 8)); h = bot - y; }
+  else { let x1 = W - 12, x0 = 12 + sl; y = Math.max(12, sf.t); for (const q of cor) if (q.left > W * 0.6) x1 = Math.min(x1, q.left - 10); else y = Math.max(y, q.bottom + 8); if (side && ov) x1 = Math.min(x1, ov.left - 12); h = bot - y; s = Math.min((x1 - x0) / 1000, h / 560, 1.05); w = 1000 * s; x = Math.max(x0, Math.min((W - w) / 2, x1 - w)); }
+  h = Math.max(120, h); const k = Math.min(s * dpr, wide ? 1.7 : 2.1), uh = Math.min(h / s, wide ? 640 : 1300); return { w: wide ? 1000 : 512, h: uh, wide, k, s, x, y, ph: h, key: [Math.round(x), Math.round(y), Math.round(w), Math.round(h), k.toFixed(2)].join() };
+}
+let rcEl = null;
+function receiptAt(at) {
+  if (!at) return; if (!rcEl || !rcEl.isConnected) { rcEl = document.createElement('div'); rcEl.id = 'rs-rcpt'; document.body.appendChild(rcEl); }
+  const c = director.rc, B = at.box, y = B.y + Math.max(0, B.ph - at.h) * 0.4; if (c.parentNode !== rcEl) { rcEl.textContent = ''; rcEl.appendChild(c); c.setAttribute('role', 'img'); } c.setAttribute('aria-label', 'Your receipt: ' + (director.lastLines || []).map(l => (l[1] === '' ? l[0] : l[0] + ' ' + l[1])).join(', '));
+  Object.assign(c.style, { left: B.x + 'px', top: y + 'px', width: at.w + 'px', height: at.h + 'px' });
+  if (window.RSUI) window.RSUI.receipt = [B.x, y, B.x + at.w, y + at.h];      // (where it is on the screen: the notifications keep off it)
+}
+// (up only while the director's receipt is: Search & Destroy's own board has the end to itself first)
+let rcN = 0; function receiptSync() { const now = performance.now(); if (G.over && now - rcN > 300) { rcN = now; placeReceipt(); }      // (the room there is changes: turned round, a room's buttons come up)
+  const on = !!(G.over && director.receipt && director.receipt.visible && director.rcAt && !renderer.xr.isPresenting); if (rcEl && rcEl.classList.contains('on') !== on) rcEl.classList.toggle('on', on); }
 window.addEventListener('resize', () => setTimeout(placeReceipt, 60));
 const leaveGame = () => exitGame(net.connected && net.code ? 'lobby' : 'title');      // (MAIN MENU at the end: the title, or the room's lobby. No reload: exitGame, at the bottom)
 document.getElementById('over-leave').addEventListener('click', leaveGame);
@@ -1968,7 +1987,7 @@ function frame(simDt) {
   { const m = (warm && warm.mode) || director.fullMode || director.mode; if (director.running !== false) noteGame(m); }
   for (const f of (window.RS && window.RS.onFrame) || []) try { f(dt); } catch (e) { console.warn('onFrame', e); }      // (developer mode's test bench)
   const xr = renderer.xr.isPresenting;
-  opening.tick(dt); if (opening.on && director.fives) opening.place(noteObstacles(), [], viewW(), viewH());      // (the words that open a game: js/band.js. 5-A-SIDE and the cars don't come by arbitrateNotes, which finds them their place in the others)
+  if (G.over || rcEl) receiptSync(); opening.tick(dt); if (opening.on && director.fives) opening.place(noteObstacles(), [], viewW(), viewH());      // (the words that open a game: js/band.js. 5-A-SIDE and the cars don't come by arbitrateNotes, which finds them their place in the others)
   if (loadShown && !G.lsFirst) { G.lsFirst = true; const pa = window.__lsPlaceAt; if (pa) try { localStorage.setItem('rs_lsbuild', Math.min(30, (performance.now() - pa) / 1000).toFixed(1)); } catch (e) {} window.LoadArt && window.LoadArt.bar.step(0.9, 0.97, 0.6); }      // (the level's built and drawing: the pint's nearly full; how long the build took, for next time's pint)
   if (loadShown && time > 0.15) hideLoading();
   if (!xr) updateZoom();      // a couple of frames in: the level's there
@@ -3050,7 +3069,7 @@ function noteRects() {
   for (const c of Character.ALL) if (c.bubble && c.bubble.visible) sprite('speech ' + c.id, c.bubble, c.bubble.scale.x * BOX_FW, c.bubble.scale.y * BOX_FH);
   if (player.wrist && player.wrist.visible && player.flatMode && visibleUp(player.wrist)) { const r = wristBox(); if (r) out.push({ k: 'eat meter', ...r }); }
   for (const sg of SIGNS) sprite('sign', sg, sg.scale.x, sg.scale.y);
-  if (G.over && director.receipt && director.receipt.visible && !renderer.xr.isPresenting) { out.length = 0; mesh('receipt', director.receipt); }      // (it's drawn over everything in the world: a banner or bubble left behind it can't be seen)
+  if (G.over && director.receipt && director.receipt.visible && !renderer.xr.isPresenting) { out.length = 0; const q = window.RSUI && window.RSUI.receipt; if (q && director.rcAt) out.push({ k: 'receipt', x0: q[0], y0: q[1], x1: q[2], y1: q[3] }); else mesh('receipt', director.receipt); }      // (it's drawn over everything in the world: a banner or bubble left behind it can't be seen)
   for (const id of ['tl-hud', 'nextAttack', 'hint', 'imp-alert', 'ph-top', 'ph-pop', 'pu', 'pu-hud', 'warm-bar', 'boss-hud', 'rp-jobpop', 'rp-note']) { const e = document.getElementById(id); if (!e || !e.getClientRects().length) continue; const c = getComputedStyle(e); if (c.visibility === 'hidden' || +c.opacity < 0.2) continue; const r = e.getBoundingClientRect(); if (r.width > 2 && r.height > 2) out.push({ k: '#' + id, x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }); }
   return out.filter(r => r.x1 > 0 && r.x0 < W && r.y1 > 0 && r.y0 < H);
 }
