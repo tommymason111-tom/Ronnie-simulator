@@ -2969,8 +2969,8 @@ NOTE_DOM.push('rs-notes'); if (window.RSUI && window.RSUI.avoid) window.RSUI.avo
 // 2.31.262 (the owner's call): the HUD's drawn over them)
 const WORD_AVOID = [...new Set([...NOTE_DOM, ...CARD_AVOID, 'stick'])];
 // the page's boxes that a card or banner must not sit on (the corner's buttons, the touch buttons, the panels and pills, the eat meter)
-function noteObstacles() { const obs = [];
-  for (const id of [...CARD_AVOID, ...NOTE_DOM]) { const e = document.getElementById(id); if (!e || !e.getClientRects().length) continue; const c = getComputedStyle(e); if (c.visibility === 'hidden' || +c.opacity < 0.2) continue; const q = e.getBoundingClientRect(); if (q.width > 2 && q.height > 2) obs.push({ x0: q.left, y0: q.top, x1: q.right, y1: q.bottom }); }
+function noteObstacles(words) { const obs = [];      // (words: for the big words, which Search & Destroy's kill plate and small message make room for, under them: sndui.js laneTick)
+  for (const id of [...CARD_AVOID, ...NOTE_DOM]) { if (words && (id === 'sd-kill' || id === 'sd-pop')) continue; const e = document.getElementById(id); if (!e || !e.getClientRects().length) continue; const c = getComputedStyle(e); if (c.visibility === 'hidden' || +c.opacity < 0.2) continue; const q = e.getBoundingClientRect(); if (q.width > 2 && q.height > 2) obs.push({ x0: q.left, y0: q.top, x1: q.right, y1: q.bottom }); }
   for (const e of document.querySelectorAll('#dn .dn-title.on, #dn .dn-ready.on, #dn .dn-res.on')) { const q = e.getBoundingClientRect(); if (q.width > 2 && q.height > 2) obs.push({ x0: q.left, y0: q.top, x1: q.right, y1: q.bottom }); }
   if (player.wrist && player.wrist.visible) { const q = wristBox(); if (q) obs.push(q); }
   if (director.snd && opening.on && opening.mid) for (const e of document.querySelectorAll('#sd-ui button:not([hidden]), #sd-foot.on, #sd-hp.on')) { const q = e.getBoundingClientRect(); if (q.width > 2) obs.push({ x0: q.left, y0: q.top, x1: q.right, y1: q.bottom }); }      // (YOU'RE OUT and ROUND WON, in the middle: clear of its buttons too)
@@ -3028,7 +3028,7 @@ function arbitrateNotes(dt = 1 / 60) {
   // (or a bubble comes along while it's up), the bubble waits, its time stopped with it, until the band's shut: the two are
   // never on each other (the owner, 2026-12-29: "so you can't read either")
   let banR = null; if (opening.on && document.querySelector('#dn .dn-title')?.classList.contains('on')) opening.cut();      // (Date Night's film title says it already)
-  if (opening.on) { const obs = noteObstacles(); if (cardR) obs.push(cardR);      // (someone else's little card, top left)
+  if (opening.on) { const obs = noteObstacles(true); if (cardR) obs.push(cardR);      // (someone else's little card, top left)
     opening.place(obs, talk.filter(s => s.userData.seeK > 0.02).map(bubbleBox).filter(Boolean), viewW(), viewH()); banR = opening.box(); if (banR) placed.push(banR); }
   opening.hold = false;      // (it waits to open until a bubble that has to go has gone)
   for (const s of talk) { const u = s.userData, on = !!banR && noteHit(bubbleBox(s) || NOWHERE, banR, opening.shown ? 12 : 3); if (!on && !u.hushK) continue;
