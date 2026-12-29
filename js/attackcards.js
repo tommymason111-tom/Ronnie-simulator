@@ -152,7 +152,7 @@ export class AttackCards {
   // the page's own layer: over the game's picture, under every button (it goes in just before them)
   page() { let el = this.el; if (!el) { el = this.el = document.createElement('div'); el.id = 'atk-card'; el.setAttribute('aria-hidden', 'true'); const s = document.createElement('style'); s.textContent = '#atk-card{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0;contain:strict;display:none}#atk-card div,#atk-card canvas,#atk-card svg{position:absolute;left:0;top:0;transform-origin:0 0}#atk-card canvas{max-width:none}'; document.head.appendChild(s);
       const t = document.getElementById('touch'); if (t && t.parentNode) t.parentNode.insertBefore(el, t); else document.body.appendChild(el); }
-    el.style.display = 'block'; return el; }
+    el.style.display = 'block'; el.style.opacity = this.cur ? '' : '.001'; return el; }      // (only the next one waiting in it: there, so it's all on the graphics chip by the time it's wanted, but not to be seen)
   // up it comes. -> false: it isn't ready yet (or never will be: bad(key))
   show(key) { const n = this.next; this.bad = false; if (this.cur) this.off(); this.want = key; if (!n || n.key !== key) this.warm(key); return this.go(); }
   go() { const n = this.next, k = this.want; if (!k || !n || n.key !== k || !n.stage) return false; this.want = null; this.next = null; const s = this.cur = n.stage; this.fix = null; this.page(); if (!s.root.parentNode) { s.build(); this.el.appendChild(s.root); } s.root.style.opacity = ''; this.lay(s); s.start(this.hand); this.seen = now(); this.watch(); return true; }
@@ -160,7 +160,7 @@ export class AttackCards {
   at(t, out) { const s = this.cur; if (!s) return; this.seen = now(); if (this.held) { this.held = false; s.hold(false); } if (out >= 0) s.leave(this.hand); s.at(t, out, this.hand); }
   // (the game's stopped, paused or in another tab: so does the card)
   watch() { clearTimeout(this.tm); const s = this.cur; if (!s || this.hand) return; this.tm = setTimeout(() => { if (this.cur !== s) return; if (!this.held && now() - this.seen > 260) { this.held = true; s.hold(true); } this.watch(); }, 200); }
-  off() { this.want = null; const s = this.cur; this.cur = null; clearTimeout(this.tm); this.held = false; if (s) s.gone(); if (this.el && !this.next) this.el.style.display = 'none'; }
+  off() { this.want = null; const s = this.cur; this.cur = null; clearTimeout(this.tm); this.held = false; if (s) s.gone(); if (this.el) { if (this.next) this.page(); else this.el.style.display = 'none'; } }
   letGo() { this.off(); this.drop(); this.got.clear(); if (this.el) this.el.style.display = 'none'; }
   // ---- where it goes. main.js finds it a clear place (fix: how much smaller, and how far up); this puts it there
   lay(s, fix = this.fix) { const h = this.home(), k = this.size() * (fix ? fix.f : 1); s.root.style.transform = `translate(${h.x.toFixed(1)}px,${(h.y - (fix ? fix.up : 0)).toFixed(1)}px) scale(${k.toFixed(4)})`; }
