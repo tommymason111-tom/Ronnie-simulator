@@ -321,7 +321,7 @@ async function gamePart(C, b) {
     await sleep(1500);
     await ev(G, () => { RS.director.stats.bulk = 180; }); await ev(H, () => { RS.director.stats.bulk = 140; RS.director.timeLeft = 0.1; });
     const FS = () => host.rooms.get('__friends__').state.storage;
-    let got = null; for (let i = 0; i < 60 && !got; i++) { await sleep(1000); const a = await FS().get('s:' + acc[0]), g = await FS().get('s:' + acc[1]); if (a && g) got = [a.m, g.m]; }
+    let got = null; for (let i = 0; i < 240 && !got; i++) { await sleep(1000); /* (two whole games on a slow machine: its host was only just over at 60 s) */ const a = await FS().get('s:' + acc[0]), g = await FS().get('s:' + acc[1]); if (a && g) { got = [a.m, g.m]; console.log(`  game: saved ${i + 1} s after its time was up`); } }
     C.ok(got && got[0].eatoff && got[0].eatoff.g === 1 && !got[0].eatoff.w && got[1].eatoff && got[1].eatoff.g === 1 && got[1].eatoff.w === 1 && got[1].eatoff.b === 180, `the ranked eat-off's stats: ${JSON.stringify(got)}; ${JSON.stringify({ kept: [await FS().get('s:' + acc[0]), await FS().get('s:' + acc[1])].map(x => x && x.m), pages: await Promise.all([H, G].map(q => ev(q, () => ({ m: RS.director.mode, run: RS.director.running, left: RS.director.timeLeft, over: document.body.classList.contains('gameover'), bulk: RS.director.stats.bulk, st: ronnieMP.net && ronnieMP.net.status, host: ronnieMP.net && ronnieMP.net.isHost, fc: ronnieMP.net && [...ronnieMP.net.players.values()].map(p => [p.id, p.fc]) })).catch(e => String(e).slice(0, 80)))) })}`);
     const bd = (await frH({ a: 'board', k: who[0][0], b: 'eo_w' })).j;
     C.ok(bd && bd.top && bd.top[0] && bd.top[0].u === 'Guest_Gus' && bd.me === null, `the eat-off wins board after a real game: ${JSON.stringify(bd)}`);
