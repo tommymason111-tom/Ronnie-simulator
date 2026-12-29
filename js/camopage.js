@@ -102,7 +102,7 @@ function still(on) {
   if (!c) { c = document.createElement('canvas'); c.className = 'gc-still'; box.before(c); } const [w, h] = PIC.CELL, k = (H / 2 / (far3(z, W / H) * TAN)) * half * 2 / w; c.width = Math.round(w * k * DPR()); c.height = Math.round(h * k * DPR()); c.style.cssText = `left:${W / 2 - w * k / 2}px;top:${H / 2 - h * k / 2 - z[1] * 0.04 * (H / 2 / (far3(z, W / H) * TAN))}px;width:${w * k}px;height:${h * k}px`; PIC.gunPic(c.getContext('2d'), id, gun, c.width, c.height);
 }
 // how far back the camera stands from a gun this big (x, y, z, m) in a window this shape (across / down)
-const FOV = 24, TAN = Math.tan(FOV * Math.PI / 360), far3 = (z, a) => { const L = z[2] * 0.5; return Math.max(L * 1.13 / (TAN * a), z[1] * 0.5 * 1.3 / TAN) + L * 0.42; };
+const FOV = 24, TAN = Math.tan(FOV * Math.PI / 360), far3 = (z, a) => { const L = z[2] * 0.5; return Math.max(L / (TAN * a), z[1] * 0.5 * 1.3 / TAN) + L * 0.42; };      // (as it turns its near end comes to 93% of the way across, no further)
 // ---------------------------------------------------------------- open, and shut: nobody has to say it's been left
 let raf = 0, gone = 0, tries = 0, again = 0;
 const here = () => !!root && root.isConnected && root.offsetWidth > 0;
