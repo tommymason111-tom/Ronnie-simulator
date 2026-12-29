@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """THE LOBBY'S PICTURES OF PEOPLE, step 2: python3 tools/home/pack.py <film folder> <who,who|all>
-Takes what tools/home/film.mjs filmed and makes assets/home/s_ and t_<who>.webp. Only what's in the folder is remade: s_ needs
-the standing picture, t_ all four emotes."""
+Takes what tools/home/film.mjs filmed and makes assets/home/s_, b_ and t_<who>.webp. Only what's in the folder is remade: s_ needs
+the standing picture, b_ the head and shoulders, t_ all four emotes."""
 import json, os, sys
 import numpy as np
 from PIL import Image
@@ -27,6 +27,7 @@ WHEN = {'turkey': .3, 'knee': .3, 'acl': .3, 'fridge': .54, 'stutter': .39, 'one
 D = sys.argv[1]; WHO = list(EM) if sys.argv[2] == 'all' else sys.argv[2].split(',')
 def save(im, k, q, aq=88): im.save(O + k + '.webp', 'WEBP', quality=q, method=5, alpha_quality=aq); print(k, im.size, os.path.getsize(O + k + '.webp') // 1024, 'KB')
 def stand(w): save(Image.open(f'{D}/{w}_00.png').convert('RGBA'), 's_' + w, 86)
+def bust(w): save(Image.open(f'{D}/{w}_bust.png').convert('RGBA'), 'b_' + w, 84)
 def frames(w, e): j = json.load(open(f'{D}/e_{w}_{e}.json')); return j, [Image.open(f'{D}/e_{w}_{e}_{k:02d}.png').convert('RGBA') for k in range(j['n'])]
 def box(f):      # leaves out thin bits (a rod, a flagpole), so the person fills the button
     a = np.asarray(f.getchannel('A')) > 40; r = np.where(a.sum(1) > f.width * .05)[0]; a = a[r[0]:r[-1] + 1]; c = np.where(a.sum(0) > f.height * .012)[0]
@@ -40,4 +41,5 @@ def buttons(w):
     save(S, 't_' + w, 78)
 for w in WHO:
     if os.path.exists(f'{D}/{w}_00.png'): stand(w)
+    if os.path.exists(f'{D}/{w}_bust.png'): bust(w)
     if all(os.path.exists(f'{D}/e_{w}_{e}.json') for e in EM[w].split(',')): buttons(w)

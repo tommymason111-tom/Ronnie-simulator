@@ -85,11 +85,12 @@
   const hometop = () => { const px = S.low ? 27 : S.wide ? 56 : Math.max(46, Math.min(63, 58 + (S.h - 749) * 0.055, short() ? (S.w - 168) / 4.32 : 99)); return { px, lh: px * 1.62, top: S.low ? 8 : (S.wide ? 16 : 60) + S.st, fl: S.wide ? (S.low ? 64 : DECK) + 32 + S.sb : NAV() + DECK + 28 }; };
   // (the top of the row along the bottom: the game and PLAY)
   const decktop = () => S.h - S.sb - (S.low ? 9 + 64 : (S.wide ? 12 : 82) + DECK);
-  // the locker's: the tray of faces, where the floor is, and pixels to a metre (the pictures of people are 2.06 m tall, and start 4.5 cm under the floor)
-  // (wide: the faces go down the left side, three across, and the person has the rest of the room. cx: the middle of the stand)
-  // (COLS: faces across, three rows of them on a phone and five down the side of anything wider, however many there are)
-  const COLS = () => (S.wide ? Math.max(3, Math.ceil(SQ.length / 5)) : Math.max(5, Math.ceil(SQ.length / 3)));
-  const FLR = 46, geo = () => { const one = S.wide, t = one ? Math.min(108, (S.h - (S.low ? 98 : 124) - S.st - S.sb) / 5) : Math.max(50, Math.min(68, (S.h - 430) / 5)), tw = one ? t * 1.1 * COLS() + 42 + S.ins[3] : 0, tray = t * Math.ceil(SQ.length / COLS()) + 14, foot = (one ? (S.low ? 8 : 26) : tray + 76) + S.sb, sh = S.h - foot; return { t, tray, foot, sh, tw, cx: tw + (S.w - tw) * (S.low ? 0.4 : 0.5), p: Math.min(one ? 290 : 232, (sh - FLR - (S.low ? 14 : 62)) / 1.93) }; };
+  // THE LOCKER'S (the owner's pick of 29 December 2026), up from the bottom: PLAY AS; ONE line, of the squad or of the emotes, always as tall; the four buttons; the name; and the person stood in all
+  // that's left, in the middle, whoever's before and after them faded at the sides. Wide: PLAY AS is at the end of the buttons. A phone on its side: the name's on the left and the buttons are on the right.
+  // All from the bottom of the page: ln, bt, nm the line, the buttons and the name (and how tall: lh, bh), feet where they're stood; sh: the floor they're on (the pictures of people are 2.06 m tall, and
+  // start 4.5 cm under it). p: pixels to a metre
+  const FLR = 46, geo = () => { const low = S.low, sm = S.h < 790, b = (low ? 9 : 12) + S.sb, lh = low ? 60 : sm ? 78 : 88, bh = low ? 54 : sm ? 52 : 60, ln = S.wide ? b : b + 61, bt = ln + lh + (sm ? 8 : 10), nm = bt + bh + 5, feet = low ? ln + lh + 26 : nm + (sm ? 52 : 56), sh = S.h - feet + FLR;
+    return { b, ln, lh, bt, bh, nm, feet, sh, cx: S.w / 2, p: Math.min(S.wide ? 290 : 238, (S.h - feet - (low ? 12 : 62 + S.st)) / 1.93) }; };
 
   // ---------------------------------------------------------------- bits of page
   // the game's own logo: letters stacked on brass, with a bite out of the O. px: how tall RONNIE's letters are
@@ -158,12 +159,15 @@
       return wall('GAMES', `<div class="chips sl">${[['all', 'ALL'], ...(C.room() ? [] : [['solo', 'ON YOUR OWN'], ['mates', 'WITH MATES']]), ...C.places().map(q => [q.id, q.name])].map(([k, t]) => `<button type="button" class="cp ${S.flt === k ? 'on' : ''}" aria-pressed="${S.flt === k}" data-a="flt:${k}">${t}</button>`).join('')}</div><div class="sc">${guest ? '<p class="note">The host picks the game. Have a look at what there is.</p>' : ''}<div class="g2">${L.map((m, i) => { const lk = lockedGame(m.id), on = m.id === cur; return `<button type="button" class="tl gt ${i === 0 && L.length % 2 && !lk ? 'big' : ''} ${on ? 'on' : ''} ${lk ? 'lk' : ''}" data-a="mode:${m.id}" ${lk ? 'disabled' : ''} aria-label="${gmName(m.id)}, ${C.pcount(m.id, C.room() || !!m.mp)}${on ? '. Picked' : lk ? '. Locked' : ''}"><img src="${u('m_' + m.id)}" alt="" decoding="sync"><i class="bd">${C.pcount(m.id, C.room() || !!m.mp)}</i>${lk ? '<i class="tg">LOCKED</i>' : ''}<b>${gmName(m.id)}</b></button>`; }).join('')}</div></div>`, rb('book', 'how', 'How to play'));
     },
     squad() {
-      const s = SO[S.who], { t, tray, foot, sh, p, tw, cx } = geo(), h = 2.06 * p, w = h * 470 / 900, bw = Math.max(440, sh * 0.8), is = C.char() === s.id;
-      const btn = `<button type="button" class="go" data-a="pal:${s.id}" ${is ? 'disabled' : ''}>${is ? 'YOU ARE ' + s.n : 'PLAY AS ' + s.n}</button>`, sqb = `<button type="button" class="ol" data-a="emo">${ic('people')}SQUAD</button>`;
-      return `<div class="pg lock">${S.w > 460 ? `<div class="rm" style="--cx:${cx}px;--cy:${sh * 0.6}px"></div>` : `<img class="bg" src="${u('stage')}" alt="" style="left:${cx - bw / 2}px;bottom:${foot - 8}px;width:${bw}px;height:${bw * 620 / 440}px">`}${hd('THE LOCKER')}
-      <div class="nmb" style="bottom:${foot + (S.wide ? 74 : 63)}px"><h2>${s.n}</h2><p>${s.t}</p></div>${S.wide ? `<div class="pal${S.emo ? ' two emb' : ''}" style="bottom:${foot + 14}px">${S.emo ? sqb : ''}${btn}</div>` : ''}<div class="bs">${cap(rb('speaker', 'speak', 'Hear ' + s.n), 'HEAR')}${cap(rb(S.emo ? 'people' : 'hudEmote', 'emo', S.emo ? 'Back to the characters' : 'Emotes'), S.emo ? 'SQUAD' : 'EMOTES')}${cap(rb('gun', 'go:camo', 'Gun camos', badge(fresh(1))), 'CAMOS')}${cap(`<button type="button" class="rb" data-a="go:cars" aria-label="Rocket League cars"><span class="ico" aria-hidden="true">${window.Icons.svg('car')}</span></button>`, 'CARS')}</div>
-      <img class="pod" src="${u('podium')}" alt="" style="left:${cx - 130}px;top:${sh - FLR - 20}px"><div class="spin" data-spin="${s.id}" tabindex="0" role="img" aria-label="${s.n} in 3D. Drag, or press left and right, to turn them round. Tap to hear them" style="left:${cx - w / 2}px;top:${sh - FLR - h + 0.045 * p}px;width:${w}px;height:${h}px"><img alt="" src="${u('s_' + s.id)}" draggable="false"></div>${S.spun ? '' : `<div class="hint" style="bottom:${foot + (S.wide ? 14 : 66)}px;${S.wide ? `left:${tw + 16}px` : ''}">Drag to turn. Tap to hear them.</div>`}
-      <div class="tray" style="${S.wide ? `width:${tw}px` : `height:${foot}px`}">${S.emo ? `<div class="mv" style="height:${S.wide ? Math.min(460, t * 5 + 28) : tray}px">${moves(s, 'act')}</div>` : `<div class="heads" style="grid-auto-rows:${t}px;grid-template-columns:repeat(${COLS()},1fr)">${heads('who', S.who)}</div>`}${S.wide ? '' : S.emo ? `<div class="two emb">${sqb}${btn}</div>` : btn}</div></div>`;
+      const s = SO[S.who], { b, ln, lh, bt, bh, nm, feet, sh, p, cx } = geo(), is = C.char() === s.id, at = SQ.indexOf(s), y = S.h - feet, h = 2.06 * p, w = h * 470 / 900, bk = (i, a, t, l, x = '') => `<button type="button" class="${a === 'emo' && S.emo ? 'on' : ''}" data-a="${a}" ${a === 'emo' ? `aria-pressed="${S.emo}"` : ''} aria-label="${l}">${i}<b>${t}</b>${x}</button>`;
+      // (the ones either side: their pictures, further back and in the dark. A wide screen has room for two each way)
+      const side = (d) => { const q = SQ[(at + d + SQ.length) % SQ.length], n = Math.abs(d), k = n > 1 ? 0.62 : 0.76, H = h * k, W = H * 470 / 900, x = S.low ? cx + d * p * 0.88 : S.wide ? cx + Math.sign(d) * (n > 1 ? 1.62 : 1) * Math.min(S.w * 0.24, p * 1.35) : d < 0 ? 15 : S.w - 15; return `<button type="button" class="nb n${n} ${d < 0 ? 'l' : 'r'}" data-a="who:${q.id}" aria-label="${q.n}" style="left:${(x - W / 2).toFixed(1)}px;top:${(y - 16 * n - H + 0.045 * p * k).toFixed(1)}px;width:${W.toFixed(1)}px;height:${H.toFixed(1)}px"><img src="${u('s_' + q.id)}" alt="" draggable="false"></button>`; };
+      return `<div class="pg wall lock"><div class="rm" style="--cx:${cx}px;--cy:${Math.round(y - h * 0.52)}px"></div>${hd('THE LOCKER')}${(S.wide && !S.low ? [-2, 2, -1, 1] : [-1, 1]).map(side).join('')}
+      <img class="pod" src="${u('podium')}" alt="" style="left:${cx - 135}px;top:${y - 21}px"><div class="spin" data-spin="${s.id}" tabindex="0" role="img" aria-label="${s.n}, ${s.t}, in 3D. Drag, or press left and right, to turn them round. Tap to hear them" style="left:${cx - w / 2}px;top:${y - h + 0.045 * p}px;width:${w}px;height:${h}px"><img alt="" src="${u('s_' + s.id)}" draggable="false"></div>
+      <div class="nmb" style="${S.low ? '' : `bottom:${nm}px`}"><h2>${s.n}</h2>${S.low ? `<p>${s.t}</p>` : ''}</div>${S.spun ? '' : '<div class="hint">Drag to turn. Tap to hear them.</div>'}
+      <div class="bs" style="height:${S.low ? bh * 2 + 7 : bh}px;${S.low ? '' : `bottom:${bt}px`}">${bk(ic('speaker'), 'speak', 'HEAR', 'Hear ' + s.n)}${bk(ic('hudEmote'), 'emo', 'EMOTES', 'Emotes')}${bk(ic('gun'), 'go:camo', 'CAMOS', 'Guns and their camos', badge(fresh(1)))}${bk(`<span class="ico" aria-hidden="true">${window.Icons.svg('car')}</span>`, 'go:cars', 'CARS', 'Rocket League cars')}</div>
+      <div class="ln" style="bottom:${ln}px;height:${lh}px">${S.emo ? `<div class="mv"><button type="button" class="bk" data-a="emo" aria-label="Back to the squad">${ic('back')}</button>${moves(s, 'act')}</div>` : `<div class="heads">${heads('who', S.who)}</div>`}</div>
+      <div class="pal" style="${S.low ? '' : `bottom:${S.wide ? bt : b}px;height:${S.wide ? bh : 52}px`}"><button type="button" class="go" data-a="pal:${s.id}" ${is ? 'disabled' : ''}>${is ? "YOU'RE " + s.n : 'PLAY AS ' + s.n}</button></div></div>`;
     },
     room() {
       const P = all(), st = statusText(), ph = `<div class="card pubs"><img src="${u('set_bar')}" alt=""><div class="fcz">${P.slice(0, 5).map(p => porOf(p)).join('')}</div></div>`;
@@ -177,7 +181,7 @@
         <div class="cin"><label for="lob-say" class="vh">Say something to the lobby</label><input type="text" id="lob-say" maxlength="90" autocomplete="off" enterkeyhint="send" placeholder="Say something" value="${esc(S.draft)}"><button type="button" class="cp on" data-a="send">SEND</button></div>
         <div class="chips qk">${QUICK.map(c => `<button type="button" class="cp" data-a="chat:${c}">${c}</button>`).join('')}</div></div>`, `${friendsBtn()}<button type="button" class="cp" data-a="ov:invite">${ic('plus')}INVITE</button>`);
     },
-    camo: () => `<div class="pg wall p-camo">${hd('GUN CAMOS')}<div id="lob-camo"></div></div>`,      // (js/camopage.js)
+    camo: () => `<div class="pg wall p-camo">${hd('GUN LOCKER')}<div id="lob-camo"></div></div>`,      // (js/camopage.js)
     cars: () => `<div class="pg wall p-cars">${hd('ROCKET LEAGUE')}<div id="lob-cars"></div></div>`,      // (js/salad/locker.js)
     scores() {
       const T = [['trophies', `${ic('trophy')}TROPHIES${fresh(0) ? `<i class="bdg">${fresh(0)}</i>` : ''}`], ['eatoff', 'EAT-OFF'], ['sweep', 'SWEEP'], ['runpub1', 'QUIET NIGHT'], ['runpub', 'FRIDAY NIGHT'], ['runpub3', 'CUP FINAL'], ['ranked', 'RANKED'], ['salad', 'ROCKET LEAGUE'], ['fives', '5-A-SIDE']];
@@ -224,7 +228,7 @@
   // ---------------------------------------------------------------- the pop-ups
   const pop = (cls, label, body) => `<div class="ov" data-a="close"><div class="card gm ${cls}" role="dialog" aria-modal="true" aria-label="${label}" data-a="none">${body}</div></div>`, gh = (t, x = '') => `<div class="gh2"><h2>${t}</h2>${x}${rb('cross', 'close', 'Close')}</div>`;
   // (a whole page over the one you were on, with its own back button and its own big buttons along the bottom)
-  const sheet = (cls, title, body, foot, x = '', back = 'close') => `<div class="ov full"><div class="pg wall p-${cls}" role="dialog" aria-modal="true" aria-label="${title}" data-a="none"><div class="hd">${rb('back', back, 'Back')}<h1>${title}</h1><span class="sp"></span>${x}</div>${body}<div class="foot">${foot}</div></div></div>`, FULL = /^(lobby|opts)$/;
+  const sheet = (cls, title, body, foot, x = '', back = 'close') => `<div class="ov full"><div class="pg wall p-${cls}" role="dialog" aria-modal="true" aria-label="${title}" data-a="none"><div class="hd">${rb('back', back, 'Back')}<h1>${title}</h1><span class="sp"></span>${x}</div>${body}<div class="foot">${foot}</div></div></div>`, FULL = /^(lobby|opts|chr)$/;
   const lastOn = (t, now) => { const m = Math.max(0, (now - t) / 60000), d = Math.round(m / 1440); return !t ? 'Not on just now' : 'Last on ' + (m < 2 ? 'just now' : m < 60 ? Math.round(m) + ' min ago' : m < 1440 ? (Math.round(m / 60) === 1 ? 'an hour ago' : Math.round(m / 60) + ' hours ago') : d === 1 ? 'yesterday' : d < 60 ? d + ' days ago' : 'a while ago'); };
   const hl = (t, r = '') => `<div class="hl"><span>${t}</span>${r ? `<span>${r}</span>` : ''}</div>`;
   const OV = {
@@ -238,12 +242,12 @@
       ${bots ? `${hl('How good are the bots?')}${seg('bots', C.BOT_LV.map(b => [b[0], b[2]]), mp.RO.roomOpts.botDiff)}` : ''}</div></div>
       ${guest ? '<p class="note mdf">The host picks the game.</p>' : '<div class="mdf"><button type="button" class="go" data-a="select">SELECT</button></div>'}`);
     },
-    // who you are in the lobby: any of the squad. Coming in from a link or a friend, JOIN ROOM is here too
+    // YOUR CHARACTER (the owner's pick of 29 December 2026): who you are in the lobby, big, and everybody's face under them. Coming in from a link or a friend, JOIN ROOM is here too
     chr() {
-      const s = SO[C.char()], j = C.screen() === 'mpchar' ? mp.pendingJoin || '' : null;
-      return pop('chr', 'Your character', `${gh(j ? 'WHO ARE YOU TODAY?' : 'YOUR CHARACTER')}
-      <div class="pvw"><img class="stg" src="${u('stage')}" alt=""><img class="bod d3" src="${u('s_' + s.id)}" alt="${s.n}"><div><h2>${s.n}</h2><p>${s.t}</p></div></div>
-      <div class="in2"><div class="heads" style="grid-template-columns:repeat(${S.low ? 8 : SQ.length % 4 ? Math.max(5, Math.ceil(SQ.length / 3)) : 4},1fr)">${heads('chr', s.id)}</div><p class="note">${inRoom() || j ? "In the game you're who you pick here." : "With mates you're who you pick here. On your own you're always Ronnie."}</p>${j !== null ? `<button type="button" class="go" data-a="joinroom">${j ? 'JOIN ROOM ' + esc(j) : 'CARRY ON'}</button>` : '<button type="button" class="go" data-a="close">DONE</button>'}</div>`);
+      const s = SO[C.char()], j = C.screen() === 'mpchar' ? mp.pendingJoin || '' : null, t = S.low ? 74 : S.wide ? Math.min(98, (S.h - 230) / 4) : Math.max(52, Math.min(80, (S.h - 420) / 4.6));
+      return sheet('chr', j ? 'WHO ARE YOU TODAY?' : 'YOUR CHARACTER', `<div class="chp"><div class="bst" style="--c:${s.c}"><img src="${u('b_' + s.id)}" alt="${s.n}"><div><h2>${s.n}</h2><p>${s.t}</p></div></div>
+      <div class="drw"><i class="grab"></i><div class="heads" style="grid-template-columns:repeat(${S.low ? 8 : 4},1fr);grid-auto-rows:${t.toFixed(1)}px">${heads('chr', s.id)}</div><p class="note">${inRoom() || j ? "In the game you're who you pick here." : "With mates you're who you pick here. On your own you're always Ronnie."}</p></div></div>`,
+      j !== null ? `<button type="button" class="go" data-a="joinroom">${j ? 'JOIN ROOM ' + esc(j) : 'CARRY ON'}</button>` : '<button type="button" class="go" data-a="close">DONE</button>');
     },
     invite() {
       const n = mp.net, code = n && n.connected && n.code, f = F(), on = code && f && f.state.avail === true ? f.state.friends.filter(x => x.on) : [], st = statusText();
@@ -293,12 +297,14 @@
   }
   function draw(anim, all) {
     if (!S.on) return; const part = !anim && !all && /^(home|squad)$/.test(S.pg) && pgs._pg === S.pg; turn++; $$(':scope > :not(#lob-pg, #lob-ov, .toast, .town)', lob).forEach(e => e.remove());
-    const sc = $('.sc', pgs), st = !anim && sc ? sc.scrollTop : 0, cs = $('.chips.sl', pgs), cl = !anim && cs ? cs.scrollLeft : 0;
-    if (S.pg === 'room') S.chatN = C.roomChat.filter(c => !c.sys).length;
+    const sc = $('.sc', pgs), hl0 = $('.ln .heads', pgs), st = !anim && sc ? sc.scrollTop : 0, cs = $('.chips.sl', pgs), cl = !anim && cs ? cs.scrollLeft : 0;
+    if (hl0) S.lx = hl0.scrollLeft; if (S.pg === 'room') S.chatN = C.roomChat.filter(c => !c.sys).length;
     keep(() => { if (part) patch(); else { cv.remove(); pgs.innerHTML = whole(X[S.pg]()); mark($('.pg', pgs)); pgs._pg = S.pg; } });
     const pg = $('.pg', pgs); if (anim && !calm) pg.classList.add(S.iris ? 'iris' : 'in'); S.iris = S.nw = false; drawOv();
     { const a = st && $('.sc', pgs), b = cl && $('.chips.sl', pgs); if (a) a.scrollTop = st; if (b) b.scrollLeft = cl; }      // (a page that brings its own in after this, the guns', has none yet: turning the phone round with a gun open left it empty)
     const ch = $('#lob-chat'); if (ch) ch.scrollTop = ch.scrollHeight;
+    // (the squad's line, where you'd got to along it, and whoever's picked brought into the middle if they were out of sight)
+    { const l = $('.ln .heads', pgs), b = l && $('.on', l); if (b) { const to = b.offsetLeft - (l.clientWidth - b.offsetWidth) / 2; if (!hl0 && !part) l.scrollLeft = to; else { l.scrollLeft = S.lx || 0; if (b.offsetLeft < l.scrollLeft + 6 || b.offsetLeft + b.offsetWidth > l.scrollLeft + l.clientWidth - 6) l.scrollTo({ left: to, behavior: calm ? 'auto' : 'smooth' }); } } }
     { const e = S.pg === 'camo' ? $('#lob-camo') : S.pg === 'scores' && S.tab === 'trophies' ? $('#lob-lb') : null; if (e) { const sorry = () => { e.innerHTML = `<div class="sla msg">Couldn't get that. Check your internet.</div>`; }, show = (M) => M.show(e, { ic, face, people: SO, wide: S.wide, z: S.z, stage: lend3 }).catch(sorry), M = MOD[S.pg === 'camo' ? 'camo' : 'trophies']; if (M) show(M); else (S.pg === 'camo' ? camoMod() : trophyMod()).then(show, sorry); } }      // (here already: up with the page, in its first picture)
     if (S.pg === 'cars') { const e = $('#lob-cars'), up = (M) => M.show(e, { who: S.who, wide: S.wide, low: S.low, z: S.z, stage: lend3, chip: chip3 }); if (MOD.cars) up(MOD.cars); else carsMod().then(up).catch(() => { e.innerHTML = `<div class="sla msg">Couldn't get that. Check your internet.</div>`; }); }
     if (S.pg !== 'home') untown(); if (S.pg === 'home') { sync(!part); roll(); } else { hushAll(); spots = null; seatToast(); stage3(); } if (S.pg === 'scores') getBoard(S.tab); if (S.pg === 'pro') getStats();
@@ -528,7 +534,7 @@
       T3 = M.makeStage(cv, { pic: (ch) => u('s_' + ch), word: (id, w) => { const t = String(w || '').replace(/\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator}|\u200D|\uFE0F|\u20E3|\*/gu, '').replace(/\s+/g, ' ').trim(); if (!t) return; if (id === 'lock') say(t); else speak(id, t); }, lost: () => { losses++; drop3(); setTimeout(() => stage3(), 700); } });      // (a phone away from the browser can take the graphics away: made again)
       T3.onReady(up3); T3.onFrame(() => follow3()); if (spots) T3.behind(spots.slots.filter(q => q.under)); stage3(); }).catch((e) => { making = Math.abs(making); losses = 9; console.warn('lobby3d', e); for (const q of pend.values()) if (q.btn) q.btn.classList.remove('on', 'wait'); pend.clear(); });
   }
-  // (the GUN CAMOS page draws its guns with the people's renderer, and the CARS page its garage, made if it isn't there yet: js/camopage.js, js/garage3d.js. null: there's none to be had)
+  // (the GUN LOCKER draws its guns with the people's renderer, and the CARS page its garage, made if it isn't there yet: js/camopage.js, js/garage3d.js. null: there's none to be had)
   const px3 = () => Math.min((devicePixelRatio || 1) * S.z, 2 * S.z, Math.sqrt(4.2e6 / (S.w * S.h)));
   const lend3 = (taken, now) => (now ? (T3 && cv._k ? T3.lend(taken, true) : null) : lent3(taken)), chip3 = () => (T3 ? T3.chip() : null);      // (now: there and then, for what's been got ready on it already)
   async function lent3(taken) {
@@ -569,7 +575,7 @@
 
   // ---------------------------------------------------------------- the locker's person: turned by a finger, and once round when picked
   function whirl() { if (T3 && T3.ready('lock')) { if (!calm) T3.spin('lock'); } else whirling = true; }
-  // what they say, beside their head: their name is bottom right, where this never covers it
+  // what they say, beside their head: their name is under their feet, where this never covers it
   function say(t) { $$('.say', lob).forEach(e => e.remove()); if (S.pg !== 'squad') return; const e = document.createElement('div'); e.className = 'say'; e.setAttribute('role', 'status'); e.textContent = t; lob.append(e);
     const { sh, p, cx } = geo(), hy = sh - FLR - (HT[S.who] - 0.13) * p, top = Math.max(56 + S.st, Math.min(62 + S.st, hy - 20)), h = e.offsetHeight; if (S.wide) { e.style.left = 'auto'; e.style.right = S.w - cx + 0.36 * p + 'px'; e.style.maxWidth = '210px'; } e.style.top = top + 'px'; e.style.setProperty('--ty', Math.max(8, Math.min(h - 30, hy - top - 8)) + 'px'); setTimeout(() => e.remove(), 3200); }
   lob.addEventListener('pointerdown', (ev) => { const e = ev.target.closest('.spin'); if (!e) return; const x = ev.clientX, y0 = T3 ? T3.yaw('lock') : 0; let mv = 0, lx = x, lt = ev.timeStamp, v = 0; try { e.setPointerCapture(ev.pointerId); } catch (er) {}
@@ -577,10 +583,15 @@
     const off = () => e.removeEventListener('pointermove', m), up = (q) => { off(); if (!mv) say(SO[e.dataset.spin].l); else if (T3) T3.turn('lock', T3.yaw('lock'), q.timeStamp - lt > 90 || calm ? 0 : Math.max(-9, Math.min(9, v))); };
     e.addEventListener('pointermove', m); e.addEventListener('pointerup', up, { once: true }); e.addEventListener('pointercancel', off, { once: true }); });
 
+  // (a swipe on what's round them, or on whoever's either side: the next one along. On the person it's them that turns)
+  const nextOne = (d) => ACT.who(SQ[(SQ.findIndex(q => q.id === S.who) + d + SQ.length) % SQ.length].id);
+  lob.addEventListener('pointerdown', (ev) => { if (S.pg !== 'squad' || S.ov || !ev.target.closest('.lock') || ev.target.closest('.spin, .ln, .bs, .pal, .hd')) return; const x = ev.clientX, y = ev.clientY, m = (q) => { const a = (q.clientX - x) / S.z, b = (q.clientY - y) / S.z; if (Math.abs(a) < 34 || Math.abs(a) < 1.4 * Math.abs(b)) return; off(); S.swp = performance.now(); nextOne(a < 0 ? 1 : -1); }, off = () => { removeEventListener('pointermove', m); removeEventListener('pointerup', off); removeEventListener('pointercancel', off); };
+    addEventListener('pointermove', m); addEventListener('pointerup', off); addEventListener('pointercancel', off); });
+
   // ---------------------------------------------------------------- getting about. base(): the old screen the lobby sits on
   const base = () => (mp.net && mp.net.connected ? 'room' : 'players');
   let own = null;
-  function go(pg) { const s = C.screen(); S.ov = null; S.dance = S.emo = false; S.sure = ''; if (pg === 'squad') S.who = C.char(); S.pg = pg; if (s !== base() && s !== 'players' && s !== 'room' && s !== 'ready') { own = pg; C.show(base(), -1); own = null; } draw(1); }
+  function go(pg) { const s = C.screen(); S.ov = null; S.dance = S.emo = false; S.sure = ''; if (pg === 'squad') S.who = C.char(); if (S.pg === 'cars' && MOD.cars) MOD.cars.fresh(); S.pg = pg; if (s !== base() && s !== 'players' && s !== 'room' && s !== 'ready') { own = pg; C.show(base(), -1); own = null; } draw(1); }
   const open = (t) => { S.sure = ''; S.ov = { t, nw: 1 }; drawOv(); }, shut = () => { S.ov = null; S.sure = ''; drawOv(); };
   const redraw = () => { const o = S.ov; draw(); if (o) { S.ov = o; } };
   const PAGE = { players: 'home', ready: 'home', room: 'home', place: 'games', mode: 'games', squad: 'squad', mp: 'room', mpchar: 'home' };
@@ -643,7 +654,7 @@
   const need = async (f) => { const t = await f(); toast(t === 'sent' ? 'Invite sent' : t && !/^https?:/.test(t) ? t : t || ''); };
   const click = (s) => { const b = $(s); if (b) b.click(); };
   const ACT = {
-    none() {}, back() { const one = S.pg === 'camo' && $('#lob-camo .gc:not(.all)'); if (one) { one.dispatchEvent(new Event('gcback')); return; } if (S.pg === 'cars') { const w = S.who; go('squad'); if (S.who !== w) { S.who = w; draw(); } return; } go(S.pg === 'camo' ? 'squad' : 'home'); }, tab(p) { if (p !== S.pg || S.ov) go(p); }, go(p) { go(p); }, close() { if (C.screen() === 'mpchar') { mp.pendingJoin = null; go('home'); return; } shut(); },
+    none() {}, back() { const one = S.pg === 'camo' ? $('#lob-camo .gc.open') : S.pg === 'cars' ? $('#lob-cars.open') : null; if (one) { one.dispatchEvent(new Event('gcback')); return; } if (S.pg === 'cars') { const w = S.who; go('squad'); if (S.who !== w) { S.who = w; draw(); } return; } go(S.pg === 'camo' ? 'squad' : 'home'); }, tab(p) { if (p !== S.pg || S.ov) go(p); }, go(p) { go(p); }, close() { if (C.screen() === 'mpchar') { mp.pendingJoin = null; go('home'); return; } shut(); },
     ov(t) { if (t === 'invite') { if (mp.locked) { toast('Unlock the lobby first'); return; } open(t); if (!inRoom()) ACT.host(); return; } open(t); },
     title() { C.show('title', -1); }, settings() { click('#cog'); }, how() { C.show('how'); }, bell(e) { if (F()) F().bell(e); }, friends(v) { if (S.ov) shut(); if (F()) F().open(v); }, pstats() { lbMod().then(L => L.openStats()).catch(() => toast("Can't open that just now")); },
     host() { click('#mp-host2'); }, retry() { click('#devmp-retry'); }, rejoin() { click('#rejoin-btn'); }, clearclosed() { click('#last-close .lc-clear'); shut(); redraw(); },
@@ -671,7 +682,8 @@
     start() { const w = C.waiting(); if (w.length) { toast('Not ready yet: ' + w.map(p => p.name || 'someone').join(', ')); return; } const p = C.pick(); if (C.lockedCard(C.cardOf(p.mode), p.place, C.room())) { toast('That game is locked just now'); go('games'); return; } C.go(); },
     ready() { C.setReady(!mp.ready); },
     // people
-    poke(id, el, ev) { if (id === 'me') { open('chr'); return; } knock(el, ev, id); }, who(id) { if (id !== S.who) { S.who = id; if (T3) T3.stop('lock'); $('.pg', pgs).classList.remove('busy'); draw(); } whirl(); }, emo() { S.emo = !S.emo; if (!S.emo && T3) T3.stop('lock'); draw(); }, act(i, el) { jig('lock', +i, el); }, speak() { say(SO[S.who].l); },
+    poke(id, el, ev) { if (id === 'me') { open('chr'); return; } knock(el, ev, id); }, who(id, el) { if (el && el.tagName && el.closest('.nb') && performance.now() - (S.swp || -999) < 500) return;      // (that was a swipe, and it's done)
+      if (id !== S.who) { S.who = id; if (T3) T3.stop('lock'); $('.pg', pgs).classList.remove('busy'); draw(); } whirl(); }, emo() { S.emo = !S.emo; if (!S.emo && T3) T3.stop('lock'); draw(); }, act(i, el) { jig('lock', +i, el); }, speak() { say(SO[S.who].l); },
     pal(id) { C.setChar(id); draw(); toast("You're " + SO[id].n); }, chr(id) { C.setChar(id); drawOv(); if (S.pg === 'home' || S.pg === 'pro') under(); },
     dance() { S.dance = !S.dance; if (!S.dance && T3) T3.stop('me'); draw(); }, jig(i, el) { jig('me', +i, el); if (net()) mp.net.send({ t: 'jig', k: +i }); },
     chat(t) { C.chat(t); }, send() { const i = $('#lob-say'); if (!i || !i.value.trim()) return; C.chat(i.value); S.draft = i.value = ''; }, board(b) { S.tab = b; draw(); }, sbd(b) { sbd[S.tab] = b; const e = $('#lob-lb'); if (e) e.innerHTML = boardHTML(); getBoard(S.tab); },
@@ -713,8 +725,8 @@
   let getting = null, got = false; const off = () => C.gone() || C.going(), carsMod = () => import('./salad/locker.js').then(M => (MOD.cars = M)), camoMod = () => (MOD.camo ? Promise.resolve(MOD.camo) : import('./camopage.js').then(M => (MOD.camo = M))), trophyMod = () => (MOD.trophies ? Promise.resolve(MOD.trophies) : import('./trophypage.js').then(M => (MOD.trophies = M)));
   function picList() {
     const c = C.char(), ids = [c, ...SQ.map(q => q.id).filter(q => q !== c)], pls = [streetPl(), ...C.places().map(p => p.id).filter(p => p !== streetPl())], str = (p) => [u('sk_' + p), u((S.wide ? 'wd_' : 'st_') + p)], now = 'm_' + C.cardOf(C.pick().mode), f = F();
-    return [...str(pls[0]), u('plates'), u('s_' + c), u(now), face(c), u('icons'), u('wall2'), ...SQ.map(q => wide(q.id)), ...Object.keys(D.GAMES).map(k => u('m_' + k)), ...['stage', 'podium', 'rail', 'set_bar', 'chalk'].map(u), u('t_' + c), ...(f && f.faces ? [f.faces()[0]] : []),
-      ...ids.map(face), () => camoMod().then(M => M.near(1)), ...pls.map(p => u('tn_' + p)), () => window.__howto.smallCards(), ...['cup1', 'cup2', 'cup3', 'pubsign', 'chain2', 'brush', 'life_dogs'].map(u), ...ids.map(q => u('s_' + q)), ...ids.map(q => u('t_' + q)), ...pls.slice(1).flatMap(str)];
+    return [...str(pls[0]), u('plates'), u('s_' + c), u('b_' + c), u(now), face(c), u('icons'), u('wall2'), ...SQ.map(q => wide(q.id)), ...Object.keys(D.GAMES).map(k => u('m_' + k)), ...['stage', 'podium', 'rail', 'set_bar', 'chalk'].map(u), u('t_' + c), ...(f && f.faces ? [f.faces()[0]] : []),
+      ...ids.map(face), () => camoMod().then(M => M.near(1)), ...pls.map(p => u('tn_' + p)), () => window.__howto.smallCards(), ...['cup1', 'cup2', 'cup3', 'pubsign', 'chain2', 'brush', 'life_dogs'].map(u), ...ids.map(q => u('s_' + q)), ...ids.map(q => u('b_' + q)), ...ids.map(q => u('t_' + q)), ...pls.slice(1).flatMap(str)];
   }
   const many = async (L, n) => { let i = 0; const one = async () => { while (i < L.length && !off()) { const k = L[i++]; await (typeof k === 'string' ? holdPic(k) : Promise.resolve(k()).catch(() => {})); } }; await Promise.all(Array.from({ length: n }, one)); };
   const fetchPages = () => getting || (getting = (async () => {
