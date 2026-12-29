@@ -25,8 +25,7 @@ Everything they picked from the 50 ideas is live (2.31.537 and 2.31.538) but the
 - The light plan's text was cut off at "...plus": the rest was never sent.
 
 ## Known faults, live
-- 5-a-side's scene is still held in memory after going on to another map (`fivessoak`).
-- After a game of 5-A-SIDE and then the pub, the last game's scene is still held back on the title (`SK=pub node run.mjs fivessoak`; on 2.31.539 too, 29 Dec).
+- 5-a-side's scene is still held in memory after going on to another map (`SK=pub node run.mjs fivessoak`; still on 2.31.539).
 - ROCKET LEAGUE's menu page: a notice can cover its top for a moment. Run the Pub on a small phone: TO DO growing can touch the opening words for a moment.
 - The first explosion in SEARCH & DESTROY builds a shader; about 80 MB is held there after a free roam (fix begun, `claude/snd-held`).
 - iPhones closing the page on "loading: squad" now and then (4 reports).
