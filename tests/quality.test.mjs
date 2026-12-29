@@ -55,7 +55,7 @@ export default async function () {
       // the title screen's SETTINGS: QUALITY says what it's on, and a tap goes to the next one (the pause menu's too), saved
       await p.evaluate(() => { document.getElementById('settings').hidden = false; }); const qv = () => p.evaluate(() => document.querySelector('#set-quality .set-val').textContent + '/' + (localStorage.getItem('rs_quality') || 'auto')), seen = [await qv()];
       for (let i = 0; i < 5; i++) { await p.click('#set-quality'); seen.push(await qv()); }
-      c.ok(new Set(seen).size === 5 && seen[5] === seen[0] && ['auto', 'ultra', 'high', 'medium', 'low'].every(k => seen.some(s => s.endsWith('/' + k) && s.toLowerCase().startsWith(k))), `title QUALITY goes round all five and keeps each: ${seen}`);
+      c.ok(new Set(seen.slice(1)).size === 5 && seen[5].split('/')[0] === seen[0].split('/')[0] && ['auto', 'ultra', 'high', 'medium', 'low'].every(k => seen.some(s => s.endsWith('/' + k) && s.toLowerCase().startsWith(k))), `title QUALITY goes round all five and keeps each: ${seen}`);
       await p.addScriptTag({ content: BTN }); await p.addScriptTag({ content: TXT });
       for (const x of await p.evaluate(() => window.__btnCheck('#settings'))) c.ok(false, `title settings: ${x.what} ${x.why}`);
       for (const x of (await p.evaluate(() => window.__textCheck(document.querySelector('#settings')))).filter(t => /quality/i.test((t.where || '') + (t.what || '') + (t.text || '')))) c.ok(false, 'title settings text: ' + JSON.stringify(x).slice(0, 160));

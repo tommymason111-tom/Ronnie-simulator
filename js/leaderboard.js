@@ -40,7 +40,7 @@ export const ST_GROUPS = [
   ['imposter', 'IMPOSTER', [['im_cw', 'WINS AS THE FAITHFUL', 'wins'], ['im_iw', 'WINS AS THE IMPOSTER', 'wins']]],
   ['prophunt', 'PROP HUNT', [['ph_w', 'WINS', 'wins'], ['ph_f', 'PROPS FOUND', 'found']]],
   ['fives', '5-A-SIDE', [['fv_w', 'WINS', 'wins'], ['fv_gl', 'GOALS', 'goals'], ['fv_mg', 'NUTMEGS', 'megs']]],
-  ['salad', 'ROCKET LEAGUE', [['sb_w', 'WINS', 'wins'], ['sb_gl', 'GOALS', 'goals'], ['sb_sv', 'SAVES', 'saves'], ['sb_dm', 'WRITE-OFFS', 'written off'], ['sb_b', 'BEST MATCH', 'points']]],
+  ['salad', 'ROCKET LEAGUE', [['sb_w', 'WINS', 'wins'], ['sb_gl', 'GOALS', 'goals'], ['sb_sv', 'SAVES', 'saves'], ['sb_dm', 'DEMOS', 'demos'], ['sb_b', 'BEST MATCH', 'points']]],
   ['boss', 'BOSS FIGHT', [['boss_w', 'WINS', 'wins'], ['boss_dmg', 'DAMAGE', 'damage']]],
   ['eatoff', 'RANKED EAT-OFF', [['eo_w', 'WINS', 'wins']]],
 ];
@@ -51,7 +51,7 @@ const PAGE = [
   ['imposter', 'IMPOSTER', [['g', 'GAMES'], ['cw', 'WINS AS THE FAITHFUL', 'im_cw'], ['iw', 'WINS AS THE IMPOSTER', 'im_iw'], ['ig', 'TIMES THE IMPOSTER'], ['ik', 'KILLS'], ['jobs', 'JOBS DONE']]],
   ['prophunt', 'PROP HUNT', [['g', 'GAMES'], ['w', 'WINS', 'ph_w'], ['f', 'PROPS FOUND', 'ph_f'], ['sv', 'ROUNDS SURVIVED']]],
   ['fives', '5-A-SIDE', [['g', 'GAMES'], ['w', 'WINS', 'fv_w'], ['gl', 'GOALS', 'fv_gl'], ['as', 'ASSISTS'], ['mg', 'NUTMEGS', 'fv_mg'], ['sv', 'SAVES'], ['mvp', 'MAN OF THE MATCH']]],
-  ['salad', 'ROCKET LEAGUE', [['g', 'GAMES'], ['w', 'WINS', 'sb_w'], ['gl', 'GOALS', 'sb_gl'], ['as', 'ASSISTS'], ['sv', 'SAVES', 'sb_sv'], ['dm', 'WRITE-OFFS', 'sb_dm'], ['mvp', 'DRIVER OF THE MATCH'], ['b', 'BEST MATCH', 'sb_b']]],
+  ['salad', 'ROCKET LEAGUE', [['g', 'GAMES'], ['w', 'WINS', 'sb_w'], ['gl', 'GOALS', 'sb_gl'], ['as', 'ASSISTS'], ['sv', 'SAVES', 'sb_sv'], ['dm', 'DEMOS', 'sb_dm'], ['mvp', 'DRIVER OF THE MATCH'], ['b', 'BEST MATCH', 'sb_b']]],
   ['boss', 'BOSS FIGHT', [['g', 'GAMES'], ['w', 'WINS', 'boss_w'], ['dmg', 'DAMAGE', 'boss_dmg']]],
   ['eatoff', 'RANKED EAT-OFF', [['g', 'GAMES'], ['w', 'WINS', 'eo_w'], ['b', 'BEST SCORE'], ['e', 'TOTAL POINTS']]],
 ];
@@ -63,7 +63,7 @@ const picOf = (p) => (window.RSFriends && window.RSFriends.picSrc ? window.RSFri
 const myName = () => { try { return (window.RSFriends && window.RSFriends.state && window.RSFriends.state.me && window.RSFriends.state.me.u) || ''; } catch (e) { return ''; } };
 // 5-A-SIDE and ROCKET LEAGUE: every match counts, on your own as well, from your own record (js/progress.js), once the server takes it that way (its heartbeat's rec: 3). Till a board's
 // there, what you've done is counted on your own phone
-const OWN = { fives: [['fvw', 'WINS'], ['fvg', 'GOALS'], ['fva', 'ASSISTS'], ['fvm', 'NUTMEGS'], ['fvs', 'SAVES'], ['fvp', 'MATCHES']], salad: [['sbw', 'WINS'], ['sbg', 'GOALS'], ['sba', 'ASSISTS'], ['sbs', 'SAVES'], ['sbd', 'WRITE-OFFS'], ['sbb', 'BEST MATCH']],
+const OWN = { fives: [['fvw', 'WINS'], ['fvg', 'GOALS'], ['fva', 'ASSISTS'], ['fvm', 'NUTMEGS'], ['fvs', 'SAVES'], ['fvp', 'MATCHES']], salad: [['sbw', 'WINS'], ['sbg', 'GOALS'], ['sba', 'ASSISTS'], ['sbs', 'SAVES'], ['sbd', 'DEMOS'], ['sbb', 'BEST MATCH']],
   gungame: [['ggw', 'WINS'], ['ggs', 'GUNS EARNED'], ['ggb', 'BATTED'], ['ggp', 'GAMES']] };
 export const ownNums = (g) => { const n = rec().n; return (OWN[g] || []).map(([k, t]) => [t, n[k] || 0]); }, alone = (g) => (g === 'fives' || g === 'salad') && !!(window.RSFriends && window.RSFriends.state && window.RSFriends.state.recV >= 3);
 const ownPage = (g) => { return `<div class="msg">This board isn't switched on yet (or you're offline). Yours are being kept on this phone.</div><div class="sp-card"><h4>YOURS SO FAR</h4><div class="sp-grid">${ownNums(g).map(([t, v]) => `<div><b>${v.toLocaleString()}</b><small>${t}</small></div>`).join('')}</div></div>`; };

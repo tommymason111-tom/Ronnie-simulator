@@ -48,7 +48,7 @@ export default async function () {
       console.log(`  LOAD ${name}: ${Math.round(whole)} ms, idle ${of('(idle)')}, the browser's own ${of('(program)')}, tidying ${of('(garbage')}`); let last = 0; for (const [t, n] of M) { if (t - last > 60) console.log(`      ${String(t).padStart(6)} (+${t - last}) ${n}`); last = t; } console.log('    itself:  ' + top(self, 22).join('\n             ')); console.log('    in all:  ' + top(all, 45).join('\n             ')); return r; };
     // the menus
     await load('PLAY to the lobby', async () => { await time('PLAY to the lobby', "document.querySelector('.playbtn').click()", up('#lob .pg.home')); await sleep(1200); });
-    for (const [n, a, q] of [['GAMES', 'tab:games', '#lob .g2'], ['the LOCKER', 'tab:squad', '#lob .heads'], ['MATES', 'tab:room', '#lob .pubs'], ['PROFILE', 'go:pro', '#lob .pro'], ['the lobby again', 'tab:home', '#lob .pg.home'], ['the MAP', 'town', '#lob .town']]) { await time(n, act(a), up(q)); await sleep(500); }
+    for (const [n, a, q] of [['GAMES', 'tab:games', '#lob .g2'], ['the LOCKER', 'tab:squad', '#lob .heads'], ['MATES', 'tab:room', '#lob .mt3'], ['SCORES', 'tab:scores', '#lob .sct'], ['PROFILE', 'go:pro', '#lob .pro'], ['the lobby again', 'tab:home', '#lob .pg.home'], ['the MAP', 'town', '#lob .town']]) { await time(n, act(a), up(q)); await sleep(500); }
     await p.evaluate(() => { const x = document.querySelector('#lob .town .rb, #lob .town [data-a="close"]'); if (x) x.click(); }); await sleep(300);
     // into a game, round it, restart it, and on to the next
     const playing = `() => window.RS && document.body.classList.contains('ready') && !document.querySelector('#loadscreen.on') && RS.director.running`;

@@ -7,6 +7,8 @@
 - THE RONNIE SIMULATOR sign: tap anywhere on it and it's eaten; left alone 6 or 7 seconds it grows back. "10+ more" sits under the logo, never over it.
 - Up to 4 in the lobby: you at the front, a mate either side and one over your left shoulder (`js/lobbyfit.js` `four`), everybody on a proper lit plate (yours has a step more), an empty one with INVITE over it for each mate who could come (2026-12-29). From 5 the camera's higher and further back. Everybody's their 3D model, feet on the ground, name tags touch nothing. An emote's big objects are behind everybody.
 - Pictures of games and places are shown whole, at their own shape (`m_*` 4:3, `tn_*` 360 by 244): never cropped, never squashed (2026-12-29). The picked looks for every menu: `docs/wiki/requests-2026-12-29-menus.md`.
+- SCORES (2026-12-29): a picture for each game with who's top; a tap is that game's whole list by its main number (goals); a tap on anybody is everything kept about them (goals, assists, saves, demos). `js/lobbypages.js`, with MATES, TROPHIES and the profile.
+- SETTINGS (2026-12-29): one list, each with its value or switch, no tabs and no time of day. The paused game's is the same rows.
 - What's said is a bubble over that person, never on the logo. Chat shows three lines.
 - Changing map: the round MAP button, a van drives there, the street slides, for guests too.
 - Long names shrink and wrap, never cut off, never under 9px.
@@ -23,4 +25,4 @@
 - A plain script added to `index.html` needs its `?v=` line in `tools/stamp.py`.
 - After changing a page's size in a test, use `sized(p, w, h)` from `tests/lib/game.mjs`, not a fixed wait.
 
-**Quickest tests.** `lobbyfit`, `newlobby` (long: use its parts), `titlescreen`, `modepicker`, `pickers`, `settings`, `pagepics`, `stopwatch` (how long each change of screen takes), `buttons` (`ONLY=`), `garage3d` (`PART=lobby,cars,game,gun`, one a run).
+**Quickest tests.** `lobbyfit`, `newlobby` (long: use its parts), `titlescreen`, `modepicker`, `pickers`, `settings`, `pagepics`, `stopwatch` (how long each change of screen takes), `buttons` (`ONLY=`), `garage3d` (`PART=lobby,cars,game,gun`, one a run), `matespages` (`PART=mates,scores,look`, one a run).
