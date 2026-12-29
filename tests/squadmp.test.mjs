@@ -1,8 +1,10 @@
 // MULTIPLAYER, THE WHOLE SQUAD (two real games in one room):
 //   - an attack says who it's aimed at: the target's card says "YOU", everyone else's names them (and the line says
 //     their name, not YOU), and a target marker floats over their head on everyone else's game
+//   - whoever it'll be aimed at is told a few seconds early, so their card's put together and up on the very frame (js/attackcards.js)
 //   - RESTART ROUND: the host has it on the pause menu and in its SETTINGS; a guest gets ASK FOR A RESTART, which
 //     asks the host in the chat
+// PART=cards: only the first two.
 import { launch, newPage, sleep, checker } from './lib/game.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';
 const WHO = [['HOSTY', 'lewis'], ['BETH', 'chloe']];
@@ -25,9 +27,11 @@ export default async function () {
     await cl(H, '#go');
     for (const p of pages) await p.waitForFunction(() => { const st = document.getElementById('start'); const inG = window.RS && document.body.classList.contains('ready') && st && st.classList.contains('gone'); if (inG) { const b = document.querySelector('#play-flat'); if (b && b.offsetParent) b.click(); } return inG && RS.director.mode; }, null, { timeout: 300000, polling: 700 });
     const G = pages[1], gid = await ev(G, () => RS.net.id);
-    for (const p of pages) await ev(p, () => { window.__cards = []; const f = RS.director.g.fx, s0 = f.showCard.bind(f); f.showCard = (o) => { __cards.push({ vs: o.vs, key: o.key }); return s0(o); }; });
+    for (const p of pages) await ev(p, () => { window.__cards = []; const f = RS.director.g.fx, s0 = f.showCard.bind(f); f.showCard = (o) => { const r = s0(o); __cards.push({ vs: o.vs, key: o.key, page: !!f.page.cur, small: f.cardSmall }); return r; }; });
     // the host's squad go for the guest
     await H.waitForFunction((gid) => RS.director.cast.some(x => x !== RS.tommy && x.id !== 'tommy' && x.rag.mesh) && RS.director.mp.targets().some(q => q.id === gid), gid, { timeout: 60000, polling: 300 }).catch(() => {});      // (the squad come in as their files do, js/latecomers.js; and the guest has to have a body on the host's game to be gone for)
+    await ev(H, () => { const d = RS.director; d.nextAttackT = 999; d.mp.lastHit = new Map([['host', 1e12]]); d.mp.aimNext('flash'); });
+    const early = await G.waitForFunction(() => { const n = RS.attackFx.page.next; return n && n.key === 'flash' && n.stage && !n.stage.jobs.length; }, null, { timeout: 30000, polling: 200 }).then(() => true, () => false); C.ok(early, "BETH's game wasn't told her card's next, or didn't put it together");
     await ev(H, (gid) => { const d = RS.director; d.mp.pickTarget = function (c) { const t = this.targets().find(q => q.id === gid); c.mpTarget = t; this.net.send({ t: 'coming', who: c.id, target: t.id, name: t.name }); return t; }; d.nextAttackT = 999; const c = d.cast.find(x => x.id === 'oliver') || d.cast.find(x => x !== RS.tommy && x.id !== 'tommy'); d.launch({ c, attack: d.nextAttack(c) || { key: 'flash' } }); }, gid);
     await H.waitForFunction(() => __cards.length > 0, null, { timeout: 90000, polling: 500 }).catch(() => {});
     await G.waitForFunction(() => __cards.length > 0, null, { timeout: 30000, polling: 500 }).catch(() => {});
@@ -36,7 +40,9 @@ export default async function () {
     C.ok(hc.cards.length && hc.cards[0].vs === 'BETH' && hc.cards[0].key, `the host's card doesn't say who's getting it: ${JSON.stringify(hc)}`);
     C.ok(hc.marker, `no target marker over BETH on the host's game: ${JSON.stringify(hc)}`);
     C.ok(gc.cards.length && gc.cards[0].vs === 'YOU', `BETH's own card doesn't say YOU: ${JSON.stringify(gc)}`);
+    C.ok(gc.cards[0] && gc.cards[0].key !== 'flash' || gc.cards[0].page, `BETH's own card wasn't up the moment it was announced: ${JSON.stringify(gc)}`); C.ok(hc.cards[0] && hc.cards[0].small && !hc.cards[0].page, `the host's isn't the small one: ${JSON.stringify(hc)}`);
     C.ok(!gc.marker, `BETH has a target marker on her own game: ${JSON.stringify(gc)}`);
+    if (process.env.PART === 'cards') { for (const p of pages) C.ok(!p.errors.length, `${p.pname}: ` + p.errors.slice(0, 3).join(' | ')); return C.fails; }
     console.log('  hosts before restart check: ' + JSON.stringify([await ev(H, () => RS.net.host), await ev(G, () => RS.net.host), await ev(H, () => document.hidden), await ev(G, () => document.hidden)]));
     // RESTART ROUND
     const btns = async (p, sub) => ev(p, (sub) => { document.getElementById('menu-btn').click(); if (sub) document.getElementById('pause-settings').click(); const out = [...document.querySelectorAll('#pause button')].filter(b => b.offsetParent && /RESTART/.test(b.textContent)).map(b => (b.dataset.ic === 'restart' ? '\uE006 ' : '') + b.textContent.trim()); return out; }, sub);      // (its icon is drawn from data-ic, not in the words, since 2.31.119)
