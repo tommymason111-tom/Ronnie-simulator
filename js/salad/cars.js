@@ -2,12 +2,14 @@
 // (tools/salad/cars.mjs -> assets/salad/<id>.car), and moves on the chip: wheels, a turning doner, a flapping lid, hair in the wind. Two draws a car: itself, and what
 // shines or is seen through (the glass, the flames, the glow under it).
 //   await prefetch(ids)          their files. Before make(), or it's made of nothing
+//   await forMatch(ids)          the same, for a match: they stay till they're made and after, whatever the garage lets go of meanwhile, till the next match asks for its own, or drop()
 //   const c = make(id, side)     { obj, set(car, dt), side(s), dispose() }: set reads the match's own car (sim.js), every frame it's drawn
 //   (the ball: balls.js)
 //   picture(id, w, h)            an <img> of it, for the menus: made ahead too (assets/salad/<id>.webp)
-//   warm(renderer)               everything prefetched on the chip, a piece a turn
+//   warm(renderer)               a match's on the chip, a piece a turn
 //   drop()                       all of it let go of, as the game ends
-//   looked(id), spare(ms)        the garage's (js/garage3d.js): it's only being looked at; and those that have been go, if nobody's in one and nobody's asked for it for this long
+//   looked(id), spare(ms, but), leave()   the garage's (js/garage3d.js): it's only being looked at; those that have been go, if nobody's in one, no match has asked for it and nobody's looked for this long
+//                                (never `but`); and it's done with: all of it goes, or, with a match asking for cars of its own, only what was looked at
 import * as THREE from 'three';
 import { room, out, CAR } from './sim.js';
 import { load, open, geometry, bytes, ready, picture as decode } from './packed.js';
@@ -74,6 +76,8 @@ const fetchOne = (id) => { let g = GOT.get(id); if (g) g.at = performance.now();
 const shared = () => KEEP.all || (KEEP.all = Promise.all([load('decals.webp', MADE.decals || 0).then(im => { KEEP.pics = texture(im); }), load('trails.webp', MADE.trails || 0).then(im => { KEEP.puffs = texture(im); trail.use(KEEP.puffs); })]).catch(e => { KEEP.all = null; throw e; }));
 // (everybody's 2nd to 4th cars have their lettering on a sheet of their own: it's got when the first of them is)
 const second = () => KEEP.two || (KEEP.two = load('decals2.webp', MADE.decals2 || 0).then(im => { KEEP.pics2 = texture(im); }).catch(e => { KEEP.two = null; throw e; }));
+let MINE = null;      // (what the match has asked for: the garage let go of a car between its file coming and its being made, and the match never started)
+export const forMatch = (ids = []) => { MINE = new Set([...ids, 'spare']); return prefetch(ids); };
 export const prefetch = (ids = []) => Promise.all([shared(), ...[...new Set(ids)].map(id => fetchOne(id).catch(e => { console.warn('salad car', id, e && e.message); return id === 'spare' ? null : fetchOne('spare').then(g => { GOT.set(id, g); }); }))]).then(() => true);
 // a car's shapes, opened the first time one of it's made and shared by any more (js/salad/packed.js)
 function shapes(id) { const g = GOT.get(id) || GOT.get('spare'); if (!g || !g.head) throw new Error('salad: ' + id + ' not fetched'); if (!g.geo) { g.geo = {}; for (const k in g.head.meshes) { g.geo[k] = geometry(g.head, k)[0]; } g.tex = g.pic ? texture(g.pic) : null; g.pic = null; g.head.buf = null; } return g; }
@@ -101,7 +105,8 @@ export function make(id, side = 0) {
 }
 function free(g) { if (g.geo) for (const k in g.geo) g.geo[k].dispose(); if (g.tex) g.tex.dispose(); g.geo = g.tex = null; for (const [k, v] of GOT) if (v === g) GOT.delete(k); }
 export const looked = (id) => { const g = GOT.get(id); if (g) g.look = true; };
-export function spare(ms = 0) { for (const g of new Set(GOT.values())) if (g.look && !(g.uses > 0) && performance.now() - g.at >= ms) { if (g.pic && g.pic.close) g.pic.close(); g.pic = null; free(g); } }
-export function drop() { for (const g of new Set(GOT.values())) free(g); for (const k of ['pics', 'pics2', 'puffs']) { if (KEEP[k]) KEEP[k].dispose(); KEEP[k] = null; } KEEP.all = KEEP.two = null; }
-export async function warm(renderer) { for (const k of ['pics', 'pics2', 'puffs']) if (KEEP[k]) { renderer.initTexture(KEEP[k]); await breath(); } for (const g of new Set(GOT.values())) { if (!g.head) continue; shapes(g.id); await breath(); if (g.tex) { renderer.initTexture(g.tex); await breath(); } } }
+export function spare(ms = 0, but = '') { const own = new Set([...(MINE || []), but].map(id => GOT.get(id))); for (const g of new Set(GOT.values())) if (g.look && !(g.uses > 0) && !own.has(g) && performance.now() - g.at >= ms) { if (g.pic && g.pic.close) g.pic.close(); g.pic = null; free(g); } }
+export const leave = () => (MINE ? spare(0) : drop());
+export function drop() { MINE = null; for (const g of new Set(GOT.values())) free(g); for (const k of ['pics', 'pics2', 'puffs']) { if (KEEP[k]) KEEP[k].dispose(); KEEP[k] = null; } KEEP.all = KEEP.two = null; }
+export async function warm(renderer) { for (const k of ['pics', 'pics2', 'puffs']) if (KEEP[k]) { renderer.initTexture(KEEP[k]); await breath(); } for (const id of [...GOT.keys()]) { const g = GOT.get(id); if (!g || !g.head || MINE && !MINE.has(id)) continue; shapes(id); await breath(); if (g.tex) { renderer.initTexture(g.tex); await breath(); } } }
 export function picture(id, w = 320, h = 200) { const i = new Image(); i.width = w; i.height = h; i.alt = ''; i.decoding = 'async'; i.src = './assets/salad/' + (MADE[id] ? id : 'spare') + '.webp?v=' + (MADE['p_' + id] || 0); return i; }

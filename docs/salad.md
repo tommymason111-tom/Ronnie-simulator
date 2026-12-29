@@ -135,7 +135,7 @@ A metre is 100 of the real thing's units. 120 ticks a second. Measured by other 
 | `js/salad/index.js` | The mode: `ready`, `start`, `update(dt)`, `dispose`, wired in as 5-a-side is (`grep -n fives js/*.js`) |
 | `js/salad/wreck.js` | Somebody written off: the fire, and the car in bits |
 | `js/salad/view.js` | The frame: every car, the ball, the names (one drawing), the camera, the goal again (6 s of it kept) |
-| `js/salad/cars.js`, `trail.js`, `packed.js` | The cars' own shapes and drivers, their boost trails, how their files are opened |
+| `js/salad/cars.js`, `trail.js`, `packed.js` | The cars' own shapes and drivers, their boost trails, how their files are opened. A match asks with `forMatch(ids)` and they stay till it's made and over; the 3D garage only ever lets go of what it looked at (`spare`, `leave`). `garage3d` `PART=race` |
 | `js/salad/garage.js`, `locker.js`, `css/saladlocker.css` | THE LOCKER: who's got which cars, what's unlocked and how; its pages, and what everybody's in in a match |
 | `js/salad/balls.js`, `pics.js`, `made.js` | The ten balls; the menus' pictures, all in one file; every made file's mark |
 | `js/salad/practice.js`, `practicepage.js` | PRACTICE: a ball for the asking and the challenges (no page: runs in Node); what's on the screen for it |

@@ -13,7 +13,7 @@ const { min, max, abs, hypot, exp, atan2, asin, sin, cos, PI, tan } = Math, clam
 const HI = 2.1, BACK = 4.2, LOW = 1.4, FAR = 4.4;      // (the camera, m: how far over your car and how far behind it (1 and 2.7 on the real one's own settings; the owner, 2026-12-25: "slightly too low", and 2026-12-27: "still seems a bit low and too close"), the lowest it goes with a ball in the air (it went down to 0.34, on the grass), and how far out through the glass)
 const NEAR = 5.5, PUSH = [26, 12], SPIN_ = 4.2;      // (on the ball: it looks no more steeply at one nearer than NEAR m than it would from there; how hard it may be pushed round, and up and down, rad/s/s, and the quickest it goes, rad/s)
 const SOFT = 12, TURNS = 4, D = { x: 'vx', y: 'vy', z: 'vz' };      // (how stiff the spring to your car is, a second; the quickest it turns looking ahead, rad/s)
-export const prefetch = (ids) => CARS_.prefetch(ids), warm = (r) => CARS_.warm(r), drop = () => CARS_.drop();
+export const prefetch = (ids) => CARS_.prefetch(ids), forMatch = (ids) => CARS_.forMatch(ids), warm = (r) => CARS_.warm(r), drop = () => CARS_.drop();
 
 // ---- everybody's name over their car: one picture, one draw
 class Names {
