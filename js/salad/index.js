@@ -76,7 +76,7 @@ class Salad {
   act(n, v) {
     if (this.lk.act(n, v) || this.dr.act(n, v)) return; const menu = this.state === 'garage';
     // (back's always one page back: only the first page's leaves)
-    if (n === 'back' && menu && this.tab !== 'game') { this.tab = this.tab === 'cars' ? this.from : this.tab === 'opts' ? 'where' : 'game'; if (this.tab === 'game') this.prac = false; this.moved(); return; } if (n === 'back' || n === 'leave') { this.g.leave(); return; }
+    if (n === 'back' && menu && this.tab !== 'game') { this.tab = this.tab === 'cars' ? this.from : this.tab === 'opts' ? 'where' : this.tab === 'where' && this.o.mode === 'custom' && !this.prac ? 'rules' : 'game'; if (this.tab === 'game') this.prac = false; this.moved(); return; } if (n === 'back' || n === 'leave') { this.g.leave(); return; }
     if (n === 'tab') { if (v === 'cars') { if (this.tab !== 'trail' && this.tab !== 'ball') this.from = this.tab; } else if (v !== 'trail' && v !== 'ball' && this.guest) return; this.tab = v; this.moved(); return; }
     if (n === 'garage') { if (!this.guest) this.garage(); return; } if (n === 'skip') { this.skip(); return; } if (this.guest) return;      // (the rest's the host's)
     if (n === 'pick') { this.prac = false; this.set_('mode', v); this.tab = this.o.mode === 'custom' ? 'rules' : 'where'; this.moved(); return; } if (n === 'prac') { this.prac = true; this.tab = 'where'; this.moved(); return; } if (n === 'next') { this.tab = 'where'; this.moved(); return; }
