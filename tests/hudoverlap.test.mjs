@@ -107,7 +107,7 @@ export default async function () {
           if (J.job) J.popCard(J.job); else J.start(); return !!J.job; });
         if (up) { await sleep(900); await look(p, `${what} new job`, v); } else console.log(`  ${v.tag} ${what}: no job came up`);
         await p.evaluate(() => { const e = document.getElementById('rp-jobpop'); if (e) e.classList.remove('on'); }); await sleep(500); }
-      if (STATES.includes('room') && !room && !ROOMLESS.has(what)) await fakeRoom(p, what, v);
+      if (STATES.includes('room') && !room && !ROOMLESS.has(what) && !/salad|trolley/.test(what)) await fakeRoom(p, what, v);      // (the matches' own buttons move down for a real room's: the ROOM part)
       if (STATES.includes('card') && !/boss|snd|prophunt|imposter|salad|trolley/.test(what)) {
         await p.evaluate(() => { const D = RS.director, fx = D.g.fx; fx.removeAll(); fx.cardT = -1; D.showAnnounce({ id: 'tommy', name: 'Tommy' }, 'pepsi', null); fx.setCountdown('NEXT ATTACK IN 12'); });
         await sleep(1800); await look(p, `${what} card`, v); await p.evaluate(() => { RS.director.g.fx.hideCard(); }); await sleep(800);
