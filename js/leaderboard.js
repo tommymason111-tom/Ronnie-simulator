@@ -15,7 +15,7 @@ const me = () => { let n = 'Ronnie', c = 'ronnie'; try { n = localStorage.getIte
 async function call(path, body) {
   try { const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 6000);
     const r = await fetch(base() + path, body ? { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'text/plain' }, signal: ctl.signal } : { signal: ctl.signal });
-    clearTimeout(t); if (!r.ok) return null; return await r.json(); } catch (e) { return null; }
+    const j = r.ok ? await r.json() : null; clearTimeout(t); return j; } catch (e) { return null; }
 }
 // a finished game's score (only ever your best is kept); -> { rank, best } or null
 // WHOSE ROW IS YOURS: somebody with a username is on the boards by their account, so it's the same one whichever device they're
