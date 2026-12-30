@@ -23,7 +23,7 @@ export const FRONT = [
     const s = (c, gl, mt) => k.how(c, gl, mt, 0.1, K.SHUT); s(0x3a3f49, 0.6, 0.6).at(0, 0.028, z + 0.012).box(DW * 2 - 0.02, 0.056, 0.045, 0.006); s(RUB, 0.3, 0).at(0, 0.004, z + 0.012).box(DW * 2 - 0.02, 0.014, 0.036, 0.004); s(BRASS, 0.85, 0.9).at().pipe([[-0.11, 0.060, z + 0.034], [-0.10, 0.085, z + 0.060], [0.10, 0.085, z + 0.060], [0.11, 0.060, z + 0.034]], 0.009, 7, 14); s(BRASS, 0.85, 0.9).at(0.34, 0.062, z + 0.045).box(0.055, 0.050, 0.022, 0.006); s(0xd8dde3, 0.9, 1).at(0.34, 0.090, z + 0.045).geo(new THREE.TorusGeometry(0.018, 0.0045, 6, 12, PI));
     k.how(0x4a505b, 0.6, 0.6); for (const e of [-1, 1]) k.at(e * (DW - 0.022), DH / 2, z + 0.030).box(0.050, DH, 0.045, 0.005); },
   // the pavement, the kerb and the ramp in; the sky over the roof
-  (k) => { k.S = [[-DW - 2, ZF + 0.02, 1.95, 0.14, 1, 0.45], [DW + 2, ZF + 0.02, 1.95, 0.14, 1, 0.45]]; k.how(0xffffff, 0.5, 0, 0, K.SLAB).grid(-5.2, 5.2, -9.4, -ZF, 14, 14, (x, v) => [x, -0.004, -v], [0, 1, 0]); k.S = []; k.how(0xffffff, 0, 0, 0, K.SKY).at(0, 6.5, 2.2).geo(new THREE.PlaneGeometry(22, 6.4)); k.how(0x17131a, 0.15).at(0, 3.0, ZF - 0.01).geo(new THREE.PlaneGeometry(6.4, 1.3)); k.out = 0; },      // (and the roof space, seen for a moment on the way in under the sign)
+  (k) => { k.S = [[-DW - 2, ZF + 0.02, 1.95, 0.14, 1, 0.45], [DW + 2, ZF + 0.02, 1.95, 0.14, 1, 0.45]]; k.how(0xffffff, 0.5, 0, 0, K.SLAB).grid(-5.2, 5.2, -9.4, -ZF, 14, 14, (x, v) => [x, -0.004, -v], [0, 1, 0]); k.S = []; k.how(0xffffff, 0, 0, 0, K.SKY).at(0, 6.5, 2.2).geo(new THREE.PlaneGeometry(22, 6.4)); k.how(0x17131a, 0.15).at(0, 2.70, ZF - 0.01).geo(new THREE.PlaneGeometry(6.4, 0.72)); k.out = 0; },      // (and the roof space, seen for a moment on the way in under the sign)
 ];
 
 // ---------------------------------------------------------------- how it goes
@@ -41,5 +41,5 @@ export const scene = (t) => ({ rise: rise(t), shake: t > LEAD && t < LEAD + RISE
 export const flick = (t) => { const c = t % 5.3, s = c < 1.1 ? 1 : c < 1.15 ? 0.35 : c < 1.21 ? 1 : c < 1.27 ? 0.12 : c < 1.32 ? 0.9 : c < 1.40 ? 0.25 : c > 3.6 && c < 3.65 ? 0.5 : 1; return [t % 7.9 > 7.84 ? 0.6 : 1, s]; };
 
 // the camera for the closed front: straight on, this far off, this high up; and how much of the front's in its picture, metres
-export const EYE2 = [0, 1.36, FACE + 3.5], PIC = { w: 6.6, y0: -0.93, y1: 3.75 };
+export const EYE2 = [0, 1.36, FACE + 3.5], PIC = { w: 9.6, y0: -1.95, y1: 4.70 };
 export const shot = (W, H) => min(W / 2.94, H / 3.10) * 3.5;
