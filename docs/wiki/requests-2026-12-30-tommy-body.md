@@ -79,3 +79,10 @@ Ronnie's first body (v1, 30 December): **"Ronnie's looks okay"**: his build and 
 On Ronnie's finished body, with his hand circled: "Ronnie's model looks pretty good but the only thing is the hands still look a bit strange the thumb is sticking out a lot and not how a normal hand would not sit like this, compare this with a normal hand too at every angle."
 
 - [ ] A relaxed hand for everybody (palm to the thigh, thumb beside the first finger), shown against a normal hand from six angles: Ronnie, then Tommy (`claude/bodies-two`)
+
+"The hands mainly but body parts and joints should only be able to move certain ways, for example they shouldn't be able to bend backwards in unnatural ways. But this should be calculated for body parts as a normal thing across all of the people in the game,"
+
+- [x] One table of how far every real joint bends: `tools/rig/limits.json`, `docs/modes/joints.md`
+- [ ] Tommy's new stand, walk and hands inside it
+- [ ] Every animation and emote checked against it for all sixteen people, and what breaks it mended
+- [ ] The limits on for everybody in the game (needs the owner to see it first: it changes how everyone moves)
