@@ -42,5 +42,9 @@ Then: "I don't think legs arms need longening or shortening. But maybe show what
 Measured, original (`assets/tommy.glb`) against the first new body, front, 1.68 m: shirt seam to seam 43 cm against a 28 cm chest; shorts at the waist 38 against 30; the original's shoulder line is higher and squarer. The clothes were being taken in to fit, which is what crumpled the shirt.
 
 - [ ] Body broader, to fit inside the original clothes at their own size (chest and waist 35 to 37 cm, 49 to 51 across the shoulders)
-- [ ] Line-up to pick from by number: his own / arms shorter / arms a bit longer / arms standard / legs longer, body shorter / all standard
+- [x] Lengths compared: **HIS OWN LENGTHS, decided** (the line-up of six was dropped)
 - [ ] Then the original clothes on it, not taken in, only the sleeves turned down
+
+Then, 30 December: "Okay keep his own lengths the standard lengths are weird. But make his body look more natural like an actual body would not literally just straight up from the torso"
+
+- [ ] A shaped trunk (chest, ribs, a slight waist, collarbones, back), not a tube. This replaces "the same width waist to chest" as a strict rule
