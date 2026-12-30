@@ -72,8 +72,8 @@ Ronnie's first body (v1, 30 December): **"Ronnie's looks okay"**: his build and 
 
 - **Order: Tommy finished and approved first**, then the other fifteen the same way. Ronnie and Chloe paused where they were
 - Everybody keeps their own proportions: arms, legs, body, **neck and head never changed**
-- [ ] Tommy standing the way a person stands
-- [ ] Tommy walking like a person: a video in the white room (`claude/tommy-walk`)
+- [x] Tommy standing the way a person stands: shown 30 Dec, waiting for the owner's word
+- [x] Tommy walking like a person: a video in the white room (`claude/tommy-walk`): shown 30 Dec, waiting for the owner's word. Arms 12° out (were 52°, real 7°), step 59 cm (50, 72), hips up and down 3.7 cm (6.2, 4.8)
 - [ ] Then a body, a natural stand and a walking video for each of the others
 
 On Ronnie's finished body, with his hand circled: "Ronnie's model looks pretty good but the only thing is the hands still look a bit strange the thumb is sticking out a lot and not how a normal hand would not sit like this, compare this with a normal hand too at every angle."
@@ -83,6 +83,8 @@ On Ronnie's finished body, with his hand circled: "Ronnie's model looks pretty g
 "The hands mainly but body parts and joints should only be able to move certain ways, for example they shouldn't be able to bend backwards in unnatural ways. But this should be calculated for body parts as a normal thing across all of the people in the game,"
 
 - [x] One table of how far every real joint bends: `tools/rig/limits.json`, `docs/modes/joints.md`
-- [ ] Tommy's new stand, walk and hands inside it
+- [x] Tommy's new stand, walk and hands inside it
 - [ ] Every animation and emote checked against it for all sixteen people, and what breaks it mended
 - [ ] The limits on for everybody in the game (needs the owner to see it first: it changes how everyone moves)
+
+**Still to do on Tommy's body before the game (30 Dec):** the owner's pick of shoulders (43, 45 or 47 cm); body colour matched to his own skin, not the face's pink (the body came out more tanned); the knees' skin bends 3 cm below the joint (`tools/studio/walk/knees.py` puts it right in the film's copy only); 124,062 triangles, about twice what the game can use; the walk tried with his clothes on.
