@@ -1,8 +1,8 @@
 // A BLANK WHITE ROOM with nobody in it but Tommy: the game's own body, clothes and walking code, filmed with a camera of its own
 import fs from 'fs'; import { launch, newPage, startGame, sleep } from '../../tests/lib/game.mjs';
-export async function room({ W = 1080, H = 1350, layers = false } = {}) {
-  const b = await launch(), p = await newPage(b, { width: 390, height: 844, mobile: true }); p.on('pageerror', e => console.log('ERR', e.message));
-  await p.addInitScript((l) => { try { sessionStorage.setItem('rs_rigall', '1'); if (l) sessionStorage.setItem('rs_tommylayers', '1'); } catch (e) {} }, layers);
+export async function room({ W = 1080, H = 1350, layers = false, hands2 = false } = {}) {
+  const b = await launch(), p = await newPage(b, { width: 390, height: 844, mobile: true }); p.on('pageerror', e => console.log('ERR', e.message)); if (process.env.SAY) p.on('console', m => console.log('SAY', m.text().slice(0, 200)));
+  await p.addInitScript(([l, h]) => { try { if (h) sessionStorage.setItem('rs_tommyhands', '1'); sessionStorage.setItem('rs_rigall', '1'); if (l) sessionStorage.setItem('rs_tommylayers', '1'); } catch (e) {} }, [layers, hands2]);
   await startGame(p, { place: 'grid', mode: 'roam', dev: true });
   const ok = await p.evaluate(async ([W, H]) => { RS.renderer.setAnimationLoop(null); const T = RS.THREE, tom = RS.tommy, r = tom.rag, R = RS.renderer, nap = (t) => new Promise(q => setTimeout(q, t));
     for (let i = 0; i < 300 && !(r.modelLoaded && r.clips); i++) await nap(100); for (const c of RS.cast) if (c !== tom && c.rag) { c.active = false; c.rag.placeAt(60, 60, 0); }
