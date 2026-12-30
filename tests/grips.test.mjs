@@ -27,7 +27,7 @@ const MAX_IN = 3, MAX_GAP = 3, TUCKED = 6, SHUT = 270, FACES = 0, SD_MAX = 22000
 // (in the page) an item's mesh, for measuring: the exact distance from a point to its nearest triangle, signed (- inside)
 // by a flood fill of a 3mm grid from outside (a cup's open top is outside; a wall's thickness is inside), the nearest
 // triangle's facing deciding only right at the surface. Cached by key, in the item's own space.
-function surfaceTools() {
+export function surfaceTools() {
   const T = RS.THREE, cache = new Map(), tr = new T.Triangle(), cp = new T.Vector3(), nn = new T.Vector3();
   const build = (obj) => {
     obj.updateMatrixWorld(true); const inv = obj.matrixWorld.clone().invert(), m = new T.Matrix4(), v = new T.Vector3(), A = [];

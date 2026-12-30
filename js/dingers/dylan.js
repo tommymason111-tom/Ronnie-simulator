@@ -22,6 +22,7 @@ import { modelFor } from '../rig.js';
 import { fetchModel, skinsAgain, SKINS_ON } from '../ragdoll.js';
 import { EmotePlayer } from '../emotes.js';
 import { anatomy } from '../anatomy.js';
+import { holdsFile } from '../grips.js';
 import { letGo as handsOf } from '../roomlight.js';
 import { sfx } from '../audio.js';
 import * as K from '../emotekit/common.js';
@@ -91,9 +92,9 @@ const face = (em, f) => { em.F = f; };
 const off = (t, D, a = 0.34) => span(t, a, a + 0.1, D - 0.46, D - 0.36);
 function reachBack(em, b, S, t, D) { const sx = S === 'L' ? 1 : -1, k = max(span(t, 0, 0.32, 0.46, 0.85), span(t, D - 0.85, D - 0.46, D - 0.34, D)); b.cy += sx * -0.34 * k; b.py += sx * -0.1 * k; b.hy = lerp(b.hy, sx * -0.0 + sx * 0.95, 0.85 * k); b.hn = lerp(b.hn, 0.42, 0.85 * k); b.x += sx * 0.018 * k; return k; }
 function bench(em, H, S, t, D, curl = CUP) { const sx = S === 'L' ? 1 : -1; go(em, H, S, max(span(t, 0.02, 0.34, 0.42, 0.74), span(t, D - 0.8, D - 0.44, D - 0.36, D - 0.04)), at(em, sx * 0.24, BENCH.y + 0.06, BENCH.z, v3()), PALM, [sx * 0.1, -0.35, -0.9], [sx * 0.75, 0.6, -0.1], [sx * 0.75, 0.25, -0.75], curl);
-  go(em, H, S, span(t, 0.44, 0.78, D - 0.86, D - 0.46), at(em, sx * (I.wide(em) + 0.17), 1.04, 0.12, v3()), PALM, [0, -0.2, 0.98], [sx, 0.1, 0.05], [sx * 0.8, -0.4, -0.8], curl); }
+  go(em, H, S, span(t, 0.43, 0.9, D - 0.92, D - 0.45), at(em, sx * (I.wide(em) + 0.17), 1.04, 0.12, v3()), PALM, [0, -0.2, 0.98], [sx, 0.1, 0.05], [sx * 0.8, -0.4, -0.8], curl); }
 // (once he has it: how far into his own business with it that hand is)
-const mine = (t, D, a = 0.5, z = 0.62) => span(t, a, a + 0.55, D - z - 0.5, D - z);
+const mine = (t, D, a = 0.56, z = 0.62) => span(t, a, a + 0.62, D - z - 0.6, D - z);
 
 // a finger of his (d: 1 first .. 4 little, 0 thumb), f of the way from its knuckle to its tip, in the hand's own frame (js/idles/kit.js): straight, as a hand held flat has them
 function finger(em, S, d, f) {
@@ -121,7 +122,7 @@ const MOVES = {
   }],
   // the big spanner: slung round like a guitar, one proper windmill of a chord with his head back, and it's put away as if nobody saw
   guitar: [5.7, (em, t, b, D) => {
-    const g = em.thing('spanner', off(t, D)), out = mine(t, D, 0.52), wind = span(t, 1.35, 1.95, 2.0, 2.14), hit = ramp(t, 2.0, 2.14), ring = hit * (1 - ramp(t, 3.7, 4.2)), shake = ring * sin((t - 2.1) * 26) * exp(-max(0, t - 2.1) * 1.5), cool = span(t, 3.7, 3.95, 4.4, 4.7);
+    const g = em.thing('spanner', off(t, D)), out = mine(t, D), wind = span(t, 1.3, 1.9, 1.94, 2.34), hit = ramp(t, 2.02, 2.34), ring = hit * (1 - ramp(t, 3.7, 4.2)), shake = ring * sin((t - 2.26) * 26) * exp(-max(0, t - 2.26) * 1.5), cool = span(t, 3.7, 3.95, 4.4, 4.7);
     reachBack(em, b, 'L', t, D); lean(b, -1, out * (1 - 0.6 * ring)); b.hy = lerp(b.hy, 0.55, out * (1 - ring) * (1 - cool)); b.hn = lerp(b.hn, 0.3, out * (1 - ring) * (1 - cool));
     b.cn += -0.07 * wind - 0.2 * ring; b.pn += -0.04 * ring; b.z += 0.05 * ring; b.y -= 0.03 * ring; b.hn = lerp(b.hn, -0.62, ring * (1 - cool)); b.hy = lerp(b.hy, 0.12, ring); b.ct += 0.08 * out + 0.05 * shake; b.cy += -0.16 * wind + 0.12 * ring; b.hn += 0.14 * (pulse(t, 4.05, 0.13) + pulse(t, 4.4, 0.13)); b.fL.x += 0.05 * out; b.fL.z += 0.03 * out;
     const st = span(t, 1.0, 1.12, 1.18, 1.3); b.fL.up += 0.03 * st; b.fL.heel += 0.25 * st + 0.02 * ring;
@@ -129,15 +130,15 @@ const MOVES = {
     const neck = [0.9, 0.36 + 0.12 * ring + 0.015 * shake, 0.16], P = at(em, 0.3 + 0.008 * shake, 1.17 + 0.06 * ring, 0.3, v3());
     carry(em, H, 'L', out, h, { p: [0, 0.15, 0], to: P, ax: [0, 1, 0], dir: neck, bk: [0.2, -0.85, -0.1], pole: [0.65, -1, -0.25] });
     // (his other hand: a plectrum's worth of finger and thumb. Up over his shoulder, down across the strings, and out past his hip)
-    const n = v3(...neck).normalize(), on = P.clone().addScaledVector(n, -0.33 * em.kH), y = 0.05 - 0.17 * hit * (1 - 0.4 * ramp(t, 2.3, 2.8)), k = span(t, 0.85, 1.3, D - 1.35, D - 0.75);
-    go(em, H, 'R', k, on.clone().add(dirW(em, -0.02, y * em.kH, 0.045 * em.kH, v3())), [0.012, -0.03, -0.12], [0.62, -0.5 - 0.35 * hit * ring, 0.45], [-0.35, 0.5, 0.85], [-0.95, -0.35, -0.25], PLEC);
+    const n = v3(...neck).normalize(), on = P.clone().addScaledVector(n, -0.33 * em.kH), y = 0.05 - 0.17 * hit * (1 - 0.4 * ramp(t, 2.45, 2.95)), k = span(t, 0.85, 1.3, D - 1.35, D - 0.75);
+    go(em, H, 'R', k, on.clone().add(dirW(em, -0.02, y * em.kH, 0.06 * em.kH, v3())), [0.012, -0.03, -0.12], [0.62, -0.5 - 0.35 * hit * ring, 0.45], [-0.35, 0.5, 0.85], [-0.95, -0.35, -0.25], PLEC);
     go(em, H, 'R', wind, at(em, -0.36, 1.66, 0.16, v3()), [0.012, -0.03, -0.12], [0.35, 0.85, 0.1], [-0.6, 0.2, -0.75], [-1, -0.1, -0.1], PLEC);
-    noise(em, t, 2.06, 'strum', 'dd_strum', 0.75); noise(em, t, 0.42, 'c', 'dd_spanner', 0.3); noise(em, t, D - 0.42, 'd', 'dd_spanner', 0.45);
+    noise(em, t, 2.2, 'strum', 'dd_strum', 0.75); noise(em, t, 0.42, 'c', 'dd_spanner', 0.3); noise(em, t, D - 0.42, 'd', 'dd_spanner', 0.45);
     face(em, { shut: 0.95 * ring * (1 - cool), jaw: 1.1 * ring * (1 - cool), brow: 0.6 * ring - 0.3 * wind, angry: 0.35 * wind, smile: 0.5 * cool + 0.25 * out }); return H;
   }],
   // the oily rag out of his back pocket: wiped down each finger of his other hand in turn, from the knuckle off the end, a look at the hand, near enough, and it's tucked away
   rag: [6.2, (em, t, b, D) => {
-    const g = em.thing('rag', off(t, D, 0.38)), out = mine(t, D, 0.55, 0.66), p0 = 1.15, EACH = 0.62, u = (t - p0) / EACH, i = clamp(Math.floor(u), 0, 4), f = clamp(u - i, 0, 1), wipe = ramp(t, 1.0, 1.15) * (1 - ramp(t, p0 + EACH * 5, p0 + EACH * 5 + 0.15)), see = span(t, 4.25, 4.45, 4.75, 5.05), held = span(t, 0.6, 1.1, D - 1.4, D - 0.75);
+    const g = em.thing('rag', off(t, D, 0.38)), out = mine(t, D, 0.55, 0.66), p0 = 1.15, EACH = 0.62, u = (t - p0) / EACH, i = clamp(Math.floor(u), 0, 4), f = clamp(u - i, 0, 1), wipe = ramp(t, 0.95, 1.2) * (1 - ramp(t, p0 + EACH * 5, p0 + EACH * 5 + 0.32)), see = span(t, 4.25, 4.45, 4.75, 5.05), held = span(t, 0.6, 1.1, D - 1.4, D - 0.75);
     lean(b, 1, out); b.hn = lerp(b.hn, 0.5, held); b.hy = lerp(b.hy, -0.1 + 0.05 * sin(u * 2), held); b.cn += 0.045 * held; b.ht += 0.05 * see; b.hn += -0.08 * see; b.cy += -0.04 * wipe * sin(f * PI);
     const fin = [2, 1, 3, 4, 0][i], turnOver = see * 0.9, H0 = [[0.86, 0.12, 0.46], [0.05 + 0.1 * turnOver, -0.72 + 1.3 * turnOver, 0.66]], Hp = at(em, -0.13, 1.12 + 0.012 * sin(t * 2.1), 0.33, v3());
     set(em, b); const H = hang(em); go(em, H, 'R', held, Hp, PALM, ...H0, [-0.9, -0.95, 0.05], { thumb: i === 4 && wipe > 0.5 ? 0 : 0.1, index: fin === 1 ? 0.02 : 0.16, middle: fin === 2 ? 0.02 : 0.18, ring: fin === 3 ? 0.02 : 0.2, pinky: fin === 4 ? 0.04 : 0.24 });
@@ -173,7 +174,7 @@ const MOVES = {
   }],
   // a stretch, and the dodgy one goes: he stops dead, looks down at it, up again, and carries on as if nobody heard
   knee: [5.2, (em, t, b, D) => {
-    const dip = span(t, 0.3, 1.02, 3.35, 3.95), set1 = span(t, 0.05, 0.4, 1.04, 1.1), froze = span(t, 1.04, 1.1, 3.2, 3.7), jolt = t > 1.04 ? exp(-(t - 1.04) * 9) * sin((t - 1.04) * 46) : 0, down = span(t, 1.75, 2.1, 2.75, 3.1), away = span(t, 3.55, 3.85, 4.5, 4.85), calm = ramp(t, 3.3, 3.8);
+    const dip = span(t, 0.3, 1.02, 3.35, 3.95), set1 = span(t, 0.05, 0.4, 1.04, 1.2), froze = span(t, 1.03, 1.27, 3.2, 3.7), jolt = t > 1.04 ? exp(-(t - 1.04) * 9) * sin((t - 1.04) * 46) : 0, down = span(t, 1.75, 2.1, 2.75, 3.1), away = span(t, 3.55, 3.85, 4.5, 4.85), calm = ramp(t, 3.3, 3.8);
     lean(b, 0.4, dip); crouch(b, 0.13 * dip + 0.006 * jolt); b.fL.x += 0.02 * dip; b.fR.x -= 0.02 * dip; b.fR.yaw -= 0.12 * dip; b.cn += 0.02 * dip - 0.05 * froze + 0.12 * down; b.cy -= 0.08 * down; b.hn = lerp(b.hn, -0.06, dip * (1 - down)); b.hy = lerp(b.hy, 0, froze * (1 - down)); b.hn = lerp(b.hn, 0.72, down); b.hy = lerp(b.hy, -0.24, down);
     b.hy = lerp(b.hy, 0.62, away); b.hn = lerp(b.hn, -0.14, away); b.ht += 0.06 * away; b.ht += 0.03 * jolt; const eyes = span(t, 1.2, 1.3, 1.5, 1.7); b.hy += 0.02 * eyes * sin(t * 30);
     set(em, b); const H = hang(em); hips(em, H, set1);      // (hands on his hips for it; it clicks: they're out at his sides, every finger of them)
@@ -200,7 +201,7 @@ const MOVES = {
     b.x += (0.045 * x - b.x) * back; b.pt *= 1 - back; b.ct *= 1 - back; b.z += -0.205 * back; b.y += -0.055 * back; b.pn += -0.16 * back; b.cn += 0.12 * back; b.hn += 0.02 * back + 0.05 * tune * be; b.ht += 0.06 * back + 0.03 * tune * sin((t - 2) * 3.1); b.cy += 0.03 * tune * be;
     // (a step out in front with the left one, the right one over it, resting on its toe)
     b.fL.z += 0.1 * fwd; b.fL.up += 0.03 * sin(PI * clamp((t - 0.35) / 0.35, 0, 1)) + 0.03 * sin(PI * clamp((t - (D - 0.6)) / 0.35, 0, 1)); b.fL.yaw *= 1 - 0.6 * back;
-    b.fR.x += 0.255 * x; b.fR.z += 0.2 * x; b.fR.up += 0.085 * sin(PI * clamp((t - 0.95) / 0.55, 0, 1)) + 0.085 * sin(PI * clamp((t - (D - 1.6)) / 0.5, 0, 1)) + 0.012 * x; b.fR.heel += 0.85 * x + 0.05 * x * tune * be; b.fR.yaw += 0.26 * x;
+    b.fR.x += 0.35 * x; b.fR.z += 0.074 * x + 0.07 * sin(PI * x); b.fR.up += 0.085 * sin(PI * clamp((t - 0.95) / 0.55, 0, 1)) + 0.085 * sin(PI * clamp((t - (D - 1.6)) / 0.5, 0, 1)); b.fR.heel += 0.85 * x + 0.05 * x * tune * be; b.fR.yaw += 0.2 * x;
     set(em, b); const H = hang(em); for (const [S, sx] of SIDES) go(em, H, S, hold, at(em, sx * 0.295, 0.935, -0.335, v3()), PALM, [sx * 0.3, -0.12, 0.95], [sx * 0.12, 1, 0.12], [sx * 0.7, 0.2, -0.9], { thumb: 0.1, index: 0.42, middle: 0.46, ring: 0.48, pinky: 0.5 });
     go(em, H, 'R', tune * 0.0, at(em, 0, 1, 0.3, v3()), PALM, [0, 0, 1], [0, 1, 0], [-1, -1, 0], null); noise(em, t, 0.62, 'b', 'dd_bench', 0.4);
     face(em, { smile: 0.32 * back, brow: 0.2 * tune * be, shut: 0.35 * tune, jaw: 0.1 * tune * max(0, be) }); return H;
@@ -208,22 +209,22 @@ const MOVES = {
   // ---------------------------------------------------------------- people
   // a nod and a lifted hand
   hello: [2.3, (em, t, b, D) => {
-    const up = span(t, 0.12, 0.52, 1.5, 2.1), w = sin((t - 0.55) * 9.5) * span(t, 0.5, 0.65, 1.25, 1.5); gaze(em, b, em.eye, span(t, 0, 0.22, D - 0.4, D), 0.2);
+    const up = span(t, 0.06, 0.56, 1.5, 2.15), w = sin((t - 0.55) * 9.5) * span(t, 0.5, 0.65, 1.25, 1.5); gaze(em, b, em.eye, span(t, 0, 0.22, D - 0.4, D), 0.2);
     lean(b, 1, up); b.hn += -0.09 * span(t, 0.05, 0.25, 0.45, 0.62) + 0.17 * pulse(t, 0.82, 0.15) - 0.03 * pulse(t, 1.12, 0.14); b.ht += 0.07 * up; b.cn -= 0.03 * up;
     set(em, b); const H = hang(em); go(em, H, 'R', up, at(em, -0.33 + 0.012 * w, 1.33, 0.2, v3()), PALM, [-0.12 + 0.2 * w, 1, 0.12], [0.25, 0.1, -1], [-0.7, -1, -0.15], { thumb: 0, index: 0.05, middle: 0.07, ring: 0.1, pinky: 0.12 });
     face(em, { smile: 0.75 * up, brow: 0.55 * span(t, 0.08, 0.25, 0.8, 1.2), jaw: 0.12 * span(t, 0.5, 0.65, 0.9, 1.1), shut: 0 }); return H;
   }],
   // arms wide: it's only you!
   helloBig: [2.9, (em, t, b, D) => {
-    const dip = span(t, 0.0, 0.2, 0.22, 0.42), up = span(t, 0.18, 0.56, 1.75, 2.55), sh = sin((t - 0.6) * 9) * span(t, 0.55, 0.7, 1.2, 1.55), top = span(t, 0.3, 0.55, 0.75, 1.1);
+    const dip = span(t, 0.0, 0.28, 0.3, 0.52), up = span(t, 0.2, 0.7, 1.75, 2.6), sh = sin((t - 0.6) * 9) * span(t, 0.55, 0.7, 1.2, 1.55), top = span(t, 0.3, 0.55, 0.75, 1.1);
     gaze(em, b, em.eye, span(t, 0, 0.18, D - 0.4, D), 0.4); crouch(b, 0.045 * dip); b.y += 0.008 * top; b.fL.heel += 0.12 * top; b.fR.heel += 0.12 * top; b.cn += 0.07 * dip - 0.15 * up; b.pn -= 0.03 * up; b.z += 0.03 * up; b.hn += 0.12 * dip - 0.12 * up; b.ct += 0.025 * sh; b.ht += 0.07 * up; b.x += 0.012 * sh;
     set(em, b); const H = hang(em); I.both(em, H, dip * 0.7, [0.2, 1.05, 0.26], PALM, [-0.5, -0.5, 0.7], [0.5, 0.3, 0.8], [0.9, -0.6, -0.3], CUP);
     for (const [S, sx] of SIDES) go(em, H, S, up, at(em, sx * 0.6, 1.36 + 0.02 * sh * sx, 0.24, v3()), PALM, [sx * 0.72, 0.62, 0.22], [sx * 0.15, -0.35, -0.95], [sx * 0.45, -1, -0.35], { thumb: -0.1, index: 0.02, middle: 0.05, ring: 0.06, pinky: 0.02 });
     face(em, { smile: 1.0 * up, brow: 0.8 * span(t, 0.1, 0.3, 1.2, 1.7), jaw: 0.5 * span(t, 0.25, 0.45, 1.0, 1.4), shut: 0.15 * up }); return H;
   }],
   // hang on: it's him. A look at him, down at his own clothes (the front of his shirt held out to be sure), up again, and a finger from the one of them to the other
-  himself: [4.3, (em, t, b, D) => {
-    const jolt = span(t, 0.06, 0.2, 0.5, 0.8), dn = span(t, 0.62, 0.95, 1.6, 1.85), again = span(t, 1.7, 1.86, D - 0.4, D), pl = span(t, 0.6, 1.0, 1.62, 2.0), pt = span(t, 1.72, 2.12, 3.45, 4.05), you = span(t, 2.18, 2.4, 2.6, 2.8) + span(t, 3.0, 3.2, 3.4, 3.55), ha = span(t, 2.3, 2.7, D - 0.5, D - 0.05);
+  himself: [4.5, (em, t, b, D) => {
+    const jolt = span(t, 0.06, 0.2, 0.5, 0.8), dn = span(t, 0.62, 0.95, 1.6, 1.85), again = span(t, 1.7, 1.86, D - 0.4, D), pl = span(t, 0.6, 1.0, 1.62, 2.0), pt = span(t, 1.72, 2.14, 3.75, 4.35), you = span(t, 2.16, 2.5, 2.62, 2.96) + span(t, 3.02, 3.36, 3.5, 3.84), ha = span(t, 2.3, 2.7, D - 0.5, D - 0.05);
     gaze(em, b, em.eye, max(span(t, 0, 0.12, 0.62, 0.95), again), 0.15); b.z -= 0.035 * jolt; b.cn -= 0.07 * jolt; b.hn += -0.05 * jolt; b.fR.z -= 0; b.hn = lerp(b.hn, 0.62, dn); b.hy = lerp(b.hy, 0.04, dn); b.cn += 0.05 * dn; b.cn += 0.05 * you; b.z += 0.02 * you; b.ht += 0.13 * again * (1 - ha) - 0.04 * ha; b.hn += 0.07 * ha * abs(sin((t - 2.4) * 5)); lean(b, -0.8, again);
     set(em, b); const H = hang(em); for (const [S, sx] of SIDES) go(em, H, S, pl, I.front(em, sx * 0.095, 0.27, 0.045 + 0.05 * span(t, 0.95, 1.15, 1.45, 1.6), v3()), [0, -0.03, -0.115], [-sx * 0.85, 0.02, -0.42], [sx * 0.3, 0.3, 0.9], [sx * 0.95, -0.7, -0.1], I.PINCH);
     const me = onBody(em, 'chest', -0.04, 0.09, 0.16, v3()); go(em, H, 'R', pt, me, I.INDEX('R'), [0.62, 0.05, -0.78], [-0.5, 0.75, 0.25], [-0.95, -0.35, 0.35], POINT);
@@ -232,7 +233,7 @@ const MOVES = {
   }],
   // two fingers off his eyebrow
   bye: [2.1, (em, t, b, D) => {
-    const up = span(t, 0.05, 0.48, 0.74, 1.0), out = span(t, 0.72, 0.92, 1.35, 1.95), wink = span(t, 0.78, 0.88, 1.12, 1.28); gaze(em, b, em.eye, span(t, 0, 0.2, D - 0.4, D), 0.2); lean(b, 1, span(t, 0.1, 0.5, 1.5, 2)); b.hn += 0.1 * up - 0.11 * span(t, 0.74, 0.9, 1.0, 1.3); b.ht += 0.1 * up + 0.04 * out; b.cn += 0.02 * up - 0.03 * out;
+    const up = span(t, 0.03, 0.5, 0.8, 1.05), out = span(t, 0.7, 1.02, 1.4, 1.98), wink = span(t, 0.78, 0.88, 1.12, 1.28); gaze(em, b, em.eye, span(t, 0, 0.2, D - 0.4, D), 0.2); lean(b, 1, span(t, 0.1, 0.5, 1.5, 2)); b.hn += 0.1 * up - 0.11 * span(t, 0.74, 0.9, 1.0, 1.3); b.ht += 0.1 * up + 0.04 * out; b.cn += 0.02 * up - 0.03 * out;
     const TWO = { thumb: 0.75, index: 0.02, middle: 0.02, ring: 0.92, pinky: 0.95 }; set(em, b); const H = hang(em); go(em, H, 'R', max(up, out), onHead(em, -0.085, 0.075, 0.1, v3()), [0, -0.012, -0.165], [0.72, 0.6, -0.1], [-0.55, 0.72, 0.1], [-1, -0.75, 0.1], TWO);
     go(em, H, 'R', out, at(em, -0.29, 1.6, 0.44, v3()), [0, -0.012, -0.165], [-0.22, 0.86, 0.42], [-0.1, 0.42, -0.9], [-0.85, -1, 0.05], TWO);      // (his palm to you: it's a salute, not the other thing)
     face(em, { smile: 0.75 * max(up, out), brow: 0.3 * up, shut: 0.45 * wink, jaw: 0.08 * wink }); return H;
@@ -240,8 +241,8 @@ const MOVES = {
   // ---------------------------------------------------------------- picks
   // hands out to it: ta-da
   builds: [2.9, (em, t, b, D) => {
-    const w = span(t, 0.02, 0.26, 0.3, 0.55), o = span(t, 0.26, 0.62, 1.95, 2.65), hit = pulse(t, 0.66, 0.13), you = span(t, 0.75, 1.05, D - 0.5, D), sh = sin((t - 0.7) * 13) * span(t, 0.7, 0.8, 1.2, 1.5); gaze(em, b, em.isCar ? em.eye : CAR, span(t, 0.0, 0.25, 0.7, 1.0), 0.2); gaze(em, b, YOU, you, 0.1);
-    lean(b, lerp(1.1, -1, ramp(t, 0.2, 0.6)), max(w, o)); crouch(b, 0.03 * w + 0.018 * hit); b.cy += 0.22 * w - 0.26 * o; b.cn += 0.04 * w - 0.03 * o; b.ct += 0.06 * o; b.ht += -0.09 * o; b.fL.heel += 0.3 * o; b.fL.yaw -= 0.1 * o;
+    const w = span(t, 0.0, 0.36, 0.4, 0.7), o = span(t, 0.32, 0.8, 2.0, 2.75), hit = pulse(t, 0.82, 0.13), you = span(t, 0.75, 1.05, D - 0.5, D), sh = sin((t - 0.7) * 13) * span(t, 0.7, 0.8, 1.2, 1.5); gaze(em, b, em.isCar ? em.eye : CAR, span(t, 0.0, 0.25, 0.7, 1.0), 0.2); gaze(em, b, YOU, you, 0.1);
+    lean(b, lerp(1.1, -1, ramp(t, 0.25, 0.8)), max(w, o)); crouch(b, 0.03 * w + 0.018 * hit); b.cy += 0.22 * w - 0.26 * o; b.cn += 0.04 * w - 0.03 * o; b.ct += 0.06 * o; b.ht += -0.09 * o; b.fL.heel += 0.3 * o; b.fL.yaw -= 0.1 * o;
     set(em, b); const H = hang(em); go(em, H, 'L', w, at(em, 0.2, 1.12, 0.26, v3()), PALM, [-0.8, 0.1, 0.5], [0.2, 0.6, 0.75], [0.9, -0.7, 0], CUP); go(em, H, 'R', w, at(em, 0.02, 1.16, 0.3, v3()), PALM, [0.8, 0.15, 0.45], [-0.2, 0.6, 0.75], [-0.9, -0.7, 0.1], CUP);
     const F = { thumb: -0.08, index: 0.03, middle: 0.07, ring: 0.1, pinky: 0.1 }; go(em, H, 'R', o, at(em, -0.56, 1.3 + 0.012 * sh, 0.36, v3()), PALM, [-0.8, 0.22, 0.52], [0.1, -0.95, 0.15], [-0.35, -1, -0.3], F); go(em, H, 'L', o, at(em, -0.02, 1.13 + 0.012 * sh, 0.42, v3()), PALM, [-0.72, 0.15, 0.66], [0.1, -0.95, 0.2], [0.75, -0.9, 0.1], F);
     face(em, { smile: 0.95 * o, brow: 0.65 * span(t, 0.3, 0.5, 1.4, 1.9), jaw: 0.32 * span(t, 0.45, 0.6, 0.95, 1.3) }); return H;
@@ -260,17 +261,17 @@ const MOVES = {
   }],
   // the whole car in a square of his fingers, one eye shut; then two raps on its bonnet with his knuckles. Solid
   body: [4.6, (em, t, b, D) => {
-    const f = span(t, 0.1, 0.62, 1.75, 2.15), k = span(t, 1.8, 2.3, 3.1, 3.6), n = max(pulse(t, 2.52, 0.075), pulse(t, 2.86, 0.075)), ok = span(t, 3.15, 3.45, D - 0.55, D - 0.1), mv = 0.05 * sin((t - 0.6) * 2.6) * span(t, 0.6, 0.8, 1.6, 1.8), c = em.isCar ? em.eye : CAR, [cy] = angles(em, c), sy = sin(clamp(cy, -0.6, 0.3)), cs = cos(clamp(cy, -0.6, 0.3));
+    const f = span(t, 0.08, 0.64, 1.7, 2.25), k = span(t, 1.8, 2.42, 3.2, 3.75), n = max(pulse(t, 2.62, 0.08), pulse(t, 2.96, 0.08)), ok = span(t, 3.15, 3.45, D - 0.55, D - 0.1), mv = 0.05 * sin((t - 0.6) * 2.6) * span(t, 0.6, 0.8, 1.6, 1.8), c = em.isCar ? em.eye : CAR, [cy] = angles(em, c), sy = sin(clamp(cy, -0.6, 0.3)), cs = cos(clamp(cy, -0.6, 0.3));
     gaze(em, b, c, max(f, k) * (1 - ok), 0.35); gaze(em, b, YOU, ok, 0.1); b.ht += 0.12 * f; b.cn += -0.03 * f + 0.27 * k; b.pn += 0.15 * k; b.z -= 0.07 * k; b.y -= 0.035 * k; b.hn += -0.08 * k; lean(b, -1, max(f * 0.4, k)); b.hn += 0.11 * pulse(t, 3.65, 0.14); b.cy -= 0.12 * k; b.z += 0.01 * mv;
     set(em, b); const H = hang(em); for (const [S, sx] of SIDES) go(em, H, S, f, at(em, 0, 1.475, 0, v3()).add(_u.set(sx * 0.135 + mv, 0, 0.4).multiplyScalar(em.kH).applyAxisAngle(Y, Math.atan2(sy, cs) * 0.8)), PALM, [sx * 0.05, 1, 0.05], [sx * 0.12, 0.05, -1], [sx, -0.85, -0.05], { thumb: -0.12, index: -0.02, middle: 0.86, ring: 0.92, pinky: 0.95 });
     go(em, H, 'R', k, at(em, -0.33, 1.07 - 0.075 * n, 0.52 + 0.02 * n, v3()), [0, 0.01, -0.09], [0.1, -0.05 - 0.45 * n, 0.98], [-0.2, 0.97, 0.1 + 0.4 * n], [-0.9, -0.35, -0.35], { thumb: 0.8, index: 0.85, middle: 0.8, ring: 0.9, pinky: 0.95 });
     go(em, H, 'L', k, onBody(em, 'pelvis', wide(em) + 0.005, 0.12, 0.03, v3()), PALM, [-0.42, -0.42, 0.8], [0.88, 0.1, 0.45], [1, 0.05, -0.55], I.ONTO);
-    noise(em, t, 2.52, 'k1', 'dd_knock', 0.6); noise(em, t, 2.86, 'k2', 'dd_knock', 0.6);
+    noise(em, t, 2.62, 'k1', 'dd_knock', 0.6); noise(em, t, 2.96, 'k2', 'dd_knock', 0.6);
     face(em, { shut: 0.5 * f + 0.1 * k, brow: -0.1 * f + 0.45 * ok, smile: 0.25 * f + 0.8 * ok, jaw: 0.12 * n }); return H;
   }],
   // three good pulls on the ratchet, a hand to his ear, and he's heard what he likes
   engine: [5.8, (em, t, b, D) => {
-    const g = em.thing('ratchet', off(t, D)), out = mine(t, D), w = span(t, 0.95, 1.35, 2.6, 2.95), c = clamp((t - 1.35) / 0.42, 0, 2.99), f = c % 1, tw = t < 1.35 ? 0 : f < 0.42 ? ramp(f, 0, 0.42) : 1 - ramp(f, 0.42, 1), ear = span(t, 2.85, 3.3, 4.15, 4.6), grin = span(t, 3.75, 4.0, 5.1, 5.6), S = at(em, 0.05, 1.08, 0.42, v3());
+    const g = em.thing('ratchet', off(t, D)), out = mine(t, D), w = span(t, 0.95, 1.4, 2.6, 3.05), c = clamp((t - 1.35) / 0.42, 0, 2.99), f = c % 1, tw = t < 1.35 ? 0 : f < 0.42 ? ramp(f, 0, 0.42) : 1 - ramp(f, 0.42, 1), ear = span(t, 2.75, 3.4, 4.1, 4.72), grin = span(t, 3.75, 4.0, 5.1, 5.6), S = at(em, 0.05, 1.08, 0.42, v3());
     reachBack(em, b, 'R', t, D); lean(b, 1, w); b.cn += 0.1 * w + 0.03 * w * tw; b.pn += 0.04 * w; b.hn = lerp(b.hn, 0.42, w); b.hy = lerp(b.hy, 0.04, w); b.cy += w * (0.1 - 0.2 * tw); b.y -= (0.02 + 0.01 * tw) * w; const cr = em.isCar ? em.eye : CAR; gaze(em, b, cr, ear * 0.75, 0.3); b.hy += 0.34 * ear * (1 - grin * 0.6); b.ht += 0.14 * ear; b.cn += 0.12 * ear; b.cy -= 0.1 * ear; b.z -= 0.02 * ear; lean(b, -1, ear); b.hn += 0.1 * (pulse(t, 4.25, 0.13) + pulse(t, 4.6, 0.13));
     set(em, b); const H = hang(em); bench(em, H, 'R', t, D); const h = grab(em, H, 'R', g, 'dd_ratchet', 'dd_ratchet');
     carry(em, H, 'R', out, h, { p: [0, 0, 0], to: at(em, -0.23, 1.06, 0.3, v3()), dir: [0.45, 0.85, 0.3], bk: [-0.85, 0.2, 0.45], pole: [-0.8, -1, -0.1] });
@@ -283,9 +284,9 @@ const MOVES = {
   }],
   // a tyre rolls up. A kick at it: it wasn't worth it. Nothing's wrong with his foot
   wheel: [5.6, (em, t, b, D) => {
-    const HIT = 1.62, i = 1 - ramp(t, 0.05, 1.0), o = ramp(t, D - 1.4, D - 0.3), g = em.thing('tyre', span(t, 0.02, 0.14, D - 0.42, D - 0.3)), w = t - HIT, dx = 1.1 * (1 - Math.sqrt(max(0, 1 - i * i * 0.999))) + 1.1 * o * o + (w > 0 ? 0.075 * exp(-w * 2.1) * sin(w * 6.2) : 0), tip = w > 0 ? 0.1 * exp(-w * 3) * sin(w * 15) : 0, tx = -0.66 - dx;
+    const HIT = 1.7, i = 1 - ramp(t, 0.05, 1.0), o = ramp(t, D - 1.4, D - 0.3), g = em.thing('tyre', span(t, 0.02, 0.14, D - 0.42, D - 0.3)), w = t - HIT, dx = 1.1 * (1 - Math.sqrt(max(0, 1 - i * i * 0.999))) + 1.1 * o * o + (w > 0 ? 0.075 * exp(-w * 2.1) * sin(w * 6.2) : 0), tip = w > 0 ? 0.1 * exp(-w * 3) * sin(w * 15) : 0, tx = -0.66 - dx;
     g.position.copy(at(em, tx, 0, 0.2, v3())); g.rotation.set(tip, 0.3, 0); { const m = g.userData.in, R = 0.235, a = dx / R; m.rotation.z = a; m.position.set(R * sin(a), R - cos(a) * R, 0).multiplyScalar(g.userData.k); }
-    const see = span(t, 0.15, 0.5, 1.9, 2.3), wind = span(t, 1.05, 1.4, 1.44, 1.58), kick = span(t, 1.45, HIT, HIT + 0.03, 2.1), ow = span(t, HIT + 0.05, HIT + 0.25, 3.0, 3.6), up = span(t, 1.9, 2.25, 2.95, 3.4), shk = sin((t - 2.2) * 23) * span(t, 2.2, 2.35, 2.75, 2.95), cool = span(t, 3.45, 3.85, D - 0.7, D - 0.2);
+    const see = span(t, 0.15, 0.5, 1.9, 2.3), wind = span(t, 0.95, 1.32, 1.36, 1.6), kick = span(t, 1.36, HIT, HIT + 0.03, 2.15), ow = span(t, HIT + 0.05, HIT + 0.25, 3.0, 3.6), up = span(t, 1.9, 2.25, 2.95, 3.4), shk = sin((t - 2.2) * 23) * span(t, 2.2, 2.35, 2.75, 2.95), cool = span(t, 3.45, 3.85, D - 0.7, D - 0.2);
     _w.set(tx, 0.35, 0.3); gaze(em, b, _w, see * (1 - ow), 0.25); lean(b, 1.6, max(span(t, 0.85, 1.2, 2.0, 2.4), up)); b.x += 0.03 * max(wind, kick, up); b.ct += -0.09 * kick - 0.03 * wind; b.cn += 0.12 * ow; b.hn = lerp(b.hn, 0.5, ow * 0.8); b.hy = lerp(b.hy, -0.25, ow * 0.8); b.ht += 0.08 * ow; b.y -= 0.02 * max(kick, up); gaze(em, b, YOU, cool, 0.1); b.hn += -0.05 * cool;
     // (his weight's on his left one: the other's drawn in, swung out sideways into it, and brought back to be shaken)
     b.fR.x += 0.09 * wind - 0.155 * kick - 0.03 * up; b.fR.z += -0.03 * wind + 0.05 * kick + 0.11 * up; b.fR.up += 0.07 * wind + 0.085 * kick + 0.15 * up; b.fR.heel += 0.3 * wind - 0.1 * kick + (0.12 + 0.16 * shk) * up; b.fR.yaw += -0.3 * wind - 1.0 * kick + (0.06 * shk - 0.1) * up;
@@ -295,11 +296,11 @@ const MOVES = {
   }],
   // both hands on a wheel: left a bit, a big one to the right, and back in a straight line, his elbow out
   inside: [5.4, (em, t, b, D) => {
-    const g = em.thing('wheel', off(t, D)), g2 = em.thing('wheel2', off(t, D)), out = mine(t, D), two = span(t, 0.85, 1.35, D - 1.4, D - 0.95), s = 0.42 * span(t, 1.45, 1.8, 1.95, 2.35) - 0.95 * span(t, 2.1, 2.7, 3.05, 3.65) + 0.05 * sin(t * 5.1) * span(t, 3.5, 3.7, 4, 4.2), nod = pulse(t, 3.95, 0.14);
-    reachBack(em, b, 'R', t, D); b.x *= 1 - out; crouch(b, 0.05 * out); b.pn -= 0.05 * out; b.cn -= 0.06 * out; b.ct += -0.16 * s * out; b.x += 0.05 * s * out; b.pt += -0.03 * s; b.hy = lerp(b.hy, 0.6 * s, out); b.hn = lerp(b.hn, 0.02, out); b.ht += -0.1 * s * out; b.hn += 0.12 * nod;
-    set(em, b); const H = hang(em); bench(em, H, 'R', t, D); const h = grab(em, H, 'R', g, 'dd_rimR', 'dd_rimR'), C = at(em, 0.02 * s, 1.17, 0.41, v3()), Q = new THREE.Quaternion().setFromAxisAngle(X, 0.42).multiply(_q.setFromAxisAngle(Z, s)), rim = (sx) => v3(sx * 0.165, 0, 0).multiplyScalar(em.kH).applyQuaternion(Q).add(C);
-    carry(em, H, 'R', out, h, { p: [-0.165, 0, 0], to: rim(-1), q: Q, pole: [-0.95, -0.7, -0.1] });
-    go(em, H, 'L', span(t, 0.5, 0.95, D - 1.0, D - 0.5), at(em, 0.3, 1.1, 0.3, v3()), PALM, [-0.2, 0.2, 0.95], [0.9, 0.1, 0.1], [0.9, -0.8, -0.1], CUP); const h2 = grab(em, H, 'L', g2, 'dd_rimL', 'dd_rimL'); carry(em, H, 'L', two, h2, { p: [0.165, 0, 0], to: rim(1), q: Q, pole: [0.95, -0.7, -0.1] });
+    const g = em.thing('wheel', off(t, D)), g2 = em.thing('wheel2', t > 1.12 && t < D - 1.2 ? 1 : 0), out = mine(t, D), two = span(t, 0.95, 1.4, D - 1.45, D - 1.0), s = 0.42 * span(t, 1.45, 1.8, 1.95, 2.35) - 0.6 * span(t, 2.1, 2.7, 3.05, 3.65) + 0.05 * sin(t * 5.1) * span(t, 3.5, 3.7, 4, 4.2), nod = pulse(t, 3.95, 0.14);
+    reachBack(em, b, 'R', t, D); b.x *= 1 - out; crouch(b, 0.05 * out); b.pn -= 0.05 * out; b.cn -= 0.06 * out; b.ct += -0.2 * s * out; b.x += 0.06 * s * out; b.pt += -0.03 * s; b.hy = lerp(b.hy, 0.6 * s, out); b.hn = lerp(b.hn, 0.02, out); b.ht += -0.1 * s * out; b.hn += 0.12 * nod;
+    set(em, b); const H = hang(em); bench(em, H, 'R', t, D); const h = grab(em, H, 'R', g, 'dd_rimR', 'dd_rimR'), C = at(em, 0.02 * s, 1.16, 0.36, v3()), Q = new THREE.Quaternion().setFromAxisAngle(X, 0.42).multiply(_q.setFromAxisAngle(Z, s)), rim = (sx) => v3(sx * 0.165, 0, 0).multiplyScalar(em.kH).applyQuaternion(Q).add(C);
+    carry(em, H, 'R', out, h, { p: [-0.165, 0, 0], to: I.settle(em, g, [-0.165, 0, 0], rim(-1), out, 'rr'), q: Q, pole: [-0.95, -0.7, -0.1] });
+    go(em, H, 'L', span(t, 0.5, 0.95, D - 1.0, D - 0.5), at(em, 0.3, 1.1, 0.3, v3()), PALM, [-0.2, 0.2, 0.95], [0.9, 0.1, 0.1], [0.9, -0.8, -0.1], CUP); const h2 = g2.visible ? grab(em, H, 'L', g2, 'dd_rimL', 'dd_rimL') : (K.letGo(em, 'L'), em.seats.wheel2); carry(em, H, 'L', two, h2, { p: [0.165, 0, 0], to: rim(1), q: Q, pole: [0.95, -0.7, -0.1] });
     noise(em, t, D - 0.42, 'd', 'dd_spanner', 0.3);
     face(em, { smile: 0.45 * out + 0.4 * nod, brow: 0.35 * abs(s) - 0.12 * out, jaw: 0.25 * span(t, 2.3, 2.6, 3.0, 3.4), shut: 0.12 * out }); return H;
   }],
@@ -310,7 +311,7 @@ const MOVES = {
   }],
   // the chef's kiss
   love: [2.7, (em, t, b, D) => {
-    const up = span(t, 0.05, 0.55, 0.92, 1.16), out = span(t, 0.92, 1.18, 1.75, 2.5), kiss = span(t, 0.62, 0.76, 0.88, 1.0), BUD = { thumb: 0.42, index: 0.56, middle: 0.52, ring: 0.56, pinky: 0.64 }; gaze(em, b, em.eye, span(t, 0, 0.2, D - 0.4, D), 0.2); b.hn = lerp(b.hn, 0.14, up); b.hn += -0.2 * out; b.ht += 0.05 * up + 0.05 * out; b.cn += 0.04 * up - 0.09 * out; lean(b, 1, max(up, out)); b.z += 0.02 * out; em.shutUp = up;
+    const up = span(t, 0.03, 0.56, 1.0, 1.3), out = span(t, 0.92, 1.32, 1.8, 2.55), kiss = span(t, 0.62, 0.76, 0.88, 1.0), BUD = { thumb: 0.42, index: 0.56, middle: 0.52, ring: 0.56, pinky: 0.64 }; gaze(em, b, em.eye, span(t, 0, 0.2, D - 0.4, D), 0.2); b.hn = lerp(b.hn, 0.14, up); b.hn += -0.2 * out; b.ht += 0.05 * up + 0.05 * out; b.cn += 0.04 * up - 0.09 * out; lean(b, 1, max(up, out)); b.z += 0.02 * out; em.shutUp = up;
     set(em, b); const H = hang(em); go(em, H, 'R', max(up, out), mouth(em, -0.004, 0.012 - 0.008 * kiss, v3()), [-0.004, -0.05, -0.135], [0.5, 0.58, -0.64], [-0.5, 0.75, 0.3], [-0.75, -1, 0.3], BUD);
     go(em, H, 'R', out, at(em, -0.4, 1.46, 0.42, v3()), PALM, [-0.45, 0.85, 0.3], [-0.1, -0.3, -0.95], [-0.75, -1, 0.05], { thumb: -0.12, index: -0.05, middle: -0.03, ring: -0.03, pinky: -0.06 });
     noise(em, t, 0.93, 'k', 'dd_kiss', 0.45); face(em, { shut: 0.95 * span(t, 0.35, 0.55, 1.2, 1.5), surprise: 0.4 * kiss, jaw: 0.3 * out * (1 - ramp(t, 1.4, 1.9)), smile: 0.95 * out, brow: 0.5 * out + 0.2 * up }); return H;
@@ -324,16 +325,16 @@ const MOVES = {
   }],
   // his chin in his hand, his other arm under its elbow, his eyes all the way round it; then he's got it
   think: [5.2, (em, t, b, D) => {
-    const on = span(t, 0.05, 0.65, D - 0.7, D - 0.1), idea = span(t, 3.5, 3.68, 4.35, 4.75), c = em.isCar ? em.eye : CAR, u = ramp(t, 0.7, 1.7) - ramp(t, 2.0, 3.2) * 1.0, th = on * (1 - idea); _w.copy(c).add(_u.set(lerp(-0.75, 0.8, u), 0.05 * sin(t * 2), 0)); gaze(em, b, _w, th, 0.3); gaze(em, b, YOU, idea, 0.1);
+    const on = span(t, 0.05, 0.65, D - 0.7, D - 0.1), idea = span(t, 3.45, 3.72, D - 0.75, D - 0.1), c = em.isCar ? em.eye : CAR, u = ramp(t, 0.7, 1.7) - ramp(t, 2.0, 3.2) * 1.0, th = t < 4 ? on * (1 - idea) : 0; _w.copy(c).add(_u.set(lerp(-0.75, 0.8, u), 0.05 * sin(t * 2), 0)); gaze(em, b, _w, th, 0.3); gaze(em, b, YOU, idea, 0.1);
     lean(b, lerp(-1, 1, u), on * 0.8); b.ht += (0.12 - 0.2 * u) * th; b.cn += 0.04 * th - 0.03 * idea; em.shutUp = 0.65 * th; b.hn += -0.05 * idea + 0.08 * pulse(t, 3.95, 0.13);
-    set(em, b); const H = hang(em), chin = mouth(em, -0.05, 0.006, v3()); go(em, H, 'R', on, chin, [0, -0.026, -0.108], [0.42, 0.72, -0.42], [-0.35, 0.1, 0.95], [-0.42, -1, 0.35], { thumb: 0.12, index: 0.3 + 0.12 * pulse(t, 1.3, 0.12) + 0.12 * pulse(t, 2.5, 0.12), middle: 0.52, ring: 0.58, pinky: 0.62 });
+    set(em, b); const H = hang(em), chin = mouth(em, -0.05, 0.006, v3()); go(em, H, 'R', t < 4 ? on : 0, chin, [0, -0.026, -0.108], [0.42, 0.72, -0.42], [-0.35, 0.1, 0.95], [-0.42, -1, 0.35], { thumb: 0.12, index: 0.3 + 0.12 * pulse(t, 1.3, 0.12) + 0.12 * pulse(t, 2.5, 0.12), middle: 0.52, ring: 0.58, pinky: 0.62 });
     const el = K.endAt(em, 'lArmR', 'a', 0, v3()).add(_u.set(0.02, -0.075, 0.015).multiplyScalar(em.kH)); go(em, H, 'R', idea, at(em, -0.24, 1.42, 0.34, v3()), PALM, [0.0, 1, 0.12], [-0.45, 0.15, -0.88], [-0.55, -1, 0.1], POINT);
     go(em, H, 'L', span(t, 0.2, 0.75, D - 0.85, D - 0.2), el, PALM, [-0.95, -0.02, 0.3], [0.1, -1, 0.15], [0.9, -0.8, -0.1], OPEN);
     face(em, { shut: 0.3 * th, brow: -0.3 * th + 0.9 * idea, smile: 0.75 * idea, jaw: 0.2 * span(t, 3.55, 3.7, 3.95, 4.2), sad: 0.1 * th }); return H;
   }],
   // somebody's leant on the horn: off the floor, hands on his ears, a look at who it was, and he has to laugh
   horn: [3.6, (em, t, b, D) => {
-    const jump = t < 0.06 ? 0 : t < 0.36 ? sin(PI * (t - 0.06) / 0.3) : 0, land = span(t, 0.33, 0.42, 0.5, 0.85), ears = span(t, 0.1, 0.36, 1.35, 1.8), duck = span(t, 0.1, 0.34, 1.1, 1.6), look = span(t, 0.95, 1.2, 1.7, 2.0), ha = span(t, 1.55, 1.85, 3.0, 3.5), he = ha * abs(sin((t - 1.6) * 8.5));
+    const jump = t < 0.06 ? 0 : t < 0.36 ? sin(PI * (t - 0.06) / 0.3) : 0, land = span(t, 0.33, 0.42, 0.5, 0.85), ears = span(t, 0.05, 0.46, 1.3, 1.85), duck = span(t, 0.1, 0.34, 1.1, 1.6), look = span(t, 0.95, 1.2, 1.7, 2.0), ha = span(t, 1.55, 1.85, 3.0, 3.5), he = ha * abs(sin((t - 1.6) * 8.5));
     b.x *= 1 - ears; b.y += 0.05 * jump; b.fL.up += 0.055 * jump; b.fR.up += 0.05 * jump; b.fL.heel += 0.3 * jump; b.fR.heel += 0.36 * jump; crouch(b, 0.05 * land + 0.035 * duck); b.cn += 0.12 * duck; b.hn = lerp(b.hn, 0.16, duck * (1 - look)); b.hy = lerp(b.hy, 0.0, duck * (1 - look)); gaze(em, b, em.isCar ? em.eye : CAR, look, 0.2); gaze(em, b, YOU, ha, 0.1);
     b.cn += 0.1 * ha + 0.04 * he; b.hn += -0.1 * ha + 0.05 * he; b.ht += 0.1 * ha; lean(b, 1, ha); b.y -= 0.006 * he;
     set(em, b); const H = hang(em); for (const [S, sx] of SIDES) go(em, H, S, ears, onHead(em, sx * 0.086, -0.012, 0.004, v3()), [0, -0.022, -0.085], [-sx * 0.1, 0.86, -0.5], [sx * 0.97, 0.1, 0.02], [sx, -0.3, 0.3], { thumb: 0.15, index: 0.14, middle: 0.16, ring: 0.18, pinky: 0.2 });
@@ -343,7 +344,7 @@ const MOVES = {
   // ---------------------------------------------------------------- the car
   // in it comes: beckoned with both hands, left a bit, left a bit, and STOP (at STOP_AT). That'll do
   wavein: [2.8, (em, t, b, D) => {
-    const S0 = STOP_AT, k = span(t, 0.02, 0.32, 1.12, 1.42), c = sin((t - 0.1) * 13.5), beck = 0.5 - 0.5 * c, lf = span(t, 1.16, 1.42, S0 - 0.32, S0 - 0.08), fl = 0.5 + 0.5 * sin((t - 1.3) * 17), stop = span(t, S0 - 0.36, S0, S0 + 0.28, D - 0.02), nod = pulse(t, S0 + 0.36, 0.14), jolt = span(t, S0 - 0.06, S0 + 0.02, S0 + 0.08, S0 + 0.3);
+    const S0 = STOP_AT, k = span(t, 0.0, 0.4, 1.12, 1.5), c = sin((t - 0.1) * 12), beck = 0.5 - 0.5 * c, lf = span(t, 1.12, 1.46, S0 - 0.42, S0), fl = 0.5 + 0.5 * sin((t - 1.3) * 14), stop = span(t, S0 - 0.4, S0, S0 + 0.28, D - 0.02), nod = pulse(t, S0 + 0.36, 0.14), jolt = span(t, S0 - 0.06, S0 + 0.02, S0 + 0.08, S0 + 0.3);
     gaze(em, b, em.eye, span(t, 0, 0.18, D - 0.2, D), 0.35); lean(b, lerp(-0.6, 0.9, ramp(t, 1.0, 1.5)), 0.8 * span(t, 0, 0.3, D - 0.5, D)); b.cn += 0.05 * k - 0.05 * k * beck - 0.05 * stop; b.hn += -0.03 * k * beck + 0.2 * nod; b.cy += 0.1 * lf; b.ht += -0.09 * lf + 0.04 * k; b.z -= 0.02 * k * beck; b.y -= 0.012 * k; b.z -= 0.012 * jolt;
     set(em, b); const H = hang(em); for (const [S, sx] of SIDES) { const p = beck; go(em, H, S, k, at(em, sx * (0.25 - 0.02 * p), 1.16 + 0.13 * p, 0.46 - 0.15 * p, v3()), PALM, [-sx * 0.12, 0.35 + 0.75 * p, 0.95 - 1.05 * p], [sx * 0.12, -0.85 + 0.75 * p, 0.42 + 0.6 * p], [sx * 0.85, -1, -0.05], { thumb: 0.05, index: 0.06 + 0.36 * p, middle: 0.08 + 0.4 * p, ring: 0.1 + 0.42 * p, pinky: 0.14 + 0.42 * p }); }
     go(em, H, 'R', lf * (1 - stop), at(em, -0.24, 1.12, 0.36, v3()), PALM, [0.25, 0.25, 0.9], [-0.8, 0.5, 0.1], [-0.85, -1, -0.05], CUP);
@@ -353,7 +354,7 @@ const MOVES = {
   }],
   // that wasn't there a second ago: at it, at you, at it again, and that'll do nicely
   swap: [1.4, (em, t, b, D) => {
-    const c = em.isCar ? em.eye : CAR, a = span(t, 0.0, 0.12, 0.26, 0.4), y = span(t, 0.28, 0.42, 0.52, 0.62), d = span(t, 0.54, 0.68, D - 0.35, D), pop = span(t, 0.56, 0.7, 0.92, 1.25), grin = span(t, 0.8, 1.0, 1.25, D); gaze(em, b, c, a, 0.12); gaze(em, b, YOU, y, 0.05); gaze(em, b, c, d, 0.3); b.cn += 0.09 * pop - 0.05 * y; b.hn += 0.05 * pop + 0.09 * pulse(t, 1.12, 0.1); b.z += 0.02 * pop; b.y -= 0.015 * pop; b.ht += 0.1 * grin;
+    const c = em.isCar ? em.eye : CAR, a = span(t, 0.0, 0.12, 0.26, 0.4), y = span(t, 0.28, 0.42, 0.52, 0.62), d = span(t, 0.54, 0.68, D - 0.35, D), pop = span(t, 0.48, 0.78, 0.92, 1.32), grin = span(t, 0.8, 1.0, 1.25, D); gaze(em, b, c, a, 0.12); gaze(em, b, YOU, y, 0.05); gaze(em, b, c, d, 0.3); b.cn += 0.09 * pop - 0.05 * y; b.hn += 0.05 * pop + 0.09 * pulse(t, 1.12, 0.1); b.z += 0.02 * pop; b.y -= 0.015 * pop; b.ht += 0.1 * grin;
     set(em, b); const H = hang(em); for (const [S, sx] of SIDES) go(em, H, S, 0.85 * pop, at(em, sx * 0.33, 1.05, 0.27, v3()), PALM, [sx * 0.42, 0.15, 0.85], [sx * 0.45, 0.85, -0.1], [sx * 0.75, -0.7, -0.6], { thumb: -0.05, index: 0.04, middle: 0.06, ring: 0.08, pinky: 0.06 });
     face(em, { surprise: 0.9 * span(t, 0.56, 0.66, 0.85, 1.0), brow: 0.4 * a + 0.8 * pop, jaw: 0.3 * span(t, 0.56, 0.66, 0.85, 1.05), smile: 1.0 * grin }); return H;
   }],
@@ -383,6 +384,7 @@ const CALM = { guitar: 'tea', helloBig: 'hello', wheel: 'tut', inside: 'yes', ho
 const NS = BK.length + FK.length * 2 + EX.length + DG.length * 2, ARMS = ['uArmL', 'lArmL', 'uArmR', 'lArmR'], TRUNK = ['pelvis', 'chest', 'head'];
 const rot = (q, o) => { if (q.w < 0) q.set(-q.x, -q.y, -q.z, -q.w); const s = Math.hypot(q.x, q.y, q.z), a = 2 * Math.atan2(s, q.w); return s < 1e-7 ? o.set(0, 0, 0) : o.set(q.x, q.y, q.z).multiplyScalar(a / s); }, unrot = (v, q) => { const a = v.length(); return a < 1e-7 ? q.identity() : q.setFromAxisAngle(_u.copy(v).divideScalar(a), a); };
 const _q = new THREE.Quaternion(), _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _u = v3(), _v = v3(), _w = v3(), _x = v3();
+const FAST = 5.7;      // (radians a second either half of an arm gets round at the most: 4 m/s or so at his hand. He's a mechanic, not a boxer)
 class Ease {
   constructor() { this.s = new Float64Array(NS); this.sv = new Float64Array(NS); this.so = new Float64Array(NS); this.sg = new Float64Array(NS); this.now = new Float64Array(NS); this.R = Array.from({ length: 9 }, () => ({ q: new THREE.Quaternion(), v: v3(), o: v3(), g: v3(), w: 10, d: v3(0, -1, 0) })); this.t = 9; this.first = true; }
   // raw: em.b, em.F, H and his arms' pose as the act has them; cut: it's just been changed. Afterwards they're as he's to be
@@ -397,7 +399,7 @@ class Ease {
       if (j < 3) q = P[part]; else if (!arm) q = B.charHandQ(H.along[S], H.back[S]); else { const d = _v.copy(em.c.rag.parts[part].def.dir).applyQuaternion(P[part]).normalize(); q = null; R.raw = R.raw ? R.raw.copy(d) : d.clone(); }
       if (arm) {      // (an arm goes by the way each half of it points: round by the front of him, if it's a long way round)
         if (cut && !this.first) { _w.copy(R.d); const a = _w.angleTo(R.raw); if (a > 2.2) { _x.set(part.endsWith('L') ? 0.4 : -0.4, 0.1, 1).normalize(); _q.setFromUnitVectors(_x, _w); _q1.setFromUnitVectors(R.raw, _x); rot(_q.multiply(_q1), R.o); } else rot(_q.setFromUnitVectors(R.raw, _w), R.o); R.g.copy(R.v); R.w = clamp(17 / max(0.1, R.o.length()), 6.2, 10); }
-        const o = on ? _x.copy(R.g).addScaledVector(R.o, R.w).multiplyScalar(t).add(R.o).multiplyScalar(exp(-R.w * t)) : _x.set(0, 0, 0), d = _v.copy(R.raw).applyQuaternion(unrot(o, _q)).normalize(); if (dt > 0) { _q.setFromUnitVectors(R.d, d); rot(_q, R.v).divideScalar(dt); } R.d.copy(d); em.c.rag.aim(part, d.x, d.y, d.z); return; }
+        const o = on ? _x.copy(R.g).addScaledVector(R.o, R.w).multiplyScalar(t).add(R.o).multiplyScalar(exp(-R.w * t)) : _x.set(0, 0, 0), d = _v.copy(R.raw).applyQuaternion(unrot(o, _q)).normalize(); if (dt > 0) { _q.setFromUnitVectors(R.d, d); rot(_q, R.v); if (!this.first && R.v.length() > FAST * dt) d.copy(R.d).applyQuaternion(unrot(R.v.setLength(FAST * dt), _q)); R.v.divideScalar(dt); } R.d.copy(d); em.c.rag.aim(part, d.x, d.y, d.z); return; }
       if (cut && !this.first) { rot(_q.copy(R.q).multiply(_q1.copy(q).invert()), R.o); R.g.copy(R.v); R.w = clamp(17 / max(0.1, R.o.length()), 6.2, 10); }
       if (on) { _x.copy(R.g).addScaledVector(R.o, R.w).multiplyScalar(t).add(R.o).multiplyScalar(exp(-R.w * t)); q.premultiply(unrot(_x, _q)); }
       if (dt > 0) rot(_q.copy(q).multiply(_q1.copy(R.q).invert()), R.v).divideScalar(dt); R.q.copy(q); if (j > 2) { H.along[S] = _u.set(0, 0, -1).applyQuaternion(q).toArray(); H.back[S] = _u.set(0, 1, 0).applyQuaternion(q).toArray(); } });
@@ -405,21 +407,28 @@ class Ease {
   }
 }
 // his feet, last: his ankles where they are when he's stood, moved as B says, his knees over his toes, his soles flat
-const BALL = [0, -0.075, 0.125], HEEL = [0, -0.075, -0.055];
+// (one leg: his ankle put exactly on `to`, his knee towards pole. The ankle isn't on the shin's own line, so it's the line from his knee to it that's worked with)
+const _k = v3(), _d = v3(), _p = v3(), _h = v3();
+function leg(em, S, to, an, pole) {
+  const r = em.c.rag, ud = r.parts['uLeg' + S].def, ld = r.parts['lLeg' + S].def, L1 = ud.a.distanceTo(ld.a), L2 = ld.a.distanceTo(an); K.onPart(em, 'pelvis', ud.a, 0, _h); _d.copy(to).sub(_h); const l = min(_d.length(), (L1 + L2) * 0.9995); _d.normalize(); const c = clamp((L1 * L1 + l * l - L2 * L2) / (2 * L1 * l), -1, 1);
+  _p.copy(pole).addScaledVector(_d, -pole.dot(_d)).normalize(); _k.copy(_d).multiplyScalar(c).addScaledVector(_p, Math.sqrt(1 - c * c)); r.aim('uLeg' + S, _k.x, _k.y, _k.z); _k.normalize().multiplyScalar(L1).add(_h); _h.addScaledVector(_d, l).sub(_k).normalize(); _d.copy(_h);      // (_h: the way from his knee to his ankle)
+  for (let i = 0; i < 4; i++) { r.aim('lLeg' + S, _d.x, _d.y, _d.z); _p.copy(an).sub(ld.a).normalize().applyQuaternion(r.pose['lLeg' + S]); _d.applyQuaternion(_q.setFromUnitVectors(_p, _h)); } r.aim('lLeg' + S, _d.x, _d.y, _d.z);
+}
+const BALL = [0, -0.0865, 0.211], HEEL = [0, -0.0865, -0.066];
 function feet(em) {
-  const r = em.c.rag, k = em.kH, b = em.b; for (const [S, sx] of SIDES) { const f = sx > 0 ? b.fL : b.fR, n = 'lLeg' + S, an = _v.copy(B.ankleRest(em, S)).clone(), q = _q1.setFromAxisAngle(Y, f.yaw).multiply(_q2.setFromAxisAngle(X, f.heel)).clone(), pv = f.heel >= 0 ? BALL : HEEL;
-    // (turned about the ball of it or its heel, whichever's on the floor)
-    const p = v3(pv[0], pv[1], pv[2]).multiplyScalar(k), to = an.clone().add(p).add(_u.set(f.x * k, f.up * k, f.z * k)).sub(p.applyQuaternion(q)), aim = to.clone();
-    for (let i = 0; i < 4; i++) { B.legTo(em, S, aim, _w.set(sx * 0.1 + sin(f.yaw) * 0.9, 0.05, 1).clone()); aim.add(to).sub(K.onPart(em, n, an, 0, _x)); }
+  const r = em.c.rag, k = em.kH, b = em.b; for (const [S, sx] of SIDES) { const f = sx > 0 ? b.fL : b.fR, n = 'lLeg' + S, an = _v.copy(B.ankleRest(em, S)).clone(), q = _q1.setFromAxisAngle(Y, f.yaw).clone().multiply(_q2.setFromAxisAngle(X, f.heel)), pv = f.heel >= 0 ? BALL : HEEL;
+    // (turned about the toe of it or its heel, whichever's on the floor)
+    const p = v3(pv[0], pv[1], pv[2]).multiplyScalar(k), to = p.clone().sub(p.applyQuaternion(_q2)).applyQuaternion(_q1).add(an).add(_u.set(f.x * k, f.up * k, f.z * k));
+    leg(em, S, to, an, _w.set(sx * 0.1 + sin(f.yaw) * 0.6, 0.05, 1));
     const fp = r.footPose && r.footPose[n]; if (fp) fp.q.copy(r.pose[n]).invert().multiply(q); }
 }
 
 // ================================================================ HIM
 export async function make({ r, turn, gone = () => false }) {
-  const def = SQUAD.dylan, url = modelFor(def).url; try { await fetchModel(url); } catch (e) { console.warn('dingers: no Dylan', e); return null; } await turn(); if (gone()) return null;
+  const def = SQUAD.dylan, url = modelFor(def).url; try { await Promise.all([fetchModel(url), holdsFile('dingers')]); } catch (e) { console.warn('dingers: no Dylan', e); return null; } await turn(); if (gone()) return null;
   const group = new THREE.Group(), stage = new THREE.Group(), world = new CANNON.World(); group.name = 'dylan'; group.add(stage); group.userData.dylan = true;
   const c = new SquadMember(stage, ROOM, { world }, 'dylan', [0, 0, 0], null), rag = c.rag; Character.ALL.delete(c); c.attacks = false; c.mpPuppet = true; c.active = false; rag.constrain = null; rag.turns = turn; if (c.prop) { stage.remove(c.prop); c.prop = null; } stage.remove(c.bubble, ...c.stars); rag.placeAt(0, 0, 0);
-  let L = null, pics = null; const T = new Map(), off = () => { for (const k of ['addBodyEvent', 'removeBodyEvent']) if (world[k]) world[k].body = null; try { c.dispose(); } catch (e) { console.warn('dingers: away', e); } group.removeFromParent(); for (const g of T.values()) g.userData.in.geometry.dispose(); T.clear(); if (L) L.done(); L = null; if (pics) pics(); pics = null; };
+  let L = null, pics = null; const T = new Map(), off = () => { for (const k of ['addBodyEvent', 'removeBodyEvent']) if (world[k]) world[k].body = null; const sk = rag.mesh && rag.mesh.skeleton, bl = []; c.fx.traverse(o => { for (const m of [].concat(o.material || [])) if (m.map) bl.push(m.map); }); try { c.dispose(); } catch (e) { console.warn('dingers: away', e); } if (sk) sk.dispose(); if (!overGame(r) && !r.getContext().isContextLost()) { const f = handsOf(r).tex; for (const t of bl) if (t.hasEventListener('dispose', f)) f({ target: t }); } group.removeFromParent(); for (const g of T.values()) g.userData.in.geometry.dispose(); T.clear(); if (L) L.done(); L = null; if (pics) pics(); pics = null; };
   for (const t0 = performance.now(); !(rag.mesh && rag.digits && rag.pose) && performance.now() - t0 < 25000 && !gone();) await new Promise(f => setTimeout(f, 16));
   if (gone() || !rag.mesh || !rag.digits) { off(); return null; }
   rag.legIK = null;      // (his feet are this file's: feet())
@@ -429,11 +438,14 @@ export async function make({ r, turn, gone = () => false }) {
   const em = Object.assign(Object.create(EmotePlayer.prototype), { c, scene: stage, id: 'dingers', t: 0, w: 1, dur: 0, props: {}, marks: {}, holding: null, glasses: null, post: null, out: null, F: {}, b: null, eye: v3(0, 1.5, 3), eyes: v3(0, 1.5, 0.05), isCar: false, quiet: false, calm: !!window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches,
     fresh: false, shutUp: 0, vo: { k: 0, j: 0, n: 0, n0: 0, slow: 0, on: 0, t: 0, wait: 0.15, g: { k: 0, t: 0, d: 1, w: -1, down: 0 } },
     st: { t: rnd(0, 20), on: Math.random() < 0.5 ? 1 : -1, how: 1, left: rnd(3, 7), w: 0, ws: 0, at: 0, gl: rnd(1.5, 3), off: [0, 0], vy: 0, vn: 0, hy: 0, hn: 0, blink: 0 } });
-  em.thing = (name, k = 1) => { const g = T.get(name); g.userData.k = max(0.01, k); g.scale.setScalar(em.kH); g.visible = k > 0.01; em.used.add(name); if (k > 0.01) slung.delete(name); g.userData.in.scale.setScalar(g.userData.k); return g; }; em.used = new Set();
+  const slung = new Map(); em.thing = (name, k = 1) => { const g = T.get(name); g.userData.k = max(0.01, k); g.scale.setScalar(em.kH); g.visible = k > 0.01; em.used.add(name); if (k > 0.01) slung.delete(name); g.userData.in.scale.setScalar(g.userData.k); return g; }; em.used = new Set();
   L = looks(); for (const n of THINGS) { await turn(); if (gone()) { off(); return null; } const g = thing(n, L); T.set(n, g); stage.add(g); if (n === 'wheel') { const o = new THREE.Group(), m = new THREE.Mesh(g.userData.in.geometry, L.shiny); m.layers.set(31); o.add(m); o.userData.in = m; o.visible = false; T.set('wheel2', o); stage.add(o); } }      // (wheel2: the same wheel for his other hand to be fitted round, never drawn)
   r.initTexture(L.map);
+  // (his fingers fitted round each of them now, one at a time, not in the middle of picking it up: out of a file, tools/dingers/holds.mjs, or worked out here if that's not for these)
+  em.seats = {}; em.marks = {}; em.fits = 0; for (const [n, S, k] of [['mug', 'R', 'dd_mug'], ['spanner', 'L', 'dd_neck'], ['board', 'L', 'dd_board'], ['pen', 'R', 'dd_pen'], ['tin', 'R', 'dd_tin'], ['ratchet', 'R', 'dd_ratchet'], ['wheel', 'R', 'dd_rimR'], ['wheel2', 'L', 'dd_rimL'], ['rag', 'L', 'dd_ragpinch']]) {
+    await turn(true); if (gone()) { off(); return null; } const g = em.thing(n, 1), t0 = performance.now(); em.seats[n] = grab(em, null, S, g, n === 'mug' ? 'mug' : k, k); em.fits = max(em.fits, performance.now() - t0); K.letGo(em, S); g.visible = false; }
 
-  const ease = new Ease(), slung = new Map(), bag = []; let act = '', asked = false, t = 0, wait = rnd(2, 3.5), last = '', cut = true, dead = false, scale = 1;
+  const ease = new Ease(), bag = []; let act = '', asked = false, t = 0, wait = rnd(2, 3.5), last = '', cut = true, dead = false, scale = 1, low = 0;
   const pre = () => { if (em.out) em.gestures(em.out, 1); };
   // (whatever's in his hands, if the next thing isn't the same: slung on the bench behind him)
   const drop = () => { for (const [n, g] of T) if (g.visible) { const S = ['L', 'R'].find(S => rag.holds && rag.holds['lArm' + S] && rag.holds['lArm' + S].obj === g); if (!slung.has(n) && n !== 'wheel2') slung.set(n, { t: 0, S, p: g.position.clone(), q: g.quaternion.clone(), k: g.userData.k }); if (S) K.letGo(em, S); } };
@@ -457,8 +469,8 @@ export async function make({ r, turn, gone = () => false }) {
     rag.emoteFace = em.F; rag.animate(dt); rag.sync(); if (em.post) for (const f of em.post) f(); sling(dt); swing(dt); c.fx.position.set(em.b.x * 0.5, 0, em.b.z * 0.5);
   }
   // (his whole stage is worked out at its own size and at 0: nothing in his body or hands has to know how big he's drawn, or where)
-  const inside = (f) => { const p = stage.parent; stage.parent = null; stage.scale.setScalar(1); stage.updateMatrixWorld(true); try { f(); } finally { stage.parent = p; stage.scale.setScalar(scale); stage.matrixWorldNeedsUpdate = true; } };
-  const top = () => { const P = rag.mesh.geometry.attributes.position; let y = 0; for (let i = 0; i < P.count; i++) y = max(y, P.getY(i)); return y; }; scale = 1 / top();
+  const inside = (f) => { const p = stage.parent; stage.parent = null; stage.position.y = 0; stage.scale.setScalar(1); stage.updateMatrixWorld(true); try { f(); } finally { stage.parent = p; stage.scale.setScalar(scale); stage.position.y = -low * scale; stage.matrixWorldNeedsUpdate = true; } };
+  { const P = rag.mesh.geometry.attributes.position; let y0 = 9, y1 = 0; for (let i = 0; i < P.count; i++) { const y = P.getY(i); y0 = min(y0, y); y1 = max(y1, y); } low = y0; scale = 1 / (y1 - y0); }
   const D = {
     group, em, rag, things: T, MOVES,
     tick(dt, look, loud = 0) { if (dead) return; dt = clamp(dt || 0, 0, 0.1); if (look) { group.updateWorldMatrix(true, false); em.eye.copy(look); group.worldToLocal(em.eye).divideScalar(scale); em.isCar = em.eye.y < 1.2; } inside(() => step(dt, loud)); },
@@ -473,8 +485,9 @@ const headAt = (em, o) => { const b = em.b; return b ? o.set(b.x * 1.1 + b.ct * 
 
 // HIS PICTURES ON THIS RENDERER. Over a game they're the game's own, up already. In the lobby (js/lobby3d.js) the renderer's the lobby's: if he's one of the people in it, his are up there, and they're
 // shared; if he isn't, they're sent up for him here (a copy: a picture's own spare goes with the first renderer that takes it), off the game's while it still has its spare, or read again from the model
+const overGame = (r) => !!window.RS && window.RS.renderer === r;
 async function skinOn(r, rag, url, turn, gone) {
-  if (window.RS && window.RS.renderer === r) return () => {};
+  if (overGame(r)) return () => {};
   let on = SKINS_ON.get(r); if (!on) SKINS_ON.set(r, on = { ours: new Map(), held: new Set(), used: () => new Set() }); const kept = on.ours.get('dylan') || {}, body = [].concat(rag.mesh.material)[0], mats = new Set(); rag.group.traverse(o => { for (const m of [].concat(o.material || [])) mats.add(m); });
   const SL = ['map', 'normalMap', 'alphaMap'], full = (t) => { const i = t && t.image; return !!i && t.userData.stand !== 1 && (t.isDataTexture ? !!i.data : !!i.width); }, was = SL.map(k => body[k]); let fresh = null;
   if (SL.some((k, i) => was[i] && !kept[k] && !full(was[i]))) { fresh = await skinsAgain(url, gone); if (!fresh) return null; await turn(true); } if (gone()) return null;
