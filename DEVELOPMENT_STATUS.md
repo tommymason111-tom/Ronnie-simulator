@@ -31,6 +31,7 @@ Everything they picked from the 50 ideas is live (2.31.537 and 2.31.538) but the
 - The pub has 115 to 125 bits of food 4 s into a game after others have been played, not about 150 (`session`; the same numbers on 2.31.540 and 2.31.541).
 - The lobby's crowd of 10 or 20: a speech bubble far from whoever said it, or one missing (`NL=crowd node run.mjs newlobby` on GitHub; both versions). `lobbyroute` times out there on both.
 - **Worth doing next:** going into a second game from the lobby, the lobby's people are still held and 185 to 192 MB is still on the graphics chip as the map's built (it should be under 150; the first game's fine). The same on 2.31.540 and 2.31.541, memory tidied first: `LR=mem node run.mjs lobbyroute`, about 100 s here.
+- SEARCH & DESTROY on GitHub, both versions: 2 to 4 of 16 end-of-match films have a wall between the camera and somebody (`REP_ONLY=seen`), and `sndshop`'s showcase isn't drawn every frame there (it is here).
 - The first explosion in SEARCH & DESTROY builds a shader; about 80 MB is held there after a free roam (fix begun, `claude/snd-held`).
 - iPhones closing the page on "loading: squad" now and then (4 reports).
 - Date Night, Boss Fight and Prop Hunt still wait for everybody on 4G.
