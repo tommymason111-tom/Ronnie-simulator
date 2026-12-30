@@ -9,13 +9,13 @@ Status: [ ] to do, [x] built, [live] in the game.
 - [ ] It opens up: the shutter with DYLAN'S DINGERS over it rolls up on his workshop. Every time you go in; a tap skips it; the menu works at once
 - [ ] The workshop, his theme, everything in it for a reason (the list below)
 - [ ] Dylan at the back, behind the car, on the right: lots of animations
-- [ ] Phrases: for whoever's come in, for whatever's picked, and for hanging about
-- [ ] The mod shop menu, like GTA 6's. No customisations yet: the owner will say what they are
-- [ ] Both places the car's garage is: the locker's CARS, and ROCKET LEAGUE's own garage page
+- [x] Phrases: for whoever's come in, for whatever's picked, and for hanging about
+- [x] The mod shop menu, like GTA 6's (`js/dingers/menu.js`). No customisations yet: the owner will say what they are
+- [x] Both places the car's garage is: the locker's CARS, and ROCKET LEAGUE's own garage page
 
 ## What's decided
 - **West Ham and Oasis by name are the owner's ask.** We draw all of it: the names, claret and blue, crossed hammers, posters of our own. No copied album sleeve or badge artwork, no photo or face of the band, no player's name, no sponsor, and no song words (titles are fine; his bubbles must never be the song's words). Nothing of GTA's: no logo, font, picture or sound; the way its menu's laid out, in our own style (navy, gold, Archivo Black, our icons).
-- He speaks in speech bubbles. Real voice clips cost credits: the owner's asked first.
+- He speaks in speech bubbles, and out loud: the owner said yes to a voice for his workshop lines (2026-12-30: British, young, "sort of chavvy"; a young Essex lad's). Those lines only, 11,000 letters at most, tags included: `docs/modes/voices.md`.
 - "Dinger": an old banger of a car. Everybody's car is one.
 - Sizes: in the garage's metres he's 1.0 tall (it's a small world: the cars are 1.2 long), so everything a person uses is made for somebody 1.0 tall: a bench is 0.55 high, a door 1.2.
 - It may never look empty or half made. The shutter's what's seen while the rest gets ready behind it: it goes up when it's all there.
