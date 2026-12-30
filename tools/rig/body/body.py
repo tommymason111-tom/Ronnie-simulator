@@ -192,7 +192,7 @@ def scan(path):
     return r, BN, s, m
 
 # ---- his skin's one tone, and each point's colour
-TONE = V3(.68, .30, .21)
+TONE = V3(.631, .319, .216)      # (natural, not orange: the look the owner chose on Ronnie)
 def colours(m, pic):
     """each point's own colour (the mean over its corners)"""
     c = pic.at(m['uv']) * m['col']; o = np.zeros_like(m['P']); n = np.zeros(len(o)); np.add.at(o, m['F'].ravel(), c.reshape(-1, 3)); np.add.at(n, m['F'].ravel(), 1); return o / np.maximum(n, 1)[:, None]
@@ -269,15 +269,10 @@ def squared(m, P, C):
     P[:, 1] += np.interp(a, np.r_[.045, xs, .155], np.r_[0, d, 0]) * smooth((y - 1.28) / .12) * off * (1 - smooth((P[:, 2] + .02) / .06)); hd = np.zeros(len(P), bool); hd[np.unique(m['F'][m['tag'] == 'head'])] = 1; w = (.5 * smooth((y - 1.36) / .03) * (1 - smooth((y - 1.49) / .03)) * (1 - smooth((a - .11) / .05)) * ~hd)[:, None]; L = lap(len(P), m['F'])
     for _ in range(5): P += w * (smooth((.02 - P[:, 2:3]) / .04)) * (L @ P)
     return P
-# What the big shape leaves too soft to see, drawn on it: lines along the skin (across, up; his left, the right the same), how far out (mm, minus: in) and how wide (mm).
-FRONT = [([(.016, 1.371), (.06, 1.379), (.105, 1.390), (.135, 1.391)], 8.5, 7.5), ([(.040, 1.400), (.07, 1.407), (.100, 1.412)], -7.5, 10), ([(.075, 1.358), (.13, 1.364), (.165, 1.338), (.172, 1.29)], -2.6, 15), ([(0, 1.386), (0, 1.380)], -6.5, 11), ([(.012, 1.385), (.028, 1.425), (.046, 1.478)], 4.0, 9),
-    ([(0, 1.35), (0, 1.25), (0, 1.19)], -.8, 11), ([(.02, 1.200), (.06, 1.186), (.105, 1.194), (.145, 1.225)], -3.0, 11), ([(.05, 1.222), (.10, 1.224)], 2.2, 18), ([(.018, 1.160), (.045, 1.120), (.085, 1.078), (.125, 1.045)], 1.1, 14), ([(.03, 1.105), (.075, 1.050), (.11, 1.02)], -.8, 15),
-    ([(0, 1.155), (0, 1.06), (0, .965)], -.6, 10), ([(.066, 1.06), (.070, .99), (.060, .92)], -1.0, 14), ([(0, .961), (0, .949)], -3.8, 6.5), ([(.030, .945), (.032, .99)], 1.5, 18), ([(.150, 1.16), (.158, 1.10)], 1.6, 12), ([(.135, .925), (.10, .895)], -2.0, 13)]
-BACK = [([(0, 1.38), (0, 1.25), (0, 1.05), (0, .92)], -2.6, 12), ([(.034, 1.22), (.037, 1.08), (.033, .95)], 2.8, 15), ([(.066, 1.325), (.070, 1.26), (.090, 1.200)], 3.2, 14), ([(.046, 1.30), (.052, 1.24), (.068, 1.18)], -1.5, 15), ([(.070, 1.338), (.11, 1.354), (.165, 1.376)], 2.8, 13), ([(.09, 1.305), (.13, 1.320)], -1.8, 15), ([(.10, 1.19), (.135, 1.225)], -2.0, 15), ([(.045, .925), (.045, .915)], -2.5, 11)]
-def denser(m, on, longest):
+def denser(m, on, longest, tags=('body',)):
     """more points where `on` (by point) and an edge is longer than that, set on the curve of the skin between its two ends; nothing opened"""
     for _ in range(4):
-        P, F = m['P'], m['F']; N = facing(m, P); D = np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), 1); E, inv, ct = np.unique(D, axis=0, return_inverse=True, return_counts=True); inv = inv.ravel(); body = np.zeros(len(E), int); np.add.at(body, inv, np.tile(m['tag'] == 'body', 3)); d = P[E[:, 1]] - P[E[:, 0]]; cut = (ct == 2) & (body == 2) & on[E].all(1) & (np.linalg.norm(d, axis=1) > longest)
+        P, F = m['P'], m['F']; N = facing(m, P); D = np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), 1); E, inv, ct = np.unique(D, axis=0, return_inverse=True, return_counts=True); inv = inv.ravel(); body = np.zeros(len(E), int); np.add.at(body, inv, np.tile(np.isin(m['tag'], tags), 3)); d = P[E[:, 1]] - P[E[:, 0]]; cut = (ct == 2) & (body == 2) & on[E].all(1) & (np.linalg.norm(d, axis=1) > longest)
         if not cut.any(): break
         n = len(P); at = np.full(len(E), -1); at[cut] = n + np.arange(cut.sum()); e = E[cut]; d = d[cut]; n0, n1 = N[e[:, 0]], N[e[:, 1]]; mid = P[e].mean(1) + ((d * n1).sum(1)[:, None] * n1 - (d * n0).sum(1)[:, None] * n0) / 8; k = len(F); c = at[inv].reshape(3, k).T; out, src, bc = [], [], []; I3 = np.eye(3); H = np.array([(I3[0] + I3[1]) / 2, (I3[1] + I3[2]) / 2, (I3[2] + I3[0]) / 2])      # (each face cut by how many of its edges are)
         cnt = (c >= 0).sum(1); f0 = cnt == 0; out.append(F[f0]); src.append(np.where(f0)[0]); bc.append(np.tile(I3, (f0.sum(), 1, 1)))
@@ -299,41 +294,10 @@ def plain(m, P, C):
     w = w * (smooth((y - 1.22) / .06) * (1 - smooth((y - 1.44) / .03)) * smooth((-P[:, 2] - .02) / .05))[:, None]
     for _ in range(40): P = P + .5 * w * (L @ P)
     return P
-SLIM = .86
-def drawn(m, P, C, k=1.):
-    """FRONT and BACK pressed into the skin as he stands (heights by his own: the lines from his hips to his shoulders)"""
-    N = facing(m, P); low = P[:, 1].min(); y = P[:, 1] - low; hy, sy = C['hip'][1], C['shoulder'][1]; y = np.where(y > sy, 1.35 + y - sy, .80 + (y - hy) * (1.35 - .80) / (sy - hy)); q = np.c_[np.abs(P[:, 0]) / SLIM, y]; d = np.zeros(len(P))
-    for L_, sd in ((FRONT, 1), (BACK, -1)):
-        f = smooth((N[:, 2] * sd - .02) / .35)
-        for line, h, w in L_:
-            l = np.array(line); a, e = l[:-1], l[1:] - l[:-1]; t = np.clip(((q[:, None] - a) * e).sum(2) / (e * e).sum(1), 0, 1); r = np.linalg.norm(q[:, None] - a - t[..., None] * e, axis=2).min(1); d += f * h / 1000 * np.exp(-.5 * (r / (w / 1000)) ** 2)
-    on = np.zeros(len(P), bool); on[np.unique(m['F'][np.isin(m['tag'], ['body', 'join', 'head'])])] = 1; arm = m['W'][:, [i for i, b in enumerate(C['BN']) if b.startswith(('forearm', 'hand'))]].sum(1) if 'BN' in C else 0; return P + (k * d * on * (y < 1.50) * (1 - smooth((y - 1.45) / .05)))[:, None] * N
 def along_skin(P, F, start):
     """how far each point is from the start points, going along the skin"""
     from scipy.sparse.csgraph import dijkstra
     E = skin.edge_count(F)[0]; g = coo_matrix((np.linalg.norm(P[E[:, 0]] - P[E[:, 1]], axis=1), (E[:, 0], E[:, 1])), shape=(len(P),) * 2); return np.minimum(dijkstra(g, directed=False, indices=start, min_only=True), 9.)
-PLAINGREY = V3(.60, .575, .555)
-def shade(m, P, pic, rays=72, far=.22):
-    """the new skin's colour from its own shape: darker and redder where it folds away from the light, a touch lighter on what stands out, a warmer tone at the chest, shoulders and elbows, and never quite even"""
-    from mathutils.bvhtree import BVHTree
-    from mathutils import Vector
-    N = facing(m, P); new = np.isin(m['tag'], ['body', 'join']); u = np.unique(m['F'][new]); T_ = BVHTree.FromPolygons(P.tolist(), m['F'].tolist()); rnd = np.random.default_rng(3); g = rnd.normal(size=(rays, 3)); g /= np.linalg.norm(g, axis=1)[:, None]; ao = np.ones(len(P))
-    for i in u:
-        d = g + N[i] * 1.02; d /= np.linalg.norm(d, axis=1)[:, None]; o = Vector((P[i] + N[i] * .0025).tolist()); s_ = 0.
-        for v in d: h = T_.ray_cast(o, Vector(v.tolist()), far); s_ += 1. if h[0] is None else (h[3] / far) ** .7
-        ao[i] = s_ / rays
-    L = lap(len(P), m['F'])
-    for _ in range(2): ao += .5 * (L @ ao)
-    s1 = P.copy()
-    for _ in range(7): s1 = s1 + .6 * (L @ s1)
-    cv = ((P - s1) * N).sum(1) * 1000; [cv.__iadd__(.5 * (L @ cv)) for _ in range(2)]; cv = np.clip(cv, -1.4, 1.0)
-    low = P[:, 1].min(); q = np.c_[np.abs(P[:, 0]) / .88, P[:, 1] - low, P[:, 2]]; warm = np.zeros(len(P))
-    for c, r, k in (((0, 1.385, .05), .065, .7), ((.07, 1.30, .10), .07, .35), ((.215, 1.38, -.01), .055, .75), ((.245, 1.15, -.05), .035, .8), ((.05, 1.43, -.06), .06, .45), ((.085, 1.20, .12), .035, .35), ((0, .955, .12), .02, .5), ((.10, .62, .08), .06, .25)): warm += k * np.exp(-.5 * (((q - c) ** 2).sum(1) / r ** 2))
-    n = np.zeros(len(P)); ph = rnd.uniform(0, 6.28, (14, 1)); kk = rnd.normal(size=(14, 3)); kk = kk / np.linalg.norm(kk, axis=1)[:, None] * rnd.uniform(60, 190, (14, 1))
-    for i in range(14): n += np.sin(P @ kk[i] + ph[i])
-    n /= 3.; other = np.unique(m['F'][~new]); D_ = along_skin(P, m['F'][new], np.intersect1d(np.unique(m['F'][new]), other)); fade = smooth(D_ / .05); a = 1 - .62 * (1 - ao); c = np.stack([a ** .75, a ** 1.10, a ** 1.18], 1) * (1 + .05 * cv)[:, None] * (1 + warm[:, None] * [.05, -.075, -.085]) * (1 + .012 * n[:, None] * [.6, 1.2, 1.3]) * 1.03
-    sk = np.isin(m['tag'], ['body', 'join']); m = dict(m, col=m['col'].copy()); mul = 1 + fade[:, None] * (c - 1); m['col'][sk] *= mul[m['F'][sk]]
-    g = PLAINGREY * ((1 - .85 * (1 - ao)) * (1 + .12 * cv))[:, None]; t = smooth((D_ - .002) / .115)[:, None]; m['grey'] = m['col'].copy(); f = m['F'][sk]; m['grey'][sk] = m['col'][sk] * (1 - t[f]) + g[f] * t[f]; return m      # (for the pictures: plain grey where clothes always cover him)
 def build(C, r, BN, M, pic, log=print):
     """C: the joints. Returns the mesh (bound), the joints it's bound to"""
     a = V3(np.sin(np.radians(OUT)), -np.cos(np.radians(OUT)), 0); F = tris(M[1]); wa0 = sum(group(M[3], ARM + FORE, sd) for sd in ('.L', '.R')); Pb, wa = fit(M, C, widths(C, M, wa0)); n = len(Pb); W = mhweights(M[3], BN, n)
@@ -445,8 +409,14 @@ def unpose(m, BN, M, Q):
 def own(across=.44): return dict(name='A', rise=0., across=across, shoulder=V3(across / 2 - .0525, 1.350, -.010), upper=.193, fore=.213, hip=V3(.092, .800, .000), knee_x=.112, knee_y=.455, thigh=.345, ankle=V3(.133, .100, -.036))      # (his own lengths: the owner's choice)
 OWN = own()
 def whole(C, src, log=print):
-    """his body to one set of lengths: everything about it, bound and standing. src: what sources() read"""
-    r, BN, M, pic, dg = src; r = {k: dict(v, P=v['P'].copy(), uv=v['uv'].copy(), col=v['col'].copy(), W=v['W'].copy()) for k, v in r.items()}; b, I, parts = build(C, r, BN, M, pic, log); I['armcols'] = [i for i, k in enumerate(BN) if k.startswith(('upperarm', 'forearm', 'hand', 'thumb', 'index', 'middle', 'ring', 'little'))]
-    b = finish(dummy(b, C, I), parts, C, I, pic); b = heal(b, pic, V3(.0505, 1.498 + C['rise'], -.018), .016); y = b['P'][:, 1]; b = denser(b, y > .2, GRAIN); J, PA = joints(C, I, dg); T = stand(J, PA, C, I, dg, 8.); Q = ease(b, posed(b, BN, T), BN); Q = drawn(b, plain(b, squared(b, Q, C), C), C); b = shade(b, Q, pic); b['P'] = unpose(b, BN, T, Q); return dict(m=b, Q=Q, J=J, PA=PA, T=T, I=I, C=C)
+    """his body to one set of lengths, bound and standing, in his trunks (natural.py), not painted yet (bake.py: painted()). src: what sources() read"""
+    import natural
+    r, BN, M, pic, dg = src[:5]; r = {k: dict(v, P=v['P'].copy(), uv=v['uv'].copy(), col=v['col'].copy(), W=v['W'].copy()) for k, v in r.items()}; b, I, parts = build(C, r, BN, M, pic, log); I['armcols'] = [i for i, k in enumerate(BN) if k.startswith(('upperarm', 'forearm', 'hand', 'thumb', 'index', 'middle', 'ring', 'little'))]; I.pop('maps_', None)
+    b = finish(dummy(b, C, I), parts, C, I, pic); b = heal(b, pic, V3(.0505, 1.498 + C['rise'], -.018), .016); y = b['P'][:, 1]; b = denser(b, y > .2, GRAIN); b = denser(b, b['P'][:, 1] > .2, .0105, ('leg', 'arm')); J, PA = joints(C, I, dg); I.pop('maps'); T = stand(J, PA, C, I, dg, 8.); w = dict(m=b, Q=plain(b, squared(b, ease(b, posed(b, BN, T), BN), C), C), J=J, PA=PA, T=T, I=I, C=C, BN=BN)
+    return dressed_down(w)
+def dressed_down(w):
+    """the last of the shape: natural.py's forms and the trunks, then carried back to how he's bound"""
+    import natural
+    m, Q = natural.trunks(w['m'], natural.shaped(w['m'], w['Q'], w['C'], w['I'], w['BN']), w['I']); m['P'] = unpose(m, w['BN'], w['T'], Q); return dict(w, m=m, Q=Q)
 def sources(X, mhfolder):
     r, BN, s, m = scan(X + '/skin.json'); pic = Pic(X + '/orig_1.jpg', X + '/orig_0.jpg', s['uv'], s['F']); return r, BN, mh(mhfolder), pic, json.load(open(X + '/skin.json'))['digits']

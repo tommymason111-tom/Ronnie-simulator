@@ -1,26 +1,28 @@
-# The pictures the owner looks at: body.jpg, his new body by the original model, then from four sides in skin and in grey.
+# The pictures the owner looks at. body.jpg: his new body from four sides by the original model, all to one scale. shoulders.jpg: the front, three widths of shoulder.
 import pickle, sys, numpy as np, draw, skin, pic as PC, clothes as K
 from body import *
+from natural import wide
 from PIL import Image, ImageDraw
-W = 2100
+W, PPM, TALL = 2100, 1080, 1.71
 def studio(ROOT): sys.path.insert(0, ROOT + '/tools/studio'); import sheet; return sheet
-class Row:
-    """people side by side in one picture, all to one scale on one floor line: people = [(mesh, points, material, degrees, middle of the cell in pixels)]"""
-    def __init__(s, X, ppm, tall=1.74): s.X, s.ppm, s.tall = X, ppm, tall
-    def shot(s, name, people, samples=20):
-        draw.scene(samples); clay, mt = PC.mats(s.X); mats = dict(clay=clay, own=mt, blue=draw.material('blue', rgb=(.09, .25, .72)))
-        for m, P, k, deg, px in people:
-            P = P - [0, P[:, 1].min(), 0]; r = np.radians(-deg); x = np.cos(r) * P[:, 0] + np.sin(r) * P[:, 2]; dx = px / s.ppm - (x.min() + x.max()) / 2
-            if 'uv' in m: PC.put(m, P, mats[k], deg, dx, N=facing(m, P) if m.get('N') is None else None)
-            else: draw.add('p', np.c_[x, P[:, 1], -np.sin(r) * P[:, 0] + np.cos(r) * P[:, 2]], m['F'], mats[k], dx=dx)
-        draw.camera('front', 0, W / s.ppm, -.02, s.tall, s.ppm, f'{s.X}/{name}.png'); return Image.open(f'{s.X}/{name}.png').convert('RGB')
-def make(X, OUT_, ROOT, which=('body',)):
-    Sh = studio(ROOT); F, INK, text = Sh.F, Sh.INK, Sh.text; GREY = (112, 118, 130); w = pickle.load(open(X + '/body.pkl', 'rb')); b, Q = w['m'], w['Q']
-    if 'body' in which:
-        ppm = 830; row = Row(X, ppm); o = K.original(ROOT + '/assets/tommy.glb')['all']; h = round((row.tall + .02) * ppm); top, foot = 160, 118; im = Image.new('RGB', (W, top + 3 * (h + foot) + 10), 'white'); d = ImageDraw.Draw(im); text(d, W // 2, 36, 'HIS NEW BODY', F(88)); at = (285, 830, 1330, 1810); turns = (0, 38, 90, 180); names = ('FRONT', 'THREE-QUARTER', 'SIDE', 'BACK')
-        rows = [([(o, o['P'], 'own', 0, 660), (b, Q, 'own', 0, 1735)], [(660, 'THE ORIGINAL MODEL'), (1735, 'HIS NEW BODY')]), ([(b, Q, 'own', t, x) for t, x in zip(turns, at)], list(zip(at, names))), ([(b, Q, 'clay', t, x) for t, x in zip(turns, at)], list(zip(at, names)))]
-        for i, (people, words) in enumerate(rows):
-            y = top + i * (h + foot); im.paste(row.shot(f'row{i}', people), (0, y)); [text(d, x, y + h + 8, s, F(60), INK) for x, s in words]
-            if i == 0:      # (the original's shoulder line, across both)
-                for n, c in (('', 1.424),): ly = y + round((row.tall - c) * ppm); [d.line((x, ly, x + 16, ly), fill=(38, 104, 214), width=3) for x in range(1330, W - 40, 32)]; [d.line((x, ly, x + 16, ly), fill=(38, 104, 214), width=3) for x in range(40, 20, 32)]
-        im.save(OUT_ + '/body.jpg', quality=91)
+def shot(X, name, people, samples=32, ppm=PPM):
+    """people side by side in one picture on one floor line: [(mesh, points, which picture (None: his original's own), degrees, middle of the cell in pixels)]"""
+    draw.scene(samples); mats = {}
+    for m, P, k, deg, px in people:
+        if k not in mats: mats[k] = PC.mats(X, name=k)[1]
+        P = P - [0, P[:, 1].min(), 0]; r = np.radians(-deg); x = np.cos(r) * P[:, 0] + np.sin(r) * P[:, 2]; PC.put(m, P, mats[k], deg, px / ppm - (x.min() + x.max()) / 2, N=facing(m, P))
+    draw.camera('front', 0, W / ppm, -.02, TALL, ppm, f'{X}/{name}.png'); return Image.open(f'{X}/{name}.png').convert('RGB')
+def make(X, OUT_, ROOT, which=('body', 'shoulders')):
+    Sh = studio(ROOT); F, INK, text = Sh.F, Sh.INK, Sh.text; GREY = (96, 102, 114); at = (350, 1050, 1750); load = lambda n: pickle.load(open(f'{X}/{n}.pkl', 'rb'))
+    if 'body' in which:      # (the original stands with his arms out: he and the front share the first row)
+        w = load('body'); b, Q = w['m'], w['Q']; o = K.original(ROOT + '/assets/tommy.glb')['all']; ppm = 980; h = round((TALL + .02) * ppm); top, foot = 180, 200; im = Image.new('RGB', (W, top + 2 * (h + foot) + 470), 'white'); d = ImageDraw.Draw(im); text(d, W // 2, 40, "TOMMY'S BODY", F(100)); new = lambda t, x: (b, Q, 'body', t, x); span = np.ptp(o['P'][:, 0]) * ppm; x0 = 30 + span / 2; x1 = (30 + span + W) / 2
+        rows = [([(o, o['P'], None, 0, x0), new(0, x1)], ((x0, 'ORIGINAL'), (x1, 'FRONT'))), ([new(t, x) for t, x in zip((38, 90, 180), at)], tuple(zip(at, ('THREE-QUARTER', 'SIDE', 'BACK'))))]
+        for i, (people, words) in enumerate(rows): y = top + i * (h + foot); im.paste(shot(X, 'row', people, ppm=ppm), (0, y)); [text(d, x, y + h + 24, s, F(72), INK) for x, s in words]
+        z = wide(w); y = top + 2 * (h + foot) + 10; text(d, W // 2, y, 'Straight across, from the front', F(54, False), GREY)
+        for i, (n, v) in enumerate((('Neck', f"{z['neck']:.1f} cm"), ('Shoulders', f"{z['shoulders']:.0f} cm"), ('Chest', f"{z['ribs']:.0f} cm"), ('Waist', f"{z['waist']:.0f} cm"), ('Hips', f"{z['hips']:.0f} cm"), ('Height', f"{np.ptp(Q[:, 1]):.2f} m"))): x, yy = at[i % 3], y + 100 + (i // 3) * 170; text(d, x, yy, n, F(56, False), GREY); text(d, x, yy + 62, v, F(76), INK)
+        print(im.size, span); im.save(OUT_ + '/body.jpg', quality=91)
+    if 'shoulders' in which:
+        ws = [load(f'sh{a}') for a in (43, 45, 47)]; h = round((TALL + .02) * PPM); top, foot = 330, 330; im = Image.new('RGB', (W, top + h + foot), 'white'); d = ImageDraw.Draw(im); text(d, W // 2, 40, 'WHICH SHOULDERS?', F(96)); im.paste(shot(X, 'row', [(w['m'], w['Q'], f'sh{a}', 0, x) for w, a, x in zip(ws, (43, 45, 47), at)]), (0, top))
+        for i, (w, x) in enumerate(zip(ws, at)):
+            v = wide(w)['shoulders']; r = v / 200 * PPM; y = top - 40; d.line((x - r, y, x + r, y), fill=Sh.BLUE, width=6); [d.line((x + q * r, y - 22, x + q * r, y + 22), fill=Sh.BLUE, width=6) for q in (-1, 1)]; [d.line((x + q * r, yy, x + q * r, yy + 14), fill=Sh.BLUE, width=3) for q in (-1, 1) for yy in range(y + 40, top + round((TALL - 1.33) * PPM), 30)]; text(d, x, top + h + 20, str(i + 1), F(150), INK); text(d, x, top + h + 205, f'{v:.0f} cm', F(84), Sh.BLUE)
+        im.save(OUT_ + '/shoulders.jpg', quality=91)

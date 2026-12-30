@@ -1,7 +1,7 @@
 # The body and clothes in Blender: a material with his picture and the points' own colours, and a way to turn a person round
 import numpy as np, bpy, draw, skin
-def mats(X, normal=.6):
-    clay = draw.material('clay', rgb=(.5, .47, .45)); m = draw.material('skin', image=X + '/pic.png', normal=X + '/nm.png', rough=.82, spec=.14); t = m.node_tree; b = t.nodes['Principled BSDF']; a = t.nodes.new('ShaderNodeVertexColor'); a.layer_name = 'c'; x = t.nodes.new('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = 'MULTIPLY'; x.inputs[0].default_value = 1; p = [n for n in t.nodes if n.type == 'TEX_IMAGE'][0]
+def mats(X, normal=.6, name=None):
+    clay = draw.material('clay', rgb=(.5, .47, .45)); m = draw.material('skin', image=X + ('/pic.png' if name is None else f'/{name}.png'), normal=X + ('/nm.png' if name is None else f'/{name}_n.png'), rough=.82, spec=.14); t = m.node_tree; b = t.nodes['Principled BSDF']; a = t.nodes.new('ShaderNodeVertexColor'); a.layer_name = 'c'; x = t.nodes.new('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = 'MULTIPLY'; x.inputs[0].default_value = 1; p = [n for n in t.nodes if n.type == 'TEX_IMAGE'][0]
     t.links.new(p.outputs[0], x.inputs[6]); t.links.new(a.outputs[0], x.inputs[7]); t.links.new(x.outputs[2], b.inputs['Base Color']); [setattr(n.inputs['Strength'], 'default_value', normal) for n in t.nodes if n.type == 'NORMAL_MAP']; return clay, m
 def put(m, P, mat, deg=0, dx=0., dy=0., N=None):
     """a mesh of body.py, standing at dx, turned deg (0 front, 90 his left side to the camera, 180 back)"""
