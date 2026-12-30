@@ -54,9 +54,12 @@ Then, 30 December: "Okay keep his own lengths the standard lengths are weird. Bu
 "Do the same with Chloe and Ronnie's body showing the body on its own no clothes overlaying and clothes separate"
 
 - [ ] Ronnie: body on its own, clothes on their own (`claude/bodies-two`)
-- [ ] Chloe: body on its own (the smooth covered shape of a dressmaker's dummy, never bare or in skin colour), clothes on their own
+- [ ] Chloe: body on its own (plain high-necked sports vest and cycling shorts, never less), clothes on their own
 
 Then: "Tommys body looks too wide now, it was okay width wise at the torso not this broad, neck is also way too wide now, base it on original proportions" and "Don't want one with boxers on etc"
 
 - The width came from his loose overshirt, which was wrong. **Measure bare skin only** (neck 11.2 cm on the original); under loose clothes, ordinary proportions for the height. Torso back to 29 to 31 cm, shoulders 44, with 43 / 45 / 47 to pick from
-- Bodies are shown as one plain grey shop dummy: no underwear, nothing anatomical
+
+Then: "Use detail still" and "Natural detail everywhere no grey"
+
+- Real skin with natural detail all over, no grey. **Nobody is shown naked** (real friends): Tommy and Ronnie keep one plain short pair of trunks, Chloe a plain sports vest and cycling shorts
