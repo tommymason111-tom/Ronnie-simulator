@@ -406,7 +406,8 @@ class Ease {
     this.first = false;
   }
 }
-// HIS ELBOWS THE RIGHT WAY ROUND: an arm put where it points (rag.aim) isn't rolled any way in particular, and bent across its own joint the point of its elbow came out as a corner. Each half's rolled
+// HIS ELBOWS THE RIGHT WAY ROUND: an arm put where it points (rag.aim) isn't rolled any way in particular. (This only softens the corner at the point of a tightly bent elbow, it doesn't cure it: the corner's
+// there in the game's own idles on his body too, and what makes it isn't known.) Each half's rolled
 // till it bends the way an elbow does (a straight arm: left alone). His hands don't move: they're turned the way they're told whatever his forearm does
 const _M = new THREE.Matrix4(), _M2 = new THREE.Matrix4(), _dv = [v3(), v3()], _hg = v3();
 function elbows(r) {

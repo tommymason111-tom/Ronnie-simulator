@@ -17,7 +17,7 @@
 **Dylan in his workshop** (DYLAN'S DINGERS): `js/dingers/dylan.js`, 26 acts and his talking, on the game's own body; a new act is one entry in its `MOVES` and one name in `js/dingers/acts.js`, then `PART=acts,cuts` of `tests/dingersdylan.test.mjs`.
 
 **Traps**
-- `rag.aim` points an arm but doesn't roll it: a bent elbow comes out with a corner. `elbows()` in `js/dingers/dylan.js` rolls it the way an elbow bends (the other emotes don't yet).
+- OPEN: Dylan's elbow comes out with a pointed corner, and a flap on the forearm, when it's bent about 90 degrees or more (seen close up in his workshop acts and in the game's own `i_*_tea` idle on his body; nobody else checked). Rolling the arm the way an elbow bends (`elbows()` in `js/dingers/dylan.js`) only softens it. It isn't his size, and the rig's elbow nodes have no push set (`gain`) to turn down. Cause not found: measure the skin's weights there next.
 - `legTo` (`js/emotekit/kitb.js`) can be up to 7 mm out with a nearly straight leg: `leg()` in `js/dingers/dylan.js` is exact.
 - A skin let go of while its model's still arriving turns somebody solid black (`blackbody`).
 - A pose baked beforehand must be baked again if the rig changes, or a hand's off by a finger.
