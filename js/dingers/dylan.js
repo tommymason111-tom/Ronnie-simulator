@@ -264,7 +264,7 @@ const MOVES = {
     const f = span(t, 0.08, 0.64, 1.7, 2.25), k = span(t, 1.8, 2.42, 3.2, 3.75), n = max(pulse(t, 2.62, 0.08), pulse(t, 2.96, 0.08)), ok = span(t, 3.15, 3.45, D - 0.55, D - 0.1), mv = 0.05 * sin((t - 0.6) * 2.6) * span(t, 0.6, 0.8, 1.6, 1.8), c = em.isCar ? em.eye : CAR, [cy] = angles(em, c), sy = sin(clamp(cy, -0.6, 0.3)), cs = cos(clamp(cy, -0.6, 0.3));
     gaze(em, b, c, max(f, k) * (1 - ok), 0.35); gaze(em, b, YOU, ok, 0.1); b.ht += 0.12 * f; b.cn += -0.03 * f + 0.27 * k; b.pn += 0.15 * k; b.z -= 0.07 * k; b.y -= 0.035 * k; b.hn += -0.08 * k; lean(b, -1, max(f * 0.4, k)); b.hn += 0.11 * pulse(t, 3.65, 0.14); b.cy -= 0.12 * k; b.z += 0.01 * mv;
     set(em, b); const H = hang(em); for (const [S, sx] of SIDES) go(em, H, S, f, at(em, 0, 1.475, 0, v3()).add(_u.set(sx * 0.135 + mv, 0, 0.4).multiplyScalar(em.kH).applyAxisAngle(Y, Math.atan2(sy, cs) * 0.8)), PALM, [sx * 0.05, 1, 0.05], [sx * 0.12, 0.05, -1], [sx, -0.85, -0.05], { thumb: -0.12, index: -0.02, middle: 0.86, ring: 0.92, pinky: 0.95 });
-    go(em, H, 'R', k, at(em, -0.33, 1.07 - 0.075 * n, 0.52 + 0.02 * n, v3()), [0, 0.01, -0.09], [0.1, -0.05 - 0.45 * n, 0.98], [-0.2, 0.97, 0.1 + 0.4 * n], [-0.9, -0.35, -0.35], { thumb: 0.8, index: 0.85, middle: 0.8, ring: 0.9, pinky: 0.95 });
+    go(em, H, 'R', k, at(em, -0.33, 1.07 - 0.075 * n, 0.52 + 0.02 * n, v3()), [0, 0.01, -0.09], [0.1, -0.05 - 0.45 * n, 0.98], [-0.2, 0.97, 0.1 + 0.4 * n], [-0.9, -0.35, -0.35], I.FIST);
     go(em, H, 'L', k, onBody(em, 'pelvis', wide(em) + 0.005, 0.12, 0.03, v3()), PALM, [-0.42, -0.42, 0.8], [0.88, 0.1, 0.45], [1, 0.05, -0.55], I.ONTO);
     noise(em, t, 2.62, 'k1', 'dd_knock', 0.6); noise(em, t, 2.96, 'k2', 'dd_knock', 0.6);
     face(em, { shut: 0.5 * f + 0.1 * k, brow: -0.1 * f + 0.45 * ok, smile: 0.25 * f + 0.8 * ok, jaw: 0.12 * n }); return H;
@@ -296,7 +296,7 @@ const MOVES = {
   }],
   // both hands on a wheel: left a bit, a big one to the right, and back in a straight line, his elbow out
   inside: [5.4, (em, t, b, D) => {
-    const g = em.thing('wheel', off(t, D)), g2 = em.thing('wheel2', t > 1.12 && t < D - 1.2 ? 1 : 0), out = mine(t, D), two = span(t, 0.95, 1.4, D - 1.45, D - 1.0), s = 0.42 * span(t, 1.45, 1.8, 1.95, 2.35) - 0.6 * span(t, 2.1, 2.7, 3.05, 3.65) + 0.05 * sin(t * 5.1) * span(t, 3.5, 3.7, 4, 4.2), nod = pulse(t, 3.95, 0.14);
+    const g = em.thing('wheel', off(t, D)), g2 = em.thing('wheel2', t > 1.12 && t < D - 1.55 ? 1 : 0), out = mine(t, D), two = span(t, 0.95, 1.4, D - 1.38, D - 0.93), s = 0.42 * span(t, 1.45, 1.8, 1.95, 2.35) - 0.6 * span(t, 2.1, 2.7, 3.05, 3.65) + 0.05 * sin(t * 5.1) * span(t, 3.5, 3.7, 4, 4.2), nod = pulse(t, 3.95, 0.14);
     reachBack(em, b, 'R', t, D); b.x *= 1 - out; crouch(b, 0.05 * out); b.pn -= 0.05 * out; b.cn -= 0.06 * out; b.ct += -0.2 * s * out; b.x += 0.06 * s * out; b.pt += -0.03 * s; b.hy = lerp(b.hy, 0.6 * s, out); b.hn = lerp(b.hn, 0.02, out); b.ht += -0.1 * s * out; b.hn += 0.12 * nod;
     set(em, b); const H = hang(em); bench(em, H, 'R', t, D); const h = grab(em, H, 'R', g, 'dd_rimR', 'dd_rimR'), C = at(em, 0.02 * s, 1.16, 0.36, v3()), Q = new THREE.Quaternion().setFromAxisAngle(X, 0.42).multiply(_q.setFromAxisAngle(Z, s)), rim = (sx) => v3(sx * 0.165, 0, 0).multiplyScalar(em.kH).applyQuaternion(Q).add(C);
     carry(em, H, 'R', out, h, { p: [-0.165, 0, 0], to: I.settle(em, g, [-0.165, 0, 0], rim(-1), out, 'rr'), q: Q, pole: [-0.95, -0.7, -0.1] });
@@ -406,6 +406,13 @@ class Ease {
     this.first = false;
   }
 }
+// HIS ELBOWS THE RIGHT WAY ROUND: an arm put where it points (rag.aim) isn't rolled any way in particular, and bent across its own joint the point of its elbow came out as a corner. Each half's rolled
+// till it bends the way an elbow does (a straight arm: left alone). His hands don't move: they're turned the way they're told whatever his forearm does
+const _M = new THREE.Matrix4(), _M2 = new THREE.Matrix4(), _dv = [v3(), v3()], _hg = v3();
+function elbows(r) {
+  for (const [S] of SIDES) { const P = ['uArm' + S, 'lArm' + S]; P.forEach((n, i) => _dv[i].copy(r.parts[n].def.dir).applyQuaternion(r.pose[n]).normalize()); const k = ramp(_dv[0].angleTo(_dv[1]), 0.15, 0.6); if (!(k > 0)) continue; _hg.crossVectors(_dv[0], _dv[1]).normalize();
+    P.forEach((n, i) => { const d = r.parts[n].def.dir; _u.copy(d).normalize(); _w.crossVectors(_u, Z).normalize(); _M.makeBasis(_u, _w, _x.crossVectors(_u, _w)).transpose(); _u.copy(_dv[i]); _M2.makeBasis(_u, _hg, _x.crossVectors(_u, _hg)).multiply(_M); r.pose[n].slerp(_q2.setFromRotationMatrix(_M2), k); }); }
+}
 // his feet, last: his ankles where they are when he's stood, moved as B says, his knees over his toes, his soles flat
 // (one leg: his ankle put exactly on `to`, his knee towards pole. The ankle isn't on the shin's own line, so it's the line from his knee to it that's worked with)
 const _k = v3(), _d = v3(), _p = v3(), _h = v3();
@@ -464,7 +471,7 @@ export async function make({ r, turn, gone = () => false }) {
     em.t = t; em.dur = act ? MOVES[act][0] : 0; em.post = null; em.F = {}; em.used.clear(); em.fresh = true; em.shutUp = 0; headAt(em, em.eyes); const b = stand(em, dt), M = act && MOVES[act]; let H;
     if (M) H = M[1](em, t, b, M[0]); else { set(em, b); H = hang(em); talking(em, H, dt); face(em, {}); }
     for (const [n, g] of T) if (!em.used.has(n) && !slung.has(n)) g.visible = false; for (const S of ['L', 'R']) { const h = rag.holds && rag.holds['lArm' + S]; if (h && !h.out && !h.obj.visible) K.letGo(em, S); }
-    { const v = V.k * (1 - em.shutUp), F = em.F; F.jaw = max(F.jaw || 0, 0.85 * V.j * v); F.brow = (F.brow || 0) + (0.12 * V.slow + 0.9 * V.n) * V.k; F.smile = max(F.smile || 0, 0.1); } ease.go(em, H, dt, cut); cut = false; feet(em); em.out = H; rag.handsPre = pre;
+    { const v = V.k * (1 - em.shutUp), F = em.F; F.jaw = max(F.jaw || 0, 0.85 * V.j * v); F.brow = (F.brow || 0) + (0.12 * V.slow + 0.9 * V.n) * V.k; F.smile = max(F.smile || 0, 0.1); } ease.go(em, H, dt, cut); cut = false; elbows(rag); feet(em); em.out = H; rag.handsPre = pre;
     const k = rag.rig && rag.rig.skin && rag.rig.skin.face; if (k && em.st.blink) { em.st.blink = 0; if (k.bt < 0) k.nextBlink = 0; }
     rag.emoteFace = em.F; rag.animate(dt); rag.sync(); if (em.post) for (const f of em.post) f(); sling(dt); swing(dt); c.fx.position.set(em.b.x * 0.5, 0, em.b.z * 0.5);
   }
