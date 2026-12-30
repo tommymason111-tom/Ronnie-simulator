@@ -52,7 +52,7 @@ function css() { if (document.getElementById('g3-css')) return; const s = docume
 
 // (the front's picture: held from the moment this file's here, opened up, so it's in the page's first frame)
 const FRONT = './assets/dingers/front.webp?v=1'; let held = null; const front = () => { if (held) return held; held = new Image(); held.alt = ''; held.draggable = false; held.decoding = 'sync'; held.src = FRONT; if (held.decode) held.decode().catch(() => {}); return held; }; front();
-let root = null, img = null, hold = null, T = null, kit = null, want = null, S = null, making = null, run = 0, fails = 0, again = 0, raf = 0, gone = 0, last = 0, left = null, inLine = null, door = null, VIEW = 'whole', TABS = '', LOUD = 0;
+let later = 0, root = null, img = null, hold = null, T = null, kit = null, want = null, S = null, making = null, run = 0, fails = 0, again = 0, raf = 0, gone = 0, last = 0, left = null, inLine = null, door = null, VIEW = 'whole', TABS = '', LOUD = 0;
 const here = () => !!root && root.isConnected && root.offsetWidth > 0;
 export function show(box, w, k) {
   const neu = !root; if (neu) { css(); root = document.createElement('div'); root.className = 'g3'; root.setAttribute('role', 'img'); img = document.createElement('div'); img.className = 'g3f'; img.append(front(), document.createElement('i'), document.createElement('i')); hold = document.createElement('div'); hold.className = 'g3c'; root.append(hold, img); T = turner(root, { yaw: HOME, pitch: UP, lo: 0.03, hi: 0.60, far: 0.6, near: 4.5, turn: 0.0105, tilt: 0.0055 }); fails = again = 0; VIEW = 'whole'; TABS = '';
@@ -68,7 +68,7 @@ export function view(name = 'whole') { VIEW = name; if (S) S.aim(); }
 export function corner(tab = '') { TABS = tab || ''; if (S) S.aim(); }
 export const dylan = (act) => (S && S.up ? S.act(act) : false), bubbles = () => { if (S && S.up) S.blow(); }, headAt = () => (S && S.up && root ? S.head() : null), loud = (v) => { LOUD = +v || 0; };
 // (whoever's stood in the locker, their car: the one before's room, if there is one, and only the car changed)
-export function ahead(w, k) { if (root || !k.keep) return; kit = k; front(); SND.ready(); want = { ...w }; fails = 0; if (!making && !(S && S.warm && S.car === w.car && S.ball === w.ball)) make3(); }
+export function ahead(w, k) { if (root || !k.keep) return; kit = k; front(); SND.ready(); want = { ...w }; fails = 0; if (making) { const my = ++later; making.then(() => { if (my === later && !root && want && !making) ahead(want, kit); }); } else if (!(S && S.warm && S.car === w.car && S.ball === w.ball)) make3(); }      // (one that was let go of a moment ago is still on its way out: this one's begun once it has. It never was, one time in ten on a slow chip)
 // (the front's picture, where the front's about to be; and its neon, as the real one's is that very moment: flick)
 function place() { const W = root.clientWidth, H = root.clientHeight; if (!W || !H || (S && S.up)) return; const m = shot(W, H) / 3.5, w = PIC.w * m, h = (PIC.y1 - PIC.y0) * m; img.style.cssText = `width:${w}px;height:${h}px;left:${(W - w) / 2}px;top:${H / 2 - (PIC.y1 - EYE2[1]) * m}px`; const N = flick(calm ? 1 : (performance.now() - door.z) / 1000), [, sw, y0, y1] = SIGN2; [y0, y1].forEach((y, i) => { img.children[1 + i].style.cssText = `left:${w / 2 - (sw + 0.06) * m}px;width:${(sw + 0.06) * 2 * m}px;top:${(PIC.y1 - y - 0.21) * m}px;height:${0.42 * m}px;opacity:${(1 - N[i]) * 0.78}`; }); }
 function tick(t) {
