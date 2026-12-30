@@ -13,7 +13,7 @@
 //   gun     THE GUN LOCKER: the same fingers, a camo tried on, and turning the phone round with its camos open
 //   open    DYLAN'S DINGERS OPENS UP: his shut front's there in the page's very first frame, whether it's all ready or none of it is, and never an empty picture after; the shutter goes up, the car that's driven comes in
 //           from the street with its wheels turning, stops on the plate and is swung round to where it always stood, once each time the page is opened; a tap's all of it done at once; never again for another car
-//           or another tab; the picture of the front and the real one are the same, dot for dot; and with less motion asked for it's just open
+//           or another tab; and with less motion asked for it's just open
 //   views   where the menu sends the camera: every view of all 64 cars worked out from the car itself (what it's a view of is in the middle, big enough, and nothing's in the way), each of them drawn for three cars,
 //           each corner of the workshop lit, fingers still turning it from there, his head where headAt() says, and no car ever turning into Dylan
 // (Dylan's js/dingers/dylan.js. Till that's in with this there's a plain stand-in for him, in here only: STANDIN=1 has it anyway)
