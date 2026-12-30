@@ -23,3 +23,11 @@ Then: "Yep then don't work on any changes after this yet until I see them."
 | Hip to shoulder | 54 | 45.9 | 18% long |
 
 Walking: his arms are held 45 degrees out from his sides (a real person: 4), his elbows bent 35 to 46 (4 to 49), his longest step 50 cm (70), his hips go up and down 7 cm (5). The live model is one skin with the clothes painted on: there's no body under them. The trial in layers (`rs_tommylayers`) has a made-up trunk with holes at the shoulders and upper arms.
+
+## After seeing them (30 December, with three circles on the body picture: both upper arms, and the gap by the neck)
+
+"I think you need to take the shorts off to work this out from the leg proportion to the body. Also on the attached image it shows errors with Tommys body with gaps on the shoulder and top of the arms, these are not natural and currently squiggly for some reason, these should follow the shape naturally from the forearms and bottom half's of the legs for when you show the shorts off too as it does on the normal human body. Tommys body type is fairly natural so it follows the same width from waist up to chest. Show these changes on the body, the shirt should be not to ruffled too, more like the original body of Tommy with the normal shirt before you made the edits."
+
+- [ ] A whole body, no gaps, in plain fitted boxers: the upper arms carry on from his own forearms, the thighs from his own lower legs, the trunk about one width from waist to chest
+- [ ] His shirt on it, smooth, as it was on the original model (`assets/tommy.glb`)
+- [ ] Shown as pictures first. Not in the game until the owner says so
