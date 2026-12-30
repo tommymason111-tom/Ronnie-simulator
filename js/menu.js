@@ -798,6 +798,8 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   // it again at its plain address, on the title) goes straight back into the room, and behind the loading screen into its
   // game (index.html, then the boot below). Gone when you leave the room on purpose
   const markRoom = (o) => { try { const n = mp.net; if (n && n.code && n.wanted) sessionStorage.setItem('rs_inroom', JSON.stringify({ code: n.code, host: !!n.host, n: n.players.size, l: document.querySelector('#loadscreen.on') ? 1 : 0, t: Date.now(), ...o })); } catch (e) {} };
+  // (the game's own files as they come in, counted: a page that's getting on with it, however slowly. Not the friends list asking the server for news. stop() when it's done with)
+  const filesIn = () => { const c = { n: 0, stop() {} }; try { const po = new PerformanceObserver((l) => { c.n += l.getEntries().filter(e => /\.(js|mjs|glb|gltf|bin|webp|png|jpg|ktx2|wasm)(\?|$)/.test(e.name)).length; }); po.observe({ type: 'resource' }); c.stop = () => po.disconnect(); } catch (e) {} return c; };
   const unmarkRoom = () => { try { sessionStorage.removeItem('rs_inroom'); } catch (e) {} };
   // (the loading screen as it is now: to put it straight back up as a new page opens)
   const lsLook = () => { const cs = document.getElementById('loadscreen').style; return { label: $('#ls-place').textContent, hint: $('#ls-hint').textContent, ac: cs.getPropertyValue('--ac'), ac2: cs.getPropertyValue('--ac2'), bg: cs.getPropertyValue('--lsbg'), ...(window.LoadInk ? window.LoadInk.now() : {}) }; };
@@ -824,9 +826,9 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     const isBoss = () => !!net.host;
     const sendOpts = (to) => net.send(to ? { t: 'ropts', to, o: { ...mp.RO.roomOpts }, lock: mp.locked ? 1 : 0 } : { t: 'ropts', o: { ...mp.RO.roomOpts }, lock: mp.locked ? 1 : 0 });      // (the room only reads "to" near the start)
     // WHAT'S ON, said to one of us who's just come in or who asks: this game, from the moment it's started here (being made still, or not), or that there's none, just what's picked. Behind the loading
-    // screen on the way back in itself, or about to start its page again (updateNow): nothing yet. While the place is being made net.js asks it (asked) without waiting for the rest of what the room's
+    // screen on the way back in itself, it says that too (c: a game may be on its way yet), and about to start its page again (updateNow) it says nothing. While the place is being made net.js asks it (asked) without waiting for the rest of what the room's
     // said, for whoever's been in here with us: a new face waits for the door to be looked at (locked, full), as ever
-    mp.tell = (to) => { if (!net.connected) return false; if (going) { if (begun) net.send({ t: 'setup', to, place, mode: mode === 'bossme' ? 'boss' : mode }); return begun; } if (net.host && !(window.__seamless && document.querySelector('#loadscreen.on'))) mp.sayPick(to); return true; };
+    mp.tell = (to) => { if (!net.connected) return false; if (going) { if (begun) net.send({ t: 'setup', to, place, mode: mode === 'bossme' ? 'boss' : mode }); return begun; } if (net.host) mp.sayPick(to, !!window.__seamless && !!document.querySelector('#loadscreen.on')); return true; };
     net.asked = (id) => { if (!begun || !(net.mates.has(id) || net.players.has(id)) || net.out.has(id)) return false; sendOpts(id); return mp.tell(id); };      // (the room's options first: the game's made by them)
     net.on.whatgame = (m, p) => { if (p && net.host && (going || m.b)) mp.tell(p.id); };
     net.on.join = (m) => { hi(m.id); if (isBoss()) { const n = net.players.size + 1, max = Math.min(net.max || 20, mp.RO.optNum('max'));
@@ -847,12 +849,12 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     // (the new lobby, js/lobbyui.js: someone's emote there, and the game the host has picked so far. An older copy ignores both)
     mp.hostPick = null;
     net.on.jig = (m, p) => { if (p && Number.isInteger(m.k) && m.k >= -1 && m.k < 4) window.dispatchEvent(new CustomEvent('rs-jig', { detail: { id: String(p.id), k: m.k } })); };
-    net.on.pick = (m, p) => { if (net.host || !p || !(p.host || String(p.id) === String(net.hostId))) return; if (m.to && mp.noGame) mp.noGame(); if (!PLACES.some(x => x.id === m.place) || !GAME_IDS.includes(m.mode)) return; mp.hostPick = { place: m.place, mode: m.mode }; lobby(); };
+    net.on.pick = (m, p) => { if (net.host || !p || !(p.host || String(p.id) === String(net.hostId))) return; if (m.to && !m.c && mp.noGame) mp.noGame(); if (!PLACES.some(x => x.id === m.place) || !GAME_IDS.includes(m.mode)) return; mp.hostPick = { place: m.place, mode: m.mode }; lobby(); };
     // MAIN MENU in the game, the host bringing everyone (lobbyui.js asks them): each mate's game ends and they're back in the lobby with them
     net.on.tolobby = (m, p) => { if (net.host || !p || !(p.host || String(p.id) === String(net.hostId)) || !(going || start.classList.contains('gone')) || !window.__gameExit) return; window.__gameExit('lobby'); setTimeout(() => { if (window.LobbyUI) window.LobbyUI.toast((p.name || 'The host') + ' brought everyone back'); }, 700); };
     mp.bringAll = () => { if (!net.host || !net.connected) return false; const say = () => net.connected && net.send({ t: 'tolobby' }); say(); const ok = window.__gameExit && window.__gameExit('lobby');
       for (const t of [1500, 4000, 8000]) setTimeout(() => { if (mp.net === net && net.host && !going && !start.classList.contains('gone')) say(); }, t); return ok; };      // (said again for anyone whose line was down for a moment; in the lobby already, it does nothing)
-    mp.sayPick = (to) => { if (net.host && net.connected) net.send({ t: 'pick', ...(to ? { to } : {}), place, mode }); };
+    mp.sayPick = (to, coming) => { if (net.host && net.connected) net.send({ t: 'pick', ...(to ? { to } : {}), place, mode, ...(coming ? { c: 1 } : {}) }); };
     net.on.ready = (m, p) => { if (p) { p.ready = !!m.r; if (m.r) sndUI('ready'); lobby(); } };
     mp.hostPlace = mp.toldPlace = null; net.on.mapis = (m, p) => { if (!p || !p.host || net.host || !ALLPLACES.some(x => x.id === m.place)) return; mp.hostPlace = m.place; getPic(); };      // (the map the host has picked: its loading picture's got ready here too)
     net.on.ropts = (m, p) => { if (!p || !p.host) return; mp.RO.setOpts(m.o); mp.locked = !!m.lock; lobby(); };
@@ -955,7 +957,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     const sm = window.__seamless, lsOff = () => { if (!going) { const ls = document.getElementById('loadscreen'); if (ls) ls.classList.remove('on'); window.__seamless = null; try { sessionStorage.removeItem('rs_back'); } catch (e) {} if (window.LobbyUI) window.LobbyUI.stage(); } };
     // THE PHONE CLOSED A GAME IN A ROOM (index.html __autoRejoin): back into it, or it's over: the menus, saying so. Never left
     // behind the loading screen, or sat in a room nobody's in
-    const ar = window.__autoRejoin, back = ar && ar.g && !mp.backDone ? ar : null, ft0 = fakesSaved(), alone = !back || !back.n || !!(ft0 && ft0.code === code && ft0.n > 0); mp.backDone = true; let over = false;
+    const ar = window.__autoRejoin, back = ar && ar.g && !mp.backDone ? ar : null, ft0 = fakesSaved(), alone = !back || !back.n || !!(ft0 && ft0.code === code && ft0.n > 0); mp.backDone = true; let over = false, mine = false;      // (mine: the host's own page, about to start its game again for everybody)
     const end = () => { if (over || going || window.__setupSeen) return; over = true; giveUp(code); };
     // HOW LONG THE LOADING SCREEN'S KEPT UP WAITING TO HEAR WHAT'S ON: by what's heard, never by the clock (a quarter of a minute on it put a phone in the lobby with its game still being made at the
     // host's, and ten seconds put a slow one out of a game that was on, 2.31.541). Counted is QUIET, only while this page is free to hear (net.js spare: half a second at most for each look):
@@ -964,20 +966,20 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     //                              loaded it's a minute: theirs may be held up making it (15 s if there's nobody there at all). An update's going on is 45
     //   in it, the host heard      they say what's on when they're asked (every 3 s), being made or not, or that nothing is (noGame): straight away. One on an older version doesn't until it's made, but
     //                              its beats say it's making one (sigHold): waited for. Heard for 12 s, making nothing and saying nothing: no game to go back to, so the lobby
-    if (sm || back) { let q = 0, there = 0, was = '', joined = false, files = 0, po = null, at = performance.now(); try { po = new PerformanceObserver((l) => { files += l.getEntries().length; }); po.observe({ type: 'resource' }); } catch (e) {}
+    if (sm || back) { let q = 0, there = 0, was = '', joined = false, at = performance.now(); const files = filesIn();
       const T = setInterval(() => { const now = performance.now(), n = mp.net, dt = Math.min(now - at, 500); at = now; if (over || going || window.__setupSeen || !document.querySelector('#loadscreen.on')) { done(); return; }
         if (joined && !n) { done(); lsOff(); return; }      // (put out of the room while it waited, and told why: menu.js net.on.kick, gone)
-        const on = !!n && n.status === 'on', h = on && !n.host ? n.players.get(n.hostId) : null, sign = on ? 'in ' + (h ? h.heard : n.players.size) : (n ? n.status + (n.tries || 0) : '') + files; joined = joined || on; if (sign !== was) { was = sign; q = 0; } else q += dt;
+        const on = !!n && n.status === 'on', h = on && !n.host ? n.players.get(n.hostId) : null, sign = on ? 'in ' + (h ? h.heard : n.players.size) : (n ? n.status : '') + files.n; joined = joined || on; if (sign !== was) { was = sign; q = 0; } else q += dt;
         if (h && !(h.sigHold > now) && q < 3000) there += dt;
-        const most = !on ? 20000 : !back ? 45000 : !back.l ? 8000 : h ? 60000 : 15000; if (q >= most || there >= 12000) { done(); if (back && there < 12000 && !(back.l && joined)) end(); else lsOff(); } }, 250), done = () => { clearInterval(T); if (po) po.disconnect(); mp.noGame = null; };
-      mp.noGame = () => { if (over || going || window.__setupSeen) return; done(); lsOff(); if (window.LobbyUI) setTimeout(() => window.LobbyUI.toast('That game ended'), 300); }; }
+        const most = !on ? 20000 : !back ? 45000 : !back.l ? 8000 : h ? 60000 : 15000; if (q >= most || there >= 12000) { done(); if (back && there < 12000 && !(back.l && joined)) end(); else lsOff(); } }, 250), done = () => { clearInterval(T); files.stop(); mp.noGame = null; };
+      mp.noGame = () => { if (over || going || mine || window.__setupSeen) return; done(); lsOff(); if (window.LobbyUI) setTimeout(() => window.LobbyUI.toast('That game ended'), 300); }; }
     try { const w = await mpConnect(code), net = mp.net; if (over) { if (net) net.leave(); mp.net = null; return; } mp.role = w.host ? 'host' : 'join'; $('#mp-code-chip').textContent = `ROOM ${code}`; show('room'); lobby(); if (!w.host) mp.ask();      // (what's on? Now, not at the next go round)
       // (hosting went to someone else while this page reloaded: ask for it back, for a little while, until whoever has it is
       // in the lobby to hand it over. Never just acting as the host: two hosts in one room each started their own game)
       if (was && !w.host) { let n = 0; const ask = () => { if (mp.net !== net || net.host || window.__setupSeen || ++n > 40) return; net.send({ t: 'hostBack' }); setTimeout(ask, 3000); }; ask(); }
       // (the host's page updated as it started a game (updateNow): once it's the host again, that game starts, for everyone)
       let ag = null; try { ag = JSON.parse(sessionStorage.getItem('rs_autogo') || 'null'); sessionStorage.removeItem('rs_autogo'); } catch (e) {}
-      if (ag && was && Date.now() - ag.t < 120000 && typeof ag.place === 'string' && typeof ag.mode === 'string') { let n = 0; const tryGo = () => { if (mp.net !== net || window.__setupSeen || window.__gameOn || ++n > 120) return;
+      if (ag && was && Date.now() - ag.t < 120000 && typeof ag.place === 'string' && typeof ag.mode === 'string') { mine = true; let n = 0; const tryGo = () => { if (mp.net !== net || window.__setupSeen || window.__gameOn || ++n > 120) return;
         if (!net.host || !(alone || net.players.size)) {      /* (everybody's gone since: no game to go back to) */ setTimeout(tryGo, 500); return; } place = ag.place; mode = ag.mode; window.__menuGo && window.__menuGo(true); }; setTimeout(tryGo, 600); }
       const ft = fakesSaved(); if (ft && ft.code === code && ft.n > 0) startFakes(code, ft.n);      // (a developer's test room: its fake players come back too)
     } catch (e) { if (over) return; if (back) { end(); return; } unmarkRoom(); lsOff(); show('mp'); mpStatus("Couldn't get back into the room. Check your internet and try again."); }
@@ -1131,8 +1133,8 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
         const tag = document.getElementById('ready-tag'); if (tag) tag.textContent = `${p.name} · ${m.name}`;
         fillCard(p, m); window.__seamless = null;
         // (coming back after the phone closed it: a load that gets no further for a minute is given up on, never waited for for ever. No further: no new step, nothing being made (breath.js) and
-        // no file of the game's come in (the friends list asks the server for news all the while). By the step alone a slow phone was put out of a game it was still making, 2.31.517. Half an hour on one step is the end of it whatever's going on: it was six minutes, and two slow phones making a place at once take longer than that and get there)
-        if (window.__autoRejoin && window.__autoRejoin.g && !window.__backWatch) { let was = '', n = 0; let on = '', all = 0, files = 0, po = null; try { po = new PerformanceObserver((l) => { files += l.getEntries().filter(e => /\.(js|mjs|glb|gltf|bin|webp|png|jpg|ktx2|wasm)(\?|$)/.test(e.name)).length; }); po.observe({ type: 'resource' }); } catch (e) {} const t = window.__backWatch = setInterval(() => { const s = window.__crashStep || '', k = (window.__turns || 0) + '/' + files; if (!document.querySelector('#loadscreen.on')) { clearInterval(t); if (po) po.disconnect(); return; } if (document.hidden) return; if (s !== was) { was = s; on = k; n = all = 0; return; } all++; if (k !== on && all < 1800) { on = k; n = 0; return; }
+        // no file of the game's come in (the friends list asks the server for news all the while). By the step alone a slow phone was put out of a game it was still making, 2.31.517. Half an hour on one step is the end of it whatever's going on: it was six minutes, and a place has taken a slow machine longer than that, getting on with it all the while (js/breath.js))
+        if (window.__autoRejoin && window.__autoRejoin.g && !window.__backWatch) { let was = '', n = 0; let on = '', all = 0; const files = filesIn(), t = window.__backWatch = setInterval(() => { const s = window.__crashStep || '', k = (window.__turns || 0) + '/' + files.n; if (!document.querySelector('#loadscreen.on')) { clearInterval(t); files.stop(); return; } if (document.hidden) return; if (s !== was) { was = s; on = k; n = all = 0; return; } all++; if (k !== on && all < 1800) { on = k; n = 0; return; }
           if (++n >= (window.__backLimit || 60)) { clearInterval(t); unmarkRoom(); try { sessionStorage.removeItem('rs_back'); sessionStorage.removeItem('rs_fakes'); sessionStorage.setItem('rs_ended', '1'); } catch (e) {} window.__noNavCount = (window.__noNavCount || 0) + 1; location.replace(location.pathname); } }, 1000); }
         menuResolve({ place, mode });
       };
