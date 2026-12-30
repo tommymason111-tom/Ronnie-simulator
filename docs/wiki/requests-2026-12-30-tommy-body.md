@@ -48,3 +48,10 @@ Measured, original (`assets/tommy.glb`) against the first new body, front, 1.68 
 Then, 30 December: "Okay keep his own lengths the standard lengths are weird. But make his body look more natural like an actual body would not literally just straight up from the torso"
 
 - [ ] A shaped trunk (chest, ribs, a slight waist, collarbones, back), not a tube. This replaces "the same width waist to chest" as a strict rule
+
+## Chloe and Ronnie too (30 December)
+
+"Do the same with Chloe and Ronnie's body showing the body on its own no clothes overlaying and clothes separate"
+
+- [ ] Ronnie: body on its own (plain boxers), clothes on their own (`claude/bodies-two`)
+- [ ] Chloe: body on its own, in a plain fitted sports vest and cycling shorts (never less), clothes on their own
