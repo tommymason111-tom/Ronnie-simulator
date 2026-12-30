@@ -28,7 +28,6 @@
 - `js/menu.js` is one closure and a plain script: what other files need is put on `window`. It's loaded before the game.
 - A second WebGL context, or any question asked of the graphics chip, can stop the page for seconds.
 - A plain script added to `index.html` needs its `?v=` line in `tools/stamp.py`.
-- After changing a page's size in a test, use `sized(p, w, h)` from `tests/lib/game.mjs`, not a fixed wait.
-- DYLAN'S DINGERS in a test: `menuIn(p)` (the car's stopped, the menu's in and nothing's sliding) and `tapOn(p, sel)` (a real tap, and it's been heard) from `tests/lib/dingersin.mjs`, never a wait of so many milliseconds. `BUSY_MS=250` makes this machine as slow at drawing as GitHub's from when the page opens, `AUTOPLAY=1` has the sound on without a tap, as Safari's engine does there: fails there and not here, try those first.
+- In a test: `sized(p, w, h)` after a new size, `menuIn(p)` for Dylan's menu, never a fixed wait (`tests/README.md`).
 
 **Quickest tests.** `lobbyfit`, `newlobby` (long: use its parts), `titlescreen`, `modepicker`, `pickers`, `settings`, `pagepics`, `stopwatch` (how long each change of screen takes), `buttons` (`ONLY=`), `garage3d` (`PART=lobby,touch,cars,open,late,views,sight,early,game,race,gun`, one a run), `matespages` (`PART=mates,scores,look`, one a run).
