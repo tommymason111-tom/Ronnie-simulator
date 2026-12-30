@@ -4,9 +4,12 @@
 >
 > Dylan's 3d model character should be standing at the back behind the car on the right and have lots of different animations and phrases for this and people choosing diffferent things and different people coming in. The workshop should be styled and detailed. It should be following a Dylan theme with oasis posters and West Ham memorabilia etc. everything about Dylan but anything you put in should be detailed and for a reason, nothing just a random object.
 
+> The cars should also each drive In like gta initially but the just change once you're in there if you pick a different car
+
 Status: [ ] to do, [x] built, [live] in the game.
 
 - [ ] It opens up: the shutter with DYLAN'S DINGERS over it rolls up on his workshop. Every time you go in; a tap skips it; the menu works at once
+- [ ] The car drives in from the street as it opens, Dylan waving it in, and parks. Once you're in, picking another just swaps it
 - [ ] The workshop, his theme, everything in it for a reason (the list below)
 - [ ] Dylan at the back, behind the car, on the right: lots of animations
 - [ ] Phrases: for whoever's come in, for whatever's picked, and for hanging about
