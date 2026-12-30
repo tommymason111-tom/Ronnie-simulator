@@ -41,7 +41,7 @@ import { turns, after } from './breath.js';
 import { SquadMember, SQUAD } from './squad.js';
 import { Tommy, TOMMY_DEF } from './tommy.js';
 import { modelFor, loadClips } from './rig.js';
-import { fetchModel, skinsAgain } from './ragdoll.js';
+import { fetchModel, skinsAgain, SKINS_ON } from './ragdoll.js';
 import { EmotePlayer, emoteInfo, CHAR_EMOTES, warmEmotes, isIdle } from './emotes.js';
 import { Stand } from './idles.js';      // (how they stand and what they get up to while they wait)
 import { forgetWorld } from './physics.js';
@@ -209,8 +209,9 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
     if (!busy && !queue.length && list.length) try { warmEmotes(list.some(m => m.em && m.em.active) ? 0.5 : 3); } catch (e) { /* (props made ahead: only ever a head start) */ }
   }
   const skins = (m) => { const s = new Set(); if (m.sc) m.sc.traverse(o => { for (const t of [].concat(o.material || [])) for (const v of Object.values(t)) if (v && v.isTexture) s.add(v); }); s.delete(envRT.texture); return s; };
+  const held = new Set(); SKINS_ON.set(r, { ours, held, used: () => { const s = new Set(); for (const q of men.values()) if (q.c) for (const t of skins(q)) s.add(t); return s; } });      // (held: Dylan's, while he's in his workshop: js/dingers/dylan.js. One set between the two of him)
   function drop(m) { if (m.gone) return; m.gone = true; if (men.get(m.id) === m) men.delete(m.id); if (!m.c) return; const T = skins(m); try { m.em.dispose(); fadeSong('lob_' + m.id); } catch (e) { /* gone anyway */ } try { m.c.dispose(); } catch (e) { console.warn('lobby3d: away', e); }
-    const used = new Set(); for (const q of men.values()) if (q.c) for (const t of skins(q)) used.add(t); if (letGo) for (const t of T) if (!used.has(t) && t.hasEventListener('dispose', letGo)) letGo({ target: t }); for (const k of Object.values(ours.get(m.ch) || {})) if (!used.has(k)) { ours.delete(m.ch); break; } m.c = m.em = m.sc = null; }
+    const used = new Set(held); for (const q of men.values()) if (q.c) for (const t of skins(q)) used.add(t); if (letGo) for (const t of T) if (!used.has(t) && t.hasEventListener('dispose', letGo)) letGo({ target: t }); for (const k of Object.values(ours.get(m.ch) || {})) if (!used.has(k)) { ours.delete(m.ch); break; } m.c = m.em = m.sc = null; }
   function hand(taken, now) {
     if (now && on) S.pause(); if (dead || on || !envRT || r.getContext().isContextLost()) return null; S.recall();
     const css = canvas.style.cssText, w = canvas.width, h = canvas.height, L = onLoan(r, envRT.texture, () => { loan = null; canvas.remove(); canvas.style.cssText = css; if (W > 1 && (canvas.width !== w || canvas.height !== h)) r.setSize(W, H, false); }); loan = { L, taken }; return L;
