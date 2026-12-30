@@ -731,7 +731,7 @@ function* bindSkin(rag, rig, geo) {
   faceRigid(k, names, J, geo);
   faceExpressions(k, names, B, ND, J);
   yield; shoulderSkin(rag, rig, k, names); yield* shoulderLayers(rag, k, names, geo); yield;
-  yield* limbRigid(rag, k, names, geo); yield;
+  yield* limbRigid(rag, k, names, geo, rig.armfill > 1); yield;
   yield* bindDigits(rag, rig, geo, k); yield;
   // (the bones by the work they need: syncSkin runs one tight pass for each)
   const ix = (f) => Int16Array.from([...Array(K).keys()].filter(f));
@@ -938,8 +938,8 @@ function layerShare(o, bones) {
     for (let q = 0; q < 4 && q < m; q++) { let at = -1; for (let i = 0; i < m; i++) if (on[who[i]] === 1 && (at < 0 || sum[who[i]] > sum[at])) at = who[i]; on[at] = 2; I[v * 4 + q] = at; W[v * 4 + q] = sum[at]; }
     for (let i = 0; i < m; i++) on[who[i]] = 0; }
 }
-function* limbRigid(rag, k, names, geo) {
-  const DI = k.di, DW = k.dw, H = k.head, d = [], nw = new Map(), K = k.K, ND = k.ND, specs = limbSpecs(rag, names, ND);
+function* limbRigid(rag, k, names, geo, fore) {      // (fore: the model's forearms were done in its file already, tools/rig/armfill.mjs, by where each point is along a line that's smooth round the elbow)
+  const DI = k.di, DW = k.dw, H = k.head, d = [], nw = new Map(), K = k.K, ND = k.ND, specs = limbSpecs(rag, names, ND).filter(sp => !(fore && sp.key === 'forearm'));
   for (const sp of specs) {
     const a = sp.a, dir = sp.b.clone().sub(a), L = dir.length(); if (L < 0.05) { sp.skip = true; continue; } dir.normalize();
     const mid = new Set(sp.mid), prox = sp.prox ? new Set(sp.prox) : null, dist = new Set(sp.dist);
