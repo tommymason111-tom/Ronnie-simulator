@@ -10,7 +10,7 @@ def person(path):
     return at
 def loop_body(i): i %= N; j = (i - 3) % N; return ['walk', j]      # (loop frame i, 0 = the left heel furthest forward, as the recording's; the walk's file starts at 3)
 # ---- what's in it: (kind, pictures)
-S1 = [('front', i) for i in range(36, len(film) - 18, 2)]; S2 = [('across', i) for i in range(0, 128, 2)]; S3 = [('q', i) for i in range(0, 100, 2)]; S4 = [('pair_side', i) for i in range(0, 124, 2)]; S5 = [('over_side', i) for i in range(0, 124, 2)] + [('over_front', i) for i in range(0, 62, 2)]; S6 = [('was_side', i) for i in range(0, 124, 2)] + [('was_front', i) for i in range(0, 124, 2)]; ALL = S1 + S2 + S3 + S4 + S5 + S6
+S1 = [('front', i) for i in range(36, len(film) - 18, 2)]; S2 = [('across', i) for i in range(0, 120, 2)]; S3 = [('q', i) for i in range(0, 100, 2)]; S4 = [('pair_side', i) for i in range(0, 124, 2)]; S5 = [('over_side', i) for i in range(0, 124, 2)] + [('over_front', i) for i in range(0, 62, 2)]; S6 = [('was_side', i) for i in range(0, 124, 2)] + [('was_front', i) for i in range(0, 124, 2)]; ALL = S1 + S2 + S3 + S4 + S5 + S6
 def loopshot(name, i, cam, at, fov, w, h, dz=0.): k, j = loop_body(i); g = (i // N) * st + (0 if i % N >= 3 else -st); return dict(name=name, cam=cam, at=at, fov=fov, w=w, h=h, body=[f'{out}/{k}.f32', j, 0, g + dz, 0], lit=[at[0], 0, at[2]])
 def shots():
     at = person(sys.argv[4]); o = {}; mid = lambda i: mz + (i - 3 - (N - 1) / 2) / N * st      # (where the middle of him is, frame i of the loop)
