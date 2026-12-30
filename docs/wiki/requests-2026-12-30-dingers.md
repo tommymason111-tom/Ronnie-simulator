@@ -6,8 +6,9 @@
 
 Status: [ ] to do, [x] built, [live] in the game.
 
-- [ ] It opens up: the shutter with DYLAN'S DINGERS over it rolls up on his workshop. Every time you go in; a tap skips it; the menu works at once
-- [ ] The workshop, his theme, everything in it for a reason (the list below)
+- [x] It opens up: the shutter with DYLAN'S DINGERS over it rolls up on his workshop. Every time you go in; a tap skips it; the menu works at once
+- [x] "The cars should also each drive in like gta initially but then just change once you're in there if you pick a different car": one shot, 2.8 s: the front from the street, the shutter, their car in past you, stopped on the plate and swung round; Dylan waves it in. Another car's just swapped
+- [x] The workshop, his theme, everything in it for a reason (the list below)
 - [ ] Dylan at the back, behind the car, on the right: lots of animations
 - [ ] Phrases: for whoever's come in, for whatever's picked, and for hanging about
 - [ ] The mod shop menu, like GTA 6's. No customisations yet: the owner will say what they are
@@ -53,6 +54,9 @@ YOUR CARS (their four) and BALLS stay as they are and as easy to get to: cars ar
 | The jobs board: today's cars and whose they are (js/salad/garage.js's own names) | it's a workshop: his mates are the customers |
 | Two clocks at the same time, LONDON and MANCHESTER | the team and the band |
 | A kettle and a claret and blue mug | he drinks from it |
+| A sky-blue tool trolley behind him, its top kept clear | he leans on it, and what he picks up is off it (0.55 up, js/dingers/dylan.js) |
+| A brass lamp over the hammers | they're in pride of place, so they're lit |
+| His old knee brace, hung up under the crutch shelf | his ACL EXPLOSION |
 Nothing else goes in unless there's a reason to write in this table.
 
 ## Who makes what, and how the three meet
