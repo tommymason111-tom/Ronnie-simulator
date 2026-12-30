@@ -39,6 +39,8 @@ Cars, a giant football, two goals, and a glass bowl you can drive up the sides o
 ## The locker (the owner, 2026-12-26: "4 cars per person", "different trails", "10 different balls")
 The car that's up stands in a 3D garage (`js/garage3d.js`), here and on THE GARAGE's own page: turned with a finger, zoomed with two; a locked one can be looked at, with what gets it, and isn't put on. Three pages, opened from THE GARAGE's YOUR CAR, and from the game's own LOCKER (a person's page → CARS). What's yours and what's picked is on the device (`localStorage rs_salad_locker`; anything odd in it's thrown away). Developer mode has the lot.
 
+**Since 2026-12-30 that page is DYLAN'S DINGERS, his mod shop** (`docs/wiki/requests-2026-12-30-dingers.md`). It opens on their four cars, with MOD SHOP, TRAIL and BALL under them. MOD SHOP: six tabs (BUILDS, COSMETICS, BODYWORK, PERFORMANCE, WHEELS, INTERIOR), a line for each kind of part, and a page behind each line. BOOST TRAIL (in COSMETICS) is the trails. Nothing else has any parts yet: the owner will say what they are, and until then a page is STANDARD, FITTED, and a word from Dylan. Parts go in `js/dingers/menu.js`; what the garage has to show is `w.kit`, `{ line: part }`, in `show(box, w, k)`. Nothing in the shop changes how a car drives, so the stats are the same for all and say so; the day a part has `stats`, that line goes by itself. **They'd only be the bars: `sim.js` knows nothing about parts, and everybody drives the same is the rule.**
+
 | Who | Finish a match as them | Win 2 as them | Score 5 as them |
 |---|---|---|---|
 | Ronnie | THE BURGER | THE BED | THE ICE CREAM VAN |
@@ -136,7 +138,8 @@ A metre is 100 of the real thing's units. 120 ticks a second. Measured by other 
 | `js/salad/wreck.js` | Somebody written off: the fire, and the car in bits |
 | `js/salad/view.js` | The frame: every car, the ball, the names (one drawing), the camera, the goal again (6 s of it kept) |
 | `js/salad/cars.js`, `trail.js`, `packed.js` | The cars' own shapes and drivers, their boost trails, how their files are opened. A match asks with `forMatch(ids)` and they stay till it's made and over; the 3D garage only ever lets go of what it looked at (`spare`, `leave`). `garage3d` `PART=race` |
-| `js/salad/garage.js`, `locker.js`, `css/saladlocker.css` | THE LOCKER: who's got which cars, what's unlocked and how; its pages, and what everybody's in in a match |
+| `js/salad/garage.js`, `locker.js`, `css/saladlocker.css` | THE LOCKER: who's got which cars, what's unlocked and how; its pages (DYLAN'S DINGERS), and what everybody's in in a match |
+| `js/dingers/menu.js`, `icons.js`, `lines.js`, `talk.js` | DYLAN'S DINGERS: the mod shop's tree and stats (data), its drawings, what he says and when |
 | `js/salad/balls.js`, `pics.js`, `made.js` | The ten balls; the menus' pictures, all in one file; every made file's mark |
 | `js/salad/practice.js`, `practicepage.js` | PRACTICE: a ball for the asking and the challenges (no page: runs in Node); what's on the screen for it |
 | `js/salad/hud.js`, `css/salad.css`, `sound.js` | Score, clock, boost, buttons; engines, horns |

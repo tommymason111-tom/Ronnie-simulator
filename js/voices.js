@@ -145,6 +145,19 @@ export function voiceLine(who, text, pos, { key = who, vol = 1, pri = 2, onStart
 export function warmLine() { return Promise.resolve(); }
 export const cancelLine = (key) => pending.delete(key);
 
+// ---- DYLAN IN HIS WORKSHOP (js/dingers/talk.js; the owner, 2026-12-30): what he says there and nowhere else, so he isn't in VOICED: the rest of the game shows his lines as it always has. A clip's fetched when it's
+// wanted (or just before: shopGet), never with everybody's as the game loads. One at a time, a new one fading the last out. onStart(seconds) comes as the sound starts, for the bubble; with no clip, no sound yet, somebody
+// else talking, or the clip not here in 0.4 s, it's onStart(0) and that's that: it's never said late
+const SHOP = 'dingers'; let shopN = 0, shopNow = null;
+const shopClip = (h) => { const k = 'dylan/' + h; if (DEC.has(k)) return Promise.resolve(DEC.get(k)); return fetch(clipURL('dylan', h)).then(r => r.ok ? r.arrayBuffer() : null).then(ab => ab ? decodeClip(ab) : null).then(b => b && remember(k, b)).catch(() => null); }, shopId = (text) => { const c = cleanLine(text), h = c && lineHash(c); return h && has('dylan', h) ? h : ''; };
+export const shopGet = (text) => { ready.then(() => { const h = shopId(text); if (h) shopClip(h); }); };
+export function shopHush(secs = 0.12) { shopN++; shopNow = null; if (voicePlaying(SHOP)) { fadeVoice(SHOP, secs); ENDS.set(SHOP, performance.now()); } }
+// how loud he is this moment, 0 to 1, out of the clip itself (so it's right with the sound off): his mouth goes with it. Null: no clip's playing
+export function shopLoud() { const q = shopNow; if (!q || !voicePlaying(SHOP)) return null; const n = Math.round(q.r * 0.04), i = Math.round((q.ctx.currentTime - q.t) * q.r) - (n >> 1); let e = 0, k = 0; for (let j = Math.max(0, i); j < i + n && j < q.d.length; j += 4) { e += q.d[j] * q.d[j]; k++; } return k ? Math.min(1, Math.sqrt(e / k) * 5) : 0; }
+export function shopSay(text, onStart) {
+  shopHush(); const my = shopN, ctx = audioCtx(), h = loaded && ctx && ctx.state === 'running' && !othersTalking([SHOP]) ? shopId(text) : ''; if (!h) { onStart(0); return; } let over = false; const go = (buf) => { if (over || my !== shopN) return; over = true; clearTimeout(late); const t = performance.now(), dur = buf ? playBuffer(buf, null, 1, SHOP, 'voices') : 0; shopNow = dur ? { ctx, d: buf.getChannelData(0), r: buf.sampleRate, t: ctx.currentTime } : null; if (dur) { ENDS.set(SHOP, t + dur * 1000); PLAYED.push({ who: 'dylan', key: SHOP, h, t, dur, pri: 2 }); if (PLAYED.length > 50) PLAYED.shift(); } onStart(dur); };
+  const late = setTimeout(() => go(null), 400); shopClip(h).then(go); }
+
 // ---- DYLAN'S SONG (dylansong.js): the recording, fetched and decoded once, played on the voice bus (the voice slider,
 // ducking and positional sound apply) from `pos` (null: you). Registered like a spoken line, so the narrator and the
 // characters wait for it, and the narrator is turned down if it's mid-line. key: one song per singer; fadeSong stops it

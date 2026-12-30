@@ -12,9 +12,9 @@ Status: [ ] to do, [x] built, [live] in the game.
 - [x] "The cars should also each drive in like gta initially but then just change once you're in there if you pick a different car": one shot, 2.8 s: the front from the street, the shutter, their car in past you, stopped on the plate and swung round; Dylan waves it in. Another car's just swapped
 - [x] The workshop, his theme, everything in it for a reason (the list below)
 - [ ] Dylan at the back, behind the car, on the right: lots of animations
-- [ ] Phrases: for whoever's come in, for whatever's picked, and for hanging about
-- [ ] The mod shop menu, like GTA 6's. No customisations yet: the owner will say what they are
-- [ ] Both places the car's garage is: the locker's CARS, and ROCKET LEAGUE's own garage page
+- [x] Phrases: for whoever's come in, for whatever's picked, and for hanging about
+- [x] The mod shop menu, like GTA 6's (`js/dingers/menu.js`). No customisations yet: the owner will say what they are
+- [x] Both places the car's garage is: the locker's CARS, and ROCKET LEAGUE's own garage page
 
 ## What's decided
 - **West Ham and Oasis by name are the owner's ask.** We draw all of it: the names, claret and blue, crossed hammers, posters of our own. No copied album sleeve or badge artwork, no photo or face of the band, no player's name, no sponsor, and no song words (titles are fine; his bubbles must never be the song's words). Nothing of GTA's: no logo, font, picture or sound; the way its menu's laid out, in our own style (navy, gold, Archivo Black, our icons).

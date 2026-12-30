@@ -180,7 +180,7 @@
         <div class="chips qk">${QUICK.map(c => `<button type="button" class="cp" data-a="chat:${c}">${c}</button>`).join('')}</div></div>`, `${friendsBtn()}<button type="button" class="cp" data-a="ov:invite">${ic('plus')}INVITE</button>`);
     },
     camo: () => `<div class="pg wall p-camo">${hd('GUN LOCKER')}<div id="lob-camo"></div></div>`,      // (js/camopage.js)
-    cars: () => `<div class="pg wall p-cars">${hd('ROCKET LEAGUE')}<div id="lob-cars"></div></div>`,      // (js/salad/locker.js)
+    cars: () => `<div class="pg wall p-cars">${hd('DYLAN\'S DINGERS')}<div id="lob-cars"></div></div>`,      // (js/salad/locker.js)
   };
   const statusText = () => { const t = document.createElement('div'); t.innerHTML = C.status(); const b = t.querySelector('button'); if (b) b.remove(); return C.plain(t.textContent); };
   // (what the quick chats say: the owner's words, 2026-12-24)

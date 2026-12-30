@@ -67,17 +67,16 @@ class Salad {
 
   // ---------------------------------------------------------------- the menu: which game, where, and the rest, a page each (hud.js menu); your car's page is off the bottom of all three. What's picked is got ready behind it
   garage() { this.endMatch(); if (this.N) this.N.dispose(); this.N = null; this.go('garage'); this.covered = true; this.still = true; this.hud.mode(''); this.tab = this.from = 'game'; this.prac = false; this.told_ = ''; this.sort(); this.shop(); this.tellMenu(); }
-  // (`tab`: a page of the menu, its silly rules, or your car's: cars, trail and ball. `from`: the page of the menu that your car's goes back to)
+  // (`tab`: a page of the menu, its silly rules, or your car's: cars (locker.js has its pages). `from`: the page of the menu that your car's goes back to)
   shop() {
-    if (this.lk.page()) return; const guest = this.guest ? String(this.g.net.hostName || 'The host').slice(0, 20) : ''; if (this.tab === 'rules') this.hud.rules({ o: this.o, say: this.told_, guest }); else if (this.tab !== 'cars') this.hud.menu({ page: this.tab, id: this.char, o: this.o, prac: this.prac, room: this.room, guest });
-    else { this.hud.garage({ id: this.char, see: this.lk.see, room: this.room }); const e = document.querySelector('#fv .g3b'); if (e) G3.show(e, this.lk.look(), this.g3); } }
+    if (this.lk.page(G3)) return; const guest = this.guest ? String(this.g.net.hostName || 'The host').slice(0, 20) : ''; if (this.tab === 'rules') this.hud.rules({ o: this.o, say: this.told_, guest }); else this.hud.menu({ page: this.tab, id: this.char, o: this.o, prac: this.prac, room: this.room, guest }); }
   get guest() { return this.room && !this.g.net.host; }
   sort() { this.lk.roll(); if (this.room) { const L = this.folk().slice(0, SEATS * 2).map(p => (p === this.g.net.id ? this.char : this.charOf(p))); this.sides = [0, 1].map(s => L.filter((_, i) => i % 2 === s)); } else { const n = this.o.n, L = shuffle(ALL.filter(x => x !== this.char)); this.sides = [[this.char, ...L.slice(0, n - 1)], L.slice(n - 1, n * 2 - 1)]; } this.get([...this.sides[0], ...this.sides[1]]); }
   act(n, v) {
     if (this.lk.act(n, v) || this.dr.act(n, v)) return; const menu = this.state === 'garage';
     // (back's always one page back: only the first page's leaves)
     if (n === 'back' && menu && this.tab !== 'game') { this.tab = this.tab === 'cars' ? this.from : this.tab === 'opts' ? 'where' : this.tab === 'where' && this.o.mode === 'custom' && !this.prac ? 'rules' : 'game'; if (this.tab === 'game') this.prac = false; this.moved(); return; } if (n === 'back' || n === 'leave') { this.g.leave(); return; }
-    if (n === 'tab') { if (v === 'cars') { if (this.tab !== 'trail' && this.tab !== 'ball') this.from = this.tab; } else if (v !== 'trail' && v !== 'ball' && this.guest) return; this.tab = v; this.moved(); return; }
+    if (n === 'tab') { if (v === 'cars') { if (this.tab !== 'cars') this.from = this.tab; } else if (this.guest) return; this.tab = v; this.moved(); return; }
     if (n === 'garage') { if (!this.guest) this.garage(); return; } if (n === 'skip') { this.skip(); return; } if (this.guest) return;      // (the rest's the host's)
     if (n === 'pick') { this.prac = false; this.set_('mode', v); this.tab = this.o.mode === 'custom' ? 'rules' : 'where'; this.moved(); return; } if (n === 'prac') { this.prac = true; this.tab = 'where'; this.moved(); return; } if (n === 'next') { this.tab = 'where'; this.moved(); return; }
     if (n === 'at') { this.set_('arena', v); if (this.prac) { this.dr.act('practice'); return; } this.tab = 'opts'; this.moved(); return; }
@@ -168,7 +167,7 @@ class Salad {
   resting() { this.hush(true); const p = readPad(); this.padSeen(p); if (p) { const d = padDir(); if (d) this.padPause(d); } }
   hush(q) { if (q && !this.quiet) { this.letGo(); this.snd.car(false); } this.quiet = q; }
   padSeen(p) { const k = p && p.used > this.fingerT ? p.kind : ''; this.hud.pad(k); if (this.padB !== !!k) { this.padB = !!k; document.body.classList.toggle('padnav', !!k); } }
-  padKey(k, d, gone) { if (gone) { this.letGo(); return; } if (document.body.classList.contains('paused')) { if (d) this.padPause(k); return; } if (k === 'start') { if (d) this.g.pause(); return; } if (this.hud.scr) { if (d) this.hud.nav(k); return; } if (this.dr.P && this.state === 'match' && ['up', 'down', 'left', 'right', 'l1', 'back'].includes(k)) { if (d) this.dr.pad(k); return; } if (k === 'back') { if (d && this.state === 'match') this.hud.bd.flip(); return; } const b = { a: 'jump', b: 'boost', x: 'slide', y: 'cam', l1: 'use', r1: 'boost' }[k]; if (!b) return; this.hud.press(b, d); d ? this.down(b) : this.up(b); if (d && k === 'a') this.skip(); }
+  padKey(k, d, gone) { if (gone) { this.letGo(); return; } if (document.body.classList.contains('paused')) { if (d) this.padPause(k); return; } if (k === 'start') { if (d) this.g.pause(); return; } if (this.hud.scr) { if (d && !this.lk.pad(k)) this.hud.nav(k); return; } if (this.dr.P && this.state === 'match' && ['up', 'down', 'left', 'right', 'l1', 'back'].includes(k)) { if (d) this.dr.pad(k); return; } if (k === 'back') { if (d && this.state === 'match') this.hud.bd.flip(); return; } const b = { a: 'jump', b: 'boost', x: 'slide', y: 'cam', l1: 'use', r1: 'boost' }[k]; if (!b) return; this.hud.press(b, d); d ? this.down(b) : this.up(b); if (d && k === 'a') this.skip(); }
   // a phone's stick is the pedal as well: pushed anywhere it goes (as hard as it's pushed), pulled back it brakes and then reverses, let go and it stops. (It drove itself till 2.31.519, the owner: "your car should not keep going if you let go")
   input() { const I = this.read(); I.spin = 0; if (!this.quiet && this.me >= 0 && this.match) this.spin(I, this.match.cars[this.me]); return I; }
   // SLIDE in the air turns it over, slowly, and it lands on its wheels: spin.js
