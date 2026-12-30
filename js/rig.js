@@ -730,8 +730,9 @@ function* bindSkin(rag, rig, geo) {
   }
   faceRigid(k, names, J, geo);
   faceExpressions(k, names, B, ND, J);
-  yield; shoulderSkin(rag, rig, k, names); yield* shoulderLayers(rag, k, names, geo); yield;
-  yield* limbRigid(rag, k, names, geo, rig.armfill > 1); yield;
+  const alone = rag.girdle && rag.bindOpts.alone;      // (this body has a girdle and the model's others haven't: ownShoulders)
+  yield; if (!alone) { shoulderSkin(rag, rig, k, names); yield* shoulderLayers(rag, k, names, geo); } yield;
+  yield* limbRigid(rag, k, names, geo, rig.armfill > 1); if (alone) shoulderSkin(rag, rig, k, names); yield;
   yield* bindDigits(rag, rig, geo, k); yield;
   // (the bones by the work they need: syncSkin runs one tight pass for each)
   const ix = (f) => Int16Array.from([...Array(K).keys()].filter(f));
@@ -908,6 +909,12 @@ function* shoulderLayers(rag, k, names, geo) {
   if (LAYERS_DONE.has(geo)) return; LAYERS_DONE.add(geo);
   for (const { V, I, W } of both) for (let o = 0; o < V.length; o++) { let t = 0; for (let q = 0; q < 4; q++) t += W[o * 4 + q]; for (let q = 0; q < 4; q++) { SI.setComponent(V[o], q, I[o * 4 + q]); SW.setComponent(V[o], q, W[o * 4 + q] / t); } }
   SI.needsUpdate = SW.needsUpdate = true;
+}
+// ONE BODY OF A MODEL WITH A GIRDLE, ITS OTHERS WITHOUT (rig.bind `girdle` and `alone`: Dylan in his workshop, js/dingers/dylan.js). The finished skin's lists are the model's, read by every body of it
+// (js/handmesh.js bodyCopy), so nothing of a girdle's may go in them: its bones' own shares are done last (bindSkin), and the layers here, on this body's own copy of the skin's bones and shares
+export function* ownShoulders(rag, geo) {
+  const k = rag.rig && rag.rig.skin; if (!rag.girdle || !rag.bindOpts.alone || !k || !geo.attributes.skinIndex) return; for (const n of ['skinIndex', 'skinWeight']) geo.setAttribute(n, geo.attributes[n].clone());
+  yield; yield* shoulderLayers(rag, k, rag.rig.names, geo);
 }
 // (a cell's number: only neighbours have to differ, so it can go round again a long way off)
 const cellOf = (x, y, z) => ((Math.floor(x / LAYER_R) & 1023) << 20) | ((Math.floor(y / LAYER_R) & 1023) << 10) | (Math.floor(z / LAYER_R) & 1023);

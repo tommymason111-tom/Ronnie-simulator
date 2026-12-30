@@ -5,12 +5,14 @@
 //           what he's holding and nobody's fingers through it (3 mm, js/grips.js's own way of measuring; the rag's cloth), talking all the while (LOUD=0: not)
 //   cuts    every act cut into every other (650 of them, each at a different moment, talking for half of it): nothing jumps, nothing's left in the air or in his hand
 //   lobby   on the lobby's own renderer (js/lobby3d.js), where the workshop's drawn: with Dylan up there too it's one set of his pictures between them, and whichever goes first leaves the other his
-// (His elbows: tests/elbows.test.mjs.) PART= picks (life,acts,cuts,lobby), ACT=a,b only those acts, SEED=, LOUD=0
+//   own     his shoulders come down with his arms here (js/ragdoll.js THE SHOULDER GIRDLE) and nowhere else: a Dylan of any other mode's, made after him on the same page, is bit for bit the one made
+//           on a page he was never on (his bones, his skin, what moves each point of it), and stands with his sleeves as high as he always did
+// (His elbows: tests/elbows.test.mjs.) PART= picks (life,acts,cuts,own,lobby), ACT=a,b only those acts, SEED=, LOUD=0
 import fs from 'node:fs';
 import path from 'node:path';
 import { launch, newPage, checker, sleep, ROOT } from './lib/game.mjs';
 import { surfaceTools } from './grips.test.mjs';
-const PARTS = (process.env.PART || 'life,acts,cuts,lobby').split(','), ACT = process.env.ACT ? process.env.ACT.split(',') : null, SEED = +(process.env.SEED || 7), LOUD = process.env.LOUD !== '0';
+const PARTS = (process.env.PART || 'life,acts,cuts,own,lobby').split(','), ACT = process.env.ACT ? process.env.ACT.split(',') : null, SEED = +(process.env.SEED || 7), LOUD = process.env.LOUD !== '0';
 const SLIDE = 0.015, UNDER = 0.012, JUMP = 0.14, THROUGH = 0.0032;      // (metres, at his real size)
 
 // (in the page: him, a clock, and what's measured)
@@ -36,7 +38,8 @@ const lab = async ([SEED, calm]) => {
 
 export default async function () {
   const C = checker('dingersdylan'), b = await launch(), map = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').match(/<script type="importmap">[\s\S]*?<\/script>/)[0];
-  const open = async (calm = false, before = null) => { const p = await newPage(b, { width: 390, height: 844, mobile: true }); if (before) await before(p); p.setDefaultTimeout(85000); await p.route('http://game.local/__lab.html', r => r.fulfill({ contentType: 'text/html', body: `<!doctype html><html><head>${map}</head><body></body></html>` })); await p.goto('http://game.local/__lab.html'); const i = await p.evaluate(lab, [SEED, calm]); if (!i) throw new Error("he didn't come"); return [p, i]; };
+  const blank = async (before = null) => { const p = await newPage(b, { width: 390, height: 844, mobile: true }); if (before) await before(p); p.setDefaultTimeout(85000); await p.route('http://game.local/__lab.html', r => r.fulfill({ contentType: 'text/html', body: `<!doctype html><html><head>${map}</head><body></body></html>` })); await p.goto('http://game.local/__lab.html'); return p; };
+  const open = async (calm = false, before = null) => { const p = await blank(before), i = await p.evaluate(lab, [SEED, calm]); if (!i) throw new Error("he didn't come"); return [p, i]; };
   try {
     if (PARTS.includes('life')) {
       const [p, info] = await open(); const o = await p.evaluate(() => {
@@ -86,6 +89,20 @@ export default async function () {
         let was = '', worst = 0; const o = { n: 0, floor: 9 }; for (const a of way) { L.name = `(cut out of ${was} at ${D.time.toFixed(2)})`; L.talk = Math.random() < 0.5; L.look = Math.random() < 0.5 ? L.YOU : L.CAR; L.jump = 0; if (!D.act(a)) o.no = a; const d = D.MOVES[a][0], n = Math.round(30 * (0.12 + Math.random() * Math.min(1.9, d - 0.3))) + (Math.random() < 0.2 ? 20 : 0); for (let i = 0; i < n; i++) { L.step(); o.floor = Math.min(o.floor, L.last.m.footL.y, L.last.m.footR.y); } if (L.jump > worst) { worst = L.jump; o.at = `${L.jumpAt} ${L.name}`; } o.n++; was = a; }
         while (D.doing()) L.step(); for (let i = 0; i < 60; i++) L.step(); o.left = [...D.things].filter(([, g]) => g.visible).map(x => x[0]); o.worst = worst; o.jumps = L.jumps; o.s = (performance.now() - t0) / 1000; return o; }, ACT);
       C.ok(!o.jumps.length && !o.no, `${o.jumps.length} jumps: ${o.jumps.slice(0, 8).join('; ')}`); C.ok(!o.left.length, `left out: ${o.left}`); C.ok(o.n >= (ACT ? 2 : 650), `${o.n} cuts`); C.ok(!p.errors.length, p.errors.slice(0, 3).join('; ')); console.log(`  cuts: ${o.n} in ${o.s.toFixed(0)} s; the most any of him moved in a frame ${(o.worst * 100).toFixed(1)} cm (${o.at})`); await p.close();
+    }
+    if (PARTS.includes('own')) {
+      const made = async (first) => { const p = await blank(), o = await p.evaluate(async (first) => {
+        const T = await import('three'), CANNON = await import('cannon-es'), M = await import('./js/dingers/dylan.js'), { SquadMember, SQUAD } = await import('./js/squad.js'), r = new T.WebGLRenderer(), D = first && await M.make({ r, turn: async () => {} }), out = {};
+        const c = new SquadMember(new T.Group(), { bounds: { x0: -9, x1: 9, y0: 0, y1: 6, z0: -9, z1: 9 }, blockers: [], tables: [], seats: [], spawns: [[0, 0, 0]], tommySpots: [] }, { world: new CANNON.World() }, 'dylan', [0, 0, 0], null); for (let i = 0; i < 1500 && !(c.rag.mesh && c.rag.digits); i++) await new Promise(f => setTimeout(f, 16));
+        const sum = (rag) => { const h = {}, add = (k, a) => { let x = 2166136261, b = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); for (let i = 0; i < b.length; i++) x = Math.imul(x ^ b[i], 16777619); h[k] = x >>> 0; }, g = rag.mesh.geometry; for (const k in g.attributes) add('skin.' + k, g.attributes[k].array); add('skin.index', g.index.array);
+          for (const [k, a] of Object.entries(rag.rig.skin)) if (ArrayBuffer.isView(a)) add('bones.' + k, a); add('joints', Float64Array.from(rag.defs.flatMap(d => [...d.a.toArray(), ...d.b.toArray()]))); return h; };
+        // (how high the top of his sleeve is, his arms hanging: the highest of his skin 2 cm in from the shoulder joint's own side)
+        const top = (rag, go) => { for (let i = 0; i < 30; i++) go(); rag.mesh.updateWorldMatrix(true, false); rag.mesh.skeleton.update(); const P = rag.mesh.geometry.attributes.position, a = rag.parts.uArmL.def.a, v = new T.Vector3(); let y = -9; for (let i = 0; i < P.count; i++) if (Math.abs(P.getX(i) - a.x) < 0.02 && P.getY(i) > a.y) y = Math.max(y, rag.mesh.getVertexPosition(i, v).y); return y; };
+        out.plain = sum(c.rag); out.girdle = !!c.rag.girdle; out.data = 'girdle' in (SQUAD.dylan.rig.bind || {}); if (D) { out.his = sum(D.rag); out.hisGirdle = !!D.rag.girdle; const look = new T.Vector3(0.1, 0.8, 2.2); D.hush = true; out.top = top(D.rag, () => D.tick(1 / 30, look)); D.rag.girdle.a = 0; out.was = top(D.rag, () => D.tick(1 / 30, look)); } return out; }, first); const e = p.errors.slice(0, 3); await p.close(); C.ok(!e.length, e.join('; ')); return o; };
+      const a = await made(false), o = await made(true), off = Object.keys(a.plain).filter(k => a.plain[k] !== o.plain[k]), his = Object.keys(o.his).filter(k => o.his[k] !== o.plain[k]);
+      C.ok(!off.length && !a.girdle && !o.girdle && !o.data, `every other mode's Dylan isn't as he was: ${off.join(', ')} ${a.girdle || o.girdle ? 'he has a girdle' : ''} ${o.data ? 'it is in his shared data' : ''}`);
+      C.ok(o.hisGirdle && o.was - o.top > 0.03, `the workshop's: ${o.hisGirdle ? '' : 'no girdle, '}the top of his sleeve only ${((o.was - o.top) * 100).toFixed(1)} cm down with his arm`); C.ok(!his.some(k => /position|index$|uv|joints/.test(k)), `the workshop's body isn't his own: ${his}`);
+      console.log(`  own: ${Object.keys(a.plain).length} lists of every other mode's Dylan the same; the workshop's sleeve ${((o.was - o.top) * 100).toFixed(1)} cm lower, by ${his.join(', ')}`);
     }
     if (PARTS.includes('lobby')) {
       const p = await newPage(b, { width: 390, height: 844, mobile: true }); p.setDefaultTimeout(70000); await p.addInitScript(() => { try { localStorage.setItem('rs_uname', 'big_ron_99'); } catch (e) {} }); await p.goto('http://game.local/index.html'); await sleep(1200); await p.evaluate(() => document.querySelector('.playbtn').click()); await p.waitForFunction(() => LobbyUI.state.pg === 'home');
