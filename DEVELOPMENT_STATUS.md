@@ -26,7 +26,7 @@ Everything they picked from the 50 ideas is live (2.31.537 and 2.31.538) but the
 
 ## Known faults, live
 - 5-a-side's scene is still held in memory after going on to another map (`SK=pub node run.mjs fivessoak`; still on 2.31.539).
-- ROCKET LEAGUE's menu page: a notice can cover its top for a moment. Run the Pub on a small phone: TO DO growing can touch the opening words for a moment. BOSS FIGHT on a phone on its side: the boss's line and Ronnie's caption can land on each other if they talk at once.
+- ROCKET LEAGUE's menu page: a notice can cover its top for a moment. Run the Pub on a small phone: TO DO growing can touch the opening words for a moment.
 - Opening the locker for the first time can stand still for 0.7 to 2 s on a slow chip (GitHub; 0.15 s here), before anything of the garage's: 1.9 and 3.5 s on 2.31.539, so not from the new menus. `PART=lobby node run.mjs garage3d` fails there on it (the first stop it lists, within half a second).
 - The first explosion in SEARCH & DESTROY builds a shader; about 80 MB is held there after a free roam (fix begun, `claude/snd-held`).
 - iPhones closing the page on "loading: squad" now and then (4 reports).
