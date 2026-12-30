@@ -26,9 +26,9 @@ def shoot(items, X, size=700, wide=.245, samples=28, path='/h.png', thigh=None):
         R = np.stack([r, u, d], 0); P = (m['P'] - c) @ R.T * big + [(i + .5) * wide, 0, 0]; N = facing(m, m['P']) @ R.T; o = PC.put(m, P, mt, 0, 0, 0, N=N); o.data.materials.append(shiny(mt)); o.data.polygons.foreach_set('material_index', np.where(m['tag'] == 'nail', 2, 0).astype(np.int32))
     draw.camera('front', 0, wide * len(items), -wide / 2, wide / 2, ppm, X + path, **LIGHT); return Image.open(X + path).convert('RGB')
 def six(m, Q, wrist, tip, q, X, size=700, wide=.245, samples=28):
-    h = only_hand(m, Q, wrist, tip); it = []
+    long = only_hand(m, Q, wrist, tip, .10); short = only_hand(m, Q, wrist, tip); it = []
     for n, w, a in ANGLES:
-        f = view(n, a, q); p = (h['P'] - wrist) @ np.stack(f, 1); hand = ((h['P'] - wrist) @ unit(tip - wrist)) > -.03; lo, hi = p[hand].min(0), p[hand].max(0); c = wrist + np.stack(f, 1) @ ((lo + hi) / 2); big = dict(thumb=1.06, below=1.22).get(n, 1.); it.append((h, f, c, big))
+        f = view(n, a, q); h = short if n == 'below' else long; p = (h['P'] - wrist) @ np.stack(f, 1); hand = ((h['P'] - wrist) @ unit(tip - wrist)) > -.03; lo, hi = p[hand].min(0), p[hand].max(0); c = wrist + np.stack(f, 1) @ ((lo + hi) / 2); big = dict(thumb=.98, below=1.2).get(n, 1.); it.append((h, f, c, big))
     return shoot(it, X, size, wide, samples)
 
 def ordinary(T, B, W, K_, A, frame, wrist, q, size, tone, pic, BN=None):

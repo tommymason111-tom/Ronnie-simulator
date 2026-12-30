@@ -1,5 +1,6 @@
 {
  "_": "A HAND HANGING AT REST, as joint angles in degrees: the same for everybody, whatever length their fingers are. Left and right are both given as if they were a left hand (a right one is the same in a mirror); they differ a little on purpose.",
+ "from": "the hand surgeon's resting cascade (each finger a little more bent than the one before, first to little, wrist nearly straight, thumb beside the first finger), with the ranges in the owner's brief of 30 Dec 2026 and tools/rig/limits.json's `easy`. The textbook figures are from memory: no paper could be opened from here to check them",
  "axes": {
   "hand": "x from the wrist to the middle finger's knuckle, y towards the thumb, z out of the palm",
   "forearm.roll": "0 = palm flat to the thigh; + = turned in, so the back of the hand comes forwards; - = palm coming forwards",

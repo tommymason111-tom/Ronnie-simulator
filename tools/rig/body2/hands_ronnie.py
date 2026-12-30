@@ -25,15 +25,6 @@ def put_both(w, C, src, T, B, W, K_, hs, log=print):
     for sd, q in (('l', 1), ('r', -1)):
         f, el, a = whole.forearm(C, q); h = hs[sd]; e = V3(q, 1, 1); wr = tr(w['T']['hand_' + sd], f(h['o'] * e)[0]); ty = w['T']['hand_' + sd][:3, :3] @ f((h['R'][:, 1] * e)[None], True)[0]; elb = tr(w['T']['forearm_' + sd], w['J']['forearm_' + sd]); m, Q, i = HD.put(m, Q, BN, sd, elb, wr, ty, h, T, B, W, K_, HD.RELAXED['left' if sd == 'l' else 'right'], src[3], HD.painted_skin(h['colour'], K_)); i.update(elbow=elb, wrist=wr); info[sd] = i; log(sd, 'forearm turned %.0f degrees, join moved %.1f mm, girth there %.1f cm (the hand had %.1f), forearm eased by up to %.1f mm' % (i['turned'], 1000 * i['join_moved'], 100 * i['girth'][0], 100 * i['girth'][1], 1000 * i['eased']))
     F = m['F']; log('triangles', len(F), 'open edges', int((skin.edge_count(F)[1] == 1).sum())); return dict(w, m=dict(m, P=Q), Q=Q, hands=info)
-def unfolded(m, Q, most=26., n=60):
-    """small folds in the scan's own forearm skin drawn out flat: only where two faces meet at more than `most` degrees, and just round it"""
-    F = m['F']; arm = np.isin(np.arange(len(Q)), np.unique(F[np.isin(m['tag'], ['arm'])])); hv = np.unique(F[m['tag'] == 'hand']); arm[hv[cKDTree(Q[arm]).query(Q[hv])[0] < .02]] = True; L = lap(len(Q), F)
-    for _ in range(3):
-        c = np.cross(Q[F[:, 1]] - Q[F[:, 0]], Q[F[:, 2]] - Q[F[:, 0]]); c /= np.linalg.norm(c, axis=1)[:, None] + 1e-15; E = np.sort(np.r_[F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]], 1); f = np.tile(np.arange(len(F)), 3); o = np.lexsort(E.T); E, f = E[o], f[o]; k = np.where((E[1:] == E[:-1]).all(1))[0]; a = np.degrees(np.arccos(np.clip((c[f[k]] * c[f[k + 1]]).sum(1), -1, 1))); bad = np.unique(E[k[a > most]]); bad = bad[arm[bad]]
-        if not len(bad): break
-        w = np.zeros(len(Q)); w[bad] = 1; d = cKDTree(Q[bad]).query(Q)[0]; w = arm * smooth(1 - (d - .003) / .009)
-        for _ in range(n): Q = Q + (.5 * w)[:, None] * (L @ Q)
-    return Q
 def tidy(w, C, pic):
     """while he's open: his own skin's colour led into the new skin's at the knees and elbows (a line showed), and the trunks' top edge laid flat on his waist (its corner stood out)"""
     m, Q = w['m'], w['Q'].copy(); F = m['F']; L = lap(len(Q), F); isn = np.isin(m['tag'], ['body', 'join']); new = np.isin(np.arange(len(Q)), np.unique(F[isn]))
@@ -49,8 +40,8 @@ def tidy(w, C, pic):
     el = np.zeros(len(Q))
     for sd in 'lr': el = np.maximum(el, np.exp(-((np.linalg.norm(Q - w['hands'][sd]['elbow'], axis=1) / .062) ** 4)))
     for _ in range(14): Q += (.5 * el)[:, None] * (L @ Q); Q -= (.51 * el)[:, None] * (L @ Q)
-    Q = unfolded(m, Q)
+    Q = HD.unfolded(m, Q, w['hands'])
     t = np.where(np.isin(np.arange(len(Q)), np.unique(F[np.isin(m['tag'], ['trunks', 'hem'])])))[0]; top = C['hip'][1] + C['trunks'][0] - .012 * smooth(Q[t, 2] / .10) - w['m0']; dn = top - Q[t, 1]; k = np.isin(m['tag'], ['body', 'join']); N = skin.normals(Q, F[k | (m['tag'] == 'trunks')]); skinv = np.unique(F[m['tag'] == 'body']); up = skinv[(Q[skinv, 1] > top.min() - .004) & (Q[skinv, 1] < top.max() + .02) & (np.abs(Q[skinv, 0]) < .2)]; pull = .0016 * smooth(1 - dn / .016) * (dn > -.004); tt = np.setdiff1d(t, skinv); u = np.isin(t, tt); Q[t[u]] -= N[t[u]] * pull[u][:, None]; w['Q'] = Q; return w
 if __name__ == '__main__':
     X, MHF = sys.argv[1:3]; w = pickle.load(open(X + '/body.pkl', 'rb')); C, *r = prepare(X, MHF); z, sz = r[-2:]; print('his size against the ordinary hand:', {k: round(v, 3) for k, v in z.items()}, '| the scan says', {k: round(v, 3) for k, v in sz.items() if 'thick' in k}); src, T, B, W, K_, hs = r[:-2]; o = tidy(put_both(w, C, src, T, B, W, K_, hs), C, src[3]); src[3].im.save(X + '/pic.png'); src[3].nm.save(X + '/nm.png')
-    pickle.dump(o, open(X + '/body_hands.pkl', 'wb')); pickle.dump(dict(T=T, B=B, W=W, K_=K_, hs={k: {n: v for n, v in h.items() if n != 'scan'} for k, h in hs.items()}, sizes=z, scan_sizes=sz), open(X + '/hands.pkl', 'wb'))
+    pickle.dump(o, open(X + '/body_hands.pkl', 'wb')); import glb; out = X + '/ronnie_hands.glb'; glb.with_hands(out, o, whole.BN, o['J'], o['PA'], o['T'], X, 'ronnie', o['m0']); print('model against its points: %.2f mm, %d triangles' % glb.check(out, o['Q'], o['m0'])); pickle.dump(dict(T=T, B=B, W=W, K_=K_, hs={k: {n: v for n, v in h.items() if n != 'scan'} for k, h in hs.items()}, sizes=z, scan_sizes=sz), open(X + '/hands.pkl', 'wb'))

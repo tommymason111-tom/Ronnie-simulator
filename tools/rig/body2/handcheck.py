@@ -1,5 +1,5 @@
 # IS EVERY JOINT OF A HANGING HAND WHERE A REAL ONE RESTS? Read off the finished skin (the middle of the flesh at each joint), not off the numbers it was posed with, against tools/rig/limits.json's
-# `easy` range. python3 handcheck.py <body_hands.pkl> [limits.json]
+# `easy` range. (The bends of the fingers and thumb come off the skin; the wrist, the forearm's roll and a hinge's sideways turn off the bones the skin was hung on.) python3 handcheck.py <body_hands.pkl> [limits.json]
 import sys, os, json, pickle, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import skin, handpose as H
@@ -29,10 +29,10 @@ def against(o, L, index_bone=8.):
     for d in H.FING: row += [(d + ' knuckle', o[d]['knuckle'], r('finger_knuckle', 'bend')), (d + ' knuckle side', o[d]['side'], r('finger_knuckle', 'side')), (d + ' middle', o[d]['middle'], r('finger_middle', 'bend')), (d + ' end', o[d]['end'], r('finger_end', 'bend'))]
     row += [('hinges, most sideways', max((abs(o[d][k]) for d in H.DIG for k in ('middle_side', 'end_side') if k in o[d]), default=0), [0, .5])]; return [(n, float(a), e, e[0] <= a <= e[1]) for n, a, e in row]
 def table(w, L):
-    import whole
-    m, Q = w['m'], w['Q']; rows = {}
+    from whole import BN as BN0
+    BN = w.get('BN', BN0); m, Q = w['m'], w['Q']; rows = {}
     for sd, q in (('l', 1), ('r', -1)):
-        i = w['hands'][sd]; near = np.linalg.norm(Q - i['wrist'], axis=1) < .28; k = near[m['F']].all(1); u = np.unique(m['F'][k]); mp = np.full(len(Q), -1); mp[u] = np.arange(len(u)); W = m['W'][u]; wd = lambda d: W[:, [whole.AT[f'{d}_0{x}_{sd}'] for x in (1, 2, 3)]].sum(1); rows[sd] = against(seen(Q[u], mp[m['F'][k]], wd, i, q), L)
+        i = w['hands'][sd]; near = np.linalg.norm(Q - i['wrist'], axis=1) < .28; k = near[m['F']].all(1); u = np.unique(m['F'][k]); mp = np.full(len(Q), -1); mp[u] = np.arange(len(u)); W = m['W'][u]; wd = lambda d: W[:, [BN.index(f'{d}_0{x}_{sd}') for x in (1, 2, 3)]].sum(1); rows[sd] = against(seen(Q[u], mp[m['F'][k]], wd, i, q), L)
     return rows
 if __name__ == '__main__':
     L = json.load(open(sys.argv[2])); t = table(pickle.load(open(sys.argv[1], 'rb')), L); bad = 0

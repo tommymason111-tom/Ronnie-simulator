@@ -98,3 +98,12 @@ def put(m, Q, BN, sd, elbow, wrist, thumbwards, hand, T, B, W, K_, A, pic, colou
 def attach_(b, sc, o, d, mask, reach):
     from whole import attach
     return attach(b, sc, o, d, mask, reach)
+def unfolded(m, Q, info, most=26., n=60):
+    """small folds in the scan's own forearm skin drawn out flat: only where two faces meet at more than `most` degrees, and just round it"""
+    F = m['F']; low = np.min([np.where(((Q - i['wrist']) @ unit(i['wrist'] - i['elbow']) > -.24) & (((Q - i['wrist']) @ unit(i['wrist'] - i['elbow'])) < .01), np.linalg.norm(Q - i['wrist'], axis=1), 9) for i in info.values()], 0) < .25; arm = np.isin(np.arange(len(Q)), np.unique(F[m['tag'] == 'arm'])); hv = np.unique(F[m['tag'] == 'hand']); arm &= low; arm[hv[cKDTree(Q[arm]).query(Q[hv])[0] < .02]] = True; L = lap(len(Q), F)
+    for _ in range(3):
+        c = np.cross(Q[F[:, 1]] - Q[F[:, 0]], Q[F[:, 2]] - Q[F[:, 0]]); c /= np.linalg.norm(c, axis=1)[:, None] + 1e-15; E = np.sort(np.r_[F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]], 1); f = np.tile(np.arange(len(F)), 3); o = np.lexsort(E.T); E, f = E[o], f[o]; k = np.where((E[1:] == E[:-1]).all(1))[0]; a = np.degrees(np.arccos(np.clip((c[f[k]] * c[f[k + 1]]).sum(1), -1, 1))); bad = np.unique(E[k[a > most]]); bad = bad[arm[bad]]
+        if not len(bad): break
+        w = np.zeros(len(Q)); w[bad] = 1; d = cKDTree(Q[bad]).query(Q)[0]; w = arm * smooth(1 - (d - .003) / .009)
+        for _ in range(n): Q = Q + (.5 * w)[:, None] * (L @ Q)
+    return Q

@@ -339,3 +339,14 @@ creases don't deepen in a fist. Layered Tommy, hands switch off: `twistOf` takin
 forearm's roll on some frames of six of his twenty animations (Griddy, 6-7, ball, older, help, ball throw); all still
 pass `bodyrules`.
 
+## Hands on the new bodies, hanging at rest (30 Dec 2026; pictures and models only, nothing in the game)
+
+Ronnie's and Tommy's new bodies (`tools/rig/body2`) get their hands apart from the body: a real hand (MakeHuman's, CC0) stretched and thickened until it
+lies on the person's own scan, their own skin's colour on it, then bent by joint angles. Remake: `build.py ronnie ... body`, then `hands_ronnie.py`; Tommy:
+`hands_tommy.py <his body.glb>`; pictures: `handpics.py`; every joint against `tools/rig/limits.json`: `handcheck.py`.
+
+- **The pose is `relaxed.json`**: joint angles, so it fits any finger lengths, left and right a little different. `handpose.py` `solve()` turns it into bones.
+- **What was wrong with Ronnie's**: his scan's fingers are melted together with no nails, and its thumb is bent backwards (knuckle 11-14 degrees, end 18-19);
+  all four fingers were then bent as one sheet, and the thumb turned in only past its base. The forearm wasn't turned too far: his palm was within 3 degrees of flat to the thigh.
+- **Traps**: a joint's place must be in the middle of the flesh or the angle posed isn't the angle seen (the thumb's end looked bent back at +14); the template's own
+  finger joints sit at the web, 15 mm too far out; only 55% of the scan's extra finger thickness is kept, because melted fingers measure too thick.
