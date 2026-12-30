@@ -34,6 +34,7 @@ def walk(src):
     for k, x in o.items():
         m = k[:-1] + ('R' if k[-1] == 'L' else 'L') if k[-1] in 'LR' else k; y = np.roll(o[m], h, axis=0); y = MIR @ y @ MIR if x.ndim == 3 else y * [-1, 1, 1] if x.ndim == 2 else y; r[k] = mix(x, y, E) if x.ndim == 3 else unit(x * (1 - E) + y * E) if k in LIMB else x * (1 - E) + y * E
     o = r; stride = pace; e = {k: tilt(o[k]) for k in PART}
+    for s in 'LR': v = o['pitch' + s]; o['pitch' + s] = np.where(v > 0, v * .78, v)      # (the recorded shoe's toes come up more than the foot in it)
     # (what the recording's own bones add: a lean and a tilted head that are the skeleton's, not the walk's, taken out. The head is held by the neck: a part of its turns only)
     y, p, q = e['pelvis'].T; o['pelvis'] = ypr(y - y.mean(), 3. + (p - p.mean()), (q - q.mean()) * .85); y, p, q = e['chest'].T; o['chest'] = ypr(y - y.mean(), 2.5 + (p - p.mean()), q - q.mean()); y, p, q = e['head'].T; cut = lambda v: v - v.mean(); o['head'] = ypr(cut(y) * .35, 1. + cut(p) * .25, cut(q) * .35)
     return o, stride
@@ -41,7 +42,7 @@ ON1, ON2 = 34 / N, 1 + 3 / N                     # the moments one movement hand
 def tile(o, stride, ph):
     """the loop at phases ph (strides gone by)"""
     ph = np.asarray(ph, float); x2 = {k: np.concatenate([x, x[:1]]) for k, x in o.items()}; r = {k: at(x, (ph % 1) * N) for k, x in x2.items()}; r['hip'] = r['hip'] + np.outer(ph * stride, FW); return r
-DOWN, OFF, WIDE, BACK = .040, .645, 1.2, .024                # when in the stride a foot lands and leaves (its own stride: the right's is half a stride later), and how much wider than recorded he walks, and the hips that much further back over his feet
+DOWN, OFF, WIDE, BACK = .040, .645, 1.42, .024                # when in the stride a foot lands and leaves (its own stride: the right's is half a stride later), and how much wider than recorded he walks, and the hips that much further back over his feet
 OUT = 6.                                         # feet turned out, walking
 def plants(o, stride, off=0., k0=-3, k1=6):
     """where the loop's feet come down: [(phase down, phase off, across, along, turned out)] per foot"""
