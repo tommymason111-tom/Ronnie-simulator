@@ -2,7 +2,7 @@
 
 Where things are NOW, kept short by the chief-of-staff session (agents report to it, they don't edit this). What came before: `docs/wiki/status-to-2026-12-27.md`. The owner's calls: `docs/wiki/decisions.md`. Finding code: `docs/modes/README.md`.
 
-**Last updated:** 2026-12-30. **Live:** 2.31.540 (all the new menus), `79fd1047`, 30 December 00:02 UTC (before it: 2.31.539, `e760d6db9`), on `claude/ronnie-webxr-quest-x7q4x5` (always check with `git ls-remote`: the local copy of that branch's name is stale). The game: https://tommymason111-tom.github.io/Ronnie-simulator/ . Release branch: `claude/salad`. Game server: last updated 2026-12-28, 15:31 UTC (GUN GAME's boards).
+**Last updated:** 2026-12-30. **Live:** 2.31.541 (DYLAN'S DINGERS and the round elbows), `05e8bcd8`, 30 December 19:58 UTC, on the owner's word (before it: 2.31.540, `79fd1047`), on `claude/ronnie-webxr-quest-x7q4x5` (always check with `git ls-remote`: the local copy of that branch's name is stale). The game: https://tommymason111-tom.github.io/Ronnie-simulator/ . Release branch: `claude/salad`. Game server: last updated 2026-12-28, 15:31 UTC (GUN GAME's boards).
 
 ## Being built (picked by the owner on 28 December, word for word in `docs/wiki/requests-2026-12-28-ideas.md`)
 Everything they picked from the 50 ideas is live (2.31.537 and 2.31.538) but the outfits. What's left (the list they asked to see, 28 December):
@@ -11,6 +11,8 @@ Everything they picked from the 50 ideas is live (2.31.537 and 2.31.538) but the
 | --- | --- |
 | Narrator: 6 new lines voiced, GUN GAME's said on phones too | **live in 2.31.539** |
 | Outfits | waiting for "outfits done" |
+| **DYLAN'S DINGERS** (the mod shop) | **live in 2.31.541**: `docs/wiki/requests-2026-12-30-dingers.md`. The customisations come later, when the owner says what they are |
+| The lobby's memory going into a second game | being fixed in `claude/second-game` |
 | **The new menus** (owner picked all 56, then 16 attack cards and S&D's score, 29 Dec: one release with all of it) | what was picked, in the owner's words, ticked as it's built: `docs/wiki/requests-2026-12-29-menus.md`. In `claude/salad`: 1 (lobby and games), 3 (mates, scores, trophies, profile, settings), 4 (words, paused, receipt), 5 (S&D, with score D), 6 (5-A-SIDE), 7 (ROCKET LEAGUE, trolleys), 8 (the attack cards, each moving), 2 (locker, guns, cars), and HEAT SEEKER's rows: all of it. Being checked as one release, 2.31.540 |
 | Cars in a real 3D garage, pinch to zoom on cars and guns (owner, 28 Dec) | **live in 2.31.539** (`js/garage3d.js`, `js/garageroom.js`, `js/turner.js`; `tests/garage3d.test.mjs`) |
 | Maps' sign sheets kept on the phone for next time | **live in 2.31.539**: a map played before draws its signs in 3.7 s instead of 9 (simulated); a first visit is the same, because saved sheets would change the lettering |
