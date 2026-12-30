@@ -73,7 +73,7 @@ const MAKE = {
     return all([bit(plate(sh, 0.0105, 0.0034, 4), STEEL), bit(plate(ring, 0.017, 0.0026, 20), 0xb6bec8, [0, -0.262, 0]), bit(plate(jaw, 0.0165, 0.0026, 18), 0xb6bec8, [0, 0.27, 0], [0, 0, -0.26]), bit(box(0.011, 0.13, 0.0015, 0.0006), 0x7d858f, [0, 0, 0.0052]), bit(box(0.011, 0.13, 0.0015, 0.0006), 0x7d858f, [0, 0, -0.0052])]);
   },
   board() {      // (0 is the middle of its near side edge, low down: where a hand has it. The sheet in front)
-    return all([bit(box(0.225, 0.315, 0.006, 0.002), 0x8a5a2c, [0, 0.06, 0]), bit(new THREE.PlaneGeometry(0.2, 0.272), 0xffffff, [0, 0.048, 0.0037], [0, 0, 0], 'sheet'),
+    return all([bit(box(0.225, 0.315, 0.006, 0.002), 0xb98246, [0, 0.06, 0]), bit(new THREE.PlaneGeometry(0.2, 0.272), 0xffffff, [0, 0.048, 0.0037], [0, 0, 0], 'sheet'),
       bit(box(0.11, 0.022, 0.013, 0.003), 0xb6bec8, [0, 0.2, 0.0075]), bit(cyl(0.006, 0.075, 10).rotateZ(PI / 2), 0x8d959f, [0, 0.213, 0.011])]);
   },
   pen() { return all([bit(cyl(0.0044, 0.105, 10).rotateX(PI / 2), SKY, [0, 0, 0.03]), bit(cyl(0.0012, 0.018, 8, 0.0043).rotateX(PI / 2), 0xe8e2d0, [0, 0, -0.0315]), bit(cyl(0.0047, 0.02, 10).rotateX(PI / 2), CLARET, [0, 0, 0.09])]); },
@@ -132,10 +132,10 @@ export const THINGS = ['rag', 'mug', 'spanner', 'board', 'pen', 'tin', 'mist', '
 // ---------------------------------------------------------------- how he holds them (js/grips.js says what each word means)
 defineGrip('dd_rag', 'wrap', { abs: [0, 0, 0], m1: ['+y', 'w'], m2: ['+x', '-n'], spread: [0, 0, 1, 2] });
 defineGrip('dd_ragpinch', 'pinch', { pf: [1, 2], pre: [30, 35, 14], face: '+x', into: '-y', abs: [0, 0.03, 0], depth: 0.004 });
-defineGrip('dd_neck', 'wrap', { abs: [0, 0.15, 0], m1: ['+y', 'w'], m2: ['-z', '-n'], spread: [0, 1, 2, 3] });      // (a guitar's neck: the back of it in his palm, his fingers coming round onto the front)
-defineGrip('dd_board', 'pinch', { pf: [1, 2, 3, 4], pre: [18, 20, 8], face: '-z', into: '-x', abs: [0.1125, 0.0, 0], depth: 0.045, spread: [0, 0, 2, 4] });      // (by its side: the thumb on the sheet, his fingers behind)
+defineGrip('dd_neck', 'wrap', { abs: [0, 0.15, 0], m1: ['+y', 'w'], m2: ['+x', '-n'], spread: [0, 1, 2, 3] });      // (a guitar's neck: its underside in his palm, its flat out to you)
+defineGrip('dd_board', 'pinch', { pf: [1, 2, 3, 4], pre: [18, 20, 8], face: '-z', into: '+x', abs: [-0.1125, 0.0, 0], depth: 0.045, spread: [0, 0, 2, 4] });      // (by its side, the left one as he reads it: the thumb on the sheet, his fingers behind)
 defineGrip('dd_pen', 'pinch', { pf: [1, 2], pre: [40, 45, 18], face: '+y', into: '+z', abs: [0, 0, 0], depth: 0, dig: ['pinch', 'pinch', 'pinch', 'loose', 'loose'] });
-defineGrip('dd_tin', 'wrap', { abs: [0, 0.04, 0], m1: ['+y', 'w'], m2: ['+x', '-n'], dig: ['wrap', 'trigger', 'close', 'close', 'close'], spread: [0, 0, 1, 2] });      // (his first finger over the top of it)
+defineGrip('dd_tin', 'wrap', { abs: [0, 0.04, 0], m1: ['+y', 'w'], m2: ['-x', '-n'], dig: ['wrap', 'trigger', 'close', 'close', 'close'], spread: [0, 0, 1, 2] });      // (his first finger over the top of it)
 defineGrip('dd_ratchet', 'wrap', { abs: [0, -0.045, 0], m1: ['+y', 'w'], m2: ['+x', '-n'] });
 defineGrip('dd_rimL', 'wrap', { abs: [0.165, 0, 0], m1: ['+y', 'w'], m2: ['+x', '-n'] });      // (his left hand on the wheel's side at his left, +x: the rim's outside in his palm)
 defineGrip('dd_rimR', 'wrap', { abs: [-0.165, 0, 0], m1: ['+y', 'w'], m2: ['-x', '-n'] });

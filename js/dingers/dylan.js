@@ -3,7 +3,7 @@
 //                                             them. gone(): the page was left meanwhile. null: left, or his model didn't come
 //   D.group                      put this in the scene: his feet at 0, 0, 0, facing +z, 1.0 tall. There's a bench behind him: its edge 0.55 up, 0.12 behind his heels (he leans on it, and what he
 //                                picks up is on it). His shadow on the floor's in there too. No lights: they're the room's
-//   D.tick(dt, look)             every frame he's seen. look: where he looks when he's nothing better to look at (a Vector3 in the scene: you, or the car; while it drives in, the car)
+//   D.tick(dt, look, loud)       every frame he's seen. loud: 0..1, how loud his voice is this moment (0: not talking): his mouth, his head, his brows and now and then a hand go with it. look: where he looks when he's nothing better to look at (a Vector3 in the scene: you, or the car; while it drives in, the car)
 //   D.act(name)                  one of js/dingers/acts.js's ACTS, now, whatever he's in the middle of: false if there's no such one. Hanging about he picks his own (IDLE), a different one each time
 //   D.busy()                     is he in the middle of one he was asked for (or that he can't be cut out of nicely: none)
 //   D.doing()                    its name, or ''
@@ -43,15 +43,32 @@ const foot0 = (sx) => ({ x: 0, z: 0, up: 0, heel: 0, yaw: sx * 0.1 });
 const body0 = () => ({ x: 0, y: 0, z: 0, pn: 0, py: 0, pt: 0, cn: 0, cy: 0, ct: 0, hn: 0, hy: 0, ht: 0, fL: foot0(1), fR: foot0(-1) });
 const BK = ['x', 'y', 'z', 'pn', 'py', 'pt', 'cn', 'cy', 'ct', 'hn', 'hy', 'ht'], FK = ['x', 'z', 'up', 'heel', 'yaw'], EX = ['jaw', 'shut', 'brow', 'smile', 'sad', 'angry', 'surprise'], DG = ['thumb', 'index', 'middle', 'ring', 'pinky'];
 
+// HIS VOICE (tick's loud: his clip's own loudness, as it's heard). k: is he talking, eased in and out; j: his jaw, which is quick; n: a nod on each loud bit, which isn't (two springs that don't bounce, one
+// after the other); slow: how worked up he is
+function voice(em, dt, loud) {
+  const V = em.vo, l = clamp(+loud || 0, 0, 1), E = (r) => 1 - exp(-dt * r); V.on = l > 0.04 ? 0.45 : max(0, V.on - dt); V.k += ((V.on > 0 ? 1 : 0) - V.k) * E(V.on > 0 ? 7 : 4); V.j += (l - V.j) * E(l > V.j ? 26 : 17); V.slow += (l - V.slow) * E(2.2);
+  V.n0 += (max(0, l - V.slow * 0.85) - V.n0) * E(9); V.n += (V.n0 - V.n) * E(9); V.t += dt * (0.4 + V.slow); if (V.k < 0.002 && !(V.on > 0)) V.k = V.j = V.n = V.n0 = 0;
+}
+// ...what it does to his head and chest, on top of whatever they're doing (less of it in the middle of something)
+function spoken(em, b) { const V = em.vo; if (!(V.k > 0)) return; const a = V.k * (em.calm ? 0.35 : em.dur ? 0.5 : 1), s = V.t; b.hn += a * (0.42 * V.n - 0.03); b.hy += a * (0.045 * sin(s * 2.3) + 0.03 * sin(s * 3.9 + 1)); b.ht += a * (0.055 * sin(s * 1.7 + 0.6) + 0.03 * V.n); b.cn += a * 0.045 * V.n; b.cy += a * 0.03 * sin(s * 1.9); }
+// ...and his hands, stood there with nothing in them: one of them (or both) comes up open, goes with what he's saying, and drops again
+function talking(em, H, dt) {
+  const V = em.vo, G = V.g; if (!em.calm && V.on > 0 && (V.wait -= dt) <= 0 && !G.k) { G.w = (G.w + 1 + Math.floor(Math.random() * 3)) % 4; G.k = 1e-4; G.t = 0; G.d = rnd(1.0, 1.9); } if (!G.k) return;
+  G.t += dt; const down = G.t > G.d || !(V.on > 0) && G.t > 0.5; if (down && !G.down) G.down = G.t; const k = ramp(G.t, 0, 0.42) * (G.down ? 1 - ramp(G.t, G.down, G.down + 0.55) : 1); G.k = max(k, 1e-4); if (G.down && G.t > G.down + 0.55) { G.k = G.down = 0; V.wait = rnd(0.5, 1.8); return; }
+  const u = V.n, O = { thumb: 0.02, index: 0.1, middle: 0.16, ring: 0.2, pinky: 0.22 }, side = (S, y, x, z) => { const sx = S === 'L' ? 1 : -1; go(em, H, S, k, at(em, sx * (x + 0.05 * u), y - 0.05 * u, z + 0.05 * u, v3()), PALM, [sx * (0.12 + 0.35 * u), 0.22 - 0.2 * u, 0.95], [sx * 0.62, -0.72 + 0.25 * u, 0.1], [sx * 0.8, -1, -0.15], O); };
+  if (G.w === 0) side('R', 1.08, 0.27, 0.34); else if (G.w === 1) side('L', 1.07, 0.27, 0.34); else if (G.w === 2) { side('R', 1.05, 0.24, 0.36); side('L', 1.04, 0.25, 0.35); }
+  else go(em, H, 'R', k, at(em, -0.25, 1.17 - 0.07 * u, 0.36 + 0.04 * u, v3()), PALM, [0.1, 0.5 - 0.5 * u, 0.85], [-0.75, 0.4, 0.3], [-0.85, -1, -0.05], { thumb: 0.42, index: 0.5, middle: 0.4, ring: 0.36, pinky: 0.34 });      // (finger and thumb together: a point made)
+}
+
 function stand(em, dt) {
-  const S = em.st, b = body0(), q = em.calm ? 0 : 1; S.t += dt;
+  const S = em.st, b = body0(), q = em.calm ? 0 : 1; S.t += dt; if (em.vo.k > 0.3 && S.at) S.gl = 0;      // (talking: his eyes are on whoever he's talking to)
   // his weight: on one foot for a few seconds, then over to the other
   if ((S.left -= dt) < 0) { S.on = -S.on; S.left = rnd(4.5, 9); S.how = rnd(0.75, 1.1); } S.w += (S.on * S.how - S.w) * (1 - exp(-dt * 2.1)); S.ws += (S.w - S.ws) * (1 - exp(-dt * 4)); const w = S.ws * q, br = sin(S.t * 1.7) * q;
   b.x = 0.026 * w; b.y = -0.012 - 0.004 * w * w; b.pt = 0.042 * w; b.ct = -0.034 * w; b.ht = 0.02 * w + 0.015 * sin(S.t * 0.37) * q; b.py = 0.035 * w; b.cy = -0.02 * w; b.cn = 0.012 - 0.009 * br; b.hn = 0.006 * br; b.pn = -0.01;
   (w > 0 ? b.fR : b.fL).yaw *= 1 + 0.9 * abs(w);
   // where he's looking: at you (or wherever he's told), down at the car, and back. His eyes go with his head: he blinks as it turns
   if ((S.gl -= dt) < 0) { S.at = S.at ? 0 : 1; S.gl = S.at ? rnd(1.1, 2.4) : rnd(2.6, 5.5); S.off = [rnd(-0.12, 0.12), rnd(-0.03, 0.05)]; S.blink = 1; }
-  const to = angles(em, S.at && q ? (em.isCar ? YOU : CAR) : em.eye), k = 1 - exp(-dt * (S.at ? 3.4 : 4.6)); S.vy += (clamp(to[0] * 0.92, -1, 1) + (q ? S.off[0] : 0) - S.vy) * k; S.vn += (clamp(to[1] * 0.8, -0.3, 0.5) + (q ? S.off[1] : 0) - S.vn) * k; S.hy += (S.vy - S.hy) * (1 - exp(-dt * 9)); S.hn += (S.vn - S.hn) * (1 - exp(-dt * 9));
+  if (em.vo.on > 0 && S.gl < 1) S.gl = 1; const to = angles(em, em.vo.k > 0.3 && em.isCar ? YOU : S.at && q ? (em.isCar ? YOU : CAR) : em.eye), k = 1 - exp(-dt * (S.at ? 3.4 : 4.6)); S.vy += (clamp(to[0] * 0.92, -1, 1) + (q ? S.off[0] : 0) - S.vy) * k; S.vn += (clamp(to[1] * 0.8, -0.3, 0.5) + (q ? S.off[1] : 0) - S.vn) * k; S.hy += (S.vy - S.hy) * (1 - exp(-dt * 9)); S.hn += (S.vn - S.hn) * (1 - exp(-dt * 9));
   b.hy += S.hy; b.hn += S.hn; b.cy += 0.24 * S.hy; b.py += 0.08 * S.hy; return b;
 }
 const CAR = v3(-0.55, 0.7, 1.9), YOU = v3(0.1, 1.5, 4);      // (the car, roughly: in front of him and to his right. In his own metres)
@@ -63,7 +80,7 @@ const lean = (b, w, k = 1) => { b.x += (0.04 * w - b.x) * k; b.pt += (0.05 * w -
 const crouch = (b, d) => { b.y -= d; b.z -= d * 0.35; b.pn += d * 1.1; b.cn += d * 0.7; };      // (his knees bent, d metres of it)
 
 // his hips, chest and head as B has them: before his arms go anywhere
-function set(em, b) { const r = em.c.rag, P = r.pose, k = em.kH; I.turn(P, 'pelvis', b.pn, b.py, b.pt); I.turn(P, 'chest', b.cn, b.cy, b.ct); I.turn(P, 'head', b.hn, b.hy, b.ht); r.swayX = b.x * k; r.shiftZ = b.z * k; r.bob = b.y * k - 0.02; em.b = b; }
+function set(em, b) { if (em.fresh) { em.fresh = false; spoken(em, b); } const r = em.c.rag, P = r.pose, k = em.kH; I.turn(P, 'pelvis', b.pn, b.py, b.pt); I.turn(P, 'chest', b.cn, b.cy, b.ct); I.turn(P, 'head', b.hn, b.hy, b.ht); r.swayX = b.x * k; r.shiftZ = b.z * k; r.bob = b.y * k - 0.02; em.b = b; }
 // both arms at his sides, hanging from wherever his shoulders are: what every act starts from
 function hang(em) {
   const H = { hand: {}, along: {}, back: {} }, w = em.st.ws, s = em.st.t; for (const [S, sx] of SIDES) { const l = 0.02 * w * sx, o = em.calm ? 0 : 0.012 * sin(s * 0.9 + sx);
@@ -95,7 +112,7 @@ const MOVES = {
   tea: [5.8, (em, t, b, D) => {
     const m = em.thing('mug', off(t, D)), out = mine(t, D), near = span(t, 1.05, 1.5, 2.95, 3.35), sip = span(t, 1.75, 2.15, 2.75, 3.1), a = sip * (0.25 + 0.42 * ramp(t, 2.1, 2.6)), ah = span(t, 3.15, 3.6, 4.1, 4.6), up = span(t, 4.15, 4.4, 4.65, 5.0), blow = span(t, 1.3, 1.42, 1.62, 1.74);
     reachBack(em, b, 'R', t, D); lean(b, 1, out); b.cn += 0.05 * near - 0.05 * sip - 0.075 * ah; b.hn = lerp(b.hn, 0.3, near * (1 - sip)); b.hn = lerp(b.hn, 0.02, sip); b.hn = lerp(b.hn, -0.2, ah); b.hy *= 1 - 0.8 * max(near, ah); b.hn += 0.1 * pulse(t, 4.5, 0.12); b.ht += 0.06 * ah; b.y -= 0.005 * ah;
-    set(em, b); const H = hang(em); bench(em, H, 'R', t, D); const h = grab(em, H, 'R', m, 'mug', 'dd_mug');
+    em.shutUp = max(near * 0.6, sip); set(em, b); const H = hang(em); bench(em, H, 'R', t, D); const h = grab(em, H, 'R', m, 'mug', 'dd_mug');
     carry(em, H, 'R', out, h, { to: at(em, -0.13, 1.15 + 0.07 * up, 0.33 + 0.04 * up, v3()), dir: [0, 1, 0], bk: [-0.8, 0.1, 0.5], pole: [-0.75, -1, -0.1] });
     carry(em, H, 'R', near, h, { to: at(em, -0.055, 1.32, 0.27, v3()), dir: [0, 1, 0], bk: [-0.75, 0.1, 0.55], pole: [-0.8, -1, 0] });
     if (sip > 0) { const s = em.kH, to = mouth(em, -0.006, 0.004, v3()).add(dirW(em, 0, sin(a) * 0.04 * s, cos(a) * 0.04 * s, v3())); carry(em, H, 'R', sip, h, { p: [0, 0.047, 0], to: I.settle(em, m, [0, 0.047, 0], to, sip, 'dr'), dir: [0, cos(a), -sin(a)], bk: [-0.8, 0, 0.5], pole: [-0.9, -0.75, 0.1] }); }
@@ -168,7 +185,7 @@ const MOVES = {
   // a soap bubble off the car wash, wandering past: his head goes with it, a finger comes up slowly, and it's gone. Pleased with that
   bubble: [5.6, (em, t, b, D) => {
     const POP = 3.42, u = ramp(t, 0, POP) * 0.25 + 0.75 * clamp(t / POP, 0, 1), P = at(em, 0.86 - 1.0 * u + 0.03 * sin(t * 2.3), 1.06 + 0.42 * Math.sqrt(u) + 0.028 * sin(t * 2.9), 0.5 - 0.03 * u, v3()), g = em.thing('bubble', t < POP ? ramp(t, 0.05, 0.4) : 0), d = em.thing('drops', t >= POP && t < POP + 0.42 ? 1 : 0); g.position.copy(P); g.rotation.set(0, sin(t) * 0.4, 0.2 * sin(t * 1.7)); g.scale.multiply(_u.set(1 + 0.05 * sin(t * 7), 1 - 0.05 * sin(t * 7), 1));
-    if (d.visible) { const w = t - POP; d.position.copy(at(em, 0.86 - 1.0 + 0.03 * sin(POP * 2.3), 1.48 + 0.028 * sin(POP * 2.9), 0.47, v3())).y -= 1.9 * w * w; d.scale.setScalar(em.kH * (1 + 5 * Math.sqrt(w))); d.userData.in.scale.setScalar(1); d.rotation.y = w; }
+    if (d.visible) { const w = t - POP; d.position.copy(at(em, 0.86 - 1.0 + 0.03 * sin(POP * 2.3), 1.48 + 0.028 * sin(POP * 2.9), 0.47, v3())).y -= 1.9 * w * w; d.scale.setScalar(em.kH * (1 + 3.4 * Math.sqrt(w))); d.userData.in.scale.setScalar(1); d.rotation.y = w; }
     const see = span(t, 0.25, 0.7, POP + 0.05, POP + 0.5), up = span(t, 1.9, 2.75, POP + 0.35, POP + 1.05), jab = span(t, POP - 0.17, POP, POP + 0.12, POP + 0.4), ha = span(t, POP + 0.04, POP + 0.2, D - 0.7, D - 0.2);
     gaze(em, b, P, see, 0.3); lean(b, lerp(1, -1, ramp(t, 0.4, 2.6)), see); b.cn += 0.05 * up * (1 - ha) + 0.03 * jab; b.hn += -0.03 * up + 0.1 * pulse(t, POP + 0.05, 0.1) + 0.1 * pulse(t, POP + 0.75, 0.15); b.ht += 0.08 * see * (1 - 2 * u) + 0.06 * ha;
     set(em, b); const H = hang(em), F = P.clone().add(_u.set(-0.035, -0.035, -0.055 * (1 - jab) - 0.035).multiplyScalar(em.kH).add(_v.set(0, 0, 0.01)));      // (the tip of his finger, a hair's breadth off it, then on it)
@@ -208,16 +225,16 @@ const MOVES = {
   himself: [4.3, (em, t, b, D) => {
     const jolt = span(t, 0.06, 0.2, 0.5, 0.8), dn = span(t, 0.62, 0.95, 1.6, 1.85), again = span(t, 1.7, 1.86, D - 0.4, D), pl = span(t, 0.6, 1.0, 1.62, 2.0), pt = span(t, 1.72, 2.12, 3.45, 4.05), you = span(t, 2.18, 2.4, 2.6, 2.8) + span(t, 3.0, 3.2, 3.4, 3.55), ha = span(t, 2.3, 2.7, D - 0.5, D - 0.05);
     gaze(em, b, em.eye, max(span(t, 0, 0.12, 0.62, 0.95), again), 0.15); b.z -= 0.035 * jolt; b.cn -= 0.07 * jolt; b.hn += -0.05 * jolt; b.fR.z -= 0; b.hn = lerp(b.hn, 0.62, dn); b.hy = lerp(b.hy, 0.04, dn); b.cn += 0.05 * dn; b.cn += 0.05 * you; b.z += 0.02 * you; b.ht += 0.13 * again * (1 - ha) - 0.04 * ha; b.hn += 0.07 * ha * abs(sin((t - 2.4) * 5)); lean(b, -0.8, again);
-    set(em, b); const H = hang(em); for (const [S, sx] of SIDES) go(em, H, S, pl, I.front(em, sx * 0.095, 0.27, 0.045 + 0.05 * span(t, 0.95, 1.15, 1.45, 1.6), v3()), [0, -0.03, -0.115], [-sx * 0.35, 0.1, -0.9], [sx * 0.55, 0.62, 0.35], [sx * 0.95, -0.5, 0.1], I.PINCH);
-    const me = onBody(em, 'chest', -0.045, 0.02, 0.165, v3()); go(em, H, 'R', pt, me, I.INDEX('R'), [0.62, 0.05, -0.78], [-0.5, 0.75, 0.25], [-0.95, -0.35, 0.35], POINT);
+    set(em, b); const H = hang(em); for (const [S, sx] of SIDES) go(em, H, S, pl, I.front(em, sx * 0.095, 0.27, 0.045 + 0.05 * span(t, 0.95, 1.15, 1.45, 1.6), v3()), [0, -0.03, -0.115], [-sx * 0.85, 0.02, -0.42], [sx * 0.3, 0.3, 0.9], [sx * 0.95, -0.7, -0.1], I.PINCH);
+    const me = onBody(em, 'chest', -0.04, 0.09, 0.16, v3()); go(em, H, 'R', pt, me, I.INDEX('R'), [0.62, 0.05, -0.78], [-0.5, 0.75, 0.25], [-0.95, -0.35, 0.35], POINT);
     go(em, H, 'R', you, at(em, -0.13, 1.3, 0.5, v3()), I.INDEX('R'), [0.05, 0.08, 1], [-0.35, 0.93, 0], [-0.85, -0.8, -0.1], POINT);
     face(em, { surprise: 0.85 * jolt + 0.3 * span(t, 1.8, 1.95, 2.2, 2.5), brow: 0.6 * max(jolt, span(t, 1.75, 1.95, 2.4, 2.8)) - 0.2 * dn, jaw: 0.2 * jolt + 0.35 * ha * abs(sin(t * 7)), smile: 0.95 * ha, shut: 0.15 * dn }); return H;
   }],
   // two fingers off his eyebrow
   bye: [2.1, (em, t, b, D) => {
     const up = span(t, 0.05, 0.48, 0.74, 1.0), out = span(t, 0.72, 0.92, 1.35, 1.95), wink = span(t, 0.78, 0.88, 1.12, 1.28); gaze(em, b, em.eye, span(t, 0, 0.2, D - 0.4, D), 0.2); lean(b, 1, span(t, 0.1, 0.5, 1.5, 2)); b.hn += 0.1 * up - 0.11 * span(t, 0.74, 0.9, 1.0, 1.3); b.ht += 0.1 * up + 0.04 * out; b.cn += 0.02 * up - 0.03 * out;
-    const TWO = { thumb: 0.75, index: 0.02, middle: 0.02, ring: 0.92, pinky: 0.95 }; set(em, b); const H = hang(em); go(em, H, 'R', max(up, out), onHead(em, -0.085, 0.075, 0.1, v3()), [0, -0.012, -0.165], [0.62, 0.72, -0.12], [-0.35, 0.35, 0.87], [-0.95, -0.6, 0.1], TWO);
-    go(em, H, 'R', out, at(em, -0.3, 1.6, 0.42, v3()), [0, -0.012, -0.165], [-0.12, 0.85, 0.52], [-0.1, 0.5, -0.86], [-0.85, -1, 0.05], TWO);
+    const TWO = { thumb: 0.75, index: 0.02, middle: 0.02, ring: 0.92, pinky: 0.95 }; set(em, b); const H = hang(em); go(em, H, 'R', max(up, out), onHead(em, -0.085, 0.075, 0.1, v3()), [0, -0.012, -0.165], [0.72, 0.6, -0.1], [-0.55, 0.72, 0.1], [-1, -0.75, 0.1], TWO);
+    go(em, H, 'R', out, at(em, -0.29, 1.6, 0.44, v3()), [0, -0.012, -0.165], [-0.22, 0.86, 0.42], [-0.1, 0.42, -0.9], [-0.85, -1, 0.05], TWO);      // (his palm to you: it's a salute, not the other thing)
     face(em, { smile: 0.75 * max(up, out), brow: 0.3 * up, shut: 0.45 * wink, jaw: 0.08 * wink }); return H;
   }],
   // ---------------------------------------------------------------- picks
@@ -236,7 +253,7 @@ const MOVES = {
     set(em, b); const H = hang(em); bench(em, H, 'R', t, D); const h = grab(em, H, 'R', g, 'dd_tin', 'dd_tin');
     carry(em, H, 'R', out, h, { to: at(em, -0.2, 1.12, 0.34, v3()), ax: [0, 1, 0], dir: [0, 1, 0.1], bk: [-0.95, 0.05, 0.2], pole: [-0.8, -1, -0.1] });
     carry(em, H, 'R', ear, h, { to: at(em, -0.27, 1.45 + 0.03 * sh, 0.13, v3()), ax: [0, 1, 0], dir: [0.12, 1, 0.12 + 0.12 * sh], bk: [-0.95, 0, 0.3], pole: [-0.8, -1, 0.1] });
-    carry(em, H, 'R', aim, h, { to: at(em, lerp(-0.42, 0.06, a), 1.34 + 0.03 * sin(a * PI), 0.5, v3()), ax: [0, 1, 0], dir: [0, 1, 0.05], bk: [-0.98, 0, lerp(-0.22, 0.3, a)], pole: [-0.75, -1, 0] });
+    carry(em, H, 'R', aim, h, { to: at(em, lerp(-0.42, 0.06, a), 1.34 + 0.03 * sin(a * PI), 0.5, v3()), ax: [0, 1, 0], dir: [0, 1, 0.05], bk: [-0.85, 0, lerp(-0.62, -0.05, a)], pole: [-0.75, -1, 0] });
     const m = em.thing('mist', on); if (on > 0.01) I.late(em, () => { g.updateWorldMatrix(true, false); m.position.set(0, 0.11, 0.012).applyMatrix4(g.matrixWorld); g.getWorldQuaternion(m.quaternion).multiply(_q.setFromAxisAngle(Z, t * 9)); m.userData.in.scale.set(0.6 + 0.4 * on, 0.6 + 0.4 * on, 0.35 + 0.65 * on); });
     noise(em, t, 1.38, 'r1', 'dd_rattle', 0.7); noise(em, t, 1.72, 'r2', 'dd_rattle', 0.6); noise(em, t, 2.78, 's1', 'dd_spray', 0.55); noise(em, t, 3.4, 's2', 'dd_spray', 0.55); noise(em, t, D - 0.42, 'd', 'dd_tin', 0.45);
     face(em, { shut: 0.3 * ear + 0.35 * aim, brow: 0.45 * ear - 0.3 * aim, smile: 0.3 * ear + 0.75 * span(t, 4.0, 4.3, 5.0, 5.4), jaw: 0.08 * ear, angry: 0.12 * aim }); return H;
@@ -244,9 +261,9 @@ const MOVES = {
   // the whole car in a square of his fingers, one eye shut; then two raps on its bonnet with his knuckles. Solid
   body: [4.6, (em, t, b, D) => {
     const f = span(t, 0.1, 0.62, 1.75, 2.15), k = span(t, 1.8, 2.3, 3.1, 3.6), n = max(pulse(t, 2.52, 0.075), pulse(t, 2.86, 0.075)), ok = span(t, 3.15, 3.45, D - 0.55, D - 0.1), mv = 0.05 * sin((t - 0.6) * 2.6) * span(t, 0.6, 0.8, 1.6, 1.8), c = em.isCar ? em.eye : CAR, [cy] = angles(em, c), sy = sin(clamp(cy, -0.6, 0.3)), cs = cos(clamp(cy, -0.6, 0.3));
-    gaze(em, b, c, max(f, k) * (1 - ok), 0.35); gaze(em, b, YOU, ok, 0.1); b.ht += 0.12 * f; b.cn += -0.03 * f + 0.2 * k; b.pn += 0.1 * k; b.z -= 0.05 * k; b.y -= 0.03 * k; b.hn += -0.08 * k; lean(b, -1, max(f * 0.4, k)); b.hn += 0.11 * pulse(t, 3.65, 0.14); b.cy -= 0.12 * k; b.z += 0.01 * mv;
-    set(em, b); const H = hang(em); for (const [S, sx] of SIDES) go(em, H, S, f, at(em, 0, 1.475, 0, v3()).add(_u.set(sx * 0.115 + mv, 0, 0.4).multiplyScalar(em.kH).applyAxisAngle(Y, Math.atan2(sy, cs) * 0.8)), PALM, [sx * 0.05, 1, 0.05], [sx * 0.12, 0.05, -1], [sx, -0.85, -0.05], { thumb: -0.12, index: -0.02, middle: 0.86, ring: 0.92, pinky: 0.95 });
-    go(em, H, 'R', k, at(em, -0.34, 1.06 - 0.055 * n, 0.5 + 0.01 * n, v3()), [0, 0.01, -0.09], [-0.05, -0.55 - 0.35 * n, 0.85 - 0.3 * n], [-0.15, 0.85, 0.5], [-0.8, -0.1, -0.35], { thumb: 0.8, index: 0.85, middle: 0.8, ring: 0.9, pinky: 0.95 });
+    gaze(em, b, c, max(f, k) * (1 - ok), 0.35); gaze(em, b, YOU, ok, 0.1); b.ht += 0.12 * f; b.cn += -0.03 * f + 0.27 * k; b.pn += 0.15 * k; b.z -= 0.07 * k; b.y -= 0.035 * k; b.hn += -0.08 * k; lean(b, -1, max(f * 0.4, k)); b.hn += 0.11 * pulse(t, 3.65, 0.14); b.cy -= 0.12 * k; b.z += 0.01 * mv;
+    set(em, b); const H = hang(em); for (const [S, sx] of SIDES) go(em, H, S, f, at(em, 0, 1.475, 0, v3()).add(_u.set(sx * 0.135 + mv, 0, 0.4).multiplyScalar(em.kH).applyAxisAngle(Y, Math.atan2(sy, cs) * 0.8)), PALM, [sx * 0.05, 1, 0.05], [sx * 0.12, 0.05, -1], [sx, -0.85, -0.05], { thumb: -0.12, index: -0.02, middle: 0.86, ring: 0.92, pinky: 0.95 });
+    go(em, H, 'R', k, at(em, -0.33, 1.07 - 0.075 * n, 0.52 + 0.02 * n, v3()), [0, 0.01, -0.09], [0.1, -0.05 - 0.45 * n, 0.98], [-0.2, 0.97, 0.1 + 0.4 * n], [-0.9, -0.35, -0.35], { thumb: 0.8, index: 0.85, middle: 0.8, ring: 0.9, pinky: 0.95 });
     go(em, H, 'L', k, onBody(em, 'pelvis', wide(em) + 0.005, 0.12, 0.03, v3()), PALM, [-0.42, -0.42, 0.8], [0.88, 0.1, 0.45], [1, 0.05, -0.55], I.ONTO);
     noise(em, t, 2.52, 'k1', 'dd_knock', 0.6); noise(em, t, 2.86, 'k2', 'dd_knock', 0.6);
     face(em, { shut: 0.5 * f + 0.1 * k, brow: -0.1 * f + 0.45 * ok, smile: 0.25 * f + 0.8 * ok, jaw: 0.12 * n }); return H;
@@ -259,18 +276,19 @@ const MOVES = {
     carry(em, H, 'R', out, h, { p: [0, 0, 0], to: at(em, -0.23, 1.06, 0.3, v3()), dir: [0.45, 0.85, 0.3], bk: [-0.85, 0.2, 0.45], pole: [-0.8, -1, -0.1] });
     const A = -0.35 - 0.95 * tw, d = [Math.cos(A) * 0.98, -sin(A) * 0.0 + sin(-A) * -0.9 + 0.35, 0.05]; void d; const hd = v3(cos(0.5 - 0.95 * tw), sin(0.5 - 0.95 * tw), 0.1);      // (the way its handle lies: swung down and back up about the nut)
     carry(em, H, 'R', w, h, { p: [0, 0.118, 0.055], to: S, dir: hd.toArray(), bk: [-0.35, 0.8, 0.1], pole: [-0.9, -0.75, -0.1] });
-    go(em, H, 'L', w, S.clone().add(_u.set(0.055, 0.0, -0.035).multiplyScalar(em.kH)), [0, -0.03, -0.12], [-0.72, 0.05, 0.6], [0.55, 0.15, -0.6], [0.9, -0.85, 0], { thumb: 0.4, index: 0.45, middle: 0.5, ring: 0.55, pinky: 0.6 });
-    go(em, H, 'L', ear, onHead(em, 0.105, -0.005, 0.0, v3()), [-0.02, -0.02, -0.105], [-0.1, 0.96, -0.12], [0.25, 0.05, -0.95], [0.95, -0.55, 0.15], { thumb: 0.1, index: 0.24, middle: 0.26, ring: 0.28, pinky: 0.32 });
+    go(em, H, 'L', w, S.clone().add(_u.set(0.034, 0.004, -0.02).multiplyScalar(em.kH)), [0, -0.03, -0.12], [-0.72, 0.05, 0.6], [0.55, 0.15, -0.6], [0.9, -0.85, 0], { thumb: 0.4, index: 0.45, middle: 0.5, ring: 0.55, pinky: 0.6 });
+    go(em, H, 'L', ear, onHead(em, 0.09, -0.006, -0.008, v3()), [0.006, -0.02, -0.1], [-0.3, 0.8, -0.5], [0.8, 0.1, -0.45], [1, -0.5, 0.3], { thumb: 0.1, index: 0.24, middle: 0.26, ring: 0.28, pinky: 0.32 });
     for (let j = 0; j < 3; j++) noise(em, t, 1.55 + 0.42 * j, 'r' + j, 'dd_ratchet', 0.5); noise(em, t, D - 0.42, 'd', 'dd_spanner', 0.35);
     face(em, { shut: 0.3 * w + 0.5 * ear * (1 - grin), brow: -0.35 * w + 0.5 * ear, angry: 0.18 * w * tw, smile: 0.95 * grin, jaw: 0.1 * w * tw + 0.15 * ear }); return H;
   }],
   // a tyre rolls up. A kick at it: it wasn't worth it. Nothing's wrong with his foot
   wheel: [5.6, (em, t, b, D) => {
-    const HIT = 1.62, i = 1 - ramp(t, 0.05, 1.0), o = ramp(t, D - 1.35, D - 0.3), g = em.thing('tyre', span(t, 0.02, 0.14, D - 0.4, D - 0.28)), dx = 1.15 * (1 - Math.sqrt(max(0, 1 - i * i * 0.999))) + 1.15 * o * o, wb = t > HIT ? exp(-(t - HIT) * 3.2) * sin((t - HIT) * 17) : 0, slow = t < 1.25 ? 0.02 * sin((t - 1.0) * 14) * span(t, 0.95, 1.0, 1.1, 1.25) : 0, tx = -0.22 - dx - slow;
-    g.position.copy(at(em, tx, 0, 0.46, v3())).y = 0.02 * em.kH * 0; g.rotation.set(0.16 * wb, 0.12, 0); g.quaternion.multiply(_q.setFromAxisAngle(_u.set(0, 0, 1), 0)); { const m = g.userData.in, R = 0.235, a = dx / R; m.rotation.z = a; m.position.set(-sin(a) * -R * 1, R - cos(a) * R, 0).multiplyScalar(g.userData.k); }
-    const see = span(t, 0.15, 0.5, 1.9, 2.3), wind = span(t, 1.05, 1.4, 1.44, 1.58), kick = span(t, 1.45, HIT, HIT + 0.03, 2.1), ow = span(t, HIT + 0.05, HIT + 0.25, 3.0, 3.6), up = span(t, 1.95, 2.25, 2.95, 3.35), shk = sin((t - 2.2) * 23) * span(t, 2.2, 2.35, 2.75, 2.95), cool = span(t, 3.45, 3.85, D - 0.7, D - 0.2);
-    _w.set(tx, 0.5, 0.45); gaze(em, b, _w, see * (1 - ow), 0.2); lean(b, 1.25, max(span(t, 0.85, 1.15, 2.0, 2.4), up)); b.x += 0.022 * max(kick, up); b.z -= 0.02 * wind; b.cn += -0.05 * kick + 0.14 * ow; b.pn += -0.06 * kick; b.hn = lerp(b.hn, 0.5, ow * 0.8); b.hy = lerp(b.hy, -0.25, ow * 0.8); b.ht += 0.08 * ow; b.y -= 0.025 * up; gaze(em, b, YOU, cool, 0.1); b.hn += -0.05 * cool;
-    b.fR.z += -0.14 * wind + 0.2 * kick + 0.08 * up; b.fR.up += 0.09 * wind + 0.075 * kick + 0.15 * up; b.fR.heel += 0.75 * wind - 0.12 * kick + (0.15 + 0.16 * shk) * up; b.fR.yaw += 0.06 * shk;
+    const HIT = 1.62, i = 1 - ramp(t, 0.05, 1.0), o = ramp(t, D - 1.4, D - 0.3), g = em.thing('tyre', span(t, 0.02, 0.14, D - 0.42, D - 0.3)), w = t - HIT, dx = 1.1 * (1 - Math.sqrt(max(0, 1 - i * i * 0.999))) + 1.1 * o * o + (w > 0 ? 0.075 * exp(-w * 2.1) * sin(w * 6.2) : 0), tip = w > 0 ? 0.1 * exp(-w * 3) * sin(w * 15) : 0, tx = -0.66 - dx;
+    g.position.copy(at(em, tx, 0, 0.2, v3())); g.rotation.set(tip, 0.3, 0); { const m = g.userData.in, R = 0.235, a = dx / R; m.rotation.z = a; m.position.set(R * sin(a), R - cos(a) * R, 0).multiplyScalar(g.userData.k); }
+    const see = span(t, 0.15, 0.5, 1.9, 2.3), wind = span(t, 1.05, 1.4, 1.44, 1.58), kick = span(t, 1.45, HIT, HIT + 0.03, 2.1), ow = span(t, HIT + 0.05, HIT + 0.25, 3.0, 3.6), up = span(t, 1.9, 2.25, 2.95, 3.4), shk = sin((t - 2.2) * 23) * span(t, 2.2, 2.35, 2.75, 2.95), cool = span(t, 3.45, 3.85, D - 0.7, D - 0.2);
+    _w.set(tx, 0.35, 0.3); gaze(em, b, _w, see * (1 - ow), 0.25); lean(b, 1.6, max(span(t, 0.85, 1.2, 2.0, 2.4), up)); b.x += 0.03 * max(wind, kick, up); b.ct += -0.09 * kick - 0.03 * wind; b.cn += 0.12 * ow; b.hn = lerp(b.hn, 0.5, ow * 0.8); b.hy = lerp(b.hy, -0.25, ow * 0.8); b.ht += 0.08 * ow; b.y -= 0.02 * max(kick, up); gaze(em, b, YOU, cool, 0.1); b.hn += -0.05 * cool;
+    // (his weight's on his left one: the other's drawn in, swung out sideways into it, and brought back to be shaken)
+    b.fR.x += 0.09 * wind - 0.155 * kick - 0.03 * up; b.fR.z += -0.03 * wind + 0.05 * kick + 0.11 * up; b.fR.up += 0.07 * wind + 0.085 * kick + 0.15 * up; b.fR.heel += 0.3 * wind - 0.1 * kick + (0.12 + 0.16 * shk) * up; b.fR.yaw += -0.3 * wind - 1.0 * kick + (0.06 * shk - 0.1) * up;
     set(em, b); const H = hang(em); hips(em, H, max(span(t, 0.35, 0.8, 1.35, 1.6), cool)); for (const [S, sx] of SIDES) go(em, H, S, span(t, 1.3, 1.6, 3.0, 3.5), at(em, sx * 0.4, 1.06 + 0.02 * shk * sx, 0.24, v3()), PALM, [sx * 0.7, -0.05, 0.68], [sx * 0.2, 0.95, 0], [sx * 0.7, -0.5, -0.8], { thumb: -0.05, index: 0.05, middle: 0.12, ring: 0.16, pinky: 0.1 });
     noise(em, t, HIT, 'hit', 'dd_thud', 0.8);
     face(em, { shut: 0.9 * span(t, HIT + 0.02, HIT + 0.1, 2.3, 2.6), sad: 0.8 * ow, jaw: 0.4 * span(t, HIT + 0.02, HIT + 0.1, 2.1, 2.6), brow: 0.4 * ow + 0.3 * cool, smile: 0.5 * cool + 0.15 * see * (1 - ow) }); return H;
@@ -288,13 +306,13 @@ const MOVES = {
   // ---------------------------------------------------------------- answers
   yes: [2.0, (em, t, b, D) => {
     const up = span(t, 0.04, 0.42, 1.3, 1.9), hit = pulse(t, 0.46, 0.12), nod = pulse(t, 0.6, 0.15) + 0.7 * pulse(t, 0.98, 0.14); gaze(em, b, em.eye, span(t, 0, 0.2, D - 0.4, D), 0.2); lean(b, -1, up); b.hn += -0.06 * span(t, 0.15, 0.35, 0.4, 0.6) + 0.2 * nod; b.cn += 0.03 * nod; b.ht += 0.05 * up;
-    set(em, b); const H = hang(em); go(em, H, 'R', up, at(em, -0.23, 1.2 + 0.025 * hit, 0.42, v3()), PALM, [0.55, 0.08, 0.8], [-0.8, 0.02, 0.6], [-0.85, -1, 0], I.THUMB); face(em, { smile: 0.85 * up, brow: 0.45 * span(t, 0.2, 0.4, 0.9, 1.3), shut: 0.4 * pulse(t, 0.62, 0.16), jaw: 0.08 * up }); return H;
+    set(em, b); const H = hang(em); go(em, H, 'R', up, at(em, -0.32, 1.25 + 0.025 * hit, 0.42, v3()), PALM, [0.55, 0.08, 0.8], [-0.8, 0.02, 0.6], [-0.85, -1, 0], I.THUMB); face(em, { smile: 0.85 * up, brow: 0.45 * span(t, 0.2, 0.4, 0.9, 1.3), shut: 0.4 * pulse(t, 0.62, 0.16), jaw: 0.08 * up }); return H;
   }],
   // the chef's kiss
   love: [2.7, (em, t, b, D) => {
-    const up = span(t, 0.05, 0.55, 0.92, 1.16), out = span(t, 0.92, 1.18, 1.75, 2.5), kiss = span(t, 0.62, 0.76, 0.88, 1.0), BUD = { thumb: 0.42, index: 0.56, middle: 0.52, ring: 0.56, pinky: 0.64 }; gaze(em, b, em.eye, span(t, 0, 0.2, D - 0.4, D), 0.2); b.hn = lerp(b.hn, 0.14, up); b.hn += -0.2 * out; b.ht += 0.05 * up + 0.05 * out; b.cn += 0.04 * up - 0.09 * out; lean(b, 1, max(up, out)); b.z += 0.02 * out;
-    set(em, b); const H = hang(em); go(em, H, 'R', max(up, out), mouth(em, -0.004, 0.012 - 0.008 * kiss, v3()), [-0.004, -0.045, -0.13], [0.42, 0.75, -0.5], [-0.45, 0.45, 0.75], [-0.85, -0.9, 0.2], BUD);
-    go(em, H, 'R', out, at(em, -0.3, 1.52, 0.46, v3()), PALM, [-0.15, 0.95, 0.25], [-0.3, 0.05, -0.95], [-0.75, -1, 0.05], { thumb: -0.12, index: -0.05, middle: -0.03, ring: -0.03, pinky: -0.06 });
+    const up = span(t, 0.05, 0.55, 0.92, 1.16), out = span(t, 0.92, 1.18, 1.75, 2.5), kiss = span(t, 0.62, 0.76, 0.88, 1.0), BUD = { thumb: 0.42, index: 0.56, middle: 0.52, ring: 0.56, pinky: 0.64 }; gaze(em, b, em.eye, span(t, 0, 0.2, D - 0.4, D), 0.2); b.hn = lerp(b.hn, 0.14, up); b.hn += -0.2 * out; b.ht += 0.05 * up + 0.05 * out; b.cn += 0.04 * up - 0.09 * out; lean(b, 1, max(up, out)); b.z += 0.02 * out; em.shutUp = up;
+    set(em, b); const H = hang(em); go(em, H, 'R', max(up, out), mouth(em, -0.004, 0.012 - 0.008 * kiss, v3()), [-0.004, -0.05, -0.135], [0.5, 0.58, -0.64], [-0.5, 0.75, 0.3], [-0.75, -1, 0.3], BUD);
+    go(em, H, 'R', out, at(em, -0.4, 1.46, 0.42, v3()), PALM, [-0.45, 0.85, 0.3], [-0.1, -0.3, -0.95], [-0.75, -1, 0.05], { thumb: -0.12, index: -0.05, middle: -0.03, ring: -0.03, pinky: -0.06 });
     noise(em, t, 0.93, 'k', 'dd_kiss', 0.45); face(em, { shut: 0.95 * span(t, 0.35, 0.55, 1.2, 1.5), surprise: 0.4 * kiss, jaw: 0.3 * out * (1 - ramp(t, 1.4, 1.9)), smile: 0.95 * out, brow: 0.5 * out + 0.2 * up }); return H;
   }],
   // the long breath in through his teeth: hands on his hips, a slow shake of his head at it. That'll cost you
@@ -307,7 +325,7 @@ const MOVES = {
   // his chin in his hand, his other arm under its elbow, his eyes all the way round it; then he's got it
   think: [5.2, (em, t, b, D) => {
     const on = span(t, 0.05, 0.65, D - 0.7, D - 0.1), idea = span(t, 3.5, 3.68, 4.35, 4.75), c = em.isCar ? em.eye : CAR, u = ramp(t, 0.7, 1.7) - ramp(t, 2.0, 3.2) * 1.0, th = on * (1 - idea); _w.copy(c).add(_u.set(lerp(-0.75, 0.8, u), 0.05 * sin(t * 2), 0)); gaze(em, b, _w, th, 0.3); gaze(em, b, YOU, idea, 0.1);
-    lean(b, lerp(-1, 1, u), on * 0.8); b.ht += (0.12 - 0.2 * u) * th; b.cn += 0.04 * th - 0.03 * idea; b.hn += -0.05 * idea + 0.08 * pulse(t, 3.95, 0.13);
+    lean(b, lerp(-1, 1, u), on * 0.8); b.ht += (0.12 - 0.2 * u) * th; b.cn += 0.04 * th - 0.03 * idea; em.shutUp = 0.65 * th; b.hn += -0.05 * idea + 0.08 * pulse(t, 3.95, 0.13);
     set(em, b); const H = hang(em), chin = mouth(em, -0.05, 0.006, v3()); go(em, H, 'R', on, chin, [0, -0.026, -0.108], [0.42, 0.72, -0.42], [-0.35, 0.1, 0.95], [-0.42, -1, 0.35], { thumb: 0.12, index: 0.3 + 0.12 * pulse(t, 1.3, 0.12) + 0.12 * pulse(t, 2.5, 0.12), middle: 0.52, ring: 0.58, pinky: 0.62 });
     const el = K.endAt(em, 'lArmR', 'a', 0, v3()).add(_u.set(0.02, -0.075, 0.015).multiplyScalar(em.kH)); go(em, H, 'R', idea, at(em, -0.24, 1.42, 0.34, v3()), PALM, [0.0, 1, 0.12], [-0.45, 0.15, -0.88], [-0.55, -1, 0.1], POINT);
     go(em, H, 'L', span(t, 0.2, 0.75, D - 0.85, D - 0.2), el, PALM, [-0.95, -0.02, 0.3], [0.1, -1, 0.15], [0.9, -0.8, -0.1], OPEN);
@@ -318,7 +336,7 @@ const MOVES = {
     const jump = t < 0.06 ? 0 : t < 0.36 ? sin(PI * (t - 0.06) / 0.3) : 0, land = span(t, 0.33, 0.42, 0.5, 0.85), ears = span(t, 0.1, 0.36, 1.35, 1.8), duck = span(t, 0.1, 0.34, 1.1, 1.6), look = span(t, 0.95, 1.2, 1.7, 2.0), ha = span(t, 1.55, 1.85, 3.0, 3.5), he = ha * abs(sin((t - 1.6) * 8.5));
     b.x *= 1 - ears; b.y += 0.05 * jump; b.fL.up += 0.055 * jump; b.fR.up += 0.05 * jump; b.fL.heel += 0.3 * jump; b.fR.heel += 0.36 * jump; crouch(b, 0.05 * land + 0.035 * duck); b.cn += 0.12 * duck; b.hn = lerp(b.hn, 0.16, duck * (1 - look)); b.hy = lerp(b.hy, 0.0, duck * (1 - look)); gaze(em, b, em.isCar ? em.eye : CAR, look, 0.2); gaze(em, b, YOU, ha, 0.1);
     b.cn += 0.1 * ha + 0.04 * he; b.hn += -0.1 * ha + 0.05 * he; b.ht += 0.1 * ha; lean(b, 1, ha); b.y -= 0.006 * he;
-    set(em, b); const H = hang(em); for (const [S, sx] of SIDES) go(em, H, S, ears, onHead(em, sx * 0.097, -0.012, 0.004, v3()), [0, -0.022, -0.085], [-sx * 0.1, 0.86, -0.5], [sx * 0.97, 0.1, 0.02], [sx, -0.3, 0.3], { thumb: 0.15, index: 0.14, middle: 0.16, ring: 0.18, pinky: 0.2 });
+    set(em, b); const H = hang(em); for (const [S, sx] of SIDES) go(em, H, S, ears, onHead(em, sx * 0.086, -0.012, 0.004, v3()), [0, -0.022, -0.085], [-sx * 0.1, 0.86, -0.5], [sx * 0.97, 0.1, 0.02], [sx, -0.3, 0.3], { thumb: 0.15, index: 0.14, middle: 0.16, ring: 0.18, pinky: 0.2 });
     go(em, H, 'L', ha, I.front(em, 0.05, 0.17, 0.028, v3()), PALM, [-0.95, -0.05, 0.15], [0.12, 0.05, 1], [0.95, -0.5, 0.1], I.ONTO); go(em, H, 'R', span(t, 1.8, 2.15, 2.75, 3.3), at(em, -0.3, 1.2 + 0.02 * he, 0.5, v3()), I.INDEX('R'), [-0.22, 0.12, 0.96], [-0.3, 0.93, 0], [-0.8, -0.85, -0.1], POINT);
     face(em, { surprise: 0.9 * span(t, 0.05, 0.1, 0.3, 0.45) + 0.3 * look, shut: 0.95 * span(t, 0.2, 0.32, 0.85, 1.1) + 0.45 * ha, jaw: 0.45 * span(t, 0.05, 0.12, 0.5, 0.8) + 0.2 * ha + 0.45 * he, sad: 0.4 * duck * (1 - ha), smile: 1.0 * ha, brow: 0.6 * look + 0.3 * ha }); return H;
   }],
@@ -356,6 +374,7 @@ function folded(em, H, f) {
   go(em, H, 'L', f, at(em, -0.13, 1.115, 0.2, v3()), [0, -0.015, -0.07], [-0.97, 0.12, -0.12], [0.05, 0.35, 0.95], [0.85, -0.8, 0.15], { thumb: 0.15, index: 0.22, middle: 0.24, ring: 0.26, pinky: 0.3 });
   go(em, H, 'R', f, at(em, 0.15, 1.17, 0.25, v3()), [0, -0.015, -0.07], [0.96, 0.05, -0.28], [0.2, 0.25, 0.95], [-0.85, -0.8, 0.15], { thumb: 0.2, index: 0.3, middle: 0.32, ring: 0.34, pinky: 0.38 });
 }
+const SHH = { tea: 1, liam: 1, guitar: 1 };      // (of the ones he picks himself, the ones nobody does while he's talking)
 const CALM = { guitar: 'tea', helloBig: 'hello', wheel: 'tut', inside: 'yes', horn: 'yes', spray: 'yes', lean: 'liam' }, CALM_IDLE = ['rag', 'tea', 'clipboard'];
 
 // ================================================================ FROM ONE TO ANOTHER
@@ -408,6 +427,7 @@ export async function make({ r, turn, gone = () => false }) {
 
   // the one who does it all: the emotes' own tools go by one of these (js/emotes.js EmotePlayer), with nothing of theirs made ready for him
   const em = Object.assign(Object.create(EmotePlayer.prototype), { c, scene: stage, id: 'dingers', t: 0, w: 1, dur: 0, props: {}, marks: {}, holding: null, glasses: null, post: null, out: null, F: {}, b: null, eye: v3(0, 1.5, 3), eyes: v3(0, 1.5, 0.05), isCar: false, quiet: false, calm: !!window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches,
+    fresh: false, shutUp: 0, vo: { k: 0, j: 0, n: 0, n0: 0, slow: 0, on: 0, t: 0, wait: 0.15, g: { k: 0, t: 0, d: 1, w: -1, down: 0 } },
     st: { t: rnd(0, 20), on: Math.random() < 0.5 ? 1 : -1, how: 1, left: rnd(3, 7), w: 0, ws: 0, at: 0, gl: rnd(1.5, 3), off: [0, 0], vy: 0, vn: 0, hy: 0, hn: 0, blink: 0 } });
   em.thing = (name, k = 1) => { const g = T.get(name); g.userData.k = max(0.01, k); g.scale.setScalar(em.kH); g.visible = k > 0.01; em.used.add(name); if (k > 0.01) slung.delete(name); g.userData.in.scale.setScalar(g.userData.k); return g; }; em.used = new Set();
   L = looks(); for (const n of THINGS) { await turn(); if (gone()) { off(); return null; } const g = thing(n, L); T.set(n, g); stage.add(g); if (n === 'wheel') { const o = new THREE.Group(), m = new THREE.Mesh(g.userData.in.geometry, L.shiny); m.layers.set(31); o.add(m); o.userData.in = m; o.visible = false; T.set('wheel2', o); stage.add(o); } }      // (wheel2: the same wheel for his other hand to be fitted round, never drawn)
@@ -415,28 +435,33 @@ export async function make({ r, turn, gone = () => false }) {
 
   const ease = new Ease(), slung = new Map(), bag = []; let act = '', asked = false, t = 0, wait = rnd(2, 3.5), last = '', cut = true, dead = false, scale = 1;
   const pre = () => { if (em.out) em.gestures(em.out, 1); };
+  // (whatever's in his hands, if the next thing isn't the same: slung on the bench behind him)
+  const drop = () => { for (const [n, g] of T) if (g.visible) { const S = ['L', 'R'].find(S => rag.holds && rag.holds['lArm' + S] && rag.holds['lArm' + S].obj === g); if (!slung.has(n) && n !== 'wheel2') slung.set(n, { t: 0, S, p: g.position.clone(), q: g.quaternion.clone(), k: g.userData.k }); if (S) K.letGo(em, S); } };
+  const stop = () => { drop(); act = ''; asked = false; t = 0; wait = em.calm ? rnd(9, 16) : rnd(2.2, 5); em.marks = {}; cut = true; em.vo.wait = rnd(0.1, 0.5); em.vo.g.k = em.vo.g.down = 0; };
   function begin(name, by) { if (em.calm && CALM[name]) name = CALM[name]; if (!MOVES[name]) return false;
-    // (whatever's in his hands, if the next thing isn't the same: slung on the bench behind him)
-    for (const [n, g] of T) if (g.visible) { const S = ['L', 'R'].find(S => rag.holds && rag.holds['lArm' + S] && rag.holds['lArm' + S].obj === g); if (!slung.has(n)) slung.set(n, { t: 0, S, p: g.position.clone(), q: g.quaternion.clone(), k: g.userData.k }); if (S) K.letGo(em, S); }
+    drop(); em.vo.g.k = em.vo.g.down = 0;
     act = last = name; asked = by; t = 0; em.marks = {}; cut = true; return true; }
   const next = () => { const from = em.calm ? CALM_IDLE : IDLE; if (!bag.length) { bag.push(...from.filter(n => MOVES[n])); for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; } if (bag.length > 1 && bag[bag.length - 1] === last) bag.unshift(bag.pop()); } return bag.pop(); };
   function sling(dt) { for (const [n, s] of slung) { const g = T.get(n), u = (s.t += dt) / 0.36, sx = s.S === 'L' ? 1 : -1; if (u >= 1 || !s.S && u > 0.4) { g.visible = false; slung.delete(n); continue; } g.visible = true; g.scale.setScalar(em.kH);
     if (!s.S) { g.userData.in.scale.setScalar(max(0.01, s.k * (1 - u / 0.4))); continue; } const e = u * u * (3 - 2 * u); _v.set(sx * 0.42, 1.12, 0.02).multiplyScalar(2 * e * (1 - e)).addScaledVector(s.p, (1 - e) * (1 - e)).addScaledVector(_u.set(sx * 0.22, BENCH.y + 0.05, -0.34), e * e); g.position.copy(_v); g.quaternion.copy(s.q).premultiply(_q.setFromAxisAngle(X, -1.4 * e)); g.userData.in.scale.setScalar(max(0.01, s.k * (1 - ramp(u, 0.75, 1)))); } }
-  function step(dt) {
-    if (!act) { if ((wait -= dt) <= 0) { const n = next(); if (n) begin(n, false); } } else { t += dt; if (t >= MOVES[act][0]) { act = ''; asked = false; t = 0; wait = em.calm ? rnd(9, 16) : rnd(2.2, 5); em.marks = {}; cut = true; } }
-    em.t = t; em.dur = act ? MOVES[act][0] : 0; em.post = null; em.F = {}; em.used.clear(); headAt(em, em.eyes); const b = stand(em, dt), M = act && MOVES[act]; let H;
-    if (M) H = M[1](em, t, b, M[0]); else { set(em, b); H = hang(em); face(em, {}); }
+  // (the rag's tail: down, and behind wherever his hand's going)
+  const was = v3(), tail = v3(0, -1, 0), swing = (dt) => { const g = T.get('rag'); if (!g.visible) { was.set(NaN, 0, 0); return; } _u.set(0, -1, 0); if (dt > 0 && was.x === was.x) _u.addScaledVector(_v.copy(g.position).sub(was).divideScalar(dt), -0.16); was.copy(g.position); tail.lerp(_u.setLength(1), 1 - exp(-dt * 11)).normalize(); g.userData.hang(_v.copy(tail).applyQuaternion(_q.copy(g.quaternion).invert())); };
+  function step(dt, loud) {
+    voice(em, dt, loud); const V = em.vo; if (V.on > 0) { if (!act) wait = max(wait, 1.4); else if (!asked && SHH[act] && V.k > 0.4) stop(); }      // (nobody starts on his tea in the middle of a sentence)
+    if (!act) { if ((wait -= dt) <= 0) { const n = next(); if (n) begin(n, false); } } else { t += dt; if (t >= MOVES[act][0]) stop(); }
+    em.t = t; em.dur = act ? MOVES[act][0] : 0; em.post = null; em.F = {}; em.used.clear(); em.fresh = true; em.shutUp = 0; headAt(em, em.eyes); const b = stand(em, dt), M = act && MOVES[act]; let H;
+    if (M) H = M[1](em, t, b, M[0]); else { set(em, b); H = hang(em); talking(em, H, dt); face(em, {}); }
     for (const [n, g] of T) if (!em.used.has(n) && !slung.has(n)) g.visible = false; for (const S of ['L', 'R']) { const h = rag.holds && rag.holds['lArm' + S]; if (h && !h.out && !h.obj.visible) K.letGo(em, S); }
-    em.F.smile = max(em.F.smile || 0, 0.1); ease.go(em, H, dt, cut); cut = false; feet(em); em.out = H; rag.handsPre = pre;
+    { const v = V.k * (1 - em.shutUp), F = em.F; F.jaw = max(F.jaw || 0, 0.85 * V.j * v); F.brow = (F.brow || 0) + (0.12 * V.slow + 0.9 * V.n) * V.k; F.smile = max(F.smile || 0, 0.1); } ease.go(em, H, dt, cut); cut = false; feet(em); em.out = H; rag.handsPre = pre;
     const k = rag.rig && rag.rig.skin && rag.rig.skin.face; if (k && em.st.blink) { em.st.blink = 0; if (k.bt < 0) k.nextBlink = 0; }
-    rag.emoteFace = em.F; rag.animate(dt); rag.sync(); if (em.post) for (const f of em.post) f(); sling(dt); c.fx.position.set(em.b.x * 0.5, 0, em.b.z * 0.5);
+    rag.emoteFace = em.F; rag.animate(dt); rag.sync(); if (em.post) for (const f of em.post) f(); sling(dt); swing(dt); c.fx.position.set(em.b.x * 0.5, 0, em.b.z * 0.5);
   }
   // (his whole stage is worked out at its own size and at 0: nothing in his body or hands has to know how big he's drawn, or where)
   const inside = (f) => { const p = stage.parent; stage.parent = null; stage.scale.setScalar(1); stage.updateMatrixWorld(true); try { f(); } finally { stage.parent = p; stage.scale.setScalar(scale); stage.matrixWorldNeedsUpdate = true; } };
   const top = () => { const P = rag.mesh.geometry.attributes.position; let y = 0; for (let i = 0; i < P.count; i++) y = max(y, P.getY(i)); return y; }; scale = 1 / top();
   const D = {
     group, em, rag, things: T, MOVES,
-    tick(dt, look) { if (dead) return; dt = clamp(dt || 0, 0, 0.1); if (look) { group.updateWorldMatrix(true, false); em.eye.copy(look); group.worldToLocal(em.eye).divideScalar(scale); em.isCar = em.eye.y < 1.2; } inside(() => step(dt)); },
+    tick(dt, look, loud = 0) { if (dead) return; dt = clamp(dt || 0, 0, 0.1); if (look) { group.updateWorldMatrix(true, false); em.eye.copy(look); group.worldToLocal(em.eye).divideScalar(scale); em.isCar = em.eye.y < 1.2; } inside(() => step(dt, loud)); },
     act: (name) => !dead && ACTS.includes(name) && begin(name, true), busy: () => !!act && asked, doing: () => act,
     head(v = v3()) { group.updateWorldMatrix(true, false); rag.pos('head', v); v.y += 0.2 * em.kH; return group.localToWorld(v.multiplyScalar(scale)); },
     set hush(v) { em.quiet = !!v; }, get hush() { return em.quiet; }, get time() { return t; },
