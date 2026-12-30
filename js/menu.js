@@ -757,6 +757,10 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     if (w) w.textContent = waiting.length ? 'Not ready yet: ' + waiting.map(p => p.name || 'someone').join(', ') + '. They tap I\'M READY in the room.' : '';
     return waiting.length > 0;
   }
+  // PLAY tapped with somebody not ready, as far as this page has heard. On a page that's slow to draw (a turn a second or two) their READY can be here already, behind the tap in the queue: the tap was
+  // turned away, "Not ready yet", and a moment later nobody was being waited for and nothing had started. So what's been said by now is heard first, three turns of it (a few ms on any other page), and if
+  // that was all it was, on it goes. Said any later than that, it's another tap, as it's always been. still(): the same page and the same game as was tapped
+  const hearOut = (still, then, n = 3) => { const was = place + mode; setTimeout(() => { if (going || !amHost() || place + mode !== was || !still()) return; if ([...mp.net.players.values()].every(p => p.ready)) then(); else if (n > 1) hearOut(still, then, n - 1); }, 0); };
   // the room: everyone in it, their name and who they're playing as; a free slot for each space left
   const lobby = () => {
     if (!mp.net) return;
@@ -1343,7 +1347,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     };
     // (the how-to-play pages aren't in the way any more: they're a button on the panel over the level)
     window.__menuIntro = (then) => then();
-    $('#go').addEventListener('click', () => { if (lockedCard(cardOf(mode), place, mpOn())) { show('mode', -1); return; } if (goGate()) { blip(200, 0.1, 'square', 0.06); const w = $('#go-wait'); w.classList.remove('shake'); void w.offsetWidth; w.classList.add('shake'); return; } go(); });
+    $('#go').addEventListener('click', () => { if (lockedCard(cardOf(mode), place, mpOn())) { show('mode', -1); return; } if (goGate()) { blip(200, 0.1, 'square', 0.06); const w = $('#go-wait'); w.classList.remove('shake'); void w.offsetWidth; w.classList.add('shake'); hearOut(() => current === 'ready', () => $('#go').click()); return; } go(); });
     const uiEl = document.getElementById('ui'), closeHow = () => { uiEl.classList.remove('howto'); blip(520, 0.05); };
     $('#ui-howto-btn').addEventListener('click', () => { $('#ui-howto-btn').classList.remove('fresh'); try { localStorage.setItem('rs_seen_' + mode, '1'); } catch (e) {} blip(660, 0.06); intro(closeHow, true); });
     $('#uh-close').addEventListener('click', closeHow);
@@ -1460,7 +1464,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
       if (!gameChoices(place).includes(mode) || lockedCard(cardOf(mode), place, mpOn())) { const ids = cardsFor(place, mpOn()).map(m => m.id), L = window.RSLocks.lockedOf(ids); mode = defVar(ids.filter(x => !L.includes(x))[0] || ids[0]); } return was !== place + mode; },
     char: () => mpChar, setChar(id) { const c = cgrid.querySelector(`.mate[data-id="${id}"]`); if (!c) return; pickChar(c); try { localStorage.setItem('rs_mp_char', mpChar); } catch (e) {} if (mp.net && mp.net.connected && mp.sayHi) { mp.sayHi(); lobby(); } },
     waiting: () => amHost() ? [...mp.net.players.values()].filter(p => !p.ready) : [], max: () => mp.net ? Math.min(mp.net.max || 20, mp.RO ? mp.RO.optNum('max') : 20) : 20,
-    setReady(on) { if (mp.net && !!mp.ready !== !!on) $('#room-ready').click(); }, setOpt(k, v) { if (!mp.net || !mp.net.host || !mp.RO) return; if (k === 'lock') mp.locked = !!v; else mp.RO.setOpts({ [k]: v }); mp.net.send({ t: 'ropts', o: { ...mp.RO.roomOpts }, lock: mp.locked ? 1 : 0 }); lobby(); },
+    hearOut, setReady(on) { if (mp.net && !!mp.ready !== !!on) $('#room-ready').click(); }, setOpt(k, v) { if (!mp.net || !mp.net.host || !mp.RO) return; if (k === 'lock') mp.locked = !!v; else mp.RO.setOpts({ [k]: v }); mp.net.send({ t: 'ropts', o: { ...mp.RO.roomOpts }, lock: mp.locked ? 1 : 0 }); lobby(); },
     kick(id) { const p = mp.net && mp.net.host && [...mp.net.players.values()].find(x => String(x.id) === String(id)); if (!p) return; mp.net.send({ t: 'kick', to: p.id, why: 'kick' }); sysChat(`${p.name || 'A player'} was removed`); },
     chat(t) { $('#room-chat-in').value = t; sendChat(); }, status: () => $('#mp-status2').innerHTML,
     async share() { const u = inviteURL(); if (navigator.share) { try { await navigator.share({ title: 'Ronnie Simulator', text: `Come and eat with me! Room ${mp.net.code}`, url: u }); return 'sent'; } catch (e) { if (e && e.name === 'AbortError') return ''; } } await copyLink(); return $('#room-link-msg').textContent; },

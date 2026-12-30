@@ -14,7 +14,7 @@ import fs from 'fs'; import path from 'path';
 import { sleep, checker } from './lib/game.mjs';
 import { launch, phonePage, MB } from './lib/memsweep.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';
-import { openMenu, hostRoom, joinRoom, readyUp, tapIn } from './lib/room.mjs';
+import { openMenu, hostRoom, joinRoom, readyUp, allReady, tapIn } from './lib/room.mjs';
 const LIT = fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), 'lib/lit.js'), 'utf8');
 const PARTS = (process.env.LR || 'mem,back').split(',');
 
@@ -42,7 +42,7 @@ async function mem(C, relay, then = 'pub') {
   try {
     for (let n = 0; n < 2; n++) {
       for (const [, p] of names) await p.waitForFunction(() => { const T = LobbyUI.three(); return T && T.men.size === 2 && [...T.men.values()].every(m => m.up || m.bad); }, null, { timeout: 180000 }).catch(() => C.ok(false, `the lobby's two people never came up in 3D (before game ${n + 1})`));
-      for (const [, p] of names) { await folk(p); await p.evaluate(() => { __steps.length = 0; }); } await readyUp(G); await sleep(600); C.ok(await play(H, n ? then : 'pub'), `the host couldn't pick ${n ? then : 'pub'}`);
+      for (const [, p] of names) { await folk(p); await p.evaluate(() => { __steps.length = 0; }); } await readyUp(G); await sleep(600); C.ok(await allReady(H), 'the host never heard the guest was ready'); C.ok(await play(H, n ? then : 'pub'), `the host couldn't pick ${n ? then : 'pub'}`);
       for (const [w, p] of names) { const no = await tapIn(p, 240000).then(() => null, (e) => String(e.message || e).slice(0, 1500)); C.ok(!no, `${w}: game ${n + 1} never came up: ${no}`); if (no) return; }
       for (const [w, p] of names) { const L = await p.evaluate(() => { const l = __steps[__steps.length - 1]; l.top = Math.max(l.top, __glmem.steps[window.__crashStep] || 0); return __steps; }), at = L.find(x => x.k === 'loading: place'); starts[w].push(at); tops[w].push(Math.max(...L.map(x => x.top)));      // (to the moment it's tapped in to: most of a place goes up after the last 'loading' step)
         const c = await p.evaluate(() => { try { for (let i = 0; i < 20; i++) RS.sim(1 / 30); } catch (e) { /* its own tests */ } return __glmem.tex + __glmem.buf; }); if (!n) played[w] = c; }
@@ -66,7 +66,7 @@ async function look(p) {
 }
 async function back(C, relay) {
   for (const gone of [false, true]) { const { H, G, close } = await pair(relay), n = gone ? 'the host gone back to the lobby' : 'the game going on';
-    try { await sleep(1500); await readyUp(G); await sleep(600); await play(H); await G.waitForFunction(() => /loading: (squad|place)/.test(String(window.__crashStep)), null, { timeout: 180000, polling: 30 });
+    try { await sleep(1500); await readyUp(G); await sleep(600); await allReady(H); await play(H); await G.waitForFunction(() => /loading: (squad|place)/.test(String(window.__crashStep)), null, { timeout: 180000, polling: 30 });
       await G.reload({ waitUntil: 'commit' }); const bad = []; let end = ''; const t0 = Date.now(); if (gone) H.waitForFunction(() => window.RS && document.body.classList.contains('ready'), null, { timeout: 200000 }).then(() => H.evaluate(() => window.__gameExit('lobby'))).catch(() => {});
       while (Date.now() - t0 < 240000) { const s = await look(G); if (s && s.body) { if (!s.load && !s.boot && !s.lobby && !s.game) bad.push(((Date.now() - t0) / 1000).toFixed(1) + 's: nothing on the screen'); else if (s.load && !s.txt) bad.push('a loading screen with no words'); else if (s.load && !s.pic) bad.push(((Date.now() - t0) / 1000).toFixed(1) + 's: a loading screen with no picture'); if (s.game) { end = 'game'; break; } if (s.lobby && !s.load && gone) { end = 'lobby'; break; } } await sleep(200); }
       C.ok(bad.length < 2, `loaded again, ${n}: ` + [...new Set(bad)].slice(0, 4).join(' | ')); C.ok(end === 'game' || (gone && end === 'lobby'), `loaded again, ${n}: never got back in (${JSON.stringify(await look(G))})`);
