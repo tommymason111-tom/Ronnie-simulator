@@ -27,7 +27,9 @@ Everything they picked from the 50 ideas is live (2.31.537 and 2.31.538) but the
 ## Known faults, live
 - 5-a-side's scene is still held in memory after going on to another map (`SK=pub node run.mjs fivessoak`; still on 2.31.539).
 - ROCKET LEAGUE's menu page: a notice can cover its top for a moment. Run the Pub on a small phone: TO DO growing can touch the opening words for a moment.
-- Opening the locker for the first time can stand still for 0.7 to 2 s on a slow chip (GitHub; 0.15 s here), before anything of the garage's: 1.9 and 3.5 s on 2.31.539, so not from the new menus. `PART=lobby node run.mjs garage3d` fails there on it (the first stop it lists, within half a second).
+- Opening the locker for the first time can stand still on a slow chip, now and then for seconds (GitHub, five runs each: 0.1 to 5.3 s on 2.31.540, 0.2 to 4.8 s on 2.31.541; 0.13 s here), before anything of the garage's. `PART=lobby node run.mjs garage3d` fails there on it (the first stop it lists).
+- The pub has 115 to 125 bits of food 4 s into a game after others have been played, not about 150 (`session`; the same numbers on 2.31.540 and 2.31.541).
+- The lobby's crowd of 10 or 20: a speech bubble far from whoever said it, or one missing (`NL=crowd node run.mjs newlobby` on GitHub; both versions). `lobbyroute` times out there on both.
 - The first explosion in SEARCH & DESTROY builds a shader; about 80 MB is held there after a free roam (fix begun, `claude/snd-held`).
 - iPhones closing the page on "loading: squad" now and then (4 reports).
 - Date Night, Boss Fight and Prop Hunt still wait for everybody on 4G.
