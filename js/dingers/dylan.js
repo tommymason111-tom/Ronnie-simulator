@@ -300,7 +300,7 @@ const MOVES = {
     reachBack(em, b, 'R', t, D); b.x *= 1 - out; crouch(b, 0.05 * out); b.pn -= 0.05 * out; b.cn -= 0.06 * out; b.ct += -0.2 * s * out; b.x += 0.06 * s * out; b.pt += -0.03 * s; b.hy = lerp(b.hy, 0.6 * s, out); b.hn = lerp(b.hn, 0.02, out); b.ht += -0.1 * s * out; b.hn += 0.12 * nod;
     set(em, b); const H = hang(em); bench(em, H, 'R', t, D); const h = grab(em, H, 'R', g, 'dd_rimR', 'dd_rimR'), C = at(em, 0.02 * s, 1.16, 0.36, v3()), Q = new THREE.Quaternion().setFromAxisAngle(X, 0.42).multiply(_q.setFromAxisAngle(Z, s)), rim = (sx) => v3(sx * 0.165, 0, 0).multiplyScalar(em.kH).applyQuaternion(Q).add(C);
     carry(em, H, 'R', out, h, { p: [-0.165, 0, 0], to: I.settle(em, g, [-0.165, 0, 0], rim(-1), out, 'rr'), q: Q, pole: [-0.95, -0.7, -0.1] });
-    go(em, H, 'L', span(t, 0.5, 0.95, D - 1.0, D - 0.5), at(em, 0.33, 1.13, 0.27, v3()), PALM, [-0.2, 0.2, 0.95], [0.9, 0.1, 0.1], [0.9, -0.8, -0.1], { thumb: -0.15, index: 0.05, middle: 0.06, ring: 0.06, pinky: 0.06 }); const h2 = g2.visible ? grab(em, H, 'L', g2, 'dd_rimL', 'dd_rimL') : (K.letGo(em, 'L'), em.seats.wheel2); carry(em, H, 'L', two, h2, { p: [0.165, 0, 0], to: rim(1), q: Q, pole: [0.95, -0.7, -0.1] });
+    go(em, H, 'L', span(t, 0.5, 0.95, D - 1.0, D - 0.5), at(em, 0.36, 1.12, 0.29, v3()), PALM, [-0.2, 0.2, 0.95], [0.9, 0.1, 0.1], [0.9, -0.8, -0.1], { thumb: -0.3, index: 0.05, middle: 0.06, ring: 0.06, pinky: 0.06 }); const h2 = g2.visible ? grab(em, H, 'L', g2, 'dd_rimL', 'dd_rimL') : (K.letGo(em, 'L'), em.seats.wheel2); carry(em, H, 'L', two, h2, { p: [0.165, 0, 0], to: rim(1), q: Q, pole: [0.95, -0.7, -0.1] });
     noise(em, t, D - 0.42, 'd', 'dd_spanner', 0.3);
     face(em, { smile: 0.45 * out + 0.4 * nod, brow: 0.35 * abs(s) - 0.12 * out, jaw: 0.25 * span(t, 2.3, 2.6, 3.0, 3.4), shut: 0.12 * out }); return H;
   }],
@@ -406,14 +406,6 @@ class Ease {
     this.first = false;
   }
 }
-// HIS ELBOWS THE RIGHT WAY ROUND: an arm put where it points (rag.aim) isn't rolled any way in particular. (This only softens the corner at the point of a tightly bent elbow, it doesn't cure it: the corner's
-// there in the game's own idles on his body too, and what makes it isn't known.) Each half's rolled
-// till it bends the way an elbow does (a straight arm: left alone). His hands don't move: they're turned the way they're told whatever his forearm does
-const _M = new THREE.Matrix4(), _M2 = new THREE.Matrix4(), _dv = [v3(), v3()], _hg = v3();
-function elbows(r) {
-  for (const [S] of SIDES) { const P = ['uArm' + S, 'lArm' + S]; P.forEach((n, i) => _dv[i].copy(r.parts[n].def.dir).applyQuaternion(r.pose[n]).normalize()); const k = ramp(_dv[0].angleTo(_dv[1]), 0.15, 0.6); if (!(k > 0)) continue; _hg.crossVectors(_dv[0], _dv[1]).normalize();
-    P.forEach((n, i) => { const d = r.parts[n].def.dir; _u.copy(d).normalize(); _w.crossVectors(_u, Z).normalize(); _M.makeBasis(_u, _w, _x.crossVectors(_u, _w)).transpose(); _u.copy(_dv[i]); _M2.makeBasis(_u, _hg, _x.crossVectors(_u, _hg)).multiply(_M); r.pose[n].slerp(_q2.setFromRotationMatrix(_M2), k); }); }
-}
 // his feet, last: his ankles where they are when he's stood, moved as B says, his knees over his toes, his soles flat
 // (one leg: his ankle put exactly on `to`, his knee towards pole. The ankle isn't on the shin's own line, so it's the line from his knee to it that's worked with)
 const _k = v3(), _d = v3(), _p = v3(), _h = v3();
@@ -472,7 +464,7 @@ export async function make({ r, turn, gone = () => false }) {
     em.t = t; em.dur = act ? MOVES[act][0] : 0; em.post = null; em.F = {}; em.used.clear(); em.fresh = true; em.shutUp = 0; headAt(em, em.eyes); const b = stand(em, dt), M = act && MOVES[act]; let H;
     if (M) H = M[1](em, t, b, M[0]); else { set(em, b); H = hang(em); talking(em, H, dt); face(em, {}); }
     for (const [n, g] of T) if (!em.used.has(n) && !slung.has(n)) g.visible = false; for (const S of ['L', 'R']) { const h = rag.holds && rag.holds['lArm' + S]; if (h && !h.out && !h.obj.visible) K.letGo(em, S); }
-    { const v = V.k * (1 - em.shutUp), F = em.F; F.jaw = max(F.jaw || 0, 0.85 * V.j * v); F.brow = (F.brow || 0) + (0.12 * V.slow + 0.9 * V.n) * V.k; F.smile = max(F.smile || 0, 0.1); } ease.go(em, H, dt, cut); cut = false; elbows(rag); feet(em); em.out = H; rag.handsPre = pre;
+    { const v = V.k * (1 - em.shutUp), F = em.F; F.jaw = max(F.jaw || 0, 0.85 * V.j * v); F.brow = (F.brow || 0) + (0.12 * V.slow + 0.9 * V.n) * V.k; F.smile = max(F.smile || 0, 0.1); } ease.go(em, H, dt, cut); cut = false; feet(em); em.out = H; rag.handsPre = pre;
     const k = rag.rig && rag.rig.skin && rag.rig.skin.face; if (k && em.st.blink) { em.st.blink = 0; if (k.bt < 0) k.nextBlink = 0; }
     rag.emoteFace = em.F; rag.animate(dt); rag.sync(); if (em.post) for (const f of em.post) f(); sling(dt); swing(dt); c.fx.position.set(em.b.x * 0.5, 0, em.b.z * 0.5);
   }

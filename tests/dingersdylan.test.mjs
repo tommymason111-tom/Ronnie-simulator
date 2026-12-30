@@ -4,13 +4,16 @@
 //   acts    every act from standing to standing: no NaN, a foot that's down stays where it is (1.5 cm, his real size) and nothing's under the floor, no jump, both ends stood the same, his hands on
 //           what he's holding and nobody's fingers through it (3 mm, js/grips.js's own way of measuring; the rag's cloth), talking all the while (LOUD=0: not)
 //   cuts    every act cut into every other (650 of them, each at a different moment, talking for half of it): nothing jumps, nothing's left in the air or in his hand
+//   arms    both his elbows bent to 100 degrees, the skin from the middle of the upper arm to the wrist: no triangle of it pulled out into a long flat plate, no hard edge between two that lay flat,
+//           none stretched past what it's made to (tools/rig/armfill.mjs: his thinned forearms had triangles 84mm long and 4 bones where a full arm has 24, and stood up in spikes). RIG=<file.glb>: another model of him
 //   lobby   on the lobby's own renderer (js/lobby3d.js), where the workshop's drawn: with Dylan up there too it's one set of his pictures between them, and whichever goes first leaves the other his
-// PART= picks (life,acts,cuts,lobby), ACT=a,b only those acts, SEED=, LOUD=0
+// PART= picks (life,acts,cuts,arms,lobby), ACT=a,b only those acts, SEED=, LOUD=0
 import fs from 'node:fs';
 import path from 'node:path';
 import { launch, newPage, checker, sleep, ROOT } from './lib/game.mjs';
 import { surfaceTools } from './grips.test.mjs';
-const PARTS = (process.env.PART || 'life,acts,cuts,lobby').split(','), ACT = process.env.ACT ? process.env.ACT.split(',') : null, SEED = +(process.env.SEED || 7), LOUD = process.env.LOUD !== '0';
+const PARTS = (process.env.PART || 'life,acts,cuts,arms,lobby').split(','), ACT = process.env.ACT ? process.env.ACT.split(',') : null, SEED = +(process.env.SEED || 7), LOUD = process.env.LOUD !== '0';
+const LONG = 45, FOLD = 75, PULL = 4;      // (his arm at 100 degrees: how much longer a triangle's side gets, mm; how much sharper two neighbours meet than at rest, degrees; how many times its own length a side is)
 const SLIDE = 0.015, UNDER = 0.012, JUMP = 0.14, THROUGH = 0.0032;      // (metres, at his real size)
 
 // (in the page: him, a clock, and what's measured)
@@ -36,7 +39,7 @@ const lab = async ([SEED, calm]) => {
 
 export default async function () {
   const C = checker('dingersdylan'), b = await launch(), map = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').match(/<script type="importmap">[\s\S]*?<\/script>/)[0];
-  const open = async (calm = false) => { const p = await newPage(b, { width: 390, height: 844, mobile: true }); p.setDefaultTimeout(85000); await p.route('http://game.local/__lab.html', r => r.fulfill({ contentType: 'text/html', body: `<!doctype html><html><head>${map}</head><body></body></html>` })); await p.goto('http://game.local/__lab.html'); const i = await p.evaluate(lab, [SEED, calm]); if (!i) throw new Error("he didn't come"); return [p, i]; };
+  const open = async (calm = false, before = null) => { const p = await newPage(b, { width: 390, height: 844, mobile: true }); if (before) await before(p); p.setDefaultTimeout(85000); await p.route('http://game.local/__lab.html', r => r.fulfill({ contentType: 'text/html', body: `<!doctype html><html><head>${map}</head><body></body></html>` })); await p.goto('http://game.local/__lab.html'); const i = await p.evaluate(lab, [SEED, calm]); if (!i) throw new Error("he didn't come"); return [p, i]; };
   try {
     if (PARTS.includes('life')) {
       const [p, info] = await open(); const o = await p.evaluate(() => {
@@ -86,6 +89,25 @@ export default async function () {
         let was = '', worst = 0; const o = { n: 0, floor: 9 }; for (const a of way) { L.name = `(cut out of ${was} at ${D.time.toFixed(2)})`; L.talk = Math.random() < 0.5; L.look = Math.random() < 0.5 ? L.YOU : L.CAR; L.jump = 0; if (!D.act(a)) o.no = a; const d = D.MOVES[a][0], n = Math.round(30 * (0.12 + Math.random() * Math.min(1.9, d - 0.3))) + (Math.random() < 0.2 ? 20 : 0); for (let i = 0; i < n; i++) { L.step(); o.floor = Math.min(o.floor, L.last.m.footL.y, L.last.m.footR.y); } if (L.jump > worst) { worst = L.jump; o.at = `${L.jumpAt} ${L.name}`; } o.n++; was = a; }
         while (D.doing()) L.step(); for (let i = 0; i < 60; i++) L.step(); o.left = [...D.things].filter(([, g]) => g.visible).map(x => x[0]); o.worst = worst; o.jumps = L.jumps; o.s = (performance.now() - t0) / 1000; return o; }, ACT);
       C.ok(!o.jumps.length && !o.no, `${o.jumps.length} jumps: ${o.jumps.slice(0, 8).join('; ')}`); C.ok(!o.left.length, `left out: ${o.left}`); C.ok(o.n >= (ACT ? 2 : 650), `${o.n} cuts`); C.ok(!p.errors.length, p.errors.slice(0, 3).join('; ')); console.log(`  cuts: ${o.n} in ${o.s.toFixed(0)} s; the most any of him moved in a frame ${(o.worst * 100).toFixed(1)} cm (${o.at})`); await p.close();
+    }
+    if (PARTS.includes('arms')) {
+      const RIG = process.env.RIG, [p] = await open(false, async (p) => { await p.addInitScript(() => { try { sessionStorage.setItem('rs_rigall', '1'); } catch (e) {} }); if (RIG) { await p.route(/dylan_rig\.glb/, r => r.fulfill({ body: fs.readFileSync(RIG), contentType: 'model/gltf-binary' })); await p.route(/dylan_rig\.(hands|prep)/, r => r.fulfill({ status: 404, body: '' })); } });
+      const o = await p.evaluate(() => { const { D, T, base } = L, rag = D.rag, M = rag.mesh, P = base.attributes.position, X = base.index.array, v = new T.Vector3(), up = new T.Vector3(0, 1, 0), out = {};
+        // (as he was made, arms out, and each forearm turned about its elbow the way an elbow goes)
+        const put = (a) => { for (const q of rag.list) { q.body.position.set(q.def.center.x, q.def.center.y, q.def.center.z); q.body.quaternion.set(0, 0, 0, 1); }
+          for (const [S, sg] of [['L', 1], ['R', -1]]) { const l = rag.parts['lArm' + S], d = rag.handAxes['lArm' + S].wrist.clone().sub(l.def.a).normalize(), now = rag.parts['uArm' + S].def.dir.angleTo(d), q = new T.Quaternion().setFromAxisAngle(up.clone().addScaledVector(d, -d.y).normalize(), a ? -sg * (a - now) : 0), c = l.def.center.clone().sub(l.def.a).applyQuaternion(q).add(l.def.a); l.body.position.set(c.x, c.y, c.z); l.body.quaternion.set(q.x, q.y, q.z, q.w); }
+          rag.yaw = 0; rag.sync(); rag.group.updateWorldMatrix(true, true); };
+        for (const [S, sg] of [['L', 1], ['R', -1]]) { const el = rag.parts['lArm' + S].def.a, sh = rag.parts['uArm' + S].def.a, d = rag.handAxes['lArm' + S].wrist.clone().sub(el), len = d.length(); d.normalize();
+          const on = new Map(), is = (i) => { let k = on.get(i); if (k === undefined) { v.fromBufferAttribute(P, i).sub(el); const t = v.dot(d); on.set(i, k = v.x * sg > -0.5 * Math.abs(el.x - sh.x) && t < len - 0.03 && v.addScaledVector(d, -t).length() < 0.12); } return k; };
+          const tris = []; for (let t = 0; t < X.length; t += 3) if (is(X[t]) && is(X[t + 1]) && is(X[t + 2])) tris.push(t); const name = (i) => [P.getX(i), P.getY(i), P.getZ(i)].map(x => Math.round(x * 1e5)).join(), at = (a) => { put(a); const m = new Map(); for (const t of tris) for (let q = 0; q < 3; q++) { const i = X[t + q]; if (!m.has(i)) { v.fromBufferAttribute(P, i); M.applyBoneTransform(i, v); m.set(i, v.clone()); } } return m; };
+          const A = at(0), B = at(100 * Math.PI / 180), side = new Map(), nrm = (m, t) => new T.Vector3().crossVectors(m.get(X[t + 1]).clone().sub(m.get(X[t])), m.get(X[t + 2]).clone().sub(m.get(X[t]))), o = out[S] = { tris: tris.length, long: 0, pull: 0, fold: 0 };
+          for (const t of tris) for (let q = 0; q < 3; q++) { const a = X[t + q], b = X[t + (q + 1) % 3], l0 = A.get(a).distanceTo(A.get(b)), l1 = B.get(a).distanceTo(B.get(b)); o.long = Math.max(o.long, (l1 - l0) * 1000); if (l0 > 0.003) o.pull = Math.max(o.pull, l1 / l0); const k = [name(a), name(b)].sort().join('|'); (side.get(k) || side.set(k, []).get(k)).push(t); }
+          // (two neighbours, both big enough to see: at least 4 mm across at their narrowest)
+          const wide = (m, t) => { const e = [0, 1, 2].map(q => m.get(X[t + q]).distanceTo(m.get(X[t + (q + 1) % 3]))); return nrm(m, t).length() / Math.max(...e); };
+          for (const e of side.values()) { if (e.length !== 2 || Math.min(...e.map(t => wide(B, t))) < 0.004) continue; const [n0, n1] = e.map(t => nrm(A, t)), [m0, m1] = e.map(t => nrm(B, t)); o.fold = Math.max(o.fold, (m0.angleTo(m1) - n0.angleTo(n1)) * 180 / Math.PI); } }
+        return out; });
+      for (const S of ['L', 'R']) { const a = o[S], w = S === 'L' ? 'left' : 'right'; C.ok(a.tris > 100, `his ${w} arm: ${a.tris} triangles looked at`); C.ok(a.long < LONG, `his ${w} arm at 100 degrees: a triangle's side pulled ${a.long.toFixed(0)} mm longer`); C.ok(a.fold < FOLD, `his ${w} arm at 100 degrees: a hard edge, ${a.fold.toFixed(0)} degrees sharper than at rest`); C.ok(a.pull < PULL, `his ${w} arm at 100 degrees: a triangle's side pulled to ${a.pull.toFixed(1)} times its length`); }
+      C.ok(!p.errors.length, p.errors.slice(0, 3).join('; ')); console.log('  arms at 100 degrees: ' + ['L', 'R'].map(S => `${S} pulled ${o[S].long.toFixed(0)} mm longer at most, hardest edge ${o[S].fold.toFixed(0)}, x${o[S].pull.toFixed(1)}`).join('; ')); await p.close();
     }
     if (PARTS.includes('lobby')) {
       const p = await newPage(b, { width: 390, height: 844, mobile: true }); p.setDefaultTimeout(70000); await p.addInitScript(() => { try { localStorage.setItem('rs_uname', 'big_ron_99'); } catch (e) {} }); await p.goto('http://game.local/index.html'); await sleep(1200); await p.evaluate(() => document.querySelector('.playbtn').click()); await p.waitForFunction(() => LobbyUI.state.pg === 'home');
