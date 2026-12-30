@@ -1,6 +1,7 @@
 // DYLAN'S DINGERS, the sound of it opening (worked out here, no recordings: js/audio.js's way): the shutter's clank, its slats rattling up quicker and quicker and the thump as it's up; the strips catching; the car
 // that's coming in, its engine and its tyres, quiet, and one go on its own horn as it stops (js/salad/sound.js has both). Timed by js/dingers/roomfront.js
 //   ready(horn)   made beforehand, a piece at a time: nothing's worked out as it opens
+//   pop()         Dylan, up out of the bin
 //   play()        all of it, from now. quiet(): cut short (a tap skipped it)
 import { fxOut } from '../audio.js';
 import { STOP, OPEN, LEAD, RISE, IN_AT } from './roomfront.js';
@@ -14,5 +15,7 @@ export function play() {
   const q = fxOut(); quiet(); if (!q || !door || q.ctx.state !== 'running') return; const c = q.ctx, t0 = c.currentTime + 0.01, src = (d, vol, at, loop) => { const b = c.createBuffer(1, d.length, R); b.copyToChannel(d, 0); const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = !!loop; g.gain.value = vol; s.connect(g); g.connect(q.out); s.start(t0 + at); s.onended = () => { try { s.disconnect(); g.disconnect(); } catch (e) {} on = on.filter(x => x !== o); }; const o = { s, g }; on.push(o); return o; };
   src(door, 0.42, 0); if (E) { const e = src(E, 0, IN_AT, true), g = e.g.gain, p = e.s.playbackRate, a = t0 + IN_AT, z = t0 + STOP; g.setValueAtTime(0.0001, a); g.linearRampToValueAtTime(0.20, a + 0.20); g.linearRampToValueAtTime(0.10, z - 0.25); g.linearRampToValueAtTime(0.055, z + 0.1); g.linearRampToValueAtTime(0.0001, t0 + OPEN + 0.5); p.setValueAtTime(1.75, a); p.linearRampToValueAtTime(1.45, z - 0.42); p.linearRampToValueAtTime(0.62, z); p.linearRampToValueAtTime(0.5, t0 + OPEN + 0.5); e.s.stop(t0 + OPEN + 0.55); } if (H) src(H, 0.16, STOP + 0.22);
 }
+// (somebody coming up out of a bin: the lid, and a spring)
+export function pop() { const q = fxOut(); if (!q || q.ctx.state !== 'running') return; const c = q.ctx, n = floor(R * 0.42), d = c.createBuffer(1, n, R), a = d.getChannelData(0), b1 = band(700, 4), b2 = band(210, 3); let p = 0; for (let i = 0; i < n; i++) { const t = i / R; p += (170 + 420 * t + 26 * sin(T * 19 * t)) / R; a[i] = tanh(b1(nz() * exp(-t * 34)) * 1.1 + b2(nz() * exp(-t * 20)) * 1.2 + sin(T * p) * 0.22 * min(1, t * 40) * exp(-t * 7) + sin(T * 82 * t) * (t > 0.36 ? 0.5 * exp(-(t - 0.36) * 60) : 0)) * min(1, (0.42 - t) * 30); } const s = c.createBufferSource(), g = c.createGain(); s.buffer = d; g.gain.value = 0.32; s.connect(g); g.connect(q.out); s.onended = () => { s.disconnect(); g.disconnect(); }; s.start(); }
 export function quiet() { for (const { s, g } of on) try { const c = s.context; g.gain.cancelScheduledValues(c.currentTime); g.gain.setTargetAtTime(0, c.currentTime, 0.03); s.stop(c.currentTime + 0.15); } catch (e) { /* (it's over) */ } on = []; }
 export const letGo = () => { quiet(); door = E = H = null; horn = ''; };
