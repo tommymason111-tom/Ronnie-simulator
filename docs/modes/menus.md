@@ -27,6 +27,7 @@
 **Traps**
 - `js/menu.js` is one closure and a plain script: what other files need is put on `window`. It's loaded before the game.
 - A second WebGL context, or any question asked of the graphics chip, can stop the page for seconds.
+- On a slow page what the room says is heard a second or more late, and a tap can be done before it: never turn a tap away for good on what's been heard so far (`hearOut`, test `playheard`).
 - A plain script added to `index.html` needs its `?v=` line in `tools/stamp.py`.
 - In a test: `sized(p, w, h)` after a new size, `menuIn(p)` for Dylan's menu, never a fixed wait (`tests/README.md`).
 
