@@ -14,7 +14,13 @@
 - People go down differently depending on where they're hit, and how fast (the owner's pick, floppy falls). How long they're down, and your own view as you fall, stay as they were.
 - Outfits: nothing's made until the owner's picked from the list (`docs/wiki/requests-2026-12-28-ideas.md`).
 
+**Dylan in his workshop** (DYLAN'S DINGERS): `js/dingers/dylan.js`, 26 acts and his talking, on the game's own body; a new act is one entry in its `MOVES` and one name in `js/dingers/acts.js`, then `PART=acts,cuts` of `tests/dingersdylan.test.mjs`.
+
 **Traps**
+- A SPIKY ELBOW IS A FOREARM SHORT OF BONES, not a pose. `tools/rig/detail.py` hangs a limb's skin bones on the skin's own points, so a forearm thinned to long triangles got hardly any: Dylan 4 and 7 where a full arm has 24, triangles up to 84 mm where Lewis's are 20, one bone carrying everything from 24 to 76 mm past the elbow. Cured in his file by `tools/rig/armfill.mjs` (bones level along the forearm, long triangles cut where they lie) and `tools/rig/armhands.mjs` (his finished hands carried over point for point: `tools/hands/build.mjs` makes them a few mm different today, and every ready-made hold goes stale). `tests/dingersdylan.test.mjs` `PART=arms`.
+- OPEN: the same fault, measured at 100 degrees but not fixed: CHLOE (9 and 12 forearm bones: a spike as big as Dylan's was), Alfie (11 and 8) and Ronnie's right arm (6): hard corners. `armfill.mjs` has only been tried on Dylan.
+- OPEN: Dylan's sleeves balloon at the shoulder with his arms folded or up: his shoulder's the rig tool's guess and he has no `girdle` (`js/squad.js` `rig.bind`; only Chloe and Joe have). Tried with one, they go; but it moves his arms in every mode, so it wants `tools/rig/shoulder.py`'s measure and all his emotes looked at.
+- `legTo` (`js/emotekit/kitb.js`) can be up to 7 mm out with a nearly straight leg: `leg()` in `js/dingers/dylan.js` is exact.
 - A skin let go of while its model's still arriving turns somebody solid black (`blackbody`).
 - A pose baked beforehand must be baked again if the rig changes, or a hand's off by a finger.
 - A body's speed set in the physics' `preStep` bypasses its joints (elbows came off their hinges): `postStep`, as `js/falls.js` does.

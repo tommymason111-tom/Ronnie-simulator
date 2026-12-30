@@ -124,6 +124,9 @@ function skinBack(gltf) {
     for (const [t, f] of [[gltf.__skin && gltf.__skin.map, k.map], [gltf.__normal, k.normalMap]]) if (t && f && f.image && f.image.data && isBlank(t)) { t.userData.stand = 0; putBack(t, { data: f.image.data, width: f.image.width, height: f.image.height }); }
   })().finally(() => { gltf.__back = null; }));
 }
+// (whose skins are on which renderer besides the game's: { ours: who -> their pictures there, held: the ones somebody else on it is using too, used(): everything the lobby's people have on }.
+// The lobby's people, js/lobby3d.js, and Dylan in his workshop, js/dingers/dylan.js, who's drawn by the lobby's: one set of pictures between them)
+export const SKINS_ON = new WeakMap();
 // (the lobby's 3D people, js/lobby3d.js, are drawn by a renderer of their own, and a skin's spare copy goes the moment one renderer has it
 // (skinOf, phoneNormal below; memory.js). After a game there's none left for the lobby: the model's pictures read again, for whoever asks to keep)
 export async function skinsAgain(url, off = () => false) {      // (off: true once nobody wants them any more, a game loading: never unpacked on top of its own)

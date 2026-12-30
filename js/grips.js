@@ -1191,10 +1191,11 @@ function aheadOf(who, side, key, s, D) { const F = AHEAD.get(key), e = F && F[wh
 // EVERYTHING ELSE THE SQUAD HOLDS, THE SAME WAY (2.31.487): what each of them carries about a level and what's in their hands in their emotes and
 // idles, in one file (assets/squad/all_holds.prep, tools/hands/allholds.mjs). Fitted as they were wanted, they were over a second of a pub's first
 // frame and a stop for each new person's emote in the lobby. Checked just as the bomb's are: another shape, hand or spec, and it's fitted on the spot
-let ALLH = null, allP = null; const LOOKS = new WeakMap();
-export function holdsFile() { return allP || (allP = (async () => { try { if (OFF || typeof DecompressionStream === 'undefined' || sessionStorage.getItem('rs_holdfile') === '0') return;
-  const res = await fetch('./assets/squad/all_holds.prep' + VER); if (!res.ok) { allP = null; return; } ALLH = readPrep(new Uint8Array(await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())); } catch (e) { allP = null; } })()); }
-function fromAll(key, h, D) { const e = ALLH && ALLH.at[key]; if (!e || ALLH.spec[e.type] !== JSON.stringify(h.spec) || !near(e.hand, handLooks(D), 2.5e-4)) return null;
+// (name: another such file, for somewhere that isn't in every game: 'dingers', Dylan's things in his workshop, tools/dingers/holds.mjs)
+const ALLH = [], allP = new Map(), LOOKS = new WeakMap();
+export function holdsFile(name = 'all') { let P = allP.get(name); if (!P) allP.set(name, P = (async () => { try { if (OFF || typeof DecompressionStream === 'undefined' || sessionStorage.getItem('rs_holdfile') === '0') return;
+  const res = await fetch('./assets/squad/' + name + '_holds.prep' + VER); if (!res.ok) { allP.delete(name); return; } ALLH.push(readPrep(new Uint8Array(await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()))); } catch (e) { allP.delete(name); } })()); return P; }
+function fromAll(key, h, D) { const F = ALLH.find(f => f && f.at[key]), e = F && F.at[key]; if (!e || F.spec[e.type] !== JSON.stringify(h.spec) || !near(e.hand, handLooks(D), 2.5e-4)) return null;
   let l = LOOKS.get(h.obj); if (!l) LOOKS.set(h.obj, l = thingLooks(h.obj)); if (!near(e.looks, l, 1e-3)) return null; gripStats.ready++; return { ...e.b, T: new THREE.Matrix4().fromArray(e.b.T), ms: 0 }; }
 // the old bodies' hold (no finger bones: one curl for the fingers): the thing against the palm, the palm turned to it,
 // and, round something (a glass, a ball, a handle), the fingers curled as far as wraps them round it: a finger's
