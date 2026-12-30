@@ -300,7 +300,7 @@ const MOVES = {
     reachBack(em, b, 'R', t, D); b.x *= 1 - out; crouch(b, 0.05 * out); b.pn -= 0.05 * out; b.cn -= 0.06 * out; b.ct += -0.2 * s * out; b.x += 0.06 * s * out; b.pt += -0.03 * s; b.hy = lerp(b.hy, 0.6 * s, out); b.hn = lerp(b.hn, 0.02, out); b.ht += -0.1 * s * out; b.hn += 0.12 * nod;
     set(em, b); const H = hang(em); bench(em, H, 'R', t, D); const h = grab(em, H, 'R', g, 'dd_rimR', 'dd_rimR'), C = at(em, 0.02 * s, 1.16, 0.36, v3()), Q = new THREE.Quaternion().setFromAxisAngle(X, 0.42).multiply(_q.setFromAxisAngle(Z, s)), rim = (sx) => v3(sx * 0.165, 0, 0).multiplyScalar(em.kH).applyQuaternion(Q).add(C);
     carry(em, H, 'R', out, h, { p: [-0.165, 0, 0], to: I.settle(em, g, [-0.165, 0, 0], rim(-1), out, 'rr'), q: Q, pole: [-0.95, -0.7, -0.1] });
-    go(em, H, 'L', span(t, 0.5, 0.95, D - 1.0, D - 0.5), at(em, 0.3, 1.1, 0.3, v3()), PALM, [-0.2, 0.2, 0.95], [0.9, 0.1, 0.1], [0.9, -0.8, -0.1], CUP); const h2 = g2.visible ? grab(em, H, 'L', g2, 'dd_rimL', 'dd_rimL') : (K.letGo(em, 'L'), em.seats.wheel2); carry(em, H, 'L', two, h2, { p: [0.165, 0, 0], to: rim(1), q: Q, pole: [0.95, -0.7, -0.1] });
+    go(em, H, 'L', span(t, 0.5, 0.95, D - 1.0, D - 0.5), at(em, 0.33, 1.13, 0.27, v3()), PALM, [-0.2, 0.2, 0.95], [0.9, 0.1, 0.1], [0.9, -0.8, -0.1], { thumb: -0.15, index: 0.05, middle: 0.06, ring: 0.06, pinky: 0.06 }); const h2 = g2.visible ? grab(em, H, 'L', g2, 'dd_rimL', 'dd_rimL') : (K.letGo(em, 'L'), em.seats.wheel2); carry(em, H, 'L', two, h2, { p: [0.165, 0, 0], to: rim(1), q: Q, pole: [0.95, -0.7, -0.1] });
     noise(em, t, D - 0.42, 'd', 'dd_spanner', 0.3);
     face(em, { smile: 0.45 * out + 0.4 * nod, brow: 0.35 * abs(s) - 0.12 * out, jaw: 0.25 * span(t, 2.3, 2.6, 3.0, 3.4), shut: 0.12 * out }); return H;
   }],
@@ -360,9 +360,9 @@ const MOVES = {
   }],
   // no you don't: arms folded, a finger wagged out of them
   locked: [3.1, (em, t, b, D) => {
-    const f = span(t, 0.05, 0.6, D - 0.75, D - 0.35), wag = span(t, 0.75, 1.02, 1.95, 2.3), s = sin((t - 0.95) * 11.5) * span(t, 0.95, 1.08, 1.8, 1.98); gaze(em, b, em.eye, f, 0.12);
+    const f = span(t, 0.12, 0.7, D - 0.75, D - 0.35), wag = span(t, 0.78, 1.08, 1.95, 2.3), s = sin((t - 0.95) * 11.5) * span(t, 0.95, 1.08, 1.8, 1.98); gaze(em, b, em.eye, f, 0.12);
     lean(b, -1, f); b.cn += -0.045 * f; b.hn += -0.05 * f + 0.03 * wag; b.hy += -0.085 * s; b.ht += 0.05 * f; b.z -= 0.01 * f;
-    set(em, b); const H = hang(em); I.both(em, H, span(t, D - 0.62, D - 0.5, D - 0.38, D), [0.3, 1.06, 0.26], PALM, [0.1, -0.5, 0.8], [0.9, 0.1, 0.3], [0.9, -0.7, -0.4], LOOSE); folded(em, H, f);
+    set(em, b); const H = hang(em); I.both(em, H, max(span(t, 0, 0.3, 0.45, 0.6), span(t, D - 0.62, D - 0.5, D - 0.38, D)), [0.3, 1.06, 0.26], PALM, [0.1, -0.5, 0.8], [0.9, 0.1, 0.3], [0.9, -0.7, -0.4], LOOSE); folded(em, H, f);
     go(em, H, 'R', wag, at(em, -0.2 + 0.028 * s, 1.36, 0.3, v3()), PALM, [0.05 + 0.26 * s, 1, 0.18], [0.2, 0.18, -1], [-0.6, -1, 0.05], POINT);
     face(em, { brow: 0.45 * wag - 0.15 * f, smile: 0.35 * f, sad: 0.15 * wag, shut: 0.2 * f + 0.3 * wag, jaw: 0.08 * abs(s) }); return H;
   }],
