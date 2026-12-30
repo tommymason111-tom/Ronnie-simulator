@@ -50,9 +50,7 @@ export const MB = (n) => Math.round((n || 0) / 1e6), MiB = (n) => Math.round((n 
 const PROC = BROWSER === 'chromium' && process.platform === 'linux';
 const procMem = (pid) => { try { const s = fs.readFileSync(`/proc/${pid}/status`, 'utf8'), g = (k) => +((s.match(new RegExp(k + ':\\s+(\\d+)')) || [])[1] || 0) * 1024; return { rss: g('VmRSS'), hwm: g('VmHWM'), anon: g('RssAnon') }; } catch (e) { return { rss: 0, hwm: 0, anon: 0 }; } };
 // the browser for a sweep: its garbage collected as on a phone (see above)
-// (one --js-flags for all of them: Chrome only takes the last it's given, so lobbyroute's --expose-gc was never on, and nothing it counted had been tidied first)
-const JSF = '--js-flags=', flags = (L) => { const own = L.filter(a => a.startsWith(JSF)).map(a => a.slice(JSF.length)); return [...L.filter(a => !a.startsWith(JSF)), JSF + [...own, '--optimize-for-size'].join(' ')]; };
-export const launch = (o = {}) => launch0({ ...o, args: BROWSER === 'chromium' ? flags(o.args || []) : o.args || [] });
+export const launch = (o = {}) => launch0({ ...o, args: [...(o.args || []), ...(BROWSER === 'chromium' ? ['--js-flags=--optimize-for-size'] : [])] });
 
 // a phone page, as an iPhone, with the meters in (each sweep cell gets a browser of its own: one page, one renderer)
 export async function phonePage(b, o = {}) {
