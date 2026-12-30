@@ -1,10 +1,10 @@
 // DYLAN'S DINGERS FROM THE STREET (the owner, 2026-12-30: it "opens up"; "The cars should also each drive in like gta"): a brick front at dusk, his name in neon over a painted roller shutter, a wet pavement
 // with the neon in it. And how the whole of it goes: one shot, OPEN seconds of it, every figure of it worked out here from the time (js/garage3d.js draws it, one of these a frame)
 //   FRONT           its shapes, in pieces (js/garageroom.js), everything in the street: k.out
-//   scene(t)        { rise, lit: [3], in: 0 to 1 how far the camera's come in, car: { x, z, a, v, brake } or null: not here yet, turn: 0 to 1 how far the turntable's swung it round, wave: 0 to 1 }
+//   scene(t)        { rise, shake, lit: [3], in: 0 to 1 how far the camera's come in, car: { x, z, a, v, brake } or null: not here yet, turn: 0 to 1 how far the turntable's swung it round }
 //   flick(t)        [blue, claret]: the neon's never quite still, and the claret line has a bad connection
-//   shot(W, H, f)   where the camera stands for the closed front in a box this size: { z, y, f } (f: what a metre a metre off is in dots). The picture of it (assets/dingers/front.webp, tools/dingers/front.mjs) was
-//                   taken from there, straight on, so it's the same at every size: PIC says how much of the front's in it
+//   shot(W, H)      the closed front in a box this size, seen from EYE2, straight on: what a metre a metre off is in dots. The picture of it (assets/dingers/front.webp, tools/dingers/front.mjs) was taken from
+//                   there too, so it's the same at every size: PIC says how much of the front's in it
 import * as THREE from 'three';
 import { K, ZF, DOOR, sign } from './roomparts.js';
 const { sin, cos, PI, abs, max, min, exp, hypot, atan2, floor } = Math;
@@ -23,22 +23,23 @@ export const FRONT = [
     const s = (c, gl, mt) => k.how(c, gl, mt, 0.1, K.SHUT); s(0x3a3f49, 0.6, 0.6).at(0, 0.028, z + 0.012).box(DW * 2 - 0.02, 0.056, 0.045, 0.006); s(RUB, 0.3, 0).at(0, 0.004, z + 0.012).box(DW * 2 - 0.02, 0.014, 0.036, 0.004); s(BRASS, 0.85, 0.9).at().pipe([[-0.11, 0.060, z + 0.034], [-0.10, 0.085, z + 0.060], [0.10, 0.085, z + 0.060], [0.11, 0.060, z + 0.034]], 0.009, 7, 14); s(BRASS, 0.85, 0.9).at(0.34, 0.062, z + 0.045).box(0.055, 0.050, 0.022, 0.006); s(0xd8dde3, 0.9, 1).at(0.34, 0.090, z + 0.045).geo(new THREE.TorusGeometry(0.018, 0.0045, 6, 12, PI));
     k.how(0x4a505b, 0.6, 0.6); for (const e of [-1, 1]) k.at(e * (DW - 0.022), DH / 2, z + 0.030).box(0.050, DH, 0.045, 0.005); },
   // the pavement, the kerb and the ramp in; the sky over the roof
-  (k) => { k.S = [[-DW - 2, ZF + 0.02, 1.95, 0.14, 1, 0.45], [DW + 2, ZF + 0.02, 1.95, 0.14, 1, 0.45]]; k.how(0xffffff, 0.5, 0, 0, K.SLAB).grid(-5.2, 5.2, -9.4, -ZF, 14, 14, (x, v) => [x, -0.004, -v], [0, 1, 0]); k.S = []; k.how(0xffffff, 0, 0, 0, K.SKY).at(0, 5.2, 2.2).geo(new THREE.PlaneGeometry(22, 6.4)); k.out = 0; },
+  (k) => { k.S = [[-DW - 2, ZF + 0.02, 1.95, 0.14, 1, 0.45], [DW + 2, ZF + 0.02, 1.95, 0.14, 1, 0.45]]; k.how(0xffffff, 0.5, 0, 0, K.SLAB).grid(-5.2, 5.2, -9.4, -ZF, 14, 14, (x, v) => [x, -0.004, -v], [0, 1, 0]); k.S = []; k.how(0xffffff, 0, 0, 0, K.SKY).at(0, 6.5, 2.2).geo(new THREE.PlaneGeometry(22, 6.4)); k.how(0x17131a, 0.15).at(0, 3.0, ZF - 0.01).geo(new THREE.PlaneGeometry(6.4, 1.3)); k.out = 0; },      // (and the roof space, seen for a moment on the way in under the sign)
 ];
 
 // ---------------------------------------------------------------- how it goes
-export const OPEN = 2.8, STOP = 1.72;      // (all of it; and when the car's stopped, Dylan's palm up)
+// OPEN: all of it, seconds. LEAD: the front stood there first, long enough to read. RISE: the shutter's up. IN_AT: the car sets off, from behind you. STOP: it's stopped, and Dylan's palm's up for it
+export const OPEN = 2.8, LEAD = 0.12, RISE = 0.80, IN_AT = 0.72, STOP = 1.92;
 const soft = (t, a, b) => { const k = max(0, min(1, (t - a) / (b - a))); return k * k * (3 - 2 * k); }, softer = (t, a, b) => { const k = max(0, min(1, (t - a) / (b - a))); return k * k * k * (k * (k * 6 - 15) + 10); };
 // up with a jerk, a heave, quicker and quicker, and a bump as it meets the top
-export const rise = (t) => { if (t < 0.10) return 0.035 * sin(t / 0.10 * PI / 2); const k = min(1, (t - 0.10) / 0.68), y = 0.035 + (DH + 0.09 - 0.035) * k * k * (1.9 - 0.9 * k); return t < 0.78 ? y : DH + 0.09 - 0.030 * exp(-(t - 0.78) * 14) * abs(sin((t - 0.78) * 26)); };
+export const rise = (at) => { const t = at - LEAD; if (t <= 0) return 0; if (t < 0.10) return 0.035 * sin(t / 0.10 * PI / 2); const k = min(1, (t - 0.10) / (RISE - 0.10)), y = 0.035 + (DH + 0.09 - 0.035) * k * k * (1.9 - 0.9 * k); return t < RISE ? y : DH + 0.09 - 0.030 * exp(-(t - RISE) * 14) * abs(sin((t - RISE) * 26)); };
 // each strip has a go or two before it catches
 const ON = [[0.44, 0.50, 0.58, 0.61, 0.70], [0.36, 0.41, 0.53], [0.52, 0.55, 0.66, 0.72, 0.80]], catches = (n, t) => { let k = 0; for (const q of ON[n]) if (t >= q) k ^= 1; const last = ON[n][ON[n].length - 1]; return t >= last ? 1 - 0.25 * exp(-(t - last) * 9) : k ? 0.65 : 0.03; };
-// its way in: from behind you, past your left shoulder, in at the door and dead straight on to the plate. IN: how far that is, HOW it goes: flat out, then hard on the brakes
-const Z0 = 9.2, X0 = -0.98, FROM = 0.62, DIST = Z0, way = (s) => { const z = Z0 - s, k = max(0, min(1, (z - 2.3) / 5.2)); return [X0 * k * k * (3 - 2 * k), z]; }, BR = 0.46, V0 = DIST / (STOP - FROM - BR / 2);
-export function drive(t) { if (t < FROM) return null; const u = min(t, STOP) - FROM, b = STOP - FROM - BR, s = u < b ? V0 * u : V0 * b + V0 * (u - b) - V0 / BR * (u - b) ** 2 / 2, v = t >= STOP ? 0 : u < b ? V0 : V0 * (1 - (u - b) / BR), [x, z] = way(s), [x2, z2] = way(s + 0.02); return { x, z, a: v || s < DIST - 0.02 ? atan2(x2 - x, z2 - z) : PI, v, brake: u >= b && t < STOP ? 1 : 0, since: t - STOP }; }
-export const scene = (t) => ({ rise: rise(t), lit: [catches(0, t), catches(1, t), catches(2, t)], in: softer(t, 0.92, 2.62), car: drive(t), turn: softer(t, STOP + 0.08, OPEN - 0.04) });
-export const flick = (t) => { const c = t % 5.3, s = c < 0.05 ? 0.35 : c < 0.11 ? 1 : c < 0.17 ? 0.12 : c < 0.22 ? 0.9 : c < 0.30 ? 0.25 : c > 2.9 && c < 2.95 ? 0.5 : 1; return [t % 7.9 > 7.84 ? 0.6 : 1, s]; };
+// the car's way in: from behind you, past your left shoulder, in at the door and dead straight on to the plate: flat out, then hard on the brakes
+const Z0 = 9.0, X0 = -0.98, BR = 0.46, V0 = Z0 / (STOP - IN_AT - BR / 2), way = (s) => { const z = Z0 - s, k = max(0, min(1, (z - 2.3) / 5.0)); return [X0 * k * k * (3 - 2 * k), z]; };
+export function drive(t) { if (t < IN_AT) return null; const u = min(t, STOP) - IN_AT, b = STOP - IN_AT - BR, s = u < b ? V0 * u : V0 * b + V0 * (u - b) - V0 / BR * (u - b) ** 2 / 2, v = t >= STOP ? 0 : u < b ? V0 : V0 * (1 - (u - b) / BR), [x, z] = way(s), [x2, z2] = way(s + 0.03); return { x, z, a: s < Z0 - 0.05 ? atan2(x2 - x, z2 - z) : PI, v, brake: u >= b && t < STOP }; }
+export const scene = (t) => ({ rise: rise(t), shake: t > LEAD && t < LEAD + RISE ? 1 : 0, lit: [catches(0, t - LEAD), catches(1, t - LEAD), catches(2, t - LEAD)], in: softer(t, 1.0, 2.66), car: drive(t), turn: softer(t, STOP + 0.04, OPEN - 0.02) });
+export const flick = (t) => { const c = t % 5.3, s = c < 1.1 ? 1 : c < 1.15 ? 0.35 : c < 1.21 ? 1 : c < 1.27 ? 0.12 : c < 1.32 ? 0.9 : c < 1.40 ? 0.25 : c > 3.6 && c < 3.65 ? 0.5 : 1; return [t % 7.9 > 7.84 ? 0.6 : 1, s]; };
 
-// the camera for the closed front: straight on, this far off, this high up. PIC: how much of the front's in its picture, metres (across, and from the ground up)
-export const EYE2 = [0, 1.36, FACE + 3.5]; export const PIC = { w: 6.6, y0: -0.93, y1: 3.75 };
-export const shot = (W, H) => ({ f: min(W / 2.94, H / 3.10) * 3.5, down: 0 });
+// the camera for the closed front: straight on, this far off, this high up; and how much of the front's in its picture, metres
+export const EYE2 = [0, 1.36, FACE + 3.5], PIC = { w: 6.6, y0: -0.93, y1: 3.75 };
+export const shot = (W, H) => min(W / 2.94, H / 3.10) * 3.5;
