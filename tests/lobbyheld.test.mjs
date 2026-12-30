@@ -8,6 +8,8 @@ export default async function () {
   const C = checker('lobbyheld'), b = await launch();
   const one = async (what, wait) => { const everyone = /everyone/.test(what); const p = await newPage(b, { width: 390, height: 844, mobile: true });
     await p.route('**/js/letgo.js*', r => r.fulfill({ contentType: 'application/javascript', body: fs.readFileSync(ROOT + '/js/letgo.js', 'utf8').replace(/^(export async function sweepNow\(.*\{)$/m, '$1 window.__atSweep = 1; await new Promise(() => {});') }));
+    // (the pub isn't put up while they're in the lobby (js/main.js upAhead, 2026-12-28): when it was there in time, PLAY walked straight in, with no sweep to stop at and the game's own 3D counted as the lobby's)
+    await p.addInitScript(() => { window.__keepPlace = false; });
     // (every 3D canvas made before the loading screen's up is the lobby's: whether it's still there is asked of the canvas's own 3D, so it's a test with nobody built yet too)
     await p.addInitScript(() => { window.__cx = []; const P = HTMLCanvasElement.prototype, g = P.getContext; P.getContext = function (k) { const c = g.apply(this, arguments); if (c && /webgl/.test(k) && !this.__seen) { this.__seen = 1; if (!document.querySelector('#loadscreen.on')) window.__cx.push(new WeakRef(c)); } return c; }; });
     await p.goto('http://game.local/index.html'); await sleep(wait);
