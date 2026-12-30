@@ -706,9 +706,10 @@ const SAT_ACTS = new Set(['phone', 'drink', 'chat', 'watch', 'waiter']);
 // A squad member
 // ---------------------------------------------------------------------------
 export class SquadMember extends Character {
-  constructor(scene, room, physics, id, spawn, game) {
+  // (own: this body's alone, over its bind (rig.bind): Dylan's girdle in his workshop, js/dingers/dylan.js)
+  constructor(scene, room, physics, id, spawn, game, own = null) {
     const def = SQUAD[id];
-    const mf = def.model ? modelFor(def) : null;
+    const mf = def.model ? modelFor(def) : null; if (mf && own && def.rig && mf.url !== def.model) mf.body = { ...mf.body, bind: { ...mf.body.bind, ...own, alone: true } };
     super(scene, room, physics, { id, name: def.name, color: def.color, body: mf ? mf.body : def.body, banks: def.banks, spawn, voicePitch: def.voicePitch, koMul: def.koMul || 1, chatterEvery: 20 + Math.random() * 10, enterDelay: Math.random() * 1.5 });
     this.def = def;
     this.game = game;

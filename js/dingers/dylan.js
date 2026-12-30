@@ -35,6 +35,9 @@ const { ramp, span, go, grab, carry, at, v3, wide, PALM, LOOSE, OPEN, POINT, CUP
 const { sin, cos, abs, max, min, exp, PI } = Math, clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp, rnd = (a, b) => a + Math.random() * (b - a);
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1), SIDES = [['L', 1], ['R', -1]];
 const ROOM = { bounds: { x0: -50, x1: 50, y0: 0, y1: 6, z0: -50, z1: 50 }, blockers: [], tables: [], seats: [], spawns: [[0, 0, 0]], tommySpots: [new THREE.Vector2(0, 0)] };
+// HIS SHOULDERS COME DOWN WITH HIS ARMS (js/ragdoll.js THE SHOULDER GIRDLE): as he was scanned, arms out, they're up, and his sleeves blew up like balloons with his arms down or folded. This body's
+// only: everywhere else he's as he was
+const SHOULDERS = { girdle: 18 };
 const BENCH = { y: 0.55 * 1.68, z: -0.27 };      // (its top, and how far back a hand goes to it, for somebody 1.68 tall)
 
 // ================================================================ STOOD THERE
@@ -328,7 +331,7 @@ const MOVES = {
     const on = span(t, 0.05, 0.65, D - 0.7, D - 0.1), idea = span(t, 3.45, 3.72, D - 0.75, D - 0.1), c = em.isCar ? em.eye : CAR, u = ramp(t, 0.7, 1.7) - ramp(t, 2.0, 3.2) * 1.0, th = t < 4 ? on * (1 - idea) : 0; _w.copy(c).add(_u.set(lerp(-0.75, 0.8, u), 0.05 * sin(t * 2), 0)); gaze(em, b, _w, th, 0.3); gaze(em, b, YOU, idea, 0.1);
     lean(b, lerp(-1, 1, u), on * 0.8); b.ht += (0.12 - 0.2 * u) * th; b.cn += 0.04 * th - 0.03 * idea; em.shutUp = 0.65 * th; b.hn += -0.05 * idea + 0.08 * pulse(t, 3.95, 0.13);
     set(em, b); const H = hang(em), chin = mouth(em, -0.05, 0.006, v3()); go(em, H, 'R', t < 4 ? on : 0, chin, [0, -0.026, -0.108], [0.42, 0.72, -0.42], [-0.35, 0.1, 0.95], [-0.42, -1, 0.35], { thumb: 0.12, index: 0.3 + 0.12 * pulse(t, 1.3, 0.12) + 0.12 * pulse(t, 2.5, 0.12), middle: 0.52, ring: 0.58, pinky: 0.62 });
-    const el = K.endAt(em, 'lArmR', 'a', 0, v3()).add(_u.set(0.02, -0.075, 0.015).multiplyScalar(em.kH)); go(em, H, 'R', idea, at(em, -0.24, 1.42, 0.34, v3()), PALM, [0.0, 1, 0.12], [-0.45, 0.15, -0.88], [-0.55, -1, 0.1], POINT);
+    const el = K.endAt(em, 'lArmR', 'a', 0, v3()).add(_u.set(0.02, -0.067, 0.015).multiplyScalar(em.kH)); go(em, H, 'R', idea, at(em, -0.24, 1.42, 0.34, v3()), PALM, [0.0, 1, 0.12], [-0.45, 0.15, -0.88], [-0.55, -1, 0.1], POINT);
     go(em, H, 'L', span(t, 0.2, 0.75, D - 0.85, D - 0.2), el, PALM, [-0.95, -0.02, 0.3], [0.1, -1, 0.15], [0.9, -0.8, -0.1], OPEN);
     face(em, { shut: 0.3 * th, brow: -0.3 * th + 0.9 * idea, smile: 0.75 * idea, jaw: 0.2 * span(t, 3.55, 3.7, 3.95, 4.2), sad: 0.1 * th }); return H;
   }],
@@ -427,7 +430,7 @@ function feet(em) {
 export async function make({ r, turn, gone = () => false }) {
   const def = SQUAD.dylan, url = modelFor(def).url; try { await Promise.all([fetchModel(url), holdsFile('dingers')]); } catch (e) { console.warn('dingers: no Dylan', e); return null; } await turn(); if (gone()) return null;
   const group = new THREE.Group(), stage = new THREE.Group(), world = new CANNON.World(); group.name = 'dylan'; group.add(stage); group.userData.dylan = true;
-  const c = new SquadMember(stage, ROOM, { world }, 'dylan', [0, 0, 0], null), rag = c.rag; Character.ALL.delete(c); c.attacks = false; c.mpPuppet = true; c.active = false; rag.constrain = null; rag.turns = turn; if (c.prop) { stage.remove(c.prop); c.prop = null; } stage.remove(c.bubble, ...c.stars); rag.placeAt(0, 0, 0);
+  const c = new SquadMember(stage, ROOM, { world }, 'dylan', [0, 0, 0], null, SHOULDERS), rag = c.rag; Character.ALL.delete(c); c.attacks = false; c.mpPuppet = true; c.active = false; rag.constrain = null; rag.turns = turn; if (c.prop) { stage.remove(c.prop); c.prop = null; } stage.remove(c.bubble, ...c.stars); rag.placeAt(0, 0, 0);
   let L = null, pics = null; const T = new Map(), off = () => { for (const k of ['addBodyEvent', 'removeBodyEvent']) if (world[k]) world[k].body = null; const sk = rag.mesh && rag.mesh.skeleton, bl = []; c.fx.traverse(o => { for (const m of [].concat(o.material || [])) if (m.map) bl.push(m.map); }); try { c.dispose(); } catch (e) { console.warn('dingers: away', e); } if (sk) sk.dispose(); if (!overGame(r) && !r.getContext().isContextLost()) { const f = handsOf(r).tex; for (const t of bl) if (t.hasEventListener('dispose', f)) f({ target: t }); } group.removeFromParent(); for (const g of T.values()) g.userData.in.geometry.dispose(); T.clear(); if (L) L.done(); L = null; if (pics) pics(); pics = null; };
   for (const t0 = performance.now(); !(rag.mesh && rag.digits && rag.pose) && performance.now() - t0 < 25000 && !gone();) await new Promise(f => setTimeout(f, 16));
   if (gone() || !rag.mesh || !rag.digits) { off(); return null; }
