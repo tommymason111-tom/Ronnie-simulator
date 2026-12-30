@@ -10,6 +10,7 @@ export const TYPES = { '.js': 'application/javascript', '.mjs': 'application/jav
 // BROWSER=firefox or webkit (Safari's engine, as on every iPhone) runs the same tests in those instead of Chromium
 export const BROWSER = process.env.BROWSER || 'chromium';
 export async function launch({ args = [] } = {}) {
+  if (process.env.AUTOPLAY) args = [...args, '--autoplay-policy=no-user-gesture-required'];      // (AUTOPLAY=1: sound without a tap first, as Safari's engine has it here)
   if (BROWSER === 'firefox') return firefox.launch({ headless: !process.env.HEADED, firefoxUserPrefs: { 'webgl.force-enabled': true, 'media.autoplay.default': 0 } });      // (headless Firefox has no WebGL on Linux: run it on a virtual screen, HEADED=1 under xvfb-run)
   if (BROWSER === 'webkit') return warmWebKit(await webkit.launch());
   // (and no way out of this machine for the browser itself: newPage's own blocking lives in this process, so a run cut off part-way
@@ -45,6 +46,8 @@ export async function newPage(browser, { width = 900, height = 560, mobile = fal
   // it, so they start straight into the mode as before; warmup.test.mjs tests the warm-up, with { warm: true })
   if (!warm) await page.addInitScript(() => { try { sessionStorage.setItem('rs_nowarm', '1'); } catch (e) {} });
   if (!late) await page.addInitScript(() => { window.__castNow = true; });      // (late: true = the squad comes in as it does for a player, whoever's in the first picture and then the rest, js/latecomers.js. Every other test wants them all there from the off)
+  // (BUSY_MS=250: a machine as slow at drawing as GitHub's, on this one: from when BUSY_AT's on the page (.dd, DYLAN'S DINGERS) every picture keeps the page itself busy that long, so taps are heard late and nothing's on time)
+  if (process.env.BUSY_MS) await page.addInitScript(([ms, at]) => { const q = window.requestAnimationFrame.bind(window); (function f() { if (document.querySelector(at)) { const t = performance.now(); while (performance.now() - t < ms); } q(f); })(); }, [+process.env.BUSY_MS, process.env.BUSY_AT || '.dd']);
   if (process.env.RS_SS) await page.addInitScript((kv) => { try { for (const p of kv.split(',')) { const [k, v] = p.split('='); sessionStorage.setItem(k, v); } } catch (e) {} }, process.env.RS_SS);      // (RS_SS=rs_x=0,rs_y=1: switches for A/B runs)
   // (RS_SEED=7: the page's Math.random from a seed, so two runs draw the same squad, spawns and spread: what still differs between them is real time, a file arriving sooner or later)
   if (process.env.RS_SEED) await page.addInitScript((seed) => { let a = seed >>> 0; Math.random = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }, +process.env.RS_SEED);
