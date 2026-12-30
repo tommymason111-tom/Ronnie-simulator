@@ -22,7 +22,7 @@ const TOP = 14, CHIN = 46;
 function place() {
   const W = box.clientWidth, H = box.clientHeight; if (!W || !H) return; if (!w || bw !== W) { bw = W; w = el.offsetWidth; h = el.offsetHeight; } const g = G(), at = g && g.headAt && g.headAt(), p = at && at[0] > 0 && at[0] < W && at[1] > 0 && at[1] < H ? at : null; let x = W - w - 10, y = TOP, c = 'none', t = 0;
   if (p) { const [a, b] = p, side = () => { y = Math.max(TOP, Math.min(H - h - 6, b - h * 0.2)); t = Math.max(12, Math.min(h - 14, b + 14 - y)); }; x = Math.max(8, Math.min(W - w - 8, a - w * 0.68)); y = b - h - 13; c = 'down'; t = Math.max(16, Math.min(w - 18, a - x));
-    if (y < TOP) { if (a - w - 32 >= 6) { x = a - w - 32; c = 'side'; side(); } else if (a + w + 32 <= W - 6) { x = a + 32; c = 'left'; side(); } else if (b + CHIN + h <= H - 6) { y = b + CHIN; c = 'up'; } else { x = W - w - 10; y = TOP; c = 'none'; } } }
+    if (y < TOP) { if (a - w - 40 >= 6) { x = a - w - 40; c = 'side'; side(); } else if (a + w + 40 <= W - 6) { x = a + 40; c = 'left'; side(); } else if (b + CHIN + h <= H - 6) { y = b + CHIN; c = 'up'; } else { x = W - w - 10; y = TOP; c = 'none'; } } }
   if (el.dataset.tail !== c) el.dataset.tail = c; if (Math.abs(x - px) > 0.4 || Math.abs(y - py) > 0.4 || !el.style.transform) { px = x; py = y; el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; } if (t) el.style.setProperty('--t', Math.round(t) + 'px'); }
 // his mouth goes with what he's saying: with the clip if there is one, or else about as long as the words would take
 function mouth(g, t) { if (!g || !g.loud) return; const v = up ? shopLoud() : 0, s = (t - from) / 1000; g.loud(v !== null ? v : s < words * 0.27 ? 0.34 + 0.34 * Math.sin(s * 23) * Math.sin(s * 7.1 + 1) : 0); }
