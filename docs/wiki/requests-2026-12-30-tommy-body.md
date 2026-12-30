@@ -34,3 +34,13 @@ Then: "I don't think legs arms need longening or shortening. But maybe show what
 - [ ] A whole body, no gaps, in plain fitted boxers: the upper arms carry on from his own forearms, the thighs from his own lower legs, the trunk about one width from waist to chest
 - [ ] His shirt on it, smooth, as it was on the original model (`assets/tommy.glb`)
 - [ ] Shown as pictures first. Not in the game until the owner says so
+
+## Seen, 30 December (evening): the owner's words
+
+"Tommys shoulders are broader I need it closer to the original model. / Also show a model next to it with the suggestions of making arms shorter/longer and the other things too"
+
+Measured, original (`assets/tommy.glb`) against the first new body, front, 1.68 m: shirt seam to seam 43 cm against a 28 cm chest; shorts at the waist 38 against 30; the original's shoulder line is higher and squarer. The clothes were being taken in to fit, which is what crumpled the shirt.
+
+- [ ] Body broader, to fit inside the original clothes at their own size (chest and waist 35 to 37 cm, 49 to 51 across the shoulders)
+- [ ] Line-up to pick from by number: his own / arms shorter / arms a bit longer / arms standard / legs longer, body shorter / all standard
+- [ ] Then the original clothes on it, not taken in, only the sleeves turned down
