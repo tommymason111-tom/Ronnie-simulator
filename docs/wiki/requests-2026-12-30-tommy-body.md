@@ -65,3 +65,13 @@ Then: "Use detail still" and "Natural detail everywhere no grey"
 - Real skin with natural detail all over, no grey. **Nobody is shown naked** (real friends): Tommy and Ronnie keep one plain short pair of trunks, Chloe a plain sports vest and cycling shorts
 
 Ronnie's first body (v1, 30 December): **"Ronnie's looks okay"**: his build and widths are settled. Left: joins at elbows, knees and ankles, his socks, his hands, then his clothes apart.
+
+## Everybody, but Tommy first (30 December, night)
+
+"Do the same for all bodies actually and normal ways a human would stand for example but still using same proportions of the current model for each person like arm length etc so it looks like them. Don't change neck or head size or anything. I want a new video for each animated correctly walking too. But only do Tommys first so we know it looks right before doing the others. Is Tommy animated better yet or not?"
+
+- **Order: Tommy finished and approved first**, then the other fifteen the same way. Ronnie and Chloe paused where they were
+- Everybody keeps their own proportions: arms, legs, body, **neck and head never changed**
+- [ ] Tommy standing the way a person stands
+- [ ] Tommy walking like a person: a video in the white room (`claude/tommy-walk`)
+- [ ] Then a body, a natural stand and a walking video for each of the others
