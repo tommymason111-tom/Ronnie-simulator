@@ -28,6 +28,9 @@ Walking: his arms are held 45 degrees out from his sides (a real person: 4), his
 
 "I think you need to take the shorts off to work this out from the leg proportion to the body. Also on the attached image it shows errors with Tommys body with gaps on the shoulder and top of the arms, these are not natural and currently squiggly for some reason, these should follow the shape naturally from the forearms and bottom half's of the legs for when you show the shorts off too as it does on the normal human body. Tommys body type is fairly natural so it follows the same width from waist up to chest. Show these changes on the body, the shirt should be not to ruffled too, more like the original body of Tommy with the normal shirt before you made the edits."
 
+Then: "I don't think legs arms need longening or shortening. But maybe show what this could look like in a side by side comparison too."
+
+- [ ] His arms and legs stay the lengths they are. A second version with standard lengths next to it, to compare
 - [ ] A whole body, no gaps, in plain fitted boxers: the upper arms carry on from his own forearms, the thighs from his own lower legs, the trunk about one width from waist to chest
 - [ ] His shirt on it, smooth, as it was on the original model (`assets/tommy.glb`)
 - [ ] Shown as pictures first. Not in the game until the owner says so
