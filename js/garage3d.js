@@ -26,7 +26,7 @@
 import * as THREE from 'three';
 import { onChip, onLoan, offPage, dotIn } from './roomlight.js';
 import { settled } from './drawturns.js';
-import { turns, goFirst } from './breath.js';
+import { turns, goFirst, after } from './breath.js';
 import { turner } from './turner.js';
 import { prefetch, files, make, looked, spare, leave as carsLeft, trail as TRAIL } from './salad/cars.js';
 import { ball as newBall } from './salad/balls.js';
@@ -70,7 +70,7 @@ export const dylan = (act) => (S && S.up ? S.act(act) : false), bubbles = () => 
 // HIS CODE AND HIS BODY, asked for once: the tests stand somebody in for him if they're not here
 const his = (body) => { HIS = HIS || Promise.all(['dylan', 'acts'].map(f => import(`./dingers/${f}.js`).catch(() => null))); if (body) HIS.then(async ([M]) => { if (M && M.make.length) { const [u, { fetchModel }] = await Promise.all([hisFile(), import('./ragdoll.js')]); await fetchModel(u); mark('his body read'); } }).catch(() => {}); return HIS; }, hisFile = async () => { const [{ modelFor }, { SQUAD }] = await Promise.all([import('./rig.js'), import('./squad.js')]); return modelFor(SQUAD.dylan).url; }; let HIS = null;
 // IN THE QUIET, the lobby settled and nobody near CARS yet: every file it'll want, got from the internet and no more than that (nothing read, nothing held: the browser keeps them), so a tap's never waiting for one
-let hushed = false; export async function quiet(id = 'ronnie') { if (hushed) return; hushed = true; try { const c = navigator.connection; if (c && c.saveData) return; const get = (u) => fetch(u, { priority: 'low' }).then(q => q.arrayBuffer()).then(() => 0); for (const u of files(id)) await get(u); const [M] = await his(); if (!M) return; const u = await hisFile(); await get(u); await get(u.replace('.glb', '.hands')).catch(() => {}); } catch (e) { hushed = false; } }
+let hushed = false; export async function quiet(id = 'ronnie') { if (hushed) return; hushed = true; try { const c = navigator.connection; if (c && c.saveData) return; const get = async (u) => { await after('this game', 'the people'); const q = await fetch(u, { priority: 'low' }); await q.arrayBuffer(); return 0; };      /* (a game begun meanwhile, or another one picked: its things and its people first, as with the voices) */ for (const u of files(id)) await get(u); const [M] = await his(); if (!M) return; const u = await hisFile(); await get(u); await get(u.replace('.glb', '.hands')).catch(() => {}); } catch (e) { hushed = false; } }
 // (whoever's stood in the locker, their car: the one before's room, if there is one, and only the car changed)
 export function ahead(w, k) { if (root || !k.keep) return; kit = k; front(); SND.ready(); want = { ...w }; fails = 0; if (making) { const my = ++later; making.then(() => { if (my === later && !root && want && !making) ahead(want, kit); }); } else if (!(S && S.warm && S.all && S.car === w.car && S.ball === w.ball)) make3(); }      // (one that was let go of a moment ago is still on its way out: this one's begun once it has. It never was, one time in ten on a slow chip)
 // (the front's picture, where the front's about to be; and its neon, as the real one's is that very moment: flick)

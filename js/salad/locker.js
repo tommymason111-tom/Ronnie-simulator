@@ -142,7 +142,8 @@ const garage = () => (G3 ? Promise.resolve(G3) : import('../garage3d.js').then(M
 const LOBBY = desk({ a: 'data-lk', who: () => of, g3: () => G3, draw: (sel) => { if (lob && lob.box.isConnected) draw(sel); } });
 export function ahead() { if (!HOLD) { HOLD = []; WHO.forEach(id => hold(carPic(id))); } return Promise.all([packIn(), lockCss(), garage().catch(() => {})]).then(async ([ok]) => { if (ok && !here) { here = true; await Promise.all(names().map(k => hold(packed(k)))); } }); }
 // (everything the workshop will want off the internet, once nobody else is waiting for anything: js/garage3d.js quiet)
-export async function quiet(who, off = () => false) { const { after } = await import('../breath.js'); await new Promise(r => setTimeout(r, 1200)); await after('the title', 'the pages', 'ronnie', 'his food'); if (!off()) (await garage()).quiet(stood(CARS[who] ? who : 'ronnie', '').car); }
+// (the game's own code first, which says what's wanted for the game that's picked: 'this game'. The first go of this began before that had come, on 4G, and Dylan's 3 MB were in front of the pub's food and Tommy: tests/firstgame.test.mjs, the 'menus' part)
+export async function quiet(who, off = () => false) { const { after } = await import('../breath.js'); await new Promise(r => setTimeout(r, 1200)); await after('the title', 'the pages', 'ronnie', 'his food'); await import('../ahead.js').then(A => A.theGame()).catch(() => {}); await after('this game', 'the people'); if (!off()) (await garage()).quiet(stood(CARS[who] ? who : 'ronnie', '').car); }
 export const stand = (who, kit) => (HOLD ? garage().then(M => M.ahead(stood(CARS[who] ? who : 'ronnie', ''), kit)).catch(() => {}) : 0);      // (whoever's stood in the locker: their garage got ready behind them)
 export function fresh() { LOBBY.reset(); LOBBY.aim(); talk.out(); }      // (left: it opens on their cars next time)
 export function off3() { if (G3) G3.off(); }      // (the renderer it's on is going)
