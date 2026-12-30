@@ -92,6 +92,8 @@ const strip = (L, T) => { const pc = [...L.slice(0, T.length ? 2 : 3).map(x => i
 export function locker(S) {
   let up = '', due = 0, over = null; const H = new Map(), bots = new Map(), net = S.g.net, charOf = (p) => (p === net.id ? net.char : (net.players.get(p) || {}).char), mine = () => (CARS[net.char] ? myLook(net.char) : [1, 0]), sig = () => (S.info ? JSON.stringify([S.info.lk, S.info.bl]) : ''), root = () => document.querySelector('#fv .s-gar .dd');
   const D = desk({ a: 'data-a', who: () => S.char, g3: () => G3, swap: () => !S.room, done: true, draw: (sel) => L.page(null, sel), on(kind, id, ok) { if (!ok || kind === 'part') return; if (kind === 'car' && S.snd) S.snd.horn(carOf(id).horn, null, 0.5); if (kind !== 'trail') S.get([id]); if (S.guest) L.tell(); } });
+  // (every picture's held while they're choosing, as the lobby's are: Safari starts a new <img> from nothing unless another has it, and the trails came up empty for a moment. Let go of as a match is made)
+  let pix = null; const hold = () => { if (pix || !names().length) return; pix = [...WHO.map(carPic), ...names().map(packed)].map(src => { const i = new Image(); i.src = src; return i; }); };
   const L = { news: '', flips: 0,
     // a button that's to do with this: true, and that's it dealt with
     act(n, v) {
@@ -99,7 +101,7 @@ export function locker(S) {
       if (n === 'tab' && (v === 'trail' || v === 'ball') && S.tab !== 'cars') { S.from = S.tab; S.tab = 'cars'; } return S.tab === 'cars' && D.act(n, v); },
     // your car's page, drawn: true if that's the one that's up. M: js/garage3d.js. sel: the button to be on
     page(M, sel) {
-      if (M) G3 = M; if (S.tab !== 'cars') return false; let r = root(); if (!r) { S.hud.garage(`<div class="dd">${SHELL}</div>`); r = root(); wire(r, D, 'data-a'); } paint(r, D, 'data-a', sel); const w = r.querySelector('.g3b'); if (G3) G3.show(w, stood(S.char, D.see), S.g3); D.aim();
+      if (M) G3 = M; if (S.tab !== 'cars') return false; hold(); let r = root(); if (!r) { S.hud.garage(`<div class="dd">${SHELL}</div>`); r = root(); wire(r, D, 'data-a'); } paint(r, D, 'data-a', sel); const w = r.querySelector('.g3b'); if (G3) G3.show(w, stood(S.char, D.see), S.g3); D.aim();
       if (talk.into(w, { who: S.char, G: () => G3, alive: () => S.state === 'garage' && S.tab === 'cars' && !!root(), came: () => arrive(root()) })) wait(r); return true; },
     pad(k) { if (S.tab !== 'cars' || S.state !== 'garage') return false; if (talk.opening() && k !== 'b') { skip(); return true; } return k === 'l1' ? D.step(-1) : k === 'r1' ? D.step(1) : false; },
     roll() { bots.clear(); },      // (the others are in one of theirs, whichever; the same one behind the garage as in the match)
@@ -112,7 +114,7 @@ export function locker(S) {
     tell(ready) { const l = mine(); if (S.info && S.info.lk && S.me >= 0) S.info.lk[S.me] = l; net.send({ t: 'sbR', to: net.hostId, l, w: ready ? 0 : 1 }); },
     heard(p, q) { const l = tidyLook(q.l) || (q.w ? 0 : [1, 0]); if (!l || !WHO.includes(charOf(p))) return; H.set(p, { c: charOf(p), l }); const s = S.host && S.N && S.info && S.info.lk ? S.N.seats.indexOf(p) : -1; if (s >= 0 && String(S.info.lk[s]) !== String(l)) { S.info.lk[s] = l; due = due || performance.now() + 250; } },
     // before a match is made: everybody's asked what they're in, and given a moment to say, so only what's wanted is got
-    async wait(info) { up = ''; L.flips = 0; L.news = ''; if (!S.room) return; if (!S.host) L.tell(); const t = performance.now(); while (S.info === info && info.lk && S.N && S.N.seats.some((p, s) => p && !info.lk[s]) && performance.now() - t < 900) await new Promise(r => setTimeout(r, 40)); },
+    async wait(info) { up = ''; pix = null; L.flips = 0; L.news = ''; if (!S.room) return; if (!S.host) L.tell(); const t = performance.now(); while (S.info === info && info.lk && S.N && S.N.seats.some((p, s) => p && !info.lk[s]) && performance.now() - t < 900) await new Promise(r => setTimeout(r, 40)); },
     // (every frame: the host passes on what it's heard; anybody whose match isn't in what it should be makes it again)
     tick() { if (due && performance.now() > due) { due = 0; if (S.host && S.N) S.N.tellAll(); } if (S.room && up && S.info && S.match && sig() !== up) S.again(); },
     full(won, best) { const m = S.match, c = m.cars[S.me]; if (!c || over === m) return; over = m;      // (a match counts once, however often its scoreboard's drawn)

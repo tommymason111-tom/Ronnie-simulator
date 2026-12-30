@@ -25,16 +25,16 @@ function place() {
     if (y < TOP) { if (a - w - 40 >= 6) { x = a - w - 40; c = 'side'; side(); } else if (a + w + 40 <= W - 6) { x = a + 40; c = 'left'; side(); } else if (b + CHIN + h <= H - 6) { y = b + CHIN; c = 'up'; } else { x = W - w - 10; y = TOP; c = 'none'; } } }
   if (el.dataset.tail !== c) el.dataset.tail = c; if (Math.abs(x - px) > 0.4 || Math.abs(y - py) > 0.4 || !el.style.transform) { px = x; py = y; el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; } if (t) el.style.setProperty('--t', Math.round(t) + 'px'); }
 // his mouth goes with what he's saying: with the clip if there is one, or else about as long as the words would take
-function mouth(g, t) { if (!g || !g.loud) return; const v = up ? shopLoud() : 0, s = (t - from) / 1000; g.loud(v !== null ? v : s < words * 0.27 ? 0.34 + 0.34 * Math.sin(s * 23) * Math.sin(s * 7.1 + 1) : 0); }
+function mouth(g, t) { if (!g || !g.loud) return; const v = up ? shopLoud() : 0, s = Math.max(0, t - from) / 1000; g.loud(v !== null ? v : s < words * 0.27 ? 0.34 + 0.34 * Math.sin(s * 23) * Math.sin(s * 7.1 + 1) : 0); }
 function tick() {
   raf = 0; const t = now(); if (!box) return; if (!box.isConnected || !box.offsetWidth) { if (!(o.alive && o.alive())) { lost = lost || t; if (t - lost > 160) { out(); return; } } } else lost = 0;
   if (document.hidden) { idle = Math.max(idle, t + 4000); raf = requestAnimationFrame(tick); return; }
   const g = G(), late = t - t0 > LATE; if (coming && (late || !(g && g.opening && g.opening()))) { coming = false; if (o.came) o.came(); if (want) want.at = Math.max(want.at, t + 350); }
   if (want && want.own && !late && g && ((g.opening && g.opening()) || (g.state && !g.state().up))) want.at = Math.max(want.at, t + 300);      // (hello: not till it's stopped, and he's there to say it)
-  if (want && !late && g && g.dylanHere && g.state && g.state().up && !g.dylanHere()) want.at = Math.max(want.at, t + 300);      // (he's still on his way: nothing's said by nobody)
+  if (want && g && g.dylanHere && g.state && g.state().up && !g.dylanHere()) want.at = Math.max(want.at, t + 300);      // (he's still on his way, however long he takes: nothing's said by nobody)
   if (want && !coming && t >= want.at) { const q = want; want = null; if (!q.own) bored = 0; speak(q.kind, q.line || line(q.kind, q.key)); }
   else if (up && t > till) hush();
-  else if (!up && !want && !coming && t > idle) { bored = Math.min(6, bored + 1); speak('idle', line('idle')); }
+  else if (!up && !want && !coming && t > idle && !(g && g.dylanHere && g.state && g.state().up && !g.dylanHere())) { bored = Math.min(6, bored + 1); speak('idle', line('idle')); }
   mouth(g, t); if (up) place(); raf = requestAnimationFrame(tick); }
 const hello = (kind, id, at) => { const key = kind === 'hello' ? id : '', l = line(kind, key); if (l) shopGet(l.t); return { kind, key, line: l, at, own: true }; };
 export function into(b, q) {
