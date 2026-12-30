@@ -18,7 +18,7 @@ Status: [ ] to do, [x] built, [live] in the game.
 
 ## What's decided
 - **West Ham and Oasis by name are the owner's ask.** We draw all of it: the names, claret and blue, crossed hammers, posters of our own. No copied album sleeve or badge artwork, no photo or face of the band, no player's name, no sponsor, and no song words (titles are fine; his bubbles must never be the song's words). Nothing of GTA's: no logo, font, picture or sound; the way its menu's laid out, in our own style (navy, gold, Archivo Black, our icons).
-- He speaks in speech bubbles. Real voice clips cost credits: the owner's asked first.
+- He speaks out loud, with his bubble (the owner, 2026-12-30: a random young British voice, "sort of chavvy", for now): ElevenLabs' library voice Bradley, a young Essex lad (`IodXj5ztV6BBsLM59iBW`), eleven_v3, stability 0.5, similarity 0.9. Not his real voice, and not a copy of it. The other two tried: Finley `4T1MNKCpZepmaPkPQpUX`, Harry `kOVqQImaJYcrUxZmjqgl`. Half a credit a letter; about 6,600 credits were left till 20 January, so all his lines with their tags are kept under 11,000 letters.
 - "Dinger": an old banger of a car. Everybody's car is one.
 - Sizes: in the garage's metres he's 1.0 tall (it's a small world: the cars are 1.2 long), so everything a person uses is made for somebody 1.0 tall: a bench is 0.55 high, a door 1.2.
 - It may never look empty or half made. The shutter's what's seen while the rest gets ready behind it: it goes up when it's all there.
