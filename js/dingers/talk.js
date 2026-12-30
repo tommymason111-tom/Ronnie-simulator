@@ -31,10 +31,10 @@ function tick() {
   if (document.hidden) { idle = Math.max(idle, t + 4000); raf = requestAnimationFrame(tick); return; }
   const g = G(), late = t - t0 > LATE; if (coming && (late || !(g && g.opening && g.opening()))) { coming = false; if (o.came) o.came(); if (want) want.at = Math.max(want.at, t + 350); }
   if (want && want.own && !late && g && ((g.opening && g.opening()) || (g.state && !g.state().up))) want.at = Math.max(want.at, t + 300);      // (hello: not till it's stopped, and he's there to say it)
-  if (want && !late && g && g.dylanHere && g.state && g.state().up && !g.dylanHere()) want.at = Math.max(want.at, t + 300);      // (he's still on his way: nothing's said by nobody)
+  if (want && g && g.dylanHere && g.state && g.state().up && !g.dylanHere()) want.at = Math.max(want.at, t + 300);      // (he's still on his way, however long he takes: nothing's said by nobody)
   if (want && !coming && t >= want.at) { const q = want; want = null; if (!q.own) bored = 0; speak(q.kind, q.line || line(q.kind, q.key)); }
   else if (up && t > till) hush();
-  else if (!up && !want && !coming && t > idle) { bored = Math.min(6, bored + 1); speak('idle', line('idle')); }
+  else if (!up && !want && !coming && t > idle && !(g && g.dylanHere && g.state && g.state().up && !g.dylanHere())) { bored = Math.min(6, bored + 1); speak('idle', line('idle')); }
   mouth(g, t); if (up) place(); raf = requestAnimationFrame(tick); }
 const hello = (kind, id, at) => { const key = kind === 'hello' ? id : '', l = line(kind, key); if (l) shopGet(l.t); return { kind, key, line: l, at, own: true }; };
 export function into(b, q) {
