@@ -78,7 +78,7 @@ Ronnie's first body (v1, 30 December): **"Ronnie's looks okay"**: his build and 
 
 On Ronnie's finished body, with his hand circled: "Ronnie's model looks pretty good but the only thing is the hands still look a bit strange the thumb is sticking out a lot and not how a normal hand would not sit like this, compare this with a normal hand too at every angle."
 
-- [ ] A relaxed hand for everybody (palm to the thigh, thumb beside the first finger), shown against a normal hand from six angles: Ronnie, then Tommy (`claude/bodies-two`)
+- [x] A relaxed hand (palm to the thigh, thumb beside the first finger), shown against a normal hand from six angles: Ronnie and Tommy (`claude/bodies-two`; method in its docs/characters/hands.md). Waiting for the owner's word; then everybody
 
 "The hands mainly but body parts and joints should only be able to move certain ways, for example they shouldn't be able to bend backwards in unnatural ways. But this should be calculated for body parts as a normal thing across all of the people in the game,"
 
