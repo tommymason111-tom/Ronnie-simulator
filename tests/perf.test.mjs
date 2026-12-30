@@ -21,7 +21,7 @@ const MODES = { pub: 'everyone', shop: 'sweep', restaurant: 'date', garden: 'bbq
 export default async function () {
   const C = checker('perf'), b = await launch();
   try {
-    for (const place of Object.keys(BUDGET)) {
+    for (const place of (process.env.PLACES || Object.keys(BUDGET).join(',')).split(',')) {
       const p = await newPage(b, { width: 900, height: 560 });
       try {
         await startGame(p, { place, mode: MODES[place] });
@@ -84,14 +84,15 @@ export default async function () {
         await p.waitForFunction(() => window.__shaderWarm, null, { timeout: 240000 });
         const sh = await p.evaluate(async () => { const R = RS.renderer, PU = Object.keys((await import('./js/powerups.js')).POWERUPS || {}); let s = 9; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;
           for (let i = 0; i < 3; i++) { RS.sim(0.2, 1 / 30); R.render(RS.scene, RS.player.camera); }      // (the very first frames: a sunny place's shadows)
-          const n0 = R.info.programs.length;
+          const n0 = R.info.programs.length, had = new Set(R.info.programs);
           for (let i = 0; i < 60; i++) { const k = rnd();
             if (k < 0.25 && RS.powerups && PU.length) RS.powerups.give(PU[Math.floor(rnd() * PU.length)]);
             else if (k < 0.45) { const it = RS.items.items.find(x => !x.dead && !x.heldBy); if (it && RS.player.flatGrab) { RS.player.flatGrab(it); RS.player.flatEat && RS.player.flatEat(); } }
             else if (k < 0.6) { const c = RS.cast.find(x => x.rag && x.rag.mesh && !x.down); if (c) try { RS.director.launch({ c, attack: { key: undefined } }); } catch (e) {} }
             RS.sim(0.25, 1 / 30); R.render(RS.scene, RS.player.camera); }
-          return { built: R.info.programs.length - n0, warm: window.__shaderWarm }; });
-        C.ok(sh.built === 0, `${place}: ${sh.built} shaders built during play (each one a stutter on a phone or headset): warm-up didn't cover them`);
+          const on = (q) => { const L = []; RS.scene.traverse(o => { for (const m of [].concat(o.material || [])) { const t = R.properties.get(m), P = t.programs ? [...t.programs.values()] : []; if (P.includes(q)) { let n = o.name, u = o; while (!n && (u = u.parent)) n = u.name; L.push(`${o.type} ${n || '?'}`); } } }); return [...new Set(L)].slice(0, 3); };
+          return { built: R.info.programs.length - n0, what: R.info.programs.filter(q => !had.has(q)).map(q => `${q.name || q.type} on ${on(q).join(', ') || 'nothing in the scene now'}`), warm: window.__shaderWarm }; });
+        C.ok(sh.built === 0, `${place}: ${sh.built} shaders built during play (each one a stutter on a phone or headset): warm-up didn't cover them: ${sh.what.join(' | ')}`);
         // a new game straight after another, again and again, while the shaders are being built: nothing may throw (three.js's
         // own background building threw from a timer, out of anyone's reach, when a material it was waiting on went)
         if (place === 'pub') { await p.evaluate(async () => { for (const m of ['roam', 'everyone', 'runpub', 'roam0', 'everyone']) { RS.newGame(m); RS.sim(0.1, 1 / 30); await new Promise(r => setTimeout(r, 120)); } });
