@@ -7,6 +7,7 @@ Dated history, not a description of the present: every claim has a date or a com
 ## Owner's decisions and preferences
 - [decisions.md](decisions.md): the owner's calls (looks, sounds, voices, rules), dated.
 
+- [requests-2026-12-30-dingers.md](requests-2026-12-30-dingers.md): DYLAN'S DINGERS, the cars' garage as Dylan's mod shop: what was asked, what's decided, what's in it and why.
 - [requests-2026-12-24.md](requests-2026-12-24.md): the owner's big notes list after testing 2.31.486, ticked off as it's done.
 
 ## Recurring problems
