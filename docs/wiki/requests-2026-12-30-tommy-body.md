@@ -75,3 +75,7 @@ Ronnie's first body (v1, 30 December): **"Ronnie's looks okay"**: his build and 
 - [ ] Tommy standing the way a person stands
 - [ ] Tommy walking like a person: a video in the white room (`claude/tommy-walk`)
 - [ ] Then a body, a natural stand and a walking video for each of the others
+
+On Ronnie's finished body, with his hand circled: "Ronnie's model looks pretty good but the only thing is the hands still look a bit strange the thumb is sticking out a lot and not how a normal hand would not sit like this, compare this with a normal hand too at every angle."
+
+- [ ] A relaxed hand for everybody (palm to the thigh, thumb beside the first finger), shown against a normal hand from six angles: Ronnie, then Tommy (`claude/bodies-two`)
