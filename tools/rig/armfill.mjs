@@ -3,14 +3,14 @@
 // there was next to nothing to hang them on: 4 bones on his left forearm and 7 on his right where a full arm has 24, one of them carrying everything from 24 to 76mm past the elbow, half turned with his
 // hand already, and points 80mm down the arm that went with the hand. Bent, his elbow stood up in straight-edged spikes and his forearm in a flap.
 // This does to his model's file, each arm, from UP above the elbow to END short of the wrist (not a point of the hand's own skin: how he holds everything is worked out from that, assets/squad/*_holds.prep):
-//   - THE BONES: one at each of STATIONS along the forearm (the ones he has moved there, the rest added at the end of the list), following the upper arm, the forearm and the hand by where it is (as
+//   - THE BONES: one at each of STATIONS along the forearm (the ones he has put level at the nearest, the rest added at the end of the list), following the upper arm, the forearm and the hand by where it is (as
 //     js/rig.js limbRigid has it: the bend at the elbow, the roll spread evenly from the elbow to the wrist); the elbow's own ring and the last of the upper arm's put level at theirs
 //   - THE TRIANGLES: any edge longer than EDGE cut in half where it lies, both sides of a seam alike: the same surface, the same picture on it, the same shape at rest
 //   - THE POINTS there: on the bones either side of where they are along the arm, and by where they are round it. The hand and everything else in the file: as they were
 // Then his other files are made again: tools/hands/build.mjs dylan, tools/hands/prep.mjs. (tests/dingersdylan.test.mjs PART=arms.) Not on a file it's been done to
 import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), who = process.argv[2], file = path.join(ROOT, `assets/squad/${who}_rig.glb`), src = process.argv[3] || file;
-const EDGE = 0.016, UP = 0.045, FADE = 0.017, END = 0.02, STATIONS = [-0.011, 0.009, 0.019, 0.033, 0.05, 0.07, 0.09, 0.109, 0.127], JA = 0.04, JB = 0.035, PUSH = +(process.env.PUSH || 0);
+const EDGE = 0.016, UP = 0.045, FADE = 0.017, END = 0.02, EASE = 0.035, STATIONS = [-0.011, 0.009, 0.019, 0.033, 0.05, 0.07, 0.09, 0.109, 0.127], JA = 0.04, JB = 0.035, PUSH = 0;      // (metres; PUSH: how much of the rig's own push at the point of the elbow is kept: none, his joint's far enough from it that it stands out by itself)
 if (!/^[a-z]+$/.test(who || '') || !fs.existsSync(src)) { console.log('node tools/rig/armfill.mjs <who> [in.glb]'); process.exit(1); }
 
 // ---- the file
@@ -19,7 +19,7 @@ const TYPES = { 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Fl
 const read = (i) => { const a = G.accessors[i], v = G.bufferViews[a.bufferView], T = TYPES[a.componentType], n = a.count * WIDE[a.type], o = (v.byteOffset || 0) + (a.byteOffset || 0); if (v.byteStride && v.byteStride !== WIDE[a.type] * T.BYTES_PER_ELEMENT) throw new Error('interleaved'); return new T(BIN.buffer.slice(BIN.byteOffset + o, BIN.byteOffset + o + n * T.BYTES_PER_ELEMENT)); };
 const A = Object.fromEntries(Object.entries(prim.attributes).map(([k, i]) => [k, { i, s: WIDE[G.accessors[i].type], a: Array.from(read(i)) }])), I = Array.from(read(prim.indices)), rig = G.nodes.find(n => n.extras && n.extras.rig).extras.rig, IB = Array.from(read(skin.inverseBindMatrices));
 if (rig.armfill) { console.log('done already: give it the file as tools/rig/detail.py left it'); process.exit(1); }
-const B = rig.bones, ND = rig.drivers, N0 = A.POSITION.a.length / 3, T0 = I.length / 3, K0 = B.length, tpart = [...Buffer.from(rig.tpart, 'base64')], idx = new Map(B.map((b, i) => [b.name, i]));
+const B = rig.bones, ND = rig.drivers, N0 = A.POSITION.a.length / 3, T0 = I.length / 3, K0 = B.length, FIRST = B.map(b => b.head), tpart = [...Buffer.from(rig.tpart, 'base64')], idx = new Map(B.map((b, i) => [b.name, i]));
 // ---- little sums
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = (a) => Math.sqrt(dot(a, a)), mul = (a, k) => a.map(x => x * k), add = (a, b) => a.map((x, i) => x + b[i]), unit = (a) => mul(a, 1 / len(a)), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const smooth = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)), P = A.POSITION.a, at3 = (v) => [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]], key = (v) => at3(v).map(x => Math.round(x * 1e5)).join(',');
@@ -55,22 +55,24 @@ for (const s of ['l', 'r']) {
   const have = B.map((b, i) => i).filter(i => new RegExp(`^forearm_${s}_\\d`).test(B[i].name)).sort((a, b) => place(B[a].head).t - place(B[b].head).t), rows = [], sib = have[0], parentHead = B[idx.get(B[sib].parent)].head;
   const move = (i, h) => { B[i].head = h; IB[i * 16 + 12] = -h[0]; IB[i * 16 + 13] = -h[1]; IB[i * 16 + 14] = -h[2]; const n = G.nodes[skin.joints[i]]; if (n.rotation || n.scale || n.matrix) throw new Error('a turned bone'); n.translation = sub(h, parentHead); };
   const was = have.map(i => `${B[i].name} at ${(place(B[i].head).t * 1000).toFixed(0)}`);
-  STATIONS.forEach((t, q) => { let i = have.shift(); if (i === undefined) { i = B.length; const name = `forearm_${s}_1${q}_01`; B.push({ name, head: [0, 0, 0], parent: B[sib].parent, kind: 'blend', c: [], n: B[sib].n }); idx.set(name, i); const n = G.nodes.length; G.nodes.push({ name, translation: [0, 0, 0] }); skin.joints.push(n); IB.push(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1); const pn = G.nodes.find(x => (x.children || []).includes(skin.joints[sib])); pn.children.push(n); }
+  // (each he has to the station nearest where it was, in order: the wrist's own points, left as they are, still hang a little on them)
+  const had = have.map(i => place(B[i].head).t), pick = (n, from) => { if (n === had.length) return [0, []]; let best = [Infinity, null]; for (let q = from; q <= STATIONS.length - (had.length - n); q++) { const [c, l] = pick(n + 1, q + 1), x = c + Math.abs(had[n] - STATIONS[q]); if (x < best[0]) best = [x, [q, ...l]]; } return best; };
+  if (had.length > STATIONS.length) throw new Error('more forearm bones than stations'); const [, goes] = pick(0, 0);
+  STATIONS.forEach((t, q) => { let i = have[goes.indexOf(q)]; if (i === undefined) { i = B.length; const name = `forearm_${s}_1${q}_01`; B.push({ name, head: [0, 0, 0], parent: B[sib].parent, kind: 'blend', c: [], n: B[sib].n }); idx.set(name, i); const n = G.nodes.length; G.nodes.push({ name, translation: [0, 0, 0] }); skin.joints.push(n); IB.push(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1); const pn = G.nodes.find(x => (x.children || []).includes(skin.joints[sib])); pn.children.push(n); }
     move(i, spot(t)); B[i].kind = 'blend'; delete B[i].p; B[i].c = follow(t); rows.push({ t, b: [{ i, th: 0 }] }); });
-  if (have.length) throw new Error('more forearm bones than stations');
   // (the rings on either side, by the angle each is at. Level: a ring's bones at one place along the arm bend as one)
   const ring = (re, t) => { const b = B.map((x, i) => i).filter(i => i < K0 && re.test(B[i].name)).map(i => { const p = place(B[i].head); if (t !== null) { move(i, spot(t, p.off, p.th)); const f = follow(t); if (/^elbow/.test(B[i].name)) { B[i].c = f; B[i].p.gain = +(B[i].p.gain * PUSH).toFixed(5); } } return { i, th: p.th, t: p.t }; }).sort((a, c) => a.th - c.th); rows.push({ t: t === null ? b.reduce((a, x) => a + x.t, 0) / b.length : t, b }); };
   ring(new RegExp(`^elbow_corr_${s}_`), 0); ring(new RegExp(`^upperarm_${s}_09_`), -0.022); ring(new RegExp(`^upperarm_${s}_08_`), null); ring(new RegExp(`^wrist_corr_${s}_`), null); rows.sort((a, b) => a.t - b.t);
   // ---- the points
   const JN = A.JOINTS_0.a, WT = A.WEIGHTS_0.a, seen = new Map(), lo = rows[0].t; let n = 0, stray = 0, far = 0;
   for (let v = 0; v < P.length / 3; v++) { const p = at3(v); if (!armish(p)) continue; const { t, th, off } = place(p); if (off > 0.12 || t < -UP - FADE || t > L - END) continue;
-    const k = smooth((t + UP + FADE) / FADE) * smooth((L - END - t) / FADE); if (!(k > 0)) continue; const q0 = key(v), done = seen.get(q0); if (done) { for (let q = 0; q < 4; q++) { JN[v * 4 + q] = done[q][0]; WT[v * 4 + q] = done[q][1]; } continue; }
+    const k = smooth((t + UP + FADE) / FADE) * smooth((L - END - t) / EASE); if (!(k > 0)) continue; const q0 = key(v), done = seen.get(q0); if (done) { for (let q = 0; q < 4; q++) { JN[v * 4 + q] = done[q][0]; WT[v * 4 + q] = done[q][1]; } continue; }
     const m = new Map(), give = (i, w) => { if (w > 0) m.set(i, (m.get(i) || 0) + w); }; for (let q = 0; q < 4; q++) give(JN[v * 4 + q], (1 - k) * WT[v * 4 + q] / 255);
-    if (v < N0) { let bad = 0; for (let q = 0; q < 4; q++) { const b = JN[v * 4 + q], z = b >= ND ? place(B[b].head).t : t; if (Math.abs(z - t) > 0.05) bad += WT[v * 4 + q] / 255; } if (bad > 0.3) { stray++; far = Math.max(far, bad); } }
+    if (v < N0) { let bad = 0; for (let q = 0; q < 4; q++) { const b = JN[v * 4 + q], z = b >= ND ? place(FIRST[b]).t : t; if (Math.abs(z - t) > 0.05) bad += WT[v * 4 + q] / 255; } if (bad > 0.3) { stray++; far = Math.max(far, bad); } }
     let g = 0; while (g < rows.length - 2 && t > rows[g + 1].t) g++; const f = Math.min(1, Math.max(0, (t - rows[g].t) / (rows[g + 1].t - rows[g].t)));
     for (const [R, w] of [[rows[g], 1 - f], [rows[g + 1], f]]) { const b = R.b; if (b.length === 1) { give(b[0].i, w * k); continue; } let a = b.length - 1; for (let q = 0; q < b.length; q++) if (b[q].th <= th) a = q; else break; if (th < b[0].th) a = b.length - 1; const c = (a + 1) % b.length, tau = Math.PI * 2, gap = ((b[c].th - b[a].th) % tau + tau) % tau || tau, z = ((th - b[a].th) % tau + tau) % tau / gap; give(b[a].i, w * k * (1 - z)); give(b[c].i, w * k * z); }
     const r = four(m); for (let q = 0; q < 4; q++) { JN[v * 4 + q] = r[q][0]; WT[v * 4 + q] = r[q][1]; } seen.set(q0, r); n++; }
-  console.log(`${who} ${s === 'l' ? 'left' : 'right'}: forearm bones ${was.length} -> ${STATIONS.length} (were ${was.join(', ')}); triangles ${t1 - 0} -> ${I.length / 3} (+${I.length / 3 - t1}), points +${P.length / 3 - n1}; ${n} places of skin put on the bones by them (${stray} of his own had over 30% on one more than 50mm away)`);
+  console.log(`${who} ${s === 'l' ? 'left' : 'right'}: forearm bones ${was.length} -> ${STATIONS.length} (were ${was.map((w, i) => w + ' (now ' + (STATIONS[goes[i]] * 1000).toFixed(0) + ')').join(', ')}); triangles ${t1 - 0} -> ${I.length / 3} (+${I.length / 3 - t1}), points +${P.length / 3 - n1}; ${n} places of skin put on the bones by them (${stray} of his own had over 30% on one more than 50mm away)`);
 }
 rig.armfill = 1; rig.tpart = Buffer.from(tpart).toString('base64');
 // ---- the file again: its pictures as they are
