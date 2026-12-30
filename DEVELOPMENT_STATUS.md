@@ -12,7 +12,8 @@ Everything they picked from the 50 ideas is live (2.31.537 and 2.31.538) but the
 | Narrator: 6 new lines voiced, GUN GAME's said on phones too | **live in 2.31.539** |
 | Outfits | waiting for "outfits done" |
 | **DYLAN'S DINGERS** (the mod shop) | **live in 2.31.541**: `docs/wiki/requests-2026-12-30-dingers.md`. The customisations come later, when the owner says what they are |
-| The lobby's memory going into a second game | being fixed in `claude/second-game` |
+| The lobby's memory going into a game | fixed in `claude/salad`, goes out with the next update |
+| **Tommy's body and how he moves** | being made in `claude/tommy-body`, pictures first: `docs/wiki/requests-2026-12-30-tommy-body.md`, `tools/studio/`. Not in the game until the owner says so |
 | **The new menus** (owner picked all 56, then 16 attack cards and S&D's score, 29 Dec: one release with all of it) | what was picked, in the owner's words, ticked as it's built: `docs/wiki/requests-2026-12-29-menus.md`. In `claude/salad`: 1 (lobby and games), 3 (mates, scores, trophies, profile, settings), 4 (words, paused, receipt), 5 (S&D, with score D), 6 (5-A-SIDE), 7 (ROCKET LEAGUE, trolleys), 8 (the attack cards, each moving), 2 (locker, guns, cars), and HEAT SEEKER's rows: all of it. Being checked as one release, 2.31.540 |
 | Cars in a real 3D garage, pinch to zoom on cars and guns (owner, 28 Dec) | **live in 2.31.539** (`js/garage3d.js`, `js/garageroom.js`, `js/turner.js`; `tests/garage3d.test.mjs`) |
 | Maps' sign sheets kept on the phone for next time | **live in 2.31.539**: a map played before draws its signs in 3.7 s instead of 9 (simulated); a first visit is the same, because saved sheets would change the lettering |
@@ -33,6 +34,7 @@ Everything they picked from the 50 ideas is live (2.31.537 and 2.31.538) but the
 - The pub has 115 to 125 bits of food 4 s into a game after others have been played, not about 150 (`session`; the same numbers on 2.31.540 and 2.31.541).
 - The lobby's crowd of 10 or 20: a speech bubble far from whoever said it, or one missing (`NL=crowd node run.mjs newlobby` on GitHub; both versions). `lobbyroute` times out there on both.
 - Going into a second game from the lobby (looked into 2026-12-30): one of the lobby's people was still held each time; fixed (`js/lobby3d.js` `dispose`). The 170 to 199 MB on the graphics chip is the pub itself, kept for the next game there on purpose, and what that game uses; a second game somewhere else starts at 38 to 40 MB (`LR=else node run.mjs lobbyroute`). The earlier counts weren't tidied first: the browser's `--expose-gc` was never on.
+- PLAY tapped while the pub's being put up behind the lobby: not in after 120 s twice, with two pages on a busy machine (22 to 31 s with one). `lobbyheld` "never got to its sweep" said the same on 2.31.540 on GitHub, so it isn't new. To be looked at.
 - SEARCH & DESTROY on GitHub, both versions: 2 to 4 of 16 end-of-match films have a wall between the camera and somebody (`REP_ONLY=seen`), and `sndshop`'s showcase isn't drawn every frame there (it is here).
 - The first explosion in SEARCH & DESTROY builds a shader; about 80 MB is held there after a free roam (fix begun, `claude/snd-held`).
 - iPhones closing the page on "loading: squad" now and then (4 reports).
