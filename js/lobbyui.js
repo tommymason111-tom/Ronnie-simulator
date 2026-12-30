@@ -701,7 +701,7 @@
   const many = async (L, n) => { let i = 0; const one = async () => { while (i < L.length && !off()) { const k = L[i++]; await (typeof k === 'string' ? holdPic(k) : Promise.resolve(k()).catch(() => {})); } }; await Promise.all(Array.from({ length: n }, one)); };
   const fetchPages = () => getting || (getting = (async () => {
     if (off() || !live()) return; got = true; const f = F(), M = camoMod().then(M => M.ahead().then(() => M)).catch(() => null), T = trophyMod().then(M => M.artIn().then(() => M)).catch(() => null);      // (the two pages with files of their own)
-    await many(picList(), 10); if (off()) return; carsMod().then(M => M.ahead()).catch(() => {});      // (ROCKET LEAGUE's cars, trails and balls: one file)
+    await many(picList(), 10); if (off()) return; carsMod().then(M => M.ahead().then(() => M.quiet(C.char(), off))).catch(() => {});      // (ROCKET LEAGUE's cars, trails and balls: one file. Then, in the quiet, what Dylan's workshop is made of)
     // (then whoever you are in 3D, for the lobby, the camos' sheets, the one it opens on first, and everybody's face for FRIENDS. Meanwhile, once he's in and moving: the trophies' pictures
     // are drawn, and the first pages' unpacked, and everything that's a background (an <img> says for itself that it's to be unpacked with its page), one at a time)
     const three = mod3().then(M => M.ahead(C.char())).catch(() => {}), made = (async () => { const { after } = await import('./breath.js'); await after('ronnie', 'his food'); const Y = await T; if (Y && !off()) await Y.ahead(off);

@@ -76,6 +76,8 @@ const fetchOne = (id) => { let g = GOT.get(id); if (g) g.at = performance.now();
 const shared = () => KEEP.all || (KEEP.all = Promise.all([load('decals.webp', MADE.decals || 0).then(im => { KEEP.pics = texture(im); }), load('trails.webp', MADE.trails || 0).then(im => { KEEP.puffs = texture(im); trail.use(KEEP.puffs); })]).catch(e => { KEEP.all = null; throw e; }));
 // (everybody's 2nd to 4th cars have their lettering on a sheet of their own: it's got when the first of them is)
 const second = () => KEEP.two || (KEEP.two = load('decals2.webp', MADE.decals2 || 0).then(im => { KEEP.pics2 = texture(im); }).catch(e => { KEEP.two = null; throw e; }));
+// (the addresses of a car's files, for whoever fetches them beforehand: js/garage3d.js quiet)
+export const files = (id) => [id + '.car?v=' + (MADE[id] || 0), ...['decals', 'decals2', 'trails'].map(n => n + '.webp?v=' + (MADE[n] || 0))].map(f => './assets/salad/' + f);
 let MINE = null;      // (what the match has asked for: the garage let go of a car between its file coming and its being made, and the match never started)
 export const forMatch = (ids = []) => { MINE = new Set([...ids, 'spare']); return prefetch(ids); };
 export const prefetch = (ids = []) => Promise.all([shared(), ...[...new Set(ids)].map(id => fetchOne(id).catch(e => { console.warn('salad car', id, e && e.message); return id === 'spare' ? null : fetchOne('spare').then(g => { GOT.set(id, g); }); }))]).then(() => true);

@@ -139,6 +139,8 @@ const hold = (src) => { const i = new Image(); i.src = src; return i.decode ? ne
 const garage = () => (G3 ? Promise.resolve(G3) : import('../garage3d.js').then(M => (G3 = M)));
 const LOBBY = desk({ a: 'data-lk', who: () => of, g3: () => G3, draw: (sel) => { if (lob && lob.box.isConnected) draw(sel); } });
 export function ahead() { if (!HOLD) { HOLD = []; WHO.forEach(id => hold(carPic(id))); } return Promise.all([packIn(), lockCss(), garage().catch(() => {})]).then(async ([ok]) => { if (ok && !here) { here = true; await Promise.all(names().map(k => hold(packed(k)))); } }); }
+// (everything the workshop will want off the internet, once nobody else is waiting for anything: js/garage3d.js quiet)
+export async function quiet(who, off = () => false) { const { after } = await import('../breath.js'); await new Promise(r => setTimeout(r, 1200)); await after('the title', 'the pages', 'ronnie', 'his food'); if (!off()) (await garage()).quiet(stood(CARS[who] ? who : 'ronnie', '').car); }
 export const stand = (who, kit) => (HOLD ? garage().then(M => M.ahead(stood(CARS[who] ? who : 'ronnie', ''), kit)).catch(() => {}) : 0);      // (whoever's stood in the locker: their garage got ready behind them)
 export function fresh() { LOBBY.reset(); LOBBY.aim(); talk.out(); }      // (left: it opens on their cars next time)
 export function off3() { if (G3) G3.off(); }      // (the renderer it's on is going)
