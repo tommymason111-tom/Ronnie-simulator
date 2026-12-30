@@ -14,7 +14,11 @@
 - People go down differently depending on where they're hit, and how fast (the owner's pick, floppy falls). How long they're down, and your own view as you fall, stay as they were.
 - Outfits: nothing's made until the owner's picked from the list (`docs/wiki/requests-2026-12-28-ideas.md`).
 
+**Dylan in his workshop** (DYLAN'S DINGERS): `js/dingers/dylan.js`, 26 acts and his talking, on the game's own body; a new act is one entry in its `MOVES` and one name in `js/dingers/acts.js`, then `PART=acts,cuts` of `tests/dingersdylan.test.mjs`.
+
 **Traps**
+- `rag.aim` points an arm but doesn't roll it: a bent elbow comes out with a corner. `elbows()` in `js/dingers/dylan.js` rolls it the way an elbow bends (the other emotes don't yet).
+- `legTo` (`js/emotekit/kitb.js`) can be up to 7 mm out with a nearly straight leg: `leg()` in `js/dingers/dylan.js` is exact.
 - A skin let go of while its model's still arriving turns somebody solid black (`blackbody`).
 - A pose baked beforehand must be baked again if the rig changes, or a hand's off by a finger.
 - A body's speed set in the physics' `preStep` bypasses its joints (elbows came off their hinges): `postStep`, as `js/falls.js` does.

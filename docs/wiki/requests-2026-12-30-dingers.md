@@ -8,7 +8,7 @@ Status: [ ] to do, [x] built, [live] in the game.
 
 - [ ] It opens up: the shutter with DYLAN'S DINGERS over it rolls up on his workshop. Every time you go in; a tap skips it; the menu works at once
 - [ ] The workshop, his theme, everything in it for a reason (the list below)
-- [ ] Dylan at the back, behind the car, on the right: lots of animations
+- [x] Dylan at the back, behind the car, on the right: lots of animations (`js/dingers/dylan.js`, 26 of them, and he talks with his voice)
 - [ ] Phrases: for whoever's come in, for whatever's picked, and for hanging about
 - [ ] The mod shop menu, like GTA 6's. No customisations yet: the owner will say what they are
 - [ ] Both places the car's garage is: the locker's CARS, and ROCKET LEAGUE's own garage page

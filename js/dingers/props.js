@@ -34,7 +34,7 @@ let LOOK = null;      // (the picture and the three looks: one lot for as long a
 export function looks() {
   if (LOOK) { LOOK.n++; return LOOK; }
   const c = document.createElement('canvas'); c.width = 512; c.height = 256; draw(c.getContext('2d'));
-  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; map.name = "dylan's things";
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; map.name = "dylan's things"; map.userData.keep = true;
   const m = (o) => new THREE.MeshPhongMaterial({ map, vertexColors: true, ...o });
   LOOK = { n: 1, map, canvas: c, dull: m({ shininess: 12, specular: 0x222222 }), shiny: m({ shininess: 70, specular: 0x9aa2ae, emissive: 0x1a1c20 }), cloth: m({ shininess: 4, specular: 0x111111, side: THREE.DoubleSide }),
     air: new THREE.MeshPhongMaterial({ vertexColors: true, transparent: true, depthWrite: false, shininess: 90, specular: 0xffffff }) };
