@@ -63,3 +63,5 @@ Then: "Tommys body looks too wide now, it was okay width wise at the torso not t
 Then: "Use detail still" and "Natural detail everywhere no grey"
 
 - Real skin with natural detail all over, no grey. **Nobody is shown naked** (real friends): Tommy and Ronnie keep one plain short pair of trunks, Chloe a plain sports vest and cycling shorts
+
+Ronnie's first body (v1, 30 December): **"Ronnie's looks okay"**: his build and widths are settled. Left: joins at elbows, knees and ankles, his socks, his hands, then his clothes apart.
