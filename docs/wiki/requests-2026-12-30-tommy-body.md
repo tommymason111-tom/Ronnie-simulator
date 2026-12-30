@@ -1,0 +1,25 @@
+# Tommy's body and how he moves, made again (the owner, 30 December 2026)
+
+"I want to revamp the way people move and are animated completely but first just starting with one person (Tommy) currently the animations for walking and moving in the animations look weird and I think because the body itself of the model is still not correct things stretch and there are gaps and hands still do not look correct on this. The body stands awkwardly and not naturally with the arms by its side and the walk looks like a puppet, I need you to compare a normal human standing side by side and even overlay over the top as well as the way a normal human moves. First show me Tommy walking in a completely blank room with nothing else, if needed I need you to create a testing zone so you see it on a completely white canvas. Not the dev room as there are other people here.
+
+I need it so people are animated properly and so clothes are animated on top but smooth enough so it's not adding extra work for the game to load on top. Just so the game understands the proportions of the characters body and can work out the rest from there. Show me a picture of the model Tommy also without the clothes layered on top so we can work out the proportions of the body correctly, feel free to get normal human proportions overlayed over the top to work out what this would look like. So body picture and walking video too."
+
+Then: "Yep then don't work on any changes after this yet until I see them."
+
+- [x] The white room, the walking video, the body without the shirts, the overlays (`tools/studio/`). Sent 30 December.
+- [ ] **Nothing on Tommy is changed until the owner has seen them and says go.**
+
+## What was measured (2.31.541, against standard proportions for 1.68 m)
+
+| | Tommy | Normal | |
+| --- | --- | --- | --- |
+| Shoulder to elbow | 19.3 cm | 31.2 | 38% short |
+| Elbow to wrist | 21.3 | 24.5 | 13% short |
+| Hand | 14.8 | 18.1 | 18% short |
+| Whole arm | 55.4 | 73.9 | 25% short |
+| Hip to knee | 38.2 | 41.2 | 7% short |
+| Knee to ankle | 33.6 | 41.3 | 19% short |
+| Hip above the floor | 80 | 89 | 10% short |
+| Hip to shoulder | 54 | 45.9 | 18% long |
+
+Walking: his arms are held 45 degrees out from his sides (a real person: 4), his elbows bent 35 to 46 (4 to 49), his longest step 50 cm (70), his hips go up and down 7 cm (5). The live model is one skin with the clothes painted on: there's no body under them. The trial in layers (`rs_tommylayers`) has a made-up trunk with holes at the shoulders and upper arms.
