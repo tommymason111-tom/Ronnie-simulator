@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { launch, newPage, checker, ROOT } from './lib/game.mjs';
-const WHO = (process.env.WHO || 'dylan,chloe').split(','), DEG = +(process.env.DEG || 100), OLD = process.env.OLD, SHOT = process.env.SHOT;
+const WHO = (process.env.WHO || 'dylan,chloe,alfie').split(','), DEG = +(process.env.DEG || 100), OLD = process.env.OLD, SHOT = process.env.SHOT;
 const LONG = 45, FOLD = 75, PULL = 4;      // (how much longer a triangle's side gets, mm; how much sharper two neighbours meet than at rest, degrees; how many times its own length a side is)
 
 // (in the page: one of them made, and their arms measured)
