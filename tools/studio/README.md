@@ -13,9 +13,9 @@ Nothing here is in the game: the owner decides from the film. Everything is turn
 
 - `walk/tracks.json`: the four movements (stand 8 s, first steps, walk one stride, last steps), in the form `assets/anim/clips.json` has, plus feet, toes, when and where each foot is down, and breathing. The first steps begin on the stand's first picture and end 3 pictures into the stride; the last steps begin half a stride later and end on the stand's first picture.
 - The recordings (CMU, free to use, each a T-pose first): 07_01 the walk, 82_08 the stand and the first steps, 16_33 the last steps, from `https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/master/data/<016>/<16_33>.bvh`.
-- `python3 walk/make.py <recordings> <body.glb> <out> --hands=<relaxed.json> --limits=<limits.json>`: makes it all again and measures it. `tracks.py` is the movements, `fit.py` puts them on a person (feet that never slide, knees never locked), `clear.py` keeps the arms off the body, `wear.py` turns every bone, `knees.py` mends where the new body's knees bend.
+- `python3 walk/make.py <recordings> <body.glb, through knees.py first> <out> --hands=<relaxed.json> --limits=<limits.json>`: makes it all again and measures it. `tracks.py` is the movements, `fit.py` puts them on a person (feet that never slide, knees never locked), `clear.py` keeps the arms off the body, `wear.py` turns every bone, `knees.py` mends where the new body's knees bend.
 - `python3 walk/everyone.py <recordings> --limits=...`: the same movements on all sixteen people's own lengths.
-- `python3 walk/film.py plan ...`, `node walk/stage.mjs <job>` for each job, `film.py cut ...`; `stand.py` for the standing sheet; `measure.py` for before, now and the real person.
+- `python3 walk/film.py plan ...`, `node walk/stage.mjs <job>` for each job, `film.py cut ...`; `stand.py` for the standing sheet; `measure.py` for before, now and the real person; `thigh.py <out>` for how near each hand comes to the body in every picture (3 minutes), `soles.py <out>` for the shoes on the floor.
 
 ## Do the joints bend as a body's do? (`joints.py`, for anybody and any movement)
 
