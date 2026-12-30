@@ -1,0 +1,18 @@
+{
+ "_": "A HAND HANGING AT REST, as joint angles in degrees: the same for everybody, whatever length their fingers are. Left and right are both given as if they were a left hand (a right one is the same in a mirror); they differ a little on purpose.",
+ "axes": {
+  "hand": "x from the wrist to the middle finger's knuckle, y towards the thumb, z out of the palm",
+  "forearm.roll": "0 = palm flat to the thigh; + = turned in, so the back of the hand comes forwards; - = palm coming forwards",
+  "wrist.bend": "+ = towards the palm", "wrist.side": "+ = towards the little finger",
+  "finger.spread": "in the palm's plane from the hand's x, + = towards the thumb", "finger.turn": "about the finger's own length, + = nail turned towards the thumb (0 = nail straight out of the back of the hand)",
+  "finger.knuckle/middle/end": "each bend from straight, + = towards the palm. middle and end are hinges: no sideways part",
+  "thumb.out": "its first bone (wrist to knuckle) in the palm's plane from the hand's x, + = away from the fingers", "thumb.forward": "the same bone out of the palm's plane, + = in front of the palm",
+  "thumb.turn": "about its own length: 0 = nail faces as the fingers' nails do, 90 = faces away from the fingers, over 90 = turned in towards the thigh", "thumb.knuckle/end": "each bend from straight, + = towards its own pad"
+ },
+ "order": "hand: wrist.side then wrist.bend. Finger: spread, turn, knuckle, then middle, then end. Thumb: out, forward, turn, then knuckle, then end. handpose.py solve() does it from anybody's bone lengths",
+ "limits": {"thumb.out - first_finger's hand bone (8)": "thumb_base.out", "thumb.forward": "thumb_base.across", "finger.spread": "finger_knuckle.side", "finger.knuckle": "finger_knuckle.bend"},
+ "left":  {"forearm": {"roll": 14}, "wrist": {"bend": 4, "side": 7}, "thumb": {"out": 16, "forward": 9, "turn": 112, "knuckle": 14, "end": 18},
+  "index": {"spread": 7, "turn": 8, "knuckle": 18, "middle": 27, "end": 12}, "middle": {"spread": 1, "turn": 1, "knuckle": 23, "middle": 32, "end": 14}, "ring": {"spread": -4, "turn": -5, "knuckle": 28, "middle": 37, "end": 17}, "little": {"spread": -8, "turn": -11, "knuckle": 32, "middle": 41, "end": 19}},
+ "right": {"forearm": {"roll": 18}, "wrist": {"bend": 6, "side": 5}, "thumb": {"out": 15, "forward": 10, "turn": 115, "knuckle": 16, "end": 14},
+  "index": {"spread": 8, "turn": 8, "knuckle": 21, "middle": 31, "end": 14}, "middle": {"spread": 1, "turn": 1, "knuckle": 27, "middle": 34, "end": 16}, "ring": {"spread": -5, "turn": -5, "knuckle": 30, "middle": 40, "end": 17}, "little": {"spread": -9, "turn": -11, "knuckle": 33, "middle": 42, "end": 20}}
+}
