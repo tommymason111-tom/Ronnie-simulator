@@ -9,7 +9,8 @@
 //   else    the same with the second game somewhere else (LIDL), so a second place really is built: under 60MB on the chip as it starts (38 to 40, 2026-12-30)
 //   back    the guest's page closed by its phone while the game loads, and loaded again: the loading screen's there from the first
 //           picture of the page, never a black one, till the game's up with them in it. And the same with the host gone to the
-//           lobby meanwhile: the lobby, not a black screen
+//           lobby meanwhile: the lobby, not a black screen. (on, gone: one of the two.) However long it takes, on a machine as slow as GitHub's: it's given up on after a minute and a half with neither page getting
+//           any further (its step, its turns, js/breath.js, its files), and at once if the lobby's on the screen with the game going on
 import fs from 'fs'; import path from 'path';
 import { sleep, checker } from './lib/game.mjs';
 import { launch, phonePage, MB } from './lib/memsweep.mjs';
@@ -64,13 +65,14 @@ async function look(p) {
     return { load: on, txt, pic: on && [...l.querySelectorAll('.lspic, .lsrows, .lsink img')].some(i => v(i) && (!i.src || (i.complete && i.naturalWidth > 0))), boot: v(document.getElementById('boot')), lobby: !!(window.LobbyUI && LobbyUI.state.on && document.querySelector('#crowd')), game: document.body.classList.contains('ready') && !!window.RS && !on, body: !!document.body }; }).catch(() => null);
   return s;
 }
-async function back(C, relay) {
-  for (const gone of [false, true]) { const { H, G, close } = await pair(relay), n = gone ? 'the host gone back to the lobby' : 'the game going on';
+const got = (p) => Promise.race([p.evaluate(() => [window.__crashStep, window.__turns || 0, performance.getEntriesByType('resource').length, !!window.RS].join('/')).catch(() => null), sleep(4000).then(() => null)]);
+async function back(C, relay, which) {
+  for (const gone of which) { const { H, G, close } = await pair(relay), n = gone ? 'the host gone back to the lobby' : 'the game going on';
     try { await sleep(1500); await readyUp(G); await sleep(600); await allReady(H); await play(H); await G.waitForFunction(() => /loading: (squad|place)/.test(String(window.__crashStep)), null, { timeout: 180000, polling: 30 });
       await G.reload({ waitUntil: 'commit' }); const bad = []; let end = ''; const t0 = Date.now(); if (gone) H.waitForFunction(() => window.RS && document.body.classList.contains('ready'), null, { timeout: 200000 }).then(() => H.evaluate(() => window.__gameExit('lobby'))).catch(() => {});
-      while (Date.now() - t0 < 240000) { const s = await look(G); if (s && s.body) { if (!s.load && !s.boot && !s.lobby && !s.game) bad.push(((Date.now() - t0) / 1000).toFixed(1) + 's: nothing on the screen'); else if (s.load && !s.txt) bad.push('a loading screen with no words'); else if (s.load && !s.pic) bad.push(((Date.now() - t0) / 1000).toFixed(1) + 's: a loading screen with no picture'); if (s.game) { end = 'game'; break; } if (s.lobby && !s.load && gone) { end = 'lobby'; break; } } await sleep(200); }
-      C.ok(bad.length < 2, `loaded again, ${n}: ` + [...new Set(bad)].slice(0, 4).join(' | ')); C.ok(end === 'game' || (gone && end === 'lobby'), `loaded again, ${n}: never got back in (${JSON.stringify(await look(G))})`);
-      console.log(`  lobbyroute back, ${n}: ${end || 'nowhere'} after ${((Date.now() - t0) / 1000).toFixed(0)}s, ${bad.length} empty looks`);
+      let far = '', farAt = Date.now(), first = 0; while (Date.now() - farAt < 90000 && Date.now() - t0 < 900000) { const s = await look(G); { const k = (await got(G) || far.split('|')[0]) + '|' + (await got(H) || far.split('|')[1]); if (k !== far) { far = k; farAt = Date.now(); } } if (!first && await G.evaluate(() => !!(window.__autoRejoin && window.MenuCore && MenuCore.going())).catch(() => false)) first = Date.now() - t0; if (!gone && s && s.lobby && !s.load) { end = 'the lobby'; break; } if (s && s.body) { if (!s.load && !s.boot && !s.lobby && !s.game) bad.push(((Date.now() - t0) / 1000).toFixed(1) + 's: nothing on the screen'); else if (s.load && !s.txt) bad.push('a loading screen with no words'); else if (s.load && !s.pic) bad.push(((Date.now() - t0) / 1000).toFixed(1) + 's: a loading screen with no picture'); if (s.game) { end = 'game'; break; } if (s.lobby && !s.load && gone) { end = 'lobby'; break; } } await sleep(200); }
+      C.ok(bad.length < 2, `loaded again, ${n}: ` + [...new Set(bad)].slice(0, 4).join(' | ')); C.ok(end === 'game' || (gone && end === 'lobby'), `loaded again, ${n}: never got back in: ${end || 'nowhere'} after ${((Date.now() - t0) / 1000).toFixed(0)}s, guest|host at ${far} (${JSON.stringify(await look(G))})`);
+      console.log(`  lobbyroute back, ${n}: ${end || 'nowhere'} after ${((Date.now() - t0) / 1000).toFixed(0)}s (its game begun after ${(first / 1000).toFixed(0)}s), ${bad.length} empty looks`);
     } finally { await close(); } }
 }
-export default async () => { const C = checker('lobbyroute'), host = await startRoomHost(); try { if (PARTS.includes('mem')) await mem(C, host.url); if (PARTS.includes('else')) await mem(C, host.url, 'shop'); if (PARTS.includes('back')) await back(C, host.url); } finally { await host.close(); } return C.fails; };
+export default async () => { const C = checker('lobbyroute'), host = await startRoomHost(); try { if (PARTS.includes('mem')) await mem(C, host.url); if (PARTS.includes('else')) await mem(C, host.url, 'shop'); { const w = PARTS.includes('back') ? [false, true] : [...(PARTS.includes('on') ? [false] : []), ...(PARTS.includes('gone') ? [true] : [])]; if (w.length) await back(C, host.url, w); } } finally { await host.close(); } return C.fails; };

@@ -2336,8 +2336,8 @@ net.char = net.char || (window.ronnieMP && window.ronnieMP.char().id) || 'ronnie
   const hostMode = () => { const d = director.fullMode || director.mode; return (warm && warm.mode) || (d && d !== 'classic' ? d : SEL.mode); };
   net.on.join = (m) => { chip(); mp.sentDefs.clear(); if (m.quiet) { net.send({ t: 'hi', to: m.id, name: net.name, char: net.char, ...(window.RSFriends ? window.RSFriends.hiInfo() : {}) }); return; } if (!roomDoor(m)) return; if (net.host && !G.over) net.send({ t: 'setup', to: m.id, warm: warm ? 1 : 0, place: room.placeId, mode: hostMode() }); window.__rc && window.__rc.joined(m.id); words.show((m.name || 'A mate') + ' JOINED!', player.head.clone().addScaledVector(player.fwd, 1.2), '#f0b440', 0.12, 1.6); };
   // someone waiting in the room asking what's on (they missed the start, or came back to the lobby): the host tells them
-  // (not once the game's over: they'd load into a finished game on their own. They keep asking, and come in to the next one)
-  net.on.whatgame = (m, p) => { if (net.host && p && p.id && !G.over) net.send({ t: 'setup', to: p.id, place: room.placeId, mode: hostMode(), warm: warm ? 1 : 0 }); };
+  // (not once the game's over: they'd load into a finished game on their own. They keep asking, and come in to the next one. Behind a loading screen (b: js/menu.js rejoin) they're told there's none on)
+  net.on.whatgame = (m, p) => { if (net.host && p && p.id && !G.over) net.send({ t: 'setup', to: p.id, place: room.placeId, mode: hostMode(), warm: warm ? 1 : 0 }); else if (net.host && p && p.id && m.b) net.send({ t: 'pick', to: p.id, place: room.placeId, mode: hostMode() }); };
   net.on.leave = () => { chip(); window.__rc && window.__rc.left(); };
   // (back in after a dropped line: the game that's on asks the host how things stand there and then, not at the next frame drawn. After
   // whatever else the room's welcome says: hosting may have moved on)
