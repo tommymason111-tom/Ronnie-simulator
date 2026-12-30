@@ -7,7 +7,7 @@ import { makeBoard } from '../fives/board.js';
 import { CARS, LEVELS } from './data.js';
 import { carOf, whose, myCar } from './garage.js';
 import { packIn, packed } from './pics.js';
-import { card, lockCss } from './locker.js';
+import { lockCss } from './locker.js';
 import { MODES, RULES, READY } from './rules.js';
 import { ARENAS } from '../levels/bowl.js';
 import { picture } from './cars.js';
@@ -142,10 +142,8 @@ export function makeHud(o) {
       else if (i === 1) show('men', `${top(s.prac ? 'PRACTISE WHERE?' : 'WHERE?')}<div class="ar">${ARENAS.map(a => `<button type="button" class="at${a.id === s.o.arena ? ' sel' : ''}" aria-pressed="${a.id === s.o.arena}" data-a="at:${a.id}"${D}>${im('@' + a.id)}<b>${a.name}</b></button>`).join('')}<button type="button" class="at any${s.o.arena === 'any' ? ' sel' : ''}" aria-pressed="${s.o.arena === 'any'}" data-a="at:any"${D}>${ic('dice')}<b>ANY OF THEM</b></button></div>${car}${foot('')}`);
       else show('men', `${top('OPTIONS')}<div class="tk_">${here ? im('@' + here.id) : `<i>${ic('dice')}</i>`}<div><b>${m.name}</b><small>${esc(here ? here.name : 'Any of the three')}${s.o.mode === 'custom' && n ? `, ${n} silly rule${n > 1 ? 's' : ''}` : ''}</small></div></div>
 <div class="ls">${op(s.room ? 'A side, at least' : 'A side', seg('n', [1, 2, 3, 4, 5].map(n => [n, n]), s.o.n, D))}${op('Minutes', seg('mins', [[2, 2], [3, 3], [5, 5]], s.o.mins, D))}${op('The others', seg('level', LEVELS.map((l, i) => [i, l.name]), s.o.level, D))}</div>${car}${foot('<div class="ft"><button type="button" class="go" data-a="go">DRIVE</button></div>')}`); },
-    // YOUR CAR: the garage it's stood in, your four, your trail and your ball; and on your own, whose you're having. s: { id, see, room }
-    garage(s) { show('gar', `${head('YOUR CAR')}${card(s)}${s.room ? '' : `<div class="cg">${Object.keys(CARS).map(id => `<button type="button" class="cc${id === s.id ? ' sel' : ''}" data-a="car:${id}" aria-label="${esc(nameOf(id))}, ${esc(carOf(myCar(id)).name)}" aria-pressed="${id === s.id}"><span class="pc">${im(myCar(id))}</span><b>${esc(nameOf(id))}</b></button>`).join('')}</div>`}<div class="ft"><button type="button" class="go" data-a="back">DONE</button></div>`); },
-    // (a page of the locker: the trails, or the balls. locker.js pageOf)
-    page(k, html) { const at = scr === k && E.scr.querySelector('.lkg'), y = at ? at.scrollTop : 0; show(k, html); E.scr.querySelector('.lkg').scrollTop = y; },
+    // YOUR CAR: DYLAN'S DINGERS, all of it locker.js's
+    garage(html) { show('gar', `${head('DYLAN\'S DINGERS')}${html}`); },
     // the silly rules: every one's a button that goes round what it can be. s: { o, say: the last one touched, in words }
     rules(s) { const R = s.o.rules || {}, at = E.scr.querySelector('.rl'), y = at ? at.scrollTop : 0, g = s.guest, D = g ? ' disabled' : ''; show('rul', `${head('SILLY RULES', !g)}
 ${g ? '' : `<div class="rs">${READY.map(([n], i) => `<button type="button" data-a="set:${i}">${n}</button>`).join('')}<button type="button" class="di" data-a="dice">${ic('dice')} ANYTHING</button><button type="button" class="cl" data-a="clear">CLEAR</button></div>`}

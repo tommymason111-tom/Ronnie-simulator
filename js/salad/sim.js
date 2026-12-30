@@ -69,7 +69,7 @@ const turn = (c, p, y, o) => { const r = c.r, u = c.u, f = c.f; c.wx += r[0] * p
 // the wheels: where each is held (left, ahead; all UP), its radius, how long its spring is, how hard it pushes
 const WH = [[1, 0.5125, 0.259, 0.125, 0.26755, 35.75], [-1, 0.5125, 0.259, 0.125, 0.26755, 35.75], [1, -0.3375, 0.295, 0.15, 0.25055, 54.265], [-1, -0.3375, 0.295, 0.15, 0.25055, 54.265]].map(([s, z, x, rad, rest, k], i) => ({ x: s * x, z, rad, rest, k: k / 180, ray: rest + 0.12 + rad - 0.025, low: rest + rad - 0.025, front: i < 2, hit: false, t: 0, n: [0, 1, 0], ax: 0, ay: 0, az: 0, hx: 0, hy: 0, hz: 0, sus: 0, jx: 0, jy: 0, jz: 0 }));
 // by speed: how far the front wheels turn (and with the slide on), what the engine gives; by how much it's going sideways: the grip; by how steep it is: the grip with no pedal down
-const STEER = [0, 0.53356, 5, 0.3193, 10, 0.18203, 15, 0.1057, 17.5, 0.08507, 30, 0.03454], SKID = [0, 0.39235, 25, 0.1261], PULL = [0, 1, 14, 0.1, 14.1, 0], IDLE = [0, 0.1, 0.7075, 0.5, 1, 1];
+export const STEER = [0, 0.53356, 5, 0.3193, 10, 0.18203, 15, 0.1057, 17.5, 0.08507, 30, 0.03454], SKID = [0, 0.39235, 25, 0.1261], PULL = [0, 1, 14, 0.1, 14.1, 0], IDLE = [0, 0.1, 0.7075, 0.5, 1, 1];
 // what a hit adds, by how fast; what a shunt does to who's shunted (on the floor, in the air, and up)
 const KICK = [5, 0.65, 23, 0.55, 46, 0.3], SHUNT = [0, 0.0083, 14, 11, 22, 15.3], LOOSE = [0, 0.0083, 14, 13.9, 22, 19.45], HOIST = [0, 0.0033, 14, 2.78, 22, 4.17];
 // the box's corners; and more round its edges, for the posts and the bar, which can get between them
