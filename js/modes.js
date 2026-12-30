@@ -432,7 +432,7 @@ export class Director {
   // ------------------------------------------------------------------ per frame
   update(dt, ctx) {
     if (this.mode === 'bulkoffr' && this.mp && this.mp.net && this.rkWired !== this.mp.net) this.rankedWire();      // (guests answer the host's "what did you score?")
-    if (this.mode === 'bulkoffr' && this.running && this.mp && this.mp.on && (this.rkLT = (this.rkLT || 0) - dt) <= 0) { this.rkLT = 1; this.mp.net.send({ t: 'rkL', s: Math.round(this.stats.bulk) }); }      // (everyone's score as it goes, once a second: the eat-off's YOU vs THE LEADER)
+    if (this.mode === 'bulkoffr' && this.running && this.mp && this.mp.on && (this.rkLT = (this.rkLT || 0) - dt) <= 0) { this.rkLT = 1; this.mp.net.send({ t: 'rkL', s: Math.round(this.stats.bulk), pid: scoreId(), c: this.mp.net.char || 'ronnie' }); }      // (everyone's score as it goes, once a second: the eat-off's YOU vs THE LEADER)
     const g = this.g;
     if (this.imposter) { this.imposter.update(dt); return; }
     if (this.boss) { this.boss.update(dt, ctx); this.updateBubbles(dt, ctx); if (this.receipt.visible) { this.receiptT -= dt; if (this.receiptT <= 0) this.receipt.visible = false; } return; }      // (BOSS FIGHT: boss.js)
@@ -1195,7 +1195,7 @@ export class Director {
   rankedWire() {
     const net = this.mp && this.mp.net; if (!net || this.rkWired === net) return; this.rkWired = net;
     net.on.rkask = (m, p) => { if (p && p.host) net.send({ t: 'rk', to: p.id, s: Math.round(this.stats.bulk), pid: scoreId(), n: net.name || 'Ronnie', c: net.char || 'ronnie' }); };
-    net.on.rkL = (m, p) => { if (p && Number.isFinite(+m.s)) (this.rkLive || (this.rkLive = new Map())).set(p.id, { n: String(p.name || 'Player').slice(0, 16), s: Math.max(0, Math.min(1e6, Math.round(+m.s))) }); };
+    net.on.rkL = (m, p) => { if (p && Number.isFinite(+m.s)) (this.rkLive || (this.rkLive = new Map())).set(p.id, { n: String(p.name || 'Player').slice(0, 16), s: Math.max(0, Math.min(1e6, Math.round(+m.s))), pid: /^[a-z0-9]{6,12}$/.test(m.pid) ? m.pid : '', c: String(m.c || '').slice(0, 12) }); };
     net.on.rk = (m, p) => { if (this.rkRows && p && Number.isFinite(+m.s)) { this.rkRows.set(p.id, { pid: String(m.pid || ''), n: String(m.n || 'Player').slice(0, 16), c: String(m.c || 'ronnie').slice(0, 12), s: Math.max(0, Math.round(+m.s)) }); this.rkCheck && this.rkCheck(); } };
     net.on.rkres = (m, p) => { if (p && p.host && Array.isArray(m.rows)) { this.rkRows = null; this.showRanked(m.rows.slice(0, 20)); } };      // (the host's word: a guest's own wait ends)
   }
@@ -1215,8 +1215,10 @@ export class Director {
       if (this.rkRows !== mine) { clearInterval(iv); return; }      // (done already, the host's word came, or another game since)
       const t = performance.now() - t0; if (host ? t < 3500 || (t < 10000 && !waitFor().every(id => mine.has(id))) : t < 20000) return;
       clearInterval(iv); this.rkRows = null; this.rkCheck = null;
+      // (anybody still here who hasn't answered goes in with their score as it last went: nobody's missing. An older
+      // version's rkL says no pid: their id in the room is their device's)
+      if (live) for (const [id, v] of live) if (!mine.has(id) && net.players.has(id)) mine.set(id, { pid: v.pid || id, n: v.n, c: v.c || net.players.get(id).char || 'ronnie', s: v.s });
       const rows = [...mine.values()];
-      if (!host && live) for (const [id, v] of live) if (id !== net.id && net.players.has(id)) rows.push({ pid: '', n: v.n, c: 'ronnie', s: v.s });
       const res = host && rows.length >= 2 ? await postRanked(rows, `${net.code}-${Math.round(performance.timeOrigin + performance.now())}`) : null;
       const out = res && res.rows ? res.rows : rows.sort((a, b) => b.s - a.s).map((r, i) => ({ ...r, place: i + 1 }));
       if (host) net.send({ t: 'rkres', rows: out }); this.showRanked(out);

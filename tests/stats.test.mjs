@@ -14,13 +14,14 @@
 //   game: two real games in a room play a RANKED EAT-OFF to the end: both usernames get the game, the winner the win
 //   rl (390x844): ROCKET LEAGUE on your own, signed in, against the real server code: a match finished is on the server under the username (45 s apart at most), with what was in the
 //     device's locker from before, once; the trophy's on the full time page; practice counts for nothing; what a room's host sends
-// STATS_ONLY=server,own,ui,rl,game narrows it; SHOT_DIR keeps the screenshots.
+//   end (390x844): a ranked eat-off whose host hears nothing from a phone at the end: it's still in the result, with its last score
+// STATS_ONLY=server,own,ui,rl,game,end narrows it; SHOT_DIR keeps the screenshots.
 import path from 'path';
 import { pathToFileURL } from 'url';
 import { launch, newPage, startGame, sleep, sized, checker, ROOT } from './lib/game.mjs';
 import { installGlobals, makeEnv } from './lib/durable.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';
-const ONLY = (process.env.STATS_ONLY || 'server,own,ui,rl,game').split(','), SHOTS = process.env.SHOT_DIR || '/tmp';
+const ONLY = (process.env.STATS_ONLY || 'server,own,ui,rl,game,end').split(','), SHOTS = process.env.SHOT_DIR || '/tmp';
 
 async function serverPart(C) {
   installGlobals();
@@ -331,9 +332,32 @@ async function gamePart(C, b) {
   } finally { await host.close(); }
 }
 
+// the host's end of a ranked eat-off with a phone that's gone quiet: the real rankedEnd, a made-up room, the clock moved on
+async function endPart(C, b) {
+  const p = await newPage(b, { width: 390, height: 844, mobile: true });
+  let sent = null; await p.route(/\/rank$/, (r) => { sent = JSON.parse(r.request().postData()); return r.fulfill({ contentType: 'application/json', body: 'null', headers: { 'access-control-allow-origin': '*' } }); });
+  await p.goto('http://game.local/index.html', { timeout: 60000, waitUntil: 'domcontentloaded' });
+  const r = await p.evaluate(async () => {
+    const { Director } = await import('./js/modes.js'); const shown = [], out = [], wait = (ms) => new Promise((res) => setTimeout(res, ms));
+    const net = { id: 'hostpid001', name: 'Hal', char: 'lewis', host: true, on: {}, send: (m) => out.push(m), players: new Map(['quietpid01', 'olderpid01', 'quickpid01'].map((id) => [id, { id, char: 'chloe' }])) };
+    const d = Object.assign(Object.create(Director.prototype), { mp: { on: true, net }, stats: { bulk: 140 }, showRanked: (rows) => shown.push(rows) }); d.rankedWire();
+    net.on.rkL({ s: 180, pid: 'quietacc', c: 'harry' }, { id: 'quietpid01', name: 'Quiet' });
+    net.on.rkL({ s: 90 }, { id: 'olderpid01', name: 'Older' });      // (an older version: no pid)
+    net.on.rkL({ s: 20 }, { id: 'quickpid01', name: 'Quick' }); net.on.rkL({ s: 999 }, { id: 'leftpid001', name: 'Left' });
+    const real = performance.now.bind(performance); let skip = 0; performance.now = () => real() + skip;
+    d.rankedEnd(140); net.on.rk({ s: 25, pid: 'quickpid01', n: 'Quick', c: 'ben' }, { id: 'quickpid01' });
+    skip = 9000; await wait(600); const early = shown.length; skip = 10100; await wait(900);
+    net.on.rk({ s: 500, pid: 'quietacc', n: 'Quiet', c: 'harry' }, { id: 'quietpid01' }); await wait(600); performance.now = real;
+    return { early, shown: shown.length, rows: (shown[0] || []).map((x) => `${x.place}.${x.n}:${x.s}`).join(' '), results: out.filter((m) => m.t === 'rkres').length };
+  });
+  C.ok(r.early === 0 && r.shown === 1 && r.results === 1 && r.rows === '1.Quiet:180 2.Hal:140 3.Older:90 4.Quick:25', `a quiet phone in the ranked result: ${JSON.stringify(r)}`);
+  C.ok(sent && sent.rows.map((x) => x.pid).filter((id) => /pid0|acc/.test(id)).sort().join() === 'olderpid01,quickpid01,quietacc' && sent.rows.length === 4, `what went for the ratings: ${JSON.stringify(sent)}`);
+  await p.context().close();
+}
+
 export default async function () {
   const C = checker('stats');
   if (ONLY.includes('server')) await serverPart(C); if (ONLY.includes('own')) await ownPart(C);
-  if (['ui', 'rl', 'game'].some(k => ONLY.includes(k))) { const b = await launch(); try { if (ONLY.includes('ui')) await uiPart(C, b); if (ONLY.includes('rl')) await rlPart(C, b); if (ONLY.includes('game')) await gamePart(C, b); } finally { await b.close(); } }
+  if (['ui', 'rl', 'game', 'end'].some(k => ONLY.includes(k))) { const b = await launch(); try { if (ONLY.includes('end')) await endPart(C, b); if (ONLY.includes('ui')) await uiPart(C, b); if (ONLY.includes('rl')) await rlPart(C, b); if (ONLY.includes('game')) await gamePart(C, b); } finally { await b.close(); } }
   return C.fails;
 }

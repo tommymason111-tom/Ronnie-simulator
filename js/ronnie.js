@@ -100,6 +100,11 @@ function caption(text, dur) {
   const inVR = RS.renderer && RS.renderer.xr && RS.renderer.xr.isPresenting;
   if (inVR) { cap.el.classList.remove('on'); vrCaption(text); } else { cap.el.classList.add('on'); place(); }
 }
+// the boss's line: in his bar as he talks, and under the top bar of his intro (that one's in a full-screen box with no id
+// of its own, so nothing below would find it)
+const LINES = '#boss-hud.on .bh-say.on, #boss-intro.on.plate .bi-q';
+const lines = () => [...document.querySelectorAll(LINES)].map(e => e.getBoundingClientRect()).filter(r => r.width > 2 && r.height > 2);
+const onLine = () => { if (cap.el.style.visibility === 'hidden') return false; const c = cap.el.getBoundingClientRect(); return lines().some(r => r.left < c.right && r.right > c.left && r.top < c.bottom && r.bottom > c.top); };
 // the lowest spot near the bottom middle where it sits on nothing: no button, no panel, no text (layout() in main.js
 // lays out the rest of the screen; this just finds the gap it left). Nowhere free: hidden (the voice still plays)
 function place() {
@@ -112,6 +117,7 @@ function place() {
   for (const e of document.querySelectorAll('button, [id], .bi-plate')) if (e.tagName !== 'CANVAS' && e.tagName !== 'STYLE' && e.tagName !== 'SCRIPT') { const c = e.closest('body > *'); if (c && c !== e && boxed.has(c) && c.getBoundingClientRect().width < W * 0.95) continue; add(e); }      // (inside a panel that's counted already. S&D's buttons are in a box of no size of its own: it sat on top of TAKE and BAT)
   // (and the game's own 3D notices: the attack card, the banner, the eat meter: an attack card came up over it)
   try { for (const n of (RS.notes ? RS.notes() : [])) if (/^(banner|attack card|eat meter|countdown|receipt)/.test(n.k)) obs.push({ left: n.x0, right: n.x1, top: n.y0, bottom: n.y1 }); } catch (e) {}
+  obs.push(...lines());
   if (H > W) obs.push({ left: W * 0.3, right: W * 0.7, top: H * 0.3, bottom: H * 0.7 });      // (an upright phone: the middle of the screen is kept clear)
   const safeB = 10; let y = H - h - safeB - 8, ok = false;
   for (; y > H * 0.3; y -= 8) { const a = { left: x0 - 4, right: x0 + w + 4, top: y - 4, bottom: y + h + 4 }; if (!obs.some(r => r.left < a.right && r.right > a.left && r.top < a.bottom && r.bottom > a.top)) { ok = true; break; } }
@@ -148,7 +154,7 @@ const P0 = {};
 function update(dt) {
   S.t += dt;
   if (cap && cap.until && S.t > cap.until) { cap.until = 0; cap.el.classList.remove('on'); if (vr) vr.s.visible = false; }
-  else if (cap && cap.until && (cap.placeT -= dt) <= 0) { cap.placeT = 0.3; if (!(RS.renderer.xr && RS.renderer.xr.isPresenting)) place(); }
+  else if (cap && cap.until && !(RS.renderer.xr && RS.renderer.xr.isPresenting) && ((cap.placeT -= dt) <= 0 || onLine())) { cap.placeT = 0.3; place(); }      // (the boss starting to talk under it: out of his way at once)
   if (S.queue.length && S.queue[0].at <= S.t) { const q = S.queue.shift(); say(q.key, q.o); }
   const d0 = D(), G = RS.G, P = RS.player; if (!d0 || !G) return;
   const was = { ...P0 }, mode = /^imposter/.test(d0.mode) ? 'imposter' : d0.mode, run = d0.running;
