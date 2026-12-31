@@ -2,7 +2,7 @@
 // standing in the way is taken out of its shapes (track.js CUTS: the freezers, a till's queue, a stretch of the front window, the foyer's wall). What goes right through the edge of a cut is
 // trimmed at it. Our own barriers, ramps and frames (props.js) go over the edges. main.js makePlace calls it for this mode only, and a place that's been opened up is never kept for another
 import * as THREE from 'three';
-import { CUTS } from './track.js';
+import { CUTS } from './track.js'; import { sunlit } from './look.js';
 const { min, max } = Math, EPS = 1e-4;
 
 export function openUp(scene, room, cuts = CUTS) {
@@ -15,7 +15,8 @@ export function openUp(scene, room, cuts = CUTS) {
     if (hit.some(b => b.min.x - 0.03 <= B.min.x && b.max.x + 0.03 >= B.max.x && b.min.y - 0.03 <= B.min.y && b.max.y + 0.03 >= B.max.y && b.min.z - 0.03 <= B.min.z && b.max.z + 0.03 >= B.max.z)) { o.removeFromParent(); say.gone++; continue; }
     if (used.get(g) > 1) { used.set(g, used.get(g) - 1); o.geometry = g.clone(); } if (trim(o, hit, say)) say.cut++; }
   // (its walls, as what hides what's behind them knows them: levels/walls.js)
-  const inn = (t) => { const x = [t[3] - t[0] / 2, t[4] - t[1] / 2, t[5] - t[2] / 2, t[3] + t[0] / 2, t[4] + t[1] / 2, t[5] + t[2] / 2]; return cuts.some(c => min(x[3], c[3]) - max(x[0], c[0]) > 0.02 && min(x[4], c[4]) - max(x[1], c[1]) > 0.3 && min(x[5], c[5]) - max(x[2], c[2]) > 0.02); }; if (room.tall) { const n = room.tall.length; room.tall = room.tall.filter(t => !inn(t)); say.walls = n - room.tall.length; } room.opened = true; return say;
+  const inn = (t) => { const x = [t[3] - t[0] / 2, t[4] - t[1] / 2, t[5] - t[2] / 2, t[3] + t[0] / 2, t[4] + t[1] / 2, t[5] + t[2] / 2]; return cuts.some(c => min(x[3], c[3]) - max(x[0], c[0]) > 0.02 && min(x[4], c[4]) - max(x[1], c[1]) > 0.3 && min(x[5], c[5]) - max(x[2], c[2]) > 0.02); }; if (room.tall) { const n = room.tall.length; room.tall = room.tall.filter(t => !inn(t)); say.walls = n - room.tall.length; } scene.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) if (m) sunlit(m); });      // (told about the race's sun now, so that their shaders are made once: look.js)
+  room.opened = true; return say;
 }
 
 // one shape: its triangles inside a cut gone, and the ones across its edge trimmed to it
