@@ -145,3 +145,8 @@ On Ronnie's finished body, with his hand circled: "Ronnie's model looks pretty g
 - Light from the sky, darker from the grass: even light hid the roundness.
 - Sent 31 December: hands (photo, before, now, from above, from the fingertips, the other hand) and the whole of him again.
 
+"Yes and keep these sizes etc" (31 December, to "Shall I build Tommy's walking body with these hands and sizes?")
+
+- **APPROVED, don't change without asking: upper arm 27 cm, forearm 24, the hand of `tools/studio/photo/arm.py` at 0.93 (curved, knuckles, veins), calves 10 to 12% thinner, hips 87.6 cm up, head and neck as they are, skin as in the picture, shorts 4 cm lower and wide, boxy overshirt with sleeves to the elbow, check 13.4 mm.**
+- [ ] The body with those arms and hands (`claude/tommy-hands`), then his clothes at the photo's width on it (`claude/tommy-body`), then the walking video. Nothing in the game until he's seen it.
+
