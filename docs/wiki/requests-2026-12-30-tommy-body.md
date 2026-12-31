@@ -156,3 +156,8 @@ The walking video in his clothes: "No I said his proportions should be like his 
 - Shoulder to elbow 19.3 cm, elbow to wrist 21.1, wrist to fingertip 14.3, arms as thick as the original's; calves not thinned; shoulders as wide and as high; the original's shirt (its length, short sleeves, big check) and shorts.
 - Kept: the hand's curved shape and curl, the skin, the walk.
 - [ ] The body at those sizes (`claude/tommy-hands`), his clothes to the original's outline within 1 cm (`claude/tommy-body`), a standing picture to the owner FIRST, and only then the walking video.
+
+"Make video now" (Tommy) and "Also work on Ronnie and Chloe too, and then videos too for them" (31 December, midday)
+- The standing picture isn't waited for any more: straight to Tommy's walking video.
+- [ ] Ronnie: body at his original's sizes, his own clothes, walking video.
+- [ ] Chloe: the same (a sports vest and cycling shorts on her in every working picture).
