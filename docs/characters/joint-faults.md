@@ -86,6 +86,8 @@ Still over, and why:
 - An upper arm turns out further the higher it's held: 70 degrees hanging, 100 at shoulder height (`out_with_arm_level` in the table).
 - Not in the game to measure: jumping and landing for other players (their bodies never leave the floor). The five-a-side header is the jump and landing measured here. First-person hands and falls weren't measured.
 
+**Both halves together (31 Dec, all sixteen, 2,149 moves, simulated):** arms 87, everything else 32. Eating leaves none past a limit; what's left is gun arms (31, 27 of them forearms a few degrees over), a few emotes (Chloe's ears 10, Lewis's tall 6), the walk's trailing thigh, and Noah's belly bounce (8: read while his whole body's squashed flat for the gag, not a joint bent back).
+
 ## Legs, feet, backs, fingers and thumbs since (31 Dec, not live yet)
 
 The table above is the game before. The same moves recorded again with `js/jointrules.js` and `js/fingerrules.js` in (simulated, faults more than 3 degrees past for a tenth of a second; arms left out, they're another job): all sixteen people's ordinary moves 1,308 -> 25, and four people's guns as others see them (Connor, Chloe, Tommy, Harry) 267 -> 0.
