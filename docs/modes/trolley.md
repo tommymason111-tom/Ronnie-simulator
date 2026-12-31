@@ -1,6 +1,6 @@
-# TROLLEY RACING (`trolley`, Lidl only)
+# RACE A MATE (`trolley`, Lidl only)
 
-Three laps of Lidl and its car park, sat in a trolley. `js/trolley/`: `sim.js` (the race; no three.js, runs in Node), `track.js` (the loop, the short cuts, what's solid), `bots.js` (`LEVELS`: STEADY, PROPER, BLACK FRIDAY), `net.js` (rooms), `view.js` (trolleys and camera), `riders.js`, `shape.js`, `props.js` (barriers, cones, food), `open.js` (what's cut out of the shop), `hud.js`, `sound.js`, `index.js` (the mode); `css/trolley.css`. It's held as `director.fives`, like the football modes: `isMatch(mode)` in main.js says so.
+Two 750 m laps in a trolley: the car park, a lane, a wood with a downhill, a ford (or the planks over it), the sea front, a boatyard, allotments, garden walls, then in through Lidl's window and out of its doors. `js/trolley/`: `sim.js` (the race; no three.js, runs in Node), `track.js` (the loop, the short cuts, what's solid), `bots.js` (`LEVELS`: STEADY, PROPER, BLACK FRIDAY), `net.js` (rooms), `view.js` (trolleys and camera), `riders.js`, `shape.js`, `props.js` (barriers, cones, food), `open.js` (what's cut out of the shop), `hud.js`, `sound.js`, `index.js` (the mode); `css/trolley.css`. It's held as `director.fives`, like the football modes: `isMatch(mode)` in main.js says so.
 
 **The owner's calls**
 - NOTHING jolts the camera. No speed lines, no horn. Goes on GO, stops when you let go.
@@ -8,13 +8,21 @@ Three laps of Lidl and its car park, sat in a trolley. `js/trolley/`: `sim.js` (
 - Nothing taken from another racing game: no item box, no names, looks or sounds.
 - Beatable by a beginner in a go or two; food is kinder to whoever's last.
 
-- The screens are the owner's picks (2026-12-29): one strip at the top (place, lap, time), the map under PAUSE on the right, buttons that are only words. Hit by food is a gold band across under the strip, and the map fades out for it (`.aw`). At the end it says YOU WON or YOU LOST, the first three stand on a podium (the same pictures as the picking page, nothing drawn in 3D) and the rest are listed under it, you in gold wherever you came.
+- The screens are the owner's picks (2026-12-29): one strip at the top (place out of how many, lap, mph, a bar to the finish with everybody on it), the map under PAUSE on the right, buttons that are only words. Hit by food is a gold band across under the strip, and the map fades out for it (`.aw`). At the end it says YOU WON or YOU LOST, the first three stand on a podium (the same pictures as the picking page, nothing drawn in 3D) and the rest are listed under it, you in gold wherever you came.
 
 **How it's put together**
 - Lidl's own code and `assets/ready/shop.bin` aren't touched. `open.js` cuts the shop open after it's built, for this mode only, so a trolley's Lidl is never kept for the next game.
 - Riders are baked: `assets/trolley/*.rdr`, made by `tools/trolley/`. After changing one, run `node tools/trolley/made.mjs`.
 - Rooms: the host's race is the real one. `trHi` (late, or lost), `trS` (who's in which trolley), `trN` (the race as it goes), `trI` (your thumbs), `trR` (ready). Guests run their own and are eased onto it. `trS` and `trN` are from the host only (`js/net.js` `HOST_ONLY`). Everything's checked by `tidy`, `tidyInfo`, `unpack`.
 - Times are rounded to a hundredth in `sim.js` so every phone shows the same.
+
+**The look** (the brief is `docs/raceamate.md`; the film of it is in `docs/raceamate/`)
+- The sun never moves (`SUN`, `DAY` in `look.js`), so its relief is baked into the pictures (`tools/trolley/look.py`), and one shadow map of the whole country is drawn once while it loads. Trolleys' shadows are one shape thrown sixteen ways round, one draw for everybody.
+- Lidl's, the riders' and our own materials are told about the sun by `sunlit()` and put back by `unlit()`. Anything new and lit in this mode: call `view.sun()`.
+- `grow.js` makes everything from one seed. Its order matters: put new things at the end, or everything after them moves.
+- **What's seen from where:** `assets/trolley/look/seen.json` says which still things show from each 5 m of the lap; the rest aren't drawn. After changing Lidl, the track or `grow.js`: `rm` it, then `node tools/trolley/seen.mjs` (about 15 minutes). A thing it doesn't know is always drawn.
+- From across the car park Lidl's inside is a picture of itself, taken as it loads, which fades as you come up to the glass.
+- `js/memory.js` sweeps up any picture that isn't in the scene yet: ours have `userData.keep`. Without it the country came out black now and then.
 
 **Traps**
 - `think()` gives back one shared object: copy it. Its third argument is a `LEVELS` entry, not a number.
@@ -25,4 +33,4 @@ Three laps of Lidl and its car park, sat in a trolley. `js/trolley/`: `sim.js` (
 
 **Not in it:** boards and trophies (they'd need the server). Best lap and race are on the phone (`rs_trolley`); wins count for rivalries (`trw`, `trl`).
 
-**Quickest tests.** `node run.mjs trolley` is plain Node (`PART=sim,net`: races by bots, a room down a slow line, rubbish), no browser. `PART=race` a whole race by thumb, `PART=page` every screen at four sizes, `PART=room` two phones. One at a time.
+**Quickest tests.** `node run.mjs trolley` is plain Node (`PART=sim,net`: races by bots, a room down a slow line, rubbish), no browser. `PART=race` a whole race by thumb, `PART=page` every screen at four sizes, `PART=look` draws, triangles and light all the way round, `PART=room` two phones. One at a time.

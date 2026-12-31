@@ -106,6 +106,9 @@ export const still = (o) => !/^(trolley |rider )|^rm (ground|water|sky|light|sha
 
 // (js/memory.js sweeps up whatever's on the chip and not in the scene: ours isn't in it till it's all made, and its pictures can't be sent twice. dispose() lets go of every one of them)
 const mine = (t) => { (t.userData = t.userData || {}).keep = true; if (t.texture) { t.__keep = true; mine(t.texture); if (t.depthTexture) mine(t.depthTexture); } return t; };
+// (land.js makes the ground in 32 m squares: four of them to a draw)
+function joined(L) { const M = new Map(); L.forEach((q, i) => { let x = 0, z = 0; const n = q.pos.length / 3; for (let k = 0; k < n; k++) { x += q.pos[k * 3]; z += q.pos[k * 3 + 2]; } const k = i === L.length - 1 ? 'round' : Math.floor(x / n / 64) + ',' + Math.floor(z / n / 64); if (!M.has(k)) M.set(k, []); M.get(k).push(q); });
+  return [...M.values()].map(Q => { if (Q.length === 1) return Q[0]; const n = Q.reduce((s, q) => s + q.pos.length / 3, 0), pos = new Float32Array(n * 3), nor = new Int8Array(n * 4), ix = new (n > 65535 ? Uint32Array : Uint16Array)(Q.reduce((s, q) => s + q.ix.length, 0)); let v = 0, i = 0; for (const q of Q) { pos.set(q.pos, v * 3); nor.set(q.nor, v * 4); for (let k = 0; k < q.ix.length; k++) ix[i++] = q.ix[k] + v; v += q.pos.length / 3; } return { pos, nor, ix }; }); }
 let LAST = Promise.resolve();
 export class Look {
   // (a step at a time, behind the loading screen)
@@ -114,7 +117,7 @@ export class Look {
   constructor(g) { this.g = g; this.obj = new THREE.Group(); this.obj.name = 'trolley land'; this.tex = []; this.mats = []; }
   async build() {
     const R = this.g.renderer, P = await fetchLook(); got = null; this.tex = await pictures(R, P); const add = (geo, m, name, order = 0, own = null) => { const x = own || new THREE.Mesh(geo, m); mine(x.geometry); mine(m || x.material); x.name = 'rm ' + name; x.raycast = () => {}; x.matrixAutoUpdate = false; x.renderOrder = order; this.obj.add(x); return x; }, M = (m) => { this.mats.push(m); return m; };
-    const gm = M(GROUND()); for (const q of ground()) { const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(q.pos, 3)); G.setAttribute('normal', new THREE.BufferAttribute(q.nor, 4, true)); G.setIndex(new THREE.BufferAttribute(q.ix, 1)); G.computeBoundingSphere(); add(G, gm, 'ground', 2); } await breath();
+    const gm = M(GROUND()); for (const q of joined(ground())) { const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(q.pos, 3)); G.setAttribute('normal', new THREE.BufferAttribute(q.nor, 4, true)); G.setIndex(new THREE.BufferAttribute(q.ix, 1)); G.computeBoundingSphere(); add(G, gm, 'ground', 2); } await breath();
     { const w = new THREE.BufferGeometry(), p = [], ix = [], X = [-620, -300, -200, -140, -100, -80, -60, -40, -20, 0, 20, 40, 60, 80, 100, 120, 160, 220, 320, 620]; X.forEach((x, i) => { p.push(x, WATER, shoreZ(x) - 3, x, WATER, shoreZ(x) + 60, x, WATER, 720); if (i) for (const k of [0, 1]) { const a = (i - 1) * 3 + k, b = i * 3 + k; ix.push(a, a + 1, b, b, a + 1, b + 1); } }); w.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); w.setIndex(ix); w.computeBoundingSphere(); add(w, M(SEA()), 'water', 3); }
     this.dome = add(new THREE.SphereGeometry(10, 32, 20), M(DOME()), 'sky', 900); this.dome.frustumCulled = false;
     const S = { solid: M(mat({ name: 'rm solid', vertexColors: true, vertexShader: SOLID_V(false), fragmentShader: SOLID_F })), leaf: M(mat({ name: 'rm leaf', vertexColors: true, side: THREE.DoubleSide, vertexShader: LEAF_V(false), fragmentShader: LEAF_F })), leaves: M(mat({ name: 'rm leaves', vertexColors: true, side: THREE.DoubleSide, vertexShader: LEAF_V(true), fragmentShader: LEAF_F })) };
