@@ -1,4 +1,4 @@
-// CONTROLLERS (the Gamepad API: a PS5's, an Xbox's, any other, by Bluetooth or a lead). Written for 5-A-SIDE, for any mode to use:
+// CONTROLLERS (the Gamepad API: a PS5's, an Xbox's, any other, by Bluetooth or a lead). Written for KICK ABOUT, for any mode to use:
 //   const p = readPad();             once a frame. null with no controller (nothing's looked at till one says hello)
 //   p.lx p.ly p.rx p.ry (-1..1, a dead zone taken off), p.b.a ... (0..1), p.kind 'ps' | 'xb'
 //   const off = onPad((name, down, gone) => ...)   a button going down or coming up, told by readPad() (gone: it didn't come up, the controller went). off() to stop

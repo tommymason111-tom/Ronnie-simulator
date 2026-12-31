@@ -1,4 +1,4 @@
-// 5-A-SIDE WITH A CONTROLLER (docs/fives.md, thing 30; js/fives/pad.js), on an upright phone, with pretend ones: a PS5's (its id, and it rumbles) and an Xbox one
+// KICK ABOUT WITH A CONTROLLER (docs/fives.md, thing 30; js/fives/pad.js), on an upright phone, with pretend ones: a PS5's (its id, and it rumbles) and an Xbox one
 // as an iPhone has it (Safari's name for it, and no rumble at all: no vibrationActuator, no navigator.vibrate). Every button on the sides screen, the options and the
 // Cup can be got to and pressed; in play each does what it should; the buttons on the screen are the controller's from when it's used, and the thumbs' again as soon as
 // somebody touches the screen or it goes (and nothing's left held down); paused, it works the pause menu; nothing thrown. SHOTS=dir keeps pictures

@@ -65,7 +65,7 @@ export function narratorLines() {
   // each mode's opening banner (modes.js: showBanner(m.name, SHORT[id] || 'EAT EVERYTHING'))
   { const sh = md.slice(md.indexOf('const SHORT = {')), shEnd = sh.indexOf('};'), S = {}; for (const m of sh.slice(0, shEnd).matchAll(/(\w+): '((?:[^'\\]|\\.)*)'/g)) S[m[1]] = str("'" + m[2] + "'", 0)[0];
     const mo = md.slice(md.indexOf('export const MODES = {')); for (const m of mo.slice(0, mo.indexOf('\n};')).matchAll(/^\s+(\w+):\s+\{ name: (['"])((?:[^\\]|\\.)*?)\2/gm)) { if (['boss', 'fives', 'salad', 'trolley', 'gungame'].includes(m[1])) continue; banner([m[3].replace(/\\'/g, "'")], [S[m[1]] || 'EAT EVERYTHING']); } }
-  // 5-a-side's commentary (js/fives/lines.js: fixed words, all of them his)
+  // Kick About's commentary (js/fives/lines.js: fixed words, all of them his)
   for (const l of [...Object.values(LINES), ...Object.values(SALAD)]) for (const t of l) out.push([t, /!/.test(t) ? 'card' : 'own']);      // (and ROCKET LEAGUE's few)
   return out;
 }

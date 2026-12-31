@@ -1,4 +1,4 @@
-// 5-A-SIDE: PICK IN A ROOM (js/fives/index.js captains): two captains, the host and somebody else, taking turns with the cards while the rest watch. A real host and a
+// KICK ABOUT: PICK IN A ROOM (js/fives/index.js captains): two captains, the host and somebody else, taking turns with the cards while the rest watch. A real host and a
 // real joiner on a local room server, and two of the fakes: the people go first, then the squad; the host's screen and the joiner's show the same sides; nobody
 // but the captain whose turn it is gets anybody; one who's gone quiet, or gone home, is picked for. Then those are the sides that kick off. At 390x844, 360x640
 // and 844x390 nothing's on anything else. SHOTS=dir keeps pictures

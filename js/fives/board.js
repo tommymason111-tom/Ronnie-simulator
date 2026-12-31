@@ -1,4 +1,4 @@
-// THE SCOREBOARD of 5-A-SIDE and ROCKET LEAGUE (the owner, 2026-12-25: "click the score at the top to see the scoreboard"): a tap on the score opens it right underneath,
+// THE SCOREBOARD of KICK ABOUT and ROCKET LEAGUE (the owner, 2026-12-25: "click the score at the top to see the scoreboard"): a tap on the score opens it right underneath,
 // another tap on either shuts it (Tab on a keyboard, BACK / SHARE on a controller). The match carries on. On an upright phone it's one list that stops short of the clear
 // middle of the screen, however many are playing (four or five a side on a small phone: the sides next to each other, .duo); on a wide one the two sides are next to each other. css/fives.css .scores
 //   const bd = makeBoard(el, () => ({ cols: ['GOALS', ...], sides: [[{ name, me, n: [2, ...] }], [...]] }));  bd.flip();  bd.tick() each frame;  bd.shut()

@@ -1,4 +1,4 @@
-// 5-A-SIDE'S CAMERA IN PLAY (js/fives/view.js asks it every frame): where it stands and what it looks at, following the ball and you.
+// KICK ABOUT'S CAMERA IN PLAY (js/fives/view.js asks it every frame): where it stands and what it looks at, following the ball and you.
 // Only sums, so it's measured without a page: node tests/lib/fivescam.mjs (how much of a match the ball's off the picture or under your
 // thumbs, and how gently it moves). The owner, 2026-12-25: it caught up too slowly, and with play down at your own end you saw nothing.
 //   const c = new Chase(); c.step(dt, ball { x, z, vx, vz }, me { x, z } | null, A (1: up the pitch is +z), wide 0..1); c.p, c.l, c.fov

@@ -1,4 +1,4 @@
-// 5-A-SIDE's facts (docs/fives.md): everybody's card and signature move, the bots' levels, the options, the Cup's sides. No three.js, no page
+// KICK ABOUT's facts (docs/fives.md): everybody's card and signature move, the bots' levels, the options, the Cup's sides. No three.js, no page
 // card: PAC SHO PAS DRI DEF EAT. sig: name, what kind it is (js/fives/sim.js _sig), how long it lasts
 export const CARDS = { __proto__: null,      // (nobody's called constructor: another phone's word is looked up in here)
   ronnie: { c: [41, 88, 62, 55, 70, 99], joke: 'Covers every blade of grass. Usually by lying on it.', sig: ['BELLY BLOCK', 'wall', 3.2] },
@@ -34,12 +34,12 @@ export const LEVELS = [
   { name: 'SEMI-PRO', think: 0.2, err: 0.86, tackle: 0.5, keep: 0.1, pace: 1.02, see: 0.75, late: 0.25, look: 6, off: 0.3, step: 0.7, lag: 0.26, foot: 0.45, back: 0.87, nick: 0.065 },
   { name: 'RONNIE\'S ON FIRE', think: 0.13, err: 0.62, tackle: 0.64, keep: 0.17, pace: 1.03, see: 1, late: 0.1, look: 8, off: 0.1, step: 0.8, lag: 0.17, foot: 0.32, back: 0.93, nick: 0.04 },
 ];
-// where the four outfielders stand: across (-1..1), and up the pitch (0 = own goal line, 1 = theirs). Somebody's place is where they are in their side's list, 0 the keeper: the sides screen moves people about in it (js/fives/pitch.js)
-export const ROLE = [null, [0, 0.24], [-0.62, 0.47], [0.62, 0.47], [0.06, 0.72]];
+// where the five outfielders stand (two at the back, two in the middle, one up): across (-1..1), and up the pitch (0 = own goal line, 1 = theirs). Somebody's place is where they are in their side's list, 0 the keeper: the sides screen moves people about in it (js/fives/pitch.js)
+export const ROLE = [null, [-0.4, 0.22], [0.4, 0.22], [-0.66, 0.5], [0.66, 0.5], [0.04, 0.76]];
 // a goal's celebration, in seconds from it going in: the camera's on the ball in the net, then it turns to whoever scored (and GOAL! is off the screen by the time it's on them), then they do their own one (js/fives/view.js)
 export const GOAL = { turn: 1.25, own: 2.3 };
 export const OPTS = { mins: 4, level: 1, rush: false, scran: false, rain: false, golden: true, pens: true, goalT: 5 };
 export const SCRAN = ['pie', 'burger', 'can'];
 // the Cup's sides (you're the first): names, and who's in them (the keeper first). Whoever's in yours is swapped out of theirs (cup.js)
-export const CUP = [['YOUR LOT', null], ['LIDL MIDDLE AISLE', ['oliver', 'harry', 'joe', 'ben', 'ethan']], ['AFC ONE MORE PINT', ['aidan', 'ian', 'dylan', 'connor', 'tommy']], ['DYNAMO KEBAB', ['ethan', 'aidan', 'noah', 'lewis', 'harry']],
-  ['INTER MY NAN', ['ben', 'chloe', 'oliver', 'alfie', 'dylan']], ['SPORTING LUNCH', ['noah', 'ronnie', 'aidan', 'ethan', 'joe']], ['REAL SOCIABLE', ['tommy', 'dylan', 'aidanw', 'chloe', 'lewis']], ['PIE EATERS ATHLETIC', ['ian', 'noah', 'ronnie', 'aidanw', 'alfie']]];
+export const CUP = [['YOUR LOT', null], ['LIDL MIDDLE AISLE', ['oliver', 'harry', 'joe', 'ben', 'ethan', 'ian']], ['AFC ONE MORE PINT', ['aidan', 'ian', 'dylan', 'connor', 'tommy', 'chloe']], ['DYNAMO KEBAB', ['ethan', 'aidan', 'noah', 'lewis', 'harry', 'joe']],
+  ['INTER MY NAN', ['ben', 'chloe', 'oliver', 'alfie', 'dylan', 'tommy']], ['SPORTING LUNCH', ['noah', 'ronnie', 'aidan', 'ethan', 'joe', 'dylan']], ['REAL SOCIABLE', ['tommy', 'dylan', 'aidanw', 'chloe', 'lewis', 'connor']], ['PIE EATERS ATHLETIC', ['ian', 'noah', 'ronnie', 'aidanw', 'alfie', 'oliver']]];

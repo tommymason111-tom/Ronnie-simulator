@@ -1,4 +1,4 @@
-// ROCKET LEAGUE ONLINE (docs/salad.md), the way 5-a-side does it (js/fives/net.js): one game is the room's word (the host's). It runs the match
+// ROCKET LEAGUE ONLINE (docs/salad.md), the way Kick About does it (js/fives/net.js): one game is the room's word (the host's). It runs the match
 // with everybody's buttons and sends the whole of it (under 450 bytes) twelve times a second. Everybody else runs the very same match in
 // between with their own buttons in it at once, so your own car never waits for the line; when the host's word comes it's loaded, the bit
 // since then is driven again, and whatever moved is eased over (ox/oy/oz on the cars and the ball, oq the turn: how far from the truth

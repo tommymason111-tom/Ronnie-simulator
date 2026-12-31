@@ -27,7 +27,7 @@ export const KEYS = {
   runpub: [1e5, 1], served: [5e5, 300], carded: [5e4, 60], fights: [5e4, 60], night: [5000, 5000, 1], sneak: [1e5, 400], raid: [1e5, 300], busted: [1e4, 10],
   ko: [5e4, 20], trolley: [200000, 200000, 1], score: [6000, 6000, 1], eatw: [1e5, 1], impw: [1e5, 1], impi: [1e5, 1], jobs: [1e5, 40],
   hid: [5e4, 12], finds: [1e5, 60], phw: [1e5, 1], bossw: [1e5, 1], pl: [5e4, 20], df: [5e4, 20],
-  fvp: [1e5, 1], fvw: [1e5, 1], fvg: [1e5, 30], fva: [1e5, 30], fvm: [1e5, 40], fvs: [1e5, 60],      // (5-A-SIDE: matches, wins, goals, assists, megs, saves)
+  fvp: [1e5, 1], fvw: [1e5, 1], fvg: [1e5, 30], fva: [1e5, 30], fvm: [1e5, 40], fvs: [1e5, 60],      // (KICK ABOUT: matches, wins, goals, assists, megs, saves)
   ggp: [1e5, 1], ggw: [1e5, 1], ggs: [1e6, 120], ggb: [1e5, 40],      // (GUN GAME: games, wins, guns earned, batted)
   sbp: [1e5, 1], sbw: [1e5, 1], sbg: [1e5, 30], sba: [1e5, 30], sbs: [1e5, 40], sbd: [1e5, 40], sbv: [1e5, 1], sbb: [3000, 3000, 1], sbq: [7, 7, 1],      // (ROCKET LEAGUE: matches, wins, goals, assists, saves, write-offs, driver of the match; the most points in one; golds in practice)
   plat: [1, 1, 1] };      // (1: they've had the platinum, for good)
@@ -186,7 +186,7 @@ export function putOn(gun, id) { const r = rec(); if (!own(LADDER, gun) || (id &
 // ---------------------------------------------------------------- said on the screen
 const NAMES = {}; export const nameCamos = (list) => { for (const c of list) NAMES[c.id] = c.name; };      // (js/camos.js has their names)
 function tell(L) {
-  if (document.body && document.body.classList.contains('fives')) return;      // (5-A-SIDE's own screen has the score where these come up: it says so at full time, js/fives/index.js)
+  if (document.body && document.body.classList.contains('fives')) return;      // (KICK ABOUT's own screen has the score where these come up: it says so at full time, js/fives/index.js)
   const U = window.RSUI; if (!U || !U.notify) return; const T = Object.fromEntries(TROPHIES.map(t => [t.id, t]));
   for (const x of L) { const [a, b] = x.split(':');
     if (b) U.notify(NAMES[b] || b.toUpperCase(), { cls: 'trophy', key: 'got:' + x, sub: `New camo: ${GUN_SAY[a]}. It's in the locker`, icon: 'target', tier: b === 'gold' ? 'g' : b === 'darkmatter' ? 'd' : 'c' });

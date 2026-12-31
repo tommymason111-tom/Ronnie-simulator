@@ -1,4 +1,4 @@
-// THE CAGE's loading picture (5-a-side): a floodlit pitch, so an evening and a late night. We're stood on the pitch looking at one end of it: the
+// THE CAGE's loading picture (Kick About): a floodlit pitch, so an evening and a late night. We're stood on the pitch looking at one end of it: the
 // tall green mesh with the half-time tea hut built into it, the goal, the gate, and the side fence coming back towards us round
 // the corner. Behind it, seen through the mesh: the road, parked cars, bins, trees and the houses over the way.
 // Everything's laid out from the corner (B): u runs along the end wall (- to the left), v out of it on to the pitch, h up.
@@ -114,7 +114,7 @@
 
   // THE CAGE, up on the top rail over the goal, a lamp on an arm at each end of it
   function sign(S, late) { const { E, V, trim, rect, fill, raw, text, ink, X, glow, stroke, col } = S, u = V.goal, w = 4.5, b = FH + 0.16, h = 1.02, d = 0.14; for (const x of [-1.7, 1.7]) X.tube([E(u + x, FH - 0.06, 0.08), E(u + x, b + 0.3, 0.08)], 0.09, '#5b636f', 'W', 0.3); trim(rect(E, u - w / 2 - 0.07, b - 0.07, w + 0.14, h + 0.14, d - 0.02), '#c79a2c', 'W', 2.6); fill(rect(E, u - w / 2, b, w, h, d), raw(late ? '#121a2a' : '#161c28')); fill([E(u - w / 2, b + h * 0.6, d), E(u + w / 2, b + h * 0.85, d), E(u + w / 2, b + h, d), E(u - w / 2, b + h, d)], raw('#ffffff', 0.05)); S.path(rect(E, u - w / 2 + 0.07, b + 0.07, w - 0.14, h - 0.14, d + 0.005)); S.g.strokeStyle = raw('#ffd400', 0.75); S.g.lineWidth = S.lwAt(S.P(E(u, b))[2]) * 1.1; S.g.stroke();
-    text(E, 'THE CAGE', u, b + 0.42, 0.45, SAN, raw('#ffd400'), { d: d + 0.02, sp: 0.06, max: w * 0.86, shadow: 0.022, shadowC: raw('#7a4a00') }); text(E, 'CANVEY ISLAND 5-A-SIDE', u, b + 0.255, 0.105, SAN, raw('#fff3d6'), { d: d + 0.02, sp: 0.05, max: w * 0.8 }); text(E, '(OR 6, IF RONNIE STANDS SIDEWAYS)', u, b + 0.115, 0.078, SAN, raw('#ffd98a'), { d: d + 0.02, sp: 0.02, max: w * 0.8 });
+    text(E, 'THE CAGE', u, b + 0.42, 0.45, SAN, raw('#ffd400'), { d: d + 0.02, sp: 0.06, max: w * 0.86, shadow: 0.022, shadowC: raw('#7a4a00') }); text(E, 'CANVEY ISLAND SIX A SIDE', u, b + 0.255, 0.105, SAN, raw('#fff3d6'), { d: d + 0.02, sp: 0.05, max: w * 0.8 }); text(E, '(OR 7, IF RONNIE STANDS SIDEWAYS)', u, b + 0.115, 0.078, SAN, raw('#ffd98a'), { d: d + 0.02, sp: 0.02, max: w * 0.8 });
     for (const x of [-1.45, 0, 1.45]) { X.tube([E(u + x, b + h + 0.06, 0.1), E(u + x, b + h + 0.24, 0.14), E(u + x, b + h + 0.26, 0.5)], 0.035, '#5b636f', 'W', 0); trim([E(u + x - 0.16, b + h + 0.14, 0.5), E(u + x + 0.16, b + h + 0.14, 0.5), E(u + x + 0.09, b + h + 0.3, 0.5), E(u + x - 0.09, b + h + 0.3, 0.5)], '#39404b', 'W', 1.3); fill([E(u + x - 0.14, b + h + 0.12, 0.5), E(u + x + 0.14, b + h + 0.12, 0.5), E(u + x + 0.14, b + h + 0.155, 0.5), E(u + x - 0.14, b + h + 0.155, 0.5)], raw('#fff6d6')); glow(E(u + x, b + h * 0.7, 0.4), 0.75, '#ffe2a0', 0.34); } }
 
   // the gate, stood open towards us; its notices
@@ -191,6 +191,6 @@
       const K2 = [], n = 6, a0 = R() * 6.28, sg = j % 2 ? 1 : -1, pt = (t) => { const a = a0 + sg * t * 6.283 * 2, e = 0.75 + 0.35 * Math.sin(t * 6.283 * 3 + j); return [Math.cos(a) * rr * (1.0 + 0.25 * j) * e, Math.sin(a * 1.0) * rr * (0.62 + 0.18 * j) * e]; }, o = pt(0); for (let h = 0; h <= n * 2; h++) { const t = h / (n * 2), v = pt(t); K2.push([t, v[0] - o[0], v[1] - o[1], Math.sin(t * 6.283 * 5) * 30]); } live.movers.push({ n: 'moth', c: cc, x: q[0] + o[0] - s, y: q[1] + o[1] - s, w: s * 2, h: s * 2, d: 60 + j, ms: 5200 + j * 1300 + i * 700, keys: K2 }); } }); }
   const cast = () => [...new Set([...SPOT.tall, ...SPOT.wide].map(c => c[0]))];
   window.PLACES = window.PLACES || {};
-  window.PLACES.cage = { icon: 'ball', moods: ['dusk', 'night'], title: 'THE CAGE \u00b7 5-A-SIDE', hint: { dusk: 'Tommy has still never caught anything thrown at him.', night: 'Dylan\u2019s knee is fine. Probably.' }, draw, people, cast };
+  window.PLACES.cage = { icon: 'ball', moods: ['dusk', 'night'], title: 'THE CAGE \u00b7 KICK ABOUT', hint: { dusk: 'Tommy has still never caught anything thrown at him.', night: 'Dylan\u2019s knee is fine. Probably.' }, draw, people, cast };
   window.CAGE = { tools, mast, streetlamp, wheelie, puddle, fence, advert, bike, SAN, SER, GRN, FH };      // (for its other two pictures: cageside.js, cagegates.js)
 })();

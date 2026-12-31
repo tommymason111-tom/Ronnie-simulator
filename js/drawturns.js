@@ -7,7 +7,7 @@ import { drawAll } from './levels/walls.js';
 
 const POINTS = 200000, MESHES = 80;
 // (a prop made ahead, not joined to anybody's bones yet (js/emotekit: a garment, Joe's neckerchief): three.js can't draw one, and the whole
-// turn was lost with it. An iPad's report from 5-a-side, 2.31.502)
+// turn was lost with it. An iPad's report from Kick About, 2.31.502)
 const loose = (m) => m.isSkinnedMesh && !m.skeleton;
 // o.only: these things alone; o.all: sprites, lines and dots too; o.meshes: how many a turn; o.dot: drawn into a single pixel,
 // nothing left out for being out of view (it's the sending that counts); o.mat: all in this material; o.settle: each turn's

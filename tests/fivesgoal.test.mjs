@@ -1,4 +1,4 @@
-// 5-A-SIDE: A GOAL ON YOUR OWN, FROM THE NET TO THE KICK-OFF (js/fives/index.js startReplay ... endReplay): they celebrate, whoever scored gets their own one
+// KICK ABOUT: A GOAL ON YOUR OWN, FROM THE NET TO THE KICK-OFF (js/fives/index.js startReplay ... endReplay): they celebrate, whoever scored gets their own one
 // seen, then the replay, then straight to the kick-off with everybody walked home; and one tap, whenever it comes, gets on with it. Then who you are (SWITCH, and a pass), and somebody shouting for the ball. 390x844
 import { launch, newPage, startGame, sleep, checker } from './lib/game.mjs';
 export default async function () {

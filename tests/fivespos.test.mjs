@@ -1,4 +1,4 @@
-// 5-A-SIDE: WHO PLAYS WHERE. The sides' other view (js/fives/pitch.js): your five on the pitch, where they'll stand. Drag somebody on to somebody else, or tap the two of them, and they've swapped, the
+// KICK ABOUT: WHO PLAYS WHERE. The sides' other view (js/fives/pitch.js): your five on the pitch, where they'll stand. Drag somebody on to somebody else, or tap the two of them, and they've swapped, the
 // keeper too, by real touches; the match (js/fives/sim.js) has them where they were put. PART=room: everybody in a room sees it, somebody who comes in late too, a guest can't do it, and rubbish changes nothing
 import { launch, newPage, startGame, sleep, checker } from './lib/game.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';

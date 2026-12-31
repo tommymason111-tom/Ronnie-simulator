@@ -63,7 +63,7 @@ async function serverPart(C) {
   C.ok(f1.length === 5 && f1.every(f => /^big/i.test(f.u)), 'prefix search: ' + JSON.stringify(f1.map(f => f.u)));
   C.ok(f2.length === 1 && f2[0].u === 'xray' && f2[0].id === x.id && !('kh' in f2[0]) && !('fr' in f2[0]), 'exact search: ' + JSON.stringify(f2));
   C.ok(!(await raw({ a: 'find', k: B, q: 'ch' })).j.found.length && !(await raw({ a: 'find', k: B, q: 'chloe_b' })).j.found.length, 'search: 2 letters, or finding yourself');
-  // the 5-A-SIDE kit: the newest change is the one that's kept, whichever phone it's from; rubbish isn't
+  // the KICK ABOUT kit: the newest change is the one that's kept, whichever phone it's from; rubbish isn't
   { const kit = ['PIE & MASH FC', 2, 14, 15, 1, 0, 2], go = (q) => raw({ a: 'kit', k: A, ...q }), t = Date.now() - 5000, n = (r) => r.j && r.j.kit && r.j.kit[0]; C.ok((await hb(A)).j.kit === 1 && !(await go({})).j.kit, 'a kit from nowhere'); C.ok(n(await go({ kit, at: t })) === kit[0] && n(await go({ kit: ['OLD', 0, 0, 0, 0, 0, 0], at: t - 1000 })) === kit[0] && n(await go({})) === kit[0], 'the kit: the newest isn\'t kept');
     for (const v of [null, 'x', [], {}, kit.slice(1), ['<b>', 1, 1, 1, 1, 1, 1], ['A'.repeat(17), 1, 1, 1, 1, 1, 1], ['A', 1, 1, 1, 1, 1, 64], ['A', 1.5, 1, 1, 1, 1, 1], ['A', '1', 1, 1, 1, 1, 1], [{}, 1, 1, 1, 1, 1, 1]]) C.ok((await go({ kit: v, at: Date.now() })).st === 400, 'taken for a kit: ' + JSON.stringify(v)); C.ok(n(await go({ kit: ['NEW', 0, 0, 0, 0, 0, 0], at: 9e15 })) === 'NEW' && (await go({})).j.at <= Date.now() && n(await go({ kit, at: Date.now() + 50 })) !== undefined, 'a kit from next year is the last there\'ll ever be'); }
   // pictures

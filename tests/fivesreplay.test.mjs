@@ -1,4 +1,4 @@
-// 5-A-SIDE: A GOAL'S REPLAY IN A ROOM (js/fives/index.js startReplay ... shown), two real pages on a local room server: everybody sees it, together, and the match
+// KICK ABOUT: A GOAL'S REPLAY IN A ROOM (js/fives/index.js startReplay ... shown), two real pages on a local room server: everybody sees it, together, and the match
 // goes on under it the same on both. One of them's had enough: only theirs ends, and it says who it's waiting for; both have: the kick-off. The host goes
 // in the middle of one: the other takes it over and it plays on. Rubbish and somebody who isn't the host start nothing. SHOTS=dir keeps pictures
 import { launch, newPage, sleep, checker } from './lib/game.mjs';

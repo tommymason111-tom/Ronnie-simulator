@@ -2,7 +2,7 @@
 // with the name and character you play as online, plus RANKED EAT-OFF ratings. If the server doesn't have them (not
 // switched on yet, or no internet), the game carries on exactly as before and the boards say so.
 // PLAYER STATS (its second page): per USERNAME, what everyone's done in real games in a room (js/stats.js sends them; the
-// friends server adds them up, server/worker.js statsIn; 5-A-SIDE's and ROCKET LEAGUE's count played on your own too, OWN there): a board for each (the top 20 and where you are) and anyone's page
+// friends server adds them up, server/worker.js statsIn; KICK ABOUT's and ROCKET LEAGUE's count played on your own too, OWN there): a board for each (the top 20 and where you are) and anyone's page
 // (tap a name). Until the server has them they say "not switched on yet".
 import { RELAY, devicePid } from './net.js';
 import { rec } from './progress.js';
@@ -39,7 +39,7 @@ export const ST_GROUPS = [
   ['gungame', 'GUN GAME', [['gg_w', 'WINS', 'wins'], ['gg_k', 'KILLS', 'kills'], ['gg_bt', 'BATTED', 'batted']]],
   ['imposter', 'IMPOSTER', [['im_cw', 'WINS AS THE FAITHFUL', 'wins'], ['im_iw', 'WINS AS THE IMPOSTER', 'wins']]],
   ['prophunt', 'PROP HUNT', [['ph_w', 'WINS', 'wins'], ['ph_f', 'PROPS FOUND', 'found']]],
-  ['fives', '5-A-SIDE', [['fv_w', 'WINS', 'wins'], ['fv_gl', 'GOALS', 'goals'], ['fv_mg', 'NUTMEGS', 'megs']]],
+  ['fives', 'KICK ABOUT', [['fv_w', 'WINS', 'wins'], ['fv_gl', 'GOALS', 'goals'], ['fv_mg', 'NUTMEGS', 'megs']]],
   ['salad', 'ROCKET LEAGUE', [['sb_w', 'WINS', 'wins'], ['sb_gl', 'GOALS', 'goals'], ['sb_sv', 'SAVES', 'saves'], ['sb_dm', 'DEMOS', 'demos'], ['sb_b', 'BEST MATCH', 'points']]],
   ['boss', 'BOSS FIGHT', [['boss_w', 'WINS', 'wins'], ['boss_dmg', 'DAMAGE', 'damage']]],
   ['eatoff', 'RANKED EAT-OFF', [['eo_w', 'WINS', 'wins']]],
@@ -50,7 +50,7 @@ const PAGE = [
   ['gungame', 'GUN GAME', [['g', 'GAMES'], ['w', 'WINS', 'gg_w'], ['k', 'KILLS', 'gg_k'], ['d', 'DEATHS'], ['kd', 'K/D'], ['hs', 'HEADSHOTS'], ['bt', 'BATTED', 'gg_bt']]],
   ['imposter', 'IMPOSTER', [['g', 'GAMES'], ['cw', 'WINS AS THE FAITHFUL', 'im_cw'], ['iw', 'WINS AS THE IMPOSTER', 'im_iw'], ['ig', 'TIMES THE IMPOSTER'], ['ik', 'KILLS'], ['jobs', 'JOBS DONE']]],
   ['prophunt', 'PROP HUNT', [['g', 'GAMES'], ['w', 'WINS', 'ph_w'], ['f', 'PROPS FOUND', 'ph_f'], ['sv', 'ROUNDS SURVIVED']]],
-  ['fives', '5-A-SIDE', [['g', 'GAMES'], ['w', 'WINS', 'fv_w'], ['gl', 'GOALS', 'fv_gl'], ['as', 'ASSISTS'], ['mg', 'NUTMEGS', 'fv_mg'], ['sv', 'SAVES'], ['mvp', 'MAN OF THE MATCH']]],
+  ['fives', 'KICK ABOUT', [['g', 'GAMES'], ['w', 'WINS', 'fv_w'], ['gl', 'GOALS', 'fv_gl'], ['as', 'ASSISTS'], ['mg', 'NUTMEGS', 'fv_mg'], ['sv', 'SAVES'], ['mvp', 'MAN OF THE MATCH']]],
   ['salad', 'ROCKET LEAGUE', [['g', 'GAMES'], ['w', 'WINS', 'sb_w'], ['gl', 'GOALS', 'sb_gl'], ['as', 'ASSISTS'], ['sv', 'SAVES', 'sb_sv'], ['dm', 'DEMOS', 'sb_dm'], ['mvp', 'DRIVER OF THE MATCH'], ['b', 'BEST MATCH', 'sb_b']]],
   ['boss', 'BOSS FIGHT', [['g', 'GAMES'], ['w', 'WINS', 'boss_w'], ['dmg', 'DAMAGE', 'boss_dmg']]],
   ['eatoff', 'RANKED EAT-OFF', [['g', 'GAMES'], ['w', 'WINS', 'eo_w'], ['b', 'BEST SCORE'], ['e', 'TOTAL POINTS']]],
@@ -61,7 +61,7 @@ export const getStatBoard = (b) => api({ a: 'board', b });
 export const getStats = (q) => api({ a: 'stats', ...(q || {}) });
 const picOf = (p) => (window.RSFriends && window.RSFriends.picSrc ? window.RSFriends.picSrc(p.pic, p.id, p.c) : `./assets/portraits/ink/${p.c || 'ronnie'}.webp${window.FACE_V || ''}`);
 const myName = () => { try { return (window.RSFriends && window.RSFriends.state && window.RSFriends.state.me && window.RSFriends.state.me.u) || ''; } catch (e) { return ''; } };
-// 5-A-SIDE and ROCKET LEAGUE: every match counts, on your own as well, from your own record (js/progress.js), once the server takes it that way (its heartbeat's rec: 3). Till a board's
+// KICK ABOUT and ROCKET LEAGUE: every match counts, on your own as well, from your own record (js/progress.js), once the server takes it that way (its heartbeat's rec: 3). Till a board's
 // there, what you've done is counted on your own phone
 const OWN = { fives: [['fvw', 'WINS'], ['fvg', 'GOALS'], ['fva', 'ASSISTS'], ['fvm', 'NUTMEGS'], ['fvs', 'SAVES'], ['fvp', 'MATCHES']], salad: [['sbw', 'WINS'], ['sbg', 'GOALS'], ['sba', 'ASSISTS'], ['sbs', 'SAVES'], ['sbd', 'DEMOS'], ['sbb', 'BEST MATCH']],
   gungame: [['ggw', 'WINS'], ['ggs', 'GUNS EARNED'], ['ggb', 'BATTED'], ['ggp', 'GAMES']] };

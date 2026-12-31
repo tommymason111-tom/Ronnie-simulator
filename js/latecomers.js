@@ -3,7 +3,7 @@
 // they come first, and everybody else goes on coming while you play:
 //   whoFor(...)     who a game needs before its loading screen lifts, and who after them, in what order
 //   soonest(ids)    any order will do? these ones, whoever's here first (all of them in: a plain shuffle, as ever). Search & Destroy's
-//                   bots, 5-a-side's shuffle and the squad about in Free Roam are picked with it
+//                   bots, Kick About's shuffle and the squad about in Free Roam are picked with it
 //   Latecomers      FREE ROAM and THE WHOLE SQUAD: whoever wasn't in when it began joins once they're whole, one at a time, from
 //                   somewhere you can't see (behind you, round a wall), and walks in from there. Never invisible, and never popping up
 // Files kept, or a quick line: everybody's in before the place is made, as before, and none of this has anything to do.

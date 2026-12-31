@@ -1,5 +1,5 @@
 // THE LOADING SCREEN'S DRAWN PLACES (the Oysterfleet, Lewis's house, Lidl, La Grande Portion: approved by the owner 2026-12-22;
-// 5-A-SIDE's cage and the car football's bowl made the same way since, 2026-12-27: "in the same style ... in detail", and "I want loading screen to always be there instantly"). LoadArt.start (js/loadart.js) hands these over to
+// KICK ABOUT's cage and the car football's bowl made the same way since, 2026-12-27: "in the same style ... in detail", and "I want loading screen to always be there instantly"). LoadArt.start (js/loadart.js) hands these over to
 // here; the headset, the bedroom and the test grid stay with it. NOTHING IS DRAWN HERE: every place, time of day and shape
 // of screen is a finished picture with everybody in it (assets/ink/loading, baked from js/loadscene by
 // tools/loadcast/bake_load.mjs), so it's up as soon as it's asked for however busy the device is. What moves (clouds, people,

@@ -1,4 +1,4 @@
-// 5-A-SIDE, played for a while the way somebody would (an upright phone), with the buttons they'd tap. Each part's a page of its
+// KICK ABOUT, played for a while the way somebody would (an upright phone), with the buttons they'd tap. Each part's a page of its
 // own, from the title and back out to it, under 88 s. SK= picks:
 //   play  a match, AGAIN, NEW SIDES and another, out
 //   whole a two-minute match, every second of it (faster than life), out
@@ -6,7 +6,7 @@
 //   pub   a match, out, the pub's free roam, out          back  the pub, out, a match, out
 //   twice a match and out, twice over (VISITS=3: 88 s and more here): what's held on the title each time
 // It prints every stop over STOP (250 ms) with what was on, and what's held (after a sweep) in the menus and between matches. It
-// fails on a page error, a match that never ends, a last game still held, a stop over STOP of the page's own in 5-a-side, or more than KEEP (6 MB) more held on the title after
+// fails on a page error, a match that never ends, a last game still held, a stop over STOP of the page's own in Kick About, or more than KEEP (6 MB) more held on the title after
 // the last visit than after the first, once 3.5 MB is let off for each player who hadn't been in before (their hands are made once and
 // kept for good, whatever the game: sixteen of them at the most).
 // A stop is judged on what the page's own code did in it: drawn in software, every frame here stops the page for 100 to 300 ms (98% of
@@ -24,7 +24,7 @@ export default async function () {
       // the stops, what was on at the time, and how long of each went on drawing
       await p.addInitScript(() => { const S = window.__sk = { l: [], at: [], sc: [], mine: [], w: 'menus' }; window.__run = (s) => { const t = performance.now(); try { RS.sim(s, 1 / 30); } finally { S.mine.push([t, performance.now() - t]); } }; new PerformanceObserver(l => { for (const e of l.getEntries()) S.l.push([Math.round(e.startTime), Math.round(e.duration)]); }).observe({ type: 'longtask', buffered: true });
         new PerformanceObserver(l => { for (const e of l.getEntries()) for (const x of e.scripts || []) if (x.duration > 20) S.sc.push([x.startTime, x.duration, (x.sourceFunctionName || x.invoker || '?') + ' ' + String(x.sourceURL || '').split('/').pop().split('?')[0]]); }).observe({ type: 'long-animation-frame', buffered: true });
-        setInterval(() => { const R = window.RS, f = R && R.director && R.director.fives; if (R) S.been = 1; const w = !R ? S.been ? 'the menus, back from it' : 'the menus, first' : !document.body.classList.contains('ready') ? 'loading' : f ? '5-a-side ' + f.state + (f.match && f.state === 'match' ? ' ' + f.match.phase : '') + (f.replay ? ' replay' : '') : (R.room && R.room.placeId) || 'game'; if (w !== S.w || !S.at.length) S.at.push([Math.round(performance.now()), S.w = w]); }, 5); });
+        setInterval(() => { const R = window.RS, f = R && R.director && R.director.fives; if (R) S.been = 1; const w = !R ? S.been ? 'the menus, back from it' : 'the menus, first' : !document.body.classList.contains('ready') ? 'loading' : f ? 'Kick About ' + f.state + (f.match && f.state === 'match' ? ' ' + f.match.phase : '') + (f.replay ? ' replay' : '') : (R.room && R.room.placeId) || 'game'; if (w !== S.w || !S.at.length) S.at.push([Math.round(performance.now()), S.w = w]); }, 5); });
       await p.goto('http://game.local/index.html', { timeout: 60000, waitUntil: 'domcontentloaded' }); await till(() => !!(document.querySelector('.playbtn') && window.ronnieMenu), null, 60000); await sleep(1200); await p.keyboard.press('Shift');
       // (the pub, back and whole are weighed by the browser's own count alone: with the meter's hooks in, the pub takes a minute to load here)
       const m = light ? null : await meter(b, p), cd = light && await p.context().newCDPSession(p), rows = {}, held = async (k) => {
@@ -45,7 +45,7 @@ export default async function () {
       const home = async () => { const ok = await till(() => { const s = document.querySelector('#start .screen.on'); return !!(s && ['title', 'players'].includes(s.dataset.s) && !window.RS && !document.body.classList.contains('ready')); }); C.ok(ok, 'never got back to the title'); await sleep(1200); };
       const out = async () => { await F(() => document.getElementById('menu-btn').click()); await sleep(400); await F(() => document.getElementById('pause-quit').click()); await home(); };
       const gone = async (k) => { const o = await F(() => ({ live: window.__life.stats().live, scene: !!(window.__lastScene && window.__lastScene.deref()), fv: document.querySelectorAll('#fv').length })); C.ok(!o.scene && !o.fv && !Object.values(o.live).some(Boolean), `${k}: the last game's still held: ${JSON.stringify(o)}`); };
-      const fives = async () => { await soloMenus(p, 'cage', 'fives'); C.ok(await state('pick'), '5-a-side never opened'); log('picking sides'); };
+      const fives = async () => { await soloMenus(p, 'cage', 'fives'); C.ok(await state('pick'), 'Kick About never opened'); log('picking sides'); };
       if (part === 'play') {
         await fives(); await tap('kick'); await match('match 1'); await held('after match 1');
         await tap('again'); await match('AGAIN'); await tap('sides'); await state('pick'); await tap('how:shuffle'); await tap('kick'); await match('NEW SIDES'); await held('after match 3'); await tap('leave'); await home(); await held('the title after it'); await gone('play');
@@ -57,18 +57,18 @@ export default async function () {
         C.ok(await F(() => RS.director.fives.cup && RS.director.fives.cup.over > 0), `the cup wasn't won: ${await F(() => JSON.stringify(RS.director.fives.cup && [RS.director.fives.cup.round, RS.director.fives.cup.over]))}`);
         await held('after the cup'); await tap('cupback'); await state('pick'); await tap('back'); await home(); await held('the title after it'); await gone('the cup');
       } else if (part === 'pub') {
-        await fives(); await tap('kick'); await match('match 1'); await out(); await held('the title after 5-a-side'); await gone('5-a-side');
+        await fives(); await tap('kick'); await match('match 1'); await out(); await held('the title after Kick About'); await gone('Kick About');
         await soloMenus(p, 'pub', 'roam'); log('in the pub'); await out(); await held('the title after the pub'); await gone('the pub');
       } else if (part === 'back') {
         await soloMenus(p, 'pub', 'roam'); log('in the pub'); await out(); await held('the title after the pub'); await gone('the pub');
-        await fives(); await tap('kick'); await match('match 1'); await out(); await held('the title after 5-a-side'); await gone('5-a-side');
+        await fives(); await tap('kick'); await match('match 1'); await out(); await held('the title after Kick About'); await gone('Kick About');
       } else {
         const T = [], V = +(process.env.VISITS || 2); let n1 = 0; for (let k = 1; k <= V; k++) { await fives(); await tap('kick'); await match('visit ' + k); await out(); T.push(await held('the title after visit ' + k)); if (k === 1) n1 = met.size; await gone('visit ' + k); }
         const more = T[V - 1].all - T[0].all, fresh = met.size - n1; log(`${more.toFixed(1)} MB more after visit ${V} than the first, with ${fresh} players who hadn't been in before`); C.ok(more < KEEP + fresh * 3.5, `${more.toFixed(1)} MB more held on the title after visit ${V} than the first (${fresh} new players)`);
       }
       const S = await F(() => __sk), lap = (L, t, d) => L.reduce((n, [s, k]) => n + Math.max(0, Math.min(t + d, s + k) - Math.max(t, s)), 0), by = {}; let drawn = 0, most = 0, in5 = [];
       for (const [t, d] of S.l) { let w = ''; for (const [a, n] of S.at) if (a <= t + d) w = n; else break; const L = S.sc.filter(x => x[0] < t + d && x[0] + x[1] > t).map(x => [Math.round(x[1] - lap(S.mine, x[0], x[1])), x[2]]).sort((x, y) => y[0] - x[0]), own = L.reduce((n, x) => n + x[0], 0);
-        if (own >= STOP) { (by[w] || (by[w] = [])).push(`${own} (${L[0][1]})`); if (/^5-a-side/.test(w)) in5.push(`${own} ms at ${w}: ${L[0][1]}`); } else if (d - lap(S.mine, t, d) >= STOP) { drawn++; most = Math.max(most, Math.round(d - lap(S.mine, t, d))); } }
+        if (own >= STOP) { (by[w] || (by[w] = [])).push(`${own} (${L[0][1]})`); if (/^Kick About/.test(w)) in5.push(`${own} ms at ${w}: ${L[0][1]}`); } else if (d - lap(S.mine, t, d) >= STOP) { drawn++; most = Math.max(most, Math.round(d - lap(S.mine, t, d))); } }
       log(`stops over ${STOP} ms of the page's own: ${Object.entries(by).map(([w, l]) => `${w}: ${l.slice(0, 8).join(', ')}${l.length > 8 ? ` and ${l.length - 8} more` : ''}`).join('; ') || 'none'}; ${drawn} more were the picture being drawn in software${drawn ? ` (the longest ${most})` : ''}`);
       C.ok(!in5.length, `${part}: the page stopped for ${in5.slice(0, 4).join('; ')}`);
       const bad = problems(p).filter(x => !/ResizeObserver loop/.test(x));      // (a browser's note that a box changed size twice in a frame: the loading card's or the menus', not a fault)

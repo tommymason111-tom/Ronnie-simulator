@@ -7,7 +7,7 @@ import * as THREE from 'three';
 const num = (v) => v.toFixed(3), { min, max, abs, hypot, floor } = Math;
 export const FEET = 10;      // (the boots nearest what's being looked at, and the ball: how many part the grass at once)
 
-export const LAWN = ({ W, L, AREA, BOX, SPOT = 6 }) => {
+export const LAWN = ({ W, L, AREA, BOX, PEN }) => {
   const BX = 2 * W / 8, BZ = 2 * L / 12; return `
   float h2(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y); }
@@ -22,7 +22,7 @@ export const LAWN = ({ W, L, AREA, BOX, SPOT = 6 }) => {
     float l = max(max(mark(a.y, w, f.y), mark(abs(a.y - ${num(L - 0.06)}), w, f.y)), max(mark(abs(a.x - ${num(W - 0.1)}), w, f.x), mark(abs(r - 3.0), w, fr)));
     ${BOX ? `l = max(l, max(mark(abs(a.x - ${num(BOX[0])}), w, f.x) * step(${num(L - BOX[1])}, a.y), mark(abs(a.y - ${num(L - BOX[1])}), w, f.y) * step(a.x, ${num(BOX[0] + 0.05)})));`
     : `float rg = length(vec2(a.x, a.y - ${num(L)})); l = max(l, mark(abs(rg - ${num(AREA)}), w, dot(vec2(a.x, abs(a.y - ${num(L)})), f) / max(rg, 0.01)));`}
-    l = max(l, max(mark(r, 0.13, fr), mark(length(vec2(a.x, a.y - ${num(L - SPOT)})), 0.11, fc))); return max(l, mark(abs(length(a - vec2(${num(W - 0.1)}, ${num(L - 0.06)})) - 0.8), w, fc)); }
+    l = max(l, max(mark(r, 0.13, fr), mark(length(vec2(a.x, a.y - ${num(L - PEN)})), 0.11, fc))); return max(l, mark(abs(length(a - vec2(${num(W - 0.1)}, ${num(L - 0.06)})) - 0.8), w, fc)); }
   const vec3 GREEN = vec3(0.094, 0.182, 0.026), SOIL = vec3(0.098, 0.074, 0.040), STRAW = vec3(0.150, 0.152, 0.052), CHALK = vec3(0.66, 0.69, 0.64);
   // the grass itself: greener and paler in big soft patches
   vec3 green(vec2 p, float big, float mid) { return GREEN * (0.84 + 0.30 * big) * mix(vec3(1.0), vec3(1.16, 1.03, 0.9), smoothstep(0.45, 0.85, mid * 0.5 + big * 0.5)); }
