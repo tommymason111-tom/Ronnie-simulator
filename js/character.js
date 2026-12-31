@@ -19,7 +19,7 @@ const MAX_TALKERS = 2;      // (how many people can be talking at once, around a
 export const TALK_RANGE = 12;      // (metres: further than this from every player, nobody chats. Voices fade out by audio.js HEAR_RANGE)
 import { TUNING } from './config.js';
 import { Item } from './foods.js';
-import { holdItem, holding } from './grips.js';      // (the thing wound up to throw, held in the fingers)
+import { holdItem, holding, foodHolds } from './grips.js';      // (the thing wound up to throw, held in the fingers)
 import { MODE_LINES, modeGroup, modeBank, STRICT } from './modelines.js';
 import { toYou } from './youname.js';
 import { setFace } from './rig.js';      // (the face as they talk: the mouth moving, and the mood of the line)      // (lines to Ron, when you're playing as someone else: your name)
@@ -603,7 +603,7 @@ export class Character {
         this.turnTo(toPlayerYaw, dt, 6);
         this.windupPose();
         // (in the hand, the fingers round it as it's held: js/grips.js. It's placed with the hand, after the body)
-        if (this.heldItem) { this.heldItem.visible = true; holdItem(r, 'lArmR', this.heldItem, this.heldItemType); }
+        if (this.heldItem && foodHolds(r.modelKey)) { this.heldItem.visible = true; holdItem(r, 'lArmR', this.heldItem, this.heldItemType); }      // (how they hold it, off their file: working out a broccoli was a second's stop the first time each of them threw one)
         if (this.stateT >= (this.throwSpec?.windup ?? 0.9)) this.release(ctx);
         break;
       case 'throw':
@@ -876,6 +876,7 @@ export class Character {
       this.heldItemType = spec.item;
     }
     this.heldItem.visible = false;
+    foodHolds(this.rag.modelKey);
     if (spec.line) this.say(spec.line, 3);
     this.state = 'windup'; this.stateT = 0;
     return true;

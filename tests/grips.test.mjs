@@ -13,6 +13,7 @@
 // palm facing the glass and on it, every digit on it, none of the hand inside it. On an upright phone (390x844).
 // SHOTS=dir: close-ups of every item in Ronnie's hand (two angles each, 390x844) and a contact sheet of them all (GRIP_SHOT=who: someone else's).
 // GRIP_WHO=ronnie,ethan / GRIP_ITEMS=pint,mug: some of them. GRIP_V=1: every hold's numbers. GRIP_PUB=0: skip the pub.
+// GRIP_FIT=1: every hold fitted here, none taken off the files (js/grips.js foodHolds, holdsFile).
 // GRIP_WALK=0: skip the walks with two things held (two pints; a phone, food, a tool).
 import fs from 'fs';
 import path from 'path';
@@ -112,6 +113,7 @@ export default async function () {
   try {
     const p = await newPage(b, { width: 390, height: 844, mobile: true });
     const errs = []; p.on('pageerror', e => errs.push(e.message));
+    if (process.env.GRIP_FIT) await p.addInitScript(() => { try { sessionStorage.setItem('rs_holdfile', '0'); } catch (e) {} });
     if (process.env.GRIP_FORE) await p.addInitScript((v) => { try { sessionStorage.setItem('rs_foreroll', v); } catch (e) {} }, process.env.GRIP_FORE);
     if (process.env.GRIP_THUMBMAX) await p.addInitScript((v) => { try { sessionStorage.setItem('rs_thumbmax', v); } catch (e) {} }, process.env.GRIP_THUMBMAX);
     await startGame(p, { place: 'grid', mode: 'roam', dev: true });
@@ -133,6 +135,7 @@ export default async function () {
         for (let i = 0; i < 200 && !(av.c && av.c.rag && av.c.rag.mesh && av.c.rag.rig && av.c.rag.clips); i++) { await new Promise(r => setTimeout(r, 100)); RS.sim(1 / 30); av.update(1 / 30, pose); }
         const rag = av.c && av.c.rag;
         if (!rag || !rag.digits || !rag.digits.lArmR || !rag.digits.lArmL) { try { av.dispose && av.dispose(); } catch (e) {} return { err: 'no fingers worked out for ' + who + "'s hands (rag.digits)" }; }
+        for (let i = 0; i < 300 && !G.foodHolds(who); i++) await new Promise(r => setTimeout(r, 10));      // (as they'd be held in play: off the file where there's one, tests/foodholds.test.mjs)
         const mesh = rag.mesh, base = rag.qlod ? rag.qlod.base : mesh.geometry;
         // (one hand's measures: its skin's points, each one's part (0 the hand, 1-5 a digit) and bone, from its fitted model)
         const handOf = (side) => { const D = rag.digits[side], H = D.h.skin, M = D.h.model;
@@ -300,7 +303,7 @@ export default async function () {
     // (a fit's worked out on the spot the first time a body takes a thing: a moment, not a dropped frame. Counted in the
     // surface distances it measures (its time's nearly all in them), not milliseconds: the same on a busy test machine
     // (four cores at a load of 40 took 2-10 times as long over the same work) as on a quiet one)
-    C.ok(slow <= Math.max(2, Math.ceil(nf * 0.03)), `${slow} of ${nf} fits measured over ${SD_MAX / 1000}k distances (about 150ms on a laptop's core)`);
+    C.ok(slow <= Math.max(2, Math.ceil(nf * 0.03)), `${slow} of ${nf} holds worked out as they're asked for, and measured over ${SD_MAX / 1000}k distances (about 150ms on a laptop's core)`);
     // ---- a contact sheet of every hold (SHOTS)
     if (SHOTS && sheet.length) {
       const imgs = sheet.map(k => 'data:image/png;base64,' + fs.readFileSync(path.join(SHOTS, `grip_${k}.png`)).toString('base64'));

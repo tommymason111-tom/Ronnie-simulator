@@ -1011,7 +1011,13 @@ const FULL = [95, 110, 85].map(x => x * DEG);      // (as far as a finger bends:
 function lastThumb(D, fit, S, T, s, st, spec, A, res, most, tries = 36) {
   const th = st.th, W = thumbWays(D), was = copyOf(th), cmc = D.piv[0], v0 = tipOf(D, 0).sub(cmc), L = v0.length(), d0 = v0.normalize(), f = new THREE.Vector3(...W.from), q = new THREE.Quaternion(), thinWeb = fit.thinWeb || (fit.thinWeb = fit.web.filter((x, i) => i % 2 === 0));
   // (every other point of its skin while it looks; all of them for the one it settles on)
-  const at = (all = false) => { const Ms = partMaps(D, jointQs(D, st, [])), g = [1, 2, 3].map(p => minSD(D, S, T, s, Ms, (all ? fit.byPart : fit.thin)[p])), on = Math.min(g[1], g[2]) - GAP, inn = Math.max(0, -Math.min(...g), -minSD(D, S, T, s, Ms, all ? fit.web : thinWeb) - 0.0005); return { on, inn, sc: Math.max(0, on) + inn }; };
+  // (asked again for the same thing in the same place, with a little more let off: what it came to last time says it. A thumb that can't get there takes a
+  // million measures to find it out, and it was asked twice)
+  const said = res.lastThumb, same = said && said.A.distanceTo(A) < 1e-9 && said.T.every((v, i) => v === (i < 9 ? T.R[i] : T.t[i - 9])); if (same && said.raw > most) return false;
+  // (tracked from one try to the next (tracker): how far any of it can have gone is each joint's turn since by how far the skin past it reaches)
+  const thumbEnd = new THREE.Vector3(...D.h.thumb.tip), reach3 = [0, 1, 2].map(i => D.piv[i].distanceTo(thumbEnd) + 0.02), kinds = [null, null], last = [null, null];
+  const at = (all = false) => { const qs = jointQs(D, st, []), Ms = partMaps(D, qs), k = all ? 1 : 0; let K = kinds[k]; if (!K) K = kinds[k] = [1, 2, 3].map(p => (all ? fit.byPart : fit.thin)[p]).concat([all ? fit.web : thinWeb]).map(l => tracker(D, S, T, s, l)); else { const L0 = last[k], go = L0[0].angleTo(qs[0]) * reach3[0] + L0[1].angleTo(qs[1]) * reach3[1] + L0[2].angleTo(qs[2]) * reach3[2]; for (const t of K) t.moved(go); } last[k] = [qs[0], qs[1], qs[2]];
+    const g = K.map(t => t.min(Ms)), on = Math.min(g[1], g[2]) - GAP, inn = Math.max(0, -Math.min(g[0], g[1], g[2]), -g[3] - 0.0005); return { on, inn, sc: Math.max(0, on) + inn }; };
   for (const w of W.to) w.far = q.setFromUnitVectors(f, new THREE.Vector3(...w)) && d0.clone().applyQuaternion(q).multiplyScalar(L).add(cmc).distanceTo(A);
   let best = null, n = 0; for (const w of W.to.sort((a, b) => a.far - b.far)) { if (n++ >= tries && best && best.raw < 0.0008) break; q.setFromUnitVectors(f, new THREE.Vector3(...w)); const ang = 2 * Math.acos(Math.min(1, q.w)), ax = new THREE.Vector3(q.x, q.y, q.z); if (ax.lengthSq() < 1e-12) continue; ax.normalize();
     const d1 = d0.clone().applyQuaternion(q), tip = cmc.clone().addScaledVector(d1, L), near = nearestOn(S, T, s, tip), pad = fit.padN.clone().applyQuaternion(q); let r0 = 0;
@@ -1021,7 +1027,7 @@ function lastThumb(D, fit, S, T, s, st, spec, A, res, most, tries = 36) {
         if (m.on <= 0) { const nb = th.b; let a = 0, b = 1; for (let h = 0; h < 5; h++) { const t = (a + b) / 2; th.b = [pb[0] + (nb[0] - pb[0]) * t, pb[1] + (nb[1] - pb[1]) * t]; if (at().on <= 0) b = t; else a = t; } th.b = [pb[0] + (nb[0] - pb[0]) * a, pb[1] + (nb[1] - pb[1]) * a]; m = at(); break; } sc = Math.min(sc, m.sc); }
       const c = Math.max(0, m.sc - 0.0005) * 60 + thumbTip(D, st).distanceTo(A) + 1.5 * overRim(D, S, T, s, st, spec) + 0.004 * Math.abs(dr) / 35; if (!best || c < best.sc) best = { sc: c, raw: m.sc, th: copyOf(th) }; if (m.sc < 0.0005) break; } }
   if (best) { Object.assign(th, best.th); let m = at(true); for (let i = 0; i < 6 && m.inn > 0.0003; i++) { th.b = [th.b[0] - 1.5 * DEG, th.b[1] - 1.5 * DEG]; m = at(true); } best.raw = m.sc; }
-  if (!best || best.raw > most) { Object.assign(th, was); return false; } res.contact.push({ d: 0, seg: 2 }); return true;
+  if (!best || best.raw > most) { Object.assign(th, was); res.lastThumb = { A: A.clone(), T: [...T.R, ...T.t], raw: best ? best.raw : Infinity }; return false; } res.contact.push({ d: 0, seg: 2 }); return true;
 }
 // (a drink: how far the thumb's end or its last joint is up over the rim, metres)
 function overRim(D, S, T, s, st, spec) { if (!spec.drink) return 0; const R = T.R, m = partMaps(D, jointQs(D, st, []))[3], hi = S.box.max.y * s - 0.007; let o = 0; for (const p of [tipOf(D, 0), D.piv[2]]) { const v = aPt(m, p); o = Math.max(o, R[1] * (v.x - T.t[0]) + R[4] * (v.y - T.t[1]) + R[7] * (v.z - T.t[2]) - hi); } return o; }
@@ -1184,7 +1190,7 @@ export function surfaceDone(key) { if (SURFS.has(key)) SURFS.set(key, undefined)
 const LEVEL = { level: true }, UNDER = { level: true, under: true }, ABOUT = { level: true, about: 100 }, NO = {}, GIVE = { pinch: 2, platform: 12, cradle: 12 };
 export const EATEN = { burger: { level: true, round: true, lean: 40 }, doughnut: { level: true, round: true, under: true }, cookie: { level: true, round: true, under: true }, waffle: UNDER, swirl: UNDER, croissant: UNDER, pizza: UNDER, hotdog: ABOUT, taco: ABOUT, icedbun: ABOUT, sausageroll: { level: true, about: 110 }, pancakes: LEVEL };
 const eaten = (h) => (h.opts.level && EATEN[h.type]) || NO, EATS = new Map();
-function eatSpec(h) { const E = eaten(h); if (!(E.under || E.about || E.lean)) return h.spec; let e = EATS.get(h.type); if (e && e.of === h.spec) return e.spec; const s = { ...h.spec }, o = (a) => (a[0] === '-' ? '+' : '-') + a[1];
+export function eatSpec(h) { const E = eaten(h); if (!(E.under || E.about || E.lean)) return h.spec; let e = EATS.get(h.type); if (e && e.of === h.spec) return e.spec; const s = { ...h.spec }, o = (a) => (a[0] === '-' ? '+' : '-') + a[1];
   if (E.under) s.face = o(s.face || '-y'); else { if (E.about) s.m1 = [o(s.m1[0]), s.m1[1]]; if (E.lean) s.pt = [0.5, 0.5, 0.5]; s.roll = E.lean || -E.about; } EATS.set(h.type, e = { of: h.spec, spec: s }); return s; }
 const BAKES = new Map(), _m4 = new THREE.Matrix4(), _m42 = new THREE.Matrix4(), _q4 = new THREE.Quaternion(), _q5 = new THREE.Quaternion(), _v4 = new THREE.Vector3(), _v5 = new THREE.Vector3(), _v6 = new THREE.Vector3(), _s4 = new THREE.Vector3();
 export const gripStats = { bakes: 0, ms: 0, worst: 0, ready: 0, made: (() => { try { return sessionStorage.getItem('rs_holdsmade') === '1' ? [] : null; } catch (e) { return null; } })() };      // (ready: taken from a file, holdsAhead)
@@ -1219,7 +1225,7 @@ function bakeFor(rag, side, h) {
   let b = BAKES.get(key) || (!eats && aheadOf(rag.modelKey, side, h.key, s, D)) || fromAll(key, h, D, spec); if (b) BAKES.set(key, b);
   if (!b) { const S = surfaceOf(h.key, h.obj, h.spec.abs ? new THREE.Vector3(...h.spec.abs) : null); if (!S) return null; b = fitGrip(D, S, spec, s);
     if (!b || !b.T.elements.every(Number.isFinite)) { console.warn('grips: no fit for', h.type); return null; } BAKES.set(key, b);
-    if (gripStats.made) gripStats.made.push({ key, type: h.type + (eats ? '~' : ''), spec: JSON.stringify(spec), looks: thingLooks(h.obj), hand: handLooks(D), box: [...S.box.min.toArray(), ...S.box.max.toArray()], b });      // (tools/hands/allholds.mjs)
+    if (gripStats.made) gripStats.made.push({ key, type: h.type + (eats ? '~' : ''), spec: JSON.stringify(spec), looks: thingLooks(h.obj), close: thingLooks(h.obj, true), hand: handLooks(D), box: [...S.box.min.toArray(), ...S.box.max.toArray()], b });      // (tools/hands/allholds.mjs)
     gripStats.bakes++; gripStats.ms += b.ms; gripStats.worst = Math.max(gripStats.worst, b.pen); }
   h.bake = b; h.scale = s; return b;
 }
@@ -1232,8 +1238,8 @@ const AHEAD = new Map(), near = (a, b, by) => !!a && !!b && a.length === b.lengt
 let VER = ''; try { VER = new URL(import.meta.url).search; } catch (e) {}      // (?v=<game version>: tools/stamp.py)
 // (the hand, in a few numbers: its axes, its joints, and a few points of its skin)
 export function handLooks(D) { const M = D.h.model, v = [M.n, D.half ? 1 : 0, D.HL]; for (const p of [D.palm, D.along, D.across, ...D.piv]) v.push(p.x, p.y, p.z); for (let i = 0; i < 8; i++) { const q = Math.floor((i + 0.5) * M.n / 8) * 3; v.push(M.P[q], M.P[q + 1], M.P[q + 2]); } return v.map(r5); }
-// (and the thing: how many corners, and the sums of their places in its own frame)
-export function thingLooks(obj) { const v = [0, 0, 0, 0], p = new THREE.Vector3(); const walk = (o, M) => { const A = o.geometry && o.geometry.attributes.position; const I = A && o.geometry.index && o.geometry.userData.once ? o.geometry.index : null;      /* (once: geo.js shareCorners) */ if (A) for (let i = 0, m = I ? I.count : A.count; i < m; i++) { p.fromBufferAttribute(A, I ? I.getX(i) : i).applyMatrix4(M); v[0]++; v[1] += p.x; v[2] += p.y; v[3] += p.z; }
+// (close: its closest shape only, what's held: a food's far ones come in when they like. And the thing: how many corners, and the sums of their places in its own frame)
+export function thingLooks(obj, close) { const v = [0, 0, 0, 0], p = new THREE.Vector3(); const walk = (o, M) => { if (close && o.isLOD && o.levels[0]) o = o.levels[0].object; const A = o.geometry && o.geometry.attributes.position; const I = A && o.geometry.index && o.geometry.userData.once ? o.geometry.index : null;      /* (once: geo.js shareCorners) */ if (A) for (let i = 0, m = I ? I.count : A.count; i < m; i++) { p.fromBufferAttribute(A, I ? I.getX(i) : i).applyMatrix4(M); v[0]++; v[1] += p.x; v[2] += p.y; v[3] += p.z; }
   for (const c of o.children) { if (c.matrixAutoUpdate) c.updateMatrix(); walk(c, M.clone().multiply(c.matrix)); } }; walk(obj, new THREE.Matrix4()); return v.map(r5); }
 export async function holdsAhead(type, obj) {
   try { if (OFF || AHEAD.has(type) || typeof DecompressionStream === 'undefined' || sessionStorage.getItem('rs_holdfile') === '0') return; AHEAD.set(type, null);
@@ -1250,13 +1256,15 @@ const ALLH = [], allP = new Map(), LOOKS = new WeakMap();
 export function holdsFile(name = 'all') { let P = allP.get(name); if (!P) allP.set(name, P = (async () => { try { if (OFF || typeof DecompressionStream === 'undefined' || sessionStorage.getItem('rs_holdfile') === '0') return;
   const res = await fetch('./assets/squad/' + name + '_holds.prep' + VER); if (!res.ok) { allP.delete(name); return; } ALLH.push(readPrep(new Uint8Array(await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()))); } catch (e) { allP.delete(name); } })()); return P; }
 function fromAll(key, h, D, spec) { const F = ALLH.find(f => f && f.at[key]), e = F && F.at[key]; if (!e || F.spec[e.type] !== JSON.stringify(spec) || !near(e.hand || F.hand, handLooks(D), 2.5e-4)) return null;
-  let l = LOOKS.get(h.obj); if (!l) LOOKS.set(h.obj, l = thingLooks(h.obj)); if (!near(e.looks, l, 1e-3)) return null; gripStats.ready++; if (h.opts.level && e.box && !BOXES.get(h.key)) BOXES.set(h.key, { box: new THREE.Box3(new THREE.Vector3(...e.box), new THREE.Vector3(...e.box.slice(3))) });      // (where it's bitten goes by its size)
+  let l = LOOKS.get(h.obj); if (!l || l.close !== !!F.hand) { LOOKS.set(h.obj, l = thingLooks(h.obj, !!F.hand)); l.close = !!F.hand; } if (!(F.hand ? l[0] === e.looks[0] && near(e.looks.map(v => v / l[0]), l.map(v => v / l[0]), 8e-3) : near(e.looks, l, 1e-3))) return null; gripStats.ready++; if (h.opts.level && e.box && !BOXES.get(h.key)) BOXES.set(h.key, { box: new THREE.Box3(new THREE.Vector3(...e.box), new THREE.Vector3(...e.box.slice(3))) });      // (where it's bitten goes by its size)
   const b = e.b || { q: Float32Array.from(e.q, v => v / 32767), T: e.T, pen: 0, out: 0, contact: [], tuck: [] }; return { ...b, T: new THREE.Matrix4().fromArray(b.T), ms: 0 }; }
 // EVERYTHING THERE IS TO EAT AND DRINK, in one person's hand as somebody plays them (assets/squad/foods/<who>_holds.prep, tools/hands/foodholds.mjs):
+// (a baguette's cuts and a pretzel's salt fall differently each time one's made: its corners counted, and the middle of them to 8 mm, is near enough)
 // asked for when somebody comes in as them (js/mpsync.js), so nobody else's game stops for the first burger each of them picks up. True once it's
 // in, or there isn't one, or it's been two seconds: till then what they hold is where their own screen has it
 const FOODF = new Map();
-export function foodHolds(who) { let f = FOODF.get(who); if (!f) { FOODF.set(who, f = { in: false, t: performance.now() }); holdsFile('foods/' + who).finally(() => { f.in = true; }); } return f.in || performance.now() - f.t > 2000; }
+export function foodHolds(who) { if (!who || who.includes(':')) return true;      // (a body that's nobody's in particular)
+  let f = FOODF.get(who); if (!f) { FOODF.set(who, f = { in: false, t: performance.now() }); holdsFile('foods/' + who).finally(() => { f.in = true; }); } return f.in || performance.now() - f.t > 2000; }
 // the old bodies' hold (no finger bones: one curl for the fingers): the thing against the palm, the palm turned to it,
 // and, round something (a glass, a ball, a handle), the fingers curled as far as wraps them round it: a finger's
 // length round a circle its radius (a pint: about half way; a thin handle: a fist). Anything else, the hold's own curl
