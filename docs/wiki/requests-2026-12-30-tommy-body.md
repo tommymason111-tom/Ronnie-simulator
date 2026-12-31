@@ -175,9 +175,9 @@ The walking video in his clothes: "No I said his proportions should be like his 
 
 ## "Sure do all the other models too but more like Ronnie's as that seems better" (31 December, 14:50 UTC)
 - **Tommy, Ronnie approved. The other 13 to be made RONNIE's way**: a natural body at the original's sizes, the original's own clothes cut off it, smooth over the shoulders (not sewn new like Tommy's shirt). Body, clothes, walking video, each checked against the original.
-- [ ] Connor, Noah, Dylan, Ethan, Alfie (`claude/bodies-a`): Connor's first picture sent 31 December 15:50 UTC, film being made
-- [ ] Lewis, Aidan W, Harry, Oliver (`claude/bodies-b`): Lewis's first picture sent, film being made
-- [ ] Ian, Aidan, Ben, Joe (`claude/bodies-c`): Ian's first picture sent, film being made
+- [x] Connor, Noah, Dylan, Ethan, Alfie (`claude/bodies-a`): all walking films sent by 31 December 21:55 UTC
+- [x] Lewis, Aidan W, Harry, Oliver (`claude/bodies-b`): all walking films sent
+- [x] Ian, Aidan, Ben, Joe (`claude/bodies-c`): all walking films sent by 31 December 21:53 UTC. **All 16 have now been made and shown.**
 - The joined tools are on `claude/bodies`. Not in the game until the owner says so.
 
 ## 31 December, 16:00 UTC: shoulders (about Connor's, Lewis's and Ian's first pictures)
@@ -227,4 +227,5 @@ The walking video in his clothes: "No I said his proportions should be like his 
 - [x] Everybody finished so far has a middle finger of 5.10% of their height and a palm of 5.5% at most (Tommy 4.7% / 4.1%, from his own original). Before-and-now picture of eight people's hands sent about 21:00.
 - The first `fingers.py` left the LEFT palm behind when a palm was shortened: a crack across the left knuckles (Connor, Noah, Aidan W badly; Aidan, Harry, Lewis slightly), so it can be seen in films sent before 21:00. Mended on `claude/bodies-b` 2fc148052 and `claude/emotes` ce728b8b4: it now stops if the two hands don't match.
 - The finished model of each person is `<who>_dressed_f.glb` (Tommy, Ben: `<who>_dressed.glb`), then `under.py`. The walking films of the first eight show the older, longer fingers.
-- [ ] The four emotes filmed again on these hands, everybody. [ ] Alfie, Joe.
+- [x] Alfie, Joe (31 December 21:55 UTC: walking films sent, all 16 done). [ ] The four emotes filmed again on these hands, everybody.
+- The emotes' film page: an open mouth's inside has to be drawn from both sides, or the white room shows through it as odd teeth (the models and the game are fine). What's worn under a white T-shirt is white (`tools/rig/body/lining.py`, Chloe: use `chloe_dressed_g.glb`). The neck's root is drawn in under a collar too (`under.py`). All on `claude/emotes` 629e111c0.
