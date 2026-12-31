@@ -2,7 +2,7 @@
 // frame painted after the tap, every <img>, every background and every 2D canvas in view is really there: got, unpacked, or drawn. PARTS= (all of them, unless said):
 //   menus   a first visit on a phone's 4G, 6 s on the title, then the lobby, GAMES, a game's card, the LOCKER, MATES, PROFILE, CHARACTER, the emotes, who's here, the MAP
 //   camos   the same, then the GUN LOCKER, another kind of gun, its CAMOS, one tapped, TROPHIES, HOW TO PLAY, FRIENDS
-//   sides   5-A-SIDE's sides, the first thing on show in the game: everybody's face
+//   sides   KICK ABOUT's sides, the first thing on show in the game: everybody's face
 //   letgo   a game starting lets go of them all (everybody's face stays), and they're got again back in the lobby
 //   made    the GUN LOCKER's pictures are files (js/camopics.js, tools/weapons/camopics.mjs): drawn live they're still the same, every gun as it comes and in every camo, and every pattern. (made: half of them a run, HALF=1 or 2)
 // A picture somebody adds to a page belongs in js/lobbyui.js picList(), or its own module's ahead(). ROOT_DIR= another copy of the game; WAIT= ms on the title
@@ -55,7 +55,7 @@ export default async function () {
     if (PARTS.includes('sides')) {
       const p = await open('?go=1&place=cage&mode=fives', false, null, (p) => p.route('**/portraits/**', async (q) => { await sleep(400); await q.continue().catch(() => {}); }));      // (the faces as slow to come as on a phone; the rest of the game at once)
       await p.waitForFunction(() => document.body && document.body.classList.contains('ready') && window.RS, null, { timeout: 60000, polling: 50 }); await p.evaluate(() => { const b = document.querySelector('#play-flat'); if (b) b.click(); }); await p.waitForFunction(() => [...document.querySelectorAll('#fv .fv-c img')].some(e => e.checkVisibility() && e.getClientRects().length), null, { timeout: 60000, polling: 'raf' });
-      const r = await p.evaluate(() => window.__pagePics('', '#fv .fv-c')); C.ok(r.up && r.n >= 16 && !r.miss.length, `5-A-SIDE's sides: ${r.miss.length} of ${r.n} pictures not there in its first frame: ${r.miss.slice(0, 6).join(', ')}`); await p.context().close();
+      const r = await p.evaluate(() => window.__pagePics('', '#fv .fv-c')); C.ok(r.up && r.n >= 16 && !r.miss.length, `KICK ABOUT's sides: ${r.miss.length} of ${r.n} pictures not there in its first frame: ${r.miss.slice(0, 6).join(', ')}`); await p.context().close();
     }
     if (PARTS.includes('letgo')) {
       const p = await open('', false); await titled(p); const held = () => p.evaluate(async () => { const f = (await import('/js/camopics.js')).held(); return [LobbyUI.held, f.files, f.big]; }), till = async (f, most = 30000) => { const t0 = Date.now(); let h; do { h = await held(); if (f(h)) break; await sleep(200); } while (Date.now() - t0 < most); return h; }, full = (h) => h[0] > 70 && h[1] === 2 && h[2] === 2;

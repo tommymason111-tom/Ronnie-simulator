@@ -1,4 +1,4 @@
-// 5-A-SIDE'S MATCH with no browser at all (js/fives/sim.js, net.js, cup.js): it always ends, the ball and everybody stay on the pitch,
+// KICK ABOUT'S MATCH with no browser at all (js/fives/sim.js, net.js, cup.js): it always ends, the ball and everybody stay on the pitch,
 // every rule turns up, the scores look like football, the same seed is the same match, a snapshot carries on, junk does no harm; and
 // played over a slow line: your own buttons answer at once, both phones end up with the same match, and the host leaving stops nothing
 import { Match, PITCH, SNAP, HOLD } from '../js/fives/sim.js';

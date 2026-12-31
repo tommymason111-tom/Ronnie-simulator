@@ -1,7 +1,7 @@
 // TROLLEY RACING: THE MODE (docs/modes/trolley.md). Who you are and how good they are, then the race (sim.js) at a steady sixty steps a second whatever the screen does; what happens goes to the view
 // (view.js), the page (hud.js) and the sounds (sound.js). In a room there's nothing to pick: everybody's themselves, and it's off as soon as they're all there (net.js)
 //   ready() (main.js, while the place is being made) then start(g) -> { update(dt), viewCam(), covered, still, resting(), dispose() }
-// (main.js holds it as director.fives, as it does 5-A-SIDE and ROCKET LEAGUE: one match on at a time, and the page, the pause and the frame treat them alike)
+// (main.js holds it as director.fives, as it does KICK ABOUT and ROCKET LEAGUE: one match on at a time, and the page, the pause and the frame treat them alike)
 import * as THREE from 'three';
 import { record as rival, endLine, newGame as newRivals } from '../rivals.js';
 import { Race, DT, SEATS, FILL, LAPS, F, FOOD, GO, clock, nth } from './sim.js';

@@ -1,4 +1,4 @@
-// 5-A-SIDE: THE PAGE YOU MAKE YOUR KIT ON (from the sides screen's KIT button; a guest's from whatever they're waiting on). The kit's facts are js/fives/teamkit.js, the shirt itself
+// KICK ABOUT: THE PAGE YOU MAKE YOUR KIT ON (from the sides screen's KIT button; a guest's from whatever they're waiting on). The kit's facts are js/fives/teamkit.js, the shirt itself
 // js/fives/kit.js: the very same one that's worn on the pitch, on your own character, drawn by the game's own renderer through a hole in the page. The page is one of hud.js's screens.
 //   const P = makeKitPage({ hud, scene, renderer, char, name, room, person(), changed(kit) });  P.open(kit); P.act(name, value); P.tick(dt); P.shut(); P.dispose()
 // person(): somebody to put it on (made the first time it's opened, a bit a frame; the shirt's laid out flat till they're there), kept till the match is got ready
@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { Kit, fetchLod } from './kit.js';
 import { Body } from './anim.js';
 import { Warm } from './warm.js';
+import { MEN } from './data.js';
 import { COLS, PATS, SHAPES, PICS, NAME_MAX, copy, random, tidy, badge, shirt, nameOfKit } from './teamkit.js';
 const ic = (k) => (window.Icons ? window.Icons.svg(k) : ''), { PI, min, max, sin, cos, tan } = Math;
 const TABS = [['c0', 'MAIN'], ['c1', 'SECOND'], ['c2', 'TRIM'], ['p', 'PATTERN'], ['b', 'BADGE']], LAYER = 7, BACK = 0x0e1650;
@@ -47,7 +48,7 @@ class Mirror {
     this.man = { slot: 2, id: o.char, x: 0, z: 0, vx: 0, vz: 0, face: 0, act: 'run', t: 0, side: 0, keeper: false, out: 0, stun: 0, sig: 0, sk: '', sl: 1, hs: 0, dx: 0, dt: 0.3, stam: 1 }; this.ctx = { play: false, owner: -1, bx: 0, by: 1.5, bz: 8, bvy: 0, crate: false, cx: 0, cz: 0, lookAt: -1, bodies: [], phase: '', goalBy: -1, scorer: -1, pt: 0, has: false, men: null, dt: 0 }; }
   get rag() { return this.p && this.p.c ? this.p.c.rag : null; }
   wear(k) { this.k = k; if (this.kit) this.kit.look([k, k], this.names()); }
-  names() { return new Array(10).fill(this.o.name); }
+  names() { return new Array(MEN).fill(this.o.name); }
   // where on the page it's seen, and the finger on it
   // (the page's own backdrop, js drawn round the hole: a rounded corner's a rounded corner, with the game's picture behind it)
   hole(w, h) { const e = this.box && this.box.parentNode.querySelector('.kb'), [x, y, a, b] = this.R, c = 17, k = [x, y, a, b, w, h].map(Math.round).join(); if (!e || this.K === k) return; this.K = k; e.style.clipPath = `path(evenodd, "M0 0H${w}V${h}H0ZM${x + c} ${y}H${x + a - c}A${c} ${c} 0 0 1 ${x + a} ${y + c}V${y + b - c}A${c} ${c} 0 0 1 ${x + a - c} ${y + b}H${x + c}A${c} ${c} 0 0 1 ${x} ${y + b - c}V${y + c}A${c} ${c} 0 0 1 ${x + c} ${y}Z")`; }

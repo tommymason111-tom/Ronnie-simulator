@@ -2,7 +2,7 @@
 // does, what happens passed on to the view (view.js), the page (hud.js) and the sounds (sound.js). In a room the host has the menu and everybody else
 // sees the page they're on; then everybody's in their own car, and js/salad/net.js steps it, so everybody's on the same match.
 //   ready() (main.js, while the place is being made) then start(g) -> { update(dt), viewCam(), covered, still, resting(), dispose() }
-// (main.js holds it as director.fives, as it does 5-A-SIDE: one match on at a time, and the page, the pause and the frame treat them alike)
+// (main.js holds it as director.fives, as it does KICK ABOUT: one match on at a time, and the page, the pause and the frame treat them alike)
 import { record as rival, endLine, newGame as newRivals } from '../rivals.js';
 import * as THREE from 'three';
 import { Match, BOWL, DRIVE, SEATS } from './sim.js';

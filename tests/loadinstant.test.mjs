@@ -78,7 +78,7 @@ async function cold(b, C, sz) {
   never(C, r, tag); C.ok(d > 5, `${tag}: nothing to see in the first frame (${d.toFixed(1)})`); C.ok(r.length && r[r.length - 1][0] === 'picture', `${tag}: the picture itself never came`); await done(p, C, tag);
 }
 
-// 5-A-SIDE and ROCKET LEAGUE (the owner, 2026-12-25: "never work until the last seconds they should be there from the start"): the same promises as the drawn places'. Straight
+// KICK ABOUT and ROCKET LEAGUE (the owner, 2026-12-25: "never work until the last seconds they should be there from the start"): the same promises as the drawn places'. Straight
 // into it before anything's been fetched: a stand-in in the first frame, then the picture, up before the build's allowed to hold the page. Picked in the lobby first: the picture in the first frame
 async function games(b, C, sz) {
   for (const [place, mode] of [['cage', 'fives'], ['bowl', 'salad']]) for (const picked of [false, true]) {

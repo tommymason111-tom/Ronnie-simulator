@@ -11,7 +11,7 @@
 //   - SEARCH AND DESTROY: it picks a gun, walks to a site (the bomb carrier plants there; defenders guard, and defuse a
 //     planted bomb), picks up a dropped bomb, and shoots at enemies it can see
 //   - GUN GAME (Search and Destroy's second): the gun of the step it's on, everybody a target, the bat when it's up close
-//   - 5-A-SIDE: the computer plays its shirt; it's had enough of a goal's replay after a couple of seconds, and skips it;
+//   - KICK ABOUT: the computer plays its shirt; it's had enough of a goal's replay after a couple of seconds, and skips it;
 //     and as the other captain it picks its side
 //   - everything else: it wanders, stops, "eats" (its hand to its mouth)
 // startFakePlayers(code, n) -> { bots, set(n), stop() }. Nothing here is loaded unless developer mode asks for it.
@@ -91,7 +91,7 @@ class FakePlayer {
     if (t === 'p' && m.f && Array.isArray(m.h)) { this.poses.set(m.f, { x: m.h[0], z: m.h[2], at: performance.now() }); return; }
     if (t === 'setup' || t === 'restart') { this.mode = m.mode || this.mode; this.reset(); return; }
     if (t === 'rcheck' && typeof m.k === 'string') { this.later(rnd(150, 450), () => this.send({ t: 'rready', k: m.k, r: 1 })); return; }
-    // 5-A-SIDE: a goal's replay has come on (the host's word): seen enough of it in a moment
+    // KICK ABOUT: a goal's replay has come on (the host's word): seen enough of it in a moment
     if (t === 'fvR') { if (m.s && Number.isFinite(m.g)) this.later(rnd(1800, 3000), () => this.send({ t: 'fvK', to: this.hostId, g: m.g })); return; }
     // (captain of the other side: a card, after a think)
     if (t === 'fvD') { if (m.n === 1 && m.c === this.id && Array.isArray(m.b) && m.b.length) { const i = Math.floor(Math.random() * Math.min(4, m.b.length)), x = m.b[i]; this.later(rnd(700, 1500), () => this.send({ t: 'fvC', to: this.hostId, i, id: x[0] })); } return; }

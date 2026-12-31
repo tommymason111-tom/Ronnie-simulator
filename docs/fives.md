@@ -1,4 +1,4 @@
-# 5-A-SIDE (mode `fives`, place `cage`): the design
+# KICK ABOUT (mode `fives`, place `cage`): the design
 
 The owner, 2026-12-24: "add a 5 a side game that is possible to play thats detailed, think of 30 things to add to this game mode and add them all, make it so it runs smoothly, keep testing until it works smoothly with no lag on entry and no crashing. **The main one is no lag on entry.**"
 
@@ -32,7 +32,7 @@ Ten people from the squad in a floodlit cage by the estuary. On an upright phone
 25. **Golden goal**, NEXT GOAL WINS in the last minute if you're level, and time added on.
 26. **THE RONNIE CUP**: on your own, a knockout of eight sides of the squad with silly names, a bracket and a cup to lift.
 27. **Full time**: the score, the scorers, everybody's rating out of ten, and MAN OF THE MATCH.
-28. **Numbers that last**: goals, assists, megs, saves, wins, kept against your username, with a 5-A-SIDE board on SCORES and trophies for it.
+28. **Numbers that last**: goals, assists, megs, saves, wins, kept against your username, with a KICK ABOUT board on SCORES and trophies for it.
 29. **Room options**: 2, 4 or 6 minutes, bots' level, rush keepers, scran, daft moments, weather, and sides: SHUFFLE, KEEP or PICK.
 30. **A controller**: a PS5 (or any) pad by Bluetooth: sticks to run and aim, X pass, O shoot, square tackle, R2 sprint, triangle through ball, with the buttons shown on the screen when one's there. Built so other modes can use it later.
 

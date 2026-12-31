@@ -1,4 +1,4 @@
-// 5-A-SIDE'S SCREENS IN A REAL ROOM: two pages on a local room server, every screen of a match with PAUSE, CHAT, VOICE and MUTE up in the corner, three people talking
+// KICK ABOUT'S SCREENS IN A REAL ROOM: two pages on a local room server, every screen of a match with PAUSE, CHAT, VOICE and MUTE up in the corner, three people talking
 // and what somebody's typed on the screen (js/main.js layout, js/fives/hud.js corner), at 390x844, 360x640 and 844x390: nothing on anything else, the middle of an
 // upright phone clear. Then the chat for real: what one types the other can read, in play and at full time. SIZES=390x844  SHOTS=dir keeps pictures
 import { launch, newPage, sleep, checker } from './lib/game.mjs';

@@ -1,5 +1,5 @@
 // TROLLEY RACING: everything on the page (docs/modes/trolley.md): your place, lap and time, the little map, the stick, SLIDE and your food, the words, who you are and how good they are, and how it
-// finished. It wears 5-A-SIDE's clothes (css/fives.css: the same #fv, so the page treats all three alike: js/main.js layout) with css/trolley.css for its own. The page is only written to when something's changed
+// finished. It wears KICK ABOUT's clothes (css/fives.css: the same #fv, so the page treats all three alike: js/main.js layout) with css/trolley.css for its own. The page is only written to when something's changed
 import { loadCss as fivesCss, nameOf } from '../fives/hud.js';
 import { glyph, padMenu } from '../fives/pad.js';
 import { FOOD, clock, nth } from './sim.js';

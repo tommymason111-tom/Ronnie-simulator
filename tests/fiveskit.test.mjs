@@ -1,4 +1,4 @@
-// 5-A-SIDE: YOUR TEAM'S KIT (js/fives/teamkit.js the facts, kit.js the shirts, kitpage.js the page, index.js the wiring). In six bits, so each fits in a minute and a half (ONLY=facts,page,match,names,letters,room):
+// KICK ABOUT: YOUR TEAM'S KIT (js/fives/teamkit.js the facts, kit.js the shirts, kitpage.js the page, index.js the wiring). In six bits, so each fits in a minute and a half (ONLY=facts,page,match,names,letters,room):
 //   facts  (no browser) two kits are never too alike after the second's changed, whatever was made; a kit from another phone is a kit or nothing; a name's plain text and cut to length
 //   page   at 390x844, 320x568, 844x390, 1280x720, 1180x735 and 430x932: every bit of it on the screen, on nothing else, nothing cut off; every colour, pattern, shape and picture draws and is kept
 //   match  the ten of them wear the two kits on the pitch; no more draws, shaders or pictures than the bibs were; the score, the goal and the end screen have the team's name and badge

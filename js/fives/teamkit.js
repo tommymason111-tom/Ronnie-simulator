@@ -1,4 +1,4 @@
-// 5-A-SIDE: YOUR TEAM'S KIT, the facts (no three.js and no page in here, so it runs in Node: tests/fiveskit.test.mjs). A kit is { n: the team's name, c: [main, second,
+// KICK ABOUT: YOUR TEAM'S KIT, the facts (no three.js and no page in here, so it runs in Node: tests/fiveskit.test.mjs). A kit is { n: the team's name, c: [main, second,
 // trim] (numbers into COLS), p: the pattern (PATS), s: the badge's shape (SHAPES), i: the picture on it (PICS) }. The shirt itself is js/fives/kit.js, the page it's
 // made on js/fives/kitpage.js, and who wears whose is js/fives/index.js kits(). Everything's drawn by us: no real club, no real sponsor.
 //   pack / unpack   how it's kept (localStorage rs_fkit) and sent between phones: [name, main, second, trim, pattern, shape, picture]. Whatever comes back

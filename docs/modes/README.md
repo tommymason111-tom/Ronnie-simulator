@@ -8,7 +8,7 @@ Read the page for what you're working on, then only the lines of code you need. 
 | IMPOSTER | [imposter.md](imposter.md) | `imposter` |
 | PROP HUNT | [prophunt.md](prophunt.md) | `prophunt` |
 | BOSS FIGHT | [boss.md](boss.md) | `boss` |
-| 5-A-SIDE and ROCKET LEAGUE | [football.md](football.md) | `fives`, `salad` |
+| KICK ABOUT and ROCKET LEAGUE | [football.md](football.md) | `fives`, `salad` |
 | TROLLEY RACING | [trolley.md](trolley.md) | `trolley` |
 | Free roam, the whole squad, eat-offs, Date Night, Run the Pub, the sweep, Ian | [small-modes.md](small-modes.md) | `roam`, `everyone`, `bulkoff…`, `date`, `runpub`, `sweep`, `bbq` |
 | Title, lobby, locker, pickers, settings, scores | [menus.md](menus.md) | |

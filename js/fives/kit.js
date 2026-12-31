@@ -1,4 +1,4 @@
-// 5-A-SIDE: THE SHIRTS, and everybody's body for across the pitch. Ten of the squad as they are is ~770,000 triangles: too many for a phone. Each
+// KICK ABOUT: THE SHIRTS, and everybody's body for across the pitch. Ten of the squad as they are is ~770,000 triangles: too many for a phone. Each
 // person has ready-made lists of fewer triangles over the same points of their own model (assets/fives/<id>.lod, tools/fives/lods.mjs): a body is
 // switched to one by pointing its shape at another list, so nothing's made, copied or built. The shirt's the first part of one: what's round their
 // trunk and the tops of their arms, drawn a few millimetres out from whatever they're wearing by the same bones, cut to a shirt's outline (neck, sleeves, hem).
@@ -7,9 +7,10 @@
 import * as THREE from 'three';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { COLS, BIBS, ink, drawBadge } from './teamkit.js';
+import { SIDE } from './data.js';
 
 let VER = ''; try { VER = new URL(import.meta.url).search; } catch (e) {}
-export const NUM = [1, 5, 7, 11, 9];
+export const NUM = [1, 3, 2, 11, 7, 9];
 const FILES = new Map();
 // a model's own mark: how many points, and a sum over a few of them and of its triangles (a list made for another shape is never used)
 export function signOf(g) { const P = g.attributes.position, I = g.index; let h = (P.count * 31 + I.count) >>> 0; for (let i = 0; i < 97; i++) { const v = Math.floor((i + 0.5) * P.count / 97), t = Math.floor((i + 0.5) * I.count / 97); h = (Math.imul(h, 16777619) ^ Math.round(P.getX(v) * 2000) ^ (Math.round(P.getY(v) * 2000) << 8) ^ (Math.round(P.getZ(v) * 2000) << 16) ^ I.getX(t)) >>> 0; } return h; }
@@ -43,7 +44,7 @@ function sleeves(rag, lod, S) {
 
 // ---- the shirt's look: the game's plain cloth, cut to shape. (transparent, and before anything else that is: only the last pixel of its edges, so they're soft against the skin)
 // the one picture: five to a row, a side to a row (name, then number, in the kit's own colours), and the two badges underneath
-const W = 512, H = 256, CW = 102, CH = 92, BG = 68;
+const W = 512, H = 352, CW = 102, CH = 92, BG = 68;
 // It's only just out from what they've on (uPush: the trunk, the shoulders and sleeves), so it's their own shape and not a padded one. What keeps their own clothes from coming through is
 // that it's DRAWN a little nearer than it is (PULL metres, along the line you're looking down): that changes which of the two is seen, never the outline.
 // bibDir: straight out from the middle of the trunk or of the arm. The push goes that way more than along the skin (where a garment's pieces meet their skins face different ways, and the
@@ -68,7 +69,7 @@ float bibPat(vec2 u, float arm) {
   else d = abs(u.x) - (0.02 - u.y) * 0.32 - uBib.x / uZ.y * 0.72;
   float f = fwidth(d) * 0.7 + 1e-4; return f > 0.05 ? 0.5 : smoothstep(-f, f, d);
 }\n`;
-const cell = (side, role) => [role * CW / W, 1 - (side + 1) * CH / H, CW / W, CH / H];
+const cell = (side, role) => { const n = side * SIDE + role; return [n % 5 * CW / W, 1 - (Math.floor(n / 5) + 1) * CH / H, CW / W, CH / H]; };      // (five to a row, so everybody's number is as sharp as it was)
 function shirtMat(art, U, side, shape, role) {
   const m = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true }), at = cell(side, role), k = shape.k, u = { uPush: { value: new THREE.Vector4(0.005 * k, 0.0025 * k, shape.za, shape.open) }, uBib: { value: new THREE.Vector4(shape.sx, shape.sy, shape.neck, shape.hem) }, uZ: { value: new THREE.Vector4(shape.zc, k, shape.pull, shape.cuff) }, uBack: { value: new THREE.Vector4(...at) }, uBadge: { value: new THREE.Vector4(side * BG / W, 0, BG / W, BG / H) }, uArt: { value: art }, ...U };
   m.onBeforeCompile = (s) => { Object.assign(s.uniforms, u); s.vertexShader = VTX + s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nfloat bA = bibArm(position); vec3 bD = bibDir(position, bA); objectNormal = normalize(mix(objectNormal, bD, mix(0.62, 0.45, bA)));')
@@ -91,7 +92,7 @@ export class Kit {
   paint() {
     const said = JSON.stringify([this.kits, this.names]); if (said === this.said) return; this.said = said; const c = this.tex.image, g = c.getContext('2d'), F = '"Arial Black", Impact, Arial, sans-serif'; g.clearRect(0, 0, W, H); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
     this.kits.forEach((k, s) => { const q = ink(k), put = (t, z, x, y, w, e) => { g.font = `900 ${z}px ${F}`; g.lineWidth = e; g.strokeStyle = q.line; g.strokeText(t, x, y, w); g.fillStyle = q.fill; g.fillText(t, x, y, w); };
-      for (let r = 0; r < 5; r++) { const x = r * CW + CW / 2, y = s * CH, n = String(this.names[s * 5 + r] || ''); if (n) put(n, n.length > 8 ? 15 : 18, x, y + 14, CW - 8, q.wide ? 5 : 3.5); put(String(NUM[r]), 60, x, y + 56, CW - 16, q.wide ? 7 : 4.5); }
+      for (let r = 0; r < SIDE; r++) { const i = s * SIDE + r, x = i % 5 * CW + CW / 2, y = Math.floor(i / 5) * CH, n = String(this.names[s * SIDE + r] || ''); if (n) put(n, n.length > 8 ? 15 : 18, x, y + 14, CW - 8, q.wide ? 5 : 3.5); put(String(NUM[r]), 60, x, y + 56, CW - 16, q.wide ? 7 : 4.5); }
       drawBadge(g, k, s * BG + 2, H - BG + 2, BG - 4); }); this.tex.needsUpdate = true; }
   // (js/memory.js can't see it's in use: only our own shader has it)
   art() { if (this.tex) return this.tex; const c = document.createElement('canvas'); c.width = W; c.height = H; const t = this.tex = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.premultiplyAlpha = true; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 2; t.userData.keep = true; this.said = ''; this.paint(); return t; }

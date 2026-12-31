@@ -1,4 +1,4 @@
-// 5-A-SIDE: THE CROWD. Whoever isn't playing, behind the fence: their own bodies at their lightest, in seven poses made beforehand
+// KICK ABOUT: THE CROWD. Whoever isn't playing, behind the fence: their own bodies at their lightest, in seven poses made beforehand
 // (assets/fives/<id>.fan, tools/fives/crowd.mjs), and the chip goes from one to the next. The lot of them is one draw: no bones, no skin worked
 // out, nothing made in play; a few numbers each a frame say where they are and which two poses they're between.
 // And THE REF, in the same draw: one more of the squad who isn't playing (assets/fives/<id>.ref: seventeen poses, a walk and a jog among them), in a black

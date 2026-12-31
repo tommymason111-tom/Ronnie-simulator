@@ -57,8 +57,8 @@ export const MODES = {
   imposter:     { name: 'IMPOSTER', desc: 'Multiplayer at the Oysterfleet. Do your jobs, find the imposter, vote them out.', time: 0, place: 'pub', mp: true, hidden: true },
   imposter2:    { name: 'IMPOSTER', desc: 'Multiplayer at the Oysterfleet, with two imposters.', time: 0, place: 'pub', mp: true, hidden: true },
   boss:         { name: 'BOSS FIGHT', desc: 'A giant mate. Eat to power up, throw food to bring them down. Solo or co-op.', time: 0, places: ['pub', 'garden'] },      // (BOSS FIGHT: boss.js)
-  // 5-A-SIDE (the cage only; solo with bots or a room): see js/fives/index.js
-  fives:        { name: '5-A-SIDE', desc: 'Five a side in the cage, with the squad. Pass, shoot, nutmeg, eat a pie.', time: 0, place: 'cage' },
+  // KICK ABOUT (the cage only; solo with bots or a room): see js/fives/index.js
+  fives:        { name: 'KICK ABOUT', desc: 'Six a side in the cage, with the squad. Pass, shoot, nutmeg, eat a pie.', time: 0, place: 'cage' },
   // ROCKET LEAGUE (the bowl only; solo with bots or a room): see js/salad/index.js. (this.fives holds it too: one match at a time)
   salad:        { name: 'ROCKET LEAGUE', desc: 'Car football in a giant salad bowl. Everybody has their own car. Boost, jump, bury it.', time: 0, place: 'bowl' },
   // TROLLEY RACING (Lidl only; solo with the squad or a room): see js/trolley/index.js. (this.fives holds it as well)
@@ -231,7 +231,7 @@ export class Director {
     if (this.boss) { this.boss.dispose(); this.boss = null; }      // (BOSS FIGHT: boss.js)
     if (this.prophunt) { this.prophunt.dispose(); this.prophunt = null; }      // (PROP HUNT)
     if (this.snd) { this.snd.dispose(); this.snd = null; }      // (SEARCH AND DESTROY)
-    if (this.fives) { this.fives.dispose(); this.fives = null; }      // (5-A-SIDE)
+    if (this.fives) { this.fives.dispose(); this.fives = null; }      // (KICK ABOUT)
     if (this.bbqm) { this.bbqm.dispose(); this.bbqm = null; }      // (IAN'S BARBECUE: bbqmode.js)
     if (this.date) { this.date.dispose(); this.date = null; }      // (DATE NIGHT: datenight.js)
     if (this.late) { this.late.dispose(); this.late = null; }      // (whoever's still to come in: latecomers.js)
@@ -301,7 +301,7 @@ export class Director {
     // SEARCH AND DESTROY (the pub / Lidl / Lewis's): no food, no squad, no Tommy, guns: see snd.js
     if (id === 'snd') { tommy.attacks = false; tommy.directed = false; tommy.active = false; this.pending = null; this.hideTommy(true); if (g.fx) g.fx.setCountdown(null); this.removeTrolley();
       this.snd = g.makeSnd ? g.makeSnd() : null; sfx('gamestart', null, 1); return; }
-    // 5-A-SIDE (the cage): no food, no squad about, no Tommy; everything's in js/fives/index.js, on every game in a room
+    // KICK ABOUT (the cage): no food, no squad about, no Tommy; everything's in js/fives/index.js, on every game in a room
     if (id === 'fives' || id === 'salad' || id === 'trolley') { tommy.attacks = false; tommy.directed = false; tommy.active = false; this.pending = null; this.hideTommy(true); if (g.fx) g.fx.setCountdown(null); this.removeTrolley();
       this.fives = g.makeFives ? g.makeFives() : null; return; }
     this.nextUp = null; if ((id === 'everyone' || id === 'intervention') && g.fx && g.fx.packCards) g.fx.packCards(Object.values(ATTACKS).flat().map(a => a.key));      // (their cards' pieces are fetched now, still packed: js/attackcards.js)
@@ -348,7 +348,7 @@ export class Director {
   }
 
   end() {
-    if (!this.running || this.mode === 'classic' || this.fives) return;      // (5-A-SIDE, ROCKET LEAGUE and TROLLEY RACING have a full time of their own, never the receipt)
+    if (!this.running || this.mode === 'classic' || this.fives) return;      // (KICK ABOUT, ROCKET LEAGUE and TROLLEY RACING have a full time of their own, never the receipt)
     this.running = false;
     if (this.g.fx) this.g.fx.setCountdown(null);
     const g = this.g, st = this.stats, m = MODES[this.mode];
@@ -438,7 +438,7 @@ export class Director {
     if (this.boss) { this.boss.update(dt, ctx); this.updateBubbles(dt, ctx); if (this.receipt.visible) { this.receiptT -= dt; if (this.receiptT <= 0) this.receipt.visible = false; } return; }      // (BOSS FIGHT: boss.js)
     if (this.prophunt) { this.prophunt.update(dt); return; }      // (PROP HUNT)
     if (this.snd) { this.snd.update(dt); if (this.receipt.visible) { this.receiptT -= dt; if (this.receiptT <= 0) this.receipt.visible = false; } return; }      // (SEARCH AND DESTROY)
-    if (this.fives) { this.fives.update(dt); return; }      // (5-A-SIDE)
+    if (this.fives) { this.fives.update(dt); return; }      // (KICK ABOUT)
     if (this.bbqm) this.bbqm.update(dt, ctx);      // (IAN'S BARBECUE: bbqmode.js)
     if (this.remote) { if (this.mode === 'sweep' && this.sweep) { this.trolleyFollow(dt); this.othersTrolleys(dt); } this.updateBubbles(dt, ctx); if (this.receipt.visible) { this.receiptT -= dt; if (this.receiptT <= 0) this.receipt.visible = false; } if (g.fx && !this.bbqm) g.fx.setCountdown(this.hostHud && this.hostHud.includes('NEXT ATTACK') ? this.hostHud.split('·').pop().trim() : null); return; }
     if (this.hold) { const h = this.hold; if (!this.pending || h.who.disposed || performance.now() > h.until) this.hold = null; else this.faceAttacker(h.who); }

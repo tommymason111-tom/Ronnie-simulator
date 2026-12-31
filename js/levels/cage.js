@@ -1,4 +1,4 @@
-// THE CAGE: the floodlit 3G by the estuary where 5-A-SIDE is played (docs/fives.md). Nothing's built here: every shape and the light on it was made
+// THE CAGE: the floodlit 3G by the estuary where KICK ABOUT is played (docs/fives.md). Nothing's built here: every shape and the light on it was made
 // ahead (tools/cage/build.mjs -> assets/cage/cage.bin, and the two pictures, tools/cage/atlas.py), so entering it is three small files put on the
 // graphics chip, one a turn. No shadow lights: each floodlight's light is baked on its own, so one can go off.
 //   cage.prefetch()                  the files, ahead (when the mode's card is opened)
@@ -15,8 +15,8 @@ import { late, breath } from '../breath.js';
 import { drawInTurns } from '../drawturns.js';
 import { PITCH } from '../fives/sim.js';
 
-const MADE = 'ca84f8449d';      // (tools/cage/build.mjs writes it: the three files go together)
-const { W, L, GW, GH } = PITCH, MEN = 12, DROPS = 900, FILES = ['cage.bin', 'atlas.webp', 'turf.webp'];
+const MADE = '848a6ae8af';      // (tools/cage/build.mjs writes it: the three files go together)
+const { W, L, GW, GH, AREA, PEN } = PITCH, MEN = 12, DROPS = 900, FILES = ['cage.bin', 'atlas.webp', 'turf.webp'];
 let got = null, S = null; const off = () => S === null;      // (the files on their way; the place that's up, or null: dropCage lets go of it as its game ends, so nothing of one game's is handed to the next)
 const steps = []; const step = (k, f) => { const t = performance.now(), r = f(), ms = performance.now() - t; steps.push({ k, ms: +ms.toFixed(1) }); return r; };
 
@@ -33,7 +33,7 @@ const NEAR = `
   float cutTo(float s) { float d = s < 0.5 ? -9.0 : s < 1.5 ? cameraPosition.x - ${num(W)} : s < 2.5 ? ${num(-W)} - cameraPosition.x : -9.0; return uCut * smoothstep(0.2, 2.6, d); }
   // (and out behind a goal, that end's seen through: cage.eye. x: how much of it's gone. y: what's left of it: the cage and the goal faint, what's stood
   // behind them not at all. s: which side of the cage it's part of, 0 none)
-  vec2 thru(float s, vec3 w) { float e = s > 3.5 ? uOut.y : s > 2.5 ? uOut.x : s > 0.5 ? 0.0 : w.z > ${num(L - 0.3)} ? uOut.x : w.z < ${num(0.3 - L)} ? uOut.y : 0.0; return vec2(e, s > 2.5 ? 0.17 : abs(w.x) < 2.3 && abs(w.z) < ${num(L + 1.4)} && w.y < 2.0 ? 0.5 : 0.0); }
+  vec2 thru(float s, vec3 w) { float e = s > 3.5 ? uOut.y : s > 2.5 ? uOut.x : s > 0.5 ? 0.0 : w.z > ${num(L - 0.3)} ? uOut.x : w.z < ${num(0.3 - L)} ? uOut.y : 0.0; return vec2(e, s > 2.5 ? 0.17 : abs(w.x) < ${num(GW + 0.45)} && abs(w.z) < ${num(L + 1.4)} && w.y < ${num(GH + 0.25)} ? 0.5 : 0.0); }
 `;
 const NOISE = `
   float h2(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -75,8 +75,8 @@ const SH = {
     c = mix(c, mix(vec3(0.155, 0.148, 0.092), vec3(0.05, 0.05, 0.042), smoothstep(0.55, 0.9, big * 0.5 + mid * 0.5)) * (0.45 + 0.7 * lum), worn * 0.7);      // (worn: flat and pale, rubber showing in places)
     float seam = mark(abs(mod(p.y + ${num(L + ROLL / 2)}, ${num(ROLL)}) - ${num(ROLL / 2)}), 0.008, f.y); c *= 1.0 - 0.35 * seam;
     // the lines
-    float r = length(p), rg = length(p - vec2(0.0, sign(p.y) * ${num(L)})), fr = dot(a, f) / max(r, 0.01), fg = dot(abs(p - vec2(0.0, sign(p.y) * ${num(L)})), f) / max(rg, 0.01), rc = length(a - vec2(${num(W)}, ${num(L)})), fc = max(f.x, f.y), sp = length(vec2(a.x, a.y - ${num(L - 6)}));
-    float l = max(max(mark(a.y, 0.045, f.y), mark(abs(a.y - ${num(L - 0.055)}), 0.045, f.y)), max(mark(abs(a.x - ${num(W - 0.07)}), 0.045, f.x), max(mark(abs(r - 2.6), 0.045, fr), mark(abs(rg - 5.2), 0.045, fg))));
+    float r = length(p), rg = length(p - vec2(0.0, sign(p.y) * ${num(L)})), fr = dot(a, f) / max(r, 0.01), fg = dot(abs(p - vec2(0.0, sign(p.y) * ${num(L)})), f) / max(rg, 0.01), rc = length(a - vec2(${num(W)}, ${num(L)})), fc = max(f.x, f.y), sp = length(vec2(a.x, a.y - ${num(L - PEN)}));
+    float l = max(max(mark(a.y, 0.045, f.y), mark(abs(a.y - ${num(L - 0.055)}), 0.045, f.y)), max(mark(abs(a.x - ${num(W - 0.07)}), 0.045, f.x), max(mark(abs(r - 3.0), 0.045, fr), mark(abs(rg - ${num(AREA)}), 0.045, fg))));
     l = max(l, max(max(mark(r, 0.12, fr), mark(sp, 0.1, fc)), mark(abs(rc - 0.7), 0.04, fc)));
     l *= 0.94 - 0.2 * mid - 0.5 * worn * (0.4 + mid) - 0.3 * (1.0 - smoothstep(0.25, 0.75, lum)); c = mix(c, vec3(0.62, 0.65, 0.6), clamp(l, 0.0, 1.0));
     vec3 V = normalize(cameraPosition - vP); vec3 li = uAmb * vK.x + uFC * vL + uWarm * vK.z;

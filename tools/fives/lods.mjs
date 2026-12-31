@@ -1,4 +1,4 @@
-// 5-A-SIDE: each person's body for across the pitch (js/fives/kit.js reads them). Their own skinned model as the game makes it, with fewer
+// KICK ABOUT: each person's body for across the pitch (js/fives/kit.js reads them). Their own skinned model as the game makes it, with fewer
 // triangles over the SAME points: only lists of points are kept, so a body switching to one makes nothing, holds nothing twice and needs no new
 // shader. Two lists a person: across the pitch (~23k; the part round their trunk comes first: that's the bib) and the crowd at the fence (~7k).
 //   assets/fives/<id>.lod     header (js/fives/kit.js readLod), then the lists, meshopt-packed: ~85 KB a person

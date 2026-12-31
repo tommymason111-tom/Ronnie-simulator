@@ -1,11 +1,13 @@
-// 5-A-SIDE: THE PITCH ON THE PAGE (css/fives.css .pt), for the sides (js/fives/hud.js pick: your five standing in their places, moved about by a finger) and the line-up (both fives' faces).
+// KICK ABOUT: THE PITCH ON THE PAGE (css/fives.css .pt), for the sides (js/fives/hud.js pick: your six standing in their places, moved about by a finger) and the line-up (both sides' faces).
 // A place is where somebody is in their side's list, 0 the keeper: the match stands them there itself (js/fives/data.js ROLE), so what's drawn is the formation that's played.
 import { ROLE } from './data.js';
-export const place = (i, flip = false) => ['in goal', 'at the back', flip ? 'on the right' : 'on the left', flip ? 'on the left' : 'on the right', 'up front'][i];
+export const place = (i, flip = false) => { const r = ROLE[i]; if (!r) return 'in goal'; const w = r[0] * (flip ? -1 : 1); return `${r[1] < 0.35 ? 'at the back' : r[1] > 0.65 ? 'up front' : 'in the middle'}${Math.abs(w) < 0.2 ? '' : w < 0 ? ', on the left' : ', on the right'}`; };
+// from the far end to the near one: whoever's nearer is drawn over whoever's behind
+export const ORDER = ROLE.map((_, i) => i).sort((a, b) => (ROLE[b] ? ROLE[b][1] : 0) - (ROLE[a] ? ROLE[a][1] : 0));
 // across the pitch, -1 to 1, and up it, 0 our own line to 1 the other lot's. (Spread out a bit more than the match has them, so nobody's stood on the one behind)
-const UP = [[0, 0.05], [0.24, 0.375], [0.47, 0.545], [0.72, 0.715], [1, 0.95]], up = (d) => { let i = 1; while (i < UP.length - 1 && UP[i][0] < d) i++; const [a, p] = UP[i - 1], [b, q] = UP[i]; return p + (q - p) * (d - a) / (b - a); };
+const UP = [[0, 0.05], [0.22, 0.285], [0.5, 0.55], [0.76, 0.75], [1, 0.95]], up = (d) => { let i = 1; while (i < UP.length - 1 && UP[i][0] < d) i++; const [a, p] = UP[i - 1], [b, q] = UP[i]; return p + (q - p) * (d - a) / (b - a); };
 export const SPOT = ROLE.map(r => (r ? [r[0], up(r[1])] : [0, up(0)]));
-// 1-2-1, from the back: however many stand level
+// 2-2-1, from the back: however many stand level
 export const SHAPE = Object.values(ROLE.slice(1).reduce((o, [, d]) => { o[Math.round(d * 100)] = (o[Math.round(d * 100)] || 0) + 1; return o; }, {})).join('-');
 // (the grass is narrower at the far end: v is how far down it)
 const wide = (v) => 0.351 + 0.149 * v, pc = (v) => (v * 100).toFixed(1) + '%';

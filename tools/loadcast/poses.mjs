@@ -14,7 +14,7 @@ export const POSES = {
   ronnie_date: ['ronnie', { yaw: 14, stance: 'R', look: [0.55, 0], tilt: 3, hold: [['roses', 1.95, 0.42, 1.12], ['bow', 0, -0.17, 1]], L: { hand: 'grip', from: -1, dy: 0.1, bend: -1, reach: [0.6, 0.7, 0.66, 0.55] }, R: { hand: 'rest', to: [0.24, 0.93] } }],
   joe_burger: ['joe', { yaw: -14, stance: 'L', look: [-0.45, 0.1], tilt: -3, hold: [['burger', -0.1, 0.36, 1.25]], ...burger }],
   chloe_date: ['chloe', { yaw: -14, stance: 'L', look: [-0.5, 0], tilt: -4, hold: [['clutch', 0.15, 0.62, 1]], L: { hand: 'grip', from: 1, dy: 0.28, reach: [0.42, 0.5, 0.46, 0.36] }, R: { hand: 'rest', to: [0.2, 0.94] } }],
-  // the Cage (5-a-side): their own clothes, a bib over them (football.mjs)
+  // the Cage (Kick About): their own clothes, a bib over them (football.mjs)
   ronnie_pie: ['ronnie', { yaw: 14, stance: 'R', look: [0.45, 0.1], tilt: 3, bib: { c: 'orange', n: 9 }, hold: [['pie', 0.1, 0.36, 1.25]], ...burger }],
   tommy_ball: ['tommy', { yaw: -10, look: [0.1, 0.75], tilt: 2, mouth: 'grin', bib: { c: 'blue', n: 7 }, legs: { L: { x: 0.05, y: 0.3, z: 0.3, p: 0.5 } }, L: { hand: 'rest', to: [0.5, 0.74], bend: 1 }, R: { hand: 'rest', to: [0.5, 0.74], bend: 1 } }],
   ben_goal: ['ben', { yaw: 0, look: [-0.2, 0.2], mouth: 'grin', bib: { c: 'orange', n: 1 }, legs: { L: { x: 0.12 }, R: { x: 0.12 } }, L: { hand: 'wave', to: [0.72, 0.34], elbow: [0.75, 0.72], glove: '#c9f03a' }, R: { hand: 'wave', to: [0.72, 0.34], elbow: [0.75, 0.72], glove: '#c9f03a' } }],
