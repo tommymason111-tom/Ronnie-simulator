@@ -36,6 +36,8 @@ export function kitTest(char, specs, o = {}) {
       await ev(() => document.getElementById('play-flat').click()); await sleep(2000);
       await H.waitForFunction(() => !!RS.selfBody(), null, { timeout: 20000 }).catch(() => {});
       await ev(() => RS.renderer.setAnimationLoop(null));
+      // (a slow machine hasn't made your own body yet, and it only comes as the game runs: stepped until it's here)
+      if (!o.avatar) { const sb = await ev(async () => { for (let i = 0; i < 900 && !(RS.selfBody() && RS.selfBody().c.rag && RS.selfBody().c.rag.mesh); i++) { RS.sim(1 / 30, 1 / 30); await new Promise(r => setTimeout(r, 20)); } const b = RS.selfBody(); return b ? '' : JSON.stringify({ started: !!RS.G.started, locked: !!RS.player.locked, flat: !!RS.player.flatMode, char: RS.net.char, classes: document.body.className }); }); if (sb) throw new Error('your own body never came: ' + sb); }
       // (o.avatar: the character played on a stand-in, as everyone else sees them: Ronnie has no body of his own, he's the camera)
       if (o.avatar) await ev(async (ch) => { const T = RS.THREE, sp = RS.player.rig.position.clone(), at = new T.Vector3(sp.x + 2, 0, sp.z), q = [0, 0, 0, 1];
         RS.player.rig.position.set(at.x, sp.y, at.z - 12);
