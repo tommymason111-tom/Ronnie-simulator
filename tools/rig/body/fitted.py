@@ -93,19 +93,20 @@ def seen(o, d, m, pic, keep=None):
     F = m['F']; G = np.arange(len(F)) if keep is None else keep; A = m['P'][F[G]]; a = A[:, 0]; e1, e2 = A[:, 1] - a, A[:, 2] - a; h = np.cross(d[:, None], e2[None]); de = (e1[None] * h).sum(2); iv = 1 / np.where(np.abs(de) < 1e-14, 1e9, de); s = o - a; u = (s[None] * h).sum(2) * iv; qv = np.cross(s, e1); v = (d @ qv.T) * iv; t = (e2 * qv).sum(1)[None] * iv; t = np.where((u >= -1e-6) & (v >= -1e-6) & (u + v <= 1 + 1e-6) & (t > .01), t, -1); j = t.argmax(1); g = np.arange(len(d)); uu, vv = u[g, j], v[g, j]; T = m['uv'][G[j]]; return pic.at(T[:, 0] * (1 - uu - vv)[:, None] + T[:, 1] * uu[:, None] + T[:, 2] * vv[:, None], False) * (t[g, j] > 0)[:, None]
 def tattoos(C, rest, pic):
     """the lines on their own arms, read off their original's picture: how dark at (which side, how far down the arm, how far round it)"""
-    from scipy.ndimage import grey_closing, gaussian_filter, map_coordinates; P, F = rest['P'], rest['F']; o = {}; ph = np.arange(-40., 110., .5); ay, az = C['ink']['axis']
+    from scipy.ndimage import grey_closing, grey_dilation, gaussian_filter, map_coordinates, zoom; import bake; P, F = rest['P'], rest['F']; o = {}; ph = np.arange(-40., 110., .25); P_ = type('Smooth', (), {'at': lambda s, uv, soft=False: bake.sample(pic.a, uv)})(); ay, az = C['ink']['axis']
     for sd, q in (('l', 1), ('r', -1)):
         G = np.where((P[F][:, :, 0] * q).min(1) > .18)[0]; A = P[F[G]] * [q, 1, 1]; arm = dict(P=P * [q, 1, 1], F=F[G], uv=rest['uv'][G])
         for lo, hi in C['ink'][sd]:
-            xs = np.arange(lo - .01, hi + .01, .0006); I = np.zeros((len(xs), len(ph))); d = np.stack([0 * ph, np.sin(np.radians(ph)), np.cos(np.radians(ph))], 1)
-            for i, x in enumerate(xs):
-                I[i] = np.log(np.maximum(seen(V3(x, ay, az), d, arm, pic, np.where((A[:, :, 0].min(1) <= x) & (A[:, :, 0].max(1) >= x))[0]) @ [.3, .59, .11], .02))
-            D = np.clip(grey_closing(gaussian_filter(I, (.8, .8)), size=(11, 15)) - gaussian_filter(I, (.8, .8)) - .07, 0, 1.6) * 1.25; D *= np.minimum(1, np.minimum(np.arange(len(xs)), np.arange(len(xs))[::-1]) / 12)[:, None]; o.setdefault(sd, []).append((xs, D)); print('tattoo', sd, (lo, hi), 'share dark', round(float((D > .15).mean()), 3))
+            xs = np.arange(lo - .01, hi + .01, .0002); I = np.zeros((len(xs), len(ph))); d = np.stack([0 * ph, np.sin(np.radians(ph)), np.cos(np.radians(ph))], 1)
+            for i, x in enumerate(xs): I[i] = np.log(np.maximum(seen(V3(x, ay, az), d, arm, P_, np.where((A[:, :, 0].min(1) <= x) & (A[:, :, 0].max(1) >= x))[0]) @ [.3, .59, .11], .02))
+            # (each line's skin is the brightest round it; a line is where it's darker than about half its own middle, with a clean edge and one even darkness along it: their picture has them two dots wide)
+            I = gaussian_filter(I, (3, 1.6)); up = gaussian_filter(grey_closing(I[::3, ::2], size=(13, 17)), 2); D = np.clip(zoom(up, (I.shape[0] / up.shape[0], I.shape[1] / up.shape[1]), order=1) - I, 0, 2); top = grey_dilation(gaussian_filter(D, 2), size=(21, 13)); D = smooth((D / np.maximum(top, .16) - .47) / .22) * smooth((D - .08) / .06) * np.clip(1.15 * gaussian_filter(D * (D > .5 * top) * (D > .12), (24, 16)) / np.maximum(gaussian_filter(((D > .5 * top) & (D > .12)) * 1., (24, 16)), 1e-3), .62, 1.5)
+            D *= np.minimum(1, np.minimum(np.arange(len(xs)), np.arange(len(xs))[::-1]) / 36)[:, None]; o.setdefault(sd, []).append((xs, D)); print('tattoo', sd, (lo, hi), 'share dark', round(float((D > .15).mean()), 3), 'how dark', round(float(np.median(D[D > .4])), 2))
     S_, up, el, fo = C['ink']['from'], C['arm']['up'], C['elbow'][0], C['arm']['fore']
     def ink(side, down, a):
         x = np.where(down <= 1, S_ + down * up, S_ + up + (down - 1) * fo); r = np.zeros(len(x))
         for sd, q in (('l', 1), ('r', -1)):
-            for xs, D in o[sd]: k = np.where((side * q > 0) & (x > xs[0]) & (x < xs[-1]) & (a > ph[0]) & (a < ph[-1]))[0]; r[k] = np.maximum(r[k], map_coordinates(D, [(x[k] - xs[0]) / .0006, (a[k] - ph[0]) / .5], order=1))
+            for xs, D in o[sd]: k = np.where((side * q > 0) & (x > xs[0]) & (x < xs[-1]) & (a > ph[0]) & (a < ph[-1]))[0]; r[k] = np.maximum(r[k], map_coordinates(D, [(x[k] - xs[0]) / .0002, (a[k] - ph[0]) / .25], order=1))
         return r
     return ink
 def wear(b, Q, C, I):
