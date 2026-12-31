@@ -347,7 +347,7 @@ export class Body {
   // the ball about to be met (the match says when and where: docs/kickabout.md, the contract), and how low they're to be
   ball(dt, m, ctx) {
     const g = this.g, k = this.sk, S = m.strike; k.t += dt; if (!lib()) return; g.low = ctx.play && !(m.sig > 0) && ((m.keeper && !ctx.has && this.act === 'run' && hypot(ctx.bx - this.x, ctx.bz - this.z) < 16) || (this.side_ && !ctx.has && ctx.owner >= 0 && ctx.men && ctx.men[ctx.owner].side !== m.side && hypot(ctx.bx - this.x, ctx.bz - this.z) < 4.5 && this.sp > 0.3)) ? 1 : 0;
-    if (S && S.foot !== 'H') { const i = S.foot === 'L' ? 0 : 1, H = g.hit; if (!k.on || S.in > k.in + 0.03) { k.on = 1; g.meet((S.hard ?? 0.6) > 0.5 ? 'kick' : 'pass', i, S.in, S.x, S.y, S.z, S.dx, S.dz); } else if (H.on && H.t > 0) { H.t = S.in + dt; H.x = S.x; H.y = S.y; H.z = S.z; } k.in = S.in; k.t = 0; } else if (k.on) { k.on = 0; k.t = 0; }
+    if (S && S.foot !== 'H') { const i = S.foot === 'L' ? 0 : 1, H = g.hit; if (!k.on || S.in > k.in + 0.03) { k.on = 1; g.meet((S.hard ?? 0.6) > 0.5 ? 'kick' : 'pass', i, S.in, S.x, S.y, S.z, S.dx, S.dz, S.hard ?? 0.6); } else if (H.on && H.t > 0) { H.t = S.in + dt; H.x = S.x; H.y = S.y; H.z = S.z; } k.in = S.in; k.t = 0; } else if (k.on) { k.on = 0; k.t = 0; }
     const U = m.touch, H = g.hit; if (U && !S && !H.on && U.in < 0.2 && U.in > 0) g.touch(U.in, U.x, U.z); else if (U && H.on && H.how === 'touch' && H.t > 0) { H.t = U.in + dt; H.x = U.x; H.z = U.z; }
   }
   // the run's to carry on from just how they are now: the feet where they are, the hips as high, turned as they were (moves.js from)

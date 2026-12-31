@@ -163,25 +163,30 @@ export class Moves extends Gait {
   late() { if (this.frame !== this.r.frameNo || !this.written) this.relax(); }
 
   // ---- THE BALL MET. t: seconds till it goes. (x, y, z): the ball's middle then. (dx, dz): which way it'll go. how: 'kick' | 'pass' | 'touch'. foot: 0 their left, 1 their right
-  meet(how, foot, t, x, y, z, dx, dz) {
-    const H = this.hit; if (!LIB) return; H.on = 1; H.i = foot; H.t = H.len = max(0.001, t); H.x = x; H.y = y; H.z = z; const l = hypot(dx, dz) || 1; H.dx = dx / l; H.dz = dz / l; H.how = how; H.off = 0; H.out = how === 'touch' ? 0.12 : 0.17; H.w = 0; H.miss = 9; if (how === 'touch') return;
+  meet(how, foot, t, x, y, z, dx, dz, hard = 0.7) {
+    const H = this.hit; if (!LIB) return; H.on = 1; H.i = foot; H.t = H.len = max(0.001, t); H.x = x; H.y = y; H.z = z; const l = hypot(dx, dz) || 1; H.dx = dx / l; H.dz = dz / l; H.how = how; H.off = 0; H.out = how === 'touch' ? 0.12 : how === 'kick' ? 0.4 : 0.17; H.hard = hard; H.th = 9; H.w = 0; H.miss = 9; if (how === 'touch') return;
     // (a real kick, the one whose feet and hips are nearest to how they are now that long before the ball goes)
     const L = LIB; let best = -1, bd = 1e9, bf = 0; this.query(this.r.yaw); const other = H.y < 0.35 ? 2 : 1; for (let u = 0; u < other; u++) for (const ci of L.kicks) { const c = L.clips[ci], ff = u ? 1 - foot : foot, mir = c.foot === ff ? 0 : 1; for (let rt = 0.9; rt < 1.75; rt += 0.2) { const f = c.hit - t * c.fps * rt; if (f < 1) continue; const o = (c.at + (f | 0) + (mir ? L.n : 0)) * ND, F = L.F; let s = abs(rt - 1.1) * 0.6 + u * 0.9; for (let j = 0; j < 10; j++) { const d = F[o + j] - Q[j]; s += d * d; } if (s < bd) { bd = s; best = ci; bf = f; this.kr = rt; H.i = ff; } } }
-    if (best < 0) return; const c = L.clips[best]; this.jump(best, bf, c.foot === H.i ? 0 : 1); this.rate = this.kr; this.force = t + (how === 'kick' ? 0.3 : 0.17);
+    if (best < 0) return; const c = L.clips[best]; this.jump(best, bf, c.foot === H.i ? 0 : 1); this.rate = this.kr; this.force = t + (how === 'kick' ? 0.36 : 0.17);
   }
   // a touch on the run: whichever foot's coming through by then, if one is
   touch(t, x, z) { const c = LIB.clips[this.ci], f = this.fr + t * c.fps * this.rate; if (f > c.len - 2) return; const b = contact(this.ci, f, this.mir), i = b === 1 ? 1 : b === 2 ? 0 : -1; if (i < 0 || this.lk[i].on && this.lk[i].st) return; const s = sin(this.r.yaw), k = cos(this.r.yaw); this.meet('touch', i, t, x, 0.11, z, s, k); }
   // where the boot meets it, from the ankle with the foot flat: the laces for a shot, the inside for a pass, the toe end for a touch
   warp(dt) {
     const H = this.hit; if (!H.on) return; const ft = this.feet[H.i], leg = this.leg[H.i], sd = H.i ? -1 : 1, bz = leg.ball.z, low = leg.ball.y; H.t -= H.off < 0.5 ? dt : 0; if (H.t <= 0 && H.off === 0) H.off = 1e-4; if (H.t <= 0) H.off += dt; const kick = H.how === 'kick', pass = H.how === 'pass';
-    const a = H.t > 0 ? sm(1 - H.t / H.len) : 1 - sm(H.off / H.out); H.w = a; if (H.t <= 0 && H.off > H.out) { H.on = 0; H.w = 0; const l = this.lk[H.i]; l.on = false; return; }
+    const a = H.t > 0 ? sm(1 - H.t / H.len) : 1 - sm(kick ? (H.off - 0.16) / (H.out - 0.16) : H.off / H.out); H.w = a; if (H.t <= 0 && H.off > H.out) { H.on = 0; H.w = 0; const l = this.lk[H.i]; l.on = false; return; }
+    // (a shot: the hips come round and back with it, the chest stays over it)
+    if (kick) { const w = H.hard * (H.t > 0 ? a * 0.5 : 0.5 + 0.5 * sm(H.off / 0.1)) * (H.t > 0 ? 1 : a), P = this.r.pose; P.pelvis.premultiply(_q.setFromAxisAngle(Y, -sd * 0.3 * w)).multiply(_q.setFromAxisAngle(X, -0.16 * w)); P.chest.premultiply(_q.setFromAxisAngle(Y, sd * 0.2 * w)); }
     // (the boot's own angle at it: toes down and the foot round to the ball for a shot, side on for a pass)
     const way = atan2(H.dx, H.dz), yw = kick ? way - sd * -0.22 : pass ? way + sd * 1.05 : ft.fyaw, pt = kick ? clamp(0.75 - (H.y - 0.11) * 0.8, 0.1, 0.8) : pass ? -0.12 : 0.15; ft.fyaw += wrap(yw - ft.fyaw) * a; ft.pitch += (pt - ft.pitch) * a;
+    // (...and through it: the leg straightens and swings on up from the hip, as far as it was hit hard)
+    let hx = 0, hy = 0, hz = 0; if (kick) { const r = this.r, sn = sin(r.yaw), cs = cos(r.yaw), sz = r.shiftZ || 0, sw = r.swayX || 0; _H.copy(leg.hip).sub(this.pelA).applyQuaternion(r.pose.pelvis).add(this.pelA); hx = r.root.x + sn * (sz + _H.z) + cs * (sw + _H.x); hz = r.root.z + cs * (sz + _H.z) - sn * (sw + _H.x); hy = 0.02 + r.bob - (this.dropPrev || 0) + _H.y; }
+    if (kick && H.t <= 0 && H.th !== 9) { const L = this.L, u = H.off, th = H.th + (0.35 + 0.85 * H.hard) * (1 - exp(-u / 0.075)), ln = H.ln + (0.975 * L - H.ln) * sm(u / 0.09), b = H.ab - sd * 0.1 * L * sm(u / 0.2), f = sin(th) * ln, X1 = hx + H.dx * f + H.dz * b, Z1 = hz + H.dz * f - H.dx * b, Y1 = hy - cos(th) * ln; ft.pitch += (0.55 - (th - H.th) - ft.pitch) * a; ft.ax += (X1 - ft.ax) * a; ft.ay += (max(Y1, 0.02 + leg.ank.y * 0.9) - ft.ay) * a; ft.az += (Z1 - ft.az) * a; ft.stance = false; ft.free = 0.6 * a; return; }
     const cx = pass ? -sd * 0.045 * this.kH : 0, cy = kick ? low * 0.45 : low * 0.55, cz = kick ? bz * 0.62 : pass ? bz * 0.4 : bz * 1.25, cp = cos(ft.pitch), sp = sin(ft.pitch), y1 = cy * cp - cz * sp, z1 = cy * sp + cz * cp, s = sin(ft.fyaw), c = cos(ft.fyaw), ox = cx * c + z1 * s, oz = -cx * s + z1 * c, R = 0.11;
     // (the ball's still where it's going to be when it goes; after, the foot goes on through where it was)
     const go = H.t > 0 ? 0 : H.off, tx = H.x - H.dx * R - ox + H.dx * go * 2.2, ty = H.y - y1 + (kick ? go * 1.6 : 0), tz = H.z - H.dz * R - oz + H.dz * go * 2.2; const lo = 0.02 + leg.ank.y;
     // (a man still running on to it: where the boot is in the recording is carried on to the ball by what it'll be out by)
-    ft.ax += (tx - ft.ax) * a; ft.ay += (max(ty, lo * 0.7) - ft.ay) * a; ft.az += (tz - ft.az) * a; ft.stance = false; ft.free = a * (kick ? 0.6 : 0); H.cx = ft.ax + ox; H.cy = ft.ay + y1; H.cz = ft.az + oz;
+    ft.ax += (tx - ft.ax) * a; ft.ay += (max(ty, lo * 0.7) - ft.ay) * a; ft.az += (tz - ft.az) * a; ft.stance = false; ft.free = a * (kick ? 0.6 : 0); H.cx = ft.ax + ox; H.cy = ft.ay + y1; H.cz = ft.az + oz; if (kick) { const x = ft.ax - hx, y = ft.ay - hy, z = ft.az - hz, f = x * H.dx + z * H.dz; H.th = atan2(f, -y); H.ln = hypot(f, y); H.ab = x * H.dz - z * H.dx; }
   }
   // two bones to each foot; the hips down as far as they have to be for both to reach, no quicker than people drop
   solveLegs(dropOk) {
