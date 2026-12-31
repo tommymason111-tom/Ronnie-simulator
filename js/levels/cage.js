@@ -21,7 +21,7 @@ import { LAWN, BLADES, Blades, FEET } from './lawn.js';
 import { Nets, NET } from './net.js';
 import { Stands, FAN } from './stands.js';
 
-const MADE = '4b629d2792';      // (tools/cage/build.mjs writes it: the three files go together)
+const MADE = 'ff19a4bb27';      // (tools/cage/build.mjs writes it: the three files go together)
 const EYE = new THREE.Vector3(), { W, L, GW, GH } = PITCH, MEN = 12, DROPS = 900, FILES = ['cage.bin', 'atlas.webp', 'turf.webp'];
 let got = null, S = null; const off = () => S === null;      // (the files on their way; the place that's up, or null: dropCage lets go of it as its game ends, so nothing of one game's is handed to the next)
 const steps = []; const step = (k, f) => { const t = performance.now(), r = f(), ms = performance.now() - t; steps.push({ k, ms: +ms.toFixed(1) }); return r; };
@@ -105,12 +105,12 @@ const SH = {
 
   // a player's four shadows, one from each floodlight
   shade: [`attribute vec2 aI; uniform vec4 uMen[${MEN}], uF; uniform vec3 uTow[4]; varying vec3 vK; varying float vS;
-  void main() { vec4 m = uMen[int(aI.x + 0.5)]; vec3 T = uTow[int(aI.y + 0.5)]; vec2 d = m.xy - T.xz; float l = max(0.1, length(d)); d /= l; float len = min(5.2, m.z * l / max(1.0, T.y - m.z)); vec2 s = vec2(-d.y, d.x), p = m.xy + d * (position.x * len - 0.06) + s * position.y * m.w * 1.5;
-    vK = vec3(position.x, position.y * 1.5, uF[int(aI.y + 0.5)] * 0.62 / (1.0 + l * l / 260.0)); vS = m.z; gl_Position = m.z > 0.01 ? projectionMatrix * viewMatrix * vec4(p.x, 0.047, p.y, 1.0) : vec4(2.0, 2.0, 2.0, 1.0); }`,
+  void main() { vec4 m = uMen[int(aI.x + 0.5)]; vec3 T = uTow[int(aI.y + 0.5)]; vec2 d = m.xy - T.xz; float l = max(0.1, length(d)); d /= l; float len = min(3.6, 0.85 * m.z * l / max(1.0, T.y - m.z)); vec2 s = vec2(-d.y, d.x), p = m.xy + d * (position.x * len - 0.06) + s * position.y * m.w * 1.5;
+    vK = vec3(position.x, position.y * 1.5, uF[int(aI.y + 0.5)] * 0.58 / (1.0 + l * l / 260.0)); vS = m.z; gl_Position = m.z > 0.01 ? projectionMatrix * viewMatrix * vec4(p.x, 0.047, p.y, 1.0) : vec4(2.0, 2.0, 2.0, 1.0); }`,
   // (the shape of somebody: two legs, a body, a head; sharp at their feet, softer the further out it gets)
   `varying vec3 vK; varying float vS; float blob(float d, float s) { return 1.0 - smoothstep(-s, s, d); }
-  void main() { float u = vK.x, v = abs(vK.y), s = 0.10 + 0.42 * u, low = step(vS, 0.8), w = u < 0.46 ? 0.42 : 0.42 + 0.30 * smoothstep(0.46, 0.62, u); w *= 1.0 - smoothstep(0.80, 0.86, u); float legs = blob(abs(v - 0.30 + 0.12 * u) - 0.17, s * 0.6) * (1.0 - smoothstep(0.42, 0.56, u)), trunk = blob(v - w, s) * smoothstep(0.38, 0.5, u) * (1.0 - smoothstep(0.80, 0.90, u)), head = blob(length(vec2((u - 0.92) * 5.2, v)) - 0.30, s * 0.8);
-    float k = mix(max(max(legs, trunk), head), blob(v - 0.7, 0.4) * (1.0 - smoothstep(0.7, 1.0, u)), low), a = vK.z * k * (1.0 - 0.62 * u) * smoothstep(0.0, 0.03, u); if (a < 0.004) discard; gl_FragColor = vec4(0.0, 0.008, 0.0, a); }`],
+  void main() { float u = vK.x, v = abs(vK.y), s = 0.10 + 0.42 * u, low = step(vS, 0.8), w = u < 0.46 ? 0.42 : 0.42 + 0.30 * smoothstep(0.46, 0.62, u); w *= 1.0 - smoothstep(0.80, 0.86, u); float legs = blob(abs(v - 0.27 + 0.16 * u) - 0.22, s * 0.6) * (1.0 - smoothstep(0.42, 0.56, u)), trunk = blob(v - w, s) * smoothstep(0.38, 0.5, u) * (1.0 - smoothstep(0.80, 0.90, u)), head = blob(length(vec2((u - 0.92) * 5.2, v)) - 0.30, s * 0.8);
+    float k = mix(max(max(legs, trunk), head), blob(v - 0.7, 0.4) * (1.0 - smoothstep(0.7, 1.0, u)), low), a = vK.z * k * (1.0 - 0.80 * smoothstep(0.05, 0.95, u)) * smoothstep(0.0, 0.03, u); if (a < 0.004) discard; gl_FragColor = vec4(0.0, 0.008, 0.0, a); }`],
 
   // rain: streaks that follow the camera about, brightest near the floodlights; and where they land
   rain: [`attribute vec4 aR; uniform vec4 uF; uniform vec3 uTow[4]; uniform float uT; varying vec3 vK;

@@ -9,6 +9,7 @@
 //   view.dispose();
 // Online: people are drawn at x + (ox || 0), z + (oz || 0), the ball at its own ox, oy, oz, and an act is picked up wherever its clock (t) is.
 // Also: view.screen(slot, out, up) where a head is on the screen (0..1, z < 0: behind), view.look('play' | 'line' | null) a camera held,
+// view.up { x, z }: which way on the pitch is up the screen (right is -up.z, up.x): the stick goes by it. view.tv = false: from BEHIND on a wide screen too (js/fives/chase.js),
 // view.replaying / view.skipReplay(), view.stats (draws' worth, the longest warm-up step), view.camera = false to leave the camera alone.
 import * as THREE from 'three';
 import { PITCH } from './sim.js';
@@ -21,12 +22,12 @@ import { Tape, speed, lasts, eye } from './replay.js';
 import { warmOne } from '../emotes.js';
 import { loadSfx } from '../audio.js';
 import { holdsFile } from '../grips.js';
-import { Body, clamp, sm, ramp, wrap, forget } from './anim.js';
+import { Body, clamp, sm, ramp, wrap, forget, points } from './anim.js';
 import { Chase } from './chase.js';
 import { Turf } from './turf.js';
 
 const { W, L, GW, GH, R } = PITCH, { sin, cos, abs, min, max, hypot, atan2, PI, exp, tan, sqrt } = Math, TAU = PI * 2, FY = 0.02;      // (FY: how high the floor's drawn: everybody's feet are on it)
-const BALL = 1.16;      // (drawn a touch bigger than it is: it has to be seen across the pitch on a phone)
+const BALL = 1.2;      // (drawn a touch bigger than it is: it has to be seen across the pitch on a phone)
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _m = new THREE.Matrix4(), _s = new THREE.Vector3(), _c = new THREE.Color(), UP = new THREE.Vector3(0, 1, 0), FLAT = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -PI / 2);
 
 // a real ball: twelve black pentagons, twenty white hexagons, each blown out to the sphere, the seams a little darker
@@ -71,7 +72,8 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
   // ---- the ball, its streak, everybody's shadows, my ring, the arrow over whoever I'd pass to
   const vc = new THREE.MeshLambertMaterial({ vertexColors: true }), ball = mesh(ballGeo(), vc), B = { x: 0, y: R, z: 0, ex: 0, ey: 0, ez: 0, vx: 0, vy: 0, vz: 0, owner: -1, hold: 0, th: 0, dph: 0, first: true, px: 0, py: 0, pz: 0 };
   ball.name = 'fives ball';
-  const shTex = keep(shadowTex(!(place && place.follow))), shN = 36, shadows = new THREE.InstancedMesh(keep(new THREE.PlaneGeometry(1, 1)), keep(new THREE.MeshBasicMaterial({ map: shTex, transparent: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })), shN); shadows.frustumCulled = false; shadows.renderOrder = 1; shadows.instanceMatrix.setUsage(THREE.DynamicDrawUsage); root.add(shadows);
+  // (soft ones, each as dark as it's asked for: aA. One under everybody, one right under each boot and the ball, going as they come up off the grass)
+  const shTex = keep(shadowTex(!(place && place.follow))), shA = new THREE.InstancedBufferAttribute(new Float32Array(84), 1).setUsage(THREE.DynamicDrawUsage), shGeo = keep(new THREE.PlaneGeometry(1, 1)), shMat = keep(new THREE.MeshBasicMaterial({ map: shTex, transparent: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })), shN = 84, shadows = new THREE.InstancedMesh(shGeo, shMat, shN); shGeo.setAttribute('aA', shA); shMat.onBeforeCompile = (q) => { q.vertexShader = 'attribute float aA; varying float vA;\n' + q.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvA = aA;'); q.fragmentShader = 'varying float vA;\n' + q.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.a = min(0.92, diffuseColor.a * vA);'); }; shMat.customProgramCacheKey = () => 'fives-shade'; shadows.frustumCulled = false; shadows.renderOrder = 1; shadows.instanceMatrix.setUsage(THREE.DynamicDrawUsage); root.add(shadows);
   // (rings on the floor, all of them in one drawing: under anybody whose signature move's on and round the food, thin; under me, thick with a dark edge either side, or it's lost on the pitch's own white lines; and under who I'd be next,
   // the very same one, only just there. How thick, how wide its edge and how much of it there is go with each one: aK. Drawn by how far out each pixel is, so the thin ones aren't jagged on a phone. Feet stand on it, never under it)
   const rK = new THREE.InstancedBufferAttribute(new Float32Array(12 * 3), 3).setUsage(THREE.DynamicDrawUsage), rGeo = keep(new THREE.RingGeometry(0.62, 1.12, 40)), rMat = keep(new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); rGeo.setAttribute('aK', rK);
@@ -120,9 +122,12 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
     }
     if (B.first || hypot(x - B.x, z - B.z) > 9) { B.first = false; B.ex = B.ey = B.ez = 0; B.owner = o; } else if (o !== B.owner || (o >= 0 && (M.act === 'skill') !== B.skill)) { if (B.owner >= 0 && o < 0) { const w = m.men[B.owner]; if (w && (w.act === 'kick' || w.act === 'pass' || w.act === 'throw') && w.t < 0.05) B.hold = 0.05 - w.t; } B.ex = B.x - x; B.ey = B.y - y; B.ez = B.z - z; B.owner = o; B.fast = o < 0; } B.skill = o >= 0 && M.act === 'skill';
     if (B.hold > 0) { B.hold -= dt; B.ex = B.x - x + (B.vx || 0) * dt * 0.4; B.ey = B.y - y; B.ez = B.z - z + (B.vz || 0) * dt * 0.4; } else { const k = exp(-dt * (o >= 0 ? 13 : 20)); B.ex *= k; B.ey *= k; B.ez *= k; }
-    const nx = x + B.ex, ny = max(R, y + B.ey), nz = z + B.ez; if (dt > 1e-4) { B.vx = (nx - B.x) / dt; B.vy = (ny - B.y) / dt; B.vz = (nz - B.z) / dt; if (foot) { B.vx = M.vx; B.vz = M.vz; } }      // (at somebody's feet: his own speed, not every touch, or the camera, which goes by it, rocks back and forth with them)
+    let nx = x + B.ex, ny = max(R, y + B.ey), nz = z + B.ez; if (abs(nz) > L + 0.3 && abs(nx) < GW && ny < GH) nz += (nz > 0 ? 1 : -1) * 0.5 * ramp(abs(nz) - L, 0.3, 1.05);      // (in the goal: right back into the net, which gives, js/levels/net.js)
+    if (dt > 1e-4) { B.vx = (nx - B.x) / dt; B.vy = (ny - B.y) / dt; B.vz = (nz - B.z) / dt; if (foot) { B.vx = M.vx; B.vz = M.vz; } }      // (at somebody's feet: his own speed, not every touch, or the camera, which goes by it, rocks back and forth with them)
     const dx = nx - B.x, dz = nz - B.z, l = hypot(dx, dz); B.x = nx; B.y = ny; B.z = nz; ball.position.set(nx, ny + FY + R * (BALL - 1), nz);
-    if (l > 1e-5 && l < 2 && !(M && M.keeper)) { _v.set(dz / l, 0, -dx / l); ball.quaternion.premultiply(_q.setFromAxisAngle(_v, l / R * (ny > R + 0.05 ? 0.4 : 1))).normalize(); }
+    // (it turns as it's really spinning, where the match says so; at somebody's feet, and where it doesn't, it rolls as far as it goes)
+    const w = o < 0 && b.wx !== undefined ? hypot(b.wx, b.wy, b.wz) : -1; if (w >= 0) { if (w * dt > 1e-5) { _v.set(b.wx / w, b.wy / w, b.wz / w); ball.quaternion.premultiply(_q.setFromAxisAngle(_v, w * dt)).normalize(); } }
+    else if (l > 1e-5 && l < 2 && !(M && M.keeper)) { _v.set(dz / l, 0, -dx / l); ball.quaternion.premultiply(_q.setFromAxisAngle(_v, l / R * (ny > R + 0.05 ? 0.4 : 1))).normalize(); }
     drawTrail(dt, m, l / max(dt, 1e-3));
   }
   function drawTrail(dt, m, v) {
@@ -133,21 +138,38 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
       for (let j = 0; j < 2; j++) { const s = j ? -w : w, p = (i * 2 + j) * 3, q = (i * 2 + j) * 4; tp[p] = th[o] + _v.x * s; tp[p + 1] = th[o + 1] + _v.y * s; tp[p + 2] = th[o + 2] + _v.z * s; tc[q] = 1; tc[q + 1] = hot ? 0.45 + 0.4 * u : 1; tc[q + 2] = hot ? 0.12 : 1; tc[q + 3] = (hot ? 0.85 : 0.5) * u * u * th[o + 3] * fade; } }
     tg.attributes.position.needsUpdate = true; tg.attributes.color.needsUpdate = true;
   }
-  let shI = 0; const shade = (x, z, s, h = 0) => { if (shI >= shN) return; const k = s * (1 - 0.45 * clamp(h / 2.5, 0, 1)); _m.compose(_v.set(x, FY + 0.004 + shI * 0.0002, z), FLAT, _s.set(k, k, 1)); shadows.setMatrixAt(shI++, _m); };
+  const idle = [];      // (the rest of the game's own soft spots under everybody, js/quality.js, or there'd be two; and its food crumbs, which nothing moves in here: off)
+  let shI = 0; const shade = (x, z, s, h = 0, a = 1) => { if (shI >= shN) return; const k = s * (1 - 0.45 * clamp(h / 2.5, 0, 1)); shA.setX(shI, a); _m.compose(_v.set(x, FY + 0.004 + shI * 0.0001, z), FLAT, _s.set(k, k, 1)); shadows.setMatrixAt(shI++, _m); };
+  // right under a boot: long and thin, dark while it's down, softer and gone by the time it's a foot off the grass. (under: at, how high, which way it points)
+  const under = (x, z, h, yaw, l, w) => { const u = clamp(h / 0.34, 0, 1); if (shI >= shN || u >= 1) return; const k = 1 + 0.7 * u; shA.setX(shI, 1.75 * (1 - u) * (1 - u)); _m.compose(_v.set(x, FY + 0.006 + shI * 0.0001, z), _q2.setFromAxisAngle(UP, yaw).multiply(FLAT), _s.set(w * k, l * k, 1)); shadows.setMatrixAt(shI++, _m); };
+  // where everybody's boots are (from their shins, js/fives/anim.js points): BT: x, z, how high its sole is. And the nearest few to what's being looked at part the grass
+  const BT = new Float32Array(MEN * 2 * 3).fill(99), SHIN = ['lLegL', 'lLegR'], GR = new Float32Array(MEN);
+  function boots(o, i) {
+    const K = points(o.r).ank; for (let f = 0; f < 2; f++) { const q = (i * 2 + f) * 3, A = K[f], p = o.r.parts[SHIN[f]]; if (!p) continue; const b = p.body, Q = b.quaternion; if (A) _v.set(A[0], A[1], A[2]); else _v.copy(p.def.b).sub(p.def.center); _v.applyQuaternion(_q.set(Q.x, Q.y, Q.z, Q.w)); const h = max(0, b.position.y + _v.y - FY - 0.085 * o.kH), s = sin(o.yaw) * 0.075, c = cos(o.yaw) * 0.075; BT[q] = b.position.x + _v.x + s; BT[q + 1] = b.position.z + _v.z + c; BT[q + 2] = h; under(BT[q], BT[q + 1], h, o.yaw, 0.50 * o.kH, 0.29 * o.kH); }
+  }
+  function part() {
+    const F = place && place.feet; if (!F) return; let n = 0; F[n++].set(B.x, B.z, max(0, B.y - R), 0.15); for (let i = 0; i < MEN; i++) { const q = i * 6; GR[i] = BT[q] > 90 ? 1e9 : hypot(BT[q] - cam.l.x, BT[q + 1] - cam.l.z); }
+    while (n + 1 < F.length) { let k = -1, d = 1e8; for (let i = 0; i < MEN; i++) if (GR[i] < d) { d = GR[i]; k = i; } if (k < 0) break; GR[k] = 1e9; for (let f = 0; f < 2; f++) { const q = (k * 2 + f) * 3; F[n++].set(BT[q], BT[q + 1], BT[q + 2], 0.15); } } for (; n < F.length; n++) F[n].set(0, 0, 9, 0.1);
+  }
 
   // ---------------------------------------------------------------------------------------- the cameras
   // In play it's js/fives/chase.js's: out behind their own goal when play's down there, that end of the cage see-through (js/levels/cage.js eye)
   const cam = { p: new THREE.Vector3(), l: new THREE.Vector3(), fov: 53, first: true, kind: '', t: 0, force: null, want: new THREE.Vector3(), wl: new THREE.Vector3(), wf: 50 }, fovWas = camera.fov, chase = new Chase();
-  function playCam(dt) { const me = V.me >= 0 ? bodies[V.me] : null; if (cam.first) chase.first = true; chase.step(dt, B, me && !me.first ? me : null, V.side ? 1 : -1, ramp(camera.aspect, 0.8, 1.5)); cam.want.copy(chase.p); cam.wl.copy(chase.l); cam.wf = chase.fov; }
+  function playCam(dt) { const me = V.me >= 0 ? bodies[V.me] : null; if (cam.first) chase.first = true; chase.step(dt, B, me && !me.first ? me : null, V.side ? 1 : -1, ramp(camera.aspect, 0.8, 1.5), api.tv && camera.aspect > 1.05, V.match ? V.match.men : null); cam.want.copy(chase.p); cam.wl.copy(chase.l); cam.wf = chase.fov; }
   function aimCam(dt, m) {
-    const k = cam.force || (m.phase === 'pens' ? 'pens' : m.phase === 'full' ? 'line' : m.phase === 'goal' ? 'goal' : 'play'); if (k !== cam.kind) { cam.t = 0; cam.kind = k; } cam.t += dt; let cut = false, rate = k === 'play' ? 9 + 60 * ramp(cam.t, 0.1, 0.9) : 9;      // (back from a goal or a penalty it eases over; then it's chase.js that's gentle, not twice over)
-    playCam(dt); if (k !== 'play') { const c = (SHOT[k] || SHOT.play)(dt, m); cut = c.cut; rate = c.rate; }
-    if (cam.first || cut) { cam.p.copy(cam.want); cam.l.copy(cam.wl); cam.fov = cam.wf; cam.first = false; } else { const e = 1 - exp(-dt * rate); cam.p.lerp(cam.want, e); cam.l.lerp(cam.wl, e); cam.fov += (cam.wf - cam.fov) * e; }
+    const k = cam.force || (corner(m) ? 'corner' : m.phase === 'walk' || (m.phase === 'set' && m.set && m.set.kind === 'kickoff' && V.on < 4 && m.half === 1 && !m.clock) ? 'walk' : m.phase === 'pens' ? 'pens' : m.phase === 'full' ? 'line' : m.phase === 'goal' ? 'goal' : 'play'); let cut = false; if (k !== cam.kind) { cut = cam.kind === 'corner'; cam.t = 0; cam.kind = k; } cam.t += dt; let rate = k === 'play' ? 9 + 60 * ramp(cam.t, 0.1, 0.9) : 9;      // (back from a goal or a penalty it eases over; then it's chase.js that's gentle, not twice over)
+    playCam(dt); api.up.x = chase.up.x; api.up.z = chase.up.z; if (k !== 'play') { const c = (SHOT[k] || SHOT.play)(dt, m); cut = cut || c.cut; rate = c.rate; }
+    if (cam.first || cut) { cam.p.copy(cam.want); cam.l.copy(cam.wl); cam.fov = cam.wf; cam.first = false; cam.cut = true; } else { const e = 1 - exp(-dt * rate); cam.p.lerp(cam.want, e); cam.l.lerp(cam.wl, e); cam.fov += (cam.wf - cam.fov) * e; }
     putCam();
   }
   const SH = { cut: false, rate: 9 }, shot = (cut, rate) => { SH.cut = cut; SH.rate = rate; return SH; };
+  // a corner: from behind whoever's taking it till it's struck, then straight back
+  const corner = (m) => { const q = m.set; return !!q && q.kind === 'corner' && (m.phase === 'set' || (m.phase === 'play' && cam.kind === 'corner' && m.ball.owner === q.tk && !(m.calm <= 0))); };
   const SHOT = {
     play: () => shot(false, 9),
+    // out they come: down off the top of the stand to where it's played from
+    walk: (dt) => { const u = 1 - sm(cam.t / 1.5), x = cam.want.x - cam.wl.x, z = cam.want.z - cam.wl.z; cam.want.x += x * 0.55 * u; cam.want.z += z * 0.55 * u; cam.want.y += 7 * u; return shot(cam.t <= dt * 1.5, 14); },
+    corner: (dt, m) => { const q = m.set, sx = q.x > 0 ? 1 : -1, sz = q.z > 0 ? 1 : -1, tall = camera.aspect < 0.8, tx = sx * (tall ? 0.6 : 1.4), tz = sz * (L - (tall ? 1.5 : 3)), dx = q.x - tx, dz = q.z - tz, l = hypot(dx, dz) || 1; cam.want.set(q.x + dx / l * (tall ? 4 : 3), tall ? 4.2 : 3, q.z + dz / l * 3); cam.wl.set(tx, tall ? 0.4 : 0.8, tz); cam.wf = tall ? 56 : 38; api.up.x = -dx / l; api.up.z = -dz / l; return shot(cam.t <= dt * 1.5, 6); },
     // a goal: held on the ball going in, then round to whoever scored it
     goal: (dt, m) => { const s = m.scorer >= 0 ? bodies[m.scorer] : null, t = cam.t; if (t < GOAL.turn || !s) { const sz = B.z > 0 ? 1 : -1; cam.wl.set(B.x * 0.7, 0.8, sz * L); cam.want.set(cam.want.x, 5.6, sz * (L - 7.5)); return shot(false, 3.2); }
       const a = orbit(s), d = s.party ? 4.7 : 4.2; cam.want.set(clamp(s.x + sin(a) * d, -W + 0.4, W - 0.4), 1.75, clamp(s.z + cos(a) * d, -L + 0.4, L - 0.4)); cam.wl.set(s.x, 1.05 * s.kH, s.z); cam.wf = 46; return shot(t < GOAL.turn + dt * 1.5, 5); },
@@ -157,20 +179,20 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
   };
   function putCam() {
     if (!api.camera) return; _m.lookAt(cam.p, cam.l, UP); _q.setFromRotationMatrix(_m); const pa = camera.parent; if (pa) { pa.updateWorldMatrix(true, false); _v.copy(cam.p); pa.worldToLocal(_v); camera.position.copy(_v); pa.getWorldQuaternion(_q2).invert(); camera.quaternion.copy(_q2).multiply(_q); } else { camera.position.copy(cam.p); camera.quaternion.copy(_q); }
-    if (abs(camera.fov - cam.fov) > 0.01) { camera.fov = cam.fov; camera.updateProjectionMatrix(); } camera.updateMatrixWorld(); if (place && place.eye) { const k = place.eye(cam.p.z); if (fans) fans.out.set(cam.p.z > 0 ? k : 0, cam.p.z < 0 ? k : 0); }
+    if (abs(camera.fov - cam.fov) > 0.01) { camera.fov = cam.fov; camera.updateProjectionMatrix(); } camera.updateMatrixWorld(); if (place && place.see) place.see(camera, cam.cut); cam.cut = false; if (place && place.eye) { const k = place.eye(cam.p.z); if (fans) fans.out.set(cam.p.z > 0 ? k : 0, cam.p.z < 0 ? k : 0); }
   }
 
   // ---------------------------------------------------------------------------------------- a frame
   function drawFrom(dt, m) {
     ctx.dt = dt; ctx.men = m.men; if (ON.party) pile(m);
     const b = m.ball; ctx.play = m.phase === 'play'; ctx.owner = b.owner; ctx.phase = m.phase; ctx.goalBy = m.phase === 'full' ? m.won : m.goalBy === undefined ? -1 : m.goalBy; ctx.scorer = m.scorer === undefined ? -1 : m.scorer; ctx.pt = m.pt || 0; ctx.bvy = b.vy; ctx.bx = b.x + (b.ox || 0); ctx.by = b.y + (b.oy || 0); ctx.bz = b.z + (b.oz || 0); ctx.crate = !!bits; ctx.cx = cam.p.x; ctx.cz = cam.p.z; ctx.lookAt = m.phase === 'goal' && ctx.pt > 0.8 ? ctx.scorer : -1; shI = 0; rgI = 0;
-    for (let i = 0; i < bodies.length; i++) { const o = bodies[i], w = m.men[i]; if (!o || !w || !o.ready) continue; if (w.out > 0) { let n = 0; for (let k = i < SIDE ? 0 : SIDE; k < i; k++) if (m.men[k].out > 0) n++; o.seat = n * 0.95 * (w.z < 0 ? -1 : 1); } o.step(dt, w, ctx); hands(o, w, b.owner === i); shade(o.x, o.z, o.clip && !o.sat ? 1.5 : 1.25, o.jump); const D = drawn.men[i]; D.x = o.x; D.z = o.z; D.act = w.act; D.rad = w.rad; D.out = w.out; if (w.act === 'slide' && o.at > 0.1 && o.sp > 0.9) { const s = sin(o.yaw), c = cos(o.yaw); turf.scrape(dt, o.x + s * 0.1, o.z + c * 0.1, o.vx, o.vz); }
+    for (let i = 0; i < bodies.length; i++) { const o = bodies[i], w = m.men[i]; if (!o || !w || !o.ready) { BT[i * 6] = BT[i * 6 + 3] = 99; continue; } if (w.out > 0) { let n = 0; for (let k = i < SIDE ? 0 : SIDE; k < i; k++) if (m.men[k].out > 0) n++; o.seat = n * 0.95 * (w.z < 0 ? -1 : 1); } o.step(dt, w, ctx); hands(o, w, b.owner === i); shade(o.x, o.z, o.clip && !o.sat ? 1.6 : 1.35, o.jump, 0.62); boots(o, i); const D = drawn.men[i]; D.x = o.x; D.z = o.z; D.act = w.act; D.rad = w.rad; D.out = w.out; if (w.act === 'slide' && o.at > 0.1 && o.sp > 0.9) { const s = sin(o.yaw), c = cos(o.yaw); turf.scrape(dt, o.x + s * 0.1, o.z + c * 0.1, o.vx, o.vz); }
       if (rp && o.hit.by >= 0 && o.hit.at <= dt && o.hit.how !== 'barge') turf.won(ctx.bx, ctx.bz, atan2(b.vx, b.vz), o.hit.how === 'slide' ? 1 : 0);      // (a replay hears nothing: it goes by who's just been had)
       if (w.sig > 0) ring(o.x, o.z, 0.62 + 0.07 * sin(V.t * 9), 0xffb300); }
-    drawBall(dt, m); shade(B.x, B.z, 0.42, B.y - R);
+    drawBall(dt, m); { const h = max(0, B.y - R); shade(B.x, B.z, 0.44 + 0.3 * min(1, h / 3), 0, 1.5 / (1 + 2.6 * h) + 0.12); } if (place && place.ball) place.ball(B.x, B.y, B.z);
     if (bits) { bits.update(dt, m, shade); if (m.scr && m.scr.t > 0.7) ring(m.scr.x, m.scr.z, 0.42 + 0.05 * sin(V.t * 6), 0xffffff); }
     if (fans) fans.update(dt, ctx, shade, m, !!rp); turf.wet = !!(V.match && V.match.o && V.match.o.rain); turf.update(dt, camera);
-    shadows.count = shI; shadows.instanceMatrix.needsUpdate = true;
+    shadows.count = shI; shadows.instanceMatrix.needsUpdate = true; shA.needsUpdate = true; part();
   }
   const ringsOn = () => { rings.visible = rgI > 0; if (rgI) { rings.count = rgI; rings.instanceMatrix.needsUpdate = true; rings.instanceColor.needsUpdate = true; rK.needsUpdate = true; } };
   // where a keeper's (or a rugby man's) palms are, for the ball to go in
@@ -216,7 +238,7 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
   function playBack(dt, m) {
     let c = rp.cuts[rp.i]; const t0 = rp.t; rp.t += dt * speed(c, rp.t); if (t0 < c.g && rp.t >= c.g && place && place.net) place.net(m.goalBy, m.ball.x, m.ball.y, 13); if (rp.t >= c.to) { if (++rp.i >= rp.cuts.length) { endBack(); return false; } c = rp.cuts[rp.i]; rp.t = c.from; rp.cut = true; rewind(); }
     const G = tape.see(rp.t, m), v = speed(c, rp.t), P = rp.at; if (rp.cut) { const w = G.men[P.slot]; if (w) { P.x = w.x; P.z = w.z; } P.side = P.x > 0 ? -1 : 1; for (let i = 0; i < 3; i++) drawFrom(1 / 60, G); } drawFrom(dt * v, G); rgI = 0; on2.me = on2.next = -1; ringsOn(); arrow.visible = lit.visible = false;
-    cam.wf = eye(c, cam.want, cam.wl, B, null, P); if (rp.cut) { cam.p.copy(cam.want); cam.l.copy(cam.wl); cam.fov = cam.wf; } else { const e = 1 - exp(-dt * 7); cam.p.lerp(cam.want, e); cam.l.lerp(cam.wl, e); cam.fov += (cam.wf - cam.fov) * e; } rp.cut = false; putCam(); levels(); return true;
+    cam.wf = eye(c, cam.want, cam.wl, B, null, P); if (rp.cut) { cam.p.copy(cam.want); cam.l.copy(cam.wl); cam.fov = cam.wf; cam.cut = true; } else { const e = 1 - exp(-dt * 7); cam.p.lerp(cam.want, e); cam.l.lerp(cam.wl, e); cam.fov += (cam.wf - cam.fov) * e; } rp.cut = false; putCam(); levels(); return true;
   }
   function endBack() { rp = null; rewind(); cam.first = true; cam.kind = V.match ? V.match.phase : ''; cam.t = 2; V.did = -1; if (V.match && V.match.phase === 'goal') { drawFrom(0.016, V.match); pile(V.match); for (const o of bodies) if (o && (o.hx || o.hz)) { o.first = true; o.k = 1; } } }
   function levels() { camera.getWorldPosition(_v3); const z = tan(camera.fov * PI / 360) / 0.5; for (let i = 0; i < all.length; i++) { const K = dress[i], b = all[i]; if (!K) { if (b && lods[i] && !lods[i].then) wear(i, lods[i]); continue; } const d = hypot(_v3.x - b.x, _v3.y - 1, _v3.z - b.z) * z; kit.level(K, d < NEAR * (K.lv ? 0.94 : 1.06) ? 0 : 1); } }
@@ -247,16 +269,19 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
   // the cup, resting in the hands that have it (the bottom of its handles, 0.25 m up from its base and 0.14 out)
   function carry(m) { const o = m.phase === 'full' && V.prize >= 0 ? bodies[V.prize] : null; if (!(prize.visible = !!o && o.lift >= 0 && !!o.r.parts.lArmL)) return; o.r.grip('lArmL', o.palm.L); o.r.grip('lArmR', o.palm.R); const a = o.palm.L, b = o.palm.R; o.wide = clamp(o.wide + (0.145 - a.distanceTo(b) / 2) * min(1, V.dt * 10), -0.16, 0.08); prize.position.set((a.x + b.x) / 2, (a.y + b.y) / 2 - 0.235, (a.z + b.z) / 2); prize.rotation.set(0, o.yaw, 0); }
 
+  // (the crowd's scarves and hats: in both sides' colours)
+  const paint = () => { if (place && place.colours) place.colours(cols[0], cols[1]); };
+  const loud = (e) => { if (!place || !place.roar) return; if (e.k === 'goal') place.roar(e.side); else if (e.k === 'full') { if (e.won >= 0) place.roar(e.won); } else if (e.k === 'save') place.ooh(e.v > 14 || e.how === 'tip' ? 1 : 0.6); else if (e.k === 'post' || e.k === 'miss') place.ooh(1); else if (e.k === 'whistle' && e.why === 'kickoff') place.hush(); };
   const api = {
-    camera: true, crowd: fans, stats: st, bodies, root, ball: B, cam,
+    camera: true, tv: true, up: { x: 0, z: -1 }, crowd: fans, stats: st, bodies, root, ball: B, cam,
     get replaying() { return !!rp; }, skipReplay() { if (rp) endBack(); },
-    kitted(kits, names) { kit.look(kits, names); }, get kit() { return kit; },
+    kitted(kits, names) { kit.look(kits, names); if (on) paint(); }, get kit() { return kit; },
     // the last goal again: -> how many seconds it takes (0: nothing worth showing). Keep calling update; view.replaying goes false when it's over
     replay(o = {}) { const cuts = on && !rp ? tape.cuts() : null; if (!cuts) return 0; if (o.cuts) cuts.length = min(cuts.length, o.cuts); const by = tape.by >= 0 ? tape.by : 0, e = B.z > 0 ? 1 : -1; rp = { cuts, i: 0, t: cuts[0].from, cut: true, at: { slot: by, x: 0, z: 0, gx: clamp(B.x, -GW, GW), gz: e, side: 1 } }; rewind(); return lasts(cuts); },
     headY(slot) { const b = bodies[slot]; return b && b.ready && !b.first ? b.headY : 1.75; },
     get ready() { return all.every(b => !b || b.ready); }, get bits() { return bits; },
     update(dt, match, meSlot = -1, look = null) {
-      if (!match) return; dt = clamp(dt || 0, 0, 0.1); if (!on) { show(true); if (place && place.follow) place.follow(drawn); } V.t += dt; V.on = (V.on || 0) + dt; V.dt = dt; V.match = match; V.me = meSlot; V.side = meSlot >= 0 ? (meSlot >= SIDE ? 1 : 0) : 0;
+      if (!match) return; dt = clamp(dt || 0, 0, 0.1); if (!on) { show(true); if (place && place.follow) place.follow(drawn); paint(); scene.traverse(o => { if (o.visible && o.isInstancedMesh && (o.name === 'contact shadows' || o.name === 'crumbs')) { o.visible = false; idle.push(o); } }); } V.t += dt; V.on = (V.on || 0) + dt; V.dt = dt; V.match = match; V.me = meSlot; V.side = meSlot >= 0 ? (meSlot >= SIDE ? 1 : 0) : 0;
       if (!bits && !match.ghost) { match.scrT = max(match.scrT, 1.5); }      // (nothing comes over the fence till it can be drawn)
       ahead(dt, match); if (rp && playBack(dt, match)) return;
       { const ko = match.phase === 'set' && !!match.set && match.set.kind === 'kickoff'; if (ko && !V.ko) { rewind(); cam.first = true; } V.ko = ko; }      // (a kick-off: they're all put back in their places at once, sim.js toSet, so it's a cut, not a slide)
@@ -269,14 +294,14 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
       aimCam(dt, match); levels(); if (arrow.visible) { arrow.position.set(T.x, T.r.height + 0.34 + 0.05 * sin(V.t * 7), T.z); camera.getWorldQuaternion(arrow.quaternion); }
       if (arrow.visible) arrow.scale.setScalar(look.held ? 1.45 : 1);
     },
-    events(list) { for (const e of list) { if (fans && V.match) fans.on(e, V.match, bodies); const b = e.slot >= 0 ? bodies[e.slot] : null; if (e.k === 'shot') { hot = !!e.rocket || e.v > 27; tape.shot(e.slot); } else if (e.k === 'goal') { tape.goal(e.own ? -1 : e.slot); if (bits) bits.goal(e.side, 0, B.z); } else if (e.k === 'full' && bits && e.won >= 0) for (const s of [-2, 0, 2]) bits.burst(s, 0.4, (e.won ? -1 : 1) * 2.4, 40, [cols[e.won], '#ffffff', '#ffe14a'], 8, 1.6); else if (e.k === 'tackle') { const o = V.match.ball; if (!rp) turf.won(o.x + (o.ox || 0), o.z + (o.oz || 0), b ? b.yaw : 0, e.how === 'slide' || (!e.how && b && b.act === 'slide') ? 1 : 0); } else if (e.k === 'sig' && e.kind === 'flop' && b) b.flop = true; else if (e.k === 'barge' && b && bodies[e.on]) { const o = bodies[e.on]; b.bargeS = sin(atan2(o.x - b.x, o.z - b.z) - b.yaw) >= 0 ? 1 : -1; } } },
+    events(list) { for (const e of list) { loud(e); if (fans && V.match) fans.on(e, V.match, bodies); const b = e.slot >= 0 ? bodies[e.slot] : null; if (e.k === 'shot') { hot = !!e.rocket || e.v > 27; tape.shot(e.slot); } else if (e.k === 'goal') { tape.goal(e.own ? -1 : e.slot); if (bits) bits.goal(e.side, 0, B.z); } else if (e.k === 'full' && bits && e.won >= 0) for (const s of [-2, 0, 2]) bits.burst(s, 0.4, (e.won ? -1 : 1) * 2.4, 40, [cols[e.won], '#ffffff', '#ffe14a'], 8, 1.6); else if (e.k === 'tackle') { const o = V.match.ball; if (!rp) turf.won(o.x + (o.ox || 0), o.z + (o.oz || 0), b ? b.yaw : 0, e.how === 'slide' || (!e.how && b && b.act === 'slide') ? 1 : 0); } else if (e.k === 'sig' && e.kind === 'flop' && b) b.flop = true; else if (e.k === 'barge' && b && bodies[e.on]) { const o = bodies[e.on]; b.bargeS = sin(atan2(o.x - b.x, o.z - b.z) - b.yaw) >= 0 ? 1 : -1; } } },
     // (the final's won: this one's out in front with the cup, not the star with their celebration. prize: a mesh, its base in the middle and two handles. It's only in the place once it's lifted, so the next match's view, made early, can't take it)
     lift(slot) { if (!prize || !bodies[slot]) return; V.prize = slot; V.line = false; prize.visible = false; root.add(prize); },
     look(kind) { cam.force = kind || null; cam.first = !kind; },
     screen(slot, out, up = 0.28) { const o = bodies[slot]; if (!o) return null; out.set(o.x, o.headY + up, o.z).project(camera); out.x = out.x * 0.5 + 0.5; out.y = 0.5 - out.y * 0.5; return out; },
     warm() { return warming || (warming = warm().catch(e => console.warn('fives warm', e))); },
     dispose() {
-      gone = true; show(true); people.forEach((p, i) => { if (p) p.c.rag.group.visible = seen[i]; });
+      gone = true; show(true); for (const o of idle) o.visible = true; idle.length = 0; people.forEach((p, i) => { if (p) p.c.rag.group.visible = seen[i]; });
       rp = null; if (place && place.follow && on) place.follow(null); if (made) made.dispose(); if (fans) fans.dispose(); for (const b of all) if (b) b.dispose(); kit.dispose(); people.forEach((p, i) => { if (!p) return; if (p.c.fx && fxWas[i] !== null) p.c.fx.visible = fxWas[i]; p.noTag = false; }); if (camera.fov !== fovWas) { camera.fov = fovWas; camera.updateProjectionMatrix(); }
       scene.remove(root); shadows.dispose(); rings.dispose(); for (const o of mine) o.dispose(); mine.length = 0; root.clear(); forget();
     },

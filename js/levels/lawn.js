@@ -23,7 +23,7 @@ export const LAWN = ({ W, L, AREA, BOX, PEN }) => {
     ${BOX ? `l = max(l, max(mark(abs(a.x - ${num(BOX[0])}), w, f.x) * step(${num(L - BOX[1])}, a.y), mark(abs(a.y - ${num(L - BOX[1])}), w, f.y) * step(a.x, ${num(BOX[0] + 0.05)})));`
     : `float rg = length(vec2(a.x, a.y - ${num(L)})); l = max(l, mark(abs(rg - ${num(AREA)}), w, dot(vec2(a.x, abs(a.y - ${num(L)})), f) / max(rg, 0.01)));`}
     l = max(l, max(mark(r, 0.13, fr), mark(length(vec2(a.x, a.y - ${num(L - PEN)})), 0.11, fc))); return max(l, mark(abs(length(a - vec2(${num(W - 0.1)}, ${num(L - 0.06)})) - 0.8), w, fc)); }
-  const vec3 GREEN = vec3(0.094, 0.182, 0.026), SOIL = vec3(0.098, 0.074, 0.040), STRAW = vec3(0.150, 0.152, 0.052), CHALK = vec3(0.66, 0.69, 0.64);
+  const vec3 GREEN = vec3(0.076, 0.163, 0.034), SOIL = vec3(0.098, 0.074, 0.040), STRAW = vec3(0.150, 0.152, 0.052), CHALK = vec3(0.66, 0.69, 0.64);
   // the grass itself: greener and paler in big soft patches
   vec3 green(vec2 p, float big, float mid) { return GREEN * (0.84 + 0.30 * big) * mix(vec3(1.0), vec3(1.16, 1.03, 0.9), smoothstep(0.45, 0.85, mid * 0.5 + big * 0.5)); }
   // how much of the grass has gone, from how worn it is there: it goes in patches

@@ -1,4 +1,4 @@
-// THE CROWD THAT FILLS THE GROUND (docs/kickabout.md 12): made-up people, about a thousand of them, a stand to a draw (js/levels/cage.js has them;
+// THE CROWD THAT FILLS THE GROUND (docs/kickabout.md 12): made-up people, about a thousand of them, a block of a stand to a draw (js/levels/cage.js has them;
 // tools/cage/ground.mjs says where they are). One plain body stood up and one sat down, dressed by the chip: everybody's coat, hat, scarf, hair and skin
 // come out of their own number. They shift about, clap, watch the ball, and get up with their arms in the air for a goal: their own side's do, the others don't.
 // The friends who aren't playing aren't these: they're js/fives/crowd.js's, right at the boards.
@@ -24,7 +24,7 @@ function body(sit) {
   const legs = I.length; for (const m of [-1, 1]) { if (sit) put([[m * 0.09, 0.02, -0.02, 0.09, 0.08], [m * 0.1, 0.03, 0.44, 0.075, 0.065], [m * 0.1, -0.36, 0.46, 0.06, 0.06]], [[m * 0.09, -0.02, 0.0, 0.09, 0.09], [m * 0.1, 0.1 - up, 0.02, 0.075, 0.075], [m * 0.1, -0.36 - up, 0.04, 0.06, 0.065]], 3, [3, 0, 0], false); else { const l = [[m * 0.1, -0.02, 0, 0.1, 0.1], [m * 0.105, -0.79, 0, 0.064, 0.066], [m * 0.11, -0.86, 0.05, 0.055, 0.13]]; put(l, l, 3, [[3, 3, 6], 0, 0], false); } }
   const g = { p: Float32Array.from(P), q: Float32Array.from(Q), n: Float32Array.from(N), k: Float32Array.from(K), i: Uint16Array.from(I), legs }; return g;
 }
-export const FAN = [`attribute vec3 aQ, aN, aK; attribute vec4 aP, aL, aW; uniform vec4 uF; uniform vec3 uFC, uAmb, uWarm, uBall, uC0, uC1; uniform vec4 uUp; uniform float uT, uWet; varying vec3 vC;
+export const FAN = [`attribute vec3 aQ, aN, aK; attribute vec4 aP, aL, aW; uniform vec4 uF; uniform vec3 uFC, uAmb, uWarm, uBall, uC0, uC1; uniform vec4 uUp; uniform float uT, uWet; varying vec3 vC, vF;
   float r1(float x) { return fract(sin(x * 91.17) * 4375.545); }
   const vec3 TOPS[14] = vec3[14](vec3(0.018, 0.022, 0.034), vec3(0.03, 0.03, 0.032), vec3(0.035, 0.05, 0.10), vec3(0.09, 0.095, 0.10), vec3(0.022, 0.05, 0.035), vec3(0.14, 0.022, 0.024), vec3(0.20, 0.19, 0.17), vec3(0.05, 0.035, 0.024), vec3(0.03, 0.09, 0.17), vec3(0.28, 0.12, 0.02), vec3(0.055, 0.06, 0.045), vec3(0.012, 0.012, 0.015), vec3(0.32, 0.31, 0.30), vec3(0.11, 0.05, 0.13));
   const vec3 SKIN[5] = vec3[5](vec3(0.56, 0.32, 0.22), vec3(0.62, 0.38, 0.27), vec3(0.44, 0.24, 0.15), vec3(0.22, 0.11, 0.065), vec3(0.115, 0.055, 0.035));
@@ -39,6 +39,7 @@ export const FAN = [`attribute vec3 aQ, aN, aK; attribute vec4 aP, aL, aW; unifo
     if (aK.y > 0.5) { float s = aK.y < 1.5 ? -1.0 : 1.0, clap = step(0.62, fract(c * 5.0 + floor(uT * 0.11 + d * 6.0) * 0.37)) * (1.0 - u), far = clamp((abs(position.x) < 0.16 ? 1.0 : 0.0), 0.0, 1.0); p.x += s * far * (clap * (0.05 + 0.05 * sin(t * 11.0)) + (1.0 - clap) * (0.10 + 0.05 * d)) * (1.0 - u); p.y -= far * (1.0 - clap) * (1.0 - u) * (0.12 + 0.16 * d); p.xz += u * vec2(sin(t * 6.0 + s) * 0.05, cos(t * 5.0) * 0.04) * step(0.6, p.y - 0.4); }
     p.x += (0.014 + 0.03 * u) * sin(t * (0.7 + 0.5 * c)) * max(0.0, p.y); p.z += 0.012 * sin(t * 0.53 + 2.0) * max(0.0, p.y) + 0.10 * near * max(0.0, p.y - 0.1) * (1.0 - go);
     float hat = aK.x > 4.5 && aK.x < 5.5 && d > 0.6 ? 1.0 : 0.0; p.xz *= 1.0 + 0.13 * hat; p.y += 0.025 * hat; if (aK.x > 3.5 && aK.x < 4.5) { if (e > 0.56) p = vec3(0.0, p.y, 0.0); }
+    vF = vec3(0.0); if (aK.z > 0.5) vF = vec3(position.x, position.y - (aW.z > 0.5 ? 0.0 : 0.86), smoothstep(0.1, 0.6, aN.z));
     float yaw = aP.w * 3.14159265, big = 0.85 + aW.y * 0.35, wide = 0.94 + 0.24 * c;
     if (aK.z > 0.5) { vec2 to = uBall.xz - aP.xz / 64.0; float q = atan(to.x, to.y) - yaw; q = q - 6.2831853 * floor(q / 6.2831853 + 0.5); q = clamp(q, -1.0, 1.0) * 0.85 + 0.10 * sin(t * 0.4); float s = sin(q), o = cos(q); p.xz = vec2(p.x * o + p.z * s, p.z * o - p.x * s); n.xz = vec2(n.x * o + n.z * s, n.z * o - n.x * s); }
     p.xz *= wide; p.y += hop; p *= big; float s = sin(yaw), o = cos(yaw); vec3 w = vec3(p.x * o + p.z * s, p.y, p.z * o - p.x * s) + aP.xyz / 64.0; n = normalize(vec3(n.x * o + n.z * s, n.y, n.z * o - n.x * s));
@@ -46,17 +47,23 @@ export const FAN = [`attribute vec3 aQ, aN, aK; attribute vec4 aP, aL, aW; unifo
     vec3 C = side > 0.5 ? uC1 : uC0, top = c < 0.27 ? C * 0.8 : TOPS[int(a * 13.99)], col = k < 0.5 ? SKIN[int(pow(e, 1.9) * 4.99)] : k < 1.5 || (k > 4.5 && k < 5.5 && hat < 0.5) ? (fract(e * 13.0) < 0.12 ? SKIN[int(pow(e, 1.9) * 4.99)] : HAIR[int(b * 5.99)]) : k < 2.5 ? top : k < 3.5 ? mix(vec3(0.02, 0.028, 0.06), vec3(0.06, 0.058, 0.055), d) : k < 4.5 ? mix(C, vec3(0.8), step(0.5, fract(p.y * 9.0)) * 0.7) : k < 5.5 ? (a < 0.5 ? C * 0.9 : TOPS[int(b * 13.99)]) : vec3(0.03);
     float f = dot(aL * aL, uF), front = 0.5 + 0.5 * dot(n, normalize(vec3(s * 0.8, 0.75, o * 0.8))), low = smoothstep(-0.35, 0.62, position.y - (aW.z > 0.5 ? 0.0 : 0.6)); vec3 L = (uAmb * (0.55 + 0.45 * n.y) + uFC * f * (0.10 + 1.05 * front * front)) * (0.35 + 0.65 * low) + uWarm * aW.w * (0.10 + 0.16 * max(0.0, n.y));
     vC = col * L + uFC * f * 0.012 * front; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0); }`,
-  `varying vec3 vC; void main() { gl_FragColor = vec4(vC, 1.0);
+  `varying vec3 vC, vF; void main() { vec3 c = vC;
+    // (a face, for when the picture's close to them: eyes under a brow, a nose's shadow, a mouth)
+    if (vF.z > 0.0) { vec2 p = vec2(abs(vF.x), vF.y - 0.70); float w = fwidth(vF.y) + 0.002, e = 1.0 - smoothstep(-w, w, length(vec2((p.x - 0.034) * 0.8, p.y)) - 0.0085), b = 1.0 - smoothstep(-w, w, max(abs(p.x - 0.036) - 0.02, abs(p.y - 0.022) - 0.004)), m = 1.0 - smoothstep(-w, w, max(p.x - 0.024, abs(p.y + 0.052) - 0.005)), n = 1.0 - smoothstep(0.0, 0.02, length(vec2(p.x, (p.y + 0.02) * 0.6))); c *= 1.0 - vF.z * min(0.8, 0.85 * e + 0.45 * b + 0.45 * m + 0.2 * n); }
+    gl_FragColor = vec4(c, 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }`];
 export class Stands {
   constructor(F, view, U) {      // (F: cage.bin's own list; view(offset, 'i16', how many) -> it)
     this.U = U; const B = [body(true), body(false)], P = view(F.p, 'i16', F.n * 4), L = view(F.l, 'u8', F.n * 4), K = view(F.k, 'u8', F.n * 4); this.g = []; this.up = [0, 0]; this.o = 0; this.tris = B.map(b => b.i.length / 3);
-    const near = [F.st[3][0], F.st[3][1] + F.st[4][1]]; for (const [s, [a, n]] of [[0, F.st[0]], [1, F.st[1]], [2, F.st[2]], [3, near]]) { if (!n) continue; const b = B[s ? 1 : 0], g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(b.p, 3)); g.setAttribute('aQ', new THREE.BufferAttribute(b.q, 3)); g.setAttribute('aN', new THREE.BufferAttribute(b.n, 3)); g.setAttribute('aK', new THREE.BufferAttribute(b.k, 3)); g.setIndex(new THREE.BufferAttribute(b.i, 1));
+    // (a stand's in blocks along its length, each a draw of its own: only the ones in the picture are drawn. The tea hut's queue goes with that end)
+    const blocks = []; for (const [k, m] of [[0, 4], [1, 2], [2, 2], [3, 2], [4, 1]]) { const [a, n] = F.st[k]; if (!n) continue; const o = k < 2 ? 2 : 0, ix = Array.from({ length: n }, (_, i) => a + i).sort((i, j) => P[i * 4 + o] - P[j * 4 + o]); for (let q = 0; q < m; q++) blocks.push([k, ix.slice(Math.floor(q * n / m), Math.floor((q + 1) * n / m))]); }
+    const AT = B.map(b => { const o = {}; for (const [k, v] of [['position', b.p], ['aQ', b.q], ['aN', b.n], ['aK', b.k]]) o[k] = new THREE.BufferAttribute(v, 3); o.index = new THREE.BufferAttribute(b.i, 1); return o; });
+    for (const [s, ix] of blocks) { const n = ix.length, b = B[s ? 1 : 0], g = new THREE.InstancedBufferGeometry(); for (const k of ['position', 'aQ', 'aN', 'aK']) g.setAttribute(k, AT[s ? 1 : 0][k]); g.setIndex(AT[s ? 1 : 0].index); const la = new Uint8Array(n * 4), wa = new Uint8Array(n * 4);
       // (where they are, 1/64 m: as whole numbers; which way they face, -1 to 1 half turns)
-      const p = new Float32Array(n * 4); const box = new THREE.Box3(); for (let i = 0; i < n; i++) { const q = (a + i) * 4; p[i * 4] = P[q] / 8; p[i * 4 + 1] = P[q + 1] / 8; p[i * 4 + 2] = P[q + 2] / 8; p[i * 4 + 3] = P[q + 3] / 32767; box.expandByPoint(new THREE.Vector3(P[q], P[q + 1], P[q + 2]).multiplyScalar(1 / 512)); } box.expandByScalar(1); box.max.y += 1.6;
-      g.setAttribute('aP', new THREE.InstancedBufferAttribute(p, 4)); g.setAttribute('aL', new THREE.InstancedBufferAttribute(L.slice(a * 4, (a + n) * 4), 4, true)); g.setAttribute('aW', new THREE.InstancedBufferAttribute(K.slice(a * 4, (a + n) * 4), 4, true)); g.instanceCount = n; g.boundingBox = box; g.boundingSphere = box.getBoundingSphere(new THREE.Sphere()); g.legs = s ? b.i.length : b.legs; g.all = b.i.length; this.g.push(g); }
+      const p = new Float32Array(n * 4); const box = new THREE.Box3(); for (let i = 0; i < n; i++) { const q = ix[i] * 4; for (let k = 0; k < 4; k++) { la[i * 4 + k] = L[q + k]; wa[i * 4 + k] = K[q + k]; } p[i * 4] = P[q] / 8; p[i * 4 + 1] = P[q + 1] / 8; p[i * 4 + 2] = P[q + 2] / 8; p[i * 4 + 3] = P[q + 3] / 32767; box.expandByPoint(new THREE.Vector3(P[q], P[q + 1], P[q + 2]).multiplyScalar(1 / 512)); } box.expandByScalar(1); box.max.y += 1.6;
+      g.setAttribute('aP', new THREE.InstancedBufferAttribute(p, 4)); g.setAttribute('aL', new THREE.InstancedBufferAttribute(la, 4, true)); g.setAttribute('aW', new THREE.InstancedBufferAttribute(wa, 4, true)); g.instanceCount = n; g.boundingBox = box; g.boundingSphere = box.getBoundingSphere(new THREE.Sphere()); g.legs = s ? b.i.length : b.legs; g.all = b.i.length; this.g.push(g); }
   }
   // (from this far off, who's sat down is seen without their legs: the row in front has them)
   see(p) { for (const g of this.g) g.setDrawRange(0, g.boundingBox.distanceToPoint(p) > 16 ? g.legs : g.all); }
