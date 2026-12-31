@@ -125,7 +125,7 @@ function skinRoll(A, r) { rollFore(A, r); const hx = N.cy * N.uz - N.cz * N.uy, 
 // that is for the hand's turn (a hand nobody asked to face a way doesn't move an elbow)
 const NEAR = 5 * DEG, up2 = (x) => (x > 0 ? x * x : 0);
 
-function cost(A) { swing(A); shoulder(A); const ph = N.at, up = N.up; let c = 6 * up2(N.eDir + NEAR) + 4 * up2(N.eRoll + NEAR) + N.h2 * ph * ph + 4 * up2(up - N.upMax);
+function cost(A) { swing(A); shoulder(A); const ph = N.at, up = N.up; let c = 6 * up2(N.eDir + NEAR) + 4 * up2(N.eRoll + max(NEAR, A.tilt + 3 * DEG)) + N.h2 * ph * ph + 4 * up2(up - N.upMax);
   // (the elbow kept out of the body: its trunk's an oval from hip to shoulder)
   const ex = (A.Sx + A.L1 * N.ux) / (0.2 * A.size), ez = (A.Sz + A.L1 * N.uz) / (0.16 * A.size), in2 = ex * ex + ez * ez; if (in2 < 1 && N.uy < 0.1) c += 1.5 * (1 - sqrt(in2)) * (1 - sqrt(in2));
   if (N.ask > 0) { hand(A, 1); c += N.ask * (1.5 * up2(abs(N.ro) - A.fore + NEAR) + 1.5 * (up2(N.sd - LIM.thumb * DEG) + up2(-N.sd - LIM.little * DEG)) + up2(N.bd - LIM.fwd * DEG + NEAR) + up2(-N.bd - LIM.back * DEG + NEAR) + N.easy * (up2(abs(N.ro) - 45 * DEG) + up2(abs(N.bd) - 35 * DEG) + 2 * up2(abs(N.sd) - 8 * DEG))); }
@@ -136,7 +136,7 @@ function cost(A) { swing(A); shoulder(A); const ph = N.at, up = N.up; let c = 6 
 function look(A, free, x) { if (free) turned(A, N.ph, x); else { N.at = x; cost(A); } }
 function dip(A, free, from) { let b = from, k = (look(A, free, b), N.c), st = free ? A.sc : A.sp;
   for (let n = 0; n < 3; n++) { look(A, free, b - st); const lo = N.c; look(A, free, b + st); const hi = N.c;
-    if (lo >= k && hi >= k) { const d = lo + hi - 2 * k; if (d > 1e-9) b += st * (lo - hi) / (2 * d); st *= 0.5; break; }
+    if (lo >= k && hi >= k) { const d = lo + hi - 2 * k; if (d > 1e-9) { const to = b + st * (lo - hi) / (2 * d); if (d < 0.5) b = to; else { look(A, free, to); if (N.c <= k) { b = to; k = N.c; } } } st *= 0.5; break; }      // (near a cliff the bottom's looked at before it's gone to)
     if (lo < hi) { b -= st; k = lo; } else { b += st; k = hi; } st *= 1.5; }
   st = clamp(st, 0.03, 0.4); if (free) A.sc = st; else A.sp = st; N.best = k; return b; }
 
@@ -185,7 +185,7 @@ export function solveArm(A, wants, grip, dt) {
   { N.dy = A.cu * N.uy - A.su * N.cy; const up = acos(clamp(-N.dy, -1, 1)), r = rolledTo(A), free = 9 * sst(140 * DEG, 152 * DEG, up), over = abs(N.ro) - 55 * DEG, want = clamp(r + (wants > 0 && over > 0 ? (N.ro > 0 ? over : -over) * wants : 0), -(outLim(up) - 8 * DEG) - free, R_IN - 8 * DEG + free); if (want !== r) { turn(want - r); N.cx = N.c0; N.cy = N.c1; N.cz = N.c2; } }
   if (!fresh) { N.q0 = u0; N.q1 = u1; N.q2 = u2; carry(A.O, A.X); const d = atan2((N.c1 * N.cz - N.c2 * N.cy) * N.ux + (N.c2 * N.cx - N.c0 * N.cz) * N.uy + (N.c0 * N.cy - N.c1 * N.cx) * N.uz, N.cx * N.c0 + N.cy * N.c1 + N.cz * N.c2), m = 9 * st; if (abs(d) > m) { N.cx = N.c0; N.cy = N.c1; N.cz = N.c2; turn(d > 0 ? m : -m); N.cx = N.c0; N.cy = N.c1; N.cz = N.c2; } }
   N.l0 = Ln[0] = N.cx; N.l1 = Ln[1] = N.cy; N.l2 = Ln[2] = N.cz; U0[0] = u0; U0[1] = u1; U0[2] = u2; N.e0 = L1 * u0; N.e1 = L1 * u1; N.e2 = L1 * u2; N.B0 = acos(clamp(u0 * f0 + u1 * f1 + u2 * f2, -1, 1)); held = grip;
-  const w0 = N.e0 + L2 * f0, w1 = N.e1 + L2 * f1, w2 = N.e2 + L2 * f2; let ph = 0, r = 0, b = 0, s = 0, k0 = 0, k1 = 0, k2 = 1, act = false, moved = false; N.ask = wants * (A.way ? 0.8 : 1);      // (something held can tip a little before the whole arm goes round for it)
+  const w0 = N.e0 + L2 * f0, w1 = N.e1 + L2 * f1, w2 = N.e2 + L2 * f2; let ph = 0, r = 0, b = 0, s = 0, k0 = 0, k1 = 0, k2 = 1, act = false, moved = false, good = false; N.ask = wants * (A.way ? 0.8 : 1);      // (something held can tip a little before the whole arm goes round for it)
   if (!grip || !A.act || fresh) A.off[0] = A.off[1] = A.off[2] = 0;
   // (where the palm is, to stay, or where it's to go)
   { const g = A.gw; N.p0 += w0; N.p1 += w1; N.p2 += w2; if (g > 0) { N.p0 += (A.G[0] - N.p0) * g; N.p1 += (A.G[1] - N.p1) * g; N.p2 += (A.G[2] - N.p2) * g; } }
@@ -208,7 +208,8 @@ export function solveArm(A, wants, grip, dt) {
       if (free) { N.at = to; N.easy = 0.1; cost(A); N.easy = 0; N.best = N.c + stray(A, N.chi0 + chi); }
       if (N.best > 0.15) { const was = N.best; if (wide(A, free, free ? 12 : 6)) { if (N.best < was * 0.8) { A.goC = free ? wrap(N.goC - N.chi0 - chi) : 0; A.goP = wrap(N.goP - to) || 1e-9; } } aim(A, chi, free); } else A.wn = 0; }
     { const d = wrap(to - from), m = fresh ? 9 : 8 * st; ph = abs(d) <= m ? to : from + (d > 0 ? m : -m); }
-    N.at = ph; swing(A); shoulder(A); if (N.eUp > -1.5 * DEG || N.eRoll > -A.tilt / max(0.35, N.sb)) moved = within(A) || moved;
+    N.at = ph; swing(A); shoulder(A); good = N.best < 0.3 && N.eUp < 6 * DEG && N.eRoll < 0 && !free; if (good) { const c = cos(ph), z = sin(ph); A.S[0] = N.sx; A.S[1] = N.sy; A.S[2] = N.sz; A.V[0] = c * N.px + z * N.bx; A.V[1] = c * N.py + z * N.by; A.V[2] = c * N.pz + z * N.bz; }      // (a good place chosen is what's kept for next time, not where the margins below leave it: that crept, a bit each picture, off the good place and over the edge)
+    if (N.eUp > -1.5 * DEG || N.eRoll > -A.tilt / max(0.35, N.sb)) moved = within(A) || moved;
     // (and the upper arm and the forearm each turned no faster than an arm goes, past what they were posed to do: what's in reach can change in one picture)
     if (!fresh && (moved || A.act || abs(ph) > 1e-3)) { N.q0 = u0; N.q1 = u1; N.q2 = u2; N.m = 10 * st; if (late(A.O, A.U, UX)) { P3[0] = N.ux; P3[1] = N.uy; P3[2] = N.uz; N.q0 = N.c0; N.q1 = N.c1; N.q2 = N.c2; whole(P3); moved = true; }
       N.q0 = f0; N.q1 = f1; N.q2 = f2; N.m = 14 * st; if (late(A.Of, A.F, FX)) { N.fx = N.c0; N.fy = N.c1; N.fz = N.c2; const g = N.ux * N.fx + N.uy * N.fy + N.uz * N.fz, x = N.fx - g * N.ux, y = N.fy - g * N.uy, z = N.fz - g * N.uz, l = sqrt(x * x + y * y + z * z); N.cb = g; N.sb = l; if (l > 0.02) { N.cx = x / l; N.cy = y / l; N.cz = z / l; } moved = true; } }
@@ -221,8 +222,9 @@ export function solveArm(A, wants, grip, dt) {
     k0 = N.cx; k1 = N.cy; k2 = N.cz; { const k = sst(10 * DEG, 25 * DEG, asin(min(1, N.sb)) + (N.cb < 0 ? 9 : 0)); if (k > 0) { turn(k * atan2((N.cy * g2 - N.cz * g1) * N.ux + (N.cz * g0 - N.cx * g2) * N.uy + (N.cx * g1 - N.cy * g0) * N.uz, N.cx * g0 + N.cy * g1 + N.cz * g2)); N.cx = N.c0; N.cy = N.c1; N.cz = N.c2; } }      // (k0: the upper arm's; c: the forearm's roll's counted from there, the elbow's own bend once it's bent)
     // 4. the hand: forearm, then wrist. One nobody asked anything of goes with its forearm, and one that's come out back to front goes back to rest
     if (wants < 1) { P3[0] = f0; P3[1] = f1; P3[2] = f2; N.q0 = N.fx; N.q1 = N.fy; N.q2 = N.fz; follow(P3, wants); } hand(A, 2); r = N.ro; const F = A.fore;
-    if (wants > 0) { if (!fresh && abs(r) > 130 * DEG && abs(r - A.fl) > PI) r += r < 0 ? TAU : -TAU; r = softly(r, -F, F, 10 * DEG); { const d = skinRoll(A, r) - r; if (abs(r + d) > FORE - 8 * DEG) r = softly(r + d, -FORE + 2 * DEG, FORE - 2 * DEG, 8 * DEG) - d; } }
+    if (wants > 0) { if (!fresh && abs(r) > 130 * DEG && abs(r - A.fl) > PI) r += r < 0 ? TAU : -TAU; r = softly(r, -F, F, 10 * DEG); }
     if (wants < 1) { const a = abs(N.ro), t = a <= 70 * DEG ? N.ro : (N.ro > 0 ? 1 : -1) * (PI - a) * (70 / 110); r = wants > 0 ? r * wants + t * (1 - wants) : t; }
+    if (abs(r) > 50 * DEG) { const d = skinRoll(A, r) - r; if (abs(r + d) > FORE - 8 * DEG) r = softly(r + d, -FORE + 2 * DEG, FORE - 2 * DEG, 8 * DEG) - d; }
     b = softly(N.bd, -LIM.back * DEG, LIM.fwd * DEG, 8 * DEG); s = softly(N.sd, -LIM.little * DEG, LIM.thumb * DEG, 5 * DEG);
     // (and never in a flick: from where it was held in the last picture)
     act = moved || abs(r - N.ro) + abs(b - N.bd) + abs(s - N.sd) > 1e-3; if (!fresh && (act || A.act)) { let m = 8 * st + own, d = 0; { const c = cos(r), z = sin(r), x0 = c * X[3] - z * X[0], x1 = c * X[4] - z * X[1], x2 = c * X[5] - z * X[2]; N.q0 = N.fx; N.q1 = N.fy; N.q2 = N.fz; carry(A.F, A.T); d = atan2((N.c1 * x2 - N.c2 * x1) * N.fx + (N.c2 * x0 - N.c0 * x2) * N.fy + (N.c0 * x1 - N.c1 * x0) * N.fz, N.c0 * x0 + N.c1 * x1 + N.c2 * x2); } if (abs(d) > m) { r = wrap(r - d + (d > 0 ? m : -m)); act = true; } m = 6.5 * st + ownH; d = b - A.bb; if (abs(d) > m) { b = A.bb + (d > 0 ? m : -m); act = true; } d = s - A.ss; if (abs(d) > m) { s = A.ss + (d > 0 ? m : -m); act = true; } }
@@ -238,7 +240,7 @@ export function solveArm(A, wants, grip, dt) {
   // little the hand was turned on it is left alone)
   const hx = N.cy * N.uz - N.cz * N.uy, hy = N.cz * N.ux - N.cx * N.uz, hz = N.cx * N.uy - N.cy * N.ux, zx = A.cu * N.cx + A.su * N.ux, zy = A.cu * N.cy + A.su * N.uy, zz = A.cu * N.cz + A.su * N.uz, yx = A.su * N.cx - A.cu * N.ux, yy = A.su * N.cy - A.cu * N.uy, yz = A.su * N.cz - A.cu * N.uz;
   A.X[0] = N.l0; A.X[1] = N.l1; A.X[2] = N.l2; A.W[0] = N.cx; A.W[1] = N.cy; A.W[2] = N.cz; A.U[0] = N.ux; A.U[1] = N.uy; A.U[2] = N.uz; A.fl = r; A.bb = b; A.ss = s; A.O[0] = u0; A.O[1] = u1; A.O[2] = u2; A.Of[0] = f0; A.Of[1] = f1; A.Of[2] = f2; A.act = act; A.fresh = false;
-  { const a = L1 * N.ux + L2 * N.fx, c = L1 * N.uy + L2 * N.fy, d = L1 * N.uz + L2 * N.fz, l = 1 / sqrt(a * a + c * c + d * d), k = l * (N.ux * a + N.uy * c + N.uz * d); A.S[0] = a * l; A.S[1] = c * l; A.S[2] = d * l; let v0 = N.ux - k * A.S[0], v1 = N.uy - k * A.S[1], v2 = N.uz - k * A.S[2], g = sqrt(v0 * v0 + v1 * v1 + v2 * v2); if (g < 1e-4) { v0 = N.px; v1 = N.py; v2 = N.pz; g = 1; } A.V[0] = v0 / g; A.V[1] = v1 / g; A.V[2] = v2 / g; }
+  if (!good) { const a = L1 * N.ux + L2 * N.fx, c = L1 * N.uy + L2 * N.fy, d = L1 * N.uz + L2 * N.fz, l = 1 / sqrt(a * a + c * c + d * d), k = l * (N.ux * a + N.uy * c + N.uz * d); A.S[0] = a * l; A.S[1] = c * l; A.S[2] = d * l; let v0 = N.ux - k * A.S[0], v1 = N.uy - k * A.S[1], v2 = N.uz - k * A.S[2], g = sqrt(v0 * v0 + v1 * v1 + v2 * v2); if (g < 1e-4) { v0 = N.px; v1 = N.py; v2 = N.pz; g = 1; } A.V[0] = v0 / g; A.V[1] = v1 / g; A.V[2] = v2 / g; }
   M9[0] = hx; M9[1] = hy; M9[2] = hz; M9[3] = yx; M9[4] = yy; M9[5] = yz; M9[6] = zx; M9[7] = zy; M9[8] = zz; fromCols(Q, 0);
   { invMul(Q, 12, q, 4, q, 8); const tw = wrap(2 * atan2(-Q[13], Q[15])), a = abs(tw); rollFore(A, r - (a <= 12 * DEG ? tw : tw * (1 - sst(12 * DEG, 30 * DEG, a))));
     M9[0] = V[0]; M9[1] = V[1]; M9[2] = V[2]; M9[3] = -V[3]; M9[4] = -V[4]; M9[5] = -V[5]; M9[6] = V[6]; M9[7] = V[7]; M9[8] = V[8]; fromCols(Q, 4); }

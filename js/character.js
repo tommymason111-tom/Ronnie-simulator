@@ -502,8 +502,9 @@ export class Character {
   }
   flailPose(t) {
     const r = this.rag;
-    r.aim('uArmL', Math.cos(t * 9), Math.sin(t * 9), 0.3); r.aim('lArmL', Math.cos(t * 9 + 1), Math.sin(t * 9 + 1), 0.3);
-    r.aim('uArmR', -Math.cos(t * 8), Math.sin(t * 8), 0.3); r.aim('lArmR', -Math.cos(t * 8 + 1), Math.sin(t * 8 + 1), 0.3);
+    // (the arms go round out to their own side and in front, where a shoulder goes: never across the back or through the chest)
+    r.aim('uArmL', 0.4 + 0.65 * Math.cos(t * 9), Math.sin(t * 9), 0.5); r.aim('lArmL', 0.25 + 0.8 * Math.cos(t * 9 + 1), Math.sin(t * 9 + 1), 0.7);
+    r.aim('uArmR', -0.4 - 0.65 * Math.cos(t * 8), Math.sin(t * 8), 0.5); r.aim('lArmR', -0.25 - 0.8 * Math.cos(t * 8 + 1), Math.sin(t * 8 + 1), 0.7);
     r.aim('uLegL', 0.1, -1, Math.sin(t * 12) * 0.9); r.aim('uLegR', -0.1, -1, -Math.sin(t * 12) * 0.9);
     r.aim('lLegL', 0, -1, Math.sin(t * 12 + 1) * 0.6); r.aim('lLegR', 0, -1, -Math.sin(t * 12 + 1) * 0.6);
   }

@@ -284,7 +284,7 @@ export function topbins(em, t) {
   if (!em.warm) { r.shiftZ = binsShift(t, st) * kH * em.w; em.at(t, 0, 'shz', () => em.onStop(() => { r.shiftZ = 0; })); }
   // the call-me: his right hand up by his ear, thumb to it, little finger to his mouth
   const call = bump(t, 3.48, 3.62, 3.86, 3.98), H = { along: {}, back: {} };
-  if (call > 0) armMix(r, 'R', call, () => { const hd = KC.fk(em, 'head', defs(r).head.center, 0, bob, _v2).add(D(yaw, -0.09 * kH, -0.07 * kH, 0.02 * kH, _v3)); KC.armTo(em, 'R', hd, D(yaw, -0.7, -0.6, 0.1).normalize(), 0, bob); });
+  if (call > 0) armMix(r, 'R', call, () => { const hd = KC.fk(em, 'head', defs(r).head.center, 0, bob, _v2).add(D(yaw, -0.17 * kH, -0.05 * kH, 0.09 * kH, _v3)); KC.armTo(em, 'R', hd, D(yaw, -0.7, -0.6, 0.3).normalize(), 0, bob); });
   if (call > 0.5) { H.along.R = [0, 0, 1]; H.back.R = [-1, 0, 0]; }
   // pushing up off his front knee: his right hand on it (the palm over the kneecap, the fingers down its front)
   if (p.push > 0) armMix(r, 'R', p.push, () => { const kn = KC.fk(em, 'lLegR', defs(r).lLegR.a, 0, bob, _v2).add(D(yaw, 0.02 * kH, 0.08 * kH, -0.07 * kH, _v3)); KC.armTo(em, 'R', kn, D(yaw, -0.8, 0.2, -0.3).normalize(), 0, bob); });
