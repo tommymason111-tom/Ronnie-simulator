@@ -18,7 +18,7 @@ const { sin, cos, abs, min, max, hypot, atan2, PI, sign, floor, sqrt, exp, acos 
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), sm = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, ramp = (t, a, b) => sm((t - a) / (b - a)), wrap = (a) => { while (a > PI) a -= TAU; while (a < -PI) a += TAU; return a; };
 const bell = (t, a, b, c, d) => ramp(t, a, b) * (1 - ramp(t, c, d));
 export const PARTS = ['pelvis', 'chest', 'head', 'uArmL', 'lArmL', 'uArmR', 'lArmR', 'uLegL', 'lLegL', 'uLegR', 'lLegR'];
-const NP = PARTS.length, LEGS = [7, 8, 9, 10], LEG = ['uLegL', 'lLegL', 'uLegR', 'lLegR'], FN = NP * 4 + 2;      // (a pose: 11 turns, then how far each foot's pointed)
+const LR = ['L', 'R'], NP = PARTS.length, LEGS = [7, 8, 9, 10], LEG = ['uLegL', 'lLegL', 'uLegR', 'lLegR'], FN = NP * 4 + 2;      // (a pose: 11 turns, then how far each foot's pointed)
 const NEXT = [0, 0, 0, 0.1, 0.2, 0.08, 0, 0.12], SOON = [0, 0, 0, 0.1, 0.02, 0.01, 0, 0.1], _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _v4 = new THREE.Vector3(), _q4 = new THREE.Quaternion(), _rk = { x: 0, y: 0, z: 0 }, _e = new THREE.Euler();
 const IN = PITCH.W - 0.55, OUT = PITCH.W + 0.72;      // (the gate, half way along each side, from in here and from out there)
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
@@ -213,7 +213,7 @@ export class Body {
     this.g0 = this.c.gait || new Gait(this.c); this.g = this.c.gait = new Moves(this.c, (p.p && p.p.char) || p.char || ''); r.constrain = null; this.sk = { on: 0, t: 9 }; this.sv = { on: 0, in: 9, len: 1, x: 0, y: 0, z: 0, hands: 2, end: '', w: 0, tip: 0, gx: 0, gz: 0, tx: 0, tz: 0, dx: 0, dy: 0, dz: 0, fall: 0.3, u: 0, fresh: 0, side: 1 }; this.nd = { on: 0, in: 9, len: 0.1, u: 0, w: 0, x: 0, y: 0, z: 0, dx: 0, dy: 0, dz: 0, tip: 0 };
     this.x = 0; this.z = 0; this.yaw = 0; this.yawV = 0; this.vx = 0; this.vz = 0; this.sp = 0; this.first = true; this.lk = { y: 0, p: 0 };
     this.poses = new Map(); this.act = ''; this.at = 0; this.clip = null; this.ct = 0; this.k = 1; this.kd = 0.2;      // (k: how far from the pose it's coming from into the one it's in)
-    this.from = new Float32Array(FN); this.fbob = 0; this.cur = new Float32Array(FN); this.jump = this.rest = this.fdt = this.hv = this.hy = this.pull = 0; this.drop = null; this.gm = 1;
+    this.from = new Float32Array(FN); this.fbob = 0; this.cur = new Float32Array(FN); this.jump = this.rest = this.fdt = this.hv = this.hy = this.pull = this.bv = this.lb = 0; this.drop = null; this.gm = 1;
     this.kick = { on: 0, t: 0, i: 0, by: 0, kind: 'kick', dir: 0 }; this.n = 0; this.w = {}; for (const k of LAYS) this.w[k] = 0;
     this.fk = r.defs.map(() => ({ p: new THREE.Vector3(), q: new THREE.Quaternion() })); this.pi = PARTS.map(n => r.defs.indexOf(r.parts[n].def));
     this.palm = { L: new THREE.Vector3(), R: new THREE.Vector3() }; this.face = 0; this.shimmy = 0; this.t = slot * 0.37; this.hue = 0; this.sat = false; this.stay = null; this.emoting = null; this.hx = this.hz = 0; this.party = ''; this.turnTo = null; this.spot = null; this.lift = -1; this.wide = this.seat = this.off = 0; this.gm = null; this.hd = {};      // (hd: palmOf each hand. seat: how far along the bench, sent off after somebody else. lift: how long they've been at lifting the cup, wide: how much further out to reach for their palms to be on its handles (view.js carry). spot: stood exactly there, whatever the match says: the line-up at the end)
@@ -281,7 +281,7 @@ export class Body {
     if (a === 'fall') return [this.fall || 'fallF', t]; if (a === 'up') return [this.fall === 'slide' ? (this.sl === 'slide~' ? 'upS~' : 'upS') : UPS[this.fall] || 'upF', t]; if (a === 'stumble') return [this.stum || 'stTrip', t]; if (a === 'poke') return [this.pk || 'poke', t];
     if (a === 'slide') return [this.sl || 'slide', t]; if (this.nd.on) return ['header', this.nd.u]; if (a === 'header') return ['header', t];
     // (a dive goes on to the ground and back up again whatever the match calls it by then: it's a catch, and they're holding it, in mid air)
-    if (this.dvOn) { if (a === 'dive' || a === 'hold' || a === 'run') { if ((lib() ? this.sv.u : this.dvT) < 1.5 && !(a === 'run' && this.sp > 3)) return [this.dv, lib() ? this.sv.u : this.dvT]; } this.dvOn = false; }
+    if (this.dvOn) { if (a === 'dive' || a === 'hold' || a === 'run') { if ((lib() ? this.sv.u : this.dvT) < 1.5 && !(a === 'run' && (lib() ? hypot(m.vx || 0, m.vz || 0) : this.sp) > 3)) return [this.dv, lib() ? this.sv.u : this.dvT]; } this.dvOn = false; }
     // (got it: up off the floor into the run. And a foot in or a stumble's seen through into the run, not dropped)
     if (a === 'run' && this.clip) { const mir = this.clip.endsWith('~'), n = mir ? this.clip.slice(0, -1) : this.clip; if (n === 'slide') return [mir ? 'slup~' : 'slup', ctx.dt || 0]; const E = CLIPS[n].end; if (E && this.ct < E) return [this.clip, this.ct + (ctx.dt || 0)]; }
     if (this.party && this.sp < 1.3 && (this.spot || a === 'run' || a === 'cheer')) return [this.party, this.party === 'knees' ? this.knT = this.clip === 'knees' ? this.knT + ctx.dt : 0 : ctx.pt + (this.party === 'hop' ? this.slot * 0.17 : 0)];
@@ -315,7 +315,7 @@ export class Body {
     const CL = name ? CLIPS[name.endsWith('~') ? name.slice(0, -1) : name] : null, feet = !!(CL && CL.f);
     if (name !== this.clip || (this.again && feet)) { this.snap(); const was = this.clip, T = this.tr, g = this.g; this.kept = !name && !lib() && T.on && this.pass(dt); T.on = false; T.gait = !was && !g.reset && g.frame >= r.frameNo - 1; if (this.spun) { this.yaw = wrap(this.yaw + this.spun); this.spun = 0; } this.clip = name; this.k = 0; this.drop = null; if (CL && CL.drop) { this.hv = CL.drop[0]; this.pull = CL.drop[1]; this.hy = this.fbob; } this.kd = !name ? 0.2 : name.startsWith('dive') ? (lib() ? 0.11 : 0.05) : name === 'header' ? (this.nd.on ? 0.08 : 0.05) : name.startsWith('up') ? 0.12 : name === 'sit' ? 0.01 : feet ? CL.rise ? 0.16 : CL.ball ? 0.09 : 0.14 : 0.11; if (!name) { if (lib()) this.resume(); else if (!this.kept) g.reset = true; g.vx = this.vx; g.vz = this.vz; g.vb = this.sp; if (was === 'sit') this.k = 1; } } this.again = false;
     if (this.k < 1) this.k = min(1, this.k + dt / this.kd); this.ct = W ? W[1] : 0;
-    this.jump = 0; this.rest = 0; this.fdt = dt; let spin = 0;
+    this.jump = 0; this.rest = 0; this.fdt = dt; let spin = 0; this.g.plain = !!feet;
     if (name) { spin = this.play(name, this.ct); if (name === this.dv && lib()) this.stretch(name, m); else if (name === 'header' && this.nd.on) this.pitched(this.nd.tip * this.nd.w); this.look(dt, m, ctx, 0.35); }
     else { this.ball(dt, m, ctx); this.g.update(dt, true, 1); this.look(dt, m, ctx, 1); this.legs(dt, m, ctx); this.lay(dt, m, ctx); }
     if (this.k < 1) this.blend(sm(this.k), name, feet && !CL.rise); else if (name && !(feet && !CL.rise)) this.ground(1, null);
@@ -326,7 +326,7 @@ export class Body {
     if (this.before) this.before(this, m, ctx);
     // (Tommy's own easing, js/tommyanim.js, holds his top half back from a sudden turn: in a roll it's left behind his hips, his arm 15 cm in the grass. Not while he's rolling, or his hand's to be on his shin: what he's posed as now is what it takes him to have been)
     const E2 = r.anim2 && name && (CL.free || feet || name.startsWith('fallR')) ? r._a2 : null; if (E2 && E2.raw) for (const n in E2.raw) { E2.raw[n].copy(r.pose[n]); if (E2.vel[n]) E2.vel[n].identity(); E2.t[n] = 1; } r.animate(dt); r.sync(); if (this.emoting) this.p.emote.place(); if (this.after) this.after(this, m, ctx);
-    const fx = c.fx; if (fx) fx.position.set(this.x, 0, this.z);
+    if (dt > 0) { this.bv = (r.bob - (this.lb || 0)) / dt; this.lb = r.bob; } const fx = c.fx; if (fx) fx.position.set(this.x, 0, this.z);
   }
 
   // ---- whole-body clips
@@ -343,7 +343,7 @@ export class Body {
   // ---- THE KEEPER'S HANDS AND THE BALL (man.save, docs/kickabout.md: where they meet, in how long, one hand or two, and what comes of it). The dive's played so he's at full stretch just as
   // it gets there, tipped over as far as the ball's low, taken off from where that puts his hands on it, and the last of it's made up by his body and then his arms
   saving(dt, m) {
-    const V = this.sv, S = m.save; if (!lib()) return; if (S && S.in > -0.24 && (S.in > 0 || V.on)) { if (!V.on || S.in > V.in + 0.05) { V.on = 1; V.len = max(0.06, min(0.3, S.in)); V.end = ''; if (this.dvOn) V.fresh = 1; } V.in = S.in; if (S.in > -0.02) { V.x = S.x; V.y = S.y; V.z = S.z; } V.hands = S.hands; V.end = S.end; } else if (V.on) { V.in -= dt; if (V.in > 0) { V.on = 0; V.in = -0.3; } }
+    const V = this.sv, S = m.save; if (!lib()) return; if (S && S.in > -0.24 && (S.in > 0 || V.on)) { if (!V.on || S.in > V.in + 0.05) { V.on = 1; V.len = max(0.06, min(0.3, S.in)); V.end = ''; if (this.dvOn && V.u < 0.2) V.fresh = 1; } V.in = S.in; if (S.in > -0.02) { V.x = S.x; V.y = S.y; V.z = S.z; } V.hands = S.hands; V.end = S.end; } else if (V.on) { V.in -= dt; if (V.in > 0) { V.on = 0; V.in = -0.3; } }
     if (this.dvOn) { const left = V.on ? V.in : V.left; V.left -= dt; if (V.u < 0.3 && left > 0) V.u += (0.3 - V.u) * min(1, dt / max(left, dt)); else V.u = max(V.u, 0.3) + dt; }
     const end = V.end === 'catch' ? 0.3 : V.fall; V.w = !V.on ? max(0, V.w - dt * 6) : V.in > 0 ? sm(1 - V.in / V.len) : 1 - sm(-V.in / end); if (V.on && V.in < -end) { V.on = 0; V.w = 0; }
     this.g.rise = this.dvOn || !V.w ? 0 : V.w * clamp((V.y / this.kH - 1.35) / 0.35, 0, 1);
@@ -359,7 +359,7 @@ export class Body {
   stretch(name, m) {
     const V = this.sv; if (V.fresh && V.on) { V.fresh = 0; const kH = this.kH, lo = clamp((V.y - 0.25 * kH) / (1.35 * kH), 0, 1); V.tip = V.side * (0.72 * lo - 0.16 * (1 - lo)); const u = V.u, r = this.r, b = r.bob;
       // (where his hands'd be at full stretch, and so where he's to be for them to be on it)
-      this.play(name, 0.3); this.tipped(V.tip); r.bob = 0; r.computeFK(this.fk); let x = 0, z = 0; for (const S of ['L', 'R']) { const p = this.palmAt(S); x += (p.x - r.root.x) / 2; z += (p.z - r.root.z) / 2; } const t = max(0, V.in), gx = V.x - x - (m.x + (m.ox || 0) + (m.vx || 0) * t), gz = V.z - z - (m.z + (m.oz || 0) + (m.vz || 0) * t), l = hypot(gx, gz), q = l > 1.5 ? 1.5 / l : 1; V.tx = gx * q; V.tz = gz * q; r.bob = b; this.jump = 0; this.play(name, u); }
+      this.play(name, 0.3); this.tipped(V.tip); r.bob = 0; r.computeFK(this.fk); let x = 0, z = 0; for (const S of LR) { const p = this.palmAt(S); x += (p.x - r.root.x) / 2; z += (p.z - r.root.z) / 2; } const t = max(0, V.in), gx = V.x - x - (m.x + (m.ox || 0) + (m.vx || 0) * t), gz = V.z - z - (m.z + (m.oz || 0) + (m.vz || 0) * t), l = hypot(gx, gz), q = l > 1.5 ? 1.5 / l : 1; V.tx = gx * q; V.tz = gz * q; r.bob = b; this.jump = 0; this.play(name, u); }
     const u = V.u; this.tipped(V.tip * ramp(u, 0.02, 0.24) * (1 - ramp(u, 0.36, 0.62))); this.air = V.on || V.w > 0 ? 0.05 : this.air;
   }
   gather(name, m) {
@@ -367,7 +367,7 @@ export class Body {
     let tx = V.x, ty = V.y, tz = V.z; if (miss) { const x = r.root.x - tx, l = abs(x) || 1; tx += x / l * min(0.2, l); ty = max(0.1, ty - 0.12); }
     // (which hand: a low one the hand nearest the ground, a high one the top hand)
     const low = V.side > 0 ? 'L' : 'R', top = low === 'L' ? 'R' : 'L', H = dive ? (V.y > 1.15 * kH ? top : low) : ((tx - r.root.x) * c - (tz - r.root.z) * s > 0 ? 'L' : 'R');
-    if (dive) { if (V.in > 0 || !V.held) { r.computeFK(this.fk); let x = 0, y = 0, z = 0; if (one) { const p = this.palmAt(H); x = p.x; y = p.y; z = p.z; } else for (const S of ['L', 'R']) { const p = this.palmAt(S); x += p.x / 2; y += p.y / 2; z += p.z / 2; } V.dx = clamp(tx - x, -0.4, 0.4); V.dz = clamp(tz - z, -0.4, 0.4); V.dy = clamp(ty - y, 0.02 - max(0, this.jump), 0.95); V.fall = clamp(sqrt(max(0, V.dy) * 2 / 9.8) * 1.15, 0.2, 0.42); V.held = V.in <= 0 ? 1 : 0; }
+    if (dive) { if (V.in > 0 || !V.held) { r.computeFK(this.fk); let x = 0, y = 0, z = 0; if (one) { const p = this.palmAt(H); x = p.x; y = p.y; z = p.z; } else for (const S of LR) { const p = this.palmAt(S); x += p.x / 2; y += p.y / 2; z += p.z / 2; } V.dx = clamp(tx - x, -0.4, 0.4); V.dz = clamp(tz - z, -0.4, 0.4); V.dy = clamp(ty - y, 0.02 - max(0, this.jump), 0.95); V.fall = clamp(sqrt(max(0, V.dy) * 2 / 9.8) * 1.15, 0.2, 0.42); V.held = V.in <= 0 ? 1 : 0; }
       const q = V.in > 0 ? w : max(0, 1 - (V.in / V.fall) ** 2), k = V.in > 0 ? w * w : w; r.bob += V.dy * q; r.swayX = (r.swayX || 0) + (V.dx * c - V.dz * s) * k; r.shiftZ = (r.shiftZ || 0) + (V.dx * s + V.dz * c) * k; }
     else { V.held = 0; const d = clamp((0.75 * kH - ty) / (0.6 * kH), 0, 1); if (d > 0) this.lean(0.75 * d * w, 0, 0); }
     const gap = 0.1, X0 = tx - r.root.x, Z0 = tz - r.root.z, lx = X0 * c - Z0 * s, lz = X0 * s + Z0 * c;
@@ -399,7 +399,7 @@ export class Body {
     const U = m.touch, H = g.hit; if (U && !S && !H.on && U.in < 0.2 && U.in > 0) g.touch(U.in, U.x, U.z); else if (U && H.on && H.how === 'touch' && H.t > 0) { H.t = U.in + dt; H.x = U.x; H.z = U.z; }
   }
   // the run's to carry on from just how they are now: the feet where they are, the hips as high, turned as they were (moves.js from)
-  resume() { const T = this.tr, on = T.was; for (let i = 0; i < 2; i++) { const f = T.f[i]; if (!on || f.posed) { f.pitch = 0; f.yaw = this.r.yaw; } } this.g.from(this.fbob, T.f, this.from); }
+  resume() { const T = this.tr, on = T.was; for (let i = 0; i < 2; i++) { const f = T.f[i]; if (!on || f.posed) { f.pitch = 0; f.yaw = this.r.yaw; } } this.g.from(this.fbob, T.f, this.from, this.fsw, this.fsh, this.bv); }
   blend(k, name, feet = false) {
     if (!name && lib()) { const P = this.r.pose; for (let j = 2; j < 7; j++) { const q = P[PARTS[j]]; _q.copy(q); q.fromArray(this.from, j * 4).slerp(_q, k); } return; }
     const P = this.r.pose, F = this.from, r = this.r, gb = r.bob, kept = !name && this.kept; for (let j = 0; j < (kept ? 7 : NP); j++) { const o = j * 4, q = P[PARTS[j]]; _q.copy(q); q.fromArray(F, o).slerp(_q, k); }

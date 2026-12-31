@@ -22,8 +22,9 @@ const edge = (a, b) => !a || !b || a[2] !== b[2] || !a[3] !== !b[3] || !a[4] !==
 export const forget = (q) => { q.hs = q.hp = q.ht = 0; };
 // a second tap of PASS straight after the first (thr, and no pass with it): the pass that's only just left his foot goes in behind instead, to the same mate, from where
 // the ball is now. The first tap never waits to see if there's a second. Not once it's further off than a stride or two, in the air, a shot, or somebody else's
-export function through(m, slot, i) { const q = m.men[slot], b = m.ball, to = m.aim >= 0 ? m.men[m.aim] : null; if (m.phase !== 'play' || b.owner !== -1 || m.last !== slot || m.shot || !to || to === q || to.side !== q.side || b.y > (q.keeper ? 1.4 : 0.6) || Math.hypot(b.x - q.x, b.z - q.z) > 4.5) return false;
-  const { act, t, cool, meter } = q, n = q.st.passes, k = m.moves, e = m.events.length; m.passTo(q, i.mx, i.mz, 0, to, 0, 1); m.moves = k; q.act = act; q.t = t; q.cool = cool; q.meter = meter; q.st.passes = n; m.events.length = e; return true; }      // (it's one pass: one kick, one touch heard, one in the numbers)
+export function through(m, slot, i) { const q = m.men[slot], b = m.ball, to = m.aim >= 0 ? m.men[m.aim] : null; const g = m.go && m.go.by === slot && m.go.act === 1 && !m.go.lob ? m.go : null; if (m.phase !== 'play' || !to || to === q || to.side !== q.side || (!g && (m.go || b.owner !== -1 || m.last !== slot || m.shot || b.y > (q.keeper ? 1.4 : 0.6) || Math.hypot(b.x - q.x, b.z - q.z) > 4.5))) return false;
+  const { act, t, cool, safe } = q, on = !g && q.keeper; if (on) q.keeper = false; m.passTo(q, i.mx, i.mz, 0, to, 0, 1); if (on) q.keeper = true; const n = m.go; q.act = act; q.t = t; if (!n) return false; if (g) { n.t = g.t; n.x = g.x; n.y = g.y; n.z = g.z; return true; }      // (his foot's not got to it yet: it's still the one kick, somewhere else)
+  m.go = null; q.cool = cool; q.safe = safe; b.vx = n.vx; b.vy = Math.max(b.vy, n.vy); b.vz = n.vz; b.wx = n.wx; b.wz = n.wz; return true; }
 // one step of the match with everybody's buttons, those two seen to first
 export function tick(m, I) { for (const [s, i] of I) { const q = m.men[s]; if (!q) continue; if (i.cut) forget(q); const t = i.thr && !i.pass ? 1 : 0; if (t && !q.h2) through(m, s, i); q.h2 = i.thr ? 1 : 0; } return m.step(DT, I); }
 

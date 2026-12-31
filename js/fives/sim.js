@@ -32,7 +32,7 @@ export const TACKLE = { STEP: 2, REACH: 1.3, LATE: 1, BACK: 1, SAFE: 0.5 };
 // that OFF shrinks to nothing over EASE seconds, or over the last half of the IN metres past halfway if they've brought it that far, so they don't all come at once. Lost it, or had a shot? Over there and then. (this.shy: what's left of it, the easing too. standOff(), berth())
 export const KICKOFF = { OFF: 4, FREE: 4.5, EASE: 1.5, IN: 6 };
 // a person who's their keeper while he's got it: how long it's left alone before it goes by itself, and how long at the very most, with a button held (s). BIG: how far his big kick goes at the least, a tap, and how much further all of it held (m)
-export const HANDS = { WAIT: 5, MOST: 8 }, BIG = { FAR: 12, MORE: 5 };
+export const HANDS = { WAIT: 5, MOST: 8 }, BIG = { FAR: 16, MORE: 7 };
 // a kick: the foot goes back, and the ball leaves it so many seconds later: a tap TAP, all of it FULL (a header: when it gets to them). MAG: how hard spin bends it (m/s² for every m/s and rad/s)
 export const KICK = { TAP: 0.08, FULL: 0.22, NEAR: 0.46 }, MAG = 0.006;
 // the ball on 3G: what it loses rolling (m/s², dry and wet), what it loses to the air (x v²), how much of a bounce it keeps, how hard the floor grips it sliding (m/s²) and how much in a bounce. CURL: a placed shot's side spin, DIP: a hammered one's top spin, SLICE: somebody hurried (rad/s)
@@ -223,7 +223,7 @@ export class Match {
     this.kx = clamp(m.x + m.vx * sec * 0.9 + x * KICK.NEAR, -W + R, W - R); this.kz = clamp(m.z + m.vz * sec * 0.9 + z * KICK.NEAR, -L + R, L - R); this.ky = max(R, up); return sec;
   }
   send(m, sec, vx, vy, vz, wx, wy, wz, act, to, e) {
-    const turn = wrap(Math.atan2(vx, vz) - m.face), foot = act === 'header' ? 2 : turn < -0.5 ? 1 : 0; this.go = { by: m.slot, t: sec, x: this.kx, y: this.ky, z: this.kz, vx, vy, vz, wx, wy, wz, act: STRUCK.indexOf(act), foot, held: this.ball.owner === m.slot, shot: 0, on: 0, rocket: 0, lob: 0, big: 0, d: 0, ...e }; m.safe = max(m.safe, sec + 0.03); this.do(m, act); m.buf = null; this.aim = to; this.calm = 0;
+    const turn = wrap(Math.atan2(vx, vz) - m.face), foot = act === 'header' ? 2 : turn < -0.5 ? 1 : 0; this.go = { by: m.slot, t: sec, x: this.kx, y: this.ky, z: this.kz, vx, vy, vz, wx, wy, wz, act: STRUCK.indexOf(act), foot, held: this.ball.owner === m.slot, shot: 0, on: 0, rocket: 0, lob: 0, big: 0, d: 0, ...e }; if (m.human) m.safe = max(m.safe, sec + 0.03); this.do(m, act); m.buf = null; this.aim = to; this.calm = 0;
   }
   winding(dt) {
     const g = this.go, m = this.men[g.by], b = this.ball; if (m.out || m.down > 0 || m.stun > 0 || (this.phase !== 'play' && this.phase !== 'pens') || b.owner !== (g.held ? g.by : -1)) { this.go = null; return; }
@@ -273,7 +273,7 @@ export class Match {
     v *= (m.sc && m.sc !== 'can' ? 1.18 : 1) * (head ? 0.62 : 1); if (rocket) { v = 31; ay = 1.2; m.sig = 0; }
     const w = (1.35 - m.sho / 100) * (0.5 + d * 0.12) * lv * (rocket ? 0.45 : 1) * (hypot(m.vx, m.vz) > 5 ? 1.25 : 1) * near; ax += this.bell() * w * 1.5; ay = max(0.12, ay + this.bell() * w * 0.75) + (m.human ? (hold > HOLD.over ? 2.2 + (hold - HOLD.over) * 2 : 0) : wild * 3.2); const dx = ax - b.x, dz = gz - b.z, l = hypot(dx, dz) || 1, t = (Math.exp(BALL.AIR * l) - 1) / (BALL.AIR * v), tap = m.human && hold < HOLD.TAP;
     // what's on it. Placed, it starts outside the post and comes back in; hammered from a way out, it dips; hurried, or hit on the turn, it's sliced, and that they haven't allowed for
-    const pl = head || rocket || tap ? 0 : clamp(1.15 - abs((m.human ? pw : p) - 0.45) * 2, 0, 1) * clamp((l - 5) / 6, 0, 1), dip = head || tap ? 0 : clamp(((m.human ? pw : p) - 0.6) * 2.5, 0, 1) * clamp((l - 8) / 6, 0, 1) * SPIN.DIP, curl = clamp(ax / 1.2, -1, 1) * A * -pl * SPIN.CURL * (0.6 + m.sho * 0.005), late = clamp((1.3 - this.space(m)) / 0.8, 0, 1) + clamp(abs(wrap(Math.atan2(dx, dz) - m.face)) - 1, 0, 1), cut = head || rocket ? 0 : this.bell() * late * SPIN.SLICE * lv;
+    const pl = head || rocket || tap ? 0 : clamp(1.15 - abs((m.human ? pw : p) - 0.45) * 2, 0, 1) * clamp((l - 5) / 6, 0, 1), dip = tap ? v / R : head ? 0 : clamp(((m.human ? pw : p) - 0.6) * 2.5, 0, 1) * clamp((l - 8) / 6, 0, 1) * SPIN.DIP, curl = clamp(ax / 1.2, -1, 1) * A * -pl * SPIN.CURL * (0.6 + m.sho * 0.005), late = clamp((1.3 - this.space(m)) / 0.8, 0, 1) + clamp(abs(wrap(Math.atan2(dx, dz) - m.face)) - 1, 0, 1), cut = head || rocket ? 0 : this.bell() * late * SPIN.SLICE * lv;
     const ux = dx / l, uz = dz / l, o = this.solve(ax, max(R, ay), gz, t, uz * dip, curl, -ux * dip); if (tap) o.y = min(o.y, 2);
     this.send(m, sec, o.x, clamp(o.y, -4, 14), o.z, uz * dip, curl + cut, -ux * dip, head ? 'header' : 'kick', -1, { shot: 1, on: abs(ax) < GW && ay < GH ? 1 : 0, rocket: rocket ? 1 : 0, d: Math.round(d) }); if (!head && abs(curl) > 15 && abs(wrap(Math.atan2(dx, dz) - m.face)) < 0.9) this.go.foot = curl > 0 ? 0 : 1;      // (inside of the right foot bends it to their left)
   }
@@ -300,7 +300,7 @@ export class Match {
   poking(m) {
     const b = this.ball, o = b.owner >= 0 ? this.men[b.owner] : null; if (!o || o.side === m.side || o.keeper || this.phase !== 'play') { m.po = 0; return; } const dx = b.x - m.x, dz = b.z - m.z, d = hypot(dx, dz) || 1; if (d > (m.human ? TACKLE.REACH : 1.35) || (!m.human && m.t < 0.1)) { if (m.t > LEN.poke * 0.95) m.po = 0; return; }
     m.po = 0; if (o.safe > 0 || o.sig > 0 && /dance|megs|charge|worm|wall/.test(o.sk)) return; const c = Math.cos(wrap(Math.atan2(o.x - m.x, o.z - m.z) - o.face)), back = c > 0.55, p = clamp((m.human ? (o.human ? 0.66 : 0.84 - this.level[o.side].see * 0.25) : 0.48) - (o.human && !m.human ? this.level[m.side].nick * clamp(hypot(o.vx, o.vz) / 2, 0, 1) * (1 + clamp((abs(o.vx * (o.z - m.z) - o.vz * (o.x - m.x)) / (hypot(o.x - m.x, o.z - m.z) || 1) - 1.5) / 2, 0, 1)) : 0) + (m.def - o.dri) * 0.007 + (m.human ? 0.08 - 0.45 * clamp((c - 0.5) / 0.4, 0, 1) : back ? -0.24 : 0.08) + (o.own < 0.25 ? 0.1 : 0) + clamp(hypot(b.x - o.x, b.z - o.z) - 0.65, 0, 0.5) * 0.5, 0.08, 0.95);      // (nick: off a person on the move it's harder, twice as hard if they're going across them at speed, not straight at them. The last bit: it's further from their feet than it should be)
-    if (this.rnd() < p) { const s = this.rnd() < 0.5 ? 1 : -1, mine = this.rnd() < (m.human ? 0.9 : 0.65); this.took(m, o, 'poke'); if (mine) this.have(m); else this.boot(m, dz / d * s * 3.4, 0.5, -dx / d * s * 3.4, 0); }
+    if (this.rnd() < p * (this.go ? 0.45 : 1)) { const s = this.rnd() < 0.5 ? 1 : -1, mine = this.rnd() < (m.human ? 0.9 : 0.65); this.took(m, o, 'poke'); if (mine) this.have(m); else this.boot(m, dz / d * s * 3.4, 0.5, -dx / d * s * 3.4, 0); }
     else { if (o.human && !m.human && hypot(o.vx, o.vz) > 1) m.wf = this.level[m.side].foot; if (this.rnd() < (m.human ? (back ? 0.1 : 0) : back ? 0.45 : 0.1)) this.foul(o, m, false); }
   }
   // it's theirs: at their feet, and nobody's having it straight back
@@ -393,7 +393,7 @@ export class Match {
   }
   // (a person's shot is placed: three in four of their clear ones were kept out, and the owner's "it seems it is always saved" was about just that. ours: and the keeper behind a person's a touch surer)
   odds(m, v, off, y) {
-    const placed = this.shot && this.shot.by >= 0 && this.men[this.shot.by].human ? 0.17 : 0, ours = !placed && this.four[m.side].some(q => q.human) ? 0.08 : 0; return v < 7 ? 1 : clamp(0.9 - placed + ours - (v - 9) * 0.014 - off * 0.18 - (y > 1.4 ? 0.07 : 0) + this.level[m.side].keep * 0.8 - (this.shot && this.shot.rocket ? 0.25 : 0), 0.05, 0.97);
+    const placed = this.shot && this.shot.by >= 0 && this.men[this.shot.by].human ? 0.13 : 0, ours = !placed && this.four[m.side].some(q => q.human) ? -0.14 + 0.1 * this.level[1 - m.side].see ** 2 : 0; return v < 7 ? 1 : clamp(0.9 - placed + ours - (v - 9) * 0.014 - off * 0.18 - (y > 1.4 ? 0.07 : 0) + this.level[m.side].keep * 0.8 - (this.shot && this.shot.rocket ? 0.25 : 0), 0.05, 0.97);
   }
   saves(m) {
     const b = this.ball, A = this.way(m.side); if (abs(b.z) > L - 0.02 && abs(b.x) < GW) return false;      // (too late: it's on the line)
@@ -520,7 +520,7 @@ export class Match {
   // going somewhere with it. Flat out only on a break. Otherwise a jog, or a walk while they've a look; somebody close, they turn away from him, back if that's where the room is
   carry(m, A, gz, sp, d, lazy) {
     const b = this.ball, brk = this.brk && !lazy, tight = sp < 1.8 && !brk && d > 9, base = lazy && d < 17 ? Math.atan2(b.x > 0 ? -1 : 1, -A * 0.6) : Math.atan2(-b.x * 0.22, gz - b.z || A); let bs = -1e9; for (let i = 0; i < 9; i++) { const a = base + (i - 4) * (tight ? 0.7 : 0.42), sx = Math.sin(a), sz = Math.cos(a), x = b.x + sx * 2.6, z = b.z + sz * 2.6; if (abs(x) > W - 0.7 || abs(z) > L - 0.7) continue; const s = min(2.2, this.gap(b.x, b.z, x, z, m.side)) - abs(i - 4) * (tight ? 0.08 : 0.16) + (sx * m.vx + sz * m.vz) * 0.07; if (s > bs) { bs = s; m.tx = x; m.tz = z; } }
-    if (bs === -1e9) { m.tx = b.x * 0.5; m.tz = b.z + A * 0.5; } m.run = brk ? 1 : 0; m.pc = brk || tight || d < 18 ? 1 : sp > 2.6 ? 0.75 : 0.9;
+    if (bs === -1e9) { m.tx = b.x * 0.5; m.tz = b.z + A * 0.5; } m.run = brk ? 1 : 0; m.pc = brk || tight || d < 18 ? 1 : sp > 2.6 ? 0.75 : 0.9; if (!brk && this.pressed(m) < 4) m.pc = min(m.pc, 0.82);
   }
 
   // ---- bodies don't share a space
@@ -540,7 +540,7 @@ export class Match {
     const k = clamp(a, -PASS.BEND * dt, PASS.BEND * dt), c = Math.cos(k), n = Math.sin(k), x = b.vx; b.vx = x * c + b.vz * n; b.vz = b.vz * c - x * n;
   }
   // somebody close on one side of them: the ball goes round to the other (radians off the way they're facing)
-  shield(m) { let q = null, n = 1.7; for (const o of this.four[1 - m.side]) { if (o.out || o.down > 0) continue; const d = hypot(o.x - m.x, o.z - m.z); if (d < n) { n = d; q = o; } } if (!q) return 0; const a = wrap(Math.atan2(q.x - m.x, q.z - m.z) - m.face); return abs(a) > 2.6 ? 0 : -sign(a) * clamp((1.7 - n) / 0.7, 0, 1) * 0.75; }
+  shield(m) { let q = null, n = 1.7; for (const o of this.four[1 - m.side]) { if (o.out || o.down > 0) continue; const d = hypot(o.x - m.x, o.z - m.z); if (d < n) { n = d; q = o; } } if (!q) return 0; const a = wrap(Math.atan2(q.x - m.x, q.z - m.z) - m.face); return -sign(a) * clamp((1.7 - n) / 0.7, 0, 1) * clamp((abs(a) - 0.6) / 0.5, 0, 1) * clamp((2.8 - abs(a)) / 0.3, 0, 1) * (q.human ? 0.4 : 0.65); }
   // the air, the spin and the floor, for h seconds: the ball itself, or a copy of it (ahead(), solve())
   air(b, h) {
     b.vy -= G * h; const s = hypot(b.vx, b.vz), R3 = R + 0.02; if (b.y > R3 || b.vy > 0.5) { const k = MAG * h, a = 1 - BALL.AIR * s * h, x = b.vx, y = b.vy, z = b.vz, f = 1 - 0.5 * h; b.vx = x * a + k * (b.wy * z - b.wz * y); b.vy += k * (b.wz * x - b.wx * z); b.vz = z * a + k * (b.wx * y - b.wy * x); b.wx *= f; b.wy *= f; b.wz *= f; }      // (in the air spin bends it: w x v)
