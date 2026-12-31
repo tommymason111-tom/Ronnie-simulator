@@ -160,7 +160,7 @@ The walking video in his clothes: "No I said his proportions should be like his 
 "Make video now" (Tommy) and "Also work on Ronnie and Chloe too, and then videos too for them" (31 December, midday)
 - The standing picture isn't waited for any more: straight to Tommy's walking video.
 - [x] Ronnie: body at his original's sizes, his own clothes, walking video (sent 31 December 13:41 UTC; the owner, 14:00: "Ronnie looks good").
-- [ ] Chloe: the same (a sports vest and cycling shorts on her in every working picture). Body and skin done and sent (31 December 14:00 UTC); clothes and video being made.
+- [x] Chloe: the same (a sports vest and cycling shorts on her in every working picture). Body, clothes and walking video sent (31 December, about 15:45 UTC): waiting for the word.
 - Tommy's video again with his shirt mended, sent 13:52 UTC.
 - The other 13: `tools/rig/body/README.md` (on `claude/tommy-hands`) has the steps and checks; not started until the owner has said yes to Tommy and Ronnie.
 
@@ -177,5 +177,5 @@ The walking video in his clothes: "No I said his proportions should be like his 
 - **Tommy, Ronnie approved. The other 13 to be made RONNIE's way**: a natural body at the original's sizes, the original's own clothes cut off it, smooth over the shoulders (not sewn new like Tommy's shirt). Body, clothes, walking video, each checked against the original.
 - [ ] Connor, Noah, Dylan, Ethan, Alfie (`claude/bodies-a`)
 - [ ] Lewis, Aidan W, Harry, Oliver (`claude/bodies-b`)
-- [ ] Aidan, Ben, Ian, Joe (jackets and hoodies: next)
+- [ ] Ian, Aidan, Ben, Joe (`claude/bodies-c`)
 - The joined tools are on `claude/bodies`. Not in the game until the owner says so.
