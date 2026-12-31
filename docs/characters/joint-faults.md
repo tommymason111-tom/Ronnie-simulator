@@ -85,3 +85,17 @@ Still over, and why:
 - Not trusted, and left out here (`trust: false` in all.json): the first two joints of Aidan's right thumb, Alfie's left and right thumbs, Connor's right thumb, Dylan's right thumb, Ethan's left and right thumbs, Ian's left thumb, Lewis's left thumb. Their thumb's knuckle joint is in the wrong place in the model. Aidan's right one is past the end of his thumb.
 - An upper arm turns out further the higher it's held: 70 degrees hanging, 100 at shoulder height (`out_with_arm_level` in the table).
 - Not in the game to measure: jumping and landing for other players (their bodies never leave the floor). The five-a-side header is the jump and landing measured here. First-person hands and falls weren't measured.
+
+## Legs, feet, backs, fingers and thumbs since (31 Dec, not live yet)
+
+The table above is the game before. The same moves recorded again with `js/jointrules.js` and `js/fingerrules.js` in (simulated, faults more than 3 degrees past for a tenth of a second; arms left out, they're another job): all sixteen people's ordinary moves 1,308 -> 25, and four people's guns as others see them (Connor, Chloe, Tommy, Harry) 267 -> 0.
+
+| Cause | Before | Now | What's left |
+|---|---|---|---|
+| 5 kick and pass | 154 | 2 | a bit of skill: a leg swung 7 degrees too far across |
+| 8 slips and kneels | 10 | 2 | Joe's worm: a thigh 7 degrees too far back |
+| 19 walking and running | 197 | 16 | a trailing thigh up to 6 degrees too far back (Tommy): the walk's own stride, for the new walk to put right |
+| 30 odds and ends | 29 | 5 | a hip 4 or 5 degrees over in the jig and leg day |
+| 2, 9, 13, 15, 16, 18, 20 to 26, 28, 29 | 918 | 0 | |
+
+Hips aren't limited anywhere: holding a thigh back would move the foot. Not measured, only looked at: the thumbs listed as not trusted, and your own hands from your own eyes, which hold things as they did.

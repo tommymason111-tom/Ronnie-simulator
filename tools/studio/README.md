@@ -27,6 +27,7 @@ All sixteen, out of the game, 30 pictures a second on our own clock, about a min
 
 - `node everybody.mjs check <dir> <who,who...>`, then `python3 straight.py read <dir>`: known bends put on each person and read back, from the bones and from the skin alone. `PICS=1` photographs their hands laid straight. Run it again when somebody's model or hands change.
 - `node everybody.mjs clips <dir> <who,who...>`: standing, walking, crouching, eating, throwing, every food in the hand, every emote, the lobby, the squad standing about, five-a-side (`everybody.clips.js`; `CLIPS=eat,emote` for some). `node everybody.mjs guns ...`: every Search & Destroy gun, aimed, fired and reloaded, as others see it.
+  Each picture also has where the hips, head, ankles, heels, balls and toes are (`spots`), so sliding and sinking can be measured; a snapshot with `floor: true` draws the ground.
 - `python3 all.py <dir> <out>` writes `all.json` (without `<out>` it prints a summary); `python3 causes.py <out>` groups it by cause into `table.md` (`-v` prints it).
 - `python3 inside.py <before> <now> [n]`: arms inside their own bodies, two captures compared (over 4 cm in; which were clear before). `python3 armlines.py`: each person's `LINES` for `js/joints.js`, after a model changes.
 - `node everybody.mjs shots <dir> <list.json>`: pictures of anybody at any moment of any clip, and how far the pose is from what was measured.

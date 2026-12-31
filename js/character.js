@@ -505,8 +505,9 @@ export class Character {
     // (the arms go round out to their own side and in front, where a shoulder goes: never across the back or through the chest)
     r.aim('uArmL', 0.6 + 0.5 * Math.cos(t * 9), Math.sin(t * 9), 0.6); r.aim('lArmL', 0.35 + 0.55 * Math.cos(t * 9 + 0.5), Math.sin(t * 9 + 0.5), 1);
     r.aim('uArmR', -0.6 - 0.5 * Math.cos(t * 8), Math.sin(t * 8), 0.6); r.aim('lArmR', -0.35 - 0.55 * Math.cos(t * 8 + 0.5), Math.sin(t * 8 + 0.5), 1);
-    r.aim('uLegL', 0.1, -1, Math.sin(t * 12) * 0.9); r.aim('uLegR', -0.1, -1, -Math.sin(t * 12) * 0.9);
-    r.aim('lLegL', 0, -1, Math.sin(t * 12 + 1) * 0.6); r.aim('lLegR', 0, -1, -Math.sin(t * 12 + 1) * 0.6);
+    // (the legs pedalling: up in front further than they go behind, as hips do, and the shin always somewhere behind the thigh)
+    const s = Math.sin(t * 12), b = 0.55 + 0.45 * Math.sin(t * 12 + 1), c = 0.55 - 0.45 * Math.sin(t * 12 + 1), f = s * (s > 0 ? 0.9 : 0.5), g = -s * (s < 0 ? 0.9 : 0.5);
+    r.aim('uLegL', 0.1, -1, f); r.aim('uLegR', -0.1, -1, g); r.aim('lLegL', 0.06, -1, f - b); r.aim('lLegR', -0.06, -1, g - c);
   }
   // winding up: weight back on the rear leg, the chest turned away, the throwing arm cocked back, the other arm out front aiming
   windupPose() {
