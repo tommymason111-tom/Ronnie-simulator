@@ -5,9 +5,9 @@ V3 = lambda *a: np.array(a, float)
 PERSON = dict(who='ben', name='BEN', height=1.80, long=True, parent=dict(sex='male', muscle=.45, weight=1.0), broader=.018,
     shoulder=V3(.204, 1.396, -.012), hip=V3(.108, .876, .033), knee=V3(.146, .474, .044), ankle=V3(.178, .087, -.044),
     elbow=V3(.487, 1.400, -.045), wrist=V3(.698, 1.405, -.032), roll=(0., 0.), across=V3(0, 0, 1),      # (arms straight out, palms down)
-    neck=V3(.0085, 1.516, .012), tilt=27, head_by=V3(0, 0, -.0055), cx=.0085, cut_leg=.075, sock_top=.36, ball=.040,
+    neck=V3(.0085, 1.516, .012), tilt=27, head_by=V3(0, 0, -.0055), cx=.0085, cut_leg=.075, lean=(.11, .42, .024), sock_top=.36, ball=.040,
     shoe_top=(.099, .124, .094, .092), shoe_in=((.965, .010), (.90, .016), (.80, .004), (.70, -.020)), shoe_inside=V3(.020, .020, .024), shoe_shift=V3(.026, 0, 0), shoe_first=True,      # (where his jeans' hem meets each shoe: outside, front, inside, back)
     hand=dict(knuckle=V3(.800, 1.406, -.028), along=V3(.998, 0, 0)), tone=V3(.62, .258, .165), grain_from='ronnie', trunks=(.052, .150), belly=.02, grain=.0125,
-    ink={'axis': (1.401, -.036), 'from': .205, 'whole': {'l': (.606, .670)}},      # (his left forearm's tattoo, all round it, from his cuff to his watch)
+    ink={'axis': (1.401, -.036), 'from': .205, 'whole': {'l': (.572, .670)}},      # (his left forearm's tattoo, all round it, from his cuff to his watch)
     arm=dict(up=.270, fore=.223, hand=1.05, palm=.936, long=.813,
          round=((.64, None), (.80, 33.5), (.95, 32.5), (1.05, 32.4), (1.15, 32.4), (1.25, 31.4), (1.37, 29.5), (1.49, 27.2), (1.62, 24.6), (1.75, 22.2), (1.87, 20.3), (1.95, 19.4), (2.05, 19.1), (2.20, 18.6), (2.40, 18.8), (2.65, 20.1), (2.90, 21.6))))
