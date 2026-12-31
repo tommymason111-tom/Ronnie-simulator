@@ -24,10 +24,11 @@ def clear(g, p, C, I, gap=.004, hands=None, say=print):
     A = parts(g); base = {}; gap = -.006 if g.get('cloth') else gap      # (cloth gives a little under an arm that hangs against it)
     for k in ('stand', 'start', 'stop', 'walk'):
         c = C[k]; n = len(c['hip']); f = np.arange(0, n, {'stand': 24, 'walk': 3}.get(k, 4)); f = f[(f >= 60) & (f <= 127)] if k == 'walk' else f; tot = {s: np.zeros(n) for s in 'LR'}
+        gap_ = gap if k == 'walk' or not g.get('cloth') else -.018      # (standing, as near as he walks: his arm rests on the cloth)
         for it in range(3):
             v = gaps(g, wear(g, solve(p, c), c['breath'], hands), f, A)
             for i, s in enumerate('LR'):
-                need = np.degrees(np.maximum(0, gap - v[:, i, 0]) / np.maximum(.25, v[:, i, 1]))
+                need = np.degrees(np.maximum(0, gap_ - v[:, i, 0]) / np.maximum(.25, v[:, i, 1]))
                 if k == 'stand': a = np.full(n, need.max())
                 elif k == 'walk': a = np.full(n, need.max())
                 else: x = np.interp(np.arange(n), f, need); w = np.exp(-.5 * (np.arange(-30, 31) / 11.) ** 2); x = np.array([x[max(0, j - 12):j + 13].max() for j in range(n)]); a = np.convolve(np.pad(x, 30, mode='edge'), w / w.sum(), 'valid')

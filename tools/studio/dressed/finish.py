@@ -21,7 +21,7 @@ def body_shown(man, Q, out):
     """the skin that can be seen at all: his head and neck, his arms from a little way up inside the sleeves, his legs from a little way up inside the shorts, his feet"""
     c = Q[man.F].mean(1); a = man.W[man.F][:, :, man.arms].sum((1, 2)) / 3; low = Q[:, 1].min(); keep = np.zeros(len(c), bool); hem = out['shorts']['x'][:, 1].min(); keep |= c[:, 1] < hem + .085
     s = out['shirt']; M_ = man.stand(ARMS_OUT, LEGS_OUT)
-    for q, k in ((1, '_l'), (-1, '_r')): o, e = M_[man.at['upperarm' + k], :, 3], M_[man.at['forearm' + k], :, 3]; d = unit(e - o); i = (s['w'] > .9) & (s['x'][:, 0] * q > 0); t = np.sort((s['x'][i] - o) @ d); end = t[-len(t) // 40]; keep |= (a > .5) & (c[:, 0] * q > 0) & ((c - o) @ d > end - .075)
+    for q, k in ((1, '_l'), (-1, '_r')): o, e = M_[man.at['upperarm' + k], :, 3], M_[man.at['forearm' + k], :, 3]; d = unit(e - o); i = (s['w'] > .9) & (s['x'][:, 0] * q > 0); t = np.sort((s['x'][i] - o) @ d); end = t[-len(t) // 40]; far = (c - o) @ d; inner = ((c - o - far[:, None] * d)[:, 0] * q < -.012); keep |= (a > .5) & (c[:, 0] * q > 0) & (far > end - np.where(inner, .010, .075))      # (nor the inside of it, between his arm and his side)
     neck = np.hypot(c[:, 0], c[:, 2] + .02); keep |= (c[:, 1] > 1.40) | ((c[:, 1] > 1.355) & (neck < .10) & (a < .4)); return keep
 def outside(man, Q, out):
     """each cloth's faces that look outwards (not a hem's or a front edge's turned-in side, nor the plain part under the overshirt)"""
