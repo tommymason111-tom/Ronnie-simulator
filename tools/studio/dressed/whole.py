@@ -189,7 +189,8 @@ def dress_whole(body, who, stands):
     if 'here' in w: off = w['here']      # (made where his original stands: only this much aside)
     if 'only' in w: l = skin.pieces(len(o.M), o.F)[o.F[:, 0]]; lab = np.where(l == l[np.argmin(np.abs(o.M[o.F].mean(1) - w['only']).sum(1))], lab, 0)
     print('the original stands %.1f cm further forward: moved back' % (100 * off[2])); at = {k: v - off for k, v in o.J.items()}
-    M = man.stand(w['arms']) if w.get('as_made') or w.get('own_legs') else man.like(at, arms=w['arms']); Q = man.wear(man.P, man.W, M); folk = Folk(man, Q, M); q = Q[man.one]; nq = skin.normals(q, man.Fw); a = man.W[man.one][:, man.arms].sum(1); all_ = mesh(o.Q - off, o.F, o.uv); piece = {k: dict(take(all_, lab == i), made=o.M[np.unique(o.F[lab == i])] - (off if 'here' in w else 0)) for k, i in w['pieces'].items()}; out = {}; one = lambda n: np.ones(n, bool)
+    M = man.knees(w['knee'], w['arms']) if 'knee' in w else man.stand(w['arms']) if w.get('as_made') or w.get('own_legs') else man.like(at, arms=w['arms']);      # (knee: where the middle of the original's left knee is, for a leg that stands bent in its clothes)
+    Q = man.wear(man.P, man.W, M); folk = Folk(man, Q, M); q = Q[man.one]; nq = skin.normals(q, man.Fw); a = man.W[man.one][:, man.arms].sum(1); all_ = mesh(o.Q - off, o.F, o.uv); piece = {k: dict(take(all_, lab == i), made=o.M[np.unique(o.F[lab == i])] - (off if 'here' in w else 0)) for k, i in w['pieces'].items()}; out = {}; one = lambda n: np.ones(n, bool)
     for k, m in piece.items(): print(k, len(m['F']), 'triangles; its edges:', [(len(r), (m['P'][r].mean(0)).round(2).tolist()) for r in edges_of(m['F'], len(m['P']))])
     if w.get('how'): from importlib import import_module as im; return man, M, Q, folk, im(w['how']).dress(w, piece, dict(all_, made=o.M - (off if 'here' in w else 0)), o.JM, man, M, Q, folk, pic, q, nq)
     # the shorts

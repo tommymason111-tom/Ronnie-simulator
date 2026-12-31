@@ -21,6 +21,14 @@ class Man:
     def like(s, J, arms=None):
         """standing as somebody else does (J: where their joints are): each leg bone pointing as theirs, each arm reaching for their elbow and wrist (arms: or hanging as their own do, that many degrees further out)"""
         legs = {a + q: unit(J[b + q] - J[a + q]) for q in ('_l', '_r') for a, b in (('thigh', 'shin'), ('shin', 'foot'))}; return s.stand(arms, way=legs) if arms is not None else s.stand(way={**legs, **{a + q: lambda x, b=b + q: unit(J[b] - x) for q in ('_l', '_r') for a, b in (('upperarm', 'forearm'), ('forearm', 'hand'))}})
+    def knees(s, at, arms=0.):
+        """standing as made, but with his knees there (his left's place; his feet stay where they were)"""
+        way = {}
+        for q, m in (('_l', 1), ('_r', -1)): k = at * [m, 1, 1]; way['thigh' + q] = unit(k - s.J['thigh' + q]); way['shin' + q] = lambda x, q=q: unit(s.J['foot' + q] - x)
+        M = s.stand(arms, way=way); low = lambda k: k if s.par.get(k) is None or k.startswith('foot') else low(s.par[k]); gone = {k: s.J[k] - M[s.at[k], :, 3] for k in ('foot_l', 'foot_r')}
+        for i, k in enumerate(s.names):      # (a bent leg is a few millimetres shorter: his soles stay on the floor)
+            f = low(k); M[i, :, 3] += gone[f] if f in gone else 0
+        return M
     def stand(s, arms=0., legs=0., way={}):
         """every bone (n x 3 x 4: its turn, its joint's place), standing as the body was made to, the arms and the legs this many degrees further out (way: or each pointing that way)"""
         flat = s.stand() if way else None; next_ = dict(upperarm='forearm', forearm='hand', thigh='shin', shin='foot')
